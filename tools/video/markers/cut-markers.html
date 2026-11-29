@@ -207,6 +207,7 @@ const audio = new Audio(); audio.preload = 'auto';
 let actx = null, vT = 18, vPlaying = false, vStamp = 0;
 let lastCT = 0, lastStamp = 0;
 let loadGen = 0;                  // counts track loads; an older one gives way
+let loading = false;              // a track is being read: no play, no edit
 
 // ---- transport -----------------------------------------------------------
 const playing = () => demo ? vPlaying : !audio.paused && !audio.ended;
@@ -241,6 +242,7 @@ function ctx() {
   return actx;
 }
 function play() {
+  if (loading) return;
   ctx();
   if (demo) { if (vT >= dur) vT = 0; vStamp = performance.now(); vPlaying = true; }
   else audio.play().catch(() => say('The browser refused to play. Tap Play again.'));
@@ -285,6 +287,7 @@ function changed() {
   if (!$('sheet').hidden) fillSheet();
 }
 function place(type) {
+  if (loading) return;
   const t = r3(now());
   flashUntil = performance.now() + 90;
   if (type === 'short' && pend === null) {
@@ -300,7 +303,7 @@ function place(type) {
   markers.push(m); changed();
 }
 function nudge(d) {
-  if (!sel) return;
+  if (!sel || loading) return;
   push();
   const m = sel.m;
   if (m.type === 'short') {
@@ -312,7 +315,7 @@ function nudge(d) {
   changed();
 }
 function retype() {
-  if (!sel) return;
+  if (!sel || loading) return;
   push();
   const m = sel.m, t = m.type === 'short' ? m.marks[sel.k] : m.t;
   m.type = TYPES[(TYPES.indexOf(m.type) + 1) % 3];
@@ -323,10 +326,11 @@ function retype() {
   changed();
 }
 function remove() {
-  if (!sel) return;
+  if (!sel || loading) return;
   push(); markers.splice(markers.indexOf(sel.m), 1); sel = null; changed();
 }
 function back() {
+  if (loading) return;
   if (pend !== null) { pend = null; showPend(); dirty = true; return; }
   if (!undo.length) return;
   markers = JSON.parse(undo.pop()); sel = null;
@@ -422,7 +426,7 @@ $('file').addEventListener('change', async e => {
   const file = e.target.files[0];
   if (!file) return;
   const gen = ++loadGen;
-  pause(); ctx();
+  pause(); ctx(); loading = true;
   say('Reading ' + file.name + ' ...');
   if (audio.src) URL.revokeObjectURL(audio.src);
   audio.src = URL.createObjectURL(file);
@@ -444,8 +448,9 @@ $('file').addEventListener('change', async e => {
     });
     if (gen !== loadGen) return;
     dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
-    if (!dur) { say('This file does not play here. Try an MP3.'); return; }
+    if (!dur) { loading = false; say('This file does not play here. Try an MP3.'); return; }
   }
+  loading = false;
   demo = false; trackName = file.name.replace(/\.[^.]+$/, '');
   markers = restore(); undo = []; sel = null; pend = null; showPend();
   $('undo').disabled = true;
@@ -696,6 +701,7 @@ $('copy').onclick = () => {
   } else pick();
 };
 $('load').onclick = () => {
+  if (loading) { $('loadmsg').textContent = 'A track is being read. Try again when it shows.'; return; }
   let data;
   try { data = JSON.parse($('paste').value); }
   catch (e) { $('loadmsg').textContent = 'This is not a marker list. Paste the whole copied text.'; return; }
