@@ -9,6 +9,7 @@
 3. PLAY starts the track. SHORT, MEDIUM and LONG place a marker at the playhead, also while the track plays.
 4. LIST shows the markers by time and as JSON. COPY puts the JSON on the clipboard.
 5. LOAD FRAMES picks a frames file: one still per shot of an intro. PLACE puts the next shot at the playhead (see [Shot frames](#shot-frames)).
+6. MUSIC opens the audio library of YouTube Studio (`https://studio.youtube.com/channel/UC/music`) in a new tab. It needs a signed-in Google account. A track downloaded there is loaded with LOAD TRACK.
 
 ## Display
 

@@ -51,6 +51,7 @@ button[aria-pressed="true"] { background: var(--fg); color: var(--bg);
 button:disabled { opacity: .45; }
 .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .filebtn { display: inline-flex; align-items: center; position: relative; }
+a.filebtn { text-decoration: none; }
 .filebtn input { position: absolute; inset: 0; opacity: 0; width: 100%; }
 .track { flex: 1 1 90px; min-width: 0; color: var(--muted); font-size: 12px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -155,6 +156,7 @@ input[type="number"] { font: 14px var(--ui); width: 5.5em; min-height: 38px;
   <div class="bar">
     <label class="filebtn"><span class="long">Load t</span><span class="short">T</span>rack<input type="file" id="file" accept="audio/*" aria-label="Load track"></label>
     <label class="filebtn"><span class="long">Load f</span><span class="short">F</span>rames<input type="file" id="ffile" accept=".json,application/json" aria-label="Load frames"></label>
+    <a class="filebtn" id="music" href="https://studio.youtube.com/channel/UC/music" target="_blank" rel="noopener" title="YouTube Studio audio library, opens in a new tab">Music</a>
     <div class="track" id="track">Example, no sound. Load an MP3 to start.</div>
     <div class="read"><b id="tsec">0.00</b><span id="tfrm">f 0</span></div>
     <button id="play">Play</button>
