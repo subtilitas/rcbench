@@ -720,7 +720,11 @@ $('load').onclick = () => {
   $('paste').value = '';
 };
 $('grid').onclick = e => { gridOn = !gridOn; e.currentTarget.setAttribute('aria-pressed', gridOn); e.currentTarget.textContent = gridOn ? 'Grid on' : 'Grid off'; };
-$('bpm').oninput = e => { bpm = +e.target.value || 0; dirty = true; };
+// A tempo outside 30 to 300 draws no grid: a huge one would never end the loop.
+$('bpm').oninput = e => {
+  const v = +e.target.value;
+  bpm = v >= 30 && v <= 300 ? v : 0; dirty = true;
+};
 $('beat1').onclick = () => { beat0 = now(); dirty = true; };
 
 // ---- start ---------------------------------------------------------------
