@@ -206,6 +206,7 @@ let undo = [], dirty = true, flashUntil = 0, prevT = 0;
 const audio = new Audio(); audio.preload = 'auto';
 let actx = null, vT = 18, vPlaying = false, vStamp = 0;
 let lastCT = 0, lastStamp = 0;
+let loadGen = 0;                  // counts track loads; an older one gives way
 
 // ---- transport -----------------------------------------------------------
 const playing = () => demo ? vPlaying : !audio.paused && !audio.ended;
@@ -420,6 +421,7 @@ function demoPeaks() {
 $('file').addEventListener('change', async e => {
   const file = e.target.files[0];
   if (!file) return;
+  const gen = ++loadGen;
   pause(); ctx();
   say('Reading ' + file.name + ' ...');
   if (audio.src) URL.revokeObjectURL(audio.src);
@@ -432,6 +434,7 @@ $('file').addEventListener('change', async e => {
       if (p && p.catch) p.catch(no);
     });
   } catch (err) { buf = null; }
+  if (gen !== loadGen) return;      // a later track was picked meanwhile
   if (buf) { dur = buf.duration; peaks = makePeaks(buf); }
   else {
     peaks = null;
@@ -439,11 +442,13 @@ $('file').addEventListener('change', async e => {
       if (audio.readyState >= 1) ok(); else audio.addEventListener('loadedmetadata', ok, {once: true});
       setTimeout(ok, 4000);
     });
+    if (gen !== loadGen) return;
     dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
     if (!dur) { say('This file does not play here. Try an MP3.'); return; }
   }
   demo = false; trackName = file.name.replace(/\.[^.]+$/, '');
-  markers = restore(); undo = []; sel = null; $('undo').disabled = true;
+  markers = restore(); undo = []; sel = null; pend = null; showPend();
+  $('undo').disabled = true;
   $('note').hidden = !!buf;
   $('note').textContent = buf ? '' : 'No waveform: the browser could not decode this file. Marking works by ear.';
   say(trackName + ' · ' + dur.toFixed(2) + ' s' + (markers.length ? ' · ' + markers.length + ' markers restored' : ''));
@@ -650,6 +655,10 @@ $('click').onclick = e => { clickOn = !clickOn; e.currentTarget.setAttribute('ar
 $('undo').onclick = back;
 $('marks').addEventListener('pointerdown', e => {
   const b = e.target.closest('button'); if (b) { e.preventDefault(); place(b.dataset.type); }
+});
+// Enter and Space on a focused button arrive as a click without a pointer.
+$('marks').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (b && e.detail === 0) place(b.dataset.type);
 });
 $('edit').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !b.dataset.n) return;
