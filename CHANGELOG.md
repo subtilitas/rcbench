@@ -8,6 +8,12 @@ history is in git.
 
 ### Added
 
+- `tools/video/intros/` holds shot lists for three title films with music
+  and text cards: the bench (34 shots, 25 cards), the Dial (21 shots, 14
+  cards) and the remote INA228 sensor node (21 shots, 14 cards). A shot
+  names a slot, long, medium or short, and takes its time from the markers
+  of a track. No track is chosen and no film is rendered.
+  `tools/intro_check.py` checks the lists.
 - `tools/make_thumb.py` writes a thumbnail of 1280 x 720 pixels per video
   from the storyboard's `thumb` block: a bare frame of the player under 1
   to 3 lines of text. 14 storyboards carry a block. The storyboard
