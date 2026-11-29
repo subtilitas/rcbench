@@ -245,7 +245,11 @@ function play() {
   if (loading) return;
   ctx();
   if (demo) { if (vT >= dur) vT = 0; vStamp = performance.now(); vPlaying = true; }
-  else audio.play().catch(() => say('The browser refused to play. Tap Play again.'));
+  else {
+    // Start the run-on clock here, not at the last step before the pause.
+    lastCT = audio.currentTime; lastStamp = performance.now();
+    audio.play().catch(() => say('The browser refused to play. Tap Play again.'));
+  }
   prevT = now(); sync();
 }
 function pause() {
@@ -256,6 +260,7 @@ function sync() { $('play').textContent = playing() ? 'Pause' : 'Play'; dirty = 
 audio.addEventListener('ended', sync);
 audio.addEventListener('pause', sync);
 audio.addEventListener('play', sync);
+audio.addEventListener('playing', () => { lastCT = audio.currentTime; lastStamp = performance.now(); });
 function say(text) { $('track').textContent = text; }
 
 // ---- markers -------------------------------------------------------------
@@ -327,7 +332,9 @@ function retype() {
 }
 function remove() {
   if (!sel || loading) return;
-  push(); markers.splice(markers.indexOf(sel.m), 1); sel = null; changed();
+  const i = markers.indexOf(sel.m);
+  if (i < 0) { sel = null; showEdit(); return; }
+  push(); markers.splice(i, 1); sel = null; changed();
 }
 function back() {
   if (loading) return;
@@ -458,6 +465,7 @@ $('file').addEventListener('change', async e => {
   $('note').textContent = buf ? '' : 'No waveform: the browser could not decode this file. Marking works by ear.';
   say(trackName + ' · ' + dur.toFixed(2) + ' s' + (markers.length ? ' · ' + markers.length + ' markers restored' : ''));
   seek(0); showEdit(); overDirty = true;
+  if (!$('sheet').hidden) fillSheet();   // its rows held the former track's markers
 });
 
 // ---- drawing -------------------------------------------------------------
