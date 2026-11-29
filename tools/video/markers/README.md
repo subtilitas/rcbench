@@ -19,7 +19,7 @@
 - CLICK plays a tone of 30ms at 1900Hz on every mark during playback.
 - A beat grid from a tempo in beats per minute and a first beat is in LIST. It is off at the start.
 - LP low-passes the waveform of the scope (see [Low-pass on the scope](#low-pass-on-the-scope)). It is off at the start.
-- Below 960px width the bar shows TRACK and FRAMES for LOAD TRACK and LOAD FRAMES. The bar stays one row down to 740px.
+- Below 960px width the bar shows TRACK and FRAMES for LOAD TRACK and LOAD FRAMES. The bar stays one row down to 800px.
 
 ## Markers
 
