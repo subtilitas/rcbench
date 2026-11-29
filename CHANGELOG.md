@@ -14,6 +14,11 @@ history is in git.
   names a slot, long, medium or short, and takes its time from the markers
   of a track. No track is chosen and no film is rendered.
   `tools/intro_check.py` checks the lists.
+- `tools/gen_intros.py` writes the three intro shot lists from its data;
+  `--check` exits with 1 when a file differs.
+- `tools/video/markers/cut-markers.html` is a browser page for placing cut
+  markers on a soundtrack by ear: a waveform, the marker types short,
+  medium and long, and the list as JSON.
 - `tools/make_thumb.py` writes a thumbnail of 1280 x 720 pixels per video
   from the storyboard's `thumb` block: a bare frame of the player under 1
   to 3 lines of text. 14 storyboards carry a block. The storyboard

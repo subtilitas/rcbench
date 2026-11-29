@@ -51,6 +51,12 @@ In the end title the picture alone fades to black over the last 2.5s. Title, lin
 | `end` | title, link contents, credit lines |
 | `open` | what is not settled or not known for this film |
 
+## Source
+
+`tools/gen_intros.py` holds the three lists as data and writes the files. `tools/gen_intros.py --check` exits with 1 when a file differs from that data. A list that has its times set is edited in its JSON file from then on, and its data in the generator is removed.
+
+The markers come from `../markers/cut-markers.html`.
+
 ## Check
 
 ```
