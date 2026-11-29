@@ -1,0 +1,311 @@
+{
+ "name": "sensor-node-intro",
+ "frame": [
+  1920,
+  1080
+ ],
+ "fps": 30,
+ "length_s": null,
+ "voice": false,
+ "music": {
+  "source": "YouTube Audio Library",
+  "track": null,
+  "markers_s": null,
+  "sync": "shot times follow markers placed by ear in the cut marker tool; none are set"
+ },
+ "slots": {
+  "long": "one take of 6s or more",
+  "medium": "one take of 1s to 5s; a card of two lines needs 2s or more",
+  "short": "three cuts in a row on one triplet marker; shots a, b and c"
+ },
+ "text_style": "white, dark outline; a big line keeps its place when its small line appears later",
+ "models": {
+  "module": "hardware/mechanical/models/pcb/ina228_xt90.step",
+  "layout": "hardware/mechanical/models/pcb/ina228_node_layout.step",
+  "display": "hardware/mechanical/models/pcb/es3c28p.step",
+  "buck converter": "hardware/mechanical/models/pcb/matek_mbec12s.step",
+  "plate": "hardware/mechanical/models/casing/ina228_node_plate.step",
+  "frame": "hardware/mechanical/models/casing/ina228_node_frame.step",
+  "bezel": "hardware/mechanical/models/casing/ina228_node_bezel.step",
+  "screens": "docs/img/node-values.png, docs/img/node-splash.png"
+ },
+ "shots": [
+  {
+   "id": "A1",
+   "slot": "long",
+   "from": null,
+   "to": null,
+   "view": "macro into an XT90 plug, the gold contacts, 100mm lens, f/4",
+   "move": "fade in from black; focus pulls from the contacts to the shunt on the board; camera pushes in 4mm",
+   "text": null
+  },
+  {
+   "id": "B1",
+   "slot": "short",
+   "from": null,
+   "to": null,
+   "view": "the closed node from the display side, display dark",
+   "move": "hard cut",
+   "text": null
+  },
+  {
+   "id": "B2",
+   "slot": "short",
+   "from": null,
+   "to": null,
+   "view": "low view on the two XT90 plugs",
+   "move": "hard cut",
+   "text": null
+  },
+  {
+   "id": "B3",
+   "slot": "short",
+   "from": null,
+   "to": null,
+   "view": "3/4 view from above, display lit with the meter",
+   "move": "hard cut; camera pulls back 8mm",
+   "text": {
+    "big": "SENSOR NODE",
+    "small": "INA228 · XT90 · BLUETOOTH LE"
+   }
+  },
+  {
+   "id": "C1",
+   "slot": "medium",
+   "from": null,
+   "to": null,
+   "view": "close on the display: V, A and W",
+   "move": "jump cut",
+   "text": {
+    "big": "V · A · W",
+    "small": "EACH WITH HIGHEST AND LOWEST"
+   },
+   "source": "docs/Nodes.md:420"
+  },
+  {
+   "id": "C2",
+   "slot": "medium",
+   "from": null,
+   "to": null,
+   "view": "the two XT90 plugs, node turning 12 degrees a second",
+   "move": "jump cut",
+   "text": {
+    "big": "2 x XT90",
+    "small": "PACK IN · ESC OUT"
+   },
+   "source": "hardware/mechanical/README.md:32"
+  },
+  {
+   "id": "C3",
+   "slot": "medium",
+   "from": null,
+   "to": null,
+   "view": "3/4 view from the display side",
+   "move": "jump cut",
+   "text": {
+    "big": "2.8 INCH TOUCH",
+    "small": "240 x 320 · ESP32-S3"
+   },
+   "source": "docs/Nodes.md:437"
+  },
+  {
+   "id": "C4",
+   "slot": "medium",
+   "from": null,
+   "to": null,
+   "view": "the node in front, the bench behind it out of focus",
+   "move": "jump cut",
+   "text": {
+    "big": "BLUETOOTH LE",
+    "small": "NO WIRE TO THE BENCH"
+   },
+   "source": "docs/Nodes.md:3"
+  },
+  {
+   "id": "D1",
+   "slot": "long",
+   "from": null,
+   "to": null,
+   "view": "exploded view along the stack: plate, INA228 module, frame, buck converter, display board, bezel",
+   "move": "hard cut; the parts drift apart over the first 2s, then the group turns 6 degrees a second",
+   "text": {
+    "big": "3 PRINTED PARTS",
+    "small": "8 M3 INSERTS"
+   },
+   "source": "CHANGELOG.md:1070"
+  },
+  {
+   "id": "E1",
+   "slot": "medium",
+   "from": null,
+   "to": null,
+   "view": "close on the INA228 and the shunt on the module",
+   "move": "jump cut",
+   "text": {
+    "big": "INA228",
+    "small": "20-BIT CURRENT"
+   },
+   "source": "docs/Nodes.md:230"
+  },
+  {
+   "id": "E2",
+   "slot": "medium",
+   "from": null,
+   "to": null,
+   "view": "the shunt between the minus bars",
+   "move": "jump cut",
+   "text": {
+    "big": "SHUNT IN THE MINUS",
+    "small": "±40.96mV RANGE"
+   },
+   "source": "docs/Nodes.md:196"
+  },
+  {
+   "id": "E3",
+   "slot": "medium",
+   "from": null,
+   "to": null,
+   "view": "the module from above",
+   "move": "jump cut",
+   "text": {
+    "big": "A RESULT EVERY 1130µs",
+    "small": "BUS AND SHUNT 540µs EACH"
+   },
+   "source": "docs/Nodes.md:194"
+  },
+  {
+   "id": "E4",
+   "slot": "medium",
+   "from": null,
+   "to": null,
+   "view": "the display board's back",
+   "move": "jump cut",
+   "text": {
+    "big": "20ms WINDOWS",
+    "small": "MEAN, HIGHEST, LOWEST"
+   },
+   "source": "docs/Nodes.md:226"
+  },
+  {
+   "id": "E5",
+   "slot": "medium",
+   "from": null,
+   "to": null,
+   "view": "the display board's back, turning",
+   "move": "jump cut",
+   "text": {
+    "big": "CHARGE AND ENERGY",
+    "small": "40 BITS · EVERY 500ms"
+   },
+   "source": "docs/Nodes.md:227"
+  },
+  {
+   "id": "E6",
+   "slot": "medium",
+   "from": null,
+   "to": null,
+   "view": "the buck converter beside the plus bar",
+   "move": "jump cut",
+   "text": {
+    "big": "5V FROM THE PACK",
+    "small": "BUCK CONVERTER, 6V TO 60V IN"
+   },
+   "source": "hardware/STATUS.md:72"
+  },
+  {
+   "id": "F1",
+   "slot": "short",
+   "from": null,
+   "to": null,
+   "view": "same exploded view; plate and module are joined",
+   "move": "hard cut",
+   "text": null
+  },
+  {
+   "id": "F2",
+   "slot": "short",
+   "from": null,
+   "to": null,
+   "view": "the frame is on, the buck converter lies on the module",
+   "move": "hard cut",
+   "text": null
+  },
+  {
+   "id": "F3",
+   "slot": "short",
+   "from": null,
+   "to": null,
+   "view": "display board and bezel are on, the node is shut",
+   "move": "hard cut",
+   "text": null
+  },
+  {
+   "id": "G1",
+   "slot": "medium",
+   "from": null,
+   "to": null,
+   "view": "the display, SETUP on the node",
+   "move": "jump cut",
+   "text": {
+    "big": "SETUP ON THE NODE",
+    "small": "NAME, ADDRESS, SHUNT"
+   },
+   "source": "docs/Nodes.md:494"
+  },
+  {
+   "id": "G2",
+   "slot": "medium",
+   "from": null,
+   "to": null,
+   "view": "the display, the update notice",
+   "move": "jump cut",
+   "text": {
+    "big": "UPDATES OVER BLUETOOTH",
+    "small": null
+   },
+   "source": "docs/Nodes.md:516"
+  },
+  {
+   "id": "H",
+   "slot": "long",
+   "from": null,
+   "to": null,
+   "view": "3/4 view of the closed node, display lit with the meter",
+   "move": "hard cut on the last hit; node turns 2 degrees a second; after 2s the picture dims to 40% and the link codes and credits appear",
+   "text": null
+  }
+ ],
+ "end": {
+  "title": {
+   "big": "SENSOR NODE",
+   "small": "INA228 · XT90 · BLUETOOTH LE"
+  },
+  "links": [
+   {
+    "content": "https://subtilitas.github.io/rcbench/",
+    "text": "subtilitas.github.io/rcbench"
+   },
+   {
+    "content": "https://github.com/subtilitas/rcbench",
+    "text": "github.com/subtilitas/rcbench"
+   },
+   {
+    "content": "mailto:RCBench@doesnt.fly",
+    "text": "RCBench@doesnt.fly"
+   }
+  ],
+  "credits": [
+   "Design: Julian Wingert",
+   "Implemented by Claude and Julian",
+   "Copyright 2026 Julian Wingert",
+   "Hardware licence: CC BY-NC-SA 4.0 · Firmware licence: MIT"
+  ],
+  "rule": "the picture alone fades to black over the last 2.5s; title, link codes and credits stay to the last frame"
+ },
+ "open": [
+  "The docs wire the display node to the MATEK I2C-INA-BM with XT60. No doc describes the XT90 module's wiring to the node; the layout model and the case hold it.",
+  "The XT90 module's shunt value and current rating are stated in no file; no card names a current range.",
+  "No part of the node's case is printed.",
+  "Which XT90 plug is the pack side is taken from configurator/core/catalogue.ts:1647."
+ ]
+}

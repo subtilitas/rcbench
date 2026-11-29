@@ -250,6 +250,12 @@ Owner, 2026-11-14:
 - When the owner accepts the Dial video, the video branches are squashed
   and a pull request is opened. Not before.
 
+## The intros
+
+`intros/` holds three shot lists for title films in the form of the rsn9 intro: `bench.json`, `dial.json`, `sensor-node.json`. They carry slots, views, cards and the source of each card. They carry no times: the owner picks a track per film and places markers in the cut marker tool. `tools/intro_check.py` checks a list before and after it is timed.
+
+Next steps per film: the track, the markers, the times, a preview at 854 x 480, the final render. Each file's `open` key lists what is not settled.
+
 ## Limits that still hold
 
 - Step 7 of `hitec-rbmod` shows MOVE SERVO and FIND STOP on the carrier,
