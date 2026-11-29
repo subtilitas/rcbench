@@ -108,7 +108,7 @@ LP draws the scope from a low-passed copy of the track, so kick and bass stand o
 - The low-pass delays the drawn waveform by its group delay: about 1.5ms at 150Hz and 5.6ms at 40Hz, under 1 frame. The page does not correct it.
 - Rendering the low-pass takes time and memory for the whole track at 16kHz mono, about 11MB for 3 minutes. Its duration on a phone is not measured.
 - A shot place whose id is not in the loaded frames file still shows on the scope as a line and an id, without a picture.
-- A frames file of 34 shots at 30KB to 60KB each is not tested on a phone. The test file has 3 shots of 16 by 9 pixels.
+- A frames file of 34 shots, 954KB, loads in 0.9s in headless Chromium on Linux at 844 x 390px. It is not tested on a phone.
 - IndexedDB on a page opened from a file is tested in Chromium on Linux only.
 - The page loads its two fonts from Google Fonts and falls back to the system font without a network.
 - No test in the repository covers the page.
