@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Cut Markers</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one screen for a phone held sideways. A thin transport bar, the
+   scope taking all spare height, a one-line overview, one row of large
+   marker buttons. The list and the settings open as a sheet over it. */
+:root {
+  --bg: #eef0f4; --panel: #ffffff; --line: #c9ced8; --fg: #171b24;
+  --muted: #5d6676; --wave: #6f7a8f; --head: #171b24; --btn: #dfe3ea;
+  --short: #a85a00; --medium: #00776f; --long: #5b3fd0; --warn: #c21f3a;
+  --flash: rgba(23, 27, 36, .14);
+  --ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --disp: "Space Grotesk", "Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1118; --panel: #171b25; --line: #2e3545; --fg: #e9ecf3;
+    --muted: #97a1b5; --wave: #7f8aa3; --head: #ffffff; --btn: #252c3a;
+    --short: #ffac3d; --medium: #3fd6c8; --long: #a996ff; --warn: #ff6b81;
+    --flash: rgba(255, 255, 255, .16); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1118; --panel: #171b25; --line: #2e3545; --fg: #e9ecf3;
+  --muted: #97a1b5; --wave: #7f8aa3; --head: #ffffff; --btn: #252c3a;
+  --short: #ffac3d; --medium: #3fd6c8; --long: #a996ff; --warn: #ff6b81;
+  --flash: rgba(255, 255, 255, .16); color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--ui);
+  font-size: 14px; overscroll-behavior: none; -webkit-user-select: none;
+  user-select: none; -webkit-tap-highlight-color: transparent; }
+.app { height: 100%; min-height: 300px; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 6px; padding-block: 6px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+button, .filebtn { font: 600 13px var(--ui); color: var(--fg);
+  background: var(--btn); border: 1px solid var(--line); border-radius: 8px;
+  min-height: 40px; padding: 0 12px; cursor: pointer; white-space: nowrap; }
+button:focus-visible, .filebtn:focus-within, textarea:focus-visible,
+input:focus-visible { outline: 2px solid var(--long); outline-offset: 2px; }
+button[aria-pressed="true"] { background: var(--fg); color: var(--bg);
+  border-color: var(--fg); }
+button:disabled { opacity: .45; }
+.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.filebtn { display: inline-flex; align-items: center; position: relative; }
+.filebtn input { position: absolute; inset: 0; opacity: 0; width: 100%; }
+.track { flex: 1 1 90px; min-width: 0; color: var(--muted); font-size: 12px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.read { font-family: var(--disp); font-variant-numeric: tabular-nums;
+  display: flex; align-items: baseline; gap: 8px; }
+.read b { font-size: 22px; font-weight: 600; min-width: 5.2ch;
+  text-align: right; }
+.read span { font-size: 13px; color: var(--muted); min-width: 6ch; }
+.span { font: 500 12px var(--ui); color: var(--muted); min-width: 3.4ch;
+  text-align: center; font-variant-numeric: tabular-nums; }
+#play { min-width: 68px; }
+.scope { flex: 1 1 auto; min-height: 96px; position: relative;
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; overflow: hidden; }
+.over { flex: 0 0 30px; position: relative; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%;
+  touch-action: none; display: block; }
+.note { position: absolute; left: 10px; bottom: 22px; right: 10px;
+  font-size: 12px; color: var(--muted); pointer-events: none; }
+.marks { display: flex; gap: 8px; }
+.marks button { flex: 1 1 0; min-height: 52px; display: flex;
+  align-items: center; justify-content: center; gap: 10px; font-size: 15px;
+  min-width: 0; }
+.marks small { font: 400 11px var(--ui); color: var(--muted); }
+.marks svg { flex: none; }
+.k-short { color: var(--short); } .k-medium { color: var(--medium); }
+.k-long { color: var(--long); }
+.edit { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.edit button { min-height: 48px; padding: 0 10px; flex: 1 1 auto; }
+.edit .info { flex: 1 1 100%; font-size: 12px; color: var(--muted);
+  font-variant-numeric: tabular-nums; min-width: 0; }
+.edit .info.bad { color: var(--warn); font-weight: 600; }
+.del { color: var(--warn); }
+.sheet { position: fixed; inset: 0; background: var(--bg); z-index: 20;
+  overflow: auto; -webkit-user-select: text; user-select: text;
+  padding: calc(8px + env(safe-area-inset-top, 0px))
+    max(16px, env(safe-area-inset-right, 0px))
+    calc(16px + env(safe-area-inset-bottom, 0px))
+    max(16px, env(safe-area-inset-left, 0px)); }
+.sheet h2 { font: 600 16px var(--disp); margin: 0; flex: 1; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px; margin-top: 10px; }
+.cols > div { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.rows { border: 1px solid var(--line); border-radius: 8px;
+  background: var(--panel); max-height: 60vh; overflow: auto; }
+.row { display: grid; grid-template-columns: 22px 62px 1fr 1fr 1fr;
+  gap: 6px; align-items: center; padding: 9px 10px; width: 100%;
+  border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+  background: none; font: 400 13px var(--ui); text-align: left;
+  font-variant-numeric: tabular-nums; min-height: 40px; }
+.row:last-child { border-bottom: 0; }
+.row .bad { color: var(--warn); font-weight: 600; }
+.empty { padding: 12px; color: var(--muted); font-size: 13px; }
+textarea { width: 100%; box-sizing: border-box; font: 12px ui-monospace,
+  SFMono-Regular, Menlo, monospace; color: var(--fg); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px;
+  -webkit-user-select: text; user-select: text; }
+.lbl { font: 600 11px var(--ui); letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); }
+.msg { font-size: 12px; color: var(--muted); min-height: 1.2em; }
+input[type="number"] { font: 14px var(--ui); width: 5.5em; min-height: 38px;
+  color: var(--fg); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; padding: 0 8px; }
+@media (orientation: portrait) {
+  .app { height: auto; min-height: 100%; }
+  .scope { flex: 0 0 220px; }
+  .marks button { flex-direction: column; gap: 2px; min-height: 64px; }
+}
+</style>
+
+</head>
+<body>
+<div class="app" id="app">
+  <div class="bar">
+    <label class="filebtn">Load track<input type="file" id="file" accept="audio/*"></label>
+    <div class="track" id="track">Example, no sound. Load an MP3 to start.</div>
+    <div class="read"><b id="tsec">0.00</b><span id="tfrm">f 0</span></div>
+    <button id="play">Play</button>
+    <button id="zin" aria-label="Show less time">&minus;</button>
+    <div class="span" id="span">6 s</div>
+    <button id="zout" aria-label="Show more time">+</button>
+    <button id="click" aria-pressed="false">Click</button>
+    <button id="undo" disabled>Undo</button>
+    <button id="list">List</button>
+  </div>
+
+  <div class="scope" id="scopeBox"><canvas id="scope"></canvas>
+    <div class="note" id="note" hidden></div></div>
+  <div class="over" id="overBox"><canvas id="over"></canvas></div>
+
+  <div class="marks" id="marks">
+    <button data-type="short"><svg class="k-short" width="38" height="16" viewBox="0 0 38 16"><path d="M1 2h10L6 14zM14 2h10l-5 12zM27 2h10l-5 12z" fill="currentColor"/></svg><span>Short<br><small>first, then last</small></span></button>
+    <button data-type="medium"><svg class="k-medium" width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" fill="currentColor"/></svg><span>Medium<br><small>3 to 5 s</small></span></button>
+    <button data-type="long"><svg class="k-long" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="currentColor"/></svg><span>Long<br><small>over 6 s</small></span></button>
+  </div>
+
+  <div class="edit" id="edit" hidden>
+    <div class="info" id="info"></div>
+    <button data-n="-0.1">&minus;0.1 s</button>
+    <button data-n="-f">&minus;1 f</button>
+    <button data-n="+f">+1 f</button>
+    <button data-n="0.1">+0.1 s</button>
+    <button id="etype">Type</button>
+    <button id="eplay">Play from &minus;1 s</button>
+    <button id="edel" class="del">Delete</button>
+    <button id="edone">Done</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="bar"><h2>Markers</h2><button id="close">Close</button></div>
+  <div class="cols">
+    <div>
+      <div class="lbl">By time</div>
+      <div class="rows" id="rows"></div>
+      <div class="lbl">Beat grid</div>
+      <div class="bar">
+        <button id="grid" aria-pressed="false">Grid off</button>
+        <input type="number" id="bpm" min="30" max="300" step="0.1" value="120" aria-label="Beats per minute">
+        <span class="msg">BPM</span>
+        <button id="beat1">First beat at playhead</button>
+      </div>
+    </div>
+    <div>
+      <div class="lbl">List as JSON</div>
+      <textarea id="json" rows="9" readonly></textarea>
+      <div class="bar"><button id="copy">Copy</button><span class="msg" id="copymsg"></span></div>
+      <div class="lbl">Load a list</div>
+      <textarea id="paste" rows="4" placeholder="Paste a copied list here, then tap Load list"></textarea>
+      <div class="bar"><button id="load">Load list</button><span class="msg" id="loadmsg"></span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const FPS = 30, FRAME = 1 / FPS, RATE = 400;      // peaks a second
+const TYPES = ['short', 'medium', 'long'];
+const NAME = {short: 'Short', medium: 'Medium', long: 'Long'};
+const r3 = v => Math.round(v * 1000) / 1000;
+
+// ---- state ---------------------------------------------------------------
+let trackName = 'Example', dur = 95.53, demo = true;
+let peaks = null;                 // Float32Array, min and max per bucket
+let markers = [];                 // {t, type, marks?}
+let sel = null;                   // {m: marker, k: 0 or 2 of a short's marks}
+let pend = null;                  // a short marker's first mark, its last not set
+const trip = (a, b) => [Math.min(a, b), r3((a + b) / 2), Math.max(a, b)];
+let span = 6, clickOn = false, gridOn = false, bpm = 120, beat0 = 0;
+let undo = [], dirty = true, flashUntil = 0, prevT = 0;
+const audio = new Audio(); audio.preload = 'auto';
+let actx = null, vT = 18, vPlaying = false, vStamp = 0;
+let lastCT = 0, lastStamp = 0;
+let loadGen = 0;                  // counts track loads; an older one gives way
+let loading = false;              // a track is being read: no play, no edit
+
+// ---- transport -----------------------------------------------------------
+const playing = () => demo ? vPlaying : !audio.paused && !audio.ended;
+function now() {
+  if (demo) {
+    if (vPlaying) {
+      const t = vT + (performance.now() - vStamp) / 1000;
+      if (t >= dur) { vPlaying = false; vT = dur; return dur; }
+      return t;
+    }
+    return vT;
+  }
+  const ct = audio.currentTime;
+  if (audio.paused) return ct;
+  // The element's clock moves in steps on phones; run on between steps.
+  if (ct !== lastCT) { lastCT = ct; lastStamp = performance.now(); }
+  return Math.min(lastCT + (performance.now() - lastStamp) / 1000,
+                  lastCT + 0.25, dur);
+}
+function seek(t) {
+  t = Math.max(0, Math.min(dur, t));
+  if (demo) { vT = t; vStamp = performance.now(); }
+  else { audio.currentTime = t; lastCT = t; lastStamp = performance.now(); }
+  prevT = t; dirty = true;
+}
+function ctx() {
+  if (!actx) {
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (C) actx = new C();
+  }
+  if (actx && actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function play() {
+  if (loading) return;
+  ctx();
+  if (demo) { if (vT >= dur) vT = 0; vStamp = performance.now(); vPlaying = true; }
+  else {
+    // Start the run-on clock here, not at the last step before the pause.
+    lastCT = audio.currentTime; lastStamp = performance.now();
+    audio.play().catch(() => say('The browser refused to play. Tap Play again.'));
+  }
+  prevT = now(); sync();
+}
+function pause() {
+  if (demo) { vT = now(); vPlaying = false; } else audio.pause();
+  sync();
+}
+function sync() { $('play').textContent = playing() ? 'Pause' : 'Play'; dirty = true; }
+audio.addEventListener('ended', sync);
+audio.addEventListener('pause', sync);
+audio.addEventListener('play', sync);
+audio.addEventListener('playing', () => { lastCT = audio.currentTime; lastStamp = performance.now(); });
+function say(text) { $('track').textContent = text; }
+
+// ---- markers -------------------------------------------------------------
+// Every cut of the list in time order: one a marker, three a short one.
+function cuts() {
+  const out = [];
+  for (const m of markers) {
+    if (m.type === 'short') m.marks.forEach((t, k) => out.push({t, m, k}));
+    else out.push({t: m.t, m, k: 0});
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+// A take runs from its mark to the next cut, the last one to the end.
+function take(c, all) {
+  const i = all.indexOf(c), end = i + 1 < all.length ? all[i + 1].t : dur;
+  const len = end - c.t;
+  const bad = (c.m.type === 'medium' && (len < 3 || len > 5))
+    || (c.m.type === 'long' && len < 6);
+  return {len, bad};
+}
+function push() {
+  undo.push(JSON.stringify(markers));
+  if (undo.length > 60) undo.shift();
+  $('undo').disabled = false;
+}
+function changed() {
+  markers.sort((a, b) => a.t - b.t);
+  save(); dirty = true; showEdit();
+  if (!$('sheet').hidden) fillSheet();
+}
+function place(type) {
+  if (loading) return;
+  const t = r3(now());
+  flashUntil = performance.now() + 90;
+  if (type === 'short' && pend === null) {
+    // The first tap sets the first mark, the second the last.
+    pend = t; showPend(); dirty = true; return;
+  }
+  push();
+  const m = {t, type};
+  if (type === 'short') {
+    m.marks = trip(pend, t === pend ? r3(Math.min(dur, t + 0.5)) : t);
+    m.t = m.marks[0]; pend = null; showPend();
+  }
+  markers.push(m); changed();
+}
+function nudge(d) {
+  if (!sel || loading) return;
+  push();
+  const m = sel.m;
+  if (m.type === 'short') {
+    // First and last move; the middle stays exactly between them.
+    const v = r3(Math.max(0, Math.min(dur, m.marks[sel.k] + d)));
+    m.marks = trip(v, m.marks[2 - sel.k]);
+    sel.k = m.marks[0] === v ? 0 : 2; m.t = m.marks[0];
+  } else m.t = r3(Math.max(0, Math.min(dur, m.t + d)));
+  changed();
+}
+function retype() {
+  if (!sel || loading) return;
+  push();
+  const m = sel.m, t = m.type === 'short' ? m.marks[sel.k] : m.t;
+  m.type = TYPES[(TYPES.indexOf(m.type) + 1) % 3];
+  if (m.type === 'short') {
+    m.t = t; sel.k = 0;
+    m.marks = trip(t, r3(Math.min(dur, t + 0.5)));
+  } else { m.t = t; delete m.marks; sel.k = 0; }
+  changed();
+}
+function remove() {
+  if (!sel || loading) return;
+  const i = markers.indexOf(sel.m);
+  if (i < 0) { sel = null; showEdit(); return; }
+  push(); markers.splice(i, 1); sel = null; changed();
+}
+function back() {
+  if (loading) return;
+  if (pend !== null) { pend = null; showPend(); dirty = true; return; }
+  if (!undo.length) return;
+  markers = JSON.parse(undo.pop()); sel = null;
+  $('undo').disabled = !undo.length; changed();
+}
+function showPend() {
+  const b = document.querySelector('#marks [data-type="short"]');
+  b.setAttribute('aria-pressed', pend !== null);
+  b.querySelector('small').textContent = pend === null ? 'first, then last' : 'tap for the last mark';
+  $('undo').disabled = pend === null && !undo.length;
+}
+function selT() { return sel.m.type === 'short' ? sel.m.marks[sel.k] : sel.m.t; }
+function showEdit() {
+  $('edit').hidden = !sel; $('marks').hidden = !!sel;
+  if (!sel) return;
+  const all = cuts(), c = all.find(x => x.m === sel.m && x.k === sel.k);
+  const tk = take(c, all), t = selT();
+  let text = NAME[sel.m.type]
+    + (sel.m.type === 'short' ? (sel.k ? ' last mark' : ' first mark') : '')
+    + ' at ' + t.toFixed(2) + ' s, frame ' + Math.round(t * FPS)
+    + '. Take ' + tk.len.toFixed(2) + ' s';
+  if (tk.bad) text += sel.m.type === 'medium'
+    ? '. Does not fit: a medium take is 3 to 5 s.'
+    : '. Does not fit: a long take is 6 s or more.';
+  $('info').textContent = text; $('info').classList.toggle('bad', tk.bad);
+  $('etype').textContent = 'Type: ' + NAME[sel.m.type];
+}
+
+// ---- storage -------------------------------------------------------------
+const key = () => 'cutmarkers:' + trackName + ':' + dur.toFixed(2);
+function save() {
+  if (demo) return;
+  try { localStorage.setItem(key(), JSON.stringify(markers)); } catch (e) {}
+}
+function restore() {
+  try { return clean(JSON.parse(localStorage.getItem(key()) || '[]')); }
+  catch (e) { return []; }
+}
+// A pasted or stored list, held to the three types and the track's length.
+function clean(list) {
+  const out = [];
+  for (const m of Array.isArray(list) ? list : []) {
+    if (!m || !TYPES.includes(m.type) || typeof m.t !== 'number') continue;
+    const t = r3(Math.max(0, Math.min(dur, m.t)));
+    if (m.type === 'short') {
+      let ms = Array.isArray(m.marks) ? m.marks.filter(v => typeof v === 'number') : [];
+      if (ms.length < 2) ms = [t, t + 0.5];
+      ms = ms.map(v => r3(Math.max(0, Math.min(dur, v))));
+      ms = trip(Math.min(...ms), Math.max(...ms));
+      out.push({t: ms[0], type: 'short', marks: ms});
+    } else out.push({t, type: m.type});
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+function toJSON() {
+  const rows = markers.map(m => '  ' + JSON.stringify(m.type === 'short'
+    ? {t: m.t, type: m.type, marks: m.marks} : {t: m.t, type: m.type})
+    .replace(/":/g, '": ').replace(/,"/g, ', "').replace(/,(\d)/g, ', $1'));
+  return '{"track": ' + JSON.stringify(trackName) + ', "length_s": '
+    + (Math.round(dur * 100) / 100) + ', "fps": ' + FPS + ',\n "markers": [\n'
+    + rows.join(',\n') + '\n ]}';
+}
+
+// ---- loading a track -----------------------------------------------------
+function makePeaks(buf) {
+  const n = Math.ceil(buf.duration * RATE), step = buf.sampleRate / RATE;
+  const p = new Float32Array(n * 2), chans = [];
+  for (let c = 0; c < Math.min(2, buf.numberOfChannels); c++) chans.push(buf.getChannelData(c));
+  for (let i = 0; i < n; i++) {
+    let lo = 0, hi = 0;
+    const a = Math.floor(i * step), b = Math.min(buf.length, Math.floor((i + 1) * step));
+    for (const d of chans) for (let j = a; j < b; j++) {
+      const v = d[j]; if (v < lo) lo = v; else if (v > hi) hi = v;
+    }
+    p[2 * i] = lo; p[2 * i + 1] = hi;
+  }
+  return p;
+}
+// The example: a made-up level curve with a pulse every 0.5s.
+function demoPeaks() {
+  const n = Math.ceil(dur * RATE), p = new Float32Array(n * 2);
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE, beat = (t % 0.5) / 0.5;
+    const body = 0.25 + 0.2 * Math.sin(t * 0.21) ** 2 + (t > 17 && t < 60 ? 0.2 : 0);
+    const a = Math.min(1, body * (0.35 + 0.65 * Math.exp(-6 * beat)) + 0.05 * rnd());
+    p[2 * i] = -a * (0.7 + 0.3 * rnd()); p[2 * i + 1] = a * (0.7 + 0.3 * rnd());
+  }
+  return p;
+}
+$('file').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const gen = ++loadGen;
+  pause(); ctx(); loading = true;
+  say('Reading ' + file.name + ' ...');
+  if (audio.src) URL.revokeObjectURL(audio.src);
+  audio.src = URL.createObjectURL(file);
+  let buf = null;
+  try {
+    const data = await file.arrayBuffer();
+    buf = await new Promise((ok, no) => {
+      const p = actx.decodeAudioData(data, ok, no);
+      if (p && p.catch) p.catch(no);
+    });
+  } catch (err) { buf = null; }
+  if (gen !== loadGen) return;      // a later track was picked meanwhile
+  if (buf) { dur = buf.duration; peaks = makePeaks(buf); }
+  else {
+    peaks = null;
+    await new Promise(ok => {
+      if (audio.readyState >= 1) ok(); else audio.addEventListener('loadedmetadata', ok, {once: true});
+      setTimeout(ok, 4000);
+    });
+    if (gen !== loadGen) return;
+    dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+    if (!dur) { loading = false; say('This file does not play here. Try an MP3.'); return; }
+  }
+  loading = false;
+  demo = false; trackName = file.name.replace(/\.[^.]+$/, '');
+  markers = restore(); undo = []; sel = null; pend = null; showPend();
+  $('undo').disabled = true;
+  $('note').hidden = !!buf;
+  $('note').textContent = buf ? '' : 'No waveform: the browser could not decode this file. Marking works by ear.';
+  say(trackName + ' · ' + dur.toFixed(2) + ' s' + (markers.length ? ' · ' + markers.length + ' markers restored' : ''));
+  seek(0); showEdit(); overDirty = true;
+  if (!$('sheet').hidden) fillSheet();   // its rows held the former track's markers
+});
+
+// ---- drawing -------------------------------------------------------------
+let col = {};
+function colours() {
+  const s = getComputedStyle(document.documentElement);
+  for (const k of ['panel', 'line', 'fg', 'muted', 'wave', 'head', 'short', 'medium', 'long', 'warn', 'flash']) {
+    col[k] = s.getPropertyValue('--' + k).trim();
+  }
+}
+function fit(cv) {
+  const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  return d;
+}
+function shape(g, type, x, y, r) {
+  g.beginPath();
+  if (type === 'short') { g.moveTo(x - r, y - r); g.lineTo(x + r, y - r); g.lineTo(x, y + r); g.closePath(); }
+  else if (type === 'medium') g.rect(x - r, y - r, 2 * r, 2 * r);
+  else g.arc(x, y, r, 0, 7);
+  g.fill();
+}
+function wave(g, t0, t1, W, y0, h) {
+  if (!peaks) return;
+  const mid = y0 + h / 2, amp = h / 2 - 2, n = peaks.length / 2;
+  g.fillStyle = col.wave;
+  for (let x = 0; x < W; x++) {
+    let a = Math.floor((t0 + (t1 - t0) * x / W) * RATE);
+    let b = Math.floor((t0 + (t1 - t0) * (x + 1) / W) * RATE);
+    if (b < 0 || a >= n) continue;
+    a = Math.max(0, a); b = Math.min(n - 1, Math.max(a, b));
+    let lo = 0, hi = 0;
+    for (let i = a; i <= b; i++) {
+      if (peaks[2 * i] < lo) lo = peaks[2 * i];
+      if (peaks[2 * i + 1] > hi) hi = peaks[2 * i + 1];
+    }
+    g.fillRect(x, mid - hi * amp, 1, Math.max(1, (hi - lo) * amp));
+  }
+}
+function drawScope(t) {
+  const cv = $('scope'), d = fit(cv), g = cv.getContext('2d');
+  const W = cv.width, H = cv.height, t0 = t - span / 2, t1 = t + span / 2;
+  const X = v => (v - t0) / span * W;
+  g.fillStyle = col.panel; g.fillRect(0, 0, W, H);
+  // outside the track
+  g.fillStyle = col.line; g.globalAlpha = .35;
+  if (t0 < 0) g.fillRect(0, 0, X(0), H);
+  if (t1 > dur) g.fillRect(X(dur), 0, W - X(dur), H);
+  g.globalAlpha = 1;
+  // seconds
+  const step = span <= 4 ? 0.5 : span <= 12 ? 1 : 2;
+  g.font = `${11 * d}px Inter, system-ui, sans-serif`; g.textAlign = 'center';
+  for (let s = Math.ceil(Math.max(0, t0) / step) * step; s <= Math.min(dur, t1); s += step) {
+    g.fillStyle = col.line; g.fillRect(Math.round(X(s)), 0, 1, H);
+    g.fillStyle = col.muted; g.fillText(s % 1 ? s.toFixed(1) : s + ' s', X(s), H - 5 * d);
+  }
+  if (gridOn && bpm > 0) {
+    const b = 60 / bpm; g.fillStyle = col.long; g.globalAlpha = .45;
+    for (let s = beat0 + Math.ceil((Math.max(0, t0) - beat0) / b) * b; s <= Math.min(dur, t1); s += b) {
+      g.fillRect(Math.round(X(s)), 30 * d, d, H - 50 * d);
+    }
+    g.globalAlpha = 1;
+  }
+  wave(g, t0, t1, W, 30 * d, H - 50 * d);
+  // markers and the length of each take
+  const all = cuts();
+  all.forEach((c, i) => {
+    const end = i + 1 < all.length ? all[i + 1].t : dur;
+    if (end < t0 || c.t > t1) return;
+    const x = X(c.t), ty = c.m.type, on = sel && sel.m === c.m && sel.k === c.k;
+    g.fillStyle = g.strokeStyle = col[ty];
+    g.lineWidth = (ty === 'long' ? 3 : 2) * d * (on ? 1.6 : 1);
+    g.setLineDash(ty === 'short' ? [5 * d, 4 * d] : []);
+    g.beginPath(); g.moveTo(x, 18 * d); g.lineTo(x, H - 18 * d); g.stroke();
+    g.setLineDash([]);
+    shape(g, ty, x, 10 * d, 7 * d);
+    if (on) { g.lineWidth = 2 * d; g.strokeStyle = col.fg; g.beginPath(); g.arc(x, 10 * d, 12 * d, 0, 7); g.stroke(); }
+    const tk = take(c, all), x2 = X(end);
+    if (x2 - x > 58 * d) {
+      g.fillStyle = tk.bad ? col.warn : col.muted;
+      g.font = `${tk.bad ? 600 : 400} ${11 * d}px Inter, system-ui, sans-serif`;
+      g.fillText((tk.bad ? '! ' : '') + tk.len.toFixed(2) + ' s',
+        Math.max(34 * d, Math.min(W - 34 * d, (Math.max(x, 0) + Math.min(x2, W)) / 2)), 14 * d);
+    }
+  });
+  if (pend !== null && pend >= t0 && pend <= t1) {
+    // A short marker's first mark, waiting for its last.
+    const x = X(pend);
+    g.fillStyle = g.strokeStyle = col.short; g.lineWidth = 2 * d;
+    g.setLineDash([5 * d, 4 * d]);
+    g.beginPath(); g.moveTo(x, 18 * d); g.lineTo(x, H - 18 * d); g.stroke();
+    g.setLineDash([]); shape(g, 'short', x, 10 * d, 7 * d);
+    g.textAlign = 'left'; g.font = `600 ${11 * d}px Inter, system-ui, sans-serif`;
+    g.fillText('first', x + 10 * d, 14 * d); g.textAlign = 'center';
+  }
+  // playhead
+  g.fillStyle = col.head; g.fillRect(Math.round(W / 2 - d), 0, 2 * d, H);
+  if (performance.now() < flashUntil) { g.fillStyle = col.flash; g.fillRect(0, 0, W, H); dirty = true; }
+}
+let overDirty = true, overImg = null;
+function drawOver(t) {
+  const cv = $('over'), d = fit(cv), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  if (overDirty || !overImg || overImg.width !== W || overImg.height !== H) {
+    g.fillStyle = col.panel; g.fillRect(0, 0, W, H);
+    wave(g, 0, dur, W, 0, H);
+    overImg = g.getImageData(0, 0, W, H); overDirty = false;
+  } else g.putImageData(overImg, 0, 0);
+  const X = v => v / dur * W;
+  for (const c of cuts()) {
+    g.fillStyle = col[c.m.type];
+    g.fillRect(Math.round(X(c.t)) - d / 2, 0, c.m.type === 'long' ? 2 * d : d, H);
+    shape(g, c.m.type, X(c.t), 4 * d, 3 * d);
+  }
+  g.strokeStyle = col.fg; g.lineWidth = d; g.globalAlpha = .7;
+  g.strokeRect(X(Math.max(0, t - span / 2)), d / 2, Math.max(2 * d, X(span)), H - d);
+  g.globalAlpha = 1; g.fillStyle = col.head; g.fillRect(Math.round(X(t)) - d, 0, 2 * d, H);
+}
+function tick() {
+  const t = now();
+  if (playing() || dirty || t !== prevT) {
+    if (clickOn && playing() && t > prevT && t - prevT < 0.5) {
+      for (const c of cuts()) if (c.t > prevT && c.t <= t) { beep(); break; }
+    }
+    dirty = false;
+    $('tsec').textContent = t.toFixed(2);
+    $('tfrm').textContent = 'f ' + Math.round(t * FPS);
+    drawScope(t); drawOver(t);
+    if (!playing() && $('play').textContent !== 'Play') sync();
+    prevT = t;
+  }
+  requestAnimationFrame(tick);
+}
+function beep() {
+  flashUntil = performance.now() + 90;
+  const a = ctx(); if (!a) return;
+  const o = a.createOscillator(), v = a.createGain(), s = a.currentTime;
+  o.type = 'square'; o.frequency.value = 1900;
+  v.gain.setValueAtTime(0.25, s); v.gain.exponentialRampToValueAtTime(0.001, s + 0.03);
+  o.connect(v).connect(a.destination); o.start(s); o.stop(s + 0.035);
+}
+
+// ---- touch on the scope and the overview ---------------------------------
+const pts = new Map();
+let g0 = null;            // the gesture's start
+const scope = $('scope');
+scope.addEventListener('pointerdown', e => {
+  scope.setPointerCapture(e.pointerId);
+  pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  const was = g0 ? g0.was : playing();
+  g0 = {x: e.clientX, t: now(), span, moved: false, pinch: pts.size > 1, was,
+        dist: pts.size > 1 ? gap() : 0};
+});
+function gap() { const p = [...pts.values()]; return Math.abs(p[0].x - p[1].x) || 1; }
+scope.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId) || !g0) return;
+  pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  const w = scope.getBoundingClientRect().width;
+  if (pts.size > 1) {
+    span = Math.max(2, Math.min(20, g0.span * g0.dist / Math.max(20, gap())));
+    g0.moved = true; showSpan();
+  } else if (!g0.pinch) {
+    const dx = e.clientX - g0.x;
+    if (!g0.moved && Math.abs(dx) < 7) return;
+    if (!g0.moved && g0.was) pause();
+    g0.moved = true; seek(g0.t - dx / w * span);
+  }
+});
+function up(e) {
+  if (!pts.has(e.pointerId)) return;
+  pts.delete(e.pointerId);
+  if (pts.size || !g0) return;
+  if (!g0.moved && !g0.pinch) tap(e.clientX);
+  else if (g0.was && !playing()) play();
+  g0 = null;
+}
+scope.addEventListener('pointerup', up);
+scope.addEventListener('pointercancel', up);
+function tap(cx) {
+  const r = scope.getBoundingClientRect(), t = now();
+  let best = null, bd = 26;
+  for (const c of cuts()) {
+    if (c.m.type === 'short' && c.k === 1) continue;   // the middle follows
+    const dist = Math.abs(r.left + ((c.t - (t - span / 2)) / span) * r.width - cx);
+    if (dist < bd) { bd = dist; best = c; }
+  }
+  sel = best ? {m: best.m, k: best.k} : null; showEdit(); dirty = true;
+}
+const over = $('over');
+function jump(e) { const r = over.getBoundingClientRect(); seek((e.clientX - r.left) / r.width * dur); }
+over.addEventListener('pointerdown', e => { over.setPointerCapture(e.pointerId); jump(e); });
+over.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') jump(e); });
+
+// ---- controls ------------------------------------------------------------
+function showSpan() { $('span').textContent = (span < 10 ? span.toFixed(1) : Math.round(span)) + ' s'; dirty = true; }
+$('play').onclick = () => playing() ? pause() : play();
+$('zin').onclick = () => { span = Math.max(2, span / 1.5); showSpan(); };
+$('zout').onclick = () => { span = Math.min(20, span * 1.5); showSpan(); };
+$('click').onclick = e => { clickOn = !clickOn; e.currentTarget.setAttribute('aria-pressed', clickOn); ctx(); };
+$('undo').onclick = back;
+$('marks').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button'); if (b) { e.preventDefault(); place(b.dataset.type); }
+});
+// Enter and Space on a focused button arrive as a click without a pointer.
+$('marks').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (b && e.detail === 0) place(b.dataset.type);
+});
+$('edit').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !b.dataset.n) return;
+  const n = b.dataset.n; nudge(n === '+f' ? FRAME : n === '-f' ? -FRAME : +n);
+});
+$('etype').onclick = retype;
+$('edel').onclick = remove;
+$('edone').onclick = () => { sel = null; showEdit(); dirty = true; };
+$('eplay').onclick = () => { if (sel) { seek(selT() - 1); play(); } };
+
+// ---- the list ------------------------------------------------------------
+function fillSheet() {
+  const all = cuts(), box = $('rows');
+  box.textContent = '';
+  if (!all.length) box.innerHTML = '<div class="empty">No markers yet. Close this and tap Short, Medium or Long at the playhead.</div>';
+  all.forEach(c => {
+    const tk = take(c, all), b = document.createElement('button');
+    b.className = 'row';
+    b.innerHTML = `<canvas width="32" height="32" style="position:static;width:16px;height:16px"></canvas>`
+      + `<span>${NAME[c.m.type]}${c.m.type === 'short' ? ' ' + (c.k + 1) : ''}</span>`
+      + `<span>${c.t.toFixed(2)} s</span><span>f ${Math.round(c.t * FPS)}</span>`
+      + `<span class="${tk.bad ? 'bad' : ''}">${tk.bad ? '! ' : ''}${tk.len.toFixed(2)} s</span>`;
+    const g = b.firstChild.getContext('2d'); g.fillStyle = col[c.m.type]; shape(g, c.m.type, 16, 16, 11);
+    b.onclick = () => { sel = {m: c.m, k: c.k === 1 ? 0 : c.k}; seek(c.t); $('sheet').hidden = true; showEdit(); };
+    box.appendChild(b);
+  });
+  $('json').value = toJSON();
+}
+$('list').onclick = () => { colours(); fillSheet(); $('copymsg').textContent = ''; $('loadmsg').textContent = ''; $('sheet').hidden = false; };
+$('close').onclick = () => { $('sheet').hidden = true; dirty = true; };
+$('copy').onclick = () => {
+  const ta = $('json'), pick = () => { ta.focus(); ta.select(); $('copymsg').textContent = 'Selected. Use the Copy of your keyboard or menu.'; };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(ta.value).then(() => { $('copymsg').textContent = 'Copied ' + markers.length + ' markers.'; }, pick);
+  } else pick();
+};
+$('load').onclick = () => {
+  if (loading) { $('loadmsg').textContent = 'A track is being read. Try again when it shows.'; return; }
+  let data;
+  try { data = JSON.parse($('paste').value); }
+  catch (e) { $('loadmsg').textContent = 'This is not a marker list. Paste the whole copied text.'; return; }
+  const list = clean(Array.isArray(data) ? data : data && data.markers);
+  if (!list.length) { $('loadmsg').textContent = 'The text holds no markers.'; return; }
+  push(); markers = list; sel = null; changed(); fillSheet();
+  $('loadmsg').textContent = 'Loaded ' + list.length + ' markers. Undo brings the former list back.';
+  $('paste').value = '';
+};
+$('grid').onclick = e => { gridOn = !gridOn; e.currentTarget.setAttribute('aria-pressed', gridOn); e.currentTarget.textContent = gridOn ? 'Grid on' : 'Grid off'; };
+// A tempo outside 30 to 300 draws no grid: a huge one would never end the loop.
+$('bpm').oninput = e => {
+  const v = +e.target.value;
+  bpm = v >= 30 && v <= 300 ? v : 0; dirty = true;
+};
+$('beat1').onclick = () => { beat0 = now(); dirty = true; };
+
+// ---- start ---------------------------------------------------------------
+colours();
+setInterval(() => { colours(); overDirty = true; dirty = true; }, 1500);
+new ResizeObserver(() => { overDirty = true; dirty = true; }).observe($('app'));
+peaks = demoPeaks();
+markers = clean([{t: 0, type: 'long'}, {t: 17.25, type: 'short', marks: [17.25, 17.75, 18.25]},
+  {t: 22.5, type: 'medium'}, {t: 26.7, type: 'long'}]);
+showSpan(); showEdit();
+requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

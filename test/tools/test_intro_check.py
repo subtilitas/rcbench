@@ -132,3 +132,20 @@ def test_main_reports_and_returns_1(tmp_path, capsys):
     assert intro_check.main([str(good), str(bad)]) == 1
     out = capsys.readouterr().out
     assert "good.json: ok" in out and "bad.json: A: slot is" in out
+
+
+def test_the_generator_matches_the_tree():
+    """tools/gen_intros.py --check finds the three files as it writes them."""
+    import gen_intros
+    assert gen_intros.main(["--check"]) == 0
+
+
+def test_the_generator_names_a_file_that_differs(tmp_path, monkeypatch,
+                                                 capsys):
+    """A file that is missing or changed is named, and the code is 1."""
+    import gen_intros
+    monkeypatch.setattr(gen_intros, "OUT", tmp_path)
+    assert gen_intros.main(["--check"]) == 1
+    assert "bench.json: differs" in capsys.readouterr().out
+    assert gen_intros.main([]) == 0
+    assert gen_intros.main(["--check"]) == 0
