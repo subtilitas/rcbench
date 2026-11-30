@@ -287,21 +287,24 @@
 #define PV_MORE    gfx_rect_make(LV_R - 140, FOOT_Y, 140, FOOT_H)
 /**
  * @brief MORE's choice list, right-aligned over MORE and 8px above the
- *        footer: PV_MORE_ROWS rows of UI_CHOICE_ROW_H (56) px, 4px in from
- *        its edges, 300px wide.  Its one row, COLUMNS, opens the import
- *        view's column list.
+ *        footer: @p n rows of UI_CHOICE_ROW_H (56) px, 4px in from its
+ *        edges, 300px wide.  It grows upwards: row 0, COLUMNS, which opens
+ *        the import view's column list, stands nearest MORE whatever the
+ *        file; a SERVO run adds X AXIS: PULSE (row 1) and X AXIS: TIME
+ *        (row 2) above it (lg_more_rows()).
  */
-#define PV_MORE_ROWS 1
+#define PV_MORE_ROWS_MAX 3
 #define PV_MORE_W    300                                  /**< Its width. */
-#define PV_MORE_H    (PV_MORE_ROWS * UI_CHOICE_ROW_H + 8) /**< Its height. */
-/** @brief The list's box. */
-#define PV_MORE_LIST gfx_rect_make(LV_R - PV_MORE_W, \
-                                   FOOT_Y - 8 - PV_MORE_H, PV_MORE_W, \
-                                   PV_MORE_H)
-/** @brief The list's row @p i. */
+/** @brief Its height with @p n rows. */
+#define PV_MORE_H(n) ((n) * UI_CHOICE_ROW_H + 8)
+/** @brief The list's box with @p n rows. */
+#define PV_MORE_LIST(n) gfx_rect_make(LV_R - PV_MORE_W, \
+                                      FOOT_Y - 8 - PV_MORE_H(n), PV_MORE_W, \
+                                      PV_MORE_H(n))
+/** @brief The list's row @p i, from the bottom. */
 #define PV_MORE_ROW(i) gfx_rect_make(LV_R - PV_MORE_W + 4, \
-                                     FOOT_Y - 8 - PV_MORE_H + 4 \
-                                         + (i) * UI_CHOICE_ROW_H, \
+                                     FOOT_Y - 8 - 4 \
+                                         - ((i) + 1) * UI_CHOICE_ROW_H, \
                                      PV_MORE_W - 8, UI_CHOICE_ROW_H)
 /** @brief The box the plot shows with nothing loaded: 64 cells of the
  *         12 x 24 face inside 24px margins. */
@@ -344,7 +347,7 @@ _Static_assert(CHIP_X + 4 * CHIP_W + 3 * CHIP_GAP <= LV_R,
 _Static_assert(PV_LINE_X + 48 * 10 + 8 <= LV_R - 140,
                "the cursor's line of 48 cells ends 8px short of MORE");
 _Static_assert(UI_CHOICE_ROW_H >= UI_TAP_MIN, "a choice row is a finger tall");
-_Static_assert(FOOT_Y - 8 - PV_MORE_H >= PV_TOP,
+_Static_assert(FOOT_Y - 8 - PV_MORE_H(PV_MORE_ROWS_MAX) >= PV_TOP,
                "MORE's list stands over the plot's panel");
 
 /** @brief The view on screen. */

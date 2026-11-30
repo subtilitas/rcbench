@@ -408,6 +408,17 @@ TEST_CASE(a_file_with_a_column_missing_picks_the_rest)
                              LOG_MAX_SERIES) == 2);
     CHECK_STR_EQ(col(picks[0]), "ch1 current");
     CHECK_STR_EQ(col(picks[1]), "ch1 voltage");
+    /* A SERVO run over its pulse takes the stand-in as over its time,
+     * its pulse first; neither its header nor its name opens it so. */
+    analyse("time (s);window;ch1 current (A);ch1 voltage (V);pulse (us);"
+            "angle (deg);source");
+    CHECK_EQ(log_preset_match(&g_an, "SERVO013.CSV"), LOG_PRESET_SERVO);
+    REQUIRE(log_preset_picks(LOG_PRESET_SERVO_PULSE, &g_an, picks,
+                             LOG_MAX_SERIES) == 4);
+    CHECK_STR_EQ(col(picks[0]), "pulse");
+    CHECK_STR_EQ(col(picks[1]), "ch1 current");
+    CHECK_STR_EQ(col(picks[2]), "angle");
+    CHECK_STR_EQ(col(picks[3]), "ch1 voltage");
     /* An XY preset takes no stand-in. */
     analyse("row;search;side;pulse (us);ch1 current (A);state");
     REQUIRE(log_preset_picks(LOG_PRESET_LIMIT, &g_an, picks,
@@ -475,10 +486,10 @@ TEST_CASE(every_preset_has_a_picture_and_none_has_none)
         CHECK(p->series[0] != NULL);
         xy += (p->plot == LOG_PLOT_XY) ? 1 : 0;
     }
-    /* LIMIT and RUDDR's two pictures place their rows over the pulse or
-     * the step; the four run files over time. */
-    CHECK_EQ(xy, 3);
-    CHECK_EQ(LOG_PRESET_COUNT - 1, 7);
+    /* LIMIT, RUDDR's two pictures and SERVO PULSE place their rows over
+     * the pulse or the step; the four run files over time. */
+    CHECK_EQ(xy, 4);
+    CHECK_EQ(LOG_PRESET_COUNT - 1, 8);
 }
 
 TEST_CASE(log_fields_find_folds_case_and_skips_what_it_must)
