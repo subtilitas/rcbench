@@ -38,6 +38,10 @@ const S = {
     'Nur Lauf-Dateien des Prüfstands lassen sich vergleichen: {name} kommt nicht dazu.',
   ],
   refuseRead: ['{name}: {why}', '{name}: {why}'],
+  refuseUnit: [
+    '{name} holds its pulse in {unit}, file 1 in {ref}: the two do not convert.',
+    '{name} hat seinen Puls in {unit}, Datei 1 in {ref}: die beiden lassen sich nicht umrechnen.',
+  ],
   compareSummary: ['{name}   {files} FILES   {kind}', '{name}   {files} DATEIEN   {kind}'],
   tabGraph: ['GRAPH', 'GRAFIK'],
   tabTable: ['TABLE', 'TABELLE'],

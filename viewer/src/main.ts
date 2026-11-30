@@ -8,11 +8,10 @@ import './style.css';
 import { FILE_COLORS, LOG_MAX_COLUMNS, type PresetId } from './gen/tables.ts';
 import { type Lang, browserLang, graphText, kindText, t } from './i18n.ts';
 import { byteString, shown } from './reader/bytes.ts';
-import { presetGet } from './reader/presets.ts';
 import { type FileScene, LEFT, RIGHT, type Look, type Scene, draw, sceneHeight, xValue } from './plot/draw.ts';
 import { type Axis, Latest, type Window, clampTo, followX, formatValue, zoomOn } from './plot/view.ts';
 import {
-  type Layout, type Run, type ViewMode, canPulse, fieldOf, firstRow, laneField, joinRefusal, laneScale, layoutOf,
+  type Layout, type Run, type ViewMode, canPulse, fieldOf, firstLanes, firstRow, pulseUnit, laneField, joinRefusal, laneScale, layoutOf,
   matchedRange, minSpanOf, nearestRow, readRun, statsInView, stepRow, tableKind, xName, xRange,
 } from './runs.ts';
 import { renderLegend } from './page/legend.ts';
@@ -177,18 +176,10 @@ function columns(s: State): void {
   }));
 }
 
-/** The lanes a view shows first: an XY preset's series, a time file's preset columns or its first 4. */
+/** The lanes a view shows first (firstLanes()), of the columns that can be a lane. */
 function defaultLanes(s: State): number[] {
-  const r = ref(s);
-  const p = presetGet(s.mode.preset);
   const lanes = laneFields(s);
-  if (p !== null && p.plot === 'XY') {
-    const want = p.series;
-    const out = want.map((n) => fieldOf(r, n)).filter((k) => k >= 0 && lanes.includes(k));
-    if (out.length > 0) return out;
-  }
-  const first = r.picks > 0 ? r.picks : Math.min(4, r.data.fields.length);
-  return r.data.fields.map((_, k) => k).slice(0, first).filter((k) => lanes.includes(k));
+  return firstLanes(ref(s), s.mode.preset).filter((k) => lanes.includes(k));
 }
 
 /** Lay every file out for the view, and hold the window inside its new range. */
@@ -209,6 +200,8 @@ function relayout(s: State, reset: boolean): void {
 const xUnitOf = (s: State): string => {
   const x = xName(s.mode);
   if (x === '') return ref(s).data.timeName !== '' ? 's' : '';
+  // A pulse in a unit of time is drawn in us (layoutOf()).
+  if (x === 'pulse' && pulseUnit(ref(s)).k !== null && fieldOf(ref(s), x) >= 0) return 'us';
   const k = fieldOf(ref(s), x);
   return k >= 0 ? ref(s).data.fields[k]!.unit : '';
 };
@@ -354,17 +347,21 @@ export function showFiles(files: readonly { name: string; text: string }[], add:
   for (const f of files) {
     const { err, run } = readRun(f.name, f.text);
     if (run === null) {
-      if (runs.length === 0 && firstErr === '') firstErr = readError(err);
-      else refusals.push(t(lang, 'refuseRead', { name: shown(f.name), why: readError(err) }));
+      // Each refused file stays named; a pick that is all refused shows the first reason alone.
+      if (firstErr === '') firstErr = readError(err);
+      refusals.push(t(lang, 'refuseRead', { name: shown(f.name), why: readError(err) }));
       continue;
     }
     const why = joinRefusal(runs, run);
     if (why === null) runs.push(run);
     else if (why === 'FULL') refusals.push(t(lang, 'refuseFull', { name: shown(f.name) }));
+    else if (why === 'UNIT') {
+      refusals.push(t(lang, 'refuseUnit', { name: shown(f.name), unit: shown(pulseUnit(run).unit), ref: shown(pulseUnit(runs[0]!).unit) }));
+    }
     else refusals.push(t(lang, kindOfRef(runs) === 'NONE' ? 'refuseOther' : 'refuseKind', { name: shown(f.name) }));
   }
   if (runs.length === 0) {
-    fail(firstErr !== '' ? firstErr : refusals[0] ?? readError('READ'));
+    fail(firstErr !== '' && refusals.length === files.length && files.length === 1 ? firstErr : refusals.join(' ') || firstErr || readError('READ'));
     $('run').hidden = true;
     st = null;
     return;

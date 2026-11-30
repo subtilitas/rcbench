@@ -101,8 +101,11 @@ span.
 
 ADD FILE, or a drop while a file is open, adds files; OPEN FILE starts
 again. File 1 is the reference. Only files of the reference's kind join;
-a file of another kind, a fifth file, and a file the reader refuses are
-named in a note and left out. As on the panel (3.11.2 of the plan):
+a file of another kind, a fifth file, a file whose `pulse` unit does not
+convert to file 1's, and a file the reader refuses are named in a note
+and left out; a pick the reader refuses whole shows its reason as the
+error. A `pulse` in a unit of time (`us`, `ms`) is drawn in us, as the
+figures read it. As on the panel (3.11.2 of the plan):
 
 | File | Colour (light, dark) | Line |
 | --- | --- | --- |
@@ -220,8 +223,8 @@ npm run e2e         # browser tests at 1280px in English, 360px in German
 npm run dev         # http://localhost:5173/rcbench/logs/
 ```
 
-The page has no runtime dependency. The build measures 72.3kB at the first
-load and 91.0kB in all; 18.8kB of it, TABLE and the figures, loads when
+The page has no runtime dependency. The build measures 73.9kB at the first
+load and 92.4kB in all; 18.5kB of it, TABLE and the figures, loads when
 TABLE is first shown.
 
 ## Language

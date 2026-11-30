@@ -15,6 +15,7 @@ import type { PresetId } from '../gen/tables.ts';
 import type { Analysis } from '../reader/csv.ts';
 import { cellNum, cellOf, eachRow } from '../reader/cells.ts';
 import { fieldsFind } from '../reader/fields.ts';
+import { AMP, DEG, MS, US, type Units, VOLT } from '../reader/units.ts';
 import { sweepSplit } from '../plot/sweep.ts';
 import { INFO_HEAD, type Info, emptyInfo, infoClean, infoParse, INFO_KEYS } from '../reader/info.ts';
 import { lowerAscii, parseWith, timeUnitScale } from '../reader/numbers.ts';
@@ -71,16 +72,6 @@ function wordOf(s: string, words: readonly string[]): number {
   const k = words.indexOf(up);
   return k + 1;
 }
-
-/** A unit as written (a byte string) and what one of it is in the figure's unit. */
-type Units = readonly (readonly [string, number])[];
-const MU = '\u00c2\u00b5';
-const GREEK_MU = '\u00ce\u00bc';
-const AMP: Units = [['', 1], ['A', 1], ['mA', 1e-3], ['uA', 1e-6], [`${MU}A`, 1e-6], [`${GREEK_MU}A`, 1e-6]];
-const VOLT: Units = [['', 1], ['V', 1], ['mV', 1e-3], ['kV', 1e3]];
-const US: Units = [['', 1], ['us', 1], [`${MU}s`, 1], [`${GREEK_MU}s`, 1], ['ms', 1e3]];
-const MS: Units = [['', 1], ['ms', 1], ['s', 1e3], ['us', 1e-3], [`${MU}s`, 1e-3], [`${GREEK_MU}s`, 1e-3]];
-const DEG: Units = [['', 1], ['deg', 1], ['\u00c2\u00b0', 1]];
 
 /** unit_of(): a column's factor to the figure's unit; the column left out (-1) for a unit not listed or mixed units. */
 function unitOf(an: Analysis, col: number, units: Units): { col: number; k: number } {

@@ -13,7 +13,7 @@ import { byteString } from '../src/reader/bytes.ts';
 import { SIDE_HIGH, SIDE_LOW, TRACE_NONE, marksRead, traceOf } from '../src/plot/marks.ts';
 import { linkStart, linkStep, sweepSplit } from '../src/plot/sweep.ts';
 import {
-  type Run, differs, drawnRange, firstRow, joinRefusal, laneField, laneScale, layoutOf, matchedRange, nearestRow, readRun,
+  type Run, differs, drawnRange, firstLanes, firstRow, joinRefusal, laneField, laneScale, layoutOf, minSpanOf, matchedRange, nearestRow, readRun,
   statsInView, stepRow, xRange,
 } from '../src/runs.ts';
 
@@ -211,4 +211,53 @@ test('a lane is its column\'s name and unit: RUDDER AUTO\'s measured (mm) is not
   // A file without the mm column has no such lane.
   const other = run('RUDDR002.CSV', RUDDR);
   assert.equal(laneField(other, r.data.fields[k]!), -1);
+});
+
+test('PULSE keeps the preset\'s lanes through the channel columns (ch1 current, ch1 voltage), as the time view', () => {
+  const s = run('SERVO011.CSV', text(`${CASES}SERVO011.CSV`));
+  const names = firstLanes(s, 'SERVO_PULSE').map((k) => s.data.fields[k]!.name);
+  assert.deepEqual(names, ['ch1 current', 'angle', 'ch1 voltage']);
+  const t = firstLanes(s, 'SERVO').map((k) => s.data.fields[k]!.name);
+  assert.ok(t.includes('ch1 current') && t.includes('pulse'));
+});
+
+test('a constant lane far from zero keeps a scale of nonzero span', () => {
+  const r = run('c.csv', 'time (s);big (V)\n0;1000000000\n1;1000000000\n2;1000000000\n');
+  const l = layoutOf(r, { preset: r.preset });
+  const s = laneScale([r], [l], r.data.fields[0]!);
+  assert.ok(s.hi > s.lo, `${s.lo} ${s.hi}`);
+  // XY: a constant current at 1e9.
+  const big = LIMIT.split('\n').map((line, i) => (i === 0 || line === '' ? line : line.split(';').map((c, j) => (j === 4 ? '1000000000' : c)).join(';'))).join('\n');
+  const b = run('LIMIT008.CSV', big);
+  const bs = laneScale([b], [layoutOf(b, { preset: 'LIMIT' })], b.data.fields.find((f) => f.name === 'current')!);
+  assert.ok(bs.hi > bs.lo, `${bs.lo} ${bs.hi}`);
+});
+
+test('the zoom floor of a time run counts the intervals in which time moves', () => {
+  // 3 rows at each of 20 times, 0.1s apart.
+  const rows = ['time (s);v (V)'];
+  for (let i = 0; i < 60; i++) rows.push(`${(Math.floor(i / 3) * 0.1).toFixed(1)};${i}`);
+  const r = run('rep.csv', `${rows.join('\n')}\n`);
+  const l = layoutOf(r, { preset: r.preset });
+  const full = xRange([r], [l]);
+  assert.ok(Math.abs(minSpanOf(r, l, full) - 0.7) < 1e-5, `${minSpanOf(r, l, full)}`);
+});
+
+test('a pulse in ms is drawn in us; a pulse in a unit that is no time does not join', () => {
+  const sweep = text(`${FIGS}sweep-triangle.csv`);
+  const a = run('SERVO030.CSV', sweep);
+  const ms = sweep.replace('pulse (us)', 'pulse (ms)').split('\n').map((line, i) => {
+    if (i === 0 || line === '') return line;
+    const c = line.split(';');
+    c[3] = (Number(c[3]) / 1000).toFixed(3);
+    return c.join(';');
+  }).join('\n');
+  const b = run('SERVO031.CSV', ms);
+  const mode = { preset: 'SERVO_PULSE' as const };
+  assert.deepEqual(drawnRange(layoutOf(b, mode)), drawnRange(layoutOf(a, mode)));
+  assert.deepEqual(matchedRange([a, b], [layoutOf(a, mode), layoutOf(b, mode)]), [1500, 1550]);
+  assert.equal(joinRefusal([a], b), null);
+  const odd = run('SERVO032.CSV', sweep.replace('pulse (us)', 'pulse (V)'));
+  assert.equal(joinRefusal([a], odd), 'UNIT');
+  assert.equal(joinRefusal([odd], a), 'UNIT');
 });

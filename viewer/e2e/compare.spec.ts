@@ -212,3 +212,13 @@ test('the legend keeps the keyboard focus when a file is switched or removed', a
   await expect(page.locator('#run')).toBeHidden();
   await expect(page.locator('#open')).toBeFocused();
 });
+
+test('a file the reader refuses stays named when a later file of the same pick opens', async ({ page }, info) => {
+  const de = info.project.name === 'phone';
+  await page.locator('#file').setInputFiles([`${ROOT}viewer/test/cases/header-only.csv`, LIMIT]);
+  await expect(page.locator('#summary')).toContainText('LIMIT003.CSV');
+  await expect(page.locator('#notes')).toContainText(de ? 'header-only.csv: Die Datei hat keine Datenzeilen' : 'header-only.csv: The file has no data rows');
+  // A pick that is all refused shows the error alone.
+  await page.locator('#file').setInputFiles([`${ROOT}viewer/test/cases/header-only.csv`]);
+  await expect(page.locator('#error')).toContainText(de ? 'keine Datenzeilen' : 'no data rows');
+});

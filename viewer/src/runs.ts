@@ -14,7 +14,8 @@ import { ieq } from './reader/numbers.ts';
 import { presetGet, presetMatch, presetPicks } from './reader/presets.ts';
 import { type Mark, type MarkSet, ROW_TICK, ROW_WARN, TRACE_NONE, marksRead, traceOf } from './plot/marks.ts';
 import { type Sweep, sweepSplit } from './plot/sweep.ts';
-import { type Window, WindowCache, gapMs, stats, windowRows } from './plot/view.ts';
+import { type Window, WindowCache, gapMs, nextFloat, positiveMedianDt, stats, windowRows } from './plot/view.ts';
+import { US, unitFactor } from './reader/units.ts';
 
 /** The most rows the viewer reads of one file. */
 export const VIEWER_MAX_ROWS = 1_000_000;
@@ -108,12 +109,37 @@ export function readRun(name: string, text: string): { err: Err; run: Run | null
   };
 }
 
-/** Why a run cannot join a comparison: null when it can. */
-export function joinRefusal(runs: readonly Run[], r: Run): 'FULL' | 'KIND' | null {
+/** A run's `pulse` unit: its factor to us (US, as log_fig_read.c), null for a unit that is no time; '' and 1 without the column. */
+export function pulseUnit(r: Run): { unit: string; k: number | null } {
+  const f = r.data.fields.find((x) => ieq(x.name, 'pulse'));
+  if (f === undefined) return { unit: '', k: 1 };
+  return { unit: f.unit, k: f.mixedUnits ? null : unitFactor(f.unit, US) };
+}
+
+/** Why a run cannot join a comparison: null when it can; UNIT for a pulse whose unit does not convert to file 1's. */
+export function joinRefusal(runs: readonly Run[], r: Run): 'FULL' | 'KIND' | 'UNIT' | null {
   if (runs.length === 0) return null;
   if (runs.length >= MAX_FILES) return 'FULL';
   const k = kindOf(runs[0]!.preset);
-  return k === 'NONE' || kindOf(r.preset) !== k ? 'KIND' : null;
+  if (k === 'NONE' || kindOf(r.preset) !== k) return 'KIND';
+  const a = pulseUnit(runs[0]!);
+  const b = pulseUnit(r);
+  // Both in a unit of time (us, ms) convert; two equal units of another kind compare as they are.
+  return (a.k !== null && b.k !== null) || a.unit === b.unit ? null : 'UNIT';
+}
+
+/** The lanes a view shows first: an XY preset's series by log_preset_picks() (channel columns as `ch1 current` included), else a time file's preset columns or its first 4. */
+export function firstLanes(r: Run, preset: PresetId): number[] {
+  const p = presetGet(preset);
+  const x = p !== null && p.plot === 'XY' ? p.x : '';
+  const notX = (k: number): boolean => x === '' || !ieq(r.data.fields[k]!.name, x);
+  if (p !== null && p.plot === 'XY') {
+    const cols = presetPicks(preset, r.an, LOG_MAX_COLUMNS);
+    const out = cols.map((c) => r.data.fields.findIndex((f) => f.column === c)).filter((k) => k >= 0 && notX(k));
+    if (out.length > 0) return out;
+  }
+  const first = r.picks > 0 ? r.picks : Math.min(4, r.data.fields.length);
+  return r.data.fields.map((_, k) => k).slice(0, first).filter(notX);
 }
 
 /** What a comparison marks on a file unlike the reference: another meter, angle source, set voltage. */
@@ -172,7 +198,10 @@ export function layoutOf(r: Run, m: ViewMode): Layout {
     // SERVO_PULSE is a SERVO file's view: its marks are read with the file.
     const mk = r.marks[m.preset];
     const xi = fieldOf(r, presetGet(m.preset)!.x);
-    const x = xi >= 0 ? r.data.values[xi]! : new Float32Array(n).fill(NaN);
+    let x = xi >= 0 ? r.data.values[xi]! : new Float32Array(n).fill(NaN);
+    // A pulse in ms is drawn in us, as the figures read it; 7 digits, a float's, keep 1.55ms at 1550us.
+    const k = presetGet(m.preset)!.x === 'pulse' ? pulseUnit(r).k : 1;
+    if (k !== null && k !== 1) x = x.map((v) => Math.fround(Number((v * k).toPrecision(7))));
     const bits = new Uint8Array(n);
     const warn = new Uint8Array(n);
     const tick = new Uint8Array(n);
@@ -213,7 +242,12 @@ export function drawnRange(l: Layout): [number, number] | null {
 /** settle() of log_graph_xy.c: a value alone 1 each way; padded 6% each way, never across zero. */
 export function settle(lo: number, hi: number, pad: boolean): { lo: number; hi: number } {
   if (!(lo <= hi)) return { lo: 0, hi: 1 };
-  if (!(hi > lo)) return { lo: Math.fround(lo - 1), hi: Math.fround(hi + 1) };
+  if (!(hi > lo)) {
+    // Past 2^24 one either way rounds back to the value: the floats next to it keep a span.
+    const a = Math.fround(lo - 1);
+    const b = Math.fround(hi + 1);
+    return b > a ? { lo: a, hi: b } : { lo: nextFloat(a, -1), hi: nextFloat(b, 1) };
+  }
   if (!pad) return { lo, hi };
   const p = Math.fround(Math.fround(hi - lo) * Math.fround(0.06));
   return {
@@ -269,7 +303,8 @@ export function minSpanOf(r: Run, l: Layout, full: Window): number {
     if (d > 0 && Number.isFinite(d)) steps.push(d);
   }
   steps.sort((a, b) => a - b);
-  const med = l.time ? r.data.medianDtS : steps[(steps.length - 1) >> 1] ?? 0;
+  // A time run's median over the intervals in which time moves (positiveMedianDt()), as G1's zoom floor.
+  const med = l.time ? (r.data.timeName !== '' ? positiveMedianDt(r.data) : 1) : steps[(steps.length - 1) >> 1] ?? 0;
   const span = 7 * (med > 0 ? med : 1);
   return Math.min(span, full.x1 - full.x0);
 }
