@@ -484,8 +484,8 @@ Die Tiefe des Tasks `blec` endet an den NimBLE-Aufrufen von
 `panel_ble_do()`, die über einen Zeiger gehen. Die tiefste Kette des
 Etikettendruckers ist das Layout des Etiketts (`print_ctl_poll()`,
 `label_layout_test_geom()` und sein `snprintf()`); der Schreibzugriff der
-Engine (`print_ctl_step()`, `prn_job_tx()`) erreicht 304 Byte, ihre
-Antworten (`print_ctl_event()`) 272 Byte.
+Engine (`print_ctl_step()`, `prn_job_tx()`) erreicht 320 Byte, ihre
+Antworten (`print_ctl_event()`) 368 Byte.
 
 Der Konsolen-Build (`RCBENCH_PANEL_CONSOLE`, [Die
 Prüfstandskonsole](BenchConsole-de.md)) hat einen Task mehr.

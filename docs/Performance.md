@@ -455,8 +455,8 @@ sync has ended. The `blec` task's depth stops at the NimBLE calls of
 `panel_ble_do()` that go through a pointer. The label printer's deepest
 chain is the label's layout (`print_ctl_poll()`, `label_layout_test_geom()`
 and its `snprintf()`); the engine's write (`print_ctl_step()`,
-`prn_job_tx()`) reaches 304 bytes and its answers (`print_ctl_event()`)
-272 bytes.
+`prn_job_tx()`) reaches 320 bytes and its answers (`print_ctl_event()`)
+368 bytes.
 
 The console build (`RCBENCH_PANEL_CONSOLE`, [The bench
 console](BenchConsole.md)) has one task more.
