@@ -1945,7 +1945,8 @@ not sought past the 30s linger). A print from the screen on the station is step 
 
 `protocols/prnengine` drives a label printer from a text file of data,
 `protocols/printers/<id>.prn` (format reference in
-`protocols/printers/README.md`); no firmware links it. The reader takes a
+`protocols/printers/README.md`). The panel's label printer runs it with
+the built-in T50M Pro file (`test_print_ctl_spec`, `test_label_geom`). The reader takes a
 file of at most 8,192B into a fixed 6,080B spec with no heap, or refuses it
 with a code E01 to E30 and a line. The engine renders templates, builds
 pages and chunk or row frames, joins answers and runs QUERY and PRINT jobs
@@ -1960,10 +1961,44 @@ templates and the job also run in `test_prn_parse`, `test_prn_tmpl`,
 every file of record in CI and agrees with the C reader on 3,000 changed
 files (`prn_parity`). The engine calls `memcpy()`, `memset()`, `memcmp()`
 and `strlen()` only (`prnengine_symbols`).
+`shared/ui/prn_ble.c` builds a `protocols/bleuart` profile from a spec
+(`prn_profile_of()`) and lists a scan's devices by `prn_match()` over
+several specs (`prn_ble_match()`), each with its spec's index and score
+(`test_prn_ble`). The central writes up to 244B without response as
+`BLEU_ACT_WRITE_NR_EXT` and sends it again 10ms after full host buffers,
+for up to 1,000ms (`test_bleuart_ext`); a service in the Bluetooth base is
+searched in 16 bits (`test_bleuart_profile`).
+The panel reads up to 16 card files of `BENCH/PRINTER/CONF` beside the
+built-in file into an index (`shared/ui/prn_index.c`): each file's id,
+name, version and match lines, or its code and line; the 17th file on is
+counted (E31), an unreadable one is E32. One file drives the printer of an
+id: a card file of a higher version than the built-in's, else the
+built-in, else the card file; `prn_drv` naming no loading id leaves the
+controller without a file, and every request ends `NO PRINTER FILE` with no
+link. A scan matches every file in force, the highest score winning, ties
+to the built-in and then the lower id (`test_prn_index`). SETUP > WIRELESS
+> PRINTER's Driver row and list, SEARCH's file names, `NO PRINTER FILE
+MATCHES`, BIND into `prn_drv` and the Roll list of a file of fixed rolls
+run in `test_wireless_printer_drv`; the controller without a file and the
+picked roll in `test_print_ctl_spec`.
 `tools/mutate.py --files protocols/prnengine/prn_tmpl.c` makes 77 mutants: 67 killed, 6
 do not compile, 4 survive. The 4 change the condition that leaves `{ck:svpage}` to
 `prn_page_fill()`. No file the reader takes can tell them apart: an svpage token is
 never a length token, and the checksum of that kind is 0, the bytes the skip leaves.
+
+A release carries the files of record as one signed bundle,
+`rcbench-printers-vX.Y.Z.txt` (`tools/printer_files.py --bundle`, read
+back by `--check-bundle` in CI and at the tag). `shared/prnfiles` takes a
+bundle only with a signature that verifies, reads it strictly with codes
+B01 to B14 and a line, and writes a file to the card through `<id>.NEW`
+and a rename only over no file or a lower version; a card file of the
+same or a higher version, and one the reader refuses, stay
+(`test_prn_bundle`: every refusal, the 16-file and 65,536B limits, each
+row of the version rule, a failed write or rename leaving the old file).
+The C and the Python reader agree on 800 changed bundles
+(`prn_bundle_parity`). The download goes by the device images' DEVICE job
+(`test_wa_fetch_dev`); the PRINTER FILES row on UPDATES' devices' page is
+`test_upd_prn`. The fetch on the station is step H-P3.
 
 ## The tree
 
@@ -2015,8 +2050,8 @@ rcbench/
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | yes | yes | yes |
 | `escwire` · `openyge` | yes | yes | yes |
 | `witmotion` | yes | | yes |
-| `hc05` · `dial` · `prnengine` | | | yes |
-| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` | yes | | yes |
+| `hc05` · `dial` | | | yes |
+| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |
 
 Each module carries one `CMakeLists.txt` that registers an IDF component under
 `ESP_PLATFORM` and a static library otherwise. The panel sets
@@ -2050,7 +2085,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 722 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 733 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2119,14 +2154,14 @@ The host suite is 722 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_sense_trace_setup`, `test_sense_trace_lines`, `test_tone`, `test_edge_ring`,
 `test_tone_svc`, `test_tone_page`, `test_tone_pio`, `test_pass_decode`, `test_pass_ring`, `test_pass_pio`, `test_pass_page`, `test_tone_link`, `test_endpoints_link`,
 `test_hitec_rx_link`, `test_knob`, `test_panel_i2c`, `test_bind_link`, `test_out16`, `test_servo_link`,
-`test_servo_link_restart`, `test_logview`, `test_logview_preset`, `test_logview_graph`, `test_logview_compare`, `test_logview_time`, `test_logview_report`, `test_graph_key`, `test_logview_plot`,
+`test_servo_link_restart`, `test_logview`, `test_logview_preset`, `test_logview_graph`, `test_logview_compare`, `test_logview_table`, `test_logview_time`, `test_logview_pulse`, `test_logview_report`, `test_graph_key`, `test_logview_plot`,
 `test_logview_rank`, `test_logview_pages`, `test_logview_tabs`, `test_logview_delete`,
 `test_logview_touch`, `test_logview_layout`, `test_logview_row`, `test_log_name`,
 `test_log_take`, `test_card_tree`, `test_fm_tree`, `test_fm_ops`, `test_fm_servo`, `test_fm_logname`, `test_fm_match`,
 `test_fm_recheck`, `test_fm_req`, `test_files_screen`, `test_files_ops`, `test_files_open`,
 `test_files_view`, `test_files_edit`, `test_files_save`, `test_files_changed`,
 `test_files_rescan`, `test_logs_strip`, `test_textkey_editor`, `test_textkey_see`,
-`test_textkey_cursor`, `test_files_layout`, `test_fault_log`, `test_logwriter`, `test_log_info`, `test_servo_id`, `test_servo_name`, `test_servo_active`, `test_servo_take`, `test_servo_scan`, `test_scan_flow`, `test_scan_look`, `test_servo_label_rows`, `test_scan_input`, `test_log_preset`, `test_log_marks`, `test_servo_runlog`,
+`test_textkey_cursor`, `test_files_layout`, `test_fault_log`, `test_logwriter`, `test_log_info`, `test_servo_id`, `test_servo_name`, `test_servo_active`, `test_servo_take`, `test_servo_scan`, `test_scan_flow`, `test_scan_look`, `test_servo_label_rows`, `test_scan_input`, `test_log_preset`, `test_log_marks`, `test_log_fig`, `test_log_sweep`, `test_servo_runlog`,
 `test_servo_runlog_cols`, `test_servo_log_figures`, `test_log_cadence`, `test_perf_watch`, `test_pass_stats`, `test_report_lines`, `test_report_steps`,
 `test_fuzz_engines`, `test_kst_wire`, `test_kst_reg`, `test_kst_plan`, `test_kst_session`,
 `test_kst_pio`, `test_kst_port`, `test_kst_port_cut`, `test_kst_link`, `test_prog_port`,
@@ -2181,11 +2216,12 @@ The host suite is 722 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
 `test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
-`test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`,
+`test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
 `test_prn_job_vs_sv`, `test_prn_image`, `test_prn_tmpl`, `test_prn_parse`, `test_prn_job`, `test_prn_fuzz`,
-`test_print_ctl`, `test_print_ctl_ends`, `test_print_ctl_scan`, `test_wireless_printer`,
-`test_servo_print_row` and `test_harness`.
+`test_print_ctl`, `test_print_ctl_ends`, `test_print_ctl_scan`, `test_print_ctl_spec`, `test_prn_ble`,
+`test_prn_index`, `test_wireless_printer`, `test_wireless_printer_drv`, `test_servo_print_row` and
+`test_harness`.
 
 The harness is `test/host/greatest.h`, written for this project. `CHECK_EQ` compares
 integers and pointers as `long` and does not compile on a floating operand; `CHECK_FEQ`
@@ -2722,8 +2758,10 @@ the suite executables: `sense_trace_tool`, `tools/sense_trace.py` on a synthetic
 Coverage floors: 94% overall, 85% for every file. `tools/coverage.py --check` fails on drift
 of the table below and of the figure in the two READMEs, and on a C file under `shared/` or
 a core file under `protocols/` that is in neither of its two lists, is not compiled, or has
-no counters. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1218 committed screenshots to the current render, 609 in English and the same 609 in German, and `render_ui.py --fit` fails on a string that
+no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
+request it runs `--report-drift`, which reports drift as a warning and a job summary with
+the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
+1232 committed screenshots to the current render, 616 in English and the same 616 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.
@@ -2768,9 +2806,9 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/ui_help.c` | 400 | 389 | 97.2% |
 | `shared/ui/help_outputs.c` | 74 | 72 | 97.3% |
 | `shared/ui/help_setup.c` | 95 | 92 | 96.8% |
-| `shared/ui/help_logs.c` | 74 | 72 | 97.3% |
+| `shared/ui/help_logs.c` | 82 | 80 | 97.6% |
 | `shared/ui/help_files.c` | 24 | 23 | 95.8% |
-| `shared/ui/help_upd.c` | 78 | 75 | 96.2% |
+| `shared/ui/help_upd.c` | 83 | 80 | 96.4% |
 | `shared/ui/help_wifi.c` | 59 | 59 | 100.0% |
 | `shared/ui/ui_watermark.c` | 44 | 42 | 95.5% |
 | `shared/ui/ui_plot.c` | 200 | 191 | 95.5% |
@@ -2880,15 +2918,16 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/esc_stick_guide.c` | 72 | 71 | 98.6% |
 | `shared/ui/log_viewer_screen.c` | 389 | 379 | 97.4% |
 | `shared/ui/log_viewer_load.c` | 256 | 234 | 91.4% |
-| `shared/ui/log_viewer_draw.c` | 444 | 430 | 96.8% |
-| `shared/ui/log_viewer_events.c` | 520 | 508 | 97.7% |
-| `shared/ui/log_graph.c` | 211 | 206 | 97.6% |
+| `shared/ui/log_viewer_draw.c` | 455 | 441 | 96.9% |
+| `shared/ui/log_viewer_events.c` | 533 | 521 | 97.8% |
+| `shared/ui/log_graph.c` | 262 | 254 | 97.0% |
 | `shared/ui/log_graph_xy.c` | 85 | 82 | 96.5% |
 | `shared/ui/log_graph_time.c` | 240 | 230 | 95.8% |
-| `shared/ui/log_graph_draw.c` | 447 | 426 | 95.3% |
+| `shared/ui/log_graph_draw.c` | 462 | 441 | 95.5% |
 | `shared/ui/graph_key.c` | 98 | 98 | 100.0% |
 | `shared/ui/logs_strip.c` | 40 | 37 | 92.5% |
 | `shared/ui/log_select.c` | 56 | 56 | 100.0% |
+| `shared/ui/log_table.c` | 288 | 255 | 88.5% |
 | `shared/ui/files_screen.c` | 702 | 680 | 96.9% |
 | `shared/ui/layout_screen.c` | 142 | 141 | 99.3% |
 | `shared/ui/files_draw.c` | 343 | 331 | 96.5% |
@@ -2897,10 +2936,15 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/text_view.c` | 385 | 378 | 98.2% |
 | `shared/ui/text_view_draw.c` | 270 | 253 | 93.7% |
 | `shared/ui/text_view_keys.c` | 489 | 471 | 96.3% |
-| `shared/ui/label_bitmap.c` | 104 | 104 | 100.0% |
-| `shared/ui/label_layout.c` | 267 | 254 | 95.1% |
-| `shared/ui/print_ctl.c` | 463 | 428 | 92.4% |
+| `shared/ui/label_bitmap.c` | 147 | 147 | 100.0% |
+| `shared/ui/label_layout.c` | 271 | 258 | 95.2% |
+| `shared/ui/print_ctl.c` | 634 | 586 | 92.4% |
 | `shared/ui/print_req.c` | 73 | 70 | 95.9% |
+| `shared/ui/prn_ble.c` | 103 | 103 | 100.0% |
+| `shared/ui/prn_index.c` | 78 | 77 | 98.7% |
+| `shared/ui/prn_index_build.c` | 79 | 77 | 97.5% |
+| `shared/ui/wireless_printer_drv.c` | 191 | 187 | 97.9% |
+| `shared/ui/print_spec.c` | 28 | 28 | 100.0% |
 | `shared/ui/settings_screen.c` | 343 | 334 | 97.4% |
 | `shared/ui/settings_draw.c` | 109 | 105 | 96.3% |
 | `shared/ui/settings_rows.c` | 61 | 60 | 98.4% |
@@ -2936,7 +2980,8 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/upd_single.c` | 166 | 164 | 98.8% |
 | `shared/ui/upd_settings.c` | 57 | 53 | 93.0% |
 | `shared/ui/upd_c6.c` | 152 | 149 | 98.0% |
-| `shared/ui/upd_dev.c` | 303 | 297 | 98.0% |
+| `shared/ui/upd_dev.c` | 309 | 302 | 97.7% |
+| `shared/ui/upd_prn.c` | 112 | 108 | 96.4% |
 | `shared/ui/upd_fetch.c` | 105 | 105 | 100.0% |
 | `shared/ui/upd_wizard.c` | 308 | 308 | 100.0% |
 | `shared/ui/upd_run.c` | 44 | 44 | 100.0% |
@@ -2955,7 +3000,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/wireless_pane.c` | 265 | 262 | 98.9% |
 | `shared/ui/wireless_pnode.c` | 238 | 234 | 98.3% |
 | `shared/ui/wireless_imu.c` | 173 | 167 | 96.5% |
-| `shared/ui/wl_search.c` | 219 | 206 | 94.1% |
+| `shared/ui/wl_search.c` | 230 | 215 | 93.5% |
 | `shared/ui/wl_search_draw.c` | 153 | 146 | 95.4% |
 | `shared/ui/pnode_ctl.c` | 400 | 388 | 97.0% |
 | `shared/ui/node_cfg_link.c` | 114 | 107 | 93.9% |
@@ -2964,7 +3009,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/bal_ctl.c` | 397 | 380 | 95.7% |
 | `shared/ui/node_balance.c` | 346 | 339 | 98.0% |
 | `shared/ui/wireless_bal.c` | 237 | 205 | 86.5% |
-| `shared/ui/wireless_printer.c` | 280 | 270 | 96.4% |
+| `shared/ui/wireless_printer.c` | 275 | 265 | 96.4% |
 | `shared/ui/motor_balance.c` | 184 | 181 | 98.4% |
 | `shared/ui/sbk_ctl.c` | 290 | 264 | 91.0% |
 | `shared/ui/sbk_screen.c` | 160 | 146 | 91.2% |
@@ -2976,11 +3021,15 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/settings/settings_file.c` | 372 | 366 | 98.4% |
 | `shared/settings/settings_backup.c` | 164 | 159 | 97.0% |
 | `shared/logfile/log_numbers.c` | 396 | 374 | 94.4% |
-| `shared/logfile/log_csv.c` | 542 | 515 | 95.0% |
+| `shared/logfile/log_csv.c` | 554 | 526 | 95.0% |
 | `shared/logfile/log_reader.c` | 212 | 201 | 94.8% |
 | `shared/logfile/log_fields.c` | 82 | 81 | 98.8% |
-| `shared/logfile/log_preset.c` | 70 | 69 | 98.6% |
-| `shared/logfile/log_marks.c` | 339 | 324 | 95.6% |
+| `shared/logfile/log_preset.c` | 71 | 70 | 98.6% |
+| `shared/logfile/log_marks.c` | 339 | 326 | 96.2% |
+| `shared/logfile/log_fig.c` | 365 | 358 | 98.1% |
+| `shared/logfile/log_fig_read.c` | 238 | 224 | 94.1% |
+| `shared/logfile/log_fig_kinds.c` | 88 | 85 | 96.6% |
+| `shared/logfile/log_sweep.c` | 118 | 117 | 99.2% |
 | `shared/logfile/log_name.c` | 171 | 171 | 100.0% |
 | `shared/logfile/log_info.c` | 117 | 116 | 99.2% |
 | `shared/logfile/log_take.c` | 104 | 103 | 99.0% |
@@ -2996,7 +3045,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/files/text_hl.c` | 340 | 340 | 100.0% |
 | `shared/files/fm_name.c` | 138 | 138 | 100.0% |
 | `shared/files/fm_select.c` | 76 | 76 | 100.0% |
-| `shared/files/fm_rules.c` | 203 | 202 | 99.5% |
+| `shared/files/fm_rules.c` | 204 | 203 | 99.5% |
 | `shared/files/fm_tree.c` | 229 | 225 | 98.2% |
 | `shared/files/fm_ops.c` | 511 | 505 | 98.8% |
 | `shared/files/fm_logname.c` | 26 | 24 | 92.3% |
@@ -3087,9 +3136,9 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `protocols/escwire/ew_file_load.c` | 93 | 93 | 100.0% |
 | `protocols/hc05/hc05.c` | 384 | 383 | 99.7% |
 | `protocols/hc05/hc05_line.c` | 125 | 125 | 100.0% |
-| `protocols/bleuart/bleuart.c` | 535 | 532 | 99.4% |
-| `protocols/bleuart/bleuart_adv.c` | 181 | 181 | 100.0% |
-| `protocols/bleuart/bleuart_hub.c` | 317 | 315 | 99.4% |
+| `protocols/bleuart/bleuart.c` | 574 | 570 | 99.3% |
+| `protocols/bleuart/bleuart_adv.c` | 204 | 204 | 100.0% |
+| `protocols/bleuart/bleuart_hub.c` | 319 | 317 | 99.4% |
 | `protocols/i2c_txq/i2c_txq.c` | 379 | 379 | 100.0% |
 | `protocols/witmotion/witmotion.c` | 118 | 118 | 100.0% |
 | `protocols/rcnode/rcnode.c` | 372 | 370 | 99.5% |
@@ -3108,7 +3157,8 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `protocols/prnengine/prn_parse.c` | 506 | 500 | 98.8% |
 | `protocols/prnengine/prn_parse_img.c` | 259 | 252 | 97.3% |
 | `protocols/prnengine/prn_parse_ext.c` | 637 | 622 | 97.7% |
-| `protocols/prnengine/prn_check.c` | 248 | 232 | 93.5% |
+| `protocols/prnengine/prn_check.c` | 190 | 175 | 92.1% |
+| `protocols/prnengine/prn_match.c` | 62 | 60 | 96.8% |
 | `protocols/prnengine/prn_tmpl.c` | 148 | 148 | 100.0% |
 | `protocols/prnengine/prn_image.c` | 110 | 96 | 87.3% |
 | `protocols/prnengine/prn_job.c` | 588 | 565 | 96.1% |
@@ -3274,8 +3324,10 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/devupd/devupd.c` | 283 | 271 | 95.8% |
 | `shared/devupd/devupd_client.c` | 90 | 81 | 90.0% |
 | `shared/devupd/devimg.c` | 135 | 132 | 97.8% |
+| `shared/prnfiles/prn_bundle.c` | 195 | 192 | 98.5% |
+| `shared/prnfiles/prn_bundle_apply.c` | 116 | 114 | 98.3% |
 | `shared/webaccess/wa_session.c` | 432 | 430 | 99.5% |
-| `shared/webaccess/wa_fetch.c` | 531 | 516 | 97.2% |
+| `shared/webaccess/wa_fetch.c` | 540 | 525 | 97.2% |
 | `shared/webaccess/wa_text.c` | 343 | 341 | 99.4% |
 | `shared/webaccess/wa_walk.c` | 96 | 91 | 94.8% |
 | `shared/webaccess/wa_send.c` | 102 | 102 | 100.0% |
@@ -3290,9 +3342,9 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **120724** | **117933** | **97.7%** |
+| **total** | **123147** | **120262** | **97.7%** |
 
-_Generated by `tools/coverage.py`; CI runs `--check` and fails on drift._
+_Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->
 
 ## Open items

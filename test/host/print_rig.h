@@ -77,6 +77,7 @@ typedef struct {
     unsigned    cmds;     /**< command writes */
     unsigned    frags;    /**< data writes */
     unsigned    bad_ext;  /**< long writes the controller had no bytes for */
+    unsigned    nr_writes; /**< writes without response, short or long */
     unsigned    allocs;   /**< blocks given */
     unsigned    frees;    /**< blocks handed back */
     size_t      last_want; /**< the last block's size */
@@ -223,10 +224,15 @@ static inline void pr_act(pr_rig_t *r, const bleu_act_t *a)
         }
         break;
     case BLEU_ACT_WRITE:
+    case BLEU_ACT_WRITE_NR:
+    case BLEU_ACT_WRITE_NR_EXT:
     case BLEU_ACT_WRITE_EXT: {
         const uint8_t *d = a->data;
         uint16_t n = a->len;
-        if (a->kind == BLEU_ACT_WRITE_EXT) {
+        if (a->kind == BLEU_ACT_WRITE_NR || a->kind == BLEU_ACT_WRITE_NR_EXT) {
+            ++r->nr_writes;
+        }
+        if (a->kind == BLEU_ACT_WRITE_EXT || a->kind == BLEU_ACT_WRITE_NR_EXT) {
             d = print_ctl_ext(&r->c, a);
             n = a->h2;
             if (d == NULL) {

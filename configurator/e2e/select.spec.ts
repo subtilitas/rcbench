@@ -508,7 +508,7 @@ for (const size of SIZES) {
       await page.keyboard.press('Enter');
       const warning = page.locator('#rmwarn');
       await expect(warning).toContainText('All functions remain available.');
-      await expect(warning).toContainText('Variant that changes: ESC power B.');
+      await expect(warning).toContainText(t('en', 'rmVar', { x: 'ESC power B' }));
       await expect(warning).toContainText(`Parts added: ${['pdmini', 'charger', 'usbtap'].map((id) => short(id)).join(', ')}.`);
       // ESC STICK programming needs a beep source as well: the PD mini alone does not enable it.
       await expect(warning).toContainText(`Functions enabled: ${fnName('supply')}.`);
@@ -527,7 +527,7 @@ for (const size of SIZES) {
       const dc = page.getByRole('alertdialog', { name: `Remove ${short('dcsup')}?` });
       await expect(dc).toBeVisible();
       await expect(dc).toContainText('All functions remain available.');
-      await expect(dc).toContainText('Variant that changes: Servo power A.');
+      await expect(dc).toContainText(t('en', 'rmVar', { x: 'Servo power A' }));
       await expect(dc).toContainText(`Parts added: ${short('ssup')}.`);
       await expect(page.locator('#rm-yes')).toHaveText('Remove part');
       await page.keyboard.press('Shift+Tab');

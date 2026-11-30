@@ -19,6 +19,7 @@
 
 #include "gfx_work.h"
 #include "log_compare.h"
+#include "log_table.h"
 #include "log_graph.h"
 #include "log_preset.h"
 
@@ -778,6 +779,30 @@ TEST_CASE(unreadable_cells_stay_shown_and_name_their_file)
     CHECK(warn > 100);
 }
 
+/* TABLE beside a comparison: one column a file, each in its row's place;
+ * a row left empty keeps its column empty.  GRAPH brings the comparison
+ * back. */
+TEST_CASE(table_shows_the_compared_files_in_their_rows_columns)
+{
+    make_card();
+    open_name("LIMIT001.CSV");
+    open_panel();
+    REQUIRE(choose(2, "LIMIT003.CSV"));
+    done();
+    REQUIRE(log_compare_files() == 2);
+    REQUIRE(log_table_tabs());
+    tap(LV_TT_TAB_CX(1), LV_TT_TAB_CY);
+    draw();
+    REQUIRE(log_table_shown());
+    const log_fig_table_t *ft = log_table_figures();
+    REQUIRE(ft != NULL);
+    CHECK_EQ(ft->n_files, 3);
+    tap(LV_TT_TAB_CX(0), LV_TT_TAB_CY);
+    draw();
+    CHECK(!log_table_shown());
+    CHECK_EQ(log_compare_files(), 2);
+}
+
 /* A column of the reference's name in other units is refused: mA and A
  * do not share a scale. */
 TEST_CASE(a_file_in_other_units_is_refused)
@@ -1122,6 +1147,7 @@ int main(void)
     RUN(a_file_in_other_units_is_refused);
     RUN(a_steep_step_is_drawn_as_a_line);
     RUN(set_voltages_0v1_apart_are_not_marked);
+    RUN(table_shows_the_compared_files_in_their_rows_columns);
     RUN(unreadable_cells_stay_shown_and_name_their_file);
     RUN(the_49th_file_is_on_the_lists_second_page);
     RUN(a_file_of_another_kind_is_refused);

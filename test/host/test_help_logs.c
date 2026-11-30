@@ -18,6 +18,7 @@
 
 #include "log_compare.h"
 #include "log_graph.h"
+#include "log_table.h"
 
 #include "help_check.h"
 #include "ui_help.h"
@@ -196,8 +197,8 @@ TEST_CASE(the_comparison_and_its_panel_mark_their_controls)
 }
 
 /* The graph's pages: its chip, the plot, BACK and the keys that step over
- * the points drawn; MORE and the markers' legend on the second page of a
- * LIMIT RUN, which has no tabs. */
+ * the points drawn; MORE, the markers' legend and GRAPH | TABLE on the
+ * second page of a LIMIT RUN, which has no SEARCH | STEPS. */
 TEST_CASE(the_graph_marks_its_chips_legend_and_plot)
 {
     ui_help_page_t p;
@@ -212,10 +213,34 @@ TEST_CASE(the_graph_marks_its_chips_legend_and_plot)
     CHECK(marks(&p, TX_HG_LOG_BACK_LIST));
     CHECK(!marks(&p, TX_HG_LOG_CHIP));
     REQUIRE(ui_help_page(screen(), false, 1, &p));
-    CHECK_EQ(p.count, 2);
+    CHECK_EQ(p.count, 3);
     CHECK(marks(&p, TX_HG_LOG_MORE));
     CHECK(marks(&p, TX_HG_LOG_GRAPH_LEGEND));
+    CHECK(marks(&p, TX_HG_LOG_TABLE_TABS));
     CHECK(!marks(&p, TX_HG_LOG_GRAPH_TABS));
+}
+
+/** @brief The LIMIT RUN's graph with TABLE tapped. */
+static void pose_table(void)
+{
+    pose_graph();
+    tap(LV_TT_TAB_CX(1), LV_TT_TAB_CY);
+}
+
+/* The table's first page: the table, BACK and the keys that scroll it a
+ * page; no chip and no plot, which the table covers. */
+TEST_CASE(the_table_marks_itself_back_and_its_page_keys)
+{
+    ui_help_page_t p;
+    pose_table();
+    REQUIRE(log_table_shown());
+    REQUIRE(ui_help_page(screen(), false, 0, &p));
+    CHECK_EQ(p.count, 3);
+    CHECK(marks(&p, TX_HG_LOG_TABLE_AREA));
+    CHECK(marks(&p, TX_HG_LOG_TABLE_STEP));
+    CHECK(marks(&p, TX_HG_LOG_BACK_LIST));
+    CHECK(!marks(&p, TX_HG_LOG_GRAPH_CHIP));
+    CHECK_EQ(check_every_state(screen(), pose_table, "table"), 2);
 }
 
 TEST_CASE(the_list_marks_paging_and_the_bar_only_where_they_show)
@@ -288,6 +313,7 @@ int main(void)
     RUN(the_import_view_and_the_plot_mark_their_controls);
     RUN(the_graph_marks_its_chips_legend_and_plot);
     RUN(the_comparison_and_its_panel_mark_their_controls);
+    RUN(the_table_marks_itself_back_and_its_page_keys);
     RUN(the_delete_question_leaves_no_page);
     return test_summary("help_logs");
 }

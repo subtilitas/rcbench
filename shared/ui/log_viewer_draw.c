@@ -24,6 +24,8 @@
 #include "wall_clock.h"
 
 #include "log_compare_int.h"
+#include "log_graph_int.h"
+#include "log_table_int.h"
 
 /* -------------------------------------------------------------- browse --- */
 
@@ -718,8 +720,9 @@ static void render_rows(gfx_canvas_t *c)
 }
 
 /**
- * @brief Draws the plot view: the summary, the time plot (render_rows()),
- *        a file's graph (lg_render()) or a comparison (lc_render()), the
+ * @brief Draws the plot view: the summary, GRAPH | TABLE, the time plot
+ *        (render_rows()), a file's graph (lg_render()), a comparison
+ *        (lc_render()) or the table (lt_render()), the
  *        footer and MORE's list while it is open; the COMPARE panel in
  *        place of the footer while it is open.
  */
@@ -739,9 +742,13 @@ static void render_plot(gfx_canvas_t *c)
     }
 
     log_viewer_summary(line, sizeof(line));
-    gfx_text_in(c, gfx_rect_make(LV_L + 4, PV_SUM_Y, LV_W - 8, 20), line,
-                LV_FONT_LABEL, UI_TEXT_DIM, 1, GFX_ALIGN_LEFT);
-    if (lc_shown()) {
+    gfx_text_in(c, gfx_rect_make(LV_L + 4, PV_SUM_Y,
+                                 lt_tabs_on() ? LT_SUM_W : LV_W - 8, 20),
+                line, LV_FONT_LABEL, UI_TEXT_DIM, 1, GFX_ALIGN_LEFT);
+    lt_render_tabs(c);
+    if (lt_shown()) {
+        lt_render(c);
+    } else if (lc_shown()) {
         lc_render(c);
     } else if (lg_on()) {
         lg_render(c);
@@ -766,11 +773,13 @@ static void render_plot(gfx_canvas_t *c)
     ui_button_font(c, PV_MORE, TR(LOG_MORE), UI_PANEL_HI,
                    s.press_btn == 3 || s.more_open, true, LV_FONT_LABEL);
 
-    if (lc_shown()) {
+    if (lc_shown() && !lt_shown()) {
         lc_render_footer(c);
     } else {
-        if (lg_cursor_line(line, sizeof(line))) {
-            /* The graph's x and row. */
+        /* The table's lines on screen, or the graph's x and row. */
+        if (lt_footer_line(line, sizeof(line))
+            || lg_cursor_line(line, sizeof(line))) {
+            /* Written by the table or the graph. */
         } else if (s.data.time_name[0] != '\0') {
             snprintf(line, sizeof(line), TR(LOG_AT_TIME),
                      (double)s.data.time[ci], ci + 1, s.data.count);
@@ -794,15 +803,16 @@ static void render_plot(gfx_canvas_t *c)
         }
     }
     if (s.more_open) {
-        /* COMPARE on the graph, then COLUMNS on the list's last row. */
-        const int n = lg_on() ? 2 : 1;
-        ui_choice_list(c, PV_MORE_LIST_N(n));
-        if (n == 2) {
-            ui_choice_row(c, PV_MORE_ROW_N(n, 0), TR(LOG_COMPARE), false,
-                          s.press_btn == 0);
+        const int rows = lg_more_rows();
+        ui_choice_list(c, PV_MORE_LIST(rows));
+        ui_choice_row(c, PV_MORE_ROW(0), TR(LOG_COLUMNS), false,
+                      s.press_btn == 0);
+        for (int i = 1; i < rows; ++i) {
+            bool chosen = false;
+            const char *txt = lg_more_text(i, &chosen);
+            ui_choice_row(c, PV_MORE_ROW(i), txt, chosen,
+                          s.press_btn == i);
         }
-        ui_choice_row(c, PV_MORE_ROW_N(n, n - 1), TR(LOG_COLUMNS), false,
-                      s.press_btn == n - 1);
     }
 }
 

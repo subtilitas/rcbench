@@ -16,7 +16,10 @@
 # 1MiB cap.  log_info.c writes and reads the `info` cell, a run's own
 # description on the first data row of its file; its date follows the wall
 # clock's rules (shared/clock).  log_marks.c reads the traces and markers
-# of a LIMIT RUN's and a RUDDER AUTO's file for LOGS' graph.
+# of a LIMIT RUN's and a RUDDER AUTO's file for LOGS' graph; log_sweep.c
+# splits a SERVO run's rows by their direction of travel and reads its
+# period.  log_fig.c, log_fig_read.c and log_fig_kinds.c compute the
+# figures LOGS' TABLE compares between up to 4 LIMIT, ATEST or SERVO files.
 #
 # A labelled servo files its runs in a folder of its own, Servos/<id>:
 # servo_id.c checks, builds and counts the ids, servo_name.c names the runs
@@ -31,6 +34,10 @@ set(SRCS
     log_fields.c
     log_preset.c
     log_marks.c
+    log_fig.c
+    log_fig_read.c
+    log_fig_kinds.c
+    log_sweep.c
     log_name.c
     log_info.c
     log_take.c
@@ -52,4 +59,9 @@ else()
     add_library(rcbench_logfile STATIC ${SRCS})
     target_include_directories(rcbench_logfile PUBLIC include)
     target_link_libraries(rcbench_logfile PUBLIC m PRIVATE rcbench_clock)
+    # The figures are held to fixtures/log_fig.json: no fused multiply-add,
+    # which a compiler for x86-64-v3 uses by default and which moves the
+    # last digits of a sum of products.
+    set_source_files_properties(log_fig.c log_fig_read.c log_fig_kinds.c
+                                PROPERTIES COMPILE_OPTIONS -ffp-contract=off)
 endif()

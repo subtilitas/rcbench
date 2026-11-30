@@ -57,6 +57,10 @@ extern "C" {
 #define BLEU_GATT_MS     5000u  /**< one discovery, MTU, CCCD or read step */
 #define BLEU_WRITE_MS    1000u  /**< one command write's answer */
 #define BLEU_SETTLE_MS   2000u  /**< a cancel or a disconnect to its event */
+#define BLEU_NOMEM_RETRY_MS 10u /**< a long write without response that the
+                                     host stack's full buffers refused, to
+                                     its next try; BLEU_WRITE_MS from the
+                                     first try ends it */
 /** @} */
 
 /** @brief The connection parameters a connect asks for, in one place.
@@ -110,6 +114,11 @@ extern const uint8_t bleu_uuid_base[16];
  *         turn for it (bleuart_hub.h): tried again after
  *         BLEU_RETRY_TURN_MS, the error of the last attempt kept. */
 #define BLEU_STATUS_TURN    0xFFFCu
+/** @brief The status of a long write without response that the host
+ *         stack's buffers had no room for (NimBLE's BLE_HS_ENOMEM, which
+ *         the caller maps to this): tried again after BLEU_NOMEM_RETRY_MS,
+ *         and the write's status when BLEU_WRITE_MS ran out that way. */
+#define BLEU_STATUS_NOMEM   0xFFFBu
 
 /** @brief bleu_act_t's flags: a CONNECT of a machine bleu_hurry() was
  *         called on, which takes the hub's next turn. */
@@ -241,12 +250,20 @@ typedef struct {
                                       profile's adv_oui */
 /** @} */
 
+/** @brief bleu_dev_t.match of a device listed by its profile, not by a
+ *         match function. */
+#define BLEU_MATCH_NONE 0xFFu
+
 /** @brief A device a scan lists. */
 typedef struct {
     bleu_addr_t addr;            /**< its address */
     int8_t      rssi;            /**< dBm of its last report; 127 unknown */
     uint8_t     flags;           /**< BLEU_DEV_* */
     char        name[BLEU_NAME_MAX]; /**< "" when no report named it */
+    uint8_t     match;           /**< the match function's choice, such as
+                                      a printer file's index;
+                                      BLEU_MATCH_NONE without one */
+    uint8_t     score;           /**< its score, 1 to 255; 0 without */
 } bleu_dev_t;
 
 /** @brief An address a scan saw and does not list. */
@@ -265,6 +282,11 @@ typedef struct {
     uint16_t    reports;               /**< reports taken */
 } bleu_list_t;
 
+/** @brief Advertised UUIDs one report keeps, in report order. @{ */
+#define BLEU_ADV_UUID16_MAX  4u /**< 16-bit UUIDs */
+#define BLEU_ADV_UUID128_MAX 2u /**< 128-bit UUIDs */
+/** @} */
+
 /** @brief What one advertising report says. */
 typedef struct {
     char    name[BLEU_NAME_MAX]; /**< AD 0x09, else 0x08, else "";
@@ -276,7 +298,34 @@ typedef struct {
     bool    has_issc;    /**< the ISSC service, or the profile's 128-bit
                               UUID, in a 128-bit UUID list */
     bool    cut;         /**< a length ran past the end: the rest dropped */
+    uint8_t n16;         /**< 16-bit UUIDs kept, 0 to BLEU_ADV_UUID16_MAX */
+    uint8_t n128;        /**< 128-bit UUIDs kept, 0 to
+                              BLEU_ADV_UUID128_MAX */
+    bool    uuid_over;   /**< a list held more than the kept ones */
+    uint16_t uuid16[BLEU_ADV_UUID16_MAX]; /**< the first 16-bit UUIDs of the
+                              complete and incomplete lists */
+    uint8_t uuid128[BLEU_ADV_UUID128_MAX][16]; /**< the first 128-bit UUIDs,
+                              least significant byte first */
 } bleu_adv_t;
+
+/** @brief What a match function chose for one report. */
+typedef struct {
+    uint8_t idx;   /**< the caller's choice, below BLEU_MATCH_NONE */
+    uint8_t score; /**< how well it matched, 1 to 255: a listed device
+                        keeps the best */
+} bleu_match_t;
+
+/**
+ * @brief A caller's match: whether one report's device is listed, and as
+ *        what.  It reads @p adv and @p addr only, and keeps neither.
+ * @param ctx  The caller's context.
+ * @param addr The advertiser.
+ * @param adv  What the report says.
+ * @param out  Receives the choice when it matches.
+ * @return true when the device is listed.
+ */
+typedef bool (*bleu_match_fn)(void *ctx, const bleu_addr_t *addr,
+                              const bleu_adv_t *adv, bleu_match_t *out);
 
 /** @brief Events the caller hands in, one per host stack callback. */
 typedef enum {
@@ -295,7 +344,7 @@ typedef enum {
     BLEU_EV_DSC,         /**< a descriptor: h1 handle, data = UUID */
     BLEU_EV_DSC_DONE,    /**< descriptor discovery ended */
     BLEU_EV_MTU,         /**< the MTU exchange ended: status, h1 = MTU */
-    BLEU_EV_WRITE_DONE,  /**< a SUBSCRIBE, WRITE or WRITE_NR ended: status */
+    BLEU_EV_WRITE_DONE,  /**< a SUBSCRIBE or a write ended: status */
     BLEU_EV_READ,        /**< a READ ended: status, data = the value */
     BLEU_EV_NOTIFY,      /**< a notification: conn, h1 value handle, data;
                               a longer one comes as several, in order */
@@ -330,7 +379,9 @@ typedef enum {
     BLEU_ACT_CANCEL,     /**< cancel the pending connect */
     BLEU_ACT_DISCONNECT, /**< terminate conn */
     BLEU_ACT_DISC_SVC,   /**< find the service whose 128-bit UUID is
-                              data[0..15], len 16 */
+                              data[0..15], len 16; h1 not 0: the UUID is
+                              in the Bluetooth base and searched as the
+                              16-bit UUID h1 (bleu_uuid16_of()) */
     BLEU_ACT_DISC_CHRS,  /**< every characteristic in h1..h2 */
     BLEU_ACT_DISC_DSCS,  /**< every descriptor after value handle h1 to h2 */
     BLEU_ACT_MTU,        /**< exchange the MTU, BLEU_MTU asked */
@@ -342,6 +393,11 @@ typedef enum {
     BLEU_ACT_WRITE_EXT,  /**< write with response to h1, h2 bytes that the
                               machine's client holds, not the action
                               (bleu_send_ext()); answer with WRITE_DONE */
+    BLEU_ACT_WRITE_NR_EXT, /**< write without response to h1, h2 bytes
+                              that the machine's client holds
+                              (bleu_send_ext_nr()); answer with WRITE_DONE
+                              and the call's own status, BLEU_STATUS_NOMEM
+                              for full host buffers */
 } bleu_act_kind_t;
 
 /** @brief One action for the caller. */
@@ -449,6 +505,16 @@ typedef struct {
     bool         hurry;     /**< its connects carry BLEU_ACT_F_HURRY until
                                  one is answered (bleu_hurry()) */
     uint32_t     act_drops; /**< actions the full queue dropped */
+    uint32_t     nomem;     /**< long writes without response tried again
+                                 after BLEU_STATUS_NOMEM */
+    bleu_match_fn match_fn; /**< private: the scan's match, NULL for the
+                                 profile's advertising */
+    void        *match_ctx; /**< private: its context */
+    uint8_t      wr_kind;   /**< private: the slot's action kind */
+    uint16_t     wr_len;    /**< private: a long write's length */
+    bool         wr_retry;  /**< private: a long write without response
+                                 waits BLEU_NOMEM_RETRY_MS to go again */
+    uint32_t     t_retry;   /**< private: when that wait began */
     uint16_t     token;     /**< private: the last token handed out */
     uint16_t     tok_link;  /**< private: the link step's token */
     uint16_t     tok_scan;  /**< private: the scan's token */
@@ -612,6 +678,43 @@ bool bleu_send(bleu_t *b, const uint8_t *data, size_t len, uint32_t now_ms);
 bool bleu_send_ext(bleu_t *b, uint16_t len, uint32_t now_ms);
 
 /**
+ * @brief Send @p len bytes to the peer on the CMD characteristic without
+ *        response, as a BLEU_ACT_WRITE_NR_EXT: the action names the handle
+ *        (h1) and the length (h2), and the caller supplies the bytes when
+ *        it performs the action.  It takes the one write slot of
+ *        bleu_send(), with its token and its BLEU_WRITE_MS timeout from
+ *        the first try.  An answer of BLEU_STATUS_NOMEM sends it again
+ *        after BLEU_NOMEM_RETRY_MS, with a new token, counted in nomem;
+ *        the timeout then fails it with BLEU_STATUS_NOMEM.
+ * @param b      The machine.
+ * @param len    The bytes, 1 to BLEU_WRITE_EXT_MAX and at most the link's
+ *               MTU less 3 (23 less 3 when the exchange failed).
+ * @param now_ms The clock.
+ * @return false, and nothing changes, unless bleu_can_send(), the CMD has
+ *         WRITE NO RESPONSE and the length fits.
+ */
+bool bleu_send_ext_nr(bleu_t *b, uint16_t len, uint32_t now_ms);
+
+/**
+ * @brief Let a caller's function choose what a machine's scan lists, in
+ *        place of the profile's advertising (bleu_list_report_match()).
+ *        Call after bleu_setup(); bleu_init() clears it.
+ * @param b   The machine; NULL does nothing.
+ * @param fn  The function, NULL for the profile's advertising again.
+ * @param ctx Its context, kept by pointer.
+ */
+void bleu_set_match(bleu_t *b, bleu_match_fn fn, void *ctx);
+
+/**
+ * @brief The 16-bit UUID of a 128-bit UUID in the Bluetooth base
+ *        (bleu_uuid_base): bytes 0 to 11 the base's, 14 and 15 zero.
+ * @param u The UUID, least significant byte first; NULL reads 0.
+ * @return The value of bytes 12 and 13, or 0 for any other UUID and for
+ *         0000.
+ */
+uint16_t bleu_uuid16_of(const uint8_t *u);
+
+/**
  * @brief Take one event from the host stack.
  * @param b      The machine.
  * @param e      The event.
@@ -702,6 +805,25 @@ void bleu_list_report(bleu_list_t *l, const bleu_addr_t *addr, int8_t rssi,
 void bleu_list_report_for(bleu_list_t *l, const bleu_profile_t *p,
                           const bleu_addr_t *addr, int8_t rssi,
                           const uint8_t *ad, size_t len);
+
+/**
+ * @brief Take one report into a scan list as bleu_list_report() does, with
+ *        @p fn choosing: a device is listed when @p fn matches one of its
+ *        reports, and keeps the choice of the best score (the first of
+ *        equal ones).  Each report is matched alone, so a device whose
+ *        match needs a name from its scan response and a UUID from its
+ *        advertisement is never listed.
+ * @param l    The list.
+ * @param fn   The match; NULL lists nothing.
+ * @param ctx  Its context.
+ * @param addr The advertiser.
+ * @param rssi Its RSSI, dBm, 127 unknown.
+ * @param ad   The AD bytes.
+ * @param len  Their count.
+ */
+void bleu_list_report_match(bleu_list_t *l, bleu_match_fn fn, void *ctx,
+                            const bleu_addr_t *addr, int8_t rssi,
+                            const uint8_t *ad, size_t len);
 
 /**
  * @brief Write @p a as `00:0C:BF:08:19:29`, with ` P` or ` R` after it

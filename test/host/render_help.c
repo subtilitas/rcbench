@@ -75,6 +75,10 @@ static const struct {
     /* The comparison of 4 LIMIT RUNs, and its COMPARE panel. */
     { "help-logs-compare", "logs-compare-limit" },
     { "help-logs-compare-panel", "logs-compare-panel" },
+    /* The table of figures, and the tabs on the second page. */
+    { "help-logs-table", "logs-compare-table-limit" },
+    /* A SERVO run over its pulse: the legend of its two directions. */
+    { "help-logs-servo-pulse", "logs-servo-pulse" },
     { "help-files", "files" },
     { "help-servo", "servo" },
     { "help-servo-test", "servo-test" },

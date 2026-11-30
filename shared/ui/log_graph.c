@@ -17,6 +17,8 @@
 #include "ui_text.h"
 
 #include "log_compare_int.h"
+#include "log_graph_int.h"
+#include "log_table_int.h"
 
 lg_state_t lg;
 
@@ -70,11 +72,43 @@ static bool suits(const log_preset_t *p)
            && s.data.field[0].column == log_fields_find(&s.an, p->x, true);
 }
 
+/**
+ * @brief Whether the open file is a SERVO run, over its time or its pulse.
+ * @return true for one.
+ */
+static bool servo_run(void)
+{
+    return s.preset == LOG_PRESET_SERVO || s.preset == LOG_PRESET_SERVO_PULSE;
+}
+
+/**
+ * @brief A SERVO run's sweep, from the series that is its `pulse`: over
+ *        the pulse its rows split into the rising and the falling trace.
+ */
+static void read_sweep(void)
+{
+    lg.sweep = false;
+    const int c = servo_run() ? log_fields_find(&s.an, "pulse", true) : -1;
+    for (int k = 0; c >= 0 && k < s.data.n_fields; ++k) {
+        if (s.data.field[k].column == c) {
+            const float *t = (s.data.time_name[0] != '\0') ? s.data.time
+                                                            : NULL;
+            log_sweep_split(s.data.value[k], t, s.data.count,
+                            (s.preset == LOG_PRESET_SERVO_PULSE) ? &lg.mk
+                                                                 : NULL,
+                            &lg.sw);
+            lg.sweep = true;
+            return;
+        }
+    }
+}
+
 bool lg_read(log_source_t *src)
 {
     lg.on = false;
     lg.time = false;
     lg.req = false;
+    lg.sweep = false;
     free_cells();
     const log_preset_t *p = log_preset_get(s.preset);
     if (!suits(p)) {
@@ -91,6 +125,7 @@ bool lg_read(log_source_t *src)
         free_cells();
         return false;
     }
+    read_sweep();
     if (lg.time) {
         lg_time_setup();
     }
@@ -107,6 +142,7 @@ void lg_start(void)
     memset(lg.hidden, 0, sizeof(lg.hidden));
     lg.press = LG_PRESS_NONE;
     lg.tabbed = false;
+    lt_reset();
     if (lg.time) {
         /* The cursor on the run's end, as the plain time plot's. */
         return;
@@ -133,6 +169,7 @@ void lg_drop(void)
     lg.on = false;
     lg.press = LG_PRESS_NONE;
     free_cells();
+    lt_drop();
 }
 
 void lg_cancel(void)
@@ -304,7 +341,9 @@ static const char *kind_text(void)
     switch (s.preset) {
     case LOG_PRESET_LIMIT:  return TR(LOG_KIND_LIMIT);
     case LOG_PRESET_ATEST:  return TR(LOG_KIND_ATEST);
-    case LOG_PRESET_SERVO:  return TR(LOG_KIND_SERVO);
+    case LOG_PRESET_SERVO:
+    case LOG_PRESET_SERVO_PULSE:
+                            return TR(LOG_KIND_SERVO);
     case LOG_PRESET_MOTOR:  return TR(LOG_KIND_MOTOR);
     case LOG_PRESET_SUPPL:  return TR(LOG_KIND_SUPPL);
     default:                return TR(LOG_KIND_RUDDR);
@@ -322,7 +361,9 @@ bool lg_summary(char *out, size_t n)
                  kind_text());
         return true;
     }
-    if (lg.time && lg.has_time) {
+    if ((lg.time && lg.has_time)
+        || (s.preset == LOG_PRESET_SERVO_PULSE
+            && s.data.time_name[0] != '\0')) {
         /* The duration and the rate as the plain plot's, then the kind. */
         snprintf(out, n, TR(LOG_GRAPH_SUMMARY_TIME), s.name, s.data.count,
                  s.data.duration_s, s.data.rate_hz, kind_text());
@@ -330,7 +371,83 @@ bool lg_summary(char *out, size_t n)
         snprintf(out, n, TR(LOG_GRAPH_SUMMARY), s.name, s.data.count,
                  kind_text());
     }
+    if (lg.sweep && lg.sw.periodic) {
+        /* A sweep that repeats: its period, so two unequal sweeps are
+         * told apart. */
+        char num[16];
+        char per[32];
+        const float p = lg.sw.period_s;
+        ui_fmt(num, sizeof(num), p, (p < 10.0f) ? 2 : 1);
+        snprintf(per, sizeof(per), TR(LOG_SWEEP_PERIOD), num);
+        const size_t at = strlen(out);
+        if (at < n) {
+            snprintf(out + at, n - at, "   %s", per);
+        }
+    }
     return true;
+}
+
+/**
+ * @brief Whether MORE offers the X AXIS rows: a SERVO run with a `pulse`
+ *        column, of rows the pulse graph takes.
+ * @return true when it does.
+ */
+static bool axis_offered(void)
+{
+    return lg_on() && !lc_shown() && servo_run()
+           && log_fields_find(&s.an, "pulse", true) >= 0
+           && s.an.row_count <= LOG_MARKS_ROWS;
+}
+
+int lg_more_rows(void)
+{
+    return 1 + (axis_offered() ? 2 : 0) + (lg_on() ? 1 : 0);
+}
+
+/**
+ * @brief MORE's row of COMPARE: the top row on the graph.
+ * @return its row, -1 off the graph.
+ */
+static int compare_row(void)
+{
+    return lg_on() ? lg_more_rows() - 1 : -1;
+}
+
+const char *lg_more_text(int i, bool *chosen)
+{
+    const bool pulse = s.preset == LOG_PRESET_SERVO_PULSE;
+    const bool axis = axis_offered() && i >= 1 && i <= 2;
+    if (chosen != NULL) {
+        *chosen = axis && ((i == 1) ? pulse : !pulse);
+    }
+    if (i == compare_row()) {
+        return TR(LOG_COMPARE);
+    }
+    if (!axis) {
+        return "";
+    }
+    return (i == 1) ? TR(LOG_X_PULSE) : TR(LOG_X_TIME);
+}
+
+void lg_more_pick(int i)
+{
+    if (i == compare_row()) {
+        lc_open_panel();
+        return;
+    }
+    if (!axis_offered() || i < 1 || i > 2) {
+        return;
+    }
+    const log_preset_id_t id = (i == 1) ? LOG_PRESET_SERVO_PULSE
+                                        : LOG_PRESET_SERVO;
+    if (id == s.preset) {
+        return;
+    }
+    lg_cancel();
+    show_picture(id);
+    if (!lg_on() && id == LOG_PRESET_SERVO_PULSE) {
+        show_picture(LOG_PRESET_SERVO);
+    }
 }
 
 bool lg_cursor_line(char *out, size_t n)

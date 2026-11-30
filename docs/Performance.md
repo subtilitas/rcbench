@@ -253,7 +253,7 @@ increased drawing work in the model; it does not detect a missed display deadlin
 | `overview`, `analyser`, `logs`, `settings`, `settings-list`, `battery`, `balance`, `motor-wire`, `motor-wire-hold`, `picker`, `wifi` | 1,000 | a screen with cached chrome that has started repainting |
 | `overview-guide` | 1,000 | guide marks that draw more than their badges and brackets |
 | `overview-focus` | 1,300 | a focus move that repaints a tile or the screen |
-| `servo` | 2,800 | a growing arm and grip drawing |
+| `servo` | 2,900 | a growing arm and grip drawing |
 | `servo-grip` | 1,000 | a breath that repaints more than its box |
 | `servo-current` | 4,000 | a changed digit of the current that repaints the whole card |
 | `servo-rudder` | 4,600 | a new angle on RUDDER that repaints more than the readout, the state lines and the flap's two boxes |
@@ -412,12 +412,12 @@ its stack less 1024 bytes.
 
 | Task | Entry | Stack (bytes) | Deepest chain (bytes) | Spare below the margin (bytes) |
 | --- | --- | ---: | ---: | ---: |
-| `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 5,520 | 1,632 |
+| `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 5,568 | 1,584 |
 | `control` | `control_task` | 6,144 | 3,648 | 1,456 |
 | `runlog` | `log_task` | 6,656 | 4,128 | 1,488 |
 | `knob` | `knob_task`, the rotary knob's reader | 3,072 | 1,168 | 864 |
 | `scan` | `scan_task`, the QR scanner's UART1 and its GM861 sequence (`panel_scan.c`) | 3,072 | 1,296 | 736 |
-| `blec` | `blec_task`, every Bluetooth LE client's link through the hub: the IMU's, the Dial's and both sensor nodes' SETUP values, the host stack's events and the actions to NimBLE (`panel_blec.c`, the IMU's side in `panel_imu.c`, the Dial's in `panel_dial.c`, the power node's in `panel_pnode.c`, the balance node's in `panel_bal.c`, the wireless devices' update in `panel_devupd.c`, the label printer's link, job, layout and encoding in `panel_print.c`, 1,584 bytes deep, and its long write through `panel_ble_write_long()`) | 4,096 | 1,840 | 1,216 |
+| `blec` | `blec_task`, every Bluetooth LE client's link through the hub: the IMU's, the Dial's and both sensor nodes' SETUP values, the host stack's events and the actions to NimBLE (`panel_blec.c`, the IMU's side in `panel_imu.c`, the Dial's in `panel_dial.c`, the power node's in `panel_pnode.c`, the balance node's in `panel_bal.c`, the wireless devices' update in `panel_devupd.c`, the label printer's link, the printer engine's job (`prn_job`), layout and encoding in `panel_print.c`, 1,664 bytes deep, and its long write through `panel_ble_write_long()`) | 4,096 | 1,840 | 1,216 |
 | `blestart` | `ble_start_task`, the C6's link, its controller requests, the host's start and the wait for its sync, then gone (`panel_ble.c`) | 4,096 | 1,200 | 1,856 |
 | `nimble_host` | `ble_host_task`, NimBLE's host: HCI (host controller interface) to and from the C6, the scan's reports, the connection's and GATT's answers (`panel_ble.c`) | 4,096 | 1,936 | 1,120 |
 | `touch` | `touch_task`, the GT911 reader (`components/gt911`) | 4,096 | 1,392 | 1,664 |
@@ -427,6 +427,7 @@ its stack less 1024 bytes.
 | `cardjob` | `files_task`, FILES' card operations (`panel_files.c`) | 6,656 | 2,064 | 3,552 |
 | `c6upd` | `c6_task`, the C6 radio's update, one step at a time (`panel_c6.c`) | 4,096 | 1,248 | 1,808 |
 | `devimg` | `devimg_task`, a device image's read from the SD card, its checks and its release signature, then gone (`panel_devimg.c`) | 8,192 | 3,936 | 3,216 |
+| `prnfetch` | `prnfetch_task`, the printer files bundle's checks and its card writes, then gone (`panel_prnfetch.c`) | 8,192 | 2,656 | 4,496 |
 | `shot` | `shot_task`, one screenshot job, then gone (`panel_shot.c`) | 7,168 | 2,432 | 3,696 |
 
 The page's HTTP (hypertext transfer protocol) server runs on a task of
@@ -452,7 +453,11 @@ Its depth follows NimBLE's events and the IMU scan's callback by name
 connection's and GATT's callbacks among them, are not followed, and the
 tool's output counts them. `blestart` ends once the wait for the host's
 sync has ended. The `blec` task's depth stops at the NimBLE calls of
-`panel_ble_do()` that go through a pointer.
+`panel_ble_do()` that go through a pointer. The label printer's deepest
+chain is the label's layout (`print_ctl_poll()`, `label_layout_test_geom()`
+and its `snprintf()`); the engine's write (`print_ctl_step()`,
+`prn_job_tx()`) reaches 320 bytes and its answers (`print_ctl_event()`)
+368 bytes.
 
 The console build (`RCBENCH_PANEL_CONSOLE`, [The bench
 console](BenchConsole.md)) has one task more.
@@ -505,7 +510,7 @@ the tool cannot see, and each depth above is a lower bound for that reason:
   (`PORT_CALLS`, `FLASH_CALLS`, `BOOT_CALLS`, `SERVO_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
-  417 such
+  419 such
   calls are reachable from `main_task`, most of them in ESP-IDF's storage
   and display drivers;
 - jumps through a register: a switch table, which stays inside its
@@ -570,6 +575,7 @@ tool does not follow.
 | `cardjob` | 6,656 | not measured |
 | `c6upd` | 4,096 | not measured |
 | `devimg` | 8,192 | not measured |
+| `prnfetch` | 8,192 | not measured |
 | `shot` | 7,168 | not measured |
 
 The tasks of ESP-IDF and esp_hosted are not in the table: their names and

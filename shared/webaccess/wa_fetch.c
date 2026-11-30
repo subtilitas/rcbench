@@ -139,6 +139,25 @@ wa_got_t wa_fetch_start(wa_fetch_t *f, wa_job_t job, fw_version_t want,
     return WA_GOT_NONE;
 }
 
+wa_got_t wa_fetch_start_req(wa_fetch_t *f, wa_dev_req_t *held, wa_job_t job,
+                            fw_version_t want, wa_channel_t ch,
+                            const wa_dev_req_t *req, uint8_t asset,
+                            bool have_net, wa_why_t gate, uint32_t now_ms)
+{
+    if (wa_fetch_busy(f)) {
+        /* The running job keeps its asset and its file. */
+        return WA_GOT_BLOCKED;
+    }
+    const wa_got_t r = wa_fetch_start(f, job, want, ch, have_net, gate,
+                                      now_ms);
+    f->asset = asset;
+    if (req != NULL) {
+        *held = *req;
+        held->name[WA_DEV_NAME_MAX - 1u] = '\0';
+    }
+    return r;
+}
+
 uint32_t wa_fetch_left(const wa_fetch_t *f, uint32_t now_ms)
 {
     if (!wa_fetch_busy(f)) {

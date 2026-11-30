@@ -72,6 +72,8 @@ typedef struct {
     char   addr[WLS_ADDR_MAX]; /**< its address with its type */
     char   name[WLS_NAME_MAX]; /**< its name, "" when none came */
     int8_t rssi;               /**< dBm of its last report, 127 none */
+    char   file[WLS_NAME_MAX]; /**< the printer file it matched, "" none
+                                    or not a printer */
 } wls_dev_t;
 
 /** @brief What the screen shows of a device's entry. */
@@ -107,6 +109,10 @@ typedef struct {
     /** @brief The unbind of the bound device, queued for the
      *         controller. */
     void (*unbind)(void);
+    /** @brief Devices are listed by a printer file: a scan that heard
+     *         devices (hidden) and listed none reads NO PRINTER FILE
+     *         MATCHES with their count. */
+    bool by_file;
 } wls_device_t;
 
 /** @brief The screen's parts a test or the guide aims at. */
@@ -139,6 +145,15 @@ void wl_search_open(const wls_device_t *dev, bool scan);
  */
 void wl_search_put(wls_view_t *v, unsigned i, const char *addr,
                    const char *name, int8_t rssi);
+
+/**
+ * @brief The printer file found device @p i matched, for the printer's
+ *        view(): its row reads the name, the file and the RSSI.
+ * @param v    The view.
+ * @param i    The row, 0 to WLS_FOUND_MAX - 1; past it nothing is put.
+ * @param file The file's name, NULL for "".
+ */
+void wl_search_put_file(wls_view_t *v, unsigned i, const char *file);
 
 /**
  * @brief The screen, for the router.

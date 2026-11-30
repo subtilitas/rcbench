@@ -125,6 +125,22 @@ int panel_ble_write_long(uint16_t conn, uint16_t handle, const uint8_t *data,
                          uint16_t n, uint16_t token);
 
 /**
+ * @brief Perform a client's BLEU_ACT_WRITE_NR_EXT: write @p n bytes to
+ *        @p handle without response (ble_gattc_write_no_rsp_flat(), which
+ *        copies them).  Nothing on the air answers it: the status is
+ *        returned for bleu_hub_written().
+ * @param conn   The connection.
+ * @param handle The value handle.
+ * @param data   The bytes; NULL is refused.
+ * @param n      Their count, 1 to BLEU_WRITE_EXT_MAX.
+ * @return 0 when NimBLE took it; BLEU_STATUS_NOMEM when its buffers are
+ *         full (BLE_HS_ENOMEM), and the machine sends it again; another
+ *         NimBLE code otherwise.
+ */
+uint16_t panel_ble_write_long_nr(uint16_t conn, uint16_t handle,
+                                 const uint8_t *data, uint16_t n);
+
+/**
  * @brief Write one chunk of a device update without response: @p hdr_n
  *        bytes of header, then @p n bytes of the image, in one write.
  *        NimBLE takes the buffers whether it sends or not.

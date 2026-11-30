@@ -22,6 +22,8 @@
 #include "ui_text.h"
 
 #include "log_compare_int.h"
+#include "log_graph_int.h"
+#include "log_table_int.h"
 
 /* --------------------------------------------------------------- events -- */
 
@@ -697,40 +699,30 @@ static void pan_apply(int x)
 }
 
 /**
- * @brief The rows MORE's list holds: COMPARE and COLUMNS on the graph,
- *        COLUMNS alone on the plot of rows.
- * @return 1 or 2.
- */
-static int more_rows(void)
-{
-    return lg_on() ? 2 : 1;
-}
-
-/**
- * @brief MORE's choice list on the plot: COMPARE tapped opens the
- *        comparison's panel, COLUMNS the import view's column list; a
- *        press anywhere else above the alert band closes the list and acts
- *        on nothing.  A press on the band does nothing, as it does with an
- *        alert showing there.
+ * @brief MORE's choice list on the plot: COLUMNS tapped opens the import
+ *        view's column list, X AXIS: TIME or PULSE redraws a SERVO run over
+ *        it (lg_more_pick()); a press anywhere else above the alert band
+ *        closes the list and acts on nothing.  A press on the band does
+ *        nothing, as it does with an alert showing there.
  * @param e  the event
  */
 static void more_event(const touch_event_t *e)
 {
-    const int n = more_rows();
+    const int rows = lg_more_rows();
     switch (e->type) {
     case TOUCH_EVENT_DOWN:
         if (!tap_begin(e)) {
             break;
         }
         s.press_btn = -1;
-        for (int i = 0; i < n; ++i) {
-            if (gfx_rect_contains(PV_MORE_ROW_N(n, i), e->point.x,
+        for (int i = 0; i < rows; ++i) {
+            if (gfx_rect_contains(PV_MORE_ROW(i), e->point.x,
                                   e->point.y)) {
                 s.press_btn = i;
             }
         }
         if (s.press_btn < 0 && e->point.y < SCREEN_H - UI_ALERT_H
-            && !gfx_rect_contains(PV_MORE_LIST_N(n), e->point.x,
+            && !gfx_rect_contains(PV_MORE_LIST(rows), e->point.x,
                                   e->point.y)) {
             /* Closed on the press; the contact stays held so its release
              * presses nothing beneath. */
@@ -743,13 +735,13 @@ static void more_event(const touch_event_t *e)
         if (!tap_mine(e)) {
             break;
         }
-        if (s.more_open && s.press_btn >= 0
-            && tap_on(e, PV_MORE_ROW_N(n, s.press_btn))) {
+        if (s.more_open && s.press_btn >= 0 && s.press_btn < rows
+            && tap_on(e, PV_MORE_ROW(s.press_btn))) {
             s.more_open = false;
-            if (s.press_btn == n - 1) {
+            if (s.press_btn == 0) {
                 s.view = VIEW_IMPORT;
             } else {
-                lc_open_panel();
+                lg_more_pick(s.press_btn);
             }
         }
         s.tap_have = false;
@@ -777,8 +769,16 @@ static void plot_event(const touch_event_t *e)
         more_event(e);
         return;
     }
-    /* The comparison's panel, chips, plot and QUANTITY (log_compare.c). */
-    if (lc_event(e)) {
+    /* The comparison's panel stands over everything under the band. */
+    if (lc.panel && lc_event(e)) {
+        return;
+    }
+    /* GRAPH | TABLE, and the table while it shows (log_table.c). */
+    if (lt_event(e)) {
+        return;
+    }
+    /* The comparison's chips, plot and QUANTITY (log_compare.c). */
+    if (!lt_shown() && lc_event(e)) {
         return;
     }
     /* An XY file's graph takes its chips, tabs and plot (log_graph.c). */
@@ -877,6 +877,7 @@ static void plot_event(const touch_event_t *e)
             /* The view or MORE's list takes the glass: a finger still on
              * the graph's chip or plot presses nothing more. */
             lg_cancel();
+            lt_cancel();
             lc_cancel();
         }
         if (btn == 0) {
@@ -886,8 +887,11 @@ static void plot_event(const touch_event_t *e)
             s.back_leaves = false;      /* the list now: its own way out */
         } else if (btn == 3) {
             s.more_open = true;
-        } else if ((btn == 1 || btn == 2) && lg_step(btn == 1 ? -1 : 1)) {
-            /* The graph steps to the next row it draws. */
+        } else if ((btn == 1 || btn == 2)
+                   && (lt_step(btn == 1 ? -1 : 1)
+                       || lg_step(btn == 1 ? -1 : 1))) {
+            /* The table scrolls a page, or the graph steps to the next row
+             * it draws. */
         } else if (btn == 1 && s.cursor > 0) {
             s.cursor--;
             follow_cursor();

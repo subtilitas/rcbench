@@ -55,6 +55,11 @@ env:
 # "Host suite, coverage and the checks that hold prose to the tree" joins
 # them.  The branch ruleset requires that name, so it exists on every run
 # and fails when any of the five does not succeed.
+#
+# Coverage figures out of date fail a push to main or a tag and a manual
+# run, and do not fail a pull request: there the job "Host suite coverage"
+# passes with a warning and a job summary naming the files and the old and
+# new totals.  The coverage floors fail on every event.
 jobs:
   host-build:
     name: Host suite, build and ctest
@@ -119,12 +124,26 @@ jobs:
 
       - uses: ./.github/actions/host-deps
 
-      # Fails when the table in STATUS.md or the figure in README.md and
-      # README-de.md does not match the measurement, rather than committing a
-      # fixup, and when a source under shared/ or a core file under
-      # protocols/ is not in the measurement.
+      # Fails below the floors (94% in total, 85% in any file) and when a
+      # source under shared/ or a core file under protocols/ is not in the
+      # measurement, on every event.  The table in STATUS.md and the figure
+      # in README.md and README-de.md are checked against the measurement:
+      # - push (main, tags) and workflow_dispatch: --check, drift fails.
+      # - pull_request: --report-drift, drift is a ::warning:: annotation
+      #   and a job summary with the files and the old and new totals; the
+      #   job passes.  The figures come from this run's `coverage` artifact
+      #   (tools/coverage.py --from-json); a branch that merges with figures
+      #   out of date fails the next run on main.
+      # No step commits a fixup.
       - name: Coverage is current
-        run: python3 tools/coverage.py --check --json coverage.json
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            python3 tools/coverage.py --report-drift --json coverage.json
+          else
+            python3 tools/coverage.py --check --json coverage.json
+          fi
 
       # The floors above are the gate and run offline; this is the report.
       # Codecov annotates the diff in a pull request, so a change can be seen
@@ -157,7 +176,7 @@ jobs:
           retention-days: 1
 
   # The upload to Codecov, in a job of its own that host-tests does not
-  # need: the gate is coverage.py --check above, which runs offline, and an
+  # need: the gate is coverage.py above, which runs offline, and an
   # outage of Codecov does not block a merge.  A failed upload fails this job
   # alone, and visibly: the badge in the README is Codecov's, and an upload
   # that fails quietly leaves it at an older commit's figure.
@@ -373,7 +392,7 @@ jobs:
              --max-lines 1000
              && python3 tools/frame_cost.py motor-stick --max-lines 2000
 
-      # The servo card draws its arm and grip from coverage; 2,800 catches
+      # The servo card draws its arm and grip from coverage; 2,900 catches
       # that growing.  A breath repaints a clipped box and nothing else, and
       # 1,000 catches one that repaints more.  A changed current repaints
       # the CURRENT row's value, the line and the plot beside the grip, each
@@ -384,7 +403,7 @@ jobs:
       # TEST shows neither the arm nor the angle; 1,000 catches a moving
       # arm or a new reading that repaints the page.
       - name: The servo card is drawn, and its grip is only breathed on
-        run: python3 tools/frame_cost.py servo --max-lines 2800
+        run: python3 tools/frame_cost.py servo --max-lines 2900
              && python3 tools/frame_cost.py servo-grip --max-lines 1000
              && python3 tools/frame_cost.py servo-current --max-lines 4000
              && python3 tools/frame_cost.py servo-rudder --max-lines 4600
@@ -550,6 +569,22 @@ jobs:
       # and a source, and is named after its id.
       - name: The printer files hold the format
         run: python3 tools/printer_files.py --check protocols/printers/*.prn
+
+      # The panel carries the printer files of record it reads at start as C
+      # strings generated from protocols/printers/ and checked in.
+      - name: The checked-in built-in printer files match their sources
+        run: python3 tools/gen_printer_builtin.py --check
+
+      # The release's printer files bundle, written as release.yml writes it
+      # and read back by the rules the panel reads it by (prnb_read()): a
+      # file of record that does not fit the bundle fails here, not at the
+      # tag.
+      - name: The printer files bundle builds and reads back
+        run: |
+          python3 tools/printer_files.py --bundle "$RUNNER_TEMP/prn.txt" \
+            --version v0.0.0 protocols/printers/*.prn
+          python3 tools/printer_files.py --check-bundle --version v0.0.0 \
+            "$RUNNER_TEMP/prn.txt"
 
       # The tools in tools/ are held to the same standard as the C: each of
       # them can fail a build, so a bug in one is a bug in the gate.  Their

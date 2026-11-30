@@ -202,21 +202,23 @@ Der Auswuchtknoten misst Vibration und Index eines Rotors für [Balance](balance
 
 ![WIRELESS auf dem DRUCKER-Eintrag, die Rolle gelesen](view:printer-idle)
 ![Ein Etikett, beendet mit DECKEL OFFEN](view:printer-error)
+![Die Treiberliste](view:printer-driver)
 
-Der Drucker druckt die Servo-Etiketten von DRUCKEN im SERVO-ETIKETT ([Servo-Einstellungen](servo-settings.md)). Er hat keinen Schalter: das Panel verbindet sich für eine Anfrage und beendet die Verbindung 30s nach seiner letzten Antwort. Eine Anfrage wird während eines Geräte-Updates abgelehnt, ein Update während einer Anfrage oder einer Druckersuche. Der Drucker zeigt keinen Dienst an: eine Suche listet die Geräte, deren öffentliche Adresse mit `A4:93:40` beginnt.
+Der Drucker druckt die Servo-Etiketten von DRUCKEN im SERVO-ETIKETT ([Servo-Einstellungen](servo-settings.md)). Er hat keinen Schalter: das Panel verbindet sich für eine Anfrage und beendet die Verbindung 30s nach seiner letzten Antwort. Eine Anfrage wird während eines Geräte-Updates abgelehnt, ein Update während einer Anfrage oder einer Druckersuche. Eine Druckerdatei beschreibt jeden Drucker: die eingebaute `supvan-t50m-pro.prn` und bis zu 16 Dateien auf der Karte in `BENCH/PRINTER/CONF`. Eine Suche listet jedes Gerät, zu dem eine Datei passt, mit dem Namen der Datei; der T50M Pro zeigt keinen Dienst an, so listet seine Datei die Geräte, deren öffentliche Adresse mit `A4:93:40` beginnt. Eine Suche ohne Treffer zeigt `KEINE DRUCKERDATEI PASST (n GEHÖRT)`.
 
 | Zeile | Was sie zeigt oder tut |
 |---|---|
 | Drucker suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET`; Tippen öffnet [Search](#search) und sucht 10s. Abgelehnt bei ARMED, während eines Drucks oder Geräte-Updates und während einer Suche, der Grund im Band |
 | Gebundener Drucker | sein Name, sonst seine Adresse, sonst `KEINS`; Tippen öffnet [Search](#search) mit der Liste der letzten Suche |
+| Treiber | die genutzte Druckerdatei, `T50M PRO V1 EINGEBAUT` oder `NIIMBOT B1 V2 KARTE`; `KEINE DRUCKERDATEI` oder `DATEIFEHLER E07 ZEILE 12` einer abgelehnten Datei. Tippen öffnet die Treiberliste: die geltenden Dateien, die zum gebundenen Drucker am besten passende zuerst (Tippen nimmt eine), die abgelehnten Dateien mit Code und Zeile, zuletzt DATEIEN NEU LESEN, das den Kartenordner neu liest |
 | Adresse | die gebundene Adresse, `A4:93:40:30:FA:71 P` |
 | Zustand | `NICHT GEBUNDEN`, `BEREIT`, `VERBUNDEN`, die Phase der Anfrage (`SENDET 3/5`) oder ihr Ergebnis (`GEDRUCKT, 293 ÜBRIG`, `DECKEL OFFEN`) |
-| Rolle | `40x30mm ABST. 3mm`, wie der Drucker sie meldet, `KEIN ETIKETT` |
+| Rolle | `40x30mm ABST. 3mm`, wie der Drucker sie meldet, `KEIN ETIKETT`; bei einer Datei mit festen Rollen listet Tippen sie |
 | Etiketten übrig | der Zähler des Druckers |
 | Drucker lesen | liest Rolle und übrige Etiketten |
 | Testetikett | druckt das Testetikett des Bench; nur bei SAFE |
 
-Drucker lesen und Testetikett sind ohne gebundenen Drucker, während einer Anfrage und während eines Updates gesperrt; die Hilfezeile nennt den Grund. Öffnen des Eintrags mit gebundenem Drucker liest seine Rolle einmal. Eine Anfrage, die mit einem Fehler endet, zeigt ihren Text im Band. DRUCKER ZURÜCKSETZEN behält die Bindung.
+Drucker lesen und Testetikett sind ohne gebundenen Drucker, während einer Anfrage und während eines Updates gesperrt; die Hilfezeile nennt den Grund. Öffnen des Eintrags mit gebundenem Drucker liest seine Rolle einmal. Eine Anfrage, die mit einem Fehler endet, zeigt ihren Text im Band. DRUCKER ZURÜCKSETZEN behält die Bindung. Eine Kartendatei mit der ID der eingebauten und höherer Version ersetzt die eingebaute Datei; eine abgelehnte lässt sie. Ohne Datei mit der ID des Treibers endet ein Druck mit `KEINE DRUCKERDATEI` und baut keine Verbindung auf.
 
 ## Search
 

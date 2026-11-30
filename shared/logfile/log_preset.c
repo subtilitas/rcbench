@@ -15,7 +15,7 @@
 #include "log_fields.h"
 #include "log_name.h"
 
-/** @brief The seven presets, in log_preset_id_t order from LOG_PRESET_LIMIT. */
+/** @brief The eight presets, in log_preset_id_t order from LOG_PRESET_LIMIT. */
 static const log_preset_t k_presets[LOG_PRESET_COUNT - 1] = {
     { LOG_PRESET_LIMIT, LOG_PLOT_XY, "pulse",
       { "current", "angle", NULL, NULL }, "search" },
@@ -31,6 +31,8 @@ static const log_preset_t k_presets[LOG_PRESET_COUNT - 1] = {
       { "throttle", "rpm", "current", "voltage" }, NULL },
     { LOG_PRESET_SUPPL, LOG_PLOT_TIME, "time",
       { "set", "voltage", "limit", "current" }, NULL },
+    { LOG_PRESET_SERVO_PULSE, LOG_PLOT_XY, "pulse",
+      { "current", "angle", "voltage", NULL }, NULL },
 };
 
 /** @brief The most columns a header signature names. */
@@ -216,13 +218,16 @@ int log_preset_picks(log_preset_id_t id, const log_analysis_t *an, int *out,
         return 0;
     }
     const bool time = p->plot == LOG_PLOT_TIME;
+    /* A SERVO run over its pulse takes its series as over its time: an
+     * empty `current` gives `ch1 current`. */
+    const bool alike = time || id == LOG_PRESET_SERVO_PULSE;
     int n = 0;
     if (!time && n < max) {
         n = pick(an, p->x, false, out, n);
     }
     for (int k = 0; k < LOG_MAX_SERIES && p->series[k] != NULL && n < max;
          ++k) {
-        n = pick(an, p->series[k], time, out, n);
+        n = pick(an, p->series[k], alike, out, n);
     }
     return n;
 }
