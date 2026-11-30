@@ -196,6 +196,34 @@ TEST_CASE(the_comparison_and_its_panel_mark_their_controls)
     CHECK(marks(&p, TX_HG_LOG_CMP_DONE));
 }
 
+/** @brief LIMIT008 compared with LIMIT007, TABLE tapped. */
+static void pose_compare_table(void)
+{
+    pose_compare();
+    tap(LV_TT_TAB_CX(1), LV_TT_TAB_CY);
+}
+
+/* TABLE beside a comparison takes the table's guide; GRAPH | TABLE are
+ * marked on the comparison's second page, where they show. */
+TEST_CASE(a_comparison_on_table_takes_the_table_guide)
+{
+    ui_help_page_t p;
+    pose_compare();
+    REQUIRE(screen()->help_page(1, &p));
+    CHECK(marks(&p, TX_HG_LOG_TABLE_TABS));
+    pose_compare_table();
+    REQUIRE(log_compare_files() == 2);
+    REQUIRE(log_table_shown());
+    REQUIRE(screen()->help_page(0, &p));
+    CHECK(marks(&p, TX_HG_LOG_TABLE_AREA));
+    CHECK(!marks(&p, TX_HG_LOG_CMP_CHIP));
+    REQUIRE(screen()->help_page(1, &p));
+    CHECK(marks(&p, TX_HG_LOG_TABLE_TABS));
+    CHECK(!marks(&p, TX_HG_LOG_CMP_QTY));
+    CHECK_EQ(check_every_state(screen(), pose_compare_table, "cmp table"), 2);
+    CHECK_EQ(check_every_state(screen(), pose_compare, "cmp graph"), 2);
+}
+
 /* The graph's pages: its chip, the plot, BACK and the keys that step over
  * the points drawn; MORE, the markers' legend and GRAPH | TABLE on the
  * second page of a LIMIT RUN, which has no SEARCH | STEPS. */
@@ -313,6 +341,7 @@ int main(void)
     RUN(the_import_view_and_the_plot_mark_their_controls);
     RUN(the_graph_marks_its_chips_legend_and_plot);
     RUN(the_comparison_and_its_panel_mark_their_controls);
+    RUN(a_comparison_on_table_takes_the_table_guide);
     RUN(the_table_marks_itself_back_and_its_page_keys);
     RUN(the_delete_question_leaves_no_page);
     return test_summary("help_logs");

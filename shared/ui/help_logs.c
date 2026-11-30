@@ -141,7 +141,8 @@ static void plot_page(int i, ui_help_page_t *p)
         }
         return;
     }
-    if (lc_shown()) {
+    /* A comparison's guide while GRAPH shows; TABLE takes the table's. */
+    if (lc_shown() && !lt_shown()) {
         if (i == 0) {
             (void)ui_help_add_at(p, TR(HG_LOG_FILE_NAME),
                                  TX_HG_LOG_CMP_CHIP, LG_SLOT(0),
@@ -154,6 +155,11 @@ static void plot_page(int i, ui_help_page_t *p)
         } else {
             (void)ui_help_add(p, TR(LOG_MORE), TX_HG_LOG_MORE, PV_MORE);
             (void)ui_help_add(p, TR(LOG_QUANTITY), TX_HG_LOG_CMP_QTY, LC_QTY);
+            if (lt_tabs_on()) {
+                (void)ui_help_add_at(p, TR(HG_LOG_GT_NAME),
+                                     TX_HG_LOG_TABLE_TABS, LT_TABS_HIT,
+                                     UI_HELP_AT_RIGHT);
+            }
         }
         return;
     }
