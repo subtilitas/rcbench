@@ -7527,10 +7527,14 @@ Supvan T50M Pro über Bluetooth LE. Der Drucker hat keinen Schalter: das
 Panel verbindet sich für eine Anfrage und beendet die Verbindung 30s
 nach seiner letzten Antwort. Die Verbindung nutzt die freie Verbindung,
 die auch ein Geräte-Update nutzt: eine Anfrage wird während eines Updates
-abgelehnt, ein Update während einer Anfrage oder einer Druckersuche. Der
-Drucker zeigt keinen Dienst an: eine Suche listet die Geräte, deren
-öffentliche Adresse mit `A4:93:40` beginnt, nie ein Gerät wegen des
-Dienstes, den es anzeigt, und eine zufällige Adresse bindet nichts. Ein
+abgelehnt, ein Update während einer Anfrage oder einer Druckersuche. Eine
+Suche listet jedes Gerät, zu dem eine Druckerdatei passt
+([Printers-de.md](Printers-de.md)), mit dem Namen der Datei neben dem des
+Geräts; der T50M Pro zeigt keinen Dienst an, so listet seine eingebaute
+Datei die Geräte, deren öffentliche Adresse mit `A4:93:40` beginnt, und
+eine zufällige Adresse bindet nichts. Eine Suche, die Geräte gehört hat
+und zu keinem eine Datei fand, zeigt `KEINE DRUCKERDATEI PASST (n
+GEHÖRT)`. Ein
 verbundener Drucker zeigt sich nicht an: eine Suche innerhalb der 30s
 beendet zuerst die Verbindung und startet, sobald die Trennung durch ist,
 spätestens 2s danach; so steht auch der gebundene Drucker in der Liste.
@@ -7556,14 +7560,42 @@ Antwort gesucht.
 | --- | --- | --- |
 | Drucker suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s nach Druckern; bei ARMED zeigt das Band `KEINE DRUCKERSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN`; während einer Anfrage `DRUCK LÄUFT: NACH DEM ENDE SUCHEN`; während eines Geräte-Updates `UPDATE LÄUFT: KEINE DRUCKERSUCHE`; während einer Suche `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`; ist Bluetooth LE 10s nach dem Tippen nicht bereit, `BLUETOOTH NICHT BEREIT: KEINE DRUCKERSUCHE`. Das Schalten auf ARMED beendet eine Suche. SEARCH öffnet in jedem Fall |
 | Gebundener Drucker | der Name des gebundenen Druckers, sonst seine Adresse, sonst `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
+| Treiber | `T50M PRO V1 EINGEBAUT`, `NIIMBOT B1 V2 KARTE`, `KEINE DRUCKERDATEI`, `DATEIFEHLER E07 ZEILE 12` | die Druckerdatei, die den gebundenen Drucker treibt (`prn_drv`); Tippen öffnet die Treiberliste unten |
 | Adresse | `A4:93:40:30:FA:71 P` oder `--` | die gebundene Adresse und ihr Typ |
 | Zustand | `NICHT GEBUNDEN`, `BEREIT`, `VERBUNDEN`, `SUCHE LÄUFT`, `VERBINDET`, `LIEST ROLLE`, `BAUT ETIKETT`, `SENDET 3/5`, `DRUCKT`, `PRÜFT ZÄHLER`, `ROLLE GELESEN`, `GEDRUCKT, 293 ÜBRIG` oder der Fehler der letzten Anfrage | Verbindung und letzte Anfrage |
-| Rolle | `40x30mm ABST. 3mm`, `KEIN ETIKETT`, `--` | Etikettengröße und Abstand, wie der Drucker sie meldet |
+| Rolle | `40x30mm ABST. 3mm`, `KEIN ETIKETT`, `--` | Etikettengröße und Abstand, wie der Drucker sie meldet; bei einer Druckerdatei mit `roll source fixed` die gewählte Rolle: Tippen listet die Rollen der Datei, die angetippte bleibt in `prn_roll` |
 | Etiketten übrig | `293`, `--` | der Zähler des Druckers für die Rolle |
 | Drucker lesen | der Name des gebundenen Druckers | Tippen liest Rolle und übrige Etiketten; gesperrt ohne gebundenen Drucker (`KEIN DRUCKER GEBUNDEN: oben einen suchen`), während einer Anfrage (`DRUCKER BELEGT: die Anfrage läuft zu Ende`) und während eines Updates (`UPDATE LÄUFT: nach dem Update drucken`) |
 | Testetikett | der Name des gebundenen Druckers | Tippen druckt das Testetikett des Bench; die Sperren von Drucker lesen und `NUR BEI SAFE: kein Druck bei ARMED oder im Lauf` |
 
 ![Nichts gebunden](img/de/printer-none.png)
+
+![Die Treiberliste](img/de/printer-driver.png)
+
+Die Treiberliste hält höchstens 8 Zeilen, in dieser Reihenfolge:
+
+1. die geltenden Dateien, die zur Adresse und zum Namen des gebundenen
+   Druckers am besten passende zuerst; Tippen hält ihre ID in `prn_drv`
+   und fordert Speichern an, die nächste Anfrage nutzt sie;
+2. jede abgelehnte Kartendatei mit ID, Code und Zeile, etwa
+   `niimbot-b1 E07 ZEILE 12`; Tippen zeigt `niimbot-b1.prn: DATEIFEHLER
+   E07 ZEILE 12` im Band;
+3. jede Kartendatei, die eine eingebaute Datei derselben ID übertrifft
+   (gleiche oder höhere Version): `T50M P V1 UNGENUTZT`;
+4. `E31: n UNGELESEN`, wenn der Ordner mehr als 16 Dateien hält;
+5. `DATEIEN NEU LESEN`, immer zuletzt: Tippen liest `BENCH/PRINTER/CONF`
+   neu und nimmt den Treiber neu.
+
+Eine Zeile zeigt die ersten 10 Zeichen des Namens einer Datei (6 in der
+Zeile einer übertroffenen Datei) und die ersten 10 der ID einer
+abgelehnten Datei. Eine Liste über 8 Zeilen zeigt
+ihre ersten 7 und `DATEIEN NEU LESEN`;
+`print files` auf der Konsole listet jede Datei. Wahl und `DATEIEN NEU
+LESEN` werden abgelehnt, während eine Anfrage oder eine Suche läuft
+(`DRUCK ODER SUCHE LÄUFT: TREIBER NACH DEM ENDE ÄNDERN`) und während ein
+Update läuft.
+
+![Keine Druckerdatei passt](img/de/printer-nomatch.png)
 
 ![Ein Etikett in SENDET 3/5](img/de/printer-printing.png)
 
@@ -7577,6 +7609,8 @@ Anfrage, die mit einem Fehler endet, zeigt seinen Text im Band:
 | Text | Bedeutet |
 | --- | --- |
 | `KEIN DRUCKER GEBUNDEN` | keine Adresse gebunden |
+| `KEINE DRUCKERDATEI` | `prn_drv` nennt eine ID, zu der keine Druckerdatei lädt; keine Verbindung |
+| `DATEIFEHLER` | der Auftrag der Druckerdatei brach eine Regel der Engine: ein Wert zu groß für seine Kodierung, ein Bereich außerhalb seines Rahmens oder die Grenze von 120s je Auftrag |
 | `DRUCKER NICHT GEFUNDEN` | 10s nach der Anfrage keine Verbindung: der Drucker ist aus oder außer Reichweite |
 | `BLUETOOTH NICHT BEREIT` | Bluetooth LE kam nicht hoch |
 | `KEIN ETIKETTENDRUCKER` | dem gebundenen Gerät fehlt der Dienst des Druckers |

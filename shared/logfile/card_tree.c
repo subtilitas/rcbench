@@ -51,6 +51,7 @@ static const char *const k_bench_own[] = {
     CARD_HITEC_CONF,
     CARD_ESCW_CONF,
     CARD_YGE_CONF,
+    CARD_PRINTER_CONF,
     CARD_BALANCE,
     CARD_SETUP,
 };

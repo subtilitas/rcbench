@@ -7,18 +7,33 @@
  * | --- | --- | --- |
  * | Scan for printer | SCAN, SCANNING, FOUND n, NONE FOUND, STOPPED BY ARM | SEARCH opens and scans 10s |
  * | Bound printer | its name, else its address, or NONE | SEARCH opens on the last scan's list |
+ * | Driver | `T50M PRO V1 BUILT IN`, `NIIMBOT B1 V2 CARD`, NO PRINTER FILE, `FILE ERROR E07 LINE 12` | the driver list |
  * | Address | the bound address, or -- | none |
  * | State | NOT BOUND, IDLE, LINKED, the job's phase or its last result | none |
- * | Roll | `40x30mm GAP 3mm`, NO LABEL, or -- | none |
+ * | Roll | `40x30mm GAP 3mm`, NO LABEL, or -- | for a file of `roll source fixed`: its rolls |
  * | Labels left | the printer's count, or -- | none |
  * | Read printer | the bound printer's name | a QUERY job |
  * | Test label | the bound printer's name | the test label |
  *
  * The printer is bound by its public address and name in SETUP's text
  * settings `prn_ble` and `prn_name` (a random address binds nothing);
- * SEARCH's BIND writes them and asks a save,
- * its UNBIND (a 2s hold) clears them.  The printer advertises no service:
- * the scan lists the public addresses A4:93:40:xx:xx:xx (print_ctl.h).
+ * SEARCH's BIND writes them and the id of the printer file the scan
+ * matched (`prn_drv`) and asks a save, its UNBIND (a 2s hold) clears the
+ * address and the name.  SEARCH lists a device that matches a printer file
+ * (prn_index.h) with the file's name; a scan that heard devices and matched
+ * none says NO PRINTER FILE MATCHES with their count.
+ *
+ * The driver list (a tap on Driver), at most 8 rows: the files in force,
+ * the one that matches the bound printer best first (a tap takes it into
+ * `prn_drv`); each refused card file with its code and line (a tap puts it
+ * on the band); each card file a built-in file of its id outranks; the
+ * files past the 16th (E31); RESCAN FILES last, which reads the card
+ * folder again (wireless_printer_set_rescan()).  A pick and RESCAN FILES
+ * are refused while a job, a scan or an update runs.  A list longer than
+ * 8 rows shows its first 7 and RESCAN FILES.
+ *
+ * Roll: a printer file of `roll source fixed` lists its rolls; a tap keeps
+ * the roll in `prn_roll` as `40x30`.
  *
  * Refusals, each with its text on the band: a scan while ARMED, while a
  * job or a scan runs, while a device update runs, and when Bluetooth does
@@ -50,8 +65,8 @@
 extern "C" {
 #endif
 
-/** @brief The entry's rows, 8. */
-#define WL_PRINTER_ROWS 8
+/** @brief The entry's rows, 9. */
+#define WL_PRINTER_ROWS 9
 /** @brief The ids the session keeps as printed, the oldest given up. */
 #define WL_PRINTED_MAX 8u
 
@@ -118,10 +133,52 @@ void wireless_printer_tick(void);
 /** @brief Forget what the tick saw and the printed ids (the tests). */
 void wireless_printer_reset(void);
 
+/**
+ * @brief The panel's rescan of the printer files, for RESCAN FILES.
+ * @param fn It: true when the rescan is taken; NULL none (RESCAN FILES
+ *           then says the card is busy).
+ */
+void wireless_printer_set_rescan(bool (*fn)(void));
+
+/**
+ * @brief Driver's value: the file that drives the bound printer's id
+ *        (`prn_drv`) with its version and place, the card file's refusal
+ *        when no file of that id loads, or NO PRINTER FILE.
+ * @param out Takes it.
+ * @param n   Its size, bytes.
+ */
+void wireless_printer_driver_word(char *out, size_t n);
+
+/**
+ * @brief A file in force in words: `T50M PRO V1 BUILT IN`, `NIIMBOT B1 V2
+ *        CARD`.
+ * @param e   The entry.
+ * @param out Takes it.
+ * @param n   Its size, bytes.
+ */
+void wireless_printer_file_word(const prn_entry_t *e, char *out, size_t n);
+
+/**
+ * @brief A refusal in words: `FILE ERROR E07 LINE 12`, `FILE ERROR E31`.
+ * @param e   The entry.
+ * @param out Takes it.
+ * @param n   Its size, bytes.
+ */
+void wireless_printer_refusal_word(const prn_entry_t *e, char *out, size_t n);
+
+/**
+ * @brief The roll `prn_roll` names.
+ * @param w_mm Receives its width, 0 when the setting names none.
+ * @param h_mm Receives its height.
+ */
+void wireless_printer_roll_of(uint8_t *w_mm, uint8_t *h_mm);
+
 /** @brief Scan for printer; public for the tests. */
 extern const ui_setlist_custom_t wireless_printer_scan_row;
 /** @brief Bound printer; public for the tests. */
 extern const ui_setlist_custom_t wireless_printer_bind_row;
+/** @brief Driver; public for the tests. */
+extern const ui_setlist_custom_t wireless_printer_drv_row;
 /** @brief Address; public for the tests. */
 extern const ui_setlist_custom_t wireless_printer_addr_row;
 /** @brief State; public for the tests. */

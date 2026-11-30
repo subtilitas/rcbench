@@ -6989,6 +6989,12 @@ UI_TEXT(PRINT_ERR_MEMORY, 36,
 UI_TEXT(PRINT_ERR_ARMED, 36,
     "SAFE ONLY",
     "NUR BEI SAFE")
+UI_TEXT(PRINT_ERR_NO_FILE, 36,
+    "NO PRINTER FILE",
+    "KEINE DRUCKERDATEI")
+UI_TEXT(PRINT_ERR_ENGINE, 36,
+    "FILE ERROR",
+    "DATEIFEHLER")
 /* The supply's ON, the PROG ports' 5V ON and a programmer session's start
  * refused under an update (fw_upd_refuses()); %s names the update, one of
  * the UPD_RUNS_ entries (upd_refusal_line()). */
@@ -14104,6 +14110,12 @@ UI_TEXT(DIAL_BIND_NONE, 18,
 UI_TEXT(DIAL_FOUND_ROW, 40,
     "%s  %ddBm",
     "%s  %ddBm")
+UI_TEXT(WLS_FILE_ROW, 0,
+    "%s  %s  %ddBm",
+    "%s  %s  %ddBm")
+UI_TEXT(WLS_NO_FILE_MATCH, 0,
+    "NO PRINTER FILE MATCHES (%u HEARD)",
+    "KEINE DRUCKERDATEI PASST (%u GEHÖRT)")
 /* The band's texts: the scan refused while ARMED, the link's notices, and
  * the error of a Dial lost while ARMED. */
 UI_TEXT(DIAL_SCAN_ARMED, 94,
@@ -14621,8 +14633,14 @@ UI_TEXT(PRN_ROW_ROLL, 43,
     "Roll",
     "Rolle")
 UI_TEXT(PRN_ROW_ROLL_HELP, 43,
-    "Label size and gap, read from the printer",
-    "Etikettengröße und Abstand, vom Drucker")
+    "Label size and gap: read, or picked",
+    "Etikettengröße und Abstand: gelesen/gewählt")
+UI_TEXT(PRN_ROW_DRV, 43,
+    "Driver",
+    "Treiber")
+UI_TEXT(PRN_ROW_DRV_HELP, 43,
+    "The printer file in use; tap for the list",
+    "Druckerdatei in Gebrauch; tippen für Liste")
 UI_TEXT(PRN_ROW_LEFT, 43,
     "Labels left",
     "Etiketten übrig")
@@ -14719,6 +14737,49 @@ UI_TEXT(PRN_BIND_SCANNING, 94,
 UI_TEXT(PRN_BIND_GONE, 94,
     "PRINTER NOT BOUND: THE LIST CHANGED, PICK IT AGAIN",
     "DRUCKER NICHT GEBUNDEN: LISTE GEÄNDERT, ERNEUT WÄHLEN")
+/* The Driver row and its list (wireless_printer_drv.c): a printer file in
+ * force with its name, version and place, a refusal with its code and
+ * line, a card file a built-in outranks, the files not read, RESCAN
+ * FILES, and the band's notices of the list. */
+UI_TEXT(PRN_DRV_BUILTIN, 0,
+    "%s V%u BUILT IN",
+    "%s V%u EINGEBAUT")
+UI_TEXT(PRN_DRV_CARD, 0,
+    "%s V%u CARD",
+    "%s V%u KARTE")
+UI_TEXT(PRN_DRV_ERROR_LINE, 26,
+    "FILE ERROR E%02u LINE %u",
+    "DATEIFEHLER E%02u ZEILE %u")
+UI_TEXT(PRN_DRV_ERROR, 25,
+    "FILE ERROR E%02u",
+    "DATEIFEHLER E%02u")
+UI_TEXT(PRN_DRV_REFUSED_LINE, 0,
+    "%s E%02u LINE %u",
+    "%s E%02u ZEILE %u")
+UI_TEXT(PRN_DRV_REFUSED, 23,
+    "%s E%02u",
+    "%s E%02u")
+UI_TEXT(PRN_DRV_SHADOW, 23,
+    "%s V%u UNUSED",
+    "%s V%u UNGENUTZT")
+UI_TEXT(PRN_DRV_MANY, 23,
+    "E31: %u NOT READ",
+    "E31: %u UNGELESEN")
+UI_TEXT(PRN_DRV_RESCAN, 0,
+    "RESCAN FILES",
+    "DATEIEN NEU LESEN")
+UI_TEXT(PRN_DRV_BUSY, 94,
+    "A PRINT OR A SCAN IS RUNNING: CHANGE THE DRIVER WHEN IT ENDS",
+    "DRUCK ODER SUCHE LÄUFT: TREIBER NACH DEM ENDE ÄNDERN")
+UI_TEXT(PRN_DRV_SHADOWED, 94,
+    "THE BUILT-IN FILE OF THIS ID HAS THE SAME OR A HIGHER VERSION",
+    "DIE EINGEBAUTE DATEI DIESER ID HAT DIE GLEICHE ODER EINE HÖHERE VERSION")
+UI_TEXT(PRN_DRV_MANY_NOTE, 94,
+    "16 PRINTER FILES ARE READ: MOVE THE OTHERS OUT OF BENCH/PRINTER/CONF",
+    "16 DRUCKERDATEIEN WERDEN GELESEN: ANDERE AUS BENCH/PRINTER/CONF NEHMEN")
+UI_TEXT(PRN_DRV_RESCAN_BUSY, 94,
+    "THE CARD IS BUSY: RESCAN FILES AGAIN IN A MOMENT",
+    "KARTE BELEGT: DATEIEN GLEICH NOCH EINMAL NEU LESEN")
 /* The quality words of a report (node_balance.h), 16 cells of 10 x 20. */
 UI_TEXT(NB_Q_SENSOR, 16,
     "SENSOR LEVEL",

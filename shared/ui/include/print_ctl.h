@@ -25,7 +25,13 @@
  *   stream, the commands, the answers, the steps and the verdict.
  *   print_ctl_init() reads the built-in Supvan T50M Pro file
  *   (supvan-t50m-pro.prn, compiled in by tools/gen_printer_builtin.py);
- *   print_ctl_driver() takes another spec between requests.
+ *   print_ctl_driver() takes another spec between requests, and
+ *   print_ctl_no_driver() leaves none: every label, test label and query
+ *   then ends at once with NO PRINTER FILE and no Bluetooth action.
+ *   A request taken while print_ctl_drv_wait() says another driver is on
+ *   its way waits for it.
+ * - A file of `roll source fixed` takes the roll print_ctl_roll() picked
+ *   (`prn_roll`), the file's first by default, in place of a roll read.
  * - The printer is bound by its address (SETUP's `prn_ble`); the link is
  *   made for a request and ends PRINT_LINGER_MS after the printer's last
  *   answer.  A request inside that time uses the link as it is.
@@ -50,9 +56,12 @@
  *   lingering link while an update runs (print_ctl_gate()), and
  *   print_ctl_busy() tells the update a job or a scan runs.
  * - A scan (PRINT_REQ_SCAN) lists printers for SETUP > WIRELESS > PRINTER:
- *   the devices the file's `match` lines take (prn_ble_match(): on the T50M
- *   Pro a public address that starts with A4:93:40, as the printer
- *   advertises no service), BLEU_SCAN_MS long.  It is refused while a job
+ *   with an index of printer files (print_ctl_index()) each device a file
+ *   matches, named by the file of the highest score (prn_index_match()),
+ *   the others counted as heard; without one the devices the driver's
+ *   `match` lines take (prn_ble_match(): on the T50M Pro a public address
+ *   that starts with A4:93:40, as the printer advertises no service);
+ *   BLEU_SCAN_MS long.  It is refused while a job
  *   or a scan runs, while the bench is ARMED and while a device update
  *   runs; it waits up to PRINT_FIND_MS for Bluetooth to be ready.  A
  *   switch to ARMED stops it (scan_cut); a label, test label or query
@@ -76,6 +85,7 @@
 #include "lzlit.h"
 #include "print_spec.h"
 #include "prn_ble.h"
+#include "prn_index.h"
 #include "prn_job.h"
 #include "servo_id.h"
 #include "ui_text.h"
@@ -120,8 +130,7 @@ typedef enum {
     PRINT_ERR_NO_PRINTER,   /**< no address bound */
     PRINT_ERR_NOT_FOUND,    /**< no link within PRINT_FIND_MS */
     PRINT_ERR_RADIO,        /**< Bluetooth not synced */
-    PRINT_ERR_NOT_PRINTER,  /**< the device lacks the file's service, or
-                                 the controller holds no valid file */
+    PRINT_ERR_NOT_PRINTER,  /**< the device lacks the file's service */
     PRINT_ERR_MTU,          /**< the MTU is under the file's mtu_min */
     PRINT_ERR_COVER,        /**< cover open */
     PRINT_ERR_NO_LABEL,     /**< no label, or a zeroed record */
@@ -129,9 +138,7 @@ typedef enum {
     PRINT_ERR_BATTERY,      /**< printer battery low */
     PRINT_ERR_HOT,          /**< print head hot */
     PRINT_ERR_BUSY,         /**< busy for 5s before START */
-    PRINT_ERR_SILENT,       /**< a step's answer missed; also a file
-                                 fault the job meets (a value too large
-                                 for its encoding, the 120s job limit) */
+    PRINT_ERR_SILENT,       /**< a step's answer missed */
     PRINT_ERR_WRITE,        /**< the link refused a write */
     PRINT_ERR_LINK,         /**< the link dropped and did not come back,
                                  or dropped again before the counter was
@@ -149,6 +156,12 @@ typedef enum {
     PRINT_ERR_UPDATE,       /**< a device update runs */
     PRINT_ERR_MEMORY,       /**< the heap block was refused */
     PRINT_ERR_ARMED,        /**< the bench is ARMED */
+    PRINT_ERR_NO_FILE,      /**< the controller holds no printer file:
+                                 `prn_drv` names an id no file loads */
+    PRINT_ERR_ENGINE,       /**< the file's job broke one of the engine's
+                                 rules: a value too large for its
+                                 encoding, a range outside the frame, the
+                                 120s job limit (FILE ERROR) */
     PRINT_ERR_COUNT         /**< number of values, not a value */
 } print_err_t;
 
@@ -175,6 +188,10 @@ typedef struct {
     char   name[BLEU_NAME_MAX];      /**< its name, "" when none came */
     int8_t rssi;                     /**< dBm of its last report, 127
                                           none */
+    char   drv[PRN_ID_MAX + 1u];     /**< the id of the printer file it
+                                          matched, "" for a scan without
+                                          an index (print_ctl_index()) */
+    char   drv_name[PRN_NAME_MAX + 1u]; /**< that file's `name` */
 } print_dev_t;
 
 /** @brief What the screens read. */
@@ -204,10 +221,18 @@ typedef struct {
     uint8_t  scan_left_s; /**< the running scan's time left, s, rounded
                                up */
     uint8_t  found_n;     /**< the printers it found */
+    uint16_t heard;       /**< devices it heard that no file matched */
     print_dev_t found[PRINT_FOUND_MAX]; /**< strongest first */
     uint16_t scan_refused; /**< scans refused since the start */
     uint16_t jobs;     /**< requests taken since the start: a new one
                             with the same result reads as new */
+    bool     has_file; /**< the controller holds a printer file */
+    char     drv[PRN_ID_MAX + 1u]; /**< its id, "" none */
+    uint16_t drv_version;          /**< its version */
+    bool     roll_fixed; /**< its rolls are picked, not read */
+    uint8_t  nroll;      /**< the rolls it offers */
+    prn_roll_t rolls[PRN_ROLLS]; /**< them, in file order */
+    uint8_t  roll_pick;  /**< the one in use */
     uint32_t rev;      /**< counts every change */
 } print_view_t;
 
@@ -261,6 +286,13 @@ typedef struct {
     uint16_t     scan_refused; /**< scans refused */
     uint16_t     jobs;       /**< requests taken */
     uint32_t     t_scan;     /**< the scan was asked */
+    const prn_index_t *index; /**< the files a scan matches, NULL: the
+                                   driver's match lines (files) */
+    uint8_t      roll_w;     /**< the roll picked, `roll source fixed` */
+    uint8_t      roll_h;     /**< its height */
+    bool         drv_wait;   /**< another driver is on its way */
+    bool         held_on;    /**< a request waits for that driver */
+    print_req_t  held;       /**< that request */
     uint32_t     t_now;      /**< the clock at the last poll */
     /* the heap block and its parts */
     uint8_t     *blk;        /**< the block, NULL none */
@@ -305,6 +337,51 @@ void print_ctl_init(print_ctl_t *c, const char *version);
  * @return true when taken.
  */
 bool print_ctl_driver(print_ctl_t *c, const prn_spec_t *s, uint32_t now_ms);
+
+/**
+ * @brief Hold no printer file: every label, test label and query ends at
+ *        once with PRINT_ERR_NO_FILE and no Bluetooth action.  Refused,
+ *        and nothing changes, while a request or a scan runs.  A lingering
+ *        link ends.
+ * @param c      The controller.
+ * @param now_ms The clock.
+ * @return true when taken.
+ */
+bool print_ctl_no_driver(print_ctl_t *c, uint32_t now_ms);
+
+/**
+ * @brief Another driver is on its way (a BIND to a printer of another
+ *        file): a label, test label or query taken meanwhile waits, its
+ *        view reads CONNECTING, and it starts at the first
+ *        print_ctl_poll() after the wait ends, with the driver then in
+ *        force.  An abort ends the waiting request.  Nothing waits on the
+ *        controller's task.
+ * @param c    The controller.
+ * @param wait true while the driver is on its way.
+ */
+void print_ctl_drv_wait(print_ctl_t *c, bool wait);
+
+/**
+ * @brief The printer files a scan matches against (prn_index_match()):
+ *        a device is listed as the file of the highest score, and its
+ *        view row names that file.  The index is kept by pointer and read
+ *        during scans and by print_ctl_view_of(); its owner changes it
+ *        only while no scan runs, between the controller's calls.
+ * @param c The controller.
+ * @param x The index; NULL lists by the driver's own match lines.
+ */
+void print_ctl_index(print_ctl_t *c, const prn_index_t *x);
+
+/**
+ * @brief The roll picked for a file of `roll source fixed`: the file's
+ *        roll of that width and height, else its first.  A new pick drops
+ *        the roll read, so the view shows no roll until the next job.  A
+ *        file that reads its roll from the printer ignores it.
+ * @param c    The controller.
+ * @param w_mm Its width, 0 the file's first roll.
+ * @param h_mm Its height.
+ */
+void print_ctl_roll(print_ctl_t *c, uint8_t w_mm, uint8_t h_mm);
 
 /**
  * @brief The central's profile of the driver.

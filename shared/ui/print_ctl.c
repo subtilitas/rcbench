@@ -180,8 +180,8 @@ static uint8_t err_of_job(uint8_t e, bool counted)
     case PRN_LARGE:          return PRINT_ERR_LARGE;
     case PRN_ABORTED:        return PRINT_ERR_ABORTED;
     case PRN_MEMORY:         return PRINT_ERR_MEMORY;
+    case PRN_ENGINE:         return PRINT_ERR_ENGINE;
     case PRN_SILENT:
-    case PRN_ENGINE:
     default:                 return PRINT_ERR_SILENT;
     }
 }
@@ -260,6 +260,66 @@ bool print_ctl_driver(print_ctl_t *c, const prn_spec_t *s, uint32_t now_ms)
     c->left = -1;
     ++c->rev;
     return true;
+}
+
+void print_ctl_drv_wait(print_ctl_t *c, bool wait)
+{
+    if (c != NULL) {
+        c->drv_wait = wait;
+    }
+}
+
+bool print_ctl_no_driver(print_ctl_t *c, uint32_t now_ms)
+{
+    if (c == NULL || in_work(c->phase) || c->scan_due || c->scan_on) {
+        return false;
+    }
+    link_off(c, now_ms);
+    bleu_bind(&c->b, NULL, now_ms);
+    c->spec_ok = false;
+    c->roll_known = false;
+    c->left = -1;
+    ++c->rev;
+    return true;
+}
+
+void print_ctl_index(print_ctl_t *c, const prn_index_t *x)
+{
+    if (c != NULL) {
+        c->index = x;
+        ++c->rev;
+    }
+}
+
+/**
+ * @brief The file's roll the pick names: of its width and height, else
+ *        the first.
+ * @param c The controller.
+ * @return Its index in the spec's rolls.
+ */
+static uint8_t roll_pick(const print_ctl_t *c)
+{
+    for (uint8_t i = 0u; i < c->spec.nroll && i < PRN_ROLLS; ++i) {
+        if (c->spec.roll[i].w == c->roll_w && c->spec.roll[i].h == c->roll_h) {
+            return i;
+        }
+    }
+    return 0u;
+}
+
+void print_ctl_roll(print_ctl_t *c, uint8_t w_mm, uint8_t h_mm)
+{
+    if (c == NULL || (c->roll_w == w_mm && c->roll_h == h_mm)) {
+        return;
+    }
+    c->roll_w = w_mm;
+    c->roll_h = h_mm;
+    if (c->spec_ok && c->spec.roll_fixed) {
+        /* The roll read was the last pick's: the next job states it. */
+        c->roll_known = false;
+        memset(&c->roll, 0, sizeof(c->roll));
+    }
+    ++c->rev;
 }
 
 const bleu_profile_t *print_ctl_profile(const print_ctl_t *c)
@@ -355,6 +415,11 @@ static void scan_go(print_ctl_t *c, uint32_t now_ms)
     bleu_bind(&c->b, NULL, now_ms);
     c->on = true;
     bleu_enable(&c->b, true, now_ms);
+    if (c->index != NULL) {
+        bleu_set_match(&c->b, prn_index_match, (void *)c->index);
+    } else {
+        bleu_set_match(&c->b, c->spec_ok ? prn_ble_match : NULL, &c->files);
+    }
     c->scan_on = bleu_scan(&c->b, now_ms);
     if (!c->scan_on) {
         ++c->scan_refused;
@@ -373,8 +438,8 @@ static void scan_go(print_ctl_t *c, uint32_t now_ms)
  */
 static bool scan_ask(print_ctl_t *c, uint32_t now_ms)
 {
-    if (in_work(c->phase) || c->scan_due || c->scan_on || c->armed
-        || c->update || c->radio == IMU_RADIO_NO_LINK) {
+    if (in_work(c->phase) || c->held_on || c->scan_due || c->scan_on
+        || c->armed || c->update || c->radio == IMU_RADIO_NO_LINK) {
         ++c->scan_refused;
         ++c->rev;
         return false;
@@ -460,6 +525,11 @@ bool print_ctl_request(print_ctl_t *c, const print_req_t *r,
         return scan_ask(c, now_ms);
     }
     if (r->kind == PRINT_REQ_ABORT) {
+        if (c->held_on) {
+            c->held_on = false;
+            finish(c, PRINT_ERR_ABORTED, now_ms);
+            return true;
+        }
         if (!in_work(c->phase)) {
             return false;
         }
@@ -470,7 +540,7 @@ bool print_ctl_request(print_ctl_t *c, const print_req_t *r,
         }
         return true;
     }
-    if (in_work(c->phase) || r->kind < PRINT_REQ_LABEL
+    if (in_work(c->phase) || c->held_on || r->kind < PRINT_REQ_LABEL
         || r->kind > PRINT_REQ_QUERY) {
         return false;
     }
@@ -481,6 +551,14 @@ bool print_ctl_request(print_ctl_t *c, const print_req_t *r,
     if (c->scan_due || c->scan_on) {
         /* The label wins: the scan ends with the list it has. */
         scan_end(c, false, now_ms);
+    }
+    if (c->drv_wait) {
+        /* The bound printer's driver is on its way: the request runs
+         * with it (print_ctl_poll()). */
+        c->held = *r;
+        c->held_on = true;
+        ++c->rev;
+        return true;
     }
     c->req = *r;
     c->req.id[sizeof(c->req.id) - 1u] = '\0';
@@ -500,7 +578,7 @@ bool print_ctl_request(print_ctl_t *c, const print_req_t *r,
     if (!c->bound) {
         finish(c, PRINT_ERR_NO_PRINTER, now_ms);
     } else if (!c->spec_ok) {
-        finish(c, PRINT_ERR_NOT_PRINTER, now_ms);
+        finish(c, PRINT_ERR_NO_FILE, now_ms);
     } else if (c->update) {
         finish(c, PRINT_ERR_UPDATE, now_ms);
     } else if (c->armed && r->kind != PRINT_REQ_QUERY) {
@@ -885,8 +963,8 @@ static void job_end(print_ctl_t *c, uint32_t now_ms)
     const prn_job_t *j = &c->job;
     print_roll_t last = roll_read(j);
     if (c->spec.roll_fixed && c->spec.nroll > 0u && j->err == PRN_OK) {
-        /* The printer reports no roll: the file's first roll is it. */
-        const prn_roll_t *r = &c->spec.roll[0];
+        /* The printer reports no roll: the operator's pick is it. */
+        const prn_roll_t *r = &c->spec.roll[roll_pick(c)];
         last.w_mm = r->w;
         last.h_mm = r->h;
         last.gap_mm = r->gap;
@@ -924,6 +1002,12 @@ void print_ctl_poll(print_ctl_t *c, uint32_t now_ms)
         return;
     }
     c->t_now = now_ms;
+    if (c->held_on && !c->drv_wait) {
+        const print_req_t r = c->held;
+        c->held_on = false;
+        ++c->rev;
+        (void)print_ctl_request(c, &r, now_ms);
+    }
     follow(c, now_ms);
     scan_follow(c, now_ms);
     if (c->phase == PRINT_CONNECTING) {
@@ -962,15 +1046,16 @@ void print_ctl_poll(print_ctl_t *c, uint32_t now_ms)
 
 bool print_ctl_busy(const print_ctl_t *c)
 {
-    return c != NULL && (in_work(c->phase) || c->scan_due || c->scan_on);
+    return c != NULL && (in_work(c->phase) || c->held_on || c->scan_due
+                         || c->scan_on);
 }
 
 void print_ctl_view_of(const print_ctl_t *c, print_view_t *out)
 {
     memset(out, 0, sizeof(*out));
-    out->phase = c->phase;
+    out->phase = c->held_on ? (uint8_t)PRINT_CONNECTING : c->phase;
     out->err = c->err;
-    out->kind = c->req.kind;
+    out->kind = c->held_on ? c->held.kind : c->req.kind;
     out->frame = (uint8_t)c->job.frame;
     out->frames = (uint8_t)c->job.frames;
     out->bound = c->bound;
@@ -1006,6 +1091,23 @@ void print_ctl_view_of(const print_ctl_t *c, print_view_t *out)
                                sizeof(out->found[i].addr));
         copy_text(out->found[i].name, sizeof(out->found[i].name), d->name);
         out->found[i].rssi = d->rssi;
+        if (c->index != NULL && d->match < c->index->n) {
+            const prn_entry_t *e = &c->index->e[d->match];
+            copy_text(out->found[i].drv, sizeof(out->found[i].drv), e->id);
+            copy_text(out->found[i].drv_name, sizeof(out->found[i].drv_name),
+                      e->name);
+        }
+    }
+    out->heard = c->index != NULL ? c->b.list.hidden : 0u;
+    out->has_file = c->spec_ok;
+    if (c->spec_ok) {
+        copy_text(out->drv, sizeof(out->drv), c->spec.id);
+        out->drv_version = c->spec.version;
+        out->roll_fixed = c->spec.roll_fixed;
+        out->nroll = c->spec.nroll <= PRN_ROLLS ? c->spec.nroll
+                                                : (uint8_t)PRN_ROLLS;
+        memcpy(out->rolls, c->spec.roll, sizeof(out->rolls));
+        out->roll_pick = roll_pick(c);
     }
     out->scan_refused = c->scan_refused;
     out->jobs = c->jobs;

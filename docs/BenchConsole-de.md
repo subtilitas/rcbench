@@ -509,14 +509,16 @@ gekoppelte (`shared/ui/include/print_ctl.h`).
 
 | Eingabe | Wirkung |
 | --- | --- |
-| `print` | gibt den Stand aus: Drucker, Phase, Fehler, Verbindung, Rolle, verbleibende Etiketten, MTU, gesendete Frames; dann eine Zeile je Drucker der letzten Suche |
+| `print` | gibt den Stand aus: Drucker, Phase, Fehler, Verbindung, Rolle, verbleibende Etiketten, MTU, gesendete Frames; ID und Version des Treibers oder `none: NO PRINTER FILE`; dann eine Zeile je Drucker der letzten Suche mit der ID der passenden Datei, und `no printer file matches, n devices heard` nach einer Suche, die keinen listete |
 | `print test` | fordert das Testetikett an: Code von `RCBENCH TEST`, `RCBENCH`, Version, Rolle |
 | `print id <id>` | fordert das Etikett einer Servo-ID an, mit dem DUT NAME aus SETUP |
 | `print query` | liest Rolle und Etikettenzähler, druckt nichts |
-| `print scan` | sucht 10s nach Druckern (Adressen `A4:93:40:...`); `print` listet sie |
+| `print scan` | sucht 10s nach den Druckern, zu denen Druckerdateien passen (der T50M Pro: Adressen `A4:93:40:...`); `print` listet sie |
 | `print stop` | beendet die laufende Anforderung: STOP_PRINT nach START, `DRUCK GESTOPPT` |
 | `print bind <address>` | legt `A4:93:40:30:FA:71` in `prn_ble` ab, ` P` angehängt ohne Typ, und fordert das Speichern an; eine zufällige Adresse (` R`) wird abgelehnt |
 | `print unbind` | leert `prn_ble` und `prn_name` |
+| `print files` | listet jede Druckerdatei: eingebaut oder Karte, Dateiname, ID, Name und Version und `in force`, oder ihre Ablehnung `E07 line 12`; die Zahl der nicht gelesenen Dateien (E31) |
+| `print rescan` | liest `BENCH/PRINTER/CONF` neu und nimmt dann den Treiber, den `prn_drv` nennt ([Printers-de.md](Printers-de.md)) |
 
 Eine Anforderung, während eine läuft, wird abgelehnt; eine Suche auch, während eine läuft. Die `print`-Zeilen
 der `blec`-Task folgen jedem Phasenwechsel:

@@ -1968,6 +1968,19 @@ several specs (`prn_ble_match()`), each with its spec's index and score
 `BLEU_ACT_WRITE_NR_EXT` and sends it again 10ms after full host buffers,
 for up to 1,000ms (`test_bleuart_ext`); a service in the Bluetooth base is
 searched in 16 bits (`test_bleuart_profile`).
+The panel reads up to 16 card files of `BENCH/PRINTER/CONF` beside the
+built-in file into an index (`shared/ui/prn_index.c`): each file's id,
+name, version and match lines, or its code and line; the 17th file on is
+counted (E31), an unreadable one is E32. One file drives the printer of an
+id: a card file of a higher version than the built-in's, else the
+built-in, else the card file; `prn_drv` naming no loading id leaves the
+controller without a file, and every request ends `NO PRINTER FILE` with no
+link. A scan matches every file in force, the highest score winning, ties
+to the built-in and then the lower id (`test_prn_index`). SETUP > WIRELESS
+> PRINTER's Driver row and list, SEARCH's file names, `NO PRINTER FILE
+MATCHES`, BIND into `prn_drv` and the Roll list of a file of fixed rolls
+run in `test_wireless_printer_drv`; the controller without a file and the
+picked roll in `test_print_ctl_spec`.
 `tools/mutate.py --files protocols/prnengine/prn_tmpl.c` makes 77 mutants: 67 killed, 6
 do not compile, 4 survive. The 4 change the condition that leaves `{ck:svpage}` to
 `prn_page_fill()`. No file the reader takes can tell them apart: an svpage token is
@@ -2058,7 +2071,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 726 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 728 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2193,7 +2206,8 @@ The host suite is 726 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
 `test_prn_job_vs_sv`, `test_prn_image`, `test_prn_tmpl`, `test_prn_parse`, `test_prn_job`, `test_prn_fuzz`,
 `test_print_ctl`, `test_print_ctl_ends`, `test_print_ctl_scan`, `test_print_ctl_spec`, `test_prn_ble`,
-`test_wireless_printer`, `test_servo_print_row` and `test_harness`.
+`test_prn_index`, `test_wireless_printer`, `test_wireless_printer_drv`, `test_servo_print_row` and
+`test_harness`.
 
 The harness is `test/host/greatest.h`, written for this project. `CHECK_EQ` compares
 integers and pointers as `long` and does not compile on a floating operand; `CHECK_FEQ`
@@ -2731,7 +2745,7 @@ Coverage floors: 94% overall, 85% for every file. `tools/coverage.py --check` fa
 of the table below and of the figure in the two READMEs, and on a C file under `shared/` or
 a core file under `protocols/` that is in neither of its two lists, is not compiled, or has
 no counters. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1218 committed screenshots to the current render, 609 in English and the same 609 in German, and `render_ui.py --fit` fails on a string that
+1222 committed screenshots to the current render, 611 in English and the same 611 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.
@@ -2907,9 +2921,12 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/text_view_keys.c` | 489 | 471 | 96.3% |
 | `shared/ui/label_bitmap.c` | 147 | 147 | 100.0% |
 | `shared/ui/label_layout.c` | 271 | 258 | 95.2% |
-| `shared/ui/print_ctl.c` | 567 | 521 | 91.9% |
+| `shared/ui/print_ctl.c` | 634 | 586 | 92.4% |
 | `shared/ui/print_req.c` | 73 | 70 | 95.9% |
-| `shared/ui/prn_ble.c` | 100 | 100 | 100.0% |
+| `shared/ui/prn_ble.c` | 103 | 103 | 100.0% |
+| `shared/ui/prn_index.c` | 78 | 77 | 98.7% |
+| `shared/ui/prn_index_build.c` | 79 | 77 | 97.5% |
+| `shared/ui/wireless_printer_drv.c` | 191 | 187 | 97.9% |
 | `shared/ui/print_spec.c` | 28 | 28 | 100.0% |
 | `shared/ui/settings_screen.c` | 343 | 334 | 97.4% |
 | `shared/ui/settings_draw.c` | 109 | 105 | 96.3% |
@@ -2965,7 +2982,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/wireless_pane.c` | 265 | 262 | 98.9% |
 | `shared/ui/wireless_pnode.c` | 238 | 234 | 98.3% |
 | `shared/ui/wireless_imu.c` | 173 | 167 | 96.5% |
-| `shared/ui/wl_search.c` | 219 | 206 | 94.1% |
+| `shared/ui/wl_search.c` | 230 | 215 | 93.5% |
 | `shared/ui/wl_search_draw.c` | 153 | 146 | 95.4% |
 | `shared/ui/pnode_ctl.c` | 400 | 388 | 97.0% |
 | `shared/ui/node_cfg_link.c` | 114 | 107 | 93.9% |
@@ -2974,7 +2991,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/bal_ctl.c` | 397 | 380 | 95.7% |
 | `shared/ui/node_balance.c` | 346 | 339 | 98.0% |
 | `shared/ui/wireless_bal.c` | 237 | 205 | 86.5% |
-| `shared/ui/wireless_printer.c` | 280 | 270 | 96.4% |
+| `shared/ui/wireless_printer.c` | 275 | 265 | 96.4% |
 | `shared/ui/motor_balance.c` | 184 | 181 | 98.4% |
 | `shared/ui/sbk_ctl.c` | 290 | 264 | 91.0% |
 | `shared/ui/sbk_screen.c` | 160 | 146 | 91.2% |
@@ -3007,7 +3024,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/files/text_hl.c` | 340 | 340 | 100.0% |
 | `shared/files/fm_name.c` | 138 | 138 | 100.0% |
 | `shared/files/fm_select.c` | 76 | 76 | 100.0% |
-| `shared/files/fm_rules.c` | 203 | 202 | 99.5% |
+| `shared/files/fm_rules.c` | 204 | 203 | 99.5% |
 | `shared/files/fm_tree.c` | 229 | 225 | 98.2% |
 | `shared/files/fm_ops.c` | 511 | 505 | 98.8% |
 | `shared/files/fm_logname.c` | 26 | 24 | 92.3% |
@@ -3119,7 +3136,8 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `protocols/prnengine/prn_parse.c` | 506 | 500 | 98.8% |
 | `protocols/prnengine/prn_parse_img.c` | 259 | 252 | 97.3% |
 | `protocols/prnengine/prn_parse_ext.c` | 637 | 622 | 97.7% |
-| `protocols/prnengine/prn_check.c` | 248 | 232 | 93.5% |
+| `protocols/prnengine/prn_check.c` | 190 | 175 | 92.1% |
+| `protocols/prnengine/prn_match.c` | 62 | 60 | 96.8% |
 | `protocols/prnengine/prn_tmpl.c` | 148 | 148 | 100.0% |
 | `protocols/prnengine/prn_image.c` | 110 | 96 | 87.3% |
 | `protocols/prnengine/prn_job.c` | 588 | 565 | 96.1% |
@@ -3301,7 +3319,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **121265** | **118460** | **97.7%** |
+| **total** | **121694** | **118877** | **97.7%** |
 
 _Generated by `tools/coverage.py`; CI runs `--check` and fails on drift._
 <!-- coverage:end -->

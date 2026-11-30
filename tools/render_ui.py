@@ -778,6 +778,8 @@ SCREENS = {
     "printer-none": ("printer-none.png", "setup", "dark"),
     "printer-idle": ("printer-idle.png", "setup", "dark"),
     "printer-search": ("printer-search.png", "setup", "dark"),
+    "printer-nomatch": ("printer-nomatch.png", "setup", "dark"),
+    "printer-driver": ("printer-driver.png", "setup", "dark"),
     "printer-printing": ("printer-printing.png", "setup", "dark"),
     "printer-done": ("printer-done.png", "setup", "dark"),
     "printer-error": ("printer-error.png", "setup", "dark"),
@@ -1577,7 +1579,7 @@ OVERLAY_VIEWS = {"outputs-protocol", "outputs-port-dshot", "outputs-take",
                  "logs-plot-more", "logs-servo-more",
                  "files-edit-unsaved", "files-edit-revert",
                  "files-edit-open", "files-edit-changed", "files-edit-see25",
-                 "files-edit-see50"} | {
+                 "files-edit-see50", "printer-driver"} | {
     name for name in (*SCREENS, *FIT_ONLY) if name.startswith("band-")}
 
 # The screen guide's views over SETUP, OUTPUTS, LOGS, FILES, SERVO,
