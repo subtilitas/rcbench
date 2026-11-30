@@ -455,6 +455,7 @@ INCLUDES = [
     "shared/vibe/include",
     "shared/scanner/include",
     "protocols/supvan/include",
+    "protocols/prnengine/include",
 ]
 
 # The files of shared/ui/CMakeLists.txt that SOURCES leaves out, and why.
@@ -466,6 +467,9 @@ EXCLUDED = {
     "shared/ui/print_ctl.c":
         "the label printer's central and job, the blec task's; no screen "
         "draws it",
+    "shared/ui/print_spec.c":
+        "the label printer's profile and geometry from its file, the blec "
+        "task's; no screen draws it",
     "shared/ui/ui_alert_slot.c":
         "the control task posts to it; no screen calls it",
     "shared/ui/port_mail.c":

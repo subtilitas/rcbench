@@ -155,6 +155,33 @@ label_err_t label_layout_test(const label_roll_t *roll, const char *version,
                               label_bmp_t *out, label_info_t *info);
 
 /**
+ * @brief label_layout() on a printer of geometry @p g.
+ * @param g     the geometry, NULL the T50M Pro's
+ * @param roll  the loaded roll
+ * @param t     the id and DUT NAME
+ * @param out   the bitmap; @c bits and @c cap set by the caller
+ * @param info  out: what was drawn
+ * @return as label_layout()
+ */
+label_err_t label_layout_geom(const label_geom_t *g, const label_roll_t *roll,
+                              const label_text_t *t, label_bmp_t *out,
+                              label_info_t *info);
+
+/**
+ * @brief label_layout_test() on a printer of geometry @p g.
+ * @param g        the geometry, NULL the T50M Pro's
+ * @param roll     the loaded roll
+ * @param version  the firmware version
+ * @param out      the bitmap; @c bits and @c cap set by the caller
+ * @param info     out: what was drawn
+ * @return as label_layout()
+ */
+label_err_t label_layout_test_geom(const label_geom_t *g,
+                                   const label_roll_t *roll,
+                                   const char *version, label_bmp_t *out,
+                                   label_info_t *info);
+
+/**
  * @brief Whether module (mx, my) of the drawn code is dark.
  * @param info  the layout's result
  * @param mx    column, 0 left, without the quiet zone

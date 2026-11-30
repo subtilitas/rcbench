@@ -264,22 +264,26 @@ TEST_CASE(a_scan_lists_the_printer_by_its_address_prefix)
         0x02, 0x01, 0x02, 0x11, 0x09, 'T', '0', '2', '0', '5', 'C', '2',
         '6', '0', '8', '2', '4', '7', '3', '6', '8', 0x09, 0xFF, 0x00,
         0x00, 0xA4, 0x93, 0x40, 0x30, 0xFA, 0x71 };
+    static print_ctl_t c;
+    print_ctl_init(&c, "0.0.0");
+    const bleu_profile_t *prof = print_ctl_profile(&c);
+    REQUIRE(prof != NULL);
     bleu_list_t l;
     bleu_list_clear(&l);
     bleu_addr_t a;
     REQUIRE(bleu_addr_parse(PR_ADDR, &a));
-    bleu_list_report_for(&l, &print_profile, &a, -55, ad, sizeof ad);
+    bleu_list_report_for(&l, prof, &a, -55, ad, sizeof ad);
     CHECK_EQ(l.found_n, 1u);
     CHECK((l.found[0].flags & BLEU_DEV_OUI) != 0u);
     CHECK_STR_EQ(l.found[0].name, "T0205C2608247368");
     /* another prefix, or the prefix as a random address, is not listed */
     bleu_addr_t o;
     REQUIRE(bleu_addr_parse("A4:93:41:30:FA:71 P", &o));
-    bleu_list_report_for(&l, &print_profile, &o, -50, ad, sizeof ad);
+    bleu_list_report_for(&l, prof, &o, -50, ad, sizeof ad);
     REQUIRE(bleu_addr_parse("A4:93:40:30:FA:72 R", &o));
-    bleu_list_report_for(&l, &print_profile, &o, -50, ad, sizeof ad);
+    bleu_list_report_for(&l, prof, &o, -50, ad, sizeof ad);
     CHECK_EQ(l.found_n, 1u);
-    CHECK(bleu_profile_valid(&print_profile));
+    CHECK(bleu_profile_valid(prof));
 }
 
 TEST_CASE(the_frame_tasks_requests_wait_for_the_view)

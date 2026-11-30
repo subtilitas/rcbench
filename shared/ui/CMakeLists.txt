@@ -231,6 +231,7 @@ set(SRCS
     print_ctl.c
     print_req.c
     prn_ble.c
+    print_spec.c
 )
 
 if(ESP_PLATFORM)

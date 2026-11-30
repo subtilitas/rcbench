@@ -1,0 +1,342 @@
+/**
+ * @file test_print_ctl_spec.c
+ * @brief The label printer's controller (print_ctl.h) driven by its
+ *        printer file: the built-in T50M Pro file and its profile, each
+ *        value the controller takes from a file at its ends (the least MTU,
+ *        the roll limits, the heap block's cap, a stream without
+ *        compression, the dictionary in the stream's header), and
+ *        print_ctl_driver()'s refusals.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include <stdlib.h>
+#include <string.h>
+
+#include "greatest.h"
+#include "print_rig.h"
+#include "prn_builtin.h"
+
+/** @brief The rig, too big for a stack frame. */
+static pr_rig_t s_r;
+/** @brief A spec a case changes. */
+static prn_spec_t s_spec;
+/** @brief The stream a label must carry. */
+static uint8_t s_want[SIM_STREAM_MAX];
+
+/** @brief Fail the case and return when @p c is false. */
+#define REQUIRE(c)                                                         \
+    do {                                                                   \
+        if (!(c)) {                                                        \
+            T_FAIL("required: %s", #c);                                    \
+            return;                                                        \
+        }                                                                  \
+    } while (0)
+
+/**
+ * @brief The built-in T50M Pro spec in s_spec.
+ * @return true when it parsed
+ */
+static bool t50m(void)
+{
+    prn_perr_t err;
+    return print_builtin_spec(PRINT_BUILTIN_T50M, &s_spec, &err)
+           && err.code == 0u;
+}
+
+/**
+ * @brief A rig with s_spec as the driver.
+ * @param r the rig
+ * @return print_ctl_driver()'s answer
+ */
+static bool rig_with_spec(pr_rig_t *r)
+{
+    pr_init(r);
+    return print_ctl_driver(&r->c, &s_spec, r->now);
+}
+
+TEST_CASE(the_built_in_file_is_the_t50m_pro_and_its_profile_the_supvan_one)
+{
+    REQUIRE(prn_builtin_n == 1u);
+    CHECK_STR_EQ(prn_builtin[0].name, "supvan-t50m-pro.prn");
+    REQUIRE(t50m());
+    CHECK_STR_EQ(s_spec.id, "supvan-t50m-pro");
+    CHECK_EQ(s_spec.mtu_min, 131);
+    prn_perr_t err;
+    CHECK(!print_builtin_spec("niimbot-b1", &s_spec, &err));
+    CHECK_EQ(err.code, 0u);
+    CHECK(!print_builtin_spec("", &s_spec, &err));
+    CHECK(!print_builtin_spec("supvan-t50m-pro.prn", &s_spec, &err));
+    /* the profile: the vendor service, FFE1 STREAM, FFE9 CMD, FFEA named,
+     * each in 16 bits; the prefix A4:93:40; the CCCD after FFE1 */
+    static print_ctl_t c;
+    print_ctl_init(&c, "0.0.0");
+    REQUIRE(c.spec_ok);
+    const bleu_profile_t *p = print_ctl_profile(&c);
+    REQUIRE(p != NULL);
+    static const uint8_t svc[16] = { 0x12, 0xA2, 0x4D, 0x2E, 0xFE, 0x14,
+                                     0x48, 0x8E, 0x93, 0xD2, 0x17, 0x3C,
+                                     0xFF, 0xE0, 0x00, 0x00 };
+    CHECK(memcmp(p->svc, svc, 16u) == 0);
+    REQUIRE(p->chr_n == 3u);
+    CHECK_EQ(p->chr[0].role, BLEU_ROLE_STREAM);
+    CHECK_EQ(p->chr[0].uuid16, 0xFFE1u);
+    CHECK(p->chr[0].uuid == NULL);
+    CHECK_EQ(p->chr[1].role, BLEU_ROLE_CMD);
+    CHECK_EQ(p->chr[1].uuid16, 0xFFE9u);
+    CHECK_EQ(p->chr[2].role, BLEU_ROLE_NONE);
+    CHECK_EQ(p->chr[2].uuid16, 0xFFEAu);
+    for (unsigned i = 0u; i < 3u; ++i) {
+        CHECK_EQ(p->chr[i].flags, 0u);
+    }
+    CHECK_EQ(p->conn.itvl_min, 16u);
+    CHECK_EQ(p->conn.itvl_max, 32u);
+    CHECK_EQ(p->conn.latency, 0u);
+    CHECK_EQ(p->conn.supervision, 400u);
+    CHECK_EQ(p->conn.scan_itvl, BLEU_CONN_SCAN_ITVL);
+    CHECK_EQ(p->conn.scan_window, BLEU_CONN_SCAN_WINDOW);
+    CHECK(p->adv_svc == NULL);
+    CHECK_EQ(p->adv_uuid16, 0u);
+    REQUIRE(p->adv_oui != NULL);
+    CHECK_EQ(p->adv_oui[0], 0xA4u);
+    CHECK_EQ(p->adv_oui[1], 0x93u);
+    CHECK_EQ(p->adv_oui[2], 0x40u);
+    CHECK(p->cccd_next);
+}
+
+TEST_CASE(a_profile_takes_16_bit_and_128_bit_uuids_and_refuses_a_data_chr)
+{
+    REQUIRE(t50m());
+    static print_prof_t pf;
+    /* a 16-bit service sits in the Bluetooth base */
+    s_spec.service.len = 2u;
+    s_spec.service.b[0] = 0xFFu;
+    s_spec.service.b[1] = 0x00u;
+    /* a 128-bit characteristic off the base is kept in its 128 bits */
+    prn_chr_t *cmd = &s_spec.chr[PRN_CHR_CMD];
+    cmd->uuid.len = 16u;
+    for (unsigned i = 0u; i < 16u; ++i) {
+        cmd->uuid.b[i] = (uint8_t)(0x10u + i);
+    }
+    /* no address prefix: the scan goes by the service */
+    s_spec.nmatch = 1u;
+    s_spec.match[0].kind = PRN_M_NAME;
+    REQUIRE(print_profile_of(&s_spec, &pf));
+    CHECK(memcmp(pf.p.svc, bleu_uuid_base, 12u) == 0);
+    CHECK_EQ(pf.p.svc[12], 0x00u);
+    CHECK_EQ(pf.p.svc[13], 0xFFu);
+    CHECK_EQ(pf.p.chr[1].uuid16, 0u);
+    REQUIRE(pf.p.chr[1].uuid != NULL);
+    CHECK_EQ(pf.p.chr[1].uuid[0], 0x1Fu);
+    CHECK_EQ(pf.p.chr[1].uuid[15], 0x10u);
+    CHECK(pf.p.adv_oui == NULL);
+    /* a data characteristic equal to cmd is the CMD; another is refused */
+    s_spec.chr[PRN_CHR_DATA] = *cmd;
+    CHECK(print_profile_of(&s_spec, &pf));
+    s_spec.chr[PRN_CHR_DATA].uuid.b[3] ^= 1u;
+    CHECK(!print_profile_of(&s_spec, &pf));
+    CHECK(pf.p.svc == NULL);
+    /* without rx there is no STREAM */
+    REQUIRE(t50m());
+    s_spec.chr[PRN_CHR_RX].used = false;
+    CHECK(!print_profile_of(&s_spec, &pf));
+}
+
+TEST_CASE(a_file_with_another_mtu_min_refuses_at_it)
+{
+    /* the rig's exchange answers 240: a file asking 241 takes no job, one
+     * asking 240 prints */
+    pr_rig_t *r = &s_r;
+    REQUIRE(t50m());
+    s_spec.mtu_min = 241u;
+    s_spec.frag = 128u;
+    REQUIRE(prn_spec_check(&s_spec) == 0u);
+    REQUIRE(rig_with_spec(r));
+    CHECK(pr_ask(r, PRINT_REQ_QUERY, NULL, NULL));
+    CHECK(pr_run(r, 10000u));
+    CHECK_EQ(r->c.phase, PRINT_FAILED);
+    CHECK_EQ(r->c.err, PRINT_ERR_MTU);
+    CHECK_EQ(r->cmds, 0u);
+    s_spec.mtu_min = 240u;
+    REQUIRE(rig_with_spec(r));
+    CHECK(pr_ask(r, PRINT_REQ_QUERY, NULL, NULL));
+    CHECK(pr_run(r, 10000u));
+    CHECK_EQ(r->c.phase, PRINT_DONE);
+    CHECK_EQ(r->c.err, PRINT_OK);
+}
+
+TEST_CASE(the_files_roll_limits_refuse_a_roll_before_the_block)
+{
+    /* the rig's roll is 40 x 30mm */
+    pr_rig_t *r = &s_r;
+    static const struct {
+        uint8_t lim[4];
+        uint8_t err;
+    } k[] = {
+        { { 15u, 39u, 20u, 100u }, PRINT_ERR_LARGE },
+        { { 41u, 48u, 20u, 100u }, PRINT_ERR_SMALL },
+        { { 15u, 48u, 20u, 29u }, PRINT_ERR_LARGE },
+        { { 15u, 48u, 31u, 100u }, PRINT_ERR_SMALL },
+        { { 40u, 40u, 30u, 30u }, PRINT_OK },
+    };
+    for (unsigned i = 0u; i < sizeof k / sizeof k[0]; ++i) {
+        REQUIRE(t50m());
+        memcpy(s_spec.roll_lim, k[i].lim, 4u);
+        REQUIRE(rig_with_spec(r));
+        const label_roll_t roll = { 40u, 30u };
+        label_bmp_t bmp;
+        const size_t n = pr_expect(&roll, "KST_X10-0000A", "", "0.23.17",
+                                   s_want, sizeof s_want, &bmp);
+        r->sim.expect = s_want;
+        r->sim.expect_len = (uint32_t)n;
+        CHECK(pr_ask(r, PRINT_REQ_LABEL, "KST_X10-0000A", ""));
+        CHECK(pr_run(r, 10000u));
+        CHECK_EQ(r->c.err, k[i].err);
+        CHECK_EQ(r->allocs, k[i].err == PRINT_OK ? 1u : 0u);
+        CHECK_EQ(sim_count(&r->sim, SV_C_START), k[i].err == PRINT_OK);
+    }
+}
+
+TEST_CASE(a_label_whose_block_passes_the_cap_is_too_large_and_asks_none)
+{
+    /* one head line a page: 224 pages of 4,096 bytes, over 131,072 */
+    pr_rig_t *r = &s_r;
+    REQUIRE(t50m());
+    s_spec.page_lines = 1u;
+    REQUIRE(prn_spec_check(&s_spec) == 0u);
+    REQUIRE(rig_with_spec(r));
+    CHECK(pr_ask(r, PRINT_REQ_LABEL, "KST_X10-0000A", ""));
+    CHECK(pr_run(r, 10000u));
+    CHECK_EQ(r->c.phase, PRINT_FAILED);
+    CHECK_EQ(r->c.err, PRINT_ERR_LARGE);
+    CHECK_EQ(r->allocs, 0u);
+    CHECK_EQ(r->last_want, 0u);
+    CHECK_EQ(sim_count(&r->sim, SV_C_START), 0u);
+    /* the T50M Pro's largest label, 48 x 100mm, stays under it */
+    REQUIRE(t50m());
+    REQUIRE(rig_with_spec(r));
+    r->sim.roll.w_mm = 48u;
+    r->sim.roll.h_mm = 100u;
+    CHECK(pr_ask(r, PRINT_REQ_TEST, NULL, NULL));
+    CHECK(pr_run_to(r, PRINT_SENDING, 10000u));
+    CHECK_EQ(r->allocs, 1u);
+    CHECK(r->last_want <= PRINT_BLOCK_MAX);
+    CHECK(r->last_want > 90000u);
+}
+
+TEST_CASE(a_file_without_compression_sends_its_pages_as_they_are)
+{
+    pr_rig_t *r = &s_r;
+    REQUIRE(t50m());
+    s_spec.lzma = false;
+    REQUIRE(prn_spec_check(&s_spec) == 0u);
+    REQUIRE(rig_with_spec(r));
+    CHECK(pr_ask(r, PRINT_REQ_LABEL, "KST_X10-0000A", ""));
+    REQUIRE(pr_run_to(r, PRINT_SENDING, 10000u));
+    /* 224 lines: 3 pages of 4,096 bytes, the stream their bytes; the block
+     * holds no page of its own */
+    CHECK_EQ(r->c.bufs, 3u);
+    CHECK_EQ(r->c.zlen, 3u * 4096u);
+    CHECK(r->c.buf == NULL);
+    static uint8_t page[4096];
+    prn_ctx_t ctx;
+    memset(&ctx, 0, sizeof ctx);
+    ctx.var[PRN_V_MLEAD] = s_spec.mlead;
+    ctx.var[PRN_V_MTRAIL] = s_spec.mtrail;
+    ctx.var[PRN_V_DENSITY] = s_spec.density;
+    ctx.var[PRN_V_LINE_BYTES] = s_spec.line_bytes;
+    for (uint32_t i = 0u; i < 3u; ++i) {
+        REQUIRE(prn_page_fill(&s_spec, &ctx, r->c.bmp.bits, r->c.bmp.lines,
+                              i, page));
+        CHECK(memcmp(r->c.stream + (size_t)i * 4096u, page, 4096u) == 0);
+    }
+    CHECK_EQ(r->c.job.frames, 25u);
+}
+
+TEST_CASE(the_files_dictionary_goes_into_the_stream_header)
+{
+    /* the literal stream is the T50M Pro's but for bytes 1 to 4 */
+    pr_rig_t *r = &s_r;
+    REQUIRE(t50m());
+    s_spec.lzma_dict = 16384u;
+    REQUIRE(prn_spec_check(&s_spec) == 0u);
+    REQUIRE(rig_with_spec(r));
+    const label_roll_t roll = { 40u, 30u };
+    label_bmp_t bmp;
+    const size_t n = pr_expect(&roll, "KST_X10-0000A", "", "0.23.17", s_want,
+                               sizeof s_want, &bmp);
+    REQUIRE(n > 13u);
+    CHECK(pr_ask(r, PRINT_REQ_LABEL, "KST_X10-0000A", ""));
+    REQUIRE(pr_run_to(r, PRINT_SENDING, 10000u));
+    REQUIRE(r->c.zlen == n);
+    CHECK_EQ(r->c.stream[0], 0x5Du);
+    CHECK_EQ(r->c.stream[1], 0x00u);
+    CHECK_EQ(r->c.stream[2], 0x40u);
+    CHECK_EQ(r->c.stream[3], 0x00u);
+    CHECK_EQ(r->c.stream[4], 0x00u);
+    CHECK_EQ(s_want[2], 0x20u);
+    CHECK(memcmp(r->c.stream + 5, s_want + 5, n - 5u) == 0);
+}
+
+TEST_CASE(the_driver_is_refused_while_a_job_runs_and_for_a_bad_spec)
+{
+    pr_rig_t *r = &s_r;
+    pr_init(r);
+    REQUIRE(t50m());
+    s_spec.mtu_min = 200u;
+    CHECK(pr_ask(r, PRINT_REQ_QUERY, NULL, NULL));
+    CHECK(!print_ctl_driver(&r->c, &s_spec, r->now));
+    CHECK(pr_run(r, 10000u));
+    CHECK_EQ(r->c.err, PRINT_OK);
+    CHECK_EQ(r->c.spec.mtu_min, 131u);
+    /* a scan refuses it too */
+    CHECK(pr_ask(r, PRINT_REQ_SCAN, NULL, NULL));
+    CHECK(!print_ctl_driver(&r->c, &s_spec, r->now));
+    pr_wait(r, BLEU_SCAN_MS + 2000u);
+    /* a spec the check refuses leaves the driver */
+    s_spec.head_dots = 0u;
+    CHECK(!print_ctl_driver(&r->c, &s_spec, r->now));
+    CHECK(r->c.spec_ok);
+    CHECK_EQ(r->c.spec.mtu_min, 131u);
+    /* a spec the profile refuses too */
+    REQUIRE(t50m());
+    s_spec.chr[PRN_CHR_DATA] = s_spec.chr[PRN_CHR_OTHER];
+    s_spec.chr[PRN_CHR_DATA].props = PRN_P_WRITE;
+    REQUIRE(prn_spec_check(&s_spec) == 0u);
+    CHECK(!print_ctl_driver(&r->c, &s_spec, r->now));
+    CHECK(r->c.spec_ok);
+    /* taken between requests: the lingering link ends, the roll is unknown */
+    REQUIRE(t50m());
+    CHECK(r->c.roll_known);
+    CHECK(print_ctl_driver(&r->c, &s_spec, r->now));
+    CHECK(!r->c.roll_known);
+    CHECK_EQ(r->c.left, -1);
+    pr_wait(r, 100u);
+    CHECK(!r->connected);
+}
+
+TEST_CASE(a_controller_without_a_valid_file_makes_no_link)
+{
+    pr_rig_t *r = &s_r;
+    pr_init(r);
+    r->c.spec_ok = false;
+    CHECK(print_ctl_profile(&r->c) == NULL);
+    CHECK(pr_ask(r, PRINT_REQ_LABEL, "KST_X10-0000A", ""));
+    CHECK_EQ(r->c.phase, PRINT_FAILED);
+    CHECK_EQ(r->c.err, PRINT_ERR_NOT_PRINTER);
+    pr_wait(r, 100u);
+    CHECK_EQ(r->connects, 0u);
+}
+
+int main(void)
+{
+    RUN(the_built_in_file_is_the_t50m_pro_and_its_profile_the_supvan_one);
+    RUN(a_profile_takes_16_bit_and_128_bit_uuids_and_refuses_a_data_chr);
+    RUN(a_file_with_another_mtu_min_refuses_at_it);
+    RUN(the_files_roll_limits_refuse_a_roll_before_the_block);
+    RUN(a_label_whose_block_passes_the_cap_is_too_large_and_asks_none);
+    RUN(a_file_without_compression_sends_its_pages_as_they_are);
+    RUN(the_files_dictionary_goes_into_the_stream_header);
+    RUN(the_driver_is_refused_while_a_job_runs_and_for_a_bad_spec);
+    RUN(a_controller_without_a_valid_file_makes_no_link);
+    return test_summary("print_ctl_spec");
+}

@@ -103,6 +103,18 @@ history is in git.
   `BELEGT`) for a port held elsewhere, `Andere Hitec-Sitzung belegt ihn.`,
   `VERSORGUNG BLEIBT` (`hitec_panel.c`, `hitec_panel_draw.c`,
   `servo_guide.c`).
+- The label printer runs on the printer engine: `print_ctl` drives
+  `prn_job` (`protocols/prnengine`) with the T50M Pro's file
+  `supvan-t50m-pro.prn`, compiled into the firmware by
+  `tools/gen_printer_builtin.py` (`prn_builtin_gen.c`, held by `--check`
+  in CI) and read at start by `prn_parse()`. The file gives the Bluetooth
+  LE profile, the least MTU (131 bytes), the roll limits (15 x 20mm to
+  48 x 100mm), the page and compression steps and the label geometry
+  (`label_geom_t`: head dots, line packing, feed edge, dot 0 edge,
+  placement, margins). A label whose heap block would pass 131,072B
+  ends as `LABEL TOO LARGE` before the block is asked for; a T50M Pro
+  label of 48 x 100mm takes under 101,000B. The T50M Pro's writes,
+  timings and verdicts stay the ones of `supvan_job`.
 
 ### Fixed
 

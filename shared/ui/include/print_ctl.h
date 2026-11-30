@@ -1,9 +1,11 @@
 /**
  * @file
  * @brief The label printer on the panel: the Bluetooth LE central of
- *        protocols/bleuart with the Supvan profile (print_profile), the job
- *        of protocols/supvan, the label's layout and its encoding in steps,
- *        and the view the screens read.  Pure C: the panel's `blec` task
+ *        protocols/bleuart with the profile of the printer's file
+ *        (print_ctl_profile()), the job of the engine in
+ *        protocols/prnengine that the file drives, the label's layout and
+ *        its encoding in steps, and the view the screens read.  Pure C:
+ *        the panel's `blec` task
  *        (firmware/panel/main/panel_print.c) hands in the host stack's
  *        events, performs the actions and gives the heap block.
  *
@@ -18,6 +20,12 @@
  *
  * The rules it holds:
  *
+ * - The printer's file (protocols/printers/README.md) decides the profile,
+ *   the least MTU, the roll limits, the label's geometry, the image
+ *   stream, the commands, the answers, the steps and the verdict.
+ *   print_ctl_init() reads the built-in Supvan T50M Pro file
+ *   (supvan-t50m-pro.prn, compiled in by tools/gen_printer_builtin.py);
+ *   print_ctl_driver() takes another spec between requests.
  * - The printer is bound by its address (SETUP's `prn_ble`); the link is
  *   made for a request and ends PRINT_LINGER_MS after the printer's last
  *   answer.  A request inside that time uses the link as it is.
@@ -25,24 +33,27 @@
  *   after the request ends it: PRINTER NOT FOUND, BLUETOOTH NOT READY or
  *   NOT A LABEL PRINTER.
  * - A link with an ATT MTU (attribute protocol maximum transmission unit)
- *   under PRINT_MTU_MIN takes no job: a data write is 128 bytes and the
- *   3-byte ATT header.
+ *   under the file's `mtu_min` takes no job: on the T50M Pro 131, a data
+ *   write of 128 bytes and the 3-byte ATT header.
  * - A label is a QUERY job (the roll and its counter), then the layout for
- *   that roll and one print buffer filled and encoded each
+ *   that roll and one page of the file filled and encoded each
  *   print_ctl_poll(), then the PRINT job.  The heap block holds the
- *   bitmap, one buffer, the encoder and the stream; it is asked for once
- *   the roll is known and handed back at the job's end.
+ *   bitmap, one page, the encoder and the stream; it is asked for once
+ *   the roll is known and handed back at the job's end.  A block over
+ *   PRINT_BLOCK_MAX is not asked for: LABEL TOO LARGE.
  * - A request while a job runs is refused and changes nothing.  A label or
  *   a test label while the bench is ARMED, or any request while a device
  *   update runs, ends at once with its error.
- * - An abort ends the job: STOP_PRINT once after START (supvan.h), PRINT
- *   STOPPED.
+ * - An abort ends the job: the file's abort command once inside its abort
+ *   range (STOP_PRINT after START on the T50M Pro), PRINT STOPPED.
  * - A device update runs on the same spare link: the controller ends a
  *   lingering link while an update runs (print_ctl_gate()), and
  *   print_ctl_busy() tells the update a job or a scan runs.
  * - A scan (PRINT_REQ_SCAN) lists printers for SETUP > WIRELESS > PRINTER:
- *   devices whose public address starts with A4:93:40, as the printer
- *   advertises no service, and no device for a service it advertises, BLEU_SCAN_MS long.  It is refused while a job
+ *   devices whose public address starts with the file's first
+ *   `match oui` (A4:93:40 on the T50M Pro, which advertises no service),
+ *   and no device for a service it advertises, BLEU_SCAN_MS long.  A file
+ *   without one lists devices for its service.  It is refused while a job
  *   or a scan runs, while the bench is ARMED and while a device update
  *   runs; it waits up to PRINT_FIND_MS for Bluetooth to be ready.  A
  *   switch to ARMED stops it (scan_cut); a label, test label or query
@@ -64,8 +75,9 @@
 #include "imu_ble.h"
 #include "label_layout.h"
 #include "lzlit.h"
+#include "print_spec.h"
+#include "prn_job.h"
 #include "servo_id.h"
-#include "supvan.h"
 #include "ui_text.h"
 
 #ifdef __cplusplus
@@ -78,8 +90,8 @@ extern "C" {
 #define PRINT_FIND_MS   10000u
 /** @brief A link with no job ends this long after the last answer, ms. */
 #define PRINT_LINGER_MS 30000u
-/** @brief The least ATT MTU a job takes: 128 data bytes and 3. */
-#define PRINT_MTU_MIN   131u
+/** @brief The largest heap block a label takes, bytes. */
+#define PRINT_BLOCK_MAX 131072u
 /** @brief Bytes of a DUT NAME with its NUL. */
 #define PRINT_DUT_SIZE  24u
 /** @brief Bytes of the printer's name or address text with its NUL. */
@@ -88,13 +100,6 @@ extern "C" {
 #define PRINT_VERSION_SIZE 16u
 /** @brief Printers a scan lists. */
 #define PRINT_FOUND_MAX BLEU_FOUND_MAX
-
-/** @brief The Supvan profile: the vendor service
- *         0000e0ff-3c17-d293-8e48-14fe2e4da212, FFE1 the STREAM, FFE9 the
- *         CMD, FFEA named only, each matched in 16 or 128 bits; a scan by
- *         the address prefix A4:93:40, as the printer advertises no
- *         service; the CCCD after FFE1's value, never read back. */
-extern const bleu_profile_t print_profile;
 
 /** @brief Where a request stands. */
 typedef enum {
@@ -115,15 +120,18 @@ typedef enum {
     PRINT_ERR_NO_PRINTER,   /**< no address bound */
     PRINT_ERR_NOT_FOUND,    /**< no link within PRINT_FIND_MS */
     PRINT_ERR_RADIO,        /**< Bluetooth not synced */
-    PRINT_ERR_NOT_PRINTER,  /**< the device lacks the Supvan service */
-    PRINT_ERR_MTU,          /**< the MTU is under PRINT_MTU_MIN */
+    PRINT_ERR_NOT_PRINTER,  /**< the device lacks the file's service, or
+                                 the controller holds no valid file */
+    PRINT_ERR_MTU,          /**< the MTU is under the file's mtu_min */
     PRINT_ERR_COVER,        /**< cover open */
     PRINT_ERR_NO_LABEL,     /**< no label, or a zeroed record */
     PRINT_ERR_LABEL,        /**< label read or mode error */
     PRINT_ERR_BATTERY,      /**< printer battery low */
     PRINT_ERR_HOT,          /**< print head hot */
     PRINT_ERR_BUSY,         /**< busy for 5s before START */
-    PRINT_ERR_SILENT,       /**< a step's answer missed */
+    PRINT_ERR_SILENT,       /**< a step's answer missed; also a file
+                                 fault the job meets (a value too large
+                                 for its encoding, the 120s job limit) */
     PRINT_ERR_WRITE,        /**< the link refused a write */
     PRINT_ERR_LINK,         /**< the link dropped and did not come back,
                                  or dropped again before the counter was
@@ -132,8 +140,11 @@ typedef enum {
                                      counter read 3 times stayed */
     PRINT_ERR_NOT_PRINTED,  /**< the counter stayed for 3 reads */
     PRINT_ERR_ROLL,         /**< the roll changed during the job */
-    PRINT_ERR_SMALL,        /**< the roll is under 15 x 20mm */
-    PRINT_ERR_LARGE,        /**< the roll is over 48 x 100mm */
+    PRINT_ERR_SMALL,        /**< the roll is under the file's limits or
+                                 the layout's 15 x 20mm */
+    PRINT_ERR_LARGE,        /**< the roll is over the file's limits (48 x
+                                 100mm on the T50M Pro), or the label's
+                                 block over PRINT_BLOCK_MAX */
     PRINT_ERR_ABORTED,      /**< print_ctl_abort() */
     PRINT_ERR_UPDATE,       /**< a device update runs */
     PRINT_ERR_MEMORY,       /**< the heap block was refused */
@@ -200,10 +211,24 @@ typedef struct {
     uint32_t rev;      /**< counts every change */
 } print_view_t;
 
+/** @brief The roll as the printer's answers give it. */
+typedef struct {
+    uint8_t  w_mm;   /**< width across the head, 0 none read */
+    uint8_t  h_mm;   /**< height along the feed */
+    uint8_t  gap_mm; /**< the gap */
+    uint32_t left;   /**< labels left */
+} print_roll_t;
+
 /** @brief The controller.  Its members are private but for the tests. */
 typedef struct {
     bleu_t       b;          /**< the central */
-    sv_job_t     job;        /**< the job */
+    prn_spec_t   spec;       /**< the printer's file */
+    bool         spec_ok;    /**< spec holds a file prn_spec_check() takes
+                                  and prof its profile */
+    print_prof_t prof;       /**< the central's profile of spec */
+    label_geom_t geom;       /**< the label's geometry of spec */
+    prn_job_t    job;        /**< the job */
+    prn_ctx_t    pctx;       /**< the values a page head renders with */
     imu_radio_t  radio;      /**< the panel's Bluetooth */
     bool         armed;      /**< the bench is ARMED or an arm waits */
     bool         update;     /**< a device update runs */
@@ -221,8 +246,9 @@ typedef struct {
     uint16_t     seen_frame; /**< the job's frame at the last poll */
     uint32_t     t_req;      /**< the request came */
     uint32_t     t_quiet;    /**< the printer's last answer */
-    uint8_t      frag[SV_FRAGMENT]; /**< the data write's bytes */
-    sv_material_t roll;      /**< the roll as read */
+    uint8_t      frag[BLEU_WRITE_EXT_MAX]; /**< the long write's bytes */
+    uint16_t     frag_n;     /**< their count */
+    print_roll_t roll;       /**< the roll as read */
     bool         roll_known; /**< roll holds a record */
     int32_t      left;       /**< labels left, -1 unknown */
     bool         relinked;   /**< the last verdict came after a drop */
@@ -241,11 +267,14 @@ typedef struct {
     lzlit_t     *z;          /**< the encoder */
     label_info_t *info;      /**< the layout's result */
     label_bmp_t  bmp;        /**< the bitmap */
-    uint8_t     *buf;        /**< one print buffer */
+    uint8_t     *buf;        /**< one page, NULL for a file without pages
+                                  or compression */
     uint8_t     *stream;     /**< the stream */
     size_t       cap;        /**< its room */
-    uint16_t     bufs;       /**< print buffers of the label */
-    uint16_t     next;       /**< the buffer to fill next; bufs + 1 before
+    uint32_t     raw;        /**< the stream's bytes before compression */
+    uint16_t     bufs;       /**< pages of the label, 0 for a file without
+                                  pages */
+    uint16_t     next;       /**< the page to fill next; bufs + 1 before
                                   the layout */
     uint32_t     zlen;       /**< the stream's length */
     uint32_t     rev;        /**< counts every change of the view */
@@ -255,11 +284,32 @@ typedef struct {
 } print_ctl_t;
 
 /**
- * @brief Clear: nothing bound, Bluetooth off, no job.
+ * @brief Clear: nothing bound, Bluetooth off, no job, the built-in T50M
+ *        Pro file the driver.
  * @param c       The controller; NULL does nothing.
  * @param version The firmware version for the test label, "0.23.17".
  */
 void print_ctl_init(print_ctl_t *c, const char *version);
+
+/**
+ * @brief Take a printer's file as the driver: its profile for the
+ *        central, its geometry for the label, its job.  Refused while a
+ *        request or a scan runs, and for a spec prn_spec_check() or
+ *        print_profile_of() refuses; the driver then stays.  A taken spec
+ *        ends a lingering link: the next request connects with it.
+ * @param c      The controller.
+ * @param s      The spec, copied.
+ * @param now_ms The clock.
+ * @return true when taken.
+ */
+bool print_ctl_driver(print_ctl_t *c, const prn_spec_t *s, uint32_t now_ms);
+
+/**
+ * @brief The central's profile of the driver.
+ * @param c The controller.
+ * @return It; NULL while the controller holds no valid file.
+ */
+const bleu_profile_t *print_ctl_profile(const print_ctl_t *c);
 
 /**
  * @brief Bind the printer by its address text, or unbind with "".  A job
@@ -333,7 +383,7 @@ bool print_ctl_step(print_ctl_t *c, uint32_t now_ms, bleu_act_t *out);
  * @brief The bytes of the controller's long write (BLEU_ACT_WRITE_EXT).
  * @param c The controller.
  * @param a The action; a->h2 bytes are asked for.
- * @return The data write's bytes, or NULL for another length.
+ * @return The long write's bytes, or NULL for another length.
  */
 const uint8_t *print_ctl_ext(const print_ctl_t *c, const bleu_act_t *a);
 
