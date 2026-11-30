@@ -8,6 +8,18 @@ history is in git.
 
 ### Added
 
+- LOGS' plot has the keys `-`, `+`, FIT and A|B between `<`, `>` and
+  MORE. `+` halves and `-` doubles the window around the cursor, down to
+  8 rows, in time on a run over its time; FIT shows the whole run. Held,
+  `<`, `>`, `-` and `+` repeat at the bench's key rate (0.45s, then 8Hz,
+  30Hz from 2.25s). A|B sets a second cursor B and hands the finger, the
+  keys, the knob and the Dial to the other cursor on each tap; the line
+  under the plot then names A, B and B-A, and each chip shows its
+  series' MIN, MAX and MEAN from A to B. A turn of the Dial moves the
+  cursor a row a detent, the knob a row each 256 steps (64 rows a turn).
+  An XY graph keeps the whole file: `-`, `+` and FIT are grey there
+  ([Logs](docs/Screens.md#logs)).
+
 - `tools/video/intros/` holds shot lists for three title films with music
   and text cards: the bench (34 shots, 25 cards), the Dial (21 shots, 14
   cards) and the remote INA228 sensor node (21 shots, 14 cards). A shot
@@ -61,6 +73,10 @@ history is in git.
 
 ### Changed
 
+- LOGS' plot shows the cursor's line in the label row under the plot,
+  right-aligned, in place of the footer; x labels that would touch it are
+  left out. The count of unreadable cells stands right-aligned on the
+  summary line.
 - Storyboard `kst-rbmod` follows the panel's KST programmer as it is:
   CONNECT and WRITE n VALUES as 2s holds, no ENABLE WRITE page, the
   ports' 5V switched off for 1s at CONNECT and at LEAVE. It carries a

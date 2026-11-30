@@ -7,10 +7,10 @@
  * right; FILES, PREV and NEXT, the scroll bar, DELETE and OPEN with the
  * dock on the left.  The import view: DETECTED, SEP and NUM with the dock
  * on the right; the columns, BACK and PLOT with the dock on the left.  The
- * plot: a series chip, the plot, BACK and the cursor's keys with the dock
- * on the right; MORE with the dock on the left.  An XY file's graph
- * (log_graph_int.h): a series chip, the plot, BACK and the cursor's keys;
- * MORE, the markers' legend and RUDDR's tabs.  The DELETE question leaves no page.  LOGS drives no
+ * plot: a series chip, the plot, BACK, the cursor's keys and - + with the
+ * dock on the right; MORE, FIT and A|B with the dock on the left.  An XY
+ * file's graph (log_graph_int.h): a series chip, the plot, BACK and the
+ * cursor's keys; MORE, A|B, the markers' legend and RUDDR's tabs.  The DELETE question leaves no page.  LOGS drives no
  * output, so every page shows while ARMED as well.
  *
  * SPDX-License-Identifier: MIT
@@ -111,6 +111,9 @@ static void graph_page(ui_help_page_t *p)
     (void)ui_help_add(p, "< >",
                       lg.time ? TX_HG_LOG_STEP : TX_HG_LOG_GRAPH_STEP,
                       span(PV_PREV, PV_NEXT));
+    if (lg.time) {
+        (void)ui_help_add(p, "- +", TX_HG_LOG_ZOOM, span(PV_OUT, PV_IN));
+    }
 }
 
 /**
@@ -124,6 +127,11 @@ static void plot_page(int i, ui_help_page_t *p)
     p->title = TX_HG_LOG_TITLE_PLOT;
     if (i == 1) {
         (void)ui_help_add(p, TR(LOG_MORE), TX_HG_LOG_MORE, PV_MORE);
+        if (!(lg_on() && !lg.time)) {
+            /* An XY graph shows the whole file: no FIT to explain. */
+            (void)ui_help_add(p, TR(LOG_KEY_FIT), TX_HG_LOG_FIT, PV_FIT);
+        }
+        (void)ui_help_add(p, TR(LOG_KEY_AB), TX_HG_LOG_AB, PV_AB);
         if (lg_on() && !lg.time
             && s.data.n_fields - 1 <= (lg.tabbed ? 2 : 3)) {
             (void)ui_help_add(p, TR(HG_LOG_LEGEND_NAME),
@@ -150,6 +158,7 @@ static void plot_page(int i, ui_help_page_t *p)
                                          : TX_HG_LOG_BACK_LIST,
                       PV_BACK);
     (void)ui_help_add(p, "< >", TX_HG_LOG_STEP, span(PV_PREV, PV_NEXT));
+    (void)ui_help_add(p, "- +", TX_HG_LOG_ZOOM, span(PV_OUT, PV_IN));
 }
 
 bool lv_help_page(int i, ui_help_page_t *out)

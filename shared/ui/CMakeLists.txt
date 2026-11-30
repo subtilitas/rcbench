@@ -143,6 +143,8 @@ set(SRCS
     log_graph_xy.c
     log_graph_time.c
     log_graph_draw.c
+    log_graph_events.c
+    log_cursors.c
     graph_key.c
     logs_strip.c
     log_select.c

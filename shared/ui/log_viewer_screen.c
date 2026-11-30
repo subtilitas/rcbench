@@ -433,6 +433,7 @@ void lv_drop_data(void)
         s.have_data = false;
     }
     s.cursor = -1;
+    lv_cursors_reset();
     s.win0 = 0;
     s.win_n = 0;
     s.pinch = false;
@@ -472,12 +473,12 @@ bool lv_can_delete(void)
 
 /**
  * @brief ui_screen_t's tick: DELETE is drawn again when the write gate
- *        opens or shuts.
- * @param dt_s  the frame's time, s; unused
+ *        opens or shuts; a held key of the plot repeats.
+ * @param dt_s  the frame's time, s
  */
 static void tick(float dt_s)
 {
-    (void)dt_s;
+    lv_keys_tick(dt_s);
     const bool shut = lv_delete_shut(NULL);
     if (shut != s.gate_shut) {
         s.gate_shut = shut;
@@ -701,6 +702,7 @@ static void reset(void)
     s.open_tab = LOG_TAB_BENCH;
     s.sel = -1;
     s.cursor = -1;
+    lv_cursors_reset();
     s.press_btn = -1;
     s.delim_index = -1;
     s.conv = LOG_CONV_AUTO;

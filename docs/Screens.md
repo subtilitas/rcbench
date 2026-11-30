@@ -356,7 +356,7 @@ ARMED.
 | OUTPUTS, grid view | 1 | the protocol list's face, the first cell, LAST WRITE; on a PROG PORT entry its face and rows |
 | LOGS, file list | 2 | the folder tabs, a row, RESCAN, WI-FI; FILES, PREV and NEXT when paged, the scroll bar, DELETE, OPEN |
 | LOGS, import view | 2 | DETECTED, SEP, NUM; the columns, BACK, PLOT |
-| LOGS, plot | 2 | a series chip, the plot, BACK, `<` and `>`; MORE |
+| LOGS, plot | 2 | a series chip, the plot, BACK, `<` and `>`, `-` and `+` (not on an XY graph); MORE, FIT (not on an XY graph), A\|B |
 | FILES, panes | 3 | LOGS, the left pane's folder, a row and scroll bar; RESCAN, COPY, MOVE, RENAME; the right pane, DELETE, NEW, INFO, OPEN |
 | WI-FI, radio off | 3 | ACCESS POINT, JOIN HOME NETWORK, CHOOSE HOME NETWORK, FORGET HOME NETWORK, ACCESS CODE ON or OFF; HOTSPOT PASSWORD and ACCESS CODE, RANDOM or KEPT; the card |
 | WI-FI, radio on | 1, 2 with the writes' button | the rows while the page is served, the lines under them, WI-FI OFF; the browser writes' button |
@@ -3768,8 +3768,9 @@ the full body and show no footer.
 The import view shows DETECTED (400px wide) beside the column list (600px,
 7 rows at a pitch of 48px), with four buttons of 246 x 52px under them.
 The plot is 992 x 316px under four series chips of 240 x 44px; under it
-run the time labels, then BACK (140 x 52px), `<` and `>` (96 x 52px), the
-cursor's line and MORE (140 x 52px) at the right end. MORE opens a choice
+run the time labels with the cursors' line right-aligned, then BACK
+(140 x 52px), `<`, `>`, `-`, `+`, FIT and A|B (96 x 52px, 8px apart) and
+MORE (140 x 52px) at the right end. MORE opens a choice
 list of 300 x 64px over it, 8px above the footer, with one row of 56px:
 COLUMNS opens the import view's column list. A press beside the list
 closes it and presses nothing. The DELETE question is a box of 700 x 280px with CANCEL
@@ -3813,7 +3814,8 @@ The graph (`shared/ui/log_graph*.c`, `shared/logfile/log_marks.c`) keeps
 the plot's geometry: the summary line names the file, its rows and its
 kind (`LIMIT006.CSV   116 ROWS   LIMIT RUN`); a chip of 240 x 44px a
 series; the plot 992 x 316px; the x labels in the x column's unit under
-it; the cursor's line in the footer (`pulse 1040us   row 112 of 116`).
+it; the cursors' line right-aligned beside them
+(`pulse 1040us   row 112 of 116`).
 
 | Picture | x | Series | A line a | Markers |
 | --- | --- | --- | --- | --- |
@@ -3837,8 +3839,9 @@ it; the cursor's line in the footer (`pulse 1040us   row 112 of 116`).
   series shown. `<` and `>` step to the next row the picture draws. The
   chips show each series' value at the cursor in the decimals of its
   scale.
-- Two fingers do not zoom the graph; MORE > COLUMNS reaches the import
-  view, whose PLOT draws the picked columns by row number.
+- Two fingers do not zoom the graph, and `-`, `+` and FIT are grey: it
+  shows the whole file. MORE > COLUMNS reaches the import view, whose
+  PLOT draws the picked columns by row number.
 
 An AUTOMATIC TEST, a SUPPLY, a MOTOR and a SERVO run open in the graph
 over their time (`shared/ui/log_graph_time.c`). The summary line adds the
@@ -3882,6 +3885,52 @@ are the four series' own, with their value at the cursor.
   row; past an edge the range moves so that row stands on the edge. The
   cursor stays on a row the plot draws. A chip tap focuses, hides and brings
   back its series as on the graph above.
+
+![A MOTOR run zoomed by +, cursor B 30 rows before A](img/logs-plot-cursors.png)
+![Two cursors on a LIMIT RUN](img/logs-limit-cursors.png)
+
+The plot's keys and its two cursors (`shared/ui/log_graph_events.c`,
+`shared/ui/log_cursors.c`, `shared/logfile/log_span.c`) work on every
+plot: a run over its time, a file plotted by row number and an XY graph.
+
+| Key | Does | Held |
+| --- | --- | --- |
+| `<`, `>` | the cursor a row back or on; on an XY graph to the next row drawn | repeats |
+| `-` | twice the window around the cursor, up to the whole run | repeats |
+| `+` | half the window around the cursor, down to 8 rows | repeats |
+| FIT | the whole run | no repeat |
+| A\|B | the first tap sets cursor B on the cursor's row and moves B from then on; each further tap moves the other cursor | no repeat |
+
+- A tap acts on its release; a press that slides more than 8px acts on
+  nothing. A held key repeats at the bench's key rate: the first repeat
+  0.45s after the press, then 8 a second, 30 a second from 2.25s. A key
+  that repeated adds nothing on its release.
+- `-` and `+` keep the cursor's row, or on a time graph its time, at the
+  same place on the plot. A cursor off the plot keeps the window's middle
+  in place. A time graph zooms in time and holds at least 8 rows; a file
+  plotted by row number zooms in rows. `-` and FIT are grey while the
+  whole run shows, `+` at 8 rows, all three on an XY graph.
+- A turn of the knob or the Dial moves the cursor A|B gives them: a row a
+  Dial detent, a row each 256 of the knob's 16,384 steps a turn (64 rows
+  a turn), the rest kept for the next turn. A turn moves nothing while
+  MORE's list is open or off the plot. LOGS drives no output.
+- With two cursors the line under the plot names both and their
+  distance, B less A: `A 15.950s  |  B 14.450s  |  B-A -1.500s` on a run with
+  a time column, `A 1040us  |  B 1280us  |  B-A 240us` on an XY graph,
+  `A row 100  |  B row 98  |  B-A -2 rows` on a file without one. The x
+  labels that would touch the line are left out. Cursor B is a dashed
+  line; a tag A and a tag B stand at the traces' foot, the cursor moved
+  in the accent colour, and a 3px bar under A or B on the A|B key repeats
+  it.
+- Each chip shows its series' mean beside its name and its minimum and
+  maximum under it (`MEAN 8.4A`, `MIN 8.4A  MAX 8.4A`), over the rows
+  from A to B, both included, in the decimals of its value. A cell
+  without a number is left out; an XY graph takes the rows it draws only.
+  The figures come from the loaded rows, so a zoomed window and the whole
+  run give the same figures for one pair of cursors. A new file, or
+  RUDDER AUTO's other tab, starts with one cursor.
+- The cells that do not read as numbers (`3 CELLS UNREADABLE`) stand
+  right-aligned on the summary line in the warning colour.
 
 The CSV (comma-separated values) reader accepts decimal commas or points,
 a units row and rows of different lengths. The import view shows its

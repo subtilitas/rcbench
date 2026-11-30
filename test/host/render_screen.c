@@ -5440,7 +5440,8 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
         if (g_time_card) {
             make_time_csvs();
         }
-        const bool limit_graph = strcmp(view, "logs-limit-graph") == 0;
+        const bool limit_graph = strcmp(view, "logs-limit-graph") == 0
+                                 || strcmp(view, "logs-limit-cursors") == 0;
         const bool ruddr_graph = strncmp(view, "logs-ruddr-", 11) == 0;
         g_graph_card = limit_graph || ruddr_graph;
         if (g_graph_card) {
@@ -5515,6 +5516,21 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
             /* The newest run is chosen as the list opens: one tap opens
              * it, a MOTOR run, in the plot. */
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(0));   /* open */
+        }
+        if (strcmp(view, "logs-plot-cursors") == 0) {
+            /* The MOTOR run: + twice around the cursor at its end, A|B,
+             * and B taken 30 rows back by < . */
+            tap(LV_PV_IN_CX, UI_BAND_H + LV_FOOT_CY);
+            tap(LV_PV_AB_CX, UI_BAND_H + LV_FOOT_CY);
+            for (int k = 0; k < 30; ++k) {
+                tap(LV_PV_PREV_CX, UI_BAND_H + LV_FOOT_CY);
+            }
+        } else if (strcmp(view, "logs-limit-cursors") == 0) {
+            /* The LIMIT RUN: A|B, and B 12 points further. */
+            tap(LV_PV_AB_CX, UI_BAND_H + LV_FOOT_CY);
+            for (int k = 0; k < 12; ++k) {
+                tap(LV_PV_PREV_CX, UI_BAND_H + LV_FOOT_CY);
+            }
         }
         const bool via_import = strcmp(view, "logs-plot-import") == 0;
         if (strcmp(view, "logs-import") == 0 || via_import

@@ -353,6 +353,128 @@ bool lg_time_gap_before(int i);
  */
 void lg_render(gfx_canvas_t *c);
 
+/* --- log_graph_events.c ------------------------------------------------ */
+
+/**
+ * @brief Footer button @p i's rect.
+ * @param i  A PV_B_ button.
+ * @return the rect.
+ */
+gfx_rect_t lv_button_rect(int i);
+
+/**
+ * @brief The footer button under (@p x, @p y).
+ * @param x  Pixel column.
+ * @param y  Pixel row.
+ * @return a PV_B_ button, -1 for none.
+ */
+int lv_button_at(int x, int y);
+
+/**
+ * @brief Whether footer button @p i takes a press now: < > A|B with data,
+ *        - and FIT on a zoomed window, + above the narrowest; - + FIT never
+ *        on an XY graph.
+ * @param i  A PV_B_ button.
+ * @return true while it does.
+ */
+bool lv_button_enabled(int i);
+
+/**
+ * @brief Whether button @p i repeats while held: <, >, - and +.
+ * @param i  A PV_B_ button.
+ * @return true for those four.
+ */
+bool lv_button_repeats(int i);
+
+/**
+ * @brief What key @p i does, once: a step, a zoom, FIT or A|B.
+ * @param i  A PV_B_ button; BACK and MORE do nothing here.
+ */
+void lv_button_act(int i);
+
+/** @brief A key is pressed: its hold time starts at 0 and it has not
+ *         repeated. */
+void lv_button_down(void);
+
+/**
+ * @brief The held key's repeats for one frame (ui_key_repeat()), while its
+ *        contact stays within the slop of where it came down.
+ * @param dt_s  The frame's time, s.
+ */
+void lv_keys_tick(float dt_s);
+
+/**
+ * @brief The cursor a row @p dir from where it is: on an XY graph the next
+ *        row it draws; elsewhere the window follows the cursor.
+ * @param dir  -1 or 1.
+ */
+void lv_step(int dir);
+
+/** @brief Bring the cursor's row into the window after a step: the rows
+ *         or, on a time graph, the range of time follows. */
+void lv_follow(void);
+
+/* --- log_cursors.c ------------------------------------------------------ */
+
+/** @brief One cursor again, and no figures kept: the data changed. */
+void lv_cursors_reset(void);
+
+/**
+ * @brief Whether A|B has set the second cursor.
+ * @return true with two cursors.
+ */
+bool lv_two_cursors(void);
+
+/**
+ * @brief Pixel column of row @p row on the plot showing.
+ * @param row  The row.
+ * @return the column in the screen's coordinates, -1 off the plot.
+ */
+int lv_row_x(int row);
+
+/**
+ * @brief The left end of the cursors' line in the label row.
+ * @return the pixel column; the plot's right end with no line.
+ */
+int lv_readout_left(void);
+
+/**
+ * @brief Whether an x label from @p tx, @p w px wide, ends 8px short of
+ *        the cursors' line.
+ * @param tx  The label's left.
+ * @param w   Its width.
+ * @return true when it is drawn.
+ */
+bool lv_label_fits(int tx, int w);
+
+/**
+ * @brief Draw the cursors' line right-aligned in the label row.
+ * @param c  The canvas.
+ */
+void lv_draw_readout(gfx_canvas_t *c);
+
+/**
+ * @brief Series @p k's chip lines with two cursors: its mean for the top
+ *        line, its minimum and maximum for the lower.
+ * @param k         The series.
+ * @param decimals  The decimals of its values.
+ * @param top       Takes `MEAN 0.402A`.
+ * @param nt        Bytes at @p top.
+ * @param low       Takes `MIN 0.181A  MAX 0.627A`.
+ * @param nl        Bytes at @p low.
+ * @return false with one cursor: the chip shows its value at the cursor.
+ */
+bool lv_chip_lines(int k, int decimals, char *top, size_t nt, char *low,
+                   size_t nl);
+
+/**
+ * @brief The cursor not moved, a dashed line, and both
+ *        cursors' tags at the traces' foot, with two cursors.
+ * @param c       The canvas.
+ * @param plot_h  The traces' height, px.
+ */
+void lv_draw_cursor_pair(gfx_canvas_t *c, int plot_h);
+
 /* --- log_viewer_draw.c -------------------------------------------------- */
 
 /**
