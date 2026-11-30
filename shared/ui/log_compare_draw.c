@@ -21,6 +21,9 @@
 
 /** @brief Per pixel column, a time file's lowest and highest row. */
 static int16_t g_span[PV_W][2];
+/** @brief Per pixel column, a gap or an empty cell ends there: the column
+ *         does not reach the one before it. */
+static bool g_break[PV_W];
 
 /**
  * @brief The decimals a value of a scale from @p lo to @p hi needs.
@@ -336,8 +339,12 @@ static bool gap_before(int f, int i)
 }
 
 /**
- * @brief A time file's line: its rows joined column by column, a pixel
- *        column from its lowest to its highest row, broken at a gap.
+ * @brief A time file's line, by the rule of the single file's graph
+ *        (log_graph_time.c, spans_of()): each row's value in its column,
+ *        the columns between two rows on the line that joins them, unless
+ *        a gap or a cell without a number lies between; then each column
+ *        reaches the one before it, but across such a break, so a rise
+ *        steeper than its run is a line and not a row of dots.
  * @param c    The canvas.
  * @param f    The file.
  * @param end  Takes the rightmost point.
@@ -349,29 +356,48 @@ static void draw_time(gfx_canvas_t *c, int f, lc_end_t *end)
     for (int x = 0; x < PV_W; ++x) {
         g_span[x][0] = PV_EMPTY;
         g_span[x][1] = PV_EMPTY;
+        g_break[x] = false;
     }
     int px0 = -1;
     int py0 = 0;
+    bool broken = false;
     for (int i = 0; i < d->count; ++i) {
         const float v = lc_value(f, i);
         if (!isfinite(v)) {
+            px0 = -1;
+            broken = true;
             continue;
         }
         const int x = lc_x_px(lc_x(f, i)) - PV_X;
         const int y = lc_y_px(v);
-        if (px0 >= 0 && !gap_before(f, i) && x > px0 + 1) {
+        const bool joined = px0 >= 0 && !gap_before(f, i);
+        if (joined && x > px0 + 1) {
             /* The columns between two rows take the line between them. */
             for (int k = px0 + 1; k < x; ++k) {
                 span_take(k, py0 + (y - py0) * (k - px0) / (x - px0));
             }
+        } else if (!joined && (px0 >= 0 || broken) && x != px0) {
+            /* A gap or an empty cell: the column of this row joins none
+             * before it. */
+            g_break[x] = true;
         }
         span_take(x, y);
-        if (px0 >= 0 && !gap_before(f, i) && x == px0 + 1) {
-            span_take(x, py0);
-        }
+        broken = false;
         px0 = x;
         py0 = y;
         reach(end, PV_X + x, y);
+    }
+    for (int x = 1; x < PV_W; ++x) {
+        int16_t *sp = g_span[x];
+        const int16_t *pv = g_span[x - 1];
+        if (sp[0] == PV_EMPTY || pv[0] == PV_EMPTY || g_break[x]) {
+            continue;
+        }
+        if (sp[0] > pv[1]) {
+            sp[0] = pv[1];
+        } else if (sp[1] < pv[0]) {
+            sp[1] = pv[0];
+        }
     }
     const int thick = (f == 0) ? 2 : 1;
     for (int x = 0; x < PV_W; ++x) {

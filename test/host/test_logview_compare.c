@@ -70,6 +70,7 @@ static char g_notime_a[4096];
 static char g_notime_b[4096];
 static char g_gap[4096];
 static char g_milli[8192];
+static char g_steep[4096];
 
 /** @brief Put @p name on the card. */
 static void card_add(const char *name, const char *text)
@@ -259,6 +260,21 @@ static void suppl_step(char *buf, size_t cap)
     }
 }
 
+/** @brief A SUPPLY run of 0.5s rows over 10.00s whose current jumps from
+ *         0.10A to 1.90A between 4.50s and 5.00s. */
+static void suppl_steep(char *buf, size_t cap)
+{
+    size_t at = (size_t)snprintf(buf, cap, "%s",
+                                 "time (s);set (V);voltage (V);limit (A);"
+                                 "current (A);power (W);mode;charge (mAh);"
+                                 "energy (Wh);source\n");
+    for (int i = 0; i <= 20; ++i) {
+        at += (size_t)snprintf(buf + at, cap - at,
+                               "%.2f;7.40;7.40;2.00;%.3f;1.0;CV;0.0;0.000;"
+                               "measured\n", 0.5 * i, i < 10 ? 0.1 : 1.9);
+    }
+}
+
 /** @brief A card of LIMIT RUNs 1 to 4, the disjoint pair, a file of
  *         another kind under a LIMIT name, two SUPPLY runs and two RUDDER
  *         AUTOs. */
@@ -298,6 +314,8 @@ static void make_card(void)
     card_add("SUPPL021.CSV", g_notime_b);
     suppl_step(g_gap, sizeof(g_gap));
     card_add("SUPPL022.CSV", g_gap);
+    suppl_steep(g_steep, sizeof(g_steep));
+    card_add("SUPPL023.CSV", g_steep);
     limit(g_milli, sizeof(g_milli), 1000, 2000, 0.1, "");
     {
         /* The same run with its current in mA. */
@@ -685,6 +703,29 @@ TEST_CASE(a_step_of_the_threshold_does_not_break_a_line)
     CHECK_EQ(drawn, log_compare_x_px(1.15f) - log_compare_x_px(0.75f) + 1);
 }
 
+/* A rise steeper than its run: the columns between the two rows join one
+ * another, so the line is a line and not a row of dots, as on the single
+ * file's graph. */
+TEST_CASE(a_steep_step_is_drawn_as_a_line)
+{
+    make_card();
+    open_name("SUPPL023.CSV");
+    open_panel();
+    REQUIRE(choose(1, "SUPPL011.CSV"));
+    done();
+    const int x0 = log_compare_x_px(4.5f);
+    const int x1 = log_compare_x_px(5.0f);
+    const int rise = log_compare_y_px(0.1f) - log_compare_y_px(1.9f);
+    REQUIRE(x1 - x0 > 20);
+    REQUIRE(rise > 4 * (x1 - x0));
+    /* Each column between the rows reaches the one before it. */
+    int gapped = 0;
+    for (int x = x0 + 2; x < x1 - 1; ++x) {
+        gapped += column_count(x, UI_TEXT) < rise / (x1 - x0) ? 1 : 0;
+    }
+    CHECK_EQ(gapped, 0);
+}
+
 /* A column of the reference's name in other units is refused: mA and A
  * do not share a scale. */
 TEST_CASE(a_file_in_other_units_is_refused)
@@ -999,6 +1040,7 @@ int main(void)
     RUN(a_time_file_without_a_time_column_runs_over_its_rows);
     RUN(a_step_of_the_threshold_does_not_break_a_line);
     RUN(a_file_in_other_units_is_refused);
+    RUN(a_steep_step_is_drawn_as_a_line);
     RUN(the_49th_file_is_on_the_lists_second_page);
     RUN(a_file_of_another_kind_is_refused);
     RUN(the_fourth_files_allocation_is_refused);
