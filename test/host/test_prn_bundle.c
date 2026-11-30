@@ -750,6 +750,21 @@ TEST_CASE(an_old_files_name_gives_its_id)
     CHECK(!prnb_old_id(NULL, id, sizeof(id)));
 }
 
+/* The fetch's card job and the folder read's recovery hold the folder one
+ * at a time: the second asker is refused until the first gives it back. */
+TEST_CASE(the_folder_claim_admits_one_job_at_a_time)
+{
+    static prnb_claim_t c;
+    CHECK(prnb_claim_take(&c));
+    CHECK(!prnb_claim_take(&c));
+    CHECK(!prnb_claim_take(&c));
+    prnb_claim_give(&c);
+    CHECK(prnb_claim_take(&c));
+    prnb_claim_give(&c);
+    prnb_claim_give(&c);   /* a second give leaves it free */
+    CHECK(prnb_claim_take(&c));
+}
+
 int main(void)
 {
     load_base();
@@ -774,5 +789,6 @@ int main(void)
     RUN(a_lower_version_moves_aside_until_the_new_file_has_its_name);
     RUN(a_cut_after_the_move_aside_gets_the_old_file_back);
     RUN(an_old_files_name_gives_its_id);
+    RUN(the_folder_claim_admits_one_job_at_a_time);
     return test_summary("prn_bundle");
 }

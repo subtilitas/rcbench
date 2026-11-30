@@ -129,7 +129,7 @@ heißt `<id>.OLD`, bis die neue ihren Namen hat, und bekommt ihn zurück,
 wenn ein Schritt fehlschlägt. Ein Laden, und jedes Lesen des
 Ordners beim Start und bei RESCAN FILES, macht zuerst einen Abbruch
 rückgängig: ein `<id>.OLD` ohne `<id>.prn` bekommt seinen Namen zurück,
-ein `<id>.NEW` wird entfernt. Geschrieben wird nur dann, wenn die Karte keine Datei dieser id oder eine mit kleinerer
+ein `<id>.NEW` wird entfernt. Ein Lesen, während ein Laden den Ordner schreibt, überlässt das dem Laden, das den Ordner an seinem Ende neu liest. Geschrieben wird nur dann, wenn die Karte keine Datei dieser id oder eine mit kleinerer
 `version` hat. Eine Kartendatei gleicher oder höherer Version bleibt; eine
 Kartendatei, die der Leser ablehnt, bleibt auch, damit eine Datei in
 Bearbeitung nicht ersetzt wird. Dateien anderer ids bleiben. Ein zweites

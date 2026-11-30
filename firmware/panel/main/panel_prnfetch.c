@@ -87,6 +87,9 @@ static upd_prn_view_t s_view;
 static atomic_bool    s_busy;
 /** @brief `prnfetch` finished. */
 static atomic_bool    s_done;
+/** @brief The printer folder's writer: `prnfetch`'s card job, or the
+ *         folder read's recovery (panel_prnfetch_recover()). */
+static prnb_claim_t   s_folder;
 /** @brief The DEVICE job's number while it downloads. */
 static uint32_t       s_gen;
 
@@ -217,13 +220,19 @@ void panel_prnfetch_recover(void)
 {
     /* 384B of ids: static, off the reading task's stack. */
     static olds_t o;
-    memset(&o, 0, sizeof(o));
-    if (storage_walk(CARD_PRINTER_CONF, ".old", old_take, &o, NULL) <= 0
-        || o.n == 0u) {
+    if (!prnb_claim_take(&s_folder)) {
+        /* A fetch writes: its `.OLD` is live, and the fetch reads the
+         * folder again when it ends. */
+        ESP_LOGI(TAG, "a fetch writes the folder: no recovery now");
         return;
     }
-    work_t *w = heap_caps_malloc(sizeof(work_t), MALLOC_CAP_SPIRAM);
-    if (w == NULL) {
+    memset(&o, 0, sizeof(o));
+    work_t *w = NULL;
+    if (storage_walk(CARD_PRINTER_CONF, ".old", old_take, &o, NULL) <= 0
+        || o.n == 0u
+        || (w = heap_caps_malloc(sizeof(work_t), MALLOC_CAP_SPIRAM))
+               == NULL) {
+        prnb_claim_give(&s_folder);
         return;
     }
     const prnb_io_t io = io_of(w);
@@ -234,6 +243,7 @@ void panel_prnfetch_recover(void)
                  o.id[i], o.id[i], (int)c);
     }
     heap_caps_free(w);
+    prnb_claim_give(&s_folder);
 }
 
 /**
@@ -256,6 +266,7 @@ static void prnfetch_task(void *arg)
         }
         storage_release();
     }
+    prnb_claim_give(&s_folder);
     atomic_store(&s_done, true);
     vTaskDelete(NULL);
 }
@@ -379,11 +390,19 @@ static void fetch_service(void)
     if (wa_fetch_busy(&f)) {
         return;
     }
+    if (f.got == WA_GOT_STAGED && !prnb_claim_take(&s_folder)) {
+        /* The folder read's recovery runs: the bundle waits in
+         * wifi_access for the next frame. */
+        return;
+    }
     uint8_t *buf = NULL;
     uint32_t n = 0u;
     fw_sig_t sig = FW_SIG_NONE;
     if (f.got != WA_GOT_STAGED
         || !wifi_access_dev_take(s_gen, &buf, &n, &sig)) {
+        if (f.got == WA_GOT_STAGED) {
+            prnb_claim_give(&s_folder);
+        }
         fail_download(&f);
         return;
     }
@@ -401,6 +420,7 @@ static void fetch_service(void)
         heap_caps_free(buf);
         s_job.w = NULL;
         s_job.buf = NULL;
+        prnb_claim_give(&s_folder);
         fail("D00", TR(UPD_FETCH_MEMORY));
         return;
     }

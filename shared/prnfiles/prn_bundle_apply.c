@@ -53,6 +53,17 @@ static bool write_one(const uint8_t *b, const prnb_file_t *f, bool have,
     return true;
 }
 
+bool prnb_claim_take(prnb_claim_t *c)
+{
+    bool free_now = false;
+    return atomic_compare_exchange_strong(&c->held, &free_now, true);
+}
+
+void prnb_claim_give(prnb_claim_t *c)
+{
+    atomic_store(&c->held, false);
+}
+
 prnb_card_t prnb_recover(const char *id, const prnb_io_t *io,
                          uint16_t *version)
 {

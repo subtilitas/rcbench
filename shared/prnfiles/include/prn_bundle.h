@@ -45,6 +45,7 @@
 #ifndef RCBENCH_PRN_BUNDLE_H
 #define RCBENCH_PRN_BUNDLE_H
 
+#include <stdatomic.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -182,6 +183,26 @@ typedef struct {
     unsigned kept;     /**< PRNB_ACT_SAME, NEWER and REFUSED files */
     unsigned failed;   /**< PRNB_ACT_FAILED files */
 } prnb_sum_t;
+
+/** @brief The printer folder's writer: one task at a time renames in it,
+ *         the fetch's card job or the folder read's recovery. */
+typedef struct {
+    atomic_bool held; /**< a task renames in the folder */
+} prnb_claim_t;
+
+/**
+ * @brief Take the printer folder for one job; never waits.
+ * @param c the claim
+ * @return false while another job holds it
+ */
+bool prnb_claim_take(prnb_claim_t *c);
+
+/**
+ * @brief Give the printer folder back after prnb_claim_take() answered
+ *        true.
+ * @param c the claim
+ */
+void prnb_claim_give(prnb_claim_t *c);
 
 /**
  * @brief The asset name of release @p v's bundle:
