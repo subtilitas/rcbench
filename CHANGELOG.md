@@ -20,6 +20,13 @@ history is in git.
   groups has 27 columns, which LOGS of firmware 0.23.18 refuses; a MOTOR
   file with three groups has 26, which LOGS of firmware 0.23.17 refuses.
 
+- LOGS draws a SERVO run over its pulse: MORE > X AXIS: PULSE plots
+  `current`, `angle` and `voltage` over `pulse`, the rising rows 2px in the
+  series' colour and the falling rows 1px in its dim shade, a new line at
+  each reversal; X AXIS: TIME switches back. A sweep that repeats adds its
+  period to the summary line (`PERIOD 10.0s`), over the time and over the
+  pulse; LIVE drags show none. `shared/logfile/log_sweep.c` splits the
+  rows and reads the period. A SERVO run past 2,048 rows has no X AXIS.
 - `tools/video/intros/` holds shot lists for three title films with music
   and text cards: the bench (34 shots, 25 cards), the Dial (21 shots, 14
   cards) and the remote INA228 sensor node (21 shots, 14 cards). A shot
@@ -70,8 +77,71 @@ history is in git.
   at 3/2, one font size up, wrapped and cut by the M5 faces' rules; every
   string lies inside radius 150. The boot face stands until the first
   face.
+- LOGS' graph of a LIMIT RUN, an AUTOMATIC TEST and a SERVO run has two
+  tabs, GRAPH and TABLE. TABLE lists the run's figures, a column a file:
+  free, mean and peak current, current noise, bound pulse and end point,
+  the angle line's gain, center offset and deviation, the sweep's period,
+  reversal peak and hysteresis, and an AUTOMATIC TEST's currents, travel
+  times, speed in s/60° and untimed moves a step. Columns 2 to 4 hold the
+  difference to file 1, in % for a current or a gain. 14 lines of 24px
+  show at a time; a drag scrolls a line, `<` and `>` 14.
+  `test/host/fixtures/log_fig.json` holds the fixtures' figures for the
+  browser viewer.
+- The Bluetooth LE central (`protocols/bleuart`) writes up to 244B
+  without response from the caller's buffer (`bleu_send_ext_nr()`,
+  `BLEU_ACT_WRITE_NR_EXT`); full host buffers (NimBLE `BLE_HS_ENOMEM`)
+  send it again after 10ms, counted, and fail it after 1,000ms. A service
+  in the Bluetooth base is searched as its 16-bit UUID. A report keeps up
+  to four 16-bit and two 128-bit advertised UUIDs, and a scan can list
+  devices by a caller's match function with its choice and score
+  (`bleu_list_report_match()`, `bleu_set_match()`). `shared/ui/prn_ble.c`
+  builds a profile from a printer file (`prn_profile_of()`) and matches a
+  scan over several files (`prn_ble_match()`; `test_bleuart_ext`,
+  `test_bleuart_adv`, `test_bleuart_profile`, `test_prn_ble`).
+- Label printer files on the card: the panel reads up to 16 `.prn` files
+  of `BENCH/PRINTER/CONF` at start and on RESCAN FILES, beside the
+  built-in `supvan-t50m-pro.prn` ([Label printer files](docs/Printers.md)).
+  A card file of the built-in's id and a higher version replaces it; a
+  refused one leaves it. A scan lists each device a file matches, named by
+  the file of the highest score, and reads `NO PRINTER FILE MATCHES (n
+  HEARD)` when none matched. BIND keeps the matched file's id in the new
+  setting `prn_drv` (default `supvan-t50m-pro`). SETUP > WIRELESS > PRINTER
+  gets a Driver row, `T50M PRO V1 BUILT IN`, and its list of the files in
+  force, the refused ones with code and line (`niimbot-b1 E07 LINE 12`),
+  the 17th file on as E31, an unreadable one as E32, and RESCAN
+  FILES. A file of `roll source fixed` offers its rolls on the Roll row,
+  kept in `prn_roll`. A print with no file of `prn_drv`'s id ends with
+  `NO PRINTER FILE` and makes no link; a job that breaks an engine rule
+  ends with `FILE ERROR`. The console gets `print files` and `print
+  rescan`. FILES keeps the folder and leaves its files to the operator
+  (`test_prn_index`, `test_wireless_printer_drv`, `test_print_ctl_spec`).
+- Each release carries its label printer files as one signed text asset,
+  `rcbench-printers-vX.Y.Z.txt` (`tools/printer_files.py --bundle`,
+  `release.yml`; 2 assets, the file and its `.sig`). SETUP > UPDATES >
+  SINGLE UPDATES > WIRELESS DEVICE FIRMWARE gets a PRINTER FILES row under
+  the device rows: HOLD 2s TO FETCH PRINTER FILES downloads the bundle of
+  the release the panel runs (at most 65,536B), takes it only with a
+  signature that verifies under the release key, reads it strictly
+  (`shared/prnfiles`, codes B01 to B14) and writes each file to
+  `BENCH/PRINTER/CONF/<id>.prn` through `<id>.NEW`, the old file kept as
+  `<id>.OLD` until the new one has its name, when the card holds no
+  file of that id or a lower version (`panel_prnfetch.c`, task
+  `prnfetch`; `test_prn_bundle`, `prn_bundle_parity`, `test_upd_prn`). CI
+  writes the bundle and reads it back on every run. An `<id>.OLD`
+  that cannot get its name back is never written over: the fetch counts
+  it as failed and the band names it.
 
 ### Changed
+
+- On a pull request the CI job `Host suite coverage` runs
+  `tools/coverage.py --report-drift`: coverage figures out of date are a
+  warning annotation and a job summary with the files and the old and new
+  totals, and the job passes. The floors (94% total, 85% per file) still
+  fail it. A push to `main`, a tag and a manual run keep `--check`, which
+  fails on drift.
+- The rows of UPDATES' wireless devices' page stand 80px apart, at body
+  y 24, 104 and 184, so the PRINTER FILES row fits at y 264 over the note
+  (`upd_dev.h`).
 
 - Storyboard `kst-rbmod` follows the panel's KST programmer as it is:
   CONNECT and WRITE n VALUES as 2s holds, no ENABLE WRITE page, the
@@ -103,6 +173,20 @@ history is in git.
   `BELEGT`) for a port held elsewhere, `Andere Hitec-Sitzung belegt ihn.`,
   `VERSORGUNG BLEIBT` (`hitec_panel.c`, `hitec_panel_draw.c`,
   `servo_guide.c`).
+- The label printer runs on the printer engine: `print_ctl` drives
+  `prn_job` (`protocols/prnengine`) with the T50M Pro's file
+  `supvan-t50m-pro.prn`, compiled into the firmware by
+  `tools/gen_printer_builtin.py` (`prn_builtin_gen.c`, held by `--check`
+  in CI) and read at start by `prn_parse()`. The file gives the Bluetooth
+  LE profile (`prn_profile_of()`), the scan's match (`prn_ble_match()`: a
+  public address from `A4:93:40`), the least MTU (131 bytes), the roll
+  limits (15 x 20mm to
+  48 x 100mm), the page and compression steps and the label geometry
+  (`label_geom_t`: head dots, line packing, feed edge, dot 0 edge,
+  placement, margins). A label whose heap block would pass 131,072B
+  ends as `LABEL TOO LARGE` before the block is asked for; a T50M Pro
+  label of 48 x 100mm takes under 101,000B. The T50M Pro's writes,
+  timings and verdicts stay the ones of `supvan_job`.
 
 ### Fixed
 

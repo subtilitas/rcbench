@@ -11,15 +11,26 @@ live in that folder.
 
 | Part | Files | Depends on |
 |---|---|---|
-| Reader | `prn_parse.c`, `prn_parse_img.c`, `prn_parse_ext.c`, `prn_parse_int.h`, `prn_check.c`, `include/prn_spec.h` | C11 standard headers |
+| Reader | `prn_parse.c`, `prn_parse_img.c`, `prn_parse_ext.c`, `prn_parse_int.h`, `prn_check.c`, `prn_match.c`, `include/prn_spec.h` | C11 standard headers |
 | Engine | `prn_tmpl.c`, `prn_image.c`, `prn_job.c`, `include/prn_job.h` | C11 standard headers, `prn_spec.h` |
+| Built-in files | `prn_builtin_gen.c`, `include/prn_builtin.h` | none: the texts of the files the firmware carries, written by `tools/gen_printer_builtin.py` |
 | RP2350 pin driver | none | |
 
 The module has no pin driver and no PIO (programmable input/output)
 program. The caller owns the GATT (Generic Attribute Profile) client,
 writes what `prn_job_tx()` hands out and feeds the notifications to
-`prn_job_rx()`. No firmware links the module yet: the panel's
-`print_ctl` runs `protocols/supvan`'s `sv_job`.
+`prn_job_rx()`. On the panel that caller is `print_ctl`
+(`shared/ui/print_ctl.c`): it reads the built-in T50M Pro file at start
+with `prn_parse()`, builds its Bluetooth LE profile and scan match
+(`shared/ui/prn_ble.c`) and its label geometry (`shared/ui/print_spec.c`)
+and runs `prn_job`. `protocols/supvan`'s
+`sv_job` stays in the tree as the test oracle of `test_prn_job_vs_sv`;
+the panel links `protocols/supvan` for `lzlit` only.
+
+The built-in table is the files of `BUILTIN` in
+`tools/gen_printer_builtin.py` (format 1: `supvan-t50m-pro.prn`), byte
+for byte; `tools/gen_printer_builtin.py --check` fails in CI when the
+table and the files differ.
 
 ## Interface
 
@@ -51,6 +62,16 @@ if (prn_job_ended(&job)) { /* job.err: prn_err_t */ }
   the stream.
 - `prn_match()` scores an advertisement against a spec: oui 4, name or
   iname 2, svc 1, 0 for no match.
+- The engine includes no Bluetooth code. `shared/ui/prn_ble.c` turns a
+  spec into a `protocols/bleuart` profile (`prn_profile_of()`: `rx` the
+  STREAM, `cmd` the CMD, `other` a NONE entry, a 16-bit service in the
+  Bluetooth base) and runs `prn_match()` over a list of specs as a scan's
+  match function (`prn_ble_match()`). `prn_match()` compares a `match
+  svc` UUID byte for byte in its own length; `prn_ble_match()` hands it
+  each advertised UUID in both forms where it has both (FF00 and
+  `0000ff00-0000-1000-8000-00805f9b34fb`), so either spelling matches. A spec without `rx`, or with a
+  `data` other than `cmd`, has no profile: the central writes one
+  characteristic and needs one STREAM.
 - `prn_err_t` holds the 15 values of `sv_err_t` at the same numbers, then
   `PRN_ENGINE`, `PRN_MEMORY` and `PRN_SENT`.
 
@@ -122,6 +143,7 @@ that case.
 | `test_prn_tmpl` | every checksum kind against its reference value over "123456789", ranges at both ends, encodings at their top and one past |
 | `test_prn_job` | rows, writes without response, wait, delay, polls on two conditions, a length joiner with a tail and a check, relinks, the verdicts `done` and `result`, start refusals, `PRN_ENGINE`, the 120s limit, the limit inside the T50M Pro's abort range with the tick or the write first and with a write in flight |
 | `test_prn_fuzz` | the reader on every cut and every line removed, doubled and swapped, and on 3 seeds x 6,000 changed files; the job on 3 seeds x 500 random printers |
+| `test_print_ctl_spec`, `test_label_geom` | the panel's controller on its file: the built-in T50M Pro file and its profile, the least MTU, the roll limits and the block cap at their ends, a stream without compression, the driver's refusals; the label geometry in every packing and edge against `prn_line_pack()` |
 | `prn_parity` | `test/host/prn_parity.py`: the C reader and `tools/printer_files.py` on 2 seeds x 1,500 changed files: the same verdict, code, line and dump |
 
 The fixture printers `rows-test.prn` and `magic-test.prn` in

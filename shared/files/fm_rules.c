@@ -474,6 +474,8 @@ void fm_report_of(const char *dir, const char *name, char *out, size_t n)
 
 bool fm_read_at_start(const char *dir, const char *name)
 {
-    return name != NULL && fm_same_path(dir, CARD_ESC_CONF)
-           && ends_in(name, ".json");
+    return name != NULL
+           && ((fm_same_path(dir, CARD_ESC_CONF) && ends_in(name, ".json"))
+               || (fm_same_path(dir, CARD_PRINTER_CONF)
+                   && ends_in(name, ".prn")));
 }

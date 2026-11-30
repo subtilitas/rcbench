@@ -199,7 +199,7 @@ static int limit_row(walk_t *w, float x, const char *const *cells, int n)
         }
     }
     if (t < 0) {
-        const log_trace_t nt = { search, side, search != 1u, false };
+        const log_trace_t nt = { search, side, search != 1u, false, false };
         t = add_trace(w->mk, nt);
     }
     if (side == LOG_SIDE_NONE) {
@@ -288,7 +288,7 @@ static int search_row(walk_t *w, float x)
     }
     const int d = (x > w->prev_x) ? 1 : (x < w->prev_x) ? -1 : 0;
     if (w->cur < 0 || (d != 0 && w->dir != 0 && d != w->dir)) {
-        const log_trace_t nt = { 0u, LOG_SIDE_NONE, false, false };
+        const log_trace_t nt = { 0u, LOG_SIDE_NONE, false, false, false };
         w->cur = add_trace(w->mk, nt);
         w->dir = 0;
         if (w->cur == (int)LOG_TRACE_NONE) {
@@ -319,7 +319,7 @@ static int steps_row(walk_t *w, row_kind_t rk, const char *const *cells,
     int t = (int)LOG_TRACE_NONE;
     if (rk == RK_VERIFY) {
         if (w->verify < 0) {
-            const log_trace_t nt = { 0u, LOG_SIDE_NONE, false, true };
+            const log_trace_t nt = { 0u, LOG_SIDE_NONE, false, true, false };
             w->verify = add_trace(w->mk, nt);
         }
         t = w->verify;
@@ -332,7 +332,7 @@ static int steps_row(walk_t *w, row_kind_t rk, const char *const *cells,
             }
         }
         if (t == (int)LOG_TRACE_NONE) {
-            const log_trace_t nt = { 0u, LOG_SIDE_NONE, false, false };
+            const log_trace_t nt = { 0u, LOG_SIDE_NONE, false, false, false };
             t = add_trace(w->mk, nt);
             if (t != (int)LOG_TRACE_NONE) {
                 w->key[t] = key;

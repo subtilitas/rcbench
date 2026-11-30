@@ -387,6 +387,21 @@ log_err_t log_csv_each_row(log_source_t *src, const log_analysis_t *a,
                            log_row_fn fn, void *ctx);
 
 /**
+ * @brief Whether a time column steps back: a value below the last finite
+ *        value before it.  log_csv_build() then numbers the samples
+ *        instead; every reader of a time axis takes the same rule.  A value
+ *        that is not finite is skipped, as the build carries the last time
+ *        over an empty cell.
+ * @param t       The first time.
+ * @param count   How many.
+ * @param stride  Bytes from one time to the next: sizeof(float) for an
+ *                array, the row's size for a time inside a struct.
+ * @return true when it steps back; false for NULL or a stride below
+ *         sizeof(float).
+ */
+bool log_time_runs_back(const float *t, int count, size_t stride);
+
+/**
  * @brief Free the sample arrays of a build.
  *
  * @param data  The data to free.

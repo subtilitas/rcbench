@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Sign the firmware images of a release, and verify the signatures.
 #
-# An image is a file named *.bin or *.uf2.  Its signature is <image>.sig
+# An image is a file named *.bin or *.uf2, or the release's printer files
+# bundle rcbench-printers-*.txt (tools/printer_bundle.py), which the panel
+# takes only with a signature that verifies.  Its signature is <image>.sig
 # beside it: ECDSA (elliptic curve digital signature algorithm) P-256 over
 # the SHA-256 of the whole file, in the DER (distinguished encoding rules)
 # form that `openssl dgst -sha256 -sign` writes, 8 to 72 bytes.
@@ -30,7 +32,8 @@ usage() {
 
 # The images under $1, one a line, at any depth.
 images_under() {
-    find "$1" -type f \( -name '*.bin' -o -name '*.uf2' \) | LC_ALL=C sort
+    find "$1" -type f \( -name '*.bin' -o -name '*.uf2' \
+                         -o -name 'rcbench-printers-*.txt' \) | LC_ALL=C sort
 }
 
 sign() {
@@ -74,7 +77,7 @@ verify() {
     [ -f "$pub" ] || { echo "::error::no public key $pub" >&2; exit 1; }
     [ -d "$dir" ] || { echo "::error::no folder $dir" >&2; exit 1; }
     local bad=0 n=0 f z tmp sub
-    for f in "$dir"/*.bin "$dir"/*.uf2; do
+    for f in "$dir"/*.bin "$dir"/*.uf2 "$dir"/rcbench-printers-*.txt; do
         [ -e "$f" ] || continue
         check_one "$pub" "$f" "$(basename "$f")" || bad=1
         n=$((n + 1))

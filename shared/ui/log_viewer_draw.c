@@ -23,6 +23,7 @@
 #include "wall_clock.h"
 
 #include "log_graph_int.h"
+#include "log_table_int.h"
 
 /* -------------------------------------------------------------- browse --- */
 
@@ -737,9 +738,13 @@ static void render_plot(gfx_canvas_t *c)
     }
 
     log_viewer_summary(line, sizeof(line));
-    gfx_text_in(c, gfx_rect_make(LV_L + 4, PV_SUM_Y, LV_W - 8, 20), line,
-                LV_FONT_LABEL, UI_TEXT_DIM, 1, GFX_ALIGN_LEFT);
-    if (lg_on()) {
+    gfx_text_in(c, gfx_rect_make(LV_L + 4, PV_SUM_Y,
+                                 lt_tabs_on() ? LT_SUM_W : LV_W - 8, 20),
+                line, LV_FONT_LABEL, UI_TEXT_DIM, 1, GFX_ALIGN_LEFT);
+    lt_render_tabs(c);
+    if (lt_shown()) {
+        lt_render(c);
+    } else if (lg_on()) {
         lg_render(c);
     } else {
         render_rows(c);
@@ -757,8 +762,10 @@ static void render_plot(gfx_canvas_t *c)
     ui_button_font(c, PV_MORE, TR(LOG_MORE), UI_PANEL_HI,
                    s.press_btn == 3 || s.more_open, true, LV_FONT_LABEL);
 
-    if (lg_cursor_line(line, sizeof(line))) {
-        /* The graph's x and row. */
+    /* The table's lines on screen, or the graph's x and row. */
+    if (lt_footer_line(line, sizeof(line))
+        || lg_cursor_line(line, sizeof(line))) {
+        /* Written by the table or the graph. */
     } else if (s.data.time_name[0] != '\0') {
         snprintf(line, sizeof(line), TR(LOG_AT_TIME),
                  (double)s.data.time[ci], ci + 1, s.data.count);
@@ -779,9 +786,16 @@ static void render_plot(gfx_canvas_t *c)
         gfx_text(c, PV_LINE_X, FOOT_Y + 28, line, LV_FONT_LABEL, UI_WARN, 1);
     }
     if (s.more_open) {
-        ui_choice_list(c, PV_MORE_LIST);
+        const int rows = lg_more_rows();
+        ui_choice_list(c, PV_MORE_LIST(rows));
         ui_choice_row(c, PV_MORE_ROW(0), TR(LOG_COLUMNS), false,
                       s.press_btn == 0);
+        for (int i = 1; i < rows; ++i) {
+            bool chosen = false;
+            const char *txt = lg_more_text(i, &chosen);
+            ui_choice_row(c, PV_MORE_ROW(i), txt, chosen,
+                          s.press_btn == i);
+        }
     }
 }
 

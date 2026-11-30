@@ -19,6 +19,7 @@
 
 #include "greatest.h"
 #include "print_rig.h"
+#include "prn_dual.h"
 #include "ui_text.h"
 
 /** @brief The rig, too big for a stack frame. */
@@ -363,7 +364,8 @@ TEST_CASE(a_drop_after_buf_full_with_a_reconnect_reads_printed)
 }
 
 /**
- * @brief Run until the job is in @p step after its reconnect.
+ * @brief Run until the job is in @p step after its reconnect, the engine's
+ *        step read as sv_job's (prn_dual.h).
  * @param r    the rig
  * @param step sv_step_t
  * @return true when it got there
@@ -371,7 +373,8 @@ TEST_CASE(a_drop_after_buf_full_with_a_reconnect_reads_printed)
 static bool to_relinked_step(pr_rig_t *r, uint8_t step)
 {
     for (uint32_t k = 0; k < 10000u; ++k) {
-        if (r->c.job_on && r->c.job.relinked && r->c.job.step == step) {
+        if (r->c.job_on && r->c.job.relinked
+            && dual_prn_step(&r->c.job) == (int)step) {
             return true;
         }
         pr_ms(r);

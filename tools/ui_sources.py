@@ -239,6 +239,7 @@ SOURCES = [
     "shared/ui/upd_settings.c",
     "shared/ui/upd_c6.c",
     "shared/ui/upd_dev.c",
+    "shared/ui/upd_prn.c",
     "shared/ui/upd_fetch.c",
     "shared/ui/upd_wizard.c",
     "shared/ui/upd_run.c",
@@ -285,7 +286,12 @@ SOURCES = [
     # The label printer: SETUP > WIRELESS > PRINTER, and the requests and
     # the view the screens share with the blec task's controller.
     "shared/ui/wireless_printer.c",
+    "shared/ui/wireless_printer_drv.c",
     "shared/ui/print_req.c",
+    # The printer files' index as the Driver row reads it, and the match
+    # lines' score it orders the list by.
+    "shared/ui/prn_index.c",
+    "protocols/prnengine/prn_match.c",
     "protocols/rcnode/rcnode.c",
     "protocols/rcnode/rcnode_adv.c",
     "protocols/rcnode/rcnode_cfg.c",
@@ -348,6 +354,7 @@ SOURCES = [
     "shared/ui/graph_key.c",
     "shared/ui/logs_strip.c",
     "shared/ui/log_select.c",
+    "shared/ui/log_table.c",
     "shared/ui/settings_screen.c",
     "shared/ui/settings_draw.c",
     "shared/ui/settings_rows.c",
@@ -371,6 +378,10 @@ SOURCES = [
     "shared/logfile/log_fields.c",
     "shared/logfile/log_preset.c",
     "shared/logfile/log_marks.c",
+    "shared/logfile/log_fig.c",
+    "shared/logfile/log_fig_read.c",
+    "shared/logfile/log_fig_kinds.c",
+    "shared/logfile/log_sweep.c",
     "shared/logfile/log_name.c",
     "shared/logfile/log_info.c",
     "shared/logfile/log_event.c",
@@ -456,6 +467,7 @@ INCLUDES = [
     "shared/vibe/include",
     "shared/scanner/include",
     "protocols/supvan/include",
+    "protocols/prnengine/include",
 ]
 
 # The files of shared/ui/CMakeLists.txt that SOURCES leaves out, and why.
@@ -467,6 +479,15 @@ EXCLUDED = {
     "shared/ui/print_ctl.c":
         "the label printer's central and job, the blec task's; no screen "
         "draws it",
+    "shared/ui/prn_ble.c":
+        "a printer file's profile and scan match, the blec task's; no "
+        "screen draws it",
+    "shared/ui/print_spec.c":
+        "the label printer's geometry and built-in files, the blec "
+        "task's; no screen draws it",
+    "shared/ui/prn_index_build.c":
+        "the printer files' index filled from the card and the scan's "
+        "match, the logger and blec tasks'; the screens read the copy",
     "shared/ui/ui_alert_slot.c":
         "the control task posts to it; no screen calls it",
     "shared/ui/port_mail.c":

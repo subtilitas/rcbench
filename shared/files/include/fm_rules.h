@@ -241,10 +241,12 @@ void fm_report_of(const char *dir, const char *name, char *out, size_t n);
 
 /**
  * @brief Whether a file saved as @p name in @p dir is read only at the
- *        next start of the panel: an ESC profile.
+ *        next start of the panel: an ESC profile, or a printer file (also
+ *        read on RESCAN FILES).
  * @param dir   the folder
  * @param name  the file's name
- * @return true for a ".json" in BENCH/ESC/CONF
+ * @return true for a ".json" in BENCH/ESC/CONF and a ".prn" in
+ *         BENCH/PRINTER/CONF
  */
 bool fm_read_at_start(const char *dir, const char *name);
 

@@ -13,6 +13,7 @@
  * | LIMIT | one a pair of `search` (1, 2, 3) and `side` (LOW, HIGH); search 1 solid, 2 and 3 dashed | CENTER at the first row's pulse; a side that bound: BOUND at the pulse of its last BOUND row and END POINT at that row's `end point (us)`; LAST at a side's outermost pulse where that is not its BOUND; FREE and THRESHOLD of a side, levels of `current` from CENTER to its outermost pulse, read from its last row that has a threshold |
  * | RUDDR SEARCH | the SEARCH rows, a new trace where the pulse turns back; a trace that falls is LOW, one that rises HIGH | CENTER at the first SEARCH row's pulse; END POINT at each `side (us)` the STEP rows hold, at most one a side; LAST at each trace's last pulse that is no END POINT |
  * | RUDDR STEPS | the STEP rows, a trace for each `side (us)`; the VERIFY rows one trace of points | none; a row with `within` 0 is WARN, a STEP row with `write` above 0 is TICK |
+ * | SERVO PULSE | every row in trace 0; log_sweep_split() then splits the rows by their direction | none |
  *
  * A row is a SEARCH, STEP or VERIFY row by its `kind`; a file of firmware
  * 0.23.17, without `kind`, by its `write`: `S`, `V` or a count.  A row whose
@@ -87,6 +88,9 @@ extern "C" {
 #define LOG_TRACE_NONE 0x0Fu  /**< The row is in no trace. */
 #define LOG_ROW_WARN   0x10u  /**< Drawn in the warning colour. */
 #define LOG_ROW_TICK   0x20u  /**< A write's tick under the row's point. */
+/** @brief The row starts a new line of its trace, joined from the row
+ *         before it in the file: a SERVO run's reversal (log_sweep.h). */
+#define LOG_ROW_TURN   0x40u
 
 /** @brief What a marker shows. */
 typedef enum {
@@ -148,6 +152,8 @@ typedef struct {
     log_side_t side;    /**< its side                                 */
     bool       dashed;  /**< drawn dashed: LIMIT's searches 2 and 3   */
     bool       points;  /**< drawn as points, not joined: verifies    */
+    bool       falling; /**< a SERVO run's falling direction: drawn
+                             thin, in the dim shade of its colour     */
 } log_trace_t;
 
 /** @brief A file's traces and markers. */

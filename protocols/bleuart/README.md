@@ -113,11 +113,24 @@ assignment and other modules may use it. The connect checks the service.
 `bleu_adv_parse_for()` and `bleu_list_report_for()` take the profile;
 `bleu_adv_parse()` and `bleu_list_report()` are the ISSC profile's.
 
+A report also keeps the first four 16-bit UUIDs (`uuid16`, `n16`) and the
+first two 128-bit UUIDs (`uuid128`, least significant byte first, `n128`)
+of its lists; `uuid_over` says a list held more. A caller's match
+function (`bleu_match_fn`) can choose the devices in place of the
+profile: `bleu_list_report_match()` lists a device when the function
+matches one of its reports, and the row keeps the function's choice
+(`match`, below `BLEU_MATCH_NONE` 0xFF) and score (`score`, 1 to 255).
+A later report with a higher score replaces the choice; an equal or
+lower one keeps it. `bleu_set_match()` gives a machine's scan the
+function. Each report is matched alone: a device whose match needs a
+name from its scan response and a UUID from its advertisement is never
+listed. A row listed by the profile reads `match` 0xFF and `score` 0.
+
 | Item | Rule |
 |---|---|
 | AD (advertising data) structure | a length byte, a type byte, length - 1 bytes; a length 0 ends the data, a length past the end drops the rest (`cut`) |
 | name | AD 0x09 (complete), else 0x08 (shortened), else ""; ends at its first NUL (the BWT901CL sends `HC-06` in a field of 22 bytes padded with NULs); cut to 23 bytes, each other byte outside 0x20 to 0x7E shown as `?`; a complete name is not replaced by a shortened one |
-| row | address and type, RSSI (received signal strength indication) of the last report in dBm, name, flags `BLEU_DEV_18F0`, `BLEU_DEV_ISSC`, `BLEU_DEV_NAME_FULL` |
+| row | address and type, RSSI (received signal strength indication) of the last report in dBm, name, flags `BLEU_DEV_18F0`, `BLEU_DEV_ISSC`, `BLEU_DEV_NAME_FULL`, a match function's `match` and `score` |
 | reports of one address | merged into one row: an advertisement and its scan response are one device |
 | order | strongest RSSI first, an equal RSSI keeps the older row first, an RSSI of 127 (none) last |
 | rows | 8 (`BLEU_FOUND_MAX`); a ninth matching device takes the weakest row when it is stronger, else it is left out |
@@ -208,6 +221,22 @@ and a long write never overlap. It is refused without `bleu_can_send()`,
 when the CMD lacks WRITE, for a length of 0 or over 244, and for one over
 the link's MTU less 3 (23 less 3 when the exchange failed).
 
+`bleu_send_ext_nr()` is the same write without response
+(`BLEU_ACT_WRITE_NR_EXT`), refused when the CMD lacks WRITE NO RESPONSE.
+The caller answers it at once with the call's status, as a
+`BLEU_ACT_WRITE_NR` (`bleu_hub_written()`), and maps the host stack's
+full buffers to `BLEU_STATUS_NOMEM` (0xFFFB). That answer sends the same
+action again 10ms later (`BLEU_NOMEM_RETRY_MS`) under a new token and
+counts it in `nomem`; the slot's 1000ms from the first try then fail the
+write with `wr_status` `BLEU_STATUS_NOMEM`. Any other status ends the
+write, and `BLEU_STATUS_NOMEM` on a write with response is no retry.
+
+A profile's service in the Bluetooth base
+(`0000xxxx-0000-1000-8000-00805F9B34FB`) goes to `BLEU_ACT_DISC_SVC` with its 16-bit value in `h1`
+(`bleu_uuid16_of()`), and the caller searches it as a 16-bit UUID: a peer
+that declares its service in 16 bits answers no 128-bit search. `h1` 0 is
+a 128-bit search of `data[0..15]`.
+
 ## Interface
 
 `bleuart.h`:
@@ -224,6 +253,9 @@ void   bleu_scan_stop(bleu_t *b, uint32_t now_ms);
 void   bleu_fail_link(bleu_t *b, uint16_t status, uint32_t now_ms);
 bool   bleu_send(bleu_t *b, const uint8_t *data, size_t len, uint32_t now_ms);
 bool   bleu_send_ext(bleu_t *b, uint16_t len, uint32_t now_ms);
+bool   bleu_send_ext_nr(bleu_t *b, uint16_t len, uint32_t now_ms);
+void   bleu_set_match(bleu_t *b, bleu_match_fn fn, void *ctx);
+uint16_t bleu_uuid16_of(const uint8_t *u);
 bool   bleu_event(bleu_t *b, const bleu_evt_t *e, uint32_t now_ms);
 bool   bleu_step(bleu_t *b, uint32_t now_ms, bleu_act_t *out);
 bool   bleu_link_up(const bleu_t *b);
@@ -232,6 +264,9 @@ bool   bleu_adv_parse(const uint8_t *ad, size_t len, bleu_adv_t *out);
 void   bleu_list_clear(bleu_list_t *l);
 void   bleu_list_report(bleu_list_t *l, const bleu_addr_t *addr, int8_t rssi,
                         const uint8_t *ad, size_t len);
+void   bleu_list_report_match(bleu_list_t *l, bleu_match_fn fn, void *ctx,
+                              const bleu_addr_t *addr, int8_t rssi,
+                              const uint8_t *ad, size_t len);
 size_t bleu_addr_format(const bleu_addr_t *a, bool with_type, char *out,
                         size_t cap);
 bool   bleu_addr_parse(const char *s, bleu_addr_t *out);
@@ -257,13 +292,14 @@ event with status 0, also when the host stack reports it as an end code.
 | `BLEU_ACT_CONNECT` | `ble_gap_connect()` to `addr` with the parameters in `cp` | `BLEU_EV_CONNECT`, or `BLEU_EV_DISCONNECT` with the connect's token for a connection that failed to be established |
 | `BLEU_ACT_CANCEL` | `ble_gap_conn_cancel()` | the connect's `BLEU_EV_CONNECT` |
 | `BLEU_ACT_DISCONNECT` | `ble_gap_terminate()` of `conn` | `BLEU_EV_DISCONNECT` |
-| `BLEU_ACT_DISC_SVC` | `ble_gattc_disc_svc_by_uuid()` of the UUID in `data[0..15]` | `BLEU_EV_SVC`, `BLEU_EV_SVC_DONE` |
+| `BLEU_ACT_DISC_SVC` | `ble_gattc_disc_svc_by_uuid()` of the UUID in `data[0..15]`, or of the 16-bit UUID `h1` when it is not 0 | `BLEU_EV_SVC`, `BLEU_EV_SVC_DONE` |
 | `BLEU_ACT_DISC_CHRS` | `ble_gattc_disc_all_chrs()` in `h1..h2` | `BLEU_EV_CHR` each, `BLEU_EV_CHR_DONE` |
 | `BLEU_ACT_DISC_DSCS` | `ble_gattc_disc_all_dscs()` after value handle `h1` to `h2` | `BLEU_EV_DSC` each, `BLEU_EV_DSC_DONE` |
 | `BLEU_ACT_MTU` | `ble_gattc_exchange_mtu()`, 247 as the preferred MTU | `BLEU_EV_MTU` |
 | `BLEU_ACT_SUBSCRIBE`, `BLEU_ACT_WRITE` | `ble_gattc_write_flat()` of `data` to `h1` | `BLEU_EV_WRITE_DONE` |
 | `BLEU_ACT_WRITE_NR` | `ble_gattc_write_no_rsp_flat()` | `BLEU_EV_WRITE_DONE` with the call's status |
 | `BLEU_ACT_WRITE_EXT` | `ble_gattc_write_flat()` of `h2` bytes the caller supplies, to `h1` | `BLEU_EV_WRITE_DONE` |
+| `BLEU_ACT_WRITE_NR_EXT` | `ble_gattc_write_no_rsp_flat()` of `h2` bytes the caller supplies, to `h1` | `BLEU_EV_WRITE_DONE` with the call's status, `BLEU_STATUS_NOMEM` for `BLE_HS_ENOMEM` |
 | `BLEU_ACT_READ` | `ble_gattc_read()` of `h1` | `BLEU_EV_READ` |
 
 Events without an action: `BLEU_EV_DISCONNECT` of a drop,
@@ -324,8 +360,8 @@ event of the host stack to `bleu_hub_event()`, then each event
 `bleu_hub_next_event()` gives to that owner's machine. It hands each
 action of a machine to `bleu_hub_action()` with the owner, then performs
 each action `bleu_hub_next_action()` gives, in order, and answers a
-`BLEU_ACT_WRITE_NR` at once with the host call's status through
-`bleu_hub_written()`. `bleu_hub_tick()` runs the hub's timers; call it at
+`BLEU_ACT_WRITE_NR` or `BLEU_ACT_WRITE_NR_EXT` at once with the host
+call's status through `bleu_hub_written()`. `bleu_hub_tick()` runs the hub's timers; call it at
 least every 10ms.
 
 | Event | Goes to |
@@ -423,7 +459,11 @@ discovery times; whether the module sends more than one notification per
 connection event; whether writes on 8841 reach the sensor; whether the
 module answers an MTU above 23; the layout of 6DAA's value; whether a
 NimBLE cancel always reports the connect's end; the time a disconnect
-takes to report; the hub with more than one client on NimBLE.
+takes to report; the hub with more than one client on NimBLE; how often
+NimBLE answers a long write without response with `BLE_HS_ENOMEM`, and
+how many 10ms retries a 1,000ms slot then needs. A printer whose file
+writes its data without response (`write data nr`) on the station
+settles both; the T50M Pro writes with response.
 
 ## Trademarks
 
@@ -439,12 +479,16 @@ repository's [README](../../README.md#legal-notice-and-disclaimer).
 notifications and every timeout at its limit, 1ms before it and across the
 clock's wrap; `test_bleuart_link.c` the write path, the refused tables,
 the drops, the scans beside a connect, OFF in every state and late
-answers; `test_bleuart_adv.c` the advertising data, the list and the
-address text; `test_bleuart_profile.c` the owner in the tokens, a profile
+answers; `test_bleuart_adv.c` the advertising data, the list, the
+address text, the kept UUIDs at 4 and 2 and before a cut, and a match
+function's choice and best score; `test_bleuart_profile.c` the owner in the tokens, a profile
 with other UUIDs, an optional command characteristic, the profile's
 rules at their limits, the busy connect's retry and `cccd_next`
 subscribing the handle after the STREAM's value with no descriptor
-discovery and no read;
+discovery and no read, and a service in the Bluetooth base asked in 16
+bits; `test_bleuart_ext.c` the long writes with and without response,
+the retry 10ms after `BLEU_STATUS_NOMEM` and not 9ms, its end at 1000ms
+and not 999ms, and the hub's handle guard on both;
 `test_bleuart_hub.c` one client through the hub against the same run
 without it, three clients coming up one connect at a time, routing by
 token and by handle, a scan during another client's connect, a second

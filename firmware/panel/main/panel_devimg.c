@@ -28,6 +28,7 @@
 
 #include "fw_release.h"
 #include "panel.h"
+#include "panel_prnfetch.h"
 #include "rcbench_version.h"
 #include "storage.h"
 #include "ui_screen.h"
@@ -468,7 +469,8 @@ bool panel_devimg_request(devimg_id_t id, bool armed)
         return false;
     }
     devimg_slot_t *s = &s_sl[id];
-    if (atomic_load(&s_busy)) {
+    /* The printer files' bundle holds the DEVICE job as an image does. */
+    if (atomic_load(&s_busy) || panel_prnfetch_busy()) {
         refused(WA_GOT_BLOCKED, WA_WHY_BUSY);
         return false;
     }
