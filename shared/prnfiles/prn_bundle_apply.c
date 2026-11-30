@@ -80,9 +80,12 @@ prnb_card_t prnb_recover(const char *id, const prnb_io_t *io,
          * old file is the one the card had. */
         uint16_t v = 0u;
         const prnb_card_t o = io->card(io->ctx, old, &v);
-        if (o != PRNB_CARD_NONE && o != PRNB_CARD_ERROR
-            && io->rename(io->ctx, old, dst)) {
-            c = io->card(io->ctx, dst, version);
+        if (o != PRNB_CARD_NONE) {
+            /* A backup stands: it gets its name back, or nothing is
+             * written over it. */
+            c = (o != PRNB_CARD_ERROR && io->rename(io->ctx, old, dst))
+                    ? io->card(io->ctx, dst, version)
+                    : PRNB_CARD_BACKUP;
         }
     }
     /* A `.NEW` a cut left is never a file of record. */
@@ -116,6 +119,9 @@ void prnb_apply(const uint8_t *b, const prnb_t *bl, const prnb_io_t *io,
         case PRNB_CARD_REFUSED:
             a = PRNB_ACT_REFUSED;
             break;
+        case PRNB_CARD_BACKUP:
+            a = PRNB_ACT_BACKUP;
+            break;
         case PRNB_CARD_ERROR:
         default:
             a = PRNB_ACT_FAILED;
@@ -124,7 +130,7 @@ void prnb_apply(const uint8_t *b, const prnb_t *bl, const prnb_io_t *io,
         sum->act[i] = (uint8_t)a;
         if (a == PRNB_ACT_WRITTEN) {
             sum->written += 1u;
-        } else if (a == PRNB_ACT_FAILED) {
+        } else if (a == PRNB_ACT_FAILED || a == PRNB_ACT_BACKUP) {
             sum->failed += 1u;
         } else {
             sum->kept += 1u;

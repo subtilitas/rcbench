@@ -125,7 +125,10 @@ a card file of the id is renamed to `<id>.OLD` until the new file has
 its name, and gets its name back when a step fails. A fetch, and each read of
 the folder at start and on RESCAN FILES, first undoes a cut: an `<id>.OLD` without `<id>.prn` gets its name back, and an
 `<id>.NEW` is removed. A read while a fetch writes the folder leaves this
-to the fetch, which reads the folder again when it ends. A file is written
+to the fetch, which reads the folder again when it ends. An `<id>.OLD`
+that cannot be read or renamed stays as it is: the fetch writes nothing
+for that id, counts it as failed and the band says `<id>.OLD kept, not
+written over: rename it to <id>.prn.` A file is written
 only when the card holds no file of that id or one of a
 lower `version`. A card file of the same or a higher version stays; a
 card file the reader refuses stays too, so a file being edited is not

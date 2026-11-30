@@ -482,10 +482,22 @@ static void job_service(void)
         fail(code, why);
         return;
     }
+    int backup = -1;   /* the first file whose backup stands */
     for (unsigned i = 0; i < s_job.w->bl.n; ++i) {
         ESP_LOGI(TAG, "%s version %u: %u", s_job.w->bl.f[i].id,
                  (unsigned)s_job.w->bl.f[i].version,
                  (unsigned)s_job.sum.act[i]);
+        if (s_job.sum.act[i] == PRNB_ACT_BACKUP && backup < 0) {
+            backup = (int)i;
+        }
+    }
+    char backup_line[UI_ALERT_MAX];
+    backup_line[0] = '\0';
+    if (backup >= 0) {
+        const char *id = s_job.w->bl.f[backup].id;
+        snprintf(backup_line, sizeof(backup_line), TR(UPD_PRN_BAND_BACKUP),
+                 id, id);
+        ESP_LOGW(TAG, "%s", backup_line);
     }
     heap_caps_free(s_job.w);
     s_job.w = NULL;
@@ -499,7 +511,8 @@ static void job_service(void)
     snprintf(line, sizeof(line), TR(UPD_PRN_BAND_DONE), rel,
              (unsigned)s_job.sum.written, (unsigned)s_job.sum.kept,
              (unsigned)s_job.sum.failed);
-    ui_router_set_notice(line);
+    /* A backup left standing outranks the counts on the band. */
+    ui_router_set_notice(backup_line[0] != '\0' ? backup_line : line);
     ESP_LOGI(TAG, "%s", line);
     atomic_store(&s_busy, false);
     if (s_job.sum.written > 0u) {

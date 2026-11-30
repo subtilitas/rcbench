@@ -729,6 +729,31 @@ TEST_CASE(a_cut_after_the_move_aside_gets_the_old_file_back)
     CHECK(find("a2.OLD") != NULL);
 }
 
+/* A backup that cannot get its name back is never written over: the
+ * rename of `a2.OLD` fails, so `a2` is BACKUP, counted as failed, and
+ * nothing is written for it; the next file still is. */
+TEST_CASE(a_backup_that_cannot_be_restored_is_left_alone)
+{
+    item_t card;
+    make_item(&card, "a2", 1u);
+    two_files();
+    card_fresh();
+    put_file("a2.OLD", card.text, card.n);
+    snprintf(g_card.fail_rename, sizeof(g_card.fail_rename), "a2.OLD");
+    CHECK(take(FW_SIG_OK));
+    CHECK_EQ(g_sum.act[0], PRNB_ACT_BACKUP);
+    CHECK_EQ(g_sum.act[1], PRNB_ACT_WRITTEN);
+    CHECK_EQ(g_sum.failed, 1u);
+    CHECK_EQ(g_sum.written, 1u);
+    CHECK(strstr(g_card.log, "W a2.NEW") == NULL);
+    CHECK(find("a2.prn") == NULL);
+    const cfile_t *f = find("a2.OLD");
+    CHECK(f != NULL && f->n == card.n && memcmp(f->d, card.text, f->n) == 0);
+    uint16_t v = 0u;
+    CHECK_EQ(prnb_recover("a2", &k_io, &v), PRNB_CARD_BACKUP);
+    CHECK(find("a2.OLD") != NULL);
+}
+
 /* The card scan finds `.OLD` files by a folded suffix; the id before it
  * holds to the id rule. */
 TEST_CASE(an_old_files_name_gives_its_id)
@@ -789,6 +814,7 @@ int main(void)
     RUN(a_lower_version_moves_aside_until_the_new_file_has_its_name);
     RUN(a_cut_after_the_move_aside_gets_the_old_file_back);
     RUN(an_old_files_name_gives_its_id);
+    RUN(a_backup_that_cannot_be_restored_is_left_alone);
     RUN(the_folder_claim_admits_one_job_at_a_time);
     return test_summary("prn_bundle");
 }

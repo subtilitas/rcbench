@@ -133,6 +133,9 @@ typedef enum {
     PRNB_CARD_VERSION,   /**< a file prn_parse() takes, of that version */
     PRNB_CARD_REFUSED,   /**< a file prn_parse() refuses */
     PRNB_CARD_ERROR,     /**< the card did not answer */
+    PRNB_CARD_BACKUP,    /**< no `<id>.prn` and an `<id>.OLD` that could not
+                              be read or get its name back: the backup of a
+                              cut fetch, never written over */
 } prnb_card_t;
 
 /** @brief What prnb_apply() did with one bundle file. */
@@ -143,6 +146,9 @@ typedef enum {
     PRNB_ACT_NEWER,     /**< kept: the card has a higher version */
     PRNB_ACT_REFUSED,   /**< kept: the card's file is refused by the reader */
     PRNB_ACT_FAILED,    /**< the card refused a read or a write */
+    PRNB_ACT_BACKUP,    /**< kept: an `<id>.OLD` stands that could not get
+                             its name back (PRNB_CARD_BACKUP); counted as
+                             failed */
 } prnb_act_t;
 
 /** @brief The card, as the caller reaches it.  Names are bare file names
@@ -254,7 +260,8 @@ void prnb_apply(const uint8_t *b, const prnb_t *bl, const prnb_io_t *io,
  * @param id      the id
  * @param io      the card
  * @param version takes the version for PRNB_CARD_VERSION
- * @return what the card holds as `<id>.prn` then
+ * @return what the card holds as `<id>.prn` then; PRNB_CARD_BACKUP when
+ *         an `<id>.OLD` stands that could not be read or renamed
  */
 prnb_card_t prnb_recover(const char *id, const prnb_io_t *io,
                          uint16_t *version);

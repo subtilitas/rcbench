@@ -98,7 +98,9 @@ history is in git.
   `<id>.OLD` until the new one has its name, when the card holds no
   file of that id or a lower version (`panel_prnfetch.c`, task
   `prnfetch`; `test_prn_bundle`, `prn_bundle_parity`, `test_upd_prn`). CI
-  writes the bundle and reads it back on every run.
+  writes the bundle and reads it back on every run. An `<id>.OLD`
+  that cannot get its name back is never written over: the fetch counts
+  it as failed and the band names it.
 
 ### Changed
 

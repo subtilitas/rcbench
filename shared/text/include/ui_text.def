@@ -10118,6 +10118,11 @@ UI_TEXT(UPD_PRN_NO_CARD, 94,
 UI_TEXT(UPD_PRN_BAND_DONE, 94,
     "Printer files of %s: %u written, %u kept, %u failed.",
     "Druckerdateien von %s: %u neu, %u behalten, %u Fehler.")
+/* A file kept because its backup `<id>.OLD` could not get its name back
+ * (PRNB_ACT_BACKUP); the id twice. */
+UI_TEXT(UPD_PRN_BAND_BACKUP, 94,
+    "%s.OLD kept, not written over: rename it to %s.prn.",
+    "%s.OLD bleibt und wird nicht überschrieben: in %s.prn umbenennen.")
 UI_TEXT(UPD_PRN_BAND_FAILED, 94,
     "Printer files: nothing written (%s): %s",
     "Druckerdateien: nichts geschrieben (%s): %s")
