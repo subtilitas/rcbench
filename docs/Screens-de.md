@@ -4026,6 +4026,9 @@ Importansicht:
 ![Ein AUTOMATIC TEST über seiner Zeit: seine Schritte und seine Phasen, das Halten eingeschlossen](img/de/logs-atest-graph.png)
 ![Ein SUPPLY-Lauf über seiner Zeit: die Streifen CC und MODELL, eine Lücke von 2s](img/de/logs-supply-graph.png)
 ![Ein SERVO-Lauf aus INA3221-Fenstern über seiner Zeit](img/de/logs-windows-graph.png)
+![TABELLE eines LIMIT RUN: die Bedingungen und die Kennzahlen](img/de/logs-compare-table-limit.png)
+![TABELLE eines AUTOMATIC TEST: eine Überschrift und die Kennzahlen je Schritt](img/de/logs-compare-table-atest.png)
+![TABELLE eines SERVO-Laufs: die Kennzahlen des Sweeps über dem gemeinsamen Bereich](img/de/logs-compare-table-servo.png)
 ![MEHR auf der Grafik: SPALTEN](img/de/logs-plot-more.png)
 ![Die Importansicht, über MEHR > SPALTEN erreicht](img/de/logs-import.png)
 
@@ -4302,6 +4305,84 @@ einer XY-Grafik.
   von RUDDER AUTO beginnt mit einem Cursor.
 - Die Zellen, die sich nicht als Zahl lesen (`3 ZELLEN UNLESBAR`), stehen
   rechtsbündig in der Kopfzeile in der Warnfarbe.
+- Solange TABELLE zu sehen ist, sind `-`, `+`, ALLES und A|B grau; `<`,
+  `>`, eine Raste des Dial und 256 Schritte des Drehknopfs rollen die
+  Tabelle je um 14 Zeilen.
+
+#### GRAFIK | TABELLE: die Kennzahlen eines Laufs
+
+Ein LIMIT RUN, ein AUTOMATIC TEST und ein SERVO-Lauf zeigen am rechten
+Ende der Kopfzeile zwei Reiter, GRAFIK und TABELLE, je 115 x 20px in 8 x 16, die Reihe von Body-x 779 bis 1013. Ein
+Druck irgendwo in den 28px der Kopfzeile über einem Reiter wählt ihn.
+TABELLE ersetzt Chips und Grafik durch die Kennzahlen des Laufs
+(`shared/logfile/log_fig.c`, `log_fig_kinds.c`, `shared/ui/log_table.c`):
+
+- Eine Kopfreihe von 28px nennt jede Datei: ihre Nummer, ein Farbfeld von
+  12 x 12px in ihrer Farbe und den Namen des Servos und die Notiz des
+  Laufs aus der Zelle `info` der Datei, ohne sie den Namen der Datei.
+- 14 Zeilen von 24px auf einmal in 10 x 20: eine Spalte der
+  Beschriftungen von 256px und eine Spalte von 184px je Datei. Zuerst
+  kommen die Bedingungen, die die Zelle `info` einer Datei nennt (NAME,
+  NOTIZ, DATUM, FIRMWARE, SERVO, MESSGERÄT, WINKELQUELLE), dann die
+  Kennzahlen. Ziehen auf der Tabelle rollt sie eine Zeile je 24px; `<`
+  und `>` rollen sie 14 Zeilen; die Zeile rechts unter der Tabelle nennt die gezeigten Zeilen
+  (`ZEILEN 1-14 VON 21`). Ein Druck auf die Tabelle bewegt keinen Cursor
+  der Grafik.
+- Spalte 1 hält die Werte der Referenz. Die Spalten 2 bis 4 halten den
+  Wert und den Unterschied zur Referenz: einen Strom oder eine Steigung in
+  % des Werts der Referenz (`0.182A  -31%`), jede andere Kennzahl in
+  ihrer Einheit (`212ms  -48ms`). Eine Kennzahl, die eine Datei nicht
+  liefert, ist `--`; eine Zeile, die keine Datei liefert, entfällt. Die
+  Tabelle bewertet nichts: keine Farbe sagt besser oder schlechter. Ein
+  MESSGERÄT oder eine WINKELQUELLE, die von der der Referenz abweicht,
+  steht in der Warnfarbe.
+- Die Kennzahlen lesen jede Spalte in der Einheit ihres Kopfs: Strom in
+  A, mA oder uA, Spannung in V, mV oder kV, einen Puls in us oder ms, eine
+  Laufzeit in s, us oder ms, einen Winkel in deg oder °; eine Spalte ohne
+  Einheit gilt in A, V, us, ms oder °. Eine Spalte in einer anderen
+  Einheit oder mit mehr als einer Einheit in ihren Zellen liefert keine
+  Kennzahl: ihre Zeilen sind `--`.
+- Kennzahlen von LIMIT und SERVO nehmen den gemeinsamen Bereich, die
+  Pulse, die jede Datei abdeckt; die Zeile unter der Tabelle nennt ihn
+  (`GEMEINSAMER BEREICH 960-2060us`), oder
+  `KEIN PULSBEREICH, DEN ALLE DATEIEN ABDECKEN` in der Warnfarbe.
+- Die Tabelle liest die Dateien neu, wenn sie nach einem Wechsel der
+  Dateien zuerst erscheint: höchstens 4096 Zeilen je Datei. Eine längere
+  Datei liefert die Kennzahlen ihrer ersten 4096 Zeilen.
+
+| Kennzahl | Art | Bestimmung |
+| --- | --- | --- |
+| FREIER STROM UNTEN, OBEN | LIMIT | das letzte `free (A)` der Seite in ihrer ersten Suche |
+| MITTLERER STROM | LIMIT | der Mittelwert der mittleren Ströme der Fächer über dem gemeinsamen Bereich; ein Fach ist 10us breit, die auf beiden Seiten gemessene Mitte zählt einmal |
+| SPITZENSTROM | LIMIT | der größte Strom über dem gemeinsamen Bereich |
+| MITTL. STROM, SPITZENSTROM STEIGEND, FALLEND | SERVO | wie bei LIMIT, aus den Zeilen, deren Puls steigt oder fällt |
+| STROMRAUSCHEN | LIMIT, SERVO | der quadratische Mittelwert des Stroms einer Zeile weniger dem Mittel der 5 Zeilen um sie, die 5 in einer Linie: eine Seite (LIMIT), eine Richtung zwischen zwei Umkehrungen (SERVO) |
+| SPITZE NACH UMKEHR | SERVO | das Mittel über die Umkehrungen des größten Stroms in den 200ms nach jeder; eine Umkehr ohne Strom in diesen 200ms entfällt |
+| SWEEP-PERIODE | SERVO | die Periode, die die Kopfzeile über dem Puls zeigt (`log_sweep.c`, oben): oben zu oben und unten zu unten, ab 4 Umkehrungen zu gleichmäßigen Zeiten und Enden; wie SPITZE NACH UMKEHR nur bei einer Zeitspalte, die nie zurückspringt, nach der Regel, mit der die Grafik die Zeit liest |
+| ANSCHLAGPULS, ENDPUNKT UNTEN, OBEN | LIMIT | Puls und `end point (us)` der ersten BOUND-Zeile der Seite in der ersten Suche |
+| STEIGUNG, STEIGUNG UNTEN, OBEN | LIMIT, SERVO | die Steigung der Ausgleichsgeraden des Winkels über dem Puls, Grad je 100us, durch die freien Zeilen des gemeinsamen Bereichs (LIMIT: beide Seiten oder eine) |
+| MITTENVERSATZ | LIMIT, SERVO | der Winkel der Geraden in der Mitte: der erste Puls bei LIMIT, die Mitte des gemeinsamen Bereichs bei SERVO |
+| GRÖSSTE, RMS-ABWEICHUNG | LIMIT, SERVO | der Winkel einer Zeile weniger dem der Geraden, der größte und der quadratische Mittelwert, in Grad und in % des Hubs der Geraden |
+| MITTLERE, GRÖSSTE HYSTERESE | SERVO | der steigende weniger dem fallenden mittleren Winkel jedes Fachs von 10us, das beide hält |
+| MITTLERE SPANNUNG | LIMIT, SERVO | die mittlere Spannung über dem gemeinsamen Bereich |
+| RUHESTROM, STROM IN BEWEGUNG, HALTESTROM; SPITZE IN BEWEGUNG; RUHERAUSCHEN | ATEST | die Zeilen eines Schritts in dieser `phase`; das Rauschen wie oben, über den IDLE-Zeilen |
+| MITTLERE, LÄNGSTE STELLZEIT; STELLZEIT, WINKEL | ATEST | die Bewegungen eines Schritts: eine Folge von MOVE-Zeilen und die HOLD-Zeilen danach, ihr erstes `travel (ms)` oder `travel angle (ms)` |
+| GESCHWINDIGKEIT | ATEST | das `travel angle (ms)` einer Bewegung, auf 60° ihres gedrehten Winkels umgerechnet, s/60°, ab einer Drehung von 1° |
+| BEWEGUNGEN OHNE ZEIT | ATEST | die Bewegungen des Schritts ohne `travel (ms)` |
+
+Ein AUTOMATIC TEST zeigt je Schritt eine Überschrift (`STEP-TEST 4.80V`,
+darunter die Schrittnummer jeder Datei) und seine Kennzahlen. Dateien
+werden nach Test und Sollspannung innerhalb 50mV, verglichen in ganzen Millivolt,
+zugeordnet, nicht nach
+Schrittnummer: zuerst die Schritte der ersten Datei, dann die Schritte,
+die nur eine andere Datei hält, höchstens 16.
+
+Die Streuung jeder Kennzahl über 3 Läufe desselben unberührten Servos ist
+nicht bekannt. Ein Lauf an der Station misst sie: 3 LIMIT RUNs (nur
+Suche), 3 AUTOMATIC TESTs und 3 langsame Dreieck-SWEEPs an einem Servo mit
+Winkelquelle, dann je einer mit einem Gewicht am Horn. Bis diese Streuung
+hier steht, ist ein Unterschied in der Tabelle ein Unterschied zweier
+Läufe, nicht zweier Servos.
 
 Der CSV-Leser (Comma-Separated Values) nimmt Dezimalkomma und -punkt,
 Einheitenzeilen und unterschiedlich lange Zeilen an. Die Importansicht
@@ -6124,7 +6205,7 @@ Der Text folgt der Sprache des Panels:
 | `NOT_TEXT` | 415 | ein NUL-Byte in den ersten 4.096 Bytes |
 | `HOST` | 421 | ein `Host`, der nicht das Panel ist (die Prüfung oben) |
 | `TOO_MANY_LINES` | 422 | mehr als 65.536 Zeilenenden |
-| `BUSY` | 423 | eine Datei, die der Logger schreibt |
+| `BUSY` | 423 | eine Datei, die der Logger schreibt, oder ein Aufruf in `BENCH/PRINTER/CONF`, während ein Laden der Druckerdateien darin arbeitet |
 | `IO` | 500 | die Karte hat einen Lese- oder Schreibzugriff nicht ausgeführt |
 | `NO_CARD`, `CARD_GONE`, `MEMORY`, `CANCELLED` | 503 | keine Karte; Karte entnommen oder getauscht; kein PSRAM für die Anfrage; der Funk geht aus |
 | `PANEL_BUSY` | 503 | FILES am Panel hielt die Karte 2000ms lang; mit `Retry-After: 2` |
@@ -7581,10 +7662,14 @@ Supvan T50M Pro über Bluetooth LE. Der Drucker hat keinen Schalter: das
 Panel verbindet sich für eine Anfrage und beendet die Verbindung 30s
 nach seiner letzten Antwort. Die Verbindung nutzt die freie Verbindung,
 die auch ein Geräte-Update nutzt: eine Anfrage wird während eines Updates
-abgelehnt, ein Update während einer Anfrage oder einer Druckersuche. Der
-Drucker zeigt keinen Dienst an: eine Suche listet die Geräte, deren
-öffentliche Adresse mit `A4:93:40` beginnt, nie ein Gerät wegen des
-Dienstes, den es anzeigt, und eine zufällige Adresse bindet nichts. Ein
+abgelehnt, ein Update während einer Anfrage oder einer Druckersuche. Eine
+Suche listet jedes Gerät, zu dem eine Druckerdatei passt
+([Printers-de.md](Printers-de.md)), mit dem Namen der Datei neben dem des
+Geräts; der T50M Pro zeigt keinen Dienst an, so listet seine eingebaute
+Datei die Geräte, deren öffentliche Adresse mit `A4:93:40` beginnt, und
+eine zufällige Adresse bindet nichts. Eine Suche, die Geräte gehört hat
+und zu keinem eine Datei fand, zeigt `KEINE DRUCKERDATEI PASST (n
+GEHÖRT)`. Ein
 verbundener Drucker zeigt sich nicht an: eine Suche innerhalb der 30s
 beendet zuerst die Verbindung und startet, sobald die Trennung durch ist,
 spätestens 2s danach; so steht auch der gebundene Drucker in der Liste.
@@ -7610,14 +7695,42 @@ Antwort gesucht.
 | --- | --- | --- |
 | Drucker suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s nach Druckern; bei ARMED zeigt das Band `KEINE DRUCKERSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN`; während einer Anfrage `DRUCK LÄUFT: NACH DEM ENDE SUCHEN`; während eines Geräte-Updates `UPDATE LÄUFT: KEINE DRUCKERSUCHE`; während einer Suche `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`; ist Bluetooth LE 10s nach dem Tippen nicht bereit, `BLUETOOTH NICHT BEREIT: KEINE DRUCKERSUCHE`. Das Schalten auf ARMED beendet eine Suche. SEARCH öffnet in jedem Fall |
 | Gebundener Drucker | der Name des gebundenen Druckers, sonst seine Adresse, sonst `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
+| Treiber | `T50M PRO V1 EINGEBAUT`, `NIIMBOT B1 V2 KARTE`, `KEINE DRUCKERDATEI`, `DATEIFEHLER E07 ZEILE 12` | die Druckerdatei, die den gebundenen Drucker treibt (`prn_drv`); Tippen öffnet die Treiberliste unten |
 | Adresse | `A4:93:40:30:FA:71 P` oder `--` | die gebundene Adresse und ihr Typ |
 | Zustand | `NICHT GEBUNDEN`, `BEREIT`, `VERBUNDEN`, `SUCHE LÄUFT`, `VERBINDET`, `LIEST ROLLE`, `BAUT ETIKETT`, `SENDET 3/5`, `DRUCKT`, `PRÜFT ZÄHLER`, `ROLLE GELESEN`, `GEDRUCKT, 293 ÜBRIG` oder der Fehler der letzten Anfrage | Verbindung und letzte Anfrage |
-| Rolle | `40x30mm ABST. 3mm`, `KEIN ETIKETT`, `--` | Etikettengröße und Abstand, wie der Drucker sie meldet |
+| Rolle | `40x30mm ABST. 3mm`, `KEIN ETIKETT`, `--` | Etikettengröße und Abstand, wie der Drucker sie meldet; bei einer Druckerdatei mit `roll source fixed` die gewählte Rolle: Tippen listet die Rollen der Datei, die angetippte bleibt in `prn_roll` |
 | Etiketten übrig | `293`, `--` | der Zähler des Druckers für die Rolle |
 | Drucker lesen | der Name des gebundenen Druckers | Tippen liest Rolle und übrige Etiketten; gesperrt ohne gebundenen Drucker (`KEIN DRUCKER GEBUNDEN: oben einen suchen`), während einer Anfrage (`DRUCKER BELEGT: die Anfrage läuft zu Ende`) und während eines Updates (`UPDATE LÄUFT: nach dem Update drucken`) |
 | Testetikett | der Name des gebundenen Druckers | Tippen druckt das Testetikett des Bench; die Sperren von Drucker lesen und `NUR BEI SAFE: kein Druck bei ARMED oder im Lauf` |
 
 ![Nichts gebunden](img/de/printer-none.png)
+
+![Die Treiberliste](img/de/printer-driver.png)
+
+Die Treiberliste hält höchstens 8 Zeilen, in dieser Reihenfolge:
+
+1. die geltenden Dateien, die zur Adresse und zum Namen des gebundenen
+   Druckers am besten passende zuerst; Tippen hält ihre ID in `prn_drv`
+   und fordert Speichern an, die nächste Anfrage nutzt sie;
+2. jede abgelehnte Kartendatei mit ID, Code und Zeile, etwa
+   `niimbot-b1 E07 ZEILE 12`; Tippen zeigt `niimbot-b1.prn: DATEIFEHLER
+   E07 ZEILE 12` im Band;
+3. jede Kartendatei, die eine eingebaute Datei derselben ID übertrifft
+   (gleiche oder höhere Version): `T50M P V1 UNGENUTZT`;
+4. `E31: n UNGELESEN`, wenn der Ordner mehr als 16 Dateien hält;
+5. `DATEIEN NEU LESEN`, immer zuletzt: Tippen liest `BENCH/PRINTER/CONF`
+   neu und nimmt den Treiber neu.
+
+Eine Zeile zeigt die ersten 10 Zeichen des Namens einer Datei (6 in der
+Zeile einer übertroffenen Datei) und die ersten 10 der ID einer
+abgelehnten Datei. Eine Liste über 8 Zeilen zeigt
+ihre ersten 7 und `DATEIEN NEU LESEN`;
+`print files` auf der Konsole listet jede Datei. Wahl und `DATEIEN NEU
+LESEN` werden abgelehnt, während eine Anfrage oder eine Suche läuft
+(`DRUCK ODER SUCHE LÄUFT: TREIBER NACH DEM ENDE ÄNDERN`) und während ein
+Update läuft.
+
+![Keine Druckerdatei passt](img/de/printer-nomatch.png)
 
 ![Ein Etikett in SENDET 3/5](img/de/printer-printing.png)
 
@@ -7631,10 +7744,12 @@ Anfrage, die mit einem Fehler endet, zeigt seinen Text im Band:
 | Text | Bedeutet |
 | --- | --- |
 | `KEIN DRUCKER GEBUNDEN` | keine Adresse gebunden |
+| `KEINE DRUCKERDATEI` | `prn_drv` nennt eine ID, zu der keine Druckerdatei lädt; keine Verbindung |
+| `DATEIFEHLER` | der Auftrag der Druckerdatei brach eine Regel der Engine: ein Wert zu groß für seine Kodierung, ein Bereich außerhalb seines Rahmens oder die Grenze von 120s je Auftrag |
 | `DRUCKER NICHT GEFUNDEN` | 10s nach der Anfrage keine Verbindung: der Drucker ist aus oder außer Reichweite |
 | `BLUETOOTH NICHT BEREIT` | Bluetooth LE kam nicht hoch |
 | `KEIN ETIKETTENDRUCKER` | dem gebundenen Gerät fehlt der Dienst des Druckers |
-| `DRUCKER-MTU ZU KLEIN` | die MTU der Verbindung liegt unter 131 Byte |
+| `DRUCKER-MTU ZU KLEIN` | die MTU der Verbindung liegt unter `mtu_min` der Druckerdatei: 131 Byte beim T50M Pro |
 | `DECKEL OFFEN`, `KEIN ETIKETT`, `ETIKETTENFEHLER`, `DRUCKERAKKU SCHWACH`, `DRUCKKOPF HEISS` | der Status des Druckers |
 | `DRUCKER BESCHÄFTIGT` | der Drucker blieb 5s beschäftigt |
 | `DRUCKER ANTWORTET NICHT` | die Antwort eines Schritts blieb aus |
@@ -7643,7 +7758,7 @@ Anfrage, die mit einem Fehler endet, zeigt seinen Text im Band:
 | `VERBINDUNG WEG, NICHT GEDRUCKT` | die Verbindung riss ab, kam wieder, und der Zähler blieb |
 | `NICHT GEDRUCKT` | der Etikettenzähler blieb bei 3 Lesungen gleich |
 | `ROLLE GEWECHSELT` | die Rolle wechselte im Auftrag |
-| `ETIKETT ZU KLEIN`, `ETIKETT ZU GROSS` | die Rolle ist kleiner als 15 x 20mm oder größer als 48 x 100mm |
+| `ETIKETT ZU KLEIN`, `ETIKETT ZU GROSS` | die Rolle liegt außerhalb der Grenzen der Druckerdatei (15 x 20mm bis 48 x 100mm beim T50M Pro) oder unter den 15 x 20mm des Layouts; zu groß auch für ein Etikett, dessen Block 131 072B überschreiten würde |
 | `DRUCK GESTOPPT` | `print stop` auf der Konsole |
 | `UPDATE LÄUFT` | ein Geräte-Update läuft |
 | `KEIN SPEICHER` | der Block von 100kB für das Etikett wurde verweigert |
@@ -9138,10 +9253,11 @@ Beschriftung dieser Zeile.
 ![Der Eintrag FUNKGERÄTE, während das Dial nach seinem Druck fragt](img/de/updates-dial.png)
 
 Die Seite bedeckt EINZELNE UPDATES. Sie hat eine Zeile je Gerät, bei
-y 24, 128 und 232 im Körper: DIAL-FIRMWARE, LEISTUNGSKNOTEN-FIRMWARE
+y 24, 104 und 184 im Körper: DIAL-FIRMWARE, LEISTUNGSKNOTEN-FIRMWARE
 (ANZEIGEKNOTEN-FIRMWARE, solange der gebundene Leistungsknoten der
-Anzeigeknoten ist) und AUSWUCHTKNOTEN-FIRMWARE. Überschrift und Zeile nehmen 496px ab x 16 ein,
-das Halten 480 x 56px ab x 528. Ein Hinweis unter den Zeilen sagt, wie
+Anzeigeknoten ist) und AUSWUCHTKNOTEN-FIRMWARE, darunter bei y 264 die
+Zeile DRUCKERDATEIEN ([Druckerdateien](Printers-de.md#druckerdateien-eines-release)). Überschrift und
+Zeile nehmen 496px ab x 16 ein, das Halten 480 x 56px ab x 528. Ein Hinweis unter den Zeilen sagt, wie
 ein Gerät ein Update annimmt. `ZURÜCK` im rechten Platz der Fußleiste und
 das Home-Tag schließen die Seite und zeigen wieder EINZELNE UPDATES; das
 Verlassen von UPDATES schließt beide. Es läuft ein Update zur Zeit: Solange eines läuft, ist das
@@ -9158,6 +9274,7 @@ Halten der anderen Zeilen grau.
 | `2s HALTEN ZUM AUSWUCHTKNOTEN-UPDATE` | Holt das Image des Auswuchtknotens aus dem Release und sendet es an den gebundenen Auswuchtknoten. |
 | `2s HALTEN: AUSWUCHTKNOTEN NEU INSTALLIEREN` | Dasselbe, solange der Knoten die Version des Release meldet. |
 | `2s HALTEN: UPDATE VON DER SD-KARTE` | Auf jeder der Zeilen oben, nach einem fehlgeschlagenen Download oder ohne Heimnetz: liest das Image von der SD-Karte ([Geräte-Images](#geräte-images)). |
+| `2s HALTEN: DRUCKERDATEIEN LADEN` | Holt die Druckerdateien des Release, das das Panel ausführt, und schreibt sie auf die SD-Karte ([Druckerdateien](Printers-de.md#druckerdateien-eines-release)). |
 | `UPDATE ABBRECHEN` | Im mittleren Platz der Fußleiste, solange ein Update läuft; ein einfaches Tippen. Vor END beendet es das Update: Das Gerät verwirft, was es angenommen hat, und behält seine Firmware, und das Band zeigt `<Gerät>-Update abgebrochen: auf UPDATES abgebrochen. Vorherige Firmware läuft.` Ab END installiert das Gerät, was kommt: Die Taste ist grau, ein Tippen zeigt `Das Gerät installiert das Update und hält jetzt nicht an. Das Ergebnis folgt.` im Band, und das Ergebnis folgt wie ohne das Tippen. |
 | `ZURÜCK` | Schließt die Seite: EINZELNE UPDATES erscheint wieder. |
 

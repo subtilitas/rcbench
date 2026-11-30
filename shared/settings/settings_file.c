@@ -38,6 +38,8 @@ static const char *const k_text_notes[SETTING_TEXT_COUNT] = {
     [SET_TEXT_SERVO_PREFIX] = "Servo id prefix, for NEW ID",
     [SET_TEXT_PRN_ADDR]     = "Bound label printer: BLE address and its type",
     [SET_TEXT_PRN_NAME]     = "Bound label printer: name",
+    [SET_TEXT_PRN_DRV]      = "Bound label printer: its printer file's id",
+    [SET_TEXT_PRN_ROLL]     = "Bound label printer: the roll picked, WxH mm",
 };
 
 /* ================================================================ writing */

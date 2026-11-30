@@ -122,7 +122,8 @@ typedef enum {
     WA_API_EXISTS,         /**< 409: the name is taken                   */
     WA_API_FULL,           /**< 507: the card or the folder is full      */
     WA_API_DENIED,         /**< 403: the card is write-protected         */
-    WA_API_BUSY,           /**< 423: the logger writes the file          */
+    WA_API_BUSY,           /**< 423: the logger writes the file, or a
+                                fetch works in the printer folder        */
     WA_API_FIXED,          /**< 403: a folder the bench keeps            */
     WA_API_LOCKED,         /**< 403: the servo programmer's record       */
     WA_API_NAME,           /**< 400: a name or path the card cannot take */

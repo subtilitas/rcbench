@@ -29,6 +29,7 @@
 #include "panel_blec.h"
 #include "panel_devupd.h"
 #include "panel_dial.h"
+#include "panel_prnfiles.h"
 #include "print_ctl.h"
 #include "rcbench_version.h"
 #include "wireless_printer.h"
@@ -48,6 +49,8 @@ typedef struct {
     print_req_t req;                       /**< the request */
     char        addr[BLEU_ADDR_TEXT_MAX];  /**< SETUP's address */
     char        name[PRINT_NAME_SIZE];     /**< SETUP's name */
+    uint8_t     roll_w;                    /**< SETUP's roll, `prn_roll` */
+    uint8_t     roll_h;                    /**< its height */
 } print_msg_t;
 
 /** @brief The frame task's messages to the task; NULL before the start. */
@@ -82,6 +85,7 @@ static void post_cfg(void)
                    settings_text(SET_TEXT_PRN_ADDR));
     (void)snprintf(m.name, sizeof(m.name), "%s",
                    settings_text(SET_TEXT_PRN_NAME));
+    wireless_printer_roll_of(&m.roll_w, &m.roll_h);
     if (xQueueSend(s_q, &m, 0) != pdTRUE) {
         ESP_LOGW(TAG, "queue full: printer address not handed over");
     }
@@ -133,22 +137,32 @@ void panel_print_blec_poll(uint32_t now)
     }
     print_ctl_radio(&s_ctl, radio_now(), now);
     print_ctl_gate(&s_ctl, panel_dial_live(), panel_devupd_busy(), now);
+    panel_prnfiles_blec(&s_ctl, now);
     print_msg_t m;
     while (xQueueReceive(s_q, &m, 0) == pdTRUE) {
         if (m.is_cfg) {
             print_ctl_bind(&s_ctl, m.addr, m.name, now);
+            print_ctl_roll(&s_ctl, m.roll_w, m.roll_h);
             continue;
+        }
+        if (m.req.kind == PRINT_REQ_SCAN) {
+            /* The scan matches the files of the last read. */
+            panel_prnfiles_scan(&s_ctl);
         }
         if (m.req.kind != PRINT_REQ_ABORT
             && panel_ble_state() == PANEL_BLE_OFF) {
             ESP_LOGI(TAG, "request: starting Bluetooth LE");
             panel_ble_start();
         }
+        /* Read after the request came: a BIND's driver asked before it
+         * is seen, and the request waits for it. */
+        print_ctl_drv_wait(&s_ctl, panel_prnfiles_pending());
         const bool took = print_ctl_request(&s_ctl, &m.req, now);
         ESP_LOGI(TAG, "request %u %s%s%s", (unsigned)m.req.kind,
                  took ? "taken" : "refused: a job or a scan runs",
                  m.req.id[0] != '\0' ? " " : "", m.req.id);
     }
+    print_ctl_drv_wait(&s_ctl, panel_prnfiles_pending());
     print_ctl_poll(&s_ctl, now);
     block_service(now);
     atomic_store(&s_busy, print_ctl_busy(&s_ctl));
@@ -239,6 +253,10 @@ bool panel_print_busy(void)
 void panel_print_start(void)
 {
     print_ctl_init(&s_ctl, RCBENCH_VERSION_STRING);
+    /* The printer files, before the `blec` task's first poll takes the
+     * driver. */
+    panel_prnfiles_start();
+    wireless_printer_set_rescan(panel_prnfiles_rescan);
     s_q = xQueueCreate(PRINT_Q_LEN, sizeof(print_msg_t));
     if (s_q == NULL) {
         ESP_LOGE(TAG, "queue not created; label printer off");
@@ -249,8 +267,11 @@ void panel_print_start(void)
 
 void panel_print_text_changed(setting_text_id_t id)
 {
-    if (id == SET_TEXT_PRN_ADDR || id == SET_TEXT_PRN_NAME) {
+    if (id == SET_TEXT_PRN_ADDR || id == SET_TEXT_PRN_NAME
+        || id == SET_TEXT_PRN_ROLL) {
         post_cfg();
+    } else if (id == SET_TEXT_PRN_DRV) {
+        panel_prnfiles_driver(settings_text(SET_TEXT_PRN_DRV));
     }
 }
 
@@ -267,9 +288,17 @@ static void print_view_line(const print_view_t *v)
            v->linked ? "linked" : "not linked", (unsigned)v->w_mm,
            (unsigned)v->h_mm, (long)v->left, (unsigned)v->mtu,
            (unsigned)v->frame, (unsigned)v->frames);
+    printf("print: driver %s version %u%s\n",
+           v->has_file ? v->drv : "none", (unsigned)v->drv_version,
+           v->has_file ? "" : ": NO PRINTER FILE");
     for (unsigned i = 0u; i < v->found_n && i < PRINT_FOUND_MAX; ++i) {
-        printf("print: found %s %s %ddBm\n", v->found[i].addr,
-               v->found[i].name, (int)v->found[i].rssi);
+        printf("print: found %s %s %ddBm, file %s\n", v->found[i].addr,
+               v->found[i].name, (int)v->found[i].rssi,
+               v->found[i].drv[0] != '\0' ? v->found[i].drv : "-");
+    }
+    if (v->scan_done && v->found_n == 0u && v->heard > 0u) {
+        printf("print: no printer file matches, %u devices heard\n",
+               (unsigned)v->heard);
     }
 }
 
@@ -330,6 +359,11 @@ static void console_run(const char *line)
         printf("print: stop asked\n");
     } else if (strncmp(arg, "bind ", 5u) == 0) {
         console_bind(arg + 5);
+    } else if (strcmp(arg, "files") == 0) {
+        panel_prnfiles_print();
+    } else if (strcmp(arg, "rescan") == 0) {
+        printf("print: rescan %s\n", panel_prnfiles_rescan()
+                                         ? "asked" : "refused: not started");
     } else if (strcmp(arg, "unbind") == 0) {
         settings_set_text(SET_TEXT_PRN_ADDR, "");
         settings_set_text(SET_TEXT_PRN_NAME, "");
@@ -338,7 +372,7 @@ static void console_run(const char *line)
     } else {
         printf("print: commands: print, print test, print id ID, "
                "print query, print scan, print stop, print bind ADDRESS, "
-               "print unbind\n");
+               "print unbind, print files, print rescan\n");
     }
 }
 
@@ -363,6 +397,7 @@ void panel_print_frame(void)
     v = s_pub;
     taskEXIT_CRITICAL(&s_mux);
     print_ctl_show(&v);
+    panel_prnfiles_frame();
     wireless_printer_tick();
     if (line[0] != '\0') {
         console_run(line);

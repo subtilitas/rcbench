@@ -23,6 +23,7 @@
 #include "wall_clock.h"
 
 #include "log_graph_int.h"
+#include "log_table_int.h"
 
 /* -------------------------------------------------------------- browse --- */
 
@@ -755,9 +756,14 @@ static void render_plot(gfx_canvas_t *c)
     }
 
     log_viewer_summary(line, sizeof(line));
-    gfx_text_in(c, gfx_rect_make(LV_L + 4, PV_SUM_Y, LV_W - 8, 20), line,
-                LV_FONT_LABEL, UI_TEXT_DIM, 1, GFX_ALIGN_LEFT);
-    if (lg_on()) {
+    gfx_text_in(c, gfx_rect_make(LV_L + 4, PV_SUM_Y,
+                                 lt_tabs_on() ? LT_SUM_W : LV_W - 8, 20),
+                line, LV_FONT_LABEL, UI_TEXT_DIM, 1, GFX_ALIGN_LEFT);
+    lt_render_tabs(c);
+    lv_readout_prepare();
+    if (lt_shown()) {
+        lt_render(c);
+    } else if (lg_on()) {
         lg_render(c);
     } else {
         render_rows(c);
@@ -804,8 +810,9 @@ static void render_plot(gfx_canvas_t *c)
          * row. */
         snprintf(line, sizeof(line), TR(LOG_UNREADABLE_CELLS),
                  s.data.unparsed_cells);
-        gfx_text_in(c, gfx_rect_make(LV_L + 4, PV_SUM_Y, LV_W - 8, 20), line,
-                    LV_FONT_LABEL, UI_WARN, 1, GFX_ALIGN_RIGHT);
+        gfx_text_in(c, gfx_rect_make(LV_L + 4, PV_SUM_Y,
+                                     lt_tabs_on() ? LT_SUM_W : LV_W - 8, 20),
+                    line, LV_FONT_LABEL, UI_WARN, 1, GFX_ALIGN_RIGHT);
     }
     if (s.more_open) {
         const int rows = lg_more_rows();

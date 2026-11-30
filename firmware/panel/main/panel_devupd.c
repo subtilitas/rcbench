@@ -32,6 +32,7 @@
 #include "panel_blec.h"
 #include "panel_bal.h"
 #include "panel_devimg.h"
+#include "panel_prnfetch.h"
 #include "panel_dial.h"
 #include "panel_pnode.h"
 #include "panel_print.h"
@@ -722,7 +723,8 @@ void devupd_service(bool armed)
             .linked = d->linked, .known = d->linked, .running = d->running,
             .carried = rel, .armed = armed,
             .other = other || (busy && !mine)
-                     || (panel_devimg_busy() && !fetching),
+                     || (panel_devimg_busy() && !fetching)
+                     || panel_prnfetch_busy(),
             .busy = mine || fetching,
         };
         /* The row shows the update under way while its start is still

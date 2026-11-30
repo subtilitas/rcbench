@@ -21,6 +21,7 @@
 #include "ui_widgets.h"
 
 #include "log_graph_int.h"
+#include "log_table_int.h"
 
 /** @brief The figures between the cursors, kept for one pair of rows. */
 static struct span_cache {
@@ -150,11 +151,14 @@ static void dx_text(int a, int b, char *out, size_t n)
     }
 }
 
-void log_viewer_readout(char *out, size_t n)
+/**
+ * @brief The cursors' line of a graph or plot: one cursor's x and row, or
+ *        A, B and B-A.  The table's line is lt_footer_line()'s.
+ * @param out  Takes the line; not NULL.
+ * @param n    Bytes at @p out, 1 or more.
+ */
+static void cursors_line(char *out, size_t n)
 {
-    if (out == NULL || n == 0u) {
-        return;
-    }
     out[0] = '\0';
     if (!s.have_data) {
         return;
@@ -180,37 +184,50 @@ void log_viewer_readout(char *out, size_t n)
         snprintf(out, n, TR(LOG_CURSORS_ROWS), a + 1, b + 1, b - a);
         return;
     }
-    char ta[64];
-    char tb[64];
-    char td[64];
+    char ta[40];
+    char tb[40];
+    char td[40];
     x_text(a, ta, sizeof(ta));
     x_text(b, tb, sizeof(tb));
     dx_text(a, b, td, sizeof(td));
     snprintf(out, n, TR(LOG_CURSORS), ta, tb, td);
 }
 
-int lv_readout_left(void)
+void log_viewer_readout(char *out, size_t n)
 {
-    char line[160];
-    log_viewer_readout(line, sizeof(line));
-    if (line[0] == '\0') {
-        return PV_X + PV_W;
+    if (out == NULL || n == 0u) {
+        return;
     }
-    return PV_X + PV_W - gfx_text_width(LV_FONT_FINE, line, 1);
+    out[0] = '\0';
+    if (s.have_data && !lt_footer_line(out, n)) {
+        cursors_line(out, n);
+    }
+}
+
+/** @brief The line under the plot of the frame being drawn, and its left
+ *         end: kept out of the stack of the draw, which the table's line
+ *         reaches through its build. */
+static char g_line[160];
+static int g_line_left = PV_X + PV_W;  /**< g_line's left end, px */
+
+void lv_readout_prepare(void)
+{
+    g_line[0] = '\0';
+    if (s.have_data && !lt_footer_line(g_line, sizeof(g_line))) {
+        cursors_line(g_line, sizeof(g_line));
+    }
+    g_line_left = PV_X + PV_W - gfx_text_width(LV_FONT_FINE, g_line, 1);
 }
 
 void lv_draw_readout(gfx_canvas_t *c)
 {
-    char line[160];
-    log_viewer_readout(line, sizeof(line));
-    const int w = gfx_text_width(LV_FONT_FINE, line, 1);
-    gfx_text(c, PV_X + PV_W - w, PV_LABEL_Y, line, LV_FONT_FINE, UI_TEXT_DIM,
+    gfx_text(c, g_line_left, PV_LABEL_Y, g_line, LV_FONT_FINE, UI_TEXT_DIM,
              1);
 }
 
 bool lv_label_fits(int tx, int w)
 {
-    return tx + w + 8 <= lv_readout_left();
+    return tx + w + 8 <= g_line_left;
 }
 
 bool lv_chip_lines(int k, int decimals, char *top, size_t nt, char *low,

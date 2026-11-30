@@ -2600,6 +2600,15 @@ und RUDDER AUTO) endet mit dem Block SERVO-ETIKETT:
   letzten 8 gedruckten IDs), und für ein Servo, dessen ID von seinem
   Etikett kam, gescannt oder getippt; das Tippen ist dasselbe. Ein Etikett gilt als gedruckt, wenn
   der Etikettenzähler des Druckers um 1 fällt.
+- Die Druckerdatei steuert den Auftrag: Verbindung, Rollengrenzen,
+  Etikettengeometrie, Bilddatenstrom, Befehle, Antworten und Schritte
+  ([protocols/printers/README.md](../protocols/printers/README.md)). Die
+  Engine in `protocols/prnengine` führt sie aus. Die Firmware enthält die
+  Datei des T50M Pro, `supvan-t50m-pro.prn`, einkompiliert und beim Start
+  mit demselben Leser gelesen wie jede andere Druckerdatei. Weitere Dateien
+  liegen auf der Karte in `BENCH/PRINTER/CONF`; die Treiber-Zeile in SETUP >
+  WIRELESS > DRUCKER nennt die genutzte Datei
+  ([Druckerdateien für Etikettendrucker](Printers-de.md)).
 - Der Wert von DRUCKEN folgt dem Auftrag ab dem Tippen: `VERBINDET`,
   `LIEST ROLLE`, `BAUT ETIKETT`, `SENDET 3/5`, `DRUCKT`, `PRÜFT ZÄHLER`,
   dann `GEDRUCKT, 293 ÜBRIG` oder der Text des Fehlers, der auch ins Band

@@ -467,11 +467,10 @@ bool lv_two_cursors(void);
  */
 int lv_row_x(int row);
 
-/**
- * @brief The left end of the cursors' line in the label row.
- * @return the pixel column; the plot's right end with no line.
- */
-int lv_readout_left(void);
+/** @brief Take the line under the plot for the frame about to be drawn:
+ *         the table's lines or the cursors'; lv_label_fits() and
+ *         lv_draw_readout() use it. */
+void lv_readout_prepare(void);
 
 /**
  * @brief Whether an x label from @p tx, @p w px wide, ends 8px short of
@@ -483,7 +482,8 @@ int lv_readout_left(void);
 bool lv_label_fits(int tx, int w);
 
 /**
- * @brief Draw the cursors' line right-aligned in the label row.
+ * @brief Draw the line lv_readout_prepare() took, right-aligned in the
+ *        label row.
  * @param c  The canvas.
  */
 void lv_draw_readout(gfx_canvas_t *c);

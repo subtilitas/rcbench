@@ -485,6 +485,17 @@ typedef struct {
  */
 unsigned prn_match(const prn_spec_t *s, const prn_adv_t *adv);
 
+/**
+ * @brief prn_match() over match lines alone, as an index of files keeps
+ *        them without the rest of each spec.
+ * @param lines the match lines
+ * @param n     their count; past PRN_MATCHES they are not read
+ * @param adv   the advertisement
+ * @return 0 for no match or no lines, else the score, 1 to 7
+ */
+unsigned prn_match_lines(const prn_match_t *lines, unsigned n,
+                         const prn_adv_t *adv);
+
 #ifdef __cplusplus
 }
 #endif

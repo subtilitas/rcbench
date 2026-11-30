@@ -55,6 +55,15 @@ void wl_search_put(wls_view_t *v, unsigned i, const char *addr,
     v->found[i].rssi = rssi;
 }
 
+void wl_search_put_file(wls_view_t *v, unsigned i, const char *file)
+{
+    if (v == NULL || i >= WLS_FOUND_MAX) {
+        return;
+    }
+    snprintf(v->found[i].file, sizeof(v->found[i].file), "%s",
+             file != NULL ? file : "");
+}
+
 const wls_device_t *wl_search_device(void) { return wls.dev; }
 
 bool wl_search_asking(void) { return wls.asking; }
@@ -84,7 +93,11 @@ const char *wl_search_dev_line(const wls_dev_t *d, char *buf, size_t n)
         return buf;
     }
     const char *who = d->name[0] != '\0' ? d->name : d->addr;
-    if (d->rssi == 127) {
+    if (d->file[0] != '\0' && d->rssi == 127) {
+        snprintf(buf, n, "%s  %s", who, d->file);
+    } else if (d->file[0] != '\0') {
+        snprintf(buf, n, TR(WLS_FILE_ROW), who, d->file, (int)d->rssi);
+    } else if (d->rssi == 127) {
         snprintf(buf, n, "%s", who);     /* no report carried an RSSI */
     } else {
         snprintf(buf, n, TR(DIAL_FOUND_ROW), who, (int)d->rssi);
@@ -105,6 +118,9 @@ const char *wl_search_state_line(char *buf, size_t n)
         snprintf(buf, n, "%s", TR(DIAL_SCAN_CUT));
     } else if (!v.scan_done) {
         snprintf(buf, n, "%s", TR(WLS_NO_SCAN));
+    } else if (v.found_n == 0u && wls.dev != NULL && wls.dev->by_file
+               && v.hidden > 0u) {
+        snprintf(buf, n, TR(WLS_NO_FILE_MATCH), (unsigned)v.hidden);
     } else if (v.found_n == 0u) {
         snprintf(buf, n, "%s", TR(DIAL_SCAN_NONE));
     } else {

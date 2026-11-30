@@ -35,6 +35,7 @@
 #include "ui_textkey.h"
 #include "upd_c6.h"
 #include "upd_dev.h"
+#include "upd_prn.h"
 #include "upd_screen.h"
 #include "wifi_screen.h"
 #include "wifi_spots.h"
@@ -3091,6 +3092,17 @@ static void pose_upd(const char *view)
     for (int i = 0; i < UPD_DEV_COUNT; ++i) {
         upd_dev_set((upd_dev_id_t)i, &dv[i]);
     }
+    /* PRINTER FILES: the release's files fetched once, one written. */
+    upd_prn_view_t pv = { .rel = dv[UPD_DEV_DIAL].carried };
+    for (int i = 0; i < UPD_DEV_COUNT; ++i) {
+        /* A device's update holds the fetch, as on the panel. */
+        pv.other = pv.other || dv[i].row == DEVUPD_ROW_UPDATING;
+    }
+    if (strcmp(view, "updates-devices") == 0) {
+        pv.phase = UPD_PRN_DONE;
+        pv.written = 1u;
+    }
+    upd_prn_set(&pv);
     if (strcmp(view, "updates-settings") == 0) {
         /* The footer's SETTINGS: the list of the reminder and RELEASES. */
         const gfx_rect_t r = ui_footer_rect(UI_FOOTER_SETTINGS);
@@ -5434,14 +5446,22 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
          * RUDDER AUTO's CSV. */
         /* The time graph's views: BENCH holds a SERVO and a SUPPLY run,
          * USER an AUTOMATIC TEST. */
-        const bool atest_graph = strcmp(view, "logs-atest-graph") == 0;
+        const bool atest_graph = strcmp(view, "logs-atest-graph") == 0
+                                 || strcmp(view, "logs-compare-table-atest")
+                                        == 0;
         const bool windows_graph = strcmp(view, "logs-windows-graph") == 0;
         const bool supply_graph = strcmp(view, "logs-supply-graph") == 0;
         g_time_card = atest_graph || windows_graph || supply_graph;
         if (g_time_card) {
             make_time_csvs();
         }
+        /* The tables of figures: the graph of a LIMIT RUN, an AUTOMATIC
+         * TEST and a SERVO run, then TABLE. */
+        const bool table_limit = strcmp(view, "logs-compare-table-limit") == 0;
+        const bool table_atest = strcmp(view, "logs-compare-table-atest") == 0;
+        const bool table_servo = strcmp(view, "logs-compare-table-servo") == 0;
         const bool limit_graph = strcmp(view, "logs-limit-graph") == 0
+                                 || table_limit
                                  || strcmp(view, "logs-limit-cursors") == 0;
         const bool ruddr_graph = strncmp(view, "logs-ruddr-", 11) == 0;
         g_graph_card = limit_graph || ruddr_graph;
@@ -5508,14 +5528,14 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(row));
             tap(supply_graph ? LV_PV_X0 + 360 : LV_PV_X0 + 330,
                 UI_BAND_H + LV_PV_CY);
-        } else if (strncmp(view, "logs-servo-", 11) == 0) {
+        } else if (strncmp(view, "logs-servo-", 11) == 0 || table_servo) {
             /* SERVO013.CSV, the second row of BENCH: a tap chooses it, a
              * second opens it in the plot with the SERVO preset.  On
              * logs-servo-more MORE opens its list; on logs-servo-pulse its
              * X AXIS: PULSE draws the run over its pulse. */
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(1));
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(1));
-            if (strcmp(view, "logs-servo-plot") != 0) {
+            if (strcmp(view, "logs-servo-plot") != 0 && !table_servo) {
                 tap(LV_PV_MORE_CX, UI_BAND_H + LV_FOOT_CY);   /* MORE */
             }
             if (strcmp(view, "logs-servo-pulse") == 0) {
@@ -5526,7 +5546,9 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
              * it, a MOTOR run, in the plot. */
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(0));   /* open */
         }
-        if (strcmp(view, "logs-plot-cursors") == 0) {
+        if (table_limit || table_atest || table_servo) {
+            tap(LV_TT_TAB_CX(1), UI_BAND_H + LV_TT_TAB_CY);   /* TABLE */
+        } else if (strcmp(view, "logs-plot-cursors") == 0) {
             /* The MOTOR run: + twice around the cursor at its end, A|B,
              * and B taken 30 rows back by < . */
             tap(LV_PV_IN_CX, UI_BAND_H + LV_FOOT_CY);

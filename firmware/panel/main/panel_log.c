@@ -37,6 +37,7 @@
 #include "panel_servo.h"
 #include "panel_bal.h"
 #include "panel_trial.h"
+#include "panel_prnfiles.h"
 #include "run_info.h"
 #include "servo_name.h"
 #include "servo_take.h"
@@ -1384,6 +1385,8 @@ void log_task(void *arg)
         /* And RENAME LOG's request, when one waits: refused while any log
          * file is open, so a rename never meets a file this task writes. */
         log_rename_serve();
+        /* And the printer files' RESCAN FILES and driver, when asked. */
+        panel_prnfiles_serve();
         /* One pass done: a step a new build's trial waits for. */
         atomic_store(&s_trial_logger_ran, true);
     }

@@ -32,6 +32,7 @@ rcbench/
     sense/                INA228 and INA3221 current monitor drivers
     fwupdate/             panel firmware image check · upload staging · installer · IOmcu update slots and BUY
     devupd/               the wireless devices' update on the panel: the transfer engine and its Bluetooth LE client
+    prnfiles/             the release's label printer files bundle: its strict reader and the card files it writes
     webaccess/            Wi-Fi session · card listing and ZIP stream · the page · mDNS
     clock/                wall clock rules: real date or not · file stamps · time zones · the NTP request
     text/                 the interface's words, every language in one table (header only)
@@ -58,7 +59,7 @@ rcbench/
     rcnode/               the sensor nodes' BLE packets, control writes, advertising, 20ms windows; no pin driver
     bleota/               firmware update over BLE: service, control writes, notifications, chunks, the device side; no pin driver
     supvan/               print protocol of Supvan T50-series label printers: frames, status, material record, print buffers, data frames, job machine, literal-only LZMA encoder; no pin driver; the panel and the host suite
-    prnengine/            label printers from description files: the printer file reader, templates, image stream, job machine; no pin driver; panel and host suite
+    prnengine/            label printers from description files: the printer file reader, templates, image stream, job machine, the built-in files; no pin driver; panel and host suite
     printers/             label printer description files (.prn), data and no code: the T50M Pro and the format reference
   firmware/
     panel/                ESP-IDF project (ESP32-P4)
@@ -109,7 +110,7 @@ in a pico-sdk build only. Includes are flat: `#include "gfx.h"`.
 | `escwire` · `openyge` | yes | yes | yes |
 | `witmotion` | yes | | yes |
 | `hc05` · `dial` | | | yes |
-| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` | yes | | yes |
+| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |
 
 ## Toolchains
 
@@ -484,7 +485,7 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 
 | Tool | Purpose |
 | --- | --- |
-| `tools/coverage.py` | measures host-suite line coverage, enforces the floors (94% total, 85% per file) and writes the table in `STATUS.md` and the figure in `README.md` and `README-de.md`; `--check` fails on drift, and on a C file under `shared/` or a core file under `protocols/` that is not in the measurement or has no counters |
+| `tools/coverage.py` | measures host-suite line coverage, enforces the floors (94% total, 85% per file) and writes the table in `STATUS.md` and the figure in `README.md` and `README-de.md`; `--check` fails on drift, and on a C file under `shared/` or a core file under `protocols/` that is not in the measurement or has no counters; `--report-drift` prints drift as a `::warning::` line and a job summary section (files, old and new total) and exits 0, and fails on the floors and the same missing files |
 | `tools/mutate.py` | changes one line of `shared/` or of a core under `protocols/` at a time in a copy of the tree (a comparison flipped, a bound plus or minus 1, a stored assignment dropped), builds and runs the host suite and reports the changes the suite passes with; by default the lines changed since `origin/main`, at most 60 mutants and 2700s; CI runs it on a pull request and on a run started by hand on a branch other than `main`, and does not fail on a survivor |
 | `tools/check_mutants.py` | counts the mutants `tools/mutate.py` makes of every `.c` and `.h` file under `shared/safety` and `shared/outputs`, as the weekly run in `mutation.yml` names them, reads the shards and the budget from that run's call, and derives the share one week reaches (the budget divided by 42s a mutant per shard; the mutants of `shared/safety` lead every shard); `--check` fails when a figure in `mutation.yml`, `STATUS.md`, `CONTRIBUTING.md`, `docs/Building.md` or `docs/Building-de.md` differs, or when a sentence that states one is not found exactly once; `--update` writes the counted figures and keeps each one's thousands separator |
 | `tools/check_sanitizers.py` | configures the sanitizer build and fails unless every compile command under `shared/`, `protocols/` and `test/host/` carries `-fsanitize=address,undefined`, `-fno-sanitize-recover=all` and `-fno-omit-frame-pointer`, and no other flag of that family |
@@ -624,7 +625,14 @@ The coverage table in `STATUS.md` and the figure in the READMEs are gcov's
 line counts for gcc 15.2; another gcc counts some lines differently, so
 `tools/coverage.py --check` fails on a machine with another release. Write
 the table from the `coverage` artifact of a CI run with
-`python3 tools/coverage.py --from-json coverage.json`. The IOmcu stack
+`python3 tools/coverage.py --from-json coverage.json`. On a push to `main`
+or a tag and on a manual run, the job `Host suite coverage` runs `--check`
+and fails on drift. On a pull request it runs `--report-drift`: a table or
+figure out of date is a warning annotation and a section in the job summary
+that names the files and the old and new totals, and the job passes. The
+floors fail the job on every event. A pull request with out-of-date figures
+merges green and fails the next run on `main`, so the figures commit belongs
+on the branch before the merge. The IOmcu stack
 figures of `docs/Performance.md` are those of arm-none-eabi-gcc 14.2.1,
 which ARM GNU 14.2.Rel1 also gives. The fills of the frame-cost table in the
 same file are cachegrind counts of a build on that image, run with a fixed

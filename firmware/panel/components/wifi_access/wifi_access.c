@@ -140,9 +140,9 @@ static struct {
         char         name[WIFI_DEV_NAME_MAX]; /**< DEVICE: the file */
         uint32_t     cap;         /**< DEVICE: its most bytes */
     } job;                        /**< what the fetch task runs */
-    /** @brief DEVICE: the next job's file and cap, set by its start. */
-    char            dev_name[WIFI_DEV_NAME_MAX];
-    uint32_t        dev_cap;      /**< DEVICE: the next job's cap */
+    /** @brief DEVICE: the next job's file and cap, set by its start only
+     *         (wa_fetch_start_req()). */
+    wa_dev_req_t    dev;
     uint8_t        *dev_buf;      /**< DEVICE: a file fetched, not taken */
     uint32_t        dev_bytes;    /**< its length */
     fw_sig_t        dev_sig;      /**< the verdict on its .sig */
@@ -2005,6 +2005,9 @@ void wifi_access_release(void)
     wifi_access_discard();
 }
 
+_Static_assert(WIFI_DEV_NAME_MAX == WA_DEV_NAME_MAX,
+               "a DEVICE job's name fits as asked");
+
 /**
  * @brief Start @p job (wifi_access_fetch_start(), wifi_access_fetch_dev()).
  * @param job   the job
@@ -2012,10 +2015,13 @@ void wifi_access_release(void)
  * @param ch    the channel a CHECK reads
  * @param gate  the bench's gate
  * @param asset DEVICE: the caller's number of the file
+ * @param req   DEVICE: the file and its most bytes, kept only when the job
+ *              starts; NULL for the other jobs
  * @return WA_GOT_NONE when the job started, else how it ended at once
  */
 static wa_got_t fetch_start(wa_job_t job, fw_version_t want, wa_channel_t ch,
-                            wa_why_t gate, uint8_t asset)
+                            wa_why_t gate, uint8_t asset,
+                            const wa_dev_req_t *req)
 {
     bool no_worker = false;
     if (s.worker == NULL && gate == WA_WHY_NONE
@@ -2031,9 +2037,10 @@ static wa_got_t fetch_start(wa_job_t job, fw_version_t want, wa_channel_t ch,
         gate, s.taken, atomic_load(&s.fetch_alive),
         wa_radio(&s.w) && s.w.mode != WA_MODE_FETCH);
     wa_fetch_keep(&s.f, job, &s.f_own);
-    const wa_got_t r = wa_fetch_start(&s.f, job, want, ch, s.conf.have_net,
-                                      g, ms());
-    s.f.asset = asset;
+    /* A start refused for a running job changes nothing of it: not its
+     * asset, not the file a DEVICE job fetches (wa_fetch_start_req()). */
+    const wa_got_t r = wa_fetch_start_req(&s.f, &s.dev, job, want, ch, req,
+                                          asset, s.conf.have_net, g, ms());
     if (r == WA_GOT_NONE) {
         if (job == WA_JOB_DOWNLOAD && !fw_upload_busy(&s.up)) {
             /* What the page left: the download takes its place. */
@@ -2058,17 +2065,15 @@ static wa_got_t fetch_start(wa_job_t job, fw_version_t want, wa_channel_t ch,
 wa_got_t wifi_access_fetch_start(wa_job_t job, fw_version_t want,
                                  wa_channel_t ch, wa_why_t gate)
 {
-    return fetch_start(job, want, ch, gate, 0u);
+    return fetch_start(job, want, ch, gate, 0u, NULL);
 }
 
 wa_got_t wifi_access_fetch_dev(uint8_t asset, fw_version_t rel,
                                const char *name, uint32_t cap, wa_why_t gate)
 {
-    lock();
-    snprintf(s.dev_name, sizeof(s.dev_name), "%s", name);
-    s.dev_cap = cap;
-    unlock();
-    return fetch_start(WA_JOB_DEVICE, rel, WA_CH_STABLE, gate, asset);
+    wa_dev_req_t req = { .cap = cap };
+    snprintf(req.name, sizeof(req.name), "%s", name);
+    return fetch_start(WA_JOB_DEVICE, rel, WA_CH_STABLE, gate, asset, &req);
 }
 
 bool wifi_access_dev_take(uint32_t gen, uint8_t **buf, uint32_t *bytes,
@@ -2114,8 +2119,8 @@ void wifi_access_fetch_tick(wa_why_t abort)
         s.job.channel = s.f.channel;
         s.job.want = s.f.found;
         s.job.start_ms = s.f.start_ms;
-        memcpy(s.job.name, s.dev_name, sizeof(s.job.name));
-        s.job.cap = s.dev_cap;
+        memcpy(s.job.name, s.dev.name, sizeof(s.job.name));
+        s.job.cap = s.dev.cap;
         atomic_store(&s.fetch_stop, false);
         atomic_store(&s.fetch_alive, true);
     }

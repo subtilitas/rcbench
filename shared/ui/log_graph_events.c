@@ -15,6 +15,7 @@
 #include "ui_widgets.h"
 
 #include "log_graph_int.h"
+#include "log_table_int.h"
 
 /** @brief Each footer button's rect, in PV_B_ order. */
 static gfx_rect_t button_rect(int i)
@@ -72,6 +73,10 @@ static int min_win(void)
 
 bool lv_button_enabled(int i)
 {
+    if (lt_shown() && i != PV_B_PREV && i != PV_B_NEXT) {
+        /* The table: < and > scroll it a page; no window, no cursor. */
+        return i == PV_B_BACK || i == PV_B_MORE;
+    }
     switch (i) {
     case PV_B_PREV:
     case PV_B_NEXT:
@@ -122,8 +127,9 @@ void lv_follow(void)
 
 void lv_step(int dir)
 {
-    if (!s.have_data || lg_step(dir)) {
-        /* The graph steps to the next row it draws. */
+    if (!s.have_data || lt_step(dir) || lg_step(dir)) {
+        /* The table scrolls a page, or the graph steps to the next row it
+         * draws. */
         return;
     }
     if (dir < 0 && s.cursor > 0) {
@@ -262,5 +268,6 @@ bool log_viewer_turn(int knob_steps, int detents)
         lv_step(dir);
     }
     log_viewer_invalidate();
-    return s.cursor != was;
+    /* The table scrolls and leaves the cursor where it is. */
+    return lt_shown() || s.cursor != was;
 }

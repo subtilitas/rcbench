@@ -28,6 +28,10 @@
  * row each PV_KNOB_STEPS (256) of its 16,384 steps a turn, 64 rows a turn,
  * the rest kept for the next turn.  Off the plot the turn does nothing.
  *
+ * While TABLE shows (log_table_int.h), `-`, `+`, FIT and A|B are grey;
+ * `<`, `>` and each row a turn is worth scroll the table a page, and the
+ * line under the plot names the table's lines on screen.
+ *
  * SPDX-License-Identifier: MIT
  */
 #pragma once
@@ -83,7 +87,7 @@ void log_viewer_readout(char *out, size_t n);
  *        `>` move it.
  * @param knob_steps  The wired knob's steps, positive clockwise.
  * @param detents     The Dial's detents, positive clockwise.
- * @return true when the cursor moved.
+ * @return true when the cursor moved, or the table took the turn.
  */
 bool log_viewer_turn(int knob_steps, int detents);
 

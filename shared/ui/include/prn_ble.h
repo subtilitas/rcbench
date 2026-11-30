@@ -52,6 +52,31 @@ typedef struct {
  */
 bool prn_profile_of(const prn_spec_t *s, prn_ble_profile_t *out);
 
+/** @brief An advertisement in the matcher's form (prn_adv_t) with the
+ *         UUID bytes it points at. */
+typedef struct {
+    prn_adv_t a;                              /**< what prn_match() reads */
+    /** @brief 16-bit UUIDs, high byte first: the advertised ones and the
+     *         16 bits of each base-form 128-bit one. */
+    uint8_t u16[(BLEU_ADV_UUID16_MAX + BLEU_ADV_UUID128_MAX) * 2u];
+    /** @brief 128-bit UUIDs in text order: the advertised ones and each
+     *         16-bit one in the Bluetooth base. */
+    uint8_t u128[(BLEU_ADV_UUID16_MAX + BLEU_ADV_UUID128_MAX) * 16u];
+} prn_ble_adv_t;
+
+/**
+ * @brief One report as prn_match() reads it: the address most significant
+ *        byte first, the name when the report named one, the UUIDs in text
+ *        order, each in both its 16-bit and 128-bit form where it has
+ *        both.
+ * @param addr The advertiser.
+ * @param adv  What the report says.
+ * @param out  Receives it; its pointers name its own members, so it is not
+ *             copied.
+ */
+void prn_ble_adv_of(const bleu_addr_t *addr, const bleu_adv_t *adv,
+                    prn_ble_adv_t *out);
+
 /** @brief The printer files a scan matches against, in the caller's order
  *         of precedence: the first of equal scores wins. */
 typedef struct {

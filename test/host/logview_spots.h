@@ -135,3 +135,7 @@
 #define LV_GR_CHIP_CX(j) (8 + (j) * 256 + 120)  /**< Chip slot j. */
 #define LV_GR_CHIP_CY    50                     /**< The chips' middle. */
 #define LV_GR_TAB_CX(i)  (779 + (i) * 119 + 57) /**< SEARCH, STEPS. */
+/* GRAPH | TABLE (log_table_int.h): 115 x 20px from x 779, y 3, 4px apart,
+ * a press taken from y 0 to 27. */
+#define LV_TT_TAB_CX(i)  (779 + (i) * 119 + 57) /**< GRAPH, TABLE. */
+#define LV_TT_TAB_CY     13                     /**< Their middle. */

@@ -3721,6 +3721,9 @@ first:
 ![An AUTOMATIC TEST over its time: its steps and its phases, holds included](img/logs-atest-graph.png)
 ![A SUPPLY run over its time: the CC and MODEL strips, a gap of 2s](img/logs-supply-graph.png)
 ![A SERVO run of INA3221 windows over its time](img/logs-windows-graph.png)
+![TABLE of a LIMIT RUN: the conditions and the figures](img/logs-compare-table-limit.png)
+![TABLE of an AUTOMATIC TEST: a heading and the figures a step](img/logs-compare-table-atest.png)
+![TABLE of a SERVO run: the sweep's figures over the matched range](img/logs-compare-table-servo.png)
 ![MORE on the plot: COLUMNS](img/logs-plot-more.png)
 ![The import view, reached by MORE > COLUMNS](img/logs-import.png)
 
@@ -3966,6 +3969,77 @@ plot: a run over its time, a file plotted by row number and an XY graph.
   RUDDER AUTO's other tab, starts with one cursor.
 - The cells that do not read as numbers (`3 CELLS UNREADABLE`) stand
   right-aligned on the summary line in the warning colour.
+- While TABLE shows, `-`, `+`, FIT and A|B are grey; `<`, `>`, a Dial
+  detent and 256 knob steps each scroll the table 14 lines.
+
+#### GRAPH | TABLE: the figures of a run
+
+A LIMIT RUN, an AUTOMATIC TEST and a SERVO run show two tabs at the
+summary row's right end: GRAPH and TABLE (German `GRAFIK`, `TABELLE`),
+115 x 20px each in 8 x 16, the row from body x 779 to 1013. A press
+anywhere in the 28px of the summary row above a tab selects it. TABLE
+replaces the chips and the plot with the run's figures
+(`shared/logfile/log_fig.c`, `log_fig_kinds.c`, `shared/ui/log_table.c`):
+
+- A head row of 28px names each file: its number, a 12 x 12px swatch of
+  its colour, and the servo's name and the run's note from the file's
+  `info` cell, or the file's name without one.
+- 14 lines of 24px at a time in 10 x 20: a label column of 256px and a
+  column of 184px a file. The conditions any file's `info` cell names come
+  first (NAME, NOTE, DATE, FIRMWARE, SERVO, METER, ANGLE SOURCE), then the
+  figures. A drag on the table scrolls it a line per 24px; `<` and `>`
+  scroll it 14 lines; the line right-aligned under the table names the lines on screen
+  (`LINES 1-14 OF 21`). A press on the table moves no cursor of the graph.
+- Column 1 holds the reference's values. Columns 2 to 4 hold the value and
+  the difference to the reference: a current or a gain in % of the
+  reference's value (`0.182A  -31%`), every other figure in its unit
+  (`212ms  -48ms`). A figure a file cannot give is `--`; a line no file
+  gives is left out. The table judges nothing: no colour says better or
+  worse. A METER or an ANGLE SOURCE that differs from the reference's is
+  in the warning colour.
+- The figures read each column in the unit its header names: current in
+  A, mA or uA, voltage in V, mV or kV, a pulse in us or ms, a travel time
+  in s, us or ms, an angle in deg or °; a column without a unit is read
+  in A, V, us, ms or °. A column in any other unit, or one whose cells
+  carry more than one unit, gives no figure: its lines are `--`.
+- LIMIT and SERVO figures use the matched range, the pulses every file
+  covers; the line under the table names it (`MATCHED RANGE 960-2060us`),
+  or `NO PULSE RANGE ALL FILES COVER` in the warning colour.
+- The table reads the files again when it is first shown after a file
+  changed: at most 4,096 rows a file. A longer file gives the figures of
+  its first 4,096 rows.
+
+| Figure | Kind | Definition |
+| --- | --- | --- |
+| FREE CURRENT LOW, HIGH | LIMIT | the side's last `free (A)` in its first search |
+| MEAN CURRENT | LIMIT | the mean of the bins' mean currents over the matched range; a bin is 10us, so the center measured on both sides counts once |
+| PEAK CURRENT | LIMIT | the largest current over the matched range |
+| MEAN, PEAK CURRENT RISING, FALLING | SERVO | as LIMIT's, of the rows whose pulse rises or falls |
+| CURRENT NOISE | LIMIT, SERVO | the root mean square of a row's current less the mean of the 5 rows centered on it, the 5 in one trace: a side (LIMIT), one direction between two reversals (SERVO) |
+| REVERSAL PEAK | SERVO | the mean over the reversals of the largest current in the 200ms after each; a reversal with no current in those 200ms is left out |
+| SWEEP PERIOD | SERVO | the period the summary line shows over the pulse (`log_sweep.c`, above): top to top and bottom to bottom, from 4 reversals at regular times and ends; with REVERSAL PEAK only for a time column that never steps back, the rule the graph reads time by |
+| BOUND PULSE, END POINT LOW, HIGH | LIMIT | the pulse and `end point (us)` of the side's first BOUND row in the first search |
+| GAIN, GAIN LOW, HIGH | LIMIT, SERVO | the slope of the least-squares line of the angle over the pulse, degrees a 100us, through the free rows of the matched range (LIMIT: both sides or one) |
+| CENTER OFFSET | LIMIT, SERVO | the line's angle at the center: LIMIT's first pulse, SERVO's middle of the matched range |
+| LARGEST, RMS DEVIATION | LIMIT, SERVO | a row's angle less the line's, the largest and the root mean square, in degrees and in % of the line's span |
+| MEAN, LARGEST HYSTERESIS | SERVO | the rising less the falling mean angle of each 10us bin that holds both |
+| MEAN VOLTAGE | LIMIT, SERVO | the mean voltage over the matched range |
+| IDLE, MOVE, HOLD CURRENT; MOVE PEAK; IDLE NOISE | ATEST | a step's rows of that `phase`; the noise as above, over the IDLE rows |
+| MEAN, LONGEST TRAVEL TIME; TRAVEL TIME, ANGLE | ATEST | a step's moves: a run of MOVE rows and the HOLD rows after it, its first `travel (ms)` or `travel angle (ms)` |
+| SPEED | ATEST | a move's `travel angle (ms)` scaled to 60° of the angle it turned, s/60°, for a turn of 1° or more |
+| MOVES WITHOUT TIME | ATEST | the step's moves with no `travel (ms)` |
+
+An AUTOMATIC TEST lists a heading a step (`STEP TEST 4.80V`, each file's
+step number under it) and its figures. Files are matched by step test and
+set voltage within 50mV, compared in whole millivolts, not by step
+number: the first file's steps
+first, then the steps only another file holds, at most 16.
+
+The spread of each figure across 3 runs of one untouched servo is not
+known. A station run measures it: 3 LIMIT RUNs (search only), 3 AUTOMATIC
+TESTs and 3 slow triangle SWEEPs on one servo with an angle source, then
+one of each with a weight on the horn. Until that spread is stated here,
+a difference in the table is a difference of two runs, not of two servos.
 
 The CSV (comma-separated values) reader accepts decimal commas or points,
 a units row and rows of different lengths. The import view shows its
@@ -5630,7 +5704,7 @@ in the panel's language:
 | `NOT_TEXT` | 415 | a NUL byte in the first 4,096 bytes |
 | `HOST` | 421 | a `Host` that is not the panel (the guard above) |
 | `TOO_MANY_LINES` | 422 | more than 65,536 line ends |
-| `BUSY` | 423 | a file the logger writes |
+| `BUSY` | 423 | a file the logger writes, or a call in `BENCH/PRINTER/CONF` while a printer files fetch works in it |
 | `IO` | 500 | the card failed a read or a write |
 | `NO_CARD`, `CARD_GONE`, `MEMORY`, `CANCELLED` | 503 | no card; the card taken out or swapped; no PSRAM for the request; the radio going off |
 | `PANEL_BUSY` | 503 | FILES on the panel held the card for 2000ms; with `Retry-After: 2` |
@@ -6995,9 +7069,12 @@ Bluetooth LE. The printer has no switch: the panel links to it for a
 request and ends the link 30s after its last answer. The link uses the
 spare connection a device update also uses, so a request is refused
 while an update runs, and an update is refused while a request or a scan
-for printers runs. The printer advertises no service: a scan lists the
-devices whose public address starts with `A4:93:40`, never a device for
-the service it advertises, and a random address binds nothing. A linked
+for printers runs. A scan lists each device a printer file matches
+([Printers.md](Printers.md)), with the file's name beside the device's;
+the T50M Pro advertises no service, so its built-in file lists the
+devices whose public address starts with `A4:93:40`, and a random
+address binds nothing. A scan that heard devices and matched none reads
+`NO PRINTER FILE MATCHES (n HEARD)`. A linked
 printer does not advertise: a scan inside the 30s linger ends the link
 first and starts once the disconnect is through, 2s later at most, so
 the bound printer is listed too. A request that runs refuses the scan.
@@ -7020,14 +7097,40 @@ sought only until the 30s linger after its last answer ends.
 | --- | --- | --- |
 | Scan for printer | `SCAN`, `SCANNING`, `FOUND n`, `NONE FOUND`, `STOPPED BY ARM` | a tap opens SEARCH ([WIRELESS: SEARCH](#wireless-search)) and scans 10s for printers; while ARMED the band reads `NO PRINTER SCAN WHILE ARMED: SWITCH TO SAFE FIRST`; while a request runs, `A PRINT IS RUNNING: SCAN WHEN IT ENDS`; while a device update runs, `AN UPDATE IS RUNNING: NO PRINTER SCAN`; while a scan runs, `A SCAN IS RUNNING: IT ENDS WITHIN 10s`; Bluetooth LE not ready 10s after the tap, `BLUETOOTH IS NOT READY: NO PRINTER SCAN`. A switch to ARMED stops a scan. SEARCH opens in each case |
 | Bound printer | the bound printer's name, else its address, else `NONE` | a tap opens SEARCH on the last scan's list, without a scan |
+| Driver | `T50M PRO V1 BUILT IN`, `NIIMBOT B1 V2 CARD`, `NO PRINTER FILE`, `FILE ERROR E07 LINE 12` | the printer file that drives the bound printer (`prn_drv`); a tap opens the driver list below |
 | Address | `A4:93:40:30:FA:71 P`, or `--` | the bound address and its type |
 | State | `NOT BOUND`, `IDLE`, `LINK UP`, `SCANNING`, `CONNECTING`, `READING ROLL`, `BUILDING LABEL`, `SENDING 3/5`, `PRINTING`, `CHECKING COUNT`, `ROLL READ`, `PRINTED, 293 LEFT`, or the last request's error | the link and the last request |
-| Roll | `40x30mm GAP 3mm`, `NO LABEL`, `--` | the label size and gap the printer reported |
+| Roll | `40x30mm GAP 3mm`, `NO LABEL`, `--` | the label size and gap the printer reported; for a printer file of `roll source fixed` the roll picked: a tap lists the file's rolls, and the one tapped is kept in `prn_roll` |
 | Labels left | `293`, `--` | the printer's own count of the roll |
 | Read printer | the bound printer's name | a tap reads the roll and the labels left; locked with no printer bound (`NO PRINTER BOUND: scan for one above`), while a request runs (`PRINTER BUSY: the request runs to its end`) and while an update runs (`UPDATE RUNNING: print after the update`) |
 | Test label | the bound printer's name | a tap prints the bench's test label; the locks of Read printer, and `SAFE ONLY: no print while ARMED or in a run` |
 
 ![Nothing bound](img/printer-none.png)
+
+![The driver list](img/printer-driver.png)
+
+The driver list holds at most 8 rows, in this order:
+
+1. the files in force, the one that matches the bound printer's address
+   and name best first; a tap keeps its id in `prn_drv` and asks a save,
+   and the next request uses it;
+2. each refused card file with its id, code and line, such as
+   `niimbot-b1 E07 LINE 12`; a tap puts `niimbot-b1.prn: FILE ERROR E07
+   LINE 12` on the band;
+3. each card file that a built-in file of its id outranks (the same or a
+   higher version): `T50M P V1 UNUSED`;
+4. `E31: n NOT READ` when the folder holds more than 16 files;
+5. `RESCAN FILES`, always last: a tap reads `BENCH/PRINTER/CONF` again
+   and takes the driver anew.
+
+A row shows the first 10 characters of a file's name (6 in a row of an
+outranked file) and the first 10 of a refused file's id. A list longer than 8 rows shows its first 7 and
+`RESCAN FILES`; the
+console's `print files` lists every file. A pick and `RESCAN FILES` are
+refused while a request or a scan runs (`A PRINT OR A SCAN IS RUNNING:
+CHANGE THE DRIVER WHEN IT ENDS`) and while an update runs.
+
+![No printer file matches](img/printer-nomatch.png)
 
 ![A label in SENDING 3/5](img/printer-printing.png)
 
@@ -7041,10 +7144,12 @@ puts its text on the band:
 | Text | Means |
 | --- | --- |
 | `NO PRINTER BOUND` | no address is bound |
+| `NO PRINTER FILE` | `prn_drv` names an id no printer file loads; no link is made |
+| `FILE ERROR` | the printer file's job broke an engine rule: a value too large for its encoding, a range outside its frame, or the 120s job limit |
 | `PRINTER NOT FOUND` | no link 10s after the request: the printer is off or out of range |
 | `BLUETOOTH NOT READY` | Bluetooth LE did not come up |
 | `NOT A LABEL PRINTER` | the bound device lacks the printer's service |
-| `PRINTER MTU TOO SMALL` | the link's MTU is under 131 bytes |
+| `PRINTER MTU TOO SMALL` | the link's MTU is under the printer file's `mtu_min`: 131 bytes on the T50M Pro |
 | `COVER OPEN`, `NO LABEL`, `LABEL ERROR`, `PRINTER BATTERY LOW`, `PRINT HEAD HOT` | the printer's status |
 | `PRINTER BUSY` | the printer stayed busy for 5s |
 | `PRINTER NOT ANSWERING` | a step's answer missed |
@@ -7053,7 +7158,7 @@ puts its text on the band:
 | `LINK LOST, NOT PRINTED` | the link dropped, came back, and the counter stayed |
 | `NOT PRINTED` | the label counter stayed for 3 reads |
 | `ROLL CHANGED` | the roll changed during the job |
-| `LABEL TOO SMALL`, `LABEL TOO LARGE` | the roll is under 15 x 20mm or over 48 x 100mm |
+| `LABEL TOO SMALL`, `LABEL TOO LARGE` | the roll is outside the printer file's limits (15 x 20mm to 48 x 100mm on the T50M Pro), or under the layout's 15 x 20mm; too large also for a label whose block would pass 131,072B |
 | `PRINT STOPPED` | `print stop` on the console |
 | `UPDATE RUNNING` | a device update runs |
 | `NO MEMORY` | the label's 100kB block was refused |
@@ -8443,11 +8548,12 @@ runs the button reads that row's label.
 ![The WIRELESS DEVICES entry while the Dial asks for its press](img/updates-dial.png)
 
 The page covers SINGLE UPDATES. It holds one row per device, at body
-y 24, 128 and 232: DIAL FIRMWARE, POWER NODE FIRMWARE (DISPLAY NODE
+y 24, 104 and 184: DIAL FIRMWARE, POWER NODE FIRMWARE (DISPLAY NODE
 FIRMWARE while the bound power node is the display node) and BALANCE NODE
-FIRMWARE. Each row's heading and line take 496px from x 16, its hold
-480 x 56px from x 528. A note under the rows says how a device accepts an
-update. `BACK` in the footer's right slot and the home tag close the page
+FIRMWARE, and under them at y 264 the PRINTER FILES row
+([Printer files](Printers.md#printer-files-of-a-release)). Each row's heading and line take 496px
+from x 16, its hold 480 x 56px from x 528. A note under the rows says how
+a device accepts an update. `BACK` in the footer's right slot and the home tag close the page
 and show SINGLE UPDATES again; leaving UPDATES closes both. One update runs at a time: while one
 runs, the other rows' holds are grey.
 
@@ -8462,6 +8568,7 @@ runs, the other rows' holds are grey.
 | `HOLD 2s TO UPDATE THE BALANCE NODE` | Fetches the balance node's image of the release and sends it to the bound balance node. |
 | `HOLD 2s TO REINSTALL THE BALANCE NODE` | The same, while the node reports the release's version. |
 | `HOLD 2s TO UPDATE FROM THE SD CARD` | On any of the rows above, after a failed download or without a home network: reads the image from the SD card ([Device images](#device-images)). |
+| `HOLD 2s TO FETCH PRINTER FILES` | Fetches the label printer files of the release the panel runs and writes them to the SD card ([Printer files](Printers.md#printer-files-of-a-release)). |
 | `CANCEL UPDATE` | In the footer's middle slot while an update runs; a plain tap. Before END it ends the update: the device drops what it took and keeps its firmware, and the band reads `<device> update stopped: canceled on UPDATES. Previous firmware is running.` From END on the device installs whatever comes: the key is grey, a tap puts `The device installs the update and cannot stop now. Its result follows.` in the band, and the result follows as without the tap. |
 | `BACK` | Closes the page: SINGLE UPDATES shows again. |
 

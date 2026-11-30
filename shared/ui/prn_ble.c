@@ -139,6 +139,37 @@ static void add128(uint8_t *list, size_t *n, uint16_t v, const uint8_t *air)
     ++*n;
 }
 
+void prn_ble_adv_of(const bleu_addr_t *addr, const bleu_adv_t *adv,
+                    prn_ble_adv_t *out)
+{
+    /* Each advertised UUID in both forms where it has both: a 16-bit one
+     * also as its Bluetooth-base 128 bits, a base-form 128-bit one also
+     * as its 16 bits, so a file's `match svc` matches in either form. */
+    memset(out, 0, sizeof *out);
+    size_t n16 = 0u;
+    size_t n128 = 0u;
+    for (size_t i = 0; i < adv->n16 && i < BLEU_ADV_UUID16_MAX; ++i) {
+        add16(out->u16, &n16, adv->uuid16[i]);
+        add128(out->u128, &n128, adv->uuid16[i], NULL);
+    }
+    for (size_t i = 0; i < adv->n128 && i < BLEU_ADV_UUID128_MAX; ++i) {
+        add128(out->u128, &n128, 0u, adv->uuid128[i]);
+        const uint16_t v = bleu_uuid16_of(adv->uuid128[i]);
+        if (v != 0u) {
+            add16(out->u16, &n16, v);
+        }
+    }
+    for (unsigned i = 0; i < 6u; ++i) {
+        out->a.addr[i] = addr->val[5u - i];
+    }
+    out->a.addr_public = addr->type == BLEU_ADDR_PUBLIC;
+    out->a.name = adv->name_kind != 0u ? adv->name : NULL;
+    out->a.uuid16 = out->u16;
+    out->a.n16 = (uint8_t)n16;
+    out->a.uuid128 = out->u128;
+    out->a.n128 = (uint8_t)n128;
+}
+
 /* cppcheck-suppress constParameterPointer ; bleu_match_fn's type */
 bool prn_ble_match(void *ctx, const bleu_addr_t *addr, const bleu_adv_t *adv,
                    bleu_match_t *out)
@@ -148,39 +179,12 @@ bool prn_ble_match(void *ctx, const bleu_addr_t *addr, const bleu_adv_t *adv,
         || out == NULL) {
         return false;
     }
-    /* Each advertised UUID in both forms where it has both: a 16-bit one
-     * also as its Bluetooth-base 128 bits, a base-form 128-bit one also
-     * as its 16 bits, so a file's `match svc` matches in either form. */
-    uint8_t u16[(BLEU_ADV_UUID16_MAX + BLEU_ADV_UUID128_MAX) * 2u];
-    uint8_t u128[(BLEU_ADV_UUID16_MAX + BLEU_ADV_UUID128_MAX) * 16u];
-    size_t n16 = 0u;
-    size_t n128 = 0u;
-    for (size_t i = 0; i < adv->n16 && i < BLEU_ADV_UUID16_MAX; ++i) {
-        add16(u16, &n16, adv->uuid16[i]);
-        add128(u128, &n128, adv->uuid16[i], NULL);
-    }
-    for (size_t i = 0; i < adv->n128 && i < BLEU_ADV_UUID128_MAX; ++i) {
-        add128(u128, &n128, 0u, adv->uuid128[i]);
-        const uint16_t v = bleu_uuid16_of(adv->uuid128[i]);
-        if (v != 0u) {
-            add16(u16, &n16, v);
-        }
-    }
-    prn_adv_t a;
-    memset(&a, 0, sizeof a);
-    for (unsigned i = 0; i < 6u; ++i) {
-        a.addr[i] = addr->val[5u - i];
-    }
-    a.addr_public = addr->type == BLEU_ADDR_PUBLIC;
-    a.name = adv->name_kind != 0u ? adv->name : NULL;
-    a.uuid16 = u16;
-    a.n16 = (uint8_t)n16;
-    a.uuid128 = u128;
-    a.n128 = (uint8_t)n128;
+    prn_ble_adv_t a;
+    prn_ble_adv_of(addr, adv, &a);
     unsigned best = 0u;
     uint8_t idx = BLEU_MATCH_NONE;
     for (uint8_t i = 0; i < f->n && i < BLEU_MATCH_NONE; ++i) {
-        const unsigned sc = f->spec[i] != NULL ? prn_match(f->spec[i], &a)
+        const unsigned sc = f->spec[i] != NULL ? prn_match(f->spec[i], &a.a)
                                                : 0u;
         if (sc > best) {
             best = sc;
