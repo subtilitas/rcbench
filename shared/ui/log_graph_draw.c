@@ -407,29 +407,26 @@ static void draw_series(gfx_canvas_t *c, int k)
 {
     const gfx_color_t col = series_col(k);
     const bool dots = s.preset == LOG_PRESET_RUDDR_STEPS;
-    int prev[LOG_TRACES_MAX];
     int dash[LOG_TRACES_MAX];
     for (int t = 0; t < LOG_TRACES_MAX; ++t) {
-        prev[t] = -1;
         dash[t] = 0;
     }
     const bool dirs = s.preset == LOG_PRESET_SERVO_PULSE;
     const int thick = ((lg.focus == k) ? 2 : 1) + (dirs ? 1 : 0);
-    int last = -1;
+    log_link_t lk;
+    log_link_start(&lk);
     for (int i = 0; i < lg.mk.rows; ++i) {
+        const int from = log_link_step(&lk, i, lg.mk.row[i],
+                                       lg.py[k][i] != PV_EMPTY);
         const int t = lg.mk.row[i] & LOG_ROW_TRACE;
-        if (t == (int)LOG_TRACE_NONE || lg.py[k][i] == PV_EMPTY) {
+        if (from < 0 || t == (int)LOG_TRACE_NONE) {
             continue;
         }
         const log_trace_t *tr = &lg.mk.trace[t];
-        const int from = ((lg.mk.row[i] & LOG_ROW_TURN) != 0u) ? last
-                                                                : prev[t];
-        if (!tr->points && from >= 0) {
+        if (!tr->points) {
             join(c, k, from, i, tr->falling ? fall_col(col) : col,
                  tr->dashed ? &dash[t] : NULL, tr->falling ? 1 : thick);
         }
-        prev[t] = i;
-        last = i;
     }
     /* The points over the lines; the measure outside the tolerance in the
      * warning colour, the goal it missed in its own. */

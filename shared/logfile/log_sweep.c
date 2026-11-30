@@ -193,3 +193,34 @@ void log_sweep_split(const float *x, const float *t, int n,
         period_of(kept, hi - lo, out);
     }
 }
+
+void log_link_start(log_link_t *lk)
+{
+    if (lk == NULL) {
+        return;
+    }
+    for (int t = 0; t < LOG_TRACES_MAX; ++t) {
+        lk->prev[t] = -1;
+    }
+    lk->last = -1;
+}
+
+int log_link_step(log_link_t *lk, int i, unsigned bits, bool value)
+{
+    const int t = (int)(bits & LOG_ROW_TRACE);
+    if (lk == NULL || t == (int)LOG_TRACE_NONE || t >= LOG_TRACES_MAX) {
+        return -1;
+    }
+    const bool turn = (bits & LOG_ROW_TURN) != 0u;
+    if (!value) {
+        /* A turn without a value still ends the stroke before it. */
+        if (turn) {
+            lk->prev[t] = -1;
+        }
+        return -1;
+    }
+    const int from = turn ? lk->last : lk->prev[t];
+    lk->prev[t] = i;
+    lk->last = i;
+    return from;
+}

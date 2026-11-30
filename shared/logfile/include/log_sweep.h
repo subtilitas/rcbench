@@ -82,6 +82,36 @@ typedef struct {
 void log_sweep_split(const float *x, const float *t, int n,
                      log_markset_t *mk, log_sweep_t *out);
 
+/** @brief Where each trace's line stands while a series is drawn row by
+ *         row (log_link_step()). */
+typedef struct {
+    int prev[LOG_TRACES_MAX];  /**< per trace, its last row drawn; -1 none */
+    int last;                  /**< the last row drawn of any trace; -1   */
+} log_link_t;
+
+/**
+ * @brief Start drawing a series: no trace has a row yet.
+ * @param lk  The links.
+ */
+void log_link_start(log_link_t *lk);
+
+/**
+ * @brief The row that row @p i of one series joins from.
+ *
+ * A row joins from its trace's last row drawn; a row that turns
+ * (LOG_ROW_TURN) from the last row drawn of any trace.  A turn without a
+ * value starts its trace afresh: the trace's next row joins from nothing,
+ * never from the stroke before the turn.
+ *
+ * @param lk     The links; updated.
+ * @param i      The row.
+ * @param bits   Its markset bits (log_markset_t.row).
+ * @param value  The series has a value on the row.
+ * @return the row to join from; -1 for none, and for a row in no trace or
+ *         without a value, which is not drawn.
+ */
+int log_link_step(log_link_t *lk, int i, unsigned bits, bool value);
+
 #ifdef __cplusplus
 }
 #endif

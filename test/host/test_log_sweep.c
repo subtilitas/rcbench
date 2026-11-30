@@ -431,8 +431,47 @@ TEST_CASE(a_pulse_that_never_moves_is_one_rising_line)
     CHECK_EQ(g_sw.reversals, 0);
 }
 
+/* Codex's file: pulses 1000, 1500, 2000, 1500, 1000, 1500, 2000; the
+ * series has no value on the second reversal (row 4).  The rising row
+ * after it starts a new line: it never joins the first stroke's 2000us
+ * point (row 2). */
+TEST_CASE(a_turn_without_a_value_starts_its_trace_afresh)
+{
+    static const float k_x[] = { 1000, 1500, 2000, 1500, 1000, 1500, 2000 };
+    memset(&g_mk, 0, sizeof(g_mk));
+    g_mk.rows = 7;
+    log_sweep_split(k_x, NULL, 7, &g_mk, &g_sw);
+    REQUIRE((g_mk.row[3] & LOG_ROW_TURN) != 0u);
+    REQUIRE((g_mk.row[5] & LOG_ROW_TURN) != 0u);
+    log_link_t lk;
+    log_link_start(&lk);
+    int from[7];
+    for (int i = 0; i < 7; ++i) {
+        from[i] = log_link_step(&lk, i, g_mk.row[i], i != 5);
+    }
+    CHECK_EQ(from[0], -1);
+    CHECK_EQ(from[1], 0);
+    CHECK_EQ(from[2], 1);
+    CHECK_EQ(from[3], 2);   /* the first turn joins from the top */
+    CHECK_EQ(from[4], 3);
+    CHECK_EQ(from[5], -1);  /* the turn without a value: not drawn */
+    CHECK_EQ(from[6], -1);  /* and no line back to row 2 */
+    /* With the value the turn joins from the bottom, row 6 from it. */
+    log_link_start(&lk);
+    for (int i = 0; i < 7; ++i) {
+        from[i] = log_link_step(&lk, i, g_mk.row[i], true);
+    }
+    CHECK_EQ(from[5], 4);
+    CHECK_EQ(from[6], 5);
+    /* A row in no trace, NULL links. */
+    CHECK_EQ(log_link_step(&lk, 7, LOG_TRACE_NONE, true), -1);
+    CHECK_EQ(log_link_step(NULL, 7, 0u, true), -1);
+    log_link_start(NULL);
+}
+
 int main(void)
 {
+    RUN(a_turn_without_a_value_starts_its_trace_afresh);
     RUN(a_triangle_sweep_splits_at_each_reversal_and_shows_its_period);
     RUN(a_sine_sweep_splits_at_each_reversal_and_shows_its_period);
     RUN(a_square_sweep_turns_at_each_jump_and_holds_on_its_flats);
