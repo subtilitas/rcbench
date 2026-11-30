@@ -4899,7 +4899,7 @@ je Spalte über der Zeit des Laufs, jede Spur mit eigener Skala, mit Cursor,
 Zoom bis auf 8 Zeilen und den Lücken, wo Zeilen fehlen; jede Spalte lässt
 sich einschalten, und eine Tabelle nennt den Wert jeder Spalte am Cursor
 und ihr Minimum, Maximum und Mittel im Bild. Er liest bis zu 1.000.000
-Zeilen mit bis zu 26 Spalten. Eine LIMIT-RUN- und eine RUDDER-AUTO-Datei
+Zeilen mit bis zu 32 Spalten. Eine LIMIT-RUN- und eine RUDDER-AUTO-Datei
 werden über ihrer Zeilennummer gezeichnet
 ([viewer/README.md](../viewer/README.md)).
 

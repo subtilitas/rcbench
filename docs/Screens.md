@@ -4516,7 +4516,7 @@ column over the run's time, each lane on its own scale, with a cursor,
 zoom down to 8 rows and the gaps where rows are missing; any column can be
 switched on, and a table lists each column's value at the cursor and its
 minimum, maximum and mean in view. It reads up to 1,000,000 rows of up to
-26 columns. A LIMIT RUN and a RUDDER AUTO file are drawn over their row
+32 columns. A LIMIT RUN and a RUDDER AUTO file are drawn over their row
 number ([viewer/README.md](../viewer/README.md)).
 
 ## Files

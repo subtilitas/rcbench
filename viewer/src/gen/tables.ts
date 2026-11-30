@@ -3,7 +3,7 @@
 // writes it, `--check` fails when it differs from the C tables.
 // Strings are byte strings: one character a byte of the C literal.
 
-export const LOG_MAX_COLUMNS = 26;
+export const LOG_MAX_COLUMNS = 32;
 export const LOG_MAX_SERIES = 4;
 export const LOG_NAME_MAX = 28;
 export const LOG_SAMPLE_MAX = 16;
