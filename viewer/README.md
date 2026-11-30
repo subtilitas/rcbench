@@ -129,7 +129,15 @@ figures read it. As on the panel (3.11.2 of the plan):
   to OPEN FILE after the last file.
 - **Scales.** Each lane has one scale over every file shown. The x range is
   the union of the files' ranges; the matched range, the part every file
-  covers, is a bar under the x axis with its figures. Time runs are
+  covers, is a bar under the x axis with its figures. Over the pulse of
+  LIMIT RUN and SERVO files it is the figures' range (`log_fig_matched()`:
+  the rows the figures use, a LIMIT RUN's BOUND rows and later searches
+  left out), so the bar and TABLE name one range. A LIMIT RUN's or RUDDER
+  AUTO's markers in a file with its pulse in ms stand at their us.
+- **Drawing.** An XY trace draws, of the rows of one stroke in one pixel
+  column, the first point, the lowest, the highest and the last: at most 4
+  lines a pixel column a stroke, so 1,000,000 rows paint in the order of
+  the plot's width. Time runs are
   aligned at their first rows.
 - **Markers** are drawn for one file only.
 - **GRAPH | TABLE.** LIMIT RUN, AUTOMATIC TEST and SERVO files have a
@@ -217,15 +225,17 @@ python3 ../tools/gen_log_presets.py --check
 npm run typecheck   # tsc --noEmit
 npm test            # unit tests, the reader against the C reader's figures
 npm run build       # writes dist/
-npm run size        # initial load at most 75kB, dist/ at most 100kB
+npm run size        # initial load at most 80kB with the static imports, dist/ at most 100kB
 npx playwright install chromium
 npm run e2e         # browser tests at 1280px in English, 360px in German
 npm run dev         # http://localhost:5173/rcbench/logs/
 ```
 
-The page has no runtime dependency. The build measures 73.9kB at the first
-load and 92.4kB in all; 18.5kB of it, TABLE and the figures, loads when
-TABLE is first shown.
+The page has no runtime dependency. The build measures 74.3kB at the
+first load, the static imports of index.html's script included, and
+94.7kB in all; TABLE and the figures (19.2kB) load when TABLE is first
+shown or a LIMIT RUN or SERVO file is drawn over its pulse, SAVE PNG's
+code (1.2kB) on its first press.
 
 ## Language
 

@@ -1,14 +1,14 @@
 // Size check of the built page. Run after `npm run build`.
 //
-// Initial: index.html and every file it references, the load before a file
-// is opened. Total: every file of dist/.
+// Initial: index.html, every file it references and their static imports,
+// the load before a file is opened. Total: every file of dist/.
 // Exit code 1 when a budget is exceeded or the build is missing.
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const INITIAL_BUDGET = 75_000;
+export const INITIAL_BUDGET = 80_000;
 export const TOTAL_BUDGET = 100_000;
 const BASE = '/rcbench/logs/';
 
@@ -40,7 +40,22 @@ const referenced = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
   .map((m) => m[1] as string)
   .filter((ref) => ref.startsWith(BASE))
   .map((ref) => join(dist, ref.slice(BASE.length)));
-const initial = size(join(dist, 'index.html')) + referenced.reduce((sum, path) => sum + size(path), 0);
+// A referenced script's static imports load with it: follow them, not the dynamic import()s.
+const loaded = new Set<string>(referenced);
+const queue = [...referenced];
+while (queue.length > 0) {
+  const path = queue.pop()!;
+  if (!path.endsWith('.js')) continue;
+  const code = readFileSync(path, 'utf8');
+  for (const m of code.matchAll(/(?:\bfrom|\bimport)\s*["'](\.\/[^"']+)["']/g)) {
+    const dep = join(path, '..', m[1] as string);
+    if (!loaded.has(dep)) {
+      loaded.add(dep);
+      queue.push(dep);
+    }
+  }
+}
+const initial = size(join(dist, 'index.html')) + [...loaded].reduce((sum, path) => sum + size(path), 0);
 const total = all.reduce((sum, path) => sum + size(path), 0);
 
 for (const path of all) console.log(`${kb(size(path)).padStart(10)}  ${relative(dist, path)}`);

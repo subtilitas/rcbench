@@ -9,7 +9,7 @@ import { type Lang, t as tp } from '../i18n.ts';
 import { shown } from '../reader/bytes.ts';
 import type { Info, InfoKey } from '../reader/info.ts';
 import { type FigRun, TEST, figRead } from '../figures/fig.ts';
-import { type FigLine, figFormat, figFormatDiff, figTable } from '../figures/table.ts';
+import { type FigLine, figFormat, figFormatDiff, figTable, fixed } from '../figures/table.ts';
 import type { Run } from '../runs.ts';
 
 /** The table's words, [English, German]: the panel's own (ui_text.def, LOG_FIG_*). */
@@ -104,7 +104,7 @@ export function tableFiles(runs: readonly Run[], colors: readonly string[]): Tab
 export interface TableText { range: string; head: string[]; lines: { label: string; cells: string[]; head: boolean; sub: boolean; unlike: boolean[] }[] }
 
 function stepHead(lang: Lang, l: FigLine): string {
-  const v = l.step!.set.toFixed(2);
+  const v = fixed(l.step!.set, 2);
   return t(lang, l.step!.test === TEST.STEP ? 'stepTest' : l.step!.test === TEST.BROWNOUT ? 'brownout' : 'otherTest', { v });
 }
 
@@ -115,7 +115,7 @@ export function tableText(lang: Lang, files: readonly TableFile[]): TableText | 
   const info = (f: TableFile): Info => f.run.info;
   const out: TableText = {
     range: tab.kind === 'ATEST' ? '' : tab.matched !== null
-      ? tp(lang, 'matched', { lo: `${tab.matched[0].toFixed(0)}`, hi: `${tab.matched[1].toFixed(0)}us` }) : tp(lang, 'noMatched'),
+      ? tp(lang, 'matched', { lo: fixed(tab.matched[0], 0), hi: `${fixed(tab.matched[1], 0)}us` }) : tp(lang, 'noMatched'),
     head: files.map((f) => {
       const i = info(f);
       return `${f.index + 1} ${i.dut !== '' ? shown(i.dut + (i.note !== '' ? ` ${i.note}` : '')) : shown(f.name)}`;

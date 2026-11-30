@@ -112,7 +112,8 @@ test('up to 4 files of one kind compare; another kind and a fifth file are refus
   expect(await num(page, 'files')).toBe(3);
   expect(await num(page, 'x0')).toBe(1100);
   expect(await num(page, 'x1')).toBe(1960);
-  expect(await attr(page, 'matched')).toBe('1240,1820');
+  // The figures' matched range (log_fig_matched()): the rows the figures use, the BOUND rows left out.
+  await expect.poll(() => attr(page, 'matched')).toBe('1280,1780');
   // On compare no markers are drawn; the legend names the reference.
   expect(await attr(page, 'marks')).toBe('');
   await expect(page.locator('#files .chip').first()).toContainText(de ? 'DATEI 1, REFERENZ' : 'FILE 1, REFERENCE');

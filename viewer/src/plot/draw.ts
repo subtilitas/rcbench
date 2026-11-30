@@ -315,19 +315,54 @@ function drawFile(ctx: CanvasRenderingContext2D, s: Scene, f: FileScene, values:
       let alone = -1;
       let count = 0;
       let pen = -1;
+      // Rows of one stroke in one pixel column draw their first point, their lowest and highest,
+      // and their last: at most 4 lineTo calls a column, a spike of one row kept.
+      let colPx = NaN;
+      let colX = 0;
+      let first = 0;
+      let lo = 0;
+      let hi = 0;
+      let last = 0;
+      const flush = (): void => {
+        if (Number.isNaN(colPx)) return;
+        if (hi > lo) {
+          ctx.lineTo(colX, lo);
+          ctx.lineTo(colX, hi);
+        }
+        if (last !== first || hi > lo) ctx.lineTo(colX, last);
+        colPx = NaN;
+      };
       for (let i = 0; i < l.x.length; i++) {
         if (l.trace[i] !== t || !Number.isFinite(values[i]!) || !Number.isFinite(l.x[i]!)) continue;
         alone = i;
         count++;
         const j = from[i]!;
         if (j < 0) {
+          flush();
           pen = -1;
           continue;
         }
+        const px = xp(l.x[i]!);
+        const py = y(values[i]!);
+        if (pen === j && Math.round(px) === colPx) {
+          lo = Math.min(lo, py);
+          hi = Math.max(hi, py);
+          last = py;
+          pen = i;
+          continue;
+        }
+        flush();
         if (pen !== j) ctx.moveTo(xp(l.x[j]!), y(values[j]!));
-        ctx.lineTo(xp(l.x[i]!), y(values[i]!));
+        ctx.lineTo(px, py);
+        colPx = Math.round(px);
+        colX = px;
+        first = py;
+        lo = py;
+        hi = py;
+        last = py;
         pen = i;
       }
+      flush();
       ctx.stroke();
       // A trace of one row is a point.
       if (count === 1 && from[alone]! < 0) {

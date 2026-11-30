@@ -15,7 +15,6 @@ import {
   matchedRange, minSpanOf, nearestRow, readRun, statsInView, stepRow, tableKind, xName, xRange,
 } from './runs.ts';
 import { renderLegend } from './page/legend.ts';
-import { PNG_WIDTH, exportPng } from './page/export.ts';
 
 export { VIEWER_MAX_ROWS } from './runs.ts';
 
@@ -234,7 +233,8 @@ function scene(s: State, lh: number, width: number): Scene {
     });
   });
   const compare = s.runs.length > 1;
-  const m = matchedRange(s.runs, s.lays);
+  const m = matchedRange(s.runs, s.lays, s.mode);
+  if (s.mode.preset === 'LIMIT' || s.mode.preset === 'SERVO_PULSE') void loadFigRanges(s);
   return {
     lanes, files, win: s.win, cursorX, compare, laneH: lh, look: look(), gapText: t(lang, 'gap'), xUnit: shown(xUnitOf(s)),
     marks: compare ? [] : s.lays[0]!.marks, markText: (kind) => graphText(lang, kind),
@@ -320,6 +320,19 @@ function paint(): void {
   canvas.dataset.marks = sc.marks.filter((m) => !m.level).map((m) => `${m.kind}@${m.at}`).join(' ');
   readout(s, sc);
   if (sc.lanes.length === 0) $('where').textContent = t(lang, 'noneChosen');
+}
+
+/** The figures' ranges of LIMIT and SERVO files, for the matched range over the pulse: loaded with the figures' code, then painted again. */
+async function loadFigRanges(s: State): Promise<void> {
+  const todo = s.runs.filter((r) => r.figRange === undefined);
+  if (todo.length === 0) return;
+  const f = await import('./figures/fig.ts');
+  for (const r of todo) {
+    if (r.figRange !== undefined) continue;
+    const run = f.figRead(r.text, r.an, r.preset);
+    r.figRange = run === null ? null : f.figRange(run);
+  }
+  if (st === s) paint();
 }
 
 /** TABLE: its code and the figures' are loaded when it is first shown. */
@@ -477,9 +490,11 @@ function fit(): void {
   paint();
 }
 
-function savePng(): void {
+/** SAVE PNG: the export's code is loaded on the first press. */
+async function savePng(): Promise<void> {
   if (st === null) return;
   const s = st;
+  const { PNG_WIDTH, exportPng } = await import('./page/export.ts');
   const header = s.runs.length > 1 ? t(lang, 'compareSummary', { name: shown(ref(s).name), files: s.runs.length, kind: kindText(lang, ref(s).preset) })
     : $('summary').textContent ?? '';
   exportPng(scene(s, 132, PNG_WIDTH), header, s.runs, look(), `${shown(ref(s).name).replace(/\.[^.]*$/, '')}${s.runs.length > 1 ? '-compare' : ''}.png`);
@@ -540,7 +555,7 @@ function wire(): void {
   $('k-out').addEventListener('click', () => zoomBy(2));
   $('k-in').addEventListener('click', () => zoomBy(0.5));
   $('k-fit').addEventListener('click', fit);
-  $('k-png').addEventListener('click', savePng);
+  $('k-png').addEventListener('click', () => void savePng());
 
   const canvas = $<HTMLCanvasElement>('plot');
   const xAt = (e: PointerEvent | WheelEvent): number => {

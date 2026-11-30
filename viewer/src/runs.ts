@@ -28,6 +28,8 @@ export interface Run {
   name: string; text: string; an: Analysis; data: Data; preset: PresetId; picks: number;
   marks: Partial<Record<PresetId, MarkSet>>; info: Info; hasInfo: boolean;
   setV: number; threshold: number; visible: boolean;
+  /** LIMIT, SERVO: the pulse range of the rows the figures use (log_fig_range()), in us; undefined until the figures' code is loaded, null without one. */
+  figRange?: [number, number] | null;
   /** A SERVO run's direction split and period over its pulse (log_sweep.c); null for another kind. */
   sweep: Sweep | null;
   /** The time window's traces, gaps and statistics, kept while only the cursor moves. */
@@ -190,6 +192,9 @@ export interface Layout {
 export const RISE = 0;
 export const FALL = 1;
 
+/** A pulse to us by factor k; 7 digits, a float's, keep 1.55ms at 1550us. */
+const toUs = (v: number, k: number): number => Math.fround(Number((v * k).toPrecision(7)));
+
 /** layoutOf(): where each row of a run stands in a view. */
 export function layoutOf(r: Run, m: ViewMode): Layout {
   const n = r.data.count;
@@ -201,7 +206,7 @@ export function layoutOf(r: Run, m: ViewMode): Layout {
     let x = xi >= 0 ? r.data.values[xi]! : new Float32Array(n).fill(NaN);
     // A pulse in ms is drawn in us, as the figures read it; 7 digits, a float's, keep 1.55ms at 1550us.
     const k = presetGet(m.preset)!.x === 'pulse' ? pulseUnit(r).k : 1;
-    if (k !== null && k !== 1) x = x.map((v) => Math.fround(Number((v * k).toPrecision(7))));
+    if (k !== null && k !== 1) x = x.map((v) => toUs(v, k));
     const bits = new Uint8Array(n);
     const warn = new Uint8Array(n);
     const tick = new Uint8Array(n);
@@ -216,7 +221,10 @@ export function layoutOf(r: Run, m: ViewMode): Layout {
     return {
       x, trace, bits,
       traces: (mk?.traces ?? []).map((t, k) => ({ dashed: t.dashed, points: t.points, thin: pulse && k === FALL })),
-      marks: mk?.marks ?? [], warn, tick, time: false,
+      // The markers stand on the same axis: a pulse in ms moves them to us too.
+      marks: (mk?.marks ?? []).map((mm) => (k === null || k === 1 ? mm
+        : { ...mm, at: mm.level ? mm.at : toUs(mm.at, k), x0: toUs(mm.x0, k), x1: toUs(mm.x1, k) })),
+      warn, tick, time: false,
     };
   }
   return { x: r.data.time, trace, bits: null, traces: [{ dashed: false, points: false, thin: false }], marks: [], warn: null, tick: null, time: true };
@@ -276,7 +284,21 @@ export function xRange(runs: readonly Run[], lays: readonly Layout[]): Window {
 }
 
 /** The matched range: the x every visible file covers; null when they do not overlap. */
-export function matchedRange(runs: readonly Run[], lays: readonly Layout[]): [number, number] | null {
+export function matchedRange(runs: readonly Run[], lays: readonly Layout[], m?: ViewMode): [number, number] | null {
+  // Over the pulse of LIMIT and SERVO files the range is the figures' (log_fig_matched()): the rows they use.
+  if (m !== undefined && (m.preset === 'LIMIT' || m.preset === 'SERVO_PULSE')) {
+    const shown = runs.filter((r) => r.visible);
+    if (shown.length > 0 && shown.every((r) => r.figRange !== undefined)) {
+      let lo = -Infinity;
+      let hi = Infinity;
+      for (const r of shown) {
+        if (r.figRange === null || r.figRange === undefined) return null;
+        lo = Math.max(lo, r.figRange[0]);
+        hi = Math.min(hi, r.figRange[1]);
+      }
+      return lo <= hi ? [lo, hi] : null;
+    }
+  }
   let lo = -Infinity;
   let hi = Infinity;
   let n = 0;

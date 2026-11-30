@@ -41,7 +41,7 @@ name: Configurator
 # - viewer: the check of the log viewer's tables against the C sources
 #   (tools/gen_log_presets.py --check), type check, unit tests (the reader
 #   against the C reader's figures), the Vite build and the size budget
-#   (75kB initial, 100kB total) of the browser log viewer under viewer/.
+#   (80kB initial, 100kB total) of the browser log viewer under viewer/.
 #   The built page is an artifact of every run.
 # - viewer-e2e: Playwright against the built viewer at 1280px in English
 #   and 360px in German: a file picked and dropped, cursor, zoom, columns.

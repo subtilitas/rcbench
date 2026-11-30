@@ -38,7 +38,7 @@ history is in git.
   SERVO files, each file's value and its difference to file 1, by the
   panel's definitions; `viewer/test/figures.test.ts` holds them to the host
   suite's `log_fig.json` to 5 significant digits. SAVE PNG writes the graph
-  as a PNG file 1280px wide. The size budget is 75kB at the first load and
+  as a PNG file 1280px wide. The size budget is 80kB at the first load and
   100kB in all.
 - `tools/gen_log_presets.py` writes the log viewer's presets, word lists,
   ceilings and kind texts from the C sources; `--check` fails on a
