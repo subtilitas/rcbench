@@ -202,6 +202,30 @@ static void mark_tick(gfx_canvas_t *c, int x, int y, int kind)
     gfx_fill_rect(c, x + 6, y + 2, 2, LG_TAG_H - 4, UI_TEXT_DIM);
 }
 
+/**
+ * @brief The dim shade a SERVO run's falling direction is drawn in.
+ * @param col  The series' colour.
+ * @return the colour, halfway to the plot's background.
+ */
+static gfx_color_t fall_col(gfx_color_t col)
+{
+    return gfx_lerp(col, UI_PANEL_SUNK, 128);
+}
+
+/** @brief A legend mark: the rising direction's line, 2px. */
+static void mark_rise(gfx_canvas_t *c, int x, int y, int kind)
+{
+    (void)kind;
+    gfx_fill_rect(c, x, y + LG_TAG_H / 2 - 1, LG_TAG_W, 2, UI_TEXT);
+}
+
+/** @brief A legend mark: the falling direction's line, 1px and dim. */
+static void mark_fall(gfx_canvas_t *c, int x, int y, int kind)
+{
+    (void)kind;
+    gfx_fill_rect(c, x, y + LG_TAG_H / 2, LG_TAG_W, 1, fall_col(UI_TEXT));
+}
+
 /** @brief The markers' legend in the chip slots the series leave free, up
  *         to the tabs. */
 static void draw_legend(gfx_canvas_t *c)
@@ -218,6 +242,11 @@ static void draw_legend(gfx_canvas_t *c)
                           UI_PANEL);
     int x = box.x + 8;
     int y = box.y + 3;
+    if (s.preset == LOG_PRESET_SERVO_PULSE) {
+        legend_entry(c, box, &x, &y, TR(LOG_LEG_RISING), mark_rise, 0);
+        legend_entry(c, box, &x, &y, TR(LOG_LEG_FALLING), mark_fall, 0);
+        return;
+    }
     if (s.preset == LOG_PRESET_RUDDR_STEPS) {
         legend_entry(c, box, &x, &y, TR(LOG_LEG_OUTSIDE), mark_warn, 0);
         legend_entry(c, box, &x, &y, TR(LOG_LEG_WRITE), mark_tick, 0);
@@ -342,15 +371,15 @@ static void draw_marks(gfx_canvas_t *c, bool tags)
  * @param b     The row it goes to.
  * @param col   Its colour.
  * @param dash  The trace's dash phase, px; NULL draws it solid.
+ * @param thick Its thickness, px.
  */
 static void join(gfx_canvas_t *c, int k, int a, int b, gfx_color_t col,
-                 int *dash)
+                 int *dash, int thick)
 {
     int x0 = lg.px[a];
     int y0 = lg.py[k][a];
     const int x1 = lg.px[b];
     const int y1 = lg.py[k][b];
-    const int thick = (lg.focus == k) ? 2 : 1;
     if (dash == NULL) {
         for (int t = 0; t < thick; ++t) {
             gfx_line(c, x0, y0 + t, x1, y1 + t, col);
@@ -385,7 +414,10 @@ static void join(gfx_canvas_t *c, int k, int a, int b, gfx_color_t col,
 /**
  * @brief Series @p k's traces: each trace's rows joined in the file's
  *        order, a trace of points as points; on STEPS a point at every row,
- *        in the warning colour where it is outside the tolerance.
+ *        in the warning colour where it is outside the tolerance.  A row
+ *        that turns (LOG_ROW_TURN) is joined from the row before it in the
+ *        file.  Over a SERVO run's pulse the rising trace is 2px, 3px
+ *        focused, and the falling one 1px in the dim shade.
  * @param c  The canvas.
  * @param k  The series.
  */
@@ -393,22 +425,26 @@ static void draw_series(gfx_canvas_t *c, int k)
 {
     const gfx_color_t col = series_col(k);
     const bool dots = s.preset == LOG_PRESET_RUDDR_STEPS;
-    int prev[LOG_TRACES_MAX];
     int dash[LOG_TRACES_MAX];
     for (int t = 0; t < LOG_TRACES_MAX; ++t) {
-        prev[t] = -1;
         dash[t] = 0;
     }
+    const bool dirs = s.preset == LOG_PRESET_SERVO_PULSE;
+    const int thick = ((lg.focus == k) ? 2 : 1) + (dirs ? 1 : 0);
+    log_link_t lk;
+    log_link_start(&lk);
     for (int i = 0; i < lg.mk.rows; ++i) {
+        const int from = log_link_step(&lk, i, lg.mk.row[i],
+                                       lg.py[k][i] != PV_EMPTY);
         const int t = lg.mk.row[i] & LOG_ROW_TRACE;
-        if (t == (int)LOG_TRACE_NONE || lg.py[k][i] == PV_EMPTY) {
+        if (from < 0 || t == (int)LOG_TRACE_NONE) {
             continue;
         }
         const log_trace_t *tr = &lg.mk.trace[t];
-        if (!tr->points && prev[t] >= 0) {
-            join(c, k, prev[t], i, col, tr->dashed ? &dash[t] : NULL);
+        if (!tr->points) {
+            join(c, k, from, i, tr->falling ? fall_col(col) : col,
+                 tr->dashed ? &dash[t] : NULL, tr->falling ? 1 : thick);
         }
-        prev[t] = i;
     }
     /* The points over the lines; the measure outside the tolerance in the
      * warning colour, the goal it missed in its own. */

@@ -16,7 +16,9 @@
  *   - the footer y 440 to 492: RESCAN x 8, DELETE x 728, OPEN x 876,
  *     140px each, WI-FI x 156, 100px; the import's four buttons 246px from x 8, 8px apart; the plot's BACK x 8 (140px), < x 156, > x 260, - x 364, + x 468,
  *     FIT x 572 and A|B x 676 (96px), MORE x 876 (140px); MORE's list 300 x 64px right-aligned from y 368, its row
- *     COLUMNS x 720 to 1012, y 372 to 428;
+ *     COLUMNS x 720 to 1012, y 372 to 428; on a SERVO run the list is
+ *     300 x 176px from y 256, X AXIS: PULSE y 316 to 372 and X AXIS: TIME
+ *     y 260 to 316 above COLUMNS;
  *   - the import's column list from x 416, y 44: its rows at a pitch of
  *     48px under a 30px heading;
  *   - the plot x 16 to 1008, y 88 to 404;
@@ -110,6 +112,10 @@
 #define LV_PV_MORE_CX 946           /**< MORE. */
 #define LV_MORE_ROW_CX 866          /**< MORE's list, its row COLUMNS. */
 #define LV_MORE_ROW_CY 400          /**< And its row. */
+/** @brief A SERVO run's rows of MORE's list above COLUMNS: X AXIS: PULSE
+ *  and X AXIS: TIME, 56px apart. */
+#define LV_MORE_PULSE_CY 344
+#define LV_MORE_TIME_CY  288        /**< X AXIS: TIME. */
 
 /** @brief The empty list's box: the reason's line from LV_EMPTY_WHY_Y, what
  *  the folder holds from LV_EMPTY_HINT_Y, both 24px tall, x LV_EMPTY_X0

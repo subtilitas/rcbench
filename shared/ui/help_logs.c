@@ -134,8 +134,11 @@ static void plot_page(int i, ui_help_page_t *p)
         (void)ui_help_add(p, TR(LOG_KEY_AB), TX_HG_LOG_AB, PV_AB);
         if (lg_on() && !lg.time
             && s.data.n_fields - 1 <= (lg.tabbed ? 2 : 3)) {
+            /* A SERVO run over its pulse: the two directions. */
             (void)ui_help_add(p, TR(HG_LOG_LEGEND_NAME),
-                              TX_HG_LOG_GRAPH_LEGEND,
+                              (s.preset == LOG_PRESET_SERVO_PULSE)
+                                  ? TX_HG_LOG_PULSE_LEGEND
+                                  : TX_HG_LOG_GRAPH_LEGEND,
                               LG_SLOT(s.data.n_fields - 1));
         }
         if (lg_on() && lg.tabbed) {

@@ -2963,6 +2963,17 @@ UI_TEXT(LOG_MORE, 0,
 UI_TEXT(LOG_COLUMNS, 0,
     "COLUMNS",
     "SPALTEN")
+/* MORE's rows on a SERVO run: its x axis, the time or the pulse. */
+UI_TEXT(LOG_X_TIME, 0,
+    "X AXIS: TIME",
+    "X-ACHSE: ZEIT")
+UI_TEXT(LOG_X_PULSE, 0,
+    "X AXIS: PULSE",
+    "X-ACHSE: PULS")
+/* A SERVO run's sweep period in the summary line: "PERIOD 20.0s". */
+UI_TEXT(LOG_SWEEP_PERIOD, 0,
+    "PERIOD %ss",
+    "PERIODE %ss")
 UI_TEXT(LOG_NOTHING_LOADED, 64,
     "NO FILE LOADED",
     "KEINE DATEI GELADEN")
@@ -3106,6 +3117,13 @@ UI_TEXT(LOG_LEG_OUTSIDE, 0,
 UI_TEXT(LOG_LEG_WRITE, 0,
     "WRITE",
     "SCHREIBEN")
+/* A SERVO run over its pulse: the legend of its two directions. */
+UI_TEXT(LOG_LEG_RISING, 0,
+    "RISING",
+    "STEIGEND")
+UI_TEXT(LOG_LEG_FALLING, 0,
+    "FALLING",
+    "FALLEND")
 
 /* The screen guide's pages of LOGS (help_logs.c): the titles, the names of
  * marks the screen draws no label for, and what each mark does. */
@@ -3220,6 +3238,9 @@ UI_TEXT(HG_LOG_LEGEND_NAME, 0,
 UI_TEXT(HG_LOG_GRAPH_LEGEND, 0,
     "The markers' letters. STEPS: a point outside the tolerance; a tick after a write.",
     "Buchstaben der Markierungen. SCHRITTE: Punkt außer Toleranz; Strich nach Schreiben.")
+UI_TEXT(HG_LOG_PULSE_LEGEND, 0,
+    "RISING: the rows whose pulse goes up, 2px. FALLING: going down, 1px and dim.",
+    "STEIGEND: Zeilen mit steigendem Puls, 2px. FALLEND: fallend, 1px und gedämpft.")
 UI_TEXT(HG_LOG_PICTURE_NAME, 0,
     "PICTURE",
     "BILD")
@@ -3227,8 +3248,8 @@ UI_TEXT(HG_LOG_GRAPH_TABS, 0,
     "SEARCH: current and angle over the pulse. STEPS: each measure and its goal.",
     "SUCHE: Strom und Winkel über dem Puls. SCHRITTE: jede Messung und ihr Ziel.")
 UI_TEXT(HG_LOG_MORE, 0,
-    "Opens a list. COLUMNS goes to the import view, to pick other columns.",
-    "Öffnet eine Liste. SPALTEN führt zur Importansicht, um andere Spalten zu wählen.")
+    "A list. COLUMNS picks other columns; on a SERVO run X AXIS draws it over time or pulse.",
+    "Eine Liste. SPALTEN wählt andere Spalten; X-ACHSE zeichnet einen SERVO-Lauf über Zeit oder Puls.")
 /* The plot's zoom keys and A|B (log_graph_events.c). */
 UI_TEXT(HG_LOG_ZOOM, 0,
     "Twice or half the window around the cursor, down to 8 rows; held, they repeat.",

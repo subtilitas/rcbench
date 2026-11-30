@@ -4018,6 +4018,8 @@ Importansicht:
 
 ![Ein MOTOR-Lauf, wie er öffnet: throttle, rpm, current und voltage](img/de/logs-plot.png)
 ![Ein SERVO-Lauf, wie er öffnet: pulse, angle, current und voltage](img/de/logs-servo-plot.png)
+![MEHR auf einem SERVO-Lauf: X-ACHSE: ZEIT, X-ACHSE: PULS und SPALTEN](img/de/logs-servo-more.png)
+![Ein SERVO-Lauf über seinem Puls: steigend 2px, fallend 1px und gedämpft](img/de/logs-servo-pulse.png)
 ![Ein LIMIT RUN in der Grafik: current und angle über dem Puls](img/de/logs-limit-graph.png)
 ![Die Suche eines RUDDER AUTO in der Grafik](img/de/logs-ruddr-search.png)
 ![Die Schritte eines RUDDER AUTO in der Grafik](img/de/logs-ruddr-steps.png)
@@ -4082,6 +4084,9 @@ dann ZURÜCK (140 x 52px), `<`, `>`, `-`, `+`, ALLES und A|B (96 x 52px,
 8px Abstand) und rechts MEHR (140 x 52px). MEHR öffnet
 darüber eine Auswahlliste von 300 x 64px, 8px über der Fußleiste, mit
 einer Zeile von 56px: SPALTEN öffnet die Spaltenliste der Importansicht.
+Auf einem SERVO-Lauf ist die Liste 300 x 176px groß, mit drei Zeilen:
+X-ACHSE: ZEIT und X-ACHSE: PULS über SPALTEN, die gültige Achse
+hervorgehoben; SPALTEN bleibt MEHR am nächsten.
 Ein Druck neben die Liste schließt sie und löst nichts aus. Die LÖSCHEN-Rückfrage ist 700 x 280px
 groß, mit ABBRECHEN und LÖSCHEN von je 300 x 56px.
 
@@ -4209,6 +4214,41 @@ Chips gehören den vier Reihen, mit ihrem Wert am Cursor.
   Rand hinaus wandert der Bereich, bis diese Zeile am Rand steht. Der
   Cursor bleibt auf einer Zeile, die die Grafik zeichnet. Ein Tippen auf einen Chip hebt seine Reihe hervor,
   blendet sie aus und holt sie zurück wie in der Grafik oben.
+
+Ein SERVO-Lauf wird über seiner Zeit oder über seinem Puls gezeichnet:
+MEHR > X-ACHSE: PULS und X-ACHSE: ZEIT schalten um
+(`shared/logfile/log_sweep.c`). ÖFFNEN öffnet einen Lauf immer über
+seiner Zeit. Über dem Puls ist er eine XY-Grafik von `current`, `angle`
+und `voltage` über `pulse`; ein leeres `current` oder `voltage` nimmt das
+von INA3221-Kanal 1, wie über der Zeit.
+
+- Die Richtung einer Zeile ist das Vorzeichen des Schritts in `pulse` von
+  der Zeile davor. Ein Schritt von 0 behält die Richtung, so bleiben ein
+  Verweilen, eine Pause und die flache Stufe eines Rechtecks bei der
+  Bewegung davor. Steigende Zeilen sind 2px breit (3px hervorgehoben) in
+  der Farbe der Reihe gezeichnet, fallende 1px in ihrem gedämpften Ton,
+  halbwegs zum Hintergrund der Grafik. Die Legende im freien Chip-Platz
+  nennt STEIGEND und FALLEND.
+- Eine Umkehr beginnt eine neue Linie ihrer Richtung, verbunden von der
+  Zeile davor: die beiden Richtungen treffen sich an der Umkehr, und
+  keine Linie läuft von einem Hub zum nächsten quer zurück.
+- Die Kopfzeile fügt der Art die Periode an, über der Zeit und über dem
+  Puls: `SERVO020.CSV   1133 ZEILEN   60.00s   19Hz   SERVO-LAUF   PERIODE 10.0s`.
+  Die Periode ist die Zeit von einer Umkehr zur nächsten ihrer Art, oben
+  zu oben und unten zu unten. Sie erscheint, wenn mindestens 2 solche
+  Perioden gemessen sind (4 Umkehrungen), mindestens 2 davon und 2 von 3
+  aller innerhalb von 10% ihres Medians liegen und jedes obere und jedes
+  untere Ende innerhalb von 2% der Pulsspanne am Median der oberen oder
+  unteren Enden liegt. Sie ist der Mittelwert der übereinstimmenden
+  Perioden: ein Verweilen zählt mit, eine Pause nicht, solange 2 von 3
+  Perioden die Pause nicht enthalten. Ein Lauf mit weniger Umkehrungen,
+  LIVE-Ziehen und ein Sweep mit Umkehrungen zu ungleichen Zeiten oder
+  Enden zeigen keine Periode. Bei 19 Zeilen je Sekunde ist eine Umkehr auf
+  53ms genau gefunden: ein Sweep über etwa 1Hz zeigt keine. Die ersten 256
+  Umkehrungen gehen in die Periode ein.
+- X-ACHSE braucht eine Spalte `pulse` und höchstens 2.048 Zeilen (108s
+  bei 19 Zeilen je Sekunde); ein längerer SERVO-Lauf und einer von
+  Firmware 0.21.0 zeigen nur SPALTEN.
 
 ![Ein MOTOR-Lauf, mit + vergrößert, Cursor B 30 Zeilen vor A](img/de/logs-plot-cursors.png)
 ![Zwei Cursor auf einem LIMIT RUN](img/de/logs-limit-cursors.png)

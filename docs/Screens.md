@@ -3713,6 +3713,8 @@ first:
 
 ![A MOTOR run as it opens: throttle, rpm, current and voltage](img/logs-plot.png)
 ![A SERVO run as it opens: pulse, angle, current and voltage](img/logs-servo-plot.png)
+![MORE on a SERVO run: X AXIS: TIME, X AXIS: PULSE and COLUMNS](img/logs-servo-more.png)
+![A SERVO run over its pulse: rising 2px, falling 1px and dim](img/logs-servo-pulse.png)
 ![A LIMIT RUN in the graph: current and angle over the pulse](img/logs-limit-graph.png)
 ![A RUDDER AUTO's search in the graph](img/logs-ruddr-search.png)
 ![A RUDDER AUTO's steps in the graph](img/logs-ruddr-steps.png)
@@ -3772,8 +3774,10 @@ run the time labels with the cursors' line right-aligned, then BACK
 (140 x 52px), `<`, `>`, `-`, `+`, FIT and A|B (96 x 52px, 8px apart) and
 MORE (140 x 52px) at the right end. MORE opens a choice
 list of 300 x 64px over it, 8px above the footer, with one row of 56px:
-COLUMNS opens the import view's column list. A press beside the list
-closes it and presses nothing. The DELETE question is a box of 700 x 280px with CANCEL
+COLUMNS opens the import view's column list. On a SERVO run the list is
+300 x 176px with three rows: X AXIS: TIME and X AXIS: PULSE above
+COLUMNS, the axis in force accented; COLUMNS stays nearest MORE. A press
+beside the list closes it and presses nothing. The DELETE question is a box of 700 x 280px with CANCEL
 and DELETE of 300 x 56px. Labels, rows, buttons and the import's warnings
 draw in the 10 x 20 face; the sentences of the empty list, the question,
 the boxes that say why nothing shows and the file messages in 12 x 24; the
@@ -3885,6 +3889,37 @@ are the four series' own, with their value at the cursor.
   row; past an edge the range moves so that row stands on the edge. The
   cursor stays on a row the plot draws. A chip tap focuses, hides and brings
   back its series as on the graph above.
+
+A SERVO run is drawn over its time or over its pulse: MORE > X AXIS:
+PULSE and X AXIS: TIME switch it (`shared/logfile/log_sweep.c`). OPEN
+always opens a run over its time. Over its pulse it is an XY graph of
+`current`, `angle` and `voltage` over `pulse`; an empty `current` or
+`voltage` takes INA3221 channel 1's, as over the time.
+
+- A row's direction is the sign of the step in `pulse` from the row
+  before it. A step of 0 keeps the direction, so a dwell, a pause and a
+  square's flat stay with the move that led to them. The rows rising are
+  drawn 2px (3px focused) in the series' colour, the rows falling 1px in
+  its dim shade, halfway to the plot's background. The legend in the
+  free chip slot names RISING and FALLING.
+- A reversal starts a new line of its direction, joined from the row
+  before it: the two directions meet at the turn, and no line runs back
+  across the plot from one stroke to the next.
+- The summary line adds the period to the kind, over the time and over
+  the pulse: `SERVO020.CSV   1133 ROWS   60.00s   19Hz   SERVO RUN   PERIOD 10.0s`.
+  The period is the time from a reversal to the next of its kind, top to
+  top and bottom to bottom, shown when at least 2 such periods are
+  measured (4 reversals), at least 2 of them and 2 in 3 of all lie within
+  10% of their median, and every top and every bottom lies within 2% of
+  the pulse's span of the median top or bottom. It is the mean of the
+  periods that agree, so a dwell counts in it and a pause does not while
+  2 in 3 periods miss the pause. A run with fewer reversals, LIVE drags
+  and a sweep whose reversals come at uneven times or ends show no period.
+  At 19 rows a second a reversal is found to within 53ms: a sweep above
+  about 1Hz shows none. The first 256 reversals enter the period.
+- X AXIS needs a `pulse` column and at most 2,048 rows (108s at 19 rows a
+  second); a longer SERVO run and one of firmware 0.21.0 show COLUMNS
+  alone.
 
 ![A MOTOR run zoomed by +, cursor B 30 rows before A](img/logs-plot-cursors.png)
 ![Two cursors on a LIMIT RUN](img/logs-limit-cursors.png)
