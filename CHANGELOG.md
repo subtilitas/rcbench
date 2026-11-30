@@ -93,8 +93,27 @@ history is in git.
   ends with `FILE ERROR`. The console gets `print files` and `print
   rescan`. FILES keeps the folder and leaves its files to the operator
   (`test_prn_index`, `test_wireless_printer_drv`, `test_print_ctl_spec`).
+- Each release carries its label printer files as one signed text asset,
+  `rcbench-printers-vX.Y.Z.txt` (`tools/printer_files.py --bundle`,
+  `release.yml`; 2 assets, the file and its `.sig`). SETUP > UPDATES >
+  SINGLE UPDATES > WIRELESS DEVICE FIRMWARE gets a PRINTER FILES row under
+  the device rows: HOLD 2s TO FETCH PRINTER FILES downloads the bundle of
+  the release the panel runs (at most 65,536B), takes it only with a
+  signature that verifies under the release key, reads it strictly
+  (`shared/prnfiles`, codes B01 to B14) and writes each file to
+  `BENCH/PRINTER/CONF/<id>.prn` through `<id>.NEW`, the old file kept as
+  `<id>.OLD` until the new one has its name, when the card holds no
+  file of that id or a lower version (`panel_prnfetch.c`, task
+  `prnfetch`; `test_prn_bundle`, `prn_bundle_parity`, `test_upd_prn`). CI
+  writes the bundle and reads it back on every run. An `<id>.OLD`
+  that cannot get its name back is never written over: the fetch counts
+  it as failed and the band names it.
 
 ### Changed
+
+- The rows of UPDATES' wireless devices' page stand 80px apart, at body
+  y 24, 104 and 184, so the PRINTER FILES row fits at y 264 over the note
+  (`upd_dev.h`).
 
 - Storyboard `kst-rbmod` follows the panel's KST programmer as it is:
   CONNECT and WRITE n VALUES as 2s holds, no ENABLE WRITE page, the

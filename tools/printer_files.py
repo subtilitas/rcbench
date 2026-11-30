@@ -14,6 +14,14 @@ changed files.  The format is protocols/printers/README.md.
                                              the file name
     tools/printer_files.py --dump FILE...    print each file's result as
                                              test/host/prn_parse_dump does
+    tools/printer_files.py --bundle OUT --version vX.Y.Z FILE...
+                                             check each file as --check
+                                             does and write the release's
+                                             bundle of them to OUT
+                                             (tools/printer_bundle.py)
+    tools/printer_files.py --check-bundle --version vX.Y.Z BUNDLE...
+                                             read each bundle as the panel
+                                             does (prnb_read())
 
 Exit status: 0, or 1 when a file is refused or breaks a rule.
 
@@ -26,6 +34,7 @@ import argparse
 import pathlib
 import sys
 
+import printer_bundle
 from printer_spec import (
     C_CHECK, C_CHUNK, C_PAGE, C_ROWS, CHUNK_MAX, EDGES, FILE_MAX,
     LINE_BYTES, LINE_MAX, LINES_MAX, REQUIRED, RELINK_VERDICT, RX_MAX,
@@ -900,6 +909,47 @@ def check_file(path: pathlib.Path) -> list[str]:
     return out
 
 
+def bundle_main(args: argparse.Namespace) -> int:
+    """Write or check a release bundle.
+
+    Args:
+        args: the parsed arguments, --version set.
+
+    Returns:
+        0, or 1 when a file or a bundle breaks a rule.
+    """
+    if not args.version:
+        print("--version vMAJOR.MINOR.PATCH is needed", file=sys.stderr)
+        return 1
+    if args.check_bundle:
+        bad = 0
+        for path in args.files:
+            try:
+                got = printer_bundle.read(path.read_bytes(), args.version,
+                                          parse)
+                print(f"{path}: {len(got)} printer file(s) hold")
+            except printer_bundle.BundleError as e:
+                print(f"{path}: {e}", file=sys.stderr)
+                bad = 1
+        return bad
+    bad = []
+    for path in args.files:
+        bad += check_file(path)
+    if not bad:
+        try:
+            blob = printer_bundle.build(args.files, args.version, parse)
+        except ValueError as e:
+            bad.append(str(e))
+    for line in bad:
+        print(line, file=sys.stderr)
+    if bad:
+        return 1
+    args.bundle.write_bytes(blob)
+    print(f"{args.bundle}: {len(args.files)} printer file(s), "
+          f"{len(blob)} bytes")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Check or dump printer files.
 
@@ -915,8 +965,15 @@ def main(argv: list[str] | None = None) -> int:
                       help="parse and hold to the rules of record")
     mode.add_argument("--dump", action="store_true",
                       help="print each result as prn_parse_dump does")
+    mode.add_argument("--bundle", type=pathlib.Path, metavar="OUT",
+                      help="write the release bundle of the files to OUT")
+    mode.add_argument("--check-bundle", action="store_true",
+                      help="read each file as a release bundle")
+    ap.add_argument("--version", help="the release tag, vMAJOR.MINOR.PATCH")
     ap.add_argument("files", nargs="+", type=pathlib.Path)
     args = ap.parse_args(argv)
+    if args.bundle is not None or args.check_bundle:
+        return bundle_main(args)
     if args.dump:
         for path in args.files:
             print(dump_line(path))

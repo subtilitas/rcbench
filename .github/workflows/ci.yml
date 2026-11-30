@@ -551,6 +551,17 @@ jobs:
       - name: The checked-in built-in printer files match their sources
         run: python3 tools/gen_printer_builtin.py --check
 
+      # The release's printer files bundle, written as release.yml writes it
+      # and read back by the rules the panel reads it by (prnb_read()): a
+      # file of record that does not fit the bundle fails here, not at the
+      # tag.
+      - name: The printer files bundle builds and reads back
+        run: |
+          python3 tools/printer_files.py --bundle "$RUNNER_TEMP/prn.txt" \
+            --version v0.0.0 protocols/printers/*.prn
+          python3 tools/printer_files.py --check-bundle --version v0.0.0 \
+            "$RUNNER_TEMP/prn.txt"
+
       # The tools in tools/ are held to the same standard as the C: each of
       # them can fail a build, so a bug in one is a bug in the gate.  Their
       # tests are held to it too, and the script of the host suite.  The D

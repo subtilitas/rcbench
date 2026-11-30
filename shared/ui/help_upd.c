@@ -25,6 +25,7 @@
 #include "ui_text.h"
 #include "upd_c6.h"
 #include "upd_dev.h"
+#include "upd_prn.h"
 #include "upd_screen.h"
 
 #include "upd_screen_int.h"
@@ -116,8 +117,17 @@ static void devs_page(ui_help_page_t *p)
                              UI_HELP_AT_RIGHT);
     }
     if (upd_dev_running()) {
+        /* CANCEL UPDATE takes PRINTER FILES' place: its hold is grey while
+         * a device's update runs, and a page holds UI_HELP_ITEMS. */
         (void)ui_help_add(p, TR(UPD_DEVS_CANCEL), TX_HG_UPD_DEVS_CANCEL,
                           upd_dev_cancel_rect());
+    } else {
+        const gfx_rect_t ph = upd_prn_rect();
+        (void)ui_help_add_at(p, TR(UPD_PRN_HEAD), TX_HG_UPD_PRN,
+                             gfx_rect_make(UPD_DEVP_TEXT_X, ph.y,
+                                           ph.x + ph.w - UPD_DEVP_TEXT_X,
+                                           ph.h),
+                             UI_HELP_AT_RIGHT);
     }
     (void)ui_help_add(p, TR(UPD_DEVS_BACK), TX_HG_UPD_DEVS_BACK,
                       upd_dev_back_rect());

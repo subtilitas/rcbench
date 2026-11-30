@@ -32,6 +32,7 @@ rcbench/
     sense/                INA228 and INA3221 current monitor drivers
     fwupdate/             panel firmware image check · upload staging · installer · IOmcu update slots and BUY
     devupd/               the wireless devices' update on the panel: the transfer engine and its Bluetooth LE client
+    prnfiles/             the release's label printer files bundle: its strict reader and the card files it writes
     webaccess/            Wi-Fi session · card listing and ZIP stream · the page · mDNS
     clock/                wall clock rules: real date or not · file stamps · time zones · the NTP request
     text/                 the interface's words, every language in one table (header only)
@@ -109,7 +110,7 @@ in a pico-sdk build only. Includes are flat: `#include "gfx.h"`.
 | `escwire` · `openyge` | yes | yes | yes |
 | `witmotion` | yes | | yes |
 | `hc05` · `dial` | | | yes |
-| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` | yes | | yes |
+| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |
 
 ## Toolchains
 

@@ -159,3 +159,41 @@ SENT.
 | E13 | a field past its answer's min | E28 | over 8 answers, 24 fields, 12 errors or 24 steps |
 | E14 | an unknown template, field or variable | E29 | a name with a character outside its set |
 | E15 | a job's step unknown, twice, or the data step misplaced | E30 | a table over its capacity |
+
+## Release bundle
+
+Each release carries every file here in one text asset,
+`rcbench-printers-vX.Y.Z.txt`, signed with the release key as the
+firmware images are (`tools/sign_images.sh`, [SECURITY.md](../../SECURITY.md)).
+`tools/printer_files.py --bundle OUT --version vX.Y.Z FILE...` writes it;
+`--check-bundle --version vX.Y.Z BUNDLE` reads it by the panel's rules
+(`prnb_read()` in [shared/prnfiles](../../shared/prnfiles/include/prn_bundle.h)).
+
+```
+rcbench printers, bundle 1, release v0.24.0
+file supvan-t50m-pro 1 4089 <SHA-256 of the file, 64 lower-case hex digits>
+begin supvan-t50m-pro
+<the file's bytes, ending in LF>
+end-file
+end-bundle
+```
+
+| Limit | Value |
+|---|---|
+| bundle | 1 to 65,536B |
+| files | 1 to 16, in the order of their ids' bytes |
+| a line of the bundle's own | at most 127B of 0x20 to 0x7E, ending in LF alone |
+| `file` line | id of `a-z`, `0-9`, `-` up to 23 characters; version 1 to 65535; size 1 to 8,192B; SHA-256 |
+| block | exactly the size's bytes, ending in LF, then `end-file` |
+| after `end-bundle` | nothing |
+
+| Code | Cause | Code | Cause |
+|---|---|---|---|
+| B01 | empty, or over 65,536B | B08 | a block out of its form |
+| B02 | not a bundle header of form 1 | B09 | a file's SHA-256 differs from its line |
+| B03 | another release than the panel's | B10 | the reader refuses a file (its E code and line) |
+| B04 | a `file` line out of its form | B11 | a file's `version` differs from its line |
+| B05 | no `file` line, or over 16 | B12 | no `end-bundle`, or bytes after it |
+| B06 | an id on two `file` lines | B13 | no signature |
+| B07 | no `begin` with the next file's id | B14 | a signature that does not verify |
+
