@@ -381,18 +381,19 @@ void wireless_printer_roll_of(uint8_t *w_mm, uint8_t *h_mm)
     *h_mm = ok ? (uint8_t)h : 0u;
 }
 
-/** @brief Roll's value: the roll read, the roll picked, NO LABEL, or --.
+/** @brief Roll's value: the roll picked of a file of fixed rolls, the
+ *         roll read, NO LABEL, or --.
  *  @param out The text. @param n Its size. */
 static void roll_value(char *out, size_t n)
 {
     const print_view_t *v = print_ctl_view();
-    if (v->w_mm != 0u && v->h_mm != 0u) {
-        snprintf(out, n, TR(PRN_ROLL), (unsigned)v->w_mm, (unsigned)v->h_mm,
-                 (unsigned)v->gap_mm);
-    } else if (v->roll_fixed && v->roll_pick < v->nroll) {
+    if (v->roll_fixed && v->roll_pick < v->nroll) {
         const prn_roll_t *r = &v->rolls[v->roll_pick];
         snprintf(out, n, TR(PRN_ROLL), (unsigned)r->w, (unsigned)r->h,
                  (unsigned)r->gap);
+    } else if (v->w_mm != 0u && v->h_mm != 0u) {
+        snprintf(out, n, TR(PRN_ROLL), (unsigned)v->w_mm, (unsigned)v->h_mm,
+                 (unsigned)v->gap_mm);
     } else if (v->phase == PRINT_FAILED && v->err == PRINT_ERR_NO_LABEL) {
         snprintf(out, n, "%s", TR(PRINT_ERR_NO_LABEL));
     } else {

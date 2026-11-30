@@ -14,7 +14,8 @@
  *   a driver change asked.
  * - The frame task: panel_prnfiles_rescan(), panel_prnfiles_driver(),
  *   panel_prnfiles_frame().
- * - The `blec` task: panel_prnfiles_blec(), panel_prnfiles_scan().
+ * - The `blec` task: panel_prnfiles_blec(), panel_prnfiles_pending(),
+ *   panel_prnfiles_scan().
  *
  * SPDX-License-Identifier: MIT
  */
@@ -61,6 +62,14 @@ void panel_prnfiles_frame(void);
  * @param now The clock.
  */
 void panel_prnfiles_blec(print_ctl_t *c, uint32_t now);
+
+/**
+ * @brief A driver asked and not yet handed to the controller: a label,
+ *        test label or query taken meanwhile waits for it
+ *        (print_ctl_drv_wait()).  false before the start.
+ * @return true while one is on its way.
+ */
+bool panel_prnfiles_pending(void);
 
 /**
  * @brief The `blec` task, before a scan request: the index the scan

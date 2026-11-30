@@ -28,6 +28,8 @@
  *   print_ctl_driver() takes another spec between requests, and
  *   print_ctl_no_driver() leaves none: every label, test label and query
  *   then ends at once with NO PRINTER FILE and no Bluetooth action.
+ *   A request taken while print_ctl_drv_wait() says another driver is on
+ *   its way waits for it.
  * - A file of `roll source fixed` takes the roll print_ctl_roll() picked
  *   (`prn_roll`), the file's first by default, in place of a roll read.
  * - The printer is bound by its address (SETUP's `prn_ble`); the link is
@@ -288,6 +290,9 @@ typedef struct {
                                    driver's match lines (files) */
     uint8_t      roll_w;     /**< the roll picked, `roll source fixed` */
     uint8_t      roll_h;     /**< its height */
+    bool         drv_wait;   /**< another driver is on its way */
+    bool         held_on;    /**< a request waits for that driver */
+    print_req_t  held;       /**< that request */
     uint32_t     t_now;      /**< the clock at the last poll */
     /* the heap block and its parts */
     uint8_t     *blk;        /**< the block, NULL none */
@@ -345,6 +350,18 @@ bool print_ctl_driver(print_ctl_t *c, const prn_spec_t *s, uint32_t now_ms);
 bool print_ctl_no_driver(print_ctl_t *c, uint32_t now_ms);
 
 /**
+ * @brief Another driver is on its way (a BIND to a printer of another
+ *        file): a label, test label or query taken meanwhile waits, its
+ *        view reads CONNECTING, and it starts at the first
+ *        print_ctl_poll() after the wait ends, with the driver then in
+ *        force.  An abort ends the waiting request.  Nothing waits on the
+ *        controller's task.
+ * @param c    The controller.
+ * @param wait true while the driver is on its way.
+ */
+void print_ctl_drv_wait(print_ctl_t *c, bool wait);
+
+/**
  * @brief The printer files a scan matches against (prn_index_match()):
  *        a device is listed as the file of the highest score, and its
  *        view row names that file.  The index is kept by pointer and read
@@ -357,8 +374,9 @@ void print_ctl_index(print_ctl_t *c, const prn_index_t *x);
 
 /**
  * @brief The roll picked for a file of `roll source fixed`: the file's
- *        roll of that width and height, else its first.  A file that reads
- *        its roll from the printer ignores it.
+ *        roll of that width and height, else its first.  A new pick drops
+ *        the roll read, so the view shows no roll until the next job.  A
+ *        file that reads its roll from the printer ignores it.
  * @param c    The controller.
  * @param w_mm Its width, 0 the file's first roll.
  * @param h_mm Its height.

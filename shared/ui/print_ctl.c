@@ -262,6 +262,13 @@ bool print_ctl_driver(print_ctl_t *c, const prn_spec_t *s, uint32_t now_ms)
     return true;
 }
 
+void print_ctl_drv_wait(print_ctl_t *c, bool wait)
+{
+    if (c != NULL) {
+        c->drv_wait = wait;
+    }
+}
+
 bool print_ctl_no_driver(print_ctl_t *c, uint32_t now_ms)
 {
     if (c == NULL || in_work(c->phase) || c->scan_due || c->scan_on) {
@@ -307,6 +314,11 @@ void print_ctl_roll(print_ctl_t *c, uint8_t w_mm, uint8_t h_mm)
     }
     c->roll_w = w_mm;
     c->roll_h = h_mm;
+    if (c->spec_ok && c->spec.roll_fixed) {
+        /* The roll read was the last pick's: the next job states it. */
+        c->roll_known = false;
+        memset(&c->roll, 0, sizeof(c->roll));
+    }
     ++c->rev;
 }
 
@@ -426,8 +438,8 @@ static void scan_go(print_ctl_t *c, uint32_t now_ms)
  */
 static bool scan_ask(print_ctl_t *c, uint32_t now_ms)
 {
-    if (in_work(c->phase) || c->scan_due || c->scan_on || c->armed
-        || c->update || c->radio == IMU_RADIO_NO_LINK) {
+    if (in_work(c->phase) || c->held_on || c->scan_due || c->scan_on
+        || c->armed || c->update || c->radio == IMU_RADIO_NO_LINK) {
         ++c->scan_refused;
         ++c->rev;
         return false;
@@ -513,6 +525,11 @@ bool print_ctl_request(print_ctl_t *c, const print_req_t *r,
         return scan_ask(c, now_ms);
     }
     if (r->kind == PRINT_REQ_ABORT) {
+        if (c->held_on) {
+            c->held_on = false;
+            finish(c, PRINT_ERR_ABORTED, now_ms);
+            return true;
+        }
         if (!in_work(c->phase)) {
             return false;
         }
@@ -523,7 +540,7 @@ bool print_ctl_request(print_ctl_t *c, const print_req_t *r,
         }
         return true;
     }
-    if (in_work(c->phase) || r->kind < PRINT_REQ_LABEL
+    if (in_work(c->phase) || c->held_on || r->kind < PRINT_REQ_LABEL
         || r->kind > PRINT_REQ_QUERY) {
         return false;
     }
@@ -534,6 +551,14 @@ bool print_ctl_request(print_ctl_t *c, const print_req_t *r,
     if (c->scan_due || c->scan_on) {
         /* The label wins: the scan ends with the list it has. */
         scan_end(c, false, now_ms);
+    }
+    if (c->drv_wait) {
+        /* The bound printer's driver is on its way: the request runs
+         * with it (print_ctl_poll()). */
+        c->held = *r;
+        c->held_on = true;
+        ++c->rev;
+        return true;
     }
     c->req = *r;
     c->req.id[sizeof(c->req.id) - 1u] = '\0';
@@ -977,6 +1002,12 @@ void print_ctl_poll(print_ctl_t *c, uint32_t now_ms)
         return;
     }
     c->t_now = now_ms;
+    if (c->held_on && !c->drv_wait) {
+        const print_req_t r = c->held;
+        c->held_on = false;
+        ++c->rev;
+        (void)print_ctl_request(c, &r, now_ms);
+    }
     follow(c, now_ms);
     scan_follow(c, now_ms);
     if (c->phase == PRINT_CONNECTING) {
@@ -1015,15 +1046,16 @@ void print_ctl_poll(print_ctl_t *c, uint32_t now_ms)
 
 bool print_ctl_busy(const print_ctl_t *c)
 {
-    return c != NULL && (in_work(c->phase) || c->scan_due || c->scan_on);
+    return c != NULL && (in_work(c->phase) || c->held_on || c->scan_due
+                         || c->scan_on);
 }
 
 void print_ctl_view_of(const print_ctl_t *c, print_view_t *out)
 {
     memset(out, 0, sizeof(*out));
-    out->phase = c->phase;
+    out->phase = c->held_on ? (uint8_t)PRINT_CONNECTING : c->phase;
     out->err = c->err;
-    out->kind = c->req.kind;
+    out->kind = c->held_on ? c->held.kind : c->req.kind;
     out->frame = (uint8_t)c->job.frame;
     out->frames = (uint8_t)c->job.frames;
     out->bound = c->bound;

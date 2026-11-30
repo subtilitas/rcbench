@@ -154,11 +154,15 @@ void panel_print_blec_poll(uint32_t now)
             ESP_LOGI(TAG, "request: starting Bluetooth LE");
             panel_ble_start();
         }
+        /* Read after the request came: a BIND's driver asked before it
+         * is seen, and the request waits for it. */
+        print_ctl_drv_wait(&s_ctl, panel_prnfiles_pending());
         const bool took = print_ctl_request(&s_ctl, &m.req, now);
         ESP_LOGI(TAG, "request %u %s%s%s", (unsigned)m.req.kind,
                  took ? "taken" : "refused: a job or a scan runs",
                  m.req.id[0] != '\0' ? " " : "", m.req.id);
     }
+    print_ctl_drv_wait(&s_ctl, panel_prnfiles_pending());
     print_ctl_poll(&s_ctl, now);
     block_service(now);
     atomic_store(&s_busy, print_ctl_busy(&s_ctl));
