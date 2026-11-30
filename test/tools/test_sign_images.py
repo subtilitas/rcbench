@@ -79,12 +79,16 @@ def artifacts(root):
         "iomcu/rcbench-iomcu.bin": b"iomcu bin",
         "iomcu/rcbench-iomcu-install.uf2": b"UF2\nuf2 install",
         "c6/rcbench-c6-2.13.0.bin": b"\xe9c6",
+        "printers/rcbench-printers-v0.24.0.txt":
+            b"rcbench printers, bundle 1, release v0.24.0\n",
+        "printers/notes.txt": b"not a bundle",
     }
     for name, data in files.items():
         p = root / name
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(data)
-    return sorted(n for n in files if not n.endswith(".elf"))
+    return sorted(n for n in files
+                  if not n.endswith((".elf", "notes.txt")))
 
 
 def package(root, dist):
@@ -104,6 +108,9 @@ def package(root, dist):
                     dist / name.replace("panel", "panel-p4-v0.24.0", 1))
     for name in ("rcbench-c6-2.13.0.bin", "rcbench-c6-2.13.0.bin.sig"):
         shutil.copy(root / "c6" / name, dist / name)
+    for name in ("rcbench-printers-v0.24.0.txt",
+                 "rcbench-printers-v0.24.0.txt.sig"):
+        shutil.copy(root / "printers" / name, dist / name)
 
 
 @pytest.fixture
@@ -116,13 +123,14 @@ def release(tmp_path):
     tmp.mkdir()
     done = run("sign", str(root), key=prv, tmp=tmp)
     assert done.returncode == 0, done.stderr
-    assert "signed 5 images" in done.stdout
+    assert "signed 6 images" in done.stdout
     # No key file is left behind.
     assert list(tmp.iterdir()) == []
     for name in images:
         sig = (root / (name + ".sig")).read_bytes()
         assert 8 <= len(sig) <= 72 and sig[0] == 0x30
     assert not (root / "panel" / "rcbench-panel.elf.sig").exists()
+    assert not (root / "printers" / "notes.txt.sig").exists()
     dist = tmp_path / "dist"
     package(root, dist)
     return tmp_path, pub, root, dist
@@ -133,8 +141,9 @@ def test_a_release_signed_with_the_key_verifies(release):
     _, pub, _, dist = release
     done = run("verify", str(pub), str(dist))
     assert done.returncode == 0, done.stdout
-    # Two in each archive, two beside them.
-    assert "6 images signed" in done.stdout
+    # Two in each archive, three beside them.
+    assert "7 images signed" in done.stdout
+    assert "ok rcbench-printers-v0.24.0.txt" in done.stdout
     assert "ok rcbench-iomcu-v0.24.0.zip:rcbench-iomcu-install.uf2" \
         in done.stdout
 
@@ -183,6 +192,23 @@ def test_a_changed_image_fails(release):
     done = run("verify", str(pub), str(dist))
     assert done.returncode == 1
     assert "signature of rcbench-c6-2.13.0.bin does not verify" in done.stdout
+
+
+def test_the_printer_bundle_needs_its_signature_and_its_bytes(release):
+    """The printer files bundle fails without its .sig or once changed."""
+    _, pub, root, dist = release
+    bundle = dist / "rcbench-printers-v0.24.0.txt"
+    (dist / "rcbench-printers-v0.24.0.txt.sig").unlink()
+    done = run("verify", str(pub), str(dist))
+    assert done.returncode == 1
+    assert "rcbench-printers-v0.24.0.txt has no signature" in done.stdout
+    shutil.copy(root / "printers" / "rcbench-printers-v0.24.0.txt.sig",
+                dist / "rcbench-printers-v0.24.0.txt.sig")
+    bundle.write_bytes(bundle.read_bytes() + b"end-bundle\n")
+    done = run("verify", str(pub), str(dist))
+    assert done.returncode == 1
+    assert "signature of rcbench-printers-v0.24.0.txt does not verify" \
+        in done.stdout
 
 
 def test_signing_without_a_key_fails_and_signs_nothing(tmp_path):

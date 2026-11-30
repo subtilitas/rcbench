@@ -435,8 +435,25 @@ jobs:
           python3 tools/c6_image.py device node-display \
             "$(ls artifacts/node/rcbench-node-display-[0-9]*.bin)"
 
+      # The printer files of the release in one text asset beside the
+      # images (tools/printer_bundle.py): the panel's PRINTER FILES row
+      # fetches it and takes it only with a signature that verifies
+      # (shared/prnfiles).  Two assets, the file and its .sig, about 3.4kB
+      # of the /releases answer the panels read (FW_REL_API_MAX).
+      - name: Bundle the printer files
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          mkdir -p artifacts/printers
+          python3 tools/printer_files.py \
+            --bundle "artifacts/printers/rcbench-printers-$TAG.txt" \
+            --version "$TAG" protocols/printers/*.prn
+          python3 tools/printer_files.py --check-bundle --version "$TAG" \
+            "artifacts/printers/rcbench-printers-$TAG.txt"
+
       # One loop over every image the build jobs handed over, *.bin and
-      # *.uf2 at any depth: a new image is signed without a change here.
+      # *.uf2 at any depth, and the printer files' bundle: a new image is
+      # signed without a change here.
       # The key reaches the script through the environment and lives in a
       # file made under umask 077 and removed on exit; an empty secret
       # fails the step before anything is signed.
@@ -506,9 +523,14 @@ jobs:
              artifacts/dial/rcbench-dial-merged-*.bin dist/
           cp artifacts/dial/rcbench-dial-[0-9]*.bin.sig \
              artifacts/dial/rcbench-dial-merged-*.bin.sig dist/
+          # The printer files' bundle and its signature: the file a panel
+          # fetches on PRINTER FILES (shared/prnfiles/include/prn_bundle.h).
+          cp artifacts/printers/rcbench-printers-*.txt \
+             artifacts/printers/rcbench-printers-*.txt.sig dist/
           # The signatures are assets of their own and not in SHA256SUMS:
-          # the panel reads its image's line there (fw_release.c).
-          (cd dist && sha256sum ./*.zip ./*.bin > SHA256SUMS)
+          # the panel reads its image's line there (fw_release.c), and the
+          # bundle's.
+          (cd dist && sha256sum ./*.zip ./*.bin ./*.txt > SHA256SUMS)
           ls -l dist
 
       # What is published, checked as published: every image beside the
@@ -578,7 +600,7 @@ jobs:
           }
           trap cleanup EXIT
 
-          assets=(dist/*.zip dist/*.bin dist/*.sig dist/SHA256SUMS)
+          assets=(dist/*.zip dist/*.bin dist/*.txt dist/*.sig dist/SHA256SUMS)
 
           # A testing release is a pre-release and never the latest; a
           # stable release is a full release.  The draft carries the

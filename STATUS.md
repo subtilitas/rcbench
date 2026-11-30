@@ -1973,6 +1973,20 @@ do not compile, 4 survive. The 4 change the condition that leaves `{ck:svpage}` 
 `prn_page_fill()`. No file the reader takes can tell them apart: an svpage token is
 never a length token, and the checksum of that kind is 0, the bytes the skip leaves.
 
+A release carries the files of record as one signed bundle,
+`rcbench-printers-vX.Y.Z.txt` (`tools/printer_files.py --bundle`, read
+back by `--check-bundle` in CI and at the tag). `shared/prnfiles` takes a
+bundle only with a signature that verifies, reads it strictly with codes
+B01 to B14 and a line, and writes a file to the card through `<id>.NEW`
+and a rename only over no file or a lower version; a card file of the
+same or a higher version, and one the reader refuses, stay
+(`test_prn_bundle`: every refusal, the 16-file and 65,536B limits, each
+row of the version rule, a failed write or rename leaving the old file).
+The C and the Python reader agree on 800 changed bundles
+(`prn_bundle_parity`). The download goes by the device images' DEVICE job
+(`test_wa_fetch_dev`); the PRINTER FILES row on UPDATES' devices' page is
+`test_upd_prn`. The fetch on the station is step H-P3.
+
 ## The tree
 
 Directories only. `git ls-files <directory>` lists the files of one.
@@ -2024,7 +2038,7 @@ rcbench/
 | `escwire` · `openyge` | yes | yes | yes |
 | `witmotion` | yes | | yes |
 | `hc05` · `dial` | | | yes |
-| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` | yes | | yes |
+| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |
 
 Each module carries one `CMakeLists.txt` that registers an IDF component under
 `ESP_PLATFORM` and a static library otherwise. The panel sets
@@ -2058,7 +2072,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 724 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 726 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,

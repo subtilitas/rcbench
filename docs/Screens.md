@@ -8359,11 +8359,12 @@ runs the button reads that row's label.
 ![The WIRELESS DEVICES entry while the Dial asks for its press](img/updates-dial.png)
 
 The page covers SINGLE UPDATES. It holds one row per device, at body
-y 24, 128 and 232: DIAL FIRMWARE, POWER NODE FIRMWARE (DISPLAY NODE
+y 24, 104 and 184: DIAL FIRMWARE, POWER NODE FIRMWARE (DISPLAY NODE
 FIRMWARE while the bound power node is the display node) and BALANCE NODE
-FIRMWARE. Each row's heading and line take 496px from x 16, its hold
-480 x 56px from x 528. A note under the rows says how a device accepts an
-update. `BACK` in the footer's right slot and the home tag close the page
+FIRMWARE, and under them at y 264 the PRINTER FILES row
+([Printer files](#printer-files)). Each row's heading and line take 496px
+from x 16, its hold 480 x 56px from x 528. A note under the rows says how
+a device accepts an update. `BACK` in the footer's right slot and the home tag close the page
 and show SINGLE UPDATES again; leaving UPDATES closes both. One update runs at a time: while one
 runs, the other rows' holds are grey.
 
@@ -8378,8 +8379,61 @@ runs, the other rows' holds are grey.
 | `HOLD 2s TO UPDATE THE BALANCE NODE` | Fetches the balance node's image of the release and sends it to the bound balance node. |
 | `HOLD 2s TO REINSTALL THE BALANCE NODE` | The same, while the node reports the release's version. |
 | `HOLD 2s TO UPDATE FROM THE SD CARD` | On any of the rows above, after a failed download or without a home network: reads the image from the SD card ([Device images](#device-images)). |
+| `HOLD 2s TO FETCH PRINTER FILES` | Fetches the label printer files of the release the panel runs and writes them to the SD card ([Printer files](#printer-files)). |
 | `CANCEL UPDATE` | In the footer's middle slot while an update runs; a plain tap. Before END it ends the update: the device drops what it took and keeps its firmware, and the band reads `<device> update stopped: canceled on UPDATES. Previous firmware is running.` From END on the device installs whatever comes: the key is grey, a tap puts `The device installs the update and cannot stop now. Its result follows.` in the band, and the result follows as without the tap. |
 | `BACK` | Closes the page: SINGLE UPDATES shows again. |
+
+### Printer files
+
+The PRINTER FILES row fetches the label printer files of the release the
+panel runs: one signed text asset, `rcbench-printers-vX.Y.Z.txt`, that
+holds every file of `protocols/printers/`. Its line reads
+`Release 0.24.0, to BENCH/PRINTER/CONF.`; after a fetch
+`0.24.0: 2 written, 1 kept, 0 failed.`, in the warning colour while a
+file failed. The fetch takes the device images' download path
+([Device images](#device-images)): the home network, `SHA256SUMS`, the
+file of at most 65,536B and its `.sig`. The hold reads `DOWNLOADING 43%`,
+then `CHECKING THE FILES`; it is grey then, and while another update or
+image is on its way. A download needs what a device image's needs: a home
+network, the bench SAFE, no log run, no other update. A fetch also needs
+the SD card.
+
+Only a bundle whose signature verifies under the rcbench release key is
+read, whatever `RCBENCH_SIGN_ENFORCE` says ([SECURITY.md](../SECURITY.md)).
+Every file in it passes the printer file reader before the first one is
+written. A file goes to `BENCH/PRINTER/CONF/<id>.prn` through `<id>.NEW`
+and a rename, and only when the card holds no file of that id or one of a
+lower `version`. A card file of the same or a higher version stays; a
+card file the reader refuses stays too, so a file being edited is not
+replaced. Files of other ids stay. A second fetch of the same release
+writes nothing.
+
+A fetch that writes nothing shows its code on the row's line and the band
+says `Printer files: nothing written (B13): not signed by the release
+key`:
+
+| Code | Cause |
+| --- | --- |
+| `Dnn` | the download ended without the file: `nn` is the job's end, its words those of UPDATES' download |
+| `S01` | no SD card, or the folder could not be made |
+| `B01` | the bundle is empty or over 65,536B |
+| `B02` | not a bundle of form 1 |
+| `B03` | the bundle names another release |
+| `B04` | a `file` line out of its form |
+| `B05` | no file, or over 16 files |
+| `B06` | an id on two `file` lines |
+| `B07` | a `begin` line missing or out of order |
+| `B08` | a file's block out of its form |
+| `B09` | a file's SHA-256 differs from its line |
+| `B10` | the printer file reader refuses a file: its id, `E07 LINE 12` |
+| `B11` | a file's `version` differs from its line |
+| `B12` | no `end-bundle`, or bytes after it |
+| `B13` | the release has no signature for the bundle |
+| `B14` | the signature does not match the release key |
+
+The card's part runs on the task `prnfetch`
+([Performance: Stacks](Performance.md#stacks)). No output changes state for
+a fetch.
 
 ### The Dial
 

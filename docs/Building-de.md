@@ -32,6 +32,7 @@ rcbench/
     sense/                Treiber für die Strommonitore INA228 und INA3221
     fwupdate/             Prüfung des Panel-Firmware-Images · Upload-Puffer · Installer · Update-Slots und BUY des IOmcu
     devupd/               das Update der Funkgeräte auf dem Panel: die Übertragung und ihr Bluetooth-LE-Client
+    prnfiles/             das Paket der Druckerdateien eines Release: sein strenger Leser und die Kartendateien, die es schreibt
     webaccess/            WLAN-Sitzung · Kartenliste und ZIP-Strom · die Seite · mDNS
     clock/                Regeln der Uhr: echtes Datum oder nicht · Zeitstempel · Zeitzonen · die NTP-Anfrage
     text/                 die Wörter der Oberfläche, alle Sprachen in einer Tabelle (nur Header)
@@ -109,7 +110,7 @@ als INTERFACE-Bibliothek `rcbench_<modul>_rp2350`. Includes sind flach:
 | `escwire` · `openyge` | ja | ja | ja |
 | `witmotion` | ja | | ja |
 | `hc05` · `dial` | | | ja |
-| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` | ja | | ja |
+| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | ja | | ja |
 
 ## Toolchains
 

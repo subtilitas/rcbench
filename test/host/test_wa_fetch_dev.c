@@ -22,6 +22,7 @@
 
 #include "fw_fixture.h"
 #include "fw_sha256.h"
+#include "prn_bundle.h"
 #include "wa_fetch.h"
 
 #define SLOT 4063232u
@@ -671,6 +672,60 @@ TEST_CASE(a_broken_connection_on_the_sig_ends_the_job)
     CHECK_EQ(out.bytes, 0u);
 }
 
+/* The printer files' bundle (prn_bundle.h): its name of release 0.23.16
+ * found among the SHA256SUMS lines of a release that also lists images,
+ * fetched into a slot of PRNB_BYTES_MAX, its .sig beside it; a byte over
+ * the slot is refused before a buffer is taken. */
+TEST_CASE(the_printer_bundle_downloads_by_its_name_into_its_slot)
+{
+    char name[PRNB_NAME_MAX];
+    CHECK(prnb_asset_name(V16, name, sizeof(name)));
+    static const char k_body[] = "rcbench printers, bundle 1, release "
+                                 "v0.23.16\nend-bundle\n";
+    const uint32_t n = (uint32_t)(sizeof(k_body) - 1u);
+    uint8_t h[FW_SHA256_BYTES];
+    fw_sha256(k_body, n, h);
+    char hex[2u * FW_SHA256_BYTES + 1u];
+    for (unsigned i = 0; i < FW_SHA256_BYTES; ++i) {
+        snprintf(hex + 2u * i, 3u, "%02x", h[i]);
+    }
+    snprintf(g_sums_text, sizeof(g_sums_text),
+             "%064u  ./" NAME "\n%s  ./%s\n", 0u, hex, name);
+    fresh(0u);
+    answer(to_asset());
+    answer(sums_body());
+    answer(to_asset());
+    answer((answer_t){ .status = 200, .length = n,
+                       .body = (const uint8_t *)k_body, .body_n = n });
+    answer(to_asset());
+    answer(sig_body(FW_SIG_MIN));
+    g_verdict = FW_SIG_OK;
+    wa_run_t r = run_for(0u, WA_FETCH_DOWNLOAD_MS);
+    r.slot = PRNB_BYTES_MAX;
+    r.name = name;
+    r.up = NULL;
+    r.verify = f_verify;
+    wa_fetch_res_t out;
+    wa_run_device(&r, V16, &out);
+    CHECK_EQ(out.got, WA_GOT_STAGED);
+    CHECK_EQ(out.bytes, n);
+    CHECK_EQ(out.sig, FW_SIG_OK);
+    CHECK_EQ(memcmp(out.buf, k_body, n), 0);
+    CHECK_STR_EQ(g.urls[2], FW_REL_DL_PREFIX
+                 "v0.23.16/rcbench-printers-v0.23.16.txt");
+    CHECK_STR_EQ(g.urls[4], FW_REL_DL_PREFIX
+                 "v0.23.16/rcbench-printers-v0.23.16.txt.sig");
+    /* One byte over the slot. */
+    fresh(0u);
+    answer(sums_body());
+    answer((answer_t){ .status = 200,
+                       .length = (int64_t)PRNB_BYTES_MAX + 1 });
+    wa_run_device(&r, V16, &out);
+    CHECK_EQ(out.got, WA_GOT_UNEXPECTED);
+    CHECK_EQ(out.rel, FW_REL_TOO_BIG);
+    CHECK_EQ(g.alloc_bytes, 0u);
+}
+
 int main(void)
 {
     g_img = malloc(SLOT);
@@ -693,6 +748,7 @@ int main(void)
     RUN(a_devices_file_carries_the_verdict_on_its_sig);
     RUN(a_missing_or_misshapen_sig_leaves_the_file_unsigned);
     RUN(a_broken_connection_on_the_sig_ends_the_job);
+    RUN(the_printer_bundle_downloads_by_its_name_into_its_slot);
     free(g.alloc_buf);
     free(g_img);
     return test_summary("wa_fetch_dev");

@@ -1,0 +1,31 @@
+/**
+ * @file panel_prnfetch.h
+ * @brief PRINTER FILES on UPDATES' devices' page: the release's signed
+ *        bundle of label printer files fetched through wifi_access's
+ *        DEVICE job and written to the SD card (shared/prnfiles).
+ *
+ * The row's hold starts the fetch: a DEVICE job for
+ * `rcbench-printers-vX.Y.Z.txt` of the release the panel runs, at most
+ * PRNB_BYTES_MAX bytes, with its `.sig` verified under the pinned release
+ * key.  The gate is a device image's (upd_dev_gate()): refused while
+ * ARMED, while a log run is open or another update runs.  The card's part
+ * runs on the task `prnfetch`, made for the one job and gone after it:
+ * prnb_take() with the card folder CARD_PRINTER_CONF, then the printer
+ * files are read again.  The row shows the result; the band says it once.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <stdbool.h>
+
+/**
+ * @brief Once a frame: the row's view, its hold, the download's end and
+ *        the card's job.
+ * @param armed ARMED, an arm waiting or an ARM queued
+ */
+void prnfetch_service(bool armed);
+
+/** @brief Whether a fetch runs. @return true from the hold to the card's
+ *         end */
+bool panel_prnfetch_busy(void);

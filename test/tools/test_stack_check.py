@@ -497,20 +497,22 @@ def io_given(path, struct):
     return dict(re.findall(r"\.(\w+)\s*=\s*(\w+)", inits[0]))
 
 
-def io_table_holds(table, header, struct, source, panel):
+def io_table_holds(table, header, struct, source, panel, home=None):
     """A table of callbacks names the fields of @p struct that @p source calls.
 
     A table of callbacks names, over its callers, the panel function of
     every field of @p struct that @p source calls, and every caller is a
     function of @p source.  A field left out is a FatFs chain on the runlog
-    task the graph does not follow.
+    task the graph does not follow.  @p home is the module's folder,
+    shared/logfile when None.
     """
-    text = (LOGFILE / "include" / header).read_text(encoding="utf-8")
+    home = LOGFILE if home is None else home
+    text = (home / "include" / header).read_text(encoding="utf-8")
     body = re.search(r"typedef struct \{(.*?)\} " + struct + ";", text,
                      re.S)
     assert body
     fields = set(re.findall(r"\(\*(\w+)\)\(", body.group(1)))
-    src = (LOGFILE / source).read_text(encoding="utf-8")
+    src = (home / source).read_text(encoding="utf-8")
     called = set(re.findall(r"\bio->(\w+)\(", src))
     assert called <= fields
     given = io_given(PANEL_MAIN / panel, struct)
@@ -545,6 +547,14 @@ def test_servo_look_calls_name_every_card_function_of_a_scans_look_up():
     """Servo look calls name every card function of a scan's look-up."""
     rest = io_table_holds(sc.SERVO_LOOK_CALLS, "servo_look.h",
                           "servo_look_io_t", "servo_look.c", "panel_servo.c")
+    assert rest == set()
+
+
+def test_prnb_calls_name_every_card_function_of_the_printer_files_fetch():
+    """Prnb calls name every card function of the printer files fetch."""
+    rest = io_table_holds(sc.PRNB_CALLS, "prn_bundle.h", "prnb_io_t",
+                          "prn_bundle_apply.c", "panel_prnfetch.c",
+                          home=sc.ROOT / "shared" / "prnfiles")
     assert rest == set()
 
 

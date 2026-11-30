@@ -41,6 +41,7 @@
 #include "panel_pnode.h"
 #include "panel_imu.h"
 #include "panel_print.h"
+#include "panel_prnfetch.h"
 #include "panel_main.h"
 #include "panel_perf.h"
 #include "panel_sbk.h"
@@ -876,6 +877,7 @@ void panel_frame_loop(void)
                     arm_any || supply_now || supplies_live_or_coming(),
                     stops_now, &cu);
         devimg_service(arm_any);
+        prnfetch_service(arm_any);
         c6_service(arm_any);
         const bool dev_known = panel_devupd_known();
         devupd_service(arm_any);

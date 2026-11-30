@@ -9044,10 +9044,11 @@ Beschriftung dieser Zeile.
 ![Der Eintrag FUNKGERÄTE, während das Dial nach seinem Druck fragt](img/de/updates-dial.png)
 
 Die Seite bedeckt EINZELNE UPDATES. Sie hat eine Zeile je Gerät, bei
-y 24, 128 und 232 im Körper: DIAL-FIRMWARE, LEISTUNGSKNOTEN-FIRMWARE
+y 24, 104 und 184 im Körper: DIAL-FIRMWARE, LEISTUNGSKNOTEN-FIRMWARE
 (ANZEIGEKNOTEN-FIRMWARE, solange der gebundene Leistungsknoten der
-Anzeigeknoten ist) und AUSWUCHTKNOTEN-FIRMWARE. Überschrift und Zeile nehmen 496px ab x 16 ein,
-das Halten 480 x 56px ab x 528. Ein Hinweis unter den Zeilen sagt, wie
+Anzeigeknoten ist) und AUSWUCHTKNOTEN-FIRMWARE, darunter bei y 264 die
+Zeile DRUCKERDATEIEN ([Druckerdateien](#druckerdateien)). Überschrift und
+Zeile nehmen 496px ab x 16 ein, das Halten 480 x 56px ab x 528. Ein Hinweis unter den Zeilen sagt, wie
 ein Gerät ein Update annimmt. `ZURÜCK` im rechten Platz der Fußleiste und
 das Home-Tag schließen die Seite und zeigen wieder EINZELNE UPDATES; das
 Verlassen von UPDATES schließt beide. Es läuft ein Update zur Zeit: Solange eines läuft, ist das
@@ -9064,8 +9065,63 @@ Halten der anderen Zeilen grau.
 | `2s HALTEN ZUM AUSWUCHTKNOTEN-UPDATE` | Holt das Image des Auswuchtknotens aus dem Release und sendet es an den gebundenen Auswuchtknoten. |
 | `2s HALTEN: AUSWUCHTKNOTEN NEU INSTALLIEREN` | Dasselbe, solange der Knoten die Version des Release meldet. |
 | `2s HALTEN: UPDATE VON DER SD-KARTE` | Auf jeder der Zeilen oben, nach einem fehlgeschlagenen Download oder ohne Heimnetz: liest das Image von der SD-Karte ([Geräte-Images](#geräte-images)). |
+| `2s HALTEN: DRUCKERDATEIEN LADEN` | Holt die Druckerdateien des Release, das das Panel ausführt, und schreibt sie auf die SD-Karte ([Druckerdateien](#druckerdateien)). |
 | `UPDATE ABBRECHEN` | Im mittleren Platz der Fußleiste, solange ein Update läuft; ein einfaches Tippen. Vor END beendet es das Update: Das Gerät verwirft, was es angenommen hat, und behält seine Firmware, und das Band zeigt `<Gerät>-Update abgebrochen: auf UPDATES abgebrochen. Vorherige Firmware läuft.` Ab END installiert das Gerät, was kommt: Die Taste ist grau, ein Tippen zeigt `Das Gerät installiert das Update und hält jetzt nicht an. Das Ergebnis folgt.` im Band, und das Ergebnis folgt wie ohne das Tippen. |
 | `ZURÜCK` | Schließt die Seite: EINZELNE UPDATES erscheint wieder. |
+
+### Druckerdateien
+
+Die Zeile DRUCKERDATEIEN holt die Dateien der Etikettendrucker des
+Release, das das Panel ausführt: ein signiertes Text-Asset,
+`rcbench-printers-vX.Y.Z.txt`, das jede Datei aus `protocols/printers/`
+enthält. Ihre Zeile lautet `Release 0.24.0, nach BENCH/PRINTER/CONF.`;
+nach einem Laden `0.24.0: 2 neu, 1 behalten, 0 Fehler.`, in der
+Warnfarbe, solange eine Datei fehlschlug. Das Laden nimmt den Download-Weg
+der Geräte-Images ([Geräte-Images](#geräte-images)): das Heimnetz,
+`SHA256SUMS`, die Datei mit höchstens 65.536B und ihre `.sig`. Das Halten
+zeigt `DOWNLOAD 43%`, dann `DATEIEN WERDEN GEPRÜFT`; es ist dann grau, und
+auch solange ein anderes Update oder Image unterwegs ist. Ein Download
+braucht, was der eines Geräte-Images braucht: ein Heimnetz, die Bank in
+SAFE, keinen Log-Lauf, kein anderes Update. Das Laden braucht zudem die
+SD-Karte.
+
+Nur ein Paket, dessen Signatur unter dem rcbench-Release-Schlüssel
+gültig ist, wird gelesen, was auch immer `RCBENCH_SIGN_ENFORCE` sagt
+([SECURITY.md](../SECURITY.md)). Jede Datei darin besteht den Leser der
+Druckerdateien, bevor die erste geschrieben wird. Eine Datei kommt über
+`<id>.NEW` und ein Umbenennen nach `BENCH/PRINTER/CONF/<id>.prn`, und nur
+dann, wenn die Karte keine Datei dieser id oder eine mit kleinerer
+`version` hat. Eine Kartendatei gleicher oder höherer Version bleibt; eine
+Kartendatei, die der Leser ablehnt, bleibt auch, damit eine Datei in
+Bearbeitung nicht ersetzt wird. Dateien anderer ids bleiben. Ein zweites
+Laden desselben Release schreibt nichts.
+
+Ein Laden, das nichts schreibt, zeigt seinen Code in der Zeile, und das
+Band sagt `Druckerdateien: nichts geschrieben (B13): nicht vom
+Release-Schlüssel signiert`:
+
+| Code | Ursache |
+| --- | --- |
+| `Dnn` | der Download endete ohne die Datei: `nn` ist das Ende des Jobs, seine Worte die des Downloads auf UPDATES |
+| `S01` | keine SD-Karte, oder der Ordner ließ sich nicht anlegen |
+| `B01` | das Paket ist leer oder über 65.536B |
+| `B02` | kein Paket der Form 1 |
+| `B03` | das Paket nennt ein anderes Release |
+| `B04` | eine `file`-Zeile außer ihrer Form |
+| `B05` | keine Datei oder über 16 Dateien |
+| `B06` | eine id auf zwei `file`-Zeilen |
+| `B07` | eine `begin`-Zeile fehlt oder steht außer der Reihe |
+| `B08` | der Block einer Datei außer seiner Form |
+| `B09` | SHA-256 einer Datei weicht von ihrer Zeile ab |
+| `B10` | der Leser der Druckerdateien lehnt eine Datei ab: ihre id, `E07 LINE 12` |
+| `B11` | die `version` einer Datei weicht von ihrer Zeile ab |
+| `B12` | kein `end-bundle`, oder Bytes danach |
+| `B13` | das Release hat keine Signatur für das Paket |
+| `B14` | die Signatur passt nicht zum Release-Schlüssel |
+
+Der Teil auf der Karte läuft auf der Task `prnfetch`
+([Leistung: Stacks](Performance-de.md#stacks)). Kein Ausgang ändert für ein
+Laden seinen Zustand.
 
 ### Das Dial
 

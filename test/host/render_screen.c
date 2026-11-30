@@ -35,6 +35,7 @@
 #include "ui_textkey.h"
 #include "upd_c6.h"
 #include "upd_dev.h"
+#include "upd_prn.h"
 #include "upd_screen.h"
 #include "wifi_screen.h"
 #include "wifi_spots.h"
@@ -3090,6 +3091,17 @@ static void pose_upd(const char *view)
     for (int i = 0; i < UPD_DEV_COUNT; ++i) {
         upd_dev_set((upd_dev_id_t)i, &dv[i]);
     }
+    /* PRINTER FILES: the release's files fetched once, one written. */
+    upd_prn_view_t pv = { .rel = dv[UPD_DEV_DIAL].carried };
+    for (int i = 0; i < UPD_DEV_COUNT; ++i) {
+        /* A device's update holds the fetch, as on the panel. */
+        pv.other = pv.other || dv[i].row == DEVUPD_ROW_UPDATING;
+    }
+    if (strcmp(view, "updates-devices") == 0) {
+        pv.phase = UPD_PRN_DONE;
+        pv.written = 1u;
+    }
+    upd_prn_set(&pv);
     if (strcmp(view, "updates-settings") == 0) {
         /* The footer's SETTINGS: the list of the reminder and RELEASES. */
         const gfx_rect_t r = ui_footer_rect(UI_FOOTER_SETTINGS);

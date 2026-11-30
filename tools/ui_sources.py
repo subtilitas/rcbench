@@ -239,6 +239,7 @@ SOURCES = [
     "shared/ui/upd_settings.c",
     "shared/ui/upd_c6.c",
     "shared/ui/upd_dev.c",
+    "shared/ui/upd_prn.c",
     "shared/ui/upd_fetch.c",
     "shared/ui/upd_wizard.c",
     "shared/ui/upd_run.c",

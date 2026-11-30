@@ -18,6 +18,7 @@
 #include "ui_theme.h"
 #include "ui_widgets.h"
 #include "upd_c6.h"
+#include "upd_prn.h"
 #include "upd_screen.h"
 
 /** @brief The rows' face: UPDATES' buttons and the IOmcu section's. */
@@ -41,8 +42,8 @@ _Static_assert(UPD_DEVP_TEXT_X + UPD_DEVP_TEXT_W + 16 <= UPD_DEVP_HOLD_X,
 _Static_assert(UPD_DEVP_HOLD_X + UPD_DEVP_HOLD_W <= UI_PANEL_W - UI_MARGIN,
                "the holds keep the margin");
 _Static_assert(UPD_DEVP_Y0 + (UPD_DEV_COUNT - 1) * UPD_DEVP_PITCH
-                   + UPD_DEV_BTN_H + 24 <= UPD_DEVP_NOTE_Y,
-               "the last row ends 24px over the note");
+                   + UPD_DEV_BTN_H + 24 <= UPD_PRN_Y,
+               "the last device row ends 24px over PRINTER FILES");
 _Static_assert(UPD_DEVP_NOTE_Y + 2 * NOTE_PITCH + 24 <= UI_FOOTER_FLOOR,
                "three lines of the note end over the footer");
 
@@ -412,7 +413,7 @@ void upd_dev_entry_label(char *out, size_t n)
 
 bool upd_dev_pressed(void)
 {
-    if (s_entry.have || s_back.have || s_cancel.have) {
+    if (s_entry.have || s_back.have || s_cancel.have || upd_prn_pressed()) {
         return true;
     }
     for (unsigned i = 0; i < UPD_DEV_COUNT; ++i) {
@@ -533,6 +534,9 @@ static void page_event(const touch_event_t *evt)
             return;
         }
     }
+    if (upd_prn_event(evt, upd_dev_pressed() && !upd_prn_pressed())) {
+        return;
+    }
     if (running_row() < UPD_DEV_COUNT || s_cancel.have) {
         const bool other = upd_dev_pressed() && !s_cancel.have;
         const int got = tap_event(&s_cancel, upd_dev_cancel_rect(), evt,
@@ -572,7 +576,7 @@ bool upd_dev_event(const touch_event_t *evt, bool other)
 
 bool upd_dev_tick(float dt_s)
 {
-    bool moving = false;
+    bool moving = upd_prn_tick(dt_s);
     for (unsigned i = 0; i < UPD_DEV_COUNT; ++i) {
         dev_state_t *r = &s_rows[i];
         moving = moving || r->p.hold.down || r->p.hold.flash_ms > 0;
@@ -588,6 +592,9 @@ bool upd_dev_tick(float dt_s)
 
 bool upd_dev_flashing(void)
 {
+    if (upd_prn_flashing()) {
+        return true;
+    }
     for (unsigned i = 0; i < UPD_DEV_COUNT; ++i) {
         if (s_rows[i].p.hold.flash_ms > 0) {
             return true;
@@ -599,6 +606,7 @@ bool upd_dev_flashing(void)
 void upd_dev_drop(void)
 {
     drop_rows();
+    upd_prn_drop();
     s_entry.have = false;
     s_back.have = false;
     s_cancel.have = false;
@@ -643,6 +651,7 @@ void upd_dev_render_page(gfx_canvas_t *c)
         ui_button_font(c, upd_dev_rect(id), line, fill, false,
                        live(r) || r->v.row == DEVUPD_ROW_UPDATING, DEV_FONT);
     }
+    upd_prn_render(c);
     (void)ui_text_wrap(c, gfx_rect_make(UPD_DEVP_TEXT_X, UPD_DEVP_NOTE_Y,
                                         UI_PANEL_W - 2 * UPD_DEVP_TEXT_X,
                                         gfx_text_height(NOTE_FONT, 1)),
