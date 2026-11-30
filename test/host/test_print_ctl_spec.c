@@ -314,6 +314,45 @@ TEST_CASE(a_page_head_reads_the_roll_it_was_laid_out_for)
     end_job(r);
 }
 
+TEST_CASE(a_fixed_roll_file_prints_on_its_first_roll)
+{
+    /* roll source fixed, one roll of 40 x 30mm gap 3mm, no roll fields
+     * in the answers: the label is laid out for that roll */
+    pr_rig_t *r = &s_r;
+    REQUIRE(t50m());
+    s_spec.roll_fixed = true;
+    s_spec.nroll = 1u;
+    s_spec.roll[0] = (prn_roll_t){ .w = 40u, .h = 30u, .gap = 3u };
+    uint8_t k = 0u;
+    for (uint8_t i = 0u; i < s_spec.nfield; ++i) {
+        const uint8_t n = s_spec.field[i].name;
+        if (n != PRN_F_ROLL_W && n != PRN_F_ROLL_H && n != PRN_F_ROLL_GAP) {
+            s_spec.field[k++] = s_spec.field[i];
+        }
+    }
+    s_spec.nfield = k;
+    for (uint8_t i = 0u; i < s_spec.nstep; ++i) {
+        s_spec.step[i].ncheck = 0u;
+        s_spec.step[i].roll = false;
+    }
+    REQUIRE(prn_spec_check(&s_spec) == 0u);
+    REQUIRE(rig_with_spec(r));
+    const label_roll_t roll = { 40u, 30u };
+    label_bmp_t bmp;
+    const size_t n = pr_expect(&roll, "KST_X10-0000A", "", "0.23.17", s_want,
+                               sizeof s_want, &bmp);
+    r->sim.expect = s_want;
+    r->sim.expect_len = (uint32_t)n;
+    CHECK(pr_ask(r, PRINT_REQ_LABEL, "KST_X10-0000A", ""));
+    CHECK(pr_run(r, 10000u));
+    CHECK_EQ(r->c.err, PRINT_OK);
+    CHECK_EQ(r->c.roll.w_mm, 40u);
+    CHECK_EQ(r->c.roll.h_mm, 30u);
+    CHECK_EQ(r->c.roll.gap_mm, 3u);
+    CHECK(r->sim.printed);
+    CHECK_EQ(r->frees, r->allocs);
+}
+
 TEST_CASE(the_driver_is_refused_while_a_job_runs_and_for_a_bad_spec)
 {
     pr_rig_t *r = &s_r;
@@ -557,6 +596,7 @@ int main(void)
     RUN(the_files_dictionary_goes_into_the_stream_header);
     RUN(a_file_that_writes_without_response_does_so_for_every_length);
     RUN(a_page_head_reads_the_roll_it_was_laid_out_for);
+    RUN(a_fixed_roll_file_prints_on_its_first_roll);
     RUN(the_driver_is_refused_while_a_job_runs_and_for_a_bad_spec);
     RUN(a_controller_without_a_valid_file_makes_no_link);
     RUN(no_driver_ends_every_request_with_no_printer_file);

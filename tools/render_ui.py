@@ -672,6 +672,10 @@ SCREENS = {
     "logs-plot-more": ("logs-plot-more.png", "logs", "dark"),
     # A SERVO run opened: pulse, angle, current and voltage chosen.
     "logs-servo-plot": ("logs-servo-plot.png", "logs", "dark"),
+    # MORE's list on a SERVO run, with X AXIS: TIME and X AXIS: PULSE; the
+    # run over its pulse, rising and falling apart.
+    "logs-servo-more": ("logs-servo-more.png", "logs", "dark"),
+    "logs-servo-pulse": ("logs-servo-pulse.png", "logs", "dark"),
     # The graph of an XY file: a LIMIT RUN over its pulse, a RUDDER AUTO's
     # search and its steps.
     "logs-limit-graph": ("logs-limit-graph.png", "logs", "dark"),
@@ -1205,6 +1209,9 @@ FIT_ONLY = {
     "help-logs-limit-graph": (None, "logs", "dark"),
     "help-logs-limit-graph-2": (None, "logs", "dark"),
     "help-logs-ruddr-search-2": (None, "logs", "dark"),
+    # A SERVO run over its pulse: its second page names RISING and
+    # FALLING.
+    "help-logs-servo-pulse-2": (None, "logs", "dark"),
     "help-files-2": (None, "files", "dark"),
     "help-files-3": (None, "files", "dark"),
     # SERVO's guide: LIVE's READY and controls pages, each task's own
@@ -1569,7 +1576,7 @@ OVERLAY_VIEWS = {"outputs-protocol", "outputs-port-dshot", "outputs-take",
                  "setup-wireless-pnode-name",
                  "servo-label-pick", "servo-label-type",
                  "servo-label-refused",
-                 "logs-plot-more",
+                 "logs-plot-more", "logs-servo-more",
                  "files-edit-unsaved", "files-edit-revert",
                  "files-edit-open", "files-edit-changed", "files-edit-see25",
                  "files-edit-see50", "printer-driver"} | {

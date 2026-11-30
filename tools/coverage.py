@@ -301,6 +301,7 @@ TRACKED = [
     "shared/logfile/log_fields.c",
     "shared/logfile/log_preset.c",
     "shared/logfile/log_marks.c",
+    "shared/logfile/log_sweep.c",
     "shared/logfile/log_name.c",
     "shared/logfile/log_info.c",
     "shared/logfile/log_take.c",
