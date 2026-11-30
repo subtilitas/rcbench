@@ -562,10 +562,12 @@ void print_ctl_event(print_ctl_t *c, const bleu_evt_t *e, uint32_t now_ms)
 }
 
 /**
- * @brief Hand a job's write to the central: one of up to BLEU_WRITE_MAX
- *        bytes as a command write, the CMD's properties deciding whether
- *        it is answered; a longer one as a long write with or without
- *        response as the file says, its bytes kept for print_ctl_ext().
+ * @brief Hand a job's write to the central: a write request of up to
+ *        BLEU_WRITE_MAX bytes as a command write, the CMD's properties
+ *        deciding whether it is answered; a longer one as the long write
+ *        with response; a write without response of any length as the
+ *        long write without response.  A long write's bytes are kept for
+ *        print_ctl_ext().
  * @param c      The controller.
  * @param d      The bytes.
  * @param n      Their count.
@@ -576,7 +578,7 @@ void print_ctl_event(print_ctl_t *c, const bleu_evt_t *e, uint32_t now_ms)
 static bool send(print_ctl_t *c, const uint8_t *d, uint16_t n,
                  prn_write_t kind, uint32_t now_ms)
 {
-    if (n <= BLEU_WRITE_MAX) {
+    if (kind == PRN_W_REQ && n <= BLEU_WRITE_MAX) {
         return bleu_send(&c->b, d, n, now_ms);
     }
     if (n > sizeof(c->frag)) {
@@ -694,6 +696,11 @@ static void begin_build(print_ctl_t *c, uint32_t now_ms)
     c->pctx.var[PRN_V_DENSITY] = s->density;
     c->pctx.var[PRN_V_LINE_BYTES] = s->line_bytes;
     c->pctx.var[PRN_V_HEAD_DOTS] = s->head_dots;
+    c->pctx.var[PRN_V_ROLL_W] = c->roll.w_mm;
+    c->pctx.var[PRN_V_ROLL_H] = c->roll.h_mm;
+    c->pctx.var[PRN_V_ROLL_GAP] = c->roll.gap_mm;
+    c->pctx.var[PRN_V_LAY_W] = c->roll.w_mm;
+    c->pctx.var[PRN_V_LAY_H] = c->roll.h_mm;
     c->next = (uint16_t)(c->bufs + 1u);
     c->t_build = now_ms;
     to_phase(c, PRINT_BUILDING);

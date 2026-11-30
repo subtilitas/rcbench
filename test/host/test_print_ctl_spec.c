@@ -239,6 +239,56 @@ TEST_CASE(the_files_dictionary_goes_into_the_stream_header)
     CHECK(memcmp(r->c.stream + 5, s_want + 5, n - 5u) == 0);
 }
 
+TEST_CASE(a_file_that_writes_without_response_does_so_for_every_length)
+{
+    /* write cmd nr: every 16B command goes without response; the T50M
+     * Pro's own file writes none so */
+    pr_rig_t *r = &s_r;
+    REQUIRE(t50m());
+    REQUIRE(rig_with_spec(r));
+    CHECK(pr_ask(r, PRINT_REQ_QUERY, NULL, NULL));
+    CHECK(pr_run(r, 10000u));
+    CHECK_EQ(r->c.err, PRINT_OK);
+    CHECK(r->cmds > 0u);
+    CHECK_EQ(r->nr_writes, 0u);
+    REQUIRE(t50m());
+    s_spec.cmd_nr = true;
+    REQUIRE(prn_spec_check(&s_spec) == 0u);
+    REQUIRE(rig_with_spec(r));
+    CHECK(pr_ask(r, PRINT_REQ_QUERY, NULL, NULL));
+    CHECK(pr_run(r, 10000u));
+    CHECK_EQ(r->c.err, PRINT_OK);
+    CHECK(r->nr_writes >= 3u);
+    CHECK_EQ(r->cmds, 0u);
+    CHECK_EQ(r->bad_ext, 0u);
+}
+
+TEST_CASE(a_page_head_reads_the_roll_it_was_laid_out_for)
+{
+    /* the page head's byte 3 (50 in the T50M Pro file) as {roll_w:u8},
+     * byte 7 as {roll_h:u8}: 40 and 30 on the rig's roll */
+    pr_rig_t *r = &s_r;
+    REQUIRE(t50m());
+    s_spec.lzma = false;
+    prn_tok_t *t = &s_spec.tok[s_spec.page_head.first];
+    REQUIRE(t[2].type == PRN_T_BYTE && t[2].x == 0x50u);
+    t[2].type = PRN_T_VAR;
+    t[2].x = PRN_E_U8;
+    t[2].a = (int8_t)PRN_V_ROLL_W;
+    REQUIRE(t[5].type == PRN_T_BYTE && t[5].x == 0x00u);
+    t[5].type = PRN_T_VAR;
+    t[5].x = PRN_E_U8;
+    t[5].a = (int8_t)PRN_V_ROLL_H;
+    REQUIRE(prn_spec_check(&s_spec) == 0u);
+    REQUIRE(rig_with_spec(r));
+    CHECK(pr_ask(r, PRINT_REQ_LABEL, "KST_X10-0000A", ""));
+    REQUIRE(pr_run_to(r, PRINT_SENDING, 10000u));
+    for (unsigned i = 0u; i < r->c.bufs; ++i) {
+        CHECK_EQ(r->c.stream[(size_t)i * 4096u + 3u], 40u);
+        CHECK_EQ(r->c.stream[(size_t)i * 4096u + 7u], 30u);
+    }
+}
+
 TEST_CASE(the_driver_is_refused_while_a_job_runs_and_for_a_bad_spec)
 {
     pr_rig_t *r = &s_r;
@@ -297,6 +347,8 @@ int main(void)
     RUN(a_label_whose_block_passes_the_cap_is_too_large_and_asks_none);
     RUN(a_file_without_compression_sends_its_pages_as_they_are);
     RUN(the_files_dictionary_goes_into_the_stream_header);
+    RUN(a_file_that_writes_without_response_does_so_for_every_length);
+    RUN(a_page_head_reads_the_roll_it_was_laid_out_for);
     RUN(the_driver_is_refused_while_a_job_runs_and_for_a_bad_spec);
     RUN(a_controller_without_a_valid_file_makes_no_link);
     return test_summary("print_ctl_spec");
