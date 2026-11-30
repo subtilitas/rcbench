@@ -431,7 +431,7 @@ static void make_time_csvs(void)
     size_t at = (size_t)snprintf(g_suppl_csv, sizeof(g_suppl_csv), "%s\n",
                                  "time (s);set (V);voltage (V);limit (A);"
                                  "current (A);power (W);mode;charge (mAh);"
-                                 "energy (Wh);source");
+                                 "energy (Wh);source;event");
     double mah = 0.0;
     for (int i = 0; i <= 300; ++i) {
         const double t = 0.05 * (double)i;
@@ -442,12 +442,17 @@ static void make_time_csvs(void)
         const double a = cc ? 2.0 : 0.6 + 0.4 * sin(t * 1.3) + 0.05 * t;
         const double v = cc ? 7.4 - 0.25 * (t - 4.0) : 7.40 - 0.02 * a;
         mah += a * 0.05 / 3.6;
+        /* The first row after the gap says the queue refused rows. */
         at += (size_t)snprintf(g_suppl_csv + at, sizeof(g_suppl_csv) - at,
                                "%.2f;7.40;%.3f;2.00;%.3f;%.2f;%s;%.1f;%.3f;"
-                               "%s\n", t, v, a, v * a, cc ? "CC" : "CV", mah,
-                               mah * 7.4 / 1000.0,
-                               t >= 9.0 ? "model" : "measured");
+                               "%s;%s\n", t, v, a, v * a, cc ? "CC" : "CV",
+                               mah, mah * 7.4 / 1000.0,
+                               t >= 9.0 ? "model" : "measured",
+                               (i == 260) ? "CARD" : "");
     }
+    /* The run's end row: an operator's STOP. */
+    (void)snprintf(g_suppl_csv + at, sizeof(g_suppl_csv) - at,
+                   "15.05;;;;;;;;;;STOP\n");
 }
 
 static void make_graph_csvs(void)

@@ -420,7 +420,7 @@ static prog5v_lost_t s_p5_lost;
  */
 static __attribute__((noinline)) void prog5v_lost_act(unsigned ch)
 {
-    bench_error_stop();
+    bench_error_stop(LOG_SITE_PROG5V);
     const unsigned mv = prog5v_lost_mv(&s_p5_lost);
     char line[ALERT_MAX];
     if (prog5v_lost_kind(&s_p5_lost) == PROG5V_TRIP_MISSING) {

@@ -80,6 +80,7 @@ typedef struct {
     /* A time plot: the step, the spans being read, the strips' columns. */
     int   c_step;                 /**< ATEST: `step`                     */
     int   c_clip;                 /**< `clipped`                         */
+    int   c_event;                /**< SERVO, MOTOR, SUPPL: `event`      */
     bool  have_step;              /**< a step was read                   */
     float step;                   /**< the last step read                */
     int   span[2];                /**< OVER's and CLIP's open mark, -1   */
@@ -108,7 +109,7 @@ bool log_marks_add(log_markset_t *mk, const log_mark_t *m)
  */
 static void add_line(log_markset_t *mk, log_mark_kind_t kind, float x)
 {
-    const log_mark_t m = { kind, false, -1, x, x, x, -1, -1 };
+    const log_mark_t m = { kind, false, -1, x, x, x, -1, -1, 0u };
     (void)log_marks_add(mk, &m);
 }
 
@@ -124,7 +125,7 @@ static void add_line(log_markset_t *mk, log_mark_kind_t kind, float x)
 static void add_level(log_markset_t *mk, log_mark_kind_t kind, int column,
                       float v, float x0, float x1)
 {
-    const log_mark_t m = { kind, true, column, v, x0, x1, -1, -1 };
+    const log_mark_t m = { kind, true, column, v, x0, x1, -1, -1, 0u };
     (void)log_marks_add(mk, &m);
 }
 
@@ -365,7 +366,8 @@ static void span_row(walk_t *w, int slot, log_mark_kind_t kind, int row)
         mk->mark[open].row_end = row;
         return;
     }
-    const log_mark_t m = { kind, false, -1, 0.0f, 0.0f, 0.0f, row, row };
+    const log_mark_t m = { kind, false, -1, 0.0f, 0.0f, 0.0f, row, row,
+                           0u };
     w->span[slot] = log_marks_add(mk, &m) ? mk->n_marks - 1 : -1;
 }
 
@@ -400,8 +402,35 @@ static unsigned strip_code(log_strip_t *st, const char *cell)
 }
 
 /**
- * @brief A row of a time plot: its step line, its OVER and CLIP spans and
- *        its strips' codes.
+ * @brief The EVENT mark of a row whose `event` cell holds a word: a line
+ *        at the row, its word kept among the set's words.
+ * @param w     The walk.
+ * @param row   The row.
+ * @param text  The cell.
+ */
+static void event_row(walk_t *w, int row, const char *text)
+{
+    log_markset_t *mk = w->mk;
+    log_event_t e;
+    (void)log_event_parse(text, &e);
+    int k = 0;
+    while (k < mk->n_events
+           && strncmp(mk->event[k], text, LOG_EVENT_MAX - 1u) != 0) {
+        ++k;
+    }
+    if (k == mk->n_events && k < LOG_EVENT_WORDS) {
+        snprintf(mk->event[k], LOG_EVENT_MAX, "%s", text);
+        ++mk->n_events;
+    }
+    const float at = (k < mk->n_events) ? (float)k : -1.0f;
+    const log_mark_t m = { LOG_MARK_EVENT, false, -1, at, at, at, row, row,
+                           e.kind };
+    (void)log_marks_add(mk, &m);
+}
+
+/**
+ * @brief A row of a time plot: its step line, its OVER and CLIP spans, its
+ *        event line and its strips' codes.
  * @param w      The walk.
  * @param row    The row.
  * @param cells  Its cells.
@@ -417,7 +446,8 @@ static bool time_row(walk_t *w, int row, const char *const *cells, int n)
         && (!w->have_step || v != w->step)) {
         w->have_step = true;
         w->step = v;
-        const log_mark_t m = { LOG_MARK_STEP, false, -1, v, v, v, row, row };
+        const log_mark_t m = { LOG_MARK_STEP, false, -1, v, v, v, row, row,
+                               0u };
         (void)log_marks_add(mk, &m);
     }
     bool over = false;
@@ -429,6 +459,10 @@ static bool time_row(walk_t *w, int row, const char *const *cells, int n)
     }
     if (num(w, cell(cells, n, w->c_clip), &v) && v > 0.0f) {
         span_row(w, 1, LOG_MARK_CLIP, row);
+    }
+    const char *ev = cell(cells, n, w->c_event);
+    if (ev[0] != '\0') {
+        event_row(w, row, ev);
     }
     if (mk->n_strips == 0) {
         return true;
@@ -681,6 +715,9 @@ log_err_t log_marks_read(log_source_t *src, const log_analysis_t *an,
     w.c_step = (id == LOG_PRESET_ATEST) ? log_fields_find(an, "step", false)
                                         : -1;
     w.c_clip = log_fields_find(an, "clipped", false);
+    w.c_event = (id == LOG_PRESET_SERVO || id == LOG_PRESET_MOTOR
+                 || id == LOG_PRESET_SUPPL)
+                    ? log_fields_find(an, LOG_EVENT_HEAD, false) : -1;
     w.span[0] = -1;
     w.span[1] = -1;
     w.time = p != NULL && p->plot == LOG_PLOT_TIME;

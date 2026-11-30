@@ -37,6 +37,7 @@ void stop_pressed_here(void)
 {
     arming_stop_pressed(&s_arm);
     s_stop_press_ms = now_ms();
+    log_event_here(LOG_EVT_STOP, LOG_SITE_NONE);
 }
 
 void stop_touch_watch(void)

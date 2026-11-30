@@ -1305,7 +1305,13 @@ void log_task(void *arg)
         const bool was_failed = log_writer_failed(&s_log);
 
         if (got && s_log_file != NULL) {
-            if (row.kind == LOG_RUN_SUPPLY) {
+            /* The row's event, CARD or the run's end, in its own cell. */
+            char ev[LOG_EVENT_MAX];
+            (void)log_event_format(&row.event, ev, sizeof(ev));
+            log_writer_set_event(&s_log, ev);
+            if (row.end) {
+                (void)log_writer_event_row(&s_log, row.t_s);
+            } else if (row.kind == LOG_RUN_SUPPLY) {
                 (void)log_writer_supply_row(&s_log, row.t_s, &row.u.supply);
             } else if (row.kind == LOG_RUN_SERVO) {
                 (void)log_writer_servo_row(&s_log, row.t_s, &row.u.bench,

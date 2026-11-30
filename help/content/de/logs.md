@@ -194,9 +194,10 @@ Ein AUTOMATIC TEST, ein SUPPLY-, ein MOTOR- und ein SERVO-Lauf öffnen in der Gr
 - Eine Datei, deren Zeitspalte zurückspringt, steht nach Zeilennummer und zeigt keine Dauer.
 - Jeder Schritt eines AUTOMATIC TEST beginnt mit einer Linie und seiner Nummer auf einem Schild.
 - Ein Balken am oberen Rand zeigt Zeilen über ihrem Bereich (`>65535` rpm, Schild `>`) in der Warnfarbe und begrenzte Messfenster (`clipped` über 0, Schild `BEGRENZT`) in der Gefahrenfarbe.
+- Die Spalte `event` eines SERVO-, MOTOR- oder SUPPLY-Laufs markiert, was dem Lauf geschah: eine Linie mit dem Wort auf einem Schild. `STOP` und `ERROR` mit seiner Stelle (`ERROR TRIP`) beenden den Lauf in der Gefahrenfarbe; `SAFE`, `OFF` und `END` beenden ihn gedämpft; `CARD` in der Warnfarbe steht auf der ersten Zeile nach Zeilen, für die die Karte zu langsam war. Eine Datei von Firmware 0.23.18 oder älter hat keine Ereignisse.
 - Tippe auf einen Chip, um seine Reihe hervorzuheben, erneut, um sie auszublenden, ein drittes Mal, um sie zurückzuholen. Zwei Finger zoomen und verschieben in der Zeit: die Zeit zwischen den Fingern bleibt unter ihnen. Ein Finger und `<`, `>` wirken wie in der Grafik oben.
 
-![Ein SUPPLY-Lauf: die Streifen CC und MODELL und eine Lücke](view:logs-supply-graph)
+![Ein SUPPLY-Lauf: die Streifen CC und MODELL, eine Lücke mit CARD und der STOP, der ihn beendete](view:logs-supply-graph)
 
 Bis zu zwei Streifen von 6px stehen unter den Linien, jeder mit seiner Beschriftung am linken Ende:
 

@@ -192,6 +192,7 @@ void arm_watch_look(void)
         && arm_watch_lost(&s_arm_watch, atomic_load(&s_loss_gen),
                           atomic_load(&s_drv_gaps), atomic_load(&s_arm_ack))) {
         arming_stop(&s_arm);
+        log_event_here(LOG_EVT_ERROR, LOG_SITE_TOUCH);
         control_alert(TR(ALERT_TOUCH_LOST_ARMING));
     }
 }

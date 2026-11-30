@@ -24,8 +24,8 @@ static const char *const k_head =
 /**
  * @brief A MOTOR file's commanded throttle, after rpm.
  *
- * A SERVO file has none: its run arms no motor, and with the column its 26
- * cells would be 27, one more than the reader takes (LOG_MAX_COLUMNS).
+ * A SERVO file has none: its run arms no motor, and its fullest file has
+ * 27 cells without it.
  */
 static const char *const k_throttle = "throttle (%);";
 /** @brief The header of a bench file from the ESC temperature to window. */
@@ -37,9 +37,11 @@ static const char *const k_ch123 =
     "ch1 current (A);ch1 max (A);ch1 voltage (V);"
     "ch2 current (A);ch2 max (A);ch2 voltage (V);"
     "ch3 current (A);ch3 max (A);ch3 voltage (V);";
-/** @brief The last two columns: what produced the row, and the run's
- *         description (log_info.h). */
-static const char *const k_tail = "source;" LOG_INFO_HEAD "\n";
+/** @brief The last three columns: what produced the row, what happened to
+ *         the run at it (log_event.h), and the run's description
+ *         (log_info.h). */
+static const char *const k_tail =
+    "source;" LOG_EVENT_HEAD ";" LOG_INFO_HEAD "\n";
 
 /** @brief The supply figures of a SERVO run's row, by column (log_rail_t). */
 enum {
@@ -85,7 +87,8 @@ static const char *bench_source_word(const bench_state_t *b)
  * of the two the supply was holding. */
 static const char *const k_supply_header =
     "time (s);set (V);voltage (V);limit (A);current (A);power (W);mode;"
-    "charge (mAh);energy (Wh);source;" LOG_INFO_HEAD "\n";
+    "charge (mAh);energy (Wh);source;" LOG_EVENT_HEAD ";" LOG_INFO_HEAD
+    "\n";
 
 /**
  * @brief A short write latches the writer, and the bytes the sink took stay in
@@ -113,6 +116,22 @@ static bool put(log_writer_t *w, const char *s, size_t n)
         return false;
     }
     return true;
+}
+
+/**
+ * @brief Part of the header row: put(), and its separators counted into
+ *        the header's columns.
+ *
+ * @param w The writer.
+ * @param s The text.
+ * @return true when the sink took it all.
+ */
+static bool put_head(log_writer_t *w, const char *s)
+{
+    for (const char *c = s; *c != '\0'; ++c) {
+        w->n_cols = (uint8_t)(w->n_cols + (*c == LOG_WRITER_SEP ? 1u : 0u));
+    }
+    return put(w, s, strlen(s));
 }
 
 void log_writer_init(log_writer_t *w, const log_sink_t *sink)
@@ -204,6 +223,22 @@ void log_writer_set_info(log_writer_t *w, const char *cell)
     w->info[k] = '\0';
 }
 
+void log_writer_set_event(log_writer_t *w, const char *cell)
+{
+    if (w == NULL) {
+        return;
+    }
+    size_t k = 0u;
+    if (cell != NULL) {
+        for (; cell[k] != '\0' && k + 1u < sizeof(w->event); ++k) {
+            const unsigned char c = (unsigned char)cell[k];
+            w->event[k] = (c < 0x20u || c == 0x7Fu || c == ';' || c == '"')
+                              ? '_' : cell[k];
+        }
+    }
+    w->event[k] = '\0';
+}
+
 /**
  * @brief The `info` cell of the next row: the run's description on the
  *        first, empty on every other.
@@ -234,17 +269,16 @@ static bool header(log_writer_t *w, bool servo)
         return w != NULL && !w->failed;
     }
     w->header_done = true;   /* set before the write: one attempt per file */
+    w->n_cols = 1u;          /* the separators count the rest */
     const char *const throttle = servo ? "" : k_throttle;
-    if (!put(w, k_head, strlen(k_head))
-        || !put(w, throttle, strlen(throttle))
-        || !put(w, k_head_rest, strlen(k_head_rest))) {
+    if (!put_head(w, k_head) || !put_head(w, throttle)
+        || !put_head(w, k_head_rest)) {
         return false;
     }
     const char *const tail_servo = servo ? k_servo_cols : "";
     if (!w->by_map) {
-        return put(w, k_ch123, strlen(k_ch123))
-               && put(w, tail_servo, strlen(tail_servo))
-               && put(w, k_tail, strlen(k_tail));
+        return put_head(w, k_ch123) && put_head(w, tail_servo)
+               && put_head(w, k_tail);
     }
     static const char *const k_what[3] = { "current (A)", "max (A)",
                                            "voltage (V)" };
@@ -254,13 +288,12 @@ static bool header(log_writer_t *w, bool servo)
             char cell[LOG_COL_NAME_MAX + 16];
             (void)snprintf(cell, sizeof(cell), "%s %s;", w->cols.name[i],
                            k_what[q]);
-            if (!put(w, cell, strlen(cell))) {
+            if (!put_head(w, cell)) {
                 return false;
             }
         }
     }
-    return put(w, tail_servo, strlen(tail_servo))
-           && put(w, k_tail, strlen(k_tail));
+    return put_head(w, tail_servo) && put_head(w, k_tail);
 }
 
 bool log_writer_header(log_writer_t *w)
@@ -306,6 +339,7 @@ static int fmt(char *out, size_t cap, float v, int decimals)
  */
 static bool finish_row(log_writer_t *w, float t_s, char *line, int n)
 {
+    w->event[0] = '\0';     /* the event is this row's and no later one's */
     line[n++] = '\n';
     if (!put(w, line, (size_t)n)) {
         return false;
@@ -383,7 +417,8 @@ bool log_writer_supply_row(log_writer_t *w, float t_s,
     }
     if (!w->header_done) {
         w->header_done = true;   /* one attempt per file, as the bench's */
-        if (!put(w, k_supply_header, strlen(k_supply_header))) {
+        w->n_cols = 1u;
+        if (!put_head(w, k_supply_header)) {
             return false;
         }
     }
@@ -418,6 +453,7 @@ bool log_writer_supply_row(log_writer_t *w, float t_s,
         && cell(line, cap, &n, (s->counted & BENCH_COUNTED_ENERGY) != 0u,
                 (float)s->energy_wh, 2)
         && text_cell(line, cap, &n, source_word(s->modelled))
+        && text_cell(line, cap, &n, w->event)
         && text_cell(line, cap, &n, info_cell(w));
     if (!fits || (size_t)n + 2u >= cap) {
         w->failed = true;
@@ -533,7 +569,7 @@ static bool bench_row(log_writer_t *w, float t_s, const bench_state_t *b,
              RAIL_E, 2, false },
     };
 
-    /* In the writer, not on the stack: up to 26 cells, every one checked
+    /* In the writer, not on the stack: up to 27 cells, every one checked
      * against the end. */
     char *line = w->line;
     const size_t cap = sizeof(w->line);
@@ -648,6 +684,33 @@ static bool bench_row(log_writer_t *w, float t_s, const bench_state_t *b,
                        (sv != NULL) ? sv->angle_deg : 0.0f, 1);
     }
     fits = fits && text_cell(line, cap, &n, bench_source_word(b))
+           && text_cell(line, cap, &n, w->event)
+           && text_cell(line, cap, &n, info_cell(w));
+    if (!fits || (size_t)n + 2u >= cap) {
+        w->failed = true;
+        return false;
+    }
+    return finish_row(w, t_s, line, n);
+}
+
+bool log_writer_event_row(log_writer_t *w, float t_s)
+{
+    if (w == NULL || !w->header_done || !isfinite(t_s) || w->n_cols < 3u) {
+        return false;
+    }
+    if (w->failed) {
+        return false;
+    }
+    char *line = w->line;
+    const size_t cap = sizeof(w->line);
+    int n = fmt(line, cap, t_s, 3);
+    /* Every cell between the time and the event empty: n_cols - 3 of
+     * them, then event and info. */
+    bool fits = n > 0;
+    for (unsigned k = 3u; k < w->n_cols && fits; ++k) {
+        fits = cell(line, cap, &n, false, 0.0f, 0);
+    }
+    fits = fits && text_cell(line, cap, &n, w->event)
            && text_cell(line, cap, &n, info_cell(w));
     if (!fits || (size_t)n + 2u >= cap) {
         w->failed = true;

@@ -616,6 +616,15 @@ static void servo_testing_told(bool running)
     atomic_store(&s_servo_testing, running);
 }
 
+/** @brief The run's STOP or error and its refused rows, for the `event`
+ *         column (log_event.h); the control task's own. */
+static log_event_run_t s_log_ev;
+
+void log_event_here(log_ev_kind_t kind, log_site_t site)
+{
+    log_event_note(&s_log_ev, kind, site);
+}
+
 /*
  * A row on its way to the card, from the control task, without waiting.
  *
@@ -631,7 +640,38 @@ void log_post(log_row_t *row)
         return;
     }
     row->run = s_log_run_ctr;
-    log_cadence_posted(&s_log_cad, xQueueSend(s_log_q, row, 0) == pdTRUE);
+    /* The first row after a refused one says so (CARD); an end row keeps
+     * its end. */
+    if (row->event.kind == (uint8_t)LOG_EVT_NONE) {
+        row->event = log_event_row(&s_log_ev);
+    }
+    const bool taken = xQueueSend(s_log_q, row, 0) == pdTRUE;
+    log_cadence_posted(&s_log_cad, taken);
+    log_event_posted(&s_log_ev, taken);
+}
+
+/**
+ * @brief The run's end row (log_event.h): its time and what ended it,
+ *        posted before the level goes down so the logger writes it into
+ *        the run's file.  None for a run no row of which reached the queue:
+ *        such a run has no file, and the row would open one.
+ * @param kind The run that ends.
+ */
+static void log_post_end(log_run_kind_t kind)
+{
+    if (log_cadence_sent(&s_log_cad) == 0u) {
+        return;
+    }
+    const bool bench = log_run_armed(kind);
+    static log_row_t row;   /* not on the control task's stack */
+    memset(&row, 0, sizeof(row));
+    row.kind  = kind;
+    row.end   = true;
+    row.t_s   = bench ? log_cadence_now_s(&s_log_cad, now_ms()) : s_log_t;
+    row.event = log_event_run_end(&s_log_ev, bench,
+                                  bench ? !outputs_armed(&s_out)
+                                        : !s_supply.output);
+    log_post(&row);
 }
 
 /* Asking the far end, exchange(): panel_link.c. */
@@ -795,6 +835,7 @@ void log_follow_runs(void)
         supply_log_tail();
     }
     if (s_log_kind != LOG_RUN_NONE) {
+        log_post_end(s_log_kind);
         atomic_store(&s_log_run_now, 0u);
         /*
          * The run's rows, answered here because the run has just ended and
@@ -829,6 +870,7 @@ void log_follow_runs(void)
      * no run, so the count skips it on the one wrap in 2^32 runs. */
     s_log_t = 0.0f;
     log_cadence_run_start(&s_log_cad, now_ms());
+    log_event_run_start(&s_log_ev);
     if (++s_log_run_ctr == 0u) {
         s_log_run_ctr = 1u;
     }

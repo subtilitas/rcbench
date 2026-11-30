@@ -3,7 +3,7 @@
  * @brief The `info` cell (log_info.h): its keys and escape rule, the date
  *        and an unset clock, the longest cell, the reader of a whole file,
  *        and the three bench files (MOTOR, SERVO, SUPPL) written by
- *        log_writer.c and read back with LOGS' reader at 26 and at 25
+ *        log_writer.c and read back with LOGS' reader at 32 and at 25
  *        columns.  ATEST, LIMIT and RUDDR files are read back in
  *        test_servo_test.c, test_servo_limrun_rows.c and test_servo_rauto.c.
  *
@@ -361,7 +361,7 @@ static bench_state_t bench_empty(void)
     return b;
 }
 
-TEST_CASE(a_motor_file_carries_note_date_and_fw_within_25_columns)
+TEST_CASE(a_motor_file_carries_note_date_and_fw_in_26_columns)
 {
     utc();
     g_now = NOV_24_1031;
@@ -375,19 +375,20 @@ TEST_CASE(a_motor_file_carries_note_date_and_fw_within_25_columns)
     for (int k = 0; k < 30; ++k) {
         CHECK(log_writer_row(&w, 0.05f * (float)k, &b));
     }
-    /* SERVO_SENSE's three groups: the fullest MOTOR file, 25 columns. */
+    /* SERVO_SENSE's three groups: the fullest MOTOR file, 26 columns,
+     * `event` among them. */
     log_info_t got;
-    info_read_back(g_mem.buf, 25, true, &got);
+    info_read_back(g_mem.buf, 26, true, &got);
     CHECK_STR_EQ(got.dut, "");
     CHECK_STR_EQ(got.note, "prop 9x6 _APC__ dry");
     CHECK_STR_EQ(got.date, "2026-11-24T10:31");
     CHECK_STR_EQ(got.fw, RCBENCH_VERSION_STRING);
-    CHECK(strstr(g_mem.buf, ";measured;note=prop 9x6 _APC__ dry&date=") != NULL);
-    CHECK(strstr(g_mem.buf, ";measured;\n") != NULL);
+    CHECK(strstr(g_mem.buf, ";measured;;note=prop 9x6 _APC__ dry&date=") != NULL);
+    CHECK(strstr(g_mem.buf, ";measured;;\n") != NULL);
     log_info_set_clock(NULL);
 }
 
-TEST_CASE(a_servo_file_carries_the_dut_name_and_takes_26_columns)
+TEST_CASE(a_servo_file_carries_the_dut_name_and_takes_27_columns)
 {
     utc();
     g_now = NOV_24_1031;
@@ -402,14 +403,14 @@ TEST_CASE(a_servo_file_carries_the_dut_name_and_takes_26_columns)
     for (int k = 0; k < 10; ++k) {
         CHECK(log_writer_servo_row(&w, 0.05f * (float)k, &b, NULL, &sv));
     }
-    /* Three groups: 26 columns, one past what 0.23.17's LOGS takes. */
+    /* Three groups: 27 columns, one past what 0.23.18's LOGS takes. */
     log_info_t got;
-    info_read_back(g_mem.buf, 26, true, &got);
+    info_read_back(g_mem.buf, 27, true, &got);
     CHECK_STR_EQ(got.dut, "MG90S #2");
     CHECK_STR_EQ(got.note, "before");
     CHECK_STR_EQ(got.date, "2026-11-24T10:31");
 
-    /* Two groups of the map: 23 columns, which 0.23.17 reads. */
+    /* Two groups of the map: 24 columns, which 0.23.17 reads. */
     log_cols_t cols;
     memset(&cols, 0, sizeof(cols));
     cols.n = 2u;
@@ -423,7 +424,7 @@ TEST_CASE(a_servo_file_carries_the_dut_name_and_takes_26_columns)
     for (int k = 0; k < 10; ++k) {
         CHECK(log_writer_servo_row(&w, 0.05f * (float)k, &b, NULL, &sv));
     }
-    info_read_back(g_mem.buf, 23, true, &got);
+    info_read_back(g_mem.buf, 24, true, &got);
     CHECK_STR_EQ(got.dut, "MG90S #2");
     log_info_set_clock(NULL);
 }
@@ -443,13 +444,13 @@ TEST_CASE(a_supply_file_carries_its_cell_on_the_first_row)
         CHECK(log_writer_supply_row(&w, 0.05f * (float)k, &s));
     }
     log_info_t got;
-    info_read_back(g_mem.buf, 11, true, &got);
+    info_read_back(g_mem.buf, 12, true, &got);
     CHECK_STR_EQ(got.note, "load 2R");
     CHECK_STR_EQ(got.date, "");
     CHECK_STR_EQ(got.fw, RCBENCH_VERSION_STRING);
     static const char head[] = "time (s);set (V);voltage (V);limit (A);"
                                "current (A);power (W);mode;charge (mAh);"
-                               "energy (Wh);source;info\n";
+                               "energy (Wh);source;event;info\n";
     CHECK(strncmp(g_mem.buf, head, sizeof(head) - 1u) == 0);
 }
 
@@ -462,7 +463,7 @@ TEST_CASE(the_cell_is_taken_until_the_first_row_and_kept_one_cell)
     log_writer_set_info(&w, "note=late");   /* after the first row */
     CHECK(log_writer_row(&w, 0.05f, &b));
     log_info_t got;
-    info_read_back(g_mem.buf, 25, false, &got);
+    info_read_back(g_mem.buf, 26, false, &got);
     CHECK(strstr(g_mem.buf, "late") == NULL);
 
     /* A cell from elsewhere with a separator, a quote or a line feed in
@@ -471,21 +472,22 @@ TEST_CASE(the_cell_is_taken_until_the_first_row_and_kept_one_cell)
     log_writer_set_info(&w, "note=a;b\"c\nd");
     CHECK(log_writer_row(&w, 0.0f, &b));
     CHECK(log_writer_row(&w, 0.05f, &b));
-    info_read_back(g_mem.buf, 25, true, &got);
+    info_read_back(g_mem.buf, 26, true, &got);
     CHECK_STR_EQ(got.note, "a_b_c_d");
     w = writer();
     log_writer_set_info(&w, NULL);
     CHECK(log_writer_row(&w, 0.0f, &b));
-    info_read_back(g_mem.buf, 25, false, &got);
+    info_read_back(g_mem.buf, 26, false, &got);
     log_writer_set_info(NULL, "x");
 }
 
-/* The column ceiling: 26 by default, 25 as firmware 0.23.17 reads, and a
- * caller's 0 or a figure past the build's is the build's. */
+/* The column ceiling: 32 by default, 26 as firmware 0.23.18 reads, 25 as
+ * 0.23.17 reads, and a caller's 0 or a figure past the build's is the
+ * build's. */
 TEST_CASE(the_column_ceiling_is_the_callers_up_to_the_builds)
 {
     static char text[2048];
-    for (int cols = 25; cols <= 27; ++cols) {
+    for (int cols = 25; cols <= 33; ++cols) {
         size_t n = 0u;
         for (int pass = 0; pass < 3; ++pass) {
             for (int c = 0; c < cols; ++c) {
@@ -499,13 +501,13 @@ TEST_CASE(the_column_ceiling_is_the_callers_up_to_the_builds)
         CHECK_EQ(info_analyse(text, 0, &a),
                  cols <= LOG_MAX_COLUMNS ? LOG_OK : LOG_ERR_TOO_MANY_COLUMNS);
         CHECK_EQ(info_analyse(text, 99, &a),
-                 cols <= 26 ? LOG_OK : LOG_ERR_TOO_MANY_COLUMNS);
+                 cols <= 32 ? LOG_OK : LOG_ERR_TOO_MANY_COLUMNS);
         CHECK_EQ(info_analyse(text, 25, &a),
                  cols <= 25 ? LOG_OK : LOG_ERR_TOO_MANY_COLUMNS);
         CHECK_EQ(info_analyse(text, 26, &a),
                  cols <= 26 ? LOG_OK : LOG_ERR_TOO_MANY_COLUMNS);
     }
-    CHECK_EQ(LOG_MAX_COLUMNS, 26);
+    CHECK_EQ(LOG_MAX_COLUMNS, 32);
     log_csv_opts_t opts;
     log_csv_opts_default(&opts);
     CHECK_EQ(opts.max_columns, LOG_MAX_COLUMNS);
@@ -522,8 +524,8 @@ int main(void)
     RUN(the_clock_unset_leaves_the_date_out);
     RUN(the_parser_skips_what_it_does_not_know);
     RUN(a_file_is_read_by_its_info_column_on_the_first_data_row);
-    RUN(a_motor_file_carries_note_date_and_fw_within_25_columns);
-    RUN(a_servo_file_carries_the_dut_name_and_takes_26_columns);
+    RUN(a_motor_file_carries_note_date_and_fw_in_26_columns);
+    RUN(a_servo_file_carries_the_dut_name_and_takes_27_columns);
     RUN(a_supply_file_carries_its_cell_on_the_first_row);
     RUN(the_cell_is_taken_until_the_first_row_and_kept_one_cell);
     RUN(the_column_ceiling_is_the_callers_up_to_the_builds);

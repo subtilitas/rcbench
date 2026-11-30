@@ -8,6 +8,18 @@ history is in git.
 
 ### Added
 
+- MOTOR, SERVO and SUPPL files carry an `event` column between `source`
+  and `info`. The run's last row is a row of its own with the time and
+  what ended the run: `STOP`, `ERROR` and the error's site (`ERROR TRIP`,
+  12 sites), `SAFE`, `OFF` for a supply run's output switched off, or
+  `END` for a run that ended with its outputs on. `CARD` stands on the
+  first row after rows the logger's queue refused. LOGS' graph draws each
+  event as a line with its word (`shared/logfile/log_event.c`;
+  [Screens](docs/Screens.md#events-in-a-run-file)). LOGS reads up to 32
+  columns (`LOG_MAX_COLUMNS`, 26 before). A SERVO file with three INA3221
+  groups has 27 columns, which LOGS of firmware 0.23.18 refuses; a MOTOR
+  file with three groups has 26, which LOGS of firmware 0.23.17 refuses.
+
 - `tools/video/intros/` holds shot lists for three title films with music
   and text cards: the bench (34 shots, 25 cards), the Dial (21 shots, 14
   cards) and the remote INA228 sensor node (21 shots, 14 cards). A shot

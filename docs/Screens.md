@@ -1303,7 +1303,7 @@ give the spacing of the rows while the INA3221 is enabled.
 
 
 ```
-time (s);voltage (V);current (A);power (W);rpm (rpm);throttle (%);esc (C);motor (C);charge (mAh);energy (Wh);ina voltage (V);ina current (A);esc current (A);window;ch1 current (A);ch1 max (A);ch1 voltage (V);ch2 current (A);ch2 max (A);ch2 voltage (V);ch3 current (A);ch3 max (A);ch3 voltage (V);source;info
+time (s);voltage (V);current (A);power (W);rpm (rpm);throttle (%);esc (C);motor (C);charge (mAh);energy (Wh);ina voltage (V);ina current (A);esc current (A);window;ch1 current (A);ch1 max (A);ch1 voltage (V);ch2 current (A);ch2 max (A);ch2 voltage (V);ch3 current (A);ch3 max (A);ch3 voltage (V);source;event;info
 ```
 
 In a MOTOR file `voltage`, `current` and `power` are what MOTOR & ESC
@@ -1342,7 +1342,7 @@ A SERVO file, from a switch to ARMED on SERVO, has no `throttle` column:
 the switch arms no motor. It has two more columns before `source`:
 
 ```
-...;ch3 voltage (V);pulse (us);angle (deg);source;info
+...;ch3 voltage (V);pulse (us);angle (deg);source;event;info
 ```
 
 - `voltage`, `current`, `power`, `charge` and `energy` are the servo rail's
@@ -1379,8 +1379,55 @@ INA228 figures come from the power node (INA228 source NODE,
 produced by the panel's model (the SIMULATED mark). Supply files use the
 same final column, without `node`. Files without it end at `ch3 voltage` or `energy`;
 LOGS and the tools read both forms. `source` is text and is never plotted.
-After it, `info` holds the run's description on the first row: DUT name on
-a SERVO file, the run note, the date and the firmware ([Logs](#logs)).
+After it, `event` says what happened to the run at a row
+([Events](#events-in-a-run-file)), and `info` holds the run's description
+on the first row: DUT name on a SERVO file, the run note, the date and the
+firmware ([Logs](#logs)).
+
+#### Events in a run file
+
+MOTOR, SERVO and SUPPL files carry an `event` column between `source` and
+`info` (`shared/logfile/log_event.c`). Its cell is empty on every row but
+these:
+
+| Cell | Row | Meaning |
+| --- | --- | --- |
+| `STOP` | the run's last | an operator's STOP ended the run |
+| `ERROR <site>` | the run's last | an error switched the outputs off; the site names it |
+| `SAFE` | the run's last | a MOTOR or SERVO run ended by a switch to SAFE |
+| `OFF` | the run's last | a supply run ended by its output switched off |
+| `END` | the run's last | the run ended with its outputs on: Auto logs switched off, or a switch to ARMED took the supply run's log |
+| `CARD` | the first row after a gap | the logger's queue refused one or more rows before this row |
+
+The sites:
+
+| Site | Error |
+| --- | --- |
+| `LIMIT` | an INA3221 channel over its limit |
+| `PROG5V` | the programming ports' 5V missing after an ON, or lost under it |
+| `WATCHDOG` | the IOmcu restarted by its watchdog |
+| `TOUCH` | touch lost while a switch to ARMED, a supply ON or a PROG 5V ON was handed over |
+| `SUPPLY` | a SUPPLY page event that is an error |
+| `TRIP` | the panel's CURRENT TRIP or VOLTAGE TRIP |
+| `READING` | the supply silent, or answering without a reading |
+| `CARD` | a write to the card failed |
+| `PROG` | a programmer's session fault |
+| `DIAL` | the M5Stack Dial lost while ARMED |
+| `NODE` | the power node's readings lost |
+| `LINK` | the IOmcu refused the switch to ARMED, went quiet, or appeared under an armed bench |
+
+- The run's last row is a row of its own: its time, the event, every other
+  cell empty, as many cells as the header. Its time is the run's time at
+  the switch to SAFE or the output off, after the last sample's row.
+- The first STOP or error since the run's start is the run's end word when
+  the run ends with its outputs off. An error that left the outputs on, a
+  programming port that keeps the supply for example, is the end word of
+  the switch to SAFE or OFF that follows it.
+- A run no row of which reached the queue has no file and no end row.
+- A run that ends while the queue is full loses its end row with its
+  other refused rows. The band says `The card was too slow. Some data is
+  missing from the recording.`
+- A file of firmware 0.23.18 or older has no `event` column.
 
 `ina voltage` and `ina current` come from the INA228, the IOmcu's or the
 power node's, and are empty when it is not the source. `esc current` is the ESC's telemetry current, read from
@@ -1413,7 +1460,7 @@ channel columns follow that map as it stands when the file opens, one group
 of three per channel that watches a target, named after the target:
 
 ```
-window;port 1 current (A);port 1 max (A);port 1 voltage (V);out 3 current (A);out 3 max (A);out 3 voltage (V);supply current (A);supply max (A);supply voltage (V);source;info
+window;port 1 current (A);port 1 max (A);port 1 voltage (V);out 3 current (A);out 3 max (A);out 3 voltage (V);supply current (A);supply max (A);supply voltage (V);source;event;info
 ```
 
 - A channel takes a group while its part is fitted, its shunt is not 0 and
@@ -1423,10 +1470,11 @@ window;port 1 current (A);port 1 max (A);port 1 voltage (V);out 3 current (A);ou
   others from 0x40 CH1 to 0x43 CH3.
 - Two channels on one target add the channel to the name:
   `out 3 0x41 ch2 current (A)`.
-- At most 3 groups, 25 columns in a MOTOR file and 26 in a SERVO file,
-  `info` included: the fourth watching channel and later are in no file.
-  LOGS reads at most 26 columns, firmware 0.23.17 and older 25.
-- A file with fewer groups ends `source` earlier: 14 + 3 x groups + 2
+- At most 3 groups, 26 columns in a MOTOR file and 27 in a SERVO file,
+  `event` and `info` included: the fourth watching channel and later are
+  in no file. LOGS reads at most 32 columns, firmware 0.23.18 26 and
+  0.23.17 and older 25.
+- A file with fewer groups ends `source` earlier: 14 + 3 x groups + 3
   columns, and 1 more in a SERVO file. With no channel watching anything the file has no channel
   column.
 
@@ -3542,12 +3590,14 @@ A run is recorded to a `SUPPLnnn.CSV` of its own in `BENCH/LOGS`, one row
 every 50ms, while Auto logs on [Setup](#setup) > SD CARD is ON:
 
 ```
-time (s);set (V);voltage (V);limit (A);current (A);power (W);mode;charge (mAh);energy (Wh);source;info
+time (s);set (V);voltage (V);limit (A);current (A);power (W);mode;charge (mAh);energy (Wh);source;event;info
 ```
 
 Missing readings leave empty cells. `mode` is CV, CC or OFF, or empty when
 the supply does not answer. `source` is `measured` for PD mini readings
-and `model` for the panel's model. `info` holds the run note, the date and
+and `model` for the panel's model. `event` names a gap (`CARD`) and, on the
+run's last row, what ended it: `OFF`, `STOP` or an `ERROR` with its site
+([Events](#events-in-a-run-file)). `info` holds the run note, the date and
 the firmware on the first row ([Logs](#logs)).
 
 Bench runs take logging priority: ARM during a supply run closes its file.
@@ -3717,7 +3767,7 @@ first:
 ![A RUDDER AUTO's search in the graph](img/logs-ruddr-search.png)
 ![A RUDDER AUTO's steps in the graph](img/logs-ruddr-steps.png)
 ![An AUTOMATIC TEST over its time: its steps and its phases, holds included](img/logs-atest-graph.png)
-![A SUPPLY run over its time: the CC and MODEL strips, a gap of 2s](img/logs-supply-graph.png)
+![A SUPPLY run over its time: the CC and MODEL strips, a gap of 2s with CARD after it, the STOP that ended it](img/logs-supply-graph.png)
 ![A SERVO run of INA3221 windows over its time](img/logs-windows-graph.png)
 ![MORE on the plot: COLUMNS](img/logs-plot-more.png)
 ![The import view, reached by MORE > COLUMNS](img/logs-import.png)
@@ -3873,6 +3923,11 @@ are the four series' own, with their value at the cursor.
   above 0 one in the danger colour with `CLIPPED`. Tags stand in two rows
   under the bars; a tag that finds room in neither is left out. A file
   sets at most 256 lines and bars; more are counted and not drawn.
+- A SERVO, MOTOR or SUPPLY row with an `event` word
+  ([Events](#events-in-a-run-file)) starts a line down the traces with the
+  word in a tag: `STOP` and `ERROR` in the danger colour, `CARD` in the
+  warning colour, `SAFE`, `OFF` and `END` dim. The graph tells 16 words of
+  a file apart; a line of a 17th tags `EVENT`.
 - The cursor goes to the row whose time stands nearest the finger.
   Two fingers zoom and pan in time: the time between the fingers stays
   under them, and the plot shows the rows that bracket the range they
@@ -3941,9 +3996,10 @@ dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.23.18
 A key with an empty value is left out. Inside a value each `&`, `=`, `;`,
 `"` and control character is written `_`: `MG90S "2"` reads back as
 `MG90S _2_`. LOGS takes `info` as a text column and plots none of it. A file
-of firmware 0.23.17 and older has no `info` column. Firmware 0.23.17's LOGS
-reads every new file but a SERVO file with three INA3221 groups: 26 columns,
-one past the 25 it takes.
+of firmware 0.23.17 and older has no `info` column. Firmware 0.23.18's LOGS
+reads every new file but a SERVO file with three INA3221 groups: 27
+columns, one past the 26 it takes. Firmware 0.23.17's LOGS takes 25
+columns and refuses the MOTOR file with three groups as well.
 
 The name follows the screen that armed the bench: an arm that asks for the
 throttle outputs writes `MOTORnnn`, an arm that asks for the surfaces writes

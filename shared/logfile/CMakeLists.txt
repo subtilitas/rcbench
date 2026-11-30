@@ -15,8 +15,10 @@
 # log folder set on SETUP, and fault_log.c keeps the fault log under its
 # 1MiB cap.  log_info.c writes and reads the `info` cell, a run's own
 # description on the first data row of its file; its date follows the wall
-# clock's rules (shared/clock).  log_marks.c reads the traces and markers
-# of a LIMIT RUN's and a RUDDER AUTO's file for LOGS' graph.
+# clock's rules (shared/clock).  log_event.c writes and reads the `event`
+# cell, what ended a run or left a gap in it, and keeps a run's events for
+# the control task.  log_marks.c reads the traces and markers of a LIMIT
+# RUN's and a RUDDER AUTO's file for LOGS' graph.
 #
 # A labelled servo files its runs in a folder of its own, Servos/<id>:
 # servo_id.c checks, builds and counts the ids, servo_name.c names the runs
@@ -33,6 +35,7 @@ set(SRCS
     log_marks.c
     log_name.c
     log_info.c
+    log_event.c
     log_take.c
     card_tree.c
     fault_log.c

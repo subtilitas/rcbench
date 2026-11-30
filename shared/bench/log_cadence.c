@@ -7,6 +7,8 @@
 
 #include "log_cadence.h"
 
+#include <stddef.h>
+
 void log_cadence_init(log_cadence_t *c, uint32_t now_ms)
 {
     c->model_ms = now_ms;
@@ -57,6 +59,15 @@ bool log_cadence_row(log_cadence_t *c, uint32_t now_ms, bool new_sample,
     }
     *t_s = (float)((double)c->run_ms / 1000.0);
     return true;
+}
+
+float log_cadence_now_s(const log_cadence_t *c, uint32_t now_ms)
+{
+    if (c == NULL) {
+        return 0.0f;
+    }
+    const uint64_t ms = c->run_ms + (uint32_t)(now_ms - c->seen_ms);
+    return (float)((double)ms / 1000.0);
 }
 
 unsigned log_cadence_rows(unsigned windows)
