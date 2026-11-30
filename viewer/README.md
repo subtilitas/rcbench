@@ -45,7 +45,7 @@ The tables of that list are not copied by hand. `tools/gen_log_presets.py`
 reads them from the C sources and writes `src/gen/tables.ts`: the presets
 and header signatures, the run names' prefixes, the time and counter
 names, the units after a space, the time units, the column groups, the
-reader's ceilings (26 columns, 1,024 bytes a row, 28 bytes a name, 12 a
+reader's ceilings (32 columns, 1,024 bytes a row, 28 bytes a name, 12 a
 unit), the gap rule and the kind texts of `ui_text.def`. `--check` fails
 when the file differs; CI runs it in `ci.yml` and `pages.yml`.
 
@@ -141,7 +141,9 @@ stores nothing.
   (the panel 60,000); a longer file shows its first 1,000,000 rows and says
   so. A run of 200,000 rows and 16 columns (16.7MB) reads in 2.7s in
   Node.js 24 on the development machine; a browser's time is not measured.
-- A file of more than 26 columns is refused, as on the panel.
+- A file of more than 32 columns is refused, as on the panel. The `event`
+  column of a MOTOR, SERVO or SUPPL file is read as a text column and not
+  drawn: the viewer has no event lines.
 - The page reads while the browser waits: a large file holds the page until
   it is read.
 - A LIMIT RUN and a RUDDER AUTO file are drawn over their row number, not

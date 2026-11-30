@@ -33,13 +33,14 @@ extern "C" {
 /**
  * @brief Ceilings.
  *
- * 26 columns: the fullest file the bench writes, a SERVO run's with three
- * INA3221 groups and its `info` column (log_writer.h, log_info.h); the
+ * 32 columns: the fullest file the bench writes is 27, a SERVO run's with
+ * three INA3221 groups, its `event` and its `info` column (log_writer.h,
+ * log_event.h, log_info.h), and 5 more leave room for a later column; the
  * import view scrolls its list.  A wider file is refused, and reporting the
- * limit beats a silent truncation.  Firmware 0.23.17 and older take 25
- * (log_csv_opts_t.max_columns reads as they do).
+ * limit beats a silent truncation.  Firmware 0.23.18 takes 26, 0.23.17 and
+ * older 25 (log_csv_opts_t.max_columns reads as they do).
  */
-#define LOG_MAX_COLUMNS 26
+#define LOG_MAX_COLUMNS 32
 /** @brief Most series the build materialises. */
 #define LOG_MAX_SERIES  4
 /** @brief Room for a column name, bytes, with its terminator. */
@@ -251,7 +252,8 @@ typedef struct {
     int max_rows;            /**< 0 uses LOG_DEFAULT_MAX_ROWS               */
     /** @brief The most columns taken, a wider file refused with
      *         LOG_ERR_TOO_MANY_COLUMNS; 0 or more than LOG_MAX_COLUMNS
-     *         uses LOG_MAX_COLUMNS.  25 reads as firmware 0.23.17 does. */
+     *         uses LOG_MAX_COLUMNS.  26 reads as firmware 0.23.18 does,
+     *         25 as 0.23.17 does. */
     int max_columns;
 } log_csv_opts_t;
 

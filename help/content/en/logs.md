@@ -194,9 +194,10 @@ An AUTOMATIC TEST, a SUPPLY, a MOTOR and a SERVO run open in the graph with each
 - A file whose time column steps back is placed by row number and shows no duration.
 - Each step of an AUTOMATIC TEST starts a line with the step's number on a tag.
 - A bar at the plot's top marks rows above their range (`>65535` rpm, tag `>`) in the warning colour and clipped meter windows (`clipped` above 0, tag `CLIPPED`) in the danger colour.
+- A SERVO, MOTOR or SUPPLY run's `event` column marks what happened to the run: a line with the word on a tag. `STOP` and `ERROR` with its site (`ERROR TRIP`) end the run in the danger colour; `SAFE`, `OFF` and `END` end it dim; `CARD` in the warning colour stands on the first row after rows the card was too slow for. A file of firmware 0.23.18 or older has no events.
 - Tap a chip to focus its series, again to hide it, a third time to bring it back. Two fingers zoom and pan in time: the time between the fingers stays under them. One finger and `<`, `>` work as on the plot.
 
-![A SUPPLY run: the CC and MODEL strips and a gap](view:logs-supply-graph)
+![A SUPPLY run: the CC and MODEL strips, a gap with CARD and the STOP that ended it](view:logs-supply-graph)
 
 Up to two strips of 6px stand under the lines, each with its label at its left end:
 

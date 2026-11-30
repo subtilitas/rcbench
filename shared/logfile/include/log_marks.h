@@ -27,6 +27,7 @@
  * | STEP, a line | ATEST | at the first row of each `step`, with its number |
  * | OVER, a span | all four | over the rows with a cell that starts with `>` (`>65535` rpm) |
  * | CLIP, a span | all four | over the rows whose `clipped` is above 0 |
+ * | EVENT, a line | SERVO, MOTOR, SUPPL | at each row whose `event` cell holds a word (log_event.h), with its word |
  * | PHASE strip | ATEST | each row's `phase`, a code a name |
  * | CC strip | ATEST, SUPPL | the rows whose `mode` is `CC` |
  * | MODEL strip | SERVO, MOTOR, SUPPL | the rows whose `source` is `model` |
@@ -49,6 +50,7 @@
 #include <stdint.h>
 
 #include "log_csv.h"
+#include "log_event.h"
 #include "log_preset.h"
 
 #ifdef __cplusplus
@@ -64,6 +66,10 @@ extern "C" {
  *         600 rows (LIMIT) or 197 (RUDDR); a longer one sets cut.  A time
  *         plot's rows are all read; row[] holds the first LOG_MARKS_ROWS. */
 #define LOG_MARKS_ROWS 2048
+
+/** @brief The most event words a file's EVENT marks tell apart; a mark
+ *         of a word past them has at -1. */
+#define LOG_EVENT_WORDS   16
 
 /** @brief The most strips a time plot draws. */
 #define LOG_STRIPS        2
@@ -97,6 +103,7 @@ typedef enum {
     LOG_MARK_STEP,        /**< a time plot: an AUTOMATIC TEST's step  */
     LOG_MARK_OVER,        /**< a time plot: a cell above its range    */
     LOG_MARK_CLIP,        /**< a time plot: a clipped meter window    */
+    LOG_MARK_EVENT,       /**< a time plot: a row's `event` word      */
     LOG_MARK_KINDS
 } log_mark_kind_t;
 
@@ -119,6 +126,8 @@ typedef struct {
                                 low side                                */
     int   row;             /**< a time plot's mark: its first row; -1  */
     int   row_end;         /**< its last row; row for a line; -1       */
+    uint8_t ev;            /**< an EVENT mark's log_ev_kind_t; its word
+                                is event[at] of the set                */
 } log_mark_t;
 
 /** @brief What a strip shows. */
@@ -159,6 +168,9 @@ typedef struct {
     int         n_marks;   /**< markers set                              */
     int         dropped;   /**< markers past LOG_MARKS_MAX               */
     log_mark_t  mark[LOG_MARKS_MAX];    /**< each marker                 */
+    int         n_events;  /**< event words met, at most LOG_EVENT_WORDS */
+    /** @brief The event words in the order met: an EVENT mark's at. */
+    char        event[LOG_EVENT_WORDS][LOG_EVENT_MAX];
     int         n_strips;  /**< strips in use, at most LOG_STRIPS        */
     log_strip_t strip[LOG_STRIPS];      /**< each strip                  */
     /** @brief The caller's bytes for the strips' codes: per row, strip 0's

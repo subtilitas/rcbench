@@ -483,6 +483,7 @@ void endpoints_service(bool far_disarmed)
  */
 void far_end_stop_here(void)
 {
+    log_event_here(LOG_EVT_ERROR, LOG_SITE_LINK);
     outputs_arm(&s_out, false, now_ms());
     throttle_to_zero();
     servo_link_let_go();
