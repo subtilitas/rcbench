@@ -600,6 +600,23 @@ target_compile_options(wa_page_dump PRIVATE ${STRICT})
 add_test(NAME wa_page_dump
     COMMAND wa_page_dump "${CMAKE_CURRENT_BINARY_DIR}/wa_page_out")
 
+# The CSV reader's figures of the log corpus, as JSON: the browser log
+# viewer's reader (viewer/src/reader) is held to them by its unit tests.
+# The test fails when viewer/test/reader-figures.json differs from what the
+# C reader reads; `log_figures --write` with the same arguments rewrites it.
+add_executable(log_figures log_figures.c)
+target_link_libraries(log_figures PRIVATE ${UNDER_TEST})
+target_compile_options(log_figures PRIVATE ${STRICT})
+add_test(NAME log_figures
+    COMMAND log_figures --check viewer/test/reader-figures.json
+            test/host/fixtures viewer/test/cases
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../..")
+# The paths stand relative to the tree's root in the JSON, so the test runs
+# there; these are the files it reads beside test/host (tools/mutate.py
+# copies them).
+set_tests_properties(log_figures PROPERTIES REQUIRED_FILES
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../viewer/test/reader-figures.json;${CMAKE_CURRENT_SOURCE_DIR}/../../viewer/test/cases")
+
 # The label printer's encoder as a program: test/tools/test_lzlit.py
 # compiles the same file and decodes its streams with liblzma.  Built here
 # so the suite's flags hold it too.
