@@ -4339,6 +4339,22 @@ for the limits in the messages: `1MB` there is 1MiB (1,048,576 bytes), `2GB`
 is 2GiB and `4kB` is 4KiB (4,096 bytes). [WI-FI](#wi-fi) lists and downloads files of any size the card
 supports.
 
+### Browser log viewer
+
+The [log viewer](https://subtilitas.github.io/rcbench/logs/) is a web
+page that plots a run file on a computer: a `.CSV` file picked or dropped
+on it, read in the browser and uploaded nowhere. It reads by the panel's
+rules (`viewer/src/reader`): the delimiter, the decimal form, the time
+column, the kind of run and the columns it shows first are LOGS' own, and
+its unit tests hold every figure of the reader to the C reader's for the
+same files. A MOTOR, SERVO, SUPPLY or AUTOMATIC TEST file shows one lane a
+column over the run's time, each lane on its own scale, with a cursor,
+zoom down to 8 rows and the gaps where rows are missing; any column can be
+switched on, and a table lists each column's value at the cursor and its
+minimum, maximum and mean in view. It reads up to 1,000,000 rows of up to
+26 columns. A LIMIT RUN and a RUDDER AUTO file are drawn over their row
+number ([viewer/README.md](../viewer/README.md)).
+
 ## Files
 
 FILES displays the SD (Secure Digital) card in two panes. It copies,

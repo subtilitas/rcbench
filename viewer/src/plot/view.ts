@@ -1,0 +1,199 @@
+// The plot's window, cursor, scales and gaps: pure functions over a build,
+// the arithmetic the canvas draws by.  The gap rule and the scale padding
+// are those of the panel's graph (shared/ui/log_graph_time.c).
+
+import { LG_GAP_MEDIANS, LG_GAP_MIN_S } from '../gen/tables.ts';
+import type { Data, Field } from '../reader/csv.ts';
+
+/** The x range on screen, in the x column's unit (seconds, or rows). */
+export interface Window { x0: number; x1: number }
+
+/** The fewest rows a zoom shows. */
+export const MIN_ROWS = 8;
+
+/** The whole run; a run of one row, or one instant, 1 unit wide. */
+export function fullWindow(d: Data): Window {
+  const x0 = d.time[0] ?? 0;
+  const x1 = d.time[d.count - 1] ?? 0;
+  return x1 > x0 ? { x0, x1 } : { x0: x0 - 0.5, x1: x0 + 0.5 };
+}
+
+/** The narrowest window: MIN_ROWS rows at the median interval, or the whole run when it is shorter. */
+export function minSpan(d: Data): number {
+  const full = fullWindow(d);
+  const step = d.timeName !== '' ? d.medianDtS : 1;
+  const span = (MIN_ROWS - 1) * (step > 0 ? step : 1);
+  return Math.min(span, full.x1 - full.x0);
+}
+
+/** The window held inside the run and no narrower than minSpan(). */
+export function clampWindow(w: Window, d: Data): Window {
+  const full = fullWindow(d);
+  const fullSpan = full.x1 - full.x0;
+  let span = Math.max(Math.min(w.x1 - w.x0, fullSpan), minSpan(d));
+  if (!(span > 0)) span = fullSpan;
+  let x0 = w.x0;
+  if (x0 < full.x0) x0 = full.x0;
+  if (x0 + span > full.x1) x0 = full.x1 - span;
+  return { x0, x1: x0 + span };
+}
+
+/** The window scaled by factor around x, which keeps its place on screen. */
+export function zoom(w: Window, factor: number, x: number, d: Data): Window {
+  const span = w.x1 - w.x0;
+  const at = span > 0 ? (x - w.x0) / span : 0.5;
+  const next = Math.max(span * factor, minSpan(d));
+  return clampWindow({ x0: x - at * next, x1: x - at * next + next }, d);
+}
+
+/** The window moved by dx. */
+export const pan = (w: Window, dx: number, d: Data): Window => clampWindow({ x0: w.x0 + dx, x1: w.x1 + dx }, d);
+
+/** The first row at or after x, by binary search; count when none. */
+export function lowerBound(time: Float32Array, x: number): number {
+  let lo = 0;
+  let hi = time.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (time[mid]! < x) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** The row nearest x; the earlier of two equally near. */
+export function rowAt(time: Float32Array, x: number): number {
+  const i = lowerBound(time, x);
+  if (i <= 0) return 0;
+  if (i >= time.length) return time.length - 1;
+  return x - time[i - 1]! <= time[i]! - x ? i - 1 : i;
+}
+
+/** The window moved so that row i is on it. */
+export function follow(w: Window, i: number, d: Data): Window {
+  const x = d.time[i] ?? 0;
+  const span = w.x1 - w.x0;
+  if (x < w.x0) return clampWindow({ x0: x, x1: x + span }, d);
+  if (x > w.x1) return clampWindow({ x0: x - span, x1: x }, d);
+  return w;
+}
+
+/**
+ * The gap threshold in whole milliseconds: the larger of LG_GAP_MEDIANS
+ * median intervals and LG_GAP_MIN_S, as the panel rounds them.
+ */
+export function gapMs(d: Data): number {
+  const medianMs = Math.round(d.medianDtS * 1000);
+  const mediansMs = Math.round(LG_GAP_MEDIANS * medianMs);
+  const minMs = Math.round(LG_GAP_MIN_S * 1000);
+  return Math.max(mediansMs, minMs);
+}
+
+/** Rows are missing before row i: its step in time, in whole milliseconds, is over the threshold. */
+export function gapBefore(d: Data, i: number, threshold: number): boolean {
+  if (d.timeName === '' || i <= 0 || i >= d.count) return false;
+  return Math.round((d.time[i]! - d.time[i - 1]!) * 1000) > threshold;
+}
+
+/** A series' scale over the whole run: padded 6% each way, never across zero; a constant one 1 each way. */
+export function scaleOf(f: Field): { lo: number; hi: number } {
+  const { min, max } = f;
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return { lo: 0, hi: 1 };
+  if (!(max > min)) return { lo: Math.fround(min - 1), hi: Math.fround(max + 1) };
+  const pad = Math.fround((max - min) * Math.fround(0.06));
+  const lo = min >= 0 && Math.fround(min - pad) < 0 ? 0 : Math.fround(min - pad);
+  const hi = max <= 0 && Math.fround(max + pad) > 0 ? 0 : Math.fround(max + pad);
+  return { lo, hi };
+}
+
+/** About n round tick values from lo to hi. */
+export function ticks(lo: number, hi: number, n: number): number[] {
+  const span = hi - lo;
+  if (!(span > 0) || n < 1) return [lo];
+  const raw = span / n;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? 10 * mag;
+  const out: number[] = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+  return out;
+}
+
+/** Decimals that tell values a span apart: 3 significant digits of the span. */
+export function decimals(span: number): number {
+  if (!(span > 0) || !Number.isFinite(span)) return 3;
+  return Math.max(0, Math.min(6, 2 - Math.floor(Math.log10(span))));
+}
+
+/** A value with its unit and no space: 1500us, 0.627A, 38.5°. */
+export function formatValue(v: number, unit: string, span: number): string {
+  if (!Number.isFinite(v)) return '--';
+  const u = unit === 'deg' ? '\u00b0' : unit;
+  const text = v.toFixed(decimals(span));
+  // A value that rounds to zero reads 0, not -0.
+  return (/^-0(\.0*)?$/.test(text) ? text.slice(1) : text) + u;
+}
+
+/** One pixel column of a trace: the rows on it and the range of their values. */
+export interface Column { px: number; first: number; last: number; min: number; max: number; gap: boolean }
+
+/**
+ * A trace reduced to pixel columns: per column the first and last value of
+ * its rows and their minimum and maximum, and whether rows are missing
+ * before its first row.  Rows from just before x0 to just after x1 are
+ * taken, so the lines run to the edges.  NaN values (empty cells before a
+ * column's first number) are left out.
+ */
+export function traceColumns(d: Data, values: Float32Array, w: Window, width: number, threshold: number): Column[] {
+  const out: Column[] = [];
+  const span = w.x1 - w.x0;
+  if (!(span > 0) || width < 1) return out;
+  const i0 = Math.max(0, lowerBound(d.time, w.x0) - 1);
+  const i1 = Math.min(d.count - 1, lowerBound(d.time, w.x1));
+  let cur: Column | null = null;
+  let missing = false;
+  for (let i = i0; i <= i1; i++) {
+    if (gapBefore(d, i, threshold)) missing = true;
+    const v = values[i]!;
+    if (Number.isNaN(v)) continue;
+    const px = Math.round(((d.time[i]! - w.x0) / span) * (width - 1));
+    if (cur === null || px !== cur.px || missing) {
+      cur = { px, first: v, last: v, min: v, max: v, gap: missing };
+      out.push(cur);
+      missing = false;
+    } else {
+      cur.last = v;
+      if (v < cur.min) cur.min = v;
+      if (v > cur.max) cur.max = v;
+    }
+  }
+  return out;
+}
+
+/** The ranges of x where rows are missing, inside the window. */
+export function gapRanges(d: Data, w: Window, threshold: number): Window[] {
+  const out: Window[] = [];
+  if (d.timeName === '') return out;
+  const i0 = Math.max(1, lowerBound(d.time, w.x0));
+  const i1 = Math.min(d.count - 1, lowerBound(d.time, w.x1));
+  for (let i = i0; i <= i1; i++) {
+    if (gapBefore(d, i, threshold)) out.push({ x0: Math.max(w.x0, d.time[i - 1]!), x1: Math.min(w.x1, d.time[i]!) });
+  }
+  return out;
+}
+
+/** Minimum, maximum and mean of a series' rows from a to b, both included; NaN cells left out. */
+export function stats(values: Float32Array, a: number, b: number): { min: number; max: number; mean: number; n: number } {
+  let min = Infinity;
+  let max = -Infinity;
+  let sum = 0;
+  let n = 0;
+  for (let i = Math.min(a, b); i <= Math.max(a, b); i++) {
+    const v = values[i];
+    if (v === undefined || Number.isNaN(v)) continue;
+    if (v < min) min = v;
+    if (v > max) max = v;
+    sum += v;
+    n++;
+  }
+  return n > 0 ? { min, max, mean: sum / n, n } : { min: NaN, max: NaN, mean: NaN, n: 0 };
+}

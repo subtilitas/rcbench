@@ -224,6 +224,12 @@ jobs:
       - name: The checked-in ESC profile tables match their JSON
         run: python3 tools/gen_esc_profiles.py --check
 
+      # The browser log viewer (viewer/) reads a run file by the panel's
+      # rules; its presets, word lists and kind texts are generated from
+      # the C sources and checked in.
+      - name: The log viewer's tables match the C sources
+        run: python3 tools/gen_log_presets.py --check
+
       # The Wi-Fi page's file manager is written as JavaScript and CSS
       # (cascading style sheets) under shared/webaccess/web; the panel
       # carries them as C strings generated from those files and checked in.
