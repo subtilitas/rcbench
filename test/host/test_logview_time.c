@@ -7,8 +7,8 @@
  *        and one row interval more; a time that steps back; 257 marks; a
  *        strip that changes in every pixel column; the spans of `>` and
  *        `clipped`; the chips' taps and the presses MORE, BACK and a reload
- *        cancel; two fingers' zoom; the frame work of a steady frame; and
- *        the summary in German.
+ *        cancel; two fingers' zoom; the frame work of a steady frame; the
+ *        summary in German; and a constant series of 1e9.
  *
  * The failures under test: rows spaced by their number where their time
  * differs; a gap not hatched, or hatched at the threshold itself; a trace
@@ -193,6 +193,13 @@ static int back_row(char *out, size_t n, int i)
     static const float k_t[] = { 0.0f, 1.0f, 2.0f, 1.5f, 3.0f, 4.0f };
     return snprintf(out, n, "%.2f;12.0;%.2f;1000;20;measured\n",
                     (double)k_t[i], 1.0 + (double)i);
+}
+
+/* A MOTOR run whose throttle cell is 1e9 on every row. */
+static int big_row(char *out, size_t n, int i)
+{
+    return snprintf(out, n, "%.2f;12.0;1.0;1000;1000000000;measured\n",
+                    0.05 * (double)i);
 }
 
 /* 257 steps of an AUTOMATIC TEST, one a row. */
@@ -982,6 +989,25 @@ TEST_CASE(an_untimed_file_zooms_in_rows)
     draw();
 }
 
+/* A constant series of 1e9: one either way rounds back to 1e9 as a float,
+ * so the scale widens to the neighbouring floats and the trace runs along
+ * the plot's middle, not along its foot. */
+TEST_CASE(a_constant_series_of_1e9_runs_along_the_middle)
+{
+    make("time (s);voltage (V);current (A);rpm (rpm);throttle (%);source",
+         20, big_row);
+    REQUIRE(open_time("MOTOR050.CSV"));
+    const log_data_t *d = log_viewer_data();
+    REQUIRE(d != NULL);
+    CHECK_STR_EQ(d->field[0].name, "throttle");
+    const gfx_color_t col = log_viewer_series_color(0);
+    const int mid = (LV_PV_TOP + LV_PV_BOTTOM) / 2;
+    const int x = log_graph_row_px(10);
+    CHECK(column_count(x, mid - 3, mid + 4, col) > 0);
+    CHECK_EQ(column_count(x, LV_PV_TOP, mid - 3, col), 0);
+    CHECK_EQ(column_count(x, mid + 4, LV_PV_BOTTOM + 1, col), 0);
+}
+
 int main(void)
 {
     RUN(an_automatic_test_recorded_on_the_bench_draws_over_its_time);
@@ -1000,6 +1026,7 @@ int main(void)
     RUN(a_pinch_at_either_end_keeps_the_end);
     RUN(the_cursor_steps_over_the_rows_drawn_after_a_zoom);
     RUN(the_cursor_stays_on_the_plot_through_zoom_and_pan);
+    RUN(a_constant_series_of_1e9_runs_along_the_middle);
     RUN(an_untimed_file_zooms_in_rows);
     RUN(a_chip_tap_focuses_and_hides_a_time_series);
     RUN(held_presses_on_a_time_file_end_as_on_the_xy_graph);

@@ -82,7 +82,9 @@ test/host/build/log_figures --write viewer/test/reader-figures.json \
 The graph:
 
 - Each lane has its own scale over the whole run: its minimum and maximum
-  padded 6% each way, never across zero; a constant column 1 each way.
+  padded 6% each way, never across zero; a constant column 1 each way,
+  or the floats next to its value where 1 is below the float spacing
+  (above 2^24, 16,777,216).
   This is the scale of the panel's graph (`log_graph_time.c`).
 - Rows stand at their time. A step in time longer than the larger of 3
   median intervals and 0.5s, both in whole milliseconds, breaks every trace
@@ -122,7 +124,7 @@ npm run e2e         # browser test at 1280px in English, 360px in German
 npm run dev         # http://localhost:5173/rcbench/logs/
 ```
 
-The page has no runtime dependency. The build measures 42.4kB at the first
+The page has no runtime dependency. The build measures 42.6kB at the first
 load and in all.
 
 ## Language

@@ -107,11 +107,27 @@ export function gapBefore(d: Data, i: number, threshold: number): boolean {
   return Math.round((d.time[i]! - d.time[i - 1]!) * 1000) > threshold;
 }
 
+const F32 = new Float32Array(1);
+const I32 = new Int32Array(F32.buffer);
+
+/** The float32 next to finite v toward the sign of dir, as nextafterf(). */
+export function nextFloat(v: number, dir: 1 | -1): number {
+  if (v === 0) return dir * 1.401298464324817e-45;
+  F32[0] = v;
+  I32[0]! += (v > 0) === (dir > 0) ? 1 : -1;
+  return F32[0]!;
+}
+
 /** A series' scale over the whole run: padded 6% each way, never across zero; a constant one 1 each way. */
 export function scaleOf(f: Field): { lo: number; hi: number } {
   const { min, max } = f;
   if (!Number.isFinite(min) || !Number.isFinite(max)) return { lo: 0, hi: 1 };
-  if (!(max > min)) return { lo: Math.fround(min - 1), hi: Math.fround(max + 1) };
+  if (!(max > min)) {
+    // Past 2^24 one either way rounds back to the value: the floats next to it keep a span.
+    const lo = Math.fround(min - 1);
+    const hi = Math.fround(max + 1);
+    return hi > lo ? { lo, hi } : { lo: nextFloat(lo, -1), hi: nextFloat(hi, 1) };
+  }
   const pad = Math.fround((max - min) * Math.fround(0.06));
   const lo = min >= 0 && Math.fround(min - pad) < 0 ? 0 : Math.fround(min - pad);
   const hi = max <= 0 && Math.fround(max + pad) > 0 ? 0 : Math.fround(max + pad);
