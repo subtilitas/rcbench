@@ -8,6 +8,18 @@ history is in git.
 
 ### Added
 
+- The log viewer is a web page at `/rcbench/logs/` on GitHub Pages
+  (`viewer/`, Vite and TypeScript): a run file picked or dropped is read in
+  the browser by the panel's CSV reader rules and drawn as one lane a column
+  over the run's time, with a cursor, zoom down to 8 rows, the gaps where
+  rows are missing and a table of each column's value at the cursor and its
+  minimum, maximum and mean in view. It reads up to 1,000,000 rows of up to
+  26 columns ([viewer/README.md](viewer/README.md)).
+- `tools/gen_log_presets.py` writes the log viewer's presets, word lists,
+  ceilings and kind texts from the C sources; `--check` fails on a
+  difference. The host test `log_figures` holds
+  `viewer/test/reader-figures.json`, the C reader's figures of 31 files, to
+  the C reader, and the viewer's unit tests hold its reader to that file.
 - LOGS draws a SERVO run over its pulse: MORE > X AXIS: PULSE plots
   `current`, `angle` and `voltage` over `pulse`, the rising rows 2px in the
   series' colour and the falling rows 1px in its dim shade, a new line at

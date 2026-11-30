@@ -258,6 +258,15 @@ int lg_x_px(float x);
 int lg_y_px(int k, float v);
 
 /**
+ * @brief The scale of a constant series: its value 1 each way.  Past 2^24
+ *        one either way rounds back to the value, so the scale then takes
+ *        the floats next to it and keeps a span above zero.
+ * @param lo  The foot, the value on entry.
+ * @param hi  The top, the value on entry.
+ */
+void lg_scale_constant(float *lo, float *hi);
+
+/**
  * @brief The series a level of analysis column @p column is drawn on.
  * @param column  The column.
  * @return the series, -1 when the plot holds none of that column.

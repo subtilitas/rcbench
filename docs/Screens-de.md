@@ -4824,6 +4824,24 @@ gilt für die Größen in den Listen und für die Grenzen in den Meldungen:
 (4.096 Bytes). [WLAN](#wlan) listet Dateien jeder
 Größe, die die Karte unterstützt, und lädt sie herunter.
 
+### Log-Viewer im Browser
+
+Der [Log-Viewer](https://subtilitas.github.io/rcbench/logs/) ist eine
+Webseite, die eine Lauf-Datei am Computer als Grafik zeigt: eine
+`.CSV`-Datei, gewählt oder auf die Seite gezogen, im Browser gelesen und
+nirgends hochgeladen. Er liest nach den Regeln des Panels
+(`viewer/src/reader`): Trennzeichen, Dezimalform, Zeitspalte, Art des Laufs
+und die zuerst gezeigten Spalten sind die von LOGS, und seine Unit-Tests
+halten jede Zahl des Lesers für dieselben Dateien an die des C-Lesers.
+Eine MOTOR-, SERVO-, SUPPLY- oder AUTOMATISCHER-TEST-Datei zeigt eine Spur
+je Spalte über der Zeit des Laufs, jede Spur mit eigener Skala, mit Cursor,
+Zoom bis auf 8 Zeilen und den Lücken, wo Zeilen fehlen; jede Spalte lässt
+sich einschalten, und eine Tabelle nennt den Wert jeder Spalte am Cursor
+und ihr Minimum, Maximum und Mittel im Bild. Er liest bis zu 1.000.000
+Zeilen mit bis zu 26 Spalten. Eine LIMIT-RUN- und eine RUDDER-AUTO-Datei
+werden über ihrer Zeilennummer gezeichnet
+([viewer/README.md](../viewer/README.md)).
+
 ## Files
 
 FILES zeigt die SD-Karte (Secure Digital) in zwei Bereichen. Die Seite

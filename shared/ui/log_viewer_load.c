@@ -249,8 +249,7 @@ void lv_compute_spans(void)
         }
         if (!(hi > lo)) {
             /* A constant trace still deserves a line through the middle. */
-            lo -= 1.0f;
-            hi += 1.0f;
+            lg_scale_constant(&lo, &hi);
         } else {
             float pad = (hi - lo) * 0.06f;
             float min = s.data.field[k].min;

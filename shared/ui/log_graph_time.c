@@ -42,8 +42,7 @@ static void scale_of(int k)
         lo = 0.0f;
         hi = 1.0f;
     } else if (!(hi > lo)) {
-        lo -= 1.0f;
-        hi += 1.0f;
+        lg_scale_constant(&lo, &hi);
     } else {
         const float pad = (hi - lo) * 0.06f;
         lo = (min >= 0.0f && lo - pad < 0.0f) ? 0.0f : lo - pad;
