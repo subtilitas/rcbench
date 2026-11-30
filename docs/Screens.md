@@ -8404,7 +8404,9 @@ read, whatever `RCBENCH_SIGN_ENFORCE` says ([SECURITY.md](../SECURITY.md)).
 Every file in it passes the printer file reader before the first one is
 written. A file goes to `BENCH/PRINTER/CONF/<id>.prn` through `<id>.NEW`;
 a card file of the id is renamed to `<id>.OLD` until the new file has
-its name, and gets its name back when a step fails. A file is written
+its name, and gets its name back when a step fails. A fetch first undoes
+a cut: an `<id>.OLD` without `<id>.prn` gets its name back, and an
+`<id>.NEW` is removed. A file is written
 only when the card holds no file of that id or one of a
 lower `version`. A card file of the same or a higher version stays; a
 card file the reader refuses stays too, so a file being edited is not

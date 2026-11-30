@@ -391,11 +391,12 @@ SERVO_STORE_CALLS = {
 }
 
 # prnb_io_t (shared/prnfiles/prn_bundle_apply.c), the card of the printer
-# files fetch on the prnfetch task (panel_prnfetch.c): prnb_apply() asks
-# what the card holds, write_one() writes `<id>.NEW`, renames it and
-# removes it after a failed step.
+# files fetch on the prnfetch task (panel_prnfetch.c): prnb_recover() asks
+# what the card holds and undoes a cut, write_one() writes `<id>.NEW`,
+# renames it and removes it after a failed step.
 PRNB_CALLS = {
-    "prnb_apply": ("panel_prnfetch.c:io_card",),
+    "prnb_recover": ("panel_prnfetch.c:io_card", "panel_prnfetch.c:io_rename",
+                     "panel_prnfetch.c:io_remove"),
     "write_one": ("panel_prnfetch.c:io_write", "panel_prnfetch.c:io_rename",
                   "panel_prnfetch.c:io_remove"),
 }

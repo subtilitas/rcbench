@@ -9093,7 +9093,9 @@ gültig ist, wird gelesen, was auch immer `RCBENCH_SIGN_ENFORCE` sagt
 Druckerdateien, bevor die erste geschrieben wird. Eine Datei kommt über
 `<id>.NEW` nach `BENCH/PRINTER/CONF/<id>.prn`; eine Kartendatei dieser id
 heißt `<id>.OLD`, bis die neue ihren Namen hat, und bekommt ihn zurück,
-wenn ein Schritt fehlschlägt. Geschrieben wird nur dann, wenn die Karte keine Datei dieser id oder eine mit kleinerer
+wenn ein Schritt fehlschlägt. Ein Laden macht zuerst einen Abbruch
+rückgängig: ein `<id>.OLD` ohne `<id>.prn` bekommt seinen Namen zurück,
+ein `<id>.NEW` wird entfernt. Geschrieben wird nur dann, wenn die Karte keine Datei dieser id oder eine mit kleinerer
 `version` hat. Eine Kartendatei gleicher oder höherer Version bleibt; eine
 Kartendatei, die der Leser ablehnt, bleibt auch, damit eine Datei in
 Bearbeitung nicht ersetzt wird. Dateien anderer ids bleiben. Ein zweites

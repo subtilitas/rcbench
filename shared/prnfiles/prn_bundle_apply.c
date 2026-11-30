@@ -53,18 +53,40 @@ static bool write_one(const uint8_t *b, const prnb_file_t *f, bool have,
     return true;
 }
 
+prnb_card_t prnb_recover(const char *id, const prnb_io_t *io,
+                         uint16_t *version)
+{
+    char dst[PRNB_FILE_NAME_MAX], old[PRNB_FILE_NAME_MAX];
+    char tmp[PRNB_FILE_NAME_MAX];
+    if (!prnb_file_name(id, ".prn", dst, sizeof(dst))
+        || !prnb_file_name(id, ".OLD", old, sizeof(old))
+        || !prnb_file_name(id, ".NEW", tmp, sizeof(tmp))) {
+        return PRNB_CARD_ERROR;
+    }
+    prnb_card_t c = io->card(io->ctx, dst, version);
+    if (c == PRNB_CARD_NONE) {
+        /* A cut between the move aside and the new file's rename: the
+         * old file is the one the card had. */
+        uint16_t v = 0u;
+        const prnb_card_t o = io->card(io->ctx, old, &v);
+        if (o != PRNB_CARD_NONE && o != PRNB_CARD_ERROR
+            && io->rename(io->ctx, old, dst)) {
+            c = io->card(io->ctx, dst, version);
+        }
+    }
+    /* A `.NEW` a cut left is never a file of record. */
+    io->remove(io->ctx, tmp);
+    return c;
+}
+
 void prnb_apply(const uint8_t *b, const prnb_t *bl, const prnb_io_t *io,
                 prnb_sum_t *sum)
 {
     memset(sum, 0, sizeof(*sum));
     for (unsigned i = 0; i < bl->n && i < PRNB_FILES_MAX; ++i) {
         const prnb_file_t *f = &bl->f[i];
-        char name[PRNB_FILE_NAME_MAX];
         uint16_t have = 0u;
-        prnb_card_t c = PRNB_CARD_ERROR;
-        if (prnb_file_name(f->id, ".prn", name, sizeof(name))) {
-            c = io->card(io->ctx, name, &have);
-        }
+        const prnb_card_t c = prnb_recover(f->id, io, &have);
         prnb_act_t a;
         switch (c) {
         case PRNB_CARD_NONE:

@@ -547,8 +547,9 @@ TEST_CASE(a_file_goes_to_new_then_over_its_name)
     card_fresh();
     CHECK(take(FW_SIG_OK));
     CHECK_STR_EQ(g_card.log,
-                 "C a2.prn;D a2.OLD;W a2.NEW;R a2.prn;"
-                 "C supvan-t50m-pro.prn;D supvan-t50m-pro.OLD;"
+                 "C a2.prn;C a2.OLD;D a2.NEW;D a2.OLD;W a2.NEW;R a2.prn;"
+                 "C supvan-t50m-pro.prn;C supvan-t50m-pro.OLD;"
+                 "D supvan-t50m-pro.NEW;D supvan-t50m-pro.OLD;"
                  "W supvan-t50m-pro.NEW;R supvan-t50m-pro.prn;");
     CHECK_EQ(g_sum.written, 2u);
     CHECK_EQ(g_sum.act[0], PRNB_ACT_WRITTEN);
@@ -674,8 +675,8 @@ TEST_CASE(a_lower_version_moves_aside_until_the_new_file_has_its_name)
     put_file("a2.OLD", "stale", 5u);
     CHECK(take(FW_SIG_OK));
     CHECK_EQ(g_sum.act[0], PRNB_ACT_WRITTEN);
-    CHECK(strstr(g_card.log, "C a2.prn;D a2.OLD;W a2.NEW;R a2.OLD;"
-                             "R a2.prn;D a2.OLD;") != NULL);
+    CHECK(strstr(g_card.log, "C a2.prn;D a2.NEW;D a2.OLD;W a2.NEW;"
+                             "R a2.OLD;R a2.prn;D a2.OLD;") != NULL);
     const cfile_t *f = find("a2.prn");
     CHECK(f != NULL && f->n == g_it[0].n
           && memcmp(f->d, g_it[0].text, f->n) == 0);
@@ -694,6 +695,38 @@ TEST_CASE(a_second_take_of_the_same_bundle_writes_nothing)
     CHECK_EQ(g_sum.written, 0u);
     CHECK_EQ(g_sum.kept, 2u);
     CHECK(strstr(g_card.log, "W ") == NULL);
+}
+
+/* A cut left `a2.OLD` (version 3) and `a2.NEW` and no `a2.prn`: the next
+ * fetch gives `.OLD` its name back, removes `.NEW`, and then keeps the
+ * higher version; `prnb_recover()` alone does the same for the index. */
+TEST_CASE(a_cut_after_the_move_aside_gets_the_old_file_back)
+{
+    item_t card;
+    make_item(&card, "a2", 3u);
+    two_files();
+    card_fresh();
+    put_file("a2.OLD", card.text, card.n);
+    put_file("a2.NEW", "half", 4u);
+    CHECK(take(FW_SIG_OK));
+    CHECK_EQ(g_sum.act[0], PRNB_ACT_NEWER);
+    const cfile_t *f = find("a2.prn");
+    CHECK(f != NULL && f->n == card.n && memcmp(f->d, card.text, f->n) == 0);
+    CHECK(find("a2.OLD") == NULL);
+    CHECK(find("a2.NEW") == NULL);
+
+    card_fresh();
+    put_file("a2.OLD", card.text, card.n);
+    uint16_t v = 0u;
+    CHECK_EQ(prnb_recover("a2", &k_io, &v), PRNB_CARD_VERSION);
+    CHECK_EQ(v, 3u);
+    CHECK(find("a2.prn") != NULL);
+    /* With `a2.prn` there, `.OLD` is not touched by the recovery. */
+    card_fresh();
+    put_file("a2.prn", card.text, card.n);
+    put_file("a2.OLD", "older", 5u);
+    CHECK_EQ(prnb_recover("a2", &k_io, &v), PRNB_CARD_VERSION);
+    CHECK(find("a2.OLD") != NULL);
 }
 
 int main(void)
@@ -718,5 +751,6 @@ int main(void)
     RUN(a_failed_write_or_rename_removes_new_and_keeps_the_old_file);
     RUN(a_second_take_of_the_same_bundle_writes_nothing);
     RUN(a_lower_version_moves_aside_until_the_new_file_has_its_name);
+    RUN(a_cut_after_the_move_aside_gets_the_old_file_back);
     return test_summary("prn_bundle");
 }

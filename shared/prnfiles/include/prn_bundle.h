@@ -225,6 +225,20 @@ void prnb_apply(const uint8_t *b, const prnb_t *bl, const prnb_io_t *io,
                 prnb_sum_t *sum);
 
 /**
+ * @brief What the card holds of @p id after a cut is undone: with no
+ *        `<id>.prn` and an `<id>.OLD` there, `<id>.OLD` takes its name
+ *        back (a cut between the move aside and the new file's rename);
+ *        an `<id>.NEW` is removed.  prnb_apply() calls it for each file;
+ *        the card index scan calls it for each `<id>.OLD` it finds.
+ * @param id      the id
+ * @param io      the card
+ * @param version takes the version for PRNB_CARD_VERSION
+ * @return what the card holds as `<id>.prn` then
+ */
+prnb_card_t prnb_recover(const char *id, const prnb_io_t *io,
+                         uint16_t *version);
+
+/**
  * @brief The job after the download: the signature verdict @p sig (only
  *        FW_SIG_OK passes), prnb_read(), then prnb_apply().  On a refusal
  *        no prnb_io_t function is called.
