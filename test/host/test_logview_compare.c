@@ -71,6 +71,9 @@ static char g_notime_b[4096];
 static char g_gap[4096];
 static char g_milli[8192];
 static char g_steep[4096];
+static char g_set73[8192];
+static char g_set72[8192];
+static char g_bad[8192];
 
 /** @brief Put @p name on the card. */
 static void card_add(const char *name, const char *text)
@@ -316,6 +319,20 @@ static void make_card(void)
     card_add("SUPPL022.CSV", g_gap);
     suppl_steep(g_steep, sizeof(g_steep));
     card_add("SUPPL023.CSV", g_steep);
+    suppl(g_set73, sizeof(g_set73), 0.0, 40, 7.30, 0.6);
+    card_add("SUPPL024.CSV", g_set73);
+    suppl(g_set72, sizeof(g_set72), 0.0, 40, 7.20, 0.4);
+    card_add("SUPPL026.CSV", g_set72);
+    suppl(g_bad, sizeof(g_bad), 0.0, 40, 7.40, 0.7);
+    {
+        /* One current cell that does not read: row 3's. */
+        char *r3 = strstr(g_bad, "\n0.15;");
+        char *cell = (r3 != NULL) ? strstr(r3, ";0.700;") : NULL;
+        if (cell != NULL) {
+            memcpy(cell + 1, "x.xxx", 5);
+        }
+    }
+    card_add("SUPPL025.CSV", g_bad);
     limit(g_milli, sizeof(g_milli), 1000, 2000, 0.1, "");
     {
         /* The same run with its current in mA. */
@@ -726,6 +743,41 @@ TEST_CASE(a_steep_step_is_drawn_as_a_line)
     CHECK_EQ(gapped, 0);
 }
 
+/* Set voltages exactly 0.1V apart are the same condition: compared in
+ * whole millivolts, 7.30V and 7.20V are 100mV apart, not more (as floats
+ * 0.1000004V); 7.30V and 7.60V are marked. */
+TEST_CASE(set_voltages_0v1_apart_are_not_marked)
+{
+    make_card();
+    open_name("SUPPL024.CSV");
+    open_panel();
+    REQUIRE(choose(1, "SUPPL026.CSV"));
+    CHECK_EQ(log_compare_differ(1), 0u);
+    REQUIRE(choose(2, "SUPPL011.CSV"));
+    CHECK_EQ(log_compare_differ(2), 0x04u);
+}
+
+/* A compared file with cells that do not read: the footer's second line
+ * says so in the warning colour and names the file. */
+TEST_CASE(unreadable_cells_stay_shown_and_name_their_file)
+{
+    char got[96];
+    make_card();
+    open_name("SUPPL010.CSV");
+    open_panel();
+    REQUIRE(choose(1, "SUPPL025.CSV"));
+    done();
+    REQUIRE(log_compare_unreadable_line(got, sizeof(got)));
+    CHECK_STR_EQ(got, "FILE 2: 1 CELLS UNREADABLE");
+    int warn = 0;
+    for (int y = LV_FOOT_Y + 26; y < LV_FOOT_Y + 52; ++y) {
+        for (int x = 520; x < 860; ++x) {
+            warn += (px(x, y) == UI_WARN);
+        }
+    }
+    CHECK(warn > 100);
+}
+
 /* A column of the reference's name in other units is refused: mA and A
  * do not share a scale. */
 TEST_CASE(a_file_in_other_units_is_refused)
@@ -1069,6 +1121,8 @@ int main(void)
     RUN(a_step_of_the_threshold_does_not_break_a_line);
     RUN(a_file_in_other_units_is_refused);
     RUN(a_steep_step_is_drawn_as_a_line);
+    RUN(set_voltages_0v1_apart_are_not_marked);
+    RUN(unreadable_cells_stay_shown_and_name_their_file);
     RUN(the_49th_file_is_on_the_lists_second_page);
     RUN(a_file_of_another_kind_is_refused);
     RUN(the_fourth_files_allocation_is_refused);

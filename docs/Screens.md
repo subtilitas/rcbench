@@ -3927,7 +3927,8 @@ closes the panel.
 A row whose conditions differ from the reference's names them in the
 warning colour (`UNLIKE 1: METER`): another meter or another angle source
 (`meter`, `angle` of the `info` cell, where both files name one), a first
-`set` voltage more than 0.1V apart (SUPPLY and AUTOMATIC TEST runs). A file
+`set` voltage more than 100mV apart, compared in whole millivolts (SUPPLY
+and AUTOMATIC TEST runs). A file
 without an `info` cell, from firmware 0.23.17 and older, names none.
 
 With a file in row 2, 3 or 4 the graph is a comparison:
@@ -3972,6 +3973,9 @@ With a file in row 2, 3 or 4 the graph is a comparison:
   equals. The cursor's line in the footer names the x
   (`pulse 1040us`, `time 12.40s`). A second finger moves nothing; two
   fingers do not zoom a comparison.
+- A file with cells that do not read puts a second footer line under the
+  cursor's line in the warning colour, naming the first such file:
+  `FILE 2: 3 CELLS UNREADABLE`.
 - RUDDER AUTO's file compares up to 3 files: its SEARCH and STEPS tabs keep
   the fourth chip's place, and row 4 of the panel takes no tap. A tab loads
   every file again with its picture's columns.

@@ -10,6 +10,7 @@
 
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "fm_rules.h"
@@ -336,6 +337,14 @@ static void set_date(lc_slot_t *sl, const log_viewer_file_t *f)
     }
 }
 
+bool lc_same_set(double a, double b)
+{
+    /* Whole millivolts, as the files write their volts: 7.30V and 7.20V
+     * are 100mV apart, where floats read 0.1000004V. */
+    const long d = lround(a * 1000.0) - lround(b * 1000.0);
+    return labs(d) <= LC_VOLT_APART_MV;
+}
+
 /**
  * @brief The conditions of slot @p f that differ from the reference's.
  * @param f  The slot, 1 to LC_FILES - 1.
@@ -354,8 +363,7 @@ static unsigned differ(int f)
         && strcmp(a->info.angle, b->info.angle) != 0) {
         d |= LC_DIFF_ANGLE;
     }
-    if (a->has_set && b->has_set
-        && fabsf(a->set_v - b->set_v) > LC_VOLT_APART) {
+    if (a->has_set && b->has_set && !lc_same_set(a->set_v, b->set_v)) {
         d |= LC_DIFF_VOLT;
     }
     return d;
@@ -370,7 +378,7 @@ static void read_set(const log_analysis_t *an, lc_slot_t *sl)
 {
     const int c = log_fields_find(an, "set", true);
     sl->has_set = c >= 0 && isfinite(an->columns[c].first);
-    sl->set_v = sl->has_set ? (float)an->columns[c].first : 0.0f;
+    sl->set_v = sl->has_set ? an->columns[c].first : 0.0;
 }
 
 /**

@@ -4257,8 +4257,8 @@ jede Zeile, wie sie war. FERTIG (140 x 52px) schließt das Feld.
 Eine Zeile, deren Bedingungen von denen der Referenz abweichen, nennt sie
 in der Warnfarbe (`ANDERS ALS 1: MESSGERÄT`): ein anderes Messgerät oder
 eine andere Winkelquelle (`meter`, `angle` der Zelle `info`, wo beide
-Dateien eines nennen), eine erste Sollspannung `set` mehr als 0,1V
-daneben (SUPPLY- und AUTOMATIC-TEST-Läufe). Eine Datei ohne Zelle `info`,
+Dateien eines nennen), eine erste Sollspannung `set` mehr als 100mV
+daneben, in ganzen Millivolt verglichen (SUPPLY- und AUTOMATIC-TEST-Läufe). Eine Datei ohne Zelle `info`,
 von Firmware 0.23.17 und älter, nennt keine.
 
 Mit einer Datei in Zeile 2, 3 oder 4 wird die Grafik zum Vergleich:
@@ -4309,6 +4309,9 @@ Mit einer Datei in Zeile 2, 3 oder 4 wird die Grafik zum Vergleich:
   Cursorzeile in der Fußleiste nennt das x (`pulse 1040us`,
   `time 12.40s`). Ein zweiter Finger bewegt nichts; zwei Finger zoomen
   keinen Vergleich.
+- Eine Datei mit Zellen, die nicht lesbar sind, setzt eine zweite Zeile in
+  der Warnfarbe unter die Cursorzeile der Fußleiste, die die erste solche
+  Datei nennt: `DATEI 2: 3 ZELLEN UNLESBAR`.
 - Die Datei eines RUDDER AUTO vergleicht bis zu 3 Dateien: ihre Register
   SUCHE und SCHRITTE halten den Platz des vierten Chips, und Zeile 4 des
   Felds nimmt kein Tippen an. Ein Register lädt jede Datei neu mit den

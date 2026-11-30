@@ -51,8 +51,8 @@
 #define LC_DIFF_METER 0x01u
 #define LC_DIFF_ANGLE 0x02u  /**< Another angle source. */
 #define LC_DIFF_VOLT  0x04u  /**< A set voltage more than 0.1V apart. */
-/** @brief Set voltages further apart than this differ, V. */
-#define LC_VOLT_APART 0.1f
+/** @brief Set voltages further apart than this differ, mV. */
+#define LC_VOLT_APART_MV 100L
 
 /**
  * @brief The COMPARE panel over the chips and the plot, 8px above the
@@ -125,7 +125,7 @@ typedef struct {
     char date[20];                   /**< its date as the list shows it  */
     log_info_t info;                 /**< its `info` cell (log_info.h)   */
     bool has_info;                   /**< the file has the cell          */
-    float set_v;                     /**< its first `set (V)`            */
+    double set_v;                    /**< its first `set (V)`            */
     bool has_set;                    /**< it has the column              */
     unsigned differ;                 /**< LC_DIFF_ bits against file 1   */
     /** @brief Slots 1 to 3: the build of the reference's columns, found
@@ -244,6 +244,16 @@ void lc_clear(void);
  * @return the preset, RUDDR's SEARCH for both of RUDDR's.
  */
 log_preset_id_t lc_family(log_preset_id_t id);
+
+/**
+ * @brief Whether two set voltages are one condition: at most
+ *        LC_VOLT_APART_MV apart in whole millivolts.  The rule of P6c's
+ *        log_fig_same_set(), which this branch does not hold yet.
+ * @param a  One, V.
+ * @param b  The other, V.
+ * @return true when they are the same condition.
+ */
+bool lc_same_set(double a, double b);
 
 /**
  * @brief Free what slot @p sl holds and empty it.
@@ -424,6 +434,15 @@ void lc_render(gfx_canvas_t *c);
  * @param n     Bytes at @p line.
  */
 void lc_cursor_text(char *line, size_t n);
+
+/**
+ * @brief The footer's second line: the first file whose cells did not all
+ *        read, and how many did not.
+ * @param line  Takes the line.
+ * @param n     Bytes at @p line.
+ * @return false when every file's cells read.
+ */
+bool lc_unreadable_text(char *line, size_t n);
 
 /**
  * @brief Draw QUANTITY and the cursor's line into the footer.

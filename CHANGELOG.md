@@ -18,8 +18,9 @@ history is in git.
   name, the note and the value at the cursor, a chip tap switching a file
   off and on, QUANTITY in the footer, a bar under the plot for the range
   every file covers, and a `!` tag and `UNLIKE 1:` words for another
-  meter, another angle source or a set voltage more than 0.1V apart. Time
-  files are aligned at their first rows. A file of another kind, a file
+  meter, another angle source or a set voltage more than 100mV apart in
+  whole millivolts. Time files are aligned at their first rows. A file
+  with unreadable cells is named on a second footer line. A file of another kind, a file
   whose column holds other units than the reference's, an XY
   file of more than 2,048 rows and a file that does not fit the memory are
   refused with the reason; the other files stay. RUDDER AUTO compares up

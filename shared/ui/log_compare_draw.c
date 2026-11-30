@@ -619,15 +619,43 @@ void lc_cursor_text(char *line, size_t n)
              lg.time ? s.data.time_name : s.data.field[0].name, v);
 }
 
+bool lc_unreadable_text(char *line, size_t n)
+{
+    for (int f = 0; f < LC_FILES; ++f) {
+        const log_data_t *d = lc_data(f);
+        if (d != NULL && d->unparsed_cells > 0) {
+            snprintf(line, n, TR(LOG_CMP_UNREADABLE), f + 1,
+                     d->unparsed_cells);
+            return true;
+        }
+    }
+    return false;
+}
+
 void lc_render_footer(gfx_canvas_t *c)
 {
     ui_button_font(c, LC_QTY, TR(LOG_QUANTITY), UI_PANEL_HI,
                    lc.press == LC_PRESS_QTY, true, LV_FONT_LABEL);
     char line[96];
+    char warn[64];
+    /* One line in the footer's middle, or two of 24px with the cells that
+     * did not read under it, as the single file's footer. */
+    const bool two = lc_unreadable_text(warn, sizeof(warn));
+    const int w = LV_R - 140 - 8 - LC_LINE_X;
     lc_cursor_text(line, sizeof(line));
-    gfx_text_in(c, gfx_rect_make(LC_LINE_X, FOOT_Y + (FOOT_H - 20) / 2,
-                                 LV_R - 140 - 8 - LC_LINE_X, 20),
+    gfx_text_in(c, gfx_rect_make(LC_LINE_X, FOOT_Y + (two ? 4 : (FOOT_H - 20)
+                                                              / 2), w, 20),
                 line, LV_FONT_LABEL, UI_TEXT_DIM, 1, GFX_ALIGN_LEFT);
+    if (two) {
+        gfx_text_in(c, gfx_rect_make(LC_LINE_X, FOOT_Y + 28, w, 20), warn,
+                    LV_FONT_LABEL, UI_WARN, 1, GFX_ALIGN_LEFT);
+    }
+}
+
+bool log_compare_unreadable_line(char *out, size_t n)
+{
+    return out != NULL && n > 0u && lc_shown()
+           && lc_unreadable_text(out, n);
 }
 
 bool log_compare_cursor_line(char *out, size_t n)
