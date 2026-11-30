@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Data } from '../src/reader/csv.ts';
 import {
-  Latest, WindowCache, windowRows, MIN_ROWS, clampWindow, decimals, follow, formatValue, fullWindow, gapBefore, gapMs, gapRanges, minSpan, pan, rowAt,
+  Latest, WindowCache, upperBound, windowRows, MIN_ROWS, clampWindow, decimals, follow, formatValue, fullWindow, gapBefore, gapMs, gapRanges, minSpan, pan, rowAt,
   scaleOf, stats, ticks, traceColumns, zoom,
 } from '../src/plot/view.ts';
 
@@ -176,4 +176,22 @@ test('only the newest load is current', () => {
   const second = l.begin();
   assert.equal(l.isCurrent(first), false);
   assert.equal(l.isCurrent(second), true);
+});
+
+test('a trace takes every row at the window\'s last time', () => {
+  // Rows 2 and 3 share the last time; the spike of row 3 is drawn at FIT.
+  const d = data([0, 1, 2, 2], [1, 2, 3, 99]);
+  const cols = traceColumns(d, d.values[0]!, fullWindow(d), 100, 500);
+  assert.equal(cols.at(-1)!.max, 99);
+  assert.equal(cols.at(-1)!.last, 99);
+  // Inside a longer run: rows at x1 and the first row after it.
+  const e = data([0, 1, 2, 2, 3], [1, 2, 3, 99, 4]);
+  const ec = traceColumns(e, e.values[0]!, { x0: 0, x1: 2 }, 100, 500);
+  assert.ok(ec.some((c) => c.max === 99));
+  assert.equal(ec.at(-1)!.last, 4);
+  assert.equal(upperBound(Float32Array.from([0, 2, 2, 3]), 2), 3);
+  assert.equal(upperBound(Float32Array.from([0, 2, 2, 3]), 5), 4);
+  // A gap that ends after a row of equal time at x1 is still found.
+  const g = data([0, 0.1, 0.2, 0.2, 3], [0, 0, 0, 0, 0]);
+  assert.equal(gapRanges(g, { x0: 0, x1: g.time[2]! }, gapMs(g)).length, 1);
 });

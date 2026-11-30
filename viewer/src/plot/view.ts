@@ -61,6 +61,18 @@ export function lowerBound(time: Float32Array, x: number): number {
   return lo;
 }
 
+/** The first row after x, by binary search; count when none.  Every row at x lies before it. */
+export function upperBound(time: Float32Array, x: number): number {
+  let lo = 0;
+  let hi = time.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (time[mid]! <= x) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
 /** The row nearest x; the earlier of two equally near. */
 export function rowAt(time: Float32Array, x: number): number {
   const i = lowerBound(time, x);
@@ -139,7 +151,7 @@ export interface Column { px: number; first: number; last: number; min: number; 
 /**
  * A trace reduced to pixel columns: per column the first and last value of
  * its rows and their minimum and maximum, and whether rows are missing
- * before its first row.  Rows from just before x0 to just after x1 are
+ * before its first row.  Rows from just before x0 to just after x1, every row at x1 included, are
  * taken, so the lines run to the edges.  NaN values (empty cells before a
  * column's first number) are left out.
  */
@@ -148,7 +160,7 @@ export function traceColumns(d: Data, values: Float32Array, w: Window, width: nu
   const span = w.x1 - w.x0;
   if (!(span > 0) || width < 1) return out;
   const i0 = Math.max(0, lowerBound(d.time, w.x0) - 1);
-  const i1 = Math.min(d.count - 1, lowerBound(d.time, w.x1));
+  const i1 = Math.min(d.count - 1, upperBound(d.time, w.x1));
   let cur: Column | null = null;
   let missing = false;
   for (let i = i0; i <= i1; i++) {
@@ -174,7 +186,7 @@ export function gapRanges(d: Data, w: Window, threshold: number): Window[] {
   const out: Window[] = [];
   if (d.timeName === '') return out;
   const i0 = Math.max(1, lowerBound(d.time, w.x0));
-  const i1 = Math.min(d.count - 1, lowerBound(d.time, w.x1));
+  const i1 = Math.min(d.count - 1, upperBound(d.time, w.x1));
   for (let i = i0; i <= i1; i++) {
     if (gapBefore(d, i, threshold)) out.push({ x0: Math.max(w.x0, d.time[i - 1]!), x1: Math.min(w.x1, d.time[i]!) });
   }
@@ -201,8 +213,7 @@ export function stats(values: Float32Array, a: number, b: number): { min: number
 /** The first and last row inside the window, bounds included and rows of equal time all taken; null when none is. */
 export function windowRows(time: Float32Array, w: Window): [number, number] | null {
   const a = lowerBound(time, w.x0);
-  let b = lowerBound(time, w.x1);
-  while (b < time.length && time[b]! <= w.x1) b++;
+  const b = upperBound(time, w.x1);
   return a <= b - 1 ? [a, b - 1] : null;
 }
 

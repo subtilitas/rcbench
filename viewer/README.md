@@ -122,7 +122,7 @@ npm run e2e         # browser test at 1280px in English, 360px in German
 npm run dev         # http://localhost:5173/rcbench/logs/
 ```
 
-The page has no runtime dependency. The build measures 42.3kB at the first
+The page has no runtime dependency. The build measures 42.4kB at the first
 load and in all.
 
 ## Language
