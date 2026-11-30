@@ -21,9 +21,30 @@ export function fullWindow(d: Data): Window {
 /** The narrowest window: MIN_ROWS rows at the median interval, or the whole run when it is shorter. */
 export function minSpan(d: Data): number {
   const full = fullWindow(d);
-  const step = d.timeName !== '' ? d.medianDtS : 1;
+  const step = d.timeName !== '' ? positiveMedianDt(d) : 1;
   const span = (MIN_ROWS - 1) * (step > 0 ? step : 1);
   return Math.min(span, full.x1 - full.x0);
+}
+
+const POSITIVE_MEDIAN = new WeakMap<Data, number>();
+
+/**
+ * The median of the run's intervals above zero, 0 when there are none.
+ * Rows of equal time (a zero median) do not make the zoom floor 7 units:
+ * the floor counts the steps in which time moves.  Kept per run.
+ */
+export function positiveMedianDt(d: Data): number {
+  const kept = POSITIVE_MEDIAN.get(d);
+  if (kept !== undefined) return kept;
+  const dts: number[] = [];
+  for (let k = 1; k < d.count; k++) {
+    const dt = d.time[k]! - d.time[k - 1]!;
+    if (dt > 0) dts.push(dt);
+  }
+  dts.sort((a, b) => a - b);
+  const m = dts.length > 0 ? dts[(dts.length - 1) >> 1]! : 0;
+  POSITIVE_MEDIAN.set(d, m);
+  return m;
 }
 
 /** The window held inside the run and no narrower than minSpan(). */

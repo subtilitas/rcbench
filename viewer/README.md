@@ -93,7 +93,9 @@ The graph:
   spike of one row stays visible at any zoom.
 - The cursor is a line through every lane, with a dot on each trace and the
   value in each lane's title, as `0.50A`, `1500us`, `38.5°`.
-- The zoom stops at 8 rows (7 median intervals) and at the whole run.
+- The zoom stops at 8 rows (7 median intervals, the median taken over the
+  intervals above 0, so rows of equal time do not count) and at the whole
+  run.
 - The traces, gaps and statistics of a window are computed once for its
   run, range, width and lanes; a cursor move redraws from them, at most once
   an animation frame.
@@ -124,7 +126,7 @@ npm run e2e         # browser test at 1280px in English, 360px in German
 npm run dev         # http://localhost:5173/rcbench/logs/
 ```
 
-The page has no runtime dependency. The build measures 42.8kB at the first
+The page has no runtime dependency. The build measures 43.0kB at the first
 load and in all.
 
 ## Language
