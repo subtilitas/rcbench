@@ -546,6 +546,11 @@ jobs:
       - name: The printer files hold the format
         run: python3 tools/printer_files.py --check protocols/printers/*.prn
 
+      # The panel carries the printer files of record it reads at start as C
+      # strings generated from protocols/printers/ and checked in.
+      - name: The checked-in built-in printer files match their sources
+        run: python3 tools/gen_printer_builtin.py --check
+
       # The tools in tools/ are held to the same standard as the C: each of
       # them can fail a build, so a bug in one is a bug in the gate.  Their
       # tests are held to it too, and the script of the host suite.  The D

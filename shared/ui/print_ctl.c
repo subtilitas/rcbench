@@ -15,8 +15,6 @@ _Static_assert(PRN_CMD_MAX <= BLEU_WRITE_EXT_MAX,
                "a command fits a long write");
 _Static_assert(PRINT_NAME_SIZE >= BLEU_ADDR_TEXT_MAX,
                "the view's printer holds an address text");
-_Static_assert((int)PRN_COVER == 1 && (int)PRN_ABORTED == 14,
-               "the engine's ends start as the request's errors do");
 
 /** @brief The heap block's start: the encoder and the layout's result;
  *         the bitmap, one page and the stream follow. */

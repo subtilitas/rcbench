@@ -441,13 +441,15 @@ ASSERTED = {
             "BAL_BLE_OWNER < BLEU_OWNER_MAX",
         ),
         # The printer's central: its owner in a token, a command in one
-        # write, a data fragment in one long write, an address in the
-        # view's printer field.
+        # long write, an address in the view's printer field.
         "shared/ui/print_ctl.c": (
             "PRINT_BLE_OWNER < BLEU_OWNER_MAX",
-            "SV_CMD_LEN <= BLEU_WRITE_MAX",
-            "SV_FRAGMENT <= BLEU_WRITE_EXT_MAX",
+            "PRN_CMD_MAX <= BLEU_WRITE_EXT_MAX",
             "PRINT_NAME_SIZE >= BLEU_ADDR_TEXT_MAX",
+        ),
+        # A file's roles fit a profile.
+        "shared/ui/print_spec.c": (
+            "PRN_CHRS <= BLEU_CHR_MAX",
         ),
     },
     "dialknob": {
@@ -599,13 +601,20 @@ ASSERTED = {
             "(BAL_VIBE_FLAGS & RCNODE_BF_COUNTS) == 0u",
         ),
     },
-    "supvan": {
-        # A command is one write, a data fragment one long write, and the
-        # least MTU carries a fragment with the ATT header.
+    "prnengine": {
+        # The printer's central writes a command in one long write; a
+        # file's roles fit a profile, its edges are the bitmap's and its
+        # longest line fits the bitmap's.
         "shared/ui/print_ctl.c": (
-            "SV_CMD_LEN <= BLEU_WRITE_MAX",
-            "SV_FRAGMENT <= BLEU_WRITE_EXT_MAX",
-            "PRINT_MTU_MIN == SV_FRAGMENT + 3u",
+            "PRN_CMD_MAX <= BLEU_WRITE_EXT_MAX",
+        ),
+        "shared/ui/print_spec.c": (
+            "PRN_CHRS <= BLEU_CHR_MAX",
+            "(int)LABEL_EDGE_TOP == (int)PRN_EDGE_TOP "
+            "&& (int)LABEL_EDGE_BOTTOM == (int)PRN_EDGE_BOTTOM "
+            "&& (int)LABEL_EDGE_LEFT == (int)PRN_EDGE_LEFT "
+            "&& (int)LABEL_EDGE_RIGHT == (int)PRN_EDGE_RIGHT",
+            "PRN_LINE_BYTES <= LABEL_LINE_BYTES_MAX",
         ),
     },
     "witmotion": {

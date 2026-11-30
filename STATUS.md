@@ -1945,8 +1945,8 @@ not sought past the 30s linger). A print from the screen on the station is step 
 
 `protocols/prnengine` drives a label printer from a text file of data,
 `protocols/printers/<id>.prn` (format reference in
-`protocols/printers/README.md`); the panel compiles it and links none of
-it yet. The reader takes a
+`protocols/printers/README.md`). The panel's label printer runs it with
+the built-in T50M Pro file (`test_print_ctl_spec`, `test_label_geom`). The reader takes a
 file of at most 8,192B into a fixed 6,080B spec with no heap, or refuses it
 with a code E01 to E30 and a line. The engine renders templates, builds
 pages and chunk or row frames, joins answers and runs QUERY and PRINT jobs
@@ -2058,7 +2058,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 722 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 724 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2189,10 +2189,10 @@ The host suite is 722 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
 `test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
-`test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`,
+`test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
 `test_prn_job_vs_sv`, `test_prn_image`, `test_prn_tmpl`, `test_prn_parse`, `test_prn_job`, `test_prn_fuzz`,
-`test_print_ctl`, `test_print_ctl_ends`, `test_print_ctl_scan`, `test_prn_ble`,
+`test_print_ctl`, `test_print_ctl_ends`, `test_print_ctl_scan`, `test_print_ctl_spec`, `test_prn_ble`,
 `test_wireless_printer`, `test_servo_print_row` and `test_harness`.
 
 The harness is `test/host/greatest.h`, written for this project. `CHECK_EQ` compares
