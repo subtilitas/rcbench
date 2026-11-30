@@ -883,7 +883,14 @@ static void job_end(print_ctl_t *c, uint32_t now_ms)
     c->job_on = false;
     c->wr_out = false;
     const prn_job_t *j = &c->job;
-    const print_roll_t last = roll_read(j);
+    print_roll_t last = roll_read(j);
+    if (c->spec.roll_fixed && c->spec.nroll > 0u && j->err == PRN_OK) {
+        /* The printer reports no roll: the file's first roll is it. */
+        const prn_roll_t *r = &c->spec.roll[0];
+        last.w_mm = r->w;
+        last.h_mm = r->h;
+        last.gap_mm = r->gap;
+    }
     /* The view shows the roll of the bound printer only: a bind of
      * another address during the job leaves it unknown. */
     bleu_addr_t a;
