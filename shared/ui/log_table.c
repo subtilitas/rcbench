@@ -428,7 +428,7 @@ static bool cell_parts(int line, int f, char *val, char *diff, size_t n)
     val[0] = '\0';
     diff[0] = '\0';
     if (!lt_shown() || line < 0 || line >= lines() || f < 0
-        || f >= lt.n_files) {
+        || f >= lt.n_files || f >= LOG_FIG_FILES) {
         return false;
     }
     if (line < lt.n_cond) {
@@ -436,17 +436,19 @@ static bool cell_parts(int line, int f, char *val, char *diff, size_t n)
         return true;
     }
     const log_fig_line_t *l = fig_line(line);
-    if (!l->ok[f]) {
+    const bool ok = l->ok[f];
+    const float v = l->v[f];
+    if (!ok) {
         snprintf(val, n, "--");
         return true;
     }
     if (l->id == LOG_FIG_STEP) {
-        snprintf(val, n, TR(LOG_FIG_STEP_NO), (int)l->v[f]);
+        snprintf(val, n, TR(LOG_FIG_STEP_NO), (int)v);
         return true;
     }
-    log_fig_format(l->id, l->v[f], val, n);
+    log_fig_format(l->id, v, val, n);
     if (f > 0 && l->ok[0]) {
-        log_fig_format_diff(l->id, l->v[f], l->v[0], diff, n);
+        log_fig_format_diff(l->id, v, l->v[0], diff, n);
     }
     return true;
 }
