@@ -164,6 +164,7 @@ static void unlinked(bleu_t *b, bool on, uint32_t gap, uint32_t now_ms)
         b->wr_status = BLEU_STATUS_LOST;
     }
     b->tok_wr = 0;
+    b->wr_retry = false;
     b->st = !on ? BLEU_ST_OFF : b->bound ? BLEU_ST_WAIT : BLEU_ST_IDLE;
     b->t_gap = now_ms;
     b->gap_ms = gap;
@@ -298,6 +299,23 @@ bool bleu_setup(bleu_t *b, const bleu_profile_t *p, uint8_t owner)
     b->prof = p;
     b->owner = owner;
     return true;
+}
+
+void bleu_set_match(bleu_t *b, bleu_match_fn fn, void *ctx)
+{
+    if (b != NULL) {
+        b->match_fn = fn;
+        b->match_ctx = fn != NULL ? ctx : NULL;
+    }
+}
+
+uint16_t bleu_uuid16_of(const uint8_t *u)
+{
+    if (u == NULL || memcmp(u, bleu_uuid_base, 12u) != 0 || u[14] != 0u
+        || u[15] != 0u) {
+        return 0u;
+    }
+    return (uint16_t)(u[12] | (u[13] << 8));
 }
 
 uint8_t bleu_token_owner(uint16_t token)
@@ -435,19 +453,22 @@ bool bleu_send(bleu_t *b, const uint8_t *data, size_t len, uint32_t now_ms)
     a->len = (uint8_t)len;
     memcpy(a->data, data, len);
     b->wr = BLEU_WR_BUSY;
+    b->wr_kind = a->kind;
     b->wr_status = 0;
     b->t_wr = now_ms;
     return true;
 }
 
-bool bleu_send_ext(bleu_t *b, uint16_t len, uint32_t now_ms)
+/**
+ * @brief Queue a long write of @p kind on the CMD, under a new token.
+ * @param b    The machine.
+ * @param kind BLEU_ACT_WRITE_EXT or BLEU_ACT_WRITE_NR_EXT.
+ * @param len  Its length.
+ * @return false when the queue is full.
+ */
+static bool push_ext(bleu_t *b, uint8_t kind, uint16_t len)
 {
-    const uint16_t mtu = (b != NULL && b->mtu >= 23u) ? b->mtu : 23u;
-    if (!bleu_can_send(b) || (b->rx_props & BLEU_PROP_WRITE) == 0u
-        || len == 0u || len > BLEU_WRITE_EXT_MAX || len > mtu - 3u) {
-        return false;
-    }
-    bleu_act_t *a = push(b, BLEU_ACT_WRITE_EXT);
+    bleu_act_t *a = push(b, kind);
     if (a == NULL) {
         return false;
     }
@@ -455,10 +476,46 @@ bool bleu_send_ext(bleu_t *b, uint16_t len, uint32_t now_ms)
     a->token = b->tok_wr;
     a->h1 = b->rx_val;
     a->h2 = len;
+    return true;
+}
+
+/**
+ * @brief Start a long write of @p kind: the property it needs, the length
+ *        the link takes, then the slot.
+ * @param b      The machine.
+ * @param kind   BLEU_ACT_WRITE_EXT or BLEU_ACT_WRITE_NR_EXT.
+ * @param prop   The CMD's property it needs.
+ * @param len    Its length.
+ * @param now_ms The clock.
+ * @return true when it was queued.
+ */
+static bool send_long(bleu_t *b, uint8_t kind, uint8_t prop, uint16_t len,
+                      uint32_t now_ms)
+{
+    const uint16_t mtu = (b != NULL && b->mtu >= 23u) ? b->mtu : 23u;
+    if (!bleu_can_send(b) || (b->rx_props & prop) == 0u || len == 0u
+        || len > BLEU_WRITE_EXT_MAX || len > mtu - 3u
+        || !push_ext(b, kind, len)) {
+        return false;
+    }
     b->wr = BLEU_WR_BUSY;
+    b->wr_kind = kind;
+    b->wr_len = len;
+    b->wr_retry = false;
     b->wr_status = 0;
     b->t_wr = now_ms;
     return true;
+}
+
+bool bleu_send_ext(bleu_t *b, uint16_t len, uint32_t now_ms)
+{
+    return send_long(b, BLEU_ACT_WRITE_EXT, BLEU_PROP_WRITE, len, now_ms);
+}
+
+bool bleu_send_ext_nr(bleu_t *b, uint16_t len, uint32_t now_ms)
+{
+    return send_long(b, BLEU_ACT_WRITE_NR_EXT, BLEU_PROP_WRITE_NR, len,
+                     now_ms);
 }
 
 /**
@@ -764,8 +821,10 @@ static void on_connect(bleu_t *b, const bleu_evt_t *e, uint32_t now_ms)
     b->param_len = 0;
     b->param_status = 0;
     b->wr = BLEU_WR_IDLE;
-    bleu_act_t *a = step_to(b, BLEU_ST_DISC_SVC, BLEU_ACT_DISC_SVC, 0, 0,
-                            now_ms);
+    /* A service in the Bluetooth base is searched as its 16-bit UUID: a
+     * peer may declare it in 16 bits, which a 128-bit search misses. */
+    bleu_act_t *a = step_to(b, BLEU_ST_DISC_SVC, BLEU_ACT_DISC_SVC,
+                            bleu_uuid16_of(prof_of(b)->svc), 0, now_ms);
     if (a != NULL) {
         memcpy(a->data, prof_of(b)->svc, 16u);
         a->len = 16u;
@@ -815,9 +874,14 @@ bool bleu_event(bleu_t *b, const bleu_evt_t *e, uint32_t now_ms)
     switch (e->kind) {
     case BLEU_EV_ADV:
         if (b->scanning) {
-            bleu_list_report_for(&b->list, prof_of(b), &e->addr, e->rssi,
-                                 e->data, e->len < BLEU_EVT_DATA
-                                              ? e->len : BLEU_EVT_DATA);
+            const size_t n = e->len < BLEU_EVT_DATA ? e->len : BLEU_EVT_DATA;
+            if (b->match_fn != NULL) {
+                bleu_list_report_match(&b->list, b->match_fn, b->match_ctx,
+                                       &e->addr, e->rssi, e->data, n);
+            } else {
+                bleu_list_report_for(&b->list, prof_of(b), &e->addr,
+                                     e->rssi, e->data, n);
+            }
         } else {
             ++b->stray;
         }
@@ -857,6 +921,16 @@ bool bleu_event(bleu_t *b, const bleu_evt_t *e, uint32_t now_ms)
     case BLEU_EV_WRITE_DONE:
         if (b->wr == BLEU_WR_BUSY && e->token == b->tok_wr
             && e->token != 0u) {
+            if (e->status == BLEU_STATUS_NOMEM
+                && b->wr_kind == BLEU_ACT_WRITE_NR_EXT) {
+                /* The host stack's buffers are full: the same bytes go
+                 * again after BLEU_NOMEM_RETRY_MS, inside BLEU_WRITE_MS. */
+                b->wr_retry = true;
+                b->t_retry = now_ms;
+                b->tok_wr = 0;
+                ++b->nomem;
+                return false;
+            }
             b->wr = e->status == 0u ? BLEU_WR_OK : BLEU_WR_FAILED;
             b->wr_status = e->status;
             b->tok_wr = 0;
@@ -903,8 +977,17 @@ static void run_timers(bleu_t *b, uint32_t now_ms)
     }
     if (b->wr == BLEU_WR_BUSY && elapsed(now_ms, b->t_wr, BLEU_WRITE_MS)) {
         b->wr = BLEU_WR_FAILED;
-        b->wr_status = BLEU_STATUS_TIMEOUT;
+        b->wr_status = b->wr_retry ? BLEU_STATUS_NOMEM : BLEU_STATUS_TIMEOUT;
+        b->wr_retry = false;
         b->tok_wr = 0;
+    }
+    if (b->wr == BLEU_WR_BUSY && b->wr_retry && b->st == BLEU_ST_UP
+        && elapsed(now_ms, b->t_retry, BLEU_NOMEM_RETRY_MS)) {
+        if (push_ext(b, BLEU_ACT_WRITE_NR_EXT, b->wr_len)) {
+            b->wr_retry = false;
+        } else {
+            b->t_retry = now_ms;    /* the queue is full: the next wait */
+        }
     }
     if (b->st == BLEU_ST_CONNECTING
         && elapsed(now_ms, b->t_link, BLEU_CONNECT_MS)) {

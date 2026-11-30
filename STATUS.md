@@ -1945,7 +1945,8 @@ not sought past the 30s linger). A print from the screen on the station is step 
 
 `protocols/prnengine` drives a label printer from a text file of data,
 `protocols/printers/<id>.prn` (format reference in
-`protocols/printers/README.md`); no firmware links it. The reader takes a
+`protocols/printers/README.md`); the panel compiles it and links none of
+it yet. The reader takes a
 file of at most 8,192B into a fixed 6,080B spec with no heap, or refuses it
 with a code E01 to E30 and a line. The engine renders templates, builds
 pages and chunk or row frames, joins answers and runs QUERY and PRINT jobs
@@ -1960,6 +1961,13 @@ templates and the job also run in `test_prn_parse`, `test_prn_tmpl`,
 every file of record in CI and agrees with the C reader on 3,000 changed
 files (`prn_parity`). The engine calls `memcpy()`, `memset()`, `memcmp()`
 and `strlen()` only (`prnengine_symbols`).
+`shared/ui/prn_ble.c` builds a `protocols/bleuart` profile from a spec
+(`prn_profile_of()`) and lists a scan's devices by `prn_match()` over
+several specs (`prn_ble_match()`), each with its spec's index and score
+(`test_prn_ble`). The central writes up to 244B without response as
+`BLEU_ACT_WRITE_NR_EXT` and sends it again 10ms after full host buffers,
+for up to 1,000ms (`test_bleuart_ext`); a service in the Bluetooth base is
+searched in 16 bits (`test_bleuart_profile`).
 `tools/mutate.py --files protocols/prnengine/prn_tmpl.c` makes 77 mutants: 67 killed, 6
 do not compile, 4 survive. The 4 change the condition that leaves `{ck:svpage}` to
 `prn_page_fill()`. No file the reader takes can tell them apart: an svpage token is
@@ -2015,8 +2023,8 @@ rcbench/
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | yes | yes | yes |
 | `escwire` · `openyge` | yes | yes | yes |
 | `witmotion` | yes | | yes |
-| `hc05` · `dial` · `prnengine` | | | yes |
-| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` | yes | | yes |
+| `hc05` · `dial` | | | yes |
+| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` | yes | | yes |
 
 Each module carries one `CMakeLists.txt` that registers an IDF component under
 `ESP_PLATFORM` and a static library otherwise. The panel sets
@@ -2050,7 +2058,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 721 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 722 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2184,8 +2192,8 @@ The host suite is 721 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
 `test_prn_job_vs_sv`, `test_prn_image`, `test_prn_tmpl`, `test_prn_parse`, `test_prn_job`, `test_prn_fuzz`,
-`test_print_ctl`, `test_print_ctl_ends`, `test_print_ctl_scan`, `test_wireless_printer`,
-`test_servo_print_row` and `test_harness`.
+`test_print_ctl`, `test_print_ctl_ends`, `test_print_ctl_scan`, `test_prn_ble`,
+`test_wireless_printer`, `test_servo_print_row` and `test_harness`.
 
 The harness is `test/host/greatest.h`, written for this project. `CHECK_EQ` compares
 integers and pointers as `long` and does not compile on a floating operand; `CHECK_FEQ`

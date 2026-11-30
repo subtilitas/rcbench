@@ -58,6 +58,18 @@ history is in git.
   at 3/2, one font size up, wrapped and cut by the M5 faces' rules; every
   string lies inside radius 150. The boot face stands until the first
   face.
+- The Bluetooth LE central (`protocols/bleuart`) writes up to 244B
+  without response from the caller's buffer (`bleu_send_ext_nr()`,
+  `BLEU_ACT_WRITE_NR_EXT`); full host buffers (NimBLE `BLE_HS_ENOMEM`)
+  send it again after 10ms, counted, and fail it after 1,000ms. A service
+  in the Bluetooth base is searched as its 16-bit UUID. A report keeps up
+  to four 16-bit and two 128-bit advertised UUIDs, and a scan can list
+  devices by a caller's match function with its choice and score
+  (`bleu_list_report_match()`, `bleu_set_match()`). `shared/ui/prn_ble.c`
+  builds a profile from a printer file (`prn_profile_of()`) and matches a
+  scan over several files (`prn_ble_match()`). The label printer still
+  runs on its built-in profile (`test_bleuart_ext`, `test_bleuart_adv`,
+  `test_bleuart_profile`, `test_prn_ble`).
 
 ### Changed
 

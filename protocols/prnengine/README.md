@@ -51,6 +51,13 @@ if (prn_job_ended(&job)) { /* job.err: prn_err_t */ }
   the stream.
 - `prn_match()` scores an advertisement against a spec: oui 4, name or
   iname 2, svc 1, 0 for no match.
+- The engine includes no Bluetooth code. `shared/ui/prn_ble.c` turns a
+  spec into a `protocols/bleuart` profile (`prn_profile_of()`: `rx` the
+  STREAM, `cmd` the CMD, `other` a NONE entry, a 16-bit service in the
+  Bluetooth base) and runs `prn_match()` over a list of specs as a scan's
+  match function (`prn_ble_match()`). A spec without `rx`, or with a
+  `data` other than `cmd`, has no profile: the central writes one
+  characteristic and needs one STREAM.
 - `prn_err_t` holds the 15 values of `sv_err_t` at the same numbers, then
   `PRN_ENGINE`, `PRN_MEMORY` and `PRN_SENT`.
 

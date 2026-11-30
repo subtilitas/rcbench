@@ -23,6 +23,7 @@
 #ifndef BLE_SIM_H
 #define BLE_SIM_H
 
+#include <limits.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
@@ -118,6 +119,9 @@ typedef struct {
     uint8_t fail;          /* BSIM_Q_* answered with fail_status */
     uint16_t fail_status;
     uint16_t mtu;          /* the MTU the peer answers */
+    unsigned nomem;        /* WRITE_NR_EXT calls the glue answers
+                              BLEU_STATUS_NOMEM before one is taken;
+                              UINT_MAX: every one */
     bool no_svc;           /* the service is missing */
     bsim_chr_t chr[BSIM_CHR_MAX];
     uint16_t chr16[BSIM_CHR_MAX]; /* not 0: chr[i] reported as this 16-bit
@@ -331,7 +335,9 @@ static void bsim_act(bsim_t *s, uint32_t t, const bleu_act_t *a)
                       : a->kind == BLEU_ACT_SUBSCRIBE ? BSIM_Q_SUB
                       : a->kind == BLEU_ACT_READ      ? BSIM_Q_READ
                       : a->kind == BLEU_ACT_WRITE     ? BSIM_Q_WRITE
-                      : a->kind == BLEU_ACT_WRITE_EXT ? BSIM_Q_WRITE : 0u;
+                      : a->kind == BLEU_ACT_WRITE_EXT ? BSIM_Q_WRITE
+                      : a->kind == BLEU_ACT_WRITE_NR_EXT ? BSIM_Q_WRITE
+                                                         : 0u;
     if ((s->silent & q) != 0u) {
         return;
     }
@@ -489,6 +495,18 @@ static void bsim_act(bsim_t *s, uint32_t t, const bleu_act_t *a)
     case BLEU_ACT_WRITE_NR:
         /* The glue answers with the call's own status, at once. */
         (void)bsim_answer(s, t, BLEU_EV_WRITE_DONE, a->token, 0);
+        break;
+    case BLEU_ACT_WRITE_NR_EXT:
+        /* ...and full host buffers answer BLEU_STATUS_NOMEM. */
+        if (s->nomem > 0u) {
+            if (s->nomem != UINT_MAX) {
+                --s->nomem;
+            }
+            (void)bsim_answer(s, t, BLEU_EV_WRITE_DONE, a->token,
+                              BLEU_STATUS_NOMEM);
+        } else {
+            (void)bsim_answer(s, t, BLEU_EV_WRITE_DONE, a->token, st);
+        }
         break;
     default:
         break;
