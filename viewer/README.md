@@ -133,7 +133,7 @@ figures read it. As on the panel (3.11.2 of the plan):
   LIMIT RUN and SERVO files it is the figures' range (`log_fig_matched()`:
   the rows the figures use, a LIMIT RUN's BOUND rows and later searches
   left out), so the bar and TABLE name one range. A LIMIT RUN's or RUDDER
-  AUTO's markers in a file with its pulse in ms stand at their us; END
+  AUTO's markers in a file with its pulse in `ms` are placed in `us`; END
   POINT is read in its own column's unit (`end point`, `side`).
 - **Drawing.** An XY trace draws, of the rows of one stroke in one pixel
   column, the first point, the lowest, the highest and the last: at most 4
