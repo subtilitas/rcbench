@@ -15,13 +15,20 @@
  * by service, and neither; a WRITE_EXT on another client's handle answered
  * lost; 6 clients in the hub, the sixth's connect answered busy behind a
  * scan and given the next turn when hurried; the sixth connection refused
- * by the host answers its client and leaves the 5 links up.
+ * by the host answers its client and leaves the 5 links up.  The long
+ * write without response (BLEU_ACT_WRITE_NR_EXT): answered at once; full
+ * host buffers (BLEU_STATUS_NOMEM) send it again 10ms after the answer and
+ * not 9ms, under a new token, and fail it with BLEU_STATUS_NOMEM at
+ * 1,000ms and not 999ms; another status or a write with response is not
+ * sent again; a drop in the wait loses it; WRITE NO RESPONSE and the
+ * length held; the hub's answer and its handle guard.
  *
  * The printer's facts these stand in for (16-bit or 128-bit form of FFE1
  * and FFE9, what its advertisement holds) are station step H0's.
  *
  * SPDX-License-Identifier: MIT
  */
+#include <limits.h>
 #include <string.h>
 
 #include "greatest.h"
@@ -528,6 +535,237 @@ TEST_CASE(a_sixth_connection_the_host_refuses_leaves_five_links_up)
     }
 }
 
+/**
+ * @brief The machine's next action at @p t, with nothing scripted.
+ * @param b The machine.
+ * @param t The clock.
+ * @param a Receives it.
+ * @return true when one came.
+ */
+static bool next_act(bleu_t *b, uint32_t t, bleu_act_t *a)
+{
+    return bleu_step(b, t, a);
+}
+
+/**
+ * @brief A WRITE_DONE for @p token with @p status into @p b at @p t.
+ * @param b      The machine.
+ * @param token  The token.
+ * @param status The status.
+ * @param t      The clock.
+ */
+static void written(bleu_t *b, uint16_t token, uint16_t status, uint32_t t)
+{
+    bleu_evt_t e;
+    memset(&e, 0, sizeof e);
+    e.kind = BLEU_EV_WRITE_DONE;
+    e.token = token;
+    e.conn = b->conn;
+    e.status = status;
+    (void)bleu_event(b, &e, t);
+}
+
+TEST_CASE(a_long_write_without_response_goes_and_is_answered_at_once)
+{
+    bsim_init(&s_s);
+    s_s.mtu = 240u;
+    const uint32_t t = up_on(&s_s, &s_b, &bleu_profile_issc, 0);
+    CHECK(bleu_send_ext_nr(&s_b, 128u, t));
+    CHECK_EQ(s_b.wr, BLEU_WR_BUSY);
+    CHECK(!bleu_can_send(&s_b));
+    CHECK(!bleu_send_ext_nr(&s_b, 128u, t));
+    CHECK(!bleu_send_ext(&s_b, 128u, t));
+    CHECK(!bleu_send(&s_b, k_cmd, sizeof k_cmd, t));
+    bsim_run(&s_s, &s_b, t, t + 3u);
+    const bsim_log_t *w = bsim_last(&s_s, BLEU_ACT_WRITE_NR_EXT);
+    CHECK(w != NULL);
+    if (w != NULL) {
+        CHECK_EQ(w->a.h1, H_RX_VAL);
+        CHECK_EQ(w->a.h2, 128u);
+        CHECK_EQ(w->a.len, 0u);
+        CHECK_EQ(bleu_token_owner(w->a.token), 5u);
+        CHECK_EQ(w->t, t);
+    }
+    CHECK_EQ(s_b.wr, BLEU_WR_OK);
+    CHECK_EQ(s_b.nomem, 0u);
+    CHECK_EQ(bsim_count(&s_s, BLEU_ACT_WRITE_EXT), 0u);
+    CHECK(!bleu_send_ext_nr(&s_b, 238u, t + 3u));
+    CHECK(bleu_send_ext_nr(&s_b, 237u, t + 3u));
+}
+
+TEST_CASE(full_host_buffers_send_it_again_after_10ms_not_9)
+{
+    bsim_init(&s_s);
+    s_s.mtu = 247u;
+    const uint32_t t = up_on(&s_s, &s_b, &bleu_profile_issc, 0);
+    bleu_act_t a;
+    while (next_act(&s_b, t, &a)) { }
+    CHECK(bleu_send_ext_nr(&s_b, 200u, t));
+    CHECK(next_act(&s_b, t, &a));
+    CHECK_EQ(a.kind, BLEU_ACT_WRITE_NR_EXT);
+    const uint16_t tok1 = a.token;
+    written(&s_b, tok1, BLEU_STATUS_NOMEM, t + 2u);
+    CHECK_EQ(s_b.wr, BLEU_WR_BUSY);
+    CHECK_EQ(s_b.nomem, 1u);
+    CHECK(!bleu_can_send(&s_b));
+    CHECK(!next_act(&s_b, t + 11u, &a));
+    CHECK(next_act(&s_b, t + 12u, &a));
+    CHECK_EQ(a.kind, BLEU_ACT_WRITE_NR_EXT);
+    CHECK_EQ(a.h1, H_RX_VAL);
+    CHECK_EQ(a.h2, 200u);
+    CHECK(a.token != tok1);
+    CHECK(!next_act(&s_b, t + 40u, &a));
+    /* the first try's late answer changes nothing */
+    written(&s_b, tok1, 0u, t + 41u);
+    CHECK_EQ(s_b.wr, BLEU_WR_BUSY);
+    written(&s_b, s_b.tok_wr, 0u, t + 42u);
+    CHECK_EQ(s_b.wr, BLEU_WR_OK);
+    CHECK_EQ(s_b.wr_status, 0u);
+    CHECK_EQ(s_b.nomem, 1u);
+}
+
+TEST_CASE(full_buffers_for_1000ms_fail_the_write_at_1000_not_999)
+{
+    bsim_init(&s_s);
+    s_s.mtu = 240u;
+    const uint32_t t = up_on(&s_s, &s_b, &bleu_profile_issc, 0);
+    s_s.nomem = UINT_MAX;
+    CHECK(bleu_send_ext_nr(&s_b, 128u, t));
+    bsim_run(&s_s, &s_b, t, t + 1000u);
+    CHECK_EQ(s_b.wr, BLEU_WR_BUSY);
+    /* a try every 11ms: 10ms of wait after the answer of the next tick */
+    CHECK(s_b.nomem >= 80u);
+    CHECK(s_b.nomem <= 100u);
+    /* each try answered once; the last one's answer may be due */
+    CHECK_EQ(bsim_count(&s_s, BLEU_ACT_WRITE_NR_EXT),
+             s_b.nomem + (s_b.wr_retry ? 0u : 1u));
+    bsim_tick(&s_s, &s_b, t + 1000u);
+    CHECK_EQ(s_b.wr, BLEU_WR_FAILED);
+    CHECK_EQ(s_b.wr_status, BLEU_STATUS_NOMEM);
+    CHECK(!s_b.wr_retry);
+    const unsigned sent = bsim_count(&s_s, BLEU_ACT_WRITE_NR_EXT);
+    bsim_run(&s_s, &s_b, t + 1001u, t + 1100u);
+    CHECK_EQ(bsim_count(&s_s, BLEU_ACT_WRITE_NR_EXT), sent);
+    CHECK(bleu_can_send(&s_b));
+    /* a write that goes unanswered for 1000ms times out as before */
+    s_s.nomem = 0u;
+    s_s.silent = BSIM_Q_WRITE;
+    CHECK(bleu_send_ext_nr(&s_b, 128u, t + 1100u));
+    bsim_run(&s_s, &s_b, t + 1100u, t + 2100u);
+    CHECK_EQ(s_b.wr, BLEU_WR_BUSY);
+    bsim_tick(&s_s, &s_b, t + 2100u);
+    CHECK_EQ(s_b.wr_status, BLEU_STATUS_TIMEOUT);
+}
+
+TEST_CASE(another_failure_or_a_write_with_response_is_not_sent_again)
+{
+    bsim_init(&s_s);
+    s_s.mtu = 240u;
+    const uint32_t t = up_on(&s_s, &s_b, &bleu_profile_issc, 0);
+    bleu_act_t a;
+    while (next_act(&s_b, t, &a)) { }
+    CHECK(bleu_send_ext_nr(&s_b, 64u, t));
+    CHECK(next_act(&s_b, t, &a));
+    written(&s_b, a.token, 7u, t + 1u);
+    CHECK_EQ(s_b.wr, BLEU_WR_FAILED);
+    CHECK_EQ(s_b.wr_status, 7u);
+    CHECK(!next_act(&s_b, t + 50u, &a));
+    /* BLEU_STATUS_NOMEM on a write with response ends it */
+    CHECK(bleu_send_ext(&s_b, 64u, t + 50u));
+    CHECK(next_act(&s_b, t + 50u, &a));
+    CHECK_EQ(a.kind, BLEU_ACT_WRITE_EXT);
+    written(&s_b, a.token, BLEU_STATUS_NOMEM, t + 51u);
+    CHECK_EQ(s_b.wr, BLEU_WR_FAILED);
+    CHECK_EQ(s_b.nomem, 0u);
+    CHECK(!next_act(&s_b, t + 100u, &a));
+}
+
+TEST_CASE(a_drop_while_it_waits_to_go_again_loses_it)
+{
+    bsim_init(&s_s);
+    s_s.mtu = 240u;
+    const uint32_t t = up_on(&s_s, &s_b, &bleu_profile_issc, 0);
+    s_s.nomem = 1u;
+    CHECK(bleu_send_ext_nr(&s_b, 64u, t));
+    bsim_run(&s_s, &s_b, t, t + 5u);
+    CHECK(s_b.wr_retry);
+    bsim_drop(&s_s, t + 5u, 0x08u);
+    bsim_run(&s_s, &s_b, t + 5u, t + 30u);
+    CHECK_EQ(s_b.wr, BLEU_WR_FAILED);
+    CHECK_EQ(s_b.wr_status, BLEU_STATUS_LOST);
+    CHECK(!s_b.wr_retry);
+    CHECK_EQ(bsim_count(&s_s, BLEU_ACT_WRITE_NR_EXT), 1u);
+}
+
+TEST_CASE(the_write_without_response_needs_its_property_and_length)
+{
+    /* a CMD with WRITE only takes no write without response */
+    bsim_init(&s_s);
+    s_s.mtu = 247u;
+    s_s.chr[1].props = BLEU_PROP_WRITE;
+    uint32_t t = up_on(&s_s, &s_b, &bleu_profile_issc, 0);
+    CHECK(!bleu_send_ext_nr(&s_b, 20u, t));
+    CHECK(bleu_send_ext(&s_b, 20u, t));
+    /* WRITE NO RESPONSE only: the reverse */
+    bsim_init(&s_s);
+    s_s.mtu = 247u;
+    s_s.chr[1].props = BLEU_PROP_WRITE_NR;
+    t = up_on(&s_s, &s_b, &bleu_profile_issc, 0);
+    CHECK(!bleu_send_ext(&s_b, 20u, t));
+    CHECK(!bleu_send_ext_nr(&s_b, 0u, t));
+    CHECK(!bleu_send_ext_nr(&s_b, 245u, t));
+    CHECK(bleu_send_ext_nr(&s_b, 244u, t));
+    /* MTU 64: 61 taken, 62 not */
+    bsim_init(&s_s);
+    s_s.mtu = 64u;
+    t = up_on(&s_s, &s_b, &bleu_profile_issc, 0);
+    CHECK(!bleu_send_ext_nr(&s_b, 62u, t));
+    CHECK(bleu_send_ext_nr(&s_b, 61u, t));
+    CHECK(!bleu_send_ext_nr(NULL, 20u, t));
+    bleu_t off;
+    bleu_init(&off);
+    CHECK(!bleu_send_ext_nr(&off, 20u, t));
+}
+
+TEST_CASE(the_hub_answers_the_write_without_response_and_guards_its_handle)
+{
+    rig_t *r = rig_init(2);
+    rig_on(r, 0, 0);
+    rig_run(r, 0, 1500);
+    CHECK(bleu_link_up(&r->b[0]));
+    bleu_act_t a;
+    memset(&a, 0, sizeof a);
+    a.kind = BLEU_ACT_WRITE_NR_EXT;
+    a.conn = r->b[0].conn;
+    a.h1 = H_RX_VAL;
+    a.h2 = 128u;
+    a.token = (uint16_t)((1u << BLEU_OWNER_SHIFT) | 7u);
+    const uint32_t refused = r->hub.refused;
+    bleu_hub_action(&r->hub, 1u, &a, 1500);
+    CHECK_EQ(r->hub.refused, refused + 1u);
+    uint8_t who = 0xFFu;
+    bleu_evt_t e;
+    CHECK(bleu_hub_next_event(&r->hub, &who, &e));
+    CHECK_EQ(who, 1u);
+    CHECK_EQ(e.kind, BLEU_EV_WRITE_DONE);
+    CHECK_EQ(e.status, BLEU_STATUS_LOST);
+    /* the owner's: passed on, and its status handed back at once */
+    a.token = (uint16_t)(0u << BLEU_OWNER_SHIFT | 9u);
+    bleu_hub_action(&r->hub, 0u, &a, 1500);
+    bleu_act_t out;
+    CHECK(bleu_hub_next_action(&r->hub, &out));
+    CHECK_EQ(out.kind, BLEU_ACT_WRITE_NR_EXT);
+    bleu_hub_written(&r->hub, &out, BLEU_STATUS_NOMEM, 1500);
+    CHECK(bleu_hub_next_event(&r->hub, &who, &e));
+    CHECK_EQ(who, 0u);
+    CHECK_EQ(e.token, out.token);
+    CHECK_EQ(e.status, BLEU_STATUS_NOMEM);
+    /* a write with response is not the hub's to answer */
+    out.kind = BLEU_ACT_WRITE_EXT;
+    bleu_hub_written(&r->hub, &out, 0, 1500);
+    CHECK(!bleu_hub_next_event(&r->hub, &who, &e));
+}
+
 int main(void)
 {
     RUN(a_long_write_goes_with_its_length_and_is_answered);
@@ -543,5 +781,12 @@ int main(void)
     RUN(a_long_write_on_another_clients_handle_is_answered_lost);
     RUN(the_hub_holds_six_clients_and_the_sixth_waits_its_turn);
     RUN(a_sixth_connection_the_host_refuses_leaves_five_links_up);
+    RUN(a_long_write_without_response_goes_and_is_answered_at_once);
+    RUN(full_host_buffers_send_it_again_after_10ms_not_9);
+    RUN(full_buffers_for_1000ms_fail_the_write_at_1000_not_999);
+    RUN(another_failure_or_a_write_with_response_is_not_sent_again);
+    RUN(a_drop_while_it_waits_to_go_again_loses_it);
+    RUN(the_write_without_response_needs_its_property_and_length);
+    RUN(the_hub_answers_the_write_without_response_and_guards_its_handle);
     return test_summary("bleuart_ext");
 }

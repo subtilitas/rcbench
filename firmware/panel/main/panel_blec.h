@@ -23,9 +23,11 @@
  * | 4 | a wireless device's update | panel_devupd.c |
  * | 5 | the label printer | a stub in panel_blec.c: no machine, no action |
  *
- * A BLEU_ACT_WRITE_EXT (bleu_send_ext()) carries no bytes: the task asks
- * the action's owner for them and writes them with panel_ble_write_long().
- * An owner without them gets the write answered as refused.
+ * A BLEU_ACT_WRITE_EXT (bleu_send_ext()) or BLEU_ACT_WRITE_NR_EXT
+ * (bleu_send_ext_nr()) carries no bytes: the task asks the action's owner
+ * for them and writes them with panel_ble_write_long() or
+ * panel_ble_write_long_nr().  An owner without them gets the write
+ * answered as refused.
  *
  * SPDX-License-Identifier: MIT
  */
