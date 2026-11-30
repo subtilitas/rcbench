@@ -159,14 +159,34 @@ static const char *cond_of(int f, cond_t k)
     }
 }
 
-/** @brief Read the files and their figures, when the table is stale. */
+/**
+ * @brief Whether the table was built from the files shown now.
+ * @param names  The files shown.
+ * @param n      How many.
+ * @return true when the names and their order are the same.
+ */
+static bool same_files(const char *const *names, int n)
+{
+    if (n != lt.n_files) {
+        return false;
+    }
+    for (int f = 0; f < n; ++f) {
+        if (strcmp(names[f], lt.name[f]) != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** @brief Read the files and their figures, when the table is stale or
+ *         the files shown changed. */
 static void build(void)
 {
-    if (lt.built) {
-        return;
-    }
     const char *names[LOG_FIG_FILES] = { NULL };
     const int n = file_names(names);
+    if (lt.built && same_files(names, n)) {
+        return;
+    }
     const log_fig_run_t *runs[LOG_FIG_FILES];
     for (int f = 0; f < n; ++f) {
         snprintf(lt.name[f], sizeof(lt.name[f]), "%s", names[f]);
