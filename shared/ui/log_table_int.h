@@ -26,9 +26,10 @@
 #include "log_fig.h"
 #include "log_viewer_int.h"
 
-/** @brief The tabs' row at the summary row's right end: 2 tabs of 115px,
- *         their trough 3px around them inside the 28px above the chips. */
+/** @brief The tabs' row's width: 2 tabs of 115px 4px apart. */
 #define LT_TABS_W  234
+/** @brief The tabs' row at the summary row's right end, their trough 3px
+ *         around them inside the 28px above the chips. */
 #define LT_TABS    gfx_rect_make(LV_R - 3 - LT_TABS_W, 3, LT_TABS_W, \
                                  CHIP_Y - 8)
 /** @brief The part of the body a press on the tabs lands in: the summary
@@ -41,11 +42,13 @@
 /** @brief The head row: each file's number, colour and name, 10 x 20. */
 #define LT_HEAD_Y  CHIP_Y
 #define LT_HEAD_H  28  /**< Its height. */
-/** @brief A line's pitch and the lines on screen. */
+/** @brief A line's pitch, px. */
 #define LT_ROW_H   24
+/** @brief The lines on screen at a time. */
 #define LT_ROWS    14
-/** @brief The table's panel under the head row. */
+/** @brief The table's panel's top, 2px under the head row. */
 #define LT_PANEL_Y (LT_HEAD_Y + LT_HEAD_H + 2)
+/** @brief The table's panel: LT_ROWS lines and 4px above and under. */
 #define LT_PANEL   gfx_rect_make(LV_L, LT_PANEL_Y, LV_W, \
                                  LT_ROWS * LT_ROW_H + 8)
 /** @brief Line @p i's top on screen. */
@@ -53,8 +56,9 @@
 /** @brief The labels' column: 25 cells of the 10 x 20 face and 6px. */
 #define LT_LABEL_X (LV_L + 8)
 #define LT_LABEL_W 256  /**< Its width. */
-/** @brief A file's column: 18 cells of the 10 x 20 face and 4px. */
+/** @brief A file's column's width: 18 cells of the 10 x 20 face and 4px. */
 #define LT_COL_W   184
+/** @brief File @p f's column's left. */
 #define LT_COL_X(f) (LT_LABEL_X + LT_LABEL_W + (f) * LT_COL_W)
 /** @brief The line under the table: the matched range, 10 x 20. */
 #define LT_FOOT_Y  (LT_PANEL_Y + LT_ROWS * LT_ROW_H + 8 + 4)

@@ -91,6 +91,7 @@ typedef struct {
     int scroll0;                        /**< the scroll then             */
 } lt_state_t;
 
+/** @brief The table's state. */
 static lt_state_t lt;
 /** @brief The analysis of the file being read. */
 static log_analysis_t g_an;

@@ -20,8 +20,24 @@
 
 /** @brief The columns one walk reads, -1 for one the file lacks. */
 typedef struct {
-    int pulse, cur, ang, volt, set, travel, travel_ang, free_a, end_us;
-    int step, phase, test, side, state, search, meter, angle_src, info;
+    int pulse;       /**< pulse, or ATEST's command         */
+    int cur;         /**< current                           */
+    int ang;         /**< angle                             */
+    int volt;        /**< voltage                           */
+    int set;         /**< ATEST: set                        */
+    int travel;      /**< ATEST: travel                     */
+    int travel_ang;  /**< ATEST: travel angle               */
+    int free_a;      /**< LIMIT: free                       */
+    int end_us;      /**< LIMIT: end point                  */
+    int step;        /**< ATEST: step                       */
+    int phase;       /**< ATEST: phase                      */
+    int test;        /**< ATEST: test                       */
+    int side;        /**< LIMIT: side                       */
+    int state;       /**< LIMIT: state                      */
+    int search;      /**< LIMIT: search                     */
+    int meter;       /**< ATEST: meter                      */
+    int angle_src;   /**< ATEST: angle source               */
+    int info;        /**< the `info` cell's column          */
 } cols_t;
 
 /** @brief The walk's state. */
@@ -635,8 +651,13 @@ static bool noise(const sel_t *s, float *out)
 
 /** @brief A least-squares line's sums. */
 typedef struct {
-    double n, sx, sy, sxx, sxy;  /**< count, sums, sums of products */
-    float  xlo, xhi;             /**< the pulses fitted            */
+    double n;    /**< rows                         */
+    double sx;   /**< the sum of the pulses        */
+    double sy;   /**< the sum of the angles        */
+    double sxx;  /**< the sum of the pulses' squares */
+    double sxy;  /**< the sum of pulse times angle */
+    float  xlo;  /**< the lowest pulse fitted      */
+    float  xhi;  /**< the highest                  */
 } line_t;
 
 /**
