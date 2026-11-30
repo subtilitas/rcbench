@@ -132,7 +132,7 @@ static void plot_page(int i, ui_help_page_t *p)
                               LG_SLOT(s.data.n_fields - 1));
         }
         if (lt_tabs_on()) {
-            (void)ui_help_add(p, TR(HG_LOG_VIEW_NAME), TX_HG_LOG_TABLE_TABS,
+            (void)ui_help_add(p, TR(HG_LOG_TABS_NAME), TX_HG_LOG_TABLE_TABS,
                               LT_TABS);
         }
         if (lg_on() && lg.tabbed) {

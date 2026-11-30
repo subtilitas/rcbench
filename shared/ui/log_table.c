@@ -359,11 +359,14 @@ static const log_fig_line_t *fig_line(int line)
  */
 static void step_head(const log_fig_line_t *l, char *out, size_t n)
 {
-    const ui_text_id_t id = l->step.test == LOG_FIG_TEST_STEP
-                                ? TX_LOG_FIG_STEP_TEST
-                            : l->step.test == LOG_FIG_TEST_BROWNOUT
-                                ? TX_LOG_FIG_BROWNOUT : TX_LOG_FIG_OTHER_TEST;
-    snprintf(out, n, ui_tr(id), (double)l->step.set);
+    const double v = (double)l->step.set;
+    if (l->step.test == LOG_FIG_TEST_STEP) {
+        snprintf(out, n, TR(LOG_FIG_STEP_TEST), v);
+    } else if (l->step.test == LOG_FIG_TEST_BROWNOUT) {
+        snprintf(out, n, TR(LOG_FIG_BROWNOUT), v);
+    } else {
+        snprintf(out, n, TR(LOG_FIG_OTHER_TEST), v);
+    }
 }
 
 const char *log_table_label(int line, char *out, size_t n)

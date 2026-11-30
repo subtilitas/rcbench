@@ -3342,9 +3342,9 @@ UI_TEXT(HG_LOG_BACK_IMPORT, 0,
 UI_TEXT(HG_LOG_STEP, 0,
     "Move the cursor one row; past the edge of a zoom the view moves along.",
     "Bewegen den Cursor um eine Zeile; am Rand eines Zooms wandert die Ansicht mit.")
-UI_TEXT(HG_LOG_VIEW_NAME, 0,
-    "VIEW",
-    "ANSICHT")
+UI_TEXT(HG_LOG_TABS_NAME, 0,
+    "GRAPH | TABLE",
+    "GRAFIK | TABELLE")
 UI_TEXT(HG_LOG_TABLE_TABS, 0,
     "GRAPH: the run over its pulse or its time. TABLE: its figures, a column a file.",
     "GRAFIK: der Lauf über Puls oder Zeit. TABELLE: seine Kennzahlen, eine Spalte je Datei.")

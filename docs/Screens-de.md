@@ -4215,8 +4215,7 @@ Chips gehören den vier Reihen, mit ihrem Wert am Cursor.
 #### GRAFIK | TABELLE: die Kennzahlen eines Laufs
 
 Ein LIMIT RUN, ein AUTOMATIC TEST und ein SERVO-Lauf zeigen am rechten
-Ende der Kopfzeile zwei Reiter: GRAFIK und TABELLE (englisch `GRAPH`,
-`TABLE`), je 115 x 20px in 8 x 16, die Reihe von Body-x 779 bis 1013. Ein
+Ende der Kopfzeile zwei Reiter, GRAFIK und TABELLE, je 115 x 20px in 8 x 16, die Reihe von Body-x 779 bis 1013. Ein
 Druck irgendwo in den 28px der Kopfzeile über einem Reiter wählt ihn.
 TABELLE ersetzt Chips und Grafik durch die Kennzahlen des Laufs
 (`shared/logfile/log_fig.c`, `log_fig_kinds.c`, `shared/ui/log_table.c`):
