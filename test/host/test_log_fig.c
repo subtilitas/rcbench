@@ -311,6 +311,26 @@ TEST_CASE(a_constant_pulse_has_no_range_and_one_reversal_no_period)
     CHECK_NEAR(fig(0, LOG_FIG_REVERSAL), 0.3, TOL);
 }
 
+/* A reversal whose 200ms hold no current is left out of the reversal
+ * peak; with none that holds one there is no peak. */
+TEST_CASE(a_reversal_without_a_current_is_left_out_of_the_peak)
+{
+    REQUIRE(load_text(0,
+                      "time (s);current (A);pulse (us)\n"
+                      "0.00;0.10;1500\n0.15;0.10;1510\n0.30;;1500\n"
+                      "0.45;;1490\n0.60;0.40;1500\n0.75;0.30;1510\n",
+                      LOG_PRESET_SERVO) == LOG_OK);
+    /* Reversals at 0.30s (no current at 0.30s or 0.45s) and 0.60s
+     * (0.40A): the peak is 0.40A, not (0 + 0.40) / 2. */
+    CHECK_NEAR(fig(0, LOG_FIG_REVERSAL), 0.40, TOL);
+    REQUIRE(load_text(0,
+                      "time (s);current (A);pulse (us)\n"
+                      "0.00;0.10;1500\n0.15;0.10;1510\n0.30;;1500\n"
+                      "0.45;;1490\n",
+                      LOG_PRESET_SERVO) == LOG_OK);
+    CHECK(isnan(fig(0, LOG_FIG_REVERSAL)));
+}
+
 /* ---------------------------------------------------------------- ATEST */
 
 /* fixtures/atest-two-steps.csv: STEP at 4.80V with two moves, the second
@@ -328,9 +348,17 @@ TEST_CASE(atest_figures_match_the_hand_computed_answers)
     const log_fig_test_t S = LOG_FIG_TEST_STEP;
     CHECK_NEAR(fig_step(0, LOG_FIG_STEP, S, 4.80f), 1.0, TOL);
     CHECK_NEAR(fig_step(0, LOG_FIG_STEP, S, 6.00f), 2.0, TOL);
-    /* Within 0.05V the step matches; 0.06V off it does not. */
+    /* Within 0.05V the step matches, on both sides, where the difference
+     * of two floats lands just past 0.05; 0.06V off it does not. */
     CHECK_NEAR(fig_step(0, LOG_FIG_STEP, S, 4.85f), 1.0, TOL);
+    CHECK_NEAR(fig_step(0, LOG_FIG_STEP, S, 4.75f), 1.0, TOL);
+    CHECK_NEAR(fig_step(0, LOG_FIG_STEP, S, 6.05f), 2.0, TOL);
+    CHECK_NEAR(fig_step(0, LOG_FIG_STEP, S, 5.95f), 2.0, TOL);
     CHECK(isnan(fig_step(0, LOG_FIG_STEP, S, 4.86f)));
+    CHECK(isnan(fig_step(0, LOG_FIG_STEP, S, 6.06f)));
+    CHECK(log_fig_same_set(6.00f, 6.05f));
+    CHECK(log_fig_same_set(6.05f, 6.00f));
+    CHECK(!log_fig_same_set(6.00f, 6.06f));
     CHECK(isnan(fig_step(0, LOG_FIG_STEP, LOG_FIG_TEST_BROWNOUT, 4.80f)));
     CHECK_NEAR(fig_step(0, LOG_FIG_IDLE_CUR, S, 4.80f), 0.012, TOL);
     /* One window over the 5 IDLE rows: 0.010 less 0.060 / 5. */
@@ -450,7 +478,8 @@ TEST_CASE(the_matched_range_is_the_part_every_run_covers)
 }
 
 /* Two AUTOMATIC TESTs: the first run's steps first, then the step only the
- * second holds; a step the second lacks has no value there. */
+ * second holds; a step the second lacks has no value there; a 6.05V step
+ * of the second is the first's 6.00V. */
 TEST_CASE(atest_steps_are_matched_by_test_and_voltage_not_number)
 {
     REQUIRE(load_file(0, "atest-two-steps.csv", LOG_PRESET_ATEST) == LOG_OK);
@@ -458,7 +487,8 @@ TEST_CASE(atest_steps_are_matched_by_test_and_voltage_not_number)
                       "time (s);test;step;phase;command (us);set (V);"
                       "current (A)\n"
                       "0.0;BROWN-OUT;1;IDLE;1500;5.00;0.030\n"
-                      "0.1;STEP;2;IDLE;1500;4.80;0.024\n",
+                      "0.1;STEP;2;IDLE;1500;4.80;0.024\n"
+                      "0.2;STEP;3;IDLE;1500;6.05;0.026\n",
                       LOG_PRESET_ATEST) == LOG_OK);
     const log_fig_run_t *runs[2] = { &g_f[0].run, &g_f[1].run };
     log_fig_table_t *t = &g_table;
@@ -475,8 +505,10 @@ TEST_CASE(atest_steps_are_matched_by_test_and_voltage_not_number)
                 CHECK(l->ok[0] && l->ok[1]);
                 CHECK_NEAR(l->v[1], 2.0, TOL);
             } else if (heads == 2) {
+                /* The second file's 6.05V step is the first's 6.00V. */
                 CHECK_NEAR(l->step.set, 6.00, TOL);
-                CHECK(l->ok[0] && !l->ok[1]);
+                CHECK(l->ok[0] && l->ok[1]);
+                CHECK_NEAR(l->v[1], 3.0, TOL);
             } else {
                 CHECK_EQ(l->step.test, LOG_FIG_TEST_BROWNOUT);
                 CHECK(!l->ok[0] && l->ok[1]);
@@ -663,6 +695,7 @@ int main(void)
     RUN(no_angle_column_leaves_the_angle_figures_out);
     RUN(servo_sweep_figures_match_the_hand_computed_answers);
     RUN(a_constant_pulse_has_no_range_and_one_reversal_no_period);
+    RUN(a_reversal_without_a_current_is_left_out_of_the_peak);
     RUN(atest_figures_match_the_hand_computed_answers);
     RUN(no_travel_value_leaves_the_travel_lines_out);
     RUN(an_empty_matched_range_leaves_only_the_figures_without_one);

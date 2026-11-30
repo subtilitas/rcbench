@@ -132,7 +132,8 @@ static void add_line(const log_fig_run_t *const *runs, log_fig_table_t *out,
 static bool listed(const log_fig_step_t *keys, int n, const log_fig_step_t *key)
 {
     for (int k = 0; k < n; ++k) {
-        if (keys[k].test == key->test && fabsf(keys[k].set - key->set) <= 0.05f) {
+        if (keys[k].test == key->test
+            && log_fig_same_set(keys[k].set, key->set)) {
             return true;
         }
     }

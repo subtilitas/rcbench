@@ -3925,7 +3925,7 @@ replaces the chips and the plot with the run's figures
 | PEAK CURRENT | LIMIT | the largest current over the matched range |
 | MEAN, PEAK CURRENT RISING, FALLING | SERVO | as LIMIT's, of the rows whose pulse rises or falls |
 | CURRENT NOISE | LIMIT, SERVO | the root mean square of a row's current less the mean of the 5 rows centered on it, the 5 in one trace: a side (LIMIT), one direction between two reversals (SERVO) |
-| REVERSAL PEAK | SERVO | the mean over the reversals of the largest current in the 200ms after each |
+| REVERSAL PEAK | SERVO | the mean over the reversals of the largest current in the 200ms after each; a reversal with no current in those 200ms is left out |
 | SWEEP PERIOD | SERVO | twice the mean time between two reversals, from 2 reversals on |
 | BOUND PULSE, END POINT LOW, HIGH | LIMIT | the pulse and `end point (us)` of the side's first BOUND row in the first search |
 | GAIN, GAIN LOW, HIGH | LIMIT, SERVO | the slope of the least-squares line of the angle over the pulse, degrees a 100us, through the free rows of the matched range (LIMIT: both sides or one) |
@@ -3940,7 +3940,8 @@ replaces the chips and the plot with the run's figures
 
 An AUTOMATIC TEST lists a heading a step (`STEP TEST 4.80V`, each file's
 step number under it) and its figures. Files are matched by step test and
-set voltage within 0.05V, not by step number: the first file's steps
+set voltage within 50mV, compared in whole millivolts, not by step
+number: the first file's steps
 first, then the steps only another file holds, at most 16.
 
 The spread of each figure across 3 runs of one untouched servo is not

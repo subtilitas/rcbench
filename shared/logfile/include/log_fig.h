@@ -42,7 +42,8 @@
  *   from the row's before.  The period is twice the mean time between
  *   reversals, from 2 reversals on.  The reversal peak is the mean, over
  *   the reversals, of the largest current within LOG_FIG_REVERSAL_S after
- *   each.  The hysteresis is the mean and the largest difference between
+ *   each; a reversal with no current in that time is left out.  The
+ *   hysteresis is the mean and the largest difference between
  *   the rising and the falling mean angle of a bin that holds both.
  * - **Moves (ATEST).** A move is a run of MOVE rows and the HOLD rows after
  *   it.  Its travel is the first `travel (ms)` among them, its angle
@@ -255,8 +256,18 @@ typedef enum {
 /** @brief Which step of an AUTOMATIC TEST a figure is of. */
 typedef struct {
     uint8_t test;  /**< log_fig_test_t                        */
-    float   set;   /**< the set voltage, V; within 0.05V matches */
+    float   set;   /**< the set voltage, V; within 50mV matches
+                        (log_fig_same_set())                     */
 } log_fig_step_t;
+
+/**
+ * @brief Whether two set voltages name one step: within 0.05V, compared in
+ *        whole millivolts so that 6.00V and 6.05V match.
+ * @param a  A set voltage, V.
+ * @param b  Another, V.
+ * @return true when they are 50mV or less apart; false for one not finite.
+ */
+bool log_fig_same_set(float a, float b);
 
 /**
  * @brief One figure of one run.

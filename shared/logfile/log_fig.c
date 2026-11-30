@@ -394,6 +394,7 @@ static bool reversals(const log_fig_run_t *r, bool peak, float *out)
     float first = NAN;
     float last = NAN;
     int n = 0;
+    int peaks = 0;
     double sum = 0.0;
     for (int i = 1; i < r->rows; ++i) {
         const log_fig_row_t *o = &r->row[i];
@@ -410,13 +411,16 @@ static bool reversals(const log_fig_run_t *r, bool peak, float *out)
             const float c = r->row[k].cur;
             best = (isfinite(c) && !(c <= best)) ? c : best;
         }
-        sum += isfinite(best) ? best : 0.0;
+        if (isfinite(best)) {
+            sum += best;
+            ++peaks;
+        }
     }
     if (peak) {
-        if (n == 0) {
+        if (peaks == 0) {
             return false;
         }
-        *out = (float)(sum / n);
+        *out = (float)(sum / peaks);
         return true;
     }
     if (n < 2) {
@@ -504,7 +508,7 @@ static int16_t step_of(const log_fig_run_t *r, const log_fig_step_t *key)
     for (int i = 0; key != NULL && i < r->rows; ++i) {
         const log_fig_row_t *o = &r->row[i];
         if (o->step > 0 && o->test == key->test && isfinite(o->set)
-            && fabsf(o->set - key->set) <= 0.05f) {
+            && log_fig_same_set(o->set, key->set)) {
             return o->step;
         }
     }

@@ -295,6 +295,15 @@ static void segs_atest(log_fig_run_t *r)
     }
 }
 
+bool log_fig_same_set(float a, float b)
+{
+    if (!isfinite(a) || !isfinite(b) || fabsf(a) > 1.0e6f || fabsf(b) > 1.0e6f) {
+        return false;
+    }
+    const long mv = lroundf(a * 1000.0f) - lroundf(b * 1000.0f);
+    return mv >= -50 && mv <= 50;
+}
+
 bool log_fig_kind_ok(log_preset_id_t kind)
 {
     return kind == LOG_PRESET_LIMIT || kind == LOG_PRESET_ATEST
