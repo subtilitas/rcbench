@@ -124,6 +124,14 @@ export const canPulse = (p: PresetId): boolean => p === 'SERVO';
 /** A field of a run by its name, case folded; -1 without. */
 export const fieldOf = (r: Run, name: string): number => r.data.fields.findIndex((f) => ieq(f.name, name));
 
+/**
+ * A lane's field in a run: the column of the same name, case folded, and
+ * the same unit; -1 without.  RUDDER AUTO writes `measured (deg)` and
+ * `measured (mm)`: each unit is a lane of its own.
+ */
+export const laneField = (r: Run, lane: { name: string; unit: string }): number =>
+  r.data.fields.findIndex((f) => ieq(f.name, lane.name) && f.unit === lane.unit);
+
 /** The x column's name of a view, '' for time. */
 export function xName(m: ViewMode): string {
   if (isXY(m)) return presetGet(m.preset)!.x;
@@ -263,13 +271,13 @@ export function minSpanOf(r: Run, l: Layout, full: Window): number {
 }
 
 /** A lane's scale over every visible file: drawn rows only on an XY view, and with one file open its levels. */
-export function laneScale(runs: readonly Run[], lays: readonly Layout[], lane: string): { lo: number; hi: number } {
+export function laneScale(runs: readonly Run[], lays: readonly Layout[], lane: { name: string; unit: string }): { lo: number; hi: number } {
   let lo = Infinity;
   let hi = -Infinity;
   const single = runs.length === 1;
   runs.forEach((r, k) => {
     if (!r.visible) return;
-    const f = fieldOf(r, lane);
+    const f = laneField(r, lane);
     if (f < 0) return;
     const l = lays[k]!;
     if (l.time) {

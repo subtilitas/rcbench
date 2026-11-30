@@ -108,6 +108,12 @@ named in a note and left out. As on the panel (3.11.2 of the plan):
   and leaves the scales. × removes it; with file 1 removed, file 2 is the
   reference. A chip names the conditions unlike file 1's: another meter,
   another angle source, a first `set (V)` more than 0.1V apart.
+- **Lanes.** A lane is a column's name and unit: another file's column of
+  the same name and unit is drawn in it, and RUDDER AUTO's
+  `measured (deg)` and `measured (mm)` are two lanes.
+- **Keyboard.** A chip's switch and × keep the focus when the legend is
+  drawn again; a removed file's focus goes to the chip in its place, and
+  to OPEN FILE after the last file.
 - **Scales.** Each lane has one scale over every file shown. The x range is
   the union of the files' ranges; the matched range, the part every file
   covers, is a bar under the x axis with its figures. Time runs are
@@ -196,8 +202,8 @@ npm run e2e         # browser tests at 1280px in English, 360px in German
 npm run dev         # http://localhost:5173/rcbench/logs/
 ```
 
-The page has no runtime dependency. The build measures 69.9kB at the first
-load and 87.2kB in all; 17.4kB of it, TABLE and the figures, loads when
+The page has no runtime dependency. The build measures 70.3kB at the first
+load and 87.7kB in all; 17.4kB of it, TABLE and the figures, loads when
 TABLE is first shown.
 
 ## Language

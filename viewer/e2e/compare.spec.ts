@@ -167,3 +167,31 @@ test('SAVE PNG writes the graph as a PNG file 1280px wide', async ({ page }) => 
   // A line more for file 2, and the matched range's 18px under the axis.
   expect(png2.readUInt32BE(20)).toBe(12 + 22 + 2 * 22 + 8 + 320 + 18);
 });
+
+test('the legend keeps the keyboard focus when a file is switched or removed', async ({ page }) => {
+  await page.locator('#file').setInputFiles(LIMIT);
+  await page.locator('#add').setInputFiles([limitVariant('LIMIT004.CSV', 100), limitVariant('LIMIT005.CSV', -40)]);
+  await expect(page.locator('#files .chip')).toHaveCount(3);
+  const focused = (): Promise<string> => page.evaluate(() => {
+    const a = document.activeElement as HTMLElement | null;
+    return `${a?.closest('.chip')?.getAttribute('data-file') ?? '-'} ${a?.className ?? ''}`;
+  });
+  await page.locator('#files .chip[data-file="2"] button.toggle').focus();
+  await page.keyboard.press('Enter');
+  expect(await num(page, 'files')).toBe(2);
+  expect(await focused()).toBe('2 toggle');
+  await page.keyboard.press('Space');
+  expect(await num(page, 'files')).toBe(3);
+  expect(await focused()).toBe('2 toggle');
+  // Removed: the focus goes to the chip that takes its place.
+  await page.locator('#files .chip[data-file="2"] button.rm').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#files .chip')).toHaveCount(2);
+  expect(await focused()).toBe('2 rm');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#files .chip')).toHaveCount(1);
+  expect(await focused()).toBe('1 rm');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#run')).toBeHidden();
+  await expect(page.locator('#open')).toBeFocused();
+});

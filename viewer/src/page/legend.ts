@@ -42,6 +42,10 @@ function swatch(color: string, k: number): HTMLCanvasElement {
 
 /** Fill the legend; values[k] is file k's text at the cursor. */
 export function renderLegend(lang: Lang, box: HTMLElement, runs: readonly Run[], colors: readonly string[], values: readonly string[], hooks: LegendHooks): void {
+  // A control of the legend with the keyboard focus: the same control of the chip in its place keeps it.
+  const had = document.activeElement instanceof HTMLElement && box.contains(document.activeElement) ? document.activeElement : null;
+  const focusFile = had !== null ? Number(had.closest<HTMLElement>('.chip')?.dataset.file ?? 0) : 0;
+  const focusRole = had?.classList.contains('rm') === true ? 'rm' : 'toggle';
   box.replaceChildren(...runs.map((r, k) => {
     const chip = document.createElement('div');
     chip.className = `chip${r.visible ? '' : ' off'}`;
@@ -81,4 +85,8 @@ export function renderLegend(lang: Lang, box: HTMLElement, runs: readonly Run[],
     chip.append(b, rm);
     return chip;
   }));
+  if (focusFile > 0 && runs.length > 0) {
+    const f = Math.min(focusFile, runs.length);
+    box.querySelector<HTMLElement>(`.chip[data-file="${f}"] button.${focusRole}`)?.focus();
+  }
 }

@@ -12,7 +12,7 @@ import { analyse } from '../src/reader/csv.ts';
 import { byteString } from '../src/reader/bytes.ts';
 import { SIDE_HIGH, SIDE_LOW, TRACE_NONE, marksRead, traceOf } from '../src/plot/marks.ts';
 import {
-  type Run, differs, drawnRange, firstRow, joinRefusal, laneScale, layoutOf, matchedRange, nearestRow, readRun,
+  type Run, differs, drawnRange, firstRow, joinRefusal, laneField, laneScale, layoutOf, matchedRange, nearestRow, readRun,
   statsInView, stepRow, xRange,
 } from '../src/runs.ts';
 
@@ -92,7 +92,7 @@ test('a LIMIT file lays out over its pulse; the x range and the scales come from
   assert.equal(l.time, false);
   assert.deepEqual(drawnRange(l), [1140, 1860]);
   assert.deepEqual(xRange([r], [l]), { x0: 1140, x1: 1860 });
-  const cur = laneScale([r], [l], 'current');
+  const cur = laneScale([r], [l], r.data.fields.find((f) => f.name === 'current')!);
   // 0.05 to 0.45A padded 6% each way, held at zero.
   assert.ok(Math.abs(cur.lo - 0.026) < 1e-6 && Math.abs(cur.hi - 0.474) < 1e-6);
   assert.equal(firstRow(l), 0);
@@ -159,4 +159,27 @@ test('the info cell names the servo; another meter, angle source or set voltage 
   assert.deepEqual(differs(x, y), ['VOLT']);
   const z = run('ATEST003.CSV', at.replace(/;4\.80;/g, ';4.90;'));
   assert.deepEqual(differs(x, z), []);
+});
+
+test('a lane is its column\'s name and unit: RUDDER AUTO\'s measured (mm) is not measured (deg)', () => {
+  // A run with len_mm above 0 writes both units: mm is the degree value x 2.
+  const mm = RUDDR.split('\n').map((line, i) => {
+    if (i === 0 || line === '') return line;
+    const c = line.split(';');
+    if (c[4] !== '') c[6] = (Number(c[4]) * 2).toFixed(1);
+    return c.join(';');
+  }).join('\n');
+  const r = run('RUDDR003.CSV', mm);
+  const l = layoutOf(r, { preset: 'RUDDR_SEARCH', pulse: false });
+  const k = r.data.fields.findIndex((f) => f.name === 'measured' && f.unit === 'mm');
+  assert.ok(k >= 0);
+  assert.equal(laneField(r, r.data.fields[k]!), k);
+  const deg = r.data.fields.findIndex((f) => f.name === 'measured' && f.unit === 'deg');
+  assert.equal(laneField(r, r.data.fields[deg]!), deg);
+  // SEARCH rows: -31 to -27 deg, -62 to -54 mm.
+  const s = laneScale([r], [l], r.data.fields[k]!);
+  assert.ok(s.lo < -62 && s.hi > -54 && s.hi < -50, `${s.lo} ${s.hi}`);
+  // A file without the mm column has no such lane.
+  const other = run('RUDDR002.CSV', RUDDR);
+  assert.equal(laneField(other, r.data.fields[k]!), -1);
 });

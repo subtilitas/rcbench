@@ -12,7 +12,7 @@ import { presetGet } from './reader/presets.ts';
 import { type FileScene, LEFT, RIGHT, type Look, type Scene, draw, sceneHeight, xValue } from './plot/draw.ts';
 import { type Axis, Latest, type Window, clampTo, followX, formatValue, zoomOn } from './plot/view.ts';
 import {
-  type Layout, type Run, type ViewMode, canPulse, fieldOf, firstRow, joinRefusal, laneScale, layoutOf,
+  type Layout, type Run, type ViewMode, canPulse, fieldOf, firstRow, laneField, joinRefusal, laneScale, layoutOf,
   matchedRange, minSpanOf, nearestRow, readRun, statsInView, stepRow, tableKind, xName, xRange,
 } from './runs.ts';
 import { renderLegend } from './page/legend.ts';
@@ -218,7 +218,7 @@ function xText(s: State, v: number): string {
 function scene(s: State, lh: number, width: number): Scene {
   const lanes = s.shown.map((k) => {
     const f = ref(s).data.fields[k]!;
-    const sc = laneScale(s.runs, s.lays, f.name);
+    const sc = laneScale(s.runs, s.lays, f);
     return { name: shown(f.name), unit: shown(f.unit), lo: sc.lo, hi: sc.hi };
   });
   const cursorX = s.cursor >= 0 ? s.lays[0]!.x[s.cursor]! : NaN;
@@ -226,7 +226,8 @@ function scene(s: State, lh: number, width: number): Scene {
   s.runs.forEach((r, k) => {
     if (!r.visible) return;
     const lay = s.lays[k]!;
-    const fields = s.shown.map((j) => fieldOf(r, ref(s).data.fields[j]!.name));
+    // File 1 draws the field chosen; the others the field of its name and unit.
+    const fields = s.shown.map((j) => (k === 0 ? j : laneField(r, ref(s).data.fields[j]!)));
     files.push({
       index: k, layout: lay, data: r.data, threshold: r.threshold, fields,
       cursor: k === 0 ? s.cursor : Number.isFinite(cursorX) ? nearestRow(lay, cursorX) : -1,
@@ -427,6 +428,8 @@ function removeFile(k: number): void {
     $('run').hidden = true;
     $('add-box').hidden = true;
     $('add-hint').hidden = true;
+    // The last file is gone with the focus on its chip: OPEN FILE takes it.
+    $('open').focus();
     return;
   }
   const newRef = k === 0;
