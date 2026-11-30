@@ -58,7 +58,7 @@ rcbench/
     rcnode/               the sensor nodes' BLE packets, control writes, advertising, 20ms windows; no pin driver
     bleota/               firmware update over BLE: service, control writes, notifications, chunks, the device side; no pin driver
     supvan/               print protocol of Supvan T50-series label printers: frames, status, material record, print buffers, data frames, job machine, literal-only LZMA encoder; no pin driver; the panel and the host suite
-    prnengine/            label printers from description files: the printer file reader, templates, image stream, job machine; no pin driver; panel and host suite
+    prnengine/            label printers from description files: the printer file reader, templates, image stream, job machine, the built-in files; no pin driver; panel and host suite
     printers/             label printer description files (.prn), data and no code: the T50M Pro and the format reference
   firmware/
     panel/                ESP-IDF project (ESP32-P4)

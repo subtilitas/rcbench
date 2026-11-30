@@ -444,7 +444,7 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 | `runlog` | `log_task` | 6 656 | 4 128 | 1 488 |
 | `knob` | `knob_task`, der Leser des Drehknopfs | 3 072 | 1 168 | 864 |
 | `scan` | `scan_task`, UART1 des QR-Scanners und sein GM861-Ablauf (`panel_scan.c`) | 3 072 | 1 296 | 736 |
-| `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und beider Sensorknoten aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsknotens in `panel_pnode.c`, die des Auswuchtknotens in `panel_bal.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job, Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1 584 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4 096 | 1 840 | 1 216 |
+| `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und beider Sensorknoten aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsknotens in `panel_pnode.c`, die des Auswuchtknotens in `panel_bal.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1 664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4 096 | 1 840 | 1 216 |
 | `blestart` | `ble_start_task`, die Verbindung zum C6, seine Controller-Anfragen, der Start des Hosts und das Warten auf seinen Sync, dann weg (`panel_ble.c`) | 4 096 | 1 200 | 1 856 |
 | `nimble_host` | `ble_host_task`, der Host von NimBLE: HCI (Host Controller Interface) zum C6 und zurück, die Berichte des Scans, die Antworten der Verbindung und von GATT (`panel_ble.c`) | 4 096 | 1 936 | 1 120 |
 | `touch` | `touch_task`, der GT911-Leser (`components/gt911`) | 4 096 | 1 392 | 1 664 |
@@ -481,7 +481,11 @@ NimBLE und dem Callback des IMU-Scans über ihre Namen (`NIMBLE_CALLS`); den
 Verbindung und von GATT, folgt sie nicht, die Ausgabe des Werkzeugs zählt
 sie. `blestart` endet, sobald das Warten auf den Sync des Hosts vorbei ist.
 Die Tiefe des Tasks `blec` endet an den NimBLE-Aufrufen von
-`panel_ble_do()`, die über einen Zeiger gehen.
+`panel_ble_do()`, die über einen Zeiger gehen. Die tiefste Kette des
+Etikettendruckers ist das Layout des Etiketts (`print_ctl_poll()`,
+`label_layout_test_geom()` und sein `snprintf()`); der Schreibzugriff der
+Engine (`print_ctl_step()`, `prn_job_tx()`) erreicht 320 Byte, ihre
+Antworten (`print_ctl_event()`) 368 Byte.
 
 Der Konsolen-Build (`RCBENCH_PANEL_CONSOLE`, [Die
 Prüfstandskonsole](BenchConsole-de.md)) hat einen Task mehr.

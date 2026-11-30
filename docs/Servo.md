@@ -2448,6 +2448,12 @@ LIMIT RUN's and RUDDER AUTO's) ends with the SERVO LABEL block:
   panel keeps the last 8 ids printed), and for a servo whose id came from
   its label, scanned or typed; the tap is the same. A label counts as printed when
   the printer's label counter falls by 1.
+- The printer's file drives the job: its link, roll limits, label
+  geometry, image stream, commands, answers and steps
+  ([protocols/printers/README.md](../protocols/printers/README.md)). The
+  engine in `protocols/prnengine` runs it. The firmware carries the T50M
+  Pro's file, `supvan-t50m-pro.prn`, compiled in and read at start by the
+  same reader as any other printer file.
 - PRINT's value follows the job from the tap: `CONNECTING`, `READING
   ROLL`, `BUILDING LABEL`, `SENDING 3/5`, `PRINTING`, `CHECKING COUNT`,
   then `PRINTED, 293 LEFT` or the error's text, which also goes to the

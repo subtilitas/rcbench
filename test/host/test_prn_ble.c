@@ -3,8 +3,8 @@
  * @brief A printer file's Bluetooth LE side (shared/ui/prn_ble.c): the
  *        profile a parsed file asks for, and the scan over several files.
  *
- * Under test: the T50M Pro file of record gives the built-in profile
- * (print_profile) in service, characteristics, roles, connection
+ * Under test: the T50M Pro file of record gives the Supvan profile the
+ * panel ran on before the engine (k_supvan) in service, characteristics, roles, connection
  * parameters and the CCCD rule; a 16-bit service goes in the Bluetooth
  * base and is searched in 16 bits, 128-bit characteristics go least
  * significant byte first, one in the Bluetooth base found in its 16-bit
@@ -116,12 +116,38 @@ static bool load(void)
     return ok;
 }
 
+/** @brief The vendor service 0000e0ff-3c17-d293-8e48-14fe2e4da212, least
+ *         significant byte first. */
+static const uint8_t k_svc[16] = { 0x12, 0xA2, 0x4D, 0x2E, 0xFE, 0x14,
+                                   0x48, 0x8E, 0x93, 0xD2, 0x17, 0x3C,
+                                   0xFF, 0xE0, 0x00, 0x00 };
+
+/** @brief The Supvan profile as written by hand for the T50M Pro: FFE1
+ *         STREAM, FFE9 CMD, FFEA named, 20 to 40ms, latency 0, 4s, the
+ *         CCCD after FFE1's value. */
+static const bleu_profile_t k_supvan = {
+    .svc = k_svc,
+    .chr = {
+        { .uuid = NULL, .role = BLEU_ROLE_STREAM, .flags = 0u,
+          .uuid16 = 0xFFE1u },
+        { .uuid = NULL, .role = BLEU_ROLE_CMD, .flags = 0u,
+          .uuid16 = 0xFFE9u },
+        { .uuid = NULL, .role = BLEU_ROLE_NONE, .flags = 0u,
+          .uuid16 = 0xFFEAu },
+    },
+    .chr_n = 3u,
+    .conn = { .itvl_min = 16u, .itvl_max = 32u, .latency = 0u,
+              .supervision = 400u, .scan_itvl = BLEU_CONN_SCAN_ITVL,
+              .scan_window = BLEU_CONN_SCAN_WINDOW },
+    .cccd_next = true,
+};
+
 TEST_CASE(the_t50m_file_gives_the_built_in_profile)
 {
     CHECK(load());
     CHECK(prn_profile_of(&s_t50, &s_p));
     const bleu_profile_t *p = &s_p.p;
-    const bleu_profile_t *q = &print_profile;
+    const bleu_profile_t *q = &k_supvan;
     CHECK(bleu_profile_valid(p));
     CHECK(p->svc == s_p.svc);
     CHECK(memcmp(p->svc, q->svc, 16u) == 0);

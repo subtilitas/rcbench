@@ -57,7 +57,7 @@ rcbench/
     dialknob/             Knopfprotokoll des M5Stack Dial: Pakete in beide Richtungen, Drehungs-Tracker, Link-Zustand, Face-Modell; kein Pin-Treiber
     rcnode/               BLE-Pakete, Steuer-Writes, Advertising und 20ms-Fenster der Sensorknoten; kein Pin-Treiber
     bleota/               Firmware-Update über BLE: Dienst, Steuer-Writes, Notifications, Chunks, die Geräteseite; kein Pin-Treiber
-    prnengine/            Etikettendrucker aus Beschreibungsdateien: Leser der Druckerdatei, Templates, Bildstrom, Job-Maschine; kein Pin-Treiber; Panel und Host-Suite
+    prnengine/            Etikettendrucker aus Beschreibungsdateien: Leser der Druckerdatei, Templates, Bildstrom, Job-Maschine, die eingebauten Dateien; kein Pin-Treiber; Panel und Host-Suite
     printers/             Beschreibungsdateien von Etikettendruckern (.prn), Daten und kein Code: der T50M Pro und die Formatreferenz
   firmware/
     panel/                ESP-IDF-Projekt (ESP32-P4)

@@ -497,18 +497,19 @@ static void draw_lines(label_bmp_t *out, label_info_t *info,
 
 /**
  * @brief Encode, place and draw the code and the lines.
+ * @param g     the geometry, NULL the T50M Pro's
  * @param roll  the roll
  * @param p     the texts
  * @param out   the bitmap
  * @param info  out: the layout
  * @return as label_layout()
  */
-static label_err_t draw_label(const label_roll_t *roll,
+static label_err_t draw_label(const label_geom_t *g, const label_roll_t *roll,
                               const label_parts_t *p, label_bmp_t *out,
                               label_info_t *info)
 {
     memset(info, 0, sizeof *info);
-    const label_err_t err = label_bmp_init(out, roll);
+    const label_err_t err = label_bmp_init_geom(out, g, roll);
     if (err != LABEL_OK) {
         return err;
     }
@@ -562,6 +563,13 @@ static label_err_t draw_label(const label_roll_t *roll,
 label_err_t label_layout(const label_roll_t *roll, const label_text_t *t,
                          label_bmp_t *out, label_info_t *info)
 {
+    return label_layout_geom(NULL, roll, t, out, info);
+}
+
+label_err_t label_layout_geom(const label_geom_t *g, const label_roll_t *roll,
+                              const label_text_t *t, label_bmp_t *out,
+                              label_info_t *info)
+{
     char head[LABEL_LINE_MAX];
     const char *id = (t != NULL && t->id != NULL) ? t->id : "";
     const char *dash = strrchr(id, '-');
@@ -578,11 +586,19 @@ label_err_t label_layout(const label_roll_t *roll, const label_text_t *t,
         .dut  = (t != NULL && t->dut != NULL) ? t->dut : "",
         .dut_first = true,
     };
-    return draw_label(roll, &p, out, info);
+    return draw_label(g, roll, &p, out, info);
 }
 
 label_err_t label_layout_test(const label_roll_t *roll, const char *version,
                               label_bmp_t *out, label_info_t *info)
+{
+    return label_layout_test_geom(NULL, roll, version, out, info);
+}
+
+label_err_t label_layout_test_geom(const label_geom_t *g,
+                                   const label_roll_t *roll,
+                                   const char *version, label_bmp_t *out,
+                                   label_info_t *info)
 {
     char size[16] = "";
     if (roll != NULL) {
@@ -596,7 +612,7 @@ label_err_t label_layout_test(const label_roll_t *roll, const char *version,
         .dut  = size,
         .dut_first = false,
     };
-    return draw_label(roll, &p, out, info);
+    return draw_label(g, roll, &p, out, info);
 }
 
 bool label_qr_module(const label_info_t *info, int mx, int my)

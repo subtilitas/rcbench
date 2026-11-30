@@ -7580,7 +7580,7 @@ Anfrage, die mit einem Fehler endet, zeigt seinen Text im Band:
 | `DRUCKER NICHT GEFUNDEN` | 10s nach der Anfrage keine Verbindung: der Drucker ist aus oder außer Reichweite |
 | `BLUETOOTH NICHT BEREIT` | Bluetooth LE kam nicht hoch |
 | `KEIN ETIKETTENDRUCKER` | dem gebundenen Gerät fehlt der Dienst des Druckers |
-| `DRUCKER-MTU ZU KLEIN` | die MTU der Verbindung liegt unter 131 Byte |
+| `DRUCKER-MTU ZU KLEIN` | die MTU der Verbindung liegt unter `mtu_min` der Druckerdatei: 131 Byte beim T50M Pro |
 | `DECKEL OFFEN`, `KEIN ETIKETT`, `ETIKETTENFEHLER`, `DRUCKERAKKU SCHWACH`, `DRUCKKOPF HEISS` | der Status des Druckers |
 | `DRUCKER BESCHÄFTIGT` | der Drucker blieb 5s beschäftigt |
 | `DRUCKER ANTWORTET NICHT` | die Antwort eines Schritts blieb aus |
@@ -7589,7 +7589,7 @@ Anfrage, die mit einem Fehler endet, zeigt seinen Text im Band:
 | `VERBINDUNG WEG, NICHT GEDRUCKT` | die Verbindung riss ab, kam wieder, und der Zähler blieb |
 | `NICHT GEDRUCKT` | der Etikettenzähler blieb bei 3 Lesungen gleich |
 | `ROLLE GEWECHSELT` | die Rolle wechselte im Auftrag |
-| `ETIKETT ZU KLEIN`, `ETIKETT ZU GROSS` | die Rolle ist kleiner als 15 x 20mm oder größer als 48 x 100mm |
+| `ETIKETT ZU KLEIN`, `ETIKETT ZU GROSS` | die Rolle liegt außerhalb der Grenzen der Druckerdatei (15 x 20mm bis 48 x 100mm beim T50M Pro) oder unter den 15 x 20mm des Layouts; zu groß auch für ein Etikett, dessen Block 131 072B überschreiten würde |
 | `DRUCK GESTOPPT` | `print stop` auf der Konsole |
 | `UPDATE LÄUFT` | ein Geräte-Update läuft |
 | `KEIN SPEICHER` | der Block von 100kB für das Etikett wurde verweigert |
