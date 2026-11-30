@@ -999,6 +999,10 @@ bool panel_ble_do(const bleu_act_t *a, int *written)
     }
     ble_uuid128_t svc = { .u = { .type = BLE_UUID_TYPE_128 } };
     memcpy(svc.value, a->data, sizeof(svc.value));
+    /* A service in the Bluetooth base goes as its 16-bit UUID (h1): a
+     * peer that declares it in 16 bits answers no 128-bit search. */
+    const ble_uuid16_t svc16 = { .u = { .type = BLE_UUID_TYPE_16 },
+                                 .value = a->h1 };
     const struct ble_gap_disc_params dp = {
         .passive = 0,
         .filter_duplicates = 1,
@@ -1029,8 +1033,9 @@ bool panel_ble_do(const bleu_act_t *a, int *written)
     case BLEU_ACT_DISC_SVC:
         /* The service's UUID is the action's: 16 bytes, or nothing. */
         rc = a->len == sizeof(svc.value)
-                 ? ble_gattc_disc_svc_by_uuid(a->conn, &svc.u, svc_cb,
-                                              arg_of(a->token))
+                 ? ble_gattc_disc_svc_by_uuid(
+                       a->conn, a->h1 != 0u ? &svc16.u : &svc.u, svc_cb,
+                       arg_of(a->token))
                  : BLE_HS_EINVAL;
         answer = BLEU_EV_SVC_DONE;
         break;
@@ -1067,8 +1072,10 @@ bool panel_ble_do(const bleu_act_t *a, int *written)
         answer = BLEU_EV_READ;
         break;
     case BLEU_ACT_WRITE_EXT:
+    case BLEU_ACT_WRITE_NR_EXT:
         /* Its bytes are the client's: panel_blec.c passes it to
-         * panel_ble_write_long(). One that comes here is refused. */
+         * panel_ble_write_long() or panel_ble_write_long_nr(). One that
+         * comes here is refused. */
         rc = BLE_HS_EINVAL;
         answer = BLEU_EV_WRITE_DONE;
         break;
@@ -1095,6 +1102,21 @@ int panel_ble_write_long(uint16_t conn, uint16_t handle, const uint8_t *data,
         post_answer(BLEU_EV_WRITE_DONE, token, conn, rc);
     }
     return rc;
+}
+
+uint16_t panel_ble_write_long_nr(uint16_t conn, uint16_t handle,
+                                 const uint8_t *data, uint16_t n)
+{
+    const int rc = (data == NULL || n == 0u || n > BLEU_WRITE_EXT_MAX)
+                       ? BLE_HS_EINVAL
+                       : ble_gattc_write_no_rsp_flat(conn, handle, data, n);
+    if (rc == BLE_HS_ENOMEM) {
+        return BLEU_STATUS_NOMEM;   /* tried again by the machine */
+    }
+    if (rc != 0) {
+        ESP_LOGW(TAG, "long write without response refused: %d", rc);
+    }
+    return (uint16_t)rc;
 }
 
 int panel_ble_write_chunk(uint16_t conn, uint16_t handle, const uint8_t *hdr,

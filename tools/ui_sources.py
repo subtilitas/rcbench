@@ -470,6 +470,9 @@ EXCLUDED = {
     "shared/ui/print_ctl.c":
         "the label printer's central and job, the blec task's; no screen "
         "draws it",
+    "shared/ui/prn_ble.c":
+        "a printer file's profile and scan match, the blec task's; no "
+        "screen draws it",
     "shared/ui/ui_alert_slot.c":
         "the control task posts to it; no screen calls it",
     "shared/ui/port_mail.c":

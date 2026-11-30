@@ -218,6 +218,7 @@ TRACKED = [
     "shared/ui/label_layout.c",
     "shared/ui/print_ctl.c",
     "shared/ui/print_req.c",
+    "shared/ui/prn_ble.c",
     "shared/ui/settings_screen.c",
     "shared/ui/settings_draw.c",
     "shared/ui/settings_rows.c",
