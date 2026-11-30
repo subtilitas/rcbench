@@ -132,8 +132,10 @@ static void plot_page(int i, ui_help_page_t *p)
                               LG_SLOT(s.data.n_fields - 1));
         }
         if (lt_tabs_on()) {
-            (void)ui_help_add(p, TR(HG_LOG_GT_NAME), TX_HG_LOG_TABLE_TABS,
-                              LT_TABS);
+            /* The badge inside the row's right end, clear of the
+             * legend's chip under the tabs. */
+            (void)ui_help_add_at(p, TR(HG_LOG_GT_NAME), TX_HG_LOG_TABLE_TABS,
+                                 LT_TABS_HIT, UI_HELP_AT_RIGHT);
         }
         if (lg_on() && lg.tabbed) {
             (void)ui_help_add(p, TR(HG_LOG_PICTURE_NAME), TX_HG_LOG_GRAPH_TABS,
