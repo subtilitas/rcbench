@@ -55,6 +55,23 @@ static bool rig_with_spec(pr_rig_t *r)
     return print_ctl_driver(&r->c, &s_spec, r->now);
 }
 
+/**
+ * @brief End the request in work and hand its block back: an abort, the run
+ *        to its end, every block given also freed.
+ * @param r the rig
+ */
+static void end_job(pr_rig_t *r)
+{
+    print_req_t q;
+    memset(&q, 0, sizeof q);
+    q.kind = PRINT_REQ_ABORT;
+    (void)print_ctl_request(&r->c, &q, r->now);
+    CHECK(pr_run(r, 20000u));
+    pr_wait(r, 10u);
+    CHECK_EQ(r->frees, r->allocs);
+    CHECK(r->c.blk == NULL);
+}
+
 TEST_CASE(the_built_in_file_is_the_t50m_pro_with_the_supvan_profile)
 {
     REQUIRE(prn_builtin_n == 1u);
@@ -183,6 +200,7 @@ TEST_CASE(a_label_whose_block_passes_the_cap_is_too_large_and_asks_none)
     CHECK_EQ(r->allocs, 1u);
     CHECK(r->last_want <= PRINT_BLOCK_MAX);
     CHECK(r->last_want > 90000u);
+    end_job(r);
 }
 
 TEST_CASE(a_file_without_compression_sends_its_pages_as_they_are)
@@ -212,6 +230,7 @@ TEST_CASE(a_file_without_compression_sends_its_pages_as_they_are)
         CHECK(memcmp(r->c.stream + (size_t)i * 4096u, page, 4096u) == 0);
     }
     CHECK_EQ(r->c.job.frames, 25u);
+    end_job(r);
 }
 
 TEST_CASE(the_files_dictionary_goes_into_the_stream_header)
@@ -237,6 +256,7 @@ TEST_CASE(the_files_dictionary_goes_into_the_stream_header)
     CHECK_EQ(r->c.stream[4], 0x00u);
     CHECK_EQ(s_want[2], 0x20u);
     CHECK(memcmp(r->c.stream + 5, s_want + 5, n - 5u) == 0);
+    end_job(r);
 }
 
 TEST_CASE(a_file_that_writes_without_response_does_so_for_every_length)
@@ -287,6 +307,7 @@ TEST_CASE(a_page_head_reads_the_roll_it_was_laid_out_for)
         CHECK_EQ(r->c.stream[(size_t)i * 4096u + 3u], 40u);
         CHECK_EQ(r->c.stream[(size_t)i * 4096u + 7u], 30u);
     }
+    end_job(r);
 }
 
 TEST_CASE(the_driver_is_refused_while_a_job_runs_and_for_a_bad_spec)

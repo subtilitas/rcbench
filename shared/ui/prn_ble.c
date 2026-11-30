@@ -51,14 +51,20 @@ static void add_chr(prn_ble_profile_t *o, const prn_chr_t *c, uint8_t role)
 }
 
 /**
- * @brief Whether two of a file's UUIDs are equal.
+ * @brief Whether two of a file's UUIDs name one UUID: compared in their
+ *        128-bit on-air form, so FFE9 equals
+ *        0000ffe9-0000-1000-8000-00805f9b34fb.
  * @param a One.
  * @param b The other.
- * @return true when they are.
+ * @return true when they do.
  */
 static bool uuid_eq(const prn_uuid_t *a, const prn_uuid_t *b)
 {
-    return a->len == b->len && memcmp(a->b, b->b, a->len) == 0;
+    uint8_t x[16];
+    uint8_t y[16];
+    air_uuid(a, x);
+    air_uuid(b, y);
+    return memcmp(x, y, 16u) == 0;
 }
 
 bool prn_profile_of(const prn_spec_t *s, prn_ble_profile_t *out)
@@ -95,6 +101,45 @@ bool prn_profile_of(const prn_spec_t *s, prn_ble_profile_t *out)
     return true;
 }
 
+/**
+ * @brief Append a 16-bit UUID to a matcher list, high byte first.
+ * @param list The list.
+ * @param n    Its count, advanced.
+ * @param v    The UUID.
+ */
+static void add16(uint8_t *list, size_t *n, uint16_t v)
+{
+    list[2u * *n] = (uint8_t)(v >> 8);
+    list[2u * *n + 1u] = (uint8_t)v;
+    ++*n;
+}
+
+/**
+ * @brief Append a 128-bit UUID to a matcher list in text order: @p air
+ *        (least significant byte first) reversed, or the 16-bit @p v in
+ *        the Bluetooth base when @p air is NULL.
+ * @param list The list.
+ * @param n    Its count, advanced.
+ * @param v    A 16-bit UUID, read when @p air is NULL.
+ * @param air  A 128-bit UUID on the air's order, or NULL.
+ */
+static void add128(uint8_t *list, size_t *n, uint16_t v, const uint8_t *air)
+{
+    uint8_t b[16];
+    if (air == NULL) {
+        memcpy(b, bleu_uuid_base, 16u);
+        b[12] = (uint8_t)v;
+        b[13] = (uint8_t)(v >> 8);
+        air = b;
+    }
+    uint8_t *o = list + 16u * *n;
+    for (size_t k = 0; k < 16u; ++k) {
+        o[k] = air[15u - k];
+    }
+    ++*n;
+}
+
+/* cppcheck-suppress constParameterPointer ; bleu_match_fn's type */
 bool prn_ble_match(void *ctx, const bleu_addr_t *addr, const bleu_adv_t *adv,
                    bleu_match_t *out)
 {
@@ -103,15 +148,22 @@ bool prn_ble_match(void *ctx, const bleu_addr_t *addr, const bleu_adv_t *adv,
         || out == NULL) {
         return false;
     }
-    uint8_t u16[BLEU_ADV_UUID16_MAX * 2u];
-    uint8_t u128[BLEU_ADV_UUID128_MAX * 16u];
-    for (unsigned i = 0; i < adv->n16 && i < BLEU_ADV_UUID16_MAX; ++i) {
-        u16[2u * i] = (uint8_t)(adv->uuid16[i] >> 8);
-        u16[2u * i + 1u] = (uint8_t)adv->uuid16[i];
+    /* Each advertised UUID in both forms where it has both: a 16-bit one
+     * also as its Bluetooth-base 128 bits, a base-form 128-bit one also
+     * as its 16 bits, so a file's `match svc` matches in either form. */
+    uint8_t u16[(BLEU_ADV_UUID16_MAX + BLEU_ADV_UUID128_MAX) * 2u];
+    uint8_t u128[(BLEU_ADV_UUID16_MAX + BLEU_ADV_UUID128_MAX) * 16u];
+    size_t n16 = 0u;
+    size_t n128 = 0u;
+    for (size_t i = 0; i < adv->n16 && i < BLEU_ADV_UUID16_MAX; ++i) {
+        add16(u16, &n16, adv->uuid16[i]);
+        add128(u128, &n128, adv->uuid16[i], NULL);
     }
-    for (unsigned i = 0; i < adv->n128 && i < BLEU_ADV_UUID128_MAX; ++i) {
-        for (unsigned k = 0; k < 16u; ++k) {
-            u128[16u * i + k] = adv->uuid128[i][15u - k];
+    for (size_t i = 0; i < adv->n128 && i < BLEU_ADV_UUID128_MAX; ++i) {
+        add128(u128, &n128, 0u, adv->uuid128[i]);
+        const uint16_t v = bleu_uuid16_of(adv->uuid128[i]);
+        if (v != 0u) {
+            add16(u16, &n16, v);
         }
     }
     prn_adv_t a;
@@ -122,9 +174,9 @@ bool prn_ble_match(void *ctx, const bleu_addr_t *addr, const bleu_adv_t *adv,
     a.addr_public = addr->type == BLEU_ADDR_PUBLIC;
     a.name = adv->name_kind != 0u ? adv->name : NULL;
     a.uuid16 = u16;
-    a.n16 = adv->n16;
+    a.n16 = (uint8_t)n16;
     a.uuid128 = u128;
-    a.n128 = adv->n128;
+    a.n128 = (uint8_t)n128;
     unsigned best = 0u;
     uint8_t idx = BLEU_MATCH_NONE;
     for (uint8_t i = 0; i < f->n && i < BLEU_MATCH_NONE; ++i) {
