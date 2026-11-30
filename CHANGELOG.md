@@ -69,6 +69,23 @@ history is in git.
   builds a profile from a printer file (`prn_profile_of()`) and matches a
   scan over several files (`prn_ble_match()`; `test_bleuart_ext`,
   `test_bleuart_adv`, `test_bleuart_profile`, `test_prn_ble`).
+- Label printer files on the card: the panel reads up to 16 `.prn` files
+  of `BENCH/PRINTER/CONF` at start and on RESCAN FILES, beside the
+  built-in `supvan-t50m-pro.prn` ([Label printer files](docs/Printers.md)).
+  A card file of the built-in's id and a higher version replaces it; a
+  refused one leaves it. A scan lists each device a file matches, named by
+  the file of the highest score, and reads `NO PRINTER FILE MATCHES (n
+  HEARD)` when none matched. BIND keeps the matched file's id in the new
+  setting `prn_drv` (default `supvan-t50m-pro`). SETUP > WIRELESS > PRINTER
+  gets a Driver row, `T50M PRO V1 BUILT IN`, and its list of the files in
+  force, the refused ones with code and line (`niimbot-b1 E07 LINE 12`),
+  the 17th file on as E31, an unreadable one as E32, and RESCAN
+  FILES. A file of `roll source fixed` offers its rolls on the Roll row,
+  kept in `prn_roll`. A print with no file of `prn_drv`'s id ends with
+  `NO PRINTER FILE` and makes no link; a job that breaks an engine rule
+  ends with `FILE ERROR`. The console gets `print files` and `print
+  rescan`. FILES keeps the folder and leaves its files to the operator
+  (`test_prn_index`, `test_wireless_printer_drv`, `test_print_ctl_spec`).
 
 ### Changed
 

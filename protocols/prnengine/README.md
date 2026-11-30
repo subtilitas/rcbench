@@ -11,7 +11,7 @@ live in that folder.
 
 | Part | Files | Depends on |
 |---|---|---|
-| Reader | `prn_parse.c`, `prn_parse_img.c`, `prn_parse_ext.c`, `prn_parse_int.h`, `prn_check.c`, `include/prn_spec.h` | C11 standard headers |
+| Reader | `prn_parse.c`, `prn_parse_img.c`, `prn_parse_ext.c`, `prn_parse_int.h`, `prn_check.c`, `prn_match.c`, `include/prn_spec.h` | C11 standard headers |
 | Engine | `prn_tmpl.c`, `prn_image.c`, `prn_job.c`, `include/prn_job.h` | C11 standard headers, `prn_spec.h` |
 | Built-in files | `prn_builtin_gen.c`, `include/prn_builtin.h` | none: the texts of the files the firmware carries, written by `tools/gen_printer_builtin.py` |
 | RP2350 pin driver | none | |

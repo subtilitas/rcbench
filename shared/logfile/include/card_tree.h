@@ -15,6 +15,8 @@
  *     ESCW/CONF/               ESC settings files read over the signal wire,
  *                              such as ESCW001-AM32, and the record of a
  *                              write, ESCW.TXT
+ *     PRINTER/CONF/            label printer files, \<id\>.prn
+ *                              (protocols/printers/README.md)
  *     SETUP/                   the panel's settings: SETTINGS.TXT and the
  *                              automatic copies AUTO1.TXT to AUTO3.TXT
  *                              (settings_backup.h)
@@ -116,6 +118,12 @@ extern "C" {
 #define CARD_YGE_CONF    "BENCH/YGE/CONF"
 
 /**
+ * @brief Label printer description files, \<id\>.prn, read at start and on
+ *        RESCAN FILES (prn_index.h).
+ */
+#define CARD_PRINTER_CONF "BENCH/PRINTER/CONF"
+
+/**
  * @brief The balance node's solutions, BALANCE.CSV: a row each time the
  *        runs of MOTOR & ESC > BALANCE are solved.
  */
@@ -128,7 +136,7 @@ extern "C" {
 #define CARD_SETUP       "BENCH/SETUP"
 
 /**
- * @brief The deepest folder of bench area @p i: the 4 CONF folders above,
+ * @brief The deepest folder of bench area @p i: the 6 CONF folders above,
  *        CARD_BALANCE and CARD_SETUP.
  *
  * The one list of the bench's own areas.  card_folder_check() refuses a log
@@ -234,7 +242,8 @@ typedef enum {
                                 COM9, LPT1 to LPT9                         */
     CARD_FOLDER_BENCH,     /**< the bench's own: BENCH/ESC, BENCH/KST,
                                 BENCH/HITEC, BENCH/ESCW, BENCH/YGE,
-                                BENCH/BALANCE, BENCH/SETUP and below, and
+                                BENCH/PRINTER, BENCH/BALANCE, BENCH/SETUP
+                                and below, and
                                 SERVOS (CARD_SERVOS) and below            */
 } card_folder_t;
 

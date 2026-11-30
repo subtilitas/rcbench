@@ -257,6 +257,10 @@ static void search_bind(uint8_t i)
     const bool known = strcmp(was, v->found[i].addr) == 0 && v->w_mm != 0u;
     settings_set_text(SET_TEXT_PRN_ADDR, v->found[i].addr);
     settings_set_text(SET_TEXT_PRN_NAME, v->found[i].name);
+    if (v->found[i].drv[0] != '\0') {
+        /* The file the scan matched drives it. */
+        settings_set_text(SET_TEXT_PRN_DRV, v->found[i].drv);
+    }
     settings_request_save();
     settings_screen_invalidate();
     s_bind_query = !known && !unsafe();
@@ -296,7 +300,9 @@ static void search_view(wls_view_t *out)
     for (unsigned i = 0u; i < n; ++i) {
         wl_search_put(out, i, v->found[i].addr, v->found[i].name,
                       v->found[i].rssi);
+        wl_search_put_file(out, i, v->found[i].drv_name);
     }
+    out->hidden = v->heard;
     if (wireless_printer_bound()) {
         bound_addr(out->bound_addr, sizeof(out->bound_addr));
         snprintf(out->bound_name, sizeof(out->bound_name), "%s",
@@ -315,6 +321,7 @@ static const wls_device_t k_search = {
     .scan = scan_tap,
     .bind = search_bind,
     .unbind = search_unbind,
+    .by_file = true,
 };
 
 /* --------------------------------------------------------------- rows */
@@ -371,21 +378,6 @@ static void addr_value(char *out, size_t n)
 static void state_value(char *out, size_t n)
 {
     state_word(out, n, NULL, false);
-}
-
-/** @brief Roll's value: its size and gap, NO LABEL, or --.
- *  @param out The text. @param n Its size. */
-static void roll_value(char *out, size_t n)
-{
-    const print_view_t *v = print_ctl_view();
-    if (v->w_mm != 0u && v->h_mm != 0u) {
-        snprintf(out, n, TR(PRN_ROLL), (unsigned)v->w_mm, (unsigned)v->h_mm,
-                 (unsigned)v->gap_mm);
-    } else if (v->phase == PRINT_FAILED && v->err == PRINT_ERR_NO_LABEL) {
-        snprintf(out, n, "%s", TR(PRINT_ERR_NO_LABEL));
-    } else {
-        snprintf(out, n, "--");
-    }
 }
 
 /** @brief Labels left's value: the printer's count, or --.
@@ -461,10 +453,6 @@ const ui_setlist_custom_t wireless_printer_state_row = {
     .label = TX_PRN_ROW_STATE, .help = TX_PRN_ROW_STATE_HELP,
     .value_text = state_value,
 };
-const ui_setlist_custom_t wireless_printer_roll_row = {
-    .label = TX_PRN_ROW_ROLL, .help = TX_PRN_ROW_ROLL_HELP,
-    .value_text = roll_value,
-};
 const ui_setlist_custom_t wireless_printer_left_row = {
     .label = TX_PRN_ROW_LEFT, .help = TX_PRN_ROW_LEFT_HELP,
     .value_text = left_value,
@@ -482,6 +470,7 @@ int wireless_printer_rows(wl_row_t *out, int max)
 {
     static const ui_setlist_custom_t *const k_rows[WL_PRINTER_ROWS] = {
         &wireless_printer_scan_row,  &wireless_printer_bind_row,
+        &wireless_printer_drv_row,
         &wireless_printer_addr_row,  &wireless_printer_state_row,
         &wireless_printer_roll_row,  &wireless_printer_left_row,
         &wireless_printer_query_row, &wireless_printer_test_row,

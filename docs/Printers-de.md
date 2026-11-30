@@ -1,0 +1,146 @@
+# Druckerdateien für Etikettendrucker
+
+<sub>[English](Printers.md) · **Deutsch**</sub>
+
+Eine Druckerdatei beschreibt dem Panel einen Etikettendrucker mit
+Bluetooth LE (Low Energy, BLE): wie eine Suche ihn findet, sein
+GATT-Layout (Generic Attribute Profile), seinen Kopf, seinen Bilddatenstrom,
+seine Befehle, seine Antworten und die Schritte eines Auftrags. Die Datei
+ist Text und hält nur Daten. Nichts darin wird ausgeführt, als Symbol
+nachgeschlagen oder als Pfad benutzt. Das Format steht in
+[protocols/printers/README.md](../protocols/printers/README.md); die Engine,
+die eine Datei ausführt, ist [protocols/prnengine](../protocols/prnengine/README.md).
+
+Die Firmware trägt eine Datei, `supvan-t50m-pro.prn` für den Supvan T50M
+Pro, eingebaut. Weitere Dateien liegen auf der SD-Karte (Secure Digital).
+Ohne Karte gibt es nur die eingebaute Datei: das Panel hält keine
+Druckerdatei in seinem Flash.
+
+## Wohin eine Datei gehört
+
+| Ort | Was er hält |
+| --- | --- |
+| `BENCH/PRINTER/CONF/` | die Druckerdateien der Karte, `<id>.prn`, höchstens 16 |
+| die Firmware | `supvan-t50m-pro.prn`, Version 1 |
+
+- Der Name einer Datei ist ihre ID und `.prn`: die Datei mit
+  `id niimbot-b1` heißt `niimbot-b1.prn`. Ein anderer Name ist E17.
+- Eine Datei hält höchstens 8.192B, höchstens 256 Zeilen zu je höchstens
+  120B.
+- Das Panel liest den Ordner beim Start und bei DATEIEN NEU LESEN (SETUP >
+  WIRELESS > DRUCKER, Treiber). Eine später kopierte, geänderte oder
+  gelöschte Datei wird beim nächsten der beiden gelesen.
+- FILES kopiert, löscht und bearbeitet Dateien im Ordner wie in jedem
+  anderen Ordner des Bedieners. Der Ordner selbst bleibt: FILES löscht und
+  benennt ihn nicht um. Eine im Editor gespeicherte Datei wird beim
+  nächsten Start oder DATEIEN NEU LESEN gelesen; der Editor sagt das nach
+  dem Speichern.
+- Die 17. `.prn`-Datei und jede weitere wird nicht gelesen: die
+  Treiberliste zeigt `E31: n UNGELESEN`. Welche 16
+  das Panel liest, folgt der Reihenfolge, in der die Karte sie listet.
+- Eine Datei, die die Karte nicht ganz herausgibt, ist E32.
+
+## Welche Datei einen Drucker treibt
+
+Der Treiber des gebundenen Druckers ist die ID in der Einstellung
+`prn_drv`. BINDEN auf SEARCH schreibt die ID der Datei, die bei der Suche
+passte; die Liste der Treiber-Zeile ändert sie. Ein Bench, der vor den
+Druckerdateien an einen Drucker gebunden wurde, hat `prn_drv` auf dem
+Vorgabewert `supvan-t50m-pro`.
+
+Von den Dateien einer ID treibt eine den Drucker:
+
+| Fall | Treiber |
+| --- | --- |
+| eine Kartendatei mit der ID der eingebauten, höhere Version | die Kartendatei |
+| eine Kartendatei mit der ID der eingebauten, gleiche oder niedrigere Version | die eingebaute Datei |
+| eine Kartendatei abgelehnt | die eingebaute Datei dieser ID, falls es sie gibt; die Treiberliste zeigt die Ablehnung |
+| eine Kartendatei mit einer ID, die die Firmware nicht trägt | die Kartendatei |
+| `prn_drv` nennt eine ID, zu der keine Datei lädt | keiner: DRUCKEN, Drucker lesen und Testetikett enden mit `KEINE DRUCKERDATEI` und bauen keine Verbindung auf |
+
+So erreicht eine korrigierte Datei den Bench ohne Firmware-Release: die
+Kartendatei mit höherer `version` übernimmt, und ihr Entfernen bringt beim
+nächsten DATEIEN NEU LESEN die eingebaute Datei zurück.
+
+## Was eine Suche listet
+
+Eine Suche (Drucker suchen, 10s) hält jedes werbende Gerät gegen jede
+geltende Datei. Ein Gerät wird gelistet, wenn die `match`-Zeilen einer
+Datei für es gelten: jede Art von Zeile, die die Datei nutzt, muss
+mindestens einmal treffen (`oui`, `name` oder `iname`, `svc`). Die Zeile
+der Liste nennt Gerät und Datei, etwa `T0205C2608247368  T50M PRO
+-55dBm`. Von mehreren Dateien gewinnt die mit der höchsten Punktzahl:
+`oui` 4, `name` oder `iname` 2, `svc` 1, je getroffener Art addiert.
+Gleiche Punktzahlen gehen an die eingebaute Datei, dann an die Kartendatei
+mit der kleineren ID in Byte-Reihenfolge.
+
+Ein Gerät, zu dem keine Datei passt, wird nicht gelistet. Eine Suche, die
+Geräte gehört hat und zu keinem eine Datei fand, zeigt `KEINE
+DRUCKERDATEI PASST (n GEHÖRT)`.
+
+## Die Treiber-Zeile
+
+| Wert | Bedeutet |
+| --- | --- |
+| `T50M PRO V1 EINGEBAUT` | die eingebaute Datei treibt den Drucker |
+| `NIIMBOT B1 V2 KARTE` | eine Kartendatei treibt ihn |
+| `DATEIFEHLER E07 ZEILE 12` | keine Datei mit der ID aus `prn_drv` lädt, und ihre Kartendatei ist in Zeile 12 abgelehnt |
+| `KEINE DRUCKERDATEI` | es gibt keine Datei mit der ID aus `prn_drv` |
+
+Tippen öffnet die Treiberliste ([Screens-de.md](Screens-de.md), WIRELESS:
+der Etikettendrucker): die geltenden Dateien, die zum gebundenen Drucker
+am besten passende zuerst; die abgelehnten Kartendateien mit Code und
+Zeile; die Kartendateien, die eine eingebaute Datei übertrifft; die nicht
+gelesenen Dateien; DATEIEN NEU LESEN. Tippen auf eine geltende Datei macht
+sie zum Treiber. Die Liste zeigt höchstens 8 Zeilen; eine längere zeigt
+ihre ersten 7 und DATEIEN NEU LESEN. `print files` auf der Konsole listet
+jede Datei ([BenchConsole-de.md](BenchConsole-de.md)).
+
+Eine Druckerdatei mit `roll source fixed` beschreibt einen Drucker, der
+keine Rolle meldet. Ihre Rolle-Zeile listet die Rollen der Datei; die
+angetippte bleibt in `prn_roll` als `40x30` und wird für das Layout
+genommen. Vorgabe ist die erste Rolle der Datei.
+
+## Fehlercodes
+
+Eine abgelehnte Datei zeigt ihren Code und ihre Zeile. Zeile 0 ist die
+Datei als Ganzes.
+
+| Code | Ursache | Code | Ursache |
+| --- | --- | --- | --- |
+| E01 | leer oder über 8.192B | E17 | id ist nicht der Dateiname |
+| E02 | ein Byte außerhalb des Zeichensatzes | E18 | frag über `mtu_min` - 3 |
+| E03 | eine Zeile über 120B | E19 | eine Speed-Tabelle außer Reihe |
+| E04 | über 256 Zeilen | E20 | keine `match`-Zeile |
+| E05 | kein `rcbench printer, format 1` oder ein höheres Format | E21 | `dot0` nicht rechtwinklig zu `feed` |
+| E06 | unbekannter Schlüssel oder Unterschlüssel | E22 | `{data}` fehlt, doppelt oder außerhalb eines Rahmens |
+| E07 | ein Wert außerhalb seines Bereichs oder seiner Form | E23 | `rows` mit `chunk` oder `compress lzma_lit` |
+| E08 | ein Schlüssel doppelt | E24 | ein Schritt, dessen Zeilen nicht zusammenpassen |
+| E09 | ein nötiger Schlüssel fehlt | E25 | `relink` auf einen Schritt außerhalb des Druckauftrags |
+| E10 | über 16 Vorlagen oder eine Vorlage über ihren Tokens | E26 | `abort`-Bereich nicht in der Reihenfolge des Druckauftrags |
+| E11 | ein unbekannter Platzhalter oder eine unbekannte Kodierung | E27 | `roll source` ohne seine Rollen oder Felder |
+| E12 | ein Bereich, der nicht in seinem Rahmen liegen kann | E28 | über 8 Antworten, 24 Felder, 12 Fehler oder 24 Schritte |
+| E13 | ein Feld hinter dem min seiner Antwort | E29 | ein Name mit einem Zeichen außerhalb seines Satzes |
+| E14 | eine unbekannte Vorlage, ein unbekanntes Feld oder eine unbekannte Variable | E30 | eine Tabelle über ihrer Kapazität |
+| E15 | ein Schritt eines Auftrags unbekannt, doppelt, oder der Datenschritt falsch platziert | E31 | eine 17. Datei oder spätere: nicht gelesen |
+| E16 | kein `end` oder eine Zeile danach | E32 | die Datei ließ sich nicht ganz lesen |
+
+E01 bis E30 sind die des Lesers ([protocols/printers/README.md](../protocols/printers/README.md),
+"Error codes"); E31 und E32 die des Kartenordners.
+
+Auch eine Datei, die der Leser annimmt, kann einen Auftrag mit
+`DATEIFEHLER` beenden: ein Wert zu groß für seine Kodierung, ein
+Prüfsummen- oder Längenbereich außerhalb des fertigen Rahmens, oder ein
+Auftrag über 120s.
+
+## Grenzen
+
+- Der Treiber des gebundenen Druckers wird beim Übernehmen erneut von der
+  Karte gelesen. Eine nach dem letzten Lesen auf der Karte geänderte und
+  beim Übernehmen abgelehnte Datei lässt keinen Treiber: `KEINE
+  DRUCKERDATEI` bis DATEIEN NEU LESEN.
+- Die am besten passende Datei der Treiberliste wird nur aus Adresse und
+  Name des gebundenen Druckers bestimmt; eine Datei, die über einen
+  angezeigten Dienst passt (`match svc`), kommt nicht nach vorn.
+- Die Liste einer Suche nennt die Dateien des letzten Lesens. DATEIEN NEU
+  LESEN während einer Suche wird abgelehnt.

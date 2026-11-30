@@ -6911,9 +6911,12 @@ Bluetooth LE. The printer has no switch: the panel links to it for a
 request and ends the link 30s after its last answer. The link uses the
 spare connection a device update also uses, so a request is refused
 while an update runs, and an update is refused while a request or a scan
-for printers runs. The printer advertises no service: a scan lists the
-devices whose public address starts with `A4:93:40`, never a device for
-the service it advertises, and a random address binds nothing. A linked
+for printers runs. A scan lists each device a printer file matches
+([Printers.md](Printers.md)), with the file's name beside the device's;
+the T50M Pro advertises no service, so its built-in file lists the
+devices whose public address starts with `A4:93:40`, and a random
+address binds nothing. A scan that heard devices and matched none reads
+`NO PRINTER FILE MATCHES (n HEARD)`. A linked
 printer does not advertise: a scan inside the 30s linger ends the link
 first and starts once the disconnect is through, 2s later at most, so
 the bound printer is listed too. A request that runs refuses the scan.
@@ -6936,14 +6939,40 @@ sought only until the 30s linger after its last answer ends.
 | --- | --- | --- |
 | Scan for printer | `SCAN`, `SCANNING`, `FOUND n`, `NONE FOUND`, `STOPPED BY ARM` | a tap opens SEARCH ([WIRELESS: SEARCH](#wireless-search)) and scans 10s for printers; while ARMED the band reads `NO PRINTER SCAN WHILE ARMED: SWITCH TO SAFE FIRST`; while a request runs, `A PRINT IS RUNNING: SCAN WHEN IT ENDS`; while a device update runs, `AN UPDATE IS RUNNING: NO PRINTER SCAN`; while a scan runs, `A SCAN IS RUNNING: IT ENDS WITHIN 10s`; Bluetooth LE not ready 10s after the tap, `BLUETOOTH IS NOT READY: NO PRINTER SCAN`. A switch to ARMED stops a scan. SEARCH opens in each case |
 | Bound printer | the bound printer's name, else its address, else `NONE` | a tap opens SEARCH on the last scan's list, without a scan |
+| Driver | `T50M PRO V1 BUILT IN`, `NIIMBOT B1 V2 CARD`, `NO PRINTER FILE`, `FILE ERROR E07 LINE 12` | the printer file that drives the bound printer (`prn_drv`); a tap opens the driver list below |
 | Address | `A4:93:40:30:FA:71 P`, or `--` | the bound address and its type |
 | State | `NOT BOUND`, `IDLE`, `LINK UP`, `SCANNING`, `CONNECTING`, `READING ROLL`, `BUILDING LABEL`, `SENDING 3/5`, `PRINTING`, `CHECKING COUNT`, `ROLL READ`, `PRINTED, 293 LEFT`, or the last request's error | the link and the last request |
-| Roll | `40x30mm GAP 3mm`, `NO LABEL`, `--` | the label size and gap the printer reported |
+| Roll | `40x30mm GAP 3mm`, `NO LABEL`, `--` | the label size and gap the printer reported; for a printer file of `roll source fixed` the roll picked: a tap lists the file's rolls, and the one tapped is kept in `prn_roll` |
 | Labels left | `293`, `--` | the printer's own count of the roll |
 | Read printer | the bound printer's name | a tap reads the roll and the labels left; locked with no printer bound (`NO PRINTER BOUND: scan for one above`), while a request runs (`PRINTER BUSY: the request runs to its end`) and while an update runs (`UPDATE RUNNING: print after the update`) |
 | Test label | the bound printer's name | a tap prints the bench's test label; the locks of Read printer, and `SAFE ONLY: no print while ARMED or in a run` |
 
 ![Nothing bound](img/printer-none.png)
+
+![The driver list](img/printer-driver.png)
+
+The driver list holds at most 8 rows, in this order:
+
+1. the files in force, the one that matches the bound printer's address
+   and name best first; a tap keeps its id in `prn_drv` and asks a save,
+   and the next request uses it;
+2. each refused card file with its id, code and line, such as
+   `niimbot-b1 E07 LINE 12`; a tap puts `niimbot-b1.prn: FILE ERROR E07
+   LINE 12` on the band;
+3. each card file that a built-in file of its id outranks (the same or a
+   higher version): `T50M P V1 UNUSED`;
+4. `E31: n NOT READ` when the folder holds more than 16 files;
+5. `RESCAN FILES`, always last: a tap reads `BENCH/PRINTER/CONF` again
+   and takes the driver anew.
+
+A row shows the first 10 characters of a file's name (6 in a row of an
+outranked file) and the first 10 of a refused file's id. A list longer than 8 rows shows its first 7 and
+`RESCAN FILES`; the
+console's `print files` lists every file. A pick and `RESCAN FILES` are
+refused while a request or a scan runs (`A PRINT OR A SCAN IS RUNNING:
+CHANGE THE DRIVER WHEN IT ENDS`) and while an update runs.
+
+![No printer file matches](img/printer-nomatch.png)
 
 ![A label in SENDING 3/5](img/printer-printing.png)
 
@@ -6957,6 +6986,8 @@ puts its text on the band:
 | Text | Means |
 | --- | --- |
 | `NO PRINTER BOUND` | no address is bound |
+| `NO PRINTER FILE` | `prn_drv` names an id no printer file loads; no link is made |
+| `FILE ERROR` | the printer file's job broke an engine rule: a value too large for its encoding, a range outside its frame, or the 120s job limit |
 | `PRINTER NOT FOUND` | no link 10s after the request: the printer is off or out of range |
 | `BLUETOOTH NOT READY` | Bluetooth LE did not come up |
 | `NOT A LABEL PRINTER` | the bound device lacks the printer's service |

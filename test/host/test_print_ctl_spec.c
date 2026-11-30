@@ -5,8 +5,10 @@
  *        scan match, each
  *        value the controller takes from a file at its ends (the least MTU,
  *        the roll limits, the heap block's cap, a stream without
- *        compression, the dictionary in the stream's header), and
- *        print_ctl_driver()'s refusals.
+ *        compression, the dictionary in the stream's header),
+ *        print_ctl_driver()'s refusals, print_ctl_no_driver() ending every
+ *        request with NO PRINTER FILE, and the roll a file of `roll
+ *        source fixed` takes from print_ctl_roll().
  *
  * SPDX-License-Identifier: MIT
  */
@@ -355,9 +357,105 @@ TEST_CASE(a_controller_without_a_valid_file_makes_no_link)
     CHECK(print_ctl_profile(&r->c) == NULL);
     CHECK(pr_ask(r, PRINT_REQ_LABEL, "KST_X10-0000A", ""));
     CHECK_EQ(r->c.phase, PRINT_FAILED);
-    CHECK_EQ(r->c.err, PRINT_ERR_NOT_PRINTER);
+    CHECK_EQ(r->c.err, PRINT_ERR_NO_FILE);
     pr_wait(r, 100u);
     CHECK_EQ(r->connects, 0u);
+}
+
+TEST_CASE(no_driver_ends_every_request_with_no_printer_file)
+{
+    pr_rig_t *r = &s_r;
+    pr_init(r);
+    /* Refused while a job runs: the file stays. */
+    CHECK(pr_ask(r, PRINT_REQ_QUERY, NULL, NULL));
+    CHECK(!print_ctl_no_driver(&r->c, r->now));
+    CHECK(pr_run(r, 10000u));
+    CHECK(r->c.spec_ok);
+    /* Refused while a scan runs. */
+    CHECK(pr_ask(r, PRINT_REQ_SCAN, NULL, NULL));
+    CHECK(!print_ctl_no_driver(&r->c, r->now));
+    pr_wait(r, BLEU_SCAN_MS + 2000u);
+    /* Taken: the link ends, the roll is unknown, the view says so. */
+    const unsigned links = r->connects;
+    CHECK(print_ctl_no_driver(&r->c, r->now));
+    CHECK(!r->c.spec_ok);
+    CHECK(!r->c.roll_known);
+    CHECK(print_ctl_profile(&r->c) == NULL);
+    print_view_t v;
+    print_ctl_view_of(&r->c, &v);
+    CHECK(!v.has_file);
+    CHECK_STR_EQ(v.drv, "");
+    /* Each request ends at once, no Bluetooth action. */
+    CHECK(pr_ask(r, PRINT_REQ_LABEL, "KST_X10-0000A", ""));
+    CHECK_EQ(r->c.phase, PRINT_FAILED);
+    CHECK_EQ(r->c.err, PRINT_ERR_NO_FILE);
+    CHECK(pr_ask(r, PRINT_REQ_TEST, NULL, NULL));
+    CHECK_EQ(r->c.err, PRINT_ERR_NO_FILE);
+    CHECK(pr_ask(r, PRINT_REQ_QUERY, NULL, NULL));
+    CHECK_EQ(r->c.err, PRINT_ERR_NO_FILE);
+    pr_wait(r, 1000u);
+    CHECK_EQ(r->connects, links);
+    CHECK_EQ(print_err_text(PRINT_ERR_NO_FILE), TX_PRINT_ERR_NO_FILE);
+    CHECK_EQ(print_err_text(PRINT_ERR_ENGINE), TX_PRINT_ERR_ENGINE);
+    /* A file again: the next request links. */
+    REQUIRE(t50m());
+    CHECK(print_ctl_driver(&r->c, &s_spec, r->now));
+    print_ctl_view_of(&r->c, &v);
+    CHECK(v.has_file);
+    CHECK_STR_EQ(v.drv, "supvan-t50m-pro");
+    CHECK_EQ(v.drv_version, 1u);
+    CHECK(pr_ask(r, PRINT_REQ_QUERY, NULL, NULL));
+    CHECK(pr_run(r, 10000u));
+    CHECK_EQ(r->c.err, PRINT_OK);
+    CHECK(r->connects > links);
+    CHECK(!print_ctl_no_driver(NULL, r->now));
+}
+
+TEST_CASE(a_file_of_fixed_rolls_takes_the_roll_picked)
+{
+    pr_rig_t *r = &s_r;
+    REQUIRE(t50m());
+    s_spec.roll_fixed = true;
+    s_spec.nroll = 2u;
+    s_spec.roll[0] = (prn_roll_t){ 40u, 30u, 3u };
+    s_spec.roll[1] = (prn_roll_t){ 48u, 40u, 2u };
+    REQUIRE(prn_spec_check(&s_spec) == 0u);
+    REQUIRE(rig_with_spec(r));
+    print_view_t v;
+    print_ctl_view_of(&r->c, &v);
+    CHECK(v.roll_fixed);
+    CHECK_EQ(v.nroll, 2u);
+    CHECK_EQ(v.rolls[1].w, 48u);
+    CHECK_EQ(v.roll_pick, 0u);
+    /* The second picked: the QUERY's roll is it, not the printer's. */
+    print_ctl_roll(&r->c, 48u, 40u);
+    print_ctl_view_of(&r->c, &v);
+    CHECK_EQ(v.roll_pick, 1u);
+    CHECK(pr_ask(r, PRINT_REQ_QUERY, NULL, NULL));
+    CHECK(pr_run(r, 10000u));
+    CHECK_EQ(r->c.err, PRINT_OK);
+    print_ctl_view_of(&r->c, &v);
+    CHECK_EQ(v.w_mm, 48u);
+    CHECK_EQ(v.h_mm, 40u);
+    CHECK_EQ(v.gap_mm, 2u);
+    /* A pick the file does not list: its first roll. */
+    print_ctl_roll(&r->c, 99u, 99u);
+    CHECK(pr_ask(r, PRINT_REQ_QUERY, NULL, NULL));
+    CHECK(pr_run(r, 10000u));
+    print_ctl_view_of(&r->c, &v);
+    CHECK_EQ(v.roll_pick, 0u);
+    CHECK_EQ(v.w_mm, 40u);
+    CHECK_EQ(v.gap_mm, 3u);
+    /* A file that reads its roll ignores the pick. */
+    REQUIRE(t50m());
+    REQUIRE(rig_with_spec(r));
+    print_ctl_roll(&r->c, 48u, 40u);
+    CHECK(pr_ask(r, PRINT_REQ_QUERY, NULL, NULL));
+    CHECK(pr_run(r, 10000u));
+    print_ctl_view_of(&r->c, &v);
+    CHECK(!v.roll_fixed);
+    CHECK_EQ(v.w_mm, 40u);
+    CHECK_EQ(v.h_mm, 30u);
 }
 
 int main(void)
@@ -372,5 +470,7 @@ int main(void)
     RUN(a_page_head_reads_the_roll_it_was_laid_out_for);
     RUN(the_driver_is_refused_while_a_job_runs_and_for_a_bad_spec);
     RUN(a_controller_without_a_valid_file_makes_no_link);
+    RUN(no_driver_ends_every_request_with_no_printer_file);
+    RUN(a_file_of_fixed_rolls_takes_the_roll_picked);
     return test_summary("print_ctl_spec");
 }
