@@ -971,6 +971,34 @@ TEST_CASE(rudder_autos_other_picture_keeps_the_comparison)
     CHECK(plot_count(UI_VOLT) > 0);
 }
 
+/* A press held on a chip while another finger turns RUDDER AUTO's tab:
+ * the picture is loaded again, the press ends with it, and its release
+ * switches nothing. */
+TEST_CASE(a_press_held_across_a_tab_change_is_cancelled)
+{
+    make_card();
+    open_name("RUDDR012.CSV");
+    open_panel();
+    REQUIRE(choose(1, "RUDDR013.CSV"));
+    done();
+    send_id(TOUCH_EVENT_DOWN, 1, LV_GR_CHIP_CX(1), LV_GR_CHIP_CY);
+    send_id(TOUCH_EVENT_DOWN, 2, LV_GR_TAB_CX(1), LV_GR_CHIP_CY);
+    send_id(TOUCH_EVENT_UP, 2, LV_GR_TAB_CX(1), LV_GR_CHIP_CY);
+    REQUIRE(log_viewer_preset() == LOG_PRESET_RUDDR_STEPS);
+    send_id(TOUCH_EVENT_UP, 1, LV_GR_CHIP_CX(1), LV_GR_CHIP_CY);
+    draw();
+    CHECK(!log_compare_off(1));
+    /* A finger on the plot across the change moves no cursor after it. */
+    send_id(TOUCH_EVENT_DOWN, 1, PLOT_X0 + 2, LV_PV_CY);
+    send_id(TOUCH_EVENT_DOWN, 2, LV_GR_TAB_CX(0), LV_GR_CHIP_CY);
+    send_id(TOUCH_EVENT_UP, 2, LV_GR_TAB_CX(0), LV_GR_CHIP_CY);
+    REQUIRE(log_viewer_preset() == LOG_PRESET_RUDDR_SEARCH);
+    const int after_tab = log_viewer_cursor();
+    send_id(TOUCH_EVENT_MOVE, 1, PLOT_X1 - 2, LV_PV_CY);
+    CHECK_EQ(log_viewer_cursor(), after_tab);
+    send_id(TOUCH_EVENT_UP, 1, PLOT_X1 - 2, LV_PV_CY);
+}
+
 /* Opening another file ends the comparison. */
 TEST_CASE(another_file_ends_the_comparison)
 {
@@ -1049,6 +1077,7 @@ int main(void)
     RUN(the_home_tag_closes_the_list_then_the_panel);
     RUN(the_cursor_reads_each_file_at_its_x);
     RUN(rudder_autos_other_picture_keeps_the_comparison);
+    RUN(a_press_held_across_a_tab_change_is_cancelled);
     RUN(another_file_ends_the_comparison);
     RUN(a_steady_frame_draws_nothing);
     RUN(the_comparison_speaks_german);

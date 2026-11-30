@@ -573,6 +573,9 @@ void lc_take_reference(void)
 
 void lc_sync(void)
 {
+    /* The view's data was loaded again: a press held across it belongs to
+     * the picture that was, and its release acts on nothing. */
+    lc.press = LC_PRESS_NONE;
     if (!lg_on()) {
         lc_clear();
         return;

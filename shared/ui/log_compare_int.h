@@ -285,8 +285,9 @@ bool lc_place(int f, const char *name, const log_viewer_file_t *ent);
 void lc_take_reference(void);
 
 /** @brief After the plot loaded the reference again (RUDDR's other
- *         picture, MORE > COLUMNS' PLOT): the slots loaded again with its
- *         columns, or emptied when the graph is off. */
+ *         picture, MORE > COLUMNS' PLOT): a press held is cancelled, the
+ *         slots loaded again with its columns, or emptied when the graph
+ *         is off. */
 void lc_sync(void);
 
 /**
