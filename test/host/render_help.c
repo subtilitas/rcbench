@@ -72,6 +72,9 @@ static const struct {
     /* The graph of a LIMIT RUN, and RUDDER AUTO's with its tabs. */
     { "help-logs-limit-graph", "logs-limit-graph" },
     { "help-logs-ruddr-search", "logs-ruddr-search" },
+    /* The comparison of 4 LIMIT RUNs, and its COMPARE panel. */
+    { "help-logs-compare", "logs-compare-limit" },
+    { "help-logs-compare-panel", "logs-compare-panel" },
     { "help-files", "files" },
     { "help-servo", "servo" },
     { "help-servo-test", "servo-test" },

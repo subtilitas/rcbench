@@ -361,6 +361,16 @@ static void make_servo_csv(void)
 static char g_limit_csv[24576];
 static char g_ruddr_csv[16384];
 static bool g_graph_card;
+/* The comparison's views (logs-compare-limit, logs-compare-pick,
+ * logs-compare-panel): LIMIT006 to LIMIT009, the same servo dry, greased
+ * and loaded, and one on another meter; each its free current, its
+ * bounds and its info cell. */
+static char g_cmp_csv[4][24576];
+static bool g_cmp_card;
+/* What limit_search() adds to each current, A, and writes as the first
+ * row's info cell. */
+static double g_lim_add;
+static const char *g_lim_info = "dut=X10 #3&fw=0.23.18";
 
 /** @brief Append one LIMIT search of a side to g_limit_csv. */
 static size_t limit_search(size_t at, int *row, int search, bool high,
@@ -371,7 +381,7 @@ static size_t limit_search(size_t at, int *row, int search, bool high,
         const int us = 1500 + dir * 20 * k;
         const bool bound = (high ? us >= bound_us : us <= bound_us);
         const int past = high ? us - (bound_us - 60) : (bound_us + 60) - us;
-        double a = 0.170 + 0.018 * sin((double)us / 37.0);
+        double a = 0.170 + g_lim_add + 0.018 * sin((double)us / 37.0);
         if (past > 0) {
             a += 0.0045 * (double)past;
         }
@@ -385,7 +395,7 @@ static size_t limit_search(size_t at, int *row, int search, bool high,
                                "%d;%d;%s;%d;%.3f;5.00;%.2f;%s;0.170;%s;%s;"
                                "%s\n", *row, search, high ? "HIGH" : "LOW",
                                us, a, deg, state, k < 2 ? "" : "0.320", end,
-                               *row == 1 ? "dut=X10 #3&fw=0.23.18" : "");
+                               *row == 1 ? g_lim_info : "");
         ++*row;
         if (bound) {
             return at;
@@ -510,6 +520,42 @@ static void make_graph_csvs(void)
     }
 }
 
+/** @brief The comparison's four LIMIT RUNs into g_cmp_csv. */
+static void make_cmp_csvs(void)
+{
+    static const struct {
+        double add;
+        int lo;
+        int hi;
+        const char *info;
+    } k_run[4] = {
+        { 0.020, 980, 2020,
+          "dut=MG90S #2&note=greased&meter=INA3221 0x41 CH2&fw=0.23.18" },
+        { 0.060, 1000, 2000,
+          "dut=MG90S #2&note=dry&meter=PD mini&fw=0.23.18" },
+        { 0.140, 1040, 1960,
+          "dut=MG90S #2&note=200g on the horn&meter=PD mini&fw=0.23.18" },
+        { 0.000, 960, 2040,
+          "dut=MG90S #2&note=greased&meter=PD mini&fw=0.23.18" },
+    };
+    for (int j = 0; j < 4; ++j) {
+        size_t at = (size_t)snprintf(g_limit_csv, sizeof(g_limit_csv),
+                                     "%s\n",
+                                     "row;search;side;pulse (us);"
+                                     "current (A);voltage (V);angle (deg);"
+                                     "state;free (A);threshold (A);"
+                                     "end point (us);info");
+        int row = 1;
+        g_lim_add = k_run[j].add;
+        g_lim_info = k_run[j].info;
+        at = limit_search(at, &row, 1, false, k_run[j].lo);
+        (void)limit_search(at, &row, 1, true, k_run[j].hi);
+        memcpy(g_cmp_csv[j], g_limit_csv, sizeof(g_limit_csv));
+    }
+    g_lim_add = 0.0;
+    g_lim_info = "dut=X10 #3&fw=0.23.18";
+}
+
 typedef struct {
     const char *name;
     uint32_t size;
@@ -530,6 +576,18 @@ static const log_fake_t k_bench[] = {
 };
 /* The USER folder of the graph's views: the LIMIT RUN's CSV beside its
  * report, the RUDDER AUTO's CSV. */
+/* The USER folder of the comparison's views: four LIMIT RUNs, each beside
+ * its report. */
+static const log_fake_t k_user_cmp[] = {
+    { "LIMIT009.CSV", 5214, 1793131800 },     /* 2026-10-27 18:50 */
+    { "LIMIT009.TXT", 1873, 1793131800 },
+    { "LIMIT008.CSV", 5402, 1793129400 },     /* 2026-10-27 18:10 */
+    { "LIMIT008.TXT", 1873, 1793129400 },
+    { "LIMIT007.CSV", 5122, 1793043600 },     /* 2026-10-26 18:20 */
+    { "LIMIT007.TXT", 1873, 1793043600 },
+    { "LIMIT006.CSV", 5214, 1793041200 },     /* 2026-10-26 17:40 */
+    { "LIMIT006.TXT", 1873, 1793041200 },
+};
 static const log_fake_t k_user_graph[] = {
     { "RUDDR007.CSV", 9311, 1792945200 },     /* 2026-10-25 16:20 */
     { "LIMIT006.CSV", 7804, 1792858800 },     /* 2026-10-24 16:20 */
@@ -643,6 +701,9 @@ static int fake_list(log_viewer_file_t *out, int max_entries,
         } else if (strcmp(g_fake_dir, CARD_AUTO_LOGS) == 0) {
             set = k_bench;
             count = sizeof(k_bench) / sizeof(k_bench[0]);
+        } else if (strcmp(g_fake_dir, CARD_USER_LOGS) == 0 && g_cmp_card) {
+            set = k_user_cmp;
+            count = sizeof(k_user_cmp) / sizeof(k_user_cmp[0]);
         } else if (strcmp(g_fake_dir, CARD_USER_LOGS) == 0 && g_graph_card) {
             set = k_user_graph;
             count = sizeof(k_user_graph) / sizeof(k_user_graph[0]);
@@ -661,6 +722,12 @@ static bool fake_open(const char *name, log_source_t *src, void *ctx)
     (void)ctx;
     /* A SERVO run of BENCH/LOGS reads as one; every other file as the
      * motor run. */
+    if (g_cmp_card && strncmp(name, "LIMIT00", 7) == 0 && name[7] >= '6'
+        && name[7] <= '9') {
+        const char *text = g_cmp_csv[name[7] - '6'];
+        log_source_memory(src, &g_csv_ctx, text, strlen(text));
+        return true;
+    }
     if (g_graph_card && strncmp(name, "LIMIT", 5) == 0) {
         log_source_memory(src, &g_csv_ctx, g_limit_csv, strlen(g_limit_csv));
         return true;
@@ -5440,6 +5507,11 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
         if (g_time_card) {
             make_time_csvs();
         }
+        /* The comparison's views: USER holds four LIMIT RUNs. */
+        g_cmp_card = strncmp(view, "logs-compare-", 13) == 0;
+        if (g_cmp_card) {
+            make_cmp_csvs();
+        }
         const bool limit_graph = strcmp(view, "logs-limit-graph") == 0;
         const bool ruddr_graph = strncmp(view, "logs-ruddr-", 11) == 0;
         g_graph_card = limit_graph || ruddr_graph;
@@ -5472,6 +5544,31 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
             tap(LV_TAB_CX(1), UI_BAND_H + LV_HEAD_CY);
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(0));
             render_files_settle();
+        } else if (g_cmp_card) {
+            /* USER: LIMIT009.CSV, the newest, chosen as the list opens and
+             * opened by one tap.  MORE > COMPARE; rows 2, 3 and 4 each take
+             * the first file their list offers: LIMIT008, LIMIT007 and
+             * LIMIT006.  logs-compare-pick stops with row 3's list open,
+             * logs-compare-panel with the panel; logs-compare-limit closes
+             * it and steps the cursor back 18 rows from the run's end. */
+            const bool pick = strcmp(view, "logs-compare-pick") == 0;
+            tap(LV_TAB_CX(1), UI_BAND_H + LV_HEAD_CY);
+            tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(0));
+            tap(LV_PV_MORE_CX, UI_BAND_H + LV_FOOT_CY);
+            tap(LV_MORE_ROW_CX, UI_BAND_H + LV_MORE_COMPARE_CY);
+            for (int f = 1; f <= (pick ? 1 : 3); ++f) {
+                tap(LV_CMP_ROW_CX, UI_BAND_H + LV_CMP_ROW_CY(f));
+                tap(LV_CMP_PICK_CX, UI_BAND_H + LV_CMP_PICK_CY(1));
+            }
+            if (pick) {
+                tap(LV_CMP_ROW_CX, UI_BAND_H + LV_CMP_ROW_CY(2));
+            }
+            if (strcmp(view, "logs-compare-limit") == 0) {
+                tap(LV_CMP_DONE_CX, UI_BAND_H + LV_CMP_DONE_CY);
+                for (int k = 0; k < 18; ++k) {
+                    tap(LV_PV_PREV_CX, UI_BAND_H + LV_FOOT_CY);
+                }
+            }
         } else if (g_graph_card) {
             /* USER, the second tab: RUDDR007.CSV is the newest and chosen
              * as the list opens; LIMIT006.CSV the row under it.  A tap on

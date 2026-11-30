@@ -11,11 +11,12 @@
 #include <string.h>
 
 #include "log_fields.h"
+#include "log_compare.h"
 #include "log_graph.h"
 #include "log_preset.h"
 #include "ui_text.h"
 
-#include "log_graph_int.h"
+#include "log_compare_int.h"
 
 lg_state_t lg;
 
@@ -314,6 +315,12 @@ bool lg_summary(char *out, size_t n)
 {
     if (!lg_on()) {
         return false;
+    }
+    if (lc_shown()) {
+        /* The reference, the files compared and the kind. */
+        snprintf(out, n, TR(LOG_CMP_SUMMARY), s.name, log_compare_files(),
+                 kind_text());
+        return true;
     }
     if (lg.time && lg.has_time) {
         /* The duration and the rate as the plain plot's, then the kind. */

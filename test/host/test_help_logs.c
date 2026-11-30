@@ -8,6 +8,7 @@
  * - every_page_of_logs_fits
  * - the_list_marks_paging_and_the_bar_only_where_they_show
  * - the_import_view_and_the_plot_mark_their_controls
+ * - the_comparison_and_its_panel_mark_their_controls
  * - the_delete_question_leaves_no_page
  *
  * SPDX-License-Identifier: MIT
@@ -15,6 +16,7 @@
 
 #include "logview_rig.h"
 
+#include "log_compare.h"
 #include "log_graph.h"
 
 #include "help_check.h"
@@ -84,6 +86,63 @@ static void pose_graph(void)
     log_viewer_show(LOG_TAB_BENCH, "LIMIT007.CSV", g_mounts);
 }
 
+/** @brief Two LIMIT RUNs, for the comparison's poses. */
+static const char *const k_two[] = { "LIMIT008.CSV", "LIMIT007.CSV" };
+
+/** @brief List hook: the two LIMIT RUNs. */
+static int two_list(log_viewer_file_t *out, int max_entries,
+                    log_viewer_page_t *page, void *ctx)
+{
+    (void)ctx;
+    int n = 0;
+    for (; n < 2 && n < max_entries; ++n) {
+        memset(&out[n], 0, sizeof(out[n]));
+        snprintf(out[n].name, sizeof(out[n].name), "%s", k_two[n]);
+        out[n].size = (uint64_t)strlen(k_limit_run);
+    }
+    if (page != NULL) {
+        page->ahead = 0;
+        page->held = n;
+    }
+    return n;
+}
+
+/** @brief Open hook: either file reads as the rig's LIMIT RUN. */
+static bool two_open(const char *name, log_source_t *src, void *ctx)
+{
+    (void)ctx;
+    (void)name;
+    log_source_memory(src, &g_ctx, k_limit_run, strlen(k_limit_run));
+    return true;
+}
+
+static const log_viewer_io_t k_two_io = {
+    .list = two_list,
+    .open = two_open,
+    .volume = fake_volume,
+    .mounts = fake_mounts,
+};
+
+/** @brief LIMIT008 compared with LIMIT007, the COMPARE panel open. */
+static void pose_compare_panel(void)
+{
+    fresh();
+    log_viewer_set_io(&k_two_io);
+    log_viewer_refresh();
+    log_viewer_show(LOG_TAB_USER, "LIMIT008.CSV", g_mounts);
+    tap(LV_PV_MORE_CX, LV_FOOT_CY);
+    tap(LV_MORE_ROW_CX, LV_MORE_COMPARE_CY);
+    tap(LV_CMP_ROW_CX, LV_CMP_ROW_CY(1));
+    tap(LV_CMP_PICK_CX, LV_CMP_PICK_CY(1));
+}
+
+/** @brief LIMIT008 compared with LIMIT007 on the graph. */
+static void pose_compare(void)
+{
+    pose_compare_panel();
+    tap(LV_CMP_DONE_CX, LV_CMP_DONE_CY);
+}
+
 /**
  * @brief Whether @p p marks an item with @p text.
  * @param p    The page.
@@ -109,6 +168,31 @@ TEST_CASE(every_page_of_logs_fits)
     CHECK_EQ(check_every_state(screen(), pose_plot, "plot"), 2);
     CHECK_EQ(check_every_state(screen(), pose_run_plot, "run plot"), 2);
     CHECK_EQ(check_every_state(screen(), pose_graph, "graph"), 2);
+    CHECK_EQ(check_every_state(screen(), pose_compare, "compare"), 2);
+    CHECK_EQ(check_every_state(screen(), pose_compare_panel, "panel"), 2);
+}
+
+/* The comparison's pages: a file's chip, the plot, BACK and the keys;
+ * MORE and QUANTITY.  The panel's: the reference's row and the rows to
+ * fill; DONE. */
+TEST_CASE(the_comparison_and_its_panel_mark_their_controls)
+{
+    ui_help_page_t p;
+    pose_compare();
+    REQUIRE(log_compare_files() == 2);
+    REQUIRE(screen()->help_page(0, &p));
+    CHECK(marks(&p, TX_HG_LOG_CMP_CHIP));
+    CHECK(marks(&p, TX_HG_LOG_CMP_AREA));
+    REQUIRE(screen()->help_page(1, &p));
+    CHECK(marks(&p, TX_HG_LOG_MORE));
+    CHECK(marks(&p, TX_HG_LOG_CMP_QTY));
+    pose_compare_panel();
+    REQUIRE(log_compare_panel_open());
+    REQUIRE(screen()->help_page(0, &p));
+    CHECK(marks(&p, TX_HG_LOG_CMP_REF_ROW));
+    CHECK(marks(&p, TX_HG_LOG_CMP_ROWS));
+    REQUIRE(screen()->help_page(1, &p));
+    CHECK(marks(&p, TX_HG_LOG_CMP_DONE));
 }
 
 /* The graph's pages: its chip, the plot, BACK and the keys that step over
@@ -203,6 +287,7 @@ int main(void)
     RUN(the_list_marks_paging_and_the_bar_only_where_they_show);
     RUN(the_import_view_and_the_plot_mark_their_controls);
     RUN(the_graph_marks_its_chips_legend_and_plot);
+    RUN(the_comparison_and_its_panel_mark_their_controls);
     RUN(the_delete_question_leaves_no_page);
     return test_summary("help_logs");
 }

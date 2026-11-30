@@ -3083,6 +3083,65 @@ UI_TEXT(LOG_LEG_OUTSIDE, 0,
 UI_TEXT(LOG_LEG_WRITE, 0,
     "WRITE",
     "SCHREIBEN")
+/* LOGS' comparison of up to 4 files (log_compare_int.h): MORE's row, the
+ * panel, its choice list, QUANTITY, the summary and the refusals. */
+UI_TEXT(LOG_COMPARE, 0,
+    "COMPARE",
+    "VERGLEICH")
+UI_TEXT(LOG_CMP_TITLE, 0,
+    "COMPARE UP TO 4 FILES OF ONE KIND",
+    "BIS ZU 4 DATEIEN EINER ART VERGLEICHEN")
+UI_TEXT(LOG_CMP_REF, 0,
+    "REFERENCE",
+    "REFERENZ")
+UI_TEXT(LOG_CMP_NONE, 0,
+    "NONE",
+    "KEINE")
+UI_TEXT(LOG_CMP_NEWER, 30,
+    "NEWER FILES",
+    "NEUERE DATEIEN")
+UI_TEXT(LOG_CMP_OLDER, 30,
+    "OLDER FILES",
+    "ÄLTERE DATEIEN")
+UI_TEXT(LOG_CMP_DONE, 0,
+    "DONE",
+    "FERTIG")
+UI_TEXT(LOG_QUANTITY, 0,
+    "QUANTITY",
+    "GRÖSSE")
+UI_TEXT(LOG_CMP_SUMMARY, 0,
+    "%s   %d FILES   %s",
+    "%s   %d DATEIEN   %s")
+UI_TEXT(LOG_CMP_AT_ROW, 34,
+    "row %d",
+    "Zeile %d")
+UI_TEXT(LOG_CMP_UNLIKE, 0,
+    "UNLIKE 1:",
+    "ANDERS ALS 1:")
+UI_TEXT(LOG_CMP_DIFF_METER, 0,
+    "METER",
+    "MESSGERÄT")
+UI_TEXT(LOG_CMP_DIFF_ANGLE, 14,
+    "ANGLE SOURCE",
+    "WINKELQUELLE")
+UI_TEXT(LOG_CMP_DIFF_VOLT, 14,
+    "SET VOLTAGE",
+    "SOLLSPANNUNG")
+UI_TEXT(LOG_CMP_NO_COMMON, 40,
+    "NO RANGE ALL FILES COVER",
+    "KEIN BEREICH, DEN ALLE DATEIEN ABDECKEN")
+UI_TEXT(LOG_CMP_NO_FILES, 66,
+    "No other file of this kind on this page of the folder.",
+    "Keine andere Datei dieser Art auf dieser Seite des Ordners.")
+UI_TEXT(LOG_CMP_OTHER_KIND, 69,
+    "%s holds another kind of run.",
+    "%s enthält eine andere Art von Lauf.")
+UI_TEXT(LOG_CMP_NO_MEMORY, 69,
+    "Too little memory for %s. The other files stay.",
+    "Zu wenig Speicher für %s. Die anderen Dateien bleiben.")
+UI_TEXT(LOG_CMP_TOO_LONG, 69,
+    "%s has more than 2048 rows.",
+    "%s hat mehr als 2048 Zeilen.")
 
 /* The screen guide's pages of LOGS (help_logs.c): the titles, the names of
  * marks the screen draws no label for, and what each mark does. */
@@ -3204,8 +3263,35 @@ UI_TEXT(HG_LOG_GRAPH_TABS, 0,
     "SEARCH: current and angle over the pulse. STEPS: each measure and its goal.",
     "SUCHE: Strom und Winkel über dem Puls. SCHRITTE: jede Messung und ihr Ziel.")
 UI_TEXT(HG_LOG_MORE, 0,
-    "Opens a list. COLUMNS goes to the import view, to pick other columns.",
-    "Öffnet eine Liste. SPALTEN führt zur Importansicht, um andere Spalten zu wählen.")
+    "Opens a list. COMPARE: up to 3 more files of the kind. COLUMNS: other columns.",
+    "Öffnet eine Liste. VERGLEICH: bis zu 3 weitere Dateien. SPALTEN: andere Spalten.")
+UI_TEXT(HG_LOG_TITLE_CMP, 0,
+    "LOGS: COMPARE FILES",
+    "LOGS: DATEIEN VERGLEICHEN")
+UI_TEXT(HG_LOG_FILE_NAME, 0,
+    "FILE",
+    "DATEI")
+UI_TEXT(HG_LOG_CMP_ROWS_NAME, 0,
+    "ROWS 2 TO 4",
+    "ZEILEN 2 BIS 4")
+UI_TEXT(HG_LOG_CMP_REF_ROW, 0,
+    "The open file, the reference: its name, date, servo and note. The other files are compared with it.",
+    "Die offene Datei, die Referenz: Name, Datum, Servo und Notiz. Die anderen Dateien werden mit ihr verglichen.")
+UI_TEXT(HG_LOG_CMP_CHIP, 0,
+    "A file: its line, servo, note and value at the cursor; ! other conditions. Tap: off. Again: on.",
+    "Eine Datei: Linie, Servo, Notiz, Wert am Cursor; ! andere Bedingungen. Tippen: aus. Erneut: an.")
+UI_TEXT(HG_LOG_CMP_AREA, 0,
+    "All files on one scale, a colour and a line each. The bar under it: the range every file covers.",
+    "Alle Dateien auf einer Skala, je eine Farbe und Linie. Der Balken darunter: der Bereich aller.")
+UI_TEXT(HG_LOG_CMP_QTY, 0,
+    "Steps through the columns: current, angle, voltage. Its name and scale stand at the plot's left edge.",
+    "Schaltet durch die Spalten: current, angle, voltage. Name und Skala stehen am linken Rand.")
+UI_TEXT(HG_LOG_CMP_ROWS, 0,
+    "Rows 2 to 4: tap for the folder's files of this kind, newest first, and NONE.",
+    "Zeilen 2 bis 4: Tippen zeigt die Dateien dieser Art im Ordner, neueste zuerst, und KEINE.")
+UI_TEXT(HG_LOG_CMP_DONE, 0,
+    "Closes the panel. The graph then shows the files chosen.",
+    "Schließt das Feld. Die Grafik zeigt dann die gewählten Dateien.")
 /* GRAPH on the result cards (graph_key.h): the key, and why a tap opens
  * nothing, in the card's line (LIMIT RUN, RUDDER AUTO, TEST: TEST's state
  * line is one row of 58 cells of the 10 x 20 face) or the alert band

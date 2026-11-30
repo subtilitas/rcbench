@@ -178,7 +178,7 @@ The header names the file, its rows, its duration and its sample rate. Each colu
 - Two fingers zoom: spread to zoom in, pinch to zoom out, move both to pan. The narrowest view is 8 samples, the widest the whole run.
 - With SETUP, PANEL, One finger pans on, a finger that moves more than 10px drags a zoomed view sideways.
 - BACK returns to the file list, or to the import view when its PLOT opened the plot.
-- MORE opens a list with COLUMNS, which goes to the import view to pick other columns. A press beside the list closes it.
+- MORE opens a list with COLUMNS, which goes to the import view to pick other columns, and on a run's graph COMPARE above it. A press beside the list closes it.
 
 ![MORE's list](view:logs-plot-more)
 
@@ -236,6 +236,34 @@ RUDDER AUTO's file has two pictures on the tabs SEARCH and STEPS. SEARCH draws t
 ![A RUDDER AUTO's steps](view:logs-ruddr-steps)
 
 STEPS draws each measure and its goal over the step, a line a side, and the 3 verifies as points. A measure outside the tolerance is drawn in the warning colour; a tick at the plot's foot marks each measure after a write.
+
+## Comparing up to 4 files
+
+![Four LIMIT RUNs of one servo: dry, greased, loaded, another meter](view:logs-compare-limit)
+
+MORE > COMPARE on a run's graph lays up to 3 more runs of the same kind from the same folder over it: a servo before and after greasing, free and loaded, or two servos. The open file is file 1, the reference.
+
+![The COMPARE panel with a row's list open](view:logs-compare-pick)
+
+- The panel has 4 rows: the file's number and line, its name and date, the servo's name (DUT NAME) and the run's note (RUN NOTE). Row 1 is the open file.
+- Tap row 2, 3 or 4 for a list of the folder's files of this kind, newest first, and NONE. NEWER FILES and OLDER FILES turn the folder's pages of 48 entries. Drag the list to scroll it.
+- A file of another kind, an XY file of more than 2,048 rows and a file the memory does not hold are refused; the panel says why, and the other files stay.
+- `UNLIKE 1:` names what a file does not share with file 1: another METER, another ANGLE SOURCE, a SET VOLTAGE more than 0.1V apart. A file without an `info` cell, from firmware 0.23.17 and older, names none.
+- DONE closes the panel.
+
+| File | Colour | Line |
+|---|---|---|
+| 1 | white on the dark theme | solid, 2px |
+| 2 | amber | dashed |
+| 3 | cyan | dotted |
+| 4 | red | dash-dot |
+
+- One quantity shows at a time on one scale for every file; QUANTITY steps through the columns. Its name and scale stand at the plot's left edge.
+- Each chip is a file: its number, line, servo and note, and its value at the cursor. A `!` marks a file whose conditions differ. Tap a chip to switch its file off, again to switch it on.
+- The bar under the plot marks the range every file covers. Time runs are aligned at their first rows.
+- One finger and `<`, `>` move the cursor over file 1's rows; each other file shows its value at its nearest x. Two fingers do not zoom a comparison.
+- A RUDDER AUTO compares up to 3 files: its SEARCH and STEPS tabs keep the fourth chip's place.
+- Opening another file ends the comparison.
 
 ## Deleting a file
 

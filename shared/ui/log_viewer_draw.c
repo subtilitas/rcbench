@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "files_screen.h"
+#include "log_compare.h"
 #include "log_viewer_screen.h"
 #include "settings.h"
 #include "ui_screen.h"
@@ -22,7 +23,7 @@
 #include "ui_widgets.h"
 #include "wall_clock.h"
 
-#include "log_graph_int.h"
+#include "log_compare_int.h"
 
 /* -------------------------------------------------------------- browse --- */
 
@@ -717,9 +718,10 @@ static void render_rows(gfx_canvas_t *c)
 }
 
 /**
- * @brief Draws the plot view: the summary, the time plot (render_rows()) or
- *        an XY file's graph (lg_render()), the footer and MORE's list while
- *        it is open.
+ * @brief Draws the plot view: the summary, the time plot (render_rows()),
+ *        a file's graph (lg_render()) or a comparison (lc_render()), the
+ *        footer and MORE's list while it is open; the COMPARE panel in
+ *        place of the footer while it is open.
  */
 static void render_plot(gfx_canvas_t *c)
 {
@@ -739,49 +741,68 @@ static void render_plot(gfx_canvas_t *c)
     log_viewer_summary(line, sizeof(line));
     gfx_text_in(c, gfx_rect_make(LV_L + 4, PV_SUM_Y, LV_W - 8, 20), line,
                 LV_FONT_LABEL, UI_TEXT_DIM, 1, GFX_ALIGN_LEFT);
-    if (lg_on()) {
+    if (lc_shown()) {
+        lc_render(c);
+    } else if (lg_on()) {
         lg_render(c);
     } else {
         render_rows(c);
     }
     const int ci = (s.cursor >= 0 && s.cursor < s.data.count) ? s.cursor : 0;
+    if (log_compare_panel_open()) {
+        /* The panel stands over the plot and the footer's keys. */
+        lc_render_panel(c);
+        return;
+    }
 
     /* --- footer --------------------------------------------------------- */
     /* With MORE's list open, press_btn 0 is its row, not BACK. */
     ui_button_font(c, PV_BACK, TR(LOG_BACK), UI_PANEL_HI,
                    s.press_btn == 0 && !s.more_open, true, LV_FONT_LABEL);
-    ui_button_font(c, PV_PREV, "<", UI_PANEL_HI, s.press_btn == 1, true,
-                   LV_FONT_LABEL);
-    ui_button_font(c, PV_NEXT, ">", UI_PANEL_HI, s.press_btn == 2, true,
-                   LV_FONT_LABEL);
+    ui_button_font(c, PV_PREV, "<", UI_PANEL_HI,
+                   s.press_btn == 1 && !s.more_open, true, LV_FONT_LABEL);
+    ui_button_font(c, PV_NEXT, ">", UI_PANEL_HI,
+                   s.press_btn == 2 && !s.more_open, true, LV_FONT_LABEL);
     ui_button_font(c, PV_MORE, TR(LOG_MORE), UI_PANEL_HI,
                    s.press_btn == 3 || s.more_open, true, LV_FONT_LABEL);
 
-    if (lg_cursor_line(line, sizeof(line))) {
-        /* The graph's x and row. */
-    } else if (s.data.time_name[0] != '\0') {
-        snprintf(line, sizeof(line), TR(LOG_AT_TIME),
-                 (double)s.data.time[ci], ci + 1, s.data.count);
+    if (lc_shown()) {
+        lc_render_footer(c);
     } else {
-        /* No time column, so the x axis is the row number.  Say that rather
-         * than printing a seconds value that is really an index. */
-        snprintf(line, sizeof(line), TR(LOG_AT_ROW), ci + 1,
-                 s.data.count);
-    }
-    /* One line in the footer's middle, or two of 24px with the cells
-     * that did not read under it. */
-    const bool two = s.data.unparsed_cells > 0;
-    gfx_text(c, PV_LINE_X, FOOT_Y + (two ? 4 : (FOOT_H - 20) / 2), line,
-             LV_FONT_LABEL, UI_TEXT_DIM, 1);
-    if (two) {
-        snprintf(line, sizeof(line), TR(LOG_UNREADABLE_CELLS),
-                 s.data.unparsed_cells);
-        gfx_text(c, PV_LINE_X, FOOT_Y + 28, line, LV_FONT_LABEL, UI_WARN, 1);
+        if (lg_cursor_line(line, sizeof(line))) {
+            /* The graph's x and row. */
+        } else if (s.data.time_name[0] != '\0') {
+            snprintf(line, sizeof(line), TR(LOG_AT_TIME),
+                     (double)s.data.time[ci], ci + 1, s.data.count);
+        } else {
+            /* No time column, so the x axis is the row number.  Say that
+             * rather than printing a seconds value that is really an
+             * index. */
+            snprintf(line, sizeof(line), TR(LOG_AT_ROW), ci + 1,
+                     s.data.count);
+        }
+        /* One line in the footer's middle, or two of 24px with the cells
+         * that did not read under it. */
+        const bool two = s.data.unparsed_cells > 0;
+        gfx_text(c, PV_LINE_X, FOOT_Y + (two ? 4 : (FOOT_H - 20) / 2), line,
+                 LV_FONT_LABEL, UI_TEXT_DIM, 1);
+        if (two) {
+            snprintf(line, sizeof(line), TR(LOG_UNREADABLE_CELLS),
+                     s.data.unparsed_cells);
+            gfx_text(c, PV_LINE_X, FOOT_Y + 28, line, LV_FONT_LABEL, UI_WARN,
+                     1);
+        }
     }
     if (s.more_open) {
-        ui_choice_list(c, PV_MORE_LIST);
-        ui_choice_row(c, PV_MORE_ROW(0), TR(LOG_COLUMNS), false,
-                      s.press_btn == 0);
+        /* COMPARE on the graph, then COLUMNS on the list's last row. */
+        const int n = lg_on() ? 2 : 1;
+        ui_choice_list(c, PV_MORE_LIST_N(n));
+        if (n == 2) {
+            ui_choice_row(c, PV_MORE_ROW_N(n, 0), TR(LOG_COMPARE), false,
+                          s.press_btn == 0);
+        }
+        ui_choice_row(c, PV_MORE_ROW_N(n, n - 1), TR(LOG_COLUMNS), false,
+                      s.press_btn == n - 1);
     }
 }
 

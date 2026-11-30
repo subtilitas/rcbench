@@ -47,7 +47,7 @@
 #include "ui_text.h"
 #include "ui_widgets.h"
 
-#include "log_graph_int.h"
+#include "log_compare_int.h"
 
 const ui_color_id_t lv_series_color[LOG_MAX_SERIES] = {
     UI_C_VOLT, UI_C_CURR, UI_C_POWER, UI_C_RPM,
@@ -595,6 +595,7 @@ static void cancel(void)
     s.more_hold = false;
     ui_tabs_cancel(&s.tabs);
     lg_cancel();
+    lc_cancel();
     logs_strip_cancel();
     log_viewer_invalidate();
 }
@@ -693,6 +694,7 @@ static void reset(void)
 {
     log_viewer_io_t io = s.io;
     lv_drop_data();
+    lc_clear();
     memset(&s, 0, sizeof(s));
     s.io = io;
     ui_tabs_init_text(&s.tabs, k_tab_text, LOG_TAB_COUNT, BR_TABS);
@@ -763,6 +765,7 @@ static void enter(void)
     s.back_leaves = false;
     ui_tabs_cancel(&s.tabs);
     lg_cancel();
+    lc_cancel();
     logs_strip_cancel();
     /*
      * The tab of the file the logger created last, when it has created one
@@ -809,8 +812,9 @@ static void enter(void)
  * The plot to where it came from: the import view after the import's
  * PLOT, the file list after OPEN on a file a preset matched, and out of the
  * screen to the result card whose GRAPH opened it.  The import
- * to the file list.  Over MORE's list it closes the list, and over the
- * DELETE question it is CANCEL: the file stays.  On the file list it
+ * to the file list.  Over MORE's list it closes the list, over the
+ * comparison's choice list that list, over its panel the panel, and over
+ * the DELETE question it is CANCEL: the file stays.  On the file list it
  * leaves the screen.  A press held, a drag, a pan and a pinch end with the
  * view they were made on.
  *
@@ -825,6 +829,10 @@ static bool back(void)
     }
     if (s.view == VIEW_PLOT && s.more_open) {
         s.more_open = false;
+        return true;
+    }
+    if (s.view == VIEW_PLOT && lc_back()) {
+        /* The comparison's choice list, else its panel. */
         return true;
     }
     if (s.view == VIEW_PLOT && s.back_leaves) {
