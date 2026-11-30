@@ -116,13 +116,24 @@ static const char *cell(const char *const *cells, int n, int c)
  * @param s  The cell.
  * @return the number; NAN for an empty cell or one that is no number.
  */
-static float num(const walk_t *w, const char *s)
+static double num_d(const walk_t *w, const char *s)
 {
     double d = 0.0;
     if (s[0] == '\0' || !log_parse_with(s, w->an->convention, &d, NULL, 0)) {
         return NAN;
     }
-    return (float)d;
+    return d;
+}
+
+/**
+ * @brief A cell as a number in the file's convention, as a float.
+ * @param w  The walk.
+ * @param s  The cell.
+ * @return the number; NAN for an empty cell or one that is no number.
+ */
+static float num(const walk_t *w, const char *s)
+{
+    return (float)num_d(w, s);
 }
 
 /**
@@ -189,7 +200,9 @@ static bool take_row(void *ctx, int row, const char *const *cells, int n)
     log_fig_row_t *o = &r->row[row];
     o->t = NAN;
     if (r->has_time) {
-        const float t = num(w, cell(cells, n, w->an->time_index));
+        /* In double until the first row's time is taken off: a time of
+         * the wall clock (1.7e9s) keeps its intervals. */
+        const double t = num_d(w, cell(cells, n, w->an->time_index));
         if (isfinite(t)) {
             if (!w->t0_set) {
                 w->t0 = t * w->t_scale;

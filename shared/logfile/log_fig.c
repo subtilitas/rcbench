@@ -429,8 +429,14 @@ static bool reversals(const log_fig_run_t *r, bool peak, float *out)
         last = o->t;
         ++n;
         float best = NAN;
-        for (int k = i; k < r->rows && isfinite(r->row[k].t)
-                        && r->row[k].t < o->t + LOG_FIG_REVERSAL_S; ++k) {
+        for (int k = i; k < r->rows; ++k) {
+            const float tk = r->row[k].t;
+            if (!isfinite(tk)) {
+                continue;   /* no time: not placed in the window */
+            }
+            if ((double)tk >= (double)o->t + LOG_FIG_REVERSAL_S) {
+                break;
+            }
             const float c = r->row[k].cur;
             best = (isfinite(c) && !(c <= best)) ? c : best;
         }
@@ -449,7 +455,7 @@ static bool reversals(const log_fig_run_t *r, bool peak, float *out)
     if (n < 2) {
         return false;
     }
-    *out = 2.0f * (last - first) / (float)(n - 1);
+    *out = (float)(2.0 * ((double)last - (double)first) / (double)(n - 1));
     return true;
 }
 
@@ -678,7 +684,8 @@ bool log_fig_value(const log_fig_run_t *run, log_fig_id_t id,
         if (!line(&s, &g, &a, NULL)) {
             return false;
         }
-        *out = (float)(a + g * (limit ? run->row[0].pulse : (lo + hi) / 2.0f));
+        *out = (float)(a + g * (limit ? (double)run->row[0].pulse
+                                      : ((double)lo + (double)hi) / 2.0));
         return isfinite(*out);
     case LOG_FIG_DEV_MAX:
     case LOG_FIG_DEV_RMS:

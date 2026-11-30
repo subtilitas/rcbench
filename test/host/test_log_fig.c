@@ -365,6 +365,39 @@ TEST_CASE(a_reversal_without_a_current_is_left_out_of_the_peak)
     CHECK(isnan(fig(0, LOG_FIG_REVERSAL)));
 }
 
+/* A row without a time inside a reversal's 200ms is skipped, and the rows
+ * after it in the window still count. */
+TEST_CASE(an_empty_time_inside_the_reversal_window_is_skipped)
+{
+    REQUIRE(load_text(0,
+                      "time (s);current (A);pulse (us)\n"
+                      "0.00;0.10;1500\n0.15;0.10;1510\n0.30;0.10;1500\n"
+                      ";0.90;1490\n0.40;0.50;1480\n",
+                      LOG_PRESET_SERVO) == LOG_OK);
+    CHECK_NEAR(fig(0, LOG_FIG_REVERSAL), 0.50, TOL);
+}
+
+/* Times of the wall clock (1764460800s, 2025-11-30) keep their intervals:
+ * the first row's time is taken off in double before the float. */
+TEST_CASE(large_absolute_times_keep_their_intervals)
+{
+    char text[2048];
+    size_t at = (size_t)snprintf(text, sizeof(text), "%s",
+                                 "time (s);current (A);pulse (us)\n");
+    static const int k_us[] = { 1500, 1500, 1510, 1520, 1530, 1540, 1550,
+                                1540, 1530, 1520, 1510, 1500, 1510, 1520 };
+    for (int i = 0; i < 14; ++i) {
+        at += (size_t)snprintf(text + at, sizeof(text) - at,
+                               "%.2f;0.2;%d\n", 1764460800.0 + 0.15 * i,
+                               k_us[i]);
+    }
+    REQUIRE(load_text(0, text, LOG_PRESET_SERVO) == LOG_OK);
+    REQUIRE(g_f[0].run.has_time);
+    CHECK_NEAR(g_f[0].run.row[13].t, 1.95, TOL);
+    /* Reversals at 1.05s and 1.80s, as in sweep-triangle.csv. */
+    CHECK_NEAR(fig(0, LOG_FIG_PERIOD), 1.5, TOL);
+}
+
 /* A time column that steps back is no time axis, by log_csv_build()'s
  * rule: the period and the reversal peak, which need one, are not given;
  * the figures over the pulse stay. */
@@ -758,6 +791,8 @@ int main(void)
     RUN(a_constant_pulse_has_no_range_and_one_reversal_no_period);
     RUN(a_reversal_without_a_current_is_left_out_of_the_peak);
     RUN(a_time_column_that_steps_back_gives_no_time_figures);
+    RUN(an_empty_time_inside_the_reversal_window_is_skipped);
+    RUN(large_absolute_times_keep_their_intervals);
     RUN(atest_figures_match_the_hand_computed_answers);
     RUN(no_travel_value_leaves_the_travel_lines_out);
     RUN(an_empty_matched_range_leaves_only_the_figures_without_one);
