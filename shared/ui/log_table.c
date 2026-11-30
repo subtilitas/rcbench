@@ -287,6 +287,7 @@ bool lt_step(int dir)
     if (!lt_shown()) {
         return false;
     }
+    build();
     scroll_to(lt.scroll + dir * LT_ROWS);
     return true;
 }
