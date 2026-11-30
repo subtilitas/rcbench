@@ -22,6 +22,7 @@
 #include "ui_help.h"
 
 #include "log_graph_int.h"
+#include "log_table_int.h"
 
 int lv_help_count(void)
 {
@@ -133,10 +134,24 @@ static void plot_page(int i, ui_help_page_t *p)
                                   : TX_HG_LOG_GRAPH_LEGEND,
                               LG_SLOT(s.data.n_fields - 1));
         }
+        if (lt_tabs_on()) {
+            /* The badge inside the row's right end, clear of the
+             * legend's chip under the tabs. */
+            (void)ui_help_add_at(p, TR(HG_LOG_GT_NAME), TX_HG_LOG_TABLE_TABS,
+                                 LT_TABS_HIT, UI_HELP_AT_RIGHT);
+        }
         if (lg_on() && lg.tabbed) {
             (void)ui_help_add(p, TR(HG_LOG_PICTURE_NAME), TX_HG_LOG_GRAPH_TABS,
                               LG_TABS);
         }
+        return;
+    }
+    if (lt_shown()) {
+        (void)ui_help_add(p, TR(LOG_TAB_TABLE), TX_HG_LOG_TABLE_AREA,
+                          LT_PANEL);
+        (void)ui_help_add(p, TR(LOG_BACK), TX_HG_LOG_BACK_LIST, PV_BACK);
+        (void)ui_help_add(p, "< >", TX_HG_LOG_TABLE_STEP,
+                          span(PV_PREV, PV_NEXT));
         return;
     }
     if (lg_on()) {

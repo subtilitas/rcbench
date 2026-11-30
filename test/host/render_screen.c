@@ -5446,14 +5446,22 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
          * RUDDER AUTO's CSV. */
         /* The time graph's views: BENCH holds a SERVO and a SUPPLY run,
          * USER an AUTOMATIC TEST. */
-        const bool atest_graph = strcmp(view, "logs-atest-graph") == 0;
+        const bool atest_graph = strcmp(view, "logs-atest-graph") == 0
+                                 || strcmp(view, "logs-compare-table-atest")
+                                        == 0;
         const bool windows_graph = strcmp(view, "logs-windows-graph") == 0;
         const bool supply_graph = strcmp(view, "logs-supply-graph") == 0;
         g_time_card = atest_graph || windows_graph || supply_graph;
         if (g_time_card) {
             make_time_csvs();
         }
-        const bool limit_graph = strcmp(view, "logs-limit-graph") == 0;
+        /* The tables of figures: the graph of a LIMIT RUN, an AUTOMATIC
+         * TEST and a SERVO run, then TABLE. */
+        const bool table_limit = strcmp(view, "logs-compare-table-limit") == 0;
+        const bool table_atest = strcmp(view, "logs-compare-table-atest") == 0;
+        const bool table_servo = strcmp(view, "logs-compare-table-servo") == 0;
+        const bool limit_graph = strcmp(view, "logs-limit-graph") == 0
+                                 || table_limit;
         const bool ruddr_graph = strncmp(view, "logs-ruddr-", 11) == 0;
         g_graph_card = limit_graph || ruddr_graph;
         if (g_graph_card) {
@@ -5519,14 +5527,14 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(row));
             tap(supply_graph ? LV_PV_X0 + 360 : LV_PV_X0 + 330,
                 UI_BAND_H + LV_PV_CY);
-        } else if (strncmp(view, "logs-servo-", 11) == 0) {
+        } else if (strncmp(view, "logs-servo-", 11) == 0 || table_servo) {
             /* SERVO013.CSV, the second row of BENCH: a tap chooses it, a
              * second opens it in the plot with the SERVO preset.  On
              * logs-servo-more MORE opens its list; on logs-servo-pulse its
              * X AXIS: PULSE draws the run over its pulse. */
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(1));
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(1));
-            if (strcmp(view, "logs-servo-plot") != 0) {
+            if (strcmp(view, "logs-servo-plot") != 0 && !table_servo) {
                 tap(LV_PV_MORE_CX, UI_BAND_H + LV_FOOT_CY);   /* MORE */
             }
             if (strcmp(view, "logs-servo-pulse") == 0) {
@@ -5536,6 +5544,9 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
             /* The newest run is chosen as the list opens: one tap opens
              * it, a MOTOR run, in the plot. */
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(0));   /* open */
+        }
+        if (table_limit || table_atest || table_servo) {
+            tap(LV_TT_TAB_CX(1), UI_BAND_H + LV_TT_TAB_CY);   /* TABLE */
         }
         const bool via_import = strcmp(view, "logs-plot-import") == 0;
         if (strcmp(view, "logs-import") == 0 || via_import

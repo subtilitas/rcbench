@@ -146,6 +146,7 @@ set(SRCS
     graph_key.c
     logs_strip.c
     log_select.c
+    log_table.c
     settings_screen.c
     settings_draw.c
     settings_rows.c

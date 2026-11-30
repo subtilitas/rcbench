@@ -16,6 +16,7 @@
 #include "ui_text.h"
 
 #include "log_graph_int.h"
+#include "log_table_int.h"
 
 lg_state_t lg;
 
@@ -139,6 +140,7 @@ void lg_start(void)
     memset(lg.hidden, 0, sizeof(lg.hidden));
     lg.press = LG_PRESS_NONE;
     lg.tabbed = false;
+    lt_reset();
     if (lg.time) {
         /* The cursor on the run's end, as the plain time plot's. */
         return;
@@ -165,6 +167,7 @@ void lg_drop(void)
     lg.on = false;
     lg.press = LG_PRESS_NONE;
     free_cells();
+    lt_drop();
 }
 
 void lg_cancel(void)

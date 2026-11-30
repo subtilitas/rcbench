@@ -72,6 +72,8 @@ static const struct {
     /* The graph of a LIMIT RUN, and RUDDER AUTO's with its tabs. */
     { "help-logs-limit-graph", "logs-limit-graph" },
     { "help-logs-ruddr-search", "logs-ruddr-search" },
+    /* The table of figures, and the tabs on the second page. */
+    { "help-logs-table", "logs-compare-table-limit" },
     /* A SERVO run over its pulse: the legend of its two directions. */
     { "help-logs-servo-pulse", "logs-servo-pulse" },
     { "help-files", "files" },

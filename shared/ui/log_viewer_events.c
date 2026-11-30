@@ -22,6 +22,7 @@
 #include "ui_text.h"
 
 #include "log_graph_int.h"
+#include "log_table_int.h"
 
 /* --------------------------------------------------------------- events -- */
 
@@ -765,6 +766,10 @@ static void plot_event(const touch_event_t *e)
         more_event(e);
         return;
     }
+    /* GRAPH | TABLE, and the table while it shows (log_table.c). */
+    if (lt_event(e)) {
+        return;
+    }
     /* An XY file's graph takes its chips, tabs and plot (log_graph.c). */
     if (lg_event(e)) {
         return;
@@ -861,6 +866,7 @@ static void plot_event(const touch_event_t *e)
             /* The view or MORE's list takes the glass: a finger still on
              * the graph's chip or plot presses nothing more. */
             lg_cancel();
+            lt_cancel();
         }
         if (btn == 0) {
             /* Back where the plot came from: the import's PLOT, or the
@@ -869,8 +875,11 @@ static void plot_event(const touch_event_t *e)
             s.back_leaves = false;      /* the list now: its own way out */
         } else if (btn == 3) {
             s.more_open = true;
-        } else if ((btn == 1 || btn == 2) && lg_step(btn == 1 ? -1 : 1)) {
-            /* The graph steps to the next row it draws. */
+        } else if ((btn == 1 || btn == 2)
+                   && (lt_step(btn == 1 ? -1 : 1)
+                       || lg_step(btn == 1 ? -1 : 1))) {
+            /* The table scrolls a page, or the graph steps to the next row
+             * it draws. */
         } else if (btn == 1 && s.cursor > 0) {
             s.cursor--;
             follow_cursor();

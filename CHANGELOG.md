@@ -65,6 +65,16 @@ history is in git.
   at 3/2, one font size up, wrapped and cut by the M5 faces' rules; every
   string lies inside radius 150. The boot face stands until the first
   face.
+- LOGS' graph of a LIMIT RUN, an AUTOMATIC TEST and a SERVO run has two
+  tabs, GRAPH and TABLE. TABLE lists the run's figures, a column a file:
+  free, mean and peak current, current noise, bound pulse and end point,
+  the angle line's gain, center offset and deviation, the sweep's period,
+  reversal peak and hysteresis, and an AUTOMATIC TEST's currents, travel
+  times, speed in s/60° and untimed moves a step. Columns 2 to 4 hold the
+  difference to file 1, in % for a current or a gain. 14 lines of 24px
+  show at a time; a drag scrolls a line, `<` and `>` 14.
+  `test/host/fixtures/log_fig.json` holds the fixtures' figures for the
+  browser viewer.
 - The Bluetooth LE central (`protocols/bleuart`) writes up to 244B
   without response from the caller's buffer (`bleu_send_ext_nr()`,
   `BLEU_ACT_WRITE_NR_EXT`); full host buffers (NimBLE `BLE_HS_ENOMEM`)

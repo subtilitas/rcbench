@@ -687,6 +687,14 @@ SCREENS = {
     "logs-atest-graph": ("logs-atest-graph.png", "logs", "dark"),
     "logs-windows-graph": ("logs-windows-graph.png", "logs", "dark"),
     "logs-supply-graph": ("logs-supply-graph.png", "logs", "dark"),
+    # GRAPH | TABLE's TABLE: the figures of a LIMIT RUN, an AUTOMATIC TEST
+    # and a SERVO run (log_fig.h).
+    "logs-compare-table-limit": ("logs-compare-table-limit.png", "logs",
+                                 "dark"),
+    "logs-compare-table-atest": ("logs-compare-table-atest.png", "logs",
+                                 "dark"),
+    "logs-compare-table-servo": ("logs-compare-table-servo.png", "logs",
+                                 "dark"),
     "logs-delete":("logs-delete.png","logs",       "dark"),
     # LOGS' ROOT tab: the runs of firmware 0.21.0 and older.
     "logs-root":  ("logs-root.png",  "logs",       "dark"),
@@ -1209,6 +1217,8 @@ FIT_ONLY = {
     "help-logs-limit-graph": (None, "logs", "dark"),
     "help-logs-limit-graph-2": (None, "logs", "dark"),
     "help-logs-ruddr-search-2": (None, "logs", "dark"),
+    "help-logs-table": (None, "logs", "dark"),
+    "help-logs-table-2": (None, "logs", "dark"),
     # A SERVO run over its pulse: its second page names RISING and
     # FALLING.
     "help-logs-servo-pulse-2": (None, "logs", "dark"),
