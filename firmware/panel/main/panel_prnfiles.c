@@ -39,7 +39,9 @@ static const char *TAG = "prnfiles";
 enum {
     DRV_NONE = 0, /**< nothing */
     DRV_SPEC,     /**< s_drv, to take */
-    DRV_NO_FILE   /**< no file loads: the controller holds none */
+    DRV_NO_FILE,  /**< no file loads: the controller holds none */
+    DRV_WAIT      /**< a fetch or the folder read holds the folder: the
+                       read waits, the wish stays */
 };
 
 /** @brief The index being built, PSRAM. */
@@ -192,7 +194,8 @@ static void publish(void)
  * @brief Parse the file that drives @p id into s_drv, from s_build (the
  *        reading task's own copy).
  * @param id The id.
- * @return DRV_SPEC or DRV_NO_FILE.
+ * @return DRV_SPEC, DRV_NO_FILE, or DRV_WAIT while a fetch or the folder
+ *         read holds the folder
  */
 static int resolve(const char *id)
 {
@@ -206,11 +209,18 @@ static int resolve(const char *id)
     bool ok = false;
     if (e->builtin) {
         ok = print_builtin_spec(e->id, s_drv, &err);
-    } else if (storage_hold()) {
-        size_t len = 0u;
-        ok = read_file(e->file, &len)
-             && prn_parse(s_buf, len, e->file, s_drv, &err);
-        storage_release();
+    } else {
+        bool held = false;
+        if (!panel_prnfetch_share(CARD_PRINTER_CONF, false, &held)) {
+            return DRV_WAIT;
+        }
+        if (storage_hold()) {
+            size_t len = 0u;
+            ok = read_file(e->file, &len)
+                 && prn_parse(s_buf, len, e->file, s_drv, &err);
+            storage_release();
+        }
+        panel_prnfetch_unshare();
     }
     if (!ok || strcmp(s_drv->id, id) != 0) {
         /* Changed on the card since the read: RESCAN FILES shows why. */
@@ -235,7 +245,13 @@ static void drive(void)
     taskENTER_CRITICAL(&s_mux);
     memcpy(id, s_drv_id, sizeof(id));
     taskEXIT_CRITICAL(&s_mux);
-    atomic_store(&s_drv_state, resolve(id));
+    const int r = resolve(id);
+    if (r == DRV_WAIT) {
+        /* Asked again on a later frame, once the folder is free. */
+        atomic_store(&s_want_drv, true);
+    } else {
+        atomic_store(&s_drv_state, r);
+    }
     atomic_store(&s_parsing, false);
 }
 

@@ -814,6 +814,52 @@ TEST_CASE(the_folder_read_waits_whole_while_a_fetch_holds_the_folder)
     prnb_claim_give(&c);
 }
 
+/* A share refuses while a job holds the folder whole, and a whole take
+ * refuses while a share holds it: the driver's read and each FILES call
+ * wait out the fetch and the folder read, and they wait out the shares. */
+TEST_CASE(shares_and_whole_takes_of_the_folder_exclude_each_other)
+{
+    static prnb_claim_t c;
+    CHECK(prnb_claim_share(&c));
+    CHECK(prnb_claim_share(&c));
+    CHECK(!prnb_claim_take(&c));       /* the fetch waits for the shares */
+    prnb_claim_unshare(&c);
+    CHECK(!prnb_claim_take(&c));
+    prnb_claim_unshare(&c);
+    CHECK(prnb_claim_take(&c));        /* the fetch writes */
+    CHECK(!prnb_claim_share(&c));      /* FILES answers busy */
+    prnb_claim_unshare(&c);            /* no share: changes nothing */
+    CHECK(!prnb_claim_share(&c));
+    prnb_claim_give(&c);
+    CHECK(prnb_claim_share(&c));
+    prnb_claim_give(&c);               /* not taken whole: changes nothing */
+    CHECK(!prnb_claim_take(&c));
+    prnb_claim_unshare(&c);
+    CHECK(prnb_claim_take(&c));
+    prnb_claim_give(&c);
+}
+
+/* The calls that need a share: the folder and the places in it, case
+ * folded; a rename or a remove also of a folder above it. */
+TEST_CASE(a_call_needs_a_share_in_the_folder_and_moving_one_above_it)
+{
+    static const char *const k = "BENCH/PRINTER/CONF";
+    CHECK(prnb_path_in_folder(k, "BENCH/PRINTER/CONF", false));
+    CHECK(prnb_path_in_folder(k, "bench/printer/conf/a2.prn", false));
+    CHECK(prnb_path_in_folder(k, "BENCH/PRINTER/CONF/a2.OLD", false));
+    CHECK(!prnb_path_in_folder(k, "BENCH/PRINTER/CONFX/a.prn", false));
+    CHECK(!prnb_path_in_folder(k, "BENCH/PRINTER", false));
+    CHECK(!prnb_path_in_folder(k, "BENCH/ESC/CONF/a.json", false));
+    CHECK(!prnb_path_in_folder(k, "", false));
+    CHECK(prnb_path_in_folder(k, "BENCH/PRINTER", true));
+    CHECK(prnb_path_in_folder(k, "bench", true));
+    CHECK(prnb_path_in_folder(k, "BENCH/PRINTER/CONF/x", true));
+    CHECK(!prnb_path_in_folder(k, "BENCH/PRINT", true));
+    CHECK(!prnb_path_in_folder(k, "USER/LOGS/a.csv", true));
+    CHECK(!prnb_path_in_folder(NULL, "BENCH", true));
+    CHECK(!prnb_path_in_folder(k, NULL, true));
+}
+
 int main(void)
 {
     load_base();
@@ -840,6 +886,8 @@ int main(void)
     RUN(an_old_files_name_gives_its_id);
     RUN(a_backup_that_cannot_be_restored_is_left_alone);
     RUN(the_folder_read_waits_whole_while_a_fetch_holds_the_folder);
+    RUN(shares_and_whole_takes_of_the_folder_exclude_each_other);
+    RUN(a_call_needs_a_share_in_the_folder_and_moving_one_above_it);
     RUN(the_folder_claim_admits_one_job_at_a_time);
     return test_summary("prn_bundle");
 }

@@ -190,26 +190,57 @@ typedef struct {
     unsigned failed;   /**< PRNB_ACT_FAILED files */
 } prnb_sum_t;
 
-/** @brief The printer folder's owner: one task at a time works in it,
- *         the fetch's card job or the folder read (its recovery, its walk
- *         and its reads). */
+/**
+ * @brief The printer folder's claim.  A job takes it whole: the fetch's
+ *        card job, or the folder read (its recovery, its walk and its
+ *        reads).  Short calls share it: the driver's read and each call of
+ *        FILES and the web file manager in the folder.  A whole take
+ *        refuses while anyone holds it; a share refuses while a job holds
+ *        it whole.  Nothing waits: a refused caller tries again later or
+ *        answers busy.
+ */
 typedef struct {
-    atomic_bool held; /**< a task renames in the folder */
+    atomic_int held; /**< 0 free, -1 taken whole, n > 0 shared n times */
 } prnb_claim_t;
 
 /**
- * @brief Take the printer folder for one job; never waits.
+ * @brief Take the printer folder whole for one job; never waits.
  * @param c the claim
- * @return false while another job holds it
+ * @return false while another job or a share holds it
  */
 bool prnb_claim_take(prnb_claim_t *c);
 
 /**
  * @brief Give the printer folder back after prnb_claim_take() answered
- *        true.
+ *        true; a second give changes nothing.
  * @param c the claim
  */
 void prnb_claim_give(prnb_claim_t *c);
+
+/**
+ * @brief Share the printer folder for one short call; never waits.
+ * @param c the claim
+ * @return false while a job holds it whole
+ */
+bool prnb_claim_share(prnb_claim_t *c);
+
+/**
+ * @brief Give back one share prnb_claim_share() took.
+ * @param c the claim
+ */
+void prnb_claim_unshare(prnb_claim_t *c);
+
+/**
+ * @brief Whether a call on @p path concerns the printer folder @p folder:
+ *        the folder itself or a place in it, case folded; for a call that
+ *        @p moves (rename, remove, a new folder) also a folder above it.
+ *        A path has no leading `/`.
+ * @param folder the printer folder, e.g. `BENCH/PRINTER/CONF`
+ * @param path   the call's path
+ * @param moves  the call renames or removes
+ * @return true when the call needs a share of the claim
+ */
+bool prnb_path_in_folder(const char *folder, const char *path, bool moves);
 
 /**
  * @brief Whether the folder read runs now: one is wanted and the folder

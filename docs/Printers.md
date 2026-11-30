@@ -126,7 +126,11 @@ its name, and gets its name back when a step fails. A fetch, and each read of
 the folder at start and on RESCAN FILES, first undoes a cut: an `<id>.OLD` without `<id>.prn` gets its name back, and an
 `<id>.NEW` is removed. While a fetch works in the folder, the whole read waits: no
 recovery, no walk and no file read. The panel keeps the index it has and
-reads the folder on the first frame after the fetch ends. An `<id>.OLD`
+reads the folder on the first frame after the fetch ends. The same holds
+for the driver's read of its file. FILES and the web file manager answer
+`BUSY` (HTTP 423) for a call in the folder while a fetch or the folder
+read works in it; a fetch or a folder read waits for their calls to end.
+Nothing waits in a loop: the fetch, the folder read and the driver's read try again on a later frame. An `<id>.OLD`
 that cannot be read or renamed stays as it is: the fetch writes nothing
 for that id, counts it as failed and the band says `<id>.OLD kept, not
 written over: rename it to <id>.prn.` A file is written

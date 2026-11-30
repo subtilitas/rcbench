@@ -87,8 +87,9 @@ static upd_prn_view_t s_view;
 static atomic_bool    s_busy;
 /** @brief `prnfetch` finished. */
 static atomic_bool    s_done;
-/** @brief The printer folder's owner: `prnfetch`'s card job, or the
- *         folder read (panel_prnfetch_scan_begin()). */
+/** @brief The printer folder's claim: taken whole by `prnfetch`'s card job
+ *         and the folder read (panel_prnfetch_scan_begin()), shared by the
+ *         driver's read and FILES (panel_prnfetch_share()). */
 static prnb_claim_t   s_folder;
 /** @brief The DEVICE job's number while it downloads. */
 static uint32_t       s_gen;
@@ -224,6 +225,21 @@ bool panel_prnfetch_scan_begin(atomic_bool *want)
 void panel_prnfetch_scan_end(void)
 {
     prnb_claim_give(&s_folder);
+}
+
+bool panel_prnfetch_share(const char *path, bool moves, bool *held)
+{
+    *held = false;
+    if (!prnb_path_in_folder(CARD_PRINTER_CONF, path, moves)) {
+        return true;
+    }
+    *held = prnb_claim_share(&s_folder);
+    return *held;
+}
+
+void panel_prnfetch_unshare(void)
+{
+    prnb_claim_unshare(&s_folder);
 }
 
 void panel_prnfetch_recover(void)
@@ -393,7 +409,7 @@ static void fetch_service(void)
         return;
     }
     if (f.got == WA_GOT_STAGED && !prnb_claim_take(&s_folder)) {
-        /* The folder read runs: the bundle waits in
+        /* The folder read or a share runs: the bundle waits in
          * wifi_access for the next frame. */
         return;
     }

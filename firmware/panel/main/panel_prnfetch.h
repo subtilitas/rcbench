@@ -43,6 +43,22 @@ bool panel_prnfetch_scan_begin(atomic_bool *want);
 void panel_prnfetch_scan_end(void);
 
 /**
+ * @brief Share the printer folder for one short call on @p path: the
+ *        driver's read, or a FILES or web file manager call
+ *        (prnb_path_in_folder()); never waits.
+ * @param path  the call's path from the card's root, no leading `/`
+ * @param moves the call renames or removes
+ * @param held  takes whether a share was taken: give it back with
+ *              panel_prnfetch_unshare() after the call
+ * @return false while a fetch or the folder read holds the folder: the
+ *         call answers busy or tries again later
+ */
+bool panel_prnfetch_share(const char *path, bool moves, bool *held);
+
+/** @brief Give back a share panel_prnfetch_share() took. */
+void panel_prnfetch_unshare(void);
+
+/**
  * @brief Undo a fetch's cut on the card: each `<id>.OLD` in
  *        CARD_PRINTER_CONF without its `<id>.prn` gets its name back, and
  *        an `<id>.NEW` beside it goes (prnb_recover()).  The caller holds

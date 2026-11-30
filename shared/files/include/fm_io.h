@@ -56,7 +56,8 @@ typedef enum {
     FM_ERR_EXISTS,      /**< the target name is taken: no overwrite      */
     FM_ERR_FULL,        /**< the card or the folder takes no more        */
     FM_ERR_DENIED,      /**< the card refuses the write: write-protected */
-    FM_ERR_BUSY,        /**< the logger writes the file                  */
+    FM_ERR_BUSY,        /**< the logger writes the file, or a fetch
+                             works in the printer folder               */
     FM_ERR_FIXED,       /**< a place the bench keeps (fm_rules.h)        */
     FM_ERR_LOCKED,      /**< the servo programmer's journal              */
     FM_ERR_NAME,        /**< a name or path the card or a .NEW cannot take */

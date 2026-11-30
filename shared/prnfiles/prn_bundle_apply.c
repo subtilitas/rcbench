@@ -7,6 +7,7 @@
  */
 #include "prn_bundle.h"
 
+#include <ctype.h>
 #include <string.h>
 
 /**
@@ -55,13 +56,61 @@ static bool write_one(const uint8_t *b, const prnb_file_t *f, bool have,
 
 bool prnb_claim_take(prnb_claim_t *c)
 {
-    bool free_now = false;
-    return atomic_compare_exchange_strong(&c->held, &free_now, true);
+    int free_now = 0;
+    return atomic_compare_exchange_strong(&c->held, &free_now, -1);
 }
 
 void prnb_claim_give(prnb_claim_t *c)
 {
-    atomic_store(&c->held, false);
+    int whole = -1;
+    (void)atomic_compare_exchange_strong(&c->held, &whole, 0);
+}
+
+bool prnb_claim_share(prnb_claim_t *c)
+{
+    int n = atomic_load(&c->held);
+    while (n >= 0) {
+        if (atomic_compare_exchange_weak(&c->held, &n, n + 1)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void prnb_claim_unshare(prnb_claim_t *c)
+{
+    int n = atomic_load(&c->held);
+    while (n > 0 && !atomic_compare_exchange_weak(&c->held, &n, n - 1)) {
+    }
+}
+
+/**
+ * @brief Whether @p inner is @p outer or a place below it, case folded.
+ * @param outer a path
+ * @param inner a path
+ * @return true for one place or a place in it
+ */
+static bool within(const char *outer, const char *inner)
+{
+    const size_t n = strlen(outer);
+    if (strlen(inner) < n) {
+        return false;
+    }
+    for (size_t i = 0u; i < n; ++i) {
+        if (tolower((unsigned char)outer[i])
+            != tolower((unsigned char)inner[i])) {
+            return false;
+        }
+    }
+    return inner[n] == '\0' || inner[n] == '/' || n == 0u;
+}
+
+bool prnb_path_in_folder(const char *folder, const char *path, bool moves)
+{
+    if (folder == NULL || path == NULL) {
+        return false;
+    }
+    return within(folder, path) || (moves && within(path, folder));
 }
 
 bool prnb_scan_due(atomic_bool *want, prnb_claim_t *c)

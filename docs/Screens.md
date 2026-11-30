@@ -5546,7 +5546,7 @@ in the panel's language:
 | `NOT_TEXT` | 415 | a NUL byte in the first 4,096 bytes |
 | `HOST` | 421 | a `Host` that is not the panel (the guard above) |
 | `TOO_MANY_LINES` | 422 | more than 65,536 line ends |
-| `BUSY` | 423 | a file the logger writes |
+| `BUSY` | 423 | a file the logger writes, or a call in `BENCH/PRINTER/CONF` while a printer files fetch works in it |
 | `IO` | 500 | the card failed a read or a write |
 | `NO_CARD`, `CARD_GONE`, `MEMORY`, `CANCELLED` | 503 | no card; the card taken out or swapped; no PSRAM for the request; the radio going off |
 | `PANEL_BUSY` | 503 | FILES on the panel held the card for 2000ms; with `Retry-After: 2` |
