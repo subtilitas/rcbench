@@ -604,6 +604,11 @@ add_test(NAME log_figures
     COMMAND log_figures --check viewer/test/reader-figures.json
             test/host/fixtures viewer/test/cases
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../..")
+# The paths stand relative to the tree's root in the JSON, so the test runs
+# there; these are the files it reads beside test/host (tools/mutate.py
+# copies them).
+set_tests_properties(log_figures PROPERTIES REQUIRED_FILES
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../viewer/test/reader-figures.json;${CMAKE_CURRENT_SOURCE_DIR}/../../viewer/test/cases")
 
 # The label printer's encoder as a program: test/tools/test_lzlit.py
 # compiles the same file and decodes its streams with liblzma.  Built here
