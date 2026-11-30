@@ -55,7 +55,10 @@ if (prn_job_ended(&job)) { /* job.err: prn_err_t */ }
   spec into a `protocols/bleuart` profile (`prn_profile_of()`: `rx` the
   STREAM, `cmd` the CMD, `other` a NONE entry, a 16-bit service in the
   Bluetooth base) and runs `prn_match()` over a list of specs as a scan's
-  match function (`prn_ble_match()`). A spec without `rx`, or with a
+  match function (`prn_ble_match()`). `prn_match()` compares a `match
+  svc` UUID byte for byte in its own length; `prn_ble_match()` hands it
+  each advertised UUID in both forms where it has both (FF00 and
+  `0000ff00-0000-1000-8000-00805f9b34fb`), so either spelling matches. A spec without `rx`, or with a
   `data` other than `cmd`, has no profile: the central writes one
   characteristic and needs one STREAM.
 - `prn_err_t` holds the 15 values of `sv_err_t` at the same numbers, then
