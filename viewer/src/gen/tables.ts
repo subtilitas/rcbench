@@ -138,3 +138,21 @@ export const KIND_TEXT: Readonly<Record<string, readonly [string, string]>> = {
   MOTOR: ['MOTOR RUN', 'MOTOR-LAUF'],
   SUPPL: ['SUPPLY RUN', 'NETZTEIL-LAUF'],
 };
+
+/** The XY graph's marker words and tabs, [English, German] (ui_text.def). */
+export const GRAPH_TEXT: Readonly<Record<string, readonly [string, string]>> = {
+  CENTER: ['CENTER', 'MITTE'],
+  BOUND: ['BOUND', 'ANSCHLAG'],
+  END: ['END POINT', 'ENDPUNKT'],
+  LAST: ['LAST POSITION', 'LETZTE POSITION'],
+  FREE: ['FREE', 'FREI'],
+  THRESHOLD: ['THRESHOLD', 'SCHWELLE'],
+  SEARCH: ['SEARCH', 'SUCHE'],
+  STEPS: ['STEPS', 'SCHRITTE'],
+};
+
+/** A comparison's file colours, files 1 to 4, per theme (ui_theme.c). */
+export const FILE_COLORS: Readonly<Record<'dark' | 'light', readonly string[]>> = {
+  dark: ['#e8f8ff', '#ffbe1a', '#00d0ff', '#ff2470'],
+  light: ['#0a121c', '#c47a00', '#0084ba', '#d0184e'],
+};

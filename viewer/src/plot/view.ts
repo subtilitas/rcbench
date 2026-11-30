@@ -26,11 +26,17 @@ export function minSpan(d: Data): number {
   return Math.min(span, full.x1 - full.x0);
 }
 
-/** The window held inside the run and no narrower than minSpan(). */
-export function clampWindow(w: Window, d: Data): Window {
-  const full = fullWindow(d);
+/** The x range a view may show: its whole range and its narrowest window. */
+export interface Axis { full: Window; minSpan: number }
+
+/** The axis of one file over its time (or row number). */
+export const axisOf = (d: Data): Axis => ({ full: fullWindow(d), minSpan: minSpan(d) });
+
+/** The window held inside the axis and no narrower than its narrowest window. */
+export function clampTo(w: Window, a: Axis): Window {
+  const { full } = a;
   const fullSpan = full.x1 - full.x0;
-  let span = Math.max(Math.min(w.x1 - w.x0, fullSpan), minSpan(d));
+  let span = Math.max(Math.min(w.x1 - w.x0, fullSpan), a.minSpan);
   if (!(span > 0)) span = fullSpan;
   let x0 = w.x0;
   if (x0 < full.x0) x0 = full.x0;
@@ -39,15 +45,29 @@ export function clampWindow(w: Window, d: Data): Window {
 }
 
 /** The window scaled by factor around x, which keeps its place on screen. */
-export function zoom(w: Window, factor: number, x: number, d: Data): Window {
+export function zoomOn(w: Window, factor: number, x: number, a: Axis): Window {
   const span = w.x1 - w.x0;
   const at = span > 0 ? (x - w.x0) / span : 0.5;
-  const next = Math.max(span * factor, minSpan(d));
-  return clampWindow({ x0: x - at * next, x1: x - at * next + next }, d);
+  const next = Math.max(span * factor, a.minSpan);
+  return clampTo({ x0: x - at * next, x1: x - at * next + next }, a);
 }
 
+/** The window moved so that x is on it. */
+export function followX(w: Window, x: number, a: Axis): Window {
+  const span = w.x1 - w.x0;
+  if (x < w.x0) return clampTo({ x0: x, x1: x + span }, a);
+  if (x > w.x1) return clampTo({ x0: x - span, x1: x }, a);
+  return w;
+}
+
+/** The window held inside the run and no narrower than minSpan(). */
+export const clampWindow = (w: Window, d: Data): Window => clampTo(w, axisOf(d));
+
+/** The window scaled by factor around x, which keeps its place on screen. */
+export const zoom = (w: Window, factor: number, x: number, d: Data): Window => zoomOn(w, factor, x, axisOf(d));
+
 /** The window moved by dx. */
-export const pan = (w: Window, dx: number, d: Data): Window => clampWindow({ x0: w.x0 + dx, x1: w.x1 + dx }, d);
+export const pan = (w: Window, dx: number, d: Data): Window => clampTo({ x0: w.x0 + dx, x1: w.x1 + dx }, axisOf(d));
 
 /** The first row at or after x, by binary search; count when none. */
 export function lowerBound(time: Float32Array, x: number): number {
@@ -82,13 +102,7 @@ export function rowAt(time: Float32Array, x: number): number {
 }
 
 /** The window moved so that row i is on it. */
-export function follow(w: Window, i: number, d: Data): Window {
-  const x = d.time[i] ?? 0;
-  const span = w.x1 - w.x0;
-  if (x < w.x0) return clampWindow({ x0: x, x1: x + span }, d);
-  if (x > w.x1) return clampWindow({ x0: x - span, x1: x }, d);
-  return w;
-}
+export const follow = (w: Window, i: number, d: Data): Window => followX(w, d.time[i] ?? 0, axisOf(d));
 
 /**
  * The gap threshold in whole milliseconds: the larger of LG_GAP_MEDIANS

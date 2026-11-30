@@ -55,7 +55,7 @@ export function trim(s: string): string {
   return a === 0 && b === s.length ? s : s.slice(a, b);
 }
 
-function nextRow(r: RowReader, delimiter: string): { fields: string[]; total: number } | null {
+export function nextRow(r: RowReader, delimiter: string): { fields: string[]; total: number } | null {
   for (;;) {
     const row = r.row(delimiter, LOG_ROW_MAX, LOG_MAX_COLUMNS);
     if (row === null) return null;
@@ -64,7 +64,7 @@ function nextRow(r: RowReader, delimiter: string): { fields: string[]; total: nu
   }
 }
 
-const hasContent = (fields: string[]): boolean => fields.some((f) => trim(f) !== '');
+export const hasContent = (fields: string[]): boolean => fields.some((f) => trim(f) !== '');
 const timeName = (name: string): boolean => TIME_NAMES.some((n) => ieq(name, n));
 const counterName = (name: string): boolean => COUNTER_NAMES.some((n) => ieq(name, n));
 

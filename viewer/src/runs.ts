@@ -1,0 +1,364 @@
+// The files on the page: up to 4 runs of one kind, file 1 the reference.
+// Each run is read whole (analysis, build of every numeric column, the XY
+// marks, the figures' rows, the `info` cell); a view of them is the x
+// each row stands at, the traces it is drawn in, the lanes shown and the
+// scales every visible file shares.  Pure functions; the page and the
+// canvas take their numbers from here.
+
+import { LOG_MAX_COLUMNS, type PresetId } from './gen/tables.ts';
+import { type Analysis, type Data, type Err, analyse, build } from './reader/csv.ts';
+import { cellNum, cellOf, eachRow } from './reader/cells.ts';
+import { fieldsFind } from './reader/fields.ts';
+import { INFO_HEAD, INFO_KEYS, type Info, emptyInfo, infoClean, infoParse } from './reader/info.ts';
+import { ieq } from './reader/numbers.ts';
+import { presetGet, presetMatch, presetPicks } from './reader/presets.ts';
+import { type Mark, type MarkSet, TRACE_NONE, marksRead, traceOf } from './plot/marks.ts';
+import { type Window, WindowCache, gapMs, stats, windowRows } from './plot/view.ts';
+
+/** The most rows the viewer reads of one file. */
+export const VIEWER_MAX_ROWS = 1_000_000;
+/** The most files a comparison holds, the reference included. */
+export const MAX_FILES = 4;
+/** Set voltages further apart than this differ, V (LC_VOLT_APART). */
+export const VOLT_APART = Math.fround(0.1);
+
+export interface Run {
+  name: string; text: string; an: Analysis; data: Data; preset: PresetId; picks: number;
+  marks: Partial<Record<PresetId, MarkSet>>; info: Info; hasInfo: boolean;
+  setV: number; threshold: number; visible: boolean;
+  /** The time window's traces, gaps and statistics, kept while only the cursor moves. */
+  cache: WindowCache;
+}
+
+/** The kind two files must share to be compared: RUDDER AUTO's two presets are one kind. */
+export const kindOf = (p: PresetId): string => (p.startsWith('RUDDR') ? 'RUDDR' : p);
+
+/** A file's first `set (V)`, NaN without one. */
+function firstSet(text: string, an: Analysis): number {
+  const c = fieldsFind(an, 'set', true);
+  let v = NaN;
+  if (c < 0) return v;
+  eachRow(text, an, (_, cells) => {
+    v = cellNum(an, cellOf(cells, c));
+    return Number.isNaN(v);
+  });
+  return v;
+}
+
+/**
+ * The `info` cell of the first data row; an AUTOMATIC TEST's `meter` and
+ * `angle source` columns fill meter and angle where the cell has none, as
+ * log_fig_read() does.
+ */
+function readInfo(text: string, an: Analysis, preset: PresetId): { ok: boolean; info: Info } {
+  const c = fieldsFind(an, INFO_HEAD, false);
+  const cm = preset === 'ATEST' ? fieldsFind(an, 'meter', false) : -1;
+  const ca = preset === 'ATEST' ? fieldsFind(an, 'angle source', false) : -1;
+  let out = { ok: false, info: emptyInfo() };
+  let meter = '';
+  let angle = '';
+  eachRow(text, an, (row, cells) => {
+    if (row === 0 && c >= 0) out = infoParse(cellOf(cells, c));
+    if (meter === '' && cellOf(cells, cm) !== '') meter = infoClean(cellOf(cells, cm), INFO_KEYS.meter);
+    if (angle === '' && cellOf(cells, ca) !== '') angle = infoClean(cellOf(cells, ca), INFO_KEYS.angle);
+    return (cm >= 0 && meter === '') || (ca >= 0 && angle === '');
+  });
+  if (out.info.meter === '') out.info.meter = meter;
+  if (out.info.angle === '') out.info.angle = angle;
+  return out;
+}
+
+/** The kinds TABLE has figures for: LIMIT RUN, AUTOMATIC TEST, SERVO (log_fig_kind_ok()). */
+export const tableKind = (p: PresetId): boolean => p === 'LIMIT' || p === 'ATEST' || p === 'SERVO';
+
+/** Read one file: its analysis, every numeric column (the preset's first), marks, figures and info. */
+export function readRun(name: string, text: string): { err: Err; run: Run | null } {
+  const { err, an } = analyse(text, { maxRows: VIEWER_MAX_ROWS });
+  if (err !== 'OK') return { err, run: null };
+  const preset = presetMatch(an, name);
+  const picks = presetPicks(preset, an, LOG_MAX_COLUMNS);
+  const rest = an.columns.map((_, c) => c).filter((c) => !picks.includes(c));
+  const { err: berr, data } = build(text, an, [...picks, ...rest], LOG_MAX_COLUMNS);
+  if (data === null) return { err: berr, run: null };
+  const marks: Partial<Record<PresetId, MarkSet>> = {};
+  const ids: PresetId[] = preset === 'LIMIT' ? ['LIMIT'] : preset.startsWith('RUDDR') ? ['RUDDR_SEARCH', 'RUDDR_STEPS'] : [];
+  for (const id of ids) marks[id] = marksRead(text, an, id);
+  const info = readInfo(text, an, preset);
+  return {
+    err: 'OK',
+    run: {
+      name, text, an, data, preset, picks: picks.filter((c) => an.columns[c]!.numeric && c !== an.timeIndex).length,
+      marks, info: info.info, hasInfo: info.ok, setV: firstSet(text, an),
+      threshold: gapMs(data), visible: true, cache: new WindowCache(),
+    },
+  };
+}
+
+/** Why a run cannot join a comparison: null when it can. */
+export function joinRefusal(runs: readonly Run[], r: Run): 'FULL' | 'KIND' | null {
+  if (runs.length === 0) return null;
+  if (runs.length >= MAX_FILES) return 'FULL';
+  const k = kindOf(runs[0]!.preset);
+  return k === 'NONE' || kindOf(r.preset) !== k ? 'KIND' : null;
+}
+
+/** What a comparison marks on a file unlike the reference: another meter, angle source, set voltage. */
+export function differs(ref: Run, r: Run): ('METER' | 'ANGLE' | 'VOLT')[] {
+  const out: ('METER' | 'ANGLE' | 'VOLT')[] = [];
+  const a = ref.info;
+  const b = r.info;
+  if (a.meter !== '' && b.meter !== '' && a.meter !== b.meter) out.push('METER');
+  if (a.angle !== '' && b.angle !== '' && a.angle !== b.angle) out.push('ANGLE');
+  if (Number.isFinite(ref.setV) && Number.isFinite(r.setV) && Math.abs(Math.fround(ref.setV - r.setV)) > VOLT_APART) out.push('VOLT');
+  return out;
+}
+
+/** How the files are drawn: the view preset (a RUDDER AUTO tab) and a SERVO file's x axis. */
+export interface ViewMode { preset: PresetId; pulse: boolean }
+
+/** The view preset is an XY plot over its x column. */
+export const isXY = (m: ViewMode): boolean => presetGet(m.preset)?.plot === 'XY';
+/** A SERVO file's x axis may be the pulse (X AXIS). */
+export const canPulse = (p: PresetId): boolean => p === 'SERVO';
+
+/** A field of a run by its name, case folded; -1 without. */
+export const fieldOf = (r: Run, name: string): number => r.data.fields.findIndex((f) => ieq(f.name, name));
+
+/** The x column's name of a view, '' for time. */
+export function xName(m: ViewMode): string {
+  if (isXY(m)) return presetGet(m.preset)!.x;
+  return m.pulse ? 'pulse' : '';
+}
+
+/** One run's rows as a view draws them: x of each row, its trace (TRACE_NONE: not drawn), the traces' looks. */
+export interface Layout {
+  x: Float32Array; trace: Uint8Array; traces: { dashed: boolean; points: boolean; thin: boolean; breaks: boolean }[];
+  marks: Mark[]; warn: Uint8Array | null; tick: Uint8Array | null; time: boolean;
+}
+
+export const RISE = 0;
+export const FALL = 1;
+
+/** layoutOf(): where each row of a run stands in a view. */
+export function layoutOf(r: Run, m: ViewMode): Layout {
+  const n = r.data.count;
+  const trace = new Uint8Array(n);
+  if (isXY(m)) {
+    const mk = r.marks[m.preset];
+    const xi = fieldOf(r, presetGet(m.preset)!.x);
+    const x = xi >= 0 ? r.data.values[xi]! : new Float32Array(n).fill(NaN);
+    const warn = new Uint8Array(n);
+    const tick = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      const t = mk !== undefined ? traceOf(mk, i) : TRACE_NONE;
+      // A row whose x cell is empty is in no trace; the build repeats the cell before it.
+      trace[i] = t;
+      const raw = mk !== undefined && i < mk.row.length ? mk.row[i]! : 0;
+      warn[i] = raw & 0x10 ? 1 : 0;
+      tick[i] = raw & 0x20 ? 1 : 0;
+    }
+    return {
+      x, trace, traces: (mk?.traces ?? []).map((t) => ({ dashed: t.dashed, points: t.points, thin: false, breaks: false })),
+      marks: mk?.marks ?? [], warn, tick, time: false,
+    };
+  }
+  if (m.pulse && canPulse(r.preset)) {
+    const xi = fieldOf(r, 'pulse');
+    const x = xi >= 0 ? r.data.values[xi]! : new Float32Array(n).fill(NaN);
+    // segs_servo(): a row takes the direction of the last change of the pulse; rows before the first change are in none.
+    let dir = -1;
+    let last = NaN;
+    for (let i = 0; i < n; i++) {
+      const p = x[i]!;
+      if (Number.isFinite(p)) {
+        if (Number.isFinite(last) && p !== last) dir = p > last ? RISE : FALL;
+        last = p;
+      }
+      trace[i] = dir < 0 ? TRACE_NONE : dir;
+    }
+    return { x, trace, traces: [{ dashed: false, points: false, thin: false, breaks: true }, { dashed: false, points: false, thin: true, breaks: true }], marks: [], warn: null, tick: null, time: false };
+  }
+  return { x: r.data.time, trace, traces: [{ dashed: false, points: false, thin: false, breaks: false }], marks: [], warn: null, tick: null, time: true };
+}
+
+/** The x range of a layout's drawn rows; null without one. */
+export function drawnRange(l: Layout): [number, number] | null {
+  if (l.time) {
+    const n = l.x.length;
+    return n > 0 ? [l.x[0]!, l.x[n - 1]!] : null;
+  }
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let i = 0; i < l.x.length; i++) {
+    const v = l.x[i]!;
+    if (l.trace[i] === TRACE_NONE || !Number.isFinite(v)) continue;
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  return lo <= hi ? [lo, hi] : null;
+}
+
+/** settle() of log_graph_xy.c: a value alone 1 each way; padded 6% each way, never across zero. */
+export function settle(lo: number, hi: number, pad: boolean): { lo: number; hi: number } {
+  if (!(lo <= hi)) return { lo: 0, hi: 1 };
+  if (!(hi > lo)) return { lo: Math.fround(lo - 1), hi: Math.fround(hi + 1) };
+  if (!pad) return { lo, hi };
+  const p = Math.fround(Math.fround(hi - lo) * Math.fround(0.06));
+  return {
+    lo: lo >= 0 && Math.fround(lo - p) < 0 ? 0 : Math.fround(lo - p),
+    hi: hi <= 0 && Math.fround(hi + p) > 0 ? 0 : Math.fround(hi + p),
+  };
+}
+
+/** The x range of the view: the union of the visible files' drawn rows and, with one file open, its vertical marks. */
+export function xRange(runs: readonly Run[], lays: readonly Layout[]): Window {
+  let lo = Infinity;
+  let hi = -Infinity;
+  const single = runs.length === 1;
+  runs.forEach((r, k) => {
+    if (!r.visible) return;
+    const d = drawnRange(lays[k]!);
+    if (d !== null) {
+      lo = Math.min(lo, d[0]);
+      hi = Math.max(hi, d[1]);
+    }
+    if (single) for (const mk of lays[k]!.marks) if (!mk.level) { lo = Math.min(lo, mk.at); hi = Math.max(hi, mk.at); }
+  });
+  if (!(lo <= hi)) return { x0: 0, x1: 1 };
+  if (!(hi > lo)) return { x0: lo - 0.5, x1: lo + 0.5 };
+  return { x0: lo, x1: hi };
+}
+
+/** The matched range: the x every visible file covers; null when they do not overlap. */
+export function matchedRange(runs: readonly Run[], lays: readonly Layout[]): [number, number] | null {
+  let lo = -Infinity;
+  let hi = Infinity;
+  let n = 0;
+  runs.forEach((r, k) => {
+    if (!r.visible) return;
+    const d = drawnRange(lays[k]!);
+    if (d === null) {
+      lo = Infinity;
+      return;
+    }
+    lo = Math.max(lo, d[0]);
+    hi = Math.min(hi, d[1]);
+    n++;
+  });
+  return n > 0 && lo <= hi ? [lo, hi] : null;
+}
+
+/** The narrowest window: 8 rows of the reference at its median step in x, or the whole range when narrower. */
+export function minSpanOf(r: Run, l: Layout, full: Window): number {
+  const steps: number[] = [];
+  for (let i = 1; i < l.x.length && steps.length < 4096; i++) {
+    if (l.trace[i] === TRACE_NONE || l.trace[i] !== l.trace[i - 1]) continue;
+    const d = Math.abs(l.x[i]! - l.x[i - 1]!);
+    if (d > 0 && Number.isFinite(d)) steps.push(d);
+  }
+  steps.sort((a, b) => a - b);
+  const med = l.time ? r.data.medianDtS : steps[(steps.length - 1) >> 1] ?? 0;
+  const span = 7 * (med > 0 ? med : 1);
+  return Math.min(span, full.x1 - full.x0);
+}
+
+/** A lane's scale over every visible file: drawn rows only on an XY view, and with one file open its levels. */
+export function laneScale(runs: readonly Run[], lays: readonly Layout[], lane: string): { lo: number; hi: number } {
+  let lo = Infinity;
+  let hi = -Infinity;
+  const single = runs.length === 1;
+  runs.forEach((r, k) => {
+    if (!r.visible) return;
+    const f = fieldOf(r, lane);
+    if (f < 0) return;
+    const l = lays[k]!;
+    if (l.time) {
+      const fd = r.data.fields[f]!;
+      if (Number.isFinite(fd.min)) lo = Math.min(lo, fd.min);
+      if (Number.isFinite(fd.max)) hi = Math.max(hi, fd.max);
+    } else {
+      const v = r.data.values[f]!;
+      for (let i = 0; i < v.length; i++) {
+        const y = v[i]!;
+        if (l.trace[i] === TRACE_NONE || !Number.isFinite(y)) continue;
+        if (y < lo) lo = y;
+        if (y > hi) hi = y;
+      }
+    }
+    if (single) {
+      for (const mk of l.marks) {
+        if (mk.level && mk.column === r.data.fields[f]!.column) {
+          lo = Math.min(lo, mk.at);
+          hi = Math.max(hi, mk.at);
+        }
+      }
+    }
+  });
+  return settle(lo, hi, true);
+}
+
+/** The row of a layout nearest x among its drawn rows; -1 without one.  Time rows are sorted; XY rows are searched. */
+export function nearestRow(l: Layout, x: number): number {
+  if (l.time) {
+    const t = l.x;
+    if (t.length === 0) return -1;
+    let lo = 0;
+    let hi = t.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (t[mid]! < x) lo = mid + 1;
+      else hi = mid;
+    }
+    if (lo <= 0) return 0;
+    if (lo >= t.length) return t.length - 1;
+    return x - t[lo - 1]! <= t[lo]! - x ? lo - 1 : lo;
+  }
+  let best = -1;
+  let bd = Infinity;
+  for (let i = 0; i < l.x.length; i++) {
+    if (l.trace[i] === TRACE_NONE || !Number.isFinite(l.x[i]!)) continue;
+    const d = Math.abs(l.x[i]! - x);
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
+/** The next drawn row from i in direction dir (+1 or -1), i itself at an end; -1 without a drawn row. */
+export function stepRow(l: Layout, i: number, dir: number, count = 1): number {
+  let at = i;
+  for (let s = 0; s < count; s++) {
+    let j = at + dir;
+    while (j >= 0 && j < l.x.length && (l.trace[j] === TRACE_NONE || !Number.isFinite(l.x[j]!))) j += dir;
+    if (j < 0 || j >= l.x.length) break;
+    at = j;
+  }
+  return at;
+}
+
+/** The first drawn row; -1 without one. */
+export const firstRow = (l: Layout): number => stepRow(l, -1, 1);
+
+/** Minimum, maximum and mean of a lane's values over the drawn rows in the window, both ends included. */
+export function statsInView(l: Layout, values: Float32Array, w: Window): { min: number; max: number; mean: number; n: number } {
+  if (l.time) {
+    const rows = windowRows(l.x, w);
+    return rows === null ? { min: NaN, max: NaN, mean: NaN, n: 0 } : stats(values, rows[0], rows[1]);
+  }
+  let min = Infinity;
+  let max = -Infinity;
+  let sum = 0;
+  let n = 0;
+  for (let i = 0; i < l.x.length; i++) {
+    const x = l.x[i]!;
+    const v = values[i]!;
+    if (l.trace[i] === TRACE_NONE || !(x >= w.x0 && x <= w.x1) || Number.isNaN(v)) continue;
+    if (v < min) min = v;
+    if (v > max) max = v;
+    sum += v;
+    n++;
+  }
+  return n > 0 ? { min, max, mean: sum / n, n } : { min: NaN, max: NaN, mean: NaN, n: 0 };
+}

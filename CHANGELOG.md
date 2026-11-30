@@ -15,6 +15,17 @@ history is in git.
   rows are missing and a table of each column's value at the cursor and its
   minimum, maximum and mean in view. It reads up to 1,000,000 rows of up to
   26 columns ([viewer/README.md](viewer/README.md)).
+- The log viewer draws a LIMIT RUN and a RUDDER AUTO file over the pulse
+  (RUDDER AUTO's STEPS over the step) with the panel's traces and markers,
+  and a SERVO run against its pulse (X AXIS). It compares up to 4 files of
+  one kind: a colour, a line pattern and a number a file, a legend chip a
+  file that switches it off and on, one scale a lane over all files, the
+  matched range. TABLE lists the figures of LIMIT RUN, AUTOMATIC TEST and
+  SERVO files, each file's value and its difference to file 1, by the
+  panel's definitions; `viewer/test/figures.test.ts` holds them to the host
+  suite's `log_fig.json` to 5 significant digits. SAVE PNG writes the graph
+  as a PNG file 1280px wide. The size budget is 75kB at the first load and
+  100kB in all.
 - `tools/gen_log_presets.py` writes the log viewer's presets, word lists,
   ceilings and kind texts from the C sources; `--check` fails on a
   difference. The host test `log_figures` holds

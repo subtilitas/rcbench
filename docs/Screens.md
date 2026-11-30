@@ -4352,8 +4352,16 @@ column over the run's time, each lane on its own scale, with a cursor,
 zoom down to 8 rows and the gaps where rows are missing; any column can be
 switched on, and a table lists each column's value at the cursor and its
 minimum, maximum and mean in view. It reads up to 1,000,000 rows of up to
-26 columns. A LIMIT RUN and a RUDDER AUTO file are drawn over their row
-number ([viewer/README.md](../viewer/README.md)).
+26 columns. A LIMIT RUN and a RUDDER AUTO file are drawn over their pulse
+(RUDDER AUTO's STEPS over the step) with the panel's traces and markers,
+and a SERVO run can be drawn against its pulse (X AXIS). Up to 4 files of
+one kind compare as on the panel: a colour, a line pattern and a number a
+file, a legend chip a file that switches it off and on, one scale a lane
+over all files and the matched range under the x axis. TABLE holds the
+figures of LIMIT RUN, AUTOMATIC TEST and SERVO files, computed by the
+panel's definitions and held to the host suite's figures by the viewer's
+tests: each file's value and its difference to file 1. SAVE PNG writes the
+graph as a PNG file 1280px wide ([viewer/README.md](../viewer/README.md)).
 
 ## Files
 

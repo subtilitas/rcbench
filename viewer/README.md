@@ -1,11 +1,11 @@
 # rcbench log viewer
 
-This static page plots a run file of the bench on a computer. It is served
-at `/rcbench/logs/` on the repository's GitHub Pages site, beside the
-configurator at `/rcbench/` and the web flasher at `/rcbench/flash/`. The
-user picks a `.CSV` file or drops it on the page; the browser reads it and
-the page uploads nothing. The panel's own graph is LOGS
-([Screens](../docs/Screens.md#logs)).
+This static page plots a run file of the bench on a computer, or compares
+up to 4 run files of one kind. It is served at `/rcbench/logs/` on the
+repository's GitHub Pages site, beside the configurator at `/rcbench/` and
+the web flasher at `/rcbench/flash/`. The user picks `.CSV` files or drops
+them on the page; the browser reads them and the page uploads nothing. The
+panel's own graph is LOGS ([Screens](../docs/Screens.md#logs)).
 
 ## What it reads
 
@@ -34,8 +34,9 @@ The reader (`src/reader/`) is the panel's CSV reader (`shared/logfile`,
 | SUPPLY run | `set`, `limit`, `mode` | `SUPPLnnn` | `set`, `voltage`, `limit`, `current` |
 | MOTOR run | `rpm` and `throttle` | `MOTORnnn`, `ESCnnn` | `throttle`, `rpm`, `current`, `voltage` |
 | SERVO run | `pulse`, `angle`, `source` | `SERVOnnn`, `BENCHnnn` | `pulse`, `angle`, `current`, `voltage` |
-| LIMIT RUN | `search`, `side`, `pulse`, `state` | `LIMITnnn` | `pulse`, `current`, `angle`, over the row number |
-| RUDDER AUTO | `step`, `side`, `write`, `within` | `RUDDRnnn` | `pulse`, `current`, `measured`, over the row number |
+| LIMIT RUN | `search`, `side`, `pulse`, `state` | `LIMITnnn` | `current`, `angle`, over `pulse` |
+| RUDDER AUTO, SEARCH | `step`, `side`, `write`, `within` | `RUDDRnnn` | `current`, `measured`, over `pulse` |
+| RUDDER AUTO, STEPS | as SEARCH | as SEARCH | `measured`, `goal`, over `step` |
 | any other CSV file | - | - | the first 4 columns of numbers |
 
 On a time run a lane whose column the file leaves empty takes the INA3221
@@ -46,8 +47,10 @@ reads them from the C sources and writes `src/gen/tables.ts`: the presets
 and header signatures, the run names' prefixes, the time and counter
 names, the units after a space, the time units, the column groups, the
 reader's ceilings (26 columns, 1,024 bytes a row, 28 bytes a name, 12 a
-unit), the gap rule and the kind texts of `ui_text.def`. `--check` fails
-when the file differs; CI runs it in `ci.yml` and `pages.yml`.
+unit), the gap rule, the kind texts, marker words and RUDDER AUTO's tab
+names of `ui_text.def`, and the 4 file colours of a comparison from the
+panel's themes (`ui_theme.c`). `--check` fails when the file differs; CI
+runs it in `ci.yml` and `pages.yml`.
 
 The reader is held to the C reader figure for figure. The host test
 `log_figures` (`test/host/log_figures.c`) writes the C reader's analysis
@@ -67,17 +70,81 @@ test/host/build/log_figures --write viewer/test/reader-figures.json \
     test/host/fixtures viewer/test/cases
 ```
 
+## The XY graphs
+
+A LIMIT RUN and a RUDDER AUTO file are drawn as on the panel's graph
+(`shared/logfile/log_marks.c`, written again in `src/plot/marks.ts`):
+
+| File | x | Traces | Markers |
+| --- | --- | --- | --- |
+| LIMIT RUN | `pulse (us)` | one a `search` and `side`; search 1 solid, searches 2 and 3 dashed | CENTER at the first row's pulse; a side that bound: BOUND at its last BOUND row's pulse (red) and END POINT at that row's `end point (us)` (green); LAST POSITION at a side's outermost pulse where it is not its BOUND; FREE and THRESHOLD of a side as levels of `current` from CENTER to that side's end |
+| RUDDER AUTO, SEARCH | `pulse (us)` | the SEARCH rows, a new trace where the pulse turns back | CENTER at the first SEARCH row; END POINT at the STEP rows' `side (us)`, one a side; LAST POSITION where a trace ends short of it |
+| RUDDER AUTO, STEPS | `step` | the STEP rows, one a `side (us)`; the VERIFY rows as points | a row with `within` 0 in the warning colour, a tick under a row whose `write` is above 0 |
+
+A file of firmware 0.23.17, without the `kind` column, has its rows told
+apart by `write`: `S`, `V` or a count. The tabs SEARCH and STEPS switch a
+RUDDER AUTO file's picture. A SERVO run has X AXIS: TIME, or PULSE, where
+each row takes the direction of the pulse's last change; the rising rows
+are drawn as the file's line and the falling rows 1px wide and dimmed.
+
+## Comparing up to 4 files
+
+ADD FILE, or a drop while a file is open, adds files; OPEN FILE starts
+again. File 1 is the reference. Only files of the reference's kind join;
+a file of another kind, a fifth file, and a file the reader refuses are
+named in a note and left out. As on the panel (3.11.2 of the plan):
+
+| File | Colour (light, dark) | Line |
+| --- | --- | --- |
+| 1, the reference | `#0a121c`, `#e8f8ff` (UI_C_TEXT) | solid, 2px |
+| 2 | `#c47a00`, `#ffbe1a` (UI_C_VOLT) | dashed, 8 on 4 off, 1.5px |
+| 3 | `#0084ba`, `#00d0ff` (UI_C_POWER) | dotted, 2 on 3 off, 1.5px |
+| 4 | `#d0184e`, `#ff2470` (UI_C_CURR) | dash-dot, 8, 3, 2, 3, 1.5px |
+
+- **Legend.** A chip a file: its number, a sample of its line, the servo's
+  name and the run's note from the `info` cell (`MG90S greased`) or the
+  file's name, then the file's name and the first lane's value at the
+  cursor. A tap switches the file off and on; a file that is off is dim
+  and leaves the scales. × removes it; with file 1 removed, file 2 is the
+  reference. A chip names the conditions unlike file 1's: another meter,
+  another angle source, a first `set (V)` more than 0.1V apart.
+- **Scales.** Each lane has one scale over every file shown. The x range is
+  the union of the files' ranges; the matched range, the part every file
+  covers, is a bar under the x axis with its figures. Time runs are
+  aligned at their first rows.
+- **Markers** are drawn for one file only.
+- **GRAPH | TABLE.** LIMIT RUN, AUTOMATIC TEST and SERVO files have a
+  TABLE: one column a file, first the conditions any file's `info` cell
+  names (NAME, NOTE, DATE, FIRMWARE, SERVO, METER, ANGLE SOURCE), then the
+  kind's figures. Columns 2 to 4 hold the value and its difference to file
+  1: `0.056A  -4%` for a figure compared in %, `+100us` for another. A
+  figure a file cannot give is `--`. The table judges nothing.
+
+The figures are the panel's (`shared/logfile/log_fig.c` and
+`log_fig_kinds.c`, written again in `src/figures/`): row values as 32-bit
+floats, sums as doubles, each figure's rows, bins of 10us over the matched
+range, the noise about a 5-row moving mean, the reversal peak within 0.2s,
+a least-squares line, the steps of an AUTOMATIC TEST matched by `test`
+and set voltage within 0.05V. `test/figures/log_fig.json` is the host
+suite's output (`test_log_fig`) for 6 fixtures; `test/figures.test.ts`
+compares every figure to 5 significant digits and fails when the host
+suite's own copy of the JSON differs from the viewer's. The table's code
+is loaded when TABLE is first shown.
+
 ## The page
 
 | Part | Shows |
 | --- | --- |
-| Open | OPEN FILE, a button the keyboard reaches (Enter or Space), and the drop area; a file dropped anywhere on the page opens too; of two files opened in quick succession the later one is shown, whichever read ends first |
-| Summary | file, rows, duration, rate (median interval) and the kind: `MOTOR042_kv1200.CSV   40 ROWS   4.07s   18.9Hz   MOTOR RUN` |
-| Notes | the rows past the cap, a cut last row, rows with another cell count, rows over 1,024 bytes, cells that are no number, both decimal forms in one file, a time column that runs backwards |
-| Keys | `<` and `>` move the cursor one row; `-` and `+` show twice and half the time around the cursor; FIT shows the whole run; the cursor's row and time |
-| Graph | one lane a column, 132px high (96px below 600px width), on the run's time axis in s, or the row number when the file has no time column |
-| Columns | a box a column of numbers; a lane comes and goes with its box |
-| Cursor table | each lane's value at the cursor and its minimum, maximum and mean over the rows from the window's start to its end, both included |
+| Open | OPEN FILE and ADD FILE, buttons the keyboard reaches (Enter or Space), and the drop area; files dropped anywhere on the page open too, or join the comparison while a file is open; of two opens in quick succession the later one is shown, whichever read ends first |
+| Summary | file, rows, duration, rate (median interval) and the kind: `MOTOR042_kv1200.CSV   40 ROWS   4.07s   18.9Hz   MOTOR RUN`; with more files `LIMIT003.CSV   3 FILES   LIMIT RUN` |
+| Notes | the files not added and why; for file 1 the rows past the cap, a cut last row, rows with another cell count, rows over 1,024 bytes, cells that are no number, both decimal forms in one file, a time column that runs backwards |
+| Legend | a chip a file |
+| Tabs | GRAPH and TABLE; SEARCH and STEPS on RUDDER AUTO; X AXIS TIME and PULSE on a SERVO run |
+| Keys | `<` and `>` move the cursor one row (on an XY graph one drawn row); `-` and `+` show twice and half the range around the cursor; FIT shows the whole range; SAVE PNG; the cursor's row and x |
+| Graph | one lane a column, 132px high (96px below 600px width), over the run's time in s, the row number when the file has no time column, or the x column of an XY graph |
+| Columns | a box a column of numbers of file 1; a lane comes and goes with its box |
+| Cursor table | each lane's value at the cursor and its minimum, maximum and mean over the rows from the window's start to its end, both included, a line a lane and a file |
+| TABLE | the figures, see above |
 
 The graph:
 
@@ -90,11 +157,18 @@ The graph:
 - A pixel column with many rows draws their minimum to maximum, so a
   spike of one row stays visible at any zoom.
 - The cursor is a line through every lane, with a dot on each trace and the
-  value in each lane's title, as `0.50A`, `1500us`, `38.5°`.
-- The zoom stops at 8 rows (7 median intervals) and at the whole run.
-- The traces, gaps and statistics of a window are computed once for its
-  run, range, width and lanes; a cursor move redraws from them, at most once
-  an animation frame.
+  value in each lane's title, as `0.50A`, `1500us`, `38.5°`. The cursor
+  stands on a row of file 1; each other file shows its row nearest the
+  cursor's x.
+- The zoom stops at 8 rows (7 median intervals of file 1, in time or in
+  x) and at the whole range.
+- SAVE PNG writes the graph as it stands, 1280px wide, on the page's theme:
+  the summary and a line a file above it (number, line sample, name,
+  file), then the lanes with 132px each. One file: `LIMIT003.png`; more:
+  `LIMIT003-compare.png`.
+- The traces, gaps and statistics of a time window are computed once for
+  each file's run, range, width and lanes; a cursor move redraws from them,
+  at most once an animation frame.
 
 | Input | Does |
 | --- | --- |
@@ -116,14 +190,15 @@ python3 ../tools/gen_log_presets.py --check
 npm run typecheck   # tsc --noEmit
 npm test            # unit tests, the reader against the C reader's figures
 npm run build       # writes dist/
-npm run size        # initial load at most 60kB, dist/ at most 80kB
+npm run size        # initial load at most 75kB, dist/ at most 100kB
 npx playwright install chromium
-npm run e2e         # browser test at 1280px in English, 360px in German
+npm run e2e         # browser tests at 1280px in English, 360px in German
 npm run dev         # http://localhost:5173/rcbench/logs/
 ```
 
-The page has no runtime dependency. The build measures 42.4kB at the first
-load and in all.
+The page has no runtime dependency. The build measures 69.9kB at the first
+load and 87.2kB in all; 17.4kB of it, TABLE and the figures, loads when
+TABLE is first shown.
 
 ## Language
 
@@ -140,6 +215,10 @@ stores nothing.
 - A file of more than 26 columns is refused, as on the panel.
 - The page reads while the browser waits: a large file holds the page until
   it is read.
-- A LIMIT RUN and a RUDDER AUTO file are drawn over their row number, not
-  over the pulse as on the panel; there are no markers, strips or
-  comparison of files.
+- A time run's strips and step lines (phase, CC, model, AUTOMATIC TEST
+  steps) are not drawn.
+- TABLE takes a file's first 4,096 rows and an AUTOMATIC TEST's first 16
+  steps, as the panel (LOG_FIG_ROWS, LOG_FIG_STEPS); an XY graph takes a
+  file's first 2,048 rows (LOG_MARKS_ROWS).
+- The markers of a comparison's files are not drawn; TABLE lists each
+  file's bound pulses and end points.

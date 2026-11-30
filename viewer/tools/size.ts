@@ -8,8 +8,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const INITIAL_BUDGET = 60_000;
-export const TOTAL_BUDGET = 80_000;
+export const INITIAL_BUDGET = 75_000;
+export const TOTAL_BUDGET = 100_000;
 const BASE = '/rcbench/logs/';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
