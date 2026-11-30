@@ -27,7 +27,7 @@
  */
 static bool listed(const log_viewer_file_t *e, int f)
 {
-    if (e->is_dir || lc_family(log_preset_by_name(e->name)) != lc_family(s.preset)
+    if (e->is_dir || !log_preset_name_fits(e->name, lc_family(s.preset))
         || strcmp(e->name, s.name) == 0) {
         return false;
     }

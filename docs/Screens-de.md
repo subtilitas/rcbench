@@ -4354,7 +4354,9 @@ Zeilen von 56px, 7 auf einmal, durch Ziehen verschoben:
 - NEUERE DATEIEN, wenn der Ordner vor dieser Seite eine Seite von 48
   Einträgen hat;
 - die Dateien der Seite, deren Name die Art der Referenz nennt (LIMITnnn,
-  RUDDRnnn, ATESTnnn, SERVOnnn, MOTORnnn oder ESCnnn, SUPPLnnn, BENCHnnn),
+  RUDDRnnn, ATESTnnn, SERVOnnn oder BENCHnnn, MOTORnnn oder ESCnnn,
+  SUPPLnnn oder BENCHnnn; ein BENCHnnn von Firmware 0.21.0 und älter ist
+  ein SERVO- oder ein SUPPLY-Lauf, was sein Kopf beim Laden unterscheidet),
   neueste zuerst, jede mit ihrem Datum; die Referenz und eine Datei einer
   anderen Zeile stehen nicht darin;
 - ÄLTERE DATEIEN, wenn eine Seite folgt.

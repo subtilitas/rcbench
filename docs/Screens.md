@@ -4013,7 +4013,9 @@ of 720px with rows of 56px, 7 at a time, scrolled by a drag:
 - NONE, which empties the row;
 - NEWER FILES, when the folder holds a page of 48 entries before this one;
 - the files of the page whose name names the reference's kind (LIMITnnn,
-  RUDDRnnn, ATESTnnn, SERVOnnn, MOTORnnn or ESCnnn, SUPPLnnn, BENCHnnn),
+  RUDDRnnn, ATESTnnn, SERVOnnn or BENCHnnn, MOTORnnn or ESCnnn, SUPPLnnn
+  or BENCHnnn; a BENCHnnn of firmware 0.21.0 and older is a SERVO or a
+  SUPPLY run, which its header tells apart when it loads),
   newest first, each with its date; the reference and a file in another
   row are not listed;
 - OLDER FILES, when a page follows.

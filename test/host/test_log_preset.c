@@ -508,6 +508,20 @@ TEST_CASE(log_fields_find_folds_case_and_skips_what_it_must)
     CHECK_EQ(log_fields_find(&g_an, NULL, false), -1);
 }
 
+/* A name fits the preset it names; BENCHnnn of firmware 0.21.0 and older
+ * also fits a SUPPLY run, which its header tells apart; a report fits
+ * none. */
+TEST_CASE(a_name_fits_its_preset_and_bench_fits_supply)
+{
+    CHECK(log_preset_name_fits("SUPPL010.CSV", LOG_PRESET_SUPPL));
+    CHECK(log_preset_name_fits("BENCH001.CSV", LOG_PRESET_SUPPL));
+    CHECK(log_preset_name_fits("BENCH001.CSV", LOG_PRESET_SERVO));
+    CHECK(!log_preset_name_fits("BENCH001.CSV", LOG_PRESET_LIMIT));
+    CHECK(!log_preset_name_fits("LIMIT007.CSV", LOG_PRESET_SUPPL));
+    CHECK(!log_preset_name_fits("SUPPL010.TXT", LOG_PRESET_SUPPL));
+    CHECK(!log_preset_name_fits(NULL, LOG_PRESET_SUPPL));
+}
+
 int main(void)
 {
     RUN(each_kind_is_matched_by_its_header_alone);
@@ -525,5 +539,6 @@ int main(void)
     RUN(a_foreign_csv_matches_no_preset);
     RUN(every_preset_has_a_picture_and_none_has_none);
     RUN(log_fields_find_folds_case_and_skips_what_it_must);
+    RUN(a_name_fits_its_preset_and_bench_fits_supply);
     return test_summary("log_preset");
 }

@@ -106,6 +106,18 @@ log_preset_id_t log_preset_by_header(const log_analysis_t *an);
 log_preset_id_t log_preset_by_name(const char *name);
 
 /**
+ * @brief Whether a run log of @p name may be a run of preset @p id by its
+ *        name: the preset its prefix names (log_preset_by_name()), and for
+ *        BENCHnnn of firmware 0.21.0 and older also a SUPPLY run, which its
+ *        header tells apart.
+ * @param name  The file's name.
+ * @param id    The preset.
+ * @return true when the name allows it; false for a report and a name
+ *         that is no run log.
+ */
+bool log_preset_name_fits(const char *name, log_preset_id_t id);
+
+/**
  * @brief The preset of a file: by its header, else by its name; a bench
  *        header of firmware 0.21.0 and older with a name no preset knows is
  *        a MOTOR run.

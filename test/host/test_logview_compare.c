@@ -74,6 +74,7 @@ static char g_milli[8192];
 static char g_steep[4096];
 static char g_set73[8192];
 static char g_set72[8192];
+static char g_bench[8192];
 static char g_bad[8192];
 
 /** @brief Put @p name on the card. */
@@ -324,6 +325,8 @@ static void make_card(void)
     card_add("SUPPL024.CSV", g_set73);
     suppl(g_set72, sizeof(g_set72), 0.0, 40, 7.20, 0.4);
     card_add("SUPPL026.CSV", g_set72);
+    suppl(g_bench, sizeof(g_bench), 0.0, 40, 7.40, 0.5);
+    card_add("BENCH001.CSV", g_bench);
     suppl(g_bad, sizeof(g_bad), 0.0, 40, 7.40, 0.7);
     {
         /* One current cell that does not read: row 3's. */
@@ -400,6 +403,14 @@ static bool choose(int f, const char *name)
     }
     tap_pick(r);
     return strcmp(log_compare_name(f), name) == 0;
+}
+
+/** @brief The card, @p name opened on its graph, COMPARE's panel open. */
+static void start(const char *name)
+{
+    make_card();
+    open_name(name);
+    open_panel();
 }
 
 /** @brief DONE. */
@@ -491,9 +502,7 @@ TEST_CASE(one_file_is_the_graph_as_it_was)
  * them, the default quantity is current. */
 TEST_CASE(two_three_and_four_files_share_one_scale)
 {
-    make_card();
-    open_name("LIMIT001.CSV");
-    open_panel();
+    start("LIMIT001.CSV");
     REQUIRE(choose(1, "LIMIT002.CSV"));
     CHECK_EQ(log_compare_files(), 2);
     REQUIRE(choose(2, "LIMIT003.CSV"));
@@ -524,9 +533,7 @@ TEST_CASE(two_three_and_four_files_share_one_scale)
  * second tap brings it back.  The scale stays. */
 TEST_CASE(a_chip_switches_its_file_off_and_on)
 {
-    make_card();
-    open_name("LIMIT001.CSV");
-    open_panel();
+    start("LIMIT001.CSV");
     REQUIRE(choose(1, "LIMIT002.CSV"));
     done();
     const int top = log_compare_y_px(0.15f);
@@ -551,9 +558,7 @@ TEST_CASE(a_chip_switches_its_file_off_and_on)
  * in the columns its pattern draws and in none of the others. */
 TEST_CASE(a_line_is_drawn_in_its_pattern)
 {
-    make_card();
-    open_name("LIMIT001.CSV");
-    open_panel();
+    start("LIMIT001.CSV");
     REQUIRE(choose(1, "LIMIT002.CSV"));
     done();
     /* The cursor and the numbers off the stretch: the cursor on 1500us. */
@@ -575,9 +580,7 @@ TEST_CASE(a_line_is_drawn_in_its_pattern)
 /* QUANTITY steps from current to angle and back; the scale follows. */
 TEST_CASE(quantity_steps_through_the_columns)
 {
-    make_card();
-    open_name("LIMIT001.CSV");
-    open_panel();
+    start("LIMIT001.CSV");
     REQUIRE(choose(1, "LIMIT002.CSV"));
     done();
     const log_data_t *d = log_viewer_data();
@@ -597,9 +600,7 @@ TEST_CASE(quantity_steps_through_the_columns)
  * whose pulses do not meet. */
 TEST_CASE(the_matched_range_is_what_every_file_covers)
 {
-    make_card();
-    open_name("LIMIT001.CSV");
-    open_panel();
+    start("LIMIT001.CSV");
     REQUIRE(choose(1, "LIMIT002.CSV"));
     REQUIRE(choose(2, "LIMIT003.CSV"));
     done();
@@ -627,9 +628,7 @@ TEST_CASE(the_matched_range_is_what_every_file_covers)
  * cell or without a meter is not. */
 TEST_CASE(files_with_and_without_the_info_cell)
 {
-    make_card();
-    open_name("LIMIT001.CSV");
-    open_panel();
+    start("LIMIT001.CSV");
     REQUIRE(choose(1, "LIMIT002.CSV"));
     REQUIRE(choose(2, "LIMIT003.CSV"));
     REQUIRE(choose(3, "LIMIT004.CSV"));
@@ -685,9 +684,7 @@ TEST_CASE(time_files_align_at_their_first_rows)
 TEST_CASE(a_time_file_without_a_time_column_runs_over_its_rows)
 {
     char got[96];
-    make_card();
-    open_name("SUPPL020.CSV");
-    open_panel();
+    start("SUPPL020.CSV");
     REQUIRE(choose(1, "SUPPL021.CSV"));
     done();
     REQUIRE(log_compare_cursor_line(got, sizeof(got)));
@@ -708,9 +705,7 @@ TEST_CASE(a_time_file_without_a_time_column_runs_over_its_rows)
  * in whole milliseconds: the reference's line runs on across it. */
 TEST_CASE(a_step_of_the_threshold_does_not_break_a_line)
 {
-    make_card();
-    open_name("SUPPL022.CSV");
-    open_panel();
+    start("SUPPL022.CSV");
     REQUIRE(choose(1, "SUPPL011.CSV"));
     done();
     int drawn = 0;
@@ -726,9 +721,7 @@ TEST_CASE(a_step_of_the_threshold_does_not_break_a_line)
  * file's graph. */
 TEST_CASE(a_steep_step_is_drawn_as_a_line)
 {
-    make_card();
-    open_name("SUPPL023.CSV");
-    open_panel();
+    start("SUPPL023.CSV");
     REQUIRE(choose(1, "SUPPL011.CSV"));
     done();
     const int x0 = log_compare_x_px(4.5f);
@@ -749,9 +742,7 @@ TEST_CASE(a_steep_step_is_drawn_as_a_line)
  * 0.1000004V); 7.30V and 7.60V are marked. */
 TEST_CASE(set_voltages_0v1_apart_are_not_marked)
 {
-    make_card();
-    open_name("SUPPL024.CSV");
-    open_panel();
+    start("SUPPL024.CSV");
     REQUIRE(choose(1, "SUPPL026.CSV"));
     CHECK_EQ(log_compare_differ(1), 0u);
     REQUIRE(choose(2, "SUPPL011.CSV"));
@@ -763,9 +754,7 @@ TEST_CASE(set_voltages_0v1_apart_are_not_marked)
 TEST_CASE(unreadable_cells_stay_shown_and_name_their_file)
 {
     char got[96];
-    make_card();
-    open_name("SUPPL010.CSV");
-    open_panel();
+    start("SUPPL010.CSV");
     REQUIRE(choose(1, "SUPPL025.CSV"));
     done();
     REQUIRE(log_compare_unreadable_line(got, sizeof(got)));
@@ -784,9 +773,7 @@ TEST_CASE(unreadable_cells_stay_shown_and_name_their_file)
  * back. */
 TEST_CASE(table_shows_the_compared_files_in_their_rows_columns)
 {
-    make_card();
-    open_name("LIMIT001.CSV");
-    open_panel();
+    start("LIMIT001.CSV");
     REQUIRE(choose(2, "LIMIT003.CSV"));
     done();
     REQUIRE(log_compare_files() == 2);
@@ -810,14 +797,22 @@ TEST_CASE(table_shows_the_compared_files_in_their_rows_columns)
     CHECK_EQ(log_compare_files(), 2);
 }
 
+/* A supply run of firmware 0.21.0 and older is named BENCHnnn: COMPARE
+ * lists it beside SUPPLnnn files, and its header makes it a supply run. */
+TEST_CASE(a_bench_named_supply_run_is_listed_and_compared)
+{
+    start("SUPPL010.CSV");
+    REQUIRE(choose(1, "BENCH001.CSV"));
+    done();
+    CHECK_EQ(log_compare_files(), 2);
+}
+
 /* A column of the reference's name in other units is refused: mA and A
  * do not share a scale. */
 TEST_CASE(a_file_in_other_units_is_refused)
 {
     char msg[160];
-    make_card();
-    open_name("LIMIT001.CSV");
-    open_panel();
+    start("LIMIT001.CSV");
     CHECK(!choose(1, "LIMIT014.CSV"));
     CHECK_STR_EQ(log_compare_name(1), "");
     CHECK_STR_EQ(log_compare_message(msg, sizeof(msg)),
@@ -868,9 +863,7 @@ TEST_CASE(the_49th_file_is_on_the_lists_second_page)
 TEST_CASE(a_file_of_another_kind_is_refused)
 {
     char msg[160];
-    make_card();
-    open_name("LIMIT001.CSV");
-    open_panel();
+    start("LIMIT001.CSV");
     REQUIRE(choose(1, "LIMIT002.CSV"));
     tap(LV_CMP_ROW_CX, LV_CMP_ROW_CY(2));
     draw();
@@ -892,9 +885,7 @@ TEST_CASE(a_file_of_another_kind_is_refused)
 TEST_CASE(the_fourth_files_allocation_is_refused)
 {
     char msg[160];
-    make_card();
-    open_name("LIMIT001.CSV");
-    open_panel();
+    start("LIMIT001.CSV");
     REQUIRE(choose(1, "LIMIT002.CSV"));
     REQUIRE(choose(2, "LIMIT003.CSV"));
     log_set_allocator(refuse, free);
@@ -917,9 +908,7 @@ TEST_CASE(the_fourth_files_allocation_is_refused)
  * the list no longer offers it; DELETE on LOGS' list empties its slot. */
 TEST_CASE(a_compared_file_deleted_while_shown)
 {
-    make_card();
-    open_name("LIMIT001.CSV");
-    open_panel();
+    start("LIMIT001.CSV");
     REQUIRE(choose(1, "LIMIT002.CSV"));
     REQUIRE(choose(2, "LIMIT003.CSV"));
     done();
@@ -973,9 +962,7 @@ TEST_CASE(deleting_a_compared_file_empties_its_slot)
  * graph for the list. */
 TEST_CASE(the_home_tag_closes_the_list_then_the_panel)
 {
-    make_card();
-    open_name("LIMIT001.CSV");
-    open_panel();
+    start("LIMIT001.CSV");
     tap(LV_CMP_ROW_CX, LV_CMP_ROW_CY(1));
     REQUIRE(log_compare_picking() == 1);
     CHECK(screen()->back());
@@ -1006,9 +993,7 @@ TEST_CASE(the_home_tag_closes_the_list_then_the_panel)
  * each file's value at the cursor is its row's at the nearest pulse. */
 TEST_CASE(the_cursor_reads_each_file_at_its_x)
 {
-    make_card();
-    open_name("LIMIT001.CSV");
-    open_panel();
+    start("LIMIT001.CSV");
     REQUIRE(choose(1, "LIMIT002.CSV"));
     done();
     tap(log_compare_x_px(1300.0f), LV_PV_CY);
@@ -1035,9 +1020,7 @@ TEST_CASE(the_cursor_reads_each_file_at_its_x)
  * the picture's columns. */
 TEST_CASE(rudder_autos_other_picture_keeps_the_comparison)
 {
-    make_card();
-    open_name("RUDDR012.CSV");
-    open_panel();
+    start("RUDDR012.CSV");
     REQUIRE(choose(1, "RUDDR013.CSV"));
     /* Row 4 takes no tap: the tabs stand where its chip would. */
     tap(LV_CMP_ROW_CX, LV_CMP_ROW_CY(3));
@@ -1060,9 +1043,7 @@ TEST_CASE(rudder_autos_other_picture_keeps_the_comparison)
  * switches nothing. */
 TEST_CASE(a_press_held_across_a_tab_change_is_cancelled)
 {
-    make_card();
-    open_name("RUDDR012.CSV");
-    open_panel();
+    start("RUDDR012.CSV");
     REQUIRE(choose(1, "RUDDR013.CSV"));
     done();
     send_id(TOUCH_EVENT_DOWN, 1, LV_GR_CHIP_CX(1), LV_GR_CHIP_CY);
@@ -1087,9 +1068,7 @@ TEST_CASE(a_press_held_across_a_tab_change_is_cancelled)
  * TABLE and back presses nothing when it lifts. */
 TEST_CASE(a_press_held_across_graph_and_table_is_cancelled)
 {
-    make_card();
-    open_name("LIMIT001.CSV");
-    open_panel();
+    start("LIMIT001.CSV");
     REQUIRE(choose(1, "LIMIT002.CSV"));
     done();
     REQUIRE(log_table_tabs());
@@ -1117,9 +1096,7 @@ TEST_CASE(a_press_held_across_graph_and_table_is_cancelled)
 /* Opening another file ends the comparison. */
 TEST_CASE(another_file_ends_the_comparison)
 {
-    make_card();
-    open_name("LIMIT001.CSV");
-    open_panel();
+    start("LIMIT001.CSV");
     REQUIRE(choose(1, "LIMIT002.CSV"));
     done();
     REQUIRE(log_compare_files() == 2);
@@ -1132,9 +1109,7 @@ TEST_CASE(another_file_ends_the_comparison)
 /* A steady frame draws nothing; a cursor step repaints the whole view. */
 TEST_CASE(a_steady_frame_draws_nothing)
 {
-    make_card();
-    open_name("LIMIT001.CSV");
-    open_panel();
+    start("LIMIT001.CSV");
     REQUIRE(choose(1, "LIMIT002.CSV"));
     REQUIRE(choose(2, "LIMIT003.CSV"));
     REQUIRE(choose(3, "LIMIT004.CSV"));
@@ -1157,9 +1132,7 @@ TEST_CASE(a_steady_frame_draws_nothing)
 TEST_CASE(the_comparison_speaks_german)
 {
     char got[160];
-    make_card();
-    open_name("LIMIT001.CSV");
-    open_panel();
+    start("LIMIT001.CSV");
     REQUIRE(choose(1, "LIMIT002.CSV"));
     done();
     ui_text_set_language(UI_LANG_DE);
@@ -1185,6 +1158,7 @@ int main(void)
     RUN(a_file_in_other_units_is_refused);
     RUN(a_steep_step_is_drawn_as_a_line);
     RUN(set_voltages_0v1_apart_are_not_marked);
+    RUN(a_bench_named_supply_run_is_listed_and_compared);
     RUN(table_shows_the_compared_files_in_their_rows_columns);
     RUN(unreadable_cells_stay_shown_and_name_their_file);
     RUN(the_49th_file_is_on_the_lists_second_page);
