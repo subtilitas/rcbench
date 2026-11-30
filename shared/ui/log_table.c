@@ -198,6 +198,33 @@ static bool same_files(const char *const *names, int n)
     return true;
 }
 
+/**
+ * @brief Move the table's values from its files to their columns: file
+ *        k to column @p col[k], an empty column holding none.
+ * @param col     Each file's column, rising.
+ * @param filled  The files.
+ * @param n       The columns.
+ */
+static void spread(const int *col, int filled, int n)
+{
+    for (int i = 0; i < lt.fig.n_lines; ++i) {
+        log_fig_line_t *l = &lt.fig.line[i];
+        for (int k = filled - 1; k >= 0; --k) {
+            l->ok[col[k]] = l->ok[k];
+            l->v[col[k]] = l->v[k];
+        }
+        for (int f = 0, k = 0; f < n; ++f) {
+            if (k < filled && col[k] == f) {
+                ++k;
+            } else {
+                l->ok[f] = false;
+                l->v[f] = 0.0f;
+            }
+        }
+    }
+    lt.fig.n_files = n;
+}
+
 /** @brief Read the files and their figures, when the table is stale or
  *         the files shown changed. */
 static void build(void)
@@ -207,19 +234,28 @@ static void build(void)
     if (lt.built && same_files(names, n)) {
         return;
     }
+    /* Only the filled columns enter the figures and the matched range;
+     * col[k] is the column of the table's file k. */
     const log_fig_run_t *runs[LOG_FIG_FILES];
+    int col[LOG_FIG_FILES];
+    int filled = 0;
     for (int f = 0; f < n; ++f) {
         snprintf(lt.name[f], sizeof(lt.name[f]), "%s", names[f]);
         read_run(names[f], &lt.run[f]);
-        runs[f] = &lt.run[f];
+        if (names[f][0] != '\0') {
+            col[filled] = f;
+            runs[filled++] = &lt.run[f];
+        }
     }
     for (int f = n; f < LOG_FIG_FILES; ++f) {
         log_fig_free(&lt.run[f]);
         lt.name[f][0] = '\0';
     }
     lt.n_files = n;
-    if (!log_fig_table(runs, n, &lt.fig)) {
+    if (!log_fig_table(runs, filled, &lt.fig)) {
         memset(&lt.fig, 0, sizeof(lt.fig));
+    } else {
+        spread(col, filled, n);
     }
     lt.n_cond = 0;
     for (int k = 0; k < COND_COUNT; ++k) {
@@ -451,8 +487,8 @@ static bool cell_parts(int line, int f, char *val, char *diff, size_t n)
     val[0] = '\0';
     diff[0] = '\0';
     if (!lt_shown() || line < 0 || line >= lines() || f < 0
-        || f >= lt.n_files || f >= LOG_FIG_FILES) {
-        return false;
+        || f >= lt.n_files || f >= LOG_FIG_FILES || lt.name[f][0] == '\0') {
+        return false;  /* past the table, or a comparison's empty row */
     }
     if (line < lt.n_cond) {
         snprintf(val, n, "%s", cond_of(f, lt.cond[line]));

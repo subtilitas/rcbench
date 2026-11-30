@@ -4437,7 +4437,9 @@ Mit einer Datei in Zeile 2, 3 oder 4 wird die Grafik zum Vergleich:
   Spalten seines Bildes.
 - GRAFIK | TABELLE bleiben neben einem Vergleich: TABELLE zeigt die
   Kennzahlen seiner Dateien, jede in der Spalte ihrer Zeile, eine Spalte
-  leer für eine leere Zeile.
+  leer für eine leere Zeile; eine leere Zeile zählt nicht zum gemeinsamen
+  Bereich. Ein SERVO-Lauf über seinem Puls vergleicht mit den SERVO-Läufen
+  des Ordners.
 - Eine andere Datei zu öffnen beendet den Vergleich. Eine verglichene
   Datei, die von der Karte gelöscht wird, während sie zu sehen ist, bleibt
   aus dem Speicher gezeichnet, und die Liste bietet sie nicht an; LÖSCHEN

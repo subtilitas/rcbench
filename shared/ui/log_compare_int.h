@@ -239,9 +239,10 @@ void lc_clear(void);
 
 /**
  * @brief The preset a file of @p id compares with: RUDDR's two pictures
- *        are one file.
+ *        are one file, and a SERVO run over its pulse is a SERVO run.
  * @param id  The preset.
- * @return the preset, RUDDR's SEARCH for both of RUDDR's.
+ * @return the preset, RUDDR's SEARCH for both of RUDDR's, SERVO for both
+ *         of SERVO's.
  */
 log_preset_id_t lc_family(log_preset_id_t id);
 

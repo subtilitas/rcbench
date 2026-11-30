@@ -38,15 +38,12 @@ static const ui_color_id_t k_color[LC_FILES] = {
 
 /* ------------------------------------------------------------ the slots */
 
-/**
- * @brief The preset a file of @p id compares with: RUDDR's two pictures
- *        are one file.
- * @param id  The preset.
- * @return the preset, RUDDR's SEARCH for both of RUDDR's.
- */
 log_preset_id_t lc_family(log_preset_id_t id)
 {
-    return (id == LOG_PRESET_RUDDR_STEPS) ? LOG_PRESET_RUDDR_SEARCH : id;
+    if (id == LOG_PRESET_RUDDR_STEPS) {
+        return LOG_PRESET_RUDDR_SEARCH;
+    }
+    return (id == LOG_PRESET_SERVO_PULSE) ? LOG_PRESET_SERVO : id;
 }
 
 /** @brief Whether the graph is an XY plot. */

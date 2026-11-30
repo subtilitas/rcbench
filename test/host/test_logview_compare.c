@@ -797,6 +797,13 @@ TEST_CASE(table_shows_the_compared_files_in_their_rows_columns)
     const log_fig_table_t *ft = log_table_figures();
     REQUIRE(ft != NULL);
     CHECK_EQ(ft->n_files, 3);
+    /* The empty row 2 takes no part in the range or the figures. */
+    CHECK(ft->matched);
+    char cell[48];
+    CHECK_STR_EQ(log_table_cell(log_table_lines() - 1, 1, cell, sizeof(cell)),
+                 "");
+    CHECK(log_table_cell(log_table_lines() - 1, 2, cell, sizeof(cell))[0]
+          != '\0');
     tap(LV_TT_TAB_CX(0), LV_TT_TAB_CY);
     draw();
     CHECK(!log_table_shown());

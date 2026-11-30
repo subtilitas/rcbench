@@ -4088,7 +4088,9 @@ With a file in row 2, 3 or 4 the graph is a comparison:
   the fourth chip's place, and row 4 of the panel takes no tap. A tab loads
   every file again with its picture's columns.
 - GRAPH | TABLE stay beside a comparison: TABLE shows the figures of its
-  files, each in its row's column, a column left empty for an empty row.
+  files, each in its row's column, a column left empty for an empty row;
+  an empty row takes no part in the matched range. A SERVO run over its
+  pulse compares with the folder's SERVO runs.
 - Opening another file ends the comparison. A compared file deleted from
   the card while it shows stays drawn from memory, and the list does not offer it;
   DELETE on LOGS' list empties the row that holds it.

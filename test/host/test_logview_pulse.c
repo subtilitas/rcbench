@@ -20,6 +20,7 @@
 #include "logview_rig.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #include "gfx.h"
 #include "log_compare.h"
@@ -275,6 +276,35 @@ TEST_CASE(a_servo_run_offers_compare_on_top)
     CHECK_EQ(log_viewer_preset(), LOG_PRESET_SERVO);
 }
 
+/* Over its pulse a SERVO run is still a SERVO run: COMPARE's list offers
+ * the folder's other SERVO runs. */
+TEST_CASE(compare_over_the_pulse_lists_servo_runs)
+{
+    REQUIRE(open_run("SERVO020.CSV"));
+    more_row(LV_MORE_PULSE_CY);
+    REQUIRE(log_viewer_preset() == LOG_PRESET_SERVO_PULSE);
+    more_row(LV_MORE_COMPARE_SERVO_CY);
+    REQUIRE(log_compare_panel_open());
+    tap(LV_CMP_ROW_CX, LV_CMP_ROW_CY(1));
+    draw();
+    CHECK_EQ(log_compare_picking(), 1);
+    int servo = 0;
+    for (int r = 0; r < log_compare_pick_count(); ++r) {
+        servo += strncmp(log_compare_pick_name(r), "SERVO02", 7) == 0;
+    }
+    CHECK_EQ(servo, 2);
+    for (int r = 0; r < log_compare_pick_count(); ++r) {
+        if (strcmp(log_compare_pick_name(r), "SERVO021.CSV") == 0) {
+            tap(LV_CMP_PICK_CX, LV_CMP_PICK_CY(r - log_compare_pick_scroll()));
+            draw();
+        }
+    }
+    CHECK_STR_EQ(log_compare_name(1), "SERVO021.CSV");
+    tap(LV_CMP_DONE_CX, LV_CMP_DONE_CY);
+    draw();
+    CHECK_EQ(log_compare_files(), 2);
+}
+
 /* 2,049 rows: past what the pulse graph holds, so no X AXIS rows. */
 TEST_CASE(a_servo_run_past_2048_rows_has_no_x_axis_rows)
 {
@@ -327,6 +357,7 @@ int main(void)
     RUN(columns_stays_where_it_is_on_a_servo_run);
     RUN(a_motor_run_has_no_x_axis_rows);
     RUN(a_servo_run_offers_compare_on_top);
+    RUN(compare_over_the_pulse_lists_servo_runs);
     RUN(a_servo_run_past_2048_rows_has_no_x_axis_rows);
     RUN(a_run_with_one_reversal_shows_no_period);
     RUN(the_pulse_axis_speaks_german);
