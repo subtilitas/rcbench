@@ -235,3 +235,117 @@ def test_from_json_renders_the_blocks_without_measuring(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "argv", ["coverage.py", "--check",
                                       "--from-json", str(numbers)])
     assert cov.main() == 0
+
+
+def stale_tree(tmp_path, monkeypatch, results):
+    """A tree whose blocks carry a 96.4% table, and @p results as numbers."""
+    import json
+    monkeypatch.setattr(cov, "TRACKED", list(results))
+    numbers = tmp_path / "coverage.json"
+    numbers.write_text(json.dumps({"files": results}))
+    status = tmp_path / "STATUS.md"
+    status.write_text(f"{cov.START}\n| **total** | **10** | **9** | "
+                      f"**96.4%** |\n{cov.END}\n")
+    readmes = {}
+    for lang in cov.READMES:
+        path = tmp_path / f"README-{lang}.md"
+        path.write_text(f"{cov.START}\nold\n{cov.END}\n")
+        readmes[lang] = path
+    summary = tmp_path / "summary.md"
+    monkeypatch.setattr(cov, "REPO", tmp_path)
+    monkeypatch.setattr(cov, "STATUS", status)
+    monkeypatch.setattr(cov, "READMES", readmes)
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    return numbers, status, summary
+
+
+def run_main(monkeypatch, *args):
+    """cov.main() with @p args on the command line."""
+    import sys
+    monkeypatch.setattr(sys, "argv", ["coverage.py", *args])
+    return cov.main()
+
+
+def test_check_fails_on_drift(tmp_path, monkeypatch):
+    """--check fails on figures out of date and writes no summary."""
+    numbers, status, summary = stale_tree(tmp_path, monkeypatch, RESULTS)
+    before = status.read_text()
+    assert run_main(monkeypatch, "--check", "--from-json", str(numbers)) == 1
+    assert status.read_text() == before
+    assert not summary.exists()
+
+
+def test_report_drift_warns_and_passes(tmp_path, monkeypatch, capsys):
+    """--report-drift exits 0 on drift and names the files and totals."""
+    numbers, status, summary = stale_tree(tmp_path, monkeypatch, RESULTS)
+    before = status.read_text()
+    assert run_main(monkeypatch, "--report-drift", "--from-json",
+                    str(numbers)) == 0
+    assert status.read_text() == before
+    warning = [line for line in capsys.readouterr().out.splitlines()
+               if line.startswith("::warning")]
+    assert warning == [
+        "::warning title=Coverage figures out of date::STATUS.md, "
+        "README-en.md, README-de.md: total 96.4%25 in the tree, 97.0%25 "
+        "measured. Run tools/coverage.py --from-json on this run's coverage "
+        "artifact and commit the result; main fails on this drift."]
+    text = summary.read_text()
+    assert "## Coverage figures out of date" in text
+    assert "Files: STATUS.md, README-en.md, README-de.md" in text
+    assert "Total in the tree: 96.4%. Measured: 97.0%." in text
+
+
+def test_report_drift_is_quiet_when_current(tmp_path, monkeypatch, capsys):
+    """--report-drift prints no warning when the blocks are current."""
+    numbers, _, summary = stale_tree(tmp_path, monkeypatch, RESULTS)
+    assert run_main(monkeypatch, "--from-json", str(numbers)) == 0
+    capsys.readouterr()
+    assert run_main(monkeypatch, "--report-drift", "--from-json",
+                    str(numbers)) == 0
+    assert "::warning" not in capsys.readouterr().out
+    assert not summary.exists()
+
+
+def test_report_drift_still_fails_below_the_total_floor(tmp_path,
+                                                         monkeypatch):
+    """--report-drift fails when the total is below its floor."""
+    low = {"shared/a/a.c": {"lines": 100, "covered": 90, "percent": 90.0},
+           "shared/b/b.c": {"lines": 100, "covered": 90, "percent": 90.0}}
+    numbers, _, summary = stale_tree(tmp_path, monkeypatch, low)
+    assert run_main(monkeypatch, "--report-drift", "--from-json",
+                    str(numbers)) == 1
+    assert summary.exists()
+
+
+def test_report_drift_still_fails_below_the_file_floor(tmp_path,
+                                                        monkeypatch):
+    """--report-drift fails when one file is below the per-file floor."""
+    low = {"shared/a/a.c": {"lines": 10, "covered": 8, "percent": 80.0},
+           "shared/b/b.c": {"lines": 1000, "covered": 1000,
+                            "percent": 100.0}}
+    numbers, _, _ = stale_tree(tmp_path, monkeypatch, low)
+    assert run_main(monkeypatch, "--report-drift", "--from-json",
+                    str(numbers)) == 1
+
+
+def test_report_drift_still_fails_on_an_incomplete_measurement(tmp_path,
+                                                                monkeypatch):
+    """--report-drift fails when the numbers hold a file not in TRACKED."""
+    numbers, _, _ = stale_tree(tmp_path, monkeypatch, RESULTS)
+    monkeypatch.setattr(cov, "TRACKED", list(RESULTS)[:1])
+    assert run_main(monkeypatch, "--report-drift", "--from-json",
+                    str(numbers)) == 1
+
+
+def test_check_and_report_drift_exclude_each_other(monkeypatch):
+    """--check and --report-drift together are refused."""
+    with pytest.raises(SystemExit):
+        run_main(monkeypatch, "--check", "--report-drift")
+
+
+def test_the_table_total_reads_the_total_row():
+    """The total comes from the total row; a missing block is unknown."""
+    text = f"{cov.START}\n| **total** | **5** | **4** | **80.0%** |\n{cov.END}"
+    assert cov.table_total(text) == "80.0%"
+    assert cov.table_total("no markers") == "unknown"
+    assert cov.table_total(f"{cov.START}\n{cov.END}") == "unknown"

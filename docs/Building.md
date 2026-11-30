@@ -485,7 +485,7 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 
 | Tool | Purpose |
 | --- | --- |
-| `tools/coverage.py` | measures host-suite line coverage, enforces the floors (94% total, 85% per file) and writes the table in `STATUS.md` and the figure in `README.md` and `README-de.md`; `--check` fails on drift, and on a C file under `shared/` or a core file under `protocols/` that is not in the measurement or has no counters |
+| `tools/coverage.py` | measures host-suite line coverage, enforces the floors (94% total, 85% per file) and writes the table in `STATUS.md` and the figure in `README.md` and `README-de.md`; `--check` fails on drift, and on a C file under `shared/` or a core file under `protocols/` that is not in the measurement or has no counters; `--report-drift` prints drift as a `::warning::` line and a job summary section (files, old and new total) and exits 0, and fails on the floors and the same missing files |
 | `tools/mutate.py` | changes one line of `shared/` or of a core under `protocols/` at a time in a copy of the tree (a comparison flipped, a bound plus or minus 1, a stored assignment dropped), builds and runs the host suite and reports the changes the suite passes with; by default the lines changed since `origin/main`, at most 60 mutants and 2700s; CI runs it on a pull request and on a run started by hand on a branch other than `main`, and does not fail on a survivor |
 | `tools/check_mutants.py` | counts the mutants `tools/mutate.py` makes of every `.c` and `.h` file under `shared/safety` and `shared/outputs`, as the weekly run in `mutation.yml` names them, reads the shards and the budget from that run's call, and derives the share one week reaches (the budget divided by 42s a mutant per shard; the mutants of `shared/safety` lead every shard); `--check` fails when a figure in `mutation.yml`, `STATUS.md`, `CONTRIBUTING.md`, `docs/Building.md` or `docs/Building-de.md` differs, or when a sentence that states one is not found exactly once; `--update` writes the counted figures and keeps each one's thousands separator |
 | `tools/check_sanitizers.py` | configures the sanitizer build and fails unless every compile command under `shared/`, `protocols/` and `test/host/` carries `-fsanitize=address,undefined`, `-fno-sanitize-recover=all` and `-fno-omit-frame-pointer`, and no other flag of that family |
@@ -625,7 +625,14 @@ The coverage table in `STATUS.md` and the figure in the READMEs are gcov's
 line counts for gcc 15.2; another gcc counts some lines differently, so
 `tools/coverage.py --check` fails on a machine with another release. Write
 the table from the `coverage` artifact of a CI run with
-`python3 tools/coverage.py --from-json coverage.json`. The IOmcu stack
+`python3 tools/coverage.py --from-json coverage.json`. On a push to `main`
+or a tag and on a manual run, the job `Host suite coverage` runs `--check`
+and fails on drift. On a pull request it runs `--report-drift`: a table or
+figure out of date is a warning annotation and a section in the job summary
+that names the files and the old and new totals, and the job passes. The
+floors fail the job on every event. A pull request with out-of-date figures
+merges green and fails the next run on `main`, so the figures commit belongs
+on the branch before the merge. The IOmcu stack
 figures of `docs/Performance.md` are those of arm-none-eabi-gcc 14.2.1,
 which ARM GNU 14.2.Rel1 also gives. The fills of the frame-cost table in the
 same file are cachegrind counts of a build on that image, run with a fixed
