@@ -7,7 +7,9 @@
  * The file writes UUIDs in text order, most significant byte first; the
  * profile holds them least significant byte first, as on the air, in its
  * own storage beside the profile.  A 16-bit service goes in the Bluetooth
- * base, which the machine then searches as 16 bits (bleu_uuid16_of()).
+ * base, which the machine then searches as 16 bits (bleu_uuid16_of()).  A
+ * characteristic written as a 128-bit UUID in the Bluetooth base also
+ * carries its 16-bit value, so a peer that declares it in 16 bits matches.
  *
  * Roles: `rx` is the STREAM, `cmd` the CMD, `other` a NONE entry.  A `data`
  * characteristic that differs from `cmd` has no profile: the machine writes

@@ -43,6 +43,9 @@ static void add_chr(prn_ble_profile_t *o, const prn_chr_t *c, uint8_t role)
     } else {
         air_uuid(&c->uuid, o->chr[i]);
         e->uuid = o->chr[i];
+        /* A UUID in the Bluetooth base also matches its 16-bit form: a
+         * peer may declare it either way. */
+        e->uuid16 = bleu_uuid16_of(o->chr[i]);
     }
     ++o->p.chr_n;
 }

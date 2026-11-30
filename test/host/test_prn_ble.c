@@ -7,7 +7,8 @@
  * (print_profile) in service, characteristics, roles, connection
  * parameters and the CCCD rule; a 16-bit service goes in the Bluetooth
  * base and is searched in 16 bits, 128-bit characteristics go least
- * significant byte first; a file without `rx`, with a `data` other than
+ * significant byte first, one in the Bluetooth base found in its 16-bit
+ * form too; a file without `rx`, with a `data` other than
  * `cmd`, or with parameters the machine refuses has no profile, and the
  * output is cleared; the profile brings a link up against the scripted
  * printer and takes a long write without response; a machine's scan over
@@ -209,6 +210,56 @@ TEST_CASE(a_file_the_machine_cannot_drive_has_no_profile)
     CHECK(!prn_profile_of(&s_x, &s_p));
 }
 
+TEST_CASE(a_base_form_characteristic_is_found_in_16_bits_too)
+{
+    CHECK(load());
+    /* FFE1 and FFE9 spelt as 0000ffe1-0000-1000-8000-00805f9b34fb etc. */
+    static const uint8_t base_be[16] = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                                         0x10, 0x00, 0x80, 0x00, 0x00, 0x80,
+                                         0x5F, 0x9B, 0x34, 0xFB };
+    s_x = s_t50;
+    for (unsigned r = PRN_CHR_CMD; r <= PRN_CHR_RX; ++r) {
+        if (r == PRN_CHR_DATA) {
+            continue;
+        }
+        prn_uuid_t *u = &s_x.chr[r].uuid;
+        const uint8_t hi = u->b[0];
+        const uint8_t lo = u->b[1];
+        memcpy(u->b, base_be, 16u);
+        u->b[2] = hi;
+        u->b[3] = lo;
+        u->len = 16u;
+    }
+    static prn_ble_profile_t prof;
+    CHECK(prn_profile_of(&s_x, &prof));
+    CHECK_EQ(prof.p.chr[0].uuid16, 0xFFE1u);
+    CHECK_EQ(prof.p.chr[1].uuid16, 0xFFE9u);
+    CHECK(prof.p.chr[0].uuid != NULL);
+    /* the printer declares both in 16 bits: the link comes up */
+    static bsim_t sim;
+    bsim_init(&sim);
+    sim.mtu = 240u;
+    sim.chr[0] = (bsim_chr_t){ H_TX_DEF, H_TX_VAL,
+                               BLEU_PROP_NOTIFY | BLEU_PROP_WRITE, NULL };
+    sim.chr[1] = (bsim_chr_t){ H_RX_DEF, H_RX_VAL,
+                               BLEU_PROP_WRITE | BLEU_PROP_WRITE_NR, NULL };
+    sim.chr16[0] = 0xFFE1u;
+    sim.chr16[1] = 0xFFE9u;
+    sim.nchr = 2u;
+    static bleu_t b;
+    bleu_init(&b);
+    CHECK(bleu_setup(&b, &prof.p, 5u));
+    bleu_bind(&b, &k_cap_addr, 0);
+    bleu_enable(&b, true, 0);
+    (void)bsim_until(&sim, &b, 0, 2000u, bsim_can_send);
+    CHECK(bleu_link_up(&b));
+    CHECK_EQ(b.rx_val, H_RX_VAL);
+    /* a vendor 128-bit UUID keeps no 16-bit form */
+    s_x.chr[PRN_CHR_RX].uuid.b[0] = 0x12u;
+    CHECK(prn_profile_of(&s_x, &prof));
+    CHECK_EQ(prof.p.chr[0].uuid16, 0u);
+}
+
 TEST_CASE(the_profile_brings_the_printer_up_and_writes_without_response)
 {
     CHECK(load());
@@ -358,6 +409,7 @@ int main(void)
     RUN(the_t50m_file_gives_the_built_in_profile);
     RUN(a_16_bit_service_goes_in_the_base_and_128_bit_uuids_reversed);
     RUN(a_file_the_machine_cannot_drive_has_no_profile);
+    RUN(a_base_form_characteristic_is_found_in_16_bits_too);
     RUN(the_profile_brings_the_printer_up_and_writes_without_response);
     RUN(a_scan_over_two_files_lists_each_device_as_its_file);
     RUN(the_best_score_wins_and_equal_scores_keep_the_first);
