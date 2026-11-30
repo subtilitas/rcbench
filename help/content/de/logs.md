@@ -237,6 +237,29 @@ Die Datei eines RUDDER AUTO hat zwei Bilder auf den Reitern SUCHE und SCHRITTE. 
 
 SCHRITTE zeichnet jede Messung und ihr Ziel über dem Schritt, eine Linie je Seite, und die 3 Prüfmessungen als Punkte. Eine Messung außerhalb der Toleranz erscheint in der Warnfarbe; ein Strich am Fuß der Grafik markiert jede Messung nach einem Schreiben.
 
+## Die Tabelle der Kennzahlen
+
+![TABELLE eines LIMIT RUN](view:logs-compare-table-limit)
+
+Ein LIMIT RUN, ein AUTOMATIC TEST und ein SERVO-Lauf zeigen GRAFIK und TABELLE am rechten Ende der Kopfzeile. TABELLE zeigt die Kennzahlen des Laufs, eine Spalte je Datei: die Bedingungen, die die Datei nennt (NAME, NOTIZ, DATUM, FIRMWARE, SERVO, MESSGERÄT, WINKELQUELLE), dann die Kennzahlen ihrer Art.
+
+- Ziehe die Tabelle, um sie zeilenweise zu rollen; `<` und `>` rollen 14 Zeilen. Die Fußzeile zeigt `ZEILEN 1-14 VON 21`.
+- Mit mehr als einer Datei zeigen die Spalten 2 bis 4 den Wert und seinen Unterschied zu Datei 1: einen Strom oder eine Steigung in %, `0.182A  -31%`; jede andere Kennzahl in ihrer Einheit, `212ms  -48ms`. Eine Kennzahl, die eine Datei nicht liefert, lautet `--`.
+- Die Tabelle sagt nichts über besser oder schlechter. Ein anderes MESSGERÄT oder eine andere WINKELQUELLE als bei Datei 1 steht in der Warnfarbe.
+- Kennzahlen von LIMIT und SERVO nehmen die Pulse, die jede Datei abdeckt, genannt unter der Tabelle: `GEMEINSAMER BEREICH 960-2060us`.
+
+| Art | Kennzahlen |
+|---|---|
+| LIMIT RUN | freier Strom je Seite, mittlerer und Spitzenstrom, Stromrauschen, Anschlagpuls und Endpunkt je Seite, Steigung gesamt und je Seite, Mittenversatz, größte und RMS-Abweichung von der Geraden in Grad und in % ihres Hubs, mittlere Spannung |
+| SERVO-Lauf | Sweep-Periode, mittlerer und Spitzenstrom steigend und fallend, Stromrauschen, Spitze nach Umkehr, Steigung, Mittenversatz, Abweichungen, mittlere und größte Hysterese, mittlere Spannung |
+| AUTOMATIC TEST | je Schritt: Ruhestrom und Ruherauschen, Strom und Spitze in Bewegung, Haltestrom, mittlere und längste Stellzeit, Stellzeit aus dem Winkel, Geschwindigkeit in s/60°, Bewegungen ohne Zeit |
+
+![TABELLE eines AUTOMATIC TEST](view:logs-compare-table-atest)
+
+Die Tabelle eines AUTOMATIC TEST hat je Schritt eine Überschrift, `STEP-TEST 4.80V`, mit der Schrittnummer jeder Datei. Schritte zweier Dateien werden nach Test und Sollspannung zugeordnet, nicht nach ihrer Nummer.
+
+Die Streuung dieser Kennzahlen über drei Läufe eines unberührten Servos ist nicht bekannt. Bis sie es ist, ist ein Unterschied in der Tabelle ein Unterschied zweier Läufe.
+
 ## Eine Datei löschen
 
 ![Die Rückfrage von LÖSCHEN](view:logs-delete)

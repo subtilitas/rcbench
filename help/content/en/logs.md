@@ -237,6 +237,29 @@ RUDDER AUTO's file has two pictures on the tabs SEARCH and STEPS. SEARCH draws t
 
 STEPS draws each measure and its goal over the step, a line a side, and the 3 verifies as points. A measure outside the tolerance is drawn in the warning colour; a tick at the plot's foot marks each measure after a write.
 
+## The table of figures
+
+![TABLE of a LIMIT RUN](view:logs-compare-table-limit)
+
+A LIMIT RUN, an AUTOMATIC TEST and a SERVO run show GRAPH and TABLE at the right end of the summary line. TABLE shows the run's figures, a column a file: the conditions the file names (NAME, NOTE, DATE, FIRMWARE, SERVO, METER, ANGLE SOURCE), then the figures of its kind.
+
+- Drag the table to scroll it a line at a time; `<` and `>` scroll 14 lines. The footer reads `LINES 1-14 OF 21`.
+- With more than one file, columns 2 to 4 show the value and its difference to file 1: a current or a gain in %, `0.182A  -31%`; any other figure in its unit, `212ms  -48ms`. A figure a file cannot give reads `--`.
+- The table says nothing about better or worse. A different METER or ANGLE SOURCE than file 1's is drawn in the warning colour.
+- LIMIT and SERVO figures use the pulses every file covers, named under the table: `MATCHED RANGE 960-2060us`.
+
+| Kind | Figures |
+|---|---|
+| LIMIT RUN | free current a side, mean and peak current, current noise, bound pulse and end point a side, gain overall and a side, center offset, largest and RMS deviation from the line in degrees and in % of its span, mean voltage |
+| SERVO run | sweep period, mean and peak current rising and falling, current noise, reversal peak, gain, center offset, deviations, mean and largest hysteresis, mean voltage |
+| AUTOMATIC TEST | a step at a time: idle current and noise, move current and peak, hold current, mean and longest travel time, travel time from the angle, speed in s/60°, moves without a time |
+
+![TABLE of an AUTOMATIC TEST](view:logs-compare-table-atest)
+
+An AUTOMATIC TEST's table has a heading a step, `STEP TEST 4.80V`, with each file's step number. Steps of two files are matched by their test and their set voltage, not by their number.
+
+The spread of these figures over three runs of one untouched servo is not known. Until it is, a difference in the table is a difference of two runs.
+
 ## Deleting a file
 
 ![The DELETE question](view:logs-delete)

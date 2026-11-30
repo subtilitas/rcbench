@@ -3719,6 +3719,9 @@ first:
 ![An AUTOMATIC TEST over its time: its steps and its phases, holds included](img/logs-atest-graph.png)
 ![A SUPPLY run over its time: the CC and MODEL strips, a gap of 2s](img/logs-supply-graph.png)
 ![A SERVO run of INA3221 windows over its time](img/logs-windows-graph.png)
+![TABLE of a LIMIT RUN: the conditions and the figures](img/logs-compare-table-limit.png)
+![TABLE of an AUTOMATIC TEST: a heading and the figures a step](img/logs-compare-table-atest.png)
+![TABLE of a SERVO run: the sweep's figures over the matched range](img/logs-compare-table-servo.png)
 ![MORE on the plot: COLUMNS](img/logs-plot-more.png)
 ![The import view, reached by MORE > COLUMNS](img/logs-import.png)
 
@@ -3882,6 +3885,69 @@ are the four series' own, with their value at the cursor.
   row; past an edge the range moves so that row stands on the edge. The
   cursor stays on a row the plot draws. A chip tap focuses, hides and brings
   back its series as on the graph above.
+
+#### GRAPH | TABLE: the figures of a run
+
+A LIMIT RUN, an AUTOMATIC TEST and a SERVO run show two tabs at the
+summary row's right end: GRAPH and TABLE (German `GRAFIK`, `TABELLE`),
+115 x 20px each in 8 x 16, the row from body x 779 to 1013. A press
+anywhere in the 28px of the summary row above a tab selects it. TABLE
+replaces the chips and the plot with the run's figures
+(`shared/logfile/log_fig.c`, `log_fig_kinds.c`, `shared/ui/log_table.c`):
+
+- A head row of 28px names each file: its number, a 12 x 12px swatch of
+  its colour, and the servo's name and the run's note from the file's
+  `info` cell, or the file's name without one.
+- 14 lines of 24px at a time in 10 x 20: a label column of 256px and a
+  column of 184px a file. The conditions any file's `info` cell names come
+  first (NAME, NOTE, DATE, FIRMWARE, SERVO, METER, ANGLE SOURCE), then the
+  figures. A drag on the table scrolls it a line per 24px; `<` and `>`
+  scroll it 14 lines; the footer names the lines on screen
+  (`LINES 1-14 OF 21`). A press on the table moves no cursor of the graph.
+- Column 1 holds the reference's values. Columns 2 to 4 hold the value and
+  the difference to the reference: a current or a gain in % of the
+  reference's value (`0.182A  -31%`), every other figure in its unit
+  (`212ms  -48ms`). A figure a file cannot give is `--`; a line no file
+  gives is left out. The table judges nothing: no colour says better or
+  worse. A METER or an ANGLE SOURCE that differs from the reference's is
+  in the warning colour.
+- LIMIT and SERVO figures use the matched range, the pulses every file
+  covers; the line under the table names it (`MATCHED RANGE 960-2060us`),
+  or `NO PULSE RANGE ALL FILES COVER` in the warning colour.
+- The table reads the files again when it is first shown after a file
+  changed: at most 4,096 rows a file. A longer file gives the figures of
+  its first 4,096 rows.
+
+| Figure | Kind | Definition |
+| --- | --- | --- |
+| FREE CURRENT LOW, HIGH | LIMIT | the side's last `free (A)` in its first search |
+| MEAN CURRENT | LIMIT | the mean of the bins' mean currents over the matched range; a bin is 10us, so the center measured on both sides counts once |
+| PEAK CURRENT | LIMIT | the largest current over the matched range |
+| MEAN, PEAK CURRENT RISING, FALLING | SERVO | as LIMIT's, of the rows whose pulse rises or falls |
+| CURRENT NOISE | LIMIT, SERVO | the root mean square of a row's current less the mean of the 5 rows centered on it, the 5 in one trace: a side (LIMIT), one direction between two reversals (SERVO) |
+| REVERSAL PEAK | SERVO | the mean over the reversals of the largest current in the 200ms after each |
+| SWEEP PERIOD | SERVO | twice the mean time between two reversals, from 2 reversals on |
+| BOUND PULSE, END POINT LOW, HIGH | LIMIT | the pulse and `end point (us)` of the side's first BOUND row in the first search |
+| GAIN, GAIN LOW, HIGH | LIMIT, SERVO | the slope of the least-squares line of the angle over the pulse, degrees a 100us, through the free rows of the matched range (LIMIT: both sides or one) |
+| CENTER OFFSET | LIMIT, SERVO | the line's angle at the center: LIMIT's first pulse, SERVO's middle of the matched range |
+| LARGEST, RMS DEVIATION | LIMIT, SERVO | a row's angle less the line's, the largest and the root mean square, in degrees and in % of the line's span |
+| MEAN, LARGEST HYSTERESIS | SERVO | the rising less the falling mean angle of each 10us bin that holds both |
+| MEAN VOLTAGE | LIMIT, SERVO | the mean voltage over the matched range |
+| IDLE, MOVE, HOLD CURRENT; MOVE PEAK; IDLE NOISE | ATEST | a step's rows of that `phase`; the noise as above, over the IDLE rows |
+| MEAN, LONGEST TRAVEL TIME; TRAVEL TIME, ANGLE | ATEST | a step's moves: a run of MOVE rows and the HOLD rows after it, its first `travel (ms)` or `travel angle (ms)` |
+| SPEED | ATEST | a move's `travel angle (ms)` scaled to 60° of the angle it turned, s/60°, for a turn of 1° or more |
+| MOVES WITHOUT TIME | ATEST | the step's moves with no `travel (ms)` |
+
+An AUTOMATIC TEST lists a heading a step (`STEP TEST 4.80V`, each file's
+step number under it) and its figures. Files are matched by step test and
+set voltage within 0.05V, not by step number: the first file's steps
+first, then the steps only another file holds, at most 16.
+
+The spread of each figure across 3 runs of one untouched servo is not
+known. A station run measures it: 3 LIMIT RUNs (search only), 3 AUTOMATIC
+TESTs and 3 slow triangle SWEEPs on one servo with an angle source, then
+one of each with a weight on the horn. Until that spread is stated here,
+a difference in the table is a difference of two runs, not of two servos.
 
 The CSV (comma-separated values) reader accepts decimal commas or points,
 a units row and rows of different lengths. The import view shows its

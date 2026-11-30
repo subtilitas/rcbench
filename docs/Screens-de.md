@@ -4024,6 +4024,9 @@ Importansicht:
 ![Ein AUTOMATIC TEST über seiner Zeit: seine Schritte und seine Phasen, das Halten eingeschlossen](img/de/logs-atest-graph.png)
 ![Ein SUPPLY-Lauf über seiner Zeit: die Streifen CC und MODELL, eine Lücke von 2s](img/de/logs-supply-graph.png)
 ![Ein SERVO-Lauf aus INA3221-Fenstern über seiner Zeit](img/de/logs-windows-graph.png)
+![TABELLE eines LIMIT RUN: die Bedingungen und die Kennzahlen](img/de/logs-compare-table-limit.png)
+![TABELLE eines AUTOMATIC TEST: eine Überschrift und die Kennzahlen je Schritt](img/de/logs-compare-table-atest.png)
+![TABELLE eines SERVO-Laufs: die Kennzahlen des Sweeps über dem gemeinsamen Bereich](img/de/logs-compare-table-servo.png)
 ![MEHR auf der Grafik: SPALTEN](img/de/logs-plot-more.png)
 ![Die Importansicht, über MEHR > SPALTEN erreicht](img/de/logs-import.png)
 
@@ -4208,6 +4211,75 @@ Chips gehören den vier Reihen, mit ihrem Wert am Cursor.
   Rand hinaus wandert der Bereich, bis diese Zeile am Rand steht. Der
   Cursor bleibt auf einer Zeile, die die Grafik zeichnet. Ein Tippen auf einen Chip hebt seine Reihe hervor,
   blendet sie aus und holt sie zurück wie in der Grafik oben.
+
+#### GRAFIK | TABELLE: die Kennzahlen eines Laufs
+
+Ein LIMIT RUN, ein AUTOMATIC TEST und ein SERVO-Lauf zeigen am rechten
+Ende der Kopfzeile zwei Reiter: GRAFIK und TABELLE (englisch `GRAPH`,
+`TABLE`), je 115 x 20px in 8 x 16, die Reihe von Body-x 779 bis 1013. Ein
+Druck irgendwo in den 28px der Kopfzeile über einem Reiter wählt ihn.
+TABELLE ersetzt Chips und Grafik durch die Kennzahlen des Laufs
+(`shared/logfile/log_fig.c`, `log_fig_kinds.c`, `shared/ui/log_table.c`):
+
+- Eine Kopfreihe von 28px nennt jede Datei: ihre Nummer, ein Farbfeld von
+  12 x 12px in ihrer Farbe und den Namen des Servos und die Notiz des
+  Laufs aus der Zelle `info` der Datei, ohne sie den Namen der Datei.
+- 14 Zeilen von 24px auf einmal in 10 x 20: eine Spalte der
+  Beschriftungen von 256px und eine Spalte von 184px je Datei. Zuerst
+  kommen die Bedingungen, die die Zelle `info` einer Datei nennt (NAME,
+  NOTIZ, DATUM, FIRMWARE, SERVO, MESSGERÄT, WINKELQUELLE), dann die
+  Kennzahlen. Ziehen auf der Tabelle rollt sie eine Zeile je 24px; `<`
+  und `>` rollen sie 14 Zeilen; die Fußzeile nennt die gezeigten Zeilen
+  (`ZEILEN 1-14 VON 21`). Ein Druck auf die Tabelle bewegt keinen Cursor
+  der Grafik.
+- Spalte 1 hält die Werte der Referenz. Die Spalten 2 bis 4 halten den
+  Wert und den Unterschied zur Referenz: einen Strom oder eine Steigung in
+  % des Werts der Referenz (`0.182A  -31%`), jede andere Kennzahl in
+  ihrer Einheit (`212ms  -48ms`). Eine Kennzahl, die eine Datei nicht
+  liefert, ist `--`; eine Zeile, die keine Datei liefert, entfällt. Die
+  Tabelle bewertet nichts: keine Farbe sagt besser oder schlechter. Ein
+  MESSGERÄT oder eine WINKELQUELLE, die von der der Referenz abweicht,
+  steht in der Warnfarbe.
+- Kennzahlen von LIMIT und SERVO nehmen den gemeinsamen Bereich, die
+  Pulse, die jede Datei abdeckt; die Zeile unter der Tabelle nennt ihn
+  (`GEMEINSAMER BEREICH 960-2060us`), oder
+  `KEIN PULSBEREICH, DEN ALLE DATEIEN ABDECKEN` in der Warnfarbe.
+- Die Tabelle liest die Dateien neu, wenn sie nach einem Wechsel der
+  Dateien zuerst erscheint: höchstens 4096 Zeilen je Datei. Eine längere
+  Datei liefert die Kennzahlen ihrer ersten 4096 Zeilen.
+
+| Kennzahl | Art | Bestimmung |
+| --- | --- | --- |
+| FREIER STROM UNTEN, OBEN | LIMIT | das letzte `free (A)` der Seite in ihrer ersten Suche |
+| MITTLERER STROM | LIMIT | der Mittelwert der mittleren Ströme der Fächer über dem gemeinsamen Bereich; ein Fach ist 10us breit, die auf beiden Seiten gemessene Mitte zählt einmal |
+| SPITZENSTROM | LIMIT | der größte Strom über dem gemeinsamen Bereich |
+| MITTL. STROM, SPITZENSTROM STEIGEND, FALLEND | SERVO | wie bei LIMIT, aus den Zeilen, deren Puls steigt oder fällt |
+| STROMRAUSCHEN | LIMIT, SERVO | der quadratische Mittelwert des Stroms einer Zeile weniger dem Mittel der 5 Zeilen um sie, die 5 in einer Linie: eine Seite (LIMIT), eine Richtung zwischen zwei Umkehrungen (SERVO) |
+| SPITZE NACH UMKEHR | SERVO | das Mittel über die Umkehrungen des größten Stroms in den 200ms nach jeder |
+| SWEEP-PERIODE | SERVO | das Doppelte der mittleren Zeit zwischen zwei Umkehrungen, ab 2 Umkehrungen |
+| ANSCHLAGPULS, ENDPUNKT UNTEN, OBEN | LIMIT | Puls und `end point (us)` der ersten BOUND-Zeile der Seite in der ersten Suche |
+| STEIGUNG, STEIGUNG UNTEN, OBEN | LIMIT, SERVO | die Steigung der Ausgleichsgeraden des Winkels über dem Puls, Grad je 100us, durch die freien Zeilen des gemeinsamen Bereichs (LIMIT: beide Seiten oder eine) |
+| MITTENVERSATZ | LIMIT, SERVO | der Winkel der Geraden in der Mitte: der erste Puls bei LIMIT, die Mitte des gemeinsamen Bereichs bei SERVO |
+| GRÖSSTE, RMS-ABWEICHUNG | LIMIT, SERVO | der Winkel einer Zeile weniger dem der Geraden, der größte und der quadratische Mittelwert, in Grad und in % des Hubs der Geraden |
+| MITTLERE, GRÖSSTE HYSTERESE | SERVO | der steigende weniger dem fallenden mittleren Winkel jedes Fachs von 10us, das beide hält |
+| MITTLERE SPANNUNG | LIMIT, SERVO | die mittlere Spannung über dem gemeinsamen Bereich |
+| RUHESTROM, STROM IN BEWEGUNG, HALTESTROM; SPITZE IN BEWEGUNG; RUHERAUSCHEN | ATEST | die Zeilen eines Schritts in dieser `phase`; das Rauschen wie oben, über den IDLE-Zeilen |
+| MITTLERE, LÄNGSTE STELLZEIT; STELLZEIT, WINKEL | ATEST | die Bewegungen eines Schritts: eine Folge von MOVE-Zeilen und die HOLD-Zeilen danach, ihr erstes `travel (ms)` oder `travel angle (ms)` |
+| GESCHWINDIGKEIT | ATEST | das `travel angle (ms)` einer Bewegung, auf 60° ihres gedrehten Winkels umgerechnet, s/60°, ab einer Drehung von 1° |
+| BEWEGUNGEN OHNE ZEIT | ATEST | die Bewegungen des Schritts ohne `travel (ms)` |
+
+Ein AUTOMATIC TEST zeigt je Schritt eine Überschrift (`STEP-TEST 4.80V`,
+darunter die Schrittnummer jeder Datei) und seine Kennzahlen. Dateien
+werden nach Test und Sollspannung innerhalb 0.05V zugeordnet, nicht nach
+Schrittnummer: zuerst die Schritte der ersten Datei, dann die Schritte,
+die nur eine andere Datei hält, höchstens 16.
+
+Die Streuung jeder Kennzahl über 3 Läufe desselben unberührten Servos ist
+nicht bekannt. Ein Lauf an der Station misst sie: 3 LIMIT RUNs (nur
+Suche), 3 AUTOMATIC TESTs und 3 langsame Dreieck-SWEEPs an einem Servo mit
+Winkelquelle, dann je einer mit einem Gewicht am Horn. Bis diese Streuung
+hier steht, ist ein Unterschied in der Tabelle ein Unterschied zweier
+Läufe, nicht zweier Servos.
 
 Der CSV-Leser (Comma-Separated Values) nimmt Dezimalkomma und -punkt,
 Einheitenzeilen und unterschiedlich lange Zeilen an. Die Importansicht

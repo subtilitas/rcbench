@@ -56,4 +56,9 @@ else()
     add_library(rcbench_logfile STATIC ${SRCS})
     target_include_directories(rcbench_logfile PUBLIC include)
     target_link_libraries(rcbench_logfile PUBLIC m PRIVATE rcbench_clock)
+    # The figures are held to fixtures/log_fig.json: no fused multiply-add,
+    # which a compiler for x86-64-v3 uses by default and which moves the
+    # last digits of a sum of products.
+    set_source_files_properties(log_fig.c log_fig_kinds.c PROPERTIES
+                                COMPILE_OPTIONS -ffp-contract=off)
 endif()

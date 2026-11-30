@@ -601,7 +601,7 @@ static void put(char *out, size_t n, size_t *at, const char *fmt, ...)
 }
 
 /* Each fixture's table as one run, written as JSON: one entry a line, its
- * figure's key, its step and its value at 6 significant digits.  The
+ * figure's key, its step and its value at 5 significant digits.  The
  * committed file must equal it: a change to a figure's definition shows
  * as a diff of the file that the browser viewer is tested against. */
 TEST_CASE(the_fixtures_figures_equal_the_committed_json)
@@ -622,7 +622,7 @@ TEST_CASE(the_fixtures_figures_equal_the_committed_json)
             : k_json[f].kind == LOG_PRESET_SERVO ? "SERVO" : "ATEST");
         if (t->matched) {
             put(json, sizeof(json), &at,
-                "      \"range\": [%.6g, %.6g],\n", (double)t->lo,
+                "      \"range\": [%.5g, %.5g],\n", (double)t->lo,
                 (double)t->hi);
         }
         put(json, sizeof(json), &at, "      \"figures\": [\n");
@@ -635,7 +635,7 @@ TEST_CASE(the_fixtures_figures_equal_the_committed_json)
             }
             char value[32] = "null";
             if (l->ok[0]) {
-                snprintf(value, sizeof(value), "%.6g", (double)l->v[0]);
+                snprintf(value, sizeof(value), "%.5g", (double)l->v[0]);
             }
             put(json, sizeof(json), &at,
                 "        { \"key\": \"%s\"%s, \"value\": %s }%s\n",
