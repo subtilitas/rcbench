@@ -183,6 +183,19 @@ static void io_remove(void *ctx, const char *name)
     (void)unlink(path);
 }
 
+/**
+ * @brief The printer folder as prnb_io_t, with @p w as scratch.
+ * @param w the scratch
+ * @return the card's functions
+ */
+static prnb_io_t io_of(work_t *w)
+{
+    const prnb_io_t io = { .card = io_card, .write = io_write,
+                           .rename = io_rename, .remove = io_remove,
+                           .ctx = w };
+    return io;
+}
+
 /** @brief The `.OLD` files of the printer folder a walk found. */
 typedef struct {
     char     id[PRNB_FILES_MAX][PRN_ID_MAX + 1u]; /**< their ids */
@@ -213,9 +226,7 @@ void panel_prnfetch_recover(void)
     if (w == NULL) {
         return;
     }
-    const prnb_io_t io = { .card = io_card, .write = io_write,
-                           .rename = io_rename, .remove = io_remove,
-                           .ctx = w };
+    const prnb_io_t io = io_of(w);
     for (unsigned i = 0; i < o.n; ++i) {
         uint16_t v = 0u;
         const prnb_card_t c = prnb_recover(o.id[i], &io, &v);
@@ -232,9 +243,7 @@ void panel_prnfetch_recover(void)
 static void prnfetch_task(void *arg)
 {
     (void)arg;
-    const prnb_io_t io = { .card = io_card, .write = io_write,
-                           .rename = io_rename, .remove = io_remove,
-                           .ctx = s_job.w };
+    const prnb_io_t io = io_of(s_job.w);
     s_job.held = storage_hold();
     if (s_job.held) {
         if (card_make_dirs(CARD_PRINTER_CONF, panel_card_make_dir, NULL)
