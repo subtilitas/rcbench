@@ -7487,10 +7487,14 @@ Supvan T50M Pro über Bluetooth LE. Der Drucker hat keinen Schalter: das
 Panel verbindet sich für eine Anfrage und beendet die Verbindung 30s
 nach seiner letzten Antwort. Die Verbindung nutzt die freie Verbindung,
 die auch ein Geräte-Update nutzt: eine Anfrage wird während eines Updates
-abgelehnt, ein Update während einer Anfrage oder einer Druckersuche. Der
-Drucker zeigt keinen Dienst an: eine Suche listet die Geräte, deren
-öffentliche Adresse mit `A4:93:40` beginnt, nie ein Gerät wegen des
-Dienstes, den es anzeigt, und eine zufällige Adresse bindet nichts. Ein
+abgelehnt, ein Update während einer Anfrage oder einer Druckersuche. Eine
+Suche listet jedes Gerät, zu dem eine Druckerdatei passt
+([Printers-de.md](Printers-de.md)), mit dem Namen der Datei neben dem des
+Geräts; der T50M Pro zeigt keinen Dienst an, so listet seine eingebaute
+Datei die Geräte, deren öffentliche Adresse mit `A4:93:40` beginnt, und
+eine zufällige Adresse bindet nichts. Eine Suche, die Geräte gehört hat
+und zu keinem eine Datei fand, zeigt `KEINE DRUCKERDATEI PASST (n
+GEHÖRT)`. Ein
 verbundener Drucker zeigt sich nicht an: eine Suche innerhalb der 30s
 beendet zuerst die Verbindung und startet, sobald die Trennung durch ist,
 spätestens 2s danach; so steht auch der gebundene Drucker in der Liste.
@@ -7516,14 +7520,42 @@ Antwort gesucht.
 | --- | --- | --- |
 | Drucker suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s nach Druckern; bei ARMED zeigt das Band `KEINE DRUCKERSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN`; während einer Anfrage `DRUCK LÄUFT: NACH DEM ENDE SUCHEN`; während eines Geräte-Updates `UPDATE LÄUFT: KEINE DRUCKERSUCHE`; während einer Suche `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`; ist Bluetooth LE 10s nach dem Tippen nicht bereit, `BLUETOOTH NICHT BEREIT: KEINE DRUCKERSUCHE`. Das Schalten auf ARMED beendet eine Suche. SEARCH öffnet in jedem Fall |
 | Gebundener Drucker | der Name des gebundenen Druckers, sonst seine Adresse, sonst `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
+| Treiber | `T50M PRO V1 EINGEBAUT`, `NIIMBOT B1 V2 KARTE`, `KEINE DRUCKERDATEI`, `DATEIFEHLER E07 ZEILE 12` | die Druckerdatei, die den gebundenen Drucker treibt (`prn_drv`); Tippen öffnet die Treiberliste unten |
 | Adresse | `A4:93:40:30:FA:71 P` oder `--` | die gebundene Adresse und ihr Typ |
 | Zustand | `NICHT GEBUNDEN`, `BEREIT`, `VERBUNDEN`, `SUCHE LÄUFT`, `VERBINDET`, `LIEST ROLLE`, `BAUT ETIKETT`, `SENDET 3/5`, `DRUCKT`, `PRÜFT ZÄHLER`, `ROLLE GELESEN`, `GEDRUCKT, 293 ÜBRIG` oder der Fehler der letzten Anfrage | Verbindung und letzte Anfrage |
-| Rolle | `40x30mm ABST. 3mm`, `KEIN ETIKETT`, `--` | Etikettengröße und Abstand, wie der Drucker sie meldet |
+| Rolle | `40x30mm ABST. 3mm`, `KEIN ETIKETT`, `--` | Etikettengröße und Abstand, wie der Drucker sie meldet; bei einer Druckerdatei mit `roll source fixed` die gewählte Rolle: Tippen listet die Rollen der Datei, die angetippte bleibt in `prn_roll` |
 | Etiketten übrig | `293`, `--` | der Zähler des Druckers für die Rolle |
 | Drucker lesen | der Name des gebundenen Druckers | Tippen liest Rolle und übrige Etiketten; gesperrt ohne gebundenen Drucker (`KEIN DRUCKER GEBUNDEN: oben einen suchen`), während einer Anfrage (`DRUCKER BELEGT: die Anfrage läuft zu Ende`) und während eines Updates (`UPDATE LÄUFT: nach dem Update drucken`) |
 | Testetikett | der Name des gebundenen Druckers | Tippen druckt das Testetikett des Bench; die Sperren von Drucker lesen und `NUR BEI SAFE: kein Druck bei ARMED oder im Lauf` |
 
 ![Nichts gebunden](img/de/printer-none.png)
+
+![Die Treiberliste](img/de/printer-driver.png)
+
+Die Treiberliste hält höchstens 8 Zeilen, in dieser Reihenfolge:
+
+1. die geltenden Dateien, die zur Adresse und zum Namen des gebundenen
+   Druckers am besten passende zuerst; Tippen hält ihre ID in `prn_drv`
+   und fordert Speichern an, die nächste Anfrage nutzt sie;
+2. jede abgelehnte Kartendatei mit ID, Code und Zeile, etwa
+   `niimbot-b1 E07 ZEILE 12`; Tippen zeigt `niimbot-b1.prn: DATEIFEHLER
+   E07 ZEILE 12` im Band;
+3. jede Kartendatei, die eine eingebaute Datei derselben ID übertrifft
+   (gleiche oder höhere Version): `T50M P V1 UNGENUTZT`;
+4. `E31: n UNGELESEN`, wenn der Ordner mehr als 16 Dateien hält;
+5. `DATEIEN NEU LESEN`, immer zuletzt: Tippen liest `BENCH/PRINTER/CONF`
+   neu und nimmt den Treiber neu.
+
+Eine Zeile zeigt die ersten 10 Zeichen des Namens einer Datei (6 in der
+Zeile einer übertroffenen Datei) und die ersten 10 der ID einer
+abgelehnten Datei. Eine Liste über 8 Zeilen zeigt
+ihre ersten 7 und `DATEIEN NEU LESEN`;
+`print files` auf der Konsole listet jede Datei. Wahl und `DATEIEN NEU
+LESEN` werden abgelehnt, während eine Anfrage oder eine Suche läuft
+(`DRUCK ODER SUCHE LÄUFT: TREIBER NACH DEM ENDE ÄNDERN`) und während ein
+Update läuft.
+
+![Keine Druckerdatei passt](img/de/printer-nomatch.png)
 
 ![Ein Etikett in SENDET 3/5](img/de/printer-printing.png)
 
@@ -7537,6 +7569,8 @@ Anfrage, die mit einem Fehler endet, zeigt seinen Text im Band:
 | Text | Bedeutet |
 | --- | --- |
 | `KEIN DRUCKER GEBUNDEN` | keine Adresse gebunden |
+| `KEINE DRUCKERDATEI` | `prn_drv` nennt eine ID, zu der keine Druckerdatei lädt; keine Verbindung |
+| `DATEIFEHLER` | der Auftrag der Druckerdatei brach eine Regel der Engine: ein Wert zu groß für seine Kodierung, ein Bereich außerhalb seines Rahmens oder die Grenze von 120s je Auftrag |
 | `DRUCKER NICHT GEFUNDEN` | 10s nach der Anfrage keine Verbindung: der Drucker ist aus oder außer Reichweite |
 | `BLUETOOTH NICHT BEREIT` | Bluetooth LE kam nicht hoch |
 | `KEIN ETIKETTENDRUCKER` | dem gebundenen Gerät fehlt der Dienst des Druckers |
@@ -9047,7 +9081,7 @@ Die Seite bedeckt EINZELNE UPDATES. Sie hat eine Zeile je Gerät, bei
 y 24, 104 und 184 im Körper: DIAL-FIRMWARE, LEISTUNGSKNOTEN-FIRMWARE
 (ANZEIGEKNOTEN-FIRMWARE, solange der gebundene Leistungsknoten der
 Anzeigeknoten ist) und AUSWUCHTKNOTEN-FIRMWARE, darunter bei y 264 die
-Zeile DRUCKERDATEIEN ([Druckerdateien](#druckerdateien)). Überschrift und
+Zeile DRUCKERDATEIEN ([Druckerdateien](Printers-de.md#druckerdateien-eines-release)). Überschrift und
 Zeile nehmen 496px ab x 16 ein, das Halten 480 x 56px ab x 528. Ein Hinweis unter den Zeilen sagt, wie
 ein Gerät ein Update annimmt. `ZURÜCK` im rechten Platz der Fußleiste und
 das Home-Tag schließen die Seite und zeigen wieder EINZELNE UPDATES; das
@@ -9065,68 +9099,9 @@ Halten der anderen Zeilen grau.
 | `2s HALTEN ZUM AUSWUCHTKNOTEN-UPDATE` | Holt das Image des Auswuchtknotens aus dem Release und sendet es an den gebundenen Auswuchtknoten. |
 | `2s HALTEN: AUSWUCHTKNOTEN NEU INSTALLIEREN` | Dasselbe, solange der Knoten die Version des Release meldet. |
 | `2s HALTEN: UPDATE VON DER SD-KARTE` | Auf jeder der Zeilen oben, nach einem fehlgeschlagenen Download oder ohne Heimnetz: liest das Image von der SD-Karte ([Geräte-Images](#geräte-images)). |
-| `2s HALTEN: DRUCKERDATEIEN LADEN` | Holt die Druckerdateien des Release, das das Panel ausführt, und schreibt sie auf die SD-Karte ([Druckerdateien](#druckerdateien)). |
+| `2s HALTEN: DRUCKERDATEIEN LADEN` | Holt die Druckerdateien des Release, das das Panel ausführt, und schreibt sie auf die SD-Karte ([Druckerdateien](Printers-de.md#druckerdateien-eines-release)). |
 | `UPDATE ABBRECHEN` | Im mittleren Platz der Fußleiste, solange ein Update läuft; ein einfaches Tippen. Vor END beendet es das Update: Das Gerät verwirft, was es angenommen hat, und behält seine Firmware, und das Band zeigt `<Gerät>-Update abgebrochen: auf UPDATES abgebrochen. Vorherige Firmware läuft.` Ab END installiert das Gerät, was kommt: Die Taste ist grau, ein Tippen zeigt `Das Gerät installiert das Update und hält jetzt nicht an. Das Ergebnis folgt.` im Band, und das Ergebnis folgt wie ohne das Tippen. |
 | `ZURÜCK` | Schließt die Seite: EINZELNE UPDATES erscheint wieder. |
-
-### Druckerdateien
-
-Die Zeile DRUCKERDATEIEN holt die Dateien der Etikettendrucker des
-Release, das das Panel ausführt: ein signiertes Text-Asset,
-`rcbench-printers-vX.Y.Z.txt`, das jede Datei aus `protocols/printers/`
-enthält. Ihre Zeile lautet `Release 0.24.0, nach BENCH/PRINTER/CONF.`;
-nach einem Laden `0.24.0: 2 neu, 1 behalten, 0 Fehler.`, in der
-Warnfarbe, solange eine Datei fehlschlug. Das Laden nimmt den Download-Weg
-der Geräte-Images ([Geräte-Images](#geräte-images)): das Heimnetz,
-`SHA256SUMS`, die Datei mit höchstens 65.536B und ihre `.sig`. Das Halten
-zeigt `DOWNLOAD 43%`, dann `DATEIEN WERDEN GEPRÜFT`; es ist dann grau,
-ebenso solange ein anderes Update oder Image unterwegs ist und wenn WLAN
-nicht mit dem Panel startete. Solange das Laden läuft, ist das Halten der
-Gerätezeilen grau. Ein Download
-braucht, was der eines Geräte-Images braucht: ein Heimnetz, die Bank in
-SAFE, keinen Log-Lauf, kein anderes Update. Das Laden braucht zudem die
-SD-Karte.
-
-Nur ein Paket, dessen Signatur unter dem rcbench-Release-Schlüssel
-gültig ist, wird gelesen, was auch immer `RCBENCH_SIGN_ENFORCE` sagt
-([SECURITY.md](../SECURITY.md)). Jede Datei darin besteht den Leser der
-Druckerdateien, bevor die erste geschrieben wird. Eine Datei kommt über
-`<id>.NEW` nach `BENCH/PRINTER/CONF/<id>.prn`; eine Kartendatei dieser id
-heißt `<id>.OLD`, bis die neue ihren Namen hat, und bekommt ihn zurück,
-wenn ein Schritt fehlschlägt. Ein Laden macht zuerst einen Abbruch
-rückgängig: ein `<id>.OLD` ohne `<id>.prn` bekommt seinen Namen zurück,
-ein `<id>.NEW` wird entfernt. Geschrieben wird nur dann, wenn die Karte keine Datei dieser id oder eine mit kleinerer
-`version` hat. Eine Kartendatei gleicher oder höherer Version bleibt; eine
-Kartendatei, die der Leser ablehnt, bleibt auch, damit eine Datei in
-Bearbeitung nicht ersetzt wird. Dateien anderer ids bleiben. Ein zweites
-Laden desselben Release schreibt nichts.
-
-Ein Laden, das nichts schreibt, zeigt seinen Code in der Zeile, und das
-Band sagt `Druckerdateien: nichts geschrieben (B13): nicht vom
-Release-Schlüssel signiert`:
-
-| Code | Ursache |
-| --- | --- |
-| `Dnn` | der Download endete ohne die Datei: `nn` ist das Ende des Jobs, seine Worte die des Downloads auf UPDATES |
-| `S01` | keine SD-Karte, oder der Ordner ließ sich nicht anlegen |
-| `B01` | das Paket ist leer oder über 65.536B |
-| `B02` | kein Paket der Form 1 |
-| `B03` | das Paket nennt ein anderes Release |
-| `B04` | eine `file`-Zeile außer ihrer Form |
-| `B05` | keine Datei oder über 16 Dateien |
-| `B06` | eine id auf zwei `file`-Zeilen |
-| `B07` | eine `begin`-Zeile fehlt oder steht außer der Reihe |
-| `B08` | der Block einer Datei außer seiner Form |
-| `B09` | SHA-256 einer Datei weicht von ihrer Zeile ab |
-| `B10` | der Leser der Druckerdateien lehnt eine Datei ab: ihre id, `E07 LINE 12` |
-| `B11` | die `version` einer Datei weicht von ihrer Zeile ab |
-| `B12` | kein `end-bundle`, oder Bytes danach |
-| `B13` | das Release hat keine Signatur für das Paket |
-| `B14` | die Signatur passt nicht zum Release-Schlüssel |
-
-Der Teil auf der Karte läuft auf der Task `prnfetch`
-([Leistung: Stacks](Performance-de.md#stacks)). Kein Ausgang ändert für ein
-Laden seinen Zustand.
 
 ### Das Dial
 

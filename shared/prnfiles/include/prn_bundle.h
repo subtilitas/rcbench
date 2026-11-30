@@ -239,6 +239,17 @@ prnb_card_t prnb_recover(const char *id, const prnb_io_t *io,
                          uint16_t *version);
 
 /**
+ * @brief The id of a card file `<id>.OLD`, the name a replacement gives
+ *        the old file until the new one has its name.
+ * @param name the file's name; the suffix is matched in any case, as the
+ *             card's walk folds it
+ * @param id   takes the id
+ * @param n    bytes of @p id, PRN_ID_MAX + 1 is enough
+ * @return false for another suffix or a name that is no id
+ */
+bool prnb_old_id(const char *name, char *id, size_t n);
+
+/**
  * @brief The job after the download: the signature verdict @p sig (only
  *        FW_SIG_OK passes), prnb_read(), then prnb_apply().  On a refusal
  *        no prnb_io_t function is called.

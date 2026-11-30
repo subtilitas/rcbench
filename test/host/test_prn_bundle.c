@@ -729,6 +729,27 @@ TEST_CASE(a_cut_after_the_move_aside_gets_the_old_file_back)
     CHECK(find("a2.OLD") != NULL);
 }
 
+/* The card scan finds `.OLD` files by a folded suffix; the id before it
+ * holds to the id rule. */
+TEST_CASE(an_old_files_name_gives_its_id)
+{
+    char id[PRN_ID_MAX + 1u];
+    CHECK(prnb_old_id("supvan-t50m-pro.OLD", id, sizeof(id)));
+    CHECK_STR_EQ(id, "supvan-t50m-pro");
+    CHECK(prnb_old_id("a2.old", id, sizeof(id)));
+    CHECK_STR_EQ(id, "a2");
+    CHECK(prnb_old_id("a23456789012345678901-3.OLD", id, sizeof(id)));
+    CHECK(!prnb_old_id("a234567890123456789012-4.OLD", id, sizeof(id)));
+    CHECK(!prnb_old_id(".OLD", id, sizeof(id)));
+    CHECK(!prnb_old_id("a2.NEW", id, sizeof(id)));
+    CHECK(!prnb_old_id("a2.prn", id, sizeof(id)));
+    CHECK(!prnb_old_id("A2.OLD", id, sizeof(id)));
+    CHECK(!prnb_old_id("a 2.OLD", id, sizeof(id)));
+    CHECK(!prnb_old_id("OLD", id, sizeof(id)));
+    CHECK(!prnb_old_id("a2.OLD", id, 2u));
+    CHECK(!prnb_old_id(NULL, id, sizeof(id)));
+}
+
 int main(void)
 {
     load_base();
@@ -752,5 +773,6 @@ int main(void)
     RUN(a_second_take_of_the_same_bundle_writes_nothing);
     RUN(a_lower_version_moves_aside_until_the_new_file_has_its_name);
     RUN(a_cut_after_the_move_aside_gets_the_old_file_back);
+    RUN(an_old_files_name_gives_its_id);
     return test_summary("prn_bundle");
 }

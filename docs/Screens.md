@@ -6911,9 +6911,12 @@ Bluetooth LE. The printer has no switch: the panel links to it for a
 request and ends the link 30s after its last answer. The link uses the
 spare connection a device update also uses, so a request is refused
 while an update runs, and an update is refused while a request or a scan
-for printers runs. The printer advertises no service: a scan lists the
-devices whose public address starts with `A4:93:40`, never a device for
-the service it advertises, and a random address binds nothing. A linked
+for printers runs. A scan lists each device a printer file matches
+([Printers.md](Printers.md)), with the file's name beside the device's;
+the T50M Pro advertises no service, so its built-in file lists the
+devices whose public address starts with `A4:93:40`, and a random
+address binds nothing. A scan that heard devices and matched none reads
+`NO PRINTER FILE MATCHES (n HEARD)`. A linked
 printer does not advertise: a scan inside the 30s linger ends the link
 first and starts once the disconnect is through, 2s later at most, so
 the bound printer is listed too. A request that runs refuses the scan.
@@ -6936,14 +6939,40 @@ sought only until the 30s linger after its last answer ends.
 | --- | --- | --- |
 | Scan for printer | `SCAN`, `SCANNING`, `FOUND n`, `NONE FOUND`, `STOPPED BY ARM` | a tap opens SEARCH ([WIRELESS: SEARCH](#wireless-search)) and scans 10s for printers; while ARMED the band reads `NO PRINTER SCAN WHILE ARMED: SWITCH TO SAFE FIRST`; while a request runs, `A PRINT IS RUNNING: SCAN WHEN IT ENDS`; while a device update runs, `AN UPDATE IS RUNNING: NO PRINTER SCAN`; while a scan runs, `A SCAN IS RUNNING: IT ENDS WITHIN 10s`; Bluetooth LE not ready 10s after the tap, `BLUETOOTH IS NOT READY: NO PRINTER SCAN`. A switch to ARMED stops a scan. SEARCH opens in each case |
 | Bound printer | the bound printer's name, else its address, else `NONE` | a tap opens SEARCH on the last scan's list, without a scan |
+| Driver | `T50M PRO V1 BUILT IN`, `NIIMBOT B1 V2 CARD`, `NO PRINTER FILE`, `FILE ERROR E07 LINE 12` | the printer file that drives the bound printer (`prn_drv`); a tap opens the driver list below |
 | Address | `A4:93:40:30:FA:71 P`, or `--` | the bound address and its type |
 | State | `NOT BOUND`, `IDLE`, `LINK UP`, `SCANNING`, `CONNECTING`, `READING ROLL`, `BUILDING LABEL`, `SENDING 3/5`, `PRINTING`, `CHECKING COUNT`, `ROLL READ`, `PRINTED, 293 LEFT`, or the last request's error | the link and the last request |
-| Roll | `40x30mm GAP 3mm`, `NO LABEL`, `--` | the label size and gap the printer reported |
+| Roll | `40x30mm GAP 3mm`, `NO LABEL`, `--` | the label size and gap the printer reported; for a printer file of `roll source fixed` the roll picked: a tap lists the file's rolls, and the one tapped is kept in `prn_roll` |
 | Labels left | `293`, `--` | the printer's own count of the roll |
 | Read printer | the bound printer's name | a tap reads the roll and the labels left; locked with no printer bound (`NO PRINTER BOUND: scan for one above`), while a request runs (`PRINTER BUSY: the request runs to its end`) and while an update runs (`UPDATE RUNNING: print after the update`) |
 | Test label | the bound printer's name | a tap prints the bench's test label; the locks of Read printer, and `SAFE ONLY: no print while ARMED or in a run` |
 
 ![Nothing bound](img/printer-none.png)
+
+![The driver list](img/printer-driver.png)
+
+The driver list holds at most 8 rows, in this order:
+
+1. the files in force, the one that matches the bound printer's address
+   and name best first; a tap keeps its id in `prn_drv` and asks a save,
+   and the next request uses it;
+2. each refused card file with its id, code and line, such as
+   `niimbot-b1 E07 LINE 12`; a tap puts `niimbot-b1.prn: FILE ERROR E07
+   LINE 12` on the band;
+3. each card file that a built-in file of its id outranks (the same or a
+   higher version): `T50M P V1 UNUSED`;
+4. `E31: n NOT READ` when the folder holds more than 16 files;
+5. `RESCAN FILES`, always last: a tap reads `BENCH/PRINTER/CONF` again
+   and takes the driver anew.
+
+A row shows the first 10 characters of a file's name (6 in a row of an
+outranked file) and the first 10 of a refused file's id. A list longer than 8 rows shows its first 7 and
+`RESCAN FILES`; the
+console's `print files` lists every file. A pick and `RESCAN FILES` are
+refused while a request or a scan runs (`A PRINT OR A SCAN IS RUNNING:
+CHANGE THE DRIVER WHEN IT ENDS`) and while an update runs.
+
+![No printer file matches](img/printer-nomatch.png)
 
 ![A label in SENDING 3/5](img/printer-printing.png)
 
@@ -6957,6 +6986,8 @@ puts its text on the band:
 | Text | Means |
 | --- | --- |
 | `NO PRINTER BOUND` | no address is bound |
+| `NO PRINTER FILE` | `prn_drv` names an id no printer file loads; no link is made |
+| `FILE ERROR` | the printer file's job broke an engine rule: a value too large for its encoding, a range outside its frame, or the 120s job limit |
 | `PRINTER NOT FOUND` | no link 10s after the request: the printer is off or out of range |
 | `BLUETOOTH NOT READY` | Bluetooth LE did not come up |
 | `NOT A LABEL PRINTER` | the bound device lacks the printer's service |
@@ -8362,7 +8393,7 @@ The page covers SINGLE UPDATES. It holds one row per device, at body
 y 24, 104 and 184: DIAL FIRMWARE, POWER NODE FIRMWARE (DISPLAY NODE
 FIRMWARE while the bound power node is the display node) and BALANCE NODE
 FIRMWARE, and under them at y 264 the PRINTER FILES row
-([Printer files](#printer-files)). Each row's heading and line take 496px
+([Printer files](Printers.md#printer-files-of-a-release)). Each row's heading and line take 496px
 from x 16, its hold 480 x 56px from x 528. A note under the rows says how
 a device accepts an update. `BACK` in the footer's right slot and the home tag close the page
 and show SINGLE UPDATES again; leaving UPDATES closes both. One update runs at a time: while one
@@ -8379,66 +8410,9 @@ runs, the other rows' holds are grey.
 | `HOLD 2s TO UPDATE THE BALANCE NODE` | Fetches the balance node's image of the release and sends it to the bound balance node. |
 | `HOLD 2s TO REINSTALL THE BALANCE NODE` | The same, while the node reports the release's version. |
 | `HOLD 2s TO UPDATE FROM THE SD CARD` | On any of the rows above, after a failed download or without a home network: reads the image from the SD card ([Device images](#device-images)). |
-| `HOLD 2s TO FETCH PRINTER FILES` | Fetches the label printer files of the release the panel runs and writes them to the SD card ([Printer files](#printer-files)). |
+| `HOLD 2s TO FETCH PRINTER FILES` | Fetches the label printer files of the release the panel runs and writes them to the SD card ([Printer files](Printers.md#printer-files-of-a-release)). |
 | `CANCEL UPDATE` | In the footer's middle slot while an update runs; a plain tap. Before END it ends the update: the device drops what it took and keeps its firmware, and the band reads `<device> update stopped: canceled on UPDATES. Previous firmware is running.` From END on the device installs whatever comes: the key is grey, a tap puts `The device installs the update and cannot stop now. Its result follows.` in the band, and the result follows as without the tap. |
 | `BACK` | Closes the page: SINGLE UPDATES shows again. |
-
-### Printer files
-
-The PRINTER FILES row fetches the label printer files of the release the
-panel runs: one signed text asset, `rcbench-printers-vX.Y.Z.txt`, that
-holds every file of `protocols/printers/`. Its line reads
-`Release 0.24.0, to BENCH/PRINTER/CONF.`; after a fetch
-`0.24.0: 2 written, 1 kept, 0 failed.`, in the warning colour while a
-file failed. The fetch takes the device images' download path
-([Device images](#device-images)): the home network, `SHA256SUMS`, the
-file of at most 65,536B and its `.sig`. The hold reads `DOWNLOADING 43%`,
-then `CHECKING THE FILES`; it is grey then, while another update or image
-is on its way, and when Wi-Fi did not start with the panel. While the
-fetch runs the device rows' holds are grey. A download needs what a device image's needs: a home
-network, the bench SAFE, no log run, no other update. A fetch also needs
-the SD card.
-
-Only a bundle whose signature verifies under the rcbench release key is
-read, whatever `RCBENCH_SIGN_ENFORCE` says ([SECURITY.md](../SECURITY.md)).
-Every file in it passes the printer file reader before the first one is
-written. A file goes to `BENCH/PRINTER/CONF/<id>.prn` through `<id>.NEW`;
-a card file of the id is renamed to `<id>.OLD` until the new file has
-its name, and gets its name back when a step fails. A fetch first undoes
-a cut: an `<id>.OLD` without `<id>.prn` gets its name back, and an
-`<id>.NEW` is removed. A file is written
-only when the card holds no file of that id or one of a
-lower `version`. A card file of the same or a higher version stays; a
-card file the reader refuses stays too, so a file being edited is not
-replaced. Files of other ids stay. A second fetch of the same release
-writes nothing.
-
-A fetch that writes nothing shows its code on the row's line and the band
-says `Printer files: nothing written (B13): not signed by the release
-key`:
-
-| Code | Cause |
-| --- | --- |
-| `Dnn` | the download ended without the file: `nn` is the job's end, its words those of UPDATES' download |
-| `S01` | no SD card, or the folder could not be made |
-| `B01` | the bundle is empty or over 65,536B |
-| `B02` | not a bundle of form 1 |
-| `B03` | the bundle names another release |
-| `B04` | a `file` line out of its form |
-| `B05` | no file, or over 16 files |
-| `B06` | an id on two `file` lines |
-| `B07` | a `begin` line missing or out of order |
-| `B08` | a file's block out of its form |
-| `B09` | a file's SHA-256 differs from its line |
-| `B10` | the printer file reader refuses a file: its id, `E07 LINE 12` |
-| `B11` | a file's `version` differs from its line |
-| `B12` | no `end-bundle`, or bytes after it |
-| `B13` | the release has no signature for the bundle |
-| `B14` | the signature does not match the release key |
-
-The card's part runs on the task `prnfetch`
-([Performance: Stacks](Performance.md#stacks)). No output changes state for
-a fetch.
 
 ### The Dial
 

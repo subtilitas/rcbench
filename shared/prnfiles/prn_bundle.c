@@ -229,6 +229,32 @@ bool prnb_asset_name(fw_version_t v, char *out, size_t n)
     return k > 0 && (size_t)k < n;
 }
 
+bool prnb_old_id(const char *name, char *id, size_t n)
+{
+    if (name == NULL || id == NULL) {
+        return false;
+    }
+    const size_t k = strlen(name);
+    static const char k_old[] = ".OLD";
+    if (k <= 4u) {
+        return false;
+    }
+    for (size_t i = 0; i < 4u; ++i) {
+        const char c = name[k - 4u + i];
+        const char u = (c >= 'a' && c <= 'z') ? (char)(c - 'a' + 'A') : c;
+        if (u != k_old[i]) {
+            return false;
+        }
+    }
+    const size_t idn = k - 4u;
+    if (!id_ok(name, idn) || idn + 1u > n) {
+        return false;
+    }
+    memcpy(id, name, idn);
+    id[idn] = '\0';
+    return true;
+}
+
 bool prnb_file_name(const char *id, const char *ext, char *out, size_t n)
 {
     const int k = snprintf(out, n, "%s%s", id, ext);

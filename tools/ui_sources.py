@@ -286,7 +286,12 @@ SOURCES = [
     # The label printer: SETUP > WIRELESS > PRINTER, and the requests and
     # the view the screens share with the blec task's controller.
     "shared/ui/wireless_printer.c",
+    "shared/ui/wireless_printer_drv.c",
     "shared/ui/print_req.c",
+    # The printer files' index as the Driver row reads it, and the match
+    # lines' score it orders the list by.
+    "shared/ui/prn_index.c",
+    "protocols/prnengine/prn_match.c",
     "protocols/rcnode/rcnode.c",
     "protocols/rcnode/rcnode_adv.c",
     "protocols/rcnode/rcnode_cfg.c",
@@ -474,6 +479,9 @@ EXCLUDED = {
     "shared/ui/print_spec.c":
         "the label printer's geometry and built-in files, the blec "
         "task's; no screen draws it",
+    "shared/ui/prn_index_build.c":
+        "the printer files' index filled from the card and the scan's "
+        "match, the logger and blec tasks'; the screens read the copy",
     "shared/ui/ui_alert_slot.c":
         "the control task posts to it; no screen calls it",
     "shared/ui/port_mail.c":

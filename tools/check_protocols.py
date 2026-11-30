@@ -395,6 +395,9 @@ ASSERTED = {
         ),
     },
     "bleuart": {
+        "shared/ui/prn_index_build.c": (
+            "PRN_INDEX_MAX < BLEU_MATCH_NONE",
+        ),
         "firmware/panel/main/panel_ble.c": (
             "BLEU_EVT_DATA >= BLE_HS_ADV_MAX_SZ",
         ),

@@ -26,6 +26,15 @@
  */
 void prnfetch_service(bool armed);
 
+/**
+ * @brief Undo a fetch's cut on the card: each `<id>.OLD` in
+ *        CARD_PRINTER_CONF without its `<id>.prn` gets its name back, and
+ *        an `<id>.NEW` beside it goes (prnb_recover()).  The caller holds
+ *        the card; panel_prnfiles.c calls it before each read of the
+ *        folder.
+ */
+void panel_prnfetch_recover(void);
+
 /** @brief Whether a fetch runs. @return true from the hold to the card's
  *         end */
 bool panel_prnfetch_busy(void);

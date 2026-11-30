@@ -220,6 +220,7 @@ set(SRCS
     node_balance.c
     wireless_bal.c
     wireless_printer.c
+    wireless_printer_drv.c
     motor_balance.c
     files_draw.c
     files_events.c
@@ -232,6 +233,8 @@ set(SRCS
     print_ctl.c
     print_req.c
     prn_ble.c
+    prn_index.c
+    prn_index_build.c
     print_spec.c
 )
 

@@ -30,6 +30,7 @@
 #include "panel.h"
 #include "panel_devimg.h"
 #include "panel_devupd.h"
+#include "panel_prnfiles.h"
 #include "prn_bundle.h"
 #include "rcbench_version.h"
 #include "storage.h"
@@ -38,20 +39,6 @@
 #include "upd_prn.h"
 #include "upd_screen.h"
 #include "wifi_access.h"
-
-#if __has_include("panel_prnfiles.h")
-#include "panel_prnfiles.h"
-#define PRNFETCH_RESCAN() panel_prnfiles_rescan()
-#else
-/** @brief The card's printer files read again: none to read before the
- *         card index exists. */
-#define PRNFETCH_RESCAN() ((void)0)
-#endif
-
-#ifndef CARD_PRINTER_CONF
-/** @brief The label printer files on the card (card_tree.h). */
-#define CARD_PRINTER_CONF "BENCH/PRINTER/CONF"
-#endif
 
 /** @brief The console lines' tag. */
 static const char *TAG = "prnfetch";
@@ -194,6 +181,48 @@ static void io_remove(void *ctx, const char *name)
     char path[PATH_MAX_B];
     path_of(name, path, sizeof(path));
     (void)unlink(path);
+}
+
+/** @brief The `.OLD` files of the printer folder a walk found. */
+typedef struct {
+    char     id[PRNB_FILES_MAX][PRN_ID_MAX + 1u]; /**< their ids */
+    unsigned n;                                    /**< ids kept */
+} olds_t;
+
+/** @brief storage_walk()'s callback: one `<id>.OLD`.
+ *  @param entry The entry.  @param ctx The olds_t. */
+static void old_take(const storage_entry_t *entry, void *ctx)
+{
+    olds_t *o = ctx;
+    if (!entry->is_dir && o->n < PRNB_FILES_MAX
+        && prnb_old_id(entry->name, o->id[o->n], sizeof(o->id[0]))) {
+        ++o->n;
+    }
+}
+
+void panel_prnfetch_recover(void)
+{
+    /* 384B of ids: static, off the reading task's stack. */
+    static olds_t o;
+    memset(&o, 0, sizeof(o));
+    if (storage_walk(CARD_PRINTER_CONF, ".old", old_take, &o, NULL) <= 0
+        || o.n == 0u) {
+        return;
+    }
+    work_t *w = heap_caps_malloc(sizeof(work_t), MALLOC_CAP_SPIRAM);
+    if (w == NULL) {
+        return;
+    }
+    const prnb_io_t io = { .card = io_card, .write = io_write,
+                           .rename = io_rename, .remove = io_remove,
+                           .ctx = w };
+    for (unsigned i = 0; i < o.n; ++i) {
+        uint16_t v = 0u;
+        const prnb_card_t c = prnb_recover(o.id[i], &io, &v);
+        ESP_LOGI(TAG, "%s.OLD found: %s.prn is %d after the recovery",
+                 o.id[i], o.id[i], (int)c);
+    }
+    heap_caps_free(w);
 }
 
 /**
@@ -445,7 +474,7 @@ static void job_service(void)
     ESP_LOGI(TAG, "%s", line);
     atomic_store(&s_busy, false);
     if (s_job.sum.written > 0u) {
-        PRNFETCH_RESCAN();
+        (void)panel_prnfiles_rescan();
     }
 }
 
