@@ -121,6 +121,12 @@ history is in git.
 
 ### Changed
 
+- On a pull request the CI job `Host suite coverage` runs
+  `tools/coverage.py --report-drift`: coverage figures out of date are a
+  warning annotation and a job summary with the files and the old and new
+  totals, and the job passes. The floors (94% total, 85% per file) still
+  fail it. A push to `main`, a tag and a manual run keep `--check`, which
+  fails on drift.
 - The rows of UPDATES' wireless devices' page stand 80px apart, at body
   y 24, 104 and 184, so the PRINTER FILES row fits at y 264 over the note
   (`upd_dev.h`).
