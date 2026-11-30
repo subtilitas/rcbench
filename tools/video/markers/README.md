@@ -48,7 +48,7 @@ A touch on a marker selects it. The edit row then moves it by 1 frame (0.033s) o
  ]}
 ```
 
-Times are in seconds with 3 decimals. `shots` holds the placed shots by time and is absent when no shot is placed. LOAD LIST takes a copied list back in. A list with `shots` replaces the shot places; a list without it keeps them. The browser's storage keeps the markers per track name and length.
+Times are in seconds with 3 decimals. `shots` holds the placed shots by time and is absent when no shot is placed. LOAD LIST takes a copied list back in. A list with `markers` replaces the markers, also when it holds none; a list without it keeps them. A list with `shots` replaces the shot places; a list without it keeps them. The browser's storage keeps the markers per track name and length.
 
 ## Shot frames
 
@@ -69,7 +69,7 @@ A frames file holds one rendered still per shot of a film. The page shows the st
 - `frame` is the width and height of a still in pixels. It sets the shape of the thumbnails, 16:9 when absent.
 - Other keys are ignored.
 
-LOAD FRAMES reads the file. A frames file pasted into LOAD A LIST in LIST loads the same way.
+LOAD FRAMES reads the file. A frames file pasted into LOAD A LIST in LIST loads the same way. The page tells the two apart by the shots: a frames file's shots carry an `id` and no `t`, a list's shots carry a `t`.
 
 The strip under the overview shows every shot: thumbnail, id, slot, description and card text. It is hidden while no frames file is loaded and while the edit row is open. It scrolls sideways.
 

@@ -1061,7 +1061,7 @@ function fillSheet() {
       + `<span>${c.t.toFixed(2)} s</span><span>f ${Math.round(c.t * FPS)}</span>`
       + `<span class="${tk.bad ? 'bad' : ''}">${tk.bad ? '! ' : ''}${tk.len.toFixed(2)} s</span>`;
     const g = b.firstChild.getContext('2d'); g.fillStyle = col[c.m.type]; shape(g, c.m.type, 16, 16, 11);
-    b.onclick = () => { sel = {m: c.m, k: c.k === 1 ? 0 : c.k}; seek(c.t); $('sheet').hidden = true; showEdit(); };
+    b.onclick = () => { sel = {m: c.m, k: c.k === 1 ? 0 : c.k}; shotSel = null; seek(c.t); $('sheet').hidden = true; showEdit(); };
     box.appendChild(b);
   });
   $('json').value = toJSON();
@@ -1087,8 +1087,9 @@ $('load').onclick = () => {
   try { data = JSON.parse($('paste').value); }
   catch (e) { $('loadmsg').textContent = 'This is not a marker list. Paste the whole copied text.'; return; }
   const obj = data && !Array.isArray(data) && typeof data === 'object' ? data : null;
-  // A frames file carries pictures; a list carries shot places only.
-  if (obj && Array.isArray(obj.shots) && obj.shots.some(x => x && typeof x.img === 'string')) {
+  // A frames file's shots carry no time; a list's shots are places with a time.
+  if (obj && Array.isArray(obj.shots) && obj.shots.some(x => x && typeof x.id === 'string')
+    && !obj.shots.some(x => x && typeof x.t === 'number')) {
     const f = cleanFrames(obj);
     if (!f) { $('loadmsg').textContent = 'The frames file holds no shot with an id.'; return; }
     setFrames(f, true); fillSheet(); $('paste').value = '';
@@ -1097,9 +1098,11 @@ $('load').onclick = () => {
   }
   const list = clean(Array.isArray(data) ? data : obj && obj.markers);
   const sh = obj && Array.isArray(obj.shots) ? cleanShots(obj.shots) : null, ns = sh ? Object.keys(sh).length : 0;
-  if (!list.length && !ns) { $('loadmsg').textContent = 'The text holds no markers.'; return; }
+  // A list that names its markers replaces them, also with none.
+  const named = Array.isArray(data) || Array.isArray(obj && obj.markers);
+  if (!named && !ns) { $('loadmsg').textContent = 'The text holds no markers.'; return; }
   push();
-  if (list.length) markers = list;
+  if (named) markers = list;
   if (sh) { shotT = sh; pick = firstFree(); }
   sel = null; shotSel = null; changed(); fillSheet();
   $('loadmsg').textContent = 'Loaded ' + list.length + ' markers' + (sh ? ' and ' + ns + ' shot places' : '')
