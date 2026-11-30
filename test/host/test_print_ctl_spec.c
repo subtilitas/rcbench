@@ -7,8 +7,10 @@
  *        the roll limits, the heap block's cap, a stream without
  *        compression, the dictionary in the stream's header),
  *        print_ctl_driver()'s refusals, print_ctl_no_driver() ending every
- *        request with NO PRINTER FILE, and the roll a file of `roll
- *        source fixed` takes from print_ctl_roll().
+ *        request with NO PRINTER FILE, a request waiting for the driver
+ *        on its way (print_ctl_drv_wait()), and the roll a file of `roll
+ *        source fixed` takes from print_ctl_roll(), whose new pick drops
+ *        the roll read.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -458,6 +460,93 @@ TEST_CASE(a_file_of_fixed_rolls_takes_the_roll_picked)
     CHECK_EQ(v.h_mm, 30u);
 }
 
+/**
+ * @brief s_spec as the T50M file with two fixed rolls, 40x30 and 48x40.
+ * @return true when the spec passes prn_spec_check()
+ */
+static bool fixed_rolls(void)
+{
+    if (!t50m()) {
+        return false;
+    }
+    s_spec.roll_fixed = true;
+    s_spec.nroll = 2u;
+    s_spec.roll[0] = (prn_roll_t){ 40u, 30u, 3u };
+    s_spec.roll[1] = (prn_roll_t){ 48u, 40u, 2u };
+    return prn_spec_check(&s_spec) == 0u;
+}
+
+TEST_CASE(a_request_waits_for_the_driver_on_its_way)
+{
+    pr_rig_t *r = &s_r;
+    pr_init(r);
+    /* A BIND to a printer of another file: its driver is on its way. */
+    print_ctl_drv_wait(&r->c, true);
+    CHECK(pr_ask(r, PRINT_REQ_QUERY, NULL, NULL));
+    print_view_t v;
+    print_ctl_view_of(&r->c, &v);
+    CHECK_EQ(v.phase, PRINT_CONNECTING);
+    CHECK_EQ(v.kind, PRINT_REQ_QUERY);
+    CHECK(print_ctl_busy(&r->c));
+    /* Another request and a scan are refused; nothing links. */
+    CHECK(!pr_ask(r, PRINT_REQ_TEST, NULL, NULL));
+    CHECK(!pr_ask(r, PRINT_REQ_SCAN, NULL, NULL));
+    pr_wait(r, 1000u);
+    CHECK_EQ(r->connects, 0u);
+    /* The driver comes in although the request waits, then it runs. */
+    REQUIRE(fixed_rolls());
+    print_ctl_roll(&r->c, 48u, 40u);
+    CHECK(print_ctl_driver(&r->c, &s_spec, r->now));
+    pr_wait(r, 100u);
+    CHECK_EQ(r->connects, 0u);
+    print_ctl_drv_wait(&r->c, false);
+    CHECK(pr_run(r, 10000u));
+    CHECK_EQ(r->c.err, PRINT_OK);
+    CHECK(r->connects > 0u);
+    print_ctl_view_of(&r->c, &v);
+    CHECK_EQ(v.w_mm, 48u);
+    CHECK_EQ(v.h_mm, 40u);
+    /* An abort ends a waiting request without a link. */
+    const unsigned links = r->connects;
+    pr_wait(r, PRINT_LINGER_MS + 1000u);
+    print_ctl_drv_wait(&r->c, true);
+    CHECK(pr_ask(r, PRINT_REQ_QUERY, NULL, NULL));
+    CHECK(pr_ask(r, PRINT_REQ_ABORT, NULL, NULL));
+    CHECK_EQ(r->c.phase, PRINT_FAILED);
+    CHECK_EQ(r->c.err, PRINT_ERR_ABORTED);
+    CHECK(!print_ctl_busy(&r->c));
+    print_ctl_drv_wait(&r->c, false);
+    pr_wait(r, 1000u);
+    CHECK_EQ(r->connects, links);
+    print_ctl_drv_wait(NULL, true);
+}
+
+TEST_CASE(a_new_roll_pick_drops_the_roll_read)
+{
+    pr_rig_t *r = &s_r;
+    REQUIRE(fixed_rolls());
+    REQUIRE(rig_with_spec(r));
+    CHECK(pr_ask(r, PRINT_REQ_QUERY, NULL, NULL));
+    CHECK(pr_run(r, 10000u));
+    print_view_t v;
+    print_ctl_view_of(&r->c, &v);
+    CHECK_EQ(v.w_mm, 40u);
+    /* Another roll picked: the 40x30 of the last job is not shown. */
+    print_ctl_roll(&r->c, 48u, 40u);
+    CHECK(!r->c.roll_known);
+    print_ctl_view_of(&r->c, &v);
+    CHECK_EQ(v.w_mm, 0u);
+    CHECK_EQ(v.h_mm, 0u);
+    CHECK_EQ(v.roll_pick, 1u);
+    /* A file that reads its roll keeps the roll read. */
+    REQUIRE(t50m());
+    REQUIRE(rig_with_spec(r));
+    CHECK(pr_ask(r, PRINT_REQ_QUERY, NULL, NULL));
+    CHECK(pr_run(r, 10000u));
+    print_ctl_roll(&r->c, 40u, 30u);
+    CHECK(r->c.roll_known);
+}
+
 int main(void)
 {
     RUN(the_built_in_file_is_the_t50m_pro_with_the_supvan_profile);
@@ -472,5 +561,7 @@ int main(void)
     RUN(a_controller_without_a_valid_file_makes_no_link);
     RUN(no_driver_ends_every_request_with_no_printer_file);
     RUN(a_file_of_fixed_rolls_takes_the_roll_picked);
+    RUN(a_request_waits_for_the_driver_on_its_way);
+    RUN(a_new_roll_pick_drops_the_roll_read);
     return test_summary("print_ctl_spec");
 }

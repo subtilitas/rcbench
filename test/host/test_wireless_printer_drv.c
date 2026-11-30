@@ -480,6 +480,15 @@ TEST_CASE(a_file_of_fixed_rolls_lists_them_and_a_pick_keeps_one)
     CHECK_STR_EQ(wireless_printer_roll_row.choice(1), "50x30mm GAP 2mm");
     CHECK_EQ(wireless_printer_roll_row.chosen(), 0);
     CHECK_STR_EQ(wbr_value(&wireless_printer_roll_row), "40x30mm GAP 3mm");
+    /* The roll picked, not the one the last job read. */
+    v.w_mm = 40u;
+    v.h_mm = 30u;
+    v.gap_mm = 3u;
+    v.roll_pick = 1u;
+    show(&v);
+    CHECK_STR_EQ(wbr_value(&wireless_printer_roll_row), "50x30mm GAP 2mm");
+    v.roll_pick = 0u;
+    show(&v);
     wireless_printer_roll_row.pick(1);
     CHECK_STR_EQ(settings_text(SET_TEXT_PRN_ROLL), "50x30");
     uint8_t w = 0u, h = 0u;

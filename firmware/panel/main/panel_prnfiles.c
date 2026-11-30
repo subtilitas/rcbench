@@ -67,6 +67,10 @@ static unsigned    s_scan_seen;
 static atomic_bool s_want_scan;
 /** @brief A driver asked. */
 static atomic_bool s_want_drv;
+/** @brief The logger task parses the driver asked: set before s_want_drv
+ *         is cleared, cleared after s_drv_state is set, so
+ *         panel_prnfiles_pending() sees no gap. */
+static atomic_bool s_parsing;
 /** @brief DRV_*, what waits for the `blec` task. */
 static atomic_int  s_drv_state;
 /** @brief Guards s_drv_id. */
@@ -212,12 +216,14 @@ static void drive(void)
     if (!atomic_load(&s_want_drv) || atomic_load(&s_drv_state) != DRV_NONE) {
         return;
     }
+    atomic_store(&s_parsing, true);
     atomic_store(&s_want_drv, false);
     char id[PRN_ID_MAX + 1u];
     taskENTER_CRITICAL(&s_mux);
     memcpy(id, s_drv_id, sizeof(id));
     taskEXIT_CRITICAL(&s_mux);
     atomic_store(&s_drv_state, resolve(id));
+    atomic_store(&s_parsing, false);
 }
 
 void panel_prnfiles_start(void)
@@ -285,6 +291,14 @@ void panel_prnfiles_frame(void)
     s_seen = reads;
 }
 
+bool panel_prnfiles_pending(void)
+{
+    /* Read against the order drive() writes in. */
+    return atomic_load(&s_ready)
+           && (atomic_load(&s_want_drv) || atomic_load(&s_parsing)
+               || atomic_load(&s_drv_state) != DRV_NONE);
+}
+
 void panel_prnfiles_blec(print_ctl_t *c, uint32_t now)
 {
     const int st = atomic_load(&s_drv_state);
@@ -294,7 +308,9 @@ void panel_prnfiles_blec(print_ctl_t *c, uint32_t now)
             atomic_store(&s_drv_state, DRV_NONE);
         } else if (print_ctl_driver(c, s_drv, now)) {
             atomic_store(&s_drv_state, DRV_NONE);
-        } else if (!print_ctl_busy(c) && print_ctl_no_driver(c, now)) {
+        } else if (print_ctl_no_driver(c, now)) {
+            /* Refused for the file, not for a job: a job or a scan in work
+             * refuses both, a request that waits for it neither. */
             ESP_LOGW(TAG, "driver %s refused by the controller", s_drv->id);
             atomic_store(&s_drv_state, DRV_NONE);
         }

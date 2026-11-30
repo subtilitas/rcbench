@@ -48,6 +48,11 @@ passte; die Liste der Treiber-Zeile ändert sie. Ein Bench, der vor den
 Druckerdateien an einen Drucker gebunden wurde, hat `prn_drv` auf dem
 Vorgabewert `supvan-t50m-pro`.
 
+Das Panel liest die Datei eines neuen Treibers im Logger-Task. Ein
+Etikett, Testetikett oder eine Abfrage, die davor angefordert wird, wartet
+auf diese Datei und zeigt VERBINDET; danach läuft sie mit dem neuen
+Treiber. Ein Abbruch beendet sie ohne Bluetooth-Aktion.
+
 Von den Dateien einer ID treibt eine den Drucker:
 
 | Fall | Treiber |
@@ -99,7 +104,9 @@ jede Datei ([BenchConsole-de.md](BenchConsole-de.md)).
 Eine Druckerdatei mit `roll source fixed` beschreibt einen Drucker, der
 keine Rolle meldet. Ihre Rolle-Zeile listet die Rollen der Datei; die
 angetippte bleibt in `prn_roll` als `40x30` und wird für das Layout
-genommen. Vorgabe ist die erste Rolle der Datei.
+genommen. Vorgabe ist die erste Rolle der Datei. Die Zeile zeigt die
+gewählte Rolle; eine neue Wahl verwirft die Rolle, die der letzte Auftrag
+gemeldet hat.
 
 ## Fehlercodes
 

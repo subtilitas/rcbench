@@ -44,6 +44,11 @@ SEARCH writes the id of the file the scan matched; the Driver row's list
 changes it. A bench bound to a printer before printer files existed has
 `prn_drv` at its default, `supvan-t50m-pro`.
 
+The panel reads a new driver's file on its logger task. A label, test
+label or query asked before that file is in force waits for it and reads
+CONNECTING; it then runs with the new driver. An abort ends it without a
+Bluetooth action.
+
 Of the files of one id, one drives the printer:
 
 | Case | Driver |
@@ -92,7 +97,8 @@ every file ([BenchConsole.md](BenchConsole.md)).
 A printer file of `roll source fixed` describes a printer that reports no
 roll. Its Roll row lists the file's rolls; the one tapped is kept in
 `prn_roll` as `40x30` and laid out for. The file's first roll is the
-default.
+default. The row shows the roll picked; a new pick drops the roll the last
+job reported.
 
 ## Error codes
 
