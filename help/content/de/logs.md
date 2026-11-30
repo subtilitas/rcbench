@@ -247,7 +247,7 @@ MEHR > VERGLEICH auf der Grafik eines Laufs legt bis zu 3 weitere Läufe derselb
 
 - Das Feld hat 4 Zeilen: Nummer und Linie der Datei, Name und Datum, der Name des Servos (DUT NAME) und die Notiz des Laufs (RUN NOTE). Zeile 1 ist die offene Datei.
 - Tippe auf Zeile 2, 3 oder 4 für eine Liste der Dateien dieser Art im Ordner, neueste zuerst, und KEINE. NEUERE DATEIEN und ÄLTERE DATEIEN blättern durch die Seiten des Ordners von 48 Einträgen. Ziehe die Liste, um sie zu verschieben.
-- Eine Datei einer anderen Art, eine XY-Datei mit mehr als 2.048 Zeilen und eine Datei, die nicht in den Speicher passt, werden abgelehnt; das Feld nennt den Grund, und die anderen Dateien bleiben.
+- Eine Datei einer anderen Art, eine Datei mit einer Spalte in anderen Einheiten (mA gegen A), eine XY-Datei mit mehr als 2.048 Zeilen und eine Datei, die nicht in den Speicher passt, werden abgelehnt; das Feld nennt den Grund, und die anderen Dateien bleiben.
 - `ANDERS ALS 1:` nennt, was eine Datei nicht mit Datei 1 teilt: ein anderes MESSGERÄT, eine andere WINKELQUELLE, eine SOLLSPANNUNG mehr als 0,1V daneben. Eine Datei ohne Zelle `info`, von Firmware 0.23.17 und älter, nennt nichts.
 - FERTIG schließt das Feld.
 

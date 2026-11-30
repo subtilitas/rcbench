@@ -117,6 +117,9 @@ static void pick_row(int r)
         return;
     }
     lc.picking = -1;
+    if (f < 1 || f >= LC_FILES) {
+        return;
+    }
     if (p.kind == LC_PICK_NONE) {
         lc_slot_free(&lc.slot[f]);
     } else if (p.kind == LC_PICK_FILE
@@ -327,9 +330,10 @@ static bool graph_event(const touch_event_t *e)
             cursor_to(x);
         } else if (e->type == TOUCH_EVENT_UP) {
             const bool tap = touch_event_is_tap_up(e);
-            if (tap && lc.press == LC_PRESS_CHIP
-                && chip_at(x, y) == lc.press_at) {
-                lc.slot[lc.press_at].off = !lc.slot[lc.press_at].off;
+            const int f = chip_at(x, y);
+            if (tap && lc.press == LC_PRESS_CHIP && f >= 0 && f < LC_FILES
+                && f == lc.press_at) {
+                lc.slot[f].off = !lc.slot[f].off;
             } else if (tap && lc.press == LC_PRESS_QTY
                        && gfx_rect_contains(LC_QTY, x, y)) {
                 lc.qty = (lc.qty + 1 < s.data.n_fields) ? lc.qty + 1

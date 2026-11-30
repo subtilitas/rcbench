@@ -137,6 +137,15 @@ bool log_compare_pattern_on(int f, int x);
 float log_compare_value_at_cursor(int f);
 
 /**
+ * @brief The comparison's cursor line in the footer: `pulse 1040us`,
+ *        `time 12.40s`, or `row 13` on a time file without a time column.
+ * @param out  Takes the line.
+ * @param n    Bytes at @p out.
+ * @return false while no comparison shows.
+ */
+bool log_compare_cursor_line(char *out, size_t n);
+
+/**
  * @brief The refusal the panel shows, in the language showing.
  * @param out  Takes it.
  * @param n    Bytes at @p out.

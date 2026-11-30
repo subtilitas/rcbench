@@ -60,25 +60,40 @@ void lg_time_setup(void)
     for (int k = 0; k < s.data.n_fields; ++k) {
         scale_of(k);
     }
-    lg.has_time = s.data.time_name[0] != '\0';
-    /* In whole milliseconds, as the bench writes its times: a median of
-     * 0.1s the build keeps as 0.1000000015 is 100ms. */
-    const long median_ms = lround(s.data.median_dt_s * 1000.0);
-    const long medians_ms = lround(LG_GAP_MEDIANS * (double)median_ms);
-    const long min_ms = lround(LG_GAP_MIN_S * 1000.0);
-    lg.gap_ms = (medians_ms > min_ms) ? medians_ms : min_ms;
+    lg.has_time = lg_has_time(&s.data);
+    lg.gap_ms = lg_gap_ms(&s.data);
     lg.plot_h = PV_H - lg.mk.n_strips * LG_STRIP_ROW;
 }
 
-bool lg_time_gap_before(int i)
+bool lg_has_time(const log_data_t *d)
 {
-    if (!lg.has_time || i <= 0 || i >= s.data.count) {
+    return d != NULL && d->time != NULL && d->time_name[0] != '\0';
+}
+
+long lg_gap_ms(const log_data_t *d)
+{
+    /* In whole milliseconds, as the bench writes its times: a median of
+     * 0.1s the build keeps as 0.1000000015 is 100ms. */
+    const long median_ms = lround(d->median_dt_s * 1000.0);
+    const long medians_ms = lround(LG_GAP_MEDIANS * (double)median_ms);
+    const long min_ms = lround(LG_GAP_MIN_S * 1000.0);
+    return (medians_ms > min_ms) ? medians_ms : min_ms;
+}
+
+bool lg_gap_in(const log_data_t *d, long gap_ms, int i)
+{
+    if (!lg_has_time(d) || i <= 0 || i >= d->count) {
         return false;
     }
     /* Whole milliseconds: the build keeps the times as floats, so 0.7s to
      * 1.2s reads 0.50000006s, which is the threshold and no gap. */
-    const double dt = (double)s.data.time[i] - (double)s.data.time[i - 1];
-    return lround(dt * 1000.0) > lg.gap_ms;
+    const double dt = (double)d->time[i] - (double)d->time[i - 1];
+    return lround(dt * 1000.0) > gap_ms;
+}
+
+bool lg_time_gap_before(int i)
+{
+    return lg.has_time && lg_gap_in(&s.data, lg.gap_ms, i);
 }
 
 /**

@@ -66,6 +66,10 @@ static char g_suppl_a[8192];
 static char g_suppl_b[8192];
 static char g_ruddr_a[4096];
 static char g_ruddr_b[4096];
+static char g_notime_a[4096];
+static char g_notime_b[4096];
+static char g_gap[4096];
+static char g_milli[8192];
 
 /** @brief Put @p name on the card. */
 static void card_add(const char *name, const char *text)
@@ -219,6 +223,42 @@ static void ruddr(char *buf, size_t cap, int ma)
     }
 }
 
+/** @brief A SUPPLY run of @p rows rows with no time column. */
+static void suppl_no_time(char *buf, size_t cap, int rows, double amps)
+{
+    size_t at = (size_t)snprintf(buf, cap, "%s",
+                                 "set (V);voltage (V);limit (A);current (A);"
+                                 "power (W);mode;charge (mAh);energy (Wh);"
+                                 "source\n");
+    for (int i = 0; i < rows; ++i) {
+        /* Every column steps back somewhere: none reads as a time. */
+        const int odd = i % 2;
+        at += (size_t)snprintf(buf + at, cap - at,
+                               "%.2f;%.2f;%.2f;%.3f;%.1f;CV;%.1f;%.3f;"
+                               "measured\n", 7.40 - 0.1 * odd,
+                               7.40 - 0.1 * odd, 2.00 - 0.1 * odd, amps,
+                               1.0 + odd, 0.1 * odd, 0.001 * odd);
+    }
+}
+
+/** @brief A SUPPLY run of 0.1s rows from 0.00s to 0.70s and from 1.20s to
+ *         2.00s: a step of 0.50s, the threshold, which is no gap. */
+static void suppl_step(char *buf, size_t cap)
+{
+    size_t at = (size_t)snprintf(buf, cap, "%s",
+                                 "time (s);set (V);voltage (V);limit (A);"
+                                 "current (A);power (W);mode;charge (mAh);"
+                                 "energy (Wh);source\n");
+    for (int i = 0; i <= 20; ++i) {
+        if (i > 7 && i < 12) {
+            continue;
+        }
+        at += (size_t)snprintf(buf + at, cap - at,
+                               "%.2f;7.40;7.40;2.00;0.500;1.0;CV;0.0;0.000;"
+                               "measured\n", 0.1 * i);
+    }
+}
+
 /** @brief A card of LIMIT RUNs 1 to 4, the disjoint pair, a file of
  *         another kind under a LIMIT name, two SUPPLY runs and two RUDDER
  *         AUTOs. */
@@ -252,6 +292,20 @@ static void make_card(void)
     card_add("SUPPL011.CSV", g_suppl_b);
     card_add("RUDDR012.CSV", g_ruddr_a);
     card_add("RUDDR013.CSV", g_ruddr_b);
+    suppl_no_time(g_notime_a, sizeof(g_notime_a), 40, 0.5);
+    suppl_no_time(g_notime_b, sizeof(g_notime_b), 30, 0.8);
+    card_add("SUPPL020.CSV", g_notime_a);
+    card_add("SUPPL021.CSV", g_notime_b);
+    suppl_step(g_gap, sizeof(g_gap));
+    card_add("SUPPL022.CSV", g_gap);
+    limit(g_milli, sizeof(g_milli), 1000, 2000, 0.1, "");
+    {
+        /* The same run with its current in mA. */
+        char *u = strstr(g_milli, "current (A)");
+        memmove(u + 12, u + 11, strlen(u + 11) + 1);
+        memcpy(u, "current (mA)", 12);
+    }
+    card_add("LIMIT014.CSV", g_milli);
 }
 
 /** @brief The screen fresh with @p name open in the graph. */
@@ -590,6 +644,61 @@ TEST_CASE(time_files_align_at_their_first_rows)
     CHECK(fabsf(log_compare_value_at_cursor(1) - 0.8f) < 1e-4f);
 }
 
+/* A time file without a time column: its x is the row's number, and the
+ * cursor's line names the row, not a time. */
+TEST_CASE(a_time_file_without_a_time_column_runs_over_its_rows)
+{
+    char got[96];
+    make_card();
+    open_name("SUPPL020.CSV");
+    open_panel();
+    REQUIRE(choose(1, "SUPPL021.CSV"));
+    done();
+    REQUIRE(log_compare_cursor_line(got, sizeof(got)));
+    CHECK_STR_EQ(got, "row 40");
+    float lo = 0.0f;
+    float hi = 0.0f;
+    REQUIRE(log_compare_matched(&lo, &hi));
+    CHECK(fabsf(hi - 29.0f) < 1e-6f);
+    open_name("SUPPL010.CSV");
+    open_panel();
+    REQUIRE(choose(1, "SUPPL011.CSV"));
+    done();
+    REQUIRE(log_compare_cursor_line(got, sizeof(got)));
+    CHECK_STR_EQ(got, "time 1.95s");
+}
+
+/* A step of exactly the threshold, 0.70s to 1.20s at 0.1s rows, is no gap
+ * in whole milliseconds: the reference's line runs on across it. */
+TEST_CASE(a_step_of_the_threshold_does_not_break_a_line)
+{
+    make_card();
+    open_name("SUPPL022.CSV");
+    open_panel();
+    REQUIRE(choose(1, "SUPPL011.CSV"));
+    done();
+    int drawn = 0;
+    for (int x = log_compare_x_px(0.75f); x <= log_compare_x_px(1.15f);
+         ++x) {
+        drawn += column_count(x, UI_TEXT) > 0 ? 1 : 0;
+    }
+    CHECK_EQ(drawn, log_compare_x_px(1.15f) - log_compare_x_px(0.75f) + 1);
+}
+
+/* A column of the reference's name in other units is refused: mA and A
+ * do not share a scale. */
+TEST_CASE(a_file_in_other_units_is_refused)
+{
+    char msg[160];
+    make_card();
+    open_name("LIMIT001.CSV");
+    open_panel();
+    CHECK(!choose(1, "LIMIT014.CSV"));
+    CHECK_STR_EQ(log_compare_name(1), "");
+    CHECK_STR_EQ(log_compare_message(msg, sizeof(msg)),
+                 "LIMIT014.CSV gives current in other units than file 1.");
+}
+
 /* The 49th file: the list holds the folder's first 48 entries and OLDER
  * FILES, which reads the second page with NEWER FILES at its top. */
 TEST_CASE(the_49th_file_is_on_the_lists_second_page)
@@ -887,6 +996,9 @@ int main(void)
     RUN(the_matched_range_is_what_every_file_covers);
     RUN(files_with_and_without_the_info_cell);
     RUN(time_files_align_at_their_first_rows);
+    RUN(a_time_file_without_a_time_column_runs_over_its_rows);
+    RUN(a_step_of_the_threshold_does_not_break_a_line);
+    RUN(a_file_in_other_units_is_refused);
     RUN(the_49th_file_is_on_the_lists_second_page);
     RUN(a_file_of_another_kind_is_refused);
     RUN(the_fourth_files_allocation_is_refused);

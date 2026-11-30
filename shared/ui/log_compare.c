@@ -127,7 +127,7 @@ float lc_x(int f, int i)
     if (xy()) {
         return d->value[0][i];
     }
-    return (d->time != NULL) ? d->time[i] : (float)i;
+    return lg_has_time(d) ? d->time[i] : (float)i;
 }
 
 int lc_trace_of(int f, int i)
@@ -401,7 +401,9 @@ static void close_file(void)
  * @brief The reference's columns in g_an, by name, into the build's list.
  * @param sl    The slot; its map is set.
  * @param cols  Takes the analysis' columns.
- * @return how many; 0 when an XY file lacks the x column.
+ * @return how many; 0 when an XY file lacks the x column; -1 when a column
+ *         of the reference's name holds another unit, its name then in
+ *         lc.msg_col.
  */
 static int find_columns(lc_slot_t *sl, int *cols)
 {
@@ -409,6 +411,12 @@ static int find_columns(lc_slot_t *sl, int *cols)
     for (int k = 0; k < s.data.n_fields; ++k) {
         const int c = log_fields_find(&g_an, s.data.field[k].name, true);
         sl->map[k] = -1;
+        if (c >= 0 && strcmp(g_an.columns[c].unit, s.data.field[k].unit) != 0) {
+            /* One scale holds one unit: mA and A do not share it. */
+            snprintf(lc.msg_col, sizeof(lc.msg_col), "%s",
+                     s.data.field[k].name);
+            return -1;
+        }
         if (c >= 0) {
             sl->map[k] = n;
             cols[n++] = c;
@@ -465,11 +473,17 @@ static ui_text_id_t load(const char *name)
     ui_text_id_t why = (ui_text_id_t)0;
     int cols[LOG_MAX_SERIES] = { 0 };
     int n = 0;
-    if (log_csv_analyse(&src, &opts, &g_an) != LOG_OK) {
+    const bool read = log_csv_analyse(&src, &opts, &g_an) == LOG_OK;
+    if (read && lc_family(log_preset_match(&g_an, name))
+                    == lc_family(s.preset)) {
+        n = find_columns(sl, cols);
+    }
+    if (!read) {
         why = TX_LOG_CANNOT_OPEN;
-    } else if (lc_family(log_preset_match(&g_an, name)) != lc_family(s.preset)
-               || (n = find_columns(sl, cols)) == 0) {
+    } else if (n == 0) {
         why = TX_LOG_CMP_OTHER_KIND;
+    } else if (n < 0) {
+        why = TX_LOG_CMP_UNITS;
     } else {
         const log_err_t err = log_csv_build(&src, &g_an, cols, n, &sl->data);
         if (err == LOG_ERR_MEMORY) {
@@ -725,6 +739,9 @@ const char *log_compare_message(char *out, size_t n)
         break;
     case TX_LOG_CMP_TOO_LONG:
         snprintf(out, n, TR(LOG_CMP_TOO_LONG), nm);
+        break;
+    case TX_LOG_CMP_UNITS:
+        snprintf(out, n, TR(LOG_CMP_UNITS), nm, lc.msg_col);
         break;
     default:
         break;

@@ -4246,7 +4246,10 @@ Berichte neben den Läufen stehen. Eine Datei wird beim Tippen geladen, mit
 den Spalten der Referenz nach Namen. Sie wird abgelehnt, und das Feld nennt
 den Grund unter den Zeilen in der Warnfarbe, wenn ihr Kopf eine andere Art
 von Lauf hält oder einer XY-Datei die x-Spalte fehlt (`LIMIT007.CSV enthält
-eine andere Art von Lauf.`), wenn eine XY-Datei mehr als 2.048 Zeilen hat
+eine andere Art von Lauf.`), wenn eine Spalte mit dem Namen einer Spalte
+der Referenz andere Einheiten hat (`LIMIT014.CSV hat current in anderen
+Einheiten als Datei 1.`: mA und A teilen keine Skala), wenn eine XY-Datei
+mehr als 2.048 Zeilen hat
 und wenn ihre Zeilen nicht in den Speicher passen (`Zu wenig Speicher für
 LIMIT004.CSV. Die anderen Dateien bleiben.`). Eine abgelehnte Datei lässt
 jede Zeile, wie sie war. FERTIG (140 x 52px) schließt das Feld.
@@ -4287,9 +4290,12 @@ Mit einer Datei in Zeile 2, 3 oder 4 wird die Grafik zum Vergleich:
   Datei sie hat.
 - Die x-Skala umfasst alle Dateien: bei einer XY-Datei ihre x-Spalte, bei
   einer Zeitdatei die Zeit ab ihrer eigenen ersten Zeile, die Läufe stehen
-  also an ihrer ersten Zeile übereinander. Ein Zeitschritt einer Zeitdatei
-  länger als der größere Wert aus 3 mittleren Zeilenabständen und 0,5s
-  unterbricht ihre Linie.
+  also an ihrer ersten Zeile übereinander, und eine Zeitdatei ohne
+  Zeitspalte über ihren Zeilennummern (die Cursorzeile lautet dann
+  `Zeile 13`). Ein Zeitschritt einer Zeitdatei länger als der größere Wert
+  aus 3 mittleren Zeilenabständen und 0,5s unterbricht ihre Linie;
+  Schritte und Schwelle werden in ganzen Millisekunden verglichen wie in
+  der Grafik einer Datei.
 - Der gemeinsame Bereich, das x, das jede Datei abdeckt, ist ein Balken
   von 4px in der Akzentfarbe unter der Grafik. Dateien ohne gemeinsamen
   Bereich zeigen `KEIN BEREICH, DEN ALLE DATEIEN ABDECKEN` am Fuß der

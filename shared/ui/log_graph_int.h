@@ -337,6 +337,33 @@ int lg_time_drawn(int row);
 bool lg_time_follow(void);
 
 /**
+ * @brief Whether a build's rows stand at the times of a time column: the
+ *        reader names one.  Without it the build's times are row numbers.
+ * @param d  The build.
+ * @return true with a time column.
+ */
+bool lg_has_time(const log_data_t *d);
+
+/**
+ * @brief A build's gap threshold: the larger of LG_GAP_MEDIANS median row
+ *        intervals and LG_GAP_MIN_S, in whole milliseconds.
+ * @param d  The build.
+ * @return the threshold, ms.
+ */
+long lg_gap_ms(const log_data_t *d);
+
+/**
+ * @brief Whether the step in time from row @p i - 1 to row @p i of a build
+ *        is longer than @p gap_ms, both in whole milliseconds.
+ * @param d       The build.
+ * @param gap_ms  The threshold (lg_gap_ms()).
+ * @param i       The row.
+ * @return true for a gap; false for the first row and without a time
+ *         column (lg_has_time()).
+ */
+bool lg_gap_in(const log_data_t *d, long gap_ms, int i);
+
+/**
  * @brief Whether the step in time from row @p i - 1 to row @p i is a gap.
  * @param i  The row.
  * @return true past the threshold, false for the first row and without a

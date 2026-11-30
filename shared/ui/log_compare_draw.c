@@ -332,12 +332,7 @@ static void span_take(int x, int y)
 static bool gap_before(int f, int i)
 {
     const log_data_t *d = lc_data(f);
-    if (d->time == NULL) {
-        return false;
-    }
-    double th = LG_GAP_MEDIANS * d->median_dt_s;
-    th = (th > LG_GAP_MIN_S) ? th : LG_GAP_MIN_S;
-    return (double)(d->time[i] - d->time[i - 1]) > th;
+    return lg_gap_in(d, lg_gap_ms(d), i);
 }
 
 /**
@@ -465,6 +460,9 @@ static void draw_scale(gfx_canvas_t *c)
 {
     char v[24];
     char txt[64];
+    if (lc.qty < 0 || lc.qty >= s.data.n_fields || lc.qty >= LOG_MAX_SERIES) {
+        return;
+    }
     value_text(v, sizeof(v), lc.yhi);
     snprintf(txt, sizeof(txt), "%s %s", s.data.field[lc.qty].name, v);
     edge_label(c, PV_Y + 2, txt);
@@ -485,7 +483,7 @@ static void draw_x_labels(gfx_canvas_t *c)
         ui_fmt(num, sizeof(num), lc.xlo + (lc.xhi - lc.xlo) * (float)i
                                               / PV_DIV_X, d);
         snprintf(t, sizeof(t), "%s%s", num,
-                 lg.time ? (s.data.time != NULL ? "s" : "")
+                 lg.time ? (lg_has_time(&s.data) ? "s" : "")
                          : s.data.field[0].unit);
         const int x = PV_X + (PV_W - 1) * i / PV_DIV_X;
         const int w = gfx_text_width(LV_FONT_FINE, t, 1);
@@ -577,27 +575,42 @@ void lc_render(gfx_canvas_t *c)
     draw_x_labels(c);
 }
 
+void lc_cursor_text(char *line, size_t n)
+{
+    const float x = lc_cursor_x();
+    if (lg.time && !lg_has_time(&s.data)) {
+        /* No time column: the x is the row's number. */
+        snprintf(line, n, TR(LOG_CMP_AT_ROW), s.cursor + 1);
+        return;
+    }
+    const int d = lg.time ? 2 : decimals_of(lc.xlo, lc.xhi) > 0 ? 1 : 0;
+    char num[16];
+    char v[16 + LOG_UNIT_MAX];
+    ui_fmt(num, sizeof(num), x, d);
+    snprintf(v, sizeof(v), "%s%s", num,
+             lg.time ? "s" : s.data.field[0].unit);
+    snprintf(line, n, "%s %s",
+             lg.time ? s.data.time_name : s.data.field[0].name, v);
+}
+
 void lc_render_footer(gfx_canvas_t *c)
 {
     ui_button_font(c, LC_QTY, TR(LOG_QUANTITY), UI_PANEL_HI,
                    lc.press == LC_PRESS_QTY, true, LV_FONT_LABEL);
-    char v[16 + LOG_UNIT_MAX];
     char line[96];
-    const float x = lc_cursor_x();
-    if (lg.time && s.data.time == NULL) {
-        snprintf(line, sizeof(line), TR(LOG_CMP_AT_ROW), s.cursor + 1);
-    } else {
-        const int d = lg.time ? 2 : decimals_of(lc.xlo, lc.xhi) > 0 ? 1 : 0;
-        char num[16];
-        ui_fmt(num, sizeof(num), x, d);
-        snprintf(v, sizeof(v), "%s%s", num,
-                 lg.time ? "s" : s.data.field[0].unit);
-        snprintf(line, sizeof(line), "%s %s",
-                 lg.time ? s.data.time_name : s.data.field[0].name, v);
-    }
+    lc_cursor_text(line, sizeof(line));
     gfx_text_in(c, gfx_rect_make(LC_LINE_X, FOOT_Y + (FOOT_H - 20) / 2,
                                  LV_R - 140 - 8 - LC_LINE_X, 20),
                 line, LV_FONT_LABEL, UI_TEXT_DIM, 1, GFX_ALIGN_LEFT);
+}
+
+bool log_compare_cursor_line(char *out, size_t n)
+{
+    if (out == NULL || n == 0u || !lc_shown()) {
+        return false;
+    }
+    lc_cursor_text(out, n);
+    return true;
 }
 
 /* ------------------------------------------------------------ the panel */

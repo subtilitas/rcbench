@@ -3139,6 +3139,9 @@ UI_TEXT(LOG_CMP_OTHER_KIND, 69,
 UI_TEXT(LOG_CMP_NO_MEMORY, 69,
     "Too little memory for %s. The other files stay.",
     "Zu wenig Speicher für %s. Die anderen Dateien bleiben.")
+UI_TEXT(LOG_CMP_UNITS, 69,
+    "%s gives %s in other units than file 1.",
+    "%s hat %s in anderen Einheiten als Datei 1.")
 UI_TEXT(LOG_CMP_TOO_LONG, 69,
     "%s has more than 2048 rows.",
     "%s hat mehr als 2048 Zeilen.")

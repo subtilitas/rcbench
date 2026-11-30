@@ -198,6 +198,7 @@ typedef struct {
     /* The refusal the panel shows: a text, a file's name. */
     ui_text_id_t msg;                /**< the text, TX_COUNT for none    */
     char msg_name[LOG_VIEWER_NAME_MAX];  /**< the name it formats        */
+    char msg_col[LOG_NAME_MAX];      /**< the column a unit refusal names */
     /* The scales. */
     float xlo;                       /**< x's left end                   */
     float xhi;                       /**< x's right end                  */
@@ -413,6 +414,15 @@ float lc_cursor_x(void);
  * @param c  The canvas.
  */
 void lc_render(gfx_canvas_t *c);
+
+/**
+ * @brief The cursor's line of the footer: the x column's name and value on
+ *        an XY file, the time on a time file, the row's number on a time
+ *        file without a time column (lg_has_time()).
+ * @param line  Takes the line.
+ * @param n     Bytes at @p line.
+ */
+void lc_cursor_text(char *line, size_t n);
 
 /**
  * @brief Draw QUANTITY and the cursor's line into the footer.

@@ -3916,7 +3916,10 @@ stand beside the runs. A file is loaded when it is tapped, with the
 reference's columns by name. It is refused, and the panel says why under
 the rows in the warning colour, when its header holds another kind of run
 or an XY file lacks the x column (`LIMIT007.CSV holds another kind of
-run.`), when an XY file has more than 2,048 rows, and when its rows do not
+run.`), when a column of the reference's name holds other units
+(`LIMIT014.CSV gives current in other units than file 1.`: mA and A do
+not share a scale), when an XY file has more than 2,048 rows, and when its
+rows do not
 fit the memory (`Too little memory for LIMIT004.CSV. The other files
 stay.`). A refused file leaves every row as it was. DONE (140 x 52px)
 closes the panel.
@@ -3953,9 +3956,11 @@ With a file in row 2, 3 or 4 the graph is a comparison:
   right of `>`) steps through the reference's columns: on a LIMIT RUN
   `current` and `angle`; `current` shows first where the file has it.
 - The x scale spans every file: an XY file's x column, a time file's time
-  from its own first row, so the runs are aligned at their first rows. A
-  step in a time file's time longer than the larger of 3 median row
-  intervals and 0.5s breaks its line.
+  from its own first row, so the runs are aligned at their first rows, and
+  a time file without a time column over its row numbers (the cursor's
+  line then reads `row 13`). A step in a time file's time longer than the
+  larger of 3 median row intervals and 0.5s breaks its line; steps and
+  threshold compare in whole milliseconds, as on the single file's graph.
 - The matched range, the x that every file covers, is a 4px bar in the
   accent colour under the plot. Files with no common range show
   `NO RANGE ALL FILES COVER` at the plot's foot.
