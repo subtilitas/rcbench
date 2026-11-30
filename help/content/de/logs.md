@@ -178,7 +178,7 @@ Die Kopfzeile nennt Datei, Zeilenzahl, Dauer und Abtastrate. Jede Spalte hat ein
 - Zoome mit zwei Fingern: auseinanderziehen zum Vergrößern, zusammenziehen zum Verkleinern. Bewege beide Finger zum Verschieben. Die Ansicht reicht von mindestens 8 Messpunkten bis zum gesamten Lauf.
 - Ist Ein Finger schiebt unter SETUP, PANEL eingeschaltet, verschiebt ein Finger eine vergrößerte Ansicht seitwärts, sobald er sich mehr als 10px bewegt.
 - ZURÜCK führt zur Dateiliste, oder zur Importansicht, wenn deren GRAFIK die Grafik geöffnet hat.
-- MEHR öffnet eine Liste mit SPALTEN, das zur Importansicht führt, um andere Spalten zu wählen. Ein Druck neben die Liste schließt sie.
+- MEHR öffnet eine Liste mit SPALTEN, das zur Importansicht führt, um andere Spalten zu wählen. Auf einem SERVO-Lauf kommen X-ACHSE: ZEIT und X-ACHSE: PULS darüber hinzu ([ein SERVO-Lauf über seinem Puls](#ein-servo-lauf-über-seinem-puls)). Ein Druck neben die Liste schließt sie.
 
 ![Die Liste von MEHR](view:logs-plot-more)
 
@@ -207,6 +207,19 @@ Bis zu zwei Streifen von 6px stehen unter den Linien, jeder mit seiner Beschrift
 | MODELL | SERVO, MOTOR, SUPPLY | `source` `model` ist: die Zeile stammt aus dem Modell des Panels |
 
 Ein Streifen erscheint nur, wo eine Zeile ihn setzt.
+
+## Ein SERVO-Lauf über seinem Puls
+
+![Ein SERVO-Lauf über seinem Puls: steigend 2px, fallend 1px und gedämpft](view:logs-servo-pulse)
+
+MEHR > X-ACHSE: PULS zeichnet `current`, `angle` und `voltage` eines SERVO-Laufs über seinem `pulse`; X-ACHSE: ZEIT zeichnet ihn wieder über seiner Zeit. ÖFFNEN öffnet einen Lauf immer über seiner Zeit.
+
+- Steigende Zeilen sind 2px breit in der Farbe der Reihe gezeichnet, fallende 1px in ihrem gedämpften Ton. Ein Verweilen, eine Pause und die flache Stufe eines Rechtecks bleiben bei der Bewegung davor.
+- Jede Umkehr beginnt eine neue Linie, so verbinden sich die Hübe nicht quer über die Grafik.
+- Ein Sweep, der sich wiederholt, fügt der Kopfzeile seine Periode an, über der Zeit und über dem Puls: `SERVO-LAUF   PERIODE 10.0s`. Die Periode erscheint ab 4 Umkehrungen, wenn 2 von 3 Perioden innerhalb von 10% übereinstimmen und die Enden innerhalb von 2% der Pulsspanne. LIVE-Ziehen, ein Lauf mit weniger Umkehrungen und ein Sweep über etwa 1Hz zeigen keine.
+- X-ACHSE braucht eine Spalte `pulse` und höchstens 2.048 Zeilen.
+
+![MEHR auf einem SERVO-Lauf](view:logs-servo-more)
 
 ## Die Grafik eines LIMIT RUN oder RUDDER AUTO
 

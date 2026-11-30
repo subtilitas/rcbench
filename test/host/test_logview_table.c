@@ -285,14 +285,15 @@ TEST_CASE(the_tabs_take_the_summary_rows_whole_height)
     CHECK(!log_table_shown());
 }
 
-/* SERVO's table: its period, and the matched range under the table. */
-TEST_CASE(a_servo_sweep_shows_its_period_and_the_range)
+/* SERVO's table: its hysteresis and the matched range under the table;
+ * no period for a sweep of 2 reversals, as the graph's summary shows none. */
+TEST_CASE(a_servo_sweep_shows_its_figures_and_the_range)
 {
     char got[64];
     open_graph("SERVO015.CSV");
     tap(TAB_TABLE_CX, TAB_CY);
     REQUIRE(log_table_shown());
-    CHECK_STR_EQ(cell_of("SWEEP PERIOD", 0, got, sizeof(got)), "1.50s");
+    CHECK_EQ(line_of("SWEEP PERIOD"), -1);
     CHECK_STR_EQ(cell_of("MEAN HYSTERESIS", 0, got, sizeof(got)), "0.45°");
     const log_fig_table_t *t = log_table_figures();
     REQUIRE(t != NULL);
@@ -372,7 +373,7 @@ int main(void)
     RUN(a_tab_change_ends_a_drag_on_the_table);
     RUN(a_press_under_the_table_moves_no_cursor_and_graph_returns);
     RUN(the_tabs_take_the_summary_rows_whole_height);
-    RUN(a_servo_sweep_shows_its_period_and_the_range);
+    RUN(a_servo_sweep_shows_its_figures_and_the_range);
     RUN(an_atest_shows_a_heading_a_step_and_its_figures);
     RUN(a_new_file_opens_on_graph_and_reads_its_table_again);
     RUN(the_table_speaks_german);

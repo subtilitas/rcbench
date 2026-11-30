@@ -70,6 +70,8 @@ static const struct {
     [SET_TEXT_SERVO_PREFIX] = { "srv_pfx", "SERVO", SET_CAT_COUNT },
     [SET_TEXT_PRN_ADDR]     = { "prn_ble", "", SET_CAT_COUNT },
     [SET_TEXT_PRN_NAME]     = { "prn_name", "", SET_CAT_COUNT },
+    [SET_TEXT_PRN_DRV]      = { "prn_drv", "supvan-t50m-pro", SET_CAT_COUNT },
+    [SET_TEXT_PRN_ROLL]     = { "prn_roll", "", SET_CAT_COUNT },
 }; /**< the string settings' table */
 
 /** @brief The values, the copy the medium holds, the store and the hooks. */

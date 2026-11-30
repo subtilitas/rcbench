@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "log_marks.h"
+#include "log_sweep.h"
 
 /* ------------------------------------------------------ the selection */
 
@@ -402,21 +403,49 @@ static int bound_of(const log_fig_run_t *r, uint8_t side)
 /* ----------------------------------------------------- SERVO's reversals */
 
 /**
- * @brief A SERVO run's period or reversal peak.
- * @param r     The run.
- * @param peak  true for the reversal peak, false for the period.
- * @param out   Takes it.
- * @return false without a time column, with fewer than 2 reversals (the
- *         period) or none (the peak).
+ * @brief A SERVO run's period: the one the graph shows over the pulse
+ *        (log_sweep_split()), so the table and the summary line agree.
+ * @param r    The run.
+ * @param out  Takes it, s.
+ * @return false without a time column, when the arrays cannot be had, and
+ *         for a run log_sweep.h gives no period.
  */
-static bool reversals(const log_fig_run_t *r, bool peak, float *out)
+static bool sweep_period(const log_fig_run_t *r, float *out)
+{
+    if (!r->has_time || r->rows <= 0) {
+        return false;
+    }
+    float *x = (float *)log_mem_alloc(2u * (size_t)r->rows * sizeof(float));
+    if (x == NULL) {
+        return false;
+    }
+    float *t = x + r->rows;
+    for (int i = 0; i < r->rows; ++i) {
+        x[i] = r->row[i].pulse;
+        t[i] = r->row[i].t;
+    }
+    log_sweep_t sw;
+    log_sweep_split(x, t, r->rows, NULL, &sw);
+    log_mem_free(x);
+    if (!sw.periodic) {
+        return false;
+    }
+    *out = sw.period_s;
+    return true;
+}
+
+/**
+ * @brief A SERVO run's reversal peak.
+ * @param r     The run.
+ * @param out   Takes it.
+ * @return false without a time column, or with no reversal that has a
+ *         current in its window.
+ */
+static bool reversal_peak(const log_fig_run_t *r, float *out)
 {
     if (!r->has_time) {
         return false;
     }
-    float first = NAN;
-    float last = NAN;
-    int n = 0;
     int peaks = 0;
     double sum = 0.0;
     for (int i = 1; i < r->rows; ++i) {
@@ -425,9 +454,6 @@ static bool reversals(const log_fig_run_t *r, bool peak, float *out)
             || !isfinite(o->t)) {
             continue;
         }
-        first = n == 0 ? o->t : first;
-        last = o->t;
-        ++n;
         float best = NAN;
         for (int k = i; k < r->rows; ++k) {
             const float tk = r->row[k].t;
@@ -445,17 +471,10 @@ static bool reversals(const log_fig_run_t *r, bool peak, float *out)
             ++peaks;
         }
     }
-    if (peak) {
-        if (peaks == 0) {
-            return false;
-        }
-        *out = (float)(sum / peaks);
-        return true;
-    }
-    if (n < 2) {
+    if (peaks == 0) {
         return false;
     }
-    *out = (float)(2.0 * ((double)last - (double)first) / (double)(n - 1));
+    *out = (float)(sum / peaks);
     return true;
 }
 
@@ -642,7 +661,11 @@ bool log_fig_value(const log_fig_run_t *run, log_fig_id_t id,
         return isfinite(*out);
     case LOG_FIG_REVERSAL:
     case LOG_FIG_PERIOD:
-        return !limit && reversals(run, id == LOG_FIG_REVERSAL, out);
+        if (limit) {
+            return false;
+        }
+        return id == LOG_FIG_REVERSAL ? reversal_peak(run, out)
+                                      : sweep_period(run, out);
     default:
         break;
     }

@@ -297,8 +297,8 @@ TEST_CASE(servo_sweep_figures_match_the_hand_computed_answers)
     REQUIRE(log_fig_range(r, &lo, &hi));
     CHECK_FEQ(lo, 1500.0f);
     CHECK_FEQ(hi, 1550.0f);
-    /* 2 x (1.80 - 1.05). */
-    CHECK_NEAR(fig(0, LOG_FIG_PERIOD), 1.5, TOL);
+    /* Two reversals: log_sweep.h gives a period from 4. */
+    CHECK(isnan(fig(0, LOG_FIG_PERIOD)));
     /* Bin 1510us holds the rises' 0.20 and 0.40A as 0.30A. */
     CHECK_NEAR(fig(0, LOG_FIG_MEAN_RISE), 0.259, TOL);
     CHECK_NEAR(fig(0, LOG_FIG_MEAN_FALL), 0.268, TOL);
@@ -381,20 +381,20 @@ TEST_CASE(an_empty_time_inside_the_reversal_window_is_skipped)
  * the first row's time is taken off in double before the float. */
 TEST_CASE(large_absolute_times_keep_their_intervals)
 {
-    char text[2048];
+    char text[4096];
     size_t at = (size_t)snprintf(text, sizeof(text), "%s",
                                  "time (s);current (A);pulse (us)\n");
-    static const int k_us[] = { 1500, 1500, 1510, 1520, 1530, 1540, 1550,
-                                1540, 1530, 1520, 1510, 1500, 1510, 1520 };
-    for (int i = 0; i < 14; ++i) {
+    /* A triangle of 1500 to 1550us in 10us steps of 0.15s, 3 times: a
+     * period of 10 rows, 1.50s. */
+    for (int i = 0; i <= 30; ++i) {
+        const int ph = i % 10;
+        const int us = 1500 + 10 * (ph <= 5 ? ph : 10 - ph);
         at += (size_t)snprintf(text + at, sizeof(text) - at,
-                               "%.2f;0.2;%d\n", 1764460800.0 + 0.15 * i,
-                               k_us[i]);
+                               "%.2f;0.2;%d\n", 1764460800.0 + 0.15 * i, us);
     }
     REQUIRE(load_text(0, text, LOG_PRESET_SERVO) == LOG_OK);
     REQUIRE(g_f[0].run.has_time);
     CHECK_NEAR(g_f[0].run.row[13].t, 1.95, TOL);
-    /* Reversals at 1.05s and 1.80s, as in sweep-triangle.csv. */
     CHECK_NEAR(fig(0, LOG_FIG_PERIOD), 1.5, TOL);
 }
 
@@ -420,8 +420,7 @@ TEST_CASE(a_time_column_that_steps_back_gives_no_time_figures)
                       "0.45;0.20;1490\n0.60;0.40;1500\n0.75;0.30;1510\n",
                       LOG_PRESET_SERVO) == LOG_OK);
     CHECK(g_f[0].run.has_time);
-    /* Reversals at 0.30s and 0.60s. */
-    CHECK_NEAR(fig(0, LOG_FIG_PERIOD), 0.6, TOL);
+    CHECK(!isnan(fig(0, LOG_FIG_REVERSAL)));
 }
 
 /* ---------------------------------------------------------------- ATEST */

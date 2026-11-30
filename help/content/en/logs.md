@@ -178,7 +178,7 @@ The header names the file, its rows, its duration and its sample rate. Each colu
 - Two fingers zoom: spread to zoom in, pinch to zoom out, move both to pan. The narrowest view is 8 samples, the widest the whole run.
 - With SETUP, PANEL, One finger pans on, a finger that moves more than 10px drags a zoomed view sideways.
 - BACK returns to the file list, or to the import view when its PLOT opened the plot.
-- MORE opens a list with COLUMNS, which goes to the import view to pick other columns. A press beside the list closes it.
+- MORE opens a list with COLUMNS, which goes to the import view to pick other columns. On a SERVO run the list adds X AXIS: TIME and X AXIS: PULSE above it ([a SERVO run over its pulse](#a-servo-run-over-its-pulse)). A press beside the list closes it.
 
 ![MORE's list](view:logs-plot-more)
 
@@ -207,6 +207,19 @@ Up to two strips of 6px stand under the lines, each with its label at its left e
 | MODEL | SERVO, MOTOR, SUPPLY | `source` is `model`: the row came from the panel's model |
 
 A strip shows only where a row sets it.
+
+## A SERVO run over its pulse
+
+![A SERVO run over its pulse: rising 2px, falling 1px and dim](view:logs-servo-pulse)
+
+MORE > X AXIS: PULSE draws a SERVO run's `current`, `angle` and `voltage` over its `pulse`; X AXIS: TIME draws it over its time again. OPEN always opens a run over its time.
+
+- The rows rising are drawn 2px in the series' colour, the rows falling 1px in its dim shade. A dwell, a pause and a square's flat stay with the move before them.
+- Each reversal starts a new line, so the strokes do not join across the plot.
+- A sweep that repeats adds its period to the summary, over the time and over the pulse: `SERVO RUN   PERIOD 10.0s`. The period is shown from 4 reversals on, when 2 in 3 of the periods agree within 10% and the ends within 2% of the pulse's span. LIVE drags, a run with fewer reversals and a sweep above about 1Hz show none.
+- X AXIS needs a `pulse` column and at most 2,048 rows.
+
+![MORE on a SERVO run](view:logs-servo-more)
 
 ## The graph of a LIMIT RUN or RUDDER AUTO
 

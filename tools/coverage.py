@@ -217,6 +217,11 @@ TRACKED = [
     "shared/ui/label_layout.c",
     "shared/ui/print_ctl.c",
     "shared/ui/print_req.c",
+    "shared/ui/prn_ble.c",
+    "shared/ui/prn_index.c",
+    "shared/ui/prn_index_build.c",
+    "shared/ui/wireless_printer_drv.c",
+    "shared/ui/print_spec.c",
     "shared/ui/settings_screen.c",
     "shared/ui/settings_draw.c",
     "shared/ui/settings_rows.c",
@@ -300,6 +305,7 @@ TRACKED = [
     "shared/logfile/log_fig.c",
     "shared/logfile/log_fig_read.c",
     "shared/logfile/log_fig_kinds.c",
+    "shared/logfile/log_sweep.c",
     "shared/logfile/log_name.c",
     "shared/logfile/log_info.c",
     "shared/logfile/log_take.c",
@@ -428,6 +434,7 @@ TRACKED = [
     "protocols/prnengine/prn_parse_img.c",
     "protocols/prnengine/prn_parse_ext.c",
     "protocols/prnengine/prn_check.c",
+    "protocols/prnengine/prn_match.c",
     "protocols/prnengine/prn_tmpl.c",
     "protocols/prnengine/prn_image.c",
     "protocols/prnengine/prn_job.c",
@@ -640,6 +647,8 @@ DATA_ONLY = {
     "shared/ui/ui_cats_art.c",
     # The ESC profile tables written by tools/gen_esc_profiles.py.
     "shared/esc/esc_profiles_gen.c",
+    # The built-in printer files written by tools/gen_printer_builtin.py.
+    "protocols/prnengine/prn_builtin_gen.c",
     # The rbmod carrier's pin catalogue and role table.
     "shared/outputs/out_board_rbmod.c",
     # The remote servo node's pin catalogue and role table.

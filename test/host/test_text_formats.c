@@ -52,6 +52,14 @@ typedef struct {
 /* A pin is GPIO 0 to 47, a PROG PORT 1 to 9, a file an 8.3 name of 12
  * cells, an output's role name 7 cells (outputs_role_name()'s buffer). */
 static const format_args_t k_args[] = {
+    /* The printer files' driver list (wireless_printer_drv.c): a name of
+     * 23 characters, a version up to 65535, a code up to E32, a line up
+     * to 256, an id cut to 10 characters, a name to 10, in
+     * a row of an outranked file to 6. */
+    { TX_PRN_DRV_ERROR_LINE,  { "32", "256" } },
+    { TX_PRN_DRV_ERROR,       { "32" } },
+    { TX_PRN_DRV_REFUSED,     { "WWWWWWWWWW", "32" } },
+    { TX_PRN_DRV_SHADOW,      { "WWWWWW", "65535" } },
     /* UPDATES' image fetched on demand (upd_fetch.c): the widest file
      * name and card path of a release 0.23.16, the widest reason (81
      * cells, its own field), the code, and versions of 3 x 5 digits. */

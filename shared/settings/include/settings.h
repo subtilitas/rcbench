@@ -311,6 +311,11 @@ typedef enum {
     SET_TEXT_PRN_ADDR,       /**< the bound label printer's BLE address and
                                   its type; key prn_ble                   */
     SET_TEXT_PRN_NAME,       /**< its name from the scan; key prn_name   */
+    SET_TEXT_PRN_DRV,        /**< the id of the printer file that drives
+                                  it, "supvan-t50m-pro"; key prn_drv     */
+    SET_TEXT_PRN_ROLL,       /**< the roll picked for a printer file of
+                                  `roll source fixed`, "40x30", "" the
+                                  file's first; key prn_roll             */
     SETTING_TEXT_COUNT
 } setting_text_id_t;
 

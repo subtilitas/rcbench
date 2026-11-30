@@ -484,14 +484,16 @@ task runs it. The printer is the one bound in SETUP's `prn_ble`
 
 | Line typed | Does |
 | --- | --- |
-| `print` | prints the view: the printer, phase, error, link, roll, labels left, MTU, frames sent; then one line per printer the last scan found |
+| `print` | prints the view: the printer, phase, error, link, roll, labels left, MTU, frames sent; the driver's id and version, or `none: NO PRINTER FILE`; then one line per printer the last scan found with the id of the file it matched, and `no printer file matches, n devices heard` after a scan that listed none |
 | `print test` | asks for the test label: the code of `RCBENCH TEST`, `RCBENCH`, the version, the roll |
 | `print id <id>` | asks for the label of a servo id, with SETUP's DUT NAME |
 | `print query` | reads the roll and the label counter, prints nothing |
-| `print scan` | scans 10s for printers (addresses `A4:93:40:...`); `print` lists them |
+| `print scan` | scans 10s for the printers the printer files match (the T50M Pro: addresses `A4:93:40:...`); `print` lists them |
 | `print stop` | ends the request in work: STOP_PRINT after START, `PRINT STOPPED` |
 | `print bind <address>` | keeps `A4:93:40:30:FA:71` in `prn_ble`, ` P` added when no type follows, and asks a save; a random address (` R`) is refused |
 | `print unbind` | clears `prn_ble` and `prn_name` |
+| `print files` | lists every printer file: built in or card, its file name, id, name and version and `in force`, or its refusal `E07 line 12`; the count of files not read (E31) |
+| `print rescan` | reads `BENCH/PRINTER/CONF` again, then takes the driver `prn_drv` names ([Printers.md](Printers.md)) |
 
 A request while one is in work is refused; a scan also while one runs. The `print` lines of the
 `blec` task follow each change of phase:

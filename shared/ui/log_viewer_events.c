@@ -697,22 +697,30 @@ static void pan_apply(int x)
 
 /**
  * @brief MORE's choice list on the plot: COLUMNS tapped opens the import
- *        view's column list; a press anywhere else above the alert band
+ *        view's column list, X AXIS: TIME or PULSE redraws a SERVO run over
+ *        it (lg_more_pick()); a press anywhere else above the alert band
  *        closes the list and acts on nothing.  A press on the band does
  *        nothing, as it does with an alert showing there.
  * @param e  the event
  */
 static void more_event(const touch_event_t *e)
 {
-    const gfx_rect_t row = PV_MORE_ROW(0);
+    const int rows = lg_more_rows();
     switch (e->type) {
     case TOUCH_EVENT_DOWN:
         if (!tap_begin(e)) {
             break;
         }
-        s.press_btn = gfx_rect_contains(row, e->point.x, e->point.y) ? 0 : -1;
+        s.press_btn = -1;
+        for (int i = 0; i < rows; ++i) {
+            if (gfx_rect_contains(PV_MORE_ROW(i), e->point.x,
+                                  e->point.y)) {
+                s.press_btn = i;
+            }
+        }
         if (s.press_btn < 0 && e->point.y < SCREEN_H - UI_ALERT_H
-            && !gfx_rect_contains(PV_MORE_LIST, e->point.x, e->point.y)) {
+            && !gfx_rect_contains(PV_MORE_LIST(rows), e->point.x,
+                                  e->point.y)) {
             /* Closed on the press; the contact stays held so its release
              * presses nothing beneath. */
             s.more_open = false;
@@ -724,9 +732,14 @@ static void more_event(const touch_event_t *e)
         if (!tap_mine(e)) {
             break;
         }
-        if (s.more_open && s.press_btn == 0 && tap_on(e, row)) {
+        if (s.more_open && s.press_btn >= 0 && s.press_btn < rows
+            && tap_on(e, PV_MORE_ROW(s.press_btn))) {
             s.more_open = false;
-            s.view = VIEW_IMPORT;
+            if (s.press_btn == 0) {
+                s.view = VIEW_IMPORT;
+            } else {
+                lg_more_pick(s.press_btn);
+            }
         }
         s.tap_have = false;
         s.more_hold = false;

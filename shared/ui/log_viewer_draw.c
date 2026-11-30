@@ -786,9 +786,16 @@ static void render_plot(gfx_canvas_t *c)
         gfx_text(c, PV_LINE_X, FOOT_Y + 28, line, LV_FONT_LABEL, UI_WARN, 1);
     }
     if (s.more_open) {
-        ui_choice_list(c, PV_MORE_LIST);
+        const int rows = lg_more_rows();
+        ui_choice_list(c, PV_MORE_LIST(rows));
         ui_choice_row(c, PV_MORE_ROW(0), TR(LOG_COLUMNS), false,
                       s.press_btn == 0);
+        for (int i = 1; i < rows; ++i) {
+            bool chosen = false;
+            const char *txt = lg_more_text(i, &chosen);
+            ui_choice_row(c, PV_MORE_ROW(i), txt, chosen,
+                          s.press_btn == i);
+        }
     }
 }
 
