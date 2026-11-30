@@ -88,14 +88,16 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 # compile, the panel's storage component, which test_storage compiles, the
 # touch injector's core, which the host build compiles and tests, the
 # panel's release key, which test_fw_sign parses, and the profile
-# generator, which the esc_parity test holds the card reader to, and the
-# vendored libraries the host build compiles.
+# generator, which the esc_parity test holds the card reader to, the
+# printer file and bundle readers, which prn_parity and prn_bundle_parity
+# hold the C readers to, and the vendored libraries the host build
+# compiles.
 COPIED = ("shared", "protocols", "test/host", "firmware/iomcu",
           "firmware/panel/components/storage", "firmware/panel/main/keys",
           "firmware/node/main",
           "testbench/touch-injector/core", "tools/gen_esc_profiles.py",
           "tools/printer_files.py", "tools/printer_spec.py",
-          "tools/printer_steps.py", "third_party")
+          "tools/printer_steps.py", "tools/printer_bundle.py", "third_party")
 # Where a mutant is made, and the folder under it where none is: a pin
 # driver is compiled by the IOmcu build only.
 MUTATED = ("shared", "protocols")

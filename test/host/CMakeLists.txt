@@ -772,6 +772,10 @@ add_test(NAME prnengine_symbols
                  "${CMAKE_CURRENT_SOURCE_DIR}/check_prn_symbols.py"
                  $<TARGET_FILE:rcbench_prnengine> --nm ${CMAKE_NM})
 
+# The printer readers in Python the parity tests import: printer_files.py
+# imports printer_bundle.py.
+set(PRN_PY_TOOLS
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../tools/printer_files.py;${CMAKE_CURRENT_SOURCE_DIR}/../../tools/printer_spec.py;${CMAKE_CURRENT_SOURCE_DIR}/../../tools/printer_steps.py;${CMAKE_CURRENT_SOURCE_DIR}/../../tools/printer_bundle.py")
 # The printer file reader in C against tools/printer_files.py:
 # prn_parity.py changes the printer files of record, reads each result with
 # both and fails on a file the two read differently: one takes it and the
@@ -785,7 +789,9 @@ if(NOT ENABLE_COVERAGE)
              COMMAND ${Python3_EXECUTABLE}
                      "${CMAKE_CURRENT_SOURCE_DIR}/prn_parity.py"
                      $<TARGET_FILE:prn_parse_dump>)
-    set_tests_properties(prn_parity PROPERTIES TIMEOUT 120)
+    # The Python readers it runs (tools/mutate.py copies them).
+    set_tests_properties(prn_parity PROPERTIES TIMEOUT 120 REQUIRED_FILES
+        "${PRN_PY_TOOLS}")
 endif()
 
 # The printer files bundle reader in C (prnb_read()) against
@@ -800,5 +806,6 @@ if(NOT ENABLE_COVERAGE)
              COMMAND ${Python3_EXECUTABLE}
                      "${CMAKE_CURRENT_SOURCE_DIR}/prn_bundle_parity.py"
                      $<TARGET_FILE:prn_bundle_dump>)
-    set_tests_properties(prn_bundle_parity PROPERTIES TIMEOUT 120)
+    set_tests_properties(prn_bundle_parity PROPERTIES TIMEOUT 120
+        REQUIRED_FILES "${PRN_PY_TOOLS}")
 endif()
