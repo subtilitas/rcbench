@@ -5,7 +5,7 @@
 
 import type { Data } from '../reader/csv.ts';
 import { shown } from '../reader/bytes.ts';
-import { type Window, decimals, formatValue, gapRanges, scaleOf, ticks, traceColumns } from './view.ts';
+import { type Window, type WindowFigures, decimals, formatValue, gapRanges, scaleOf, ticks, traceColumns } from './view.ts';
 
 export const LEFT = 72;
 export const RIGHT = 12;
@@ -20,6 +20,8 @@ export interface Look {
 export interface Scene {
   data: Data; shown: readonly number[]; win: Window; cursor: number; threshold: number;
   laneH: number; look: Look; gapText: string; xUnit: string;
+  /** The window's figures for a plot width of width - LEFT - RIGHT; computed here when absent. */
+  figs?: WindowFigures;
 }
 
 /** The canvas height a number of lanes needs, px. */
@@ -45,7 +47,7 @@ export function draw(ctx: CanvasRenderingContext2D, width: number, s: Scene): vo
 
   const lanesBottom = TOP + s.shown.length * (s.laneH + LANE_GAP);
   // Where rows are missing: a hatch through every lane and its word.
-  for (const g of gapRanges(data, win, s.threshold)) {
+  for (const g of s.figs?.gaps ?? gapRanges(data, win, s.threshold)) {
     const a = xPixel(g.x0, win, width);
     const b = Math.max(a + 2, xPixel(g.x1, win, width));
     ctx.save();
@@ -105,7 +107,7 @@ export function draw(ctx: CanvasRenderingContext2D, width: number, s: Scene): vo
     ctx.lineJoin = 'round';
     ctx.beginPath();
     let started = false;
-    for (const c of traceColumns(data, values, win, plotW, s.threshold)) {
+    for (const c of s.figs?.lanes.get(k)?.columns ?? traceColumns(data, values, win, plotW, s.threshold)) {
       const px = LEFT + c.px + 0.5;
       if (!started || c.gap) ctx.moveTo(px, y(c.first));
       else ctx.lineTo(px, y(c.first));

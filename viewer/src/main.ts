@@ -9,7 +9,10 @@ import { byteString, shown } from './reader/bytes.ts';
 import { type Analysis, type Data, analyse, build } from './reader/csv.ts';
 import { presetGet, presetMatch, presetPicks } from './reader/presets.ts';
 import { LEFT, RIGHT, type Look, draw, sceneHeight, xValue } from './plot/draw.ts';
-import { type Window, clampWindow, follow, fullWindow, gapMs, rowAt, stats, zoom, formatValue, scaleOf } from './plot/view.ts';
+import {
+  Latest, type Window, WindowCache, clampWindow, follow, fullWindow, gapMs, rowAt, zoom, formatValue, scaleOf,
+  type WindowFigures,
+} from './plot/view.ts';
 
 /** The most rows the viewer reads of one file. */
 export const VIEWER_MAX_ROWS = 1_000_000;
@@ -20,6 +23,12 @@ const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) 
 let lang: Lang = browserLang(navigator.languages ?? [navigator.language]);
 let run: Run | null = null;
 let lastFile: { name: string; text: string } | null = null;
+/** The window's traces, gaps and statistics, kept while only the cursor moves. */
+const cache = new WindowCache();
+/** Only the newest file opened may change the page. */
+const loads = new Latest();
+/** A paint asked for and not yet drawn: pointer moves paint once a frame. */
+let frame = 0;
 
 function look(): Look {
   const cs = getComputedStyle(document.documentElement);
@@ -115,20 +124,18 @@ function columns(r: Run): void {
   }));
 }
 
-function readout(r: Run): void {
+function readout(r: Run, figs: WindowFigures): void {
   const d = r.data;
   const i = r.cursor;
   const x = d.time[i]!;
   const xText = d.timeName !== '' ? `${x.toFixed(3)}s` : '';
   $('where').textContent = `${t(lang, 'row', { n: i + 1 })}${xText !== '' ? `   ${xText}` : ''}`;
-  const a = rowAt(d.time, r.win.x0);
-  const b = rowAt(d.time, r.win.x1);
   const body = ($('table') as HTMLTableElement).tBodies[0]!;
   body.replaceChildren(...r.shown.map((k) => {
     const f = d.fields[k]!;
     const { lo, hi } = scaleOf(f);
     const unit = shown(f.unit);
-    const st = stats(d.values[k]!, a, b);
+    const st = figs.lanes.get(k)!.stats;
     const tr = document.createElement('tr');
     for (const text of [shown(f.name), formatValue(d.values[k]![i]!, unit, hi - lo), formatValue(st.min, unit, hi - lo),
       formatValue(st.max, unit, hi - lo), formatValue(st.mean, unit, hi - lo)]) {
@@ -141,7 +148,20 @@ function readout(r: Run): void {
   }));
 }
 
+/** Paint at the next animation frame; several asks in one frame paint once. */
+function paintSoon(): void {
+  if (frame !== 0) return;
+  frame = requestAnimationFrame(() => {
+    frame = 0;
+    paint();
+  });
+}
+
 function paint(): void {
+  if (frame !== 0) {
+    cancelAnimationFrame(frame);
+    frame = 0;
+  }
   const canvas = $<HTMLCanvasElement>('plot');
   if (run === null) return;
   const width = canvas.clientWidth || 800;
@@ -154,14 +174,16 @@ function paint(): void {
   const ctx = canvas.getContext('2d');
   if (ctx === null) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const figs = cache.get(run.data, run.win, width - LEFT - RIGHT, run.threshold, run.shown);
   draw(ctx, width, {
     data: run.data, shown: run.shown, win: run.win, cursor: run.cursor, threshold: run.threshold, laneH: laneH(),
-    look: look(), gapText: t(lang, 'gap'), xUnit: run.data.timeName !== '' ? 's' : '',
+    look: look(), gapText: t(lang, 'gap'), xUnit: run.data.timeName !== '' ? 's' : '', figs,
   });
+  canvas.dataset.computed = String(cache.computed);
   canvas.dataset.x0 = String(run.win.x0);
   canvas.dataset.x1 = String(run.win.x1);
   canvas.dataset.cursor = String(run.cursor);
-  readout(run);
+  readout(run, figs);
   $('cols').hidden = false;
   if (lanes === 0) $('where').textContent = t(lang, 'noneChosen');
 }
@@ -206,15 +228,20 @@ export function show(name: string, text: string): void {
 }
 
 async function openFile(file: File): Promise<void> {
+  const token = loads.begin();
   $('status').textContent = t(lang, 'reading', { name: file.name });
   $('status').hidden = false;
   await new Promise((r) => setTimeout(r, 0));
+  let bytes: Uint8Array;
   try {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    show(byteString(new TextEncoder().encode(file.name)), byteString(bytes));
+    bytes = new Uint8Array(await file.arrayBuffer());
   } catch {
-    fail(t(lang, 'err_READ'));
+    if (loads.isCurrent(token)) fail(t(lang, 'err_READ'));
+    return;
   }
+  // A file opened after this one has the page.
+  if (!loads.isCurrent(token)) return;
+  show(byteString(new TextEncoder().encode(file.name)), byteString(bytes));
 }
 
 function setCursor(i: number): void {
@@ -244,6 +271,8 @@ function wire(): void {
       if (run === null && lastFile !== null && !$('error').hidden) show(lastFile.name, lastFile.text);
     });
   }
+  // A real button opens the hidden input, so the keyboard reaches it.
+  $('open').addEventListener('click', () => $<HTMLInputElement>('file').click());
   $<HTMLInputElement>('file').addEventListener('change', (e) => {
     const f = (e.target as HTMLInputElement).files?.[0];
     if (f !== undefined) void openFile(f);
@@ -289,13 +318,13 @@ function wire(): void {
         const rect = canvas.getBoundingClientRect();
         const perPx = (drag.win.x1 - drag.win.x0) / Math.max(1, rect.width - LEFT - RIGHT);
         run.win = clampWindow({ x0: drag.win.x0 - dxPx * perPx, x1: drag.win.x1 - dxPx * perPx }, run.data);
-        paint();
+        paintSoon();
       }
       return;
     }
     if (e.pointerType === 'mouse') {
       run.cursor = rowAt(run.data.time, xAt(e));
-      paint();
+      paintSoon();
     }
   });
   canvas.addEventListener('pointerup', (e) => {

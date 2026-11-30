@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Data } from '../src/reader/csv.ts';
 import {
-  MIN_ROWS, clampWindow, decimals, follow, formatValue, fullWindow, gapBefore, gapMs, gapRanges, minSpan, pan, rowAt,
+  Latest, WindowCache, windowRows, MIN_ROWS, clampWindow, decimals, follow, formatValue, fullWindow, gapBefore, gapMs, gapRanges, minSpan, pan, rowAt,
   scaleOf, stats, ticks, traceColumns, zoom,
 } from '../src/plot/view.ts';
 
@@ -141,4 +141,39 @@ test('the statistics between two rows against a direct sum', () => {
   assert.deepEqual(stats(v, 0, 4), { min: 1, max: 8, mean: 15 / 4, n: 4 });
   assert.deepEqual(stats(v, 4, 3), { min: 4, max: 8, mean: 6, n: 2 });
   assert.equal(stats(v, 2, 2).n, 0);
+});
+
+test('the window statistics take the rows inside the window, equal last times included', () => {
+  const time = Float32Array.from([0, 1, 2, 2]);
+  assert.deepEqual(windowRows(time, { x0: 0, x1: 2 }), [0, 3]);
+  const d = data([0, 1, 2, 2], [1, 2, 3, 99]);
+  const all = new WindowCache().get(d, fullWindow(d), 100, 500, [0]).lanes.get(0)!.stats;
+  assert.deepEqual(all, { min: 1, max: 99, mean: 26.25, n: 4 });
+  // Bounds between rows take no row outside them.
+  assert.deepEqual(windowRows(time, { x0: 0.6, x1: 1.4 }), [1, 1]);
+  assert.deepEqual(windowRows(time, { x0: 0.2, x1: 0.8 }), null);
+  const none = new WindowCache().get(d, { x0: 0.2, x1: 0.8 }, 100, 500, [0]).lanes.get(0)!.stats;
+  assert.equal(none.n, 0);
+});
+
+test('the window figures are computed once while only the cursor moves', () => {
+  const d = data(ramp(1000, 0.01), ramp(1000, 1));
+  const c = new WindowCache();
+  const w = fullWindow(d);
+  const a = c.get(d, w, 500, 500, [0]);
+  assert.equal(c.get(d, { ...w }, 500, 500, [0]), a);
+  assert.equal(c.computed, 1);
+  c.get(d, zoom(w, 0.5, 5, d), 500, 500, [0]);
+  c.get(d, zoom(w, 0.5, 5, d), 400, 500, [0]);
+  c.get(d, zoom(w, 0.5, 5, d), 400, 500, []);
+  c.get(data(ramp(1000, 0.01), ramp(1000, 1)), zoom(w, 0.5, 5, d), 400, 500, []);
+  assert.equal(c.computed, 5);
+});
+
+test('only the newest load is current', () => {
+  const l = new Latest();
+  const first = l.begin();
+  const second = l.begin();
+  assert.equal(l.isCurrent(first), false);
+  assert.equal(l.isCurrent(second), true);
 });

@@ -71,13 +71,13 @@ test/host/build/log_figures --write viewer/test/reader-figures.json \
 
 | Part | Shows |
 | --- | --- |
-| Open | OPEN FILE and the drop area; a file dropped anywhere on the page opens too |
+| Open | OPEN FILE, a button the keyboard reaches (Enter or Space), and the drop area; a file dropped anywhere on the page opens too; of two files opened in quick succession the later one is shown, whichever read ends first |
 | Summary | file, rows, duration, rate (median interval) and the kind: `MOTOR042_kv1200.CSV   40 ROWS   4.07s   18.9Hz   MOTOR RUN` |
 | Notes | the rows past the cap, a cut last row, rows with another cell count, rows over 1,024 bytes, cells that are no number, both decimal forms in one file, a time column that runs backwards |
 | Keys | `<` and `>` move the cursor one row; `-` and `+` show twice and half the time around the cursor; FIT shows the whole run; the cursor's row and time |
 | Graph | one lane a column, 132px high (96px below 600px width), on the run's time axis in s, or the row number when the file has no time column |
 | Columns | a box a column of numbers; a lane comes and goes with its box |
-| Cursor table | each lane's value at the cursor and its minimum, maximum and mean over the rows in view |
+| Cursor table | each lane's value at the cursor and its minimum, maximum and mean over the rows from the window's start to its end, both included |
 
 The graph:
 
@@ -92,6 +92,9 @@ The graph:
 - The cursor is a line through every lane, with a dot on each trace and the
   value in each lane's title, as `0.50A`, `1500us`, `38.5°`.
 - The zoom stops at 8 rows (7 median intervals) and at the whole run.
+- The traces, gaps and statistics of a window are computed once for its
+  run, range, width and lanes; a cursor move redraws from them, at most once
+  an animation frame.
 
 | Input | Does |
 | --- | --- |
@@ -119,7 +122,7 @@ npm run e2e         # browser test at 1280px in English, 360px in German
 npm run dev         # http://localhost:5173/rcbench/logs/
 ```
 
-The page has no runtime dependency. The build measures 41.3kB at the first
+The page has no runtime dependency. The build measures 42.3kB at the first
 load and in all.
 
 ## Language

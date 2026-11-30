@@ -197,3 +197,59 @@ export function stats(values: Float32Array, a: number, b: number): { min: number
   }
   return n > 0 ? { min, max, mean: sum / n, n } : { min: NaN, max: NaN, mean: NaN, n: 0 };
 }
+
+/** The first and last row inside the window, bounds included and rows of equal time all taken; null when none is. */
+export function windowRows(time: Float32Array, w: Window): [number, number] | null {
+  const a = lowerBound(time, w.x0);
+  let b = lowerBound(time, w.x1);
+  while (b < time.length && time[b]! <= w.x1) b++;
+  return a <= b - 1 ? [a, b - 1] : null;
+}
+
+/** What a window of a run draws and lists: each lane's pixel columns and statistics, and the gaps. */
+export interface WindowFigures {
+  gaps: Window[];
+  lanes: Map<number, { columns: Column[]; stats: ReturnType<typeof stats> }>;
+}
+
+/**
+ * The window's figures, computed once for a run, window, width, gap
+ * threshold and set of lanes and kept while only the cursor moves.
+ * computed counts the computations.
+ */
+export class WindowCache {
+  private key = '';
+  private data: Data | null = null;
+  private figs: WindowFigures | null = null;
+  computed = 0;
+
+  get(d: Data, w: Window, width: number, threshold: number, lanes: readonly number[]): WindowFigures {
+    const key = `${w.x0}|${w.x1}|${width}|${threshold}|${lanes.join(',')}`;
+    if (this.figs !== null && this.data === d && this.key === key) return this.figs;
+    const rows = windowRows(d.time, w);
+    const figs: WindowFigures = { gaps: gapRanges(d, w, threshold), lanes: new Map() };
+    for (const k of lanes) {
+      const values = d.values[k]!;
+      figs.lanes.set(k, {
+        columns: traceColumns(d, values, w, width, threshold),
+        stats: rows === null ? { min: NaN, max: NaN, mean: NaN, n: 0 } : stats(values, rows[0], rows[1]),
+      });
+    }
+    this.data = d;
+    this.key = key;
+    this.figs = figs;
+    this.computed++;
+    return figs;
+  }
+}
+
+/** Hands out load numbers; only the newest load may change the page. */
+export class Latest {
+  private n = 0;
+  begin(): number {
+    return ++this.n;
+  }
+  isCurrent(token: number): boolean {
+    return token === this.n;
+  }
+}

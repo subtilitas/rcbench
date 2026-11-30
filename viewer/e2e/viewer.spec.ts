@@ -60,6 +60,7 @@ test('the cursor follows the pointer and the arrow keys', async ({ page }, info)
   } else {
     await page.touchscreen.tap(box.x + box.width / 2, box.y + 40);
   }
+  await expect.poll(() => cursor(page)).toBeGreaterThan(300);
   const mid = await cursor(page);
   expect(mid).toBeGreaterThan(300);
   expect(mid).toBeLessThan(570);
@@ -137,4 +138,45 @@ test('the page has no horizontal scroll', async ({ page }) => {
   await expect(page.locator('#summary')).toBeVisible();
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(over).toBeLessThanOrEqual(0);
+});
+
+test('the keyboard opens the file picker', async ({ page }) => {
+  await page.locator('#open').focus();
+  for (const key of ['Enter', ' ']) {
+    const chooser = page.waitForEvent('filechooser');
+    await page.keyboard.press(key);
+    await (await chooser).setFiles(MG90S);
+    await expect(page.locator('#summary')).toContainText('servo-mg90s.csv');
+    await page.locator('#open').focus();
+  }
+});
+
+test('a file opened later wins over a slower read opened before it', async ({ page }) => {
+  // The first file's read finishes 1.5s after the second's.
+  await page.evaluate(() => {
+    const orig = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = function (this: File) {
+      const p = orig.call(this);
+      return this.name.startsWith('servo-') ? p.then((b) => new Promise((r) => setTimeout(() => r(b), 1500))) : p;
+    };
+  });
+  await page.locator('#file').setInputFiles(MG90S);
+  await page.locator('#file').setInputFiles(MOTOR);
+  await expect(page.locator('#summary')).toContainText('MOTOR042_kv1200.CSV');
+  await page.waitForTimeout(2000);
+  await expect(page.locator('#summary')).toContainText('MOTOR042_kv1200.CSV');
+});
+
+test('a cursor move computes no window figures again', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'mouse only');
+  await page.locator('#file').setInputFiles(MG90S);
+  const box = (await page.locator('#plot').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 3, box.y + 40);
+  await expect.poll(() => cursor(page)).toBeGreaterThan(100);
+  const before = await page.locator('#plot').getAttribute('data-computed');
+  for (let i = 0; i < 10; i++) await page.mouse.move(box.x + box.width / 3 + i * 20, box.y + 40);
+  await expect.poll(() => cursor(page)).toBeGreaterThan(300);
+  expect(await page.locator('#plot').getAttribute('data-computed')).toBe(before);
+  await page.locator('#k-in').click();
+  expect(Number(await page.locator('#plot').getAttribute('data-computed'))).toBe(Number(before) + 1);
 });
