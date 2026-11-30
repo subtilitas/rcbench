@@ -435,6 +435,16 @@ ENGLISH_QUOTES = {
     ("Servo-de.md", "HOLD"),
     # The info cell's meter, written in English (log_info.h).
     ("Screens-de.md", "MODEL"),
+    # The event cell's words and sites, written in English (log_event.h).
+    ("Screens-de.md", "OFF"),
+    ("Screens-de.md", "END"),
+    ("Screens-de.md", "CARD"),
+    ("Screens-de.md", "SUPPLY"),
+    ("Screens-de.md", "DIAL"),
+    ("Screens-de.md", "LINK"),
+    ("help/content/de/logs.md", "OFF"),
+    ("help/content/de/logs.md", "END"),
+    ("help/content/de/logs.md", "CARD"),
     # LIMITnnn.CSV's and RUDDRnnn.CSV's cells, written in English.
     ("Servo-de.md", "LOW"),
     ("Servo-de.md", "HIGH"),

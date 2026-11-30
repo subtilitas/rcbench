@@ -253,13 +253,19 @@ static error_bench_t error_bench(void)
  * IOmcu of 4.31 the OFF is written whatever this end reads of the output
  * (supply_link_cut()): a port in a power cycle has it off and is about to
  * switch it on, and the page refuses that ON after the panel's OFF.
+ * An act that does anything is the run's error at @p site for its
+ * `event` column (log_event_here()).
  *
- * @param a The act.
+ * @param a    The act.
+ * @param site Where the error was found.
  */
-static void error_act(error_act_t a)
+static void error_act(error_act_t a, log_site_t site)
 {
     error_step_t steps[ERROR_STEPS_MAX];
     const uint8_t n = error_act_steps(&a, steps);
+    if (n > 0u) {
+        log_event_here(LOG_EVT_ERROR, site);
+    }
     for (uint8_t i = 0u; i < n; ++i) {
         switch (steps[i]) {
         case ERROR_STEP_STOP_LATCH:
@@ -291,10 +297,10 @@ static void error_act(error_act_t a)
  * off the frame of supply_pump(), which the control task's deepest chain
  * runs through (docs/Performance.md, "Stacks").
  */
-__attribute__((noinline)) void bench_error_stop(void)
+__attribute__((noinline)) void bench_error_stop(log_site_t site)
 {
     const error_bench_t b = error_bench();
-    error_act(error_sites_stop(&b));
+    error_act(error_sites_stop(&b), site);
 }
 
 /** @brief The panel's own supply trip: the output off first, whoever holds
@@ -302,7 +308,7 @@ __attribute__((noinline)) void bench_error_stop(void)
 static __attribute__((noinline)) void supply_error_cut(void)
 {
     const error_bench_t b = error_bench();
-    error_act(error_sites_cut(&b));
+    error_act(error_sites_cut(&b), LOG_SITE_TRIP);
 }
 
 /** @brief The reading fault of the last step, as error_sites_reading()
@@ -324,7 +330,7 @@ static __attribute__((noinline)) error_reading_t supply_reading_fault(void)
         error_sites_reading(&b, s_supply.online,
                             supply_link_blind(&s_supply_link, now_ms()),
                             &s_reading_told, &act);
-    error_act(act);
+    error_act(act, LOG_SITE_READING);
     return fault;
 }
 
@@ -336,7 +342,7 @@ __attribute__((noinline)) void card_faults_follow(void)
 {
     const error_bench_t b = error_bench();
     error_act(error_sites_follow(&s_card_watch, atomic_load(&s_card_faults),
-                                 &b));
+                                 &b), LOG_SITE_CARD);
 }
 
 /** @brief The programmers' session faults (prog_faults()), each taken as an
@@ -346,7 +352,8 @@ static error_watch_t s_prog_watch;
 __attribute__((noinline)) void prog_faults_follow(void)
 {
     const error_bench_t b = error_bench();
-    error_act(error_sites_follow(&s_prog_watch, prog_faults(), &b));
+    error_act(error_sites_follow(&s_prog_watch, prog_faults(), &b),
+              LOG_SITE_PROG);
 }
 
 /** @brief The M5Stack Dial's losses while ARMED (panel_dial_errors()),
@@ -369,7 +376,7 @@ static __attribute__((noinline)) void dial_faults_follow(void)
     if (count == s_dial_watch.seen) {
         return;
     }
-    error_act(error_sites_follow(&s_dial_watch, count, &b));
+    error_act(error_sites_follow(&s_dial_watch, count, &b), LOG_SITE_DIAL);
     control_alert(TR(ALERT_DIAL_LOST));
 }
 
@@ -394,7 +401,7 @@ static __attribute__((noinline)) void pnode_faults_follow(void)
     if (count == s_pnode_watch.seen) {
         return;
     }
-    error_act(error_sites_follow(&s_pnode_watch, count, &b));
+    error_act(error_sites_follow(&s_pnode_watch, count, &b), LOG_SITE_NODE);
     control_alert(TR(ALERT_PNODE_LOST));
 }
 
@@ -588,7 +595,7 @@ void prog_supply_watch_service(void)
     }
     if (arm_watch_lost(&s_psup_watch, atomic_load(&s_loss_gen),
                        atomic_load(&s_drv_gaps), atomic_load(&s_psup_ack))) {
-        bench_error_stop();
+        bench_error_stop(LOG_SITE_TOUCH);
         control_alert(TR(ALERT_P5_TOUCH));
     }
 }
@@ -777,7 +784,7 @@ static void supply_watch_service(void)
     }
     if (arm_watch_lost(&s_supply_watch, atomic_load(&s_loss_gen),
                        atomic_load(&s_drv_gaps), atomic_load(&s_supply_ack))) {
-        bench_error_stop();
+        bench_error_stop(LOG_SITE_TOUCH);
         control_alert(TR(ALERT_TOUCH_SWITCH_ON));
     }
 }
@@ -955,7 +962,7 @@ static void supply_link_alerts(void)
     }
     /* And every error of the supply: the output off and the bench SAFE. */
     if (supply_link_ev_error(ev)) {
-        bench_error_stop();
+        bench_error_stop(LOG_SITE_SUPPLY);
     }
     /* A rate AUTO found is not a fault: it is in the SUPPLY screen's
      * header, not in the alert band, which stays until another alert

@@ -1,0 +1,4 @@
+time (s);temperature of the winding °C;x
+0;1.5e3;-2
+1;+2.5E-1;- 3
+2;1e400;4e2

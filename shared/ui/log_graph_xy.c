@@ -34,6 +34,16 @@ static void take(float *lo, float *hi, bool *any, float v)
     }
 }
 
+void lg_scale_constant(float *lo, float *hi)
+{
+    *lo -= 1.0f;
+    *hi += 1.0f;
+    if (!(*hi > *lo)) {
+        *lo = nextafterf(*lo, -INFINITY);
+        *hi = nextafterf(*hi, INFINITY);
+    }
+}
+
 /**
  * @brief Make a range a scale: a value alone or none gets a width of 2
  *        round it; a range of a series @p pad 6% of its width each way,
@@ -51,8 +61,7 @@ static void settle(float *lo, float *hi, bool any, bool pad)
         *lo = 0.0f;
         *hi = 1.0f;
     } else if (!(*hi > *lo)) {
-        *lo -= 1.0f;
-        *hi += 1.0f;
+        lg_scale_constant(lo, hi);
     } else if (pad) {
         const float min = *lo;
         const float max = *hi;

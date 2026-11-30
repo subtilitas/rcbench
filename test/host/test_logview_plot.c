@@ -30,6 +30,7 @@
  * - a_second_finger_after_a_pan_zooms_and_a_cancel_ends_the_pan
  * - a_steep_trace_longer_than_the_plot_is_one_line
  * - a_range_of_1000_or_more_drops_the_decimal
+ * - a_constant_column_of_1e9_runs_along_the_middle
  *
  * SPDX-License-Identifier: MIT
  */
@@ -884,6 +885,39 @@ TEST_CASE(a_steep_trace_longer_than_the_plot_is_one_line)
     CHECK_EQ(bottom, 0);
 }
 
+/* A constant 1e9: one either way rounds back to 1e9 as a float, so the
+ * scale widens to the neighbouring floats and the trace runs along the
+ * plot's middle, not along an edge of a scale of no span. */
+TEST_CASE(a_constant_column_of_1e9_runs_along_the_middle)
+{
+    fresh();
+    size_t at = (size_t)snprintf(g_long, sizeof(g_long), "t,v\n");
+    for (int i = 0; i < 50; ++i) {
+        at += (size_t)snprintf(g_long + at, sizeof(g_long) - at,
+                               "%d,1000000000\n", i);
+    }
+    g_removed[0] = g_removed[1] = g_removed[2] = true;
+    log_viewer_refresh();
+    open_file(5);
+    tap(PLOT_X, IM_BTN_CY);
+    draw();
+    CHECK_EQ(log_viewer_view(), LOG_VIEW_PLOT);
+    const gfx_color_t col = log_viewer_series_color(0);
+    const int mid = (PV_TOP_Y + PV_BOTTOM_Y) / 2;
+    for (int x = PV_X0 + 40; x < PV_X0 + PV_COLS - 40; x += 97) {
+        int top = -1;
+        int bot = -1;
+        for (int yy = PV_TOP_Y; yy <= PV_BOTTOM_Y; ++yy) {
+            if (gfx_pixel_get(&s_c, x, yy) == col) {
+                top = (top < 0) ? yy : top;
+                bot = yy;
+            }
+        }
+        CHECK(top >= mid - 3);
+        CHECK(bot <= mid + 3);
+    }
+}
+
 int main(void)
 {
     RUN(plotting_loads_exactly_the_picked_columns);
@@ -910,5 +944,6 @@ int main(void)
     RUN(a_second_finger_after_a_pan_zooms_and_a_cancel_ends_the_pan);
     RUN(a_steep_trace_longer_than_the_plot_is_one_line);
     RUN(a_range_of_1000_or_more_drops_the_decimal);
+    RUN(a_constant_column_of_1e9_runs_along_the_middle);
     return test_summary("logview_plot");
 }

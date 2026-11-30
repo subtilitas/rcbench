@@ -318,6 +318,7 @@ TRACKED = [
     "shared/logfile/log_sweep.c",
     "shared/logfile/log_name.c",
     "shared/logfile/log_info.c",
+    "shared/logfile/log_event.c",
     "shared/logfile/log_take.c",
     "shared/logfile/card_tree.c",
     "shared/logfile/servo_id.c",

@@ -47,6 +47,7 @@ FULL_PATHS = (
     "flasher/",
     "tools/flash_manifest.py",
     "test/tools/test_flash_manifest.py",
+    "viewer/",
 )
 
 

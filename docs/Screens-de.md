@@ -1409,7 +1409,7 @@ INA3221 eingeschaltet ist.
 
 
 ```
-time (s);voltage (V);current (A);power (W);rpm (rpm);throttle (%);esc (C);motor (C);charge (mAh);energy (Wh);ina voltage (V);ina current (A);esc current (A);window;ch1 current (A);ch1 max (A);ch1 voltage (V);ch2 current (A);ch2 max (A);ch2 voltage (V);ch3 current (A);ch3 max (A);ch3 voltage (V);source;info
+time (s);voltage (V);current (A);power (W);rpm (rpm);throttle (%);esc (C);motor (C);charge (mAh);energy (Wh);ina voltage (V);ina current (A);esc current (A);window;ch1 current (A);ch1 max (A);ch1 voltage (V);ch2 current (A);ch2 max (A);ch2 voltage (V);ch3 current (A);ch3 max (A);ch3 voltage (V);source;event;info
 ```
 
 In MOTOR-Dateien entsprechen `voltage`, `current` und `power` der Anzeige
@@ -1452,7 +1452,7 @@ Eine durch ARM auf SERVO begonnene SERVO-Datei hat keine Spalte
 zusätzliche Spalten:
 
 ```
-...;ch3 voltage (V);pulse (us);angle (deg);source;info
+...;ch3 voltage (V);pulse (us);angle (deg);source;event;info
 ```
 
 - `voltage`, `current`, `power`, `charge` und `energy` sind die des
@@ -1493,9 +1493,59 @@ bei Zeilen aus dem Panelmodell (Markierung SIMULIERT). Netzteildateien
 haben dieselbe letzte Spalte, ohne `node`. Dateien ohne diese Spalte enden bei
 `ch3 voltage` oder `energy`. LOGS und die Werkzeuge lesen beide Formen;
 `source` ist eine Textspalte und wird nicht als Kurve dargestellt. Danach
-hält `info` die Beschreibung des Laufs in der ersten Zeile: den Namen des
-Prüflings in einer SERVO-Datei, die Notiz zum Lauf, das Datum und die
-Firmware ([Logs](#logs)).
+sagt `event`, was dem Lauf an einer Zeile geschah
+([Ereignisse](#ereignisse-in-einer-laufdatei)), und `info` hält die
+Beschreibung des Laufs in der ersten Zeile: den Namen des Prüflings in
+einer SERVO-Datei, die Notiz zum Lauf, das Datum und die Firmware
+([Logs](#logs)).
+
+#### Ereignisse in einer Laufdatei
+
+MOTOR-, SERVO- und SUPPL-Dateien tragen eine Spalte `event` zwischen
+`source` und `info` (`shared/logfile/log_event.c`). Ihre Zelle ist in jeder
+Zeile leer außer in diesen:
+
+| Zelle | Zeile | Bedeutung |
+| --- | --- | --- |
+| `STOP` | die letzte des Laufs | ein STOP des Bedieners beendete den Lauf |
+| `ERROR <Stelle>` | die letzte des Laufs | ein Fehler schaltete die Ausgänge ab; die Stelle nennt ihn |
+| `SAFE` | die letzte des Laufs | ein MOTOR- oder SERVO-Lauf endete mit dem Wechsel auf SAFE |
+| `OFF` | die letzte des Laufs | ein Netzteillauf endete mit dem abgeschalteten Ausgang |
+| `END` | die letzte des Laufs | der Lauf endete bei eingeschalteten Ausgängen: Auto logs ausgeschaltet, oder ein Wechsel auf ARMED übernahm die Aufzeichnung des Netzteillaufs |
+| `CARD` | die erste Zeile nach einer Lücke | die Warteschlange des Loggers wies vor dieser Zeile eine oder mehr Zeilen ab |
+
+Die Stellen:
+
+| Stelle | Fehler |
+| --- | --- |
+| `LIMIT` | ein INA3221-Kanal über seiner Grenze |
+| `PROG5V` | die 5V der Programmierports fehlen nach einem EIN oder brechen darunter weg |
+| `WATCHDOG` | der IOmcu von seinem Watchdog neu gestartet |
+| `TOUCH` | Touch verloren, während ein Wechsel auf ARMED, ein Netzteil-EIN oder ein PROG-5V-EIN übergeben wurde |
+| `SUPPLY` | ein Ereignis der SUPPLY-Seite, das ein Fehler ist |
+| `TRIP` | CURRENT TRIP oder VOLTAGE TRIP des Panels |
+| `READING` | das Netzteil schweigt oder antwortet ohne Messwert |
+| `CARD` | ein Schreiben auf die Karte schlug fehl |
+| `PROG` | ein Sitzungsfehler eines Programmers |
+| `DIAL` | das M5Stack Dial bei ARMED verloren |
+| `NODE` | die Messwerte des Leistungsknotens verloren |
+| `LINK` | der IOmcu lehnte den Wechsel auf ARMED ab, verstummte oder erschien unter einem scharfen Prüfstand |
+| `RENDER` | die Zeichenschleife des Panels stand 1000ms still, während ein Ausgang an war |
+
+- Die letzte Zeile des Laufs ist eine eigene Zeile: ihre Zeit, das
+  Ereignis, jede andere Zelle leer, so viele Zellen wie der Kopf. Ihre Zeit
+  ist die Zeit des Laufs beim Wechsel auf SAFE oder beim Abschalten des
+  Ausgangs, nach der Zeile der letzten Messung.
+- Der erste STOP oder Fehler seit dem Start des Laufs ist das Endwort, wenn
+  der Lauf mit abgeschalteten Ausgängen endet. Ein Fehler, der die Ausgänge
+  an ließ, etwa bei einem Programmierport, der das Netzteil hält, ist das
+  Endwort des Wechsels auf SAFE oder OFF, der ihm folgt.
+- Ein Lauf, von dem keine Zeile die Warteschlange erreichte, hat keine Datei
+  und keine Endzeile.
+- Ein Lauf, der bei voller Warteschlange endet, verliert seine Endzeile mit
+  seinen anderen abgewiesenen Zeilen. Das Band sagt `Die Karte war zu
+  langsam. In der Aufzeichnung fehlen Daten.`
+- Eine Datei von Firmware 0.23.18 oder älter hat keine Spalte `event`.
 
 `ina voltage` und `ina current` stammen vom INA228, dem des IOmcu oder dem
 des Leistungsknotens, und sind leer, wenn er nicht die Quelle ist. `esc current` ist der Telemetriestrom des ESC: aus
@@ -1532,7 +1582,7 @@ die Kanalspalten deren Stand beim Öffnen der Datei: je eine Gruppe von
 drei Spalten pro Kanal, der ein Ziel überwacht, benannt nach diesem Ziel:
 
 ```
-window;port 1 current (A);port 1 max (A);port 1 voltage (V);out 3 current (A);out 3 max (A);out 3 voltage (V);supply current (A);supply max (A);supply voltage (V);source;info
+window;port 1 current (A);port 1 max (A);port 1 voltage (V);out 3 current (A);out 3 max (A);out 3 voltage (V);supply current (A);supply max (A);supply voltage (V);source;event;info
 ```
 
 - Ein Kanal bekommt eine Gruppe, solange sein Baustein bestückt ist, sein
@@ -1542,12 +1592,12 @@ window;port 1 current (A);port 1 max (A);port 1 voltage (V);out 3 current (A);ou
   die anderen von 0x40 CH1 bis 0x43 CH3.
 - Zwei Kanäle an einem Ziel tragen den Kanal im Namen:
   `out 3 0x41 ch2 current (A)`.
-- Höchstens 3 Gruppen, 25 Spalten in einer MOTOR-Datei und 26 in einer
-  SERVO-Datei, `info` mitgezählt: der vierte überwachende Kanal und alle
-  weiteren stehen in keiner Datei. LOGS liest höchstens 26 Spalten,
-  Firmware 0.23.17 und älter 25.
+- Höchstens 3 Gruppen, 26 Spalten in einer MOTOR-Datei und 27 in einer
+  SERVO-Datei, `event` und `info` mitgezählt: der vierte überwachende Kanal
+  und alle weiteren stehen in keiner Datei. LOGS liest höchstens 32
+  Spalten, Firmware 0.23.18 26 und 0.23.17 und älter 25.
 - Eine Datei mit weniger Gruppen endet früher mit `source`: 14 + 3 x
-  Gruppen + 2 Spalten, in einer SERVO-Datei 1 mehr. Ohne überwachenden Kanal hat die
+  Gruppen + 3 Spalten, in einer SERVO-Datei 1 mehr. Ohne überwachenden Kanal hat die
   Datei keine Kanalspalten.
 
 Die Gruppe für den Kanal am Ziel des Servotesters stammt aus dem
@@ -3835,13 +3885,16 @@ eine Zeile alle 50ms, solange Auto-Aufzeichnungen unter [Setup](#setup) > SD CAR
 auf EIN steht:
 
 ```
-time (s);set (V);voltage (V);limit (A);current (A);power (W);mode;charge (mAh);energy (Wh);source;info
+time (s);set (V);voltage (V);limit (A);current (A);power (W);mode;charge (mAh);energy (Wh);source;event;info
 ```
 
 Fehlende Messwerte bleiben als Zellen leer. `mode` ist CV, CC oder OFF,
 bei nicht antwortendem Netzteil leer. `source` ist `measured` für
-PD-mini-Messwerte und `model` für das Panelmodell. `info` hält die Notiz
-zum Lauf, das Datum und die Firmware in der ersten Zeile ([Logs](#logs)).
+PD-mini-Messwerte und `model` für das Panelmodell. `event` nennt eine Lücke
+(`CARD`) und in der letzten Zeile des Laufs, was ihn beendete: `OFF`,
+`STOP` oder ein `ERROR` mit seiner Stelle
+([Ereignisse](#ereignisse-in-einer-laufdatei)). `info` hält die Notiz zum
+Lauf, das Datum und die Firmware in der ersten Zeile ([Logs](#logs)).
 
 Prüfstandsläufe haben Vorrang bei der Aufzeichnung: ARM während eines
 Netzteillaufs schließt dessen Datei. Ist der Ausgang beim nächsten SAFE
@@ -4024,7 +4077,7 @@ Importansicht:
 ![Die Suche eines RUDDER AUTO in der Grafik](img/de/logs-ruddr-search.png)
 ![Die Schritte eines RUDDER AUTO in der Grafik](img/de/logs-ruddr-steps.png)
 ![Ein AUTOMATIC TEST über seiner Zeit: seine Schritte und seine Phasen, das Halten eingeschlossen](img/de/logs-atest-graph.png)
-![Ein SUPPLY-Lauf über seiner Zeit: die Streifen CC und MODELL, eine Lücke von 2s](img/de/logs-supply-graph.png)
+![Ein SUPPLY-Lauf über seiner Zeit: die Streifen CC und MODELL, eine Lücke von 2s mit CARD danach, der STOP, der ihn beendete](img/de/logs-supply-graph.png)
 ![Ein SERVO-Lauf aus INA3221-Fenstern über seiner Zeit](img/de/logs-windows-graph.png)
 ![TABELLE eines LIMIT RUN: die Bedingungen und die Kennzahlen](img/de/logs-compare-table-limit.png)
 ![TABELLE eines AUTOMATIC TEST: eine Überschrift und die Kennzahlen je Schritt](img/de/logs-compare-table-atest.png)
@@ -4207,6 +4260,12 @@ Chips gehören den vier Reihen, mit ihrem Wert am Cursor.
   Reihen unter den Balken; ein Schild ohne Platz in beiden entfällt. Eine
   Datei setzt höchstens 256 Linien und Balken; weitere werden gezählt und
   nicht gezeichnet.
+- Eine SERVO-, MOTOR- oder SUPPLY-Zeile mit einem Wort in `event`
+  ([Ereignisse](#ereignisse-in-einer-laufdatei)) beginnt eine Linie durch
+  die Kurven mit dem Wort in einem Schild: `STOP` und `ERROR` in der
+  Gefahrenfarbe, `CARD` in der Warnfarbe, `SAFE`, `OFF` und `END` gedämpft.
+  Die Grafik unterscheidet 16 Wörter einer Datei; die Linie eines 17.
+  trägt `EREIGNIS`.
 - Der Cursor geht zur Zeile, deren Zeit dem Finger am nächsten steht.
   Zwei Finger zoomen und verschieben in der Zeit: die Zeit zwischen den
   Fingern bleibt unter ihnen, und die Grafik zeigt die Zeilen, die den
@@ -4446,8 +4505,10 @@ Ein Schlüssel mit leerem Wert fehlt. In einem Wert wird jedes `&`, `=`, `;`,
 `"` und Steuerzeichen als `_` geschrieben: `MG90S "2"` liest sich zurück als
 `MG90S _2_`. LOGS nimmt `info` als Textspalte und zeichnet nichts davon. Eine
 Datei von Firmware 0.23.17 und älter hat keine Spalte `info`. LOGS von
-Firmware 0.23.17 liest jede neue Datei außer einer SERVO-Datei mit drei
-INA3221-Gruppen: 26 Spalten, eine mehr als die 25, die es nimmt.
+Firmware 0.23.18 liest jede neue Datei außer einer SERVO-Datei mit drei
+INA3221-Gruppen: 27 Spalten, eine mehr als die 26, die es nimmt. LOGS von
+Firmware 0.23.17 nimmt 25 Spalten und weist auch die MOTOR-Datei mit drei
+Gruppen ab.
 
 Der Name folgt der Seite, die ARM angefordert hat: Gas-Ausgänge ergeben
 `MOTORnnn`, Ruder `SERVOnnn`. Ein IOmcu vor Protokoll 4.18 aktiviert bei
@@ -4880,6 +4941,24 @@ gilt für die Größen in den Listen und für die Grenzen in den Meldungen:
 `1MB` dort ist 1MiB (1.048.576 Bytes), `2GB` sind 2GiB und `4kB` sind 4KiB
 (4.096 Bytes). [WLAN](#wlan) listet Dateien jeder
 Größe, die die Karte unterstützt, und lädt sie herunter.
+
+### Log-Viewer im Browser
+
+Der [Log-Viewer](https://subtilitas.github.io/rcbench/logs/) ist eine
+Webseite, die eine Lauf-Datei am Computer als Grafik zeigt: eine
+`.CSV`-Datei, gewählt oder auf die Seite gezogen, im Browser gelesen und
+nirgends hochgeladen. Er liest nach den Regeln des Panels
+(`viewer/src/reader`): Trennzeichen, Dezimalform, Zeitspalte, Art des Laufs
+und die zuerst gezeigten Spalten sind die von LOGS, und seine Unit-Tests
+halten jede Zahl des Lesers für dieselben Dateien an die des C-Lesers.
+Eine MOTOR-, SERVO-, SUPPLY- oder AUTOMATISCHER-TEST-Datei zeigt eine Spur
+je Spalte über der Zeit des Laufs, jede Spur mit eigener Skala, mit Cursor,
+Zoom bis auf 8 Zeilen und den Lücken, wo Zeilen fehlen; jede Spalte lässt
+sich einschalten, und eine Tabelle nennt den Wert jeder Spalte am Cursor
+und ihr Minimum, Maximum und Mittel im Bild. Er liest bis zu 1.000.000
+Zeilen mit bis zu 32 Spalten. Eine LIMIT-RUN- und eine RUDDER-AUTO-Datei
+werden über ihrer Zeilennummer gezeichnet
+([viewer/README.md](../viewer/README.md)).
 
 ## Files
 

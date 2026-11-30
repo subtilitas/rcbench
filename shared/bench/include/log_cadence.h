@@ -185,6 +185,17 @@ bool log_cadence_row(log_cadence_t *c, uint32_t now_ms, bool new_sample,
                      bool bench_run, float *t_s);
 
 /**
+ * @brief The run's time at @p now_ms, in seconds since its start, for the
+ *        row that ends it (log_event.h): the time log_cadence_row() would
+ *        give, with nothing advanced.
+ *
+ * @param c      The cadence state.
+ * @param now_ms The time, in ms, never behind the last log_cadence_row().
+ * @return The time, in s.
+ */
+float log_cadence_now_s(const log_cadence_t *c, uint32_t now_ms);
+
+/**
  * @brief How many rows a pass writes that log_cadence_row() granted: one for
  *        each of the @p windows INA3221 windows handed over in the pass, and
  *        one for a pass with none.

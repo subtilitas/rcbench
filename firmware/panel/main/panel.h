@@ -29,6 +29,7 @@
 #include "bench_state.h"
 #include "dial_ctl.h"
 #include "log_cols.h"
+#include "log_event.h"
 #include "settings.h"
 #include "bind_link.h"
 #include "card_tree.h"
@@ -935,6 +936,12 @@ typedef struct {
     log_rail_t     rail;
     /** @brief The pulse and angle, on the same rows as rail. */
     log_servo_t    servo;
+    /** @brief The row's `event` cell (log_event.h): CARD after a row the
+     *         queue refused, the run's end on its end row. */
+    log_event_t    event;
+    /** @brief The run's end row: its time and event alone
+     *         (log_writer_event_row()); the sample is unused. */
+    bool           end;
 } log_row_t;
 
 /**
@@ -2062,8 +2069,18 @@ void apply_supply_cmd(const panel_cmd_t *pc);
  *        when it is ARMED or a switch to ARMED waits, and the supply's
  *        output off; with an IOmcu older than link 4.31, not when a
  *        programming port holds it.  Control task, in the pump as well.
+ * @param site Where the error was found, for the run's `event` column
+ *             (log_event.h).
  */
-void bench_error_stop(void);
+void bench_error_stop(log_site_t site);
+/**
+ * @brief A STOP or an error at @p site for the run's `event` column: kept
+ *        as the run's end when it is the first since the run's start
+ *        (log_event_note()).  Control task.
+ * @param kind LOG_EVT_STOP or LOG_EVT_ERROR.
+ * @param site The error's site; LOG_SITE_NONE for a STOP.
+ */
+void log_event_here(log_ev_kind_t kind, log_site_t site);
 /** @brief The card faults the logger counted, each an error once
  *         (bench_error_stop()); from the pump. */
 void card_faults_follow(void);

@@ -67,6 +67,8 @@ test/host/test_supply_page.c tools/coverage.py
     ("shared/ui/include/ui_screen.h", True),
     ("shared/link/include/rcbench_version.h", True),
     ("tools/render_ui.py", True),
+    ("viewer/src/main.ts", True),
+    ("viewer/package.json", True),
     ("shared/x.c", False),
     ("firmware/panel/main/main.c", False),
     ("Doxyfile", False),

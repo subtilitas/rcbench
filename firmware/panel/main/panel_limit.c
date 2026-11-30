@@ -180,7 +180,7 @@ void sense_limit_service(void)
     }
     const uint16_t trip = sense_limit_link_take_trip(&s_sense_limit);
     if (trip != 0u) {
-        bench_error_stop();
+        bench_error_stop(LOG_SITE_LIMIT);
         log_trip(trip, peaks, peak);
     }
     limit_alerts();
