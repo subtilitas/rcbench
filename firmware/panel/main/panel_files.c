@@ -60,6 +60,7 @@
 #include "fm_req.h"
 #include "log_take.h"
 #include "panel.h"
+#include "panel_prnfetch.h"
 #include "storage.h"
 #include "text_view.h"
 #include "ui_screen.h"
@@ -212,15 +213,23 @@ static void walk_take(const storage_entry_t *entry, void *ctx)
  * @param visit     called per entry
  * @param vctx      passed to @p visit
  * @param unlisted  takes the count left out; may be NULL
- * @return FM_OK, FM_ERR_NOT_FOUND, FM_ERR_CARD_GONE or FM_ERR_IO
+ * @return FM_OK, FM_ERR_NOT_FOUND, FM_ERR_CARD_GONE, FM_ERR_IO, or
+ *         FM_ERR_BUSY while a fetch works in the printer folder
  */
 static fm_err_t io_walk(void *ctx, const char *dir, fm_visit_fn visit,
                         void *vctx, unsigned *unlisted)
 {
     (void)ctx;
+    bool held = false;
+    if (!panel_prnfetch_share(dir, false, &held)) {
+        return FM_ERR_BUSY;    /* a fetch works in the printer folder */
+    }
     walk_ctx_t w = { .visit = visit, .vctx = vctx };
     unsigned left = 0u;
     const int n = storage_walk_counted(dir, NULL, walk_take, &w, NULL, &left);
+    if (held) {
+        panel_prnfetch_unshare();
+    }
     if (unlisted != NULL) {
         *unlisted = left;
     }
@@ -239,7 +248,8 @@ static fm_err_t io_walk(void *ctx, const char *dir, fm_visit_fn visit,
  * @param ctx   unused
  * @param path  the name's path
  * @param out   takes the answer
- * @return FM_OK, FM_ERR_NOT_FOUND, FM_ERR_CARD_GONE or FM_ERR_IO
+ * @return FM_OK, FM_ERR_NOT_FOUND, FM_ERR_CARD_GONE, FM_ERR_IO, or
+ *         FM_ERR_BUSY while a fetch works in the printer folder
  */
 static fm_err_t io_stat(void *ctx, const char *path, fm_stat_t *out)
 {
@@ -248,8 +258,15 @@ static fm_err_t io_stat(void *ctx, const char *path, fm_stat_t *out)
     if (!full_path(path, full, sizeof(full))) {
         return FM_ERR_NAME;
     }
+    bool held = false;
+    if (!panel_prnfetch_share(path, false, &held)) {
+        return FM_ERR_BUSY;
+    }
     storage_stat_t st;
     const esp_err_t r = storage_stat(full, &st);
+    if (held) {
+        panel_prnfetch_unshare();
+    }
     if (r == ESP_ERR_NOT_FOUND) {
         return FM_ERR_NOT_FOUND;
     }
@@ -266,7 +283,8 @@ static fm_err_t io_stat(void *ctx, const char *path, fm_stat_t *out)
  * @brief A path call on the full path: mkdir(), unlink() or rmdir().
  * @param path  the path from the root
  * @param call  0 mkdir, 1 unlink, 2 rmdir
- * @return FM_OK or err_of()
+ * @return FM_OK, err_of(), or FM_ERR_BUSY while a fetch works in the
+ *         printer folder
  */
 static fm_err_t path_call(const char *path, int call)
 {
@@ -274,10 +292,18 @@ static fm_err_t path_call(const char *path, int call)
     if (!full_path(path, full, sizeof(full))) {
         return FM_ERR_NAME;
     }
+    bool held = false;
+    if (!panel_prnfetch_share(path, call != 0, &held)) {
+        return FM_ERR_BUSY;
+    }
     const int r = (call == 0) ? mkdir(full, 0777)
                   : (call == 1) ? unlink(full)
                                 : rmdir(full);
-    return (r == 0) ? FM_OK : err_of(errno);
+    const int e = errno;
+    if (held) {
+        panel_prnfetch_unshare();
+    }
+    return (r == 0) ? FM_OK : err_of(e);
 }
 
 /**
@@ -327,7 +353,8 @@ static fm_err_t io_rmdir(void *ctx, const char *path)
  * @param ctx   unused
  * @param from  the entry's path
  * @param to    its new path
- * @return FM_OK or err_of()
+ * @return FM_OK, err_of(), or FM_ERR_BUSY while a fetch works in the
+ *         printer folder
  */
 static fm_err_t io_rename(void *ctx, const char *from, const char *to)
 {
@@ -337,22 +364,44 @@ static fm_err_t io_rename(void *ctx, const char *from, const char *to)
     if (!full_path(from, a, sizeof(a)) || !full_path(to, b, sizeof(b))) {
         return FM_ERR_NAME;
     }
+    bool held_a = false;
+    bool held_b = false;
+    if (!panel_prnfetch_share(from, true, &held_a)) {
+        return FM_ERR_BUSY;
+    }
+    if (!panel_prnfetch_share(to, true, &held_b)) {
+        if (held_a) {
+            panel_prnfetch_unshare();
+        }
+        return FM_ERR_BUSY;
+    }
     /* Never beside the fault log's append (log_fault_lock()). */
     log_fault_lock();
     const int r = rename(a, b);
     const int err = errno;
     log_fault_unlock();
+    if (held_a) {
+        panel_prnfetch_unshare();
+    }
+    if (held_b) {
+        panel_prnfetch_unshare();
+    }
     return (r == 0) ? FM_OK : err_of(err);
 }
 
+/** @brief A handle's mark: the open holds a share of the printer folder
+ *         (panel_prnfetch_share()) until its close. */
+#define FILES_PRN_SHARE ((intptr_t)1 << 24)
+
 /**
- * @brief The descriptor of a handle: fd + 1, so no handle is NULL.
+ * @brief The descriptor of a handle: fd + 1, so no handle is NULL, with
+ *        FILES_PRN_SHARE for an open in the printer folder.
  * @param file  the handle
  * @return the descriptor
  */
 static int fd_of(void *file)
 {
-    return (int)(intptr_t)file - 1;
+    return (int)(((intptr_t)file & ~FILES_PRN_SHARE) - 1);
 }
 
 /**
@@ -372,7 +421,14 @@ static fm_err_t io_open(void *ctx, const char *path, fm_mode_t mode,
     if (!full_path(path, full, sizeof(full))) {
         return FM_ERR_NAME;
     }
+    bool held = false;
+    if (!panel_prnfetch_share(path, false, &held)) {
+        return FM_ERR_BUSY;    /* a fetch works in the printer folder */
+    }
     if (!storage_hold()) {
+        if (held) {
+            panel_prnfetch_unshare();
+        }
         return gone_or_io();
     }
     const int fd = (mode == FM_OPEN_NEW)
@@ -381,9 +437,12 @@ static fm_err_t io_open(void *ctx, const char *path, fm_mode_t mode,
     if (fd < 0) {
         const int e = errno;
         storage_release();
+        if (held) {
+            panel_prnfetch_unshare();
+        }
         return err_of(e);
     }
-    *file = (void *)(intptr_t)(fd + 1);
+    *file = (void *)((intptr_t)(fd + 1) | (held ? FILES_PRN_SHARE : 0));
     return FM_OK;
 }
 
@@ -448,7 +507,8 @@ static fm_err_t io_sync(void *ctx, void *file)
 }
 
 /**
- * @brief fm_io_t close(), and the open's hold given back.
+ * @brief fm_io_t close(), and the open's hold and printer folder share
+ *        given back.
  * @param ctx   unused
  * @param file  the handle
  * @return FM_OK or err_of()
@@ -459,6 +519,9 @@ static fm_err_t io_close(void *ctx, void *file)
     const int r = close(fd_of(file));
     const int e = errno;
     storage_release();
+    if (((intptr_t)file & FILES_PRN_SHARE) != 0) {
+        panel_prnfetch_unshare();
+    }
     return (r == 0) ? FM_OK : err_of(e);
 }
 

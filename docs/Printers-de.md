@@ -108,6 +108,67 @@ genommen. Vorgabe ist die erste Rolle der Datei. Die Zeile zeigt die
 gewählte Rolle; eine neue Wahl verwirft die Rolle, die der letzte Auftrag
 gemeldet hat.
 
+## Druckerdateien eines Release
+
+Die Zeile DRUCKERDATEIEN auf SETUP > UPDATES > OPTIONEN > Einzelne Updates >
+FIRMWARE DER FUNKGERÄTE ([Die Funkgeräte](Screens-de.md#die-funkgeräte)) holt die Dateien der Etikettendrucker des
+Release, das das Panel ausführt: ein signiertes Text-Asset,
+`rcbench-printers-vX.Y.Z.txt`, das jede Datei aus `protocols/printers/`
+enthält. Ihre Zeile lautet `Release 0.24.0, nach BENCH/PRINTER/CONF.`;
+nach einem Laden `0.24.0: 2 neu, 1 behalten, 0 Fehler.`, in der
+Warnfarbe, solange eine Datei fehlschlug. Das Laden nimmt den Download-Weg
+der Geräte-Images ([Geräte-Images](Screens-de.md#geräte-images)): das Heimnetz,
+`SHA256SUMS`, die Datei mit höchstens 65.536B und ihre `.sig`. Das Halten
+zeigt `DOWNLOAD 43%`, dann `DATEIEN WERDEN GEPRÜFT`; es ist dann grau,
+ebenso solange ein anderes Update oder Image unterwegs ist und wenn WLAN
+nicht mit dem Panel startete. Solange das Laden läuft, ist das Halten der
+Gerätezeilen grau. Ein Download
+braucht, was der eines Geräte-Images braucht: ein Heimnetz, die Bank in
+SAFE, keinen Log-Lauf, kein anderes Update. Das Laden braucht zudem die
+SD-Karte.
+
+Nur ein Paket, dessen Signatur unter dem rcbench-Release-Schlüssel
+gültig ist, wird gelesen, was auch immer `RCBENCH_SIGN_ENFORCE` sagt
+([SECURITY.md](../SECURITY.md)). Jede Datei darin besteht den Leser der
+Druckerdateien, bevor die erste geschrieben wird. Eine Datei kommt über
+`<id>.NEW` nach `BENCH/PRINTER/CONF/<id>.prn`; eine Kartendatei dieser id
+heißt `<id>.OLD`, bis die neue ihren Namen hat, und bekommt ihn zurück,
+wenn ein Schritt fehlschlägt. Ein Laden, und jedes Lesen des
+Ordners beim Start und bei RESCAN FILES, macht zuerst einen Abbruch
+rückgängig: ein `<id>.OLD` ohne `<id>.prn` bekommt seinen Namen zurück,
+ein `<id>.NEW` wird entfernt. Während ein Laden im Ordner arbeitet, wartet das ganze Lesen: keine Wiederherstellung, kein Durchgang und kein Lesen einer Datei. Das Panel behält seinen Index und liest den Ordner im ersten Frame nach dem Ende des Ladens. Dasselbe gilt für das Lesen der Datei des Treibers. FILES und der Web-Dateimanager antworten `BUSY` (HTTP 423) auf einen Aufruf im Ordner, solange ein Laden oder das Lesen des Ordners darin arbeitet; ein Laden oder ein Lesen des Ordners wartet, bis ihre Aufrufe enden. Nichts wartet in einer Schleife: das Laden, das Lesen des Ordners und das Lesen des Treibers versuchen es in einem späteren Frame erneut. Ein `<id>.OLD`, das sich nicht lesen oder umbenennen lässt, bleibt, wie es ist: das Laden schreibt für diese id nichts, zählt sie als Fehler, und das Band sagt `<id>.OLD bleibt und wird nicht überschrieben: in <id>.prn umbenennen.` Geschrieben wird nur dann, wenn die Karte keine Datei dieser id oder eine mit kleinerer
+`version` hat. Eine Kartendatei gleicher oder höherer Version bleibt; eine
+Kartendatei, die der Leser ablehnt, bleibt auch, damit eine Datei in
+Bearbeitung nicht ersetzt wird. Dateien anderer ids bleiben. Ein zweites
+Laden desselben Release schreibt nichts.
+
+Ein Laden, das nichts schreibt, zeigt seinen Code in der Zeile, und das
+Band sagt `Druckerdateien: nichts geschrieben (B13): nicht vom
+Release-Schlüssel signiert`:
+
+| Code | Ursache |
+| --- | --- |
+| `Dnn` | der Download endete ohne die Datei: `nn` ist das Ende des Jobs, seine Worte die des Downloads auf UPDATES |
+| `S01` | keine SD-Karte, oder der Ordner ließ sich nicht anlegen |
+| `B01` | das Paket ist leer oder über 65.536B |
+| `B02` | kein Paket der Form 1 |
+| `B03` | das Paket nennt ein anderes Release |
+| `B04` | eine `file`-Zeile außer ihrer Form |
+| `B05` | keine Datei oder über 16 Dateien |
+| `B06` | eine id auf zwei `file`-Zeilen |
+| `B07` | eine `begin`-Zeile fehlt oder steht außer der Reihe |
+| `B08` | der Block einer Datei außer seiner Form |
+| `B09` | SHA-256 einer Datei weicht von ihrer Zeile ab |
+| `B10` | der Leser der Druckerdateien lehnt eine Datei ab: ihre id, `E07 LINE 12` |
+| `B11` | die `version` einer Datei weicht von ihrer Zeile ab |
+| `B12` | kein `end-bundle`, oder Bytes danach |
+| `B13` | das Release hat keine Signatur für das Paket |
+| `B14` | die Signatur passt nicht zum Release-Schlüssel |
+
+Der Teil auf der Karte läuft auf der Task `prnfetch`
+([Leistung: Stacks](Performance-de.md#stacks)). Kein Ausgang ändert für ein
+Laden seinen Zustand.
+
 ## Fehlercodes
 
 Eine abgelehnte Datei zeigt ihren Code und ihre Zeile. Zeile 0 ist die

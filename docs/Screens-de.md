@@ -6142,7 +6142,7 @@ Der Text folgt der Sprache des Panels:
 | `NOT_TEXT` | 415 | ein NUL-Byte in den ersten 4.096 Bytes |
 | `HOST` | 421 | ein `Host`, der nicht das Panel ist (die Prüfung oben) |
 | `TOO_MANY_LINES` | 422 | mehr als 65.536 Zeilenenden |
-| `BUSY` | 423 | eine Datei, die der Logger schreibt |
+| `BUSY` | 423 | eine Datei, die der Logger schreibt, oder ein Aufruf in `BENCH/PRINTER/CONF`, während ein Laden der Druckerdateien darin arbeitet |
 | `IO` | 500 | die Karte hat einen Lese- oder Schreibzugriff nicht ausgeführt |
 | `NO_CARD`, `CARD_GONE`, `MEMORY`, `CANCELLED` | 503 | keine Karte; Karte entnommen oder getauscht; kein PSRAM für die Anfrage; der Funk geht aus |
 | `PANEL_BUSY` | 503 | FILES am Panel hielt die Karte 2000ms lang; mit `Retry-After: 2` |
@@ -9190,10 +9190,11 @@ Beschriftung dieser Zeile.
 ![Der Eintrag FUNKGERÄTE, während das Dial nach seinem Druck fragt](img/de/updates-dial.png)
 
 Die Seite bedeckt EINZELNE UPDATES. Sie hat eine Zeile je Gerät, bei
-y 24, 128 und 232 im Körper: DIAL-FIRMWARE, LEISTUNGSKNOTEN-FIRMWARE
+y 24, 104 und 184 im Körper: DIAL-FIRMWARE, LEISTUNGSKNOTEN-FIRMWARE
 (ANZEIGEKNOTEN-FIRMWARE, solange der gebundene Leistungsknoten der
-Anzeigeknoten ist) und AUSWUCHTKNOTEN-FIRMWARE. Überschrift und Zeile nehmen 496px ab x 16 ein,
-das Halten 480 x 56px ab x 528. Ein Hinweis unter den Zeilen sagt, wie
+Anzeigeknoten ist) und AUSWUCHTKNOTEN-FIRMWARE, darunter bei y 264 die
+Zeile DRUCKERDATEIEN ([Druckerdateien](Printers-de.md#druckerdateien-eines-release)). Überschrift und
+Zeile nehmen 496px ab x 16 ein, das Halten 480 x 56px ab x 528. Ein Hinweis unter den Zeilen sagt, wie
 ein Gerät ein Update annimmt. `ZURÜCK` im rechten Platz der Fußleiste und
 das Home-Tag schließen die Seite und zeigen wieder EINZELNE UPDATES; das
 Verlassen von UPDATES schließt beide. Es läuft ein Update zur Zeit: Solange eines läuft, ist das
@@ -9210,6 +9211,7 @@ Halten der anderen Zeilen grau.
 | `2s HALTEN ZUM AUSWUCHTKNOTEN-UPDATE` | Holt das Image des Auswuchtknotens aus dem Release und sendet es an den gebundenen Auswuchtknoten. |
 | `2s HALTEN: AUSWUCHTKNOTEN NEU INSTALLIEREN` | Dasselbe, solange der Knoten die Version des Release meldet. |
 | `2s HALTEN: UPDATE VON DER SD-KARTE` | Auf jeder der Zeilen oben, nach einem fehlgeschlagenen Download oder ohne Heimnetz: liest das Image von der SD-Karte ([Geräte-Images](#geräte-images)). |
+| `2s HALTEN: DRUCKERDATEIEN LADEN` | Holt die Druckerdateien des Release, das das Panel ausführt, und schreibt sie auf die SD-Karte ([Druckerdateien](Printers-de.md#druckerdateien-eines-release)). |
 | `UPDATE ABBRECHEN` | Im mittleren Platz der Fußleiste, solange ein Update läuft; ein einfaches Tippen. Vor END beendet es das Update: Das Gerät verwirft, was es angenommen hat, und behält seine Firmware, und das Band zeigt `<Gerät>-Update abgebrochen: auf UPDATES abgebrochen. Vorherige Firmware läuft.` Ab END installiert das Gerät, was kommt: Die Taste ist grau, ein Tippen zeigt `Das Gerät installiert das Update und hält jetzt nicht an. Das Ergebnis folgt.` im Band, und das Ergebnis folgt wie ohne das Tippen. |
 | `ZURÜCK` | Schließt die Seite: EINZELNE UPDATES erscheint wieder. |
 

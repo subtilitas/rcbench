@@ -5648,7 +5648,7 @@ in the panel's language:
 | `NOT_TEXT` | 415 | a NUL byte in the first 4,096 bytes |
 | `HOST` | 421 | a `Host` that is not the panel (the guard above) |
 | `TOO_MANY_LINES` | 422 | more than 65,536 line ends |
-| `BUSY` | 423 | a file the logger writes |
+| `BUSY` | 423 | a file the logger writes, or a call in `BENCH/PRINTER/CONF` while a printer files fetch works in it |
 | `IO` | 500 | the card failed a read or a write |
 | `NO_CARD`, `CARD_GONE`, `MEMORY`, `CANCELLED` | 503 | no card; the card taken out or swapped; no PSRAM for the request; the radio going off |
 | `PANEL_BUSY` | 503 | FILES on the panel held the card for 2000ms; with `Retry-After: 2` |
@@ -8492,11 +8492,12 @@ runs the button reads that row's label.
 ![The WIRELESS DEVICES entry while the Dial asks for its press](img/updates-dial.png)
 
 The page covers SINGLE UPDATES. It holds one row per device, at body
-y 24, 128 and 232: DIAL FIRMWARE, POWER NODE FIRMWARE (DISPLAY NODE
+y 24, 104 and 184: DIAL FIRMWARE, POWER NODE FIRMWARE (DISPLAY NODE
 FIRMWARE while the bound power node is the display node) and BALANCE NODE
-FIRMWARE. Each row's heading and line take 496px from x 16, its hold
-480 x 56px from x 528. A note under the rows says how a device accepts an
-update. `BACK` in the footer's right slot and the home tag close the page
+FIRMWARE, and under them at y 264 the PRINTER FILES row
+([Printer files](Printers.md#printer-files-of-a-release)). Each row's heading and line take 496px
+from x 16, its hold 480 x 56px from x 528. A note under the rows says how
+a device accepts an update. `BACK` in the footer's right slot and the home tag close the page
 and show SINGLE UPDATES again; leaving UPDATES closes both. One update runs at a time: while one
 runs, the other rows' holds are grey.
 
@@ -8511,6 +8512,7 @@ runs, the other rows' holds are grey.
 | `HOLD 2s TO UPDATE THE BALANCE NODE` | Fetches the balance node's image of the release and sends it to the bound balance node. |
 | `HOLD 2s TO REINSTALL THE BALANCE NODE` | The same, while the node reports the release's version. |
 | `HOLD 2s TO UPDATE FROM THE SD CARD` | On any of the rows above, after a failed download or without a home network: reads the image from the SD card ([Device images](#device-images)). |
+| `HOLD 2s TO FETCH PRINTER FILES` | Fetches the label printer files of the release the panel runs and writes them to the SD card ([Printer files](Printers.md#printer-files-of-a-release)). |
 | `CANCEL UPDATE` | In the footer's middle slot while an update runs; a plain tap. Before END it ends the update: the device drops what it took and keeps its firmware, and the band reads `<device> update stopped: canceled on UPDATES. Previous firmware is running.` From END on the device installs whatever comes: the key is grey, a tap puts `The device installs the update and cannot stop now. Its result follows.` in the band, and the result follows as without the tap. |
 | `BACK` | Closes the page: SINGLE UPDATES shows again. |
 

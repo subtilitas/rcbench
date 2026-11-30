@@ -7613,6 +7613,9 @@ UI_TEXT(HOLD_HINT_C6_UPDATE, 94,
 UI_TEXT(HOLD_HINT_C6_REINSTALL, 94,
     "Hold 2s to reinstall the C6 firmware of this panel's release. Wi-Fi is off while it is sent.",
     "Halte 2s, um die C6-Firmware dieses Release neu zu installieren. WLAN bleibt beim Senden aus.")
+UI_TEXT(HOLD_HINT_PRN_FETCH, 94,
+    "Hold 2s to fetch the printer files of this panel's release.",
+    "Halte 2s, um die Druckerdateien des Release dieses Panels zu laden.")
 UI_TEXT(HOLD_HINT_DIAL_UPDATE, 94,
     "Hold 2s to update the Dial. Its knob stops until it connects again.",
     "Halte 2s, um das Dial zu aktualisieren. Der Drehknopf ruht bis zur neuen Verbindung.")
@@ -8326,6 +8329,9 @@ UI_TEXT(HG_UPD_PNODE, 0,
 UI_TEXT(HG_UPD_BAL, 0,
     "The balance node's version and the release's. The hold sends it; BOOT held 1s accepts.",
     "Version des Knotens und die des Release. Das Halten sendet sie; BOOT 1s gehalten nimmt an.")
+UI_TEXT(HG_UPD_PRN, 0,
+    "The release's label printer files and the last fetch. The hold writes them to the SD card.",
+    "Die Druckerdateien des Release und das letzte Laden. Das Halten schreibt sie auf die SD-Karte.")
 UI_TEXT(HG_UPD_DEVS_CANCEL, 0,
     "Ends the update before its last byte; the device keeps its firmware. Grey while it installs.",
     "Beendet das Update vor dem letzten Byte; das Gerät behält seine Firmware. Grau beim Installieren.")
@@ -10271,6 +10277,95 @@ UI_TEXT(UPD_DEVS_BACK, 0,
 UI_TEXT(UPD_DEVS_NOTE, 0,
     "A device writes nothing until the update is accepted on the device itself within 30s: a press of the Dial's screen button, or a node's BOOT key held 1s. ARMED is refused while an update runs.",
     "Ein Gerät schreibt nichts, bevor das Update am Gerät selbst innerhalb von 30s angenommen ist: ein Druck auf die Taste am Dial oder BOOT am Knoten 1s gehalten. ARMED ist gesperrt, solange ein Update läuft.")
+/* The PRINTER FILES row under the device rows (upd_prn.c): the release's
+ * signed bundle of label printer files, written to the SD card
+ * (shared/prnfiles, firmware/panel/main/panel_prnfetch.c). */
+UI_TEXT(UPD_PRN_HEAD, 0,
+    "PRINTER FILES",
+    "DRUCKERDATEIEN")
+UI_TEXT(UPD_PRN_LINE, 49,
+    "Release %s, to BENCH/PRINTER/CONF.",
+    "Release %s, nach BENCH/PRINTER/CONF.")
+UI_TEXT(UPD_PRN_DONE, 49,
+    "%s: %u written, %u kept, %u failed.",
+    "%s: %u neu, %u behalten, %u Fehler.")
+UI_TEXT(UPD_PRN_FAILED, 49,
+    "%s: %s",
+    "%s: %s")
+UI_TEXT(UPD_PRN_HOLD, 44,
+    "HOLD 2s TO FETCH PRINTER FILES",
+    "2s HALTEN: DRUCKERDATEIEN LADEN")
+UI_TEXT(UPD_PRN_CHECKING, 44,
+    "CHECKING THE FILES",
+    "DATEIEN WERDEN GEPRÜFT")
+UI_TEXT(UPD_PRN_WHY_RUNNING, 94,
+    "The printer files fetch is running.",
+    "Das Laden der Druckerdateien läuft.")
+UI_TEXT(UPD_PRN_WHY_BUSY, 94,
+    "The printer files wait for the other update to finish.",
+    "Die Druckerdateien warten auf das Ende des anderen Updates.")
+UI_TEXT(UPD_PRN_WHY_NO_WIFI, 94,
+    "Wi-Fi did not start with the panel: no download of the printer files.",
+    "WLAN startete nicht mit dem Panel: kein Download der Druckerdateien.")
+UI_TEXT(UPD_PRN_NO_CARD, 94,
+    "No SD card: the printer files are written to the card.",
+    "Keine SD-Karte: die Druckerdateien kommen auf die Karte.")
+/* The band once a fetch ended. */
+UI_TEXT(UPD_PRN_BAND_DONE, 94,
+    "Printer files of %s: %u written, %u kept, %u failed.",
+    "Druckerdateien von %s: %u neu, %u behalten, %u Fehler.")
+/* A file kept because its backup `<id>.OLD` could not get its name back
+ * (PRNB_ACT_BACKUP); the id twice. */
+UI_TEXT(UPD_PRN_BAND_BACKUP, 94,
+    "%s.OLD kept, not written over: rename it to %s.prn.",
+    "%s.OLD bleibt und wird nicht überschrieben: in %s.prn umbenennen.")
+UI_TEXT(UPD_PRN_BAND_FAILED, 94,
+    "Printer files: nothing written (%s): %s",
+    "Druckerdateien: nichts geschrieben (%s): %s")
+/* Why a bundle wrote nothing, by prnb_err_t (prn_bundle.h): the row's
+ * line after its code, and the band's. */
+UI_TEXT(UPD_PRN_B01, 43,
+    "bundle empty or over 65,536B",
+    "Paket leer oder über 65.536B")
+UI_TEXT(UPD_PRN_B02, 43,
+    "not a printer files bundle",
+    "kein Paket mit Druckerdateien")
+UI_TEXT(UPD_PRN_B03, 43,
+    "bundle of another release",
+    "Paket eines anderen Release")
+UI_TEXT(UPD_PRN_B04, 43,
+    "a file line out of form",
+    "eine file-Zeile ist fehlerhaft")
+UI_TEXT(UPD_PRN_B05, 43,
+    "no file, or over 16 files",
+    "keine Datei oder über 16 Dateien")
+UI_TEXT(UPD_PRN_B06, 43,
+    "one id named twice",
+    "eine id doppelt")
+UI_TEXT(UPD_PRN_B07, 43,
+    "a begin line is missing",
+    "eine begin-Zeile fehlt")
+UI_TEXT(UPD_PRN_B08, 43,
+    "a file block out of form",
+    "ein Dateiblock ist fehlerhaft")
+UI_TEXT(UPD_PRN_B09, 43,
+    "a file's SHA-256 differs",
+    "SHA-256 einer Datei weicht ab")
+UI_TEXT(UPD_PRN_B10, 43,
+    "%s: E%02u LINE %u",
+    "%s: E%02u LINE %u")
+UI_TEXT(UPD_PRN_B11, 43,
+    "a file's version differs",
+    "Version einer Datei weicht ab")
+UI_TEXT(UPD_PRN_B12, 43,
+    "no end-bundle at the end",
+    "end-bundle fehlt am Ende")
+UI_TEXT(UPD_PRN_B13, 43,
+    "not signed by the release key",
+    "nicht vom Release-Schlüssel signiert")
+UI_TEXT(UPD_PRN_B14, 43,
+    "the signature does not match",
+    "die Signatur passt nicht")
 /* The band's line for a tap on a device row's grey hold (upd_dev_reason()). */
 UI_TEXT(DEV_WHY_NO_IMAGE, 94,
     "This release has no firmware for this device.",

@@ -100,6 +100,73 @@ roll. Its Roll row lists the file's rolls; the one tapped is kept in
 default. The row shows the roll picked; a new pick drops the roll the last
 job reported.
 
+## Printer files of a release
+
+The PRINTER FILES row on SETUP > UPDATES > OPTIONS > Single updates >
+WIRELESS DEVICE FIRMWARE ([The wireless devices](Screens.md#the-wireless-devices))
+fetches the label printer files of the release the panel runs: one signed text asset, `rcbench-printers-vX.Y.Z.txt`, that
+holds every file of `protocols/printers/`. Its line reads
+`Release 0.24.0, to BENCH/PRINTER/CONF.`; after a fetch
+`0.24.0: 2 written, 1 kept, 0 failed.`, in the warning colour while a
+file failed. The fetch takes the device images' download path
+([Device images](Screens.md#device-images)): the home network, `SHA256SUMS`, the
+file of at most 65,536B and its `.sig`. The hold reads `DOWNLOADING 43%`,
+then `CHECKING THE FILES`; it is grey then, while another update or image
+is on its way, and when Wi-Fi did not start with the panel. While the
+fetch runs the device rows' holds are grey. A download needs what a device image's needs: a home
+network, the bench SAFE, no log run, no other update. A fetch also needs
+the SD card.
+
+Only a bundle whose signature verifies under the rcbench release key is
+read, whatever `RCBENCH_SIGN_ENFORCE` says ([SECURITY.md](../SECURITY.md)).
+Every file in it passes the printer file reader before the first one is
+written. A file goes to `BENCH/PRINTER/CONF/<id>.prn` through `<id>.NEW`;
+a card file of the id is renamed to `<id>.OLD` until the new file has
+its name, and gets its name back when a step fails. A fetch, and each read of
+the folder at start and on RESCAN FILES, first undoes a cut: an `<id>.OLD` without `<id>.prn` gets its name back, and an
+`<id>.NEW` is removed. While a fetch works in the folder, the whole read waits: no
+recovery, no walk and no file read. The panel keeps the index it has and
+reads the folder on the first frame after the fetch ends. The same holds
+for the driver's read of its file. FILES and the web file manager answer
+`BUSY` (HTTP 423) for a call in the folder while a fetch or the folder
+read works in it; a fetch or a folder read waits for their calls to end.
+Nothing waits in a loop: the fetch, the folder read and the driver's read try again on a later frame. An `<id>.OLD`
+that cannot be read or renamed stays as it is: the fetch writes nothing
+for that id, counts it as failed and the band says `<id>.OLD kept, not
+written over: rename it to <id>.prn.` A file is written
+only when the card holds no file of that id or one of a
+lower `version`. A card file of the same or a higher version stays; a
+card file the reader refuses stays too, so a file being edited is not
+replaced. Files of other ids stay. A second fetch of the same release
+writes nothing.
+
+A fetch that writes nothing shows its code on the row's line and the band
+says `Printer files: nothing written (B13): not signed by the release
+key`:
+
+| Code | Cause |
+| --- | --- |
+| `Dnn` | the download ended without the file: `nn` is the job's end, its words those of UPDATES' download |
+| `S01` | no SD card, or the folder could not be made |
+| `B01` | the bundle is empty or over 65,536B |
+| `B02` | not a bundle of form 1 |
+| `B03` | the bundle names another release |
+| `B04` | a `file` line out of its form |
+| `B05` | no file, or over 16 files |
+| `B06` | an id on two `file` lines |
+| `B07` | a `begin` line missing or out of order |
+| `B08` | a file's block out of its form |
+| `B09` | a file's SHA-256 differs from its line |
+| `B10` | the printer file reader refuses a file: its id, `E07 LINE 12` |
+| `B11` | a file's `version` differs from its line |
+| `B12` | no `end-bundle`, or bytes after it |
+| `B13` | the release has no signature for the bundle |
+| `B14` | the signature does not match the release key |
+
+The card's part runs on the task `prnfetch`
+([Performance: Stacks](Performance.md#stacks)). No output changes state for
+a fetch.
+
 ## Error codes
 
 A refused file shows its code and its line. Line 0 is the file as a

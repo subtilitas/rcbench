@@ -26,6 +26,7 @@
 #include "freertos/semphr.h"
 
 #include "card_tree.h"
+#include "panel_prnfetch.h"
 #include "prn_builtin.h"
 #include "prn_index.h"
 #include "settings.h"
@@ -38,7 +39,9 @@ static const char *TAG = "prnfiles";
 enum {
     DRV_NONE = 0, /**< nothing */
     DRV_SPEC,     /**< s_drv, to take */
-    DRV_NO_FILE   /**< no file loads: the controller holds none */
+    DRV_NO_FILE,  /**< no file loads: the controller holds none */
+    DRV_WAIT      /**< a fetch or the folder read holds the folder: the
+                       read waits, the wish stays */
 };
 
 /** @brief The index being built, PSRAM. */
@@ -122,19 +125,31 @@ static bool read_file(const char *name, size_t *len)
     return !bad;
 }
 
-/** @brief Build the index in s_build: the built-in files, then the card
- *         folder's, the card held across the walk and the reads. */
-static void build(void)
+/**
+ * @brief Build the index in s_build: the built-in files, then the card
+ *        folder's, the card held across the walk and the reads.
+ * @param card read the card folder: the read panel_prnfetch_scan_begin()
+ *        started; false while a fetch holds the folder
+ */
+static void build(bool card)
 {
     /* 1KiB of names: static, off the reading task's stack. */
     static walk_t w;
     prn_index_clear(s_build);
     (void)prn_index_add_builtins(s_build, s_parse);
     memset(&w, 0, sizeof(w));
+    if (!card) {
+        ESP_LOGI(TAG, "a fetch works in the folder: built-in files until "
+                      "it ends");
+        return;
+    }
     if (!storage_hold()) {
         ESP_LOGI(TAG, "no card: the built-in printer files only");
         return;
     }
+    /* A fetch cut between its renames left `<id>.OLD`: it is the file
+     * the card had, so it is read under its name. */
+    panel_prnfetch_recover();
     const int found = storage_walk(CARD_PRINTER_CONF, ".prn", walk_take, &w,
                                    NULL);
     s_build->card_read = found >= 0 || found == STORAGE_WALK_NO_DIR;
@@ -179,7 +194,8 @@ static void publish(void)
  * @brief Parse the file that drives @p id into s_drv, from s_build (the
  *        reading task's own copy).
  * @param id The id.
- * @return DRV_SPEC or DRV_NO_FILE.
+ * @return DRV_SPEC, DRV_NO_FILE, or DRV_WAIT while a fetch or the folder
+ *         read holds the folder
  */
 static int resolve(const char *id)
 {
@@ -193,11 +209,18 @@ static int resolve(const char *id)
     bool ok = false;
     if (e->builtin) {
         ok = print_builtin_spec(e->id, s_drv, &err);
-    } else if (storage_hold()) {
-        size_t len = 0u;
-        ok = read_file(e->file, &len)
-             && prn_parse(s_buf, len, e->file, s_drv, &err);
-        storage_release();
+    } else {
+        bool held = false;
+        if (!panel_prnfetch_share(CARD_PRINTER_CONF, false, &held)) {
+            return DRV_WAIT;
+        }
+        if (storage_hold()) {
+            size_t len = 0u;
+            ok = read_file(e->file, &len)
+                 && prn_parse(s_buf, len, e->file, s_drv, &err);
+            storage_release();
+        }
+        panel_prnfetch_unshare();
     }
     if (!ok || strcmp(s_drv->id, id) != 0) {
         /* Changed on the card since the read: RESCAN FILES shows why. */
@@ -222,7 +245,13 @@ static void drive(void)
     taskENTER_CRITICAL(&s_mux);
     memcpy(id, s_drv_id, sizeof(id));
     taskEXIT_CRITICAL(&s_mux);
-    atomic_store(&s_drv_state, resolve(id));
+    const int r = resolve(id);
+    if (r == DRV_WAIT) {
+        /* Asked again on a later frame, once the folder is free. */
+        atomic_store(&s_want_drv, true);
+    } else {
+        atomic_store(&s_drv_state, r);
+    }
     atomic_store(&s_parsing, false);
 }
 
@@ -242,7 +271,14 @@ void panel_prnfiles_start(void)
         s_lock = NULL;
         return;
     }
-    build();
+    /* No fetch runs before the first frame; should one hold the folder,
+     * the wish stays and panel_prnfiles_serve() reads it after. */
+    atomic_store(&s_want_scan, true);
+    const bool card = panel_prnfetch_scan_begin(&s_want_scan);
+    build(card);
+    if (card) {
+        panel_prnfetch_scan_end();
+    }
     publish();
     panel_prnfiles_driver(settings_text(SET_TEXT_PRN_DRV));
     drive();
@@ -271,8 +307,11 @@ void panel_prnfiles_serve(void)
     if (!atomic_load(&s_ready)) {
         return;
     }
-    if (atomic_exchange(&s_want_scan, false)) {
-        build();
+    /* While a fetch holds the folder the whole read waits: the wish
+     * stays, and this runs it on the first frame after the fetch. */
+    if (panel_prnfetch_scan_begin(&s_want_scan)) {
+        build(true);
+        panel_prnfetch_scan_end();
         publish();
         atomic_store(&s_want_drv, true);
     }
