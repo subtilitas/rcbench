@@ -862,10 +862,11 @@ static void plot_event(const touch_event_t *e)
             s.back_leaves = false;      /* the list now: its own way out */
         } else if (btn == 3) {
             s.more_open = true;
-        } else if ((btn == 1 || btn == 2) && lt_step(btn == 1 ? -1 : 1)) {
-            /* The table scrolls a page. */
-        } else if ((btn == 1 || btn == 2) && lg_step(btn == 1 ? -1 : 1)) {
-            /* The graph steps to the next row it draws. */
+        } else if ((btn == 1 || btn == 2)
+                   && (lt_step(btn == 1 ? -1 : 1)
+                       || lg_step(btn == 1 ? -1 : 1))) {
+            /* The table scrolls a page, or the graph steps to the next row
+             * it draws. */
         } else if (btn == 1 && s.cursor > 0) {
             s.cursor--;
             follow_cursor();

@@ -52,6 +52,8 @@ typedef struct {
 } file_t;
 
 static file_t g_f[LOG_FIG_FILES];
+/** @brief A table, too big for the stack. */
+static log_fig_table_t g_table;
 
 /**
  * @brief Read @p text into slot @p k as a file of @p kind.
@@ -233,14 +235,12 @@ TEST_CASE(no_angle_column_leaves_the_angle_figures_out)
     CHECK(isnan(fig(0, LOG_FIG_CENTER)));
     CHECK(isnan(fig(0, LOG_FIG_DEV_RMS)));
     CHECK_NEAR(fig(0, LOG_FIG_MEAN_CUR), 0.050, TOL);
-    log_fig_table_t *t = malloc(sizeof(*t));
-    REQUIRE_ALLOC(t);
+    log_fig_table_t *t = &g_table;
     const log_fig_run_t *runs[1] = { &g_f[0].run };
     REQUIRE(log_fig_table(runs, 1, t));
     for (int i = 0; i < t->n_lines; ++i) {
         CHECK(t->line[i].id != LOG_FIG_GAIN && t->line[i].id != LOG_FIG_CENTER);
     }
-    free(t);
 }
 
 /* ---------------------------------------------------------------- SERVO */
@@ -367,8 +367,7 @@ TEST_CASE(no_travel_value_leaves_the_travel_lines_out)
     /* 19 moves in step 1, each a MOVE run and its HOLD. */
     CHECK_NEAR(untimed, 19.0, TOL);
     CHECK(!g_f[0].run.has_angle);
-    log_fig_table_t *t = malloc(sizeof(*t));
-    REQUIRE_ALLOC(t);
+    log_fig_table_t *t = &g_table;
     const log_fig_run_t *runs[1] = { &g_f[0].run };
     REQUIRE(log_fig_table(runs, 1, t));
     CHECK_EQ(t->n_steps, 3);
@@ -376,7 +375,6 @@ TEST_CASE(no_travel_value_leaves_the_travel_lines_out)
         CHECK(t->line[i].id != LOG_FIG_TRAVEL_MEAN
               && t->line[i].id != LOG_FIG_SPEED);
     }
-    free(t);
 }
 
 /* ---------------------------------------------------------------- table */
@@ -398,8 +396,7 @@ TEST_CASE(an_empty_matched_range_leaves_only_the_figures_without_one)
     float lo = 0.0f;
     float hi = 0.0f;
     CHECK(!log_fig_matched(runs, 2, &lo, &hi));
-    log_fig_table_t *t = malloc(sizeof(*t));
-    REQUIRE_ALLOC(t);
+    log_fig_table_t *t = &g_table;
     REQUIRE(log_fig_table(runs, 2, t));
     CHECK(!t->matched);
     bool free_high = false;
@@ -417,7 +414,6 @@ TEST_CASE(an_empty_matched_range_leaves_only_the_figures_without_one)
         }
     }
     CHECK(free_high);
-    free(t);
 }
 
 /* Two LIMIT runs that overlap from 1460 to 1500us: the figures of both
@@ -434,8 +430,7 @@ TEST_CASE(the_matched_range_is_the_part_every_run_covers)
                       "3;1;LOW;1400;0.300;5.00;-10.0;FREE;0.1;0.3;;\n",
                       LOG_PRESET_LIMIT) == LOG_OK);
     const log_fig_run_t *runs[2] = { &g_f[0].run, &g_f[1].run };
-    log_fig_table_t *t = malloc(sizeof(*t));
-    REQUIRE_ALLOC(t);
+    log_fig_table_t *t = &g_table;
     REQUIRE(log_fig_table(runs, 2, t));
     CHECK(t->matched);
     CHECK_FEQ(t->lo, 1460.0f);
@@ -452,7 +447,6 @@ TEST_CASE(the_matched_range_is_the_part_every_run_covers)
             CHECK_NEAR(l->v[1], 0.200, TOL);
         }
     }
-    free(t);
 }
 
 /* Two AUTOMATIC TESTs: the first run's steps first, then the step only the
@@ -467,8 +461,7 @@ TEST_CASE(atest_steps_are_matched_by_test_and_voltage_not_number)
                       "0.1;STEP;2;IDLE;1500;4.80;0.024\n",
                       LOG_PRESET_ATEST) == LOG_OK);
     const log_fig_run_t *runs[2] = { &g_f[0].run, &g_f[1].run };
-    log_fig_table_t *t = malloc(sizeof(*t));
-    REQUIRE_ALLOC(t);
+    log_fig_table_t *t = &g_table;
     REQUIRE(log_fig_table(runs, 2, t));
     CHECK_EQ(t->n_steps, 3);
     int heads = 0;
@@ -495,7 +488,6 @@ TEST_CASE(atest_steps_are_matched_by_test_and_voltage_not_number)
         }
     }
     CHECK_EQ(heads, 3);
-    free(t);
 }
 
 /* Runs of two kinds, none and five are refused. */
@@ -505,15 +497,13 @@ TEST_CASE(the_table_refuses_mixed_kinds_and_bad_counts)
     REQUIRE(load_file(1, "sweep-triangle.csv", LOG_PRESET_SERVO) == LOG_OK);
     const log_fig_run_t *runs[5] = { &g_f[0].run, &g_f[1].run, &g_f[0].run,
                                      &g_f[0].run, &g_f[0].run };
-    log_fig_table_t *t = malloc(sizeof(*t));
-    REQUIRE_ALLOC(t);
+    log_fig_table_t *t = &g_table;
     CHECK(!log_fig_table(runs, 2, t));
     CHECK(!log_fig_table(runs, 0, t));
     runs[1] = &g_f[0].run;
     CHECK(!log_fig_table(runs, 5, t));
     CHECK(log_fig_table(runs, 4, t));
     CHECK_EQ(t->n_files, 4);
-    free(t);
     CHECK_EQ(log_fig_read(&g_f[0].src, &g_f[0].an, LOG_PRESET_MOTOR, &g_f[2].run),
              LOG_ERR_ARG);
 }
@@ -608,8 +598,7 @@ TEST_CASE(the_fixtures_figures_equal_the_committed_json)
 {
     static char json[256 * 1024];
     size_t at = 0;
-    log_fig_table_t *t = malloc(sizeof(*t));
-    REQUIRE_ALLOC(t);
+    log_fig_table_t *t = &g_table;
     put(json, sizeof(json), &at, "{\n  \"files\": [\n");
     for (size_t f = 0; f < sizeof(k_json) / sizeof(k_json[0]); ++f) {
         REQUIRE(load_file(0, k_json[f].name, k_json[f].kind) == LOG_OK);
@@ -646,7 +635,6 @@ TEST_CASE(the_fixtures_figures_equal_the_committed_json)
             f + 1 < sizeof(k_json) / sizeof(k_json[0]) ? "," : "");
     }
     put(json, sizeof(json), &at, "  ]\n}\n");
-    free(t);
     const char *path = "fixtures/log_fig.json";
     const char *write = getenv("LOG_FIG_JSON_WRITE");
     if (write != NULL && strcmp(write, "1") == 0) {

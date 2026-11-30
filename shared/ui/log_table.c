@@ -476,7 +476,7 @@ const char *log_table_cell(int line, int f, char *out, size_t n)
  */
 static bool cond_differs(int line, int f)
 {
-    if (line >= lt.n_cond || f == 0) {
+    if (line < 0 || line >= lt.n_cond || line >= COND_COUNT || f == 0) {
         return false;
     }
     const cond_t k = lt.cond[line];

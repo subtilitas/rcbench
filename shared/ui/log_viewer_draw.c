@@ -762,10 +762,10 @@ static void render_plot(gfx_canvas_t *c)
     ui_button_font(c, PV_MORE, TR(LOG_MORE), UI_PANEL_HI,
                    s.press_btn == 3 || s.more_open, true, LV_FONT_LABEL);
 
-    if (lt_footer_line(line, sizeof(line))) {
-        /* The table's lines on screen. */
-    } else if (lg_cursor_line(line, sizeof(line))) {
-        /* The graph's x and row. */
+    /* The table's lines on screen, or the graph's x and row. */
+    if (lt_footer_line(line, sizeof(line))
+        || lg_cursor_line(line, sizeof(line))) {
+        /* Written by the table or the graph. */
     } else if (s.data.time_name[0] != '\0') {
         snprintf(line, sizeof(line), TR(LOG_AT_TIME),
                  (double)s.data.time[ci], ci + 1, s.data.count);

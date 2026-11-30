@@ -78,11 +78,12 @@ static const log_fig_id_t k_atest[] = {
     LOG_FIG_TRAVEL_MAX, LOG_FIG_TRAVEL_ANG, LOG_FIG_SPEED, LOG_FIG_UNTIMED,
 };
 
-_Static_assert(sizeof(k_atest) / sizeof(k_atest[0]) * LOG_FIG_STEPS
-                   <= LOG_FIG_LINES,
+_Static_assert(sizeof(k_atest) / sizeof(k_atest[0]) * (size_t)LOG_FIG_STEPS
+                   <= (size_t)LOG_FIG_LINES,
                "every step's lines fit the table");
-_Static_assert(sizeof(k_limit) / sizeof(k_limit[0]) <= LOG_FIG_LINES
-                   && sizeof(k_servo) / sizeof(k_servo[0]) <= LOG_FIG_LINES,
+_Static_assert(sizeof(k_limit) / sizeof(k_limit[0]) <= (size_t)LOG_FIG_LINES
+                   && sizeof(k_servo) / sizeof(k_servo[0])
+                          <= (size_t)LOG_FIG_LINES,
                "LIMIT's and SERVO's lines fit the table");
 
 const log_fig_meta_t *log_fig_meta(log_fig_id_t id)
