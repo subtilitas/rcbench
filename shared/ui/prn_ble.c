@@ -95,6 +95,7 @@ bool prn_profile_of(const prn_spec_t *s, prn_ble_profile_t *out)
     return true;
 }
 
+/* cppcheck-suppress constParameterPointer ; bleu_match_fn's type */
 bool prn_ble_match(void *ctx, const bleu_addr_t *addr, const bleu_adv_t *adv,
                    bleu_match_t *out)
 {
@@ -105,12 +106,12 @@ bool prn_ble_match(void *ctx, const bleu_addr_t *addr, const bleu_adv_t *adv,
     }
     uint8_t u16[BLEU_ADV_UUID16_MAX * 2u];
     uint8_t u128[BLEU_ADV_UUID128_MAX * 16u];
-    for (unsigned i = 0; i < adv->n16 && i < BLEU_ADV_UUID16_MAX; ++i) {
+    for (size_t i = 0; i < adv->n16 && i < BLEU_ADV_UUID16_MAX; ++i) {
         u16[2u * i] = (uint8_t)(adv->uuid16[i] >> 8);
         u16[2u * i + 1u] = (uint8_t)adv->uuid16[i];
     }
-    for (unsigned i = 0; i < adv->n128 && i < BLEU_ADV_UUID128_MAX; ++i) {
-        for (unsigned k = 0; k < 16u; ++k) {
+    for (size_t i = 0; i < adv->n128 && i < BLEU_ADV_UUID128_MAX; ++i) {
+        for (size_t k = 0; k < 16u; ++k) {
             u128[16u * i + k] = adv->uuid128[i][15u - k];
         }
     }
