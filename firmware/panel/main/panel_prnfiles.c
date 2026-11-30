@@ -123,15 +123,24 @@ static bool read_file(const char *name, size_t *len)
     return !bad;
 }
 
-/** @brief Build the index in s_build: the built-in files, then the card
- *         folder's, the card held across the walk and the reads. */
-static void build(void)
+/**
+ * @brief Build the index in s_build: the built-in files, then the card
+ *        folder's, the card held across the walk and the reads.
+ * @param card read the card folder: the read panel_prnfetch_scan_begin()
+ *        started; false while a fetch holds the folder
+ */
+static void build(bool card)
 {
     /* 1KiB of names: static, off the reading task's stack. */
     static walk_t w;
     prn_index_clear(s_build);
     (void)prn_index_add_builtins(s_build, s_parse);
     memset(&w, 0, sizeof(w));
+    if (!card) {
+        ESP_LOGI(TAG, "a fetch works in the folder: built-in files until "
+                      "it ends");
+        return;
+    }
     if (!storage_hold()) {
         ESP_LOGI(TAG, "no card: the built-in printer files only");
         return;
@@ -246,7 +255,14 @@ void panel_prnfiles_start(void)
         s_lock = NULL;
         return;
     }
-    build();
+    /* No fetch runs before the first frame; should one hold the folder,
+     * the wish stays and panel_prnfiles_serve() reads it after. */
+    atomic_store(&s_want_scan, true);
+    const bool card = panel_prnfetch_scan_begin(&s_want_scan);
+    build(card);
+    if (card) {
+        panel_prnfetch_scan_end();
+    }
     publish();
     panel_prnfiles_driver(settings_text(SET_TEXT_PRN_DRV));
     drive();
@@ -275,8 +291,11 @@ void panel_prnfiles_serve(void)
     if (!atomic_load(&s_ready)) {
         return;
     }
-    if (atomic_exchange(&s_want_scan, false)) {
-        build();
+    /* While a fetch holds the folder the whole read waits: the wish
+     * stays, and this runs it on the first frame after the fetch. */
+    if (panel_prnfetch_scan_begin(&s_want_scan)) {
+        build(true);
+        panel_prnfetch_scan_end();
         publish();
         atomic_store(&s_want_drv, true);
     }

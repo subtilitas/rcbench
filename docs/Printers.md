@@ -124,8 +124,9 @@ written. A file goes to `BENCH/PRINTER/CONF/<id>.prn` through `<id>.NEW`;
 a card file of the id is renamed to `<id>.OLD` until the new file has
 its name, and gets its name back when a step fails. A fetch, and each read of
 the folder at start and on RESCAN FILES, first undoes a cut: an `<id>.OLD` without `<id>.prn` gets its name back, and an
-`<id>.NEW` is removed. A read while a fetch writes the folder leaves this
-to the fetch, which reads the folder again when it ends. An `<id>.OLD`
+`<id>.NEW` is removed. While a fetch works in the folder, the whole read waits: no
+recovery, no walk and no file read. The panel keeps the index it has and
+reads the folder on the first frame after the fetch ends. An `<id>.OLD`
 that cannot be read or renamed stays as it is: the fetch writes nothing
 for that id, counts it as failed and the band says `<id>.OLD kept, not
 written over: rename it to <id>.prn.` A file is written

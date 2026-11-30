@@ -64,6 +64,16 @@ void prnb_claim_give(prnb_claim_t *c)
     atomic_store(&c->held, false);
 }
 
+bool prnb_scan_due(atomic_bool *want, prnb_claim_t *c)
+{
+    if (!atomic_load(want) || !prnb_claim_take(c)) {
+        return false;
+    }
+    /* A wish set from here on finds this read still ahead of it. */
+    atomic_store(want, false);
+    return true;
+}
+
 prnb_card_t prnb_recover(const char *id, const prnb_io_t *io,
                          uint16_t *version)
 {

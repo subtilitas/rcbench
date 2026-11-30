@@ -190,8 +190,9 @@ typedef struct {
     unsigned failed;   /**< PRNB_ACT_FAILED files */
 } prnb_sum_t;
 
-/** @brief The printer folder's writer: one task at a time renames in it,
- *         the fetch's card job or the folder read's recovery. */
+/** @brief The printer folder's owner: one task at a time works in it,
+ *         the fetch's card job or the folder read (its recovery, its walk
+ *         and its reads). */
 typedef struct {
     atomic_bool held; /**< a task renames in the folder */
 } prnb_claim_t;
@@ -209,6 +210,17 @@ bool prnb_claim_take(prnb_claim_t *c);
  * @param c the claim
  */
 void prnb_claim_give(prnb_claim_t *c);
+
+/**
+ * @brief Whether the folder read runs now: one is wanted and the folder
+ *        is free.  While a fetch holds the folder the read waits whole,
+ *        @p want stays set and a later call runs it; never waits.
+ * @param want a read is wanted; cleared when this answers true
+ * @param c the folder's claim; held by the read when this answers true,
+ *        given back with prnb_claim_give() after the read
+ * @return true when the read starts now
+ */
+bool prnb_scan_due(atomic_bool *want, prnb_claim_t *c);
 
 /**
  * @brief The asset name of release @p v's bundle:

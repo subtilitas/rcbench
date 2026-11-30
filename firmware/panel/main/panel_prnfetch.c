@@ -87,8 +87,8 @@ static upd_prn_view_t s_view;
 static atomic_bool    s_busy;
 /** @brief `prnfetch` finished. */
 static atomic_bool    s_done;
-/** @brief The printer folder's writer: `prnfetch`'s card job, or the
- *         folder read's recovery (panel_prnfetch_recover()). */
+/** @brief The printer folder's owner: `prnfetch`'s card job, or the
+ *         folder read (panel_prnfetch_scan_begin()). */
 static prnb_claim_t   s_folder;
 /** @brief The DEVICE job's number while it downloads. */
 static uint32_t       s_gen;
@@ -216,23 +216,26 @@ static void old_take(const storage_entry_t *entry, void *ctx)
     }
 }
 
+bool panel_prnfetch_scan_begin(atomic_bool *want)
+{
+    return prnb_scan_due(want, &s_folder);
+}
+
+void panel_prnfetch_scan_end(void)
+{
+    prnb_claim_give(&s_folder);
+}
+
 void panel_prnfetch_recover(void)
 {
     /* 384B of ids: static, off the reading task's stack. */
     static olds_t o;
-    if (!prnb_claim_take(&s_folder)) {
-        /* A fetch writes: its `.OLD` is live, and the fetch reads the
-         * folder again when it ends. */
-        ESP_LOGI(TAG, "a fetch writes the folder: no recovery now");
-        return;
-    }
     memset(&o, 0, sizeof(o));
     work_t *w = NULL;
     if (storage_walk(CARD_PRINTER_CONF, ".old", old_take, &o, NULL) <= 0
         || o.n == 0u
         || (w = heap_caps_malloc(sizeof(work_t), MALLOC_CAP_SPIRAM))
                == NULL) {
-        prnb_claim_give(&s_folder);
         return;
     }
     const prnb_io_t io = io_of(w);
@@ -243,7 +246,6 @@ void panel_prnfetch_recover(void)
                  o.id[i], o.id[i], (int)c);
     }
     heap_caps_free(w);
-    prnb_claim_give(&s_folder);
 }
 
 /**
@@ -391,7 +393,7 @@ static void fetch_service(void)
         return;
     }
     if (f.got == WA_GOT_STAGED && !prnb_claim_take(&s_folder)) {
-        /* The folder read's recovery runs: the bundle waits in
+        /* The folder read runs: the bundle waits in
          * wifi_access for the next frame. */
         return;
     }

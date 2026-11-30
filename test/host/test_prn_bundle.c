@@ -790,6 +790,30 @@ TEST_CASE(the_folder_claim_admits_one_job_at_a_time)
     CHECK(prnb_claim_take(&c));
 }
 
+/* The folder read waits whole while a fetch holds the folder: its wish
+ * stays and the read runs once the fetch gives the folder back; then the
+ * read holds it and a fetch waits. */
+TEST_CASE(the_folder_read_waits_whole_while_a_fetch_holds_the_folder)
+{
+    static prnb_claim_t c;
+    static atomic_bool want;
+    atomic_store(&want, false);
+    CHECK(!prnb_scan_due(&want, &c));          /* nothing wanted */
+    CHECK(prnb_claim_take(&c));                /* the fetch writes */
+    atomic_store(&want, true);
+    CHECK(!prnb_scan_due(&want, &c));
+    CHECK(!prnb_scan_due(&want, &c));
+    CHECK(atomic_load(&want));                 /* still wanted */
+    prnb_claim_give(&c);                       /* the fetch ends */
+    CHECK(prnb_scan_due(&want, &c));
+    CHECK(!atomic_load(&want));
+    CHECK(!prnb_claim_take(&c));               /* the read holds it */
+    CHECK(!prnb_scan_due(&want, &c));
+    prnb_claim_give(&c);
+    CHECK(prnb_claim_take(&c));
+    prnb_claim_give(&c);
+}
+
 int main(void)
 {
     load_base();
@@ -815,6 +839,7 @@ int main(void)
     RUN(a_cut_after_the_move_aside_gets_the_old_file_back);
     RUN(an_old_files_name_gives_its_id);
     RUN(a_backup_that_cannot_be_restored_is_left_alone);
+    RUN(the_folder_read_waits_whole_while_a_fetch_holds_the_folder);
     RUN(the_folder_claim_admits_one_job_at_a_time);
     return test_summary("prn_bundle");
 }

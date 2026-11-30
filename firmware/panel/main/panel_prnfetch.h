@@ -17,6 +17,7 @@
  */
 #pragma once
 
+#include <stdatomic.h>
 #include <stdbool.h>
 
 /**
@@ -27,11 +28,26 @@
 void prnfetch_service(bool armed);
 
 /**
+ * @brief Start a read of CARD_PRINTER_CONF when one is wanted and no fetch
+ *        works in the folder (prnb_scan_due()); never waits.  While a
+ *        fetch holds the folder the whole read waits and @p want stays
+ *        set.
+ * @param want a read is wanted; cleared when the read starts
+ * @return true when the read starts: the caller reads the folder, then
+ *         calls panel_prnfetch_scan_end()
+ */
+bool panel_prnfetch_scan_begin(atomic_bool *want);
+
+/** @brief End the read panel_prnfetch_scan_begin() started: a fetch may
+ *         work in the folder again. */
+void panel_prnfetch_scan_end(void);
+
+/**
  * @brief Undo a fetch's cut on the card: each `<id>.OLD` in
  *        CARD_PRINTER_CONF without its `<id>.prn` gets its name back, and
  *        an `<id>.NEW` beside it goes (prnb_recover()).  The caller holds
- *        the card; panel_prnfiles.c calls it before each read of the
- *        folder.
+ *        the card and the read panel_prnfetch_scan_begin() started;
+ *        panel_prnfiles.c calls it before each walk of the folder.
  */
 void panel_prnfetch_recover(void);
 
