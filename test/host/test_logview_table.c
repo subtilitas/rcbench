@@ -227,6 +227,31 @@ TEST_CASE(a_drag_scrolls_a_line_per_row_and_keys_a_page)
     draw();
 }
 
+/* A finger that holds the table while a second taps GRAPH and TABLE
+ * again scrolls nothing after: the tab change ends its drag. */
+TEST_CASE(a_tab_change_ends_a_drag_on_the_table)
+{
+    open_graph("LIMIT011.CSV");
+    tap(TAB_TABLE_CX, TAB_CY);
+    REQUIRE(log_table_shown());
+    send_id(TOUCH_EVENT_DOWN, 1, TABLE_CX, TABLE_Y0 + 200);
+    send_id(TOUCH_EVENT_DOWN, 2, TAB_GRAPH_CX, TAB_CY);
+    send_id(TOUCH_EVENT_UP, 2, TAB_GRAPH_CX, TAB_CY);
+    REQUIRE(!log_table_shown());
+    send_id(TOUCH_EVENT_DOWN, 2, TAB_TABLE_CX, TAB_CY);
+    send_id(TOUCH_EVENT_UP, 2, TAB_TABLE_CX, TAB_CY);
+    REQUIRE(log_table_shown());
+    send_id(TOUCH_EVENT_MOVE, 1, TABLE_CX, TABLE_Y0 + 200 - 24 * 4);
+    CHECK_EQ(log_table_scroll(), 0);
+    send_id(TOUCH_EVENT_UP, 1, TABLE_CX, TABLE_Y0 + 200 - 24 * 4);
+    /* A new drag scrolls as ever. */
+    send_id(TOUCH_EVENT_DOWN, 3, TABLE_CX, TABLE_Y0 + 200);
+    send_id(TOUCH_EVENT_MOVE, 3, TABLE_CX, TABLE_Y0 + 200 - 48);
+    CHECK_EQ(log_table_scroll(), 2);
+    send_id(TOUCH_EVENT_UP, 3, TABLE_CX, TABLE_Y0 + 200 - 48);
+    draw();
+}
+
 /* A press under the table moves no cursor of the graph behind it; GRAPH
  * brings the graph back with the cursor where it was. */
 TEST_CASE(a_press_under_the_table_moves_no_cursor_and_graph_returns)
@@ -344,6 +369,7 @@ int main(void)
     RUN(the_tabs_show_on_limit_atest_and_servo_only);
     RUN(table_shows_the_conditions_and_the_figures_of_the_file);
     RUN(a_drag_scrolls_a_line_per_row_and_keys_a_page);
+    RUN(a_tab_change_ends_a_drag_on_the_table);
     RUN(a_press_under_the_table_moves_no_cursor_and_graph_returns);
     RUN(the_tabs_take_the_summary_rows_whole_height);
     RUN(a_servo_sweep_shows_its_period_and_the_range);

@@ -243,6 +243,40 @@ TEST_CASE(no_angle_column_leaves_the_angle_figures_out)
     }
 }
 
+/* A crafted file: pulses of -3e38 and 3e38us, a span that no bin count
+ * holds.  The bins stay inside their table (the sanitizer build sees an
+ * index past it) and every figure over them is a number or not given. */
+TEST_CASE(a_pulse_span_past_every_bin_count_stays_in_the_bins)
+{
+    REQUIRE(load_text(0,
+                      "row;search;side;pulse (us);current (A);voltage (V);"
+                      "angle (deg);state;free (A);threshold (A);"
+                      "end point (us);info\n"
+                      "1;1;LOW;-300000000000000000000000000000000000000;0.050;5.00;1.0;BASE;0.050;;;\n"
+                      "2;1;LOW;0;0.060;5.00;2.0;FREE;0.050;0.2;;\n"
+                      "3;1;HIGH;300000000000000000000000000000000000000;0.070;5.00;3.0;FREE;0.050;0.2;;\n",
+                      LOG_PRESET_LIMIT) == LOG_OK);
+    float lo = 0.0f;
+    float hi = 0.0f;
+    REQUIRE(log_fig_range(&g_f[0].run, &lo, &hi));
+    CHECK(lo < -1.0e38f && hi > 1.0e38f);
+    const float mean = fig(0, LOG_FIG_MEAN_CUR);
+    CHECK(isnan(mean) || (mean >= 0.05f && mean <= 0.07f));
+    CHECK_NEAR(fig(0, LOG_FIG_PEAK_CUR), 0.070, TOL);
+    (void)fig(0, LOG_FIG_GAIN);
+    (void)fig(0, LOG_FIG_DEV_MAX_PCT);
+    /* The same span on a sweep, its hysteresis over two directions. */
+    REQUIRE(load_text(0,
+                      "time (s);current (A);pulse (us);angle (deg)\n"
+                      "0.0;0.1;-300000000000000000000000000000000000000;0\n0.1;0.2;300000000000000000000000000000000000000;1\n0.2;0.3;-300000000000000000000000000000000000000;0\n"
+                      "0.3;0.4;300000000000000000000000000000000000000;1\n",
+                      LOG_PRESET_SERVO) == LOG_OK);
+    const float rise = fig(0, LOG_FIG_MEAN_RISE);
+    CHECK(isnan(rise) || (rise >= 0.2f && rise <= 0.4f));
+    (void)fig(0, LOG_FIG_HYST_MEAN);
+    (void)fig(0, LOG_FIG_HYST_MAX);
+}
+
 /* ---------------------------------------------------------------- SERVO */
 
 /* fixtures/sweep-triangle.csv: two rows before the pulse moves, a rise to
@@ -329,6 +363,32 @@ TEST_CASE(a_reversal_without_a_current_is_left_out_of_the_peak)
                       "0.45;;1490\n",
                       LOG_PRESET_SERVO) == LOG_OK);
     CHECK(isnan(fig(0, LOG_FIG_REVERSAL)));
+}
+
+/* A time column that steps back is no time axis, by log_csv_build()'s
+ * rule: the period and the reversal peak, which need one, are not given;
+ * the figures over the pulse stay. */
+TEST_CASE(a_time_column_that_steps_back_gives_no_time_figures)
+{
+    REQUIRE(load_text(0,
+                      "time (s);current (A);pulse (us)\n"
+                      "0.00;0.10;1500\n0.15;0.10;1510\n0.30;0.30;1500\n"
+                      "0.20;0.20;1490\n0.60;0.40;1500\n0.75;0.30;1510\n",
+                      LOG_PRESET_SERVO) == LOG_OK);
+    CHECK(!g_f[0].run.has_time);
+    CHECK(isnan(fig(0, LOG_FIG_PERIOD)));
+    CHECK(isnan(fig(0, LOG_FIG_REVERSAL)));
+    CHECK(!isnan(fig(0, LOG_FIG_PEAK_RISE)));
+    /* An empty time cell is skipped, as the build carries the last time
+     * over it: no step back. */
+    REQUIRE(load_text(0,
+                      "time (s);current (A);pulse (us)\n"
+                      "0.00;0.10;1500\n;0.10;1510\n0.30;0.30;1500\n"
+                      "0.45;0.20;1490\n0.60;0.40;1500\n0.75;0.30;1510\n",
+                      LOG_PRESET_SERVO) == LOG_OK);
+    CHECK(g_f[0].run.has_time);
+    /* Reversals at 0.30s and 0.60s. */
+    CHECK_NEAR(fig(0, LOG_FIG_PERIOD), 0.6, TOL);
 }
 
 /* ---------------------------------------------------------------- ATEST */
@@ -693,9 +753,11 @@ int main(void)
     RUN(limit_of_one_row_gives_the_figures_one_row_can);
     RUN(a_constant_column_gives_a_flat_line_and_no_noise_no_span);
     RUN(no_angle_column_leaves_the_angle_figures_out);
+    RUN(a_pulse_span_past_every_bin_count_stays_in_the_bins);
     RUN(servo_sweep_figures_match_the_hand_computed_answers);
     RUN(a_constant_pulse_has_no_range_and_one_reversal_no_period);
     RUN(a_reversal_without_a_current_is_left_out_of_the_peak);
+    RUN(a_time_column_that_steps_back_gives_no_time_figures);
     RUN(atest_figures_match_the_hand_computed_answers);
     RUN(no_travel_value_leaves_the_travel_lines_out);
     RUN(an_empty_matched_range_leaves_only_the_figures_without_one);

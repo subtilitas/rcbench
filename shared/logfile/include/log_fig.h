@@ -40,7 +40,8 @@
  *   rising, one whose pulse falls is falling, one whose pulse holds keeps
  *   the direction before it.  A reversal is a row whose direction differs
  *   from the row's before.  The period is twice the mean time between
- *   reversals, from 2 reversals on.  The reversal peak is the mean, over
+ *   reversals, from 2 reversals on.  Both need a time column that never
+ *   steps back (log_time_runs_back()).  The reversal peak is the mean, over
  *   the reversals, of the largest current within LOG_FIG_REVERSAL_S after
  *   each; a reversal with no current in that time is left out.  The
  *   hysteresis is the mean and the largest difference between

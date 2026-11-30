@@ -109,12 +109,36 @@ typedef struct {
  */
 static bins_t bins_of(float lo, float hi)
 {
-    bins_t b = { LOG_FIG_BIN_US, (int)floorf((hi - lo) / LOG_FIG_BIN_US) + 1 };
-    if (b.n > LOG_FIG_BINS) {
-        b.w = (hi - lo) / (float)(LOG_FIG_BINS - 1);
-        b.n = LOG_FIG_BINS;
+    /* The span comes from the file: held below LOG_FIG_BINS before it
+     * becomes a count, so a span of 3e38us or one that is not finite
+     * converts no float out of int's range. */
+    const double q = ((double)hi - (double)lo) / LOG_FIG_BIN_US;
+    if (q >= 0.0 && q < (double)(LOG_FIG_BINS - 1)) {
+        return (bins_t){ LOG_FIG_BIN_US, (int)floor(q) + 1 };
     }
-    return b;
+    const double w = ((double)hi - (double)lo) / (LOG_FIG_BINS - 1);
+    return (bins_t){ (w > 0.0 && w < 3.0e38) ? (float)w : INFINITY,
+                     LOG_FIG_BINS };
+}
+
+/**
+ * @brief The bin of pulse @p x: its index held to 0 to @p b.n - 1 before
+ *        the conversion, a quotient that is not a number taking bin 0.
+ * @param x   The pulse.
+ * @param lo  The bins' start.
+ * @param b   The bins.
+ * @return the bin.
+ */
+static int bin_of(float x, float lo, bins_t b)
+{
+    const double q = ((double)x - (double)lo) / (double)b.w;
+    if (!(q >= 0.0)) {
+        return 0;
+    }
+    if (q >= (double)(b.n - 1)) {
+        return b.n - 1;
+    }
+    return (int)q;
 }
 
 /** @brief A bin's sums, of one selection at a time. */
@@ -138,8 +162,7 @@ static void bin_fill(const sel_t *s, val_t v, bins_t b, int k)
         if (!picked(s, i) || !isfinite(x)) {
             continue;
         }
-        int j = (int)floorf((o->pulse - s->lo) / b.w);
-        j = j < 0 ? 0 : (j >= b.n ? b.n - 1 : j);
+        const int j = bin_of(o->pulse, s->lo, b);
         s_sum[k][j] += x;
         ++s_cnt[k][j];
     }

@@ -4255,7 +4255,7 @@ TABELLE ersetzt Chips und Grafik durch die Kennzahlen des Laufs
 | MITTL. STROM, SPITZENSTROM STEIGEND, FALLEND | SERVO | wie bei LIMIT, aus den Zeilen, deren Puls steigt oder fällt |
 | STROMRAUSCHEN | LIMIT, SERVO | der quadratische Mittelwert des Stroms einer Zeile weniger dem Mittel der 5 Zeilen um sie, die 5 in einer Linie: eine Seite (LIMIT), eine Richtung zwischen zwei Umkehrungen (SERVO) |
 | SPITZE NACH UMKEHR | SERVO | das Mittel über die Umkehrungen des größten Stroms in den 200ms nach jeder; eine Umkehr ohne Strom in diesen 200ms entfällt |
-| SWEEP-PERIODE | SERVO | das Doppelte der mittleren Zeit zwischen zwei Umkehrungen, ab 2 Umkehrungen |
+| SWEEP-PERIODE | SERVO | das Doppelte der mittleren Zeit zwischen zwei Umkehrungen, ab 2 Umkehrungen; wie SPITZE NACH UMKEHR nur bei einer Zeitspalte, die nie zurückspringt, nach der Regel, mit der die Grafik die Zeit liest |
 | ANSCHLAGPULS, ENDPUNKT UNTEN, OBEN | LIMIT | Puls und `end point (us)` der ersten BOUND-Zeile der Seite in der ersten Suche |
 | STEIGUNG, STEIGUNG UNTEN, OBEN | LIMIT, SERVO | die Steigung der Ausgleichsgeraden des Winkels über dem Puls, Grad je 100us, durch die freien Zeilen des gemeinsamen Bereichs (LIMIT: beide Seiten oder eine) |
 | MITTENVERSATZ | LIMIT, SERVO | der Winkel der Geraden in der Mitte: der erste Puls bei LIMIT, die Mitte des gemeinsamen Bereichs bei SERVO |

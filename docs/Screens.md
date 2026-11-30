@@ -3926,7 +3926,7 @@ replaces the chips and the plot with the run's figures
 | MEAN, PEAK CURRENT RISING, FALLING | SERVO | as LIMIT's, of the rows whose pulse rises or falls |
 | CURRENT NOISE | LIMIT, SERVO | the root mean square of a row's current less the mean of the 5 rows centered on it, the 5 in one trace: a side (LIMIT), one direction between two reversals (SERVO) |
 | REVERSAL PEAK | SERVO | the mean over the reversals of the largest current in the 200ms after each; a reversal with no current in those 200ms is left out |
-| SWEEP PERIOD | SERVO | twice the mean time between two reversals, from 2 reversals on |
+| SWEEP PERIOD | SERVO | twice the mean time between two reversals, from 2 reversals on; with REVERSAL PEAK only for a time column that never steps back, the rule the graph reads time by |
 | BOUND PULSE, END POINT LOW, HIGH | LIMIT | the pulse and `end point (us)` of the side's first BOUND row in the first search |
 | GAIN, GAIN LOW, HIGH | LIMIT, SERVO | the slope of the least-squares line of the angle over the pulse, degrees a 100us, through the free rows of the matched range (LIMIT: both sides or one) |
 | CENTER OFFSET | LIMIT, SERVO | the line's angle at the center: LIMIT's first pulse, SERVO's middle of the matched range |

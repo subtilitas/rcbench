@@ -362,6 +362,13 @@ log_err_t log_fig_read(log_source_t *src, const log_analysis_t *an,
         log_fig_free(out);
         return err;
     }
+    /* A time column that steps back is no time axis: log_csv_build()'s
+     * rule, so the graph and the figures agree. */
+    if (out->has_time && out->rows > 0
+        && log_time_runs_back(&out->row[0].t, out->rows,
+                              sizeof(log_fig_row_t))) {
+        out->has_time = false;
+    }
     if (out->info.meter[0] == '\0') {
         memcpy(out->info.meter, w.meter, sizeof(w.meter));
     }

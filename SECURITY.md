@@ -390,7 +390,7 @@ The following modules parse input from outside their own trusted state:
 
 | Module | Input |
 | --- | --- |
-| `shared/logfile` | CSV (comma-separated values) from an SD card |
+| `shared/logfile` | CSV (comma-separated values) from an SD card; the figures of LOGS' TABLE hold every bin index taken from a cell inside their table of 256 bins (a pulse span of 3e38us included) |
 | `shared/esc` | ESC (electronic speed controller) profile JSON (JavaScript Object Notation) from an SD card; files over 65536 bytes, nesting deeper than 16 levels, objects of more than 64 members and duplicate keys are refused |
 | `protocols/kst` | servo configuration text files (line length, field values, the CRC-32 (32-bit cyclic redundancy check) checksum line, type and limits against the connected servo) and servo replies (edge timestamps checked against timing windows; the wire has no parity, checksum or length field) |
 | `protocols/hitec` | servo replies on the signal wire: each byte's stop bit and start time, the accept window of the first byte, the spacing of the bytes, the classic `+` bytes, the D series header, length byte, address and sum; the register image read from a servo: every byte a decode or a plan uses known, each stored value checked against its encoding and shown raw when it fits none, the name cells cut at 0x00 or 16 bytes with bytes outside printable ASCII replaced, the serial cells taken as digits only |

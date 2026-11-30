@@ -315,6 +315,9 @@ bool lt_event(const touch_event_t *e)
     }
     const bool held = lt.tabs.pressed >= 0 && e->point.id == lt.tabs.press_id;
     if (ui_tabs_event(&lt.tabs, &t)) {
+        /* A tab change ends every press under way: the graph's and a drag
+         * on the table. */
+        lt.pressing = false;
         lg_cancel();
         if (lt_shown()) {
             build();
