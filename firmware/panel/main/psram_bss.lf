@@ -57,6 +57,7 @@ entries:
     log_graph (rcbench_extram_bss)
     servo_screen (rcbench_extram_bss)
     servo_screen_link (rcbench_extram_bss)
+    log_table (rcbench_extram_bss)
     ui_watermark (rcbench_extram_bss)
     supply_screen (rcbench_extram_bss)
     supply_settings (rcbench_extram_bss)
@@ -96,6 +97,7 @@ entries:
 archive: liblogfile.a
 entries:
     log_csv (rcbench_extram_bss)
+    log_fig (rcbench_extram_bss)
 
 [mapping:rcbench_esc_psram]
 archive: libesc.a

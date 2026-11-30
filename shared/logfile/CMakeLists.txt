@@ -16,7 +16,9 @@
 # 1MiB cap.  log_info.c writes and reads the `info` cell, a run's own
 # description on the first data row of its file; its date follows the wall
 # clock's rules (shared/clock).  log_marks.c reads the traces and markers
-# of a LIMIT RUN's and a RUDDER AUTO's file for LOGS' graph.
+# of a LIMIT RUN's and a RUDDER AUTO's file for LOGS' graph, and log_fig.c
+# and log_fig_kinds.c the figures LOGS' TABLE compares between up to 4
+# LIMIT, ATEST or SERVO files.
 #
 # A labelled servo files its runs in a folder of its own, Servos/<id>:
 # servo_id.c checks, builds and counts the ids, servo_name.c names the runs
@@ -31,6 +33,8 @@ set(SRCS
     log_fields.c
     log_preset.c
     log_marks.c
+    log_fig.c
+    log_fig_kinds.c
     log_name.c
     log_info.c
     log_take.c
