@@ -98,6 +98,7 @@ archive: liblogfile.a
 entries:
     log_csv (rcbench_extram_bss)
     log_fig (rcbench_extram_bss)
+    log_fig_read (rcbench_extram_bss)
 
 [mapping:rcbench_esc_psram]
 archive: libesc.a

@@ -298,6 +298,7 @@ TRACKED = [
     "shared/logfile/log_preset.c",
     "shared/logfile/log_marks.c",
     "shared/logfile/log_fig.c",
+    "shared/logfile/log_fig_read.c",
     "shared/logfile/log_fig_kinds.c",
     "shared/logfile/log_name.c",
     "shared/logfile/log_info.c",
