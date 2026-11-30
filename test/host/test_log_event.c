@@ -261,6 +261,28 @@ TEST_CASE(every_word_reads_back_as_its_kind_and_site)
     CHECK_STR_EQ(log_site_word(LOG_SITE_COUNT), "");
 }
 
+/* The render watchdog's stop is a site of its own, the table's last:
+ * ERROR RENDER writes and reads back, and the 12 sites before it keep
+ * their numbers. */
+TEST_CASE(the_render_watchdog_has_its_own_site)
+{
+    CHECK_EQ(LOG_SITE_RENDER, 13);
+    CHECK_EQ(LOG_SITE_COUNT, 14);
+    CHECK_EQ(LOG_SITE_LINK, 12);
+    CHECK_STR_EQ(log_site_word(LOG_SITE_RENDER), "RENDER");
+    char cell[LOG_EVENT_MAX];
+    const log_event_t e = { (uint8_t)LOG_EVT_ERROR, (uint8_t)LOG_SITE_RENDER };
+    CHECK_EQ(log_event_format(&e, cell, sizeof(cell)), 12);
+    CHECK_STR_EQ(cell, "ERROR RENDER");
+    log_event_t back;
+    CHECK(log_event_parse("ERROR RENDER", &back));
+    CHECK_EQ(back.site, LOG_SITE_RENDER);
+    log_event_run_t r;
+    log_event_run_start(&r);
+    log_event_note(&r, LOG_EVT_ERROR, LOG_SITE_RENDER);
+    CHECK_EQ(log_event_run_end(&r, true, true).site, LOG_SITE_RENDER);
+}
+
 /* The longest cell, ERROR WATCHDOG, fits LOG_EVENT_MAX; a buffer a byte
  * short of a cell takes none. */
 TEST_CASE(the_longest_cell_fits_and_a_byte_less_takes_none)
@@ -760,6 +782,7 @@ TEST_CASE(a_file_without_the_column_has_no_event_mark)
 int main(void)
 {
     RUN(every_word_reads_back_as_its_kind_and_site);
+    RUN(the_render_watchdog_has_its_own_site);
     RUN(the_longest_cell_fits_and_a_byte_less_takes_none);
     RUN(the_reader_takes_known_words_only);
     RUN(the_first_stop_or_error_is_the_runs);

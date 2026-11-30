@@ -11,7 +11,7 @@ history is in git.
 - MOTOR, SERVO and SUPPL files carry an `event` column between `source`
   and `info`. The run's last row is a row of its own with the time and
   what ended the run: `STOP`, `ERROR` and the error's site (`ERROR TRIP`,
-  12 sites), `SAFE`, `OFF` for a supply run's output switched off, or
+  13 sites), `SAFE`, `OFF` for a supply run's output switched off, or
   `END` for a run that ended with its outputs on. `CARD` stands on the
   first row after rows the logger's queue refused. LOGS' graph draws each
   event as a line with its word (`shared/logfile/log_event.c`;

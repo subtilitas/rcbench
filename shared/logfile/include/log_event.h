@@ -78,6 +78,8 @@ typedef enum {
     LOG_SITE_NODE,      /**< `NODE`: the power node's readings lost       */
     LOG_SITE_LINK,      /**< `LINK`: the IOmcu refused the arm, went
                              quiet, or appeared under an armed bench      */
+    LOG_SITE_RENDER,    /**< `RENDER`: the render loop stood still for
+                             FRAME_WATCH_MS while an output was on        */
     LOG_SITE_COUNT
 } log_site_t;
 

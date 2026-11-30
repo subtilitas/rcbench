@@ -1530,6 +1530,7 @@ Die Stellen:
 | `DIAL` | das M5Stack Dial bei ARMED verloren |
 | `NODE` | die Messwerte des Leistungsknotens verloren |
 | `LINK` | der IOmcu lehnte den Wechsel auf ARMED ab, verstummte oder erschien unter einem scharfen Prüfstand |
+| `RENDER` | die Zeichenschleife des Panels stand 1000ms still, während ein Ausgang an war |
 
 - Die letzte Zeile des Laufs ist eine eigene Zeile: ihre Zeit, das
   Ereignis, jede andere Zelle leer, so viele Zellen wie der Kopf. Ihre Zeit

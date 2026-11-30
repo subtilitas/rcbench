@@ -1415,6 +1415,7 @@ The sites:
 | `DIAL` | the M5Stack Dial lost while ARMED |
 | `NODE` | the power node's readings lost |
 | `LINK` | the IOmcu refused the switch to ARMED, went quiet, or appeared under an armed bench |
+| `RENDER` | the panel's render loop stood still for 1000ms while an output was on |
 
 - The run's last row is a row of its own: its time, the event, every other
   cell empty, as many cells as the header. Its time is the run's time at

@@ -366,6 +366,7 @@ void service_arming(bool link_up)
         throttle_to_zero();
         servo_link_let_go();
         if (was_touch_dead) {
+            log_event_here(LOG_EVT_ERROR, LOG_SITE_TOUCH);
             control_alert(TR(ALERT_TOUCH_STOPPED));
         }
         if (link_up) {

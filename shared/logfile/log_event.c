@@ -19,7 +19,7 @@ static const char *const k_words[LOG_EVT_KINDS] = {
 /** @brief Each site's word, in log_site_t order. */
 static const char *const k_sites[LOG_SITE_COUNT] = {
     "", "LIMIT", "PROG5V", "WATCHDOG", "TOUCH", "SUPPLY", "TRIP",
-    "READING", "CARD", "PROG", "DIAL", "NODE", "LINK",
+    "READING", "CARD", "PROG", "DIAL", "NODE", "LINK", "RENDER",
 };
 
 const char *log_event_word(log_ev_kind_t kind)
