@@ -62,7 +62,8 @@ TEST_CASE(the_figures_match_a_direct_sum_in_either_order)
         CHECK_EQ(sp.n, b - a + 1);
         CHECK_FEQ(sp.min, lo);
         CHECK_FEQ(sp.max, hi);
-        CHECK_NEAR(sp.mean, (float)(sum / (double)(b - a + 1)), 1e-5f);
+        const double want = sum / (double)(b - a + 1);
+        CHECK(fabs((double)sp.mean - want) < 1e-5);
     }
 }
 
