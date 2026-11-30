@@ -8,7 +8,8 @@
  * parameters and the CCCD rule; a 16-bit service goes in the Bluetooth
  * base and is searched in 16 bits, 128-bit characteristics go least
  * significant byte first, one in the Bluetooth base found in its 16-bit
- * form too; a file without `rx`, with a `data` other than
+ * form too; `data` and `cmd`, and a `match svc` and an advertisement,
+ * equal in either form of one UUID; a file without `rx`, with a `data` other than
  * `cmd`, or with parameters the machine refuses has no profile, and the
  * output is cleared; the profile brings a link up against the scripted
  * printer and takes a long write without response; a machine's scan over
@@ -286,6 +287,68 @@ TEST_CASE(a_base_form_characteristic_is_found_in_16_bits_too)
     CHECK_EQ(prof.p.chr[0].uuid16, 0u);
 }
 
+/** @brief 0000ff00-0000-1000-8000-00805f9b34fb, text order. */
+static const uint8_t k_ff00_text[16] = { 0x00, 0x00, 0xFF, 0x00, 0x00, 0x00,
+                                         0x10, 0x00, 0x80, 0x00, 0x00, 0x80,
+                                         0x5F, 0x9B, 0x34, 0xFB };
+
+TEST_CASE(one_uuid_in_either_form_is_one_characteristic_and_one_match)
+{
+    CHECK(load());
+    /* data spelt 0000ffe9-0000-1000-8000-00805f9b34fb is cmd FFE9 */
+    s_x = s_t50;
+    prn_uuid_t *d = &s_x.chr[PRN_CHR_DATA].uuid;
+    s_x.chr[PRN_CHR_DATA].used = true;
+    d->len = 16u;
+    memcpy(d->b, k_ff00_text, 16u);
+    d->b[2] = 0xFFu;
+    d->b[3] = 0xE9u;
+    CHECK(prn_profile_of(&s_x, &s_p));
+    d->b[3] = 0xEAu;
+    CHECK(!prn_profile_of(&s_x, &s_p));
+    /* match svc in 128 bits finds a 16-bit FF00 advertisement */
+    s_x = s_m110;
+    for (unsigned i = 0; i < s_x.nmatch; ++i) {
+        if (s_x.match[i].kind == PRN_M_SVC) {
+            s_x.match[i].len = 16u;
+            memcpy(s_x.match[i].b, k_ff00_text, 16u);
+        }
+    }
+    const prn_spec_t *specs[1] = { &s_x };
+    prn_ble_files_t files = { specs, 1u };
+    const bleu_addr_t addr = { { 1, 2, 3, 4, 5, 6 }, BLEU_ADDR_RANDOM };
+    static const uint8_t ad16[] = { 0x03, 0x03, 0x00, 0xFF, 0x05, 0x09, 'M',
+                                    '1', '1', '0' };
+    bleu_adv_t a;
+    (void)bleu_adv_parse(ad16, sizeof ad16, &a);
+    bleu_match_t m = { 0u, 0u };
+    CHECK(prn_ble_match(&files, &addr, &a, &m));
+    CHECK_EQ(m.score, 3u);
+    /* match svc FF00 finds FF00 advertised in the base's 128 bits */
+    uint8_t ad128[2 + 16 + 6] = { 0x11, 0x07 };
+    for (unsigned k = 0; k < 16u; ++k) {
+        ad128[2u + k] = k_ff00_text[15u - k];
+    }
+    memcpy(ad128 + 18, (const uint8_t[]){ 0x05, 0x09, 'M', '1', '1', '0' },
+           6u);
+    (void)bleu_adv_parse(ad128, sizeof ad128, &a);
+    CHECK_EQ(a.n128, 1u);
+    specs[0] = &s_m110;
+    m.score = 0u;
+    CHECK(prn_ble_match(&files, &addr, &a, &m));
+    CHECK_EQ(m.score, 3u);
+    /* ...and in 128 bits too */
+    specs[0] = &s_x;
+    m.score = 0u;
+    CHECK(prn_ble_match(&files, &addr, &a, &m));
+    CHECK_EQ(m.score, 3u);
+    /* another UUID still is not it */
+    static const uint8_t other[] = { 0x03, 0x03, 0x01, 0xFF, 0x05, 0x09, 'M',
+                                     '1', '1', '0' };
+    (void)bleu_adv_parse(other, sizeof other, &a);
+    CHECK(!prn_ble_match(&files, &addr, &a, &m));
+}
+
 TEST_CASE(the_profile_brings_the_printer_up_and_writes_without_response)
 {
     CHECK(load());
@@ -436,6 +499,7 @@ int main(void)
     RUN(a_16_bit_service_goes_in_the_base_and_128_bit_uuids_reversed);
     RUN(a_file_the_machine_cannot_drive_has_no_profile);
     RUN(a_base_form_characteristic_is_found_in_16_bits_too);
+    RUN(one_uuid_in_either_form_is_one_characteristic_and_one_match);
     RUN(the_profile_brings_the_printer_up_and_writes_without_response);
     RUN(a_scan_over_two_files_lists_each_device_as_its_file);
     RUN(the_best_score_wins_and_equal_scores_keep_the_first);
