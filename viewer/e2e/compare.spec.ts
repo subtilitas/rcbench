@@ -72,6 +72,23 @@ test('RUDDER AUTO: SEARCH over the pulse, STEPS over the step', async ({ page },
   await expect(page.locator('#table tbody tr').nth(1)).toContainText('goal');
 });
 
+test('a sweep that repeats shows its period, over the time and over the pulse', async ({ page }, info) => {
+  // A triangle of 1000 to 2000us, 2s a period, 20 rows a second.
+  const rows = ['time (s);current (A);pulse (us);angle (deg);source'];
+  for (let i = 0; i < 200; i++) {
+    const p = (i % 40) / 40;
+    const pulse = p < 0.5 ? 1000 + 2000 * p : 3000 - 2000 * p;
+    rows.push(`${(i * 0.05).toFixed(2)};0.200;${pulse.toFixed(0)};${((pulse - 1500) / 10).toFixed(1)};bench`);
+  }
+  await page.locator('#file').setInputFiles({ name: 'SERVO020.CSV', mimeType: 'text/csv', buffer: Buffer.from(`${rows.join('\n')}\n`) });
+  const per = info.project.name === 'phone' ? 'PERIODE 2.00s' : 'PERIOD 2.00s';
+  await expect(page.locator('#summary')).toContainText(per);
+  await page.locator('#xaxis [data-x="PULSE"]').click();
+  await expect(page.locator('#summary')).toContainText(per);
+  expect(await num(page, 'x0')).toBe(1000);
+  expect(await num(page, 'x1')).toBe(2000);
+});
+
 test('a SERVO run against the pulse, and back to the time', async ({ page }) => {
   await page.locator('#file').setInputFiles(SWEEP);
   await expect(page.locator('#xaxis')).toBeVisible();

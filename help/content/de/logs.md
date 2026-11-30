@@ -178,7 +178,7 @@ Die Kopfzeile nennt Datei, Zeilenzahl, Dauer und Abtastrate. Jede Spalte hat ein
 - Zoome mit zwei Fingern: auseinanderziehen zum Vergrößern, zusammenziehen zum Verkleinern. Bewege beide Finger zum Verschieben. Die Ansicht reicht von mindestens 8 Messpunkten bis zum gesamten Lauf.
 - Ist Ein Finger schiebt unter SETUP, PANEL eingeschaltet, verschiebt ein Finger eine vergrößerte Ansicht seitwärts, sobald er sich mehr als 10px bewegt.
 - ZURÜCK führt zur Dateiliste, oder zur Importansicht, wenn deren GRAFIK die Grafik geöffnet hat.
-- MEHR öffnet eine Liste mit SPALTEN, das zur Importansicht führt, um andere Spalten zu wählen. Ein Druck neben die Liste schließt sie.
+- MEHR öffnet eine Liste mit SPALTEN, das zur Importansicht führt, um andere Spalten zu wählen. Auf einem SERVO-Lauf kommen X-ACHSE: ZEIT und X-ACHSE: PULS darüber hinzu ([ein SERVO-Lauf über seinem Puls](#ein-servo-lauf-über-seinem-puls)). Ein Druck neben die Liste schließt sie.
 
 ![Die Liste von MEHR](view:logs-plot-more)
 
@@ -194,9 +194,10 @@ Ein AUTOMATIC TEST, ein SUPPLY-, ein MOTOR- und ein SERVO-Lauf öffnen in der Gr
 - Eine Datei, deren Zeitspalte zurückspringt, steht nach Zeilennummer und zeigt keine Dauer.
 - Jeder Schritt eines AUTOMATIC TEST beginnt mit einer Linie und seiner Nummer auf einem Schild.
 - Ein Balken am oberen Rand zeigt Zeilen über ihrem Bereich (`>65535` rpm, Schild `>`) in der Warnfarbe und begrenzte Messfenster (`clipped` über 0, Schild `BEGRENZT`) in der Gefahrenfarbe.
+- Die Spalte `event` eines SERVO-, MOTOR- oder SUPPLY-Laufs markiert, was dem Lauf geschah: eine Linie mit dem Wort auf einem Schild. `STOP` und `ERROR` mit seiner Stelle (`ERROR TRIP`) beenden den Lauf in der Gefahrenfarbe; `SAFE`, `OFF` und `END` beenden ihn gedämpft; `CARD` in der Warnfarbe steht auf der ersten Zeile nach Zeilen, für die die Karte zu langsam war. Eine Datei von Firmware 0.23.18 oder älter hat keine Ereignisse.
 - Tippe auf einen Chip, um seine Reihe hervorzuheben, erneut, um sie auszublenden, ein drittes Mal, um sie zurückzuholen. Zwei Finger zoomen und verschieben in der Zeit: die Zeit zwischen den Fingern bleibt unter ihnen. Ein Finger und `<`, `>` wirken wie in der Grafik oben.
 
-![Ein SUPPLY-Lauf: die Streifen CC und MODELL und eine Lücke](view:logs-supply-graph)
+![Ein SUPPLY-Lauf: die Streifen CC und MODELL, eine Lücke mit CARD und der STOP, der ihn beendete](view:logs-supply-graph)
 
 Bis zu zwei Streifen von 6px stehen unter den Linien, jeder mit seiner Beschriftung am linken Ende:
 
@@ -207,6 +208,19 @@ Bis zu zwei Streifen von 6px stehen unter den Linien, jeder mit seiner Beschrift
 | MODELL | SERVO, MOTOR, SUPPLY | `source` `model` ist: die Zeile stammt aus dem Modell des Panels |
 
 Ein Streifen erscheint nur, wo eine Zeile ihn setzt.
+
+## Ein SERVO-Lauf über seinem Puls
+
+![Ein SERVO-Lauf über seinem Puls: steigend 2px, fallend 1px und gedämpft](view:logs-servo-pulse)
+
+MEHR > X-ACHSE: PULS zeichnet `current`, `angle` und `voltage` eines SERVO-Laufs über seinem `pulse`; X-ACHSE: ZEIT zeichnet ihn wieder über seiner Zeit. ÖFFNEN öffnet einen Lauf immer über seiner Zeit.
+
+- Steigende Zeilen sind 2px breit in der Farbe der Reihe gezeichnet, fallende 1px in ihrem gedämpften Ton. Ein Verweilen, eine Pause und die flache Stufe eines Rechtecks bleiben bei der Bewegung davor.
+- Jede Umkehr beginnt eine neue Linie, so verbinden sich die Hübe nicht quer über die Grafik.
+- Ein Sweep, der sich wiederholt, fügt der Kopfzeile seine Periode an, über der Zeit und über dem Puls: `SERVO-LAUF   PERIODE 10.0s`. Die Periode erscheint ab 4 Umkehrungen, wenn 2 von 3 Perioden innerhalb von 10% übereinstimmen und die Enden innerhalb von 2% der Pulsspanne. LIVE-Ziehen, ein Lauf mit weniger Umkehrungen und ein Sweep über etwa 1Hz zeigen keine.
+- X-ACHSE braucht eine Spalte `pulse` und höchstens 2.048 Zeilen.
+
+![MEHR auf einem SERVO-Lauf](view:logs-servo-more)
 
 ## Die Grafik eines LIMIT RUN oder RUDDER AUTO
 
@@ -236,6 +250,29 @@ Die Datei eines RUDDER AUTO hat zwei Bilder auf den Reitern SUCHE und SCHRITTE. 
 ![Die Schritte eines RUDDER AUTO](view:logs-ruddr-steps)
 
 SCHRITTE zeichnet jede Messung und ihr Ziel über dem Schritt, eine Linie je Seite, und die 3 Prüfmessungen als Punkte. Eine Messung außerhalb der Toleranz erscheint in der Warnfarbe; ein Strich am Fuß der Grafik markiert jede Messung nach einem Schreiben.
+
+## Die Tabelle der Kennzahlen
+
+![TABELLE eines LIMIT RUN](view:logs-compare-table-limit)
+
+Ein LIMIT RUN, ein AUTOMATIC TEST und ein SERVO-Lauf zeigen GRAFIK und TABELLE am rechten Ende der Kopfzeile. TABELLE zeigt die Kennzahlen des Laufs, eine Spalte je Datei: die Bedingungen, die die Datei nennt (NAME, NOTIZ, DATUM, FIRMWARE, SERVO, MESSGERÄT, WINKELQUELLE), dann die Kennzahlen ihrer Art.
+
+- Ziehe die Tabelle, um sie zeilenweise zu rollen; `<` und `>` rollen 14 Zeilen. Die Fußzeile zeigt `ZEILEN 1-14 VON 21`.
+- Mit mehr als einer Datei zeigen die Spalten 2 bis 4 den Wert und seinen Unterschied zu Datei 1: einen Strom oder eine Steigung in %, `0.182A  -31%`; jede andere Kennzahl in ihrer Einheit, `212ms  -48ms`. Eine Kennzahl, die eine Datei nicht liefert, lautet `--`.
+- Die Tabelle sagt nichts über besser oder schlechter. Ein anderes MESSGERÄT oder eine andere WINKELQUELLE als bei Datei 1 steht in der Warnfarbe.
+- Kennzahlen von LIMIT und SERVO nehmen die Pulse, die jede Datei abdeckt, genannt unter der Tabelle: `GEMEINSAMER BEREICH 960-2060us`.
+
+| Art | Kennzahlen |
+|---|---|
+| LIMIT RUN | freier Strom je Seite, mittlerer und Spitzenstrom, Stromrauschen, Anschlagpuls und Endpunkt je Seite, Steigung gesamt und je Seite, Mittenversatz, größte und RMS-Abweichung von der Geraden in Grad und in % ihres Hubs, mittlere Spannung |
+| SERVO-Lauf | Sweep-Periode, mittlerer und Spitzenstrom steigend und fallend, Stromrauschen, Spitze nach Umkehr, Steigung, Mittenversatz, Abweichungen, mittlere und größte Hysterese, mittlere Spannung |
+| AUTOMATIC TEST | je Schritt: Ruhestrom und Ruherauschen, Strom und Spitze in Bewegung, Haltestrom, mittlere und längste Stellzeit, Stellzeit aus dem Winkel, Geschwindigkeit in s/60°, Bewegungen ohne Zeit |
+
+![TABELLE eines AUTOMATIC TEST](view:logs-compare-table-atest)
+
+Die Tabelle eines AUTOMATIC TEST hat je Schritt eine Überschrift, `STEP-TEST 4.80V`, mit der Schrittnummer jeder Datei. Schritte zweier Dateien werden nach Test und Sollspannung zugeordnet, nicht nach ihrer Nummer.
+
+Die Streuung dieser Kennzahlen über drei Läufe eines unberührten Servos ist nicht bekannt. Bis sie es ist, ist ein Unterschied in der Tabelle ein Unterschied zweier Läufe.
 
 ## Eine Datei löschen
 

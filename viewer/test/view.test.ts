@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Data } from '../src/reader/csv.ts';
 import {
-  Latest, WindowCache, upperBound, windowRows, MIN_ROWS, clampWindow, decimals, follow, formatValue, fullWindow, gapBefore, gapMs, gapRanges, minSpan, pan, rowAt,
+  Latest, WindowCache, nextFloat, positiveMedianDt, upperBound, windowRows, MIN_ROWS, clampWindow, decimals, follow, formatValue, fullWindow, gapBefore, gapMs, gapRanges, minSpan, pan, rowAt,
   scaleOf, stats, ticks, traceColumns, zoom,
 } from '../src/plot/view.ts';
 
@@ -194,4 +194,33 @@ test('a trace takes every row at the window\'s last time', () => {
   // A gap that ends after a row of equal time at x1 is still found.
   const g = data([0, 0.1, 0.2, 0.2, 3], [0, 0, 0, 0, 0]);
   assert.equal(gapRanges(g, { x0: 0, x1: g.time[2]! }, gapMs(g)).length, 1);
+});
+
+test('a constant series of 1e9 keeps a scale of the floats next to it', () => {
+  const f = data([0, 1], [1e9, 1e9]).fields[0]!;
+  const s = scaleOf(f);
+  assert.ok(s.hi > s.lo);
+  assert.equal(s.lo, Math.fround(1e9) - 64);
+  assert.equal(s.hi, Math.fround(1e9) + 64);
+  assert.equal(nextFloat(-1e9, 1), Math.fround(-1e9) + 64);
+  assert.equal(nextFloat(0, -1), -1.401298464324817e-45);
+  assert.equal(nextFloat(1, 1), 1 + 2 ** -23);
+  // One either way still works where it can.
+  assert.deepEqual(scaleOf({ ...f, min: 1e6, max: 1e6 }), { lo: 999999, hi: 1000001 });
+});
+
+test('rows of equal time take the median of the intervals in which time moves for the zoom floor', () => {
+  // Pairs of rows at one time, 0.1s apart: the median of all intervals is 0.
+  const times = Array.from({ length: 40 }, (_, i) => Math.fround(Math.floor(i / 2) * 0.1));
+  const d = data(times, times.map(() => 1));
+  assert.equal(d.medianDtS, 0);
+  assert.ok(Math.abs(positiveMedianDt(d) - 0.1) < 1e-6);
+  assert.ok(Math.abs(minSpan(d) - 0.7) < 1e-6, `${minSpan(d)}`);
+  let w = fullWindow(d);
+  for (let i = 0; i < 20; i++) w = zoom(w, 0.5, 1, d);
+  assert.ok(w.x1 - w.x0 < 1, `${w.x1 - w.x0}`);
+  // All rows at one time: no interval moves, the window is the run's 1 unit.
+  const flat = data([2, 2, 2], [1, 2, 3]);
+  assert.equal(positiveMedianDt(flat), 0);
+  assert.equal(minSpan(flat), 1);
 });

@@ -1303,7 +1303,7 @@ give the spacing of the rows while the INA3221 is enabled.
 
 
 ```
-time (s);voltage (V);current (A);power (W);rpm (rpm);throttle (%);esc (C);motor (C);charge (mAh);energy (Wh);ina voltage (V);ina current (A);esc current (A);window;ch1 current (A);ch1 max (A);ch1 voltage (V);ch2 current (A);ch2 max (A);ch2 voltage (V);ch3 current (A);ch3 max (A);ch3 voltage (V);source;info
+time (s);voltage (V);current (A);power (W);rpm (rpm);throttle (%);esc (C);motor (C);charge (mAh);energy (Wh);ina voltage (V);ina current (A);esc current (A);window;ch1 current (A);ch1 max (A);ch1 voltage (V);ch2 current (A);ch2 max (A);ch2 voltage (V);ch3 current (A);ch3 max (A);ch3 voltage (V);source;event;info
 ```
 
 In a MOTOR file `voltage`, `current` and `power` are what MOTOR & ESC
@@ -1342,7 +1342,7 @@ A SERVO file, from a switch to ARMED on SERVO, has no `throttle` column:
 the switch arms no motor. It has two more columns before `source`:
 
 ```
-...;ch3 voltage (V);pulse (us);angle (deg);source;info
+...;ch3 voltage (V);pulse (us);angle (deg);source;event;info
 ```
 
 - `voltage`, `current`, `power`, `charge` and `energy` are the servo rail's
@@ -1379,8 +1379,56 @@ INA228 figures come from the power node (INA228 source NODE,
 produced by the panel's model (the SIMULATED mark). Supply files use the
 same final column, without `node`. Files without it end at `ch3 voltage` or `energy`;
 LOGS and the tools read both forms. `source` is text and is never plotted.
-After it, `info` holds the run's description on the first row: DUT name on
-a SERVO file, the run note, the date and the firmware ([Logs](#logs)).
+After it, `event` says what happened to the run at a row
+([Events](#events-in-a-run-file)), and `info` holds the run's description
+on the first row: DUT name on a SERVO file, the run note, the date and the
+firmware ([Logs](#logs)).
+
+#### Events in a run file
+
+MOTOR, SERVO and SUPPL files carry an `event` column between `source` and
+`info` (`shared/logfile/log_event.c`). Its cell is empty on every row but
+these:
+
+| Cell | Row | Meaning |
+| --- | --- | --- |
+| `STOP` | the run's last | an operator's STOP ended the run |
+| `ERROR <site>` | the run's last | an error switched the outputs off; the site names it |
+| `SAFE` | the run's last | a MOTOR or SERVO run ended by a switch to SAFE |
+| `OFF` | the run's last | a supply run ended by its output switched off |
+| `END` | the run's last | the run ended with its outputs on: Auto logs switched off, or a switch to ARMED took the supply run's log |
+| `CARD` | the first row after a gap | the logger's queue refused one or more rows before this row |
+
+The sites:
+
+| Site | Error |
+| --- | --- |
+| `LIMIT` | an INA3221 channel over its limit |
+| `PROG5V` | the programming ports' 5V missing after an ON, or lost under it |
+| `WATCHDOG` | the IOmcu restarted by its watchdog |
+| `TOUCH` | touch lost while a switch to ARMED, a supply ON or a PROG 5V ON was handed over |
+| `SUPPLY` | a SUPPLY page event that is an error |
+| `TRIP` | the panel's CURRENT TRIP or VOLTAGE TRIP |
+| `READING` | the supply silent, or answering without a reading |
+| `CARD` | a write to the card failed |
+| `PROG` | a programmer's session fault |
+| `DIAL` | the M5Stack Dial lost while ARMED |
+| `NODE` | the power node's readings lost |
+| `LINK` | the IOmcu refused the switch to ARMED, went quiet, or appeared under an armed bench |
+| `RENDER` | the panel's render loop stood still for 1000ms while an output was on |
+
+- The run's last row is a row of its own: its time, the event, every other
+  cell empty, as many cells as the header. Its time is the run's time at
+  the switch to SAFE or the output off, after the last sample's row.
+- The first STOP or error since the run's start is the run's end word when
+  the run ends with its outputs off. An error that left the outputs on, a
+  programming port that keeps the supply for example, is the end word of
+  the switch to SAFE or OFF that follows it.
+- A run no row of which reached the queue has no file and no end row.
+- A run that ends while the queue is full loses its end row with its
+  other refused rows. The band says `The card was too slow. Some data is
+  missing from the recording.`
+- A file of firmware 0.23.18 or older has no `event` column.
 
 `ina voltage` and `ina current` come from the INA228, the IOmcu's or the
 power node's, and are empty when it is not the source. `esc current` is the ESC's telemetry current, read from
@@ -1413,7 +1461,7 @@ channel columns follow that map as it stands when the file opens, one group
 of three per channel that watches a target, named after the target:
 
 ```
-window;port 1 current (A);port 1 max (A);port 1 voltage (V);out 3 current (A);out 3 max (A);out 3 voltage (V);supply current (A);supply max (A);supply voltage (V);source;info
+window;port 1 current (A);port 1 max (A);port 1 voltage (V);out 3 current (A);out 3 max (A);out 3 voltage (V);supply current (A);supply max (A);supply voltage (V);source;event;info
 ```
 
 - A channel takes a group while its part is fitted, its shunt is not 0 and
@@ -1423,10 +1471,11 @@ window;port 1 current (A);port 1 max (A);port 1 voltage (V);out 3 current (A);ou
   others from 0x40 CH1 to 0x43 CH3.
 - Two channels on one target add the channel to the name:
   `out 3 0x41 ch2 current (A)`.
-- At most 3 groups, 25 columns in a MOTOR file and 26 in a SERVO file,
-  `info` included: the fourth watching channel and later are in no file.
-  LOGS reads at most 26 columns, firmware 0.23.17 and older 25.
-- A file with fewer groups ends `source` earlier: 14 + 3 x groups + 2
+- At most 3 groups, 26 columns in a MOTOR file and 27 in a SERVO file,
+  `event` and `info` included: the fourth watching channel and later are
+  in no file. LOGS reads at most 32 columns, firmware 0.23.18 26 and
+  0.23.17 and older 25.
+- A file with fewer groups ends `source` earlier: 14 + 3 x groups + 3
   columns, and 1 more in a SERVO file. With no channel watching anything the file has no channel
   column.
 
@@ -3542,12 +3591,14 @@ A run is recorded to a `SUPPLnnn.CSV` of its own in `BENCH/LOGS`, one row
 every 50ms, while Auto logs on [Setup](#setup) > SD CARD is ON:
 
 ```
-time (s);set (V);voltage (V);limit (A);current (A);power (W);mode;charge (mAh);energy (Wh);source;info
+time (s);set (V);voltage (V);limit (A);current (A);power (W);mode;charge (mAh);energy (Wh);source;event;info
 ```
 
 Missing readings leave empty cells. `mode` is CV, CC or OFF, or empty when
 the supply does not answer. `source` is `measured` for PD mini readings
-and `model` for the panel's model. `info` holds the run note, the date and
+and `model` for the panel's model. `event` names a gap (`CARD`) and, on the
+run's last row, what ended it: `OFF`, `STOP` or an `ERROR` with its site
+([Events](#events-in-a-run-file)). `info` holds the run note, the date and
 the firmware on the first row ([Logs](#logs)).
 
 Bench runs take logging priority: ARM during a supply run closes its file.
@@ -3713,12 +3764,17 @@ first:
 
 ![A MOTOR run as it opens: throttle, rpm, current and voltage](img/logs-plot.png)
 ![A SERVO run as it opens: pulse, angle, current and voltage](img/logs-servo-plot.png)
+![MORE on a SERVO run: X AXIS: TIME, X AXIS: PULSE and COLUMNS](img/logs-servo-more.png)
+![A SERVO run over its pulse: rising 2px, falling 1px and dim](img/logs-servo-pulse.png)
 ![A LIMIT RUN in the graph: current and angle over the pulse](img/logs-limit-graph.png)
 ![A RUDDER AUTO's search in the graph](img/logs-ruddr-search.png)
 ![A RUDDER AUTO's steps in the graph](img/logs-ruddr-steps.png)
 ![An AUTOMATIC TEST over its time: its steps and its phases, holds included](img/logs-atest-graph.png)
-![A SUPPLY run over its time: the CC and MODEL strips, a gap of 2s](img/logs-supply-graph.png)
+![A SUPPLY run over its time: the CC and MODEL strips, a gap of 2s with CARD after it, the STOP that ended it](img/logs-supply-graph.png)
 ![A SERVO run of INA3221 windows over its time](img/logs-windows-graph.png)
+![TABLE of a LIMIT RUN: the conditions and the figures](img/logs-compare-table-limit.png)
+![TABLE of an AUTOMATIC TEST: a heading and the figures a step](img/logs-compare-table-atest.png)
+![TABLE of a SERVO run: the sweep's figures over the matched range](img/logs-compare-table-servo.png)
 ![MORE on the plot: COLUMNS](img/logs-plot-more.png)
 ![The import view, reached by MORE > COLUMNS](img/logs-import.png)
 
@@ -3771,8 +3827,10 @@ The plot is 992 x 316px under four series chips of 240 x 44px; under it
 run the time labels, then BACK (140 x 52px), `<` and `>` (96 x 52px), the
 cursor's line and MORE (140 x 52px) at the right end. MORE opens a choice
 list of 300 x 64px over it, 8px above the footer, with one row of 56px:
-COLUMNS opens the import view's column list. A press beside the list
-closes it and presses nothing. The DELETE question is a box of 700 x 280px with CANCEL
+COLUMNS opens the import view's column list. On a SERVO run the list is
+300 x 176px with three rows: X AXIS: TIME and X AXIS: PULSE above
+COLUMNS, the axis in force accented; COLUMNS stays nearest MORE. A press
+beside the list closes it and presses nothing. The DELETE question is a box of 700 x 280px with CANCEL
 and DELETE of 300 x 56px. Labels, rows, buttons and the import's warnings
 draw in the 10 x 20 face; the sentences of the empty list, the question,
 the boxes that say why nothing shows and the file messages in 12 x 24; the
@@ -3873,6 +3931,11 @@ are the four series' own, with their value at the cursor.
   above 0 one in the danger colour with `CLIPPED`. Tags stand in two rows
   under the bars; a tag that finds room in neither is left out. A file
   sets at most 256 lines and bars; more are counted and not drawn.
+- A SERVO, MOTOR or SUPPLY row with an `event` word
+  ([Events](#events-in-a-run-file)) starts a line down the traces with the
+  word in a tag: `STOP` and `ERROR` in the danger colour, `CARD` in the
+  warning colour, `SAFE`, `OFF` and `END` dim. The graph tells 16 words of
+  a file apart; a line of a 17th tags `EVENT`.
 - The cursor goes to the row whose time stands nearest the finger.
   Two fingers zoom and pan in time: the time between the fingers stays
   under them, and the plot shows the rows that bracket the range they
@@ -3882,6 +3945,106 @@ are the four series' own, with their value at the cursor.
   row; past an edge the range moves so that row stands on the edge. The
   cursor stays on a row the plot draws. A chip tap focuses, hides and brings
   back its series as on the graph above.
+
+A SERVO run is drawn over its time or over its pulse: MORE > X AXIS:
+PULSE and X AXIS: TIME switch it (`shared/logfile/log_sweep.c`). OPEN
+always opens a run over its time. Over its pulse it is an XY graph of
+`current`, `angle` and `voltage` over `pulse`; an empty `current` or
+`voltage` takes INA3221 channel 1's, as over the time.
+
+- A row's direction is the sign of the step in `pulse` from the row
+  before it. A step of 0 keeps the direction, so a dwell, a pause and a
+  square's flat stay with the move that led to them. The rows rising are
+  drawn 2px (3px focused) in the series' colour, the rows falling 1px in
+  its dim shade, halfway to the plot's background. The legend in the
+  free chip slot names RISING and FALLING.
+- A reversal starts a new line of its direction, joined from the row
+  before it: the two directions meet at the turn, and no line runs back
+  across the plot from one stroke to the next.
+- The summary line adds the period to the kind, over the time and over
+  the pulse: `SERVO020.CSV   1133 ROWS   60.00s   19Hz   SERVO RUN   PERIOD 10.0s`.
+  The period is the time from a reversal to the next of its kind, top to
+  top and bottom to bottom, shown when at least 2 such periods are
+  measured (4 reversals), at least 2 of them and 2 in 3 of all lie within
+  10% of their median, and every top and every bottom lies within 2% of
+  the pulse's span of the median top or bottom. It is the mean of the
+  periods that agree, so a dwell counts in it and a pause does not while
+  2 in 3 periods miss the pause. A run with fewer reversals, LIVE drags
+  and a sweep whose reversals come at uneven times or ends show no period.
+  At 19 rows a second a reversal is found to within 53ms: a sweep above
+  about 1Hz shows none. The first 256 reversals enter the period.
+- X AXIS needs a `pulse` column and at most 2,048 rows (108s at 19 rows a
+  second); a longer SERVO run and one of firmware 0.21.0 show COLUMNS
+  alone.
+
+#### GRAPH | TABLE: the figures of a run
+
+A LIMIT RUN, an AUTOMATIC TEST and a SERVO run show two tabs at the
+summary row's right end: GRAPH and TABLE (German `GRAFIK`, `TABELLE`),
+115 x 20px each in 8 x 16, the row from body x 779 to 1013. A press
+anywhere in the 28px of the summary row above a tab selects it. TABLE
+replaces the chips and the plot with the run's figures
+(`shared/logfile/log_fig.c`, `log_fig_kinds.c`, `shared/ui/log_table.c`):
+
+- A head row of 28px names each file: its number, a 12 x 12px swatch of
+  its colour, and the servo's name and the run's note from the file's
+  `info` cell, or the file's name without one.
+- 14 lines of 24px at a time in 10 x 20: a label column of 256px and a
+  column of 184px a file. The conditions any file's `info` cell names come
+  first (NAME, NOTE, DATE, FIRMWARE, SERVO, METER, ANGLE SOURCE), then the
+  figures. A drag on the table scrolls it a line per 24px; `<` and `>`
+  scroll it 14 lines; the footer names the lines on screen
+  (`LINES 1-14 OF 21`). A press on the table moves no cursor of the graph.
+- Column 1 holds the reference's values. Columns 2 to 4 hold the value and
+  the difference to the reference: a current or a gain in % of the
+  reference's value (`0.182A  -31%`), every other figure in its unit
+  (`212ms  -48ms`). A figure a file cannot give is `--`; a line no file
+  gives is left out. The table judges nothing: no colour says better or
+  worse. A METER or an ANGLE SOURCE that differs from the reference's is
+  in the warning colour.
+- The figures read each column in the unit its header names: current in
+  A, mA or uA, voltage in V, mV or kV, a pulse in us or ms, a travel time
+  in s, us or ms, an angle in deg or °; a column without a unit is read
+  in A, V, us, ms or °. A column in any other unit, or one whose cells
+  carry more than one unit, gives no figure: its lines are `--`.
+- LIMIT and SERVO figures use the matched range, the pulses every file
+  covers; the line under the table names it (`MATCHED RANGE 960-2060us`),
+  or `NO PULSE RANGE ALL FILES COVER` in the warning colour.
+- The table reads the files again when it is first shown after a file
+  changed: at most 4,096 rows a file. A longer file gives the figures of
+  its first 4,096 rows.
+
+| Figure | Kind | Definition |
+| --- | --- | --- |
+| FREE CURRENT LOW, HIGH | LIMIT | the side's last `free (A)` in its first search |
+| MEAN CURRENT | LIMIT | the mean of the bins' mean currents over the matched range; a bin is 10us, so the center measured on both sides counts once |
+| PEAK CURRENT | LIMIT | the largest current over the matched range |
+| MEAN, PEAK CURRENT RISING, FALLING | SERVO | as LIMIT's, of the rows whose pulse rises or falls |
+| CURRENT NOISE | LIMIT, SERVO | the root mean square of a row's current less the mean of the 5 rows centered on it, the 5 in one trace: a side (LIMIT), one direction between two reversals (SERVO) |
+| REVERSAL PEAK | SERVO | the mean over the reversals of the largest current in the 200ms after each; a reversal with no current in those 200ms is left out |
+| SWEEP PERIOD | SERVO | the period the summary line shows over the pulse (`log_sweep.c`, above): top to top and bottom to bottom, from 4 reversals at regular times and ends; with REVERSAL PEAK only for a time column that never steps back, the rule the graph reads time by |
+| BOUND PULSE, END POINT LOW, HIGH | LIMIT | the pulse and `end point (us)` of the side's first BOUND row in the first search |
+| GAIN, GAIN LOW, HIGH | LIMIT, SERVO | the slope of the least-squares line of the angle over the pulse, degrees a 100us, through the free rows of the matched range (LIMIT: both sides or one) |
+| CENTER OFFSET | LIMIT, SERVO | the line's angle at the center: LIMIT's first pulse, SERVO's middle of the matched range |
+| LARGEST, RMS DEVIATION | LIMIT, SERVO | a row's angle less the line's, the largest and the root mean square, in degrees and in % of the line's span |
+| MEAN, LARGEST HYSTERESIS | SERVO | the rising less the falling mean angle of each 10us bin that holds both |
+| MEAN VOLTAGE | LIMIT, SERVO | the mean voltage over the matched range |
+| IDLE, MOVE, HOLD CURRENT; MOVE PEAK; IDLE NOISE | ATEST | a step's rows of that `phase`; the noise as above, over the IDLE rows |
+| MEAN, LONGEST TRAVEL TIME; TRAVEL TIME, ANGLE | ATEST | a step's moves: a run of MOVE rows and the HOLD rows after it, its first `travel (ms)` or `travel angle (ms)` |
+| SPEED | ATEST | a move's `travel angle (ms)` scaled to 60° of the angle it turned, s/60°, for a turn of 1° or more |
+| MOVES WITHOUT TIME | ATEST | the step's moves with no `travel (ms)` |
+
+An AUTOMATIC TEST lists a heading a step (`STEP TEST 4.80V`, each file's
+step number under it) and its figures. Files are matched by step test and
+set voltage within 50mV, compared in whole millivolts, not by step
+number: the first file's steps
+first, then the steps only another file holds, at most 16.
+
+The spread of each figure across 3 runs of one untouched servo is not
+known. A station run measures it: 3 LIMIT RUNs (search only), 3 AUTOMATIC
+TESTs and 3 slow triangle SWEEPs on one servo with an angle source, then
+one of each with a weight on the horn. Until that spread is stated here,
+a difference in the table is a difference of two runs, not of two servos.
 
 The CSV (comma-separated values) reader accepts decimal commas or points,
 a units row and rows of different lengths. The import view shows its
@@ -3941,9 +4104,10 @@ dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.23.18
 A key with an empty value is left out. Inside a value each `&`, `=`, `;`,
 `"` and control character is written `_`: `MG90S "2"` reads back as
 `MG90S _2_`. LOGS takes `info` as a text column and plots none of it. A file
-of firmware 0.23.17 and older has no `info` column. Firmware 0.23.17's LOGS
-reads every new file but a SERVO file with three INA3221 groups: 26 columns,
-one past the 25 it takes.
+of firmware 0.23.17 and older has no `info` column. Firmware 0.23.18's LOGS
+reads every new file but a SERVO file with three INA3221 groups: 27
+columns, one past the 26 it takes. Firmware 0.23.17's LOGS takes 25
+columns and refuses the MOTOR file with three groups as well.
 
 The name follows the screen that armed the bench: an arm that asks for the
 throttle outputs writes `MOTORnnn`, an arm that asks for the surfaces writes
@@ -4352,7 +4516,7 @@ column over the run's time, each lane on its own scale, with a cursor,
 zoom down to 8 rows and the gaps where rows are missing; any column can be
 switched on, and a table lists each column's value at the cursor and its
 minimum, maximum and mean in view. It reads up to 1,000,000 rows of up to
-26 columns. A LIMIT RUN and a RUDDER AUTO file are drawn over their pulse
+32 columns. A LIMIT RUN and a RUDDER AUTO file are drawn over their pulse
 (RUDDER AUTO's STEPS over the step) with the panel's traces and markers,
 and a SERVO run can be drawn against its pulse (X AXIS). Up to 4 files of
 one kind compare as on the panel: a colour, a line pattern and a number a
@@ -5570,7 +5734,7 @@ in the panel's language:
 | `NOT_TEXT` | 415 | a NUL byte in the first 4,096 bytes |
 | `HOST` | 421 | a `Host` that is not the panel (the guard above) |
 | `TOO_MANY_LINES` | 422 | more than 65,536 line ends |
-| `BUSY` | 423 | a file the logger writes |
+| `BUSY` | 423 | a file the logger writes, or a call in `BENCH/PRINTER/CONF` while a printer files fetch works in it |
 | `IO` | 500 | the card failed a read or a write |
 | `NO_CARD`, `CARD_GONE`, `MEMORY`, `CANCELLED` | 503 | no card; the card taken out or swapped; no PSRAM for the request; the radio going off |
 | `PANEL_BUSY` | 503 | FILES on the panel held the card for 2000ms; with `Retry-After: 2` |
@@ -6935,9 +7099,12 @@ Bluetooth LE. The printer has no switch: the panel links to it for a
 request and ends the link 30s after its last answer. The link uses the
 spare connection a device update also uses, so a request is refused
 while an update runs, and an update is refused while a request or a scan
-for printers runs. The printer advertises no service: a scan lists the
-devices whose public address starts with `A4:93:40`, never a device for
-the service it advertises, and a random address binds nothing. A linked
+for printers runs. A scan lists each device a printer file matches
+([Printers.md](Printers.md)), with the file's name beside the device's;
+the T50M Pro advertises no service, so its built-in file lists the
+devices whose public address starts with `A4:93:40`, and a random
+address binds nothing. A scan that heard devices and matched none reads
+`NO PRINTER FILE MATCHES (n HEARD)`. A linked
 printer does not advertise: a scan inside the 30s linger ends the link
 first and starts once the disconnect is through, 2s later at most, so
 the bound printer is listed too. A request that runs refuses the scan.
@@ -6960,14 +7127,40 @@ sought only until the 30s linger after its last answer ends.
 | --- | --- | --- |
 | Scan for printer | `SCAN`, `SCANNING`, `FOUND n`, `NONE FOUND`, `STOPPED BY ARM` | a tap opens SEARCH ([WIRELESS: SEARCH](#wireless-search)) and scans 10s for printers; while ARMED the band reads `NO PRINTER SCAN WHILE ARMED: SWITCH TO SAFE FIRST`; while a request runs, `A PRINT IS RUNNING: SCAN WHEN IT ENDS`; while a device update runs, `AN UPDATE IS RUNNING: NO PRINTER SCAN`; while a scan runs, `A SCAN IS RUNNING: IT ENDS WITHIN 10s`; Bluetooth LE not ready 10s after the tap, `BLUETOOTH IS NOT READY: NO PRINTER SCAN`. A switch to ARMED stops a scan. SEARCH opens in each case |
 | Bound printer | the bound printer's name, else its address, else `NONE` | a tap opens SEARCH on the last scan's list, without a scan |
+| Driver | `T50M PRO V1 BUILT IN`, `NIIMBOT B1 V2 CARD`, `NO PRINTER FILE`, `FILE ERROR E07 LINE 12` | the printer file that drives the bound printer (`prn_drv`); a tap opens the driver list below |
 | Address | `A4:93:40:30:FA:71 P`, or `--` | the bound address and its type |
 | State | `NOT BOUND`, `IDLE`, `LINK UP`, `SCANNING`, `CONNECTING`, `READING ROLL`, `BUILDING LABEL`, `SENDING 3/5`, `PRINTING`, `CHECKING COUNT`, `ROLL READ`, `PRINTED, 293 LEFT`, or the last request's error | the link and the last request |
-| Roll | `40x30mm GAP 3mm`, `NO LABEL`, `--` | the label size and gap the printer reported |
+| Roll | `40x30mm GAP 3mm`, `NO LABEL`, `--` | the label size and gap the printer reported; for a printer file of `roll source fixed` the roll picked: a tap lists the file's rolls, and the one tapped is kept in `prn_roll` |
 | Labels left | `293`, `--` | the printer's own count of the roll |
 | Read printer | the bound printer's name | a tap reads the roll and the labels left; locked with no printer bound (`NO PRINTER BOUND: scan for one above`), while a request runs (`PRINTER BUSY: the request runs to its end`) and while an update runs (`UPDATE RUNNING: print after the update`) |
 | Test label | the bound printer's name | a tap prints the bench's test label; the locks of Read printer, and `SAFE ONLY: no print while ARMED or in a run` |
 
 ![Nothing bound](img/printer-none.png)
+
+![The driver list](img/printer-driver.png)
+
+The driver list holds at most 8 rows, in this order:
+
+1. the files in force, the one that matches the bound printer's address
+   and name best first; a tap keeps its id in `prn_drv` and asks a save,
+   and the next request uses it;
+2. each refused card file with its id, code and line, such as
+   `niimbot-b1 E07 LINE 12`; a tap puts `niimbot-b1.prn: FILE ERROR E07
+   LINE 12` on the band;
+3. each card file that a built-in file of its id outranks (the same or a
+   higher version): `T50M P V1 UNUSED`;
+4. `E31: n NOT READ` when the folder holds more than 16 files;
+5. `RESCAN FILES`, always last: a tap reads `BENCH/PRINTER/CONF` again
+   and takes the driver anew.
+
+A row shows the first 10 characters of a file's name (6 in a row of an
+outranked file) and the first 10 of a refused file's id. A list longer than 8 rows shows its first 7 and
+`RESCAN FILES`; the
+console's `print files` lists every file. A pick and `RESCAN FILES` are
+refused while a request or a scan runs (`A PRINT OR A SCAN IS RUNNING:
+CHANGE THE DRIVER WHEN IT ENDS`) and while an update runs.
+
+![No printer file matches](img/printer-nomatch.png)
 
 ![A label in SENDING 3/5](img/printer-printing.png)
 
@@ -6981,10 +7174,12 @@ puts its text on the band:
 | Text | Means |
 | --- | --- |
 | `NO PRINTER BOUND` | no address is bound |
+| `NO PRINTER FILE` | `prn_drv` names an id no printer file loads; no link is made |
+| `FILE ERROR` | the printer file's job broke an engine rule: a value too large for its encoding, a range outside its frame, or the 120s job limit |
 | `PRINTER NOT FOUND` | no link 10s after the request: the printer is off or out of range |
 | `BLUETOOTH NOT READY` | Bluetooth LE did not come up |
 | `NOT A LABEL PRINTER` | the bound device lacks the printer's service |
-| `PRINTER MTU TOO SMALL` | the link's MTU is under 131 bytes |
+| `PRINTER MTU TOO SMALL` | the link's MTU is under the printer file's `mtu_min`: 131 bytes on the T50M Pro |
 | `COVER OPEN`, `NO LABEL`, `LABEL ERROR`, `PRINTER BATTERY LOW`, `PRINT HEAD HOT` | the printer's status |
 | `PRINTER BUSY` | the printer stayed busy for 5s |
 | `PRINTER NOT ANSWERING` | a step's answer missed |
@@ -6993,7 +7188,7 @@ puts its text on the band:
 | `LINK LOST, NOT PRINTED` | the link dropped, came back, and the counter stayed |
 | `NOT PRINTED` | the label counter stayed for 3 reads |
 | `ROLL CHANGED` | the roll changed during the job |
-| `LABEL TOO SMALL`, `LABEL TOO LARGE` | the roll is under 15 x 20mm or over 48 x 100mm |
+| `LABEL TOO SMALL`, `LABEL TOO LARGE` | the roll is outside the printer file's limits (15 x 20mm to 48 x 100mm on the T50M Pro), or under the layout's 15 x 20mm; too large also for a label whose block would pass 131,072B |
 | `PRINT STOPPED` | `print stop` on the console |
 | `UPDATE RUNNING` | a device update runs |
 | `NO MEMORY` | the label's 100kB block was refused |
@@ -8383,11 +8578,12 @@ runs the button reads that row's label.
 ![The WIRELESS DEVICES entry while the Dial asks for its press](img/updates-dial.png)
 
 The page covers SINGLE UPDATES. It holds one row per device, at body
-y 24, 128 and 232: DIAL FIRMWARE, POWER NODE FIRMWARE (DISPLAY NODE
+y 24, 104 and 184: DIAL FIRMWARE, POWER NODE FIRMWARE (DISPLAY NODE
 FIRMWARE while the bound power node is the display node) and BALANCE NODE
-FIRMWARE. Each row's heading and line take 496px from x 16, its hold
-480 x 56px from x 528. A note under the rows says how a device accepts an
-update. `BACK` in the footer's right slot and the home tag close the page
+FIRMWARE, and under them at y 264 the PRINTER FILES row
+([Printer files](Printers.md#printer-files-of-a-release)). Each row's heading and line take 496px
+from x 16, its hold 480 x 56px from x 528. A note under the rows says how
+a device accepts an update. `BACK` in the footer's right slot and the home tag close the page
 and show SINGLE UPDATES again; leaving UPDATES closes both. One update runs at a time: while one
 runs, the other rows' holds are grey.
 
@@ -8402,6 +8598,7 @@ runs, the other rows' holds are grey.
 | `HOLD 2s TO UPDATE THE BALANCE NODE` | Fetches the balance node's image of the release and sends it to the bound balance node. |
 | `HOLD 2s TO REINSTALL THE BALANCE NODE` | The same, while the node reports the release's version. |
 | `HOLD 2s TO UPDATE FROM THE SD CARD` | On any of the rows above, after a failed download or without a home network: reads the image from the SD card ([Device images](#device-images)). |
+| `HOLD 2s TO FETCH PRINTER FILES` | Fetches the label printer files of the release the panel runs and writes them to the SD card ([Printer files](Printers.md#printer-files-of-a-release)). |
 | `CANCEL UPDATE` | In the footer's middle slot while an update runs; a plain tap. Before END it ends the update: the device drops what it took and keeps its firmware, and the band reads `<device> update stopped: canceled on UPDATES. Previous firmware is running.` From END on the device installs whatever comes: the key is grey, a tap puts `The device installs the update and cannot stop now. Its result follows.` in the band, and the result follows as without the tap. |
 | `BACK` | Closes the page: SINGLE UPDATES shows again. |
 

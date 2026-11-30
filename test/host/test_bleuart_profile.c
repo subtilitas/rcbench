@@ -11,7 +11,10 @@
  * tried again after 1,000ms, not 999ms, with the error before it kept; a
  * scan that lists what its own profile advertises and not the ISSC
  * service; a PARAM read of 20 bytes kept whole; cccd_next subscribing
- * the handle after the STREAM's value with no descriptor discovery.
+ * the handle after the STREAM's value with no descriptor discovery; a
+ * service in the Bluetooth base asked as its 16-bit UUID (DISC_SVC h1),
+ * a vendor one and the ISSC one in 128 bits; bleu_uuid16_of() at each
+ * byte of the base.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -512,6 +515,61 @@ TEST_CASE(a_param_of_20_bytes_is_kept_whole)
     CHECK_EQ(b.param[19], 20);
 }
 
+/* FF00 in the Bluetooth base, least significant byte first. */
+static const uint8_t k_ff00_b[16] = { 0xFB, 0x34, 0x9B, 0x5F, 0x80, 0x00,
+                                      0x00, 0x80, 0x00, 0x10, 0x00, 0x00,
+                                      0x00, 0xFF, 0x00, 0x00 };
+
+TEST_CASE(a_service_in_the_bluetooth_base_is_searched_in_16_bits)
+{
+    /* the node's profile with FF00 as its service */
+    bleu_profile_t p = k_node;
+    p.svc = k_ff00_b;
+    bsim_t s;
+    bleu_t b;
+    bsim_init(&s);
+    node_table(&s);
+    (void)up_with(&s, &b, &p, 2u, 0);
+    CHECK(bleu_link_up(&b));
+    const bleu_act_t *a = &bsim_nth(&s, BLEU_ACT_DISC_SVC, 0)->a;
+    CHECK_EQ(a->h1, 0xFF00u);
+    CHECK_EQ(a->len, 16);
+    CHECK(memcmp(a->data, k_ff00_b, 16) == 0);
+    /* a vendor UUID and the ISSC service go in 128 bits: h1 is 0 */
+    bsim_init(&s);
+    node_table(&s);
+    (void)up_with(&s, &b, &k_node, 2u, 0);
+    CHECK_EQ(bsim_nth(&s, BLEU_ACT_DISC_SVC, 0)->a.h1, 0u);
+    bsim_init(&s);
+    (void)up_with(&s, &b, &bleu_profile_issc, 0u, 0);
+    CHECK_EQ(bsim_nth(&s, BLEU_ACT_DISC_SVC, 0)->a.h1, 0u);
+}
+
+TEST_CASE(the_16_bit_form_is_the_base_with_bytes_14_and_15_zero)
+{
+    CHECK_EQ(bleu_uuid16_of(k_ff00_b), 0xFF00u);
+    uint8_t u[16];
+    memcpy(u, k_ff00_b, 16);
+    u[12] = 0xE1u;
+    u[13] = 0xFFu;
+    CHECK_EQ(bleu_uuid16_of(u), 0xFFE1u);
+    u[14] = 0x01u;
+    CHECK_EQ(bleu_uuid16_of(u), 0u);
+    u[14] = 0x00u;
+    u[15] = 0x80u;
+    CHECK_EQ(bleu_uuid16_of(u), 0u);
+    u[15] = 0x00u;
+    u[0] ^= 0x01u;
+    CHECK_EQ(bleu_uuid16_of(u), 0u);
+    u[0] ^= 0x01u;
+    u[11] = 0x01u;
+    CHECK_EQ(bleu_uuid16_of(u), 0u);
+    CHECK_EQ(bleu_uuid16_of(bleu_uuid_base), 0u);
+    CHECK_EQ(bleu_uuid16_of(bleu_uuid_svc), 0u);
+    CHECK_EQ(bleu_uuid16_of(k_svc), 0u);
+    CHECK_EQ(bleu_uuid16_of(NULL), 0u);
+}
+
 int main(void)
 {
     RUN(tokens_carry_the_owner_in_their_top_3_bits);
@@ -528,5 +586,7 @@ int main(void)
     RUN(a_busy_scan_end_ends_the_scan_with_its_status);
     RUN(a_scan_lists_what_its_own_profile_advertises);
     RUN(a_param_of_20_bytes_is_kept_whole);
+    RUN(a_service_in_the_bluetooth_base_is_searched_in_16_bits);
+    RUN(the_16_bit_form_is_the_base_with_bytes_14_and_15_zero);
     return test_summary("bleuart_profile");
 }

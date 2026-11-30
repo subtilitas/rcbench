@@ -51,7 +51,8 @@ static bool s_started;
 /**
  * @brief The bytes of a long write of the client @p owner.
  * @param owner The client, the action token's owner.
- * @param a     The BLEU_ACT_WRITE_EXT; a->h2 bytes are asked for.
+ * @param a     The BLEU_ACT_WRITE_EXT or BLEU_ACT_WRITE_NR_EXT; a->h2
+ *              bytes are asked for.
  * @return The bytes, or NULL when the client holds none.
  */
 static const uint8_t *client_ext(uint8_t owner, const bleu_act_t *a)
@@ -139,6 +140,13 @@ static void hand_out(uint32_t now)
                 (void)panel_ble_write_long(
                     a.conn, a.h1, client_ext(bleu_token_owner(a.token), &a),
                     a.h2, a.token);
+            } else if (a.kind == BLEU_ACT_WRITE_NR_EXT) {
+                /* The same, without response: answered here, at once. */
+                const uint16_t st = panel_ble_write_long_nr(
+                    a.conn, a.h1, client_ext(bleu_token_owner(a.token), &a),
+                    a.h2);
+                bleu_hub_written(&s_hub, &a, st, now);
+                more = true;
             } else if (panel_ble_do(&a, &written)) {
                 /* A write without response is answered here, at once:
                  * its WRITE_DONE goes to the client before the next. */

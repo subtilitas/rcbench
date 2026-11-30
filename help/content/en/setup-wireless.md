@@ -202,21 +202,23 @@ The balance node measures the vibration and the index of a rotor for [Balance](b
 
 ![WIRELESS on the PRINTER entry, the roll read](view:printer-idle)
 ![A label ended with COVER OPEN](view:printer-error)
+![The driver list](view:printer-driver)
 
-The printer prints the servo labels of SERVO LABEL's PRINT ([Servo settings](servo-settings.md)). It has no switch: the panel links to it for a request and ends the link 30s after its last answer. A request is refused while a device update runs, and an update while a request or a scan for printers runs. The printer advertises no service: a scan lists the devices whose public address starts with `A4:93:40`.
+The printer prints the servo labels of SERVO LABEL's PRINT ([Servo settings](servo-settings.md)). It has no switch: the panel links to it for a request and ends the link 30s after its last answer. A request is refused while a device update runs, and an update while a request or a scan for printers runs. A printer file describes each printer: the built-in `supvan-t50m-pro.prn`, and up to 16 files on the card in `BENCH/PRINTER/CONF`. A scan lists each device a file matches, with the file's name; the T50M Pro advertises no service, so its file lists the devices whose public address starts with `A4:93:40`. A scan that matched nothing reads `NO PRINTER FILE MATCHES (n HEARD)`.
 
 | Row | What it shows or does |
 |---|---|
 | Scan for printer | `SCAN`, `SCANNING`, `FOUND n`, `NONE FOUND`, `STOPPED BY ARM`; a tap opens [Search](#search) and scans 10s. Refused while ARMED, while a print or a device update runs, and while a scan runs, the reason in the band |
 | Bound printer | its name, else its address, else `NONE`; a tap opens [Search](#search) on the last scan's list |
+| Driver | the printer file in use, `T50M PRO V1 BUILT IN` or `NIIMBOT B1 V2 CARD`; `NO PRINTER FILE`, or a refused file's `FILE ERROR E07 LINE 12`. A tap opens the driver list: the files in force, the best match for the bound printer first (a tap takes one), the refused files with code and line, RESCAN FILES last, which reads the card folder again |
 | Address | the bound address, `A4:93:40:30:FA:71 P` |
 | State | `NOT BOUND`, `IDLE`, `LINK UP`, the request's phase (`SENDING 3/5`) or its result (`PRINTED, 293 LEFT`, `COVER OPEN`) |
-| Roll | `40x30mm GAP 3mm` as the printer reports it, `NO LABEL` |
+| Roll | `40x30mm GAP 3mm` as the printer reports it, `NO LABEL`; for a file of fixed rolls a tap lists them |
 | Labels left | the printer's own count |
 | Read printer | reads the roll and the labels left |
 | Test label | prints the bench's test label; SAFE only |
 
-Read printer and Test label are locked with no printer bound, while a request runs and while an update runs; the help line names the reason. Opening the entry with a printer bound reads its roll once. A request that ends with an error puts its text in the band. RESET PRINTER keeps the bind.
+Read printer and Test label are locked with no printer bound, while a request runs and while an update runs; the help line names the reason. Opening the entry with a printer bound reads its roll once. A request that ends with an error puts its text in the band. RESET PRINTER keeps the bind. A card file with the built-in's id and a higher version replaces the built-in file; a refused one leaves it. With no file of the driver's id, a print ends with `NO PRINTER FILE` and makes no link.
 
 ## Search
 

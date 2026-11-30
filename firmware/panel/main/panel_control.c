@@ -159,6 +159,7 @@ static void render_watch(void)
         ESP_LOGW(TAG, "render loop still for %u ms: stopped",
                  (unsigned)frame_watch_still_ms(&s_frame_watch, now_ms()));
         arming_stop(&s_arm);
+        log_event_here(LOG_EVT_ERROR, LOG_SITE_RENDER);
         control_alert(TR(ALERT_SCREEN_STALLED));
     }
 }

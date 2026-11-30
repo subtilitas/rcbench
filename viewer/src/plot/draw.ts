@@ -8,6 +8,7 @@
 
 import type { Data } from '../reader/csv.ts';
 import { type Mark, type MarkKind, TRACE_NONE } from './marks.ts';
+import { linkStart, linkStep } from './sweep.ts';
 import type { Layout } from '../runs.ts';
 import { type Window, type WindowFigures, decimals, formatValue, gapRanges, ticks, traceColumns } from './view.ts';
 
@@ -287,6 +288,15 @@ function drawFile(ctx: CanvasRenderingContext2D, s: Scene, f: FileScene, values:
     }
     ctx.stroke();
   } else {
+    // log_link_step(): each row joins from its trace's last row with a value; a SERVO run's
+    // reversal (ROW_TURN) joins from the last row drawn of either direction, so the two
+    // directions meet at the turn and no line runs back across the plot.
+    const from = new Int32Array(l.x.length);
+    const lk = linkStart();
+    for (let i = 0; i < l.x.length; i++) {
+      const bits = l.bits !== null ? l.bits[i]! : l.trace[i]!;
+      from[i] = linkStep(lk, i, bits, Number.isFinite(values[i]!) && Number.isFinite(l.x[i]!));
+    }
     l.traces.forEach((tr, t) => {
       ctx.lineWidth = tr.thin ? 1 : s.compare ? fileWidth(f.index) : 2;
       // On one file LIMIT's later searches are dashed; in a comparison the pattern is the file's, and they are dimmed.
@@ -302,31 +312,25 @@ function drawFile(ctx: CanvasRenderingContext2D, s: Scene, f: FileScene, values:
         return;
       }
       ctx.beginPath();
-      let started = false;
-      let prev = -1;
       let alone = -1;
       let count = 0;
+      let pen = -1;
       for (let i = 0; i < l.x.length; i++) {
-        if (l.trace[i] !== t) continue;
-        if (Number.isFinite(values[i]!) && Number.isFinite(l.x[i]!)) {
-          alone = i;
-          count++;
-        }
-        const v = values[i]!;
-        if (!Number.isFinite(v) || !Number.isFinite(l.x[i]!)) {
-          started = false;
+        if (l.trace[i] !== t || !Number.isFinite(values[i]!) || !Number.isFinite(l.x[i]!)) continue;
+        alone = i;
+        count++;
+        const j = from[i]!;
+        if (j < 0) {
+          pen = -1;
           continue;
         }
-        const px = xp(l.x[i]!);
-        // A direction's trace (X AXIS PULSE) breaks where the other direction ran between.
-        if (!started || (tr.breaks && i - prev > 1)) ctx.moveTo(px, y(v));
-        else ctx.lineTo(px, y(v));
-        started = true;
-        prev = i;
+        if (pen !== j) ctx.moveTo(xp(l.x[j]!), y(values[j]!));
+        ctx.lineTo(xp(l.x[i]!), y(values[i]!));
+        pen = i;
       }
       ctx.stroke();
       // A trace of one row is a point.
-      if (count === 1) {
+      if (count === 1 && from[alone]! < 0) {
         ctx.beginPath();
         ctx.arc(xp(l.x[alone]!), y(values[alone]!), 2.5, 0, 2 * Math.PI);
         ctx.fill();

@@ -25,6 +25,13 @@
  * as on an XY graph.  One finger, two fingers, < and > work as on the
  * plain time plot (log_viewer_events.c).
  *
+ * A SERVO run shows MORE > X AXIS: TIME and X AXIS: PULSE.  Over its pulse
+ * (LOG_PRESET_SERVO_PULSE) it is an XY graph of `current`, `angle` and
+ * `voltage`: the rows rising one trace, drawn 2px, the rows falling
+ * another, drawn 1px in the dim shade of the series' colour, a new line
+ * at each reversal (log_sweep.h).  Over its time or its pulse, a sweep
+ * that repeats adds its period to the summary line.
+ *
  * Included after log_viewer_int.h, whose layout it uses.  What one file
  * calls in another carries the prefix lg_.
  *
@@ -36,6 +43,7 @@
 #include <stdint.h>
 
 #include "log_marks.h"
+#include "log_sweep.h"
 #include "log_viewer_int.h"
 
 /**
@@ -115,6 +123,9 @@ typedef struct {
     lg_press_t press;               /**< the press under way            */
     int press_chip;                 /**< the chip pressed               */
     uint8_t press_id;               /**< the contact that holds it      */
+    /* A SERVO run. */
+    bool   sweep;                   /**< sw holds its pulse's sweep     */
+    log_sweep_t sw;                 /**< its reversals and period       */
     /* A time plot. */
     bool   has_time;                /**< rows stand at their time       */
     long   gap_ms;                  /**< a longer step in time is a gap,
@@ -201,6 +212,30 @@ bool lg_summary(char *out, size_t n);
  */
 bool lg_cursor_line(char *out, size_t n);
 
+/**
+ * @brief The rows of MORE's list: COLUMNS (row 0), and on a SERVO run of
+ *        at most LOG_MARKS_ROWS rows with a `pulse` column X AXIS: PULSE
+ *        (row 1) and X AXIS: TIME (row 2).
+ * @return 1 or 3.
+ */
+int lg_more_rows(void);
+
+/**
+ * @brief The text of MORE's row @p i past COLUMNS.
+ * @param i       The row, 1 to lg_more_rows() - 1.
+ * @param chosen  Takes whether it is the axis in force.
+ * @return the text; "" for a row the list does not hold.
+ */
+const char *lg_more_text(int i, bool *chosen);
+
+/**
+ * @brief MORE's row @p i past COLUMNS tapped: the SERVO run over its pulse
+ *        (1) or its time (2).  A file the pulse graph does not take goes
+ *        back over its time.
+ * @param i  The row.
+ */
+void lg_more_pick(int i);
+
 /* --- log_graph_xy.c ----------------------------------------------------- */
 
 /** @brief The x scale over the rows drawn and the lines, each series'
@@ -221,6 +256,15 @@ int lg_x_px(float x);
  * @return the row, PV_Y to PV_Y + lg.plot_h - 1.
  */
 int lg_y_px(int k, float v);
+
+/**
+ * @brief The scale of a constant series: its value 1 each way.  Past 2^24
+ *        one either way rounds back to the value, so the scale then takes
+ *        the floats next to it and keeps a span above zero.
+ * @param lo  The foot, the value on entry.
+ * @param hi  The top, the value on entry.
+ */
+void lg_scale_constant(float *lo, float *hi);
 
 /**
  * @brief The series a level of analysis column @p column is drawn on.

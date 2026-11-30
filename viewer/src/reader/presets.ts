@@ -83,6 +83,9 @@ export function presetPicks(id: PresetId, an: Analysis, max: number): number[] {
   const p = presetGet(id);
   if (p === null) return [];
   const time = p.plot === 'TIME';
+  // A SERVO run over its pulse takes its series as over its time: an empty
+  // `current` gives `ch1 current`.
+  const alike = time || id === 'SERVO_PULSE';
   const out: number[] = [];
   const pick = (name: string, onTime: boolean): void => {
     let c = fieldsFind(an, name, true);
@@ -93,6 +96,6 @@ export function presetPicks(id: PresetId, an: Analysis, max: number): number[] {
     if (c >= 0) out.push(c);
   };
   if (!time && out.length < max) pick(p.x, false);
-  for (const s of p.series) if (out.length < max) pick(s, time);
+  for (const s of p.series) if (out.length < max) pick(s, alike);
   return out;
 }

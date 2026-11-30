@@ -1,6 +1,7 @@
 // The viewer in the browser: a file picked and a file dropped, the run's
 // summary and lanes, the cursor by pointer and keys, zoom by keys, wheel
-// and FIT, a column switched off, and a file the reader refuses.
+// and FIT, a column switched off, a SERVO run of 27 columns with its
+// `event` column, and a file the reader refuses.
 
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
@@ -10,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const MG90S = `${ROOT}test/host/fixtures/servo-mg90s.csv`;
 const MOTOR = `${ROOT}viewer/test/cases/MOTOR042_kv1200.CSV`;
-const WIDE = `${ROOT}viewer/test/cases/wide-27.csv`;
+const WIDE = `${ROOT}viewer/test/cases/wide-33.csv`;
+const SERVO27 = `${ROOT}viewer/test/cases/SERVO013.CSV`;
 
 const win = async (page: Page): Promise<[number, number]> => {
   const c = page.locator('#plot');
@@ -128,9 +130,18 @@ test('a column switched off leaves its lane and its row', async ({ page }) => {
   await expect(page.locator('#table tbody tr')).toHaveCount(3);
 });
 
-test('a file with 27 columns is refused with the reason', async ({ page }, info) => {
+test('a SERVO run of 27 columns with its event column opens as on the panel', async ({ page }, info) => {
+  await page.locator('#file').setInputFiles(SERVO27);
+  const de = info.project.name === 'phone';
+  await expect(page.locator('#error')).toBeHidden();
+  await expect(page.locator('#summary')).toContainText(de ? '35 ZEILEN' : '35 ROWS');
+  await expect(page.locator('#summary')).toContainText(de ? 'SERVO-LAUF' : 'SERVO RUN');
+  await expect(page.locator('#table tbody tr').first()).toContainText('pulse');
+});
+
+test('a file with 33 columns is refused with the reason', async ({ page }, info) => {
   await page.locator('#file').setInputFiles(WIDE);
-  await expect(page.locator('#error')).toContainText(info.project.name === 'phone' ? 'mehr als 26 Spalten' : 'more than 26 columns');
+  await expect(page.locator('#error')).toContainText(info.project.name === 'phone' ? 'mehr als 32 Spalten' : 'more than 32 columns');
   await expect(page.locator('#run')).toBeHidden();
 });
 

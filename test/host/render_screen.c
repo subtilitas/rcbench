@@ -35,6 +35,7 @@
 #include "ui_textkey.h"
 #include "upd_c6.h"
 #include "upd_dev.h"
+#include "upd_prn.h"
 #include "upd_screen.h"
 #include "wifi_screen.h"
 #include "wifi_spots.h"
@@ -299,7 +300,8 @@ static void make_log_csv(void)
 
 /* A SERVO run as the logger writes it (log_writer_servo_row()): a sweep
  * from 1000 to 2000us and back every 8s on the PD mini at 6.00V, the
- * encoder's angle a step behind the pulse, rows every 53ms. */
+ * encoder's angle a step behind the pulse, rows every 53ms for 31.8s: 7
+ * reversals, so the summary shows the period. */
 static char g_servo_csv[65536];
 static size_t g_servo_len;
 
@@ -329,7 +331,7 @@ static void make_servo_csv(void)
     bench_totals_t t;
     bench_totals_reset(&t);
     float angle = 0.0f;
-    for (int i = 0; i < 300; ++i) {
+    for (int i = 0; i < 600; ++i) {
         const float ts = 0.036f + 0.053f * (float)i;
         const float ph = fmodf(ts, 8.0f) / 8.0f;
         const float tri = (ph < 0.5f) ? ph * 2.0f : (1.0f - ph) * 2.0f;
@@ -431,7 +433,7 @@ static void make_time_csvs(void)
     size_t at = (size_t)snprintf(g_suppl_csv, sizeof(g_suppl_csv), "%s\n",
                                  "time (s);set (V);voltage (V);limit (A);"
                                  "current (A);power (W);mode;charge (mAh);"
-                                 "energy (Wh);source");
+                                 "energy (Wh);source;event");
     double mah = 0.0;
     for (int i = 0; i <= 300; ++i) {
         const double t = 0.05 * (double)i;
@@ -442,12 +444,17 @@ static void make_time_csvs(void)
         const double a = cc ? 2.0 : 0.6 + 0.4 * sin(t * 1.3) + 0.05 * t;
         const double v = cc ? 7.4 - 0.25 * (t - 4.0) : 7.40 - 0.02 * a;
         mah += a * 0.05 / 3.6;
+        /* The first row after the gap says the queue refused rows. */
         at += (size_t)snprintf(g_suppl_csv + at, sizeof(g_suppl_csv) - at,
                                "%.2f;7.40;%.3f;2.00;%.3f;%.2f;%s;%.1f;%.3f;"
-                               "%s\n", t, v, a, v * a, cc ? "CC" : "CV", mah,
-                               mah * 7.4 / 1000.0,
-                               t >= 9.0 ? "model" : "measured");
+                               "%s;%s\n", t, v, a, v * a, cc ? "CC" : "CV",
+                               mah, mah * 7.4 / 1000.0,
+                               t >= 9.0 ? "model" : "measured",
+                               (i == 260) ? "CARD" : "");
     }
+    /* The run's end row: an operator's STOP. */
+    (void)snprintf(g_suppl_csv + at, sizeof(g_suppl_csv) - at,
+                   "15.05;;;;;;;;;;STOP\n");
 }
 
 static void make_graph_csvs(void)
@@ -3090,6 +3097,17 @@ static void pose_upd(const char *view)
     for (int i = 0; i < UPD_DEV_COUNT; ++i) {
         upd_dev_set((upd_dev_id_t)i, &dv[i]);
     }
+    /* PRINTER FILES: the release's files fetched once, one written. */
+    upd_prn_view_t pv = { .rel = dv[UPD_DEV_DIAL].carried };
+    for (int i = 0; i < UPD_DEV_COUNT; ++i) {
+        /* A device's update holds the fetch, as on the panel. */
+        pv.other = pv.other || dv[i].row == DEVUPD_ROW_UPDATING;
+    }
+    if (strcmp(view, "updates-devices") == 0) {
+        pv.phase = UPD_PRN_DONE;
+        pv.written = 1u;
+    }
+    upd_prn_set(&pv);
     if (strcmp(view, "updates-settings") == 0) {
         /* The footer's SETTINGS: the list of the reminder and RELEASES. */
         const gfx_rect_t r = ui_footer_rect(UI_FOOTER_SETTINGS);
@@ -5433,14 +5451,22 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
          * RUDDER AUTO's CSV. */
         /* The time graph's views: BENCH holds a SERVO and a SUPPLY run,
          * USER an AUTOMATIC TEST. */
-        const bool atest_graph = strcmp(view, "logs-atest-graph") == 0;
+        const bool atest_graph = strcmp(view, "logs-atest-graph") == 0
+                                 || strcmp(view, "logs-compare-table-atest")
+                                        == 0;
         const bool windows_graph = strcmp(view, "logs-windows-graph") == 0;
         const bool supply_graph = strcmp(view, "logs-supply-graph") == 0;
         g_time_card = atest_graph || windows_graph || supply_graph;
         if (g_time_card) {
             make_time_csvs();
         }
-        const bool limit_graph = strcmp(view, "logs-limit-graph") == 0;
+        /* The tables of figures: the graph of a LIMIT RUN, an AUTOMATIC
+         * TEST and a SERVO run, then TABLE. */
+        const bool table_limit = strcmp(view, "logs-compare-table-limit") == 0;
+        const bool table_atest = strcmp(view, "logs-compare-table-atest") == 0;
+        const bool table_servo = strcmp(view, "logs-compare-table-servo") == 0;
+        const bool limit_graph = strcmp(view, "logs-limit-graph") == 0
+                                 || table_limit;
         const bool ruddr_graph = strncmp(view, "logs-ruddr-", 11) == 0;
         g_graph_card = limit_graph || ruddr_graph;
         if (g_graph_card) {
@@ -5506,15 +5532,26 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(row));
             tap(supply_graph ? LV_PV_X0 + 360 : LV_PV_X0 + 330,
                 UI_BAND_H + LV_PV_CY);
-        } else if (strcmp(view, "logs-servo-plot") == 0) {
+        } else if (strncmp(view, "logs-servo-", 11) == 0 || table_servo) {
             /* SERVO013.CSV, the second row of BENCH: a tap chooses it, a
-             * second opens it in the plot with the SERVO preset. */
+             * second opens it in the plot with the SERVO preset.  On
+             * logs-servo-more MORE opens its list; on logs-servo-pulse its
+             * X AXIS: PULSE draws the run over its pulse. */
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(1));
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(1));
+            if (strcmp(view, "logs-servo-plot") != 0 && !table_servo) {
+                tap(LV_PV_MORE_CX, UI_BAND_H + LV_FOOT_CY);   /* MORE */
+            }
+            if (strcmp(view, "logs-servo-pulse") == 0) {
+                tap(LV_MORE_ROW_CX, UI_BAND_H + LV_MORE_PULSE_CY);
+            }
         } else if (strcmp(view, "logs") != 0) {
             /* The newest run is chosen as the list opens: one tap opens
              * it, a MOTOR run, in the plot. */
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(0));   /* open */
+        }
+        if (table_limit || table_atest || table_servo) {
+            tap(LV_TT_TAB_CX(1), UI_BAND_H + LV_TT_TAB_CY);   /* TABLE */
         }
         const bool via_import = strcmp(view, "logs-plot-import") == 0;
         if (strcmp(view, "logs-import") == 0 || via_import

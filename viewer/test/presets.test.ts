@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { analyse } from '../src/reader/csv.ts';
+import { analyse, timeRunsBack } from '../src/reader/csv.ts';
 import { nameParse, presetByName, presetMatch, presetPicks } from '../src/reader/presets.ts';
 import { evidenceOf, parseWith, splitValue, unitFromHeader, wellFormed } from '../src/reader/numbers.ts';
 import { sniff } from '../src/reader/rows.ts';
@@ -41,10 +41,14 @@ test('a preset column the file lacks is left out; a time series takes its channe
   // current is empty: not numeric; ch2 current takes its place.
   assert.deepEqual(presetPicks('MOTOR', an, 4), [2, 3]);
   assert.deepEqual(presetPicks('NONE', an, 4), []);
+  // SERVO PULSE takes the channel too, its pulse first (log_preset.c).
+  const servo = analyse('time (s);pulse (us);current (A);ch1 current (A);angle (deg);source\n0;1500;;1;2;m\n1;1600;;2;3;m\n').an;
+  assert.deepEqual(presetPicks('SERVO_PULSE', servo, 4), [1, 3, 4]);
+  assert.equal(presetMatch(servo, 'SERVO001.CSV'), 'SERVO');
 });
 
 test('the generated presets carry the panel\'s seven kinds and their words', () => {
-  assert.deepEqual(PRESETS.map((p) => p.id), ['LIMIT', 'RUDDR_SEARCH', 'RUDDR_STEPS', 'ATEST', 'SERVO', 'MOTOR', 'SUPPL']);
+  assert.deepEqual(PRESETS.map((p) => p.id), ['LIMIT', 'RUDDR_SEARCH', 'RUDDR_STEPS', 'ATEST', 'SERVO', 'MOTOR', 'SUPPL', 'SERVO_PULSE']);
   assert.equal(Object.keys(KIND_TEXT).length, 6);
   assert.equal(kindText('en', 'RUDDR_STEPS'), 'RUDDER AUTO');
   assert.equal(kindText('de', 'SUPPL'), 'NETZTEIL-LAUF');
@@ -95,4 +99,12 @@ test('every string has an English and a German text with the same placeholders',
   assert.equal(browserLang(['de-AT', 'en']), 'de');
   assert.equal(browserLang(['fr']), 'en');
   assert.equal(browserLang([]), 'en');
+});
+
+test('a time runs back below the last finite time before it', () => {
+  assert.equal(timeRunsBack([0, 1, 1, 2]), false);
+  assert.equal(timeRunsBack([0, 2, 1]), true);
+  assert.equal(timeRunsBack([0, NaN, 2, NaN, 3]), false);
+  assert.equal(timeRunsBack([0, 3, NaN, 2]), true);
+  assert.equal(timeRunsBack([]), false);
 });

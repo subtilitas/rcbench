@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { analyse } from '../src/reader/csv.ts';
 import { byteString } from '../src/reader/bytes.ts';
 import { SIDE_HIGH, SIDE_LOW, TRACE_NONE, marksRead, traceOf } from '../src/plot/marks.ts';
+import { linkStart, linkStep, sweepSplit } from '../src/plot/sweep.ts';
 import {
   type Run, differs, drawnRange, firstRow, joinRefusal, laneField, laneScale, layoutOf, matchedRange, nearestRow, readRun,
   statsInView, stepRow, xRange,
@@ -88,7 +89,7 @@ test('RUDDR STEPS: a trace a side (us), WARN where within is 0, TICK where write
 
 test('a LIMIT file lays out over its pulse; the x range and the scales come from the drawn rows and the levels', () => {
   const r = run('LIMIT003.CSV', LIMIT);
-  const l = layoutOf(r, { preset: 'LIMIT', pulse: false });
+  const l = layoutOf(r, { preset: 'LIMIT' });
   assert.equal(l.time, false);
   assert.deepEqual(drawnRange(l), [1140, 1860]);
   assert.deepEqual(xRange([r], [l]), { x0: 1140, x1: 1860 });
@@ -107,7 +108,7 @@ test('two LIMIT files: one x range over both, the matched range of what both cov
   const a = run('LIMIT003.CSV', LIMIT);
   const shifted = LIMIT.replace(/;(1\d\d0);/g, (_, p: string) => `;${Number(p) + 100};`);
   const b = run('LIMIT004.CSV', shifted);
-  const mode = { preset: 'LIMIT' as const, pulse: false };
+  const mode = { preset: 'LIMIT' as const };
   const lays = [layoutOf(a, mode), layoutOf(b, mode)];
   assert.deepEqual(xRange([a, b], lays), { x0: 1140, x1: 1960 });
   assert.deepEqual(matchedRange([a, b], lays), [1240, 1860]);
@@ -119,14 +120,42 @@ test('two LIMIT files: one x range over both, the matched range of what both cov
   assert.equal(matchedRange([a, far], [lays[0]!, layoutOf(far, mode)]), null);
 });
 
-test('a SERVO file against the pulse: rising rows trace 0, falling trace 1, rows before the first move in none', () => {
+test('a SERVO file against the pulse (SERVO_PULSE): rising trace 0, falling trace 1, a turn at each reversal (log_sweep.c)', () => {
   const s = run('sweep-triangle.csv', text(`${FIGS}sweep-triangle.csv`));
-  const l = layoutOf(s, { preset: 'SERVO', pulse: true });
-  assert.deepEqual([...l.trace], [TRACE_NONE, TRACE_NONE, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0]);
+  const l = layoutOf(s, { preset: 'SERVO_PULSE' });
+  // The rows before the first move take its direction; a reversal is its new direction's row with ROW_TURN.
+  assert.deepEqual([...l.trace], [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0]);
+  assert.deepEqual([...l.bits!], [0, 0, 0, 0, 0, 0, 0, 0x41, 1, 1, 1, 1, 0x40, 0]);
   assert.deepEqual(drawnRange(l), [1500, 1550]);
-  const t = layoutOf(s, { preset: 'SERVO', pulse: false });
+  assert.deepEqual(l.traces.map((t) => t.thin), [false, true]);
+  // log_link_step(): a turn joins from the last row drawn, so no line runs back across the plot.
+  const lk = linkStart();
+  const from = [...l.bits!].map((b, i) => linkStep(lk, i, b, true));
+  assert.deepEqual(from, [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  // A turn without a value starts its trace afresh.
+  const lk2 = linkStart();
+  const bits = [0, 0, 0x41, 1, 0x40, 0];
+  const vals = [true, true, false, true, true, true];
+  assert.deepEqual(bits.map((b, i) => linkStep(lk2, i, b, vals[i]!)), [-1, 0, -1, -1, 3, 4]);
+  const t = layoutOf(s, { preset: 'SERVO' });
   assert.equal(t.time, true);
   assert.equal(nearestRow(t, 0.31), 2);
+});
+
+test('a sweep that repeats has a period from its reversals; a LIVE drag has none (log_sweep.c)', () => {
+  // A triangle of 1000 to 2000us, 2s a period, 20 rows a second.
+  const n = 200;
+  const x = Array.from({ length: n }, (_, i) => { const p = (i % 40) / 40; return Math.fround(p < 0.5 ? 1000 + 2000 * p : 3000 - 2000 * p); });
+  const t = Array.from({ length: n }, (_, i) => Math.fround(i * 0.05));
+  const sw = sweepSplit(x, t, n, null);
+  assert.equal(sw.periodic, true);
+  assert.ok(Math.abs(sw.periodS - 2) < 1e-5, `${sw.periodS}`);
+  assert.equal(sw.reversals, 9);
+  // Uneven ends: no period.
+  const y = x.map((v, i) => (i === 20 ? 1500 : v));
+  assert.equal(sweepSplit(y, t, n, null).periodic, false);
+  // No time: no period.
+  assert.equal(sweepSplit(x, null, n, null).periodic, false);
 });
 
 test('only files of the reference\'s kind join, at most 4; RUDDER AUTO\'s two views are one kind', () => {
@@ -170,13 +199,13 @@ test('a lane is its column\'s name and unit: RUDDER AUTO\'s measured (mm) is not
     return c.join(';');
   }).join('\n');
   const r = run('RUDDR003.CSV', mm);
-  const l = layoutOf(r, { preset: 'RUDDR_SEARCH', pulse: false });
+  const l = layoutOf(r, { preset: 'RUDDR_SEARCH' });
   const k = r.data.fields.findIndex((f) => f.name === 'measured' && f.unit === 'mm');
   assert.ok(k >= 0);
   assert.equal(laneField(r, r.data.fields[k]!), k);
   const deg = r.data.fields.findIndex((f) => f.name === 'measured' && f.unit === 'deg');
   assert.equal(laneField(r, r.data.fields[deg]!), deg);
-  // SEARCH rows: -31 to -27 deg, -62 to -54 mm.
+  // SEARCH rows: -31deg to -27deg, -62mm to -54mm.
   const s = laneScale([r], [l], r.data.fields[k]!);
   assert.ok(s.lo < -62 && s.hi > -54 && s.hi < -50, `${s.lo} ${s.hi}`);
   // A file without the mm column has no such lane.

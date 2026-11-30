@@ -32,6 +32,7 @@ rcbench/
     sense/                Treiber für die Strommonitore INA228 und INA3221
     fwupdate/             Prüfung des Panel-Firmware-Images · Upload-Puffer · Installer · Update-Slots und BUY des IOmcu
     devupd/               das Update der Funkgeräte auf dem Panel: die Übertragung und ihr Bluetooth-LE-Client
+    prnfiles/             das Paket der Druckerdateien eines Release: sein strenger Leser und die Kartendateien, die es schreibt
     webaccess/            WLAN-Sitzung · Kartenliste und ZIP-Strom · die Seite · mDNS
     clock/                Regeln der Uhr: echtes Datum oder nicht · Zeitstempel · Zeitzonen · die NTP-Anfrage
     text/                 die Wörter der Oberfläche, alle Sprachen in einer Tabelle (nur Header)
@@ -57,7 +58,7 @@ rcbench/
     dialknob/             Knopfprotokoll des M5Stack Dial: Pakete in beide Richtungen, Drehungs-Tracker, Link-Zustand, Face-Modell; kein Pin-Treiber
     rcnode/               BLE-Pakete, Steuer-Writes, Advertising und 20ms-Fenster der Sensorknoten; kein Pin-Treiber
     bleota/               Firmware-Update über BLE: Dienst, Steuer-Writes, Notifications, Chunks, die Geräteseite; kein Pin-Treiber
-    prnengine/            Etikettendrucker aus Beschreibungsdateien: Leser der Druckerdatei, Templates, Bildstrom, Job-Maschine; kein Pin-Treiber; nur die Host-Suite
+    prnengine/            Etikettendrucker aus Beschreibungsdateien: Leser der Druckerdatei, Templates, Bildstrom, Job-Maschine, die eingebauten Dateien; kein Pin-Treiber; Panel und Host-Suite
     printers/             Beschreibungsdateien von Etikettendruckern (.prn), Daten und kein Code: der T50M Pro und die Formatreferenz
   firmware/
     panel/                ESP-IDF-Projekt (ESP32-P4)
@@ -108,8 +109,8 @@ als INTERFACE-Bibliothek `rcbench_<modul>_rp2350`. Includes sind flach:
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | ja | ja | ja |
 | `escwire` · `openyge` | ja | ja | ja |
 | `witmotion` | ja | | ja |
-| `hc05` · `dial` · `prnengine` | | | ja |
-| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` | ja | | ja |
+| `hc05` · `dial` | | | ja |
+| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | ja | | ja |
 
 ## Toolchains
 
@@ -505,7 +506,7 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 
 | Werkzeug | Zweck |
 | --- | --- |
-| `tools/coverage.py` | misst die Line Coverage der Host-Suite, erzwingt die Untergrenzen (94% gesamt, 85% je Datei) und schreibt die Tabelle in `STATUS.md` und den Wert in `README.md` und `README-de.md`; `--check` schlägt bei Abweichung fehl, ebenso bei einer C-Datei unter `shared/` oder einer Kern-Datei unter `protocols/`, die nicht in der Messung steht oder keine Zähler hat |
+| `tools/coverage.py` | misst die Line Coverage der Host-Suite, erzwingt die Untergrenzen (94% gesamt, 85% je Datei) und schreibt die Tabelle in `STATUS.md` und den Wert in `README.md` und `README-de.md`; `--check` schlägt bei Abweichung fehl, ebenso bei einer C-Datei unter `shared/` oder einer Kern-Datei unter `protocols/`, die nicht in der Messung steht oder keine Zähler hat; `--report-drift` meldet eine Abweichung als `::warning::`-Zeile und als Abschnitt der Job-Zusammenfassung (Dateien, alte und neue Gesamtzahl) und endet mit 0, schlägt aber bei den Untergrenzen und denselben fehlenden Dateien fehl |
 | `tools/mutate.py` | ändert in einer Kopie des Baums jeweils eine Zeile von `shared/` oder eines Kerns unter `protocols/` (ein Vergleich umgedreht, eine Grenze plus oder minus 1, eine gespeicherte Zuweisung entfernt), baut die Host-Suite, führt sie aus und meldet die Änderungen, mit denen die Suite besteht; standardmäßig die seit `origin/main` geänderten Zeilen, höchstens 60 Mutanten und 2700s; CI führt es bei einem Pull Request und bei einem von Hand gestarteten Lauf auf einem Branch außer `main` aus und schlägt bei einem Überlebenden nicht fehl |
 | `tools/check_mutants.py` | zählt die Mutanten, die `tools/mutate.py` aus jeder `.c`- und `.h`-Datei unter `shared/safety` und `shared/outputs` macht, so wie der wöchentliche Lauf in `mutation.yml` sie nennt, liest die Shards und das Budget aus dem Aufruf dieses Laufs und leitet den Anteil ab, den eine Woche erreicht (das Budget geteilt durch 42s je Mutante und Shard; die Mutanten von `shared/safety` stehen in jedem Shard vorn); `--check` schlägt fehl, wenn eine Zahl in `mutation.yml`, `STATUS.md`, `CONTRIBUTING.md`, `docs/Building.md` oder `docs/Building-de.md` abweicht oder ein Satz, der eine nennt, nicht genau einmal gefunden wird; `--update` schreibt die gezählten Zahlen und behält das Tausendertrennzeichen jeder Zahl |
 | `tools/check_sanitizers.py` | konfiguriert den Sanitizer-Build und schlägt fehl, wenn nicht jeder Compile-Befehl unter `shared/`, `protocols/` und `test/host/` `-fsanitize=address,undefined`, `-fno-sanitize-recover=all` und `-fno-omit-frame-pointer` trägt und kein anderes Flag dieser Familie |
@@ -654,7 +655,16 @@ in den READMEs sind die Zeilenzahlen von gcov für gcc 15.2; ein anderes gcc
 zählt einzelne Zeilen anders, so dass `tools/coverage.py --check` auf einem
 Rechner mit anderem Release fehlschlägt. Die Tabelle wird aus dem Artefakt
 `coverage` eines CI-Laufs geschrieben:
-`python3 tools/coverage.py --from-json coverage.json`. Die Stack-Zahlen der
+`python3 tools/coverage.py --from-json coverage.json`. Bei einem Push auf
+`main` oder einen Tag und bei einem manuellen Lauf führt der Job `Host suite
+coverage` `--check` aus und schlägt bei Abweichung fehl. Bei einem Pull
+Request führt er `--report-drift` aus: Eine veraltete Tabelle oder Zahl ist
+eine Warnung als Annotation und ein Abschnitt in der Job-Zusammenfassung,
+der die Dateien und die alte und neue Gesamtzahl nennt, und der Job besteht.
+Die Untergrenzen lassen den Job bei jedem Ereignis fehlschlagen. Ein Pull
+Request mit veralteten Zahlen wird grün gemergt und lässt den nächsten Lauf
+auf `main` fehlschlagen; der Commit mit den Zahlen gehört deshalb vor dem
+Merge auf den Branch. Die Stack-Zahlen der
 IOmcu in `docs/Performance-de.md` sind die von arm-none-eabi-gcc 14.2.1, das
 auch ARM GNU 14.2.Rel1 liefert. Die Füllungen der Frame-Kosten-Tabelle in
 derselben Datei sind cachegrind-Zählungen eines Builds auf diesem Image, mit

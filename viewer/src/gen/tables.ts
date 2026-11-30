@@ -3,7 +3,7 @@
 // writes it, `--check` fails when it differs from the C tables.
 // Strings are byte strings: one character a byte of the C literal.
 
-export const LOG_MAX_COLUMNS = 26;
+export const LOG_MAX_COLUMNS = 32;
 export const LOG_MAX_SERIES = 4;
 export const LOG_NAME_MAX = 28;
 export const LOG_SAMPLE_MAX = 16;
@@ -23,7 +23,7 @@ export const DELIMITERS: readonly string[] = [';', ',', '\u0009', '|'];
 /** The run names' prefixes, in log_prefix_t order. */
 export const PREFIXES: readonly string[] = ['ATEST', 'LIMIT', 'SERVO', 'MOTOR', 'SUPPL', 'RUDDR', 'BENCH', 'ESC'];
 
-export type PresetId = 'NONE' | 'LIMIT' | 'RUDDR_SEARCH' | 'RUDDR_STEPS' | 'ATEST' | 'SERVO' | 'MOTOR' | 'SUPPL';
+export type PresetId = 'NONE' | 'LIMIT' | 'RUDDR_SEARCH' | 'RUDDR_STEPS' | 'ATEST' | 'SERVO' | 'MOTOR' | 'SUPPL' | 'SERVO_PULSE';
 export type PlotKind = 'TIME' | 'XY';
 export interface Preset { readonly id: PresetId; readonly plot: PlotKind; readonly x: string; readonly series: readonly string[]; readonly split: string | null }
 /** The presets, in log_preset_id_t order. */
@@ -35,6 +35,7 @@ export const PRESETS: readonly Preset[] = [
   { id: 'SERVO', plot: 'TIME', x: 'time', series: ['pulse', 'angle', 'current', 'voltage'], split: null },
   { id: 'MOTOR', plot: 'TIME', x: 'time', series: ['throttle', 'rpm', 'current', 'voltage'], split: null },
   { id: 'SUPPL', plot: 'TIME', x: 'time', series: ['set', 'voltage', 'limit', 'current'], split: null },
+  { id: 'SERVO_PULSE', plot: 'XY', x: 'pulse', series: ['current', 'angle', 'voltage'], split: null },
 ];
 /** The header signatures, in the order they are tried. */
 export const SIGS: readonly { readonly id: PresetId; readonly cols: readonly string[] }[] = [
@@ -149,6 +150,7 @@ export const GRAPH_TEXT: Readonly<Record<string, readonly [string, string]>> = {
   THRESHOLD: ['THRESHOLD', 'SCHWELLE'],
   SEARCH: ['SEARCH', 'SUCHE'],
   STEPS: ['STEPS', 'SCHRITTE'],
+  PERIOD: ['PERIOD %ss', 'PERIODE %ss'],
 };
 
 /** A comparison's file colours, files 1 to 4, per theme (ui_theme.c). */

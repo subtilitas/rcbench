@@ -24,8 +24,9 @@ Tables read, each with its source and use:
 - `log_csv_delimiters` (log_reader.c): the delimiters, in scoring order;
 - `LOG_KIND_*` (shared/text/include/ui_text.def): the kind of a run in
   words, English and German;
-- `LOG_MARK_*`, `LOG_TAB_SEARCH`, `LOG_TAB_STEPS` (ui_text.def): the XY
-  graph's marker words and RUDDER AUTO's tabs;
+- `LOG_MARK_*`, `LOG_TAB_SEARCH`, `LOG_TAB_STEPS`, `LOG_SWEEP_PERIOD`
+  (ui_text.def): the XY graph's marker words, RUDDER AUTO's tabs and a
+  SERVO run's sweep period;
 - `k_base` (shared/ui/ui_theme.c): the 4 colours a comparison gives its
   files, UI_C_TEXT, UI_C_VOLT, UI_C_POWER and UI_C_CURR, in both themes;
 
@@ -462,6 +463,7 @@ GRAPH_TEXTS = (
     ("THRESHOLD", "LOG_MARK_THRESHOLD"),
     ("SEARCH", "LOG_TAB_SEARCH"),
     ("STEPS", "LOG_TAB_STEPS"),
+    ("PERIOD", "LOG_SWEEP_PERIOD"),
 )
 
 

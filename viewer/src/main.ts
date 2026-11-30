@@ -110,6 +110,11 @@ function header(s: State): void {
     $('summary').textContent = (d.timeName !== ''
       ? t(lang, 'summary', { name, rows: d.count, dur: fmtDuration(d.durationS), rate: `${d.rateHz.toFixed(1)}Hz` })
       : t(lang, 'rowsOnly', { name, rows: d.count })) + `   ${kind}`;
+    // A sweep that repeats: its period, as the panel's summary line (log_sweep.c).
+    if (r.sweep !== null && r.sweep.periodic) {
+      const p = r.sweep.periodS;
+      $('summary').textContent += `   ${graphText(lang, 'PERIOD').replace('%s', p.toFixed(p < 10 ? 2 : 1))}`;
+    }
   }
   const notes: [string, string][] = s.refusals.map((x) => ['warn', x]);
   const an = r.an;
@@ -136,7 +141,7 @@ function header(s: State): void {
   };
   press('#tabs button', (b) => b.dataset.tab === s.tab);
   press('#views button', (b) => b.dataset.view === s.mode.preset);
-  press('#xaxis button', (b) => (b.dataset.x === 'PULSE') === s.mode.pulse);
+  press('#xaxis button', (b) => (b.dataset.x === 'PULSE') === (s.mode.preset === 'SERVO_PULSE'));
   $('graph-part').hidden = s.tab !== 'GRAPH';
   $('table-part').hidden = s.tab !== 'TABLE';
   $('add-box').hidden = false;
@@ -177,8 +182,8 @@ function defaultLanes(s: State): number[] {
   const r = ref(s);
   const p = presetGet(s.mode.preset);
   const lanes = laneFields(s);
-  if (p !== null && (p.plot === 'XY' || s.mode.pulse)) {
-    const want = p.plot === 'XY' ? p.series : p.series.filter((n) => n !== 'pulse');
+  if (p !== null && p.plot === 'XY') {
+    const want = p.series;
     const out = want.map((n) => fieldOf(r, n)).filter((k) => k >= 0 && lanes.includes(k));
     if (out.length > 0) return out;
   }
@@ -366,7 +371,7 @@ export function showFiles(files: readonly { name: string; text: string }[], add:
   }
   const sameRef = add && st !== null && st.runs[0] === runs[0];
   const r0 = runs[0]!;
-  const mode: ViewMode = sameRef ? st!.mode : { preset: r0.preset, pulse: false };
+  const mode: ViewMode = sameRef ? st!.mode : { preset: r0.preset };
   const s: State = sameRef
     ? { ...st!, runs, refusals }
     : { runs, mode, lays: [], axis: { full: { x0: 0, x1: 1 }, minSpan: 0 }, shown: [], win: { x0: 0, x1: 1 }, cursor: 0, tab: 'GRAPH', refusals };
@@ -435,7 +440,7 @@ function removeFile(k: number): void {
   const newRef = k === 0;
   st.runs = runs;
   st.refusals = [];
-  if (newRef) st.mode = { preset: runs[0]!.preset, pulse: false };
+  if (newRef) st.mode = { preset: runs[0]!.preset };
   relayout(st, newRef);
   header(st);
   columns(st);
@@ -531,7 +536,7 @@ function wire(): void {
     b.addEventListener('click', () => setMode({ preset: (b.dataset.view ?? 'RUDDR_SEARCH') as PresetId }));
   }
   for (const b of document.querySelectorAll<HTMLButtonElement>('#xaxis button')) {
-    b.addEventListener('click', () => setMode({ pulse: b.dataset.x === 'PULSE' }));
+    b.addEventListener('click', () => setMode({ preset: b.dataset.x === 'PULSE' ? 'SERVO_PULSE' : 'SERVO' }));
   }
   $('k-left').addEventListener('click', () => moveCursor(-1, 1));
   $('k-right').addEventListener('click', () => moveCursor(1, 1));

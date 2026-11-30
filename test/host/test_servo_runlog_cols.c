@@ -70,19 +70,18 @@ static void line_of(unsigned k, char *out, size_t cap)
     out[take] = '\0';
 }
 
-/* The two cells before `source` and `info` of row @p k, as "pulse;angle":
- * the text between the fourth-last and the second-last separator. */
+/* The two cells before `source`, `event` and `info` of row @p k, as
+ * "pulse;angle": the text between the fifth-last and the third-last
+ * separator. */
 static void servo_cells(unsigned k, char *out, size_t cap)
 {
     char row[LOG_WRITER_LINE_MAX];
     line_of(k, row, sizeof(row));
-    int seps[4] = { -1, -1, -1, -1 };
+    int seps[5] = { -1, -1, -1, -1, -1 };
     for (int i = 0; row[i] != '\0'; ++i) {
         if (row[i] == ';') {
-            seps[0] = seps[1];
-            seps[1] = seps[2];
-            seps[2] = seps[3];
-            seps[3] = i;
+            memmove(seps, seps + 1, 4 * sizeof(seps[0]));
+            seps[4] = i;
         }
     }
     out[0] = '\0';
@@ -249,8 +248,8 @@ TEST_CASE(a_window_without_a_quantity_leaves_its_cells_empty)
 
 TEST_CASE(the_fullest_servo_file_reads_back_whole)
 {
-    /* Three groups of a sensor map: 13 + 9 + 2 + 1 = 25 columns, the most
-     * the reader takes. */
+    /* Three groups of a sensor map: 13 + 9 + 2 + 3 = 27 columns, the
+     * fullest file the bench writes. */
     log_cols_t cols;
     memset(&cols, 0, sizeof(cols));
     cols.n = LOG_COLS_GROUPS;
@@ -273,7 +272,7 @@ TEST_CASE(the_fullest_servo_file_reads_back_whole)
     log_csv_opts_default(&opts);
     log_analysis_t a;
     CHECK_EQ(log_csv_analyse(&src, &opts, &a), LOG_OK);
-    CHECK_EQ(a.n_columns, LOG_MAX_COLUMNS);
+    CHECK_EQ(a.n_columns, 27);
     CHECK_EQ(a.ragged_rows, 0);
     CHECK_STR_EQ(a.columns[22].name, "pulse");
     CHECK_STR_EQ(a.columns[23].name, "angle");

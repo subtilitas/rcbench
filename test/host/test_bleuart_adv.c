@@ -7,7 +7,11 @@
  * 24 bytes and more; non-printable bytes; the complete name over the
  * shortened one; 9 matching devices (8 kept, strongest first); the hidden
  * count, once per address, past the remembered addresses too; the address
- * text both ways; the UUID constants against their text forms.
+ * text both ways; the UUID constants against their text forms; the
+ * advertised UUIDs a report keeps (4 of 16 bits, 2 of 128, the rest
+ * counted over) and those before a cut; a match function's choice kept
+ * at its best score, a device listed once a report matches, no function
+ * and an empty choice listing nothing; a machine's scan by its function.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -536,6 +540,221 @@ TEST_CASE(null_and_empty_input_change_nothing)
     CHECK_EQ(l.hidden, 1);
 }
 
+TEST_CASE(a_report_keeps_its_first_4_16_bit_and_2_128_bit_uuids)
+{
+    /* an incomplete list of 3 and a complete list of 2: 4 kept, over */
+    static const uint8_t ad[] = { 0x07, 0x02, 0x01, 0xFF, 0x02, 0xFF, 0x03,
+                                  0xFF, 0x05, 0x03, 0x04, 0xFF, 0x05, 0xFF };
+    bleu_adv_t adv;
+    (void)bleu_adv_parse(ad, sizeof ad, &adv);
+    CHECK_EQ(adv.n16, 4u);
+    CHECK_EQ(adv.uuid16[0], 0xFF01u);
+    CHECK_EQ(adv.uuid16[1], 0xFF02u);
+    CHECK_EQ(adv.uuid16[2], 0xFF03u);
+    CHECK_EQ(adv.uuid16[3], 0xFF04u);
+    CHECK(adv.uuid_over);
+    CHECK_EQ(adv.n128, 0u);
+    /* the second list cut off: 3 kept, nothing over */
+    (void)bleu_adv_parse(ad, 8u + 4u, &adv);
+    CHECK_EQ(adv.n16, 3u);
+    CHECK(!adv.uuid_over);
+    /* three 128-bit UUIDs in two lists: the first 2 kept */
+    uint8_t big[2 + 32 + 2 + 16];
+    big[0] = 33u;
+    big[1] = 0x06u;
+    for (unsigned i = 0; i < 48u; ++i) {
+        big[2u + (i < 32u ? i : i + 2u)] = (uint8_t)(i + 1u);
+    }
+    big[34] = 17u;
+    big[35] = 0x07u;
+    (void)bleu_adv_parse(big, sizeof big, &adv);
+    CHECK_EQ(adv.n128, 2u);
+    CHECK_EQ(adv.uuid128[0][0], 1u);
+    CHECK_EQ(adv.uuid128[0][15], 16u);
+    CHECK_EQ(adv.uuid128[1][0], 17u);
+    CHECK_EQ(adv.uuid128[1][15], 32u);
+    CHECK(adv.uuid_over);
+    /* an odd byte at a 16-bit list's end is no UUID */
+    static const uint8_t odd[] = { 0x04, 0x03, 0x00, 0xFF, 0x07 };
+    (void)bleu_adv_parse(odd, sizeof odd, &adv);
+    CHECK_EQ(adv.n16, 1u);
+    CHECK_EQ(adv.uuid16[0], 0xFF00u);
+}
+
+TEST_CASE(a_cut_report_keeps_the_uuids_before_the_cut)
+{
+    /* FF00, then a 128-bit list whose length runs past the end */
+    static const uint8_t ad[] = { 0x03, 0x03, 0x00, 0xFF, 0x11, 0x07, 0x01,
+                                  0x02, 0x03 };
+    bleu_adv_t adv;
+    (void)bleu_adv_parse(ad, sizeof ad, &adv);
+    CHECK(adv.cut);
+    CHECK_EQ(adv.n16, 1u);
+    CHECK_EQ(adv.uuid16[0], 0xFF00u);
+    CHECK_EQ(adv.n128, 0u);
+}
+
+/** @brief What the test's match function saw and says. */
+typedef struct {
+    unsigned calls;       /**< reports put to it */
+    uint16_t want16;      /**< a 16-bit UUID that matches with score 1 */
+    char     want_name[8]; /**< a name prefix that matches with score 2 */
+    uint8_t  idx_name;    /**< its choice for a name */
+    uint8_t  idx_uuid;    /**< its choice for the UUID */
+    bool     bad;         /**< answer true with BLEU_MATCH_NONE */
+} fake_match_t;
+
+/**
+ * @brief The test's bleu_match_fn.
+ * @param ctx  The fake_match_t.
+ * @param addr The advertiser.
+ * @param adv  The report.
+ * @param out  The choice.
+ * @return true on a match.
+ */
+static bool fake_match(void *ctx, const bleu_addr_t *addr,
+                       const bleu_adv_t *adv, bleu_match_t *out)
+{
+    fake_match_t *f = (fake_match_t *)ctx;
+    (void)addr;
+    ++f->calls;
+    if (f->bad) {
+        out->idx = BLEU_MATCH_NONE;
+        out->score = 3u;
+        return true;
+    }
+    const size_t nl = strlen(f->want_name);
+    if (nl > 0u && strncmp(adv->name, f->want_name, nl) == 0) {
+        out->idx = f->idx_name;
+        out->score = 2u;
+        return true;
+    }
+    for (unsigned i = 0; i < adv->n16; ++i) {
+        if (adv->uuid16[i] == f->want16) {
+            out->idx = f->idx_uuid;
+            out->score = 1u;
+            return true;
+        }
+    }
+    return false;
+}
+
+TEST_CASE(a_match_function_lists_a_device_with_its_choice)
+{
+    fake_match_t f = { 0u, 0xFF00u, "M110", 1u, 4u, false };
+    bleu_list_t l;
+    bleu_list_clear(&l);
+    static const uint8_t ff00[] = { 0x03, 0x03, 0x00, 0xFF };
+    static const uint8_t name[] = { 0x05, 0x09, 'M', '1', '1', '0' };
+    static const uint8_t other[] = { 0x03, 0x03, 0x01, 0xFF };
+    const bleu_addr_t a = addr_of(0x11u);
+    /* FF00 alone: listed as choice 4, score 1 */
+    bleu_list_report_match(&l, fake_match, &f, &a, -60, ff00, sizeof ff00);
+    CHECK_EQ(l.found_n, 1u);
+    CHECK_EQ(l.found[0].match, 4u);
+    CHECK_EQ(l.found[0].score, 1u);
+    /* its scan response names it: the better score's choice */
+    bleu_list_report_match(&l, fake_match, &f, &a, -55, name, sizeof name);
+    CHECK_EQ(l.found_n, 1u);
+    CHECK_EQ(l.found[0].match, 1u);
+    CHECK_EQ(l.found[0].score, 2u);
+    CHECK_STR_EQ(l.found[0].name, "M110");
+    CHECK_EQ(l.found[0].rssi, -55);
+    /* a weaker match later keeps the better one */
+    bleu_list_report_match(&l, fake_match, &f, &a, -50, ff00, sizeof ff00);
+    CHECK_EQ(l.found[0].match, 1u);
+    CHECK_EQ(l.found[0].score, 2u);
+    /* another device: hidden once, then listed when a report matches */
+    const bleu_addr_t b = addr_of(0x22u);
+    bleu_list_report_match(&l, fake_match, &f, &b, -70, other, sizeof other);
+    bleu_list_report_match(&l, fake_match, &f, &b, -70, other, sizeof other);
+    CHECK_EQ(l.found_n, 1u);
+    CHECK_EQ(l.hidden, 1u);
+    bleu_list_report_match(&l, fake_match, &f, &b, -70, ff00, sizeof ff00);
+    CHECK_EQ(l.found_n, 2u);
+    CHECK_EQ(l.hidden, 0u);
+    CHECK_EQ(l.found[1].match, 4u);
+    CHECK_EQ(l.reports, 6u);
+    CHECK_EQ(f.calls, 6u);
+}
+
+TEST_CASE(no_function_or_an_empty_choice_lists_nothing)
+{
+    bleu_list_t l;
+    bleu_list_clear(&l);
+    const bleu_addr_t a = addr_of(0x33u);
+    static const uint8_t ff00[] = { 0x03, 0x03, 0x00, 0xFF };
+    bleu_list_report_match(&l, NULL, NULL, &a, -60, ff00, sizeof ff00);
+    CHECK_EQ(l.found_n, 0u);
+    CHECK_EQ(l.hidden, 1u);
+    fake_match_t f = { 0u, 0xFF00u, "", 0u, 0u, true };
+    bleu_list_clear(&l);
+    bleu_list_report_match(&l, fake_match, &f, &a, -60, ff00, sizeof ff00);
+    CHECK_EQ(l.found_n, 0u);
+    /* a NULL list or address: nothing, and no call */
+    f.bad = false;
+    f.want16 = 0xFF00u;
+    bleu_list_clear(&l);
+    bleu_list_report_match(NULL, fake_match, &f, &a, -60, ff00, sizeof ff00);
+    bleu_list_report_match(&l, fake_match, &f, NULL, -60, ff00, sizeof ff00);
+    CHECK_EQ(l.reports, 0u);
+    CHECK_EQ(f.calls, 1u);
+    /* the ISSC sensor listed by a function: no profile's flags */
+    f.want16 = 0x18F0u;
+    bleu_list_clear(&l);
+    bleu_list_report_match(&l, fake_match, &f, &k_cap_addr, -50, k_cap_adv,
+                           sizeof k_cap_adv);
+    CHECK_EQ(l.found_n, 1u);
+    CHECK_EQ(l.found[0].flags & (BLEU_DEV_18F0 | BLEU_DEV_ISSC), 0u);
+    bleu_list_clear(&l);
+    /* a profile-listed device carries no choice */
+    bleu_list_report(&l, &k_cap_addr, -50, k_cap_adv, sizeof k_cap_adv);
+    CHECK_EQ(l.found_n, 1u);
+    CHECK_EQ(l.found[0].match, BLEU_MATCH_NONE);
+    CHECK_EQ(l.found[0].score, 0u);
+}
+
+TEST_CASE(a_machine_with_a_match_function_scans_by_it)
+{
+    fake_match_t f = { 0u, 0xFF00u, "", 0u, 6u, false };
+    bleu_t b;
+    bleu_init(&b);
+    bleu_set_match(&b, fake_match, &f);
+    bleu_enable(&b, true, 0);
+    CHECK(bleu_scan(&b, 0));
+    bleu_act_t act;
+    while (bleu_step(&b, 0, &act)) { }
+    bleu_evt_t e;
+    memset(&e, 0, sizeof e);
+    e.kind = BLEU_EV_ADV;
+    e.addr = addr_of(0x44u);
+    e.rssi = -40;
+    e.data[0] = 0x03u;
+    e.data[1] = 0x03u;
+    e.data[2] = 0x00u;
+    e.data[3] = 0xFFu;
+    e.len = 4u;
+    (void)bleu_event(&b, &e, 5);
+    CHECK_EQ(b.list.found_n, 1u);
+    CHECK_EQ(b.list.found[0].match, 6u);
+    /* the ISSC sensor is not what the function lists */
+    e.addr = k_cap_addr;
+    memcpy(e.data, k_cap_adv, sizeof k_cap_adv);
+    e.len = (uint8_t)sizeof k_cap_adv;
+    (void)bleu_event(&b, &e, 6);
+    CHECK_EQ(b.list.found_n, 1u);
+    /* without the function, the profile's advertising again */
+    bleu_set_match(&b, NULL, &f);
+    CHECK(b.match_ctx == NULL);
+    e.addr = addr_of(0x55u);
+    (void)bleu_event(&b, &e, 7);
+    CHECK_EQ(b.list.found_n, 2u);
+    CHECK_EQ(f.calls, 2u);
+    bleu_set_match(NULL, fake_match, &f);
+    bleu_init(&b);
+    CHECK(b.match_fn == NULL);
+}
+
 int main(void)
 {
     RUN(the_uuids_are_the_isscs_text_forms_least_significant_byte_first);
@@ -557,5 +776,10 @@ int main(void)
     RUN(past_the_remembered_addresses_every_other_report_counts);
     RUN(the_address_text_goes_both_ways);
     RUN(null_and_empty_input_change_nothing);
+    RUN(a_report_keeps_its_first_4_16_bit_and_2_128_bit_uuids);
+    RUN(a_cut_report_keeps_the_uuids_before_the_cut);
+    RUN(a_match_function_lists_a_device_with_its_choice);
+    RUN(no_function_or_an_empty_choice_lists_nothing);
+    RUN(a_machine_with_a_match_function_scans_by_it);
     return test_summary("bleuart_adv");
 }

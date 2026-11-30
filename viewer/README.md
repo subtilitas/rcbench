@@ -46,7 +46,7 @@ The tables of that list are not copied by hand. `tools/gen_log_presets.py`
 reads them from the C sources and writes `src/gen/tables.ts`: the presets
 and header signatures, the run names' prefixes, the time and counter
 names, the units after a space, the time units, the column groups, the
-reader's ceilings (26 columns, 1,024 bytes a row, 28 bytes a name, 12 a
+reader's ceilings (32 columns, 1,024 bytes a row, 28 bytes a name, 12 a
 unit), the gap rule, the kind texts, marker words and RUDDER AUTO's tab
 names of `ui_text.def`, and the 4 file colours of a comparison from the
 panel's themes (`ui_theme.c`). `--check` fails when the file differs; CI
@@ -83,9 +83,19 @@ A LIMIT RUN and a RUDDER AUTO file are drawn as on the panel's graph
 
 A file of firmware 0.23.17, without the `kind` column, has its rows told
 apart by `write`: `S`, `V` or a count. The tabs SEARCH and STEPS switch a
-RUDDER AUTO file's picture. A SERVO run has X AXIS: TIME, or PULSE, where
-each row takes the direction of the pulse's last change; the rising rows
-are drawn as the file's line and the falling rows 1px wide and dimmed.
+RUDDER AUTO file's picture. A SERVO run has X AXIS: TIME, or PULSE, the
+panel's SERVO_PULSE view (`shared/logfile/log_sweep.c`, written again in
+`src/plot/sweep.ts`). A row's direction is the sign of the step in
+`pulse` from the row before it with a number; a step of 0 keeps it, and
+the rows before the first move take the first move's direction. The
+rising rows are drawn as the file's line, the falling rows 1px wide and
+dimmed. A reversal's row joins from the last row drawn of either
+direction (LOG_ROW_TURN, `log_link_step()`), so the two directions meet at
+the turn and no line runs back across the plot. A sweep that repeats
+shows its period in the summary, `PERIOD 2.00s`: the mean of the top-to-
+top and bottom-to-bottom times that agree within 10% of their median,
+from 2 periods (4 reversals) on, with every end within 2% of the pulse's
+span.
 
 ## Comparing up to 4 files
 
@@ -127,11 +137,16 @@ named in a note and left out. As on the panel (3.11.2 of the plan):
   figure a file cannot give is `--`. The table judges nothing.
 
 The figures are the panel's (`shared/logfile/log_fig.c` and
-`log_fig_kinds.c`, written again in `src/figures/`): row values as 32-bit
-floats, sums as doubles, each figure's rows, bins of 10us over the matched
-range, the noise about a 5-row moving mean, the reversal peak within 0.2s,
-a least-squares line, the steps of an AUTOMATIC TEST matched by `test`
-and set voltage within 0.05V. `test/figures/log_fig.json` is the host
+`log_fig_read.c`, `log_fig_kinds.c`, written again in `src/figures/`):
+row values as 32-bit floats, sums as doubles, each column read in the
+figure's unit (`A` from `mA` and `uA`, `V` from `mV` and `kV`, `us` from
+`ms`, `ms` from `s` and `us`, `°` from `deg`; a column in another unit or
+in mixed units is left out), each figure's rows, bins of 10us over the matched range, the noise
+about a 5-row moving mean, the reversal peak within 0.2s, the sweep's
+period as the graph shows it, a least-squares line, the steps of an
+AUTOMATIC TEST matched by `test` and set voltage within 50mV in whole
+millivolts. A time column that steps back gives no period and no
+reversal peak. `test/figures/log_fig.json` is the host
 suite's output (`test_log_fig`) for 6 fixtures; `test/figures.test.ts`
 compares every figure to 5 significant digits and fails when the host
 suite's own copy of the JSON differs from the viewer's. The table's code
@@ -155,7 +170,9 @@ is loaded when TABLE is first shown.
 The graph:
 
 - Each lane has its own scale over the whole run: its minimum and maximum
-  padded 6% each way, never across zero; a constant column 1 each way.
+  padded 6% each way, never across zero; a constant column 1 each way,
+  or the floats next to its value where 1 is below the float spacing
+  (above 2^24, 16,777,216).
   This is the scale of the panel's graph (`log_graph_time.c`).
 - Rows stand at their time. A step in time longer than the larger of 3
   median intervals and 0.5s, both in whole milliseconds, breaks every trace
@@ -167,7 +184,8 @@ The graph:
   stands on a row of file 1; each other file shows its row nearest the
   cursor's x.
 - The zoom stops at 8 rows (7 median intervals of file 1, in time or in
-  x) and at the whole range.
+  x; the median taken over the intervals above 0, so rows of equal time
+  do not count) and at the whole range.
 - SAVE PNG writes the graph as it stands, 1280px wide, on the page's theme:
   the summary and a line a file above it (number, line sample, name,
   file), then the lanes with 132px each. One file: `LIMIT003.png`; more:
@@ -202,8 +220,8 @@ npm run e2e         # browser tests at 1280px in English, 360px in German
 npm run dev         # http://localhost:5173/rcbench/logs/
 ```
 
-The page has no runtime dependency. The build measures 70.3kB at the first
-load and 87.7kB in all; 17.4kB of it, TABLE and the figures, loads when
+The page has no runtime dependency. The build measures 72.3kB at the first
+load and 91.0kB in all; 18.8kB of it, TABLE and the figures, loads when
 TABLE is first shown.
 
 ## Language
@@ -218,7 +236,9 @@ stores nothing.
   (the panel 60,000); a longer file shows its first 1,000,000 rows and says
   so. A run of 200,000 rows and 16 columns (16.7MB) reads in 2.7s in
   Node.js 24 on the development machine; a browser's time is not measured.
-- A file of more than 26 columns is refused, as on the panel.
+- A file of more than 32 columns is refused, as on the panel. The `event`
+  column of a MOTOR, SERVO or SUPPL file is read as a text column and not
+  drawn: the viewer has no event lines.
 - The page reads while the browser waits: a large file holds the page until
   it is read.
 - A time run's strips and step lines (phase, CC, model, AUTOMATIC TEST

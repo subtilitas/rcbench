@@ -255,6 +255,18 @@ export function analyse(text: string, opts: Options = {}): { err: Err; an: Analy
   return { err: 'OK', an };
 }
 
+/** log_time_runs_back(): a time below the last finite one before it; values that are not finite are skipped. */
+export function timeRunsBack(t: ArrayLike<number>): boolean {
+  let last = NaN;
+  for (let k = 0; k < t.length; k++) {
+    const v = t[k]!;
+    if (!Number.isFinite(v)) continue;
+    if (Number.isFinite(last) && v < last) return true;
+    last = v;
+  }
+  return false;
+}
+
 /**
  * log_csv_build(): the time axis and the chosen columns as float arrays.
  * columns null takes every numeric column that is not the time axis;
@@ -344,15 +356,10 @@ export function build(text: string, a: Analysis, columns: readonly number[] | nu
     };
   });
   // A time axis that runs backwards was the wrong column: rows are numbered instead.
-  if (a.timeIndex >= 0) {
-    for (let k = 1; k < n; k++) {
-      if (data.time[k]! < data.time[k - 1]!) {
-        for (let j = 0; j < n; j++) data.time[j] = j;
-        data.timeName = '';
-        data.timeUnit = '';
-        break;
-      }
-    }
+  if (a.timeIndex >= 0 && timeRunsBack(data.time)) {
+    for (let j = 0; j < n; j++) data.time[j] = j;
+    data.timeName = '';
+    data.timeUnit = '';
   }
   if (n > 1) {
     data.durationS = data.time[n - 1]! - data.time[0]!;

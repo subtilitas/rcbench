@@ -42,6 +42,9 @@ static const mark_look_t k_look[LOG_MARK_KINDS] = {
     { TX_LOG_MK_OVER, TX_LOG_MK_OVER, UI_C_TEXT_DIM },
     { TX_LOG_MK_OVER, TX_LOG_MK_OVER, UI_C_WARN },
     { TX_LOG_MK_CLIP, TX_LOG_MK_CLIP, UI_C_DANGER },
+    /* EVENT's tag is the file's word; its colour by the word's kind
+     * (event_color()). */
+    { TX_LOG_MK_EVENT, TX_LOG_MK_EVENT, UI_C_TEXT_DIM },
 };
 
 /** @brief A PHASE strip's colour for its codes 1 to LOG_STRIP_VALUES. */
@@ -184,6 +187,30 @@ static void mark_tick(gfx_canvas_t *c, int x, int y, int kind)
     gfx_fill_rect(c, x + 6, y + 2, 2, LG_TAG_H - 4, UI_TEXT_DIM);
 }
 
+/**
+ * @brief The dim shade a SERVO run's falling direction is drawn in.
+ * @param col  The series' colour.
+ * @return the colour, halfway to the plot's background.
+ */
+static gfx_color_t fall_col(gfx_color_t col)
+{
+    return gfx_lerp(col, UI_PANEL_SUNK, 128);
+}
+
+/** @brief A legend mark: the rising direction's line, 2px. */
+static void mark_rise(gfx_canvas_t *c, int x, int y, int kind)
+{
+    (void)kind;
+    gfx_fill_rect(c, x, y + LG_TAG_H / 2 - 1, LG_TAG_W, 2, UI_TEXT);
+}
+
+/** @brief A legend mark: the falling direction's line, 1px and dim. */
+static void mark_fall(gfx_canvas_t *c, int x, int y, int kind)
+{
+    (void)kind;
+    gfx_fill_rect(c, x, y + LG_TAG_H / 2, LG_TAG_W, 1, fall_col(UI_TEXT));
+}
+
 /** @brief The markers' legend in the chip slots the series leave free, up
  *         to the tabs. */
 static void draw_legend(gfx_canvas_t *c)
@@ -200,6 +227,11 @@ static void draw_legend(gfx_canvas_t *c)
                           UI_PANEL);
     int x = box.x + 8;
     int y = box.y + 3;
+    if (s.preset == LOG_PRESET_SERVO_PULSE) {
+        legend_entry(c, box, &x, &y, TR(LOG_LEG_RISING), mark_rise, 0);
+        legend_entry(c, box, &x, &y, TR(LOG_LEG_FALLING), mark_fall, 0);
+        return;
+    }
     if (s.preset == LOG_PRESET_RUDDR_STEPS) {
         legend_entry(c, box, &x, &y, TR(LOG_LEG_OUTSIDE), mark_warn, 0);
         legend_entry(c, box, &x, &y, TR(LOG_LEG_WRITE), mark_tick, 0);
@@ -324,15 +356,15 @@ static void draw_marks(gfx_canvas_t *c, bool tags)
  * @param b     The row it goes to.
  * @param col   Its colour.
  * @param dash  The trace's dash phase, px; NULL draws it solid.
+ * @param thick Its thickness, px.
  */
 static void join(gfx_canvas_t *c, int k, int a, int b, gfx_color_t col,
-                 int *dash)
+                 int *dash, int thick)
 {
     int x0 = lg.px[a];
     int y0 = lg.py[k][a];
     const int x1 = lg.px[b];
     const int y1 = lg.py[k][b];
-    const int thick = (lg.focus == k) ? 2 : 1;
     if (dash == NULL) {
         for (int t = 0; t < thick; ++t) {
             gfx_line(c, x0, y0 + t, x1, y1 + t, col);
@@ -367,7 +399,10 @@ static void join(gfx_canvas_t *c, int k, int a, int b, gfx_color_t col,
 /**
  * @brief Series @p k's traces: each trace's rows joined in the file's
  *        order, a trace of points as points; on STEPS a point at every row,
- *        in the warning colour where it is outside the tolerance.
+ *        in the warning colour where it is outside the tolerance.  A row
+ *        that turns (LOG_ROW_TURN) is joined from the row before it in the
+ *        file.  Over a SERVO run's pulse the rising trace is 2px, 3px
+ *        focused, and the falling one 1px in the dim shade.
  * @param c  The canvas.
  * @param k  The series.
  */
@@ -375,22 +410,26 @@ static void draw_series(gfx_canvas_t *c, int k)
 {
     const gfx_color_t col = series_col(k);
     const bool dots = s.preset == LOG_PRESET_RUDDR_STEPS;
-    int prev[LOG_TRACES_MAX];
     int dash[LOG_TRACES_MAX];
     for (int t = 0; t < LOG_TRACES_MAX; ++t) {
-        prev[t] = -1;
         dash[t] = 0;
     }
+    const bool dirs = s.preset == LOG_PRESET_SERVO_PULSE;
+    const int thick = ((lg.focus == k) ? 2 : 1) + (dirs ? 1 : 0);
+    log_link_t lk;
+    log_link_start(&lk);
     for (int i = 0; i < lg.mk.rows; ++i) {
+        const int from = log_link_step(&lk, i, lg.mk.row[i],
+                                       lg.py[k][i] != PV_EMPTY);
         const int t = lg.mk.row[i] & LOG_ROW_TRACE;
-        if (t == (int)LOG_TRACE_NONE || lg.py[k][i] == PV_EMPTY) {
+        if (from < 0 || t == (int)LOG_TRACE_NONE) {
             continue;
         }
         const log_trace_t *tr = &lg.mk.trace[t];
-        if (!tr->points && prev[t] >= 0) {
-            join(c, k, prev[t], i, col, tr->dashed ? &dash[t] : NULL);
+        if (!tr->points) {
+            join(c, k, from, i, tr->falling ? fall_col(col) : col,
+                 tr->dashed ? &dash[t] : NULL, tr->falling ? 1 : thick);
         }
-        prev[t] = i;
     }
     /* The points over the lines; the measure outside the tolerance in the
      * warning colour, the goal it missed in its own. */
@@ -585,24 +624,47 @@ static int time_tag_row(tag_rows_t *tr, int tx, int tw)
 }
 
 /**
- * @brief A time mark's tag text: STEP's number, OVER's and CLIP's word.
+ * @brief An EVENT mark's colour: a STOP's and an error's the danger
+ *        colour, a gap's the warning colour, a run's plain end dim.
+ * @param m  The mark.
+ * @return the colour.
+ */
+static gfx_color_t event_color(const log_mark_t *m)
+{
+    switch (m->ev) {
+    case LOG_EVT_STOP:
+    case LOG_EVT_ERROR:
+        return UI_DANGER;
+    case LOG_EVT_CARD:
+        return UI_WARN;
+    default:
+        return ui_theme_color(k_look[LOG_MARK_EVENT].color);
+    }
+}
+
+/**
+ * @brief A time mark's tag text: STEP's number, EVENT's word as the file
+ *        has it, OVER's and CLIP's word.
  * @param m    The mark.
  * @param out  Takes the text.
  * @param n    Bytes at @p out.
  */
 static void time_tag_text(const log_mark_t *m, char *out, size_t n)
 {
+    const int k = (int)m->at;
     if (m->kind == LOG_MARK_STEP) {
         ui_fmt(out, n, m->at, 0);
+    } else if (m->kind == LOG_MARK_EVENT && k >= 0 && k < lg.mk.n_events) {
+        snprintf(out, n, "%s", lg.mk.event[k]);
     } else {
         snprintf(out, n, "%s", ui_tr(k_look[m->kind].letter));
     }
 }
 
 /**
- * @brief A time file's marks: STEP a line down the traces, OVER and CLIP a
- *        bar at the plot's top over their rows; or, drawn over the traces
- *        and the cursor, their tags in two rows under the bars.
+ * @brief A time file's marks: STEP and EVENT a line down the traces, OVER
+ *        and CLIP a bar at the plot's top over their rows; or, drawn over
+ *        the traces and the cursor, their tags in two rows under the bars.
  * @param c     The canvas.
  * @param tags  Draw the tags, else the lines and bars.
  */
@@ -611,7 +673,7 @@ static void draw_time_marks(gfx_canvas_t *c, bool tags)
     static tag_rows_t tr;
     tr.n[0] = 0;
     tr.n[1] = 0;
-    char txt[16];
+    char txt[LOG_EVENT_MAX];
     for (int m = 0; m < lg.mk.n_marks; ++m) {
         const log_mark_t *mk = &lg.mk.mark[m];
         const int last = s.win0 + s.win_n - 1;
@@ -621,16 +683,19 @@ static void draw_time_marks(gfx_canvas_t *c, bool tags)
         const float af = lg_time_colf(mk->row < s.win0 ? s.win0 : mk->row);
         const float bf = lg_time_colf(mk->row_end > last ? last
                                                          : mk->row_end);
-        if (bf < -0.5f || af > (float)PV_W - 0.5f
-            || (mk->kind == LOG_MARK_STEP && af < -0.5f)) {
+        const bool line = mk->kind == LOG_MARK_STEP
+                          || mk->kind == LOG_MARK_EVENT;
+        if (bf < -0.5f || af > (float)PV_W - 0.5f || (line && af < -0.5f)) {
             continue;   /* left or right of the plot's range of time */
         }
         const int a = PV_X + ((af < 0.0f) ? 0 : (int)lroundf(af));
         const int b = PV_X + ((bf > (float)(PV_W - 1)) ? PV_W - 1
                                                        : (int)lroundf(bf));
-        const gfx_color_t col = ui_theme_color(k_look[mk->kind].color);
+        const gfx_color_t col = (mk->kind == LOG_MARK_EVENT)
+                                    ? event_color(mk)
+                                    : ui_theme_color(k_look[mk->kind].color);
         if (!tags) {
-            if (mk->kind == LOG_MARK_STEP) {
+            if (line) {
                 gfx_vline(c, a, PV_Y, lg.plot_h, col);
             } else {
                 const int w = (b - a + 1 < 2) ? 2 : b - a + 1;
@@ -641,7 +706,7 @@ static void draw_time_marks(gfx_canvas_t *c, bool tags)
         }
         time_tag_text(mk, txt, sizeof(txt));
         const int tw = gfx_text_width(LV_FONT_FINE, txt, 1) + 6;
-        int tx = (mk->kind == LOG_MARK_STEP) ? a - tw / 2 : a;
+        int tx = line ? a - tw / 2 : a;
         tx = (tx < PV_X) ? PV_X : (tx > PV_X + PV_W - tw) ? PV_X + PV_W - tw
                                                            : tx;
         const int r = time_tag_row(&tr, tx, tw);

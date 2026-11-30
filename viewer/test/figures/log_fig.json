@@ -28,7 +28,6 @@
       "kind": "SERVO",
       "range": [1500, 1550],
       "figures": [
-        { "key": "period", "value": 1.5 },
         { "key": "mean_rise", "value": 0.259 },
         { "key": "mean_fall", "value": 0.268 },
         { "key": "peak_rise", "value": 0.4 },

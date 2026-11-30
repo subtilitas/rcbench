@@ -15,8 +15,9 @@ import type { PresetId } from '../gen/tables.ts';
 import type { Analysis } from '../reader/csv.ts';
 import { cellNum, cellOf, eachRow } from '../reader/cells.ts';
 import { fieldsFind } from '../reader/fields.ts';
+import { sweepSplit } from '../plot/sweep.ts';
 import { INFO_HEAD, type Info, emptyInfo, infoClean, infoParse, INFO_KEYS } from '../reader/info.ts';
-import { lowerAscii, timeUnitScale } from '../reader/numbers.ts';
+import { lowerAscii, parseWith, timeUnitScale } from '../reader/numbers.ts';
 
 const f32 = Math.fround;
 
@@ -71,6 +72,33 @@ function wordOf(s: string, words: readonly string[]): number {
   return k + 1;
 }
 
+/** A unit as written (a byte string) and what one of it is in the figure's unit. */
+type Units = readonly (readonly [string, number])[];
+const MU = '\u00c2\u00b5';
+const GREEK_MU = '\u00ce\u00bc';
+const AMP: Units = [['', 1], ['A', 1], ['mA', 1e-3], ['uA', 1e-6], [`${MU}A`, 1e-6], [`${GREEK_MU}A`, 1e-6]];
+const VOLT: Units = [['', 1], ['V', 1], ['mV', 1e-3], ['kV', 1e3]];
+const US: Units = [['', 1], ['us', 1], [`${MU}s`, 1], [`${GREEK_MU}s`, 1], ['ms', 1e3]];
+const MS: Units = [['', 1], ['ms', 1], ['s', 1e3], ['us', 1e-3], [`${MU}s`, 1e-3], [`${GREEK_MU}s`, 1e-3]];
+const DEG: Units = [['', 1], ['deg', 1], ['\u00c2\u00b0', 1]];
+
+/** unit_of(): a column's factor to the figure's unit; the column left out (-1) for a unit not listed or mixed units. */
+function unitOf(an: Analysis, col: number, units: Units): { col: number; k: number } {
+  if (col < 0 || col >= an.columns.length) return { col, k: 1 };
+  const c = an.columns[col]!;
+  if (!c.mixedUnits) for (const [name, k] of units) if (c.unit === name) return { col, k };
+  return { col: -1, k: 1 };
+}
+
+/** log_fig_same_set(): two set voltages name one step: 50mV or less apart, in whole millivolts. */
+export function sameSet(a: number, b: number): boolean {
+  if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 1e6 || Math.abs(b) > 1e6) return false;
+  // lroundf(): halves away from zero, of the float product.
+  const r = (v: number): number => Math.sign(v) * Math.round(Math.abs(f32(f32(v) * 1000)));
+  const mv = r(a) - r(b);
+  return mv >= -50 && mv <= 50;
+}
+
 /** log_fig_read(): the rows a file's figures use; null for another kind or no rows. */
 export function figRead(text: string, an: Analysis, kind: PresetId): FigRun | null {
   if (!figKindOk(kind) || an.rowCount <= 0) return null;
@@ -85,6 +113,15 @@ export function figRead(text: string, an: Analysis, kind: PresetId): FigRun | nu
     side: find('side', false, limit), state: find('state', false, limit), search: find('search', false, limit),
     meter: find('meter', false, atest), angleSrc: find('angle source', false, atest), info: fieldsFind(an, INFO_HEAD, false),
   };
+  const scale = (key: 'pulse' | 'cur' | 'ang' | 'volt' | 'set' | 'travel' | 'travelAng' | 'freeA' | 'endUs', units: Units): number => {
+    const u = unitOf(an, c[key], units);
+    c[key] = u.col;
+    return u.k;
+  };
+  const k = {
+    pulse: scale('pulse', US), cur: scale('cur', AMP), ang: scale('ang', DEG), volt: scale('volt', VOLT), set: scale('set', VOLT),
+    travel: scale('travel', MS), travelAng: scale('travelAng', MS), freeA: scale('freeA', AMP), endUs: scale('endUs', US),
+  };
   const run: FigRun = {
     kind, rows: [], cut: false, hasAngle: c.ang >= 0, hasTime: !limit && an.timeIndex >= 0, hasInfo: false, info: emptyInfo(),
   };
@@ -95,6 +132,12 @@ export function figRead(text: string, an: Analysis, kind: PresetId): FigRun | nu
   let meter = '';
   let angle = '';
   const num = (cells: string[], col: number): number => cellNum(an, cellOf(cells, col));
+  /** num_d() times the unit's factor, to float: the double the C code multiplies. */
+  const scaled = (cells: string[], col: number, f: number): number => {
+    const s0 = cellOf(cells, col);
+    const v = s0 === '' ? null : parseWith(s0, an.convention);
+    return v === null ? NaN : f32(v * f);
+  };
   eachRow(text, an, (row, cells) => {
     if (row >= FIG_ROWS) {
       run.cut = true;
@@ -107,7 +150,10 @@ export function figRead(text: string, an: Analysis, kind: PresetId): FigRun | nu
     }
     let t = NaN;
     if (run.hasTime) {
-      const v = num(cells, an.timeIndex);
+      // In double until the first row's time is taken off.
+      const s0 = cellOf(cells, an.timeIndex);
+      const p0 = s0 === '' ? null : parseWith(s0, an.convention);
+      const v = p0 === null ? NaN : p0;
       if (Number.isFinite(v)) {
         if (!t0Set) {
           t0 = v * tScale;
@@ -123,9 +169,9 @@ export function figRead(text: string, an: Analysis, kind: PresetId): FigRun | nu
     if (meter === '' && cellOf(cells, c.meter) !== '') meter = infoClean(cellOf(cells, c.meter), INFO_KEYS.meter);
     if (angle === '' && cellOf(cells, c.angleSrc) !== '') angle = infoClean(cellOf(cells, c.angleSrc), INFO_KEYS.angle);
     run.rows.push({
-      t, pulse: num(cells, c.pulse), cur: num(cells, c.cur), ang: num(cells, c.ang), volt: num(cells, c.volt),
-      set: num(cells, c.set), travel: num(cells, c.travel), travelAng: num(cells, c.travelAng), freeA: num(cells, c.freeA),
-      endUs: num(cells, c.endUs), step: Number.isFinite(step) && step >= 1 && step < 32767 ? Math.trunc(step) : 0,
+      t, pulse: scaled(cells, c.pulse, k.pulse), cur: scaled(cells, c.cur, k.cur), ang: scaled(cells, c.ang, k.ang),
+      volt: scaled(cells, c.volt, k.volt), set: scaled(cells, c.set, k.set), travel: scaled(cells, c.travel, k.travel),
+      travelAng: scaled(cells, c.travelAng, k.travelAng), freeA: scaled(cells, c.freeA, k.freeA), endUs: scaled(cells, c.endUs, k.endUs), step: Number.isFinite(step) && step >= 1 && step < 32767 ? Math.trunc(step) : 0,
       search: Number.isFinite(search) && search >= 1 && search < 255 ? Math.trunc(search) : 0,
       phase: wordOf(cellOf(cells, c.phase), ['SET', 'SETTLE', 'IDLE', 'MOVE', 'HOLD']),
       state: wordOf(cellOf(cells, c.state), ['BASE', 'FREE', 'BOUND']), side: wordOf(cellOf(cells, c.side), ['LOW', 'HIGH']),
@@ -133,6 +179,18 @@ export function figRead(text: string, an: Analysis, kind: PresetId): FigRun | nu
     });
     return true;
   });
+  // A time column that steps back is no time axis (log_time_runs_back()).
+  if (run.hasTime) {
+    let last = NaN;
+    for (const o of run.rows) {
+      if (!Number.isFinite(o.t)) continue;
+      if (Number.isFinite(last) && o.t < last) {
+        run.hasTime = false;
+        break;
+      }
+      last = o.t;
+    }
+  }
   if (run.info.meter === '') run.info.meter = meter;
   if (run.info.angle === '') run.info.angle = angle;
   if (limit) segsLimit(run);
@@ -236,13 +294,19 @@ function stat(s: Sel, v: Val, peak: boolean): number | null {
 
 /** bins_of(): BIN_US wide, at most BINS. */
 function binsOf(lo: number, hi: number): { w: number; n: number } {
-  const span = f32(hi - lo);
-  const b = { w: BIN_US, n: Math.floor(f32(span / BIN_US)) + 1 };
-  if (b.n > BINS) {
-    b.w = f32(span / (BINS - 1));
-    b.n = BINS;
-  }
-  return b;
+  // In double, held below BINS before it becomes a count.
+  const q = (hi - lo) / BIN_US;
+  if (q >= 0 && q < BINS - 1) return { w: BIN_US, n: Math.floor(q) + 1 };
+  const w = (hi - lo) / (BINS - 1);
+  return { w: w > 0 && w < 3e38 ? f32(w) : Infinity, n: BINS };
+}
+
+/** bin_of(): the bin of pulse x, held to 0 to n - 1; a quotient that is no number takes bin 0. */
+function binOf(x: number, lo: number, b: { w: number; n: number }): number {
+  const q = (x - lo) / b.w;
+  if (!(q >= 0)) return 0;
+  if (q >= b.n - 1) return b.n - 1;
+  return Math.trunc(q);
 }
 
 function binFill(s: Sel, v: Val, b: { w: number; n: number }): { sum: Float64Array; cnt: Int32Array } {
@@ -251,8 +315,7 @@ function binFill(s: Sel, v: Val, b: { w: number; n: number }): { sum: Float64Arr
   s.run.rows.forEach((o, i) => {
     const x = o[v];
     if (!picked(s, i) || !Number.isFinite(x)) return;
-    let j = Math.floor(f32(f32(o.pulse - s.lo) / b.w));
-    j = j < 0 ? 0 : j >= b.n ? b.n - 1 : j;
+    const j = binOf(o.pulse, s.lo, b);
     sum[j]! += x;
     cnt[j]!++;
   });
@@ -383,31 +446,36 @@ function boundOf(r: FigRun, side: number): number {
   return r.rows.findIndex((o) => o.side === side && o.search === s0 && o.state === ST.BOUND && Number.isFinite(o.pulse));
 }
 
-/** A SERVO run's reversal peak (peak) or period. */
-function reversals(r: FigRun, peak: boolean): number | null {
+/** sweep_period(): the period the graph shows over the pulse (log_sweep.c), so the table and the summary agree. */
+function sweepPeriod(r: FigRun): number | null {
+  if (!r.hasTime || r.rows.length <= 0) return null;
+  const sw = sweepSplit(r.rows.map((o) => o.pulse), r.rows.map((o) => o.t), r.rows.length, null);
+  return sw.periodic ? sw.periodS : null;
+}
+
+/** reversal_peak(): the mean over the reversals of the largest current within REVERSAL_S after each; a reversal with none is left out. */
+function reversalPeak(r: FigRun): number | null {
   if (!r.hasTime) return null;
-  let first = NaN;
-  let last = NaN;
-  let n = 0;
+  let peaks = 0;
   let sum = 0;
   const rows = r.rows;
   for (let i = 1; i < rows.length; i++) {
     const o = rows[i]!;
     if (rows[i - 1]!.dir === DIR.NONE || o.dir === rows[i - 1]!.dir || !Number.isFinite(o.t)) continue;
-    first = n === 0 ? o.t : first;
-    last = o.t;
-    n++;
     let best = NaN;
-    const until = f32(o.t + REVERSAL_S);
-    for (let k = i; k < rows.length && Number.isFinite(rows[k]!.t) && rows[k]!.t < until; k++) {
+    for (let k = i; k < rows.length; k++) {
+      const tk = rows[k]!.t;
+      if (!Number.isFinite(tk)) continue;
+      if (tk >= o.t + REVERSAL_S) break;
       const c = rows[k]!.cur;
       best = Number.isFinite(c) && !(c <= best) ? c : best;
     }
-    sum += Number.isFinite(best) ? best : 0;
+    if (Number.isFinite(best)) {
+      sum += best;
+      peaks++;
+    }
   }
-  if (peak) return n === 0 ? null : f32(sum / n);
-  if (n < 2) return null;
-  return f32(f32(2 * f32(last - first)) / (n - 1));
+  return peaks === 0 ? null : f32(sum / peaks);
 }
 
 interface Moves { moves: number; timed: number; travel: number; longest: number; angled: number; angleMs: number; sped: number; speed: number }
@@ -459,8 +527,7 @@ function movesOf(r: FigRun, step: number): Moves {
 
 /** An AUTOMATIC TEST step: its `test` word and its set voltage; within 0.05V matches. */
 export interface StepKey { test: number; set: number }
-const VOLT_MATCH = f32(0.05);
-export const sameStep = (a: StepKey, b: StepKey): boolean => a.test === b.test && Math.abs(f32(a.set - b.set)) <= VOLT_MATCH;
+export const sameStep = (a: StepKey, b: StepKey): boolean => a.test === b.test && sameSet(a.set, b.set);
 
 /** step_of(): the step number of the first row of the key's test and voltage; 0 for none. */
 function stepOf(r: FigRun, key: StepKey | null): number {
@@ -523,7 +590,8 @@ export function figValue(run: FigRun, id: FigId, step: StepKey | null, lo: numbe
       return Number.isFinite(v) ? v : null;
     }
     case 'reversal': case 'period':
-      return limit ? null : reversals(run, id === 'reversal');
+      if (limit) return null;
+      return id === 'reversal' ? reversalPeak(run) : sweepPeriod(run);
     default: break;
   }
   if (!(lo <= hi)) return null;
@@ -544,7 +612,7 @@ export function figValue(run: FigRun, id: FigId, step: StepKey | null, lo: numbe
     case 'center': {
       const l = line(s);
       if (l === null) return null;
-      const v = f32(l.a + l.g * (limit ? run.rows[0]!.pulse : f32(f32(lo + hi) / 2)));
+      const v = f32(l.a + l.g * (limit ? run.rows[0]!.pulse : (lo + hi) / 2));
       return Number.isFinite(v) ? v : null;
     }
     case 'dev_max': case 'dev_rms': case 'dev_max_pct': case 'dev_rms_pct':

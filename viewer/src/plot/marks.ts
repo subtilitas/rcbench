@@ -23,6 +23,8 @@ export const MARKS_ROWS = 2048;
 export const TRACE_NONE = 0x0f;
 export const ROW_WARN = 0x10;
 export const ROW_TICK = 0x20;
+/** A SERVO run's row that reverses: joined from the last row drawn of any trace (log_sweep.c). */
+export const ROW_TURN = 0x40;
 
 export type MarkKind = 'CENTER' | 'BOUND' | 'END' | 'LAST' | 'FREE' | 'THRESHOLD';
 export type Side = 0 | 1 | 2;

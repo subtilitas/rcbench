@@ -390,6 +390,17 @@ SERVO_STORE_CALLS = {
                          "hitec_files.c:io_size", "hitec_files.c:io_read"),
 }
 
+# prnb_io_t (shared/prnfiles/prn_bundle_apply.c), the card of the printer
+# files fetch on the prnfetch task (panel_prnfetch.c): prnb_recover() asks
+# what the card holds and undoes a cut, write_one() writes `<id>.NEW`,
+# renames it and removes it after a failed step.
+PRNB_CALLS = {
+    "prnb_recover": ("panel_prnfetch.c:io_card", "panel_prnfetch.c:io_rename",
+                     "panel_prnfetch.c:io_remove"),
+    "write_one": ("panel_prnfetch.c:io_write", "panel_prnfetch.c:io_rename",
+                  "panel_prnfetch.c:io_remove"),
+}
+
 # The Bluetooth LE host task, nimble_host: NimBLE's event loop runs every
 # piece of the host as an event through a pointer (ble_npl_event_run(),
 # inlined into nimble_port_run()), and a scan's reports reach the panel's
@@ -921,6 +932,8 @@ def main() -> int:
                                 FAULT_CALLS),
                                ("SERVO_STORE_CALLS", "shared/logfile",
                                 SERVO_STORE_CALLS),
+                               ("PRNB_CALLS", "shared/prnfiles",
+                                PRNB_CALLS),
                                ("NIMBLE_CALLS", "NimBLE",
                                 NIMBLE_CALLS if by_name.get("ble_host_task")
                                 else {})):

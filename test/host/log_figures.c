@@ -131,7 +131,7 @@ static const char *const k_err[] = {
 /** @brief The names of the presets, as the viewer names them. */
 static const char *const k_preset[LOG_PRESET_COUNT] = {
     "NONE", "LIMIT", "RUDDR_SEARCH", "RUDDR_STEPS", "ATEST", "SERVO",
-    "MOTOR", "SUPPL",
+    "MOTOR", "SUPPL", "SERVO_PULSE",
 };
 
 /**
@@ -312,18 +312,26 @@ static int put_dir(FILE *out, const char *dir, bool *first)
         fprintf(stderr, "log_figures: cannot open %s\n", dir);
         return 1;
     }
-    char *names[MAX_FILES];
+    char *names[MAX_FILES] = { NULL };
     int n = 0;
     const struct dirent *e;
     while ((e = readdir(d)) != NULL) {
         const size_t len = strlen(e->d_name);
         if (len > 4u && strcasecmp(e->d_name + len - 4u, ".csv") == 0
             && n < MAX_FILES) {
-            names[n++] = strdup(e->d_name);
+            char *name = strdup(e->d_name);
+            if (name == NULL) {
+                closedir(d);
+                for (int i = 0; i < n; ++i) {
+                    free(names[i]);
+                }
+                return 1;
+            }
+            names[n++] = name;
         }
     }
     closedir(d);
-    qsort(names, (size_t)n, sizeof(names[0]), cmp_name);
+    qsort((void *)names, (size_t)n, sizeof(names[0]), cmp_name);
     int rc = 0;
     for (int i = 0; i < n; ++i) {
         char path[512];
@@ -374,7 +382,8 @@ int main(int argc, char **argv)
         char *old = (char *)malloc(len + 1u);
         const size_t got = (f != NULL && old != NULL)
                                ? fread(old, 1, len + 1u, f) : 0u;
-        rc = (got != len || memcmp(old, text, len) != 0) ? 1 : 0;
+        rc = (old == NULL || text == NULL || got != len
+              || memcmp(old, text, len) != 0) ? 1 : 0;
         if (rc != 0) {
             fprintf(stderr, "%s differs from the C reader's figures; run "
                     "log_figures --write %s", argv[2], argv[2]);

@@ -12,7 +12,8 @@ import { fieldsFind } from './reader/fields.ts';
 import { INFO_HEAD, INFO_KEYS, type Info, emptyInfo, infoClean, infoParse } from './reader/info.ts';
 import { ieq } from './reader/numbers.ts';
 import { presetGet, presetMatch, presetPicks } from './reader/presets.ts';
-import { type Mark, type MarkSet, TRACE_NONE, marksRead, traceOf } from './plot/marks.ts';
+import { type Mark, type MarkSet, ROW_TICK, ROW_WARN, TRACE_NONE, marksRead, traceOf } from './plot/marks.ts';
+import { type Sweep, sweepSplit } from './plot/sweep.ts';
 import { type Window, WindowCache, gapMs, stats, windowRows } from './plot/view.ts';
 
 /** The most rows the viewer reads of one file. */
@@ -26,12 +27,14 @@ export interface Run {
   name: string; text: string; an: Analysis; data: Data; preset: PresetId; picks: number;
   marks: Partial<Record<PresetId, MarkSet>>; info: Info; hasInfo: boolean;
   setV: number; threshold: number; visible: boolean;
+  /** A SERVO run's direction split and period over its pulse (log_sweep.c); null for another kind. */
+  sweep: Sweep | null;
   /** The time window's traces, gaps and statistics, kept while only the cursor moves. */
   cache: WindowCache;
 }
 
 /** The kind two files must share to be compared: RUDDER AUTO's two presets are one kind. */
-export const kindOf = (p: PresetId): string => (p.startsWith('RUDDR') ? 'RUDDR' : p);
+export const kindOf = (p: PresetId): string => (p.startsWith('RUDDR') ? 'RUDDR' : p === 'SERVO_PULSE' ? 'SERVO' : p);
 
 /** A file's first `set (V)`, NaN without one. */
 function firstSet(text: string, an: Analysis): number {
@@ -83,13 +86,24 @@ export function readRun(name: string, text: string): { err: Err; run: Run | null
   const marks: Partial<Record<PresetId, MarkSet>> = {};
   const ids: PresetId[] = preset === 'LIMIT' ? ['LIMIT'] : preset.startsWith('RUDDR') ? ['RUDDR_SEARCH', 'RUDDR_STEPS'] : [];
   for (const id of ids) marks[id] = marksRead(text, an, id);
+  let sweep: Sweep | null = null;
+  if (preset === 'SERVO') {
+    // SERVO_PULSE: the rising rows trace 0, the falling ones trace 1, each reversal's row a turn.
+    const pi = data.fields.findIndex((f) => ieq(f.name, 'pulse'));
+    const row = new Uint8Array(data.count).fill(TRACE_NONE);
+    if (pi >= 0) sweep = sweepSplit(data.values[pi]!, data.timeName !== '' ? data.time : null, data.count, row);
+    marks.SERVO_PULSE = {
+      rows: data.count, cut: false, row, marks: [], dropped: 0,
+      traces: [{ search: 0, side: 0, dashed: false, points: false }, { search: 0, side: 0, dashed: false, points: false }],
+    };
+  }
   const info = readInfo(text, an, preset);
   return {
     err: 'OK',
     run: {
       name, text, an, data, preset, picks: picks.filter((c) => an.columns[c]!.numeric && c !== an.timeIndex).length,
       marks, info: info.info, hasInfo: info.ok, setV: firstSet(text, an),
-      threshold: gapMs(data), visible: true, cache: new WindowCache(),
+      threshold: gapMs(data), visible: true, cache: new WindowCache(), sweep,
     },
   };
 }
@@ -113,13 +127,13 @@ export function differs(ref: Run, r: Run): ('METER' | 'ANGLE' | 'VOLT')[] {
   return out;
 }
 
-/** How the files are drawn: the view preset (a RUDDER AUTO tab) and a SERVO file's x axis. */
-export interface ViewMode { preset: PresetId; pulse: boolean }
+/** How the files are drawn: the view preset (a RUDDER AUTO tab; SERVO_PULSE for a SERVO file's X AXIS PULSE). */
+export interface ViewMode { preset: PresetId }
 
 /** The view preset is an XY plot over its x column. */
 export const isXY = (m: ViewMode): boolean => presetGet(m.preset)?.plot === 'XY';
-/** A SERVO file's x axis may be the pulse (X AXIS). */
-export const canPulse = (p: PresetId): boolean => p === 'SERVO';
+/** A SERVO file's x axis may be the pulse (X AXIS): the SERVO_PULSE preset. */
+export const canPulse = (p: PresetId): boolean => p === 'SERVO' || p === 'SERVO_PULSE';
 
 /** A field of a run by its name, case folded; -1 without. */
 export const fieldOf = (r: Run, name: string): number => r.data.fields.findIndex((f) => ieq(f.name, name));
@@ -134,13 +148,16 @@ export const laneField = (r: Run, lane: { name: string; unit: string }): number 
 
 /** The x column's name of a view, '' for time. */
 export function xName(m: ViewMode): string {
-  if (isXY(m)) return presetGet(m.preset)!.x;
-  return m.pulse ? 'pulse' : '';
+  return isXY(m) ? presetGet(m.preset)!.x : '';
 }
 
 /** One run's rows as a view draws them: x of each row, its trace (TRACE_NONE: not drawn), the traces' looks. */
 export interface Layout {
-  x: Float32Array; trace: Uint8Array; traces: { dashed: boolean; points: boolean; thin: boolean; breaks: boolean }[];
+  x: Float32Array; trace: Uint8Array;
+  /** An XY view's row bits (trace, ROW_WARN, ROW_TICK, ROW_TURN) that log_link_step() joins rows by; null on a time view. */
+  bits: Uint8Array | null;
+  /** Each trace: dashed (LIMIT's later searches), points (RUDDER AUTO's verifies), thin (a SERVO run's falling rows). */
+  traces: { dashed: boolean; points: boolean; thin: boolean }[];
   marks: Mark[]; warn: Uint8Array | null; tick: Uint8Array | null; time: boolean;
 }
 
@@ -152,41 +169,28 @@ export function layoutOf(r: Run, m: ViewMode): Layout {
   const n = r.data.count;
   const trace = new Uint8Array(n);
   if (isXY(m)) {
+    // SERVO_PULSE is a SERVO file's view: its marks are read with the file.
     const mk = r.marks[m.preset];
     const xi = fieldOf(r, presetGet(m.preset)!.x);
     const x = xi >= 0 ? r.data.values[xi]! : new Float32Array(n).fill(NaN);
+    const bits = new Uint8Array(n);
     const warn = new Uint8Array(n);
     const tick = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
-      const t = mk !== undefined ? traceOf(mk, i) : TRACE_NONE;
       // A row whose x cell is empty is in no trace; the build repeats the cell before it.
-      trace[i] = t;
-      const raw = mk !== undefined && i < mk.row.length ? mk.row[i]! : 0;
-      warn[i] = raw & 0x10 ? 1 : 0;
-      tick[i] = raw & 0x20 ? 1 : 0;
+      trace[i] = mk !== undefined ? traceOf(mk, i) : TRACE_NONE;
+      bits[i] = mk !== undefined && i < mk.row.length ? mk.row[i]! : TRACE_NONE;
+      warn[i] = bits[i]! & ROW_WARN ? 1 : 0;
+      tick[i] = bits[i]! & ROW_TICK ? 1 : 0;
     }
+    const pulse = m.preset === 'SERVO_PULSE';
     return {
-      x, trace, traces: (mk?.traces ?? []).map((t) => ({ dashed: t.dashed, points: t.points, thin: false, breaks: false })),
+      x, trace, bits,
+      traces: (mk?.traces ?? []).map((t, k) => ({ dashed: t.dashed, points: t.points, thin: pulse && k === FALL })),
       marks: mk?.marks ?? [], warn, tick, time: false,
     };
   }
-  if (m.pulse && canPulse(r.preset)) {
-    const xi = fieldOf(r, 'pulse');
-    const x = xi >= 0 ? r.data.values[xi]! : new Float32Array(n).fill(NaN);
-    // segs_servo(): a row takes the direction of the last change of the pulse; rows before the first change are in none.
-    let dir = -1;
-    let last = NaN;
-    for (let i = 0; i < n; i++) {
-      const p = x[i]!;
-      if (Number.isFinite(p)) {
-        if (Number.isFinite(last) && p !== last) dir = p > last ? RISE : FALL;
-        last = p;
-      }
-      trace[i] = dir < 0 ? TRACE_NONE : dir;
-    }
-    return { x, trace, traces: [{ dashed: false, points: false, thin: false, breaks: true }, { dashed: false, points: false, thin: true, breaks: true }], marks: [], warn: null, tick: null, time: false };
-  }
-  return { x: r.data.time, trace, traces: [{ dashed: false, points: false, thin: false, breaks: false }], marks: [], warn: null, tick: null, time: true };
+  return { x: r.data.time, trace, bits: null, traces: [{ dashed: false, points: false, thin: false }], marks: [], warn: null, tick: null, time: true };
 }
 
 /** The x range of a layout's drawn rows; null without one. */

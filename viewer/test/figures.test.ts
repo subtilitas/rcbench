@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { analyse } from '../src/reader/csv.ts';
 import { byteString } from '../src/reader/bytes.ts';
 import type { PresetId } from '../src/gen/tables.ts';
-import { type FigRun, figMatched, figRead, figRange, figValue } from '../src/figures/fig.ts';
+import { type FigRun, figMatched, figRead, figRange, figValue, sameSet } from '../src/figures/fig.ts';
 import { figFormat, figFormatDiff, figTable, fixed } from '../src/figures/table.ts';
 
 const HERE = fileURLToPath(new URL('./figures/', import.meta.url));
@@ -153,4 +153,40 @@ test('values and differences are written with their units and no space', () => {
   assert.equal(fixed(-2.5, 0), '-2');
   assert.equal(fixed(0.125, 2), '0.12');
   assert.equal(fixed(1.005, 2), (1.005).toFixed(2));
+});
+
+test('a column in another unit is read in the figure\'s unit; an unknown unit is left out (log_fig_read.c)', () => {
+  const base = byteString(readFileSync(`${HERE}limit-two-sides.csv`));
+  const a = loadText(base, 'LIMIT');
+  // current in mA: every current figure as in A.
+  const ma = base.replace('current (A)', 'current (mA)').split('\n').map((line, i) => {
+    if (i === 0 || line === '') return line;
+    const c = line.split(';');
+    c[4] = (Number(c[4]) * 1000).toFixed(0);
+    return c.join(';');
+  }).join('\n');
+  const b = loadText(ma, 'LIMIT');
+  const [lo, hi] = figRange(a)!;
+  for (const id of ['mean_cur', 'peak_cur', 'noise'] as const) {
+    close(figValue(b, id, null, lo, hi), figValue(a, id, null, lo, hi), id);
+  }
+  // A current in a unit no figure knows (W) gives no current figure.
+  const w = loadText(base.replace('current (A)', 'current (W)'), 'LIMIT');
+  assert.equal(figValue(w, 'peak_cur', null, lo, hi), null);
+});
+
+test('set voltages 50mV apart are one step, 51mV apart two (log_fig_same_set)', () => {
+  assert.equal(sameSet(6.0, 6.05), true);
+  assert.equal(sameSet(6.0, 6.051), false);
+  assert.equal(sameSet(4.8, 4.75), true);
+  assert.equal(sameSet(NaN, 4.8), false);
+  assert.equal(sameSet(2e6, 2e6), false);
+});
+
+test('a time column that steps back gives no period and no reversal peak', () => {
+  const base = byteString(readFileSync(`${HERE}sweep-triangle.csv`));
+  const back = base.replace('\n0.60;', '\n0.20;');
+  const r = loadText(back, 'SERVO');
+  assert.equal(r.hasTime, false);
+  assert.equal(figValue(r, 'reversal', null, 1500, 1550), null);
 });
