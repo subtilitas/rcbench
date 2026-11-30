@@ -3948,7 +3948,7 @@ replaces the chips and the plot with the run's figures
   in the warning colour.
 - The figures read each column in the unit its header names: current in
   A, mA or uA, voltage in V, mV or kV, a pulse in us or ms, a travel time
-  in ms, s or us, an angle in deg or °; a column without a unit is read
+  in s, us or ms, an angle in deg or °; a column without a unit is read
   in A, V, us, ms or °. A column in any other unit, or one whose cells
   carry more than one unit, gives no figure: its lines are `--`.
 - LIMIT and SERVO figures use the matched range, the pulses every file

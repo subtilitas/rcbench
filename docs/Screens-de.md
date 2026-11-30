@@ -4281,7 +4281,7 @@ TABELLE ersetzt Chips und Grafik durch die Kennzahlen des Laufs
   steht in der Warnfarbe.
 - Die Kennzahlen lesen jede Spalte in der Einheit ihres Kopfs: Strom in
   A, mA oder uA, Spannung in V, mV oder kV, einen Puls in us oder ms, eine
-  Laufzeit in ms, s oder us, einen Winkel in deg oder °; eine Spalte ohne
+  Laufzeit in s, us oder ms, einen Winkel in deg oder °; eine Spalte ohne
   Einheit gilt in A, V, us, ms oder °. Eine Spalte in einer anderen
   Einheit oder mit mehr als einer Einheit in ihren Zellen liefert keine
   Kennzahl: ihre Zeilen sind `--`.
