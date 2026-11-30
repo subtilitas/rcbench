@@ -1083,6 +1083,37 @@ TEST_CASE(a_press_held_across_a_tab_change_is_cancelled)
     send_id(TOUCH_EVENT_UP, 1, PLOT_X1 - 2, LV_PV_CY);
 }
 
+/* A finger held on a chip or on QUANTITY while a second finger switches to
+ * TABLE and back presses nothing when it lifts. */
+TEST_CASE(a_press_held_across_graph_and_table_is_cancelled)
+{
+    make_card();
+    open_name("LIMIT001.CSV");
+    open_panel();
+    REQUIRE(choose(1, "LIMIT002.CSV"));
+    done();
+    REQUIRE(log_table_tabs());
+    send_id(TOUCH_EVENT_DOWN, 1, LV_GR_CHIP_CX(1), LV_GR_CHIP_CY);
+    send_id(TOUCH_EVENT_DOWN, 2, LV_TT_TAB_CX(1), LV_TT_TAB_CY);
+    send_id(TOUCH_EVENT_UP, 2, LV_TT_TAB_CX(1), LV_TT_TAB_CY);
+    REQUIRE(log_table_shown());
+    send_id(TOUCH_EVENT_DOWN, 2, LV_TT_TAB_CX(0), LV_TT_TAB_CY);
+    send_id(TOUCH_EVENT_UP, 2, LV_TT_TAB_CX(0), LV_TT_TAB_CY);
+    REQUIRE(!log_table_shown());
+    send_id(TOUCH_EVENT_UP, 1, LV_GR_CHIP_CX(1), LV_GR_CHIP_CY);
+    draw();
+    CHECK(!log_compare_off(1));
+    const int qty = log_compare_quantity();
+    send_id(TOUCH_EVENT_DOWN, 1, LV_CMP_QTY_CX, LV_FOOT_CY);
+    send_id(TOUCH_EVENT_DOWN, 2, LV_TT_TAB_CX(1), LV_TT_TAB_CY);
+    send_id(TOUCH_EVENT_UP, 2, LV_TT_TAB_CX(1), LV_TT_TAB_CY);
+    send_id(TOUCH_EVENT_DOWN, 2, LV_TT_TAB_CX(0), LV_TT_TAB_CY);
+    send_id(TOUCH_EVENT_UP, 2, LV_TT_TAB_CX(0), LV_TT_TAB_CY);
+    send_id(TOUCH_EVENT_UP, 1, LV_CMP_QTY_CX, LV_FOOT_CY);
+    draw();
+    CHECK_EQ(log_compare_quantity(), qty);
+}
+
 /* Opening another file ends the comparison. */
 TEST_CASE(another_file_ends_the_comparison)
 {
@@ -1165,6 +1196,7 @@ int main(void)
     RUN(the_cursor_reads_each_file_at_its_x);
     RUN(rudder_autos_other_picture_keeps_the_comparison);
     RUN(a_press_held_across_a_tab_change_is_cancelled);
+    RUN(a_press_held_across_graph_and_table_is_cancelled);
     RUN(another_file_ends_the_comparison);
     RUN(a_steady_frame_draws_nothing);
     RUN(the_comparison_speaks_german);

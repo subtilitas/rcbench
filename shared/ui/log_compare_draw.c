@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "log_compare.h"
+#include "log_sweep.h"
 #include "ui_text.h"
 #include "ui_widgets.h"
 
@@ -262,9 +263,10 @@ static void reach(lc_end_t *end, int x, int y)
 }
 
 /**
- * @brief An XY file's lines: each trace's rows joined in the file's order,
- *        a trace of points (STEPS' verifies) and every point of STEPS as
- *        points.
+ * @brief An XY file's lines: each trace's rows joined in the file's order
+ *        by the single file's rule (log_link_step()), a row that turns
+ *        (LOG_ROW_TURN) from the row before it; a trace of points (STEPS'
+ *        verifies) and every point of STEPS as points.
  * @param c    The canvas.
  * @param f    The file.
  * @param end  Takes the rightmost point.
@@ -275,17 +277,14 @@ static void draw_xy(gfx_canvas_t *c, int f, lc_end_t *end)
     const log_data_t *d = lc_data(f);
     const log_trace_t *traces = (f == 0) ? lg.mk.trace : lc.slot[f].trace;
     const bool dots = s.preset == LOG_PRESET_RUDDR_STEPS;
-    int prev[LOG_TRACES_MAX];
-    for (int t = 0; t < LOG_TRACES_MAX; ++t) {
-        prev[t] = -1;
-    }
-    int px_prev[LOG_TRACES_MAX];
-    int py_prev[LOG_TRACES_MAX];
+    log_link_t lk;
+    log_link_start(&lk);
     for (int i = 0; i < d->count; ++i) {
         const int t = lc_trace_of(f, i);
         const float v = lc_value(f, i);
-        if (t == (int)LOG_TRACE_NONE || t >= LOG_TRACES_MAX || !isfinite(v)
-            || !isfinite(lc_x(f, i))) {
+        const bool value = isfinite(v) && isfinite(lc_x(f, i));
+        const int from = log_link_step(&lk, i, lc_row_bits(f, i), value);
+        if (t == (int)LOG_TRACE_NONE || t >= LOG_TRACES_MAX || !value) {
             continue;
         }
         const int x = lc_x_px(lc_x(f, i));
@@ -293,14 +292,12 @@ static void draw_xy(gfx_canvas_t *c, int f, lc_end_t *end)
         if (dots || traces[t].points) {
             gfx_fill_rect(c, x - LG_DOT / 2, y - LG_DOT / 2, LG_DOT, LG_DOT,
                           col);
-        } else if (prev[t] >= 0) {
-            join(c, f, px_prev[t], py_prev[t], x, y, col);
+        } else if (from >= 0) {
+            join(c, f, lc_x_px(lc_x(f, from)), lc_y_px(lc_value(f, from)), x,
+                 y, col);
         } else {
             dot(c, f, x, y, col);
         }
-        prev[t] = i;
-        px_prev[t] = x;
-        py_prev[t] = y;
         reach(end, x, y);
     }
 }

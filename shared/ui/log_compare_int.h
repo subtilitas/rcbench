@@ -257,6 +257,15 @@ log_preset_id_t lc_family(log_preset_id_t id);
 bool lc_same_set(double a, double b);
 
 /**
+ * @brief Row @p i's markset bits in file @p f: its trace and its turn
+ *        (log_markset_t.row), for the link rule (log_link_step()).
+ * @param f  The file.
+ * @param i  The row.
+ * @return the bits; trace 0 on a time graph, LOG_TRACE_NONE past the rows.
+ */
+unsigned lc_row_bits(int f, int i);
+
+/**
  * @brief Free what slot @p sl holds and empty it.
  * @param sl  The slot; slot 0's data is the plot's and not freed.
  */

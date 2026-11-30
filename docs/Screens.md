@@ -4090,7 +4090,10 @@ With a file in row 2, 3 or 4 the graph is a comparison:
 - GRAPH | TABLE stay beside a comparison: TABLE shows the figures of its
   files, each in its row's column, a column left empty for an empty row;
   an empty row takes no part in the matched range. A SERVO run over its
-  pulse compares with the folder's SERVO runs.
+  pulse compares with the folder's SERVO runs; each file's rows split into
+  rising and falling strokes, linked as on the single file's graph, so no
+  line runs back across the plot from one stroke to the next. A tab change
+  ends a press held on a chip or on QUANTITY.
 - Opening another file ends the comparison. A compared file deleted from
   the card while it shows stays drawn from memory, and the list does not offer it;
   DELETE on LOGS' list empties the row that holds it.

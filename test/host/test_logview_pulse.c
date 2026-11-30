@@ -19,6 +19,7 @@
 
 #include "logview_rig.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -46,6 +47,12 @@ static char g_one[32 * 1024];
 /** @brief 2,049 rows of it: one row past the pulse graph's ceiling. */
 static char g_past[320 * 1024];
 
+/** @brief 3 periods of a 10s triangle, 1000us to 2000us, 19 rows a
+ *         second; rising stroke j draws 0.20A + 0.10A x j, falling 0.80A. */
+static char g_steps[64 * 1024];
+/** @brief The same run 0.05A higher, compared with it. */
+static char g_steps2[64 * 1024];
+
 /** @brief The card's files. */
 static const struct {
     const char *name;
@@ -55,6 +62,8 @@ static const struct {
     { "SERVO021.CSV", g_one },
     { "SERVO022.CSV", g_past },
     { "MOTOR042_kv1200.CSV", k_motor_run },
+    { "SERVO030.CSV", g_steps },
+    { "SERVO031.CSV", g_steps2 },
 };
 
 /** @brief List hook: the card's files, one page. */
@@ -99,6 +108,37 @@ static const log_viewer_io_t k_pulse_io = {
     .mounts = fake_mounts,
 };
 
+/**
+ * @brief A SERVO run whose rising strokes each draw another current.
+ * @param buf  Takes the text.
+ * @param cap  Its bytes.
+ * @param add  Added to every current, A.
+ */
+static void make_steps(char *buf, size_t cap, float add)
+{
+    size_t at = (size_t)snprintf(buf, cap, "%s",
+        "time (s);voltage (V);current (A);power (W);rpm (rpm);esc (C);"
+        "motor (C);charge (mAh);energy (Wh);ina voltage (V);"
+        "ina current (A);esc current (A);window;ch1 current (A);"
+        "ch1 max (A);ch1 voltage (V);ch2 current (A);ch2 max (A);"
+        "ch2 voltage (V);ch3 current (A);ch3 max (A);ch3 voltage (V);"
+        "pulse (us);angle (deg);source;info\n");
+    for (int i = 0; i < 570 && at < cap; ++i) {
+        const float ts = (float)i / 19.0f;
+        const float ph = fmodf(ts, 10.0f) / 10.0f;
+        const bool up = ph < 0.5f;
+        const float pulse = up ? 1000.0f + 2000.0f * ph
+                               : 3000.0f - 2000.0f * ph;
+        const int stroke = (int)(ts / 10.0f);
+        const float cur = add + (up ? 0.20f + 0.10f * (float)stroke : 0.80f);
+        at += (size_t)snprintf(buf + at, cap - at,
+                               "%.3f;6.00;%.3f;;;;;;;;;;;;;;;;;;;;%.0f;%.1f;"
+                               "measured;\n",
+                               (double)ts, (double)cur, (double)pulse,
+                               (double)((pulse - 1500.0f) / 10.0f));
+    }
+}
+
 /** @brief Write the card's SERVO runs, once. */
 static void make_runs(void)
 {
@@ -113,6 +153,8 @@ static void make_runs(void)
     (void)sweep_csv_make(g_one, sizeof(g_one), &run);
     run.rows = LOG_MARKS_ROWS + 1;
     (void)sweep_csv_make(g_past, sizeof(g_past), &run);
+    make_steps(g_steps, sizeof(g_steps), 0.0f);
+    make_steps(g_steps2, sizeof(g_steps2), 0.05f);
 }
 
 /** @brief The screen fresh, the card in, @p name opened and drawn. */
@@ -305,6 +347,45 @@ TEST_CASE(compare_over_the_pulse_lists_servo_runs)
     CHECK_EQ(log_compare_files(), 2);
 }
 
+/* Compared over the pulse, each file's strokes link as on the single
+ * file's graph: a stroke joins from the turn before it, never from the
+ * last stroke of its direction, so no line runs back across the plot. */
+TEST_CASE(compare_over_the_pulse_links_no_stroke_to_the_last)
+{
+    REQUIRE(open_run("SERVO030.CSV"));
+    more_row(LV_MORE_PULSE_CY);
+    REQUIRE(log_viewer_preset() == LOG_PRESET_SERVO_PULSE);
+    more_row(LV_MORE_COMPARE_SERVO_CY);
+    REQUIRE(log_compare_panel_open());
+    tap(LV_CMP_ROW_CX, LV_CMP_ROW_CY(1));
+    draw();
+    for (int r = 0; r < log_compare_pick_count(); ++r) {
+        if (strcmp(log_compare_pick_name(r), "SERVO031.CSV") == 0) {
+            tap(LV_CMP_PICK_CX, LV_CMP_PICK_CY(r - log_compare_pick_scroll()));
+            draw();
+        }
+    }
+    tap(LV_CMP_DONE_CX, LV_CMP_DONE_CY);
+    draw();
+    REQUIRE(log_compare_files() == 2);
+    /* The middle column crosses each file's 3 rising levels and its
+     * falling one: 4 runs of its colour, and no line between them. */
+    for (int f = 0; f < 2; ++f) {
+        /* A column where file f's line pattern is on. */
+        int x = log_compare_x_px(1500.0f);
+        while (!log_compare_pattern_on(f, x - LV_PV_X0)) {
+            ++x;
+        }
+        const gfx_color_t col = log_compare_color(f);
+        int runs = 0;
+        for (int y = LV_PV_TOP; y <= LV_PV_BOTTOM; ++y) {
+            const bool on = s_fb[y * W + x] == col;
+            runs += on && s_fb[(y - 1) * W + x] != col;
+        }
+        CHECK_EQ(runs, 4);
+    }
+}
+
 /* 2,049 rows: past what the pulse graph holds, so no X AXIS rows. */
 TEST_CASE(a_servo_run_past_2048_rows_has_no_x_axis_rows)
 {
@@ -358,8 +439,10 @@ int main(void)
     RUN(a_motor_run_has_no_x_axis_rows);
     RUN(a_servo_run_offers_compare_on_top);
     RUN(compare_over_the_pulse_lists_servo_runs);
+    RUN(compare_over_the_pulse_links_no_stroke_to_the_last);
     RUN(a_servo_run_past_2048_rows_has_no_x_axis_rows);
     RUN(a_run_with_one_reversal_shows_no_period);
     RUN(the_pulse_axis_speaks_german);
     return test_summary("logview_pulse");
 }
+

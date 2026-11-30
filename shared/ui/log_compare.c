@@ -17,6 +17,7 @@
 #include "log_compare.h"
 #include "log_fields.h"
 #include "log_preset.h"
+#include "log_sweep.h"
 #include "ui_text.h"
 
 #include "log_compare_int.h"
@@ -143,6 +144,22 @@ int lc_trace_of(int f, int i)
     }
     return (lc.slot[f].row != NULL) ? (int)(lc.slot[f].row[i] & LOG_ROW_TRACE)
                                     : (int)LOG_TRACE_NONE;
+}
+
+unsigned lc_row_bits(int f, int i)
+{
+    const log_data_t *d = lc_data(f);
+    if (d == NULL || i < 0 || i >= d->count) {
+        return 0u;
+    }
+    if (!xy()) {
+        return 0u;  /* trace 0 */
+    }
+    if (f == 0) {
+        return (i < lg.mk.rows) ? lg.mk.row[i] : (unsigned)LOG_TRACE_NONE;
+    }
+    return (lc.slot[f].row != NULL) ? lc.slot[f].row[i]
+                                    : (unsigned)LOG_TRACE_NONE;
 }
 
 bool lc_drawn(int f, int i)
@@ -433,6 +450,28 @@ static int find_columns(lc_slot_t *sl, int *cols)
 }
 
 /**
+ * @brief Over a SERVO run's pulse, split a compared file's rows into the
+ *        rising and the falling trace with their turns, as the reference's
+ *        (log_sweep_split()).
+ * @param sl  The slot, its data built.
+ * @param mk  Its traces, read; takes the split.
+ */
+static void sweep(const lc_slot_t *sl, log_markset_t *mk)
+{
+    if (s.preset != LOG_PRESET_SERVO_PULSE) {
+        return;
+    }
+    for (int k = 0; k < sl->data.n_fields; ++k) {
+        if (strcmp(sl->data.field[k].name, "pulse") == 0) {
+            log_sweep_t sw;
+            log_sweep_split(sl->data.value[k], NULL, sl->data.count, mk,
+                            &sw);
+            return;
+        }
+    }
+}
+
+/**
  * @brief An XY file's traces, read into g_mk and kept in @p sl.
  * @param src  The file, open.
  * @param sl   The slot, its data built.
@@ -454,6 +493,7 @@ static ui_text_id_t read_traces(log_source_t *src, lc_slot_t *sl)
     if (sl->row == NULL) {
         return TX_LOG_CMP_NO_MEMORY;
     }
+    sweep(sl, &g_mk);
     memcpy(sl->row, g_mk.row, (size_t)g_mk.rows);
     memcpy(sl->trace, g_mk.trace, sizeof(sl->trace));
     return (ui_text_id_t)0;
