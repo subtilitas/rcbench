@@ -19,6 +19,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include <math.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -342,6 +343,78 @@ TEST_CASE(the_first_stop_or_error_is_the_runs)
     log_event_note(NULL, LOG_EVT_STOP, LOG_SITE_NONE);
     log_event_run_start(NULL);
     CHECK_EQ(log_event_run_end(NULL, true, true).kind, LOG_EVT_SAFE);
+}
+
+/* STOP, then an error from elsewhere: STOP stays, whole; a run's start
+ * clears it, and a later note cannot bring the old one back. */
+TEST_CASE(stop_then_error_keeps_stop_and_a_reset_forgets_it)
+{
+    log_event_run_t r;
+    log_event_run_start(&r);
+    log_event_note(&r, LOG_EVT_STOP, LOG_SITE_NONE);
+    log_event_note(&r, LOG_EVT_ERROR, LOG_SITE_WATCHDOG);
+    log_event_t e = log_event_run_end(&r, true, true);
+    CHECK_EQ(e.kind, LOG_EVT_STOP);
+    CHECK_EQ(e.site, LOG_SITE_NONE);
+    log_event_run_start(&r);
+    CHECK_EQ(log_event_run_end(&r, true, true).kind, LOG_EVT_SAFE);
+    log_event_note(&r, LOG_EVT_ERROR, LOG_SITE_LINK);
+    e = log_event_run_end(&r, true, true);
+    CHECK_EQ(e.kind, LOG_EVT_ERROR);
+    CHECK_EQ(e.site, LOG_SITE_LINK);
+}
+
+/* The race: two writers on their own threads, a STOP and an ERROR LIMIT,
+ * against the same run, 20,000 times.  The kept event is always one of the
+ * two whole, never a STOP with LIMIT's site, and each reset in between
+ * starts empty. */
+static log_event_run_t g_race;
+static atomic_int g_go;
+
+static void *race_stop(void *arg)
+{
+    (void)arg;
+    while (atomic_load(&g_go) == 0) {
+    }
+    log_event_note(&g_race, LOG_EVT_STOP, LOG_SITE_NONE);
+    return NULL;
+}
+
+static void *race_error(void *arg)
+{
+    (void)arg;
+    while (atomic_load(&g_go) == 0) {
+    }
+    log_event_note(&g_race, LOG_EVT_ERROR, LOG_SITE_LIMIT);
+    return NULL;
+}
+
+TEST_CASE(two_writers_racing_keep_one_whole_event)
+{
+    int stops = 0;
+    int errors = 0;
+    for (int i = 0; i < 20000; ++i) {
+        log_event_run_start(&g_race);
+        REQUIRE(log_event_run_end(&g_race, false, true).kind == LOG_EVT_OFF);
+        atomic_store(&g_go, 0);
+        pthread_t a;
+        pthread_t b;
+        REQUIRE(pthread_create(&a, NULL, race_stop, NULL) == 0);
+        REQUIRE(pthread_create(&b, NULL, race_error, NULL) == 0);
+        atomic_store(&g_go, 1);
+        pthread_join(a, NULL);
+        pthread_join(b, NULL);
+        const log_event_t e = log_event_run_end(&g_race, false, true);
+        if (e.kind == LOG_EVT_STOP) {
+            REQUIRE(e.site == LOG_SITE_NONE);
+            ++stops;
+        } else {
+            REQUIRE(e.kind == LOG_EVT_ERROR);
+            REQUIRE(e.site == LOG_SITE_LIMIT);
+            ++errors;
+        }
+    }
+    CHECK_EQ(stops + errors, 20000);
 }
 
 /* A run that ends with its outputs on (AUTO LOGS off, the bench taking the
@@ -690,6 +763,8 @@ int main(void)
     RUN(the_longest_cell_fits_and_a_byte_less_takes_none);
     RUN(the_reader_takes_known_words_only);
     RUN(the_first_stop_or_error_is_the_runs);
+    RUN(stop_then_error_keeps_stop_and_a_reset_forgets_it);
+    RUN(two_writers_racing_keep_one_whole_event);
     RUN(a_run_ended_with_its_outputs_on_is_an_end);
     RUN(a_refused_row_puts_card_on_the_next_one);
     RUN(the_fullest_servo_file_has_27_columns_and_reads_back);

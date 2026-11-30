@@ -267,6 +267,10 @@ target_include_directories(test_fw_sig_enforce PRIVATE
 target_compile_options(test_fw_sig_enforce PRIVATE ${STRICT}
                        -Werror=unused-function)
 add_test(NAME fw_sig_enforce COMMAND test_fw_sig_enforce)
+
+# test_log_event races two writers of a run's kept event on host threads.
+find_package(Threads REQUIRED)
+target_link_libraries(test_log_event PRIVATE Threads::Threads)
 # The settings backup's views (render_sbk.c) are drawn by
 # tools/render_ui.py; they are compiled here as well, as objects nothing
 # links, so the host job holds them to -Werror and clang-tidy reads them

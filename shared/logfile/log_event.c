@@ -110,20 +110,39 @@ bool log_event_parse(const char *cell, log_event_t *out)
 void log_event_run_start(log_event_run_t *r)
 {
     if (r != NULL) {
-        memset(r, 0, sizeof(*r));
+        atomic_store(&r->first, (uint_least16_t)0u);
+        r->gap = false;
     }
+}
+
+/**
+ * @brief The kept event out of its packed word.
+ * @param r The run's events; NULL for none.
+ * @return The event; LOG_EVT_NONE for none.
+ */
+static log_event_t first_of(const log_event_run_t *r)
+{
+    log_event_t e = { (uint8_t)LOG_EVT_NONE, (uint8_t)LOG_SITE_NONE };
+    if (r != NULL) {
+        const uint_least16_t w =
+            atomic_load(&r->first);
+        e.kind = (uint8_t)(w & 0xFFu);
+        e.site = (uint8_t)(w >> 8);
+    }
+    return e;
 }
 
 void log_event_note(log_event_run_t *r, log_ev_kind_t kind, log_site_t site)
 {
-    if (r == NULL || r->first.kind != (uint8_t)LOG_EVT_NONE
-        || (kind != LOG_EVT_STOP && kind != LOG_EVT_ERROR)) {
+    if (r == NULL || (kind != LOG_EVT_STOP && kind != LOG_EVT_ERROR)) {
         return;
     }
-    r->first.kind = (uint8_t)kind;
-    r->first.site = (kind == LOG_EVT_ERROR
-                     && (unsigned)site < (unsigned)LOG_SITE_COUNT)
-                        ? (uint8_t)site : (uint8_t)LOG_SITE_NONE;
+    const unsigned s = (kind == LOG_EVT_ERROR
+                        && (unsigned)site < (unsigned)LOG_SITE_COUNT)
+                           ? (unsigned)site : (unsigned)LOG_SITE_NONE;
+    uint_least16_t none = 0u;
+    (void)atomic_compare_exchange_strong(
+        &r->first, &none, (uint_least16_t)((unsigned)kind | (s << 8)));
 }
 
 log_event_t log_event_row(const log_event_run_t *r)
@@ -149,8 +168,9 @@ log_event_t log_event_run_end(const log_event_run_t *r, bool bench_run,
     if (!outputs_off) {
         return e;
     }
-    if (r != NULL && r->first.kind != (uint8_t)LOG_EVT_NONE) {
-        return r->first;
+    const log_event_t f = first_of(r);
+    if (f.kind != (uint8_t)LOG_EVT_NONE) {
+        return f;
     }
     e.kind = (uint8_t)(bench_run ? LOG_EVT_SAFE : LOG_EVT_OFF);
     return e;

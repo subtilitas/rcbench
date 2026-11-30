@@ -28,6 +28,7 @@
  */
 #pragma once
 
+#include <stdatomic.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -127,10 +128,16 @@ bool log_event_parse(const char *cell, log_event_t *out);
 /**
  * @brief A run's events as the control task keeps them: the first STOP or
  *        error since the run's start, and a row the queue refused.
+ *
+ * first is written from any task (log_event_note()) and read and reset by
+ * the control task: the kind in bits 0 to 7 and the site in bits 8 to 15 of
+ * one atomic word, set by a compare-exchange from 0, so the first writer
+ * wins whole and no reader sees a kind with another note's site.  gap is
+ * the control task's alone.
  */
 typedef struct {
-    log_event_t first;  /**< the first STOP or error; LOG_EVT_NONE for none */
-    bool        gap;    /**< a row was refused since the last one taken    */
+    _Atomic uint_least16_t first; /**< kind | site << 8; 0 for none     */
+    bool gap;  /**< a row was refused since the last one taken           */
 } log_event_run_t;
 
 /**
@@ -141,7 +148,9 @@ void log_event_run_start(log_event_run_t *r);
 
 /**
  * @brief A STOP (LOG_EVT_STOP) or an error (LOG_EVT_ERROR at @p site): kept
- *        when it is the run's first.  Any other kind is ignored.
+ *        when it is the run's first.  Any other kind is ignored.  Safe from
+ *        any task and from beside log_event_run_start(): one
+ *        compare-exchange, no wait.
  * @param r    The run's events; NULL does nothing.
  * @param kind LOG_EVT_STOP or LOG_EVT_ERROR.
  * @param site The error's site; LOG_SITE_NONE for a STOP.

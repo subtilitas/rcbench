@@ -617,7 +617,8 @@ static void servo_testing_told(bool running)
 }
 
 /** @brief The run's STOP or error and its refused rows, for the `event`
- *         column (log_event.h); the control task's own. */
+ *         column (log_event.h): the kept event one atomic word that
+ *         log_event_here() sets from any task, the gap the control task's. */
 static log_event_run_t s_log_ev;
 
 void log_event_here(log_ev_kind_t kind, log_site_t site)
