@@ -99,6 +99,16 @@ static log_analysis_t g_an;
 /* ---------------------------------------------------------- the files */
 
 /**
+ * @brief The figures' kind of the open file: a SERVO run over its pulse
+ *        (MORE > X AXIS: PULSE) gives the figures of a SERVO run.
+ * @return the preset log_fig_read() takes.
+ */
+static log_preset_id_t fig_kind(void)
+{
+    return s.preset == LOG_PRESET_SERVO_PULSE ? LOG_PRESET_SERVO : s.preset;
+}
+
+/**
  * @brief The files the table shows: the open file, the reference.
  * @param out  Takes their names.
  * @return how many.
@@ -118,7 +128,7 @@ static void read_run(const char *name, log_fig_run_t *run)
 {
     log_fig_free(run);
     memset(run, 0, sizeof(*run));
-    run->kind = s.preset;
+    run->kind = fig_kind();
     log_source_t src;
     if (s.io.open == NULL || s.open_mounts != lv_mounts_now()) {
         return;
@@ -130,9 +140,9 @@ static void read_run(const char *name, log_fig_run_t *run)
     log_csv_opts_t opts;
     log_csv_opts_default(&opts);
     if (log_csv_analyse(&src, &opts, &g_an) != LOG_OK
-        || log_fig_read(&src, &g_an, s.preset, run) != LOG_OK) {
+        || log_fig_read(&src, &g_an, fig_kind(), run) != LOG_OK) {
         memset(run, 0, sizeof(*run));
-        run->kind = s.preset;
+        run->kind = fig_kind();
     }
     if (s.io.close != NULL) {
         s.io.close(s.io.ctx);
@@ -219,7 +229,7 @@ static void build(void)
 
 bool lt_tabs_on(void)
 {
-    return lg_on() && log_fig_kind_ok(s.preset);
+    return lg_on() && log_fig_kind_ok(fig_kind());
 }
 
 bool lt_shown(void)

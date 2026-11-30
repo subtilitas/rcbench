@@ -1,7 +1,8 @@
 /**
  * @file test_logview_table.c
  * @brief LOGS' TABLE (log_table.h): the GRAPH | TABLE tabs on a LIMIT,
- *        ATEST and SERVO file's graph and on no other; TABLE's lines, the
+ *        ATEST and SERVO file's graph, over time and over its pulse, and on
+ *        no other; TABLE's lines, the
  *        conditions of the `info` cell, a step's heading; a drag that scrolls a line per 24px and
  *        stops at the last page; < and > a page; a press under the table
  *        that moves no cursor; GRAPH back; a new file opening on GRAPH;
@@ -166,6 +167,30 @@ TEST_CASE(the_tabs_show_on_limit_atest_and_servo_only)
     tap(TAB_TABLE_CX, TAB_CY);
     CHECK(!log_table_shown());
     draw();
+}
+
+/* MORE > X AXIS: PULSE keeps a SERVO run's tabs, and TABLE there shows
+ * the figures of the SERVO run. */
+TEST_CASE(the_tabs_stay_on_a_servo_run_over_its_pulse)
+{
+    char got[64];
+    open_graph("SERVO015.CSV");
+    REQUIRE(log_table_tabs());
+    tap(LV_PV_MORE_CX, LV_FOOT_CY);
+    draw();
+    tap(LV_MORE_ROW_CX, LV_MORE_PULSE_CY);
+    draw();
+    REQUIRE(log_viewer_preset() == LOG_PRESET_SERVO_PULSE);
+    REQUIRE(log_graph_shown());
+    CHECK(log_table_tabs());
+    tap(TAB_TABLE_CX, TAB_CY);
+    REQUIRE(log_table_shown());
+    draw();
+    const log_fig_table_t *t = log_table_figures();
+    REQUIRE(t != NULL);
+    CHECK_EQ(t->n_files, 1);
+    CHECK(line_of("GAIN") >= 0);
+    CHECK(cell_of("GAIN", 0, got, sizeof(got))[0] != '\0');
 }
 
 /* TABLE shows the open file's figures: the `info` cell's conditions first,
@@ -368,6 +393,7 @@ TEST_CASE(the_table_speaks_german)
 int main(void)
 {
     RUN(the_tabs_show_on_limit_atest_and_servo_only);
+    RUN(the_tabs_stay_on_a_servo_run_over_its_pulse);
     RUN(table_shows_the_conditions_and_the_figures_of_the_file);
     RUN(a_drag_scrolls_a_line_per_row_and_keys_a_page);
     RUN(a_tab_change_ends_a_drag_on_the_table);
