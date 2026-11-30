@@ -263,12 +263,10 @@ static bool c_rename(void *ctx, const char *from, const char *to)
     (void)ctx;
     logf_("R", to);
     cfile_t *f = find(from);
-    if (f == NULL || strcmp(from, g_card.fail_rename) == 0) {
+    /* FatFs renames over no file: a file named @p to refuses it. */
+    if (f == NULL || find(to) != NULL
+        || strcmp(from, g_card.fail_rename) == 0) {
         return false;
-    }
-    cfile_t *old = find(to);
-    if (old != NULL) {
-        old->used = false;
     }
     snprintf(f->name, sizeof(f->name), "%s", to);
     return true;
@@ -549,9 +547,9 @@ TEST_CASE(a_file_goes_to_new_then_over_its_name)
     card_fresh();
     CHECK(take(FW_SIG_OK));
     CHECK_STR_EQ(g_card.log,
-                 "C a2.prn;W a2.NEW;R a2.prn;"
-                 "C supvan-t50m-pro.prn;W supvan-t50m-pro.NEW;"
-                 "R supvan-t50m-pro.prn;");
+                 "C a2.prn;D a2.OLD;W a2.NEW;R a2.prn;"
+                 "C supvan-t50m-pro.prn;D supvan-t50m-pro.OLD;"
+                 "W supvan-t50m-pro.NEW;R supvan-t50m-pro.prn;");
     CHECK_EQ(g_sum.written, 2u);
     CHECK_EQ(g_sum.act[0], PRNB_ACT_WRITTEN);
     const cfile_t *f = find("a2.prn");
@@ -639,15 +637,50 @@ TEST_CASE(a_failed_write_or_rename_removes_new_and_keeps_the_old_file)
     CHECK(f != NULL && f->n == card.n && memcmp(f->d, card.text, f->n) == 0);
     CHECK(strstr(g_card.log, "W a2.NEW;D a2.NEW;") != NULL);
 
+    /* The new file's rename fails after the old one moved aside: the
+     * old one gets its name back. */
     card_fresh();
     put_file("a2.prn", card.text, card.n);
     snprintf(g_card.fail_rename, sizeof(g_card.fail_rename), "a2.NEW");
     CHECK(take(FW_SIG_OK));
     CHECK_EQ(g_sum.act[0], PRNB_ACT_FAILED);
     CHECK(find("a2.NEW") == NULL);
+    CHECK(find("a2.OLD") == NULL);
     f = find("a2.prn");
-    CHECK(f != NULL && f->n == card.n);
-    CHECK(strstr(g_card.log, "W a2.NEW;R a2.prn;D a2.NEW;") != NULL);
+    CHECK(f != NULL && f->n == card.n && memcmp(f->d, card.text, f->n) == 0);
+    CHECK(strstr(g_card.log, "W a2.NEW;R a2.OLD;R a2.prn;R a2.prn;D a2.NEW;")
+          != NULL);
+
+    /* Moving the old file aside fails: nothing else is renamed. */
+    card_fresh();
+    put_file("a2.prn", card.text, card.n);
+    snprintf(g_card.fail_rename, sizeof(g_card.fail_rename), "a2.prn");
+    CHECK(take(FW_SIG_OK));
+    CHECK_EQ(g_sum.act[0], PRNB_ACT_FAILED);
+    CHECK(find("a2.NEW") == NULL);
+    f = find("a2.prn");
+    CHECK(f != NULL && f->n == card.n && memcmp(f->d, card.text, f->n) == 0);
+}
+
+/* A lower version on the card is replaced through `.OLD`, which goes once
+ * the new file has the name; a `.OLD` a cut left is removed first. */
+TEST_CASE(a_lower_version_moves_aside_until_the_new_file_has_its_name)
+{
+    item_t card;
+    make_item(&card, "a2", 1u);
+    two_files();
+    card_fresh();
+    put_file("a2.prn", card.text, card.n);
+    put_file("a2.OLD", "stale", 5u);
+    CHECK(take(FW_SIG_OK));
+    CHECK_EQ(g_sum.act[0], PRNB_ACT_WRITTEN);
+    CHECK(strstr(g_card.log, "C a2.prn;D a2.OLD;W a2.NEW;R a2.OLD;"
+                             "R a2.prn;D a2.OLD;") != NULL);
+    const cfile_t *f = find("a2.prn");
+    CHECK(f != NULL && f->n == g_it[0].n
+          && memcmp(f->d, g_it[0].text, f->n) == 0);
+    CHECK(find("a2.OLD") == NULL);
+    CHECK(find("a2.NEW") == NULL);
 }
 
 TEST_CASE(a_second_take_of_the_same_bundle_writes_nothing)
@@ -684,5 +717,6 @@ int main(void)
     RUN(files_of_other_ids_stay);
     RUN(a_failed_write_or_rename_removes_new_and_keeps_the_old_file);
     RUN(a_second_take_of_the_same_bundle_writes_nothing);
+    RUN(a_lower_version_moves_aside_until_the_new_file_has_its_name);
     return test_summary("prn_bundle");
 }

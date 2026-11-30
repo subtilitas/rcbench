@@ -8393,16 +8393,19 @@ holds every file of `protocols/printers/`. Its line reads
 file failed. The fetch takes the device images' download path
 ([Device images](#device-images)): the home network, `SHA256SUMS`, the
 file of at most 65,536B and its `.sig`. The hold reads `DOWNLOADING 43%`,
-then `CHECKING THE FILES`; it is grey then, and while another update or
-image is on its way. A download needs what a device image's needs: a home
+then `CHECKING THE FILES`; it is grey then, while another update or image
+is on its way, and when Wi-Fi did not start with the panel. While the
+fetch runs the device rows' holds are grey. A download needs what a device image's needs: a home
 network, the bench SAFE, no log run, no other update. A fetch also needs
 the SD card.
 
 Only a bundle whose signature verifies under the rcbench release key is
 read, whatever `RCBENCH_SIGN_ENFORCE` says ([SECURITY.md](../SECURITY.md)).
 Every file in it passes the printer file reader before the first one is
-written. A file goes to `BENCH/PRINTER/CONF/<id>.prn` through `<id>.NEW`
-and a rename, and only when the card holds no file of that id or one of a
+written. A file goes to `BENCH/PRINTER/CONF/<id>.prn` through `<id>.NEW`;
+a card file of the id is renamed to `<id>.OLD` until the new file has
+its name, and gets its name back when a step fails. A file is written
+only when the card holds no file of that id or one of a
 lower `version`. A card file of the same or a higher version stays; a
 card file the reader refuses stays too, so a file being edited is not
 replaced. Files of other ids stay. A second fetch of the same release

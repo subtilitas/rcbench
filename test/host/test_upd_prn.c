@@ -170,17 +170,22 @@ TEST_CASE(a_tap_on_the_grey_hold_says_why)
     static const struct {
         upd_prn_phase_t ph;
         bool            other;
+        bool            no_wifi;
         ui_text_id_t    why;
     } k[] = {
-        { UPD_PRN_FETCH, false, TX_UPD_PRN_WHY_RUNNING },
-        { UPD_PRN_CHECK, false, TX_UPD_PRN_WHY_RUNNING },
-        { UPD_PRN_IDLE, true, TX_UPD_PRN_WHY_BUSY },
-        { UPD_PRN_DONE, true, TX_UPD_PRN_WHY_BUSY },
+        { UPD_PRN_FETCH, false, false, TX_UPD_PRN_WHY_RUNNING },
+        { UPD_PRN_CHECK, false, false, TX_UPD_PRN_WHY_RUNNING },
+        { UPD_PRN_IDLE, true, false, TX_UPD_PRN_WHY_BUSY },
+        { UPD_PRN_DONE, true, false, TX_UPD_PRN_WHY_BUSY },
+        /* Wi-Fi did not start: grey, and before another update's word. */
+        { UPD_PRN_IDLE, false, true, TX_UPD_PRN_WHY_NO_WIFI },
+        { UPD_PRN_FAILED, true, true, TX_UPD_PRN_WHY_NO_WIFI },
     };
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
         on_page();
         upd_prn_view_t v = view_of(k[i].ph);
         v.other = k[i].other;
+        v.no_wifi = k[i].no_wifi;
         upd_prn_set(&v);
         CHECK(!upd_prn_live());
         ev(TOUCH_EVENT_DOWN, 1, prn_x(), prn_y());

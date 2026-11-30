@@ -46,7 +46,7 @@ static bool running(void)
 
 bool upd_prn_live(void)
 {
-    return !running() && !s.v.other;
+    return !running() && !s.v.other && !s.v.no_wifi;
 }
 
 void upd_prn_set(const upd_prn_view_t *v)
@@ -77,6 +77,9 @@ const char *upd_prn_reason(void)
 {
     if (running()) {
         return TR(UPD_PRN_WHY_RUNNING);
+    }
+    if (s.v.no_wifi) {
+        return TR(UPD_PRN_WHY_NO_WIFI);
     }
     if (s.v.other) {
         return TR(UPD_PRN_WHY_BUSY);

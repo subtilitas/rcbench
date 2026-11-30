@@ -9079,8 +9079,10 @@ nach einem Laden `0.24.0: 2 neu, 1 behalten, 0 Fehler.`, in der
 Warnfarbe, solange eine Datei fehlschlug. Das Laden nimmt den Download-Weg
 der Geräte-Images ([Geräte-Images](#geräte-images)): das Heimnetz,
 `SHA256SUMS`, die Datei mit höchstens 65.536B und ihre `.sig`. Das Halten
-zeigt `DOWNLOAD 43%`, dann `DATEIEN WERDEN GEPRÜFT`; es ist dann grau, und
-auch solange ein anderes Update oder Image unterwegs ist. Ein Download
+zeigt `DOWNLOAD 43%`, dann `DATEIEN WERDEN GEPRÜFT`; es ist dann grau,
+ebenso solange ein anderes Update oder Image unterwegs ist und wenn WLAN
+nicht mit dem Panel startete. Solange das Laden läuft, ist das Halten der
+Gerätezeilen grau. Ein Download
 braucht, was der eines Geräte-Images braucht: ein Heimnetz, die Bank in
 SAFE, keinen Log-Lauf, kein anderes Update. Das Laden braucht zudem die
 SD-Karte.
@@ -9089,8 +9091,9 @@ Nur ein Paket, dessen Signatur unter dem rcbench-Release-Schlüssel
 gültig ist, wird gelesen, was auch immer `RCBENCH_SIGN_ENFORCE` sagt
 ([SECURITY.md](../SECURITY.md)). Jede Datei darin besteht den Leser der
 Druckerdateien, bevor die erste geschrieben wird. Eine Datei kommt über
-`<id>.NEW` und ein Umbenennen nach `BENCH/PRINTER/CONF/<id>.prn`, und nur
-dann, wenn die Karte keine Datei dieser id oder eine mit kleinerer
+`<id>.NEW` nach `BENCH/PRINTER/CONF/<id>.prn`; eine Kartendatei dieser id
+heißt `<id>.OLD`, bis die neue ihren Namen hat, und bekommt ihn zurück,
+wenn ein Schritt fehlschlägt. Geschrieben wird nur dann, wenn die Karte keine Datei dieser id oder eine mit kleinerer
 `version` hat. Eine Kartendatei gleicher oder höherer Version bleibt; eine
 Kartendatei, die der Leser ablehnt, bleibt auch, damit eine Datei in
 Bearbeitung nicht ersetzt wird. Dateien anderer ids bleiben. Ein zweites

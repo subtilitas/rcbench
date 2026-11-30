@@ -12,7 +12,7 @@
  * kept and failed, or why the last fetch wrote nothing, in the warning
  * colour.  While the fetch runs the hold reads DOWNLOADING 43% or CHECKING
  * THE FILES and is grey; it is grey too while another update or image is
- * on its way.  A tap on the grey hold says why on the band.
+ * on its way, and when Wi-Fi did not start with the panel.  A tap on the grey hold says why on the band.
  *
  * upd_dev.c hands this module the page's touch events, ticks and draw;
  * the application hands the row what to show (upd_prn_set()) and drains
@@ -55,6 +55,8 @@ typedef struct {
     uint8_t      phase;    /**< upd_prn_phase_t */
     uint8_t      percent;  /**< UPD_PRN_FETCH: the share, 0-100 */
     bool         other;    /**< another update or image is on its way */
+    bool         no_wifi;  /**< Wi-Fi did not start with the panel: no
+                                download can run */
     fw_version_t rel;      /**< the release the panel runs */
     uint8_t      written;  /**< UPD_PRN_DONE: files written */
     uint8_t      kept;     /**< UPD_PRN_DONE: files kept as the card had

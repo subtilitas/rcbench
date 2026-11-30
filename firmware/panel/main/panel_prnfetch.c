@@ -176,15 +176,14 @@ static bool io_write(void *ctx, const char *name, const uint8_t *d, size_t n)
     return ok;
 }
 
-/** @brief prnb_io_t.rename: FatFs renames over no file, so @p to goes
- *         first. */
+/** @brief prnb_io_t.rename: FatFs's, which renames over no file; the
+ *         bundle's writer moves the old file aside first (write_one()). */
 static bool io_rename(void *ctx, const char *from, const char *to)
 {
     (void)ctx;
     char a[PATH_MAX_B], b[PATH_MAX_B];
     path_of(from, a, sizeof(a));
     path_of(to, b, sizeof(b));
-    (void)unlink(b);   /* fails where there is none */
     return rename(a, b) == 0;
 }
 
@@ -282,6 +281,15 @@ static void request(bool armed)
 {
     if (atomic_load(&s_busy)) {
         ui_router_set_notice(TR(UPD_PRN_WHY_RUNNING));
+        return;
+    }
+    if (!s_wifi_ok) {
+        /* wifi_access_init() failed: none of its calls may run. */
+        ui_router_set_notice(TR(UPD_PRN_WHY_NO_WIFI));
+        return;
+    }
+    if (panel_devimg_busy() || panel_devupd_busy()) {
+        ui_router_set_notice(TR(UPD_PRN_WHY_BUSY));
         return;
     }
     if (!storage_mounted()) {
@@ -453,6 +461,7 @@ void prnfetch_service(bool armed)
     s_view.rel = release();
     s_view.other = panel_devimg_busy() || panel_devupd_busy()
                    || panel_c6_busy() || panel_cu_busy() || panel_fw_busy();
+    s_view.no_wifi = !s_wifi_ok;
     upd_prn_set(&s_view);
     if (upd_prn_take()) {
         request(armed);

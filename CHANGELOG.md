@@ -77,7 +77,8 @@ history is in git.
   the release the panel runs (at most 65,536B), takes it only with a
   signature that verifies under the release key, reads it strictly
   (`shared/prnfiles`, codes B01 to B14) and writes each file to
-  `BENCH/PRINTER/CONF/<id>.prn` through `<id>.NEW` when the card holds no
+  `BENCH/PRINTER/CONF/<id>.prn` through `<id>.NEW`, the old file kept as
+  `<id>.OLD` until the new one has its name, when the card holds no
   file of that id or a lower version (`panel_prnfetch.c`, task
   `prnfetch`; `test_prn_bundle`, `prn_bundle_parity`, `test_upd_prn`). CI
   writes the bundle and reads it back on every run.

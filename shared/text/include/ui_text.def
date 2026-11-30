@@ -10102,6 +10102,9 @@ UI_TEXT(UPD_PRN_WHY_RUNNING, 94,
 UI_TEXT(UPD_PRN_WHY_BUSY, 94,
     "The printer files wait for the other update to finish.",
     "Die Druckerdateien warten auf das Ende des anderen Updates.")
+UI_TEXT(UPD_PRN_WHY_NO_WIFI, 94,
+    "Wi-Fi did not start with the panel: no download of the printer files.",
+    "WLAN startete nicht mit dem Panel: kein Download der Druckerdateien.")
 UI_TEXT(UPD_PRN_NO_CARD, 94,
     "No SD card: the printer files are written to the card.",
     "Keine SD-Karte: die Druckerdateien kommen auf die Karte.")

@@ -10,27 +10,47 @@
 #include <string.h>
 
 /**
- * @brief Write one bundle file: `<id>.NEW`, then the rename over
- *        `<id>.prn`; a failed step removes `<id>.NEW`.
- * @param b  the bundle
- * @param f  the file
- * @param io the card
+ * @brief Write one bundle file: `<id>.NEW` first; a card file of the id
+ *        moves aside to `<id>.OLD`; `<id>.NEW` takes the name; then
+ *        `<id>.OLD` goes.  A failed step puts `<id>.OLD` back and removes
+ *        `<id>.NEW`, so the card keeps the file it had.
+ * @param b    the bundle
+ * @param f    the file
+ * @param have the card holds `<id>.prn`
+ * @param io   the card
  * @return true when `<id>.prn` holds the file
  */
-static bool write_one(const uint8_t *b, const prnb_file_t *f,
+static bool write_one(const uint8_t *b, const prnb_file_t *f, bool have,
                       const prnb_io_t *io)
 {
     char tmp[PRNB_FILE_NAME_MAX], dst[PRNB_FILE_NAME_MAX];
+    char old[PRNB_FILE_NAME_MAX];
     if (!prnb_file_name(f->id, ".NEW", tmp, sizeof(tmp))
-        || !prnb_file_name(f->id, ".prn", dst, sizeof(dst))) {
+        || !prnb_file_name(f->id, ".prn", dst, sizeof(dst))
+        || !prnb_file_name(f->id, ".OLD", old, sizeof(old))) {
         return false;
     }
-    if (io->write(io->ctx, tmp, b + f->off, f->len)
-        && io->rename(io->ctx, tmp, dst)) {
-        return true;
+    /* A .OLD a cut left behind: the .prn beside it is the one to keep. */
+    io->remove(io->ctx, old);
+    if (!io->write(io->ctx, tmp, b + f->off, f->len)) {
+        io->remove(io->ctx, tmp);
+        return false;
     }
-    io->remove(io->ctx, tmp);
-    return false;
+    if (have && !io->rename(io->ctx, dst, old)) {
+        io->remove(io->ctx, tmp);
+        return false;
+    }
+    if (!io->rename(io->ctx, tmp, dst)) {
+        if (have) {
+            (void)io->rename(io->ctx, old, dst);
+        }
+        io->remove(io->ctx, tmp);
+        return false;
+    }
+    if (have) {
+        io->remove(io->ctx, old);
+    }
+    return true;
 }
 
 void prnb_apply(const uint8_t *b, const prnb_t *bl, const prnb_io_t *io,
@@ -48,11 +68,13 @@ void prnb_apply(const uint8_t *b, const prnb_t *bl, const prnb_io_t *io,
         prnb_act_t a;
         switch (c) {
         case PRNB_CARD_NONE:
-            a = write_one(b, f, io) ? PRNB_ACT_WRITTEN : PRNB_ACT_FAILED;
+            a = write_one(b, f, false, io) ? PRNB_ACT_WRITTEN
+                                           : PRNB_ACT_FAILED;
             break;
         case PRNB_CARD_VERSION:
             if (have < f->version) {
-                a = write_one(b, f, io) ? PRNB_ACT_WRITTEN : PRNB_ACT_FAILED;
+                a = write_one(b, f, true, io) ? PRNB_ACT_WRITTEN
+                                              : PRNB_ACT_FAILED;
             } else {
                 a = (have == f->version) ? PRNB_ACT_SAME : PRNB_ACT_NEWER;
                 sum->card_ver[i] = have;

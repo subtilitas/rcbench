@@ -28,7 +28,8 @@
  * nothing either: every file passes prn_parse() before the first write.
  *
  * prnb_apply() writes a bundle file to the card as `<id>.prn`, through
- * `<id>.NEW` and a rename, only when the card holds no file of that id or
+ * `<id>.NEW` and renames (the old file kept as `<id>.OLD` until the new
+ * one has its name), only when the card holds no file of that id or
  * one of a lower `version`.  A card file of the same or a higher version
  * stays, and so does a card file that prn_parse() refuses: it is the
  * operator's, and the driver list names its error.  Files of other ids
@@ -162,7 +163,8 @@ typedef struct {
      */
     bool (*write)(void *ctx, const char *name, const uint8_t *d, size_t n);
     /**
-     * @brief Rename @p from to @p to, replacing a file named @p to.
+     * @brief Rename @p from to @p to, as FatFs does: it fails while a file
+     *        named @p to exists.
      * @return true when @p to holds @p from's bytes
      */
     bool (*rename)(void *ctx, const char *from, const char *to);
@@ -209,9 +211,11 @@ bool prnb_read(const uint8_t *b, size_t n, fw_version_t rel,
 
 /**
  * @brief Write the files of a bundle that prnb_read() took, by the
- *        version rule above: for each, `<id>.NEW` first, then the rename
- *        to `<id>.prn`.  A failed write removes `<id>.NEW` and leaves
- *        `<id>.prn` as it was; the next files are still tried.
+ *        version rule above: for each, `<id>.NEW` first, a card file of
+ *        the id renamed to `<id>.OLD`, `<id>.NEW` renamed to `<id>.prn`,
+ *        then `<id>.OLD` removed.  A failed step renames `<id>.OLD` back,
+ *        removes `<id>.NEW` and leaves `<id>.prn` as it was; the next files
+ *        are still tried.
  * @param b   the bundle prnb_read() took
  * @param bl  its files
  * @param io  the card

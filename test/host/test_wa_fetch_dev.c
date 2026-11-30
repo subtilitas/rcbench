@@ -726,6 +726,39 @@ TEST_CASE(the_printer_bundle_downloads_by_its_name_into_its_slot)
     CHECK_EQ(g.alloc_bytes, 0u);
 }
 
+/* A DEVICE start refused because a job runs leaves that job's file, cap
+ * and asset as they are: the printer bundle's job keeps its name while a
+ * device's hold asks for another file (wa_fetch_start_req()). */
+TEST_CASE(a_refused_device_start_keeps_the_running_jobs_file)
+{
+    wa_fetch_t f;
+    memset(&f, 0, sizeof(f));
+    wa_dev_req_t held;
+    memset(&held, 0, sizeof(held));
+    wa_dev_req_t a = { .cap = PRNB_BYTES_MAX };
+    snprintf(a.name, sizeof(a.name), "rcbench-printers-v0.23.16.txt");
+    CHECK_EQ(wa_fetch_start_req(&f, &held, WA_JOB_DEVICE, V16, WA_CH_STABLE,
+                                &a, 0x50u, true, WA_WHY_NONE, 0u),
+             WA_GOT_NONE);
+    CHECK_STR_EQ(held.name, a.name);
+    const uint32_t gen = f.gen;
+    wa_dev_req_t b = { .cap = DSLOT };
+    snprintf(b.name, sizeof(b.name), NAME);
+    CHECK_EQ(wa_fetch_start_req(&f, &held, WA_JOB_DEVICE, V16, WA_CH_STABLE,
+                                &b, 1u, true, WA_WHY_NONE, 5u),
+             WA_GOT_BLOCKED);
+    CHECK_STR_EQ(held.name, a.name);
+    CHECK_EQ(held.cap, PRNB_BYTES_MAX);
+    CHECK_EQ(f.asset, 0x50u);
+    CHECK_EQ(f.gen, gen);
+    CHECK(wa_fetch_busy(&f));
+    /* Not a DEVICE job either: the asset stays. */
+    CHECK_EQ(wa_fetch_start_req(&f, &held, WA_JOB_CHECK, V16, WA_CH_STABLE,
+                                NULL, 0u, true, WA_WHY_NONE, 6u),
+             WA_GOT_BLOCKED);
+    CHECK_EQ(f.asset, 0x50u);
+}
+
 int main(void)
 {
     g_img = malloc(SLOT);
@@ -749,6 +782,7 @@ int main(void)
     RUN(a_missing_or_misshapen_sig_leaves_the_file_unsigned);
     RUN(a_broken_connection_on_the_sig_ends_the_job);
     RUN(the_printer_bundle_downloads_by_its_name_into_its_slot);
+    RUN(a_refused_device_start_keeps_the_running_jobs_file);
     free(g.alloc_buf);
     free(g_img);
     return test_summary("wa_fetch_dev");
