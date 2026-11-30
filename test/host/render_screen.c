@@ -299,7 +299,8 @@ static void make_log_csv(void)
 
 /* A SERVO run as the logger writes it (log_writer_servo_row()): a sweep
  * from 1000 to 2000us and back every 8s on the PD mini at 6.00V, the
- * encoder's angle a step behind the pulse, rows every 53ms. */
+ * encoder's angle a step behind the pulse, rows every 53ms for 31.8s: 7
+ * reversals, so the summary shows the period. */
 static char g_servo_csv[65536];
 static size_t g_servo_len;
 
@@ -329,7 +330,7 @@ static void make_servo_csv(void)
     bench_totals_t t;
     bench_totals_reset(&t);
     float angle = 0.0f;
-    for (int i = 0; i < 300; ++i) {
+    for (int i = 0; i < 600; ++i) {
         const float ts = 0.036f + 0.053f * (float)i;
         const float ph = fmodf(ts, 8.0f) / 8.0f;
         const float tri = (ph < 0.5f) ? ph * 2.0f : (1.0f - ph) * 2.0f;
@@ -5506,11 +5507,19 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(row));
             tap(supply_graph ? LV_PV_X0 + 360 : LV_PV_X0 + 330,
                 UI_BAND_H + LV_PV_CY);
-        } else if (strcmp(view, "logs-servo-plot") == 0) {
+        } else if (strncmp(view, "logs-servo-", 11) == 0) {
             /* SERVO013.CSV, the second row of BENCH: a tap chooses it, a
-             * second opens it in the plot with the SERVO preset. */
+             * second opens it in the plot with the SERVO preset.  On
+             * logs-servo-more MORE opens its list; on logs-servo-pulse its
+             * X AXIS: PULSE draws the run over its pulse. */
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(1));
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(1));
+            if (strcmp(view, "logs-servo-plot") != 0) {
+                tap(LV_PV_MORE_CX, UI_BAND_H + LV_FOOT_CY);   /* MORE */
+            }
+            if (strcmp(view, "logs-servo-pulse") == 0) {
+                tap(LV_MORE_ROW_CX, UI_BAND_H + LV_MORE_PULSE_CY);
+            }
         } else if (strcmp(view, "logs") != 0) {
             /* The newest run is chosen as the list opens: one tap opens
              * it, a MOTOR run, in the plot. */
