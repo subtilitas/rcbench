@@ -186,8 +186,8 @@ void bleu_hub_action(bleu_hub_t *h, uint8_t owner, const bleu_act_t *a,
                      uint32_t now_ms);
 
 /**
- * @brief Answer a BLEU_ACT_WRITE_NR at once with the host call's own
- *        status: nothing on the air answers a write without response, so
+ * @brief Answer a BLEU_ACT_WRITE_NR or BLEU_ACT_WRITE_NR_EXT at once with
+ *        the host call's own status: nothing on the air answers a write without response, so
  *        its WRITE_DONE goes to the client here, in the caller's context,
  *        and never through the host stack's event queue, where a full
  *        queue could drop it and hold the machine's next write for

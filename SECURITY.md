@@ -98,14 +98,16 @@ archive: the panel application and merged image, the panel's bootloader,
 partition table and OTA (over-the-air) data, the IOmcu images (`.bin`,
 `.uf2` and the install `.uf2`, RP2350-CAN and rbmod), the C6 radio, the
 M5Stack Dial, the power node, the balance node and the display node
-(application and merged images). The signature is ECDSA (elliptic curve
+(application and merged images), and the label printer files bundle
+`rcbench-printers-vX.Y.Z.txt`. The signature is ECDSA (elliptic curve
 digital signature algorithm) on curve P-256 over the SHA-256 of the whole
 file, in the DER (distinguished encoding rules) form of
 `openssl dgst -sha256 -sign`, 8 to 72 bytes. `SHA256SUMS` does not list
 the `.sig` files.
 
 The release workflow (`.github/workflows/release.yml`) signs every `.bin`
-and `.uf2` file the build jobs hand over in one loop
+and `.uf2` file the build jobs hand over and the printer files bundle in
+one loop
 (`tools/sign_images.sh sign`), with the private key in the repository
 secret `RCBENCH_IMAGE_SIGNING` (PEM text). The key is written to a file
 created under umask 077 and removed when the step exits. A tag build
@@ -155,6 +157,21 @@ verifier and key, before an update takes one
   keeps that warning with the reason (no signature, or one that does not
   match) in the warning colour. At 1 the image is
   refused (`V07`), and nothing is sent.
+
+The panel takes the label printer files bundle only with a signature
+that verifies, whatever `RCBENCH_SIGN_ENFORCE` says
+(`shared/prnfiles/include/prn_bundle.h`,
+`firmware/panel/main/panel_prnfetch.c`). PRINTER FILES on UPDATES fetches
+`rcbench-printers-vX.Y.Z.txt` of the release the panel runs, at most
+65,536B, with its `SHA256SUMS` line, and `<file>.sig` beside it, by the
+device images' download rules. No signature is `B13`, a signature that
+does not match is `B14`; either way nothing is written to the card. A
+bundle with a signature that verifies is then read strictly: its header
+names the running release, every file's SHA-256 matches its index line,
+and every file passes the printer file reader (`prn_parse()`) before the
+first write. One broken rule writes nothing. Printer files copied to the
+card by hand carry no signature; the reader's limits are the boundary for
+them (the `protocols/prnengine` row of [Input parsing](#input-parsing)).
 
 What the panel does with an image the release key does not vouch for is
 one compile-time switch, `RCBENCH_SIGN_ENFORCE`
@@ -390,7 +407,7 @@ The following modules parse input from outside their own trusted state:
 
 | Module | Input |
 | --- | --- |
-| `shared/logfile` | CSV (comma-separated values) from an SD card |
+| `shared/logfile` | CSV (comma-separated values) from an SD card; the figures of LOGS' TABLE hold every bin index taken from a cell inside their table of 256 bins (a pulse span of 3e38us included) |
 | `shared/esc` | ESC (electronic speed controller) profile JSON (JavaScript Object Notation) from an SD card; files over 65536 bytes, nesting deeper than 16 levels, objects of more than 64 members and duplicate keys are refused |
 | `protocols/kst` | servo configuration text files (line length, field values, the CRC-32 (32-bit cyclic redundancy check) checksum line, type and limits against the connected servo) and servo replies (edge timestamps checked against timing windows; the wire has no parity, checksum or length field) |
 | `protocols/hitec` | servo replies on the signal wire: each byte's stop bit and start time, the accept window of the first byte, the spacing of the bytes, the classic `+` bytes, the D series header, length byte, address and sum; the register image read from a servo: every byte a decode or a plan uses known, each stored value checked against its encoding and shown raw when it fits none, the name cells cut at 0x00 or 16 bytes with bytes outside printable ASCII replaced, the serial cells taken as digits only |
@@ -402,6 +419,7 @@ The following modules parse input from outside their own trusted state:
 | `protocols/witmotion` | frames from a WitMotion inertial sensor on its UART (universal asynchronous receiver-transmitter): the sync byte, a type byte, 4 words and the 8-bit sum of the first 10 bytes; a frame with a wrong sum is dropped and the parser looks for the next sync byte inside the bytes it holds; a decoder refuses a frame of another type |
 | `protocols/supvan` | a label printer's BLE notifications: answers joined to frames of 8 to 128 bytes, bytes before `7E 5A` dropped, a length field outside that range resynced from the next byte (`sv_rx_feed()`); a status or material answer shorter than 20 or 47 bytes, or with another command byte, refused; a roll under 15 x 20mm or over 48 x 100mm refused; an answer to a command other than the one awaited ignored |
 | `protocols/prnengine` | label printer description files from the repository and, from slice F4, the SD card (`prn_parse()`): at most 8,192B, 256 lines of at most 120B, bytes 0x20 to 0x7E, TAB and CR before LF; one pass with no heap and no recursion into a fixed 6,080B spec, every table bounded before its write; template ranges checked against the shortest and longest frame before a file is taken; the result held to `prn_spec_check()`; a refusal leaves the spec zeroed with a code E01 to E30 and a line. The printer's BLE notifications (`prn_job_rx()`): joined in a 128B buffer by the file's magic and length rule or one notification a frame, a frame with another tail or checksum dropped, a field read only from an answer at least its key's minimum long, an answer to a key other than the one awaited ignored; every write rendered into the job's own buffers and refused with `PRN_ENGINE` when a range or value does not fit (`test_prn_fuzz`, `prn_parity`) |
+| `shared/prnfiles` | the label printer files bundle of a release, downloaded from GitHub (`prnb_read()`): taken only after its signature verifies under the release key; at most 65,536B; its own lines at most 127B of 0x20 to 0x7E, each ending in LF; a header that names the running release; 1 to 16 `file` lines of an id of `a-z`, `0-9` and `-` up to 23 characters, a version 1 to 65535, a size 1 to 8,192B and 64 lower-case hex digits; each file's block taken by its size, ending in LF and `end-file`, its SHA-256 held to its line and the file through `prn_parse()` with its version held to its line; nothing after `end-bundle`; one pass, no heap; a refusal writes nothing and names a code B01 to B14 and a line (`test_prn_bundle`, `prn_bundle_parity`) |
 | `shared/scanner` | the bytes of the QR scanner on its UART (universal asynchronous receiver-transmitter) (`scan_line_feed()`): a code line holds 0x20 to 0x7E only and at most 64 bytes, a line with any other byte is dropped and counted, a line of 65 bytes or more is reported as too long with its first 64 bytes kept, 100ms without a byte drops the open line or frame; an answer frame of the GM861 module starts 0x02 or 0x03 at the start of a line, its header is `00 00`, its length 1 to 97 and its CRC-CCITT (cyclic redundancy check) over the bytes after the first two must match, else it is dropped and counted; the sequencer takes an answer only of the length and, for writes, save and heartbeat, the data byte 0x00 of the request it waits for (`gm861_answer()`) |
 | `protocols/phase_tap` | words from the DMA (direct memory access) ring of the motor-phase capture: 31-bit counts extended to 64 bits, overrun detection |
 | `shared/link` | CAN (Controller Area Network) frames between the two boards; link frames on a UART in COBS (consistent overhead byte stuffing) framing (`link_uart_feed()`: at most 16 bytes held before a 0x00, a COBS code past the end, a CRC-16 (cyclic redundancy check) mismatch, a DLC (data length code) over 8, a length other than 7 plus the DLC and an identifier over 29 bits each refused and counted, the bytes before the first 0x00 dropped), and the IOmcu's receive ring a DMA (direct memory access) channel fills (`link_uart_ring_next()`: a reader more than 960 bytes behind counts a lap and drops to the next 0x00); and the board drawing the IOmcu serves (`link_drawing_parse()`: the length is exactly the header, the pads and the shapes; every count, kind and value is in range, and every pad ring and shape lies inside the outline) |

@@ -14,10 +14,11 @@
  * y 316.  A tap on the button opens the page; while an update runs the
  * button reads that row's label.
  *
- * The page covers SINGLE UPDATES: the rows at body y 24, 128 and 232, each
+ * The page covers SINGLE UPDATES: the rows at body y 24, 104 and 184, each
  * its heading and its line in the left half, 496px from x 16, and its
- * hold, 480 x 56px, from x 528; a note under them; the footer's name and
- * BACK in the footer's right slot.  BACK and the home tag close the page
+ * hold, 480 x 56px, from x 528; the PRINTER FILES row at y 264 (upd_prn.h);
+ * a note under them; the footer's name and BACK in the footer's right
+ * slot.  BACK and the home tag close the page
  * and show SINGLE UPDATES again.
  * A hold is live only while the application's view reads DEVUPD_ROW_READY
  * or DEVUPD_ROW_REINSTALL.  A release before 2s on a live hold shows the
@@ -77,7 +78,7 @@ typedef enum {
 /** @name The page, over SINGLE UPDATES' body
  *  @{ */
 #define UPD_DEVP_Y0     24    /**< the first row's top                    */
-#define UPD_DEVP_PITCH  104   /**< from one row's top to the next's       */
+#define UPD_DEVP_PITCH  80    /**< from one row's top to the next's       */
 #define UPD_DEVP_TEXT_X 16    /**< the heading's and the line's left edge */
 #define UPD_DEVP_TEXT_W 496   /**< their width                            */
 #define UPD_DEVP_LINE_DY 28   /**< the line under the heading             */

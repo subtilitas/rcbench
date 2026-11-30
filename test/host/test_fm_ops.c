@@ -263,6 +263,11 @@ TEST_CASE(a_new_name_takes_59_bytes_and_no_bench_name)
     CHECK(!fm_read_at_start(CARD_ESC_CONF, "yge.txt"));
     CHECK(!fm_read_at_start("", "yge.json"));
     CHECK(!fm_read_at_start(CARD_ESC_CONF, NULL));
+    /* A printer file: read at the start and on RESCAN FILES. */
+    CHECK(fm_read_at_start(CARD_PRINTER_CONF, "niimbot-b1.prn"));
+    CHECK(fm_read_at_start(CARD_PRINTER_CONF, "NIIMBOT-B1.PRN"));
+    CHECK(!fm_read_at_start(CARD_PRINTER_CONF, "niimbot-b1.json"));
+    CHECK(!fm_read_at_start(CARD_ESC_CONF, "niimbot-b1.prn"));
 }
 
 /* -------------------------------------------------------------- copy */

@@ -118,15 +118,25 @@ bool bleu_adv_parse_for(const bleu_profile_t *p, const uint8_t *ad,
             out->flags = d[0];
         } else if (type == AD_UUID16_ANY || type == AD_UUID16_ALL) {
             for (size_t i = 0; i + 2u <= dn; i += 2u) {
-                if (p->adv_uuid16 != 0u
-                    && (uint16_t)(d[i] | (d[i + 1u] << 8)) == p->adv_uuid16) {
+                const uint16_t u = (uint16_t)(d[i] | (d[i + 1u] << 8));
+                if (p->adv_uuid16 != 0u && u == p->adv_uuid16) {
                     out->has_18f0 = true;
+                }
+                if (out->n16 < BLEU_ADV_UUID16_MAX) {
+                    out->uuid16[out->n16++] = u;
+                } else {
+                    out->uuid_over = true;
                 }
             }
         } else if (type == AD_UUID128_ANY || type == AD_UUID128_ALL) {
             for (size_t i = 0; i + 16u <= dn; i += 16u) {
                 if (svc != NULL && memcmp(&d[i], svc, 16u) == 0) {
                     out->has_issc = true;
+                }
+                if (out->n128 < BLEU_ADV_UUID128_MAX) {
+                    memcpy(out->uuid128[out->n128++], &d[i], 16u);
+                } else {
+                    out->uuid_over = true;
                 }
             }
         } else if (type == AD_NAME_FULL
@@ -193,12 +203,17 @@ static void resort(bleu_list_t *l, size_t i)
  * @param rssi The report's RSSI.
  * @param adv  What the report says.
  * @param oui  The address starts with the profile's adv_oui.
+ * @param m    The match function's choice for the report, NULL none.
  */
 static void merge(bleu_dev_t *d, int8_t rssi, const bleu_adv_t *adv,
-                  bool oui)
+                  bool oui, const bleu_match_t *m)
 {
     if (rssi != RSSI_UNKNOWN) {
         d->rssi = rssi;
+    }
+    if (m != NULL && m->score > d->score) {
+        d->match = m->idx;
+        d->score = m->score;
     }
     d->flags |= (uint8_t)((adv->has_18f0 ? BLEU_DEV_18F0 : 0u)
                           | (adv->has_issc ? BLEU_DEV_ISSC : 0u)
@@ -250,22 +265,27 @@ void bleu_list_report(bleu_list_t *l, const bleu_addr_t *addr, int8_t rssi,
     bleu_list_report_for(l, &bleu_profile_issc, addr, rssi, ad, len);
 }
 
-void bleu_list_report_for(bleu_list_t *l, const bleu_profile_t *p,
-                          const bleu_addr_t *addr, int8_t rssi,
-                          const uint8_t *ad, size_t len)
+/**
+ * @brief Take one parsed report into a scan list.
+ * @param l     The list.
+ * @param addr  The advertiser.
+ * @param rssi  Its RSSI.
+ * @param adv   What the report says.
+ * @param match The report lists its device.
+ * @param oui   The address starts with the profile's adv_oui.
+ * @param m     A match function's choice, NULL for none; read only when
+ *              @p match.
+ */
+static void take(bleu_list_t *l, const bleu_addr_t *addr, int8_t rssi,
+                 const bleu_adv_t *adv, bool match, bool oui,
+                 const bleu_match_t *m)
 {
-    if (l == NULL || addr == NULL) {
-        return;
+    if (!match) {
+        m = NULL;
     }
-    ++l->reports;
-    bleu_adv_t adv;
-    const bool oui = oui_is(p, addr);
-    const bool svc = bleu_adv_parse_for(p, ad, len, &adv);
-    /* A profile with a prefix lists by the prefix alone. */
-    const bool match = (p != NULL && p->adv_oui != NULL) ? oui : svc;
     for (size_t i = 0; i < l->found_n; ++i) {
         if (bleu_addr_eq(&l->found[i].addr, addr)) {
-            merge(&l->found[i], rssi, &adv, oui);
+            merge(&l->found[i], rssi, adv, oui, m);
             resort(l, i);
             return;
         }
@@ -297,7 +317,8 @@ void bleu_list_report_for(bleu_list_t *l, const bleu_profile_t *p,
     memset(&d, 0, sizeof d);
     d.addr = *addr;
     d.rssi = RSSI_UNKNOWN;
-    merge(&d, rssi, &adv, oui);
+    d.match = BLEU_MATCH_NONE;
+    merge(&d, rssi, adv, oui, m);
     if (l->found_n == BLEU_FOUND_MAX) {
         bleu_dev_t *last = &l->found[BLEU_FOUND_MAX - 1u];
         if (rssi_key(d.rssi) <= rssi_key(last->rssi)) {
@@ -310,6 +331,40 @@ void bleu_list_report_for(bleu_list_t *l, const bleu_profile_t *p,
     l->found[l->found_n] = d;
     ++l->found_n;
     resort(l, l->found_n - 1u);
+}
+
+void bleu_list_report_for(bleu_list_t *l, const bleu_profile_t *p,
+                          const bleu_addr_t *addr, int8_t rssi,
+                          const uint8_t *ad, size_t len)
+{
+    if (l == NULL || addr == NULL) {
+        return;
+    }
+    ++l->reports;
+    bleu_adv_t adv;
+    const bool oui = oui_is(p, addr);
+    const bool svc = bleu_adv_parse_for(p, ad, len, &adv);
+    /* A profile with a prefix lists by the prefix alone. */
+    const bool match = (p != NULL && p->adv_oui != NULL) ? oui : svc;
+    take(l, addr, rssi, &adv, match, oui, NULL);
+}
+
+void bleu_list_report_match(bleu_list_t *l, bleu_match_fn fn, void *ctx,
+                            const bleu_addr_t *addr, int8_t rssi,
+                            const uint8_t *ad, size_t len)
+{
+    if (l == NULL || addr == NULL) {
+        return;
+    }
+    ++l->reports;
+    /* No profile's service or 16-bit UUID: the row's flags stay clear. */
+    static const bleu_profile_t k_none = { .svc = NULL };
+    bleu_adv_t adv;
+    (void)bleu_adv_parse_for(&k_none, ad, len, &adv);
+    bleu_match_t m = { BLEU_MATCH_NONE, 0u };
+    const bool match = fn != NULL && fn(ctx, addr, &adv, &m)
+                       && m.idx != BLEU_MATCH_NONE && m.score != 0u;
+    take(l, addr, rssi, &adv, match, false, &m);
 }
 
 /** @brief The hex digits addresses are written with. */

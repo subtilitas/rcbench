@@ -259,6 +259,37 @@ wa_got_t wa_fetch_start(wa_fetch_t *f, wa_job_t job, fw_version_t want,
                         wa_channel_t ch, bool have_net, wa_why_t gate,
                         uint32_t now_ms);
 
+/** @brief Bytes of a DEVICE file's name, the terminator included. */
+#define WA_DEV_NAME_MAX 48u
+
+/** @brief What a DEVICE job fetches: the file and its most bytes. */
+typedef struct {
+    char     name[WA_DEV_NAME_MAX]; /**< the file's name in the release */
+    uint32_t cap;                   /**< its most bytes */
+} wa_dev_req_t;
+
+/**
+ * @brief Start a job as wa_fetch_start(), and take its asset number and,
+ *        for DEVICE, its file into @p held, only when no job runs: a start
+ *        refused for a running job leaves that job's asset and file as they
+ *        are.
+ * @param f The job state.
+ * @param held The file the next DEVICE job runs with.
+ * @param job The job to start.
+ * @param want The release.
+ * @param ch The channel a CHECK looks at.
+ * @param req DEVICE: the file asked for; NULL for the other jobs.
+ * @param asset The caller's number of the file.
+ * @param have_net A home network is kept.
+ * @param gate The gate, WA_WHY_NONE for none.
+ * @param now_ms The current time, in ms.
+ * @return as wa_fetch_start()
+ */
+wa_got_t wa_fetch_start_req(wa_fetch_t *f, wa_dev_req_t *held, wa_job_t job,
+                            fw_version_t want, wa_channel_t ch,
+                            const wa_dev_req_t *req, uint8_t asset,
+                            bool have_net, wa_why_t gate, uint32_t now_ms);
+
 /**
  * @brief Whether the last job is a CHECK that found a release to offer on
  *        channel @p now: ended NEWER, and run on @p now.

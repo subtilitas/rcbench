@@ -131,7 +131,7 @@ static const char *const k_err[] = {
 /** @brief The names of the presets, as the viewer names them. */
 static const char *const k_preset[LOG_PRESET_COUNT] = {
     "NONE", "LIMIT", "RUDDR_SEARCH", "RUDDR_STEPS", "ATEST", "SERVO",
-    "MOTOR", "SUPPL",
+    "MOTOR", "SUPPL", "SERVO_PULSE",
 };
 
 /**

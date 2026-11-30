@@ -955,6 +955,27 @@ static void name_fields(const log_analysis_t *a, const int *pick, int n_pick,
     }
 }
 
+bool log_time_runs_back(const float *t, int count, size_t stride)
+{
+    if (t == NULL || stride < sizeof(float)) {
+        return false;
+    }
+    const unsigned char *p = (const unsigned char *)t;
+    float last = NAN;
+    for (int k = 0; k < count; ++k) {
+        float v;
+        memcpy(&v, p + (size_t)k * stride, sizeof(v));
+        if (!isfinite(v)) {
+            continue;
+        }
+        if (isfinite(last) && v < last) {
+            return true;
+        }
+        last = v;
+    }
+    return false;
+}
+
 /**
  * @brief A time axis that runs backwards means the wrong column was picked, so
  *        the samples are numbered instead and the axis loses its name -- a plot
@@ -971,16 +992,14 @@ static void undo_a_backwards_time_axis(const log_analysis_t *a,
     if (a->time_index < 0) {
         return;
     }
-    for (int k = 1; k < count; ++k) {
-        if (out->time[k] < out->time[k - 1]) {
-            for (int j = 0; j < count; ++j) {
-                out->time[j] = (float)j;
-            }
-            out->time_name[0] = '\0';
-            out->time_unit[0] = '\0';
-            return;
-        }
+    if (!log_time_runs_back(out->time, count, sizeof(float))) {
+        return;
     }
+    for (int j = 0; j < count; ++j) {
+        out->time[j] = (float)j;
+    }
+    out->time_name[0] = '\0';
+    out->time_unit[0] = '\0';
 }
 
 /**

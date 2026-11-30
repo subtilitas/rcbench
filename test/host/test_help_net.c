@@ -20,6 +20,7 @@
 
 #include "help_check.h"
 #include "upd_dev.h"
+#include "upd_prn.h"
 #include "ui_help.h"
 #include "wifi_spots.h"
 
@@ -221,7 +222,8 @@ static void upd_pose(void)
 /* Each state in both languages and themes, SAFE and ARMED: the page of
  * CHECK and the step list and the card's, the download's hold and SKIP
  * THIS STEP on it once a check found a newer release; over the OPTIONS list the list's two; over the wireless
- * devices' page its one, with the three rows and BACK; on SINGLE UPDATES
+ * devices' page its one, with the three rows, PRINTER FILES and BACK; on
+ * SINGLE UPDATES
  * the IOmcu's and the devices' page and the heading's, C6's and BACK's. */
 TEST_CASE(every_updates_page_fits)
 {
@@ -237,7 +239,7 @@ TEST_CASE(every_updates_page_fits)
           { TX_HG_UPD_TITLE_CHECK, TX_HG_UPD_TITLE_CARD }, { 2, 4 } },
         { "UPDATES OPTIONS", 2,
           { TX_HG_SL_TITLE_ROWS, TX_HG_SL_TITLE_VALUES }, { 3, 3 } },
-        { "UPDATES devices", 1, { TX_HG_UPD_TITLE_DEVS, 0 }, { 4, 0 } },
+        { "UPDATES devices", 1, { TX_HG_UPD_TITLE_DEVS, 0 }, { 5, 0 } },
         { "SINGLE UPDATES", 2,
           { TX_HG_UPD_TITLE_SINGLE, TX_HG_UPD_TITLE_SINGLE_2 }, { 3, 3 } },
     };
@@ -314,7 +316,7 @@ TEST_CASE(the_updates_pages_follow_the_check_and_the_c6)
     CHECK(!ui_help_page(upd(), false, 2, &p));
 
     /* The devices' page names each row by its heading, around its
-     * heading, line and hold, then BACK. */
+     * heading, line and hold, then PRINTER FILES the same way, then BACK. */
     s_upd_state = 3;
     upd_pose();
     REQUIRE(upd_dev_shown());
@@ -334,7 +336,13 @@ TEST_CASE(the_updates_pages_follow_the_check_and_the_c6)
         CHECK(gfx_rect_contains(p.item[i].rect, h.x + h.w - 1,
                                 h.y + h.h - 1));
     }
-    CHECK_EQ(p.item[3].text, TX_HG_UPD_DEVS_BACK);
+    CHECK_STR_EQ(p.item[3].label, TR(UPD_PRN_HEAD));
+    CHECK_EQ(p.item[3].text, TX_HG_UPD_PRN);
+    const gfx_rect_t ph = upd_prn_rect();
+    CHECK(gfx_rect_contains(p.item[3].rect, ph.x, ph.y));
+    CHECK(gfx_rect_contains(p.item[3].rect, ph.x + ph.w - 1,
+                            ph.y + ph.h - 1));
+    CHECK_EQ(p.item[4].text, TX_HG_UPD_DEVS_BACK);
     CHECK(!ui_help_page(upd(), false, 1, &p));
     /* While an update runs CANCEL UPDATE is an item before BACK. */
     upd_dev_view_t run = *upd_dev_view(UPD_DEV_PNODE);
@@ -342,6 +350,7 @@ TEST_CASE(the_updates_pages_follow_the_check_and_the_c6)
     run.phase = DEVUPD_SEND;
     upd_dev_set(UPD_DEV_PNODE, &run);
     REQUIRE(ui_help_page(upd(), false, 0, &p));
+    /* PRINTER FILES is grey then and gives CANCEL UPDATE its place. */
     CHECK_EQ(p.count, 5);
     CHECK_EQ(p.item[3].text, TX_HG_UPD_DEVS_CANCEL);
     CHECK_STR_EQ(p.item[3].label, TR(UPD_DEVS_CANCEL));

@@ -134,7 +134,7 @@ static const char *entry_line(void)
     return wireless_pane_state(WL_ENTRY_PRINTER, buf, sizeof buf, &ink);
 }
 
-TEST_CASE(the_entry_holds_eight_rows_and_says_not_bound)
+TEST_CASE(the_entry_holds_nine_rows_and_says_not_bound)
 {
     open_printer(false);
     CHECK_EQ(wireless_pane_selected(), WL_ENTRY_PRINTER);
@@ -143,7 +143,8 @@ TEST_CASE(the_entry_holds_eight_rows_and_says_not_bound)
              WL_PRINTER_ROWS);
     CHECK(rows[0].custom == &wireless_printer_scan_row);
     CHECK(rows[1].custom == &wireless_printer_bind_row);
-    CHECK(rows[7].custom == &wireless_printer_test_row);
+    CHECK(rows[2].custom == &wireless_printer_drv_row);
+    CHECK(rows[8].custom == &wireless_printer_test_row);
     CHECK_EQ(wireless_pane_rows(WL_ENTRY_PRINTER, NULL, 0), WL_PRINTER_ROWS);
     char name[32];
     CHECK_STR_EQ(wireless_pane_name(WL_ENTRY_PRINTER, name, sizeof name),
@@ -563,7 +564,7 @@ TEST_CASE(search_marks_a_bound_address_in_small_letters)
 
 int main(void)
 {
-    RUN(the_entry_holds_eight_rows_and_says_not_bound);
+    RUN(the_entry_holds_nine_rows_and_says_not_bound);
     RUN(the_rows_follow_the_view);
     RUN(search_lists_only_the_ouis_printers_and_a_tap_binds);
     RUN(unbind_at_1900ms_keeps_the_bind_and_at_2000ms_clears_it);
