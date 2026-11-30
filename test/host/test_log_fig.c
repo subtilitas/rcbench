@@ -323,6 +323,38 @@ TEST_CASE(servo_sweep_figures_match_the_hand_computed_answers)
     CHECK(isnan(fig(0, LOG_FIG_GAIN_LOW)));
 }
 
+/* A column's unit is honored: current in mA, voltage in mV and pulse in
+ * ms give the figures of A, V and us; a column in a unit the figures do
+ * not know gives no figure from it. */
+TEST_CASE(column_units_are_converted_or_the_column_refused)
+{
+    static const char *const k_a =
+        "time (s);current (A);voltage (V);pulse (us);angle (deg)\n"
+        "0.0;0.10;5.00;1500;0\n0.1;0.20;5.00;1510;1\n"
+        "0.2;0.30;5.00;1520;2\n0.3;0.20;5.00;1510;1\n"
+        "0.4;0.10;5.00;1500;0\n";
+    static const char *const k_ma =
+        "time (s);current (mA);voltage (mV);pulse (ms);angle (deg)\n"
+        "0.0;100;5000;1.500;0\n0.1;200;5000;1.510;1\n"
+        "0.2;300;5000;1.520;2\n0.3;200;5000;1.510;1\n"
+        "0.4;100;5000;1.500;0\n";
+    REQUIRE(load_text(0, k_a, LOG_PRESET_SERVO) == LOG_OK);
+    REQUIRE(load_text(1, k_ma, LOG_PRESET_SERVO) == LOG_OK);
+    const float rise = fig(0, LOG_FIG_PEAK_RISE);
+    REQUIRE(isfinite(rise));
+    CHECK(fabsf(fig(1, LOG_FIG_PEAK_RISE) - rise) <= TOL);
+    CHECK(fabsf(fig(1, LOG_FIG_VOLT) - 5.00f) <= TOL);
+    CHECK(fabsf(fig(1, LOG_FIG_GAIN) - fig(0, LOG_FIG_GAIN)) <= TOL);
+    REQUIRE(load_text(1,
+                      "time (s);current (W);voltage (V);pulse (us);"
+                      "angle (deg)\n"
+                      "0.0;0.10;5.00;1500;0\n0.1;0.20;5.00;1510;1\n"
+                      "0.2;0.30;5.00;1520;2\n",
+                      LOG_PRESET_SERVO) == LOG_OK);
+    CHECK(isnan(fig(1, LOG_FIG_PEAK_RISE)));
+    CHECK_NEAR(fig(1, LOG_FIG_VOLT), 5.00, TOL);
+}
+
 /* A pulse that never moves: no row has a direction, so no range and no
  * figure over it; a sweep of one reversal has no period. */
 TEST_CASE(a_constant_pulse_has_no_range_and_one_reversal_no_period)
@@ -787,6 +819,7 @@ int main(void)
     RUN(no_angle_column_leaves_the_angle_figures_out);
     RUN(a_pulse_span_past_every_bin_count_stays_in_the_bins);
     RUN(servo_sweep_figures_match_the_hand_computed_answers);
+    RUN(column_units_are_converted_or_the_column_refused);
     RUN(a_constant_pulse_has_no_range_and_one_reversal_no_period);
     RUN(a_reversal_without_a_current_is_left_out_of_the_peak);
     RUN(a_time_column_that_steps_back_gives_no_time_figures);

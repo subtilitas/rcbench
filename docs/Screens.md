@@ -3946,6 +3946,11 @@ replaces the chips and the plot with the run's figures
   gives is left out. The table judges nothing: no colour says better or
   worse. A METER or an ANGLE SOURCE that differs from the reference's is
   in the warning colour.
+- The figures read each column in the unit its header names: current in
+  A, mA or uA, voltage in V, mV or kV, a pulse in us or ms, a travel time
+  in ms, s or us, an angle in deg or °; a column without a unit is read
+  in A, V, us, ms or °. A column in any other unit, or one whose cells
+  carry more than one unit, gives no figure: its lines are `--`.
 - LIMIT and SERVO figures use the matched range, the pulses every file
   covers; the line under the table names it (`MATCHED RANGE 960-2060us`),
   or `NO PULSE RANGE ALL FILES COVER` in the warning colour.

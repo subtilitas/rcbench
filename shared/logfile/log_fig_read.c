@@ -41,11 +41,26 @@ typedef struct {
     int info;        /**< the `info` cell's column          */
 } cols_t;
 
+/** @brief The factors that take a numeric column's unit to the unit the
+ *         figures are in (A, V, us, °, ms). */
+typedef struct {
+    double pulse;       /**< pulse, command: to us        */
+    double cur;         /**< current: to A                */
+    double ang;         /**< angle: to °                  */
+    double volt;        /**< voltage: to V                */
+    double set;         /**< set: to V                    */
+    double travel;      /**< travel: to ms                */
+    double travel_ang;  /**< travel angle: to ms          */
+    double free_a;      /**< free: to A                   */
+    double end_us;      /**< end point: to us             */
+} cols_scale_t;
+
 /** @brief The walk's state. */
 typedef struct {
     log_fig_run_t *run;       /**< the run filled                       */
     const log_analysis_t *an; /**< the file's analysis                  */
     cols_t c;                 /**< its columns                          */
+    cols_scale_t k;           /**< their units' factors to the figures' */
     double t_scale;           /**< the time column's unit in s          */
     double t0;                /**< the first row's time                 */
     bool t0_set;              /**< t0 is read                           */
@@ -96,6 +111,64 @@ static int numeric_col(const log_analysis_t *an, const char *name)
         }
     }
     return -1;
+}
+
+/** @brief A unit a figure's column may be written in, and its factor to
+ *         the figures' unit. */
+typedef struct {
+    const char *name;  /**< the unit as written                 */
+    double factor;     /**< what one of it is in the base unit  */
+} unit_t;
+
+/** @brief Current, to A. */
+static const unit_t k_amp[] = { { "", 1.0 },    { "A", 1.0 },
+                                { "mA", 1e-3 }, { "uA", 1e-6 },
+                                { "\xC2\xB5" "A", 1e-6 },
+                                { "\xCE\xBC" "A", 1e-6 }, { NULL, 0.0 } };
+/** @brief Voltage, to V. */
+static const unit_t k_volt[] = { { "", 1.0 },    { "V", 1.0 },
+                                 { "mV", 1e-3 }, { "kV", 1e3 },
+                                 { NULL, 0.0 } };
+/** @brief A pulse, to us. */
+static const unit_t k_us[] = { { "", 1.0 },   { "us", 1.0 },
+                               { "\xC2\xB5" "s", 1.0 },
+                               { "\xCE\xBC" "s", 1.0 }, { "ms", 1e3 },
+                               { NULL, 0.0 } };
+/** @brief A travel time, to ms. */
+static const unit_t k_ms[] = { { "", 1.0 },   { "ms", 1.0 },
+                               { "s", 1e3 },  { "us", 1e-3 },
+                               { "\xC2\xB5" "s", 1e-3 },
+                               { "\xCE\xBC" "s", 1e-3 }, { NULL, 0.0 } };
+/** @brief An angle, to °. */
+static const unit_t k_deg[] = { { "", 1.0 }, { "deg", 1.0 },
+                                { "\xC2\xB0", 1.0 }, { NULL, 0.0 } };
+
+/**
+ * @brief Take column @p *col's unit to the figures' unit: its factor into
+ *        @p *factor, or @p *col set to -1 for a unit @p units does not hold
+ *        or a column whose cells carry more than one unit.
+ * @param an      The analysis.
+ * @param col     The column; -1 for none, left so.
+ * @param factor  Takes the factor; 1 for no column.
+ * @param units   The units the figure takes.
+ */
+static void unit_of(const log_analysis_t *an, int *col, double *factor,
+                    const unit_t *units)
+{
+    *factor = 1.0;
+    if (*col < 0 || *col >= an->n_columns || *col >= LOG_MAX_COLUMNS) {
+        return;
+    }
+    const log_column_t *c = &an->columns[*col];
+    if (!c->mixed_units) {
+        for (const unit_t *u = units; u->name != NULL; ++u) {
+            if (strcmp(c->unit, u->name) == 0) {
+                *factor = u->factor;
+                return;
+            }
+        }
+    }
+    *col = -1;
 }
 
 /**
@@ -211,15 +284,15 @@ static bool take_row(void *ctx, int row, const char *const *cells, int n)
             o->t = (float)(t * w->t_scale - w->t0);
         }
     }
-    o->pulse = num(w, cell(cells, n, w->c.pulse));
-    o->cur = num(w, cell(cells, n, w->c.cur));
-    o->ang = num(w, cell(cells, n, w->c.ang));
-    o->volt = num(w, cell(cells, n, w->c.volt));
-    o->set = num(w, cell(cells, n, w->c.set));
-    o->travel = num(w, cell(cells, n, w->c.travel));
-    o->travel_ang = num(w, cell(cells, n, w->c.travel_ang));
-    o->free_a = num(w, cell(cells, n, w->c.free_a));
-    o->end_us = num(w, cell(cells, n, w->c.end_us));
+    o->pulse = (float)(num_d(w, cell(cells, n, w->c.pulse)) * w->k.pulse);
+    o->cur = (float)(num_d(w, cell(cells, n, w->c.cur)) * w->k.cur);
+    o->ang = (float)(num_d(w, cell(cells, n, w->c.ang)) * w->k.ang);
+    o->volt = (float)(num_d(w, cell(cells, n, w->c.volt)) * w->k.volt);
+    o->set = (float)(num_d(w, cell(cells, n, w->c.set)) * w->k.set);
+    o->travel = (float)(num_d(w, cell(cells, n, w->c.travel)) * w->k.travel);
+    o->travel_ang = (float)(num_d(w, cell(cells, n, w->c.travel_ang)) * w->k.travel_ang);
+    o->free_a = (float)(num_d(w, cell(cells, n, w->c.free_a)) * w->k.free_a);
+    o->end_us = (float)(num_d(w, cell(cells, n, w->c.end_us)) * w->k.end_us);
     const float step = num(w, cell(cells, n, w->c.step));
     o->step = (isfinite(step) && step >= 1.0f && step < 32767.0f)
                   ? (int16_t)step : 0;
@@ -365,6 +438,15 @@ log_err_t log_fig_read(log_source_t *src, const log_analysis_t *an,
     w.c.meter = atest ? log_fields_find(an, "meter", false) : -1;
     w.c.angle_src = atest ? log_fields_find(an, "angle source", false) : -1;
     w.c.info = log_fields_find(an, LOG_INFO_HEAD, false);
+    unit_of(an, &w.c.pulse, &w.k.pulse, k_us);
+    unit_of(an, &w.c.cur, &w.k.cur, k_amp);
+    unit_of(an, &w.c.ang, &w.k.ang, k_deg);
+    unit_of(an, &w.c.volt, &w.k.volt, k_volt);
+    unit_of(an, &w.c.set, &w.k.set, k_volt);
+    unit_of(an, &w.c.travel, &w.k.travel, k_ms);
+    unit_of(an, &w.c.travel_ang, &w.k.travel_ang, k_ms);
+    unit_of(an, &w.c.free_a, &w.k.free_a, k_amp);
+    unit_of(an, &w.c.end_us, &w.k.end_us, k_us);
     out->has_angle = w.c.ang >= 0;
     out->has_time = !limit && an->time_index >= 0;
     const double sc = out->has_time ? log_time_unit_scale(an->time_unit)

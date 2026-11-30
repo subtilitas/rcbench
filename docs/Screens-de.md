@@ -4279,6 +4279,12 @@ TABELLE ersetzt Chips und Grafik durch die Kennzahlen des Laufs
   Tabelle bewertet nichts: keine Farbe sagt besser oder schlechter. Ein
   MESSGERÄT oder eine WINKELQUELLE, die von der der Referenz abweicht,
   steht in der Warnfarbe.
+- Die Kennzahlen lesen jede Spalte in der Einheit ihres Kopfs: Strom in
+  A, mA oder uA, Spannung in V, mV oder kV, einen Puls in us oder ms, eine
+  Laufzeit in ms, s oder us, einen Winkel in deg oder °; eine Spalte ohne
+  Einheit gilt in A, V, us, ms oder °. Eine Spalte in einer anderen
+  Einheit oder mit mehr als einer Einheit in ihren Zellen liefert keine
+  Kennzahl: ihre Zeilen sind `--`.
 - Kennzahlen von LIMIT und SERVO nehmen den gemeinsamen Bereich, die
   Pulse, die jede Datei abdeckt; die Zeile unter der Tabelle nennt ihn
   (`GEMEINSAMER BEREICH 960-2060us`), oder
