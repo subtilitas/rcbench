@@ -50,10 +50,9 @@
  *   lingering link while an update runs (print_ctl_gate()), and
  *   print_ctl_busy() tells the update a job or a scan runs.
  * - A scan (PRINT_REQ_SCAN) lists printers for SETUP > WIRELESS > PRINTER:
- *   devices whose public address starts with the file's first
- *   `match oui` (A4:93:40 on the T50M Pro, which advertises no service),
- *   and no device for a service it advertises, BLEU_SCAN_MS long.  A file
- *   without one lists devices for its service.  It is refused while a job
+ *   the devices the file's `match` lines take (prn_ble_match(): on the T50M
+ *   Pro a public address that starts with A4:93:40, as the printer
+ *   advertises no service), BLEU_SCAN_MS long.  It is refused while a job
  *   or a scan runs, while the bench is ARMED and while a device update
  *   runs; it waits up to PRINT_FIND_MS for Bluetooth to be ready.  A
  *   switch to ARMED stops it (scan_cut); a label, test label or query
@@ -76,6 +75,7 @@
 #include "label_layout.h"
 #include "lzlit.h"
 #include "print_spec.h"
+#include "prn_ble.h"
 #include "prn_job.h"
 #include "servo_id.h"
 #include "ui_text.h"
@@ -225,7 +225,9 @@ typedef struct {
     prn_spec_t   spec;       /**< the printer's file */
     bool         spec_ok;    /**< spec holds a file prn_spec_check() takes
                                   and prof its profile */
-    print_prof_t prof;       /**< the central's profile of spec */
+    prn_ble_profile_t prof;  /**< the central's profile of spec */
+    const prn_spec_t *specs[1]; /**< the files a scan matches: spec */
+    prn_ble_files_t files;   /**< the scan's match context over specs */
     label_geom_t geom;       /**< the label's geometry of spec */
     prn_job_t    job;        /**< the job */
     prn_ctx_t    pctx;       /**< the values a page head renders with */
@@ -295,7 +297,7 @@ void print_ctl_init(print_ctl_t *c, const char *version);
  * @brief Take a printer's file as the driver: its profile for the
  *        central, its geometry for the label, its job.  Refused while a
  *        request or a scan runs, and for a spec prn_spec_check() or
- *        print_profile_of() refuses; the driver then stays.  A taken spec
+ *        prn_profile_of() refuses; the driver then stays.  A taken spec
  *        ends a lingering link: the next request connects with it.
  * @param c      The controller.
  * @param s      The spec, copied.
@@ -380,7 +382,8 @@ void print_ctl_event(print_ctl_t *c, const bleu_evt_t *e, uint32_t now_ms);
 bool print_ctl_step(print_ctl_t *c, uint32_t now_ms, bleu_act_t *out);
 
 /**
- * @brief The bytes of the controller's long write (BLEU_ACT_WRITE_EXT).
+ * @brief The bytes of the controller's long write (BLEU_ACT_WRITE_EXT or
+ *        BLEU_ACT_WRITE_NR_EXT).
  * @param c The controller.
  * @param a The action; a->h2 bytes are asked for.
  * @return The long write's bytes, or NULL for another length.

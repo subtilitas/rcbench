@@ -1,7 +1,8 @@
 /**
  * @file test_print_ctl_spec.c
  * @brief The label printer's controller (print_ctl.h) driven by its
- *        printer file: the built-in T50M Pro file and its profile, each
+ *        printer file: the built-in T50M Pro file, its profile and its
+ *        scan match, each
  *        value the controller takes from a file at its ends (the least MTU,
  *        the roll limits, the heap block's cap, a stream without
  *        compression, the dictionary in the stream's header), and
@@ -54,7 +55,7 @@ static bool rig_with_spec(pr_rig_t *r)
     return print_ctl_driver(&r->c, &s_spec, r->now);
 }
 
-TEST_CASE(the_built_in_file_is_the_t50m_pro_and_its_profile_the_supvan_one)
+TEST_CASE(the_built_in_file_is_the_t50m_pro_with_the_supvan_profile)
 {
     REQUIRE(prn_builtin_n == 1u);
     CHECK_STR_EQ(prn_builtin[0].name, "supvan-t50m-pro.prn");
@@ -94,51 +95,12 @@ TEST_CASE(the_built_in_file_is_the_t50m_pro_and_its_profile_the_supvan_one)
     CHECK_EQ(p->conn.supervision, 400u);
     CHECK_EQ(p->conn.scan_itvl, BLEU_CONN_SCAN_ITVL);
     CHECK_EQ(p->conn.scan_window, BLEU_CONN_SCAN_WINDOW);
-    CHECK(p->adv_svc == NULL);
-    CHECK_EQ(p->adv_uuid16, 0u);
-    REQUIRE(p->adv_oui != NULL);
-    CHECK_EQ(p->adv_oui[0], 0xA4u);
-    CHECK_EQ(p->adv_oui[1], 0x93u);
-    CHECK_EQ(p->adv_oui[2], 0x40u);
     CHECK(p->cccd_next);
-}
-
-TEST_CASE(a_profile_takes_16_bit_and_128_bit_uuids_and_refuses_a_data_chr)
-{
-    REQUIRE(t50m());
-    static print_prof_t pf;
-    /* a 16-bit service sits in the Bluetooth base */
-    s_spec.service.len = 2u;
-    s_spec.service.b[0] = 0xFFu;
-    s_spec.service.b[1] = 0x00u;
-    /* a 128-bit characteristic off the base is kept in its 128 bits */
-    prn_chr_t *cmd = &s_spec.chr[PRN_CHR_CMD];
-    cmd->uuid.len = 16u;
-    for (unsigned i = 0u; i < 16u; ++i) {
-        cmd->uuid.b[i] = (uint8_t)(0x10u + i);
-    }
-    /* no address prefix: the scan goes by the service */
-    s_spec.nmatch = 1u;
-    s_spec.match[0].kind = PRN_M_NAME;
-    REQUIRE(print_profile_of(&s_spec, &pf));
-    CHECK(memcmp(pf.p.svc, bleu_uuid_base, 12u) == 0);
-    CHECK_EQ(pf.p.svc[12], 0x00u);
-    CHECK_EQ(pf.p.svc[13], 0xFFu);
-    CHECK_EQ(pf.p.chr[1].uuid16, 0u);
-    REQUIRE(pf.p.chr[1].uuid != NULL);
-    CHECK_EQ(pf.p.chr[1].uuid[0], 0x1Fu);
-    CHECK_EQ(pf.p.chr[1].uuid[15], 0x10u);
-    CHECK(pf.p.adv_oui == NULL);
-    /* a data characteristic equal to cmd is the CMD; another is refused */
-    s_spec.chr[PRN_CHR_DATA] = *cmd;
-    CHECK(print_profile_of(&s_spec, &pf));
-    s_spec.chr[PRN_CHR_DATA].uuid.b[3] ^= 1u;
-    CHECK(!print_profile_of(&s_spec, &pf));
-    CHECK(pf.p.svc == NULL);
-    /* without rx there is no STREAM */
-    REQUIRE(t50m());
-    s_spec.chr[PRN_CHR_RX].used = false;
-    CHECK(!print_profile_of(&s_spec, &pf));
+    /* the scan lists by the file's match lines, over this one file */
+    CHECK(c.b.match_fn == prn_ble_match);
+    CHECK(c.b.match_ctx == &c.files);
+    CHECK_EQ(c.files.n, 1u);
+    CHECK(c.files.spec[0] == &c.spec);
 }
 
 TEST_CASE(a_file_with_another_mtu_min_refuses_at_it)
@@ -329,8 +291,7 @@ TEST_CASE(a_controller_without_a_valid_file_makes_no_link)
 
 int main(void)
 {
-    RUN(the_built_in_file_is_the_t50m_pro_and_its_profile_the_supvan_one);
-    RUN(a_profile_takes_16_bit_and_128_bit_uuids_and_refuses_a_data_chr);
+    RUN(the_built_in_file_is_the_t50m_pro_with_the_supvan_profile);
     RUN(a_file_with_another_mtu_min_refuses_at_it);
     RUN(the_files_roll_limits_refuse_a_roll_before_the_block);
     RUN(a_label_whose_block_passes_the_cap_is_too_large_and_asks_none);

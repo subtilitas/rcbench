@@ -205,16 +205,21 @@ static uint8_t err_of_label(label_err_t e)
 
 /**
  * @brief Make the spec in c->spec the driver: its profile, its geometry,
- *        the central set up with them.
+ *        the central set up with them, its scan listing what the file's
+ *        `match` lines take.
  * @param c The controller.
  * @return false, and no valid file held, for a spec the checks refuse.
  */
 static bool spec_take(print_ctl_t *c)
 {
     c->spec_ok = prn_spec_check(&c->spec) == 0u
-                 && print_profile_of(&c->spec, &c->prof)
+                 && prn_profile_of(&c->spec, &c->prof)
                  && bleu_setup(&c->b, &c->prof.p, PRINT_BLE_OWNER);
     print_geom_of(&c->spec, &c->geom);
+    c->specs[0] = &c->spec;
+    c->files.spec = c->specs;
+    c->files.n = 1u;
+    bleu_set_match(&c->b, c->spec_ok ? prn_ble_match : NULL, &c->files);
     return c->spec_ok;
 }
 
@@ -239,8 +244,8 @@ bool print_ctl_driver(print_ctl_t *c, const prn_spec_t *s, uint32_t now_ms)
         || c->scan_on || prn_spec_check(s) != 0u) {
         return false;
     }
-    print_prof_t prof;
-    if (!print_profile_of(s, &prof)) {
+    prn_ble_profile_t prof;
+    if (!prn_profile_of(s, &prof)) {
         return false;
     }
     /* The link was made with the old profile: it ends, and the central is
@@ -559,9 +564,8 @@ void print_ctl_event(print_ctl_t *c, const bleu_evt_t *e, uint32_t now_ms)
 /**
  * @brief Hand a job's write to the central: one of up to BLEU_WRITE_MAX
  *        bytes as a command write, the CMD's properties deciding whether
- *        it is answered; a longer one as the long write with response,
- *        its bytes kept for print_ctl_ext().  A long write without
- *        response is refused: the central has none.
+ *        it is answered; a longer one as a long write with or without
+ *        response as the file says, its bytes kept for print_ctl_ext().
  * @param c      The controller.
  * @param d      The bytes.
  * @param n      Their count.
@@ -575,12 +579,13 @@ static bool send(print_ctl_t *c, const uint8_t *d, uint16_t n,
     if (n <= BLEU_WRITE_MAX) {
         return bleu_send(&c->b, d, n, now_ms);
     }
-    if (kind != PRN_W_REQ || n > sizeof(c->frag)) {
+    if (n > sizeof(c->frag)) {
         return false;
     }
     memcpy(c->frag, d, n);
     c->frag_n = n;
-    return bleu_send_ext(&c->b, n, now_ms);
+    return kind == PRN_W_NR ? bleu_send_ext_nr(&c->b, n, now_ms)
+                            : bleu_send_ext(&c->b, n, now_ms);
 }
 
 bool print_ctl_step(print_ctl_t *c, uint32_t now_ms, bleu_act_t *out)

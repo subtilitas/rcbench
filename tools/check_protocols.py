@@ -447,10 +447,6 @@ ASSERTED = {
             "PRN_CMD_MAX <= BLEU_WRITE_EXT_MAX",
             "PRINT_NAME_SIZE >= BLEU_ADDR_TEXT_MAX",
         ),
-        # A file's roles fit a profile.
-        "shared/ui/print_spec.c": (
-            "PRN_CHRS <= BLEU_CHR_MAX",
-        ),
     },
     "dialknob": {
         "shared/ui/dial_ctl.c": (
@@ -603,13 +599,12 @@ ASSERTED = {
     },
     "prnengine": {
         # The printer's central writes a command in one long write; a
-        # file's roles fit a profile, its edges are the bitmap's and its
-        # longest line fits the bitmap's.
+        # file's edges are the bitmap's and its longest line fits the
+        # bitmap's.
         "shared/ui/print_ctl.c": (
             "PRN_CMD_MAX <= BLEU_WRITE_EXT_MAX",
         ),
         "shared/ui/print_spec.c": (
-            "PRN_CHRS <= BLEU_CHR_MAX",
             "(int)LABEL_EDGE_TOP == (int)PRN_EDGE_TOP "
             "&& (int)LABEL_EDGE_BOTTOM == (int)PRN_EDGE_BOTTOM "
             "&& (int)LABEL_EDGE_LEFT == (int)PRN_EDGE_LEFT "

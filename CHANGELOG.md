@@ -67,9 +67,8 @@ history is in git.
   devices by a caller's match function with its choice and score
   (`bleu_list_report_match()`, `bleu_set_match()`). `shared/ui/prn_ble.c`
   builds a profile from a printer file (`prn_profile_of()`) and matches a
-  scan over several files (`prn_ble_match()`). The label printer still
-  runs on its built-in profile (`test_bleuart_ext`, `test_bleuart_adv`,
-  `test_bleuart_profile`, `test_prn_ble`).
+  scan over several files (`prn_ble_match()`; `test_bleuart_ext`,
+  `test_bleuart_adv`, `test_bleuart_profile`, `test_prn_ble`).
 
 ### Changed
 
@@ -108,7 +107,9 @@ history is in git.
   `supvan-t50m-pro.prn`, compiled into the firmware by
   `tools/gen_printer_builtin.py` (`prn_builtin_gen.c`, held by `--check`
   in CI) and read at start by `prn_parse()`. The file gives the Bluetooth
-  LE profile, the least MTU (131 bytes), the roll limits (15 x 20mm to
+  LE profile (`prn_profile_of()`), the scan's match (`prn_ble_match()`: a
+  public address from `A4:93:40`), the least MTU (131 bytes), the roll
+  limits (15 x 20mm to
   48 x 100mm), the page and compression steps and the label geometry
   (`label_geom_t`: head dots, line packing, feed edge, dot 0 edge,
   placement, margins). A label whose heap block would pass 131,072B
