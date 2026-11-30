@@ -133,7 +133,8 @@ figures read it. As on the panel (3.11.2 of the plan):
   LIMIT RUN and SERVO files it is the figures' range (`log_fig_matched()`:
   the rows the figures use, a LIMIT RUN's BOUND rows and later searches
   left out), so the bar and TABLE name one range. A LIMIT RUN's or RUDDER
-  AUTO's markers in a file with its pulse in ms stand at their us.
+  AUTO's markers in a file with its pulse in ms stand at their us; END
+  POINT is read in its own column's unit (`end point`, `side`).
 - **Drawing.** An XY trace draws, of the rows of one stroke in one pixel
   column, the first point, the lowest, the highest and the last: at most 4
   lines a pixel column a stroke, so 1,000,000 rows paint in the order of
@@ -231,9 +232,9 @@ npm run e2e         # browser tests at 1280px in English, 360px in German
 npm run dev         # http://localhost:5173/rcbench/logs/
 ```
 
-The page has no runtime dependency. The build measures 74.3kB at the
+The page has no runtime dependency. The build measures 74.5kB at the
 first load, the static imports of index.html's script included, and
-94.7kB in all; TABLE and the figures (19.2kB) load when TABLE is first
+94.9kB in all; TABLE and the figures (19.2kB) load when TABLE is first
 shown or a LIMIT RUN or SERVO file is drawn over its pulse, SAVE PNG's
 code (1.2kB) on its first press.
 

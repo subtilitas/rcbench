@@ -106,3 +106,30 @@ test('an XY paint of 1,000,000 rows issues lineTo calls in the order of the pixe
   // 4 passes over about 916 pixel columns, at most 4 lineTo a column, and the axes' and grid's lines.
   assert.ok(lineTo < 4 * 4 * width + 200, `${lineTo} lineTo calls`);
 });
+
+test('with only the pulse in ms, END POINT stays at its own column\'s us', () => {
+  const ms = LIMIT.replace('pulse (us)', 'pulse (ms)').split('\n').map((line, i) => {
+    if (i === 0 || line === '') return line;
+    const c = line.split(';');
+    c[3] = (Number(c[3]) / 1000).toFixed(3);
+    return c.join(';');
+  }).join('\n');
+  const a = run('LIMIT003.CSV', LIMIT);
+  const b = run('LIMIT005.CSV', ms);
+  const la = layoutOf(a, { preset: 'LIMIT' });
+  const lb = layoutOf(b, { preset: 'LIMIT' });
+  const at = (l: Layout): string[] => l.marks.map((m) => `${m.kind}@${Math.round(m.at * 1000) / 1000}:${m.x0}:${m.x1}`);
+  assert.deepEqual(at(lb), at(la));
+  assert.deepEqual(xRange([b], [lb]), { x0: 1140, x1: 1860 });
+  // RUDDER AUTO: the pulse in ms, its END POINT from `side (us)`.
+  const ruddr = byteString(readFileSync(`${CASES}RUDDR002.CSV`));
+  const rms = ruddr.replace('pulse (us)', 'pulse (ms)').split('\n').map((line, i) => {
+    if (i === 0 || line === '') return line;
+    const c = line.split(';');
+    c[10] = (Number(c[10]) / 1000).toFixed(3);
+    return c.join(';');
+  }).join('\n');
+  const ra = layoutOf(run('RUDDR002.CSV', ruddr), { preset: 'RUDDR_SEARCH' });
+  const rb = layoutOf(run('RUDDR003.CSV', rms), { preset: 'RUDDR_SEARCH' });
+  assert.deepEqual(at(rb), at(ra));
+});

@@ -195,6 +195,14 @@ export const FALL = 1;
 /** A pulse to us by factor k; 7 digits, a float's, keep 1.55ms at 1550us. */
 const toUs = (v: number, k: number): number => Math.fround(Number((v * k).toPrecision(7)));
 
+/** A column's factor to us (US): 1 for a unit that is no time or a column the file lacks. */
+function colFactor(r: Run, name: string): number {
+  const c = fieldsFind(r.an, name, false);
+  if (c < 0) return 1;
+  const col = r.an.columns[c]!;
+  return col.mixedUnits ? 1 : unitFactor(col.unit, US) ?? 1;
+}
+
 /** layoutOf(): where each row of a run stands in a view. */
 export function layoutOf(r: Run, m: ViewMode): Layout {
   const n = r.data.count;
@@ -222,8 +230,15 @@ export function layoutOf(r: Run, m: ViewMode): Layout {
       x, trace, bits,
       traces: (mk?.traces ?? []).map((t, k) => ({ dashed: t.dashed, points: t.points, thin: pulse && k === FALL })),
       // The markers stand on the same axis: a pulse in ms moves them to us too.
-      marks: (mk?.marks ?? []).map((mm) => (k === null || k === 1 ? mm
-        : { ...mm, at: mm.level ? mm.at : toUs(mm.at, k), x0: toUs(mm.x0, k), x1: toUs(mm.x1, k) })),
+      // CENTER, BOUND, LAST and a level's ends stand at pulses: the pulse's factor. END POINT comes from
+      // its own column (`end point`, RUDDER AUTO's `side`): that column's factor, as log_fig_read.c reads it.
+      marks: (mk?.marks ?? []).map((mm) => {
+        const kx = k ?? 1;
+        const ke = mm.kind === 'END' ? colFactor(r, m.preset === 'LIMIT' ? 'end point' : 'side') : kx;
+        if (kx === 1 && ke === 1) return mm;
+        return mm.level ? { ...mm, x0: toUs(mm.x0, kx), x1: toUs(mm.x1, kx) }
+          : { ...mm, at: toUs(mm.at, ke), x0: toUs(mm.x0, ke), x1: toUs(mm.x1, ke) };
+      }),
       warn, tick, time: false,
     };
   }
