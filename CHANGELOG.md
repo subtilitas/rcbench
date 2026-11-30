@@ -8,6 +8,13 @@ history is in git.
 
 ### Added
 
+- LOGS draws a SERVO run over its pulse: MORE > X AXIS: PULSE plots
+  `current`, `angle` and `voltage` over `pulse`, the rising rows 2px in the
+  series' colour and the falling rows 1px in its dim shade, a new line at
+  each reversal; X AXIS: TIME switches back. A sweep that repeats adds its
+  period to the summary line (`PERIOD 10.0s`), over the time and over the
+  pulse; LIVE drags show none. `shared/logfile/log_sweep.c` splits the
+  rows and reads the period. A SERVO run past 2,048 rows has no X AXIS.
 - `tools/video/intros/` holds shot lists for three title films with music
   and text cards: the bench (34 shots, 25 cards), the Dial (21 shots, 14
   cards) and the remote INA228 sensor node (21 shots, 14 cards). A shot

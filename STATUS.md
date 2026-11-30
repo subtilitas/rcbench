@@ -2085,7 +2085,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 728 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 730 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2154,14 +2154,14 @@ The host suite is 728 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_sense_trace_setup`, `test_sense_trace_lines`, `test_tone`, `test_edge_ring`,
 `test_tone_svc`, `test_tone_page`, `test_tone_pio`, `test_pass_decode`, `test_pass_ring`, `test_pass_pio`, `test_pass_page`, `test_tone_link`, `test_endpoints_link`,
 `test_hitec_rx_link`, `test_knob`, `test_panel_i2c`, `test_bind_link`, `test_out16`, `test_servo_link`,
-`test_servo_link_restart`, `test_logview`, `test_logview_preset`, `test_logview_graph`, `test_logview_time`, `test_logview_report`, `test_graph_key`, `test_logview_plot`,
+`test_servo_link_restart`, `test_logview`, `test_logview_preset`, `test_logview_graph`, `test_logview_time`, `test_logview_pulse`, `test_logview_report`, `test_graph_key`, `test_logview_plot`,
 `test_logview_rank`, `test_logview_pages`, `test_logview_tabs`, `test_logview_delete`,
 `test_logview_touch`, `test_logview_layout`, `test_logview_row`, `test_log_name`,
 `test_log_take`, `test_card_tree`, `test_fm_tree`, `test_fm_ops`, `test_fm_servo`, `test_fm_logname`, `test_fm_match`,
 `test_fm_recheck`, `test_fm_req`, `test_files_screen`, `test_files_ops`, `test_files_open`,
 `test_files_view`, `test_files_edit`, `test_files_save`, `test_files_changed`,
 `test_files_rescan`, `test_logs_strip`, `test_textkey_editor`, `test_textkey_see`,
-`test_textkey_cursor`, `test_files_layout`, `test_fault_log`, `test_logwriter`, `test_log_info`, `test_servo_id`, `test_servo_name`, `test_servo_active`, `test_servo_take`, `test_servo_scan`, `test_scan_flow`, `test_scan_look`, `test_servo_label_rows`, `test_scan_input`, `test_log_preset`, `test_log_marks`, `test_servo_runlog`,
+`test_textkey_cursor`, `test_files_layout`, `test_fault_log`, `test_logwriter`, `test_log_info`, `test_servo_id`, `test_servo_name`, `test_servo_active`, `test_servo_take`, `test_servo_scan`, `test_scan_flow`, `test_scan_look`, `test_servo_label_rows`, `test_scan_input`, `test_log_preset`, `test_log_marks`, `test_log_sweep`, `test_servo_runlog`,
 `test_servo_runlog_cols`, `test_servo_log_figures`, `test_log_cadence`, `test_perf_watch`, `test_pass_stats`, `test_report_lines`, `test_report_steps`,
 `test_fuzz_engines`, `test_kst_wire`, `test_kst_reg`, `test_kst_plan`, `test_kst_session`,
 `test_kst_pio`, `test_kst_port`, `test_kst_port_cut`, `test_kst_link`, `test_prog_port`,
@@ -2759,7 +2759,7 @@ Coverage floors: 94% overall, 85% for every file. `tools/coverage.py --check` fa
 of the table below and of the figure in the two READMEs, and on a C file under `shared/` or
 a core file under `protocols/` that is in neither of its two lists, is not compiled, or has
 no counters. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1218 committed screenshots to the current render, 609 in English and the same 609 in German, and `render_ui.py --fit` fails on a string that
+1222 committed screenshots to the current render, 611 in English and the same 611 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.
@@ -2804,7 +2804,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/ui_help.c` | 400 | 389 | 97.2% |
 | `shared/ui/help_outputs.c` | 74 | 72 | 97.3% |
 | `shared/ui/help_setup.c` | 95 | 92 | 96.8% |
-| `shared/ui/help_logs.c` | 74 | 72 | 97.3% |
+| `shared/ui/help_logs.c` | 75 | 73 | 97.3% |
 | `shared/ui/help_files.c` | 24 | 23 | 95.8% |
 | `shared/ui/help_upd.c` | 78 | 75 | 96.2% |
 | `shared/ui/help_wifi.c` | 59 | 59 | 100.0% |
@@ -2916,12 +2916,12 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/esc_stick_guide.c` | 72 | 71 | 98.6% |
 | `shared/ui/log_viewer_screen.c` | 389 | 379 | 97.4% |
 | `shared/ui/log_viewer_load.c` | 256 | 234 | 91.4% |
-| `shared/ui/log_viewer_draw.c` | 444 | 430 | 96.8% |
-| `shared/ui/log_viewer_events.c` | 520 | 508 | 97.7% |
-| `shared/ui/log_graph.c` | 211 | 206 | 97.6% |
+| `shared/ui/log_viewer_draw.c` | 450 | 436 | 96.9% |
+| `shared/ui/log_viewer_events.c` | 528 | 516 | 97.7% |
+| `shared/ui/log_graph.c` | 260 | 252 | 96.9% |
 | `shared/ui/log_graph_xy.c` | 85 | 82 | 96.5% |
 | `shared/ui/log_graph_time.c` | 240 | 230 | 95.8% |
-| `shared/ui/log_graph_draw.c` | 447 | 426 | 95.3% |
+| `shared/ui/log_graph_draw.c` | 462 | 441 | 95.5% |
 | `shared/ui/graph_key.c` | 98 | 98 | 100.0% |
 | `shared/ui/logs_strip.c` | 40 | 37 | 92.5% |
 | `shared/ui/log_select.c` | 56 | 56 | 100.0% |
@@ -2933,10 +2933,12 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/text_view.c` | 385 | 378 | 98.2% |
 | `shared/ui/text_view_draw.c` | 270 | 253 | 93.7% |
 | `shared/ui/text_view_keys.c` | 489 | 471 | 96.3% |
-| `shared/ui/label_bitmap.c` | 104 | 104 | 100.0% |
-| `shared/ui/label_layout.c` | 267 | 254 | 95.1% |
-| `shared/ui/print_ctl.c` | 463 | 428 | 92.4% |
+| `shared/ui/label_bitmap.c` | 147 | 147 | 100.0% |
+| `shared/ui/label_layout.c` | 271 | 258 | 95.2% |
+| `shared/ui/print_ctl.c` | 567 | 521 | 91.9% |
 | `shared/ui/print_req.c` | 73 | 70 | 95.9% |
+| `shared/ui/prn_ble.c` | 100 | 100 | 100.0% |
+| `shared/ui/print_spec.c` | 28 | 28 | 100.0% |
 | `shared/ui/settings_screen.c` | 343 | 334 | 97.4% |
 | `shared/ui/settings_draw.c` | 109 | 105 | 96.3% |
 | `shared/ui/settings_rows.c` | 61 | 60 | 98.4% |
@@ -3015,8 +3017,9 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/logfile/log_csv.c` | 542 | 515 | 95.0% |
 | `shared/logfile/log_reader.c` | 212 | 201 | 94.8% |
 | `shared/logfile/log_fields.c` | 82 | 81 | 98.8% |
-| `shared/logfile/log_preset.c` | 70 | 69 | 98.6% |
-| `shared/logfile/log_marks.c` | 339 | 324 | 95.6% |
+| `shared/logfile/log_preset.c` | 71 | 70 | 98.6% |
+| `shared/logfile/log_marks.c` | 339 | 326 | 96.2% |
+| `shared/logfile/log_sweep.c` | 118 | 117 | 99.2% |
 | `shared/logfile/log_name.c` | 171 | 171 | 100.0% |
 | `shared/logfile/log_info.c` | 117 | 116 | 99.2% |
 | `shared/logfile/log_take.c` | 104 | 103 | 99.0% |
@@ -3123,9 +3126,9 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `protocols/escwire/ew_file_load.c` | 93 | 93 | 100.0% |
 | `protocols/hc05/hc05.c` | 384 | 383 | 99.7% |
 | `protocols/hc05/hc05_line.c` | 125 | 125 | 100.0% |
-| `protocols/bleuart/bleuart.c` | 535 | 532 | 99.4% |
-| `protocols/bleuart/bleuart_adv.c` | 181 | 181 | 100.0% |
-| `protocols/bleuart/bleuart_hub.c` | 317 | 315 | 99.4% |
+| `protocols/bleuart/bleuart.c` | 574 | 570 | 99.3% |
+| `protocols/bleuart/bleuart_adv.c` | 204 | 204 | 100.0% |
+| `protocols/bleuart/bleuart_hub.c` | 319 | 317 | 99.4% |
 | `protocols/i2c_txq/i2c_txq.c` | 379 | 379 | 100.0% |
 | `protocols/witmotion/witmotion.c` | 118 | 118 | 100.0% |
 | `protocols/rcnode/rcnode.c` | 372 | 370 | 99.5% |
@@ -3326,7 +3329,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **120724** | **117933** | **97.7%** |
+| **total** | **121265** | **118460** | **97.7%** |
 
 _Generated by `tools/coverage.py`; CI runs `--check` and fails on drift._
 <!-- coverage:end -->
