@@ -3,10 +3,11 @@
  * @brief What each kind of file the bench writes shows first in LOGS' plot:
  *        the presets, and which one a file takes.
  *
- * Seven presets cover the run files: LIMIT (a LIMIT RUN's LIMITnnn.CSV),
+ * Eight presets cover the run files: LIMIT (a LIMIT RUN's LIMITnnn.CSV),
  * RUDDR's two pictures SEARCH and STEPS (RUDDER AUTO's RUDDRnnn.CSV),
  * ATEST (the AUTOMATIC TEST), SERVO, MOTOR and SUPPL (the runs logged while
- * ARMED or while the SUPPLY output is on).  A preset names the x column,
+ * ARMED or while the SUPPLY output is on), and a SERVO run over its pulse.
+ * A preset names the x column,
  * the plot kind (a time plot or an XY plot over the x column), the series
  * shown first, and the column that splits a file into traces.
  *
@@ -27,7 +28,9 @@
  * `pulse` (`rpm`, `esc`, `motor` and `window` among its columns): its name
  * decides, ESCnnn a MOTOR run and BENCHnnn or SERVOnnn a SERVO run, and any
  * other name reads as a MOTOR run.  RUDDR's STEPS picture is not matched:
- * a RUDDR file opens on SEARCH.
+ * a RUDDR file opens on SEARCH.  Nor is SERVO PULSE, a SERVO run's rows over
+ * its `pulse` with `current`, `angle` and `voltage`: a SERVO file opens over
+ * its time, and MORE > X AXIS switches it (log_sweep.h).
  *
  * Pure C, no ESP-IDF.
  *
@@ -54,6 +57,8 @@ typedef enum {
     LOG_PRESET_SERVO,         /**< SERVOnnn.CSV, ARMED on SERVO           */
     LOG_PRESET_MOTOR,         /**< MOTORnnn.CSV, ARMED on MOTOR & ESC     */
     LOG_PRESET_SUPPL,         /**< SUPPLnnn.CSV, the SUPPLY output on     */
+    LOG_PRESET_SERVO_PULSE,   /**< SERVOnnn.CSV over its pulse: MORE >
+                                   X AXIS: PULSE                          */
     LOG_PRESET_COUNT
 } log_preset_id_t;
 
@@ -114,10 +119,10 @@ log_preset_id_t log_preset_match(const log_analysis_t *an, const char *name);
  * @brief The columns LOGS' plot of rows loads for preset @p id: on an XY
  *        preset its x column first, then its series, each where the file
  *        holds it as a numeric column that is not the time axis.  On a time
- *        preset a series the file lacks is the first numeric column whose
- *        name ends in a space and the series' name (`ch1 current` for
- *        `current`); any other column the file lacks is left out, and
- *        nothing takes its place.
+ *        preset and on SERVO PULSE a series the file lacks is the first
+ *        numeric column whose name ends in a space and the series' name
+ *        (`ch1 current` for `current`); any other column the file lacks is
+ *        left out, and nothing takes its place.
  * @param id   The preset.
  * @param an   The file's analysis.
  * @param out  Takes the column indices.
