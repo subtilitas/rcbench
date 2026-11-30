@@ -1,5 +1,36 @@
 [
 {
+  "file": "test/host/fixtures/atest-two-steps.csv", "analyse": "OK",
+  "delimiter": ";", "convention": "EN", "confident": true, "conflict": false,
+  "votes": [0, 90, 0], "time_index": 0, "time_unit": "s",
+  "row_count": 18, "ragged_rows": 0, "long_rows": 0, "max_fields": 15, "truncated": false, "cut_row": false,
+  "columns": [
+    {"raw": "time (s)", "name": "time", "unit": "s", "samples": ["0.0", "0.1", "0.2"], "non_empty": 18, "parsed": 18, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": true, "min": 0, "max": 1.7, "first": 0, "last": 1.7},
+    {"raw": "test", "name": "test", "unit": "", "samples": ["STEP", "STEP", "STEP"], "non_empty": 18, "parsed": 0, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": false, "monotonic": false, "min": 0, "max": 0, "first": 0, "last": 0},
+    {"raw": "step", "name": "step", "unit": "", "samples": ["1", "1", "1"], "non_empty": 18, "parsed": 18, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": true, "min": 1, "max": 2, "first": 1, "last": 2},
+    {"raw": "phase", "name": "phase", "unit": "", "samples": ["SET", "IDLE", "IDLE"], "non_empty": 18, "parsed": 0, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": false, "monotonic": false, "min": 0, "max": 0, "first": 0, "last": 0},
+    {"raw": "command (us)", "name": "command", "unit": "us", "samples": ["1500", "1500", "1500"], "non_empty": 18, "parsed": 18, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": false, "min": 1100, "max": 1900, "first": 1500, "last": 1100},
+    {"raw": "set (V)", "name": "set", "unit": "V", "samples": ["4.80", "4.80", "4.80"], "non_empty": 18, "parsed": 18, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": true, "min": 4.7999999999999998, "max": 6, "first": 4.7999999999999998, "last": 6},
+    {"raw": "voltage (V)", "name": "voltage", "unit": "V", "samples": ["4.80", "4.80", "4.80"], "non_empty": 18, "parsed": 18, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": false, "min": 4.7699999999999996, "max": 6, "first": 4.7999999999999998, "last": 6},
+    {"raw": "current (A)", "name": "current", "unit": "A", "samples": ["0.010", "0.010", "0.012"], "non_empty": 18, "parsed": 18, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": false, "min": 0.01, "max": 0.5, "first": 0.01, "last": 0.070000000000000007},
+    {"raw": "mode", "name": "mode", "unit": "", "samples": ["CV", "CV", "CV"], "non_empty": 18, "parsed": 0, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": false, "monotonic": false, "min": 0, "max": 0, "first": 0, "last": 0},
+    {"raw": "travel (ms)", "name": "travel", "unit": "ms", "samples": ["", "", ""], "non_empty": 2, "parsed": 2, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": false, "min": 150, "max": 210, "first": 210, "last": 150},
+    {"raw": "angle (deg)", "name": "angle", "unit": "deg", "samples": ["0.0", "0.0", "0.0"], "non_empty": 18, "parsed": 18, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": false, "min": -40, "max": 40, "first": 0, "last": -40},
+    {"raw": "travel angle (ms)", "name": "travel angle", "unit": "ms", "samples": ["", "", ""], "non_empty": 3, "parsed": 3, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": false, "min": 140, "max": 230, "first": 190, "last": 140},
+    {"raw": "meter", "name": "meter", "unit": "", "samples": ["INA3221", "INA3221", "INA3221"], "non_empty": 18, "parsed": 0, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": false, "monotonic": false, "min": 0, "max": 0, "first": 0, "last": 0},
+    {"raw": "angle source", "name": "angle source", "unit": "", "samples": ["AS5600", "AS5600", "AS5600"], "non_empty": 18, "parsed": 0, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": false, "monotonic": false, "min": 0, "max": 0, "first": 0, "last": 0},
+    {"raw": "info", "name": "info", "unit": "", "samples": ["dut=MG90S&note=", "", ""], "non_empty": 1, "parsed": 0, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": false, "monotonic": false, "min": 0, "max": 0, "first": 0, "last": 0}],
+  "preset": "ATEST", "picks": [4, 7, 6, 10], "build": "OK",
+  "count": 18, "time_name": "time", "build_time_unit": "s", "unparsed_cells": 0,
+  "duration_s": 1.7000000476837158, "median_dt_s": 0.10000002384185791, "max_gap_s": 0.10000002384185791, "rate_hz": 9.9999976158147774,
+  "time": {"hash": 1878389029, "head": [0, 0.100000001, 0.200000003]},
+  "fields": [
+    {"name": "command", "unit": "us", "group": "Unit us", "column": 4, "min": 1100, "max": 1900, "constant": false, "mixed_units": false, "values": {"hash": 1363268485, "head": [1500, 1500, 1500]}},
+    {"name": "current", "unit": "A", "group": "Unit A", "column": 7, "min": 0.00999999978, "max": 0.5, "constant": false, "mixed_units": false, "values": {"hash": 941453641, "head": [0.00999999978, 0.00999999978, 0.0120000001]}},
+    {"name": "voltage", "unit": "V", "group": "Unit V", "column": 6, "min": 4.76999998, "max": 6, "constant": false, "mixed_units": false, "values": {"hash": 107390399, "head": [4.80000019, 4.80000019, 4.80000019]}},
+    {"name": "angle", "unit": "deg", "group": "Servo", "column": 10, "min": -40, "max": 40, "constant": false, "mixed_units": false, "values": {"hash": 1848013823, "head": [0, 0, 0]}}]
+},
+{
   "file": "test/host/fixtures/de.csv", "analyse": "OK",
   "delimiter": ";", "convention": "DE", "confident": true, "conflict": false,
   "votes": [12, 0, 4], "time_index": 0, "time_unit": "s",
@@ -40,6 +71,33 @@
     {"name": "current", "unit": "A", "group": "Unit A", "column": 2, "min": 10.2299995, "max": 15.0200005, "constant": false, "mixed_units": false, "values": {"hash": 3837534168, "head": [10.2299995, 11.0500002, 12.3999996]}},
     {"name": "rpm", "unit": "", "group": "Data", "column": 3, "min": 1234, "max": 2345, "constant": false, "mixed_units": false, "values": {"hash": 2469838629, "head": [1234, 1567, 1890]}},
     {"name": "temp", "unit": "", "group": "Data", "column": 4, "min": 25, "max": 26, "constant": false, "mixed_units": false, "values": {"hash": 2237956533, "head": [25, 25, 26]}}]
+},
+{
+  "file": "test/host/fixtures/limit-two-sides.csv", "analyse": "OK",
+  "delimiter": ";", "convention": "EN", "confident": true, "conflict": false,
+  "votes": [0, 51, 0], "time_index": -1, "time_unit": "s",
+  "row_count": 11, "ragged_rows": 0, "long_rows": 0, "max_fields": 12, "truncated": false, "cut_row": false,
+  "columns": [
+    {"raw": "row", "name": "row", "unit": "", "samples": ["1", "2", "3"], "non_empty": 11, "parsed": 11, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": true, "min": 1, "max": 11, "first": 1, "last": 11},
+    {"raw": "search", "name": "search", "unit": "", "samples": ["1", "1", "1"], "non_empty": 11, "parsed": 11, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": true, "min": 1, "max": 2, "first": 1, "last": 2},
+    {"raw": "side", "name": "side", "unit": "", "samples": ["LOW", "LOW", "LOW"], "non_empty": 11, "parsed": 0, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": false, "monotonic": false, "min": 0, "max": 0, "first": 0, "last": 0},
+    {"raw": "pulse (us)", "name": "pulse", "unit": "us", "samples": ["1500", "1490", "1480"], "non_empty": 11, "parsed": 11, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": false, "min": 1450, "max": 1540, "first": 1500, "last": 1540},
+    {"raw": "current (A)", "name": "current", "unit": "A", "samples": ["0.050", "0.060", "0.050"], "non_empty": 11, "parsed": 11, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": false, "min": 0.050000000000000003, "max": 0.90000000000000002, "first": 0.050000000000000003, "last": 0.90000000000000002},
+    {"raw": "voltage (V)", "name": "voltage", "unit": "V", "samples": ["5.00", "5.00", "5.00"], "non_empty": 11, "parsed": 11, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": false, "min": 4.9000000000000004, "max": 5, "first": 5, "last": 5},
+    {"raw": "angle (deg)", "name": "angle", "unit": "deg", "samples": ["0.00", "-1.00", "-2.00"], "non_empty": 11, "parsed": 11, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": false, "min": -4.2999999999999998, "max": 4, "first": 0, "last": 4},
+    {"raw": "state", "name": "state", "unit": "", "samples": ["BASE", "BASE", "FREE"], "non_empty": 11, "parsed": 0, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": false, "monotonic": false, "min": 0, "max": 0, "first": 0, "last": 0},
+    {"raw": "free (A)", "name": "free", "unit": "A", "samples": ["0.050", "0.050", "0.050"], "non_empty": 11, "parsed": 11, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": false, "min": 0.049000000000000002, "max": 0.051999999999999998, "first": 0.050000000000000003, "last": 0.049000000000000002},
+    {"raw": "threshold (A)", "name": "threshold", "unit": "A", "samples": ["", "", "0.200"], "non_empty": 7, "parsed": 7, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": false, "min": 0.19900000000000001, "max": 0.20200000000000001, "first": 0.20000000000000001, "last": 0.19900000000000001},
+    {"raw": "end point (us)", "name": "end point", "unit": "us", "samples": ["", "", ""], "non_empty": 2, "parsed": 2, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": true, "min": 1475, "max": 1515, "first": 1475, "last": 1515},
+    {"raw": "info", "name": "info", "unit": "", "samples": ["dut=MG90S&note=", "", ""], "non_empty": 1, "parsed": 0, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": false, "monotonic": false, "min": 0, "max": 0, "first": 0, "last": 0}],
+  "preset": "LIMIT", "picks": [3, 4, 6], "build": "OK",
+  "count": 11, "time_name": "", "build_time_unit": "", "unparsed_cells": 0,
+  "duration_s": 10, "median_dt_s": 1, "max_gap_s": 1, "rate_hz": 1,
+  "time": {"hash": 2160053211, "head": [0, 1, 2]},
+  "fields": [
+    {"name": "pulse", "unit": "us", "group": "Servo", "column": 3, "min": 1450, "max": 1540, "constant": false, "mixed_units": false, "values": {"hash": 2034231779, "head": [1500, 1490, 1480]}},
+    {"name": "current", "unit": "A", "group": "Unit A", "column": 4, "min": 0.0500000007, "max": 0.899999976, "constant": false, "mixed_units": false, "values": {"hash": 1109567421, "head": [0.0500000007, 0.0599999987, 0.0500000007]}},
+    {"name": "angle", "unit": "deg", "group": "Servo", "column": 6, "min": -4.30000019, "max": 4, "constant": false, "mixed_units": false, "values": {"hash": 2336915265, "head": [0, -1, -2]}}]
 },
 {
   "file": "test/host/fixtures/ragged.csv", "analyse": "OK",
@@ -210,6 +268,29 @@
   "fields": [
     {"name": "ch1 current", "unit": "A", "group": "INA3221", "column": 13, "min": -0.00100000005, "max": 1.09000003, "constant": false, "mixed_units": false, "values": {"hash": 4244026214, "head": [0.00499999989, 0.00400000019, 0.00800000038]}},
     {"name": "ch1 voltage", "unit": "V", "group": "INA3221", "column": 15, "min": 0.0399999991, "max": 6.01599979, "constant": false, "mixed_units": false, "values": {"hash": 636701918, "head": [4.80800009, 4.80800009, 4.80800009]}}]
+},
+{
+  "file": "test/host/fixtures/sweep-triangle.csv", "analyse": "OK",
+  "delimiter": ";", "convention": "EN", "confident": true, "conflict": false,
+  "votes": [0, 56, 0], "time_index": 0, "time_unit": "s",
+  "row_count": 14, "ragged_rows": 0, "long_rows": 0, "max_fields": 7, "truncated": false, "cut_row": false,
+  "columns": [
+    {"raw": "time (s)", "name": "time", "unit": "s", "samples": ["0.00", "0.15", "0.30"], "non_empty": 14, "parsed": 14, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": true, "min": 0, "max": 1.95, "first": 0, "last": 1.95},
+    {"raw": "voltage (V)", "name": "voltage", "unit": "V", "samples": ["5.00", "5.00", "5.00"], "non_empty": 14, "parsed": 14, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": true, "min": 5, "max": 5, "first": 5, "last": 5},
+    {"raw": "current (A)", "name": "current", "unit": "A", "samples": ["0.10", "0.10", "0.20"], "non_empty": 14, "parsed": 14, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": false, "min": 0.10000000000000001, "max": 0.5, "first": 0.10000000000000001, "last": 0.20999999999999999},
+    {"raw": "pulse (us)", "name": "pulse", "unit": "us", "samples": ["1500", "1500", "1510"], "non_empty": 14, "parsed": 14, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": false, "min": 1500, "max": 1550, "first": 1500, "last": 1520},
+    {"raw": "angle (deg)", "name": "angle", "unit": "deg", "samples": ["0.0", "0.0", "1.0"], "non_empty": 14, "parsed": 14, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": true, "monotonic": false, "min": 0, "max": 5, "first": 0, "last": 2.2000000000000002},
+    {"raw": "source", "name": "source", "unit": "", "samples": ["bench", "bench", "bench"], "non_empty": 14, "parsed": 0, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": false, "monotonic": false, "min": 0, "max": 0, "first": 0, "last": 0},
+    {"raw": "info", "name": "info", "unit": "", "samples": ["dut=MG90S&note=", "", ""], "non_empty": 1, "parsed": 0, "bounds": 0, "unit_from_values": false, "mixed_units": false, "numeric": false, "monotonic": false, "min": 0, "max": 0, "first": 0, "last": 0}],
+  "preset": "SERVO", "picks": [3, 4, 2, 1], "build": "OK",
+  "count": 14, "time_name": "time", "build_time_unit": "s", "unparsed_cells": 0,
+  "duration_s": 1.9500000476837158, "median_dt_s": 0.14999997615814209, "max_gap_s": 0.15000009536743164, "rate_hz": 6.6666677263049641,
+  "time": {"hash": 489391263, "head": [0, 0.150000006, 0.300000012]},
+  "fields": [
+    {"name": "pulse", "unit": "us", "group": "Servo", "column": 3, "min": 1500, "max": 1550, "constant": false, "mixed_units": false, "values": {"hash": 166738157, "head": [1500, 1500, 1510]}},
+    {"name": "angle", "unit": "deg", "group": "Servo", "column": 4, "min": 0, "max": 5, "constant": false, "mixed_units": false, "values": {"hash": 679743324, "head": [0, 0, 1]}},
+    {"name": "current", "unit": "A", "group": "Unit A", "column": 2, "min": 0.100000001, "max": 0.5, "constant": false, "mixed_units": false, "values": {"hash": 1619926251, "head": [0.100000001, 0.100000001, 0.200000003]}},
+    {"name": "voltage", "unit": "V", "group": "Unit V", "column": 1, "min": 5, "max": 5, "constant": true, "mixed_units": false, "values": {"hash": 1962672421, "head": [5, 5, 5]}}]
 },
 {
   "file": "test/host/fixtures/units-header.csv", "analyse": "OK",

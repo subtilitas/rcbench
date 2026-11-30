@@ -18,7 +18,7 @@ history is in git.
 - `tools/gen_log_presets.py` writes the log viewer's presets, word lists,
   ceilings and kind texts from the C sources; `--check` fails on a
   difference. The host test `log_figures` holds
-  `viewer/test/reader-figures.json`, the C reader's figures of 28 files, to
+  `viewer/test/reader-figures.json`, the C reader's figures of 31 files, to
   the C reader, and the viewer's unit tests hold its reader to that file.
 - LOGS draws a SERVO run over its pulse: MORE > X AXIS: PULSE plots
   `current`, `angle` and `voltage` over `pulse`, the rising rows 2px in the
