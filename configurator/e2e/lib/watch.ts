@@ -69,6 +69,19 @@ export function watchErrors(page: Page, origin = pageOrigin()): { foreign: strin
   return seen;
 }
 
+/**
+ * Waits until the document has loaded and every image it loads at once has
+ * loaded or failed. A lazy image loads when it comes near the viewport and is
+ * not waited for. The wait reads the document, not the network events, so a
+ * request the browser dropped at a reload cannot hold it up as it can hold up
+ * `waitForLoadState('networkidle')`.
+ */
+export async function expectLoaded(page: Page): Promise<void> {
+  await expect
+    .poll(() => page.evaluate(() => document.readyState === 'complete' && Array.from(document.images).every((i) => i.complete || i.loading === 'lazy')))
+    .toBe(true);
+}
+
 /** Asserts that the record holds no foreign request, no console error or warning and no failed request. */
 export function expectQuiet(seen: Watch): void {
   expect({ foreign: seen.foreign, console: seen.console, failed: seen.failed }).toEqual(QUIET);

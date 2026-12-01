@@ -513,8 +513,11 @@ void settings_set_text_observer(settings_text_observer_fn fn)
     s.text_observer = fn;
 }
 
+static void index_categories(void);
+
 void settings_init(void)
 {
+    index_categories();
     defaults(true);
     /* A SENSORS key the store does not hold stays NAN through the load and
      * is seeded from the old INA3221 keys after it, as a default is, at
@@ -695,8 +698,52 @@ void settings_adjust(setting_id_t id, int steps)
     settings_set(id, next);
 }
 
+/** @brief The ids of each category in schema order. */
+typedef struct {
+    bool         built; /**< filled by settings_init() */
+    /** @brief ids[first[c] .. first[c + 1]) are category c's;
+     *         SET_CAT_COUNT's are the ids set elsewhere. */
+    int          first[SET_CAT_COUNT + 2];
+    setting_id_t ids[SETTING_COUNT]; /**< every id, by category */
+} category_index_t;
+
+/**
+ * @brief The category index, so a list asks for its rows without a pass
+ *        over every setting.
+ *
+ * A setting's category is a constant of its schema row, so the index holds
+ * for the program's life.  settings_init() builds it before any task reads
+ * it; until then settings_in_category() makes its pass.
+ */
+static category_index_t s_by_cat;
+
+/** @brief Fill s_by_cat from the schema. */
+static void index_categories(void)
+{
+    int at = 0;
+    for (int c = 0; c <= (int)SET_CAT_COUNT; ++c) {
+        s_by_cat.first[c] = at;
+        for (int i = 0; i < SETTING_COUNT; ++i) {
+            if ((int)DEF(i).cat == c) {
+                s_by_cat.ids[at++] = (setting_id_t)i;
+            }
+        }
+    }
+    s_by_cat.first[SET_CAT_COUNT + 1] = at;
+    /* A row of no category 0 to SET_CAT_COUNT leaves the index unused. */
+    s_by_cat.built = (at == SETTING_COUNT);
+}
+
 int settings_in_category(setting_cat_t cat, setting_id_t *out, int max)
 {
+    if (s_by_cat.built && (int)cat >= 0 && (int)cat <= (int)SET_CAT_COUNT) {
+        const int from = s_by_cat.first[cat];
+        const int n = s_by_cat.first[(int)cat + 1] - from;
+        for (int k = 0; out != NULL && k < n && k < max; ++k) {
+            out[k] = s_by_cat.ids[from + k];
+        }
+        return n;
+    }
     int n = 0;
     for (int i = 0; i < SETTING_COUNT; ++i) {
         if (DEF(i).cat != cat) {

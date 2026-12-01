@@ -15,6 +15,20 @@
 #include "link_pages.h"
 
 /**
+ * @brief The bit of an output, 0 for none.
+ *
+ * @param k The output.
+ * @return  1 << k for 0 to 8; 0 otherwise.
+ */
+static uint16_t out_bit(int k)
+{
+    if (k < 0 || k >= (int)LINK_PW_PORTS) {
+        return 0u;
+    }
+    return (uint16_t)(1u << (unsigned)k);
+}
+
+/**
  * @brief The bit of the output a pin is.
  *
  * @param r   The board's roles.
@@ -23,9 +37,7 @@
  */
 static uint16_t port_bit(const outbind_roles_t *r, unsigned pin)
 {
-    const int k = board_fix_out_index(r, pin);
-    return (k >= 0 && k < (int)LINK_PW_PORTS) ? (uint16_t)(1u << (unsigned)k)
-                                              : 0u;
+    return out_bit(board_fix_out_index(r, pin));
 }
 
 uint16_t rail_bind_lock(const power_page_t *pg, bool open, int k)
@@ -33,9 +45,7 @@ uint16_t rail_bind_lock(const power_page_t *pg, bool open, int k)
     if (pg == NULL || pg->fitted != 0u || !open) {
         return 0u;
     }
-    const uint16_t own = (k >= 0 && k < (int)LINK_PW_PORTS)
-                             ? (uint16_t)(1u << (unsigned)k) : 0u;
-    return (uint16_t)(LINK_PW_PORT_ALL & ~own);
+    return (uint16_t)(LINK_PW_PORT_ALL & ~out_bit(k));
 }
 
 uint16_t rail_bind_slots(const uint16_t *slots, const outbind_roles_t *r)

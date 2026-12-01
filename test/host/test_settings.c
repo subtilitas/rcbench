@@ -320,6 +320,40 @@ TEST_CASE(categories_partition_every_setting)
 }
 
 /*
+ * settings_init() indexes the ids by category.  Its answer is a pass over
+ * every schema row: each category's ids in schema order, the count past a
+ * short buffer, nothing written to a buffer of none, and 0 for a category
+ * out of range.  SET_CAT_COUNT holds the ids set elsewhere.
+ */
+TEST_CASE(the_category_index_answers_as_a_pass_over_the_schema)
+{
+    fresh_model();
+    for (int c = 0; c <= (int)SET_CAT_COUNT; ++c) {
+        setting_id_t want[SETTING_COUNT];
+        int nw = 0;
+        for (int i = 0; i < SETTING_COUNT; ++i) {
+            if ((int)settings_def((setting_id_t)i)->cat == c) {
+                want[nw++] = (setting_id_t)i;
+            }
+        }
+        setting_id_t got[SETTING_COUNT];
+        CHECK_EQ(settings_in_category((setting_cat_t)c, got, SETTING_COUNT),
+                 nw);
+        for (int k = 0; k < nw; ++k) {
+            CHECK_EQ(got[k], want[k]);
+        }
+        setting_id_t one[2] = { (setting_id_t)-1, (setting_id_t)-1 };
+        CHECK_EQ(settings_in_category((setting_cat_t)c, one, 1), nw);
+        CHECK_EQ(one[0], (nw > 0) ? want[0] : (setting_id_t)-1);
+        CHECK_EQ(one[1], (setting_id_t)-1);
+        CHECK_EQ(settings_in_category((setting_cat_t)c, NULL, 4), nw);
+    }
+    CHECK_EQ(settings_in_category((setting_cat_t)-1, NULL, 0), 0);
+    CHECK_EQ(settings_in_category((setting_cat_t)(SET_CAT_COUNT + 1), NULL,
+                                  0), 0);
+}
+
+/*
  * Units: no screen reads it, so PANEL shows no row for it.  The key stays:
  * a stored value loads, is saved again, and RESET CATEGORY on PANEL leaves
  * it.
@@ -1225,6 +1259,7 @@ int main(void)
     RUN(enums_and_booleans_cycle);
     RUN(steps_follow_the_schema);
     RUN(categories_partition_every_setting);
+    RUN(the_category_index_answers_as_a_pass_over_the_schema);
     RUN(units_keep_their_stored_value_and_show_no_row);
     RUN(value_text_renders_every_type);
     RUN(store_round_trips_and_coerces_stale_values);
