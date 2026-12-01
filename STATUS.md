@@ -1563,6 +1563,25 @@ of the same address, with the owed display update kept, and cleared with
 the owed update dropped on another address and an unbind
 (`test_pnode_ctl`).
 
+The display node's LED strip light core is built and host-tested
+(`shared/ledstrip/`, `test_ledstrip`, `test_ledstrip_cap`); no driver sends
+it yet. It covers 28 WS2812B LEDs at 160 LED/m. A mode turns its input into
+a share of 0 to 255. POWER is window power over the run's peak power, 0
+under a 100W peak. TEMPERATURE runs from 24C to 70C on the hottest sensor
+and is dark without one. The share picks a colour from teal (26, 217, 242)
+to orange (255, 89, 20) along share^0.8. The ramp is a 768B table written by
+`tools/gen_ledstrip_ramp.py`. Brightness runs linear from 38 (15%) to 255.
+The top bar chip takes the ramp colour before brightness.
+
+The 0.80A cap works on the final G, R, B bytes, integer only, with 20mA a
+channel at 255 and 2.1mA idle a LED. It allows a byte sum of 9,450 on 28
+LEDs; a larger sum scales every byte by 9,450 / sum, floored. A re-check
+from the bytes turns a frame above 800,000µA all off. Full white comes out
+at 28 x (112, 112, 112), 796,683µA. The suite runs every uniform colour
+(2^24), 10^6 random frames, every byte sum from 0 to 21,420, strips of 1 to
+400 LEDs and every mode through the cap. The channel and idle currents are
+the owner's figures; the strip's real draw is not measured.
+
 ### The servo node
 
 Built and host-tested: the servo role on the ES3C28P for the remote servo
@@ -2050,7 +2069,7 @@ rcbench/
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | yes | yes | yes |
 | `escwire` · `openyge` | yes | yes | yes |
 | `witmotion` | yes | | yes |
-| `hc05` · `dial` | | | yes |
+| `hc05` · `dial` · `ledstrip` | | | yes |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |
 
 Each module carries one `CMakeLists.txt` that registers an IDF component under
@@ -2085,7 +2104,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 739 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 741 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2214,7 +2233,7 @@ The host suite is 739 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
 `test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`,
+`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_ledstrip`, `test_ledstrip_cap`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
