@@ -70,10 +70,10 @@ extern "C" {
 #define NGV_CARD_W   116   /**< a card's width */
 #define NGV_CARD_H    48   /**< its height */
 #define NGV_VAL_R    100   /**< a card's value ends here */
-#define NGV_GX       126   /**< the graph's box */
-#define NGV_GY        26
-#define NGV_GW       190
-#define NGV_GH       152
+#define NGV_GX       126   /**< the graph box's left edge */
+#define NGV_GY        26   /**< its top */
+#define NGV_GW       190   /**< its width */
+#define NGV_GH       152   /**< its height */
 #define NGV_COLS     186   /**< the graph's inner columns */
 #define NGV_PX0      128   /**< the first column */
 #define NGV_PY0       42   /**< the plot's top: the axis' top */
