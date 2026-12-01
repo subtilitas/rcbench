@@ -552,6 +552,37 @@ BEGIN und noch einmal am Kopf. Sein Update-Image ist
 Leistungsknotens, die dafür ANZEIGEKNOTEN-FIRMWARE zeigt
 ([Update über Bluetooth LE](#update-über-bluetooth-le)).
 
+### rpn: Kennzahlen des Boards
+
+rpn ist der Leistungsmesser des Prüfstands um den Anzeigeknoten
+(kicad-rbmod `projects/rcbench/rpn2`): ein INA228 an 4 × 500µΩ-Shunts
+parallel (125µΩ), 8 TMP1075 auf 0x48 bis 0x4F, ein ISO1640 zwischen dem
+heißen I2C-Bus und der Anzeige, und eine isolierte 5V-1A-Versorgung
+(RS6-0505S) an Pin 1 von P2 des ES3C28P. Die erste Tabelle hält die Werte,
+die Firmware und Datenblätter geben; die zweite die Prüfungen, die sie an
+einem gebauten rpn messen. Noch kein rpn ist gemessen.
+
+| Kennzahl | Wert | Quelle |
+| --- | --- | --- |
+| NODE SHUNT | 125µΩ | 4 × 500µΩ parallel |
+| Vollausschlag, ADCRANGE 1 | 40,96mV / 125µΩ = 327,68A; ein Messwert darüber wird abgeschnitten | INA228 Tabelle 7-9 |
+| CURRENT-Schritt | 78,125nV / 125µΩ = 625µA | `ina228.h` |
+| CHARGE- und ENERGY-Schritt | 625µC und 32mJ | INA228 Gleichungen 6 und 7 |
+| Anzeige-Image | 774.320 Byte, 49,2% des Update-Slots von 1.572.864B | ESP-IDF-v6.1-Build dieses Stands |
+| RAM des Graphbildschirms | 9.238 Byte im internen RAM: das Graph-Modell und die Kopie von `disp`, das Modell des Bildschirms, sein Gedächtnis, die Kacheln | Symbolgrößen des Images |
+| Graphfeld auf der Leitung | 190 × 152 × 2 = 57.760 Byte, 23,1ms bei 20MHz SPI, alle 100ms | `node_lcd.c`; der Flush sendet ganze Bänder von 16 Zeilen, ein Bild sendet also mehr |
+| eine TMP1075-Lesung | 45 Bit, 113µs bei 400kHz, alle 62,15ms | `node_temp.h` |
+| TMP1075-Wandlung | alle 27,5ms, 5,5ms aktiv | TI SBOS854F Abschnitt 6.5, Tabelle 7-8 |
+
+| Prüfung | Schritte | Ergebnis |
+| --- | --- | --- |
+| B1 Streifenstrom | `strip white` für 10s, ein Strommesser in der 5V-Leitung | nicht gemessen; der Treiber des Streifens ist nicht gebaut |
+| B2 Datenleitung des Streifens | DIN an J403 am Kingst LA2016: Bitzeiten, Reset-Länge, High-Pegel gegen 3,5V | nicht gemessen; der Treiber des Streifens ist nicht gebaut |
+| B3 Bildzeit | `esp_timer` um Zeichnen und Flush des Graphbildschirms während eines Laufs; Tippen und Halten während eines Laufs | nicht gemessen |
+| B4 Stack und Heap | der höchste Stand des Stacks des `disp`-Tasks mit dem Graphbildschirm; freier interner Heap nach dem Start | nicht gemessen |
+| B5 Orte der TMP1075 | jede Adresse 0x48 bis 0x4F gegen ihren Ort auf dem Board (Entscheidung D9); der INA228 mit den TMP1075 am Bus gefunden; Lesungen durch den ISO1640 | nicht gemessen; die Reihenfolge der Kacheln folgt dem Mock-up |
+| B6 Versorgung | IO44 beim Einschalten und Reset; die isolierten 5V mit Anzeige, Hintergrundlicht und Bluetooth LE an, die eigene Aufnahme der Anzeige gegen 200mA (Entscheidung D11) | nicht gemessen |
+
 ## Der Servoknoten
 
 Der Servoknoten ist der ES3C28P des Remote-Servoknotens: das Board neben
