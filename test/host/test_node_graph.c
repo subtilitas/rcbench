@@ -315,10 +315,10 @@ TEST_CASE(totals_cross_the_40_bit_charge_wrap_and_a_restart)
     rcnode_pwr_acc_t a;
     const uint64_t top = 1ull << 40;
     acc(1u, top - 1000u, 2000u, &a);
-    ng_acc(&s_g, &a);                     /* before the run: the start */
+    ng_acc(&s_g, &a, &cal);                     /* before the run: the start */
     int64_t mwh = -1;
     int64_t mah = -1;
-    CHECK(!ng_totals(&s_g, &cal, &mwh, &mah));
+    CHECK(!ng_totals(&s_g, &mwh, &mah));
     CHECK_EQ(mwh, 0);
     uint32_t t = 0u;
     feed_flat(&t, 5, 100);
@@ -327,28 +327,32 @@ TEST_CASE(totals_cross_the_40_bit_charge_wrap_and_a_restart)
      * -1000; 1,125,000 steps of 32mJ = 10,000mWh.  ENERGY never wraps on a
      * bench (2^40 steps): a fall is a restart (rcnode_acc_restarted()). */
     acc(1u, 5760000u - 1000u, 1125000u + 2000u, &a);
-    ng_acc(&s_g, &a);
-    CHECK(ng_totals(&s_g, &cal, &mwh, &mah));
+    ng_acc(&s_g, &a, &cal);
+    CHECK(ng_totals(&s_g, &mwh, &mah));
     CHECK_EQ(mwh, 10000);
     CHECK_EQ(mah, 1000);
     /* Charge flowing back: CHARGE falls. */
     acc(1u, 5760000u - 1000u - 2880000u, 1125000u + 2000u, &a);
-    ng_acc(&s_g, &a);
-    CHECK(ng_totals(&s_g, &cal, &mwh, &mah));
+    ng_acc(&s_g, &a, &cal);
+    CHECK(ng_totals(&s_g, &mwh, &mah));
     CHECK_EQ(mah, 500);
     /* A set-up restarts the counts: the new count adds from 0. */
     acc(2u, 2880000u, 1125000u, &a);
-    ng_acc(&s_g, &a);
-    CHECK(ng_totals(&s_g, &cal, &mwh, &mah));
+    ng_acc(&s_g, &a, &cal);
+    CHECK(ng_totals(&s_g, &mwh, &mah));
     CHECK_EQ(mah, 1000);
     CHECK_EQ(mwh, 20000);
     /* A packet without both counts is not taken. */
     acc(2u, 0u, 0u, &a);
     a.flags = RCNODE_AF_ONLINE;
-    ng_acc(&s_g, &a);
-    CHECK(ng_totals(&s_g, &cal, &mwh, &mah));
+    ng_acc(&s_g, &a, &cal);
+    CHECK(ng_totals(&s_g, &mwh, &mah));
     CHECK_EQ(mwh, 20000);
-    CHECK(!ng_totals(&s_g, NULL, &mwh, &mah));
+    /* A packet without a calibration is not taken. */
+    acc(2u, 2880000u * 2u, 1125000u * 2u, &a);
+    ng_acc(&s_g, &a, NULL);
+    CHECK(ng_totals(&s_g, &mwh, &mah));
+    CHECK_EQ(mwh, 20000);
 }
 
 TEST_CASE(the_hold_resets_peak_clock_and_totals_and_keeps_the_graph)
@@ -358,18 +362,18 @@ TEST_CASE(the_hold_resets_peak_clock_and_totals_and_keeps_the_graph)
     replay(3000, 1000);
     rcnode_pwr_acc_t a;
     acc(0u, 0u, 0u, &a);
-    ng_acc(&s_g, &a);
+    ng_acc(&s_g, &a, &cal);
     acc(0u, 1000u, 1000u, &a);
-    ng_acc(&s_g, &a);
+    ng_acc(&s_g, &a, &cal);
     int64_t mwh = 0;
-    CHECK(ng_totals(&s_g, &cal, &mwh, NULL));
+    CHECK(ng_totals(&s_g, &mwh, NULL));
     CHECK(mwh > 0);
     CHECK(ng_clock_ds(&s_g) > 0u);
     ng_reset(&s_g);
     int32_t pk = 0;
     CHECK(!ng_peak(&s_g, COLS, &pk, NULL));
     CHECK_EQ(ng_clock_ds(&s_g), 0u);
-    CHECK(!ng_totals(&s_g, &cal, &mwh, NULL));
+    CHECK(!ng_totals(&s_g, &mwh, NULL));
     CHECK_EQ(mwh, 0);
     CHECK_EQ(ng_peak_w(&s_g), 0);
     CHECK_EQ(ng_cells(&s_g), 0);
@@ -437,32 +441,32 @@ TEST_CASE(an_accumulator_packet_during_the_debounce_counts_for_the_run)
     feed_flat(&t, 10, 0);
     rcnode_pwr_acc_t a;
     acc(1u, 0u, 0u, &a);
-    ng_acc(&s_g, &a);
+    ng_acc(&s_g, &a, &cal);
     feed_flat(&t, 2, 10);
     acc(1u, 2880000u, 562500u, &a);      /* 500mAh, 5,000mWh */
-    ng_acc(&s_g, &a);
+    ng_acc(&s_g, &a, &cal);
     feed_flat(&t, 3, 10);
     CHECK(s_g.run);
     acc(1u, 5760000u, 1125000u, &a);     /* 500mAh, 5,000mWh more */
-    ng_acc(&s_g, &a);
+    ng_acc(&s_g, &a, &cal);
     int64_t mwh = 0;
     int64_t mah = 0;
-    CHECK(ng_totals(&s_g, &cal, &mwh, &mah));
+    CHECK(ng_totals(&s_g, &mwh, &mah));
     CHECK_EQ(mah, 1000);
     CHECK_EQ(mwh, 10000);
     /* A debounce that breaks drops what it counted. */
     ng_init(&s_g);
     feed_flat(&t, 3, 0);
     acc(1u, 0u, 0u, &a);
-    ng_acc(&s_g, &a);
+    ng_acc(&s_g, &a, &cal);
     feed_flat(&t, 2, 10);
     acc(1u, 2880000u, 562500u, &a);
-    ng_acc(&s_g, &a);
+    ng_acc(&s_g, &a, &cal);
     feed_flat(&t, 1, 0);
     feed_flat(&t, 5, 10);
     acc(1u, 5760000u, 1125000u, &a);
-    ng_acc(&s_g, &a);
-    CHECK(ng_totals(&s_g, &cal, &mwh, &mah));
+    ng_acc(&s_g, &a, &cal);
+    CHECK(ng_totals(&s_g, &mwh, &mah));
     CHECK_EQ(mah, 500);
 }
 
@@ -499,6 +503,36 @@ TEST_CASE(skipped_windows_become_gaps_and_break_the_debounce)
     CHECK_EQ(ng_clock_ds(&s_g), 101u);
 }
 
+TEST_CASE(a_shunt_changed_in_a_run_keeps_the_totals_counted_before)
+{
+    /* 1,000mAh counted on 125µΩ (625µC a step), then the panel writes
+     * 250µΩ: the set-up restarts the counts (a new epoch), and 2,880,000
+     * steps of 312.5µC add 250mAh, not 500mAh. */
+    ina228_cal_t c125;
+    ina228_cal_t c250;
+    CHECK_EQ(ina228_calibrate(125u, 300000u, &c125), INA228_SETUP_OK);
+    CHECK_EQ(ina228_calibrate(250u, 160000u, &c250), INA228_SETUP_OK);
+    ng_init(&s_g);
+    uint32_t t = 0u;
+    feed_flat(&t, 3, 0);
+    rcnode_pwr_acc_t a;
+    acc(1u, 0u, 0u, &a);
+    ng_acc(&s_g, &a, &c125);
+    feed_flat(&t, 5, 10);
+    acc(1u, 5760000u, 1125000u, &a);
+    ng_acc(&s_g, &a, &c125);
+    int64_t mwh = 0;
+    int64_t mah = 0;
+    CHECK(ng_totals(&s_g, &mwh, &mah));
+    CHECK_EQ(mah, 1000);
+    CHECK_EQ(mwh, 10000);
+    acc(2u, 2880000u, 1125000u, &a);
+    ng_acc(&s_g, &a, &c250);
+    CHECK(ng_totals(&s_g, &mwh, &mah));
+    CHECK_EQ(mah, 1250);
+    CHECK_EQ(mwh, 15000);
+}
+
 int main(void)
 {
     RUN(the_f5b_replay_peaks_at_196a_0_4s_in_the_highest_column);
@@ -514,5 +548,6 @@ int main(void)
     RUN(axis_steps_at_each_ladder_boundary_and_never_shrink_in_a_run);
     RUN(an_accumulator_packet_during_the_debounce_counts_for_the_run);
     RUN(skipped_windows_become_gaps_and_break_the_debounce);
+    RUN(a_shunt_changed_in_a_run_keeps_the_totals_counted_before);
     return test_summary("node_graph");
 }

@@ -51,7 +51,7 @@ static void replay(int run_ms)
         ng_window(&s_g, &w);
     }
     memset(&s_m, 0, sizeof s_m);
-    ngv_fill(&s_m, &s_g, NULL);
+    ngv_fill(&s_m, &s_g);
     s_m.f.ok = true;
     s_m.f.val[NV_Q_V] = 34450;
     s_m.f.val[NV_Q_A] = 172000;
@@ -215,7 +215,7 @@ TEST_CASE(a_changed_value_draws_its_card_only)
     rcnode_pwr_win_t w;
     f5b_window(1020000, 10000000 + 1020000, &w);
     ng_window(&s_g, &w);
-    ngv_fill(&s_m, &s_g, NULL);
+    ngv_fill(&s_m, &s_g);
     CHECK_EQ(ngv_render(&v, &c, &s_m), 1);
     /* The clock moves the clock alone; the hold bar the bar alone. */
     s_m.clock_ds += 1u;
@@ -239,7 +239,7 @@ TEST_CASE(no_values_show_dashes_and_no_run_shows_zero_totals)
     ngv_model_t m;
     memset(&m, 0, sizeof m);
     ng_init(&s_g);
-    ngv_fill(&m, &s_g, NULL);
+    ngv_fill(&m, &s_g);
     CHECK(!m.peak);
     CHECK(!m.totals);
     CHECK_EQ(m.cells, 0);
