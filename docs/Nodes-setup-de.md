@@ -2,8 +2,9 @@
 
 <sub>[English](Nodes-setup.md) · **Deutsch**</sub>
 
-Diese Seite beschreibt die Bildschirme des Anzeigeknotens: das Messbild,
-den Startbildschirm und das eigene SETUP des Knotens. Sie beschreibt auch
+Diese Seite beschreibt die Bildschirme des Anzeigeknotens: das Messbild (den
+Wertebildschirm oder den Graphbildschirm), den Startbildschirm und das
+eigene SETUP des Knotens. Sie beschreibt auch
 die Einstellungen, die jeder Knoten selbst hält (NAME, INA228-ADRESSE,
 SHUNT), wie das Panel sie über die Verbindung schreibt und wie Panel und
 Knoten den Shunt gleich halten. Teile, Verdrahtung und Pakete des Knotens
@@ -12,6 +13,8 @@ stehen in [Die Sensorknoten](Nodes-de.md).
 | Teil | Wo |
 | --- | --- |
 | das Messbild: Werte, Höchst- und Tiefstwert, Touch, Formate, Zeichnen, in der Host-Suite | `firmware/node/main/node_view.c` |
+| das Modell des Graphbildschirms: Fenster, Spalten, Achsen, PEAK, Laufuhr, Wh und Ah, in der Host-Suite | `firmware/node/main/node_graph.c` |
+| Aufteilung, Texte und Zeichnen des Graphbildschirms, in der Host-Suite | `firmware/node/main/node_gview.c` |
 | Startbildschirm und SETUP: Bildschirme, Tippen, Zeiten, Änderungen, in der Host-Suite | `firmware/node/main/node_setup.c` |
 | ihr Zeichnen, in der Host-Suite | `firmware/node/main/node_setup_view.c` |
 | der I2C-SCAN (Inter-Integrated Circuit), in der Host-Suite | `firmware/node/main/node_scan.c` |
@@ -50,17 +53,19 @@ in beiden gleich.
 
 ![Die Zeilen des SETUP](img/de/node-setup-list.png)
 
-SETUP nimmt nur Tippen: kein Halten, kein Wischen. Es hat vier Zeilen und
-zwei Tasten. Jede Zeile ändert eine Kopie des Werts; vor SPEICHERN erreicht
-nichts das Bauteil oder den Speicher.
+SETUP nimmt nur Tippen: kein Halten, kein Wischen. Es hat zwei Seiten mit
+Zeilen über drei Tasten; das Band zeigt die Seite, `1/2` oder `2/2`. Jede
+Zeile ändert eine Kopie des Werts; vor SPEICHERN erreicht nichts das
+Bauteil oder den Speicher. Beide Seiten ändern dieselbe Kopie.
 
-| Zeile | Wert | Tippen |
+| Zeile oder Taste | Wert | Tippen |
 | --- | --- | --- |
 | NAME | der Name, oder `KEINER` | öffnet die Tastatur |
 | I2C-SCAN | `ZUM SCANNEN TIPPEN`, oder `n GEFUNDEN` nach einem Scan | scannt und listet die Antworten |
 | INA228-ADRESSE | `AUTO`, oder die feste Adresse (`0x45`) | öffnet die Auswahl: AUTO und die INA228, die der Scan fand |
 | SHUNT | der Shunt, `200uΩ` | öffnet das Ziffernfeld |
 | ZURÜCK | | verlässt SETUP; nichts wird gespeichert |
+| SEITE 2, SEITE 1 | | zeigt die andere Seite |
 | SPEICHERN | | speichert die Werte und startet das Messbild neu |
 
 **SPEICHERN.** Jeder geänderte Wert geht ins NVS. Ein neuer Shunt stellt
@@ -131,6 +136,29 @@ Das Ziffernfeld nimmt bis zu 5 Ziffern. OK nimmt 50 bis 10.000µΩ, den
 Bereich von KNOTEN-SHUNT am Panel; ein anderer Wert wird abgelehnt, und
 `50-10000uΩ` wird orange. ABBRUCH behält den alten Shunt.
 
+### ANZEIGE und LICHT
+
+![Seite 2 des SETUP](img/de/node-setup-page2.png)
+
+Seite 2 hält die beiden eigenen Einstellungen des Anzeigeknotens
+(Entscheidungen D7, D14). Kein Panel liest oder schreibt sie; sie liegen im
+NVS unter `screen` und `light` im Namensraum `node`. Ein gespeicherter Wert
+außerhalb des Bereichs liest sich als Vorgabe.
+
+| Zeile | Werte | Vorgabe |
+| --- | --- | --- |
+| ANZEIGE | `WERTE`: der Wertebildschirm (unten); `GRAFIK`: der Graphbildschirm | `WERTE` |
+| LICHT | `AUS`, `LEISTUNG`, `TEMPERATUR`: was der LED-Streifen an IO44 zeigt | `AUS` |
+
+Tippen auf eine Zeile öffnet ihre Auswahlliste; der geltende Wert hat die
+blaue Fläche. Tippen auf einen Wert übernimmt ihn und zeigt wieder Seite 2;
+ZURÜCK behält den geltenden Wert.
+
+![Die Auswahlliste von LICHT](img/de/node-setup-light.png)
+
+LICHT wird gespeichert und wirkt nicht: Die Firmware hat keinen Treiber für
+den Streifen, und IO44 bleibt in jedem Wert ungetrieben.
+
 ## Das Messbild
 
 ![Der Anzeigeknoten, verbunden mit einem Panel auf Deutsch](img/de/node-values.png)
@@ -197,6 +225,67 @@ bei jeder Verbindung und bei jedem Wechsel seiner Sprache
 Bildschirm `VERBUNDEN`, `KEIN SENSOR` und `ALLE ZURÜCKSETZEN`. Ohne
 Verbindung sind die Texte des Messbilds wieder englisch. Der Knoten behält
 das letzte LANG für Startbildschirm und SETUP.
+
+## Der Graphbildschirm
+
+![Der Graphbildschirm 1,5s in einem F5B-Lauf](img/de/node-graph-peak.png)
+
+ANZEIGE `GRAFIK` zeigt die letzten 5,00s der 20ms-Fenster des INA228 als
+Graph neben den drei Werten. Die Bilder spielen einen F5B-Motorlauf an
+einem 10S-Akku ab (`test/host/f5b_replay.c`): 195,7A 0,402s nach dem Gas,
+-24,9A beim Abschalten.
+
+| Teil | Feld (x, y, w, h) | Zeigt |
+| --- | --- | --- |
+| obere Leiste | 0, 0, 320, 20 | den NAME des Knotens, sonst `RPN`; den Platz des LIGHT-Chips (leer); die Laufuhr `mm:ss.s`; das Verbindungszeichen, ein gefüllter grüner Punkt bei verbundenem Panel, ein Ring ohne; die Zellen des Akkus, `10S`, nach dem ersten Lauf |
+| Wertekarten | 4, 26, 116, 152 | Spannung, Strom und Leistung: die Mittel der Fenster der letzten 100ms |
+| Graph | 126, 26, 190, 152 | Strom gefüllt und als Linie (gelb), Leistung (pink), Spannung (blau), Gitterlinien, der PEAK |
+| Temperaturkacheln | 4, 184, 312, 28 | IN+, IN-, OUT+, OUT-, SHUNT, FET, BAND, BUCK: `--` (die TMP1075 werden nicht gelesen) |
+| Summen | 0, 216, 320, 24 | Wh und Ah des Laufs; `MAX --` |
+
+| Wert | Anzeige | Bereich |
+| --- | --- | --- |
+| Spannung | 2 Nachkommastellen | 0.00V bis 99.99V |
+| Strom | 1 Nachkommastelle unter 100A, sonst ganze Ampere | -9999A bis 9999A |
+| Leistung | ganze Watt | -9999W bis 99999W |
+| Energie | 2 Nachkommastellen | 0.00Wh bis 9999.99Wh |
+| Ladung | 3 Nachkommastellen | -999.999Ah bis 999.999Ah |
+
+**Der Graph.** 250 Fenster auf 186 Spalten, das neueste rechts. Der Strom
+einer Spalte ist der höchste ihrer Fenster, so behält ein einzelnes
+20ms-Fenster seine Höhe; ihre Spannung ist die niedrigste. Die Achsen
+folgen Entscheidung D2:
+
+| Achse | Oben | Unten |
+| --- | --- | --- |
+| Strom | die erste Stufe von 50, 100, 200, 300, 500A auf oder über dem höchsten Messwert seit dem Halten; sie schrumpft im Lauf nicht | -15% der Oberkante, -30A bei 200A |
+| Spannung | die Ruhespannung vor dem Lauf, auf 1V aufgerundet: 41V bei 40,26V | die Oberkante minus 20%: 32,8V bei 41V |
+| Leistung | Strom-Oberkante mal Spannungs-Oberkante: 8.200W bei 200A und 41V | 0W auf 0A des Stroms |
+
+Gitterlinien liegen bei 0A und alle 10A (Oberkante 50A), 25A (100A), 50A
+(200A) oder 100A (300A, 500A). PEAK markiert den höchsten Strom-Messwert
+der Fenster im Graph seit dem Halten, ab 5A (Entscheidung D5). Ein Wert
+außerhalb seiner Achse wird am Achsenende gezeichnet.
+
+**Der Lauf.** Ein Lauf beginnt mit dem 5. Fenster in Folge über 5A, 100ms
+(Entscheidung D6). Seine Uhr zählt ab dem ersten dieser Fenster und läuft
+bis zum Halten; ein späterer Motorlauf startet sie nicht neu. Wh und Ah
+sind ENERGY und CHARGE des INA228 seit dem Start des Laufs, alle 500ms
+gelesen; vor dem ersten Lauf zeigen beide 0. Die Zellen sind die
+Ruhespannung beim Start des Laufs durch 4,2V, aufgerundet (Entscheidung
+D13).
+
+**Touch.** 2s Halten an beliebiger Stelle setzt den Lauf zurück: PEAK, Uhr,
+Wh, Ah, die Stromachse und Höchst- und Tiefstwerte der Karten. Ein Balken
+unter der oberen Leiste füllt sich bis zu den 2s. Tippen wirkt nicht.
+
+**Bilder.** Der Graphbildschirm zeichnet alle 100ms ein Bild
+(Entscheidung D3), der Wertebildschirm alle 200ms. Jedes Bild zeichnet das
+Graphfeld; Karten, Uhr und Summen nur, wenn sich ihr Text ändert.
+
+![Der Graphbildschirm in Ruhe](img/de/node-graph-idle.png)
+
+![Der Graphbildschirm 0,6s in einem F5B-Lauf](img/de/node-graph-run.png)
 
 ## Die Einstellungen über die Verbindung
 
@@ -330,6 +419,14 @@ SHUNT, wann immer INFO einen anderen Shunt nennt: Es überschreibt eine
   Vorgabe.
 
 ## Aktuelle Einschränkungen
+
+- LICHT wird gespeichert und wirkt nicht: Die Firmware hat keinen Treiber
+  für den Streifen.
+- Die Temperaturkacheln und MAX des Graphbildschirms zeigen `--`: Die
+  Firmware liest keinen TMP1075.
+- Der Graphbildschirm auf dem ES3C28P ist nicht an einem Board gemessen:
+  die Zeit für Zeichnen und Senden eines Bilds bei 10 Bildern je Sekunde
+  und der Stack des `disp`-Tasks mit dem Zeichnen des Graphs.
 
 - Ein Panel aus der Zeit vor CONFIG überschreibt einen im SETUP des
   Knotens geänderten Shunt bei seiner nächsten Verbindung.

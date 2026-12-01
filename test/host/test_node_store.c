@@ -339,6 +339,49 @@ TEST_CASE(config_counts_its_own_seq_not_streams)
     CHECK_EQ(b.hdr.seq, a.hdr.seq);       /* wraps at 256 */
 }
 
+TEST_CASE(screen_and_light_default_store_and_read_out_of_range_as_default)
+{
+    fake_t f;
+    memset(&f, 0, sizeof f);
+    const nst_io_t io = { f_load, f_save, &f };
+    nst_t s;
+    nst_load(&s, &io, true);
+    CHECK_EQ(s.v.screen, NST_SCREEN_VALUES);
+    CHECK_EQ(s.v.light, NST_LIGHT_OFF);
+    /* SETUP's SAVE stores each, on every role. */
+    nst_vals_t v = s.v;
+    v.screen = NST_SCREEN_GRAPH;
+    v.light = NST_LIGHT_TEMP;
+    CHECK_EQ(nst_setup_save(&s, &io, &v, 0u), NST_CH_SCREEN | NST_CH_LIGHT);
+    CHECK(f.have[NST_K_SCREEN] && f.val[NST_K_SCREEN][0] == NST_SCREEN_GRAPH);
+    CHECK(f.have[NST_K_LIGHT] && f.val[NST_K_LIGHT][0] == NST_LIGHT_TEMP);
+    CHECK_EQ(nst_setup_save(&s, &io, &v, 0u), 0u);
+    nst_load(&s, &io, true);
+    CHECK_EQ(s.v.screen, NST_SCREEN_GRAPH);
+    CHECK_EQ(s.v.light, NST_LIGHT_TEMP);
+    nst_load(&s, &io, false);
+    CHECK_EQ(s.v.screen, NST_SCREEN_GRAPH);
+    v = s.v;
+    v.light = NST_LIGHT_POWER;
+    CHECK_EQ(nst_setup_save(&s, &io, &v, 0u), NST_CH_LIGHT);
+    /* A stored byte out of range reads as the default. */
+    const uint8_t bad_screen = NST_SCREEN_N;
+    const uint8_t bad_light = NST_LIGHT_N;
+    put(&f, NST_K_SCREEN, &bad_screen, 1);
+    put(&f, NST_K_LIGHT, &bad_light, 1);
+    nst_load(&s, &io, true);
+    CHECK_EQ(s.v.screen, NST_SCREEN_VALUES);
+    CHECK_EQ(s.v.light, NST_LIGHT_OFF);
+    /* SAVE refuses a value out of range and stores nothing. */
+    v = s.v;
+    v.screen = NST_SCREEN_N;
+    CHECK_EQ(nst_setup_save(&s, &io, &v, 0u), 0u);
+    v = s.v;
+    v.light = 0xFFu;
+    CHECK_EQ(nst_setup_save(&s, &io, &v, 0u), 0u);
+    CHECK_EQ(s.v.light, NST_LIGHT_OFF);
+}
+
 int main(void)
 {
     RUN(an_empty_store_reads_as_every_default);
@@ -353,5 +396,6 @@ int main(void)
     RUN(the_last_panel_language_is_kept);
     RUN(config_goes_out_only_after_the_central_asked_on_the_link);
     RUN(config_counts_its_own_seq_not_streams);
+    RUN(screen_and_light_default_store_and_read_out_of_range_as_default);
     return test_summary("node_store");
 }

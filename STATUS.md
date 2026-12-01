@@ -1540,8 +1540,8 @@ SETUP screens and the panel rows are rendered (`render_node.py`,
 
 Built and host-tested, not run on a board: the power node on the LCDWIKI
 ES3C28P 2.8" ESP32-S3 display board ([docs/Nodes.md](docs/Nodes.md), "The
-display node"; `firmware/node`, `sdkconfig.s3_es3c28p`, 654,576 bytes,
-41.6% of a slot). The screen's logic and drawing (`node_view.c`,
+display node"; `firmware/node`, `sdkconfig.s3_es3c28p`, 772,512 bytes,
+49.1% of a slot). The screen's logic and drawing (`node_view.c`,
 `test_node_view`: the formats at their limits, 0.00V to 99.99V, -999.9A to
 999.9A, 18000W and the decimal under 100W, no `-0.0`; the highest and lowest
 of single windows and their resets; the tap at 1,999ms and the hold once
@@ -1563,8 +1563,13 @@ of the same address, with the owed display update kept, and cleared with
 the owed update dropped on another address and an unbind
 (`test_pnode_ctl`).
 
-The graph screen's model (`node_graph.c`, `test_node_graph`; the screen
-itself is not built yet): the F5B replay with its PEAK of 195.7A at 0.402s
+The graph screen (SETUP page 2, SCREEN GRAPH; `node_gview.c`,
+`test_node_gview`: the cards' formats at their limits, Wh and Ah without a
+space, every text in its box, a render that draws nothing twice and a
+change that draws its own part; `test_node_setup`: page 2's rows, choice
+lists, SAVE, BACK and the 60s end; `test_node_store`: SCREEN and LIGHT,
+their defaults and out-of-range bytes; 5 screenshots per language). Its
+model (`node_graph.c`, `test_node_graph`): the F5B replay with its PEAK of 195.7A at 0.402s
 in the column of the highest fill and -24.9A at the cut on the axis; the
 ring at 249 to 600 windows; gaps for a window without a sample or a
 current; a single 196A window in each of the 250 places on 186 columns;
@@ -2095,7 +2100,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 740 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 741 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2224,7 +2229,7 @@ The host suite is 740 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
 `test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_graph`,
+`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_graph`, `test_node_gview`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
@@ -2771,7 +2776,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1240 committed screenshots to the current render, 620 in English and the same 620 in German, and `render_ui.py --fit` fails on a string that
+1250 committed screenshots to the current render, 625 in English and the same 625 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.

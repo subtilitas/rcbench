@@ -61,6 +61,12 @@ void nst_load(nst_t *s, const nst_io_t *io, bool power)
     if (load(io, NST_K_LANG, &b, sizeof b) && b == RCNODE_LANG_DE) {
         s->lang = RCNODE_LANG_DE;
     }
+    if (load(io, NST_K_SCREEN, &b, sizeof b) && b < NST_SCREEN_N) {
+        s->v.screen = b;
+    }
+    if (load(io, NST_K_LIGHT, &b, sizeof b) && b < NST_LIGHT_N) {
+        s->v.light = b;
+    }
     if (!power) {
         s->agreed = s->v.shunt;
         return;
@@ -96,6 +102,24 @@ static unsigned set_name(nst_t *s, const nst_io_t *io, const char *name)
 }
 
 /**
+ * @brief A new one-byte setting, stored when it differs.
+ * @param s   The settings.  @param io The store.  @param k Its key.
+ * @param cur The value in force; receives @p v.
+ * @param v   The new value.  @param ch What a change reports.
+ * @return @p ch when it changed, else 0.
+ */
+static unsigned set_byte(nst_t *s, const nst_io_t *io, nst_key_t k,
+                         uint8_t *cur, uint8_t v, unsigned ch)
+{
+    if (*cur == v) {
+        return 0u;
+    }
+    *cur = v;
+    save(s, io, k, cur, sizeof *cur);
+    return ch;
+}
+
+/**
  * @brief A new address setting, stored when it differs.
  * @param s The settings.  @param io The store.  @param a The setting.
  * @return NST_CH_I228 when it changed, else 0.
@@ -116,10 +140,13 @@ unsigned nst_setup_save(nst_t *s, const nst_io_t *io, const nst_vals_t *v,
     if (s == NULL || v == NULL
         || strnlen(v->name, sizeof v->name) > RCNODE_UNAME_MAX
         || !rcnode_uname_ok(v->name)
+        || v->screen >= NST_SCREEN_N || v->light >= NST_LIGHT_N
         || (s->power && (!rcnode_i228_ok(v->i228) || !shunt_ok(v->shunt)))) {
         return 0u;
     }
     unsigned ch = set_name(s, io, v->name);
+    ch |= set_byte(s, io, NST_K_SCREEN, &s->v.screen, v->screen, NST_CH_SCREEN);
+    ch |= set_byte(s, io, NST_K_LIGHT, &s->v.light, v->light, NST_CH_LIGHT);
     if (!s->power) {
         return ch;
     }

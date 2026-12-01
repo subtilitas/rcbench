@@ -7,7 +7,7 @@
  *
  * NVS (non-volatile storage): namespace "pwr", key "shunt_uohm", the
  * shunt, where the release before kept it; namespace "node", keys "name",
- * "i228", "shunt_agr" and "lang".  A mutex guards the settings: the `node`
+ * "i228", "shunt_agr", "lang", "screen" and "light".  A mutex guards the settings: the `node`
  * task takes the panel's writes, `disp` the display node's SETUP, NimBLE's
  * host task reads the name for the advertising and the shunt for INFO.
  *
@@ -45,6 +45,8 @@ static const char *nvs_key(nst_key_t k, const char **ns)
     case NST_K_I228:   return "i228";
     case NST_K_SHUNT:  *ns = "pwr"; return "shunt_uohm";
     case NST_K_AGREED: return "shunt_agr";
+    case NST_K_SCREEN: return "screen";
+    case NST_K_LIGHT:  return "light";
     case NST_K_LANG:
     default:           return "lang";
     }
