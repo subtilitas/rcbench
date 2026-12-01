@@ -57,9 +57,12 @@ set(SRCS
 # card layer in shared/logfile.  It is built where that layer is: on the panel and on the
 # host, which adds shared/logfile before this directory.  The IOmcu has
 # no card and builds this directory without it.  imu.c, the Bluetooth IMU's
-# reading from protocols/witmotion, is the panel's alone and goes with them.
+# reading from protocols/witmotion, is the panel's alone and goes with them,
+# as does far_stop.c, the panel's steps and `event` word for a stop the
+# IOmcu made.
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} kst_card.c hitec_card_run.c esc_card.c yge_card.c imu.c
+                                far_stop.c
                            INCLUDE_DIRS include
                            REQUIRES link kst hitec escwire openyge dshot logfile witmotion)
 else()
@@ -70,7 +73,7 @@ else()
                           rcbench_dshot m)
     if(TARGET rcbench_logfile)
         target_sources(rcbench_bench PRIVATE kst_card.c hitec_card_run.c esc_card.c yge_card.c
-                       imu.c)
+                       imu.c far_stop.c)
         target_link_libraries(rcbench_bench PUBLIC rcbench_logfile rcbench_witmotion)
     else()
         # log_writer.h takes the info cell's sizes from log_info.h; the

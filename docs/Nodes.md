@@ -39,6 +39,7 @@ the project's notice.
 | the power node's battery reading | `firmware/node/main/node_bat.c` |
 | each board's pins, INFO board byte and update kind | `firmware/node/main/node_board.h` |
 | the display node's screen: values, highest and lowest, touch, formats, drawing, under the host suite | `firmware/node/main/node_view.c` |
+| the display node's graph model: windows, columns, axes, PEAK, run clock, Wh and Ah, under the host suite | `firmware/node/main/node_graph.c` |
 | the display node's splash and SETUP, the I2C SCAN, under the host suite | `firmware/node/main/node_setup.c`, `firmware/node/main/node_setup_view.c`, `firmware/node/main/node_scan.c` |
 | the node's own settings (NAME, INA228 ADDRESS, SHUNT) and RCNODE_T_CONFIG, the rules under the host suite | `firmware/node/main/node_store.c`, `firmware/node/main/node_set.c` |
 | the panel's side of the node's own settings, under the host suite | `shared/ui/node_cfg_link.c` |
