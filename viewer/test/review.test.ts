@@ -8,11 +8,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { byteString } from '../src/reader/bytes.ts';
-import { type Run, layoutOf, matchedRange, readRun, xRange } from '../src/runs.ts';
+import { type Run, differs, layoutOf, matchedRange, readRun, rowsUsed, xRange } from '../src/runs.ts';
 import { figRange, figRead } from '../src/figures/fig.ts';
 import { tableText } from '../src/page/figtable.ts';
 import { type Scene, draw } from '../src/plot/draw.ts';
 import type { Layout } from '../src/runs.ts';
+import { TRACE_NONE } from '../src/plot/marks.ts';
 
 const CASES = fileURLToPath(new URL('./cases/', import.meta.url));
 const FIGS = fileURLToPath(new URL('./figures/', import.meta.url));
@@ -132,4 +133,104 @@ test('with only the pulse in ms, END POINT stays at its own column\'s us', () =>
   const ra = layoutOf(run('RUDDR002.CSV', ruddr), { preset: 'RUDDR_SEARCH' });
   const rb = layoutOf(run('RUDDR003.CSV', rms), { preset: 'RUDDR_SEARCH' });
   assert.deepEqual(at(rb), at(ra));
+});
+
+test('a SERVO row with an empty pulse cell is in no trace, as log_sweep.c classes it', () => {
+  const base = byteString(readFileSync(`${FIGS}sweep-triangle.csv`));
+  const lines = base.split('\n');
+  const c = lines[5]!.split(';');
+  c[3] = '';
+  lines[5] = c.join(';');
+  const r = run('sweep-gap.csv', lines.join('\n'));
+  const mk = r.marks.SERVO_PULSE!;
+  assert.equal(mk.row[4]! & TRACE_NONE, TRACE_NONE);
+  assert.notEqual(mk.row[3]! & TRACE_NONE, TRACE_NONE);
+});
+
+test('RUDDER AUTO with the pulse in ms and `side (us)` places END POINT on both sides of the center', () => {
+  const head = 'step;side (us);write;value;measured (deg);goal (deg);measured (mm);goal (mm);within;kind;pulse (us);current (A);info';
+  const rows = [
+    '1;1000;0;;-30.0;-30.0;;;1;STEP;1000;;', '2;2000;0;;30.0;30.0;;;1;STEP;2000;;',
+    '3;1500;S;120;0.0;;;;;SEARCH;1500;0.120;', '4;1500;S;150;-1.0;;;;;SEARCH;1400;0.150;',
+    '5;1500;S;180;-2.0;;;;;SEARCH;1300;0.180;', '6;1500;S;180;-2.0;;;;;SEARCH;1600;0.180;',
+  ];
+  const us = [head, ...rows, ''].join('\n');
+  const ms = [head.replace('pulse (us)', 'pulse (ms)'), ...rows.map((l) => {
+    const c = l.split(';');
+    c[10] = (Number(c[10]) / 1000).toFixed(3);
+    return c.join(';');
+  }), ''].join('\n');
+  const at = (l: Layout): string[] => l.marks.map((m) => `${m.kind}@${m.at}`).sort();
+  const la = layoutOf(run('RUDDR010.CSV', us), { preset: 'RUDDR_SEARCH' });
+  const lb = layoutOf(run('RUDDR011.CSV', ms), { preset: 'RUDDR_SEARCH' });
+  assert.deepEqual(at(la).filter((s) => s.startsWith('END')), ['END@1000', 'END@2000']);
+  assert.deepEqual(at(lb), at(la));
+});
+
+test('LIMIT FREE and THRESHOLD in A stand in `current (mA)`; a unit that does not convert leaves them out', () => {
+  const ma = LIMIT.replace('current (A)', 'current (mA)').split('\n').map((line, i) => {
+    if (i === 0 || line === '') return line;
+    const c = line.split(';');
+    c[4] = String(Math.round(Number(c[4]) * 1000));
+    return c.join(';');
+  }).join('\n');
+  const lv = (r: Run): string[] => r.marks.LIMIT!.marks.filter((m) => m.level).map((m) => `${m.kind}@${m.at}`);
+  const a = lv(run('LIMIT003.CSV', LIMIT));
+  assert.ok(a.length > 0);
+  assert.deepEqual(lv(run('LIMIT006.CSV', ma)), a.map((s) => s.replace(/@(.*)$/, (_, v: string) => `@${Math.round(Number(v) * 1000)}`)));
+  const deg = run('LIMIT007.CSV', LIMIT.replace('free (A)', 'free (deg)'));
+  assert.deepEqual(lv(deg), []);
+  assert.deepEqual(deg.marks.LIMIT!.levelRefused, { column: 'free', unit: 'deg' });
+});
+
+test('a LIMIT file of 5000 rows names the rows its figures and its XY graph take: the panel\'s 4096 and 2048', () => {
+  const lines = LIMIT.split('\n').filter((l) => l !== '');
+  const body = lines.slice(1);
+  const rows = Array.from({ length: 5000 }, (_, i) => body[i % body.length]!);
+  const r = run('LIMIT008.CSV', `${[lines[0], ...rows].join('\n')}\n`);
+  assert.deepEqual(rowsUsed(r, 'LIMIT'), { rows: 5000, figRows: 4096, xyRows: 2048 });
+  assert.deepEqual(rowsUsed(run('LIMIT003.CSV', LIMIT), 'LIMIT'), { rows: body.length, figRows: null, xyRows: null });
+});
+
+test('AUTOMATIC TEST files with `set (V)` 4.80 and `set (mV)` 4800 are at one set voltage', () => {
+  const v = byteString(readFileSync(`${FIGS}atest-two-steps.csv`));
+  const mv = v.replace('set (V)', 'set (mV)').split('\n').map((line, i) => {
+    if (i === 0 || line === '') return line;
+    const c = line.split(';');
+    c[5] = String(Math.round(Number(c[5]) * 1000));
+    return c.join(';');
+  }).join('\n');
+  const a = run('ATEST001.CSV', v);
+  const b = run('ATEST002.CSV', mv);
+  assert.deepEqual(differs(a, b), []);
+  assert.equal(b.setV, a.setV);
+});
+
+test('an XY paint zoomed to 10us of 1,000,000 rows builds no path for the rows outside the window', () => {
+  const n = 1_000_000;
+  const rows = ['time (s);current (A);pulse (us);angle (deg);source'];
+  for (let i = 0; i < n; i++) {
+    const p = (i % 500_000) / 500_000;
+    const pulse = p < 0.5 ? 1000 + 2000 * p : 3000 - 2000 * p;
+    rows.push(`${(i * 0.001).toFixed(3)};${(0.2 + 0.05 * Math.sin(i / 37)).toFixed(3)};${pulse.toFixed(3)};0;bench`);
+  }
+  const r = run('SERVO041.CSV', `${rows.join('\n')}\n`);
+  const l = layoutOf(r, { preset: 'SERVO_PULSE' });
+  const ci = r.data.fields.findIndex((f) => f.name === 'current');
+  let calls = 0;
+  const noop = (): void => undefined;
+  const ctx = new Proxy({ measureText: () => ({ width: 10 }), lineTo: () => { calls++; }, moveTo: () => { calls++; } }, {
+    get: (o, k) => (k in o ? (o as Record<string | symbol, unknown>)[k] : noop),
+    set: () => true,
+  }) as unknown as CanvasRenderingContext2D;
+  const width = 1000;
+  const s: Scene = {
+    lanes: [{ name: 'current', unit: 'A', lo: 0, hi: 0.3 }], win: { x0: 1400, x1: 1410 }, cursorX: 1405, compare: false,
+    laneH: 132, gapText: '', xUnit: 'us', marks: [], markText: () => '', matched: null, matchedText: '', laneColumn: [ci],
+    look: { ink: '#000', muted: '#000', hair: '#000', surface: '#fff', cursor: '#000', ok: '#000', warn: '#000', danger: '#000', series: ['#000'], files: ['#000'] },
+    files: [{ index: 0, layout: l, values: [r.data.values[ci]!], fields: [ci], data: r.data, threshold: r.threshold, cursor: 0 }],
+  };
+  draw(ctx, width, s);
+  // The 10,000 rows inside the window, thinned to their pixel columns; the rows outside add no call.
+  assert.ok(calls < 4 * 4 * width + 400, `${calls} path calls`);
 });

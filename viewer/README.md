@@ -120,7 +120,8 @@ figures read it. As on the panel (3.11.2 of the plan):
   cursor. A tap switches the file off and on; a file that is off is dim
   and leaves the scales. × removes it; with file 1 removed, file 2 is the
   reference. A chip names the conditions unlike file 1's: another meter,
-  another angle source, a first `set (V)` more than 0.1V apart.
+  another angle source, a first `set` more than 0.1V apart (`mV` and `kV`
+  read in `V`).
 - **Lanes.** A lane is a column's name and unit: another file's column of
   the same name and unit is drawn in it, and RUDDER AUTO's
   `measured (deg)` and `measured (mm)` are two lanes.
@@ -134,12 +135,16 @@ figures read it. As on the panel (3.11.2 of the plan):
   the rows the figures use, a LIMIT RUN's BOUND rows and later searches
   left out), so the bar and TABLE name one range. A LIMIT RUN's or RUDDER
   AUTO's markers in a file with its pulse in `ms` are placed in `us`; END
-  POINT is read in its own column's unit (`end point`, `side`).
+  POINT is read in its own column's unit (`end point`, `side`) and compared
+  with CENTER in the pulse's. FREE and THRESHOLD are read in `current`'s
+  unit; a `free` or `threshold` whose unit does not convert leaves both
+  out, with a note.
 - **Drawing.** An XY trace draws, of the rows of one stroke in one pixel
   column, the first point, the lowest, the highest and the last: at most 4
   lines a pixel column a stroke, so 1,000,000 rows paint in the order of
-  the plot's width. Time runs are
-  aligned at their first rows.
+  the plot's width. A line between two rows wholly left or right of the
+  window builds no path. A SERVO row with an empty `pulse` cell is in no
+  direction. Time runs are aligned at their first rows.
 - **Markers** are drawn for one file only.
 - **GRAPH | TABLE.** LIMIT RUN, AUTOMATIC TEST and SERVO files have a
   TABLE: one column a file, first the conditions any file's `info` cell
@@ -259,6 +264,9 @@ stores nothing.
   steps) are not drawn.
 - TABLE takes a file's first 4,096 rows and an AUTOMATIC TEST's first 16
   steps, as the panel (LOG_FIG_ROWS, LOG_FIG_STEPS); an XY graph takes a
-  file's first 2,048 rows (LOG_MARKS_ROWS).
+  file's first 2,048 rows (LOG_MARKS_ROWS). A note names the rows taken
+  (`rows 1-4096 of 5000`). The panel shows no such note: its TABLE takes
+  the first 4,096 rows without one, and it draws no XY graph of a file of
+  more than 2,048 rows.
 - The markers of a comparison's files are not drawn; TABLE lists each
   file's bound pulses and end points.

@@ -12,7 +12,7 @@ import { type FileScene, LEFT, RIGHT, type Look, type Scene, draw, sceneHeight, 
 import { type Axis, Latest, type Window, clampTo, followX, formatValue, zoomOn } from './plot/view.ts';
 import {
   type Layout, type Run, type ViewMode, canPulse, fieldOf, firstLanes, firstRow, pulseUnit, laneField, joinRefusal, laneScale, layoutOf,
-  matchedRange, minSpanOf, nearestRow, readRun, statsInView, stepRow, tableKind, xName, xRange,
+  matchedRange, minSpanOf, nearestRow, readRun, rowsUsed, statsInView, stepRow, tableKind, xName, xRange,
 } from './runs.ts';
 import { renderLegend } from './page/legend.ts';
 
@@ -123,6 +123,15 @@ function header(s: State): void {
   if (d.unparsedCells > 0) notes.push(['warn', t(lang, 'unparsed', { n: d.unparsedCells })]);
   if (an.conventionConflict) notes.push(['warn', t(lang, 'conflict', { conv: t(lang, an.convention === 'DE' ? 'convDE' : 'convEN') })]);
   if (an.timeIndex >= 0 && d.timeName === '') notes.push(['warn', t(lang, 'backwards')]);
+  // The rows the panel's limits take: TABLE's figures 4096, the XY graph 2048 (log_fig.h, log_marks.h).
+  for (const f of s.runs) {
+    const u = rowsUsed(f, s.mode.preset);
+    const who = s.runs.length > 1 ? `${shown(f.name)}: ` : '';
+    if (u.figRows !== null) notes.push(['warn', who + t(lang, 'figRows', { used: u.figRows, n: u.rows })]);
+    if (u.xyRows !== null) notes.push(['warn', who + t(lang, 'xyRows', { used: u.xyRows, n: u.rows })]);
+  }
+  const lr = r.marks.LIMIT?.levelRefused;
+  if (lr !== undefined) notes.push(['warn', t(lang, 'levelUnit', { col: lr.column, unit: lr.unit === '' ? '-' : lr.unit })]);
   $('notes').replaceChildren(...notes.map(([cls, text]) => {
     const div = document.createElement('div');
     div.className = `note ${cls === 'warn' ? 'warn' : ''}`;

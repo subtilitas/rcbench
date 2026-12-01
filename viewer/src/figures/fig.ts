@@ -17,13 +17,14 @@ import { cellNum, cellOf, eachRow } from '../reader/cells.ts';
 import { fieldsFind } from '../reader/fields.ts';
 import { AMP, DEG, MS, US, type Units, VOLT } from '../reader/units.ts';
 import { sweepSplit } from '../plot/sweep.ts';
+import { FIG_ROWS } from '../plot/marks.ts';
 import { INFO_HEAD, type Info, emptyInfo, infoClean, infoParse, INFO_KEYS } from '../reader/info.ts';
 import { lowerAscii, parseWith, timeUnitScale } from '../reader/numbers.ts';
 
 const f32 = Math.fround;
 
 /** LOG_FIG_ROWS, LOG_FIG_BIN_US, LOG_FIG_BINS, LOG_FIG_NOISE_ROWS, LOG_FIG_REVERSAL_S, LOG_FIG_SPAN_MIN, LOG_FIG_FILES, LOG_FIG_STEPS. */
-export const FIG_ROWS = 4096;
+export { FIG_ROWS };
 export const BIN_US = 10;
 export const BINS = 256;
 export const NOISE_ROWS = 5;

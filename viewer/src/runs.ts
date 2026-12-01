@@ -10,12 +10,12 @@ import { type Analysis, type Data, type Err, analyse, build } from './reader/csv
 import { cellNum, cellOf, eachRow } from './reader/cells.ts';
 import { fieldsFind } from './reader/fields.ts';
 import { INFO_HEAD, INFO_KEYS, type Info, emptyInfo, infoClean, infoParse } from './reader/info.ts';
-import { ieq } from './reader/numbers.ts';
+import { ieq, parseWith } from './reader/numbers.ts';
 import { presetGet, presetMatch, presetPicks } from './reader/presets.ts';
-import { type Mark, type MarkSet, ROW_TICK, ROW_WARN, TRACE_NONE, marksRead, traceOf } from './plot/marks.ts';
+import { FIG_ROWS, MARKS_ROWS, type Mark, type MarkSet, ROW_TICK, ROW_WARN, TRACE_NONE, marksRead, traceOf } from './plot/marks.ts';
 import { type Sweep, sweepSplit } from './plot/sweep.ts';
 import { type Window, WindowCache, gapMs, nextFloat, positiveMedianDt, stats, windowRows } from './plot/view.ts';
-import { US, unitFactor } from './reader/units.ts';
+import { US, VOLT, unitFactor } from './reader/units.ts';
 
 /** The most rows the viewer reads of one file. */
 export const VIEWER_MAX_ROWS = 1_000_000;
@@ -39,13 +39,17 @@ export interface Run {
 /** The kind two files must share to be compared: RUDDER AUTO's two presets are one kind. */
 export const kindOf = (p: PresetId): string => (p.startsWith('RUDDR') ? 'RUDDR' : p === 'SERVO_PULSE' ? 'SERVO' : p);
 
-/** A file's first `set (V)`, NaN without one. */
+/** A file's first `set` in V (its unit by VOLT, as log_fig_read.c); NaN without one or in a unit that is no voltage. */
 function firstSet(text: string, an: Analysis): number {
   const c = fieldsFind(an, 'set', true);
   let v = NaN;
   if (c < 0) return v;
+  const k = an.columns[c]!.mixedUnits ? null : unitFactor(an.columns[c]!.unit, VOLT);
+  if (k === null) return v;
   eachRow(text, an, (_, cells) => {
-    v = cellNum(an, cellOf(cells, c));
+    const s0 = cellOf(cells, c);
+    const p = s0 === '' ? null : parseWith(s0, an.convention);
+    v = p === null ? NaN : Math.fround(p * k);
     return Number.isNaN(v);
   });
   return v;
@@ -94,7 +98,17 @@ export function readRun(name: string, text: string): { err: Err; run: Run | null
     // SERVO_PULSE: the rising rows trace 0, the falling ones trace 1, each reversal's row a turn.
     const pi = data.fields.findIndex((f) => ieq(f.name, 'pulse'));
     const row = new Uint8Array(data.count).fill(TRACE_NONE);
-    if (pi >= 0) sweep = sweepSplit(data.values[pi]!, data.timeName !== '' ? data.time : null, data.count, row);
+    // Classed from the cells as read: an empty cell is NaN, in no trace (the drawn series holds the value before).
+    if (pi >= 0) {
+      const col = data.fields[pi]!.column;
+      const x = new Float32Array(data.count).fill(NaN);
+      eachRow(text, an, (i, cells) => {
+        if (i >= data.count) return false;
+        x[i] = cellNum(an, cellOf(cells, col));
+        return true;
+      });
+      sweep = sweepSplit(x, data.timeName !== '' ? data.time : null, data.count, row);
+    }
     marks.SERVO_PULSE = {
       rows: data.count, cut: false, row, marks: [], dropped: 0,
       traces: [{ search: 0, side: 0, dashed: false, points: false }, { search: 0, side: 0, dashed: false, points: false }],
@@ -195,14 +209,6 @@ export const FALL = 1;
 /** A pulse to us by factor k; 7 digits, a float's, keep 1.55ms at 1550us. */
 const toUs = (v: number, k: number): number => Math.fround(Number((v * k).toPrecision(7)));
 
-/** A column's factor to us (US): 1 for a unit that is no time or a column the file lacks. */
-function colFactor(r: Run, name: string): number {
-  const c = fieldsFind(r.an, name, false);
-  if (c < 0) return 1;
-  const col = r.an.columns[c]!;
-  return col.mixedUnits ? 1 : unitFactor(col.unit, US) ?? 1;
-}
-
 /** layoutOf(): where each row of a run stands in a view. */
 export function layoutOf(r: Run, m: ViewMode): Layout {
   const n = r.data.count;
@@ -230,15 +236,9 @@ export function layoutOf(r: Run, m: ViewMode): Layout {
       x, trace, bits,
       traces: (mk?.traces ?? []).map((t, k) => ({ dashed: t.dashed, points: t.points, thin: pulse && k === FALL })),
       // The markers stand on the same axis: a pulse in ms moves them to us too.
-      // CENTER, BOUND, LAST and a level's ends stand at pulses: the pulse's factor. END POINT comes from
-      // its own column (`end point`, RUDDER AUTO's `side`): that column's factor, as log_fig_read.c reads it.
-      marks: (mk?.marks ?? []).map((mm) => {
-        const kx = k ?? 1;
-        const ke = mm.kind === 'END' ? colFactor(r, m.preset === 'LIMIT' ? 'end point' : 'side') : kx;
-        if (kx === 1 && ke === 1) return mm;
-        return mm.level ? { ...mm, x0: toUs(mm.x0, kx), x1: toUs(mm.x1, kx) }
-          : { ...mm, at: toUs(mm.at, ke), x0: toUs(mm.x0, ke), x1: toUs(mm.x1, ke) };
-      }),
+      // marksRead() gives END POINT in the pulse's unit: every vertical marker and a level's ends take its factor.
+      marks: (mk?.marks ?? []).map((mm) => (k === null || k === 1 ? mm
+        : { ...mm, at: mm.level ? mm.at : toUs(mm.at, k), x0: toUs(mm.x0, k), x1: toUs(mm.x1, k) })),
       warn, tick, time: false,
     };
   }
@@ -445,4 +445,17 @@ export function statsInView(l: Layout, values: Float32Array, w: Window): { min: 
     n++;
   }
   return n > 0 ? { min, max, mean: sum / n, n } : { min: NaN, max: NaN, mean: NaN, n: 0 };
+}
+/**
+ * The rows a file's figures and its XY graph take, as the panel takes them:
+ * TABLE's figures the first LOG_FIG_ROWS (4096), the XY traces and markers
+ * the first LOG_MARKS_ROWS (2048); null where the file is within the limit.
+ */
+export function rowsUsed(r: Run, p: PresetId): { rows: number; figRows: number | null; xyRows: number | null } {
+  const rows = r.an.rowCount;
+  return {
+    rows,
+    figRows: tableKind(r.preset) && rows > FIG_ROWS ? FIG_ROWS : null,
+    xyRows: r.marks[p]?.cut === true ? MARKS_ROWS : null,
+  };
 }

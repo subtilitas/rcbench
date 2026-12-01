@@ -342,7 +342,15 @@ function drawFile(ctx: CanvasRenderingContext2D, s: Scene, f: FileScene, values:
           pen = -1;
           continue;
         }
-        const px = xp(l.x[i]!);
+        // A segment wholly left or right of the window builds no path; the next one starts with a move.
+        const xa = l.x[j]!;
+        const xb = l.x[i]!;
+        if ((xa < s.win.x0 && xb < s.win.x0) || (xa > s.win.x1 && xb > s.win.x1)) {
+          flush();
+          pen = -1;
+          continue;
+        }
+        const px = xp(xb);
         const py = y(values[i]!);
         if (pen === j && Math.round(px) === colPx) {
           lo = Math.min(lo, py);

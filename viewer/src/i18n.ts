@@ -93,6 +93,12 @@ const S = {
     'The file ends inside a row: that last row is left out.',
     'Die Datei endet mitten in einer Zeile: diese letzte Zeile fehlt.',
   ],
+  figRows: ['TABLE takes its figures from rows 1-{used} of {n}, as the panel does.', 'TABLE berechnet seine Kennwerte aus den Zeilen 1-{used} von {n}, wie das Panel.'],
+  xyRows: ['The XY graph draws rows 1-{used} of {n}; the rows after them are in no trace.', 'Die XY-Grafik zeichnet die Zeilen 1-{used} von {n}; die Zeilen danach liegen in keiner Spur.'],
+  levelUnit: [
+    'FREE and THRESHOLD are left out: `{col}` is in {unit}, and `current`, `free` and `threshold` do not convert to one unit.',
+    'FREE und THRESHOLD fehlen: `{col}` steht in {unit}, und `current`, `free` und `threshold` lassen sich nicht in eine Einheit umrechnen.',
+  ],
   ragged: ['{n} rows have another number of cells than the header.', '{n} Zeilen haben eine andere Zahl Zellen als die Kopfzeile.'],
   longRows: ['{n} rows are longer than 1024 bytes; their cells after the cut read as empty.', '{n} Zeilen sind länger als 1024 Byte; ihre Zellen nach dem Schnitt gelten als leer.'],
   unparsed: ['{n} cells are no number; each shows the value of the row before.', '{n} Zellen sind keine Zahl; jede zeigt den Wert der Zeile davor.'],

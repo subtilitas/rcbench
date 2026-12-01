@@ -14,11 +14,14 @@ import type { Analysis } from '../reader/csv.ts';
 import { cellNum, cellOf, eachRow } from '../reader/cells.ts';
 import { fieldsFind } from '../reader/fields.ts';
 import { presetGet } from '../reader/presets.ts';
+import { AMP, US, type Units, unitFactor } from '../reader/units.ts';
 
 /** LOG_MARKS_MAX, LOG_TRACES_MAX, LOG_MARKS_ROWS. */
 export const MARKS_MAX = 256;
 export const TRACES_MAX = 14;
 export const MARKS_ROWS = 2048;
+/** LOG_FIG_ROWS: the rows TABLE's figures take (log_fig.h); here so the page names them without the figures' code. */
+export const FIG_ROWS = 4096;
 /** A row in no trace. */
 export const TRACE_NONE = 0x0f;
 export const ROW_WARN = 0x10;
@@ -34,7 +37,14 @@ export const SIDE_HIGH: Side = 2;
 /** One marker: a vertical line at `at`, or a level of value `at` from x0 to x1 in column `column`. */
 export interface Mark { kind: MarkKind; level: boolean; column: number; at: number; x0: number; x1: number }
 export interface Trace { search: number; side: Side; dashed: boolean; points: boolean }
-export interface MarkSet { rows: number; cut: boolean; row: Uint8Array; traces: Trace[]; marks: Mark[]; dropped: number }
+/**
+ * levelRefused: the `free` or `threshold` column whose unit does not convert
+ * to `current`'s; FREE and THRESHOLD are then left out.
+ */
+export interface MarkSet {
+  rows: number; cut: boolean; row: Uint8Array; traces: Trace[]; marks: Mark[]; dropped: number;
+  levelRefused?: { column: string; unit: string };
+}
 
 interface SideState { any: boolean; ext: number; bound: boolean; bpulse: number; haveEnd: boolean; end: number; level: boolean; freeA: number; thrA: number }
 const newSide = (): SideState => ({ any: false, ext: 0, bound: false, bpulse: 0, haveEnd: false, end: 0, level: false, freeA: 0, thrA: 0 });
@@ -62,6 +72,28 @@ export function marksRead(text: string, an: Analysis, id: PresetId): MarkSet {
     return mk.traces.length - 1;
   };
   const num = (s: string): number => cellNum(an, s);
+  // A column's values in another column's unit (log_fig_read.c's tables): null when either unit is
+  // not in the table; 1 for a column the file lacks.  A file in the panel's units takes factor 1.
+  const unitK = (col: number, units: Units): number | null => {
+    if (col < 0) return 1;
+    const cl = an.columns[col]!;
+    return cl.mixedUnits ? null : unitFactor(cl.unit, units);
+  };
+  const ratio = (from: number, to: number, units: Units): number | null => {
+    const a = unitK(from, units);
+    const b = unitK(to, units);
+    return a === null || b === null ? null : a / b;
+  };
+  const conv = (v: number, k: number): number => (k === 1 || Number.isNaN(v) ? v : Math.fround(Number((v * k).toPrecision(7))));
+  // END POINT (`end point`, RUDDER AUTO's `side`) in the pulse's unit, so it compares with the center.
+  const kEnd = ratio(id === 'LIMIT' ? c.end : c.side, c.x, US) ?? 1;
+  // FREE and THRESHOLD in `current`'s unit, the column they are drawn in.
+  const kFree = ratio(c.free, c.cur, AMP);
+  const kThr = ratio(c.thr, c.cur, AMP);
+  if (id === 'LIMIT' && c.cur >= 0 && (kFree === null || kThr === null)) {
+    const bad = unitK(c.cur, AMP) === null ? c.cur : kFree === null ? c.free : c.thr;
+    mk.levelRefused = { column: an.columns[bad]!.name, unit: an.columns[bad]!.unit };
+  }
   if (p === null || p.plot === 'TIME') {
     eachRow(text, an, (row) => {
       if (row < mk.row.length) mk.row[row] = 0;
@@ -98,15 +130,15 @@ export function marksRead(text: string, an: Analysis, id: PresetId): MarkSet {
     if (cellOf(cells, c.state) === 'BOUND') {
       s.bound = true;
       s.bpulse = x;
-      s.end = num(cellOf(cells, c.end));
+      s.end = conv(num(cellOf(cells, c.end)), kEnd);
       s.haveEnd = !Number.isNaN(s.end);
     }
     const th = num(cellOf(cells, c.thr));
     const fa = num(cellOf(cells, c.free));
-    if (!Number.isNaN(th) && !Number.isNaN(fa)) {
+    if (!Number.isNaN(th) && !Number.isNaN(fa) && kFree !== null && kThr !== null) {
       s.level = true;
-      s.freeA = fa;
-      s.thrA = th;
+      s.freeA = conv(fa, kFree);
+      s.thrA = conv(th, kThr);
     }
     return t;
   };
@@ -117,7 +149,7 @@ export function marksRead(text: string, an: Analysis, id: PresetId): MarkSet {
     return wr === 'S' ? 'SEARCH' : wr === 'V' ? 'VERIFY' : !Number.isNaN(num(wr)) ? 'STEP' : 'OTHER';
   };
   const noteEnd = (cells: string[]): void => {
-    const v = num(cellOf(cells, c.side));
+    const v = conv(num(cellOf(cells, c.side)), kEnd);
     if (Number.isNaN(v) || ends.includes(v)) return;
     if (ends.length < 2) ends.push(v);
   };
