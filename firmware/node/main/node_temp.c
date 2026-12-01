@@ -27,11 +27,14 @@
 
 #include "tmp1075.h"
 
-/** @brief Each tile's name and address, the table above. */
-static const struct {
+/** @brief A tile's name and address. */
+typedef struct {
     const char *name;  /**< the tile's text */
     uint8_t     addr;  /**< the sensor's address */
-} k_tile[NT_N] = {
+} tile_t;
+
+/** @brief Each tile's name and address, the table above. */
+static const tile_t k_tile[NT_N] = {
     { "IN+",   0x48u }, { "IN-",  0x49u }, { "OUT+", 0x4Au }, { "OUT-", 0x4Bu },
     { "SHUNT", 0x4Cu }, { "FET",  0x4Du }, { "BAND", 0x4Eu }, { "BUCK", 0x4Fu },
 };

@@ -33,12 +33,17 @@ static const gfx_color_t k_q_color[NV_Q_N] = { C_VOLT, C_AMP, C_WATT };
 /** @brief The cards' units, NV_Q_* order. */
 static const char *const k_unit[NV_Q_N] = { "V", "A", "W" };
 
+/** @brief A colour stop of the tiles. */
+typedef struct {
+    int32_t mdeg;  /**< the stop, m°C */
+    uint8_t r;     /**< its red */
+    uint8_t g;     /**< its green */
+    uint8_t b;     /**< its blue */
+} heat_stop_t;
+
 /** @brief The tiles' colour stops: blue 24C, green 35C, yellow 50C, red
  *  70C, as the rpn mock-up colours them. */
-static const struct {
-    int32_t mdeg;      /**< the stop, m°C */
-    uint8_t r, g, b;   /**< its colour */
-} k_heat[4] = {
+static const heat_stop_t k_heat[4] = {
     { 24000,  40, 110, 220 },
     { 35000,  25, 200, 120 },
     { 50000, 255, 200,  61 },
