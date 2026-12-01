@@ -307,7 +307,7 @@ void lv_draw_cursor_pair(gfx_canvas_t *c, int plot_h)
         for (int y = PV_Y; y < PV_Y + plot_h; y += LG_DASH + LG_GAP) {
             const int h = (y + LG_DASH > PV_Y + plot_h) ? PV_Y + plot_h - y
                                                         : LG_DASH;
-            gfx_vline(c, xo, y, h, UI_TEXT_DIM);
+            gfx_vline(c, xo, y, h, LV_CURSOR_COL);
         }
         cursor_tag(c, xo, foot, s.cursor_b ? "A" : "B", false);
     }

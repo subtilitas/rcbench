@@ -4342,7 +4342,8 @@ einer XY-Grafik.
 - Eine Drehung des Drehknopfs oder des Dial bewegt den Cursor, den A|B
   ihnen gibt: eine Zeile je Raste des Dial, eine Zeile je 256 der 16384
   Schritte einer Umdrehung des Drehknopfs (64 Zeilen je Umdrehung), der
-  Rest bleibt für die nächste Drehung. Bei offener Liste von MEHR und
+  Rest bleibt für die nächste Drehung. Der Cursor geht erst alle Zeilen
+  der Drehung, dann folgt das Fenster einmal. Bei offener Liste von MEHR und
   außerhalb der Grafik bewegt eine Drehung nichts. LOGS treibt keinen
   Ausgang.
 - Mit zwei Cursorn nennt die Zeile unter der Grafik beide und ihren
@@ -4350,7 +4351,9 @@ einer XY-Grafik.
   Lauf mit Zeitspalte, `A 1040us  |  B 1280us  |  B-A 240us` in einer
   XY-Grafik, `A Zeile 100  |  B Zeile 98  |  B-A -2 Zeilen` bei einer Datei
   ohne Zeitspalte. Die x-Beschriftungen, die die Zeile berühren würden,
-  entfallen. Cursor B ist eine gestrichelte Linie; ein Schild A und ein
+  entfallen. Cursor B ist eine gestrichelte Linie. Die Linien beider
+  Cursor haben die Textfarbe, die keine Ereignislinie hat, und liegen über
+  den Ereignislinien: ein Cursor auf einer Zeile `END` bleibt sichtbar; ein Schild A und ein
   Schild B stehen am Fuß der Linien, der bewegte Cursor in der
   Akzentfarbe, und ein Balken von 3px unter A oder B auf der Taste A|B
   zeigt es ebenso.

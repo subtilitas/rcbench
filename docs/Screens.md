@@ -4006,14 +4006,17 @@ plot: a run over its time, a file plotted by row number and an XY graph.
   whole run shows, `+` at 8 rows, all three on an XY graph.
 - A turn of the knob or the Dial moves the cursor A|B gives them: a row a
   Dial detent, a row each 256 of the knob's 16,384 steps a turn (64 rows
-  a turn), the rest kept for the next turn. A turn moves nothing while
+  a turn), the rest kept for the next turn. The cursor moves all the
+  turn's rows first; the window then follows once. A turn moves nothing while
   MORE's list is open or off the plot. LOGS drives no output.
 - With two cursors the line under the plot names both and their
   distance, B less A: `A 15.950s  |  B 14.450s  |  B-A -1.500s` on a run with
   a time column, `A 1040us  |  B 1280us  |  B-A 240us` on an XY graph,
   `A row 100  |  B row 98  |  B-A -2 rows` on a file without one. The x
   labels that would touch the line are left out. Cursor B is a dashed
-  line; a tag A and a tag B stand at the traces' foot, the cursor moved
+  line. Both cursors' lines take the text colour, which no event line
+  takes, and lie over the event lines: a cursor on an `END` row stays
+  seen; a tag A and a tag B stand at the traces' foot, the cursor moved
   in the accent colour, and a 3px bar under A or B on the A|B key repeats
   it.
 - Each chip shows its series' mean beside its name and its minimum and

@@ -16,7 +16,9 @@ history is in git.
   keys, the knob and the Dial to the other cursor on each tap; the line
   under the plot then names A, B and B-A, and each chip shows its
   series' MIN, MAX and MEAN from A to B. A turn of the Dial moves the
-  cursor a row a detent, the knob a row each 256 steps (64 rows a turn).
+  cursor a row a detent, the knob a row each 256 steps (64 rows a turn);
+  the window follows once a turn. The cursors' lines take the text
+  colour, over the event lines.
   An XY graph keeps the whole file: `-`, `+` and FIT are grey there
   ([Logs](docs/Screens.md#logs)).
 - MOTOR, SERVO and SUPPL files carry an `event` column between `source`

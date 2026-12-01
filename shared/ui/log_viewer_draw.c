@@ -689,7 +689,7 @@ static void render_rows(gfx_canvas_t *c)
 
     int cx = cursor_x();
     if (cx >= 0) {
-        gfx_vline(c, cx, PV_Y, PV_H, UI_TEXT_DIM);
+        gfx_vline(c, cx, PV_Y, PV_H, LV_CURSOR_COL);
         for (int k = 0; k < s.data.n_fields; ++k) {
             int x = cx - PV_X;
             if (lv_plot.span[k][x][0] == PV_EMPTY) {

@@ -367,6 +367,14 @@ const log_data_t *log_viewer_data(void);
 void log_viewer_window(int *first, int *count);
 
 /**
+ * @brief How often the plot's window was computed since the screen's
+ * reset: a host test counts the computations one knob turn costs.
+ *
+ * @return the count of computations
+ */
+unsigned log_viewer_span_runs(void);
+
+/**
  * @brief The browse list's tab: the page's place in the folder, "FILES 49
  *        TO 96 OF 121", or "FILES 1 TO 7 OF 7" on a single page, for every
  *        list with a file in it; "FILES" for an empty list or one not read.

@@ -293,6 +293,10 @@
 #define PV_LABEL_Y (PV_TOP + PV_PANEL_H + 4)
 /** @brief The wired knob's steps a row of the cursor: 64 rows a turn. */
 #define PV_KNOB_STEPS 256
+
+/** @brief The cursors' lines: a colour no mark or event line takes
+ *         (log_graph_draw.c), so a cursor on an event's row stays seen. */
+#define LV_CURSOR_COL UI_TEXT
 /** @brief MORE at the footer's right end, 140px: it opens the plot's
  *         choice list. */
 #define PV_MORE    gfx_rect_make(LV_R - 140, FOOT_Y, 140, FOOT_H)
@@ -492,6 +496,8 @@ typedef struct {
      */
     int win0;                           /**< first sample shown */
     int win_n;                          /**< samples shown */
+    /** @brief lv_compute_spans() runs since the screen's reset. */
+    unsigned span_runs;
 
     /*
      * Two fingers on the plot: spreading or pinching zooms, moving both

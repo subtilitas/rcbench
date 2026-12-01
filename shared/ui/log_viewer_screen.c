@@ -97,6 +97,11 @@ void log_viewer_window(int *first, int *count)
     }
 }
 
+unsigned log_viewer_span_runs(void)
+{
+    return s.span_runs;
+}
+
 gfx_color_t log_viewer_series_color(int k)
 {
     if (k < 0 || k >= LOG_MAX_SERIES) {

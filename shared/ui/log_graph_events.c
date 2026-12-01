@@ -125,18 +125,34 @@ void lv_follow(void)
     }
 }
 
-void lv_step(int dir)
+/**
+ * @brief One step of the cursor without the window following it.
+ * @param dir  -1 or +1.
+ * @return true when the cursor moved a row and the window may have to
+ *         follow; false when the table scrolled, the XY graph stepped or
+ *         the cursor stands at the file's end.
+ */
+static bool cursor_move(int dir)
 {
     if (!s.have_data || lt_step(dir) || lg_step(dir)) {
         /* The table scrolls a page, or the graph steps to the next row it
          * draws. */
-        return;
+        return false;
     }
     if (dir < 0 && s.cursor > 0) {
         s.cursor--;
-        lv_follow();
-    } else if (dir > 0 && s.cursor < s.data.count - 1) {
+        return true;
+    }
+    if (dir > 0 && s.cursor < s.data.count - 1) {
         s.cursor++;
+        return true;
+    }
+    return false;
+}
+
+void lv_step(int dir)
+{
+    if (cursor_move(dir)) {
         lv_follow();
     }
 }
@@ -264,8 +280,14 @@ bool log_viewer_turn(int knob_steps, int detents)
     /* More rows than the file holds take the cursor to its end. */
     rows = (rows > s.data.count) ? s.data.count : rows;
     const int was = s.cursor;
+    /* All the rows first, then the window follows once: a window computed
+     * per row costs a 64-row turn 64 computations on the render loop. */
+    bool moved = false;
     for (long r = 0; r < rows; ++r) {
-        lv_step(dir);
+        moved = cursor_move(dir) || moved;
+    }
+    if (moved) {
+        lv_follow();
     }
     log_viewer_invalidate();
     /* The table scrolls and leaves the cursor where it is. */

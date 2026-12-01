@@ -7,14 +7,17 @@
  *        swapping the cursor moved; the figures between the cursors
  *        against a direct sum, zoomed and whole; the line under the plot
  *        in English and German; the XY graph's grey zoom keys; and a turn
- *        of the knob and the Dial.
+ *        of the knob and the Dial, one window computation a turn; a
+ *        cursor on an END row's event line.
  *
  * The failures under test: a zoom that loses the cursor's row or goes
  * under 8 rows; a key that steps on its press, steps again on the release
  * after repeating, or repeats after the finger left it; a repeat faster or
  * slower than the bench's key rate; B moved by a tap meant for A; figures
  * that change with the window or take a row past a cursor; a knob that
- * moves the cursor off the plot or drops its remainder.
+ * moves the cursor off the plot or drops its remainder; a turn that
+ * computes the window once a row; a cursor hidden by an event line of its
+ * colour.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -49,6 +52,8 @@ static char g_motor[32 * 1024];
 static char g_rows[8 * 1024];
 /** @brief A LIMIT RUN of 11 rows, 1500us down to 1400us. */
 static char g_limit[4 * 1024];
+/** @brief A MOTOR run of 50 rows at 0.1s and its END row at 5.0s. */
+static char g_ended[8 * 1024];
 
 static const struct {
     const char *name;
@@ -57,6 +62,7 @@ static const struct {
     { "MOTOR060.CSV", g_motor },
     { "DATA.CSV", g_rows },
     { "LIMIT061.CSV", g_limit },
+    { "MOTOR062.CSV", g_ended },
 };
 
 /** @brief Write the three files. */
@@ -89,6 +95,16 @@ static void make_files(void)
                                -0.4 * i, i < 2 ? "BASE" : "FREE",
                                i < 2 ? "" : "0.200");
     }
+    at = (size_t)snprintf(g_ended, sizeof(g_ended),
+                          "time (s);voltage (V);current (A);rpm (rpm);"
+                          "throttle (%%);source;event\n");
+    for (int i = 0; i < 50; ++i) {
+        at += (size_t)snprintf(g_ended + at, sizeof(g_ended) - at,
+                               "%.1f;%.2f;%.2f;%d;%d;measured;\n",
+                               0.1 * (double)i, 12.0 - 0.01 * (double)i,
+                               0.5 + 0.03 * (double)i, 1000 + 10 * i, i);
+    }
+    (void)snprintf(g_ended + at, sizeof(g_ended) - at, "5.0;;;;;;END\n");
 }
 
 /** @brief List hook: the card's files, one page. */
@@ -531,6 +547,59 @@ TEST_CASE(a_turn_of_the_knob_or_the_dial_moves_the_cursor)
     CHECK(!log_viewer_turn(1000, 5));
 }
 
+/* A 64-row turn with the cursor on the zoomed window's left edge: the
+ * window follows once, not once a row; the Dial's detents the same. */
+TEST_CASE(a_turn_at_the_windows_edge_computes_the_window_once)
+{
+    REQUIRE(open_on("MOTOR060.CSV"));
+    tap(LV_PV_IN_CX, LV_FOOT_CY);
+    int w0 = 0;
+    int wn = 0;
+    window(&w0, &wn);
+    REQUIRE(w0 == 99 && wn == 101);
+    CHECK(log_viewer_turn(0, -100));
+    REQUIRE(log_viewer_cursor() == 99);
+    unsigned runs = log_viewer_span_runs();
+    CHECK(log_viewer_turn(-64 * 256, 0));
+    CHECK_EQ(log_viewer_cursor(), 35);
+    CHECK_EQ(log_viewer_span_runs() - runs, 1u);
+    window(&w0, &wn);
+    CHECK_EQ(w0, 35);
+    runs = log_viewer_span_runs();
+    CHECK(log_viewer_turn(0, -30));
+    CHECK_EQ(log_viewer_cursor(), 5);
+    CHECK_EQ(log_viewer_span_runs() - runs, 1u);
+    /* Inside the window: no computation. */
+    runs = log_viewer_span_runs();
+    CHECK(log_viewer_turn(0, 3));
+    CHECK_EQ(log_viewer_span_runs() - runs, 0u);
+}
+
+/* The cursor on the END row: its line differs from the END line alone,
+ * so the event line does not hide it. */
+TEST_CASE(the_cursor_on_an_event_row_stays_seen)
+{
+    REQUIRE(open_on("MOTOR062.CSV"));
+    REQUIRE(log_graph_time());
+    const int end = log_viewer_data()->count - 1;
+    REQUIRE(log_viewer_cursor() == end);
+    const int x = log_graph_row_px(end);
+    REQUIRE(x >= PLOT_X0 && x <= PLOT_X1);
+    draw();
+    gfx_color_t on[81];
+    for (int i = 0; i < 81; ++i) {
+        on[i] = s_fb[(size_t)(LV_PV_CY - 40 + i) * W + (size_t)x];
+    }
+    CHECK(log_viewer_turn(0, -1));
+    REQUIRE(log_viewer_cursor() == end - 1);
+    draw();
+    int differ = 0;
+    for (int i = 0; i < 81; ++i) {
+        differ += on[i] != s_fb[(size_t)(LV_PV_CY - 40 + i) * W + (size_t)x];
+    }
+    CHECK(differ > 40);
+}
+
 int main(void)
 {
     RUN(plus_minus_and_fit_zoom_a_time_run_around_the_cursor);
@@ -543,6 +612,8 @@ int main(void)
     RUN(the_line_names_rows_without_a_time_column_in_both_languages);
     RUN(an_xy_graph_keeps_the_whole_file_and_takes_two_cursors);
     RUN(a_turn_of_the_knob_or_the_dial_moves_the_cursor);
+    RUN(a_turn_at_the_windows_edge_computes_the_window_once);
+    RUN(the_cursor_on_an_event_row_stays_seen);
     free(s_fb);
     s_fb = NULL;
     return test_summary("logview_cursors");

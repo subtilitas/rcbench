@@ -217,6 +217,7 @@ void lv_run_analysis(void)
 
 void lv_compute_spans(void)
 {
+    ++s.span_runs;
     /* Zero rather than return: leaving the arrays alone would let the previous
      * file's trace be drawn under this file's legend. */
     memset(lv_plot.span, 0, sizeof(lv_plot.span));

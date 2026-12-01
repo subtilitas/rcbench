@@ -848,7 +848,7 @@ static void draw_time_cursor(gfx_canvas_t *c)
     if (col < 0) {
         return;
     }
-    gfx_vline(c, PV_X + col, PV_Y, lg.plot_h, UI_TEXT_DIM);
+    gfx_vline(c, PV_X + col, PV_Y, lg.plot_h, LV_CURSOR_COL);
     for (int k = 0; k < s.data.n_fields; ++k) {
         if (lg.hidden[k] || lv_plot.span[k][col][0] == PV_EMPTY) {
             continue;
