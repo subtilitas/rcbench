@@ -160,7 +160,7 @@ static sense_err_t dev_at(uint8_t addr)
  * @brief sense_i2c_t's read: the register address, then @p n bytes.
  *
  * @param ctx Unused.
- * @param addr The part's address, 0x40 to 0x4F.
+ * @param addr The part's address, 0x40 to 0x4F: the INA228 or a TMP1075.
  * @param reg The register.
  * @param buf Receives the bytes.
  * @param n Their count.
@@ -182,7 +182,7 @@ static sense_err_t bus_read(void *ctx, uint8_t addr, uint8_t reg,
  * @brief sense_i2c_t's write: the register address, then @p n bytes.
  *
  * @param ctx Unused.
- * @param addr The part's address, 0x40 to 0x4F.
+ * @param addr The part's address, 0x40 to 0x4F: the INA228 or a TMP1075.
  * @param reg The register.
  * @param buf The bytes, 2 at most.
  * @param n Their count.
