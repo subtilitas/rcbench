@@ -15,7 +15,7 @@
   --bg: #eef0f4; --panel: #ffffff; --line: #c9ced8; --fg: #171b24;
   --muted: #5d6676; --wave: #6f7a8f; --head: #171b24; --btn: #dfe3ea;
   --short: #a85a00; --medium: #00776f; --long: #5b3fd0; --warn: #c21f3a;
-  --flash: rgba(23, 27, 36, .14);
+  --shot: #0a6fd1; --flash: rgba(23, 27, 36, .14);
   --ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --disp: "Space Grotesk", "Inter", system-ui, sans-serif;
 }
@@ -24,14 +24,14 @@
     --bg: #0e1118; --panel: #171b25; --line: #2e3545; --fg: #e9ecf3;
     --muted: #97a1b5; --wave: #7f8aa3; --head: #ffffff; --btn: #252c3a;
     --short: #ffac3d; --medium: #3fd6c8; --long: #a996ff; --warn: #ff6b81;
-    --flash: rgba(255, 255, 255, .16); color-scheme: dark;
+    --shot: #4aa8ff; --flash: rgba(255, 255, 255, .16); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0e1118; --panel: #171b25; --line: #2e3545; --fg: #e9ecf3;
   --muted: #97a1b5; --wave: #7f8aa3; --head: #ffffff; --btn: #252c3a;
   --short: #ffac3d; --medium: #3fd6c8; --long: #a996ff; --warn: #ff6b81;
-  --flash: rgba(255, 255, 255, .16); color-scheme: dark;
+  --shot: #4aa8ff; --flash: rgba(255, 255, 255, .16); color-scheme: dark;
 }
 html, body { height: 100%; }
 body { background: var(--bg); color: var(--fg); font-family: var(--ui);
@@ -51,6 +51,7 @@ button[aria-pressed="true"] { background: var(--fg); color: var(--bg);
 button:disabled { opacity: .45; }
 .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .filebtn { display: inline-flex; align-items: center; position: relative; }
+a.filebtn { text-decoration: none; }
 .filebtn input { position: absolute; inset: 0; opacity: 0; width: 100%; }
 .track { flex: 1 1 90px; min-width: 0; color: var(--muted); font-size: 12px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -85,6 +86,26 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%;
   font-variant-numeric: tabular-nums; min-width: 0; }
 .edit .info.bad { color: var(--warn); font-weight: 600; }
 .del { color: var(--warn); }
+/* The shot strip: a Place button and the shots of a frames file, scrolling. */
+.shots { display: flex; gap: 6px; flex: 0 0 auto; min-height: 0; }
+#splace { flex: 0 0 auto; min-height: 52px; min-width: 92px; display: flex;
+  flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; border-color: var(--shot); }
+#splace small { font: 400 11px var(--ui); color: var(--muted); }
+.cards { flex: 1 1 auto; min-width: 0; display: flex; gap: 6px;
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.card { flex: 0 0 220px; min-height: 52px; padding: 3px 8px 3px 3px;
+  display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 0 8px;
+  align-items: center; text-align: left; font-weight: 400; }
+.card img, .card i { width: 64px; height: 36px; object-fit: cover;
+  border-radius: 4px; grid-row: 1 / span 3; display: block;
+  background: var(--line); }
+.card span { font-size: 11px; color: var(--muted); overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+.card span:first-of-type { font: 600 12px var(--ui); color: var(--fg); }
+.card em { font-style: normal; color: var(--shot); font-variant-numeric: tabular-nums; }
+.card[aria-pressed="true"] { background: var(--btn); color: var(--fg);
+  border-color: var(--shot); box-shadow: inset 0 0 0 2px var(--shot); }
 .sheet { position: fixed; inset: 0; background: var(--bg); z-index: 20;
   overflow: auto; -webkit-user-select: text; user-select: text;
   padding: calc(8px + env(safe-area-inset-top, 0px))
@@ -115,6 +136,13 @@ textarea { width: 100%; box-sizing: border-box; font: 12px ui-monospace,
 input[type="number"] { font: 14px var(--ui); width: 5.5em; min-height: 38px;
   color: var(--fg); background: var(--panel); border: 1px solid var(--line);
   border-radius: 8px; padding: 0 8px; }
+/* A phone held sideways: the bar stays one row down to 740px. */
+.bar .short { display: none; }
+@media (max-width: 960px) {
+  .app > .bar button, .app > .bar .filebtn { padding: 0 8px; }
+  .bar .long { display: none; } .bar .short { display: inline; }
+  .track { flex-basis: 60px; }
+}
 @media (orientation: portrait) {
   .app { height: auto; min-height: 100%; }
   .scope { flex: 0 0 220px; }
@@ -126,7 +154,9 @@ input[type="number"] { font: 14px var(--ui); width: 5.5em; min-height: 38px;
 <body>
 <div class="app" id="app">
   <div class="bar">
-    <label class="filebtn">Load track<input type="file" id="file" accept="audio/*"></label>
+    <label class="filebtn"><span class="long">Load t</span><span class="short">T</span>rack<input type="file" id="file" accept="audio/*" aria-label="Load track"></label>
+    <label class="filebtn"><span class="long">Load f</span><span class="short">F</span>rames<input type="file" id="ffile" accept=".json,application/json" aria-label="Load frames"></label>
+    <a class="filebtn" id="music" href="https://studio.youtube.com/channel/UC/music" target="_blank" rel="noopener" title="YouTube Studio audio library, opens in a new tab">Music</a>
     <div class="track" id="track">Example, no sound. Load an MP3 to start.</div>
     <div class="read"><b id="tsec">0.00</b><span id="tfrm">f 0</span></div>
     <button id="play">Play</button>
@@ -134,6 +164,7 @@ input[type="number"] { font: 14px var(--ui); width: 5.5em; min-height: 38px;
     <div class="span" id="span">6 s</div>
     <button id="zout" aria-label="Show more time">+</button>
     <button id="click" aria-pressed="false">Click</button>
+    <button id="lp" aria-pressed="false" disabled title="Low-pass the scope's waveform. Needs a loaded track.">LP</button>
     <button id="undo" disabled>Undo</button>
     <button id="list">List</button>
   </div>
@@ -141,6 +172,11 @@ input[type="number"] { font: 14px var(--ui); width: 5.5em; min-height: 38px;
   <div class="scope" id="scopeBox"><canvas id="scope"></canvas>
     <div class="note" id="note" hidden></div></div>
   <div class="over" id="overBox"><canvas id="over"></canvas></div>
+
+  <div class="shots" id="shots" hidden>
+    <button id="splace"><span id="splabel">Place</span><small>at playhead</small></button>
+    <div class="cards" id="cards"></div>
+  </div>
 
   <div class="marks" id="marks">
     <button data-type="short"><svg class="k-short" width="38" height="16" viewBox="0 0 38 16"><path d="M1 2h10L6 14zM14 2h10l-5 12zM27 2h10l-5 12z" fill="currentColor"/></svg><span>Short<br><small>first, then last</small></span></button>
@@ -155,6 +191,7 @@ input[type="number"] { font: 14px var(--ui); width: 5.5em; min-height: 38px;
     <button data-n="+f">+1 f</button>
     <button data-n="0.1">+0.1 s</button>
     <button id="etype">Type</button>
+    <button id="esnap" hidden>Snap to nearest marker</button>
     <button id="eplay">Play from &minus;1 s</button>
     <button id="edel" class="del">Delete</button>
     <button id="edone">Done</button>
@@ -174,13 +211,26 @@ input[type="number"] { font: 14px var(--ui); width: 5.5em; min-height: 38px;
         <span class="msg">BPM</span>
         <button id="beat1">First beat at playhead</button>
       </div>
+      <div class="lbl">Scope low-pass</div>
+      <div class="bar">
+        <input type="number" id="lphz" min="40" max="2000" step="10" value="150" aria-label="Low-pass cutoff in hertz">
+        <span class="msg">Hz</span>
+        <span class="msg" id="lpmsg">LP filters the scope's waveform only. Needs a loaded track.</span>
+      </div>
+      <div id="shotbox" hidden>
+        <div class="lbl">Shots</div>
+        <div class="msg" id="shotinfo"></div>
+        <div class="bar"><button id="snapall">Snap shots to markers in order</button>
+          <button id="unframes" class="del">Remove frames</button></div>
+        <div class="msg" id="snapmsg"></div>
+      </div>
     </div>
     <div>
       <div class="lbl">List as JSON</div>
       <textarea id="json" rows="9" readonly></textarea>
       <div class="bar"><button id="copy">Copy</button><span class="msg" id="copymsg"></span></div>
       <div class="lbl">Load a list</div>
-      <textarea id="paste" rows="4" placeholder="Paste a copied list here, then tap Load list"></textarea>
+      <textarea id="paste" rows="4" placeholder="Paste a copied list or a frames file here, then tap Load list"></textarea>
       <div class="bar"><button id="load">Load list</button><span class="msg" id="loadmsg"></span></div>
     </div>
   </div>
@@ -208,6 +258,16 @@ let actx = null, vT = 18, vPlaying = false, vStamp = 0;
 let lastCT = 0, lastStamp = 0;
 let loadGen = 0;                  // counts track loads; an older one gives way
 let loading = false;              // a track is being read: no play, no edit
+// The shots of a frames file and where they sit on the track.
+let frames = null;                // {film, aspect, shots: [{id, slot, desc, text, img, pic}]}
+let shotT = {};                   // id: time in s, for every placed shot
+let pick = null;                  // the shot the Place button puts down next
+let shotSel = null;               // the placed shot the edit row works on
+let shotHits = [];                // drawn thumbnails in CSS px: {id, x0, x1, y0, y1}
+const has = id => Object.prototype.hasOwnProperty.call(shotT, id);
+// The scope's low-pass: filtered peaks of the decoded track, per cutoff.
+let abuf = null, lpOn = false, lpHz = 150, lpPeaks = null, lpGen = 0, lpWait = 0;
+const lpCache = new Map();        // cutoff in Hz: normalised peaks
 
 // ---- transport -----------------------------------------------------------
 const playing = () => demo ? vPlaying : !audio.paused && !audio.ended;
@@ -282,13 +342,13 @@ function take(c, all) {
   return {len, bad};
 }
 function push() {
-  undo.push(JSON.stringify(markers));
+  undo.push(JSON.stringify({m: markers, s: shotT}));
   if (undo.length > 60) undo.shift();
   $('undo').disabled = false;
 }
 function changed() {
   markers.sort((a, b) => a.t - b.t);
-  save(); dirty = true; showEdit();
+  save(); dirty = true; showEdit(); fillStrip();
   if (!$('sheet').hidden) fillSheet();
 }
 function place(type) {
@@ -308,7 +368,12 @@ function place(type) {
   markers.push(m); changed();
 }
 function nudge(d) {
-  if (!sel || loading) return;
+  if (loading) return;
+  if (shotSel !== null) {
+    push(); shotT[shotSel] = r3(Math.max(0, Math.min(dur, shotT[shotSel] + d)));
+    changed(); return;
+  }
+  if (!sel) return;
   push();
   const m = sel.m;
   if (m.type === 'short') {
@@ -331,7 +396,13 @@ function retype() {
   changed();
 }
 function remove() {
-  if (!sel || loading) return;
+  if (loading) return;
+  if (shotSel !== null) {
+    push(); delete shotT[shotSel]; shotSel = null;
+    if (pick === null) pick = firstFree();
+    changed(); return;
+  }
+  if (!sel) return;
   const i = markers.indexOf(sel.m);
   if (i < 0) { sel = null; showEdit(); return; }
   push(); markers.splice(i, 1); sel = null; changed();
@@ -340,7 +411,9 @@ function back() {
   if (loading) return;
   if (pend !== null) { pend = null; showPend(); dirty = true; return; }
   if (!undo.length) return;
-  markers = JSON.parse(undo.pop()); sel = null;
+  const u = JSON.parse(undo.pop());
+  markers = u.m; shotT = u.s; sel = null; shotSel = null;
+  if (pick === null || has(pick)) pick = firstFree();
   $('undo').disabled = !undo.length; changed();
 }
 function showPend() {
@@ -349,9 +422,27 @@ function showPend() {
   b.querySelector('small').textContent = pend === null ? 'first, then last' : 'tap for the last mark';
   $('undo').disabled = pend === null && !undo.length;
 }
-function selT() { return sel.m.type === 'short' ? sel.m.marks[sel.k] : sel.m.t; }
+function selT() {
+  if (shotSel !== null) return shotT[shotSel];
+  return sel.m.type === 'short' ? sel.m.marks[sel.k] : sel.m.t;
+}
 function showEdit() {
-  $('edit').hidden = !sel; $('marks').hidden = !!sel;
+  const on = !!sel || shotSel !== null;
+  $('edit').hidden = !on; $('marks').hidden = on; $('shots').hidden = on || !frames;
+  $('etype').hidden = shotSel !== null; $('esnap').hidden = shotSel === null;
+  $('edel').textContent = shotSel !== null ? 'Unplace' : 'Delete';
+  if (shotSel !== null) {
+    const t = shotT[shotSel], all = placedShots(), i = all.findIndex(p => p.id === shotSel);
+    const end = i + 1 < all.length ? all[i + 1].t : dur, c = nearestCut(t);
+    let text = 'Shot ' + shotSel + ' at ' + t.toFixed(2) + ' s, frame ' + Math.round(t * FPS)
+      + '. Holds ' + (end - t).toFixed(2) + ' s';
+    if (!c) text += '. No marker to snap to.';
+    else if (Math.abs(c.t - t) < 0.0005) text += '. Sits on a marker.';
+    else text += '. Nearest marker ' + Math.abs(c.t - t).toFixed(2) + ' s ' + (c.t < t ? 'before' : 'after') + '.';
+    $('info').textContent = text; $('info').classList.remove('bad');
+    $('esnap').disabled = !c;
+    return;
+  }
   if (!sel) return;
   const all = cuts(), c = all.find(x => x.m === sel.m && x.k === sel.k);
   const tk = take(c, all), t = selT();
@@ -366,15 +457,110 @@ function showEdit() {
   $('etype').textContent = 'Type: ' + NAME[sel.m.type];
 }
 
+// ---- shots ---------------------------------------------------------------
+// Placed shots in time order. A shot's picture holds until the next one.
+function placedShots() {
+  return Object.keys(shotT).map(id => ({id, t: shotT[id]})).sort((a, b) => a.t - b.t);
+}
+const shotById = id => frames ? frames.shots.find(x => x.id === id) : null;
+function firstFree() {
+  const x = frames && frames.shots.find(v => !has(v.id));
+  return x ? x.id : null;
+}
+// The Place button: the picked shot at the playhead, then the next free one.
+function placeShot() {
+  if (loading || !frames || pick === null) return;
+  push();
+  shotT[pick] = r3(now()); flashUntil = performance.now() + 90;
+  pick = firstFree(); changed(); scrollPick();
+}
+function nearestCut(t) {
+  let best = null;
+  for (const c of cuts()) if (!best || Math.abs(c.t - t) < Math.abs(best.t - t)) best = c;
+  return best;
+}
+function snapShot() {
+  if (shotSel === null || loading) return;
+  const c = nearestCut(shotT[shotSel]);
+  if (!c) return;
+  push(); shotT[shotSel] = c.t; changed();
+}
+// The shots in file order onto the cuts in time order, one each.
+function snapAll() {
+  if (loading || !frames) return;
+  const all = cuts(), n = Math.min(all.length, frames.shots.length);
+  if (!n) { $('snapmsg').textContent = 'No markers to snap to.'; return; }
+  push();
+  for (let i = 0; i < n; i++) shotT[frames.shots[i].id] = all[i].t;
+  pick = firstFree(); shotSel = null; changed();
+  const rest = frames.shots.length - n;
+  $('snapmsg').textContent = 'Snapped ' + n + ' shots to ' + n + ' cuts.'
+    + (rest > 0 ? ' ' + rest + ' shots have no cut and keep their place.' : '')
+    + (all.length > n ? ' ' + (all.length - n) + ' cuts have no shot.' : '')
+    + ' Undo takes it back.';
+}
+function buildStrip() {
+  const box = $('cards');
+  box.textContent = '';
+  for (const x of frames ? frames.shots : []) {
+    const b = document.createElement('button'), pic = document.createElement(x.img ? 'img' : 'i');
+    b.className = 'card'; b.dataset.id = x.id; b.title = x.desc;
+    if (x.img) { pic.src = x.img; pic.alt = ''; }
+    b.appendChild(pic);
+    const line = text => { const e = document.createElement('span'); e.textContent = text; b.appendChild(e); return e; };
+    line([x.id, x.slot].filter(Boolean).join(' · ') + ' ').appendChild(document.createElement('em'));
+    line(x.desc);
+    if (x.text) line([x.text.big, x.text.small].filter(Boolean).join(' / '));
+    b.onclick = () => { pick = x.id; fillStrip(); };
+    box.appendChild(b);
+  }
+  fillStrip(); showEdit();
+}
+function fillStrip() {
+  if (!frames) return;
+  for (const b of $('cards').children) {
+    const id = b.dataset.id;
+    b.setAttribute('aria-pressed', id === pick);
+    b.querySelector('em').textContent = has(id) ? shotT[id].toFixed(2) + ' s' : '';
+  }
+  $('splabel').textContent = pick === null ? 'All placed' : (has(pick) ? 'Move ' : 'Place ') + pick;
+  $('splace').disabled = pick === null;
+}
+function scrollPick() {
+  const box = $('cards'), b = [...box.children].find(v => v.dataset.id === pick);
+  if (!b) return;
+  const r = b.getBoundingClientRect(), q = box.getBoundingClientRect();
+  if (r.left < q.left) box.scrollLeft += r.left - q.left;
+  else if (r.right > q.right) box.scrollLeft += r.right - q.right;
+}
+
 // ---- storage -------------------------------------------------------------
 const key = () => 'cutmarkers:' + trackName + ':' + dur.toFixed(2);
+const skey = () => 'cutmarkers:shots:' + trackName + ':' + dur.toFixed(2);
 function save() {
   if (demo) return;
-  try { localStorage.setItem(key(), JSON.stringify(markers)); } catch (e) {}
+  try {
+    localStorage.setItem(key(), JSON.stringify(markers));
+    localStorage.setItem(skey(), JSON.stringify(placedShots()));
+  } catch (e) {}
 }
 function restore() {
   try { return clean(JSON.parse(localStorage.getItem(key()) || '[]')); }
   catch (e) { return []; }
+}
+function restoreShots() {
+  try { return cleanShots(JSON.parse(localStorage.getItem(skey()) || '[]')); }
+  catch (e) { return {}; }
+}
+// Shot places [{id, t}] held to the track's length; one place per id.
+function cleanShots(list) {
+  const out = {};
+  for (const p of Array.isArray(list) ? list : []) {
+    if (!p || typeof p.id !== 'string' || !p.id || p.id === '__proto__'
+      || typeof p.t !== 'number' || !isFinite(p.t)) continue;
+    out[p.id] = r3(Math.max(0, Math.min(dur, p.t)));
+  }
+  return out;
 }
 // A pasted or stored list, held to the three types and the track's length.
 function clean(list) {
@@ -396,9 +582,11 @@ function toJSON() {
   const rows = markers.map(m => '  ' + JSON.stringify(m.type === 'short'
     ? {t: m.t, type: m.type, marks: m.marks} : {t: m.t, type: m.type})
     .replace(/":/g, '": ').replace(/,"/g, ', "').replace(/,(\d)/g, ', $1'));
+  const ps = placedShots().map(p => '  {"id": ' + JSON.stringify(p.id) + ', "t": ' + p.t + '}');
   return '{"track": ' + JSON.stringify(trackName) + ', "length_s": '
     + (Math.round(dur * 100) / 100) + ', "fps": ' + FPS + ',\n "markers": [\n'
-    + rows.join(',\n') + '\n ]}';
+    + rows.join(',\n') + '\n ]'
+    + (ps.length ? ',\n "shots": [\n' + ps.join(',\n') + '\n ]' : '') + '}';
 }
 
 // ---- loading a track -----------------------------------------------------
@@ -446,6 +634,7 @@ $('file').addEventListener('change', async e => {
     });
   } catch (err) { buf = null; }
   if (gen !== loadGen) return;      // a later track was picked meanwhile
+  abuf = buf; lpCache.clear(); lpPeaks = null;
   if (buf) { dur = buf.duration; peaks = makePeaks(buf); }
   else {
     peaks = null;
@@ -459,20 +648,148 @@ $('file').addEventListener('change', async e => {
   }
   loading = false;
   demo = false; trackName = file.name.replace(/\.[^.]+$/, '');
-  markers = restore(); undo = []; sel = null; pend = null; showPend();
+  markers = restore(); shotT = restoreShots(); undo = []; sel = null; shotSel = null;
+  pick = firstFree(); pend = null; showPend();
   $('undo').disabled = true;
   $('note').hidden = !!buf;
   $('note').textContent = buf ? '' : 'No waveform: the browser could not decode this file. Marking works by ear.';
-  say(trackName + ' · ' + dur.toFixed(2) + ' s' + (markers.length ? ' · ' + markers.length + ' markers restored' : ''));
+  if (!buf) { lpOn = false; $('lp').setAttribute('aria-pressed', false); }
+  $('lp').disabled = !buf; lpText(); lpRequest();
+  const np = placedShots().length;
+  say(label() + (markers.length ? ' · ' + markers.length + ' markers restored' : '')
+    + (np ? ' · ' + np + ' shots restored' : ''));
+  fillStrip();
   seek(0); showEdit(); overDirty = true;
   if (!$('sheet').hidden) fillSheet();   // its rows held the former track's markers
 });
+
+// ---- the frames file -----------------------------------------------------
+// {film, frame: [w, h], shots: [{id, slot, desc, text, img}]}; other keys ignored.
+function cleanFrames(data) {
+  if (!data || !Array.isArray(data.shots)) return null;
+  const seen = new Set(), shots = [];
+  for (const x of data.shots) {
+    if (!x || typeof x.id !== 'string' || !x.id || x.id === '__proto__' || seen.has(x.id)) continue;
+    seen.add(x.id);
+    const tx = x.text && typeof x.text === 'object'
+      ? {big: String(x.text.big || ''), small: String(x.text.small || '')} : null;
+    shots.push({id: x.id, slot: TYPES.includes(x.slot) ? x.slot : '',
+      desc: typeof x.desc === 'string' ? x.desc : '', text: tx && (tx.big || tx.small) ? tx : null,
+      img: typeof x.img === 'string' && /^data:image\//.test(x.img) ? x.img : ''});
+  }
+  if (!shots.length) return null;
+  const f = data.frame, a = Array.isArray(f) && f[0] > 0 && f[1] > 0 ? f[0] / f[1] : 16 / 9;
+  return {film: typeof data.film === 'string' && data.film ? data.film : 'frames',
+    aspect: Math.max(0.5, Math.min(3, a)), shots};
+}
+function setFrames(f, keep) {
+  frames = f;
+  for (const x of f ? f.shots : []) {
+    if (!x.img) continue;
+    x.pic = new Image(); x.pic.onload = () => { dirty = true; }; x.pic.src = x.img;
+  }
+  pick = firstFree(); shotSel = null; buildStrip(); dirty = true;
+  if (!loading) say(label());
+  if (keep) storeFrames(f);
+}
+function label() {
+  return (demo ? 'Example, no sound. Load an MP3 to start.' : trackName + ' · ' + dur.toFixed(2) + ' s')
+    + (frames ? ' · ' + frames.film + ', ' + frames.shots.length + ' shots' : '');
+}
+// The frames file stays in IndexedDB by film name; the images are too big
+// for localStorage. Without IndexedDB the file is loaded again after a reload.
+function idb(fn) {
+  return new Promise((ok, no) => {
+    const r = indexedDB.open('cutmarkers', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('frames');
+    r.onerror = () => no(r.error);
+    r.onsuccess = () => {
+      const db = r.result, tx = db.transaction('frames', 'readwrite'), q = fn(tx.objectStore('frames'));
+      tx.oncomplete = () => { db.close(); ok(q.result); };
+      tx.onerror = tx.onabort = () => { db.close(); no(tx.error); };
+    };
+  });
+}
+function storeFrames(f) {
+  try { localStorage.setItem('cutmarkers:film', f.film); } catch (e) {}
+  const plain = {film: f.film, aspect: f.aspect,
+    shots: f.shots.map(x => ({id: x.id, slot: x.slot, desc: x.desc, text: x.text, img: x.img}))};
+  idb(st => st.put(plain, f.film)).catch(() => {});
+}
+function forgetFrames() {
+  if (!frames) return;
+  const film = frames.film;
+  try { localStorage.removeItem('cutmarkers:film'); } catch (e) {}
+  idb(st => st.delete(film)).catch(() => {});
+  setFrames(null, false);
+}
+$('ffile').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  let f = null;
+  try { f = cleanFrames(JSON.parse(await file.text())); } catch (err) { f = null; }
+  e.target.value = '';             // the same file can be picked again
+  if (!f) { say(file.name + ' is not a frames file: it needs a "shots" list with an "id" per shot.'); return; }
+  setFrames(f, true);
+});
+
+// ---- the scope's low-pass ------------------------------------------------
+// Display only: the scope draws from the filtered peaks, the ear hears the file.
+function filtered(buf, hz) {
+  return new Promise((ok, no) => {
+    const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!O) { no(); return; }
+    // Mono at 16kHz: enough for a cutoff up to 2000Hz, a quarter of the work.
+    const SR = 16000, oc = new O(1, Math.max(1, Math.ceil(buf.duration * SR)), SR);
+    const src = oc.createBufferSource(), f = oc.createBiquadFilter();
+    src.buffer = buf; f.type = 'lowpass'; f.frequency.value = hz;
+    // The Web Audio low-pass takes Q in dB: -3.01 dB is a linear Q of 0.707.
+    f.Q.value = 20 * Math.log10(Math.SQRT1_2);
+    src.connect(f); f.connect(oc.destination); src.start(0);
+    oc.oncomplete = e => ok(e.renderedBuffer);
+    const p = oc.startRendering();
+    if (p && p.then) p.then(ok, no);
+  }).then(out => {
+    const p = makePeaks(out);
+    let m = 0;
+    for (let i = 0; i < p.length; i++) m = Math.max(m, Math.abs(p[i]));
+    if (m > 1e-6) for (let i = 0; i < p.length; i++) p[i] /= m;   // the loudest fills the scope
+    return p;
+  });
+}
+function lpBusy(on) {
+  const n = $('note');
+  if (on) { n.textContent = 'filtering...'; n.hidden = false; }
+  else if (n.textContent === 'filtering...') { n.textContent = ''; n.hidden = true; }
+}
+function lpText() {
+  $('lpmsg').textContent = abuf
+    ? 'LP filters the scope\'s waveform only. Playback and the overview stay unfiltered.'
+    : 'LP needs a loaded track: the example has no sound to filter.';
+}
+// A later request wins over an older one, like a later track.
+function lpRequest() {
+  const gen = ++lpGen, buf = abuf, hz = lpHz;
+  dirty = true;
+  if (!lpOn || !buf) { lpBusy(false); return; }
+  if (lpCache.has(hz)) { lpPeaks = lpCache.get(hz); lpBusy(false); return; }
+  lpBusy(true);
+  filtered(buf, hz).then(p => {
+    if (buf !== abuf) return;          // a new track came meanwhile
+    lpCache.set(hz, p);
+    if (gen !== lpGen) return;
+    lpPeaks = p; lpBusy(false); dirty = true;
+  }, () => {
+    if (gen !== lpGen) return;
+    lpBusy(false); $('lpmsg').textContent = 'The browser could not filter this track.';
+  });
+}
 
 // ---- drawing -------------------------------------------------------------
 let col = {};
 function colours() {
   const s = getComputedStyle(document.documentElement);
-  for (const k of ['panel', 'line', 'fg', 'muted', 'wave', 'head', 'short', 'medium', 'long', 'warn', 'flash']) {
+  for (const k of ['panel', 'line', 'fg', 'muted', 'wave', 'head', 'short', 'medium', 'long', 'warn', 'shot', 'flash']) {
     col[k] = s.getPropertyValue('--' + k).trim();
   }
 }
@@ -489,7 +806,7 @@ function shape(g, type, x, y, r) {
   else g.arc(x, y, r, 0, 7);
   g.fill();
 }
-function wave(g, t0, t1, W, y0, h) {
+function wave(g, t0, t1, W, y0, h, peaks) {
   if (!peaks) return;
   const mid = y0 + h / 2, amp = h / 2 - 2, n = peaks.length / 2;
   g.fillStyle = col.wave;
@@ -530,7 +847,36 @@ function drawScope(t) {
     }
     g.globalAlpha = 1;
   }
-  wave(g, t0, t1, W, 30 * d, H - 50 * d);
+  wave(g, t0, t1, W, 30 * d, H - 50 * d, lpOn && lpPeaks ? lpPeaks : peaks);
+  // placed shots: a band while the picture holds, the cut line, the picture
+  // and its id; the picture stays at the left edge while its shot holds
+  shotHits = [];
+  const ps = placedShots();
+  if (ps.length) {
+    const th = Math.round(Math.max(24 * d, Math.min(120 * d, H / 3)));
+    const tw = Math.round(th * (frames ? frames.aspect : 16 / 9)), yb = H - 18 * d, yt = yb - th;
+    g.font = `600 ${11 * d}px Inter, system-ui, sans-serif`; g.textAlign = 'left';
+    ps.forEach((p, i) => {
+      const end = i + 1 < ps.length ? ps[i + 1].t : dur;
+      if (end < t0 || p.t > t1) return;
+      const x = X(p.t), x2 = X(end), on = shotSel === p.id;
+      const px = x < 0 ? Math.max(x, Math.min(0, x2 - tw)) : x;
+      g.fillStyle = col.shot; g.globalAlpha = i % 2 ? .05 : .1;
+      g.fillRect(x, yt, x2 - x, th); g.globalAlpha = 1;
+      g.fillRect(Math.round(x - d), 18 * d, (on ? 3 : 2) * d, yb - 18 * d);
+      const sh = shotById(p.id), pic = sh && sh.pic && sh.pic.complete && sh.pic.naturalWidth ? sh.pic : null;
+      if (pic) g.drawImage(pic, px, yt, tw, th);
+      else { g.fillStyle = col.line; g.fillRect(px, yt, tw, th); }
+      const lw = (on ? 3 : 1) * d;
+      g.strokeStyle = on ? col.fg : col.shot; g.lineWidth = lw;
+      g.strokeRect(px + lw / 2, yt + lw / 2, tw - lw, th - lw);
+      const iw = g.measureText(p.id).width + 8 * d;
+      g.fillStyle = on ? col.fg : col.shot; g.fillRect(px, yt - 15 * d, iw, 15 * d);
+      g.fillStyle = col.panel; g.fillText(p.id, px + 4 * d, yt - 4 * d);
+      shotHits.push({id: p.id, x0: px / d, x1: (px + Math.max(tw, iw)) / d, y0: (yt - 15 * d) / d, y1: yb / d});
+    });
+    g.textAlign = 'center';
+  }
   // markers and the length of each take
   const all = cuts();
   all.forEach((c, i) => {
@@ -571,7 +917,7 @@ function drawOver(t) {
   const cv = $('over'), d = fit(cv), g = cv.getContext('2d'), W = cv.width, H = cv.height;
   if (overDirty || !overImg || overImg.width !== W || overImg.height !== H) {
     g.fillStyle = col.panel; g.fillRect(0, 0, W, H);
-    wave(g, 0, dur, W, 0, H);
+    wave(g, 0, dur, W, 0, H, peaks);
     overImg = g.getImageData(0, 0, W, H); overDirty = false;
   } else g.putImageData(overImg, 0, 0);
   const X = v => v / dur * W;
@@ -580,6 +926,8 @@ function drawOver(t) {
     g.fillRect(Math.round(X(c.t)) - d / 2, 0, c.m.type === 'long' ? 2 * d : d, H);
     shape(g, c.m.type, X(c.t), 4 * d, 3 * d);
   }
+  g.fillStyle = col.shot;      // placed shots: a tick in the lower half
+  for (const p of placedShots()) g.fillRect(Math.round(X(p.t)) - d, H / 2, 2 * d, H / 2);
   g.strokeStyle = col.fg; g.lineWidth = d; g.globalAlpha = .7;
   g.strokeRect(X(Math.max(0, t - span / 2)), d / 2, Math.max(2 * d, X(span)), H - d);
   g.globalAlpha = 1; g.fillStyle = col.head; g.fillRect(Math.round(X(t)) - d, 0, 2 * d, H);
@@ -638,21 +986,32 @@ function up(e) {
   if (!pts.has(e.pointerId)) return;
   pts.delete(e.pointerId);
   if (pts.size || !g0) return;
-  if (!g0.moved && !g0.pinch) tap(e.clientX);
+  if (!g0.moved && !g0.pinch) tap(e.clientX, e.clientY);
   else if (g0.was && !playing()) play();
   g0 = null;
 }
 scope.addEventListener('pointerup', up);
 scope.addEventListener('pointercancel', up);
-function tap(cx) {
-  const r = scope.getBoundingClientRect(), t = now();
-  let best = null, bd = 26;
-  for (const c of cuts()) {
-    if (c.m.type === 'short' && c.k === 1) continue;   // the middle follows
-    const dist = Math.abs(r.left + ((c.t - (t - span / 2)) / span) * r.width - cx);
-    if (dist < bd) { bd = dist; best = c; }
+function tap(cx, cy) {
+  const r = scope.getBoundingClientRect(), t = now(), x = cx - r.left, y = cy - r.top;
+  const xOf = v => ((v - (t - span / 2)) / span) * r.width;
+  // A touch on a picture takes its shot; the last drawn lies on top.
+  const hit = shotHits.slice().reverse().find(h => x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1);
+  let best = null, bd = 26, shot = hit ? hit.id : null;
+  if (!hit) {
+    for (const c of cuts()) {
+      if (c.m.type === 'short' && c.k === 1) continue;   // the middle follows
+      const dist = Math.abs(xOf(c.t) - x);
+      if (dist < bd) { bd = dist; best = c; }
+    }
+    // A shot line wins only when closer than every marker.
+    for (const p of placedShots()) {
+      const dist = Math.abs(xOf(p.t) - x);
+      if (dist < bd) { bd = dist; best = null; shot = p.id; }
+    }
   }
-  sel = best ? {m: best.m, k: best.k} : null; showEdit(); dirty = true;
+  sel = best ? {m: best.m, k: best.k} : null;
+  shotSel = sel ? null : shot; showEdit(); dirty = true;
 }
 const over = $('over');
 function jump(e) { const r = over.getBoundingClientRect(); seek((e.clientX - r.left) / r.width * dur); }
@@ -678,9 +1037,16 @@ $('edit').addEventListener('click', e => {
   const n = b.dataset.n; nudge(n === '+f' ? FRAME : n === '-f' ? -FRAME : +n);
 });
 $('etype').onclick = retype;
+$('esnap').onclick = snapShot;
 $('edel').onclick = remove;
-$('edone').onclick = () => { sel = null; showEdit(); dirty = true; };
-$('eplay').onclick = () => { if (sel) { seek(selT() - 1); play(); } };
+$('edone').onclick = () => { sel = null; shotSel = null; showEdit(); dirty = true; };
+$('eplay').onclick = () => { if (sel || shotSel !== null) { seek(selT() - 1); play(); } };
+$('splace').addEventListener('pointerdown', e => { e.preventDefault(); placeShot(); });
+$('splace').addEventListener('click', e => { if (e.detail === 0) placeShot(); });
+$('lp').onclick = e => {
+  if (!abuf) return;
+  lpOn = !lpOn; e.currentTarget.setAttribute('aria-pressed', lpOn); lpRequest();
+};
 
 // ---- the list ------------------------------------------------------------
 function fillSheet() {
@@ -695,12 +1061,19 @@ function fillSheet() {
       + `<span>${c.t.toFixed(2)} s</span><span>f ${Math.round(c.t * FPS)}</span>`
       + `<span class="${tk.bad ? 'bad' : ''}">${tk.bad ? '! ' : ''}${tk.len.toFixed(2)} s</span>`;
     const g = b.firstChild.getContext('2d'); g.fillStyle = col[c.m.type]; shape(g, c.m.type, 16, 16, 11);
-    b.onclick = () => { sel = {m: c.m, k: c.k === 1 ? 0 : c.k}; seek(c.t); $('sheet').hidden = true; showEdit(); };
+    b.onclick = () => { sel = {m: c.m, k: c.k === 1 ? 0 : c.k}; shotSel = null; seek(c.t); $('sheet').hidden = true; showEdit(); };
     box.appendChild(b);
   });
   $('json').value = toJSON();
+  const np = placedShots().length;
+  $('shotbox').hidden = !frames && !np;
+  $('shotinfo').textContent = (frames ? frames.shots.length + ' shots of ' + frames.film + ', ' : 'No frames file loaded, ')
+    + np + ' placed.';
+  $('snapall').disabled = $('unframes').disabled = !frames;
 }
-$('list').onclick = () => { colours(); fillSheet(); $('copymsg').textContent = ''; $('loadmsg').textContent = ''; $('sheet').hidden = false; };
+$('list').onclick = () => { colours(); fillSheet(); $('copymsg').textContent = ''; $('loadmsg').textContent = ''; $('snapmsg').textContent = ''; $('sheet').hidden = false; };
+$('snapall').onclick = snapAll;
+$('unframes').onclick = () => { forgetFrames(); fillSheet(); };
 $('close').onclick = () => { $('sheet').hidden = true; dirty = true; };
 $('copy').onclick = () => {
   const ta = $('json'), pick = () => { ta.focus(); ta.select(); $('copymsg').textContent = 'Selected. Use the Copy of your keyboard or menu.'; };
@@ -713,10 +1086,27 @@ $('load').onclick = () => {
   let data;
   try { data = JSON.parse($('paste').value); }
   catch (e) { $('loadmsg').textContent = 'This is not a marker list. Paste the whole copied text.'; return; }
-  const list = clean(Array.isArray(data) ? data : data && data.markers);
-  if (!list.length) { $('loadmsg').textContent = 'The text holds no markers.'; return; }
-  push(); markers = list; sel = null; changed(); fillSheet();
-  $('loadmsg').textContent = 'Loaded ' + list.length + ' markers. Undo brings the former list back.';
+  const obj = data && !Array.isArray(data) && typeof data === 'object' ? data : null;
+  // A frames file's shots carry no time; a list's shots are places with a time.
+  if (obj && Array.isArray(obj.shots) && obj.shots.some(x => x && typeof x.id === 'string')
+    && !obj.shots.some(x => x && typeof x.t === 'number')) {
+    const f = cleanFrames(obj);
+    if (!f) { $('loadmsg').textContent = 'The frames file holds no shot with an id.'; return; }
+    setFrames(f, true); fillSheet(); $('paste').value = '';
+    $('loadmsg').textContent = 'Loaded ' + f.shots.length + ' shots of ' + f.film + '.';
+    return;
+  }
+  const list = clean(Array.isArray(data) ? data : obj && obj.markers);
+  const sh = obj && Array.isArray(obj.shots) ? cleanShots(obj.shots) : null, ns = sh ? Object.keys(sh).length : 0;
+  // A list that names its markers replaces them, also with none.
+  const named = Array.isArray(data) || Array.isArray(obj && obj.markers);
+  if (!named && !ns) { $('loadmsg').textContent = 'The text holds no markers.'; return; }
+  push();
+  if (named) markers = list;
+  if (sh) { shotT = sh; pick = firstFree(); }
+  sel = null; shotSel = null; changed(); fillSheet();
+  $('loadmsg').textContent = 'Loaded ' + list.length + ' markers' + (sh ? ' and ' + ns + ' shot places' : '')
+    + '. Undo brings the former list back.';
   $('paste').value = '';
 };
 $('grid').onclick = e => { gridOn = !gridOn; e.currentTarget.setAttribute('aria-pressed', gridOn); e.currentTarget.textContent = gridOn ? 'Grid on' : 'Grid off'; };
@@ -726,6 +1116,13 @@ $('bpm').oninput = e => {
   bpm = v >= 30 && v <= 300 ? v : 0; dirty = true;
 };
 $('beat1').onclick = () => { beat0 = now(); dirty = true; };
+$('lphz').oninput = e => {
+  const v = +e.target.value;
+  clearTimeout(lpWait);
+  if (!(v >= 40 && v <= 2000)) { $('lpmsg').textContent = 'The cutoff is 40 to 2000 Hz.'; return; }
+  lpText(); lpHz = Math.round(v);
+  lpWait = setTimeout(lpRequest, 250);   // typing 1, 15, 150 renders once
+};
 
 // ---- start ---------------------------------------------------------------
 colours();
@@ -734,7 +1131,14 @@ new ResizeObserver(() => { overDirty = true; dirty = true; }).observe($('app'));
 peaks = demoPeaks();
 markers = clean([{t: 0, type: 'long'}, {t: 17.25, type: 'short', marks: [17.25, 17.75, 18.25]},
   {t: 22.5, type: 'medium'}, {t: 26.7, type: 'long'}]);
-showSpan(); showEdit();
+showSpan(); showEdit(); lpText();
+// The frames file of the last film, if the browser kept it.
+try {
+  const film = localStorage.getItem('cutmarkers:film');
+  if (film) idb(st => st.get(film)).then(f => {
+    if (f && !frames) setFrames(cleanFrames({film: f.film, frame: [f.aspect, 1], shots: f.shots}), false);
+  }).catch(() => {});
+} catch (e) {}
 requestAnimationFrame(tick);
 })();
 </script>
