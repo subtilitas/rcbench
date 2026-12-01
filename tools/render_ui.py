@@ -703,6 +703,11 @@ SCREENS = {
                                  "dark"),
     "logs-compare-table-servo": ("logs-compare-table-servo.png", "logs",
                                  "dark"),
+    # A SERVO run of 4,200 rows: TABLE's note that its figures come from
+    # rows 1-4096.  A LIMIT RUN of 2,100 rows, plotted by row number: the
+    # summary's note that the XY graph takes at most 2,048.
+    "logs-table-cut": ("logs-table-cut.png", "logs", "dark"),
+    "logs-limit-cut": ("logs-limit-cut.png", "logs", "dark"),
     "logs-delete":("logs-delete.png","logs",       "dark"),
     # LOGS' ROOT tab: the runs of firmware 0.21.0 and older.
     "logs-root":  ("logs-root.png",  "logs",       "dark"),

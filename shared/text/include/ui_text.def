@@ -2995,6 +2995,12 @@ UI_TEXT(LOG_AT_ROW, 50,
 UI_TEXT(LOG_UNREADABLE_CELLS, 50,
     "%d CELLS UNREADABLE",
     "%d ZELLEN UNLESBAR")
+/* The summary's note, right-aligned, on a LIMIT RUN or RUDDER AUTO file of
+ * more than LOG_MARKS_ROWS (2048) rows, which opens by row number and not
+ * in the XY graph: its rows and the most the graph takes. */
+UI_TEXT(LOG_XY_CUT, 48,
+    "NO XY GRAPH: %d ROWS, AT MOST %d",
+    "KEINE XY-GRAFIK: %d ZEILEN, HÖCHSTENS %d")
 /* The GRAPH | TABLE tabs and the table of figures (log_table.c): the
  * conditions the files' `info` cells name, each figure of log_fig.h, a
  * step's heading of an AUTOMATIC TEST and its number, the matched range
@@ -3152,6 +3158,16 @@ UI_TEXT(LOG_FIG_RANGE, 60,
 UI_TEXT(LOG_FIG_NO_RANGE, 60,
     "NO PULSE RANGE ALL FILES COVER",
     "KEIN PULSBEREICH, DEN ALLE DATEIEN ABDECKEN")
+/* TABLE's note when a file is longer than the LOG_FIG_ROWS (4096) rows its
+ * figures take, in the 8 x 16 face between the range's line and the
+ * table's LINES line: the rows taken and the file's rows; in a comparison
+ * the first such file's number. */
+UI_TEXT(LOG_FIG_CUT, 40,
+    "FIGURES FROM ROWS 1-%d OF %d",
+    "KENNZAHLEN AUS ZEILEN 1-%d VON %d")
+UI_TEXT(LOG_FIG_CUT_FILE, 50,
+    "FILE %d: FIGURES FROM ROWS 1-%d OF %d",
+    "DATEI %d: KENNZAHLEN AUS ZEILEN 1-%d VON %d")
 UI_TEXT(LOG_FIG_LINES, 34,
     "LINES %d-%d OF %d",
     "ZEILEN %d-%d VON %d")

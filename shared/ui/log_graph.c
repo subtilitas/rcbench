@@ -82,10 +82,15 @@ static bool servo_run(void)
 }
 
 /**
- * @brief A SERVO run's sweep, from the series that is its `pulse`: over
- *        the pulse its rows split into the rising and the falling trace.
+ * @brief A SERVO run's sweep, from the cells of its `pulse` column as read
+ *        (log_sweep_split_cells()): over the pulse its rows split into the
+ *        rising and the falling trace, and a row with an empty pulse cell
+ *        is in neither, as log_fig.c reads it.  When the cells cannot be
+ *        read again, the split comes from the series, whose empty cells
+ *        hold the value before them.
+ * @param src  The file, open.
  */
-static void read_sweep(void)
+static void read_sweep(log_source_t *src)
 {
     lg.sweep = false;
     const int c = servo_run() ? log_fields_find(&s.an, "pulse", true) : -1;
@@ -93,10 +98,13 @@ static void read_sweep(void)
         if (s.data.field[k].column == c) {
             const float *t = (s.data.time_name[0] != '\0') ? s.data.time
                                                             : NULL;
-            log_sweep_split(s.data.value[k], t, s.data.count,
-                            (s.preset == LOG_PRESET_SERVO_PULSE) ? &lg.mk
-                                                                 : NULL,
-                            &lg.sw);
+            log_markset_t *mk = (s.preset == LOG_PRESET_SERVO_PULSE) ? &lg.mk
+                                                                    : NULL;
+            if (log_sweep_split_cells(src, &s.an, c, t, s.data.count, mk,
+                                      &lg.sw) != LOG_OK) {
+                log_sweep_split(s.data.value[k], t, s.data.count, mk,
+                                &lg.sw);
+            }
             lg.sweep = true;
             return;
         }
@@ -125,7 +133,7 @@ bool lg_read(log_source_t *src)
         free_cells();
         return false;
     }
-    read_sweep();
+    read_sweep(src);
     if (lg.time) {
         lg_time_setup();
     }
@@ -547,4 +555,15 @@ unsigned log_graph_strip_at(int k, int x)
 bool log_graph_cursor_line(char *out, size_t n)
 {
     return out != NULL && n > 0u && lg_cursor_line(out, n);
+}
+
+bool log_graph_cut_note(char *out, size_t n)
+{
+    const log_preset_t *p = log_preset_get(s.preset);
+    if (out == NULL || n == 0u || !s.have_data || lg_on() || p == NULL
+        || p->plot == LOG_PLOT_TIME || s.an.row_count <= LOG_MARKS_ROWS) {
+        return false;
+    }
+    snprintf(out, n, TR(LOG_XY_CUT), s.an.row_count, LOG_MARKS_ROWS);
+    return true;
 }

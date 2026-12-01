@@ -2085,7 +2085,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 737 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 739 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2154,7 +2154,7 @@ The host suite is 737 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_sense_trace_setup`, `test_sense_trace_lines`, `test_tone`, `test_edge_ring`,
 `test_tone_svc`, `test_tone_page`, `test_tone_pio`, `test_pass_decode`, `test_pass_ring`, `test_pass_pio`, `test_pass_page`, `test_tone_link`, `test_endpoints_link`,
 `test_hitec_rx_link`, `test_knob`, `test_panel_i2c`, `test_bind_link`, `test_out16`, `test_servo_link`,
-`test_servo_link_restart`, `test_logview`, `test_logview_preset`, `test_logview_graph`, `test_logview_compare`, `test_logview_compare_more`, `test_logview_table`, `test_logview_time`, `test_logview_pulse`, `test_logview_report`, `test_graph_key`, `test_logview_plot`,
+`test_servo_link_restart`, `test_logview`, `test_logview_preset`, `test_logview_graph`, `test_logview_compare`, `test_logview_compare_more`, `test_logview_compare_refuse`, `test_logview_cuts`, `test_logview_table`, `test_logview_time`, `test_logview_pulse`, `test_logview_report`, `test_graph_key`, `test_logview_plot`,
 `test_logview_rank`, `test_logview_pages`, `test_logview_tabs`, `test_logview_delete`,
 `test_logview_touch`, `test_logview_layout`, `test_logview_row`, `test_logview_cursors`, `test_log_name`,
 `test_log_take`, `test_card_tree`, `test_fm_tree`, `test_fm_ops`, `test_fm_servo`, `test_fm_logname`, `test_fm_match`,
@@ -2761,7 +2761,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1236 committed screenshots to the current render, 618 in English and the same 618 in German, and `render_ui.py --fit` fails on a string that
+1240 committed screenshots to the current render, 620 in English and the same 620 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.
@@ -2918,21 +2918,21 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/esc_stick_guide.c` | 72 | 71 | 98.6% |
 | `shared/ui/log_viewer_screen.c` | 399 | 389 | 97.5% |
 | `shared/ui/log_viewer_load.c` | 259 | 238 | 91.9% |
-| `shared/ui/log_viewer_draw.c` | 482 | 468 | 97.1% |
+| `shared/ui/log_viewer_draw.c` | 486 | 472 | 97.1% |
 | `shared/ui/log_viewer_events.c` | 525 | 515 | 98.1% |
-| `shared/ui/log_graph.c` | 273 | 265 | 97.1% |
+| `shared/ui/log_graph.c` | 282 | 273 | 96.8% |
 | `shared/ui/log_graph_xy.c` | 91 | 88 | 96.7% |
 | `shared/ui/log_graph_time.c` | 245 | 235 | 95.9% |
 | `shared/ui/log_graph_draw.c` | 490 | 467 | 95.3% |
-| `shared/ui/log_compare.c` | 412 | 370 | 89.8% |
-| `shared/ui/log_compare_events.c` | 223 | 211 | 94.6% |
-| `shared/ui/log_compare_draw.c` | 422 | 396 | 93.8% |
+| `shared/ui/log_compare.c` | 416 | 397 | 95.4% |
+| `shared/ui/log_compare_events.c` | 223 | 217 | 97.3% |
+| `shared/ui/log_compare_draw.c` | 422 | 410 | 97.2% |
 | `shared/ui/log_graph_events.c` | 153 | 149 | 97.4% |
-| `shared/ui/log_cursors.c` | 147 | 142 | 96.6% |
+| `shared/ui/log_cursors.c` | 149 | 144 | 96.6% |
 | `shared/ui/graph_key.c` | 98 | 98 | 100.0% |
 | `shared/ui/logs_strip.c` | 40 | 37 | 92.5% |
 | `shared/ui/log_select.c` | 56 | 56 | 100.0% |
-| `shared/ui/log_table.c` | 313 | 291 | 93.0% |
+| `shared/ui/log_table.c` | 340 | 320 | 94.1% |
 | `shared/ui/files_screen.c` | 702 | 680 | 96.9% |
 | `shared/ui/layout_screen.c` | 142 | 141 | 99.3% |
 | `shared/ui/files_draw.c` | 343 | 331 | 96.5% |
@@ -3031,11 +3031,11 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/logfile/log_fields.c` | 82 | 81 | 98.8% |
 | `shared/logfile/log_preset.c` | 80 | 80 | 100.0% |
 | `shared/logfile/log_marks.c` | 360 | 347 | 96.4% |
-| `shared/logfile/log_fig.c` | 365 | 358 | 98.1% |
-| `shared/logfile/log_fig_read.c` | 238 | 224 | 94.1% |
+| `shared/logfile/log_fig.c` | 365 | 359 | 98.4% |
+| `shared/logfile/log_fig_read.c` | 239 | 225 | 94.1% |
 | `shared/logfile/log_fig_kinds.c` | 88 | 85 | 96.6% |
 | `shared/logfile/log_span.c` | 63 | 60 | 95.2% |
-| `shared/logfile/log_sweep.c` | 118 | 117 | 99.2% |
+| `shared/logfile/log_sweep.c` | 143 | 142 | 99.3% |
 | `shared/logfile/log_name.c` | 171 | 171 | 100.0% |
 | `shared/logfile/log_info.c` | 117 | 116 | 99.2% |
 | `shared/logfile/log_event.c` | 84 | 84 | 100.0% |
@@ -3349,7 +3349,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **124852** | **121885** | **97.6%** |
+| **total** | **124924** | **122002** | **97.7%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->

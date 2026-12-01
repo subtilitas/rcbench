@@ -14,6 +14,7 @@
 
 #include "files_screen.h"
 #include "log_compare.h"
+#include "log_graph.h"
 #include "log_viewer_screen.h"
 #include "settings.h"
 #include "ui_screen.h"
@@ -823,16 +824,25 @@ static void render_plot(gfx_canvas_t *c)
     if (cmp) {
         lc_render_footer(c);
     }
+    int sum_w = lt_tabs_on() ? LT_SUM_W : LV_W - 8;
+    char cut[96];
+    if (log_graph_cut_note(cut, sizeof(cut))) {
+        /* A LIMIT RUN or RUDDER AUTO past the XY graph's rows, by row
+         * number: right-aligned on the summary's row. */
+        gfx_text_in(c, gfx_rect_make(LV_L + 4, PV_SUM_Y, sum_w, 20), cut,
+                    LV_FONT_LABEL, UI_TEXT_DIM, 1, GFX_ALIGN_RIGHT);
+        sum_w -= gfx_text_width(LV_FONT_LABEL, cut, 1) + 30;
+    }
     if (cmp ? lc_unreadable_text(line, sizeof(line))
             : s.data.unparsed_cells > 0) {
         /* The cells that did not read, right-aligned on the summary's
-         * row: a comparison names the first file with such cells. */
+         * row, left of the note above: a comparison names the first file
+         * with such cells. */
         if (!cmp) {
             snprintf(line, sizeof(line), TR(LOG_UNREADABLE_CELLS),
                      s.data.unparsed_cells);
         }
-        gfx_text_in(c, gfx_rect_make(LV_L + 4, PV_SUM_Y,
-                                     lt_tabs_on() ? LT_SUM_W : LV_W - 8, 20),
+        gfx_text_in(c, gfx_rect_make(LV_L + 4, PV_SUM_Y, sum_w, 20),
                     line, LV_FONT_LABEL, UI_WARN, 1, GFX_ALIGN_RIGHT);
     }
     if (s.more_open) {

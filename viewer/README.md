@@ -144,7 +144,7 @@ figures read it. As on the panel (3.11.2 of the plan):
   lines a pixel column a stroke, so 1,000,000 rows paint in the order of
   the plot's width. A line between two rows wholly left or right of the
   window builds no path. A SERVO row with an empty `pulse` cell is in no
-  direction. Time runs are aligned at their first rows.
+  direction, on the panel as here. Time runs are aligned at their first rows.
 - **Markers** are drawn for one file only.
 - **GRAPH | TABLE.** LIMIT RUN, AUTOMATIC TEST and SERVO files have a
   TABLE: one column a file, first the conditions any file's `info` cell
@@ -265,8 +265,8 @@ stores nothing.
 - TABLE takes a file's first 4,096 rows and an AUTOMATIC TEST's first 16
   steps, as the panel (LOG_FIG_ROWS, LOG_FIG_STEPS); an XY graph takes a
   file's first 2,048 rows (LOG_MARKS_ROWS). A note names the rows taken
-  (`rows 1-4096 of 5000`). The panel shows no such note: its TABLE takes
-  the first 4,096 rows without one, and it draws no XY graph of a file of
-  more than 2,048 rows.
+  (`rows 1-4096 of 5000`). The panel notes the same limits: its TABLE
+  `FIGURES FROM ROWS 1-4096 OF 5000`, and, as it draws no XY graph of a
+  file of more than 2,048 rows, `NO XY GRAPH: 5000 ROWS, AT MOST 2048`.
 - The markers of a comparison's files are not drawn; TABLE lists each
   file's bound pulses and end points.

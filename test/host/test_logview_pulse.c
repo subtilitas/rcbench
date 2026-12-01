@@ -13,7 +13,9 @@
  * The failures under test: a list that offers PULSE for a file the pulse
  * graph cannot take; a press on COLUMNS that switches the axis; the falling
  * direction drawn like the rising one; a period for a run that does not
- * repeat; a pulse axis that outlives its file.
+ * repeat; a pulse axis that outlives its file; a row with an empty pulse
+ * cell put in the trace of the row before it, in the graph and in a
+ * comparison.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -55,6 +57,10 @@ static char g_steps[64 * 1024];
 /** @brief The same run 0.05A higher, compared with it. */
 static char g_steps2[64 * 1024];
 
+/** @brief A SERVO run of 40 rows, 1000us up to 1200us and back, whose
+ *         pulse cell is empty on row 10, the top's row after the rise. */
+static char g_gap[16 * 1024];
+
 /** @brief The card's files. */
 static const struct {
     const char *name;
@@ -66,6 +72,7 @@ static const struct {
     { "MOTOR042_kv1200.CSV", k_motor_run },
     { "SERVO030.CSV", g_steps },
     { "SERVO031.CSV", g_steps2 },
+    { "SERVO032.CSV", g_gap },
 };
 
 /** @brief List hook: the card's files, one page. */
@@ -141,6 +148,31 @@ static void make_steps(char *buf, size_t cap, float add)
     }
 }
 
+/** @brief Write g_gap: rows 0-9 rise by 20us, row 10's pulse is empty,
+ *         rows 11-39 fall by 10us from 1170us. */
+static void make_gap(void)
+{
+    size_t at = (size_t)snprintf(g_gap, sizeof(g_gap), "%s",
+        "time (s);voltage (V);current (A);power (W);rpm (rpm);esc (C);"
+        "motor (C);charge (mAh);energy (Wh);ina voltage (V);"
+        "ina current (A);esc current (A);window;ch1 current (A);"
+        "ch1 max (A);ch1 voltage (V);ch2 current (A);ch2 max (A);"
+        "ch2 voltage (V);ch3 current (A);ch3 max (A);ch3 voltage (V);"
+        "pulse (us);angle (deg);source;info\n");
+    for (int i = 0; i < 40 && at < sizeof(g_gap); ++i) {
+        char pulse[16] = "";
+        if (i < 10) {
+            snprintf(pulse, sizeof(pulse), "%d", 1000 + 20 * i);
+        } else if (i > 10) {
+            snprintf(pulse, sizeof(pulse), "%d", 1170 - 10 * (i - 11));
+        }
+        at += (size_t)snprintf(g_gap + at, sizeof(g_gap) - at,
+                               "%.3f;6.00;0.200;;;;;;;;;;;;;;;;;;;;%s;0.0;"
+                               "measured;\n",
+                               (double)i / 19.0, pulse);
+    }
+}
+
 /** @brief Write the card's SERVO runs, once. */
 static void make_runs(void)
 {
@@ -157,6 +189,7 @@ static void make_runs(void)
     (void)sweep_csv_make(g_past, sizeof(g_past), &run);
     make_steps(g_steps, sizeof(g_steps), 0.0f);
     make_steps(g_steps2, sizeof(g_steps2), 0.05f);
+    make_gap();
 }
 
 /** @brief The screen fresh, the card in, @p name opened and drawn. */
@@ -471,6 +504,52 @@ TEST_CASE(two_cursors_work_over_the_pulse)
     CHECK_EQ(log_viewer_cursor_b(), -1);
 }
 
+/* Rows split by their pulse cells as read, as log_fig.c splits them: the
+ * row whose pulse cell is empty is in no trace, not in the rising trace of
+ * the value before it; the row after it turns to the falling trace. */
+TEST_CASE(a_row_with_an_empty_pulse_cell_is_in_no_trace)
+{
+    REQUIRE(open_run("SERVO032.CSV"));
+    more_row(LV_MORE_PULSE_CY);
+    REQUIRE(log_viewer_preset() == LOG_PRESET_SERVO_PULSE);
+    const log_markset_t *mk = log_graph_marks();
+    REQUIRE(mk != NULL);
+    REQUIRE(mk->rows == 40);
+    CHECK_EQ(mk->row[9] & LOG_ROW_TRACE, 0u);
+    CHECK_EQ(mk->row[10] & LOG_ROW_TRACE, (unsigned)LOG_TRACE_NONE);
+    CHECK_EQ(mk->row[11] & LOG_ROW_TRACE, 1u);
+    CHECK((mk->row[11] & LOG_ROW_TURN) != 0u);
+    CHECK_EQ(mk->row[39] & LOG_ROW_TRACE, 1u);
+    draw();
+}
+
+/* A compared file's rows split by its pulse cells as read, as the
+ * reference's: its row with an empty pulse cell is in no trace. */
+TEST_CASE(a_compared_row_with_an_empty_pulse_cell_is_in_no_trace)
+{
+    REQUIRE(open_run("SERVO030.CSV"));
+    more_row(LV_MORE_PULSE_CY);
+    REQUIRE(log_viewer_preset() == LOG_PRESET_SERVO_PULSE);
+    more_row(LV_MORE_COMPARE_SERVO_CY);
+    REQUIRE(log_compare_panel_open());
+    tap(LV_CMP_ROW_CX, LV_CMP_ROW_CY(1));
+    draw();
+    for (int r = 0; r < log_compare_pick_count(); ++r) {
+        if (strcmp(log_compare_pick_name(r), "SERVO032.CSV") == 0) {
+            tap(LV_CMP_PICK_CX, LV_CMP_PICK_CY(r - log_compare_pick_scroll()));
+            draw();
+        }
+    }
+    tap(LV_CMP_DONE_CX, LV_CMP_DONE_CY);
+    draw();
+    REQUIRE(log_compare_files() == 2);
+    REQUIRE(strcmp(log_compare_name(1), "SERVO032.CSV") == 0);
+    CHECK_EQ(log_compare_row_bits(1, 9) & LOG_ROW_TRACE, 0u);
+    CHECK_EQ(log_compare_row_bits(1, 10) & LOG_ROW_TRACE, (unsigned)LOG_TRACE_NONE);
+    CHECK_EQ(log_compare_row_bits(1, 11) & LOG_ROW_TRACE, 1u);
+    CHECK((log_compare_row_bits(1, 11) & LOG_ROW_TURN) != 0u);
+}
+
 int main(void)
 {
     RUN(x_axis_pulse_draws_a_servo_run_over_its_pulse);
@@ -485,6 +564,8 @@ int main(void)
     RUN(a_run_with_one_reversal_shows_no_period);
     RUN(the_pulse_axis_speaks_german);
     RUN(two_cursors_work_over_the_pulse);
+    RUN(a_row_with_an_empty_pulse_cell_is_in_no_trace);
+    RUN(a_compared_row_with_an_empty_pulse_cell_is_in_no_trace);
     return test_summary("logview_pulse");
 }
 

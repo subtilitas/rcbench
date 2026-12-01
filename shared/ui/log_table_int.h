@@ -62,7 +62,6 @@
 #define LT_COL_X(f) (LT_LABEL_X + LT_LABEL_W + (f) * LT_COL_W)
 /** @brief The line under the table: the matched range, 10 x 20. */
 #define LT_FOOT_Y  (LT_PANEL_Y + LT_ROWS * LT_ROW_H + 8 + 4)
-
 _Static_assert(LT_COL_X(LOG_FIG_FILES) <= LV_R,
                "4 files' columns end inside the body");
 _Static_assert(LT_LABEL_W >= 25 * 10 + 6 && LT_COL_W >= 18 * 10 + 4,

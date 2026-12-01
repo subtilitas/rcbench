@@ -3777,6 +3777,8 @@ first:
 ![TABLE of a LIMIT RUN: the conditions and the figures](img/logs-compare-table-limit.png)
 ![TABLE of an AUTOMATIC TEST: a heading and the figures a step](img/logs-compare-table-atest.png)
 ![TABLE of a SERVO run: the sweep's figures over the matched range](img/logs-compare-table-servo.png)
+![TABLE of a SERVO run of 4,200 rows: its figures from rows 1-4096](img/logs-table-cut.png)
+![A LIMIT RUN of 2,100 rows plotted by row number: no XY graph past 2,048 rows](img/logs-limit-cut.png)
 ![MORE on the plot: COLUMNS](img/logs-plot-more.png)
 ![The import view, reached by MORE > COLUMNS](img/logs-import.png)
 
@@ -3867,7 +3869,8 @@ A LIMIT RUN and a RUDDER AUTO file open in the graph: their rows placed
 over the pulse (RUDDER AUTO's STEPS: over the step), not over the row
 number. The graph shows the whole file of up to 2,048 rows; a longer file,
 and one without its pulse column (RUDDER AUTO of firmware 0.23.17), is
-plotted by row number as a file no kind matches. A bench file of firmware 0.21.0 names
+plotted by row number as a file no kind matches. The longer file's
+summary row says so on its right: `NO XY GRAPH: 2100 ROWS, AT MOST 2048`. A bench file of firmware 0.21.0 names
 neither `throttle` nor `pulse`: `ESCnnn.CSV` opens as a MOTOR run,
 `BENCHnnn.CSV` and `SERVOnnn.CSV` as a SERVO run, and the same header
 under any other name as a MOTOR run. A file that matches no kind, a file
@@ -4072,7 +4075,9 @@ replaces the chips and the plot with the run's figures
   or `NO PULSE RANGE ALL FILES COVER` in the warning colour.
 - The table reads the files again when it is first shown after a file
   changed: at most 4,096 rows a file. A longer file gives the figures of
-  its first 4,096 rows.
+  its first 4,096 rows, and the line under the table says so on its right:
+  `FIGURES FROM ROWS 1-4096 OF 4200`; in a comparison it names the first
+  such file (`FILE 2: FIGURES FROM ROWS 1-4096 OF 4200`).
 
 | Figure | Kind | Definition |
 | --- | --- | --- |

@@ -156,6 +156,7 @@ typedef struct {
     log_preset_id_t kind;  /**< LIMIT, ATEST or SERVO                     */
     int  rows;             /**< rows taken                                */
     bool cut;              /**< the file holds more than LOG_FIG_ROWS     */
+    int  file_rows;        /**< the rows the file holds, taken or not     */
     log_fig_row_t *row;    /**< the rows, from log_mem_alloc()            */
     bool has_angle;        /**< a numeric angle column                    */
     bool has_time;         /**< a time column                             */

@@ -404,6 +404,7 @@ log_err_t log_fig_read(log_source_t *src, const log_analysis_t *an,
     }
     memset(out, 0, sizeof(*out));
     out->kind = kind;
+    out->file_rows = an->row_count;
     if (an->row_count <= 0) {
         return LOG_ERR_NO_ROWS;
     }

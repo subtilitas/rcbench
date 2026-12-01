@@ -8,7 +8,8 @@
  *        rules' limits on runs made by hand: 3 and 4 reversals, 3 of 5 and
  *        4 of 6 periods that agree, a period 5% and 15% off, an end 1% and
  *        3% of the span off, rows without a number, no time column, more
- *        reversals than are kept.
+ *        reversals than are kept; and the split from a file's pulse cells
+ *        as read (log_sweep_split_cells()).
  *
  * The failures under test: a row in the other direction's trace; a
  * reversal not marked, or marked on a hold; a line joined across a
@@ -21,6 +22,7 @@
 #include "greatest.h"
 
 #include <math.h>
+#include <stddef.h>
 #include <string.h>
 
 #include "log_csv.h"
@@ -469,6 +471,75 @@ TEST_CASE(a_turn_without_a_value_starts_its_trace_afresh)
     log_link_start(NULL);
 }
 
+/** @brief An allocator that refuses every request. */
+static void *refuse_all(size_t bytes)
+{
+    (void)bytes;
+    return NULL;
+}
+
+/* log_sweep_split_cells(): rows split by the cells as read.  Row 2's cell
+ * is empty, row 3's is no number, row 5 is too short to hold the column:
+ * each in no trace.  Row 4 turns from the last number, row 1's 1200.  NULL
+ * arguments, a column outside the file and no rows are refused, and a
+ * refused allocation leaves the markers and the sweep as they were. */
+TEST_CASE(split_cells_reads_the_pulse_cells_as_read)
+{
+    static const char k_csv[] =
+        "time (s);pulse (us)\n"
+        "0.00;1000\n"
+        "0.05;1200\n"
+        "0.10;\n"
+        "0.15;abc\n"
+        "0.20;1100\n"
+        "0.25\n"
+        "0.30;1000\n";
+    log_mem_ctx_t ctx;
+    log_source_t src;
+    log_source_memory(&src, &ctx, k_csv, strlen(k_csv));
+    log_csv_opts_t opts;
+    log_csv_opts_default(&opts);
+    REQUIRE(log_csv_analyse(&src, &opts, &g_an) == LOG_OK);
+    REQUIRE(g_an.row_count == 7);
+    memset(&g_mk, 0, sizeof(g_mk));
+    g_mk.rows = 7;
+    CHECK_EQ(log_sweep_split_cells(&src, &g_an, 1, NULL, 7, &g_mk, &g_sw),
+             LOG_OK);
+    CHECK_EQ(g_mk.n_traces, 2);
+    CHECK_EQ(g_mk.row[0] & LOG_ROW_TRACE, 0u);
+    CHECK_EQ(g_mk.row[1] & LOG_ROW_TRACE, 0u);
+    CHECK_EQ(g_mk.row[2] & LOG_ROW_TRACE, (unsigned)LOG_TRACE_NONE);
+    CHECK_EQ(g_mk.row[3] & LOG_ROW_TRACE, (unsigned)LOG_TRACE_NONE);
+    CHECK_EQ(g_mk.row[4] & LOG_ROW_TRACE, 1u);
+    CHECK((g_mk.row[4] & LOG_ROW_TURN) != 0u);
+    CHECK_EQ(g_mk.row[5] & LOG_ROW_TRACE, (unsigned)LOG_TRACE_NONE);
+    CHECK_EQ(g_mk.row[6] & LOG_ROW_TRACE, 1u);
+    CHECK_EQ(g_sw.reversals, 1);
+    /* Fewer rows than the file: the walk stops at them. */
+    CHECK_EQ(log_sweep_split_cells(&src, &g_an, 1, NULL, 2, NULL, &g_sw),
+             LOG_OK);
+    CHECK_EQ(g_sw.reversals, 0);
+    /* Refused: nothing changes. */
+    g_sw.reversals = 9;
+    CHECK_EQ(log_sweep_split_cells(NULL, &g_an, 1, NULL, 7, &g_mk, &g_sw),
+             LOG_ERR_ARG);
+    CHECK_EQ(log_sweep_split_cells(&src, NULL, 1, NULL, 7, &g_mk, &g_sw),
+             LOG_ERR_ARG);
+    CHECK_EQ(log_sweep_split_cells(&src, &g_an, 1, NULL, 7, &g_mk, NULL),
+             LOG_ERR_ARG);
+    CHECK_EQ(log_sweep_split_cells(&src, &g_an, -1, NULL, 7, &g_mk, &g_sw),
+             LOG_ERR_ARG);
+    CHECK_EQ(log_sweep_split_cells(&src, &g_an, 2, NULL, 7, &g_mk, &g_sw),
+             LOG_ERR_ARG);
+    CHECK_EQ(log_sweep_split_cells(&src, &g_an, 1, NULL, 0, &g_mk, &g_sw),
+             LOG_ERR_ARG);
+    log_set_allocator(refuse_all, NULL);
+    CHECK_EQ(log_sweep_split_cells(&src, &g_an, 1, NULL, 7, &g_mk, &g_sw),
+             LOG_ERR_MEMORY);
+    log_set_allocator(NULL, NULL);
+    CHECK_EQ(g_sw.reversals, 9);
+}
+
 int main(void)
 {
     RUN(a_turn_without_a_value_starts_its_trace_afresh);
@@ -488,6 +559,7 @@ int main(void)
     RUN(no_time_no_period_and_no_markers_the_period_alone);
     RUN(reversals_past_the_kept_ones_are_counted);
     RUN(a_pulse_that_never_moves_is_one_rising_line);
+    RUN(split_cells_reads_the_pulse_cells_as_read);
     log_data_free(&g_data);
     return test_summary("log_sweep");
 }

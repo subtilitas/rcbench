@@ -238,6 +238,11 @@ bool lv_label_fits(int tx, int w)
     return tx + w + 8 <= g_line_left;
 }
 
+int lv_readout_left(void)
+{
+    return g_line_left;
+}
+
 bool lv_chip_lines(int k, int decimals, char *top, size_t nt, char *low,
                    size_t nl)
 {

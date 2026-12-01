@@ -11,6 +11,8 @@
 #include <math.h>
 #include <string.h>
 
+#include "log_numbers.h"
+
 /** @brief The trace of the rows rising. */
 #define TR_RISE 0
 /** @brief The trace of the rows falling. */
@@ -192,6 +194,61 @@ void log_sweep_split(const float *x, const float *t, int n,
     if (t != NULL) {
         period_of(kept, hi - lo, out);
     }
+}
+
+/** @brief log_sweep_split_cells()'s walk over the rows. */
+typedef struct {
+    const log_analysis_t *an;  /**< the file's analysis      */
+    int column;                /**< the pulse's column        */
+    float *x;                  /**< takes each row's pulse    */
+    int n;                     /**< the rows x holds          */
+} cells_walk_t;
+
+/**
+ * @brief One row of the walk: its pulse cell as a number, NAN for an empty
+ *        cell, one that is no number and a row too short to hold it.
+ * @param ctx    The walk.
+ * @param row    The row.
+ * @param cells  Its cells.
+ * @param n      How many.
+ * @return false past the rows the walk holds.
+ */
+static bool take_cell(void *ctx, int row, const char *const *cells, int n)
+{
+    cells_walk_t *w = (cells_walk_t *)ctx;
+    if (row >= w->n) {
+        return false;
+    }
+    double d = 0.0;
+    const char *c = (w->column < n) ? cells[w->column] : "";
+    w->x[row] = (c[0] != '\0'
+                 && log_parse_with(c, w->an->convention, &d, NULL, 0))
+                    ? (float)d : NAN;
+    return true;
+}
+
+log_err_t log_sweep_split_cells(log_source_t *src, const log_analysis_t *an,
+                                int column, const float *t, int n,
+                                log_markset_t *mk, log_sweep_t *out)
+{
+    if (src == NULL || an == NULL || out == NULL || column < 0
+        || column >= an->n_columns || n <= 0) {
+        return LOG_ERR_ARG;
+    }
+    float *x = (float *)log_mem_alloc((size_t)n * sizeof(float));
+    if (x == NULL) {
+        return LOG_ERR_MEMORY;
+    }
+    for (int i = 0; i < n; ++i) {
+        x[i] = NAN;
+    }
+    cells_walk_t w = { an, column, x, n };
+    const log_err_t err = log_csv_each_row(src, an, take_cell, &w);
+    if (err == LOG_OK) {
+        log_sweep_split(x, t, n, mk, out);
+    }
+    log_mem_free(x);
+    return err;
 }
 
 void log_link_start(log_link_t *lk)

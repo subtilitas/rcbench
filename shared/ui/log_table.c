@@ -562,6 +562,44 @@ bool lt_footer_line(char *out, size_t n)
     return true;
 }
 
+/**
+ * @brief The cut note of the files read (log_table_cut_note()).
+ * @param out  Takes it.
+ * @param n    Bytes at @p out.
+ * @return @p out; "" when every file is whole.
+ */
+static const char *cut_note(char *out, size_t n)
+{
+    out[0] = '\0';
+    for (int f = 0; f < lt.n_files; ++f) {
+        const log_fig_run_t *r = &lt.run[f];
+        if (lt.name[f][0] == '\0' || !r->cut) {
+            continue;
+        }
+        if (lt.n_files > 1) {
+            snprintf(out, n, TR(LOG_FIG_CUT_FILE), f + 1, r->rows,
+                     r->file_rows);
+        } else {
+            snprintf(out, n, TR(LOG_FIG_CUT), r->rows, r->file_rows);
+        }
+        break;
+    }
+    return out;
+}
+
+const char *log_table_cut_note(char *out, size_t n)
+{
+    if (out == NULL || n == 0u) {
+        return "";
+    }
+    out[0] = '\0';
+    if (!lt_shown()) {
+        return out;
+    }
+    build();
+    return cut_note(out, n);
+}
+
 /* ------------------------------------------------------- the drawing */
 
 void lt_render_tabs(gfx_canvas_t *c)
@@ -651,6 +689,7 @@ void lt_render(gfx_canvas_t *c)
             }
         }
     }
+    int range_w = 0;
     if (lt.fig.kind != LOG_PRESET_ATEST && lt.fig.n_files > 0) {
         if (lt.fig.matched) {
             snprintf(text, sizeof(text), TR(LOG_FIG_RANGE), (double)lt.fig.lo,
@@ -660,6 +699,15 @@ void lt_render(gfx_canvas_t *c)
         }
         gfx_text(c, LT_LABEL_X, LT_FOOT_Y, text, LV_FONT_LABEL,
                  lt.fig.matched ? UI_TEXT_DIM : UI_WARN, 1);
+        range_w = gfx_text_width(LV_FONT_LABEL, text, 1);
+    }
+    if (cut_note(text, sizeof(text))[0] != '\0') {
+        /* The rows the figures take, in the face of the table's line
+         * (LINES 1-14 OF 16) and left of it, right of the range's line. */
+        const int x0 = LT_LABEL_X + range_w + 24;
+        const int x1 = lv_readout_left() - 16;
+        gfx_text_in(c, gfx_rect_make(x0, PV_LABEL_Y, x1 - x0, 16), text,
+                    LV_FONT_FINE, UI_TEXT_DIM, 1, GFX_ALIGN_RIGHT);
     }
 }
 

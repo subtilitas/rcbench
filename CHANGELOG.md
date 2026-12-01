@@ -261,6 +261,15 @@ history is in git.
 
 ### Fixed
 
+- LOGS sorts a SERVO run's rows over its pulse into rising and falling by
+  the `pulse` cells as read, in the graph and in a comparison: a row with
+  an empty `pulse` cell is in no direction, as TABLE's figures and the log
+  viewer take it. It took the direction of the row before it.
+- LOGS names the rows a long file loses. TABLE of a file of more than
+  4,096 rows says `FIGURES FROM ROWS 1-4096 OF 4200` under the table; a
+  LIMIT RUN or RUDDER AUTO file of more than 2,048 rows, plotted by row
+  number, says `NO XY GRAPH: 2100 ROWS, AT MOST 2048` on its summary row
+  ([Logs](docs/Screens.md#logs)).
 - CHECK FOR UPDATES with RELEASES on TESTING no longer ends with
   `Unexpected response from GitHub.` and `The download is too large for
   the panel.` (UPD_REL_TOO_BIG) whenever GitHub's answer for the 10 newest
