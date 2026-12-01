@@ -172,10 +172,11 @@ static bool poll_bench(bench_state_t *bench)
              * Its heartbeat goes again after ARMING_STOP_WITHHOLD_MS
              * (300ms), the latch standing: a hardware stop button opened
              * the line, and its release must clear the IOmcu's
-             * heartbeat fault, HWSTOP on the band.
+             * heartbeat fault, HWSTOP on the band.  The run logs `STOP`
+             * for the button and `ERROR LINK` for the rest (far_stop.h).
              */
             arming_stop_from_far_end(&s_arm);
-            far_end_stop_here();
+            far_end_refused_here();
         }
     }
     return answered;
@@ -604,8 +605,9 @@ uint16_t far_end_faults_shown(void)
  *        later IOmcu is asked for its refusal count as well; an older one
  *        refuses a read past its 8 registers, so it is asked for those
  *        (link_bringup_status_count()) and its count stays 0.
+ * @return true when STATUS answered and its bitmap is taken.
  */
-static void read_status_counters(void)
+static bool read_status_counters(void)
 {
     link_msg_t st;
     if (poll_page(&s_host, LINK_PAGE_STATUS,
@@ -623,13 +625,15 @@ static void read_status_counters(void)
             bench_error_stop(LOG_SITE_WATCHDOG);
         }
         sense_link_alerts();
+        return true;
     }
+    return false;
 }
 
 /** @brief STATUS and the counters read now (panel.h). */
-void far_end_status_now(void)
+bool far_end_status_now(void)
 {
-    read_status_counters();
+    return read_status_counters();
 }
 
 /*
