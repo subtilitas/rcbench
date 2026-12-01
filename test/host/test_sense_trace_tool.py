@@ -54,10 +54,14 @@ Regenerate the fixtures after a change that moves them:
 from __future__ import annotations
 
 import argparse
+import contextlib
+import functools
 import importlib.util
+import io
 import pathlib
 import subprocess
 import sys
+import traceback
 
 REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 TOOL = REPO / "tools" / "sense_trace.py"
@@ -78,10 +82,35 @@ def check(cond: bool, what: str) -> None:
 
 
 def tool(*args: str) -> subprocess.CompletedProcess:
-    """Run tools/sense_trace.py with the replay program and @p args."""
-    return subprocess.run(
-        [sys.executable, str(TOOL), "--replay", str(ARGS.replay), *args],
-        capture_output=True, text=True)
+    """Run tools/sense_trace.py with the replay program and @p args.
+
+    In this process: its main() with sys.argv set, stdout and stderr
+    caught, and the exit status as a process of its own has it.  A start
+    of the script as a process costs about 90ms; without_loaded_channel_
+    the_report_is_the_one_of_record and a_replay_that_answers_fewer_moves_
+    than_sent_is_exit_2 start it as one.
+    """
+    argv = [str(TOOL), "--replay", str(ARGS.replay), *args]
+    out, err = io.StringIO(), io.StringIO()
+    saved = sys.argv
+    sys.argv = argv
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                code = sense_trace.main()
+            except SystemExit as end:
+                if end.code is None or isinstance(end.code, int):
+                    code = end.code or 0
+                else:
+                    print(end.code, file=sys.stderr)
+                    code = 1
+            except Exception:  # noqa: BLE001 - a crash is exit 1, as a process
+                traceback.print_exc()
+                code = 1
+    finally:
+        sys.argv = saved
+    return subprocess.CompletedProcess(argv, code, out.getvalue(),
+                                       err.getvalue())
 
 
 def work(name: str, text: str | None = None) -> pathlib.Path:
@@ -2435,6 +2464,23 @@ def every_type_log() -> str:
                       "rcbench-iomcu: after"]) + "\n"
 
 
+@contextlib.contextmanager
+def lines_read_once():
+    """sense_trace.read_line with each line's answer kept, inside the block.
+
+    read_line answers from the line alone, with a tuple of strings and
+    numbers, so a kept answer is the answer.  The cases that read a log
+    once for each byte of a line read the same lines again and again: the
+    fixture's 9849 lines 512 times.
+    """
+    plain = sense_trace.read_line
+    sense_trace.read_line = functools.lru_cache(maxsize=None)(plain)
+    try:
+        yield
+    finally:
+        sense_trace.read_line = plain
+
+
 def last_number_cut(whole: str, cut: str) -> bool:
     """Whether @p cut is @p whole with digits taken off its last number.
 
@@ -2449,6 +2495,12 @@ def last_number_cut(whole: str, cut: str) -> bool:
 
 def a_line_cut_at_any_byte_is_damage_or_changes_nothing() -> None:
     """A line cut at any byte is damage or changes nothing."""
+    with lines_read_once():
+        line_cuts_in_every_type_log()
+
+
+def line_cuts_in_every_type_log() -> None:
+    """The body of a_line_cut_at_any_byte_is_damage_or_changes_nothing."""
     text = every_type_log()
     damaged, whole = judged(text)
     check(not damaged, "the log is whole")
@@ -2507,6 +2559,12 @@ UNSEEN_CUTS = 545
 
 def a_fixture_line_cut_at_any_byte_is_no_other_line() -> None:
     """A fixture line cut at any byte is no other line."""
+    with lines_read_once():
+        line_cuts_in_the_fixture()
+
+
+def line_cuts_in_the_fixture() -> None:
+    """The body of a_fixture_line_cut_at_any_byte_is_no_other_line."""
     # Every line of the fixture at every length: no whole line, or the
     # line with digits off its last number.  Never a line of another
     # type, and never one with another field changed.

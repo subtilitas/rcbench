@@ -10,7 +10,7 @@ import { t } from '../src/i18n.ts';
 import { optionsOf } from '../src/names.ts';
 import { listCsv, listText, partsList, searchUrl } from '../src/view/buy.ts';
 import type { View } from '../src/view/chooser.ts';
-import { watchErrors as watch } from './lib/watch.ts';
+import { expectLoaded, watchErrors as watch } from './lib/watch.ts';
 
 const SIZES = [{ width: 360, height: 800 }, { width: 1280, height: 800 }];
 
@@ -76,7 +76,7 @@ for (const size of SIZES) {
       expect(search!.x - (maker!.x + maker!.width)).toBeLessThanOrEqual(24);
       await page.locator('#buy').scrollIntoViewIfNeeded();
       await page.locator('#b-copy-csv').hover();
-      await page.waitForLoadState('networkidle');
+      await expectLoaded(page);
       expect(google).toEqual([]);
       expect(seen).toEqual({ foreign: [], errors: [] });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -195,7 +195,7 @@ for (const size of SIZES) {
       await page.locator('#have [data-h="panel.p47b"]').click();
       await expect(page.locator('#have')).toHaveCount(0);
       await expect.poll(() => hashOf(page)).toBe('#v=1&f=escpow');
-      await page.waitForLoadState('networkidle');
+      await expectLoaded(page);
       expect(google).toEqual([]);
       expect(seen).toEqual({ foreign: [], errors: [] });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

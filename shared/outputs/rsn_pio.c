@@ -12,6 +12,20 @@
 /** @brief The two blocks outputs and lines share. */
 #define SLOT_BLOCKS ((uint8_t)((1u << 1) | (1u << 2)))
 
+/**
+ * @brief The bit of a block, 0 for none.
+ *
+ * @param b The block, RSN_PIO_NONE for none.
+ * @return  1 << b for 0 to 2; 0 otherwise.
+ */
+static uint8_t block_bit(unsigned b)
+{
+    if (b >= RSN_PIO_BLOCKS) {
+        return 0u;
+    }
+    return (uint8_t)(1u << b);
+}
+
 void rsn_pio_init(rsn_pio_t *p)
 {
     if (p == NULL) {
@@ -58,8 +72,7 @@ uint8_t rsn_pio_blocks(const rsn_pio_t *p, rsn_pio_use_t use,
     uint8_t m  = 0u;
     if (p != NULL) {
         const uint8_t held = rsn_pio_output_blocks(p);
-        const uint8_t line = (p->line < RSN_PIO_BLOCKS)
-                                 ? (uint8_t)(1u << p->line) : 0u;
+        const uint8_t line = block_bit(p->line);
         const uint8_t free_of = (uint8_t)(SLOT_BLOCKS & ~held);
         switch (use) {
         case RSN_PIO_FIXED:
@@ -83,7 +96,7 @@ uint8_t rsn_pio_blocks(const rsn_pio_t *p, rsn_pio_use_t use,
             } else if ((free_of & (1u << 2)) != 0u) {
                 at = 2u;
             }
-            m = (at != RSN_PIO_NONE) ? (uint8_t)(1u << at) : 0u;
+            m = block_bit(at);
             break;
         case RSN_PIO_LINE_PRE:
             if (line != 0u || free_of == 0u) {

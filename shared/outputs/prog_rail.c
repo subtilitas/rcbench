@@ -22,8 +22,10 @@
  */
 static uint16_t bit_of(int k)
 {
-    return (k >= 0 && k < (int)LINK_PW_PORTS) ? (uint16_t)(1u << (unsigned)k)
-                                              : 0u;
+    if (k < 0 || k >= (int)LINK_PW_PORTS) {
+        return 0u;
+    }
+    return (uint16_t)(1u << (unsigned)k);
 }
 
 void prog_rail_init(prog_rail_t *r)
