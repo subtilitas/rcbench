@@ -451,12 +451,15 @@ static int find_columns(lc_slot_t *sl, int *cols)
 
 /**
  * @brief Over a SERVO run's pulse, split a compared file's rows into the
- *        rising and the falling trace with their turns, as the reference's
- *        (log_sweep_split()).
- * @param sl  The slot, its data built.
- * @param mk  Its traces, read; takes the split.
+ *        rising and the falling trace with their turns, as the reference's:
+ *        from its pulse cells as read (log_sweep_split_cells()), so a row
+ *        with an empty pulse cell is in no trace.  When the cells cannot be
+ *        read again, the split comes from the series.
+ * @param src  The file, open.
+ * @param sl   The slot, its data built.
+ * @param mk   Its traces, read; takes the split.
  */
-static void sweep(const lc_slot_t *sl, log_markset_t *mk)
+static void sweep(log_source_t *src, const lc_slot_t *sl, log_markset_t *mk)
 {
     if (s.preset != LOG_PRESET_SERVO_PULSE) {
         return;
@@ -464,8 +467,12 @@ static void sweep(const lc_slot_t *sl, log_markset_t *mk)
     for (int k = 0; k < sl->data.n_fields; ++k) {
         if (strcmp(sl->data.field[k].name, "pulse") == 0) {
             log_sweep_t sw;
-            log_sweep_split(sl->data.value[k], NULL, sl->data.count, mk,
-                            &sw);
+            if (log_sweep_split_cells(src, &g_an, sl->data.field[k].column,
+                                      NULL, sl->data.count, mk, &sw)
+                != LOG_OK) {
+                log_sweep_split(sl->data.value[k], NULL, sl->data.count, mk,
+                                &sw);
+            }
             return;
         }
     }
@@ -493,7 +500,7 @@ static ui_text_id_t read_traces(log_source_t *src, lc_slot_t *sl)
     if (sl->row == NULL) {
         return TX_LOG_CMP_NO_MEMORY;
     }
-    sweep(sl, &g_mk);
+    sweep(src, sl, &g_mk);
     memcpy(sl->row, g_mk.row, (size_t)g_mk.rows);
     memcpy(sl->trace, g_mk.trace, sizeof(sl->trace));
     return (ui_text_id_t)0;
@@ -758,6 +765,11 @@ gfx_color_t log_compare_color(int f)
 bool log_compare_pattern_on(int f, int x)
 {
     return lc_pattern_on(f, x);
+}
+
+unsigned log_compare_row_bits(int f, int i)
+{
+    return lc_row_bits(f, i);
 }
 
 float log_compare_value_at_cursor(int f)

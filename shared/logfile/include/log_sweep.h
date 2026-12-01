@@ -82,6 +82,27 @@ typedef struct {
 void log_sweep_split(const float *x, const float *t, int n,
                      log_markset_t *mk, log_sweep_t *out);
 
+/**
+ * @brief Split a run read from its file, by log_sweep_split()'s rules,
+ *        from its pulse cells as read: a row whose cell is empty or no
+ *        number is in no trace.  A build (log_csv_build()) gives such a
+ *        row the value before it, which would put it in that row's trace.
+ * @param src     The file, open.
+ * @param an      Its analysis.
+ * @param column  The pulse's column in @p an.
+ * @param t       Per row, its time in s; NULL for no period.
+ * @param n       The rows, as the build holds them.
+ * @param mk      As log_sweep_split()'s.
+ * @param out     As log_sweep_split()'s.
+ * @return LOG_OK; LOG_ERR_ARG for a NULL argument, a column outside
+ *         @p an or @p n below 1, LOG_ERR_MEMORY when the @p n floats
+ *         cannot be had, else log_csv_each_row()'s error.  On an error
+ *         @p mk and @p out are left as they are.
+ */
+log_err_t log_sweep_split_cells(log_source_t *src, const log_analysis_t *an,
+                                int column, const float *t, int n,
+                                log_markset_t *mk, log_sweep_t *out);
+
 /** @brief Where each trace's line stands while a series is drawn row by
  *         row (log_link_step()). */
 typedef struct {

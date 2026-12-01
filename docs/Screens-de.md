@@ -4084,6 +4084,8 @@ Importansicht:
 ![TABELLE eines LIMIT RUN: die Bedingungen und die Kennzahlen](img/de/logs-compare-table-limit.png)
 ![TABELLE eines AUTOMATIC TEST: eine Überschrift und die Kennzahlen je Schritt](img/de/logs-compare-table-atest.png)
 ![TABELLE eines SERVO-Laufs: die Kennzahlen des Sweeps über dem gemeinsamen Bereich](img/de/logs-compare-table-servo.png)
+![TABELLE eines SERVO-Laufs von 4.200 Zeilen: seine Kennzahlen aus den Zeilen 1-4096](img/de/logs-table-cut.png)
+![Ein LIMIT RUN von 2.100 Zeilen nach Zeilennummer: keine XY-Grafik über 2.048 Zeilen](img/de/logs-limit-cut.png)
 ![MEHR auf der Grafik: SPALTEN](img/de/logs-plot-more.png)
 ![Die Importansicht, über MEHR > SPALTEN erreicht](img/de/logs-import.png)
 
@@ -4185,7 +4187,8 @@ Zeilen über dem Puls (bei RUDDER AUTO auf SCHRITTE über dem Schritt), nicht
 über der Zeilennummer. Die Grafik zeigt die ganze Datei mit bis zu 2.048
 Zeilen; eine längere Datei und eine ohne Pulsspalte (RUDDER AUTO der
 Firmware 0.23.17) zeichnet LOGS wie eine Datei keiner Art nach
-Zeilennummer.
+Zeilennummer. Die Zeile der Übersicht einer längeren Datei sagt es rechts:
+`KEINE XY-GRAFIK: 2100 ZEILEN, HÖCHSTENS 2048`.
 Eine Prüfstandsdatei der Firmware 0.21.0 nennt weder `throttle` noch `pulse`:
 `ESCnnn.CSV` öffnet als MOTOR-Lauf, `BENCHnnn.CSV` und `SERVOnnn.CSV` als
 SERVO-Lauf, und dieselbe Kopfzeile unter jedem anderen Namen als
@@ -4418,7 +4421,10 @@ TABELLE ersetzt Chips und Grafik durch die Kennzahlen des Laufs
   `KEIN PULSBEREICH, DEN ALLE DATEIEN ABDECKEN` in der Warnfarbe.
 - Die Tabelle liest die Dateien neu, wenn sie nach einem Wechsel der
   Dateien zuerst erscheint: höchstens 4096 Zeilen je Datei. Eine längere
-  Datei liefert die Kennzahlen ihrer ersten 4096 Zeilen.
+  Datei liefert die Kennzahlen ihrer ersten 4096 Zeilen, und die Zeile
+  unter der Tabelle sagt es rechts: `KENNZAHLEN AUS ZEILEN 1-4096 VON
+  4200`; in einem Vergleich nennt sie die erste solche Datei (`DATEI 2:
+  KENNZAHLEN AUS ZEILEN 1-4096 VON 4200`).
 
 | Kennzahl | Art | Bestimmung |
 | --- | --- | --- |

@@ -74,6 +74,17 @@ const char *log_table_label(int line, char *out, size_t n);
  */
 const char *log_table_cell(int line, int f, char *out, size_t n);
 
+/**
+ * @brief The note under the table on a file longer than the LOG_FIG_ROWS
+ *        (4096) rows its figures take: "FIGURES FROM ROWS 1-4096 OF 5000",
+ *        in a comparison with the first such file's number.
+ * @param out  Takes the note.
+ * @param n    Bytes at @p out.
+ * @return @p out; "" while TABLE is not shown and when every file is
+ *         whole.
+ */
+const char *log_table_cut_note(char *out, size_t n);
+
 #ifdef __cplusplus
 }
 #endif

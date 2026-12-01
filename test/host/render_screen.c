@@ -302,8 +302,11 @@ static void make_log_csv(void)
  * from 1000 to 2000us and back every 8s on the PD mini at 6.00V, the
  * encoder's angle a step behind the pulse, rows every 53ms for 31.8s: 7
  * reversals, so the summary shows the period. */
-static char g_servo_csv[65536];
+static char g_servo_csv[512 * 1024];
 static size_t g_servo_len;
+/* The run's rows: 600, 31.8s; logs-table-cut's 4,200, past TABLE's 4,096
+ * (LOG_FIG_ROWS). */
+static int g_servo_rows = 600;
 
 static int servo_csv_write(void *ctx, const void *data, size_t len)
 {
@@ -331,7 +334,7 @@ static void make_servo_csv(void)
     bench_totals_t t;
     bench_totals_reset(&t);
     float angle = 0.0f;
-    for (int i = 0; i < 600; ++i) {
+    for (int i = 0; i < g_servo_rows; ++i) {
         const float ts = 0.036f + 0.053f * (float)i;
         const float ph = fmodf(ts, 8.0f) / 8.0f;
         const float tri = (ph < 0.5f) ? ph * 2.0f : (1.0f - ph) * 2.0f;
@@ -361,6 +364,11 @@ static void make_servo_csv(void)
  * overset (search 2) and the low side in the last check (search 3); the
  * free current about 0.17A, the angle 0.045° a us. */
 static char g_limit_csv[24576];
+/* logs-limit-cut's LIMIT RUN: 2,100 rows, past the XY graph's 2,048
+ * (LOG_MARKS_ROWS), the low side searched from 1500us down in 1us steps,
+ * again after each 500. */
+static char g_limit_long[160 * 1024];
+static bool g_limit_cut;
 static char g_ruddr_csv[16384];
 static bool g_graph_card;
 /* The comparison's views (logs-compare-limit, logs-compare-pick,
@@ -469,6 +477,21 @@ static void make_time_csvs(void)
 
 static void make_graph_csvs(void)
 {
+    if (g_limit_cut) {
+        size_t n = (size_t)snprintf(g_limit_long, sizeof(g_limit_long),
+                                    "%s\n",
+                                    "row;search;side;pulse (us);current (A);"
+                                    "voltage (V);angle (deg);state;free (A);"
+                                    "threshold (A);end point (us);info");
+        for (int i = 0; i < 2100 && n < sizeof(g_limit_long); ++i) {
+            const int us = 1500 - (i % 500);
+            n += (size_t)snprintf(g_limit_long + n, sizeof(g_limit_long) - n,
+                                  "%d;1;LOW;%d;%.3f;6.00;%.2f;FREE;0.170;"
+                                  "0.400;;\n", i + 1, us,
+                                  0.170 + 0.0004 * (i % 500),
+                                  (us - 1500) * 0.045);
+        }
+    }
     size_t at = (size_t)snprintf(g_limit_csv, sizeof(g_limit_csv), "%s\n",
                                  "row;search;side;pulse (us);current (A);"
                                  "voltage (V);angle (deg);state;free (A);"
@@ -736,7 +759,8 @@ static bool fake_open(const char *name, log_source_t *src, void *ctx)
         return true;
     }
     if (g_graph_card && strncmp(name, "LIMIT", 5) == 0) {
-        log_source_memory(src, &g_csv_ctx, g_limit_csv, strlen(g_limit_csv));
+        const char *text = g_limit_cut ? g_limit_long : g_limit_csv;
+        log_source_memory(src, &g_csv_ctx, text, strlen(text));
         return true;
     }
     if (g_graph_card && strncmp(name, "RUDDR", 5) == 0) {
@@ -5505,6 +5529,9 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
          * in panel coordinates; the router removes the band before the
          * screen sees them. */
         make_log_csv();
+        /* logs-table-cut: the SERVO run past TABLE's rows. */
+        const bool table_cut = strcmp(view, "logs-table-cut") == 0;
+        g_servo_rows = table_cut ? 4200 : 600;
         make_servo_csv();
         /* logs-nocard: a lister that finds no volume; logs-nofat: and a
          * card in the slot that holds no FAT volume. */
@@ -5537,9 +5564,13 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
          * TEST and a SERVO run, then TABLE. */
         const bool table_limit = strcmp(view, "logs-compare-table-limit") == 0;
         const bool table_atest = strcmp(view, "logs-compare-table-atest") == 0;
-        const bool table_servo = strcmp(view, "logs-compare-table-servo") == 0;
+        const bool table_servo = strcmp(view, "logs-compare-table-servo") == 0
+                                 || table_cut;
+        /* logs-limit-cut: the LIMIT RUN past the XY graph's rows, plotted
+         * by row number. */
+        g_limit_cut = strcmp(view, "logs-limit-cut") == 0;
         const bool limit_graph = strcmp(view, "logs-limit-graph") == 0
-                                 || table_limit
+                                 || table_limit || g_limit_cut
                                  || strcmp(view, "logs-limit-cursors") == 0;
         const bool ruddr_graph = strncmp(view, "logs-ruddr-", 11) == 0;
         g_graph_card = limit_graph || ruddr_graph;

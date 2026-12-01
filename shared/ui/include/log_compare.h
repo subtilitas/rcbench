@@ -129,6 +129,15 @@ gfx_color_t log_compare_color(int f);
 bool log_compare_pattern_on(int f, int x);
 
 /**
+ * @brief Row @p i's trace and turn in file @p f (log_markset_t.row).
+ * @param f  The slot.
+ * @param i  The row.
+ * @return the bits; 0 (trace 0) on a time graph and for a file or a row
+ *         the comparison does not hold.
+ */
+unsigned log_compare_row_bits(int f, int i);
+
+/**
  * @brief File @p f's value of the quantity at the cursor: the reference's
  *        at its row, another file's at its row nearest the cursor's x.
  * @param f  The slot.

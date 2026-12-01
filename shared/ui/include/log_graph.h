@@ -121,6 +121,16 @@ unsigned log_graph_strip_at(int k, int x);
  */
 bool log_graph_cursor_line(char *out, size_t n);
 
+/**
+ * @brief The plot's note on a LIMIT RUN or RUDDER AUTO file of more than
+ *        LOG_MARKS_ROWS (2048) rows, which the XY graph does not take: "NO
+ *        XY GRAPH: 5000 ROWS, AT MOST 2048".
+ * @param out  Takes the note.
+ * @param n    Bytes at @p out.
+ * @return true when the open file is such a file and the note is written.
+ */
+bool log_graph_cut_note(char *out, size_t n);
+
 #ifdef __cplusplus
 }
 #endif

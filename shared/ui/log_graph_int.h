@@ -520,6 +520,12 @@ void lv_readout_prepare(void);
 bool lv_label_fits(int tx, int w);
 
 /**
+ * @brief The left end of the line lv_readout_prepare() took.
+ * @return its x, px; the plot's right edge for an empty line.
+ */
+int lv_readout_left(void);
+
+/**
  * @brief Draw the line lv_readout_prepare() took, right-aligned in the
  *        label row.
  * @param c  The canvas.

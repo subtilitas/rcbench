@@ -665,7 +665,8 @@ TEST_CASE(the_table_refuses_mixed_kinds_and_bad_counts)
 }
 
 /* A file past LOG_FIG_ROWS: the first LOG_FIG_ROWS rows are taken and cut
- * is set; one of exactly LOG_FIG_ROWS is whole. */
+ * is set; one of exactly LOG_FIG_ROWS is whole.  file_rows counts the
+ * file's rows either way. */
 TEST_CASE(a_file_past_the_row_ceiling_is_cut_at_it)
 {
     static char text[LOG_FIG_ROWS * 24 + 128];
@@ -679,6 +680,7 @@ TEST_CASE(a_file_past_the_row_ceiling_is_cut_at_it)
         REQUIRE(load_text(0, text, LOG_PRESET_SERVO) == LOG_OK);
         CHECK_EQ(g_f[0].run.rows, LOG_FIG_ROWS);
         CHECK_EQ(g_f[0].run.cut, extra == 1);
+        CHECK_EQ(g_f[0].run.file_rows, LOG_FIG_ROWS + extra);
     }
 }
 

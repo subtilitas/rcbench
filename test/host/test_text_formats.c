@@ -89,6 +89,11 @@ static const format_args_t k_args[] = {
     { TX_LOG_TOO_BIG,       { "ATEST001.CSV" } },
     { TX_LOG_CANNOT_DELETE, { "ATEST001.CSV" } },
     { TX_LOG_DELETED,       { "ATEST001.CSV" } },
+    /* LOGS' notes on a file past a limit: a file of up to 9,999,999 rows,
+     * TABLE's 4096 and the XY graph's 2048, a comparison's file 4. */
+    { TX_LOG_FIG_CUT,       { "4096", "9999999" } },
+    { TX_LOG_FIG_CUT_FILE,  { "4", "4096", "9999999" } },
+    { TX_LOG_XY_CUT,        { "9999999", "2048" } },
     /* The plot's header line of a log without a time column: its name. */
     { TX_LOG_SUMMARY_ROWS,  { "RUDDR001.CSV" } },
     /* RUDDER AUTO: an error of "%+.2f°" at its widest; the longest phase
