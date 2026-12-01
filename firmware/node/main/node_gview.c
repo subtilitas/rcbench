@@ -70,7 +70,7 @@ static int64_t clamp64(int64_t v, int64_t lo, int64_t hi)
     return v < lo ? lo : v > hi ? hi : v;
 }
 
-void ngv_fill(ngv_model_t *m, const ng_t *g, const ina228_cal_t *cal)
+void ngv_fill(ngv_model_t *m, const ng_t *g)
 {
     if (m == NULL || g == NULL) {
         return;
@@ -80,7 +80,7 @@ void ngv_fill(ngv_model_t *m, const ng_t *g, const ina228_cal_t *cal)
     m->peak = ng_peak(g, NGV_COLS, &m->peak_ma, &m->peak_col);
     m->clock_ds = ng_clock_ds(g);
     m->cells = ng_cells(g);
-    m->totals = ng_totals(g, cal, &m->mwh, &m->mah);
+    m->totals = ng_totals(g, &m->mwh, &m->mah);
 }
 
 size_t ngv_fmt_card(int q, int32_t v, char *buf, size_t n)
@@ -140,10 +140,11 @@ gfx_color_t ngv_heat(int32_t mdeg)
         if (mdeg <= k_heat[k].mdeg) {
             const int64_t span = k_heat[k].mdeg - k_heat[k - 1].mdeg;
             const int64_t u = mdeg - k_heat[k - 1].mdeg;
-            /* Truncated, as the mock-up's int(). */
-            const int r = (int)(k_heat[k - 1].r + (k_heat[k].r - k_heat[k - 1].r) * u / span);
-            const int g = (int)(k_heat[k - 1].g + (k_heat[k].g - k_heat[k - 1].g) * u / span);
-            const int b = (int)(k_heat[k - 1].b + (k_heat[k].b - k_heat[k - 1].b) * u / span);
+            /* The whole value truncated, as the mock-up's int(): every
+             * channel is 0 or more, so the division rounds down. */
+            const int r = (int)((k_heat[k - 1].r * span + (k_heat[k].r - k_heat[k - 1].r) * u) / span);
+            const int g = (int)((k_heat[k - 1].g * span + (k_heat[k].g - k_heat[k - 1].g) * u) / span);
+            const int b = (int)((k_heat[k - 1].b * span + (k_heat[k].b - k_heat[k - 1].b) * u) / span);
             return GFX_RGB(r, g, b);
         }
     }

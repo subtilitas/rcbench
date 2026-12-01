@@ -39,13 +39,16 @@
  * PEAK (decision D5): the highest i_max of the windows on the graph since
  * the reset, and its column.
  *
- * Totals.  ng_acc() takes the INA228's CHARGE and ENERGY every 500ms.  From
- * the first of the run's NG_RUN_WINS windows on, each packet adds its
- * difference to the one before (rcnode_charge_delta(),
- * rcnode_energy_delta(): the 40-bit wraps); a debounce that breaks drops
- * what it added.  A restart of the accumulators (rcnode_acc_restarted(): a
- * new epoch, or a fall in ENERGY) adds the new count from 0.  ng_totals()
- * turns the sums into mWh and mAh with the INA228's calibration.
+ * Totals.  ng_acc() takes the INA228's CHARGE and ENERGY every 500ms with
+ * the calibration they were counted under.  From the first of the run's
+ * NG_RUN_WINS windows on, each packet adds its difference to the one
+ * before (rcnode_charge_delta(), rcnode_energy_delta(): the 40-bit wraps),
+ * converted at once to µC and mJ with that calibration; a debounce that
+ * breaks drops what it added.  A restart of the accumulators
+ * (rcnode_acc_restarted(): a new epoch, or a fall in ENERGY) adds the new
+ * count from 0.  A shunt changed in a run sets the part up again, a new
+ * epoch: the totals counted before keep their units, the new counts take
+ * the new calibration.  Each packet's conversion rounds to 1µC and 1mJ.
  *
  * Reset (the 2s hold, decision D6): the PEAK, the highest i_max, the run,
  * its clock, peak power and totals start again.  The windows on the graph
@@ -132,8 +135,8 @@ typedef struct {
     int32_t  p_peak;         /**< W, the run's highest power */
     rcnode_pwr_acc_t acc;    /**< the last accumulators */
     bool     have_acc;       /**< acc holds */
-    int64_t  q_steps;        /**< CHARGE steps since the run's start */
-    uint64_t e_steps;        /**< ENERGY steps since the run's start */
+    int64_t  q_uc;           /**< the run's charge, µC */
+    int64_t  e_mj;           /**< the run's energy, mJ */
 } ng_t;
 
 /**
@@ -152,11 +155,13 @@ void ng_window(ng_t *g, const rcnode_pwr_win_t *w);
 /**
  * @brief Take one accumulator packet (every 500ms).  Packets before the run
  *        only set the start; from the run on each adds its difference.
- * @param g The model; NULL does nothing.
- * @param a The packet; NULL does nothing.  A packet without both
- *          RCNODE_AF_CHARGE_OK and RCNODE_AF_ENERGY_OK is not taken.
+ * @param g   The model; NULL does nothing.
+ * @param a   The packet; NULL does nothing.  A packet without both
+ *            RCNODE_AF_CHARGE_OK and RCNODE_AF_ENERGY_OK is not taken.
+ * @param cal The calibration the packet's counts were made under; NULL
+ *            does nothing.
  */
-void ng_acc(ng_t *g, const rcnode_pwr_acc_t *a);
+void ng_acc(ng_t *g, const rcnode_pwr_acc_t *a, const ina228_cal_t *cal);
 
 /**
  * @brief Reset: the PEAK, the highest current, the run, its clock, its
@@ -238,13 +243,11 @@ int32_t ng_peak_w(const ng_t *g);
 /**
  * @brief The run's energy and charge since its start.
  * @param g   The model.
- * @param cal The INA228's calibration; NULL gives 0 and 0.
  * @param mwh Receives the energy, mWh; NULL is allowed.
  * @param mah Receives the charge, mAh, signed; NULL is allowed.
  * @return true with a run and accumulators since its start.
  */
-bool ng_totals(const ng_t *g, const ina228_cal_t *cal, int64_t *mwh,
-               int64_t *mah);
+bool ng_totals(const ng_t *g, int64_t *mwh, int64_t *mah);
 
 #ifdef __cplusplus
 }

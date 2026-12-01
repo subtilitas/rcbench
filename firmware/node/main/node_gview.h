@@ -42,7 +42,6 @@
 #include <stdint.h>
 
 #include "gfx.h"
-#include "ina228.h"
 #include "node_graph.h"
 #include "node_view.h"
 #include "rcnode.h"
@@ -150,11 +149,10 @@ typedef struct {
 /**
  * @brief Fill the model's graph parts from the graph model: the columns,
  *        the axes, the PEAK, the clock, the cells and the totals.
- * @param m   The model; NULL does nothing.
- * @param g   The graph model; NULL does nothing.
- * @param cal The INA228's calibration for Wh and Ah; NULL gives none.
+ * @param m The model; NULL does nothing.
+ * @param g The graph model; NULL does nothing.
  */
-void ngv_fill(ngv_model_t *m, const ng_t *g, const ina228_cal_t *cal);
+void ngv_fill(ngv_model_t *m, const ng_t *g);
 
 /**
  * @brief A card's value as the screen writes it, without its unit:

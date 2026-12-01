@@ -207,14 +207,14 @@ static int graph_scene(const char *scene, uint8_t lang, bool linked)
         if (k % 25 == 24) {
             acc.charge = (uint64_t)(q_uc / 625.0);
             acc.energy = (uint64_t)(e_mj / 32.0);
-            ng_acc(&s_graph, &acc);
+            ng_acc(&s_graph, &acc, &cal);
         }
     }
     memset(&s_gm, 0, sizeof s_gm);
     s_gm.lang = lang;
     s_gm.linked = linked;
     nv_stats_frame(&st, &s_gm.f);
-    ngv_fill(&s_gm, &s_graph, &cal);
+    ngv_fill(&s_gm, &s_graph);
     if (strcmp(scene, "graph-temps") == 0) {
         /* Readings across the tiles' colour stops, one sensor lost. */
         static const int32_t k_mdeg[NGV_TILES] = { 24000, 25500, 31000, 36000,
