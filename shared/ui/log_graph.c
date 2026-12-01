@@ -11,10 +11,12 @@
 #include <string.h>
 
 #include "log_fields.h"
+#include "log_compare.h"
 #include "log_graph.h"
 #include "log_preset.h"
 #include "ui_text.h"
 
+#include "log_compare_int.h"
 #include "log_graph_int.h"
 #include "log_table_int.h"
 
@@ -353,6 +355,12 @@ bool lg_summary(char *out, size_t n)
     if (!lg_on()) {
         return false;
     }
+    if (lc_shown()) {
+        /* The reference, the files compared and the kind. */
+        snprintf(out, n, TR(LOG_CMP_SUMMARY), s.name, log_compare_files(),
+                 kind_text());
+        return true;
+    }
     if ((lg.time && lg.has_time)
         || (s.preset == LOG_PRESET_SERVO_PULSE
             && s.data.time_name[0] != '\0')) {
@@ -386,23 +394,36 @@ bool lg_summary(char *out, size_t n)
  */
 static bool axis_offered(void)
 {
-    return lg_on() && servo_run()
+    return lg_on() && !lc_shown() && servo_run()
            && log_fields_find(&s.an, "pulse", true) >= 0
            && s.an.row_count <= LOG_MARKS_ROWS;
 }
 
 int lg_more_rows(void)
 {
-    return axis_offered() ? 3 : 1;
+    return 1 + (axis_offered() ? 2 : 0) + (lg_on() ? 1 : 0);
+}
+
+/**
+ * @brief MORE's row of COMPARE: the top row on the graph.
+ * @return its row, -1 off the graph.
+ */
+static int compare_row(void)
+{
+    return lg_on() ? lg_more_rows() - 1 : -1;
 }
 
 const char *lg_more_text(int i, bool *chosen)
 {
     const bool pulse = s.preset == LOG_PRESET_SERVO_PULSE;
+    const bool axis = axis_offered() && i >= 1 && i <= 2;
     if (chosen != NULL) {
-        *chosen = (i == 1) ? pulse : (i == 2) && !pulse;
+        *chosen = axis && ((i == 1) ? pulse : !pulse);
     }
-    if (i < 1 || i >= lg_more_rows()) {
+    if (i == compare_row()) {
+        return TR(LOG_COMPARE);
+    }
+    if (!axis) {
         return "";
     }
     return (i == 1) ? TR(LOG_X_PULSE) : TR(LOG_X_TIME);
@@ -410,7 +431,11 @@ const char *lg_more_text(int i, bool *chosen)
 
 void lg_more_pick(int i)
 {
-    if (i < 1 || i >= lg_more_rows()) {
+    if (i == compare_row()) {
+        lc_open_panel();
+        return;
+    }
+    if (!axis_offered() || i < 1 || i > 2) {
         return;
     }
     const log_preset_id_t id = (i == 1) ? LOG_PRESET_SERVO_PULSE

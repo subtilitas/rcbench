@@ -181,7 +181,7 @@ Die Kopfzeile nennt Datei, Zeilenzahl, Dauer und Abtastrate. Jede Spalte hat ein
 - A|B setzt einen zweiten Cursor B auf die Zeile des Cursors; Finger, `<`, `>`, Drehknopf und Dial bewegen dann B. Jedes weitere Tippen gibt sie dem anderen Cursor; ein Balken unter A oder B auf der Taste zeigt, welchem. Mit zwei Cursorn lautet die Zeile unter der Grafik `A 15.950s  |  B 14.450s  |  B-A -1.500s`, und jeder Chip zeigt MIN, MAX und MITTEL seiner Reihe über die Zeilen von A bis B. Eine vergrößerte Ansicht ergibt dieselben Werte wie der ganze Lauf.
 - Ist Ein Finger schiebt unter SETUP, PANEL eingeschaltet, verschiebt ein Finger eine vergrößerte Ansicht seitwärts, sobald er sich mehr als 10px bewegt.
 - ZURÜCK führt zur Dateiliste, oder zur Importansicht, wenn deren GRAFIK die Grafik geöffnet hat.
-- MEHR öffnet eine Liste mit SPALTEN, das zur Importansicht führt, um andere Spalten zu wählen. Auf einem SERVO-Lauf kommen X-ACHSE: ZEIT und X-ACHSE: PULS darüber hinzu ([ein SERVO-Lauf über seinem Puls](#ein-servo-lauf-über-seinem-puls)). Ein Druck neben die Liste schließt sie.
+- MEHR öffnet eine Liste mit SPALTEN, das zur Importansicht führt, um andere Spalten zu wählen. Auf einem SERVO-Lauf kommen X-ACHSE: ZEIT und X-ACHSE: PULS darüber hinzu ([ein SERVO-Lauf über seinem Puls](#ein-servo-lauf-über-seinem-puls)). Auf der Grafik eines Laufs steht VERGLEICH ganz oben. Ein Druck neben die Liste schließt sie.
 
 ![Zwei Cursor auf einem vergrößerten MOTOR-Lauf](view:logs-plot-cursors)
 
@@ -258,11 +258,39 @@ Die Datei eines RUDDER AUTO hat zwei Bilder auf den Reitern SUCHE und SCHRITTE. 
 
 SCHRITTE zeichnet jede Messung und ihr Ziel über dem Schritt, eine Linie je Seite, und die 3 Prüfmessungen als Punkte. Eine Messung außerhalb der Toleranz erscheint in der Warnfarbe; ein Strich am Fuß der Grafik markiert jede Messung nach einem Schreiben.
 
+## Bis zu 4 Dateien vergleichen
+
+![Vier LIMIT RUNs eines Servos: trocken, gefettet, belastet, anderes Messgerät](view:logs-compare-limit)
+
+MEHR > VERGLEICH auf der Grafik eines Laufs legt bis zu 3 weitere Läufe derselben Art aus demselben Ordner darüber: ein Servo vor und nach dem Fetten, frei und belastet, oder zwei Servos. Die offene Datei ist Datei 1, die Referenz.
+
+![Das Feld VERGLEICH mit der offenen Liste einer Zeile](view:logs-compare-pick)
+
+- Das Feld hat 4 Zeilen: Nummer und Linie der Datei, Name und Datum, der Name des Servos (DUT NAME) und die Notiz des Laufs (RUN NOTE). Zeile 1 ist die offene Datei.
+- Tippe auf Zeile 2, 3 oder 4 für eine Liste der Dateien dieser Art im Ordner, neueste zuerst, und KEINE. NEUERE DATEIEN und ÄLTERE DATEIEN blättern durch die Seiten des Ordners von 48 Einträgen. Ziehe die Liste, um sie zu verschieben.
+- Eine Datei einer anderen Art, eine Datei mit einer Spalte in anderen Einheiten (mA gegen A), eine XY-Datei mit mehr als 2.048 Zeilen und eine Datei, die nicht in den Speicher passt, werden abgelehnt; das Feld nennt den Grund, und die anderen Dateien bleiben.
+- `ANDERS ALS 1:` nennt, was eine Datei nicht mit Datei 1 teilt: ein anderes MESSGERÄT, eine andere WINKELQUELLE, eine SOLLSPANNUNG mehr als 100mV daneben. Eine Datei ohne Zelle `info`, von Firmware 0.23.17 und älter, nennt nichts.
+- FERTIG schließt das Feld.
+
+| Datei | Farbe | Linie |
+|---|---|---|
+| 1 | weiß im dunklen Thema | durchgezogen, 2px |
+| 2 | Bernstein | gestrichelt |
+| 3 | Cyan | gepunktet |
+| 4 | Rot | Strich-Punkt |
+
+- Es zeigt eine Größe auf einmal, auf einer Skala für alle Dateien; GRÖSSE schaltet durch die Spalten. Ihr Name und ihre Skala stehen am linken Rand der Grafik.
+- Jeder Chip ist eine Datei: Nummer, Linie, Servo und Notiz, und ihr Wert am Cursor. Ein `!` kennzeichnet eine Datei mit abweichenden Bedingungen. Tippe auf einen Chip, um seine Datei auszuschalten, erneut, um sie einzuschalten.
+- Der Balken unter der Grafik markiert den Bereich, den jede Datei abdeckt. Zeitläufe stehen an ihrer ersten Zeile übereinander.
+- Ein Finger und `<`, `>` bewegen den Cursor über die Zeilen von Datei 1; jede andere Datei zeigt ihren Wert an ihrem nächsten x. Zwei Finger zoomen keinen Vergleich.
+- Ein RUDDER AUTO vergleicht bis zu 3 Dateien: seine Register SUCHE und SCHRITTE halten den Platz des vierten Chips.
+- Eine andere Datei zu öffnen beendet den Vergleich.
+
 ## Die Tabelle der Kennzahlen
 
 ![TABELLE eines LIMIT RUN](view:logs-compare-table-limit)
 
-Ein LIMIT RUN, ein AUTOMATIC TEST und ein SERVO-Lauf zeigen GRAFIK und TABELLE am rechten Ende der Kopfzeile. TABELLE zeigt die Kennzahlen des Laufs, eine Spalte je Datei: die Bedingungen, die die Datei nennt (NAME, NOTIZ, DATUM, FIRMWARE, SERVO, MESSGERÄT, WINKELQUELLE), dann die Kennzahlen ihrer Art.
+Ein LIMIT RUN, ein AUTOMATIC TEST und ein SERVO-Lauf zeigen GRAFIK und TABELLE am rechten Ende der Kopfzeile. TABELLE zeigt die Kennzahlen des Laufs, eine Spalte je Datei: die Bedingungen, die die Datei nennt (NAME, NOTIZ, DATUM, FIRMWARE, SERVO, MESSGERÄT, WINKELQUELLE), dann die Kennzahlen ihrer Art. Neben einem Vergleich hält die Tabelle seine Dateien, jede in der Spalte ihrer Zeile.
 
 - Ziehe die Tabelle, um sie zeilenweise zu rollen; `<`, `>` und eine Drehung des Drehknopfs oder des Dial rollen 14 Zeilen. Die Zeile unter der Tabelle zeigt `ZEILEN 1-14 VON 21`. `-`, `+`, ALLES und A|B sind grau.
 - Mit mehr als einer Datei zeigen die Spalten 2 bis 4 den Wert und seinen Unterschied zu Datei 1: einen Strom oder eine Steigung in %, `0.182A  -31%`; jede andere Kennzahl in ihrer Einheit, `212ms  -48ms`. Eine Kennzahl, die eine Datei nicht liefert, lautet `--`.

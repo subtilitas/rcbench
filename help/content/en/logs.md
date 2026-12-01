@@ -181,7 +181,7 @@ The header names the file, its rows, its duration and its sample rate. Each colu
 - A|B sets a second cursor B on the cursor's row; the finger, `<`, `>`, the knob and the Dial then move B. Each further tap hands them to the other cursor; a bar under A or B on the key shows which. With two cursors the line under the plot reads `A 15.950s  |  B 14.450s  |  B-A -1.500s`, and each chip shows its series' MIN, MAX and MEAN over the rows from A to B. A zoomed view gives the same figures as the whole run.
 - With SETUP, PANEL, One finger pans on, a finger that moves more than 10px drags a zoomed view sideways.
 - BACK returns to the file list, or to the import view when its PLOT opened the plot.
-- MORE opens a list with COLUMNS, which goes to the import view to pick other columns. On a SERVO run the list adds X AXIS: TIME and X AXIS: PULSE above it ([a SERVO run over its pulse](#a-servo-run-over-its-pulse)). A press beside the list closes it.
+- MORE opens a list with COLUMNS, which goes to the import view to pick other columns. On a SERVO run the list adds X AXIS: TIME and X AXIS: PULSE above it ([a SERVO run over its pulse](#a-servo-run-over-its-pulse)). On a run's graph COMPARE stands on top. A press beside the list closes it.
 
 ![Two cursors on a zoomed MOTOR run](view:logs-plot-cursors)
 
@@ -258,11 +258,39 @@ RUDDER AUTO's file has two pictures on the tabs SEARCH and STEPS. SEARCH draws t
 
 STEPS draws each measure and its goal over the step, a line a side, and the 3 verifies as points. A measure outside the tolerance is drawn in the warning colour; a tick at the plot's foot marks each measure after a write.
 
+## Comparing up to 4 files
+
+![Four LIMIT RUNs of one servo: dry, greased, loaded, another meter](view:logs-compare-limit)
+
+MORE > COMPARE on a run's graph lays up to 3 more runs of the same kind from the same folder over it: a servo before and after greasing, free and loaded, or two servos. The open file is file 1, the reference.
+
+![The COMPARE panel with a row's list open](view:logs-compare-pick)
+
+- The panel has 4 rows: the file's number and line, its name and date, the servo's name (DUT NAME) and the run's note (RUN NOTE). Row 1 is the open file.
+- Tap row 2, 3 or 4 for a list of the folder's files of this kind, newest first, and NONE. NEWER FILES and OLDER FILES turn the folder's pages of 48 entries. Drag the list to scroll it.
+- A file of another kind, a file with a column in other units (mA against A), an XY file of more than 2,048 rows and a file the memory does not hold are refused; the panel says why, and the other files stay.
+- `UNLIKE 1:` names what a file does not share with file 1: another METER, another ANGLE SOURCE, a SET VOLTAGE more than 100mV apart. A file without an `info` cell, from firmware 0.23.17 and older, names none.
+- DONE closes the panel.
+
+| File | Colour | Line |
+|---|---|---|
+| 1 | white on the dark theme | solid, 2px |
+| 2 | amber | dashed |
+| 3 | cyan | dotted |
+| 4 | red | dash-dot |
+
+- One quantity shows at a time on one scale for every file; QUANTITY steps through the columns. Its name and scale stand at the plot's left edge.
+- Each chip is a file: its number, line, servo and note, and its value at the cursor. A `!` marks a file whose conditions differ. Tap a chip to switch its file off, again to switch it on.
+- The bar under the plot marks the range every file covers. Time runs are aligned at their first rows.
+- One finger and `<`, `>` move the cursor over file 1's rows; each other file shows its value at its nearest x. Two fingers do not zoom a comparison.
+- A RUDDER AUTO compares up to 3 files: its SEARCH and STEPS tabs keep the fourth chip's place.
+- Opening another file ends the comparison.
+
 ## The table of figures
 
 ![TABLE of a LIMIT RUN](view:logs-compare-table-limit)
 
-A LIMIT RUN, an AUTOMATIC TEST and a SERVO run show GRAPH and TABLE at the right end of the summary line. TABLE shows the run's figures, a column a file: the conditions the file names (NAME, NOTE, DATE, FIRMWARE, SERVO, METER, ANGLE SOURCE), then the figures of its kind.
+A LIMIT RUN, an AUTOMATIC TEST and a SERVO run show GRAPH and TABLE at the right end of the summary line. TABLE shows the run's figures, a column a file: the conditions the file names (NAME, NOTE, DATE, FIRMWARE, SERVO, METER, ANGLE SOURCE), then the figures of its kind. Beside a comparison the table holds its files, each in its row's column.
 
 - Drag the table to scroll it a line at a time; `<`, `>` and a turn of the knob or the Dial scroll 14 lines. The line under the table reads `LINES 1-14 OF 21`. `-`, `+`, FIT and A|B are grey.
 - With more than one file, columns 2 to 4 show the value and its difference to file 1: a current or a gain in %, `0.182A  -31%`; any other figure in its unit, `212ms  -48ms`. A figure a file cannot give reads `--`.

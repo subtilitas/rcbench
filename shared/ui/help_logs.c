@@ -10,7 +10,10 @@
  * plot: a series chip, the plot, BACK, the cursor's keys and - + with the
  * dock on the right; MORE, FIT and A|B with the dock on the left.  An XY
  * file's graph (log_graph_int.h): a series chip, the plot, BACK and the
- * cursor's keys; MORE, A|B, the markers' legend and RUDDR's tabs.  The DELETE question leaves no page.  LOGS drives no
+ * cursor's keys; MORE, A|B, the markers' legend and RUDDR's tabs.  A
+ * comparison (log_compare_int.h): a file's chip, the plot, BACK and the
+ * cursor's keys; MORE, QUANTITY and GRAPH | TABLE.  The COMPARE panel: the
+ * reference's row and the rows to fill; DONE.  The DELETE question leaves no page.  LOGS drives no
  * output, so every page shows while ARMED as well.
  *
  * SPDX-License-Identifier: MIT
@@ -21,6 +24,8 @@
 #include "logs_strip.h"
 #include "ui_help.h"
 
+#include "log_compare.h"
+#include "log_compare_int.h"
 #include "log_graph_int.h"
 #include "log_table_int.h"
 
@@ -126,6 +131,41 @@ static void graph_page(ui_help_page_t *p)
 static void plot_page(int i, ui_help_page_t *p)
 {
     p->title = TX_HG_LOG_TITLE_PLOT;
+    if (log_compare_panel_open()) {
+        p->title = TX_HG_LOG_TITLE_CMP;
+        if (i == 0) {
+            (void)ui_help_add(p, TR(LOG_CMP_REF), TX_HG_LOG_CMP_REF_ROW,
+                              LC_ROW(0));
+            (void)ui_help_add(p, TR(HG_LOG_CMP_ROWS_NAME), TX_HG_LOG_CMP_ROWS,
+                              LC_ROW(1));
+        } else {
+            (void)ui_help_add(p, TR(LOG_CMP_DONE), TX_HG_LOG_CMP_DONE,
+                              LC_DONE);
+        }
+        return;
+    }
+    /* A comparison's guide while GRAPH shows; TABLE takes the table's. */
+    if (lc_shown() && !lt_shown()) {
+        if (i == 0) {
+            (void)ui_help_add_at(p, TR(HG_LOG_FILE_NAME),
+                                 TX_HG_LOG_CMP_CHIP, LG_SLOT(0),
+                                 UI_HELP_AT_RIGHT);
+            (void)ui_help_add(p, TR(LOG_PLOT), TX_HG_LOG_CMP_AREA, PV_PANEL);
+            (void)ui_help_add(p, TR(LOG_BACK), TX_HG_LOG_BACK_LIST, PV_BACK);
+            (void)ui_help_add(p, "< >",
+                              lg.time ? TX_HG_LOG_STEP : TX_HG_LOG_GRAPH_STEP,
+                              span(PV_PREV, PV_NEXT));
+        } else {
+            (void)ui_help_add(p, TR(LOG_MORE), TX_HG_LOG_MORE, PV_MORE);
+            (void)ui_help_add(p, TR(LOG_QUANTITY), TX_HG_LOG_CMP_QTY, LC_QTY);
+            if (lt_tabs_on()) {
+                (void)ui_help_add_at(p, TR(HG_LOG_GT_NAME),
+                                     TX_HG_LOG_TABLE_TABS, LT_TABS_HIT,
+                                     UI_HELP_AT_RIGHT);
+            }
+        }
+        return;
+    }
     if (i == 1) {
         (void)ui_help_add(p, TR(LOG_MORE), TX_HG_LOG_MORE, PV_MORE);
         if (!lt_shown() && !(lg_on() && !lg.time)) {

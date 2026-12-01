@@ -26,7 +26,7 @@
 #include "ui_screen.h"
 #include "ui_text.h"
 
-#include "log_graph_int.h"
+#include "log_compare_int.h"
 
 /* ------------------------------------------------------------- loading --- */
 
@@ -373,6 +373,7 @@ void lv_load_data(void)
 
     if (err != LOG_OK) {
         lv_say_err(err);
+        lc_sync();
         return;
     }
 
@@ -388,6 +389,8 @@ void lv_load_data(void)
     if (graph) {
         lg_start();
     }
+    /* A comparison takes the reference's columns again. */
+    lc_sync();
 }
 
 /**
@@ -456,6 +459,8 @@ void lv_open_selected(void)
         return;
     }
     snprintf(s.name, sizeof(s.name), "%s", s.files[s.sel].name);
+    /* Another file: no comparison of the last one stays. */
+    lc_clear();
     s.open_tab = s.tab;
     snprintf(s.open_dir, sizeof(s.open_dir), "%s", lv_dir(s.tab));
     s.open_mounts = s.mounts;

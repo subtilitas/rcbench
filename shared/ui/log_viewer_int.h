@@ -306,9 +306,10 @@
  *        edges, 300px wide.  It grows upwards: row 0, COLUMNS, which opens
  *        the import view's column list, stands nearest MORE whatever the
  *        file; a SERVO run adds X AXIS: PULSE (row 1) and X AXIS: TIME
- *        (row 2) above it (lg_more_rows()).
+ *        (row 2) above it, and the graph COMPARE on top, which opens the
+ *        comparison's panel (log_compare_int.h; lg_more_rows()).
  */
-#define PV_MORE_ROWS_MAX 3
+#define PV_MORE_ROWS_MAX 4
 #define PV_MORE_W    300                                  /**< Its width. */
 /** @brief Its height with @p n rows. */
 #define PV_MORE_H(n) ((n) * UI_CHOICE_ROW_H + 8)

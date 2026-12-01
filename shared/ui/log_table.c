@@ -14,6 +14,8 @@
 #include "log_viewer_int.h"
 #include "log_graph_int.h"
 #include "log_table_int.h"
+#include "log_compare_int.h"
+#include "log_compare.h"
 #include "log_table.h"
 #include "ui_text.h"
 #include "ui_theme.h"
@@ -109,14 +111,23 @@ static log_preset_id_t fig_kind(void)
 }
 
 /**
- * @brief The files the table shows: the open file, the reference.
+ * @brief The files the table shows: the open file, the reference, and
+ *        while a comparison shows the files of its rows 2 to 4, each in
+ *        its row's column; a row left empty before a file holds "".
  * @param out  Takes their names.
- * @return how many.
+ * @return how many columns.
  */
 static int file_names(const char *out[LOG_FIG_FILES])
 {
     out[0] = s.name;
-    return 1;
+    int n = 1;
+    for (int f = 1; f < LOG_FIG_FILES && log_compare_files() > 1; ++f) {
+        out[f] = log_compare_name(f);
+        if (out[f][0] != '\0') {
+            n = f + 1;
+        }
+    }
+    return n;
 }
 
 /**
@@ -130,7 +141,7 @@ static void read_run(const char *name, log_fig_run_t *run)
     memset(run, 0, sizeof(*run));
     run->kind = fig_kind();
     log_source_t src;
-    if (s.io.open == NULL || s.open_mounts != lv_mounts_now()) {
+    if (name[0] == '\0' || s.io.open == NULL || s.open_mounts != lv_mounts_now()) {
         return;
     }
     lv_point_open();
@@ -188,6 +199,33 @@ static bool same_files(const char *const *names, int n)
     return true;
 }
 
+/**
+ * @brief Move the table's values from its files to their columns: file
+ *        k to column @p col[k], an empty column holding none.
+ * @param col     Each file's column, rising.
+ * @param filled  The files.
+ * @param n       The columns.
+ */
+static void spread(const int *col, int filled, int n)
+{
+    for (int i = 0; i < lt.fig.n_lines; ++i) {
+        log_fig_line_t *l = &lt.fig.line[i];
+        for (int k = filled - 1; k >= 0; --k) {
+            l->ok[col[k]] = l->ok[k];
+            l->v[col[k]] = l->v[k];
+        }
+        for (int f = 0, k = 0; f < n; ++f) {
+            if (k < filled && col[k] == f) {
+                ++k;
+            } else {
+                l->ok[f] = false;
+                l->v[f] = 0.0f;
+            }
+        }
+    }
+    lt.fig.n_files = n;
+}
+
 /** @brief Read the files and their figures, when the table is stale or
  *         the files shown changed. */
 static void build(void)
@@ -197,19 +235,28 @@ static void build(void)
     if (lt.built && same_files(names, n)) {
         return;
     }
+    /* Only the filled columns enter the figures and the matched range;
+     * col[k] is the column of the table's file k. */
     const log_fig_run_t *runs[LOG_FIG_FILES];
+    int col[LOG_FIG_FILES];
+    int filled = 0;
     for (int f = 0; f < n; ++f) {
         snprintf(lt.name[f], sizeof(lt.name[f]), "%s", names[f]);
         read_run(names[f], &lt.run[f]);
-        runs[f] = &lt.run[f];
+        if (names[f][0] != '\0') {
+            col[filled] = f;
+            runs[filled++] = &lt.run[f];
+        }
     }
     for (int f = n; f < LOG_FIG_FILES; ++f) {
         log_fig_free(&lt.run[f]);
         lt.name[f][0] = '\0';
     }
     lt.n_files = n;
-    if (!log_fig_table(runs, n, &lt.fig)) {
+    if (!log_fig_table(runs, filled, &lt.fig)) {
         memset(&lt.fig, 0, sizeof(lt.fig));
+    } else {
+        spread(col, filled, n);
     }
     lt.n_cond = 0;
     for (int k = 0; k < COND_COUNT; ++k) {
@@ -325,10 +372,11 @@ bool lt_event(const touch_event_t *e)
     }
     const bool held = lt.tabs.pressed >= 0 && e->point.id == lt.tabs.press_id;
     if (ui_tabs_event(&lt.tabs, &t)) {
-        /* A tab change ends every press under way: the graph's and a drag
-         * on the table. */
+        /* A tab change ends every press under way: the graph's, the
+         * comparison's chips and QUANTITY, and a drag on the table. */
         lt.pressing = false;
         lg_cancel();
+        lc_cancel();
         if (lt_shown()) {
             build();
         }
@@ -441,8 +489,8 @@ static bool cell_parts(int line, int f, char *val, char *diff, size_t n)
     val[0] = '\0';
     diff[0] = '\0';
     if (!lt_shown() || line < 0 || line >= lines() || f < 0
-        || f >= lt.n_files || f >= LOG_FIG_FILES) {
-        return false;
+        || f >= lt.n_files || f >= LOG_FIG_FILES || lt.name[f][0] == '\0') {
+        return false;  /* past the table, or a comparison's empty row */
     }
     if (line < lt.n_cond) {
         snprintf(val, n, "%s", cond_of(f, lt.cond[line]));
@@ -544,6 +592,9 @@ static gfx_color_t file_color(int f)
 static void draw_head(gfx_canvas_t *c)
 {
     for (int f = 0; f < lt.n_files; ++f) {
+        if (lt.name[f][0] == '\0') {
+            continue;  /* a comparison's row left empty */
+        }
         const int x = LT_COL_X(f);
         char line[LOG_VIEWER_NAME_MAX + 2 * LOG_INFO_TEXT_MAX + 16];
         gfx_fill_rect(c, x, LT_HEAD_Y + 8, 12, 12, file_color(f));

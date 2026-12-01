@@ -125,6 +125,20 @@ log_preset_id_t log_preset_by_name(const char *name)
                ? k_by_prefix[prefix] : LOG_PRESET_NONE;
 }
 
+bool log_preset_name_fits(const char *name, log_preset_id_t id)
+{
+    const log_preset_id_t by_name = log_preset_by_name(name);
+    if (by_name == LOG_PRESET_NONE) {
+        return false;
+    }
+    if (by_name == id) {
+        return true;
+    }
+    log_prefix_t prefix = LOG_PREFIX_COUNT;
+    return id == LOG_PRESET_SUPPL && log_name_parse(name, &prefix, NULL) >= 0
+           && prefix == LOG_PREFIX_BENCH;
+}
+
 log_preset_id_t log_preset_match(const log_analysis_t *an, const char *name)
 {
     const log_preset_id_t by_header = log_preset_by_header(an);

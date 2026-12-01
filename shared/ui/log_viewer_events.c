@@ -21,6 +21,7 @@
 #include "ui_tabs.h"
 #include "ui_text.h"
 
+#include "log_compare_int.h"
 #include "log_graph_int.h"
 #include "log_table_int.h"
 
@@ -164,6 +165,8 @@ static void delete_doomed(void)
         lv_say(TX_LOG_CANNOT_DELETE, name);
         return;
     }
+    /* A file the comparison holds is gone from it. */
+    lc_forget(lv_dir(s.tab), name);
     /* What the import and plot views hold was read from that file. */
     if (strcmp(s.name, name) == 0 && s.open_tab == s.tab) {
         lv_drop_data();
@@ -747,8 +750,16 @@ static void plot_event(const touch_event_t *e)
         more_event(e);
         return;
     }
+    /* The comparison's panel stands over everything under the band. */
+    if (lc.panel && lc_event(e)) {
+        return;
+    }
     /* GRAPH | TABLE, and the table while it shows (log_table.c). */
     if (lt_event(e)) {
+        return;
+    }
+    /* The comparison's chips, plot and QUANTITY (log_compare.c). */
+    if (!lt_shown() && lc_event(e)) {
         return;
     }
     /* An XY file's graph takes its chips, tabs and plot (log_graph.c). */
@@ -854,6 +865,7 @@ static void plot_event(const touch_event_t *e)
              * the graph's chip or plot presses nothing more. */
             lg_cancel();
             lt_cancel();
+            lc_cancel();
         }
         if (btn == PV_B_BACK) {
             /* Back where the plot came from: the import's PLOT, or the

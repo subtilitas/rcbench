@@ -4079,6 +4079,8 @@ Importansicht:
 ![Ein AUTOMATIC TEST über seiner Zeit: seine Schritte und seine Phasen, das Halten eingeschlossen](img/de/logs-atest-graph.png)
 ![Ein SUPPLY-Lauf über seiner Zeit: die Streifen CC und MODELL, eine Lücke von 2s mit CARD danach, der STOP, der ihn beendete](img/de/logs-supply-graph.png)
 ![Ein SERVO-Lauf aus INA3221-Fenstern über seiner Zeit](img/de/logs-windows-graph.png)
+![Vier LIMIT RUNs eines Servos im Vergleich: trocken, gefettet, belastet und an einem anderen Messgerät](img/de/logs-compare-limit.png)
+![MEHR > VERGLEICH: das Feld mit 4 Zeilen, die Dateiliste von Zeile 3 offen](img/de/logs-compare-pick.png)
 ![TABELLE eines LIMIT RUN: die Bedingungen und die Kennzahlen](img/de/logs-compare-table-limit.png)
 ![TABELLE eines AUTOMATIC TEST: eine Überschrift und die Kennzahlen je Schritt](img/de/logs-compare-table-atest.png)
 ![TABELLE eines SERVO-Laufs: die Kennzahlen des Sweeps über dem gemeinsamen Bereich](img/de/logs-compare-table-servo.png)
@@ -4089,7 +4091,9 @@ Das Home-Feld führt wie ZURÜCK eine Ebene zurück: von der Grafik dorthin,
 woher sie kam (nach ÖFFNEN zur Dateiliste, nach GRAFIK zur Importansicht,
 nach GRAFIK einer Ergebniskarte zu dieser Karte),
 vom Import zur Dateiliste und von dort ins Menü. Über der Liste von MEHR
-schließt es die Liste. In der LÖSCHEN-Rückfrage wirkt es als ABBRECHEN.
+schließt es die Liste, über der Dateiliste des Vergleichs diese Liste,
+über dem Feld VERGLEICH das Feld. In der LÖSCHEN-Rückfrage wirkt es als
+ABBRECHEN.
 
 Die Kachel LOGS öffnet eine gemeinsame Leiste für LOGS und FILES: zwei
 499 x 40px große Registerkarten über die Inhaltsbreite, von y 5 bis 45.
@@ -4138,11 +4142,15 @@ Die Grafik ist 992 x 316px groß, mit vier Datenreihen-Chips von 240 x 44px
 darüber. Darunter stehen die Zeitmarken mit der Cursorzeile rechtsbündig,
 dann ZURÜCK (140 x 52px), `<`, `>`, `-`, `+`, ALLES und A|B (96 x 52px,
 8px Abstand) und rechts MEHR (140 x 52px). MEHR öffnet
-darüber eine Auswahlliste von 300 x 64px, 8px über der Fußleiste, mit
-einer Zeile von 56px: SPALTEN öffnet die Spaltenliste der Importansicht.
-Auf einem SERVO-Lauf ist die Liste 300 x 176px groß, mit drei Zeilen:
-X-ACHSE: ZEIT und X-ACHSE: PULS über SPALTEN, die gültige Achse
-hervorgehoben; SPALTEN bleibt MEHR am nächsten.
+darüber eine Auswahlliste von 300px Breite, 8px über der Fußleiste, mit
+Zeilen von 56px, die nach oben wachsen. SPALTEN bleibt MEHR am nächsten
+und öffnet die Spaltenliste der Importansicht. Auf einem SERVO-Lauf
+stehen X-ACHSE: ZEIT und X-ACHSE: PULS über SPALTEN, die gültige Achse
+hervorgehoben. Auf einer Grafik steht VERGLEICH (das Feld aus
+[Bis zu 4 Dateien vergleichen](#bis-zu-4-dateien-vergleichen)) ganz oben.
+Die Liste ist mit SPALTEN allein 64px hoch, auf einer Grafik 120px und
+auf der Grafik eines SERVO-Laufs mit X-ACHSE 232px; während ein Vergleich
+zu sehen ist, fallen die Zeilen X-ACHSE weg.
 Ein Druck neben die Liste schließt sie und löst nichts aus. Die LÖSCHEN-Rückfrage ist 700 x 280px
 groß, mit ABBRECHEN und LÖSCHEN von je 300 x 56px.
 
@@ -4445,6 +4453,129 @@ Suche), 3 AUTOMATIC TESTs und 3 langsame Dreieck-SWEEPs an einem Servo mit
 Winkelquelle, dann je einer mit einem Gewicht am Horn. Bis diese Streuung
 hier steht, ist ein Unterschied in der Tabelle ein Unterschied zweier
 Läufe, nicht zweier Servos.
+
+### Bis zu 4 Dateien vergleichen
+
+MEHR > VERGLEICH auf der Grafik einer Datei legt bis zu 3 weitere Dateien
+derselben Art aus demselben Ordner darüber (`shared/ui/log_compare*.c`):
+ein Servo vor und nach dem Fetten, belastet und frei, oder zwei Servos
+nebeneinander. Die offene Datei ist Datei 1, die Referenz.
+
+Das Feld VERGLEICH deckt die Chips und die Grafik ab, von y 28 bis 432.
+Seine 4 Zeilen von 992 x 56px stehen im Abstand von 64px: Nummer der
+Datei, ein Stück ihrer Linie, Name und Datum in der ersten Zeile, der Name
+des Servos (DUT NAME) und die Notiz des Laufs (RUN NOTE) aus ihrer Zelle
+`info` in der zweiten. Zeile 1 ist die Referenz und nimmt kein Tippen an.
+Ein Tippen auf Zeile 2, 3 oder 4 öffnet eine Auswahlliste von 720px mit
+Zeilen von 56px, 7 auf einmal, durch Ziehen verschoben:
+
+- KEINE, leert die Zeile;
+- NEUERE DATEIEN, wenn der Ordner vor dieser Seite eine Seite von 48
+  Einträgen hat;
+- die Dateien der Seite, deren Name die Art der Referenz nennt (LIMITnnn,
+  RUDDRnnn, ATESTnnn, SERVOnnn oder BENCHnnn, MOTORnnn oder ESCnnn,
+  SUPPLnnn oder BENCHnnn; ein BENCHnnn von Firmware 0.21.0 und älter ist
+  ein SERVO- oder ein SUPPLY-Lauf, was sein Kopf beim Laden unterscheidet),
+  neueste zuerst, jede mit ihrem Datum; die Referenz und eine Datei einer
+  anderen Zeile stehen nicht darin;
+- ÄLTERE DATEIEN, wenn eine Seite folgt.
+
+Die Seite ist die der Dateiliste: 48 Einträge des Ordners, Berichte und
+andere Dateien eingeschlossen, also höchstens 48 Dateien und weniger, wo
+Berichte neben den Läufen stehen. Eine Datei wird beim Tippen geladen, mit
+den Spalten der Referenz nach Namen. Sie wird abgelehnt, und das Feld nennt
+den Grund unter den Zeilen in der Warnfarbe, wenn ihr Kopf eine andere Art
+von Lauf hält oder einer XY-Datei die x-Spalte fehlt (`LIMIT007.CSV enthält
+eine andere Art von Lauf.`), wenn eine Spalte mit dem Namen einer Spalte
+der Referenz andere Einheiten hat (`LIMIT014.CSV hat current in anderen
+Einheiten als Datei 1.`: mA und A teilen keine Skala), wenn eine XY-Datei
+mehr als 2.048 Zeilen hat
+und wenn ihre Zeilen nicht in den Speicher passen (`Zu wenig Speicher für
+LIMIT004.CSV. Die anderen Dateien bleiben.`). Eine abgelehnte Datei lässt
+jede Zeile, wie sie war. FERTIG (140 x 52px) schließt das Feld.
+
+Eine Zeile, deren Bedingungen von denen der Referenz abweichen, nennt sie
+in der Warnfarbe (`ANDERS ALS 1: MESSGERÄT`): ein anderes Messgerät oder
+eine andere Winkelquelle (`meter`, `angle` der Zelle `info`, wo beide
+Dateien eines nennen), eine erste Sollspannung `set` mehr als 100mV
+daneben, in ganzen Millivolt verglichen (SUPPLY- und AUTOMATIC-TEST-Läufe). Eine Datei ohne Zelle `info`,
+von Firmware 0.23.17 und älter, nennt keine.
+
+Mit einer Datei in Zeile 2, 3 oder 4 wird die Grafik zum Vergleich:
+
+| Datei | Farbe | Linie |
+| --- | --- | --- |
+| 1, die Referenz | Textfarbe (weiß im dunklen Thema) | durchgezogen, 2px |
+| 2 | Bernstein | gestrichelt, 8 Pixelspalten an, 4 aus, 1px |
+| 3 | Cyan | gepunktet, 2 an, 3 aus, 1px |
+| 4 | Rot | Strich-Punkt, 8 an, 3 aus, 2 an, 3 aus, 1px |
+
+- Die 4 Farben bleiben in beiden Themen unter Protanopie, Deuteranopie und
+  Tritanopie mindestens 28 auseinander (CIE76-Farbabstand);
+  `tools/check_palette.py --check` hält die Zahl in der CI. Das nächste
+  Paar sind Weiß und Cyan, 28,8 für einen Protanopen im dunklen Thema.
+- Die Kopfzeile zählt die Dateien: `LIMIT009.CSV   4 DATEIEN   LIMIT RUN`.
+- Die 4 Chips sind die Legende der Dateien: Nummer, ein Stück der Linie,
+  Name des Servos und Notiz (der Dateiname, wo die Datei keins von beiden
+  hat), darunter der Dateiname in 8 x 16, und der Wert am Cursor. Ein
+  Schild `!` in der Warnfarbe kennzeichnet eine Datei mit abweichenden
+  Bedingungen. Ein Tippen auf einen Chip schaltet die Linie seiner Datei
+  aus, der Chip wird blass; ein zweites schaltet sie ein. Die Skalen
+  bleiben.
+- Es zeigt eine Größe auf einmal, auf einer y-Skala über alle Dateien, um
+  6% je Seite erweitert und nie über null hinweg. Ihr Name und die Spitze
+  der Skala stehen oben links in der Grafik, ihr Fuß unten links. GRÖSSE
+  (200 x 52px, an der Stelle von `-` und `+`) schaltet durch die Spalten der Referenz:
+  bei einem LIMIT RUN `current` und `angle`; `current` zeigt zuerst, wo die
+  Datei sie hat.
+- Die x-Skala umfasst alle Dateien: bei einer XY-Datei ihre x-Spalte, bei
+  einer Zeitdatei die Zeit ab ihrer eigenen ersten Zeile, die Läufe stehen
+  also an ihrer ersten Zeile übereinander, und eine Zeitdatei ohne
+  Zeitspalte über ihren Zeilennummern (die Cursorzeile lautet dann
+  `Zeile 13`). Ein Zeitschritt einer Zeitdatei länger als der größere Wert
+  aus 3 mittleren Zeilenabständen und 0,5s unterbricht ihre Linie;
+  Schritte und Schwelle werden in ganzen Millisekunden verglichen wie in
+  der Grafik einer Datei.
+- Der gemeinsame Bereich, das x, das jede Datei abdeckt, ist ein Balken
+  von 4px in der Akzentfarbe unter der Grafik. Dateien ohne gemeinsamen
+  Bereich zeigen `KEIN BEREICH, DEN ALLE DATEIEN ABDECKEN` am Fuß der
+  Grafik.
+- Jede Linie trägt an ihrem rechten Ende die Nummer ihrer Datei auf einem
+  Feld in ihrer Farbe. Die Referenz wird zuletzt gezeichnet, obenauf.
+- Ein Finger auf der Grafik setzt den Cursor auf die Zeile der Referenz,
+  die in x am nächsten liegt; `<` und `>` gehen durch die Zeilen der
+  Referenz. Der Chip jeder anderen Datei zeigt ihren Wert an ihrer Zeile,
+  die dem x des Cursors am nächsten liegt, bei Gleichstand die erste. Der
+  Drehknopf und der Dial bewegen denselben Cursor. Die Cursorzeile,
+  rechtsbündig in der Beschriftungszeile unter der Grafik, nennt das x
+  (`pulse 1040us`, `time 12.40s`). Der Cursor ist eine Linie von 1px in
+  der gedämpften Textfarbe, abgesetzt von der weißen Linie der Datei 1.
+  Ein zweiter Finger bewegt nichts; zwei Finger zoomen keinen Vergleich.
+- Ein Vergleich hat einen Cursor und den ganzen x-Bereich: `-`, `+`,
+  ALLES und A|B sind gedimmt und nehmen keinen Druck an. Ein zuvor gesetzter
+  Cursor B bleibt verborgen und kehrt zurück, wenn der Vergleich endet.
+- Der Vergleich zeichnet nur die Linien jeder Datei: Marken, Streifen und
+  EVENT-Linien einer Datei zeigt ihre eigene Grafik, nicht ein Vergleich.
+- Eine Datei mit Zellen, die nicht lesbar sind, steht in der Warnfarbe am
+  rechten Ende der Kopfzeile, die erste solche Datei:
+  `DATEI 2: 3 ZELLEN UNLESBAR`.
+- Die Datei eines RUDDER AUTO vergleicht bis zu 3 Dateien: ihre Register
+  SUCHE und SCHRITTE halten den Platz des vierten Chips, und Zeile 4 des
+  Felds nimmt kein Tippen an. Ein Register lädt jede Datei neu mit den
+  Spalten seines Bildes.
+- GRAFIK | TABELLE bleiben neben einem Vergleich: TABELLE zeigt die
+  Kennzahlen seiner Dateien, jede in der Spalte ihrer Zeile, eine Spalte
+  leer für eine leere Zeile; eine leere Zeile zählt nicht zum gemeinsamen
+  Bereich. Ein SERVO-Lauf über seinem Puls vergleicht mit den SERVO-Läufen
+  des Ordners; die Zeilen jeder Datei teilen sich in steigende und fallende
+  Striche, verbunden wie auf der Grafik einer Datei, sodass keine Linie
+  von einem Strich zum nächsten quer über die Grafik zurückläuft. Ein
+  Registerwechsel beendet einen Druck, der auf einem Chip oder auf GRÖSSE
+  gehalten wird.
+- Eine andere Datei zu öffnen beendet den Vergleich. Eine verglichene
+  Datei, die von der Karte gelöscht wird, während sie zu sehen ist, bleibt
+  aus dem Speicher gezeichnet, und die Liste bietet sie nicht an; LÖSCHEN
+  in der Liste von LOGS leert die Zeile, die sie hält.
 
 Der CSV-Leser (Comma-Separated Values) nimmt Dezimalkomma und -punkt,
 Einheitenzeilen und unterschiedlich lange Zeilen an. Die Importansicht

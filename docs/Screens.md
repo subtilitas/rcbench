@@ -3772,6 +3772,8 @@ first:
 ![An AUTOMATIC TEST over its time: its steps and its phases, holds included](img/logs-atest-graph.png)
 ![A SUPPLY run over its time: the CC and MODEL strips, a gap of 2s with CARD after it, the STOP that ended it](img/logs-supply-graph.png)
 ![A SERVO run of INA3221 windows over its time](img/logs-windows-graph.png)
+![Four LIMIT RUNs of one servo compared: dry, greased, loaded and on another meter](img/logs-compare-limit.png)
+![MORE > COMPARE: the panel of 4 rows, row 3's list of files open](img/logs-compare-pick.png)
 ![TABLE of a LIMIT RUN: the conditions and the figures](img/logs-compare-table-limit.png)
 ![TABLE of an AUTOMATIC TEST: a heading and the figures a step](img/logs-compare-table-atest.png)
 ![TABLE of a SERVO run: the sweep's figures over the matched range](img/logs-compare-table-servo.png)
@@ -3781,8 +3783,9 @@ first:
 The home tag moves up one level, like BACK: the plot to where it came
 from (the file list after OPEN, the import view after PLOT, the result
 card after its GRAPH), import view
-to file list, file list to menu. Over MORE's list it closes the list. In
-the DELETE dialog it acts as CANCEL.
+to file list, file list to menu. Over MORE's list it closes the list,
+over the comparison's list of files that list, over the COMPARE panel the
+panel. In the DELETE dialog it acts as CANCEL.
 
 The LOGS tile opens a shared strip with LOGS and FILES: two 499 x 40px
 tabs across the top of the body, y 5 to 45. These screen titles stay the
@@ -3827,11 +3830,14 @@ The plot is 992 x 316px under four series chips of 240 x 44px; under it
 run the time labels with the cursors' line right-aligned, then BACK
 (140 x 52px), `<`, `>`, `-`, `+`, FIT and A|B (96 x 52px, 8px apart) and
 MORE (140 x 52px) at the right end. MORE opens a choice
-list of 300 x 64px over it, 8px above the footer, with one row of 56px:
-COLUMNS opens the import view's column list. On a SERVO run the list is
-300 x 176px with three rows: X AXIS: TIME and X AXIS: PULSE above
-COLUMNS, the axis in force accented; COLUMNS stays nearest MORE. A press
-beside the list closes it and presses nothing. The DELETE question is a box of 700 x 280px with CANCEL
+list 300px wide over it, 8px above the footer, with rows of 56px that
+grow upwards. COLUMNS stays nearest MORE and opens the import view's
+column list. On a SERVO run X AXIS: TIME and X AXIS: PULSE stand above
+COLUMNS, the axis in force accented. On a graph COMPARE (the panel of
+[Comparing up to 4 files](#comparing-up-to-4-files)) stands on top. The
+list is 64px tall with COLUMNS alone, 120px on a graph and 232px on a
+SERVO run's graph with X AXIS; while a comparison shows, the X AXIS rows
+are left out. A press beside the list closes it and presses nothing. The DELETE question is a box of 700 x 280px with CANCEL
 and DELETE of 300 x 56px. Labels, rows, buttons and the import's warnings
 draw in the 10 x 20 face; the sentences of the empty list, the question,
 the boxes that say why nothing shows and the file messages in 12 x 24; the
@@ -4099,6 +4105,117 @@ known. A station run measures it: 3 LIMIT RUNs (search only), 3 AUTOMATIC
 TESTs and 3 slow triangle SWEEPs on one servo with an angle source, then
 one of each with a weight on the horn. Until that spread is stated here,
 a difference in the table is a difference of two runs, not of two servos.
+
+### Comparing up to 4 files
+
+MORE > COMPARE on a file's graph lays up to 3 more files of the same kind
+from the same folder over it (`shared/ui/log_compare*.c`): a servo
+before and after greasing, loaded and free, or two servos side by side.
+The open file is file 1, the reference.
+
+The COMPARE panel covers the chips and the plot, from y 28 to 432. Its 4
+rows of 992 x 56px stand at a pitch of 64px: the file's number, a sample of
+its line, its name and date on the first line, the servo's name (DUT NAME)
+and the run's note (RUN NOTE) from its `info` cell on the second. Row 1 is
+the reference and takes no tap. A tap on row 2, 3 or 4 opens a choice list
+of 720px with rows of 56px, 7 at a time, scrolled by a drag:
+
+- NONE, which empties the row;
+- NEWER FILES, when the folder holds a page of 48 entries before this one;
+- the files of the page whose name names the reference's kind (LIMITnnn,
+  RUDDRnnn, ATESTnnn, SERVOnnn or BENCHnnn, MOTORnnn or ESCnnn, SUPPLnnn
+  or BENCHnnn; a BENCHnnn of firmware 0.21.0 and older is a SERVO or a
+  SUPPLY run, which its header tells apart when it loads),
+  newest first, each with its date; the reference and a file in another
+  row are not listed;
+- OLDER FILES, when a page follows.
+
+The page is the file list's: 48 entries of the folder, reports and other
+files among them, so a page lists 48 files at most and fewer where reports
+stand beside the runs. A file is loaded when it is tapped, with the
+reference's columns by name. It is refused, and the panel says why under
+the rows in the warning colour, when its header holds another kind of run
+or an XY file lacks the x column (`LIMIT007.CSV holds another kind of
+run.`), when a column of the reference's name holds other units
+(`LIMIT014.CSV gives current in other units than file 1.`: mA and A do
+not share a scale), when an XY file has more than 2,048 rows, and when its
+rows do not
+fit the memory (`Too little memory for LIMIT004.CSV. The other files
+stay.`). A refused file leaves every row as it was. DONE (140 x 52px)
+closes the panel.
+
+A row whose conditions differ from the reference's names them in the
+warning colour (`UNLIKE 1: METER`): another meter or another angle source
+(`meter`, `angle` of the `info` cell, where both files name one), a first
+`set` voltage more than 100mV apart, compared in whole millivolts (SUPPLY
+and AUTOMATIC TEST runs). A file
+without an `info` cell, from firmware 0.23.17 and older, names none.
+
+With a file in row 2, 3 or 4 the graph is a comparison:
+
+| File | Colour | Line |
+| --- | --- | --- |
+| 1, the reference | text (white on the dark theme) | solid, 2px |
+| 2 | amber | dashed, 8 pixel columns on, 4 off, 1px |
+| 3 | cyan | dotted, 2 on, 3 off, 1px |
+| 4 | red | dash-dot, 8 on, 3 off, 2 on, 3 off, 1px |
+
+- The 4 colours stay at least 28 apart (CIE76 colour difference) under
+  protanopia, deuteranopia and tritanopia in both themes;
+  `tools/check_palette.py --check` holds the figure in CI. The closest pair
+  is white and cyan, 28.8 for a protanope on the dark theme.
+- The summary line counts the files: `LIMIT009.CSV   4 FILES   LIMIT RUN`.
+- The 4 chips are the files' legend: the number, a sample of the line, the
+  servo's name and the note (the file's name where the file has neither),
+  the file's name in 8 x 16 under them, and the value at the cursor. A `!`
+  tag in the warning colour marks a file whose conditions differ. A tap on a
+  chip switches its file's line off, the chip dim; a second tap switches it
+  on. The scales stay.
+- One quantity shows at a time, on one y scale over every file, padded 6%
+  each way and never across zero. Its name and the scale's top stand at
+  the plot's top left, its foot at the bottom left. QUANTITY (200 x 52px,
+  in the place of `-` and `+`) steps through the reference's columns: on a LIMIT RUN
+  `current` and `angle`; `current` shows first where the file has it.
+- The x scale spans every file: an XY file's x column, a time file's time
+  from its own first row, so the runs are aligned at their first rows, and
+  a time file without a time column over its row numbers (the cursor's
+  line then reads `row 13`). A step in a time file's time longer than the
+  larger of 3 median row intervals and 0.5s breaks its line; steps and
+  threshold compare in whole milliseconds, as on the single file's graph.
+- The matched range, the x that every file covers, is a 4px bar in the
+  accent colour under the plot. Files with no common range show
+  `NO RANGE ALL FILES COVER` at the plot's foot.
+- Each line carries its file's number on a box of its colour at its right
+  end. The reference is drawn last, on top.
+- One finger on the plot puts the cursor on the reference's row nearest in
+  x; `<` and `>` step the reference's rows. Each other file's chip shows
+  its value at its row nearest the cursor's x, the first in its order of
+  equals. The knob and the Dial step the same cursor. The cursor's line,
+  right-aligned in the label row under the plot, names the x
+  (`pulse 1040us`, `time 12.40s`). The cursor is a 1px line in the dim
+  text colour, apart from file 1's white line. A second finger moves
+  nothing; two fingers do not zoom a comparison.
+- A comparison has one cursor and the whole x range: `-`, `+`, FIT and A|B
+  are dimmed and take no press. A cursor B set before stays hidden and
+  returns when the comparison ends.
+- The comparison draws each file's lines only: the single file's marks,
+  strips and EVENT lines show on its own graph, not over a comparison.
+- A file with cells that do not read is named in the warning colour at the
+  summary row's right end, the first such file: `FILE 2: 3 CELLS
+  UNREADABLE`.
+- RUDDER AUTO's file compares up to 3 files: its SEARCH and STEPS tabs keep
+  the fourth chip's place, and row 4 of the panel takes no tap. A tab loads
+  every file again with its picture's columns.
+- GRAPH | TABLE stay beside a comparison: TABLE shows the figures of its
+  files, each in its row's column, a column left empty for an empty row;
+  an empty row takes no part in the matched range. A SERVO run over its
+  pulse compares with the folder's SERVO runs; each file's rows split into
+  rising and falling strokes, linked as on the single file's graph, so no
+  line runs back across the plot from one stroke to the next. A tab change
+  ends a press held on a chip or on QUANTITY.
+- Opening another file ends the comparison. A compared file deleted from
+  the card while it shows stays drawn from memory, and the list does not offer it;
+  DELETE on LOGS' list empties the row that holds it.
 
 The CSV (comma-separated values) reader accepts decimal commas or points,
 a units row and rows of different lengths. The import view shows its

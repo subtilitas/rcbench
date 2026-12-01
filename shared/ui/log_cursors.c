@@ -22,6 +22,7 @@
 
 #include "log_graph_int.h"
 #include "log_table_int.h"
+#include "log_compare_int.h"
 
 /** @brief The figures between the cursors, kept for one pair of rows. */
 static struct span_cache {
@@ -42,7 +43,9 @@ void lv_cursors_reset(void)
 
 bool lv_two_cursors(void)
 {
-    return s.have_data && s.cursor_alt >= 0 && s.cursor >= 0;
+    /* A comparison has one cursor, on the reference's rows. */
+    return s.have_data && s.cursor_alt >= 0 && s.cursor >= 0
+           && !(lc_shown() && !lt_shown());
 }
 
 int log_viewer_cursor_a(void)
@@ -164,6 +167,11 @@ static void cursors_line(char *out, size_t n)
         return;
     }
     const int ci = (s.cursor >= 0 && s.cursor < s.data.count) ? s.cursor : 0;
+    if (lc_shown() && !lt_shown()) {
+        /* A comparison: the x of its one cursor (lc_cursor_text()). */
+        lc_cursor_text(out, n);
+        return;
+    }
     if (!lv_two_cursors()) {
         if (lg_cursor_line(out, n)) {
             /* The graph's x and row. */

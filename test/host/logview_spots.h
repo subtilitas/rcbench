@@ -116,6 +116,7 @@
  *  and X AXIS: TIME, 56px apart. */
 #define LV_MORE_PULSE_CY 344
 #define LV_MORE_TIME_CY  288        /**< X AXIS: TIME. */
+#define LV_MORE_COMPARE_SERVO_CY 232 /**< COMPARE over them. */
 
 /** @brief The empty list's box: the reason's line from LV_EMPTY_WHY_Y, what
  *  the folder holds from LV_EMPTY_HINT_Y, both 24px tall, x LV_EMPTY_X0
@@ -135,6 +136,22 @@
 #define LV_GR_CHIP_CX(j) (8 + (j) * 256 + 120)  /**< Chip slot j. */
 #define LV_GR_CHIP_CY    50                     /**< The chips' middle. */
 #define LV_GR_TAB_CX(i)  (779 + (i) * 119 + 57) /**< SEARCH, STEPS. */
+
+/* The comparison of up to 4 files (log_compare_int.h): MORE's two rows on
+ * the graph, COMPARE x 720 to 1012, y 316 to 372, over COLUMNS; the
+ * COMPARE panel's 4 rows 992 x 56px from x 16, y 68, at a pitch of 64px,
+ * DONE x 868 to 1008, y 372 to 424; the choice list of files 720px wide
+ * from x 296, y 32, up to 7 rows of 56px from y 36; QUANTITY x 364 to 504
+ * in the footer. */
+#define LV_MORE_COMPARE_CY 344                    /**< COMPARE's row. */
+#define LV_CMP_ROW_CX      400                    /**< A panel row. */
+#define LV_CMP_ROW_CY(i)   (68 + (i) * 64 + 28)   /**< Row i, 0 the open file. */
+#define LV_CMP_DONE_CX     938                    /**< DONE. */
+#define LV_CMP_DONE_CY     398                    /**< And its row. */
+#define LV_CMP_PICK_CX     656                    /**< The choice list. */
+#define LV_CMP_PICK_CY(i)  (36 + (i) * 56 + 28)   /**< Its row i on screen. */
+#define LV_CMP_QTY_CX      434                    /**< QUANTITY. */
+
 /* GRAPH | TABLE (log_table_int.h): 115 x 20px from x 779, y 3, 4px apart,
  * a press taken from y 0 to 27. */
 #define LV_TT_TAB_CX(i)  (779 + (i) * 119 + 57) /**< GRAPH, TABLE. */

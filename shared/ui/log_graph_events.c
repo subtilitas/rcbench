@@ -16,6 +16,7 @@
 
 #include "log_graph_int.h"
 #include "log_table_int.h"
+#include "log_compare_int.h"
 
 /** @brief Each footer button's rect, in PV_B_ order. */
 static gfx_rect_t button_rect(int i)
@@ -76,6 +77,11 @@ bool lv_button_enabled(int i)
     if (lt_shown() && i != PV_B_PREV && i != PV_B_NEXT) {
         /* The table: < and > scroll it a page; no window, no cursor. */
         return i == PV_B_BACK || i == PV_B_MORE;
+    }
+    if (lc_shown() && !lt_shown()
+        && (i == PV_B_OUT || i == PV_B_IN || i == PV_B_FIT || i == PV_B_AB)) {
+        /* A comparison spans every file and has one cursor. */
+        return false;
     }
     switch (i) {
     case PV_B_PREV:

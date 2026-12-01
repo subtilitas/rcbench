@@ -65,6 +65,27 @@ history is in git.
   period to the summary line (`PERIOD 10.0s`), over the time and over the
   pulse; LIVE drags show none. `shared/logfile/log_sweep.c` splits the
   rows and reads the period. A SERVO run past 2,048 rows has no X AXIS.
+- LOGS compares up to 4 files of one kind: MORE > COMPARE on a file's
+  graph opens a panel of 4 rows, row 1 the open file; a tap on row 2, 3
+  or 4 lists the folder's files of the same kind, newest first, 48
+  entries a page with NEWER FILES and OLDER FILES, and NONE. With a file
+  in a row the graph shows one quantity at a time on one scale, a colour,
+  a line pattern and a number a file (white solid 2px, amber dashed, cyan
+  dotted, red dash-dot), the chips as the files' legend with the servo's
+  name, the note and the value at the cursor, a chip tap switching a file
+  off and on, QUANTITY in the footer, a bar under the plot for the range
+  every file covers, and a `!` tag and `UNLIKE 1:` words for another
+  meter, another angle source or a set voltage more than 100mV apart in
+  whole millivolts. Time files are aligned at their first rows. A file
+  with unreadable cells is named on a second footer line. A file of another kind, a file
+  whose column holds other units than the reference's, an XY
+  file of more than 2,048 rows and a file that does not fit the memory are
+  refused with the reason; the other files stay. RUDDER AUTO compares up
+  to 3 files beside its tabs. MORE holds COMPARE on top; TABLE beside a
+  comparison shows its files' figures ([Comparing up to 4 files](docs/Screens.md#comparing-up-to-4-files)).
+- `tools/check_palette.py --check` holds the comparison's 4 colours at
+  least 28 apart (CIE76) under protanopia, deuteranopia and tritanopia in
+  both themes; CI runs it.
 - `tools/video/intros/` holds shot lists for three title films with music
   and text cards: the bench (34 shots, 25 cards), the Dial (21 shots, 14
   cards) and the remote INA228 sensor node (21 shots, 14 cards). A shot

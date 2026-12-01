@@ -685,6 +685,10 @@ SCREENS = {
     "logs-limit-cursors": ("logs-limit-cursors.png", "logs", "dark"),
     "logs-ruddr-search": ("logs-ruddr-search.png", "logs", "dark"),
     "logs-ruddr-steps": ("logs-ruddr-steps.png", "logs", "dark"),
+    # The comparison: 4 LIMIT RUNs of one servo, dry, greased, loaded and
+    # on another meter; the COMPARE panel with a row's list of files open.
+    "logs-compare-limit": ("logs-compare-limit.png", "logs", "dark"),
+    "logs-compare-pick": ("logs-compare-pick.png", "logs", "dark"),
     # The graph of a time file: the AUTOMATIC TEST and the SERVO run of
     # INA3221 windows of test/host/fixtures, a SUPPLY run with its CC and
     # MODEL strips and a gap.
@@ -1221,6 +1225,13 @@ FIT_ONLY = {
     "help-logs-limit-graph": (None, "logs", "dark"),
     "help-logs-limit-graph-2": (None, "logs", "dark"),
     "help-logs-ruddr-search-2": (None, "logs", "dark"),
+    # The comparison's COMPARE panel with its 4 rows, and the guide's
+    # pages over the comparison and over the panel.
+    "logs-compare-panel": (None, "logs", "dark"),
+    "help-logs-compare": (None, "logs", "dark"),
+    "help-logs-compare-2": (None, "logs", "dark"),
+    "help-logs-compare-panel": (None, "logs", "dark"),
+    "help-logs-compare-panel-2": (None, "logs", "dark"),
     "help-logs-table": (None, "logs", "dark"),
     "help-logs-table-2": (None, "logs", "dark"),
     # A SERVO run over its pulse: its second page names RISING and
@@ -1591,6 +1602,7 @@ OVERLAY_VIEWS = {"outputs-protocol", "outputs-port-dshot", "outputs-take",
                  "servo-label-pick", "servo-label-type",
                  "servo-label-refused",
                  "logs-plot-more", "logs-servo-more",
+                 "logs-compare-pick", "logs-compare-panel",
                  "files-edit-unsaved", "files-edit-revert",
                  "files-edit-open", "files-edit-changed", "files-edit-see25",
                  "files-edit-see50", "printer-driver"} | {

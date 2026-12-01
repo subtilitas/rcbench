@@ -297,6 +297,11 @@ jobs:
       - name: Every 2s hold flashes
         run: python3 tools/check_holds.py --check
 
+      # The 4 colours of LOGS' comparison stay at least 28 apart (CIE76)
+      # under protanopia, deuteranopia and tritanopia in both themes.
+      - name: Comparison colours stay apart
+        run: python3 tools/check_palette.py --check
+
       # The documents follow the writing rules: no " -- " dashes, no
       # marketing words, no narrator, no history words, no emoji, no stale
       # names; the exceptions are in tools/check_prose_allow.txt with their

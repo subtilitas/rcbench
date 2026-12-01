@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "files_screen.h"
+#include "log_compare.h"
 #include "log_viewer_screen.h"
 #include "settings.h"
 #include "ui_screen.h"
@@ -22,6 +23,7 @@
 #include "ui_widgets.h"
 #include "wall_clock.h"
 
+#include "log_compare_int.h"
 #include "log_graph_int.h"
 #include "log_table_int.h"
 
@@ -736,9 +738,11 @@ static void render_rows(gfx_canvas_t *c)
 }
 
 /**
- * @brief Draws the plot view: the summary, the time plot (render_rows()) or
- *        an XY file's graph (lg_render()), the footer and MORE's list while
- *        it is open.
+ * @brief Draws the plot view: the summary, GRAPH | TABLE, the time plot
+ *        (render_rows()), a file's graph (lg_render()), a comparison
+ *        (lc_render()) or the table (lt_render()), the
+ *        footer and MORE's list while it is open; the COMPARE panel in
+ *        place of the footer while it is open.
  */
 static void render_plot(gfx_canvas_t *c)
 {
@@ -763,10 +767,17 @@ static void render_plot(gfx_canvas_t *c)
     lv_readout_prepare();
     if (lt_shown()) {
         lt_render(c);
+    } else if (lc_shown()) {
+        lc_render(c);
     } else if (lg_on()) {
         lg_render(c);
     } else {
         render_rows(c);
+    }
+    if (log_compare_panel_open()) {
+        /* The panel stands over the plot and the footer's keys. */
+        lc_render_panel(c);
+        return;
     }
     lv_draw_readout(c);
 
@@ -789,6 +800,9 @@ static void render_plot(gfx_canvas_t *c)
     };
     for (int i = 0; i < 6; ++i) {
         const int b = keys[i].btn;
+        if (lc_shown() && !lt_shown() && (b == PV_B_OUT || b == PV_B_IN)) {
+            continue;  /* QUANTITY stands there (lc_render_footer()) */
+        }
         ui_button_font(c, lv_button_rect(b),
                        keys[i].glyph ? keys[i].glyph : ui_tr(keys[i].label),
                        UI_PANEL_HI, s.press_btn == b && !s.more_open,
@@ -805,11 +819,18 @@ static void render_plot(gfx_canvas_t *c)
                    s.press_btn == PV_B_MORE || s.more_open, true,
                    LV_FONT_LABEL);
 
-    if (s.data.unparsed_cells > 0) {
+    const bool cmp = lc_shown() && !lt_shown();
+    if (cmp) {
+        lc_render_footer(c);
+    }
+    if (cmp ? lc_unreadable_text(line, sizeof(line))
+            : s.data.unparsed_cells > 0) {
         /* The cells that did not read, right-aligned on the summary's
-         * row. */
-        snprintf(line, sizeof(line), TR(LOG_UNREADABLE_CELLS),
-                 s.data.unparsed_cells);
+         * row: a comparison names the first file with such cells. */
+        if (!cmp) {
+            snprintf(line, sizeof(line), TR(LOG_UNREADABLE_CELLS),
+                     s.data.unparsed_cells);
+        }
         gfx_text_in(c, gfx_rect_make(LV_L + 4, PV_SUM_Y,
                                      lt_tabs_on() ? LT_SUM_W : LV_W - 8, 20),
                     line, LV_FONT_LABEL, UI_WARN, 1, GFX_ALIGN_RIGHT);
