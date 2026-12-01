@@ -140,10 +140,11 @@ gfx_color_t ngv_heat(int32_t mdeg)
         if (mdeg <= k_heat[k].mdeg) {
             const int64_t span = k_heat[k].mdeg - k_heat[k - 1].mdeg;
             const int64_t u = mdeg - k_heat[k - 1].mdeg;
-            /* Truncated, as the mock-up's int(). */
-            const int r = (int)(k_heat[k - 1].r + (k_heat[k].r - k_heat[k - 1].r) * u / span);
-            const int g = (int)(k_heat[k - 1].g + (k_heat[k].g - k_heat[k - 1].g) * u / span);
-            const int b = (int)(k_heat[k - 1].b + (k_heat[k].b - k_heat[k - 1].b) * u / span);
+            /* The whole value truncated, as the mock-up's int(): every
+             * channel is 0 or more, so the division rounds down. */
+            const int r = (int)((k_heat[k - 1].r * span + (k_heat[k].r - k_heat[k - 1].r) * u) / span);
+            const int g = (int)((k_heat[k - 1].g * span + (k_heat[k].g - k_heat[k - 1].g) * u) / span);
+            const int b = (int)((k_heat[k - 1].b * span + (k_heat[k].b - k_heat[k - 1].b) * u) / span);
             return GFX_RGB(r, g, b);
         }
     }
