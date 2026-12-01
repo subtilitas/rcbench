@@ -56,7 +56,7 @@ static int64_t clamp64(int64_t v, int64_t lo, int64_t hi)
     return v < lo ? lo : v > hi ? hi : v;
 }
 
-void ngv_fill(ngv_model_t *m, const ng_t *g, const ina228_cal_t *cal)
+void ngv_fill(ngv_model_t *m, const ng_t *g)
 {
     if (m == NULL || g == NULL) {
         return;
@@ -66,7 +66,7 @@ void ngv_fill(ngv_model_t *m, const ng_t *g, const ina228_cal_t *cal)
     m->peak = ng_peak(g, NGV_COLS, &m->peak_ma, &m->peak_col);
     m->clock_ds = ng_clock_ds(g);
     m->cells = ng_cells(g);
-    m->totals = ng_totals(g, cal, &m->mwh, &m->mah);
+    m->totals = ng_totals(g, &m->mwh, &m->mah);
 }
 
 size_t ngv_fmt_card(int q, int32_t v, char *buf, size_t n)

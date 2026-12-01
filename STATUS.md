@@ -1540,7 +1540,7 @@ SETUP screens and the panel rows are rendered (`render_node.py`,
 
 Built and host-tested, not run on a board: the power node on the LCDWIKI
 ES3C28P 2.8" ESP32-S3 display board ([docs/Nodes.md](docs/Nodes.md), "The
-display node"; `firmware/node`, `sdkconfig.s3_es3c28p`, 772,752 bytes,
+display node"; `firmware/node`, `sdkconfig.s3_es3c28p`, 772,656 bytes,
 49.1% of a slot). The screen's logic and drawing (`node_view.c`,
 `test_node_view`: the formats at their limits, 0.00V to 99.99V, -999.9A to
 999.9A, 18000W and the decimal under 100W, no `-0.0`; the highest and lowest

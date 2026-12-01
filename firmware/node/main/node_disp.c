@@ -88,11 +88,9 @@ _Static_assert(pdMS_TO_TICKS(TP_TIMEOUT_MS) >= 1,
 /** @brief The log's tag. */
 static const char *TAG = "disp";
 
-static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;  /**< guards s_stats, s_graph, s_cal */
+static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;  /**< guards s_stats, s_graph */
 static nv_stats_t   s_stats;          /**< the values the windows give */
 static ng_t         s_graph;          /**< the graph model the windows give */
-static ina228_cal_t s_cal;            /**< the last accumulators' calibration */
-static bool         s_have_cal;       /**< s_cal holds */
 static ng_t         s_gcopy;          /**< `disp`'s copy of s_graph */
 static ngv_model_t  s_gm;             /**< the graph screen's model */
 static ngv_view_t   s_gview;          /**< what the frame shows of it */
@@ -121,11 +119,7 @@ void node_disp_window(const rcnode_pwr_win_t *w)
 void node_disp_acc(const rcnode_pwr_acc_t *a, const ina228_cal_t *cal)
 {
     taskENTER_CRITICAL(&s_mux);
-    ng_acc(&s_graph, a);
-    if (cal != NULL) {
-        s_cal = *cal;
-        s_have_cal = true;
-    }
+    ng_acc(&s_graph, a, cal);
     taskEXIT_CRITICAL(&s_mux);
 }
 
@@ -269,8 +263,6 @@ static void show_graph(bool linked, uint8_t lang, uint16_t hold_pm)
 {
     taskENTER_CRITICAL(&s_mux);
     s_gcopy = s_graph;
-    const ina228_cal_t cal = s_cal;
-    const bool have_cal = s_have_cal;
     taskEXIT_CRITICAL(&s_mux);
     nst_vals_t v;
     node_set_vals(&v);
@@ -279,7 +271,7 @@ static void show_graph(bool linked, uint8_t lang, uint16_t hold_pm)
     memcpy(s_gm.name, v.name, sizeof s_gm.name);
     s_gm.f = s_frame;
     s_gm.hold_pm = hold_pm;
-    ngv_fill(&s_gm, &s_gcopy, have_cal ? &cal : NULL);
+    ngv_fill(&s_gm, &s_gcopy);
     (void)ngv_render(&s_gview, &s_canvas, &s_gm);
 }
 
