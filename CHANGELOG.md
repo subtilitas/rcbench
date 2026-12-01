@@ -8,6 +8,15 @@ history is in git.
 
 ### Added
 
+- The display node keeps a graph model of the last 5.00s of 20ms windows
+  (`firmware/node/main/node_graph.c`): 250 windows on the graph's
+  columns, a column's highest current so a single window keeps its height,
+  the PEAK as the highest sample since the hold, the run from 5 windows
+  above 5A, its clock in 0.1s, its Wh and Ah from the INA228's CHARGE and
+  ENERGY, and the axes: current 50, 100, 200, 300 or 500A at the top and
+  -15% below 0, voltage the rest voltage rounded up to 1V with a span of
+  20%, power their product. No screen draws it yet.
+
 - LOGS' plot has the keys `-`, `+`, FIT and A|B between `<`, `>` and
   MORE. `+` halves and `-` doubles the window around the cursor, down to
   8 rows, in time on a run over its time; FIT shows the whole run. Held,
