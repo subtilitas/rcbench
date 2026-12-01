@@ -56,6 +56,7 @@ test('a dropped file opens', async ({ page }) => {
 
 test('the cursor follows the pointer and the arrow keys', async ({ page }, info) => {
   await page.locator('#file').setInputFiles(MG90S);
+  await page.locator('#plot').scrollIntoViewIfNeeded();
   const box = (await page.locator('#plot').boundingBox())!;
   if (info.project.name === 'desktop') {
     await page.mouse.move(box.x + box.width / 2, box.y + 40);

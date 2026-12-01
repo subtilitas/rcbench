@@ -59,3 +59,20 @@ def test_an_escape_it_does_not_read_is_refused():
     """An octal escape is an error, not a guess."""
     with pytest.raises(g.TableError):
         g.unescape(r"\101")
+
+
+def test_marker_words_and_file_colours():
+    """Marker words from ui_text.def, 4 file colours from both themes."""
+    lines = "\n".join(g.texts())
+    assert "END: ['END POINT', 'ENDPUNKT']" in lines
+    assert "STEPS: ['STEPS', 'SCHRITTE']" in lines
+    colours = "\n".join(g.file_colors())
+    assert "dark: ['#e8f8ff', '#ffbe1a', '#00d0ff', '#ff2470']" in colours
+    assert "light: ['#0a121c', '#c47a00', '#0084ba', '#d0184e']" in colours
+
+
+def test_a_missing_marker_text_is_refused(monkeypatch):
+    """A text the viewer needs that ui_text.def lacks is an error."""
+    monkeypatch.setattr(g, "GRAPH_TEXTS", (("X", "LOG_MARK_NOWHERE"),))
+    with pytest.raises(g.TableError):
+        g.texts()

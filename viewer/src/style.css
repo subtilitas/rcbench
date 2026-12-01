@@ -3,7 +3,7 @@
 :root {
   --bg: #f4f5f7; --surface: #ffffff; --ink: #15191f; --muted: #4b5563; --border: #78828f; --hair: #d5d9df;
   --accent: #0a4fc4; --on-accent: #ffffff; --cursor: #15191f;
-  --danger: #a4161a; --danger-bg: #fdecec; --note: #0b4a8f; --note-bg: #e7f0fd; --warn: #8a4b00; --warn-bg: #fff3dc;
+  --ok: #00794c; --danger: #a4161a; --danger-bg: #fdecec; --note: #0b4a8f; --note-bg: #e7f0fd; --warn: #8a4b00; --warn-bg: #fff3dc;
   --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
   color-scheme: light;
 }
@@ -11,7 +11,7 @@
   :root {
     --bg: #0e1116; --surface: #171b22; --ink: #e9edf2; --muted: #aeb7c4; --border: #7c8797; --hair: #323a46;
     --accent: #8ab4ff; --on-accent: #0b1b2e; --cursor: #e9edf2;
-    --danger: #ffb4b0; --danger-bg: #3d1517; --note: #a9c9ff; --note-bg: #14284a; --warn: #ffc46b; --warn-bg: #3a2a0c;
+    --ok: #4fd69c; --danger: #ffb4b0; --danger-bg: #3d1517; --note: #a9c9ff; --note-bg: #14284a; --warn: #ffc46b; --warn-bg: #3a2a0c;
     --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
     color-scheme: dark;
   }
@@ -62,6 +62,27 @@ details summary { cursor: pointer; min-height: 32px; font-weight: 600; }
 .readout th, .readout td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--hair); font-variant-numeric: tabular-nums; }
 .readout th:first-child, .readout td:first-child { text-align: left; }
 .foot { padding-bottom: 24px; }
+.files { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin: 8px 0; }
+.chip { display: flex; gap: 8px; align-items: stretch; border: 1px solid var(--hair); border-left: 6px solid var(--fc); border-radius: 6px; background: var(--surface); min-width: 0; }
+.chip.off { opacity: 0.45; }
+.chip > button.toggle { flex: 1; min-width: 0; display: grid; gap: 2px; text-align: left; font: inherit; font-size: 14px; color: var(--ink); background: none; border: 0; padding: 6px 8px; cursor: pointer; min-height: 44px; }
+.chip .l1 { display: flex; gap: 8px; align-items: center; font-size: 12px; font-weight: 700; letter-spacing: 0.03em; min-width: 0; }
+.chip .l2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip .l2.name { color: var(--ink); font-weight: 600; }
+.chip .l2 { color: var(--muted); font-size: 13px; }
+.chip .tag { color: var(--warn); font-size: 12px; font-weight: 700; }
+.chip canvas { flex: none; }
+.chip > button.rm { font: inherit; border: 0; border-left: 1px solid var(--hair); background: none; color: var(--muted); min-width: 44px; cursor: pointer; }
+.seg { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.seg button { font: inherit; font-size: 14px; min-width: 64px; min-height: 40px; padding: 0 12px; border: 0; background: var(--surface); color: var(--ink); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.seg-label { padding: 0 10px; font-size: 13px; color: var(--muted); }
+.figwrap { overflow-x: auto; }
+.figs td { white-space: pre; }
+.figs tr.head td { font-weight: 700; padding-top: 12px; }
+.figs tr.sub td:first-child { padding-left: 24px; }
+.figs td.unlike { color: var(--warn); font-weight: 700; }
+.figs th span.sw { display: inline-block; width: 10px; height: 10px; margin-right: 6px; background: var(--fc); border-radius: 2px; }
 @media (max-width: 600px) {
-  .readout th:nth-child(5), .readout td:nth-child(5) { display: none; }
+  #table th:nth-child(5), #table td:nth-child(5) { display: none; }
 }

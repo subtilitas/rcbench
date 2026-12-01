@@ -4960,8 +4960,17 @@ Zoom bis auf 8 Zeilen und den Lücken, wo Zeilen fehlen; jede Spalte lässt
 sich einschalten, und eine Tabelle nennt den Wert jeder Spalte am Cursor
 und ihr Minimum, Maximum und Mittel im Bild. Er liest bis zu 1.000.000
 Zeilen mit bis zu 32 Spalten. Eine LIMIT-RUN- und eine RUDDER-AUTO-Datei
-werden über ihrer Zeilennummer gezeichnet
-([viewer/README.md](../viewer/README.md)).
+werden über ihrem Puls gezeichnet (STEPS von RUDDER AUTO über dem Schritt),
+mit den Spuren und Markern des Panels, und ein SERVO-Lauf lässt sich über
+seinem Puls zeigen (X-ACHSE). Bis zu 4 Dateien einer Art werden verglichen
+wie am Panel: eine Farbe, ein Linienmuster und eine Nummer je Datei, ein
+Legenden-Feld je Datei, das sie aus- und einblendet, eine Skala je Spur
+über alle Dateien und der gemeinsame Bereich unter der x-Achse. TABELLE
+zeigt die Kennzahlen von LIMIT-RUN-, AUTOMATISCHER-TEST- und SERVO-Dateien,
+nach den Definitionen des Panels berechnet und von den Tests des Viewers an
+die Zahlen der Host-Tests gehalten: der Wert jeder Datei und sein
+Unterschied zu Datei 1. PNG SPEICHERN schreibt die Grafik als PNG-Datei mit
+1280px Breite ([viewer/README.md](../viewer/README.md)).
 
 ## Files
 
