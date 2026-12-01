@@ -25,7 +25,10 @@ history is in git.
   and `info`. The run's last row is a row of its own with the time and
   what ended the run: `STOP`, `ERROR` and the error's site (`ERROR TRIP`,
   13 sites), `SAFE`, `OFF` for a supply run's output switched off, or
-  `END` for a run that ended with its outputs on. `CARD` stands on the
+  `END` for a run that ended with its outputs on. The bench's stop
+  button ends a run with `STOP` while SETUP > PANEL > Hardware stop is ON,
+  with `ERROR LINK` while it is OFF; an IOmcu that also lost the link
+  gives `ERROR LINK` either way. `CARD` stands on the
   first row after rows the logger's queue refused. LOGS' graph draws each
   event as a line with its word (`shared/logfile/log_event.c`;
   [Screens](docs/Screens.md#events-in-a-run-file)). LOGS reads up to 32

@@ -1392,7 +1392,7 @@ these:
 
 | Cell | Row | Meaning |
 | --- | --- | --- |
-| `STOP` | the run's last | an operator's STOP ended the run |
+| `STOP` | the run's last | an operator's STOP ended the run: the panel's STOP, or the bench's stop button with SETUP > PANEL > Hardware stop ON |
 | `ERROR <site>` | the run's last | an error switched the outputs off; the site names it |
 | `SAFE` | the run's last | a MOTOR or SERVO run ended by a switch to SAFE |
 | `OFF` | the run's last | a supply run ended by its output switched off |
@@ -1414,7 +1414,7 @@ The sites:
 | `PROG` | a programmer's session fault |
 | `DIAL` | the M5Stack Dial lost while ARMED |
 | `NODE` | the power node's readings lost |
-| `LINK` | the IOmcu refused the switch to ARMED, went quiet, or appeared under an armed bench |
+| `LINK` | the IOmcu refused the switch to ARMED or the ARM of an armed bench, went quiet, or appeared under an armed bench; with SETUP > PANEL > Hardware stop OFF this includes the bench's stop button |
 | `RENDER` | the panel's render loop stood still for 1000ms while an output was on |
 
 - The run's last row is a row of its own: its time, the event, every other
@@ -1424,6 +1424,18 @@ The sites:
   the run ends with its outputs off. An error that left the outputs on, a
   programming port that keeps the supply for example, is the end word of
   the switch to SAFE or OFF that follows it.
+- The bench's stop button and an open heartbeat wire both open the
+  heartbeat line, and the panel cannot tell them apart
+  ([Hardware stop button](Safety.md#hardware-stop-button)). With SETUP >
+  PANEL > Hardware stop ON, a refused ARM is followed by a STATUS read
+  after every output is off: FAULT 10 without FAULT 01 ends the run with
+  `STOP`, as the band shows HWSTOP for both. FAULT 10 together with FAULT
+  01, an answer without FAULT 10 or no answer ends it with `ERROR LINK`:
+  an IOmcu that also heard no request for 200ms has a link error the
+  button does not explain. With the setting OFF both end the run with
+  `ERROR LINK`, as the band shows FAULT 10. The word is the only
+  difference: every output goes off in the same order either way
+  (`shared/bench/far_stop.c`, host-tested in `test_far_stop`).
 - A run no row of which reached the queue has no file and no end row.
 - A run that ends while the queue is full loses its end row with its
   other refused rows. The band says `The card was too slow. Some data is
