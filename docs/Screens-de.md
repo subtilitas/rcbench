@@ -384,7 +384,7 @@ alle ihre Hilfeseiten auch in ARMED sichtbar.
 | OUTPUTS, Rasteransicht | 1 | die Fläche der Protokollliste, das erste Feld, LETZTER SCHREIBVORGANG; bei einem Eintrag PROG PORT seine Fläche und Zeilen |
 | LOGS, Dateiliste | 2 | die Ordner-Tabs, eine Zeile, AKTUALISIEREN, WI-FI; FILES, VORIGE und NÄCHSTE bei mehreren Seiten, die Scrollleiste, LÖSCHEN, ÖFFNEN |
 | LOGS, Importansicht | 2 | ERKANNT, TRENNZ., ZAHLEN; die Spalten, ZURÜCK, GRAFIK |
-| LOGS, Grafik | 2 | ein Reihen-Chip, die Grafik, ZURÜCK, `<` und `>`; MEHR |
+| LOGS, Grafik | 2 | ein Reihen-Chip, die Grafik, ZURÜCK, `<` und `>`, `-` und `+` (nicht bei einer XY-Grafik); MEHR, ALLES (nicht bei einer XY-Grafik), A\|B |
 | FILES, Spalten | 3 | LOGS, Ordner, Zeile und Scrollleiste der linken Spalte; AKTUALISIEREN, KOPIEREN, VERSCHIEBEN, UMBENENNEN; die rechte Spalte, LÖSCHEN, NEU, INFO, ÖFFNEN |
 | WI-FI, WLAN aus | 3 | WLAN-HOTSPOT, MIT HEIMNETZ VERBINDEN, HEIMNETZ WÄHLEN, HEIMNETZ LÖSCHEN, ZUGANGSCODE EIN oder AUS; HOTSPOT-PASSWORT und ZUGANGSCODE, ZUFALL oder FEST; die Karte |
 | WI-FI, WLAN an | 1, 2 mit der Taste für Browser-Schreibzugriffe | die Zeilen, solange die Seite erreichbar ist, die Zeilen darunter, WLAN AUS; die Taste für Browser-Schreibzugriffe |
@@ -4135,8 +4135,9 @@ LÖSCHEN-Rückfrage nutzen den ganzen Körper und zeigen keine Fußleiste.
 Die Importansicht zeigt ERKANNT (400px) neben der Spaltenliste (600px,
 7 Zeilen bei 48px Abstand), darunter vier Tasten von 246 x 52px.
 Die Grafik ist 992 x 316px groß, mit vier Datenreihen-Chips von 240 x 44px
-darüber. Darunter stehen Zeitmarken, ZURÜCK (140 x 52px), `<` und `>`
-(96 x 52px), die Cursorzeile und rechts MEHR (140 x 52px). MEHR öffnet
+darüber. Darunter stehen die Zeitmarken mit der Cursorzeile rechtsbündig,
+dann ZURÜCK (140 x 52px), `<`, `>`, `-`, `+`, ALLES und A|B (96 x 52px,
+8px Abstand) und rechts MEHR (140 x 52px). MEHR öffnet
 darüber eine Auswahlliste von 300 x 64px, 8px über der Fußleiste, mit
 einer Zeile von 56px: SPALTEN öffnet die Spaltenliste der Importansicht.
 Auf einem SERVO-Lauf ist die Liste 300 x 176px groß, mit drei Zeilen:
@@ -4188,7 +4189,7 @@ Die Grafik (`shared/ui/log_graph*.c`, `shared/logfile/log_marks.c`)
 behält die Maße der Kurvenansicht: die Kopfzeile nennt Datei, Zeilen und
 Art (`LIMIT006.CSV   116 ZEILEN   LIMIT RUN`); ein Chip von 240 x 44px je
 Reihe; die Grafik 992 x 316px; darunter die x-Beschriftung in der Einheit
-der x-Spalte; die Cursorzeile in der Fußleiste
+der x-Spalte; die Cursorzeile rechtsbündig daneben
 (`pulse 1040us   Zeile 112 von 116`).
 
 | Bild | x | Reihen | Eine Linie je | Markierungen |
@@ -4215,9 +4216,9 @@ der x-Spalte; die Cursorzeile in der Fußleiste
   gezeigte Reihe dem Finger am nächsten liegt. `<` und `>` gehen zur
   nächsten Zeile, die das Bild zeichnet. Die Chips zeigen den Wert jeder
   Reihe am Cursor in den Nachkommastellen ihrer Skala.
-- Zwei Finger zoomen die Grafik nicht; MEHR > SPALTEN führt zur
-  Importansicht, deren GRAFIK die gewählten Spalten nach Zeilennummer
-  zeichnet.
+- Zwei Finger zoomen die Grafik nicht, und `-`, `+` und ALLES sind grau:
+  sie zeigt die ganze Datei. MEHR > SPALTEN führt zur Importansicht,
+  deren GRAFIK die gewählten Spalten nach Zeilennummer zeichnet.
 
 Ein AUTOMATIC TEST, ein SUPPLY-, ein MOTOR- und ein SERVO-Lauf öffnen in
 der Grafik über ihrer Zeit (`shared/ui/log_graph_time.c`). Die Kopfzeile
@@ -4311,6 +4312,65 @@ von INA3221-Kanal 1, wie über der Zeit.
   bei 19 Zeilen je Sekunde); ein längerer SERVO-Lauf und einer von
   Firmware 0.21.0 zeigen nur SPALTEN.
 
+![Ein MOTOR-Lauf, mit + vergrößert, Cursor B 30 Zeilen vor A](img/de/logs-plot-cursors.png)
+![Zwei Cursor auf einem LIMIT RUN](img/de/logs-limit-cursors.png)
+
+Die Tasten der Grafik und ihre zwei Cursor (`shared/ui/log_graph_events.c`,
+`shared/ui/log_cursors.c`, `shared/logfile/log_span.c`) wirken in jeder
+Grafik: einem Lauf über seiner Zeit, einer Datei nach Zeilennummer und
+einer XY-Grafik.
+
+| Taste | Wirkung | Gehalten |
+| --- | --- | --- |
+| `<`, `>` | der Cursor eine Zeile zurück oder weiter; in einer XY-Grafik zur nächsten gezeichneten Zeile | wiederholt |
+| `-` | doppeltes Fenster um den Cursor, bis zum ganzen Lauf | wiederholt |
+| `+` | halbes Fenster um den Cursor, bis 8 Zeilen | wiederholt |
+| ALLES | der ganze Lauf | keine Wiederholung |
+| A\|B | das erste Tippen setzt Cursor B auf die Zeile des Cursors und bewegt von da an B; jedes weitere Tippen bewegt den anderen Cursor | keine Wiederholung |
+
+- Ein Tippen wirkt beim Loslassen; ein Druck, der mehr als 8px gleitet,
+  wirkt nicht. Eine gehaltene Taste wiederholt im Tastentakt des
+  Prüfstands: die erste Wiederholung 0.45s nach dem Druck, dann 8 je
+  Sekunde, ab 2.25s 30 je Sekunde. Eine Taste, die wiederholt hat, wirkt
+  beim Loslassen nicht.
+- `-` und `+` halten die Zeile des Cursors, in einer Zeitgrafik seine
+  Zeit, an derselben Stelle der Grafik. Steht der Cursor außerhalb, bleibt
+  die Mitte des Fensters stehen. Eine Zeitgrafik zoomt in der Zeit und
+  hält mindestens 8 Zeilen; eine Datei nach Zeilennummer zoomt in Zeilen.
+  `-` und ALLES sind grau, solange der ganze Lauf zu sehen ist, `+` bei
+  8 Zeilen, alle drei in einer XY-Grafik.
+- Eine Drehung des Drehknopfs oder des Dial bewegt den Cursor, den A|B
+  ihnen gibt: eine Zeile je Raste des Dial, eine Zeile je 256 der 16384
+  Schritte einer Umdrehung des Drehknopfs (64 Zeilen je Umdrehung), der
+  Rest bleibt für die nächste Drehung. Der Cursor geht erst alle Zeilen
+  der Drehung, dann folgt das Fenster einmal. Bei offener Liste von MEHR und
+  außerhalb der Grafik bewegt eine Drehung nichts. LOGS treibt keinen
+  Ausgang.
+- Mit zwei Cursorn nennt die Zeile unter der Grafik beide und ihren
+  Abstand, B weniger A: `A 15.950s  |  B 14.450s  |  B-A -1.500s` bei einem
+  Lauf mit Zeitspalte, `A 1040us  |  B 1280us  |  B-A 240us` in einer
+  XY-Grafik, `A Zeile 100  |  B Zeile 98  |  B-A -2 Zeilen` bei einer Datei
+  ohne Zeitspalte. Die x-Beschriftungen, die die Zeile berühren würden,
+  entfallen. Cursor B ist eine gestrichelte Linie. Die Linien beider
+  Cursor haben die Textfarbe, die keine Ereignislinie hat, und liegen über
+  den Ereignislinien: ein Cursor auf einer Zeile `END` bleibt sichtbar; ein Schild A und ein
+  Schild B stehen am Fuß der Linien, der bewegte Cursor in der
+  Akzentfarbe, und ein Balken von 3px unter A oder B auf der Taste A|B
+  zeigt es ebenso.
+- Jeder Chip zeigt den Mittelwert seiner Reihe neben ihrem Namen und
+  Minimum und Maximum darunter (`MITTEL 8.4A`, `MIN 8.4A  MAX 8.4A`), über
+  die Zeilen von A bis B, beide eingeschlossen, in den Nachkommastellen
+  ihres Werts. Eine Zelle ohne Zahl entfällt; eine XY-Grafik nimmt nur
+  die Zeilen, die sie zeichnet. Die Werte kommen aus den geladenen
+  Zeilen, also ergeben ein vergrößertes Fenster und der ganze Lauf für
+  ein Cursorpaar dieselben Werte. Eine neue Datei oder der andere Reiter
+  von RUDDER AUTO beginnt mit einem Cursor.
+- Die Zellen, die sich nicht als Zahl lesen (`3 ZELLEN UNLESBAR`), stehen
+  rechtsbündig in der Kopfzeile in der Warnfarbe.
+- Solange TABELLE zu sehen ist, sind `-`, `+`, ALLES und A|B grau; `<`,
+  `>`, eine Raste des Dial und 256 Schritte des Drehknopfs rollen die
+  Tabelle je um 14 Zeilen.
+
 #### GRAFIK | TABELLE: die Kennzahlen eines Laufs
 
 Ein LIMIT RUN, ein AUTOMATIC TEST und ein SERVO-Lauf zeigen am rechten
@@ -4327,7 +4387,7 @@ TABELLE ersetzt Chips und Grafik durch die Kennzahlen des Laufs
   kommen die Bedingungen, die die Zelle `info` einer Datei nennt (NAME,
   NOTIZ, DATUM, FIRMWARE, SERVO, MESSGERÄT, WINKELQUELLE), dann die
   Kennzahlen. Ziehen auf der Tabelle rollt sie eine Zeile je 24px; `<`
-  und `>` rollen sie 14 Zeilen; die Fußzeile nennt die gezeigten Zeilen
+  und `>` rollen sie 14 Zeilen; die Zeile rechts unter der Tabelle nennt die gezeigten Zeilen
   (`ZEILEN 1-14 VON 21`). Ein Druck auf die Tabelle bewegt keinen Cursor
   der Grafik.
 - Spalte 1 hält die Werte der Referenz. Die Spalten 2 bis 4 halten den

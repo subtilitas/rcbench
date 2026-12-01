@@ -7,7 +7,8 @@
  *        its dim shade, a turn at each reversal; the period in the summary
  *        over the time and over the pulse, and none for a run with one
  *        reversal; X AXIS: TIME back; a file opened again opens over its
- *        time; COLUMNS where it was; the texts in German.
+ *        time; COLUMNS where it was; the texts in German; two cursors
+ *        over the pulse (log_cursors.h).
  *
  * The failures under test: a list that offers PULSE for a file the pulse
  * graph cannot take; a press on COLUMNS that switches the axis; the falling
@@ -19,9 +20,11 @@
 
 #include "logview_rig.h"
 
+#include <math.h>
 #include <stdio.h>
 
 #include "gfx.h"
+#include "log_cursors.h"
 #include "log_graph.h"
 #include "log_preset.h"
 #include "servo_sweep_csv.h"
@@ -308,6 +311,45 @@ TEST_CASE(the_pulse_axis_speaks_german)
     ui_text_set_language(UI_LANG_EN);
 }
 
+/* Over the pulse: - + FIT grey, A|B and < take two cursors, the line under
+ * the plot is in us, and each figure matches a direct sum over the rows
+ * from A to B (every row of the run is drawn). */
+TEST_CASE(two_cursors_work_over_the_pulse)
+{
+    char got[160];
+    REQUIRE(open_run("SERVO020.CSV"));
+    more_row(LV_MORE_PULSE_CY);
+    REQUIRE(log_viewer_preset() == LOG_PRESET_SERVO_PULSE);
+    CHECK(!log_viewer_key_enabled(LV_PV_IN_CX, LV_FOOT_CY));
+    CHECK(!log_viewer_key_enabled(LV_PV_FIT_CX, LV_FOOT_CY));
+    const int a = log_viewer_cursor();
+    tap(LV_PV_AB_CX, LV_FOOT_CY);
+    for (int i = 0; i < 20; ++i) {
+        tap(LV_PV_PREV_CX, LV_FOOT_CY);
+    }
+    const int b = log_viewer_cursor_b();
+    CHECK_EQ(log_viewer_cursor_a(), a);
+    CHECK_EQ(b, a - 20);
+    log_viewer_readout(got, sizeof(got));
+    CHECK(strstr(got, "A ") == got);
+    CHECK(strstr(got, "us  |  B ") != NULL);
+    const log_data_t *d = log_viewer_data();
+    for (int k = 1; k < d->n_fields; ++k) {
+        log_span_t sp;
+        REQUIRE(log_viewer_span(k, &sp));
+        double sum = 0.0;
+        for (int i = b; i <= a; ++i) {
+            sum += (double)d->value[k][i];
+        }
+        CHECK_EQ(sp.n, 21);
+        CHECK(fabs((double)sp.mean - sum / 21.0) < 1e-4);
+    }
+    draw();
+    /* X AXIS: TIME loads the run again with one cursor. */
+    more_row(LV_MORE_TIME_CY);
+    CHECK_EQ(log_viewer_cursor_b(), -1);
+}
+
 int main(void)
 {
     RUN(x_axis_pulse_draws_a_servo_run_over_its_pulse);
@@ -318,5 +360,6 @@ int main(void)
     RUN(a_servo_run_past_2048_rows_has_no_x_axis_rows);
     RUN(a_run_with_one_reversal_shows_no_period);
     RUN(the_pulse_axis_speaks_german);
+    RUN(two_cursors_work_over_the_pulse);
     return test_summary("logview_pulse");
 }

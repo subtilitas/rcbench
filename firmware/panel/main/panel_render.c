@@ -26,6 +26,7 @@
 #include "panel_dial.h"
 #include "kst_panel.h"
 #include "kst_prog.h"
+#include "log_cursors.h"
 #include "motor_screen.h"
 #include "panel.h"
 #include "esc_stick_panel.h"
@@ -421,7 +422,7 @@ void test_lines_service(void)
 
 /*
  * The rotary knob turns the slider of the bench screen on top: the throttle
- * on MOTOR & ESC, the horn on SERVO.
+ * on MOTOR & ESC, the horn on SERVO; on LOGS' plot it moves the cursor.
  *
  * The motion is taken at the start of the frame together with the screen it
  * was turned on and the router's navigation count, and applied at the end,
@@ -514,6 +515,11 @@ void knob_apply(const knob_turn_t *turn, bool frame_lost,
         } else if (servo_screen_owns(turn->route)) {
             servo_screen_knob(span);
         }
+    }
+    /* On LOGS' plot a turn moves the cursor a row a Dial detent and a
+     * row each 256 knob steps (log_cursors.h); it drives no output. */
+    if (taken && !nav && turn->route == SCREEN_LOGS) {
+        (void)log_viewer_turn(turn->steps, dial.detents);
     }
     /* After the turn: a PRESS's 0% or CENTER wins over it, a HOLD's DISARM
      * over both. */

@@ -113,8 +113,9 @@ TEST_CASE(every_page_of_logs_fits)
 }
 
 /* The graph's pages: its chip, the plot, BACK and the keys that step over
- * the points drawn; MORE, the markers' legend and GRAPH | TABLE on the
- * second page of a LIMIT RUN, which has no SEARCH | STEPS. */
+ * the points drawn, no zoom keys; MORE, A|B, the markers' legend and
+ * GRAPH | TABLE on the second page of a LIMIT RUN, which has no
+ * SEARCH | STEPS. */
 TEST_CASE(the_graph_marks_its_chips_legend_and_plot)
 {
     ui_help_page_t p;
@@ -128,9 +129,12 @@ TEST_CASE(the_graph_marks_its_chips_legend_and_plot)
     CHECK(marks(&p, TX_HG_LOG_GRAPH_STEP));
     CHECK(marks(&p, TX_HG_LOG_BACK_LIST));
     CHECK(!marks(&p, TX_HG_LOG_CHIP));
+    CHECK(!marks(&p, TX_HG_LOG_ZOOM));
     REQUIRE(ui_help_page(screen(), false, 1, &p));
-    CHECK_EQ(p.count, 3);
+    CHECK_EQ(p.count, 4);
     CHECK(marks(&p, TX_HG_LOG_MORE));
+    CHECK(marks(&p, TX_HG_LOG_AB));
+    CHECK(!marks(&p, TX_HG_LOG_FIT));
     CHECK(marks(&p, TX_HG_LOG_GRAPH_LEGEND));
     CHECK(marks(&p, TX_HG_LOG_TABLE_TABS));
     CHECK(!marks(&p, TX_HG_LOG_GRAPH_TABS));
@@ -156,6 +160,11 @@ TEST_CASE(the_table_marks_itself_back_and_its_page_keys)
     CHECK(marks(&p, TX_HG_LOG_TABLE_STEP));
     CHECK(marks(&p, TX_HG_LOG_BACK_LIST));
     CHECK(!marks(&p, TX_HG_LOG_GRAPH_CHIP));
+    /* The table has no zoom and no cursor: no FIT, no A|B. */
+    REQUIRE(ui_help_page(screen(), false, 1, &p));
+    CHECK(!marks(&p, TX_HG_LOG_FIT));
+    CHECK(!marks(&p, TX_HG_LOG_AB));
+    CHECK(marks(&p, TX_HG_LOG_TABLE_TABS));
     CHECK_EQ(check_every_state(screen(), pose_table, "table"), 2);
 }
 
@@ -197,12 +206,15 @@ TEST_CASE(the_import_view_and_the_plot_mark_their_controls)
     REQUIRE(log_viewer_view() == LOG_VIEW_PLOT);
     REQUIRE(ui_help_page(screen(), false, 0, &p));
     CHECK_EQ(p.title, TX_HG_LOG_TITLE_PLOT);
-    CHECK_EQ(p.count, 4);
+    CHECK_EQ(p.count, 5);
     CHECK(marks(&p, TX_HG_LOG_CHIP));
     CHECK(marks(&p, TX_HG_LOG_BACK_IMPORT));
+    CHECK(marks(&p, TX_HG_LOG_ZOOM));
     REQUIRE(ui_help_page(screen(), false, 1, &p));
-    CHECK_EQ(p.count, 1);
+    CHECK_EQ(p.count, 3);
     CHECK(marks(&p, TX_HG_LOG_MORE));
+    CHECK(marks(&p, TX_HG_LOG_FIT));
+    CHECK(marks(&p, TX_HG_LOG_AB));
     CHECK(!ui_help_page(screen(), false, 2, &p));
     /* Opened from the list, BACK goes to the list. */
     pose_run_plot();

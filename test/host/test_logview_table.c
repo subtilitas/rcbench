@@ -17,6 +17,7 @@
 
 #include "logview_rig.h"
 
+#include "log_cursors.h"
 #include "log_graph.h"
 #include "log_preset.h"
 #include "log_table.h"
@@ -390,6 +391,37 @@ TEST_CASE(the_table_speaks_german)
     ui_text_set_language(UI_LANG_EN);
 }
 
+/* While TABLE shows, - + FIT A|B are grey and a press on them does
+ * nothing; a Dial detent scrolls a page as > does; the line under the
+ * plot names the lines.  GRAPH again: the cursor and A|B work. */
+TEST_CASE(the_table_greys_the_zoom_keys_and_a_turn_scrolls_it)
+{
+    char got[160];
+    open_graph("LIMIT011.CSV");
+    const int cur = log_viewer_cursor();
+    tap(TAB_TABLE_CX, TAB_CY);
+    REQUIRE(log_table_shown());
+    const int total = log_table_lines();
+    REQUIRE(total > 14);
+    CHECK(!log_viewer_key_enabled(LV_PV_IN_CX, LV_FOOT_CY));
+    CHECK(!log_viewer_key_enabled(LV_PV_FIT_CX, LV_FOOT_CY));
+    CHECK(!log_viewer_key_enabled(LV_PV_AB_CX, LV_FOOT_CY));
+    CHECK(log_viewer_key_enabled(LV_PV_NEXT_CX, LV_FOOT_CY));
+    tap(LV_PV_AB_CX, LV_FOOT_CY);
+    CHECK_EQ(log_viewer_cursor_b(), -1);
+    CHECK(log_viewer_turn(0, 1));
+    CHECK_EQ(log_table_scroll(), total - 14);
+    CHECK_EQ(log_viewer_cursor(), cur);
+    log_viewer_readout(got, sizeof(got));
+    CHECK(strstr(got, "LINES ") == got);
+    draw();
+    tap(TAB_GRAPH_CX, TAB_CY);
+    REQUIRE(!log_table_shown());
+    tap(LV_PV_AB_CX, LV_FOOT_CY);
+    CHECK_EQ(log_viewer_cursor_b(), cur);
+    draw();
+}
+
 int main(void)
 {
     RUN(the_tabs_show_on_limit_atest_and_servo_only);
@@ -403,5 +435,6 @@ int main(void)
     RUN(an_atest_shows_a_heading_a_step_and_its_figures);
     RUN(a_new_file_opens_on_graph_and_reads_its_table_again);
     RUN(the_table_speaks_german);
+    RUN(the_table_greys_the_zoom_keys_and_a_turn_scrolls_it);
     return test_summary("logview_table");
 }

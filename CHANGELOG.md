@@ -8,6 +8,19 @@ history is in git.
 
 ### Added
 
+- LOGS' plot has the keys `-`, `+`, FIT and A|B between `<`, `>` and
+  MORE. `+` halves and `-` doubles the window around the cursor, down to
+  8 rows, in time on a run over its time; FIT shows the whole run. Held,
+  `<`, `>`, `-` and `+` repeat at the bench's key rate (0.45s, then 8Hz,
+  30Hz from 2.25s). A|B sets a second cursor B and hands the finger, the
+  keys, the knob and the Dial to the other cursor on each tap; the line
+  under the plot then names A, B and B-A, and each chip shows its
+  series' MIN, MAX and MEAN from A to B. A turn of the Dial moves the
+  cursor a row a detent, the knob a row each 256 steps (64 rows a turn);
+  the window follows once a turn. The cursors' lines take the text
+  colour, over the event lines.
+  An XY graph keeps the whole file: `-`, `+` and FIT are grey there
+  ([Logs](docs/Screens.md#logs)).
 - MOTOR, SERVO and SUPPL files carry an `event` column between `source`
   and `info`. The run's last row is a row of its own with the time and
   what ended the run: `STOP`, `ERROR` and the error's site (`ERROR TRIP`,
@@ -158,6 +171,10 @@ history is in git.
 
 ### Changed
 
+- LOGS' plot shows the cursor's line in the label row under the plot,
+  right-aligned, in place of the footer; x labels that would touch it are
+  left out. The count of unreadable cells stands right-aligned on the
+  summary line.
 - `hardware/mechanical/models/casing/ina228_node_frame`: the I2C plug's
   pocket in the long wall is an upright slot, 10.15mm x 2.5mm x 8.0mm,
   open to the cavity and the split, its 2 back corners rounded 2.0mm and

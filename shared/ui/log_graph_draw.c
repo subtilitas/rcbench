@@ -129,6 +129,24 @@ static void draw_chips(gfx_canvas_t *c)
         if (lg.focus == k) {
             gfx_draw_rect(c, chip.x, chip.y, chip.w, chip.h, col);
         }
+        char top[48];
+        if (lv_chip_lines(k, decimals_of(lg.lo[k], lg.hi[k]), top,
+                          sizeof(top), line, sizeof(line))) {
+            /* Two cursors: the mean beside the name, the minimum and the
+             * maximum under them (log_cursors.c). */
+            const int tw = gfx_text_width(LV_FONT_LABEL, top, 1);
+            gfx_text_in(c, gfx_rect_make(chip.x + 12, chip.y + 2,
+                                         chip.w - 28 - tw, 20),
+                        s.data.field[k].name, LV_FONT_LABEL,
+                        lg.hidden[k] ? UI_TEXT_FAINT : UI_TEXT, 1,
+                        GFX_ALIGN_LEFT);
+            gfx_text_in(c, gfx_rect_make(chip.x + 12, chip.y + 2,
+                                         chip.w - 20, 20),
+                        top, LV_FONT_LABEL, col, 1, GFX_ALIGN_RIGHT);
+            gfx_text(c, chip.x + 12, chip.y + 24, line, LV_FONT_FINE,
+                     UI_TEXT_FAINT, 1);
+            continue;
+        }
         gfx_text_in(c, gfx_rect_make(chip.x + 12, chip.y + 2, chip.w - 20, 20),
                     s.data.field[k].name, LV_FONT_LABEL,
                     lg.hidden[k] ? UI_TEXT_FAINT : UI_TEXT, 1, GFX_ALIGN_LEFT);
@@ -530,8 +548,9 @@ static void draw_x_labels(gfx_canvas_t *c)
         const int w = gfx_text_width(LV_FONT_FINE, t, 1);
         int tx = x - w / 2;
         tx = (tx < PV_X) ? PV_X : (tx + w > PV_X + PV_W) ? PV_X + PV_W - w : tx;
-        gfx_text(c, tx, PV_PANEL.y + PV_PANEL.h + 4, t, LV_FONT_FINE,
-                 UI_TEXT_FAINT, 1);
+        if (lv_label_fits(tx, w)) {
+            gfx_text(c, tx, PV_LABEL_Y, t, LV_FONT_FINE, UI_TEXT_FAINT, 1);
+        }
     }
 }
 
@@ -829,7 +848,7 @@ static void draw_time_cursor(gfx_canvas_t *c)
     if (col < 0) {
         return;
     }
-    gfx_vline(c, PV_X + col, PV_Y, lg.plot_h, UI_TEXT_DIM);
+    gfx_vline(c, PV_X + col, PV_Y, lg.plot_h, LV_CURSOR_COL);
     for (int k = 0; k < s.data.n_fields; ++k) {
         if (lg.hidden[k] || lv_plot.span[k][col][0] == PV_EMPTY) {
             continue;
@@ -871,8 +890,9 @@ static void draw_time_labels(gfx_canvas_t *c)
         const int w = gfx_text_width(LV_FONT_FINE, t, 1);
         int tx = x - w / 2;
         tx = (tx < PV_X) ? PV_X : (tx + w > PV_X + PV_W) ? PV_X + PV_W - w : tx;
-        gfx_text(c, tx, PV_PANEL.y + PV_PANEL.h + 4, t, LV_FONT_FINE,
-                 UI_TEXT_FAINT, 1);
+        if (lv_label_fits(tx, w)) {
+            gfx_text(c, tx, PV_LABEL_Y, t, LV_FONT_FINE, UI_TEXT_FAINT, 1);
+        }
     }
 }
 
@@ -904,6 +924,7 @@ static void render_time(gfx_canvas_t *c)
     draw_time_marks(c, false);
     draw_gap_words(c);
     draw_time_cursor(c);
+    lv_draw_cursor_pair(c, lg.plot_h);
     draw_strips(c);
     draw_time_marks(c, true);
     draw_focus_scale(c);
@@ -940,6 +961,7 @@ void lg_render(gfx_canvas_t *c)
         }
     }
     draw_cursor(c);
+    lv_draw_cursor_pair(c, PV_H);
     draw_marks(c, true);
     draw_focus_scale(c);
     draw_x_labels(c);

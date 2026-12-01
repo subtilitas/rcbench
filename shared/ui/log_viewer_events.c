@@ -547,23 +547,6 @@ static void set_cursor_from_x(int x)
     s.cursor = s.win0 + (int)(((long)rel * (s.win_n - 1)) / (PV_W - 1));
 }
 
-/** @brief Keep the cursor's sample on screen after an arrow press. */
-static void follow_cursor(void)
-{
-    if (lg_time_follow()) {
-        /* A time file: the range of time follows (log_graph_time.c). */
-        log_viewer_invalidate();
-        return;
-    }
-    if (s.cursor < s.win0) {
-        s.win0 = s.cursor;
-        lv_compute_spans();
-    } else if (s.cursor >= s.win0 + s.win_n) {
-        s.win0 = s.cursor - s.win_n + 1;
-        lv_compute_spans();
-    }
-}
-
 /** @brief Returns the distance between the two pinch fingers, px. */
 static float pinch_dist(void)
 {
@@ -753,13 +736,11 @@ static void more_event(const touch_event_t *e)
 
 /**
  * @brief Takes a touch event for the plot: the cursor, the pinch zoom, the pan
- *        and the footer's buttons, BACK, < and >, and MORE.
+ *        and the footer's buttons, BACK, < > - + FIT A|B
+ *        (log_graph_events.c), and MORE.
  */
 static void plot_event(const touch_event_t *e)
 {
-    const gfx_rect_t btns[4] = {
-        PV_BACK, PV_PREV, PV_NEXT, PV_MORE,
-    };
 
     /* The list, and the press that closed it until its release. */
     if (s.more_open || s.more_hold) {
@@ -807,10 +788,15 @@ static void plot_event(const touch_event_t *e)
         if (s.pressing || s.press_btn >= 0) {
             break;   /* a second finger elsewhere presses nothing */
         }
-        s.press_btn = hit_button(btns, 4, e->point.x, e->point.y);
+        s.press_btn = lv_button_at(e->point.x, e->point.y);
+        if (s.press_btn >= 0 && !lv_button_enabled(s.press_btn)) {
+            s.press_btn = -1;   /* a grey key presses nothing */
+            break;
+        }
         if (s.press_btn >= 0) {
             s.tap_have = false;
             (void)tap_begin(e);
+            lv_button_down();
         }
         if (s.press_btn < 0 && gfx_rect_contains(PV_PANEL, e->point.x, e->point.y)) {
             s.pressing = true;
@@ -860,33 +846,26 @@ static void plot_event(const touch_event_t *e)
             break;   /* another finger's release ends no press */
         }
         /* A press that slid off its button is not a tap on it. */
-        const int btn = (s.press_btn >= 0 && tap_on(e, btns[s.press_btn]))
+        const int btn = (s.press_btn >= 0
+                         && tap_on(e, lv_button_rect(s.press_btn)))
                             ? s.press_btn : -1;
-        if (btn == 0 || btn == 3) {
+        if (btn == PV_B_BACK || btn == PV_B_MORE) {
             /* The view or MORE's list takes the glass: a finger still on
              * the graph's chip or plot presses nothing more. */
             lg_cancel();
             lt_cancel();
         }
-        if (btn == 0) {
+        if (btn == PV_B_BACK) {
             /* Back where the plot came from: the import's PLOT, or the
              * list's OPEN on a file a preset matched. */
             s.view = s.plot_from_import ? VIEW_IMPORT : VIEW_BROWSE;
             s.back_leaves = false;      /* the list now: its own way out */
-        } else if (btn == 3) {
+        } else if (btn == PV_B_MORE) {
             s.more_open = true;
-        } else if ((btn == 1 || btn == 2)
-                   && (lt_step(btn == 1 ? -1 : 1)
-                       || lg_step(btn == 1 ? -1 : 1))) {
-            /* The table scrolls a page, or the graph steps to the next row
-             * it draws. */
-        } else if (btn == 1 && s.cursor > 0) {
-            s.cursor--;
-            follow_cursor();
-        } else if (btn == 2 && s.have_data &&
-                   s.cursor < s.data.count - 1) {
-            s.cursor++;
-            follow_cursor();
+        } else if (btn >= 0 && !(lv_button_repeats(btn) && s.key_repeated)) {
+            /* A tap acts on its release; a key that repeated while held
+             * has acted already. */
+            lv_button_act(btn);
         }
         s.tap_have = false;
         s.pressing = false;

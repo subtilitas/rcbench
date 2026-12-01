@@ -632,6 +632,22 @@ static void render_rows(gfx_canvas_t *c)
         gfx_fill_chamfer_rect(c, chip.x, chip.y, chip.w, chip.h, UI_CHAMFER_SM,
                               UI_PANEL);
         gfx_fill_rect(c, chip.x, chip.y, 5, chip.h, col);
+        /* With two cursors: the name and the mean between them, the
+         * minimum and maximum under them (log_cursors.c). */
+        char top[48];
+        if (lv_chip_lines(k, 2, top, sizeof(top), line, sizeof(line))) {
+            const int tw = gfx_text_width(LV_FONT_LABEL, top, 1);
+            gfx_text_in(c, gfx_rect_make(chip.x + 12, chip.y + 2,
+                                         chip.w - 28 - tw, 20),
+                        s.data.field[k].name, LV_FONT_LABEL, UI_TEXT, 1,
+                        GFX_ALIGN_LEFT);
+            gfx_text_in(c, gfx_rect_make(chip.x + 12, chip.y + 2, chip.w - 20,
+                                         20),
+                        top, LV_FONT_LABEL, col, 1, GFX_ALIGN_RIGHT);
+            gfx_text(c, chip.x + 12, chip.y + 24, line, LV_FONT_FINE,
+                     UI_TEXT_FAINT, 1);
+            continue;
+        }
         /* The name over the range at the left, the value at the cursor
          * right-aligned on the lower line: two lines of 20px. */
         gfx_text_in(c, gfx_rect_make(chip.x + 12, chip.y + 2, chip.w - 20, 20),
@@ -673,7 +689,7 @@ static void render_rows(gfx_canvas_t *c)
 
     int cx = cursor_x();
     if (cx >= 0) {
-        gfx_vline(c, cx, PV_Y, PV_H, UI_TEXT_DIM);
+        gfx_vline(c, cx, PV_Y, PV_H, LV_CURSOR_COL);
         for (int k = 0; k < s.data.n_fields; ++k) {
             int x = cx - PV_X;
             if (lv_plot.span[k][x][0] == PV_EMPTY) {
@@ -683,6 +699,7 @@ static void render_rows(gfx_canvas_t *c)
             gfx_fill_circle(c, cx, y, 3, ui_theme_color(lv_series_color[k]));
         }
     }
+    lv_draw_cursor_pair(c, PV_H);
 
     /* --- time axis ------------------------------------------------------ */
     /* --- position of a zoomed view ------------------------------------ */
@@ -712,8 +729,9 @@ static void render_rows(gfx_canvas_t *c)
         if (tx + w > PV_X + PV_W) {
             tx = PV_X + PV_W - w;
         }
-        gfx_text(c, tx, PV_PANEL.y + PV_PANEL.h + 4, t, LV_FONT_FINE,
-                 UI_TEXT_FAINT, 1);
+        if (lv_label_fits(tx, w)) {
+            gfx_text(c, tx, PV_LABEL_Y, t, LV_FONT_FINE, UI_TEXT_FAINT, 1);
+        }
     }
 }
 
@@ -742,6 +760,7 @@ static void render_plot(gfx_canvas_t *c)
                                  lt_tabs_on() ? LT_SUM_W : LV_W - 8, 20),
                 line, LV_FONT_LABEL, UI_TEXT_DIM, 1, GFX_ALIGN_LEFT);
     lt_render_tabs(c);
+    lv_readout_prepare();
     if (lt_shown()) {
         lt_render(c);
     } else if (lg_on()) {
@@ -749,41 +768,51 @@ static void render_plot(gfx_canvas_t *c)
     } else {
         render_rows(c);
     }
-    const int ci = (s.cursor >= 0 && s.cursor < s.data.count) ? s.cursor : 0;
+    lv_draw_readout(c);
 
     /* --- footer --------------------------------------------------------- */
     /* With MORE's list open, press_btn 0 is its row, not BACK. */
     ui_button_font(c, PV_BACK, TR(LOG_BACK), UI_PANEL_HI,
-                   s.press_btn == 0 && !s.more_open, true, LV_FONT_LABEL);
-    ui_button_font(c, PV_PREV, "<", UI_PANEL_HI, s.press_btn == 1, true,
+                   s.press_btn == PV_B_BACK && !s.more_open, true,
                    LV_FONT_LABEL);
-    ui_button_font(c, PV_NEXT, ">", UI_PANEL_HI, s.press_btn == 2, true,
-                   LV_FONT_LABEL);
-    ui_button_font(c, PV_MORE, TR(LOG_MORE), UI_PANEL_HI,
-                   s.press_btn == 3 || s.more_open, true, LV_FONT_LABEL);
-
-    /* The table's lines on screen, or the graph's x and row. */
-    if (lt_footer_line(line, sizeof(line))
-        || lg_cursor_line(line, sizeof(line))) {
-        /* Written by the table or the graph. */
-    } else if (s.data.time_name[0] != '\0') {
-        snprintf(line, sizeof(line), TR(LOG_AT_TIME),
-                 (double)s.data.time[ci], ci + 1, s.data.count);
-    } else {
-        /* No time column, so the x axis is the row number.  Say that rather
-         * than printing a seconds value that is really an index. */
-        snprintf(line, sizeof(line), TR(LOG_AT_ROW), ci + 1,
-                 s.data.count);
+    static const struct {
+        int btn;              /* the PV_B_ button */
+        ui_text_id_t label;   /* its label, 0 for the glyph */
+        const char *glyph;    /* < > - + */
+    } keys[6] = {
+        { PV_B_PREV, (ui_text_id_t)0, "<" },
+        { PV_B_NEXT, (ui_text_id_t)0, ">" },
+        { PV_B_OUT, (ui_text_id_t)0, "-" },
+        { PV_B_IN, (ui_text_id_t)0, "+" },
+        { PV_B_FIT, TX_LOG_KEY_FIT, NULL },
+        { PV_B_AB, TX_LOG_KEY_AB, NULL },
+    };
+    for (int i = 0; i < 6; ++i) {
+        const int b = keys[i].btn;
+        ui_button_font(c, lv_button_rect(b),
+                       keys[i].glyph ? keys[i].glyph : ui_tr(keys[i].label),
+                       UI_PANEL_HI, s.press_btn == b && !s.more_open,
+                       lv_button_enabled(b), LV_FONT_LABEL);
     }
-    /* One line in the footer's middle, or two of 24px with the cells
-     * that did not read under it. */
-    const bool two = s.data.unparsed_cells > 0;
-    gfx_text(c, PV_LINE_X, FOOT_Y + (two ? 4 : (FOOT_H - 20) / 2), line,
-             LV_FONT_LABEL, UI_TEXT_DIM, 1);
-    if (two) {
+    if (lv_two_cursors()) {
+        /* A bar under the letter of the cursor moved: A|B's A or B. */
+        const gfx_rect_t r = PV_AB;
+        const int cx = r.x + r.w / 2;
+        gfx_fill_rect(c, s.cursor_b ? cx + 5 : cx - 15, r.y + r.h - 10, 10,
+                      3, UI_ACCENT);
+    }
+    ui_button_font(c, PV_MORE, TR(LOG_MORE), UI_PANEL_HI,
+                   s.press_btn == PV_B_MORE || s.more_open, true,
+                   LV_FONT_LABEL);
+
+    if (s.data.unparsed_cells > 0) {
+        /* The cells that did not read, right-aligned on the summary's
+         * row. */
         snprintf(line, sizeof(line), TR(LOG_UNREADABLE_CELLS),
                  s.data.unparsed_cells);
-        gfx_text(c, PV_LINE_X, FOOT_Y + 28, line, LV_FONT_LABEL, UI_WARN, 1);
+        gfx_text_in(c, gfx_rect_make(LV_L + 4, PV_SUM_Y,
+                                     lt_tabs_on() ? LT_SUM_W : LV_W - 8, 20),
+                    line, LV_FONT_LABEL, UI_WARN, 1, GFX_ALIGN_RIGHT);
     }
     if (s.more_open) {
         const int rows = lg_more_rows();

@@ -21,7 +21,9 @@
 # RUN's and a RUDDER AUTO's file for LOGS' graph; log_sweep.c
 # splits a SERVO run's rows by their direction of travel and reads its
 # period.  log_fig.c, log_fig_read.c and log_fig_kinds.c compute the
-# figures LOGS' TABLE compares between up to 4 LIMIT, ATEST or SERVO files.
+# figures LOGS' TABLE compares between up to 4 LIMIT, ATEST or SERVO files;
+# log_span.c holds the figures between its two cursors and the windows of
+# its zoom keys.
 #
 # A labelled servo files its runs in a folder of its own, Servos/<id>:
 # servo_id.c checks, builds and counts the ids, servo_name.c names the runs
@@ -39,6 +41,7 @@ set(SRCS
     log_fig.c
     log_fig_read.c
     log_fig_kinds.c
+    log_span.c
     log_sweep.c
     log_name.c
     log_info.c
