@@ -14689,17 +14689,18 @@ UI_TEXT(PNODE_BAT_ERR, 18,
 UI_TEXT(PNODE_BAT_UNKNOWN, 18,
     "NOT LINKED",
     "NICHT VERBUNDEN")
-/* NODE INA228: the address the node found its INA228 at and the shunt it
- * holds, as its INFO names them. */
+/* NODE INA228: the address the node found its INA228 at, the shunt it
+ * holds and the full scale in A of the range it runs at over that shunt,
+ * as its INFO names them. */
 UI_TEXT(PNODE_ROW_I228, 43,
     "Node INA228",
     "INA228 am Knoten")
 UI_TEXT(PNODE_ROW_I228_HELP, 43,
-    "Found at 0x40 to 0x4F; the shunt in force",
-    "Gefunden bei 0x40 bis 0x4F; Shunt aktiv")
+    "Found at 0x40 to 0x4F; shunt; full scale",
+    "Adresse 0x40 bis 0x4F; Shunt; Vollausschlag")
 UI_TEXT(PNODE_I228_AT, 18,
-    "0x%02X, %uuΩ",
-    "0x%02X, %uuΩ")
+    "0x%02X, %uuΩ %uA",
+    "0x%02X, %uuΩ %uA")
 UI_TEXT(PNODE_I228_NONE, 18,
     "NOT FOUND",
     "NICHT GEFUNDEN")

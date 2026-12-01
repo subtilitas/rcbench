@@ -121,7 +121,16 @@ types only.
   ESP32-C6-Zero, 2 = the LCDWIKI ES3C28P 2.8" ESP32-S3 display board),
   the address and its type, and for the power node the INA228's address
   the node found it at (0x40 to 0x4F; 0 before a find or after a search
-  that found none), ADCRANGE and the shunt in force in µΩ.
+  that found none), ADCRANGE and the shunt in force in µΩ. ADCRANGE is
+  `rcnode_adcrange()` of the shunt: 1 (±40.96mV) while 40.96mV over the
+  shunt reaches 500A (`RCNODE_FS_WANT_MA`), that is 50 to 81µΩ; 0
+  (±163.84mV) from 82µΩ up. `rcnode_fs_ma()` is the full scale of a range
+  over a shunt: 1,310,720mA at ADCRANGE 0 on 125µΩ, 327,680mA at ADCRANGE
+  1. The windows carry µA the node scaled already; the central converts
+  CHARGE and ENERGY and sets the clip bound with INFO's range and shunt. A
+  node built before the rule sends 1 for every shunt and a central built
+  before it takes 0 and 1 alike, so either mix reads the right current up
+  to the full scale INFO names.
 - **Config.** The node's own settings: flags (`RCNODE_CF_SHUNT`: the role
   keeps a shunt and an address), the INA228 address setting
   (`RCNODE_I228_AUTO` 0, or 0x40 to 0x4F), the shunt in force and the

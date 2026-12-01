@@ -309,6 +309,34 @@ TEST_CASE(the_info_names_the_address_lsb_first_and_refuses_role_0)
     CHECK_EQ(rcnode_decode(b, 20, &p), RCNODE_ERR_RANGE);
 }
 
+/* ADCRANGE travels in byte 17 at both values; the length and protocol
+ * stay, so a central of either build reads both. */
+TEST_CASE(the_info_carries_adcrange_0_and_1_in_byte_17)
+{
+    rcnode_info_t i;
+    memset(&i, 0, sizeof i);
+    i.proto = RCNODE_PROTO;
+    i.role = RCNODE_ROLE_POWER;
+    i.board = RCNODE_BOARD_ES3C28P;
+    i.i228_addr = 0x40u;
+    i.shunt_uohm = 125u;
+    for (uint8_t r = 0u; r <= 1u; ++r) {
+        i.adcrange = r;
+        uint8_t b[RCNODE_PKT_MAX];
+        CHECK_EQ(rcnode_enc_info(&i, b, sizeof b), RCNODE_INFO_LEN);
+        CHECK_EQ(RCNODE_INFO_LEN, 20u);
+        CHECK_EQ(b[6], 1u);
+        CHECK_EQ(b[16], 0x40u);
+        CHECK_EQ(b[17], r);
+        CHECK_EQ(b[18], 125u);
+        CHECK_EQ(b[19], 0u);
+        rcnode_pkt_t p;
+        CHECK_EQ(rcnode_decode(b, RCNODE_INFO_LEN, &p), RCNODE_OK);
+        CHECK_EQ(p.u.info.adcrange, r);
+        CHECK_EQ(p.u.info.shunt_uohm, 125u);
+    }
+}
+
 TEST_CASE(every_type_refuses_another_length_and_an_unknown_type_is_refused)
 {
     static const uint8_t types[] = {
@@ -982,6 +1010,7 @@ int main(void)
     RUN(the_balance_flags_are_shared_vibes_bit_for_bit);
     RUN(a_status_at_its_limits_and_a_sensor_state_past_the_last);
     RUN(the_info_names_the_address_lsb_first_and_refuses_role_0);
+    RUN(the_info_carries_adcrange_0_and_1_in_byte_17);
     RUN(every_type_refuses_another_length_and_an_unknown_type_is_refused);
     RUN(a_refused_packet_leaves_the_output_as_it_was);
     RUN(every_control_write_has_its_bytes_and_its_limits);

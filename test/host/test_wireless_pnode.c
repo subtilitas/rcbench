@@ -223,14 +223,30 @@ TEST_CASE(the_ina228_row_says_what_info_says)
     v.have_info = true;
     v.i228_addr = 0x40u;
     v.shunt_uohm = 500u;
+    v.adcrange = 0u;
+    v.fs_ma = rcnode_fs_ma(0u, 500u);
     wireless_pane_set_pnode(&v);
     wireless_pane_pnode_i228_row.value_text(val, sizeof val);
-    CHECK_STR_EQ(val, "0x40, 500uΩ");
+    CHECK_STR_EQ(val, "0x40, 500uΩ 327A");
     v.i228_addr = 0x4Fu;
     v.shunt_uohm = 10000u;
+    v.fs_ma = rcnode_fs_ma(0u, 10000u);
     wireless_pane_set_pnode(&v);
     wireless_pane_pnode_i228_row.value_text(val, sizeof val);
-    CHECK_STR_EQ(val, "0x4F, 10000uΩ");
+    CHECK_STR_EQ(val, "0x4F, 10000uΩ 16A");
+    /* rpn2's 125µΩ: 1310A from a node with the range rule, 327A from a
+     * node built before it (ADCRANGE 1). */
+    v.i228_addr = 0x40u;
+    v.shunt_uohm = 125u;
+    v.fs_ma = rcnode_fs_ma(0u, 125u);
+    wireless_pane_set_pnode(&v);
+    wireless_pane_pnode_i228_row.value_text(val, sizeof val);
+    CHECK_STR_EQ(val, "0x40, 125uΩ 1310A");
+    v.adcrange = 1u;
+    v.fs_ma = rcnode_fs_ma(1u, 125u);
+    wireless_pane_set_pnode(&v);
+    wireless_pane_pnode_i228_row.value_text(val, sizeof val);
+    CHECK_STR_EQ(val, "0x40, 125uΩ 327A");
     v.i228_addr = 0u;
     wireless_pane_set_pnode(&v);
     wireless_pane_pnode_i228_row.value_text(val, sizeof val);

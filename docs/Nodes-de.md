@@ -200,9 +200,9 @@ bei 30mA, dazu der Strom im Schlaf.
 
 Der Knoten schreibt die Einstellung des Prüfstands (`INA228_ADC_BENCH`):
 Bus- und Shuntspannung je 540µs, Temperatur 50µs, Mittelung 1, ein
-Ergebnis alle 1130µs. ADCRANGE 1 (±40,96mV) für jeden Shunt: 204,8A am
-200µΩ-Shunt des MATEK, 390,625µA je Schritt. Der Treiber ist derselbe wie
-im IOmcu.
+Ergebnis alle 1130µs. Der ADCRANGE folgt dem Shunt ([Der INA228](#der-ina228)):
+819,2A Vollausschlag am 200µΩ-Shunt des MATEK, 1.310,7A bei 125µΩ. Der
+Treiber ist derselbe wie im IOmcu.
 
 **Die Adresse.** Der INA228 liegt auf einer von 0x40 bis 0x4F: das MATEK
 auf 0x45, die meisten anderen Boards auf 0x40. Beim Start und bei jeder
@@ -222,11 +222,38 @@ Anzeigeknotens und der Eintrag LEISTUNGSKNOTEN des Panels setzen sie
 als SHUNT zum Knoten. Er hält ihn im NVS (Namespace `pwr`, Schlüssel
 `shunt_uohm`), nennt ihn sofort in INFO und stellt das Bauteil im nächsten
 Takt damit ein. Das SETUP des Anzeigeknotens setzt ihn auch; die letzte
-Änderung gewinnt ([Der Shunt im Gleichschritt](Nodes-setup-de.md#der-shunt-im-gleichschritt)). ADCRANGE 1 und SHUNT_CAL 4096 gelten für jeden Shunt, der
-Vollausschlag ist 40,96mV über dem Shunt: 819,2A bei 50µΩ, 204,8A bei
-200µΩ, 4,096A bei 10.000µΩ. Eine Änderung löscht CHARGE und ENERGY und
-zählt in `epoch`. Das MATEK auf 200µΩ ergibt Fenster und INFO der festen
-Einstellung 0x45 Byte für Byte (`test_node_pwr_sens`).
+Änderung gewinnt ([Der Shunt im Gleichschritt](Nodes-setup-de.md#der-shunt-im-gleichschritt)). SHUNT_CAL ist 4096 für jeden Shunt;
+der ADCRANGE kommt vom Shunt ([Der INA228](#der-ina228)). Eine Änderung
+löscht CHARGE und ENERGY und zählt in `epoch`.
+
+**Der Bereich.** Der Knoten will einen Vollausschlag von 500A
+(`RCNODE_FS_WANT_MA`). Er betreibt den INA228 in ADCRANGE 1 (±40,96mV),
+solange 40,96mV über dem Shunt 500A erreichen, und in ADCRANGE 0
+(±163,84mV) für jeden größeren Shunt (`rcnode_adcrange()`). 40,96mV / 500A
+sind 81,92µΩ, also messen 50 bis 81µΩ in ADCRANGE 1 und 82 bis 10.000µΩ in
+ADCRANGE 0. Das Datenblatt des INA228 (SBOSA20, Table 7-9) gibt dem
+Shunt-ADC 78,125nV je Schritt in ADCRANGE 1 und 312,5nV in ADCRANGE 0, mit
+2^19 Schritten je Richtung; CURRENT-Schritt = ADC-Schritt / Shunt.
+
+| Shunt | ADCRANGE | Vollausschlag | CURRENT-Schritt |
+| --- | --- | --- | --- |
+| 50µΩ | 1 | 819,2A | 1,5625mA |
+| 81µΩ | 1 | 505,6A | 0,9645mA |
+| 82µΩ | 0 | 1.998,0A | 3,8110mA |
+| 125µΩ (rpn2: 4 x 500µΩ) | 0 | 1.310,7A | 2,5mA |
+| 200µΩ (MATEK) | 0 | 819,2A | 1,5625mA |
+| 500µΩ | 0 | 327,68A | 0,625mA |
+| 10.000µΩ | 0 | 16,384A | 0,03125mA |
+
+Bei 125µΩ lesen 499A, 500A und 501A unbegrenzt auf einen Schritt von
+2,5mA genau (`test_node_pwr_sens`); in ADCRANGE 1 begrenzt derselbe Shunt
+bei 327,68A. INFO nennt den Bereich mit dem Shunt (20 Bytes,
+Protokoll 1). Die Fenster tragen µA, die der Knoten skaliert hat; das Panel
+rechnet CHARGE und ENERGY und die Grenze mit dem Bereich aus INFO. Ein
+Panel älteren Stands liest beide Bereiche richtig und zeigt INA228 am
+Knoten ohne Vollausschlag. Ein Knoten älteren Stands sendet ADCRANGE 1:
+dieses Panel liest ihn bis 327,68A bei 125µΩ, darüber den Vollausschlag
+als begrenzt.
 
 | Alle | Gelesen | Wohin |
 | --- | --- | --- |
@@ -765,7 +792,7 @@ der BENCH-Page des IOmcu:
 | Wert | Vom Knoten |
 | --- | --- |
 | Spannung, Strom, Leistung | der Mittelwert der Fenster mit INA228 online seit dem letzten Lesen, alle 50ms; die Werte des letzten Fensters, wenn keines kam; keiner, sobald das letzte älter als 300ms ist |
-| ein begrenzter Strom | ein Fenster, dessen Stromsamples alle an einem Ende lagen, liest dieses Ende, den Vollausschlag bei ADCRANGE und Shunt aus INFO (204.8A beim MATEK), als begrenzt markiert; ein Fenster mit einigen begrenzten Samples liest den Mittelwert der übrigen, als begrenzt markiert |
+| ein begrenzter Strom | ein Fenster, dessen Stromsamples alle an einem Ende lagen, liest dieses Ende, den Vollausschlag bei ADCRANGE und Shunt aus INFO (819,2A beim MATEK in ADCRANGE 0), als begrenzt markiert; ein Fenster mit einigen begrenzten Samples liest den Mittelwert der übrigen, als begrenzt markiert |
 | niedrigste Spannung, höchster Strom, höchste Leistung | seit dem Schalten auf ARMED: die Extremwerte der Fenster und die RUN-Extremwerte des Knotens unter dem Tag des Laufs, die auch Fenster enthalten, die der Funk verloren hat |
 | Ladung, Energie | Differenzen der 40-Bit-Akkumulatoren mit CHARGE_OK und ENERGY_OK, ab dem letzten Paket vor dem Schalten auf ARMED, bis zu 500ms davor; ein Wechsel der Epoche oder ein Fallen von ENERGY addiert die neuen Zählwerte ab 0 (`rcnode_acc_restarted()`); die Schritte werden mit `ina228_charge_uc()` und `ina228_energy_mj()` zu µC und mJ |
 | die Telemetrie des ESC | Spannung und Strom der BENCH-Page selbst, die die des ESC sind, solange der INA228 des IOmcu nicht die Quelle ist, werden zu den Werten des ESC |
@@ -1013,7 +1040,7 @@ starten, oder BOOT halten und RESET drücken für den Download-Modus des ROM.
 USB Serial/JTAG an USB-C des Boards. Eine Zeile je Sekunde:
 
 ```text
-I (5123) node: pwr 50 win/s, n 18, 22.18V 14.300A, part online at 0x45, 200uOhm, epoch 1; link up -58dBm, sub 1, bat 3.92V, errors 0, resets 0, dropped 0
+I (5123) node: pwr 50 win/s, n 18, 22.18V 14.300A, part online at 0x45, 200uOhm ADCRANGE 0, epoch 1; link up -58dBm, sub 1, bat 3.92V, errors 0, resets 0, dropped 0
 ```
 
 | Feld | Bedeutung |

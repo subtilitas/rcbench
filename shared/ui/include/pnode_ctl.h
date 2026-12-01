@@ -123,6 +123,7 @@ typedef struct {
     uint8_t       info_i228;   /**< the INA228's address INFO named, 0 none
                                     found */
     uint16_t      info_shunt;  /**< the shunt INFO named, µΩ, 0 unread */
+    uint8_t       info_range;  /**< the ADCRANGE INFO named, 0 or 1 */
     uint16_t      shunt_sent;  /**< the shunt the SHUNT write last went
                                     with on this link; 0 before */
     bool          shunt_wr;    /**< a SHUNT write is in flight */

@@ -8,8 +8,9 @@
  * sense_bus.c, the IOmcu's own, on ESP-IDF's i2c_master here; the search
  * of the address and the shunt setting are node_pwr_sens.c's.  The set-up
  * is the bench's: INA228_ADC_BENCH (bus and shunt 540µs, temperature 50µs,
- * averaging 1, a result every 1130µs), ADCRANGE 1: 204.8A on the MATEK
- * I2C-INA-BM's 200µΩ, the default.
+ * averaging 1, a result every 1130µs), the ADCRANGE rcnode_adcrange()
+ * picks for the shunt (node_pwr_sens.h): 819.2A full scale at ADCRANGE 0 on
+ * the MATEK I2C-INA-BM's 200µΩ, the default, 1,310.7A on 125µΩ.
  *
  * The shunt and the address setting are the node's own settings
  * (node_set.c, NVS (non-volatile storage) namespace "pwr", key
@@ -460,12 +461,14 @@ static void pwr_start(void)
     (void)psens_set_addr(&s_sns, v.i228);
     s_rtc_fixed = s_sns.fixed;
     atomic_store(&s_shunt, s_sns.shunt_uohm);
+    ESP_LOGI(NODE_TAG, "pwr: shunt %uuOhm, ADCRANGE %u, full scale %umA",
+             (unsigned)s_sns.shunt_uohm, (unsigned)s_sns.cal.adcrange,
+             (unsigned)psens_max_ma(s_sns.shunt_uohm));
     if (s_sns.fixed != 0u) {
-        ESP_LOGI(NODE_TAG, "pwr: shunt %uuOhm, INA228 asked at 0x%02X alone",
-                 (unsigned)s_sns.shunt_uohm, (unsigned)s_sns.fixed);
+        ESP_LOGI(NODE_TAG, "pwr: INA228 asked at 0x%02X alone",
+                 (unsigned)s_sns.fixed);
     } else {
-        ESP_LOGI(NODE_TAG, "pwr: shunt %uuOhm, INA228 searched at 0x40 to 0x4F",
-                 (unsigned)s_sns.shunt_uohm);
+        ESP_LOGI(NODE_TAG, "pwr: INA228 searched at 0x40 to 0x4F");
     }
     xTaskCreate(pwr_task, "pwr", 4096, NULL, configMAX_PRIORITIES - 2, &s_task);
     const esp_timer_create_args_t ta = {
@@ -613,9 +616,12 @@ static void pwr_status(rcnode_status_t *s)
  */
 static void pwr_info(rcnode_info_t *i)
 {
+    const uint16_t shunt = (uint16_t)atomic_load(&s_shunt);
     i->i228_addr  = (uint8_t)atomic_load(&s_addr);
-    i->adcrange   = 1u;     /* every shunt runs at ADCRANGE 1 (node_pwr_sens.h) */
-    i->shunt_uohm = (uint16_t)atomic_load(&s_shunt);
+    /* The range from the same shunt value: the pair never tears
+     * (node_pwr_sens.h). */
+    i->adcrange   = rcnode_adcrange(shunt);
+    i->shunt_uohm = shunt;
 }
 
 /**
@@ -636,13 +642,14 @@ static void pwr_line(char *buf, size_t n)
     if (a != 0u) {
         snprintf(at, sizeof at, " at 0x%02X", a);
     }
+    const unsigned shunt = atomic_load(&s_shunt);
     snprintf(buf, n, "%u win/s, n %u, %d.%02dV %s%d.%03dA, part %s%s, "
-             "%uuOhm, epoch %u",
+             "%uuOhm ADCRANGE %u, epoch %u",
              w - s_prev, atomic_load(&s_last_n), v / 500, (v % 500) / 5,
              i_ua < 0 ? "-" : "", (i_ma < 0 ? -i_ma : i_ma) / 1000,
              (i_ma < 0 ? -i_ma : i_ma) % 1000,
              atomic_load(&s_online) ? "online" : "not answering", at,
-             atomic_load(&s_shunt), (unsigned)s_acc.epoch);
+             shunt, (unsigned)rcnode_adcrange(shunt), (unsigned)s_acc.epoch);
     s_prev = w;
 }
 

@@ -574,13 +574,19 @@ ASSERTED = {
             "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
         ),
         # The power node's shunt fits INFO's and SHUNT's 16 bits, the
-        # smallest shunt's full scale the INA228 driver's limit, and the
-        # default is the MATEK's 204.8A.
+        # smallest shunt runs at ADCRANGE 1 within the INA228 driver's
+        # limit, and the first shunt at ADCRANGE 0, 82uOhm, is within it
+        # too (rcnode_adcrange()).
         "firmware/node/main/node_pwr_sens.c": (
             "RCNODE_SHUNT_MAX_UOHM <= UINT16_MAX",
-            "(uint64_t)PSENS_FS_NV "
+            "(uint64_t)RCNODE_FS_NARROW_NV "
             "<= (uint64_t)INA228_FS_MA_LIMIT * RCNODE_SHUNT_MIN_UOHM",
-            "PSENS_FS_NV / RCNODE_SHUNT_DEF_UOHM == 204800u",
+            "RCNODE_FS_NARROW_NV / RCNODE_SHUNT_MIN_UOHM >= RCNODE_FS_WANT_MA",
+            "RCNODE_FS_NARROW_NV / (RCNODE_FS_NARROW_NV / RCNODE_FS_WANT_MA + 1u) "
+            "< RCNODE_FS_WANT_MA",
+            "(uint64_t)RCNODE_FS_WIDE_NV "
+            "<= (uint64_t)INA228_FS_MA_LIMIT "
+            "* (RCNODE_FS_NARROW_NV / RCNODE_FS_WANT_MA + 1u)",
         ),
         # The balance report's flags are shared/vibe's, bit for bit.
         "firmware/node/main/node_bal.c": (

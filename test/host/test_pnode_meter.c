@@ -672,6 +672,88 @@ TEST_CASE(a_node_that_started_again_inside_a_run_asks_for_run_again)
     CHECK(!m.tag_check);
 }
 
+/* ------------------------------------------- old and new nodes, 125µΩ */
+
+/** @brief rpn2's INFO: 125µΩ at the range @p adcrange. */
+static rcnode_info_t rpn2(uint8_t adcrange)
+{
+    rcnode_info_t i = matek();
+    i.board = RCNODE_BOARD_ES3C28P;
+    i.i228_addr = 0x40u;
+    i.shunt_uohm = 125u;
+    i.adcrange = adcrange;
+    return i;
+}
+
+/* A node with the range rule names ADCRANGE 0 on 125µΩ.  The meter is the
+ * one every panel build since the protocol's start runs: it takes the
+ * range from INFO, so a panel built before the rule reads it alike. */
+TEST_CASE(a_node_at_adcrange_0_reads_499_500_and_501_a_and_clips_at_1310_a)
+{
+    pnode_meter_t m;
+    pnode_meter_init(&m);
+    const rcnode_info_t i = rpn2(rcnode_adcrange(125u));
+    CHECK_EQ(i.adcrange, 0u);
+    CHECK(pnode_meter_info(&m, &i));
+    CHECK_EQ(m.cal.adcrange, 0u);
+    CHECK_EQ(m.fs_ua, 1310720000);
+    CHECK_EQ((uint32_t)(m.fs_ua / 1000), rcnode_fs_ma(0u, 125u));
+    static const int32_t ua[] = { 499000000, 500000000, 501000000 };
+    uint32_t now = 1000u;
+    for (size_t k = 0; k < 3u; ++k) {
+        pnode_reading_t was;
+        pnode_meter_reading(&m, &was);
+        win(&m, now, RCNODE_WF_ONLINE, ua[k], ua[k] + 2500, 22200u, 22100u);
+        const bench_state_t b = bench_of(&was, &m, now + 1u);
+        CHECK_NEAR(b.current, (float)ua[k] / 1e6f, 1e-2f);
+        CHECK(!b.clipped);
+        CHECK((b.flags & LINK_BN_CURRENT_OK) != 0u);
+        now += 20u;
+    }
+    /* Every sample past 163.84mV: the window reads 1310.72A, clipped. */
+    pnode_reading_t was;
+    pnode_meter_reading(&m, &was);
+    win(&m, now, RCNODE_WF_ONLINE | RCNODE_WF_CLIP_HIGH, 0, RCNODE_I_NONE,
+        22200u, 22100u);
+    const bench_state_t b = bench_of(&was, &m, now + 1u);
+    CHECK_NEAR(b.current, 1310.72f, 1e-2f);
+    CHECK(b.clipped);
+    /* CHARGE and ENERGY at ADCRANGE 0 on 125µΩ: CURRENT_LSB 2.5mA, so a
+     * CHARGE step is 2,500µC and an ENERGY step 51.2 x 2.5mJ = 128mJ, 4
+     * times ADCRANGE 1's. */
+    CHECK_EQ(ina228_charge_uc(&m.cal, 1000u), 2500000);
+    CHECK_EQ(ina228_energy_mj(&m.cal, 1000u), 128000u);
+    const rcnode_info_t old = rpn2(1u);
+    CHECK(pnode_meter_info(&m, &old));
+    CHECK_EQ(ina228_charge_uc(&m.cal, 1000u), 625000);
+    CHECK_EQ(ina228_energy_mj(&m.cal, 1000u), 32000u);
+}
+
+/* A node built before the rule names ADCRANGE 1 on every shunt: this
+ * panel reads it to 327.68A on 125µΩ and the full scale, clipped, past. */
+TEST_CASE(a_node_at_adcrange_1_reads_327_a_and_clips_500_a_at_327_68_a)
+{
+    pnode_meter_t m;
+    pnode_meter_init(&m);
+    const rcnode_info_t i = rpn2(1u);
+    CHECK(pnode_meter_info(&m, &i));
+    CHECK_EQ(m.cal.adcrange, 1u);
+    CHECK_EQ(m.fs_ua, 327680000);
+    pnode_reading_t was;
+    pnode_meter_reading(&m, &was);
+    win(&m, 1000u, RCNODE_WF_ONLINE, 327000000, 327600000, 22200u, 22100u);
+    bench_state_t b = bench_of(&was, &m, 1001u);
+    CHECK_NEAR(b.current, 327.0f, 1e-2f);
+    CHECK(!b.clipped);
+    /* 500A: every sample at the end of ADCRANGE 1. */
+    pnode_meter_reading(&m, &was);
+    win(&m, 1020u, RCNODE_WF_ONLINE | RCNODE_WF_CLIP_HIGH, 0, RCNODE_I_NONE,
+        22200u, 22100u);
+    b = bench_of(&was, &m, 1021u);
+    CHECK_NEAR(b.current, 327.68f, 1e-2f);
+    CHECK(b.clipped);
+}
+
 int main(void)
 {
     RUN(windows_become_the_mean_of_the_windows_since_the_last_take);
@@ -691,5 +773,7 @@ int main(void)
     RUN(an_arm_on_node_needs_the_node_on_and_a_reading_within_100ms);
     RUN(a_node_that_started_again_inside_a_run_asks_for_run_again);
     RUN(benchs_own_figures_move_to_the_escs);
+    RUN(a_node_at_adcrange_0_reads_499_500_and_501_a_and_clips_at_1310_a);
+    RUN(a_node_at_adcrange_1_reads_327_a_and_clips_500_a_at_327_68_a);
     return test_summary("pnode_meter");
 }

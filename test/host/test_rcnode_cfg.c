@@ -8,7 +8,9 @@
  * cannot show taken on the air, a name byte after its end that is not
  * padding, a fixed address outside 0x40 to 0x4F taken, a CONFIG field at
  * the wrong offset, a write an older node or panel would read as another
- * operation, and a shunt sync that lets the older change win.  Expected
+ * operation, a shunt sync that lets the older change win, and an INA228
+ * range that misses 500A on a shunt that could reach it, or leaves a
+ * shunt at the range whose full scale stays under 500A.  Expected
  * bytes are written out by hand from the layout table in rcnode.h.
  *
  * SPDX-License-Identifier: MIT
@@ -268,6 +270,43 @@ TEST_CASE(sync_ages_past_the_node_cap_compare_as_equal)
              RCNODE_SYNC_ADOPT);
 }
 
+/* The range rule's edge: 40.96mV / 500A is 81.92µΩ. */
+TEST_CASE(the_range_is_1_up_to_81_uohm_and_0_from_82_uohm)
+{
+    CHECK_EQ(rcnode_adcrange(RCNODE_SHUNT_MIN_UOHM), 1u);
+    CHECK_EQ(rcnode_adcrange(81u), 1u);
+    CHECK_EQ(rcnode_adcrange(82u), 0u);
+    CHECK_EQ(rcnode_adcrange(125u), 0u);
+    CHECK_EQ(rcnode_adcrange(RCNODE_SHUNT_DEF_UOHM), 0u);
+    CHECK_EQ(rcnode_adcrange(RCNODE_SHUNT_MAX_UOHM), 0u);
+    CHECK_EQ(rcnode_adcrange(0u), 1u);
+    /* Every shunt the setting takes reaches 500A at its range, or runs at
+     * the wider range when the narrow one cannot. */
+    for (uint32_t r = RCNODE_SHUNT_MIN_UOHM; r <= RCNODE_SHUNT_MAX_UOHM; ++r) {
+        const uint8_t a = rcnode_adcrange(r);
+        const uint32_t narrow = rcnode_fs_ma(1u, r);
+        CHECK_EQ(a, narrow >= RCNODE_FS_WANT_MA ? 1u : 0u);
+        CHECK(rcnode_fs_ma(a, r) >= narrow);
+        CHECK(rcnode_fs_ma(a, r) <= 2000000u);  /* INA228_FS_MA_LIMIT */
+    }
+}
+
+/* The full scales of the table in node_pwr_sens.h and docs/Nodes.md. */
+TEST_CASE(the_full_scale_is_the_range_over_the_shunt_in_ma)
+{
+    CHECK_EQ(rcnode_fs_ma(1u, 50u), 819200u);
+    CHECK_EQ(rcnode_fs_ma(1u, 81u), 505679u);
+    CHECK_EQ(rcnode_fs_ma(0u, 82u), 1998048u);
+    CHECK_EQ(rcnode_fs_ma(0u, 125u), 1310720u);
+    CHECK_EQ(rcnode_fs_ma(1u, 125u), 327680u);
+    CHECK_EQ(rcnode_fs_ma(0u, 200u), 819200u);
+    CHECK_EQ(rcnode_fs_ma(1u, 200u), 204800u);
+    CHECK_EQ(rcnode_fs_ma(0u, 500u), 327680u);
+    CHECK_EQ(rcnode_fs_ma(0u, 10000u), 16384u);
+    CHECK_EQ(rcnode_fs_ma(2u, 125u), 0u);
+    CHECK_EQ(rcnode_fs_ma(0u, 0u), 0u);
+}
+
 int main(void)
 {
     RUN(a_name_is_16_characters_of_the_name_keyboard_trimmed);
@@ -281,5 +320,7 @@ int main(void)
     RUN(sync_one_side_changed_goes_its_way);
     RUN(sync_both_changed_the_last_change_wins);
     RUN(sync_ages_past_the_node_cap_compare_as_equal);
+    RUN(the_range_is_1_up_to_81_uohm_and_0_from_82_uohm);
+    RUN(the_full_scale_is_the_range_over_the_shunt_in_ma);
     return test_summary("rcnode_cfg");
 }

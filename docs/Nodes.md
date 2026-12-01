@@ -193,8 +193,9 @@ estimate is 100µA: 30ms awake at 30mA every 10s, plus the current asleep.
 
 The node writes the bench's own set-up (`INA228_ADC_BENCH`): bus and shunt
 voltage 540µs each, temperature 50µs, averaging 1, a result every 1130µs.
-ADCRANGE 1 (±40.96mV) for every shunt: 204.8A on the MATEK's 200µΩ,
-390.625µA a step. The driver is the IOmcu's.
+The ADCRANGE follows the shunt ([The INA228](#the-ina228)): 819.2A
+full scale on the MATEK's 200µΩ, 1,310.7A on 125µΩ. The driver is the
+IOmcu's.
 
 **The address.** The INA228 sits at one of 0x40 to 0x4F: the MATEK at
 0x45, most other boards at 0x40. At the start, and each time the part is
@@ -214,11 +215,37 @@ display node's SETUP and the panel's POWER NODE entry set it
 goes to the node as SHUNT. The node keeps it in NVS (non-volatile storage,
 namespace `pwr`, key `shunt_uohm`), names it in INFO at once and sets the
 part up with it at the next tick. The display node's SETUP sets it too; the
-last change wins ([The shunt in step](Nodes-setup.md#the-shunt-in-step)). ADCRANGE 1 and SHUNT_CAL 4096 hold for
-every shunt, the full scale is 40.96mV over the shunt: 819.2A on 50µΩ,
-204.8A on 200µΩ, 4.096A on 10,000µΩ. A change clears CHARGE and ENERGY and
-counts in `epoch`. The MATEK on 200µΩ gives the windows and INFO of the
-fixed 0x45 set-up byte for byte (`test_node_pwr_sens`).
+last change wins ([The shunt in step](Nodes-setup.md#the-shunt-in-step)). SHUNT_CAL is 4096 for every shunt; the
+ADCRANGE comes from the shunt ([The INA228](#the-ina228)). A change clears
+CHARGE and ENERGY and counts in `epoch`.
+
+**The range.** The node wants a full scale of 500A
+(`RCNODE_FS_WANT_MA`). It runs the INA228 at ADCRANGE 1 (±40.96mV) while
+40.96mV over the shunt reaches 500A, and at ADCRANGE 0 (±163.84mV) for
+every larger shunt (`rcnode_adcrange()`). 40.96mV / 500A is 81.92µΩ, so 50
+to 81µΩ run at ADCRANGE 1 and 82 to 10,000µΩ at ADCRANGE 0. The INA228
+datasheet (SBOSA20, Table 7-9) gives the shunt ADC 78.125nV a step at
+ADCRANGE 1 and 312.5nV at ADCRANGE 0, 2^19 steps each way; CURRENT step =
+ADC step / shunt.
+
+| Shunt | ADCRANGE | Full scale | CURRENT step |
+| --- | --- | --- | --- |
+| 50µΩ | 1 | 819.2A | 1.5625mA |
+| 81µΩ | 1 | 505.6A | 0.9645mA |
+| 82µΩ | 0 | 1,998.0A | 3.8110mA |
+| 125µΩ (rpn2: 4 x 500µΩ) | 0 | 1,310.7A | 2.5mA |
+| 200µΩ (MATEK) | 0 | 819.2A | 1.5625mA |
+| 500µΩ | 0 | 327.68A | 0.625mA |
+| 10,000µΩ | 0 | 16.384A | 0.03125mA |
+
+On 125µΩ, 499A, 500A and 501A read unclipped within one 2.5mA step
+(`test_node_pwr_sens`); at ADCRANGE 1 the same shunt clips at 327.68A.
+INFO names the range with the shunt (20 bytes, protocol 1). The
+windows carry µA the node scaled; the panel converts CHARGE and ENERGY and
+sets the clip bound with INFO's range. A panel built before the rule reads
+both ranges right and shows NODE INA228 without the full scale. A node
+built before it sends ADCRANGE 1: this panel reads it to 327.68A on 125µΩ,
+past that the full scale marked clipped.
 
 | Every | Read | Into |
 | --- | --- | --- |
@@ -715,7 +742,7 @@ after each read of the IOmcu's BENCH page:
 | Figure | From the node |
 | --- | --- |
 | voltage, current, power | the mean of the windows with the INA228 online that came since the last read, every 50ms; the last window's when none came; none once the last is older than 300ms |
-| a clipped current | a window whose every current sample sat at an end reads that end, the full scale at INFO's ADCRANGE and shunt (204.8A for the MATEK), marked clipped; a window with some clipped samples reads the mean of the rest, marked clipped |
+| a clipped current | a window whose every current sample sat at an end reads that end, the full scale at INFO's ADCRANGE and shunt (819.2A for the MATEK at ADCRANGE 0), marked clipped; a window with some clipped samples reads the mean of the rest, marked clipped |
 | lowest voltage, highest current, highest power | since the switch to ARMED: the windows' extremes and the node's RUN extremes under the run's tag, which hold the windows the radio lost |
 | charge, energy | differences of the 40-bit accumulators with CHARGE_OK and ENERGY_OK, from the last packet before the switch to ARMED, up to 500ms before it; an epoch change or a fall in ENERGY adds the new counts from 0 (`rcnode_acc_restarted()`); the steps become µC and mJ with `ina228_charge_uc()` and `ina228_energy_mj()` |
 | the ESC's telemetry | BENCH's own voltage and current, which are the ESC's while the IOmcu's INA228 is not the source, move to the ESC's figures |
@@ -945,7 +972,7 @@ and press RESET for the ROM's download mode.
 USB Serial/JTAG on the board's USB-C. A line every second:
 
 ```text
-I (5123) node: pwr 50 win/s, n 18, 22.18V 14.300A, part online at 0x45, 200uOhm, epoch 1; link up -58dBm, sub 1, bat 3.92V, errors 0, resets 0, dropped 0
+I (5123) node: pwr 50 win/s, n 18, 22.18V 14.300A, part online at 0x45, 200uOhm ADCRANGE 0, epoch 1; link up -58dBm, sub 1, bat 3.92V, errors 0, resets 0, dropped 0
 ```
 
 | Field | Meaning |

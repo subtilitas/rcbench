@@ -351,7 +351,11 @@ typedef struct {
  * The power node's part names the INA228's set-up, so the panel turns the
  * raw accumulators into charge and energy with the same calibration: the
  * address the node found the part at, 0x40 to 0x4F, or 0 before one is
- * found; ADCRANGE; the shunt in force.  A balance node sends 0 in those 4
+ * found; ADCRANGE (rcnode_adcrange() of the shunt: 1 for 50 to 81µΩ, 0
+ * above; a node built before it sends 1 for every shunt); the shunt in
+ * force.  The windows carry µA the node scaled at that range, so only
+ * CHARGE, ENERGY and the clip bound need it.  A central built before the
+ * rule takes ADCRANGE 0 and 1 alike.  A balance node sends 0 in those 4
  * bytes.
  */
 typedef struct {
@@ -391,8 +395,18 @@ typedef struct {
 #define RCNODE_BLADES_MAX 12u  /**< the most blades: shared/vibe's VIBE_BLADES_MAX */
 #define RCNODE_RPM_MAX  60000u  /**< the highest rpm; the ADXL335 at 4.7nF passes 1,060Hz, 63,600rpm */
 #define RCNODE_SHUNT_MIN_UOHM    50u  /**< the smallest shunt: 819.2A full scale at ADCRANGE 1 */
-#define RCNODE_SHUNT_MAX_UOHM 10000u  /**< the largest shunt: 4.096A full scale at ADCRANGE 1 */
+#define RCNODE_SHUNT_MAX_UOHM 10000u  /**< the largest shunt: 16.384A full scale at ADCRANGE 0 */
 #define RCNODE_SHUNT_DEF_UOHM   200u  /**< the MATEK I2C-INA-BM's shunt, the power node's default */
+/** @} */
+
+/**
+ * @brief The power node's INA228 range (rcnode_adcrange()).  The shunt
+ *        ADC's full scales, INA228 datasheet SBOSA20 Table 7-9: ±40.96mV at
+ *        ADCRANGE 1 (78.125nV a step), ±163.84mV at ADCRANGE 0 (312.5nV a
+ *        step).  @{ */
+#define RCNODE_FS_NARROW_NV  40960000u  /**< ADCRANGE 1's full scale, nV */
+#define RCNODE_FS_WIDE_NV   163840000u  /**< ADCRANGE 0's full scale, nV */
+#define RCNODE_FS_WANT_MA      500000u  /**< the full scale the node wants, mA: 500A */
 /** @} */
 
 /** @brief The node's own name and the INA228's address setting. @{ */
@@ -632,6 +646,30 @@ bool rcnode_uname_ok(const char *s);
  * @return true for RCNODE_I228_AUTO and RCNODE_I228_MIN to RCNODE_I228_MAX.
  */
 bool rcnode_i228_ok(uint8_t a);
+
+/**
+ * @brief The ADCRANGE a power node runs its INA228 at for a shunt: 1
+ *        (±40.96mV) while that range's full scale over the shunt reaches
+ *        RCNODE_FS_WANT_MA (500A), else 0 (±163.84mV, 4 times the full
+ *        scale at 4 times the step).  40.96mV / 500A is 81.92µΩ: 50 to
+ *        81µΩ run at ADCRANGE 1 (819.2A to 505.6A), 82 to 10,000µΩ at
+ *        ADCRANGE 0 (1,998.0A to 16.384A).  The panel reads the range from
+ *        INFO and needs no copy of this rule.
+ *
+ * @param shunt_uohm The shunt, µΩ; 0 gives 1.
+ * @return 0 or 1.
+ */
+uint8_t rcnode_adcrange(uint32_t shunt_uohm);
+
+/**
+ * @brief The full scale of an ADCRANGE over a shunt, mA, rounded down:
+ *        the current at which a sample clips.
+ *
+ * @param adcrange   0 or 1; another value gives 0.
+ * @param shunt_uohm The shunt, µΩ; 0 gives 0.
+ * @return The full scale, mA: 1,310,720 at ADCRANGE 0 on 125µΩ.
+ */
+uint32_t rcnode_fs_ma(uint8_t adcrange, uint32_t shunt_uohm);
 
 /**
  * @brief Encode the node's settings.

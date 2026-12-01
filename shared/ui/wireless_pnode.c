@@ -89,7 +89,7 @@ static bool view_same(const pnode_view_t *a, const pnode_view_t *b)
         || a->bat_none != b->bat_none || a->bat_err != b->bat_err
         || a->vbat_mv != b->vbat_mv || a->bind_refused != b->bind_refused
         || a->have_info != b->have_info || a->i228_addr != b->i228_addr
-        || a->shunt_uohm != b->shunt_uohm
+        || a->shunt_uohm != b->shunt_uohm || a->fs_ma != b->fs_ma
         || a->shunt_refused != b->shunt_refused
         || a->have_cfg != b->have_cfg || a->i228_set != b->i228_set
         || a->cfg_refused != b->cfg_refused || a->adopt_seq != b->adopt_seq
@@ -324,8 +324,10 @@ const ui_setlist_custom_t wireless_pane_pnode_bat_row = {
 
 /* ------------------------------------------------------------ NODE INA228 */
 
-/** @brief NODE INA228's value: "0x40, 500uΩ" from INFO, NOT FOUND when the
- *         node names no address, NOT LINKED before INFO.
+/** @brief NODE INA228's value: "0x40, 125uΩ 1310A" from INFO, the
+ *         address, the shunt and the full scale of INFO's ADCRANGE over it
+ *         in whole A rounded down; NOT FOUND when the node names no
+ *         address, NOT LINKED before INFO.
  *  @param out The text. @param n Its size. */
 static void i228_value(char *out, size_t n)
 {
@@ -335,7 +337,8 @@ static void i228_value(char *out, size_t n)
         snprintf(out, n, "%s", TR(PNODE_I228_NONE));
     } else {
         snprintf(out, n, TR(PNODE_I228_AT), (unsigned)s_node.i228_addr,
-                 (unsigned)s_node.shunt_uohm);
+                 (unsigned)s_node.shunt_uohm,
+                 (unsigned)(s_node.fs_ma / 1000u));
     }
 }
 

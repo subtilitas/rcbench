@@ -94,6 +94,10 @@ typedef struct {
     uint8_t     i228_addr;  /**< the INA228's address INFO named, 0 none
                                  found */
     uint16_t    shunt_uohm; /**< the shunt INFO named, µΩ */
+    uint8_t     adcrange;   /**< the INA228's ADCRANGE INFO named, 0 or 1 */
+    uint32_t    fs_ma;      /**< the full scale of that range over that
+                                 shunt, mA (rcnode_fs_ma()); 0 for a range
+                                 past 1 */
     uint16_t    shunt_refused; /**< SHUNT writes the node refused, counted:
                                     a change is a refusal to show */
     bool        have_cfg;   /**< the node's own settings came on this link

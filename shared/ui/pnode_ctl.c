@@ -122,6 +122,7 @@ static bool take_info(pnode_ctl_t *c, uint32_t now_ms)
     c->info_board = p.u.info.board;
     c->info_i228 = p.u.info.i228_addr;
     c->info_shunt = p.u.info.shunt_uohm;
+    c->info_range = p.u.info.adcrange;
     memcpy(c->info_addr, p.u.info.addr, sizeof(c->info_addr));
     c->info_ok = p.u.info.proto == RCNODE_PROTO
                  && p.u.info.role == RCNODE_ROLE_POWER
@@ -151,6 +152,7 @@ static void follow_link(pnode_ctl_t *c, uint32_t now_ms)
         c->info_board = 0u;
         c->info_i228 = 0u;
         c->info_shunt = 0u;
+        c->info_range = 0u;
         c->shunt_sent = 0u;
         c->shunt_wr = false;
         c->info_owed = false;
@@ -707,6 +709,8 @@ void pnode_ctl_view(const pnode_ctl_t *c, uint32_t now_ms, pnode_view_t *out)
         out->have_info = true;
         out->i228_addr = c->info_i228;
         out->shunt_uohm = c->info_shunt;
+        out->adcrange = c->info_range;
+        out->fs_ma = rcnode_fs_ma(c->info_range, c->info_shunt);
     }
     out->shunt_refused = (uint16_t)c->shunt_refused;
     if (c->linked && ncl_have(&c->nc)) {

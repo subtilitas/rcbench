@@ -1,7 +1,8 @@
 /**
  * @file
- * @brief The node's own settings: the name's and the address's rules and
- * the shunt's sync between the panel and the node.  See rcnode.h.
+ * @brief The node's own settings: the name's and the address's rules, the
+ * INA228's range for a shunt and the shunt's sync between the panel and
+ * the node.  See rcnode.h.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -45,6 +46,23 @@ bool rcnode_uname_ok(const char *s)
 bool rcnode_i228_ok(uint8_t a)
 {
     return a == RCNODE_I228_AUTO || (a >= RCNODE_I228_MIN && a <= RCNODE_I228_MAX);
+}
+
+uint8_t rcnode_adcrange(uint32_t shunt_uohm)
+{
+    if (shunt_uohm == 0u) {
+        return 1u;
+    }
+    return (RCNODE_FS_NARROW_NV / shunt_uohm >= RCNODE_FS_WANT_MA) ? 1u : 0u;
+}
+
+uint32_t rcnode_fs_ma(uint8_t adcrange, uint32_t shunt_uohm)
+{
+    if (shunt_uohm == 0u || adcrange > 1u) {
+        return 0u;
+    }
+    return (adcrange != 0u ? RCNODE_FS_NARROW_NV : RCNODE_FS_WIDE_NV)
+           / shunt_uohm;
 }
 
 rcnode_sync_t rcnode_shunt_sync(uint16_t panel, uint16_t node,

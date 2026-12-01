@@ -70,6 +70,9 @@ typedef struct {
     unsigned    cfg_sent; /**< CONFIG packets sent */
     unsigned    names;    /**< NAME writes */
     unsigned    i228s;    /**< I228 writes */
+    bool        range_rule; /**< INFO's ADCRANGE follows a SHUNT write by
+                                 rcnode_adcrange(); false: stays as set,
+                                 as on a node built before the rule */
 } rig_t;
 
 /** @brief One STREAM notification of @p n bytes. */
@@ -198,6 +201,9 @@ static inline void act(rig_t *r, const bleu_act_t *a)
             const uint16_t v = (uint16_t)(a->data[1] | (a->data[2] << 8));
             if (r->shunt_status == 0u && !r->shunt_ignore) {
                 r->info.shunt_uohm = v;
+                if (r->range_rule) {
+                    r->info.adcrange = rcnode_adcrange(v);
+                }
                 r->cfg.shunt_agreed = v;
                 r->cfg.shunt_age_s = RCNODE_AGE_NONE;
             }

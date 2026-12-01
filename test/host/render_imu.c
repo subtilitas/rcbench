@@ -137,7 +137,7 @@ static void pose_dial(void)
 
 /** @brief WIRELESS on the POWER NODE entry: on, connected, NODE chosen,
  *         one node found and bound, its cell at 3.92V, its INA228 at 0x40
- *         on 500uΩ. */
+ *         on 500uΩ at ADCRANGE 0, 327A full scale. */
 static void pose_pnode(void)
 {
     pnode_view_t p;
@@ -159,6 +159,8 @@ static void pose_pnode(void)
     p.have_info = true;
     p.i228_addr = 0x40u;
     p.shunt_uohm = 500u;
+    p.adcrange = rcnode_adcrange(500u);
+    p.fs_ma = rcnode_fs_ma(p.adcrange, 500u);
     settings_set(SET_PNODE_EN, 1.0f);
     settings_set(SET_I228_SRC, 1.0f);
     settings_set(SET_PNODE_UOHM, 500.0f);
