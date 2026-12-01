@@ -122,10 +122,38 @@ TEST_CASE(a_sensor_holds_through_two_failed_reads_and_is_lost_at_three)
     CHECK_EQ(nt_step(NULL), -1);
 }
 
+TEST_CASE(a_stuck_bus_sends_nothing_and_ages_the_readings_to_lost)
+{
+    fake_bus_init(&fb, &bus);
+    fake_part_t *p = fake_add(&fb, FAKE_TMP1075, 0x48u, 0.0);
+    p->reg[TMP1075_TEMP] = 0x3200u;          /* 50C */
+    nt_init(&t, &bus);
+    round_once();
+    round_once();
+    CHECK(t.s[0].ok);
+    bus.stuck = true;
+    bus.trial = false;
+    const unsigned before = fb.transactions;
+    /* Each step still names its tile, so the screen gets its state. */
+    CHECK_EQ(nt_step(&t), 0);
+    for (int k = 1; k < NT_N; ++k) {
+        CHECK_EQ(nt_step(&t), k);
+    }
+    CHECK(t.s[0].ok);                        /* 1 missed read */
+    round_once();
+    CHECK(t.s[0].ok);                        /* 2 */
+    round_once();
+    CHECK(!t.s[0].ok);                       /* 3: lost, 1.5s */
+    int32_t m = 0;
+    CHECK(!nt_max(&t, &m));
+    CHECK_EQ(fb.transactions, before);
+}
+
 int main(void)
 {
     RUN(the_tiles_take_0x48_to_0x4f_in_the_mockups_order);
     RUN(a_sensor_is_checked_by_dieid_then_read_one_a_step);
     RUN(a_sensor_holds_through_two_failed_reads_and_is_lost_at_three);
+    RUN(a_stuck_bus_sends_nothing_and_ages_the_readings_to_lost);
     return test_summary("node_temp");
 }

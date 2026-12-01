@@ -268,6 +268,7 @@ so each every 497.2ms: DIEID (7500h) once, then TEMP, 2 bytes, 113µs at
 400kHz. Nothing is written; each part keeps its power-on configuration,
 continuous conversion every 27.5ms (TI SBOS854F). A reading holds through
 2 failed reads; the 3rd in a row (1.5s) shows `--` and asks DIEID again.
+A turn while the bus is stuck sends nothing and counts as a failed read.
 A part that answers another DIEID is not read. The tiles take these
 addresses:
 
