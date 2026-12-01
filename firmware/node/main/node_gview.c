@@ -26,10 +26,10 @@
 #define C_BAR   GFX_RGB(255, 170, 0)   /**< the hold's bar */
 /** @} */
 
-/** @brief The cards' colours and units, NV_Q_* order. @{ */
+/** @brief The cards' colours, NV_Q_* order. */
 static const gfx_color_t k_q_color[NV_Q_N] = { C_VOLT, C_AMP, C_WATT };
+/** @brief The cards' units, NV_Q_* order. */
 static const char *const k_unit[NV_Q_N] = { "V", "A", "W" };
-/** @} */
 
 /** @brief The tiles' names, left to right. */
 static const char *const k_tile[NGV_TILES] = {
