@@ -72,6 +72,35 @@ static int16_t power_w(uint16_t v_steps, int32_t i_ma)
 }
 
 /**
+ * @brief The debounce breaks: the windows in a row and what the
+ *        accumulators counted during them start again.
+ * @param g The model; not in a run.
+ */
+static void debounce_end(ng_t *g)
+{
+    g->above = 0u;
+    g->pre_us = 0u;
+    g->q_steps = 0;
+    g->e_steps = 0u;
+}
+
+/**
+ * @brief Put one entry into the ring.
+ * @param g The model.  @param e The entry.
+ */
+static void ring_put(ng_t *g, const ng_win_t *e)
+{
+    g->ring[g->head] = *e;
+    g->head = (uint16_t)((g->head + 1u) % NG_RING);
+    if (g->count < NG_RING) {
+        ++g->count;
+    }
+    if (g->since_reset < NG_RING) {
+        ++g->since_reset;
+    }
+}
+
+/**
  * @brief The run's part of a window: the debounce, the clock, the rest
  *        voltage and the peak power.
  * @param g  The model.
@@ -98,8 +127,6 @@ static void run_step(ng_t *g, const ng_win_t *e, uint64_t dt)
             g->run_us = g->pre_us;
             g->run_rest_mv = g->rest_mv;
             g->p_peak = 0;
-            g->q_steps = 0;
-            g->e_steps = 0u;
             for (uint16_t k = 0u; k < NG_RUN_WINS && k < g->count; ++k) {
                 const ng_win_t *r = &g->ring[(g->head + NG_RING - 1u - k) % NG_RING];
                 if (r->i_mean != NG_NONE && r->p > g->p_peak) {
@@ -109,8 +136,7 @@ static void run_step(ng_t *g, const ng_win_t *e, uint64_t dt)
         }
         return;
     }
-    g->above = 0u;
-    g->pre_us = 0u;
+    debounce_end(g);
     if (e->v != 0u) {
         g->rest_mv = (int32_t)e->v * (int32_t)(RCNODE_V_STEP_UV / 1000u);
     }
@@ -137,14 +163,20 @@ void ng_window(ng_t *g, const rcnode_pwr_win_t *w)
     }
     g->t_last = w->hdr.t_node;
     g->have_t = true;
-    g->ring[g->head] = e;
-    g->head = (uint16_t)((g->head + 1u) % NG_RING);
-    if (g->count < NG_RING) {
-        ++g->count;
+    /* Windows end on 20ms steps: a longer distance means windows the
+     * sampler skipped.  Each is a gap, and breaks the debounce. */
+    const uint64_t skipped = dt >= NG_WIN_US ? (dt + NG_WIN_US / 2u) / NG_WIN_US - 1u : 0u;
+    if (skipped > 0u) {
+        const ng_win_t gap = { NG_NONE, NG_NONE, 0u, 0 };
+        for (uint64_t k = 0u; k < skipped && k < NG_RING; ++k) {
+            ring_put(g, &gap);
+        }
+        if (!g->run) {
+            debounce_end(g);
+            dt = NG_WIN_US;
+        }
     }
-    if (g->since_reset < NG_RING) {
-        ++g->since_reset;
-    }
+    ring_put(g, &e);
     if (e.i_max != NG_NONE && (g->i_hi == NG_NONE || e.i_max > g->i_hi)) {
         g->i_hi = e.i_max;
     }
@@ -157,7 +189,9 @@ void ng_acc(ng_t *g, const rcnode_pwr_acc_t *a)
     if (g == NULL || a == NULL || (a->flags & both) != both) {
         return;
     }
-    if (g->run && g->have_acc) {
+    /* From the debounce's first window on: a run that the debounce then
+     * confirms counts from the packet before it. */
+    if ((g->run || g->above > 0u) && g->have_acc) {
         if (rcnode_acc_restarted(&g->acc, a)) {
             g->q_steps += rcnode_sext40(a->charge);
             g->e_steps += a->energy & ACC_MASK;

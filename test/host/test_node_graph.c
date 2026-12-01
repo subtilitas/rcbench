@@ -426,6 +426,79 @@ TEST_CASE(axis_steps_at_each_ladder_boundary_and_never_shrink_in_a_run)
     CHECK_EQ(ax.w_top, 0);
 }
 
+TEST_CASE(an_accumulator_packet_during_the_debounce_counts_for_the_run)
+{
+    /* 125µΩ: 625µC a step.  The packet before the 5A windows is the
+     * start; one lands after the 2nd of the 5 windows, one after the run. */
+    ina228_cal_t cal;
+    CHECK_EQ(ina228_calibrate(125u, 300000u, &cal), INA228_SETUP_OK);
+    ng_init(&s_g);
+    uint32_t t = 0u;
+    feed_flat(&t, 10, 0);
+    rcnode_pwr_acc_t a;
+    acc(1u, 0u, 0u, &a);
+    ng_acc(&s_g, &a);
+    feed_flat(&t, 2, 10);
+    acc(1u, 2880000u, 562500u, &a);      /* 500mAh, 5,000mWh */
+    ng_acc(&s_g, &a);
+    feed_flat(&t, 3, 10);
+    CHECK(s_g.run);
+    acc(1u, 5760000u, 1125000u, &a);     /* 500mAh, 5,000mWh more */
+    ng_acc(&s_g, &a);
+    int64_t mwh = 0;
+    int64_t mah = 0;
+    CHECK(ng_totals(&s_g, &cal, &mwh, &mah));
+    CHECK_EQ(mah, 1000);
+    CHECK_EQ(mwh, 10000);
+    /* A debounce that breaks drops what it counted. */
+    ng_init(&s_g);
+    feed_flat(&t, 3, 0);
+    acc(1u, 0u, 0u, &a);
+    ng_acc(&s_g, &a);
+    feed_flat(&t, 2, 10);
+    acc(1u, 2880000u, 562500u, &a);
+    ng_acc(&s_g, &a);
+    feed_flat(&t, 1, 0);
+    feed_flat(&t, 5, 10);
+    acc(1u, 5760000u, 1125000u, &a);
+    ng_acc(&s_g, &a);
+    CHECK(ng_totals(&s_g, &cal, &mwh, &mah));
+    CHECK_EQ(mah, 500);
+}
+
+TEST_CASE(skipped_windows_become_gaps_and_break_the_debounce)
+{
+    ng_init(&s_g);
+    uint32_t t = 0u;
+    feed_flat(&t, 10, 20);
+    /* The next window ends 200ms after the last: 9 windows skipped. */
+    t += 180000u;
+    feed_flat(&t, 1, 20);
+    CHECK_EQ(s_g.count, 20u);
+    CHECK_EQ(ng_columns(&s_g, NG_SPAN, s_col), NG_SPAN);
+    CHECK_EQ(s_col[NG_SPAN - 1].a, 20000);
+    for (int c = NG_SPAN - 10; c < NG_SPAN - 1; ++c) {
+        CHECK_EQ(s_col[c].a, NG_NONE);
+    }
+    CHECK_EQ(s_col[NG_SPAN - 11].a, 20000);
+    /* 3 windows above, a skipped one, 2 above: no run. */
+    ng_init(&s_g);
+    t = 0u;
+    feed_flat(&t, 5, 0);
+    feed_flat(&t, 3, 10);
+    t += 20000u;
+    feed_flat(&t, 2, 10);
+    CHECK(!s_g.run);
+    feed_flat(&t, 3, 10);
+    CHECK(s_g.run);
+    CHECK_EQ(ng_clock_ds(&s_g), 1u);
+    /* A stall of 10s fills the ring with gaps, not more. */
+    t += 10000000u;
+    feed_flat(&t, 1, 10);
+    CHECK_EQ(s_g.count, NG_RING);
+    CHECK_EQ(ng_clock_ds(&s_g), 101u);
+}
+
 int main(void)
 {
     RUN(the_f5b_replay_peaks_at_196a_0_4s_in_the_highest_column);
@@ -439,5 +512,7 @@ int main(void)
     RUN(totals_cross_the_40_bit_charge_wrap_and_a_restart);
     RUN(the_hold_resets_peak_clock_and_totals_and_keeps_the_graph);
     RUN(axis_steps_at_each_ladder_boundary_and_never_shrink_in_a_run);
+    RUN(an_accumulator_packet_during_the_debounce_counts_for_the_run);
+    RUN(skipped_windows_become_gaps_and_break_the_debounce);
     return test_summary("node_graph");
 }

@@ -10,7 +10,9 @@
  * mean bus voltage in 2mV steps, power in W (mean voltage times mean
  * current).  A window without a current value (i_max RCNODE_I_NONE)
  * is a current gap; a window without a sample (n 0) is a gap of both.
- * The graph shows the last NG_SPAN windows, 5.00s.
+ * The graph shows the last NG_SPAN windows, 5.00s.  Windows end on 20ms
+ * steps; windows the sampler skipped (a distance of 40ms or more between
+ * two) go in as gaps of both.
  *
  * Columns.  ng_columns() lays the NG_SPAN windows onto the graph's
  * columns, the newest on the right: at 186 columns one column covers
@@ -24,7 +26,8 @@
  * 0.1s, from the windows' own times (t_node, µs): each window adds its
  * distance to the one before (the first window NG_WIN_US), so the clock crosses the 2^32µs wrap of
  * t_node (71.6min) unharmed.  It keeps counting until a reset; a later
- * motor run does not restart it.  The rest voltage is the last window's
+ * motor run does not restart it.  A skipped window breaks the windows in
+ * a row.  The rest voltage is the last window's
  * voltage before the run starts.
  *
  * Axes (decision D2).  Current: the top is the first of 50, 100, 200, 300
@@ -37,11 +40,12 @@
  * the reset, and its column.
  *
  * Totals.  ng_acc() takes the INA228's CHARGE and ENERGY every 500ms.  From
- * the run's start on each packet adds its difference to the one before
- * (rcnode_charge_delta(), rcnode_energy_delta(): the 40-bit wraps); a
- * restart of the accumulators (rcnode_acc_restarted(): a new epoch, or a
- * fall in ENERGY) adds the new count from 0.  ng_totals() turns the sums into mWh and mAh with the INA228's
- * calibration.
+ * the first of the run's NG_RUN_WINS windows on, each packet adds its
+ * difference to the one before (rcnode_charge_delta(),
+ * rcnode_energy_delta(): the 40-bit wraps); a debounce that breaks drops
+ * what it added.  A restart of the accumulators (rcnode_acc_restarted(): a
+ * new epoch, or a fall in ENERGY) adds the new count from 0.  ng_totals()
+ * turns the sums into mWh and mAh with the INA228's calibration.
  *
  * Reset (the 2s hold, decision D6): the PEAK, the highest i_max, the run,
  * its clock, peak power and totals start again.  The windows on the graph
