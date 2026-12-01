@@ -612,8 +612,12 @@ bool pnode_ctl_step(pnode_ctl_t *c, uint32_t now_ms, bool armed,
         return false;
     }
     follow_link(c, now_ms);
-    follow_shunt(c, armed);
     ncl_follow(&c->nc, &c->b, now_ms);
+    if (ncl_take_reread(&c->nc) && c->info_ok) {
+        c->info_owed = true;    /* RANGE ended: INFO's ADCRANGE, read once
+                                   SAFE and the run not live */
+    }
+    follow_shunt(c, armed);
     if (pnode_meter_step(&c->m, now_ms, armed, c->cfg.src_node,
                          bench_run)) {
         c->run_owed = true;

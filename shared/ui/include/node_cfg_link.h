@@ -81,6 +81,9 @@ typedef struct {
     bool            i228_owed; /**< I228 waits */
     uint8_t         i228;      /**< its value */
     bool            range_owed; /**< RANGE waits */
+    bool            range_wr;  /**< the write in flight is RANGE */
+    bool            reread;    /**< a RANGE write ended, not by the link's
+                                    drop: INFO is owed (ncl_take_reread()) */
     uint8_t         range;     /**< its value */
     uint32_t        refused;   /**< NAME and I228 writes the node refused */
     uint32_t        taken;     /**< CONFIG packets taken on this link */
@@ -161,6 +164,16 @@ ncl_req_t ncl_set_i228(ncl_t *n, uint8_t a, bool armed);
  * @return NCL_REQ_OK, or the refusal.
  */
 ncl_req_t ncl_set_range(ncl_t *n, uint8_t choice, bool armed);
+
+/**
+ * @brief Whether a RANGE write ended since the last call, taken or not
+ *        known to be refused, so INFO's ADCRANGE may have changed: the
+ *        controller reads INFO again without waiting for CONFIG's echo,
+ *        which the node sends once and may lose.
+ * @param n The state.
+ * @return true once after each such end.
+ */
+bool ncl_take_reread(ncl_t *n);
 
 /**
  * @brief Whether the node's settings are known on this link.

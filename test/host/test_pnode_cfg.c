@@ -454,6 +454,29 @@ TEST_CASE(range_is_not_sent_to_a_node_built_before_it)
     CHECK_EQ(r.ranges, 0u);
 }
 
+/* The CONFIG echo after a RANGE write the node took is lost (its queue
+ * full): the write's own success reads INFO again, so the meter still
+ * calibrates at the range the node now runs. */
+TEST_CASE(a_lost_config_echo_after_range_still_recalibrates_the_meter)
+{
+    rig_t r;
+    init(&r, true);
+    r.cfg.flags |= RCNODE_CF_RANGE;
+    r.info.adcrange = rcnode_adcrange_for(RCNODE_RANGE_AUTO, 200u);
+    run(&r, 50u);
+    CHECK_EQ(r.c.m.fs_ua, 819200000);
+    r.cfg_silent = true;            /* every CONFIG from here on is lost */
+    CHECK_EQ(pnode_ctl_range(&r.c, RCNODE_RANGE_FINE, false), NCL_REQ_OK);
+    run(&r, 50u);
+    CHECK_EQ(r.ranges, 1u);
+    CHECK_EQ(r.info.adcrange, 1u);
+    CHECK(r.c.info_ok);
+    CHECK_EQ(r.c.info_range, 1u);
+    CHECK_EQ(r.c.m.cal.adcrange, 1u);
+    CHECK_EQ(r.c.m.fs_ua, 204800000);
+    CHECK_EQ(view(&r).fs_ma, 204800u);
+}
+
 int main(void)
 {
     RUN(config_is_asked_once_a_link_and_names_the_node);
@@ -473,5 +496,6 @@ int main(void)
     RUN(a_refused_name_is_counted_for_the_band);
     RUN(range_goes_to_a_node_that_keeps_it_and_the_meter_follows);
     RUN(range_is_not_sent_to_a_node_built_before_it);
+    RUN(a_lost_config_echo_after_range_still_recalibrates_the_meter);
     return test_summary("pnode_cfg");
 }

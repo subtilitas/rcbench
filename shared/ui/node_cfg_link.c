@@ -70,6 +70,10 @@ void ncl_follow(ncl_t *n, const bleu_t *b, uint32_t now_ms)
                 ++n->refused;
             }
         }
+        if (n->range_wr && b->wr_status != BLEU_STATUS_LOST) {
+            n->reread = true;   /* taken, refused or timed out: ask INFO */
+        }
+        n->range_wr = false;
         n->wr_set = false;
     }
     if (n->st == NCL_WAIT && now_ms - n->asked_ms >= NCL_WAIT_MS) {
@@ -130,6 +134,7 @@ bool ncl_send(ncl_t *n, bleu_t *b, bool ready, bool armed, uint32_t now_ms)
     }
     n->wr = true;
     n->wr_set = true;
+    n->range_wr = w.op == RCNODE_OP_RANGE;
     return true;
 }
 
@@ -213,6 +218,15 @@ ncl_req_t ncl_set_range(ncl_t *n, uint8_t choice, bool armed)
     n->range = choice;
     n->range_owed = true;
     return NCL_REQ_OK;
+}
+
+bool ncl_take_reread(ncl_t *n)
+{
+    if (n == NULL || !n->reread) {
+        return false;
+    }
+    n->reread = false;
+    return true;
 }
 
 bool ncl_have(const ncl_t *n)
