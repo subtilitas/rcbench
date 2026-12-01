@@ -186,8 +186,12 @@ set(UNDER_TEST
 # link it, since it brings Mbed TLS.
 foreach(lib ${UNDER_TEST} rcbench_fwsign)
     target_compile_options(${lib} PRIVATE ${STRICT})
+    # Atomic counters: suites that call a library from several threads
+    # (log_event_note()) otherwise lose increments and gcov reports a
+    # negative count, which gcovr refuses.
     if(ENABLE_COVERAGE)
-        target_compile_options(${lib} PRIVATE --coverage -O0 -g)
+        target_compile_options(${lib} PRIVATE --coverage -fprofile-update=atomic
+                               -O0 -g)
         target_link_options(${lib} PUBLIC --coverage)
     endif()
 endforeach()

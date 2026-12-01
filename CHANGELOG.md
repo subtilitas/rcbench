@@ -160,6 +160,14 @@ history is in git.
   right-aligned, in place of the footer; x labels that would touch it are
   left out. The count of unreadable cells stands right-aligned on the
   summary line.
+- `hardware/mechanical/models/casing/ina228_node_frame`: the I2C plug's
+  pocket in the long wall is an upright slot, 10.15mm x 2.5mm x 8.0mm,
+  open to the cavity and the split, its 2 back corners rounded 2.0mm and
+  its edges in the wall's inner face square. Every edge of the pocket was
+  rounded 2.0mm and so was its edge in the wall's inner face; where the
+  two rounds met they left a lip thinner than a print's wall. The wall
+  behind the pocket stays 1.35mm at the least.
+
 - On a pull request the CI job `Host suite coverage` runs
   `tools/coverage.py --report-drift`: coverage figures out of date are a
   warning annotation and a job summary with the files and the old and new
