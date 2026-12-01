@@ -535,7 +535,7 @@ yet.
 | NODE SHUNT | 125µΩ | 4 × 500µΩ in parallel |
 | full scale, ADCRANGE 1 | 40.96mV / 125µΩ = 327.68A; a sample above it is clipped | INA228 Table 7-9 |
 | CURRENT, CHARGE, ENERGY steps | 625µA (78.125nV / 125µΩ), 625µC, 32mJ | `ina228.h`, INA228 Equations 6 and 7 |
-| display image | 774,256 bytes, 49.2% of the 1,572,864B update slot | ESP-IDF v6.1 build of this tree |
+| display image | 774,288 bytes, 49.2% of the 1,572,864B update slot | ESP-IDF v6.1 build of this tree |
 | graph screen's RAM | 9,225 bytes in internal RAM: the graph model and `disp`'s copy, the screen's model, its memory, the tiles | the image's symbol sizes |
 | graph box on the wire | 190 × 152 × 2 = 57,760 bytes, 23.1ms at 20MHz SPI, every 100ms | `node_lcd.c`; the flush sends whole 16-row bands, so a frame sends more |
 | TMP1075 | a read of 45 bits, 113µs at 400kHz, every 62.15ms; conversion every 27.5ms, 5.5ms active | `node_temp.h`, TI SBOS854F 6.5, Table 7-8 |
