@@ -20,7 +20,8 @@
  *
  * Lost.  A sensor shows its last reading through NT_LOST_READS - 1 failed
  * reads in a row; the NT_LOST_READS-th (3, 1.5s) marks it lost: its tile
- * shows "--" and its next turn asks DIEID again.  The sensors are no
+ * shows "--" and its next turn asks DIEID again.  A turn while the bus is
+ * stuck sends nothing and counts as a failed read.  The sensors are no
  * safety sensors: a lost one changes nothing but its tile and MAX
  * (sensor-dropout allowance).
  *
@@ -81,9 +82,10 @@ const char *nt_name(int tile);
 void nt_init(nt_t *t, sense_bus_t *bus);
 
 /**
- * @brief One read: the next tile's DIEID or TEMP.
+ * @brief One read: the next tile's DIEID or TEMP.  While the bus is stuck
+ *        nothing is sent and the turn counts as a failed read.
  * @param t The sensors.
- * @return The tile read, 0 to NT_N - 1; -1 for NULL or a stuck bus.
+ * @return The tile whose turn it was, 0 to NT_N - 1; -1 for NULL.
  */
 int nt_step(nt_t *t);
 

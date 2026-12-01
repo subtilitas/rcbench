@@ -285,7 +285,8 @@ also jeden alle 497,2ms: einmal DIEID (7500h), dann TEMP, 2 Byte, 113µs
 bei 400kHz. Nichts wird geschrieben; jedes Bauteil behält seine
 Einstellung nach dem Einschalten, Dauerwandlung alle 27,5ms (TI
 SBOS854F). Ein Messwert hält 2 fehlgeschlagene Lesungen; die 3. in Folge
-(1,5s) zeigt `--` und fragt wieder DIEID. Ein Bauteil mit anderer DIEID
+(1,5s) zeigt `--` und fragt wieder DIEID. Ein Zug bei hängendem Bus sendet
+nichts und zählt als fehlgeschlagene Lesung. Ein Bauteil mit anderer DIEID
 wird nicht gelesen. Die Kacheln nehmen diese Adressen:
 
 ![Der Graphbildschirm mit 7 Messwerten und einem verlorenen](img/de/node-graph-temps.png)

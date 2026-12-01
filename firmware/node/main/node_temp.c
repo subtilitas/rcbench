@@ -75,12 +75,18 @@ static void failed(nt_sensor_t *s)
 
 int nt_step(nt_t *t)
 {
-    if (t == NULL || t->bus == NULL || (t->bus->stuck && !t->bus->trial)) {
+    if (t == NULL || t->bus == NULL) {
         return -1;
     }
     const int k = t->next;
     t->next = (uint8_t)((t->next + 1u) % NT_N);
     nt_sensor_t *s = &t->s[k];
+    if (t->bus->stuck && !t->bus->trial) {
+        /* Nothing goes on the wire; the turn counts as a failed read, so
+         * a reading does not outlive NT_LOST_READS turns. */
+        failed(s);
+        return k;
+    }
     if (!s->known) {
         bool is = false;
         const sense_err_t e = tmp1075_check(t->bus, k_tile[k].addr, &is);

@@ -1540,7 +1540,7 @@ SETUP screens and the panel rows are rendered (`render_node.py`,
 
 Built and host-tested, not run on a board: the power node on the LCDWIKI
 ES3C28P 2.8" ESP32-S3 display board ([docs/Nodes.md](docs/Nodes.md), "The
-display node"; `firmware/node`, `sdkconfig.s3_es3c28p`, 774,256 bytes,
+display node"; `firmware/node`, `sdkconfig.s3_es3c28p`, 774,288 bytes,
 49.2% of a slot). The screen's logic and drawing (`node_view.c`,
 `test_node_view`: the formats at their limits, 0.00V to 99.99V, -999.9A to
 999.9A, 18000W and the decimal under 100W, no `-0.0`; the highest and lowest
@@ -1573,7 +1573,7 @@ TMP1075s (`tmp1075.c`, `test_tmp1075`: the codes of the datasheet's
 Table 7-1 from 127.9375C to -128C, DIEID 7500h only, no write, no read on
 a stuck bus; `node_temp.c`, `test_node_temp`: the tile order, DIEID before
 TEMP, a reading kept through 2 failed reads and lost at the 3rd, found
-again; `test_node_pwr_sens`: TMP1075s at 0x48 to 0x4F answering any
+again, a stuck bus that sends nothing and ages the readings to lost; `test_node_pwr_sens`: TMP1075s at 0x48 to 0x4F answering any
 register with 5 values never bind the INA228 search and are never
 written, an INA228 at 0x40 or 0x47 beside them found; `test_node_scan`:
 TMP1075s marked by DIEID in 0x40 to 0x5F). Its
