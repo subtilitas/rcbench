@@ -524,25 +524,21 @@ it from POWER NODE's row, which reads DISPLAY NODE FIRMWARE for it
 
 ### rpn: board figures
 
-rpn is the bench power meter built around the display node (kicad-rbmod
-`projects/rcbench/rpn2`): one INA228 on 4 × 500µΩ shunts in parallel
-(125µΩ), 8 TMP1075 sensors at 0x48 to 0x4F, an ISO1640 between the hot I2C
-bus and the display, and an isolated 5V 1A supply (RS6-0505S) into the
-ES3C28P's P2 pin 1. The first table holds the figures the firmware and the
-datasheets give; the second the board checks that measure them on a built
-rpn. No rpn is measured yet.
+rpn (kicad-rbmod `projects/rcbench/rpn2`) is the power meter around the
+display node: an INA228 on 4 × 500µΩ in parallel, 8 TMP1075s, an ISO1640
+before the display, an isolated 5V 1A supply (RS6-0505S) into P2 pin 1.
+The tables hold the figures and their board checks; no rpn is measured
+yet.
 
 | Figure | Value | Source |
 | --- | --- | --- |
 | NODE SHUNT | 125µΩ | 4 × 500µΩ in parallel |
 | full scale, ADCRANGE 1 | 40.96mV / 125µΩ = 327.68A; a sample above it is clipped | INA228 Table 7-9 |
-| CURRENT step | 78.125nV / 125µΩ = 625µA | `ina228.h` |
-| CHARGE and ENERGY steps | 625µC and 32mJ | INA228 Equations 6 and 7 |
+| CURRENT, CHARGE, ENERGY steps | 625µA (78.125nV / 125µΩ), 625µC, 32mJ | `ina228.h`, INA228 Equations 6 and 7 |
 | display image | 774,256 bytes, 49.2% of the 1,572,864B update slot | ESP-IDF v6.1 build of this tree |
 | graph screen's RAM | 9,225 bytes in internal RAM: the graph model and `disp`'s copy, the screen's model, its memory, the tiles | the image's symbol sizes |
 | graph box on the wire | 190 × 152 × 2 = 57,760 bytes, 23.1ms at 20MHz SPI, every 100ms | `node_lcd.c`; the flush sends whole 16-row bands, so a frame sends more |
-| a TMP1075 read | 45 bits, 113µs at 400kHz, every 62.15ms | `node_temp.h` |
-| TMP1075 conversion | every 27.5ms, 5.5ms active | TI SBOS854F Section 6.5, Table 7-8 |
+| TMP1075 | a read of 45 bits, 113µs at 400kHz, every 62.15ms; conversion every 27.5ms, 5.5ms active | `node_temp.h`, TI SBOS854F 6.5, Table 7-8 |
 
 | Check | Steps | Result |
 | --- | --- | --- |
