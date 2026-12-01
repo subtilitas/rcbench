@@ -384,7 +384,7 @@ alle ihre Hilfeseiten auch in ARMED sichtbar.
 | OUTPUTS, Rasteransicht | 1 | die Fläche der Protokollliste, das erste Feld, LETZTER SCHREIBVORGANG; bei einem Eintrag PROG PORT seine Fläche und Zeilen |
 | LOGS, Dateiliste | 2 | die Ordner-Tabs, eine Zeile, AKTUALISIEREN, WI-FI; FILES, VORIGE und NÄCHSTE bei mehreren Seiten, die Scrollleiste, LÖSCHEN, ÖFFNEN |
 | LOGS, Importansicht | 2 | ERKANNT, TRENNZ., ZAHLEN; die Spalten, ZURÜCK, GRAFIK |
-| LOGS, Grafik | 2 | ein Reihen-Chip, die Grafik, ZURÜCK, `<` und `>`; MEHR |
+| LOGS, Grafik | 2 | ein Reihen-Chip, die Grafik, ZURÜCK, `<` und `>`, `-` und `+` (nicht bei einer XY-Grafik); MEHR, ALLES (nicht bei einer XY-Grafik), A\|B |
 | FILES, Spalten | 3 | LOGS, Ordner, Zeile und Scrollleiste der linken Spalte; AKTUALISIEREN, KOPIEREN, VERSCHIEBEN, UMBENENNEN; die rechte Spalte, LÖSCHEN, NEU, INFO, ÖFFNEN |
 | WI-FI, WLAN aus | 3 | WLAN-HOTSPOT, MIT HEIMNETZ VERBINDEN, HEIMNETZ WÄHLEN, HEIMNETZ LÖSCHEN, ZUGANGSCODE EIN oder AUS; HOTSPOT-PASSWORT und ZUGANGSCODE, ZUFALL oder FEST; die Karte |
 | WI-FI, WLAN an | 1, 2 mit der Taste für Browser-Schreibzugriffe | die Zeilen, solange die Seite erreichbar ist, die Zeilen darunter, WLAN AUS; die Taste für Browser-Schreibzugriffe |
@@ -1409,7 +1409,7 @@ INA3221 eingeschaltet ist.
 
 
 ```
-time (s);voltage (V);current (A);power (W);rpm (rpm);throttle (%);esc (C);motor (C);charge (mAh);energy (Wh);ina voltage (V);ina current (A);esc current (A);window;ch1 current (A);ch1 max (A);ch1 voltage (V);ch2 current (A);ch2 max (A);ch2 voltage (V);ch3 current (A);ch3 max (A);ch3 voltage (V);source;info
+time (s);voltage (V);current (A);power (W);rpm (rpm);throttle (%);esc (C);motor (C);charge (mAh);energy (Wh);ina voltage (V);ina current (A);esc current (A);window;ch1 current (A);ch1 max (A);ch1 voltage (V);ch2 current (A);ch2 max (A);ch2 voltage (V);ch3 current (A);ch3 max (A);ch3 voltage (V);source;event;info
 ```
 
 In MOTOR-Dateien entsprechen `voltage`, `current` und `power` der Anzeige
@@ -1452,7 +1452,7 @@ Eine durch ARM auf SERVO begonnene SERVO-Datei hat keine Spalte
 zusätzliche Spalten:
 
 ```
-...;ch3 voltage (V);pulse (us);angle (deg);source;info
+...;ch3 voltage (V);pulse (us);angle (deg);source;event;info
 ```
 
 - `voltage`, `current`, `power`, `charge` und `energy` sind die des
@@ -1493,9 +1493,59 @@ bei Zeilen aus dem Panelmodell (Markierung SIMULIERT). Netzteildateien
 haben dieselbe letzte Spalte, ohne `node`. Dateien ohne diese Spalte enden bei
 `ch3 voltage` oder `energy`. LOGS und die Werkzeuge lesen beide Formen;
 `source` ist eine Textspalte und wird nicht als Kurve dargestellt. Danach
-hält `info` die Beschreibung des Laufs in der ersten Zeile: den Namen des
-Prüflings in einer SERVO-Datei, die Notiz zum Lauf, das Datum und die
-Firmware ([Logs](#logs)).
+sagt `event`, was dem Lauf an einer Zeile geschah
+([Ereignisse](#ereignisse-in-einer-laufdatei)), und `info` hält die
+Beschreibung des Laufs in der ersten Zeile: den Namen des Prüflings in
+einer SERVO-Datei, die Notiz zum Lauf, das Datum und die Firmware
+([Logs](#logs)).
+
+#### Ereignisse in einer Laufdatei
+
+MOTOR-, SERVO- und SUPPL-Dateien tragen eine Spalte `event` zwischen
+`source` und `info` (`shared/logfile/log_event.c`). Ihre Zelle ist in jeder
+Zeile leer außer in diesen:
+
+| Zelle | Zeile | Bedeutung |
+| --- | --- | --- |
+| `STOP` | die letzte des Laufs | ein STOP des Bedieners beendete den Lauf |
+| `ERROR <Stelle>` | die letzte des Laufs | ein Fehler schaltete die Ausgänge ab; die Stelle nennt ihn |
+| `SAFE` | die letzte des Laufs | ein MOTOR- oder SERVO-Lauf endete mit dem Wechsel auf SAFE |
+| `OFF` | die letzte des Laufs | ein Netzteillauf endete mit dem abgeschalteten Ausgang |
+| `END` | die letzte des Laufs | der Lauf endete bei eingeschalteten Ausgängen: Auto logs ausgeschaltet, oder ein Wechsel auf ARMED übernahm die Aufzeichnung des Netzteillaufs |
+| `CARD` | die erste Zeile nach einer Lücke | die Warteschlange des Loggers wies vor dieser Zeile eine oder mehr Zeilen ab |
+
+Die Stellen:
+
+| Stelle | Fehler |
+| --- | --- |
+| `LIMIT` | ein INA3221-Kanal über seiner Grenze |
+| `PROG5V` | die 5V der Programmierports fehlen nach einem EIN oder brechen darunter weg |
+| `WATCHDOG` | der IOmcu von seinem Watchdog neu gestartet |
+| `TOUCH` | Touch verloren, während ein Wechsel auf ARMED, ein Netzteil-EIN oder ein PROG-5V-EIN übergeben wurde |
+| `SUPPLY` | ein Ereignis der SUPPLY-Seite, das ein Fehler ist |
+| `TRIP` | CURRENT TRIP oder VOLTAGE TRIP des Panels |
+| `READING` | das Netzteil schweigt oder antwortet ohne Messwert |
+| `CARD` | ein Schreiben auf die Karte schlug fehl |
+| `PROG` | ein Sitzungsfehler eines Programmers |
+| `DIAL` | das M5Stack Dial bei ARMED verloren |
+| `NODE` | die Messwerte des Leistungsknotens verloren |
+| `LINK` | der IOmcu lehnte den Wechsel auf ARMED ab, verstummte oder erschien unter einem scharfen Prüfstand |
+| `RENDER` | die Zeichenschleife des Panels stand 1000ms still, während ein Ausgang an war |
+
+- Die letzte Zeile des Laufs ist eine eigene Zeile: ihre Zeit, das
+  Ereignis, jede andere Zelle leer, so viele Zellen wie der Kopf. Ihre Zeit
+  ist die Zeit des Laufs beim Wechsel auf SAFE oder beim Abschalten des
+  Ausgangs, nach der Zeile der letzten Messung.
+- Der erste STOP oder Fehler seit dem Start des Laufs ist das Endwort, wenn
+  der Lauf mit abgeschalteten Ausgängen endet. Ein Fehler, der die Ausgänge
+  an ließ, etwa bei einem Programmierport, der das Netzteil hält, ist das
+  Endwort des Wechsels auf SAFE oder OFF, der ihm folgt.
+- Ein Lauf, von dem keine Zeile die Warteschlange erreichte, hat keine Datei
+  und keine Endzeile.
+- Ein Lauf, der bei voller Warteschlange endet, verliert seine Endzeile mit
+  seinen anderen abgewiesenen Zeilen. Das Band sagt `Die Karte war zu
+  langsam. In der Aufzeichnung fehlen Daten.`
+- Eine Datei von Firmware 0.23.18 oder älter hat keine Spalte `event`.
 
 `ina voltage` und `ina current` stammen vom INA228, dem des IOmcu oder dem
 des Leistungsknotens, und sind leer, wenn er nicht die Quelle ist. `esc current` ist der Telemetriestrom des ESC: aus
@@ -1532,7 +1582,7 @@ die Kanalspalten deren Stand beim Öffnen der Datei: je eine Gruppe von
 drei Spalten pro Kanal, der ein Ziel überwacht, benannt nach diesem Ziel:
 
 ```
-window;port 1 current (A);port 1 max (A);port 1 voltage (V);out 3 current (A);out 3 max (A);out 3 voltage (V);supply current (A);supply max (A);supply voltage (V);source;info
+window;port 1 current (A);port 1 max (A);port 1 voltage (V);out 3 current (A);out 3 max (A);out 3 voltage (V);supply current (A);supply max (A);supply voltage (V);source;event;info
 ```
 
 - Ein Kanal bekommt eine Gruppe, solange sein Baustein bestückt ist, sein
@@ -1542,12 +1592,12 @@ window;port 1 current (A);port 1 max (A);port 1 voltage (V);out 3 current (A);ou
   die anderen von 0x40 CH1 bis 0x43 CH3.
 - Zwei Kanäle an einem Ziel tragen den Kanal im Namen:
   `out 3 0x41 ch2 current (A)`.
-- Höchstens 3 Gruppen, 25 Spalten in einer MOTOR-Datei und 26 in einer
-  SERVO-Datei, `info` mitgezählt: der vierte überwachende Kanal und alle
-  weiteren stehen in keiner Datei. LOGS liest höchstens 26 Spalten,
-  Firmware 0.23.17 und älter 25.
+- Höchstens 3 Gruppen, 26 Spalten in einer MOTOR-Datei und 27 in einer
+  SERVO-Datei, `event` und `info` mitgezählt: der vierte überwachende Kanal
+  und alle weiteren stehen in keiner Datei. LOGS liest höchstens 32
+  Spalten, Firmware 0.23.18 26 und 0.23.17 und älter 25.
 - Eine Datei mit weniger Gruppen endet früher mit `source`: 14 + 3 x
-  Gruppen + 2 Spalten, in einer SERVO-Datei 1 mehr. Ohne überwachenden Kanal hat die
+  Gruppen + 3 Spalten, in einer SERVO-Datei 1 mehr. Ohne überwachenden Kanal hat die
   Datei keine Kanalspalten.
 
 Die Gruppe für den Kanal am Ziel des Servotesters stammt aus dem
@@ -3835,13 +3885,16 @@ eine Zeile alle 50ms, solange Auto-Aufzeichnungen unter [Setup](#setup) > SD CAR
 auf EIN steht:
 
 ```
-time (s);set (V);voltage (V);limit (A);current (A);power (W);mode;charge (mAh);energy (Wh);source;info
+time (s);set (V);voltage (V);limit (A);current (A);power (W);mode;charge (mAh);energy (Wh);source;event;info
 ```
 
 Fehlende Messwerte bleiben als Zellen leer. `mode` ist CV, CC oder OFF,
 bei nicht antwortendem Netzteil leer. `source` ist `measured` für
-PD-mini-Messwerte und `model` für das Panelmodell. `info` hält die Notiz
-zum Lauf, das Datum und die Firmware in der ersten Zeile ([Logs](#logs)).
+PD-mini-Messwerte und `model` für das Panelmodell. `event` nennt eine Lücke
+(`CARD`) und in der letzten Zeile des Laufs, was ihn beendete: `OFF`,
+`STOP` oder ein `ERROR` mit seiner Stelle
+([Ereignisse](#ereignisse-in-einer-laufdatei)). `info` hält die Notiz zum
+Lauf, das Datum und die Firmware in der ersten Zeile ([Logs](#logs)).
 
 Prüfstandsläufe haben Vorrang bei der Aufzeichnung: ARM während eines
 Netzteillaufs schließt dessen Datei. Ist der Ausgang beim nächsten SAFE
@@ -4024,7 +4077,7 @@ Importansicht:
 ![Die Suche eines RUDDER AUTO in der Grafik](img/de/logs-ruddr-search.png)
 ![Die Schritte eines RUDDER AUTO in der Grafik](img/de/logs-ruddr-steps.png)
 ![Ein AUTOMATIC TEST über seiner Zeit: seine Schritte und seine Phasen, das Halten eingeschlossen](img/de/logs-atest-graph.png)
-![Ein SUPPLY-Lauf über seiner Zeit: die Streifen CC und MODELL, eine Lücke von 2s](img/de/logs-supply-graph.png)
+![Ein SUPPLY-Lauf über seiner Zeit: die Streifen CC und MODELL, eine Lücke von 2s mit CARD danach, der STOP, der ihn beendete](img/de/logs-supply-graph.png)
 ![Ein SERVO-Lauf aus INA3221-Fenstern über seiner Zeit](img/de/logs-windows-graph.png)
 ![Vier LIMIT RUNs eines Servos im Vergleich: trocken, gefettet, belastet und an einem anderen Messgerät](img/de/logs-compare-limit.png)
 ![MEHR > VERGLEICH: das Feld mit 4 Zeilen, die Dateiliste von Zeile 3 offen](img/de/logs-compare-pick.png)
@@ -4086,8 +4139,9 @@ LÖSCHEN-Rückfrage nutzen den ganzen Körper und zeigen keine Fußleiste.
 Die Importansicht zeigt ERKANNT (400px) neben der Spaltenliste (600px,
 7 Zeilen bei 48px Abstand), darunter vier Tasten von 246 x 52px.
 Die Grafik ist 992 x 316px groß, mit vier Datenreihen-Chips von 240 x 44px
-darüber. Darunter stehen Zeitmarken, ZURÜCK (140 x 52px), `<` und `>`
-(96 x 52px), die Cursorzeile und rechts MEHR (140 x 52px). MEHR öffnet
+darüber. Darunter stehen die Zeitmarken mit der Cursorzeile rechtsbündig,
+dann ZURÜCK (140 x 52px), `<`, `>`, `-`, `+`, ALLES und A|B (96 x 52px,
+8px Abstand) und rechts MEHR (140 x 52px). MEHR öffnet
 darüber eine Auswahlliste von 300px Breite, 8px über der Fußleiste, mit
 Zeilen von 56px, die nach oben wachsen. SPALTEN bleibt MEHR am nächsten
 und öffnet die Spaltenliste der Importansicht. Auf einem SERVO-Lauf
@@ -4143,7 +4197,7 @@ Die Grafik (`shared/ui/log_graph*.c`, `shared/logfile/log_marks.c`)
 behält die Maße der Kurvenansicht: die Kopfzeile nennt Datei, Zeilen und
 Art (`LIMIT006.CSV   116 ZEILEN   LIMIT RUN`); ein Chip von 240 x 44px je
 Reihe; die Grafik 992 x 316px; darunter die x-Beschriftung in der Einheit
-der x-Spalte; die Cursorzeile in der Fußleiste
+der x-Spalte; die Cursorzeile rechtsbündig daneben
 (`pulse 1040us   Zeile 112 von 116`).
 
 | Bild | x | Reihen | Eine Linie je | Markierungen |
@@ -4170,9 +4224,9 @@ der x-Spalte; die Cursorzeile in der Fußleiste
   gezeigte Reihe dem Finger am nächsten liegt. `<` und `>` gehen zur
   nächsten Zeile, die das Bild zeichnet. Die Chips zeigen den Wert jeder
   Reihe am Cursor in den Nachkommastellen ihrer Skala.
-- Zwei Finger zoomen die Grafik nicht; MEHR > SPALTEN führt zur
-  Importansicht, deren GRAFIK die gewählten Spalten nach Zeilennummer
-  zeichnet.
+- Zwei Finger zoomen die Grafik nicht, und `-`, `+` und ALLES sind grau:
+  sie zeigt die ganze Datei. MEHR > SPALTEN führt zur Importansicht,
+  deren GRAFIK die gewählten Spalten nach Zeilennummer zeichnet.
 
 Ein AUTOMATIC TEST, ein SUPPLY-, ein MOTOR- und ein SERVO-Lauf öffnen in
 der Grafik über ihrer Zeit (`shared/ui/log_graph_time.c`). Die Kopfzeile
@@ -4214,6 +4268,12 @@ Chips gehören den vier Reihen, mit ihrem Wert am Cursor.
   Reihen unter den Balken; ein Schild ohne Platz in beiden entfällt. Eine
   Datei setzt höchstens 256 Linien und Balken; weitere werden gezählt und
   nicht gezeichnet.
+- Eine SERVO-, MOTOR- oder SUPPLY-Zeile mit einem Wort in `event`
+  ([Ereignisse](#ereignisse-in-einer-laufdatei)) beginnt eine Linie durch
+  die Kurven mit dem Wort in einem Schild: `STOP` und `ERROR` in der
+  Gefahrenfarbe, `CARD` in der Warnfarbe, `SAFE`, `OFF` und `END` gedämpft.
+  Die Grafik unterscheidet 16 Wörter einer Datei; die Linie eines 17.
+  trägt `EREIGNIS`.
 - Der Cursor geht zur Zeile, deren Zeit dem Finger am nächsten steht.
   Zwei Finger zoomen und verschieben in der Zeit: die Zeit zwischen den
   Fingern bleibt unter ihnen, und die Grafik zeigt die Zeilen, die den
@@ -4260,6 +4320,65 @@ von INA3221-Kanal 1, wie über der Zeit.
   bei 19 Zeilen je Sekunde); ein längerer SERVO-Lauf und einer von
   Firmware 0.21.0 zeigen nur SPALTEN.
 
+![Ein MOTOR-Lauf, mit + vergrößert, Cursor B 30 Zeilen vor A](img/de/logs-plot-cursors.png)
+![Zwei Cursor auf einem LIMIT RUN](img/de/logs-limit-cursors.png)
+
+Die Tasten der Grafik und ihre zwei Cursor (`shared/ui/log_graph_events.c`,
+`shared/ui/log_cursors.c`, `shared/logfile/log_span.c`) wirken in jeder
+Grafik: einem Lauf über seiner Zeit, einer Datei nach Zeilennummer und
+einer XY-Grafik.
+
+| Taste | Wirkung | Gehalten |
+| --- | --- | --- |
+| `<`, `>` | der Cursor eine Zeile zurück oder weiter; in einer XY-Grafik zur nächsten gezeichneten Zeile | wiederholt |
+| `-` | doppeltes Fenster um den Cursor, bis zum ganzen Lauf | wiederholt |
+| `+` | halbes Fenster um den Cursor, bis 8 Zeilen | wiederholt |
+| ALLES | der ganze Lauf | keine Wiederholung |
+| A\|B | das erste Tippen setzt Cursor B auf die Zeile des Cursors und bewegt von da an B; jedes weitere Tippen bewegt den anderen Cursor | keine Wiederholung |
+
+- Ein Tippen wirkt beim Loslassen; ein Druck, der mehr als 8px gleitet,
+  wirkt nicht. Eine gehaltene Taste wiederholt im Tastentakt des
+  Prüfstands: die erste Wiederholung 0.45s nach dem Druck, dann 8 je
+  Sekunde, ab 2.25s 30 je Sekunde. Eine Taste, die wiederholt hat, wirkt
+  beim Loslassen nicht.
+- `-` und `+` halten die Zeile des Cursors, in einer Zeitgrafik seine
+  Zeit, an derselben Stelle der Grafik. Steht der Cursor außerhalb, bleibt
+  die Mitte des Fensters stehen. Eine Zeitgrafik zoomt in der Zeit und
+  hält mindestens 8 Zeilen; eine Datei nach Zeilennummer zoomt in Zeilen.
+  `-` und ALLES sind grau, solange der ganze Lauf zu sehen ist, `+` bei
+  8 Zeilen, alle drei in einer XY-Grafik.
+- Eine Drehung des Drehknopfs oder des Dial bewegt den Cursor, den A|B
+  ihnen gibt: eine Zeile je Raste des Dial, eine Zeile je 256 der 16384
+  Schritte einer Umdrehung des Drehknopfs (64 Zeilen je Umdrehung), der
+  Rest bleibt für die nächste Drehung. Der Cursor geht erst alle Zeilen
+  der Drehung, dann folgt das Fenster einmal. Bei offener Liste von MEHR und
+  außerhalb der Grafik bewegt eine Drehung nichts. LOGS treibt keinen
+  Ausgang.
+- Mit zwei Cursorn nennt die Zeile unter der Grafik beide und ihren
+  Abstand, B weniger A: `A 15.950s  |  B 14.450s  |  B-A -1.500s` bei einem
+  Lauf mit Zeitspalte, `A 1040us  |  B 1280us  |  B-A 240us` in einer
+  XY-Grafik, `A Zeile 100  |  B Zeile 98  |  B-A -2 Zeilen` bei einer Datei
+  ohne Zeitspalte. Die x-Beschriftungen, die die Zeile berühren würden,
+  entfallen. Cursor B ist eine gestrichelte Linie. Die Linien beider
+  Cursor haben die Textfarbe, die keine Ereignislinie hat, und liegen über
+  den Ereignislinien: ein Cursor auf einer Zeile `END` bleibt sichtbar; ein Schild A und ein
+  Schild B stehen am Fuß der Linien, der bewegte Cursor in der
+  Akzentfarbe, und ein Balken von 3px unter A oder B auf der Taste A|B
+  zeigt es ebenso.
+- Jeder Chip zeigt den Mittelwert seiner Reihe neben ihrem Namen und
+  Minimum und Maximum darunter (`MITTEL 8.4A`, `MIN 8.4A  MAX 8.4A`), über
+  die Zeilen von A bis B, beide eingeschlossen, in den Nachkommastellen
+  ihres Werts. Eine Zelle ohne Zahl entfällt; eine XY-Grafik nimmt nur
+  die Zeilen, die sie zeichnet. Die Werte kommen aus den geladenen
+  Zeilen, also ergeben ein vergrößertes Fenster und der ganze Lauf für
+  ein Cursorpaar dieselben Werte. Eine neue Datei oder der andere Reiter
+  von RUDDER AUTO beginnt mit einem Cursor.
+- Die Zellen, die sich nicht als Zahl lesen (`3 ZELLEN UNLESBAR`), stehen
+  rechtsbündig in der Kopfzeile in der Warnfarbe.
+- Solange TABELLE zu sehen ist, sind `-`, `+`, ALLES und A|B grau; `<`,
+  `>`, eine Raste des Dial und 256 Schritte des Drehknopfs rollen die
+  Tabelle je um 14 Zeilen.
+
 #### GRAFIK | TABELLE: die Kennzahlen eines Laufs
 
 Ein LIMIT RUN, ein AUTOMATIC TEST und ein SERVO-Lauf zeigen am rechten
@@ -4276,7 +4395,7 @@ TABELLE ersetzt Chips und Grafik durch die Kennzahlen des Laufs
   kommen die Bedingungen, die die Zelle `info` einer Datei nennt (NAME,
   NOTIZ, DATUM, FIRMWARE, SERVO, MESSGERÄT, WINKELQUELLE), dann die
   Kennzahlen. Ziehen auf der Tabelle rollt sie eine Zeile je 24px; `<`
-  und `>` rollen sie 14 Zeilen; die Fußzeile nennt die gezeigten Zeilen
+  und `>` rollen sie 14 Zeilen; die Zeile rechts unter der Tabelle nennt die gezeigten Zeilen
   (`ZEILEN 1-14 VON 21`). Ein Druck auf die Tabelle bewegt keinen Cursor
   der Grafik.
 - Spalte 1 hält die Werte der Referenz. Die Spalten 2 bis 4 halten den
@@ -4406,7 +4525,7 @@ Mit einer Datei in Zeile 2, 3 oder 4 wird die Grafik zum Vergleich:
 - Es zeigt eine Größe auf einmal, auf einer y-Skala über alle Dateien, um
   6% je Seite erweitert und nie über null hinweg. Ihr Name und die Spitze
   der Skala stehen oben links in der Grafik, ihr Fuß unten links. GRÖSSE
-  (140 x 52px, rechts von `>`) schaltet durch die Spalten der Referenz:
+  (200 x 52px, an der Stelle von `-` und `+`) schaltet durch die Spalten der Referenz:
   bei einem LIMIT RUN `current` und `angle`; `current` zeigt zuerst, wo die
   Datei sie hat.
 - Die x-Skala umfasst alle Dateien: bei einer XY-Datei ihre x-Spalte, bei
@@ -4426,13 +4545,20 @@ Mit einer Datei in Zeile 2, 3 oder 4 wird die Grafik zum Vergleich:
 - Ein Finger auf der Grafik setzt den Cursor auf die Zeile der Referenz,
   die in x am nächsten liegt; `<` und `>` gehen durch die Zeilen der
   Referenz. Der Chip jeder anderen Datei zeigt ihren Wert an ihrer Zeile,
-  die dem x des Cursors am nächsten liegt, bei Gleichstand die erste. Die
-  Cursorzeile in der Fußleiste nennt das x (`pulse 1040us`,
-  `time 12.40s`). Ein zweiter Finger bewegt nichts; zwei Finger zoomen
-  keinen Vergleich.
-- Eine Datei mit Zellen, die nicht lesbar sind, setzt eine zweite Zeile in
-  der Warnfarbe unter die Cursorzeile der Fußleiste, die die erste solche
-  Datei nennt: `DATEI 2: 3 ZELLEN UNLESBAR`.
+  die dem x des Cursors am nächsten liegt, bei Gleichstand die erste. Der
+  Drehknopf und der Dial bewegen denselben Cursor. Die Cursorzeile,
+  rechtsbündig in der Beschriftungszeile unter der Grafik, nennt das x
+  (`pulse 1040us`, `time 12.40s`). Der Cursor ist eine Linie von 1px in
+  der gedämpften Textfarbe, abgesetzt von der weißen Linie der Datei 1.
+  Ein zweiter Finger bewegt nichts; zwei Finger zoomen keinen Vergleich.
+- Ein Vergleich hat einen Cursor und den ganzen x-Bereich: `-`, `+`,
+  ALLES und A|B sind gedimmt und nehmen keinen Druck an. Ein zuvor gesetzter
+  Cursor B bleibt verborgen und kehrt zurück, wenn der Vergleich endet.
+- Der Vergleich zeichnet nur die Linien jeder Datei: Marken, Streifen und
+  EVENT-Linien einer Datei zeigt ihre eigene Grafik, nicht ein Vergleich.
+- Eine Datei mit Zellen, die nicht lesbar sind, steht in der Warnfarbe am
+  rechten Ende der Kopfzeile, die erste solche Datei:
+  `DATEI 2: 3 ZELLEN UNLESBAR`.
 - Die Datei eines RUDDER AUTO vergleicht bis zu 3 Dateien: ihre Register
   SUCHE und SCHRITTE halten den Platz des vierten Chips, und Zeile 4 des
   Felds nimmt kein Tippen an. Ein Register lädt jede Datei neu mit den
@@ -4513,8 +4639,10 @@ Ein Schlüssel mit leerem Wert fehlt. In einem Wert wird jedes `&`, `=`, `;`,
 `"` und Steuerzeichen als `_` geschrieben: `MG90S "2"` liest sich zurück als
 `MG90S _2_`. LOGS nimmt `info` als Textspalte und zeichnet nichts davon. Eine
 Datei von Firmware 0.23.17 und älter hat keine Spalte `info`. LOGS von
-Firmware 0.23.17 liest jede neue Datei außer einer SERVO-Datei mit drei
-INA3221-Gruppen: 26 Spalten, eine mehr als die 25, die es nimmt.
+Firmware 0.23.18 liest jede neue Datei außer einer SERVO-Datei mit drei
+INA3221-Gruppen: 27 Spalten, eine mehr als die 26, die es nimmt. LOGS von
+Firmware 0.23.17 nimmt 25 Spalten und weist auch die MOTOR-Datei mit drei
+Gruppen ab.
 
 Der Name folgt der Seite, die ARM angefordert hat: Gas-Ausgänge ergeben
 `MOTORnnn`, Ruder `SERVOnnn`. Ein IOmcu vor Protokoll 4.18 aktiviert bei
@@ -4947,6 +5075,33 @@ gilt für die Größen in den Listen und für die Grenzen in den Meldungen:
 `1MB` dort ist 1MiB (1.048.576 Bytes), `2GB` sind 2GiB und `4kB` sind 4KiB
 (4.096 Bytes). [WLAN](#wlan) listet Dateien jeder
 Größe, die die Karte unterstützt, und lädt sie herunter.
+
+### Log-Viewer im Browser
+
+Der [Log-Viewer](https://subtilitas.github.io/rcbench/logs/) ist eine
+Webseite, die eine Lauf-Datei am Computer als Grafik zeigt: eine
+`.CSV`-Datei, gewählt oder auf die Seite gezogen, im Browser gelesen und
+nirgends hochgeladen. Er liest nach den Regeln des Panels
+(`viewer/src/reader`): Trennzeichen, Dezimalform, Zeitspalte, Art des Laufs
+und die zuerst gezeigten Spalten sind die von LOGS, und seine Unit-Tests
+halten jede Zahl des Lesers für dieselben Dateien an die des C-Lesers.
+Eine MOTOR-, SERVO-, SUPPLY- oder AUTOMATISCHER-TEST-Datei zeigt eine Spur
+je Spalte über der Zeit des Laufs, jede Spur mit eigener Skala, mit Cursor,
+Zoom bis auf 8 Zeilen und den Lücken, wo Zeilen fehlen; jede Spalte lässt
+sich einschalten, und eine Tabelle nennt den Wert jeder Spalte am Cursor
+und ihr Minimum, Maximum und Mittel im Bild. Er liest bis zu 1.000.000
+Zeilen mit bis zu 32 Spalten. Eine LIMIT-RUN- und eine RUDDER-AUTO-Datei
+werden über ihrem Puls gezeichnet (STEPS von RUDDER AUTO über dem Schritt),
+mit den Spuren und Markern des Panels, und ein SERVO-Lauf lässt sich über
+seinem Puls zeigen (X-ACHSE). Bis zu 4 Dateien einer Art werden verglichen
+wie am Panel: eine Farbe, ein Linienmuster und eine Nummer je Datei, ein
+Legenden-Feld je Datei, das sie aus- und einblendet, eine Skala je Spur
+über alle Dateien und der gemeinsame Bereich unter der x-Achse. TABELLE
+zeigt die Kennzahlen von LIMIT-RUN-, AUTOMATISCHER-TEST- und SERVO-Dateien,
+nach den Definitionen des Panels berechnet und von den Tests des Viewers an
+die Zahlen der Host-Tests gehalten: der Wert jeder Datei und sein
+Unterschied zu Datei 1. PNG SPEICHERN schreibt die Grafik als PNG-Datei mit
+1280px Breite ([viewer/README.md](../viewer/README.md)).
 
 ## Files
 

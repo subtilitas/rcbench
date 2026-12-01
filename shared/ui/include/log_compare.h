@@ -146,7 +146,7 @@ float log_compare_value_at_cursor(int f);
 bool log_compare_cursor_line(char *out, size_t n);
 
 /**
- * @brief The footer's second line of a comparison: the first file whose
+ * @brief The summary row's warning of a comparison: the first file whose
  *        cells did not all read, and how many did not.
  * @param out  Takes the line, `FILE 2: 3 CELLS UNREADABLE`.
  * @param n    Bytes at @p out.

@@ -174,11 +174,16 @@ A final row without a line feed is treated as incomplete, as can happen after po
 
 The header names the file, its rows, its duration and its sample rate. Each column has a chip with its range and the value at the cursor.
 
-- One finger, `<` and `>` move the cursor. The line at the bottom right shows its time and sample.
+- One finger, `<` and `>` move the cursor. Held, `<` and `>` repeat: the first repeat after 0.45s, then 8 a second, 30 a second from 2.25s. The line under the plot, at its right end, shows the cursor's time and sample.
+- A turn of the knob or the Dial moves the cursor: a row a Dial detent, 64 rows a turn of the knob.
+- `+` halves the view around the cursor, `-` doubles it; held, they repeat. FIT shows the whole run.
 - Two fingers zoom: spread to zoom in, pinch to zoom out, move both to pan. The narrowest view is 8 samples, the widest the whole run.
+- A|B sets a second cursor B on the cursor's row; the finger, `<`, `>`, the knob and the Dial then move B. Each further tap hands them to the other cursor; a bar under A or B on the key shows which. With two cursors the line under the plot reads `A 15.950s  |  B 14.450s  |  B-A -1.500s`, and each chip shows its series' MIN, MAX and MEAN over the rows from A to B. A zoomed view gives the same figures as the whole run.
 - With SETUP, PANEL, One finger pans on, a finger that moves more than 10px drags a zoomed view sideways.
 - BACK returns to the file list, or to the import view when its PLOT opened the plot.
 - MORE opens a list with COLUMNS, which goes to the import view to pick other columns. On a SERVO run the list adds X AXIS: TIME and X AXIS: PULSE above it ([a SERVO run over its pulse](#a-servo-run-over-its-pulse)). On a run's graph COMPARE stands on top. A press beside the list closes it.
+
+![Two cursors on a zoomed MOTOR run](view:logs-plot-cursors)
 
 ![MORE's list](view:logs-plot-more)
 
@@ -194,9 +199,10 @@ An AUTOMATIC TEST, a SUPPLY, a MOTOR and a SERVO run open in the graph with each
 - A file whose time column steps back is placed by row number and shows no duration.
 - Each step of an AUTOMATIC TEST starts a line with the step's number on a tag.
 - A bar at the plot's top marks rows above their range (`>65535` rpm, tag `>`) in the warning colour and clipped meter windows (`clipped` above 0, tag `CLIPPED`) in the danger colour.
+- A SERVO, MOTOR or SUPPLY run's `event` column marks what happened to the run: a line with the word on a tag. `STOP` and `ERROR` with its site (`ERROR TRIP`) end the run in the danger colour; `SAFE`, `OFF` and `END` end it dim; `CARD` in the warning colour stands on the first row after rows the card was too slow for. A file of firmware 0.23.18 or older has no events.
 - Tap a chip to focus its series, again to hide it, a third time to bring it back. Two fingers zoom and pan in time: the time between the fingers stays under them. One finger and `<`, `>` work as on the plot.
 
-![A SUPPLY run: the CC and MODEL strips and a gap](view:logs-supply-graph)
+![A SUPPLY run: the CC and MODEL strips, a gap with CARD and the STOP that ended it](view:logs-supply-graph)
 
 Up to two strips of 6px stand under the lines, each with its label at its left end:
 
@@ -239,8 +245,10 @@ A LIMIT RUN's and a RUDDER AUTO's file open in the graph: each row placed over i
 - The first search is drawn solid; the search after the overset (2) and the last check (3) dashed.
 - The lowest and the highest pulse stand on the plot's first and last column.
 - Tap a chip: its series is drawn 2px thick and its scale's top and foot show at the plot's left edge. Tap again to hide the series, a third time to bring it back.
-- One finger puts the cursor on the nearest point; `<` and `>` step to the next point drawn. Each chip shows its value at the cursor; the line in the footer reads `pulse 1040us   row 112 of 116`.
-- Two fingers do not zoom the graph.
+- One finger puts the cursor on the nearest point; `<` and `>` step to the next point drawn. Each chip shows its value at the cursor; the line under the plot reads `pulse 1040us   row 112 of 116`.
+- Two fingers, `-`, `+` and FIT do not zoom the graph: it shows the whole file. A|B works as on the plot, over the points drawn, and the distance is in the x column's unit: `A 1040us  |  B 1280us  |  B-A 240us`.
+
+![Two cursors on a LIMIT RUN](view:logs-limit-cursors)
 
 ![A RUDDER AUTO's search](view:logs-ruddr-search)
 
@@ -284,7 +292,7 @@ MORE > COMPARE on a run's graph lays up to 3 more runs of the same kind from the
 
 A LIMIT RUN, an AUTOMATIC TEST and a SERVO run show GRAPH and TABLE at the right end of the summary line. TABLE shows the run's figures, a column a file: the conditions the file names (NAME, NOTE, DATE, FIRMWARE, SERVO, METER, ANGLE SOURCE), then the figures of its kind. Beside a comparison the table holds its files, each in its row's column.
 
-- Drag the table to scroll it a line at a time; `<` and `>` scroll 14 lines. The footer reads `LINES 1-14 OF 21`.
+- Drag the table to scroll it a line at a time; `<`, `>` and a turn of the knob or the Dial scroll 14 lines. The line under the table reads `LINES 1-14 OF 21`. `-`, `+`, FIT and A|B are grey.
 - With more than one file, columns 2 to 4 show the value and its difference to file 1: a current or a gain in %, `0.182A  -31%`; any other figure in its unit, `212ms  -48ms`. A figure a file cannot give reads `--`.
 - The table says nothing about better or worse. A different METER or ANGLE SOURCE than file 1's is drawn in the warning colour.
 - LIMIT and SERVO figures use the pulses every file covers, named under the table: `MATCHED RANGE 960-2060us`.

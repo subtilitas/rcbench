@@ -91,11 +91,11 @@
                                      LC_PICK_Y + 4 + (i) * UI_CHOICE_ROW_H, \
                                      LC_PICK_W - 8, UI_CHOICE_ROW_H)
 
-/** @brief QUANTITY in the footer while a comparison shows: 140 x 52px
- *         8px right of >; the cursor's line then starts at LC_LINE_X. */
+/** @brief QUANTITY in the footer while a comparison shows: 200 x 52px in
+ *         the place of - and +, which a comparison does not offer; the
+ *         cursor's line stands in the label row (log_cursors.c). */
 #define LC_QTY_X   (LV_L + 356)
-#define LC_QTY     gfx_rect_make(LC_QTY_X, FOOT_Y, 140, FOOT_H)  /**< It. */
-#define LC_LINE_X  (LC_QTY_X + 140 + 16)   /**< The cursor's line. */
+#define LC_QTY     gfx_rect_make(LC_QTY_X, FOOT_Y, 200, FOOT_H)  /**< It. */
 
 /** @brief The px a chip keeps free at its top right for the "!" tag or
  *         the guide's badge of 28px. */
@@ -111,11 +111,9 @@ _Static_assert(LC_DONE_Y + FOOT_H + 8 <= FOOT_Y,
 _Static_assert(LC_PICK_Y + LC_PICK_H <= FOOT_Y - 8,
                "the choice list ends 8px above the footer");
 _Static_assert(LC_ROW_H >= UI_TAP_MIN, "a panel row is a finger tall");
-_Static_assert(LV_L + 252 + 96 + 8 <= LC_QTY_X,
-               "QUANTITY stands 8px right of >");
-_Static_assert(LC_LINE_X + 34 * 10 + 8 <= LV_R - 140,
-               "the comparison's cursor line of 34 cells ends 8px short "
-               "of MORE");
+_Static_assert(LC_QTY_X == LV_L + 148 + 2 * 104
+               && LC_QTY_X + 200 == LV_L + 148 + 3 * 104 + 96,
+               "QUANTITY covers - and + exactly");
 
 /** @brief One file of a comparison. */
 typedef struct {
@@ -455,7 +453,7 @@ void lc_cursor_text(char *line, size_t n);
 bool lc_unreadable_text(char *line, size_t n);
 
 /**
- * @brief Draw QUANTITY and the cursor's line into the footer.
+ * @brief Draw QUANTITY into the footer, where - and + stand.
  * @param c  The canvas.
  */
 void lc_render_footer(gfx_canvas_t *c);

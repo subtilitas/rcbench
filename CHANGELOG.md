@@ -8,6 +8,56 @@ history is in git.
 
 ### Added
 
+- LOGS' plot has the keys `-`, `+`, FIT and A|B between `<`, `>` and
+  MORE. `+` halves and `-` doubles the window around the cursor, down to
+  8 rows, in time on a run over its time; FIT shows the whole run. Held,
+  `<`, `>`, `-` and `+` repeat at the bench's key rate (0.45s, then 8Hz,
+  30Hz from 2.25s). A|B sets a second cursor B and hands the finger, the
+  keys, the knob and the Dial to the other cursor on each tap; the line
+  under the plot then names A, B and B-A, and each chip shows its
+  series' MIN, MAX and MEAN from A to B. A turn of the Dial moves the
+  cursor a row a detent, the knob a row each 256 steps (64 rows a turn);
+  the window follows once a turn. The cursors' lines take the text
+  colour, over the event lines.
+  An XY graph keeps the whole file: `-`, `+` and FIT are grey there
+  ([Logs](docs/Screens.md#logs)).
+- MOTOR, SERVO and SUPPL files carry an `event` column between `source`
+  and `info`. The run's last row is a row of its own with the time and
+  what ended the run: `STOP`, `ERROR` and the error's site (`ERROR TRIP`,
+  13 sites), `SAFE`, `OFF` for a supply run's output switched off, or
+  `END` for a run that ended with its outputs on. `CARD` stands on the
+  first row after rows the logger's queue refused. LOGS' graph draws each
+  event as a line with its word (`shared/logfile/log_event.c`;
+  [Screens](docs/Screens.md#events-in-a-run-file)). LOGS reads up to 32
+  columns (`LOG_MAX_COLUMNS`, 26 before). A SERVO file with three INA3221
+  groups has 27 columns, which LOGS of firmware 0.23.18 refuses; a MOTOR
+  file with three groups has 26, which LOGS of firmware 0.23.17 refuses.
+
+- The log viewer is a web page at `/rcbench/logs/` on GitHub Pages
+  (`viewer/`, Vite and TypeScript): a run file picked or dropped is read in
+  the browser by the panel's CSV reader rules and drawn as one lane a column
+  over the run's time, with a cursor, zoom down to 8 rows, the gaps where
+  rows are missing and a table of each column's value at the cursor and its
+  minimum, maximum and mean in view. It reads up to 1,000,000 rows of up to
+  32 columns ([viewer/README.md](viewer/README.md)).
+- The log viewer draws a LIMIT RUN and a RUDDER AUTO file over the pulse
+  (RUDDER AUTO's STEPS over the step) with the panel's traces and markers,
+  and a SERVO run against its pulse (X AXIS, the panel's SERVO_PULSE view:
+  rising and falling rows apart, no line across a reversal, the sweep's
+  period in the summary). It compares up to 4 files of
+  one kind: a colour, a line pattern and a number a file, a legend chip a
+  file that switches it off and on, one scale a lane over all files, the
+  matched range. TABLE lists the figures of LIMIT RUN, AUTOMATIC TEST and
+  SERVO files, each file's value and its difference to file 1, by the
+  panel's definitions; `viewer/test/figures.test.ts` holds them to the host
+  suite's `log_fig.json` to 5 significant digits. SAVE PNG writes the graph
+  as a PNG file 1280px wide. The size budget is 80kB at the first load and
+  100kB in all.
+- `tools/gen_log_presets.py` writes the log viewer's presets, word lists,
+  ceilings and kind texts from the C sources; `--check` fails on a
+  difference. The host test `log_figures` holds
+  `viewer/test/reader-figures.json`, the C reader's figures of 32 files, to
+  the C reader, and the viewer's unit tests hold its reader to that file.
 - LOGS draws a SERVO run over its pulse: MORE > X AXIS: PULSE plots
   `current`, `angle` and `voltage` over `pulse`, the rising rows 2px in the
   series' colour and the falling rows 1px in its dim shade, a new line at
@@ -141,6 +191,18 @@ history is in git.
   it as failed and the band names it.
 
 ### Changed
+
+- LOGS' plot shows the cursor's line in the label row under the plot,
+  right-aligned, in place of the footer; x labels that would touch it are
+  left out. The count of unreadable cells stands right-aligned on the
+  summary line.
+- `hardware/mechanical/models/casing/ina228_node_frame`: the I2C plug's
+  pocket in the long wall is an upright slot, 10.15mm x 2.5mm x 8.0mm,
+  open to the cavity and the split, its 2 back corners rounded 2.0mm and
+  its edges in the wall's inner face square. Every edge of the pocket was
+  rounded 2.0mm and so was its edge in the wall's inner face; where the
+  two rounds met they left a lip thinner than a print's wall. The wall
+  behind the pocket stays 1.35mm at the least.
 
 - On a pull request the CI job `Host suite coverage` runs
   `tools/coverage.py --report-drift`: coverage figures out of date are a

@@ -275,13 +275,28 @@
 /** @brief A pixel column with no number in it: drawn as nothing. */
 #define PV_EMPTY   (-1)
 /**
- * @brief The plot's footer: BACK, then < and >, 52px tall; the cursor's
- *        line in 10 x 20 from PV_LINE_X; MORE at the right end.
+ * @brief The plot's footer, 52px tall: BACK (140px), then six keys of
+ *        96px 8px apart, < > - + FIT A|B (log_graph_events.c), and MORE
+ *        (140px) at the right end.  The cursors' line stands in the label
+ *        row under the plot, right-aligned (log_cursors.c).
  */
 #define PV_BACK    gfx_rect_make(LV_L, FOOT_Y, 140, FOOT_H)
-#define PV_PREV    gfx_rect_make(LV_L + 148, FOOT_Y, 96, FOOT_H)  /**< <. */
-#define PV_NEXT    gfx_rect_make(LV_L + 252, FOOT_Y, 96, FOOT_H)  /**< >. */
-#define PV_LINE_X  (LV_L + 364)  /**< The cursor's line. */
+/** @brief The footer's key @p i, 0 for < to 5 for A|B. */
+#define PV_KEY(i)  gfx_rect_make(LV_L + 148 + (i) * 104, FOOT_Y, 96, FOOT_H)
+#define PV_PREV    PV_KEY(0)  /**< <. */
+#define PV_NEXT    PV_KEY(1)  /**< >. */
+#define PV_OUT     PV_KEY(2)  /**< -: twice the window. */
+#define PV_IN      PV_KEY(3)  /**< +: half the window. */
+#define PV_FIT     PV_KEY(4)  /**< FIT: the whole run. */
+#define PV_AB      PV_KEY(5)  /**< A|B: the other cursor. */
+/** @brief The label row's top: the x labels and the cursors' line. */
+#define PV_LABEL_Y (PV_TOP + PV_PANEL_H + 4)
+/** @brief The wired knob's steps a row of the cursor: 64 rows a turn. */
+#define PV_KNOB_STEPS 256
+
+/** @brief The cursors' lines: a colour no mark or event line takes
+ *         (log_graph_draw.c), so a cursor on an event's row stays seen. */
+#define LV_CURSOR_COL UI_TEXT
 /** @brief MORE at the footer's right end, 140px: it opens the plot's
  *         choice list. */
 #define PV_MORE    gfx_rect_make(LV_R - 140, FOOT_Y, 140, FOOT_H)
@@ -345,14 +360,29 @@ _Static_assert(PV_POS_Y + PV_POS_H <= PV_TOP + PV_PANEL_H,
                "the position bar is inside the plot's panel");
 _Static_assert(CHIP_X + 4 * CHIP_W + 3 * CHIP_GAP <= LV_R,
                "the four chips stand in the screen's width");
-_Static_assert(PV_LINE_X + 48 * 10 + 8 <= LV_R - 140,
-               "the cursor's line of 48 cells ends 8px short of MORE");
+_Static_assert(LV_L + 148 + 5 * 104 + 96 + 8 <= LV_R - 140,
+               "A|B ends 8px short of MORE");
+_Static_assert(PV_LABEL_Y + 16 <= FOOT_Y,
+               "the label row's 8 x 16 face ends above the footer");
 _Static_assert(UI_CHOICE_ROW_H >= UI_TAP_MIN, "a choice row is a finger tall");
 _Static_assert(FOOT_Y - 8 - PV_MORE_H(PV_MORE_ROWS_MAX) >= PV_TOP,
                "MORE's list stands over the plot's panel");
 
 /** @brief The view on screen. */
 typedef enum { VIEW_BROWSE = 0, VIEW_IMPORT, VIEW_PLOT } view_t;
+
+/** @brief The plot footer's buttons, s.press_btn on the plot. */
+enum {
+    PV_B_BACK = 0,  /**< BACK                  */
+    PV_B_PREV,      /**< <                     */
+    PV_B_NEXT,      /**< >                     */
+    PV_B_MORE,      /**< MORE                  */
+    PV_B_OUT,       /**< -                     */
+    PV_B_IN,        /**< +                     */
+    PV_B_FIT,       /**< FIT                   */
+    PV_B_AB,        /**< A|B                   */
+    PV_BUTTONS      /**< the count             */
+};
 
 /** @brief The footer message's longest text, bytes with its NUL: a text
  *         of the table with a LOG_VIEWER_NAME_MAX name in it. */
@@ -467,6 +497,8 @@ typedef struct {
      */
     int win0;                           /**< first sample shown */
     int win_n;                          /**< samples shown */
+    /** @brief lv_compute_spans() runs since the screen's reset. */
+    unsigned span_runs;
 
     /*
      * Two fingers on the plot: spreading or pinching zooms, moving both
@@ -512,6 +544,14 @@ typedef struct {
     uint8_t tap_id;                     /**< touch id of that contact */
     int16_t tap_x0,                         /**< x where it came down, px */
             tap_y0;                         /**< y where it came down, px */
+
+    /* The second cursor and the footer's keys (log_graph_events.c,
+     * log_cursors.c).  s.cursor is the cursor the finger, < and > move. */
+    int cursor_alt;                     /**< the other cursor's row, -1 with one */
+    bool cursor_b;                      /**< s.cursor is B, cursor_alt A */
+    float key_held_s;                   /**< how long the key pressed is held, s */
+    bool key_repeated;                  /**< it has repeated: its release steps nothing */
+    int knob_acc;                       /**< the wired knob's steps short of a row */
 
     bool valid[MAX_FBS];                /**< per frame buffer: whether its content is current */
 } lv_state_t;

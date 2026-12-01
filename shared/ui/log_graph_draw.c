@@ -42,6 +42,9 @@ static const mark_look_t k_look[LOG_MARK_KINDS] = {
     { TX_LOG_MK_OVER, TX_LOG_MK_OVER, UI_C_TEXT_DIM },
     { TX_LOG_MK_OVER, TX_LOG_MK_OVER, UI_C_WARN },
     { TX_LOG_MK_CLIP, TX_LOG_MK_CLIP, UI_C_DANGER },
+    /* EVENT's tag is the file's word; its colour by the word's kind
+     * (event_color()). */
+    { TX_LOG_MK_EVENT, TX_LOG_MK_EVENT, UI_C_TEXT_DIM },
 };
 
 /** @brief A PHASE strip's colour for its codes 1 to LOG_STRIP_VALUES. */
@@ -125,6 +128,24 @@ static void draw_chips(gfx_canvas_t *c)
         gfx_fill_rect(c, chip.x, chip.y, 5, chip.h, col);
         if (lg.focus == k) {
             gfx_draw_rect(c, chip.x, chip.y, chip.w, chip.h, col);
+        }
+        char top[48];
+        if (lv_chip_lines(k, decimals_of(lg.lo[k], lg.hi[k]), top,
+                          sizeof(top), line, sizeof(line))) {
+            /* Two cursors: the mean beside the name, the minimum and the
+             * maximum under them (log_cursors.c). */
+            const int tw = gfx_text_width(LV_FONT_LABEL, top, 1);
+            gfx_text_in(c, gfx_rect_make(chip.x + 12, chip.y + 2,
+                                         chip.w - 28 - tw, 20),
+                        s.data.field[k].name, LV_FONT_LABEL,
+                        lg.hidden[k] ? UI_TEXT_FAINT : UI_TEXT, 1,
+                        GFX_ALIGN_LEFT);
+            gfx_text_in(c, gfx_rect_make(chip.x + 12, chip.y + 2,
+                                         chip.w - 20, 20),
+                        top, LV_FONT_LABEL, col, 1, GFX_ALIGN_RIGHT);
+            gfx_text(c, chip.x + 12, chip.y + 24, line, LV_FONT_FINE,
+                     UI_TEXT_FAINT, 1);
+            continue;
         }
         gfx_text_in(c, gfx_rect_make(chip.x + 12, chip.y + 2, chip.w - 20, 20),
                     s.data.field[k].name, LV_FONT_LABEL,
@@ -527,8 +548,9 @@ static void draw_x_labels(gfx_canvas_t *c)
         const int w = gfx_text_width(LV_FONT_FINE, t, 1);
         int tx = x - w / 2;
         tx = (tx < PV_X) ? PV_X : (tx + w > PV_X + PV_W) ? PV_X + PV_W - w : tx;
-        gfx_text(c, tx, PV_PANEL.y + PV_PANEL.h + 4, t, LV_FONT_FINE,
-                 UI_TEXT_FAINT, 1);
+        if (lv_label_fits(tx, w)) {
+            gfx_text(c, tx, PV_LABEL_Y, t, LV_FONT_FINE, UI_TEXT_FAINT, 1);
+        }
     }
 }
 
@@ -621,24 +643,47 @@ static int time_tag_row(tag_rows_t *tr, int tx, int tw)
 }
 
 /**
- * @brief A time mark's tag text: STEP's number, OVER's and CLIP's word.
+ * @brief An EVENT mark's colour: a STOP's and an error's the danger
+ *        colour, a gap's the warning colour, a run's plain end dim.
+ * @param m  The mark.
+ * @return the colour.
+ */
+static gfx_color_t event_color(const log_mark_t *m)
+{
+    switch (m->ev) {
+    case LOG_EVT_STOP:
+    case LOG_EVT_ERROR:
+        return UI_DANGER;
+    case LOG_EVT_CARD:
+        return UI_WARN;
+    default:
+        return ui_theme_color(k_look[LOG_MARK_EVENT].color);
+    }
+}
+
+/**
+ * @brief A time mark's tag text: STEP's number, EVENT's word as the file
+ *        has it, OVER's and CLIP's word.
  * @param m    The mark.
  * @param out  Takes the text.
  * @param n    Bytes at @p out.
  */
 static void time_tag_text(const log_mark_t *m, char *out, size_t n)
 {
+    const int k = (int)m->at;
     if (m->kind == LOG_MARK_STEP) {
         ui_fmt(out, n, m->at, 0);
+    } else if (m->kind == LOG_MARK_EVENT && k >= 0 && k < lg.mk.n_events) {
+        snprintf(out, n, "%s", lg.mk.event[k]);
     } else {
         snprintf(out, n, "%s", ui_tr(k_look[m->kind].letter));
     }
 }
 
 /**
- * @brief A time file's marks: STEP a line down the traces, OVER and CLIP a
- *        bar at the plot's top over their rows; or, drawn over the traces
- *        and the cursor, their tags in two rows under the bars.
+ * @brief A time file's marks: STEP and EVENT a line down the traces, OVER
+ *        and CLIP a bar at the plot's top over their rows; or, drawn over
+ *        the traces and the cursor, their tags in two rows under the bars.
  * @param c     The canvas.
  * @param tags  Draw the tags, else the lines and bars.
  */
@@ -647,7 +692,7 @@ static void draw_time_marks(gfx_canvas_t *c, bool tags)
     static tag_rows_t tr;
     tr.n[0] = 0;
     tr.n[1] = 0;
-    char txt[16];
+    char txt[LOG_EVENT_MAX];
     for (int m = 0; m < lg.mk.n_marks; ++m) {
         const log_mark_t *mk = &lg.mk.mark[m];
         const int last = s.win0 + s.win_n - 1;
@@ -657,16 +702,19 @@ static void draw_time_marks(gfx_canvas_t *c, bool tags)
         const float af = lg_time_colf(mk->row < s.win0 ? s.win0 : mk->row);
         const float bf = lg_time_colf(mk->row_end > last ? last
                                                          : mk->row_end);
-        if (bf < -0.5f || af > (float)PV_W - 0.5f
-            || (mk->kind == LOG_MARK_STEP && af < -0.5f)) {
+        const bool line = mk->kind == LOG_MARK_STEP
+                          || mk->kind == LOG_MARK_EVENT;
+        if (bf < -0.5f || af > (float)PV_W - 0.5f || (line && af < -0.5f)) {
             continue;   /* left or right of the plot's range of time */
         }
         const int a = PV_X + ((af < 0.0f) ? 0 : (int)lroundf(af));
         const int b = PV_X + ((bf > (float)(PV_W - 1)) ? PV_W - 1
                                                        : (int)lroundf(bf));
-        const gfx_color_t col = ui_theme_color(k_look[mk->kind].color);
+        const gfx_color_t col = (mk->kind == LOG_MARK_EVENT)
+                                    ? event_color(mk)
+                                    : ui_theme_color(k_look[mk->kind].color);
         if (!tags) {
-            if (mk->kind == LOG_MARK_STEP) {
+            if (line) {
                 gfx_vline(c, a, PV_Y, lg.plot_h, col);
             } else {
                 const int w = (b - a + 1 < 2) ? 2 : b - a + 1;
@@ -677,7 +725,7 @@ static void draw_time_marks(gfx_canvas_t *c, bool tags)
         }
         time_tag_text(mk, txt, sizeof(txt));
         const int tw = gfx_text_width(LV_FONT_FINE, txt, 1) + 6;
-        int tx = (mk->kind == LOG_MARK_STEP) ? a - tw / 2 : a;
+        int tx = line ? a - tw / 2 : a;
         tx = (tx < PV_X) ? PV_X : (tx > PV_X + PV_W - tw) ? PV_X + PV_W - tw
                                                            : tx;
         const int r = time_tag_row(&tr, tx, tw);
@@ -800,7 +848,7 @@ static void draw_time_cursor(gfx_canvas_t *c)
     if (col < 0) {
         return;
     }
-    gfx_vline(c, PV_X + col, PV_Y, lg.plot_h, UI_TEXT_DIM);
+    gfx_vline(c, PV_X + col, PV_Y, lg.plot_h, LV_CURSOR_COL);
     for (int k = 0; k < s.data.n_fields; ++k) {
         if (lg.hidden[k] || lv_plot.span[k][col][0] == PV_EMPTY) {
             continue;
@@ -842,8 +890,9 @@ static void draw_time_labels(gfx_canvas_t *c)
         const int w = gfx_text_width(LV_FONT_FINE, t, 1);
         int tx = x - w / 2;
         tx = (tx < PV_X) ? PV_X : (tx + w > PV_X + PV_W) ? PV_X + PV_W - w : tx;
-        gfx_text(c, tx, PV_PANEL.y + PV_PANEL.h + 4, t, LV_FONT_FINE,
-                 UI_TEXT_FAINT, 1);
+        if (lv_label_fits(tx, w)) {
+            gfx_text(c, tx, PV_LABEL_Y, t, LV_FONT_FINE, UI_TEXT_FAINT, 1);
+        }
     }
 }
 
@@ -875,6 +924,7 @@ static void render_time(gfx_canvas_t *c)
     draw_time_marks(c, false);
     draw_gap_words(c);
     draw_time_cursor(c);
+    lv_draw_cursor_pair(c, lg.plot_h);
     draw_strips(c);
     draw_time_marks(c, true);
     draw_focus_scale(c);
@@ -911,6 +961,7 @@ void lg_render(gfx_canvas_t *c)
         }
     }
     draw_cursor(c);
+    lv_draw_cursor_pair(c, PV_H);
     draw_marks(c, true);
     draw_focus_scale(c);
     draw_x_labels(c);

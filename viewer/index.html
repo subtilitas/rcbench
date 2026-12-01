@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>rcbench log viewer</title>
+<link rel="icon" href="data:,">
+<script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+<header class="top">
+  <div><h1 id="title">rcbench log viewer</h1><small id="sub"></small></div>
+  <div class="lang" role="group" aria-label="Language / Sprache">
+    <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
+    <button type="button" data-lang="de" lang="de" aria-pressed="false">DE</button>
+  </div>
+</header>
+<main class="page">
+  <section class="card drop" id="drop">
+    <button type="button" class="act primary" id="open"><span id="open-text">OPEN FILE</span></button>
+    <input type="file" id="file" accept=".csv,.CSV,text/csv" multiple hidden>
+    <button type="button" class="act" id="add-box" hidden><span id="add-text">ADD FILE</span></button>
+    <input type="file" id="add" accept=".csv,.CSV,text/csv" multiple hidden>
+    <span id="drop-text" class="muted"></span>
+    <p id="local" class="small muted"></p>
+    <p id="add-hint" class="small muted" hidden></p>
+  </section>
+  <div id="status" class="note" role="status" hidden></div>
+  <div id="error" class="note bad" role="alert" hidden></div>
+  <section class="card" id="run" hidden>
+    <h2 id="summary"></h2>
+    <div id="notes"></div>
+    <div id="files" class="files" role="group"></div>
+    <div class="bar">
+      <div class="seg" id="tabs" role="group" hidden>
+        <button type="button" data-tab="GRAPH" aria-pressed="true"></button><button type="button" data-tab="TABLE" aria-pressed="false"></button>
+      </div>
+      <div class="seg" id="views" role="group" hidden>
+        <button type="button" data-view="RUDDR_SEARCH" aria-pressed="true"></button><button type="button" data-view="RUDDR_STEPS" aria-pressed="false"></button>
+      </div>
+      <div class="seg" id="xaxis" role="group" hidden>
+        <span class="seg-label" id="xaxis-label"></span><button type="button" data-x="TIME" aria-pressed="true"></button><button type="button" data-x="PULSE" aria-pressed="false"></button>
+      </div>
+    </div>
+    <div id="graph-part">
+    <div class="bar tools" role="toolbar">
+      <button type="button" class="act" id="k-left">&lt;</button>
+      <button type="button" class="act" id="k-right">&gt;</button>
+      <button type="button" class="act" id="k-out">-</button>
+      <button type="button" class="act" id="k-in">+</button>
+      <button type="button" class="act" id="k-fit">FIT</button>
+      <button type="button" class="act" id="k-png">SAVE PNG</button>
+      <span id="where" class="mono"></span>
+    </div>
+    <div class="plotbox"><canvas id="plot" tabindex="0" role="img"></canvas></div>
+    <p id="help" class="small muted"></p>
+    <details id="cols-box" open>
+      <summary id="cols-sum"></summary>
+      <div id="cols" class="cols"></div>
+    </details>
+    <table id="table" class="readout">
+      <caption id="table-cap"></caption>
+      <thead><tr><th id="th-name"></th><th id="th-value"></th><th id="th-min"></th><th id="th-max"></th><th id="th-mean"></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    </div>
+    <div id="table-part" hidden>
+      <p id="fig-note" class="small muted"></p>
+      <p id="fig-range" class="mono"></p>
+      <div class="figwrap"><table id="figs" class="readout figs"><caption id="fig-cap"></caption><thead></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+</main>
+<footer id="foot" class="page foot small muted"></footer>
+<noscript>
+  <p class="note bad" lang="en">This page requires JavaScript.</p>
+  <p class="note bad" lang="de">Diese Seite benötigt JavaScript.</p>
+</noscript>
+</body>
+</html>

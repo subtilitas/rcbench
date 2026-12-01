@@ -174,11 +174,16 @@ Eine letzte Zeile ohne Zeilenvorschub gilt als unvollständig, etwa nach Stromau
 
 Die Kopfzeile nennt Datei, Zeilenzahl, Dauer und Abtastrate. Jede Spalte hat ein Anzeigefeld mit Wertebereich und Cursorwert.
 
-- Bewege den Cursor mit einem Finger oder mit `<` und `>`. Unten rechts stehen Zeit und Messpunkt.
+- Bewege den Cursor mit einem Finger oder mit `<` und `>`. Gehalten wiederholen `<` und `>`: die erste Wiederholung nach 0.45s, dann 8 je Sekunde, ab 2.25s 30 je Sekunde. Die Zeile unter der Grafik nennt am rechten Ende Zeit und Messpunkt des Cursors.
+- Eine Drehung des Drehknopfs oder des Dial bewegt den Cursor: eine Zeile je Raste des Dial, 64 Zeilen je Umdrehung des Drehknopfs.
+- `+` halbiert die Ansicht um den Cursor, `-` verdoppelt sie; gehalten wiederholen sie. ALLES zeigt den ganzen Lauf.
 - Zoome mit zwei Fingern: auseinanderziehen zum Vergrößern, zusammenziehen zum Verkleinern. Bewege beide Finger zum Verschieben. Die Ansicht reicht von mindestens 8 Messpunkten bis zum gesamten Lauf.
+- A|B setzt einen zweiten Cursor B auf die Zeile des Cursors; Finger, `<`, `>`, Drehknopf und Dial bewegen dann B. Jedes weitere Tippen gibt sie dem anderen Cursor; ein Balken unter A oder B auf der Taste zeigt, welchem. Mit zwei Cursorn lautet die Zeile unter der Grafik `A 15.950s  |  B 14.450s  |  B-A -1.500s`, und jeder Chip zeigt MIN, MAX und MITTEL seiner Reihe über die Zeilen von A bis B. Eine vergrößerte Ansicht ergibt dieselben Werte wie der ganze Lauf.
 - Ist Ein Finger schiebt unter SETUP, PANEL eingeschaltet, verschiebt ein Finger eine vergrößerte Ansicht seitwärts, sobald er sich mehr als 10px bewegt.
 - ZURÜCK führt zur Dateiliste, oder zur Importansicht, wenn deren GRAFIK die Grafik geöffnet hat.
 - MEHR öffnet eine Liste mit SPALTEN, das zur Importansicht führt, um andere Spalten zu wählen. Auf einem SERVO-Lauf kommen X-ACHSE: ZEIT und X-ACHSE: PULS darüber hinzu ([ein SERVO-Lauf über seinem Puls](#ein-servo-lauf-über-seinem-puls)). Auf der Grafik eines Laufs steht VERGLEICH ganz oben. Ein Druck neben die Liste schließt sie.
+
+![Zwei Cursor auf einem vergrößerten MOTOR-Lauf](view:logs-plot-cursors)
 
 ![Die Liste von MEHR](view:logs-plot-more)
 
@@ -194,9 +199,10 @@ Ein AUTOMATIC TEST, ein SUPPLY-, ein MOTOR- und ein SERVO-Lauf öffnen in der Gr
 - Eine Datei, deren Zeitspalte zurückspringt, steht nach Zeilennummer und zeigt keine Dauer.
 - Jeder Schritt eines AUTOMATIC TEST beginnt mit einer Linie und seiner Nummer auf einem Schild.
 - Ein Balken am oberen Rand zeigt Zeilen über ihrem Bereich (`>65535` rpm, Schild `>`) in der Warnfarbe und begrenzte Messfenster (`clipped` über 0, Schild `BEGRENZT`) in der Gefahrenfarbe.
+- Die Spalte `event` eines SERVO-, MOTOR- oder SUPPLY-Laufs markiert, was dem Lauf geschah: eine Linie mit dem Wort auf einem Schild. `STOP` und `ERROR` mit seiner Stelle (`ERROR TRIP`) beenden den Lauf in der Gefahrenfarbe; `SAFE`, `OFF` und `END` beenden ihn gedämpft; `CARD` in der Warnfarbe steht auf der ersten Zeile nach Zeilen, für die die Karte zu langsam war. Eine Datei von Firmware 0.23.18 oder älter hat keine Ereignisse.
 - Tippe auf einen Chip, um seine Reihe hervorzuheben, erneut, um sie auszublenden, ein drittes Mal, um sie zurückzuholen. Zwei Finger zoomen und verschieben in der Zeit: die Zeit zwischen den Fingern bleibt unter ihnen. Ein Finger und `<`, `>` wirken wie in der Grafik oben.
 
-![Ein SUPPLY-Lauf: die Streifen CC und MODELL und eine Lücke](view:logs-supply-graph)
+![Ein SUPPLY-Lauf: die Streifen CC und MODELL, eine Lücke mit CARD und der STOP, der ihn beendete](view:logs-supply-graph)
 
 Bis zu zwei Streifen von 6px stehen unter den Linien, jeder mit seiner Beschriftung am linken Ende:
 
@@ -239,8 +245,10 @@ Die Datei eines LIMIT RUN und eines RUDDER AUTO öffnet in der Grafik: jede Zeil
 - Die erste Suche ist durchgezogen, die Suche nach dem Überstellen (2) und die letzte Prüfung (3) gestrichelt.
 - Der kleinste und der größte Puls stehen auf der ersten und der letzten Spalte der Grafik.
 - Tippe auf einen Chip: seine Reihe wird 2px dick, Ober- und Unterende ihrer Skala stehen am linken Rand der Grafik. Erneutes Tippen blendet die Reihe aus, ein drittes holt sie zurück.
-- Ein Finger setzt den Cursor auf den nächsten Punkt; `<` und `>` gehen zum nächsten gezeichneten Punkt. Jeder Chip zeigt seinen Wert am Cursor; die Zeile in der Fußleiste lautet `pulse 1040us   Zeile 112 von 116`.
-- Zwei Finger zoomen die Grafik nicht.
+- Ein Finger setzt den Cursor auf den nächsten Punkt; `<` und `>` gehen zum nächsten gezeichneten Punkt. Jeder Chip zeigt seinen Wert am Cursor; die Zeile unter der Grafik lautet `pulse 1040us   Zeile 112 von 116`.
+- Zwei Finger, `-`, `+` und ALLES zoomen die Grafik nicht: sie zeigt die ganze Datei. A|B wirkt wie in der Grafik oben, über die gezeichneten Punkte, und der Abstand steht in der Einheit der x-Spalte: `A 1040us  |  B 1280us  |  B-A 240us`.
+
+![Zwei Cursor auf einem LIMIT RUN](view:logs-limit-cursors)
 
 ![Die Suche eines RUDDER AUTO](view:logs-ruddr-search)
 
@@ -284,7 +292,7 @@ MEHR > VERGLEICH auf der Grafik eines Laufs legt bis zu 3 weitere Läufe derselb
 
 Ein LIMIT RUN, ein AUTOMATIC TEST und ein SERVO-Lauf zeigen GRAFIK und TABELLE am rechten Ende der Kopfzeile. TABELLE zeigt die Kennzahlen des Laufs, eine Spalte je Datei: die Bedingungen, die die Datei nennt (NAME, NOTIZ, DATUM, FIRMWARE, SERVO, MESSGERÄT, WINKELQUELLE), dann die Kennzahlen ihrer Art. Neben einem Vergleich hält die Tabelle seine Dateien, jede in der Spalte ihrer Zeile.
 
-- Ziehe die Tabelle, um sie zeilenweise zu rollen; `<` und `>` rollen 14 Zeilen. Die Fußzeile zeigt `ZEILEN 1-14 VON 21`.
+- Ziehe die Tabelle, um sie zeilenweise zu rollen; `<`, `>` und eine Drehung des Drehknopfs oder des Dial rollen 14 Zeilen. Die Zeile unter der Tabelle zeigt `ZEILEN 1-14 VON 21`. `-`, `+`, ALLES und A|B sind grau.
 - Mit mehr als einer Datei zeigen die Spalten 2 bis 4 den Wert und seinen Unterschied zu Datei 1: einen Strom oder eine Steigung in %, `0.182A  -31%`; jede andere Kennzahl in ihrer Einheit, `212ms  -48ms`. Eine Kennzahl, die eine Datei nicht liefert, lautet `--`.
 - Die Tabelle sagt nichts über besser oder schlechter. Ein anderes MESSGERÄT oder eine andere WINKELQUELLE als bei Datei 1 steht in der Warnfarbe.
 - Kennzahlen von LIMIT und SERVO nehmen die Pulse, die jede Datei abdeckt, genannt unter der Tabelle: `GEMEINSAMER BEREICH 960-2060us`.

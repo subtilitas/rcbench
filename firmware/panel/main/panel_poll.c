@@ -620,7 +620,7 @@ static void read_status_counters(void)
          * it still reads of the bench (bench_error_stop()). */
         const uint16_t rose = sense_link_faults(&s_sense_link, s_dev_faults);
         if ((rose & (uint16_t)LINK_FAULT_WATCHDOG) != 0u) {
-            bench_error_stop();
+            bench_error_stop(LOG_SITE_WATCHDOG);
         }
         sense_link_alerts();
     }

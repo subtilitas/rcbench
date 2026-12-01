@@ -217,6 +217,7 @@ void lv_run_analysis(void)
 
 void lv_compute_spans(void)
 {
+    ++s.span_runs;
     /* Zero rather than return: leaving the arrays alone would let the previous
      * file's trace be drawn under this file's legend. */
     memset(lv_plot.span, 0, sizeof(lv_plot.span));
@@ -249,8 +250,7 @@ void lv_compute_spans(void)
         }
         if (!(hi > lo)) {
             /* A constant trace still deserves a line through the middle. */
-            lo -= 1.0f;
-            hi += 1.0f;
+            lg_scale_constant(&lo, &hi);
         } else {
             float pad = (hi - lo) * 0.06f;
             float min = s.data.field[k].min;

@@ -14,8 +14,8 @@
  *     at a pitch of 48px, drawn 44px tall from x 16; the scroll bar
  *     x 952 to 1008, from y 138, 284px tall;
  *   - the footer y 440 to 492: RESCAN x 8, DELETE x 728, OPEN x 876,
- *     140px each, WI-FI x 156, 100px; the import's four buttons 246px from x 8, 8px apart; the plot's BACK x 8 (140px), < x 156 and > x 260 (96px), MORE x 876
- *     (140px); MORE's list 300 x 64px right-aligned from y 368, its row
+ *     140px each, WI-FI x 156, 100px; the import's four buttons 246px from x 8, 8px apart; the plot's BACK x 8 (140px), < x 156, > x 260, - x 364, + x 468,
+ *     FIT x 572 and A|B x 676 (96px), MORE x 876 (140px); MORE's list 300 x 64px right-aligned from y 368, its row
  *     COLUMNS x 720 to 1012, y 372 to 428; on a SERVO run the list is
  *     300 x 176px from y 256, X AXIS: PULSE y 316 to 372 and X AXIS: TIME
  *     y 260 to 316 above COLUMNS;
@@ -105,6 +105,10 @@
 #define LV_PV_BACK_CX 78            /**< BACK under the plot. */
 #define LV_PV_PREV_CX 204           /**< <. */
 #define LV_PV_NEXT_CX 308           /**< >. */
+#define LV_PV_OUT_CX  412           /**< -. */
+#define LV_PV_IN_CX   516           /**< +. */
+#define LV_PV_FIT_CX  620           /**< FIT. */
+#define LV_PV_AB_CX   724           /**< A|B. */
 #define LV_PV_MORE_CX 946           /**< MORE. */
 #define LV_MORE_ROW_CX 866          /**< MORE's list, its row COLUMNS. */
 #define LV_MORE_ROW_CY 400          /**< And its row. */

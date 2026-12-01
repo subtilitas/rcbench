@@ -512,8 +512,10 @@ static void draw_x_labels(gfx_canvas_t *c)
         const int w = gfx_text_width(LV_FONT_FINE, t, 1);
         int tx = x - w / 2;
         tx = (tx < PV_X) ? PV_X : (tx + w > PV_X + PV_W) ? PV_X + PV_W - w : tx;
-        gfx_text(c, tx, PV_PANEL.y + PV_PANEL.h + 4, t, LV_FONT_FINE,
-                 UI_TEXT_FAINT, 1);
+        if (!lv_label_fits(tx, w)) {
+            continue;  /* the cursor's line holds the row's right end */
+        }
+        gfx_text(c, tx, PV_LABEL_Y, t, LV_FONT_FINE, UI_TEXT_FAINT, 1);
     }
 }
 
@@ -633,20 +635,6 @@ void lc_render_footer(gfx_canvas_t *c)
 {
     ui_button_font(c, LC_QTY, TR(LOG_QUANTITY), UI_PANEL_HI,
                    lc.press == LC_PRESS_QTY, true, LV_FONT_LABEL);
-    char line[96];
-    char warn[64];
-    /* One line in the footer's middle, or two of 24px with the cells that
-     * did not read under it, as the single file's footer. */
-    const bool two = lc_unreadable_text(warn, sizeof(warn));
-    const int w = LV_R - 140 - 8 - LC_LINE_X;
-    lc_cursor_text(line, sizeof(line));
-    gfx_text_in(c, gfx_rect_make(LC_LINE_X, FOOT_Y + (two ? 4 : (FOOT_H - 20)
-                                                              / 2), w, 20),
-                line, LV_FONT_LABEL, UI_TEXT_DIM, 1, GFX_ALIGN_LEFT);
-    if (two) {
-        gfx_text_in(c, gfx_rect_make(LC_LINE_X, FOOT_Y + 28, w, 20), warn,
-                    LV_FONT_LABEL, UI_WARN, 1, GFX_ALIGN_LEFT);
-    }
 }
 
 bool log_compare_unreadable_line(char *out, size_t n)

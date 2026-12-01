@@ -443,7 +443,7 @@ static void make_time_csvs(void)
     size_t at = (size_t)snprintf(g_suppl_csv, sizeof(g_suppl_csv), "%s\n",
                                  "time (s);set (V);voltage (V);limit (A);"
                                  "current (A);power (W);mode;charge (mAh);"
-                                 "energy (Wh);source");
+                                 "energy (Wh);source;event");
     double mah = 0.0;
     for (int i = 0; i <= 300; ++i) {
         const double t = 0.05 * (double)i;
@@ -454,12 +454,17 @@ static void make_time_csvs(void)
         const double a = cc ? 2.0 : 0.6 + 0.4 * sin(t * 1.3) + 0.05 * t;
         const double v = cc ? 7.4 - 0.25 * (t - 4.0) : 7.40 - 0.02 * a;
         mah += a * 0.05 / 3.6;
+        /* The first row after the gap says the queue refused rows. */
         at += (size_t)snprintf(g_suppl_csv + at, sizeof(g_suppl_csv) - at,
                                "%.2f;7.40;%.3f;2.00;%.3f;%.2f;%s;%.1f;%.3f;"
-                               "%s\n", t, v, a, v * a, cc ? "CC" : "CV", mah,
-                               mah * 7.4 / 1000.0,
-                               t >= 9.0 ? "model" : "measured");
+                               "%s;%s\n", t, v, a, v * a, cc ? "CC" : "CV",
+                               mah, mah * 7.4 / 1000.0,
+                               t >= 9.0 ? "model" : "measured",
+                               (i == 260) ? "CARD" : "");
     }
+    /* The run's end row: an operator's STOP. */
+    (void)snprintf(g_suppl_csv + at, sizeof(g_suppl_csv) - at,
+                   "15.05;;;;;;;;;;STOP\n");
 }
 
 static void make_graph_csvs(void)
@@ -5534,7 +5539,8 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
         const bool table_atest = strcmp(view, "logs-compare-table-atest") == 0;
         const bool table_servo = strcmp(view, "logs-compare-table-servo") == 0;
         const bool limit_graph = strcmp(view, "logs-limit-graph") == 0
-                                 || table_limit;
+                                 || table_limit
+                                 || strcmp(view, "logs-limit-cursors") == 0;
         const bool ruddr_graph = strncmp(view, "logs-ruddr-", 11) == 0;
         g_graph_card = limit_graph || ruddr_graph;
         if (g_graph_card) {
@@ -5645,6 +5651,20 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
         }
         if (table_limit || table_atest || table_servo) {
             tap(LV_TT_TAB_CX(1), UI_BAND_H + LV_TT_TAB_CY);   /* TABLE */
+        } else if (strcmp(view, "logs-plot-cursors") == 0) {
+            /* The MOTOR run: + twice around the cursor at its end, A|B,
+             * and B taken 30 rows back by < . */
+            tap(LV_PV_IN_CX, UI_BAND_H + LV_FOOT_CY);
+            tap(LV_PV_AB_CX, UI_BAND_H + LV_FOOT_CY);
+            for (int k = 0; k < 30; ++k) {
+                tap(LV_PV_PREV_CX, UI_BAND_H + LV_FOOT_CY);
+            }
+        } else if (strcmp(view, "logs-limit-cursors") == 0) {
+            /* The LIMIT RUN: A|B, and B 12 points further. */
+            tap(LV_PV_AB_CX, UI_BAND_H + LV_FOOT_CY);
+            for (int k = 0; k < 12; ++k) {
+                tap(LV_PV_PREV_CX, UI_BAND_H + LV_FOOT_CY);
+            }
         }
         const bool via_import = strcmp(view, "logs-plot-import") == 0;
         if (strcmp(view, "logs-import") == 0 || via_import

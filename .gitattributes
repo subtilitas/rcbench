@@ -12,3 +12,8 @@
 *.uf2 binary
 *.bin binary
 *.stl binary
+
+# The log viewer's reader cases are bytes as a card holds them: CRLF line
+# ends, a byte order mark, a row without its line feed.  The C reader's
+# figures (viewer/test/reader-figures.json) are of these exact bytes.
+viewer/test/cases/** -text

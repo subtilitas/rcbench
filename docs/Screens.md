@@ -356,7 +356,7 @@ ARMED.
 | OUTPUTS, grid view | 1 | the protocol list's face, the first cell, LAST WRITE; on a PROG PORT entry its face and rows |
 | LOGS, file list | 2 | the folder tabs, a row, RESCAN, WI-FI; FILES, PREV and NEXT when paged, the scroll bar, DELETE, OPEN |
 | LOGS, import view | 2 | DETECTED, SEP, NUM; the columns, BACK, PLOT |
-| LOGS, plot | 2 | a series chip, the plot, BACK, `<` and `>`; MORE |
+| LOGS, plot | 2 | a series chip, the plot, BACK, `<` and `>`, `-` and `+` (not on an XY graph); MORE, FIT (not on an XY graph), A\|B |
 | FILES, panes | 3 | LOGS, the left pane's folder, a row and scroll bar; RESCAN, COPY, MOVE, RENAME; the right pane, DELETE, NEW, INFO, OPEN |
 | WI-FI, radio off | 3 | ACCESS POINT, JOIN HOME NETWORK, CHOOSE HOME NETWORK, FORGET HOME NETWORK, ACCESS CODE ON or OFF; HOTSPOT PASSWORD and ACCESS CODE, RANDOM or KEPT; the card |
 | WI-FI, radio on | 1, 2 with the writes' button | the rows while the page is served, the lines under them, WI-FI OFF; the browser writes' button |
@@ -1303,7 +1303,7 @@ give the spacing of the rows while the INA3221 is enabled.
 
 
 ```
-time (s);voltage (V);current (A);power (W);rpm (rpm);throttle (%);esc (C);motor (C);charge (mAh);energy (Wh);ina voltage (V);ina current (A);esc current (A);window;ch1 current (A);ch1 max (A);ch1 voltage (V);ch2 current (A);ch2 max (A);ch2 voltage (V);ch3 current (A);ch3 max (A);ch3 voltage (V);source;info
+time (s);voltage (V);current (A);power (W);rpm (rpm);throttle (%);esc (C);motor (C);charge (mAh);energy (Wh);ina voltage (V);ina current (A);esc current (A);window;ch1 current (A);ch1 max (A);ch1 voltage (V);ch2 current (A);ch2 max (A);ch2 voltage (V);ch3 current (A);ch3 max (A);ch3 voltage (V);source;event;info
 ```
 
 In a MOTOR file `voltage`, `current` and `power` are what MOTOR & ESC
@@ -1342,7 +1342,7 @@ A SERVO file, from a switch to ARMED on SERVO, has no `throttle` column:
 the switch arms no motor. It has two more columns before `source`:
 
 ```
-...;ch3 voltage (V);pulse (us);angle (deg);source;info
+...;ch3 voltage (V);pulse (us);angle (deg);source;event;info
 ```
 
 - `voltage`, `current`, `power`, `charge` and `energy` are the servo rail's
@@ -1379,8 +1379,56 @@ INA228 figures come from the power node (INA228 source NODE,
 produced by the panel's model (the SIMULATED mark). Supply files use the
 same final column, without `node`. Files without it end at `ch3 voltage` or `energy`;
 LOGS and the tools read both forms. `source` is text and is never plotted.
-After it, `info` holds the run's description on the first row: DUT name on
-a SERVO file, the run note, the date and the firmware ([Logs](#logs)).
+After it, `event` says what happened to the run at a row
+([Events](#events-in-a-run-file)), and `info` holds the run's description
+on the first row: DUT name on a SERVO file, the run note, the date and the
+firmware ([Logs](#logs)).
+
+#### Events in a run file
+
+MOTOR, SERVO and SUPPL files carry an `event` column between `source` and
+`info` (`shared/logfile/log_event.c`). Its cell is empty on every row but
+these:
+
+| Cell | Row | Meaning |
+| --- | --- | --- |
+| `STOP` | the run's last | an operator's STOP ended the run |
+| `ERROR <site>` | the run's last | an error switched the outputs off; the site names it |
+| `SAFE` | the run's last | a MOTOR or SERVO run ended by a switch to SAFE |
+| `OFF` | the run's last | a supply run ended by its output switched off |
+| `END` | the run's last | the run ended with its outputs on: Auto logs switched off, or a switch to ARMED took the supply run's log |
+| `CARD` | the first row after a gap | the logger's queue refused one or more rows before this row |
+
+The sites:
+
+| Site | Error |
+| --- | --- |
+| `LIMIT` | an INA3221 channel over its limit |
+| `PROG5V` | the programming ports' 5V missing after an ON, or lost under it |
+| `WATCHDOG` | the IOmcu restarted by its watchdog |
+| `TOUCH` | touch lost while a switch to ARMED, a supply ON or a PROG 5V ON was handed over |
+| `SUPPLY` | a SUPPLY page event that is an error |
+| `TRIP` | the panel's CURRENT TRIP or VOLTAGE TRIP |
+| `READING` | the supply silent, or answering without a reading |
+| `CARD` | a write to the card failed |
+| `PROG` | a programmer's session fault |
+| `DIAL` | the M5Stack Dial lost while ARMED |
+| `NODE` | the power node's readings lost |
+| `LINK` | the IOmcu refused the switch to ARMED, went quiet, or appeared under an armed bench |
+| `RENDER` | the panel's render loop stood still for 1000ms while an output was on |
+
+- The run's last row is a row of its own: its time, the event, every other
+  cell empty, as many cells as the header. Its time is the run's time at
+  the switch to SAFE or the output off, after the last sample's row.
+- The first STOP or error since the run's start is the run's end word when
+  the run ends with its outputs off. An error that left the outputs on, a
+  programming port that keeps the supply for example, is the end word of
+  the switch to SAFE or OFF that follows it.
+- A run no row of which reached the queue has no file and no end row.
+- A run that ends while the queue is full loses its end row with its
+  other refused rows. The band says `The card was too slow. Some data is
+  missing from the recording.`
+- A file of firmware 0.23.18 or older has no `event` column.
 
 `ina voltage` and `ina current` come from the INA228, the IOmcu's or the
 power node's, and are empty when it is not the source. `esc current` is the ESC's telemetry current, read from
@@ -1413,7 +1461,7 @@ channel columns follow that map as it stands when the file opens, one group
 of three per channel that watches a target, named after the target:
 
 ```
-window;port 1 current (A);port 1 max (A);port 1 voltage (V);out 3 current (A);out 3 max (A);out 3 voltage (V);supply current (A);supply max (A);supply voltage (V);source;info
+window;port 1 current (A);port 1 max (A);port 1 voltage (V);out 3 current (A);out 3 max (A);out 3 voltage (V);supply current (A);supply max (A);supply voltage (V);source;event;info
 ```
 
 - A channel takes a group while its part is fitted, its shunt is not 0 and
@@ -1423,10 +1471,11 @@ window;port 1 current (A);port 1 max (A);port 1 voltage (V);out 3 current (A);ou
   others from 0x40 CH1 to 0x43 CH3.
 - Two channels on one target add the channel to the name:
   `out 3 0x41 ch2 current (A)`.
-- At most 3 groups, 25 columns in a MOTOR file and 26 in a SERVO file,
-  `info` included: the fourth watching channel and later are in no file.
-  LOGS reads at most 26 columns, firmware 0.23.17 and older 25.
-- A file with fewer groups ends `source` earlier: 14 + 3 x groups + 2
+- At most 3 groups, 26 columns in a MOTOR file and 27 in a SERVO file,
+  `event` and `info` included: the fourth watching channel and later are
+  in no file. LOGS reads at most 32 columns, firmware 0.23.18 26 and
+  0.23.17 and older 25.
+- A file with fewer groups ends `source` earlier: 14 + 3 x groups + 3
   columns, and 1 more in a SERVO file. With no channel watching anything the file has no channel
   column.
 
@@ -3542,12 +3591,14 @@ A run is recorded to a `SUPPLnnn.CSV` of its own in `BENCH/LOGS`, one row
 every 50ms, while Auto logs on [Setup](#setup) > SD CARD is ON:
 
 ```
-time (s);set (V);voltage (V);limit (A);current (A);power (W);mode;charge (mAh);energy (Wh);source;info
+time (s);set (V);voltage (V);limit (A);current (A);power (W);mode;charge (mAh);energy (Wh);source;event;info
 ```
 
 Missing readings leave empty cells. `mode` is CV, CC or OFF, or empty when
 the supply does not answer. `source` is `measured` for PD mini readings
-and `model` for the panel's model. `info` holds the run note, the date and
+and `model` for the panel's model. `event` names a gap (`CARD`) and, on the
+run's last row, what ended it: `OFF`, `STOP` or an `ERROR` with its site
+([Events](#events-in-a-run-file)). `info` holds the run note, the date and
 the firmware on the first row ([Logs](#logs)).
 
 Bench runs take logging priority: ARM during a supply run closes its file.
@@ -3719,7 +3770,7 @@ first:
 ![A RUDDER AUTO's search in the graph](img/logs-ruddr-search.png)
 ![A RUDDER AUTO's steps in the graph](img/logs-ruddr-steps.png)
 ![An AUTOMATIC TEST over its time: its steps and its phases, holds included](img/logs-atest-graph.png)
-![A SUPPLY run over its time: the CC and MODEL strips, a gap of 2s](img/logs-supply-graph.png)
+![A SUPPLY run over its time: the CC and MODEL strips, a gap of 2s with CARD after it, the STOP that ended it](img/logs-supply-graph.png)
 ![A SERVO run of INA3221 windows over its time](img/logs-windows-graph.png)
 ![Four LIMIT RUNs of one servo compared: dry, greased, loaded and on another meter](img/logs-compare-limit.png)
 ![MORE > COMPARE: the panel of 4 rows, row 3's list of files open](img/logs-compare-pick.png)
@@ -3776,8 +3827,9 @@ the full body and show no footer.
 The import view shows DETECTED (400px wide) beside the column list (600px,
 7 rows at a pitch of 48px), with four buttons of 246 x 52px under them.
 The plot is 992 x 316px under four series chips of 240 x 44px; under it
-run the time labels, then BACK (140 x 52px), `<` and `>` (96 x 52px), the
-cursor's line and MORE (140 x 52px) at the right end. MORE opens a choice
+run the time labels with the cursors' line right-aligned, then BACK
+(140 x 52px), `<`, `>`, `-`, `+`, FIT and A|B (96 x 52px, 8px apart) and
+MORE (140 x 52px) at the right end. MORE opens a choice
 list 300px wide over it, 8px above the footer, with rows of 56px that
 grow upwards. COLUMNS stays nearest MORE and opens the import view's
 column list. On a SERVO run X AXIS: TIME and X AXIS: PULSE stand above
@@ -3826,7 +3878,8 @@ The graph (`shared/ui/log_graph*.c`, `shared/logfile/log_marks.c`) keeps
 the plot's geometry: the summary line names the file, its rows and its
 kind (`LIMIT006.CSV   116 ROWS   LIMIT RUN`); a chip of 240 x 44px a
 series; the plot 992 x 316px; the x labels in the x column's unit under
-it; the cursor's line in the footer (`pulse 1040us   row 112 of 116`).
+it; the cursors' line right-aligned beside them
+(`pulse 1040us   row 112 of 116`).
 
 | Picture | x | Series | A line a | Markers |
 | --- | --- | --- | --- | --- |
@@ -3850,8 +3903,9 @@ it; the cursor's line in the footer (`pulse 1040us   row 112 of 116`).
   series shown. `<` and `>` step to the next row the picture draws. The
   chips show each series' value at the cursor in the decimals of its
   scale.
-- Two fingers do not zoom the graph; MORE > COLUMNS reaches the import
-  view, whose PLOT draws the picked columns by row number.
+- Two fingers do not zoom the graph, and `-`, `+` and FIT are grey: it
+  shows the whole file. MORE > COLUMNS reaches the import view, whose
+  PLOT draws the picked columns by row number.
 
 An AUTOMATIC TEST, a SUPPLY, a MOTOR and a SERVO run open in the graph
 over their time (`shared/ui/log_graph_time.c`). The summary line adds the
@@ -3886,6 +3940,11 @@ are the four series' own, with their value at the cursor.
   above 0 one in the danger colour with `CLIPPED`. Tags stand in two rows
   under the bars; a tag that finds room in neither is left out. A file
   sets at most 256 lines and bars; more are counted and not drawn.
+- A SERVO, MOTOR or SUPPLY row with an `event` word
+  ([Events](#events-in-a-run-file)) starts a line down the traces with the
+  word in a tag: `STOP` and `ERROR` in the danger colour, `CARD` in the
+  warning colour, `SAFE`, `OFF` and `END` dim. The graph tells 16 words of
+  a file apart; a line of a 17th tags `EVENT`.
 - The cursor goes to the row whose time stands nearest the finger.
   Two fingers zoom and pan in time: the time between the fingers stays
   under them, and the plot shows the rows that bracket the range they
@@ -3927,6 +3986,57 @@ always opens a run over its time. Over its pulse it is an XY graph of
   second); a longer SERVO run and one of firmware 0.21.0 show COLUMNS
   alone.
 
+![A MOTOR run zoomed by +, cursor B 30 rows before A](img/logs-plot-cursors.png)
+![Two cursors on a LIMIT RUN](img/logs-limit-cursors.png)
+
+The plot's keys and its two cursors (`shared/ui/log_graph_events.c`,
+`shared/ui/log_cursors.c`, `shared/logfile/log_span.c`) work on every
+plot: a run over its time, a file plotted by row number and an XY graph.
+
+| Key | Does | Held |
+| --- | --- | --- |
+| `<`, `>` | the cursor a row back or on; on an XY graph to the next row drawn | repeats |
+| `-` | twice the window around the cursor, up to the whole run | repeats |
+| `+` | half the window around the cursor, down to 8 rows | repeats |
+| FIT | the whole run | no repeat |
+| A\|B | the first tap sets cursor B on the cursor's row and moves B from then on; each further tap moves the other cursor | no repeat |
+
+- A tap acts on its release; a press that slides more than 8px acts on
+  nothing. A held key repeats at the bench's key rate: the first repeat
+  0.45s after the press, then 8 a second, 30 a second from 2.25s. A key
+  that repeated adds nothing on its release.
+- `-` and `+` keep the cursor's row, or on a time graph its time, at the
+  same place on the plot. A cursor off the plot keeps the window's middle
+  in place. A time graph zooms in time and holds at least 8 rows; a file
+  plotted by row number zooms in rows. `-` and FIT are grey while the
+  whole run shows, `+` at 8 rows, all three on an XY graph.
+- A turn of the knob or the Dial moves the cursor A|B gives them: a row a
+  Dial detent, a row each 256 of the knob's 16,384 steps a turn (64 rows
+  a turn), the rest kept for the next turn. The cursor moves all the
+  turn's rows first; the window then follows once. A turn moves nothing while
+  MORE's list is open or off the plot. LOGS drives no output.
+- With two cursors the line under the plot names both and their
+  distance, B less A: `A 15.950s  |  B 14.450s  |  B-A -1.500s` on a run with
+  a time column, `A 1040us  |  B 1280us  |  B-A 240us` on an XY graph,
+  `A row 100  |  B row 98  |  B-A -2 rows` on a file without one. The x
+  labels that would touch the line are left out. Cursor B is a dashed
+  line. Both cursors' lines take the text colour, which no event line
+  takes, and lie over the event lines: a cursor on an `END` row stays
+  seen; a tag A and a tag B stand at the traces' foot, the cursor moved
+  in the accent colour, and a 3px bar under A or B on the A|B key repeats
+  it.
+- Each chip shows its series' mean beside its name and its minimum and
+  maximum under it (`MEAN 8.4A`, `MIN 8.4A  MAX 8.4A`), over the rows
+  from A to B, both included, in the decimals of its value. A cell
+  without a number is left out; an XY graph takes the rows it draws only.
+  The figures come from the loaded rows, so a zoomed window and the whole
+  run give the same figures for one pair of cursors. A new file, or
+  RUDDER AUTO's other tab, starts with one cursor.
+- The cells that do not read as numbers (`3 CELLS UNREADABLE`) stand
+  right-aligned on the summary line in the warning colour.
+- While TABLE shows, `-`, `+`, FIT and A|B are grey; `<`, `>`, a Dial
+  detent and 256 knob steps each scroll the table 14 lines.
+
 #### GRAPH | TABLE: the figures of a run
 
 A LIMIT RUN, an AUTOMATIC TEST and a SERVO run show two tabs at the
@@ -3943,7 +4053,7 @@ replaces the chips and the plot with the run's figures
   column of 184px a file. The conditions any file's `info` cell names come
   first (NAME, NOTE, DATE, FIRMWARE, SERVO, METER, ANGLE SOURCE), then the
   figures. A drag on the table scrolls it a line per 24px; `<` and `>`
-  scroll it 14 lines; the footer names the lines on screen
+  scroll it 14 lines; the line right-aligned under the table names the lines on screen
   (`LINES 1-14 OF 21`). A press on the table moves no cursor of the graph.
 - Column 1 holds the reference's values. Columns 2 to 4 hold the value and
   the difference to the reference: a current or a gain in % of the
@@ -4063,8 +4173,8 @@ With a file in row 2, 3 or 4 the graph is a comparison:
   on. The scales stay.
 - One quantity shows at a time, on one y scale over every file, padded 6%
   each way and never across zero. Its name and the scale's top stand at
-  the plot's top left, its foot at the bottom left. QUANTITY (140 x 52px,
-  right of `>`) steps through the reference's columns: on a LIMIT RUN
+  the plot's top left, its foot at the bottom left. QUANTITY (200 x 52px,
+  in the place of `-` and `+`) steps through the reference's columns: on a LIMIT RUN
   `current` and `angle`; `current` shows first where the file has it.
 - The x scale spans every file: an XY file's x column, a time file's time
   from its own first row, so the runs are aligned at their first rows, and
@@ -4080,12 +4190,19 @@ With a file in row 2, 3 or 4 the graph is a comparison:
 - One finger on the plot puts the cursor on the reference's row nearest in
   x; `<` and `>` step the reference's rows. Each other file's chip shows
   its value at its row nearest the cursor's x, the first in its order of
-  equals. The cursor's line in the footer names the x
-  (`pulse 1040us`, `time 12.40s`). A second finger moves nothing; two
-  fingers do not zoom a comparison.
-- A file with cells that do not read puts a second footer line under the
-  cursor's line in the warning colour, naming the first such file:
-  `FILE 2: 3 CELLS UNREADABLE`.
+  equals. The knob and the Dial step the same cursor. The cursor's line,
+  right-aligned in the label row under the plot, names the x
+  (`pulse 1040us`, `time 12.40s`). The cursor is a 1px line in the dim
+  text colour, apart from file 1's white line. A second finger moves
+  nothing; two fingers do not zoom a comparison.
+- A comparison has one cursor and the whole x range: `-`, `+`, FIT and A|B
+  are dimmed and take no press. A cursor B set before stays hidden and
+  returns when the comparison ends.
+- The comparison draws each file's lines only: the single file's marks,
+  strips and EVENT lines show on its own graph, not over a comparison.
+- A file with cells that do not read is named in the warning colour at the
+  summary row's right end, the first such file: `FILE 2: 3 CELLS
+  UNREADABLE`.
 - RUDDER AUTO's file compares up to 3 files: its SEARCH and STEPS tabs keep
   the fourth chip's place, and row 4 of the panel takes no tap. A tab loads
   every file again with its picture's columns.
@@ -4158,9 +4275,10 @@ dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.23.18
 A key with an empty value is left out. Inside a value each `&`, `=`, `;`,
 `"` and control character is written `_`: `MG90S "2"` reads back as
 `MG90S _2_`. LOGS takes `info` as a text column and plots none of it. A file
-of firmware 0.23.17 and older has no `info` column. Firmware 0.23.17's LOGS
-reads every new file but a SERVO file with three INA3221 groups: 26 columns,
-one past the 25 it takes.
+of firmware 0.23.17 and older has no `info` column. Firmware 0.23.18's LOGS
+reads every new file but a SERVO file with three INA3221 groups: 27
+columns, one past the 26 it takes. Firmware 0.23.17's LOGS takes 25
+columns and refuses the MOTOR file with three groups as well.
 
 The name follows the screen that armed the bench: an arm that asks for the
 throttle outputs writes `MOTORnnn`, an arm that asks for the surfaces writes
@@ -4555,6 +4673,30 @@ bytes, 1MB is 1,024kB and 1GB is 1,024MB. This holds for the list sizes and
 for the limits in the messages: `1MB` there is 1MiB (1,048,576 bytes), `2GB`
 is 2GiB and `4kB` is 4KiB (4,096 bytes). [WI-FI](#wi-fi) lists and downloads files of any size the card
 supports.
+
+### Browser log viewer
+
+The [log viewer](https://subtilitas.github.io/rcbench/logs/) is a web
+page that plots a run file on a computer: a `.CSV` file picked or dropped
+on it, read in the browser and uploaded nowhere. It reads by the panel's
+rules (`viewer/src/reader`): the delimiter, the decimal form, the time
+column, the kind of run and the columns it shows first are LOGS' own, and
+its unit tests hold every figure of the reader to the C reader's for the
+same files. A MOTOR, SERVO, SUPPLY or AUTOMATIC TEST file shows one lane a
+column over the run's time, each lane on its own scale, with a cursor,
+zoom down to 8 rows and the gaps where rows are missing; any column can be
+switched on, and a table lists each column's value at the cursor and its
+minimum, maximum and mean in view. It reads up to 1,000,000 rows of up to
+32 columns. A LIMIT RUN and a RUDDER AUTO file are drawn over their pulse
+(RUDDER AUTO's STEPS over the step) with the panel's traces and markers,
+and a SERVO run can be drawn against its pulse (X AXIS). Up to 4 files of
+one kind compare as on the panel: a colour, a line pattern and a number a
+file, a legend chip a file that switches it off and on, one scale a lane
+over all files and the matched range under the x axis. TABLE holds the
+figures of LIMIT RUN, AUTOMATIC TEST and SERVO files, computed by the
+panel's definitions and held to the host suite's figures by the viewer's
+tests: each file's value and its difference to file 1. SAVE PNG writes the
+graph as a PNG file 1280px wide ([viewer/README.md](../viewer/README.md)).
 
 ## Files
 
