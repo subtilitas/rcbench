@@ -224,7 +224,8 @@ static void node_loop(void)
             } else if (c.op == RCNODE_OP_OFF) {
                 go_down(NODE_OFF, pol.low_reads);
             } else if (c.op == RCNODE_OP_CONFIG || c.op == RCNODE_OP_NAME
-                       || c.op == RCNODE_OP_I228 || c.op == RCNODE_OP_SHUNT) {
+                       || c.op == RCNODE_OP_I228 || c.op == RCNODE_OP_SHUNT
+                       || c.op == RCNODE_OP_RANGE) {
                 node_set_control(&c);
             } else {
                 if (c.op == RCNODE_OP_LANG) {

@@ -170,19 +170,22 @@ static void run_command(const pnode_cmd_t *cmd, uint32_t now)
                      s_ctl.b.scanning ? "a scan runs" : "not in the list",
                      (unsigned)s_ctl.found_n, (unsigned)s_ctl.bind_refused);
         }
-    } else if (cmd->kind == PNODE_CMD_NAME || cmd->kind == PNODE_CMD_I228) {
+    } else if (cmd->kind == PNODE_CMD_NAME || cmd->kind == PNODE_CMD_I228
+               || cmd->kind == PNODE_CMD_RANGE) {
         const bool armed = atomic_load(&s_live);
-        const ncl_req_t r = cmd->kind == PNODE_CMD_NAME
-                            ? pnode_ctl_name(&s_ctl, cmd->text, armed)
-                            : pnode_ctl_i228(&s_ctl, cmd->arg, armed);
+        const char *what = cmd->kind == PNODE_CMD_NAME ? "NAME"
+                           : cmd->kind == PNODE_CMD_I228 ? "INA228 ADDRESS"
+                           : "NODE RANGE";
+        const ncl_req_t r =
+            cmd->kind == PNODE_CMD_NAME ? pnode_ctl_name(&s_ctl, cmd->text, armed)
+            : cmd->kind == PNODE_CMD_I228 ? pnode_ctl_i228(&s_ctl, cmd->arg, armed)
+            : pnode_ctl_range(&s_ctl, cmd->arg, armed);
         if (r != NCL_REQ_OK) {
-            ESP_LOGW(TAG, "%s refused: %s", cmd->kind == PNODE_CMD_NAME
-                     ? "NAME" : "INA228 ADDRESS",
+            ESP_LOGW(TAG, "%s refused: %s", what,
                      r == NCL_REQ_ARMED ? "ARMED" : r == NCL_REQ_BAD
-                     ? "value" : "no settings from the node");
+                     ? "value" : "no such setting on the node");
         } else {
-            ESP_LOGI(TAG, "%s to the node", cmd->kind == PNODE_CMD_NAME
-                     ? "NAME" : "INA228 ADDRESS");
+            ESP_LOGI(TAG, "%s to the node", what);
         }
     } else if (cmd->kind == PNODE_CMD_UNBIND) {
         char was[sizeof(s_ctl.cfg.addr)];

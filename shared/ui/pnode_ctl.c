@@ -412,6 +412,24 @@ bool pnode_ctl_unbind(pnode_ctl_t *c, uint32_t now_ms)
     return true;
 }
 
+/**
+ * @brief A CONFIG taken: when its range choice gives another ADCRANGE on
+ *        INFO's shunt than INFO named, INFO is read again (follow_shunt()'s
+ *        rules: only while SAFE and the meter's run not live), so the meter
+ *        calibrates at the range the node now runs.
+ * @param c The controller.
+ */
+static void range_check(pnode_ctl_t *c)
+{
+    const rcnode_config_t *g = &c->nc.cfg;
+    if (ncl_have(&c->nc) && (g->flags & RCNODE_CF_RANGE) != 0u
+        && c->info_ok && c->info_shunt != 0u
+        && rcnode_adcrange_for(rcnode_cfg_range(g), c->info_shunt)
+               != c->info_range) {
+        c->info_owed = true;
+    }
+}
+
 void pnode_ctl_event(pnode_ctl_t *c, const bleu_evt_t *e, uint32_t now_ms)
 {
     if (c == NULL || e == NULL) {
@@ -423,7 +441,11 @@ void pnode_ctl_event(pnode_ctl_t *c, const bleu_evt_t *e, uint32_t now_ms)
     const bool stream = bleu_event(&c->b, e, now_ms);
     take_scan(c);
     follow_link(c, now_ms);
-    if (!stream || !is_on(c) || ncl_packet(&c->nc, e->data, e->len, now_ms)) {
+    if (!stream || !is_on(c)) {
+        return;
+    }
+    if (ncl_packet(&c->nc, e->data, e->len, now_ms)) {
+        range_check(c);
         return;
     }
     if (!c->info_ok) {
@@ -633,6 +655,11 @@ ncl_req_t pnode_ctl_i228(pnode_ctl_t *c, uint8_t a, bool armed)
     return c != NULL ? ncl_set_i228(&c->nc, a, armed) : NCL_REQ_UNKNOWN;
 }
 
+ncl_req_t pnode_ctl_range(pnode_ctl_t *c, uint8_t choice, bool armed)
+{
+    return c != NULL ? ncl_set_range(&c->nc, choice, armed) : NCL_REQ_UNKNOWN;
+}
+
 pnode_link_t pnode_ctl_link(const pnode_ctl_t *c, uint32_t now_ms)
 {
     if (c == NULL || !is_on(c)) {
@@ -716,6 +743,8 @@ void pnode_ctl_view(const pnode_ctl_t *c, uint32_t now_ms, pnode_view_t *out)
     if (c->linked && ncl_have(&c->nc)) {
         out->have_cfg = true;
         out->i228_set = c->nc.cfg.i228_set;
+        out->range_known = (c->nc.cfg.flags & RCNODE_CF_RANGE) != 0u;
+        out->range_set = rcnode_cfg_range(&c->nc.cfg);
         if (c->nc.cfg.name[0] != '\0') {
             memcpy(out->node_name, c->nc.cfg.name, sizeof(out->node_name));
         } else {

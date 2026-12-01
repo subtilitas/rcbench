@@ -105,6 +105,9 @@ typedef struct {
     char        node_name[RCNODE_NAME_MAX]; /**< its name, or
                                  "rcbench-pwr-XXXX" without one */
     uint8_t     i228_set;   /**< its INA228 ADDRESS: 0 AUTO, else fixed */
+    bool        range_known; /**< its CONFIG names a range choice: a node
+                                  built before NODE RANGE names none */
+    uint8_t     range_set;  /**< its NODE RANGE, RCNODE_RANGE_* */
     uint16_t    adopt_uohm; /**< the node's shunt the panel is to take into
                                  NODE SHUNT, 0 none */
     uint32_t    adopt_seq;  /**< counts the values to take: a change is one
@@ -139,13 +142,15 @@ typedef enum {
     PNODE_CMD_UNBIND,   /**< forget the bound node, end its link */
     PNODE_CMD_NAME,     /**< NAME: text to the linked node */
     PNODE_CMD_I228,     /**< INA228 ADDRESS: arg to the linked node */
+    PNODE_CMD_RANGE,    /**< NODE RANGE: arg to the linked node */
 } pnode_cmd_kind_t;
 
 /** @brief One command. */
 typedef struct {
     uint8_t kind; /**< pnode_cmd_kind_t */
     uint8_t arg;  /**< PNODE_CMD_BIND: the index in the found list;
-                       PNODE_CMD_I228: 0 AUTO or 0x40 to 0x4F */
+                       PNODE_CMD_I228: 0 AUTO or 0x40 to 0x4F;
+                       PNODE_CMD_RANGE: RCNODE_RANGE_* */
     char    text[RCNODE_UNAME_MAX + 1u]; /**< PNODE_CMD_NAME: the name */
 } pnode_cmd_t;
 

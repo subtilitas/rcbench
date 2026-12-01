@@ -490,6 +490,75 @@ TEST_CASE(the_rules_edge_81_uohm_runs_at_adcrange_1_and_82_uohm_at_0)
     CHECK_EQ(p->reg[INA228_CONFIG], INA228_CONFIG_ADCRANGE);
 }
 
+/* ------------------------------------------------------ the range choice */
+
+TEST_CASE(each_range_choice_on_125_and_200_uohm_sets_the_part_up)
+{
+    static const uint16_t shunts[] = { 125u, 200u };
+    /* AUTO, FINE, COARSE: ADCRANGE and full scale, mA. */
+    static const uint8_t want_r[2][3] = { { 0u, 1u, 0u }, { 0u, 1u, 0u } };
+    static const uint32_t want_fs[2][3] = {
+        { 1310720u, 327680u, 1310720u }, { 819200u, 204800u, 819200u } };
+    for (size_t k = 0; k < 2u; ++k) {
+        const fake_part_t *p = online_on(shunts[k], 100.0, 22.2);
+        for (uint8_t ch = 0u; ch <= RCNODE_RANGE_COARSE; ++ch) {
+            const uint8_t was = s.cal.adcrange;
+            CHECK(psens_set_range(&s, ch));
+            CHECK(psens_step(&s, 100u + ch));
+            /* A set-up again only when the ADCRANGE changed. */
+            CHECK_EQ(psens_take_rearm(&s), was != want_r[k][ch]);
+            CHECK_EQ(s.ina.cal.adcrange, want_r[k][ch]);
+            CHECK_EQ(p->reg[INA228_CONFIG],
+                     want_r[k][ch] != 0u ? INA228_CONFIG_ADCRANGE : 0u);
+            CHECK_EQ(psens_full_ma(&s), want_fs[k][ch]);
+            CHECK_EQ(rcnode_adcrange_for(ch, shunts[k]), want_r[k][ch]);
+            sense_value_t i;
+            CHECK_EQ(ina228_read_current(&s.ina, &i), SENSE_OK);
+            CHECK_EQ(i.clip, 0);
+            CHECK_NEAR((double)i.value, 100.0e6,
+                       lsb_a(shunts[k] * 1e-6, want_r[k][ch]) * 1e6);
+        }
+        CHECK(!psens_set_range(&s, 3u));
+        CHECK_EQ(s.range, RCNODE_RANGE_COARSE);
+    }
+}
+
+TEST_CASE(fine_on_125_uohm_clips_500_a_and_keeps_the_matek_at_204_8_a)
+{
+    (void)online_on(125u, 500.0, 44.4);
+    CHECK(psens_set_range(&s, RCNODE_RANGE_FINE));
+    CHECK(psens_step(&s, 100u));
+    sense_value_t i;
+    CHECK_EQ(ina228_read_current(&s.ina, &i), SENSE_OK);
+    CHECK(i.clip > 0);
+    /* The MATEK at FINE: the driver set up by hand at 204,800mA, byte for
+     * byte, as the node ran before the range rule. */
+    fake_bus_t fb_old;
+    sense_bus_t bus_old;
+    fake_bus_init(&fb_old, &bus_old);
+    fake_part_t *old = fake_add(&fb_old, FAKE_INA228, 0x40u, 200e-6);
+    ina228_t ref;
+    CHECK_EQ(ina228_init(&ref, &bus_old, 0x40u, 200u, 204800u,
+                         INA228_ADC_BENCH), INA228_SETUP_OK);
+    CHECK(ina228_step(&ref, 0u));
+    const fake_part_t *p = online_on(200u, 87.6, 24.1);
+    old->amps[0] = 87.6;
+    old->volts[0] = 24.1;
+    CHECK(psens_set_range(&s, RCNODE_RANGE_FINE));
+    CHECK(psens_step(&s, 100u));
+    CHECK_EQ(s.ina.cal.adcrange, ref.cal.adcrange);
+    CHECK_EQ(s.ina.cal.max_ma, ref.cal.max_ma);
+    CHECK_EQ(s.ina.config, ref.config);
+    CHECK_EQ(p->reg[INA228_CONFIG], old->reg[INA228_CONFIG]);
+    CHECK_EQ(p->reg[INA228_SHUNT_CAL], old->reg[INA228_SHUNT_CAL]);
+    static uint8_t a[4u * RCNODE_PKT_MAX];
+    static uint8_t b[4u * RCNODE_PKT_MAX];
+    const size_t na = frames_of(&ref, a, sizeof a);
+    const size_t nb = frames_of(&s.ina, b, sizeof b);
+    CHECK_EQ(na, nb);
+    CHECK_EQ(memcmp(a, b, na), 0);
+}
+
 TEST_CASE(the_wake_check_asks_one_address_and_takes_only_an_ina228)
 {
     display_bus();
@@ -595,6 +664,8 @@ int main(void)
     RUN(rpn2s_125_uohm_reads_499_500_and_501_a_unclipped_at_adcrange_0);
     RUN(adcrange_1_on_125_uohm_clips_500_a_at_327_68_a);
     RUN(the_rules_edge_81_uohm_runs_at_adcrange_1_and_82_uohm_at_0);
+    RUN(each_range_choice_on_125_and_200_uohm_sets_the_part_up);
+    RUN(fine_on_125_uohm_clips_500_a_and_keeps_the_matek_at_204_8_a);
     RUN(the_wake_check_asks_one_address_and_takes_only_an_ina228);
     RUN(sleep_writes_shutdown_only_to_an_ina228);
     RUN(a_fixed_address_asks_that_address_alone);

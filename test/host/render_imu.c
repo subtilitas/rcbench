@@ -156,6 +156,8 @@ static void pose_pnode(void)
     p.have_cfg = true;
     snprintf(p.node_name, sizeof(p.node_name), "XT90 MAIN");
     p.i228_set = 0u;
+    p.range_known = true;
+    p.range_set = RCNODE_RANGE_AUTO;
     p.have_info = true;
     p.i228_addr = 0x40u;
     p.shunt_uohm = 500u;

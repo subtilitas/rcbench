@@ -132,7 +132,9 @@ types only.
   before it takes 0 and 1 alike, so either mix reads the right current up
   to the full scale INFO names.
 - **Config.** The node's own settings: flags (`RCNODE_CF_SHUNT`: the role
-  keeps a shunt and an address), the INA228 address setting
+  keeps a shunt and an address; `RCNODE_CF_RANGE`: the node keeps a range
+  choice, `RCNODE_RANGE_*` in bits 2-3, `rcnode_cfg_range()`), the INA228
+  address setting
   (`RCNODE_I228_AUTO` 0, or 0x40 to 0x4F), the shunt in force and the
   shunt both ends last agreed on (µΩ), the seconds since the node's own
   change of the shunt (`RCNODE_AGE_NONE` 0xFFFF for none since its start),
@@ -158,6 +160,7 @@ types only.
 | 0x08 | CONFIG | 1 | | both |
 | 0x09 | NAME | 17 | 16 bytes, NUL padded: 0 to 16 characters A to Z, 0 to 9, space, `-`, `_`, `.`, no space at either end (`RCNODE_UNAME_MAX`, `rcnode_uname_ok()`); "" clears it | both |
 | 0x0A | I228 | 2 | `RCNODE_I228_AUTO` (0), or a fixed address 0x40 to 0x4F | power |
+| 0x0B | RANGE | 2 | `RCNODE_RANGE_AUTO` (0), `_FINE` (1, ADCRANGE 1), `_COARSE` (2, ADCRANGE 0 from 82µΩ) | power |
 
 The decoder refuses an unknown operation, another length than the
 operation's, a RUN tag of 0, and a value out of range.
@@ -172,6 +175,13 @@ A node keeps NAME and I228 through restarts. A node built before them
 refuses CONFIG and I228 by their operation (ATT error 0x13) and NAME by
 its length (ATT error 0x0D). A stored name or address out of range reads
 as its default.
+
+A power node keeps RANGE through restarts; a stored value past 2 reads
+as AUTO. `rcnode_adcrange_for()` turns the choice and the shunt into the
+ADCRANGE that INFO names. The central sends RANGE only to a node whose
+CONFIG sets `RCNODE_CF_RANGE`; a node built before RANGE would refuse it
+by its operation (ATT error 0x13) and runs at the range INFO names. A
+central built before RANGE keeps CONFIG's bits 1-3 unread.
 
 **The shunt in step.** `rcnode_shunt_sync()` decides, from the panel's
 setting, the node's shunt and agreed shunt and the two ages, what the

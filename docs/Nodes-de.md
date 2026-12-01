@@ -200,8 +200,8 @@ bei 30mA, dazu der Strom im Schlaf.
 
 Der Knoten schreibt die Einstellung des Prüfstands (`INA228_ADC_BENCH`):
 Bus- und Shuntspannung je 540µs, Temperatur 50µs, Mittelung 1, ein
-Ergebnis alle 1130µs. Der ADCRANGE folgt dem Shunt ([Der INA228](#der-ina228)):
-819,2A Vollausschlag am 200µΩ-Shunt des MATEK, 1.310,7A bei 125µΩ. Der
+Ergebnis alle 1130µs. Der ADCRANGE folgt MESSBEREICH AM KNOTEN und dem
+Shunt ([Der INA228-Bereich](Nodes-setup-de.md#der-ina228-bereich)). Der
 Treiber ist derselbe wie im IOmcu.
 
 **Die Adresse.** Der INA228 liegt auf einer von 0x40 bis 0x4F: das MATEK
@@ -222,38 +222,13 @@ Anzeigeknotens und der Eintrag LEISTUNGSKNOTEN des Panels setzen sie
 als SHUNT zum Knoten. Er hält ihn im NVS (Namespace `pwr`, Schlüssel
 `shunt_uohm`), nennt ihn sofort in INFO und stellt das Bauteil im nächsten
 Takt damit ein. Das SETUP des Anzeigeknotens setzt ihn auch; die letzte
-Änderung gewinnt ([Der Shunt im Gleichschritt](Nodes-setup-de.md#der-shunt-im-gleichschritt)). SHUNT_CAL ist 4096 für jeden Shunt;
-der ADCRANGE kommt vom Shunt ([Der INA228](#der-ina228)). Eine Änderung
+Änderung gewinnt ([Der Shunt im Gleichschritt](Nodes-setup-de.md#der-shunt-im-gleichschritt)). SHUNT_CAL ist 4096 für jeden Shunt. Eine Änderung
 löscht CHARGE und ENERGY und zählt in `epoch`.
 
-**Der Bereich.** Der Knoten will einen Vollausschlag von 500A
-(`RCNODE_FS_WANT_MA`). Er betreibt den INA228 in ADCRANGE 1 (±40,96mV),
-solange 40,96mV über dem Shunt 500A erreichen, und in ADCRANGE 0
-(±163,84mV) für jeden größeren Shunt (`rcnode_adcrange()`). 40,96mV / 500A
-sind 81,92µΩ, also messen 50 bis 81µΩ in ADCRANGE 1 und 82 bis 10.000µΩ in
-ADCRANGE 0. Das Datenblatt des INA228 (SBOSA20, Table 7-9) gibt dem
-Shunt-ADC 78,125nV je Schritt in ADCRANGE 1 und 312,5nV in ADCRANGE 0, mit
-2^19 Schritten je Richtung; CURRENT-Schritt = ADC-Schritt / Shunt.
-
-| Shunt | ADCRANGE | Vollausschlag | CURRENT-Schritt |
-| --- | --- | --- | --- |
-| 50µΩ | 1 | 819,2A | 1,5625mA |
-| 81µΩ | 1 | 505,6A | 0,9645mA |
-| 82µΩ | 0 | 1.998,0A | 3,8110mA |
-| 125µΩ (rpn2: 4 x 500µΩ) | 0 | 1.310,7A | 2,5mA |
-| 200µΩ (MATEK) | 0 | 819,2A | 1,5625mA |
-| 500µΩ | 0 | 327,68A | 0,625mA |
-| 10.000µΩ | 0 | 16,384A | 0,03125mA |
-
-Bei 125µΩ lesen 499A, 500A und 501A unbegrenzt auf einen Schritt von
-2,5mA genau (`test_node_pwr_sens`); in ADCRANGE 1 begrenzt derselbe Shunt
-bei 327,68A. INFO nennt den Bereich mit dem Shunt (20 Bytes,
-Protokoll 1). Die Fenster tragen µA, die der Knoten skaliert hat; das Panel
-rechnet CHARGE und ENERGY und die Grenze mit dem Bereich aus INFO. Ein
-Panel älteren Stands liest beide Bereiche richtig und zeigt INA228 am
-Knoten ohne Vollausschlag. Ein Knoten älteren Stands sendet ADCRANGE 1:
-dieses Panel liest ihn bis 327,68A bei 125µΩ, darüber den Vollausschlag
-als begrenzt.
+**Der Bereich.** MESSBEREICH AM KNOTEN, ab Werk AUTO, wählt ADCRANGE 1
+(±40,96mV) oder 0 (±163,84mV): AUTO nimmt 0, wo 1 keine 500A erreicht, ab
+82µΩ; FINE und COARSE legen ihn fest. Regeln, Vollausschläge und wie
+ältere Knoten und Panels ihn lesen: [Nodes-setup](Nodes-setup-de.md#der-ina228-bereich).
 
 | Alle | Gelesen | Wohin |
 | --- | --- | --- |

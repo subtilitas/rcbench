@@ -390,6 +390,70 @@ TEST_CASE(a_refused_request_and_a_dropped_write_are_counted_for_the_band)
     CHECK_EQ(v.cfg_req_no, 2u);       /* kept across the link */
 }
 
+/* NODE RANGE on a node that keeps it: FINE written, CONFIG echoes it,
+ * INFO is read again and the meter calibrates at ADCRANGE 1 (the MATEK at
+ * 204.8A); COARSE back to 819.2A. */
+TEST_CASE(range_goes_to_a_node_that_keeps_it_and_the_meter_follows)
+{
+    rig_t r;
+    init(&r, true);
+    r.cfg.flags |= RCNODE_CF_RANGE;
+    r.info.adcrange = rcnode_adcrange_for(RCNODE_RANGE_AUTO, 200u);
+    run(&r, 50u);
+    pnode_view_t v = view(&r);
+    CHECK(v.range_known);
+    CHECK_EQ(v.range_set, RCNODE_RANGE_AUTO);
+    CHECK_EQ(r.c.m.fs_ua, 819200000);
+    const unsigned reads = r.info_reads;
+    CHECK_EQ(pnode_ctl_range(&r.c, RCNODE_RANGE_FINE, false), NCL_REQ_OK);
+    run(&r, 20u);
+    CHECK_EQ(r.ranges, 1u);
+    CHECK(r.info_reads > reads);
+    v = view(&r);
+    CHECK_EQ(v.range_set, RCNODE_RANGE_FINE);
+    CHECK_EQ(v.adcrange, 1u);
+    CHECK_EQ(v.fs_ma, 204800u);
+    CHECK(r.c.info_ok);
+    CHECK_EQ(r.c.m.cal.adcrange, 1u);
+    CHECK_EQ(r.c.m.fs_ua, 204800000);
+    CHECK_EQ(pnode_ctl_range(&r.c, RCNODE_RANGE_COARSE, false), NCL_REQ_OK);
+    run(&r, 20u);
+    v = view(&r);
+    CHECK_EQ(v.range_set, RCNODE_RANGE_COARSE);
+    CHECK_EQ(v.fs_ma, 819200u);
+    CHECK_EQ(r.c.m.fs_ua, 819200000);
+    /* Refusals: an unknown choice, and any while ARMED. */
+    CHECK_EQ(pnode_ctl_range(&r.c, 3u, false), NCL_REQ_BAD);
+    CHECK_EQ(pnode_ctl_range(&r.c, RCNODE_RANGE_AUTO, true), NCL_REQ_ARMED);
+    run(&r, 20u);
+    CHECK_EQ(r.ranges, 2u);
+}
+
+/* A node built before NODE RANGE: with CONFIG but no RCNODE_CF_RANGE, or
+ * without CONFIG at all, the panel sends no RANGE; the node stays at
+ * ADCRANGE 1 and NODE INA228 shows that full scale. */
+TEST_CASE(range_is_not_sent_to_a_node_built_before_it)
+{
+    rig_t r;
+    up(&r, true);                   /* CONFIG without RCNODE_CF_RANGE */
+    pnode_view_t v = view(&r);
+    CHECK(v.have_cfg);
+    CHECK(!v.range_known);
+    CHECK_EQ(pnode_ctl_range(&r.c, RCNODE_RANGE_FINE, false),
+             NCL_REQ_UNKNOWN);
+    run(&r, 50u);
+    CHECK_EQ(r.ranges, 0u);
+    CHECK_EQ(v.adcrange, 1u);
+    CHECK_EQ(v.fs_ma, 204800u);
+    init(&r, true);
+    r.old_node = true;              /* before CONFIG */
+    run(&r, 50u);
+    CHECK_EQ(pnode_ctl_range(&r.c, RCNODE_RANGE_FINE, false),
+             NCL_REQ_UNKNOWN);
+    CHECK(!view(&r).range_known);
+    CHECK_EQ(r.ranges, 0u);
+}
+
 int main(void)
 {
     RUN(config_is_asked_once_a_link_and_names_the_node);
@@ -407,5 +471,7 @@ int main(void)
     RUN(sync_both_changed_the_later_change_wins);
     RUN(nothing_changes_while_armed);
     RUN(a_refused_name_is_counted_for_the_band);
+    RUN(range_goes_to_a_node_that_keeps_it_and_the_meter_follows);
+    RUN(range_is_not_sent_to_a_node_built_before_it);
     return test_summary("pnode_cfg");
 }

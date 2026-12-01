@@ -13,6 +13,8 @@ _Static_assert(RCNODE_SHUNT_MAX_UOHM <= UINT16_MAX,
 _Static_assert((uint64_t)RCNODE_FS_NARROW_NV
                    <= (uint64_t)INA228_FS_MA_LIMIT * RCNODE_SHUNT_MIN_UOHM,
                "the smallest shunt's full scale fits the driver's limit");
+_Static_assert(RCNODE_FS_MAX_MA == INA228_FS_MA_LIMIT,
+               "COARSE stops where the driver's limit does");
 _Static_assert(RCNODE_FS_NARROW_NV / RCNODE_SHUNT_MIN_UOHM >= RCNODE_FS_WANT_MA,
                "the smallest shunt runs at ADCRANGE 1");
 _Static_assert(RCNODE_FS_NARROW_NV / (RCNODE_FS_NARROW_NV / RCNODE_FS_WANT_MA + 1u)
@@ -40,17 +42,24 @@ uint32_t psens_max_ma(uint16_t uohm)
     return rcnode_fs_ma(rcnode_adcrange(uohm), uohm);
 }
 
+uint32_t psens_full_ma(const psens_t *s)
+{
+    return rcnode_fs_ma(rcnode_adcrange_for(s->range, s->shunt_uohm),
+                        s->shunt_uohm);
+}
+
 /**
- * @brief The calibration of a shunt at its range (rcnode_adcrange()).
- * @param s The sensor; its shunt_uohm is set, cal is filled.
+ * @brief The calibration of the shunt at the range its choice gives
+ *        (rcnode_adcrange_for()).
+ * @param s The sensor; its shunt_uohm and range are set, cal is filled.
  */
 static void calibrate(psens_t *s)
 {
-    /* psens_shunt_ok() bounds the shunt, so the call cannot refuse: the
-     * full scale is 1,998.0A at most, on 82µΩ at ADCRANGE 0 (the static
+    /* psens_shunt_ok() bounds the shunt and rcnode_adcrange_for() keeps
+     * ADCRANGE 0 to full scales of RCNODE_FS_MAX_MA, so the call cannot
+     * refuse: 1,998.0A at most, on 82µΩ at ADCRANGE 0 (the static
      * assertions above). */
-    (void)ina228_calibrate(s->shunt_uohm, psens_max_ma(s->shunt_uohm),
-                           &s->cal);
+    (void)ina228_calibrate(s->shunt_uohm, psens_full_ma(s), &s->cal);
 }
 
 void psens_init(psens_t *s, sense_bus_t *bus, uint16_t uohm)
@@ -152,7 +161,7 @@ static void bind(psens_t *s, uint8_t addr)
 {
     s->addr = addr;
     s->bound = ina228_init(&s->ina, s->bus, addr, s->shunt_uohm,
-                           psens_max_ma(s->shunt_uohm), INA228_ADC_BENCH)
+                           psens_full_ma(s), INA228_ADC_BENCH)
                == INA228_SETUP_OK;
 }
 
@@ -217,6 +226,21 @@ bool psens_set_shunt(psens_t *s, uint32_t uohm)
     s->shunt_uohm = (uint16_t)uohm;
     calibrate(s);
     if (s->bound) {
+        bind(s, s->addr);
+        s->rearmed = s->bound;
+    }
+    return true;
+}
+
+bool psens_set_range(psens_t *s, uint8_t choice)
+{
+    if (!rcnode_range_ok(choice)) {
+        return false;
+    }
+    const uint8_t was = s->cal.adcrange;
+    s->range = choice;
+    calibrate(s);
+    if (s->cal.adcrange != was && s->bound) {
         bind(s, s->addr);
         s->rearmed = s->bound;
     }

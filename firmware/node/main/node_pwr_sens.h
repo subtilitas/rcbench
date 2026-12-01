@@ -37,11 +37,14 @@
  *
  * The shunt.  A setting of the node in µΩ, RCNODE_SHUNT_MIN_UOHM (50) to
  * RCNODE_SHUNT_MAX_UOHM (10,000), RCNODE_SHUNT_DEF_UOHM (200, the MATEK's)
- * by default.  The range follows the shunt (rcnode_adcrange()): ADCRANGE 1
+ * by default.  The range choice (RANGE, node_store.h) is AUTO by default:
+ * FINE runs ADCRANGE 1 on every shunt, COARSE ADCRANGE 0 from 82µΩ
+ * (rcnode_adcrange_for()).  At AUTO the range follows the shunt
+ * (rcnode_adcrange()): ADCRANGE 1
  * (±40.96mV, 78.125nV a step) while its full scale over the shunt reaches
  * RCNODE_FS_WANT_MA (500A), that is 50 to 81µΩ; ADCRANGE 0 (±163.84mV,
  * 312.5nV a step) for 82 to 10,000µΩ.  psens_max_ma() is the full scale at
- * that range, in mA:
+ * AUTO's range, psens_full_ma() at the choice's, in mA:
  *
  * | Shunt    | ADCRANGE | Full scale | CURRENT step |
  * |----------|----------|------------|--------------|
@@ -84,6 +87,7 @@ typedef struct {
     ina228_t      ina;        /**< the driver, set up at addr while bound */
     ina228_cal_t  cal;        /**< the shunt's calibration at its range */
     uint16_t      shunt_uohm; /**< the shunt in force, µΩ */
+    uint8_t       range;      /**< the range choice, RCNODE_RANGE_* */
     uint8_t       addr;       /**< the address of the last find, 0 none */
     uint8_t       next;       /**< the search's next address, 0 none runs */
     uint8_t       fixed;      /**< the only address asked, 0 AUTO */
@@ -110,6 +114,23 @@ bool psens_shunt_ok(uint32_t uohm);
  * @return The full scale, mA.
  */
 uint32_t psens_max_ma(uint16_t uohm);
+
+/**
+ * @brief The full scale in force, mA: the shunt's at the range its range
+ *        choice gives (rcnode_adcrange_for()).
+ * @param s The sensor.
+ * @return The full scale, mA.
+ */
+uint32_t psens_full_ma(const psens_t *s);
+
+/**
+ * @brief A new range choice: the calibration, and the bound part set up
+ *        again at the next step when the ADCRANGE changes.
+ * @param s      The sensor.
+ * @param choice RCNODE_RANGE_*.
+ * @return false for a choice rcnode_range_ok() refuses: nothing changes.
+ */
+bool psens_set_range(psens_t *s, uint8_t choice);
 
 /**
  * @brief Set up: nothing bound, a search due at the first step.

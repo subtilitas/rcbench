@@ -383,6 +383,7 @@ typedef struct {
 #define RCNODE_OP_CONFIG 0x08u  /**< 1 byte: RCNODE_T_CONFIG on STREAM now and after each change on this link */
 #define RCNODE_OP_NAME   0x09u  /**< 17 bytes: op, the name in 16 bytes, NUL padded (rcnode_uname_ok()) */
 #define RCNODE_OP_I228   0x0Au  /**< 2 bytes: op, RCNODE_I228_AUTO or a fixed address 0x40 to 0x4F; power only */
+#define RCNODE_OP_RANGE  0x0Bu  /**< 2 bytes: op, RCNODE_RANGE_*; power only: the INA228's range choice */
 /** @} */
 
 /** @brief RCNODE_OP_LANG's values: the panel's language. @{ */
@@ -407,6 +408,14 @@ typedef struct {
 #define RCNODE_FS_NARROW_NV  40960000u  /**< ADCRANGE 1's full scale, nV */
 #define RCNODE_FS_WIDE_NV   163840000u  /**< ADCRANGE 0's full scale, nV */
 #define RCNODE_FS_WANT_MA      500000u  /**< the full scale the node wants, mA: 500A */
+#define RCNODE_FS_MAX_MA      2000000u  /**< the largest full scale taken, mA: INA228_FS_MA_LIMIT */
+/** @} */
+
+/** @brief The range choice, RCNODE_OP_RANGE and RCNODE_T_CONFIG's flags
+ *         (rcnode_adcrange_for()). @{ */
+#define RCNODE_RANGE_AUTO   0u  /**< rcnode_adcrange() of the shunt, the default */
+#define RCNODE_RANGE_FINE   1u  /**< ADCRANGE 1, ±40.96mV */
+#define RCNODE_RANGE_COARSE 2u  /**< ADCRANGE 0, ±163.84mV, where its full scale is RCNODE_FS_MAX_MA or less */
 /** @} */
 
 /** @brief The node's own name and the INA228's address setting. @{ */
@@ -430,10 +439,14 @@ typedef struct {
     uint16_t shunt_uohm; /**< RCNODE_OP_SHUNT: the shunt, µΩ, RCNODE_SHUNT_MIN_UOHM to RCNODE_SHUNT_MAX_UOHM */
     char     name[RCNODE_UNAME_MAX + 1u]; /**< RCNODE_OP_NAME: the name, NUL-terminated, "" for none */
     uint8_t  i228;    /**< RCNODE_OP_I228: RCNODE_I228_AUTO or RCNODE_I228_MIN to RCNODE_I228_MAX */
+    uint8_t  range;   /**< RCNODE_OP_RANGE: RCNODE_RANGE_* */
 } rcnode_ctl_t;
 
 /** @brief RCNODE_T_CONFIG flags. @{ */
 #define RCNODE_CF_SHUNT 0x01u  /**< the role keeps a shunt and an INA228 address: the power role */
+#define RCNODE_CF_RANGE 0x02u  /**< the node keeps a range choice and takes RCNODE_OP_RANGE */
+#define RCNODE_CF_RANGE_SHIFT 2u     /**< the choice, RCNODE_RANGE_*, in bits 2-3 */
+#define RCNODE_CF_RANGE_MASK  0x0Cu  /**< bits 2-3 */
 /** @} */
 
 /**
@@ -457,7 +470,10 @@ typedef struct {
  * shunt, in s, RCNODE_AGE_NONE when it did not since the node started
  * (rcnode_shunt_sync()).  The name is NUL padded; all 16 bytes may be
  * characters.  Without RCNODE_CF_SHUNT, i228_set and the three shunt fields
- * are 0.
+ * are 0.  A power node that keeps a range choice sets RCNODE_CF_RANGE and
+ * the choice in flag bits 2-3 (rcnode_cfg_range()); a central built before
+ * keeps these bits and reads nothing from them, and a node built before
+ * sends them 0.
  */
 typedef struct {
     rcnode_hdr_t hdr;            /**< seq: the STREAM's */
@@ -611,8 +627,9 @@ size_t rcnode_enc_ctl(const rcnode_ctl_t *c, uint8_t *out, size_t cap);
  * RCNODE_ERR_LEN for another length than the operation's,
  * RCNODE_ERR_RANGE for a RUN tag of 0 (the tag before any RUN), a blade
  * count, an rpm or a shunt out of range, a language other than
- * RCNODE_LANG_EN and RCNODE_LANG_DE, a name rcnode_uname_ok() refuses, or
- * an INA228 address rcnode_i228_ok() refuses.
+ * RCNODE_LANG_EN and RCNODE_LANG_DE, a name rcnode_uname_ok() refuses, an
+ * INA228 address rcnode_i228_ok() refuses, or a range choice
+ * rcnode_range_ok() refuses.
  */
 rcnode_err_t rcnode_dec_ctl(const uint8_t *b, size_t n, rcnode_ctl_t *out);
 
@@ -622,7 +639,8 @@ rcnode_err_t rcnode_dec_ctl(const uint8_t *b, size_t n, rcnode_ctl_t *out);
  * @param role RCNODE_ROLE_*.
  * @param op RCNODE_OP_*.
  * @return true for RUN, SLEEP, OFF, CONFIG and NAME on both roles, LANG,
- * SHUNT and I228 on the power role, and BLADES and RPM on the balance role.
+ * SHUNT, I228 and RANGE on the power role, and BLADES and RPM on the
+ * balance role.
  */
 bool rcnode_ctl_for_role(uint8_t role, uint8_t op);
 
@@ -670,6 +688,37 @@ uint8_t rcnode_adcrange(uint32_t shunt_uohm);
  * @return The full scale, mA: 1,310,720 at ADCRANGE 0 on 125µΩ.
  */
 uint32_t rcnode_fs_ma(uint8_t adcrange, uint32_t shunt_uohm);
+
+/**
+ * @brief Whether a range choice is one a node keeps.
+ *
+ * @param choice The choice.
+ * @return true for RCNODE_RANGE_AUTO, RCNODE_RANGE_FINE and
+ *         RCNODE_RANGE_COARSE.
+ */
+bool rcnode_range_ok(uint8_t choice);
+
+/**
+ * @brief The ADCRANGE a power node runs at for a range choice and a shunt:
+ *        AUTO is rcnode_adcrange(); FINE is 1; COARSE is 0 where that full
+ *        scale is RCNODE_FS_MAX_MA (2000A) or less, that is from 82µΩ, and
+ *        1 below (3276.8A on 50µΩ passes the INA228 driver's limit).  A
+ *        choice rcnode_range_ok() refuses reads as AUTO.
+ *
+ * @param choice     RCNODE_RANGE_*.
+ * @param shunt_uohm The shunt, µΩ.
+ * @return 0 or 1.
+ */
+uint8_t rcnode_adcrange_for(uint8_t choice, uint32_t shunt_uohm);
+
+/**
+ * @brief A CONFIG's range choice.
+ *
+ * @param c The CONFIG.
+ * @return RCNODE_RANGE_* from flag bits 2-3; RCNODE_RANGE_AUTO without
+ *         RCNODE_CF_RANGE or for a value rcnode_range_ok() refuses.
+ */
+uint8_t rcnode_cfg_range(const rcnode_config_t *c);
 
 /**
  * @brief Encode the node's settings.

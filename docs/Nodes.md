@@ -193,9 +193,8 @@ estimate is 100µA: 30ms awake at 30mA every 10s, plus the current asleep.
 
 The node writes the bench's own set-up (`INA228_ADC_BENCH`): bus and shunt
 voltage 540µs each, temperature 50µs, averaging 1, a result every 1130µs.
-The ADCRANGE follows the shunt ([The INA228](#the-ina228)): 819.2A
-full scale on the MATEK's 200µΩ, 1,310.7A on 125µΩ. The driver is the
-IOmcu's.
+The ADCRANGE follows NODE RANGE and the shunt ([The INA228
+range](Nodes-setup.md#the-ina228-range)). The driver is the IOmcu's.
 
 **The address.** The INA228 sits at one of 0x40 to 0x4F: the MATEK at
 0x45, most other boards at 0x40. At the start, and each time the part is
@@ -215,37 +214,13 @@ display node's SETUP and the panel's POWER NODE entry set it
 goes to the node as SHUNT. The node keeps it in NVS (non-volatile storage,
 namespace `pwr`, key `shunt_uohm`), names it in INFO at once and sets the
 part up with it at the next tick. The display node's SETUP sets it too; the
-last change wins ([The shunt in step](Nodes-setup.md#the-shunt-in-step)). SHUNT_CAL is 4096 for every shunt; the
-ADCRANGE comes from the shunt ([The INA228](#the-ina228)). A change clears
+last change wins ([The shunt in step](Nodes-setup.md#the-shunt-in-step)). SHUNT_CAL is 4096 for every shunt. A change clears
 CHARGE and ENERGY and counts in `epoch`.
 
-**The range.** The node wants a full scale of 500A
-(`RCNODE_FS_WANT_MA`). It runs the INA228 at ADCRANGE 1 (±40.96mV) while
-40.96mV over the shunt reaches 500A, and at ADCRANGE 0 (±163.84mV) for
-every larger shunt (`rcnode_adcrange()`). 40.96mV / 500A is 81.92µΩ, so 50
-to 81µΩ run at ADCRANGE 1 and 82 to 10,000µΩ at ADCRANGE 0. The INA228
-datasheet (SBOSA20, Table 7-9) gives the shunt ADC 78.125nV a step at
-ADCRANGE 1 and 312.5nV at ADCRANGE 0, 2^19 steps each way; CURRENT step =
-ADC step / shunt.
-
-| Shunt | ADCRANGE | Full scale | CURRENT step |
-| --- | --- | --- | --- |
-| 50µΩ | 1 | 819.2A | 1.5625mA |
-| 81µΩ | 1 | 505.6A | 0.9645mA |
-| 82µΩ | 0 | 1,998.0A | 3.8110mA |
-| 125µΩ (rpn2: 4 x 500µΩ) | 0 | 1,310.7A | 2.5mA |
-| 200µΩ (MATEK) | 0 | 819.2A | 1.5625mA |
-| 500µΩ | 0 | 327.68A | 0.625mA |
-| 10,000µΩ | 0 | 16.384A | 0.03125mA |
-
-On 125µΩ, 499A, 500A and 501A read unclipped within one 2.5mA step
-(`test_node_pwr_sens`); at ADCRANGE 1 the same shunt clips at 327.68A.
-INFO names the range with the shunt (20 bytes, protocol 1). The
-windows carry µA the node scaled; the panel converts CHARGE and ENERGY and
-sets the clip bound with INFO's range. A panel built before the rule reads
-both ranges right and shows NODE INA228 without the full scale. A node
-built before it sends ADCRANGE 1: this panel reads it to 327.68A on 125µΩ,
-past that the full scale marked clipped.
+**The range.** NODE RANGE, AUTO by default, picks ADCRANGE 1 (±40.96mV)
+or 0 (±163.84mV): AUTO takes 0 where 1 cannot reach 500A, from 82µΩ up;
+FINE and COARSE fix it. The rules, the full scales and how older nodes
+and panels read it are in [Nodes-setup](Nodes-setup.md#the-ina228-range).
 
 | Every | Read | Into |
 | --- | --- | --- |

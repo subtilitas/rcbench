@@ -199,7 +199,12 @@ history is in git.
   1.5625mA (204.8A in steps of 0.39mA before). INFO names the range; a
   panel of either build reads both, and this panel reads a node built
   before at ADCRANGE 1. Node INA228 on the panel shows the full scale,
-  `0x40, 125uΩ 1310A` ([Nodes](docs/Nodes.md#the-ina228)).
+  `0x40, 125uΩ 1310A`. NODE RANGE on the POWER NODE entry overrides the
+  rule per node: AUTO (default), FINE (ADCRANGE 1: the MATEK at 204.8A in
+  0.39mA steps) or COARSE (ADCRANGE 0 from 82µΩ). The node keeps it
+  (RCNODE_OP_RANGE 0x0B, CONFIG flag bits 1-3); a node built before shows
+  `OLD FIRMWARE` and gets no write
+  ([Nodes-setup](docs/Nodes-setup.md#the-ina228-range)).
 - LOGS' plot shows the cursor's line in the label row under the plot,
   right-aligned, in place of the footer; x labels that would touch it are
   left out. The count of unreadable cells stands right-aligned on the
