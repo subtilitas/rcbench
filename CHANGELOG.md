@@ -24,6 +24,12 @@ history is in git.
   8 temperature tiles (`--`); the run's Wh and Ah. 10 frames a second;
   the 2s hold resets the run. LIGHT is stored and has no effect yet
   ([The display node's screen](docs/Nodes-setup.md#the-graph-screen)).
+- The display node reads 8 TMP1075 temperature sensors at 0x48 to 0x4F
+  (`shared/sense/tmp1075.c`), one every 62.15ms, and shows them on the
+  graph screen's tiles in whole degrees on a colour from blue at 24C to
+  red at 70C, with MAX the hottest; a sensor lost for 3 reads shows `--`.
+  The tile order follows the mock-up until the rpn2 schematic is read.
+  I2C SCAN marks TMP1075s by their DIEID 7500h.
 
 - LOGS' plot has the keys `-`, `+`, FIT and A|B between `<`, `>` and
   MORE. `+` halves and `-` doubles the window around the cursor, down to

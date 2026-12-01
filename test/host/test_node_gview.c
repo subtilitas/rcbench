@@ -254,6 +254,68 @@ TEST_CASE(no_values_show_dashes_and_no_run_shows_zero_totals)
     CHECK_STR_EQ(v.cells, "");
 }
 
+TEST_CASE(tiles_take_the_mockups_colour_stops_and_write_whole_degrees)
+{
+    CHECK_EQ(ngv_heat(-40000), GFX_RGB(40, 110, 220));
+    CHECK_EQ(ngv_heat(24000), GFX_RGB(40, 110, 220));
+    CHECK_EQ(ngv_heat(35000), GFX_RGB(25, 200, 120));
+    CHECK_EQ(ngv_heat(50000), GFX_RGB(255, 200, 61));
+    CHECK_EQ(ngv_heat(70000), GFX_RGB(255, 45, 85));
+    CHECK_EQ(ngv_heat(150000), GFX_RGB(255, 45, 85));
+    /* Halfway from 50C to 70C: (255, 122, 73), truncated. */
+    CHECK_EQ(ngv_heat(60000), GFX_RGB(255, 122, 73));
+    char b[12];
+    CHECK_EQ(ngv_fmt_temp(24499, b, sizeof b), 3u);
+    CHECK_STR_EQ(b, "24C");
+    (void)ngv_fmt_temp(24500, b, sizeof b);
+    CHECK_STR_EQ(b, "25C");
+    (void)ngv_fmt_temp(-499, b, sizeof b);
+    CHECK_STR_EQ(b, "0C");
+    (void)ngv_fmt_temp(-500, b, sizeof b);
+    CHECK_STR_EQ(b, "-1C");
+    (void)ngv_fmt_temp(127938, b, sizeof b);
+    CHECK_STR_EQ(b, "128C");
+    (void)ngv_fmt_temp(-128000, b, sizeof b);
+    CHECK_STR_EQ(b, "-128C");
+    CHECK_EQ(ngv_fmt_temp(0, b, 7u), 0u);
+    /* Each reading fits its tile at the face it gets. */
+    static const char *const t[] = { "24C", "-9C", "99C", "-40C", "128C",
+                                     "-128C", "--" };
+    for (size_t k = 0; k < sizeof t / sizeof t[0]; ++k) {
+        CHECK(gfx_text_width(ngv_tile_font(t[k]), t[k], 1) <= NGV_TILE_W - 4);
+    }
+    CHECK(ngv_tile_font("24C") == &gfx_font_10x20);
+    CHECK(ngv_tile_font("128C") == &gfx_font_8x16);
+    CHECK(ngv_tile_font("-128C") == &gfx_font_6x12);
+}
+
+TEST_CASE(a_reading_draws_its_tile_on_its_colour_and_max_the_hottest)
+{
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, s_fb, 320, 240, 0);
+    replay(1000);
+    s_m.temp[4].ok = true;
+    s_m.temp[4].mdeg = 50000;
+    s_m.temp[5].ok = true;
+    s_m.temp[5].mdeg = 24000;
+    ngv_view_t v;
+    ngv_view_init(&v);
+    (void)ngv_render(&v, &c, &s_m);
+    CHECK_STR_EQ(v.tile[4], "50C");
+    CHECK_STR_EQ(v.tile[0], "--");
+    CHECK_STR_EQ(v.tot[2], "MAX 50C");
+    CHECK_EQ(gfx_pixel_get(&c, NGV_TILE_X + 4 * NGV_TILE_P + 1, NGV_TILE_Y + 1),
+             GFX_RGB(255, 200, 61));
+    /* A colour that moves within the degree redraws the tiles alone. */
+    s_m.temp[4].mdeg = 50400;
+    CHECK_EQ(ngv_render(&v, &c, &s_m), 1);
+    CHECK_STR_EQ(v.tile[4], "50C");
+    /* A sensor lost: "--", MAX the next. */
+    s_m.temp[4].ok = false;
+    CHECK_EQ(ngv_render(&v, &c, &s_m), 2);
+    CHECK_STR_EQ(v.tot[2], "MAX 24C");
+}
+
 int main(void)
 {
     RUN(cards_write_their_values_rounded_and_clamped);
@@ -264,5 +326,7 @@ int main(void)
     RUN(a_render_draws_all_once_then_nothing_for_the_same_model);
     RUN(a_changed_value_draws_its_card_only);
     RUN(no_values_show_dashes_and_no_run_shows_zero_totals);
+    RUN(tiles_take_the_mockups_colour_stops_and_write_whole_degrees);
+    RUN(a_reading_draws_its_tile_on_its_colour_and_max_the_hottest);
     return test_summary("node_gview");
 }

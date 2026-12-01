@@ -10,8 +10,9 @@
  *
  * Scenes: values, no-sensor, hold (node_view.c); splash, setup-list,
  * setup-name, setup-scan, setup-addr, setup-shunt, setup-page2,
- * setup-light (node_setup_view.c); graph-idle, graph-run, graph-peak
- * (node_gview.c, the F5B replay of f5b_replay.c on a 125µΩ shunt).
+ * setup-light (node_setup_view.c); graph-idle, graph-run, graph-peak,
+ * graph-temps (node_gview.c, the F5B replay of f5b_replay.c on a 125µΩ
+ * shunt).
  * English is the node without a link; German is the node linked to a
  * panel set to German, or on the splash and SETUP the last panel's
  * language.
@@ -70,12 +71,13 @@ static void run_values(nv_model_t *m)
 
 /**
  * @brief A scan of the display board's bus: the codec at 0x18, the touch
- *        controller at 0x38, INA228s at 0x40 and 0x45, an ADS1115 at 0x48.
+ *        controller at 0x38, INA228s at 0x40 and 0x45, TMP1075s at 0x48
+ *        and 0x49.
  * @param r Receives it.
  */
 static void bus_scan(nscan_t *r)
 {
-    static const uint8_t k_addr[] = { 0x18u, 0x38u, 0x40u, 0x45u, 0x48u };
+    static const uint8_t k_addr[] = { 0x18u, 0x38u, 0x40u, 0x45u, 0x48u, 0x49u };
     memset(r, 0, sizeof *r);
     r->done = true;
     for (size_t i = 0; i < sizeof k_addr; ++i) {
@@ -85,6 +87,8 @@ static void bus_scan(nscan_t *r)
     r->ina228[0x40 >> 3] = (uint8_t)((1u << (0x40 & 7u)) | (1u << (0x45 & 7u)));
     r->n = (uint8_t)sizeof k_addr;
     r->n_ina228 = 2u;
+    r->tmp1075[0x48 >> 3] = (uint8_t)((1u << (0x48 & 7u)) | (1u << (0x49 & 7u)));
+    r->n_tmp1075 = 2u;
 }
 
 /**
@@ -174,7 +178,7 @@ static int graph_scene(const char *scene, uint8_t lang, bool linked)
     int end_ms = 0;
     if (strcmp(scene, "graph-run") == 0) {
         end_ms = 600;
-    } else if (strcmp(scene, "graph-peak") == 0) {
+    } else if (strcmp(scene, "graph-peak") == 0 || strcmp(scene, "graph-temps") == 0) {
         end_ms = 1500;
     } else if (strcmp(scene, "graph-idle") != 0) {
         return 1;
@@ -211,6 +215,15 @@ static int graph_scene(const char *scene, uint8_t lang, bool linked)
     s_gm.linked = linked;
     nv_stats_frame(&st, &s_gm.f);
     ngv_fill(&s_gm, &s_graph, &cal);
+    if (strcmp(scene, "graph-temps") == 0) {
+        /* Readings across the tiles' colour stops, one sensor lost. */
+        static const int32_t k_mdeg[NGV_TILES] = { 24000, 25500, 31000, 36000,
+                                                   48000, 62000, 0, 71000 };
+        for (int i = 0; i < NGV_TILES; ++i) {
+            s_gm.temp[i].ok = i != 6;
+            s_gm.temp[i].mdeg = k_mdeg[i];
+        }
+    }
     gfx_canvas_t c;
     ngv_view_t view;
     gfx_canvas_init(&c, s_fb, NV_W, NV_H, 0);

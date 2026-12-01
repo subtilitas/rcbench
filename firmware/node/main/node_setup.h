@@ -273,6 +273,7 @@ typedef enum {
     NS_TX_OFF,       /**< "OFF": LIGHT off */
     NS_TX_POWER,     /**< "POWER": LIGHT follows the power */
     NS_TX_TEMP,      /**< "TEMPERATURE": LIGHT follows the temperature */
+    NS_TX_LEGEND_TMP,/**< "TMP1075" beside its colour */
     NS_TX_COUNT
 } ns_text_t;
 

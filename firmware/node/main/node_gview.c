@@ -6,6 +6,8 @@
  */
 #include "node_gview.h"
 
+#include "node_temp.h"
+
 #include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
@@ -31,9 +33,16 @@ static const gfx_color_t k_q_color[NV_Q_N] = { C_VOLT, C_AMP, C_WATT };
 static const char *const k_unit[NV_Q_N] = { "V", "A", "W" };
 /** @} */
 
-/** @brief The tiles' names, left to right. */
-static const char *const k_tile[NGV_TILES] = {
-    "IN+", "IN-", "OUT+", "OUT-", "SHUNT", "FET", "BAND", "BUCK",
+/** @brief The tiles' colour stops: blue 24C, green 35C, yellow 50C, red
+ *  70C, as the rpn mock-up colours them. */
+static const struct {
+    int32_t mdeg;      /**< the stop, m°C */
+    uint8_t r, g, b;   /**< its colour */
+} k_heat[4] = {
+    { 24000,  40, 110, 220 },
+    { 35000,  25, 200, 120 },
+    { 50000, 255, 200,  61 },
+    { 70000, 255,  45,  85 },
 };
 
 /**
@@ -115,6 +124,46 @@ size_t ngv_fmt_ah(int64_t mah, char *buf, size_t n)
     const int len = snprintf(buf, n, "%s%d.%03dAh", c < 0 ? "-" : "",
                              (int)(a / 1000), (int)(a % 1000));
     return len > 0 && (size_t)len < n ? (size_t)len : 0u;
+}
+
+gfx_color_t ngv_heat(int32_t mdeg)
+{
+    if (mdeg <= k_heat[0].mdeg) {
+        return GFX_RGB(k_heat[0].r, k_heat[0].g, k_heat[0].b);
+    }
+    for (int k = 1; k < 4; ++k) {
+        if (mdeg <= k_heat[k].mdeg) {
+            const int64_t span = k_heat[k].mdeg - k_heat[k - 1].mdeg;
+            const int64_t u = mdeg - k_heat[k - 1].mdeg;
+            /* Truncated, as the mock-up's int(). */
+            const int r = (int)(k_heat[k - 1].r + (k_heat[k].r - k_heat[k - 1].r) * u / span);
+            const int g = (int)(k_heat[k - 1].g + (k_heat[k].g - k_heat[k - 1].g) * u / span);
+            const int b = (int)(k_heat[k - 1].b + (k_heat[k].b - k_heat[k - 1].b) * u / span);
+            return GFX_RGB(r, g, b);
+        }
+    }
+    return GFX_RGB(k_heat[3].r, k_heat[3].g, k_heat[3].b);
+}
+
+size_t ngv_fmt_temp(int32_t mdeg, char *buf, size_t n)
+{
+    if (buf == NULL || n < 8u) {
+        return 0u;
+    }
+    const int c = (int)clamp64(div_round(mdeg, 1000), -999, 999);
+    const int len = snprintf(buf, n, "%dC", c);
+    return len > 0 && (size_t)len < n ? (size_t)len : 0u;
+}
+
+const gfx_font_t *ngv_tile_font(const char *t)
+{
+    if (gfx_text_width(&gfx_font_10x20, t, 1) <= NGV_TILE_W - 4) {
+        return &gfx_font_10x20;
+    }
+    if (gfx_text_width(&gfx_font_8x16, t, 1) <= NGV_TILE_W - 4) {
+        return &gfx_font_8x16;
+    }
+    return &gfx_font_6x12;
 }
 
 const char *ngv_title(const ngv_model_t *m)
@@ -388,16 +437,25 @@ static void draw_graph(gfx_canvas_t *c, const ngv_model_t *m)
 /* -------------------------------------------------- tiles and totals */
 
 /**
- * @brief A temperature tile without a reading: its name and "--".
- * @param c The canvas.  @param k The tile.  @param t Its text.
+ * @brief A temperature tile: its name and its reading on its heat colour,
+ *        or "--" on the card colour without one.
+ * @param c The canvas.  @param k The tile.  @param tp Its reading.
+ * @param t Its text.
  */
-static void draw_tile(gfx_canvas_t *c, int k, const char *t)
+static void draw_tile(gfx_canvas_t *c, int k, const ngv_temp_t *tp,
+                      const char *t)
 {
     const int x = NGV_TILE_X + k * NGV_TILE_P;
-    gfx_fill_rect(c, x, NGV_TILE_Y, NGV_TILE_W, NGV_TILE_H, C_CARD);
-    gfx_draw_rect(c, x, NGV_TILE_Y, NGV_TILE_W, NGV_TILE_H, C_EDGE);
-    (void)gfx_text(c, x + 3, NGV_TILE_Y + 2, k_tile[k], &gfx_font_6x12, C_DIM, 1);
-    (void)gfx_text(c, x + 3, NGV_TILE_Y + 13, t, &gfx_font_10x20 , C_DIM, 1);
+    if (tp->ok) {
+        gfx_fill_rect(c, x, NGV_TILE_Y, NGV_TILE_W, NGV_TILE_H, ngv_heat(tp->mdeg));
+    } else {
+        gfx_fill_rect(c, x, NGV_TILE_Y, NGV_TILE_W, NGV_TILE_H, C_CARD);
+        gfx_draw_rect(c, x, NGV_TILE_Y, NGV_TILE_W, NGV_TILE_H, C_EDGE);
+    }
+    const gfx_color_t ink = tp->ok ? C_BG : C_DIM;
+    (void)gfx_text(c, x + 3, NGV_TILE_Y + 2, nt_name(k), &gfx_font_6x12, ink, 1);
+    const gfx_font_t *f = ngv_tile_font(t);
+    (void)gfx_text(c, x + 3, NGV_TILE_Y + 13 + (20 - f->height) / 2, t, f, ink, 1);
 }
 
 /**
@@ -495,9 +553,26 @@ int ngv_render(ngv_view_t *v, gfx_canvas_t *c, const ngv_model_t *m)
         ++parts;
     }
     bool tiles = false;
+    bool have_max = false;
+    int32_t max = 0;
     for (int k = 0; k < NGV_TILES; ++k) {
-        if (changed(v->tile[k], sizeof v->tile[k], "--") || all) {
-            draw_tile(c, k, "--");
+        const ngv_temp_t *tp = &m->temp[k];
+        if (tp->ok) {
+            (void)ngv_fmt_temp(tp->mdeg, t, sizeof t);
+            if (!have_max || tp->mdeg > max) {
+                max = tp->mdeg;
+                have_max = true;
+            }
+        } else {
+            (void)snprintf(t, sizeof t, "--");
+        }
+        /* The heat colour moves within a whole degree: the tile's memory
+         * holds its face too. */
+        const gfx_color_t face = tp->ok ? ngv_heat(tp->mdeg) : C_CARD;
+        const bool new_face = face != v->tile_face[k];
+        v->tile_face[k] = face;
+        if (changed(v->tile[k], sizeof v->tile[k], t) || new_face || all) {
+            draw_tile(c, k, tp, t);
             tiles = true;
         }
     }
@@ -505,7 +580,13 @@ int ngv_render(ngv_view_t *v, gfx_canvas_t *c, const ngv_model_t *m)
     char tot[3][16];
     (void)ngv_fmt_wh(m->totals ? m->mwh : 0, tot[0], sizeof tot[0]);
     (void)ngv_fmt_ah(m->totals ? m->mah : 0, tot[1], sizeof tot[1]);
-    (void)snprintf(tot[2], sizeof tot[2], "MAX --");
+    char mx[12];
+    if (have_max) {
+        (void)ngv_fmt_temp(max, mx, sizeof mx);
+    } else {
+        (void)snprintf(mx, sizeof mx, "--");
+    }
+    (void)snprintf(tot[2], sizeof tot[2], "MAX %s", mx);
     bool tot_ch = all;
     for (int k = 0; k < 3; ++k) {
         tot_ch = changed(v->tot[k], sizeof v->tot[k], tot[k]) || tot_ch;

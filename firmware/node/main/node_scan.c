@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "ina228.h"
+#include "tmp1075.h"
 
 /**
  * @brief Set an address's bit.
@@ -62,6 +63,18 @@ static bool is_ina228(const nscan_io_t *io, uint8_t a)
            && ina228_identity_ok(maker, device);
 }
 
+/**
+ * @brief The TMP1075 check: DIEID 7500h.
+ * @param io The bus.  @param a The address.
+ * @return true for a TMP1075.
+ */
+static bool is_tmp1075(const nscan_io_t *io, uint8_t a)
+{
+    uint16_t id = 0u;
+    return io->xfer != NULL && read16(io, a, TMP1075_DIEID, &id)
+           && tmp1075_id_ok(id);
+}
+
 void nscan_run(const nscan_io_t *io, nscan_t *out)
 {
     if (out == NULL) {
@@ -81,6 +94,10 @@ void nscan_run(const nscan_io_t *io, nscan_t *out)
         if (a >= INA228_ADDR_MIN && a <= INA228_ADDR_MAX && is_ina228(io, a)) {
             set_bit(out->ina228, a);
             ++out->n_ina228;
+        } else if (a >= TMP1075_ADDR_MIN && a <= TMP1075_ADDR_MAX
+                   && is_tmp1075(io, a)) {
+            set_bit(out->tmp1075, a);
+            ++out->n_tmp1075;
         }
     }
 }
@@ -93,6 +110,11 @@ bool nscan_answered(const nscan_t *r, uint8_t addr)
 bool nscan_is_ina228(const nscan_t *r, uint8_t addr)
 {
     return r != NULL && get_bit(r->ina228, addr);
+}
+
+bool nscan_is_tmp1075(const nscan_t *r, uint8_t addr)
+{
+    return r != NULL && get_bit(r->tmp1075, addr);
 }
 
 uint8_t nscan_at(const nscan_t *r, unsigned i, bool only_ina228)

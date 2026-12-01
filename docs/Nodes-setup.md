@@ -13,6 +13,8 @@ wiring and packets are on [The sensor nodes](Nodes.md).
 | the meter: values, highest and lowest, touch, formats, drawing, under the host suite | `firmware/node/main/node_view.c` |
 | the graph screen's model: windows, columns, axes, PEAK, run clock, Wh and Ah, under the host suite | `firmware/node/main/node_graph.c` |
 | the graph screen's layout, texts and drawing, under the host suite | `firmware/node/main/node_gview.c` |
+| the 8 TMP1075s: tile order, reads, lost sensors, under the host suite | `firmware/node/main/node_temp.c` |
+| the TMP1075 codec, under the host suite | `shared/sense/tmp1075.c` |
 | the splash and SETUP: screens, taps, timers, edits, under the host suite | `firmware/node/main/node_setup.c` |
 | their drawing, under the host suite | `firmware/node/main/node_setup_view.c` |
 | the I2C (Inter-Integrated Circuit) SCAN, under the host suite | `firmware/node/main/node_scan.c` |
@@ -97,9 +99,10 @@ of 0x40 to 0x4F does it send data: a write of 1 byte, the register pointer
 3Eh (MANUFACTURER_ID), then a repeated START and a read of 2 bytes; from a
 part that answers 5449h, the same with 3Fh (DEVICE_ID). An INA228 answers
 die 228h (`ina228_identity_ok()`, the power node's own search, which does
-the same). The pointer selects the register to read; no register is ever
-written. Each answer shows
-as a chip; an INA228's text is green. 0x00 to 0x07 and 0x78 to 0x7F are
+the same). At an answering address of 0x40 to 0x5F without an INA228 it
+reads DIEID (0Fh) the same way: a TMP1075 answers 7500h. The pointer
+selects the register to read; no register is ever written. Each answer
+shows as a chip; an INA228's text is green, a TMP1075's yellow. 0x00 to 0x07 and 0x78 to 0x7F are
 I2C's reserved addresses and are not asked. With more than 30 answers, 29
 show and the 30th cell reads `+N`. AGAIN scans once more; BACK returns to the rows.
 
@@ -226,8 +229,8 @@ cut.
 | top bar | 0, 0, 320, 20 | the node's NAME, else `RPN`; the LIGHT chip's place (empty); the run clock `mm:ss.s`; the link mark, a filled green dot while a panel is linked, a ring without; the pack's cells, `10S`, after the first run |
 | value cards | 4, 26, 116, 152 | voltage, current and power: the means of the windows of the last 100ms |
 | graph | 126, 26, 190, 152 | current filled and as a line (yellow), power (pink), voltage (blue), gridlines, the PEAK |
-| temperature tiles | 4, 184, 312, 28 | IN+, IN-, OUT+, OUT-, SHUNT, FET, BAND, BUCK: `--` (the TMP1075 readings are not read) |
-| totals | 0, 216, 320, 24 | the run's Wh and Ah; `MAX --` |
+| temperature tiles | 4, 184, 312, 28 | IN+, IN-, OUT+, OUT-, SHUNT, FET, BAND, BUCK: each TMP1075's reading in whole degrees (`24C`) on its colour; `--` without one |
+| totals | 0, 216, 320, 24 | the run's Wh and Ah; MAX, the hottest reading (`MAX 71C`), `MAX --` without one |
 
 | Value | Shown | Range |
 | --- | --- | --- |
@@ -258,6 +261,39 @@ counting until the hold; a later motor run does not restart it. Wh and Ah
 are the INA228's ENERGY and CHARGE since the run's start, read every 500ms;
 before the first run both read 0. The cells are the rest voltage at the
 run's start over 4.2V, rounded up (decision D13).
+
+**Temperatures.** rpn carries 8 TMP1075 sensors at 0x48 to 0x4F on the
+INA228's bus. The sampler reads one every 55th tick of 1130µs (62.15ms),
+so each every 497.2ms: DIEID (7500h) once, then TEMP, 2 bytes, 113µs at
+400kHz. Nothing is written; each part keeps its power-on configuration,
+continuous conversion every 27.5ms (TI SBOS854F). A reading holds through
+2 failed reads; the 3rd in a row (1.5s) shows `--` and asks DIEID again.
+A part that answers another DIEID is not read. The tiles take these
+addresses:
+
+![The graph screen with 7 readings and one lost](img/node-graph-temps.png)
+
+| Tile | Address | Place on rpn2 |
+| --- | --- | --- |
+| IN+ | 0x48 | unknown |
+| IN- | 0x49 | unknown |
+| OUT+ | 0x4A | unknown |
+| OUT- | 0x4B | unknown |
+| SHUNT | 0x4C | unknown |
+| FET | 0x4D | unknown |
+| BAND | 0x4E | unknown |
+| BUCK | 0x4F | unknown |
+
+| Colour | Temperature |
+| --- | --- |
+| blue (40, 110, 220) | 24C and below |
+| green (25, 200, 120) | 35C |
+| yellow (255, 200, 61) | 50C |
+| red (255, 45, 85) | 70C and above |
+
+Between two stops the colour is linear. The power node's INA228 search
+also asks 0x48 to 0x4F; it takes only MANUFACTURER_ID 5449h with die 228h,
+so it never binds a TMP1075 and writes none.
 
 **Touch.** A hold of 2s anywhere resets the run: PEAK, clock, Wh, Ah, the
 current axis, and the cards' highest and lowest. A bar under the top bar
@@ -389,8 +425,10 @@ whenever INFO names another shunt: it overwrites a node-side change.
 ## Current limitations
 
 - LIGHT is stored and has no effect: the firmware has no strip driver.
-- The graph screen's temperature tiles and MAX show `--`: the firmware
-  reads no TMP1075.
+- The tile order follows the mock-up, not the rpn2 schematic (decision
+  D9), which is not read: which place each address measures is unknown.
+- A TMP1075 that resets reads 0C until its first conversion ends, 27.5ms
+  later; a read in that time shows 0C for up to 497.2ms.
 - The graph screen on the ES3C28P is not measured on a board: the time to
   draw and send a frame at 10 frames a second, and the `disp` task's stack
   with the graph's drawing.

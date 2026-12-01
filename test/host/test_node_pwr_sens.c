@@ -488,6 +488,64 @@ TEST_CASE(a_fixed_address_without_an_ina228_is_absent_and_back_to_auto_finds)
     CHECK_EQ(psens_state(&s), SENSE_PART_UNPROBED);
 }
 
+/**
+ * rpn2's bus: 8 TMP1075s at 0x48 to 0x4F, each answering a register it
+ * does not have with @p any (what a TMP1075 answers there is not given).
+ */
+static void tmp1075_bus(fake_part_t *tmp[8], uint16_t any)
+{
+    display_bus();
+    for (uint8_t k = 0u; k < 8u; ++k) {
+        tmp[k] = fake_add(&fb, FAKE_TMP1075, (uint8_t)(0x48u + k), 0.0);
+        tmp[k]->any = any;
+        tmp[k]->reg[TMP1075_TEMP] = 0x1900u;   /* 25C */
+    }
+}
+
+TEST_CASE(tmp1075s_at_0x48_to_0x4f_never_bind_and_are_never_written)
+{
+    /* Whatever a TMP1075 answers at 3Eh and 3Fh, even TI's maker ID, its
+     * die is no INA228's: AUTO ends absent or wrong ID. */
+    static const uint16_t k_any[] = { 0x0000u, 0xFFFFu, 0x7500u, 0x5449u,
+                                      0x2281u };
+    for (size_t i = 0; i < sizeof k_any / sizeof k_any[0]; ++i) {
+        fake_part_t *tmp[8];
+        tmp1075_bus(tmp, k_any[i]);
+        psens_init(&s, &bus, RCNODE_SHUNT_DEF_UOHM);
+        uint32_t now = 0u;
+        CHECK_EQ(step_online(&now, 40u), 41u);
+        CHECK_EQ(psens_addr(&s), 0u);
+        CHECK(psens_state(&s) == SENSE_PART_ABSENT
+              || psens_state(&s) == SENSE_PART_WRONG_ID);
+        for (int k = 0; k < 8; ++k) {
+            CHECK_EQ(writes_to(tmp[k]), 0u);
+        }
+    }
+}
+
+TEST_CASE(an_ina228_beside_the_tmp1075s_is_found_at_0x40_and_at_0x47)
+{
+    fake_part_t *tmp[8];
+    tmp1075_bus(tmp, 0x5449u);
+    (void)fake_add(&fb, FAKE_INA228, 0x40u, 125e-6);
+    psens_init(&s, &bus, 125u);
+    uint32_t now = 0u;
+    CHECK_EQ(step_online(&now, 40u), 2u);
+    CHECK_EQ(psens_addr(&s), 0x40u);
+    for (int k = 0; k < 8; ++k) {
+        CHECK_EQ(touched(tmp[k]), 0u);
+    }
+    tmp1075_bus(tmp, 0x5449u);
+    (void)fake_add(&fb, FAKE_INA228, 0x47u, 125e-6);
+    psens_init(&s, &bus, 125u);
+    now = 0u;
+    CHECK_EQ(step_online(&now, 40u), 9u);
+    CHECK_EQ(psens_addr(&s), 0x47u);
+    for (int k = 0; k < 8; ++k) {
+        CHECK_EQ(touched(tmp[k]), 0u);
+    }
+}
+
 int main(void)
 {
     RUN(an_ina228_at_0x40_is_found_at_the_first_address_and_probed_next);
@@ -505,5 +563,7 @@ int main(void)
     RUN(sleep_writes_shutdown_only_to_an_ina228);
     RUN(a_fixed_address_asks_that_address_alone);
     RUN(a_fixed_address_without_an_ina228_is_absent_and_back_to_auto_finds);
+    RUN(tmp1075s_at_0x48_to_0x4f_never_bind_and_are_never_written);
+    RUN(an_ina228_beside_the_tmp1075s_is_found_at_0x40_and_at_0x47);
     return test_summary("node_pwr_sens");
 }

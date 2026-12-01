@@ -1568,7 +1568,15 @@ The graph screen (SETUP page 2, SCREEN GRAPH; `node_gview.c`,
 space, every text in its box, a render that draws nothing twice and a
 change that draws its own part; `test_node_setup`: page 2's rows, choice
 lists, SAVE, BACK and the 60s end; `test_node_store`: SCREEN and LIGHT,
-their defaults and out-of-range bytes; 5 screenshots per language). Its
+their defaults and out-of-range bytes; 6 screenshots per language). The
+TMP1075s (`tmp1075.c`, `test_tmp1075`: the codes of the datasheet's
+Table 7-1 from 127.9375C to -128C, DIEID 7500h only, no write, no read on
+a stuck bus; `node_temp.c`, `test_node_temp`: the tile order, DIEID before
+TEMP, a reading kept through 2 failed reads and lost at the 3rd, found
+again; `test_node_pwr_sens`: TMP1075s at 0x48 to 0x4F answering any
+register with 5 values never bind the INA228 search and are never
+written, an INA228 at 0x40 or 0x47 beside them found; `test_node_scan`:
+TMP1075s marked by DIEID in 0x40 to 0x5F). Its
 model (`node_graph.c`, `test_node_graph`): the F5B replay with its PEAK of 195.7A at 0.402s
 in the column of the highest fill and -24.9A at the cut on the axis; the
 ring at 249 to 600 windows; gaps for a window without a sample or a
@@ -2100,7 +2108,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 741 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 743 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2229,7 +2237,7 @@ The host suite is 741 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
 `test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_graph`, `test_node_gview`,
+`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_tmp1075`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
@@ -2776,7 +2784,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1250 committed screenshots to the current render, 625 in English and the same 625 in German, and `render_ui.py --fit` fails on a string that
+1252 committed screenshots to the current render, 626 in English and the same 626 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.
