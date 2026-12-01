@@ -24,6 +24,11 @@ Tables read, each with its source and use:
 - `log_csv_delimiters` (log_reader.c): the delimiters, in scoring order;
 - `LOG_KIND_*` (shared/text/include/ui_text.def): the kind of a run in
   words, English and German;
+- `LOG_MARK_*`, `LOG_TAB_SEARCH`, `LOG_TAB_STEPS`, `LOG_SWEEP_PERIOD`
+  (ui_text.def): the XY graph's marker words, RUDDER AUTO's tabs and a
+  SERVO run's sweep period;
+- `k_base` (shared/ui/ui_theme.c): the 4 colours a comparison gives its
+  files, UI_C_TEXT, UI_C_VOLT, UI_C_POWER and UI_C_CURR, in both themes;
 
 and the ceilings of log_csv.h, log_numbers.h and log_name.h, and the gap
 rule of shared/ui/log_graph_int.h.  Strings are written as byte strings:
@@ -402,6 +407,8 @@ def emit() -> str:
     lines.append("];")
     lines.append("")
     lines.extend(kinds())
+    lines.extend(texts())
+    lines.extend(file_colors())
     return "\n".join(lines) + "\n"
 
 
@@ -428,6 +435,94 @@ def kinds() -> list[str]:
             raise TableError(f"no LOG_KIND_{kind} in ui_text.def")
         en, de = found[kind]
         out.append(f"  {kind}: [{ts_str(en)}, {ts_str(de)}],")
+    out.append("};")
+    return out
+
+
+def ui_texts() -> dict[str, tuple[str, str]]:
+    """Reads every text of ui_text.def.
+
+    Returns:
+        Each text's id and its English and German string.
+    """
+    src = (ROOT / "shared" / "text" / "include" / "ui_text.def").read_text(
+        encoding="utf-8")
+    return dict((m.group(1), (unescape(m.group(2)), unescape(m.group(3))))
+                for m in re.finditer(r'UI_TEXT\((\w+),\s*\d+,\s*'
+                                     r'"((?:[^"\\]|\\.)*)",\s*'
+                                     r'"((?:[^"\\]|\\.)*)"\)', src))
+
+
+# The graph's texts the viewer shows: its key, the ui_text.def id.
+GRAPH_TEXTS = (
+    ("CENTER", "LOG_MARK_CENTER"),
+    ("BOUND", "LOG_MARK_BOUND"),
+    ("END", "LOG_MARK_END"),
+    ("LAST", "LOG_MARK_LAST"),
+    ("FREE", "LOG_MARK_FREE"),
+    ("THRESHOLD", "LOG_MARK_THRESHOLD"),
+    ("SEARCH", "LOG_TAB_SEARCH"),
+    ("STEPS", "LOG_TAB_STEPS"),
+    ("PERIOD", "LOG_SWEEP_PERIOD"),
+)
+
+
+def texts() -> list[str]:
+    """Reads the XY graph's marker words and RUDDER AUTO's tab names.
+
+    Returns:
+        TypeScript lines of the GRAPH_TEXT table.
+
+    Raises:
+        TableError: A text is missing from ui_text.def.
+    """
+    found = ui_texts()
+    out = ["", "/** The XY graph's marker words and tabs, [English, German] "
+           "(ui_text.def). */",
+           "export const GRAPH_TEXT: Readonly<Record<string, readonly "
+           "[string, string]>> = {"]
+    for key, ident in GRAPH_TEXTS:
+        if ident not in found:
+            raise TableError(f"no {ident} in ui_text.def")
+        en, de = found[ident]
+        out.append(f"  {key}: [{ts_str(en)}, {ts_str(de)}],")
+    out.append("};")
+    return out
+
+
+# A comparison's file colours in file order (log_compare_int.h).
+FILE_COLOR_IDS = ("UI_C_TEXT", "UI_C_VOLT", "UI_C_POWER", "UI_C_CURR")
+
+
+def file_colors() -> list[str]:
+    """Reads the 4 file colours of a comparison from the panel's themes.
+
+    Returns:
+        TypeScript lines of FILE_COLORS, dark and light, as #rrggbb.
+
+    Raises:
+        TableError: A theme or a colour is missing from ui_theme.c.
+    """
+    src = (ROOT / "shared" / "ui" / "ui_theme.c").read_text(encoding="utf-8")
+    out = ["", "/** A comparison's file colours, files 1 to 4, per theme "
+           "(ui_theme.c). */",
+           "export const FILE_COLORS: Readonly<Record<'dark' | 'light', "
+           "readonly string[]>> = {"]
+    for theme in ("DARK", "LIGHT"):
+        m = re.search(rf"\[UI_THEME_{theme}\]\s*=\s*\{{(.*?)\n    \}}",
+                      src, re.S)
+        if m is None:
+            raise TableError(f"no UI_THEME_{theme} in ui_theme.c")
+        rgb = dict((c.group(1), tuple(int(v) for v in c.group(2, 3, 4)))
+                   for c in re.finditer(r"\[(UI_C_\w+)\]\s*=\s*\{\s*(\d+),"
+                                        r"\s*(\d+),\s*(\d+)\s*\}",
+                                        m.group(1)))
+        cols = []
+        for ident in FILE_COLOR_IDS:
+            if ident not in rgb:
+                raise TableError(f"no {ident} in UI_THEME_{theme}")
+            cols.append("'#%02x%02x%02x'" % rgb[ident])
+        out.append(f"  {theme.lower()}: [{', '.join(cols)}],")
     out.append("};")
     return out
 

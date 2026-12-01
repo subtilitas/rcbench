@@ -2,7 +2,7 @@
 // browser; the buttons EN and DE switch it.  The kind of a run is the
 // panel's own text (KIND_TEXT, generated from ui_text.def).
 
-import { KIND_TEXT } from './gen/tables.ts';
+import { GRAPH_TEXT, KIND_TEXT } from './gen/tables.ts';
 import { shown } from './reader/bytes.ts';
 
 export type Lang = 'en' | 'de';
@@ -10,12 +10,52 @@ export type Lang = 'en' | 'de';
 const S = {
   title: ['rcbench log viewer', 'rcbench-Log-Viewer'],
   sub: [
-    'Plots a run file of the bench: MOTOR, SERVO, SUPPLY, AUTOMATIC TEST and any other CSV file.',
-    'Zeigt eine Lauf-Datei des Prüfstands als Grafik: MOTOR, SERVO, SUPPLY, AUTOMATISCHER TEST und jede andere CSV-Datei.',
+    'Plots a run file of the bench, or compares up to 4 of one kind: LIMIT RUN, RUDDER AUTO, AUTOMATIC TEST, SERVO, MOTOR, SUPPLY and any other CSV file.',
+    'Zeigt eine Lauf-Datei des Prüfstands als Grafik oder vergleicht bis zu 4 einer Art: LIMIT RUN, RUDDER AUTO, AUTOMATISCHER TEST, SERVO, MOTOR, SUPPLY und jede andere CSV-Datei.',
   ],
   langGroup: ['Language / Sprache', 'Language / Sprache'],
   open: ['OPEN FILE', 'DATEI ÖFFNEN'],
-  drop: ['or drop a .CSV file here', 'oder eine .CSV-Datei hier ablegen'],
+  drop: ['or drop up to 4 .CSV files here', 'oder bis zu 4 .CSV-Dateien hier ablegen'],
+  add: ['ADD FILE', 'DATEI DAZU'],
+  addHint: [
+    'ADD FILE and a drop with a file open compare: up to 4 files of one kind, file 1 the reference.',
+    'DATEI DAZU und Ablegen bei offener Datei vergleichen: bis zu 4 Dateien einer Art, Datei 1 die Referenz.',
+  ],
+  files: ['Files', 'Dateien'],
+  fileRef: ['FILE 1, REFERENCE', 'DATEI 1, REFERENZ'],
+  fileN: ['FILE {n}', 'DATEI {n}'],
+  toggle: ['Show or hide file {n}', 'Datei {n} zeigen oder ausblenden'],
+  remove: ['Remove file {n}', 'Datei {n} entfernen'],
+  hidden: ['HIDDEN', 'AUSGEBLENDET'],
+  unlike: ['UNLIKE 1:', 'ANDERS ALS 1:'],
+  unlikeMETER: ['METER', 'MESSGERÄT'],
+  unlikeANGLE: ['ANGLE SOURCE', 'WINKELQUELLE'],
+  unlikeVOLT: ['SET VOLTAGE', 'SOLLSPANNUNG'],
+  refuseFull: ['A comparison holds 4 files: {name} is not added.', 'Ein Vergleich fasst 4 Dateien: {name} kommt nicht dazu.'],
+  refuseKind: ['{name} holds another kind of run.', '{name} enthält eine andere Art von Lauf.'],
+  refuseOther: [
+    'Only run files of the bench compare: {name} is not added.',
+    'Nur Lauf-Dateien des Prüfstands lassen sich vergleichen: {name} kommt nicht dazu.',
+  ],
+  refuseRead: ['{name}: {why}', '{name}: {why}'],
+  refuseUnit: [
+    '{name} holds its pulse in {unit}, file 1 in {ref}: the two do not convert.',
+    '{name} hat seinen Puls in {unit}, Datei 1 in {ref}: die beiden lassen sich nicht umrechnen.',
+  ],
+  compareSummary: ['{name}   {files} FILES   {kind}', '{name}   {files} DATEIEN   {kind}'],
+  tabGraph: ['GRAPH', 'GRAFIK'],
+  tabTable: ['TABLE', 'TABELLE'],
+  xAxis: ['X AXIS', 'X-ACHSE'],
+  xTime: ['TIME', 'ZEIT'],
+  xPulse: ['PULSE', 'PULS'],
+  matched: ['MATCHED RANGE {lo}-{hi}', 'GEMEINSAMER BEREICH {lo}-{hi}'],
+  noMatched: ['NO RANGE ALL FILES COVER', 'KEIN BEREICH, DEN ALLE DATEIEN ABDECKEN'],
+  savePng: ['SAVE PNG', 'PNG SPEICHERN'],
+  figCap: ['Figures', 'Kennzahlen'],
+  figNote: [
+    'Column 1 is the reference; columns 2 to 4 hold the value and its difference to file 1. The table judges nothing.',
+    'Spalte 1 ist die Referenz; Spalten 2 bis 4 zeigen den Wert und seinen Unterschied zu Datei 1. Die Tabelle bewertet nichts.',
+  ],
   local: [
     'The file is read in this browser. The page uploads nothing.',
     'Die Datei wird in diesem Browser gelesen. Die Seite lädt nichts hoch.',
@@ -42,20 +82,22 @@ const S = {
     'Grafik des Laufs. Pfeiltasten bewegen den Cursor, + und - zoomen, 0 zeigt den ganzen Lauf.',
   ],
   help: [
-    'Point at or tap the graph for the cursor; drag to pan; the mouse wheel zooms around the pointer.',
-    'Auf die Grafik zeigen oder tippen setzt den Cursor; Ziehen verschiebt; das Mausrad zoomt um den Zeiger.',
+    'Point at or tap the graph for the cursor; drag to pan; the mouse wheel zooms around the pointer. A tap on a file switches it off and on.',
+    'Auf die Grafik zeigen oder tippen setzt den Cursor; Ziehen verschiebt; das Mausrad zoomt um den Zeiger. Ein Tippen auf eine Datei blendet sie aus und ein.',
   ],
   gap: ['ROWS MISSING', 'ZEILEN FEHLEN'],
   rowAxis: ['row', 'Zeile'],
   noneChosen: ['No column chosen.', 'Keine Spalte gewählt.'],
-  xyRows: [
-    'A {kind} file is drawn over its row number: one row a judged position.',
-    'Eine {kind}-Datei wird über ihrer Zeilennummer gezeichnet: eine Zeile je gemessener Position.',
-  ],
   truncated: ['The file holds more than {n} rows; the first {n} are shown.', 'Die Datei hat mehr als {n} Zeilen; die ersten {n} werden gezeigt.'],
   cutRow: [
     'The file ends inside a row: that last row is left out.',
     'Die Datei endet mitten in einer Zeile: diese letzte Zeile fehlt.',
+  ],
+  figRows: ['TABLE takes its figures from rows 1-{used} of {n}, as the panel does.', 'TABLE berechnet seine Kennwerte aus den Zeilen 1-{used} von {n}, wie das Panel.'],
+  xyRows: ['The XY graph draws rows 1-{used} of {n}; the rows after them are in no trace.', 'Die XY-Grafik zeichnet die Zeilen 1-{used} von {n}; die Zeilen danach liegen in keiner Spur.'],
+  levelUnit: [
+    'FREE and THRESHOLD are left out: `{col}` is in {unit}, and `current`, `free` and `threshold` do not convert to one unit.',
+    'FREE und THRESHOLD fehlen: `{col}` steht in {unit}, und `current`, `free` und `threshold` lassen sich nicht in eine Einheit umrechnen.',
   ],
   ragged: ['{n} rows have another number of cells than the header.', '{n} Zeilen haben eine andere Zahl Zellen als die Kopfzeile.'],
   longRows: ['{n} rows are longer than 1024 bytes; their cells after the cut read as empty.', '{n} Zeilen sind länger als 1024 Byte; ihre Zellen nach dem Schnitt gelten als leer.'],
@@ -95,6 +137,9 @@ export function kindText(lang: Lang, preset: string): string {
   const pair = KIND_TEXT[k];
   return pair === undefined ? t(lang, 'otherCsv') : shown(pair[lang === 'de' ? 1 : 0]);
 }
+
+/** A marker's word or a RUDDER AUTO tab's name, the panel's own text. */
+export const graphText = (lang: Lang, key: string): string => shown(GRAPH_TEXT[key]?.[lang === 'de' ? 1 : 0] ?? key);
 
 /** The page's start language: German for a German browser, else English. */
 export const browserLang = (langs: readonly string[]): Lang => (langs[0]?.toLowerCase().startsWith('de') ? 'de' : 'en');
