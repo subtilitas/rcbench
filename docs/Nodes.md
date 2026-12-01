@@ -538,8 +538,8 @@ rpn. No rpn is measured yet.
 | full scale, ADCRANGE 1 | 40.96mV / 125µΩ = 327.68A; a sample above it is clipped | INA228 Table 7-9 |
 | CURRENT step | 78.125nV / 125µΩ = 625µA | `ina228.h` |
 | CHARGE and ENERGY steps | 625µC and 32mJ | INA228 Equations 6 and 7 |
-| display image | 774,320 bytes, 49.2% of the 1,572,864B update slot | ESP-IDF v6.1 build of this tree |
-| graph screen's RAM | 9,238 bytes in internal RAM: the graph model and `disp`'s copy, the screen's model, its memory, the tiles | the image's symbol sizes |
+| display image | 774,256 bytes, 49.2% of the 1,572,864B update slot | ESP-IDF v6.1 build of this tree |
+| graph screen's RAM | 9,225 bytes in internal RAM: the graph model and `disp`'s copy, the screen's model, its memory, the tiles | the image's symbol sizes |
 | graph box on the wire | 190 × 152 × 2 = 57,760 bytes, 23.1ms at 20MHz SPI, every 100ms | `node_lcd.c`; the flush sends whole 16-row bands, so a frame sends more |
 | a TMP1075 read | 45 bits, 113µs at 400kHz, every 62.15ms | `node_temp.h` |
 | TMP1075 conversion | every 27.5ms, 5.5ms active | TI SBOS854F Section 6.5, Table 7-8 |

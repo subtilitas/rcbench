@@ -568,8 +568,8 @@ einem gebauten rpn messen. Noch kein rpn ist gemessen.
 | Vollausschlag, ADCRANGE 1 | 40,96mV / 125µΩ = 327,68A; ein Messwert darüber wird abgeschnitten | INA228 Tabelle 7-9 |
 | CURRENT-Schritt | 78,125nV / 125µΩ = 625µA | `ina228.h` |
 | CHARGE- und ENERGY-Schritt | 625µC und 32mJ | INA228 Gleichungen 6 und 7 |
-| Anzeige-Image | 774.320 Byte, 49,2% des Update-Slots von 1.572.864B | ESP-IDF-v6.1-Build dieses Stands |
-| RAM des Graphbildschirms | 9.238 Byte im internen RAM: das Graph-Modell und die Kopie von `disp`, das Modell des Bildschirms, sein Gedächtnis, die Kacheln | Symbolgrößen des Images |
+| Anzeige-Image | 774.256 Byte, 49,2% des Update-Slots von 1.572.864B | ESP-IDF-v6.1-Build dieses Stands |
+| RAM des Graphbildschirms | 9.225 Byte im internen RAM: das Graph-Modell und die Kopie von `disp`, das Modell des Bildschirms, sein Gedächtnis, die Kacheln | Symbolgrößen des Images |
 | Graphfeld auf der Leitung | 190 × 152 × 2 = 57.760 Byte, 23,1ms bei 20MHz SPI, alle 100ms | `node_lcd.c`; der Flush sendet ganze Bänder von 16 Zeilen, ein Bild sendet also mehr |
 | eine TMP1075-Lesung | 45 Bit, 113µs bei 400kHz, alle 62,15ms | `node_temp.h` |
 | TMP1075-Wandlung | alle 27,5ms, 5,5ms aktiv | TI SBOS854F Abschnitt 6.5, Tabelle 7-8 |
