@@ -41,6 +41,7 @@ enthält den Hinweis des Projekts.
 | die Akkumessung des Leistungsknotens | `firmware/node/main/node_bat.c` |
 | Pins, INFO-Board-Byte und Update-Art jedes Boards | `firmware/node/main/node_board.h` |
 | der Bildschirm des Anzeigeknotens: Werte, Höchst- und Tiefstwert, Touch, Formate, Zeichnen, in der Host-Suite getestet | `firmware/node/main/node_view.c` |
+| das Graph-Modell des Anzeigeknotens: Fenster, Spalten, Achsen, PEAK, Laufuhr, Wh und Ah, in der Host-Suite getestet | `firmware/node/main/node_graph.c` |
 | Startbildschirm und SETUP des Anzeigeknotens, der I2C-SCAN, in der Host-Suite getestet | `firmware/node/main/node_setup.c`, `firmware/node/main/node_setup_view.c`, `firmware/node/main/node_scan.c` |
 | die eigenen Einstellungen des Knotens (NAME, INA228-ADRESSE, SHUNT) und RCNODE_T_CONFIG, die Regeln in der Host-Suite getestet | `firmware/node/main/node_store.c`, `firmware/node/main/node_set.c` |
 | die Seite des Panels für die eigenen Einstellungen des Knotens, in der Host-Suite getestet | `shared/ui/node_cfg_link.c` |

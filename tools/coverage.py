@@ -561,6 +561,7 @@ TRACKED = [
     "shared/bench/servo_source.c",
     "shared/bench/tone_link.c",
     "shared/bench/status_poll.c",
+    "shared/bench/far_stop.c",
     "shared/bench/endpoints_link.c",
     "shared/bench/hitec_rx_link.c",
     "shared/bench/knob.c",
