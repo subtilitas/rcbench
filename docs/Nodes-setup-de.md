@@ -413,6 +413,20 @@ steht, ohne Grenze. Bis dahin zeigt `strip` `IO44 driven`, `fails` zählt
 hinausging.
 Eine Änderung im SETUP wirkt ab der nächsten Erneuerung nach SAVE.
 
+**Abschalten.** Bevor der Knoten schläft, sich ausschaltet oder neu
+startet, wird der Streifen dunkel: CONTROL OFF und SLEEP von einem
+verbundenen Panel oder einer anderen Gegenstelle, `off` und `sleep` an der
+Konsole und jeder Neustart (der Neustart nach dem Firmware-Update und
+jedes andere `esp_restart()`, über den Shutdown-Handler von ESP-IDF)
+senden zuerst ein Bild ganz aus und warten, bis es hinausging, bis zu 3
+Versuche von höchstens 10ms. Dann hält der RMT-Kanal an, und IO44 ist ein
+Eingang mit seinem Pull-down, damit DIN nicht offen hängt. Scheitern alle
+3 Versuche, meldet der Knoten das im Log und schläft, schaltet aus oder
+startet trotzdem neu; der Streifen behält dann womöglich sein letztes
+Bild, höchstens 0,80A, bis seine 5V weg sind. Ein Panic, ein Reset durch
+den Watchdog und ein Brownout führen keinen Handler aus: Der Streifen
+bleibt, wie er war, bis zum Bild ganz aus beim nächsten Start.
+
 **Der Prüfstand.** Der Streifen ist kein Ausgang des Prüfstands. Er bleibt
 wie eingestellt, während ein Panel verbunden und ARMED ist, und hat keinen
 Teil am STOP (Entscheidung D15).
@@ -436,7 +450,7 @@ mode POWER, share 128, frame 579271µA, cap PASS, shows 1520, fails 0, white off
 | cap | das letzte Bild: PASS (unverändert), SCALED, OFF (der Ruhestrom allein erreicht die Grenze), REFUSED (die Prüfung sandte es ganz aus) |
 | shows, fails | gesendete Bilder seit dem Start; Bilder, die das RMT nicht nahm |
 | white | `strip white` läuft |
-| IO44 | `driven`, solange der RMT-Kanal ihn hält, `let go` bei LICHT AUS |
+| IO44 | `driven`, solange der RMT-Kanal ihn hält, `let go` bei LICHT AUS; `, down`, nachdem der Streifen für Schlaf, Aus oder Neustart dunkel wurde |
 | stack free | der kleinste freie Stack von `strip` seit dem Start |
 
 **Prüfung des Stroms am Board (B1).** Die Grenze rechnet mit 20.000µA je
@@ -638,6 +652,11 @@ Vollausschlag: `0x40, 125uΩ 1310A`.
   ist 0,7 x 5V = 3,5V), ist unbekannt: Ob rpn DIN auf 5V puffert, ist aus
   seinem Schaltplan nicht gelesen. Der Pegel von IO44 vom Einschalten bis
   zum ersten Bild ganz aus ist nicht gemessen.
+- Ein Panic, ein Reset durch den Watchdog oder ein Brownout lässt den
+  Streifen mit seinem letzten Bild leuchten, höchstens 0,80A, bis zum Bild
+  ganz aus beim nächsten Start: Diese Resets führen keinen
+  Shutdown-Handler aus. Dasselbe gilt, wenn alle 3 Versuche vor Schlaf,
+  Aus oder Neustart scheitern.
 - Der Stack von `strip` (3.072B) ist an keinem Board gemessen: Die eigenen
   Aufrufe des Knotens brauchen höchstens 368B (`-fstack-usage`), die
   RMT-Einrichtung und die Log-Aufrufe von ESP-IDF sind nicht gezählt.

@@ -116,8 +116,8 @@ static void deep_sleep(bool timer)
 }
 
 /**
- * @brief Leave: the link ends, the sensor to its lowest current, then deep
- *        sleep.  Does not return.
+ * @brief Leave: the display node's LED strip dark, the link ends, the
+ *        sensor to its lowest current, then deep sleep.  Does not return.
  *
  * @param act NODE_SLEEP or NODE_OFF.
  * @param low_reads The policy's low battery readings in a row, kept for the
@@ -130,6 +130,9 @@ static void go_down(node_act_t act, uint8_t low_reads)
              ? "off: the RESET key starts the node again"
              : timer ? "sleep: a check every 10s, the RESET key starts the node"
                      : "sleep: the RESET key starts the node");
+#if NODE_BOARD_DISPLAY
+    node_strip_off();   /* a lit strip keeps its frame while its 5V stays */
+#endif
     node_ble_stop();
     vTaskDelay(pdMS_TO_TICKS(STOP_MS));
     node_role.sleep();

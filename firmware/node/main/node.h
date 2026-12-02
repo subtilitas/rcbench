@@ -319,6 +319,11 @@ void node_disp_light(ls_input_t *in);
  *         (node_strip_rmt.c). */
 void node_strip_start(void);
 
+/** @brief The strip dark and IO44 let go before a sleep, an off or a
+ *  restart (node_strip_quiesce()); `strip` sends nothing afterwards.  At
+ *  most about 80ms. */
+void node_strip_off(void);
+
 /** @brief `strip`'s stack left at its lowest so far.
  *  @return Bytes; 0 when the task did not start. */
 unsigned node_strip_stack_free(void);

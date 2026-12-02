@@ -318,6 +318,83 @@ TEST_CASE(a_failed_start_frame_is_sent_by_off_before_it_lets_go)
     CHECK(!fake_strip.on);
 }
 
+/** @brief A lit strip in POWER at share 255. */
+static void lit(void)
+{
+    start();
+    ls_input_t in = { .power_mw = 6000000, .peak_mw = 6000000 };
+    node_strip_tick(NST_LIGHT_POWER, &in, 0u);
+}
+
+TEST_CASE(going_down_sends_all_off_waits_for_it_and_lets_io44_go)
+{
+    /* go_down() for a remote CONTROL OFF, the console's `off` and
+     * `sleep`, and esp_restart()'s shutdown handler all call this. */
+    lit();
+    CHECK(!last_dark());
+    CHECK(node_strip_quiesce());
+    CHECK(last_dark());
+    CHECK(fake_strip.flushed_dark);          /* waited until it went out */
+    CHECK_EQ(fake_strip.stops, 1u);
+    CHECK(!fake_strip.on);
+    /* Nothing lights the strip again before the sleep or the restart. */
+    const unsigned sent = fake_strip.sent;
+    ls_input_t in = { .power_mw = 6000000, .peak_mw = 6000000 };
+    node_strip_tick(NST_LIGHT_POWER, &in, 40u);
+    node_strip_white(80u);
+    node_strip_tick(NST_LIGHT_OFF, &in, 120u);
+    CHECK_EQ(fake_strip.sent, sent);
+    CHECK(!fake_strip.on);
+    node_strip_stats_t st;
+    node_strip_stats(&st);
+    CHECK(st.down);
+}
+
+TEST_CASE(going_down_tries_3_times_then_lets_go_anyway)
+{
+    lit();
+    fake_strip.fail_send = true;
+    const unsigned sent = fake_strip.sent;
+    CHECK(!node_strip_quiesce());
+    CHECK_EQ(fake_strip.sent, sent);
+    node_strip_stats_t st;
+    node_strip_stats(&st);
+    CHECK_EQ(st.fails, NS_DOWN_TRIES);
+    CHECK_EQ(fake_strip.stops, 1u);          /* IO44 to its pull-down */
+    CHECK(!fake_strip.on);
+    /* A frame that went into the RMT but did not end counts as failed. */
+    lit();
+    fake_strip.fail_flush = true;
+    CHECK(!node_strip_quiesce());
+    CHECK_EQ(fake_strip.flushes, NS_DOWN_TRIES);
+    CHECK_EQ(fake_strip.stops, 1u);
+    /* The second try goes out: done after it. */
+    lit();
+    fake_strip.fail_send = true;
+    node_strip_tick(NST_LIGHT_POWER, NULL, 40u);   /* one failed send */
+    fake_strip.fail_send = false;
+    CHECK(node_strip_quiesce());
+    CHECK(last_dark());
+}
+
+TEST_CASE(going_down_from_a_dark_released_strip_sends_nothing)
+{
+    start();
+    node_strip_tick(NST_LIGHT_OFF, NULL, 40u);     /* released, dark */
+    const unsigned sent = fake_strip.sent;
+    CHECK(node_strip_quiesce());
+    CHECK_EQ(fake_strip.sent, sent);
+    CHECK_EQ(fake_strip.stops, 1u);
+    /* The channel would not start at boot: going down still tries. */
+    fake_strip_clear();
+    fake_strip.fail_init = true;
+    (void)node_strip_begin();
+    fake_strip.fail_init = false;
+    CHECK(node_strip_quiesce());
+    CHECK(last_dark());
+    CHECK(!fake_strip.on);
+}
+
 TEST_CASE(no_frame_of_this_suite_went_out_above_the_cap)
 {
     start();
@@ -339,6 +416,9 @@ int main(void)
     RUN(a_hardware_failure_counts_as_a_fail_and_is_retried);
     RUN(off_keeps_the_channel_until_an_all_off_frame_went_out);
     RUN(a_failed_start_frame_is_sent_by_off_before_it_lets_go);
+    RUN(going_down_sends_all_off_waits_for_it_and_lets_io44_go);
+    RUN(going_down_tries_3_times_then_lets_go_anyway);
+    RUN(going_down_from_a_dark_released_strip_sends_nothing);
     RUN(no_frame_of_this_suite_went_out_above_the_cap);
     return test_summary("node_strip");
 }

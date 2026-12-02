@@ -393,6 +393,18 @@ sent again every 40ms while LIGHT stays `OFF`, without a limit. Meanwhile
 `frame` and `cap` of the last frame that did go out. A change in SETUP takes
 effect at the next update after SAVE.
 
+**Going down.** Before the node sleeps, switches off or restarts, the
+strip goes dark: CONTROL OFF and SLEEP from a linked panel or any other
+central, the console's `off` and `sleep`, and every restart (the firmware
+update's restart and any other `esp_restart()`, through ESP-IDF's
+shutdown handler) first send an all-off frame and wait until it went out,
+up to 3 tries of at most 10ms each. Then the RMT channel stops and IO44
+is an input with its pull-down, so DIN does not float. When all 3 tries
+fail, the node logs it and still sleeps, switches off or restarts; the
+strip may then keep its last frame, at most 0.80A, until its 5V goes. A
+panic, a watchdog reset and a brownout run no handler: the strip stays as
+it was until the next start's all-off frame.
+
 **The bench.** The strip is no output of the bench. It stays as set while
 a panel is linked and ARMED and takes no part in STOP (decision D15).
 
@@ -414,7 +426,7 @@ mode POWER, share 128, frame 579271µA, cap PASS, shows 1520, fails 0, white off
 | cap | the last frame: `PASS` (unchanged), `SCALED`, `OFF` (the idle current alone reaches the cap), `REFUSED` (the check sent it all off) |
 | shows, fails | frames sent since the start; frames the RMT did not take |
 | white | `strip white` runs |
-| IO44 | `driven` while the RMT channel holds it, `let go` with LIGHT OFF |
+| IO44 | `driven` while the RMT channel holds it, `let go` with LIGHT OFF; `, down` after the strip went dark for a sleep, an off or a restart |
 | stack free | the least free stack of `strip` so far |
 
 **Board check of the draw (B1).** The cap rests on 20,000µA a channel and
@@ -596,6 +608,10 @@ NODE INA228 shows the full scale in force: `0x40, 125uΩ 1310A`.
   0.7 x 5V = 3.5V) is unknown: whether rpn buffers DIN to 5V is not read
   from its schematic. IO44's level from power-on to the first all-off
   frame is not measured.
+- A panic, a watchdog reset or a brownout leaves the strip lit with its
+  last frame, at most 0.80A, until the next start's all-off frame: those
+  resets run no shutdown handler. The same holds when all 3 all-off tries
+  before a sleep, an off or a restart fail.
 - The stack of `strip` (3,072B) is not measured on a board: the node's own
   calls take 368B at the deepest (`-fstack-usage`), ESP-IDF's RMT set-up
   and log calls are not counted. `strip` prints the free stack.

@@ -1,6 +1,6 @@
 /**
  * @file node_strip_hw.h
- * @brief The LED strip's hardware behind three calls: node_strip_rmt.c on
+ * @brief The LED strip's hardware behind four calls: node_strip_rmt.c on
  *        the ES3C28P, a recording fake in the host suite.  Only
  *        node_strip.c includes this file and calls them: a frame reaches
  *        strip_hw_send() only through node_strip_show() and its cap.
@@ -30,6 +30,12 @@ bool strip_hw_init(void);
  * @return true when the transmit was queued.
  */
 bool strip_hw_send(const uint8_t *grb, size_t len);
+
+/**
+ * @brief Wait until the frames sent have gone out, at most 5ms.
+ * @return true when the channel is idle.
+ */
+bool strip_hw_flush(void);
 
 /** @brief Let IO44 go: the channel deleted, IO44 an input with its
  *  pull-down. */

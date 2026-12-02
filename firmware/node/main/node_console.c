@@ -119,11 +119,12 @@ static int cmd_strip(int argc, char **argv)
     node_strip_stats_t st;
     node_strip_stats(&st);
     printf("mode %s, share %d, frame %luµA, cap %s, shows %lu, fails %lu, "
-           "white %s, IO%d %s, stack free %uB\n",
+           "white %s, IO%d %s%s, stack free %uB\n",
            nl_mode_name(st.mode), st.share, (unsigned long)st.est_ua,
            nl_cap_name(st.cap), (unsigned long)st.shows,
            (unsigned long)st.fails, st.white ? "on" : "off", NODE_PIN_STRIP,
-           st.hw_on ? "driven" : "let go", node_strip_stack_free());
+           st.hw_on ? "driven" : "let go", st.down ? ", down" : "",
+           node_strip_stack_free());
     return 0;
 }
 #endif

@@ -25,6 +25,9 @@
  *   mode, through the same capped path, for the board check of the strip's
  *   draw.
  *
+ * Before the node sleeps, switches off or restarts, node_strip_quiesce()
+ * sends an all-off frame, waits for it, and lets IO44 go.
+ *
  * node_strip_begin() sets the hardware up and sends one all-off frame at
  * start, in every mode: a reset of the ESP32-S3 leaves the strip lit with
  * its last frame as long as its 5V stays.
@@ -52,6 +55,8 @@ extern "C" {
 
 /** @brief `strip white`'s length, ms. */
 #define NS_WHITE_MS 10000u
+/** @brief All-off frames node_strip_quiesce() tries before it lets go. */
+#define NS_DOWN_TRIES 3u
 
 /** @brief What the console's `strip` prints. */
 typedef struct {
@@ -63,6 +68,7 @@ typedef struct {
     uint32_t  fails;   /**< frames the hardware did not take */
     bool      white;   /**< `strip white` runs */
     bool      hw_on;   /**< the RMT channel holds IO44 */
+    bool      down;    /**< node_strip_quiesce() ran: nothing more goes out */
 } node_strip_stats_t;
 
 /**
@@ -94,6 +100,19 @@ void node_strip_tick(uint8_t light, const ls_input_t *in, uint32_t now_ms);
  * @param now_ms The clock, ms.
  */
 void node_strip_white(uint32_t now_ms);
+
+/**
+ * @brief Dark and quiet before the node sleeps, switches off or restarts:
+ *        an all-off frame and the wait until it went out, up to
+ *        NS_DOWN_TRIES times; then the channel stops and IO44 is an input
+ *        with its pull-down.  From then on no update, `strip white` or
+ *        node_strip_show() sends anything until node_strip_begin().  A
+ *        strip that is dark and already let go gets no frame.
+ * @return true when an all-off frame went out (or none was needed); false
+ *         when every try failed: the strip may keep its last frame while
+ *         its 5V stays.  The channel stops either way.
+ */
+bool node_strip_quiesce(void);
 
 /**
  * @brief The figures the console's `strip` prints.

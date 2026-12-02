@@ -28,6 +28,14 @@
  * out the 1.14ms on the wire.  The task's stack is STRIP_STACK bytes;
  * `strip` on the console prints what is left of it.
  *
+ * Going down: go_down() (CONTROL OFF and SLEEP, the console's `off` and
+ * `sleep`) and every esp_restart() (the firmware update's restart, through
+ * the shutdown handler) call node_strip_off() first: an all-off frame and
+ * its end, up to 3 tries of at most 2 x 5ms, then IO44 let go.  When all
+ * tries fail the node logs it and goes down anyway.  A panic, a watchdog
+ * reset or a brownout runs no handler; the strip is dark again at the next
+ * start's all-off frame.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include "node.h"
@@ -40,7 +48,9 @@
 #include "driver/gpio.h"
 #include "driver/rmt_tx.h"
 #include "esp_log.h"
+#include "esp_system.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 
 #include "node_light.h"
@@ -67,6 +77,9 @@
 #define STRIP_STACK 3072u  /**< bytes */
 #define STRIP_PRIO     3   /**< over `disp`, under the BLE tasks and `pwr` */
 /** @} */
+/** @brief How long node_strip_off() waits for `strip`'s update to end, ms:
+ *  an update takes at most 2 waits of WAIT_MS. */
+#define OFF_LOCK_MS 50
 
 /** @brief The log's tag. */
 static const char *TAG = "strip";
@@ -84,6 +97,7 @@ static rmt_channel_handle_t s_ch;    /**< the channel, NULL when stopped */
 static rmt_encoder_handle_t s_enc;   /**< its encoder */
 static uint8_t s_buf[LS_FRAME_BYTES]; /**< the payload while it goes out */
 static TaskHandle_t s_task;          /**< `strip` */
+static SemaphoreHandle_t s_lock;     /**< one update or node_strip_off() at a time */
 
 /**
  * @brief Encode the bytes, then the reset (an rmt_encoder_t callback).
@@ -247,6 +261,11 @@ bool strip_hw_send(const uint8_t *grb, size_t len)
     return rmt_transmit(s_ch, s_enc, s_buf, sizeof s_buf, &tc) == ESP_OK;
 }
 
+bool strip_hw_flush(void)
+{
+    return s_ch != NULL && rmt_tx_wait_all_done(s_ch, WAIT_MS) == ESP_OK;
+}
+
 void strip_hw_stop(void)
 {
     if (s_ch == NULL) {
@@ -277,12 +296,42 @@ static void strip_task(void *arg)
         node_set_vals(&v);
         ls_input_t in;
         node_disp_light(&in);
+        (void)xSemaphoreTake(s_lock, portMAX_DELAY);
         node_strip_tick(v.light, &in, (uint32_t)(node_us() / 1000u));
+        (void)xSemaphoreGive(s_lock);
     }
+}
+
+void node_strip_off(void)
+{
+    /* The lock is kept: `strip` waits on it until the sleep or the
+     * restart, and node_strip_quiesce() stops its updates anyway. */
+    if (s_lock != NULL
+        && xSemaphoreTake(s_lock, pdMS_TO_TICKS(OFF_LOCK_MS)) != pdTRUE) {
+        ESP_LOGW(TAG, "update still running; going dark anyway");
+    }
+    if (node_strip_quiesce()) {
+        ESP_LOGI(TAG, "dark, IO%d let go", NODE_PIN_STRIP);
+    } else {
+        ESP_LOGE(TAG, "no all-off frame went out in %u tries; the strip may "
+                 "stay lit until its 5V goes", (unsigned)NS_DOWN_TRIES);
+    }
+}
+
+/** @brief esp_restart()'s shutdown handler: the strip dark first. */
+static void strip_shutdown(void)
+{
+    node_strip_off();
 }
 
 void node_strip_start(void)
 {
+    s_lock = xSemaphoreCreateMutex();
+    if (s_lock == NULL) {
+        ESP_LOGE(TAG, "no lock: the strip stays off");
+        return;
+    }
+    (void)esp_register_shutdown_handler(strip_shutdown);
     if (xTaskCreate(strip_task, "strip", STRIP_STACK, NULL, STRIP_PRIO,
                     &s_task) != pdPASS) {
         s_task = NULL;

@@ -24,6 +24,9 @@ typedef struct {
     uint32_t last_ua;               /**< its estimate, µA */
     uint32_t max_ua;                /**< the highest estimate since fake_strip_clear() */
     unsigned bad_len;               /**< sends of another length than LS_FRAME_BYTES */
+    unsigned flushes;               /**< strip_hw_flush() calls */
+    bool     fail_flush;            /**< the next flushes time out */
+    bool     flushed_dark;          /**< the last flush that held ended on an all-off frame */
 } fake_strip_t;
 
 /** @brief The fake's record. */

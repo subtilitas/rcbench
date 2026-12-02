@@ -1606,7 +1606,9 @@ by WCAG contrast over all 256 ramp colours, every chip text in 60px;
 all-off frame at the start, a crafted full-white frame, 200,000 random
 frames, a frame longer than the strip, every mode and `strip white`, none
 on the wire above 800,000µA; LIGHT OFF sends one all-off frame and lets
-IO44 go only after it went out, a failed one tried again every tick; `strip white` ends after 10s across the ms wrap;
+IO44 go only after it went out, a failed one tried again every tick; going down (CONTROL OFF, the console's
+`off`, a restart) sends all off, waits for it up to 3 tries and lets IO44
+go, also when every try fails; `strip white` ends after 10s across the ms wrap;
 `test/tools/test_strip_seam.py`: only `node_strip.c` calls the send, after
 `ls_limit()` and `ls_check()`; 2 more graph screenshots per language). Its
 model (`node_graph.c`, `test_node_graph`): the F5B replay with its PEAK of 195.7A at 0.402s

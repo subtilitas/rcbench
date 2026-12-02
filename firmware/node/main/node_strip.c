@@ -30,6 +30,7 @@ static atomic_int  s_share = -1;      /**< the last update's share */
 static atomic_bool s_white;           /**< `strip white` asked or runs */
 static atomic_uint s_white_end;       /**< when it ends, ms */
 static atomic_bool s_hw_flag;         /**< s_hw_on, for the console */
+static atomic_bool s_down;            /**< node_strip_quiesce() ran */
 
 /**
  * @brief Whether a frame is all off.
@@ -88,7 +89,7 @@ static bool show(const uint8_t *grb, size_t n, ls_cap_t built)
 
 bool node_strip_show(const uint8_t *grb, size_t n)
 {
-    return show(grb, n, LS_CAP_PASS);
+    return !atomic_load(&s_down) && show(grb, n, LS_CAP_PASS);
 }
 
 /** @brief Send an all-off frame.  @return true when it went out. */
@@ -110,7 +111,29 @@ bool node_strip_begin(void)
     atomic_store(&s_share, -1);
     atomic_store(&s_white, false);
     atomic_store(&s_hw_flag, false);
+    atomic_store(&s_down, false);
     return show_off();
+}
+
+bool node_strip_quiesce(void)
+{
+    atomic_store(&s_down, true);
+    atomic_store(&s_white, false);
+    atomic_store(&s_share, -1);
+    bool ok = s_dark && !s_hw_on;   /* dark and let go: nothing to send */
+    for (unsigned k = 0; !ok && k < NS_DOWN_TRIES; ++k) {
+        ok = show_off();
+        if (ok && !strip_hw_flush()) {
+            atomic_fetch_add(&s_fails, 1u);
+            ok = false;
+        }
+    }
+    if (s_hw_on) {
+        strip_hw_stop();
+        s_hw_on = false;
+        atomic_store(&s_hw_flag, false);
+    }
+    return ok;
 }
 
 void node_strip_white(uint32_t now_ms)
@@ -121,6 +144,9 @@ void node_strip_white(uint32_t now_ms)
 
 void node_strip_tick(uint8_t light, const ls_input_t *in, uint32_t now_ms)
 {
+    if (atomic_load(&s_down)) {
+        return;
+    }
     const ls_mode_t mode = nl_mode(light);
     atomic_store(&s_mode, (int)mode);
     if (atomic_load(&s_white)) {
@@ -168,4 +194,5 @@ void node_strip_stats(node_strip_stats_t *st)
     st->fails = atomic_load(&s_fails);
     st->white = atomic_load(&s_white);
     st->hw_on = atomic_load(&s_hw_flag);
+    st->down = atomic_load(&s_down);
 }

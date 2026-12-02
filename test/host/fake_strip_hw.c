@@ -49,3 +49,18 @@ void strip_hw_stop(void)
     ++fake_strip.stops;
     fake_strip.on = false;
 }
+
+bool strip_hw_flush(void)
+{
+    ++fake_strip.flushes;
+    if (!fake_strip.on || fake_strip.fail_flush) {
+        return false;
+    }
+    fake_strip.flushed_dark = true;
+    for (size_t i = 0; i < LS_FRAME_BYTES; ++i) {
+        if (fake_strip.last[i] != 0u) {
+            fake_strip.flushed_dark = false;
+        }
+    }
+    return true;
+}
