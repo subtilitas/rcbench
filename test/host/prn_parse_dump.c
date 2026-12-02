@@ -103,8 +103,8 @@ static void dump(const prn_spec_t *s)
            s->lzma, (unsigned long)s->lzma_dict, s->chunk_size, s->chunk_pad,
            s->chunk_pad_byte, s->chunk_max);
     seq(s, s->frame);
-    printf("%u %u %u %u %u %u ", s->cmd_nr, s->data_nr, s->frag, s->gap_ms,
-           s->speed_stream, s->nspeed);
+    printf("%u %u %u %u r%u %u %u ", s->cmd_nr, s->data_nr, s->frag,
+           s->gap_ms, s->refused, s->speed_stream, s->nspeed);
     for (unsigned i = 0; i < s->nspeed; ++i) {
         printf("%lu:%u ", (unsigned long)s->speed_above[i], s->speed_value[i]);
     }

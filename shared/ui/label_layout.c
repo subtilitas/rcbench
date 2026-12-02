@@ -439,6 +439,32 @@ static void shrink_lines(label_info_t *info, const label_parts_t *p,
 }
 
 /**
+ * @brief Draw the lines set in @p info from the top of @p room: side by
+ *        side the block is centered beside the code; stacked it starts
+ *        right under the code, as long rolls leave room below.
+ * @param out   the bitmap
+ * @param info  the layout, its lines set
+ * @param room  the text area
+ */
+static void place_lines(label_bmp_t *out, label_info_t *info,
+                        const label_room_t *room)
+{
+    label_line_t *const l = info->line;
+    const int height = room->y_end - room->y;
+    int y = info->stacked ? room->y
+                          : room->y + (height - lines_height(info)) / 2;
+    for (unsigned i = 0u; i < LABEL_LINES; i++) {
+        if (l[i].face == NULL) {
+            continue;
+        }
+        l[i].x = (int16_t)room->x;
+        l[i].y = (int16_t)y;
+        (void)label_text(out, room->x, y, l[i].face, l[i].text, room->x_end);
+        y += l[i].h + (int)LABEL_GAP;
+    }
+}
+
+/**
  * @brief Lay the lines out in @p room and draw them.
  * @param out   the bitmap
  * @param info  the layout
@@ -480,19 +506,35 @@ static void draw_lines(label_bmp_t *out, label_info_t *info,
             l[3] = alone[1];
         }
     }
-    /* Side by side the block is centered beside the code; stacked it
-     * starts right under the code, as long rolls leave room below. */
-    int y = info->stacked ? room->y
-                          : room->y + (height - lines_height(info)) / 2;
-    for (unsigned i = 0u; i < LABEL_LINES; i++) {
-        if (l[i].face == NULL) {
-            continue;
+    place_lines(out, info, room);
+}
+
+/**
+ * @brief The text of a narrow label (under 15mm wide): DUT NAME alone in
+ *        the largest face that holds it, where it is set and drawn; else
+ *        the id's lines by draw_lines().  The test label keeps its lines.
+ * @param out   the bitmap
+ * @param info  the layout
+ * @param p     the texts
+ * @param room  the text area
+ */
+static void draw_narrow_lines(label_bmp_t *out, label_info_t *info,
+                              const label_parts_t *p, const label_room_t *room)
+{
+    if (p->dut_first && p->dut != NULL && p->dut[0] != '\0') {
+        label_line_t *const l = info->line;
+        set_dut_alone(&l[2], &l[3], p->dut, room->x_end - room->x,
+                      room->y_end - room->y);
+        if (l[2].face != NULL) {
+            place_lines(out, info, room);
+            return;
         }
-        l[i].x = (int16_t)room->x;
-        l[i].y = (int16_t)y;
-        (void)label_text(out, room->x, y, l[i].face, l[i].text, room->x_end);
-        y += l[i].h + (int)LABEL_GAP;
     }
+    label_parts_t id = *p;
+    if (p->dut_first) {
+        id.dut = "";
+    }
+    draw_lines(out, info, &id, room);
 }
 
 /**
@@ -528,8 +570,20 @@ static label_err_t draw_label(const label_geom_t *g, const label_roll_t *roll,
     info->version = (uint8_t)((n - 17) / 4);
 
     label_room_t room;
+    const bool narrow = w < (int)(LABEL_W_MIN_MM * LABEL_DOTS_MM);
     int m = imin((int)LABEL_MODULE_MAX, imin((h - 8) / su, 55 * w / 100 / su));
-    if (w >= h + 64 && m >= (int)LABEL_MODULE_MIN
+    if (narrow) {
+        /* Under 15mm: the code at 3 dots a module, centered, the text
+         * under it. */
+        m = (int)LABEL_MODULE_NARROW;
+        if (w < m * su || h - 28 < m * su) {
+            return LABEL_TOO_SMALL;
+        }
+        info->stacked = true;
+        info->qr_x = (int16_t)((w - m * su) / 2);
+        info->qr_y = 4;
+        room = (label_room_t){ 8, w - 8, 4 + m * su + (int)LABEL_GAP, h - 4 };
+    } else if (w >= h + 64 && m >= (int)LABEL_MODULE_MIN
         && w - m * su - 16 >= (int)LABEL_SIDE_MIN_COL) {
         info->qr_x = 0;
         info->qr_y = (int16_t)((h - m * su) / 2);
@@ -556,7 +610,11 @@ static label_err_t draw_label(const label_geom_t *g, const label_roll_t *roll,
             }
         }
     }
-    draw_lines(out, info, p, &room);
+    if (narrow) {
+        draw_narrow_lines(out, info, p, &room);
+    } else {
+        draw_lines(out, info, p, &room);
+    }
     return LABEL_OK;
 }
 

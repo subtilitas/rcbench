@@ -37,8 +37,10 @@ CKS = ["sum8", "sum16le", "sum16be", "xor8", "crc8", "crc16ccitt_le",
        "crc16ccitt_be", "crc32le", "svpage"]
 CK_SVPAGE = 8
 CODES = ["", "COVER", "NO_LABEL", "LABEL", "BATTERY", "HOT", "BUSY",
-         "SILENT", "", "", "NOT_PRINTED", "ROLL"]
+         "SILENT", "", "", "NOT_PRINTED", "ROLL", "", "", "", "", "",
+         "SENT"]
 SILENT = 7
+SENT = 17
 FKINDS = ["bit", "u8", "le16", "be16", "le32", "be32", "bytes"]
 EDGES = ["top", "bottom", "left", "right"]
 T_BYTE, T_ARG, T_VAR, T_LEN, T_CK, T_DATA = range(6)
@@ -52,7 +54,7 @@ KEYS = ("id name version licence service cccd mtu conn head dots line feed "
         "dot0 align margin rsource rlimits density psize plines phead "
         "pflags compress csize cpad cmax cframe rows wcmd wdata speed "
         "rxjoin rxtail rxcheck rxkey query print abort relinkms answerms "
-        "verdict cmd").split()
+        "verdict cmd wrefused").split()
 REQUIRED = ("id name version service cmd mtu conn head dots line feed dot0 "
             "align margin rsource rlimits wcmd wdata rxjoin rxkey query "
             "print verdict").split()
@@ -228,6 +230,7 @@ class Spec:
         self.frame = (0, 0)
         self.cmd_nr = self.data_nr = False
         self.frag = self.gap_ms = 0
+        self.refused = 0
         self.speed_stream = False
         self.speed: list[tuple[int, int]] = []
         self.speed_else = 0
@@ -355,11 +358,12 @@ def name_tok(t: str) -> str:
     return t
 
 
-def code_tok(t: str) -> int:
+def code_tok(t: str, sent: bool = False) -> int:
     """A code a file may name.
 
     Args:
         t: the text.
+        sent: SENT is taken (a step's `else` only).
 
     Returns:
         The prn_err_t value.
@@ -368,7 +372,7 @@ def code_tok(t: str) -> int:
         Refused: E07.
     """
     k = word(t, CODES)
-    if k <= 0:
+    if k <= 0 or (k == SENT and not sent):
         raise Refused(7)
     return k
 

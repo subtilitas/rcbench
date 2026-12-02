@@ -274,14 +274,17 @@ TEST_CASE(the_margins_and_the_roll_limits_hold_at_their_ends)
         CHECK_EQ(label_roll_check_geom(&g, &at[i], NULL, NULL, NULL),
                  want[i]);
     }
-    /* the layout's own floor of 15 x 20mm stays under looser limits */
-    g.w_min = 10u;
+    /* the layout's own floor of 75 dots by 20mm stays under looser
+     * limits: 9mm is 72 dots, 10mm 80 */
+    g.w_min = 9u;
     g.h_min = 10u;
-    const label_roll_t r14 = { 14u, 30u };
+    const label_roll_t r9 = { 9u, 30u };
+    const label_roll_t r10 = { 10u, 30u };
     const label_roll_t r19 = { 30u, 19u };
     const label_roll_t r15 = { 15u, 20u };
-    CHECK_EQ(label_roll_check_geom(&g, &r14, NULL, NULL, NULL),
+    CHECK_EQ(label_roll_check_geom(&g, &r9, NULL, NULL, NULL),
              LABEL_TOO_SMALL);
+    CHECK_EQ(label_roll_check_geom(&g, &r10, NULL, NULL, NULL), LABEL_OK);
     CHECK_EQ(label_roll_check_geom(&g, &r19, NULL, NULL, NULL),
              LABEL_TOO_SMALL);
     CHECK_EQ(label_roll_check_geom(&g, &r15, NULL, NULL, NULL), LABEL_OK);

@@ -1,0 +1,134 @@
+rcbench printer, format 1
+# SPDX-License-Identifier: MIT
+#
+# ORGSTA S001 thermal label printer (Zhuhai Hengmao, FCC ID 2BCBZ-X1),
+# firmware V42.42.  ORGSTA is a name of its owner, used only to say which
+# printer this file describes.  Facts: the station's decode of 2026-12-02,
+# written out in protocols/printers/README.md, section "ORGSTA S001".
+id orgsta-s001
+name S001
+version 1
+licence MIT
+source https://github.com/subtilitas/rcbench/blob/main/protocols/printers/README.md
+
+# The advertisement carries no service UUID: the name and the OUI.
+match name S001
+match oui 06:09:13
+
+# FF02 takes commands, FF01 answers.  FF03 notifies write credits; the
+# engine holds one write out at a time, each a write request.
+service FF00
+chr cmd FF02 write write_nr
+chr rx FF01 notify
+chr other FF03 notify
+mtu_min 183
+# The decode names no connection parameters; these are the T50M Pro's.
+conn 16 32 0 400
+
+# 96 dots (12mm), 12B a line, dot 0 in bit 7, 1 black.  Line 0 leaves the
+# head first; print side up along the feed, dot 0 is at the left.
+head_dots 96
+dots_mm 8
+line 12 msb 1 no
+label feed top
+label dot0 left
+label align center
+label margin 8 0
+# The printer reports no roll.  Label length and gap are not measured:
+# 12 x 30mm with no gap stands for the one roll the format needs.  A 12mm
+# label takes the narrow layout: the QR code at 3 dots a module.
+roll source fixed
+roll fixed 12 30 0
+roll limits 12 12 10 200
+density 9
+
+# Raster: 12B lines, no pages, no compression.  288B chunks; the chunk
+# index stands in the 6-bit sequence byte, which the printer ignores.
+chunk size 288
+chunk pad no
+chunk max 64
+chunk frame 64 00 {idx:u8} {len:le16:5:-6} {data} 00 00 00 00 9B
+write cmd req
+write data req 180 0
+# An open cover: the next write ends in ATT error 0x0E, status stops.
+write refused SILENT
+
+# Frame: 64, type, sequence, data length le16, data, 00 00 00 00, 9B.
+tmpl status 64 10 00 00 00 00 00 00 00 9B
+tmpl set 64 {a:u8} 00 01 00 {p0:u8} 00 00 00 00 9B
+tmpl set16 64 {a:u8} 00 02 00 {p0:le16} 00 00 00 00 9B
+tmpl search 64 03 00 03 00 00 {p0:le16} 00 00 00 00 9B
+
+# Answer: 64, type, sequence, length le16, data, 4 bytes, 9B.
+rx join magic_len 64 3 le16 10 10 128
+rx tail 9B
+rx key 1
+# Status 0x10 answers FF: voltage le16 x 2mV, flags le16 (bit 3 busy,
+# bit 11 paper out, bits 12 and 13 label present), 4 bytes not decoded.
+answer FF 18
+field FF battery 5 le16
+field FF busy 7 bit 3
+field FF paper_out 8 bit 3
+field FF x0 8 bit 4
+field FF x1 8 bit 5
+error paper_out NO_LABEL
+answer_ms 1000
+
+# Status 0x10, one retry
+step status
+  send status
+  expect FF
+  within 1000
+  tries 2
+  else SILENT
+  flags on
+# Status every 100ms until busy is clear, 5s
+step ready
+  send status
+  expect FF
+  poll 100
+  until busy clear
+  within 5000
+  else BUSY
+  flags on
+# Speed 0x0A = 3, density 0x09 = 9, lead 0x02 = 8 dots
+step speed
+  send set a=0x0A p0=3
+  within 1000
+step density
+  send set a=0x09 p0=density
+  within 1000
+step lead
+  send set16 a=0x02 p0=mlead
+  within 1000
+step data
+  data
+  within 1000
+  else SILENT
+# Gap search 0x03 00, 408 dots
+step search
+  send search p0=408
+  within 1000
+# Busy high, then low: the label is printed.  Without both, SENT.
+# Paper out in either poll ends with NO_LABEL.
+step busy
+  send status
+  expect FF
+  poll 100
+  until busy set
+  within 3000
+  else SENT
+  flags on
+step idle
+  send status
+  expect FF
+  poll 100
+  until busy clear
+  within 15000
+  else SENT
+  flags on
+
+job query status
+job print status ready speed density lead data search busy idle
+verdict done
+end

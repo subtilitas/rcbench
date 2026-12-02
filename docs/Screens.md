@@ -7376,7 +7376,7 @@ puts its text on the band:
 | `LINK LOST, NOT PRINTED` | the link dropped, came back, and the counter stayed |
 | `NOT PRINTED` | the label counter stayed for 3 reads |
 | `ROLL CHANGED` | the roll changed during the job |
-| `LABEL TOO SMALL`, `LABEL TOO LARGE` | the roll is outside the printer file's limits (15 x 20mm to 48 x 100mm on the T50M Pro), or under the layout's 15 x 20mm; too large also for a label whose block would pass 131,072B |
+| `LABEL TOO SMALL`, `LABEL TOO LARGE` | the roll is outside the printer file's limits (15 x 20mm to 48 x 100mm on the T50M Pro), or under the layout's 75 dots by 20mm; too large also for a label whose block would pass 131,072B |
 | `PRINT STOPPED` | `print stop` on the console |
 | `UPDATE RUNNING` | a device update runs |
 | `NO MEMORY` | the label's 100kB block was refused |

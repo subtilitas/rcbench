@@ -1,6 +1,7 @@
 # The labels test/host/render_label.c draws and compares with the PNG of the
 # same name in this folder; test/tools/test_label_qr.py decodes each code.
-# name|roll|kind|text|DUT NAME  (kind: id, or test with the version)
+# name|roll|kind|text|DUT NAME[|printer file]  (kind: id, or test with the
+# version; the printer file under protocols/printers, the T50M Pro without)
 #
 # SPDX-License-Identifier: MIT
 40x30|40x30|id|KST_X10-0000A|WING LEFT
@@ -14,3 +15,7 @@
 25x25_nodut|25x25|id|KST_X10-0000A|
 25x25_long|25x25|id|KST X10 HV WING L-ZZZZZ|AILERON LEFT OUTBOARD 2
 test_40x30|40x30|test|0.23.17|
+s001_12x30|12x30|id|KST_X10-0000A||orgsta-s001.prn
+s001_12x30_dut|12x30|id|KST_X10-0000A|WING LEFT|orgsta-s001.prn
+s001_12x30_long|12x30|id|KST X10 HV WING L-ZZZZZ||orgsta-s001.prn
+s001_test_12x30|12x30|test|0.23.17||orgsta-s001.prn

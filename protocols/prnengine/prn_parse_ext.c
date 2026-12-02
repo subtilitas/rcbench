@@ -37,8 +37,10 @@ static const char *const k_cks[] = { "sum8", "sum16le", "sum16be", "xor8",
  *         order. */
 static const char *const k_codes[] = {
     "", "COVER", "NO_LABEL", "LABEL", "BATTERY", "HOT", "BUSY", "SILENT",
-    "", "", "NOT_PRINTED", "ROLL", NULL,
+    "", "", "NOT_PRINTED", "ROLL", "", "", "", "", "", "SENT", NULL,
 };
+_Static_assert(sizeof k_codes / sizeof k_codes[0] == PRN_SENT + 2u,
+               "k_codes ends at SENT");
 /** @brief Field kinds in prn_fkind_t order. */
 static const char *const k_fkinds[] = { "bit", "u8", "le16", "be16", "le32",
                                         "be32", "bytes", NULL };
@@ -520,8 +522,22 @@ static uint8_t cond(const pp_t *p, unsigned from, unsigned to, prn_cond_t *c)
     return 0u;
 }
 
+/* A code a file may name (prn_parse_int.h). */
+uint8_t pp_code(const pp_t *p, unsigned i, bool sent, uint8_t *c)
+{
+    if (i >= p->nt) {
+        return 7u;
+    }
+    const int k = word_n(PP_T(p, i), p->len[i], k_codes);
+    if (k <= 0 || (k == (int)PRN_SENT && !sent)) {
+        return 7u;
+    }
+    *c = (uint8_t)k;
+    return 0u;
+}
+
 /**
- * @brief A code a file may name.
+ * @brief Read token @p i as a code of a `check` or `error` line.
  * @param p the state
  * @param i the token
  * @param c set to the code
@@ -529,15 +545,7 @@ static uint8_t cond(const pp_t *p, unsigned from, unsigned to, prn_cond_t *c)
  */
 static uint8_t code_tok(const pp_t *p, unsigned i, uint8_t *c)
 {
-    if (i >= p->nt) {
-        return 7u;
-    }
-    const int k = word_n(PP_T(p, i), p->len[i], k_codes);
-    if (k <= 0) {
-        return 7u;
-    }
-    *c = (uint8_t)k;
-    return 0u;
+    return pp_code(p, i, false, c);
 }
 
 /**
@@ -680,7 +688,7 @@ static uint8_t step_line(pp_t *p)
         if (e != 0u) {
             return e;
         }
-        return code_tok(p, 1u, &st->else_err);
+        return pp_code(p, 1u, true, &st->else_err);
     }
     if (pp_is(p, 0u, "until")) {
         e = sub_once_n(p, S_UNTIL, 3u, true);
@@ -821,6 +829,11 @@ static uint8_t job(pp_t *p)
             }
         }
         list[i] = (uint8_t)k;
+        /* `else SENT` ends a PRINT whose data went out: never a QUERY,
+         * never before the data step */
+        if (s->step[k].else_err == PRN_SENT && data == 0u) {
+            return 15u;
+        }
         data += (s->step[k].kind == PRN_S_DATA) ? 1u : 0u;
     }
     if (data != (print ? 1u : 0u)) {
