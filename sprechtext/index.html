@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>rcbench Sprechtext: Aussprache wählen</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0f1a,#e8ecf8);--mute:light-dark(#4a5470,#9aa6c4);--strip:light-dark(#1240e0,#1a3bb0);--zone:light-dark(#eef2ff,#141b33);--line:light-dark(#d5dcf0,#26304f);--ok:light-dark(#0a8a4a,#3ccf83)}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;overflow-x:clip}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{background:var(--strip);color:#fff;padding-block:28px 22px}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.08;letter-spacing:-.02em;margin:0 0 10px}
+header p{margin:0 0 8px;max-width:72ch;color:#dbe4ff}
+.cells{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0 6px}
+.cells a{width:18px;height:18px;border-radius:3px;background:rgba(255,255,255,.2)}
+.cells a.done{background:#fff}
+.count{font-weight:600}
+main{padding-block:16px 120px;max-width:1240px}
+.row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;padding:16px 0;border-top:1px solid var(--line)}
+h2{font-size:21px;line-height:1.2;margin:0 0 6px}
+.ex{font-size:15px;color:var(--mute);margin:0}
+.ex b{color:var(--ink);font-weight:500}
+.vars{display:flex;flex-direction:column;gap:6px}
+.v{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:var(--zone);cursor:pointer}
+.v.on{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.v input{width:22px;height:22px;accent-color:var(--ok);flex:none;margin:0}
+.own{width:100%;font:16px system-ui,sans-serif;padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-block:12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar button,.bar label.file{font:600 16px system-ui,sans-serif;min-height:44px;padding:10px 18px;border-radius:6px;border:1px solid var(--strip);cursor:pointer}
+.bar .main{background:var(--strip);color:#fff}
+.bar .sec,.bar label.file{background:transparent;color:var(--ink)}
+.bar label.file input{display:none}
+#msg{color:var(--mute);font-size:15px;flex:1 1 220px}
+@media(max-width:700px){.row{grid-template-columns:minmax(0,1fr);gap:10px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>rcbench Sprechtext: Aussprache wählen</h1>
+  <p>Für die deutsche Tonspur des rcbench-Aufbauvideos (rbmod V2). Kreuze pro Begriff an, wie du ihn sprichst, oder schreib deine eigene Form ins Feld. Die Beispielzeile zeigt eine Stelle aus dem Sprechtext.</p>
+  <p>Am Ende lädst du <b>german.dat</b> herunter und schickst die Datei an uns. Deine Auswahl bleibt in diesem Browser gespeichert, bis du sie zurücksetzt.</p>
+  <div class="cells" id="cells"></div>
+  <div class="count" id="count">Lade Begriffe ...</div>
+</header>
+<main class="band" id="list"></main>
+<div class="bar band">
+  <button class="main" id="save" type="button">german.dat herunterladen</button>
+  <label class="file">german.dat laden<input type="file" id="load" accept=".dat,text/plain"></label>
+  <button class="sec" id="reset" type="button">Alles zurücksetzen</button>
+  <span id="msg"></span>
+</div>
+<script src="dat.js"></script>
+<script>
+{
+  const KEY = "rcbench-sprechtext-picks-v1";
+  let terms = [], picks = {}, armReset = false;
+  const $ = (id) => document.getElementById(id);
+  const msg = (t) => { $("msg").textContent = t; };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function store() { try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch (e) { /* private mode: picks stay in memory */ } }
+  function restore() { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } }
+  const isDone = (id) => GermanDat.chosen([{ id, variants: [] }], { [id]: picks[id] }) === 1;
+
+  function head() {
+    $("cells").innerHTML = terms.map((t) => `<a href="#t-${esc(t.id)}" class="${isDone(t.id) ? "done" : ""}" title="${esc(t.term)}"></a>`).join("");
+    $("count").textContent = `${GermanDat.chosen(terms, picks)} von ${terms.length} Begriffen gewählt`;
+  }
+
+  function render() {
+    $("list").innerHTML = terms.map((t) => {
+      const p = picks[t.id] || {};
+      const vars = t.variants.map((v, i) => `<label class="v ${p.pick === i && !p.own ? "on" : ""}"><input type="checkbox" data-id="${esc(t.id)}" data-i="${i}" ${p.pick === i ? "checked" : ""}><span>${esc(v)}</span></label>`).join("");
+      return `<section class="row" id="t-${esc(t.id)}"><div><h2>${esc(t.term)}</h2><p class="ex">${t.count > 1 ? `kommt ${t.count}-mal vor, z. B. ` : ""}Zeile ${esc(t.line)}: <b>${esc(t.example)}</b></p></div>` +
+        `<div class="vars">${vars}<input class="own" id="own-${esc(t.id)}" data-own="${esc(t.id)}" placeholder="eigene Form (gilt vor dem Kreuz)" value="${esc(p.own || "")}"></div></section>`;
+    }).join("");
+    head();
+  }
+
+  document.addEventListener("change", (e) => {
+    const el = e.target;
+    if (el.dataset.id) {
+      const p = picks[el.dataset.id] || {};
+      picks[el.dataset.id] = { ...p, pick: el.checked ? Number(el.dataset.i) : null };
+      store(); render(); msg("Gespeichert in diesem Browser.");
+    } else if (el.dataset.own) {
+      const p = picks[el.dataset.own] || {};
+      picks[el.dataset.own] = { ...p, own: el.value.trim() };
+      store(); render(); msg("Gespeichert in diesem Browser.");
+    }
+  });
+
+  $("save").addEventListener("click", () => {
+    const text = GermanDat.build(terms, picks);
+    const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = "german.dat"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    const n = GermanDat.chosen(terms, picks);
+    msg(n < terms.length ? `german.dat erstellt. ${terms.length - n} Begriffe sind noch offen.` : "german.dat erstellt. Alle Begriffe sind gewählt.");
+  });
+
+  $("load").addEventListener("change", async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const d = GermanDat.parse(await f.text());
+      picks = {};
+      for (const [id, p] of Object.entries(d.picks)) if (terms.some((t) => t.id === id)) picks[id] = { pick: p.pick, own: p.own };
+      store(); render(); msg(`${f.name} geladen: ${GermanDat.chosen(terms, picks)} Begriffe gewählt.`);
+    } catch (err) { msg(`${f.name} ist keine gültige german.dat (${err.message}).`); }
+    e.target.value = "";
+  });
+
+  $("reset").addEventListener("click", () => {
+    if (!armReset) { armReset = true; $("reset").textContent = "Wirklich zurücksetzen?"; setTimeout(() => { armReset = false; $("reset").textContent = "Alles zurücksetzen"; }, 4000); return; }
+    armReset = false; $("reset").textContent = "Alles zurücksetzen";
+    picks = {}; store(); render(); msg("Alle Kreuze entfernt.");
+  });
+
+  fetch("data/terms.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => {
+    terms = d.terms; picks = restore(); render();
+  }).catch((err) => { $("count").textContent = `Begriffe konnten nicht geladen werden (${err.message}).`; });
+}
+</script>
+</body>
+</html>

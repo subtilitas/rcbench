@@ -8,6 +8,10 @@ history is in git.
 
 ### Added
 
+- German pronunciation page `sprechtext/` on the Pages site: the speaker
+  of the German build film narration picks a spoken form for each of 38
+  special terms and downloads the choices as `german.dat`.
+
 - The display node keeps a graph model of the last 5.00s of 20ms windows
   (`firmware/node/main/node_graph.c`): 250 windows on the graph's
   columns, a column's highest current so a single window keeps its height,
