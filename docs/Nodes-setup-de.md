@@ -405,7 +405,12 @@ Ein Bild sind 672 Bits, 840µs, dazu 300µs Reset: 1,14ms, 2,9% der 40ms.
 **Start.** Nach dem Einschalten und nach jedem Reset sendet `strip` ein
 Bild ganz aus, bei jedem Wert von LICHT: Die WS2812B behalten ihre letzten
 Farben, solange ihre 5V bleiben, ein Reset nur
-des ESP32-S3 auf dem ES3C28P ließe sie also leuchten. Bei LICHT `AUS` gibt der Knoten IO44 nach diesem Bild frei.
+des ESP32-S3 auf dem ES3C28P ließe sie also leuchten. Bei LICHT `AUS` gibt der Knoten IO44 nach diesem Bild frei. Der Kanal
+geht erst, wenn ein Bild ganz aus hinausging: Ein fehlgeschlagenes, auch
+das beim Start, sendet der Knoten alle 40ms neu, solange LICHT auf `AUS`
+steht, ohne Grenze. Bis dahin zeigt `strip` `IO44 driven`, `fails` zählt
+25 je Sekunde hoch, und `frame` und `cap` gelten dem letzten Bild, das
+hinausging.
 Eine Änderung im SETUP wirkt ab der nächsten Erneuerung nach SAVE.
 
 **Der Prüfstand.** Der Streifen ist kein Ausgang des Prüfstands. Er bleibt

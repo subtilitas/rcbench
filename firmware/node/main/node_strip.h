@@ -17,7 +17,10 @@
  *   TEMPERATURE without a sensor reading is all off.
  * - OFF: one all-off frame (none when the last frame sent was all off),
  *   then the hardware stops: the RMT (Remote Control Transceiver) channel
- *   is deleted and IO44 is an input with its pull-down.
+ *   is deleted and IO44 is an input with its pull-down.  The channel stops
+ *   only after an all-off frame went out: a failed one, the start's
+ *   included, is tried again every tick (40ms) while LIGHT stays OFF,
+ *   without a limit; each try counts in the figures' fails.
  * - `strip white` (node_strip_white()): full white for NS_WHITE_MS in any
  *   mode, through the same capped path, for the board check of the strip's
  *   draw.

@@ -263,6 +263,61 @@ TEST_CASE(a_hardware_failure_counts_as_a_fail_and_is_retried)
     CHECK_EQ(st.shows, 1u);
 }
 
+TEST_CASE(off_keeps_the_channel_until_an_all_off_frame_went_out)
+{
+    start();
+    ls_input_t in = { .power_mw = 6000000, .peak_mw = 6000000 };
+    node_strip_tick(NST_LIGHT_POWER, &in, 0u);
+    CHECK(!last_dark());
+    fake_strip.fail_send = true;
+    for (uint32_t t = 40u; t <= 400u; t += NL_TICK_MS) {
+        node_strip_tick(NST_LIGHT_OFF, &in, t);
+        CHECK(fake_strip.on);              /* kept for the next try */
+        CHECK_EQ(fake_strip.stops, 0u);
+    }
+    node_strip_stats_t st;
+    node_strip_stats(&st);
+    CHECK_EQ(st.fails, 10u);               /* one try a tick */
+    CHECK(st.hw_on);
+    CHECK_EQ(st.share, -1);
+    fake_strip.fail_send = false;
+    node_strip_tick(NST_LIGHT_OFF, &in, 440u);
+    CHECK(last_dark());
+    CHECK_EQ(fake_strip.stops, 1u);
+    CHECK(!fake_strip.on);
+    const unsigned sent = fake_strip.sent;
+    node_strip_tick(NST_LIGHT_OFF, &in, 480u);
+    CHECK_EQ(fake_strip.sent, sent);       /* then nothing */
+}
+
+TEST_CASE(a_failed_start_frame_is_sent_by_off_before_it_lets_go)
+{
+    /* The channel would not start at boot: the strip may still show the
+     * frame from before the reset, so OFF sends all off once it can. */
+    fake_strip_clear();
+    fake_strip.fail_init = true;
+    CHECK(!node_strip_begin());
+    node_strip_tick(NST_LIGHT_OFF, NULL, 40u);
+    CHECK_EQ(fake_strip.sent, 0u);
+    fake_strip.fail_init = false;
+    node_strip_tick(NST_LIGHT_OFF, NULL, 80u);
+    CHECK_EQ(fake_strip.sent, 1u);
+    CHECK(last_dark());
+    CHECK(!fake_strip.on);
+    CHECK_EQ(fake_strip.stops, 1u);
+    /* The channel started but the start frame failed: the same. */
+    fake_strip_clear();
+    fake_strip.fail_send = true;
+    CHECK(!node_strip_begin());
+    node_strip_tick(NST_LIGHT_OFF, NULL, 40u);
+    CHECK(fake_strip.on);
+    CHECK_EQ(fake_strip.stops, 0u);
+    fake_strip.fail_send = false;
+    node_strip_tick(NST_LIGHT_OFF, NULL, 80u);
+    CHECK_EQ(fake_strip.sent, 1u);
+    CHECK(!fake_strip.on);
+}
+
 TEST_CASE(no_frame_of_this_suite_went_out_above_the_cap)
 {
     start();
@@ -282,6 +337,8 @@ int main(void)
     RUN(off_sends_all_off_once_and_then_nothing);
     RUN(strip_white_is_capped_and_ends_after_10s_even_across_the_wrap);
     RUN(a_hardware_failure_counts_as_a_fail_and_is_retried);
+    RUN(off_keeps_the_channel_until_an_all_off_frame_went_out);
+    RUN(a_failed_start_frame_is_sent_by_off_before_it_lets_go);
     RUN(no_frame_of_this_suite_went_out_above_the_cap);
     return test_summary("node_strip");
 }

@@ -386,7 +386,11 @@ A frame is 672 bits, 840µs, plus 300µs of reset: 1.14ms, 2.9% of the
 frame, in every LIGHT value: the WS2812B keep their last colours as long
 as their 5V stays, so a reset of the display node's ESP32-S3 alone leaves them
 lit.
-LIGHT `OFF` then lets IO44 go after that frame. A change in SETUP takes
+LIGHT `OFF` then lets IO44 go after that frame. The channel goes only
+after an all-off frame went out: a failed one, the start's included, is
+sent again every 40ms while LIGHT stays `OFF`, without a limit. Meanwhile
+`strip` shows `IO44 driven`, `fails` counting up by 25 a second, and
+`frame` and `cap` of the last frame that did go out. A change in SETUP takes
 effect at the next update after SAVE.
 
 **The bench.** The strip is no output of the bench. It stays as set while

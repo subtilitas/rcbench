@@ -136,10 +136,13 @@ void node_strip_tick(uint8_t light, const ls_input_t *in, uint32_t now_ms)
     }
     if (mode == LS_MODE_OFF) {
         atomic_store(&s_share, -1);
+        /* The channel goes only after an all-off frame went out: a failed
+         * one (also the start's) is sent again at the next tick, as long
+         * as LIGHT stays OFF.  Until then IO44 stays driven. */
+        if (!s_dark && !show_off()) {
+            return;
+        }
         if (s_hw_on) {
-            if (!s_dark) {
-                (void)show_off();
-            }
             strip_hw_stop();
             s_hw_on = false;
             atomic_store(&s_hw_flag, false);
