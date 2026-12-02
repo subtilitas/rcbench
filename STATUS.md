@@ -1611,7 +1611,7 @@ restart; the hold; the current axis at each ladder step of 50, 100, 200,
 
 Built and host-tested: the servo role on the ES3C28P for the remote servo
 node ([docs/Nodes.md](docs/Nodes.md), "The servo node"; `firmware/node`,
-`sdkconfig.servo`, 475,920 bytes, 30.2% of a slot). Its safety decisions
+`sdkconfig.servo`, 478,960 bytes, 30.5% of a slot). Its safety decisions
 (`node_srv_policy.c`, `test_node_srv_policy`: the KEEPALIVE age at 299ms
 and 300ms, the THROTTLE age at 149ms and 150ms, the Core2350B lost at
 999ms and 1000ms, the RUN pulse at 2,999ms and 3,000ms and once a silence,
