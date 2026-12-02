@@ -34,6 +34,9 @@ history is in git.
   red at 70C, with MAX the hottest; a sensor lost for 3 reads shows `--`.
   The tile order follows the mock-up until the rpn2 schematic is read.
   I2C SCAN marks TMP1075s by their DIEID 7500h.
+- The sensor nodes' page lists rpn's board figures (shunt, ranges, steps,
+  image size, RAM, wire and read times) and the board checks B1 to B6
+  that measure them ([The sensor nodes](docs/Nodes.md#rpn-board-figures)).
 
 - LOGS' plot has the keys `-`, `+`, FIT and A|B between `<`, `>` and
   MORE. `+` halves and `-` doubles the window around the cursor, down to
