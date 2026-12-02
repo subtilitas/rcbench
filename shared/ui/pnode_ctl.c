@@ -122,6 +122,7 @@ static bool take_info(pnode_ctl_t *c, uint32_t now_ms)
     c->info_board = p.u.info.board;
     c->info_i228 = p.u.info.i228_addr;
     c->info_shunt = p.u.info.shunt_uohm;
+    c->info_range = p.u.info.adcrange;
     memcpy(c->info_addr, p.u.info.addr, sizeof(c->info_addr));
     c->info_ok = p.u.info.proto == RCNODE_PROTO
                  && p.u.info.role == RCNODE_ROLE_POWER
@@ -151,6 +152,7 @@ static void follow_link(pnode_ctl_t *c, uint32_t now_ms)
         c->info_board = 0u;
         c->info_i228 = 0u;
         c->info_shunt = 0u;
+        c->info_range = 0u;
         c->shunt_sent = 0u;
         c->shunt_wr = false;
         c->info_owed = false;
@@ -410,6 +412,24 @@ bool pnode_ctl_unbind(pnode_ctl_t *c, uint32_t now_ms)
     return true;
 }
 
+/**
+ * @brief A CONFIG taken: when its range choice gives another ADCRANGE on
+ *        INFO's shunt than INFO named, INFO is read again (follow_shunt()'s
+ *        rules: only while SAFE and the meter's run not live), so the meter
+ *        calibrates at the range the node now runs.
+ * @param c The controller.
+ */
+static void range_check(pnode_ctl_t *c)
+{
+    const rcnode_config_t *g = &c->nc.cfg;
+    if (ncl_have(&c->nc) && (g->flags & RCNODE_CF_RANGE) != 0u
+        && c->info_ok && c->info_shunt != 0u
+        && rcnode_adcrange_for(rcnode_cfg_range(g), c->info_shunt)
+               != c->info_range) {
+        c->info_owed = true;
+    }
+}
+
 void pnode_ctl_event(pnode_ctl_t *c, const bleu_evt_t *e, uint32_t now_ms)
 {
     if (c == NULL || e == NULL) {
@@ -421,7 +441,11 @@ void pnode_ctl_event(pnode_ctl_t *c, const bleu_evt_t *e, uint32_t now_ms)
     const bool stream = bleu_event(&c->b, e, now_ms);
     take_scan(c);
     follow_link(c, now_ms);
-    if (!stream || !is_on(c) || ncl_packet(&c->nc, e->data, e->len, now_ms)) {
+    if (!stream || !is_on(c)) {
+        return;
+    }
+    if (ncl_packet(&c->nc, e->data, e->len, now_ms)) {
+        range_check(c);
         return;
     }
     if (!c->info_ok) {
@@ -588,8 +612,12 @@ bool pnode_ctl_step(pnode_ctl_t *c, uint32_t now_ms, bool armed,
         return false;
     }
     follow_link(c, now_ms);
-    follow_shunt(c, armed);
     ncl_follow(&c->nc, &c->b, now_ms);
+    if (ncl_take_reread(&c->nc) && c->info_ok) {
+        c->info_owed = true;    /* RANGE ended: INFO's ADCRANGE, read once
+                                   SAFE and the run not live */
+    }
+    follow_shunt(c, armed);
     if (pnode_meter_step(&c->m, now_ms, armed, c->cfg.src_node,
                          bench_run)) {
         c->run_owed = true;
@@ -629,6 +657,11 @@ ncl_req_t pnode_ctl_name(pnode_ctl_t *c, const char *name, bool armed)
 ncl_req_t pnode_ctl_i228(pnode_ctl_t *c, uint8_t a, bool armed)
 {
     return c != NULL ? ncl_set_i228(&c->nc, a, armed) : NCL_REQ_UNKNOWN;
+}
+
+ncl_req_t pnode_ctl_range(pnode_ctl_t *c, uint8_t choice, bool armed)
+{
+    return c != NULL ? ncl_set_range(&c->nc, choice, armed) : NCL_REQ_UNKNOWN;
 }
 
 pnode_link_t pnode_ctl_link(const pnode_ctl_t *c, uint32_t now_ms)
@@ -707,11 +740,15 @@ void pnode_ctl_view(const pnode_ctl_t *c, uint32_t now_ms, pnode_view_t *out)
         out->have_info = true;
         out->i228_addr = c->info_i228;
         out->shunt_uohm = c->info_shunt;
+        out->adcrange = c->info_range;
+        out->fs_ma = rcnode_fs_ma(c->info_range, c->info_shunt);
     }
     out->shunt_refused = (uint16_t)c->shunt_refused;
     if (c->linked && ncl_have(&c->nc)) {
         out->have_cfg = true;
         out->i228_set = c->nc.cfg.i228_set;
+        out->range_known = (c->nc.cfg.flags & RCNODE_CF_RANGE) != 0u;
+        out->range_set = rcnode_cfg_range(&c->nc.cfg);
         if (c->nc.cfg.name[0] != '\0') {
             memcpy(out->node_name, c->nc.cfg.name, sizeof(out->node_name));
         } else {

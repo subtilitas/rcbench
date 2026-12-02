@@ -1563,6 +1563,25 @@ of the same address, with the owed display update kept, and cleared with
 the owed update dropped on another address and an unbind
 (`test_pnode_ctl`).
 
+The display node's LED strip light core is built and host-tested
+(`shared/ledstrip/`, `test_ledstrip`, `test_ledstrip_cap`); no driver sends
+it yet. It covers 28 WS2812B LEDs at 160 LED/m. A mode turns its input into
+a share of 0 to 255. POWER is window power over the run's peak power, 0
+under a 100W peak. TEMPERATURE runs from 24C to 70C on the hottest sensor
+and is dark without one. The share picks a colour from teal (26, 217, 242)
+to orange (255, 89, 20) along share^0.8. The ramp is a 768B table written by
+`tools/gen_ledstrip_ramp.py`. Brightness runs linear from 38 (15%) to 255.
+The top bar chip takes the ramp colour before brightness.
+
+The 0.80A cap works on the final G, R, B bytes, integer only, with 20mA a
+channel at 255 and 2.1mA idle a LED. It allows a byte sum of 9,450 on 28
+LEDs; a larger sum scales every byte by 9,450 / sum, floored. A re-check
+from the bytes turns a frame above 800,000µA all off. Full white comes out
+at 28 x (112, 112, 112), 796,683µA. The suite runs every uniform colour
+(2^24), 10^6 random frames, every byte sum from 0 to 21,420, strips of 1 to
+400 LEDs and every mode through the cap. The channel and idle currents are
+the owner's figures; the strip's real draw is not measured.
+
 The graph screen (SETUP page 2, SCREEN GRAPH; `node_gview.c`,
 `test_node_gview`: the cards' formats at their limits, Wh and Ah without a
 space, every text in its box, a render that draws nothing twice and a
@@ -2065,7 +2084,7 @@ rcbench/
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | yes | yes | yes |
 | `escwire` · `openyge` | yes | yes | yes |
 | `witmotion` | yes | | yes |
-| `hc05` · `dial` | | | yes |
+| `hc05` · `dial` · `ledstrip` | | | yes |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |
 
 Each module carries one `CMakeLists.txt` that registers an IDF component under
@@ -2100,7 +2119,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 741 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 744 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2176,7 +2195,7 @@ The host suite is 741 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_fm_recheck`, `test_fm_req`, `test_files_screen`, `test_files_ops`, `test_files_open`,
 `test_files_view`, `test_files_edit`, `test_files_save`, `test_files_changed`,
 `test_files_rescan`, `test_logs_strip`, `test_textkey_editor`, `test_textkey_see`,
-`test_textkey_cursor`, `test_files_layout`, `test_fault_log`, `test_logwriter`, `test_log_info`, `test_log_event`, `test_servo_id`, `test_servo_name`, `test_servo_active`, `test_servo_take`, `test_servo_scan`, `test_scan_flow`, `test_scan_look`, `test_servo_label_rows`, `test_scan_input`, `test_log_preset`, `test_log_marks`, `test_log_span`, `test_log_fig`, `test_log_sweep`, `test_servo_runlog`,
+`test_textkey_cursor`, `test_files_layout`, `test_fault_log`, `test_logwriter`, `test_log_info`, `test_log_event`, `test_far_stop`, `test_servo_id`, `test_servo_name`, `test_servo_active`, `test_servo_take`, `test_servo_scan`, `test_scan_flow`, `test_scan_look`, `test_servo_label_rows`, `test_scan_input`, `test_log_preset`, `test_log_marks`, `test_log_span`, `test_log_fig`, `test_log_sweep`, `test_servo_runlog`,
 `test_servo_runlog_cols`, `test_servo_log_figures`, `test_log_cadence`, `test_perf_watch`, `test_pass_stats`, `test_report_lines`, `test_report_steps`,
 `test_fuzz_engines`, `test_kst_wire`, `test_kst_reg`, `test_kst_plan`, `test_kst_session`,
 `test_kst_pio`, `test_kst_port`, `test_kst_port_cut`, `test_kst_link`, `test_prog_port`,
@@ -2229,7 +2248,7 @@ The host suite is 741 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
 `test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_graph`, `test_node_gview`,
+`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_graph`, `test_node_gview`, `test_ledstrip`, `test_ledstrip_cap`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
@@ -3017,13 +3036,13 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/ui_focus.c` | 430 | 381 | 88.6% |
 | `shared/ui/ui_focus_list.c` | 72 | 68 | 94.4% |
 | `shared/ui/ui_focus_screens.c` | 23 | 22 | 95.7% |
-| `shared/ui/wireless_pane.c` | 265 | 262 | 98.9% |
-| `shared/ui/wireless_pnode.c` | 238 | 234 | 98.3% |
+| `shared/ui/wireless_pane.c` | 266 | 263 | 98.9% |
+| `shared/ui/wireless_pnode.c` | 266 | 262 | 98.5% |
 | `shared/ui/wireless_imu.c` | 173 | 167 | 96.5% |
 | `shared/ui/wl_search.c` | 230 | 215 | 93.5% |
 | `shared/ui/wl_search_draw.c` | 153 | 146 | 95.4% |
-| `shared/ui/pnode_ctl.c` | 400 | 388 | 97.0% |
-| `shared/ui/node_cfg_link.c` | 114 | 107 | 93.9% |
+| `shared/ui/pnode_ctl.c` | 421 | 409 | 97.2% |
+| `shared/ui/node_cfg_link.c` | 141 | 133 | 94.3% |
 | `shared/ui/pnode_meter.c` | 261 | 257 | 98.5% |
 | `shared/ui/settings_panes.c` | 43 | 43 | 100.0% |
 | `shared/ui/bal_ctl.c` | 397 | 380 | 95.7% |
@@ -3163,10 +3182,10 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `protocols/bleuart/bleuart_hub.c` | 319 | 317 | 99.4% |
 | `protocols/i2c_txq/i2c_txq.c` | 379 | 379 | 100.0% |
 | `protocols/witmotion/witmotion.c` | 118 | 118 | 100.0% |
-| `protocols/rcnode/rcnode.c` | 372 | 370 | 99.5% |
+| `protocols/rcnode/rcnode.c` | 378 | 376 | 99.5% |
 | `protocols/rcnode/rcnode_win.c` | 97 | 96 | 99.0% |
 | `protocols/rcnode/rcnode_adv.c` | 111 | 110 | 99.1% |
-| `protocols/rcnode/rcnode_cfg.c` | 32 | 32 | 100.0% |
+| `protocols/rcnode/rcnode_cfg.c` | 57 | 57 | 100.0% |
 | `protocols/bleota/bleota.c` | 115 | 115 | 100.0% |
 | `protocols/bleota/bleota_dev.c` | 313 | 309 | 98.7% |
 | `protocols/dialknob/dialknob.c` | 530 | 520 | 98.1% |
@@ -3293,6 +3312,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/bench/servo_source.c` | 108 | 108 | 100.0% |
 | `shared/bench/tone_link.c` | 453 | 448 | 98.9% |
 | `shared/bench/status_poll.c` | 9 | 9 | 100.0% |
+| `shared/bench/far_stop.c` | 21 | 21 | 100.0% |
 | `shared/bench/endpoints_link.c` | 80 | 80 | 100.0% |
 | `shared/bench/hitec_rx_link.c` | 57 | 57 | 100.0% |
 | `shared/bench/knob.c` | 47 | 47 | 100.0% |
@@ -3306,6 +3326,8 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/vibe/vibe_edge.c` | 67 | 63 | 94.0% |
 | `shared/vibe/vibe_frame.c` | 93 | 90 | 96.8% |
 | `shared/vibe/vibe_solve.c` | 183 | 168 | 91.8% |
+| `shared/ledstrip/ledstrip.c` | 50 | 50 | 100.0% |
+| `shared/ledstrip/ledstrip_cap.c` | 48 | 47 | 97.9% |
 | `shared/dial/dial_scene.c` | 346 | 340 | 98.3% |
 | `shared/dial/dial_draw.c` | 512 | 484 | 94.5% |
 | `shared/dial/dial_text.c` | 10 | 9 | 90.0% |
@@ -3364,7 +3386,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **124945** | **122023** | **97.7%** |
+| **total** | **125172** | **122248** | **97.7%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->

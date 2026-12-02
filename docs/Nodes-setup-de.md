@@ -334,8 +334,9 @@ MAIN`), auch auf einem Panel aus der Zeit vor dem Namen.
 | CONFIG (0x08) | 1 | der Knoten sendet RCNODE_T_CONFIG auf STREAM sofort und nach jeder Änderung auf dieser Verbindung |
 | NAME (0x09) | 17: Op, 16 Bytes mit NUL aufgefüllt | der Name; "" löscht ihn |
 | I228 (0x0A) | 2: Op, 0 AUTO oder 0x40 bis 0x4F | die INA228-ADRESSE; nur Leistungsrolle |
+| RANGE (0x0B) | 2: Op, 0 AUTO, 1 FINE, 2 COARSE | MESSBEREICH AM KNOTEN; nur Leistungsrolle |
 | SHUNT (0x07) | 3 | der Shunt, und der Wert, auf den sich beide Enden einigen |
-| RCNODE_T_CONFIG (0x32) | 30 | Flags, Adresseinstellung, Shunt, vereinbarter Shunt, Alter der eigenen Änderung in s, der Name |
+| RCNODE_T_CONFIG (0x32) | 30 | Flags (Bit 1: der Knoten hält MESSBEREICH AM KNOTEN, Bits 2-3 seine Wahl), Adresseinstellung, Shunt, vereinbarter Shunt, Alter der eigenen Änderung in s, der Name |
 
 Die Aufbauten stehen in [protocols/rcnode](../protocols/rcnode/README.md).
 Ein gespeicherter Name oder eine Adresse außerhalb des Bereichs gilt als
@@ -401,6 +402,50 @@ Zeit vor CONFIG schreibt es nie, also sendet der Knoten ihm nie
 RCNODE_T_CONFIG; INFO behält seine 20 Bytes. Ein solches Panel schreibt
 SHUNT, wann immer INFO einen anderen Shunt nennt: Es überschreibt eine
 Änderung am Knoten.
+
+## Der INA228-Bereich
+
+MESSBEREICH AM KNOTEN im Eintrag LEISTUNGSKNOTEN des Panels wählt den
+ADCRANGE des INA228. Der Knoten behält ihn (NVS-Namespace `node`,
+Schlüssel `range`) über Neustarts; ein gespeicherter Wert außer 0, 1 und 2
+gilt als AUTO. Das Panel zeigt die Wahl des Knotens aus CONFIG und
+schreibt RANGE bei jedem Schritt bei SAFE. Das SETUP des Knotens zeigt sie
+nicht.
+
+| Wahl | ADCRANGE | Zweck |
+| --- | --- | --- |
+| AUTO (ab Werk) | 1, solange 40,96mV über dem Shunt 500A erreichen (50 bis 81µΩ), sonst 0 | 500A an jedem Shunt, der sie erreicht |
+| FINE | 1 (±40,96mV, 78,125nV je Schritt) | der feinste Schritt: der 200µΩ-Shunt des MATEK bis 204,8A mit 0,39mA |
+| COARSE | 0 (±163,84mV, 312,5nV je Schritt) ab 82µΩ; darunter 1, wo 0 die 2000A des Treibers überschreitet | der weiteste Bereich |
+
+Die Werte stammen aus dem Datenblatt des INA228 (SBOSA20, Table 7-9),
+2^19 Schritte je Richtung; ein CURRENT-Schritt ist der ADC-Schritt durch
+den Shunt.
+
+| Shunt | AUTO | FINE | COARSE |
+| --- | --- | --- | --- |
+| 50µΩ | 819,2A, 1,5625mA | 819,2A | 819,2A (ADCRANGE 1) |
+| 81µΩ | 505,6A, 0,9645mA | 505,6A | 505,6A (ADCRANGE 1) |
+| 82µΩ | 1.998,0A, 3,8110mA | 499,5A | 1.998,0A |
+| 125µΩ (rpn2: 4 x 500µΩ) | 1.310,7A, 2,5mA | 327,68A, 0,625mA | 1.310,7A |
+| 200µΩ (MATEK) | 819,2A, 1,5625mA | 204,8A, 0,39mA | 819,2A |
+| 500µΩ | 327,68A, 0,625mA | 81,92A, 0,156mA | 327,68A |
+| 10.000µΩ | 16,384A, 0,03125mA | 4,096A, 0,0078mA | 16,384A |
+
+Bei 125µΩ in AUTO lesen 499A, 500A und 501A unbegrenzt auf einen Schritt
+von 2,5mA genau (`test_node_pwr_sens`); in FINE begrenzen sie bei
+327,68A. Ein Wechsel des ADCRANGE stellt das Bauteil neu ein und löscht
+CHARGE und ENERGY. INFO nennt den geltenden ADCRANGE (20 Bytes,
+Protokoll 1); die Fenster tragen µA, die der Knoten skaliert hat; das
+Panel liest INFO neu, wenn CONFIG eine andere Wahl nennt, und rechnet
+CHARGE, ENERGY und die Grenze damit. INA228 am Knoten zeigt den geltenden
+Vollausschlag: `0x40, 125uΩ 1310A`.
+
+| Knoten | Panel | Was das Panel zeigt |
+| --- | --- | --- |
+| mit MESSBEREICH AM KNOTEN | älterer Stand | Strom, Ladung und Energie richtig im Bereich aus INFO; keine Zeile MESSBEREICH AM KNOTEN; der Knoten behält seine Wahl |
+| vor MESSBEREICH AM KNOTEN, mit CONFIG | mit MESSBEREICH AM KNOTEN | MESSBEREICH AM KNOTEN zeigt `ALTE FIRMWARE`; ein Schritt zeigt `KNOTEN HAT KEINE BEREICHSWAHL: FIRMWARE AKTUALISIEREN` und sendet nichts; INA228 am Knoten zeigt den Bereich des Knotens |
+| vor dieser Bereichsregel (immer ADCRANGE 1) | mit MESSBEREICH AM KNOTEN | wie oben; 327,68A bei 125µΩ, darüber der Vollausschlag als begrenzt |
 
 ## Sicherheit
 

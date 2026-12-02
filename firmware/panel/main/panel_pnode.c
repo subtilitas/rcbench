@@ -170,19 +170,22 @@ static void run_command(const pnode_cmd_t *cmd, uint32_t now)
                      s_ctl.b.scanning ? "a scan runs" : "not in the list",
                      (unsigned)s_ctl.found_n, (unsigned)s_ctl.bind_refused);
         }
-    } else if (cmd->kind == PNODE_CMD_NAME || cmd->kind == PNODE_CMD_I228) {
+    } else if (cmd->kind == PNODE_CMD_NAME || cmd->kind == PNODE_CMD_I228
+               || cmd->kind == PNODE_CMD_RANGE) {
         const bool armed = atomic_load(&s_live);
-        const ncl_req_t r = cmd->kind == PNODE_CMD_NAME
-                            ? pnode_ctl_name(&s_ctl, cmd->text, armed)
-                            : pnode_ctl_i228(&s_ctl, cmd->arg, armed);
+        const char *what = cmd->kind == PNODE_CMD_NAME ? "NAME"
+                           : cmd->kind == PNODE_CMD_I228 ? "INA228 ADDRESS"
+                           : "NODE RANGE";
+        const ncl_req_t r =
+            cmd->kind == PNODE_CMD_NAME ? pnode_ctl_name(&s_ctl, cmd->text, armed)
+            : cmd->kind == PNODE_CMD_I228 ? pnode_ctl_i228(&s_ctl, cmd->arg, armed)
+            : pnode_ctl_range(&s_ctl, cmd->arg, armed);
         if (r != NCL_REQ_OK) {
-            ESP_LOGW(TAG, "%s refused: %s", cmd->kind == PNODE_CMD_NAME
-                     ? "NAME" : "INA228 ADDRESS",
+            ESP_LOGW(TAG, "%s refused: %s", what,
                      r == NCL_REQ_ARMED ? "ARMED" : r == NCL_REQ_BAD
-                     ? "value" : "no settings from the node");
+                     ? "value" : "no such setting on the node");
         } else {
-            ESP_LOGI(TAG, "%s to the node", cmd->kind == PNODE_CMD_NAME
-                     ? "NAME" : "INA228 ADDRESS");
+            ESP_LOGI(TAG, "%s to the node", what);
         }
     } else if (cmd->kind == PNODE_CMD_UNBIND) {
         char was[sizeof(s_ctl.cfg.addr)];
@@ -302,6 +305,27 @@ static void log_counters(uint32_t now)
     packets = s_ctl.packets;
 }
 
+/**
+ * @brief INFO's INA228 set-up once a change: its address, shunt, ADCRANGE
+ *        and the full scale the meter clips at.
+ * @param v The view about to be published.
+ */
+static void log_info(const pnode_view_t *v)
+{
+    static uint32_t s_key;
+    const uint32_t key = v->have_info
+        ? (1u << 31) | ((uint32_t)v->adcrange << 24)
+              | ((uint32_t)v->i228_addr << 16) | v->shunt_uohm
+        : 0u;
+    if (key != s_key && key != 0u) {
+        ESP_LOGI(TAG, "INFO: INA228 0x%02X, %uuOhm, ADCRANGE %u, full scale "
+                      "%umA", (unsigned)v->i228_addr,
+                 (unsigned)v->shunt_uohm, (unsigned)v->adcrange,
+                 (unsigned)v->fs_ma);
+    }
+    s_key = key;
+}
+
 void panel_pnode_blec_publish(uint32_t now)
 {
     if (s_q == NULL) {
@@ -315,6 +339,7 @@ void panel_pnode_blec_publish(uint32_t now)
                  (unsigned)s_ctl.b.err_status, (unsigned)s_ctl.info_proto);
         s_was = link;
     }
+    log_info(&s_view_next);
     log_counters(now);
     taskENTER_CRITICAL(&s_mux);
     s_view = s_view_next;

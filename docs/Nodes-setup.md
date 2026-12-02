@@ -314,8 +314,9 @@ panel built before the name.
 | CONFIG (0x08) | 1 | the node sends RCNODE_T_CONFIG on STREAM at once and after each change on this link |
 | NAME (0x09) | 17: op, 16 bytes NUL padded | the name; "" clears it |
 | I228 (0x0A) | 2: op, 0 AUTO or 0x40 to 0x4F | the INA228 ADDRESS; power role only |
+| RANGE (0x0B) | 2: op, 0 AUTO, 1 FINE, 2 COARSE | NODE RANGE; power role only |
 | SHUNT (0x07) | 3 | the shunt, and the value both ends agree on |
-| RCNODE_T_CONFIG (0x32) | 30 | flags, address setting, shunt, agreed shunt, the age of the node's own change in s, the name |
+| RCNODE_T_CONFIG (0x32) | 30 | flags (bit 1: the node keeps NODE RANGE, bits 2-3 its choice), address setting, shunt, agreed shunt, the age of the node's own change in s, the name |
 
 The layouts are in [protocols/rcnode](../protocols/rcnode/README.md). A
 stored name or address out of range reads as its default: no name, AUTO.
@@ -372,6 +373,47 @@ the panel then writes SHUNT whenever INFO names another shunt. A
 panel built before CONFIG never writes it, so the node never sends
 RCNODE_T_CONFIG to it; INFO keeps its 20 bytes. Such a panel writes SHUNT
 whenever INFO names another shunt: it overwrites a node-side change.
+
+## The INA228 range
+
+NODE RANGE on the panel's POWER NODE entry picks the INA228's ADCRANGE.
+The node keeps it (NVS namespace `node`, key `range`) through restarts; a
+stored value other than 0, 1 or 2 reads as AUTO. The panel shows the
+node's choice from CONFIG and writes RANGE at each step while SAFE. The
+node's own SETUP does not show it.
+
+| Choice | ADCRANGE | Use |
+| --- | --- | --- |
+| AUTO (default) | 1 while 40.96mV over the shunt reaches 500A (50 to 81µΩ), else 0 | 500A on any shunt that reaches it |
+| FINE | 1 (±40.96mV, 78.125nV a step) | the finest step: the MATEK's 200µΩ to 204.8A at 0.39mA |
+| COARSE | 0 (±163.84mV, 312.5nV a step) from 82µΩ; 1 below, where 0 passes the driver's 2000A | the widest range |
+
+The figures are the INA228 datasheet's (SBOSA20, Table 7-9), 2^19 steps
+each way; a CURRENT step is the ADC step over the shunt.
+
+| Shunt | AUTO | FINE | COARSE |
+| --- | --- | --- | --- |
+| 50µΩ | 819.2A, 1.5625mA | 819.2A | 819.2A (ADCRANGE 1) |
+| 81µΩ | 505.6A, 0.9645mA | 505.6A | 505.6A (ADCRANGE 1) |
+| 82µΩ | 1,998.0A, 3.8110mA | 499.5A | 1,998.0A |
+| 125µΩ (rpn2: 4 x 500µΩ) | 1,310.7A, 2.5mA | 327.68A, 0.625mA | 1,310.7A |
+| 200µΩ (MATEK) | 819.2A, 1.5625mA | 204.8A, 0.39mA | 819.2A |
+| 500µΩ | 327.68A, 0.625mA | 81.92A, 0.156mA | 327.68A |
+| 10,000µΩ | 16.384A, 0.03125mA | 4.096A, 0.0078mA | 16.384A |
+
+On 125µΩ at AUTO, 499A, 500A and 501A read unclipped within one 2.5mA
+step (`test_node_pwr_sens`); at FINE they clip at 327.68A. A change of
+the ADCRANGE sets the part up again, which clears CHARGE and ENERGY. INFO
+names the ADCRANGE in force (20 bytes, protocol 1); the windows carry µA
+the node scaled; the panel reads INFO again after CONFIG names another
+choice and converts CHARGE and ENERGY and sets the clip bound with it.
+NODE INA228 shows the full scale in force: `0x40, 125uΩ 1310A`.
+
+| Node | Panel | What the panel shows |
+| --- | --- | --- |
+| with NODE RANGE | built before | right current, charge and energy at the range INFO names; no NODE RANGE row; the node keeps its choice |
+| built before NODE RANGE, with CONFIG | with NODE RANGE | NODE RANGE reads `OLD FIRMWARE`; a step shows `THE NODE KEEPS NO RANGE CHOICE: UPDATE ITS FIRMWARE` and sends nothing; NODE INA228 shows the node's range |
+| built before this range rule (ADCRANGE 1 always) | with NODE RANGE | as above; 327.68A on 125µΩ, past it the full scale marked clipped |
 
 ## Safety
 

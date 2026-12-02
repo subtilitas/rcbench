@@ -2,12 +2,12 @@
  * @file node_set.c
  * @brief The node's own settings on the node (node_store.h over NVS): the
  *        name, the INA228's address setting, the shunt and its agreed
- *        value, the last panel's language; the writes from the panel and
+ *        value, the range choice, the last panel's language; the writes from the panel and
  *        from the display node's SETUP; RCNODE_T_CONFIG on STREAM.
  *
  * NVS (non-volatile storage): namespace "pwr", key "shunt_uohm", the
  * shunt, where the release before kept it; namespace "node", keys "name",
- * "i228", "shunt_agr", "lang", "screen" and "light".  A mutex guards the settings: the `node`
+ * "i228", "shunt_agr", "range", "lang", "screen" and "light".  A mutex guards the settings: the `node`
  * task takes the panel's writes, `disp` the display node's SETUP, NimBLE's
  * host task reads the name for the advertising and the shunt for INFO.
  *
@@ -45,6 +45,7 @@ static const char *nvs_key(nst_key_t k, const char **ns)
     case NST_K_I228:   return "i228";
     case NST_K_SHUNT:  *ns = "pwr"; return "shunt_uohm";
     case NST_K_AGREED: return "shunt_agr";
+    case NST_K_RANGE:  return "range";
     case NST_K_SCREEN: return "screen";
     case NST_K_LIGHT:  return "light";
     case NST_K_LANG:
@@ -126,10 +127,10 @@ void node_set_start(bool power)
     s_mx = xSemaphoreCreateMutex();
     nst_load(&s_st, &k_io, power);
     ESP_LOGI(NODE_TAG, "set: name \"%s\", INA228 %s 0x%02X, shunt %uuOhm, "
-             "agreed %uuOhm", s_st.v.name,
+             "agreed %uuOhm, range %u", s_st.v.name,
              s_st.v.i228 == RCNODE_I228_AUTO ? "AUTO" : "at",
              (unsigned)s_st.v.i228, (unsigned)s_st.v.shunt,
-             (unsigned)s_st.agreed);
+             (unsigned)s_st.agreed, (unsigned)s_st.range);
 }
 
 /** @brief Take the mutex; before node_set_start() there is none. */
@@ -200,6 +201,9 @@ static void apply(unsigned ch)
     if ((ch & NST_CH_I228) != 0u) {
         node_pwr_set_addr(v.i228);
     }
+    if ((ch & NST_CH_RANGE) != 0u) {
+        node_pwr_set_range(node_set_range());
+    }
 #endif
     if ((ch & NST_CH_NAME) != 0u) {
         node_ble_rename();
@@ -250,6 +254,14 @@ void node_set_link_end(void)
     lock();
     nst_ask(&s_st, false);
     unlock();
+}
+
+uint8_t node_set_range(void)
+{
+    lock();
+    const uint8_t r = s_st.range;
+    unlock();
+    return r;
 }
 
 uint16_t node_set_shunt(void)

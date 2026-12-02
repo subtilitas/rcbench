@@ -10,9 +10,11 @@
  * as bus errors; a part of another maker, or a TI part of another die,
  * taken for the INA228 or written to; a shunt that does not scale CURRENT
  * and POWER by the datasheet's equations; a shunt out of range taken; a
- * fixed address that asks another address; and a MATEK on the default
- * shunt whose set-up or windows differ by a byte from the fixed 0x45,
- * 200µΩ, 204,800mA set-up the node ran before the search.
+ * fixed address that asks another address; a MATEK on the default shunt
+ * whose set-up or windows differ by a byte from the shared driver set up
+ * by hand at 0x45 with 200µΩ at its range's full scale; a range that
+ * clips 500A on rpn2's 125µΩ; and a range that misses the rule at its
+ * edge, 81µΩ and 82µΩ.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -97,7 +99,7 @@ TEST_CASE(an_ina228_at_0x40_is_found_at_the_first_address_and_probed_next)
     CHECK_EQ(psens_addr(&s), 0x40u);
     CHECK_EQ(psens_state(&s), SENSE_PART_ONLINE);
     CHECK_EQ(p->reg[INA228_SHUNT_CAL], INA228_SHUNT_CAL_ADC);
-    CHECK_EQ(p->reg[INA228_CONFIG], INA228_CONFIG_ADCRANGE);
+    CHECK_EQ(p->reg[INA228_CONFIG], 0u);   /* 200µΩ: ADCRANGE 0 */
     CHECK_EQ(touched(touch), 0u);
     CHECK_EQ(touched(codec), 0u);
 }
@@ -222,10 +224,10 @@ TEST_CASE(a_stuck_bus_holds_the_search_on_its_address_until_the_recovery)
 
 /* ------------------------------------------------------------- shunt */
 
-/** CURRENT_LSB in A by Equation 2 for SHUNT_CAL 4096 at ADCRANGE 1. */
-static double lsb_a(double shunt_ohm)
+/** CURRENT_LSB in A by Equation 2 for SHUNT_CAL 4096 at @p adcrange. */
+static double lsb_a(double shunt_ohm, uint8_t adcrange)
 {
-    return 4096.0 / (13107.2e6 * shunt_ohm * 4.0);
+    return 4096.0 / (13107.2e6 * shunt_ohm * (adcrange != 0u ? 4.0 : 1.0));
 }
 
 /** A part on @p uohm with @p amps and @p volts, online through the search. */
@@ -243,17 +245,20 @@ static fake_part_t *online_on(uint16_t uohm, double amps, double volts)
 
 TEST_CASE(the_shunt_scales_current_and_power_by_the_datasheet_equations)
 {
-    /* 3.21A on 10000µΩ: 32.1mV, inside the 40.96mV of ADCRANGE 1. */
+    /* 12.3A on 10000µΩ: 123mV, inside the 163.84mV of ADCRANGE 0. */
     static const uint16_t shunts[] = { 50u, 200u, 500u, 1000u, 10000u };
-    static const uint32_t fs_ma[] = { 819200u, 204800u, 81920u, 40960u,
-                                      4096u };
-    static const double amps[] = { 12.345, 12.345, 12.345, 12.345, 3.21 };
+    static const uint32_t fs_ma[] = { 819200u, 819200u, 327680u, 163840u,
+                                      16384u };
+    static const uint8_t range[] = { 1u, 0u, 0u, 0u, 0u };
+    static const double amps[] = { 12.345, 12.345, 12.345, 12.345, 12.3 };
     for (size_t k = 0; k < 5u; ++k) {
         const uint16_t uohm = shunts[k];
         const double r = uohm * 1e-6;
         const fake_part_t *p = online_on(uohm, amps[k], 22.2);
         CHECK_EQ(psens_max_ma(uohm), fs_ma[k]);
-        CHECK_EQ(s.cal.adcrange, 1u);
+        CHECK_EQ(s.cal.adcrange, range[k]);
+        CHECK_EQ(p->reg[INA228_CONFIG],
+                 range[k] != 0u ? INA228_CONFIG_ADCRANGE : 0u);
         CHECK_EQ(s.cal.shunt_cal, 4096u);
         CHECK_EQ(s.ina.cal.shunt_uohm, uohm);
         /* CURRENT (Equation 4) and POWER (Equation 5) from the codes. */
@@ -261,13 +266,13 @@ TEST_CASE(the_shunt_scales_current_and_power_by_the_datasheet_equations)
             (uint32_t)fake_value228(p, INA228_CURRENT));
         sense_value_t ua;
         CHECK_EQ(ina228_read_current(&s.ina, &ua), SENSE_OK);
-        CHECK_NEAR((double)ua.value, code * lsb_a(r) * 1e6, 1.0);
-        CHECK_NEAR((double)ua.value, amps[k] * 1e6, lsb_a(r) * 1e6);
+        CHECK_NEAR((double)ua.value, code * lsb_a(r, range[k]) * 1e6, 1.0);
+        CHECK_NEAR((double)ua.value, amps[k] * 1e6, lsb_a(r, range[k]) * 1e6);
         const uint32_t pcode = (uint32_t)fake_value228(p, INA228_POWER);
         uint64_t uw = 0u;
         CHECK_EQ(ina228_read_power(&s.ina, &uw), SENSE_OK);
-        CHECK_NEAR((double)uw, pcode * 3.2 * lsb_a(r) * 1e6, 1.0);
-        CHECK_NEAR((double)uw, amps[k] * 22.2 * 1e6, 3.2 * lsb_a(r) * 1e6);
+        CHECK_NEAR((double)uw, pcode * 3.2 * lsb_a(r, range[k]) * 1e6, 1.0);
+        CHECK_NEAR((double)uw, amps[k] * 22.2 * 1e6, 3.2 * lsb_a(r, range[k]) * 1e6);
     }
 }
 
@@ -304,7 +309,7 @@ TEST_CASE(a_shunt_out_of_range_is_refused_and_changes_nothing)
     CHECK(psens_set_shunt(&s, 50u));
     CHECK(psens_set_shunt(&s, 10000u));
     CHECK_EQ(psens_max_ma(50u), 819200u);
-    CHECK_EQ(psens_max_ma(10000u), 4096u);
+    CHECK_EQ(psens_max_ma(10000u), 16384u);
     psens_init(&s, &bus, 7u);
     CHECK_EQ(s.shunt_uohm, RCNODE_SHUNT_DEF_UOHM);
 }
@@ -340,7 +345,8 @@ static size_t frames_of(ina228_t *d, uint8_t *out, size_t cap)
 
 TEST_CASE(the_matek_on_the_default_shunt_gives_byte_identical_frames)
 {
-    /* Before the search: the driver at 0x45 with 200µΩ and 204,800mA. */
+    /* The shared driver set up by hand: 0x45, 200µΩ and 819,200mA, the full
+     * scale of ADCRANGE 0 on it. */
     fake_bus_t fb_old;
     sense_bus_t bus_old;
     fake_bus_init(&fb_old, &bus_old);
@@ -348,8 +354,9 @@ TEST_CASE(the_matek_on_the_default_shunt_gives_byte_identical_frames)
     old->amps[0] = 87.6;
     old->volts[0] = 24.1;
     ina228_t ref;
-    CHECK_EQ(ina228_init(&ref, &bus_old, 0x45u, 200u, 204800u,
+    CHECK_EQ(ina228_init(&ref, &bus_old, 0x45u, 200u, 819200u,
                          INA228_ADC_BENCH), INA228_SETUP_OK);
+    CHECK_EQ(ref.cal.adcrange, 0u);
     CHECK(ina228_step(&ref, 0u));
 
     /* Now: the default from an empty store, the MATEK found at 0x45. */
@@ -379,7 +386,8 @@ TEST_CASE(the_matek_on_the_default_shunt_gives_byte_identical_frames)
     CHECK_EQ(na, nb);
     CHECK_EQ(memcmp(a, b, na), 0);
 
-    /* INFO's power part: 0x45, ADCRANGE 1, 200µΩ, as the fixed set-up. */
+    /* INFO's power part: 0x45, ADCRANGE 0, 200µΩ, as the set-up by hand;
+     * the range INFO carries is the one the part runs at. */
     rcnode_info_t i_old;
     rcnode_info_t i_new;
     memset(&i_old, 0, sizeof i_old);
@@ -390,13 +398,165 @@ TEST_CASE(the_matek_on_the_default_shunt_gives_byte_identical_frames)
     i_old.adcrange = ref.cal.adcrange;
     i_old.shunt_uohm = 200u;
     i_new.i228_addr = psens_addr(&s);
-    i_new.adcrange = s.cal.adcrange;
+    i_new.adcrange = rcnode_adcrange(s.shunt_uohm);
+    CHECK_EQ(i_new.adcrange, s.cal.adcrange);
     i_new.shunt_uohm = s.shunt_uohm;
     uint8_t ia[RCNODE_INFO_LEN];
     uint8_t ib[RCNODE_INFO_LEN];
     CHECK_EQ(rcnode_enc_info(&i_old, ia, sizeof ia), RCNODE_INFO_LEN);
     CHECK_EQ(rcnode_enc_info(&i_new, ib, sizeof ib), RCNODE_INFO_LEN);
     CHECK_EQ(memcmp(ia, ib, sizeof ia), 0);
+}
+
+/* ------------------------------------------------ 500A on rpn2's shunt */
+
+/** The current of a part online on 125µΩ carrying @p amps. */
+static sense_value_t on_125(double amps)
+{
+    (void)online_on(125u, amps, 44.4);
+    sense_value_t i;
+    CHECK_EQ(ina228_read_current(&s.ina, &i), SENSE_OK);
+    return i;
+}
+
+TEST_CASE(rpn2s_125_uohm_reads_499_500_and_501_a_unclipped_at_adcrange_0)
+{
+    static const double amps[] = { 499.0, 500.0, 501.0 };
+    for (size_t k = 0; k < 3u; ++k) {
+        const sense_value_t i = on_125(amps[k]);
+        CHECK_EQ(s.cal.adcrange, 0u);
+        CHECK_EQ(psens_max_ma(125u), 1310720u);
+        CHECK_EQ(i.clip, 0);
+        /* Within one CURRENT step, 2.5mA on 125µΩ at ADCRANGE 0. */
+        CHECK_NEAR((double)i.value, amps[k] * 1e6, 2500.0);
+    }
+    /* The ends: 1310A reads, past 1310.72A clips high. */
+    sense_value_t i = on_125(1310.0);
+    CHECK_EQ(i.clip, 0);
+    i = on_125(1400.0);
+    CHECK(i.clip > 0);
+    i = on_125(-1400.0);
+    CHECK(i.clip < 0);
+}
+
+TEST_CASE(adcrange_1_on_125_uohm_clips_500_a_at_327_68_a)
+{
+    /* A node built before the rule: ADCRANGE 1 on every shunt. */
+    fake_bus_t f;
+    sense_bus_t b;
+    fake_bus_init(&f, &b);
+    fake_part_t *p = fake_add(&f, FAKE_INA228, 0x40u, 125e-6);
+    ina228_t d;
+    CHECK_EQ(ina228_init(&d, &b, 0x40u, 125u, 327680u, INA228_ADC_BENCH),
+             INA228_SETUP_OK);
+    CHECK_EQ(d.cal.adcrange, 1u);
+    CHECK(ina228_step(&d, 0u));
+    static const double amps[] = { 499.0, 500.0, 501.0 };
+    for (size_t k = 0; k < 3u; ++k) {
+        p->amps[0] = amps[k];
+        sense_value_t i;
+        CHECK_EQ(ina228_read_current(&d, &i), SENSE_OK);
+        /* A clipped sample carries no value: the window leaves it out
+         * and the panel reads INFO's full scale, 327.68A. */
+        CHECK(i.clip > 0);
+    }
+    p->amps[0] = 327.0;
+    sense_value_t i;
+    CHECK_EQ(ina228_read_current(&d, &i), SENSE_OK);
+    CHECK_EQ(i.clip, 0);
+}
+
+TEST_CASE(the_rules_edge_81_uohm_runs_at_adcrange_1_and_82_uohm_at_0)
+{
+    const fake_part_t *p = online_on(81u, 400.0, 22.2);
+    CHECK_EQ(s.cal.adcrange, 1u);
+    CHECK_EQ(p->reg[INA228_CONFIG], INA228_CONFIG_ADCRANGE);
+    CHECK_EQ(psens_max_ma(81u), 505679u);
+    sense_value_t i;
+    CHECK_EQ(ina228_read_current(&s.ina, &i), SENSE_OK);
+    CHECK_EQ(i.clip, 0);
+    CHECK_NEAR((double)i.value, 400.0e6, lsb_a(81e-6, 1u) * 1e6);
+    p = online_on(82u, 1900.0, 22.2);
+    CHECK_EQ(s.cal.adcrange, 0u);
+    CHECK_EQ(p->reg[INA228_CONFIG], 0u);
+    CHECK_EQ(psens_max_ma(82u), 1998048u);
+    CHECK_EQ(ina228_read_current(&s.ina, &i), SENSE_OK);
+    CHECK_EQ(i.clip, 0);
+    CHECK_NEAR((double)i.value, 1900.0e6, lsb_a(82e-6, 0u) * 1e6);
+    /* A change across the edge sets the part up at the other range. */
+    CHECK(psens_set_shunt(&s, 81u));
+    CHECK(psens_step(&s, 100u));
+    CHECK_EQ(s.ina.cal.adcrange, 1u);
+    CHECK_EQ(p->reg[INA228_CONFIG], INA228_CONFIG_ADCRANGE);
+}
+
+/* ------------------------------------------------------ the range choice */
+
+TEST_CASE(each_range_choice_on_125_and_200_uohm_sets_the_part_up)
+{
+    static const uint16_t shunts[] = { 125u, 200u };
+    /* AUTO, FINE, COARSE: ADCRANGE and full scale, mA. */
+    static const uint8_t want_r[2][3] = { { 0u, 1u, 0u }, { 0u, 1u, 0u } };
+    static const uint32_t want_fs[2][3] = {
+        { 1310720u, 327680u, 1310720u }, { 819200u, 204800u, 819200u } };
+    for (size_t k = 0; k < 2u; ++k) {
+        const fake_part_t *p = online_on(shunts[k], 100.0, 22.2);
+        for (uint8_t ch = 0u; ch <= RCNODE_RANGE_COARSE; ++ch) {
+            const uint8_t was = s.cal.adcrange;
+            CHECK(psens_set_range(&s, ch));
+            CHECK(psens_step(&s, 100u + ch));
+            /* A set-up again only when the ADCRANGE changed. */
+            CHECK_EQ(psens_take_rearm(&s), was != want_r[k][ch]);
+            CHECK_EQ(s.ina.cal.adcrange, want_r[k][ch]);
+            CHECK_EQ(p->reg[INA228_CONFIG],
+                     want_r[k][ch] != 0u ? INA228_CONFIG_ADCRANGE : 0u);
+            CHECK_EQ(psens_full_ma(&s), want_fs[k][ch]);
+            CHECK_EQ(rcnode_adcrange_for(ch, shunts[k]), want_r[k][ch]);
+            sense_value_t i;
+            CHECK_EQ(ina228_read_current(&s.ina, &i), SENSE_OK);
+            CHECK_EQ(i.clip, 0);
+            CHECK_NEAR((double)i.value, 100.0e6,
+                       lsb_a(shunts[k] * 1e-6, want_r[k][ch]) * 1e6);
+        }
+        CHECK(!psens_set_range(&s, 3u));
+        CHECK_EQ(s.range, RCNODE_RANGE_COARSE);
+    }
+}
+
+TEST_CASE(fine_on_125_uohm_clips_500_a_and_keeps_the_matek_at_204_8_a)
+{
+    (void)online_on(125u, 500.0, 44.4);
+    CHECK(psens_set_range(&s, RCNODE_RANGE_FINE));
+    CHECK(psens_step(&s, 100u));
+    sense_value_t i;
+    CHECK_EQ(ina228_read_current(&s.ina, &i), SENSE_OK);
+    CHECK(i.clip > 0);
+    /* The MATEK at FINE: the driver set up by hand at 204,800mA, byte for
+     * byte, as the node ran before the range rule. */
+    fake_bus_t fb_old;
+    sense_bus_t bus_old;
+    fake_bus_init(&fb_old, &bus_old);
+    fake_part_t *old = fake_add(&fb_old, FAKE_INA228, 0x40u, 200e-6);
+    ina228_t ref;
+    CHECK_EQ(ina228_init(&ref, &bus_old, 0x40u, 200u, 204800u,
+                         INA228_ADC_BENCH), INA228_SETUP_OK);
+    CHECK(ina228_step(&ref, 0u));
+    const fake_part_t *p = online_on(200u, 87.6, 24.1);
+    old->amps[0] = 87.6;
+    old->volts[0] = 24.1;
+    CHECK(psens_set_range(&s, RCNODE_RANGE_FINE));
+    CHECK(psens_step(&s, 100u));
+    CHECK_EQ(s.ina.cal.adcrange, ref.cal.adcrange);
+    CHECK_EQ(s.ina.cal.max_ma, ref.cal.max_ma);
+    CHECK_EQ(s.ina.config, ref.config);
+    CHECK_EQ(p->reg[INA228_CONFIG], old->reg[INA228_CONFIG]);
+    CHECK_EQ(p->reg[INA228_SHUNT_CAL], old->reg[INA228_SHUNT_CAL]);
+    static uint8_t a[4u * RCNODE_PKT_MAX];
+    static uint8_t b[4u * RCNODE_PKT_MAX];
+    const size_t na = frames_of(&ref, a, sizeof a);
+    const size_t nb = frames_of(&s.ina, b, sizeof b);
+    CHECK_EQ(na, nb);
+    CHECK_EQ(memcmp(a, b, na), 0);
 }
 
 TEST_CASE(the_wake_check_asks_one_address_and_takes_only_an_ina228)
@@ -501,6 +661,11 @@ int main(void)
     RUN(a_shunt_change_sets_the_part_up_again_and_rescales_the_same_code);
     RUN(a_shunt_out_of_range_is_refused_and_changes_nothing);
     RUN(the_matek_on_the_default_shunt_gives_byte_identical_frames);
+    RUN(rpn2s_125_uohm_reads_499_500_and_501_a_unclipped_at_adcrange_0);
+    RUN(adcrange_1_on_125_uohm_clips_500_a_at_327_68_a);
+    RUN(the_rules_edge_81_uohm_runs_at_adcrange_1_and_82_uohm_at_0);
+    RUN(each_range_choice_on_125_and_200_uohm_sets_the_part_up);
+    RUN(fine_on_125_uohm_clips_500_a_and_keeps_the_matek_at_204_8_a);
     RUN(the_wake_check_asks_one_address_and_takes_only_an_ina228);
     RUN(sleep_writes_shutdown_only_to_an_ina228);
     RUN(a_fixed_address_asks_that_address_alone);

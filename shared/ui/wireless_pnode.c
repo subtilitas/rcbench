@@ -34,6 +34,10 @@ static unsigned    s_q_n;
 static uint8_t     s_addr_asked;
 /** @brief s_addr_asked waits for its echo. */
 static bool        s_addr_ask;
+/** @brief The NODE RANGE last asked for, until the node echoes it. */
+static uint8_t     s_range_asked;
+/** @brief s_range_asked waits for its echo. */
+static bool        s_range_ask;
 
 /**
  * @brief Queue a command; a full queue drops it.
@@ -89,9 +93,10 @@ static bool view_same(const pnode_view_t *a, const pnode_view_t *b)
         || a->bat_none != b->bat_none || a->bat_err != b->bat_err
         || a->vbat_mv != b->vbat_mv || a->bind_refused != b->bind_refused
         || a->have_info != b->have_info || a->i228_addr != b->i228_addr
-        || a->shunt_uohm != b->shunt_uohm
+        || a->shunt_uohm != b->shunt_uohm || a->fs_ma != b->fs_ma
         || a->shunt_refused != b->shunt_refused
         || a->have_cfg != b->have_cfg || a->i228_set != b->i228_set
+        || a->range_known != b->range_known || a->range_set != b->range_set
         || a->cfg_refused != b->cfg_refused || a->adopt_seq != b->adopt_seq
         || a->cfg_req_no != b->cfg_req_no || a->cfg_dropped != b->cfg_dropped
         || strncmp(a->node_name, b->node_name, sizeof a->node_name) != 0
@@ -137,6 +142,10 @@ void wireless_pane_set_pnode(const pnode_view_t *v)
         || next.i228_set != s_node.i228_set || cfg_no || req_no || dropped) {
         s_addr_ask = false;     /* the node's echo or answer, a refusal, a
                                    drop, or no link: steps go from CONFIG */
+    }
+    if (v == NULL || !next.range_known || next.range_set == s_range_asked
+        || next.range_set != s_node.range_set || cfg_no || req_no || dropped) {
+        s_range_ask = false;
     }
     s_node = next;
     settings_screen_invalidate();
@@ -324,8 +333,10 @@ const ui_setlist_custom_t wireless_pane_pnode_bat_row = {
 
 /* ------------------------------------------------------------ NODE INA228 */
 
-/** @brief NODE INA228's value: "0x40, 500uΩ" from INFO, NOT FOUND when the
- *         node names no address, NOT LINKED before INFO.
+/** @brief NODE INA228's value: "0x40, 125uΩ 1310A" from INFO, the
+ *         address, the shunt and the full scale of INFO's ADCRANGE over it
+ *         in whole A rounded down; NOT FOUND when the node names no
+ *         address, NOT LINKED before INFO.
  *  @param out The text. @param n Its size. */
 static void i228_value(char *out, size_t n)
 {
@@ -335,7 +346,8 @@ static void i228_value(char *out, size_t n)
         snprintf(out, n, "%s", TR(PNODE_I228_NONE));
     } else {
         snprintf(out, n, TR(PNODE_I228_AT), (unsigned)s_node.i228_addr,
-                 (unsigned)s_node.shunt_uohm);
+                 (unsigned)s_node.shunt_uohm,
+                 (unsigned)(s_node.fs_ma / 1000u));
     }
 }
 
@@ -471,6 +483,60 @@ const ui_setlist_custom_t wireless_pane_pnode_addr_row = {
     .cycles = true,
     .value_text = addr_value,
     .step = addr_step,
+    .locked = cfg_locked,
+};
+
+/* -------------------------------------------------------------- NODE RANGE */
+
+/** @brief NODE RANGE's value: AUTO, FINE or COARSE from CONFIG; NOT LINKED,
+ *         or OLD FIRMWARE for a node that keeps no range choice (it runs
+ *         ADCRANGE 1, which NODE INA228 shows).
+ *  @param out The text. @param n Its size. */
+static void range_value(char *out, size_t n)
+{
+    if (!s_node.have_cfg || !s_node.range_known) {
+        cfg_unknown(out, n);
+    } else if (s_node.range_set == RCNODE_RANGE_FINE) {
+        snprintf(out, n, "%s", TR(PNODE_RANGE_FINE));
+    } else if (s_node.range_set == RCNODE_RANGE_COARSE) {
+        snprintf(out, n, "%s", TR(PNODE_RANGE_COARSE));
+    } else {
+        snprintf(out, n, "%s", TR(PNODE_ADDR_AUTO));
+    }
+}
+
+uint8_t wireless_pane_pnode_range_next(uint8_t from, int dir)
+{
+    const unsigned n = RCNODE_RANGE_COARSE + 1u;
+    const unsigned i = rcnode_range_ok(from) ? from : RCNODE_RANGE_AUTO;
+    return (uint8_t)((i + (dir < 0 ? n - 1u : 1u)) % n);
+}
+
+/** @brief A step of NODE RANGE: the next choice to the node.
+ *  @param dir -1 or +1. */
+static void range_step(int dir)
+{
+    if (!cfg_may()) {
+        return;
+    }
+    if (!s_node.range_known) {
+        ui_router_set_alert(TR(PNODE_RANGE_NONE));
+        return;
+    }
+    const uint8_t from = s_range_ask ? s_range_asked : s_node.range_set;
+    s_range_asked = wireless_pane_pnode_range_next(from, dir);
+    s_range_ask = true;
+    push(PNODE_CMD_RANGE, s_range_asked);
+}
+
+/** @brief NODE RANGE: AUTO, FINE or COARSE, kept on the node, written at
+ *         each step while SAFE. */
+const ui_setlist_custom_t wireless_pane_pnode_range_row = {
+    .label = TX_PNODE_ROW_RANGE,
+    .help = TX_PNODE_ROW_RANGE_HELP,
+    .cycles = true,
+    .value_text = range_value,
+    .step = range_step,
     .locked = cfg_locked,
 };
 

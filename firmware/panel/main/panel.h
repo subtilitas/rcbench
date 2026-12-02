@@ -1227,9 +1227,17 @@ static inline bool far_line_trusted(bool *answered, uint16_t *faults)
 
 /**
  * @brief Finish at this end a stop the policy latched for the far end: bank,
- *        throttle, servo pin and alert.
+ *        throttle, servo pin and alert, then `ERROR LINK` for the run
+ *        (far_stop.h).
  */
 void far_end_stop_here(void);
+/**
+ * @brief Finish at this end the IOmcu's refusal of the ARM write: the steps
+ *        of far_end_stop_here(), then with SETUP > PANEL > Hardware stop
+ *        ON a STATUS read, and the run's word from its answer: `STOP` for
+ *        the heartbeat line open, else `ERROR LINK` (far_stop_event()).
+ */
+void far_end_refused_here(void);
 /**
  * @brief Handle an arm whose write was refused or went unanswered.
  * @param quiet_before s_unanswered as the arm began
@@ -1636,9 +1644,12 @@ uint16_t far_end_faults(void);
 uint16_t far_end_faults_shown(void);
 /**
  * @brief STATUS read now, outside the poll's 500ms period: after a CLEAR,
- *        so the bitmap the screens see follows it.  Control task only.
+ *        so the bitmap the screens see follows it, and after a refusal of
+ *        the ARM write (far_end_refused_here()).  Control task only.
+ * @return true when STATUS answered; far_end_faults() then holds its
+ *         bitmap.
  */
-void far_end_status_now(void);
+bool far_end_status_now(void);
 
 /* ------------------------------------------------------- main.c, continued */
 
