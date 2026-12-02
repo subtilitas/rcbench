@@ -583,7 +583,8 @@ ASSERTED = {
             "<= (uint64_t)INA228_FS_MA_LIMIT * RCNODE_SHUNT_MIN_UOHM",
             "RCNODE_FS_MAX_MA == INA228_FS_MA_LIMIT",
             "RCNODE_FS_NARROW_NV / RCNODE_SHUNT_MIN_UOHM >= RCNODE_FS_WANT_MA",
-            "RCNODE_FS_NARROW_NV / (RCNODE_FS_NARROW_NV / RCNODE_FS_WANT_MA + 1u) "
+            "RCNODE_FS_NARROW_NV "
+            "/ (RCNODE_FS_NARROW_NV / RCNODE_FS_WANT_MA + 1u) "
             "< RCNODE_FS_WANT_MA",
             "(uint64_t)RCNODE_FS_WIDE_NV "
             "<= (uint64_t)INA228_FS_MA_LIMIT "
