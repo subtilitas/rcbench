@@ -525,6 +525,33 @@ Its update image is `rcbench-node-display-<version>.bin`; the panel sends
 it from POWER NODE's row, which reads DISPLAY NODE FIRMWARE for it
 ([Update over Bluetooth LE](#update-over-bluetooth-le)).
 
+### rpn: board figures
+
+rpn (kicad-rbmod `projects/rcbench/rpn2`) is the power meter around the
+display node: an INA228 on 4 × 500µΩ in parallel, 8 TMP1075s, an ISO1640
+before the display, an isolated 5V 1A supply (RS6-0505S) into P2 pin 1.
+The tables hold the figures and their board checks; no rpn is measured
+yet.
+
+| Figure | Value | Source |
+| --- | --- | --- |
+| NODE SHUNT | 125µΩ | 4 × 500µΩ in parallel |
+| full scale, NODE RANGE AUTO (ADCRANGE 0) | 163.84mV / 125µΩ = 1,310.72A; FINE (ADCRANGE 1) clips at 327.68A | INA228 Table 7-9, [The INA228 range](Nodes-setup.md#the-ina228-range) |
+| CURRENT, CHARGE, ENERGY steps at AUTO | 2.5mA (312.5nV / 125µΩ), 2.5mC, 128mJ; at FINE 625µA, 625µC, 32mJ | `ina228.h`, INA228 Equations 6 and 7 |
+| display image | 775,200 bytes, 49.3% of the 1,572,864B update slot | ESP-IDF v6.1 build of this tree |
+| graph screen's RAM | 9,225 bytes in internal RAM: the graph model and `disp`'s copy, the screen's model, its memory, the tiles | the image's symbol sizes |
+| graph box on the wire | 190 × 152 × 2 = 57,760 bytes, 23.1ms at 20MHz SPI, every 100ms | `node_lcd.c`; the flush sends whole 16-row bands, so a frame sends more |
+| TMP1075 | a read of 45 bits, 113µs at 400kHz, every 62.15ms; conversion every 27.5ms, 5.5ms active | `node_temp.h`, TI SBOS854F 6.5, Table 7-8 |
+
+| Check | Steps | Result |
+| --- | --- | --- |
+| B1 strip current | `strip white` for 10s, an ammeter in the 5V line | not measured; the strip driver is not built |
+| B2 strip data line | DIN at J403 on the Kingst LA2016: bit times, reset length, high level against 3.5V | not measured; the strip driver is not built |
+| B3 frame time | `esp_timer` around the graph screen's draw and flush during a run; a tap and a hold during a run | not measured |
+| B4 stack and heap | the `disp` task's stack high-water mark with the graph screen; free internal heap after start | not measured |
+| B5 TMP1075 places | each of 0x48 to 0x4F against its place on the board (decision D9); the INA228 found with the TMP1075s on the bus; reads through the ISO1640 | not measured; the tile order follows the mock-up |
+| B6 supply | IO44 at power-on and reset; the isolated 5V with display, backlight and Bluetooth LE on, the display's own draw against 200mA (decision D11) | not measured |
+
 ## The servo node
 
 The servo node is the remote servo node's ES3C28P: the board beside a
