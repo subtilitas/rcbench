@@ -35,8 +35,8 @@ label dot0 left
 label align center
 label margin 8 0
 # The printer reports no roll.  Label length and gap are not measured:
-# 12 x 30mm with no gap stands for the one roll the format needs.  The
-# layout's 15mm floor refuses a 12mm label (LABEL TOO SMALL).
+# 12 x 30mm with no gap stands for the one roll the format needs.  A 12mm
+# label takes the narrow layout: the QR code at 3 dots a module.
 roll source fixed
 roll fixed 12 30 0
 roll limits 12 12 10 200
@@ -110,6 +110,7 @@ step search
   send search p0=408
   within 1000
 # Busy high, then low: the label is printed.  Without both, SENT.
+# Paper out in either poll ends with NO_LABEL.
 step busy
   send status
   expect FF
@@ -117,6 +118,7 @@ step busy
   until busy set
   within 3000
   else SENT
+  flags on
 step idle
   send status
   expect FF
@@ -124,6 +126,7 @@ step idle
   until busy clear
   within 15000
   else SENT
+  flags on
 
 job query status
 job print status ready speed density lead data search busy idle

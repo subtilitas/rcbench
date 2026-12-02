@@ -57,7 +57,11 @@ extern "C" {
 #define LABEL_DOTS_MM     8u    /**< dots a millimetre, both directions   */
 #define LABEL_MARGIN      8u    /**< top and bottom margin, dots: the
                                      buffer header's, not in the image     */
-#define LABEL_W_MIN_MM    15u   /**< narrowest roll printed, mm           */
+#define LABEL_W_MIN_MM    15u   /**< narrowest roll of the T50M Pro, and
+                                     the narrow layout's bound, mm        */
+#define LABEL_W_MIN_DOTS  75u   /**< narrowest label any printer prints,
+                                     dots: a version 1 code at 3 dots a
+                                     module with its quiet zone            */
 #define LABEL_W_MAX_MM    48u   /**< widest roll: the head, mm            */
 #define LABEL_H_MIN_MM    20u   /**< shortest label printed, mm           */
 #define LABEL_H_MAX_MM    100u  /**< longest label printed, mm            */
@@ -71,8 +75,9 @@ extern "C" {
 typedef enum {
     LABEL_OK = 0,      /**< drawn                                          */
     LABEL_NO_LABEL,    /**< the roll's record is zeroed: no label loaded   */
-    LABEL_TOO_SMALL,   /**< narrower than 15mm, shorter than 20mm, or a QR
-                            module under 4 dots                            */
+    LABEL_TOO_SMALL,   /**< under the printer's limits, under 75 dots
+                            wide or 20mm long, or a QR code that does not
+                            fit at its module                              */
     LABEL_TOO_LARGE,   /**< wider than 48mm or longer than 100mm           */
     LABEL_MEMORY,      /**< the caller's buffer holds less than the label  */
     LABEL_QR           /**< the text does not fit a QR code of version 3   */
@@ -156,7 +161,7 @@ label_err_t label_roll_check(const label_roll_t *roll, uint16_t *w,
  * A zero in the record is LABEL_NO_LABEL; a roll over the geometry's
  * limits, or wider than the head from where the label sits, is
  * LABEL_TOO_LARGE; under its limits or under the layout's own floor of
- * 15 x 20mm, LABEL_TOO_SMALL.
+ * 75 dots across (LABEL_W_MIN_DOTS) by 20mm, LABEL_TOO_SMALL.
  *
  * @param g     the geometry, NULL the T50M Pro's
  * @param roll  the roll

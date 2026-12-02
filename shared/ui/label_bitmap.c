@@ -63,7 +63,7 @@ label_err_t label_roll_check_geom(const label_geom_t *g,
     const unsigned margins = (unsigned)g->mlead + g->mtrail;
     const unsigned along = (unsigned)roll->h_mm * LABEL_DOTS_MM;
     if (roll->w_mm < g->w_min || roll->h_mm < g->h_min
-        || roll->w_mm < LABEL_W_MIN_MM || roll->h_mm < LABEL_H_MIN_MM
+        || across < LABEL_W_MIN_DOTS || roll->h_mm < LABEL_H_MIN_MM
         || along <= margins) {
         return LABEL_TOO_SMALL;
     }

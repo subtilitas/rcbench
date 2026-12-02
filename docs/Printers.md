@@ -20,18 +20,28 @@ flash.
 | Printer | File | Where it comes from | Labels |
 | --- | --- | --- | --- |
 | Supvan T50M Pro | `supvan-t50m-pro.prn` | built in; also in the release's bundle | 15 to 48mm wide, 20 to 100mm long; the printer reports the roll; PRINTED when its labels-left count drops by 1 |
-| ORGSTA S001 | `orgsta-s001.prn` | the release's bundle (PRINTER FILES) or the card | 12mm wide: every label ends with `LABEL TOO SMALL` |
+| ORGSTA S001 | `orgsta-s001.prn` | the release's bundle (PRINTER FILES) or the card | 12mm wide, the narrow layout; length and gap not measured, the file offers 12 x 30mm; PRINTED when busy goes high, then low |
 
-The ORGSTA S001 has a 96-dot head: 12mm at 8 dots/mm. The servo label
-needs a roll of at least 15mm. Its QR (Quick Response) code of version 1
-at the least module of 4 dots is 100 dots wide with its quiet zone. On the
-S001, PRINT and Test label read the printer's status, then end with
-`LABEL TOO SMALL`; nothing is sent to the head. Read printer asks for the
-status; paper out ends it with `NO LABEL`.
+The ORGSTA S001 has a 96-dot head: 12mm at 8 dots/mm. A label under
+15mm wide takes the narrow layout:
 
-The file's print job, run once a layout for 12mm exists:
+| Label | QR (Quick Response) code | Under the code |
+| --- | --- | --- |
+| at least 75 dots wide, under 15mm | 3 dots a module, centered, 4 dots from the top; version 1 is 75 dots with its quiet zone, version 2 (an id of 21 to 23 characters) 87 dots, version 3 99 dots | DUT NAME alone in the largest face that holds it in 1 or 2 lines, else the id's prefix and serial; the test label keeps `RCBENCH` and the version |
+| under 75 dots, or a code taller than the label less 28 dots | none: `LABEL TOO SMALL` | |
 
-1. Status (0x10) until busy is clear, 5s; paper out ends with `NO LABEL`.
+On 12 x 30mm (96 x 232 dots) version 1 sits at x 10 and the text starts
+83 dots from the top: `KST_X10-` in 10x20 and `0000A` in 16x28, or `WING
+LEFT` in two lines of 16x28. Both need about 20mm of label; 30mm leaves
+about 90 dots free. Whether a phone or a scanner reads a code of 3-dot
+(0.375mm) modules off a printed label is not known: the station checks
+it on the S001.
+
+Read printer asks for the status; paper out ends it with `NO LABEL`. The
+file's print job:
+
+1. Status (0x10) until busy is clear, 5s. Paper out ends the job with
+   `NO LABEL` here and in the polls of step 5.
 2. Speed 3, density 9, a lead of 8 dots.
 3. The raster: 12B lines, in chunks of at most 288B, each frame written in
    pieces of at most 180B.
@@ -241,5 +251,5 @@ frame, or a job over 120s.
   scan is refused.
 - A PRINT that ends SENT (no proof) reads PRINTED on the card, as one with
   proof does.
-- A label under 15mm wide is refused (`LABEL TOO SMALL`): the ORGSTA S001
-  prints no label from the panel.
+- A label under 75 dots wide is refused (`LABEL TOO SMALL`); the T50M
+  Pro's file holds its rolls to 15mm and more.

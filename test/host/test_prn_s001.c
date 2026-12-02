@@ -12,8 +12,9 @@
  * open cover before and during a PRINT ends SILENT, within a bound; busy
  * high then low is PRINTED, anything else SENT; flags other than busy and
  * paper out change nothing; paper out is NO_LABEL; the `else SENT` and
- * `write refused` rules of the reader; the 12mm label refused by the
- * layout's floor; the T50M Pro file keeps a refused write as WRITE.
+ * `write refused` rules of the reader; paper out in either completion
+ * poll; the file's 12 x 30mm roll laid out as a narrow label; the T50M Pro
+ * file keeps a refused write as WRITE.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -539,21 +540,43 @@ TEST_CASE(sent_and_refused_lines_hold_to_their_places)
     CHECK_EQ(prn_spec_check(&s_tmp), 15u);
 }
 
-TEST_CASE(the_layout_refuses_the_12mm_label_as_too_small)
+TEST_CASE(the_files_roll_lays_out_as_a_narrow_label)
 {
     label_geom_t g;
     print_geom_of(&s_s001, &g);
     const label_roll_t roll = { 12u, 30u };
     uint16_t w = 0u;
-    CHECK_EQ(label_roll_check_geom(&g, &roll, &w, NULL, NULL),
-             LABEL_TOO_SMALL);
-    static uint8_t bits[96u * 30u];
+    uint16_t lines = 0u;
+    CHECK_EQ(label_roll_check_geom(&g, &roll, &w, NULL, &lines), LABEL_OK);
+    CHECK_EQ(w, 96u);
+    CHECK_EQ(lines, 232u);
+    static uint8_t bits[12u * 232u];
     static label_info_t info;
     label_bmp_t bmp = { .bits = bits, .cap = sizeof bits };
     const label_text_t t = { .id = "KST_X10-0000A", .dut = "" };
-    CHECK_EQ(label_layout_geom(&g, &roll, &t, &bmp, &info), LABEL_TOO_SMALL);
+    CHECK_EQ(label_layout_geom(&g, &roll, &t, &bmp, &info), LABEL_OK);
+    CHECK_EQ(info.module, 3u);
     CHECK_EQ(label_layout_test_geom(&g, &roll, "0.23.17", &bmp, &info),
-             LABEL_TOO_SMALL);
+             LABEL_OK);
+}
+
+TEST_CASE(paper_out_in_either_completion_poll_ends_no_label)
+{
+    /* busy poll */
+    CHECK(print_start(&s_s001, 0u));
+    CHECK(print_to_busy());
+    status(0x0800u);
+    CHECK(prn_job_ended(&s_j));
+    CHECK_EQ(s_j.err, PRN_NO_LABEL);
+    /* idle poll, after busy went high */
+    CHECK(print_start(&s_s001, 10000u));
+    CHECK(print_to_busy());
+    status(0x0008u);
+    CHECK(next_write(200u) && wrote(k_status, sizeof k_status));
+    taken();
+    status(0x0808u);
+    CHECK(prn_job_ended(&s_j));
+    CHECK_EQ(s_j.err, PRN_NO_LABEL);
 }
 
 TEST_CASE(the_t50m_pro_keeps_a_refused_write_as_write)
@@ -591,7 +614,8 @@ int main(void)
     RUN(busy_high_then_low_is_printed_anything_else_sent);
     RUN(flags_other_than_busy_and_paper_out_change_nothing);
     RUN(sent_and_refused_lines_hold_to_their_places);
-    RUN(the_layout_refuses_the_12mm_label_as_too_small);
+    RUN(the_files_roll_lays_out_as_a_narrow_label);
+    RUN(paper_out_in_either_completion_poll_ends_no_label);
     RUN(the_t50m_pro_keeps_a_refused_write_as_write);
     return test_summary("prn_s001");
 }

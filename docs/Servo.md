@@ -2457,7 +2457,7 @@ LIMIT RUN's and RUDDER AUTO's) ends with the SERVO LABEL block:
   `BENCH/PRINTER/CONF`; SETUP > WIRELESS > PRINTER's Driver row names the
   file in use ([Label printer files](Printers.md)). The release's printer
   bundle also holds `orgsta-s001.prn` for the ORGSTA S001, whose 12mm
-  labels end with `LABEL TOO SMALL`
+  labels take the narrow layout, the code at 3 dots a module
   ([Printers with a file](Printers.md#printers-with-a-file)).
 - PRINT's value follows the job from the tap: `CONNECTING`, `READING
   ROLL`, `BUILDING LABEL`, `SENDING 3/5`, `PRINTING`, `CHECKING COUNT`,

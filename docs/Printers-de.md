@@ -21,20 +21,28 @@ Druckerdatei in seinem Flash.
 | Drucker | Datei | Woher sie kommt | Etiketten |
 | --- | --- | --- | --- |
 | Supvan T50M Pro | `supvan-t50m-pro.prn` | eingebaut; auch im Bündel des Release | 15 bis 48mm breit, 20 bis 100mm lang; der Drucker meldet die Rolle; GEDRUCKT, wenn sein Zähler der restlichen Etiketten um 1 fällt |
-| ORGSTA S001 | `orgsta-s001.prn` | das Bündel des Release (DRUCKERDATEIEN) oder die Karte | 12mm breit: jedes Etikett endet mit `ETIKETT ZU KLEIN` |
+| ORGSTA S001 | `orgsta-s001.prn` | das Bündel des Release (DRUCKERDATEIEN) oder die Karte | 12mm breit, das schmale Layout; Länge und Lücke nicht gemessen, die Datei bietet 12 x 30mm; GEDRUCKT, wenn beschäftigt erst gesetzt, dann gelöscht wird |
 
-Der ORGSTA S001 hat einen Kopf mit 96 Punkten: 12mm bei 8 Punkten/mm. Das
-Servo-Etikett braucht eine Rolle von mindestens 15mm. Sein QR-Code (Quick
-Response) der Version 1 ist beim kleinsten Modul von 4 Punkten mit seiner
-Ruhezone 100 Punkte breit. Am S001 lesen DRUCKEN und Testetikett den
-Status des Druckers und enden dann mit `ETIKETT ZU KLEIN`; zum Kopf geht
-nichts. Drucker lesen fragt den Status ab; Papier leer beendet es mit
-`KEIN ETIKETT`.
+Der ORGSTA S001 hat einen Kopf mit 96 Punkten: 12mm bei 8 Punkten/mm. Ein
+Etikett unter 15mm Breite nimmt das schmale Layout:
 
-Der Druckauftrag der Datei, sobald es ein Layout für 12mm gibt:
+| Etikett | QR-Code (Quick Response) | Unter dem Code |
+| --- | --- | --- |
+| mindestens 75 Punkte breit, unter 15mm | 3 Punkte je Modul, mittig, 4 Punkte vom oberen Rand; Version 1 ist mit Ruhezone 75 Punkte breit, Version 2 (eine ID mit 21 bis 23 Zeichen) 87 Punkte, Version 3 99 Punkte | DUT NAME allein in der größten Schrift, die ihn in 1 oder 2 Zeilen hält, sonst Präfix und Seriennummer der ID; das Testetikett behält `RCBENCH` und die Version |
+| unter 75 Punkten, oder ein Code höher als das Etikett weniger 28 Punkte | keiner: `ETIKETT ZU KLEIN` | |
 
-1. Status (0x10), bis beschäftigt gelöscht ist, 5s; Papier leer endet mit
-   `KEIN ETIKETT`.
+Auf 12 x 30mm (96 x 232 Punkte) steht Version 1 bei x 10, der Text
+beginnt 83 Punkte vom oberen Rand: `KST_X10-` in 10x20 und `0000A` in
+16x28, oder `WING LEFT` in zwei Zeilen 16x28. Beides braucht etwa 20mm
+Etikett; 30mm lassen etwa 90 Punkte frei. Ob ein Telefon oder ein Scanner
+einen Code mit Modulen von 3 Punkten (0,375mm) vom gedruckten Etikett
+liest, ist nicht bekannt: die Station prüft es am S001.
+
+Drucker lesen fragt den Status ab; Papier leer beendet es mit `KEIN
+ETIKETT`. Der Druckauftrag der Datei:
+
+1. Status (0x10), bis beschäftigt gelöscht ist, 5s. Papier leer beendet
+   den Auftrag mit `KEIN ETIKETT`, hier und in den Abfragen von Schritt 5.
 2. Geschwindigkeit 3, Dichte 9, ein Vorlauf von 8 Punkten.
 3. Das Rasterbild: Zeilen zu 12B, in Blöcken von höchstens 288B, jeder
    Rahmen in Stücken von höchstens 180B geschrieben.
@@ -249,5 +257,5 @@ Auftrag über 120s.
   LESEN während einer Suche wird abgelehnt.
 - Ein PRINT, der mit SENT endet (kein Nachweis), zeigt auf der Karte
   GEDRUCKT wie einer mit Nachweis.
-- Ein Etikett unter 15mm Breite wird abgelehnt (`ETIKETT ZU KLEIN`): der
-  ORGSTA S001 druckt vom Panel kein Etikett.
+- Ein Etikett unter 75 Punkten Breite wird abgelehnt (`ETIKETT ZU
+  KLEIN`); die Datei des T50M Pro hält ihre Rollen bei 15mm und mehr.

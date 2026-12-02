@@ -204,14 +204,16 @@ How the file uses it:
   as `PRN_SILENT`.
 - After the gap search the status is polled every 100ms: busy set within
   3s, then clear within 15s, ends the job at `verdict done`; either
-  deadline missed ends it with `else SENT`.
+  deadline missed ends it with `else SENT`. Both polls have `flags on`:
+  paper out ends the job with `PRN_NO_LABEL`.
 
 Not known: the ranges of speed and density, the compressed raster type
 0x07, the meaning of the two label-present bits apart, more than one label
 a job, the S001's preferred connection parameters (the file takes the
 T50M Pro's), and the length and gap of its labels (the file's one roll,
-12 x 30mm with no gap, stands for them). The layout's 15mm floor refuses
-every 12mm label before the length is used.
+12 x 30mm with no gap, stands for them). A 12mm label takes the narrow
+layout of `shared/ui/label_layout.h`: the code at 3 dots a module, then
+DUT NAME or the id; it needs about 20mm of length.
 
 ## Release bundle
 

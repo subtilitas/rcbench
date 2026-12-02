@@ -15,9 +15,13 @@ history is in git.
   status 0x10 with busy and paper out, speed 3, density 9, a lead of
   8 dots, 12B raster lines in chunks of at most 288B written in pieces of
   at most 180B, the gap search over 408 dots, and PRINTED when busy goes
-  high then low, else SENT. The S001's 12mm labels end with
-  `LABEL TOO SMALL`: the servo label needs 15mm
-  ([Printers with a file](docs/Printers.md#printers-with-a-file)).
+  high then low, else SENT; paper out in any status poll ends with
+  `NO LABEL` ([Printers with a file](docs/Printers.md#printers-with-a-file)).
+- A servo label under 15mm wide and at least 75 dots takes a narrow
+  layout: the QR code at 3 dots a module (version 1 75 dots, version 2
+  87 dots), centered, with DUT NAME, else the id, under it. The width
+  floor of every printer file is 75 dots; the T50M Pro's file keeps 15mm,
+  and its labels are unchanged byte for byte.
 - Printer files take `write refused <CODE>`, the end of a write the link
   refuses (default `WRITE REFUSED`), and `else SENT` in a PRINT step after
   its data: the job ends without proof either way. `else SENT` in the

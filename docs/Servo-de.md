@@ -2610,7 +2610,7 @@ und RUDDER AUTO) endet mit dem Block SERVO-ETIKETT:
   WIRELESS > DRUCKER nennt die genutzte Datei
   ([Druckerdateien für Etikettendrucker](Printers-de.md)). Das
   Druckerbündel des Release enthält außerdem `orgsta-s001.prn` für den
-  ORGSTA S001, dessen 12mm breite Etiketten mit `ETIKETT ZU KLEIN` enden
+  ORGSTA S001, dessen 12mm breite Etiketten das schmale Layout nehmen, den Code mit 3 Punkten je Modul
   ([Drucker mit einer Datei](Printers-de.md#drucker-mit-einer-datei)).
 - Der Wert von DRUCKEN folgt dem Auftrag ab dem Tippen: `VERBINDET`,
   `LIEST ROLLE`, `BAUT ETIKETT`, `SENDET 3/5`, `DRUCKT`, `PRÜFT ZÄHLER`,
