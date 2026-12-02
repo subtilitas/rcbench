@@ -48,6 +48,7 @@ SOURCES = [
     "firmware/node/main/node_graph.c",
     "firmware/node/main/node_gview.c",
     "firmware/node/main/node_temp.c",
+    "firmware/node/main/node_light.c",
     "firmware/node/main/node_setup.c",
     "firmware/node/main/node_setup_view.c",
     "firmware/node/main/node_scan.c",
@@ -56,6 +57,9 @@ SOURCES = [
     "shared/sense/ina228.c",
     "shared/sense/sense_bus.c",
     "shared/sense/tmp1075.c",
+    "shared/ledstrip/ledstrip.c",
+    "shared/ledstrip/ledstrip_cap.c",
+    "shared/ledstrip/ledstrip_ramp.c",
     *sorted(str(p.relative_to(REPO))
             for p in (REPO / "shared" / "gfx").glob("*.c")),
 ]
@@ -66,6 +70,7 @@ INCLUDES = [
     "shared/gfx/include",
     "protocols/rcnode/include",
     "shared/sense/include",
+    "shared/ledstrip/include",
 ]
 
 # The scenes, in render_node.c's order: name -> what it shows.
@@ -86,6 +91,8 @@ SCENES = {
     "graph-run": "the graph screen 0.6s into the F5B run",
     "graph-peak": "the graph screen 1.5s into the F5B run",
     "graph-temps": "the graph screen with 7 TMP1075 readings and one lost",
+    "graph-light": "LIGHT POWER 1.0s into the F5B run: the chip's colour",
+    "graph-light-temp": "LIGHT TEMPERATURE at 71C: the chip orange",
 }
 
 LANGS = {"en": ".", "de": "de"}

@@ -22,8 +22,21 @@ history is in git.
   clock, a link mark and the pack's cells in the top bar; voltage, current
   and power cards; 5.00s of current, power and voltage with the PEAK;
   8 temperature tiles (`--`); the run's Wh and Ah. 10 frames a second;
-  the 2s hold resets the run. LIGHT is stored and has no effect yet
+  the 2s hold resets the run
   ([The display node's screen](docs/Nodes-setup.md#the-graph-screen)).
+- The display node drives the LED strip on IO44: 28 WS2812B on rpn's J403
+  through the RMT with DMA, 800kHz, 25 updates a second in the task
+  `strip` (priority 3, 3,072B stack). LIGHT POWER follows the window's
+  power over the run's peak, LIGHT TEMPERATURE the hottest TMP1075 (dark
+  without one), LIGHT OFF sends one all-off frame and lets IO44 go. Every
+  start sends one all-off frame. Every frame passes the 0.80A cap on its
+  final bytes, and a check that sends it all off above 800,000µA, right
+  before the transmit. The graph screen's top bar shows `LIGHT:PWR`,
+  `LIGHT:TEMP` or `LIGHT:OFF` on the strip's colour, its text black or
+  white by contrast. The console's `strip` prints mode, share, the last
+  frame's estimate, the cap's result and the frames sent; `strip white`
+  sends capped full white for 10s
+  ([The LED strip](docs/Nodes-setup.md#the-led-strip)).
 - The display node's SETUP page 2 has INA228 RANGE (AUTO, FINE or
   COARSE): the panel's NODE RANGE, stored under the same key `range`;
   SAVE sets the INA228 up at the new ADCRANGE and the next CONFIG reports

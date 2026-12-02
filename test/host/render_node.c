@@ -11,8 +11,9 @@
  * Scenes: values, no-sensor, hold (node_view.c); splash, setup-list,
  * setup-name, setup-scan, setup-addr, setup-shunt, setup-page2,
  * setup-light, setup-range (node_setup_view.c); graph-idle, graph-run,
- * graph-peak, graph-temps (node_gview.c, the F5B replay of f5b_replay.c on
- * a 125µΩ shunt).
+ * graph-peak, graph-temps, graph-light, graph-light-temp (node_gview.c,
+ * the F5B replay of f5b_replay.c on a 125µΩ shunt; the LIGHT chip from
+ * node_light.c, LIGHT OFF but in the graph-light scenes).
  * English is the node without a link; German is the node linked to a
  * panel set to German, or on the splash and SETUP the last panel's
  * language.
@@ -25,8 +26,10 @@
 #include "f5b_replay.h"
 #include "ina228.h"
 #include "node_gview.h"
+#include "node_light.h"
 #include "node_setup.h"
 #include "node_setup_view.h"
+#include "node_store.h"
 #include "node_view.h"
 
 /** @brief The frame. */
@@ -179,10 +182,18 @@ static ngv_model_t s_gm;
 static int graph_scene(const char *scene, uint8_t lang, bool linked)
 {
     int end_ms = 0;
+    uint8_t light = NST_LIGHT_OFF;
+    const bool temps = strcmp(scene, "graph-temps") == 0
+                       || strcmp(scene, "graph-light-temp") == 0;
     if (strcmp(scene, "graph-run") == 0) {
         end_ms = 600;
-    } else if (strcmp(scene, "graph-peak") == 0 || strcmp(scene, "graph-temps") == 0) {
+    } else if (strcmp(scene, "graph-light") == 0) {
+        end_ms = 1000;
+        light = NST_LIGHT_POWER;
+    } else if (strcmp(scene, "graph-peak") == 0 || temps) {
         end_ms = 1500;
+        light = strcmp(scene, "graph-light-temp") == 0 ? NST_LIGHT_TEMP
+                                                       : NST_LIGHT_OFF;
     } else if (strcmp(scene, "graph-idle") != 0) {
         return 1;
     }
@@ -218,7 +229,7 @@ static int graph_scene(const char *scene, uint8_t lang, bool linked)
     s_gm.linked = linked;
     nv_stats_frame(&st, &s_gm.f);
     ngv_fill(&s_gm, &s_graph);
-    if (strcmp(scene, "graph-temps") == 0) {
+    if (temps) {
         /* Readings across the tiles' colour stops, one sensor lost. */
         static const int32_t k_mdeg[NGV_TILES] = { 24000, 25500, 31000, 36000,
                                                    48000, 62000, 0, 71000 };
@@ -227,6 +238,10 @@ static int graph_scene(const char *scene, uint8_t lang, bool linked)
             s_gm.temp[i].mdeg = k_mdeg[i];
         }
     }
+    /* The LIGHT chip as the firmware fills it (node_disp.c). */
+    ls_input_t in;
+    nl_input(&s_graph, s_gm.temp, NGV_TILES, &in);
+    nl_chip(light, &in, &s_gm.chip);
     gfx_canvas_t c;
     ngv_view_t view;
     gfx_canvas_init(&c, s_fb, NV_W, NV_H, 0);

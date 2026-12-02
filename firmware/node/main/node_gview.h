@@ -26,8 +26,9 @@
  * The top bar (decision D13): the node's NAME, else "RPN"; a NAME wider than
  * 112px at 8 x 16 is written at 6 x 12.  The link mark is a filled dot while
  * a panel is linked, a ring without.  The cells show after the first run.
- * The LIGHT chip's place, NGV_CHIP_*, stays empty until the model's chip
- * is set (ngv_chip_t).
+ * The LIGHT chip, NGV_CHIP_*, shows what the LED strip follows
+ * (node_light.h); its place stays empty while the model's chip is not set
+ * (ngv_chip_t).
  *
  * Drawing: a part is drawn when its text or its picture changes; the graph
  * when its columns, axes or PEAK change.  A render with the same model
@@ -95,11 +96,11 @@ extern "C" {
 /** @brief The PEAK mark shows from this current, mA. */
 #define NGV_PEAK_MIN_MA 5000
 
-/** @brief The LIGHT chip's slot in the top bar.  The strip's driver fills
- *  it; without one it stays empty. */
+/** @brief The LIGHT chip's slot in the top bar (node_light.h fills it). */
 typedef struct {
     bool        show;      /**< the chip is drawn */
     gfx_color_t face;      /**< its fill */
+    gfx_color_t ink;       /**< its text's colour */
     char        text[12];  /**< "LIGHT:PWR" and the like, 6 x 12 */
 } ngv_chip_t;
 

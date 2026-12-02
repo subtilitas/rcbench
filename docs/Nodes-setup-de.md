@@ -165,8 +165,7 @@ ZURÜCK behält den geltenden Wert.
 
 ![Die Auswahlliste von LICHT](img/de/node-setup-light.png)
 
-LICHT wird gespeichert und wirkt nicht: Die Firmware hat keinen Treiber für
-den Streifen, und IO44 bleibt in jedem Wert ungetrieben.
+LICHT wählt, was der LED-Streifen an IO44 zeigt: [Der LED-Streifen](#der-led-streifen).
 
 ![Die Auswahlliste von INA228-MESSBEREICH](img/de/node-setup-range.png)
 
@@ -248,7 +247,7 @@ einem 10S-Akku ab (`test/host/f5b_replay.c`): 195,7A 0,402s nach dem Gas,
 
 | Teil | Feld (x, y, w, h) | Zeigt |
 | --- | --- | --- |
-| obere Leiste | 0, 0, 320, 20 | den NAME des Knotens, sonst `RPN`; den Platz des LIGHT-Chips (leer); die Laufuhr `mm:ss.s`; das Verbindungszeichen, ein gefüllter grüner Punkt bei verbundenem Panel, ein Ring ohne; die Zellen des Akkus, `10S`, nach dem ersten Lauf |
+| obere Leiste | 0, 0, 320, 20 | den NAME des Knotens, sonst `RPN`; den LIGHT-Chip ([Der LED-Streifen](#der-led-streifen)); die Laufuhr `mm:ss.s`; das Verbindungszeichen, ein gefüllter grüner Punkt bei verbundenem Panel, ein Ring ohne; die Zellen des Akkus, `10S`, nach dem ersten Lauf |
 | Wertekarten | 4, 26, 116, 152 | Spannung, Strom und Leistung: die Mittel der Fenster der letzten 100ms |
 | Graph | 126, 26, 190, 152 | Strom gefüllt und als Linie (gelb), Leistung (pink), Spannung (blau), Gitterlinien, der PEAK |
 | Temperaturkacheln | 4, 184, 312, 28 | IN+, IN-, OUT+, OUT-, SHUNT, FET, BAND, BUCK: der Messwert jedes TMP1075 in ganzen Grad (`24C`) auf seiner Farbe; `--` ohne einen |
@@ -331,6 +330,141 @@ Graphfeld; Karten, Uhr und Summen nur, wenn sich ihr Text ändert.
 ![Der Graphbildschirm in Ruhe](img/de/node-graph-idle.png)
 
 ![Der Graphbildschirm 0,6s in einem F5B-Lauf](img/de/node-graph-run.png)
+
+## Der LED-Streifen
+
+![Der Graphbildschirm mit LICHT LEISTUNG 1,0s in einem F5B-Lauf](img/de/node-graph-light.png)
+
+J403 von rpn trägt 28 WS2812B-LEDs mit 160 LED/m. Der Anzeigeknoten
+treibt ihren DIN von IO44 (RXD0 an der Buchse P2, über R38 100Ω): Reihenfolge
+G, R, B, 800kHz. LICHT im SETUP wählt, was der Streifen zeigt; der Chip in
+der oberen Leiste zeigt es an.
+
+| LICHT | Streifen | Chip |
+| --- | --- | --- |
+| `AUS` | ein Bild ganz aus, dann gibt der Knoten IO44 frei: der RMT-Kanal (Remote Control Transceiver) gelöscht, IO44 ein Eingang mit seinem Pull-down | `LIGHT:OFF`, grau (92, 102, 114), weiße Schrift |
+| `LEISTUNG` | die Leistung des neuesten 20ms-Fensters über der höchsten Fensterleistung des Laufs; Anteil 0 unter einem Höchstwert von 100W, vor dem ersten Lauf und bei Leistung bis 0W | `LIGHT:PWR` |
+| `TEMPERATUR` | der heißeste TMP1075 mit Messwert, 24C bis 70C (Entscheidung D8); ganz aus ohne Messwert | `LIGHT:TEMP` |
+
+**Farbe.** Der Anteil läuft von 0 bis 255. Die Farbe geht von Türkis
+(26, 217, 242) bei 0 zu Orange (255, 89, 20) bei 255 entlang
+u = (Anteil / 255)^0,8; die Helligkeit von 38 (15%) bei 0 bis 255 bei
+255, linear (Entscheidung D4). Jedes Byte ist Farbe x Helligkeit / 255.
+Der Chip nimmt die Farbe vor der Helligkeit, damit er lesbar bleibt, wenn
+der Streifen dunkel ist. Seine Schrift ist fast schwarz (3, 6, 10) oder
+fast weiß (242, 246, 250), je nachdem, welche auf der Fläche das höhere
+Kontrastverhältnis nach WCAG 2.x (Web Content Accessibility Guidelines)
+hat: mindestens 5,95:1 über die 256 Farben der Rampe, 11,84:1 auf Türkis,
+6,47:1 auf Orange, 5,37:1 (weiß) auf dem Grau von AUS. Der Text des Chips
+ist in beiden Sprachen englisch.
+
+![Der Graphbildschirm mit LICHT TEMPERATUR bei 71C](img/de/node-graph-light-temp.png)
+
+**Die Grenze von 0,80A** (Entscheidung D11). Der Schätzwert je LED ist
+2.100µA + (g + r + b) / 255 x 20.000µA (Entscheidung D12). Mit S als Summe
+der 84 Bytes des Bilds darf S höchstens 9.450 sein:
+(800.000µA - 28 x 2.100µA) x 255 / 20.000µA, abgerundet. In einem Bild
+darüber wird jedes Byte b zu floor(b x 9.450 / S). `node_strip_show()`
+rechnet das auf seiner eigenen Kopie jedes Bilds, direkt vor dem Senden,
+in jeder Betriebsart: `ls_limit()` (die Skalierung und ihre Prüfung), dann
+noch einmal `ls_check()` auf den Bytes, die hinausgehen. Die Prüfung
+rechnet den Schätzwert aus den Bytes neu und sendet ein Bild über
+800.000µA ganz aus. Nichts sonst in der Firmware ruft das Senden auf
+(`test/tools/test_strip_seam.py`); `test_node_strip` zeichnet jedes Bild
+auf, das eine Attrappe der Hardware senden würde, darunter ein gebautes
+Bild in vollem Weiß und 200.000 Zufallsbilder, und findet keines über
+800.000µA.
+
+| Bild | S | Nach der Grenze | Schätzwert |
+| --- | --- | --- | --- |
+| volles Weiß | 21.420 | jedes Byte 112, S 9.408 | 796.683µA |
+| Orange bei 255 | 10.192 | Bytes 236, 82, 18 (R, G, B) | 796.683µA |
+| Türkis bei 38 | 1.988 | unverändert | 214.722µA |
+| ganz aus | 0 | unverändert | 58.800µA |
+
+Volles Weiß ohne Grenze sind 1.738.800µA.
+
+**Zeiten.** Der Task `strip` erneuert den Streifen alle 40ms, 25-mal je
+Sekunde (Entscheidung D3), mit Priorität 3: über `disp` (2), damit ein
+Bild der Anzeige mit bis zu 50,5ms SPI keine Erneuerung aufhält, und unter
+den BLE-Tasks (6) und `pwr`. Sein Stack ist 3.072B groß. Jede Erneuerung
+liest LICHT, holt die Eingänge unter der Sperre der Anzeige, baut und
+sendet ein Bild; `rmt_transmit()` reiht das Bild ein und kehrt zurück. Der
+RMT-Kanal läuft mit 20MHz und DMA (Direct Memory Access) in einen Puffer
+von 1.024 Symbolen (4.096B); ohne DMA-Kanal nimmt er einen RMT-Block von
+48 Symbolen.
+
+| Symbol | High | Low |
+| --- | --- | --- |
+| Bit 0 | 0,40µs | 0,85µs |
+| Bit 1 | 0,80µs | 0,45µs |
+| Reset | keins | 300µs |
+
+Ein Bild sind 672 Bits, 840µs, dazu 300µs Reset: 1,14ms, 2,9% der 40ms.
+
+**Start.** Nach dem Einschalten und nach jedem Reset sendet `strip` ein
+Bild ganz aus, bei jedem Wert von LICHT: Die WS2812B behalten ihre letzten
+Farben, solange ihre 5V bleiben, ein Reset nur
+des ESP32-S3 auf dem ES3C28P ließe sie also leuchten. Bei LICHT `AUS` gibt der Knoten IO44 nach diesem Bild frei. Der Kanal
+geht erst, wenn ein Bild ganz aus hinausging: Ein fehlgeschlagenes, auch
+das beim Start, sendet der Knoten alle 40ms neu, solange LICHT auf `AUS`
+steht, ohne Grenze. Bis dahin zeigt `strip` `IO44 driven`, `fails` zählt
+25 je Sekunde hoch, und `frame` und `cap` gelten dem letzten Bild, das
+hinausging.
+Eine Änderung im SETUP wirkt ab der nächsten Erneuerung nach SAVE.
+
+**Abschalten.** Bevor der Knoten schläft, sich ausschaltet oder neu
+startet, wird der Streifen dunkel: CONTROL OFF und SLEEP von einem
+verbundenen Panel oder einer anderen Gegenstelle, `off` und `sleep` an der
+Konsole und jeder Neustart (der Neustart nach dem Firmware-Update und
+jedes andere `esp_restart()`, über den Shutdown-Handler von ESP-IDF)
+senden zuerst ein Bild ganz aus und warten, bis es hinausging, bis zu 3
+Versuche von höchstens 10ms. Dann hält der RMT-Kanal an, und IO44 ist ein
+Eingang mit seinem Pull-down, damit DIN nicht offen hängt. Scheitern alle
+3 Versuche, meldet der Knoten das im Log und schläft, schaltet aus oder
+startet trotzdem neu; der Streifen behält dann womöglich sein letztes
+Bild, höchstens 0,80A, bis seine 5V weg sind. Ein Panic, ein Reset durch
+den Watchdog und ein Brownout führen keinen Handler aus: Der Streifen
+bleibt, wie er war, bis zum Bild ganz aus beim nächsten Start.
+
+**Der Prüfstand.** Der Streifen ist kein Ausgang des Prüfstands. Er bleibt
+wie eingestellt, während ein Panel verbunden und ARMED ist, und hat keinen
+Teil am STOP (Entscheidung D15).
+
+**Konsole.** `strip` gibt den Zustand des Streifens aus; `strip white`
+sendet 10s lang volles Weiß durch dieselbe Grenze, für die Prüfung am
+Board unten. Die Zeile zeigt das Format mit den aus der Rampe gerechneten
+Werten für Anteil 128; `n` steht für den freien Stack, der nicht gemessen
+ist.
+
+```text
+node> strip
+mode POWER, share 128, frame 579271µA, cap PASS, shows 1520, fails 0, white off, IO44 driven, stack free nB
+```
+
+| Feld | Bedeutung |
+| --- | --- |
+| mode | OFF, POWER, TEMPERATURE (die Konsole schreibt englisch): LICHT bei der letzten Erneuerung |
+| share | 0 bis 255; -1, solange der Streifen dunkel ist |
+| frame | der Schätzwert des zuletzt gesendeten Bilds, µA |
+| cap | das letzte Bild: PASS (unverändert), SCALED, OFF (der Ruhestrom allein erreicht die Grenze), REFUSED (die Prüfung sandte es ganz aus) |
+| shows, fails | gesendete Bilder seit dem Start; Bilder, die das RMT nicht nahm |
+| white | `strip white` läuft |
+| IO44 | `driven`, solange der RMT-Kanal ihn hält, `let go` bei LICHT AUS; `, down`, nachdem der Streifen für Schlaf, Aus oder Neustart dunkel wurde |
+| stack free | der kleinste freie Stack von `strip` seit dem Start |
+
+**Prüfung des Stroms am Board (B1).** Die Grenze rechnet mit 20.000µA je
+Kanal und 2.100µA Ruhestrom je LED. Der wirkliche Strom des Streifens ist
+nicht gemessen. An rpn mit dem Streifen an J403:
+
+1. Ein Amperemeter in die 5V-Leitung von J403 setzen.
+2. An der Konsole: `strip white`. 10s lang zeigt der Streifen das
+   begrenzte volle Weiß, Bytes von 112.
+3. Den Strom ablesen. Der Schätzwert ist 796,7mA; über 800mA sind die
+   Konstanten `LS_I_CH_UA` und `LS_I_Q_UA` in
+   `shared/ledstrip/include/ledstrip.h` zu niedrig.
+4. LICHT auf AUS stellen und den Ruhestrom der 28 LEDs ablesen
+   (Schätzwert 58,8mA).
 
 ## Die Einstellungen über die Verbindung
 
@@ -511,8 +645,22 @@ Vollausschlag: `0x40, 125uΩ 1310A`.
 
 ## Aktuelle Einschränkungen
 
-- LICHT wird gespeichert und wirkt nicht: Die Firmware hat keinen Treiber
-  für den Streifen.
+- Der Strom des Streifens ist nicht gemessen (Prüfung B1): Die 20mA je
+  Kanal der Grenze sind die Zahl des Eigentümers; Datenblätter des WS2812B
+  nennen 12mA bis 20mA.
+- Ob ein WS2812B an 5V die 3,3V von IO44 als High liest (seine Schwelle
+  ist 0,7 x 5V = 3,5V), ist unbekannt: Ob rpn DIN auf 5V puffert, ist aus
+  seinem Schaltplan nicht gelesen. Der Pegel von IO44 vom Einschalten bis
+  zum ersten Bild ganz aus ist nicht gemessen.
+- Ein Panic, ein Reset durch den Watchdog oder ein Brownout lässt den
+  Streifen mit seinem letzten Bild leuchten, höchstens 0,80A, bis zum Bild
+  ganz aus beim nächsten Start: Diese Resets führen keinen
+  Shutdown-Handler aus. Dasselbe gilt, wenn alle 3 Versuche vor Schlaf,
+  Aus oder Neustart scheitern.
+- Der Stack von `strip` (3.072B) ist an keinem Board gemessen: Die eigenen
+  Aufrufe des Knotens brauchen höchstens 368B (`-fstack-usage`), die
+  RMT-Einrichtung und die Log-Aufrufe von ESP-IDF sind nicht gezählt.
+  `strip` gibt den freien Stack aus.
 - Die Reihenfolge der Kacheln folgt dem Mock-up, nicht dem Schaltplan von
   rpn2 (Entscheidung D9), der nicht gelesen ist: Welchen Ort jede Adresse
   misst, ist unbekannt.

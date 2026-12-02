@@ -230,7 +230,7 @@ static void draw_chip(gfx_canvas_t *c, const ngv_chip_t *ch)
     gfx_fill_round_rect(c, NGV_CHIP_X, NGV_CHIP_Y, NGV_CHIP_W, NGV_CHIP_H, 3,
                         ch->face);
     gfx_text_in(c, gfx_rect_make(NGV_CHIP_X, NGV_CHIP_Y, NGV_CHIP_W, NGV_CHIP_H),
-                ch->text, &gfx_font_6x12, C_BG, 1, GFX_ALIGN_CENTER);
+                ch->text, &gfx_font_6x12, ch->ink, 1, GFX_ALIGN_CENTER);
 }
 
 /**

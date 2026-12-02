@@ -1,7 +1,8 @@
 /**
  * @file node_console.c
  * @brief The console on USB Serial/JTAG: the `node` task's line every
- *        second, and the commands `status`, `stay`, `sleep` and `off`.
+ *        second, and the commands `status`, `stay`, `sleep` and `off`;
+ *        the display node adds `strip`.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -16,6 +17,10 @@
 #include "rcbench_version.h"
 #if CONFIG_RCNODE_ROLE_SERVO
 #include "node_srv.h"
+#endif
+#if NODE_BOARD_DISPLAY
+#include "node_light.h"
+#include "node_strip.h"
 #endif
 
 /**
@@ -92,6 +97,38 @@ static int cmd_off(int argc, char **argv)
     return 0;
 }
 
+#if NODE_BOARD_DISPLAY
+/**
+ * @brief `strip`: the LED strip's mode, share, the last frame's estimate
+ *        and cap result, the frames sent; `strip white` sends full white
+ *        for 10s through the cap.
+ *
+ * @param argc The argument count.
+ * @param argv `strip`, then nothing or `white`.
+ * @return 0, 1 for another argument.
+ */
+static int cmd_strip(int argc, char **argv)
+{
+    if (argc == 2 && strcmp(argv[1], "white") == 0) {
+        node_strip_white((uint32_t)(node_us() / 1000u));
+        printf("strip white for %ums, capped\n", (unsigned)NS_WHITE_MS);
+    } else if (argc != 1) {
+        printf("strip | strip white\n");
+        return 1;
+    }
+    node_strip_stats_t st;
+    node_strip_stats(&st);
+    printf("mode %s, share %d, frame %luµA, cap %s, shows %lu, fails %lu, "
+           "white %s, IO%d %s%s, stack free %uB\n",
+           nl_mode_name(st.mode), st.share, (unsigned long)st.est_ua,
+           nl_cap_name(st.cap), (unsigned long)st.shows,
+           (unsigned long)st.fails, st.white ? "on" : "off", NODE_PIN_STRIP,
+           st.hw_on ? "driven" : "let go", st.down ? ", down" : "",
+           node_strip_stack_free());
+    return 0;
+}
+#endif
+
 void node_console_start(void)
 {
     esp_console_repl_t *repl = NULL;
@@ -118,6 +155,14 @@ void node_console_start(void)
     }
 #if CONFIG_RCNODE_ROLE_SERVO
     node_srv_console_register();
+#endif
+#if NODE_BOARD_DISPLAY
+    static const esp_console_cmd_t strip = {
+        .command = "strip",
+        .help = "The LED strip: mode, share, estimate, cap; strip white",
+        .func = cmd_strip,
+    };
+    (void)esp_console_cmd_register(&strip);
 #endif
     (void)esp_console_register_help_command();
     (void)esp_console_start_repl(repl);
