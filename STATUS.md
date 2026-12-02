@@ -1540,8 +1540,8 @@ SETUP screens and the panel rows are rendered (`render_node.py`,
 
 Built and host-tested, not run on a board: the power node on the LCDWIKI
 ES3C28P 2.8" ESP32-S3 display board ([docs/Nodes.md](docs/Nodes.md), "The
-display node"; `firmware/node`, `sdkconfig.s3_es3c28p`, 772,656 bytes,
-49.1% of a slot). The screen's logic and drawing (`node_view.c`,
+display node"; `firmware/node`, `sdkconfig.s3_es3c28p`, 773,584 bytes,
+49.2% of a slot). The screen's logic and drawing (`node_view.c`,
 `test_node_view`: the formats at their limits, 0.00V to 99.99V, -999.9A to
 999.9A, 18000W and the decimal under 100W, no `-0.0`; the highest and lowest
 of single windows and their resets; the tap at 1,999ms and the hold once
@@ -1603,7 +1603,7 @@ restart; the hold; the current axis at each ladder step of 50, 100, 200,
 
 Built and host-tested: the servo role on the ES3C28P for the remote servo
 node ([docs/Nodes.md](docs/Nodes.md), "The servo node"; `firmware/node`,
-`sdkconfig.servo`, 475,920 bytes, 30.2% of a slot). Its safety decisions
+`sdkconfig.servo`, 478,960 bytes, 30.5% of a slot). Its safety decisions
 (`node_srv_policy.c`, `test_node_srv_policy`: the KEEPALIVE age at 299ms
 and 300ms, the THROTTLE age at 149ms and 150ms, the Core2350B lost at
 999ms and 1000ms, the RUN pulse at 2,999ms and 3,000ms and once a silence,
