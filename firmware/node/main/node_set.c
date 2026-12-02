@@ -7,7 +7,7 @@
  *
  * NVS (non-volatile storage): namespace "pwr", key "shunt_uohm", the
  * shunt, where the release before kept it; namespace "node", keys "name",
- * "i228", "shunt_agr", "range" and "lang".  A mutex guards the settings: the `node`
+ * "i228", "shunt_agr", "range", "lang", "screen" and "light".  A mutex guards the settings: the `node`
  * task takes the panel's writes, `disp` the display node's SETUP, NimBLE's
  * host task reads the name for the advertising and the shunt for INFO.
  *
@@ -46,6 +46,8 @@ static const char *nvs_key(nst_key_t k, const char **ns)
     case NST_K_SHUNT:  *ns = "pwr"; return "shunt_uohm";
     case NST_K_AGREED: return "shunt_agr";
     case NST_K_RANGE:  return "range";
+    case NST_K_SCREEN: return "screen";
+    case NST_K_LIGHT:  return "light";
     case NST_K_LANG:
     default:           return "lang";
     }
@@ -128,7 +130,7 @@ void node_set_start(bool power)
              "agreed %uuOhm, range %u", s_st.v.name,
              s_st.v.i228 == RCNODE_I228_AUTO ? "AUTO" : "at",
              (unsigned)s_st.v.i228, (unsigned)s_st.v.shunt,
-             (unsigned)s_st.agreed, (unsigned)s_st.range);
+             (unsigned)s_st.agreed, (unsigned)s_st.v.range);
 }
 
 /** @brief Take the mutex; before node_set_start() there is none. */
@@ -257,7 +259,7 @@ void node_set_link_end(void)
 uint8_t node_set_range(void)
 {
     lock();
-    const uint8_t r = s_st.range;
+    const uint8_t r = s_st.v.range;
     unlock();
     return r;
 }

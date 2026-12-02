@@ -1,0 +1,219 @@
+/**
+ * @file node_gview.h
+ * @brief The display node's graph screen (SETUP SCREEN GRAPH) without
+ *        hardware: its layout, its texts and its drawing onto a gfx
+ *        canvas.  Pure C, under the host suite (test_node_gview,
+ *        tools/render_node.py).
+ *
+ * The screen is 320 x 240, landscape:
+ *
+ * | Area        | Box (x, y, w, h)   | Content |
+ * |-------------|--------------------|---------|
+ * | top bar     | 0, 0, 320, 20      | NAME or "RPN", the LIGHT chip, the run clock, the link mark, the pack's cells |
+ * | hold bar    | 0, 20, 320, 4      | the 2s hold's progress |
+ * | value cards | 4, 26 + 52k, 116, 48 | volts, amperes, watts, the means of the last frame |
+ * | graph       | 126, 26, 190, 152  | 5.00s: current filled and as a line, power, voltage, grid, PEAK, legend |
+ * | tiles       | 4 + 39k, 184, 36, 28 | the 8 temperatures; "--" without a reading |
+ * | totals      | 0, 216, 320, 24    | the run's Wh and Ah, the hottest temperature |
+ *
+ * The graph (node_graph.h, decision D2): a column per 1.34 windows; the
+ * current axis from -15% of its top to its top, gridlines at 0 and each
+ * step of the top's scale; power on the same height, its top the current
+ * top times the voltage top, so the W line meets the A line at the top;
+ * voltage on its own scale, 20% of its top.  A value off an axis is drawn
+ * at the axis' end.  The PEAK mark shows from 5A up.
+ *
+ * The top bar (decision D13): the node's NAME, else "RPN"; a NAME wider than
+ * 112px at 8 x 16 is written at 6 x 12.  The link mark is a filled dot while
+ * a panel is linked, a ring without.  The cells show after the first run.
+ * The LIGHT chip's place, NGV_CHIP_*, stays empty until the model's chip
+ * is set (ngv_chip_t).
+ *
+ * Drawing: a part is drawn when its text or its picture changes; the graph
+ * when its columns, axes or PEAK change.  A render with the same model
+ * draws nothing.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "gfx.h"
+#include "node_graph.h"
+#include "node_view.h"
+#include "rcnode.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** @brief The boxes, px. @{ */
+#define NGV_BAR_H     20   /**< the top bar */
+#define NGV_HOLD_Y    20   /**< the hold bar's top */
+#define NGV_HOLD_H     4   /**< its height */
+#define NGV_NAME_X     6   /**< the name's left edge */
+#define NGV_NAME_W   112   /**< its room, to the chip */
+#define NGV_CHIP_X   122   /**< the LIGHT chip's left edge */
+#define NGV_CHIP_Y     4   /**< its top */
+#define NGV_CHIP_W    60   /**< its width */
+#define NGV_CHIP_H    12   /**< its height */
+#define NGV_CLOCK_X  190   /**< the run clock's left edge */
+#define NGV_LINK_X   250   /**< the link mark's left edge */
+#define NGV_CELLS_R  314   /**< the cells' right edge */
+#define NGV_CARD_X     4   /**< the value cards' left edge */
+#define NGV_CARD_Y    26   /**< the first card's top */
+#define NGV_CARD_P    52   /**< their pitch */
+#define NGV_CARD_W   116   /**< a card's width */
+#define NGV_CARD_H    48   /**< its height */
+#define NGV_VAL_R    100   /**< a card's value ends here */
+#define NGV_GX       126   /**< the graph box's left edge */
+#define NGV_GY        26   /**< its top */
+#define NGV_GW       190   /**< its width */
+#define NGV_GH       152   /**< its height */
+#define NGV_COLS     186   /**< the graph's inner columns */
+#define NGV_PX0      128   /**< the first column */
+#define NGV_PY0       42   /**< the plot's top: the axis' top */
+#define NGV_PY1      174   /**< the plot's foot: the axis' bottom */
+#define NGV_TILE_X     4   /**< the first tile's left edge */
+#define NGV_TILE_Y   184   /**< the tiles' top */
+#define NGV_TILE_P    39   /**< their pitch */
+#define NGV_TILE_W    36   /**< a tile's width */
+#define NGV_TILE_H    28   /**< its height */
+#define NGV_TILES      8   /**< the tiles */
+#define NGV_TOT_Y    216   /**< the totals line's top */
+#define NGV_TOT_H     24   /**< its height */
+#define NGV_WH_X       6   /**< Wh's left edge */
+#define NGV_AH_X     120   /**< Ah's left edge */
+#define NGV_MAX_X    232   /**< MAX's left edge */
+/** @} */
+
+/** @brief The graph frame's period, ms (decision D3: 10 frames a second). */
+#define NGV_FRAME_MS 100u
+/** @brief The PEAK mark shows from this current, mA. */
+#define NGV_PEAK_MIN_MA 5000
+
+/** @brief The LIGHT chip's slot in the top bar.  The strip's driver fills
+ *  it; without one it stays empty. */
+typedef struct {
+    bool        show;      /**< the chip is drawn */
+    gfx_color_t face;      /**< its fill */
+    char        text[12];  /**< "LIGHT:PWR" and the like, 6 x 12 */
+} ngv_chip_t;
+
+/** @brief One temperature tile. */
+typedef struct {
+    bool    ok;    /**< a reading holds */
+    int32_t mdeg;  /**< m°C */
+} ngv_temp_t;
+
+/** @brief What the graph screen shows. */
+typedef struct {
+    uint8_t    lang;                          /**< RCNODE_LANG_* */
+    bool       linked;                        /**< a panel is linked */
+    char       name[RCNODE_UNAME_MAX + 1u];   /**< the node's NAME, "" for none */
+    nv_frame_t f;                             /**< the cards' values, the last frame's means */
+    uint32_t   clock_ds;                      /**< the run clock, 0.1s */
+    int        cells;                         /**< the pack's cells, 0 before the first run */
+    ng_axes_t  ax;                            /**< the axes */
+    ng_col_t   col[NGV_COLS];                 /**< the columns */
+    bool       peak;                          /**< a PEAK holds */
+    int32_t    peak_ma;                       /**< it, mA */
+    int        peak_col;                      /**< its column */
+    bool       totals;                        /**< Wh and Ah hold */
+    int64_t    mwh;                           /**< the run's energy, mWh */
+    int64_t    mah;                           /**< the run's charge, mAh */
+    ngv_temp_t temp[NGV_TILES];               /**< the tiles */
+    ngv_chip_t chip;                          /**< the LIGHT chip */
+    uint16_t   hold_pm;                       /**< the hold's progress, per mille */
+} ngv_model_t;
+
+/** @brief The drawing's memory: what each part shows now. */
+typedef struct {
+    bool        drawn;             /**< the frame holds a full draw */
+    char        name[RCNODE_UNAME_MAX + 1u]; /**< the name drawn */
+    ngv_chip_t  chip;              /**< the chip drawn */
+    char        clock[12];         /**< the clock drawn */
+    int8_t      link;              /**< the link mark drawn, -1 none */
+    char        cells[8];          /**< the cells drawn */
+    uint16_t    bar;               /**< the hold bar's width, px */
+    char        card[NV_Q_N][12];  /**< each card's value */
+    uint32_t    graph;             /**< the graph's checksum */
+    char        tile[NGV_TILES][8];/**< each tile's text */
+    char        tot[3][16];        /**< Wh, Ah, MAX */
+} ngv_view_t;
+
+/**
+ * @brief Fill the model's graph parts from the graph model: the columns,
+ *        the axes, the PEAK, the clock, the cells and the totals.
+ * @param m The model; NULL does nothing.
+ * @param g The graph model; NULL does nothing.
+ */
+void ngv_fill(ngv_model_t *m, const ng_t *g);
+
+/**
+ * @brief A card's value as the screen writes it, without its unit:
+ *        voltage "34.45" (0.00 to 99.99), current "-25.0" with one
+ *        decimal under 100A and "196" from 100A (-9999 to 9999), power
+ *        "6367" (-9999 to 99999), each rounded half away from zero and
+ *        clamped.
+ * @param q   NV_Q_*.
+ * @param v   mV, mA or mW.
+ * @param buf Receives the text.
+ * @param n   Its size, 8 or more.
+ * @return The length; 0 for an unknown quantity or a small buffer.
+ */
+size_t ngv_fmt_card(int q, int32_t v, char *buf, size_t n);
+
+/**
+ * @brief Energy as the totals line writes it: "0.00Wh" to "9999.99Wh".
+ * @param mwh mWh; below 0 is 0.
+ * @param buf Receives the text.  @param n Its size, 12 or more.
+ * @return The length; 0 for a small buffer.
+ */
+size_t ngv_fmt_wh(int64_t mwh, char *buf, size_t n);
+
+/**
+ * @brief Charge as the totals line writes it: "0.000Ah", "-0.005Ah",
+ *        clamped to ±999.999Ah.
+ * @param mah mAh.
+ * @param buf Receives the text.  @param n Its size, 12 or more.
+ * @return The length; 0 for a small buffer.
+ */
+size_t ngv_fmt_ah(int64_t mah, char *buf, size_t n);
+
+/**
+ * @brief The top bar's left text.
+ * @param m The model.
+ * @return The NAME; "RPN" without one or for NULL.
+ */
+const char *ngv_title(const ngv_model_t *m);
+
+/**
+ * @brief The current axis' gridline step for its top.
+ * @param a_top The top, mA.
+ * @return mA: 10A at 50A, 25A at 100A, 50A at 200A, 100A at 300A and 500A.
+ */
+int32_t ngv_grid_step(int32_t a_top);
+
+/**
+ * @brief Forget what the frame holds: the next ngv_render() draws all.
+ * @param v The drawing's memory; NULL does nothing.
+ */
+void ngv_view_init(ngv_view_t *v);
+
+/**
+ * @brief Draw the parts of @p m that changed since the last call; all of
+ *        it after ngv_view_init().
+ * @param v The drawing's memory.
+ * @param c The canvas, 320 x 240.
+ * @param m The model.
+ * @return The parts drawn; 0 when nothing changed or an argument is NULL.
+ */
+int ngv_render(ngv_view_t *v, gfx_canvas_t *c, const ngv_model_t *m);
+
+#ifdef __cplusplus
+}
+#endif

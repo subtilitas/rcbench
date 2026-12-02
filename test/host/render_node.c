@@ -9,7 +9,9 @@
  *     render_node <out.ppm> <scene> <en|de>
  *
  * Scenes: values, no-sensor, hold (node_view.c); splash, setup-list,
- * setup-name, setup-scan, setup-addr, setup-shunt (node_setup_view.c).
+ * setup-name, setup-scan, setup-addr, setup-shunt, setup-page2,
+ * setup-light, setup-range (node_setup_view.c); graph-idle, graph-run,
+ * graph-peak (node_gview.c, the F5B replay of f5b_replay.c on a 125µΩ shunt).
  * English is the node without a link; German is the node linked to a
  * panel set to German, or on the splash and SETUP the last panel's
  * language.
@@ -19,6 +21,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "f5b_replay.h"
+#include "ina228.h"
+#include "node_gview.h"
 #include "node_setup.h"
 #include "node_setup_view.h"
 #include "node_view.h"
@@ -131,6 +136,16 @@ static int setup_scene(const char *scene, uint8_t lang)
         tap(&s, NS_T_KEY0 + 2, now);
         tap(&s, NS_T_KEY0 + 0, now);
         tap(&s, NS_T_KEY0 + NS_KP_OK, now);    /* 20uΩ: refused */
+    } else if (strcmp(scene, "setup-page2") == 0) {
+        tap(&s, NS_T_PAGE, now);
+        tap(&s, NS_T_ROW0, now);
+        tap(&s, NS_T_OPT0 + NST_SCREEN_GRAPH, now);
+    } else if (strcmp(scene, "setup-light") == 0) {
+        tap(&s, NS_T_PAGE, now);
+        tap(&s, NS_T_ROW0 + 1, now);
+    } else if (strcmp(scene, "setup-range") == 0) {
+        tap(&s, NS_T_PAGE, now);
+        tap(&s, NS_T_ROW0 + NS_P2_RANGE, now);
     } else if (strcmp(scene, "setup-list") != 0
                && strcmp(scene, "splash") != 0) {
         return 1;
@@ -140,6 +155,70 @@ static int setup_scene(const char *scene, uint8_t lang)
     gfx_canvas_init(&c, s_fb, NV_W, NV_H, 0);
     nsv_init(&view);
     (void)nsv_render(&view, &c, &s, now);
+    return 0;
+}
+
+/** @brief The graph model of the graph scenes. */
+static ng_t s_graph;
+/** @brief The graph screen's model. */
+static ngv_model_t s_gm;
+
+/**
+ * @brief Render a graph scene: 5s at rest, then the F5B run up to a time;
+ *        the cards the means of the last 100ms; CHARGE and ENERGY every
+ *        500ms from the replay's integral on 125µΩ (625µC and 32mJ a step).
+ * @param scene The scene's name.
+ * @param lang  RCNODE_LANG_*.
+ * @param linked A panel is linked.
+ * @return 0, or 1 for a scene that is none of these.
+ */
+static int graph_scene(const char *scene, uint8_t lang, bool linked)
+{
+    int end_ms = 0;
+    if (strcmp(scene, "graph-run") == 0) {
+        end_ms = 600;
+    } else if (strcmp(scene, "graph-peak") == 0) {
+        end_ms = 1500;
+    } else if (strcmp(scene, "graph-idle") != 0) {
+        return 1;
+    }
+    ina228_cal_t cal;
+    (void)ina228_calibrate(125u, 300000u, &cal);
+    ng_init(&s_graph);
+    nv_stats_t st;
+    nv_stats_init(&st);
+    rcnode_pwr_acc_t acc;
+    memset(&acc, 0, sizeof acc);
+    acc.flags = RCNODE_AF_CHARGE_OK | RCNODE_AF_ENERGY_OK | RCNODE_AF_ONLINE;
+    double q_uc = 0.0;
+    double e_mj = 0.0;
+    int k = 0;
+    for (int t = -4980; t <= end_ms; t += 20, ++k) {
+        rcnode_pwr_win_t w;
+        f5b_window((int64_t)t * 1000, (uint32_t)(10000000 + t * 1000), &w);
+        ng_window(&s_graph, &w);
+        if (end_ms - t < 100) {
+            nv_stats_window(&st, &w);
+        }
+        const double v = (double)w.v_mean * 0.002;
+        q_uc += (double)w.i_mean * 0.02;
+        e_mj += v * (double)w.i_mean * 0.02 / 1000.0;
+        if (k % 25 == 24) {
+            acc.charge = (uint64_t)(q_uc / 625.0);
+            acc.energy = (uint64_t)(e_mj / 32.0);
+            ng_acc(&s_graph, &acc, &cal);
+        }
+    }
+    memset(&s_gm, 0, sizeof s_gm);
+    s_gm.lang = lang;
+    s_gm.linked = linked;
+    nv_stats_frame(&st, &s_gm.f);
+    ngv_fill(&s_gm, &s_graph);
+    gfx_canvas_t c;
+    ngv_view_t view;
+    gfx_canvas_init(&c, s_fb, NV_W, NV_H, 0);
+    ngv_view_init(&view);
+    (void)ngv_render(&view, &c, &s_gm);
     return 0;
 }
 
@@ -168,6 +247,13 @@ int main(int argc, char **argv)
     }
     if (strncmp(argv[2], "setup", 5) == 0 || strcmp(argv[2], "splash") == 0) {
         if (setup_scene(argv[2], m.lang) != 0) {
+            fprintf(stderr, "unknown scene %s\n", argv[2]);
+            return 1;
+        }
+        return write_ppm(argv[1]);
+    }
+    if (strncmp(argv[2], "graph", 5) == 0) {
+        if (graph_scene(argv[2], m.lang, m.linked) != 0) {
             fprintf(stderr, "unknown scene %s\n", argv[2]);
             return 1;
         }

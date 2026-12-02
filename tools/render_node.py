@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Render the display node's screen on the host and save it as PNG images.
 
-The screen is drawn by firmware/node/main/node_view.c (the meter) and
-node_setup_view.c (the boot splash and SETUP), the code the display
-node's firmware runs, from the fixed models in
-test/host/render_node.c.  A PNG (Portable Network Graphics) image is
+The screen is drawn by firmware/node/main/node_view.c (the values
+screen), node_gview.c (the graph screen) and node_setup_view.c (the boot
+splash and SETUP), the code the display node's firmware runs, from the
+fixed models in test/host/render_node.c; the graph scenes replay the F5B
+run of test/host/f5b_replay.c.  A PNG (Portable Network Graphics) image is
 written for each scene, 320 x 240 as the node's frame holds it: English
 (the node without a link) into docs/img/node-<scene>.png, German (linked
 to a panel set to German, or the last panel's language on the splash and
@@ -15,8 +16,8 @@ SETUP) into docs/img/de/node-<scene>.png.
     python3 tools/render_node.py --check         # the committed images match
 
 --check compares pixels, not encoded bytes, and fails on any difference.
-That every string fits where it is drawn is test_node_view's and
-test_node_setup's, in the host suite.
+That every string fits where it is drawn is test_node_view's,
+test_node_gview's and test_node_setup's, in the host suite.
 
 SPDX-License-Identifier: MIT
 """
@@ -42,10 +43,14 @@ FP_FLAGS = ["-ffp-contract=off"]
 
 SOURCES = [
     "test/host/render_node.c",
+    "test/host/f5b_replay.c",
     "firmware/node/main/node_view.c",
+    "firmware/node/main/node_graph.c",
+    "firmware/node/main/node_gview.c",
     "firmware/node/main/node_setup.c",
     "firmware/node/main/node_setup_view.c",
     "firmware/node/main/node_scan.c",
+    "protocols/rcnode/rcnode.c",
     "protocols/rcnode/rcnode_cfg.c",
     "shared/sense/ina228.c",
     "shared/sense/sense_bus.c",
@@ -54,6 +59,7 @@ SOURCES = [
 ]
 
 INCLUDES = [
+    "test/host",
     "firmware/node/main",
     "shared/gfx/include",
     "protocols/rcnode/include",
@@ -71,6 +77,12 @@ SCENES = {
     "setup-scan": "I2C SCAN's answers, two INA228s among them",
     "setup-addr": "INA228 ADDRESS's choice with 0x45 in force",
     "setup-shunt": "SHUNT's keypad with a value refused",
+    "setup-page2": "SETUP's page 2 with SCREEN GRAPH picked",
+    "setup-light": "LIGHT's choice list with OFF in force",
+    "setup-range": "INA228 RANGE's choice list with AUTO in force",
+    "graph-idle": "the graph screen at rest before the F5B run",
+    "graph-run": "the graph screen 0.6s into the F5B run",
+    "graph-peak": "the graph screen 1.5s into the F5B run",
 }
 
 LANGS = {"en": ".", "de": "de"}

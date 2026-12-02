@@ -37,8 +37,8 @@ void ng_reset(ng_t *g)
     g->run_us = 0u;
     g->run_rest_mv = 0;
     g->p_peak = 0;
-    g->q_steps = 0;
-    g->e_steps = 0u;
+    g->q_uc = 0;
+    g->e_mj = 0;
 }
 
 /**
@@ -80,8 +80,8 @@ static void debounce_end(ng_t *g)
 {
     g->above = 0u;
     g->pre_us = 0u;
-    g->q_steps = 0;
-    g->e_steps = 0u;
+    g->q_uc = 0;
+    g->e_mj = 0;
 }
 
 /**
@@ -183,22 +183,26 @@ void ng_window(ng_t *g, const rcnode_pwr_win_t *w)
     run_step(g, &e, dt);
 }
 
-void ng_acc(ng_t *g, const rcnode_pwr_acc_t *a)
+void ng_acc(ng_t *g, const rcnode_pwr_acc_t *a, const ina228_cal_t *cal)
 {
     const uint8_t both = RCNODE_AF_CHARGE_OK | RCNODE_AF_ENERGY_OK;
-    if (g == NULL || a == NULL || (a->flags & both) != both) {
+    if (g == NULL || a == NULL || cal == NULL || (a->flags & both) != both) {
         return;
     }
     /* From the debounce's first window on: a run that the debounce then
      * confirms counts from the packet before it. */
     if ((g->run || g->above > 0u) && g->have_acc) {
+        int64_t dq = 0;
+        uint64_t de = 0u;
         if (rcnode_acc_restarted(&g->acc, a)) {
-            g->q_steps += rcnode_sext40(a->charge);
-            g->e_steps += a->energy & ACC_MASK;
+            dq = rcnode_sext40(a->charge);
+            de = a->energy & ACC_MASK;
         } else {
-            g->q_steps += rcnode_charge_delta(g->acc.charge, a->charge);
-            g->e_steps += rcnode_energy_delta(g->acc.energy, a->energy);
+            dq = rcnode_charge_delta(g->acc.charge, a->charge);
+            de = rcnode_energy_delta(g->acc.energy, a->energy);
         }
+        g->q_uc += ina228_charge_uc(cal, (uint64_t)dq & ACC_MASK);
+        g->e_mj += (int64_t)ina228_energy_mj(cal, de);
     }
     g->acc = *a;
     g->have_acc = true;
@@ -367,21 +371,14 @@ int32_t ng_peak_w(const ng_t *g)
     return g != NULL && g->run ? g->p_peak : 0;
 }
 
-bool ng_totals(const ng_t *g, const ina228_cal_t *cal, int64_t *mwh,
-               int64_t *mah)
+bool ng_totals(const ng_t *g, int64_t *mwh, int64_t *mah)
 {
-    int64_t e = 0;
-    int64_t q = 0;
-    const bool ok = g != NULL && cal != NULL && g->run && g->have_acc;
-    if (ok) {
-        e = (int64_t)(ina228_energy_mj(cal, g->e_steps & ACC_MASK) / 3600u);
-        q = ina228_charge_uc(cal, (uint64_t)g->q_steps & ACC_MASK) / 3600000;
-    }
+    const bool ok = g != NULL && g->run && g->have_acc;
     if (mwh != NULL) {
-        *mwh = e;
+        *mwh = ok ? g->e_mj / 3600 : 0;
     }
     if (mah != NULL) {
-        *mah = q;
+        *mah = ok ? g->q_uc / 3600000 : 0;
     }
     return ok;
 }

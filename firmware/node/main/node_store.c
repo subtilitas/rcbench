@@ -61,6 +61,12 @@ void nst_load(nst_t *s, const nst_io_t *io, bool power)
     if (load(io, NST_K_LANG, &b, sizeof b) && b == RCNODE_LANG_DE) {
         s->lang = RCNODE_LANG_DE;
     }
+    if (load(io, NST_K_SCREEN, &b, sizeof b) && b < NST_SCREEN_N) {
+        s->v.screen = b;
+    }
+    if (load(io, NST_K_LIGHT, &b, sizeof b) && b < NST_LIGHT_N) {
+        s->v.light = b;
+    }
     if (!power) {
         s->agreed = s->v.shunt;
         return;
@@ -69,7 +75,7 @@ void nst_load(nst_t *s, const nst_io_t *io, bool power)
         s->v.i228 = b;
     }
     if (load(io, NST_K_RANGE, &b, sizeof b) && rcnode_range_ok(b)) {
-        s->range = b;
+        s->v.range = b;
     }
     uint16_t u = 0u;
     if (load(io, NST_K_SHUNT, &u, sizeof u) && shunt_ok(u)) {
@@ -99,6 +105,24 @@ static unsigned set_name(nst_t *s, const nst_io_t *io, const char *name)
 }
 
 /**
+ * @brief A new one-byte setting, stored when it differs.
+ * @param s   The settings.  @param io The store.  @param k Its key.
+ * @param cur The value in force; receives @p v.
+ * @param v   The new value.  @param ch What a change reports.
+ * @return @p ch when it changed, else 0.
+ */
+static unsigned set_byte(nst_t *s, const nst_io_t *io, nst_key_t k,
+                         uint8_t *cur, uint8_t v, unsigned ch)
+{
+    if (*cur == v) {
+        return 0u;
+    }
+    *cur = v;
+    save(s, io, k, cur, sizeof *cur);
+    return ch;
+}
+
+/**
  * @brief A new address setting, stored when it differs.
  * @param s The settings.  @param io The store.  @param a The setting.
  * @return NST_CH_I228 when it changed, else 0.
@@ -119,14 +143,19 @@ unsigned nst_setup_save(nst_t *s, const nst_io_t *io, const nst_vals_t *v,
     if (s == NULL || v == NULL
         || strnlen(v->name, sizeof v->name) > RCNODE_UNAME_MAX
         || !rcnode_uname_ok(v->name)
-        || (s->power && (!rcnode_i228_ok(v->i228) || !shunt_ok(v->shunt)))) {
+        || v->screen >= NST_SCREEN_N || v->light >= NST_LIGHT_N
+        || (s->power && (!rcnode_i228_ok(v->i228) || !shunt_ok(v->shunt)
+                         || !rcnode_range_ok(v->range)))) {
         return 0u;
     }
     unsigned ch = set_name(s, io, v->name);
+    ch |= set_byte(s, io, NST_K_SCREEN, &s->v.screen, v->screen, NST_CH_SCREEN);
+    ch |= set_byte(s, io, NST_K_LIGHT, &s->v.light, v->light, NST_CH_LIGHT);
     if (!s->power) {
         return ch;
     }
     ch |= set_i228(s, io, v->i228);
+    ch |= set_byte(s, io, NST_K_RANGE, &s->v.range, v->range, NST_CH_RANGE);
     if (v->shunt != s->v.shunt) {
         s->v.shunt = v->shunt;
         save(s, io, NST_K_SHUNT, &s->v.shunt, sizeof s->v.shunt);
@@ -157,11 +186,11 @@ unsigned nst_panel_op(nst_t *s, const nst_io_t *io, const rcnode_ctl_t *c)
         return rcnode_i228_ok(c->i228) ? set_i228(s, io, c->i228) : 0u;
     }
     if (c->op == RCNODE_OP_RANGE) {
-        if (!rcnode_range_ok(c->range) || c->range == s->range) {
+        if (!rcnode_range_ok(c->range) || c->range == s->v.range) {
             return 0u;
         }
-        s->range = c->range;
-        save(s, io, NST_K_RANGE, &s->range, sizeof s->range);
+        s->v.range = c->range;
+        save(s, io, NST_K_RANGE, &s->v.range, sizeof s->v.range);
         return NST_CH_RANGE;
     }
     if (c->op != RCNODE_OP_SHUNT || !shunt_ok(c->shunt_uohm)) {
@@ -225,7 +254,7 @@ void nst_config(nst_t *s, uint32_t now_ms, rcnode_config_t *out)
         return;
     }
     out->flags = (uint8_t)(RCNODE_CF_SHUNT | RCNODE_CF_RANGE
-                           | (s->range << RCNODE_CF_RANGE_SHIFT));
+                           | (s->v.range << RCNODE_CF_RANGE_SHIFT));
     out->i228_set = s->v.i228;
     out->shunt_uohm = s->v.shunt;
     out->shunt_agreed = s->agreed;

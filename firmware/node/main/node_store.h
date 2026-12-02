@@ -2,8 +2,8 @@
  * @file node_store.h
  * @brief The node's own settings and their store: the name, the INA228's
  *        address setting, the shunt and the shunt both ends last agreed
- *        on, the INA228's range choice, and the language the last panel
- *        wrote.  Pure C over a store
+ *        on, the INA228's range choice, the language the last panel
+ *        wrote, and the display node's SCREEN and LIGHT.  Pure C over a store
  *        of keyed values (NVS on the node, a fake in the host suite),
  *        under the host suite (test_node_store).
  *
@@ -12,17 +12,24 @@
  * rcnode_uname_ok() takes.  INA228 ADDRESS: RCNODE_I228_AUTO, else a fixed
  * address 0x40 to 0x4F.  SHUNT: RCNODE_SHUNT_DEF_UOHM (200µΩ), 50 to
  * 10,000µΩ.  AGREED: the shunt when none is stored.  RANGE:
- * RCNODE_RANGE_AUTO, else FINE or COARSE (rcnode_adcrange_for()); only a
- * panel's RANGE write changes it.  LANG: English.  A
+ * RCNODE_RANGE_AUTO, else FINE or COARSE (rcnode_adcrange_for()); a
+ * panel's RANGE write and the node's own SETUP change it.  LANG: English.
+ * SCREEN: NST_SCREEN_VALUES.  LIGHT: NST_LIGHT_OFF.  A
  * stored value that is out of range, or a name the rule refuses, reads as
  * its default; a read that fails reads as nothing stored.
  *
  * Two writers.  The node's own SETUP (nst_setup_save()) changes the name,
- * the address and the shunt; a changed shunt keeps AGREED and starts the
+ * the address, the shunt and the range choice; a changed shunt keeps AGREED and starts the
  * change's clock, so a panel that links later sees a node-side change
  * (rcnode_shunt_sync()).  A panel's write over the link (nst_panel_op())
  * changes one value; its SHUNT sets the shunt and AGREED to the value
  * written and stops the clock.  Each change is stored at once.
+ *
+ * SCREEN and LIGHT are the display node's own (decision D14): only its
+ * SETUP writes them, every role keeps them, and no panel reads or writes
+ * them.  SCREEN picks the meter's screen (NST_SCREEN_*).  LIGHT picks what
+ * the LED strip on IO44 follows (NST_LIGHT_*); the strip's driver is not
+ * built yet, so LIGHT is stored and has no effect.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -46,8 +53,26 @@ typedef enum {
     NST_K_AGREED,    /**< the agreed shunt, 2 bytes, µΩ */
     NST_K_LANG,      /**< RCNODE_LANG_*, 1 byte */
     NST_K_RANGE,     /**< RCNODE_RANGE_*, 1 byte */
+    NST_K_SCREEN,    /**< NST_SCREEN_*, 1 byte */
+    NST_K_LIGHT,     /**< NST_LIGHT_*, 1 byte */
     NST_K_COUNT      /**< the number of keys */
 } nst_key_t;
+
+/** @brief SCREEN: the meter's screen.  Another stored value reads as
+ *  NST_SCREEN_VALUES. @{ */
+#define NST_SCREEN_VALUES 0u  /**< the values screen (node_view.h), the default */
+#define NST_SCREEN_GRAPH  1u  /**< the graph screen (node_gview.h) */
+#define NST_SCREEN_N      2u  /**< the count */
+/** @} */
+
+/** @brief LIGHT: what the LED strip follows.  Another stored value reads as
+ *  NST_LIGHT_OFF.  The strip's driver is not built yet: every value leaves
+ *  the strip dark. @{ */
+#define NST_LIGHT_OFF   0u  /**< the strip dark, IO44 not driven; the default */
+#define NST_LIGHT_POWER 1u  /**< colour and brightness from the power's share of the run's peak */
+#define NST_LIGHT_TEMP  2u  /**< colour from the hottest TMP1075 */
+#define NST_LIGHT_N     3u  /**< the count */
+/** @} */
 
 /** @brief Where the values are kept. */
 typedef struct {
@@ -68,6 +93,8 @@ typedef struct {
 #define NST_CH_SHUNT 0x04u  /**< the shunt in force */
 #define NST_CH_AGREE 0x08u  /**< the agreed shunt only */
 #define NST_CH_RANGE 0x10u  /**< the range choice */
+#define NST_CH_SCREEN 0x20u /**< SCREEN */
+#define NST_CH_LIGHT 0x40u  /**< LIGHT */
 /** @} */
 
 /** @brief The values the node's SETUP edits. */
@@ -75,6 +102,9 @@ typedef struct {
     char     name[RCNODE_UNAME_MAX + 1u];  /**< the name, "" none */
     uint8_t  i228;                         /**< RCNODE_I228_AUTO or fixed */
     uint16_t shunt;                        /**< µΩ */
+    uint8_t  screen;                       /**< NST_SCREEN_* */
+    uint8_t  light;                        /**< NST_LIGHT_* */
+    uint8_t  range;                        /**< RCNODE_RANGE_*, AUTO without a shunt */
 } nst_vals_t;
 
 /** @brief The node's settings.  Members are private but for the tests. */
@@ -82,7 +112,6 @@ typedef struct {
     nst_vals_t v;          /**< the values in force */
     uint16_t   agreed;     /**< the shunt both ends last agreed on, µΩ */
     uint8_t    lang;       /**< RCNODE_LANG_* the last panel wrote */
-    uint8_t    range;      /**< RCNODE_RANGE_*, AUTO without a shunt */
     bool       power;      /**< the role keeps a shunt and an address */
     bool       aged;       /**< the node's own SETUP changed the shunt since
                                 the start, and no SHUNT write came after */

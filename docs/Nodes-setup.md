@@ -2,8 +2,8 @@
 
 <sub>**English** · [Deutsch](Nodes-setup-de.md)</sub>
 
-This page holds the display node's screens: the meter, the boot splash and
-the node's own SETUP. It also holds the settings every node keeps itself
+This page holds the display node's screens: the meter (the values screen or
+the graph screen), the boot splash and the node's own SETUP. It also holds the settings every node keeps itself
 (NAME, INA228 ADDRESS, SHUNT), how the panel writes them over the link, and
 how the panel and the node keep the shunt in step. The node's parts,
 wiring and packets are on [The sensor nodes](Nodes.md).
@@ -11,6 +11,8 @@ wiring and packets are on [The sensor nodes](Nodes.md).
 | Part | Where |
 | --- | --- |
 | the meter: values, highest and lowest, touch, formats, drawing, under the host suite | `firmware/node/main/node_view.c` |
+| the graph screen's model: windows, columns, axes, PEAK, run clock, Wh and Ah, under the host suite | `firmware/node/main/node_graph.c` |
+| the graph screen's layout, texts and drawing, under the host suite | `firmware/node/main/node_gview.c` |
 | the splash and SETUP: screens, taps, timers, edits, under the host suite | `firmware/node/main/node_setup.c` |
 | their drawing, under the host suite | `firmware/node/main/node_setup_view.c` |
 | the I2C (Inter-Integrated Circuit) SCAN, under the host suite | `firmware/node/main/node_scan.c` |
@@ -47,22 +49,25 @@ wrote LANG German (kept in NVS). `JuWi made` reads the same in both.
 
 ![SETUP's rows](img/node-setup-list.png)
 
-SETUP takes taps only: no hold and no swipe. It has four rows and two
-buttons. Each row edits a copy of the value; nothing reaches the part or
-the store before SAVE.
+SETUP takes taps only: no hold and no swipe. It has two pages of rows over
+three buttons; the band shows the page, `1/2` or `2/2`. Each row edits a
+copy of the value; nothing reaches the part or the store before SAVE. Both
+pages edit the same copy.
 
-| Row | Value | A tap |
+| Row or button | Value | A tap |
 | --- | --- | --- |
 | NAME | the name, or `NONE` | opens the keyboard |
 | I2C SCAN | `TAP TO SCAN`, or `n FOUND` after a scan | runs the scan and lists the answers |
 | INA228 ADDRESS | `AUTO`, or the fixed address (`0x45`) | opens the choice: AUTO and the INA228s the scan found |
 | SHUNT | the shunt, `200uΩ` | opens the keypad |
 | BACK | | leaves; nothing is stored |
+| PAGE 2, PAGE 1 | | shows the other page |
 | SAVE | | stores the values and restarts the meter |
 
 **SAVE.** Each value that changed is stored in NVS. A new shunt sets the
 part up again with it; a new address setting ends the binding and starts
-the search on it; a new name goes into the advertising. The highest and
+the search on it; a new range choice sets the part up again at its
+ADCRANGE; a new name goes into the advertising. The highest and
 lowest restart. A changed shunt starts the clock of the node's own change,
 which the panel reads when it links (below).
 
@@ -122,6 +127,34 @@ runs one first. A tap picks; AGAIN scans again; BACK keeps the setting.
 The keypad types up to 5 digits. OK takes 50 to 10,000µΩ, the range of
 NODE SHUNT on the panel; another value is refused, and `50-10000uΩ` turns
 orange. CANCEL keeps the shunt before.
+
+### SCREEN, LIGHT and INA228 RANGE
+
+![SETUP's page 2](img/node-setup-page2.png)
+
+Page 2 holds three rows. SCREEN and LIGHT are the display node's own
+settings (decisions D7, D14): no panel reads or writes them, and they are
+stored in NVS under `screen` and `light` in namespace `node`. INA228 RANGE
+is the panel's NODE RANGE ([The INA228 range](#the-ina228-range)): the
+same value under the key `range`, which a panel's RANGE write changes too.
+A stored value out of range reads as the default.
+
+| Row | Values | Default |
+| --- | --- | --- |
+| SCREEN | `VALUES`: the values screen (below); `GRAPH`: the graph screen | `VALUES` |
+| LIGHT | `OFF`, `POWER`, `TEMPERATURE`: what the LED strip on IO44 follows | `OFF` |
+| INA228 RANGE | `AUTO`, `FINE` (ADCRANGE 1), `COARSE` (ADCRANGE 0 from 82µΩ) | `AUTO` |
+
+A tap on a row opens its choice list; the value in force has the blue face.
+A tap on a value takes it and shows page 2 again; BACK keeps the value in
+force.
+
+![LIGHT's choice list](img/node-setup-light.png)
+
+LIGHT is stored and has no effect: the firmware has no strip driver, and
+IO44 stays undriven in every value.
+
+![INA228 RANGE's choice list](img/node-setup-range.png)
 
 ## The meter
 
@@ -184,6 +217,65 @@ and at each change of its language
 `VERBUNDEN`, `KEIN SENSOR` and `ALLE ZURÜCKSETZEN`. Without a link the
 meter's texts are English again. The node keeps the last LANG for the
 splash and SETUP.
+
+## The graph screen
+
+![The graph screen 1.5s into an F5B run](img/node-graph-peak.png)
+
+SCREEN `GRAPH` shows the last 5.00s of the INA228's 20ms windows as a graph
+beside the three values. The images replay an F5B motor run on a 10S pack
+(`test/host/f5b_replay.c`): 195.7A 0.402s after the throttle, -24.9A at the
+cut.
+
+| Part | Box (x, y, w, h) | Shows |
+| --- | --- | --- |
+| top bar | 0, 0, 320, 20 | the node's NAME, else `RPN`; the LIGHT chip's place (empty); the run clock `mm:ss.s`; the link mark, a filled green dot while a panel is linked, a ring without; the pack's cells, `10S`, after the first run |
+| value cards | 4, 26, 116, 152 | voltage, current and power: the means of the windows of the last 100ms |
+| graph | 126, 26, 190, 152 | current filled and as a line (yellow), power (pink), voltage (blue), gridlines, the PEAK |
+| temperature tiles | 4, 184, 312, 28 | IN+, IN-, OUT+, OUT-, SHUNT, FET, BAND, BUCK: `--` (the TMP1075 readings are not read) |
+| totals | 0, 216, 320, 24 | the run's Wh and Ah; `MAX --` |
+
+| Value | Shown | Range |
+| --- | --- | --- |
+| voltage | 2 decimals | 0.00V to 99.99V |
+| current | 1 decimal under 100A, else whole amperes | -9999A to 9999A |
+| power | whole watts | -9999W to 99999W |
+| energy | 2 decimals | 0.00Wh to 9999.99Wh |
+| charge | 3 decimals | -999.999Ah to 999.999Ah |
+
+**The graph.** 250 windows on 186 columns, the newest on the right. A
+column's current is the highest of its windows, so a single 20ms window
+keeps its height; its voltage is the lowest. The axes follow decision D2:
+
+| Axis | Top | Bottom |
+| --- | --- | --- |
+| current | the first of 50, 100, 200, 300, 500A at or above the highest sample since the hold; it does not shrink in a run | -15% of the top, -30A at 200A |
+| voltage | the rest voltage before the run, rounded up to 1V: 41V at 40.26V | the top less 20%: 32.8V at 41V |
+| power | the current top times the voltage top: 8,200W at 200A and 41V | 0W on the current's 0A |
+
+Gridlines sit at 0A and every 10A (top 50A), 25A (100A), 50A (200A) or
+100A (300A, 500A). PEAK marks the highest current sample of the windows on
+the graph since the hold, from 5A up (decision D5). A value off its axis is
+drawn at the axis' end.
+
+**The run.** A run starts at the 5th window in a row above 5A, 100ms
+(decision D6). Its clock counts from the first of those windows and keeps
+counting until the hold; a later motor run does not restart it. Wh and Ah
+are the INA228's ENERGY and CHARGE since the run's start, read every 500ms;
+before the first run both read 0. The cells are the rest voltage at the
+run's start over 4.2V, rounded up (decision D13).
+
+**Touch.** A hold of 2s anywhere resets the run: PEAK, clock, Wh, Ah, the
+current axis, and the cards' highest and lowest. A bar under the top bar
+fills toward the 2s. A tap does nothing.
+
+**Frames.** The graph screen draws a frame every 100ms (decision D3), the
+values screen every 200ms. Each frame draws the graph box; the cards, the
+clock and the totals only when their text changes.
+
+![The graph screen at rest](img/node-graph-idle.png)
+
+![The graph screen 0.6s into an F5B run](img/node-graph-run.png)
 
 ## The settings over the link
 
@@ -294,7 +386,8 @@ NODE RANGE on the panel's POWER NODE entry picks the INA228's ADCRANGE.
 The node keeps it (NVS namespace `node`, key `range`) through restarts; a
 stored value other than 0, 1 or 2 reads as AUTO. The panel shows the
 node's choice from CONFIG and writes RANGE at each step while SAFE. The
-node's own SETUP does not show it.
+node's own SETUP shows it as INA228 RANGE on page 2; a SAVE there stores
+it under the same key, and the next CONFIG carries it to the panel.
 
 | Choice | ADCRANGE | Use |
 | --- | --- | --- |
@@ -343,6 +436,13 @@ NODE INA228 shows the full scale in force: `0x40, 125uΩ 1310A`.
 - A stored name or address out of range reads as its default.
 
 ## Current limitations
+
+- LIGHT is stored and has no effect: the firmware has no strip driver.
+- The graph screen's temperature tiles and MAX show `--`: the firmware
+  reads no TMP1075.
+- The graph screen on the ES3C28P is not measured on a board: the time to
+  draw and send a frame at 10 frames a second, and the `disp` task's stack
+  with the graph's drawing.
 
 - A panel built before CONFIG overwrites a shunt changed on the node's
   SETUP at its next link.

@@ -20,6 +20,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "ina228.h"
 #include "node_board.h"
 #include "node_scan.h"
 #include "node_store.h"
@@ -282,6 +283,14 @@ void node_disp_start(void);
  * @param w The window.
  */
 void node_disp_window(const rcnode_pwr_win_t *w);
+
+/**
+ * @brief Take an accumulator packet for the graph screen's Wh and Ah; from
+ *        `pwr`, every 500ms.
+ * @param a   The packet.
+ * @param cal The INA228's calibration that converts its counts.
+ */
+void node_disp_acc(const rcnode_pwr_acc_t *a, const ina228_cal_t *cal);
 
 /**
  * @brief LANG from the panel: the screen's language while linked.

@@ -142,15 +142,19 @@ static void draw_splash(gfx_canvas_t *c, const ns_t *s)
 }
 
 /**
- * @brief SETUP's list: four rows, BACK and SAVE.
+ * @brief SETUP's lists: page 1's four rows or page 2's three, then BACK,
+ *        the other page and SAVE at 10 x 20.
  * @param c The canvas.  @param s The state.
  */
 static void draw_list(gfx_canvas_t *c, const ns_t *s)
 {
-    static const int k_label[4] = { NS_TX_NAME, NS_TX_SCAN, NS_TX_ADDR,
-                                    NS_TX_SHUNT };
+    static const int k_label[7] = { NS_TX_NAME, NS_TX_SCAN, NS_TX_ADDR,
+                                    NS_TX_SHUNT, NS_TX_SCREEN, NS_TX_LIGHT,
+                                    NS_TX_INA_RANGE };
+    const int first = s->mode == NS_LIST2 ? NS_ROW_SCREEN : 0;
     gfx_fill_rect(c, 0, 0, W, H, C_BG);
-    band(c, ns_text(s->lang, NS_TX_TITLE), "", C_TEXT);
+    band(c, ns_text(s->lang, NS_TX_TITLE), s->mode == NS_LIST2 ? "2/2" : "1/2",
+         C_DIM);
     for (int i = 0; i < 4; ++i) {
         gfx_rect_t r;
         if (!ns_box(s, NS_T_ROW0 + i, &r)) {
@@ -159,15 +163,52 @@ static void draw_list(gfx_canvas_t *c, const ns_t *s)
         gfx_hline(c, 0, r.y + r.h + 1, W, C_LINE);
         const gfx_rect_t t = gfx_rect_make(PAD, r.y + (r.h - 20) / 2,
                                            W - 2 * PAD, 20);
-        gfx_text_in(c, t, ns_text(s->lang, k_label[i]), &gfx_font_10x20,
+        gfx_text_in(c, t, ns_text(s->lang, k_label[first + i]), &gfx_font_10x20,
                     C_TEXT, 1, GFX_ALIGN_LEFT);
         char v[32];
-        ns_row_value(s, i, v, sizeof v);
-        gfx_text_in(c, t, v, &gfx_font_10x20, i == 0 && s->edit.name[0] != '\0'
-                    ? C_ACCENT : C_DIM, 1, GFX_ALIGN_RIGHT);
+        ns_row_value(s, first + i, v, sizeof v);
+        gfx_text_in(c, t, v, &gfx_font_10x20,
+                    first + i == 0 && s->edit.name[0] != '\0' ? C_ACCENT : C_DIM,
+                    1, GFX_ALIGN_RIGHT);
     }
-    bottom(c, s, ns_text(s->lang, NS_TX_BACK), ns_text(s->lang, NS_TX_SAVE),
-           C_SEL);
+    static const int k_btn[3] = { NS_T_LEFT, NS_T_PAGE, NS_T_RIGHT };
+    const char *const label[3] = {
+        ns_text(s->lang, NS_TX_BACK),
+        ns_text(s->lang, s->mode == NS_LIST2 ? NS_TX_PAGE1 : NS_TX_PAGE2),
+        ns_text(s->lang, NS_TX_SAVE),
+    };
+    for (int k = 0; k < 3; ++k) {
+        gfx_rect_t r;
+        if (ns_box(s, k_btn[k], &r)) {
+            button(c, r, label[k], &gfx_font_10x20, k == 2 ? C_SEL : C_KEY,
+                   C_TEXT);
+        }
+    }
+}
+
+/**
+ * @brief A page 2 row's choice list: a button per value, the value
+ *        in force on its own face, and BACK.
+ * @param c The canvas.  @param s The state.
+ */
+static void draw_pick(gfx_canvas_t *c, const ns_t *s)
+{
+    gfx_fill_rect(c, 0, 0, W, H, C_BG);
+    band(c, ns_text(s->lang, s->pick == NS_P2_LIGHT   ? NS_TX_LIGHT
+                             : s->pick == NS_P2_RANGE ? NS_TX_INA_RANGE
+                                                      : NS_TX_SCREEN), "", C_TEXT);
+    for (int i = 0; i < ns_opts(s); ++i) {
+        gfx_rect_t r;
+        if (ns_box(s, NS_T_OPT0 + i, &r)) {
+            button(c, r, ns_opt_label(s, i), &gfx_font_12x24,
+                   i == ns_opt_now(s) ? C_SEL : C_KEY, C_TEXT);
+        }
+    }
+    gfx_rect_t r;
+    if (ns_box(s, NS_T_RIGHT, &r)) {
+        button(c, r, ns_text(s->lang, NS_TX_BACK), &gfx_font_12x24, C_KEY,
+               C_TEXT);
+    }
 }
 
 /**
@@ -319,7 +360,9 @@ int nsv_render(nsv_t *v, gfx_canvas_t *c, const ns_t *s, uint32_t now_ms)
     if (!v->drawn || v->mode != s->mode || v->rev != s->rev) {
         switch (s->mode) {
         case NS_SPLASH: draw_splash(c, s); break;
-        case NS_LIST:   draw_list(c, s);   break;
+        case NS_LIST:
+        case NS_LIST2:  draw_list(c, s);   break;
+        case NS_PICK:   draw_pick(c, s);   break;
         case NS_NAME:   draw_name(c, s);   break;
         case NS_SHUNT:  draw_shunt(c, s);  break;
         case NS_SCAN:   draw_scan(c, s);   break;

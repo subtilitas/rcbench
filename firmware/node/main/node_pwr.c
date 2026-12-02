@@ -41,7 +41,8 @@
  * The C6-Zero: SDA GPIO19, SCL GPIO18, 2.2kΩ pull-ups to 3.3V on the node.
  * The ES3C28P: SDA IO16, SCL IO15, the board's 4.7kΩ pull-ups; the touch
  * controller shares the bus (node_disp.c), and each closed window also
- * goes to the screen (node_disp_window()).
+ * goes to the screen (node_disp_window()), each accumulator packet with
+ * the calibration that converts it (node_disp_acc()).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -320,6 +321,9 @@ static void slow_step(uint64_t t_us)
     s_acc.hdr.t_node = (uint32_t)t_us;
     size_t n = rcnode_enc_pwr_acc(&s_acc, b, sizeof b);
     node_ble_stream(b, n);
+#if NODE_BOARD_DISPLAY
+    node_disp_acc(&s_acc, &s_sns.ina.cal);
+#endif
 
     rcnode_pwr_run_t r;
     memset(&r, 0, sizeof r);

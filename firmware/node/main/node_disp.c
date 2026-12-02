@@ -2,13 +2,19 @@
  * @file node_disp.c
  * @brief The display node's screen and touch on the ES3C28P: the `disp`
  *        task that reads the FT6336G, keeps the values (node_view.h) and
- *        draws what changed.
+ *        the graph (node_graph.h), and draws what changed of the screen
+ *        SETUP's SCREEN picks: the values screen or the graph screen
+ *        (node_gview.h).
  *
- * The `pwr` task hands every closed window to node_disp_window(); the
- * values sit behind a spinlock, as `pwr` runs every 1130µs.  `disp` runs
- * every 20ms: one touch read, the tap and the hold, and every NV_FRAME_MS
- * (200ms) a frame of the values.  A tap, a hold and the hold's bar draw at
- * once.  shared/gfx draws into a frame of 153,600 bytes in the PSRAM
+ * The `pwr` task hands every closed window to node_disp_window() and every
+ * accumulator packet to node_disp_acc(); the values and the graph model sit
+ * behind a spinlock, as `pwr` runs every 1130µs.  `disp` runs every 20ms:
+ * one touch read, the tap and the hold, and a frame every NV_FRAME_MS
+ * (200ms) on the values screen, every NGV_FRAME_MS (100ms, decision D3) on
+ * the graph screen.  The graph model is copied out under the lock (its
+ * ring of 3,072 bytes and its state) and drawn from the copy.  A tap, a hold and the hold's bar draw
+ * at once.  On the graph screen a tap does nothing and the hold resets the
+ * run: its PEAK, clock, Wh and Ah, and the cards' highest and lowest.  shared/gfx draws into a frame of 153,600 bytes in the PSRAM
  * (pseudo-static RAM): the internal RAM's 245KB free at link time are
  * Bluetooth LE's and the tasks'.  A gfx_damage record collects the
  * rectangles the drawing wrote, and only those go to the display
@@ -53,6 +59,8 @@
 #include "freertos/task.h"
 #include "gfx_damage.h"
 
+#include "node_graph.h"
+#include "node_gview.h"
 #include "node_setup.h"
 #include "node_setup_view.h"
 #include "node_view.h"
@@ -80,8 +88,13 @@ _Static_assert(pdMS_TO_TICKS(TP_TIMEOUT_MS) >= 1,
 /** @brief The log's tag. */
 static const char *TAG = "disp";
 
-static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;  /**< guards s_stats */
+static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;  /**< guards s_stats, s_graph */
 static nv_stats_t   s_stats;          /**< the values the windows give */
+static ng_t         s_graph;          /**< the graph model the windows give */
+static ng_t         s_gcopy;          /**< `disp`'s copy of s_graph */
+static ngv_model_t  s_gm;             /**< the graph screen's model */
+static ngv_view_t   s_gview;          /**< what the frame shows of it */
+static uint8_t      s_screen;         /**< NST_SCREEN_* in force */
 static atomic_int   s_lang;           /**< RCNODE_LANG_* from the last LANG */
 
 static i2c_master_dev_handle_t s_tp;  /**< the FT6336G, NULL without one */
@@ -99,6 +112,14 @@ void node_disp_window(const rcnode_pwr_win_t *w)
 {
     taskENTER_CRITICAL(&s_mux);
     nv_stats_window(&s_stats, w);
+    ng_window(&s_graph, w);
+    taskEXIT_CRITICAL(&s_mux);
+}
+
+void node_disp_acc(const rcnode_pwr_acc_t *a, const ina228_cal_t *cal)
+{
+    taskENTER_CRITICAL(&s_mux);
+    ng_acc(&s_graph, a, cal);
     taskEXIT_CRITICAL(&s_mux);
 }
 
@@ -174,7 +195,8 @@ static bool touch_read(int *x, int *y)
 
 /**
  * @brief Act on a touch event: a tap on a row's highest and lowest resets
- *        that row's, the hold resets all.
+ *        that row's, the hold resets all; on the graph screen the hold
+ *        resets the run too and a tap does nothing.
  * @param ev The event.
  * @return true when the values changed.
  */
@@ -183,6 +205,8 @@ static bool touch_act(nv_touch_ev_t ev)
     int q = -1;
     if (ev == NV_TOUCH_HOLD) {
         q = NV_Q_N;
+    } else if (ev == NV_TOUCH_TAP && s_screen == NST_SCREEN_GRAPH) {
+        return false;
     } else if (ev == NV_TOUCH_TAP) {
         q = nv_hit(s_touch.x, s_touch.y);
         ESP_LOGI(TAG, "tap at %d,%d: %s", (int)s_touch.x, (int)s_touch.y,
@@ -192,10 +216,13 @@ static bool touch_act(nv_touch_ev_t ev)
         return false;
     }
     if (q == NV_Q_N) {
-        ESP_LOGI(TAG, "hold: every highest and lowest reset");
+        ESP_LOGI(TAG, "hold: every highest and lowest reset, the run reset");
     }
     taskENTER_CRITICAL(&s_mux);
     nv_stats_reset(&s_stats, q);
+    if (q == NV_Q_N) {
+        ng_reset(&s_graph);
+    }
     for (int k = 0; k < NV_Q_N; ++k) {
         s_frame.ext[k] = s_stats.ext[k];
     }
@@ -227,7 +254,29 @@ static void show_setup(uint32_t now)
 }
 
 /**
- * @brief Draw the model and send what the drawing wrote.
+ * @brief Draw the graph screen from a copy of the graph model.
+ * @param linked  A panel is linked.
+ * @param lang    RCNODE_LANG_*.
+ * @param hold_pm The hold's progress, per mille.
+ */
+static void show_graph(bool linked, uint8_t lang, uint16_t hold_pm)
+{
+    taskENTER_CRITICAL(&s_mux);
+    s_gcopy = s_graph;
+    taskEXIT_CRITICAL(&s_mux);
+    nst_vals_t v;
+    node_set_vals(&v);
+    s_gm.lang = lang;
+    s_gm.linked = linked;
+    memcpy(s_gm.name, v.name, sizeof s_gm.name);
+    s_gm.f = s_frame;
+    s_gm.hold_pm = hold_pm;
+    ngv_fill(&s_gm, &s_gcopy);
+    (void)ngv_render(&s_gview, &s_canvas, &s_gm);
+}
+
+/**
+ * @brief Draw the screen SCREEN picks and send what the drawing wrote.
  * @param hold_pm The hold's progress, per mille.
  */
 static void show(uint16_t hold_pm)
@@ -240,9 +289,24 @@ static void show(uint16_t hold_pm)
     m.hold_pm = hold_pm;
     gfx_damage_reset(&s_damage);
     gfx_damage_attach(&s_damage);
-    (void)nv_render(&s_view, &s_canvas, &m);
+    if (s_screen == NST_SCREEN_GRAPH) {
+        show_graph(m.linked, m.lang, hold_pm);
+    } else {
+        (void)nv_render(&s_view, &s_canvas, &m);
+    }
     gfx_damage_attach(NULL);
     flush_damage();
+}
+
+/** @brief SCREEN from the settings; a change draws the new screen whole. */
+static void screen_load(void)
+{
+    nst_vals_t v;
+    node_set_vals(&v);
+    s_screen = v.screen == NST_SCREEN_GRAPH ? NST_SCREEN_GRAPH
+                                            : NST_SCREEN_VALUES;
+    nv_view_init(&s_view);
+    ngv_view_init(&s_gview);
 }
 
 /** @brief The splash and SETUP start: the values in force, the last
@@ -279,6 +343,7 @@ static void setup_step(nv_touch_ev_t ev, uint32_t now)
         (void)node_set_setup_save(&s_ns.edit);
         taskENTER_CRITICAL(&s_mux);
         nv_stats_init(&s_stats);
+        ng_reset(&s_graph);
         taskEXIT_CRITICAL(&s_mux);
         memset(&s_frame, 0, sizeof s_frame);
     } else if (act == NS_ACT_LEAVE) {
@@ -290,7 +355,7 @@ static void setup_step(nv_touch_ev_t ev, uint32_t now)
         node_ble_hold_adv(in);
     }
     if (s_ns.mode == NS_METER) {
-        nv_view_init(&s_view);
+        screen_load();
         show(0u);
     } else {
         show_setup(now);
@@ -314,7 +379,7 @@ static void disp_task(void *arg)
     }
     gfx_canvas_init(&s_canvas, s_fb, NV_W, NV_H, 0);
     gfx_damage_init(&s_damage, &s_canvas);
-    nv_view_init(&s_view);
+    screen_load();
     setup_init();
     show_setup((uint32_t)(node_us() / 1000u));
     node_lcd_backlight(true);
@@ -339,7 +404,8 @@ static void disp_task(void *arg)
         const uint16_t pm = nv_touch_progress(&s_touch, now);
         const bool due = (int32_t)(now - next_frame) >= 0;
         if (due) {
-            next_frame = now + NV_FRAME_MS;
+            next_frame = now + (s_screen == NST_SCREEN_GRAPH ? NGV_FRAME_MS
+                                                             : NV_FRAME_MS);
             taskENTER_CRITICAL(&s_mux);
             nv_stats_frame(&s_stats, &s_frame);
             taskEXIT_CRITICAL(&s_mux);
@@ -354,6 +420,7 @@ static void disp_task(void *arg)
 void node_disp_start(void)
 {
     nv_stats_init(&s_stats);
+    ng_init(&s_graph);
     if (xTaskCreate(disp_task, "disp", DISP_STACK, NULL, DISP_PRIO, NULL)
         != pdPASS) {
         ESP_LOGE(TAG, "the display task did not start");

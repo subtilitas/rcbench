@@ -327,6 +327,133 @@ TEST_CASE(save_hands_the_edits_over_and_back_drops_them)
     CHECK_EQ(s.mode, NS_METER);
 }
 
+TEST_CASE(page_2_picks_screen_and_light_save_stores_back_drops)
+{
+    ns_t s;
+    open_setup(&s, RCNODE_LANG_EN);
+    CHECK_EQ(s.edit.screen, NST_SCREEN_VALUES);
+    CHECK_EQ(s.edit.light, NST_LIGHT_OFF);
+    gfx_rect_t r;
+    CHECK(!ns_box(&s, NS_T_OPT0, &r));
+    CHECK_EQ(tap(&s, NS_T_PAGE, 3000u), NS_ACT_NONE);
+    CHECK_EQ(s.mode, NS_LIST2);
+    /* Page 2 has three rows. */
+    CHECK(ns_box(&s, NS_T_ROW0 + 2, &r));
+    CHECK(!ns_box(&s, NS_T_ROW0 + 3, &r));
+    char v[32];
+    ns_row_value(&s, NS_ROW_SCREEN, v, sizeof v);
+    CHECK_STR_EQ(v, "VALUES");
+    ns_row_value(&s, NS_ROW_LIGHT, v, sizeof v);
+    CHECK_STR_EQ(v, "OFF");
+    /* SCREEN: two values, the one in force marked; a tap takes one. */
+    (void)tap(&s, NS_T_ROW0, 3000u);
+    CHECK_EQ(s.mode, NS_PICK);
+    CHECK_EQ(ns_opts(&s), 2);
+    CHECK_EQ(ns_opt_now(&s), (int)NST_SCREEN_VALUES);
+    CHECK(!ns_box(&s, NS_T_OPT0 + 2, &r));
+    CHECK_STR_EQ(ns_opt_label(&s, 1), "GRAPH");
+    (void)tap(&s, NS_T_OPT0 + 1, 3000u);
+    CHECK_EQ(s.mode, NS_LIST2);
+    CHECK_EQ(s.edit.screen, NST_SCREEN_GRAPH);
+    /* LIGHT: three values; BACK keeps the value in force. */
+    (void)tap(&s, NS_T_ROW0 + 1, 3000u);
+    CHECK_EQ(ns_opts(&s), 3);
+    CHECK_STR_EQ(ns_opt_label(&s, 2), "TEMPERATURE");
+    CHECK_STR_EQ(ns_opt_label(&s, 3), "");
+    (void)tap(&s, NS_T_RIGHT, 3000u);
+    CHECK_EQ(s.mode, NS_LIST2);
+    CHECK_EQ(s.edit.light, NST_LIGHT_OFF);
+    (void)tap(&s, NS_T_ROW0 + 1, 3000u);
+    (void)tap(&s, NS_T_OPT0 + 2, 3000u);
+    CHECK_EQ(s.edit.light, NST_LIGHT_TEMP);
+    ns_row_value(&s, NS_ROW_LIGHT, v, sizeof v);
+    CHECK_STR_EQ(v, "TEMPERATURE");
+    /* PAGE 1 goes back with the edits kept; SAVE there hands them over. */
+    (void)tap(&s, NS_T_PAGE, 3000u);
+    CHECK_EQ(s.mode, NS_LIST);
+    CHECK_EQ(tap(&s, NS_T_RIGHT, 3000u), NS_ACT_SAVE);
+    CHECK_EQ(s.edit.screen, NST_SCREEN_GRAPH);
+    CHECK_EQ(s.edit.light, NST_LIGHT_TEMP);
+    /* BACK on page 2 drops them: NS_ACT_LEAVE. */
+    open_setup(&s, RCNODE_LANG_DE);
+    (void)tap(&s, NS_T_PAGE, 3000u);
+    (void)tap(&s, NS_T_ROW0, 3000u);
+    CHECK_STR_EQ(ns_opt_label(&s, 0), "WERTE");
+    (void)tap(&s, NS_T_OPT0 + 1, 3000u);
+    CHECK_EQ(tap(&s, NS_T_LEFT, 3000u), NS_ACT_LEAVE);
+    CHECK_EQ(s.mode, NS_METER);
+    /* SAVE on page 2 saves. */
+    open_setup(&s, RCNODE_LANG_EN);
+    (void)tap(&s, NS_T_PAGE, 3000u);
+    CHECK_EQ(tap(&s, NS_T_RIGHT, 3000u), NS_ACT_SAVE);
+}
+
+/* INA228 RANGE, page 2's third row: AUTO, FINE and COARSE in
+ * RCNODE_RANGE_*'s order, the value in force marked, BACK keeping it, SAVE
+ * handing the pick over; a value no choice has shows as AUTO. */
+TEST_CASE(page_2_range_picks_auto_fine_or_coarse_and_save_hands_it_over)
+{
+    ns_t s;
+    open_setup(&s, RCNODE_LANG_EN);
+    CHECK_EQ(s.edit.range, RCNODE_RANGE_AUTO);
+    (void)tap(&s, NS_T_PAGE, 3000u);
+    char v[32];
+    ns_row_value(&s, NS_ROW_RANGE, v, sizeof v);
+    CHECK_STR_EQ(v, "AUTO");
+    (void)tap(&s, NS_T_ROW0 + NS_P2_RANGE, 3000u);
+    CHECK_EQ(s.mode, NS_PICK);
+    CHECK_EQ(s.pick, NS_P2_RANGE);
+    CHECK_EQ(ns_opts(&s), 3);
+    CHECK_STR_EQ(ns_opt_label(&s, RCNODE_RANGE_AUTO), "AUTO");
+    CHECK_STR_EQ(ns_opt_label(&s, RCNODE_RANGE_FINE), "FINE");
+    CHECK_STR_EQ(ns_opt_label(&s, RCNODE_RANGE_COARSE), "COARSE");
+    CHECK_STR_EQ(ns_opt_label(&s, 3), "");
+    CHECK_EQ(ns_opt_now(&s), (int)RCNODE_RANGE_AUTO);
+    /* BACK keeps AUTO. */
+    (void)tap(&s, NS_T_RIGHT, 3000u);
+    CHECK_EQ(s.mode, NS_LIST2);
+    CHECK_EQ(s.edit.range, RCNODE_RANGE_AUTO);
+    /* COARSE taken; the row shows it; SCREEN and LIGHT unchanged. */
+    (void)tap(&s, NS_T_ROW0 + NS_P2_RANGE, 3000u);
+    (void)tap(&s, NS_T_OPT0 + RCNODE_RANGE_COARSE, 3000u);
+    CHECK_EQ(s.mode, NS_LIST2);
+    CHECK_EQ(s.edit.range, RCNODE_RANGE_COARSE);
+    CHECK_EQ(s.edit.screen, NST_SCREEN_VALUES);
+    CHECK_EQ(s.edit.light, NST_LIGHT_OFF);
+    ns_row_value(&s, NS_ROW_RANGE, v, sizeof v);
+    CHECK_STR_EQ(v, "COARSE");
+    (void)tap(&s, NS_T_ROW0 + NS_P2_RANGE, 3000u);
+    CHECK_EQ(ns_opt_now(&s), (int)RCNODE_RANGE_COARSE);
+    (void)tap(&s, NS_T_OPT0 + RCNODE_RANGE_FINE, 3000u);
+    CHECK_EQ(tap(&s, NS_T_RIGHT, 3000u), NS_ACT_SAVE);
+    CHECK_EQ(s.edit.range, RCNODE_RANGE_FINE);
+    /* German: the row's label, the choices stay English. */
+    open_setup(&s, RCNODE_LANG_DE);
+    CHECK_STR_EQ(ns_text(s.lang, NS_TX_INA_RANGE), "INA228-MESSBEREICH");
+    (void)tap(&s, NS_T_PAGE, 3000u);
+    (void)tap(&s, NS_T_ROW0 + NS_P2_RANGE, 3000u);
+    CHECK_STR_EQ(ns_opt_label(&s, RCNODE_RANGE_FINE), "FINE");
+    /* A value no choice has shows as AUTO. */
+    s.edit.range = 7u;
+    ns_row_value(&s, NS_ROW_RANGE, v, sizeof v);
+    CHECK_STR_EQ(v, "AUTO");
+}
+
+TEST_CASE(page_2_and_its_choice_end_after_60s_without_a_tap)
+{
+    ns_t s;
+    open_setup(&s, RCNODE_LANG_EN);
+    (void)tap(&s, NS_T_PAGE, 3000u);
+    (void)tap(&s, NS_T_ROW0, 4000u);
+    CHECK(ns_in_setup(&s));
+    CHECK_EQ(ns_tick(&s, 4000u + NS_IDLE_MS - 1u, false), NS_ACT_NONE);
+    CHECK_EQ(ns_tick(&s, 4000u + NS_IDLE_MS, false), NS_ACT_LEAVE);
+    CHECK_EQ(s.mode, NS_METER);
+    open_setup(&s, RCNODE_LANG_EN);
+    (void)tap(&s, NS_T_PAGE, 3000u);
+    CHECK_EQ(ns_tick(&s, 3001u, true), NS_ACT_LEAVE);
+}
+
 /** @brief Whether a text fits a width at a face. */
 static bool fits(const char *t, const gfx_font_t *f, int w)
 {
@@ -372,10 +499,47 @@ TEST_CASE(every_text_fits_its_box_in_both_languages)
         CHECK(fits(ns_text(s.lang, NS_TX_NO_ANSWER), &gfx_font_10x20, 320));
         CHECK(fits(ns_text(s.lang, NS_TX_NO_INA), &gfx_font_10x20, 320));
         CHECK(fits(ns_text(s.lang, NS_TX_SETUP), &gfx_font_20x36, 200));
-        /* The bottom buttons, 148px at 12 x 24. */
+        /* The scan's and the choice's bottom buttons, 148px at 12 x 24;
+         * the lists' three, 96px at 10 x 20. */
         CHECK(fits(ns_text(s.lang, NS_TX_BACK), &gfx_font_12x24, 148 - 4));
-        CHECK(fits(ns_text(s.lang, NS_TX_SAVE), &gfx_font_12x24, 148 - 4));
         CHECK(fits(ns_text(s.lang, NS_TX_AGAIN), &gfx_font_12x24, 148 - 4));
+        static const int k_btn[4] = { NS_TX_BACK, NS_TX_SAVE, NS_TX_PAGE1,
+                                      NS_TX_PAGE2 };
+        for (int k = 0; k < 4; ++k) {
+            CHECK(fits(ns_text(s.lang, k_btn[k]), &gfx_font_10x20, 96 - 4));
+        }
+        /* Page 2's rows at their widest values, the choice lists' values
+         * at 12 x 24 in 312px. */
+        for (uint8_t sc = 0u; sc < NST_SCREEN_N; ++sc) {
+            s.edit.screen = sc;
+            ns_row_value(&s, NS_ROW_SCREEN, v, sizeof v);
+            (void)snprintf(both, sizeof both, "%s  %s",
+                           ns_text(s.lang, NS_TX_SCREEN), v);
+            CHECK(fits(both, &gfx_font_10x20, 320 - 16));
+        }
+        for (uint8_t li = 0u; li < NST_LIGHT_N; ++li) {
+            s.edit.light = li;
+            ns_row_value(&s, NS_ROW_LIGHT, v, sizeof v);
+            (void)snprintf(both, sizeof both, "%s  %s",
+                           ns_text(s.lang, NS_TX_LIGHT), v);
+            CHECK(fits(both, &gfx_font_10x20, 320 - 16));
+            s.pick = NS_P2_LIGHT;
+            CHECK(fits(ns_opt_label(&s, li), &gfx_font_12x24, 312 - 4));
+        }
+        for (uint8_t ra = 0u; ra < NS_OPTS; ++ra) {
+            s.edit.range = ra;
+            ns_row_value(&s, NS_ROW_RANGE, v, sizeof v);
+            (void)snprintf(both, sizeof both, "%s  %s",
+                           ns_text(s.lang, NS_TX_INA_RANGE), v);
+            CHECK(fits(both, &gfx_font_10x20, 320 - 16));
+            s.pick = NS_P2_RANGE;
+            CHECK(fits(ns_opt_label(&s, ra), &gfx_font_12x24, 312 - 4));
+        }
+        CHECK(fits(ns_text(s.lang, NS_TX_INA_RANGE), &gfx_font_12x24, 320 - 16));
+        s.edit.screen = 0u;
+        s.edit.light = 0u;
+        s.edit.range = 0u;
+        s.pick = 0u;
         /* The keyboard's and the keypad's keys. */
         (void)tap(&s, NS_T_ROW0, 3000u);
         for (int k = 0; k < NS_KB_KEYS; ++k) {
@@ -403,20 +567,21 @@ TEST_CASE(every_text_fits_its_box_in_both_languages)
 TEST_CASE(no_two_targets_overlap_and_every_box_is_on_the_screen)
 {
     static const int k_modes[] = { NS_SPLASH, NS_LIST, NS_NAME, NS_SHUNT,
-                                   NS_SCAN, NS_ADDR };
+                                   NS_SCAN, NS_ADDR, NS_LIST2, NS_PICK };
     ns_t s;
     open_setup(&s, RCNODE_LANG_EN);
     s.scan = scan_result();
     for (size_t m = 0; m < sizeof k_modes / sizeof k_modes[0]; ++m) {
         s.mode = (uint8_t)k_modes[m];
-        for (int a = NS_T_SETUP; a <= NS_T_CHIP_LAST; ++a) {
+        s.pick = NS_P2_LIGHT;
+        for (int a = NS_T_SETUP; a < NS_T_END; ++a) {
             gfx_rect_t ra;
             if (!ns_box(&s, a, &ra)) {
                 continue;
             }
             CHECK(ra.x >= 0 && ra.y >= 0 && ra.x + ra.w <= 320
                   && ra.y + ra.h <= 240);
-            for (int b = a + 1; b <= NS_T_CHIP_LAST; ++b) {
+            for (int b = a + 1; b < NS_T_END; ++b) {
                 gfx_rect_t rb;
                 if (ns_box(&s, b, &rb) && ra.x < rb.x + rb.w && rb.x < ra.x + ra.w
                     && ra.y < rb.y + rb.h && rb.y < ra.y + ra.h) {
@@ -459,6 +624,9 @@ int main(void)
     RUN(scan_row_asks_a_scan_and_shows_every_answer);
     RUN(address_row_offers_auto_and_the_ina228s_found);
     RUN(save_hands_the_edits_over_and_back_drops_them);
+    RUN(page_2_picks_screen_and_light_save_stores_back_drops);
+    RUN(page_2_and_its_choice_end_after_60s_without_a_tap);
+    RUN(page_2_range_picks_auto_fine_or_coarse_and_save_hands_it_over);
     RUN(every_text_fits_its_box_in_both_languages);
     RUN(no_two_targets_overlap_and_every_box_is_on_the_screen);
     RUN(a_screen_draws_whole_once_then_only_the_splash_bar);

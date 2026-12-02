@@ -15,7 +15,19 @@ history is in git.
   above 5A, its clock in 0.1s, its Wh and Ah from the INA228's CHARGE and
   ENERGY, and the axes: current 50, 100, 200, 300 or 500A at the top and
   -15% below 0, voltage the rest voltage rounded up to 1V with a span of
-  20%, power their product. No screen draws it yet.
+  20%, power their product.
+- The display node's SETUP has a page 2 with SCREEN (VALUES or GRAPH) and
+  LIGHT (OFF, POWER or TEMPERATURE), each a choice list; defaults VALUES
+  and OFF. SCREEN GRAPH shows the graph screen: NAME or `RPN`, the run
+  clock, a link mark and the pack's cells in the top bar; voltage, current
+  and power cards; 5.00s of current, power and voltage with the PEAK;
+  8 temperature tiles (`--`); the run's Wh and Ah. 10 frames a second;
+  the 2s hold resets the run. LIGHT is stored and has no effect yet
+  ([The display node's screen](docs/Nodes-setup.md#the-graph-screen)).
+- The display node's SETUP page 2 has INA228 RANGE (AUTO, FINE or
+  COARSE): the panel's NODE RANGE, stored under the same key `range`;
+  SAVE sets the INA228 up at the new ADCRANGE and the next CONFIG reports
+  it to the panel.
 
 - LOGS' plot has the keys `-`, `+`, FIT and A|B between `<`, `>` and
   MORE. `+` halves and `-` doubles the window around the cursor, down to

@@ -25,6 +25,11 @@
 #define BTN_W    148   /**< their width */
 #define BTN_LX     8   /**< BACK's left edge */
 #define BTN_RX   164   /**< SAVE's left edge */
+#define LBTN_W    96   /**< the lists' three buttons' width */
+#define LBTN_P   104   /**< their pitch: BACK, PAGE, SAVE */
+#define OPT_Y     36   /**< a choice list's first value */
+#define OPT_P     48   /**< its pitch */
+#define OPT_H     44   /**< a value's height */
 #define KB_Y      40   /**< the keyboard's first key row */
 #define KB_P      36   /**< its rows' pitch */
 #define KB_W      32   /**< a key's width */
@@ -80,6 +85,18 @@ static const char *const k_text[NS_TX_COUNT][2] = {
     { "INA228",             "INA228" },
     { "50-10000uΩ",         "50-10000uΩ" },
     { "+%u",                "+%u" },
+    { "PAGE 1",             "SEITE 1" },
+    { "PAGE 2",             "SEITE 2" },
+    { "SCREEN",             "ANZEIGE" },
+    { "LIGHT",              "LICHT" },
+    { "VALUES",             "WERTE" },
+    { "GRAPH",              "GRAFIK" },
+    { "OFF",                "AUS" },
+    { "POWER",              "LEISTUNG" },
+    { "TEMPERATURE",        "TEMPERATUR" },
+    { "INA228 RANGE",       "INA228-MESSBEREICH" },
+    { "FINE",               "FINE" },
+    { "COARSE",             "COARSE" },
 };
 
 const char *ns_text(uint8_t lang, int t)
@@ -259,6 +276,50 @@ static bool kp_box(int k, gfx_rect_t *out)
     return false;
 }
 
+int ns_opts(const ns_t *s)
+{
+    if (s == NULL) {
+        return 0;
+    }
+    return s->pick == NS_P2_SCREEN ? (int)NST_SCREEN_N : NS_OPTS;
+}
+
+/** @brief INA228 RANGE's labels, RCNODE_RANGE_*'s order. */
+static const int k_range[NS_OPTS] = { NS_TX_AUTO, NS_TX_FINE, NS_TX_COARSE };
+
+const char *ns_opt_label(const ns_t *s, int i)
+{
+    static const int k_screen[NST_SCREEN_N] = { NS_TX_VALUES, NS_TX_GRAPH };
+    static const int k_light[NST_LIGHT_N] = { NS_TX_OFF, NS_TX_POWER,
+                                              NS_TX_TEMP };
+    if (s == NULL || i < 0 || i >= ns_opts(s)) {
+        return "";
+    }
+    return ns_text(s->lang, s->pick == NS_P2_LIGHT   ? k_light[i]
+                            : s->pick == NS_P2_RANGE ? k_range[i]
+                                                     : k_screen[i]);
+}
+
+int ns_opt_now(const ns_t *s)
+{
+    if (s == NULL) {
+        return 0;
+    }
+    return s->pick == NS_P2_LIGHT   ? s->edit.light
+           : s->pick == NS_P2_RANGE ? s->edit.range
+                                    : s->edit.screen;
+}
+
+/**
+ * @brief Whether the mode is one of SETUP's two lists.
+ * @param m ns_mode_t.
+ * @return true for NS_LIST and NS_LIST2.
+ */
+static bool is_list(int m)
+{
+    return m == NS_LIST || m == NS_LIST2;
+}
+
 bool ns_box(const ns_t *s, int t, gfx_rect_t *out)
 {
     if (s == NULL || out == NULL) {
@@ -269,12 +330,22 @@ bool ns_box(const ns_t *s, int t, gfx_rect_t *out)
         return m == NS_SPLASH && box(out, SETUP_X, SETUP_Y, SETUP_W, SETUP_H);
     }
     if (t >= NS_T_ROW0 && t <= NS_T_ROW3) {
-        return m == NS_LIST
-               && box(out, 0, ROW_Y + (t - NS_T_ROW0) * ROW_P, SCR_W, ROW_H);
+        const int row = t - NS_T_ROW0;
+        return (m == NS_LIST || (m == NS_LIST2 && row < NS_P2_ROWS))
+               && box(out, 0, ROW_Y + row * ROW_P, SCR_W, ROW_H);
+    }
+    if (is_list(m) && (t == NS_T_LEFT || t == NS_T_PAGE || t == NS_T_RIGHT)) {
+        const int k = t == NS_T_LEFT ? 0 : t == NS_T_PAGE ? 1 : 2;
+        return box(out, BTN_LX + k * LBTN_P, BTN_Y, LBTN_W, BTN_H);
     }
     if (t == NS_T_LEFT || t == NS_T_RIGHT) {
-        return (m == NS_LIST || m == NS_SCAN || m == NS_ADDR)
+        return (m == NS_SCAN || m == NS_ADDR || (m == NS_PICK && t == NS_T_RIGHT))
                && box(out, t == NS_T_LEFT ? BTN_LX : BTN_RX, BTN_Y, BTN_W, BTN_H);
+    }
+    if (t >= NS_T_OPT0 && t <= NS_T_OPT_LAST) {
+        const int i = t - NS_T_OPT0;
+        return m == NS_PICK && i < ns_opts(s)
+               && box(out, 4, OPT_Y + i * OPT_P, SCR_W - 8, OPT_H);
     }
     if (t >= NS_T_KEY0 && t <= NS_T_KEY_LAST) {
         if (m == NS_NAME) {
@@ -305,10 +376,11 @@ int ns_hit(const ns_t *s, int x, int y)
     if (s == NULL) {
         return NS_T_NONE;
     }
-    for (int t = NS_T_SETUP; t <= NS_T_CHIP_LAST; ++t) {
+    const int chips = ns_chips(s);
+    for (int t = NS_T_SETUP; t < NS_T_END; ++t) {
         gfx_rect_t r;
-        if (t >= NS_T_CHIP0 && t - NS_T_CHIP0 >= ns_chips(s)) {
-            break;
+        if (t >= NS_T_CHIP0 && t <= NS_T_CHIP_LAST && t - NS_T_CHIP0 >= chips) {
+            continue;
         }
         if (ns_box(s, t, &r) && x >= r.x && x < r.x + r.w && y >= r.y
             && y < r.y + r.h) {
@@ -388,6 +460,20 @@ void ns_row_value(const ns_t *s, int row, char *buf, size_t n)
         break;
     case 3:
         (void)snprintf(buf, n, "%uuΩ", (unsigned)s->edit.shunt);
+        break;
+    case NS_ROW_SCREEN:
+        (void)snprintf(buf, n, "%s", ns_text(s->lang, s->edit.screen == NST_SCREEN_GRAPH
+                                         ? NS_TX_GRAPH : NS_TX_VALUES));
+        break;
+    case NS_ROW_LIGHT:
+        (void)snprintf(buf, n, "%s", ns_text(s->lang, s->edit.light == NST_LIGHT_POWER
+                                         ? NS_TX_POWER
+                                         : s->edit.light == NST_LIGHT_TEMP
+                                         ? NS_TX_TEMP : NS_TX_OFF));
+        break;
+    case NS_ROW_RANGE:
+        (void)snprintf(buf, n, "%s", ns_text(s->lang, rcnode_range_ok(s->edit.range)
+                                         ? k_range[s->edit.range] : NS_TX_AUTO));
         break;
     default:
         break;
@@ -475,6 +561,28 @@ static void kp_key(ns_t *s, int k)
 }
 
 /**
+ * @brief A list's three buttons: BACK, the other page, SAVE.
+ * @param s The state.  @param t The target.
+ * @return What the caller does.
+ */
+static ns_act_t list_end(ns_t *s, int t)
+{
+    switch (t) {
+    case NS_T_LEFT:
+        go(s, NS_METER);
+        return NS_ACT_LEAVE;
+    case NS_T_RIGHT:
+        go(s, NS_METER);
+        return NS_ACT_SAVE;
+    case NS_T_PAGE:
+        go(s, s->mode == NS_LIST ? NS_LIST2 : NS_LIST);
+        return NS_ACT_NONE;
+    default:
+        return NS_ACT_NONE;
+    }
+}
+
+/**
  * @brief SETUP's list: a row or a button tapped.
  * @param s The state.  @param t The target.
  * @return What the caller does.
@@ -497,14 +605,45 @@ static ns_act_t list_tap(ns_t *s, int t)
         s->refused = false;
         go(s, NS_SHUNT);
         return NS_ACT_NONE;
-    case NS_T_LEFT:
-        go(s, NS_METER);
-        return NS_ACT_LEAVE;
-    case NS_T_RIGHT:
-        go(s, NS_METER);
-        return NS_ACT_SAVE;
     default:
+        return list_end(s, t);
+    }
+}
+
+/**
+ * @brief Page 2: a row opens its choice list; the buttons as on page 1.
+ * @param s The state.  @param t The target.
+ * @return What the caller does.
+ */
+static ns_act_t list2_tap(ns_t *s, int t)
+{
+    if (t >= NS_T_ROW0 && t < NS_T_ROW0 + NS_P2_ROWS) {
+        s->pick = (uint8_t)(t - NS_T_ROW0);
+        go(s, NS_PICK);
         return NS_ACT_NONE;
+    }
+    return list_end(s, t);
+}
+
+/**
+ * @brief A choice list: a value is taken and page 2 shows again; BACK
+ *        keeps the value in force.
+ * @param s The state.  @param t The target.
+ */
+static void pick_tap(ns_t *s, int t)
+{
+    if (t >= NS_T_OPT0 && t <= NS_T_OPT_LAST && t - NS_T_OPT0 < ns_opts(s)) {
+        const uint8_t v = (uint8_t)(t - NS_T_OPT0);
+        if (s->pick == NS_P2_LIGHT) {
+            s->edit.light = v;
+        } else if (s->pick == NS_P2_RANGE) {
+            s->edit.range = v;
+        } else {
+            s->edit.screen = v;
+        }
+        go(s, NS_LIST2);
+    } else if (t == NS_T_RIGHT) {
+        go(s, NS_LIST2);
     }
 }
 
@@ -528,6 +667,11 @@ ns_act_t ns_tap(ns_t *s, int x, int y, uint32_t now_ms, bool linked)
     switch (s->mode) {
     case NS_LIST:
         return list_tap(s, t);
+    case NS_LIST2:
+        return list2_tap(s, t);
+    case NS_PICK:
+        pick_tap(s, t);
+        return NS_ACT_NONE;
     case NS_NAME:
         if (t >= NS_T_KEY0 && t < NS_T_KEY0 + NS_KB_KEYS) {
             kb_key(s, t - NS_T_KEY0);
