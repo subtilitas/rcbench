@@ -143,14 +143,15 @@ static void draw_splash(gfx_canvas_t *c, const ns_t *s)
 }
 
 /**
- * @brief SETUP's lists: page 1's four rows or page 2's two, then BACK,
+ * @brief SETUP's lists: page 1's four rows or page 2's three, then BACK,
  *        the other page and SAVE at 10 x 20.
  * @param c The canvas.  @param s The state.
  */
 static void draw_list(gfx_canvas_t *c, const ns_t *s)
 {
-    static const int k_label[6] = { NS_TX_NAME, NS_TX_SCAN, NS_TX_ADDR,
-                                    NS_TX_SHUNT, NS_TX_SCREEN, NS_TX_LIGHT };
+    static const int k_label[7] = { NS_TX_NAME, NS_TX_SCAN, NS_TX_ADDR,
+                                    NS_TX_SHUNT, NS_TX_SCREEN, NS_TX_LIGHT,
+                                    NS_TX_INA_RANGE };
     const int first = s->mode == NS_LIST2 ? NS_ROW_SCREEN : 0;
     gfx_fill_rect(c, 0, 0, W, H, C_BG);
     band(c, ns_text(s->lang, NS_TX_TITLE), s->mode == NS_LIST2 ? "2/2" : "1/2",
@@ -187,15 +188,16 @@ static void draw_list(gfx_canvas_t *c, const ns_t *s)
 }
 
 /**
- * @brief SCREEN's or LIGHT's choice list: a button per value, the value
+ * @brief A page 2 row's choice list: a button per value, the value
  *        in force on its own face, and BACK.
  * @param c The canvas.  @param s The state.
  */
 static void draw_pick(gfx_canvas_t *c, const ns_t *s)
 {
     gfx_fill_rect(c, 0, 0, W, H, C_BG);
-    band(c, ns_text(s->lang, s->pick == NS_P2_LIGHT ? NS_TX_LIGHT
-                                                    : NS_TX_SCREEN), "", C_TEXT);
+    band(c, ns_text(s->lang, s->pick == NS_P2_LIGHT   ? NS_TX_LIGHT
+                             : s->pick == NS_P2_RANGE ? NS_TX_INA_RANGE
+                                                      : NS_TX_SCREEN), "", C_TEXT);
     for (int i = 0; i < ns_opts(s); ++i) {
         gfx_rect_t r;
         if (ns_box(s, NS_T_OPT0 + i, &r)) {

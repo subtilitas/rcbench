@@ -1,7 +1,8 @@
 /**
  * @file node_cfg_link.h
  * @brief A node's own settings over the link, on the panel: the ask for
- *        RCNODE_T_CONFIG, the packets taken, the NAME and I228 writes.
+ *        RCNODE_T_CONFIG, the packets taken, the NAME, I228 and RANGE
+ *        writes.
  *        The power node's controller (pnode_ctl.h) and the balance node's
  *        (bal_ctl.h) each run one beside their central.  Pure C, under the
  *        host suite (test_node_cfg_link).
@@ -16,7 +17,8 @@
  * later CONFIG, which the node sends after each change, is taken in any
  * state and counted (taken), so the controller decides the shunt again.
  *
- * NAME and I228 are written only with the settings known (NCL_HAVE), never
+ * NAME, I228 and RANGE are written only with the settings known
+ * (NCL_HAVE), RANGE only to a node whose CONFIG sets RCNODE_CF_RANGE; never
  * while the bench is ARMED or a switch to ARMED waits, one write at a
  * time, each after any write the controller owes first.  A write the node
  * refuses is counted for the band (refused), and so is a request refused
@@ -78,6 +80,11 @@ typedef struct {
     char            name[RCNODE_UNAME_MAX + 1u]; /**< its value */
     bool            i228_owed; /**< I228 waits */
     uint8_t         i228;      /**< its value */
+    bool            range_owed; /**< RANGE waits */
+    bool            range_wr;  /**< the write in flight is RANGE */
+    bool            reread;    /**< a RANGE write ended, not by the link's
+                                    drop: INFO is owed (ncl_take_reread()) */
+    uint8_t         range;     /**< its value */
     uint32_t        refused;   /**< NAME and I228 writes the node refused */
     uint32_t        taken;     /**< CONFIG packets taken on this link */
     uint8_t         asks;      /**< CONFIG asks on this link */
@@ -117,7 +124,8 @@ void ncl_follow(ncl_t *n, const bleu_t *b, uint32_t now_ms);
 
 /**
  * @brief The write owed, when @p ready and the central can send: the
- *        CONFIG ask once a link, else NAME, else I228; NAME and I228 never
+ *        CONFIG ask once a link, else NAME, else I228, else RANGE; those
+ *        never
  *        while @p armed.
  * @param n      The state.
  * @param b      The central.
@@ -145,6 +153,27 @@ ncl_req_t ncl_set_name(ncl_t *n, const char *name, bool armed);
  * @return NCL_REQ_OK, or the refusal.
  */
 ncl_req_t ncl_set_i228(ncl_t *n, uint8_t a, bool armed);
+
+/**
+ * @brief Ask for a RANGE write.  A refusal counts in req_no: NCL_REQ_UNKNOWN
+ *        also for a node whose CONFIG lacks RCNODE_CF_RANGE (one built
+ *        before RANGE).
+ * @param n      The state.
+ * @param choice RCNODE_RANGE_*.
+ * @param armed  The bench is ARMED, or a switch to ARMED waits.
+ * @return NCL_REQ_OK, or the refusal.
+ */
+ncl_req_t ncl_set_range(ncl_t *n, uint8_t choice, bool armed);
+
+/**
+ * @brief Whether a RANGE write ended since the last call, taken or not
+ *        known to be refused, so INFO's ADCRANGE may have changed: the
+ *        controller reads INFO again without waiting for CONFIG's echo,
+ *        which the node sends once and may lose.
+ * @param n The state.
+ * @return true once after each such end.
+ */
+bool ncl_take_reread(ncl_t *n);
 
 /**
  * @brief Whether the node's settings are known on this link.

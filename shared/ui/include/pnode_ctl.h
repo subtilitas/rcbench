@@ -61,8 +61,9 @@
  *   known before the first change since the panel's start.  A node that
  *   refuses CONFIG (one built before it) gets the rule above: SHUNT when
  *   INFO names another shunt.  Nothing of this runs while the bench is
- *   ARMED or a switch to ARMED waits.  NAME and INA228 ADDRESS are
- *   written on SETUP's request (pnode_ctl_name(), pnode_ctl_i228()).
+ *   ARMED or a switch to ARMED waits.  NAME, INA228 ADDRESS and NODE RANGE
+ *   are written on SETUP's request (pnode_ctl_name(), pnode_ctl_i228(),
+ *   pnode_ctl_range()).
  *
  * Every function of one controller is called from one task.  Times are
  * unsigned differences of a free-running 32-bit ms clock.
@@ -123,6 +124,7 @@ typedef struct {
     uint8_t       info_i228;   /**< the INA228's address INFO named, 0 none
                                     found */
     uint16_t      info_shunt;  /**< the shunt INFO named, µΩ, 0 unread */
+    uint8_t       info_range;  /**< the ADCRANGE INFO named, 0 or 1 */
     uint16_t      shunt_sent;  /**< the shunt the SHUNT write last went
                                     with on this link; 0 before */
     bool          shunt_wr;    /**< a SHUNT write is in flight */
@@ -327,6 +329,15 @@ ncl_req_t pnode_ctl_name(pnode_ctl_t *c, const char *name, bool armed);
  * @return As pnode_ctl_name().
  */
 ncl_req_t pnode_ctl_i228(pnode_ctl_t *c, uint8_t a, bool armed);
+
+/**
+ * @brief SETUP's NODE RANGE for the linked node.
+ * @param c      The controller.
+ * @param choice RCNODE_RANGE_*.
+ * @param armed  The bench is ARMED, or a switch to ARMED waits.
+ * @return NCL_REQ_OK, or the refusal (ncl_set_range()).
+ */
+ncl_req_t pnode_ctl_range(pnode_ctl_t *c, uint8_t choice, bool armed);
 
 /**
  * @brief Where the node stands.

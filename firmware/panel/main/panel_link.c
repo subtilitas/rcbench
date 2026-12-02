@@ -19,6 +19,7 @@
 #include "arming.h"
 #include "busfault_screen.h"
 #include "can_twai.h"
+#include "far_stop.h"
 #include "link_bringup.h"
 #include "link_host.h"
 #include "link_pages.h"
@@ -26,6 +27,7 @@
 #include "outputs.h"
 #include "outputs_pages.h"
 #include "panel.h"
+#include "settings.h"
 #include "ui_text.h"
 
 static const char *TAG = "rcbench";  /**< ESP-IDF log tag. */
@@ -470,24 +472,83 @@ void endpoints_service(bool far_disarmed)
     endpoints_paid(&s_endpoints, out);
 }
 
-/*
- * A stop the policy has just latched for the far end -- a refused ARM, a
- * link that went quiet, a far end that appeared under an armed bank -- as
- * it is finished at this end.
+/**
+ * @brief One step of a far-end stop that is not STATUS (far_stop_steps()):
+ *        an outputs-off step, or the run's word @p e for LOG.
  *
  * The command goes to zero here rather than through the policy:
  * arming_stop_from_far_end() clears a->armed itself, and arming_step()'s
  * disarm is gated on a->armed, so ARMING_ACT_DISARM cannot follow and the
  * throttle would keep its last value, to be written again with the next
  * ARM = 1.
+ * @param step The step.
+ * @param e    The run's word, for FAR_STOP_STEP_LOG.
+ */
+static void far_end_step(far_stop_step_t step, log_event_t e)
+{
+    switch (step) {
+    case FAR_STOP_STEP_DISARM:
+        outputs_arm(&s_out, false, now_ms());
+        break;
+    case FAR_STOP_STEP_THROTTLE:
+        throttle_to_zero();
+        break;
+    case FAR_STOP_STEP_LET_GO:
+        servo_link_let_go();
+        break;
+    case FAR_STOP_STEP_ALERT:
+        control_alert(TR(ALERT_COPRO_DISARMED));
+        break;
+    case FAR_STOP_STEP_LOG:
+        log_event_here((log_ev_kind_t)e.kind, (log_site_t)e.site);
+        break;
+    default:
+        break;
+    }
+}
+
+/*
+ * A stop the policy has just latched for the far end -- a link that went
+ * quiet, a far end that appeared under an armed bank -- as it is finished
+ * at this end, in far_stop_steps()' order: the outputs off first, `ERROR
+ * LINK` for the run last.  No STATUS read: this runs inside an exchange's
+ * wait as well (exchange_unanswered()).  A refused ARM write is
+ * far_end_refused_here()'s.
  */
 void far_end_stop_here(void)
 {
-    log_event_here(LOG_EVT_ERROR, LOG_SITE_LINK);
-    outputs_arm(&s_out, false, now_ms());
-    throttle_to_zero();
-    servo_link_let_go();
-    control_alert(TR(ALERT_COPRO_DISARMED));
+    far_stop_step_t steps[FAR_STOP_STEPS_MAX];
+    const uint8_t n = far_stop_steps(false, false, steps);
+    const log_event_t e = far_stop_event(false, false, false, 0u);
+    for (uint8_t i = 0u; i < n; ++i) {
+        far_end_step(steps[i], e);
+    }
+}
+
+/*
+ * The IOmcu refused the ARM write that keeps the bank armed: its failsafe,
+ * its heartbeat lost, or its arm latch.  A hardware stop button in the
+ * heartbeat line is the usual cause with SETUP > PANEL > Hardware stop ON,
+ * and the STATUS read after the outputs are off tells the run's word
+ * (far_stop.h): `STOP` for the line open, `ERROR LINK` for the rest.
+ * Called from the poll alone, never inside an exchange's wait, so the
+ * STATUS read is never an exchange inside another.
+ */
+void far_end_refused_here(void)
+{
+    const bool hw_stop = settings_get_bool(SET_HW_STOP);
+    far_stop_step_t steps[FAR_STOP_STEPS_MAX];
+    const uint8_t n = far_stop_steps(true, hw_stop, steps);
+    bool read = false;
+    for (uint8_t i = 0u; i < n; ++i) {
+        if (steps[i] == FAR_STOP_STEP_STATUS) {
+            read = far_end_status_now();
+        } else {
+            far_end_step(steps[i],
+                         far_stop_event(true, hw_stop, read,
+                                        far_end_faults()));
+        }
+    }
 }
 
 /*

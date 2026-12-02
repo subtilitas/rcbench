@@ -202,9 +202,9 @@ bei 30mA, dazu der Strom im Schlaf.
 
 Der Knoten schreibt die Einstellung des Prüfstands (`INA228_ADC_BENCH`):
 Bus- und Shuntspannung je 540µs, Temperatur 50µs, Mittelung 1, ein
-Ergebnis alle 1130µs. ADCRANGE 1 (±40,96mV) für jeden Shunt: 204,8A am
-200µΩ-Shunt des MATEK, 390,625µA je Schritt. Der Treiber ist derselbe wie
-im IOmcu.
+Ergebnis alle 1130µs. Der ADCRANGE folgt MESSBEREICH AM KNOTEN und dem
+Shunt ([Der INA228-Bereich](Nodes-setup-de.md#der-ina228-bereich)). Der
+Treiber ist derselbe wie im IOmcu.
 
 **Die Adresse.** Der INA228 liegt auf einer von 0x40 bis 0x4F: das MATEK
 auf 0x45, die meisten anderen Boards auf 0x40. Beim Start und bei jeder
@@ -224,11 +224,13 @@ Anzeigeknotens und der Eintrag LEISTUNGSKNOTEN des Panels setzen sie
 als SHUNT zum Knoten. Er hält ihn im NVS (Namespace `pwr`, Schlüssel
 `shunt_uohm`), nennt ihn sofort in INFO und stellt das Bauteil im nächsten
 Takt damit ein. Das SETUP des Anzeigeknotens setzt ihn auch; die letzte
-Änderung gewinnt ([Der Shunt im Gleichschritt](Nodes-setup-de.md#der-shunt-im-gleichschritt)). ADCRANGE 1 und SHUNT_CAL 4096 gelten für jeden Shunt, der
-Vollausschlag ist 40,96mV über dem Shunt: 819,2A bei 50µΩ, 204,8A bei
-200µΩ, 4,096A bei 10.000µΩ. Eine Änderung löscht CHARGE und ENERGY und
-zählt in `epoch`. Das MATEK auf 200µΩ ergibt Fenster und INFO der festen
-Einstellung 0x45 Byte für Byte (`test_node_pwr_sens`).
+Änderung gewinnt ([Der Shunt im Gleichschritt](Nodes-setup-de.md#der-shunt-im-gleichschritt)). SHUNT_CAL ist 4096 für jeden Shunt. Eine Änderung
+löscht CHARGE und ENERGY und zählt in `epoch`.
+
+**Der Bereich.** MESSBEREICH AM KNOTEN, ab Werk AUTO, wählt ADCRANGE 1
+(±40,96mV) oder 0 (±163,84mV): AUTO nimmt 0, wo 1 keine 500A erreicht, ab
+82µΩ; FINE und COARSE legen ihn fest. Regeln, Vollausschläge und wie
+ältere Knoten und Panels ihn lesen: [Nodes-setup](Nodes-setup-de.md#der-ina228-bereich).
 
 | Alle | Gelesen | Wohin |
 | --- | --- | --- |
@@ -793,7 +795,7 @@ der BENCH-Page des IOmcu:
 | Wert | Vom Knoten |
 | --- | --- |
 | Spannung, Strom, Leistung | der Mittelwert der Fenster mit INA228 online seit dem letzten Lesen, alle 50ms; die Werte des letzten Fensters, wenn keines kam; keiner, sobald das letzte älter als 300ms ist |
-| ein begrenzter Strom | ein Fenster, dessen Stromsamples alle an einem Ende lagen, liest dieses Ende, den Vollausschlag bei ADCRANGE und Shunt aus INFO (204.8A beim MATEK), als begrenzt markiert; ein Fenster mit einigen begrenzten Samples liest den Mittelwert der übrigen, als begrenzt markiert |
+| ein begrenzter Strom | ein Fenster, dessen Stromsamples alle an einem Ende lagen, liest dieses Ende, den Vollausschlag bei ADCRANGE und Shunt aus INFO (819,2A beim MATEK in ADCRANGE 0), als begrenzt markiert; ein Fenster mit einigen begrenzten Samples liest den Mittelwert der übrigen, als begrenzt markiert |
 | niedrigste Spannung, höchster Strom, höchste Leistung | seit dem Schalten auf ARMED: die Extremwerte der Fenster und die RUN-Extremwerte des Knotens unter dem Tag des Laufs, die auch Fenster enthalten, die der Funk verloren hat |
 | Ladung, Energie | Differenzen der 40-Bit-Akkumulatoren mit CHARGE_OK und ENERGY_OK, ab dem letzten Paket vor dem Schalten auf ARMED, bis zu 500ms davor; ein Wechsel der Epoche oder ein Fallen von ENERGY addiert die neuen Zählwerte ab 0 (`rcnode_acc_restarted()`); die Schritte werden mit `ina228_charge_uc()` und `ina228_energy_mj()` zu µC und mJ |
 | die Telemetrie des ESC | Spannung und Strom der BENCH-Page selbst, die die des ESC sind, solange der INA228 des IOmcu nicht die Quelle ist, werden zu den Werten des ESC |
@@ -1041,7 +1043,7 @@ starten, oder BOOT halten und RESET drücken für den Download-Modus des ROM.
 USB Serial/JTAG an USB-C des Boards. Eine Zeile je Sekunde:
 
 ```text
-I (5123) node: pwr 50 win/s, n 18, 22.18V 14.300A, part online at 0x45, 200uOhm, epoch 1; link up -58dBm, sub 1, bat 3.92V, errors 0, resets 0, dropped 0
+I (5123) node: pwr 50 win/s, n 18, 22.18V 14.300A, part online at 0x45, 200uOhm ADCRANGE 0, epoch 1; link up -58dBm, sub 1, bat 3.92V, errors 0, resets 0, dropped 0
 ```
 
 | Feld | Bedeutung |

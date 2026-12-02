@@ -188,6 +188,9 @@ void node_set_link_end(void);
 /** @brief The shunt in force, for INFO.  @return µΩ. */
 uint16_t node_set_shunt(void);
 
+/** @brief The range choice in force.  @return RCNODE_RANGE_*. */
+uint8_t node_set_range(void);
+
 #if !CONFIG_RCNODE_ROLE_BALANCE && !CONFIG_RCNODE_ROLE_SERVO
 /**
  * @brief A new shunt for `pwr`: the part set up again at its next tick.
@@ -200,6 +203,13 @@ void node_pwr_set_shunt(uint16_t uohm);
  * @param setting RCNODE_I228_AUTO or 0x40 to 0x4F.
  */
 void node_pwr_set_addr(uint8_t setting);
+
+/**
+ * @brief A new range choice for `pwr`: the part set up again at its next
+ *        tick when the ADCRANGE changes.
+ * @param choice RCNODE_RANGE_*.
+ */
+void node_pwr_set_range(uint8_t choice);
 
 /**
  * @brief The power role's bus for the display node's I2C SCAN: every

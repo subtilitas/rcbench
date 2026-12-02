@@ -1,7 +1,8 @@
 /**
  * @file
- * @brief The node's own settings: the name's and the address's rules and
- * the shunt's sync between the panel and the node.  See rcnode.h.
+ * @brief The node's own settings: the name's and the address's rules, the
+ * INA228's range for a shunt and the shunt's sync between the panel and
+ * the node.  See rcnode.h.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -45,6 +46,51 @@ bool rcnode_uname_ok(const char *s)
 bool rcnode_i228_ok(uint8_t a)
 {
     return a == RCNODE_I228_AUTO || (a >= RCNODE_I228_MIN && a <= RCNODE_I228_MAX);
+}
+
+uint8_t rcnode_adcrange(uint32_t shunt_uohm)
+{
+    if (shunt_uohm == 0u) {
+        return 1u;
+    }
+    return (RCNODE_FS_NARROW_NV / shunt_uohm >= RCNODE_FS_WANT_MA) ? 1u : 0u;
+}
+
+uint32_t rcnode_fs_ma(uint8_t adcrange, uint32_t shunt_uohm)
+{
+    if (shunt_uohm == 0u || adcrange > 1u) {
+        return 0u;
+    }
+    return (adcrange != 0u ? RCNODE_FS_NARROW_NV : RCNODE_FS_WIDE_NV)
+           / shunt_uohm;
+}
+
+bool rcnode_range_ok(uint8_t choice)
+{
+    return choice <= RCNODE_RANGE_COARSE;
+}
+
+uint8_t rcnode_adcrange_for(uint8_t choice, uint32_t shunt_uohm)
+{
+    if (choice == RCNODE_RANGE_FINE) {
+        return 1u;
+    }
+    if (choice == RCNODE_RANGE_COARSE) {
+        const bool wide = shunt_uohm != 0u
+                          && rcnode_fs_ma(0u, shunt_uohm) <= RCNODE_FS_MAX_MA;
+        return wide ? (uint8_t)0u : (uint8_t)1u;
+    }
+    return rcnode_adcrange(shunt_uohm);
+}
+
+uint8_t rcnode_cfg_range(const rcnode_config_t *c)
+{
+    if (c == NULL || (c->flags & RCNODE_CF_RANGE) == 0u) {
+        return RCNODE_RANGE_AUTO;
+    }
+    const uint8_t r =
+        (uint8_t)((c->flags & RCNODE_CF_RANGE_MASK) >> RCNODE_CF_RANGE_SHIFT);
+    return rcnode_range_ok(r) ? r : RCNODE_RANGE_AUTO;
 }
 
 rcnode_sync_t rcnode_shunt_sync(uint16_t panel, uint16_t node,

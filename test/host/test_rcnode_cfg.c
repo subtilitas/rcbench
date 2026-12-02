@@ -8,7 +8,9 @@
  * cannot show taken on the air, a name byte after its end that is not
  * padding, a fixed address outside 0x40 to 0x4F taken, a CONFIG field at
  * the wrong offset, a write an older node or panel would read as another
- * operation, and a shunt sync that lets the older change win.  Expected
+ * operation, a shunt sync that lets the older change win, and an INA228
+ * range that misses 500A on a shunt that could reach it, or leaves a
+ * shunt at the range whose full scale stays under 500A.  Expected
  * bytes are written out by hand from the layout table in rcnode.h.
  *
  * SPDX-License-Identifier: MIT
@@ -175,6 +177,7 @@ TEST_CASE(an_older_node_refuses_each_new_write_by_its_length_or_op)
     CHECK(RCNODE_OP_CONFIG > RCNODE_OP_SHUNT);
     CHECK(RCNODE_OP_NAME > RCNODE_OP_SHUNT);
     CHECK(RCNODE_OP_I228 > RCNODE_OP_SHUNT);
+    CHECK(RCNODE_OP_RANGE > RCNODE_OP_I228);
     CHECK(1u + RCNODE_UNAME_MAX > 3u);
     CHECK_EQ(RCNODE_CTL_MAX, 17u);
 }
@@ -268,6 +271,119 @@ TEST_CASE(sync_ages_past_the_node_cap_compare_as_equal)
              RCNODE_SYNC_ADOPT);
 }
 
+/* The range rule's edge: 40.96mV / 500A is 81.92µΩ. */
+TEST_CASE(the_range_is_1_up_to_81_uohm_and_0_from_82_uohm)
+{
+    CHECK_EQ(rcnode_adcrange(RCNODE_SHUNT_MIN_UOHM), 1u);
+    CHECK_EQ(rcnode_adcrange(81u), 1u);
+    CHECK_EQ(rcnode_adcrange(82u), 0u);
+    CHECK_EQ(rcnode_adcrange(125u), 0u);
+    CHECK_EQ(rcnode_adcrange(RCNODE_SHUNT_DEF_UOHM), 0u);
+    CHECK_EQ(rcnode_adcrange(RCNODE_SHUNT_MAX_UOHM), 0u);
+    CHECK_EQ(rcnode_adcrange(0u), 1u);
+    /* Every shunt the setting takes reaches 500A at its range, or runs at
+     * the wider range when the narrow one cannot. */
+    for (uint32_t r = RCNODE_SHUNT_MIN_UOHM; r <= RCNODE_SHUNT_MAX_UOHM; ++r) {
+        const uint8_t a = rcnode_adcrange(r);
+        const uint32_t narrow = rcnode_fs_ma(1u, r);
+        CHECK_EQ(a, narrow >= RCNODE_FS_WANT_MA ? 1u : 0u);
+        CHECK(rcnode_fs_ma(a, r) >= narrow);
+        CHECK(rcnode_fs_ma(a, r) <= 2000000u);  /* INA228_FS_MA_LIMIT */
+    }
+}
+
+/* The full scales of the table in node_pwr_sens.h and docs/Nodes.md. */
+TEST_CASE(the_full_scale_is_the_range_over_the_shunt_in_ma)
+{
+    CHECK_EQ(rcnode_fs_ma(1u, 50u), 819200u);
+    CHECK_EQ(rcnode_fs_ma(1u, 81u), 505679u);
+    CHECK_EQ(rcnode_fs_ma(0u, 82u), 1998048u);
+    CHECK_EQ(rcnode_fs_ma(0u, 125u), 1310720u);
+    CHECK_EQ(rcnode_fs_ma(1u, 125u), 327680u);
+    CHECK_EQ(rcnode_fs_ma(0u, 200u), 819200u);
+    CHECK_EQ(rcnode_fs_ma(1u, 200u), 204800u);
+    CHECK_EQ(rcnode_fs_ma(0u, 500u), 327680u);
+    CHECK_EQ(rcnode_fs_ma(0u, 10000u), 16384u);
+    CHECK_EQ(rcnode_fs_ma(2u, 125u), 0u);
+    CHECK_EQ(rcnode_fs_ma(0u, 0u), 0u);
+}
+
+/* Each choice at rpn2's 125µΩ and the MATEK's 200µΩ, and COARSE's floor. */
+TEST_CASE(each_range_choice_at_125_and_200_uohm_and_coarse_below_82_uohm)
+{
+    CHECK_EQ(rcnode_adcrange_for(RCNODE_RANGE_AUTO, 125u), 0u);
+    CHECK_EQ(rcnode_adcrange_for(RCNODE_RANGE_FINE, 125u), 1u);
+    CHECK_EQ(rcnode_adcrange_for(RCNODE_RANGE_COARSE, 125u), 0u);
+    CHECK_EQ(rcnode_adcrange_for(RCNODE_RANGE_AUTO, 200u), 0u);
+    CHECK_EQ(rcnode_adcrange_for(RCNODE_RANGE_FINE, 200u), 1u);
+    CHECK_EQ(rcnode_adcrange_for(RCNODE_RANGE_COARSE, 200u), 0u);
+    /* FINE keeps the MATEK at 204.8A; 125µΩ at FINE clips at 327.68A. */
+    CHECK_EQ(rcnode_fs_ma(rcnode_adcrange_for(RCNODE_RANGE_FINE, 200u), 200u),
+             204800u);
+    CHECK_EQ(rcnode_fs_ma(rcnode_adcrange_for(RCNODE_RANGE_FINE, 125u), 125u),
+             327680u);
+    /* AUTO's edge holds under the choice too. */
+    CHECK_EQ(rcnode_adcrange_for(RCNODE_RANGE_AUTO, 81u), 1u);
+    CHECK_EQ(rcnode_adcrange_for(RCNODE_RANGE_AUTO, 82u), 0u);
+    /* COARSE where ADCRANGE 0 passes 2000A, below 82µΩ, runs at 1. */
+    CHECK_EQ(rcnode_adcrange_for(RCNODE_RANGE_COARSE, 50u), 1u);
+    CHECK_EQ(rcnode_adcrange_for(RCNODE_RANGE_COARSE, 81u), 1u);
+    CHECK_EQ(rcnode_adcrange_for(RCNODE_RANGE_COARSE, 82u), 0u);
+    /* An unknown choice reads as AUTO. */
+    CHECK(!rcnode_range_ok(3u));
+    CHECK_EQ(rcnode_adcrange_for(3u, 200u), rcnode_adcrange(200u));
+    CHECK_EQ(rcnode_adcrange_for(0xFFu, 50u), 1u);
+    for (uint32_t r = RCNODE_SHUNT_MIN_UOHM; r <= RCNODE_SHUNT_MAX_UOHM; ++r) {
+        for (uint8_t ch = 0u; ch <= RCNODE_RANGE_COARSE; ++ch) {
+            CHECK(rcnode_fs_ma(rcnode_adcrange_for(ch, r), r)
+                  <= RCNODE_FS_MAX_MA);
+        }
+    }
+}
+
+/* RANGE: 2 bytes, AUTO to COARSE, the power role alone; CONFIG carries
+ * the choice in flag bits 2-3 behind RCNODE_CF_RANGE. */
+TEST_CASE(range_is_two_bytes_and_config_carries_the_choice_in_its_flags)
+{
+    rcnode_ctl_t w;
+    memset(&w, 0, sizeof w);
+    w.op = RCNODE_OP_RANGE;
+    w.range = RCNODE_RANGE_COARSE;
+    uint8_t b[RCNODE_CTL_MAX];
+    CHECK_EQ(rcnode_enc_ctl(&w, b, sizeof b), 2u);
+    CHECK_EQ(b[0], 0x0Bu);
+    CHECK_EQ(b[1], 2u);
+    rcnode_ctl_t d;
+    CHECK_EQ(rcnode_dec_ctl(b, 2u, &d), RCNODE_OK);
+    CHECK_EQ(d.range, RCNODE_RANGE_COARSE);
+    b[1] = 3u;
+    CHECK_EQ(rcnode_dec_ctl(b, 2u, &d), RCNODE_ERR_RANGE);
+    CHECK_EQ(rcnode_dec_ctl(b, 3u, &d), RCNODE_ERR_LEN);
+    w.range = 3u;
+    CHECK_EQ(rcnode_enc_ctl(&w, b, sizeof b), 0u);
+    CHECK(rcnode_ctl_for_role(RCNODE_ROLE_POWER, RCNODE_OP_RANGE));
+    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_BALANCE, RCNODE_OP_RANGE));
+
+    rcnode_config_t c;
+    memset(&c, 0, sizeof c);
+    c.flags = RCNODE_CF_SHUNT;               /* a node built before RANGE */
+    CHECK_EQ(rcnode_cfg_range(&c), RCNODE_RANGE_AUTO);
+    c.flags = RCNODE_CF_SHUNT | RCNODE_CF_RANGE
+              | (RCNODE_RANGE_FINE << RCNODE_CF_RANGE_SHIFT);
+    CHECK_EQ(c.flags, 0x07u);
+    CHECK_EQ(rcnode_cfg_range(&c), RCNODE_RANGE_FINE);
+    uint8_t p[RCNODE_CONFIG_LEN];
+    CHECK_EQ(rcnode_enc_config(&c, p, sizeof p), RCNODE_CONFIG_LEN);
+    CHECK_EQ(p[6], 0x07u);
+    rcnode_pkt_t k;
+    CHECK_EQ(rcnode_decode(p, sizeof p, &k), RCNODE_OK);
+    CHECK_EQ(rcnode_cfg_range(&k.u.config), RCNODE_RANGE_FINE);
+    /* The value 3 in the bits reads as AUTO. */
+    k.u.config.flags |= RCNODE_CF_RANGE_MASK;
+    CHECK_EQ(rcnode_cfg_range(&k.u.config), RCNODE_RANGE_AUTO);
+    CHECK_EQ(rcnode_cfg_range(NULL), RCNODE_RANGE_AUTO);
+}
+
 int main(void)
 {
     RUN(a_name_is_16_characters_of_the_name_keyboard_trimmed);
@@ -281,5 +397,9 @@ int main(void)
     RUN(sync_one_side_changed_goes_its_way);
     RUN(sync_both_changed_the_last_change_wins);
     RUN(sync_ages_past_the_node_cap_compare_as_equal);
+    RUN(the_range_is_1_up_to_81_uohm_and_0_from_82_uohm);
+    RUN(the_full_scale_is_the_range_over_the_shunt_in_ma);
+    RUN(each_range_choice_at_125_and_200_uohm_and_coarse_below_82_uohm);
+    RUN(range_is_two_bytes_and_config_carries_the_choice_in_its_flags);
     return test_summary("rcnode_cfg");
 }

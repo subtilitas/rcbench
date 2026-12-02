@@ -79,7 +79,7 @@ TEST_CASE(the_entry_shows_on_and_source_off_and_its_rows_on)
     CHECK_EQ((int)settings_def(SET_PNODE_UOHM)->min, RCNODE_SHUNT_MIN_UOHM);
     CHECK_EQ((int)settings_def(SET_PNODE_UOHM)->max, RCNODE_SHUNT_MAX_UOHM);
     settings_set(SET_PNODE_EN, 1.0f);
-    CHECK_EQ(wireless_pane_rows(WL_ENTRY_PNODE, rows, WL_ENTRY_ROWS_MAX), 9);
+    CHECK_EQ(wireless_pane_rows(WL_ENTRY_PNODE, rows, WL_ENTRY_ROWS_MAX), 10);
     CHECK(rows[2].custom == &wireless_pane_pnode_scan_row);
     CHECK(rows[3].custom == &wireless_pane_pnode_bind_row);
     CHECK(rows[4].custom == &wireless_pane_pnode_name_row);
@@ -88,6 +88,7 @@ TEST_CASE(the_entry_shows_on_and_source_off_and_its_rows_on)
     CHECK(rows[7].custom == &wireless_pane_pnode_addr_row);
     CHECK(rows[8].custom == NULL);
     CHECK_EQ(rows[8].id, SET_PNODE_UOHM);
+    CHECK(rows[9].custom == &wireless_pane_pnode_range_row);
     CHECK_EQ(wireless_pane_entry_of(SET_PNODE_UOHM), WL_ENTRY_PNODE);
     CHECK_EQ(wireless_pane_entry_of(SET_I228_SRC), WL_ENTRY_PNODE);
     CHECK_EQ(wireless_pane_entry_of(SET_PNODE_EN), WL_ENTRY_PNODE);
@@ -95,7 +96,7 @@ TEST_CASE(the_entry_shows_on_and_source_off_and_its_rows_on)
     open_wireless(SET_PNODE_EN);
     CHECK_EQ(settings_screen_category(), SET_CAT_WIRELESS);
     CHECK_EQ(wireless_pane_selected(), WL_ENTRY_PNODE);
-    CHECK_EQ(settings_screen_rows(SET_CAT_WIRELESS), 9);
+    CHECK_EQ(settings_screen_rows(SET_CAT_WIRELESS), 10);
 }
 
 TEST_CASE(a_node_scan_while_armed_is_refused_with_a_band_text)
@@ -223,14 +224,30 @@ TEST_CASE(the_ina228_row_says_what_info_says)
     v.have_info = true;
     v.i228_addr = 0x40u;
     v.shunt_uohm = 500u;
+    v.adcrange = 0u;
+    v.fs_ma = rcnode_fs_ma(0u, 500u);
     wireless_pane_set_pnode(&v);
     wireless_pane_pnode_i228_row.value_text(val, sizeof val);
-    CHECK_STR_EQ(val, "0x40, 500uΩ");
+    CHECK_STR_EQ(val, "0x40, 500uΩ 327A");
     v.i228_addr = 0x4Fu;
     v.shunt_uohm = 10000u;
+    v.fs_ma = rcnode_fs_ma(0u, 10000u);
     wireless_pane_set_pnode(&v);
     wireless_pane_pnode_i228_row.value_text(val, sizeof val);
-    CHECK_STR_EQ(val, "0x4F, 10000uΩ");
+    CHECK_STR_EQ(val, "0x4F, 10000uΩ 16A");
+    /* rpn2's 125µΩ: 1310A from a node with the range rule, 327A from a
+     * node built before it (ADCRANGE 1). */
+    v.i228_addr = 0x40u;
+    v.shunt_uohm = 125u;
+    v.fs_ma = rcnode_fs_ma(0u, 125u);
+    wireless_pane_set_pnode(&v);
+    wireless_pane_pnode_i228_row.value_text(val, sizeof val);
+    CHECK_STR_EQ(val, "0x40, 125uΩ 1310A");
+    v.adcrange = 1u;
+    v.fs_ma = rcnode_fs_ma(1u, 125u);
+    wireless_pane_set_pnode(&v);
+    wireless_pane_pnode_i228_row.value_text(val, sizeof val);
+    CHECK_STR_EQ(val, "0x40, 125uΩ 327A");
     v.i228_addr = 0u;
     wireless_pane_set_pnode(&v);
     wireless_pane_pnode_i228_row.value_text(val, sizeof val);

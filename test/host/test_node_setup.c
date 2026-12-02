@@ -337,9 +337,9 @@ TEST_CASE(page_2_picks_screen_and_light_save_stores_back_drops)
     CHECK(!ns_box(&s, NS_T_OPT0, &r));
     CHECK_EQ(tap(&s, NS_T_PAGE, 3000u), NS_ACT_NONE);
     CHECK_EQ(s.mode, NS_LIST2);
-    /* Page 2 has two rows. */
-    CHECK(ns_box(&s, NS_T_ROW0 + 1, &r));
-    CHECK(!ns_box(&s, NS_T_ROW0 + 2, &r));
+    /* Page 2 has three rows. */
+    CHECK(ns_box(&s, NS_T_ROW0 + 2, &r));
+    CHECK(!ns_box(&s, NS_T_ROW0 + 3, &r));
     char v[32];
     ns_row_value(&s, NS_ROW_SCREEN, v, sizeof v);
     CHECK_STR_EQ(v, "VALUES");
@@ -386,6 +386,57 @@ TEST_CASE(page_2_picks_screen_and_light_save_stores_back_drops)
     open_setup(&s, RCNODE_LANG_EN);
     (void)tap(&s, NS_T_PAGE, 3000u);
     CHECK_EQ(tap(&s, NS_T_RIGHT, 3000u), NS_ACT_SAVE);
+}
+
+/* INA228 RANGE, page 2's third row: AUTO, FINE and COARSE in
+ * RCNODE_RANGE_*'s order, the value in force marked, BACK keeping it, SAVE
+ * handing the pick over; a value no choice has shows as AUTO. */
+TEST_CASE(page_2_range_picks_auto_fine_or_coarse_and_save_hands_it_over)
+{
+    ns_t s;
+    open_setup(&s, RCNODE_LANG_EN);
+    CHECK_EQ(s.edit.range, RCNODE_RANGE_AUTO);
+    (void)tap(&s, NS_T_PAGE, 3000u);
+    char v[32];
+    ns_row_value(&s, NS_ROW_RANGE, v, sizeof v);
+    CHECK_STR_EQ(v, "AUTO");
+    (void)tap(&s, NS_T_ROW0 + NS_P2_RANGE, 3000u);
+    CHECK_EQ(s.mode, NS_PICK);
+    CHECK_EQ(s.pick, NS_P2_RANGE);
+    CHECK_EQ(ns_opts(&s), 3);
+    CHECK_STR_EQ(ns_opt_label(&s, RCNODE_RANGE_AUTO), "AUTO");
+    CHECK_STR_EQ(ns_opt_label(&s, RCNODE_RANGE_FINE), "FINE");
+    CHECK_STR_EQ(ns_opt_label(&s, RCNODE_RANGE_COARSE), "COARSE");
+    CHECK_STR_EQ(ns_opt_label(&s, 3), "");
+    CHECK_EQ(ns_opt_now(&s), (int)RCNODE_RANGE_AUTO);
+    /* BACK keeps AUTO. */
+    (void)tap(&s, NS_T_RIGHT, 3000u);
+    CHECK_EQ(s.mode, NS_LIST2);
+    CHECK_EQ(s.edit.range, RCNODE_RANGE_AUTO);
+    /* COARSE taken; the row shows it; SCREEN and LIGHT unchanged. */
+    (void)tap(&s, NS_T_ROW0 + NS_P2_RANGE, 3000u);
+    (void)tap(&s, NS_T_OPT0 + RCNODE_RANGE_COARSE, 3000u);
+    CHECK_EQ(s.mode, NS_LIST2);
+    CHECK_EQ(s.edit.range, RCNODE_RANGE_COARSE);
+    CHECK_EQ(s.edit.screen, NST_SCREEN_VALUES);
+    CHECK_EQ(s.edit.light, NST_LIGHT_OFF);
+    ns_row_value(&s, NS_ROW_RANGE, v, sizeof v);
+    CHECK_STR_EQ(v, "COARSE");
+    (void)tap(&s, NS_T_ROW0 + NS_P2_RANGE, 3000u);
+    CHECK_EQ(ns_opt_now(&s), (int)RCNODE_RANGE_COARSE);
+    (void)tap(&s, NS_T_OPT0 + RCNODE_RANGE_FINE, 3000u);
+    CHECK_EQ(tap(&s, NS_T_RIGHT, 3000u), NS_ACT_SAVE);
+    CHECK_EQ(s.edit.range, RCNODE_RANGE_FINE);
+    /* German: the row's label, the choices stay English. */
+    open_setup(&s, RCNODE_LANG_DE);
+    CHECK_STR_EQ(ns_text(s.lang, NS_TX_INA_RANGE), "INA228-MESSBEREICH");
+    (void)tap(&s, NS_T_PAGE, 3000u);
+    (void)tap(&s, NS_T_ROW0 + NS_P2_RANGE, 3000u);
+    CHECK_STR_EQ(ns_opt_label(&s, RCNODE_RANGE_FINE), "FINE");
+    /* A value no choice has shows as AUTO. */
+    s.edit.range = 7u;
+    ns_row_value(&s, NS_ROW_RANGE, v, sizeof v);
+    CHECK_STR_EQ(v, "AUTO");
 }
 
 TEST_CASE(page_2_and_its_choice_end_after_60s_without_a_tap)
@@ -475,8 +526,20 @@ TEST_CASE(every_text_fits_its_box_in_both_languages)
             s.pick = NS_P2_LIGHT;
             CHECK(fits(ns_opt_label(&s, li), &gfx_font_12x24, 312 - 4));
         }
+        for (uint8_t ra = 0u; ra < NS_OPTS; ++ra) {
+            s.edit.range = ra;
+            ns_row_value(&s, NS_ROW_RANGE, v, sizeof v);
+            (void)snprintf(both, sizeof both, "%s  %s",
+                           ns_text(s.lang, NS_TX_INA_RANGE), v);
+            CHECK(fits(both, &gfx_font_10x20, 320 - 16));
+            s.pick = NS_P2_RANGE;
+            CHECK(fits(ns_opt_label(&s, ra), &gfx_font_12x24, 312 - 4));
+        }
+        CHECK(fits(ns_text(s.lang, NS_TX_INA_RANGE), &gfx_font_12x24, 320 - 16));
         s.edit.screen = 0u;
         s.edit.light = 0u;
+        s.edit.range = 0u;
+        s.pick = 0u;
         /* The keyboard's and the keypad's keys. */
         (void)tap(&s, NS_T_ROW0, 3000u);
         for (int k = 0; k < NS_KB_KEYS; ++k) {
@@ -563,6 +626,7 @@ int main(void)
     RUN(save_hands_the_edits_over_and_back_drops_them);
     RUN(page_2_picks_screen_and_light_save_stores_back_drops);
     RUN(page_2_and_its_choice_end_after_60s_without_a_tap);
+    RUN(page_2_range_picks_auto_fine_or_coarse_and_save_hands_it_over);
     RUN(every_text_fits_its_box_in_both_languages);
     RUN(no_two_targets_overlap_and_every_box_is_on_the_screen);
     RUN(a_screen_draws_whole_once_then_only_the_splash_bar);

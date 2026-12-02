@@ -9,7 +9,7 @@
  *
  * | Cell | Row | Meaning |
  * | --- | --- | --- |
- * | `STOP` | the run's last | an operator's STOP ended the run |
+ * | `STOP` | the run's last | an operator's STOP ended the run: the panel's, or the bench's hardware stop button with SETUP > PANEL > Hardware stop ON (far_stop.h) |
  * | `ERROR <site>` | the run's last | an error shut the outputs down; the site names it (log_site_t) |
  * | `SAFE` | the run's last | a bench run ended by a switch to SAFE |
  * | `OFF` | the run's last | a supply run ended by its output switched off |
@@ -77,7 +77,10 @@ typedef enum {
     LOG_SITE_DIAL,      /**< `DIAL`: the M5Stack Dial lost while ARMED    */
     LOG_SITE_NODE,      /**< `NODE`: the power node's readings lost       */
     LOG_SITE_LINK,      /**< `LINK`: the IOmcu refused the arm, went
-                             quiet, or appeared under an armed bench      */
+                             quiet, or appeared under an armed bench; a
+                             refusal with the heartbeat line open and
+                             SETUP > PANEL > Hardware stop ON is `STOP`
+                             (far_stop.h)                                 */
     LOG_SITE_RENDER,    /**< `RENDER`: the render loop stood still for
                              FRAME_WATCH_MS while an output was on        */
     LOG_SITE_COUNT

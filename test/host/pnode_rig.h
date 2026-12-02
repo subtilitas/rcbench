@@ -70,6 +70,10 @@ typedef struct {
     unsigned    cfg_sent; /**< CONFIG packets sent */
     unsigned    names;    /**< NAME writes */
     unsigned    i228s;    /**< I228 writes */
+    unsigned    ranges;   /**< RANGE writes */
+    bool        range_rule; /**< INFO's ADCRANGE follows a SHUNT write by
+                                 rcnode_adcrange(); false: stays as set,
+                                 as on a node built before the rule */
 } rig_t;
 
 /** @brief One STREAM notification of @p n bytes. */
@@ -198,6 +202,9 @@ static inline void act(rig_t *r, const bleu_act_t *a)
             const uint16_t v = (uint16_t)(a->data[1] | (a->data[2] << 8));
             if (r->shunt_status == 0u && !r->shunt_ignore) {
                 r->info.shunt_uohm = v;
+                if (r->range_rule) {
+                    r->info.adcrange = rcnode_adcrange(v);
+                }
                 r->cfg.shunt_agreed = v;
                 r->cfg.shunt_age_s = RCNODE_AGE_NONE;
             }
@@ -219,8 +226,10 @@ static inline void act(rig_t *r, const bleu_act_t *a)
         }
         if (a->len >= 1u && (a->data[0] == RCNODE_OP_CONFIG
                              || a->data[0] == RCNODE_OP_NAME
-                             || a->data[0] == RCNODE_OP_I228)) {
+                             || a->data[0] == RCNODE_OP_I228
+                             || a->data[0] == RCNODE_OP_RANGE)) {
             const uint8_t op = a->data[0];
+            r->ranges += op == RCNODE_OP_RANGE ? 1u : 0u;
             r->cfgs += op == RCNODE_OP_CONFIG ? 1u : 0u;
             r->names += op == RCNODE_OP_NAME ? 1u : 0u;
             r->i228s += op == RCNODE_OP_I228 ? 1u : 0u;
@@ -243,6 +252,12 @@ static inline void act(rig_t *r, const bleu_act_t *a)
                 r->cfg_on = true;
             } else if (op == RCNODE_OP_NAME) {
                 memcpy(r->cfg.name, c.name, sizeof r->cfg.name);
+            } else if (op == RCNODE_OP_RANGE) {
+                /* The node takes it into CONFIG and INFO (node_pwr.c). */
+                r->cfg.flags = (uint8_t)((r->cfg.flags & ~RCNODE_CF_RANGE_MASK)
+                                         | (c.range << RCNODE_CF_RANGE_SHIFT));
+                r->info.adcrange = rcnode_adcrange_for(c.range,
+                                                       r->info.shunt_uohm);
             } else {
                 r->cfg.i228_set = c.i228;
             }

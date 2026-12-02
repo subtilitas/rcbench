@@ -217,6 +217,19 @@ extern const ui_setlist_custom_t wireless_pane_pnode_addr_row;
  */
 uint8_t wireless_pane_pnode_addr_next(uint8_t from, int dir);
 
+/** @brief NODE RANGE: AUTO, FINE or COARSE on the node (rcnode_adcrange_for());
+ *         each step writes the next while SAFE. */
+extern const ui_setlist_custom_t wireless_pane_pnode_range_row;
+
+/**
+ * @brief The choice a step of NODE RANGE goes to: AUTO, FINE, COARSE, then
+ *        AUTO again; back the other way.
+ * @param from The choice now; one rcnode_range_ok() refuses counts as AUTO.
+ * @param dir  -1 or +1.
+ * @return The next choice.
+ */
+uint8_t wireless_pane_pnode_range_next(uint8_t from, int dir);
+
 /** @brief SCAN FOR SENSOR, the IMU entry's third row while it is on;
  *         public for the tests. */
 extern const ui_setlist_custom_t wireless_pane_imu_scan_row;
