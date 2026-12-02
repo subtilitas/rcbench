@@ -525,9 +525,8 @@ mit einer SETUP-Taste, die es gibt, bis sich ein Panel verbindet, dann das
 Messbild: Spannung, Strom und Leistung, jede mit Höchst- und Tiefstwert.
 Das eigene SETUP des Knotens setzt NAME, INA228-ADRESSE (AUTO oder fest)
 und SHUNT und hat einen I2C-SCAN, der kein Register beschreibt.
-Bildschirme, der LED-Streifen an IO44 mit seiner Grenze von 0,80A, Touch,
-Sprache und wie der Shunt mit KNOTEN-SHUNT am Panel gleich bleibt, stehen
-in
+Bildschirme, LED-Streifen (IO44, 0,80A), Touch, Sprache und wie der Shunt
+mit KNOTEN-SHUNT am Panel gleich bleibt, stehen in
 [Der Bildschirm des Anzeigeknotens und die eigenen Einstellungen der Knoten](Nodes-setup-de.md).
 
 ### Versorgung und Schlaf
