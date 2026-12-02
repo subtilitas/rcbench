@@ -140,7 +140,7 @@ TEST_CASE(setup_save_stores_what_changed_and_starts_the_shunt_clock)
     CHECK_EQ(s.agreed, RCNODE_SHUNT_DEF_UOHM);
     rcnode_config_t c;
     nst_config(&s, 12999u, &c);
-    CHECK_EQ(c.flags, RCNODE_CF_SHUNT);
+    CHECK_EQ(c.flags, RCNODE_CF_SHUNT | RCNODE_CF_RANGE);   /* AUTO */
     CHECK_EQ(c.shunt_uohm, 500u);
     CHECK_EQ(c.shunt_agreed, RCNODE_SHUNT_DEF_UOHM);
     CHECK_EQ(c.shunt_age_s, 7u);
@@ -339,6 +339,52 @@ TEST_CASE(config_counts_its_own_seq_not_streams)
     CHECK_EQ(b.hdr.seq, a.hdr.seq);       /* wraps at 256 */
 }
 
+/* RANGE: AUTO from an empty store, a panel write stored and kept over a
+ * restart, an unknown stored value AUTO, CONFIG's flags carrying it. */
+TEST_CASE(the_range_choice_is_stored_kept_over_a_restart_and_unknown_is_auto)
+{
+    fake_t f;
+    memset(&f, 0, sizeof f);
+    const nst_io_t io = { f_load, f_save, &f };
+    nst_t s;
+    nst_load(&s, &io, true);
+    CHECK_EQ(s.range, RCNODE_RANGE_AUTO);
+    rcnode_ctl_t c;
+    memset(&c, 0, sizeof c);
+    c.op = RCNODE_OP_RANGE;
+    c.range = RCNODE_RANGE_FINE;
+    CHECK_EQ(nst_panel_op(&s, &io, &c), NST_CH_RANGE);
+    CHECK_EQ(nst_panel_op(&s, &io, &c), 0u);       /* the same: nothing */
+    c.range = 3u;
+    CHECK_EQ(nst_panel_op(&s, &io, &c), 0u);
+    CHECK_EQ(s.range, RCNODE_RANGE_FINE);
+    rcnode_config_t g;
+    nst_config(&s, 0u, &g);
+    CHECK_EQ(g.flags, RCNODE_CF_SHUNT | RCNODE_CF_RANGE
+                      | (RCNODE_RANGE_FINE << RCNODE_CF_RANGE_SHIFT));
+    CHECK_EQ(rcnode_cfg_range(&g), RCNODE_RANGE_FINE);
+    /* The restart: the store reads FINE back. */
+    nst_t again;
+    nst_load(&again, &io, true);
+    CHECK_EQ(again.range, RCNODE_RANGE_FINE);
+    c.range = RCNODE_RANGE_COARSE;
+    CHECK_EQ(nst_panel_op(&again, &io, &c), NST_CH_RANGE);
+    nst_load(&again, &io, true);
+    CHECK_EQ(again.range, RCNODE_RANGE_COARSE);
+    /* A stored value no choice has reads as AUTO. */
+    const uint8_t bad = 7u;
+    put(&f, NST_K_RANGE, &bad, 1);
+    nst_load(&again, &io, true);
+    CHECK_EQ(again.range, RCNODE_RANGE_AUTO);
+    /* A role without a shunt keeps none. */
+    nst_t bal;
+    nst_load(&bal, &io, false);
+    c.range = RCNODE_RANGE_FINE;
+    CHECK_EQ(nst_panel_op(&bal, &io, &c), 0u);
+    nst_config(&bal, 0u, &g);
+    CHECK_EQ(g.flags, 0u);
+}
+
 int main(void)
 {
     RUN(an_empty_store_reads_as_every_default);
@@ -353,5 +399,6 @@ int main(void)
     RUN(the_last_panel_language_is_kept);
     RUN(config_goes_out_only_after_the_central_asked_on_the_link);
     RUN(config_counts_its_own_seq_not_streams);
+    RUN(the_range_choice_is_stored_kept_over_a_restart_and_unknown_is_auto);
     return test_summary("node_store");
 }

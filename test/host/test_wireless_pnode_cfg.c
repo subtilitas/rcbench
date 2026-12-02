@@ -259,6 +259,57 @@ TEST_CASE(every_key_of_the_name_keyboard_types_a_node_name)
     }
 }
 
+/* NODE RANGE: OLD FIRMWARE for a node that keeps no choice, its choice
+ * else; steps cycle AUTO, FINE, COARSE and queue the write while SAFE; a
+ * step on an older node says so on the band and queues nothing. */
+TEST_CASE(the_range_row_shows_and_steps_the_nodes_choice)
+{
+    fresh_hub();
+    drain();
+    set_armed(false);
+    char val[32];
+    pnode_view_t v = linked("N", RCNODE_I228_AUTO);
+    wireless_pane_set_pnode(&v);
+    wireless_pane_pnode_range_row.value_text(val, sizeof val);
+    CHECK_STR_EQ(val, TR(PNODE_CFG_OLD));
+    const uint32_t n0 = ui_router_alert_number();
+    wireless_pane_pnode_range_row.step(1);
+    CHECK(ui_router_alert_number() != n0);
+    CHECK_STR_EQ(ui_router_alert(), TR(PNODE_RANGE_NONE));
+    pnode_cmd_t c;
+    CHECK(!wireless_pane_take_pnode(&c));
+    v.range_known = true;
+    v.range_set = RCNODE_RANGE_AUTO;
+    wireless_pane_set_pnode(&v);
+    wireless_pane_pnode_range_row.value_text(val, sizeof val);
+    CHECK_STR_EQ(val, TR(PNODE_ADDR_AUTO));
+    wireless_pane_pnode_range_row.step(1);
+    CHECK(wireless_pane_take_pnode(&c));
+    CHECK_EQ(c.kind, PNODE_CMD_RANGE);
+    CHECK_EQ(c.arg, RCNODE_RANGE_FINE);
+    v.range_set = RCNODE_RANGE_FINE;
+    wireless_pane_set_pnode(&v);
+    wireless_pane_pnode_range_row.value_text(val, sizeof val);
+    CHECK_STR_EQ(val, TR(PNODE_RANGE_FINE));
+    v.range_set = RCNODE_RANGE_COARSE;
+    wireless_pane_set_pnode(&v);
+    wireless_pane_pnode_range_row.value_text(val, sizeof val);
+    CHECK_STR_EQ(val, TR(PNODE_RANGE_COARSE));
+    CHECK_EQ(wireless_pane_pnode_range_next(RCNODE_RANGE_AUTO, 1),
+             RCNODE_RANGE_FINE);
+    CHECK_EQ(wireless_pane_pnode_range_next(RCNODE_RANGE_COARSE, 1),
+             RCNODE_RANGE_AUTO);
+    CHECK_EQ(wireless_pane_pnode_range_next(RCNODE_RANGE_AUTO, -1),
+             RCNODE_RANGE_COARSE);
+    CHECK_EQ(wireless_pane_pnode_range_next(9u, 1), RCNODE_RANGE_FINE);
+    /* ARMED: locked, nothing queued. */
+    set_armed(true);
+    CHECK(wireless_pane_pnode_range_row.locked() != NULL);
+    wireless_pane_pnode_range_row.step(1);
+    CHECK(!wireless_pane_take_pnode(&c));
+    set_armed(false);
+}
+
 int main(void)
 {
     RUN(the_rows_say_what_the_node_holds);
@@ -270,5 +321,6 @@ int main(void)
     RUN(a_refused_setting_says_so_on_the_band_once);
     RUN(name_opens_the_keyboard_and_ok_queues_it_even_empty);
     RUN(every_key_of_the_name_keyboard_types_a_node_name);
+    RUN(the_range_row_shows_and_steps_the_nodes_choice);
     return test_summary("wireless_pnode_cfg");
 }

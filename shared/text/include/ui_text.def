@@ -14689,17 +14689,18 @@ UI_TEXT(PNODE_BAT_ERR, 18,
 UI_TEXT(PNODE_BAT_UNKNOWN, 18,
     "NOT LINKED",
     "NICHT VERBUNDEN")
-/* NODE INA228: the address the node found its INA228 at and the shunt it
- * holds, as its INFO names them. */
+/* NODE INA228: the address the node found its INA228 at, the shunt it
+ * holds and the full scale in A of the range it runs at over that shunt,
+ * as its INFO names them. */
 UI_TEXT(PNODE_ROW_I228, 43,
     "Node INA228",
     "INA228 am Knoten")
 UI_TEXT(PNODE_ROW_I228_HELP, 43,
-    "Found at 0x40 to 0x4F; the shunt in force",
-    "Gefunden bei 0x40 bis 0x4F; Shunt aktiv")
+    "Found at 0x40 to 0x4F; shunt; full scale",
+    "Adresse 0x40 bis 0x4F; Shunt; Vollausschlag")
 UI_TEXT(PNODE_I228_AT, 18,
-    "0x%02X, %uuΩ",
-    "0x%02X, %uuΩ")
+    "0x%02X, %uuΩ %uA",
+    "0x%02X, %uuΩ %uA")
 UI_TEXT(PNODE_I228_NONE, 18,
     "NOT FOUND",
     "NICHT GEFUNDEN")
@@ -14722,6 +14723,23 @@ UI_TEXT(PNODE_ROW_ADDR_HELP, 43,
 UI_TEXT(PNODE_ADDR_AUTO, 18,
     "AUTO",
     "AUTO")
+/* NODE RANGE: the node's INA228 range choice; AUTO, FINE and COARSE stay
+ * English in both languages. */
+UI_TEXT(PNODE_ROW_RANGE, 43,
+    "Node range",
+    "Messbereich am Knoten")
+UI_TEXT(PNODE_ROW_RANGE_HELP, 43,
+    "AUTO, FINE 40.96mV or COARSE 163.84mV",
+    "AUTO, FINE 40.96mV oder COARSE 163.84mV")
+UI_TEXT(PNODE_RANGE_FINE, 18,
+    "FINE",
+    "FINE")
+UI_TEXT(PNODE_RANGE_COARSE, 18,
+    "COARSE",
+    "COARSE")
+UI_TEXT(PNODE_RANGE_NONE, 94,
+    "THE NODE KEEPS NO RANGE CHOICE: UPDATE ITS FIRMWARE",
+    "KNOTEN HAT KEINE BEREICHSWAHL: FIRMWARE AKTUALISIEREN")
 UI_TEXT(PNODE_CFG_OLD, 18,
     "OLD FIRMWARE",
     "ALTE FIRMWARE")

@@ -62,6 +62,50 @@ TEST_CASE(shunt_goes_when_info_names_another_and_info_is_read_again)
     CHECK_EQ(r.c.info_shunt, 500u);
 }
 
+/* The view's full scale follows INFO's range: a node with the rule moves
+ * from ADCRANGE 0 on 200µΩ to ADCRANGE 1 on 50µΩ and back to 0 on 125µΩ;
+ * one built before it stays at 1. */
+TEST_CASE(the_view_names_the_full_scale_of_infos_range_and_shunt)
+{
+    rig_t r;
+    init(&r, false);
+    r.range_rule = true;
+    r.info.adcrange = rcnode_adcrange(200u);
+    run(&r, 50u);
+    CHECK(r.c.info_ok);
+    pnode_view_t v;
+    pnode_ctl_view(&r.c, r.now, &v);
+    CHECK_EQ(v.adcrange, 0u);
+    CHECK_EQ(v.fs_ma, 819200u);
+    set_shunt(&r, 50u);
+    run(&r, 20u);
+    CHECK(r.c.info_ok);
+    pnode_ctl_view(&r.c, r.now, &v);
+    CHECK_EQ(v.shunt_uohm, 50u);
+    CHECK_EQ(v.adcrange, 1u);
+    CHECK_EQ(v.fs_ma, 819200u);
+    CHECK_EQ(r.c.m.cal.adcrange, 1u);
+    set_shunt(&r, 125u);
+    run(&r, 20u);
+    CHECK(r.c.info_ok);
+    pnode_ctl_view(&r.c, r.now, &v);
+    CHECK_EQ(v.adcrange, 0u);
+    CHECK_EQ(v.fs_ma, 1310720u);
+    CHECK_EQ(r.c.m.fs_ua, 1310720000);
+    /* A node built before the rule: ADCRANGE 1 on 125µΩ, 327.68A. */
+    r.range_rule = false;
+    r.info.adcrange = 1u;
+    set_shunt(&r, 200u);
+    run(&r, 20u);
+    set_shunt(&r, 125u);
+    run(&r, 20u);
+    CHECK(r.c.info_ok);
+    pnode_ctl_view(&r.c, r.now, &v);
+    CHECK_EQ(v.adcrange, 1u);
+    CHECK_EQ(v.fs_ma, 327680u);
+    CHECK_EQ(r.c.m.fs_ua, 327680000);
+}
+
 TEST_CASE(shunt_waits_while_armed_and_goes_at_safe)
 {
     rig_t r;
@@ -190,6 +234,7 @@ TEST_CASE(info_after_a_shunt_waits_for_safe)
 int main(void)
 {
     RUN(shunt_goes_when_info_names_another_and_info_is_read_again);
+    RUN(the_view_names_the_full_scale_of_infos_range_and_shunt);
     RUN(shunt_waits_while_armed_and_goes_at_safe);
     RUN(a_node_that_refuses_shunt_is_counted_and_not_asked_again);
     RUN(a_shunt_write_that_times_out_reads_info_and_goes_again_if_needed);

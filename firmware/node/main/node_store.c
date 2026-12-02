@@ -68,6 +68,9 @@ void nst_load(nst_t *s, const nst_io_t *io, bool power)
     if (load(io, NST_K_I228, &b, sizeof b) && rcnode_i228_ok(b)) {
         s->v.i228 = b;
     }
+    if (load(io, NST_K_RANGE, &b, sizeof b) && rcnode_range_ok(b)) {
+        s->range = b;
+    }
     uint16_t u = 0u;
     if (load(io, NST_K_SHUNT, &u, sizeof u) && shunt_ok(u)) {
         s->v.shunt = u;
@@ -153,6 +156,14 @@ unsigned nst_panel_op(nst_t *s, const nst_io_t *io, const rcnode_ctl_t *c)
     if (c->op == RCNODE_OP_I228) {
         return rcnode_i228_ok(c->i228) ? set_i228(s, io, c->i228) : 0u;
     }
+    if (c->op == RCNODE_OP_RANGE) {
+        if (!rcnode_range_ok(c->range) || c->range == s->range) {
+            return 0u;
+        }
+        s->range = c->range;
+        save(s, io, NST_K_RANGE, &s->range, sizeof s->range);
+        return NST_CH_RANGE;
+    }
     if (c->op != RCNODE_OP_SHUNT || !shunt_ok(c->shunt_uohm)) {
         return 0u;
     }
@@ -213,7 +224,8 @@ void nst_config(nst_t *s, uint32_t now_ms, rcnode_config_t *out)
     if (!s->power) {
         return;
     }
-    out->flags = RCNODE_CF_SHUNT;
+    out->flags = (uint8_t)(RCNODE_CF_SHUNT | RCNODE_CF_RANGE
+                           | (s->range << RCNODE_CF_RANGE_SHIFT));
     out->i228_set = s->v.i228;
     out->shunt_uohm = s->v.shunt;
     out->shunt_agreed = s->agreed;

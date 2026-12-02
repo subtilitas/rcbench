@@ -21,7 +21,8 @@ void ncl_link(ncl_t *n)
     if (n == NULL) {
         return;
     }
-    const bool lost = n->name_owed || n->i228_owed || (n->wr && n->wr_set);
+    const bool lost = n->name_owed || n->i228_owed || n->range_owed
+                      || (n->wr && n->wr_set);
     const uint32_t refused = n->refused;
     const uint32_t req_no = n->req_no;
     const uint8_t req_why = n->req_why;
@@ -69,6 +70,10 @@ void ncl_follow(ncl_t *n, const bleu_t *b, uint32_t now_ms)
                 ++n->refused;
             }
         }
+        if (n->range_wr && b->wr_status != BLEU_STATUS_LOST) {
+            n->reread = true;   /* taken, refused or timed out: ask INFO */
+        }
+        n->range_wr = false;
         n->wr_set = false;
     }
     if (n->st == NCL_WAIT && now_ms - n->asked_ms >= NCL_WAIT_MS) {
@@ -117,6 +122,10 @@ bool ncl_send(ncl_t *n, bleu_t *b, bool ready, bool armed, uint32_t now_ms)
         w.op = RCNODE_OP_I228;
         w.i228 = n->i228;
         n->i228_owed = false;
+    } else if (n->range_owed) {
+        w.op = RCNODE_OP_RANGE;
+        w.range = n->range;
+        n->range_owed = false;
     } else {
         return false;
     }
@@ -125,6 +134,7 @@ bool ncl_send(ncl_t *n, bleu_t *b, bool ready, bool armed, uint32_t now_ms)
     }
     n->wr = true;
     n->wr_set = true;
+    n->range_wr = w.op == RCNODE_OP_RANGE;
     return true;
 }
 
@@ -188,6 +198,35 @@ ncl_req_t ncl_set_i228(ncl_t *n, uint8_t a, bool armed)
     n->i228 = a;
     n->i228_owed = true;
     return NCL_REQ_OK;
+}
+
+ncl_req_t ncl_set_range(ncl_t *n, uint8_t choice, bool armed)
+{
+    if (n == NULL) {
+        return NCL_REQ_UNKNOWN;
+    }
+    const ncl_req_t r = may(n, armed);
+    if (r != NCL_REQ_OK) {
+        return answer(n, r);
+    }
+    if ((n->cfg.flags & RCNODE_CF_RANGE) == 0u) {
+        return answer(n, NCL_REQ_UNKNOWN);
+    }
+    if (!rcnode_range_ok(choice) || (n->cfg.flags & RCNODE_CF_SHUNT) == 0u) {
+        return answer(n, NCL_REQ_BAD);
+    }
+    n->range = choice;
+    n->range_owed = true;
+    return NCL_REQ_OK;
+}
+
+bool ncl_take_reread(ncl_t *n)
+{
+    if (n == NULL || !n->reread) {
+        return false;
+    }
+    n->reread = false;
+    return true;
 }
 
 bool ncl_have(const ncl_t *n)
