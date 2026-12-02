@@ -18,7 +18,8 @@ cmake_minimum_required(VERSION 3.16)
 # the INA228 driver of shared/sense (components/ina228 compiles its two
 # files), and the firmware update over Bluetooth LE (protocols/bleota and
 # its device end, firmware/devota), the rasteriser the display node
-# draws with (shared/gfx), and the servo node's link to its Core2350B with
+# draws with (shared/gfx), the LED strip light's colour ramp and current
+# cap (shared/ledstrip), and the servo node's link to its Core2350B with
 # the heartbeat's generator (shared/link, shared/safety, shared/mstime).
 set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../protocols/rcnode"
                          "${CMAKE_CURRENT_LIST_DIR}/../../shared/link"
@@ -26,6 +27,7 @@ set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../protocols/rcnode"
                          "${CMAKE_CURRENT_LIST_DIR}/../../shared/mstime"
                          "${CMAKE_CURRENT_LIST_DIR}/../../shared/gfx"
                          "${CMAKE_CURRENT_LIST_DIR}/../../shared/vibe"
+                         "${CMAKE_CURRENT_LIST_DIR}/../../shared/ledstrip"
                          "${CMAKE_CURRENT_LIST_DIR}/../../protocols/bleota"
                          "${CMAKE_CURRENT_LIST_DIR}/../devota")
 

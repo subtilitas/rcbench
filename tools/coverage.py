@@ -561,6 +561,7 @@ TRACKED = [
     "shared/bench/servo_source.c",
     "shared/bench/tone_link.c",
     "shared/bench/status_poll.c",
+    "shared/bench/far_stop.c",
     "shared/bench/endpoints_link.c",
     "shared/bench/hitec_rx_link.c",
     "shared/bench/knob.c",
@@ -574,6 +575,8 @@ TRACKED = [
     "shared/vibe/vibe_edge.c",
     "shared/vibe/vibe_frame.c",
     "shared/vibe/vibe_solve.c",
+    "shared/ledstrip/ledstrip.c",
+    "shared/ledstrip/ledstrip_cap.c",
     "shared/dial/dial_scene.c",
     "shared/dial/dial_draw.c",
     "shared/dial/dial_text.c",
@@ -658,6 +661,8 @@ DATA_ONLY = {
     "shared/gfx/gfx_font_num32x44.c",
     # The scanner's setup code written by tools/gen_scanner_codes.py.
     "shared/scanner/scanner_codes.c",
+    # The LED strip's colour ramp written by tools/gen_ledstrip_ramp.py.
+    "shared/ledstrip/ledstrip_ramp.c",
     # The Dial's ring tables written by tools/gen_dial_rings.py.
     "shared/dial/dial_rings.c",
     # The cats' drawings written by tools/gen_cats.py.

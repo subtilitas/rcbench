@@ -10,9 +10,9 @@
  *
  * Scenes: values, no-sensor, hold (node_view.c); splash, setup-list,
  * setup-name, setup-scan, setup-addr, setup-shunt, setup-page2,
- * setup-light (node_setup_view.c); graph-idle, graph-run, graph-peak,
- * graph-temps (node_gview.c, the F5B replay of f5b_replay.c on a 125µΩ
- * shunt).
+ * setup-light, setup-range (node_setup_view.c); graph-idle, graph-run,
+ * graph-peak, graph-temps (node_gview.c, the F5B replay of f5b_replay.c on
+ * a 125µΩ shunt).
  * English is the node without a link; German is the node linked to a
  * panel set to German, or on the splash and SETUP the last panel's
  * language.
@@ -147,6 +147,9 @@ static int setup_scene(const char *scene, uint8_t lang)
     } else if (strcmp(scene, "setup-light") == 0) {
         tap(&s, NS_T_PAGE, now);
         tap(&s, NS_T_ROW0 + 1, now);
+    } else if (strcmp(scene, "setup-range") == 0) {
+        tap(&s, NS_T_PAGE, now);
+        tap(&s, NS_T_ROW0 + NS_P2_RANGE, now);
     } else if (strcmp(scene, "setup-list") != 0
                && strcmp(scene, "splash") != 0) {
         return 1;

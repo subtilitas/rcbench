@@ -8,8 +8,9 @@
  * sense_bus.c, the IOmcu's own, on ESP-IDF's i2c_master here; the search
  * of the address and the shunt setting are node_pwr_sens.c's.  The set-up
  * is the bench's: INA228_ADC_BENCH (bus and shunt 540µs, temperature 50µs,
- * averaging 1, a result every 1130µs), ADCRANGE 1: 204.8A on the MATEK
- * I2C-INA-BM's 200µΩ, the default.
+ * averaging 1, a result every 1130µs), the ADCRANGE rcnode_adcrange()
+ * picks for the shunt (node_pwr_sens.h): 819.2A full scale at ADCRANGE 0 on
+ * the MATEK I2C-INA-BM's 200µΩ, the default, 1,310.7A on 125µΩ.
  *
  * The shunt and the address setting are the node's own settings
  * (node_set.c, NVS (non-volatile storage) namespace "pwr", key
@@ -116,7 +117,23 @@ static atomic_int  s_last_i;            /**< the last window's mean, µA */
 static atomic_int  s_last_v;            /**< the last window's mean, 2mV steps */
 static atomic_uint s_last_n;            /**< the last window's samples */
 static atomic_uint s_shunt_req;         /**< a SHUNT for `pwr`, µΩ; 0 none */
-static atomic_uint s_shunt;             /**< the shunt for INFO, µΩ */
+static atomic_uint s_shunt;             /**< for INFO: the shunt in µΩ, bits
+                                             0-15, and the range choice,
+                                             bits 16-17, in one word so the
+                                             two never tear */
+static atomic_int  s_range_req = -1;    /**< a range choice for `pwr`; -1 none */
+
+/**
+ * @brief One half of s_shunt replaced, the other kept.
+ * @param mask The bits replaced.  @param v Their new value.
+ */
+static void info_put(unsigned mask, unsigned v)
+{
+    unsigned old = atomic_load(&s_shunt);
+    while (!atomic_compare_exchange_weak(&s_shunt, &old,
+                                         (old & ~mask) | (v & mask))) {
+    }
+}
 static atomic_uint s_addr;              /**< the address for INFO, 0 none */
 static atomic_int  s_addr_req = -1;     /**< an address setting for `pwr`; -1 none */
 
@@ -349,6 +366,10 @@ static void sample_step(uint32_t now_ms, rcnode_sample_t *s)
     if (req != 0u) {
         (void)psens_set_shunt(&s_sns, req);
     }
+    const int rreq = atomic_exchange(&s_range_req, -1);
+    if (rreq >= 0) {
+        (void)psens_set_range(&s_sns, (uint8_t)rreq);
+    }
     const int areq = atomic_exchange(&s_addr_req, -1);
     if (areq >= 0 && psens_set_addr(&s_sns, (uint8_t)areq)) {
         /* Another part, or the same one found again: its set-up is the
@@ -481,15 +502,18 @@ static void pwr_start(void)
     nst_vals_t v;
     node_set_vals(&v);
     psens_init(&s_sns, &s_sbus, v.shunt);
+    (void)psens_set_range(&s_sns, node_set_range());
     (void)psens_set_addr(&s_sns, v.i228);
     s_rtc_fixed = s_sns.fixed;
-    atomic_store(&s_shunt, s_sns.shunt_uohm);
+    atomic_store(&s_shunt, s_sns.shunt_uohm | ((unsigned)s_sns.range << 16));
+    ESP_LOGI(NODE_TAG, "pwr: shunt %uuOhm, range %u, ADCRANGE %u, full scale "
+             "%umA", (unsigned)s_sns.shunt_uohm, (unsigned)s_sns.range,
+             (unsigned)s_sns.cal.adcrange, (unsigned)psens_full_ma(&s_sns));
     if (s_sns.fixed != 0u) {
-        ESP_LOGI(NODE_TAG, "pwr: shunt %uuOhm, INA228 asked at 0x%02X alone",
-                 (unsigned)s_sns.shunt_uohm, (unsigned)s_sns.fixed);
+        ESP_LOGI(NODE_TAG, "pwr: INA228 asked at 0x%02X alone",
+                 (unsigned)s_sns.fixed);
     } else {
-        ESP_LOGI(NODE_TAG, "pwr: shunt %uuOhm, INA228 searched at 0x40 to 0x4F",
-                 (unsigned)s_sns.shunt_uohm);
+        ESP_LOGI(NODE_TAG, "pwr: INA228 searched at 0x40 to 0x4F");
     }
     xTaskCreate(pwr_task, "pwr", 4096, NULL, configMAX_PRIORITIES - 2, &s_task);
     const esp_timer_create_args_t ta = {
@@ -512,8 +536,16 @@ i2c_master_bus_handle_t node_pwr_bus(void)
 void node_pwr_set_shunt(uint16_t uohm)
 {
     if (psens_shunt_ok(uohm)) {
-        atomic_store(&s_shunt, uohm);
+        info_put(0xFFFFu, uohm);
         atomic_store(&s_shunt_req, uohm);
+    }
+}
+
+void node_pwr_set_range(uint8_t choice)
+{
+    if (rcnode_range_ok(choice)) {
+        info_put(0x30000u, (unsigned)choice << 16);
+        atomic_store(&s_range_req, (int)choice);
     }
 }
 
@@ -637,9 +669,13 @@ static void pwr_status(rcnode_status_t *s)
  */
 static void pwr_info(rcnode_info_t *i)
 {
+    const unsigned word = atomic_load(&s_shunt);
+    const uint16_t shunt = (uint16_t)(word & 0xFFFFu);
     i->i228_addr  = (uint8_t)atomic_load(&s_addr);
-    i->adcrange   = 1u;     /* every shunt runs at ADCRANGE 1 (node_pwr_sens.h) */
-    i->shunt_uohm = (uint16_t)atomic_load(&s_shunt);
+    /* The range from the shunt and the choice of one word: the pair
+     * never tears (node_pwr_sens.h). */
+    i->adcrange   = rcnode_adcrange_for((uint8_t)(word >> 16), shunt);
+    i->shunt_uohm = shunt;
 }
 
 /**
@@ -660,13 +696,16 @@ static void pwr_line(char *buf, size_t n)
     if (a != 0u) {
         snprintf(at, sizeof at, " at 0x%02X", a);
     }
+    const unsigned word = atomic_load(&s_shunt);
+    const unsigned shunt = word & 0xFFFFu;
     snprintf(buf, n, "%u win/s, n %u, %d.%02dV %s%d.%03dA, part %s%s, "
-             "%uuOhm, epoch %u",
+             "%uuOhm ADCRANGE %u, epoch %u",
              w - s_prev, atomic_load(&s_last_n), v / 500, (v % 500) / 5,
              i_ua < 0 ? "-" : "", (i_ma < 0 ? -i_ma : i_ma) / 1000,
              (i_ma < 0 ? -i_ma : i_ma) % 1000,
              atomic_load(&s_online) ? "online" : "not answering", at,
-             atomic_load(&s_shunt), (unsigned)s_acc.epoch);
+             shunt, (unsigned)rcnode_adcrange_for((uint8_t)(word >> 16), shunt),
+             (unsigned)s_acc.epoch);
     s_prev = w;
 }
 

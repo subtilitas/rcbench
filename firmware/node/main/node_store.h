@@ -2,8 +2,8 @@
  * @file node_store.h
  * @brief The node's own settings and their store: the name, the INA228's
  *        address setting, the shunt and the shunt both ends last agreed
- *        on, the language the last panel wrote, and the display node's
- *        SCREEN and LIGHT.  Pure C over a store
+ *        on, the INA228's range choice, the language the last panel
+ *        wrote, and the display node's SCREEN and LIGHT.  Pure C over a store
  *        of keyed values (NVS on the node, a fake in the host suite),
  *        under the host suite (test_node_store).
  *
@@ -11,13 +11,15 @@
  * "rcbench-pwr-XXXX" then), up to RCNODE_UNAME_MAX (16) characters that
  * rcnode_uname_ok() takes.  INA228 ADDRESS: RCNODE_I228_AUTO, else a fixed
  * address 0x40 to 0x4F.  SHUNT: RCNODE_SHUNT_DEF_UOHM (200µΩ), 50 to
- * 10,000µΩ.  AGREED: the shunt when none is stored.  LANG: English.
+ * 10,000µΩ.  AGREED: the shunt when none is stored.  RANGE:
+ * RCNODE_RANGE_AUTO, else FINE or COARSE (rcnode_adcrange_for()); a
+ * panel's RANGE write and the node's own SETUP change it.  LANG: English.
  * SCREEN: NST_SCREEN_VALUES.  LIGHT: NST_LIGHT_OFF.  A
  * stored value that is out of range, or a name the rule refuses, reads as
  * its default; a read that fails reads as nothing stored.
  *
  * Two writers.  The node's own SETUP (nst_setup_save()) changes the name,
- * the address and the shunt; a changed shunt keeps AGREED and starts the
+ * the address, the shunt and the range choice; a changed shunt keeps AGREED and starts the
  * change's clock, so a panel that links later sees a node-side change
  * (rcnode_shunt_sync()).  A panel's write over the link (nst_panel_op())
  * changes one value; its SHUNT sets the shunt and AGREED to the value
@@ -50,6 +52,7 @@ typedef enum {
     NST_K_SHUNT,     /**< the shunt, 2 bytes, µΩ */
     NST_K_AGREED,    /**< the agreed shunt, 2 bytes, µΩ */
     NST_K_LANG,      /**< RCNODE_LANG_*, 1 byte */
+    NST_K_RANGE,     /**< RCNODE_RANGE_*, 1 byte */
     NST_K_SCREEN,    /**< NST_SCREEN_*, 1 byte */
     NST_K_LIGHT,     /**< NST_LIGHT_*, 1 byte */
     NST_K_COUNT      /**< the number of keys */
@@ -89,8 +92,9 @@ typedef struct {
 #define NST_CH_I228  0x02u  /**< the address setting */
 #define NST_CH_SHUNT 0x04u  /**< the shunt in force */
 #define NST_CH_AGREE 0x08u  /**< the agreed shunt only */
-#define NST_CH_SCREEN 0x10u /**< SCREEN */
-#define NST_CH_LIGHT 0x20u  /**< LIGHT */
+#define NST_CH_RANGE 0x10u  /**< the range choice */
+#define NST_CH_SCREEN 0x20u /**< SCREEN */
+#define NST_CH_LIGHT 0x40u  /**< LIGHT */
 /** @} */
 
 /** @brief The values the node's SETUP edits. */
@@ -100,6 +104,7 @@ typedef struct {
     uint16_t shunt;                        /**< µΩ */
     uint8_t  screen;                       /**< NST_SCREEN_* */
     uint8_t  light;                        /**< NST_LIGHT_* */
+    uint8_t  range;                        /**< RCNODE_RANGE_*, AUTO without a shunt */
 } nst_vals_t;
 
 /** @brief The node's settings.  Members are private but for the tests. */
@@ -140,10 +145,10 @@ unsigned nst_setup_save(nst_t *s, const nst_io_t *io, const nst_vals_t *v,
                         uint32_t now_ms);
 
 /**
- * @brief A panel's write over the link: NAME, I228 or SHUNT.  SHUNT sets
+ * @brief A panel's write over the link: NAME, I228, RANGE or SHUNT.  SHUNT sets
  *        the shunt and the agreed shunt to its value and stops the change's
- *        clock.  Another operation, and I228 or SHUNT on a role without a
- *        shunt, change nothing.
+ *        clock.  Another operation, and I228, RANGE or SHUNT on a role
+ *        without a shunt, change nothing.
  * @param s  The settings.
  * @param io The store.
  * @param c  The write, decoded (rcnode_dec_ctl()).
@@ -185,7 +190,8 @@ bool nst_sends_config(const nst_t *s);
  * @param now_ms The node's ms clock.
  * @param out    Receives them.  shunt_age_s is the time since the node's
  *               own change, whole seconds, up to 65,534; RCNODE_AGE_NONE
- *               without one.
+ *               without one.  The power role sets RCNODE_CF_RANGE and its
+ *               range choice in the flags.
  */
 void nst_config(nst_t *s, uint32_t now_ms, rcnode_config_t *out);
 

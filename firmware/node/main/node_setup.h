@@ -16,8 +16,9 @@
  * and SAVE (decision D7).  Page 1: NAME (the name keyboard), I2C SCAN (the
  * bus's answering addresses, node_scan.h), INA228 ADDRESS (AUTO or a
  * fixed address picked from the scan's INA228s), SHUNT (the keypad, 50 to
- * 10,000µΩ).  Page 2: SCREEN (VALUES or GRAPH) and LIGHT (OFF, POWER or
- * TEMPERATURE), each a choice list of its values.  The rows of both pages
+ * 10,000µΩ).  Page 2: SCREEN (VALUES or GRAPH), LIGHT (OFF, POWER or
+ * TEMPERATURE) and INA228 RANGE (AUTO, FINE or COARSE, the panel's NODE
+ * RANGE), each a choice list of its values.  The rows of both pages
  * edit one copy; SAVE on either page hands it to the caller
  * (NS_ACT_SAVE), BACK on either drops it (NS_ACT_LEAVE).  Both go to the
  * meter.  NS_IDLE_MS (60s) without a tap in SETUP is BACK; so is a link
@@ -63,14 +64,15 @@ typedef enum {
     NS_SCAN,        /**< I2C SCAN's result */
     NS_ADDR,        /**< INA228 ADDRESS's choice */
     NS_SHUNT,       /**< SHUNT's keypad */
-    NS_LIST2,       /**< SETUP's page 2: SCREEN, LIGHT */
-    NS_PICK,        /**< SCREEN's or LIGHT's choice list */
+    NS_LIST2,       /**< SETUP's page 2: SCREEN, LIGHT, INA228 RANGE */
+    NS_PICK,        /**< a page 2 row's choice list */
 } ns_mode_t;
 
 /** @brief The rows of page 2, ns_t's pick. @{ */
 #define NS_P2_SCREEN 0  /**< SCREEN */
 #define NS_P2_LIGHT  1  /**< LIGHT */
-#define NS_P2_ROWS   2  /**< the count */
+#define NS_P2_RANGE  2  /**< INA228 RANGE: RCNODE_RANGE_*, the panel's NODE RANGE */
+#define NS_P2_ROWS   3  /**< the count */
 /** @} */
 /** @brief The most values a choice list holds. */
 #define NS_OPTS 3
@@ -274,6 +276,9 @@ typedef enum {
     NS_TX_POWER,     /**< "POWER": LIGHT follows the power */
     NS_TX_TEMP,      /**< "TEMPERATURE": LIGHT follows the temperature */
     NS_TX_LEGEND_TMP,/**< "TMP1075" beside its colour */
+    NS_TX_INA_RANGE, /**< "INA228 RANGE" */
+    NS_TX_FINE,      /**< "FINE": ADCRANGE 1 */
+    NS_TX_COARSE,    /**< "COARSE": ADCRANGE 0 from 82uΩ */
     NS_TX_COUNT
 } ns_text_t;
 
@@ -288,9 +293,10 @@ const char *ns_text(uint8_t lang, int t);
 /**
  * @brief A row's value as SETUP's list shows it: the name or NONE, the
  *        scan's count or TAP TO SCAN, AUTO or the address, the shunt; on
- *        page 2 SCREEN's and LIGHT's values.
+ *        page 2 SCREEN's, LIGHT's and INA228 RANGE's values.
  * @param s   The state.
- * @param row 0 to 3 for page 1; NS_ROW_SCREEN, NS_ROW_LIGHT for page 2.
+ * @param row 0 to 3 for page 1; NS_ROW_SCREEN, NS_ROW_LIGHT, NS_ROW_RANGE
+ *            for page 2.
  * @param buf Receives the text.
  * @param n   Its size.
  */
@@ -299,10 +305,12 @@ void ns_row_value(const ns_t *s, int row, char *buf, size_t n);
 /** @brief ns_row_value()'s rows of page 2. @{ */
 #define NS_ROW_SCREEN 4  /**< SCREEN */
 #define NS_ROW_LIGHT  5  /**< LIGHT */
+#define NS_ROW_RANGE  6  /**< INA228 RANGE */
 /** @} */
 
 /**
- * @brief The values the choice list offers: 2 for SCREEN, 3 for LIGHT.
+ * @brief The values the choice list offers: 2 for SCREEN, 3 for LIGHT and
+ *        for INA228 RANGE.
  * @param s The state.
  * @return The count; 0 for NULL.
  */
@@ -310,7 +318,7 @@ int ns_opts(const ns_t *s);
 
 /**
  * @brief A choice list's value's label, the stored value's order
- *        (NST_SCREEN_*, NST_LIGHT_*).
+ *        (NST_SCREEN_*, NST_LIGHT_*, RCNODE_RANGE_*).
  * @param s The state.  @param i 0 to ns_opts() - 1.
  * @return The label; "" out of range.
  */
@@ -319,7 +327,7 @@ const char *ns_opt_label(const ns_t *s, int i);
 /**
  * @brief The value in force of the choice list's row.
  * @param s The state.
- * @return NST_SCREEN_* or NST_LIGHT_*; 0 for NULL.
+ * @return NST_SCREEN_*, NST_LIGHT_* or RCNODE_RANGE_*; 0 for NULL.
  */
 int ns_opt_now(const ns_t *s);
 

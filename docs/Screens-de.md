@@ -1507,7 +1507,7 @@ Zeile leer außer in diesen:
 
 | Zelle | Zeile | Bedeutung |
 | --- | --- | --- |
-| `STOP` | die letzte des Laufs | ein STOP des Bedieners beendete den Lauf |
+| `STOP` | die letzte des Laufs | ein STOP des Bedieners beendete den Lauf: der STOP des Panels oder der STOP-Taster am Prüfstand mit SETUP > PANEL > Hardware-STOP auf EIN |
 | `ERROR <Stelle>` | die letzte des Laufs | ein Fehler schaltete die Ausgänge ab; die Stelle nennt ihn |
 | `SAFE` | die letzte des Laufs | ein MOTOR- oder SERVO-Lauf endete mit dem Wechsel auf SAFE |
 | `OFF` | die letzte des Laufs | ein Netzteillauf endete mit dem abgeschalteten Ausgang |
@@ -1529,7 +1529,7 @@ Die Stellen:
 | `PROG` | ein Sitzungsfehler eines Programmers |
 | `DIAL` | das M5Stack Dial bei ARMED verloren |
 | `NODE` | die Messwerte des Leistungsknotens verloren |
-| `LINK` | der IOmcu lehnte den Wechsel auf ARMED ab, verstummte oder erschien unter einem scharfen Prüfstand |
+| `LINK` | der IOmcu lehnte den Wechsel auf ARMED oder das ARM eines scharfen Prüfstands ab, verstummte oder erschien unter einem scharfen Prüfstand; mit SETUP > PANEL > Hardware-STOP auf AUS auch der STOP-Taster am Prüfstand |
 | `RENDER` | die Zeichenschleife des Panels stand 1000ms still, während ein Ausgang an war |
 
 - Die letzte Zeile des Laufs ist eine eigene Zeile: ihre Zeit, das
@@ -1540,6 +1540,20 @@ Die Stellen:
   der Lauf mit abgeschalteten Ausgängen endet. Ein Fehler, der die Ausgänge
   an ließ, etwa bei einem Programmierport, der das Netzteil hält, ist das
   Endwort des Wechsels auf SAFE oder OFF, der ihm folgt.
+- Der STOP-Taster am Prüfstand und ein unterbrochenes Heartbeat-Kabel
+  öffnen beide die Heartbeat-Leitung, und das Panel kann sie nicht
+  unterscheiden ([STOP-Taster am
+  Prüfstand](Safety-de.md#stop-taster-am-prüfstand)). Mit SETUP > PANEL >
+  Hardware-STOP auf EIN folgt auf ein abgelehntes ARM ein Lesen von STATUS,
+  nachdem alle Ausgänge aus sind: FEHLER 10 ohne FEHLER 01 beendet den Lauf
+  mit `STOP`, wie das Band für beide HWSTOP zeigt. FEHLER 10 zusammen mit
+  FEHLER 01, eine Antwort ohne FEHLER 10 oder keine Antwort beendet ihn mit
+  `ERROR LINK`: Ein IOmcu, der zusätzlich 200ms keine Anfrage hörte, hat
+  einen Verbindungsfehler, den der Taster nicht erklärt. Mit AUS beenden
+  beide den Lauf mit `ERROR LINK`, wie das Band FEHLER 10 zeigt. Nur das
+  Wort unterscheidet sich: Alle Ausgänge gehen in beiden Fällen in
+  derselben Reihenfolge aus (`shared/bench/far_stop.c`, auf dem Host
+  getestet in `test_far_stop`).
 - Ein Lauf, von dem keine Zeile die Warteschlange erreichte, hat keine Datei
   und keine Endzeile.
 - Ein Lauf, der bei voller Warteschlange endet, verliert seine Endzeile mit

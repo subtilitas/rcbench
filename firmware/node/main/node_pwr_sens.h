@@ -37,14 +37,32 @@
  *
  * The shunt.  A setting of the node in µΩ, RCNODE_SHUNT_MIN_UOHM (50) to
  * RCNODE_SHUNT_MAX_UOHM (10,000), RCNODE_SHUNT_DEF_UOHM (200, the MATEK's)
- * by default.  The range is always ADCRANGE 1 (±40.96mV): the full scale
- * is 40.96mV over the shunt, PSENS_FS_NV / shunt in mA, 204,800mA on
- * 200µΩ, 81,920mA on 500µΩ, 40,960mA on 1000µΩ.  SHUNT_CAL is 4096 for
- * every shunt (ina228.h), so CURRENT is the shunt voltage's code and the
- * shunt scales the conversion alone: 78.125nV over the shunt a step of
- * CURRENT, 3.2 times that times VBUS's step for POWER.  A change sets the
- * part up again at its address: the set-up clears CHARGE and ENERGY and
- * the accumulators' epoch counts it.  node_store.h keeps the setting
+ * by default.  The range choice (RANGE, node_store.h) is AUTO by default:
+ * FINE runs ADCRANGE 1 on every shunt, COARSE ADCRANGE 0 from 82µΩ
+ * (rcnode_adcrange_for()).  At AUTO the range follows the shunt
+ * (rcnode_adcrange()): ADCRANGE 1
+ * (±40.96mV, 78.125nV a step) while its full scale over the shunt reaches
+ * RCNODE_FS_WANT_MA (500A), that is 50 to 81µΩ; ADCRANGE 0 (±163.84mV,
+ * 312.5nV a step) for 82 to 10,000µΩ.  psens_max_ma() is the full scale at
+ * AUTO's range, psens_full_ma() at the choice's, in mA:
+ *
+ * | Shunt    | ADCRANGE | Full scale | CURRENT step |
+ * |----------|----------|------------|--------------|
+ * | 50µΩ     | 1        | 819.2A     | 1.5625mA     |
+ * | 81µΩ     | 1        | 505.6A     | 0.9645mA     |
+ * | 82µΩ     | 0        | 1,998.0A   | 3.8110mA     |
+ * | 125µΩ    | 0        | 1,310.7A   | 2.5mA        |
+ * | 200µΩ    | 0        | 819.2A     | 1.5625mA     |
+ * | 500µΩ    | 0        | 327.68A    | 0.625mA      |
+ * | 10,000µΩ | 0        | 16.384A    | 0.03125mA    |
+ *
+ * SHUNT_CAL is 4096 for every shunt (ina228.h), so CURRENT is the shunt
+ * voltage's code and the shunt and the range scale the conversion: 78.125nV
+ * (ADCRANGE 1) or 312.5nV (ADCRANGE 0) over the shunt a step of CURRENT,
+ * 3.2 times that times VBUS's step for POWER.  INFO names the range, so the
+ * panel converts CHARGE and ENERGY with the same calibration.  A change
+ * sets the part up again at its address: the set-up clears CHARGE and
+ * ENERGY and the accumulators' epoch counts it.  node_store.h keeps the setting
  * through restarts; a stored value out of range reads as the default.
  *
  * SPDX-License-Identifier: MIT
@@ -62,16 +80,14 @@
 extern "C" {
 #endif
 
-/** @brief ADCRANGE 1's full scale across the shunt, nV (Table 7-9). */
-#define PSENS_FS_NV 40960000u
-
 /** @brief The INA228, its search and its shunt.  Members are private but
  *         for the tests. */
 typedef struct {
     sense_bus_t  *bus;        /**< the sensor bus */
     ina228_t      ina;        /**< the driver, set up at addr while bound */
-    ina228_cal_t  cal;        /**< the shunt's calibration, ADCRANGE 1 */
+    ina228_cal_t  cal;        /**< the shunt's calibration at its range */
     uint16_t      shunt_uohm; /**< the shunt in force, µΩ */
+    uint8_t       range;      /**< the range choice, RCNODE_RANGE_* */
     uint8_t       addr;       /**< the address of the last find, 0 none */
     uint8_t       next;       /**< the search's next address, 0 none runs */
     uint8_t       fixed;      /**< the only address asked, 0 AUTO */
@@ -91,12 +107,30 @@ typedef struct {
 bool psens_shunt_ok(uint32_t uohm);
 
 /**
- * @brief The full scale a shunt gives at ADCRANGE 1, mA: PSENS_FS_NV over
- *        the shunt, rounded down, so ina228_calibrate() keeps ADCRANGE 1.
+ * @brief The full scale a shunt gives at the range rcnode_adcrange()
+ *        picks, mA: that range's full scale over the shunt, rounded down,
+ *        so ina228_calibrate() picks the same range.
  * @param uohm The shunt, µΩ; 0 gives 0.
  * @return The full scale, mA.
  */
 uint32_t psens_max_ma(uint16_t uohm);
+
+/**
+ * @brief The full scale in force, mA: the shunt's at the range its range
+ *        choice gives (rcnode_adcrange_for()).
+ * @param s The sensor.
+ * @return The full scale, mA.
+ */
+uint32_t psens_full_ma(const psens_t *s);
+
+/**
+ * @brief A new range choice: the calibration, and the bound part set up
+ *        again at the next step when the ADCRANGE changes.
+ * @param s      The sensor.
+ * @param choice RCNODE_RANGE_*.
+ * @return false for a choice rcnode_range_ok() refuses: nothing changes.
+ */
+bool psens_set_range(psens_t *s, uint8_t choice);
 
 /**
  * @brief Set up: nothing bound, a search due at the first step.
