@@ -1586,8 +1586,10 @@ The graph screen (SETUP page 2, SCREEN GRAPH; `node_gview.c`,
 `test_node_gview`: the cards' formats at their limits, Wh and Ah without a
 space, every text in its box, a render that draws nothing twice and a
 change that draws its own part; `test_node_setup`: page 2's rows, choice
-lists, SAVE, BACK and the 60s end; `test_node_store`: SCREEN and LIGHT,
-their defaults and out-of-range bytes; 5 screenshots per language). Its
+lists, SAVE, BACK and the 60s end, INA228 RANGE's AUTO, FINE and COARSE;
+`test_node_store`: SCREEN and LIGHT, their defaults and out-of-range
+bytes, INA228 RANGE saved under the panel's `range` key, refused out of
+range and kept AUTO without a shunt; 6 screenshots per language). Its
 model (`node_graph.c`, `test_node_graph`): the F5B replay with its PEAK of 195.7A at 0.402s
 in the column of the highest fill and -24.9A at the cut on the axis; the
 ring at 249 to 600 windows; gaps for a window without a sample or a
@@ -2795,7 +2797,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1250 committed screenshots to the current render, 625 in English and the same 625 in German, and `render_ui.py --fit` fails on a string that
+1252 committed screenshots to the current render, 626 in English and the same 626 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.

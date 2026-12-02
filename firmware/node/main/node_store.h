@@ -19,7 +19,7 @@
  * its default; a read that fails reads as nothing stored.
  *
  * Two writers.  The node's own SETUP (nst_setup_save()) changes the name,
- * the address and the shunt; a changed shunt keeps AGREED and starts the
+ * the address, the shunt and the range choice; a changed shunt keeps AGREED and starts the
  * change's clock, so a panel that links later sees a node-side change
  * (rcnode_shunt_sync()).  A panel's write over the link (nst_panel_op())
  * changes one value; its SHUNT sets the shunt and AGREED to the value
@@ -104,6 +104,7 @@ typedef struct {
     uint16_t shunt;                        /**< µΩ */
     uint8_t  screen;                       /**< NST_SCREEN_* */
     uint8_t  light;                        /**< NST_LIGHT_* */
+    uint8_t  range;                        /**< RCNODE_RANGE_*, AUTO without a shunt */
 } nst_vals_t;
 
 /** @brief The node's settings.  Members are private but for the tests. */
@@ -111,7 +112,6 @@ typedef struct {
     nst_vals_t v;          /**< the values in force */
     uint16_t   agreed;     /**< the shunt both ends last agreed on, µΩ */
     uint8_t    lang;       /**< RCNODE_LANG_* the last panel wrote */
-    uint8_t    range;      /**< RCNODE_RANGE_*, AUTO without a shunt */
     bool       power;      /**< the role keeps a shunt and an address */
     bool       aged;       /**< the node's own SETUP changed the shunt since
                                 the start, and no SHUNT write came after */

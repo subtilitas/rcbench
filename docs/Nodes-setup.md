@@ -66,7 +66,8 @@ pages edit the same copy.
 
 **SAVE.** Each value that changed is stored in NVS. A new shunt sets the
 part up again with it; a new address setting ends the binding and starts
-the search on it; a new name goes into the advertising. The highest and
+the search on it; a new range choice sets the part up again at its
+ADCRANGE; a new name goes into the advertising. The highest and
 lowest restart. A changed shunt starts the clock of the node's own change,
 which the panel reads when it links (below).
 
@@ -127,19 +128,22 @@ The keypad types up to 5 digits. OK takes 50 to 10,000µΩ, the range of
 NODE SHUNT on the panel; another value is refused, and `50-10000uΩ` turns
 orange. CANCEL keeps the shunt before.
 
-### SCREEN and LIGHT
+### SCREEN, LIGHT and INA228 RANGE
 
 ![SETUP's page 2](img/node-setup-page2.png)
 
-Page 2 holds the display node's own two settings (decisions D7, D14). No
-panel reads or writes them; they are stored in NVS under `screen` and
-`light` in namespace `node`. A stored value out of range reads as the
-default.
+Page 2 holds three rows. SCREEN and LIGHT are the display node's own
+settings (decisions D7, D14): no panel reads or writes them, and they are
+stored in NVS under `screen` and `light` in namespace `node`. INA228 RANGE
+is the panel's NODE RANGE ([The INA228 range](#the-ina228-range)): the
+same value under the key `range`, which a panel's RANGE write changes too.
+A stored value out of range reads as the default.
 
 | Row | Values | Default |
 | --- | --- | --- |
 | SCREEN | `VALUES`: the values screen (below); `GRAPH`: the graph screen | `VALUES` |
 | LIGHT | `OFF`, `POWER`, `TEMPERATURE`: what the LED strip on IO44 follows | `OFF` |
+| INA228 RANGE | `AUTO`, `FINE` (ADCRANGE 1), `COARSE` (ADCRANGE 0 from 82µΩ) | `AUTO` |
 
 A tap on a row opens its choice list; the value in force has the blue face.
 A tap on a value takes it and shows page 2 again; BACK keeps the value in
@@ -149,6 +153,8 @@ force.
 
 LIGHT is stored and has no effect: the firmware has no strip driver, and
 IO44 stays undriven in every value.
+
+![INA228 RANGE's choice list](img/node-setup-range.png)
 
 ## The meter
 
@@ -380,7 +386,8 @@ NODE RANGE on the panel's POWER NODE entry picks the INA228's ADCRANGE.
 The node keeps it (NVS namespace `node`, key `range`) through restarts; a
 stored value other than 0, 1 or 2 reads as AUTO. The panel shows the
 node's choice from CONFIG and writes RANGE at each step while SAFE. The
-node's own SETUP does not show it.
+node's own SETUP shows it as INA228 RANGE on page 2; a SAVE there stores
+it under the same key, and the next CONFIG carries it to the panel.
 
 | Choice | ADCRANGE | Use |
 | --- | --- | --- |

@@ -79,6 +79,7 @@ SCENES = {
     "setup-shunt": "SHUNT's keypad with a value refused",
     "setup-page2": "SETUP's page 2 with SCREEN GRAPH picked",
     "setup-light": "LIGHT's choice list with OFF in force",
+    "setup-range": "INA228 RANGE's choice list with AUTO in force",
     "graph-idle": "the graph screen at rest before the F5B run",
     "graph-run": "the graph screen 0.6s into the F5B run",
     "graph-peak": "the graph screen 1.5s into the F5B run",

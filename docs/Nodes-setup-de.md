@@ -70,7 +70,8 @@ Bauteil oder den Speicher. Beide Seiten ändern dieselbe Kopie.
 
 **SPEICHERN.** Jeder geänderte Wert geht ins NVS. Ein neuer Shunt stellt
 das Bauteil neu ein; eine neue Adresseinstellung beendet die Bindung und
-startet die Suche damit; ein neuer Name geht in die Werbung (Advertising).
+startet die Suche damit; eine neue Bereichswahl stellt das Bauteil auf
+ihren ADCRANGE neu ein; ein neuer Name geht in die Werbung (Advertising).
 Höchst- und Tiefstwerte beginnen neu. Ein geänderter Shunt startet die Uhr
 der eigenen Änderung des Knotens, die das Panel beim Verbinden liest
 (unten).
@@ -136,19 +137,23 @@ Das Ziffernfeld nimmt bis zu 5 Ziffern. OK nimmt 50 bis 10.000µΩ, den
 Bereich von KNOTEN-SHUNT am Panel; ein anderer Wert wird abgelehnt, und
 `50-10000uΩ` wird orange. ABBRUCH behält den alten Shunt.
 
-### ANZEIGE und LICHT
+### ANZEIGE, LICHT und INA228-MESSBEREICH
 
 ![Seite 2 des SETUP](img/de/node-setup-page2.png)
 
-Seite 2 hält die beiden eigenen Einstellungen des Anzeigeknotens
-(Entscheidungen D7, D14). Kein Panel liest oder schreibt sie; sie liegen im
-NVS unter `screen` und `light` im Namensraum `node`. Ein gespeicherter Wert
-außerhalb des Bereichs liest sich als Vorgabe.
+Seite 2 hält drei Zeilen. ANZEIGE und LICHT sind eigene Einstellungen des
+Anzeigeknotens (Entscheidungen D7, D14): Kein Panel liest oder schreibt
+sie, und sie liegen im NVS unter `screen` und `light` im Namensraum
+`node`. INA228-MESSBEREICH ist MESSBEREICH AM KNOTEN des Panels
+([Der INA228-Bereich](#der-ina228-bereich)): derselbe Wert unter dem
+Schlüssel `range`, den auch ein RANGE-Schreiben des Panels ändert. Ein
+gespeicherter Wert außerhalb des Bereichs liest sich als Vorgabe.
 
 | Zeile | Werte | Vorgabe |
 | --- | --- | --- |
 | ANZEIGE | `WERTE`: der Wertebildschirm (unten); `GRAFIK`: der Graphbildschirm | `WERTE` |
 | LICHT | `AUS`, `LEISTUNG`, `TEMPERATUR`: was der LED-Streifen an IO44 zeigt | `AUS` |
+| INA228-MESSBEREICH | `AUTO`, `FINE` (ADCRANGE 1), `COARSE` (ADCRANGE 0 ab 82µΩ) | `AUTO` |
 
 Tippen auf eine Zeile öffnet ihre Auswahlliste; der geltende Wert hat die
 blaue Fläche. Tippen auf einen Wert übernimmt ihn und zeigt wieder Seite 2;
@@ -158,6 +163,8 @@ ZURÜCK behält den geltenden Wert.
 
 LICHT wird gespeichert und wirkt nicht: Die Firmware hat keinen Treiber für
 den Streifen, und IO44 bleibt in jedem Wert ungetrieben.
+
+![Die Auswahlliste von INA228-MESSBEREICH](img/de/node-setup-range.png)
 
 ## Das Messbild
 
@@ -410,7 +417,8 @@ ADCRANGE des INA228. Der Knoten behält ihn (NVS-Namespace `node`,
 Schlüssel `range`) über Neustarts; ein gespeicherter Wert außer 0, 1 und 2
 gilt als AUTO. Das Panel zeigt die Wahl des Knotens aus CONFIG und
 schreibt RANGE bei jedem Schritt bei SAFE. Das SETUP des Knotens zeigt sie
-nicht.
+als INA228-MESSBEREICH auf Seite 2; SPEICHERN dort speichert sie unter
+demselben Schlüssel, und das nächste CONFIG bringt sie zum Panel.
 
 | Wahl | ADCRANGE | Zweck |
 | --- | --- | --- |

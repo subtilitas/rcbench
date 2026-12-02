@@ -130,7 +130,7 @@ void node_set_start(bool power)
              "agreed %uuOhm, range %u", s_st.v.name,
              s_st.v.i228 == RCNODE_I228_AUTO ? "AUTO" : "at",
              (unsigned)s_st.v.i228, (unsigned)s_st.v.shunt,
-             (unsigned)s_st.agreed, (unsigned)s_st.range);
+             (unsigned)s_st.agreed, (unsigned)s_st.v.range);
 }
 
 /** @brief Take the mutex; before node_set_start() there is none. */
@@ -259,7 +259,7 @@ void node_set_link_end(void)
 uint8_t node_set_range(void)
 {
     lock();
-    const uint8_t r = s_st.range;
+    const uint8_t r = s_st.v.range;
     unlock();
     return r;
 }

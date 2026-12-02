@@ -94,6 +94,9 @@ static const char *const k_text[NS_TX_COUNT][2] = {
     { "OFF",                "AUS" },
     { "POWER",              "LEISTUNG" },
     { "TEMPERATURE",        "TEMPERATUR" },
+    { "INA228 RANGE",       "INA228-MESSBEREICH" },
+    { "FINE",               "FINE" },
+    { "COARSE",             "COARSE" },
 };
 
 const char *ns_text(uint8_t lang, int t)
@@ -278,8 +281,11 @@ int ns_opts(const ns_t *s)
     if (s == NULL) {
         return 0;
     }
-    return s->pick == NS_P2_LIGHT ? (int)NST_LIGHT_N : (int)NST_SCREEN_N;
+    return s->pick == NS_P2_SCREEN ? (int)NST_SCREEN_N : NS_OPTS;
 }
+
+/** @brief INA228 RANGE's labels, RCNODE_RANGE_*'s order. */
+static const int k_range[NS_OPTS] = { NS_TX_AUTO, NS_TX_FINE, NS_TX_COARSE };
 
 const char *ns_opt_label(const ns_t *s, int i)
 {
@@ -289,7 +295,9 @@ const char *ns_opt_label(const ns_t *s, int i)
     if (s == NULL || i < 0 || i >= ns_opts(s)) {
         return "";
     }
-    return ns_text(s->lang, s->pick == NS_P2_LIGHT ? k_light[i] : k_screen[i]);
+    return ns_text(s->lang, s->pick == NS_P2_LIGHT   ? k_light[i]
+                            : s->pick == NS_P2_RANGE ? k_range[i]
+                                                     : k_screen[i]);
 }
 
 int ns_opt_now(const ns_t *s)
@@ -297,7 +305,9 @@ int ns_opt_now(const ns_t *s)
     if (s == NULL) {
         return 0;
     }
-    return s->pick == NS_P2_LIGHT ? s->edit.light : s->edit.screen;
+    return s->pick == NS_P2_LIGHT   ? s->edit.light
+           : s->pick == NS_P2_RANGE ? s->edit.range
+                                    : s->edit.screen;
 }
 
 /**
@@ -461,6 +471,10 @@ void ns_row_value(const ns_t *s, int row, char *buf, size_t n)
                                          : s->edit.light == NST_LIGHT_TEMP
                                          ? NS_TX_TEMP : NS_TX_OFF));
         break;
+    case NS_ROW_RANGE:
+        (void)snprintf(buf, n, "%s", ns_text(s->lang, rcnode_range_ok(s->edit.range)
+                                         ? k_range[s->edit.range] : NS_TX_AUTO));
+        break;
     default:
         break;
     }
@@ -622,6 +636,8 @@ static void pick_tap(ns_t *s, int t)
         const uint8_t v = (uint8_t)(t - NS_T_OPT0);
         if (s->pick == NS_P2_LIGHT) {
             s->edit.light = v;
+        } else if (s->pick == NS_P2_RANGE) {
+            s->edit.range = v;
         } else {
             s->edit.screen = v;
         }

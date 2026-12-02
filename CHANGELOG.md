@@ -24,6 +24,10 @@ history is in git.
   8 temperature tiles (`--`); the run's Wh and Ah. 10 frames a second;
   the 2s hold resets the run. LIGHT is stored and has no effect yet
   ([The display node's screen](docs/Nodes-setup.md#the-graph-screen)).
+- The display node's SETUP page 2 has INA228 RANGE (AUTO, FINE or
+  COARSE): the panel's NODE RANGE, stored under the same key `range`;
+  SAVE sets the INA228 up at the new ADCRANGE and the next CONFIG reports
+  it to the panel.
 
 - LOGS' plot has the keys `-`, `+`, FIT and A|B between `<`, `>` and
   MORE. `+` halves and `-` doubles the window around the cursor, down to
