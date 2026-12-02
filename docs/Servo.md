@@ -2455,7 +2455,10 @@ LIMIT RUN's and RUDDER AUTO's) ends with the SERVO LABEL block:
   Pro's file, `supvan-t50m-pro.prn`, compiled in and read at start by the
   same reader as any other printer file. Further files go on the card in
   `BENCH/PRINTER/CONF`; SETUP > WIRELESS > PRINTER's Driver row names the
-  file in use ([Label printer files](Printers.md)).
+  file in use ([Label printer files](Printers.md)). The release's printer
+  bundle also holds `orgsta-s001.prn` for the ORGSTA S001, whose 12mm
+  labels end with `LABEL TOO SMALL`
+  ([Printers with a file](Printers.md#printers-with-a-file)).
 - PRINT's value follows the job from the tap: `CONNECTING`, `READING
   ROLL`, `BUILDING LABEL`, `SENDING 3/5`, `PRINTING`, `CHECKING COUNT`,
   then `PRINTED, 293 LEFT` or the error's text, which also goes to the

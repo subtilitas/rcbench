@@ -17,6 +17,7 @@ import printer_files as pf
 
 REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 T50M = REPO / "protocols" / "printers" / "supvan-t50m-pro.prn"
+S001 = REPO / "protocols" / "printers" / "orgsta-s001.prn"
 FIXTURES = REPO / "test" / "host" / "fixtures" / "printers"
 
 
@@ -118,6 +119,37 @@ def test_each_change_gives_its_code(old, new, code):
     text = T50M.read_text()
     assert old in text
     _, got, line = _parse(text.replace(old, new, 1))
+    assert got == code
+    assert line > 0
+
+
+def test_the_s001_file_reads_its_refused_write_and_sent_ends():
+    """The S001 file: SILENT on a refused write, SENT after its data."""
+    spec, code, line = pf.parse(S001.read_bytes(), S001.name)
+    assert (code, line) == (0, 0)
+    assert spec.refused == 7
+    assert spec.frag == 180
+    assert [spec.step[k]["else"] for k in spec.print[-2:]] == [17, 17]
+    assert " r7 " in pf.dump_line(S001)
+    t50m, _, _ = pf.parse(T50M.read_bytes(), T50M.name)
+    assert t50m.refused == 0
+
+
+@pytest.mark.parametrize("old,new,code", [
+    ("  else BUSY\n", "  else SENT\n", 15),
+    ("  tries 2\n  else SILENT\n", "  tries 2\n  else SENT\n", 15),
+    ("error paper_out NO_LABEL", "error paper_out SENT", 7),
+    ("write refused SILENT", "write refused SENT", 7),
+    ("write refused SILENT", "write refused WRITE", 7),
+    ("write refused SILENT", "write refused SILENT x", 7),
+    ("write refused SILENT", "write refused SILENT\nwrite refused COVER", 8),
+    ("write refused SILENT", "write refusal SILENT", 6),
+])
+def test_each_s001_change_gives_its_code(old, new, code):
+    """`else SENT` and `write refused` hold to their places and codes."""
+    text = S001.read_text()
+    assert old in text
+    _, got, line = _parse(text.replace(old, new, 1), S001.name)
     assert got == code
     assert line > 0
 

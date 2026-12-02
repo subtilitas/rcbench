@@ -15,6 +15,37 @@ Pro, built in. Further files go on the SD (Secure Digital) card. Without a
 card only the built-in file exists: the panel keeps no printer file in its
 flash.
 
+## Printers with a file
+
+| Printer | File | Where it comes from | Labels |
+| --- | --- | --- | --- |
+| Supvan T50M Pro | `supvan-t50m-pro.prn` | built in; also in the release's bundle | 15 to 48mm wide, 20 to 100mm long; the printer reports the roll; PRINTED when its labels-left count drops by 1 |
+| ORGSTA S001 | `orgsta-s001.prn` | the release's bundle (PRINTER FILES) or the card | 12mm wide: every label ends with `LABEL TOO SMALL` |
+
+The ORGSTA S001 has a 96-dot head: 12mm at 8 dots/mm. The servo label
+needs a roll of at least 15mm. Its QR (Quick Response) code of version 1
+at the least module of 4 dots is 100 dots wide with its quiet zone. On the
+S001, PRINT and Test label read the printer's status, then end with
+`LABEL TOO SMALL`; nothing is sent to the head. Read printer asks for the
+status; paper out ends it with `NO LABEL`.
+
+The file's print job, run once a layout for 12mm exists:
+
+1. Status (0x10) until busy is clear, 5s; paper out ends with `NO LABEL`.
+2. Speed 3, density 9, a lead of 8 dots.
+3. The raster: 12B lines, in chunks of at most 288B, each frame written in
+   pieces of at most 180B.
+4. The gap search over 408 dots.
+5. Status every 100ms: busy set within 3s, then clear within 15s, is
+   PRINTED. Without both, the job ends SENT: no proof either way.
+
+The S001 reports no open cover. With the cover open its status stops and
+it refuses the next write (ATT, attribute protocol, error 0x0E); the file
+maps both to `PRINTER NOT ANSWERING`. Not known for the S001: the ranges
+of speed and density, the compressed raster type 0x07, more than one
+label a job, and the length and gap of its labels (the file offers one
+roll of 12 x 30mm with no gap).
+
 ## Where a file goes
 
 | Place | What it holds |
@@ -188,7 +219,7 @@ whole.
 | E12 | a range that cannot lie inside its frame | E28 | over 8 answers, 24 fields, 12 errors or 24 steps |
 | E13 | a field past its answer's min | E29 | a name with a character outside its set |
 | E14 | an unknown template, field or variable | E30 | a table over its capacity |
-| E15 | a job's step unknown, twice, or the data step misplaced | E31 | a 17th file or later: not read |
+| E15 | a job's step unknown, twice, the data step misplaced, or `else SENT` before it | E31 | a 17th file or later: not read |
 | E16 | no `end`, or a line after it | E32 | the file could not be read whole |
 
 E01 to E30 are the reader's ([protocols/printers/README.md](../protocols/printers/README.md),
@@ -208,3 +239,7 @@ frame, or a job over 120s.
   service (`match svc`) is not put first.
 - A scan's list names the files of the last read. RESCAN FILES during a
   scan is refused.
+- A PRINT that ends SENT (no proof) reads PRINTED on the card, as one with
+  proof does.
+- A label under 15mm wide is refused (`LABEL TOO SMALL`): the ORGSTA S001
+  prints no label from the panel.

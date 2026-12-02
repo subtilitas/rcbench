@@ -10,11 +10,12 @@ up as a symbol or used as a path. CI reads every file here with
 | File | Printer | Version | Licence | Sources |
 |---|---|---|---|---|
 | `supvan-t50m-pro.prn` | Supvan T50M Pro | 1 | MIT | [heeen/supvan-cups](https://github.com/heeen/supvan-cups) (MIT); the station's capture H0 (`test/host/fixtures/supvan/README.md`) |
+| `orgsta-s001.prn` | ORGSTA S001 | 1 | MIT | the station's decode of 2026-12-02, section [ORGSTA S001](#orgsta-s001) below |
 
 A file of record carries `licence MIT`, the line
 `# SPDX-License-Identifier: MIT`, at least one `source`, and its id as its
-name. Supvan and Katasymbol are names of their owners, used only to say
-which printer a file describes.
+name. Supvan, Katasymbol and ORGSTA are names of their owners, used only
+to say which printer a file describes.
 
 ## Lines
 
@@ -63,6 +64,7 @@ which printer a file describes.
 | `chunk size`, `pad`, `max`, `frame` | 1 to 1,024B; byte or `no`; 1 to 255; template with `{data}` once | all four, or `rows` |
 | `rows` | template with `{data}` once | one frame a head line |
 | `write cmd`, `write data` | `req`/`nr`; `req`/`nr` frag gap | frag 16 to 244B and at most `mtu_min` - 3 (E18); gap 0 to 500ms after each write's answer |
+| `write refused` | a code | the end of a write the link refuses; `WRITE REFUSED` (`PRN_WRITE`) when absent |
 | `table speed` | `mean_page`/`stream_len`, up to 12 `above:value`, `else` value | `{speed}`; `above` strictly falling (E19) |
 | `tmpl` | name, up to 40 tokens; the 120B line holds at most 37 | up to 16 |
 | `rx join` | `magic_len` magic off enc add min max, or `notify` min max | the `sv_rx_feed()` rule: bytes before the magic dropped, a length outside min to max drops one byte |
@@ -119,7 +121,8 @@ step <name>                  1 to 11 characters a-z 0-9 _; up to 24
   within <ms>                100 to 60,000: a try's answer; with poll the step's
                              deadline; data: a write's answer
   tries <n>                  1 to 5 sends, not with poll
-  else <CODE>                the end at the deadline; SILENT when absent
+  else <CODE>                the end at the deadline; SILENT when absent;
+                             SENT only in a PRINT step after `data` (E15)
   flags on                   a set error field of the answer ends the job
   roll                       roll_w or roll_h 0: NO_LABEL; in a PRINT outside
                              roll limits: SMALL or LARGE
@@ -132,6 +135,10 @@ Conditions: `<field> set`, `clear`, `= n`, `!= n`, `= var`, `= var-1`,
 `!= var`. `lay_w` and `lay_h` of 0 match any roll. A `send` step without
 `expect` is done when its write is taken. A step holds one of `send`,
 `data` and `wait`, and `send` and `data` hold `within` (E24).
+
+`else SENT` ends a PRINT whose stream went out with `PRN_SENT`: the
+printer gave no proof either way. `check`, `error` and `write refused`
+cannot name SENT (E07).
 
 Verdicts after the print job's last step: `counter` sends its template up
 to `reads` times, `gap` ms apart, and the field equal to `c0` - 1 with
@@ -158,7 +165,53 @@ SENT.
 | E12 | a range that cannot lie inside its frame | E27 | `roll source` without its rolls or fields |
 | E13 | a field past its answer's min | E28 | over 8 answers, 24 fields, 12 errors or 24 steps |
 | E14 | an unknown template, field or variable | E29 | a name with a character outside its set |
-| E15 | a job's step unknown, twice, or the data step misplaced | E30 | a table over its capacity |
+| E15 | a job's step unknown, twice, the data step misplaced, or `else SENT` in the QUERY or before `data` | E30 | a table over its capacity |
+
+## ORGSTA S001
+
+The station's decode of 2026-12-02 on one S001 (Zhuhai Hengmao, FCC ID
+2BCBZ-X1, firmware V42.42, address 06:09:13:95:84:C3), from which
+`orgsta-s001.prn` is written.
+
+| Part | Fact |
+|---|---|
+| discovery | name `S001`; no service UUID in the advertisement; the address starts 06:09:13 |
+| GATT | service 0xFF00: FF02 commands (write, write without response), FF01 answers (notify), FF03 credits (notify); ATT MTU 240 |
+| credits | FF03 sends `01 07`, then `02 c0 00` at the connect, and `01 01` after each FF02 write; one write of at most 180B a credit |
+| frame to the printer | `64`, type, sequence (6 bits), data length le16, data, `00 00 00 00`, `9B`; a fixed sequence and the zero trailer are taken |
+| frame from the printer | the same, its trailer 2 bytes of unknown meaning, `34 12`, `9B`; an unknown command gets a credit and no answer |
+| status 0x10 | answer FF, 8B: voltage le16 x 2mV (2016 = 4.03V); flags le16: bit 3 busy, bit 11 paper out, bits 12 and 13 label present; then `09 03 32`, then `43` or `42` of unknown meaning; pushed every 4.6 to 5s |
+| other commands | 0x11 firmware, answer F1 `2a 2a`; 0x12 serial, answer F2 in ASCII; 0x18 `01`, answer F8 of 21B, not decoded |
+| print | 0x0A speed `03`; 0x09 density `09`; 0x02 lead, dots le16 (8); 0x00 raster, chunks of at most 288B; 0x03 `00` and the gap search in dots le16 (408) |
+| raster | 1 bit a dot, 12B lines (96 dots, 8 dots/mm, 12mm), most significant bit first, 1 black, no size sent; line 0 leaves first, dot 0 at the left with the print side up along the feed; not mirrored |
+| cover open | no flag: the LED turns red, the status stops, the next write ends in ATT error 0x0E, advertising stops |
+| proof | busy going high then low; no labels-left count |
+
+How the file uses it:
+
+- `match name S001` and `match oui 06:09:13`: both must hit, score 6. A
+  random address matches no OUI line, and the panel binds no random
+  address.
+- The engine holds one write out at a time, each a write request
+  answered by the link before the next. FF03 is named, not subscribed:
+  with 7 credits at the connect and one back after each write, one write
+  in flight uses at most 1. Frames over 180B go in pieces of 180B
+  (`write data req 180 0`), so `mtu_min` is 183.
+- The sequence byte is 0 in commands and the chunk index in raster frames
+  (`{idx:u8}`); `chunk max 64` keeps the index in 6 bits. The printer
+  ignores the byte, so a counter of its own adds nothing.
+- `write refused SILENT` and the status steps' deadlines end an open cover
+  as `PRN_SILENT`.
+- After the gap search the status is polled every 100ms: busy set within
+  3s, then clear within 15s, ends the job at `verdict done`; either
+  deadline missed ends it with `else SENT`.
+
+Not known: the ranges of speed and density, the compressed raster type
+0x07, the meaning of the two label-present bits apart, more than one label
+a job, the S001's preferred connection parameters (the file takes the
+T50M Pro's), and the length and gap of its labels (the file's one roll,
+12 x 30mm with no gap, stands for them). The layout's 15mm floor refuses
+every 12mm label before the length is used.
 
 ## Release bundle
 

@@ -13,7 +13,7 @@ from __future__ import annotations
 from printer_spec import (
     C_CHECK, C_CHUNK, C_ROWS, C_STEP, C_TMPL, CK_SVPAGE, FIELDS,
     FKINDS, OP_CLEAR, OP_EQ_N, OP_EQ_V, OP_EQ_V1, OP_NE_N, OP_NE_V, OP_SET,
-    RELINK_VERDICT, S_DATA, S_SEND, S_WAIT, T_BYTE, T_CK, T_DATA,
+    RELINK_VERDICT, S_DATA, S_SEND, S_WAIT, SENT, T_BYTE, T_CK, T_DATA,
     TOKENS_POOL, V_C0, VARS, Refused, code_tok, fixed_len, hexbytes,
     name_tok, new_send, new_step, num_text, placeholder, ranges_ok, var_in,
     word,
@@ -337,7 +337,7 @@ class StepLines:
             st["expect"] = b[0]
         elif k == "else":
             self.sub_once("else", 2)
-            st["else"] = code_tok(self.t(1))
+            st["else"] = code_tok(self.t(1), sent=True)
         elif k == "until":
             self.sub_once("until")
             if self.nt < 3:
@@ -416,6 +416,9 @@ class StepLines:
         for i in range(n):
             k = self.step_find(self.t(2 + i))
             if k < 0 or k in out:
+                raise Refused(15)
+            # `else SENT` ends a PRINT whose data went out
+            if s.step[k]["else"] == SENT and data == 0:
                 raise Refused(15)
             out.append(k)
             data += s.step[k]["kind"] == S_DATA

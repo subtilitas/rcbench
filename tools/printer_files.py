@@ -38,7 +38,8 @@ import printer_bundle
 from printer_spec import (
     C_CHECK, C_CHUNK, C_PAGE, C_ROWS, CHUNK_MAX, EDGES, FILE_MAX,
     LINE_BYTES, LINE_MAX, LINES_MAX, REQUIRED, RELINK_VERDICT, RX_MAX,
-    TOKENS, Refused, Spec, ck_width, fixed_len, hexbytes, new_send,
+    TOKENS, Refused, Spec, ck_width, code_tok, fixed_len, hexbytes,
+    new_send,
     num_text, ranges_ok, text, word,
 )
 from printer_steps import StepLines
@@ -503,6 +504,10 @@ class Reader(StepLines):
             False for another key.
         """
         s = self.s
+        if self.is_(0, "write") and self.is_(1, "refused"):
+            self.once_n("wrefused", 3)
+            s.refused = code_tok(self.t(2))
+            return True
         if self.is_(0, "write"):
             cmd = self.is_(1, "cmd")
             if not cmd and not self.is_(1, "data"):
@@ -821,7 +826,7 @@ def dump(s: Spec) -> str:
              f"{s.chunk_pad_byte} {s.chunk_max} ")
     o.append(seq_dump(s, s.frame))
     o.append(f"{int(s.cmd_nr)} {int(s.data_nr)} {s.frag} {s.gap_ms} "
-             f"{int(s.speed_stream)} {len(s.speed)} ")
+             f"r{s.refused} {int(s.speed_stream)} {len(s.speed)} ")
     o += [f"{a}:{v} " for a, v in s.speed]
     o.append(f"e{s.speed_else}|T{len(s.tmpl)} ")
     for name, seq in s.tmpl:

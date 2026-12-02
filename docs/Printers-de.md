@@ -16,6 +16,41 @@ Pro, eingebaut. Weitere Dateien liegen auf der SD-Karte (Secure Digital).
 Ohne Karte gibt es nur die eingebaute Datei: das Panel hält keine
 Druckerdatei in seinem Flash.
 
+## Drucker mit einer Datei
+
+| Drucker | Datei | Woher sie kommt | Etiketten |
+| --- | --- | --- | --- |
+| Supvan T50M Pro | `supvan-t50m-pro.prn` | eingebaut; auch im Bündel des Release | 15 bis 48mm breit, 20 bis 100mm lang; der Drucker meldet die Rolle; GEDRUCKT, wenn sein Zähler der restlichen Etiketten um 1 fällt |
+| ORGSTA S001 | `orgsta-s001.prn` | das Bündel des Release (DRUCKERDATEIEN) oder die Karte | 12mm breit: jedes Etikett endet mit `ETIKETT ZU KLEIN` |
+
+Der ORGSTA S001 hat einen Kopf mit 96 Punkten: 12mm bei 8 Punkten/mm. Das
+Servo-Etikett braucht eine Rolle von mindestens 15mm. Sein QR-Code (Quick
+Response) der Version 1 ist beim kleinsten Modul von 4 Punkten mit seiner
+Ruhezone 100 Punkte breit. Am S001 lesen DRUCKEN und Testetikett den
+Status des Druckers und enden dann mit `ETIKETT ZU KLEIN`; zum Kopf geht
+nichts. Drucker lesen fragt den Status ab; Papier leer beendet es mit
+`KEIN ETIKETT`.
+
+Der Druckauftrag der Datei, sobald es ein Layout für 12mm gibt:
+
+1. Status (0x10), bis beschäftigt gelöscht ist, 5s; Papier leer endet mit
+   `KEIN ETIKETT`.
+2. Geschwindigkeit 3, Dichte 9, ein Vorlauf von 8 Punkten.
+3. Das Rasterbild: Zeilen zu 12B, in Blöcken von höchstens 288B, jeder
+   Rahmen in Stücken von höchstens 180B geschrieben.
+4. Die Lückensuche über 408 Punkte.
+5. Status alle 100ms: beschäftigt gesetzt binnen 3s, dann gelöscht binnen
+   15s, ist GEDRUCKT. Ohne beides endet der Auftrag SENT: kein Nachweis in
+   eine der Richtungen.
+
+Der S001 meldet keine offene Klappe. Bei offener Klappe verstummt sein
+Status und er lehnt den nächsten Schreibvorgang ab (ATT, Attribute
+Protocol, Fehler 0x0E); die Datei bildet beides auf `DRUCKER ANTWORTET
+NICHT` ab. Für den S001 nicht bekannt: die Bereiche von Geschwindigkeit
+und Dichte, der komprimierte Rastertyp 0x07, mehr als ein Etikett je
+Auftrag, und Länge und Lücke seiner Etiketten (die Datei bietet eine Rolle
+von 12 x 30mm ohne Lücke).
+
 ## Wohin eine Datei gehört
 
 | Ort | Was er hält |
@@ -190,7 +225,7 @@ Datei als Ganzes.
 | E12 | ein Bereich, der nicht in seinem Rahmen liegen kann | E28 | über 8 Antworten, 24 Felder, 12 Fehler oder 24 Schritte |
 | E13 | ein Feld hinter dem min seiner Antwort | E29 | ein Name mit einem Zeichen außerhalb seines Satzes |
 | E14 | eine unbekannte Vorlage, ein unbekanntes Feld oder eine unbekannte Variable | E30 | eine Tabelle über ihrer Kapazität |
-| E15 | ein Schritt eines Auftrags unbekannt, doppelt, oder der Datenschritt falsch platziert | E31 | eine 17. Datei oder spätere: nicht gelesen |
+| E15 | ein Schritt eines Auftrags unbekannt, doppelt, der Datenschritt falsch platziert, oder `else SENT` vor ihm | E31 | eine 17. Datei oder spätere: nicht gelesen |
 | E16 | kein `end` oder eine Zeile danach | E32 | die Datei ließ sich nicht ganz lesen |
 
 E01 bis E30 sind die des Lesers ([protocols/printers/README.md](../protocols/printers/README.md),
@@ -212,3 +247,7 @@ Auftrag über 120s.
   angezeigten Dienst passt (`match svc`), kommt nicht nach vorn.
 - Die Liste einer Suche nennt die Dateien des letzten Lesens. DATEIEN NEU
   LESEN während einer Suche wird abgelehnt.
+- Ein PRINT, der mit SENT endet (kein Nachweis), zeigt auf der Karte
+  GEDRUCKT wie einer mit Nachweis.
+- Ein Etikett unter 15mm Breite wird abgelehnt (`ETIKETT ZU KLEIN`): der
+  ORGSTA S001 druckt vom Panel kein Etikett.
