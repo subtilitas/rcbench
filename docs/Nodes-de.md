@@ -556,16 +556,15 @@ Leistungsknotens, die dafür ANZEIGEKNOTEN-FIRMWARE zeigt
 
 ### rpn: Kennzahlen des Boards
 
-rpn (kicad-rbmod `projects/rcbench/rpn2`) ist der Leistungsmesser um den
-Anzeigeknoten: INA228 an 4 × 500µΩ parallel, 8 TMP1075, ISO1640 vor der
-Anzeige, isolierte 5V 1A (RS6-0505S) an P2 Pin 1. Die Tabellen zeigen die
-Werte und ihre Prüfungen am Board; noch kein rpn ist gemessen.
+rpn (kicad-rbmod `projects/rcbench/rpn2`): INA228 an 4 × 500µΩ parallel, 8
+TMP1075, ISO1640 vor der Anzeige, isolierte 5V 1A (RS6-0505S) an P2 Pin 1.
+Werte und Prüfungen am Board; noch kein rpn ist gemessen.
 
 | Kennzahl | Wert | Quelle |
 | --- | --- | --- |
 | NODE SHUNT | 125µΩ | 4 × 500µΩ parallel |
-| Vollausschlag, ADCRANGE 1 | 40,96mV / 125µΩ = 327,68A; ein Messwert darüber wird abgeschnitten | INA228 Tabelle 7-9 |
-| Schritt von CURRENT, CHARGE, ENERGY | 625µA (78,125nV / 125µΩ), 625µC, 32mJ | `ina228.h`, INA228 Gleichungen 6 und 7 |
+| Vollausschlag, MESSBEREICH AM KNOTEN AUTO (ADCRANGE 0) | 163,84mV / 125µΩ = 1.310,72A; FINE (ADCRANGE 1) schneidet bei 327,68A ab | INA228 Tabelle 7-9, [Der INA228-Bereich](Nodes-setup-de.md#der-ina228-bereich) |
+| Schritt von CURRENT, CHARGE, ENERGY bei AUTO | 2,5mA (312,5nV / 125µΩ), 2,5mC, 128mJ; bei FINE 625µA, 625µC, 32mJ | `ina228.h`, INA228 Gleichungen 6 und 7 |
 | Anzeige-Image | 774.288 Byte, 49,2% des Update-Slots von 1.572.864B | ESP-IDF-v6.1-Build dieses Stands |
 | RAM des Graphbildschirms | 9.225 Byte im internen RAM: das Graph-Modell und die Kopie von `disp`, das Modell des Bildschirms, sein Gedächtnis, die Kacheln | Symbolgrößen des Images |
 | Graphfeld auf der Leitung | 190 × 152 × 2 = 57.760 Byte, 23,1ms bei 20MHz SPI, alle 100ms | `node_lcd.c`; der Flush sendet ganze Bänder von 16 Zeilen, ein Bild sendet also mehr |

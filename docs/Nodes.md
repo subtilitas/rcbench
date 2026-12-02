@@ -535,8 +535,8 @@ yet.
 | Figure | Value | Source |
 | --- | --- | --- |
 | NODE SHUNT | 125µΩ | 4 × 500µΩ in parallel |
-| full scale, ADCRANGE 1 | 40.96mV / 125µΩ = 327.68A; a sample above it is clipped | INA228 Table 7-9 |
-| CURRENT, CHARGE, ENERGY steps | 625µA (78.125nV / 125µΩ), 625µC, 32mJ | `ina228.h`, INA228 Equations 6 and 7 |
+| full scale, NODE RANGE AUTO (ADCRANGE 0) | 163.84mV / 125µΩ = 1,310.72A; FINE (ADCRANGE 1) clips at 327.68A | INA228 Table 7-9, [The INA228 range](Nodes-setup.md#the-ina228-range) |
+| CURRENT, CHARGE, ENERGY steps at AUTO | 2.5mA (312.5nV / 125µΩ), 2.5mC, 128mJ; at FINE 625µA, 625µC, 32mJ | `ina228.h`, INA228 Equations 6 and 7 |
 | display image | 774,288 bytes, 49.2% of the 1,572,864B update slot | ESP-IDF v6.1 build of this tree |
 | graph screen's RAM | 9,225 bytes in internal RAM: the graph model and `disp`'s copy, the screen's model, its memory, the tiles | the image's symbol sizes |
 | graph box on the wire | 190 × 152 × 2 = 57,760 bytes, 23.1ms at 20MHz SPI, every 100ms | `node_lcd.c`; the flush sends whole 16-row bands, so a frame sends more |
