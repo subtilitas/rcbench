@@ -8,6 +8,9 @@ history is in git.
 
 ### Added
 
+- German pronunciation page `sprechtext/` on the Pages site: the speaker
+  of the German build film narration picks a spoken form for each of 38
+  special terms and downloads the choices as `german.dat`.
 - A printer file for the ORGSTA S001 label printer,
   `protocols/printers/orgsta-s001.prn`, in the release's printer bundle:
   match by the name `S001` and the OUI (organizationally unique

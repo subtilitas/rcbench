@@ -45,6 +45,10 @@ name: Configurator
 #   The built page is an artifact of every run.
 # - viewer-e2e: Playwright against the built viewer at 1280px in English
 #   and 360px in German: a file picked and dropped, cursor, zoom, columns.
+# - sprechtext: the tests of the German pronunciation page under sprechtext/
+#   (node --test), the check of the coverage line in sprechtext/README.md,
+#   and the page files (index.html, dat.js, data/terms.json) as an
+#   artifact of every run. The page has no build step and no dependency.
 # - flash-fw: the firmware images the flasher offers. Picks the 6 newest
 #   published releases and the newest stable release when it is older
 #   (tools/flash_manifest.py select), downloads their assets with
@@ -55,7 +59,8 @@ name: Configurator
 #   per list of tags. fw/ is about 64MB for 7 releases (2026-11-21).
 # - deploy: publishes the built page to GitHub Pages, with the help in its
 #   help/ folder, the API reference in its api/ folder, the flasher in
-#   flash/, its images in flash/fw/, and the log viewer in logs/. It runs on a push to main and on a
+#   flash/, its images in flash/fw/, the log viewer in logs/ and the German
+#   pronunciation page in sprechtext/. It runs on a push to main and on a
 #   manual run on main only, when every job that ran passed. A pull
 #   request builds and tests and publishes
 #   nothing. Neither the help, the API reference, the flasher nor the
@@ -92,6 +97,7 @@ on:
       - 'tools/flash_manifest.py'
       - 'test/tools/test_flash_manifest.py'
       - 'viewer/**'
+      - 'sprechtext/**'
   push:
     branches: [main]
     paths:
@@ -107,6 +113,7 @@ on:
       - 'tools/flash_manifest.py'
       - 'test/tools/test_flash_manifest.py'
       - 'viewer/**'
+      - 'sprechtext/**'
       # The sources of the API reference.  A pull request that changes them
       # runs Doxygen in ci.yml; main publishes the reference again.
       - 'Doxyfile'
@@ -653,6 +660,41 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  sprechtext:
+    name: German pronunciation page
+    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: sprechtext
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Unit tests
+        run: node --test "test/*.test.mjs"
+
+      - name: The coverage line in README.md is current
+        run: node tools/coverage-readme.mjs --check
+
+      - name: Stage the page files
+        run: |
+          mkdir -p ../build/sprechtext/data
+          cp index.html dat.js ../build/sprechtext/
+          cp data/terms.json ../build/sprechtext/data/
+
+      - name: Keep the page files
+        uses: actions/upload-artifact@v7
+        with:
+          name: sprechtext-site
+          path: build/sprechtext
+          if-no-files-found: error
+          retention-days: 14
+
   flash-fw:
     name: Firmware images for the flasher
     if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
@@ -744,10 +786,11 @@ jobs:
       needs.flash-fw.result == 'success' &&
       needs.viewer.result == 'success' &&
       needs.viewer-e2e.result == 'success' &&
+      needs.sprechtext.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     needs: [changes, core, build, smoke, matrix, help, api, flasher,
-            flasher-e2e, flash-fw, viewer, viewer-e2e]
+            flasher-e2e, flash-fw, viewer, viewer-e2e, sprechtext]
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -806,6 +849,16 @@ jobs:
         with:
           name: viewer-dist
           path: dist/logs
+
+      # The German pronunciation page goes into sprechtext/, a folder no
+      # other build has.
+      - name: The configurator has no sprechtext folder
+        run: test ! -e dist/sprechtext
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: sprechtext-site
+          path: dist/sprechtext
 
       - uses: actions/upload-pages-artifact@v5
         with:
