@@ -30,5 +30,5 @@ xt60	own	Ix Teh sechzig
 can	-	
 ```
 
-`parse` rejects a file whose first three lines differ from this layout, a term line without exactly 3 fields, and a
-choice that is not a number from 1, `own` or `-`. The error message names the line number.
+`parse` rejects a file whose first three lines differ from this layout, a term line without exactly 3 fields, a
+choice that is not a number from 1, `own` or `-`, and a file whose number of term lines differs from N. The error message names the line number.

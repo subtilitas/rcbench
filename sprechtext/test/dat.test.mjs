@@ -67,6 +67,11 @@ test("parse rejects foreign or broken files with the line number", () => {
   assert.throws(() => dat.parse(dat.HEADER + "\nformat 1\nterms 1\nok\t0\tOkay\n"), /line 4: choice/);
 });
 
+test("parse rejects a file with fewer term lines than declared", () => {
+  const cut = dat.build(terms, {}).split("\n").slice(0, 5).join("\n") + "\n";
+  assert.throws(() => dat.parse(cut), /line 3: 3 terms declared, 2 found/);
+});
+
 test("chosen counts picks and own texts", () => {
   assert.equal(dat.chosen(terms, { xt60: { pick: 0 }, can: { own: " " }, ok: { own: "O K" } }), 2);
   assert.equal(dat.chosen(terms, undefined), 0);

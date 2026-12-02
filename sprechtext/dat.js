@@ -70,6 +70,8 @@
       else if (/^\d+$/.test(choice) && Number(choice) >= 1) picks[id] = { pick: Number(choice) - 1, own: "", spoken };
       else throw new Error("line " + (i + 1) + ": choice must be a number, own or -");
     }
+    const found = Object.keys(picks).length;
+    if (found !== Number(tm[1])) throw new Error("line 3: " + tm[1] + " terms declared, " + found + " found");
     return { format: FORMAT, terms: Number(tm[1]), picks };
   }
 

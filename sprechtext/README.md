@@ -8,7 +8,7 @@ The page writes the choices into a file `german.dat`, which the speaker download
 - Terms and variants: [`data/terms.json`](data/terms.json)
 - File format: [`docs/Format.md`](docs/Format.md)
 
-<!-- coverage -->Line coverage of `dat.js`: 98.8 % (84 of 85 lines).<!-- /coverage -->
+<!-- coverage -->Line coverage of `dat.js`: 98.8 % (86 of 87 lines).<!-- /coverage -->
 
 ## Use
 
