@@ -154,8 +154,7 @@ force.
 
 ![LIGHT's choice list](img/node-setup-light.png)
 
-LIGHT is stored and has no effect: the firmware has no strip driver, and
-IO44 stays undriven in every value.
+LIGHT picks what the LED strip on IO44 follows: [The LED strip](#the-led-strip).
 
 ![INA228 RANGE's choice list](img/node-setup-range.png)
 
@@ -232,7 +231,7 @@ cut.
 
 | Part | Box (x, y, w, h) | Shows |
 | --- | --- | --- |
-| top bar | 0, 0, 320, 20 | the node's NAME, else `RPN`; the LIGHT chip's place (empty); the run clock `mm:ss.s`; the link mark, a filled green dot while a panel is linked, a ring without; the pack's cells, `10S`, after the first run |
+| top bar | 0, 0, 320, 20 | the node's NAME, else `RPN`; the LIGHT chip ([The LED strip](#the-led-strip)); the run clock `mm:ss.s`; the link mark, a filled green dot while a panel is linked, a ring without; the pack's cells, `10S`, after the first run |
 | value cards | 4, 26, 116, 152 | voltage, current and power: the means of the windows of the last 100ms |
 | graph | 126, 26, 190, 152 | current filled and as a line (yellow), power (pink), voltage (blue), gridlines, the PEAK |
 | temperature tiles | 4, 184, 312, 28 | IN+, IN-, OUT+, OUT-, SHUNT, FET, BAND, BUCK: each TMP1075's reading in whole degrees (`24C`) on its colour; `--` without one |
@@ -313,6 +312,119 @@ clock and the totals only when their text changes.
 ![The graph screen at rest](img/node-graph-idle.png)
 
 ![The graph screen 0.6s into an F5B run](img/node-graph-run.png)
+
+## The LED strip
+
+![The graph screen with LIGHT POWER 1.0s into the F5B run](img/node-graph-light.png)
+
+rpn's J403 carries 28 WS2812B LEDs at 160 LED/m. The display node drives
+their DIN from IO44 (RXD0 on the P2 socket, through R38 100Ω): G, R, B
+order, 800kHz. SETUP's LIGHT picks what the strip follows; the top bar's
+chip shows it.
+
+| LIGHT | Strip | Chip |
+| --- | --- | --- |
+| `OFF` | one all-off frame, then IO44 is let go: the RMT (Remote Control Transceiver) channel deleted, IO44 an input with its pull-down | `LIGHT:OFF`, grey (92, 102, 114), white text |
+| `POWER` | the newest 20ms window's power over the run's peak window power; share 0 below a peak of 100W, before the first run and for power at or below 0W | `LIGHT:PWR` |
+| `TEMPERATURE` | the hottest TMP1075 with a reading, 24C to 70C (decision D8); all off without a reading | `LIGHT:TEMP` |
+
+**Colour.** The share runs 0 to 255. The colour goes from teal
+(26, 217, 242) at 0 to orange (255, 89, 20) at 255 along
+u = (share / 255)^0.8; the brightness from 38 (15%) at 0 to 255 at 255,
+linear (decision D4). Each byte is colour x brightness / 255. The chip
+takes the colour before brightness, so it stays readable while the strip
+is dim. Its text is near black (3, 6, 10) or near white
+(242, 246, 250), whichever has the higher WCAG 2.x (Web Content
+Accessibility Guidelines) contrast ratio on the face: 5.95:1 at the
+lowest over the 256 ramp colours, 11.84:1 on teal, 6.47:1 on orange,
+5.37:1 (white) on the OFF grey. The chip's text is English in both
+languages.
+
+![The graph screen with LIGHT TEMPERATURE at 71C](img/node-graph-light-temp.png)
+
+**The 0.80A cap** (decision D11). The estimate per LED is
+2,100µA + (g + r + b) / 255 x 20,000µA (decision D12). With S the sum of
+the frame's 84 bytes, the frame may hold S at most 9,450:
+(800,000µA - 28 x 2,100µA) x 255 / 20,000µA, floored. A frame above it has
+every byte b replaced by floor(b x 9,450 / S). `node_strip_show()` runs
+this on its own copy of every frame, right before the transmit, in every
+mode: `ls_limit()` (the scaling and its check), then `ls_check()` once more
+on the bytes that go. The check recomputes the estimate from the bytes and
+sends a frame above 800,000µA all off. Nothing else in the firmware calls
+the transmit (`test/tools/test_strip_seam.py`); `test_node_strip` records
+every frame a fake of the hardware would send, a crafted full-white frame
+and 200,000 random frames among them, and finds none above 800,000µA.
+
+| Frame | S | After the cap | Estimate |
+| --- | --- | --- | --- |
+| full white | 21,420 | each byte 112, S 9,408 | 796,683µA |
+| orange at 255 | 10,192 | bytes 236, 82, 18 (R, G, B) | 796,683µA |
+| teal at 38 | 1,988 | unchanged | 214,722µA |
+| all off | 0 | unchanged | 58,800µA |
+
+Uncapped full white is 1,738,800µA.
+
+**Timing.** The task `strip` updates the strip every 40ms, 25 times a
+second (decision D3), at priority 3: over `disp` (2), so a display frame
+of up to 50.5ms of SPI does not hold an update back, and under the BLE
+tasks (6) and `pwr`. Its stack is 3,072B. Each update reads LIGHT, takes
+the inputs under the display's lock, builds and sends a frame;
+`rmt_transmit()` queues the frame and returns. The RMT channel runs at
+20MHz with DMA (direct memory access) into a buffer of 1,024 symbols
+(4,096B); without a DMA channel it takes one RMT block of 48 symbols.
+
+| Symbol | High | Low |
+| --- | --- | --- |
+| bit 0 | 0.40µs | 0.85µs |
+| bit 1 | 0.80µs | 0.45µs |
+| reset | none | 300µs |
+
+A frame is 672 bits, 840µs, plus 300µs of reset: 1.14ms, 2.9% of the
+40ms.
+
+**Start.** At power-on and after every reset `strip` sends one all-off
+frame, in every LIGHT value: the WS2812B keep their last colours as long
+as their 5V stays, so a reset of the display node's ESP32-S3 alone leaves them
+lit.
+LIGHT `OFF` then lets IO44 go after that frame. A change in SETUP takes
+effect at the next update after SAVE.
+
+**The bench.** The strip is no output of the bench. It stays as set while
+a panel is linked and ARMED and takes no part in STOP (decision D15).
+
+**Console.** `strip` prints the strip's state; `strip white` sends full
+white for 10s through the same cap, for the board check below. The line
+shows the format with the figures of share 128 worked out from the ramp;
+`n` stands for the free stack, which is not measured.
+
+```text
+node> strip
+mode POWER, share 128, frame 579271µA, cap PASS, shows 1520, fails 0, white off, IO44 driven, stack free nB
+```
+
+| Field | Meaning |
+| --- | --- |
+| mode | `OFF`, `POWER`, `TEMPERATURE`: LIGHT at the last update |
+| share | 0 to 255; -1 while the strip is dark |
+| frame | the estimate of the last frame sent, µA |
+| cap | the last frame: `PASS` (unchanged), `SCALED`, `OFF` (the idle current alone reaches the cap), `REFUSED` (the check sent it all off) |
+| shows, fails | frames sent since the start; frames the RMT did not take |
+| white | `strip white` runs |
+| IO44 | `driven` while the RMT channel holds it, `let go` with LIGHT OFF |
+| stack free | the least free stack of `strip` so far |
+
+**Board check of the draw (B1).** The cap rests on 20,000µA a channel and
+2,100µA a LED idle. The strip's real draw is not measured. On rpn with
+the strip on J403:
+
+1. Put an ammeter into the 5V line of J403.
+2. On the console: `strip white`. For 10s the strip shows the capped
+   full white, bytes of 112.
+3. Read the current. The estimate is 796.7mA; above 800mA the constants
+   `LS_I_CH_UA` and `LS_I_Q_UA` in `shared/ledstrip/include/ledstrip.h`
+   are low.
+4. Set LIGHT OFF and read the idle current of the 28 LEDs (estimate
+   58.8mA).
 
 ## The settings over the link
 
@@ -474,7 +586,15 @@ NODE INA228 shows the full scale in force: `0x40, 125uΩ 1310A`.
 
 ## Current limitations
 
-- LIGHT is stored and has no effect: the firmware has no strip driver.
+- The strip's draw is not measured (board check B1): the cap's 20mA a
+  channel is the owner's figure; WS2812B datasheets give 12mA to 20mA.
+- Whether a WS2812B at 5V reads IO44's 3.3V as high (its threshold is
+  0.7 x 5V = 3.5V) is unknown: whether rpn buffers DIN to 5V is not read
+  from its schematic. IO44's level from power-on to the first all-off
+  frame is not measured.
+- The stack of `strip` (3,072B) is not measured on a board: the node's own
+  calls take 368B at the deepest (`-fstack-usage`), ESP-IDF's RMT set-up
+  and log calls are not counted. `strip` prints the free stack.
 - The tile order follows the mock-up, not the rpn2 schematic (decision
   D9), which is not read: which place each address measures is unknown.
 - A TMP1075 that resets reads 0C until its first conversion ends, 27.5ms

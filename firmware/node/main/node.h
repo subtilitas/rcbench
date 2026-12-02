@@ -9,7 +9,8 @@
  * task serves the GATT (generic attribute profile) server.  `ble_tx` sends
  * the STREAM packets the role queues.  The power role adds `pwr`, its
  * sampler; the balance role adds `bal`, which reads the ADC stream.  The console's REPL (read-eval-print loop) runs in its own task.
- * A board with a display (node_board.h) adds `disp` (node_disp.c).  The
+ * A board with a display (node_board.h) adds `disp` (node_disp.c) and
+ * `strip`, the LED strip's updates (node_strip_rmt.c).  The
  * node's own settings (name, INA228 address, shunt) are node_set.c's.
  *
  * SPDX-License-Identifier: MIT
@@ -28,6 +29,7 @@
 
 #if NODE_BOARD_DISPLAY
 #include "driver/i2c_types.h"
+#include "ledstrip.h"
 #endif
 
 #ifdef __cplusplus
@@ -305,6 +307,21 @@ void node_disp_temp(int tile, bool ok, int32_t mdeg);
  * @param lang RCNODE_LANG_*; another value is English.
  */
 void node_disp_lang(uint8_t lang);
+
+/**
+ * @brief The LED strip's inputs from the graph model and the tiles, under
+ *        the display's lock (nl_input()); from `strip`.
+ * @param in Receives them.
+ */
+void node_disp_light(ls_input_t *in);
+
+/** @brief Start `strip`: an all-off frame, then 25 updates a second
+ *         (node_strip_rmt.c). */
+void node_strip_start(void);
+
+/** @brief `strip`'s stack left at its lowest so far.
+ *  @return Bytes; 0 when the task did not start. */
+unsigned node_strip_stack_free(void);
 
 /** @brief Set up the ILI9341V and its SPI bus, the backlight off.
  *  @return true when the display took its set-up. */

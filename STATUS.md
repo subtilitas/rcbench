@@ -1597,7 +1597,18 @@ TEMP, a reading kept through 2 failed reads and lost at the 3rd, found
 again, a stuck bus that sends nothing and ages the readings to lost; `test_node_pwr_sens`: TMP1075s at 0x48 to 0x4F answering any
 register with 5 values never bind the INA228 search and are never
 written, an INA228 at 0x40 or 0x47 beside them found; `test_node_scan`:
-TMP1075s marked by DIEID in 0x40 to 0x5F). Its
+TMP1075s marked by DIEID in 0x40 to 0x5F). The LED strip on IO44
+(`node_light.c`, `test_node_light`: LIGHT values onto the modes, POWER
+from the newest window and the run's peak, TEMPERATURE from the hottest
+tile with a reading and dark without one, the chip's colour and its text
+by WCAG contrast over all 256 ramp colours, every chip text in 60px;
+`node_strip.c`, `test_node_strip` over a recording fake of the RMT: one
+all-off frame at the start, a crafted full-white frame, 200,000 random
+frames, a frame longer than the strip, every mode and `strip white`, none
+on the wire above 800,000µA; LIGHT OFF sends one all-off frame and lets
+IO44 go; `strip white` ends after 10s across the ms wrap;
+`test/tools/test_strip_seam.py`: only `node_strip.c` calls the send, after
+`ls_limit()` and `ls_check()`; 2 more graph screenshots per language). Its
 model (`node_graph.c`, `test_node_graph`): the F5B replay with its PEAK of 195.7A at 0.402s
 in the column of the highest fill and -24.9A at the cut on the axis; the
 ring at 249 to 600 windows; gaps for a window without a sample or a
@@ -2129,7 +2140,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 746 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 748 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2258,7 +2269,7 @@ The host suite is 746 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
 `test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`,
+`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
@@ -2805,7 +2816,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1254 committed screenshots to the current render, 627 in English and the same 627 in German, and `render_ui.py --fit` fails on a string that
+1258 committed screenshots to the current render, 629 in English and the same 629 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.

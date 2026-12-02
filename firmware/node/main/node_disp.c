@@ -6,6 +6,10 @@
  *        SETUP's SCREEN picks: the values screen or the graph screen
  *        (node_gview.h).
  *
+ * The LED strip's task (`strip`, node_strip_rmt.c) takes its inputs from
+ * the same model through node_disp_light(); the graph screen's top bar
+ * shows the LIGHT chip from them (node_light.h).
+ *
  * The `pwr` task hands every closed window to node_disp_window(), every
  * accumulator packet to node_disp_acc() and every TMP1075 read to
  * node_disp_temp(); the values and the graph model sit
@@ -62,6 +66,7 @@
 
 #include "node_graph.h"
 #include "node_gview.h"
+#include "node_light.h"
 #include "node_setup.h"
 #include "node_setup_view.h"
 #include "node_view.h"
@@ -133,6 +138,13 @@ void node_disp_acc(const rcnode_pwr_acc_t *a, const ina228_cal_t *cal)
 {
     taskENTER_CRITICAL(&s_mux);
     ng_acc(&s_graph, a, cal);
+    taskEXIT_CRITICAL(&s_mux);
+}
+
+void node_disp_light(ls_input_t *in)
+{
+    taskENTER_CRITICAL(&s_mux);
+    nl_input(&s_graph, s_temp, NGV_TILES, in);
     taskEXIT_CRITICAL(&s_mux);
 }
 
@@ -286,6 +298,9 @@ static void show_graph(bool linked, uint8_t lang, uint16_t hold_pm)
     s_gm.f = s_frame;
     s_gm.hold_pm = hold_pm;
     ngv_fill(&s_gm, &s_gcopy);
+    ls_input_t in;
+    nl_input(&s_gcopy, s_gm.temp, NGV_TILES, &in);
+    nl_chip(v.light, &in, &s_gm.chip);
     (void)ngv_render(&s_gview, &s_canvas, &s_gm);
 }
 

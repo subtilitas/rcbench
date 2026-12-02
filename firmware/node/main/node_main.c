@@ -305,6 +305,7 @@ void app_main(void)
     node_role.start();
 #if NODE_BOARD_DISPLAY
     node_disp_start();
+    node_strip_start();
 #endif
     node_ble_start(node_role.role);
     node_console_start();

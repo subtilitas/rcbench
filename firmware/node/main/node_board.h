@@ -92,6 +92,14 @@
 #define NODE_TP_ADDR  0x38u /**< the controller's address */
 /** @} */
 
+#if !CONFIG_RCNODE_ROLE_SERVO
+/** @brief The display node's LED strip: 28 WS2812B on rpn's J403, driven
+ *         from IO44 (RXD0 on the P2 UART socket, through R38 100Ω) by the
+ *         RMT (node_strip_rmt.c).  Whether rpn buffers DIN to 5V levels is
+ *         unknown. */
+#define NODE_PIN_STRIP 44
+#endif
+
 #if CONFIG_RCNODE_ROLE_SERVO
 /** @brief The servo role's pins to the Core2350B on the carrier: the P2
  *         UART socket and the P3 expanded-IO socket (schematic; the pin

@@ -28,8 +28,7 @@
  * SCREEN and LIGHT are the display node's own (decision D14): only its
  * SETUP writes them, every role keeps them, and no panel reads or writes
  * them.  SCREEN picks the meter's screen (NST_SCREEN_*).  LIGHT picks what
- * the LED strip on IO44 follows (NST_LIGHT_*); the strip's driver is not
- * built yet, so LIGHT is stored and has no effect.
+ * the LED strip on IO44 follows (NST_LIGHT_*, node_strip.h).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -65,10 +64,9 @@ typedef enum {
 #define NST_SCREEN_N      2u  /**< the count */
 /** @} */
 
-/** @brief LIGHT: what the LED strip follows.  Another stored value reads as
- *  NST_LIGHT_OFF.  The strip's driver is not built yet: every value leaves
- *  the strip dark. @{ */
-#define NST_LIGHT_OFF   0u  /**< the strip dark, IO44 not driven; the default */
+/** @brief LIGHT: what the LED strip on IO44 follows (node_strip.h).
+ *  Another stored value reads as NST_LIGHT_OFF. @{ */
+#define NST_LIGHT_OFF   0u  /**< one all-off frame, then IO44 not driven; the default */
 #define NST_LIGHT_POWER 1u  /**< colour and brightness from the power's share of the run's peak */
 #define NST_LIGHT_TEMP  2u  /**< colour from the hottest TMP1075 */
 #define NST_LIGHT_N     3u  /**< the count */
