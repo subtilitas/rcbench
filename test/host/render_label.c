@@ -14,6 +14,10 @@
  *     render_label --roll 40x30 --id KST_X10-0000A [--dut "WING LEFT"]
  *                  (--out label.png | --check label.png)
  *     render_label --roll 40x30 --test 0.23.17 (--out ... | --check ...)
+ *     render_label --printer orgsta-s001.prn --roll 12x30 --id ...
+ *
+ * --printer lays the label out on a printer file's geometry; without it
+ * the label is the T50M Pro's.
  *
  * Exit status: 0 written or equal, 1 different, 2 refused or a usage
  * error.  The host suite runs --check against test/host/fixtures/label/
@@ -29,6 +33,7 @@
 #include "label_bitmap.h"
 #include "label_layout.h"
 #include "png_enc.h"
+#include "print_spec.h"
 
 /** @brief The longest label's bitmap. */
 static uint8_t s_bits[LABEL_BMP_MAX];
@@ -141,9 +146,38 @@ static int write_file(const char *path)
  */
 static int usage(void)
 {
+    fprintf(stderr, "usage: render_label [--printer FILE] --roll WxH ...\n");
     fprintf(stderr, "usage: render_label --roll WxH (--id ID [--dut NAME] | "
                     "--test VERSION) (--out FILE | --check FILE)\n");
     return 2;
+}
+
+/**
+ * @brief Read a printer file's label geometry.
+ * @param path  the file; its name is `<id>.prn`
+ * @param g     the geometry
+ * @return false when it cannot be read or is refused
+ */
+static bool load_geom(const char *path, label_geom_t *g)
+{
+    static char txt[PRN_FILE_MAX + 1u];
+    static prn_spec_t spec;
+    FILE *f = fopen(path, "rb");
+    if (f == NULL) {
+        return false;
+    }
+    const size_t n = fread(txt, 1u, sizeof txt, f);
+    (void)fclose(f);
+    const char *base = strrchr(path, '/');
+    base = (base != NULL) ? base + 1 : path;
+    prn_perr_t err;
+    if (!prn_parse(txt, n, base, &spec, &err)) {
+        fprintf(stderr, "render_label: %s: E%02u line %u\n", path,
+                (unsigned)err.code, (unsigned)err.line);
+        return false;
+    }
+    print_geom_of(&spec, g);
+    return true;
 }
 
 /**
@@ -161,6 +195,8 @@ int main(int argc, char **argv)
     const char *version = NULL;
     const char *out = NULL;
     const char *check = NULL;
+    static label_geom_t geom;
+    const label_geom_t *g = NULL;
     for (int i = 1; i + 1 < argc; i += 2) {
         const char *opt = argv[i];
         const char *val = argv[i + 1];
@@ -178,6 +214,11 @@ int main(int argc, char **argv)
             out = val;
         } else if (strcmp(opt, "--check") == 0) {
             check = val;
+        } else if (strcmp(opt, "--printer") == 0) {
+            if (!load_geom(val, &geom)) {
+                return 2;
+            }
+            g = &geom;
         } else {
             return usage();
         }
@@ -191,8 +232,8 @@ int main(int argc, char **argv)
     static label_info_t info;
     const label_text_t text = { id, dut };
     const label_err_t err = (id != NULL)
-        ? label_layout(&roll, &text, &bmp, &info)
-        : label_layout_test(&roll, version, &bmp, &info);
+        ? label_layout_geom(g, &roll, &text, &bmp, &info)
+        : label_layout_test_geom(g, &roll, version, &bmp, &info);
     if (err != LABEL_OK) {
         fprintf(stderr, "render_label: layout refused, error %d\n", (int)err);
         return 2;

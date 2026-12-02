@@ -2017,7 +2017,12 @@ templates and the job also run in `test_prn_parse`, `test_prn_tmpl`,
 `test_prn_job` and `test_prn_fuzz`; `tools/printer_files.py --check` reads
 every file of record in CI and agrees with the C reader on 3,000 changed
 files (`prn_parity`). The engine calls `memcpy()`, `memset()`, `memcmp()`
-and `strlen()` only (`prnengine_symbols`).
+and `strlen()` only (`prnengine_symbols`). `orgsta-s001.prn` (MIT)
+describes the ORGSTA S001 from the station's decode of 2026-12-02;
+`test_prn_s001` runs it against a fake S001 byte for byte. Its 12mm
+labels take the narrow layout (`test_label_narrow`): the code at 3 dots a
+module. No S001 label has printed from the panel yet, and the reading of
+3-dot codes by a phone or scanner is a station check.
 `shared/ui/prn_ble.c` builds a `protocols/bleuart` profile from a spec
 (`prn_profile_of()`) and lists a scan's devices by `prn_match()` over
 several specs (`prn_ble_match()`), each with its spec's index and score
@@ -2142,7 +2147,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 748 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 750 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2273,9 +2278,9 @@ The host suite is 748 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
 `test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
-`test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_geom`,
+`test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_narrow`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
-`test_prn_job_vs_sv`, `test_prn_image`, `test_prn_tmpl`, `test_prn_parse`, `test_prn_job`, `test_prn_fuzz`,
+`test_prn_job_vs_sv`, `test_prn_image`, `test_prn_tmpl`, `test_prn_parse`, `test_prn_job`, `test_prn_s001`, `test_prn_fuzz`,
 `test_print_ctl`, `test_print_ctl_ends`, `test_print_ctl_scan`, `test_print_ctl_spec`, `test_prn_ble`,
 `test_prn_index`, `test_wireless_printer`, `test_wireless_printer_drv`, `test_servo_print_row` and
 `test_harness`.
@@ -2999,7 +3004,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/text_view_draw.c` | 270 | 253 | 93.7% |
 | `shared/ui/text_view_keys.c` | 489 | 471 | 96.3% |
 | `shared/ui/label_bitmap.c` | 147 | 147 | 100.0% |
-| `shared/ui/label_layout.c` | 271 | 258 | 95.2% |
+| `shared/ui/label_layout.c` | 299 | 286 | 95.7% |
 | `shared/ui/print_ctl.c` | 634 | 586 | 92.4% |
 | `shared/ui/print_req.c` | 73 | 70 | 95.9% |
 | `shared/ui/prn_ble.c` | 103 | 103 | 100.0% |
@@ -3219,13 +3224,13 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `protocols/supvan/supvan_page.c` | 65 | 65 | 100.0% |
 | `protocols/supvan/supvan_job.c` | 307 | 304 | 99.0% |
 | `protocols/prnengine/prn_parse.c` | 506 | 500 | 98.8% |
-| `protocols/prnengine/prn_parse_img.c` | 259 | 252 | 97.3% |
-| `protocols/prnengine/prn_parse_ext.c` | 637 | 622 | 97.7% |
-| `protocols/prnengine/prn_check.c` | 190 | 175 | 92.1% |
+| `protocols/prnengine/prn_parse_img.c` | 262 | 255 | 97.3% |
+| `protocols/prnengine/prn_parse_ext.c` | 641 | 626 | 97.7% |
+| `protocols/prnengine/prn_check.c` | 195 | 180 | 92.3% |
 | `protocols/prnengine/prn_match.c` | 62 | 60 | 96.8% |
 | `protocols/prnengine/prn_tmpl.c` | 148 | 148 | 100.0% |
 | `protocols/prnengine/prn_image.c` | 110 | 96 | 87.3% |
-| `protocols/prnengine/prn_job.c` | 588 | 565 | 96.1% |
+| `protocols/prnengine/prn_job.c` | 589 | 566 | 96.1% |
 | `shared/logfile/servo_store.c` | 267 | 265 | 99.2% |
 | `shared/outputs/kst_port.c` | 665 | 664 | 99.8% |
 | `shared/outputs/hitec_port.c` | 552 | 549 | 99.5% |
@@ -3410,7 +3415,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **125201** | **122277** | **97.7%** |
+| **total** | **125242** | **122318** | **97.7%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->

@@ -28,7 +28,7 @@ typedef enum {
     K_RSOURCE, K_RLIMITS, K_DENSITY, K_PSIZE, K_PLINES, K_PHEAD, K_PFLAGS,
     K_COMPRESS, K_CSIZE, K_CPAD, K_CMAX, K_CFRAME, K_ROWS, K_WCMD, K_WDATA,
     K_SPEED, K_RXJOIN, K_RXTAIL, K_RXCHECK, K_RXKEY, K_QUERY, K_PRINT,
-    K_ABORT, K_RELINKMS, K_ANSWERMS, K_VERDICT, K_CMD,
+    K_ABORT, K_RELINKMS, K_ANSWERMS, K_VERDICT, K_CMD, K_WREFUSED,
     K_COUNT /**< number of keys */
 } pp_key_t;
 
@@ -164,7 +164,20 @@ uint8_t pp_page(pp_t *p);
 uint8_t pp_frames(pp_t *p);
 
 /**
- * @brief Read write cmd, write data and table speed (prn_parse_img.c).
+ * @brief Read token @p i as a code a file may name: COVER to ROLL but
+ *        WRITE and LINK, and SENT where @p sent allows it
+ *        (prn_parse_ext.c).
+ * @param p    the state
+ * @param i    the token
+ * @param sent SENT is taken
+ * @param c    set to the prn_err_t value
+ * @return 0, or 7 (E07)
+ */
+uint8_t pp_code(const pp_t *p, unsigned i, bool sent, uint8_t *c);
+
+/**
+ * @brief Read write cmd, write data, write refused and table speed
+ *        (prn_parse_img.c).
  * @param p the state, the line in p->line
  * @return 0, a code, or 255 for another key
  */

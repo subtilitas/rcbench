@@ -8,6 +8,26 @@ history is in git.
 
 ### Added
 
+- A printer file for the ORGSTA S001 label printer,
+  `protocols/printers/orgsta-s001.prn`, in the release's printer bundle:
+  match by the name `S001` and the OUI (organizationally unique
+  identifier) 06:09:13, service 0xFF00 (FF02 commands, FF01 answers),
+  status 0x10 with busy and paper out, speed 3, density 9, a lead of
+  8 dots, 12B raster lines in chunks of at most 288B written in pieces of
+  at most 180B, the gap search over 408 dots, and PRINTED when busy goes
+  high then low, else SENT; paper out in any status poll ends with
+  `NO LABEL` ([Printers with a file](docs/Printers.md#printers-with-a-file)).
+- A servo label under 15mm wide and at least 75 dots takes a narrow
+  layout: the QR code at 3 dots a module (version 1 75 dots, version 2
+  87 dots), centered, with DUT NAME, else the id, under it. The width
+  floor of every printer file is 75 dots; the T50M Pro's file keeps 15mm,
+  and its labels are unchanged byte for byte.
+- Printer files take `write refused <CODE>`, the end of a write the link
+  refuses (default `WRITE REFUSED`), and `else SENT` in a PRINT step after
+  its data: the job ends without proof either way. `else SENT` in the
+  QUERY or before the data step is E15
+  ([protocols/printers/README.md](protocols/printers/README.md)).
+
 - The display node keeps a graph model of the last 5.00s of 20ms windows
   (`firmware/node/main/node_graph.c`): 250 windows on the graph's
   columns, a column's highest current so a single window keeps its height,

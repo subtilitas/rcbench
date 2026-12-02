@@ -25,6 +25,15 @@
  *   margin; the block 4 dots from the top, centered; the text under it
  *   from 8 dots inside each edge.
  * - A module under 4 dots is LABEL_TOO_SMALL.
+ * - Narrow, a label under 15mm wide (W under 120 dots): a module of 3
+ *   dots, the block centered across W, 4 dots from the top; version 1 is
+ *   75 dots with the quiet zone, version 2 is 87, version 3 is 99.  A W
+ *   under the block, or `H - 28` under it, is LABEL_TOO_SMALL.  Under the
+ *   code, from 8 dots inside each edge: DUT NAME alone in the largest face
+ *   that holds it in 1 or 2 lines, where it is set and drawn; else the
+ *   id's lines 1 and 2 by the rules below.  The test label keeps its
+ *   lines.  12 x 30mm on the ORGSTA S001 (96 x 232 dots): version 1 at
+ *   x 10, the text from y 83.
  *
  * The lines, left-aligned, 4 dots apart; side by side the block of them is
  * vertically centered beside the code, stacked it starts 4 dots under it:
@@ -92,6 +101,8 @@ extern "C" {
 #define LABEL_QUIET          2u    /**< quiet zone, modules a side        */
 #define LABEL_MODULE_MAX     8u    /**< largest module, dots: 1mm         */
 #define LABEL_MODULE_MIN     4u    /**< smallest module, dots: 0.5mm      */
+#define LABEL_MODULE_NARROW  3u    /**< the module of a label under 15mm
+                                        wide, dots: 0.375mm               */
 #define LABEL_LINES          4u    /**< text lines at most                */
 #define LABEL_LINE_MAX       64u   /**< bytes of a line's text with NUL   */
 #define LABEL_GAP            4u    /**< dots between lines, and between the

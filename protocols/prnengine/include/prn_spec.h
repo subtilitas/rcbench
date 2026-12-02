@@ -63,8 +63,9 @@ extern "C" {
 #define PRN_SPEC_MAX     6144u /**< sizeof(prn_spec_t) at most */
 /** @} */
 
-/** @brief Ends of a job, and what a file's `else`, `check` and `error`
- *         lines may name (COVER to ROLL but WRITE and LINK).  The first 15
+/** @brief Ends of a job, and what a file's `else`, `check`, `error` and
+ *         `write refused` lines may name (COVER to ROLL but WRITE and
+ *         LINK; SENT in `else` only).  The first 15
  *         values are those of sv_err_t in protocols/supvan. */
 typedef enum {
     PRN_OK = 0,      /**< done; a PRINT printed one label */
@@ -87,7 +88,8 @@ typedef enum {
                           a value too large for its encoding, a range
                           outside its frame, the 120s job limit */
     PRN_MEMORY,      /**< no memory for the job (the caller's) */
-    PRN_SENT,        /**< a PRINT sent with `verdict none`: no proof */
+    PRN_SENT,        /**< a PRINT sent with `verdict none`, or ended by
+                          `else SENT` after its data: no proof */
     PRN_ERR_COUNT    /**< number of values, not a value */
 } prn_err_t;
 
@@ -361,6 +363,9 @@ typedef struct {
     prn_tseq_t frame;                         /**< chunk frame or rows */
     bool cmd_nr;                              /**< write cmd nr */
     bool data_nr;                             /**< write data nr */
+    uint8_t refused;                          /**< write refused: the end a
+                                                   write the link refuses
+                                                   gives; 0 is PRN_WRITE */
     uint8_t frag;                             /**< bytes a data write */
     uint16_t gap_ms;                          /**< between data writes */
     bool speed_stream;                        /**< table input stream_len,

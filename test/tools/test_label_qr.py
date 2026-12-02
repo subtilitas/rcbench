@@ -31,10 +31,16 @@ def cases():
     for line in (FIXTURES / "cases.txt").read_text().splitlines():
         if not line or line.startswith("#"):
             continue
-        name, roll, kind, text, _dut = line.split("|")
+        name, roll, kind, text, _dut, *printer = line.split("|")
         w, h = (int(v) for v in roll.split("x"))
+        MARGINS[name] = 8 if printer else 16
         out.append((name, w, h, text if kind == "id" else "RCBENCH TEST"))
     return out
+
+
+# Lines of a label not in its image: the T50M Pro's 8 and 8, the ORGSTA
+# S001's lead of 8 (protocols/printers/*.prn, `label margin`).
+MARGINS: dict[str, int] = {}
 
 
 CASES = cases()
@@ -108,9 +114,10 @@ def test_the_cases_cover_the_rolls_of_the_plan():
 
 @pytest.mark.parametrize("name,w,h,text", CASES)
 def test_a_label_picture_is_the_roll_in_dots(name, w, h, text):
-    """W = width x 8 dots, H = height x 8 - 16 image columns."""
+    """W = width x 8 dots, H = height x 8 less the printer's margins."""
     del text
-    assert png_size(FIXTURES / f"{name}.png") == (w * 8, h * 8 - 16)
+    assert png_size(FIXTURES / f"{name}.png") == (w * 8,
+                                                   h * 8 - MARGINS[name])
 
 
 @pytest.mark.parametrize("name,w,h,text", CASES)

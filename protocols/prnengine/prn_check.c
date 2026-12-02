@@ -165,14 +165,16 @@ static uint8_t steps_ok(const prn_spec_t *s)
     }
     unsigned data = 0u;
     for (unsigned i = 0; i < s->nprint; ++i) {
-        if (s->print[i] >= s->nstep) {
+        if (s->print[i] >= s->nstep
+            || (s->step[s->print[i]].else_err == PRN_SENT && data == 0u)) {
             return 15u;
         }
         data += (s->step[s->print[i]].kind == PRN_S_DATA) ? 1u : 0u;
     }
     for (unsigned i = 0; i < s->nquery; ++i) {
         if (s->query[i] >= s->nstep
-            || s->step[s->query[i]].kind == PRN_S_DATA) {
+            || s->step[s->query[i]].kind == PRN_S_DATA
+            || s->step[s->query[i]].else_err == PRN_SENT) {
             return 15u;
         }
     }
@@ -277,6 +279,10 @@ uint8_t prn_spec_check(const prn_spec_t *s)
     }
     if (s->frag < 16u || s->frag > 244u || s->frag + 3u > s->mtu_min) {
         return 18u;
+    }
+    if (s->refused > PRN_ROLL || s->refused == PRN_WRITE
+        || s->refused == PRN_LINK) {
+        return 7u;
     }
     if (s->feed > PRN_EDGE_RIGHT || s->dot0 > PRN_EDGE_RIGHT
         || (s->feed < 2u) == (s->dot0 < 2u)) {

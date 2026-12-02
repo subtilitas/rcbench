@@ -15,6 +15,47 @@ Pro, built in. Further files go on the SD (Secure Digital) card. Without a
 card only the built-in file exists: the panel keeps no printer file in its
 flash.
 
+## Printers with a file
+
+| Printer | File | Where it comes from | Labels |
+| --- | --- | --- | --- |
+| Supvan T50M Pro | `supvan-t50m-pro.prn` | built in; also in the release's bundle | 15 to 48mm wide, 20 to 100mm long; the printer reports the roll; PRINTED when its labels-left count drops by 1 |
+| ORGSTA S001 | `orgsta-s001.prn` | the release's bundle (PRINTER FILES) or the card | 12mm wide, the narrow layout; length and gap not measured, the file offers 12 x 30mm; PRINTED when busy goes high, then low |
+
+The ORGSTA S001 has a 96-dot head: 12mm at 8 dots/mm. A label under
+15mm wide takes the narrow layout:
+
+| Label | QR (Quick Response) code | Under the code |
+| --- | --- | --- |
+| at least 75 dots wide, under 15mm | 3 dots a module, centered, 4 dots from the top; version 1 is 75 dots with its quiet zone, version 2 (an id of 21 to 23 characters) 87 dots, version 3 99 dots | DUT NAME alone in the largest face that holds it in 1 or 2 lines, else the id's prefix and serial; the test label keeps `RCBENCH` and the version |
+| under 75 dots, or a code taller than the label less 28 dots | none: `LABEL TOO SMALL` | |
+
+On 12 x 30mm (96 x 232 dots) version 1 sits at x 10 and the text starts
+83 dots from the top: `KST_X10-` in 10x20 and `0000A` in 16x28, or `WING
+LEFT` in two lines of 16x28. Both need about 20mm of label; 30mm leaves
+about 90 dots free. Whether a phone or a scanner reads a code of 3-dot
+(0.375mm) modules off a printed label is not known: the station checks
+it on the S001.
+
+Read printer asks for the status; paper out ends it with `NO LABEL`. The
+file's print job:
+
+1. Status (0x10) until busy is clear, 5s. Paper out ends the job with
+   `NO LABEL` here and in the polls of step 5.
+2. Speed 3, density 9, a lead of 8 dots.
+3. The raster: 12B lines, in chunks of at most 288B, each frame written in
+   pieces of at most 180B.
+4. The gap search over 408 dots.
+5. Status every 100ms: busy set within 3s, then clear within 15s, is
+   PRINTED. Without both, the job ends SENT: no proof either way.
+
+The S001 reports no open cover. With the cover open its status stops and
+it refuses the next write (ATT, attribute protocol, error 0x0E); the file
+maps both to `PRINTER NOT ANSWERING`. Not known for the S001: the ranges
+of speed and density, the compressed raster type 0x07, more than one
+label a job, and the length and gap of its labels (the file offers one
+roll of 12 x 30mm with no gap).
+
 ## Where a file goes
 
 | Place | What it holds |
@@ -188,7 +229,7 @@ whole.
 | E12 | a range that cannot lie inside its frame | E28 | over 8 answers, 24 fields, 12 errors or 24 steps |
 | E13 | a field past its answer's min | E29 | a name with a character outside its set |
 | E14 | an unknown template, field or variable | E30 | a table over its capacity |
-| E15 | a job's step unknown, twice, or the data step misplaced | E31 | a 17th file or later: not read |
+| E15 | a job's step unknown, twice, the data step misplaced, or `else SENT` before it | E31 | a 17th file or later: not read |
 | E16 | no `end`, or a line after it | E32 | the file could not be read whole |
 
 E01 to E30 are the reader's ([protocols/printers/README.md](../protocols/printers/README.md),
@@ -208,3 +249,7 @@ frame, or a job over 120s.
   service (`match svc`) is not put first.
 - A scan's list names the files of the last read. RESCAN FILES during a
   scan is refused.
+- A PRINT that ends SENT (no proof) reads PRINTED on the card, as one with
+  proof does.
+- A label under 75 dots wide is refused (`LABEL TOO SMALL`); the T50M
+  Pro's file holds its rolls to 15mm and more.

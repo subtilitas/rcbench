@@ -177,6 +177,10 @@ uint8_t pp_writes(pp_t *p)
     prn_spec_t *s = p->s;
     uint8_t e;
     uint32_t v[2] = { 0u, 0u };
+    if (pp_is(p, 0, "write") && pp_is(p, 1u, "refused")) {
+        e = pp_once_n(p, K_WREFUSED, 3u, false);
+        return (e != 0u) ? e : pp_code(p, 2u, false, &s->refused);
+    }
     if (pp_is(p, 0, "write")) {
         const bool cmd = pp_is(p, 1u, "cmd");
         if (!cmd && !pp_is(p, 1u, "data")) {

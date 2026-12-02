@@ -690,7 +690,10 @@ void prn_job_written(prn_job_t *j, bool ok, uint32_t now_ms)
         return;
     }
     if (!ok) {
-        fail(j, PRN_WRITE, now_ms);
+        /* `write refused`: a printer whose refused write is its only
+         * sign of a fault (the S001's open cover) names the end */
+        const uint8_t r = j->spec->refused;
+        fail(j, (r != 0u) ? (prn_err_t)r : PRN_WRITE, now_ms);
         return;
     }
     if (j->phase != PRN_PH_STEP || j->pos != j->out_pos) {
