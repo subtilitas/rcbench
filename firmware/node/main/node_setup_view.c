@@ -25,6 +25,7 @@
 #define C_KEY     GFX_GREY(48)           /**< a key's face */
 #define C_ACCENT  GFX_RGB(120, 200, 255) /**< the name, the SETUP button */
 #define C_INA     GFX_RGB(140, 235, 140) /**< an INA228's chip */
+#define C_TMP     GFX_RGB(255, 200, 61)  /**< a TMP1075's chip */
 #define C_WARN    GFX_RGB(255, 170, 0)   /**< a refusal, the bar */
 #define C_SEL     GFX_RGB(40, 90, 140)   /**< the choice in force */
 /** @} */
@@ -265,27 +266,38 @@ static void draw_shunt(gfx_canvas_t *c, const ns_t *s)
 }
 
 /**
- * @brief An address chip: "0x40", an INA228 in its colour, the choice in
- *        force on its own face.
+ * @brief An address chip: "0x40", an INA228 or a TMP1075 in its colour,
+ *        the choice in force on its own face.
  * @param c The canvas.  @param r The box.  @param a The address.
- * @param ina It holds an INA228.  @param sel It is the choice in force.
+ * @param s The state, for its scan.  @param sel It is the choice in force.
  */
-static void chip(gfx_canvas_t *c, gfx_rect_t r, uint8_t a, bool ina, bool sel)
+static void chip(gfx_canvas_t *c, gfx_rect_t r, uint8_t a, const ns_t *s,
+                 bool sel)
 {
     char t[16];
     (void)snprintf(t, sizeof t, "0x%02X", (unsigned)a);
-    button(c, r, t, &gfx_font_10x20, sel ? C_SEL : C_KEY, ina ? C_INA : C_TEXT);
+    const gfx_color_t ink = nscan_is_ina228(&s->scan, a) ? C_INA
+                          : nscan_is_tmp1075(&s->scan, a) ? C_TMP : C_TEXT;
+    button(c, r, t, &gfx_font_10x20, sel ? C_SEL : C_KEY, ink);
 }
 
 /**
- * @brief The legend in the band's right end: "INA228" in its colour.
+ * @brief The legend in the band's right end: "INA228" in its colour, on
+ *        the scan "TMP1075" in its own right of it.
  * @param c The canvas.  @param s The state.
+ * @param tmp Show the TMP1075's too.
  */
-static void legend(gfx_canvas_t *c, const ns_t *s)
+static void legend(gfx_canvas_t *c, const ns_t *s, bool tmp)
 {
-    gfx_text_in(c, gfx_rect_make(PAD, 5, W - 2 * PAD, 20),
+    const char *t = ns_text(s->lang, NS_TX_LEGEND_TMP);
+    const int tw = tmp ? gfx_text_width(&gfx_font_10x20, t, 1) + 10 : 0;
+    gfx_text_in(c, gfx_rect_make(PAD, 5, W - 2 * PAD - tw, 20),
                 ns_text(s->lang, NS_TX_LEGEND), &gfx_font_10x20, C_INA, 1,
                 GFX_ALIGN_RIGHT);
+    if (tmp) {
+        gfx_text_in(c, gfx_rect_make(PAD, 5, W - 2 * PAD, 20), t,
+                    &gfx_font_10x20, C_TMP, 1, GFX_ALIGN_RIGHT);
+    }
 }
 
 /**
@@ -297,13 +309,13 @@ static void draw_scan(gfx_canvas_t *c, const ns_t *s)
 {
     gfx_fill_rect(c, 0, 0, W, H, C_BG);
     band(c, ns_text(s->lang, NS_TX_SCAN), "", C_TEXT);
-    legend(c, s);
+    legend(c, s, true);
     const int n = ns_chips(s);
     for (int i = 0; i < n; ++i) {
         gfx_rect_t r;
         const uint8_t a = ns_chip_addr(s, i);
         if (ns_box(s, NS_T_CHIP0 + i, &r)) {
-            chip(c, r, a, nscan_is_ina228(&s->scan, a), false);
+            chip(c, r, a, s, false);
         }
     }
     gfx_rect_t r;
@@ -330,7 +342,7 @@ static void draw_addr(gfx_canvas_t *c, const ns_t *s)
 {
     gfx_fill_rect(c, 0, 0, W, H, C_BG);
     band(c, ns_text(s->lang, NS_TX_ADDR), "", C_TEXT);
-    legend(c, s);
+    legend(c, s, false);
     gfx_rect_t r;
     if (ns_box(s, NS_T_AUTO, &r)) {
         button(c, r, ns_text(s->lang, NS_TX_AUTO), &gfx_font_12x24,
@@ -340,7 +352,7 @@ static void draw_addr(gfx_canvas_t *c, const ns_t *s)
     for (int i = 0; i < n; ++i) {
         const uint8_t a = ns_chip_addr(s, i);
         if (ns_box(s, NS_T_CHIP0 + i, &r)) {
-            chip(c, r, a, nscan_is_ina228(&s->scan, a), a == s->edit.i228);
+            chip(c, r, a, s, a == s->edit.i228);
         }
     }
     if (s->scan.done && s->scan.n_ina228 == 0u) {

@@ -597,6 +597,7 @@ TRACKED = [
     "shared/sense/sense_trace_feed.c",
     "shared/sense/sense_trace.c",
     "shared/sense/sense_txq.c",
+    "shared/sense/tmp1075.c",
     "protocols/phase_tap/tone.c",
     "protocols/phase_tap/edge_ring.c",
     "protocols/phase_tap/tone_svc.c",

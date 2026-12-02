@@ -293,6 +293,14 @@ void node_disp_window(const rcnode_pwr_win_t *w);
 void node_disp_acc(const rcnode_pwr_acc_t *a, const ina228_cal_t *cal);
 
 /**
+ * @brief Take a tile's temperature for the graph screen; from `pwr`.
+ * @param tile 0 to 7 (node_temp.h).
+ * @param ok   A reading holds.
+ * @param mdeg The reading, m°C.
+ */
+void node_disp_temp(int tile, bool ok, int32_t mdeg);
+
+/**
  * @brief LANG from the panel: the screen's language while linked.
  * @param lang RCNODE_LANG_*; another value is English.
  */

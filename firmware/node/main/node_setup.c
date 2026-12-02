@@ -94,6 +94,7 @@ static const char *const k_text[NS_TX_COUNT][2] = {
     { "OFF",                "AUS" },
     { "POWER",              "LEISTUNG" },
     { "TEMPERATURE",        "TEMPERATUR" },
+    { "TMP1075",            "TMP1075" },
     { "INA228 RANGE",       "INA228-MESSBEREICH" },
     { "FINE",               "FINE" },
     { "COARSE",             "COARSE" },

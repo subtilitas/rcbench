@@ -47,6 +47,7 @@ SOURCES = [
     "firmware/node/main/node_view.c",
     "firmware/node/main/node_graph.c",
     "firmware/node/main/node_gview.c",
+    "firmware/node/main/node_temp.c",
     "firmware/node/main/node_setup.c",
     "firmware/node/main/node_setup_view.c",
     "firmware/node/main/node_scan.c",
@@ -54,6 +55,7 @@ SOURCES = [
     "protocols/rcnode/rcnode_cfg.c",
     "shared/sense/ina228.c",
     "shared/sense/sense_bus.c",
+    "shared/sense/tmp1075.c",
     *sorted(str(p.relative_to(REPO))
             for p in (REPO / "shared" / "gfx").glob("*.c")),
 ]
@@ -74,7 +76,7 @@ SCENES = {
     "splash": "the boot splash 3.5s in: name, role, firmware, SETUP",
     "setup-list": "SETUP's rows with a name, a scan, a fixed address",
     "setup-name": "NAME's keyboard with a name typed",
-    "setup-scan": "I2C SCAN's answers, two INA228s among them",
+    "setup-scan": "I2C SCAN's answers, two INA228s and two TMP1075s",
     "setup-addr": "INA228 ADDRESS's choice with 0x45 in force",
     "setup-shunt": "SHUNT's keypad with a value refused",
     "setup-page2": "SETUP's page 2 with SCREEN GRAPH picked",
@@ -83,6 +85,7 @@ SCENES = {
     "graph-idle": "the graph screen at rest before the F5B run",
     "graph-run": "the graph screen 0.6s into the F5B run",
     "graph-peak": "the graph screen 1.5s into the F5B run",
+    "graph-temps": "the graph screen with 7 TMP1075 readings and one lost",
 }
 
 LANGS = {"en": ".", "de": "de"}

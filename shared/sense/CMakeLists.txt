@@ -18,6 +18,9 @@
 # sense_txq.c is the sensor bus's wire on the I2C transaction queue
 # (protocols/i2c_txq), the IOmcu's and the host suite's; the panel does
 # not compile it.
+#
+# tmp1075.c is the TMP1075 temperature sensor's codec, the display node's
+# (firmware/node/components/ina228) and the host suite's.
 set(SRCS sense_bus.c ina228.c ina3221.c as5600.c sense_sched.c sense_sched_cap.c
          sense_i3221_cfg.c sense_svc.c)
 
@@ -25,7 +28,7 @@ if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include REQUIRES servo)
 else()
     add_library(rcbench_sense STATIC ${SRCS} sense_trace_feed.c sense_trace.c
-                sense_txq.c)
+                sense_txq.c tmp1075.c)
     target_include_directories(rcbench_sense PUBLIC include)
     target_link_libraries(rcbench_sense PUBLIC rcbench_servo rcbench_i2c_txq)
 endif()

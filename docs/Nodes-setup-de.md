@@ -15,6 +15,8 @@ stehen in [Die Sensorknoten](Nodes-de.md).
 | das Messbild: Werte, Höchst- und Tiefstwert, Touch, Formate, Zeichnen, in der Host-Suite | `firmware/node/main/node_view.c` |
 | das Modell des Graphbildschirms: Fenster, Spalten, Achsen, PEAK, Laufuhr, Wh und Ah, in der Host-Suite | `firmware/node/main/node_graph.c` |
 | Aufteilung, Texte und Zeichnen des Graphbildschirms, in der Host-Suite | `firmware/node/main/node_gview.c` |
+| die 8 TMP1075: Reihenfolge der Kacheln, Lesen, verlorene Sensoren, in der Host-Suite | `firmware/node/main/node_temp.c` |
+| der TMP1075-Codec, in der Host-Suite | `shared/sense/tmp1075.c` |
 | Startbildschirm und SETUP: Bildschirme, Tippen, Zeiten, Änderungen, in der Host-Suite | `firmware/node/main/node_setup.c` |
 | ihr Zeichnen, in der Host-Suite | `firmware/node/main/node_setup_view.c` |
 | der I2C-SCAN (Inter-Integrated Circuit), in der Host-Suite | `firmware/node/main/node_scan.c` |
@@ -104,9 +106,11 @@ Schreibzugriff von 1 Byte, den Registerzeiger 3Eh (MANUFACTURER_ID), dann
 einen wiederholten START und ein Lesen von 2 Byte; von einem Bauteil mit
 5449h dasselbe mit 3Fh (DEVICE_ID). Ein INA228 antwortet mit Die 228h
 (`ina228_identity_ok()`, die Suche des Leistungsknotens, die es ebenso
-macht). Der Zeiger wählt das zu lesende Register; kein Register wird je
-beschrieben. Jede Antwort erscheint als Feld; der Text eines INA228
-ist grün. 0x00 bis 0x07 und 0x78 bis 0x7F sind reservierte I2C-Adressen und
+macht). An einer antwortenden Adresse von 0x40 bis 0x5F ohne INA228 liest
+er ebenso DIEID (0Fh): Ein TMP1075 antwortet mit 7500h. Der Zeiger wählt
+das zu lesende Register; kein Register wird je beschrieben. Jede Antwort
+erscheint als Feld; der Text eines INA228 ist grün, der eines TMP1075
+gelb. 0x00 bis 0x07 und 0x78 bis 0x7F sind reservierte I2C-Adressen und
 werden nicht gefragt. Bei mehr als 30 Antworten zeigen sich 29, und das
 30. Feld zeigt `+N`. ERNEUT scannt
 noch einmal; ZURÜCK führt zu den Zeilen.
@@ -247,8 +251,8 @@ einem 10S-Akku ab (`test/host/f5b_replay.c`): 195,7A 0,402s nach dem Gas,
 | obere Leiste | 0, 0, 320, 20 | den NAME des Knotens, sonst `RPN`; den Platz des LIGHT-Chips (leer); die Laufuhr `mm:ss.s`; das Verbindungszeichen, ein gefüllter grüner Punkt bei verbundenem Panel, ein Ring ohne; die Zellen des Akkus, `10S`, nach dem ersten Lauf |
 | Wertekarten | 4, 26, 116, 152 | Spannung, Strom und Leistung: die Mittel der Fenster der letzten 100ms |
 | Graph | 126, 26, 190, 152 | Strom gefüllt und als Linie (gelb), Leistung (pink), Spannung (blau), Gitterlinien, der PEAK |
-| Temperaturkacheln | 4, 184, 312, 28 | IN+, IN-, OUT+, OUT-, SHUNT, FET, BAND, BUCK: `--` (die TMP1075 werden nicht gelesen) |
-| Summen | 0, 216, 320, 24 | Wh und Ah des Laufs; `MAX --` |
+| Temperaturkacheln | 4, 184, 312, 28 | IN+, IN-, OUT+, OUT-, SHUNT, FET, BAND, BUCK: der Messwert jedes TMP1075 in ganzen Grad (`24C`) auf seiner Farbe; `--` ohne einen |
+| Summen | 0, 216, 320, 24 | Wh und Ah des Laufs; MAX, der heißeste Messwert (`MAX 71C`), `MAX --` ohne einen |
 
 | Wert | Anzeige | Bereich |
 | --- | --- | --- |
@@ -281,6 +285,40 @@ sind ENERGY und CHARGE des INA228 seit dem Start des Laufs, alle 500ms
 gelesen; vor dem ersten Lauf zeigen beide 0. Die Zellen sind die
 Ruhespannung beim Start des Laufs durch 4,2V, aufgerundet (Entscheidung
 D13).
+
+**Temperaturen.** rpn trägt 8 TMP1075 auf 0x48 bis 0x4F am Bus des
+INA228. Der Abtaster liest jeden 55. Takt von 1130µs (62,15ms) einen,
+also jeden alle 497,2ms: einmal DIEID (7500h), dann TEMP, 2 Byte, 113µs
+bei 400kHz. Nichts wird geschrieben; jedes Bauteil behält seine
+Einstellung nach dem Einschalten, Dauerwandlung alle 27,5ms (TI
+SBOS854F). Ein Messwert hält 2 fehlgeschlagene Lesungen; die 3. in Folge
+(1,5s) zeigt `--` und fragt wieder DIEID. Ein Zug bei hängendem Bus sendet
+nichts und zählt als fehlgeschlagene Lesung. Ein Bauteil mit anderer DIEID
+wird nicht gelesen. Die Kacheln nehmen diese Adressen:
+
+![Der Graphbildschirm mit 7 Messwerten und einem verlorenen](img/de/node-graph-temps.png)
+
+| Kachel | Adresse | Ort auf rpn2 |
+| --- | --- | --- |
+| IN+ | 0x48 | unbekannt |
+| IN- | 0x49 | unbekannt |
+| OUT+ | 0x4A | unbekannt |
+| OUT- | 0x4B | unbekannt |
+| SHUNT | 0x4C | unbekannt |
+| FET | 0x4D | unbekannt |
+| BAND | 0x4E | unbekannt |
+| BUCK | 0x4F | unbekannt |
+
+| Farbe | Temperatur |
+| --- | --- |
+| blau (40, 110, 220) | 24C und darunter |
+| grün (25, 200, 120) | 35C |
+| gelb (255, 200, 61) | 50C |
+| rot (255, 45, 85) | 70C und darüber |
+
+Zwischen zwei Stufen ist die Farbe linear. Die INA228-Suche des
+Leistungsknotens fragt auch 0x48 bis 0x4F; sie nimmt nur MANUFACTURER_ID
+5449h mit Die 228h, bindet also nie einen TMP1075 und beschreibt keinen.
 
 **Touch.** 2s Halten an beliebiger Stelle setzt den Lauf zurück: PEAK, Uhr,
 Wh, Ah, die Stromachse und Höchst- und Tiefstwerte der Karten. Ein Balken
@@ -475,8 +513,11 @@ Vollausschlag: `0x40, 125uΩ 1310A`.
 
 - LICHT wird gespeichert und wirkt nicht: Die Firmware hat keinen Treiber
   für den Streifen.
-- Die Temperaturkacheln und MAX des Graphbildschirms zeigen `--`: Die
-  Firmware liest keinen TMP1075.
+- Die Reihenfolge der Kacheln folgt dem Mock-up, nicht dem Schaltplan von
+  rpn2 (Entscheidung D9), der nicht gelesen ist: Welchen Ort jede Adresse
+  misst, ist unbekannt.
+- Ein TMP1075, der neu startet, liest 0C, bis seine erste Wandlung 27,5ms
+  später endet; eine Lesung in dieser Zeit zeigt bis zu 497,2ms lang 0C.
 - Der Graphbildschirm auf dem ES3C28P ist nicht an einem Board gemessen:
   die Zeit für Zeichnen und Senden eines Bilds bei 10 Bildern je Sekunde
   und der Stack des `disp`-Tasks mit dem Zeichnen des Graphs.

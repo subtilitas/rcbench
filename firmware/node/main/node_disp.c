@@ -6,8 +6,9 @@
  *        SETUP's SCREEN picks: the values screen or the graph screen
  *        (node_gview.h).
  *
- * The `pwr` task hands every closed window to node_disp_window() and every
- * accumulator packet to node_disp_acc(); the values and the graph model sit
+ * The `pwr` task hands every closed window to node_disp_window(), every
+ * accumulator packet to node_disp_acc() and every TMP1075 read to
+ * node_disp_temp(); the values and the graph model sit
  * behind a spinlock, as `pwr` runs every 1130µs.  `disp` runs every 20ms:
  * one touch read, the tap and the hold, and a frame every NV_FRAME_MS
  * (200ms) on the values screen, every NGV_FRAME_MS (100ms, decision D3) on
@@ -95,6 +96,7 @@ static ng_t         s_gcopy;          /**< `disp`'s copy of s_graph */
 static ngv_model_t  s_gm;             /**< the graph screen's model */
 static ngv_view_t   s_gview;          /**< what the frame shows of it */
 static uint8_t      s_screen;         /**< NST_SCREEN_* in force */
+static ngv_temp_t   s_temp[NGV_TILES]; /**< the tiles' readings, under s_mux */
 static atomic_int   s_lang;           /**< RCNODE_LANG_* from the last LANG */
 
 static i2c_master_dev_handle_t s_tp;  /**< the FT6336G, NULL without one */
@@ -113,6 +115,17 @@ void node_disp_window(const rcnode_pwr_win_t *w)
     taskENTER_CRITICAL(&s_mux);
     nv_stats_window(&s_stats, w);
     ng_window(&s_graph, w);
+    taskEXIT_CRITICAL(&s_mux);
+}
+
+void node_disp_temp(int tile, bool ok, int32_t mdeg)
+{
+    if (tile < 0 || tile >= NGV_TILES) {
+        return;
+    }
+    taskENTER_CRITICAL(&s_mux);
+    s_temp[tile].ok = ok;
+    s_temp[tile].mdeg = mdeg;
     taskEXIT_CRITICAL(&s_mux);
 }
 
@@ -263,6 +276,7 @@ static void show_graph(bool linked, uint8_t lang, uint16_t hold_pm)
 {
     taskENTER_CRITICAL(&s_mux);
     s_gcopy = s_graph;
+    memcpy(s_gm.temp, s_temp, sizeof s_gm.temp);
     taskEXIT_CRITICAL(&s_mux);
     nst_vals_t v;
     node_set_vals(&v);

@@ -13,8 +13,8 @@
  * | hold bar    | 0, 20, 320, 4      | the 2s hold's progress |
  * | value cards | 4, 26 + 52k, 116, 48 | volts, amperes, watts, the means of the last frame |
  * | graph       | 126, 26, 190, 152  | 5.00s: current filled and as a line, power, voltage, grid, PEAK, legend |
- * | tiles       | 4 + 39k, 184, 36, 28 | the 8 temperatures; "--" without a reading |
- * | totals      | 0, 216, 320, 24    | the run's Wh and Ah, the hottest temperature |
+ * | tiles       | 4 + 39k, 184, 36, 28 | the 8 temperatures (node_temp.h) on their heat colour; "--" without a reading |
+ * | totals      | 0, 216, 320, 24    | the run's Wh and Ah, MAX: the hottest reading |
  *
  * The graph (node_graph.h, decision D2): a column per 1.34 windows; the
  * current axis from -15% of its top to its top, gridlines at 0 and each
@@ -142,6 +142,7 @@ typedef struct {
     char        card[NV_Q_N][12];  /**< each card's value */
     uint32_t    graph;             /**< the graph's checksum */
     char        tile[NGV_TILES][8];/**< each tile's text */
+    gfx_color_t tile_face[NGV_TILES]; /**< each tile's face */
     char        tot[3][16];        /**< Wh, Ah, MAX */
 } ngv_view_t;
 
@@ -183,6 +184,32 @@ size_t ngv_fmt_wh(int64_t mwh, char *buf, size_t n);
  * @return The length; 0 for a small buffer.
  */
 size_t ngv_fmt_ah(int64_t mah, char *buf, size_t n);
+
+/**
+ * @brief A tile's face for a temperature: blue (40, 110, 220) at 24C and
+ *        below, green (25, 200, 120) at 35C, yellow (255, 200, 61) at 50C,
+ *        red (255, 45, 85) at 70C and above, linear between the stops.
+ * @param mdeg m°C.
+ * @return The colour.
+ */
+gfx_color_t ngv_heat(int32_t mdeg);
+
+/**
+ * @brief A temperature as a tile writes it: "24C", "-5C", "105C", whole
+ *        degrees rounded half away from zero, clamped to ±999C.
+ * @param mdeg m°C.
+ * @param buf Receives the text.  @param n Its size, 8 or more.
+ * @return The length; 0 for a small buffer.
+ */
+size_t ngv_fmt_temp(int32_t mdeg, char *buf, size_t n);
+
+/**
+ * @brief The face a tile writes its reading at: 10 x 20 when it fits the
+ *        tile, else 8 x 16, else 6 x 12 ("-128C").
+ * @param t The text.
+ * @return The face.
+ */
+const gfx_font_t *ngv_tile_font(const char *t);
 
 /**
  * @brief The top bar's left text.

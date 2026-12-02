@@ -28,6 +28,12 @@ history is in git.
   COARSE): the panel's NODE RANGE, stored under the same key `range`;
   SAVE sets the INA228 up at the new ADCRANGE and the next CONFIG reports
   it to the panel.
+- The display node reads 8 TMP1075 temperature sensors at 0x48 to 0x4F
+  (`shared/sense/tmp1075.c`), one every 62.15ms, and shows them on the
+  graph screen's tiles in whole degrees on a colour from blue at 24C to
+  red at 70C, with MAX the hottest; a sensor lost for 3 reads shows `--`.
+  The tile order follows the mock-up until the rpn2 schematic is read.
+  I2C SCAN marks TMP1075s by their DIEID 7500h.
 
 - LOGS' plot has the keys `-`, `+`, FIT and A|B between `<`, `>` and
   MORE. `+` halves and `-` doubles the window around the cursor, down to

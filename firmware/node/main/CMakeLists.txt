@@ -22,9 +22,9 @@ else()
 endif()
 if(CONFIG_RCNODE_BOARD_ES3C28P AND NOT CONFIG_RCNODE_ROLE_SERVO)
     # The display node: the screens' logic (values and graph), the
-    # display, the touch.
-    list(APPEND SRCS node_view.c node_graph.c node_gview.c node_lcd.c
-                     node_disp.c node_setup.c node_setup_view.c)
+    # TMP1075s, the display, the touch.
+    list(APPEND SRCS node_view.c node_graph.c node_gview.c node_temp.c
+                     node_lcd.c node_disp.c node_setup.c node_setup_view.c)
 endif()
 
 idf_component_register(SRCS ${SRCS}

@@ -16,12 +16,14 @@
 
 #include "ina228.h"
 #include "node_scan.h"
+#include "tmp1075.h"
 
-/** @brief A fake part: its address and its two ID registers. */
+/** @brief A fake part: its address and its ID registers. */
 typedef struct {
     uint8_t  addr;
     uint16_t maker;
     uint16_t device;
+    uint16_t dieid;   /**< the TMP1075's DIEID (0Fh) */
 } part_t;
 
 /** @brief The fake bus: its parts and what was asked of it. */
@@ -81,7 +83,8 @@ static bool f_xfer(void *ctx, uint8_t addr, const uint8_t *wr, size_t wn,
         return false;
     }
     const uint16_t v = reg == INA228_MANUFACTURER ? p->maker
-                     : reg == INA228_DEVICE_ID    ? p->device : 0u;
+                     : reg == INA228_DEVICE_ID    ? p->device
+                     : reg == TMP1075_DIEID       ? p->dieid : 0u;
     rd[0] = (uint8_t)(v >> 8);
     rd[1] = (uint8_t)v;
     return true;
@@ -90,14 +93,14 @@ static bool f_xfer(void *ctx, uint8_t addr, const uint8_t *wr, size_t wn,
 /** @brief The display node's bus with an INA228, an ADS1115, an INA238
  *         and parts at both edges. */
 static const part_t k_parts[] = {
-    { 0x08u, 0u, 0u },              /* the lowest address asked */
-    { 0x18u, 0u, 0u },              /* ES8311 codec */
-    { 0x38u, 0u, 0u },              /* FT6336G touch */
-    { 0x40u, 0x5449u, 0x2281u },    /* INA228 */
-    { 0x45u, 0x5449u, 0x2280u },    /* INA228, the MATEK's address */
-    { 0x48u, 0x0000u, 0x8583u },    /* ADS1115: not TI's ID registers */
-    { 0x4Au, 0x5449u, 0x2381u },    /* INA238: TI, another die */
-    { 0x77u, 0u, 0u },              /* the highest address asked */
+    { 0x08u, 0u, 0u, 0u },              /* the lowest address asked */
+    { 0x18u, 0u, 0u, 0u },              /* ES8311 codec */
+    { 0x38u, 0u, 0u, 0u },              /* FT6336G touch */
+    { 0x40u, 0x5449u, 0x2281u, 0u },    /* INA228 */
+    { 0x45u, 0x5449u, 0x2280u, 0u },    /* INA228, the MATEK's address */
+    { 0x48u, 0x0000u, 0x8583u, 0u },    /* ADS1115: not TI's ID registers */
+    { 0x4Au, 0x5449u, 0x2381u, 0u },    /* INA238: TI, another die */
+    { 0x77u, 0u, 0u, 0u },              /* the highest address asked */
 };
 
 TEST_CASE(every_address_of_0x08_to_0x77_is_probed_once_and_no_other)
@@ -146,29 +149,31 @@ TEST_CASE(only_ina228s_are_marked_by_the_maker_and_die_check)
     CHECK_EQ(nscan_at(&r, 8u, false), 0u);
 }
 
-TEST_CASE(nothing_is_written_and_ids_are_read_only_in_0x40_to_0x4f)
+TEST_CASE(nothing_is_written_and_ids_are_read_only_in_0x40_to_0x5f)
 {
     bus_t b;
     memset(&b, 0, sizeof b);
     b.parts = k_parts;
     b.n = sizeof k_parts / sizeof k_parts[0];
     /* The bus calls hold no write: the probe carries no data byte, and
-     * the reads are MANUFACTURER_ID and DEVICE_ID alone. */
+     * the reads are MANUFACTURER_ID, DEVICE_ID and DIEID alone. */
     const nscan_io_t io = { f_probe, f_xfer, &b };
     nscan_t r;
     nscan_run(&io, &r);
     for (unsigned a = 0u; a < 128u; ++a) {
-        const bool range = a >= INA228_ADDR_MIN && a <= INA228_ADDR_MAX;
+        const bool range = a >= TMP1075_ADDR_MIN && a <= TMP1075_ADDR_MAX;
         if (b.reads[a] != 0u && !(range && at(&b, (uint8_t)a) != NULL)) {
             T_FAIL("address 0x%02X read %u times", a, b.reads[a]);
         }
     }
     CHECK_EQ(b.reads[0x18], 0u);
     CHECK_EQ(b.reads[0x38], 0u);
-    CHECK_EQ(b.reads[0x48], 1u);   /* MANUFACTURER_ID answers 0000h: done */
+    /* MANUFACTURER_ID answers 0000h: no INA228; then DIEID. */
+    CHECK_EQ(b.reads[0x48], 2u);
     for (unsigned i = 0u; i < b.reg_n; ++i) {
         CHECK(b.regs_seen[i] == INA228_MANUFACTURER
-              || b.regs_seen[i] == INA228_DEVICE_ID);
+              || b.regs_seen[i] == INA228_DEVICE_ID
+              || b.regs_seen[i] == TMP1075_DIEID);
     }
 }
 
@@ -193,7 +198,7 @@ TEST_CASE(an_empty_bus_and_failed_reads_mark_nothing)
     CHECK(!nscan_answered(NULL, 0x40u));
 }
 
-TEST_CASE(the_only_bytes_written_are_one_register_pointer_each_in_0x40_to_0x4f)
+TEST_CASE(the_only_bytes_written_are_one_register_pointer_each_in_0x40_to_0x5f)
 {
     bus_t b;
     memset(&b, 0, sizeof b);
@@ -205,28 +210,68 @@ TEST_CASE(the_only_bytes_written_are_one_register_pointer_each_in_0x40_to_0x4f)
     CHECK_EQ(b.bad_writes, 0u);
     unsigned sum = 0u;
     for (unsigned a = 0u; a < 128u; ++a) {
-        const bool range = a >= INA228_ADDR_MIN && a <= INA228_ADDR_MAX;
+        const bool range = a >= TMP1075_ADDR_MIN && a <= TMP1075_ADDR_MAX;
         if (b.writes[a] != 0u && !(range && at(&b, (uint8_t)a) != NULL)) {
             T_FAIL("address 0x%02X written %u times", a, b.writes[a]);
         }
         sum += b.writes[a];
     }
-    /* 0x40 and 0x45 (INA228) and 0x4A (INA238): two pointers each; 0x48
-     * answers no TI maker ID: one. */
+    /* 0x40 and 0x45 (INA228): two pointers each; 0x4A (INA238): two and
+     * DIEID; 0x48 answers no TI maker ID: one and DIEID. */
     CHECK_EQ(b.writes[0x40], 2u);
     CHECK_EQ(b.writes[0x45], 2u);
-    CHECK_EQ(b.writes[0x4A], 2u);
-    CHECK_EQ(b.writes[0x48], 1u);
-    CHECK_EQ(sum, 7u);
-    CHECK_EQ(b.bytes_written, 7u);   /* 1 byte a write, no register data */
+    CHECK_EQ(b.writes[0x4A], 3u);
+    CHECK_EQ(b.writes[0x48], 2u);
+    CHECK_EQ(sum, 9u);
+    CHECK_EQ(b.bytes_written, 9u);   /* 1 byte a write, no register data */
+}
+
+/** @brief rpn2's bus: the INA228 and 8 TMP1075s at 0x48 to 0x4F, a TMP1075
+ *         at 0x5F (A0, A1 on SCL), one beyond the range. */
+static const part_t k_rpn[] = {
+    { 0x38u, 0u, 0u, 0u },
+    { 0x40u, 0x5449u, 0x2281u, 0u },
+    { 0x48u, 0u, 0u, 0x7500u }, { 0x49u, 0u, 0u, 0x7500u },
+    { 0x4Au, 0u, 0u, 0x7500u }, { 0x4Bu, 0u, 0u, 0x7500u },
+    { 0x4Cu, 0u, 0u, 0x7500u }, { 0x4Du, 0u, 0u, 0x7500u },
+    { 0x4Eu, 0u, 0u, 0x7500u }, { 0x4Fu, 0u, 0u, 0x7501u },  /* not 7500h */
+    { 0x5Fu, 0u, 0u, 0x7500u },
+    { 0x60u, 0u, 0u, 0x7500u },                             /* out of range */
+};
+
+TEST_CASE(tmp1075s_are_marked_by_dieid_in_0x40_to_0x5f)
+{
+    bus_t b;
+    memset(&b, 0, sizeof b);
+    b.parts = k_rpn;
+    b.n = sizeof k_rpn / sizeof k_rpn[0];
+    const nscan_io_t io = { f_probe, f_xfer, &b };
+    nscan_t r;
+    nscan_run(&io, &r);
+    CHECK_EQ(r.n, 12u);
+    CHECK_EQ(r.n_ina228, 1u);
+    CHECK_EQ(r.n_tmp1075, 8u);
+    for (uint8_t a = 0x48u; a <= 0x4Eu; ++a) {
+        CHECK(nscan_is_tmp1075(&r, a));
+        CHECK(!nscan_is_ina228(&r, a));
+    }
+    CHECK(!nscan_is_tmp1075(&r, 0x4Fu));
+    CHECK(nscan_is_tmp1075(&r, 0x5Fu));
+    CHECK(!nscan_is_tmp1075(&r, 0x60u));
+    CHECK(!nscan_is_tmp1075(&r, 0x40u));
+    CHECK_EQ(b.reads[0x60], 0u);
+    CHECK_EQ(b.reads[0x38], 0u);
+    CHECK_EQ(b.reads[0x5F], 1u);     /* above 0x4F: DIEID alone */
+    CHECK(!nscan_is_tmp1075(NULL, 0x48u));
 }
 
 int main(void)
 {
     RUN(every_address_of_0x08_to_0x77_is_probed_once_and_no_other);
     RUN(only_ina228s_are_marked_by_the_maker_and_die_check);
-    RUN(nothing_is_written_and_ids_are_read_only_in_0x40_to_0x4f);
+    RUN(nothing_is_written_and_ids_are_read_only_in_0x40_to_0x5f);
     RUN(an_empty_bus_and_failed_reads_mark_nothing);
-    RUN(the_only_bytes_written_are_one_register_pointer_each_in_0x40_to_0x4f);
+    RUN(the_only_bytes_written_are_one_register_pointer_each_in_0x40_to_0x5f);
+    RUN(tmp1075s_are_marked_by_dieid_in_0x40_to_0x5f);
     return test_summary("node_scan");
 }

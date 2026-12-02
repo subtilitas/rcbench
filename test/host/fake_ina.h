@@ -26,6 +26,11 @@
  * in bad_width.  A test sets status, raw, agc and magnitude.  Each part
  * counts the clocks its reads take: 9 * (3 + bytes) + 3.
  *
+ * A TMP1075 (TI SBOS854F) answers with 2 bytes: TEMP 00h (set reg[0]),
+ * CFGR 01h, LLIM 02h, HLIM 03h at their reset values and DIEID 0Fh 7500h;
+ * a register it does not have answers `any`, a value the datasheet does
+ * not give.  Writes to CFGR, LLIM and HLIM are kept.
+ *
  * Faults a test can give it: a part that is not there (NACK), the next n
  * transactions or the nth since the start failing with a chosen code, the lines held low, a part
  * that acknowledges writes and keeps none, other identities, a part reset
@@ -44,8 +49,9 @@
 #include "ina228.h"
 #include "ina3221.h"
 #include "sense_bus.h"
+#include "tmp1075.h"
 
-typedef enum { FAKE_INA228, FAKE_INA3221, FAKE_AS5600 } fake_kind_t;
+typedef enum { FAKE_INA228, FAKE_INA3221, FAKE_AS5600, FAKE_TMP1075 } fake_kind_t;
 
 typedef struct {
     fake_kind_t kind;
@@ -74,10 +80,11 @@ typedef struct {
     bool        conv_have;       /* held[] holds a conversion              */
     uint64_t    conv_at;         /* when the cycle under way began         */
     uint16_t    held[7];         /* shunt and bus registers 1 to 6 as held */
+    uint16_t    any;             /* TMP1075: a register it does not have   */
 } fake_part_t;
 
 typedef struct {
-    fake_part_t part[8];         /* 4 INA3221, the INA228, the AS5600 */
+    fake_part_t part[16];        /* 4 INA3221, the INA228, the AS5600, 8 TMP1075 */
     size_t      n;
     sense_err_t fail_with;       /* the next fail_count transactions fail */
     unsigned    fail_count;
@@ -119,6 +126,13 @@ static inline fake_part_t *fake_add(fake_bus_t *b, fake_kind_t kind,
     p->maker     = 0x5449u;
     if (kind == FAKE_AS5600) {
         p->status = AS5600_STATUS_MD;
+    } else if (kind == FAKE_TMP1075) {
+        p->maker = 0u;
+        p->reg[TMP1075_CFGR] = TMP1075_CFGR_RESET;
+        p->reg[TMP1075_LLIM] = 0x4B00u;
+        p->reg[TMP1075_HLIM] = 0x5000u;
+        p->reg[TMP1075_DIEID] = TMP1075_DIE_ID;
+        p->any = 0xFFFFu;
     } else if (kind == FAKE_INA228) {
         p->device = 0x2281u;
         fake_reset228(p);
@@ -373,6 +387,14 @@ static inline sense_err_t fake_read(void *ctx, uint8_t addr, uint8_t reg,
         }
         return SENSE_OK;
     }
+    if (p->kind == FAKE_TMP1075) {
+        if (n != 2u) {
+            ++b->bad_width;
+        }
+        const bool has = reg <= TMP1075_HLIM || reg == TMP1075_DIEID;
+        fake_put(buf, n, has ? p->reg[reg] : p->any);
+        return SENSE_OK;
+    }
     const size_t want = (p->kind == FAKE_INA228) ? fake_width228(reg) : 2u;
     if (n != want) {
         ++b->bad_width;
@@ -410,6 +432,10 @@ static inline sense_err_t fake_write(void *ctx, uint8_t addr, uint8_t reg,
     const uint16_t v = (uint16_t)((buf[0] << 8) | buf[1]);
     if (p->kind == FAKE_INA228) {
         fake_write228(p, reg, v);
+    } else if (p->kind == FAKE_TMP1075) {
+        if (reg >= TMP1075_CFGR && reg <= TMP1075_HLIM) {
+            p->reg[reg] = v;
+        }
     } else {
         fake_write3221(p, reg, v);
     }

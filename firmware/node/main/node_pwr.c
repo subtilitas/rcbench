@@ -42,7 +42,10 @@
  * The ES3C28P: SDA IO16, SCL IO15, the board's 4.7kΩ pull-ups; the touch
  * controller shares the bus (node_disp.c), and each closed window also
  * goes to the screen (node_disp_window()), each accumulator packet with
- * the calibration that converts it (node_disp_acc()).
+ * the calibration that converts it (node_disp_acc()).  On the ES3C28P
+ * every 55th tick (62.15ms) also reads one of the 8 TMP1075s at 0x48 to
+ * 0x4F (node_temp.h) and hands it to the screen (node_disp_temp()): 113µs
+ * more on the bus in that tick.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -62,6 +65,7 @@
 #include "esp_attr.h"
 #include "ina228.h"
 #include "node_pwr_sens.h"
+#include "node_temp.h"
 #include "sense_bus.h"
 
 /** @brief The bus and the part. @{ */
@@ -83,6 +87,10 @@ static i2c_master_dev_handle_t s_dev;   /**< the INA228, or the address asked */
 static uint8_t     s_dev_addr;          /**< the address s_dev is set to */
 static sense_bus_t s_sbus;              /**< shared/sense's view of the bus */
 static psens_t     s_sns;               /**< the search, the shunt, the driver */
+#if NODE_BOARD_DISPLAY
+static nt_t        s_temps;             /**< the TMP1075s (node_temp.h) */
+static unsigned    s_temp_tick;         /**< ticks since the last TMP1075 read */
+#endif
 /** @brief The address found, kept through deep sleep; 0 none. */
 RTC_DATA_ATTR static uint8_t s_rtc_addr;
 /** @brief The fixed address setting, kept through deep sleep for the
@@ -169,7 +177,7 @@ static sense_err_t dev_at(uint8_t addr)
  * @brief sense_i2c_t's read: the register address, then @p n bytes.
  *
  * @param ctx Unused.
- * @param addr The part's address, 0x40 to 0x4F.
+ * @param addr The part's address, 0x40 to 0x4F: the INA228 or a TMP1075.
  * @param reg The register.
  * @param buf Receives the bytes.
  * @param n Their count.
@@ -191,7 +199,7 @@ static sense_err_t bus_read(void *ctx, uint8_t addr, uint8_t reg,
  * @brief sense_i2c_t's write: the register address, then @p n bytes.
  *
  * @param ctx Unused.
- * @param addr The part's address, 0x40 to 0x4F.
+ * @param addr The part's address, 0x40 to 0x4F: the INA228 or a TMP1075.
  * @param reg The register.
  * @param buf The bytes, 2 at most.
  * @param n Their count.
@@ -243,6 +251,9 @@ static bool bus_up(void)
     s_dev_addr = INA228_ADDR_MIN;
     static const sense_i2c_t io = { bus_read, bus_write, NULL };
     sense_bus_init(&s_sbus, &io);
+#if NODE_BOARD_DISPLAY
+    nt_init(&s_temps, &s_sbus);
+#endif
     return true;
 }
 
@@ -445,6 +456,15 @@ static void pwr_task(void *arg)
             node_disp_window(&w);
 #endif
         }
+#if NODE_BOARD_DISPLAY
+        if (++s_temp_tick >= NT_EVERY_TICKS) {
+            s_temp_tick = 0u;
+            const int k = nt_step(&s_temps);
+            if (k >= 0) {
+                node_disp_temp(k, s_temps.s[k].ok, s_temps.s[k].mdeg);
+            }
+        }
+#endif
         if (atomic_load(&s_online) && t >= next_verify) {
             next_verify = t + PWR_VERIFY_US;
             bool lost = false;
