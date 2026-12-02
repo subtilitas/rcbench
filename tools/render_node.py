@@ -76,7 +76,7 @@ SCENES = {
     "splash": "the boot splash 3.5s in: name, role, firmware, SETUP",
     "setup-list": "SETUP's rows with a name, a scan, a fixed address",
     "setup-name": "NAME's keyboard with a name typed",
-    "setup-scan": "I2C SCAN's answers, two INA228s and two TMP1075s among them",
+    "setup-scan": "I2C SCAN's answers, two INA228s and two TMP1075s",
     "setup-addr": "INA228 ADDRESS's choice with 0x45 in force",
     "setup-shunt": "SHUNT's keypad with a value refused",
     "setup-page2": "SETUP's page 2 with SCREEN GRAPH picked",
