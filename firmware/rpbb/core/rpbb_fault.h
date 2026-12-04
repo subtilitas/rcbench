@@ -43,6 +43,11 @@
  * hardware VLIM trip is always a fault, so its level has to sit above
  * the 115% firmware threshold for the braking exception to act.
  *
+ * A heartbeat or model fault means the firmware itself is in doubt (core
+ * 1 stalled, a mailbox or register model check failed): its latch ends
+ * only with a reset, never with a host write, also when it follows a
+ * latch of another cause.
+ *
  * Release (host writes OE = 1) also needs: VIN 4.6V to 21.6V (UVLO and
  * the 0.9V input OVP hysteresis), +5V at least 4.5V, both NTCs at or
  * below 90.0C (20C hysteresis), the ADC sequence and the model checks
@@ -149,6 +154,7 @@ typedef struct {
 typedef struct {
     bool latched;                       /**< all outputs latched off */
     bool latch_event;                   /**< a latch not yet taken */
+    bool reset_only;                    /**< only a reset ends the latch */
     rpbb_fault_cause_t cause;           /**< first cause of the latch */
     uint8_t cause_conv;                 /**< its converter, or 0xFF */
     bool ovp_stop[RPBB_CONVERTERS];     /**< braking OVP stop */

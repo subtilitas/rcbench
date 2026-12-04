@@ -28,6 +28,10 @@ bool rpbb_fault_start_oe(rpbb_reset_t cause)
 
 void rpbb_fault_raise(rpbb_fault_t *f, rpbb_fault_cause_t cause, uint8_t conv)
 {
+    /* the firmware itself is in doubt: only a reset ends this latch */
+    if (cause == RPBB_FAULT_HEARTBEAT || cause == RPBB_FAULT_MODEL) {
+        f->reset_only = true;
+    }
     if (f->latched) {
         return;
     }
@@ -222,7 +226,7 @@ static bool start_allowed(const rpbb_fault_t *f)
 
 bool rpbb_fault_release(rpbb_fault_t *f, uint8_t conv)
 {
-    if (conv >= RPBB_CONVERTERS || !start_allowed(f)) {
+    if (conv >= RPBB_CONVERTERS || f->reset_only || !start_allowed(f)) {
         return false;
     }
     const rpbb_fault_conv_in_t *c = &f->last.c[conv];

@@ -368,6 +368,46 @@ TEST_CASE(no_way_from_a_latch_to_switching_without_a_release)
     CHECK(!rpbb_fault_release(&f, 2));
 }
 
+TEST_CASE(a_heartbeat_or_model_fault_releases_only_by_reset)
+{
+    static const rpbb_fault_cause_t causes[] = { RPBB_FAULT_HEARTBEAT,
+                                                 RPBB_FAULT_MODEL };
+    for (size_t i = 0; i < 2; ++i) {
+        rpbb_fault_t f;
+        fresh(&f);
+        rpbb_fault_raise(&f, causes[i], 0xFF);
+        const rpbb_fault_in_t in = good();
+        for (int n = 0; n < 1000; ++n) {
+            rpbb_fault_step(&f, &in);
+        }
+        CHECK(!rpbb_fault_release(&f, 0));
+        CHECK(!rpbb_fault_release(&f, 1));
+        CHECK(f.latched);
+        CHECK(both_off(&f));
+        /* a reset clears it */
+        rpbb_fault_init(&f, RPBB_RESET_WATCHDOG);
+        rpbb_fault_step(&f, &in);
+        CHECK(rpbb_fault_release(&f, 0));
+    }
+    /* also when it comes after another latch: the first cause is kept,
+     * the release still needs a reset */
+    rpbb_fault_t f;
+    fresh(&f);
+    rpbb_fault_raise(&f, RPBB_FAULT_OTP, 0);
+    rpbb_fault_raise(&f, RPBB_FAULT_HEARTBEAT, 0xFF);
+    CHECK_EQ(f.cause, RPBB_FAULT_OTP);
+    const rpbb_fault_in_t in = good();
+    rpbb_fault_step(&f, &in);
+    CHECK(!rpbb_fault_release(&f, 0));
+    /* a model check failing inside a step is the same */
+    fresh(&f);
+    rpbb_fault_in_t bad = good();
+    bad.model_ok = false;
+    rpbb_fault_step(&f, &bad);
+    rpbb_fault_step(&f, &in);
+    CHECK(!rpbb_fault_release(&f, 0));
+}
+
 TEST_CASE(release_needs_every_cause_gone)
 {
     static const struct {
@@ -526,6 +566,7 @@ int main(void)
     RUN(a_latch_cause_wins_over_the_braking_exception);
     RUN(a_trip_during_a_braking_stop_latches);
     RUN(no_way_from_a_latch_to_switching_without_a_release);
+    RUN(a_heartbeat_or_model_fault_releases_only_by_reset);
     RUN(release_needs_every_cause_gone);
     RUN(release_waits_for_the_output_to_leave_overvoltage);
     RUN(release_keeps_a_braking_stop_above_its_resume_level);
