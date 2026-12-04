@@ -173,7 +173,8 @@ void rpbb_rig_tick(rpbb_rig_t *r)
         const float vin = read_vin(&r->p);
         const float vpre = read_vpre(&r->p);
         const float il = read_il(&r->p);
-        r->iout_est = il * r->k_out;
+        /* IOUT = IL x (1 - DB), averaged over about 4 ticks (40us) */
+        r->iout_est += (il * r->k_out - r->iout_est) * 0.25f;
         r->spo = rpbb_sp_step(&r->sp, r->iout_est, vin, r->loop.at_max);
         rpbb_mod_update_mode(&r->mod, mv(r->spo.vtarget), mv(vpre), mv(vin));
         rpbb_loop_in_t in = { 0 };

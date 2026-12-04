@@ -32,12 +32,23 @@
  * holds while the current demand sits at a clamp, and while no precision
  * reading is valid.
  *
- * Pulse skipping: with FPWM 0 a demand at its 0A clamp sets @c skip.
+ * Pulse skipping: with FPWM 0 a demand at its 0A clamp sets @c skip
+ * (skip_pfm).
  * The caller then holds both legs off (rpbb_mod_skip()); the inner loop
  * returns 0V and keeps its integrator at 0 until the outer loop asks for
  * current again.  Without it the quantised current feedback lets a small
  * positive average current through, and an unloaded output climbs above
  * its target (19.8V from a 15V target in 100ms on the plant simulator).
+ *
+ * Current skipping: when the least inductor voltage the modulator can
+ * apply is above 0V (minimum pulse at VOUT near 0V, as in a short
+ * circuit) and IL is above its demand, no duty brings IL down; the loop
+ * sets @c skip for that tick, the legs stay off and IL falls through the
+ * body diodes until it is under the demand again.  The decision adds
+ * the rise the least vL gives over 2 ticks (sample to the end of the
+ * duty it sets) to the measured IL.  On the plant
+ * simulator a 10mohm short with a 1A limit held 5.4A from 12V and 9.5A
+ * from 22V without it.
  *
  * Anti-windup: each integrator is held inside its output clamp, so the
  * output leaves the clamp on the first tick the error reverses.
@@ -83,6 +94,7 @@ typedef struct {
     float i_rev;         /**< lower current clamp with FPWM = 1, A (negative) */
     float k_floor;       /**< smallest 1 - DB the demand is divided by */
     float il_max;        /**< highest inductor current demand, A */
+    float l_h;           /**< power inductance for the skip look-ahead, H */
     float ki_trim;       /**< VOUT trim, V/V per outer step */
     float trim_max;      /**< VOUT trim range, +-V */
     uint8_t v_div;       /**< ticks per outer-loop step */
@@ -99,7 +111,9 @@ typedef struct {
     uint8_t phase;       /**< tick index within v_div */
     bool at_max;         /**< demand at its upper clamp after the last outer step */
     bool at_min;         /**< demand at its lower clamp after the last outer step */
-    bool skip;           /**< PFM pulse skip: demand at 0A with FPWM 0 */
+    bool skip;           /**< legs held off this tick: skip_pfm or skip_ilim */
+    bool skip_pfm;       /**< PFM pulse skip: demand at 0A with FPWM 0 */
+    bool skip_ilim;      /**< current skip: IL above demand, least vL above 0V */
 } rpbb_loop_t;
 
 /** @brief Inputs of one tick. */
@@ -131,7 +145,7 @@ float rpbb_pi_step(rpbb_pi_t *pi, float err, float lo, float hi);
  *
  * kp_i = 2 pi 5kHz x 4.7uH = 0.148V/A, ki_i = kp_i x 2 pi 1kHz x 9.973us;
  * kp_v = 2 pi 1.5kHz x 376uF = 3.54A/V, ki_v = kp_v x 2 pi 300Hz x
- * 19.95us; i_rev -1.0A; k_floor 0.05; il_max 8.0A; ki_trim
+ * 19.95us; i_rev -1.0A; k_floor 0.05; il_max 8.0A; l_h 4.7uH; ki_trim
  * 2 pi 20Hz x 19.95us; trim_max 0.5V; v_div 2.
  *
  * @param cfg parameters to fill

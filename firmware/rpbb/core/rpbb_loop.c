@@ -11,6 +11,8 @@
 
 /** @brief 2 pi. */
 #define TWO_PI 6.2831853f
+/** @brief Ticks from a sample to the end of the duty it sets. */
+#define SKIP_LOOKAHEAD 2
 /** @brief One control tick, s: 1496 / 150MHz. */
 #define TICK_S (1496.0f / 150.0e6f)
 
@@ -50,6 +52,7 @@ void rpbb_loop_default_cfg(rpbb_loop_cfg_t *cfg)
     cfg->i_rev = -1.0f;
     cfg->k_floor = 0.05f;
     cfg->il_max = 8.0f;
+    cfg->l_h = l_h;
     cfg->ki_trim = TWO_PI * 20.0f * TICK_S * (float)cfg->v_div;
     cfg->trim_max = 0.5f;
 }
@@ -83,6 +86,8 @@ void rpbb_loop_reset(rpbb_loop_t *l)
     l->at_max = false;
     l->at_min = false;
     l->skip = false;
+    l->skip_pfm = false;
+    l->skip_ilim = false;
 }
 
 float rpbb_loop_step(rpbb_loop_t *l, const rpbb_loop_in_t *in)
@@ -94,7 +99,7 @@ float rpbb_loop_step(rpbb_loop_t *l, const rpbb_loop_in_t *in)
                                    lo, hi);
         l->at_max = l->iout_ref >= hi;
         l->at_min = l->iout_ref <= lo;
-        l->skip = !in->fpwm && l->iout_ref <= 0.0f;
+        l->skip_pfm = !in->fpwm && l->iout_ref <= 0.0f;
         const float k = in->k_out > l->cfg.k_floor ? in->k_out : l->cfg.k_floor;
         l->il_ref = l->iout_ref / k;
         if (l->il_ref > l->cfg.il_max) {
@@ -111,6 +116,16 @@ float rpbb_loop_step(rpbb_loop_t *l, const rpbb_loop_in_t *in)
     if (l->phase >= l->cfg.v_div) {
         l->phase = 0;
     }
+    /* The least vL the modulator applies is above 0V (minimum pulse at
+     * VOUT near 0V): with IL above its demand no duty brings it down, so
+     * the legs skip until IL is back under the demand.  The decision
+     * looks ahead by the rise the least vL gives over the 2 ticks from a
+     * sample to the end of the duty it sets. */
+    const float rise = l->cfg.l_h > 0.0f
+                           ? in->vl_lo / l->cfg.l_h * TICK_S * (float)SKIP_LOOKAHEAD
+                           : 0.0f;
+    l->skip_ilim = in->vl_lo > 0.0f && in->il + rise > l->il_ref;
+    l->skip = l->skip_pfm || l->skip_ilim;
     if (l->skip) {
         l->pi_i.integ = 0.0f;
         return 0.0f;
