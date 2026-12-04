@@ -10,7 +10,8 @@ history is in git.
 
 - rpbb converter firmware, control core (`firmware/rpbb/core`): the
   modulator of one 4-switch buck-boost converter at 401.07kHz. It selects
-  buck, buck-boost or boost from the target-to-input ratio with hysteresis
+  buck, buck-boost or boost from the ratio of the measured stage-side
+  output voltage (VOUT_PRE) to the input voltage, with hysteresis
   (0.90/0.86 and 1.14/1.10), maps the current loop's inductor voltage
   demand to both legs' duties without a step at a mode change, puts a
   200ns bootstrap refresh pulse on the passive leg every 8th period and
@@ -28,6 +29,16 @@ history is in git.
   writes and reads move the address on; an undefined register address is
   NACKed; reading STATUS clears its flags and sets again those whose cause
   remains; EN low resets every register. Host-tested; no pin driver.
+- rpbb control core, loops and setpoint generator: an average-current
+  inner loop at 100kHz and a voltage outer loop at 50kHz on VOUT_PRE,
+  with a 20Hz trim from the precision VOUT after the output filter; the
+  output current demand is divided by 1 - DB, clamped at 0A with FPWM 0
+  and at -1.0A with FPWM 1, and the inductor demand at 8.0A. The
+  setpoint generator runs the 3.9ms soft start from the measured output,
+  the four VOUT_SR slew rates, CDC, the OCP delay, the 15.0V and 6.35A
+  ratings and the boost derating (5.625A x VIN / VOUT, 3A at 15V from
+  8V). Host suites `test_rpbb_loop`, `test_rpbb_setpoint` and
+  `test_rpbb_plant`, a plant simulator with the rpbb output LC filter.
 
 ## 0.24.0-rc1 - 2026-12-04
 

@@ -128,6 +128,15 @@ TEST_CASE(select_jumps_over_buck_boost_and_keeps_the_mode_at_vin_0)
     rpbb_mod_init(&m, NULL);
     CHECK_EQ(rpbb_mod_update_mode(&m, 12000, 12000), RPBB_MODE_BUCKBOOST);
     CHECK_EQ(m.mode, RPBB_MODE_BUCKBOOST);
+    /* the measured output decides, with the same hysteresis */
+    m.mode = RPBB_MODE_BOOST;
+    CHECK_EQ(rpbb_mod_update_mode(&m, 15000, 8000), RPBB_MODE_BOOST);
+    CHECK_EQ(rpbb_mod_update_mode(&m, 500, 8000), RPBB_MODE_BUCK);
+    m.mode = RPBB_MODE_BOOST;
+    CHECK_EQ(rpbb_mod_update_mode(&m, 11000, 10000), RPBB_MODE_BOOST);
+    CHECK_EQ(rpbb_mod_update_mode(&m, 10999, 10000), RPBB_MODE_BUCKBOOST);
+    m.mode = RPBB_MODE_BOOST;
+    CHECK_EQ(rpbb_mod_update_mode(&m, 8599, 10000), RPBB_MODE_BUCK);
 }
 
 TEST_CASE(applied_vl_equals_the_demand_in_every_mode)
@@ -231,6 +240,45 @@ TEST_CASE(every_mode_reaches_its_whole_hysteresis_band)
                 CHECK(1.0f - d.dB <= hi);
                 CHECK(1.0f - d.dB >= lo);
             }
+        }
+    }
+}
+
+TEST_CASE(every_mode_holds_both_signs_of_vl_over_its_band)
+{
+    /* With the 3-count minimum pulse each mode applies at least 2% of
+     * VIN of either sign of vL, over the whole
+     * band from where it is entered to where it is left. */
+    rpbb_mod_t m;
+    rpbb_mod_init(&m, NULL);
+    static const struct {
+        rpbb_mode_t mode;
+        float m_lo, m_hi;
+    } bands[] = {
+        { RPBB_MODE_BUCK, 0.05f, 0.90f },
+        { RPBB_MODE_BUCKBOOST, 0.86f, 1.14f },
+        { RPBB_MODE_BOOST, 1.10f, 3.0f },
+    };
+    const float dmin = 3.0f / 187.0f;
+    const float r = rpbb_mod_refresh_duty(&m.cfg);
+    for (size_t i = 0; i < sizeof bands / sizeof bands[0]; ++i) {
+        for (float mm = bands[i].m_lo; mm <= bands[i].m_hi + 1e-6f;
+             mm += 0.01f) {
+            const float vin = 10.0f;
+            const float vo = mm * vin;
+            float lo, hi;
+            if (bands[i].mode == RPBB_MODE_BOOST) {
+                lo = (1.0f - r) * vin - (1.0f - dmin) * vo;
+                hi = (1.0f - r) * vin - dmin * vo;
+            } else {
+                const float k = bands[i].mode == RPBB_MODE_BUCK
+                                    ? 1.0f - r
+                                    : 1.0f - m.cfg.bb_boost_duty;
+                lo = dmin * vin - k * vo;
+                hi = (1.0f - dmin) * vin - k * vo;
+            }
+            CHECK(lo < -0.02f * vin || mm < 0.06f);
+            CHECK(hi > 0.02f * vin);
         }
     }
 }
@@ -440,6 +488,49 @@ TEST_CASE(active_leg_held_inside_the_minimum_pulse)
     CHECK_EQ(word_b(w[1]), 184u);
 }
 
+TEST_CASE(pulse_skip_gives_zero_words_and_a_long_skip_precharges)
+{
+    rpbb_mod_t m;
+    running(&m, RPBB_MODE_BUCK);
+    rpbb_mod_set(&m, (rpbb_duty_t){ 0.4f, 0.01f });
+    uint32_t w[16];
+    rpbb_mod_skip(&m, true);
+    CHECK(m.skipping);
+    rpbb_mod_fill(&m, w, 16);
+    for (int i = 0; i < 16; ++i) {
+        CHECK_EQ(w[i], 0u);
+    }
+    /* a short skip resumes at once */
+    rpbb_mod_skip(&m, false);
+    rpbb_mod_fill(&m, w, 1);
+    CHECK(word_a(w[0]) >= 74u && word_a(w[0]) <= 75u);
+    /* 400 periods: no precharge; 401 periods: precharge */
+    rpbb_mod_skip(&m, true);
+    for (int i = 0; i < 25; ++i) {
+        rpbb_mod_fill(&m, w, 16);
+    }
+    CHECK_EQ(m.skipped, 400u);
+    rpbb_mod_skip(&m, false);
+    rpbb_mod_fill(&m, w, 1);
+    CHECK(w[0] != 0u);
+    rpbb_mod_skip(&m, true);
+    for (int i = 0; i < 25; ++i) {
+        rpbb_mod_fill(&m, w, 16);
+    }
+    rpbb_mod_fill(&m, w, 1);
+    CHECK_EQ(m.skipped, 401u);
+    rpbb_mod_skip(&m, false);
+    rpbb_mod_fill(&m, w, 11);
+    for (int i = 0; i < 10; ++i) {
+        CHECK_EQ(w[i], 0u);
+    }
+    CHECK(w[10] != 0u);
+    /* stop clears the skip */
+    rpbb_mod_skip(&m, true);
+    rpbb_mod_stop(&m);
+    CHECK(!m.skipping);
+}
+
 TEST_CASE(a_start_restarts_residue_and_refresh_phase)
 {
     rpbb_mod_t m;
@@ -465,6 +556,7 @@ int main(void)
     RUN(applied_vl_equals_the_demand_in_every_mode);
     RUN(no_vl_step_across_a_mode_change);
     RUN(every_mode_reaches_its_whole_hysteresis_band);
+    RUN(every_mode_holds_both_signs_of_vl_over_its_band);
     RUN(steady_state_ratio_and_duty_formulas);
     RUN(map_clamps_and_floors_small_voltages);
     RUN(word_layout_and_status_bits);
@@ -472,6 +564,7 @@ int main(void)
     RUN(refresh_pulse_every_8th_period_on_the_passive_leg);
     RUN(sigma_delta_mean_error_under_1_1024_count);
     RUN(active_leg_held_inside_the_minimum_pulse);
+    RUN(pulse_skip_gives_zero_words_and_a_long_skip_precharges);
     RUN(a_start_restarts_residue_and_refresh_phase);
     return test_summary("rpbb_mod");
 }

@@ -14,7 +14,8 @@
  * boost duty DB (boost low side on) is 1 - B / 187.  The averaged
  * inductor voltage is vL = Db * VIN - (1 - DB) * VOUT.
  *
- * Mode selection compares M = VOUT_target / VIN with hysteresis:
+ * Mode selection compares M = VOUT / VIN, VOUT measured, with
+ * hysteresis:
  * buck to buck-boost above 0.90, back below 0.86; buck-boost to boost
  * above 1.14, back below 1.10 (initial values).
  *
@@ -104,6 +105,8 @@ typedef struct {
     rpbb_mode_t mode;        /**< present mode */
     bool on;                 /**< switching (after rpbb_mod_start()) */
     uint8_t precharge_left;  /**< precharge periods still to emit */
+    bool skipping;           /**< pulse skipping: legs held off (OE high) */
+    uint32_t skipped;        /**< periods of the present skip, saturating */
     uint8_t refresh_phase;   /**< period index within the refresh interval */
     uint32_t a_q;            /**< channel A compare value, Q10 counts */
     uint32_t b_q;            /**< channel B compare value, Q10 counts */
@@ -147,9 +150,21 @@ rpbb_mode_t rpbb_mod_select(rpbb_mode_t cur, const rpbb_mod_cfg_t *cfg,
                             uint32_t vout_mv, uint32_t vin_mv);
 
 /**
- * @brief Run rpbb_mod_select() on the modulator's own mode.
+ * @brief Run rpbb_mod_select() on the modulator's own mode with the
+ *        measured output voltage.
+ *
+ * The mode follows the measured VOUT_PRE, not the target: each mode
+ * applies both signs of inductor voltage only over its own range of
+ * M = VOUT / VIN (buck up to 0.98, buck-boost up to 1.23, boost from
+ * 1.01, with the 3-count minimum pulse), and the hysteresis band of each
+ * mode lies inside that range.  Selected on the target, a falling target
+ * picked buck-boost or buck while VOUT was still above what they hold
+ * (IL -13.8A on a 15V to 5V ramp from 8V with FPWM 1), and a rising one
+ * picked boost for an output still below VIN, where the held-on buck
+ * leg leaves no negative inductor voltage (a short ran IL away).
+ *
  * @param m       modulator
- * @param vout_mv output voltage target, mV
+ * @param vout_mv measured output voltage (VOUT_PRE), mV
  * @param vin_mv  measured input voltage, mV
  * @return the mode after the update
  */
@@ -221,11 +236,29 @@ void rpbb_mod_start(rpbb_mod_t *m);
  */
 void rpbb_mod_stop(rpbb_mod_t *m);
 
+/** @brief A skip at least this long (1ms) ends with a precharge. */
+#define RPBB_MOD_SKIP_PRECHARGE_PERIODS 401u
+
+/**
+ * @brief Enter or leave pulse skipping (PFM with the current demand at
+ *        0A).
+ *
+ * While skipping, every word is 0 and @c skipping is true: the hardware
+ * layer then holds both legs' OE high, so the SiC634 inputs float and
+ * both FETs of each leg are off; no energy moves in either direction.
+ * Leaving a skip of 401 periods (1ms) or more runs the precharge again,
+ * since the bootstrap capacitors are not refreshed while skipping.
+ *
+ * @param m    modulator
+ * @param skip true to skip
+ */
+void rpbb_mod_skip(rpbb_mod_t *m, bool skip);
+
 /**
  * @brief Produce the compare words of the next @p n periods.
  *
  * Word layout as the RP2350 PWM CC register: channel A in bits 15:0,
- * channel B in bits 31:16.  Off and precharge periods give 0.
+ * channel B in bits 31:16.  Off, skip and precharge periods give 0.
  *
  * @param m     modulator
  * @param words output, @p n words
