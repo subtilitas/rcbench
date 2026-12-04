@@ -18,7 +18,7 @@ _Static_assert(TPS55285_CDC_SC_MASK == TPS55285_STATUS_SCP
 
 /**
  * @brief Every register back to its reset value, no STATUS flag, buck,
- *        no transaction.
+ *        no transaction, register address 00h.
  * @param t  model
  * @param oe apply a default OE of 1 (OE and FB set)
  */
@@ -30,6 +30,7 @@ static void reset_regs(tps55285_target_t *t, bool oe)
     t->vref = c.vref;
     t->latched = 0u;
     t->op = TPS55285_OP_BUCK;
+    t->ptr = 0u;
     t->bus = TPS55285_BUS_IDLE;
     t->lsb_open = false;
 }

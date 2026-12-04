@@ -27,7 +27,7 @@
  * - VREF takes effect on the write of 01h, or at STOP after a write of
  *   00h without 01h.  The register image shows each byte at once.
  * - The register address wraps from FFh to 00h; a read with no address
- *   written since reset starts at 00h.
+ *   written since reset or since EN low starts at 00h.
  * - A model reset that is not a power-on reset leaves OE and FB at 0
  *   whatever the MODE pin strap; an EN cycle afterwards applies the
  *   strap.
@@ -137,7 +137,7 @@ void tps55285_target_stop(tps55285_target_t *t);
 
 /**
  * @brief The EN input.  A falling EN resets every register, clears the
- *        fault flags and the transaction, and raises TPS55285_CHG_RESET;
+ *        fault flags, the transaction and the register address (00h), and raises TPS55285_CHG_RESET;
  *        while EN is low the target is off the bus.
  * @param t  model; NULL does nothing
  * @param en EN high

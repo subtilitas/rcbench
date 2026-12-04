@@ -440,6 +440,20 @@ TEST_CASE(en_low_resets_every_register_and_leaves_the_bus)
     CHECK_EQ(rd1(&t, 0x07u), 0x41u);
 }
 
+TEST_CASE(en_low_sets_the_register_address_back_to_00h)
+{
+    tps55285_target_t t;
+    tps55285_target_init(&t, false, TPS55285_START_POWER_ON);
+    CHECK_EQ(rd1(&t, 0x06u), 0x20u); /* the address is 07h after this */
+    tps55285_target_set_en(&t, false);
+    tps55285_target_set_en(&t, true);
+    /* A read with no address write since the reset starts at 00h. */
+    CHECK(tps55285_target_start(&t, true));
+    CHECK_EQ(tps55285_target_read(&t), 0xA4u);
+    CHECK_EQ(tps55285_target_read(&t), 0x01u);
+    tps55285_target_stop(&t);
+}
+
 TEST_CASE(en_low_in_the_middle_of_a_transaction_ends_it)
 {
     tps55285_target_t t;
@@ -574,6 +588,7 @@ int main(void)
     RUN(the_indication_follows_the_masks_and_the_feedback_choice);
     RUN(status_reports_the_operating_mode);
     RUN(en_low_resets_every_register_and_leaves_the_bus);
+    RUN(en_low_sets_the_register_address_back_to_00h);
     RUN(en_low_in_the_middle_of_a_transaction_ends_it);
     RUN(a_byte_out_of_place_is_refused);
     RUN(the_firmware_clears_oe_without_a_change_flag);

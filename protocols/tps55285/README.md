@@ -88,7 +88,7 @@ The behaviour follows SLVSI72A sections 6.3.6, 6.5 and 7:
 | START or repeated START, read | each read clock returns the register at the address and moves the address on by one; 08h to FFh read 00h; FFh is followed by 00h |
 | read of STATUS | returns the flags, then clears SCP, OCP, OVP and TSD and sets again each one whose cause is still present |
 | STOP | ends the transaction |
-| EN low | every register to its reset value, flags cleared, transaction ended; START is NACKed and a read returns FFh until EN is high |
+| EN low | every register to its reset value, flags cleared, transaction ended, register address 00h; START is NACKed and a read returns FFh until EN is high |
 
 The firmware gives the model the fault causes present at the moment
 (`tps55285_target_set_faults()`) and the operating status
@@ -110,7 +110,8 @@ Readings taken where SLVSI72A is silent:
   without 01h; a repeated START does not commit it. The register image
   shows each byte at once. SLVSI72A asks for 00h first, then 01h
   (section 7.1).
-- A read with no register address written since reset starts at 00h. A
+- A read with no register address written since reset or since EN low
+  starts at 00h. A
   read without an address write continues where the last access ended.
 - `tps55285_target_init()` with `TPS55285_START_POWER_ON` applies the
   MODE pin strap's default OE (OE and FB set). Any other start, such as
