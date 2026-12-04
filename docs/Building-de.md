@@ -61,6 +61,7 @@ rcbench/
     bleota/               Firmware-Update über BLE: Dienst, Steuer-Writes, Notifications, Chunks, die Geräteseite; kein Pin-Treiber
     prnengine/            Etikettendrucker aus Beschreibungsdateien: Leser der Druckerdatei, Templates, Bildstrom, Job-Maschine, die eingebauten Dateien; kein Pin-Treiber; Panel und Host-Suite
     tps55285/             Register des Buck-Boost-Wandlers TPS55285: Felder, Reset-Werte, Schreibmasken, Skalierung jedes Codes · Target-Registermodell: Bus-Ereignisse hinein, Registerabbild und Änderungsflags heraus · I2C-Adapter für die Ereignisse eines I2C-Target-Blocks; Pin-Treiber auf den beiden I2C-Blöcken des RP2350 (rpbb-Firmware); Host-Suite
+    mcp4728/              MCP4728-DAC mit 4 Kanälen, 12 Bit, über I2C: Multi-Write-Bytes, Auslesen der Register, Code-Umrechnung · PIO-I2C-Controller (RP2350) für seinen Bus (rpbb-Firmware); Host-Suite
     printers/             Beschreibungsdateien von Etikettendruckern (.prn), Daten und kein Code: der T50M Pro und die Formatreferenz
   firmware/
     panel/                ESP-IDF-Projekt (ESP32-P4)
@@ -112,7 +113,7 @@ als INTERFACE-Bibliothek `rcbench_<modul>_rp2350`. Includes sind flach:
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | ja | ja | ja |
 | `escwire` · `openyge` | ja | ja | ja |
 | `witmotion` | ja | | ja |
-| `hc05` · `dial` · `ledstrip` · `tps55285` | | | ja |
+| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` | | | ja |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | ja | | ja |
 
 ## Toolchains

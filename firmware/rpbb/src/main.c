@@ -6,8 +6,9 @@
  * The pins are already safe when main() runs (rpbb_safe.c runs before
  * it).  Start order: console, ADS131M08 (rpbb_ads_hw.c), host bus
  * (rpbb_host.c), core 1 with the PWM slices, ADC sequence and control
- * tick (rpbb_core1.c), then the heartbeat line and the watchdog
- * (rpbb_safety.c).
+ * tick (rpbb_core1.c), the heartbeat line and the watchdog
+ * (rpbb_safety.c), then the limit DAC (rpbb_dac.c), which the main loop
+ * serves every 1ms.
  *
  * This image switches no leg: no converter is asked to run, so all four
  * OE lines stay high; no discharge, VBUS off.  It answers on the host bus
@@ -22,6 +23,8 @@
  * | `fault` | fault latch, cause, DCON and OE state |
  * | `dcon K 0/1` | ask output K (1 or 2) to disconnect or connect; legs stay off |
  * | `pwm A B` | compare A and B (0 to 187) on both slices, legs off; `pwm 0 0` ends it |
+ * | `dac` | limit DAC codes, trip levels, read-back state |
+ * | `ilim K mA` | current trip of converter K (1 or 2), at most 16000mA |
  * | `help` | the list |
  *
  * The LED toggles every 500ms.
@@ -39,6 +42,7 @@
 #include "rcbench_version.h"
 #include "rpbb_ads_hw.h"
 #include "rpbb_core1.h"
+#include "rpbb_dac.h"
 #include "rpbb_host.h"
 #include "rpbb_mod.h"
 #include "rpbb_pins.h"
@@ -133,8 +137,27 @@ static void print_fault(void)
     }
 }
 
+/** @brief Print the limit DAC state. */
+static void print_dac(void)
+{
+    rpbb_dac_state_t d;
+    rpbb_dac_state(&d);
+    printf("DAC  ILIM1 %u  VLIM1 %u  ILIM2 %u  VLIM2 %u (codes)  %s\n",
+           d.codes[0], d.codes[1], d.codes[2], d.codes[3],
+           !d.bus_ok ? "bus not set up"
+                     : (d.verified ? "read back, trips armed"
+                                   : "not read back, trips not armed"));
+    for (unsigned k = 0; k < 2u; ++k) {
+        printf("converter %u: ILIM %ldmA  VLIM %ldmV\n", k + 1u,
+               (long)d.ilim_ma[k], (long)d.vlim_mv[k]);
+    }
+    printf("writes %lu  NAKs %lu  read-back mismatches %lu\n",
+           (unsigned long)d.writes, (unsigned long)d.naks,
+           (unsigned long)d.mismatches);
+}
+
 /**
- * @brief `dcon K 0/1` and `pwm A B`.
+ * @brief `dcon K 0/1`, `pwm A B` and `ilim K mA`.
  * @param line the line
  * @return true when the line was one of them
  */
@@ -146,6 +169,14 @@ static bool run_bench(const char *line)
             printf("dcon K 0/1, K = 1 or 2\n");
         } else {
             rpbb_core1_set_connect(a - 1u, b == 1u);
+        }
+        return true;
+    }
+    if (sscanf(line, "ilim %u %u", &a, &b) == 2) {
+        if (a < 1u || a > 2u || b > 16000u) {
+            printf("ilim K mA, K = 1 or 2, 0 to 16000\n");
+        } else {
+            rpbb_dac_set_ilim(a - 1u, (int32_t)b);
         }
         return true;
     }
@@ -174,6 +205,8 @@ static void run_line(const char *line)
         print_meas();
     } else if (strcmp(line, "fault") == 0) {
         print_fault();
+    } else if (strcmp(line, "dac") == 0) {
+        print_dac();
     } else if (run_bench(line)) {
         /* done */
     } else if (strcmp(line, "help") == 0) {
@@ -185,6 +218,8 @@ static void run_line(const char *line)
                "dcon K 0/1 disconnect or connect output K; legs stay off\n"
                "pwm A B    compare counts on both slices, legs off;\n"
                "           pwm 0 0 ends it\n"
+               "dac        limit DAC codes, levels, read-back\n"
+               "ilim K mA  current trip of converter K, at most 16000\n"
                "help       this list\n");
     } else if (line[0] != '\0') {
         printf("unknown command: %s (help lists them)\n", line);
@@ -237,6 +272,9 @@ int main(void)
     if (!rpbb_safety_start()) {
         printf("heartbeat timer did not start: no heartbeat, no watchdog\n");
     }
+    if (!rpbb_dac_init()) {
+        printf("limit DAC: no PIO state machine for its bus\n");
+    }
 
     char line[LINE_MAX_CHARS + 1u];
     size_t len = 0;
@@ -244,6 +282,7 @@ int main(void)
     uint64_t next = time_us_64() + LED_PERIOD_US;
     for (;;) {
         poll_console(line, &len);
+        rpbb_dac_poll(time_us_32());
         if (time_us_64() >= next) {
             next += LED_PERIOD_US;
             led = !led;

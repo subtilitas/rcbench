@@ -1,0 +1,49 @@
+; mcp4728_i2c.pio: an I2C (Inter-Integrated Circuit) controller on one PIO
+; (programmable input/output) state machine, for the MCP4728 DAC.
+;
+; Both lines are open drain: the driver inverts each pin's output enable
+; by GPIO override and holds the output value 0, so pindir 1 releases a
+; line (the pull-up takes it high) and pindir 0 drives it low.  SDA is the
+; OUT, SET and IN pin; SCL is the side-set pin.  One phase is 8 cycles;
+; a bit is 4 phases: SCL low 2 phases, high 2 phases.  At 100kHz a phase
+; is 2.5us: tLOW 5.0us, tHIGH 5.0us, START hold and setup and STOP setup
+; 5.0us each, data setup 2.5us (I2C standard mode).  No clock stretching.
+;
+; TX word, MSB first (mcp4728.h, mcp4728_pio_byte()): [31] START first,
+; [30] STOP only, [29:22] the byte, [21] the acknowledge bit to send
+; (1 releases SDA).  A byte record pushes one RX word: 9 bits, the byte
+; read on SDA and then the acknowledge bit (0 = ACK).
+;
+; SPDX-License-Identifier: MIT
+
+.program mcp4728_i2c
+.side_set 1 opt pindirs
+
+public entry:
+.wrap_target
+    pull block
+    out x, 1                    ; START flag
+    jmp !x no_start
+    set pindirs, 1          [7] ; SDA released (SCL low or idle high)
+    nop              side 1 [7] ; SCL released
+    nop                     [7] ; START setup: 2 phases with SCL high
+    set pindirs, 0          [7] ; SDA low while SCL high: START
+    nop                     [7] ; START hold: 2 phases
+    nop              side 0 [7] ; SCL low
+no_start:
+    out x, 1                    ; STOP flag
+    jmp !x byte
+    set pindirs, 0          [7] ; SDA low while SCL low
+    nop              side 1 [7] ; SCL released
+    nop                     [7] ; STOP setup: 2 phases with SCL high
+    set pindirs, 1          [7] ; SDA released while SCL high: STOP
+    jmp entry
+byte:
+    set y, 8                    ; 8 data bits and the acknowledge bit
+bitloop:
+    out pindirs, 1          [7] ; SDA takes the bit while SCL is low
+    nop              side 1 [7] ; SCL released
+    in pins, 1              [7] ; sample SDA in the middle of SCL high
+    jmp y-- bitloop  side 0 [7] ; SCL low
+    push block
+.wrap
