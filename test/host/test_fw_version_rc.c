@@ -260,19 +260,25 @@ TEST_CASE(a_draft_rc_is_passed_over)
              FW_REL_TAG_NONE);
 }
 
-TEST_CASE(an_rc_out_of_form_in_the_list_refuses_the_answer)
+TEST_CASE(an_rc_out_of_form_in_the_list_is_passed_over)
 {
     fw_version_t v;
     CHECK_EQ(scan("[{\"tag_name\":\"v0.24.0-rc0\",\"draft\":false}]", &v),
              FW_REL_VERSION);
     CHECK_EQ(scan("[{\"tag_name\":\"v0.24.0-RC1\",\"draft\":false}]", &v),
              FW_REL_VERSION);
-    /* The longest tag is read; a byte more is too long. */
+    /* Beside a readable release, passed over. */
+    CHECK_EQ(scan("[{\"tag_name\":\"v0.24.0-rc0\",\"draft\":false},"
+                  "{\"tag_name\":\"v0.23.18\",\"draft\":false}]", &v),
+             FW_REL_OK);
+    CHECK_EQ(v.patch, 18u);
+    /* The longest tag is read; a byte more is not a tag this build
+     * reads. */
     CHECK_EQ(scan("[{\"tag_name\":\"v65535.65535.65535-rc255\","
                   "\"draft\":false}]", &v), FW_REL_OK);
     CHECK_EQ(v.rc, 255u);
     CHECK_EQ(scan("[{\"tag_name\":\"v65535.65535.65535-rc2555\","
-                  "\"draft\":false}]", &v), FW_REL_TAG_LONG);
+                  "\"draft\":false}]", &v), FW_REL_VERSION);
 }
 
 TEST_CASE(never_an_older_version_and_never_the_same)
@@ -312,7 +318,7 @@ int main(void)
     RUN(the_latest_redirect_may_name_an_rc);
     RUN(testing_is_offered_an_rc_when_it_is_the_highest);
     RUN(a_draft_rc_is_passed_over);
-    RUN(an_rc_out_of_form_in_the_list_refuses_the_answer);
+    RUN(an_rc_out_of_form_in_the_list_is_passed_over);
     RUN(never_an_older_version_and_never_the_same);
     RUN(the_version_string_carries_the_rc_of_the_header);
     return test_summary("fw_version_rc");

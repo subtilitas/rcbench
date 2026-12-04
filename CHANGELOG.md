@@ -24,7 +24,9 @@ history is in git.
   devices by MAJOR.MINOR.PATCH. A panel on 0.23.18 or older with RELEASES
   on TESTING refuses the whole release list while an rc tag is among its
   5 newest releases ("Unexpected response from GitHub.", "The version
-  text has an invalid format.") and is offered no release in that time.
+  text has an invalid format.") and is offered no release in that time;
+  such a bench loads one release by hand (Wi-Fi page upload or web
+  flasher).
 
 - German pronunciation page `sprechtext/` on the Pages site: the speaker
   of the German build film narration picks a spoken form for each of 38
@@ -278,6 +280,14 @@ history is in git.
   it as failed and the band names it.
 
 ### Changed
+
+- The release-list scan of RELEASES on TESTING passes over a release whose
+  `tag_name` is not a tag this build reads, or is over 24 bytes, instead
+  of refusing the whole list; the release counts among the 5 read. With no
+  readable release left that is no draft the check ends with "The version
+  text has an invalid format." (`FW_REL_VERSION`), with only drafts "The
+  response has no tag_name." (`FW_REL_TAG_NONE`). A tag form added later
+  no longer blocks the update check.
 
 - The power node picks the INA228's range from its shunt: ADCRANGE 1
   (±40.96mV) for 50 to 81µΩ, where that reaches 500A, and ADCRANGE 0

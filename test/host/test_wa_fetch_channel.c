@@ -712,7 +712,7 @@ TEST_CASE(a_tag_out_of_form_has_its_own_reason)
         { "[]", FW_REL_TAG_NONE },
         { "[{\"tag_name\":\"v0.21.0-testing\"}]", FW_REL_VERSION },
         { "[{\"tag_name\":\"v65535.65535.65535-rc2550\"}]",
-          FW_REL_TAG_LONG },
+          FW_REL_VERSION },
         { "[{\"tag_name\":0.21}]", FW_REL_TAG_FORM },
         { "{\"message\":\"API rate limit exceeded\"}", FW_REL_TAG_FORM },
         { "[{\"tag_name\":\"0.21.0\"}]", FW_REL_VERSION },
@@ -751,15 +751,16 @@ TEST_CASE(a_tag_out_of_form_has_its_own_reason)
     CHECK_EQ(out.got, WA_GOT_UNEXPECTED);
     CHECK_EQ(out.rel, FW_REL_TOO_BIG);
     CHECK_EQ(g.reads, 0u);
-    /* A release out of form among good ones refuses the answer. */
+    /* A tag of another form among good ones is passed over. */
     static const char mixed[] = "[{\"tag_name\":\"v0.23.0\"},"
                                 "{\"tag_name\":\"v0.24\"},"
                                 "{\"tag_name\":\"v0.22.0\"}]";
     fresh(0u);
     api_answer(mixed, (uint32_t)strlen(mixed));
     out = check(WA_CH_TESTING, V(0, 22, 0), true);
-    CHECK_EQ(out.got, WA_GOT_UNEXPECTED);
-    CHECK_EQ(out.rel, FW_REL_VERSION);
+    CHECK(out.got != WA_GOT_UNEXPECTED);
+    CHECK_EQ(out.rel, FW_REL_OK);
+    CHECK_EQ(out.found.minor, 23u);
     free(long_tag);
 }
 

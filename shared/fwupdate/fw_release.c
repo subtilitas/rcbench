@@ -372,7 +372,9 @@ static void scan_finish(fw_rel_scan_t *s)
         s->found = s->best;
         scan_end(s, FW_REL_OK);
     } else {
-        scan_end(s, FW_REL_TAG_NONE);
+        /* No readable no-draft release: VERSION when one with a tag of
+         * another form was passed over. */
+        scan_end(s, s->seen_bad ? FW_REL_VERSION : FW_REL_TAG_NONE);
     }
 }
 
@@ -386,6 +388,7 @@ static void scan_begin_release(fw_rel_scan_t *s)
     s->have_tag = false;
     s->have_draft = false;
     s->draft = false;
+    s->tag_bad = false;
     s->st = SC_KEY0;
 }
 
@@ -393,7 +396,8 @@ static void scan_begin_release(fw_rel_scan_t *s)
  * @brief A release's '}': each needs its tag; a draft's is passed over.
  *
  * A no-draft release raises the highest so far and, when it is of the
- * panel's release line, the line's highest so far.
+ * panel's release line, the line's highest so far.  One whose tag this
+ * build does not read is passed over and counts as read.
  *
  * @param s the scan
  */
@@ -404,12 +408,14 @@ static void scan_end_release(fw_rel_scan_t *s)
         scan_end(s, FW_REL_TAG_NONE);
         return;
     }
-    if (!s->draft
+    if (s->tag_bad) {
+        s->seen_bad = s->seen_bad || !s->draft;
+    } else if (!s->draft
         && (!s->have_best || fw_version_cmp(s->cur, s->best) > 0)) {
         s->best = s->cur;
         s->have_best = true;
     }
-    if (!s->draft && fw_release_in_line(s->cur)
+    if (!s->draft && !s->tag_bad && fw_release_in_line(s->cur)
         && (!s->have_line || fw_version_cmp(s->cur, s->line) > 0)) {
         s->line = s->cur;
         s->have_line = true;
@@ -440,13 +446,13 @@ static void scan_key(fw_rel_scan_t *s)
     s->st = SC_COLON;
 }
 
-/** @brief Tag_name's value whole: "v" and a version. */
+/** @brief Tag_name's value whole: "v" and a version, else a tag of a form
+ *  this build does not read, whose release is passed over. */
 static void scan_tag(fw_rel_scan_t *s)
 {
-    if (s->tn < 2u || s->tag[0] != 'v'
+    if (s->tag_bad || s->tn < 2u || s->tag[0] != 'v'
         || !fw_release_parse_version(s->tag + 1, s->tn - 1u, &s->cur)) {
-        scan_end(s, FW_REL_VERSION);
-        return;
+        s->tag_bad = true;
     }
     s->have_tag = true;
     s->st = SC_AFTER;
@@ -555,7 +561,7 @@ static void scan_object(fw_rel_scan_t *s, uint8_t ch)
         } else if (ch < 0x20u || ch == '\\') {
             scan_end(s, FW_REL_TAG_FORM);
         } else if (s->tn >= FW_REL_TAG_MAX) {
-            scan_end(s, FW_REL_TAG_LONG);
+            s->tag_bad = true;           /* longer than any tag read */
         } else {
             s->tag[s->tn++] = (char)ch;
         }

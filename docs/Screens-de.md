@@ -9103,6 +9103,16 @@ WLAN-Seite hochgeladen ([WLAN: Die Seite](#die-seite)), oder der
 über die SD-Karte: `BENCH/UPDATES` der Karte hält nur Images der
 Funkgeräte.
 
+Aktuelle Einschränkung von Panels auf 0.23.18 und älter: Ihre Suche unter
+`TESTING` verwirft die ganze Release-Liste, sobald ein Tag darin nicht
+`vMAJOR.MINOR.PATCH` ist. Solange ein Release Candidate (`v0.24.0-rc1`)
+unter den 5 neuesten Releases ist, zeigt ein solches Panel mit `TESTING`
+`Unerwartete Antwort von GitHub.` und `Der Versionstext hat ein ungültiges
+Format.` und bekommt kein Release angeboten. `STABLE` ist nicht betroffen.
+Lade ein Release einmal von Hand, wie oben: Upload auf der WLAN-Seite oder
+der Web-Flasher über USB. Ab den Release Candidates übergeht die Suche
+einen Tag, den sie nicht liest.
+
 ![Eine laufende Suche](img/de/updates-checking.png)
 
 Die Karte zeigt den aktuellen Schritt (`Verbindung mit Workshop 2.4 wird aufgebaut`,
@@ -9166,10 +9176,16 @@ Antwort: 5 Releases mit je 152 Assets und 8.113 Bytes Notizen passen,
 als 44kB/s, da Einwahl und Adresse sich die 30s teilen; die
 Übertragungsrate des Panels ist nicht gemessen. Aus jedem Release werden nur die eigenen Felder `tag_name` und `draft`
 ausgewertet. Schlüssel in verschachtelten Objekten oder Strings werden
-übergangen, ebenso Releases mit `draft` true. Ein ungültiges Release macht
-jedoch die gesamte Antwort ungültig, auch wenn es ein Entwurf ist. Dann
-wird nichts angeboten; die zweite Zeile nennt den Grund. Ein 6.
-Release und alles nach dem 5. liest das Panel nicht.
+übergangen, ebenso Releases mit `draft` true. Ein `tag_name`-String, der
+kein Tag der Form oben ist oder länger als 24 Bytes, ist ein Tag einer
+Form, die dieser Build nicht liest: sein Release wird übergangen und zählt
+zu den 5 gelesenen, so blockiert eine neue Tag-Form die Suche nie. Bleibt
+kein lesbares Release, das kein Entwurf ist, endet die Suche mit `Der
+Versionstext hat ein ungültiges Format.`, wenn ein solcher Tag übergangen
+wurde. Ein Release außerhalb der JSON-Form macht die gesamte Antwort
+ungültig, auch wenn es ein Entwurf ist. Dann wird nichts angeboten; die
+zweite Zeile nennt den Grund. Ein 6. Release und alles nach dem 5. liest
+das Panel nicht.
 
 | Zweite Zeile | Bedeutung |
 | --- | --- |
@@ -9179,10 +9195,9 @@ Release und alles nach dem 5. liest das Panel nicht.
 | `Weniger Daten als angekündigt empfangen.` | Die Antwort endete vor ihrer `Content-Length`. |
 | `Mehr Daten als angekündigt empfangen.` | Ein Lesen lieferte mehr Bytes als verlangt. |
 | `In der Antwort fehlt tag_name.` | Ein Release hat keinen `tag_name`, es gibt nur Entwürfe, oder die Antwort endete vor ihrem Array oder ihrem 5. Release. |
-| `Der tag_name ist zu lang.` | Ein `tag_name` über 24 Bytes. |
 | `Die Antwort hat nicht das erwartete JSON-Format.` | Kein Array von Objekten; ein `tag_name`, der kein einfacher String ist (ein Escape, ein Steuerzeichen, eine Zahl); ein `draft` anders als `true` oder `false`; ein Schlüssel zweimal in einem Release; ein Steuerzeichen in einem anderen String; eine Klammer, die die andere Art schließt; Verschachtelung tiefer als 32 Ebenen. |
 | `Die Releases enden nicht innerhalb von 1310720 Bytes.` | Die eigene Grenze des Scans von 1.310.720 Bytes: eine Antwort mit Chunked-Kodierung, deren Array oder 5. Release nicht innerhalb davon endet. Eine Antwort innerhalb ihrer `Content-Length`-Grenze überschreitet sie nicht. |
-| `Der Versionstext hat ein ungültiges Format.` | Ein Tag verletzt die Regel oben. |
+| `Der Versionstext hat ein ungültiges Format.` | Jedes Release, das kein Entwurf ist, hat einen Tag einer Form, die dieser Build nicht liest. |
 
 ### Die Release-Linie
 
@@ -9212,7 +9227,7 @@ in seinen ersten Zeilen, `0.22 ist das letzte Release für das ESP32-S3-Panel. S
 | `v0.22.1` | angeboten: `Version 0.22.1 ist verfügbar.` | `Aktuell. Panel-Version: 0.22.1.` |
 | `v0.22.0` | `Aktuell. Panel-Version: 0.22.0.` | `Aktuell. Panel-Version: 0.22.1.`: ein älteres Release wird nie angeboten |
 | `v0.23.0`, `v0.24.0`, `v1.0.0` | `Kein neueres Release für das ESP32-S3-Panel. Panel-Version: 0.22.0.` | `Kein neueres Release für das ESP32-S3-Panel. Panel-Version: 0.22.1.` |
-| ein ungültiger Tag, etwa `v0.22.1-rc1` | `Unerwartete Antwort von GitHub.` und `Der Versionstext hat ein ungültiges Format.` | dasselbe |
+| mit `STABLE` ein ungültiger Tag, etwa `v0.22.1-beta1` | `Unerwartete Antwort von GitHub.` und `Der Versionstext hat ein ungültiges Format.` | dasselbe |
 
 Liegt mit `TESTING` das höchste der 5 neuesten Releases hinter der Linie,
 tritt das höchste Release der Linie unter ihnen an seine Stelle, sobald es

@@ -59,12 +59,19 @@
  *              releases read within FW_REL_SCAN_MAX bytes; an array of
  *              objects, the first FW_REL_API_RELEASES of them read, each
  *              with exactly one "tag_name", a JSON string of at most
- *              FW_REL_TAG_MAX bytes without escapes or control bytes, a
- *              tag as above, and at most one "draft",
- *              true or false; nesting at most FW_REL_SCAN_DEPTH levels,
- *              every bracket closed by its own kind.  Any release out of
- *              this form refuses the whole answer, a draft's included:
- *              nothing is offered rather than a release picked around it
+ *              FW_REL_TAG_MAX bytes without escapes or control bytes,
+ *              and at most one "draft", true or false; nesting at most
+ *              FW_REL_SCAN_DEPTH levels, every bracket closed by its own
+ *              kind.  Any release out of this form refuses the whole
+ *              answer, a draft's included: nothing is offered rather than
+ *              a release picked around it.  A tag_name in this form that
+ *              is not a tag as above, or is longer than FW_REL_TAG_MAX
+ *              bytes, is a tag of a form this build does not read: that
+ *              release is passed over and counts among the
+ *              FW_REL_API_RELEASES read, so a new tag form never blocks
+ *              the check.  With no readable no-draft release left the
+ *              scan ends FW_REL_VERSION when such a tag was passed over,
+ *              else FW_REL_TAG_NONE
  *   SHA256SUMS at most FW_REL_SUMS_MAX bytes of lines "<64 lowercase hex>",
  *              two spaces or a space and '*', an optional "./", a file name
  *              of letters, digits, '.', '-' and '_', and '\n'; any other
@@ -183,7 +190,9 @@ typedef enum {
     FW_REL_SUMS_TWICE,  /**< SHA256SUMS names the file on two lines       */
     FW_REL_TAG_NONE,    /**< API: a release without tag_name, no release
                              but drafts, or the answer ended first       */
-    FW_REL_TAG_LONG,    /**< API: tag_name over FW_REL_TAG_MAX bytes      */
+    FW_REL_TAG_LONG,    /**< API: tag_name over FW_REL_TAG_MAX bytes; the
+                             scan passes such a release over and no
+                             longer ends with it                         */
     FW_REL_TAG_FORM,    /**< API: tag_name not a plain JSON string, or the
                              JSON around it out of form                  */
     FW_REL_SCAN_LONG,   /**< API: the releases not read in
@@ -284,7 +293,7 @@ fw_rel_err_t fw_release_parse_sums(const char *text, size_t n,
  *
  * Fed the body as it comes, in pieces of any size, and nothing of it kept
  * but the release under way's tag, the highest so far and the highest of
- * the panel's release line so far.  96 bytes, on the caller's stack.
+ * the panel's release line so far.  100 bytes, on the caller's stack.
  */
 typedef struct {
     uint32_t     seen;    /**< bytes fed                                 */
@@ -303,6 +312,10 @@ typedef struct {
     bool         have_tag;   /**< the release under way's               */
     bool         have_draft; /**< the release under way's "draft" was read */
     bool         draft;      /**< the release under way is a draft       */
+    bool         tag_bad;    /**< the release under way's tag_name is not
+                                  a tag this build reads                 */
+    bool         seen_bad;   /**< a no-draft release with such a tag was
+                                  passed over                            */
     bool         have_best;  /**< best holds a release                   */
     uint8_t      releases;   /**< read whole                             */
     fw_version_t cur;     /**< the release under way's tag                */

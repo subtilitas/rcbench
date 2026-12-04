@@ -183,22 +183,24 @@ TEST_CASE(an_answer_that_ends_before_the_tag_has_none)
 
 TEST_CASE(a_tag_name_over_its_bound_is_too_long)
 {
-    /* 24 bytes are the bound; 25 are over it, however they read. */
+    /* 24 bytes are the bound; 25 are over it, however they read: a tag
+     * this build does not read, its release passed over.  Alone it leaves
+     * no release: FW_REL_VERSION. */
     CHECK_EQ(scan("[{\"tag_name\":\"v65535.65535.65535-rc2550\"}]",
-                  NULL), FW_REL_TAG_LONG);
+                  NULL), FW_REL_VERSION);
     CHECK_EQ(scan("[{\"tag_name\":\"v0.21.0-testing-build-123\"}]", NULL),
-             FW_REL_TAG_LONG);
+             FW_REL_VERSION);
     char t[400];
     size_t k = (size_t)sprintf(t, "[{\"tag_name\":\"v");
     memset(t + k, '1', 300u);
     sprintf(t + k + 300u, "\"}]");
-    CHECK_EQ(scan(t, NULL), FW_REL_TAG_LONG);
-    /* The answer refused there: its bytes after it are not looked at. */
+    CHECK_EQ(scan(t, NULL), FW_REL_VERSION);
+    /* The bytes past the bound are read to the string's end, not kept. */
     fw_rel_scan_t s;
     fw_release_scan_init(&s);
     CHECK(fw_release_scan_feed(&s, (const uint8_t *)t, strlen(t)));
-    /* 14 bytes to the opening quote, 24 of the tag kept, the 25th. */
-    CHECK_EQ(s.seen, (uint32_t)(14u + FW_REL_TAG_MAX + 1u));
+    CHECK_EQ(s.tn, (uint8_t)FW_REL_TAG_MAX);
+    CHECK_EQ(s.seen, (uint32_t)strlen(t));
 }
 
 TEST_CASE(a_tag_name_that_is_no_plain_string_is_out_of_form)
@@ -321,7 +323,7 @@ TEST_CASE(the_scan_keeps_little)
 {
     /* What the runner holds on its stack for the scan. */
     fprintf(stderr, "  fw_rel_scan_t: %zu bytes\n", sizeof(fw_rel_scan_t));
-    CHECK(sizeof(fw_rel_scan_t) <= 96u);
+    CHECK(sizeof(fw_rel_scan_t) <= 100u);
     CHECK_STR_EQ(fw_rel_err_str(FW_REL_TAG_NONE), "no tag_name");
     CHECK_STR_EQ(fw_rel_err_str(FW_REL_TAG_LONG), "tag_name too long");
     CHECK_STR_EQ(fw_rel_err_str(FW_REL_TAG_FORM), "JSON out of form");
@@ -426,17 +428,15 @@ TEST_CASE(five_releases_are_read_and_a_sixth_is_not)
 TEST_CASE(one_release_out_of_form_refuses_the_whole_answer)
 {
     fw_version_t v = { 0u, 0u, 0u, 0u };
+    /* A tag of another form is no JSON fault: its release is passed over
+     * (a_release_with_an_unreadable_tag_is_passed_over). */
     static const char *const bad[] = { "v0.21.0", "v0.23.0", "0.24.0",
                                        "v0.22.0" };
-    CHECK_EQ(scan_tags(bad, 4u, "", &v), FW_REL_VERSION);
-    static const char *const at_end[] = { "v0.21.0", "v0.22.0",
-                                          "v0.23.0-rc0" };
-    CHECK_EQ(scan_tags(at_end, 3u, "", &v), FW_REL_VERSION);
+    CHECK_EQ(scan_tags(bad, 4u, "", &v), FW_REL_OK);
+    CHECK_EQ(v.minor, 23u);
     static const char *const first[] = { "V0.25.0", "v0.22.0" };
-    CHECK_EQ(scan_tags(first, 2u, "", &v), FW_REL_VERSION);
-    static const char *const longer[] = { "v0.22.0",
-                                          "v65535.65535.65535-rc2550" };
-    CHECK_EQ(scan_tags(longer, 2u, "", &v), FW_REL_TAG_LONG);
+    CHECK_EQ(scan_tags(first, 2u, "", &v), FW_REL_OK);
+    CHECK_EQ(v.minor, 22u);
     /* A release without its tag, one with two, between good ones. */
     CHECK_EQ(scan("[{\"tag_name\":\"v0.22.0\"},{\"id\":2},"
                   "{\"tag_name\":\"v0.23.0\"}]", NULL),
@@ -468,10 +468,10 @@ TEST_CASE(a_draft_is_passed_over_wherever_its_key_stands)
     /* Only drafts: none. */
     CHECK_EQ(scan("[{\"tag_name\":\"v0.24.0\",\"draft\":true}]", NULL),
              FW_REL_TAG_NONE);
-    /* A draft's tag is held to the form too. */
+    /* A draft with a tag of another form is passed over as any draft. */
     CHECK_EQ(scan("[{\"draft\":true,\"tag_name\":\"draft-1\"},"
                   "{\"tag_name\":\"v0.23.0\"}]", NULL),
-             FW_REL_VERSION);
+             FW_REL_OK);
     /* draft as anything but true or false, or twice. */
     static const char *const odd[] = {
         "[{\"draft\":\"true\",\"tag_name\":\"v1.0.0\"}]",
@@ -601,6 +601,55 @@ static bool scan_line(const char *text, size_t piece, fw_rel_err_t *e,
     return fw_release_scan_line(&s, line);
 }
 
+TEST_CASE(a_release_with_an_unreadable_tag_is_passed_over)
+{
+    /* A tag of a form this build does not read, before, between and
+     * after readable ones: passed over, the highest readable taken. */
+    fw_version_t v = { 0u, 0u, 0u, 0u };
+    static const char *const before[] = { "v1.0.0-beta1", "v0.23.18",
+                                          "v0.24.0-rc1" };
+    CHECK_EQ(scan_tags(before, 3u, "", &v), FW_REL_OK);
+    CHECK_EQ(fw_version_cmp(v, (fw_version_t){ 0u, 24u, 0u, 1u }), 0);
+    static const char *const between[] = { "v0.23.18", "V0.99.0",
+                                           "v0.23.17" };
+    CHECK_EQ(scan_tags(between, 3u, "", &v), FW_REL_OK);
+    CHECK_EQ(v.patch, 18u);
+    static const char *const after[] = { "v0.23.17", "v0.23.18",
+                                         "v0.24.0-rc0", "nightly",
+                                         "v9.9.9.9" };
+    CHECK_EQ(scan_tags(after, 5u, "", &v), FW_REL_OK);
+    CHECK_EQ(v.patch, 18u);
+    /* Longer than FW_REL_TAG_MAX is unreadable as well, not the end. */
+    static const char *const longer[] = { "v65535.65535.65535-rc2550",
+                                          "v0.22.0" };
+    CHECK_EQ(scan_tags(longer, 2u, "", &v), FW_REL_OK);
+    CHECK_EQ(v.minor, 22u);
+    /* The 5 read include the unreadable ones: a 6th is not read. */
+    static const char *const six[] = { "x1", "x2", "x3", "x4", "x5",
+                                       "v0.23.0" };
+    CHECK_EQ(scan_tags(six, 6u, "", &v), FW_REL_VERSION);
+    /* Only unreadable tags: FW_REL_VERSION, nothing offered. */
+    static const char *const none[] = { "v1.0.0-beta1", "latest" };
+    CHECK_EQ(scan_tags(none, 2u, "", &v), FW_REL_VERSION);
+    /* An unreadable tag on a draft is a draft: passed over as any draft,
+     * and only drafts left is FW_REL_TAG_NONE. */
+    CHECK_EQ(scan("[{\"tag_name\":\"v1.0.0-beta1\",\"draft\":true},"
+                  "{\"tag_name\":\"v0.23.18\",\"draft\":false}]", &v),
+             FW_REL_OK);
+    CHECK_EQ(v.patch, 18u);
+    CHECK_EQ(scan("[{\"draft\":true,\"tag_name\":\"v1.0.0-beta1\"}]",
+                  &v), FW_REL_TAG_NONE);
+    /* The line's highest passes over them too. */
+    fw_rel_err_t e;
+    fw_version_t l = { 9u, 9u, 9u, 0u };
+    fw_release_set_line_capped(true);
+    CHECK(scan_line("[{\"tag_name\":\"v0.22.x\"},"
+                    "{\"tag_name\":\"v0.22.1\"}]", 1u, &e, &v, &l));
+    CHECK_EQ(e, FW_REL_OK);
+    CHECK_EQ(l.patch, 1u);
+    fw_release_set_line_capped(FW_REL_LINE_CAPPED);
+}
+
 TEST_CASE(the_lines_highest_release_is_kept_beside_the_highest)
 {
     fw_rel_err_t e;
@@ -641,9 +690,6 @@ TEST_CASE(the_lines_highest_release_is_kept_beside_the_highest)
     CHECK(!scan_line("[{\"tag_name\":\"v0.22.5\",\"draft\":true},"
                      "{\"tag_name\":\"v0.23.0\"}]", 3u, &e, &v, &l));
     /* An answer refused after a release of the line was read: none. */
-    CHECK(!scan_line("[{\"tag_name\":\"v0.22.1\"},"
-                     "{\"tag_name\":\"v0.22.1-rc0\"}]", 1u, &e, &v, &l));
-    CHECK_EQ(e, FW_REL_VERSION);
     CHECK(!scan_line("[{\"tag_name\":\"v0.22.1\"},{\"tag_name\":1}]",
                      5u, &e, &v, &l));
     CHECK_EQ(e, FW_REL_TAG_FORM);
@@ -698,5 +744,6 @@ int main(void)
     RUN(only_a_newer_release_of_the_line_is_offered);
     RUN(a_running_version_that_did_not_parse_is_offered_nothing);
     RUN(the_lines_highest_release_is_kept_beside_the_highest);
+    RUN(a_release_with_an_unreadable_tag_is_passed_over);
     return test_summary("fw_release_scan");
 }

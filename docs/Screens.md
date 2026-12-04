@@ -8388,6 +8388,16 @@ uploaded on the Wi-Fi page ([Wi-Fi: The page](#the-page)), or the
 ([FirstRun.md](FirstRun.md)). The panel image has no SD card path: the
 card's `BENCH/UPDATES` holds images for the wireless devices only.
 
+Current limitation of panels on 0.23.18 and older: their `TESTING` check
+refuses the whole release list when one tag in it is not
+`vMAJOR.MINOR.PATCH`. While a release candidate (`v0.24.0-rc1`) is among
+the 5 newest releases, such a panel set to `TESTING` shows `Unexpected
+response from GitHub.` and `The version text has an invalid format.` and
+is offered no release. `STABLE` is not affected. Load a release once by
+hand, as above: upload on the Wi-Fi page, or the web flasher over USB.
+From the release candidates on, the check passes over a tag it does not
+read.
+
 ![A check under way](img/updates-checking.png)
 
 The card shows the step (`Connecting to Workshop 2.4`, `Checking GitHub.`) and the
@@ -8451,9 +8461,15 @@ assets and 8,113 bytes of notes each fit, 1,303,986 bytes. Reading
 join and the address share the 30s; the panel's transfer rate is not
 measured. Of each release, only its own `tag_name` and `draft` count: a
 key in a nested object or inside a string is passed over. A release with
-`draft` true is passed over. A malformed release, including a draft, causes the entire response to be
-rejected. No update is offered: the second line says
-why. A 6th release and anything after the 5th is not read.
+`draft` true is passed over. A `tag_name` string that is not a tag of the
+form above, or is longer than 24 bytes, is a tag of a form this build does
+not read: its release is passed over and counts among the 5 read, so a
+new tag form never blocks the check. With no readable release left that is
+no draft, the check ends with `The version text has an invalid format.`
+when such a tag was passed over. A release out of the JSON form, including
+a draft, causes the entire response to be rejected. No update is offered:
+the second line says why. A 6th release and anything after the 5th is not
+read.
 
 | Second line | Meaning |
 | --- | --- |
@@ -8463,10 +8479,9 @@ why. A 6th release and anything after the 5th is not read.
 | `Received less data than expected.` | The answer ended before its `Content-Length`. |
 | `Received more data than expected.` | A read returned more bytes than asked for. |
 | `The response has no tag_name.` | A release has no `tag_name`, there is no release but drafts, or the answer ended before its array or its 5th release did. |
-| `The tag_name is too long.` | A `tag_name` over 24 bytes. |
 | `The response is not in the expected JSON format.` | Not an array of objects; a `tag_name` that is not a plain string (an escape, a control character, a number); a `draft` other than `true` or `false`; either key twice in a release; a control character in another string; a bracket closed by the other kind; nesting deeper than 32 levels. |
 | `The releases do not end within 1310720 bytes.` | The scan's own bound of 1,310,720 bytes: a chunked answer whose array or 5th release does not end within it. An answer within its `Content-Length` bound does not pass it. |
-| `The version text has an invalid format.` | A tag fails the rule above. |
+| `The version text has an invalid format.` | Every release that is no draft has a tag of a form this build does not read. |
 
 ### The release line
 
@@ -8499,7 +8514,7 @@ its last line reads `TESTING also offers test releases. Both offer only 0.22.x.`
 | `v0.22.1` | offered: `Version 0.22.1 is available.` | `Up to date. Panel version: 0.22.1.` |
 | `v0.22.0` | `Up to date. Panel version: 0.22.0.` | `Up to date. Panel version: 0.22.1.`: an older release is never offered |
 | `v0.23.0`, `v0.24.0`, `v1.0.0` | `No newer release for the ESP32-S3 panel. Panel version: 0.22.0.` | `No newer release for the ESP32-S3 panel. Panel version: 0.22.1.` |
-| a tag out of form, such as `v0.22.1-rc1` | `Unexpected response from GitHub.` and `The version text has an invalid format.` | the same |
+| on `STABLE`, a tag out of form, such as `v0.22.1-beta1` | `Unexpected response from GitHub.` and `The version text has an invalid format.` | the same |
 
 With `TESTING`, when the highest of the 5 newest releases is past the
 line, the highest release of the line among them stands in for it once it

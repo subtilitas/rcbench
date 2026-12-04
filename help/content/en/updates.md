@@ -103,7 +103,7 @@ The panel joins the home network, sends an HTTPS (HTTP over Transport Layer Secu
 | RELEASES | Request | What is read |
 |---|---|---|
 | STABLE | `GET https://github.com/subtilitas/rcbench/releases/latest` | the tag from the `Location` header of the answer; GitHub's latest release is never a pre-release; when it is past the release line and newer than the running build, the TESTING request follows once |
-| TESTING | `GET https://api.github.com/repos/subtilitas/rcbench/releases?per_page=5` | `tag_name` of each of the 5 newest releases by date, testing or stable, from the JSON (JavaScript Object Notation) answer; the highest version among those that are no draft is taken, whatever their order; read in pieces of 4096 bytes, 1,310,720 bytes at most, and not stored; one release out of form refuses the whole answer |
+| TESTING | `GET https://api.github.com/repos/subtilitas/rcbench/releases?per_page=5` | `tag_name` of each of the 5 newest releases by date, testing or stable, from the JSON (JavaScript Object Notation) answer; the highest version among those that are no draft is taken, whatever their order; read in pieces of 4096 bytes, 1,310,720 bytes at most, and not stored; a release whose tag this build does not read is passed over; one out of the JSON form refuses the whole answer |
 
 On both settings a release is offered only when it is of the panel's release line and newer than the running build. The ESP32-P4 panel's line holds every release, see [The release line](#the-release-line).
 
@@ -307,6 +307,7 @@ A failed attempt shows on the card with a code: `Download failed (D10): No conne
 - TESTING: GitHub answers 60 API requests an hour for each public address without an account, shared by every device behind it. The panel sends no retry.
 - TESTING reads the 5 newest releases by date. A release older by date than those is not seen, however high its version.
 - The release list holds the 5 newest releases by date (`per_page=5`). A 0.22.x patch release with 5 or more releases published after it is not found, on either setting.
+- Panels on 0.23.18 and older set to TESTING show `Unexpected response from GitHub.` while a release candidate (`v0.24.0-rc1`) is among the 5 newest releases, and are offered no release. Such a panel takes one release by hand: upload on the Wi-Fi page, or the web flasher over USB.
 - Panels on 0.21.0 to 0.23.18 ask for 10 releases and refuse an answer over 262,144 bytes. Whenever GitHub's answer for the 10 newest releases is over 262,144 bytes, TESTING ends with `The download is too large for the panel.` there. Such a panel then takes the next release once by hand: `rcbench-panel-p4-vX.Y.Z.bin` and its `.sig` uploaded on the Wi-Fi page, or the web flasher over USB.
 - No certificate's dates are checked: mbedTLS is built without its expiry check (`CONFIG_MBEDTLS_HAVE_TIME_DATE` off, ESP-IDF's default).
 - A release whose assets are not named `rcbench-panel-p4-vX.Y.Z.bin` and `SHA256SUMS` cannot be downloaded.
