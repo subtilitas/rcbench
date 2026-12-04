@@ -27,12 +27,14 @@
 #define C_DAMP 200.0e-6
 #define R_DAMP 0.115
 #define HALL_TAU 1.5e-6
+#define V_DIODE 0.7
 
 void rpbb_plant_init(rpbb_plant_t *p, float vin, float r_load)
 {
     memset(p, 0, sizeof *p);
     p->vin = vin;
     p->r_load = r_load;
+    p->trip_a = 16.0;
 }
 
 /**
@@ -40,13 +42,24 @@ void rpbb_plant_init(rpbb_plant_t *p, float vin, float r_load)
  * @param p  plant
  * @param db buck duty
  * @param k  1 - DB
- * @param on stages switching; off: no inductor current
+ * @param on stages switching; off: IL decays through the body diodes
  * @param dt step, s
  */
 static void step(rpbb_plant_t *p, double db, double k, bool on, double dt)
 {
+    if (on && p->il_hall > p->trip_a) {
+        on = false; /* comparator trip: both legs off while it is high */
+        p->tripped = true;
+    }
     if (on) {
         p->il += (db * p->vin - k * p->vpre - R_L * p->il) / L_H * dt;
+    } else if (p->il > 0.0) {
+        /* both stages off: IL flows through two body diodes into VOUT_PRE */
+        p->il += (-2.0 * V_DIODE - p->vpre) / L_H * dt;
+        if (p->il < 0.0) {
+            p->il = 0.0;
+        }
+        k = 1.0;
     } else {
         p->il = 0.0;
         k = 0.0;
@@ -59,6 +72,10 @@ static void step(rpbb_plant_t *p, double db, double k, bool on, double dt)
     }
     p->i_f += (p->vpre - p->vout - R_F * p->i_f) / L_F * dt;
     p->vpre += (k * p->il - p->i_f - i_bulk) / C_PRE * dt;
+    if (p->vpre < -2.0 * V_DIODE) {
+        /* the boost leg's two body diodes conduct from GND */
+        p->vpre = -2.0 * V_DIODE;
+    }
     p->vbulk += i_bulk / C_BULK * dt;
     p->vout += (p->i_f - i_damp - iload) / C_OUT * dt;
     p->vdamp += i_damp / C_DAMP * dt;
@@ -158,7 +175,7 @@ void rpbb_rig_tick(rpbb_rig_t *r)
         const float il = read_il(&r->p);
         r->iout_est = il * r->k_out;
         r->spo = rpbb_sp_step(&r->sp, r->iout_est, vin, r->loop.at_max);
-        rpbb_mod_update_mode(&r->mod, mv(r->spo.vtarget), mv(vin));
+        rpbb_mod_update_mode(&r->mod, mv(r->spo.vtarget), mv(vpre), mv(vin));
         rpbb_loop_in_t in = { 0 };
         in.vtarget = r->spo.vtarget;
         in.vout = vpre;

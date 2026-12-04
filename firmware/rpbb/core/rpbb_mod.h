@@ -147,14 +147,24 @@ rpbb_mode_t rpbb_mod_select(rpbb_mode_t cur, const rpbb_mod_cfg_t *cfg,
                             uint32_t vout_mv, uint32_t vin_mv);
 
 /**
- * @brief Run rpbb_mod_select() on the modulator's own mode.
- * @param m       modulator
- * @param vout_mv output voltage target, mV
- * @param vin_mv  measured input voltage, mV
+ * @brief Run rpbb_mod_select() on the modulator's own mode, with the
+ *        lower of the target and the measured output voltage.
+ *
+ * The measured value matters when the output collapses below the target,
+ * as in a short circuit: in boost mode the buck leg is held on, so once
+ * VOUT falls below VIN no boost-leg duty can bring the inductor voltage
+ * below 0V and the current rises without bound.  Selecting on the
+ * measured VOUT moves the converter to buck, where the buck leg controls
+ * the current again.
+ *
+ * @param m           modulator
+ * @param vtarget_mv  output voltage target, mV
+ * @param vout_mv     measured output voltage (VOUT_PRE), mV
+ * @param vin_mv      measured input voltage, mV
  * @return the mode after the update
  */
-rpbb_mode_t rpbb_mod_update_mode(rpbb_mod_t *m, uint32_t vout_mv,
-                                 uint32_t vin_mv);
+rpbb_mode_t rpbb_mod_update_mode(rpbb_mod_t *m, uint32_t vtarget_mv,
+                                 uint32_t vout_mv, uint32_t vin_mv);
 
 /**
  * @brief Average boost-leg (buck mode) or buck-leg (boost mode) duty that
