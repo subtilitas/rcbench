@@ -140,6 +140,8 @@ model's events:
 | RD_REQ inside a read | one read |
 | RESTART_DET | none; the next RD_REQ opens a read |
 | STOP_DET in an open transaction | STOP |
+| STOP_DET reported by the other target's block (`tps55285_i2c_bus_stop()`) | STOP for every open transaction |
+| target taken off the bus (`tps55285_i2c_abort()`) | STOP; the next event opens a new segment |
 | STOP_DET with no byte (an address probe) | none |
 
 A repeated START reaches the model as a START and not as a STOP, so a VREF
@@ -157,7 +159,12 @@ mask. The interrupt runs at the lowest priority; it reads the receive
 FIFO, then RESTART_DET, then RD_REQ, then STOP_DET. RD_REQ holds SCL low
 until the model's byte is in the transmit FIFO. The pads' pulls are off;
 the bus needs its own pull-ups. The spike filter and SDA hold are set for
-1MHz.
+1MHz. Each block reports every STOP on the bus (STOP_DET_IFADDRESSED
+clear), and a STOP from either block ends the open transactions of both:
+a host that writes the VREF low byte to 75h, sends a repeated START to
+74h and then STOP commits the low byte at that STOP.
+`tps55285_i2c_rp2350_listen(block, false)` also ends the block's open
+transaction. Both blocks are opened on one core.
 
 ### Deviation from a TPS55285
 
@@ -238,6 +245,8 @@ void    tps55285_i2c_rx(tps55285_i2c_t *a, uint8_t byte, bool first);
 uint8_t tps55285_i2c_tx(tps55285_i2c_t *a);
 void    tps55285_i2c_restart(tps55285_i2c_t *a);
 void    tps55285_i2c_stop(tps55285_i2c_t *a);
+void    tps55285_i2c_bus_stop(tps55285_i2c_t *units, unsigned n);
+void    tps55285_i2c_abort(tps55285_i2c_t *a);
 ```
 
 `rp2350/tps55285_i2c_rp2350.h`:
@@ -320,4 +329,6 @@ sequences of an RP2350 I2C block: single and multi-byte writes; write,
 repeated START, read; a current-address read; read, repeated START, read
 and write; VREF committed at STOP and not at a repeated START; an
 undefined register address ACKed, counted and dropped; EN low; an address
-probe; STATUS cleared by the read; NULL; the counter's top.
+probe; STATUS cleared by the read; a STOP after a repeated START to the
+other target, which commits both; EN low mid-read with the next read
+starting fresh; NULL; the counter's top.

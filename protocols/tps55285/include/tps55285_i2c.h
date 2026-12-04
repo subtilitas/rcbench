@@ -24,7 +24,12 @@
  * - a repeated START only marks the segment boundary: the model sees no
  *   STOP there, so a VREF low byte written without its high byte is
  *   committed at the STOP, as on a TPS55285;
- * - a STOP ends an open transaction.
+ * - a STOP ends an open transaction.  A STOP is a bus condition: it ends
+ *   the transactions of every target on the bus
+ *   (tps55285_i2c_bus_stop()), also of one that a repeated START to
+ *   another address left before the STOP;
+ * - taking a target off the bus (EN low) ends its transaction without
+ *   a STOP on the bus (tps55285_i2c_abort()).
  *
  * The block ACKs every byte.  A byte the model refuses, which a TPS55285
  * answers with NACK (an undefined register address 08h to FFh, the bytes
@@ -91,6 +96,25 @@ void tps55285_i2c_restart(tps55285_i2c_t *a);
  * @param a adapter; NULL does nothing
  */
 void tps55285_i2c_stop(tps55285_i2c_t *a);
+
+/**
+ * @brief A STOP on the bus: ends the open transaction of each of @p n
+ *        adapters.  A host that writes the VREF low byte to one target,
+ *        sends a repeated START to another and then STOP commits the low
+ *        byte at that STOP.
+ * @param units adapters of the targets on the bus; NULL does nothing
+ * @param n     number of adapters
+ */
+void tps55285_i2c_bus_stop(tps55285_i2c_t *units, unsigned n);
+
+/**
+ * @brief End the open transaction without a STOP on the bus, when the
+ *        target leaves the bus (EN low).  The model gets the STOP, so its
+ *        bus state is idle; the next byte or read request opens a new
+ *        segment.  The count of ACKed bytes is kept.
+ * @param a adapter; NULL does nothing
+ */
+void tps55285_i2c_abort(tps55285_i2c_t *a);
 
 #ifdef __cplusplus
 }

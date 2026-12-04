@@ -22,8 +22,8 @@
  * reset.
  *
  * Block set-up.  Target mode at the given address, general call not
- * ACKed, STOP_DET only in a transaction the block was addressed in
- * (IC_CON.STOP_DET_IFADDRESSED), SCL held low while the receive FIFO is
+ * ACKed, STOP_DET on every STOP on the bus (IC_CON.STOP_DET_IFADDRESSED
+ * clear), SCL held low while the receive FIFO is
  * full (IC_CON.RX_FIFO_FULL_HLD_CTRL), receive threshold 1 byte.  The
  * spike filter and SDA hold time are pico-sdk 2.3.0 i2c_init()'s for
  * 1MHz, the highest rate SLVSI72A gives for the bus.
@@ -31,7 +31,10 @@
  * Interrupt.  Per pass: every byte in the receive FIFO to the adapter
  * with its FIRST_DATA_BYTE flag, then RESTART_DET, then RD_REQ (one byte
  * from the model into IC_DATA_CMD; SCL stays low until then), then
- * STOP_DET; TX_ABRT is cleared.  The order holds while the interrupt
+ * STOP_DET; TX_ABRT is cleared.  A STOP either block reports ends the
+ * open transaction of both (tps55285_i2c_bus_stop()): after a repeated
+ * START to the other address a block is no longer addressed, and a VREF
+ * low byte written to it still commits at the STOP.  The order holds while the interrupt
  * runs before the host has clocked the address and a byte of the next
  * transaction after a STOP, 18 SCL periods, 18us at 1MHz.  The interrupt
  * latency is not measured.
@@ -41,12 +44,14 @@
  * byte after it up to the next START (SLVSI72A section 6.5.6), and NACKs
  * its address while EN is low.  This driver ACKs them; the model drops the
  * bytes and a read there returns 00h.  tps55285_i2c_rp2350_acked() counts
- * them.  tps55285_i2c_rp2350_listen() takes a block off the bus, so a
- * caller that does so while EN is low gets the address NACK of a
- * TPS55285.
+ * them.  tps55285_i2c_rp2350_listen() takes a block off the bus
+ * and ends its open transaction (tps55285_i2c_abort()), so a caller that
+ * does so while EN is low gets the address NACK of a TPS55285 and a fresh
+ * transaction after EN rises.
  *
- * Contexts.  Open, close and listen run on the core that services the
- * interrupt.  The model is changed in the interrupt; other code reads it
+ * Contexts.  Both blocks are opened on one core; open, close and listen
+ * run on that core, which services both interrupts at one priority, so
+ * neither interrupt preempts the other.  The model is changed in the interrupt; other code reads it
  * with the interrupt masked or accepts a value from before the last byte.
  *
  * SPDX-License-Identifier: MIT
@@ -95,7 +100,8 @@ void tps55285_i2c_rp2350_close(unsigned block);
 
 /**
  * @brief Take the block onto the bus or off it.  Off, it ACKs nothing, so
- *        a host reads a NACK on its address.  An open block starts on.
+ *        a host reads a NACK on its address, and its open transaction
+ *        ends; the next one starts fresh.  An open block starts on.
  * @param block 0 or 1; a closed block does nothing
  * @param on    true to answer
  */

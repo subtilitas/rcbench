@@ -11,7 +11,9 @@
  * an undefined register address ACKed and counted, its bytes dropped and
  * its reads 00h; EN low: every write byte counted and dropped, each read
  * segment counted and FFh returned; a STOP with no byte (an address
- * probe) leaves the model alone; a byte without the first-byte flag after
+ * probe) leaves the model alone; a STOP after a repeated START to the
+ * other target ends both transactions; EN low mid-read, then a fresh
+ * read; a byte without the first-byte flag after
  * STOP opens a segment; STATUS cleared by the read; NULL arguments; the
  * counter stops at UINT32_MAX.
  *
@@ -246,6 +248,51 @@ TEST_CASE(status_read_clears_its_flags)
     CHECK_EQ(tps55285_target_take(&r.t), TPS55285_CHG_STATUS_READ);
 }
 
+TEST_CASE(stop_after_a_restart_to_the_other_target_commits_both)
+{
+    /* 75h: REF_LSB only; repeated START to 74h: one byte; STOP.  Only
+     * 74h's block was addressed at the STOP; the STOP ends both. */
+    rig_t r[2];
+    fresh(&r[0]);
+    fresh(&r[1]);
+    tps55285_i2c_t units[2];
+    tps55285_i2c_init(&units[0], &r[0].t);
+    tps55285_i2c_init(&units[1], &r[1].t);
+    tps55285_i2c_rx(&units[0], TPS55285_REG_REF_LSB, true);
+    tps55285_i2c_rx(&units[0], 0x10u, false);
+    tps55285_i2c_rx(&units[1], TPS55285_REG_CDC, true);
+    tps55285_i2c_rx(&units[1], 0x02u, false);
+    tps55285_i2c_bus_stop(units, 2);
+    CHECK_EQ(r[0].t.vref, 0x110);
+    CHECK_EQ(tps55285_target_take(&r[0].t), TPS55285_CHG_VREF);
+    CHECK_EQ(tps55285_target_reg(&r[1].t, TPS55285_REG_CDC), 0x02);
+    CHECK(!units[0].open && !units[1].open);
+    /* a STOP with nothing open changes nothing; NULL does nothing */
+    tps55285_i2c_bus_stop(units, 2);
+    tps55285_i2c_bus_stop(NULL, 2);
+    CHECK_EQ(tps55285_target_take(&r[0].t), 0);
+}
+
+TEST_CASE(abort_mid_read_lets_the_next_read_start_fresh)
+{
+    rig_t r;
+    fresh(&r);
+    tps55285_i2c_rx(&r.a, TPS55285_REG_CDC, true);
+    tps55285_i2c_restart(&r.a);
+    CHECK_EQ(tps55285_i2c_tx(&r.a), 0xF0);
+    /* EN falls mid-read: the model resets, the block goes off the bus */
+    tps55285_target_set_en(&r.t, false);
+    r.a.acked = 7u;
+    tps55285_i2c_abort(&r.a);
+    CHECK(!r.a.open && !r.a.reading && !r.a.restarted);
+    CHECK_EQ(r.a.acked, 7); /* the count is kept */
+    tps55285_target_set_en(&r.t, true);
+    /* a current-address read starts at 00h after the reset */
+    CHECK_EQ(tps55285_i2c_tx(&r.a), 0xA4);
+    tps55285_i2c_stop(&r.a);
+    tps55285_i2c_abort(NULL);
+}
+
 TEST_CASE(null_arguments)
 {
     tps55285_i2c_init(NULL, NULL);
@@ -290,6 +337,8 @@ int main(void)
     RUN(byte_without_first_flag_after_stop_opens_a_segment);
     RUN(first_flag_inside_a_write_opens_a_new_segment);
     RUN(status_read_clears_its_flags);
+    RUN(stop_after_a_restart_to_the_other_target_commits_both);
+    RUN(abort_mid_read_lets_the_next_read_start_fresh);
     RUN(null_arguments);
     RUN(counter_stops_at_its_top);
     return test_summary("tps55285_i2c");

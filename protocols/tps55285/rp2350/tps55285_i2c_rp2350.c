@@ -24,9 +24,11 @@
      I2C_IC_INTR_MASK_M_RESTART_DET_BITS |                                 \
      I2C_IC_INTR_MASK_M_STOP_DET_BITS | I2C_IC_INTR_MASK_M_TX_ABRT_BITS)
 
+/** @brief The adapters of I2C0 and I2C1, with their models. */
+static tps55285_i2c_t s_ad[2];
+
 /** @brief One block's driver state. */
 typedef struct {
-    tps55285_i2c_t a;    /**< the adapter, with the model */
     uint8_t        sda;  /**< SDA GPIO */
     uint8_t        scl;  /**< SCL GPIO */
     bool           open; /**< the block is ours */
@@ -42,7 +44,6 @@ static unit_t s_unit[2];
  */
 static void service(unsigned block)
 {
-    unit_t *u = &s_unit[block];
     i2c_hw_t *hw = i2c_get_hw(i2c_get_instance(block));
     const uint32_t st = hw->intr_stat;
 
@@ -50,20 +51,21 @@ static void service(unsigned block)
         (void)hw->clr_tx_abrt;
     while (hw->rxflr != 0u) {
         const uint32_t d = hw->data_cmd;
-        tps55285_i2c_rx(&u->a, (uint8_t)(d & I2C_IC_DATA_CMD_DAT_BITS),
+        tps55285_i2c_rx(&s_ad[block], (uint8_t)(d & I2C_IC_DATA_CMD_DAT_BITS),
                         (d & I2C_IC_DATA_CMD_FIRST_DATA_BYTE_BITS) != 0u);
     }
     if (st & I2C_IC_INTR_STAT_R_RESTART_DET_BITS) {
         (void)hw->clr_restart_det;
-        tps55285_i2c_restart(&u->a);
+        tps55285_i2c_restart(&s_ad[block]);
     }
     if (st & I2C_IC_INTR_STAT_R_RD_REQ_BITS) {
         (void)hw->clr_rd_req;
-        hw->data_cmd = tps55285_i2c_tx(&u->a);
+        hw->data_cmd = tps55285_i2c_tx(&s_ad[block]);
     }
     if (st & I2C_IC_INTR_STAT_R_STOP_DET_BITS) {
         (void)hw->clr_stop_det;
-        tps55285_i2c_stop(&u->a);
+        /* a STOP ends the transactions of both targets on the bus */
+        tps55285_i2c_bus_stop(s_ad, 2u);
     }
 }
 
@@ -96,7 +98,7 @@ tps55285_i2c_err_t tps55285_i2c_rp2350_open(unsigned sda, unsigned scl,
 
     i2c_inst_t *i2c = i2c_get_instance(block);
     i2c_hw_t *hw = i2c_get_hw(i2c);
-    tps55285_i2c_init(&u->a, model);
+    tps55285_i2c_init(&s_ad[block], model);
     u->sda = (uint8_t)sda;
     u->scl = (uint8_t)scl;
     u->open = true;
@@ -104,7 +106,10 @@ tps55285_i2c_err_t tps55285_i2c_rp2350_open(unsigned sda, unsigned scl,
     (void)i2c_init(i2c, BUS_HZ);
     i2c_set_slave_mode(i2c, true, addr);
     hw->enable = 0;
-    hw_set_bits(&hw->con, I2C_IC_CON_STOP_DET_IFADDRESSED_BITS);
+    /* every STOP on the bus, not only in a transaction the block was
+     * addressed in: after a repeated START to the other address this
+     * block is no longer addressed at the STOP */
+    hw_clear_bits(&hw->con, I2C_IC_CON_STOP_DET_IFADDRESSED_BITS);
     hw->ack_general_call = 0;
     hw->rx_tl = 0;
     hw->intr_mask = IRQ_MASK;
@@ -136,6 +141,7 @@ void tps55285_i2c_rp2350_close(unsigned block)
     gpio_set_function(u->scl, GPIO_FUNC_NULL);
     gpio_set_pulls(u->sda, false, true);
     gpio_set_pulls(u->scl, false, true);
+    tps55285_i2c_init(&s_ad[block], NULL);
     u->open = false;
 }
 
@@ -144,11 +150,19 @@ void tps55285_i2c_rp2350_listen(unsigned block, bool on)
     if (block > 1u || !s_unit[block].open)
         return;
     i2c_get_hw(i2c_get_instance(block))->enable = on ? 1u : 0u;
+    if (!on) {
+        /* the transaction ends with the block off the bus; the interrupt
+         * is held off while the adapter changes */
+        const unsigned num = I2C0_IRQ + block;
+        irq_set_enabled(num, false);
+        tps55285_i2c_abort(&s_ad[block]);
+        irq_set_enabled(num, true);
+    }
 }
 
 uint32_t tps55285_i2c_rp2350_acked(unsigned block)
 {
     if (block > 1u || !s_unit[block].open)
         return 0u;
-    return s_unit[block].a.acked;
+    return s_ad[block].acked;
 }

@@ -79,3 +79,16 @@ void tps55285_i2c_stop(tps55285_i2c_t *a)
     a->reading = false;
     a->restarted = false;
 }
+
+void tps55285_i2c_bus_stop(tps55285_i2c_t *units, unsigned n)
+{
+    if (units == NULL)
+        return;
+    for (unsigned i = 0; i < n; ++i)
+        tps55285_i2c_stop(&units[i]);
+}
+
+void tps55285_i2c_abort(tps55285_i2c_t *a)
+{
+    tps55285_i2c_stop(a);
+}
