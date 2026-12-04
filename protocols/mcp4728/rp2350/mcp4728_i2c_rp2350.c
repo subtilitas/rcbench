@@ -9,6 +9,8 @@
 #include "hardware/clocks.h"
 #include "hardware/gpio.h"
 #include "hardware/pio.h"
+#include "hardware/structs/io_bank0.h"
+#include "hardware/structs/pads_bank0.h"
 
 #include "mcp4728.h"
 #include "mcp4728_i2c.pio.h"
@@ -24,6 +26,31 @@
 static PIO block(const mcp4728_bus_t *b)
 {
     return pio_get_instance(b->pio);
+}
+
+/**
+ * @brief Give @p pin to the PIO block with its output enable inverted.
+ *
+ * gpio_set_function() and pio_gpio_init() write the whole CTRL register
+ * and clear the overrides, so the inversion set before them is lost and
+ * set after them leaves a window in which pindir 1 drives the line low.
+ * This does the same pad set-up as gpio_set_function() and writes the
+ * function and the inverted output enable in one store.
+ *
+ * @param p   PIO block
+ * @param pin GPIO
+ */
+static void hand_over(PIO p, unsigned pin)
+{
+    /* input enable on, output disable off, as gpio_set_function() */
+    hw_write_masked(&pads_bank0_hw->io[pin], PADS_BANK0_GPIO0_IE_BITS,
+                    PADS_BANK0_GPIO0_IE_BITS | PADS_BANK0_GPIO0_OD_BITS);
+    io_bank0_hw->io[pin].ctrl =
+        ((uint32_t)PIO_FUNCSEL_NUM(p, pin) << IO_BANK0_GPIO0_CTRL_FUNCSEL_LSB) |
+        ((uint32_t)GPIO_OVERRIDE_INVERT << IO_BANK0_GPIO0_CTRL_OEOVER_LSB);
+#if HAS_PADS_BANK0_ISOLATION
+    hw_clear_bits(&pads_bank0_hw->io[pin], PADS_BANK0_GPIO0_ISO_BITS);
+#endif
 }
 
 bool mcp4728_bus_init(mcp4728_bus_t *b, unsigned pio, unsigned sda,
@@ -61,16 +88,16 @@ bool mcp4728_bus_init(mcp4728_bus_t *b, unsigned pio, unsigned sda,
                                  (float)(bit_hz * CYCLES_PER_BIT));
 
     /* Output value 0 and pindir 1 on both lines before the pins go to the
-     * PIO, and the output enable inverted: both lines start released. */
+     * PIO; hand_over() selects the PIO and inverts the output enable in
+     * one write, so each line goes from input straight to released and
+     * is never driven, high or low, on the way. */
     const uint64_t mask = (1ull << sda) | (1ull << scl);
     pio_sm_set_pins_with_mask64(p, (uint)sm, 0, mask);
     pio_sm_set_pindirs_with_mask64(p, (uint)sm, mask, mask);
-    gpio_set_oeover(sda, GPIO_OVERRIDE_INVERT);
-    gpio_set_oeover(scl, GPIO_OVERRIDE_INVERT);
     gpio_disable_pulls(sda);
     gpio_disable_pulls(scl);
-    pio_gpio_init(p, sda);
-    pio_gpio_init(p, scl);
+    hand_over(p, sda);
+    hand_over(p, scl);
 
     pio_sm_init(p, (uint)sm, offset + mcp4728_i2c_offset_entry, &c);
     pio_sm_set_enabled(p, (uint)sm, true);

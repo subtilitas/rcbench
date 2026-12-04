@@ -45,7 +45,11 @@ code 000h; gain error +-1.25% of full scale maximum; INL +-2 LSB typical,
 `mcp4728_i2c.pio` runs I2C standard mode on one state machine. Both lines
 are open drain: the driver inverts each pin's output enable by GPIO
 override and holds the output value 0, so a pin direction of 1 releases
-the line and 0 drives it low. The bus needs external pull-ups.
+the line and 0 drives it low. The driver selects the PIO function and the
+inverted output enable in one register write (`gpio_set_function()`
+clears the overrides), with pin direction 1 and output value 0 set
+before, so neither line is driven during the set-up. The bus needs
+external pull-ups.
 
 | Item | Value |
 |---|---|
