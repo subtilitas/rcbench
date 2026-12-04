@@ -16,8 +16,8 @@
  *   0.0564 for INTFB 00b to 11b.  External feedback:
  *   VOUT = VREF x (1 + RFB_UP / RFB_BT).
  * - Output current limit: 500mA for codes 0 to 10, code x 50mA above.
- * - OCP_DELAY 128us, 3.072ms, 6.144ms, 12.288ms; SR 1.25, 2.5, 5,
- *   10mV/us; FSW 400kHz, 800kHz, 1.6MHz, 2.1MHz; CDC rise code x 0.1V
+ * - OCP_DELAY 128µs, 3.072ms, 6.144ms, 12.288ms; SR 1.25, 2.5, 5,
+ *   10mV/µs; FSW 400kHz, 800kHz, 1.6MHz, 2.1MHz; CDC rise code x 0.1V
  *   at 5A, linear in the output current.
  *
  * TPS55285 and Texas Instruments are names or trademarks of their owner;
@@ -38,8 +38,8 @@ extern "C" {
 
 /** @name I2C target addresses (7-bit), set by the MODE pin resistor
  *  @{ */
-#define TPS55285_ADDR_75H 0x75u /**< MODE pin 0 ohm or 24.9k */
-#define TPS55285_ADDR_74H 0x74u /**< MODE pin 48.7k, 82.5k or open */
+#define TPS55285_ADDR_75H 0x75u /**< MODE pin 0Ω or 24.9kΩ */
+#define TPS55285_ADDR_74H 0x74u /**< MODE pin 48.7kΩ, 82.5kΩ or open */
 /** @} */
 
 /** @brief Number of defined registers, 00h to 07h. */
@@ -61,14 +61,14 @@ typedef enum {
 
 /** @name Reset values (SLVSI72A Table 7-10)
  *  @{ */
-#define TPS55285_RESET_REF_LSB    0xA4u
-#define TPS55285_RESET_REF_MSB    0x01u
-#define TPS55285_RESET_IOUT_LIMIT 0xE4u
-#define TPS55285_RESET_VOUT_SR    0x01u
-#define TPS55285_RESET_VOUT_FS    0x03u
-#define TPS55285_RESET_CDC        0xF0u
-#define TPS55285_RESET_MODE       0x20u
-#define TPS55285_RESET_STATUS     0x01u
+#define TPS55285_RESET_REF_LSB    0xA4u /**< 00h */
+#define TPS55285_RESET_REF_MSB    0x01u /**< 01h */
+#define TPS55285_RESET_IOUT_LIMIT 0xE4u /**< 02h: limit on, 5A */
+#define TPS55285_RESET_VOUT_SR    0x01u /**< 03h: 128µs, 2.5mV/µs */
+#define TPS55285_RESET_VOUT_FS    0x03u /**< 04h: internal feedback, ratio 0.0564 */
+#define TPS55285_RESET_CDC        0xF0u /**< 05h: every indication on, no compensation */
+#define TPS55285_RESET_MODE       0x20u /**< 06h: OE 0, hiccup, 400kHz, PFM */
+#define TPS55285_RESET_STATUS     0x01u /**< 07h: no flag, buck */
 /** @} */
 
 /** @name REF_MSB (01h) and VREF
@@ -87,7 +87,7 @@ typedef enum {
 /** @name VOUT_SR (03h)
  *  @{ */
 #define TPS55285_VOUT_SR_OCP_DELAY       0x30u /**< OCP_DELAY[1:0] */
-#define TPS55285_VOUT_SR_OCP_DELAY_SHIFT 4u
+#define TPS55285_VOUT_SR_OCP_DELAY_SHIFT 4u /**< position of OCP_DELAY */
 #define TPS55285_VOUT_SR_SR              0x03u /**< SR[1:0]; bits 7:6, 3:2 reserved */
 /** @} */
 
@@ -100,10 +100,10 @@ typedef enum {
 
 /** @name CDC (05h); a mask bit of 1 enables the indication on FB/INT
  *  @{ */
-#define TPS55285_CDC_SC_MASK    0x80u
-#define TPS55285_CDC_OCP_MASK   0x40u
-#define TPS55285_CDC_OVP_MASK   0x20u
-#define TPS55285_CDC_TSD_MASK   0x10u
+#define TPS55285_CDC_SC_MASK    0x80u /**< SC indication */
+#define TPS55285_CDC_OCP_MASK   0x40u /**< OCP indication */
+#define TPS55285_CDC_OVP_MASK   0x20u /**< OVP indication */
+#define TPS55285_CDC_TSD_MASK   0x10u /**< TSD indication */
 #define TPS55285_CDC_OPTION     0x08u /**< 1 = cable compensation on */
 #define TPS55285_CDC_CDC        0x07u /**< CDC[2:0] */
 /** @} */
@@ -111,21 +111,21 @@ typedef enum {
 /** @name MODE (06h)
  *  @{ */
 #define TPS55285_MODE_OE             0x80u /**< 1 = output enabled */
-#define TPS55285_MODE_SPREADSPECTRUM 0x40u
-#define TPS55285_MODE_HICCUP         0x20u
-#define TPS55285_MODE_DISCHG         0x10u
+#define TPS55285_MODE_SPREADSPECTRUM 0x40u /**< 1 = frequency dithering on */
+#define TPS55285_MODE_HICCUP         0x20u /**< 1 = hiccup on output short circuit */
+#define TPS55285_MODE_DISCHG         0x10u /**< 1 = output discharge when OE is cleared */
 #define TPS55285_MODE_FSW            0x0Cu /**< FSW[1:0] */
-#define TPS55285_MODE_FSW_SHIFT      2u
+#define TPS55285_MODE_FSW_SHIFT      2u /**< position of FSW */
 #define TPS55285_MODE_FPWM           0x02u /**< 1 = FPWM, 0 = PFM at light load */
 #define TPS55285_MODE_DISCHG_2       0x01u /**< 1 = no discharge while VREF falls */
 /** @} */
 
 /** @name STATUS (07h)
  *  @{ */
-#define TPS55285_STATUS_SCP    0x80u
-#define TPS55285_STATUS_OCP    0x40u
-#define TPS55285_STATUS_OVP    0x20u
-#define TPS55285_STATUS_TSD    0x10u
+#define TPS55285_STATUS_SCP    0x80u /**< short circuit */
+#define TPS55285_STATUS_OCP    0x40u /**< output current at the limit */
+#define TPS55285_STATUS_OVP    0x20u /**< output overvoltage */
+#define TPS55285_STATUS_TSD    0x10u /**< thermal shutdown */
 #define TPS55285_STATUS_FAULTS 0xF0u /**< the four clear-on-read flags */
 #define TPS55285_STATUS_OP     0x03u /**< STATUS[1:0], operating status */
 /** @} */
@@ -153,10 +153,10 @@ typedef enum {
 
 /** @brief Resistor from the MODE pin to AGND (SLVSI72A Table 6-2). */
 typedef enum {
-    TPS55285_MODE_PIN_0R   = 0, /**< 0 ohm: 75h, default OE 0 */
-    TPS55285_MODE_PIN_24K9 = 1, /**< 24.9k: 75h, default OE 1 */
-    TPS55285_MODE_PIN_48K7 = 2, /**< 48.7k: 74h, default OE 0 */
-    TPS55285_MODE_PIN_OPEN = 3, /**< 82.5k or open: 74h, default OE 1 */
+    TPS55285_MODE_PIN_0R   = 0, /**< 0Ω: 75h, default OE 0 */
+    TPS55285_MODE_PIN_24K9 = 1, /**< 24.9kΩ: 75h, default OE 1 */
+    TPS55285_MODE_PIN_48K7 = 2, /**< 48.7kΩ: 74h, default OE 0 */
+    TPS55285_MODE_PIN_OPEN = 3, /**< 82.5kΩ or open: 74h, default OE 1 */
 } tps55285_mode_pin_t;
 
 /**
@@ -293,7 +293,7 @@ uint8_t tps55285_mode_pin_addr(tps55285_mode_pin_t pin);
 /**
  * @brief The default OE bit a MODE pin resistor selects.
  * @param pin MODE pin resistor; a value outside the enum gives true
- * @return true for 24.9k and for 82.5k or open
+ * @return true for 24.9kΩ and for 82.5kΩ or open
  */
 bool tps55285_mode_pin_default_oe(tps55285_mode_pin_t pin);
 

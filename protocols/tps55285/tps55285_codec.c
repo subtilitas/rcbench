@@ -3,7 +3,7 @@
  * @brief TPS55285 register codec: fields, reset values, masks and scaling
  *        of TI SLVSI72A section 7 (tps55285.h).
  *
- * Voltages are computed in units of 0.1uV, where one VREF step is exactly
+ * Voltages are computed in units of 0.1µV, where one VREF step is exactly
  * 5645 and 45mV is 450000, so a result is rounded once, at the end.
  *
  * SPDX-License-Identifier: MIT
@@ -12,9 +12,9 @@
 
 #include <stddef.h>
 
-/** @brief VREF at code 0, in 0.1uV. */
+/** @brief VREF at code 0, in 0.1µV. */
 #define VREF0_E1   450000u
-/** @brief One VREF step, in 0.1uV. */
+/** @brief One VREF step, in 0.1µV. */
 #define VSTEP_E1   5645u
 
 /** @brief Reset values, 00h to 07h (SLVSI72A Table 7-10). */
@@ -35,7 +35,7 @@ static const uint8_t k_write[TPS55285_REG_COUNT] = {
 
 /** @brief Internal feedback ratios x 10^6, INTFB 00b to 11b. */
 static const uint32_t k_ratio_e6[4] = { 225600u, 112800u, 75200u, 56400u };
-/** @brief OCP_DELAY in microseconds: 128us and 1.024 x 3, 6, 12ms. */
+/** @brief OCP_DELAY in microseconds: 128µs and 1.024 x 3, 6, 12ms. */
 static const uint32_t k_ocp_us[4] = { 128u, 3072u, 6144u, 12288u };
 /** @brief SR in microvolts per microsecond. */
 static const uint32_t k_sr[4] = { 1250u, 2500u, 5000u, 10000u };
@@ -57,7 +57,7 @@ static uint32_t div_round_sat(uint64_t n, uint64_t d)
 }
 
 /**
- * @brief VREF of a code in 0.1uV.
+ * @brief VREF of a code in 0.1µV.
  * @param code VREF code; a code above 2047 counts as 2047
  * @return 450000 + code x 5645
  */
@@ -69,8 +69,8 @@ static uint32_t vref_e1(uint16_t code)
 }
 
 /**
- * @brief Nearest VREF code to a value in 0.1uV times @p scale.
- * @param v_scaled VREF in 0.1uV, multiplied by @p scale
+ * @brief Nearest VREF code to a value in 0.1µV times @p scale.
+ * @param v_scaled VREF in 0.1µV, multiplied by @p scale
  * @param scale    the factor @p v_scaled carries
  * @return 0 to 2047
  */
@@ -271,14 +271,14 @@ uint32_t tps55285_intfb_ratio_e6(uint8_t intfb)
 
 uint32_t tps55285_vout_uv(uint16_t code, uint8_t intfb)
 {
-    /* VOUT[uV] = VREF[0.1uV] / 10 / (ratio_e6 / 10^6). */
+    /* VOUT[µV] = VREF[0.1µV] / 10 / (ratio_e6 / 10^6). */
     return div_round_sat((uint64_t)vref_e1(code) * 100000u,
                          tps55285_intfb_ratio_e6(intfb));
 }
 
 uint16_t tps55285_vout_code(uint32_t vout_uv, uint8_t intfb)
 {
-    /* VREF[0.1uV] x 10^5 = VOUT[uV] x ratio_e6. */
+    /* VREF[0.1µV] x 10^5 = VOUT[µV] x ratio_e6. */
     return vref_code_scaled((uint64_t)vout_uv * tps55285_intfb_ratio_e6(intfb),
                             100000u);
 }
@@ -287,7 +287,7 @@ uint32_t tps55285_vout_ext_uv(uint16_t code, uint32_t up_ohm, uint32_t bt_ohm)
 {
     if (bt_ohm == 0u)
         return 0u;
-    /* VREF[0.1uV] x (up + bt) / (bt x 10); at most 1.2e7 x 8.6e9. */
+    /* VREF[0.1µV] x (up + bt) / (bt x 10); at most 1.2e7 x 8.6e9. */
     return div_round_sat((uint64_t)vref_e1(code)
                              * ((uint64_t)up_ohm + bt_ohm),
                          (uint64_t)bt_ohm * 10u);
@@ -325,7 +325,7 @@ uint32_t tps55285_fsw_hz(uint8_t code)
 
 uint32_t tps55285_cdc_rise_uv(uint8_t code, uint32_t iout_ma)
 {
-    /* code x 100mV per 5A = code x 20uV per mA. */
+    /* code x 100mV per 5A = code x 20µV per mA. */
     const uint64_t v = (uint64_t)(code & TPS55285_CDC_CDC) * 20u * iout_ma;
     return v > UINT32_MAX ? UINT32_MAX : (uint32_t)v;
 }

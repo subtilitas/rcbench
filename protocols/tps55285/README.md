@@ -66,7 +66,7 @@ reading each:
   7-9 and Table 7-10 give 01b (buck). The codec uses 01h.
 - VREF 7FFh: the data sheet names 7FEh as 1200mV and does not list 7FFh.
   The formula gives 1200.532mV.
-- Default OE: a MODE pin resistor of 24.9k or 82.5k (or open) sets OE and
+- Default OE: a MODE pin resistor of 24.9kΩ or 82.5kΩ (or open) sets OE and
   FB at power-up (section 6.3.2); `tps55285_cfg_reset()` with
   `default_oe` true does both.
 
