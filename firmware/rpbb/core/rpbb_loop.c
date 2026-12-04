@@ -82,6 +82,7 @@ void rpbb_loop_reset(rpbb_loop_t *l)
     l->phase = 0;
     l->at_max = false;
     l->at_min = false;
+    l->skip = false;
 }
 
 float rpbb_loop_step(rpbb_loop_t *l, const rpbb_loop_in_t *in)
@@ -93,6 +94,7 @@ float rpbb_loop_step(rpbb_loop_t *l, const rpbb_loop_in_t *in)
                                    lo, hi);
         l->at_max = l->iout_ref >= hi;
         l->at_min = l->iout_ref <= lo;
+        l->skip = !in->fpwm && l->iout_ref <= 0.0f;
         const float k = in->k_out > l->cfg.k_floor ? in->k_out : l->cfg.k_floor;
         l->il_ref = l->iout_ref / k;
         if (l->il_ref > l->cfg.il_max) {
@@ -108,6 +110,10 @@ float rpbb_loop_step(rpbb_loop_t *l, const rpbb_loop_in_t *in)
     l->phase++;
     if (l->phase >= l->cfg.v_div) {
         l->phase = 0;
+    }
+    if (l->skip) {
+        l->pi_i.integ = 0.0f;
+        return 0.0f;
     }
     return rpbb_pi_step(&l->pi_i, l->il_ref - in->il, in->vl_lo, in->vl_hi);
 }

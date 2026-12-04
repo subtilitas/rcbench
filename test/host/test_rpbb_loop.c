@@ -188,8 +188,9 @@ TEST_CASE(inner_loop_follows_the_current_demand_inside_the_vl_range)
         const float vl = rpbb_loop_step(&l, &in);
         CHECK(vl >= -0.3f && vl <= 0.4f);
     }
-    /* IL above the demand: vL goes negative */
+    /* IL above the demand: vL goes negative (FPWM 1: no pulse skip) */
     rpbb_loop_reset(&l);
+    in.fpwm = true;
     in.vout = 5.0f;
     in.il = 6.0f;
     float vl = 0.0f;
@@ -197,6 +198,36 @@ TEST_CASE(inner_loop_follows_the_current_demand_inside_the_vl_range)
         vl = rpbb_loop_step(&l, &in);
     }
     CHECK_FEQ(vl, -0.3f);
+}
+
+TEST_CASE(pfm_skips_at_the_0a_clamp_and_resumes_on_demand)
+{
+    rpbb_loop_t l;
+    rpbb_loop_init(&l, NULL);
+    rpbb_loop_in_t in = point();
+    in.vout = 5.2f; /* above target: demand 0A */
+    in.il = 0.3f;
+    float vl = 1.0f;
+    for (int i = 0; i < 10; ++i) {
+        vl = rpbb_loop_step(&l, &in);
+    }
+    CHECK(l.skip);
+    CHECK_FEQ(vl, 0.0f);
+    CHECK_FEQ(l.pi_i.integ, 0.0f);
+    /* FPWM 1 at the same point: no skip, the demand may go below 0A */
+    in.fpwm = true;
+    rpbb_loop_step(&l, &in);
+    rpbb_loop_step(&l, &in);
+    CHECK(!l.skip);
+    /* PFM again, VOUT under the target: demand above 0A, switching */
+    in.fpwm = false;
+    in.vout = 4.95f;
+    rpbb_loop_step(&l, &in);
+    rpbb_loop_step(&l, &in);
+    CHECK(!l.skip);
+    CHECK(l.iout_ref > 0.0f);
+    rpbb_loop_reset(&l);
+    CHECK(!l.skip);
 }
 
 TEST_CASE(trim_moves_the_pre_filter_target)
@@ -312,6 +343,7 @@ int main(void)
     RUN(current_clamps_pfm_fpwm_and_limit);
     RUN(inductor_demand_is_output_demand_over_1_minus_db);
     RUN(inner_loop_follows_the_current_demand_inside_the_vl_range);
+    RUN(pfm_skips_at_the_0a_clamp_and_resumes_on_demand);
     RUN(trim_moves_the_pre_filter_target);
     RUN(vl_range_matches_the_modulator);
     return test_summary("rpbb_loop");

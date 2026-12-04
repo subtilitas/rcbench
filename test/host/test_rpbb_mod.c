@@ -454,6 +454,49 @@ TEST_CASE(active_leg_held_inside_the_minimum_pulse)
     CHECK_EQ(word_b(w[1]), 184u);
 }
 
+TEST_CASE(pulse_skip_gives_zero_words_and_a_long_skip_precharges)
+{
+    rpbb_mod_t m;
+    running(&m, RPBB_MODE_BUCK);
+    rpbb_mod_set(&m, (rpbb_duty_t){ 0.4f, 0.01f });
+    uint32_t w[16];
+    rpbb_mod_skip(&m, true);
+    CHECK(m.skipping);
+    rpbb_mod_fill(&m, w, 16);
+    for (int i = 0; i < 16; ++i) {
+        CHECK_EQ(w[i], 0u);
+    }
+    /* a short skip resumes at once */
+    rpbb_mod_skip(&m, false);
+    rpbb_mod_fill(&m, w, 1);
+    CHECK(word_a(w[0]) >= 74u && word_a(w[0]) <= 75u);
+    /* 400 periods: no precharge; 401 periods: precharge */
+    rpbb_mod_skip(&m, true);
+    for (int i = 0; i < 25; ++i) {
+        rpbb_mod_fill(&m, w, 16);
+    }
+    CHECK_EQ(m.skipped, 400u);
+    rpbb_mod_skip(&m, false);
+    rpbb_mod_fill(&m, w, 1);
+    CHECK(w[0] != 0u);
+    rpbb_mod_skip(&m, true);
+    for (int i = 0; i < 25; ++i) {
+        rpbb_mod_fill(&m, w, 16);
+    }
+    rpbb_mod_fill(&m, w, 1);
+    CHECK_EQ(m.skipped, 401u);
+    rpbb_mod_skip(&m, false);
+    rpbb_mod_fill(&m, w, 11);
+    for (int i = 0; i < 10; ++i) {
+        CHECK_EQ(w[i], 0u);
+    }
+    CHECK(w[10] != 0u);
+    /* stop clears the skip */
+    rpbb_mod_skip(&m, true);
+    rpbb_mod_stop(&m);
+    CHECK(!m.skipping);
+}
+
 TEST_CASE(a_start_restarts_residue_and_refresh_phase)
 {
     rpbb_mod_t m;
@@ -486,6 +529,7 @@ int main(void)
     RUN(refresh_pulse_every_8th_period_on_the_passive_leg);
     RUN(sigma_delta_mean_error_under_1_1024_count);
     RUN(active_leg_held_inside_the_minimum_pulse);
+    RUN(pulse_skip_gives_zero_words_and_a_long_skip_precharges);
     RUN(a_start_restarts_residue_and_refresh_phase);
     return test_summary("rpbb_mod");
 }

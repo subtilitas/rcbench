@@ -80,10 +80,11 @@ TEST_CASE(start_up_in_every_mode)
     CHECK(f.vmax < 5.0 * 1.03);
     CHECK(f.settle < 5.0e-3);
     CHECK_NEAR(r.p.vout, 5.0, 0.010);
+    /* open, FPWM 0: the legs skip once the demand reaches 0A, and with no
+     * load nothing discharges the soft start's overshoot */
     f = startup("12V to 5V, open", 12.0f, 0.0f, 5.0f, &r);
-    CHECK(f.vmax < 5.0 * 1.04);
-    CHECK(f.settle < 8.0e-3);
-    CHECK_NEAR(r.p.vout, 5.0, 0.015);
+    CHECK(f.vmax < 5.0 * 1.03);
+    CHECK(r.p.vout >= 5.0 && r.p.vout <= f.vmax);
     f = startup("12V to 15V, 1A", 12.0f, 15.0f, 15.0f, &r);
     CHECK(f.vmax < 15.0 * 1.03);
     CHECK(f.settle < 5.0e-3);
@@ -311,6 +312,34 @@ TEST_CASE(falling_target_pfm_no_reverse_current_fpwm_pulls_down)
     }
 }
 
+TEST_CASE(unloaded_boost_in_pfm_stays_at_its_target)
+{
+    /* 8V to 15V, no load, FPWM 0: at the 0A clamp the legs stop
+     * (pulse skipping) instead of feeding a small positive current */
+    rpbb_rig_t r;
+    rpbb_rig_init(&r, 8.0f, 0.0f);
+    rpbb_rig_start(&r, 15.0f);
+    const figs_t f = run(&r, 100e-3, 15.0, 1e9);
+    printf("      8V to 15V open, PFM, 100ms: VOUT %.3fV to %.3fV, end %.3fV\n",
+           f.vmin, f.vmax, r.p.vout);
+    CHECK(f.vmax < 15.0 * 1.03);
+    CHECK(r.p.vout >= 15.0 && r.p.vout <= f.vmax);
+    CHECK(r.mod.skipping);
+    /* the same in buck: 12V to 5V open */
+    rpbb_rig_init(&r, 12.0f, 0.0f);
+    rpbb_rig_start(&r, 5.0f);
+    const figs_t g = run(&r, 100e-3, 5.0, 1e9);
+    printf("      12V to 5V open, PFM, 100ms: VOUT max %.3fV, end %.3fV\n",
+           g.vmax, r.p.vout);
+    CHECK(g.vmax < 5.0 * 1.03);
+    CHECK(r.p.vout >= 5.0 && r.p.vout <= g.vmax);
+    /* a load then pulls VOUT under the target: switching resumes */
+    r.p.r_load = 5.0f;
+    rpbb_rig_run(&r, 20e-3);
+    CHECK(!r.mod.skipping);
+    CHECK_NEAR(r.p.vout, 5.0, 0.02);
+}
+
 TEST_CASE(cdc_raises_the_output_with_load)
 {
     rpbb_rig_t r;
@@ -362,6 +391,7 @@ int main(void)
     RUN(a_lowered_limit_holds_at_every_tick_alignment);
     RUN(slew_ramps_at_all_four_rates);
     RUN(falling_target_pfm_no_reverse_current_fpwm_pulls_down);
+    RUN(unloaded_boost_in_pfm_stays_at_its_target);
     RUN(cdc_raises_the_output_with_load);
     RUN(boost_derating_limits_5v_to_15v);
     RUN(no_ringing_at_the_filter_resonance);
