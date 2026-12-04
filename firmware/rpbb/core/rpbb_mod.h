@@ -16,17 +16,22 @@
  *
  * Mode selection compares M = VOUT_target / VIN with hysteresis:
  * buck to buck-boost above 0.90, back below 0.86; buck-boost to boost
- * above 1.14, back below 1.10 (initial values; the SiC634 minimum pulse
- * widths that set them are unknown).
+ * above 1.14, back below 1.10 (initial values).
  *
  * Buck-boost mode holds DB at 0.20.  With the buck leg's highest duty of
- * 185 / 187 that reaches M = 0.989 / 0.80 = 1.24, so the whole band from
+ * 184 / 187 that reaches M = 0.984 / 0.80 = 1.23, so the whole band from
  * 0.86 to 1.14 is inside it with duty left for the current loop.  DB 0.10
  * reaches only M = 1.10 and leaves 1.10 to 1.14 out of reach.
  *
+ * The active legs hold at least 3 counts (40ns) high and low: the SiC634
+ * needs a PWM high pulse of at least 30ns (tPWM_ON_MIN, Vishay 76784
+ * p.4), 2 counts would be 26.7ns.  Its minimum low pulse is not
+ * specified; the same 3 counts apply.
+ *
  * In buck mode the boost leg holds its high side on; one period in 8
  * carries a 15-count (200ns) low pulse on that leg so its bootstrap
- * capacitor recharges.  In boost mode the buck leg does the same.  The
+ * capacitor (100nF, internal Schottky diode) recharges.  The SiC634 data
+ * sheet gives no refresh rule; pulse and interval are initial values.  In boost mode the buck leg does the same.  The
  * average effect, DB_r = 15 / 187 / 8 = 1.0%, is part of the duty
  * mapping, which keeps vL continuous across every mode change.
  *
@@ -110,8 +115,8 @@ typedef struct {
  * @brief Fill @p cfg with the initial parameters.
  *
  * Thresholds 900 / 860 / 1140 / 1100 per mille, DB 0.20 in buck-boost,
- * refresh 15 counts every 8 periods, active-leg minimum pulse 2 counts
- * (26.7ns), precharge 10 periods (24.9us).
+ * refresh 15 counts every 8 periods, active-leg minimum pulse 3 counts
+ * (40ns), precharge 10 periods (24.9us).
  *
  * @param cfg parameters to fill
  */

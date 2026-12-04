@@ -21,7 +21,7 @@ void rpbb_mod_default_cfg(rpbb_mod_cfg_t *cfg)
     cfg->bb_boost_duty = 0.20f;
     cfg->refresh_counts = 15;
     cfg->refresh_interval = 8;
-    cfg->min_pulse_counts = 2;
+    cfg->min_pulse_counts = 3;
     cfg->precharge_periods = 10;
 }
 

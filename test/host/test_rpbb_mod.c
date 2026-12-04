@@ -64,7 +64,7 @@ TEST_CASE(defaults)
     CHECK_FEQ(c.bb_boost_duty, 0.20f);
     CHECK_EQ(c.refresh_counts, 15);
     CHECK_EQ(c.refresh_interval, 8);
-    CHECK_EQ(c.min_pulse_counts, 2);
+    CHECK_EQ(c.min_pulse_counts, 3);
     CHECK_EQ(c.precharge_periods, 10);
     rpbb_mod_t m;
     rpbb_mod_init(&m, NULL);
@@ -201,12 +201,12 @@ TEST_CASE(every_mode_reaches_its_whole_hysteresis_band)
 {
     /* Each mode holds M from where it is entered to where it is left,
      * with at least 5% duty left on the active legs inside the minimum
-     * pulse (2 counts) for the current loop's demand.  Buck spans 0 to
+     * pulse (3 counts) for the current loop's demand.  Buck spans 0 to
      * 0.90, buck-boost 0.86 to 1.14, boost 1.10 up to 15V from 5V (3.0). */
     rpbb_mod_t m;
     rpbb_mod_init(&m, NULL);
-    const float hi = 185.0f / 187.0f - 0.05f;
-    const float lo = 2.0f / 187.0f + 0.05f;
+    const float hi = 184.0f / 187.0f - 0.05f;
+    const float lo = 3.0f / 187.0f + 0.05f;
     static const struct {
         rpbb_mode_t mode;
         float m_lo, m_hi;
@@ -375,8 +375,8 @@ TEST_CASE(sigma_delta_mean_error_under_1_1024_count)
 {
     rpbb_mod_t m;
     static uint32_t w[10000];
-    static const float duties[] = { 0.0107f, 0.1234567f, 0.3333333f, 0.5f,
-                                    0.61803f, 0.9876f, 0.98929f };
+    static const float duties[] = { 0.0161f, 0.1234567f, 0.3333333f, 0.5f,
+                                    0.61803f, 0.98f, 0.98392f };
     for (size_t k = 0; k < sizeof duties / sizeof duties[0]; ++k) {
         running(&m, RPBB_MODE_BUCKBOOST);
         rpbb_mod_set(&m, (rpbb_duty_t){ duties[k], 1.0f - duties[k] });
@@ -409,34 +409,35 @@ TEST_CASE(active_leg_held_inside_the_minimum_pulse)
     rpbb_mod_set(&m, (rpbb_duty_t){ 0.0f, 0.0f });
     rpbb_mod_fill(&m, w, 32);
     for (int i = 0; i < 32; ++i) {
-        CHECK_EQ(word_a(w[i]), 2u);
+        CHECK_EQ(word_a(w[i]), 3u);
     }
     rpbb_mod_set(&m, (rpbb_duty_t){ 1.0f, 0.0f });
     rpbb_mod_fill(&m, w, 32);
     for (int i = 0; i < 32; ++i) {
-        CHECK_EQ(word_a(w[i]), 185u);
+        CHECK_EQ(word_a(w[i]), 184u);
     }
-    /* 1.9 counts asked: held at 2.  2.5 counts asked: 2 and 3 alternate. */
-    rpbb_mod_set(&m, (rpbb_duty_t){ 1.9f / 187.0f, 0.0f });
+    /* 2.9 counts asked: held at 3 (40ns; 2 counts are 26.7ns, under the
+     * SiC634's 30ns). */
+    rpbb_mod_set(&m, (rpbb_duty_t){ 2.9f / 187.0f, 0.0f });
     rpbb_mod_fill(&m, w, 32);
     for (int i = 0; i < 32; ++i) {
-        CHECK_EQ(word_a(w[i]), 2u);
+        CHECK_EQ(word_a(w[i]), 3u);
     }
     running(&m, RPBB_MODE_BOOST);
     rpbb_mod_set(&m, (rpbb_duty_t){ 1.0f, 1.0f });
     rpbb_mod_fill(&m, w, 32);
     for (int i = 0; i < 32; ++i) {
-        CHECK_EQ(word_b(w[i]), 2u);
+        CHECK_EQ(word_b(w[i]), 3u);
     }
     rpbb_mod_set(&m, (rpbb_duty_t){ 1.0f, 0.0f });
     rpbb_mod_fill(&m, w, 32);
     for (int i = 0; i < 32; ++i) {
-        CHECK_EQ(word_b(w[i]), 185u);
+        CHECK_EQ(word_b(w[i]), 184u);
     }
     /* out-of-range duties are clamped as well */
     rpbb_mod_set(&m, (rpbb_duty_t){ 2.0f, -1.0f });
     rpbb_mod_fill(&m, w, 4);
-    CHECK_EQ(word_b(w[1]), 185u);
+    CHECK_EQ(word_b(w[1]), 184u);
 }
 
 TEST_CASE(a_start_restarts_residue_and_refresh_phase)
