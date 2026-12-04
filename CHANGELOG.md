@@ -72,7 +72,10 @@ history is in git.
   50.1kHz, NTC1, NTC2 at 25.1kHz); a control tick on core 1 every
   9.973us takes the conversions, runs the fault policy and drives OE and
   DCON per output: DCON goes high 18ms before OE may go low, and any
-  fault sets OE high and opens DCON in the same tick. A rising trip line
+  fault sets OE high and opens DCON in the same tick. Clamp current on an
+  output (CLAMPk above 0.48A) disconnects that output and holds its legs
+  off until CLAMPk is low and VOUT_PRE is below its trip level. A rising
+  trip line
   sets all four OE lines high from an interrupt above the tick. The
   ADS131M08 on SPI1 runs from an 8.000MHz CLKIN on GPOUT2, starts with
   the SPI RESET command and is read by DMA on every DRDY with its frame

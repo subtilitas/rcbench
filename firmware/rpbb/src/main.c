@@ -127,8 +127,9 @@ static void print_fault(void)
     printf("latch %s  cause %d  converter %d\n", v.latched ? "on" : "off",
            (int)v.cause, v.cause_conv == 0xFFu ? 0 : v.cause_conv + 1);
     for (unsigned k = 0; k < 2u; ++k) {
-        printf("output %u: DCON %d  legs %s\n", k + 1u, v.dcon[k],
-               v.legs_on[k] ? "on" : "off");
+        printf("output %u: DCON %d  legs %s%s\n", k + 1u, v.dcon[k],
+               v.legs_on[k] ? "on" : "off",
+               v.clamped[k] ? "  held off by clamp current" : "");
     }
 }
 

@@ -8,7 +8,10 @@
  * lost heartbeat and a dropped connect each open the output and stop the
  * legs in the same tick from every state; a fault that clears needs a new
  * connect wait; a stop that is not a fault keeps the output connected and
- * restarts without a wait; run without connect never switches.  Heartbeat
+ * restarts without a wait; run without connect never switches; clamp
+ * current (CLAMPk) opens the output and stops the legs in the same tick
+ * from every state and holds them until CLAMPk is low and VOUT is below
+ * the trip level, then a new 18ms wait.  Heartbeat
  * line: a rising edge at least every 10ms (every 4ms) over 1s of 1ms
  * calls with jitter, none once the loop is found stopped, and not again
  * when it comes back.
@@ -23,10 +26,17 @@
 
 #include "rpbb_outsw.h"
 
-/** @brief Inputs: connect and run asked, no fault, heartbeat good. */
+/** @brief Inputs: connect and run asked, no fault, heartbeat good, no
+ *         clamp current, output at 5V under a 6V trip level. */
 static rpbb_outsw_in_t asked(void)
 {
-    rpbb_outsw_in_t in = {true, true, false, true};
+    rpbb_outsw_in_t in;
+    memset(&in, 0, sizeof in);
+    in.connect = true;
+    in.run = true;
+    in.hb_ok = true;
+    in.vout_mv = 5000;
+    in.vtrip_mv = 6000;
     return in;
 }
 
@@ -172,6 +182,77 @@ TEST_CASE(heartbeat_edges_while_the_loop_runs)
     }
 }
 
+TEST_CASE(clamp_current_opens_the_output_until_vout_is_below_the_trip)
+{
+    for (unsigned state = 0; state < 3; ++state) {
+        rpbb_outsw_t s;
+        rpbb_outsw_init(&s);
+        rpbb_outsw_in_t in = asked();
+        if (state >= 1) {
+            (void)rpbb_outsw_step(&s, &in, 0);
+        }
+        if (state == 2) {
+            (void)rpbb_outsw_step(&s, &in, RPBB_DCON_CLOSE_US);
+        }
+        /* CLAMPk high: DCON low and legs off in the same tick */
+        in.clamp = true;
+        in.vout_mv = 6500;
+        rpbb_outsw_out_t o = rpbb_outsw_step(&s, &in, 20000);
+        CHECK(!o.dcon);
+        CHECK(!o.legs_on);
+        CHECK_EQ(s.st, RPBB_SW_CLAMPED);
+        CHECK(o.clamped);
+        /* clamp current gone, output still at the trip level: held */
+        in.clamp = false;
+        in.vout_mv = 6000;
+        o = rpbb_outsw_step(&s, &in, 30000);
+        CHECK(!o.dcon);
+        CHECK(!o.legs_on);
+        CHECK_EQ(s.st, RPBB_SW_CLAMPED);
+        /* below the trip but the clamp current back: held */
+        in.clamp = true;
+        in.vout_mv = 5999;
+        o = rpbb_outsw_step(&s, &in, 40000);
+        CHECK(o.clamped);
+        CHECK_EQ(s.st, RPBB_SW_CLAMPED);
+        /* both gone: the output closes again with a full 18ms wait */
+        in.clamp = false;
+        o = rpbb_outsw_step(&s, &in, 50000);
+        CHECK(o.dcon);
+        CHECK(!o.legs_on);
+        CHECK(!o.clamped);
+        CHECK_EQ(s.st, RPBB_SW_CLOSING);
+        o = rpbb_outsw_step(&s, &in, 50000 + 17999);
+        CHECK(!o.legs_on);
+        o = rpbb_outsw_step(&s, &in, 50000 + 18000);
+        CHECK(o.legs_on);
+    }
+}
+
+TEST_CASE(a_clamp_stop_ends_in_open_without_a_connect_and_yields_to_a_fault)
+{
+    rpbb_outsw_t s;
+    close_at(&s, 0);
+    rpbb_outsw_in_t in = asked();
+    in.clamp = true;
+    (void)rpbb_outsw_step(&s, &in, 20000);
+    in.clamp = false;
+    in.connect = false;
+    rpbb_outsw_out_t o = rpbb_outsw_step(&s, &in, 30000);
+    CHECK_EQ(s.st, RPBB_SW_OPEN);
+    CHECK(!o.dcon);
+    /* a fault during a clamp stop: open, and the fault rules from then */
+    in.connect = true;
+    in.clamp = true;
+    (void)rpbb_outsw_step(&s, &in, 40000);
+    in.clamp = false;
+    in.fault = true;
+    in.vout_mv = 0;
+    o = rpbb_outsw_step(&s, &in, 50000);
+    CHECK(!o.dcon);
+    CHECK(!o.legs_on);
+}
+
 int main(void)
 {
     RUN(legs_wait_18ms_after_dcon);
@@ -180,5 +261,7 @@ int main(void)
     RUN(a_stop_keeps_the_output_connected);
     RUN(run_without_connect_never_switches);
     RUN(heartbeat_edges_while_the_loop_runs);
+    RUN(clamp_current_opens_the_output_until_vout_is_below_the_trip);
+    RUN(a_clamp_stop_ends_in_open_without_a_connect_and_yields_to_a_fault);
     return test_summary("rpbb_outsw");
 }

@@ -23,6 +23,7 @@
  * | OPEN    | low  | no  | CLOSING when connect is asked, no fault, HB_OK |
  * | CLOSING | high | no  | CLOSED 18ms after DCON went high |
  * | CLOSED  | high | when run is asked | |
+ * | CLAMPED | low  | no  | OPEN when CLAMPk is low and VOUT < trip level |
  *
  * Any fault, a lost heartbeat or connect no longer asked returns to OPEN
  * at once, from every state: legs off and DCON low in the same tick (the
@@ -30,6 +31,14 @@
  * fault (run no longer asked, a braking overvoltage stop) keeps the
  * output connected, so the discharge through the clamp also reaches the
  * terminal side and a restart needs no new 18ms wait.
+ *
+ * Clamp current: CLAMPk goes high 10us after the output's over-voltage
+ * clamp carries more than 0.48A, i.e. something drives the output above
+ * its trip level (an external source, energy from the load).  That
+ * output goes to CLAMPED from every state in the same tick: legs off,
+ * DCON low, which separates an external source from the clamp.  It stays
+ * there while CLAMPk is high or VOUT is at or above the trip level, then
+ * goes to OPEN and needs the 18ms wait again.  The other output runs on.
  *
  * Heartbeat line: the HB GPIO toggles every 2ms (a rising edge every 4ms)
  * while the control loop runs, and stays low from the first check that
@@ -61,6 +70,7 @@ typedef enum {
     RPBB_SW_OPEN = 0, /**< disconnected */
     RPBB_SW_CLOSING,  /**< DCON high, waiting for the switch */
     RPBB_SW_CLOSED,   /**< connected */
+    RPBB_SW_CLAMPED,  /**< opened by clamp current, held off */
 } rpbb_sw_state_t;
 
 /** @brief Sequence state of one converter. */
@@ -75,12 +85,16 @@ typedef struct {
     bool run;     /**< switching asked */
     bool fault;   /**< fault latched */
     bool hb_ok;   /**< heartbeat line running */
+    bool clamp;   /**< CLAMPk high: clamp current above 0.48A */
+    int32_t vout_mv;  /**< output voltage (VOUT_PRE), mV */
+    int32_t vtrip_mv; /**< over-voltage trip level of the output, mV */
 } rpbb_outsw_in_t;
 
 /** @brief Outputs of one tick. */
 typedef struct {
     bool dcon;    /**< DCON level */
     bool legs_on; /**< OE lines may go low */
+    bool clamped; /**< held off by a clamp event */
 } rpbb_outsw_out_t;
 
 /** @brief Heartbeat line state. */

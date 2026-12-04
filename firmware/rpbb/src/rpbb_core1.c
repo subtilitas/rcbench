@@ -48,12 +48,14 @@ static rpbb_mod_t s_mod[2];          /**< modulator per converter */
 static rpbb_outsw_t s_sw[2];         /**< disconnect sequence per output */
 static bool s_legs[2];               /**< OE lines low per converter */
 static bool s_dcon[2];               /**< DCON level per output */
+static bool s_clamped[2];            /**< output held off by a clamp event */
 static uint32_t s_cc_late;           /**< ticks off a ring half boundary */
 static uint32_t s_tick_n;            /**< ticks since the last publish */
 
 static volatile bool s_connect[2];       /**< core 0: connect asked */
 static volatile bool s_run[2];           /**< switching asked; never set here */
 static volatile bool s_levels_armed[2];  /**< core 0: trip levels written */
+static volatile int32_t s_vtrip_mv[2];   /**< core 0: VLIM trip level, mV */
 static volatile uint32_t s_test_word;    /**< core 0: compare word, legs off */
 static volatile bool s_hb_line = true;   /**< core 0: heartbeat line running */
 
@@ -180,6 +182,9 @@ static void drive(unsigned k, uint32_t now)
     in.run = s_run[k] && rpbb_fault_may_switch(&s_fault, (uint8_t)k);
     in.fault = s_fault.latched;
     in.hb_ok = s_hb_line;
+    in.clamp = s_sample.clamp[k];
+    in.vout_mv = s_sample.fast.vpre_mv[k];
+    in.vtrip_mv = s_vtrip_mv[k];
     const rpbb_outsw_out_t o = rpbb_outsw_step(&s_sw[k], &in, now);
 
     bool late = false;
@@ -203,6 +208,7 @@ static void drive(unsigned k, uint32_t now)
     s_legs[k] = on && !trip;
     gpio_put(k == 0u ? RPBB_GPIO_DCON1 : RPBB_GPIO_DCON2, o.dcon);
     s_dcon[k] = o.dcon;
+    s_clamped[k] = o.clamped;
 }
 
 /** @brief Refresh the copy core 0 reads. */
@@ -217,6 +223,7 @@ static void publish(void)
     for (unsigned k = 0; k < 2u; ++k) {
         s_view.dcon[k] = s_dcon[k];
         s_view.legs_on[k] = s_legs[k];
+        s_view.clamped[k] = s_clamped[k];
     }
     s_view.ticks = s_ticks;
     s_view.adc_late = s_seq.late;
@@ -261,12 +268,14 @@ static void tick_isr(void)
 /** @brief Core 1 entry: its interrupts, then the PWM start. */
 static void core1_main(void)
 {
-    for (unsigned n = 0; n < 4u; ++n) {
-        gpio_set_irq_enabled(TRIP_FIRST + n, GPIO_IRQ_EDGE_RISE, true);
-        gpio_acknowledge_irq(TRIP_FIRST + n, GPIO_IRQ_EDGE_RISE);
-    }
+    /* handler first: gpio_set_irq_enabled() asserts that IO_IRQ_BANK0 has
+     * one */
     irq_set_exclusive_handler(IO_IRQ_BANK0, trip_isr);
     irq_set_priority(IO_IRQ_BANK0, PRIO_TRIP);
+    for (unsigned n = 0; n < 4u; ++n) {
+        gpio_acknowledge_irq(TRIP_FIRST + n, GPIO_IRQ_EDGE_RISE);
+        gpio_set_irq_enabled(TRIP_FIRST + n, GPIO_IRQ_EDGE_RISE, true);
+    }
     irq_set_enabled(IO_IRQ_BANK0, true);
 
     pwm_clear_irq(RPBB_PWM_SLICE_TICK);
@@ -326,6 +335,13 @@ void rpbb_core1_set_levels_armed(unsigned conv, bool armed)
 {
     if (conv < 2u) {
         s_levels_armed[conv] = armed;
+    }
+}
+
+void rpbb_core1_set_vtrip(unsigned conv, int32_t mv)
+{
+    if (conv < 2u) {
+        s_vtrip_mv[conv] = mv;
     }
 }
 

@@ -7,6 +7,7 @@
 #include "rpbb_pwm.h"
 
 #include "hardware/dma.h"
+#include "hardware/gpio.h"
 #include "hardware/pwm.h"
 #include "hardware/structs/sio.h"
 
@@ -64,6 +65,13 @@ void rpbb_pwm_init(void)
     pwm_config_set_clkdiv_int(&a, 1);
     pwm_config_set_wrap(&a, RPBB_PWM_TOP);
     pwm_init(RPBB_PWM_SLICE_ADC, &a, false);
+    /* The safe start left GPIO0 to GPIO3 SIO outputs, low.  The slices
+     * are stopped with compare 0, so each PWM output is low as well: the
+     * hand-over to the PWM function keeps the pins low, and OE is high. */
+    gpio_set_function(RPBB_GPIO_PWM1A, GPIO_FUNC_PWM);
+    gpio_set_function(RPBB_GPIO_PWM1B, GPIO_FUNC_PWM);
+    gpio_set_function(RPBB_GPIO_PWM2A, GPIO_FUNC_PWM);
+    gpio_set_function(RPBB_GPIO_PWM2B, GPIO_FUNC_PWM);
     pwm_config t = pwm_get_default_config();
     pwm_config_set_clkdiv_int(&t, 1);
     pwm_config_set_wrap(&t, TICK_TOP);

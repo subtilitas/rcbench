@@ -37,8 +37,10 @@ extern "C" {
 #define RPBB_PWM_SLICE_ADC 3u
 
 /**
- * @brief Set up the four slices (stopped, compare 0) and the two compare
- *        DMA channels (waiting for the first wrap).
+ * @brief Set up the four slices (stopped, compare 0), hand GPIO0 to
+ *        GPIO3 from SIO (low) to the PWM function (low while stopped at
+ *        compare 0), and start the two compare DMA channels (waiting for
+ *        the first wrap).
  */
 void rpbb_pwm_init(void);
 

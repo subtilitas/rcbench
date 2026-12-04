@@ -15,7 +15,9 @@
  *   ADS131M08 read; run the fault policy (rpbb_fault.h), raise the
  *   marked trips and, on a new latch, stop both modulators and set all
  *   four OE lines high; step each converter's disconnect sequence
- *   (rpbb_outsw.h), write its OE lines first and its DCON line second;
+ *   (rpbb_outsw.h; CLAMPk high disconnects that output and holds its
+ *   legs off until VOUT_PRE is below its trip level), write its OE lines
+ *   first and its DCON line second;
  *   fill the compare ring half of each converter; count the heartbeat.
  *
  * No converter runs in this image: run is never asked, so OE stays high.
@@ -62,6 +64,7 @@ typedef struct {
     uint8_t cause_conv;       /**< its converter, or 0xFF */
     bool dcon[2];             /**< DCON levels */
     bool legs_on[2];          /**< OE lines low */
+    bool clamped[2];          /**< output held off by a clamp event */
     uint32_t ticks;           /**< control ticks */
     uint32_t adc_late;        /**< ticks with more than 4 ADC entries */
     uint32_t cc_late;         /**< ticks off a compare ring half boundary */
@@ -102,6 +105,15 @@ void rpbb_core1_set_connect(unsigned conv, bool connect);
  * @param armed true once both levels of @p conv are written
  */
 void rpbb_core1_set_levels_armed(unsigned conv, bool armed);
+
+/**
+ * @brief Over-voltage trip level of output @p conv, the VOUT_PRE the
+ *        VLIM level stands for: after a clamp event the output stays
+ *        disconnected until VOUT_PRE is below it (0 until set).
+ * @param conv 0 or 1
+ * @param mv   trip level, mV
+ */
+void rpbb_core1_set_vtrip(unsigned conv, int32_t mv);
 
 /**
  * @brief A fixed compare word for both slices while their legs are off.
