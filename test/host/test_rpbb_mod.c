@@ -126,22 +126,17 @@ TEST_CASE(select_jumps_over_buck_boost_and_keeps_the_mode_at_vin_0)
     CHECK_EQ(rpbb_mod_select(RPBB_MODE_BUCK, &c, 15000, 22000), RPBB_MODE_BUCK);
     rpbb_mod_t m;
     rpbb_mod_init(&m, NULL);
-    CHECK_EQ(rpbb_mod_update_mode(&m, 12000, 12000, 12000),
-             RPBB_MODE_BUCKBOOST);
+    CHECK_EQ(rpbb_mod_update_mode(&m, 12000, 12000), RPBB_MODE_BUCKBOOST);
     CHECK_EQ(m.mode, RPBB_MODE_BUCKBOOST);
-    /* the lower of target and measurement decides: a collapsed output
-     * leaves boost for buck, an overshoot does not leave buck */
+    /* the measured output decides, with the same hysteresis */
     m.mode = RPBB_MODE_BOOST;
-    CHECK_EQ(rpbb_mod_update_mode(&m, 15000, 15000, 8000), RPBB_MODE_BOOST);
-    CHECK_EQ(rpbb_mod_update_mode(&m, 15000, 500, 8000), RPBB_MODE_BUCK);
-    CHECK_EQ(rpbb_mod_update_mode(&m, 5000, 9000, 8000), RPBB_MODE_BUCK);
-    /* the measured value at the threshold, 1mV either side */
+    CHECK_EQ(rpbb_mod_update_mode(&m, 15000, 8000), RPBB_MODE_BOOST);
+    CHECK_EQ(rpbb_mod_update_mode(&m, 500, 8000), RPBB_MODE_BUCK);
     m.mode = RPBB_MODE_BOOST;
-    CHECK_EQ(rpbb_mod_update_mode(&m, 15000, 11000, 10000), RPBB_MODE_BOOST);
-    CHECK_EQ(rpbb_mod_update_mode(&m, 15000, 10999, 10000),
-             RPBB_MODE_BUCKBOOST);
+    CHECK_EQ(rpbb_mod_update_mode(&m, 11000, 10000), RPBB_MODE_BOOST);
+    CHECK_EQ(rpbb_mod_update_mode(&m, 10999, 10000), RPBB_MODE_BUCKBOOST);
     m.mode = RPBB_MODE_BOOST;
-    CHECK_EQ(rpbb_mod_update_mode(&m, 15000, 8599, 10000), RPBB_MODE_BUCK);
+    CHECK_EQ(rpbb_mod_update_mode(&m, 8599, 10000), RPBB_MODE_BUCK);
 }
 
 TEST_CASE(applied_vl_equals_the_demand_in_every_mode)
@@ -245,6 +240,45 @@ TEST_CASE(every_mode_reaches_its_whole_hysteresis_band)
                 CHECK(1.0f - d.dB <= hi);
                 CHECK(1.0f - d.dB >= lo);
             }
+        }
+    }
+}
+
+TEST_CASE(every_mode_holds_both_signs_of_vl_over_its_band)
+{
+    /* With the 3-count minimum pulse each mode applies at least 2% of
+     * VIN of either sign of vL, over the whole
+     * band from where it is entered to where it is left. */
+    rpbb_mod_t m;
+    rpbb_mod_init(&m, NULL);
+    static const struct {
+        rpbb_mode_t mode;
+        float m_lo, m_hi;
+    } bands[] = {
+        { RPBB_MODE_BUCK, 0.05f, 0.90f },
+        { RPBB_MODE_BUCKBOOST, 0.86f, 1.14f },
+        { RPBB_MODE_BOOST, 1.10f, 3.0f },
+    };
+    const float dmin = 3.0f / 187.0f;
+    const float r = rpbb_mod_refresh_duty(&m.cfg);
+    for (size_t i = 0; i < sizeof bands / sizeof bands[0]; ++i) {
+        for (float mm = bands[i].m_lo; mm <= bands[i].m_hi + 1e-6f;
+             mm += 0.01f) {
+            const float vin = 10.0f;
+            const float vo = mm * vin;
+            float lo, hi;
+            if (bands[i].mode == RPBB_MODE_BOOST) {
+                lo = (1.0f - r) * vin - (1.0f - dmin) * vo;
+                hi = (1.0f - r) * vin - dmin * vo;
+            } else {
+                const float k = bands[i].mode == RPBB_MODE_BUCK
+                                    ? 1.0f - r
+                                    : 1.0f - m.cfg.bb_boost_duty;
+                lo = dmin * vin - k * vo;
+                hi = (1.0f - dmin) * vin - k * vo;
+            }
+            CHECK(lo < -0.02f * vin || mm < 0.06f);
+            CHECK(hi > 0.02f * vin);
         }
     }
 }
@@ -522,6 +556,7 @@ int main(void)
     RUN(applied_vl_equals_the_demand_in_every_mode);
     RUN(no_vl_step_across_a_mode_change);
     RUN(every_mode_reaches_its_whole_hysteresis_band);
+    RUN(every_mode_holds_both_signs_of_vl_over_its_band);
     RUN(steady_state_ratio_and_duty_formulas);
     RUN(map_clamps_and_floors_small_voltages);
     RUN(word_layout_and_status_bits);

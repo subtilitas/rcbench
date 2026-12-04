@@ -14,7 +14,8 @@
  * boost duty DB (boost low side on) is 1 - B / 187.  The averaged
  * inductor voltage is vL = Db * VIN - (1 - DB) * VOUT.
  *
- * Mode selection compares M = VOUT_target / VIN with hysteresis:
+ * Mode selection compares M = VOUT / VIN, VOUT measured, with
+ * hysteresis:
  * buck to buck-boost above 0.90, back below 0.86; buck-boost to boost
  * above 1.14, back below 1.10 (initial values).
  *
@@ -149,24 +150,26 @@ rpbb_mode_t rpbb_mod_select(rpbb_mode_t cur, const rpbb_mod_cfg_t *cfg,
                             uint32_t vout_mv, uint32_t vin_mv);
 
 /**
- * @brief Run rpbb_mod_select() on the modulator's own mode, with the
- *        lower of the target and the measured output voltage.
+ * @brief Run rpbb_mod_select() on the modulator's own mode with the
+ *        measured output voltage.
  *
- * The measured value matters when the output collapses below the target,
- * as in a short circuit: in boost mode the buck leg is held on, so once
- * VOUT falls below VIN no boost-leg duty can bring the inductor voltage
- * below 0V and the current rises without bound.  Selecting on the
- * measured VOUT moves the converter to buck, where the buck leg controls
- * the current again.
+ * The mode follows the measured VOUT_PRE, not the target: each mode
+ * applies both signs of inductor voltage only over its own range of
+ * M = VOUT / VIN (buck up to 0.98, buck-boost up to 1.23, boost from
+ * 1.01, with the 3-count minimum pulse), and the hysteresis band of each
+ * mode lies inside that range.  Selected on the target, a falling target
+ * picked buck-boost or buck while VOUT was still above what they hold
+ * (IL -13.8A on a 15V to 5V ramp from 8V with FPWM 1), and a rising one
+ * picked boost for an output still below VIN, where the held-on buck
+ * leg leaves no negative inductor voltage (a short ran IL away).
  *
- * @param m           modulator
- * @param vtarget_mv  output voltage target, mV
- * @param vout_mv     measured output voltage (VOUT_PRE), mV
- * @param vin_mv      measured input voltage, mV
+ * @param m       modulator
+ * @param vout_mv measured output voltage (VOUT_PRE), mV
+ * @param vin_mv  measured input voltage, mV
  * @return the mode after the update
  */
-rpbb_mode_t rpbb_mod_update_mode(rpbb_mod_t *m, uint32_t vtarget_mv,
-                                 uint32_t vout_mv, uint32_t vin_mv);
+rpbb_mode_t rpbb_mod_update_mode(rpbb_mod_t *m, uint32_t vout_mv,
+                                 uint32_t vin_mv);
 
 /**
  * @brief Average boost-leg (buck mode) or buck-leg (boost mode) duty that

@@ -53,6 +53,7 @@ void rpbb_loop_default_cfg(rpbb_loop_cfg_t *cfg)
     cfg->k_floor = 0.05f;
     cfg->il_max = 8.0f;
     cfg->l_h = l_h;
+    cfg->c_ff = c_f;
     cfg->ki_trim = TWO_PI * 20.0f * TICK_S * (float)cfg->v_div;
     cfg->trim_max = 0.5f;
 }
@@ -93,14 +94,19 @@ void rpbb_loop_reset(rpbb_loop_t *l)
 float rpbb_loop_step(rpbb_loop_t *l, const rpbb_loop_in_t *in)
 {
     if (l->phase == 0u) {
-        const float lo = in->fpwm ? l->cfg.i_rev : 0.0f;
+        const float k = in->k_out > l->cfg.k_floor ? in->k_out : l->cfg.k_floor;
+        /* the reverse clamp is an inductor current: i_rev x (1 - DB) out */
+        const float lo = in->fpwm ? l->cfg.i_rev * k : 0.0f;
         const float hi = in->iout_max > lo ? in->iout_max : lo;
-        l->iout_ref = rpbb_pi_step(&l->pi_v, in->vtarget + l->trim - in->vout,
-                                   lo, hi);
+        /* the capacitor current a ramping target needs, outside the PI */
+        float ff = l->cfg.c_ff * in->dvdt;
+        ff = clampf(ff, lo, hi);
+        l->iout_ref = ff + rpbb_pi_step(&l->pi_v,
+                                        in->vtarget + l->trim - in->vout,
+                                        lo - ff, hi - ff);
         l->at_max = l->iout_ref >= hi;
         l->at_min = l->iout_ref <= lo;
         l->skip_pfm = !in->fpwm && l->iout_ref <= 0.0f;
-        const float k = in->k_out > l->cfg.k_floor ? in->k_out : l->cfg.k_floor;
         l->il_ref = l->iout_ref / k;
         if (l->il_ref > l->cfg.il_max) {
             l->il_ref = l->cfg.il_max;
@@ -116,15 +122,21 @@ float rpbb_loop_step(rpbb_loop_t *l, const rpbb_loop_in_t *in)
     if (l->phase >= l->cfg.v_div) {
         l->phase = 0;
     }
-    /* The least vL the modulator applies is above 0V (minimum pulse at
-     * VOUT near 0V): with IL above its demand no duty brings it down, so
-     * the legs skip until IL is back under the demand.  The decision
-     * looks ahead by the rise the least vL gives over the 2 ticks from a
-     * sample to the end of the duty it sets. */
-    const float rise = l->cfg.l_h > 0.0f
-                           ? in->vl_lo / l->cfg.l_h * TICK_S * (float)SKIP_LOOKAHEAD
-                           : 0.0f;
-    l->skip_ilim = in->vl_lo > 0.0f && in->il + rise > l->il_ref;
+    /* No duty of the present mode applies the sign of vL that IL needs
+     * (the least vL above 0V at VOUT near 0V; the highest below 0V right
+     * after a mode change): the legs skip, and IL runs toward 0A through
+     * the body diodes.  The look-ahead adds IL's change over the 2 ticks
+     * from a sample to the end of the duty it sets.  The skip needs IL on
+     * the far side of 0A, so at 0A one burst always runs: the output can
+     * recover however small the demand is. */
+    const float lookahead = l->cfg.l_h > 0.0f
+                                ? TICK_S * (float)SKIP_LOOKAHEAD / l->cfg.l_h
+                                : 0.0f;
+    const bool too_high = in->vl_lo > 0.0f && in->il > 0.0f &&
+                          in->il + in->vl_lo * lookahead > l->il_ref;
+    const bool too_low = in->vl_hi < 0.0f && in->il < 0.0f &&
+                         in->il + in->vl_hi * lookahead < l->il_ref;
+    l->skip_ilim = too_high || too_low;
     l->skip = l->skip_pfm || l->skip_ilim;
     if (l->skip) {
         l->pi_i.integ = 0.0f;

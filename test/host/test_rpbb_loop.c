@@ -258,6 +258,38 @@ TEST_CASE(current_skip_when_the_least_vl_is_above_0v)
     CHECK(!l.skip);
 }
 
+TEST_CASE(reverse_clamp_in_inductor_terms_and_ramp_feedforward)
+{
+    rpbb_loop_t l;
+    rpbb_loop_init(&l, NULL);
+    rpbb_loop_in_t in = point();
+    in.fpwm = true;
+    in.k_out = 0.5f; /* boost, M = 2 */
+    in.vout = 7.0f;
+    for (int i = 0; i < 400; ++i) {
+        rpbb_loop_step(&l, &in);
+    }
+    /* -1.0A in the inductor is -0.5A at the output */
+    CHECK_NEAR(l.iout_ref, -0.5, 1e-6);
+    CHECK_NEAR(l.il_ref, -1.0, 1e-6);
+    CHECK(l.at_min);
+    /* a target ramping at 10mV/us adds 376uF x 10kV/s = 3.76A at zero
+     * voltage error */
+    rpbb_loop_reset(&l);
+    in.k_out = 1.0f;
+    in.vout = 5.0f;
+    in.dvdt = 10000.0f;
+    rpbb_loop_step(&l, &in);
+    CHECK_NEAR(l.iout_ref, 3.76, 1e-4);
+    CHECK_FEQ(l.pi_v.integ, 0.0f);
+    /* inside the clamps: at 2.0A the feedforward is cut there */
+    in.iout_max = 2.0f;
+    rpbb_loop_step(&l, &in);
+    rpbb_loop_step(&l, &in);
+    CHECK_FEQ(l.iout_ref, 2.0f);
+    CHECK(l.at_max);
+}
+
 TEST_CASE(trim_moves_the_pre_filter_target)
 {
     rpbb_loop_t l;
@@ -373,6 +405,7 @@ int main(void)
     RUN(inner_loop_follows_the_current_demand_inside_the_vl_range);
     RUN(pfm_skips_at_the_0a_clamp_and_resumes_on_demand);
     RUN(current_skip_when_the_least_vl_is_above_0v);
+    RUN(reverse_clamp_in_inductor_terms_and_ramp_feedforward);
     RUN(trim_moves_the_pre_filter_target);
     RUN(vl_range_matches_the_modulator);
     return test_summary("rpbb_loop");
