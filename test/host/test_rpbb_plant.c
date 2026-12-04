@@ -190,6 +190,34 @@ TEST_CASE(short_circuit_holds_the_limit_after_the_ocp_delay)
     CHECK(r.p.vout < 0.8);
 }
 
+TEST_CASE(a_lowered_limit_holds_at_every_tick_alignment)
+{
+    /* 12V to 5V into 1.25ohm (4A), then IOUT_LIMIT 3A: the limit holds
+     * whichever tick of the outer loop the OCP delay ends on. */
+    for (int skew = 0; skew < 2; ++skew) {
+        rpbb_rig_t r;
+        rpbb_rig_init(&r, 12.0f, 1.25f);
+        rpbb_rig_start(&r, 5.0f);
+        rpbb_rig_run(&r, 15e-3);
+        for (int i = 0; i < skew; ++i) {
+            rpbb_rig_tick(&r);
+        }
+        r.sp.cfg.ilim_a = 3.0f;
+        rpbb_rig_run(&r, 5e-3);
+        double sum = 0.0;
+        int n = 0;
+        const double t0 = r.p.t;
+        while (r.p.t < t0 + 10e-3) {
+            rpbb_rig_tick(&r);
+            sum += r.p.vout / 1.25;
+            n++;
+        }
+        printf("      skew %d: mean IOUT %.3fA (limit 3.0A)\n", skew,
+               sum / n);
+        CHECK_NEAR(sum / n, 3.0, 0.1);
+    }
+}
+
 TEST_CASE(slew_ramps_at_all_four_rates)
 {
     static const float sr[] = { 1250.0f, 2500.0f, 5000.0f, 10000.0f };
@@ -305,6 +333,7 @@ int main(void)
     RUN(vin_sweep_through_every_mode_at_12v);
     RUN(load_steps);
     RUN(short_circuit_holds_the_limit_after_the_ocp_delay);
+    RUN(a_lowered_limit_holds_at_every_tick_alignment);
     RUN(slew_ramps_at_all_four_rates);
     RUN(falling_target_pfm_no_reverse_current_fpwm_pulls_down);
     RUN(cdc_raises_the_output_with_load);

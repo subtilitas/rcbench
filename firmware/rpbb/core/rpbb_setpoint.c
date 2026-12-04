@@ -52,6 +52,7 @@ void rpbb_sp_start(rpbb_sp_t *sp, float vout_meas)
     sp->ss_left = rpbb_ticks_round(RPBB_SOFT_START_US);
     sp->over_ticks = 0;
     sp->limiting = false;
+    sp->hold_ticks = 0;
 }
 
 void rpbb_sp_stop(rpbb_sp_t *sp)
@@ -60,6 +61,7 @@ void rpbb_sp_stop(rpbb_sp_t *sp)
     sp->ss_left = 0;
     sp->over_ticks = 0;
     sp->limiting = false;
+    sp->hold_ticks = 0;
 }
 
 /** @brief Clamp @p x to lo .. hi. */
@@ -112,7 +114,9 @@ static float current_clamp(rpbb_sp_t *sp, float iout, bool loop_at_max)
         lim = clampf(sp->cfg.ilim_a, 0.0f, RPBB_IOUT_RATING_A);
     }
     if (sp->limiting) {
-        if (!loop_at_max) {
+        if (sp->hold_ticks > 0u) {
+            sp->hold_ticks--;
+        } else if (!loop_at_max) {
             sp->limiting = false;
             sp->over_ticks = 0;
         }
@@ -122,6 +126,7 @@ static float current_clamp(rpbb_sp_t *sp, float iout, bool loop_at_max)
         }
         if (sp->over_ticks >= sp->cfg.ocp_delay_ticks) {
             sp->limiting = true;
+            sp->hold_ticks = RPBB_OCP_HOLD_TICKS;
         }
     } else {
         sp->over_ticks = 0;

@@ -93,16 +93,16 @@ float rpbb_loop_step(rpbb_loop_t *l, const rpbb_loop_in_t *in)
                                    lo, hi);
         l->at_max = l->iout_ref >= hi;
         l->at_min = l->iout_ref <= lo;
-        if (in->post_valid && !l->at_max && !l->at_min) {
-            l->trim = clampf(l->trim + l->cfg.ki_trim *
-                                           (in->vtarget - in->vout_post),
-                             -l->cfg.trim_max, l->cfg.trim_max);
-        }
         const float k = in->k_out > l->cfg.k_floor ? in->k_out : l->cfg.k_floor;
         l->il_ref = l->iout_ref / k;
         if (l->il_ref > l->cfg.il_max) {
             l->il_ref = l->cfg.il_max;
             l->at_max = true;
+        }
+        if (in->post_valid && !l->at_max && !l->at_min) {
+            l->trim = clampf(l->trim + l->cfg.ki_trim *
+                                           (in->vtarget - in->vout_post),
+                             -l->cfg.trim_max, l->cfg.trim_max);
         }
     }
     l->phase++;

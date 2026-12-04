@@ -247,6 +247,21 @@ TEST_CASE(trim_moves_the_pre_filter_target)
         rpbb_loop_step(&l, &in);
     }
     CHECK_FEQ(l.trim, held);
+    /* held while the inductor clamp (8.0A) holds the demand: 3A out at
+     * 1 - DB = 0.3 asks 10A */
+    rpbb_loop_reset(&l);
+    in.iout_max = 6.35f;
+    in.k_out = 0.3f;
+    in.vout_post = 4.95f;
+    l.pi_v.integ = 3.0f; /* a steady 3A output demand */
+    for (int i = 0; i < 4000; ++i) {
+        in.vout = 5.0f + l.trim; /* no voltage error */
+        rpbb_loop_step(&l, &in);
+        CHECK_FEQ(l.iout_ref, 3.0f);
+        CHECK_FEQ(l.il_ref, 8.0f);
+        CHECK(l.at_max);
+    }
+    CHECK_FEQ(l.trim, 0.0f);
     /* reset clears it */
     rpbb_loop_reset(&l);
     CHECK_FEQ(l.trim, 0.0f);

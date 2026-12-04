@@ -253,6 +253,31 @@ TEST_CASE(ocp_delay_restarts_below_the_limit_and_leaves_with_the_loop)
     CHECK_EQ(sp.over_ticks, 0u);
 }
 
+TEST_CASE(a_new_limit_holds_until_the_outer_loop_has_run_on_it)
+{
+    /* The loop's flag on the two ticks after the limit starts may come
+     * from an outer step under the 6.35A clamp: it does not release. */
+    rpbb_sp_t sp;
+    started(&sp, 5.0f);
+    sp.cfg.ilim_a = 3.0f;
+    for (int i = 0; i < 391; ++i) {
+        (void)rpbb_sp_step(&sp, 4.0f, 12.0f, false);
+    }
+    rpbb_sp_out_t o = rpbb_sp_step(&sp, 4.0f, 12.0f, false);
+    while (!o.limiting) {
+        o = rpbb_sp_step(&sp, 4.0f, 12.0f, false);
+    }
+    CHECK_FEQ(o.iout_max, 3.0f);
+    o = rpbb_sp_step(&sp, 4.0f, 12.0f, false);
+    CHECK(o.limiting);
+    o = rpbb_sp_step(&sp, 4.0f, 12.0f, false);
+    CHECK(o.limiting);
+    /* from the third tick the flag is the loop's own answer */
+    o = rpbb_sp_step(&sp, 4.0f, 12.0f, false);
+    CHECK(!o.limiting);
+    CHECK_FEQ(o.iout_max, 6.35f);
+}
+
 TEST_CASE(ocp_counter_saturates_and_does_not_wrap)
 {
     rpbb_sp_t sp;
@@ -312,6 +337,7 @@ int main(void)
     RUN(boost_derating);
     RUN(ocp_delay_at_128us_and_12_288ms);
     RUN(ocp_delay_restarts_below_the_limit_and_leaves_with_the_loop);
+    RUN(a_new_limit_holds_until_the_outer_loop_has_run_on_it);
     RUN(ocp_counter_saturates_and_does_not_wrap);
     RUN(inactive_and_stopped);
     return test_summary("rpbb_setpoint");

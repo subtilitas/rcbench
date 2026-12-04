@@ -17,7 +17,9 @@
  *   (6.35A) until IOUT has stayed above the IOUT_LIMIT value for the
  *   OCP_DELAY time, counted in whole ticks rounded up (128us: 13 ticks,
  *   129.7us).  It then is the IOUT_LIMIT value until the voltage loop
- *   leaves its upper clamp.
+ *   leaves its upper clamp.  The loop's flag counts from the third tick
+ *   of the limit on: the outer loop runs every second tick, so the flag
+ *   of the first two ticks may describe a step under the 6.35A clamp.
  * - Ratings: target at most 15.0V; output current at most 6.35A short
  *   time.  The 5A continuous rating is not timed here.
  * - Derating: the TPS55285 gives 3A at 15V only from VIN 8V up.  That is
@@ -48,6 +50,9 @@ extern "C" {
 /** @brief Highest output current, A: the short-time rating, IOUT_LIMIT code 127. */
 #define RPBB_IOUT_RATING_A 6.35f
 
+/** @brief Ticks after the limit starts that ignore the loop's flag. */
+#define RPBB_OCP_HOLD_TICKS 2u
+
 /** @brief Average inductor current the boost derating allows, A. */
 #define RPBB_BOOST_IL_MAX_A 5.625f
 
@@ -69,6 +74,7 @@ typedef struct {
     uint32_t ss_left;  /**< soft-start ticks still to run */
     uint32_t over_ticks; /**< ticks with IOUT above the limit, saturating */
     bool limiting;     /**< the clamp is the IOUT_LIMIT value */
+    uint32_t hold_ticks; /**< ticks of the limit still held regardless */
 } rpbb_sp_t;
 
 /** @brief One tick's result. */
