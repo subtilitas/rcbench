@@ -14,6 +14,12 @@ history is in git.
   0.5645mV), VOUT for the four internal feedback ratios and an external
   divider, the current limit (500mA to 6.35A), OCP delay, slew rate,
   switching frequency and cable compensation. Host-tested; no pin driver.
+- `protocols/tps55285`: a register model of a TPS55285 as an I2C target.
+  It takes START, byte, read and STOP events and the EN input, and gives
+  the register image, the VREF in force and change flags. Multi-byte
+  writes and reads move the address on; an undefined register address is
+  NACKed; reading STATUS clears its flags and sets again those whose cause
+  remains; EN low resets every register. Host-tested; no pin driver.
 
 ## 0.24.0-rc1 - 2026-12-04
 

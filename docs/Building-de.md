@@ -60,7 +60,7 @@ rcbench/
     rcnode/               BLE-Pakete, Steuer-Writes, Advertising und 20ms-Fenster der Sensorknoten; kein Pin-Treiber
     bleota/               Firmware-Update über BLE: Dienst, Steuer-Writes, Notifications, Chunks, die Geräteseite; kein Pin-Treiber
     prnengine/            Etikettendrucker aus Beschreibungsdateien: Leser der Druckerdatei, Templates, Bildstrom, Job-Maschine, die eingebauten Dateien; kein Pin-Treiber; Panel und Host-Suite
-    tps55285/             Register des Buck-Boost-Wandlers TPS55285: Felder, Reset-Werte, Schreibmasken, Skalierung jedes Codes; kein Pin-Treiber; nur Host-Suite
+    tps55285/             Register des Buck-Boost-Wandlers TPS55285: Felder, Reset-Werte, Schreibmasken, Skalierung jedes Codes · Target-Registermodell: Bus-Ereignisse hinein, Registerabbild und Änderungsflags heraus; kein Pin-Treiber; nur Host-Suite
     printers/             Beschreibungsdateien von Etikettendruckern (.prn), Daten und kein Code: der T50M Pro und die Formatreferenz
   firmware/
     panel/                ESP-IDF-Projekt (ESP32-P4)
