@@ -46,6 +46,15 @@ history is in git.
   below 112.7%. Trip lines count only once their levels are written; a
   core 1 heartbeat unchanged for 1ms stops the watchdog feed; every reset
   starts with both outputs off. Host suite `test_rpbb_fault`.
+- rpbb firmware build (`firmware/rpbb`): a pico-sdk 2.3.0 image for the
+  RP2354B with its board header and GPIO map. Before the clocks start it
+  drives all four OE lines high (legs off), both output disconnects
+  open, both discharges off, VBUS_EN off and the heartbeat low; the
+  console on UART0 (J6, 115200 baud) lists every GPIO's level with
+  `pins`. The build checks every pin function against the SDK's
+  io_bank0.h; host suite `test_rpbb_pins` checks the map against the
+  RP2350 function table, the modulator's PWM slices and the safe levels.
+  CI job `rpbb`.
 
 ## 0.24.0-rc1 - 2026-12-04
 

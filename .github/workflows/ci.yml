@@ -675,6 +675,7 @@ jobs:
                 | sed 's|/include/.*|/include|; s|^|-I|' | sort -u
             echo -Itestbench/touch-injector/core/include
             echo -Ifirmware/rpbb/core
+            echo -Ifirmware/rpbb/include
           } > "$RUNNER_TEMP/cppcheck-options"
           echo "key=$(cat "$RUNNER_TEMP/cppcheck-options" .cppcheck-suppress \
             | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
@@ -1336,6 +1337,11 @@ jobs:
             firmware/iomcu/build-rsn/rcbench-iomcu-rsn.bin
             firmware/iomcu/build-rsn/rcbench-iomcu-rsn.elf
           if-no-files-found: error
+
+  # The rpbb converter firmware for its RP2354B (rpbb.yml).
+  rpbb:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    uses: ./.github/workflows/rpbb.yml
 
   touch-injector:
     # A test-bench tool (testbench/touch-injector), built so it keeps

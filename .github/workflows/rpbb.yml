@@ -1,0 +1,75 @@
+name: rpbb image
+
+# The rpbb converter firmware (firmware/rpbb) for its RP2354B, on the same
+# pico-sdk tag and toolchain as the IOmcu (PICO_SDK_TAG below and in
+# ci.yml agree: tools/check_docs.py).  The build also checks every
+# function of the GPIO map (firmware/rpbb/include/rpbb_pins.h) against the
+# SDK's io_bank0.h.  Not a required check; no release carries the image.
+#
+# Called by ci.yml.
+# Artifact "rpbb": rcbench-rpbb.uf2, .bin and .elf.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  PICO_SDK_TAG: '2.3.0'
+
+jobs:
+  rpbb:
+    # The env context is not available in a job name, so the pin is
+    # spelled out here as well.
+    name: rpbb (pico-sdk 2.3.0)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      # The same packages and cache as the IOmcu job in ci.yml.
+      - name: Key for the toolchain packages
+        id: arm-keys
+        run: tools/install_arm_toolchain.sh cache-keys >> "$GITHUB_OUTPUT"
+
+      - name: Cache the toolchain packages
+        uses: actions/cache@v6
+        with:
+          path: ~/apt-arm/*.deb
+          key: ${{ steps.arm-keys.outputs.key }}
+          restore-keys: ${{ steps.arm-keys.outputs.restore }}
+
+      - name: Install the ARM toolchain
+        run: tools/install_arm_toolchain.sh install "$HOME/apt-arm"
+
+      - name: Cache the pico-sdk
+        id: sdk-cache
+        uses: actions/cache@v6
+        with:
+          path: pico-sdk
+          key: pico-sdk-${{ env.PICO_SDK_TAG }}
+
+      - name: Clone the pico-sdk
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 -b "$PICO_SDK_TAG" --recursive \
+            --shallow-submodules https://github.com/raspberrypi/pico-sdk.git
+
+      - name: Build
+        env:
+          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+        run: |
+          cmake -S firmware/rpbb -B firmware/rpbb/build -G Ninja
+          cmake --build firmware/rpbb/build -j"$(nproc)"
+          ls -l firmware/rpbb/build/rcbench-rpbb.uf2
+          sha256sum firmware/rpbb/build/rcbench-rpbb.uf2
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rpbb
+          path: |
+            firmware/rpbb/build/rcbench-rpbb.uf2
+            firmware/rpbb/build/rcbench-rpbb.bin
+            firmware/rpbb/build/rcbench-rpbb.elf
+          if-no-files-found: error

@@ -68,6 +68,7 @@ rcbench/
     dial/                 ESP-IDF-Projekt (ESP32-S3): das M5Stack Dial und mit sdkconfig.k518 der Guition JC3636K518C ([Das M5Stack Dial](Dial-de.md))
     node/                 ESP-IDF-Projekt (ESP32-C6): die Sensorknoten ([Die Sensorknoten](Nodes-de.md))
     devota/               ESP-IDF-Komponente: die Geräteseite des Updates auf dem Dial und den Knoten
+    rpbb/                 pico-sdk-Projekt (RP2354B): die Firmware des rpbb-Wandlers; core/ ist ihr Regelkern, host-getestet; include/rpbb_pins.h ihre GPIO-Belegung
   test/host/              die Host-Suite, eine Binary je Modul oder Bildschirm
   hardware/               Platinen-Designprotokoll; keine Platine existiert
 ```
@@ -458,6 +459,10 @@ cmake --build firmware/iomcu/build-trace
 # schreibt (Die Prüfstandskonsole, BenchConsole-de.md); nicht mit SENSE_TRACE
 cmake -S firmware/iomcu -B firmware/iomcu/build-console -DIOMCU_CONSOLE=ON
 cmake --build firmware/iomcu/build-console
+
+# rpbb-Wandler-Firmware: rcbench-rpbb.uf2; Konsole auf UART0, 115200 Baud
+cmake -S firmware/rpbb -B firmware/rpbb/build
+cmake --build firmware/rpbb/build
 ```
 
 Der IOmcu-Build erzeugt drei UF2-Dateien (USB Flashing Format):
