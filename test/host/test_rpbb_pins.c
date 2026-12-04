@@ -411,6 +411,18 @@ TEST_CASE(safe_level_of_every_output)
     CHECK(n2 != NULL && n2->role == RPBB_PIN_OD);
 }
 
+TEST_CASE(host_addresses_on_their_blocks)
+{
+    /* converter 1 at 75h on I2C0, converter 2 at 74h on I2C1: the block
+     * of an SDA pin is (SDA / 2) mod 2, which rpbb_host.c relies on */
+    CHECK_EQ(RPBB_ADDR_CONV1, 0x75);
+    CHECK_EQ(RPBB_ADDR_CONV2, 0x74);
+    CHECK_EQ((RPBB_GPIO_SDA0 >> 1) & 1, 0);
+    CHECK_EQ((RPBB_GPIO_SDA1 >> 1) & 1, 1);
+    CHECK_EQ(RPBB_GPIO_SCL0, RPBB_GPIO_SDA0 + 1);
+    CHECK_EQ(RPBB_GPIO_SCL1, RPBB_GPIO_SDA1 + 1);
+}
+
 TEST_CASE(enum_matches_the_board_nets)
 {
     CHECK_EQ(RPBB_GPIO_OE1A, 4);
@@ -477,6 +489,7 @@ int main(void)
     RUN(adc_channels_of_the_analog_inputs);
     RUN(pio_buses_have_sda_and_scl_in_one_window);
     RUN(safe_level_of_every_output);
+    RUN(host_addresses_on_their_blocks);
     RUN(enum_matches_the_board_nets);
     RUN(safe_start_masks);
     return test_summary("rpbb_pins");

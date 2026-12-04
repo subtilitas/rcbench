@@ -55,6 +55,16 @@ history is in git.
   io_bank0.h; host suite `test_rpbb_pins` checks the map against the
   RP2350 function table, the modulator's PWM slices and the safe levels.
   CI job `rpbb`.
+- `protocols/tps55285`: an I2C adapter that feeds the target model from
+  the events of an RP2350 I2C block in target mode (received byte with
+  its first-byte flag, read request, repeated START, STOP), and the
+  RP2350 pin driver on both I2C blocks, each at its own address on one
+  bus. The rpbb firmware answers as two TPS55285, converter 1 at 75h on
+  I2C0 (GPIO16/17) and converter 2 at 74h on I2C1 (GPIO18/19); console
+  command `regs` prints both register images. The RP2350 block ACKs an
+  undefined register address and its bytes, which a TPS55285 NACKs; the
+  model drops them and the driver counts them. Host suite
+  `test_tps55285_i2c`.
 
 ## 0.24.0-rc1 - 2026-12-04
 

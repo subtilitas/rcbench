@@ -1,0 +1,296 @@
+/**
+ * @file test_tps55285_i2c.c
+ * @brief The I2C event adapter of the TPS55285 target model
+ *        (protocols/tps55285/tps55285_i2c.c).
+ *
+ * Under test, with the event sequences an RP2350 I2C block in target mode
+ * reports: single and multi-byte writes; a write, repeated START and read
+ * (register read); a current-address read after STOP; a read, repeated
+ * START and read that continues the address; a read, repeated START and
+ * write; the VREF low byte committed at STOP and not at a repeated START;
+ * an undefined register address ACKed and counted, its bytes dropped and
+ * its reads 00h; EN low: every write byte counted and dropped, each read
+ * segment counted and FFh returned; a STOP with no byte (an address
+ * probe) leaves the model alone; a byte without the first-byte flag after
+ * STOP opens a segment; STATUS cleared by the read; NULL arguments; the
+ * counter stops at UINT32_MAX.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "greatest.h"
+
+#include "tps55285.h"
+#include "tps55285_i2c.h"
+#include "tps55285_target.h"
+
+/** @brief A model at reset, power-on, no strap, and its adapter. */
+typedef struct {
+    tps55285_target_t t; /**< model */
+    tps55285_i2c_t    a; /**< adapter under test */
+} rig_t;
+
+/** @brief Fresh rig: model at its reset values, adapter idle. */
+static void fresh(rig_t *r)
+{
+    tps55285_target_init(&r->t, false, TPS55285_START_POWER_ON);
+    tps55285_i2c_init(&r->a, &r->t);
+    (void)tps55285_target_take(&r->t);
+}
+
+/** @brief Write @p n bytes to register @p reg in one transaction. */
+static void write_regs(rig_t *r, uint8_t reg, const uint8_t *v, unsigned n)
+{
+    tps55285_i2c_rx(&r->a, reg, true);
+    for (unsigned i = 0; i < n; ++i) {
+        tps55285_i2c_rx(&r->a, v[i], false);
+    }
+    tps55285_i2c_stop(&r->a);
+}
+
+TEST_CASE(single_byte_write)
+{
+    rig_t r;
+    fresh(&r);
+    const uint8_t v = 0x80u; /* OE */
+    write_regs(&r, TPS55285_REG_MODE, &v, 1);
+    CHECK_EQ(tps55285_target_reg(&r.t, TPS55285_REG_MODE), 0x80);
+    CHECK_EQ(tps55285_target_take(&r.t), TPS55285_CHG_MODE);
+    CHECK_EQ(r.a.acked, 0);
+    CHECK(!r.a.open);
+}
+
+TEST_CASE(multi_byte_write_moves_the_address)
+{
+    rig_t r;
+    fresh(&r);
+    const uint8_t v[3] = {0x80u, 0x07u, 0x8Au}; /* VREF 780h, IOUT 8Ah */
+    write_regs(&r, TPS55285_REG_REF_LSB, v, 3);
+    CHECK_EQ(r.t.vref, 0x780);
+    CHECK_EQ(tps55285_target_reg(&r.t, TPS55285_REG_IOUT_LIMIT), 0x8A);
+    CHECK_EQ(tps55285_target_take(&r.t),
+             TPS55285_CHG_VREF | TPS55285_CHG_IOUT_LIMIT);
+}
+
+TEST_CASE(write_restart_read_returns_the_register)
+{
+    rig_t r;
+    fresh(&r);
+    tps55285_i2c_rx(&r.a, TPS55285_REG_VOUT_FS, true);
+    tps55285_i2c_restart(&r.a);
+    CHECK_EQ(tps55285_i2c_tx(&r.a), 0x03); /* VOUT_FS reset value */
+    CHECK_EQ(tps55285_i2c_tx(&r.a), 0xF0); /* CDC follows */
+    tps55285_i2c_stop(&r.a);
+    CHECK(!r.a.open);
+    CHECK_EQ(r.t.bus, TPS55285_BUS_IDLE);
+}
+
+TEST_CASE(current_address_read_after_stop)
+{
+    rig_t r;
+    fresh(&r);
+    const uint8_t v = 0x20u;
+    write_regs(&r, TPS55285_REG_MODE, &v, 1); /* address now 07h */
+    CHECK_EQ(tps55285_i2c_tx(&r.a), 0x01);    /* STATUS: buck */
+    tps55285_i2c_stop(&r.a);
+}
+
+TEST_CASE(read_restart_read_continues_the_address)
+{
+    rig_t r;
+    fresh(&r);
+    tps55285_i2c_rx(&r.a, TPS55285_REG_REF_LSB, true);
+    tps55285_i2c_restart(&r.a);
+    CHECK_EQ(tps55285_i2c_tx(&r.a), 0xA4);
+    tps55285_i2c_restart(&r.a);
+    CHECK_EQ(r.t.bus, TPS55285_BUS_READ);
+    CHECK_EQ(tps55285_i2c_tx(&r.a), 0x01); /* REF_MSB */
+    CHECK(!r.a.restarted);
+    tps55285_i2c_stop(&r.a);
+}
+
+TEST_CASE(read_restart_write_opens_a_write)
+{
+    rig_t r;
+    fresh(&r);
+    tps55285_i2c_rx(&r.a, TPS55285_REG_CDC, true);
+    tps55285_i2c_restart(&r.a);
+    CHECK_EQ(tps55285_i2c_tx(&r.a), 0xF0);
+    tps55285_i2c_restart(&r.a);
+    tps55285_i2c_rx(&r.a, TPS55285_REG_CDC, true);
+    tps55285_i2c_rx(&r.a, 0x05u, false);
+    tps55285_i2c_stop(&r.a);
+    CHECK_EQ(tps55285_target_reg(&r.t, TPS55285_REG_CDC), 0x05);
+    CHECK(!r.a.reading);
+}
+
+TEST_CASE(vref_low_byte_commits_at_stop_not_at_restart)
+{
+    rig_t r;
+    fresh(&r);
+    tps55285_i2c_rx(&r.a, TPS55285_REG_REF_LSB, true);
+    tps55285_i2c_rx(&r.a, 0x10u, false);
+    tps55285_i2c_restart(&r.a);
+    CHECK_EQ(tps55285_i2c_tx(&r.a), 0x01); /* REF_MSB, address moved on */
+    CHECK_EQ(r.t.vref, 0x1A4);             /* not yet committed */
+    tps55285_i2c_stop(&r.a);
+    CHECK_EQ(r.t.vref, 0x110);
+    CHECK_EQ(tps55285_target_take(&r.t), TPS55285_CHG_VREF);
+}
+
+TEST_CASE(undefined_address_is_acked_counted_and_dropped)
+{
+    rig_t r;
+    fresh(&r);
+    const uint8_t v[2] = {0x55u, 0xAAu};
+    write_regs(&r, 0x08u, v, 2);
+    /* a TPS55285 NACKs the address byte and ignores the rest */
+    CHECK_EQ(r.a.acked, 3);
+    CHECK_EQ(tps55285_target_take(&r.t), 0);
+    for (uint8_t a = 0; a < TPS55285_CFG_REGS; ++a) {
+        CHECK_EQ(tps55285_target_reg(&r.t, a), tps55285_reset_value(a));
+    }
+    /* a read there returns 00h */
+    tps55285_i2c_rx(&r.a, 0xFFu, true);
+    tps55285_i2c_restart(&r.a);
+    CHECK_EQ(tps55285_i2c_tx(&r.a), 0x00);
+    CHECK_EQ(tps55285_i2c_tx(&r.a), 0xA4); /* FFh wraps to 00h */
+    tps55285_i2c_stop(&r.a);
+    CHECK_EQ(r.a.acked, 4);
+}
+
+TEST_CASE(write_to_status_is_acked_and_changes_nothing)
+{
+    rig_t r;
+    fresh(&r);
+    const uint8_t v = 0xF0u;
+    write_regs(&r, TPS55285_REG_STATUS, &v, 1);
+    CHECK_EQ(r.a.acked, 0);
+    CHECK_EQ(tps55285_target_reg(&r.t, TPS55285_REG_STATUS), 0x01);
+}
+
+TEST_CASE(en_low_counts_and_drops_every_byte)
+{
+    rig_t r;
+    fresh(&r);
+    tps55285_target_set_en(&r.t, false);
+    const uint8_t v = 0x80u;
+    write_regs(&r, TPS55285_REG_MODE, &v, 1);
+    CHECK_EQ(r.a.acked, 2);
+    CHECK_EQ(tps55285_target_reg(&r.t, TPS55285_REG_MODE), 0x20);
+    /* a read segment: counted once, every byte FFh */
+    CHECK_EQ(tps55285_i2c_tx(&r.a), 0xFF);
+    CHECK_EQ(tps55285_i2c_tx(&r.a), 0xFF);
+    tps55285_i2c_stop(&r.a);
+    CHECK_EQ(r.a.acked, 3);
+    /* EN high again: the next transaction works */
+    tps55285_target_set_en(&r.t, true);
+    write_regs(&r, TPS55285_REG_MODE, &v, 1);
+    CHECK_EQ(tps55285_target_reg(&r.t, TPS55285_REG_MODE), 0x80);
+    CHECK_EQ(r.a.acked, 3);
+}
+
+TEST_CASE(stop_without_bytes_leaves_the_model_alone)
+{
+    rig_t r;
+    fresh(&r);
+    /* an address probe: the block reports the STOP and no byte */
+    tps55285_i2c_stop(&r.a);
+    CHECK(!r.a.open);
+    CHECK_EQ(r.t.bus, TPS55285_BUS_IDLE);
+    CHECK_EQ(tps55285_target_take(&r.t), 0);
+    /* a repeated START with nothing open marks only the boundary */
+    tps55285_i2c_restart(&r.a);
+    CHECK(!r.a.open);
+}
+
+TEST_CASE(byte_without_first_flag_after_stop_opens_a_segment)
+{
+    rig_t r;
+    fresh(&r);
+    tps55285_i2c_rx(&r.a, TPS55285_REG_MODE, false);
+    tps55285_i2c_rx(&r.a, 0x80u, false);
+    tps55285_i2c_stop(&r.a);
+    CHECK_EQ(tps55285_target_reg(&r.t, TPS55285_REG_MODE), 0x80);
+}
+
+TEST_CASE(first_flag_inside_a_write_opens_a_new_segment)
+{
+    rig_t r;
+    fresh(&r);
+    /* write, repeated START, write: the block flags the new address */
+    tps55285_i2c_rx(&r.a, TPS55285_REG_CDC, true);
+    tps55285_i2c_rx(&r.a, 0x01u, false);
+    tps55285_i2c_rx(&r.a, TPS55285_REG_MODE, true);
+    tps55285_i2c_rx(&r.a, 0x80u, false);
+    tps55285_i2c_restart(&r.a); /* reported after the bytes were drained */
+    tps55285_i2c_stop(&r.a);
+    CHECK_EQ(tps55285_target_reg(&r.t, TPS55285_REG_CDC), 0x01);
+    CHECK_EQ(tps55285_target_reg(&r.t, TPS55285_REG_MODE), 0x80);
+}
+
+TEST_CASE(status_read_clears_its_flags)
+{
+    rig_t r;
+    fresh(&r);
+    tps55285_target_set_faults(&r.t, TPS55285_STATUS_OCP);
+    tps55285_target_set_faults(&r.t, 0);
+    tps55285_i2c_rx(&r.a, TPS55285_REG_STATUS, true);
+    tps55285_i2c_restart(&r.a);
+    CHECK_EQ(tps55285_i2c_tx(&r.a), TPS55285_STATUS_OCP | 0x01);
+    tps55285_i2c_stop(&r.a);
+    CHECK_EQ(tps55285_target_reg(&r.t, TPS55285_REG_STATUS), 0x01);
+    CHECK_EQ(tps55285_target_take(&r.t), TPS55285_CHG_STATUS_READ);
+}
+
+TEST_CASE(null_arguments)
+{
+    tps55285_i2c_init(NULL, NULL);
+    tps55285_i2c_rx(NULL, 0, true);
+    tps55285_i2c_restart(NULL);
+    tps55285_i2c_stop(NULL);
+    CHECK_EQ(tps55285_i2c_tx(NULL), 0xFF);
+    /* an adapter without a model counts what it ACKs */
+    tps55285_i2c_t a;
+    tps55285_i2c_init(&a, NULL);
+    tps55285_i2c_rx(&a, 0x06u, true);
+    CHECK_EQ(tps55285_i2c_tx(&a), 0xFF);
+    tps55285_i2c_stop(&a);
+    CHECK_EQ(a.acked, 2);
+}
+
+TEST_CASE(counter_stops_at_its_top)
+{
+    rig_t r;
+    fresh(&r);
+    r.a.acked = UINT32_MAX - 1u;
+    tps55285_i2c_rx(&r.a, 0x09u, true);
+    tps55285_i2c_rx(&r.a, 0x00u, false);
+    tps55285_i2c_rx(&r.a, 0x00u, false);
+    tps55285_i2c_stop(&r.a);
+    CHECK(r.a.acked == UINT32_MAX);
+}
+
+int main(void)
+{
+    RUN(single_byte_write);
+    RUN(multi_byte_write_moves_the_address);
+    RUN(write_restart_read_returns_the_register);
+    RUN(current_address_read_after_stop);
+    RUN(read_restart_read_continues_the_address);
+    RUN(read_restart_write_opens_a_write);
+    RUN(vref_low_byte_commits_at_stop_not_at_restart);
+    RUN(undefined_address_is_acked_counted_and_dropped);
+    RUN(write_to_status_is_acked_and_changes_nothing);
+    RUN(en_low_counts_and_drops_every_byte);
+    RUN(stop_without_bytes_leaves_the_model_alone);
+    RUN(byte_without_first_flag_after_stop_opens_a_segment);
+    RUN(first_flag_inside_a_write_opens_a_new_segment);
+    RUN(status_read_clears_its_flags);
+    RUN(null_arguments);
+    RUN(counter_stops_at_its_top);
+    return test_summary("tps55285_i2c");
+}

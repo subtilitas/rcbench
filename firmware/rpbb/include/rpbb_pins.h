@@ -179,6 +179,11 @@ enum rpbb_gpio { RPBB_PIN_TABLE(RPBB_PIN_ENUM_) };
 /** @brief PWM slice of converter 2. */
 #define RPBB_PWM_SLICE_CONV2 1
 
+/** @brief Host bus target address of converter 1, on I2C0. */
+#define RPBB_ADDR_CONV1 0x75
+/** @brief Host bus target address of converter 2, on I2C1. */
+#define RPBB_ADDR_CONV2 0x74
+
 /** @brief UART0 baud rate of the console on J6. */
 #define RPBB_CONSOLE_BAUD 115200
 

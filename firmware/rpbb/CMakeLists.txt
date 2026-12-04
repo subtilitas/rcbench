@@ -19,12 +19,17 @@ pico_sdk_init()
 
 # The control core, the same sources the host suite builds.
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/core" core)
+# The TPS55285 register model and its pin driver on the two I2C blocks:
+# converter 1 answers at 75h on I2C0, converter 2 at 74h on I2C1.
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/tps55285" tps55285)
 
 add_executable(rcbench-rpbb
     src/main.c
     # The safe start: every OE high before the clocks start, a runtime
     # init function the SDK calls before main().
     src/rpbb_safe.c
+    # The two TPS55285 targets on the host bus.
+    src/rpbb_host.c
 )
 target_include_directories(rcbench-rpbb PRIVATE
     include
@@ -36,10 +41,13 @@ target_include_directories(rcbench-rpbb PRIVATE
 # scoped to this target so the SDK's headers are not judged by them.
 target_compile_options(rcbench-rpbb PRIVATE -Wall -Wextra -Werror -Wshadow)
 target_compile_options(rcbench_rpbb_core PRIVATE -Wall -Wextra -Werror -Wshadow)
+target_compile_options(rcbench_tps55285 PRIVATE -Wall -Wextra -Werror -Wshadow)
 target_link_libraries(rcbench-rpbb
     pico_stdlib
     hardware_gpio
+    hardware_watchdog
     rcbench_rpbb_core
+    rcbench_tps55285_rp2350
 )
 
 # The console on UART0 (J6 pins 4 and 5), not USB: the USB-C port is for
