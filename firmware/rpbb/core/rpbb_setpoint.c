@@ -9,8 +9,9 @@
 
 #include <string.h>
 
-/** @brief clk_sys cycles per tick at 150MHz, and clk_sys cycles per us. */
+/** @brief clk_sys cycles per tick at 150MHz. */
 #define TICK_CLKS 1496u
+/** @brief clk_sys cycles per us at 150MHz. */
 #define CLKS_PER_US 150u
 
 uint32_t rpbb_ticks_ceil(uint32_t us)
