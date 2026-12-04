@@ -397,7 +397,8 @@ devupd_row_t devupd_row(const devupd_row_in_t *in)
     if (!in->linked || !in->known) {
         return DEVUPD_ROW_NOT_LINKED;
     }
-    return fw_version_cmp(in->running, in->carried) == 0
+    /* A device's message carries MAJOR.MINOR.PATCH and no rc. */
+    return fw_version_cmp_base(in->running, in->carried) == 0
                ? DEVUPD_ROW_REINSTALL : DEVUPD_ROW_READY;
 }
 
@@ -405,8 +406,8 @@ devupd_settle_t devupd_settle(bool known, fw_version_t running,
                               fw_version_t want, uint32_t age)
 {
     if (known) {
-        return fw_version_cmp(running, want) == 0 ? DEVUPD_SETTLE_DONE
-                                                  : DEVUPD_SETTLE_FAILED;
+        return fw_version_cmp_base(running, want) == 0
+                   ? DEVUPD_SETTLE_DONE : DEVUPD_SETTLE_FAILED;
     }
     return age >= DEVUPD_SETTLE_MS ? DEVUPD_SETTLE_UNKNOWN
                                    : DEVUPD_SETTLE_WAIT;
@@ -472,7 +473,7 @@ bool devupd_settler_step(devupd_settler_t *s, const devupd_seen_t *seen,
     const bool own = seen != NULL && s->dev < n;
     const bool known = own && seen[s->dev].known;
     const fw_version_t run = known ? seen[s->dev].running
-                                   : (fw_version_t){ 0u, 0u, 0u };
+                                   : (fw_version_t){ 0u, 0u, 0u, 0u };
     devupd_settle_t r = devupd_settle(known, run, s->want, now - s->t);
     if (r == DEVUPD_SETTLE_WAIT && now_start) {
         r = DEVUPD_SETTLE_UNKNOWN;

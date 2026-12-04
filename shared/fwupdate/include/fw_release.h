@@ -9,7 +9,8 @@
  *   STABLE   a GET of FW_REL_LATEST_URL, answered with a redirect whose
  *            Location names the tag (".../releases/tag/v0.20.0"); only that
  *            header is read, no body.  GitHub's latest release is never a
- *            pre-release, so this names a stable release only.
+ *            pre-release, so this names a stable release only, never a
+ *            release candidate.
  *   TESTING  a GET of FW_REL_API_URL, GitHub's REST (representational
  *            state transfer) API, answered with a JSON (JavaScript Object
  *            Notation) array of the FW_REL_API_RELEASES newest releases by
@@ -17,7 +18,9 @@
  *            one's "tag_name" and "draft", a byte at a time, without
  *            keeping the answer, and names the highest version among those
  *            that are no draft, and the highest of the panel's release
- *            line: GitHub's order is by date, not by version.
+ *            line: GitHub's order is by date, not by version.  A release
+ *            candidate counts as any release: offered when it is the
+ *            highest, below its final release (fw_version_cmp()).
  *
  * The panel's release line: 0.22 is the last release for the ESP32-S3
  * panel, and later releases are for the ESP32-P4 panel.  The ESP32-P4
@@ -28,18 +31,23 @@
  * release newer than the running build; 0.23.0 and later are never
  * offered.  Where STABLE's one tag is past the line and newer than the
  * running build, the check reads the release list once more for the
- * line's newest.
+ * line's newest, and offers it unless it is a release candidate: STABLE
+ * never offers one.  A final 0.22.x patch release behind a newer 0.22.x
+ * release candidate in that list is then not offered either.
  *
  * And, for a download, two files of that release: SHA256SUMS and
- * rcbench-panel-p4-vX.Y.Z.bin, each a redirect from github.com to a
+ * rcbench-panel-p4-vX.Y.Z.bin (rcbench-panel-p4-vX.Y.Z-rcN.bin for a
+ * release candidate), each a redirect from github.com to a
  * githubusercontent.com host and then the file.
  *
  * Every piece of an answer is held to a fixed form here, before anything
  * acts on it:
  *
  *   tag        "v" and MAJOR.MINOR.PATCH, digits only, each 0 to 65535, no
- *              leading zero (0 itself is fine), nothing after it; the whole
- *              Location exactly FW_REL_TAG_PREFIX and the tag
+ *              leading zero (0 itself is fine), then optionally "-rc" and
+ *              N, 1 to FW_VERSION_RC_MAX without a leading zero, nothing
+ *              after it; the whole Location exactly FW_REL_TAG_PREFIX and
+ *              the tag
  *   redirect   "https://", a host of FW_REL_HOSTS exactly, then a path;
  *              printable ASCII (American Standard Code for Information
  *              Interchange) only, at most FW_REL_URL_MAX bytes, at most
@@ -51,8 +59,8 @@
  *              releases read within FW_REL_SCAN_MAX bytes; an array of
  *              objects, the first FW_REL_API_RELEASES of them read, each
  *              with exactly one "tag_name", a JSON string of at most
- *              FW_REL_TAG_MAX bytes without escapes or control bytes, "v"
- *              and MAJOR.MINOR.PATCH as a tag, and at most one "draft",
+ *              FW_REL_TAG_MAX bytes without escapes or control bytes, a
+ *              tag as above, and at most one "draft",
  *              true or false; nesting at most FW_REL_SCAN_DEPTH levels,
  *              every bracket closed by its own kind.  Any release out of
  *              this form refuses the whole answer, a draft's included:
@@ -117,14 +125,19 @@ extern "C" {
 #define FW_REL_LINE_CAPPED 0
 #endif
 
-/** @brief The longest tag, "v65535.65535.65535", in bytes. */
-#define FW_REL_TAG_MAX     18u
-/** @brief The longest version text, "65535.65535.65535", with its terminator. */
-#define FW_REL_VER_TEXT    18u
-/** @brief The longest asset name, "rcbench-panel-p4-v65535.65535.65535.bin", with its terminator. */
-#define FW_REL_NAME_MAX    40u
-/** @brief The longest signature name, "rcbench-panel-p4-v65535.65535.65535.bin.sig", with its terminator. */
-#define FW_REL_SIG_NAME_MAX 44u
+/** @brief The longest tag, "v65535.65535.65535-rc255", in bytes. */
+#define FW_REL_TAG_MAX     24u
+/** @brief The longest version text, "65535.65535.65535-rc255", with its
+ *         terminator: FW_VERSION_TEXT_MAX. */
+#define FW_REL_VER_TEXT    FW_VERSION_TEXT_MAX
+/** @brief The longest asset name,
+ *         "rcbench-panel-p4-v65535.65535.65535-rc255.bin", with its
+ *         terminator. */
+#define FW_REL_NAME_MAX    46u
+/** @brief The longest signature name,
+ *         "rcbench-panel-p4-v65535.65535.65535-rc255.bin.sig", with its
+ *         terminator. */
+#define FW_REL_SIG_NAME_MAX 50u
 /** @brief A redirect's Location, in bytes; a longer one is refused. */
 #define FW_REL_URL_MAX     2048u
 /** Redirects followed in one fetch at most. */
@@ -154,7 +167,7 @@ typedef enum {
     FW_REL_LONG,        /**< over its bound, or cut on the way in         */
     FW_REL_CHAR,        /**< a byte outside printable ASCII               */
     FW_REL_PLACE,       /**< not the expected scheme, host or path        */
-    FW_REL_VERSION,     /**< the tag is not v + MAJOR.MINOR.PATCH         */
+    FW_REL_VERSION,     /**< the tag is not v + MAJOR.MINOR.PATCH[-rcN]   */
     FW_REL_STATUS,      /**< an HTTP status this step does not take       */
     FW_REL_HOPS,        /**< more than FW_REL_HOPS_MAX redirects          */
     FW_REL_HOST,        /**< a redirect to a host not in FW_REL_HOSTS     */
@@ -187,9 +200,10 @@ typedef enum {
 const char *fw_rel_err_str(fw_rel_err_t e);
 
 /**
- * @brief Read "MAJOR.MINOR.PATCH" from exactly @p n bytes of @p s, by the
- * tag's rule: digits only, at most 5 a part, each part 0 to 65535, no leading
- * zero.
+ * @brief Read "MAJOR.MINOR.PATCH" or "MAJOR.MINOR.PATCH-rcN" from exactly
+ * @p n bytes of @p s, by the tag's rule: digits only, at most 5 a part, each
+ * part 0 to 65535, no leading zero; N 1 to FW_VERSION_RC_MAX, no leading
+ * zero, after a lower-case "-rc".
  *
  * @param s    The text, not terminated.
  * @param n    Its length, bytes.
@@ -270,7 +284,7 @@ fw_rel_err_t fw_release_parse_sums(const char *text, size_t n,
  *
  * Fed the body as it comes, in pieces of any size, and nothing of it kept
  * but the release under way's tag, the highest so far and the highest of
- * the panel's release line so far.  84 bytes, on the caller's stack.
+ * the panel's release line so far.  96 bytes, on the caller's stack.
  */
 typedef struct {
     uint32_t     seen;    /**< bytes fed                                 */
@@ -371,7 +385,8 @@ void fw_release_set_line_capped(bool capped);
  *
  * Only one of the panel's release line (fw_release_in_line()) and strictly
  * newer than the running build.  Each part counts as a number: 0.22.10 is
- * newer than 0.22.9.
+ * newer than 0.22.9; 0.24.0-rc2 is newer than 0.24.0-rc1 and older than
+ * 0.24.0 (fw_version_cmp()).
  *
  * @param found      the release a check found
  * @param running    the version the panel runs
@@ -383,7 +398,8 @@ bool fw_release_offered(fw_version_t found, fw_version_t running,
                         bool running_ok);
 
 /**
- * @brief Write a version as "0.20.0" into @p out of FW_REL_VER_TEXT bytes.
+ * @brief Write a version as "0.20.0", or "0.24.0-rc1" for a release
+ * candidate, into @p out of FW_REL_VER_TEXT bytes.
  *
  * @param v    The version.
  * @param out  Receives the text, terminated.
@@ -393,9 +409,9 @@ void fw_release_version_text(fw_version_t v, char out[FW_REL_VER_TEXT]);
 /**
  * @brief The file name of a release's panel image.
  *
- * Writes "rcbench-panel-p4-v0.20.0.bin" for version 0.20.0.  The longest
- * name, for 65535.65535.65535, fills FW_REL_NAME_MAX bytes with its
- * terminator.
+ * Writes "rcbench-panel-p4-v0.20.0.bin" for version 0.20.0 and
+ * "rcbench-panel-p4-v0.24.0-rc1.bin" for 0.24.0-rc1.  The longest name, for
+ * 65535.65535.65535-rc255, fills FW_REL_NAME_MAX bytes with its terminator.
  *
  * @param v   Version of the release.
  * @param out Receives the name, terminated.

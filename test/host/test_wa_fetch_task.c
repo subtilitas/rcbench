@@ -17,7 +17,7 @@
 
 #include "wa_fetch.h"
 
-static const fw_version_t V20 = { 0u, 20u, 0u };
+static const fw_version_t V20 = { 0u, 20u, 0u, 0u };
 
 /* ------------------------------------------------- the scripted client */
 
@@ -98,7 +98,7 @@ static wa_run_t run_for(uint32_t start)
     r.stopped = f_stopped;
     r.start_ms = start;
     r.budget_ms = WA_FETCH_CHECK_MS;
-    r.running = (fw_version_t){ 0u, 22u, 0u };
+    r.running = (fw_version_t){ 0u, 22u, 0u, 0u };
     r.running_ok = true;
     r.url = g_url;
     r.loc = g_loc;
@@ -196,7 +196,7 @@ TEST_CASE(a_lookup_pending_at_radio_off_holds_jobs_not_the_radio)
 {
     memset(&g, 0, sizeof(g));
     g.now = 5000u;
-    wa_fetch_init(&g_f, (fw_version_t){ 0u, 22u, 0u });
+    wa_fetch_init(&g_f, (fw_version_t){ 0u, 22u, 0u, 0u });
     CHECK_EQ(wa_fetch_start(&g_f, WA_JOB_CHECK, V20, WA_CH_STABLE, true,
                             WA_WHY_NONE, g.now), WA_GOT_NONE);
     g_w = joined();
@@ -248,7 +248,7 @@ TEST_CASE(the_first_start_after_the_tasks_end_is_taken)
 {
     memset(&g, 0, sizeof(g));
     g.now = 0xFFFFF000u;                   /* across the wrap */
-    wa_fetch_init(&g_f, (fw_version_t){ 0u, 22u, 0u });
+    wa_fetch_init(&g_f, (fw_version_t){ 0u, 22u, 0u, 0u });
     (void)wa_fetch_start(&g_f, WA_JOB_CHECK, V20, WA_CH_STABLE, true,
                          WA_WHY_NONE, g.now);
     g_w = joined();

@@ -29,6 +29,11 @@ idf_component.yml) and the release builds the C6's firmware from the
         firmware on the Guition JC3636K518C, rcbench-dial-k518-<version>.bin;
         the panel carries neither
 
+    tools/c6_image.py version
+        print the tree's version text, MAJOR.MINOR.PATCH or
+        MAJOR.MINOR.PATCH-rcN (shared/link/include/rcbench_version.h): the
+        <version> of the image names above
+
 ``device`` fails when the image is not an application of the role's chip
 and project (ESP32-S3 and rcbench-dial, ESP32-C6 and rcbench-node, ESP32-S3
 and rcbench-node for node-display, ESP32-S3 and rcbench-dial for
@@ -362,18 +367,23 @@ def tree_version(text: str) -> str:
         text: the header.
 
     Returns:
-        MAJOR.MINOR.PATCH.
+        MAJOR.MINOR.PATCH, and -rcN after it when RCBENCH_VERSION_RC is N,
+        1 to 255.
 
     Raises:
-        C6Error: a part is missing.
+        C6Error: a part is missing, or the rc is out of range.
     """
     parts = []
-    for name in ("MAJOR", "MINOR", "PATCH"):
-        m = re.search(rf"#define RCBENCH_VERSION_{name} (\d+)", text)
+    for name in ("MAJOR", "MINOR", "PATCH", "RC"):
+        m = re.search(rf"^#define RCBENCH_VERSION_{name} (\d+)", text,
+                      re.MULTILINE)
         if not m:
             raise C6Error(f"rcbench_version.h: no RCBENCH_VERSION_{name}")
-        parts.append(m.group(1))
-    return ".".join(parts)
+        parts.append(int(m.group(1)))
+    rc = parts.pop()
+    if rc > 255:
+        raise C6Error(f"rcbench_version.h: RCBENCH_VERSION_RC {rc} over 255")
+    return ".".join(str(p) for p in parts) + (f"-rc{rc}" if rc else "")
 
 
 def check_device(role: str, data: bytes, want: str, slot: int) -> str:
@@ -516,7 +526,7 @@ def check(project: Path, build: Path, dest: Path) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    """Run ``prepare``, ``check`` or ``device``.
+    """Run ``prepare``, ``check``, ``device`` or ``version``.
 
     Args:
         argv: the arguments after the program's name.
@@ -528,6 +538,9 @@ def main(argv: list[str]) -> int:
         if len(argv) == 3 and argv[0] == "prepare":
             v = prepare(Path(argv[1]), Path(argv[2]))
             print(f"c6_image: esp_hosted {v} slave project in {argv[2]}")
+            return 0
+        if len(argv) == 1 and argv[0] == "version":
+            print(tree_version(VERSION_H.read_text()))
             return 0
         if len(argv) == 3 and argv[0] == "device":
             print("c6_image: " + device(argv[1], Path(argv[2])))

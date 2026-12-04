@@ -7531,8 +7531,8 @@ UI_TEXT(ALERT_CU_USB, 94,
     "IOmcu cannot update over CAN. Install firmware once via USB.",
     "IOmcu kann nicht über CAN aktualisiert werden. Installiere die Firmware einmal über USB.")
 UI_TEXT(ALERT_CU_DONE, 94,
-    "IOmcu updated to %u.%u.%u.",
-    "IOmcu auf %u.%u.%u aktualisiert.")
+    "IOmcu updated to %s.",
+    "IOmcu auf %s aktualisiert.")
 UI_TEXT(ALERT_CU_KEPT, 94,
     "New IOmcu firmware kept.",
     "Neue IOmcu-Firmware dauerhaft übernommen.")

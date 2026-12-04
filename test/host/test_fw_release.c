@@ -41,7 +41,7 @@ TEST_CASE(the_latest_redirect_names_the_release)
 
 TEST_CASE(a_version_text_out_of_form_is_refused)
 {
-    fw_version_t v = { 7, 7, 7 };
+    fw_version_t v = { 7, 7, 7, 0u };
     /* Over 65535, a sixth digit, a leading zero. */
     CHECK_EQ(tag(TAG "v65536.0.0", &v), FW_REL_VERSION);
     CHECK_EQ(tag(TAG "v0.65536.0", &v), FW_REL_VERSION);
@@ -59,7 +59,8 @@ TEST_CASE(a_version_text_out_of_form_is_refused)
     CHECK_EQ(tag(TAG "v1.2.-3", &v), FW_REL_VERSION);
     CHECK_EQ(tag(TAG "v1.2.+3", &v), FW_REL_VERSION);
     CHECK_EQ(tag(TAG "v1.2.3a", &v), FW_REL_VERSION);
-    CHECK_EQ(tag(TAG "v1.2.3-rc1", &v), FW_REL_VERSION);
+    CHECK_EQ(tag(TAG "v1.2.3-rc0", &v), FW_REL_VERSION);
+    CHECK_EQ(tag(TAG "v1.2.3-RC1", &v), FW_REL_VERSION);
     CHECK_EQ(tag(TAG "v0x1.2.3", &v), FW_REL_VERSION);
     CHECK_EQ(tag(TAG "v1.2.3/", &v), FW_REL_VERSION);
     CHECK_EQ(tag(TAG "v1.2.3?x=1", &v), FW_REL_VERSION);
@@ -104,8 +105,8 @@ TEST_CASE(a_location_missing_too_long_or_with_odd_bytes_is_refused)
                                   &v), FW_REL_LONG);
     CHECK_EQ(fw_release_parse_tag("", 0u, true, &v), FW_REL_LONG);
     /* The longest tag fits; one byte more does not. */
-    CHECK_EQ(tag(TAG "v65535.65535.65535", &v), FW_REL_OK);
-    CHECK_EQ(tag(TAG "v65535.65535.655355", &v), FW_REL_LONG);
+    CHECK_EQ(tag(TAG "v65535.65535.65535-rc255", &v), FW_REL_OK);
+    CHECK_EQ(tag(TAG "v65535.65535.65535-rc2555", &v), FW_REL_LONG);
     char big[4096];
     memset(big, 'a', sizeof(big));
     CHECK_EQ(fw_release_parse_tag(big, sizeof(big), false, &v), FW_REL_LONG);
@@ -343,14 +344,15 @@ TEST_CASE(names_and_urls_of_a_release)
 {
     char t[FW_REL_VER_TEXT];
     char n[FW_REL_NAME_MAX];
-    const fw_version_t big = { 65535u, 65535u, 65535u };
+    const fw_version_t big = { 65535u, 65535u, 65535u, 0u };
     fw_release_version_text(big, t);
     CHECK_STR_EQ(t, "65535.65535.65535");
     fw_release_image_name(big, n);
     CHECK_STR_EQ(n, "rcbench-panel-p4-v65535.65535.65535.bin");
-    /* The longest name fills the buffer to its terminator. */
-    CHECK_EQ(strlen(n), FW_REL_NAME_MAX - 1u);
-    const fw_version_t v = { 0u, 20u, 1u };
+    /* The longest name, with an rc, fills the buffer to its terminator
+     * (test_fw_version_rc.c); a final release's is 6 bytes shorter. */
+    CHECK_EQ(strlen(n), FW_REL_NAME_MAX - 7u);
+    const fw_version_t v = { 0u, 20u, 1u, 0u };
     fw_release_image_name(v, n);
     CHECK_STR_EQ(n, "rcbench-panel-p4-v0.20.1.bin");
     char url[FW_REL_URL_MAX + 1u];

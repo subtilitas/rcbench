@@ -2690,7 +2690,7 @@ static cu_version_t ex_cu(ex_ver_t which)
 {
     const ex_version_t v = ex_version(which);
     return (cu_version_t){ (uint16_t)v.n[0], (uint16_t)v.n[1],
-                           (uint16_t)v.n[2] };
+                           (uint16_t)v.n[2], 0u };
 }
 
 /* The views of WI-FI, reached as an operator reaches them: the
@@ -3112,12 +3112,12 @@ static void pose_upd(const char *view)
     for (int i = 0; i < UPD_DEV_COUNT; ++i) {
         dv[i].row = DEVUPD_ROW_NOT_LINKED;
         dv[i].have_image = true;
-        dv[i].carried = (fw_version_t){ 0u, 23u, 12u };
+        dv[i].carried = (fw_version_t){ 0u, 23u, 12u, 0u };
     }
-    dv[UPD_DEV_DIAL].carried = (fw_version_t){ 0u, 22u, 0u };
+    dv[UPD_DEV_DIAL].carried = (fw_version_t){ 0u, 22u, 0u, 0u };
     if (dial_view) {
         dv[UPD_DEV_DIAL].known = true;
-        dv[UPD_DEV_DIAL].running = (fw_version_t){ 0u, 21u, 0u };
+        dv[UPD_DEV_DIAL].running = (fw_version_t){ 0u, 21u, 0u, 0u };
         dv[UPD_DEV_DIAL].row = DEVUPD_ROW_UPDATING;
         dv[UPD_DEV_PNODE].row = DEVUPD_ROW_BUSY;
         dv[UPD_DEV_BAL].row = DEVUPD_ROW_BUSY;
@@ -3140,11 +3140,11 @@ static void pose_upd(const char *view)
     } else if (strcmp(view, "updates-single") == 0) {
         /* The Dial on 0.21.0 offered 0.22.0; the nodes not connected. */
         dv[UPD_DEV_DIAL].known = true;
-        dv[UPD_DEV_DIAL].running = (fw_version_t){ 0u, 21u, 0u };
+        dv[UPD_DEV_DIAL].running = (fw_version_t){ 0u, 21u, 0u, 0u };
         dv[UPD_DEV_DIAL].row = DEVUPD_ROW_READY;
     } else if (strcmp(view, "updates-devices") == 0) {
         dv[UPD_DEV_DIAL].known = true;
-        dv[UPD_DEV_DIAL].running = (fw_version_t){ 0u, 21u, 0u };
+        dv[UPD_DEV_DIAL].running = (fw_version_t){ 0u, 21u, 0u, 0u };
         dv[UPD_DEV_DIAL].row = DEVUPD_ROW_READY;
         dv[UPD_DEV_PNODE].known = true;
         dv[UPD_DEV_PNODE].running = dv[UPD_DEV_PNODE].carried;
@@ -3153,10 +3153,10 @@ static void pose_upd(const char *view)
         upd_dev_view_t *pn = &dv[UPD_DEV_PNODE];
         upd_dev_view_t *bn = &dv[UPD_DEV_BAL];
         pn->known = true;
-        pn->running = (fw_version_t){ 0u, 23u, 11u };
+        pn->running = (fw_version_t){ 0u, 23u, 11u, 0u };
         pn->row = DEVUPD_ROW_UPDATING;
         bn->known = true;
-        bn->running = (fw_version_t){ 0u, 23u, 11u };
+        bn->running = (fw_version_t){ 0u, 23u, 11u, 0u };
         bn->row = DEVUPD_ROW_BUSY;
         dv[UPD_DEV_DIAL].known = true;
         dv[UPD_DEV_DIAL].running = dv[UPD_DEV_DIAL].carried;

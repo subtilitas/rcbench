@@ -67,7 +67,8 @@ bool fw_release_parse_version(const char *s, size_t n, fw_version_t *out)
     uint32_t part[3] = { 0u, 0u, 0u };
     unsigned which = 0u, digits = 0u;
     bool lead_zero = false;
-    for (size_t i = 0; i < n; ++i) {
+    size_t i = 0u;
+    for (; i < n && s[i] != '-'; ++i) {
         const char ch = s[i];
         if (ch >= '0' && ch <= '9') {
             if (lead_zero || digits == 5u) {
@@ -87,13 +88,16 @@ bool fw_release_parse_version(const char *s, size_t n, fw_version_t *out)
             return false;
         }
     }
-    if (which != 2u || digits == 0u) {
+    uint16_t rc = 0u;
+    if (which != 2u || digits == 0u
+        || !fw_version_parse_rc(s + i, n - i, &rc)) {
         return false;
     }
     if (out != NULL) {
         out->major = (uint16_t)part[0];
         out->minor = (uint16_t)part[1];
         out->patch = (uint16_t)part[2];
+        out->rc = rc;
     }
     return true;
 }
@@ -765,20 +769,21 @@ bool fw_release_offered(fw_version_t found, fw_version_t running,
 
 void fw_release_version_text(fw_version_t v, char out[FW_REL_VER_TEXT])
 {
-    snprintf(out, FW_REL_VER_TEXT, "%u.%u.%u", (unsigned)v.major,
-             (unsigned)v.minor, (unsigned)v.patch);
+    (void)fw_version_format(v, out, FW_REL_VER_TEXT);
 }
 
 void fw_release_image_name(fw_version_t v, char out[FW_REL_NAME_MAX])
 {
-    snprintf(out, FW_REL_NAME_MAX, "rcbench-panel-p4-v%u.%u.%u.bin",
-             (unsigned)v.major, (unsigned)v.minor, (unsigned)v.patch);
+    char t[FW_REL_VER_TEXT];
+    (void)fw_version_format(v, t, sizeof(t));
+    snprintf(out, FW_REL_NAME_MAX, "rcbench-panel-p4-v%s.bin", t);
 }
 
 void fw_release_sig_name(fw_version_t v, char out[FW_REL_SIG_NAME_MAX])
 {
-    snprintf(out, FW_REL_SIG_NAME_MAX, "rcbench-panel-p4-v%u.%u.%u.bin.sig",
-             (unsigned)v.major, (unsigned)v.minor, (unsigned)v.patch);
+    char t[FW_REL_VER_TEXT];
+    (void)fw_version_format(v, t, sizeof(t));
+    snprintf(out, FW_REL_SIG_NAME_MAX, "rcbench-panel-p4-v%s.bin.sig", t);
 }
 
 bool fw_release_url(fw_version_t v, const char *file, char *out, size_t cap)
@@ -786,8 +791,8 @@ bool fw_release_url(fw_version_t v, const char *file, char *out, size_t cap)
     if (file == NULL || out == NULL || cap == 0u) {
         return false;
     }
-    const int k = snprintf(out, cap, FW_REL_DL_PREFIX "v%u.%u.%u/%s",
-                           (unsigned)v.major, (unsigned)v.minor,
-                           (unsigned)v.patch, file);
+    char t[FW_REL_VER_TEXT];
+    (void)fw_version_format(v, t, sizeof(t));
+    const int k = snprintf(out, cap, FW_REL_DL_PREFIX "v%s/%s", t, file);
     return k > 0 && (size_t)k < cap;
 }

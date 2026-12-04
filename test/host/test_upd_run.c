@@ -97,19 +97,19 @@ static void views_current(void)
         memset(&g_d[i], 0, sizeof(g_d[i]));
         g_d[i].row = DEVUPD_ROW_NOT_LINKED;
         g_d[i].have_image = true;
-        g_d[i].carried = (fw_version_t){ 0u, 23u, 15u };
+        g_d[i].carried = (fw_version_t){ 0u, 23u, 15u, 0u };
     }
     g_d[UPD_DEV_DIAL].row = DEVUPD_ROW_REINSTALL;
     g_d[UPD_DEV_DIAL].bound = true;
     g_d[UPD_DEV_DIAL].known = true;
-    g_d[UPD_DEV_DIAL].running = (fw_version_t){ 0u, 23u, 15u };
+    g_d[UPD_DEV_DIAL].running = (fw_version_t){ 0u, 23u, 15u, 0u };
 }
 
 /* The IOmcu on the build before: its check said DIFFERENT. */
 static void iomcu_behind(void)
 {
     g_cu.sec = CU_SEC_READY;
-    g_cu.running = (cu_version_t){ 0, 23, 14 };
+    g_cu.running = (cu_version_t){ 0, 23, 14, 0u };
 }
 
 /* The Dial linked on the build before. */
@@ -117,7 +117,7 @@ static void dial_behind(void)
 {
     g_d[UPD_DEV_DIAL].row = DEVUPD_ROW_READY;
     g_d[UPD_DEV_DIAL].known = true;
-    g_d[UPD_DEV_DIAL].running = (fw_version_t){ 0u, 23u, 14u };
+    g_d[UPD_DEV_DIAL].running = (fw_version_t){ 0u, 23u, 14u, 0u };
 }
 
 /* The Dial bound and not connected yet. */
@@ -125,7 +125,7 @@ static void dial_away(void)
 {
     g_d[UPD_DEV_DIAL].row = DEVUPD_ROW_NOT_LINKED;
     g_d[UPD_DEV_DIAL].known = false;
-    g_d[UPD_DEV_DIAL].running = (fw_version_t){ 0u, 0u, 0u };
+    g_d[UPD_DEV_DIAL].running = (fw_version_t){ 0u, 0u, 0u, 0u };
 }
 
 /* A start of @p running: the note read once, the screens fresh on the
@@ -416,7 +416,7 @@ TEST_CASE(a_restart_due_ends_nothing_and_keeps_the_note_it_wrote)
     after_install();
     g_cu.sec = CU_SEC_SAME;
     g_c6.row = FW_C6_ROW_READY;
-    g_c6.carried = (fw_version_t){ 2u, 14u, 0u };
+    g_c6.carried = (fw_version_t){ 2u, 14u, 0u, 0u };
     (void)frame();
     CHECK_EQ(wiz().current, (unsigned)UPD_WIZ_C6);
     g_feed.restart_due = true;
@@ -509,7 +509,7 @@ TEST_CASE(a_restart_in_the_middle_resumes_at_the_first_blocking_step)
     g_cu.sec = CU_SEC_SAME;
     g_cu.running = g_cu.carried;
     g_c6.row = FW_C6_ROW_READY;
-    g_c6.carried = (fw_version_t){ 2u, 14u, 0u };
+    g_c6.carried = (fw_version_t){ 2u, 14u, 0u, 0u };
     (void)frame();
     CHECK_EQ(wiz().current, (unsigned)UPD_WIZ_C6);
     CHECK(g_run.active);
@@ -518,7 +518,7 @@ TEST_CASE(a_restart_in_the_middle_resumes_at_the_first_blocking_step)
     CHECK_EQ(boot(K_NEW_TEXT), FW_RUN_STANDS);
     CHECK_EQ(g_run.opens_left, 1u);
     views_current();
-    g_c6.running = (fw_version_t){ 2u, 14u, 0u };
+    g_c6.running = (fw_version_t){ 2u, 14u, 0u, 0u };
     g_c6.carried = g_c6.running;
     dial_away();                      /* not linked yet after the start */
     past_splash();
@@ -531,7 +531,7 @@ TEST_CASE(a_restart_in_the_middle_resumes_at_the_first_blocking_step)
     CHECK_EQ(wiz().act, UPD_WIZ_ACT_DIAL);
     /* The Dial updated: the run ends, the note is gone. */
     g_d[UPD_DEV_DIAL].row = DEVUPD_ROW_REINSTALL;
-    g_d[UPD_DEV_DIAL].running = (fw_version_t){ 0u, 23u, 15u };
+    g_d[UPD_DEV_DIAL].running = (fw_version_t){ 0u, 23u, 15u, 0u };
     CHECK_EQ(frame(), UPD_RUN_END_DONE);
     CHECK_EQ(g_store.len, 0u);
     CHECK_EQ(boot(K_NEW_TEXT), FW_RUN_NONE);
@@ -644,8 +644,8 @@ static void cu_offered(void)
     g_cu_feed.have_image = true;
     g_cu_feed.reachable = true;
     g_cu_feed.check = CU_CHECK_DIFFERENT;
-    g_cu_feed.running = (cu_version_t){ 0, 23, 14 };
-    g_cu_feed.carried = (cu_version_t){ 0, 23, 15 };
+    g_cu_feed.running = (cu_version_t){ 0, 23, 14, 0u };
+    g_cu_feed.carried = (cu_version_t){ 0, 23, 15, 0u };
     g_cu_feed.offered = true;
     g_cu_feed.offer_gen = 1u;
 }

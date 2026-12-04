@@ -67,8 +67,9 @@ extern "C" {
 #define PRNB_FILES_MAX 16u
 /** @brief The longest line of the bundle's own, before its LF. */
 #define PRNB_LINE_MAX 127u
-/** @brief Bytes of an asset name, the terminator included. */
-#define PRNB_NAME_MAX 40u
+/** @brief Bytes of an asset name, the terminator included: the longest,
+ *         "rcbench-printers-v65535.65535.65535-rc255.txt", has 45. */
+#define PRNB_NAME_MAX 46u
 /** @brief Bytes of a card file name, `<id>.prn` or `<id>.NEW`, the
  *         terminator included. */
 #define PRNB_FILE_NAME_MAX (PRN_ID_MAX + 5u)
@@ -255,7 +256,9 @@ bool prnb_scan_due(atomic_bool *want, prnb_claim_t *c);
 
 /**
  * @brief The asset name of release @p v's bundle:
- *        `rcbench-printers-vMAJOR.MINOR.PATCH.txt`.
+ *        `rcbench-printers-vMAJOR.MINOR.PATCH.txt`, or
+ *        `rcbench-printers-vMAJOR.MINOR.PATCH-rcN.txt` for a release
+ *        candidate.
  * @param v   the release
  * @param out takes the name
  * @param n   bytes of @p out, PRNB_NAME_MAX is enough

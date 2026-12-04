@@ -507,8 +507,14 @@ TEST_CASE(every_request_is_answered)
 TEST_CASE(the_version_string_says_what_the_numbers_say)
 {
     char want[32];
+#if RCBENCH_VERSION_RC
+    /* A release candidate's -rcN after it: the text only, not the page. */
+    snprintf(want, sizeof(want), "%d.%d.%d-rc%d", RCBENCH_VERSION_MAJOR,
+             RCBENCH_VERSION_MINOR, RCBENCH_VERSION_PATCH, RCBENCH_VERSION_RC);
+#else
     snprintf(want, sizeof(want), "%d.%d.%d", RCBENCH_VERSION_MAJOR,
              RCBENCH_VERSION_MINOR, RCBENCH_VERSION_PATCH);
+#endif
     CHECK_STR_EQ(RCBENCH_VERSION_STRING, want);
 
     /* And it fits the registers it travels in. */

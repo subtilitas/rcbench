@@ -26,7 +26,7 @@
 
 #include "upd_spots.h"
 
-static const fw_version_t k_carried = { 2u, 13u, 0u };
+static const fw_version_t k_carried = { 2u, 13u, 0u, 0u };
 
 static const ui_screen_t *upd(void) { return upd_screen(); }
 
@@ -396,7 +396,7 @@ TEST_CASE(the_line_and_the_label_fit_in_both_languages)
             upd_c6_view_t v = view_of((fw_c6_row_t)row, FW_C6_WHY_RADIO);
             fits(&v);
             v.known = true;
-            v.running = (fw_version_t){ 255u, 255u, 255u };
+            v.running = (fw_version_t){ 255u, 255u, 255u, 0u };
             v.percent = 100u;
             fits(&v);
             v.have_image = false;
@@ -414,7 +414,7 @@ TEST_CASE(the_line_names_both_versions_or_says_not_reported)
     upd_c6_line(&v, line, sizeof(line));
     CHECK_STR_EQ(line, "C6 radio: not reported. Release: 2.13.0.");
     v.known = true;
-    v.running = (fw_version_t){ 0u, 0u, 0u };
+    v.running = (fw_version_t){ 0u, 0u, 0u, 0u };
     v.have_image = false;
     upd_c6_line(&v, line, sizeof(line));
     CHECK_STR_EQ(line, "C6 radio: 0.0.0. Release: none.");

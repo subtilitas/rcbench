@@ -421,6 +421,9 @@ target_compile_definitions(rcbench-iomcu PRIVATE
 # The image's own version, in the IMAGE_DEF block the boot ROM reads:
 # major = 1000 x rcbench major + rcbench minor, minor = rcbench patch, so
 # 0.18.0 is 18.0.  Between two valid slots the ROM boots the higher version.
+# A release candidate's rc (RCBENCH_VERSION_RC) is not in it: 0.24.0-rc1
+# and 0.24.0 are both 24.0.  link_update_dev.c erases the other slot after
+# every BUY, so two slots of the same version do not stand side by side.
 file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/../../shared/link/include/rcbench_version.h"
      iomcu_version_lines REGEX "^#define RCBENCH_VERSION_(MAJOR|MINOR|PATCH) ")
 foreach(line IN LISTS iomcu_version_lines)

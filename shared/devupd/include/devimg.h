@@ -7,7 +7,8 @@
  *        the update's start.
  *
  * The panel image carries none of them.  Each is a file of the release the
- * panel runs (tag vMAJOR.MINOR.PATCH of RCBENCH_VERSION_STRING):
+ * panel runs (tag vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-rcN of
+ * RCBENCH_VERSION_STRING; VERSION below is that text without the "v"):
  *
  *   C6 radio      rcbench-c6-ESPHOSTED.bin, ESPHOSTED its esp_hosted version
  *   Dial          rcbench-dial-VERSION.bin
@@ -74,8 +75,8 @@ typedef enum {
 /** @brief The checksums file the card's folder may hold beside them. */
 #define DEVIMG_SUMS     "SHA256SUMS"
 /** @brief Bytes of a file name, its terminator included: the longest,
- *         "rcbench-node-display-65535.65535.65535.bin", has 42. */
-#define DEVIMG_NAME_MAX 44u
+ *         "rcbench-node-display-65535.65535.65535-rc255.bin", has 48. */
+#define DEVIMG_NAME_MAX 50u
 /** @brief Bytes of a card path, DEVIMG_DIR "/" and the name. */
 #define DEVIMG_PATH_MAX (sizeof(DEVIMG_DIR) + DEVIMG_NAME_MAX)
 /** @brief Bytes of a failure's code: a letter, two digits, a terminator. */

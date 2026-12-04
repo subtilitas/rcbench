@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "fw_version.h"
 #include "ui_footer.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
@@ -249,12 +250,13 @@ bool upd_single_tick(float dt_s)
 
 /* ---------------------------------------------------------- the drawing */
 
-/** @brief Writes a version as "major.minor.patch", or says it is not known. */
+/** @brief Writes a version as "major.minor.patch", "-rcN" after it for a
+ *  release candidate, or says it is not known. */
 static void cu_version_text(char *out, size_t n, bool known, cu_version_t v)
 {
     if (known) {
-        snprintf(out, n, "%u.%u.%u", (unsigned)v.major, (unsigned)v.minor,
-                 (unsigned)v.patch);
+        (void)fw_version_format((fw_version_t){ v.major, v.minor, v.patch,
+                                                v.rc }, out, n);
     } else {
         snprintf(out, n, "%s", TR(UPD_CU_NOT_KNOWN));
     }

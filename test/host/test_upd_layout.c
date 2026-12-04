@@ -353,7 +353,7 @@ TEST_CASE(the_fullest_bus_fault_lists_end_above_the_notes_and_the_rule)
 TEST_CASE(the_progress_bar_is_36_px_and_the_notes_wrap_in_german)
 {
     fresh(UI_LANG_DE);
-    const cu_version_t a = { 0, 21, 2 }, b = { 0, 22, 0 };
+    const cu_version_t a = { 0, 21, 2, 0u }, b = { 0, 22, 0, 0u };
     coproc_update_screen_versions(a, b);
     coproc_update_screen_progress(CU_STEP_SEND, 2994u, 2994u);
     coproc_update_screen()->render(&s_panel, 0);

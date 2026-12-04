@@ -46,16 +46,23 @@ typedef enum {
     CU_STEP_BUY,          /**< and this panel keeps the new image        */
 } cu_step_t;
 
-/** A firmware version: major, minor, patch. */
+/**
+ * @brief A firmware version: major, minor, patch and the release
+ *        candidate's number.  The IOmcu's IDENTITY page carries no rc: the
+ *        running version's rc is 0 whatever the IOmcu runs.
+ */
 typedef struct {
     uint16_t major,              /**< the major number */
              minor,              /**< the minor number */
-             patch;              /**< the patch number */
+             patch,              /**< the patch number */
+             rc;                 /**< N of -rcN; 0 for the final release */
 } cu_version_t;
 
 /**
  * @brief Whether @p carried is older than @p running: UPDATES' IOmcu step
  * then says so in the warning colour, and its hold still takes it.
+ * MAJOR.MINOR.PATCH decide; the rc is not compared, as the running one is
+ * not known.
  *
  * @param running the version the IOmcu runs
  * @param carried the version this panel carries

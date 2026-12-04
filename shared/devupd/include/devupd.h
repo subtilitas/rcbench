@@ -296,7 +296,8 @@ typedef struct {
  * @brief What the row offers, the first of: updating, no image, an image
  *        not checked yet, a failed image, ARMED, another update, not
  *        connected or no version, then REINSTALL for the carried version
- *        and READY for another.
+ *        and READY for another.  MAJOR.MINOR.PATCH decide: the device
+ *        reports no rc (fw_version_cmp_base()).
  * @param in what the row is decided from
  * @return the row
  */
@@ -318,7 +319,8 @@ typedef enum {
 
 /**
  * @brief Settle a DEVUPD_E_UNSURE end by the version the device reports
- *        once it is back.
+ *        once it is back: its MAJOR.MINOR.PATCH against the image's, as the
+ *        device reports no rc.
  * @param known   the device is connected and reported its version
  * @param running that version
  * @param want    the image's version

@@ -378,9 +378,18 @@ def test_the_two_dial_boards_images_do_not_cross():
 
 def test_the_tree_version_and_the_device_call(tmp_path, capsys):
     """The version comes from rcbench_version.h; device checks a file."""
-    assert c6.tree_version("#define RCBENCH_VERSION_MAJOR 1\n"
-                           "#define RCBENCH_VERSION_MINOR 22\n"
-                           "#define RCBENCH_VERSION_PATCH 3\n") == "1.22.3"
+    head = ("#define RCBENCH_VERSION_MAJOR 1\n"
+            "#define RCBENCH_VERSION_MINOR 22\n"
+            "#define RCBENCH_VERSION_PATCH 3\n")
+    assert c6.tree_version(head + "#define RCBENCH_VERSION_RC 0\n") == "1.22.3"
+    assert c6.tree_version(head + "#define RCBENCH_VERSION_RC 1\n") \
+        == "1.22.3-rc1"
+    assert c6.tree_version(head + "#define RCBENCH_VERSION_RC 255\n") \
+        == "1.22.3-rc255"
+    with pytest.raises(c6.C6Error, match="over 255"):
+        c6.tree_version(head + "#define RCBENCH_VERSION_RC 256\n")
+    with pytest.raises(c6.C6Error, match="RCBENCH_VERSION_RC"):
+        c6.tree_version(head)
     with pytest.raises(c6.C6Error):
         c6.tree_version("#define RCBENCH_VERSION_MAJOR 1\n")
     want = c6.tree_version(c6.VERSION_H.read_text())
@@ -391,6 +400,8 @@ def test_the_tree_version_and_the_device_call(tmp_path, capsys):
     assert "dial " + want in capsys.readouterr().out
     assert c6.main(["device", "dial", str(tmp_path / "none.bin")]) == 1
     assert c6.main(["device", "knob", str(f)]) == 1
+    assert c6.main(["version"]) == 0
+    assert capsys.readouterr().out == want + "\n"
 
 
 def test_a_wrong_call_prints_the_usage():

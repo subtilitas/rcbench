@@ -187,7 +187,7 @@ static wa_run_t run_for(uint32_t start, uint32_t budget)
     r.start_ms = start;
     r.budget_ms = budget;
     r.slot = SLOT;
-    r.running = (fw_version_t){ 0u, 22u, 0u };
+    r.running = (fw_version_t){ 0u, 22u, 0u, 0u };
     r.running_ok = true;
     r.url = g_url;
     r.loc = g_loc;
@@ -369,7 +369,7 @@ TEST_CASE(a_check_stopped_before_the_request_sends_none)
 /* --------------------------------------------------------- DOWNLOAD */
 
 static char g_sums_text[512];
-static const fw_version_t V20 = { 0u, 20u, 0u };
+static const fw_version_t V20 = { 0u, 20u, 0u, 0u };
 
 /* The image of release 0.20.0 and a SHA256SUMS that names it. */
 static void make_release(const char *version, bool right_hash)
@@ -793,7 +793,7 @@ static wa_t joining(void)
 TEST_CASE(a_job_needs_a_network_and_an_open_gate)
 {
     wa_fetch_t f;
-    wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u });
+    wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u, 0u });
     CHECK_EQ(f.phase, WA_PH_IDLE);
     CHECK(!wa_fetch_busy(&f));
     CHECK_EQ(wa_fetch_start(&f, WA_JOB_CHECK, V20, WA_CH_STABLE, false, WA_WHY_NONE, 0u),
@@ -827,7 +827,7 @@ TEST_CASE(the_gate_names_the_first_reason)
 TEST_CASE(a_join_hands_the_job_to_the_runner_once)
 {
     wa_fetch_t f;
-    wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u });
+    wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u, 0u });
     (void)wa_fetch_start(&f, WA_JOB_CHECK, V20, WA_CH_STABLE, true, WA_WHY_NONE, 0u);
     const wa_t jn = joining();
     wa_fetch_tick(&f, 100u, WA_WHY_NONE, &jn);
@@ -856,7 +856,7 @@ TEST_CASE(a_join_hands_the_job_to_the_runner_once)
 static void check_budget_across_the_wrap(uint32_t t0)
 {
     wa_fetch_t f;
-    wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u });
+    wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u, 0u });
     (void)wa_fetch_start(&f, WA_JOB_CHECK, V20, WA_CH_STABLE, true, WA_WHY_NONE, t0);
     const wa_t w = joined();
     wa_fetch_tick(&f, t0 + 1u, WA_WHY_NONE, &w);
@@ -881,7 +881,7 @@ TEST_CASE(the_check_ends_at_30_s_across_the_wrap)
 static void download_budgets_across_the_wrap(uint32_t t0)
 {
     wa_fetch_t f;
-    wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u });
+    wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u, 0u });
     /* Still joining at WA_FETCH_JOIN_MS: over. */
     (void)wa_fetch_start(&f, WA_JOB_DOWNLOAD, V20, WA_CH_STABLE, true, WA_WHY_NONE, t0);
     const wa_t jn = joining();
@@ -927,7 +927,7 @@ TEST_CASE(an_abort_ends_the_job_at_each_phase)
     for (size_t p = 0; p < 4u; ++p) {
         for (size_t i = 0; i < sizeof(whys) / sizeof(whys[0]); ++i) {
             wa_fetch_t f;
-            wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u });
+            wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u, 0u });
             (void)wa_fetch_start(&f, WA_JOB_DOWNLOAD, V20, WA_CH_STABLE, true,
                                  WA_WHY_NONE, 0u);
             const wa_t w = (phases[p] == WA_PH_JOINING) ? joining()
@@ -967,7 +967,7 @@ TEST_CASE(the_session_going_off_ends_the_job_with_its_reason)
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
         wa_fetch_t f;
-        wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u });
+        wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u, 0u });
         (void)wa_fetch_start(&f, WA_JOB_CHECK, V20, WA_CH_STABLE, true, WA_WHY_NONE, 0u);
         wa_t w = joining();
         w.state = WA_ST_OFF;
@@ -982,7 +982,7 @@ TEST_CASE(the_session_going_off_ends_the_job_with_its_reason)
     }
     /* WI-FI took the radio: another mode. */
     wa_fetch_t f;
-    wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u });
+    wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u, 0u });
     (void)wa_fetch_start(&f, WA_JOB_CHECK, V20, WA_CH_STABLE, true, WA_WHY_NONE, 0u);
     wa_t w = joined();
     w.mode = WA_MODE_AP;
@@ -997,7 +997,7 @@ TEST_CASE(the_session_going_off_ends_the_job_with_its_reason)
 TEST_CASE(a_failed_install_ends_a_staged_download_as_install)
 {
     wa_fetch_t f;
-    wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u });
+    wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u, 0u });
     const wa_t w = joined();
     (void)wa_fetch_start(&f, WA_JOB_DOWNLOAD, V20, WA_CH_STABLE, true,
                          WA_WHY_NONE, 0u);
@@ -1030,7 +1030,7 @@ TEST_CASE(a_failed_install_ends_a_staged_download_as_install)
     static const wa_got_t k_other[] = { WA_GOT_HASH, WA_GOT_ABORTED,
                                         WA_GOT_TIMEOUT };
     for (unsigned i = 0u; i < 3u; ++i) {
-        wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u });
+        wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u, 0u });
         (void)wa_fetch_start(&f, WA_JOB_DOWNLOAD, V20, WA_CH_STABLE, true,
                              WA_WHY_NONE, 0u);
         wa_fetch_tick(&f, 100u, WA_WHY_NONE, &w);
@@ -1039,7 +1039,7 @@ TEST_CASE(a_failed_install_ends_a_staged_download_as_install)
         wa_fetch_install_failed(&f);
         CHECK_EQ(f.got, k_other[i]);
     }
-    wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u });
+    wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u, 0u });
     (void)wa_fetch_start(&f, WA_JOB_CHECK, V20, WA_CH_STABLE, true,
                          WA_WHY_NONE, 0u);
     wa_fetch_tick(&f, 100u, WA_WHY_NONE, &w);
@@ -1048,7 +1048,7 @@ TEST_CASE(a_failed_install_ends_a_staged_download_as_install)
     wa_fetch_install_failed(&f);
     CHECK_EQ(f.got, WA_GOT_NEWER);
     CHECK(wa_fetch_offers(&f, WA_CH_STABLE));
-    wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u });
+    wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u, 0u });
     wa_fetch_install_failed(&f);
     CHECK_EQ(f.phase, WA_PH_IDLE);
     CHECK_EQ(f.got, WA_GOT_NONE);
@@ -1058,7 +1058,7 @@ TEST_CASE(a_failed_install_ends_a_staged_download_as_install)
 TEST_CASE(a_report_for_an_earlier_job_is_dropped)
 {
     wa_fetch_t f;
-    wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u });
+    wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u, 0u });
     (void)wa_fetch_start(&f, WA_JOB_CHECK, V20, WA_CH_STABLE, true, WA_WHY_NONE, 0u);
     const uint32_t old = f.gen;
     wa_fetch_abort(&f, WA_WHY_CANCEL);
@@ -1079,7 +1079,7 @@ TEST_CASE(a_report_for_an_earlier_job_is_dropped)
     wa_fetch_on_phase(&f, f.gen, WA_PH_IMAGE);
     CHECK_EQ(f.phase, WA_PH_JOINING);
     /* An abort with nothing running changes nothing. */
-    wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u });
+    wa_fetch_init(&f, (fw_version_t){ 0u, 19u, 0u, 0u });
     wa_fetch_abort(&f, WA_WHY_STOP);
     CHECK_EQ(f.phase, WA_PH_IDLE);
     CHECK(!wa_fetch_take_off(&f));

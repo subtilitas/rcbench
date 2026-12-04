@@ -158,7 +158,7 @@ static uint8_t    *g_img;                       /**< the release's image */
 static uint32_t    g_img_n;                     /**< its bytes */
 static char        g_sums_text[256];            /**< its SHA256SUMS */
 /** @brief The release the tests fetch. */
-static const fw_version_t V20 = { 0u, 20u, 0u };
+static const fw_version_t V20 = { 0u, 20u, 0u, 0u };
 
 /** @brief A fresh script, the release 0.20.0 and its SHA256SUMS. */
 static void fresh(void)
@@ -218,7 +218,7 @@ static wa_fetch_res_t download(fw_sig_t (*verify)(void *, const uint8_t *,
     r.verify = verify;
     r.budget_ms = WA_FETCH_DOWNLOAD_MS;
     r.slot = SLOT;
-    r.running = (fw_version_t){ 0u, 19u, 0u };
+    r.running = (fw_version_t){ 0u, 19u, 0u, 0u };
     r.running_ok = true;
     r.url = g_url;
     r.loc = g_loc;
@@ -360,8 +360,8 @@ TEST_CASE(a_broken_connection_stop_or_budget_stages_nothing)
 TEST_CASE(the_signature_name_fits_the_longest_version)
 {
     char n[FW_REL_SIG_NAME_MAX];
-    fw_release_sig_name((fw_version_t){ 65535u, 65535u, 65535u }, n);
-    CHECK_STR_EQ(n, "rcbench-panel-p4-v65535.65535.65535.bin.sig");
+    fw_release_sig_name((fw_version_t){ 65535u, 65535u, 65535u, 255u }, n);
+    CHECK_STR_EQ(n, "rcbench-panel-p4-v65535.65535.65535-rc255.bin.sig");
     CHECK_EQ(strlen(n) + 1u, FW_REL_SIG_NAME_MAX);
     fw_release_sig_name(V20, n);
     CHECK_STR_EQ(n, "rcbench-panel-p4-v0.20.0.bin.sig");

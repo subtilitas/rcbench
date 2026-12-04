@@ -119,7 +119,7 @@ static int setup_scene(const char *scene, uint8_t lang)
     strcpy(v.name, "XT90 MAIN");
     v.i228 = 0x45u;
     v.shunt = 500u;
-    const uint8_t fw[3] = { 0u, 23u, 17u };
+    const uint8_t fw[4] = { 0u, 23u, 17u, 0u };
     ns_t s;
     ns_init(&s, &v, lang, fw, 0u);
     uint32_t now = 3500u;

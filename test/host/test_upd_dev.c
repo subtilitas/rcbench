@@ -43,7 +43,7 @@
 #define ENTRY_Y (UPD_DEV_BTN_Y + UPD_DEV_BTN_H / 2)
 /** @} */
 
-static const fw_version_t k_carried = { 0u, 25u, 0u };
+static const fw_version_t k_carried = { 0u, 25u, 0u, 0u };
 
 static const ui_screen_t *upd(void) { return upd_screen(); }
 
@@ -98,7 +98,7 @@ static upd_dev_view_t view_of(devupd_row_t row)
     v.have_image = true;
     v.carried = k_carried;
     v.known = true;
-    v.running = (fw_version_t){ 0u, 24u, 0u };
+    v.running = (fw_version_t){ 0u, 24u, 0u, 0u };
     return v;
 }
 
@@ -456,8 +456,8 @@ TEST_CASE(the_lines_and_the_labels_fit_in_both_languages)
                 for (int ph = DEVUPD_LINK; ph <= DEVUPD_RESTART; ++ph) {
                     upd_dev_view_t v = view_of((devupd_row_t)row);
                     v.phase = (uint8_t)ph;
-                    v.running = (fw_version_t){ 255u, 255u, 255u };
-                    v.carried = (fw_version_t){ 255u, 255u, 255u };
+                    v.running = (fw_version_t){ 255u, 255u, 255u, 0u };
+                    v.carried = (fw_version_t){ 255u, 255u, 255u, 0u };
                     v.percent = 100u;
                     v.secs = 35u;
                     fits((upd_dev_id_t)d, &v);
@@ -590,8 +590,8 @@ TEST_CASE(the_display_node_names_its_row_and_its_step)
     CHECK_STR_EQ(upd_wiz_name(UPD_WIZ_PNODE), "ANZEIGEKNOTEN");
     for (int lang = 0; lang < 2; ++lang) {
         ui_text_set_language(lang ? UI_LANG_DE : UI_LANG_EN);
-        v.running = (fw_version_t){ 255u, 255u, 255u };
-        v.carried = (fw_version_t){ 255u, 255u, 255u };
+        v.running = (fw_version_t){ 255u, 255u, 255u, 0u };
+        v.carried = (fw_version_t){ 255u, 255u, 255u, 0u };
         fits(UPD_DEV_PNODE, &v);
         CHECK(gfx_text_width(&gfx_font_10x20, upd_dev_head(UPD_DEV_PNODE, &v),
                              1) <= UPD_DEVP_TEXT_W);

@@ -10,11 +10,11 @@ name: Release
 # checks on the docs have passed on that commit, and nothing at all when
 # they fail.  A manual run for a tag is held to the same rule.
 #
-# The minor number of the tag names the kind of release
-# (tools/release_kind.py): an odd minor number is a testing release,
-# published as a pre-release and never marked latest; an even minor number
-# is a stable release, published as a full release and marked latest
-# unless a newer full release exists.  Publish jobs run one at a time.
+# The tag names the kind of release (tools/release_kind.py): a release
+# candidate, vMAJOR.MINOR.PATCH-rcN, and a tag of an odd minor number are
+# testing releases, published as a pre-release and never marked latest; a
+# tag of an even minor number without -rcN is a stable release, published
+# as a full release and marked latest unless a newer full release exists.  Publish jobs run one at a time.
 # github.com/.../releases/latest, which the panel's update check reads by
 # default, names the newest stable release.
 #
@@ -102,7 +102,13 @@ jobs:
           maj=$(sed -n 's/^#define RCBENCH_VERSION_MAJOR *//p' "$H")
           min=$(sed -n 's/^#define RCBENCH_VERSION_MINOR *//p' "$H")
           pat=$(sed -n 's/^#define RCBENCH_VERSION_PATCH *//p' "$H")
+          # A release candidate's N, 1 to 255; 0, or no line in a tree from
+          # before release candidates, is the final release.
+          rc=$(sed -n 's/^#define RCBENCH_VERSION_RC *//p' "$H")
           want="v$maj.$min.$pat"
+          if [ -n "$rc" ] && [ "$rc" != 0 ]; then
+            want="$want-rc$rc"
+          fi
           echo "tag $TAG, images $want"
           [ "$TAG" = "$want" ] || {
             echo "::error::$TAG does not match $want in $H"
@@ -128,8 +134,9 @@ jobs:
             tools/release_kind.py
           sparse-checkout-cone-mode: false
 
-      # Testing or stable, from the tag's minor number.  A tag out of form
-      # fails here, before the wait for CI and before anything is built.
+      # Testing or stable, from the tag's rc and minor number.  A tag out of
+      # form fails here, before the wait for CI and before anything is
+      # built.
       # Whether a stable release becomes the latest is decided at the
       # publish, against the releases GitHub holds then.
       - name: Release kind

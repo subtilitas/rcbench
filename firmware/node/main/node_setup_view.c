@@ -130,8 +130,14 @@ static void draw_splash(gfx_canvas_t *c, const ns_t *s)
                &gfx_font_10x20, C_ACCENT);
     }
     char fw[32];
-    (void)snprintf(fw, sizeof fw, ns_text(s->lang, NS_TX_FW),
-                   (unsigned)s->fw[0], (unsigned)s->fw[1], (unsigned)s->fw[2]);
+    const int k = snprintf(fw, sizeof fw, ns_text(s->lang, NS_TX_FW),
+                           (unsigned)s->fw[0], (unsigned)s->fw[1],
+                           (unsigned)s->fw[2]);
+    if (s->fw[3] != 0u && k > 0 && (size_t)k < sizeof fw) {
+        /* A release candidate: "-rcN" after PATCH. */
+        (void)snprintf(fw + k, sizeof fw - (size_t)k, "-rc%u",
+                       (unsigned)s->fw[3]);
+    }
     center(c, gfx_rect_make(0, SP_FW_Y, W, 20), fw, &gfx_font_10x20, C_DIM);
     center(c, gfx_rect_make(0, SP_CREDIT_Y, W, 20),
            ns_text(s->lang, NS_TX_CREDIT), &gfx_font_10x20, C_DIM);

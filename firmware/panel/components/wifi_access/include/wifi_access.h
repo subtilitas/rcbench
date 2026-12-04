@@ -48,7 +48,7 @@ extern "C" {
 /** @brief The access point's channel, 2.4GHz band. */
 #define WIFI_ACCESS_AP_CHANNEL 6u
 /** @brief Bytes of a DEVICE job's file name, its terminator included. */
-#define WIFI_DEV_NAME_MAX 48u
+#define WIFI_DEV_NAME_MAX 56u
 
 /** What the screen draws, as a copy. */
 typedef struct {

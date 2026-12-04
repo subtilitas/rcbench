@@ -195,7 +195,7 @@ bool fw_c6_has_activate(bool known, fw_version_t v)
         return false;
     }
     const fw_version_t from = { FW_C6_ACTIVATE_MAJOR, FW_C6_ACTIVATE_MINOR,
-                                0u };
+                                0u, 0u };
     return fw_version_cmp(v, from) >= 0;
 }
 

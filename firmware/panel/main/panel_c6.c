@@ -110,7 +110,7 @@ static void run_step(const fw_c6_step_t *st, c6_answer_t *a)
         c6_link_version_t v;
         if (e == ESP_OK && c6_link_version(&v)) {
             a->known = true;
-            a->running = (fw_version_t){ v.major, v.minor, v.patch };
+            a->running = (fw_version_t){ v.major, v.minor, v.patch, 0u };
         }
         break;
     }
@@ -271,7 +271,7 @@ static fw_c6_feed_t feed_now(bool armed)
     c6_link_version_t v;
     if (c6_link_version(&v)) {
         f.known = true;
-        f.running = (fw_version_t){ v.major, v.minor, v.patch };
+        f.running = (fw_version_t){ v.major, v.minor, v.patch, 0u };
     }
     f.link_failed = c6_link_failed();
     /* The image on its way reads as the update running: no second hold. */

@@ -67,7 +67,7 @@ static cu_version_t cu_ex(ex_ver_t which)
 {
     const ex_version_t v = ex_version(which);
     return (cu_version_t){ (uint16_t)v.n[0], (uint16_t)v.n[1],
-                           (uint16_t)v.n[2] };
+                           (uint16_t)v.n[2], 0u };
 }
 
 /** @brief An example version as a wireless device's. */
@@ -75,7 +75,7 @@ static fw_version_t fw_ex(ex_ver_t which)
 {
     const ex_version_t v = ex_version(which);
     return (fw_version_t){ (uint16_t)v.n[0], (uint16_t)v.n[1],
-                           (uint16_t)v.n[2] };
+                           (uint16_t)v.n[2], 0u };
 }
 
 /** @brief Every step current, as the file comment says. */
@@ -128,7 +128,7 @@ static void dial_behind(wiz_pose_t *w)
     upd_dev_view_t *dial = &w->d[UPD_DEV_DIAL];
     dial->row = DEVUPD_ROW_READY;
     dial->running = ex_versions_set() ? fw_ex(EX_VER_OLDER)
-                    : (fw_version_t){ 0u, 21u, 0u };
+                    : (fw_version_t){ 0u, 21u, 0u, 0u };
 }
 
 /** @brief The power node connected on 0.21.0: its step OPEN. */
@@ -138,7 +138,7 @@ static void pnode_behind(wiz_pose_t *w)
     pn->row = DEVUPD_ROW_READY;
     pn->known = true;
     pn->running = ex_versions_set() ? fw_ex(EX_VER_OLDER)
-                  : (fw_version_t){ 0u, 21u, 0u };
+                  : (fw_version_t){ 0u, 21u, 0u, 0u };
 }
 
 /** @brief The IOmcu on 0.21.2 in @p sec. */
@@ -177,7 +177,7 @@ static bool shot_views(const char *view, wiz_pose_t *w)
         dial_behind(w);
     } else if (strcmp(view, "updates-step-c6") == 0) {
         w->c6.row = FW_C6_ROW_READY;
-        w->c6.carried = (fw_version_t){ 2u, 14u, 0u };
+        w->c6.carried = (fw_version_t){ 2u, 14u, 0u, 0u };
         snprintf(w->c6.fetch.file, sizeof(w->c6.fetch.file),
                  "rcbench-c6-2.14.0.bin");
         dial_behind(w);
@@ -259,7 +259,7 @@ static void fit_views(const char *view, wiz_pose_t *w)
                  "rcbench-node-bal-10.10.10.bin");
     } else if (strcmp(view, "updates-wiz-c6-check") == 0) {
         w->c6.row = FW_C6_ROW_UPDATING;
-        w->c6.carried = (fw_version_t){ 2u, 14u, 0u };
+        w->c6.carried = (fw_version_t){ 2u, 14u, 0u, 0u };
         w->c6.fetch.run = UPD_FETCH_CHECK;
     } else if (strcmp(view, "updates-wiz-dev-send") == 0) {
         dial_behind(w);
@@ -284,7 +284,7 @@ static void fit_views(const char *view, wiz_pose_t *w)
         dial_behind(w);
     } else if (strcmp(view, "updates-wiz-c6-running") == 0) {
         w->c6.row = FW_C6_ROW_UPDATING;
-        w->c6.carried = (fw_version_t){ 2u, 14u, 0u };
+        w->c6.carried = (fw_version_t){ 2u, 14u, 0u, 0u };
         w->c6.percent = 37u;
     } else if (strcmp(view, "updates-wiz-dl-held") == 0) {
         w->p.got = UPD_GOT_NEWER;

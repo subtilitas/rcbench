@@ -260,7 +260,7 @@ wa_got_t wa_fetch_start(wa_fetch_t *f, wa_job_t job, fw_version_t want,
                         uint32_t now_ms);
 
 /** @brief Bytes of a DEVICE file's name, the terminator included. */
-#define WA_DEV_NAME_MAX 48u
+#define WA_DEV_NAME_MAX 56u
 
 /** @brief What a DEVICE job fetches: the file and its most bytes. */
 typedef struct {

@@ -30,7 +30,7 @@
 
 static uint8_t *g_img;
 
-static const fw_version_t k_rel = { 0u, 23u, 18u };
+static const fw_version_t k_rel = { 0u, 23u, 18u, 0u };
 
 /* An application for @p chip and @p project at @p version with the role
  * @p kind in its head; the checksum and the appended SHA-256 written again
@@ -91,7 +91,7 @@ TEST_CASE(the_display_image_has_its_release_asset_name_and_card_path)
 
 TEST_CASE(the_longest_display_name_fits_DEVIMG_NAME_MAX_and_a_byte_less_fails)
 {
-    const fw_version_t wide = { 65535u, 65535u, 65535u };
+    const fw_version_t wide = { 65535u, 65535u, 65535u, 0u };
     char n[DEVIMG_NAME_MAX];
     CHECK(devimg_name(DEVIMG_PNODE_S3, wide, n, sizeof(n)));
     CHECK_STR_EQ(n, "rcbench-node-display-65535.65535.65535.bin");
@@ -101,6 +101,17 @@ TEST_CASE(the_longest_display_name_fits_DEVIMG_NAME_MAX_and_a_byte_less_fails)
     char p[DEVIMG_PATH_MAX];
     CHECK(devimg_card_path(DEVIMG_PNODE_S3, wide, p, sizeof(p)));
     CHECK(!devimg_card_path(DEVIMG_PNODE_S3, wide, p, strlen(p)));
+    /* A release candidate's names carry its rc; the widest fills
+     * DEVIMG_NAME_MAX but one byte. */
+    const fw_version_t wide_rc = { 65535u, 65535u, 65535u, 255u };
+    CHECK(devimg_name(DEVIMG_PNODE_S3, wide_rc, n, sizeof(n)));
+    CHECK_STR_EQ(n, "rcbench-node-display-65535.65535.65535-rc255.bin");
+    CHECK_EQ(strlen(n), 48u);
+    CHECK(!devimg_name(DEVIMG_PNODE_S3, wide_rc, n, 48u));
+    CHECK(devimg_card_path(DEVIMG_PNODE_S3, wide_rc, p, sizeof(p)));
+    const fw_version_t rc1 = { 0u, 24u, 0u, 1u };
+    CHECK(devimg_name(DEVIMG_DIAL, rc1, n, sizeof(n)));
+    CHECK_STR_EQ(n, "rcbench-dial-0.24.0-rc1.bin");
 }
 
 /* Every asset a release publishes, at the widest version: SHA256SUMS
@@ -129,7 +140,7 @@ TEST_CASE(a_widest_releases_sums_hold_every_asset_and_find_the_display_image)
     CHECK(at <= FW_REL_SUMS_MAX);
     char want[DEVIMG_NAME_MAX];
     CHECK(devimg_name(DEVIMG_PNODE_S3,
-                      (fw_version_t){ 65535u, 65535u, 65535u }, want,
+                      (fw_version_t){ 65535u, 65535u, 65535u, 0u }, want,
                       sizeof(want)));
     uint8_t sha[FW_SHA256_BYTES];
     CHECK_EQ(fw_release_parse_sums(text, at, want, sha), FW_REL_OK);
@@ -147,12 +158,12 @@ TEST_CASE(a_release_without_the_display_image_has_no_sums_line_for_it)
         "0000000000000000000000000000000000000000000000000000000000000002"
         "  ./rcbench-node-display-merged-0.23.17.bin\n";
     char name[DEVIMG_NAME_MAX];
-    CHECK(devimg_name(DEVIMG_PNODE_S3, (fw_version_t){ 0u, 23u, 17u }, name,
+    CHECK(devimg_name(DEVIMG_PNODE_S3, (fw_version_t){ 0u, 23u, 17u, 0u }, name,
                       sizeof(name)));
     uint8_t sha[FW_SHA256_BYTES];
     CHECK_EQ(fw_release_parse_sums(text, sizeof(text) - 1u, name, sha),
              FW_REL_SUMS_NONE);
-    CHECK(devimg_name(DEVIMG_PNODE, (fw_version_t){ 0u, 23u, 17u }, name,
+    CHECK(devimg_name(DEVIMG_PNODE, (fw_version_t){ 0u, 23u, 17u, 0u }, name,
                       sizeof(name)));
     CHECK_EQ(fw_release_parse_sums(text, sizeof(text) - 1u, name, sha),
              FW_REL_OK);
@@ -336,7 +347,7 @@ TEST_CASE(the_display_files_card_sig_takes_the_path_of_every_image)
     /* The display file's signature name fits beside its longest name. */
     char n[DEVIMG_NAME_MAX];
     CHECK(devimg_name(DEVIMG_PNODE_S3,
-                      (fw_version_t){ 65535u, 65535u, 65535u }, n,
+                      (fw_version_t){ 65535u, 65535u, 65535u, 0u }, n,
                       sizeof(n)));
     char s[DEVIMG_NAME_MAX + 4u];
     CHECK_EQ((size_t)snprintf(s, sizeof(s), "%s.sig", n), strlen(n) + 4u);
@@ -355,7 +366,7 @@ TEST_CASE(the_k518_image_has_its_release_asset_name_card_path_and_slot)
     CHECK_STR_EQ(p, "BENCH/UPDATES/rcbench-dial-k518-0.23.18.bin");
     CHECK_EQ(devimg_slot(DEVIMG_DIAL_K518), DEVUPD_SLOT_DIAL);
     /* The widest version's name stays inside DEVIMG_NAME_MAX. */
-    const fw_version_t wide = { 65535u, 65535u, 65535u };
+    const fw_version_t wide = { 65535u, 65535u, 65535u, 0u };
     CHECK(devimg_name(DEVIMG_DIAL_K518, wide, n, sizeof(n)));
     CHECK_EQ(strlen(n), 39u);
     /* The M5Stack Dial keeps its own name. */

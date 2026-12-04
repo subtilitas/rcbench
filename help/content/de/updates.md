@@ -96,7 +96,7 @@ Während des Downloads darf außerdem keine Platinenzeichnung geladen oder gespe
 
 ![Eine laufende Suche](view:updates-checking)
 
-Eine ungerade Minor-Nummer ist ein Testing-Release, auf GitHub als Pre-Release veröffentlicht (0.21.x). Eine gerade Minor-Nummer ist ein Stable-Release (0.22.x).
+Eine ungerade Minor-Nummer ist ein Testing-Release, auf GitHub als Pre-Release veröffentlicht (0.21.x). Eine gerade Minor-Nummer ist ein Stable-Release (0.22.x). Ein Release Candidate wie 0.24.0-rc1 ist ein Testing-Release, gleich welche Minor-Nummer: STABLE bietet ihn nie an, TESTING bietet ihn an, wenn er das höchste Release ist.
 
 Das Panel verbindet sich mit dem Heimnetz, sendet eine HTTPS-Anfrage (HTTP über Transport Layer Security) und liest den Release-Tag aus der Antwort. Danach schaltet es das Funkmodul aus. Verbindungsaufbau, Adressvergabe und Anfrage teilen sich eine Frist von 30s. Die Karte zeigt den laufenden Schritt und die Restzeit.
 
@@ -128,7 +128,7 @@ In beiden Einstellungen wird ein Release nur angeboten, wenn es zur Release-Lini
 
 ![Eine Suche ohne Antwort](view:updates-failed)
 
-Ein gültiger Tag besteht aus `v` und MAJOR.MINOR.PATCH. Jeder Bestandteil enthält nur Ziffern, liegt zwischen 0 und 65535 und hat höchstens 5 Stellen ohne führende Null. Verglichen wird zuerst MAJOR, bei Gleichheit MINOR, danach PATCH.
+Ein gültiger Tag besteht aus `v` und MAJOR.MINOR.PATCH, wahlweise gefolgt von `-rc` und N von 1 bis 255 ohne führende Null. Jeder Bestandteil enthält nur Ziffern, liegt zwischen 0 und 65535 und hat höchstens 5 Stellen ohne führende Null. Verglichen wird zuerst MAJOR, bei Gleichheit MINOR, danach PATCH; sind diese gleich, ist ein Release Candidate älter als sein finales Release und rc1 älter als rc2.
 
 ## Die Release-Linie
 

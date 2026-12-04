@@ -2,9 +2,10 @@
 // or equals it. This module checks the places that cannot read it:
 //
 //   - the firmware header shared/link/include/rcbench_version.h, whose
-//     MAJOR, MINOR and PATCH define the firmware release;
+//     MAJOR, MINOR, PATCH and RC define the firmware release (RC N > 0 adds
+//     "-rcN", a release candidate; a header without RC is a final release);
 //   - the release numbers that the Markdown files of the configurator state
-//     in prose ("release 0.23.18", "the tag `v0.23.18`").
+//     in prose ("release 0.23.18", "the tag `v0.23.18`", "v0.24.0-rc1").
 //
 // The release pull request moves the header and package.json to the new
 // version together, before the tag exists; until the tag exists the data
@@ -40,12 +41,19 @@ function warn(id: string, msg: string): Finding {
   return { level: 'warn', id, msg };
 }
 
-/** -1, 0 or 1 for "a.b.c" against "d.e.f"; numeric per field. */
+/** The numbers of "a.b.c" or "a.b.c-rcN"; a final release ranks above every rc of its number. */
+function versionKey(v: string): number[] {
+  const [base = '', rc] = v.split('-rc');
+  const parts = base.split('.').map(Number);
+  return [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0, rc === undefined ? Number.MAX_SAFE_INTEGER : Number(rc)];
+}
+
+/** -1, 0 or 1 for "a.b.c[-rcN]" against "d.e.f[-rcM]"; numeric per field, an rc below its final release. */
 export function compareVersions(a: string, b: string): number {
-  const x = a.split('.').map(Number);
-  const y = b.split('.').map(Number);
-  for (let i = 0; i < 3; i++) {
-    const d = (x[i] ?? 0) - (y[i] ?? 0);
+  const x = versionKey(a);
+  const y = versionKey(b);
+  for (let i = 0; i < 4; i++) {
+    const d = x[i]! - y[i]!;
     if (d !== 0) return d < 0 ? -1 : 1;
   }
   return 0;
@@ -63,17 +71,24 @@ export function gitHasTag(dir: string, tag: string): boolean {
   }
 }
 
-/** "major.minor.patch" from the three defines of the header, or null when one is missing. */
+/**
+ * "major.minor.patch" from the three defines of the header, and "-rcN" after
+ * it when RCBENCH_VERSION_RC is N > 0; null when one of the three is missing.
+ * A header without RCBENCH_VERSION_RC, as the tags before release candidates
+ * have, is a final release.
+ */
 export function headerVersion(header: string): string | null {
   const part = (name: string): string | null => {
     const m = new RegExp(`^\\s*#\\s*define\\s+RCBENCH_VERSION_${name}\\s+(\\d+)\\b`, 'm').exec(header);
     return m === null ? null : m[1]!;
   };
   const parts = [part('MAJOR'), part('MINOR'), part('PATCH')];
-  return parts.some((p) => p === null) ? null : parts.join('.');
+  if (parts.some((p) => p === null)) return null;
+  const rc = Number(part('RC') ?? '0');
+  return parts.join('.') + (rc > 0 ? `-rc${rc}` : '');
 }
 
-const FIX = 'change configurator/package.json ("version") to the release of shared/link/include/rcbench_version.h (RCBENCH_VERSION_MAJOR, _MINOR, _PATCH)';
+const FIX = 'change configurator/package.json ("version") to the release of shared/link/include/rcbench_version.h (RCBENCH_VERSION_MAJOR, _MINOR, _PATCH, _RC)';
 
 /**
  * The release of package.json against the firmware header. `header` is the
@@ -127,7 +142,7 @@ export function checkLock(version: string, lock: string | null): Finding[] {
  */
 export function checkDocs(version: string, docs: ReadonlyArray<{ file: string; text: string }>): Finding[] {
   const out: Finding[] = [];
-  const re = /(?:\b(?:[Rr]elease\s+|v)|"release"\s*:\s*")(\d+\.\d+\.\d+)\b/g;
+  const re = /(?:\b(?:[Rr]elease\s+|v)|"release"\s*:\s*")(\d+\.\d+\.\d+(?:-rc\d+)?)\b/g;
   for (const { file, text } of docs) {
     text.split('\n').forEach((line, i) => {
       for (const m of line.matchAll(re)) {

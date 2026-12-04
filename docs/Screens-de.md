@@ -6127,7 +6127,7 @@ ist das Release-Asset `rcbench-panel-p4-vX.Y.Z.bin`. Eine Datei, die größer
 als der Slot des Panels ist, 8.126.464 Bytes, wird abgewiesen, bevor ein
 Byte gesendet ist. Vor der Installationsfrage prüft das Panel das vollständige Image:
 den ESP-Image-Header für den ESP32-P4 (Chip-ID 0x0012), den Projektnamen `rcbench-panel`
-der Anwendung, eine Version der Form MAJOR.MINOR.PATCH und den angehängten
+der Anwendung, eine Version der Form MAJOR.MINOR.PATCH oder MAJOR.MINOR.PATCH-rcN und den angehängten
 SHA-256 (Secure Hash Algorithm, 256 Bit). Solange ein Image wartet,
 wird ein weiterer Upload abgewiesen. Verwirf das wartende Image mit ABBRECHEN
 am Panel, bevor du ein anderes hochlädst. Eine zweite Dateiauswahl nimmt die
@@ -9054,7 +9054,10 @@ Aktuelle Einschränkungen:
 
 Die Versionsnummer eines Releases kennzeichnet seine Art. Eine ungerade Minor-Nummer ist ein
 Testing-Release, auf GitHub als Pre-Release veröffentlicht (0.21.x). Eine
-gerade Minor-Nummer ist ein Stable-Release (0.22.x).
+gerade Minor-Nummer ist ein Stable-Release (0.22.x). Ein Release Candidate,
+`vMAJOR.MINOR.PATCH-rcN` (0.24.0-rc1), ist ein Testing-Release, gleich
+welche Minor-Nummer: `STABLE` bietet ihn nie an, `TESTING` bietet ihn an,
+wenn er das höchste Release ist.
 
 Das Panel verbindet sich mit dem Heimnetz, sendet eine HTTPS-Anfrage (HTTP
 über Transport Layer Security) und liest den Tag des neuesten Releases aus
@@ -9133,14 +9136,18 @@ verschwindet ihr Ergebnis nach Ende der WI-FI-Sitzung und Abschalten des WLANs:
 
 Für den Versionstext gilt ein festes Format: `v`, dann MAJOR.MINOR.PATCH, nur
 Ziffern, jede Zahl von 0 bis 65535 in höchstens 5 Ziffern und ohne führende
-Null (`v0.20.0`, nicht `v0.020.0`), und nichts danach. Ein Release ist
-neuer, wenn sein MAJOR größer ist, oder MAJOR gleich und MINOR größer, oder
-beide gleich und PATCH größer.
+Null (`v0.20.0`, nicht `v0.020.0`), dann wahlweise `-rc` und N von 1 bis 255
+ohne führende Null (`v0.24.0-rc1`, nicht `v0.24.0-rc01`, `v0.24.0-RC1` oder
+`v0.24.0rc1`), und nichts danach. Ein Release ist neuer, wenn sein MAJOR
+größer ist, oder MAJOR gleich und MINOR größer, oder beide gleich und PATCH
+größer. Bei gleichem MAJOR.MINOR.PATCH ist das finale Release neuer als
+jeder Release Candidate davon, und rcN+1 neuer als rcN:
+0.24.0-rc1 < 0.24.0-rc2 < 0.24.0.
 
 | Zweite Zeile | Bedeutung |
 | --- | --- |
 | `In der Antwort fehlt der Location-Header.` | Der Redirect trägt keinen `Location`-Header. |
-| `Die Adresse ist zu lang.` | Ein `Location` über 69 Bytes: die Tag-Adresse und 18 Bytes. |
+| `Die Adresse ist zu lang.` | Ein `Location` über 75 Bytes: die Tag-Adresse und 24 Bytes. |
 | `Ein Byte ist kein druckbares ASCII-Zeichen.` | Ein Leerzeichen, ein Steuerzeichen oder ein Byte über 126. |
 | `Die Adresse steht an einer unerwarteten Stelle.` | Nicht `https://github.com/subtilitas/rcbench/releases/tag/...`. |
 | `Der Versionstext hat ein ungültiges Format.` | Der Tag verletzt die Regel oben. |
@@ -9172,7 +9179,7 @@ Release und alles nach dem 5. liest das Panel nicht.
 | `Weniger Daten als angekündigt empfangen.` | Die Antwort endete vor ihrer `Content-Length`. |
 | `Mehr Daten als angekündigt empfangen.` | Ein Lesen lieferte mehr Bytes als verlangt. |
 | `In der Antwort fehlt tag_name.` | Ein Release hat keinen `tag_name`, es gibt nur Entwürfe, oder die Antwort endete vor ihrem Array oder ihrem 5. Release. |
-| `Der tag_name ist zu lang.` | Ein `tag_name` über 18 Bytes. |
+| `Der tag_name ist zu lang.` | Ein `tag_name` über 24 Bytes. |
 | `Die Antwort hat nicht das erwartete JSON-Format.` | Kein Array von Objekten; ein `tag_name`, der kein einfacher String ist (ein Escape, ein Steuerzeichen, eine Zahl); ein `draft` anders als `true` oder `false`; ein Schlüssel zweimal in einem Release; ein Steuerzeichen in einem anderen String; eine Klammer, die die andere Art schließt; Verschachtelung tiefer als 32 Ebenen. |
 | `Die Releases enden nicht innerhalb von 1310720 Bytes.` | Die eigene Grenze des Scans von 1.310.720 Bytes: eine Antwort mit Chunked-Kodierung, deren Array oder 5. Release nicht innerhalb davon endet. Eine Antwort innerhalb ihrer `Content-Length`-Grenze überschreitet sie nicht. |
 | `Der Versionstext hat ein ungültiges Format.` | Ein Tag verletzt die Regel oben. |
@@ -9313,8 +9320,8 @@ UPDATES wie jedes andere.
 
 Das Panel-Image bringt nur die IOmcu-Images mit. Die Anwendungs-Images des
 C6-Funks, des Dial, des Leistungsknotens, des Auswuchtknotens und des
-Anzeigeknotens sind Dateien des Release, das das Panel ausführt, Tag `vMAJOR.MINOR.PATCH` der
-eigenen Version des Panels, die auch der Web-Flasher und die Release-Seite
+Anzeigeknotens sind Dateien des Release, das das Panel ausführt, Tag `vMAJOR.MINOR.PATCH`
+oder `vMAJOR.MINOR.PATCH-rcN` der eigenen Version des Panels, die auch der Web-Flasher und die Release-Seite
 anbieten:
 
 | Schritt | Datei | Höchstens Bytes |

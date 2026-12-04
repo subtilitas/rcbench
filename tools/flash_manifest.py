@@ -117,10 +117,11 @@ def kind(tag: str) -> str:
     """Name the kind of a release.
 
     Args:
-        tag: A tag in the form vMAJOR.MINOR.PATCH.
+        tag: A tag in the form vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-rcN.
 
     Returns:
-        "testing" for an odd minor number, else "stable".
+        "testing" for a release candidate or an odd minor number, else
+        "stable".
     """
     return "testing" if release_kind.is_testing(tag) else "stable"
 
@@ -141,7 +142,7 @@ def select(releases: list[dict], keep: int = KEEP) -> list[dict]:
     good = []
     for r in releases:
         try:
-            version = release_kind.parse(r["tagName"])
+            version = release_kind.order_key(r["tagName"])
         except (KeyError, ValueError):
             continue
         if r.get("isDraft"):

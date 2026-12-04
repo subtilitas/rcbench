@@ -66,55 +66,6 @@ const char *fw_err_str(fw_err_t e)
     }
 }
 
-bool fw_version_parse(const char *text, size_t n, fw_version_t *out)
-{
-    if (text == NULL) {
-        return false;
-    }
-    uint32_t part[3] = { 0u, 0u, 0u };
-    unsigned which = 0u;
-    unsigned digits = 0u;
-    size_t i = 0u;
-    for (; i < n && text[i] != '\0'; ++i) {
-        const char ch = text[i];
-        if (ch >= '0' && ch <= '9') {
-            part[which] = part[which] * 10u + (uint32_t)(ch - '0');
-            if (part[which] > 0xFFFFu) {
-                return false;
-            }
-            ++digits;
-        } else if (ch == '.' && digits > 0u && which < 2u) {
-            ++which;
-            digits = 0u;
-        } else {
-            return false;
-        }
-    }
-    if (which != 2u || digits == 0u) {
-        return false;
-    }
-    if (out != NULL) {
-        out->major = (uint16_t)part[0];
-        out->minor = (uint16_t)part[1];
-        out->patch = (uint16_t)part[2];
-    }
-    return true;
-}
-
-int fw_version_cmp(fw_version_t a, fw_version_t b)
-{
-    if (a.major != b.major) {
-        return (a.major < b.major) ? -1 : 1;
-    }
-    if (a.minor != b.minor) {
-        return (a.minor < b.minor) ? -1 : 1;
-    }
-    if (a.patch != b.patch) {
-        return (a.patch < b.patch) ? -1 : 1;
-    }
-    return 0;
-}
-
 /**
  * @brief fw_image_head() for an image of chip @p chip and project @p name
  *        in place of the panel's ESP32-P4 and FW_PROJECT.

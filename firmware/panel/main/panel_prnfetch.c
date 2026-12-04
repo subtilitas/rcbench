@@ -98,7 +98,8 @@ static uint32_t       s_gen;
 static fw_version_t release(void)
 {
     return (fw_version_t){ RCBENCH_VERSION_MAJOR, RCBENCH_VERSION_MINOR,
-                           RCBENCH_VERSION_PATCH };
+                           RCBENCH_VERSION_PATCH,
+                           RCBENCH_VERSION_RC };
 }
 
 bool panel_prnfetch_busy(void)
@@ -523,9 +524,8 @@ static void job_service(void)
     s_view.written = (uint8_t)s_job.sum.written;
     s_view.kept = (uint8_t)s_job.sum.kept;
     s_view.failed = (uint8_t)s_job.sum.failed;
-    char rel[24], line[UI_ALERT_MAX];
-    snprintf(rel, sizeof(rel), "%u.%u.%u", (unsigned)RCBENCH_VERSION_MAJOR,
-             (unsigned)RCBENCH_VERSION_MINOR, (unsigned)RCBENCH_VERSION_PATCH);
+    char rel[FW_VERSION_TEXT_MAX], line[UI_ALERT_MAX];
+    snprintf(rel, sizeof(rel), "%s", RCBENCH_VERSION_STRING);
     snprintf(line, sizeof(line), TR(UPD_PRN_BAND_DONE), rel,
              (unsigned)s_job.sum.written, (unsigned)s_job.sum.kept,
              (unsigned)s_job.sum.failed);

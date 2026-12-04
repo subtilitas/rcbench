@@ -120,6 +120,21 @@ def test_select_keeps_the_newest_by_version_and_the_newest_stable():
     assert picked == ["v0.24.0", "v0.23.5"]
 
 
+def test_select_orders_an_rc_below_its_release_and_calls_it_testing():
+    """rc2 above rc1, the final above both; an rc is never the stable one."""
+    picked = [r["tagName"] for r in fm.select(
+        listing("v0.24.0-rc1", "v0.24.0", "v0.24.0-rc2", "v0.23.18"),
+        keep=6)]
+    assert picked == ["v0.24.0", "v0.24.0-rc2", "v0.24.0-rc1", "v0.23.18"]
+    assert fm.kind("v0.24.0-rc1") == "testing"
+    assert fm.kind("v0.24.0") == "stable"
+    # Without a stable release among the newest, the newest stable one is
+    # added; an rc of an even minor number does not count as one.
+    picked = [r["tagName"] for r in fm.select(
+        listing("v0.24.0-rc2", "v0.24.0-rc1", "v0.22.4"), keep=2)]
+    assert picked == ["v0.24.0-rc2", "v0.24.0-rc1", "v0.22.4"]
+
+
 def test_build_writes_manifest_images_and_index(tmp_path):
     """Each image with board, chip, size, SHA-256 and offset; the index."""
     rel = tmp_path / "rel"

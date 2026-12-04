@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "fw_version.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
@@ -112,11 +113,12 @@ static void enter(void)
 
 /* ---------------------------------------------------------------- drawing */
 
-/** @brief Writes a version as "major.minor.patch". */
+/** @brief Writes a version as "major.minor.patch", "-rcN" after it for a
+ *  release candidate. */
 static void fmt_version(char *out, size_t n, cu_version_t v)
 {
-    snprintf(out, n, "%u.%u.%u", (unsigned)v.major, (unsigned)v.minor,
-             (unsigned)v.patch);
+    (void)fw_version_format((fw_version_t){ v.major, v.minor, v.patch,
+                                            v.rc }, out, n);
 }
 
 /** @brief Gives the progress view's text for a step. */

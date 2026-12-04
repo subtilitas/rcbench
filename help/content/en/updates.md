@@ -96,7 +96,7 @@ The download also needs no board drawing being fetched or kept.
 
 ![A check under way](view:updates-checking)
 
-An odd minor number is a testing release, published on GitHub as a pre-release (0.21.x). An even minor number is a stable release (0.22.x).
+An odd minor number is a testing release, published on GitHub as a pre-release (0.21.x). An even minor number is a stable release (0.22.x). A release candidate, such as 0.24.0-rc1, is a testing release whatever its minor number: STABLE never offers one, TESTING offers it when it is the highest release.
 
 The panel joins the home network, sends an HTTPS (HTTP over Transport Layer Security) request and reads the release tag from the response, then switches the radio off. Joining, obtaining an address and making the request share a 30s deadline. The card shows the current step and seconds remaining.
 
@@ -128,7 +128,7 @@ On both settings a release is offered only when it is of the panel's release lin
 
 ![A check that found no answer](view:updates-failed)
 
-A valid tag is `v` followed by MAJOR.MINOR.PATCH. Each component contains only digits, from 0 to 65535, with at most 5 digits and no leading zero. Versions are compared by MAJOR, then MINOR, then PATCH.
+A valid tag is `v` followed by MAJOR.MINOR.PATCH, and optionally `-rc` and N from 1 to 255 without a leading zero. Each component contains only digits, from 0 to 65535, with at most 5 digits and no leading zero. Versions are compared by MAJOR, then MINOR, then PATCH; with those equal, a release candidate is older than its final release, and rc1 older than rc2.
 
 ## The release line
 

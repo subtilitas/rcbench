@@ -344,8 +344,8 @@ static void setup_init(void)
 {
     nst_vals_t v;
     node_set_vals(&v);
-    const uint8_t fw[3] = { RCBENCH_VERSION_MAJOR, RCBENCH_VERSION_MINOR,
-                            RCBENCH_VERSION_PATCH };
+    const uint8_t fw[4] = { RCBENCH_VERSION_MAJOR, RCBENCH_VERSION_MINOR,
+                            RCBENCH_VERSION_PATCH, RCBENCH_VERSION_RC };
     ns_init(&s_ns, &v, node_set_lang(), fw, (uint32_t)(node_us() / 1000u));
     nsv_init(&s_nsv);
 }

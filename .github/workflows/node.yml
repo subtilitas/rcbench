@@ -106,8 +106,9 @@ jobs:
 
       - name: Name the images for their version
         run: |
-          ver=$(sed -n 's/^#define RCBENCH_VERSION_\(MAJOR\|MINOR\|PATCH\) \([0-9]*\).*/\2/p' \
-                  shared/link/include/rcbench_version.h | paste -sd.)
+          # MAJOR.MINOR.PATCH, or MAJOR.MINOR.PATCH-rcN for a release
+          # candidate: the version text the images carry.
+          ver=$(python3 tools/c6_image.py version)
           test -n "$ver"
           mkdir -p node-dist
           for role in pwr bal display srv; do

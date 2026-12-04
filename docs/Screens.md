@@ -5632,7 +5632,7 @@ release asset `rcbench-panel-p4-vX.Y.Z.bin`. A file larger than the panel's
 slot, 8,126,464 bytes, is refused before a byte is sent. The panel checks
 the whole image before it asks anything: the ESP image header for the
 ESP32-P4 (chip ID 0x0012), the application's project name `rcbench-panel`, a version of the
-form MAJOR.MINOR.PATCH and the appended SHA-256 (secure hash algorithm, 256
+form MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-rcN and the appended SHA-256 (secure hash algorithm, 256
 bits). A second upload is refused while an image is waiting. CANCEL on the panel
 discards that image.
 A second file picker takes the image's release signature,
@@ -8343,7 +8343,9 @@ Current limitations:
 
 Releases are numbered by kind. An odd minor number is a testing release,
 published on GitHub as a pre-release (0.21.x). An even minor number is a
-stable release (0.22.x).
+stable release (0.22.x). A release candidate, `vMAJOR.MINOR.PATCH-rcN`
+(0.24.0-rc1), is a testing release whatever its minor number: `STABLE`
+never offers one, `TESTING` offers it when it is the highest release.
 
 The panel joins the home network, sends one HTTPS (HTTP over transport layer
 security) request and reads the newest release's tag from the answer.
@@ -8419,14 +8421,18 @@ the radio is off:
 
 The version text is read strictly: `v`, then MAJOR.MINOR.PATCH, digits only,
 each number from 0 to 65535 in at most 5 digits and without a leading zero
-(`v0.20.0`, not `v0.020.0`), and nothing after it. A release is newer when
-its MAJOR is higher, or MAJOR is equal and MINOR is higher, or both are
-equal and PATCH is higher.
+(`v0.20.0`, not `v0.020.0`), then optionally `-rc` and N from 1 to 255
+without a leading zero (`v0.24.0-rc1`, not `v0.24.0-rc01`, `v0.24.0-RC1` or
+`v0.24.0rc1`), and nothing after it. A release is newer when its MAJOR is
+higher, or MAJOR is equal and MINOR is higher, or both are equal and PATCH
+is higher. With MAJOR.MINOR.PATCH equal, the final release is newer than
+every release candidate of it, and rcN+1 is newer than rcN:
+0.24.0-rc1 < 0.24.0-rc2 < 0.24.0.
 
 | Second line | Meaning |
 | --- | --- |
 | `The response has no Location header.` | The redirect carries no `Location`. |
-| `The address is too long.` | A `Location` longer than 69 bytes: the tag address and 18 bytes. |
+| `The address is too long.` | A `Location` longer than 75 bytes: the tag address and 24 bytes. |
 | `A byte is outside printable ASCII.` | A space, a control character or a byte above 126. |
 | `The address is in an unexpected location.` | Not `https://github.com/subtilitas/rcbench/releases/tag/...`. |
 | `The version text has an invalid format.` | The tag fails the rule above. |
@@ -8457,7 +8463,7 @@ why. A 6th release and anything after the 5th is not read.
 | `Received less data than expected.` | The answer ended before its `Content-Length`. |
 | `Received more data than expected.` | A read returned more bytes than asked for. |
 | `The response has no tag_name.` | A release has no `tag_name`, there is no release but drafts, or the answer ended before its array or its 5th release did. |
-| `The tag_name is too long.` | A `tag_name` over 18 bytes. |
+| `The tag_name is too long.` | A `tag_name` over 24 bytes. |
 | `The response is not in the expected JSON format.` | Not an array of objects; a `tag_name` that is not a plain string (an escape, a control character, a number); a `draft` other than `true` or `false`; either key twice in a release; a control character in another string; a bracket closed by the other kind; nesting deeper than 32 levels. |
 | `The releases do not end within 1310720 bytes.` | The scan's own bound of 1,310,720 bytes: a chunked answer whose array or 5th release does not end within it. An answer within its `Content-Length` bound does not pass it. |
 | `The version text has an invalid format.` | A tag fails the rule above. |
@@ -8595,8 +8601,8 @@ any other.
 The panel image carries the IOmcu images only. The C6 radio's, the Dial's,
 the power node's, the balance node's and the display node's application
 images are files of
-the release the panel runs, tag `vMAJOR.MINOR.PATCH` of the panel's own
-version, which the web flasher and the release page offer as well:
+the release the panel runs, tag `vMAJOR.MINOR.PATCH` or
+`vMAJOR.MINOR.PATCH-rcN` of the panel's own version, which the web flasher and the release page offer as well:
 
 | Step | File | Most bytes |
 | --- | --- | ---: |

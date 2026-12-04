@@ -33,7 +33,7 @@ FILE_MAX = 8192
 HEAD = "rcbench printers, bundle {fmt}, release {ver}"
 ID_RE = re.compile(r"[a-z0-9-]{1,23}")
 VER_RE = re.compile(r"v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})"
-                    r"\.(0|[1-9][0-9]{0,4})")
+                    r"\.(0|[1-9][0-9]{0,4})(?:-rc([1-9][0-9]{0,2}))?")
 FILE_RE = re.compile(r"file ([a-z0-9-]{1,23}) ([1-9][0-9]{0,4}) "
                      r"([1-9][0-9]{0,4}) ([0-9a-f]{64})")
 
@@ -85,8 +85,10 @@ def build(files: list[pathlib.Path], version: str, parse) -> bytes:
             that does not end in a line end, an id twice, over 16 files, or
             a bundle over 65,536 bytes.
     """
-    if not VER_RE.fullmatch(version):
-        raise ValueError(f"tag {version!r} is not vMAJOR.MINOR.PATCH")
+    m = VER_RE.fullmatch(version)
+    if (m is None or any(int(p) > 65535 for p in m.groups()[:3])
+            or (m.group(4) is not None and int(m.group(4)) > 255)):
+        raise ValueError(f"tag {version!r} is not vMAJOR.MINOR.PATCH[-rcN]")
     if not files or len(files) > FILES_MAX:
         raise ValueError(f"{len(files)} files: 1 to {FILES_MAX} fit")
     items = []

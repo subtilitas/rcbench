@@ -604,6 +604,7 @@ TRACKED = [
     "protocols/passthru/pass_decode.c",
     "protocols/passthru/pass_ring.c",
     "shared/fwupdate/fw_sha256.c",
+    "shared/fwupdate/fw_version.c",
     "shared/fwupdate/fw_image.c",
     "shared/fwupdate/fw_upload.c",
     "shared/fwupdate/fw_release.c",

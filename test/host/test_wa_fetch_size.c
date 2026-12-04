@@ -103,7 +103,7 @@ static wa_fetch_res_t check(const char *body, uint32_t n, bool chunked)
     r.now = f_now;
     r.stopped = f_stopped;
     r.budget_ms = WA_FETCH_CHECK_MS;
-    r.running = (fw_version_t){ 0u, 23u, 0u };
+    r.running = (fw_version_t){ 0u, 23u, 0u, 0u };
     r.running_ok = true;
     r.channel = WA_CH_TESTING;
     r.url = g_url;
