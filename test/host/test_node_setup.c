@@ -29,7 +29,7 @@ static void start(ns_t *s, uint8_t lang)
     nst_vals_t v;
     memset(&v, 0, sizeof v);
     v.shunt = RCNODE_SHUNT_DEF_UOHM;
-    const uint8_t fw[3] = { 0u, 23u, 17u };
+    const uint8_t fw[4] = { 0u, 23u, 17u, 0u };
     ns_init(s, &v, lang, fw, 1000u);
 }
 
@@ -492,7 +492,7 @@ TEST_CASE(every_text_fits_its_box_in_both_languages)
         CHECK(fits(both, &gfx_font_10x20, 320 - 16));
         /* The splash's lines, the band's titles, the messages. */
         CHECK(fits(ns_text(s.lang, NS_TX_ROLE), &gfx_font_10x20, 320));
-        CHECK(fits("FIRMWARE 255.255.255", &gfx_font_10x20, 320));
+        CHECK(fits("FIRMWARE 255.255.255-rc255", &gfx_font_10x20, 320));
         (void)snprintf(both, sizeof both, "%s  %s", ns_text(s.lang, NS_TX_ADDR),
                        ns_text(s.lang, NS_TX_LEGEND));
         CHECK(fits(both, &gfx_font_10x20, 320 - 16));

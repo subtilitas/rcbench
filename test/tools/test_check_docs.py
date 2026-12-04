@@ -577,3 +577,26 @@ def test_an_english_label_quoted_in_the_german_help_fails(tree, monkeypatch):
     assert problems == [
         "help/content/de/supply.md:1: quotes `SUPPLY ON`, which the screen "
         "shows as `SPANNUNG EIN`"]
+
+
+HEAD = ("#define RCBENCH_VERSION_MAJOR 0\n#define RCBENCH_VERSION_MINOR 24\n"
+        "#define RCBENCH_VERSION_PATCH 0\n")
+
+
+def test_the_header_version_carries_the_rc():
+    """RCBENCH_VERSION_RC N > 0 adds -rcN; 0 adds nothing; none is named."""
+    assert cd.header_version(HEAD + "#define RCBENCH_VERSION_RC 0\n") == (
+        "0.24.0", "")
+    assert cd.header_version(HEAD + "#define RCBENCH_VERSION_RC 1\n") == (
+        "0.24.0-rc1", "")
+    assert cd.header_version(HEAD) == (None, "RCBENCH_VERSION_RC")
+
+
+def test_the_changelog_heading_may_name_an_rc():
+    """The first "## X.Y.Z[-rcN] - " heading is the newest release."""
+    log = "# Changelog\n\n## Unreleased\n\n## 0.24.0-rc1 - 2026-12-05\n" \
+          "\n## 0.23.18 - 2026-11-27\n"
+    assert cd.changelog_version(log) == "0.24.0-rc1"
+    assert cd.changelog_version("## 0.23.18 - 2026-11-27\n") == "0.23.18"
+    assert cd.changelog_version("## 0.24.0-rc0 - x\n") is None
+    assert cd.changelog_version("## Unreleased\n") is None

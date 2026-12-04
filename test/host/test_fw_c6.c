@@ -27,10 +27,10 @@
 
 static uint8_t *g_img;
 
-static const fw_version_t k_carried = { 2u, 13u, 0u };
-static const fw_version_t k_old = { 0u, 0u, 0u };
-static const fw_version_t k_26 = { 2u, 6u, 0u };
-static const fw_version_t k_25 = { 2u, 5u, 9u };
+static const fw_version_t k_carried = { 2u, 13u, 0u, 0u };
+static const fw_version_t k_old = { 0u, 0u, 0u, 0u };
+static const fw_version_t k_26 = { 2u, 6u, 0u, 0u };
+static const fw_version_t k_25 = { 2u, 5u, 9u, 0u };
 
 static fw_fix_t c6_fix(void)
 {

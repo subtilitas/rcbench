@@ -30,23 +30,23 @@
 
 static const ui_screen_t *scr(void) { return coproc_update_screen(); }
 
-static const cu_version_t k_old = { 0, 17, 0 };
-static const cu_version_t k_new = { 0, 18, 0 };
+static const cu_version_t k_old = { 0, 17, 0, 0u };
+static const cu_version_t k_new = { 0, 18, 0, 0u };
 
 TEST_CASE(older_compares_major_then_minor_then_patch)
 {
-    CHECK(coproc_update_older((cu_version_t){ 0, 18, 0 },
-                              (cu_version_t){ 0, 17, 9 }));
-    CHECK(coproc_update_older((cu_version_t){ 1, 0, 0 },
-                              (cu_version_t){ 0, 99, 99 }));
-    CHECK(coproc_update_older((cu_version_t){ 0, 18, 2 },
-                              (cu_version_t){ 0, 18, 1 }));
-    CHECK(!coproc_update_older((cu_version_t){ 0, 18, 0 },
-                               (cu_version_t){ 0, 18, 0 }));
-    CHECK(!coproc_update_older((cu_version_t){ 0, 17, 9 },
-                               (cu_version_t){ 0, 18, 0 }));
-    CHECK(!coproc_update_older((cu_version_t){ 0, 99, 99 },
-                               (cu_version_t){ 1, 0, 0 }));
+    CHECK(coproc_update_older((cu_version_t){ 0, 18, 0, 0u },
+                              (cu_version_t){ 0, 17, 9, 0u }));
+    CHECK(coproc_update_older((cu_version_t){ 1, 0, 0, 0u },
+                              (cu_version_t){ 0, 99, 99, 0u }));
+    CHECK(coproc_update_older((cu_version_t){ 0, 18, 2, 0u },
+                              (cu_version_t){ 0, 18, 1, 0u }));
+    CHECK(!coproc_update_older((cu_version_t){ 0, 18, 0, 0u },
+                               (cu_version_t){ 0, 18, 0, 0u }));
+    CHECK(!coproc_update_older((cu_version_t){ 0, 17, 9, 0u },
+                               (cu_version_t){ 0, 18, 0, 0u }));
+    CHECK(!coproc_update_older((cu_version_t){ 0, 99, 99, 0u },
+                               (cu_version_t){ 1, 0, 0, 0u }));
 }
 
 /* The progress takes no touch, has no home tag and no band: the IOmcu
@@ -77,9 +77,9 @@ TEST_CASE(every_view_renders_inside_its_canvas)
                                           { 1497, 2994 }, { 2994, 2994 },
                                           { 3000, 2994 } };
     static const cu_version_t pairs[][2] = {
-        { { 0, 17, 0 }, { 0, 18, 0 } },
-        { { 0, 18, 0 }, { 0, 17, 0 } },
-        { { 65535, 65535, 65535 }, { 65535, 65535, 65535 } },
+        { { 0, 17, 0, 0 }, { 0, 18, 0, 0 } },
+        { { 0, 18, 0, 0 }, { 0, 17, 0, 0 } },
+        { { 65535, 65535, 65535, 0 }, { 65535, 65535, 65535, 255 } },
     };
     ui_theme_set(UI_THEME_DARK);
     for (int lang = 0; lang < 2; ++lang) {

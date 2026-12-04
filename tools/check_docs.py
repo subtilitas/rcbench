@@ -893,49 +893,79 @@ def render_ui_views() -> int:
 VERSION_H = REPO / "shared" / "link" / "include" / "rcbench_version.h"
 
 
-def check_version(problems: list[str]) -> None:
-    """The version on the wire is the version in the changelog.
+def header_version(text: str) -> tuple[str | None, str]:
+    """The version rcbench_version.h defines, as text.
 
-    The IOmcu publishes these three numbers on its identity page, so a
-    release cut without moving them ships a board that misreports what it is
-    running -- and nobody notices until one is asked in the field.
+    Args:
+        text: the header.
+
+    Returns:
+        (MAJOR.MINOR.PATCH, or MAJOR.MINOR.PATCH-rcN when RCBENCH_VERSION_RC
+        is N > 0; the define that is missing, or "" when none is).
     """
-    text = read(VERSION_H)
     got = {}
-    for part in ("MAJOR", "MINOR", "PATCH"):
+    for part in ("MAJOR", "MINOR", "PATCH", "RC"):
         m = re.search(rf"^#define RCBENCH_VERSION_{part}\s+(\d+)$", text,
                       re.MULTILINE)
         if m is None:
-            problems.append(f"rcbench_version.h has no RCBENCH_VERSION_{part}")
-            return
+            return None, f"RCBENCH_VERSION_{part}"
         got[part] = int(m.group(1))
+    base = "%d.%d.%d" % (got["MAJOR"], got["MINOR"], got["PATCH"])
+    return (base + (f"-rc{got['RC']}" if got["RC"] else "")), ""
 
-    m = re.search(r"^## (\d+)\.(\d+)\.(\d+) - ", read(REPO / "CHANGELOG.md"),
+
+def changelog_version(text: str) -> str | None:
+    """The newest released version heading of CHANGELOG.md.
+
+    Args:
+        text: the changelog.
+
+    Returns:
+        "MAJOR.MINOR.PATCH" or "MAJOR.MINOR.PATCH-rcN" of the first
+        "## X.Y.Z - " or "## X.Y.Z-rcN - " heading; None without one.
+    """
+    m = re.search(r"^## (\d+\.\d+\.\d+(?:-rc[1-9]\d{0,2})?) - ", text,
                   re.MULTILINE)
-    if m is None:
+    return None if m is None else m.group(1)
+
+
+def check_version(problems: list[str]) -> None:
+    """The version on the wire is the version in the changelog.
+
+    The IOmcu publishes MAJOR.MINOR.PATCH on its identity page, and every
+    image carries the version text, a release candidate's -rcN included, so
+    a release cut without moving them ships a board that misreports what it
+    is running -- and nobody notices until one is asked in the field.
+    """
+    text = read(VERSION_H)
+    have, missing = header_version(text)
+    if have is None:
+        problems.append(f"rcbench_version.h has no {missing}")
+        return
+
+    want = changelog_version(read(REPO / "CHANGELOG.md"))
+    if want is None:
         problems.append("CHANGELOG.md has no released version heading")
         return
-    want = tuple(int(g) for g in m.groups())
-    have = (got["MAJOR"], got["MINOR"], got["PATCH"])
     if have != want:
         problems.append(
-            "rcbench_version.h says %d.%d.%d; the newest CHANGELOG entry is "
-            "%d.%d.%d" % (*have, *want))
+            "rcbench_version.h says %s; the newest CHANGELOG entry is %s"
+            % (have, want))
 
-    # RCBENCH_VERSION_STRING composes its value from the three defines, so a
+    # RCBENCH_VERSION_STRING composes its value from the defines, so a
     # wrong number in the comment above it changes nothing and compiles.  It
     # is the one place in that file a reader looks for the version, and it
     # was hand-bumped at every release until one was missed.
-    m = re.search(r'^/\*\* (?:@brief )?"(\d+\.\d+\.\d+)", for anything '
-                  r'that prints it',
+    m = re.search(r'^/\*\* (?:@brief )?"(\d+\.\d+\.\d+(?:-rc\d+)?)", for '
+                  r'anything that prints it',
                   text, re.MULTILINE)
     if m is None:
         problems.append(
             "rcbench_version.h has no documented RCBENCH_VERSION_STRING")
-    elif m.group(1) != "%d.%d.%d" % have:
+    elif m.group(1) != have:
         problems.append(
             "rcbench_version.h documents RCBENCH_VERSION_STRING as %s; the "
-            "defines make it %d.%d.%d" % (m.group(1), *have))
+            "defines make it %s" % (m.group(1), have))
 
     # The servo test's sample report prints RCBENCH_VERSION_STRING on its
     # Firmware line, so the sample shows what this release writes.
@@ -948,10 +978,10 @@ def check_version(problems: list[str]) -> None:
                 continue
             if page.name == "Servo.md":
                 samples += 1
-            if m.group(1) != "%d.%d.%d" % have:
+            if m.group(1) != have:
                 problems.append(
                     "%s:%d: the sample report says rcbench %s; this release "
-                    "writes %d.%d.%d" % (page.name, n, m.group(1), *have))
+                    "writes %s" % (page.name, n, m.group(1), have))
     if samples == 0:
         problems.append(
             "Servo.md has no sample report Firmware line to hold to the "

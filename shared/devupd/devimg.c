@@ -94,9 +94,9 @@ bool devimg_name(devimg_id_t id, fw_version_t v, char *out, size_t n)
     if ((unsigned)id >= DEVIMG_COUNT || out == NULL || n == 0u) {
         return false;
     }
-    const int k = snprintf(out, n, "%s%u.%u.%u.bin", k_fact[id].stem,
-                           (unsigned)v.major, (unsigned)v.minor,
-                           (unsigned)v.patch);
+    char t[FW_VERSION_TEXT_MAX];
+    (void)fw_version_format(v, t, sizeof(t));
+    const int k = snprintf(out, n, "%s%s.bin", k_fact[id].stem, t);
     return k > 0 && (size_t)k < n;
 }
 

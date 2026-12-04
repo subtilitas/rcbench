@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "fw_version.h"
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "ui_theme.h"
@@ -89,9 +90,8 @@ const char *upd_prn_reason(void)
 
 bool upd_prn_line(char *out, size_t n)
 {
-    char rel[24];
-    snprintf(rel, sizeof(rel), "%u.%u.%u", (unsigned)s.v.rel.major,
-             (unsigned)s.v.rel.minor, (unsigned)s.v.rel.patch);
+    char rel[FW_VERSION_TEXT_MAX];
+    (void)fw_version_format(s.v.rel, rel, sizeof(rel));
     switch (s.v.phase) {
     case UPD_PRN_DONE:
         snprintf(out, n, TR(UPD_PRN_DONE), rel, (unsigned)s.v.written,

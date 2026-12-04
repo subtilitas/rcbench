@@ -123,7 +123,7 @@ wa_got_t wa_fetch_start(wa_fetch_t *f, wa_job_t job, fw_version_t want,
     f->job = job;
     f->channel = (ch == WA_CH_TESTING) ? WA_CH_TESTING : WA_CH_STABLE;
     f->start_ms = now_ms;
-    f->found = (job != WA_JOB_CHECK) ? want : (fw_version_t){ 0, 0, 0 };
+    f->found = (job != WA_JOB_CHECK) ? want : (fw_version_t){ 0, 0, 0, 0u };
     if (!have_net) {
         f->phase = WA_PH_ENDED;
         f->got = WA_GOT_NO_NET;
@@ -667,8 +667,9 @@ void wa_run_check(const wa_run_t *r, wa_fetch_res_t *out)
     }
     /* GitHub's latest release is past the panel's line and newer than the
      * running build: one request of the release list for the line's
-     * newest, offered when it is newer.  A list that fails or holds none
-     * leaves the latest release's result. */
+     * newest, offered when it is newer and no release candidate: STABLE
+     * never offers one.  A list that fails or holds none leaves the latest
+     * release's result. */
     if (r->running_ok && !fw_release_in_line(v)
         && fw_version_cmp(v, r->running) > 0) {
         const uint32_t now_left = run_left(r);
@@ -678,7 +679,8 @@ void wa_run_check(const wa_run_t *r, wa_fetch_res_t *out)
         bool have_line = false;
         if (now_left > 0u
             && api_scan(r, now_left, &scan_out, &top, &have_line, &line)
-            && have_line && fw_release_offered(line, r->running, true)) {
+            && have_line && line.rc == 0u
+            && fw_release_offered(line, r->running, true)) {
             v = line;
         }
     }

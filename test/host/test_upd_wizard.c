@@ -497,7 +497,7 @@ TEST_CASE(an_older_carried_iomcu_image_is_open_with_the_warning)
     fx_t f;
     all_current(&f);
     f.cu.sec = CU_SEC_READY;
-    f.cu.running = (cu_version_t){ 0u, 23u, 16u };
+    f.cu.running = (cu_version_t){ 0u, 23u, 16u, 0u };
     upd_wiz_t w = eval(&f);
     CHECK_EQ(w.current, UPD_WIZ_IOMCU);
     CHECK_STEP(w, UPD_WIZ_IOMCU, UPD_WIZ_OPEN, UPD_WIZ_TAG_NEXT);
@@ -510,7 +510,7 @@ TEST_CASE(an_older_carried_iomcu_image_is_open_with_the_warning)
     f.cu.running = K_CU_OLD;
     w = eval(&f);
     CHECK(!w.step[UPD_WIZ_IOMCU].older);
-    f.cu.running = (cu_version_t){ 1u, 0u, 0u };
+    f.cu.running = (cu_version_t){ 1u, 0u, 0u, 0u };
     f.cu.known = false;
     w = eval(&f);
     CHECK(!w.step[UPD_WIZ_IOMCU].older);
@@ -521,7 +521,7 @@ TEST_CASE(an_older_carried_iomcu_image_is_open_with_the_warning)
     f.c6.row = FW_C6_ROW_READY;
     f.c6.running = K_C6_NEW;
     f.d[UPD_DEV_PNODE] = dev_of(DEVUPD_ROW_READY, true, true,
-                                (fw_version_t){ 0u, 24u, 0u });
+                                (fw_version_t){ 0u, 24u, 0u, 0u });
     w = eval(&f);
     CHECK_STEP(w, UPD_WIZ_C6, UPD_WIZ_OPEN, UPD_WIZ_TAG_NEXT);
     CHECK(w.step[UPD_WIZ_C6].older);
@@ -530,9 +530,9 @@ TEST_CASE(an_older_carried_iomcu_image_is_open_with_the_warning)
 
     /* Older by the patch and by the major number; newer by the patch. */
     f.d[UPD_DEV_DIAL] = dev_of(DEVUPD_ROW_READY, true, true,
-                               (fw_version_t){ 0u, 23u, 16u });
+                               (fw_version_t){ 0u, 23u, 16u, 0u });
     f.d[UPD_DEV_BAL] = dev_of(DEVUPD_ROW_READY, true, true,
-                              (fw_version_t){ 1u, 0u, 0u });
+                              (fw_version_t){ 1u, 0u, 0u, 0u });
     f.d[UPD_DEV_PNODE] = dev_of(DEVUPD_ROW_READY, true, true, K_OLD);
     w = eval(&f);
     CHECK(w.step[UPD_WIZ_DIAL].older);
@@ -911,8 +911,8 @@ TEST_CASE(null_and_zeroed_inputs_give_six_absent_steps)
 
     /* The largest version texts fit. */
     all_current(&f);
-    f.cu.running = (cu_version_t){ 65535u, 65535u, 65535u };
-    f.c6.running = (fw_version_t){ 65535u, 65535u, 65535u };
+    f.cu.running = (cu_version_t){ 65535u, 65535u, 65535u, 0u };
+    f.c6.running = (fw_version_t){ 65535u, 65535u, 65535u, 0u };
     memset(f.p.running, '9', sizeof(f.p.running) - 1u);
     f.p.running[sizeof(f.p.running) - 1u] = '\0';
     w = eval(&f);
@@ -921,9 +921,29 @@ TEST_CASE(null_and_zeroed_inputs_give_six_absent_steps)
     CHECK_EQ(strlen(w.step[UPD_WIZ_PANEL].ver), WIFI_VER_MAX);
 }
 
+TEST_CASE(a_release_candidate_shows_its_rc_and_a_device_reads_current)
+{
+    fx_t f;
+    all_current(&f);
+    f.cu.carried = (cu_version_t){ 0u, 23u, 15u, 1u };
+    f.d[UPD_DEV_DIAL].carried = (fw_version_t){ 0u, 23u, 15u, 1u };
+    upd_wiz_t w = eval(&f);
+    CHECK_STR_EQ(w.step[UPD_WIZ_IOMCU].next, "0.23.15-rc1");
+    CHECK_STR_EQ(w.step[UPD_WIZ_DIAL].next, "0.23.15-rc1");
+    /* The Dial reports 0.23.15 and no rc: CURRENT, never older. */
+    CHECK_STR_EQ(w.step[UPD_WIZ_DIAL].ver, "0.23.15");
+    CHECK_STEP(w, UPD_WIZ_DIAL, UPD_WIZ_DONE, UPD_WIZ_TAG_CURRENT);
+    CHECK(!w.step[UPD_WIZ_DIAL].older);
+    /* The widest rc text fits the step's text. */
+    f.cu.carried = (cu_version_t){ 65535u, 65535u, 65535u, 255u };
+    w = eval(&f);
+    CHECK_STR_EQ(w.step[UPD_WIZ_IOMCU].next, "65535.65535.65535-rc255");
+}
+
 int main(void)
 {
     RUN(nothing_checked_and_all_current_has_no_current_step);
+    RUN(a_release_candidate_shows_its_rc_and_a_device_reads_current);
     RUN(a_newer_release_makes_the_panel_current_and_every_linked_step_later);
     RUN(a_newer_release_found_at_step_4_moves_back_to_step_1);
     RUN(the_current_step_is_the_lowest_that_blocks);

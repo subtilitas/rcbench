@@ -67,7 +67,8 @@ bool fw_release_parse_version(const char *s, size_t n, fw_version_t *out)
     uint32_t part[3] = { 0u, 0u, 0u };
     unsigned which = 0u, digits = 0u;
     bool lead_zero = false;
-    for (size_t i = 0; i < n; ++i) {
+    size_t i = 0u;
+    for (; i < n && s[i] != '-'; ++i) {
         const char ch = s[i];
         if (ch >= '0' && ch <= '9') {
             if (lead_zero || digits == 5u) {
@@ -87,13 +88,16 @@ bool fw_release_parse_version(const char *s, size_t n, fw_version_t *out)
             return false;
         }
     }
-    if (which != 2u || digits == 0u) {
+    uint16_t rc = 0u;
+    if (which != 2u || digits == 0u
+        || !fw_version_parse_rc(s + i, n - i, &rc)) {
         return false;
     }
     if (out != NULL) {
         out->major = (uint16_t)part[0];
         out->minor = (uint16_t)part[1];
         out->patch = (uint16_t)part[2];
+        out->rc = rc;
     }
     return true;
 }
@@ -368,7 +372,9 @@ static void scan_finish(fw_rel_scan_t *s)
         s->found = s->best;
         scan_end(s, FW_REL_OK);
     } else {
-        scan_end(s, FW_REL_TAG_NONE);
+        /* No readable no-draft release: VERSION when one with a tag of
+         * another form was passed over. */
+        scan_end(s, s->seen_bad ? FW_REL_VERSION : FW_REL_TAG_NONE);
     }
 }
 
@@ -382,6 +388,7 @@ static void scan_begin_release(fw_rel_scan_t *s)
     s->have_tag = false;
     s->have_draft = false;
     s->draft = false;
+    s->tag_bad = false;
     s->st = SC_KEY0;
 }
 
@@ -389,7 +396,8 @@ static void scan_begin_release(fw_rel_scan_t *s)
  * @brief A release's '}': each needs its tag; a draft's is passed over.
  *
  * A no-draft release raises the highest so far and, when it is of the
- * panel's release line, the line's highest so far.
+ * panel's release line, the line's highest so far.  One whose tag this
+ * build does not read is passed over and counts as read.
  *
  * @param s the scan
  */
@@ -400,12 +408,14 @@ static void scan_end_release(fw_rel_scan_t *s)
         scan_end(s, FW_REL_TAG_NONE);
         return;
     }
-    if (!s->draft
+    if (s->tag_bad) {
+        s->seen_bad = s->seen_bad || !s->draft;
+    } else if (!s->draft
         && (!s->have_best || fw_version_cmp(s->cur, s->best) > 0)) {
         s->best = s->cur;
         s->have_best = true;
     }
-    if (!s->draft && fw_release_in_line(s->cur)
+    if (!s->draft && !s->tag_bad && fw_release_in_line(s->cur)
         && (!s->have_line || fw_version_cmp(s->cur, s->line) > 0)) {
         s->line = s->cur;
         s->have_line = true;
@@ -436,13 +446,13 @@ static void scan_key(fw_rel_scan_t *s)
     s->st = SC_COLON;
 }
 
-/** @brief Tag_name's value whole: "v" and a version. */
+/** @brief Tag_name's value whole: "v" and a version, else a tag of a form
+ *  this build does not read, whose release is passed over. */
 static void scan_tag(fw_rel_scan_t *s)
 {
-    if (s->tn < 2u || s->tag[0] != 'v'
+    if (s->tag_bad || s->tn < 2u || s->tag[0] != 'v'
         || !fw_release_parse_version(s->tag + 1, s->tn - 1u, &s->cur)) {
-        scan_end(s, FW_REL_VERSION);
-        return;
+        s->tag_bad = true;
     }
     s->have_tag = true;
     s->st = SC_AFTER;
@@ -551,7 +561,7 @@ static void scan_object(fw_rel_scan_t *s, uint8_t ch)
         } else if (ch < 0x20u || ch == '\\') {
             scan_end(s, FW_REL_TAG_FORM);
         } else if (s->tn >= FW_REL_TAG_MAX) {
-            scan_end(s, FW_REL_TAG_LONG);
+            s->tag_bad = true;           /* longer than any tag read */
         } else {
             s->tag[s->tn++] = (char)ch;
         }
@@ -765,20 +775,21 @@ bool fw_release_offered(fw_version_t found, fw_version_t running,
 
 void fw_release_version_text(fw_version_t v, char out[FW_REL_VER_TEXT])
 {
-    snprintf(out, FW_REL_VER_TEXT, "%u.%u.%u", (unsigned)v.major,
-             (unsigned)v.minor, (unsigned)v.patch);
+    (void)fw_version_format(v, out, FW_REL_VER_TEXT);
 }
 
 void fw_release_image_name(fw_version_t v, char out[FW_REL_NAME_MAX])
 {
-    snprintf(out, FW_REL_NAME_MAX, "rcbench-panel-p4-v%u.%u.%u.bin",
-             (unsigned)v.major, (unsigned)v.minor, (unsigned)v.patch);
+    char t[FW_REL_VER_TEXT];
+    (void)fw_version_format(v, t, sizeof(t));
+    snprintf(out, FW_REL_NAME_MAX, "rcbench-panel-p4-v%s.bin", t);
 }
 
 void fw_release_sig_name(fw_version_t v, char out[FW_REL_SIG_NAME_MAX])
 {
-    snprintf(out, FW_REL_SIG_NAME_MAX, "rcbench-panel-p4-v%u.%u.%u.bin.sig",
-             (unsigned)v.major, (unsigned)v.minor, (unsigned)v.patch);
+    char t[FW_REL_VER_TEXT];
+    (void)fw_version_format(v, t, sizeof(t));
+    snprintf(out, FW_REL_SIG_NAME_MAX, "rcbench-panel-p4-v%s.bin.sig", t);
 }
 
 bool fw_release_url(fw_version_t v, const char *file, char *out, size_t cap)
@@ -786,8 +797,8 @@ bool fw_release_url(fw_version_t v, const char *file, char *out, size_t cap)
     if (file == NULL || out == NULL || cap == 0u) {
         return false;
     }
-    const int k = snprintf(out, cap, FW_REL_DL_PREFIX "v%u.%u.%u/%s",
-                           (unsigned)v.major, (unsigned)v.minor,
-                           (unsigned)v.patch, file);
+    char t[FW_REL_VER_TEXT];
+    (void)fw_version_format(v, t, sizeof(t));
+    const int k = snprintf(out, cap, FW_REL_DL_PREFIX "v%s/%s", t, file);
     return k > 0 && (size_t)k < cap;
 }

@@ -31,11 +31,11 @@ set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../protocols/rcnode"
                          "${CMAKE_CURRENT_LIST_DIR}/../../protocols/bleota"
                          "${CMAKE_CURRENT_LIST_DIR}/../devota")
 
-# The application's version, as the panel's: MAJOR.MINOR.PATCH from the one
-# header every build reads.
+# The application's version, as the panel's: MAJOR.MINOR.PATCH[-rcN] from
+# the one header every build reads.
 file(READ "${CMAKE_CURRENT_LIST_DIR}/../../shared/link/include/rcbench_version.h"
      _rcbench_version_h)
-foreach(part MAJOR MINOR PATCH)
+foreach(part MAJOR MINOR PATCH RC)
     string(REGEX MATCH "#define RCBENCH_VERSION_${part} ([0-9]+)" _m
            "${_rcbench_version_h}")
     if(NOT _m)
@@ -44,6 +44,11 @@ foreach(part MAJOR MINOR PATCH)
     set(_rcbench_${part} "${CMAKE_MATCH_1}")
 endforeach()
 set(PROJECT_VER "${_rcbench_MAJOR}.${_rcbench_MINOR}.${_rcbench_PATCH}")
+# A release candidate's -rcN, RCBENCH_VERSION_RC 1 to 255; 0 is the final
+# release and adds nothing.
+if(NOT _rcbench_RC EQUAL 0)
+    string(APPEND PROJECT_VER "-rc${_rcbench_RC}")
+endif()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
              "${CMAKE_CURRENT_LIST_DIR}/../../shared/link/include/rcbench_version.h")
 

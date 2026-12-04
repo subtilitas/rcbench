@@ -19,6 +19,25 @@ test('odd minor numbers are testing releases, even minor numbers stable ones', (
   assert.equal(kindOf('v0.23.01'), null);
 });
 
+test('a release candidate is a testing release and sorts below its final release', () => {
+  assert.equal(kindOf('v0.24.0-rc1'), 'testing');
+  assert.equal(kindOf('v0.23.19-rc255'), 'testing');
+  for (const t of ['v0.24.0-rc0', 'v0.24.0-rc256', 'v0.24.0-rc01', 'v0.24.0-RC1', 'v0.24.0rc1', 'v0.24.0-rc1x']) {
+    assert.equal(kindOf(t), null, t);
+  }
+  const r = readIndex({ format: 1, releases: [
+    { tag: 'v0.24.0-rc1', kind: 'testing', published: '2026-12-04T00:00:00Z' },
+    { tag: 'v0.24.0', kind: 'stable', published: '2026-12-10T00:00:00Z' },
+    { tag: 'v0.24.0-rc10', kind: 'testing', published: '2026-12-08T00:00:00Z' },
+    { tag: 'v0.24.0-rc2', kind: 'testing', published: '2026-12-06T00:00:00Z' },
+    { tag: 'v0.23.18', kind: 'testing', published: '2026-11-27T00:00:00Z' },
+  ] });
+  assert.deepEqual(r.map((x) => x.tag), ['v0.24.0', 'v0.24.0-rc10', 'v0.24.0-rc2', 'v0.24.0-rc1', 'v0.23.18']);
+  assert.equal(defaultRelease(r)?.tag, 'v0.24.0');
+  assert.equal(defaultRelease(r.slice(1))?.tag, 'v0.24.0-rc10');
+  bad(() => readIndex({ format: 1, releases: [{ tag: 'v0.24.0-rc1', kind: 'stable', published: '2026-01-01' }] }), /kind/);
+});
+
 test('the index lists the releases newest first, whatever order the file has', () => {
   const r = readIndex({ format: 1, releases: [
     { tag: 'v0.22.9', kind: 'stable', published: '2026-10-01T00:00:00Z' },

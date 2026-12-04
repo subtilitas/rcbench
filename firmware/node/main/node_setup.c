@@ -109,7 +109,7 @@ const char *ns_text(uint8_t lang, int t)
 }
 
 void ns_init(ns_t *s, const nst_vals_t *vals, uint8_t lang,
-             const uint8_t fw[3], uint32_t now_ms)
+             const uint8_t fw[4], uint32_t now_ms)
 {
     memset(s, 0, sizeof *s);
     s->mode = NS_SPLASH;

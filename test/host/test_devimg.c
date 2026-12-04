@@ -29,8 +29,8 @@
 
 static uint8_t *g_img;
 
-static const fw_version_t k_hosted = { 2u, 13u, 0u };
-static const fw_version_t k_panel = { 0u, 23u, 16u };
+static const fw_version_t k_hosted = { 2u, 13u, 0u, 0u };
+static const fw_version_t k_panel = { 0u, 23u, 16u, 0u };
 
 /* An application for @p chip and @p project at @p version; with @p kind
  * not 0 also the role a Dial or a node reads in its head, the checksum and
@@ -86,7 +86,7 @@ TEST_CASE(each_image_has_the_release_asset_name)
 
 TEST_CASE(the_widest_name_and_path_fit_their_bounds_and_one_byte_less_fails)
 {
-    const fw_version_t wide = { 65535u, 65535u, 65535u };
+    const fw_version_t wide = { 65535u, 65535u, 65535u, 0u };
     char n[DEVIMG_NAME_MAX];
     CHECK(devimg_name(DEVIMG_PNODE, wide, n, sizeof(n)));
     CHECK_EQ(strlen(n), 38u);

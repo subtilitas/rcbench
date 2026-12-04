@@ -223,9 +223,9 @@ static bool refuse(prnb_res_t *res, prnb_t *out, prnb_err_t e, uint32_t line,
 
 bool prnb_asset_name(fw_version_t v, char *out, size_t n)
 {
-    const int k = snprintf(out, n, "rcbench-printers-v%u.%u.%u.txt",
-                           (unsigned)v.major, (unsigned)v.minor,
-                           (unsigned)v.patch);
+    char t[FW_VERSION_TEXT_MAX];
+    (void)fw_version_format(v, t, sizeof(t));
+    const int k = snprintf(out, n, "rcbench-printers-v%s.txt", t);
     return k > 0 && (size_t)k < n;
 }
 
@@ -284,11 +284,11 @@ static prnb_err_t header(const char *l, size_t n, fw_version_t rel)
     if (n <= k || memcmp(l, HEAD_TEXT, k) != 0) {
         return PRNB_E_HEAD;
     }
-    /* The text before the number and the three numbers of 5 digits. */
-    char full[sizeof(HEAD_TEXT) + 18u];
-    (void)snprintf(full, sizeof(full), HEAD_TEXT "%u.%u.%u",
-                   (unsigned)rel.major, (unsigned)rel.minor,
-                   (unsigned)rel.patch);
+    /* The text before the number and the version, "-rcN" included. */
+    char t[FW_VERSION_TEXT_MAX];
+    char full[sizeof(HEAD_TEXT) + FW_VERSION_TEXT_MAX];
+    (void)fw_version_format(rel, t, sizeof(t));
+    (void)snprintf(full, sizeof(full), HEAD_TEXT "%s", t);
     return line_is(l, n, full) ? PRNB_OK : PRNB_E_RELEASE;
 }
 

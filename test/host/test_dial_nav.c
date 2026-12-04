@@ -873,7 +873,7 @@ TEST_CASE(updates_offers_no_focus_and_no_device_hold_or_cancel)
     v.row = DEVUPD_ROW_READY;
     v.known = true;
     v.have_image = true;
-    v.carried = (fw_version_t){ 0u, 23u, 12u };
+    v.carried = (fw_version_t){ 0u, 23u, 12u, 0u };
     upd_dev_set(UPD_DEV_DIAL, &v);
     upd_dev_set(UPD_DEV_PNODE, &v);
     v.row = DEVUPD_ROW_UPDATING;

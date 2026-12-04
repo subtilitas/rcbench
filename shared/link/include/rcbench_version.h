@@ -10,9 +10,13 @@
  * said otherwise, which is the kind of disagreement nobody notices until a
  * board in the field is asked what it is running.
  *
- * `tools/check_docs.py` holds these three numbers to the newest heading in
- * CHANGELOG.md, so cutting a release without moving them fails the build
- * rather than shipping a lie.
+ * The IDENTITY page carries MAJOR, MINOR and PATCH; RCBENCH_VERSION_RC
+ * travels in the version text only (RCBENCH_VERSION_STRING, the images'
+ * esp_app_desc_t.version).
+ *
+ * `tools/check_docs.py` holds these numbers to the newest heading in
+ * CHANGELOG.md ("## 0.24.0-rc1 - " for a release candidate), so cutting a
+ * release without moving them fails the build rather than shipping a lie.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -26,16 +30,31 @@
 #define RCBENCH_VERSION_MINOR 23
 /** @brief The release's PATCH number. */
 #define RCBENCH_VERSION_PATCH 18
+/**
+ * @brief The release candidate's number N of MAJOR.MINOR.PATCH-rcN, 1 to
+ * 255 (FW_VERSION_RC_MAX in fw_version.h); 0 for the final release.  A
+ * release candidate is tagged vMAJOR.MINOR.PATCH-rcN, is always a GitHub
+ * pre-release and sorts below its final release.
+ */
+#define RCBENCH_VERSION_RC 0
 
 /** @brief The inner step of RCBENCH_STRINGIFY(): turns the token @p x into a string. */
 #define RCBENCH_STRINGIFY_(x) #x
 /** @brief The token @p x, after macro expansion, as a string. */
 #define RCBENCH_STRINGIFY(x)  RCBENCH_STRINGIFY_(x)
 
+#if RCBENCH_VERSION_RC
+/** @brief "-rcN" of a release candidate; empty for the final release. */
+#define RCBENCH_VERSION_RC_SUFFIX "-rc" RCBENCH_STRINGIFY(RCBENCH_VERSION_RC)
+#else
+/** @brief Empty: the final release. */
+#define RCBENCH_VERSION_RC_SUFFIX ""
+#endif
+
 /** @brief "0.23.18", for anything that prints it rather than sends it. */
 #define RCBENCH_VERSION_STRING              \
     RCBENCH_STRINGIFY(RCBENCH_VERSION_MAJOR) "." \
     RCBENCH_STRINGIFY(RCBENCH_VERSION_MINOR) "." \
-    RCBENCH_STRINGIFY(RCBENCH_VERSION_PATCH)
+    RCBENCH_STRINGIFY(RCBENCH_VERSION_PATCH) RCBENCH_VERSION_RC_SUFFIX
 
 #endif /* RCBENCH_VERSION_H */

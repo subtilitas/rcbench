@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "fw_version.h"
 #include "ui_footer.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
@@ -279,8 +280,7 @@ static void ver_text(char *out, size_t n, bool have, fw_version_t v,
                      const char *none)
 {
     if (have) {
-        snprintf(out, n, "%u.%u.%u", (unsigned)v.major, (unsigned)v.minor,
-                 (unsigned)v.patch);
+        (void)fw_version_format(v, out, n);
     } else {
         snprintf(out, n, "%s", none);
     }

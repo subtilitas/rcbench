@@ -8,7 +8,10 @@ import type { EraseRange } from './rp2350.ts';
 export const FORMAT = 1;
 /** The largest image the page accepts: 32MB, the largest flash of the boards. */
 export const MAX_IMAGE = 32 * 1024 * 1024;
-const TAG = /^v(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})$/;
+const TAG = /^v(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})(?:-rc([1-9]\d{0,2}))?$/;
+/** The largest number of a part of a tag, and of N of -rcN (tools/release_kind.py). */
+const PART_MAX = 65535;
+const RC_MAX = 255;
 const FILE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 
@@ -44,29 +47,32 @@ const fail = (where: string, what: string): never => { throw new ManifestError(`
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const isUint = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0;
 
-/** Major, minor and patch of a tag; null when it is out of form. */
-export function parseTag(tag: string): [number, number, number] | null {
+/** Major, minor, patch and rc of a tag, rc 0 for a final release; null when it is out of form. */
+export function parseTag(tag: string): [number, number, number, number] | null {
   const m = TAG.exec(tag);
-  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+  if (!m) return null;
+  const v: [number, number, number, number] = [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 0 : Number(m[4])];
+  return v.slice(0, 3).some((p) => p > PART_MAX) || v[3] > RC_MAX ? null : v;
 }
 
-/** The kind the minor number names: odd is a testing release, even a stable one. */
+/** The kind a tag names: a release candidate or an odd minor number is a testing release, else a stable one. */
 export function kindOf(tag: string): Kind | null {
   const v = parseTag(tag);
-  return v ? (v[1] % 2 === 1 ? 'testing' : 'stable') : null;
+  return v ? (v[3] !== 0 || v[1] % 2 === 1 ? 'testing' : 'stable') : null;
 }
 
-/** Newer tag first. */
+/** Newer tag first; a release candidate below its final release, rcN below rcN+1. */
 export function compareTags(a: string, b: string): number {
   const x = parseTag(a)!;
   const y = parseTag(b)!;
-  return y[0] - x[0] || y[1] - x[1] || y[2] - x[2];
+  const rank = (rc: number): number => (rc === 0 ? RC_MAX + 1 : rc);
+  return y[0] - x[0] || y[1] - x[1] || y[2] - x[2] || rank(y[3]) - rank(x[3]);
 }
 
 function readRelease(x: unknown, where: string): ReleaseEntry {
   if (!isObj(x)) return fail(where, 'not an object');
   const tag = x.tag;
-  if (typeof tag !== 'string' || !parseTag(tag)) return fail(where, `tag ${String(tag)} is not vMAJOR.MINOR.PATCH`);
+  if (typeof tag !== 'string' || !parseTag(tag)) return fail(where, `tag ${String(tag)} is not vMAJOR.MINOR.PATCH[-rcN]`);
   if (x.kind !== kindOf(tag)) return fail(where, `kind ${String(x.kind)} does not match ${tag}`);
   if (typeof x.published !== 'string' || Number.isNaN(Date.parse(x.published))) return fail(where, 'published is no date');
   return { tag, kind: x.kind as Kind, published: x.published };

@@ -69,7 +69,7 @@ static upd_prn_view_t view_of(upd_prn_phase_t ph)
     upd_prn_view_t v;
     memset(&v, 0, sizeof(v));
     v.phase = (uint8_t)ph;
-    v.rel = (fw_version_t){ 0u, 23u, 16u };
+    v.rel = (fw_version_t){ 0u, 23u, 16u, 0u };
     return v;
 }
 
@@ -296,7 +296,7 @@ TEST_CASE(the_lines_and_labels_fit_in_both_languages)
         char line[128];
         for (int ph = UPD_PRN_IDLE; ph <= UPD_PRN_FAILED; ++ph) {
             upd_prn_view_t v = view_of((upd_prn_phase_t)ph);
-            v.rel = (fw_version_t){ 255u, 255u, 255u };
+            v.rel = (fw_version_t){ 255u, 255u, 255u, 0u };
             v.percent = 100u;
             v.written = 16u;
             v.kept = 16u;

@@ -10,14 +10,21 @@ import { TAG, VERSION } from '../../release.ts';
 import { CATALOGUE } from '../catalogue.ts';
 import { RELEASE_TAG } from '../tools/check.ts';
 import {
-  CONFIGURATOR_DIR, RELEASE_DOCS, VERSION_HEADER, checkDocs, checkHeader, checkLock, checkReleaseSources, compareVersions, gitHasTag, headerVersion,
+  CONFIGURATOR_DIR, RELEASE_DOCS, RELEASE_VERSION, VERSION_HEADER, checkDocs, checkHeader, checkLock, checkReleaseSources, compareVersions, gitHasTag, headerVersion,
 } from '../tools/release-sources.ts';
 
 const HEADER = '#define RCBENCH_VERSION_MAJOR 0\n#define RCBENCH_VERSION_MINOR 17\n#define RCBENCH_VERSION_PATCH 0\n';
 
+test('a release number is MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-rcN, N 1 to 255', () => {
+  for (const v of ['0.23.18', '0.24.0-rc1', '0.24.0-rc255', '1.0.0']) assert.match(v, RELEASE_VERSION, v);
+  for (const v of ['0.24', '0.24.0-rc0', '0.24.0-rc256', '0.24.0-rc01', '0.24.0-RC1', '0.24.0rc1', '0.24.0-beta1', '00.24.0']) {
+    assert.doesNotMatch(v, RELEASE_VERSION, v);
+  }
+});
+
 test('the release comes from package.json and feeds the data and the tag', () => {
   const pkg = JSON.parse(readFileSync(join(CONFIGURATOR_DIR, 'package.json'), 'utf8')) as { version: string };
-  assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
+  assert.match(pkg.version, RELEASE_VERSION);
   assert.equal(VERSION, pkg.version);
   assert.equal(TAG, `v${pkg.version}`);
   assert.equal(CATALOGUE.release, pkg.version);
@@ -45,6 +52,27 @@ const hdr = (v: string): string => {
   const [a, b, c] = v.split('.');
   return `#define RCBENCH_VERSION_MAJOR ${a}\n#define RCBENCH_VERSION_MINOR ${b}\n#define RCBENCH_VERSION_PATCH ${c}\n`;
 };
+
+test('headerVersion adds the rc of RCBENCH_VERSION_RC, nothing for 0 or none', () => {
+  assert.equal(headerVersion(`${HEADER}#define RCBENCH_VERSION_RC 0\n`), '0.17.0');
+  assert.equal(headerVersion(`${HEADER}#define RCBENCH_VERSION_RC 1\n`), '0.17.0-rc1');
+  assert.equal(headerVersion(`${HEADER}#define RCBENCH_VERSION_RC 12\n`), '0.17.0-rc12');
+});
+
+test('compareVersions orders a release candidate below its release and above the one before', () => {
+  const order = ['0.23.18', '0.24.0-rc1', '0.24.0-rc2', '0.24.0-rc10', '0.24.0', '0.24.1-rc1', '0.24.1'];
+  for (let i = 0; i < order.length; i++) {
+    for (let k = 0; k < order.length; k++) {
+      assert.equal(compareVersions(order[i]!, order[k]!), Math.sign(i - k), `${order[i]} against ${order[k]}`);
+    }
+  }
+});
+
+test('prose that names a release candidate is held to package.json', () => {
+  assert.deepEqual(checkDocs('0.24.0-rc1', [{ file: 'x.md', text: 'release 0.24.0-rc1, the tag v0.24.0-rc1' }]), []);
+  assert.equal(checkDocs('0.24.0', [{ file: 'x.md', text: 'the tag v0.24.0-rc1' }]).length, 1);
+  assert.equal(checkDocs('0.24.0-rc1', [{ file: 'x.md', text: 'release 0.24.0' }]).length, 1);
+});
 
 test('compareVersions orders numerically per field', () => {
   assert.equal(compareVersions('0.17.0', '0.17.0'), 0);

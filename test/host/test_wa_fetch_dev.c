@@ -189,7 +189,7 @@ static wa_run_t run_for(uint32_t start, uint32_t budget)
     r.start_ms = start;
     r.budget_ms = budget;
     r.slot = SLOT;
-    r.running = (fw_version_t){ 0u, 22u, 0u };
+    r.running = (fw_version_t){ 0u, 22u, 0u, 0u };
     r.running_ok = true;
     r.url = g_url;
     r.loc = g_loc;
@@ -218,7 +218,7 @@ static void answer(answer_t a)
 /* ------------------------------------------------------------ DEVICE */
 
 static char g_sums_text[1024];
-static const fw_version_t V16 = { 0u, 23u, 16u };
+static const fw_version_t V16 = { 0u, 23u, 16u, 0u };
 #define NAME "rcbench-dial-0.23.16.bin"
 /* The Dial's slot. */
 #define DSLOT 0x300000u

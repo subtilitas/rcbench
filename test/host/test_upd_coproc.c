@@ -41,8 +41,8 @@
 #define TICK_S     (1.0f / 39.0f)
 #define HOLD_TICKS ((int)(UI_HOLD_S / TICK_S) + 5)
 
-static const cu_version_t k_old = { 0, 17, 0 };
-static const cu_version_t k_new = { 0, 18, 0 };
+static const cu_version_t k_old = { 0, 17, 0, 0u };
+static const cu_version_t k_new = { 0, 18, 0, 0u };
 
 static const ui_screen_t *upd(void) { return upd_screen(); }
 
@@ -449,7 +449,7 @@ TEST_CASE(a_replaced_offer_updates_the_versions_and_clears_a_hold_in_progress)
     feed_ready();
     offer();
     step_hold_for(1.50f);
-    g_feed.running = (cu_version_t){ 0, 16, 3 };
+    g_feed.running = (cu_version_t){ 0, 16, 3, 0u };
     ++g_feed.offer_gen;
     cu_hand_t h = frame();
     CHECK_EQ(h.starts, 0u);
@@ -548,7 +548,7 @@ TEST_CASE(a_mismatched_protocol_major_is_offered_as_before)
     g_feed.have_image = true;
     g_feed.reachable = true;            /* the identity, no link-up */
     g_feed.check = CU_CHECK_DIFFERENT;
-    g_feed.running = (cu_version_t){ 1, 0, 0 };
+    g_feed.running = (cu_version_t){ 1, 0, 0, 0u };
     offer();
     check_on_step_2();
     CHECK_EQ(upd_screen_coproc()->running.major, 1u);
@@ -967,7 +967,7 @@ TEST_CASE(every_section_state_says_why_in_two_lines)
         ui_text_set_language((ui_lang_t)lang);
         for (int sec = CU_SEC_NO_IMAGE; sec <= CU_SEC_READY; ++sec) {
             static const cu_version_t k_run[] = {
-                { 0, 17, 0 }, { 0, 19, 0 }, { 0, 18, 0 },
+                { 0, 17, 0, 0 }, { 0, 19, 0, 0 }, { 0, 18, 0, 0 },
             };
             for (size_t r = 0; r < sizeof(k_run) / sizeof(k_run[0]); ++r) {
                 upd_cu_view_t v = cu_view((cu_sec_t)sec);
@@ -995,7 +995,7 @@ TEST_CASE(every_section_state_says_why_in_two_lines)
     upd_cu_view_t v = cu_view(CU_SEC_READY);
     upd_cu_text(&v, &t, &col);
     CHECK_STR_EQ(t, TR(CU_Q_WHAT));
-    v.running = (cu_version_t){ 0, 19, 0 };
+    v.running = (cu_version_t){ 0, 19, 0, 0u };
     upd_cu_text(&v, &t, &col);
     CHECK_STR_EQ(t, TR(CU_Q_OLDER));
     CHECK_EQ(col, UI_WARN);
@@ -1099,7 +1099,7 @@ TEST_CASE(every_section_state_renders_inside_its_canvas)
                 }
                 upd_cu_view_t v = cu_view((cu_sec_t)sec);
                 v.known = (sec % 2 == 0);
-                v.running = (cu_version_t){ 65535, 65535, 65535 };
+                v.running = (cu_version_t){ 65535, 65535, 65535, 0u };
                 upd_screen_set_coproc(&v);
                 /* UPDATES, then SINGLE UPDATES over it. */
                 for (int page = 0; page < 2; ++page) {

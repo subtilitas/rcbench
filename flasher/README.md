@@ -449,8 +449,9 @@ site:
 
 1. `gh release list` and `tools/flash_manifest.py select` pick the 6 newest
    published releases by version, and the newest stable release when it is
-   older than those 6. Odd minor numbers are testing releases, even minor
-   numbers stable ones.
+   older than those 6. Odd minor numbers and release candidates
+   (`vMAJOR.MINOR.PATCH-rcN`) are testing releases, even minor numbers
+   stable ones. A release candidate sorts below its final release.
 2. `gh release download` fetches each release's panel and IOmcu archives,
    its merged `.bin` images with their `.sig` files and `SHA256SUMS`; `git show <tag>:firmware/iomcu/partitions.json`
    gives the IOmcu's partition table at that tag. A cache keyed on the list

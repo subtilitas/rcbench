@@ -546,7 +546,7 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 | `tools/install_arm_toolchain.sh` | installiert die Ubuntu-Pakete des IOmcu-Builds und legt die `.deb`-Dateien in einem Verzeichnis ab, das ein CI-Cache sichert: `cache-keys` oder `install ARCHIVE_DIR` |
 | `tools/jlc_stock.py` | liest den Bestand jedes Teils aus `hardware/docs/Parts.md` über die Schnittstellen von JLCPCB und Digi-Key; `--check N` endet mit 1 bei einem durchfallenden Teil für N Platinen |
 | `tools/ci_gate.py` | wartet auf den CI-Lauf eines Commits und schlägt fehl, wenn keiner bestanden hat; der erste Schritt von `docs.yml` und `release.yml` |
-| `tools/release_kind.py` | liest einen Release-Tag und gibt seine Art aus, `testing` für eine ungerade Minor-Nummer und `stable` für eine gerade, mit den Flags `prerelease` und `latest`, nach denen `release.yml` veröffentlicht; mit den Tags der vollen Releases auf GitHub dahinter ist `latest` `false` für einen stabilen Tag, der älter als einer davon ist; Exit-Code 1 bei einem Tag außerhalb der Form ([Releases](#releases)) |
+| `tools/release_kind.py` | liest einen Release-Tag und gibt seine Art aus, `testing` für einen Release Candidate (`-rcN`) oder eine ungerade Minor-Nummer und `stable` für eine gerade, mit den Flags `prerelease` und `latest`, nach denen `release.yml` veröffentlicht; mit den Tags der vollen Releases auf GitHub dahinter ist `latest` `false` für einen stabilen Tag, der älter als einer davon ist; Exit-Code 1 bei einem Tag außerhalb der Form ([Releases](#releases)) |
 | `tools/doc_check.py`, `Doxyfile` | lässt Doxygen 1.18.0 mit dem `Doxyfile` über den C-Code von `shared/`, `protocols/`, `firmware/panel/`, `firmware/iomcu/`, `firmware/dial/`, `firmware/node/`, `firmware/devota/` und `testbench/touch-injector/core/` laufen, ohne die erzeugten Tabellen, und vergleicht seine Warnungen, als Datei, Meldung und Text der genannten Zeile ohne Zeilennummer, mit `tools/doc_check_baseline.txt`; ergänzt eine Warnung für eine C-Datei ohne `@file`-Block oder ohne dessen `@brief`; `--check` schlägt fehl bei einer Warnung, die nicht in der Baseline steht, und bei einer Zeile der Baseline, die der Baum nicht erzeugt, mit `--base REF` außerdem bei jeder Warnung in einer C-Datei, die seit der Merge-Base mit `REF` hinzugekommen ist, auf einer geänderten Zeile oder deren Kommentarblock bei einem fehlenden `@file`-Block in einer geänderten Datei und bei einem Kommentarblock ohne `@brief`, den die Änderung hinzufügt oder bearbeitet; eine umbenannte Datei gilt als neu; `--update` schreibt die Baseline neu. Das HTML in `build/doxygen/html/` ist die [C-API-Referenz](https://subtilitas.github.io/rcbench/api/) (API: Application Programming Interface) |
 | `tools/flash_manifest.py` | wählt die Releases, die der Web-Flasher anbietet (die 6 neuesten und das neueste Stable-Release), und schreibt seinen Ordner `fw/` aus ihren heruntergeladenen Assets: je Release ein `manifest.json` mit Board, Chip, Datei, Größe, SHA-256 und Offset jedes Images, die Images und einen Index; prüft jedes Asset gegen `SHA256SUMS` und jedes ESP-IDF-Image gegen seinen Chip ([flasher/README.md](../flasher/README.md)) |
 | `tools/pages_changes.py` | entscheidet, ob ein Lauf von `pages.yml` ein vollständiger ist, mit den Tests und Browser-Tests des Configurators, oder nur die Seite des Configurators, die Hilfe und die API-Referenz baut: vollständig, wenn ein geänderter Pfad unter `configurator/`, `flasher/`, `viewer/`, `help/` oder `docs/img/` liegt oder `pages.yml`, `rcbench_version.h`, `ui_screen.h`, `tools/help_site.py`, `tools/render_ui.py`, `tools/flash_manifest.py` oder dessen Test ist; ein Push zählt seine Änderungen ab dem neuesten erfolgreichen Push-Lauf von `pages.yml` auf `main` und ist vollständig, wenn es keinen gibt |
@@ -627,7 +627,7 @@ Dienst.
 | `docs.yml` | Push auf `main`, der `docs/` berührt, manuell | wartet auf den CI-Lauf desselben Commits und spiegelt, wenn er bestanden hat, `docs/` ins GitHub-Wiki |
 | `mutation.yml` | sonntags 03:17 UTC, manuell | die Mutanten der Zeilen von `shared/safety` und `shared/outputs` (8099 Mutanten in 104 Dateien) in 6 parallelen Shards, ohne Obergrenze der Mutantenzahl; `shared/safety` steht vorn in der Liste, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` und `prog5v_lost.c` an ihrem Anfang, und Shard i nimmt jede 6. Mutante ab Platz i; nach 18000s startet in einem Shard keine mehr, das sind etwa 428 Mutanten zu je 42s, also laufen die 699 Mutanten von `shared/safety` jede Woche und etwa 1.869 der 7400 von `shared/outputs`; ein Shard, der Mutanten übrig lässt, meldet das in einer Warnung am Lauf und in seiner Zusammenfassung, mit der Zahl je Datei; schlägt bei einer überlebenden oder übrig gebliebenen Mutante nicht fehl; das Ergebnis sind die Artifacts `mutation-full-0` bis `mutation-full-5` und die Job-Zusammenfassungen |
 | `c6.yml` | von `ci.yml` und `release.yml` aufgerufen | das Image des C6-Funks und seine Prüfungen (`tools/c6_image.py`); Artefakt `c6` |
-| `release.yml` | Tag `v*`, manuell für einen Tag | wartet auf den CI-Lauf des getaggten Commits und baut, wenn er bestanden hat, beide Images und das des C6-Funks (`c6.yml`), das des Panels mit den IOmcu-Images und mit `-D RCBENCH_PERF_LOG=OFF` und einer Prüfung, dass es keine Frame-Zeile enthält, packt sie mit Prüfsummen und erstellt ein Release, ein Pre-Release bei ungerader Minor-Nummer ([Releases](#releases)), und startet dann `pages.yml` auf `main`, damit der Web-Flasher das Release anbietet; daneben, ohne das Release aufzuhalten, läuft die Prüfung der Konfigurator-Daten (`configurator/core/tools/check-annotate.sh --warn-only`) und zeigt jede Warnung, etwa einen Release-Tag neuer als die Daten des Konfigurators, als Annotation und in der Zusammenfassung des Laufs |
+| `release.yml` | Tag `v*`, manuell für einen Tag | wartet auf den CI-Lauf des getaggten Commits und baut, wenn er bestanden hat, beide Images und das des C6-Funks (`c6.yml`), das des Panels mit den IOmcu-Images und mit `-D RCBENCH_PERF_LOG=OFF` und einer Prüfung, dass es keine Frame-Zeile enthält, packt sie mit Prüfsummen und erstellt ein Release, ein Pre-Release bei einem Release Candidate oder ungerader Minor-Nummer ([Releases](#releases)), und startet dann `pages.yml` auf `main`, damit der Web-Flasher das Release anbietet; daneben, ohne das Release aufzuhalten, läuft die Prüfung der Konfigurator-Daten (`configurator/core/tools/check-annotate.sh --warn-only`) und zeigt jede Warnung, etwa einen Release-Tag neuer als die Daten des Konfigurators, als Annotation und in der Zusammenfassung des Laufs |
 | `pages.yml` | das Label `ci` an einem Pull Request und ein Push auf `main`, die `configurator/`, `flasher/`, `viewer/`, `help/`, `docs/img/`, den Hilfe-Generator, `tools/flash_manifest.py`, das `Doxyfile` oder `tools/install_doxygen.sh` berühren (ein Push auf einen Pull Request startet keinen Lauf); ein Push auf `main` auch, wenn er die C-Quellen berührt; ein manueller Lauf auf `main`, den `release.yml` nach einem Release startet | Typprüfung, Tests, Datenprüfung, Größenbudget und Browser-Tests des Configurators; Typprüfung, Tests, Prüfung der Lizenzdatei, Größenbudget und Browser-Tests des Web-Flashers; Tabellenprüfung, Typprüfung, Tests, Größenbudget und Browser-Tests des Log-Viewers; die Firmware-Images der 6 neuesten Releases und des neuesten Stable-Release für den Flasher (`tools/flash_manifest.py`); der Bau der Webhilfe mit `tools/help_site.py`; die C-API-Referenz, gebaut von Doxygen 1.18.0; bei einem Push auf `main` oder einem manuellen Lauf auf `main` veröffentlicht es die gebaute Seite auf GitHub Pages, mit der Webhilfe unter `help/`, der API-Referenz unter `api/`, dem Flasher unter `flash/` und dem Log-Viewer unter `logs/`. Ein Lauf, der nur die C-Quellen, das `Doxyfile` oder `tools/install_doxygen.sh` ändert, baut die Seite des Configurators ohne ihre Prüfungen und startet keinen Browser-Test |
 
 Jeder Job läuft auf Ubuntu 26.04 (`runs-on: ubuntu-26.04`), nicht auf
@@ -721,16 +721,29 @@ fehl.
 
 ## Releases
 
-Ein Release ist ein Tag `vMAJOR.MINOR.PATCH` auf `main`. Seine
-Minor-Nummer nennt seine Art:
+Ein Release ist ein Tag `vMAJOR.MINOR.PATCH` auf `main` oder ein Release
+Candidate `vMAJOR.MINOR.PATCH-rcN`. Das rc und die Minor-Nummer nennen
+seine Art:
 
-| Minor-Nummer | Art | Auf GitHub | Beispiele |
+| Tag | Art | Auf GitHub | Beispiele |
 | --- | --- | --- | --- |
-| ungerade | Testing-Release | Pre-Release, nie als Latest markiert | 0.21.0, 0.21.3, 0.23.0, 1.3.0 |
-| gerade | Stable-Release | volles Release, als Latest markiert, außer ein neueres volles Release existiert | 0.22.0, 0.22.3, 1.4.0 |
+| `-rcN`, jede Minor-Nummer | Testing-Release | Pre-Release, nie als Latest markiert | 0.24.0-rc1, 0.23.19-rc2 |
+| ungerade Minor-Nummer | Testing-Release | Pre-Release, nie als Latest markiert | 0.21.0, 0.21.3, 0.23.0, 1.3.0 |
+| gerade Minor-Nummer | Stable-Release | volles Release, als Latest markiert, außer ein neueres volles Release existiert | 0.22.0, 0.22.3, 1.4.0 |
 
 Die Patch-Nummer trägt Korrekturen in beiden Arten: 0.21.1 korrigiert das
 Testing-Release 0.21.0, 0.22.1 das Stable-Release 0.22.0.
+
+Das N eines Release Candidate ist 1 bis 255, nur Ziffern, ohne führende
+Null, nach einem kleingeschriebenen `-rc`. Es sortiert unter seinem finalen
+Release und über dem Patch-Release davor: 0.23.18 < 0.24.0-rc1 <
+0.24.0-rc2 < 0.24.0. `RCBENCH_VERSION_RC` in
+`shared/link/include/rcbench_version.h` hält N, 0 für ein finales Release;
+die Images tragen `MAJOR.MINOR.PATCH-rcN` als Versionstext und im
+Dateinamen (`rcbench-panel-p4-v0.24.0-rc1.bin`,
+`rcbench-dial-0.24.0-rc1.bin`). Die IDENTITY-Page des IOmcu, der Bluetooth-LE-Status der Knoten
+und des Dial und BLE OTA (Over-the-Air-Update) tragen nur
+MAJOR.MINOR.PATCH: ein Gerät auf 0.24.0-rc1 meldet 0.24.0.
 
 `release.yml` liest die Art mit `tools/release_kind.py`, bevor es auf CI
 (Continuous Integration) wartet. Ein Tag im falschen Format lässt den Job

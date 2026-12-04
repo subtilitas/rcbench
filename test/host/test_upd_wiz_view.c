@@ -71,8 +71,8 @@ static void all_current(void)
         g_d[i].bound = true;
         g_d[i].known = true;
         g_d[i].have_image = true;
-        g_d[i].running = (fw_version_t){ 0u, 19u, 0u };
-        g_d[i].carried = (fw_version_t){ 0u, 19u, 0u };
+        g_d[i].running = (fw_version_t){ 0u, 19u, 0u, 0u };
+        g_d[i].carried = (fw_version_t){ 0u, 19u, 0u, 0u };
     }
 }
 
@@ -87,15 +87,15 @@ static void open_only(unsigned i)
         break;
     case UPD_WIZ_IOMCU:
         g_cu.sec = CU_SEC_READY;
-        g_cu.running = (cu_version_t){ 0, 18, 0 };
+        g_cu.running = (cu_version_t){ 0, 18, 0, 0u };
         break;
     case UPD_WIZ_C6:
         g_c6.row = FW_C6_ROW_READY;
-        g_c6.carried = (fw_version_t){ 2u, 14u, 0u };
+        g_c6.carried = (fw_version_t){ 2u, 14u, 0u, 0u };
         break;
     default:
         g_d[i - UPD_WIZ_DIAL].row = DEVUPD_ROW_READY;
-        g_d[i - UPD_WIZ_DIAL].running = (fw_version_t){ 0u, 18u, 0u };
+        g_d[i - UPD_WIZ_DIAL].running = (fw_version_t){ 0u, 18u, 0u, 0u };
         break;
     }
 }
@@ -465,7 +465,7 @@ TEST_CASE(skip_advances_and_show_skipped_returns)
 {
     on_step(UPD_WIZ_IOMCU);
     g_d[1].row = DEVUPD_ROW_READY;
-    g_d[1].running = (fw_version_t){ 0u, 18u, 0u };
+    g_d[1].running = (fw_version_t){ 0u, 18u, 0u, 0u };
     hand();
     CHECK_EQ(wiz().current, (unsigned)UPD_WIZ_IOMCU);
     CHECK_EQ(wiz().step[UPD_WIZ_PNODE].tag, UPD_WIZ_TAG_LATER);
@@ -522,8 +522,8 @@ TEST_CASE(skip_on_the_iomcu_step_hands_over_the_decline_while_an_offer_stands)
         coproc_update_screen()->reset();
         memset(&g_drv, 0, sizeof(g_drv));
         memset(&g_feed, 0, sizeof(g_feed));
-        g_feed.running = (cu_version_t){ 0, 18, 0 };
-        g_feed.carried = (cu_version_t){ 0, 19, 0 };
+        g_feed.running = (cu_version_t){ 0, 18, 0, 0u };
+        g_feed.carried = (cu_version_t){ 0, 19, 0, 0u };
         g_feed.have_image = true;
         g_feed.reachable = true;
         g_feed.check = CU_CHECK_DIFFERENT;
@@ -749,7 +749,7 @@ TEST_CASE(a_failed_install_shows_on_the_card_and_blocks_nothing)
     list_back();
 
     g_cu.sec = CU_SEC_READY;
-    g_cu.running = (cu_version_t){ 0, 18, 0 };
+    g_cu.running = (cu_version_t){ 0, 18, 0, 0u };
     hand();
     w = wiz();
     CHECK_EQ(w.current, (unsigned)UPD_WIZ_IOMCU);

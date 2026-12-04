@@ -117,7 +117,7 @@ static void sim_init(sim_t *s)
     s->im.img = s_img;
     s->im.size = IMG;
     s->im.kind = BLEOTA_KIND_DIAL;
-    s->im.version = (fw_version_t){ 0u, 25u, 0u };
+    s->im.version = (fw_version_t){ 0u, 25u, 0u, 0u };
     fw_sha256(s_img, IMG, s->im.sha);
     const bleota_dev_cfg_t cfg = { .kind = BLEOTA_KIND_DIAL,
                                    .confirm = BLEOTA_CONFIRM_PRESS,
@@ -425,11 +425,11 @@ TEST_CASE(each_refusal_ends_it_with_the_devices_code)
     static sim_t s;
     struct { uint8_t kind; uint32_t size; fw_version_t v; bool re;
              uint8_t code; } k[] = {
-        { BLEOTA_KIND_NODE_POWER, IMG, { 0u, 25u, 0u }, false,
+        { BLEOTA_KIND_NODE_POWER, IMG, { 0u, 25u, 0u, 0u }, false,
           BLEOTA_E_KIND },
-        { BLEOTA_KIND_DIAL, SLOT + 1u, { 0u, 25u, 0u }, false,
+        { BLEOTA_KIND_DIAL, SLOT + 1u, { 0u, 25u, 0u, 0u }, false,
           BLEOTA_E_SIZE },
-        { BLEOTA_KIND_DIAL, IMG, { 0u, 24u, 0u }, false, BLEOTA_E_SAME },
+        { BLEOTA_KIND_DIAL, IMG, { 0u, 24u, 0u, 0u }, false, BLEOTA_E_SAME },
     };
     for (unsigned i = 0; i < sizeof k / sizeof k[0]; ++i) {
         sim_init(&s);
@@ -446,7 +446,7 @@ TEST_CASE(each_refusal_ends_it_with_the_devices_code)
     }
     /* The running version with the reinstall flag goes through. */
     sim_init(&s);
-    s.im.version = (fw_version_t){ 0u, 24u, 0u };
+    s.im.version = (fw_version_t){ 0u, 24u, 0u, 0u };
     s.im.reinstall = true;
     sim_start(&s);
     CHECK_EQ(sim_run(&s, 120000u), DEVUPD_DONE);
@@ -648,8 +648,17 @@ TEST_CASE(the_row_offers_the_hold_only_when_nothing_stands_in_the_way)
     CHECK_EQ(devupd_row(&in), DEVUPD_ROW_READY);
     in.running = in.carried;
     CHECK_EQ(devupd_row(&in), DEVUPD_ROW_REINSTALL);
-    in.running = (fw_version_t){ 1u, 0u, 0u };
+    in.running = (fw_version_t){ 1u, 0u, 0u, 0u };
     CHECK_EQ(devupd_row(&in), DEVUPD_ROW_READY);
+    /* A device reports no rc: an rc image of the number it runs is the
+     * carried version, REINSTALL, and one of a higher number READY. */
+    in.carried = (fw_version_t){ 0u, 25u, 0u, 1u };
+    in.running = (fw_version_t){ 0u, 25u, 0u, 0u };
+    CHECK_EQ(devupd_row(&in), DEVUPD_ROW_REINSTALL);
+    in.running = (fw_version_t){ 0u, 24u, 0u, 0u };
+    CHECK_EQ(devupd_row(&in), DEVUPD_ROW_READY);
+    in.carried = (fw_version_t){ 0u, 25u, 0u, 0u };
+    in.running = (fw_version_t){ 1u, 0u, 0u, 0u };
     in.known = false;
     CHECK_EQ(devupd_row(&in), DEVUPD_ROW_NOT_LINKED);
     in.known = true;
@@ -753,8 +762,8 @@ TEST_CASE(a_link_lost_after_end_leaves_the_install_to_the_version)
     devupd_link(&e, false, 0u, 0u);
     CHECK_EQ(e.err, DEVUPD_E_LOST);
 
-    const fw_version_t want = { 0u, 25u, 0u };
-    const fw_version_t old = { 0u, 24u, 0u };
+    const fw_version_t want = { 0u, 25u, 0u, 0u };
+    const fw_version_t old = { 0u, 24u, 0u, 0u };
     CHECK_EQ(devupd_settle(false, old, want, 0u), DEVUPD_SETTLE_WAIT);
     CHECK_EQ(devupd_settle(false, old, want, DEVUPD_SETTLE_MS - 1u),
              DEVUPD_SETTLE_WAIT);
@@ -764,6 +773,10 @@ TEST_CASE(a_link_lost_after_end_leaves_the_install_to_the_version)
     CHECK_EQ(devupd_settle(true, old, want, 10u), DEVUPD_SETTLE_FAILED);
     CHECK_EQ(devupd_settle(true, want, want, DEVUPD_SETTLE_MS + 1u),
              DEVUPD_SETTLE_DONE);
+    /* An rc image installed: the device reports 0.25.0, no rc. */
+    const fw_version_t want_rc = { 0u, 25u, 0u, 2u };
+    CHECK_EQ(devupd_settle(true, want, want_rc, 10u), DEVUPD_SETTLE_DONE);
+    CHECK_EQ(devupd_settle(true, old, want_rc, 10u), DEVUPD_SETTLE_FAILED);
 }
 
 /* END's write answer never comes, as when the response is lost after the
@@ -891,7 +904,7 @@ TEST_CASE(a_transfer_that_makes_no_progress_ends_at_30s)
     im.img = s_img;
     im.size = IMG;
     im.kind = BLEOTA_KIND_DIAL;
-    im.version = (fw_version_t){ 0u, 25u, 0u };
+    im.version = (fw_version_t){ 0u, 25u, 0u, 0u };
     static devupd_t e;
     devupd_init(&e);
     uint32_t now = 1000u;
@@ -1000,8 +1013,8 @@ TEST_CASE(an_abort_ends_each_phase_before_end_and_waits_through_the_install)
  * one reported, else as unknown. */
 TEST_CASE(the_settle_reads_its_own_device_and_reports_before_a_new_start)
 {
-    const fw_version_t want = { 0u, 23u, 12u };
-    const fw_version_t old = { 0u, 23u, 11u };
+    const fw_version_t want = { 0u, 23u, 12u, 0u };
+    const fw_version_t old = { 0u, 23u, 11u, 0u };
     devupd_seen_t seen[3];
     memset(seen, 0, sizeof seen);
     devupd_settler_t st;

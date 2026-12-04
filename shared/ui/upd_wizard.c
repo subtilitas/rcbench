@@ -10,6 +10,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "fw_version.h"
+
 _Static_assert(UPD_WIZ_STEPS == 3 + UPD_DEV_COUNT,
                "PANEL, IOMCU, C6 RADIO, then one step per device");
 _Static_assert(UPD_WIZ_DIAL + UPD_DEV_DIAL == UPD_WIZ_DIAL
@@ -48,43 +50,27 @@ static void set(upd_wiz_step_t *st, upd_wiz_state_t s, upd_wiz_tag_t t,
 }
 
 /**
- * @brief Writes a version as "major.minor.patch".
- * @param out the text
- * @param maj the major number
- * @param min the minor number
- * @param pat the patch number
- */
-static void ver_text(char *out, unsigned maj, unsigned min, unsigned pat)
-{
-    (void)snprintf(out, UPD_WIZ_VER_MAX, "%u.%u.%u", maj, min, pat);
-}
-
-/**
- * @brief Compares two firmware versions, as fw_version_cmp() does; here so
- *        the host renderers link the model without the image checks.
+ * @brief Compares two firmware versions by MAJOR.MINOR.PATCH alone: the
+ *        running version comes from a device or the C6, whose message
+ *        carries no rc.
  * @param a the first version
  * @param b the second version
  * @return negative, zero or positive as @p a is older, the same or newer
  */
 static int ver_cmp(fw_version_t a, fw_version_t b)
 {
-    if (a.major != b.major) {
-        return a.major < b.major ? -1 : 1;
-    }
-    if (a.minor != b.minor) {
-        return a.minor < b.minor ? -1 : 1;
-    }
-    return a.patch == b.patch ? 0 : (a.patch < b.patch ? -1 : 1);
+    return fw_version_cmp_base(a, b);
 }
 
 /**
- * @brief A firmware version's text.
- * @param out the text
+ * @brief A firmware version's text, "-rcN" after it for a release
+ *        candidate.
+ * @param out the text, UPD_WIZ_VER_MAX bytes
  * @param v   the version
  */
 static void fw_text(char *out, fw_version_t v)
 {
-    ver_text(out, v.major, v.minor, v.patch);
+    (void)fw_version_format(v, out, UPD_WIZ_VER_MAX);
 }
 
 /* ------------------------------------------------------------------ PANEL */
@@ -175,12 +161,14 @@ static void cu_step(upd_wiz_step_t *st, const upd_cu_view_t *v, bool run)
         return;
     }
     if (v->known) {
-        ver_text(st->ver, v->running.major, v->running.minor,
-                 v->running.patch);
+        fw_text(st->ver, (fw_version_t){ v->running.major,
+                                         v->running.minor,
+                                         v->running.patch, v->running.rc });
     }
     if (v->have_image) {
-        ver_text(st->next, v->carried.major, v->carried.minor,
-                 v->carried.patch);
+        fw_text(st->next, (fw_version_t){ v->carried.major,
+                                          v->carried.minor,
+                                          v->carried.patch, v->carried.rc });
     }
     st->older = v->known && v->have_image
                 && coproc_update_older(v->running, v->carried);

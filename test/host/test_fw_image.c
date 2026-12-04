@@ -214,7 +214,7 @@ TEST_CASE(versions_parse_strictly_and_compare_by_number)
     /* The field's end terminates as a NUL would. */
     CHECK(fw_version_parse("1.2.34", 5u, &v));
     CHECK_EQ(v.patch, 3);
-    fw_version_t a = { 0, 19, 0 }, b = { 0, 9, 9 }, c = { 1, 0, 0 };
+    fw_version_t a = { 0, 19, 0, 0u }, b = { 0, 9, 9, 0u }, c = { 1, 0, 0, 0u };
     CHECK(fw_version_cmp(a, b) > 0);          /* 19 > 9, not "19" < "9" */
     CHECK(fw_version_cmp(b, a) < 0);
     CHECK(fw_version_cmp(c, a) > 0);

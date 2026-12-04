@@ -162,7 +162,7 @@ static wa_run_t run_for(wa_channel_t ch, fw_version_t running, bool ok,
     return r;
 }
 
-#define V(a, b, c) ((fw_version_t){ (a), (b), (c) })
+#define V(a, b, c) ((fw_version_t){ (a), (b), (c), 0u })
 
 /* An API answer whose first release is @p tag, then @p tail bytes of
  * assets after it. */
@@ -320,6 +320,7 @@ TEST_CASE(stable_past_the_line_reads_the_list_once_for_the_lines_newest)
     CHECK_EQ(out.got, WA_GOT_PAST_LINE);
     CHECK_EQ(out.found.minor, 24u);
     CHECK_EQ(g.api_opens, 1u);
+    /* The line's newest a release candidate: STABLE never offers one. */
     out = stable_with_list("v0.24.0", "[{\"tag_name\":\"v0.22.1-rc1\"}]",
                            V(0, 22, 0));
     CHECK_EQ(out.got, WA_GOT_PAST_LINE);
@@ -397,8 +398,13 @@ TEST_CASE(only_a_newer_release_of_the_line_is_offered_on_either_channel)
         CHECK_EQ(offer(ch, "v0.24.0", V(0, 22, 65535), true),
                  WA_GOT_PAST_LINE);
         CHECK_EQ(offer(ch, "v1.0.0", V(0, 22, 0), true), WA_GOT_PAST_LINE);
+        /* A release candidate is a release: below its final release,
+         * above the patch before it. */
+        CHECK_EQ(offer(ch, "v0.22.1-rc1", V(0, 22, 0), true), WA_GOT_NEWER);
+        CHECK_EQ(offer(ch, "v0.22.1-rc1", V(0, 22, 1), true),
+                 WA_GOT_CURRENT);
         /* A tag out of form is no offer; the card names why. */
-        CHECK_EQ(offer(ch, "v0.22.1-rc1", V(0, 22, 0), true),
+        CHECK_EQ(offer(ch, "v0.22.1-rc0", V(0, 22, 0), true),
                  WA_GOT_UNEXPECTED);
         CHECK_EQ(g_offer.rel, FW_REL_VERSION);
         CHECK_EQ(offer(ch, "v0.22", V(0, 22, 0), true), WA_GOT_UNEXPECTED);
@@ -705,7 +711,8 @@ TEST_CASE(a_tag_out_of_form_has_its_own_reason)
         { "[{\"name\":\"v0.21.0\"}]", FW_REL_TAG_NONE },
         { "[]", FW_REL_TAG_NONE },
         { "[{\"tag_name\":\"v0.21.0-testing\"}]", FW_REL_VERSION },
-        { "[{\"tag_name\":\"v65535.65535.655350\"}]", FW_REL_TAG_LONG },
+        { "[{\"tag_name\":\"v65535.65535.65535-rc2550\"}]",
+          FW_REL_VERSION },
         { "[{\"tag_name\":0.21}]", FW_REL_TAG_FORM },
         { "{\"message\":\"API rate limit exceeded\"}", FW_REL_TAG_FORM },
         { "[{\"tag_name\":\"0.21.0\"}]", FW_REL_VERSION },
@@ -744,15 +751,16 @@ TEST_CASE(a_tag_out_of_form_has_its_own_reason)
     CHECK_EQ(out.got, WA_GOT_UNEXPECTED);
     CHECK_EQ(out.rel, FW_REL_TOO_BIG);
     CHECK_EQ(g.reads, 0u);
-    /* A release out of form among good ones refuses the answer. */
+    /* A tag of another form among good ones is passed over. */
     static const char mixed[] = "[{\"tag_name\":\"v0.23.0\"},"
                                 "{\"tag_name\":\"v0.24\"},"
                                 "{\"tag_name\":\"v0.22.0\"}]";
     fresh(0u);
     api_answer(mixed, (uint32_t)strlen(mixed));
     out = check(WA_CH_TESTING, V(0, 22, 0), true);
-    CHECK_EQ(out.got, WA_GOT_UNEXPECTED);
-    CHECK_EQ(out.rel, FW_REL_VERSION);
+    CHECK(out.got != WA_GOT_UNEXPECTED);
+    CHECK_EQ(out.rel, FW_REL_OK);
+    CHECK_EQ(out.found.minor, 23u);
     free(long_tag);
 }
 

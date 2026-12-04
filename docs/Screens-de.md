@@ -6127,7 +6127,7 @@ ist das Release-Asset `rcbench-panel-p4-vX.Y.Z.bin`. Eine Datei, die größer
 als der Slot des Panels ist, 8.126.464 Bytes, wird abgewiesen, bevor ein
 Byte gesendet ist. Vor der Installationsfrage prüft das Panel das vollständige Image:
 den ESP-Image-Header für den ESP32-P4 (Chip-ID 0x0012), den Projektnamen `rcbench-panel`
-der Anwendung, eine Version der Form MAJOR.MINOR.PATCH und den angehängten
+der Anwendung, eine Version der Form MAJOR.MINOR.PATCH oder MAJOR.MINOR.PATCH-rcN und den angehängten
 SHA-256 (Secure Hash Algorithm, 256 Bit). Solange ein Image wartet,
 wird ein weiterer Upload abgewiesen. Verwirf das wartende Image mit ABBRECHEN
 am Panel, bevor du ein anderes hochlädst. Eine zweite Dateiauswahl nimmt die
@@ -9054,7 +9054,10 @@ Aktuelle Einschränkungen:
 
 Die Versionsnummer eines Releases kennzeichnet seine Art. Eine ungerade Minor-Nummer ist ein
 Testing-Release, auf GitHub als Pre-Release veröffentlicht (0.21.x). Eine
-gerade Minor-Nummer ist ein Stable-Release (0.22.x).
+gerade Minor-Nummer ist ein Stable-Release (0.22.x). Ein Release Candidate,
+`vMAJOR.MINOR.PATCH-rcN` (0.24.0-rc1), ist ein Testing-Release, gleich
+welche Minor-Nummer: `STABLE` bietet ihn nie an, `TESTING` bietet ihn an,
+wenn er das höchste Release ist.
 
 Das Panel verbindet sich mit dem Heimnetz, sendet eine HTTPS-Anfrage (HTTP
 über Transport Layer Security) und liest den Tag des neuesten Releases aus
@@ -9100,6 +9103,16 @@ WLAN-Seite hochgeladen ([WLAN: Die Seite](#die-seite)), oder der
 über die SD-Karte: `BENCH/UPDATES` der Karte hält nur Images der
 Funkgeräte.
 
+Aktuelle Einschränkung von Panels auf 0.23.18 und älter: Ihre Suche unter
+`TESTING` verwirft die ganze Release-Liste, sobald ein Tag darin nicht
+`vMAJOR.MINOR.PATCH` ist. Solange ein Release Candidate (`v0.24.0-rc1`)
+unter den 5 neuesten Releases ist, zeigt ein solches Panel mit `TESTING`
+`Unerwartete Antwort von GitHub.` und `Der Versionstext hat ein ungültiges
+Format.` und bekommt kein Release angeboten. `STABLE` ist nicht betroffen.
+Lade ein Release einmal von Hand, wie oben: Upload auf der WLAN-Seite oder
+der Web-Flasher über USB. Ab den Release Candidates übergeht die Suche
+einen Tag, den sie nicht liest.
+
 ![Eine laufende Suche](img/de/updates-checking.png)
 
 Die Karte zeigt den aktuellen Schritt (`Verbindung mit Workshop 2.4 wird aufgebaut`,
@@ -9133,14 +9146,18 @@ verschwindet ihr Ergebnis nach Ende der WI-FI-Sitzung und Abschalten des WLANs:
 
 Für den Versionstext gilt ein festes Format: `v`, dann MAJOR.MINOR.PATCH, nur
 Ziffern, jede Zahl von 0 bis 65535 in höchstens 5 Ziffern und ohne führende
-Null (`v0.20.0`, nicht `v0.020.0`), und nichts danach. Ein Release ist
-neuer, wenn sein MAJOR größer ist, oder MAJOR gleich und MINOR größer, oder
-beide gleich und PATCH größer.
+Null (`v0.20.0`, nicht `v0.020.0`), dann wahlweise `-rc` und N von 1 bis 255
+ohne führende Null (`v0.24.0-rc1`, nicht `v0.24.0-rc01`, `v0.24.0-RC1` oder
+`v0.24.0rc1`), und nichts danach. Ein Release ist neuer, wenn sein MAJOR
+größer ist, oder MAJOR gleich und MINOR größer, oder beide gleich und PATCH
+größer. Bei gleichem MAJOR.MINOR.PATCH ist das finale Release neuer als
+jeder Release Candidate davon, und rcN+1 neuer als rcN:
+0.24.0-rc1 < 0.24.0-rc2 < 0.24.0.
 
 | Zweite Zeile | Bedeutung |
 | --- | --- |
 | `In der Antwort fehlt der Location-Header.` | Der Redirect trägt keinen `Location`-Header. |
-| `Die Adresse ist zu lang.` | Ein `Location` über 69 Bytes: die Tag-Adresse und 18 Bytes. |
+| `Die Adresse ist zu lang.` | Ein `Location` über 75 Bytes: die Tag-Adresse und 24 Bytes. |
 | `Ein Byte ist kein druckbares ASCII-Zeichen.` | Ein Leerzeichen, ein Steuerzeichen oder ein Byte über 126. |
 | `Die Adresse steht an einer unerwarteten Stelle.` | Nicht `https://github.com/subtilitas/rcbench/releases/tag/...`. |
 | `Der Versionstext hat ein ungültiges Format.` | Der Tag verletzt die Regel oben. |
@@ -9159,10 +9176,16 @@ Antwort: 5 Releases mit je 152 Assets und 8.113 Bytes Notizen passen,
 als 44kB/s, da Einwahl und Adresse sich die 30s teilen; die
 Übertragungsrate des Panels ist nicht gemessen. Aus jedem Release werden nur die eigenen Felder `tag_name` und `draft`
 ausgewertet. Schlüssel in verschachtelten Objekten oder Strings werden
-übergangen, ebenso Releases mit `draft` true. Ein ungültiges Release macht
-jedoch die gesamte Antwort ungültig, auch wenn es ein Entwurf ist. Dann
-wird nichts angeboten; die zweite Zeile nennt den Grund. Ein 6.
-Release und alles nach dem 5. liest das Panel nicht.
+übergangen, ebenso Releases mit `draft` true. Ein `tag_name`-String, der
+kein Tag der Form oben ist oder länger als 24 Bytes, ist ein Tag einer
+Form, die dieser Build nicht liest: sein Release wird übergangen und zählt
+zu den 5 gelesenen, so blockiert eine neue Tag-Form die Suche nie. Bleibt
+kein lesbares Release, das kein Entwurf ist, endet die Suche mit `Der
+Versionstext hat ein ungültiges Format.`, wenn ein solcher Tag übergangen
+wurde. Ein Release außerhalb der JSON-Form macht die gesamte Antwort
+ungültig, auch wenn es ein Entwurf ist. Dann wird nichts angeboten; die
+zweite Zeile nennt den Grund. Ein 6. Release und alles nach dem 5. liest
+das Panel nicht.
 
 | Zweite Zeile | Bedeutung |
 | --- | --- |
@@ -9172,10 +9195,9 @@ Release und alles nach dem 5. liest das Panel nicht.
 | `Weniger Daten als angekündigt empfangen.` | Die Antwort endete vor ihrer `Content-Length`. |
 | `Mehr Daten als angekündigt empfangen.` | Ein Lesen lieferte mehr Bytes als verlangt. |
 | `In der Antwort fehlt tag_name.` | Ein Release hat keinen `tag_name`, es gibt nur Entwürfe, oder die Antwort endete vor ihrem Array oder ihrem 5. Release. |
-| `Der tag_name ist zu lang.` | Ein `tag_name` über 18 Bytes. |
 | `Die Antwort hat nicht das erwartete JSON-Format.` | Kein Array von Objekten; ein `tag_name`, der kein einfacher String ist (ein Escape, ein Steuerzeichen, eine Zahl); ein `draft` anders als `true` oder `false`; ein Schlüssel zweimal in einem Release; ein Steuerzeichen in einem anderen String; eine Klammer, die die andere Art schließt; Verschachtelung tiefer als 32 Ebenen. |
 | `Die Releases enden nicht innerhalb von 1310720 Bytes.` | Die eigene Grenze des Scans von 1.310.720 Bytes: eine Antwort mit Chunked-Kodierung, deren Array oder 5. Release nicht innerhalb davon endet. Eine Antwort innerhalb ihrer `Content-Length`-Grenze überschreitet sie nicht. |
-| `Der Versionstext hat ein ungültiges Format.` | Ein Tag verletzt die Regel oben. |
+| `Der Versionstext hat ein ungültiges Format.` | Jedes Release, das kein Entwurf ist, hat einen Tag einer Form, die dieser Build nicht liest. |
 
 ### Die Release-Linie
 
@@ -9205,7 +9227,7 @@ in seinen ersten Zeilen, `0.22 ist das letzte Release für das ESP32-S3-Panel. S
 | `v0.22.1` | angeboten: `Version 0.22.1 ist verfügbar.` | `Aktuell. Panel-Version: 0.22.1.` |
 | `v0.22.0` | `Aktuell. Panel-Version: 0.22.0.` | `Aktuell. Panel-Version: 0.22.1.`: ein älteres Release wird nie angeboten |
 | `v0.23.0`, `v0.24.0`, `v1.0.0` | `Kein neueres Release für das ESP32-S3-Panel. Panel-Version: 0.22.0.` | `Kein neueres Release für das ESP32-S3-Panel. Panel-Version: 0.22.1.` |
-| ein ungültiger Tag, etwa `v0.22.1-rc1` | `Unerwartete Antwort von GitHub.` und `Der Versionstext hat ein ungültiges Format.` | dasselbe |
+| mit `STABLE` ein ungültiger Tag, etwa `v0.22.1-beta1` | `Unerwartete Antwort von GitHub.` und `Der Versionstext hat ein ungültiges Format.` | dasselbe |
 
 Liegt mit `TESTING` das höchste der 5 neuesten Releases hinter der Linie,
 tritt das höchste Release der Linie unter ihnen an seine Stelle, sobald es
@@ -9313,8 +9335,8 @@ UPDATES wie jedes andere.
 
 Das Panel-Image bringt nur die IOmcu-Images mit. Die Anwendungs-Images des
 C6-Funks, des Dial, des Leistungsknotens, des Auswuchtknotens und des
-Anzeigeknotens sind Dateien des Release, das das Panel ausführt, Tag `vMAJOR.MINOR.PATCH` der
-eigenen Version des Panels, die auch der Web-Flasher und die Release-Seite
+Anzeigeknotens sind Dateien des Release, das das Panel ausführt, Tag `vMAJOR.MINOR.PATCH`
+oder `vMAJOR.MINOR.PATCH-rcN` der eigenen Version des Panels, die auch der Web-Flasher und die Release-Seite
 anbieten:
 
 | Schritt | Datei | Höchstens Bytes |

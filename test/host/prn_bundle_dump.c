@@ -41,7 +41,7 @@ int main(int argc, char **argv)
     fclose(f);
     const fw_version_t rel = { (uint16_t)atoi(argv[2]),
                                (uint16_t)atoi(argv[3]),
-                               (uint16_t)atoi(argv[4]) };
+                               (uint16_t)atoi(argv[4]), 0u };
     prnb_res_t res;
     if (!prnb_read(g_b, n, rel, &g_spec, &g_bl, &res)) {
         printf("B%02u %u", (unsigned)res.err, (unsigned)res.line);

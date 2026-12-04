@@ -245,7 +245,7 @@ bool panel_cu_busy(void) { return atomic_load(&s_cu_busy); }
 static cu_version_t cu_carried(void)
 {
     return (cu_version_t){ RCBENCH_VERSION_MAJOR, RCBENCH_VERSION_MINOR,
-                           RCBENCH_VERSION_PATCH };
+                           RCBENCH_VERSION_PATCH, RCBENCH_VERSION_RC };
 }
 
 /**
@@ -338,7 +338,8 @@ void cu_link_up(const link_msg_t *reply)
     }
     s_cu_running = (cu_version_t){ reply->regs[LINK_ID_FIRMWARE_MAJOR],
                                    reply->regs[LINK_ID_FIRMWARE_MINOR],
-                                   reply->regs[LINK_ID_FIRMWARE_PATCH] };
+                                   reply->regs[LINK_ID_FIRMWARE_PATCH],
+                                   0u /* IDENTITY carries no rc */ };
     cu_publish_offer(false);
     /* The image of the board that answered, and none for a board this
      * panel carries no image for: another board's image would put its pin
@@ -416,12 +417,10 @@ static void cu_checked(void)
             cu_enter(CU_DECLINED);
             break;
         }
-        ESP_LOGI(TAG, "IOmcu %u.%u.%u runs another build; %u.%u.%u "
+        ESP_LOGI(TAG, "IOmcu %u.%u.%u runs another build; %s "
                       "offered", (unsigned)s_cu_running.major,
                  (unsigned)s_cu_running.minor, (unsigned)s_cu_running.patch,
-                 (unsigned)RCBENCH_VERSION_MAJOR,
-                 (unsigned)RCBENCH_VERSION_MINOR,
-                 (unsigned)RCBENCH_VERSION_PATCH);
+                 RCBENCH_VERSION_STRING);
         cu_enter(CU_OFFERED);
         /* The band line is the frame's (coproc_update_drive()): it names
          * what the opening of UPDATES waits for, which this task does not
@@ -460,15 +459,10 @@ static void cu_checked(void)
 static __attribute__((noinline)) void cu_ended(void)
 {
     if (s_cu.result == LINK_UPH_UPDATED) {
-        ESP_LOGI(TAG, "IOmcu updated to %u.%u.%u",
-                 (unsigned)RCBENCH_VERSION_MAJOR,
-                 (unsigned)RCBENCH_VERSION_MINOR,
-                 (unsigned)RCBENCH_VERSION_PATCH);
+        ESP_LOGI(TAG, "IOmcu updated to %s", RCBENCH_VERSION_STRING);
         char line[ALERT_MAX];
         snprintf(line, sizeof(line), TR(ALERT_CU_DONE),
-                 (unsigned)RCBENCH_VERSION_MAJOR,
-                 (unsigned)RCBENCH_VERSION_MINOR,
-                 (unsigned)RCBENCH_VERSION_PATCH);
+                 RCBENCH_VERSION_STRING);
         control_alert(line);
     } else if (s_cu.result == LINK_UPH_NEEDS_USB) {
         control_alert(TR(ALERT_CU_USB));
@@ -1194,7 +1188,7 @@ void upd_service(bool armed, bool unsafe, uint32_t stops_now,
     wa_fetch_t raw, f;
     fetch_get(&raw, &f);
     const unsigned req = upd_screen_take();
-    const fw_version_t none = { 0u, 0u, 0u };
+    const fw_version_t none = { 0u, 0u, 0u, 0u };
     const wa_channel_t ch = upd_channel();
 
     /* The start-up check, once, at a moment the bench allows it. */

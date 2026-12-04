@@ -46,7 +46,7 @@ static void on_updates(void)
         v.row = DEVUPD_ROW_READY;
         v.known = true;
         v.have_image = true;
-        v.carried = (fw_version_t){ 0u, 23u, 12u };
+        v.carried = (fw_version_t){ 0u, 23u, 12u, 0u };
         upd_dev_set((upd_dev_id_t)i, &v);
     }
 }

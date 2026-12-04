@@ -53,10 +53,27 @@ def test_the_files_go_in_the_order_of_their_ids(tmp_path):
     assert blob[files[0][2]:files[0][2] + len(files[0][3])] == files[0][3]
 
 
-@pytest.mark.parametrize("tag", ["0.24.0", "v0.24", "v0.24.0-rc1", "v01.2.3",
-                                 "v0.24.100000"])
+def test_a_release_candidates_bundle_names_its_rc(tmp_path):
+    """An rc tag names the asset and the header, and reads back."""
+    out = tmp_path / pb.asset_name("v0.24.0-rc1")
+    assert out.name == "rcbench-printers-v0.24.0-rc1.txt"
+    assert pf.main(["--bundle", str(out), "--version", "v0.24.0-rc1",
+                    str(T50M)]) == 0
+    assert out.read_bytes().startswith(
+        b"rcbench printers, bundle 1, release v0.24.0-rc1\n")
+    assert pf.main(["--check-bundle", "--version", "v0.24.0-rc1",
+                    str(out)]) == 0
+    # The final release's tag is another release: B03.
+    assert pf.main(["--check-bundle", "--version", "v0.24.0",
+                    str(out)]) == 1
+
+
+@pytest.mark.parametrize("tag", ["0.24.0", "v0.24", "v0.24.0-rc0",
+                                 "v0.24.0-rc256", "v0.24.0-rc01",
+                                 "v0.24.0-RC1", "v0.24.0rc1", "v01.2.3",
+                                 "v0.24.100000", "v0.24.65536"])
 def test_a_tag_out_of_form_writes_nothing(tmp_path, tag):
-    """The tag is vMAJOR.MINOR.PATCH or nothing is written."""
+    """The tag is vMAJOR.MINOR.PATCH[-rcN] or nothing is written."""
     out = tmp_path / "b.txt"
     assert pf.main(["--bundle", str(out), "--version", tag, str(T50M)]) == 1
     assert not out.exists()

@@ -131,7 +131,8 @@ typedef enum {
 typedef struct {
     uint8_t    mode;         /**< ns_mode_t */
     uint8_t    lang;         /**< RCNODE_LANG_* */
-    uint8_t    fw[3];        /**< the firmware, MAJOR, MINOR, PATCH */
+    uint8_t    fw[4];        /**< the firmware, MAJOR, MINOR, PATCH, RC
+                                  (0 for a final release) */
     uint32_t   t_start;      /**< the splash's start */
     uint32_t   t_touch;      /**< SETUP's last tap */
     nst_vals_t edit;         /**< the values SETUP edits */
@@ -148,11 +149,12 @@ typedef struct {
  * @param s      The state.
  * @param vals   The values in force: SETUP starts its copy from them.
  * @param lang   RCNODE_LANG_*.
- * @param fw     The firmware, 3 bytes; NULL is 0.0.0.
+ * @param fw     The firmware, 4 bytes: MAJOR, MINOR, PATCH and the release
+ *               candidate's N, 0 for a final release; NULL is 0.0.0.
  * @param now_ms The node's ms clock.
  */
 void ns_init(ns_t *s, const nst_vals_t *vals, uint8_t lang,
-             const uint8_t fw[3], uint32_t now_ms);
+             const uint8_t fw[4], uint32_t now_ms);
 
 /**
  * @brief Time passes: the splash ends at NS_SPLASH_MS or with a link;

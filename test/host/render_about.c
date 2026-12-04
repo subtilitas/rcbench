@@ -32,7 +32,7 @@ void render_about_pose(const char *view)
     cu.known = true;
     cu.running = (cu_version_t){ RCBENCH_VERSION_MAJOR,
                                  RCBENCH_VERSION_MINOR,
-                                 RCBENCH_VERSION_PATCH };
+                                 RCBENCH_VERSION_PATCH, 0u };
     upd_screen_set_coproc(&cu);
     about_screen_open();
     if (strcmp(view, "setup-about-licences") == 0) {

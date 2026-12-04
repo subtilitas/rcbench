@@ -32,6 +32,7 @@
 
 #include "fw_sha256.h"
 #include "fw_sig.h"
+#include "fw_version.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -53,13 +54,6 @@ extern "C" {
 /** ESP_IMAGE_MAX_SEGMENTS. */
 #define FW_MAX_SEGMENTS   16u
 
-/** A release number, MAJOR.MINOR.PATCH. */
-typedef struct {
-    uint16_t major; /**< MAJOR */
-    uint16_t minor; /**< MINOR */
-    uint16_t patch; /**< PATCH */
-} fw_version_t;
-
 /** Why an image is refused; FW_OK is none of them. */
 typedef enum {
     FW_OK = 0,
@@ -70,7 +64,7 @@ typedef enum {
     FW_ERR_CHIP,       /**< built for another chip                          */
     FW_ERR_NO_DESC,    /**< no application descriptor at offset 32          */
     FW_ERR_PROJECT,    /**< another project's application                   */
-    FW_ERR_VERSION,    /**< version is not MAJOR.MINOR.PATCH                */
+    FW_ERR_VERSION,    /**< version is not MAJOR.MINOR.PATCH[-rcN]         */
     FW_ERR_NO_HASH,    /**< built without the appended SHA-256              */
     FW_ERR_LENGTH,     /**< longer than its segments, or a segment overruns */
     FW_ERR_HASH,       /**< the appended SHA-256 does not match             */
@@ -108,28 +102,6 @@ typedef struct {
  * @return the name, static
  */
 const char *fw_err_str(fw_err_t e);
-
-/**
- * @brief Parses "MAJOR.MINOR.PATCH" from at most @p n bytes of @p text: digits
- *        only, each number 0 to 65535, terminated by '\0' or by the end of
- *        the field.
- *
- * Anything else ("4184795", "0.19.0-dirty", "1..2") is false.
- *
- * @param text the version text
- * @param n the bytes of @p text that may be read
- * @param out the version, written on success
- * @return true when the text parses
- */
-bool fw_version_parse(const char *text, size_t n, fw_version_t *out);
-
-/**
- * @brief Compares two versions.
- * @param a the first version
- * @param b the second version
- * @return negative, zero or positive as @p a is older, the same or newer
- */
-int fw_version_cmp(fw_version_t a, fw_version_t b);
 
 /**
  * @brief Checks the first @p have bytes of an image of @p bytes in all, for a

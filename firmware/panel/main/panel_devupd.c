@@ -346,24 +346,23 @@ static const char *cur_word(void)
 static void finish(bool ok, uint8_t err, uint8_t code, uint32_t now)
 {
     const uint32_t ms = now - s_t0;
+    char ver[FW_VERSION_TEXT_MAX];
+    (void)fw_version_format(s_im.version, ver, sizeof(ver));
     s_stage = STAGE_IDLE;
     k_dev[s_cur].hold(false, now);
     devupd_gate_end(&s_gate);
     if (!ok && err == DEVUPD_E_UNSURE) {
         ESP_LOGW(TAG, "%s update: the link ended after END, or DONE did "
                       "not come; its version after its restart says "
-                      "whether %u.%u.%u is installed", cur_word(),
-                 (unsigned)s_im.version.major, (unsigned)s_im.version.minor,
-                 (unsigned)s_im.version.patch);
+                      "whether %s is installed", cur_word(), ver);
         devupd_settler_arm(&s_settler, s_cur, s_im.version, now);
         s_settle_img = s_cur_img;
         return;
     }
     if (ok) {
-        ESP_LOGI(TAG, "%s update done: %u.%u.%u installed, %lu bytes in "
+        ESP_LOGI(TAG, "%s update done: %s installed, %lu bytes in "
                       "%lums, %lu bytes/s, %lu rewinds, %lu polls; it "
-                      "restarts", cur_word(), (unsigned)s_im.version.major,
-                 (unsigned)s_im.version.minor, (unsigned)s_im.version.patch,
+                      "restarts", cur_word(), ver,
                  (unsigned long)s_im.size, (unsigned long)ms,
                  (unsigned long)(ms > 0u ? (uint64_t)s_im.size * 1000u / ms
                                          : 0u),
@@ -394,7 +393,7 @@ static void settle(const seen_t t[DEV_N], uint32_t now,
     for (unsigned i = 0; i < DEV_N; ++i) {
         seen[i].known = t[i].bound && t[i].linked;
         seen[i].running = (fw_version_t){ t[i].ver[0], t[i].ver[1],
-                                          t[i].ver[2] };
+                                          t[i].ver[2], 0u };
     }
     const fw_version_t want = s_settler.want;
     devupd_settled_t r;
@@ -458,8 +457,10 @@ static void begin(unsigned dev, const seen_t *t, uint32_t now)
     s_im.kind = devimg_kind((devimg_id_t)t->img);
     s_im.version = c->info.version;
     memcpy(s_im.sha, c->sha, sizeof(s_im.sha));
-    const fw_version_t run = { t->ver[0], t->ver[1], t->ver[2] };
-    s_im.reinstall = fw_version_cmp(run, s_im.version) == 0;
+    const fw_version_t run = { t->ver[0], t->ver[1], t->ver[2], 0u };
+    /* The device reports no rc: an rc of the number it runs is sent as a
+     * reinstall, or BLE OTA refuses it as the same version. */
+    s_im.reinstall = fw_version_cmp_base(run, s_im.version) == 0;
     ESP_LOGI(TAG, "%s update%s: %s, %lu bytes; it runs %u.%u.%u; its link "
                   "is held off", cur_word(),
              s_im.reinstall ? " (reinstall)" : "", c->info.version_text,
@@ -594,7 +595,8 @@ void panel_devupd_blec_poll(uint32_t now)
         d->bound = t[i].bound;
         d->off = t[i].bound && k_dev[i].off();
         d->linked = t[i].bound && t[i].linked;
-        d->running = (fw_version_t){ t[i].ver[0], t[i].ver[1], t[i].ver[2] };
+        d->running = (fw_version_t){ t[i].ver[0], t[i].ver[1], t[i].ver[2],
+                                     0u };
     }
 }
 
@@ -815,9 +817,8 @@ void devupd_service(bool armed)
         const end_t *e = &p.ends[s_seen_end % END_RING];
         ++s_seen_end;
         char line[128], why[40];
-        char ver[24];
-        snprintf(ver, sizeof(ver), "%u.%u.%u", (unsigned)e->ver.major,
-                 (unsigned)e->ver.minor, (unsigned)e->ver.patch);
+        char ver[FW_VERSION_TEXT_MAX];
+        (void)fw_version_format(e->ver, ver, sizeof(ver));
         const unsigned d = e->dev < DEV_N ? e->dev : 0u;
         const bool dnode = d == UPD_DEV_PNODE && e->img == DEVIMG_PNODE_S3;
         const char *name = ui_tr(dnode ? TX_DEV_NAME_DNODE : k_dev[d].name);

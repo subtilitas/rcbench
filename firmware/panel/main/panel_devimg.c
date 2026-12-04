@@ -112,10 +112,11 @@ fw_version_t panel_devimg_want(devimg_id_t id)
     if (id == DEVIMG_C6) {
         return (fw_version_t){ ESP_HOSTED_VERSION_MAJOR_1,
                                ESP_HOSTED_VERSION_MINOR_1,
-                               ESP_HOSTED_VERSION_PATCH_1 };
+                               ESP_HOSTED_VERSION_PATCH_1, 0u };
     }
     return (fw_version_t){ RCBENCH_VERSION_MAJOR, RCBENCH_VERSION_MINOR,
-                           RCBENCH_VERSION_PATCH };
+                           RCBENCH_VERSION_PATCH,
+                           RCBENCH_VERSION_RC };
 }
 
 /** @brief The release the panel runs: the tag every image is fetched of. */
@@ -523,9 +524,10 @@ bool panel_devimg_request(devimg_id_t id, bool armed)
     s_gen = f.gen;
     (void)devimg_begin(s, DEVIMG_SRC_NET);
     atomic_store(&s_busy, true);
-    ESP_LOGI(TAG, "%s: download of v%u.%u.%u's file, job %lu", s_job.name,
-             (unsigned)release().major, (unsigned)release().minor,
-             (unsigned)release().patch, (unsigned long)s_gen);
+    char rel[FW_VERSION_TEXT_MAX];
+    (void)fw_version_format(release(), rel, sizeof(rel));
+    ESP_LOGI(TAG, "%s: download of v%s's file, job %lu", s_job.name, rel,
+             (unsigned long)s_gen);
     return true;
 }
 

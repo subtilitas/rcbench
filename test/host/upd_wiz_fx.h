@@ -16,12 +16,12 @@
 #include "upd_wizard.h"
 
 /** @brief The versions the cases run and carry. @{ */
-#define K_OLD    ((fw_version_t){ 0u, 23u, 14u })
-#define K_NEW    ((fw_version_t){ 0u, 23u, 15u })
-#define K_C6     ((fw_version_t){ 2u, 13u, 0u })
-#define K_C6_NEW ((fw_version_t){ 2u, 14u, 0u })
-#define K_CU_OLD ((cu_version_t){ 0u, 23u, 14u })
-#define K_CU_NEW ((cu_version_t){ 0u, 23u, 15u })
+#define K_OLD    ((fw_version_t){ 0u, 23u, 14u, 0u })
+#define K_NEW    ((fw_version_t){ 0u, 23u, 15u, 0u })
+#define K_C6     ((fw_version_t){ 2u, 13u, 0u, 0u })
+#define K_C6_NEW ((fw_version_t){ 2u, 14u, 0u, 0u })
+#define K_CU_OLD ((cu_version_t){ 0u, 23u, 14u, 0u })
+#define K_CU_NEW ((cu_version_t){ 0u, 23u, 15u, 0u })
 /** @} */
 
 /** @brief The four views and the input that points at them. */
@@ -42,7 +42,7 @@ static inline upd_dev_view_t dev_of(devupd_row_t row, bool bound, bool known,
     v.row = row;
     v.bound = bound;
     v.known = known;
-    v.running = known ? running : (fw_version_t){ 0u, 0u, 0u };
+    v.running = known ? running : (fw_version_t){ 0u, 0u, 0u, 0u };
     v.have_image = true;
     v.carried = K_NEW;
     return v;

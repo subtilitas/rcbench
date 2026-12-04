@@ -232,6 +232,9 @@ SOURCES = [
     # The release signature's verdict, which the question and PANEL UPDATE
     # show.
     "shared/fwupdate/fw_sig.c",
+    # The version texts UPDATES, ABOUT and the IOmcu's update print, an rc
+    # included.
+    "shared/fwupdate/fw_version.c",
     "shared/ui/coproc_update_screen.c",
     "shared/ui/upd_screen.c",
     "shared/ui/upd_remind.c",

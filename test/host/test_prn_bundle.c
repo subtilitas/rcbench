@@ -21,7 +21,7 @@
 #include "fw_sha256.h"
 #include "prn_bundle.h"
 
-static const fw_version_t REL = { 0u, 23u, 16u };
+static const fw_version_t REL = { 0u, 23u, 16u, 0u };
 #define PRN_PATH "../../protocols/printers/supvan-t50m-pro.prn"
 
 /* ------------------------------------------------------------ the files */
@@ -498,8 +498,12 @@ TEST_CASE(names_and_codes)
     char n[PRNB_NAME_MAX];
     CHECK(prnb_asset_name(REL, n, sizeof(n)));
     CHECK_STR_EQ(n, "rcbench-printers-v0.23.16.txt");
-    CHECK(prnb_asset_name((fw_version_t){ 65535u, 65535u, 65535u }, n,
+    CHECK(prnb_asset_name((fw_version_t){ 65535u, 65535u, 65535u, 255u }, n,
                           sizeof(n)));
+    CHECK_STR_EQ(n, "rcbench-printers-v65535.65535.65535-rc255.txt");
+    CHECK_EQ(strlen(n) + 1u, PRNB_NAME_MAX);
+    CHECK(prnb_asset_name((fw_version_t){ 0u, 24u, 0u, 1u }, n, sizeof(n)));
+    CHECK_STR_EQ(n, "rcbench-printers-v0.24.0-rc1.txt");
     CHECK(!prnb_asset_name(REL, n, 29u));
     CHECK(prnb_asset_name(REL, n, 30u));
     char c[4];

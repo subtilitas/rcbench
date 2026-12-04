@@ -8,6 +8,26 @@ history is in git.
 
 ### Added
 
+- Release candidates: a tag `vMAJOR.MINOR.PATCH-rcN`, N 1 to 255 without
+  a leading zero, `RCBENCH_VERSION_RC` in
+  `shared/link/include/rcbench_version.h` (0 for a final release). An rc
+  tag is always a GitHub pre-release and never marked latest
+  (`tools/release_kind.py`). The order is X.Y.Z-rc1 < X.Y.Z-rc2 < X.Y.Z,
+  and X.Y.(Z-1) < X.Y.Z-rcN (`shared/fwupdate/fw_version.c`). Every image
+  carries `MAJOR.MINOR.PATCH-rcN` as its version text and in its file
+  names; the panel's update check, the device images, the printer bundle,
+  the web flasher and the configurator's release check take the form.
+  RELEASES on STABLE never offers an rc; TESTING offers one when it is the
+  highest release. The IOmcu's IDENTITY page, the nodes' and the Dial's
+  Bluetooth LE status and BLE OTA carry MAJOR.MINOR.PATCH alone: a device
+  on an rc reports its number without the rc, and UPDATES compares
+  devices by MAJOR.MINOR.PATCH. A panel on 0.23.18 or older with RELEASES
+  on TESTING refuses the whole release list while an rc tag is among its
+  5 newest releases ("Unexpected response from GitHub.", "The version
+  text has an invalid format.") and is offered no release in that time;
+  such a bench loads one release by hand (Wi-Fi page upload or web
+  flasher).
+
 - German pronunciation page `sprechtext/` on the Pages site: the speaker
   of the German build film narration picks a spoken form for each of 38
   special terms and downloads the choices as `german.dat`.
@@ -260,6 +280,14 @@ history is in git.
   it as failed and the band names it.
 
 ### Changed
+
+- The release-list scan of RELEASES on TESTING passes over a release whose
+  `tag_name` is not a tag this build reads, or is over 24 bytes, instead
+  of refusing the whole list; the release counts among the 5 read. With no
+  readable release left that is no draft the check ends with "The version
+  text has an invalid format." (`FW_REL_VERSION`), with only drafts "The
+  response has no tag_name." (`FW_REL_TAG_NONE`). A tag form added later
+  no longer blocks the update check.
 
 - The power node picks the INA228's range from its shunt: ADCRANGE 1
   (±40.96mV) for 50 to 81µΩ, where that reaches 500A, and ADCRANGE 0
