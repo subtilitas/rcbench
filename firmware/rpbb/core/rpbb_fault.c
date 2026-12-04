@@ -223,6 +223,12 @@ bool rpbb_fault_release(rpbb_fault_t *f, uint8_t conv)
     if (conv >= RPBB_CONVERTERS || !start_allowed(f)) {
         return false;
     }
+    const rpbb_fault_conv_in_t *c = &f->last.c[conv];
+    /* the output side of this converter: no overvoltage, and a braking
+     * stop ends only at its own resume level */
+    if (over_ovp(c) || (f->ovp_stop[conv] && !under_resume(c))) {
+        return false;
+    }
     if (f->latched) {
         f->latched = false;
         f->latch_event = false;

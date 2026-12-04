@@ -382,6 +382,56 @@ TEST_CASE(release_needs_every_cause_gone)
     }
 }
 
+TEST_CASE(release_waits_for_the_output_to_leave_overvoltage)
+{
+    /* OVP latch at a 10V target: no release while VOUT_PRE is above
+     * 11.5V, release at 11.5V */
+    rpbb_fault_t f;
+    fresh(&f);
+    rpbb_fault_in_t in = good();
+    in.c[0].target_mv = 10000;
+    in.c[0].vpre_mv = 14000;
+    rpbb_fault_step(&f, &in);
+    CHECK(f.latched);
+    CHECK_EQ(f.cause, RPBB_FAULT_OVP);
+    in.c[0].enabled = false;
+    in.c[1].enabled = false;
+    rpbb_fault_step(&f, &in);
+    CHECK(!rpbb_fault_release(&f, 0));
+    CHECK(f.latched);
+    in.c[0].vpre_mv = 11501;
+    rpbb_fault_step(&f, &in);
+    CHECK(!rpbb_fault_release(&f, 0));
+    in.c[0].vpre_mv = 11500;
+    rpbb_fault_step(&f, &in);
+    CHECK(rpbb_fault_release(&f, 0));
+    CHECK(!f.latched);
+}
+
+TEST_CASE(release_keeps_a_braking_stop_above_its_resume_level)
+{
+    rpbb_fault_t f;
+    fresh(&f);
+    rpbb_fault_in_t in = good();
+    in.c[0].target_mv = 10000;
+    in.c[0].at_min = true;
+    in.c[0].vpre_mv = 12000;
+    rpbb_fault_step(&f, &in);
+    CHECK(f.ovp_stop[0]);
+    /* a host OE write at 11.27V does not end the stop */
+    in.c[0].vpre_mv = 11270;
+    rpbb_fault_step(&f, &in);
+    CHECK(!rpbb_fault_release(&f, 0));
+    CHECK(f.ovp_stop[0]);
+    CHECK(!rpbb_fault_may_switch(&f, 0));
+    /* below 112.7% the stop ends on its own */
+    in.c[0].vpre_mv = 11269;
+    rpbb_fault_step(&f, &in);
+    CHECK(!f.ovp_stop[0]);
+    CHECK(rpbb_fault_release(&f, 0));
+    CHECK(rpbb_fault_may_switch(&f, 0));
+}
+
 TEST_CASE(status_bits_clear_on_read_and_return_while_present)
 {
     rpbb_fault_t f;
@@ -449,6 +499,8 @@ int main(void)
     RUN(a_trip_during_a_braking_stop_latches);
     RUN(no_way_from_a_latch_to_switching_without_a_release);
     RUN(release_needs_every_cause_gone);
+    RUN(release_waits_for_the_output_to_leave_overvoltage);
+    RUN(release_keeps_a_braking_stop_above_its_resume_level);
     RUN(status_bits_clear_on_read_and_return_while_present);
     RUN(heartbeat_timeout_at_1ms_across_the_wrap);
     return test_summary("rpbb_fault");

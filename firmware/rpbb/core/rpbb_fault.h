@@ -44,7 +44,8 @@
  * Release (host writes OE = 1) also needs: VIN 4.6V to 21.6V (UVLO and
  * the 0.9V input OVP hysteresis), +5V at least 4.5V, both NTCs at or
  * below 90.0C (20C hysteresis), the ADC sequence and the model checks
- * good.
+ * good, and on the converter written: VOUT_PRE at or below 115% of its
+ * target, and a braking stop only below its 112.7% resume level.
  *
  * Start state: the board fits no default-OE strap, so after every reset
  * (power-on, watchdog, brown-out) both converters start off with OE 0.
@@ -127,7 +128,8 @@ typedef struct {
     bool trip_i;      /**< TRIP_I line high */
     bool trip_v;      /**< TRIP_V line high */
     int32_t vpre_mv;  /**< VOUT_PRE, mV */
-    int32_t target_mv; /**< output voltage target, mV */
+    int32_t target_mv; /**< output voltage target, mV; while the converter
+                            is off, the target it starts to */
     int32_t il_ma;    /**< inductor current, mA */
     int32_t temp_dc;  /**< stage NTC, 0.1C */
 } rpbb_fault_conv_in_t;
@@ -215,7 +217,8 @@ bool rpbb_fault_take_latch(rpbb_fault_t *f);
 
 /**
  * @brief A host write of MODE.OE = 1 on @p conv: release the latch when no
- *        cause is present in the last tick's inputs.
+ *        cause is present in the last tick's inputs, the output of
+ *        @p conv included.
  * @param f    fault state
  * @param conv converter index
  * @return true when @p conv may start (latch released or none)
