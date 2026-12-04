@@ -31,8 +31,9 @@
  * Interrupt.  Per pass: every byte in the receive FIFO to the adapter
  * with its FIRST_DATA_BYTE flag, then RESTART_DET, then RD_REQ (one byte
  * from the model into IC_DATA_CMD; SCL stays low until then), then
- * STOP_DET; TX_ABRT is cleared.  A STOP either block reports ends the
- * open transaction of both (tps55285_i2c_bus_stop()): after a repeated
+ * STOP_DET; TX_ABRT is cleared.  A STOP either block reports first
+ * drains both receive FIFOs into their adapters, then ends the open
+ * transaction of both (tps55285_i2c_bus_stop()): after a repeated
  * START to the other address a block is no longer addressed, and a VREF
  * low byte written to it still commits at the STOP.  The order holds while the interrupt
  * runs before the host has clocked the address and a byte of the next

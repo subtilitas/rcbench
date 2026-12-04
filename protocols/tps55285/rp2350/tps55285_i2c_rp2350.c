@@ -38,6 +38,26 @@ typedef struct {
 static unit_t s_unit[2];
 
 /**
+ * @brief Feed every byte in block @p block's receive FIFO to its adapter,
+ *        with its FIRST_DATA_BYTE flag.  Also the drain hook of
+ *        tps55285_i2c_bus_stop(); a closed block holds no byte.
+ * @param block 0 or 1
+ * @param ctx   unused
+ */
+static void drain_rx(unsigned block, void *ctx)
+{
+    (void)ctx;
+    if (block > 1u || !s_unit[block].open)
+        return;
+    i2c_hw_t *hw = i2c_get_hw(i2c_get_instance(block));
+    while (hw->rxflr != 0u) {
+        const uint32_t d = hw->data_cmd;
+        tps55285_i2c_rx(&s_ad[block], (uint8_t)(d & I2C_IC_DATA_CMD_DAT_BITS),
+                        (d & I2C_IC_DATA_CMD_FIRST_DATA_BYTE_BITS) != 0u);
+    }
+}
+
+/**
  * @brief Serve one block's interrupt: received bytes, repeated START,
  *        read request, STOP, in that order.
  * @param block 0 or 1
@@ -49,11 +69,7 @@ static void service(unsigned block)
 
     if (st & I2C_IC_INTR_STAT_R_TX_ABRT_BITS)
         (void)hw->clr_tx_abrt;
-    while (hw->rxflr != 0u) {
-        const uint32_t d = hw->data_cmd;
-        tps55285_i2c_rx(&s_ad[block], (uint8_t)(d & I2C_IC_DATA_CMD_DAT_BITS),
-                        (d & I2C_IC_DATA_CMD_FIRST_DATA_BYTE_BITS) != 0u);
-    }
+    drain_rx(block, NULL);
     if (st & I2C_IC_INTR_STAT_R_RESTART_DET_BITS) {
         (void)hw->clr_restart_det;
         tps55285_i2c_restart(&s_ad[block]);
@@ -64,8 +80,11 @@ static void service(unsigned block)
     }
     if (st & I2C_IC_INTR_STAT_R_STOP_DET_BITS) {
         (void)hw->clr_stop_det;
-        /* a STOP ends the transactions of both targets on the bus */
-        tps55285_i2c_bus_stop(s_ad, 2u);
+        /* a STOP ends the transactions of both targets on the bus; the
+         * other block's waiting bytes go in first.  Both interrupts run
+         * on one core at one priority, so the other block's handler is
+         * not halfway through its FIFO here. */
+        tps55285_i2c_bus_stop(s_ad, 2u, drain_rx, NULL);
     }
 }
 
@@ -149,15 +168,21 @@ void tps55285_i2c_rp2350_listen(unsigned block, bool on)
 {
     if (block > 1u || !s_unit[block].open)
         return;
-    i2c_get_hw(i2c_get_instance(block))->enable = on ? 1u : 0u;
-    if (!on) {
-        /* the transaction ends with the block off the bus; the interrupt
-         * is held off while the adapter changes */
-        const unsigned num = I2C0_IRQ + block;
-        irq_set_enabled(num, false);
-        tps55285_i2c_abort(&s_ad[block]);
-        irq_set_enabled(num, true);
+    i2c_hw_t *hw = i2c_get_hw(i2c_get_instance(block));
+    if (on) {
+        hw->enable = 1u;
+        return;
     }
+    /* Off: the interrupt is held off; the bytes already received go to
+     * the adapter, then the block leaves the bus (disabling flushes its
+     * FIFOs) and the transaction ends.  The other block is not touched:
+     * its own events stay its own. */
+    const unsigned num = I2C0_IRQ + block;
+    irq_set_enabled(num, false);
+    drain_rx(block, NULL);
+    hw->enable = 0u;
+    tps55285_i2c_abort(&s_ad[block]);
+    irq_set_enabled(num, true);
 }
 
 uint32_t tps55285_i2c_rp2350_acked(unsigned block)

@@ -80,10 +80,15 @@ void tps55285_i2c_stop(tps55285_i2c_t *a)
     a->restarted = false;
 }
 
-void tps55285_i2c_bus_stop(tps55285_i2c_t *units, unsigned n)
+void tps55285_i2c_bus_stop(tps55285_i2c_t *units, unsigned n,
+                           tps55285_i2c_drain_fn drain, void *ctx)
 {
     if (units == NULL)
         return;
+    if (drain != NULL) {
+        for (unsigned i = 0; i < n; ++i)
+            drain(i, ctx);
+    }
     for (unsigned i = 0; i < n; ++i)
         tps55285_i2c_stop(&units[i]);
 }

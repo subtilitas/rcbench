@@ -98,14 +98,28 @@ void tps55285_i2c_restart(tps55285_i2c_t *a);
 void tps55285_i2c_stop(tps55285_i2c_t *a);
 
 /**
- * @brief A STOP on the bus: ends the open transaction of each of @p n
+ * @brief Hook that feeds the bytes still waiting in unit @p unit's
+ *        receive FIFO to its adapter (tps55285_i2c_rx()).
+ * @param unit index into the adapters given to tps55285_i2c_bus_stop()
+ * @param ctx  the caller's context
+ */
+typedef void (*tps55285_i2c_drain_fn)(unsigned unit, void *ctx);
+
+/**
+ * @brief A STOP on the bus: first every unit's waiting bytes through
+ *        @p drain, then the end of the open transaction of each of @p n
  *        adapters.  A host that writes the VREF low byte to one target,
  *        sends a repeated START to another and then STOP commits the low
- *        byte at that STOP.
+ *        byte at that STOP; the last byte to the other target, still in
+ *        its block's FIFO when this block's STOP is served, lands before
+ *        the STOP.
  * @param units adapters of the targets on the bus; NULL does nothing
  * @param n     number of adapters
+ * @param drain called once per unit before any STOP; NULL drains nothing
+ * @param ctx   passed to @p drain
  */
-void tps55285_i2c_bus_stop(tps55285_i2c_t *units, unsigned n);
+void tps55285_i2c_bus_stop(tps55285_i2c_t *units, unsigned n,
+                           tps55285_i2c_drain_fn drain, void *ctx);
 
 /**
  * @brief End the open transaction without a STOP on the bus, when the

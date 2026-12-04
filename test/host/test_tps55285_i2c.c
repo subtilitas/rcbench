@@ -12,7 +12,8 @@
  * its reads 00h; EN low: every write byte counted and dropped, each read
  * segment counted and FFh returned; a STOP with no byte (an address
  * probe) leaves the model alone; a STOP after a repeated START to the
- * other target ends both transactions; EN low mid-read, then a fresh
+ * other target ends both transactions, after the bytes still waiting in
+ * the other block's FIFO; EN low mid-read, then a fresh
  * read; a byte without the first-byte flag after
  * STOP opens a segment; STATUS cleared by the read; NULL arguments; the
  * counter stops at UINT32_MAX.
@@ -262,15 +263,57 @@ TEST_CASE(stop_after_a_restart_to_the_other_target_commits_both)
     tps55285_i2c_rx(&units[0], 0x10u, false);
     tps55285_i2c_rx(&units[1], TPS55285_REG_CDC, true);
     tps55285_i2c_rx(&units[1], 0x02u, false);
-    tps55285_i2c_bus_stop(units, 2);
+    tps55285_i2c_bus_stop(units, 2, NULL, NULL);
     CHECK_EQ(r[0].t.vref, 0x110);
     CHECK_EQ(tps55285_target_take(&r[0].t), TPS55285_CHG_VREF);
     CHECK_EQ(tps55285_target_reg(&r[1].t, TPS55285_REG_CDC), 0x02);
     CHECK(!units[0].open && !units[1].open);
     /* a STOP with nothing open changes nothing; NULL does nothing */
-    tps55285_i2c_bus_stop(units, 2);
-    tps55285_i2c_bus_stop(NULL, 2);
+    tps55285_i2c_bus_stop(units, 2, NULL, NULL);
+    tps55285_i2c_bus_stop(NULL, 2, NULL, NULL);
     CHECK_EQ(tps55285_target_take(&r[0].t), 0);
+}
+
+/** @brief Bytes still in each block's receive FIFO, for the drain hook. */
+typedef struct {
+    tps55285_i2c_t *units;  /**< the adapters */
+    uint8_t         fifo[2][4]; /**< bytes waiting per unit */
+    unsigned        len[2];     /**< bytes waiting per unit */
+    unsigned        calls;      /**< drain calls */
+} fifo_t;
+
+/** @brief Drain hook: feed unit @p u's waiting bytes to its adapter. */
+static void drain(unsigned u, void *ctx)
+{
+    fifo_t *f = ctx;
+    f->calls++;
+    for (unsigned i = 0; i < f->len[u]; ++i) {
+        tps55285_i2c_rx(&f->units[u], f->fifo[u][i], false);
+    }
+    f->len[u] = 0;
+}
+
+TEST_CASE(bus_stop_feeds_every_waiting_byte_before_the_stop)
+{
+    /* the write to 74h ends with REF_LSB = 10h, REF_MSB = 02h; REF_MSB is
+     * still in I2C1's FIFO when I2C0's interrupt takes the STOP */
+    rig_t r[2];
+    fresh(&r[0]);
+    fresh(&r[1]);
+    tps55285_i2c_t units[2];
+    tps55285_i2c_init(&units[0], &r[0].t);
+    tps55285_i2c_init(&units[1], &r[1].t);
+    tps55285_i2c_rx(&units[1], TPS55285_REG_REF_LSB, true);
+    tps55285_i2c_rx(&units[1], 0x10u, false);
+    fifo_t f = {.units = units, .fifo = {{0}, {0x02u}}, .len = {0, 1}};
+    tps55285_i2c_bus_stop(units, 2, drain, &f);
+    CHECK_EQ(f.calls, 2);
+    CHECK_EQ(f.len[1], 0);
+    /* the byte landed inside the transaction: VREF 210h, from 01h */
+    CHECK_EQ(r[1].t.vref, 0x210);
+    CHECK_EQ(tps55285_target_reg(&r[1].t, TPS55285_REG_REF_MSB), 0x02);
+    CHECK(!units[1].open);
+    CHECK_EQ(units[1].acked, 0);
 }
 
 TEST_CASE(abort_mid_read_lets_the_next_read_start_fresh)
@@ -338,6 +381,7 @@ int main(void)
     RUN(first_flag_inside_a_write_opens_a_new_segment);
     RUN(status_read_clears_its_flags);
     RUN(stop_after_a_restart_to_the_other_target_commits_both);
+    RUN(bus_stop_feeds_every_waiting_byte_before_the_stop);
     RUN(abort_mid_read_lets_the_next_read_start_fresh);
     RUN(null_arguments);
     RUN(counter_stops_at_its_top);
