@@ -16,6 +16,7 @@ import { test } from 'node:test';
 import type { Catalogue, Cond, Options, Src } from '../../../contract.ts';
 import { CATALOGUE } from '../../catalogue.ts';
 import { DOC_URL } from '../../tools/check.ts';
+import { RELEASE_VERSION } from '../../tools/release-sources.ts';
 import { OPTION_KEYS, OPTION_VALUES } from '../../resolve.ts';
 import { BANNED, bannedIn } from './words.ts';
 
@@ -292,7 +293,7 @@ test('3 and 4: every text has English and German, no banned word and no exclamat
 });
 
 test('3: the release and the hash version are set', () => {
-  assert.match(CATALOGUE.release, /^[0-9]+\.[0-9]+\.[0-9]+$/);
+  assert.match(CATALOGUE.release, RELEASE_VERSION);
   assert.equal(CATALOGUE.hashVersion, 1);
 });
 

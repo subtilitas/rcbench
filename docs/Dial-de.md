@@ -140,7 +140,7 @@ SHA-256-Summen in `SHA256SUMS`.
 
    ```bash
    python -m esptool --chip esp32s3 -p /dev/ttyACM0 -b 460800 \
-     write-flash 0x0 rcbench-dial-merged-0.23.18.bin
+     write-flash 0x0 rcbench-dial-merged-0.24.0-rc1.bin
    ```
 
    esptool 5 schreibt den Befehl `write-flash`, esptool 4 `write_flash`.
@@ -251,14 +251,16 @@ und sind die Schritte davor erledigt, trägt seine Karte dasselbe Halten
 ([Bildschirme, Die Schritte](Screens-de.md#die-schritte)).
 
 1. Das Dial ist gebunden und verbunden, der Prüfstand ist SAFE. Die Zeile
-   zeigt `Dial: 0.23.17. Release: 0.23.18.` und `2s HALTEN ZUM DIAL-UPDATE`.
+   zeigt `Dial: 0.23.18. Release: 0.24.0-rc1.` und `2s HALTEN ZUM DIAL-UPDATE`.
 2. Das Halten von 2s beendet den Knopf-Link des Dial. Das Panel verbindet
    sich mit dem Update-Dienst des Dial und sendet BEGIN: Art DIAL, Größe,
    Version und den SHA-256 des Images.
 3. Das Dial prüft die Art, die Größe gegen seinen Slot von 3.145.728 Bytes
-   und die Version. Dann zeigt es 30s lang `UPDATE`, `v0.23.17 AUF
-   v0.23.18`, `DRÜCKEN: ANNEHMEN`, die verbleibenden Sekunden und
-   `HALTEN: ABLEHNEN`. Vor der Antwort wird nichts gelöscht.
+   und die Version. Dann zeigt es 30s lang `UPDATE`, `v0.23.18 AUF
+   v0.24.0`, `DRÜCKEN: ANNEHMEN`, die verbleibenden Sekunden und
+   `HALTEN: ABLEHNEN`. Vor der Antwort wird nichts gelöscht. Die
+   Versionen sind MAJOR.MINOR.PATCH: BLE OTA trägt kein rc, 0.24.0-rc1
+   lautet also `v0.24.0`.
    - Ein Druck der Bildschirmtaste, innerhalb von 1s losgelassen, nimmt an.
    - Ein Halten von 1s lehnt ab.
    - Kein Druck in 30s lehnt ab.

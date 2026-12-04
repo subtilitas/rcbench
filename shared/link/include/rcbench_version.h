@@ -27,16 +27,16 @@
 /** @brief The release's MAJOR number. */
 #define RCBENCH_VERSION_MAJOR 0
 /** @brief The release's MINOR number: odd testing, even stable. */
-#define RCBENCH_VERSION_MINOR 23
+#define RCBENCH_VERSION_MINOR 24
 /** @brief The release's PATCH number. */
-#define RCBENCH_VERSION_PATCH 18
+#define RCBENCH_VERSION_PATCH 0
 /**
  * @brief The release candidate's number N of MAJOR.MINOR.PATCH-rcN, 1 to
  * 255 (FW_VERSION_RC_MAX in fw_version.h); 0 for the final release.  A
  * release candidate is tagged vMAJOR.MINOR.PATCH-rcN, is always a GitHub
  * pre-release and sorts below its final release.
  */
-#define RCBENCH_VERSION_RC 0
+#define RCBENCH_VERSION_RC 1
 
 /** @brief The inner step of RCBENCH_STRINGIFY(): turns the token @p x into a string. */
 #define RCBENCH_STRINGIFY_(x) #x
@@ -51,7 +51,7 @@
 #define RCBENCH_VERSION_RC_SUFFIX ""
 #endif
 
-/** @brief "0.23.18", for anything that prints it rather than sends it. */
+/** @brief "0.24.0-rc1", for anything that prints it rather than sends it. */
 #define RCBENCH_VERSION_STRING              \
     RCBENCH_STRINGIFY(RCBENCH_VERSION_MAJOR) "." \
     RCBENCH_STRINGIFY(RCBENCH_VERSION_MINOR) "." \
