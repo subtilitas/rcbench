@@ -452,6 +452,8 @@ TRACKED = [
     "protocols/prnengine/prn_tmpl.c",
     "protocols/prnengine/prn_image.c",
     "protocols/prnengine/prn_job.c",
+    "protocols/tps55285/tps55285_codec.c",
+    "protocols/tps55285/tps55285_target.c",
     "shared/logfile/servo_store.c",
     "shared/outputs/kst_port.c",
     "shared/outputs/hitec_port.c",

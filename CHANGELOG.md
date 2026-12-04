@@ -10,12 +10,25 @@ history is in git.
 
 - rpbb converter firmware, control core (`firmware/rpbb/core`): the
   modulator of one 4-switch buck-boost converter at 401.07kHz. It selects
-  buck, buck-boost or boost from the target-to-input ratio with hysteresis
+  buck, buck-boost or boost from the ratio of the measured stage-side
+  output voltage (VOUT_PRE) to the input voltage, with hysteresis
   (0.90/0.86 and 1.14/1.10), maps the current loop's inductor voltage
   demand to both legs' duties without a step at a mode change, puts a
   200ns bootstrap refresh pulse on the passive leg every 8th period and
   dithers the 187-count compare values to 1/1024 count. Host suite
   `test_rpbb_mod`.
+- `protocols/tps55285`: the register map of the TI TPS55285 buck-boost
+  converter (SLVSI72A section 7): every field of registers 00h to 07h,
+  reset values, write masks, and the scaling of VREF (45mV + code x
+  0.5645mV), VOUT for the four internal feedback ratios and an external
+  divider, the current limit (500mA to 6.35A), OCP delay, slew rate,
+  switching frequency and cable compensation. Host-tested; no pin driver.
+- `protocols/tps55285`: a register model of a TPS55285 as an I2C target.
+  It takes START, byte, read and STOP events and the EN input, and gives
+  the register image, the VREF in force and change flags. Multi-byte
+  writes and reads move the address on; an undefined register address is
+  NACKed; reading STATUS clears its flags and sets again those whose cause
+  remains; EN low resets every register. Host-tested; no pin driver.
 - rpbb control core, loops and setpoint generator: an average-current
   inner loop at 100kHz and a voltage outer loop at 50kHz on VOUT_PRE,
   with a 20Hz trim from the precision VOUT after the output filter; the
