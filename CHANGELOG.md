@@ -16,6 +16,16 @@ history is in git.
   200ns bootstrap refresh pulse on the passive leg every 8th period and
   dithers the 187-count compare values to 1/1024 count. Host suite
   `test_rpbb_mod`.
+- rpbb control core, loops and setpoint generator: an average-current
+  inner loop at 100kHz and a voltage outer loop at 50kHz on VOUT_PRE,
+  with a 20Hz trim from the precision VOUT after the output filter; the
+  output current demand is divided by 1 - DB, clamped at 0A with FPWM 0
+  and at -1.0A with FPWM 1, and the inductor demand at 8.0A. The
+  setpoint generator runs the 3.9ms soft start from the measured output,
+  the four VOUT_SR slew rates, CDC, the OCP delay, the 15.0V and 6.35A
+  ratings and the boost derating (5.625A x VIN / VOUT, 3A at 15V from
+  8V). Host suites `test_rpbb_loop`, `test_rpbb_setpoint` and
+  `test_rpbb_plant`, a plant simulator with the rpbb output LC filter.
 
 ## 0.24.0-rc1 - 2026-12-04
 
