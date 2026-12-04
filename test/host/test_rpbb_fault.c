@@ -301,6 +301,33 @@ TEST_CASE(braking_ovp_stops_one_converter_and_resumes_at_112_7_pct)
     CHECK(both_off(&f));
 }
 
+TEST_CASE(a_latch_cause_wins_over_the_braking_exception)
+{
+    /* braking OVP and reverse current in one tick: the latch wins */
+    rpbb_fault_t f;
+    fresh(&f);
+    rpbb_fault_in_t in = good();
+    in.c[0].at_min = true;
+    in.c[0].vpre_mv = 6000;
+    in.c[0].il_ma = -1501;
+    rpbb_fault_step(&f, &in);
+    CHECK(f.latched);
+    CHECK_EQ(f.cause, RPBB_FAULT_REVERSE);
+    CHECK(both_off(&f));
+    /* and during a braking stop already in force */
+    fresh(&f);
+    in = good();
+    in.c[0].at_min = true;
+    in.c[0].vpre_mv = 6000;
+    rpbb_fault_step(&f, &in);
+    CHECK(f.ovp_stop[0]);
+    CHECK(!f.latched);
+    in.c[0].il_ma = -1501;
+    rpbb_fault_step(&f, &in);
+    CHECK(f.latched);
+    CHECK_EQ(f.cause, RPBB_FAULT_REVERSE);
+}
+
 TEST_CASE(a_trip_during_a_braking_stop_latches)
 {
     rpbb_fault_t f;
@@ -496,6 +523,7 @@ int main(void)
     RUN(trip_lines_count_only_when_armed_and_enabled);
     RUN(first_cause_is_kept_and_raise_from_outside);
     RUN(braking_ovp_stops_one_converter_and_resumes_at_112_7_pct);
+    RUN(a_latch_cause_wins_over_the_braking_exception);
     RUN(a_trip_during_a_braking_stop_latches);
     RUN(no_way_from_a_latch_to_switching_without_a_release);
     RUN(release_needs_every_cause_gone);

@@ -121,11 +121,19 @@ static rpbb_fault_cause_t conv_fault(rpbb_fault_t *f,
     if (c->trips_armed && c->trip_v) {
         return RPBB_FAULT_TRIP_V;
     }
+    /* every latching cause before the braking exception: a latch wins */
+    if (c->il_ma < RPBB_REVERSE_MA) {
+        return RPBB_FAULT_REVERSE;
+    }
+    if (!f->ovp_stop[conv] && !c->soft_start && c->at_max &&
+        c->vpre_mv < RPBB_SCP_MV) {
+        return RPBB_FAULT_SCP;
+    }
     if (f->ovp_stop[conv]) {
         if (under_resume(c)) {
             f->ovp_stop[conv] = false;
         }
-        return RPBB_FAULT_NONE; /* stopped: no switching faults */
+        return RPBB_FAULT_NONE;
     }
     if (over_ovp(c)) {
         if (c->at_min) {
@@ -133,12 +141,6 @@ static rpbb_fault_cause_t conv_fault(rpbb_fault_t *f,
             return RPBB_FAULT_NONE;
         }
         return RPBB_FAULT_OVP;
-    }
-    if (!c->soft_start && c->at_max && c->vpre_mv < RPBB_SCP_MV) {
-        return RPBB_FAULT_SCP;
-    }
-    if (c->il_ma < RPBB_REVERSE_MA) {
-        return RPBB_FAULT_REVERSE;
     }
     return RPBB_FAULT_NONE;
 }

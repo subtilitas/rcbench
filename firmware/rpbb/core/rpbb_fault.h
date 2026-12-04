@@ -16,7 +16,9 @@
  *   lower clamp, i.e. energy pushed in from the load.  That converter
  *   alone stops switching and sets STATUS.OVP; it resumes below
  *   115% - 2.3% = 112.7% of the target, as SLVSI72A 6.3.15 describes.
- *   The other converter runs on.
+ *   The other converter runs on.  Every latching cause of that
+ *   converter is checked first: reverse current or a trip in the same
+ *   tick latches.
  *
  * Faults, checked once per control tick (9.973us), thresholds strict:
  *
@@ -29,7 +31,7 @@
  * | RAIL_5V    | +5V < 4.5V while a converter is enabled (SiC634 VCIN) |
  * | SCP        | after soft start, demand at its upper clamp, VOUT_PRE < 0.8V |
  * | OTP        | stage NTC above 110.0C, always                       |
- * | REVERSE    | IL < -1.5A while switching (FPWM 1 clamps at -1.0A)  |
+ * | REVERSE    | IL < -1.5A while enabled (FPWM 1 clamps at -1.0A)   |
  * | ADC        | the ADC sequence is lost                             |
  * | MODEL      | mailbox or register model check failed               |
  * | HEARTBEAT  | core 1 heartbeat unchanged for 1ms (rpbb_hb_check()) |
