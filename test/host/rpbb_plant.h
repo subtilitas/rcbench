@@ -24,7 +24,12 @@
  * board (12 bits, ADC_AVDD 3.000V): VIN over 28.0V (100k / 12k), VOUT_PRE
  * over 19.7V (100k / 18k), IL from the CC6905 Hall sensor (1.65V +
  * 44mV/A, 16.6mA a step, -37.5 to 30.7A, first-order response 1.5us).
- * VOUT after the filter is the precision reading (ADS131M08), taken
+ * The hardware current trip is modelled as the board has it: the
+ * comparator (not latched) turns both legs off while the Hall reading
+ * of IL is above the trip level (16A, the firmware cap); the inductor
+ * current then flows through the two body diodes (0.7V each) into
+ * VOUT_PRE; the same two diodes hold VOUT_PRE at -1.4V or above.  VOUT
+ * after the filter is the precision reading (ADS131M08), taken
  * without quantisation.  The rig runs the setpoint generator, mode
  * selection, the loops and the modulator, and applies the 4 words of a
  * tick in the following tick: sample to duty is 1 to 2 ticks (10 to
@@ -54,6 +59,8 @@ typedef struct {
     double vout;    /**< VOUT (ceramic node), V */
     double vdamp;   /**< VOUT polymer capacitor, V */
     double il_hall; /**< Hall sensor reading of IL (1.5us lag), A */
+    double trip_a;  /**< current trip level, A */
+    bool tripped;   /**< the trip has turned the legs off at least once */
     double t;       /**< time, s */
 } rpbb_plant_t;
 
@@ -74,7 +81,8 @@ typedef struct {
 } rpbb_rig_t;
 
 /**
- * @brief Initialise a plant at rest: all currents and voltages 0.
+ * @brief Initialise a plant at rest: all currents and voltages 0, trip
+ *        level 16A.
  * @param p      plant
  * @param vin    input voltage, V
  * @param r_load load resistance, ohm; 0 = none

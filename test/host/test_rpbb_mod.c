@@ -126,8 +126,22 @@ TEST_CASE(select_jumps_over_buck_boost_and_keeps_the_mode_at_vin_0)
     CHECK_EQ(rpbb_mod_select(RPBB_MODE_BUCK, &c, 15000, 22000), RPBB_MODE_BUCK);
     rpbb_mod_t m;
     rpbb_mod_init(&m, NULL);
-    CHECK_EQ(rpbb_mod_update_mode(&m, 12000, 12000), RPBB_MODE_BUCKBOOST);
+    CHECK_EQ(rpbb_mod_update_mode(&m, 12000, 12000, 12000),
+             RPBB_MODE_BUCKBOOST);
     CHECK_EQ(m.mode, RPBB_MODE_BUCKBOOST);
+    /* the lower of target and measurement decides: a collapsed output
+     * leaves boost for buck, an overshoot does not leave buck */
+    m.mode = RPBB_MODE_BOOST;
+    CHECK_EQ(rpbb_mod_update_mode(&m, 15000, 15000, 8000), RPBB_MODE_BOOST);
+    CHECK_EQ(rpbb_mod_update_mode(&m, 15000, 500, 8000), RPBB_MODE_BUCK);
+    CHECK_EQ(rpbb_mod_update_mode(&m, 5000, 9000, 8000), RPBB_MODE_BUCK);
+    /* the measured value at the threshold, 1mV either side */
+    m.mode = RPBB_MODE_BOOST;
+    CHECK_EQ(rpbb_mod_update_mode(&m, 15000, 11000, 10000), RPBB_MODE_BOOST);
+    CHECK_EQ(rpbb_mod_update_mode(&m, 15000, 10999, 10000),
+             RPBB_MODE_BUCKBOOST);
+    m.mode = RPBB_MODE_BOOST;
+    CHECK_EQ(rpbb_mod_update_mode(&m, 15000, 8599, 10000), RPBB_MODE_BUCK);
 }
 
 TEST_CASE(applied_vl_equals_the_demand_in_every_mode)

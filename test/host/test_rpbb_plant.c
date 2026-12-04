@@ -190,6 +190,31 @@ TEST_CASE(short_circuit_holds_the_limit_after_the_ocp_delay)
     CHECK(r.p.vout < 0.8);
 }
 
+TEST_CASE(short_circuit_in_boost_leaves_boost_and_holds_the_current)
+{
+    /* 8V to 15V into 15ohm, then 10mohm: with the buck leg held on in
+     * boost, no duty of the boost leg can stop IL once VOUT_PRE falls
+     * below VIN.  Mode selection follows the collapsing VOUT_PRE. */
+    rpbb_rig_t r;
+    rpbb_rig_init(&r, 8.0f, 15.0f);
+    rpbb_rig_start(&r, 15.0f);
+    rpbb_rig_run(&r, 15e-3);
+    CHECK_EQ(r.mod.mode, RPBB_MODE_BOOST);
+    r.p.r_load = 0.010f;
+    const figs_t f = run(&r, 3e-3, 0.0, 1e9);
+    printf("      10mohm at 15V from 8V: IL peak %.1fA, end IL %.2fA, mode %d, "
+           "trip %d\n",
+           f.ilmax, r.p.il, (int)r.mod.mode, r.p.tripped);
+    /* the hardware trip (16A) catches the first microseconds, before
+     * the firmware sees VOUT_PRE collapse; IL stays under the inductor's
+     * 25A saturation, and the firmware then holds it in buck */
+    CHECK(f.ilmax < 25.0);
+    CHECK_EQ(r.mod.mode, RPBB_MODE_BUCK);
+    CHECK(r.p.il < 10.0);
+    CHECK(r.loop.at_max);
+    CHECK(r.p.vpre < 0.8);
+}
+
 TEST_CASE(a_lowered_limit_holds_at_every_tick_alignment)
 {
     /* 12V to 5V into 1.25ohm (4A), then IOUT_LIMIT 3A: the limit holds
@@ -333,6 +358,7 @@ int main(void)
     RUN(vin_sweep_through_every_mode_at_12v);
     RUN(load_steps);
     RUN(short_circuit_holds_the_limit_after_the_ocp_delay);
+    RUN(short_circuit_in_boost_leaves_boost_and_holds_the_current);
     RUN(a_lowered_limit_holds_at_every_tick_alignment);
     RUN(slew_ramps_at_all_four_rates);
     RUN(falling_target_pfm_no_reverse_current_fpwm_pulls_down);
