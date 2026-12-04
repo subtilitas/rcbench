@@ -17,7 +17,7 @@ OUTPUT_DIRECTORY       = build/doxygen
 
 # --- Input -----------------------------------------------------------------
 # The panel, IOmcu, Dial and node firmware, the devices' update service
-# (firmware/devota), the shared core, the protocol modules (their include/
+# (firmware/devota), the rpbb converter firmware, the shared core, the protocol modules (their include/
 # headers, core C files and rp2350/ pin drivers) and the touch injector's
 # core.  Generated tables (fonts, the ESC profile tables, the
 # board drawings) are the generators' and are left out, as are build trees,
@@ -29,6 +29,7 @@ INPUT                  = shared \
                          firmware/dial \
                          firmware/node \
                          firmware/devota \
+                         firmware/rpbb \
                          testbench/touch-injector/core
 FILE_PATTERNS          = *.c *.h
 RECURSIVE              = YES

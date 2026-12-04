@@ -6,6 +6,17 @@ history is in git.
 
 ## Unreleased
 
+### Added
+
+- rpbb converter firmware, control core (`firmware/rpbb/core`): the
+  modulator of one 4-switch buck-boost converter at 401.07kHz. It selects
+  buck, buck-boost or boost from the target-to-input ratio with hysteresis
+  (0.90/0.86 and 1.14/1.10), maps the current loop's inductor voltage
+  demand to both legs' duties without a step at a mode change, puts a
+  200ns bootstrap refresh pulse on the passive leg every 8th period and
+  dithers the 187-count compare values to 1/1024 count. Host suite
+  `test_rpbb_mod`.
+
 ## 0.24.0-rc1 - 2026-12-04
 
 0.24.0-rc1 is the first release candidate of 0.24.0. A release candidate

@@ -1,0 +1,10 @@
+# The control core of the rpbb firmware: plain C11, no pico-sdk header, so
+# the host suite (test/host) builds and runs it.  rpbb_mod.c is the
+# modulator of one converter: mode selection, duty mapping, bootstrap
+# refresh and sigma-delta dither.
+set(RPBB_CORE_SRCS rpbb_mod.c)
+
+add_library(rcbench_rpbb_core STATIC ${RPBB_CORE_SRCS})
+target_include_directories(rcbench_rpbb_core PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(rcbench_rpbb_core PUBLIC m)

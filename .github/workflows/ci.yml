@@ -522,7 +522,7 @@ jobs:
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
       # The analyser and the bug-shaped checks over the pure-C core, the
-      # protocol cores and the host tests.  A module's rp2350/ folder is not
+      # protocol cores, the rpbb control core and the host tests.  A module's rp2350/ folder is not
       # in the host build; cppcheck reads it with the firmware.
       # render_screen.c, render_files.c, render_hitec.c, render_esc_wire.c,
       # render_yge.c, render_help.c, render_shot.c, render_rudder.c,
@@ -540,6 +540,7 @@ jobs:
         run: |
           git ls-files 'shared/**/*.c' 'protocols/**/*.c' 'test/host/*.c' \
                        'testbench/touch-injector/core/*.c' \
+                       'firmware/rpbb/core/*.c' \
               | grep -v -e 'gfx_font' -e '/rp2350/' \
                         -e 'test/host/render_screen.c' \
                         -e 'test/host/render_files.c' \
@@ -673,6 +674,7 @@ jobs:
             git ls-files 'protocols/**/include/*' \
                 | sed 's|/include/.*|/include|; s|^|-I|' | sort -u
             echo -Itestbench/touch-injector/core/include
+            echo -Ifirmware/rpbb/core
           } > "$RUNNER_TEMP/cppcheck-options"
           echo "key=$(cat "$RUNNER_TEMP/cppcheck-options" .cppcheck-suppress \
             | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
@@ -699,7 +701,7 @@ jobs:
           cppcheck -j "$(nproc)" --cppcheck-build-dir="$RUNNER_TEMP/cppcheck" \
             $(cat "$RUNNER_TEMP/cppcheck-options") \
             $(git ls-files 'shared/**/*.c' 'protocols/**/*.c' \
-                'testbench/touch-injector/core/*.c' \
+                'testbench/touch-injector/core/*.c' 'firmware/rpbb/core/*.c' \
                 | grep -v -e 'gfx_font' -e '/rp2350/') \
             $(git ls-files 'test/host/*.c')
 
