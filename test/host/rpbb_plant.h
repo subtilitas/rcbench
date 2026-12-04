@@ -28,7 +28,8 @@
  * comparator (not latched) turns both legs off while the Hall reading
  * of IL is above the trip level (16A, the firmware cap); the inductor
  * current then flows through the two body diodes (0.7V each) into
- * VOUT_PRE; the same two diodes hold VOUT_PRE at -1.4V or above.  VOUT
+ * VOUT_PRE (a reverse IL flows from GND into VIN); the boost leg's two
+ * diodes hold VOUT_PRE at -1.4V or above.  VOUT
  * after the filter is the precision reading (ADS131M08), taken
  * without quantisation.  The rig runs the setpoint generator, mode
  * selection, the loops and the modulator, and applies the 4 words of a

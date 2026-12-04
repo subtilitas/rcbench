@@ -146,12 +146,14 @@ float rpbb_sp_derate(float vin, float vtarget)
 rpbb_sp_out_t rpbb_sp_step(rpbb_sp_t *sp, float iout, float vin,
                            bool loop_at_max)
 {
-    rpbb_sp_out_t out = { 0.0f, 0.0f, false, false };
+    rpbb_sp_out_t out = { 0.0f, 0.0f, false, false, 0.0f };
     if (!sp->active) {
         return out;
     }
     const float vset = clampf(sp->cfg.vset, 0.0f, RPBB_VOUT_RATING_V);
+    const float before = sp->ramp;
     ramp_step(sp, vset);
+    out.dvdt = (sp->ramp - before) / RPBB_TICK_S;
     const float cdc = sp->cfg.cdc_v_per_a * (iout > 0.0f ? iout : 0.0f);
     out.vtarget = clampf(sp->ramp + cdc, 0.0f, RPBB_VOUT_RATING_V);
     out.iout_max = current_clamp(sp, iout, loop_at_max);

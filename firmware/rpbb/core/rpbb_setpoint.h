@@ -83,6 +83,7 @@ typedef struct {
     float iout_max;    /**< output current clamp of the voltage loop, A */
     bool soft_start;   /**< the soft-start ramp is running */
     bool limiting;     /**< the IOUT_LIMIT clamp is in force (STATUS.OCP) */
+    float dvdt;        /**< slope of the ramped target this tick, V/s */
 } rpbb_sp_out_t;
 
 /**

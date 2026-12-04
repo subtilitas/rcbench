@@ -121,6 +121,7 @@ TEST_CASE(slew_at_all_four_sr_values)
         const float step = sr[k] * (float)(TICK_US * 1e-6);
         o = rpbb_sp_step(&sp, 0.0f, 12.0f, false);
         CHECK_NEAR(o.vtarget - 5.0f, step, 1e-5);
+        CHECK_NEAR(o.dvdt, sr[k], sr[k] * 1e-3);
         /* 5V at sr: ceil(5 / step) ticks */
         int n = 1;
         while (o.vtarget < 10.0f && n < 100000) {

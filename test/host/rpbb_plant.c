@@ -60,6 +60,14 @@ static void step(rpbb_plant_t *p, double db, double k, bool on, double dt)
             p->il = 0.0;
         }
         k = 1.0;
+    } else if (p->il < 0.0) {
+        /* reverse IL with both stages off: from GND through the boost
+         * low-side diode, out through the buck high-side diode into VIN */
+        p->il += (p->vin + 2.0 * V_DIODE) / L_H * dt;
+        if (p->il > 0.0) {
+            p->il = 0.0;
+        }
+        k = 0.0;
     } else {
         p->il = 0.0;
         k = 0.0;
@@ -176,7 +184,7 @@ void rpbb_rig_tick(rpbb_rig_t *r)
         /* IOUT = IL x (1 - DB), averaged over about 4 ticks (40us) */
         r->iout_est += (il * r->k_out - r->iout_est) * 0.25f;
         r->spo = rpbb_sp_step(&r->sp, r->iout_est, vin, r->loop.at_max);
-        rpbb_mod_update_mode(&r->mod, mv(r->spo.vtarget), mv(vpre), mv(vin));
+        rpbb_mod_update_mode(&r->mod, mv(vpre), mv(vin));
         rpbb_loop_in_t in = { 0 };
         in.vtarget = r->spo.vtarget;
         in.vout = vpre;
@@ -186,6 +194,7 @@ void rpbb_rig_tick(rpbb_rig_t *r)
         in.iout_max = r->spo.iout_max;
         in.k_out = r->k_out;
         in.fpwm = r->fpwm;
+        in.dvdt = r->spo.dvdt;
         rpbb_loop_vl_range(&r->mod, vin, vpre, &in.vl_lo, &in.vl_hi);
         r->vl = rpbb_loop_step(&r->loop, &in);
         const rpbb_duty_t d = rpbb_mod_map(&r->mod, r->vl, vin, vpre);

@@ -74,11 +74,10 @@ rpbb_mode_t rpbb_mod_select(rpbb_mode_t cur, const rpbb_mod_cfg_t *cfg,
     }
 }
 
-rpbb_mode_t rpbb_mod_update_mode(rpbb_mod_t *m, uint32_t vtarget_mv,
-                                 uint32_t vout_mv, uint32_t vin_mv)
+rpbb_mode_t rpbb_mod_update_mode(rpbb_mod_t *m, uint32_t vout_mv,
+                                 uint32_t vin_mv)
 {
-    const uint32_t v = vout_mv < vtarget_mv ? vout_mv : vtarget_mv;
-    m->mode = rpbb_mod_select(m->mode, &m->cfg, v, vin_mv);
+    m->mode = rpbb_mod_select(m->mode, &m->cfg, vout_mv, vin_mv);
     return m->mode;
 }
 
