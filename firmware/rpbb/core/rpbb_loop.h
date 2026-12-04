@@ -32,6 +32,13 @@
  * holds while the current demand sits at a clamp, and while no precision
  * reading is valid.
  *
+ * Pulse skipping: with FPWM 0 a demand at its 0A clamp sets @c skip.
+ * The caller then holds both legs off (rpbb_mod_skip()); the inner loop
+ * returns 0V and keeps its integrator at 0 until the outer loop asks for
+ * current again.  Without it the quantised current feedback lets a small
+ * positive average current through, and an unloaded output climbs above
+ * its target (19.8V from a 15V target in 100ms on the plant simulator).
+ *
  * Anti-windup: each integrator is held inside its output clamp, so the
  * output leaves the clamp on the first tick the error reverses.
  *
@@ -92,6 +99,7 @@ typedef struct {
     uint8_t phase;       /**< tick index within v_div */
     bool at_max;         /**< demand at its upper clamp after the last outer step */
     bool at_min;         /**< demand at its lower clamp after the last outer step */
+    bool skip;           /**< PFM pulse skip: demand at 0A with FPWM 0 */
 } rpbb_loop_t;
 
 /** @brief Inputs of one tick. */

@@ -190,16 +190,19 @@ void rpbb_rig_tick(rpbb_rig_t *r)
         const rpbb_duty_t d = rpbb_mod_map(&r->mod, r->vl, vin, vpre);
         rpbb_mod_set(&r->mod, d);
         r->k_out = 1.0f - d.dB;
+        rpbb_mod_skip(&r->mod, r->loop.skip);
         rpbb_mod_fill(&r->mod, next, RPBB_PERIODS_PER_TICK);
     }
+    const bool skip_now = r->pending_skip;
     for (unsigned i = 0; i < RPBB_PERIODS_PER_TICK; ++i) {
-        if (r->running) {
+        if (r->running && !skip_now) {
             rpbb_plant_period(&r->p, r->pending[i]);
         } else {
             plant_idle(&r->p);
         }
     }
     memcpy(r->pending, next, sizeof next);
+    r->pending_skip = r->running && r->mod.skipping;
     r->ticks++;
 }
 

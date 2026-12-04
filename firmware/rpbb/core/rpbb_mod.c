@@ -187,6 +187,20 @@ void rpbb_mod_stop(rpbb_mod_t *m)
 {
     m->on = false;
     m->precharge_left = 0;
+    m->skipping = false;
+    m->skipped = 0;
+}
+
+void rpbb_mod_skip(rpbb_mod_t *m, bool skip)
+{
+    if (skip == m->skipping) {
+        return;
+    }
+    if (!skip && m->skipped >= RPBB_MOD_SKIP_PRECHARGE_PERIODS) {
+        m->precharge_left = m->cfg.precharge_periods;
+    }
+    m->skipping = skip;
+    m->skipped = 0;
 }
 
 /**
@@ -208,6 +222,13 @@ void rpbb_mod_fill(rpbb_mod_t *m, uint32_t *words, size_t n)
     const uint16_t pulse =
         (uint16_t)(RPBB_PWM_COUNTS - m->cfg.refresh_counts);
     for (size_t i = 0; i < n; ++i) {
+        if (m->on && m->skipping) {
+            if (m->skipped < UINT32_MAX) {
+                m->skipped++;
+            }
+            words[i] = 0u;
+            continue;
+        }
         if (!m->on || m->precharge_left > 0u) {
             if (m->precharge_left > 0u) {
                 m->precharge_left--;

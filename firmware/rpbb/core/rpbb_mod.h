@@ -104,6 +104,8 @@ typedef struct {
     rpbb_mode_t mode;        /**< present mode */
     bool on;                 /**< switching (after rpbb_mod_start()) */
     uint8_t precharge_left;  /**< precharge periods still to emit */
+    bool skipping;           /**< pulse skipping: legs held off (OE high) */
+    uint32_t skipped;        /**< periods of the present skip, saturating */
     uint8_t refresh_phase;   /**< period index within the refresh interval */
     uint32_t a_q;            /**< channel A compare value, Q10 counts */
     uint32_t b_q;            /**< channel B compare value, Q10 counts */
@@ -231,11 +233,29 @@ void rpbb_mod_start(rpbb_mod_t *m);
  */
 void rpbb_mod_stop(rpbb_mod_t *m);
 
+/** @brief A skip at least this long (1ms) ends with a precharge. */
+#define RPBB_MOD_SKIP_PRECHARGE_PERIODS 401u
+
+/**
+ * @brief Enter or leave pulse skipping (PFM with the current demand at
+ *        0A).
+ *
+ * While skipping, every word is 0 and @c skipping is true: the hardware
+ * layer then holds both legs' OE high, so the SiC634 inputs float and
+ * both FETs of each leg are off; no energy moves in either direction.
+ * Leaving a skip of 401 periods (1ms) or more runs the precharge again,
+ * since the bootstrap capacitors are not refreshed while skipping.
+ *
+ * @param m    modulator
+ * @param skip true to skip
+ */
+void rpbb_mod_skip(rpbb_mod_t *m, bool skip);
+
 /**
  * @brief Produce the compare words of the next @p n periods.
  *
  * Word layout as the RP2350 PWM CC register: channel A in bits 15:0,
- * channel B in bits 31:16.  Off and precharge periods give 0.
+ * channel B in bits 31:16.  Off, skip and precharge periods give 0.
  *
  * @param m     modulator
  * @param words output, @p n words
