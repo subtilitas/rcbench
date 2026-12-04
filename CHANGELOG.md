@@ -65,6 +65,30 @@ history is in git.
   undefined register address and its bytes, which a TPS55285 NACKs; the
   model drops them and the driver counts them. Host suite
   `test_tps55285_i2c`.
+- rpbb hardware layer (`firmware/rpbb/src`): PWM slices 0 and 1 at
+  401.07kHz in phase, each fed by a DMA ring of compare words from the
+  modulator; the RP2354B ADC converts at every PWM wrap from a 16-entry
+  slot table (IL1, IL2 at 100.3kHz, VOUT1_PRE, VOUT2_PRE, VIN at
+  50.1kHz, NTC1, NTC2 at 25.1kHz); a control tick on core 1 every
+  9.973us takes the conversions, runs the fault policy and drives OE and
+  DCON per output: DCON goes high 18ms before OE may go low, and any
+  fault sets OE high and opens DCON in the same tick. Clamp current on an
+  output (CLAMPk above 0.48A) disconnects that output and holds its legs
+  off until CLAMPk is low and VOUT_PRE is below its trip level. A rising
+  trip line
+  sets all four OE lines high from an interrupt above the tick. The
+  ADS131M08 on SPI1 runs from an 8.000MHz CLKIN on GPOUT2, starts with
+  the SPI RESET command and is read by DMA on every DRDY with its frame
+  CRC checked. Core 0 toggles the heartbeat line every 2ms and feeds a
+  5ms watchdog only while the tick advances. The image runs from RAM.
+  Console commands `meas`, `fault`, `dcon` and `pwm` (legs stay off).
+  Host suites `test_rpbb_ads`, `test_rpbb_hwseq`, `test_rpbb_scale` and
+  `test_rpbb_outsw`.
+
+### Changed
+
+- rpbb fault policy: the +5V rail check is gone; the board has no +5V
+  monitor (GPIO47 carries DCON2).
 
 ## 0.24.0-rc1 - 2026-12-04
 

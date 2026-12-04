@@ -167,9 +167,6 @@ void rpbb_fault_step(rpbb_fault_t *f, const rpbb_fault_in_t *in)
     if (any_enabled && in->vin_mv < RPBB_VIN_UV_MV) {
         rpbb_fault_raise(f, RPBB_FAULT_VIN_UV, BOARD);
     }
-    if (any_enabled && in->rail5_mv < RPBB_RAIL5_MIN_MV) {
-        rpbb_fault_raise(f, RPBB_FAULT_RAIL_5V, BOARD);
-    }
     for (unsigned k = 0; k < RPBB_CONVERTERS; ++k) {
         f->status[k] |= present_bits(f, in, k);
         if (f->latched) {
@@ -213,7 +210,7 @@ static bool start_allowed(const rpbb_fault_t *f)
     }
     const rpbb_fault_in_t *in = &f->last;
     if (in->vin_mv < RPBB_VIN_START_MV || in->vin_mv > RPBB_VIN_OV_RELEASE_MV ||
-        in->rail5_mv < RPBB_RAIL5_MIN_MV || !in->adc_ok || !in->model_ok) {
+        !in->adc_ok || !in->model_ok) {
         return false;
     }
     for (unsigned k = 0; k < RPBB_CONVERTERS; ++k) {

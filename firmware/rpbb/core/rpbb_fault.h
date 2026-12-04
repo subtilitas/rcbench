@@ -28,7 +28,6 @@
  * | OVP        | VOUT_PRE > 115% of target (floor 1.0V), demand not at its lower clamp |
  * | VIN_OV     | VIN > 22.5V, always                                  |
  * | VIN_UV     | VIN < 4.4V while a converter is enabled              |
- * | RAIL_5V    | +5V < 4.5V while a converter is enabled (SiC634 VCIN) |
  * | SCP        | after soft start, demand at its upper clamp, VOUT_PRE < 0.8V |
  * | OTP        | stage NTC above 110.0C, always                       |
  * | REVERSE    | IL < -1.5A while enabled (FPWM 1 clamps at -1.0A)   |
@@ -49,7 +48,7 @@
  * latch of another cause.
  *
  * Release (host writes OE = 1) also needs: VIN 4.6V to 21.6V (UVLO and
- * the 0.9V input OVP hysteresis), +5V at least 4.5V, both NTCs at or
+ * the 0.9V input OVP hysteresis), both NTCs at or
  * below 90.0C (20C hysteresis), the ADC sequence and the model checks
  * good, and on the converter written: VOUT_PRE at or below 115% of its
  * target, and a braking stop only below its 112.7% resume level.
@@ -83,7 +82,6 @@ extern "C" {
 #define RPBB_VIN_OV_RELEASE_MV 21600 /**< release at or below */
 #define RPBB_VIN_UV_MV 4400      /**< input UVLO, falling */
 #define RPBB_VIN_START_MV 4600   /**< input UVLO, rising: release at or above */
-#define RPBB_RAIL5_MIN_MV 4500   /**< +5V rail (SiC634 VCIN) */
 #define RPBB_SCP_MV 800          /**< short circuit: VOUT_PRE under this */
 #define RPBB_OTP_DC 1100         /**< stage temperature, 0.1C */
 #define RPBB_OTP_RELEASE_DC 900  /**< release at or below, 0.1C */
@@ -107,7 +105,6 @@ typedef enum {
     RPBB_FAULT_OVP,       /**< output overvoltage, not braking */
     RPBB_FAULT_VIN_OV,    /**< input overvoltage */
     RPBB_FAULT_VIN_UV,    /**< input undervoltage */
-    RPBB_FAULT_RAIL_5V,   /**< +5V rail low */
     RPBB_FAULT_SCP,       /**< short circuit */
     RPBB_FAULT_OTP,       /**< stage overtemperature */
     RPBB_FAULT_REVERSE,   /**< reverse inductor current */
@@ -145,7 +142,6 @@ typedef struct {
 typedef struct {
     rpbb_fault_conv_in_t c[RPBB_CONVERTERS]; /**< per converter */
     int32_t vin_mv;   /**< VIN, mV */
-    int32_t rail5_mv; /**< +5V, mV */
     bool adc_ok;      /**< ADC sequence running */
     bool model_ok;    /**< mailbox and register model checks good */
 } rpbb_fault_in_t;
