@@ -95,7 +95,7 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 # the host build compiles.
 COPIED = ("shared", "protocols", "test/host", "firmware/iomcu",
           "firmware/panel/components/storage", "firmware/panel/main/keys",
-          "firmware/node/main",
+          "firmware/node/main", "firmware/rpbb/core",
           "testbench/touch-injector/core", "tools/gen_esc_profiles.py",
           "tools/printer_files.py", "tools/printer_spec.py",
           "tools/printer_steps.py", "tools/printer_bundle.py", "viewer/test",
