@@ -1,12 +1,16 @@
 /**
  * @file main.c
- * @brief rpbb firmware entry: console on UART0 (J6) and the status LED.
+ * @brief rpbb firmware entry: console on UART0 (J6), the status LED and
+ *        the two TPS55285 targets on the host bus.
  *
  * The pins are already safe when main() runs (rpbb_safe.c runs before
  * it).  This image switches nothing: all four legs stay off, both
- * outputs disconnected, no discharge, VBUS off, no heartbeat.  The
- * console answers `pins` with the level of every GPIO of the map and
- * `help` with the command list; the LED toggles every 500ms.
+ * outputs disconnected, no discharge, VBUS off, no heartbeat.  It answers
+ * on the host bus as two TPS55285, converter 1 at 75h and converter 2 at
+ * 74h (rpbb_host.c); the register images go nowhere yet.  The console
+ * answers `pins` with the level of every GPIO of the map, `regs` with
+ * both register images and `help` with the command list; the LED toggles
+ * every 500ms.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -16,11 +20,14 @@
 #include <string.h>
 
 #include "hardware/gpio.h"
+#include "hardware/watchdog.h"
 #include "pico/stdlib.h"
 
 #include "rcbench_version.h"
+#include "rpbb_host.h"
 #include "rpbb_pins.h"
 #include "rpbb_safe.h"
+#include "tps55285.h"
 
 /** @brief LED toggle interval in microseconds. */
 #define LED_PERIOD_US 500000u
@@ -51,6 +58,21 @@ static void print_pins(void)
     }
 }
 
+/** @brief Print both register images 00h to 07h and the ACK counts. */
+static void print_regs(void)
+{
+    static const uint8_t addr[RPBB_HOST_CONVERTERS] = {RPBB_ADDR_CONV1,
+                                                       RPBB_ADDR_CONV2};
+    for (unsigned k = 0; k < RPBB_HOST_CONVERTERS; ++k) {
+        const tps55285_target_t *t = rpbb_host_model(k);
+        printf("%02Xh:", addr[k]);
+        for (uint8_t r = 0; r <= TPS55285_REG_STATUS; ++r) {
+            printf(" %02X", tps55285_target_reg(t, r));
+        }
+        printf("  acked %lu\n", (unsigned long)rpbb_host_acked(k));
+    }
+}
+
 /**
  * @brief Run one console line.
  * @param line the line without its end
@@ -59,8 +81,13 @@ static void run_line(const char *line)
 {
     if (strcmp(line, "pins") == 0) {
         print_pins();
+    } else if (strcmp(line, "regs") == 0) {
+        print_regs();
     } else if (strcmp(line, "help") == 0) {
-        printf("pins  level of every GPIO\nhelp  this list\n");
+        printf("pins  level of every GPIO\n"
+               "regs  registers 00h to 07h of 75h and 74h, and the bytes\n"
+               "      ACKed that a TPS55285 NACKs\n"
+               "help  this list\n");
     } else if (line[0] != '\0') {
         printf("unknown command: %s (help lists them)\n", line);
     }
@@ -99,6 +126,9 @@ int main(void)
     printf("rpbb %s: legs off (OE high), outputs disconnected, "
            "discharge off, VBUS off, no heartbeat\n",
            RCBENCH_VERSION_STRING);
+    if (!rpbb_host_start(watchdog_caused_reboot())) {
+        printf("host bus: an I2C block did not open\n");
+    }
 
     char line[LINE_MAX_CHARS + 1u];
     size_t len = 0;

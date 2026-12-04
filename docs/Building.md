@@ -61,7 +61,7 @@ rcbench/
     bleota/               firmware update over BLE: service, control writes, notifications, chunks, the device side; no pin driver
     supvan/               print protocol of Supvan T50-series label printers: frames, status, material record, print buffers, data frames, job machine, literal-only LZMA encoder; no pin driver; the panel and the host suite
     prnengine/            label printers from description files: the printer file reader, templates, image stream, job machine, the built-in files; no pin driver; panel and host suite
-    tps55285/             TPS55285 buck-boost converter registers: fields, reset values, write masks, scaling of each code · target register model: bus events in, register image and change flags out; no pin driver; host suite only
+    tps55285/             TPS55285 buck-boost converter registers: fields, reset values, write masks, scaling of each code · target register model: bus events in, register image and change flags out · I2C adapter from an I2C target block's events; pin driver on the RP2350's two I2C blocks (rpbb firmware); host suite
     printers/             label printer description files (.prn), data and no code: the T50M Pro and the format reference
   firmware/
     panel/                ESP-IDF project (ESP32-P4)

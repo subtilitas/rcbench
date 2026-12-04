@@ -6,16 +6,21 @@ October 2025) section 7 describes it. The codec turns the eight registers
 into fields and back, gives each register's reset value and write mask,
 and converts each code to volts, amperes, seconds or hertz. The target
 model answers bus events as a TPS55285 does and gives a firmware the
-register image, the VREF in force and change flags. A driver of a real
-TPS55285 uses the codec; a firmware that answers as one uses both.
+register image, the VREF in force and change flags. The I2C adapter
+feeds the model from the events of an I2C target block that ACKs by
+itself, and the RP2350 pin driver runs two such blocks on one bus. A
+driver of a real TPS55285 uses the codec; a firmware that answers as one
+uses all of them.
 
 | Part | Files | Depends on |
 |---|---|---|
 | Core: codec | `tps55285_codec.c`, `include/tps55285.h` | C11 standard headers |
 | Core: target model | `tps55285_target.c`, `include/tps55285_target.h` | the codec; C11 standard headers |
-| RP2350 pin driver | none | |
+| Core: I2C adapter | `tps55285_i2c.c`, `include/tps55285_i2c.h` | the target model |
+| RP2350 pin driver | `rp2350/tps55285_i2c_rp2350.c`, `rp2350/tps55285_i2c_rp2350.h` | the adapter; pico-sdk `hardware_i2c`, `hardware_gpio`, `hardware_irq` |
 
-The module has no pin driver and no bus code. The caller moves the bytes.
+The pin driver uses the chip's I2C blocks: no PIO program, no DMA
+channel.
 
 ## Registers
 
@@ -121,6 +126,69 @@ Readings taken where SLVSI72A is silent:
   the result of `tps55285_target_write()`; an undefined register address
   is then ACKed, its bytes are still dropped, and its reads return 00h.
 
+## I2C adapter
+
+An RP2350 I2C block in target mode (Synopsys DW_apb_i2c) reports no START
+with a direction bit. `tps55285_i2c_t` turns what it reports into the
+model's events:
+
+| Block event | Model events |
+|---|---|
+| byte received with FIRST_DATA_BYTE, or with no transaction open, or after a read | START (write), then the byte |
+| byte received inside a write | the byte |
+| RD_REQ with no transaction open, after a write, or after a repeated START | START (read), then one read |
+| RD_REQ inside a read | one read |
+| RESTART_DET | none; the next RD_REQ opens a read |
+| STOP_DET in an open transaction | STOP |
+| STOP_DET reported by the other target's block (`tps55285_i2c_bus_stop()`) | STOP for every open transaction |
+| target taken off the bus (`tps55285_i2c_abort()`) | STOP; the next event opens a new segment |
+| STOP_DET with no byte (an address probe) | none |
+
+A repeated START reaches the model as a START and not as a STOP, so a VREF
+low byte written without its high byte commits at the STOP, as on a
+TPS55285.
+
+## RP2350 pin driver
+
+`tps55285_i2c_rp2350_open(sda, scl, addr, model)` runs the I2C block of
+the pin pair (I2C0 for GPIO16/17, I2C1 for GPIO18/19 and every pair whose
+(SDA / 2) mod 2 matches) in target mode at `addr`. Two calls with pin
+pairs of the two blocks, wired to one bus, answer two addresses, as two
+TPS55285 at 75h and 74h. A block holds one address and has no address
+mask. The interrupt runs at the lowest priority; it reads the receive
+FIFO, then RESTART_DET, then RD_REQ, then STOP_DET. RD_REQ holds SCL low
+until the model's byte is in the transmit FIFO. The pads' pulls are off;
+the bus needs its own pull-ups. The spike filter and SDA hold are set for
+1MHz. Each block reports every STOP on the bus (STOP_DET_IFADDRESSED
+clear), and a STOP from either block first feeds both blocks' waiting
+receive bytes to their adapters and then ends the open transactions of
+both:
+a host that writes the VREF low byte to 75h, sends a repeated START to
+74h and then STOP commits the low byte at that STOP.
+`tps55285_i2c_rp2350_listen(block, false)` also ends the block's open
+transaction. Both blocks are opened on one core.
+
+### Deviation from a TPS55285
+
+The RP2350 I2C block ACKs every byte it receives and its address whenever
+it is enabled. A TPS55285 NACKs:
+
+- an undefined register address 08h to FFh, and every byte after it up to
+  the next START (SLVSI72A section 6.5.6);
+- its address while EN is low (section 6.3.6).
+
+On the RP2350 these bytes are ACKed. The model drops them and a read at an
+undefined address returns 00h, so the register image matches a TPS55285;
+only the ACK bit on the bus differs. `tps55285_i2c_rp2350_acked()` counts
+the bytes ACKed that a TPS55285 NACKs. A firmware that calls
+`tps55285_i2c_rp2350_listen(block, false)` while EN is low takes the block
+off the bus and gives the address NACK of a TPS55285. A host driver that
+checks the ACK of a register address to find out whether a register
+exists reads the difference.
+
+The block's IC_SLV_DATA_NACK register NACKs data bytes only, from the
+byte after the one in progress; the driver does not use it.
+
 ## Interface
 
 `tps55285.h`:
@@ -171,6 +239,27 @@ bool     tps55285_target_int(const tps55285_target_t *t);
 uint16_t tps55285_target_take(tps55285_target_t *t);
 ```
 
+`tps55285_i2c.h`:
+
+```c
+void    tps55285_i2c_init(tps55285_i2c_t *a, tps55285_target_t *t);
+void    tps55285_i2c_rx(tps55285_i2c_t *a, uint8_t byte, bool first);
+uint8_t tps55285_i2c_tx(tps55285_i2c_t *a);
+void    tps55285_i2c_restart(tps55285_i2c_t *a);
+void    tps55285_i2c_stop(tps55285_i2c_t *a);
+void    tps55285_i2c_bus_stop(tps55285_i2c_t *units, unsigned n, tps55285_i2c_drain_fn drain, void *ctx);
+void    tps55285_i2c_abort(tps55285_i2c_t *a);
+```
+
+`rp2350/tps55285_i2c_rp2350.h`:
+
+```c
+tps55285_i2c_err_t tps55285_i2c_rp2350_open(unsigned sda, unsigned scl, uint8_t addr, tps55285_target_t *model);
+void     tps55285_i2c_rp2350_close(unsigned block);
+void     tps55285_i2c_rp2350_listen(unsigned block, bool on);
+uint32_t tps55285_i2c_rp2350_acked(unsigned block);
+```
+
 `tps55285_target_write()` returns true where a TPS55285 ACKs.
 `tps55285_target_reg()` reads a register without the side effect of a
 read. `tps55285_target_cfg()` decodes the image with the VREF in force in
@@ -186,9 +275,10 @@ returns the highest limit at or below the request and never less than
 
 ## Constraints
 
-- Plain C11. Both headers have `extern "C"` guards and compiles by itself as
+- Plain C11. Every header has `extern "C"` guards and compiles by itself as
   C11 and as C++17 (`tools/check_protocols.py`).
-- No function allocates, blocks or keeps a global.
+- No core function allocates, blocks or keeps a global. The pin driver
+  keeps the state of the two blocks in a static array.
 - The data-sheet typical values of section 5 and 6 that a converter model
   needs (soft start 3.9ms, hiccup off time 76ms, output OVP 115% with
   2.3% hysteresis, input OVP 22.5V with 0.9V hysteresis, discharge 100mA,
@@ -200,6 +290,8 @@ returns the highest limit at or below the request and never less than
 ```cmake
 add_subdirectory(protocols/tps55285)
 target_link_libraries(my_target PRIVATE rcbench_tps55285)
+# with the pin driver on the RP2350's I2C blocks
+target_link_libraries(my_target PRIVATE rcbench_tps55285_rp2350)
 ```
 
 ## Trademarks
@@ -233,3 +325,13 @@ with a cause present, gone, transient and two at once; the indication
 against each mask bit and FB; EN low in and outside a transaction; bytes
 out of place; the firmware's OE clear; a host sequence of the data sheet
 (feedback ratio, REF low then high, limit, slew rate, frequency, OE).
+
+`test_tps55285_i2c` runs the adapter on the host with the event
+sequences of an RP2350 I2C block: single and multi-byte writes; write,
+repeated START, read; a current-address read; read, repeated START, read
+and write; VREF committed at STOP and not at a repeated START; an
+undefined register address ACKed, counted and dropped; EN low; an address
+probe; STATUS cleared by the read; a STOP after a repeated START to the
+other target, which commits both; the other block's waiting byte fed
+before the STOP; EN low mid-read with the next read
+starting fresh; NULL; the counter's top.
