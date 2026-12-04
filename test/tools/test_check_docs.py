@@ -378,6 +378,9 @@ def sdk_tree(tree, **change):
             "    name: IOmcu (pico-sdk 2.3.0)\n",
         ".github/workflows/release.yml":
             "env:\n  PICO_SDK_TAG: '2.3.0'\n  esp_idf_version: v6.1\n",
+        ".github/workflows/rpbb.yml":
+            "env:\n  PICO_SDK_TAG: '2.3.0'\n"
+            "    name: rpbb (pico-sdk 2.3.0)\n",
         "docs/Building.md":
             "| pico-sdk | 2.0 or newer | CI builds 2.3.0 |\n"
             "CI builds v6.1\n"
@@ -409,6 +412,10 @@ def test_sdk_tags_that_agree_pass(tree):
 @pytest.mark.parametrize("rel, old, new, said", [
     (".github/workflows/release.yml", "'2.3.0'", "'2.3.1'",
      "release.yml PICO_SDK_TAG says pico-sdk 2.3.1"),
+    (".github/workflows/rpbb.yml", "'2.3.0'", "'2.3.1'",
+     "rpbb.yml PICO_SDK_TAG says pico-sdk 2.3.1"),
+    (".github/workflows/rpbb.yml", "(pico-sdk 2.3.0)", "(pico-sdk 2.2.0)",
+     "rpbb.yml job name says pico-sdk 2.2.0"),
     ("docs/Building.md", "CI builds 2.3.0", "CI builds 2.2.0",
      "Building.md requirements says pico-sdk 2.2.0"),
     ("docs/Building-de.md", "mit pico-sdk 2.3.0", "mit pico-sdk 2.4.0",

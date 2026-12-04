@@ -1605,11 +1605,11 @@ PANEL_CHECK_NAME = "Panel (ESP-IDF v6.1, ESP32-P4)"
 
 
 def check_sdk_tags(problems: list[str]) -> None:
-    """Hold the SDK tags of ci.yml, release.yml and the pages together.
+    """Hold the SDK tags of the workflows and the pages together.
 
     The SDK (software development kit) tags are spelled in ci.yml,
-    release.yml and the build pages, and the copies agree.  The pico-sdk
-    tag is env.PICO_SDK_TAG of ci.yml; the ESP-IDF (Espressif
+    release.yml, rpbb.yml and the build pages, and the copies agree.
+    The pico-sdk tag is env.PICO_SDK_TAG of ci.yml; the ESP-IDF (Espressif
     Internet-of-Things Development Framework) tag is the
     `esp_idf_version` of the panel builds in ci.yml, which release.yml
     repeats.  The panel job's name is the branch ruleset's required status
@@ -1620,6 +1620,7 @@ def check_sdk_tags(problems: list[str]) -> None:
     """
     ci = read(REPO / ".github" / "workflows" / "ci.yml")
     rel = read(REPO / ".github" / "workflows" / "release.yml")
+    rpbb = read(REPO / ".github" / "workflows" / "rpbb.yml")
     found: list[tuple[str, str | None]] = []
 
     def first(label: str, pattern: str, text: str, group: int = 1) -> str:
@@ -1633,6 +1634,11 @@ def check_sdk_tags(problems: list[str]) -> None:
                  r"PICO_SDK_TAG:\s*'([\d.]+)'", ci)
     found.append(("release.yml PICO_SDK_TAG", first(
         "PICO_SDK_TAG in release.yml", r"PICO_SDK_TAG:\s*'([\d.]+)'", rel)))
+    found.append(("rpbb.yml PICO_SDK_TAG", first(
+        "PICO_SDK_TAG in rpbb.yml", r"PICO_SDK_TAG:\s*'([\d.]+)'", rpbb)))
+    found.append(("rpbb.yml job name", first(
+        "'rpbb (pico-sdk X)' job name in rpbb.yml",
+        r"name: rpbb \(pico-sdk ([\d.]+)\)", rpbb)))
     found.append(("ci.yml job name", first(
         "'IOmcu (pico-sdk X)' job name in ci.yml",
         r"name: IOmcu \(pico-sdk ([\d.]+)\)", ci)))
