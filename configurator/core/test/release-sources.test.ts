@@ -10,14 +10,21 @@ import { TAG, VERSION } from '../../release.ts';
 import { CATALOGUE } from '../catalogue.ts';
 import { RELEASE_TAG } from '../tools/check.ts';
 import {
-  CONFIGURATOR_DIR, RELEASE_DOCS, VERSION_HEADER, checkDocs, checkHeader, checkLock, checkReleaseSources, compareVersions, gitHasTag, headerVersion,
+  CONFIGURATOR_DIR, RELEASE_DOCS, RELEASE_VERSION, VERSION_HEADER, checkDocs, checkHeader, checkLock, checkReleaseSources, compareVersions, gitHasTag, headerVersion,
 } from '../tools/release-sources.ts';
 
 const HEADER = '#define RCBENCH_VERSION_MAJOR 0\n#define RCBENCH_VERSION_MINOR 17\n#define RCBENCH_VERSION_PATCH 0\n';
 
+test('a release number is MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-rcN, N 1 to 255', () => {
+  for (const v of ['0.23.18', '0.24.0-rc1', '0.24.0-rc255', '1.0.0']) assert.match(v, RELEASE_VERSION, v);
+  for (const v of ['0.24', '0.24.0-rc0', '0.24.0-rc256', '0.24.0-rc01', '0.24.0-RC1', '0.24.0rc1', '0.24.0-beta1', '00.24.0']) {
+    assert.doesNotMatch(v, RELEASE_VERSION, v);
+  }
+});
+
 test('the release comes from package.json and feeds the data and the tag', () => {
   const pkg = JSON.parse(readFileSync(join(CONFIGURATOR_DIR, 'package.json'), 'utf8')) as { version: string };
-  assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
+  assert.match(pkg.version, RELEASE_VERSION);
   assert.equal(VERSION, pkg.version);
   assert.equal(TAG, `v${pkg.version}`);
   assert.equal(CATALOGUE.release, pkg.version);

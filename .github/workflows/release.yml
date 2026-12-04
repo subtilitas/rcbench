@@ -99,12 +99,17 @@ jobs:
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           H=shared/link/include/rcbench_version.h
-          maj=$(sed -n 's/^#define RCBENCH_VERSION_MAJOR *//p' "$H")
-          min=$(sed -n 's/^#define RCBENCH_VERSION_MINOR *//p' "$H")
-          pat=$(sed -n 's/^#define RCBENCH_VERSION_PATCH *//p' "$H")
+          # The macro's name, whitespace, digits: RCBENCH_VERSION_RC_SUFFIX
+          # is not RCBENCH_VERSION_RC.
+          num() {
+            sed -n "s/^#define RCBENCH_VERSION_$1[[:space:]]\{1,\}\([0-9]\{1,\}\)[[:space:]]*\$/\1/p" "$H"
+          }
+          maj=$(num MAJOR)
+          min=$(num MINOR)
+          pat=$(num PATCH)
           # A release candidate's N, 1 to 255; 0, or no line in a tree from
           # before release candidates, is the final release.
-          rc=$(sed -n 's/^#define RCBENCH_VERSION_RC *//p' "$H")
+          rc=$(num RC)
           want="v$maj.$min.$pat"
           if [ -n "$rc" ] && [ "$rc" != 0 ]; then
             want="$want-rc$rc"

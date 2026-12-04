@@ -41,6 +41,12 @@ function warn(id: string, msg: string): Finding {
   return { level: 'warn', id, msg };
 }
 
+/**
+ * The form of a release number, the tag without its "v" (tools/release_kind.py):
+ * MAJOR.MINOR.PATCH without leading zeros, optionally "-rcN" with N 1 to 255.
+ */
+export const RELEASE_VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-rc([1-9]\d?|1\d\d|2[0-4]\d|25[0-5]))?$/;
+
 /** The numbers of "a.b.c" or "a.b.c-rcN"; a final release ranks above every rc of its number. */
 function versionKey(v: string): number[] {
   const [base = '', rc] = v.split('-rc');

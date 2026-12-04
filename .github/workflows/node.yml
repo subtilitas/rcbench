@@ -107,8 +107,13 @@ jobs:
       - name: Name the images for their version
         run: |
           # MAJOR.MINOR.PATCH, or MAJOR.MINOR.PATCH-rcN for a release
-          # candidate: the version text the images carry.
-          ver=$(python3 tools/c6_image.py version)
+          # candidate: the version text the images carry.  A tag from before
+          # release candidates (release.yml dispatched for it) has no
+          # `c6_image.py version` and no RCBENCH_VERSION_RC: its three
+          # numbers are read as they were then.
+          ver=$(python3 tools/c6_image.py version 2>/dev/null) \
+            || ver=$(sed -n 's/^#define RCBENCH_VERSION_\(MAJOR\|MINOR\|PATCH\) \([0-9]*\).*/\2/p' \
+                   shared/link/include/rcbench_version.h | paste -sd.)
           test -n "$ver"
           mkdir -p node-dist
           for role in pwr bal display srv; do
