@@ -230,6 +230,34 @@ TEST_CASE(pfm_skips_at_the_0a_clamp_and_resumes_on_demand)
     CHECK(!l.skip);
 }
 
+TEST_CASE(current_skip_when_the_least_vl_is_above_0v)
+{
+    rpbb_loop_t l;
+    rpbb_loop_init(&l, NULL);
+    rpbb_loop_in_t in = point();
+    in.fpwm = true; /* no PFM skip */
+    in.vout = 0.05f;
+    in.iout_max = 3.0f;
+    in.vl_lo = 0.35f; /* 3 counts of 22V */
+    in.vl_hi = 20.0f;
+    /* look-ahead: 0.35V / 4.7uH x 2 ticks = 1.485A */
+    const double rise = 0.35 / 4.7e-6 * 2.0 * 1496.0 / 150.0e6;
+    rpbb_loop_step(&l, &in);
+    CHECK_FEQ(l.il_ref, 3.0f);
+    in.il = (float)(3.0 - rise) - 0.01f;
+    CHECK(rpbb_loop_step(&l, &in) >= 0.35f);
+    CHECK(!l.skip && !l.skip_ilim);
+    in.il = (float)(3.0 - rise) + 0.01f;
+    CHECK_FEQ(rpbb_loop_step(&l, &in), 0.0f);
+    CHECK(l.skip && l.skip_ilim);
+    CHECK_FEQ(l.pi_i.integ, 0.0f);
+    /* a least vL at or below 0V can pull IL down: no skip */
+    in.vl_lo = 0.0f;
+    in.il = 5.0f;
+    rpbb_loop_step(&l, &in);
+    CHECK(!l.skip);
+}
+
 TEST_CASE(trim_moves_the_pre_filter_target)
 {
     rpbb_loop_t l;
@@ -344,6 +372,7 @@ int main(void)
     RUN(inductor_demand_is_output_demand_over_1_minus_db);
     RUN(inner_loop_follows_the_current_demand_inside_the_vl_range);
     RUN(pfm_skips_at_the_0a_clamp_and_resumes_on_demand);
+    RUN(current_skip_when_the_least_vl_is_above_0v);
     RUN(trim_moves_the_pre_filter_target);
     RUN(vl_range_matches_the_modulator);
     return test_summary("rpbb_loop");

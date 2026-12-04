@@ -75,7 +75,7 @@ typedef struct {
     uint32_t pending[RPBB_PERIODS_PER_TICK]; /**< words of the next tick */
     bool pending_skip;   /**< the next tick's legs held off (pulse skip) */
     float k_out;         /**< 1 - DB of the last duties */
-    float iout_est;      /**< IL x (1 - DB) estimate, A */
+    float iout_est;      /**< IL x (1 - DB), first-order average over 4 ticks, A */
     rpbb_sp_out_t spo;   /**< last setpoint result */
     float vl;            /**< last inductor voltage demand, V */
     uint32_t ticks;      /**< ticks since rpbb_rig_init() */

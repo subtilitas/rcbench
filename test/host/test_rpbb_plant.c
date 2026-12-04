@@ -185,10 +185,37 @@ TEST_CASE(short_circuit_holds_the_limit_after_the_ocp_delay)
     CHECK(f.ilmax < 25.0);
     CHECK(r.spo.limiting);
     CHECK_FEQ(r.spo.iout_max, 3.0f);
+    CHECK(r.p.il < 3.5);
     /* the condition the fault core takes as a short circuit */
     CHECK(r.loop.at_max);
     CHECK(r.p.vpre < 0.8);
     CHECK(r.p.vout < 0.8);
+}
+
+TEST_CASE(short_circuit_holds_the_inductor_current_at_the_limit)
+{
+    /* 5V into 5ohm, IOUT_LIMIT 1A, then 10mohm: at VOUT near 0V the
+     * minimum pulse (3 counts) applies more than 0V across the inductor,
+     * so the legs skip whenever IL plus its rise over 2 ticks is above
+     * the demand.  From 22V that rise (1.5A) exceeds the 1A demand and
+     * the legs stay off. */
+    static const float vins[] = { 12.0f, 22.0f };
+    for (int k = 0; k < 2; ++k) {
+        rpbb_rig_t r;
+        rpbb_rig_init(&r, vins[k], 5.0f);
+        r.sp.cfg.ilim_a = 1.0f;
+        rpbb_rig_start(&r, 5.0f);
+        rpbb_rig_run(&r, 10e-3);
+        r.p.r_load = 0.010f;
+        rpbb_rig_run(&r, 10e-3);
+        const figs_t f = run(&r, 10e-3, 0.0, 1e9);
+        printf("      10mohm from %gV, limit 1A: IL %.2fA to %.2fA over the "
+               "last 10ms\n",
+               vins[k], f.ilmin, f.ilmax);
+        CHECK(r.spo.limiting);
+        CHECK(f.ilmax < 1.5);
+        CHECK(f.ilmin > -0.05);
+    }
 }
 
 TEST_CASE(short_circuit_in_boost_leaves_boost_and_holds_the_current)
@@ -211,7 +238,7 @@ TEST_CASE(short_circuit_in_boost_leaves_boost_and_holds_the_current)
      * 25A saturation, and the firmware then holds it in buck */
     CHECK(f.ilmax < 25.0);
     CHECK_EQ(r.mod.mode, RPBB_MODE_BUCK);
-    CHECK(r.p.il < 10.0);
+    CHECK(r.p.il < 6.35 * 1.1);
     CHECK(r.loop.at_max);
     CHECK(r.p.vpre < 0.8);
 }
@@ -387,6 +414,7 @@ int main(void)
     RUN(vin_sweep_through_every_mode_at_12v);
     RUN(load_steps);
     RUN(short_circuit_holds_the_limit_after_the_ocp_delay);
+    RUN(short_circuit_holds_the_inductor_current_at_the_limit);
     RUN(short_circuit_in_boost_leaves_boost_and_holds_the_current);
     RUN(a_lowered_limit_holds_at_every_tick_alignment);
     RUN(slew_ramps_at_all_four_rates);
