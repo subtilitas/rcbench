@@ -846,7 +846,7 @@ test('src: a repository anchor names a text, and the line at the tag holds it', 
 
   // A named text that the line does not hold.
   const wrong = [...ANCHOR_TEXTS, { path: 'docs/FirstRun.md', line: 802, has: '| SDA | GP16 (pad 21) |' }];
-  reports(checkSrc(moved, tree, wrong).findings, 'function.servo', /FirstRun\.md:802 does not hold "\| SDA \| GP16 \(pad 21\) \|" at v0\.23\.18/);
+  reports(checkSrc(moved, tree, wrong).findings, 'function.servo', /FirstRun\.md:802 does not hold "\| SDA \| GP16 \(pad 21\) \|" at v0\.24\.0-rc1/);
   reports(checkAll(moved, tree, true, wrong).findings, 'function.servo', /does not hold/);
   // Without the tree the text is not compared.
   assert.deepEqual(checkSrc(moved, null, wrong).findings, []);
@@ -1220,6 +1220,11 @@ test('counts: a missing safety note, stage or pad is reported', () => {
   reports(checkCounts(release), 'release', /0\.24\.0/);
   release.release = 'next';
   reports(checkCounts(release), 'release', /version number/);
+  release.release = '0.24.0-rc0';
+  reports(checkCounts(release), 'release', /version number/);
+  // A release candidate is a release number (RELEASE_VERSION).
+  release.release = `${RELEASE_TAG.slice(1).split('-')[0]}-rc1`;
+  assert.ok(!checkCounts(release).some((f) => f.id === 'release' && /version number/.test(f.msg)));
 
   const hash = copy();
   (hash as { hashVersion: number }).hashVersion = 2;

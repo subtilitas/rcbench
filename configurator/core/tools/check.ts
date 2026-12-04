@@ -24,7 +24,7 @@ import { FUNCTION_HELP } from '../help.ts';
 import { DEFAULT_OPTIONS, OPTION_KEYS, OPTION_VALUES, resolve } from '../resolve.ts';
 import { PICTURE_DIR, checkPictures, pictureFolder } from './pictures.ts';
 import type { PictureFolder } from './pictures.ts';
-import { checkReleaseSources, compareVersions, headerVersion } from './release-sources.ts';
+import { RELEASE_VERSION, checkReleaseSources, compareVersions, headerVersion } from './release-sources.ts';
 
 export type Finding = { level: 'error' | 'warn'; id: string; msg: string };
 
@@ -556,7 +556,7 @@ export function checkCounts(c: Catalogue): Finding[] {
     out.push(err(`pads`, `GPIO ${gpio} is on two pads`));
   }
   if (c.hashVersion !== 1) out.push(err('hashVersion', 'is not 1'));
-  if (!/^[0-9]+\.[0-9]+\.[0-9]+$/.test(c.release)) out.push(err('release', 'is not a version number'));
+  if (!RELEASE_VERSION.test(c.release)) out.push(err('release', 'is not a version number'));
   else if (`v${c.release}` !== RELEASE_TAG) out.push(err('release', `is ${c.release}; the anchors name ${RELEASE_TAG}`));
   return out;
 }

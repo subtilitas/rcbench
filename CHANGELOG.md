@@ -6,6 +6,68 @@ history is in git.
 
 ## Unreleased
 
+## 0.24.0-rc1 - 2026-12-04
+
+0.24.0-rc1 is the first release candidate of 0.24.0. A release candidate
+is a testing release whatever its minor number: GitHub publishes it as a
+pre-release and does not mark it as latest, and RELEASES: STABLE never
+offers it. It runs on the ESP32-P4 panel, as 0.23.18 does; an ESP32-S3
+panel stays on the 0.22 line and is not offered it.
+
+The display node draws a graph of the last 5.00s of current, voltage and
+power, reads 8 TMP1075 temperature sensors, drives a 28-LED WS2812B strip
+held to 0.80A, and picks the INA228's range from its shunt. LOGS zooms,
+sets two cursors, compares up to 4 files of one kind, draws a SERVO run
+over its pulse, shows the figures of LIMIT RUN, AUTOMATIC TEST and SERVO
+runs and a TABLE; MOTOR, SERVO and SUPPL files carry an `event` column,
+and a pressed hardware stop button logs `STOP`. A browser log viewer at
+`/rcbench/logs/` draws the same files. The label printer runs from its
+printer file through the printer engine; the panel reads printer files
+from the SD card and fetches the release's printer files as one signed
+bundle; a file for the ORGSTA S001 is added. The KST and Hitec
+programmers draw through one servo programmer frame. The Dial firmware
+builds for a second board, the Guition JC3636K518C. The TESTING release
+check reads the 5 newest releases within 1,310,720 bytes and passes over
+a release whose tag it does not read. Release tags take the form
+`vMAJOR.MINOR.PATCH-rcN`.
+
+The panel image with both IOmcu images is 4,788,432 bytes, 3,338,032
+bytes (41.1%) under its slot of 8,126,464. The link protocol stays 4.42,
+the C6 radio's esp_hosted 2.13.0. The assets are
+`rcbench-panel-p4-v0.24.0-rc1.zip`, `rcbench-panel-p4-v0.24.0-rc1.bin`,
+`rcbench-iomcu-v0.24.0-rc1.zip`, `rcbench-iomcu-rbmod-v0.24.0-rc1.zip`,
+`rcbench-c6-2.13.0.bin`, `rcbench-c6-merged-2.13.0.bin`,
+`rcbench-node-pwr-0.24.0-rc1.bin`, `rcbench-node-pwr-merged-0.24.0-rc1.bin`,
+`rcbench-node-bal-0.24.0-rc1.bin`, `rcbench-node-bal-merged-0.24.0-rc1.bin`,
+`rcbench-node-display-0.24.0-rc1.bin`,
+`rcbench-node-display-merged-0.24.0-rc1.bin`, `rcbench-dial-0.24.0-rc1.bin`,
+`rcbench-dial-merged-0.24.0-rc1.bin`, a `.sig` beside each of these 11
+`.bin` files, the printer files' bundle `rcbench-printers-v0.24.0-rc1.txt`
+with its `.sig`, and `SHA256SUMS`, which lists the ZIP archives, the
+`.bin` files and the bundle and no signature. After the publish,
+`release.yml` starts `pages.yml` on `main`, which copies the images and
+their signatures to the web flasher.
+
+A bench on 0.23.18 or older set to RELEASES: TESTING is not offered
+0.24.0-rc1. Its check refuses the whole release list while a tag of the
+form `-rcN` is among the 5 newest releases and shows `Unexpected response
+from GitHub.` and `The version text has an invalid format.`. Load
+0.24.0-rc1 on such a bench once by hand: `rcbench-panel-p4-v0.24.0-rc1.bin`
+and its `.sig` uploaded on the Wi-Fi page, or the
+[web flasher](flasher/README.md) over USB. From 0.24.0-rc1 on, the check
+passes over a tag it does not read. With RELEASES: STABLE the check reads
+`releases/latest`, which names 0.22.1, and offers nothing. At link-up the
+panel offers to update the IOmcu over CAN (Controller Area Network) when
+the IOmcu runs a different build. The IOmcu, the nodes and the Dial report
+MAJOR.MINOR.PATCH without the rc: an IOmcu on 0.24.0-rc1 reads 0.24.0 on
+ABOUT. The Dial and the power, balance and display nodes get their images
+over Bluetooth LE from SETUP > UPDATES. To set up a new bench, load both
+boards over USB as [First run, §1](docs/FirstRun.md#1-flash-both-boards)
+describes, or with the [web flasher](flasher/README.md).
+
+The entries below cover the 47 pull requests merged since v0.23.18: #999
+to #1052, without #1002, #1009 to #1011, #1015, #1017 and #1034.
+
 ### Added
 
 - Release candidates: a tag `vMAJOR.MINOR.PATCH-rcN`, N 1 to 255 without
@@ -281,6 +343,44 @@ history is in git.
 
 ### Changed
 
+- `hardware/kicad/` and `hardware/mechanical/` hold the generated files
+  only: the KiCad library, the STEP and STL models and their renders. The
+  module specs, the generators, the checks, their 18 test files and the
+  design notes (`CASES.md`, `ESC_MOTOR.md`, the model sections of the
+  mechanical README) are kept in a separate hardware tools repository.
+  `hardware/mechanical/README.md` lists each model with its bounding box.
+  CI no longer runs the generator checks; it drops cadquery-ocp and
+  shapely. `tools/video_board.py` reads module specs only from a
+  directory given with `--modules`.
+
+- The INA228 node case's I2C pocket sits in front of the display board's
+  I2C socket, in the long wall at +y: 10.15 x 2.5 x 8.0mm with 2.0mm
+  rounds. The speaker slots are gone. The long walls bow out 1.5mm at the
+  middle, in arcs of 520.8mm; the case measures 91.4 x 58.4mm, with at
+  least 1.30mm of wall behind the pocket. The bezel's top edge and the
+  plate's bottom edge are rounded 1.5mm.
+- The storyboard `hitec-rbmod` names the carrier's 15V input in the
+  CONNECT step's caption and narration: on the rbmod carrier the panel
+  refuses the Hitec CONNECT hold while the input reads under 13.5V
+  (`PROG5V_INPUT_MIN_MV`). The step takes 9.4s, up from 5.2s.
+- Sentences that read two ways are reworded in 19 files: README, docs,
+  help pages, and the configurator's and the web flasher's texts in EN
+  and DE. The panel's UI strings are unchanged.
+- `docs/Screens.md` describes the servo programmer frame: its regions on
+  the 620 x 428px card, the row and press kinds with their repeat timings
+  (0.45s, 8Hz, 30Hz from 2.25s), the refusals, the list rule and what a
+  new servo brand supplies.
+- `tools/frame_cost.py servo` is held to 2,900 cache-line fills a frame,
+  up from 2,800: CI measured 2,769 to 2,833 on builds that do not change
+  the servo card.
+- The coverage build compiles the libraries under test with
+  `-fprofile-update=atomic`: concurrent increments in `test_log_event`
+  no longer give gcov a negative count.
+- `sense_trace_tool` runs `tools/sense_trace.py`'s `main()` in its own
+  process and reads its fixture once: 14s, down from 40s.
+  `settings_gesture` runs faster as well, and five `-Wconversion`
+  warnings of the sanitizer build are gone (`prog_rail.c`, `rail_bind.c`,
+  `rsn_pio.c`, `settings.c`).
 - The release-list scan of RELEASES on TESTING passes over a release whose
   `tag_name` is not a tag this build reads, or is over 24 bytes, instead
   of refusing the whole list; the release counts among the 5 read. With no
@@ -371,6 +471,10 @@ history is in git.
 
 ### Fixed
 
+- The configurator's smoke tests build the removal question's variant
+  sentence from the strings table (`rmVar`), and `buy.spec` waits on the
+  page before it reads it: the Configurator workflow passes again at 360
+  and 1280px.
 - LOGS sorts a SERVO run's rows over its pulse into rising and falling by
   the `pulse` cells as read, in the graph and in a comparison: a row with
   an empty `pulse` cell is in no direction, as TABLE's figures and the log
@@ -1021,16 +1125,6 @@ to #996 and #998.
   (`wl_search_draw.c`).
 
 ### Changed
-
-- `hardware/kicad/` and `hardware/mechanical/` hold the generated files
-  only: the KiCad library, the STEP and STL models and their renders. The
-  module specs, the generators, the checks, their 18 test files and the
-  design notes (`CASES.md`, `ESC_MOTOR.md`, the model sections of the
-  mechanical README) are kept in a separate hardware tools repository.
-  `hardware/mechanical/README.md` lists each model with its bounding box.
-  CI no longer runs the generator checks; it drops cadquery-ocp and
-  shapely. `tools/video_board.py` reads module specs only from a
-  directory given with `--modules`.
 
 - The Bluetooth IMU has no screen and no SETUP tile of its own: SETUP >
   WIRELESS > IMU holds all of it. With the IMU on the entry shows Scan for
