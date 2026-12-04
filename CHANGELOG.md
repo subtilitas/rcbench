@@ -26,6 +26,13 @@ history is in git.
   ratings and the boost derating (5.625A x VIN / VOUT, 3A at 15V from
   8V). Host suites `test_rpbb_loop`, `test_rpbb_setpoint` and
   `test_rpbb_plant`, a plant simulator with the rpbb output LC filter.
+- rpbb control core, fault policy: every fault latches both converters
+  off and clears both MODE.OE bits until the host writes OE = 1 with no
+  cause left; a braking overvoltage (VOUT_PRE above 115% with the current
+  demand at its lower clamp) stops only that converter and resumes it
+  below 112.7%. Trip lines count only once their levels are written; a
+  core 1 heartbeat unchanged for 1ms stops the watchdog feed; every reset
+  starts with both outputs off. Host suite `test_rpbb_fault`.
 
 ## 0.24.0-rc1 - 2026-12-04
 
