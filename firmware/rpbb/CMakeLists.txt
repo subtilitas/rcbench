@@ -30,6 +30,15 @@ add_executable(rcbench-rpbb
     src/rpbb_safe.c
     # The two TPS55285 targets on the host bus.
     src/rpbb_host.c
+    # The hardware layer under the control core: PWM slices and compare
+    # DMA rings, the on-chip ADC sequence, the ADS131M08 on SPI1, the
+    # control tick and trip interrupt on core 1, heartbeat and watchdog
+    # on core 0.
+    src/rpbb_pwm.c
+    src/rpbb_adc.c
+    src/rpbb_ads_hw.c
+    src/rpbb_core1.c
+    src/rpbb_safety.c
 )
 target_include_directories(rcbench-rpbb PRIVATE
     include
@@ -44,7 +53,15 @@ target_compile_options(rcbench_rpbb_core PRIVATE -Wall -Wextra -Werror -Wshadow)
 target_compile_options(rcbench_tps55285 PRIVATE -Wall -Wextra -Werror -Wshadow)
 target_link_libraries(rcbench-rpbb
     pico_stdlib
+    pico_multicore
+    hardware_adc
+    hardware_clocks
+    hardware_dma
     hardware_gpio
+    hardware_irq
+    hardware_pwm
+    hardware_spi
+    hardware_sync
     hardware_watchdog
     rcbench_rpbb_core
     rcbench_tps55285_rp2350
@@ -54,5 +71,9 @@ target_link_libraries(rcbench-rpbb
 # BOOTSEL and the PD (Power Delivery) input.
 pico_enable_stdio_uart(rcbench-rpbb 1)
 pico_enable_stdio_usb(rcbench-rpbb 0)
+
+# The whole image runs from RAM: the control tick on core 1 never waits
+# for a flash fetch.
+pico_set_binary_type(rcbench-rpbb copy_to_ram)
 
 pico_add_extra_outputs(rcbench-rpbb)

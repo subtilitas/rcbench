@@ -35,7 +35,6 @@ static rpbb_fault_in_t good(void)
         in.c[k].temp_dc = 400;
     }
     in.vin_mv = 12000;
-    in.rail5_mv = 5000;
     in.adc_ok = true;
     in.model_ok = true;
     return in;
@@ -120,11 +119,6 @@ TEST_CASE(input_thresholds)
     threshold("VIN UV", &ok, &bad, RPBB_FAULT_VIN_UV, 0xFF);
     ok = good();
     bad = good();
-    ok.rail5_mv = 4500;
-    bad.rail5_mv = 4499;
-    threshold("+5V", &ok, &bad, RPBB_FAULT_RAIL_5V, 0xFF);
-    ok = good();
-    bad = good();
     bad.adc_ok = false;
     threshold("ADC", &ok, &bad, RPBB_FAULT_ADC, 0xFF);
     bad = good();
@@ -132,7 +126,7 @@ TEST_CASE(input_thresholds)
     threshold("model", &ok, &bad, RPBB_FAULT_MODEL, 0xFF);
 }
 
-TEST_CASE(undervoltage_and_5v_count_only_while_enabled_overvoltage_always)
+TEST_CASE(undervoltage_counts_only_while_enabled_overvoltage_always)
 {
     rpbb_fault_t f;
     rpbb_fault_init(&f, RPBB_RESET_POWER_ON);
@@ -140,7 +134,6 @@ TEST_CASE(undervoltage_and_5v_count_only_while_enabled_overvoltage_always)
     in.c[0].enabled = false;
     in.c[1].enabled = false;
     in.vin_mv = 3000;
-    in.rail5_mv = 3000;
     rpbb_fault_step(&f, &in);
     CHECK(!f.latched);
     in.vin_mv = 22501;
@@ -412,20 +405,19 @@ TEST_CASE(release_needs_every_cause_gone)
 {
     static const struct {
         const char *name;
-        int32_t vin, rail5, temp;
+        int32_t vin, temp;
         bool adc, model;
         bool allowed;
     } rows[] = {
-        { "good", 12000, 5000, 400, true, true, true },
-        { "VIN 4.599V", 4599, 5000, 400, true, true, false },
-        { "VIN 4.600V", 4600, 5000, 400, true, true, true },
-        { "VIN 21.601V", 21601, 5000, 400, true, true, false },
-        { "VIN 21.600V", 21600, 5000, 400, true, true, true },
-        { "+5V 4.499V", 12000, 4499, 400, true, true, false },
-        { "NTC 90.1C", 12000, 5000, 901, true, true, false },
-        { "NTC 90.0C", 12000, 5000, 900, true, true, true },
-        { "ADC", 12000, 5000, 400, false, true, false },
-        { "model", 12000, 5000, 400, true, false, false },
+        { "good", 12000, 400, true, true, true },
+        { "VIN 4.599V", 4599, 400, true, true, false },
+        { "VIN 4.600V", 4600, 400, true, true, true },
+        { "VIN 21.601V", 21601, 400, true, true, false },
+        { "VIN 21.600V", 21600, 400, true, true, true },
+        { "NTC 90.1C", 12000, 901, true, true, false },
+        { "NTC 90.0C", 12000, 900, true, true, true },
+        { "ADC", 12000, 400, false, true, false },
+        { "model", 12000, 400, true, false, false },
     };
     for (size_t i = 0; i < sizeof rows / sizeof rows[0]; ++i) {
         rpbb_fault_t f;
@@ -435,7 +427,6 @@ TEST_CASE(release_needs_every_cause_gone)
         in.c[0].enabled = false;
         in.c[1].enabled = false;
         in.vin_mv = rows[i].vin;
-        in.rail5_mv = rows[i].rail5;
         in.c[1].temp_dc = rows[i].temp;
         in.adc_ok = rows[i].adc;
         in.model_ok = rows[i].model;
@@ -557,7 +548,7 @@ int main(void)
 {
     RUN(start_state_after_every_reset_is_off);
     RUN(input_thresholds);
-    RUN(undervoltage_and_5v_count_only_while_enabled_overvoltage_always);
+    RUN(undervoltage_counts_only_while_enabled_overvoltage_always);
     RUN(converter_thresholds_on_each_converter);
     RUN(scp_waits_for_the_end_of_soft_start_and_the_upper_clamp);
     RUN(trip_lines_count_only_when_armed_and_enabled);

@@ -1,16 +1,30 @@
 /**
  * @file main.c
- * @brief rpbb firmware entry: console on UART0 (J6), the status LED and
- *        the two TPS55285 targets on the host bus.
+ * @brief rpbb firmware entry: console on UART0 (J6), the status LED, the
+ *        two TPS55285 targets on the host bus and the hardware layer.
  *
  * The pins are already safe when main() runs (rpbb_safe.c runs before
- * it).  This image switches nothing: all four legs stay off, both
- * outputs disconnected, no discharge, VBUS off, no heartbeat.  It answers
- * on the host bus as two TPS55285, converter 1 at 75h and converter 2 at
- * 74h (rpbb_host.c); the register images go nowhere yet.  The console
- * answers `pins` with the level of every GPIO of the map, `regs` with
- * both register images and `help` with the command list; the LED toggles
- * every 500ms.
+ * it).  Start order: console, ADS131M08 (rpbb_ads_hw.c), host bus
+ * (rpbb_host.c), core 1 with the PWM slices, ADC sequence and control
+ * tick (rpbb_core1.c), then the heartbeat line and the watchdog
+ * (rpbb_safety.c).
+ *
+ * This image switches no leg: no converter is asked to run, so all four
+ * OE lines stay high; no discharge, VBUS off.  It answers on the host bus
+ * as two TPS55285, converter 1 at 75h and converter 2 at 74h; the
+ * register images go nowhere yet.  Console commands:
+ *
+ * | Command | Effect |
+ * |---|---|
+ * | `pins` | level of every GPIO of the map |
+ * | `regs` | both register images |
+ * | `meas` | ADC and ADS131M08 readings, trip and clamp lines, tick counts |
+ * | `fault` | fault latch, cause, DCON and OE state |
+ * | `dcon K 0/1` | ask output K (1 or 2) to disconnect or connect; legs stay off |
+ * | `pwm A B` | compare A and B (0 to 187) on both slices, legs off; `pwm 0 0` ends it |
+ * | `help` | the list |
+ *
+ * The LED toggles every 500ms.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -20,13 +34,16 @@
 #include <string.h>
 
 #include "hardware/gpio.h"
-#include "hardware/watchdog.h"
 #include "pico/stdlib.h"
 
 #include "rcbench_version.h"
+#include "rpbb_ads_hw.h"
+#include "rpbb_core1.h"
 #include "rpbb_host.h"
+#include "rpbb_mod.h"
 #include "rpbb_pins.h"
 #include "rpbb_safe.h"
+#include "rpbb_safety.h"
 #include "tps55285.h"
 
 /** @brief LED toggle interval in microseconds. */
@@ -73,6 +90,75 @@ static void print_regs(void)
     }
 }
 
+/** @brief Print the readings of core 1's last copy. */
+static void print_meas(void)
+{
+    rpbb_core1_view_t v;
+    rpbb_core1_view(&v);
+    const rpbb_fast_t *f = &v.s.fast;
+    const rpbb_prec_t *p = &v.s.prec;
+    printf("ADC  VIN %ldmV  VOUT_PRE %ld %ldmV  IL %ld %ldmA  NTC %ld %ld"
+           " (0.1C)  sequence %s\n",
+           (long)f->vin_mv, (long)f->vpre_mv[0], (long)f->vpre_mv[1],
+           (long)f->il_ma[0], (long)f->il_ma[1], (long)f->temp_dc[0],
+           (long)f->temp_dc[1], v.s.adc_ok ? "running" : "lost");
+    printf("ADS  VIN %ldmV IIN %ldmA  VOUT %ld %ldmV  IOUT %ld %ldmA"
+           "  IL %ld %ldmA  status %04Xh  frames %lu  CRC errors %lu%s\n",
+           (long)p->vin_mv, (long)p->iin_ma, (long)p->vout_mv[0],
+           (long)p->vout_mv[1], (long)p->iout_ma[0], (long)p->iout_ma[1],
+           (long)p->il_ma[0], (long)p->il_ma[1], p->status,
+           (unsigned long)v.s.prec_frames,
+           (unsigned long)v.s.prec_crc_errors,
+           v.s.prec_valid ? "" : "  (no frame)");
+    printf("TRIP_I %d %d  TRIP_V %d %d  CLAMP %d %d  trip edges %lu\n",
+           v.s.trip_i[0], v.s.trip_i[1], v.s.trip_v[0], v.s.trip_v[1],
+           v.s.clamp[0], v.s.clamp[1], (unsigned long)v.trip_edges);
+    printf("ticks %lu  ADC late %lu  compare late %lu  heartbeat %s\n",
+           (unsigned long)v.ticks, (unsigned long)v.adc_late,
+           (unsigned long)v.cc_late,
+           rpbb_safety_loop_ok() ? "running" : "stopped");
+}
+
+/** @brief Print the fault latch and the output state. */
+static void print_fault(void)
+{
+    rpbb_core1_view_t v;
+    rpbb_core1_view(&v);
+    printf("latch %s  cause %d  converter %d\n", v.latched ? "on" : "off",
+           (int)v.cause, v.cause_conv == 0xFFu ? 0 : v.cause_conv + 1);
+    for (unsigned k = 0; k < 2u; ++k) {
+        printf("output %u: DCON %d  legs %s\n", k + 1u, v.dcon[k],
+               v.legs_on[k] ? "on" : "off");
+    }
+}
+
+/**
+ * @brief `dcon K 0/1` and `pwm A B`.
+ * @param line the line
+ * @return true when the line was one of them
+ */
+static bool run_bench(const char *line)
+{
+    unsigned a = 0, b = 0;
+    if (sscanf(line, "dcon %u %u", &a, &b) == 2) {
+        if (a < 1u || a > 2u || b > 1u) {
+            printf("dcon K 0/1, K = 1 or 2\n");
+        } else {
+            rpbb_core1_set_connect(a - 1u, b == 1u);
+        }
+        return true;
+    }
+    if (sscanf(line, "pwm %u %u", &a, &b) == 2) {
+        if (a > RPBB_PWM_COUNTS || b > RPBB_PWM_COUNTS) {
+            printf("pwm A B, 0 to %u\n", RPBB_PWM_COUNTS);
+        } else {
+            rpbb_core1_set_test_word(rpbb_mod_word((uint16_t)a, (uint16_t)b));
+        }
+        return true;
+    }
+    return false;
+}
+
 /**
  * @brief Run one console line.
  * @param line the line without its end
@@ -83,11 +169,22 @@ static void run_line(const char *line)
         print_pins();
     } else if (strcmp(line, "regs") == 0) {
         print_regs();
+    } else if (strcmp(line, "meas") == 0) {
+        print_meas();
+    } else if (strcmp(line, "fault") == 0) {
+        print_fault();
+    } else if (run_bench(line)) {
+        /* done */
     } else if (strcmp(line, "help") == 0) {
-        printf("pins  level of every GPIO\n"
-               "regs  registers 00h to 07h of 75h and 74h, and the bytes\n"
-               "      ACKed that a TPS55285 NACKs\n"
-               "help  this list\n");
+        printf("pins       level of every GPIO\n"
+               "regs       registers 00h to 07h of 75h and 74h, and the\n"
+               "           bytes ACKed that a TPS55285 NACKs\n"
+               "meas       ADC and ADS131M08 readings, trip and clamp lines\n"
+               "fault      fault latch, DCON and OE state\n"
+               "dcon K 0/1 disconnect or connect output K; legs stay off\n"
+               "pwm A B    compare counts on both slices, legs off;\n"
+               "           pwm 0 0 ends it\n"
+               "help       this list\n");
     } else if (line[0] != '\0') {
         printf("unknown command: %s (help lists them)\n", line);
     }
@@ -123,11 +220,21 @@ int main(void)
 {
     rpbb_safe_pins();
     stdio_init_all();
+    const rpbb_reset_t cause = rpbb_safety_reset_cause();
     printf("rpbb %s: legs off (OE high), outputs disconnected, "
-           "discharge off, VBUS off, no heartbeat\n",
-           RCBENCH_VERSION_STRING);
-    if (!rpbb_host_start(watchdog_caused_reboot())) {
+           "discharge off, VBUS off; reset cause %d\n",
+           RCBENCH_VERSION_STRING, (int)cause);
+    const rpbb_ads_start_t ads = rpbb_ads_hw_init();
+    printf("ADS131M08: reset %s, clock %s, ID %04Xh%s\n",
+           ads.reset_ack ? "acknowledged" : "not acknowledged",
+           ads.clock_ack ? "written" : "not acknowledged", ads.id,
+           ads.id_ok ? "" : " (not an ADS131M08)");
+    if (!rpbb_host_start(cause != RPBB_RESET_POWER_ON)) {
         printf("host bus: an I2C block did not open\n");
+    }
+    rpbb_core1_start(cause);
+    if (!rpbb_safety_start()) {
+        printf("heartbeat timer did not start: no heartbeat, no watchdog\n");
     }
 
     char line[LINE_MAX_CHARS + 1u];
