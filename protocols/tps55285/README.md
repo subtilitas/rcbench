@@ -4,12 +4,15 @@ This module holds the I2C (Inter-Integrated Circuit) register map of the
 TI TPS55285 buck-boost converter, as data sheet SLVSI72A (revision A,
 October 2025) section 7 describes it. The codec turns the eight registers
 into fields and back, gives each register's reset value and write mask,
-and converts each code to volts, amperes, seconds or hertz. A driver of a
-real TPS55285 and a firmware that answers as one both use it.
+and converts each code to volts, amperes, seconds or hertz. The target
+model answers bus events as a TPS55285 does and gives a firmware the
+register image, the VREF in force and change flags. A driver of a real
+TPS55285 uses the codec; a firmware that answers as one uses both.
 
 | Part | Files | Depends on |
 |---|---|---|
-| Core | `tps55285_codec.c`, `include/tps55285.h` | C11 standard headers |
+| Core: codec | `tps55285_codec.c`, `include/tps55285.h` | C11 standard headers |
+| Core: target model | `tps55285_target.c`, `include/tps55285_target.h` | the codec; C11 standard headers |
 | RP2350 pin driver | none | |
 
 The module has no pin driver and no bus code. The caller moves the bytes.
@@ -70,6 +73,53 @@ reading each:
   FB at power-up (section 6.3.2); `tps55285_cfg_reset()` with
   `default_oe` true does both.
 
+## Target model
+
+`tps55285_target_t` holds one modelled TPS55285. An I2C target driver
+calls it after its own address match; the model does not see addresses.
+The behaviour follows SLVSI72A sections 6.3.6, 6.5 and 7:
+
+| Event | Effect |
+|---|---|
+| START or repeated START, write | the next byte is the register address |
+| register address 00h to 07h | ACK; the next bytes write from there |
+| register address 08h to FFh | NACK; every byte up to the next START is ignored, and a read there returns 00h |
+| data byte | writes the register at the address with the R/W bits only, then moves the address on by one; at STATUS it is ACKed and changes nothing; at 08h to FFh it is dropped |
+| START or repeated START, read | each read clock returns the register at the address and moves the address on by one; 08h to FFh read 00h; FFh is followed by 00h |
+| read of STATUS | returns the flags, then clears SCP, OCP, OVP and TSD and sets again each one whose cause is still present |
+| STOP | ends the transaction |
+| EN low | every register to its reset value, flags cleared, transaction ended; START is NACKed and a read returns FFh until EN is high |
+
+The firmware gives the model the fault causes present at the moment
+(`tps55285_target_set_faults()`) and the operating status
+(`tps55285_target_set_op()`). A cause sets its flag, which stays set until
+a host reads STATUS. `tps55285_target_int()` is the FB/INT indication: a
+set flag whose CDC mask bit is 1, with internal feedback (FB = 0).
+
+Change flags collect until `tps55285_target_take()`: `TPS55285_CHG_VREF`
+when the VREF in force changes, one flag per register 02h to 06h when a
+write changes its value, `TPS55285_CHG_STATUS_READ` after a read of
+STATUS, `TPS55285_CHG_RESET` when EN falls. A write of the value a
+register holds raises no flag. `tps55285_target_clear_oe()` clears OE as
+the firmware's own action, for a fault that turns the output off; it
+raises no flag, and the host reads OE 0 and writes it again.
+
+Readings taken where SLVSI72A is silent:
+
+- VREF takes effect on the write of 01h, or at STOP after a write of 00h
+  without 01h; a repeated START does not commit it. The register image
+  shows each byte at once. SLVSI72A asks for 00h first, then 01h
+  (section 7.1).
+- A read with no register address written since reset starts at 00h. A
+  read without an address write continues where the last access ended.
+- `tps55285_target_init()` with `TPS55285_START_POWER_ON` applies the
+  MODE pin strap's default OE (OE and FB set). Any other start, such as
+  after a watchdog or brown-out reset of the firmware, leaves OE and FB 0.
+  An EN cycle afterwards is a TPS55285 reset and applies the strap.
+- The RP2350 I2C block ACKs every byte by itself. A driver on it ignores
+  the result of `tps55285_target_write()`; an undefined register address
+  is then ACKed, its bytes are still dropped, and its reads return 00h.
+
 ## Interface
 
 `tps55285.h`:
@@ -102,6 +152,29 @@ uint32_t tps55285_fsw_hz(uint8_t code);
 uint32_t tps55285_cdc_rise_uv(uint8_t code, uint32_t iout_ma);
 ```
 
+`tps55285_target.h`:
+
+```c
+void     tps55285_target_init(tps55285_target_t *t, bool strap_oe, tps55285_start_t start);
+bool     tps55285_target_start(tps55285_target_t *t, bool read);
+bool     tps55285_target_write(tps55285_target_t *t, uint8_t byte);
+uint8_t  tps55285_target_read(tps55285_target_t *t);
+void     tps55285_target_stop(tps55285_target_t *t);
+void     tps55285_target_set_en(tps55285_target_t *t, bool en);
+void     tps55285_target_set_faults(tps55285_target_t *t, uint8_t causes);
+void     tps55285_target_set_op(tps55285_target_t *t, tps55285_op_t op);
+void     tps55285_target_clear_oe(tps55285_target_t *t);
+uint8_t  tps55285_target_reg(const tps55285_target_t *t, uint8_t addr);
+void     tps55285_target_cfg(const tps55285_target_t *t, tps55285_cfg_t *c);
+bool     tps55285_target_int(const tps55285_target_t *t);
+uint16_t tps55285_target_take(tps55285_target_t *t);
+```
+
+`tps55285_target_write()` returns true where a TPS55285 ACKs.
+`tps55285_target_reg()` reads a register without the side effect of a
+read. `tps55285_target_cfg()` decodes the image with the VREF in force in
+place of the two REF bytes. Every function takes NULL and does nothing.
+
 `tps55285_decode_reg()` returns false for STATUS, an undefined address or
 a NULL configuration and leaves the configuration unchanged. A field wider
 than its bits is cut to them on encoding. A code-to-unit function cuts its
@@ -112,7 +185,7 @@ returns the highest limit at or below the request and never less than
 
 ## Constraints
 
-- Plain C11. The header has `extern "C"` guards and compiles by itself as
+- Plain C11. Both headers have `extern "C"` guards and compiles by itself as
   C11 and as C++17 (`tools/check_protocols.py`).
 - No function allocates, blocks or keeps a global.
 - The data-sheet typical values of section 5 and 6 that a converter model
@@ -147,3 +220,15 @@ Table 7-2, VOUT at REF 0000h and 0780h for all four ratios, every VREF
 code back and forth for every ratio, the current limit table and the
 electrical-characteristics bytes 94h, BCh and E4h, the OCP_DELAY, SR,
 FSW and CDC tables, and every clamp and saturation.
+
+`test_tps55285_target` runs the model on the host with the transactions
+of Figures 6-9 to 6-12: reset values at power-on and the default OE strap
+at power-on only; single and multi-byte writes and reads; a read across
+STATUS into 08h; the address wrap from FFh to 00h; every undefined
+register address class NACKed with no change; a write run past MODE;
+reserved and read-only bits; VREF committed on 01h, at STOP and not at a
+repeated START; change flags only on a new value; STATUS clear on read
+with a cause present, gone, transient and two at once; the indication
+against each mask bit and FB; EN low in and outside a transaction; bytes
+out of place; the firmware's OE clear; a host sequence of the data sheet
+(feedback ratio, REF low then high, limit, slew rate, frequency, OE).
