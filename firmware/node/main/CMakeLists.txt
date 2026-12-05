@@ -21,11 +21,12 @@ else()
     list(APPEND SRCS node_bat.c node_pwr.c node_pwr_sens.c)
 endif()
 if(CONFIG_RCNODE_BOARD_ES3C28P AND NOT CONFIG_RCNODE_ROLE_SERVO)
-    # The display node: the screens' logic (values and graph), the
-    # TMP1075s, the display, the touch, the LED strip.
-    list(APPEND SRCS node_view.c node_graph.c node_gview.c node_temp.c
-                     node_lcd.c node_disp.c node_setup.c node_setup_view.c
-                     node_light.c node_strip.c node_strip_rmt.c)
+    # The display node: the screens' models (values and graph) and their
+    # drawing, the TMP1075s, the display, the touch, the LED strip.
+    list(APPEND SRCS node_vmodel.c node_view.c node_graph.c node_gview.c
+                     node_temp.c node_lcd.c node_disp.c node_setup.c
+                     node_setup_view.c node_light.c node_strip.c
+                     node_strip_rmt.c)
 endif()
 
 idf_component_register(SRCS ${SRCS}
