@@ -32,6 +32,8 @@ static rpbb_vlim_track_t s_track[2];
 static int32_t s_final_mv[2];
 /** @brief Present (ramped) target per converter, mV. */
 static int32_t s_now_mv[2];
+/** @brief Discharge ramp level per converter, mV; -1 = tracking. */
+static int32_t s_override[2] = {-1, -1};
 /** @brief State for the console. */
 static rpbb_dac_state_t s_st;
 /** @brief Codes written; 0xFFFF before the first write. */
@@ -122,8 +124,14 @@ bool rpbb_dac_poll(uint32_t now_us, uint8_t *failed)
     rpbb_core1_view(&v);
     const int32_t zero[2] = {RPBB_IL_ZERO_UV, RPBB_IL_ZERO_UV};
     for (unsigned k = 0; k < 2u; ++k) {
-        s_st.vlim_mv[k] = rpbb_vlim_track(&s_track[k], s_final_mv[k],
-                                          s_now_mv[k], v.s.fast.vpre_mv[k]);
+        if (s_override[k] >= 0) {
+            s_st.vlim_mv[k] = s_override[k];
+            rpbb_vlim_track_init(&s_track[k]); /* starts over after it */
+        } else {
+            s_st.vlim_mv[k] = rpbb_vlim_track(&s_track[k], s_final_mv[k],
+                                              s_now_mv[k],
+                                              v.s.fast.vpre_mv[k]);
+        }
     }
     rpbb_limit_codes(s_st.codes, s_st.ilim_ma, zero, s_st.vlim_mv);
     if (memcmp(s_st.codes, s_written, sizeof s_written) != 0) {
@@ -164,6 +172,13 @@ void rpbb_dac_set_target(unsigned conv, int32_t final_mv, int32_t now_mv)
     if (conv < 2u) {
         s_final_mv[conv] = final_mv;
         s_now_mv[conv] = now_mv;
+    }
+}
+
+void rpbb_dac_set_vlim_override(unsigned conv, int32_t mv)
+{
+    if (conv < 2u) {
+        s_override[conv] = mv < 0 ? -1 : mv;
     }
 }
 

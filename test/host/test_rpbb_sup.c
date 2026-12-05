@@ -321,6 +321,45 @@ TEST_CASE(oe_off_and_on_between_steps_is_a_stop_and_a_start)
     CHECK_EQ(g.cmd.c[0].start_seq, 2u);
 }
 
+TEST_CASE(discharge_ramps_vlim_then_dischk_and_start_waits_for_vlim)
+{
+    rig_t g;
+    rig_init(&g);
+    g.r.c[0].vpre_mv = 12000;
+    wr(&g.m[0], TPS55285_REG_MODE, TPS55285_RESET_MODE | TPS55285_MODE_DISCHG);
+    step(&g); /* the map takes DISCHG */
+    CHECK_EQ(g.out.vlim_mv[0], -1);
+    g.r.ticks = 1;
+    step(&g);
+    CHECK_EQ(g.out.vlim_mv[0], 12000);
+    CHECK(!g.cmd.c[0].dischg);
+    CHECK_EQ(g.out.vlim_mv[1], -1);
+    /* 1003 ticks = 10.0ms at 100V/s: 1.0V lower */
+    g.r.ticks += 1003u;
+    step(&g);
+    CHECK_NEAR(g.out.vlim_mv[0], 11000, 2);
+    /* the output at 1.0V: DISCHk */
+    g.r.c[0].vpre_mv = 1000;
+    g.r.ticks += 100u;
+    step(&g);
+    CHECK(g.cmd.c[0].dischg);
+    CHECK_EQ(g.out.vlim_mv[0], 0);
+    /* OE 1: the ramp ends; the start waits for VLIM to cover 5.0V */
+    g.dac.vlim_mv[0] = 0;
+    wr(&g.m[0], TPS55285_REG_MODE,
+       TPS55285_RESET_MODE | TPS55285_MODE_DISCHG | TPS55285_MODE_OE);
+    step(&g);
+    g.r.c[0].want = true;
+    g.r.ticks += 100u;
+    step(&g);
+    CHECK_EQ(g.out.vlim_mv[0], -1);
+    CHECK(!g.cmd.c[0].dischg);
+    CHECK_EQ(g.cmd.c[0].start_seq, 0u);
+    g.dac.vlim_mv[0] = rpbb_vlim_mv(5002);
+    step(&g);
+    CHECK_EQ(g.cmd.c[0].start_seq, 1u);
+}
+
 int main(void)
 {
     RUN(en_low_resets_registers_and_leaves_the_bus);
@@ -331,5 +370,6 @@ int main(void)
     RUN(cdc_waits_for_a_vlim_covering_its_rise);
     RUN(start_waits_for_the_target_written_with_it);
     RUN(oe_off_and_on_between_steps_is_a_stop_and_a_start);
+    RUN(discharge_ramps_vlim_then_dischk_and_start_waits_for_vlim);
     return test_summary("rpbb_sup");
 }

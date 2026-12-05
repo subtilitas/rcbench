@@ -41,8 +41,9 @@
  * 7. The converter starts (soft start from the measured VOUT_PRE) when
  *    its legs may switch and it is stopped, and stops when they may not;
  *    then its control step (rpbb_conv.h) fills the 4 compare words.
- * 8. Discharge: DISCHk is high while MODE.DISCHG is 1, the converter is
- *    not asked to run and no clamp event holds the output.  The legs are
+ * 8. Discharge: DISCHk is high while core 0 asks for it (MODE.DISCHG and
+ *    the end of the VLIM ramp, rpbb_dis.h), the converter is not asked
+ *    to run and no clamp event holds the output.  The legs are
  *    off before DISCHk rises, and DISCHk is low for a whole tick before
  *    the legs may switch again.
  *
@@ -118,6 +119,8 @@ typedef struct {
     uint8_t live;        /**< STATUS fault bits present in the last tick */
     int32_t vtarget_mv;  /**< present target with CDC, mV; 0 when stopped */
     int32_t iout_ma;     /**< output current estimate, mA */
+    int32_t vpre_mv;     /**< VOUT_PRE of the last tick, mV */
+    uint32_t clamp_ticks; /**< ticks with CLAMPk high, wraps */
 } rpbb_report_conv_t;
 
 /** @brief Core 1's report. */
@@ -130,6 +133,7 @@ typedef struct {
     uint32_t latch_count;      /**< latches taken */
     uint8_t status_bits[2];    /**< STATUS fault bits since the last report */
     uint32_t status_seq;       /**< advanced with each new status_bits */
+    uint32_t ticks;            /**< control ticks, wraps */
 } rpbb_report_t;
 
 /** @brief Outputs of one tick. */
@@ -161,6 +165,9 @@ typedef struct {
     uint32_t latch_count;      /**< latches taken */
     uint8_t status_bits[2];    /**< bits handed out with status_seq */
     uint32_t status_seq;       /**< status hand-over count */
+    uint32_t ticks;            /**< control ticks */
+    uint32_t clamp_ticks[2];   /**< ticks with CLAMPk high */
+    int32_t vpre_mv[2];        /**< VOUT_PRE of the last tick, mV */
 } rpbb_ctl_t;
 
 /**

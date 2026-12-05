@@ -17,7 +17,7 @@
  * - Latch: a new core 1 latch clears MODE.OE of both models (D4).
  * - Start: each MODE.OE change from 0 to 1 is a start request.  It goes
  *   to core 1 (@c start_seq) once the gated target equals the register
- *   target, so a target and OE written together are checked against the
+ *   target and the VLIM level read back covers it, so a target and OE written together are checked against the
  *   new target.  A refused start clears MODE.OE again, so the host reads
  *   OE 0.
  * - Stop: each host write of OE 0 counts in the model (@c oe_offs).  A
@@ -38,6 +38,13 @@
  *   target, and core 1's present target (or, while off, the gated highest
  *   target) as its present target.
  *
+ * Discharge: while MODE.DISCHG is 1, ENk high and the converter neither
+ * runs nor is held by a clamp event, the discharge (rpbb_dis.h) ramps
+ * VLIM down from VOUT_PRE and lets DISCHk go high below 1.0V.  It steps
+ * on each new core 1 report, with the CLAMPk high time from core 1's
+ * tick count.  A start request waits until the VLIM level read back
+ * covers the gated target again.
+ *
  * DAC read-back (rpbb_sup_dac_result()): a failed read-back of a
  * converter's two channels (a NAK, a bus timeout or a code that differs)
  * counts while that converter runs; a good one, or the converter off,
@@ -56,6 +63,7 @@
 #include <stdint.h>
 
 #include "rpbb_ctl.h"
+#include "rpbb_dis.h"
 #include "rpbb_map.h"
 #include "tps55285_target.h"
 
@@ -86,6 +94,9 @@ typedef struct {
     uint8_t dac_fails;     /**< failed read-backs in a row while running */
     uint32_t dac_fault_seq; /**< DAC fault requests sent */
     rpbb_map_t map;        /**< the register image as targets */
+    rpbb_dis_t dis;        /**< output discharge */
+    rpbb_dis_out_t dis_out; /**< its last result */
+    uint32_t clamp_ticks;  /**< CLAMPk tick count taken */
 } rpbb_sup_conv_t;
 
 /** @brief Supervision of the board. */
@@ -93,6 +104,8 @@ typedef struct {
     rpbb_sup_conv_t c[2];   /**< per converter */
     uint32_t latch_seen;    /**< core 1 latches taken */
     uint32_t status_seen;   /**< core 1 status hand-over taken */
+    uint32_t ticks;         /**< core 1 tick count of the last report taken */
+    uint32_t dis_us;        /**< discharge clock from the tick count, us */
 } rpbb_sup_t;
 
 /** @brief Outputs of a step for the hardware. */
@@ -101,6 +114,7 @@ typedef struct {
     bool nint[2];         /**< NINTk low */
     int32_t final_mv[2];  /**< DAC final target, mV */
     int32_t now_mv[2];    /**< DAC present target, mV */
+    int32_t vlim_mv[2];   /**< VLIM of the discharge ramp, mV; -1 = none */
 } rpbb_sup_out_t;
 
 /**

@@ -56,6 +56,7 @@ void rpbb_app_poll(void)
         gpio_set_dir(k == 0u ? RPBB_GPIO_NINT1 : RPBB_GPIO_NINT2,
                      s_out.nint[k]);
         rpbb_dac_set_target(k, s_out.final_mv[k], s_out.now_mv[k]);
+        rpbb_dac_set_vlim_override(k, s_out.vlim_mv[k]);
     }
     rpbb_core1_command(&s_cmds);
 }

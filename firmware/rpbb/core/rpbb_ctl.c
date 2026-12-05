@@ -217,8 +217,11 @@ void rpbb_ctl_step(rpbb_ctl_t *c, const rpbb_cmds_t *cmd,
                    const rpbb_sample_t *s, uint32_t trips, bool hb_ok,
                    uint32_t now_us, rpbb_ctl_out_t *out)
 {
+    ++c->ticks;
     for (unsigned k = 0; k < 2u; ++k) {
         take_stops(c, &cmd->c[k], s->en[k], k);
+        c->clamp_ticks[k] += s->clamp[k] ? 1u : 0u;
+        c->vpre_mv[k] = s->fast.vpre_mv[k];
     }
     out->latch_now = run_faults(c, cmd, s, trips);
     for (unsigned k = 0; k < 2u; ++k) {
@@ -255,6 +258,8 @@ void rpbb_ctl_report(rpbb_ctl_t *c, uint32_t status_ack, rpbb_report_t *r)
         o->vtarget_mv = v->running ? to_mv(v->spo.vtarget) : 0;
         o->iout_ma = v->running ? to_mv(v->iout_est) : 0;
         r->status_bits[k] = c->status_bits[k];
+        o->vpre_mv = c->vpre_mv[k];
+        o->clamp_ticks = c->clamp_ticks[k];
     }
     r->latched = c->fault.latched;
     r->reset_only = c->fault.reset_only;
@@ -262,4 +267,5 @@ void rpbb_ctl_report(rpbb_ctl_t *c, uint32_t status_ack, rpbb_report_t *r)
     r->cause_conv = c->fault.cause_conv;
     r->latch_count = c->latch_count;
     r->status_seq = c->status_seq;
+    r->ticks = c->ticks;
 }

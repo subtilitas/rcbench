@@ -28,6 +28,7 @@
  * a failed transfer and does not block core 0.
  *
  * A latch leaves the levels as they are (owner decision 2026-12-05).
+ * During a discharge the ramp sets VLIM (rpbb_dac_set_vlim_override()).
  * The CC6905 zero is 1.650V until calibrated.
  *
  * SPDX-License-Identifier: MIT
@@ -86,6 +87,15 @@ void rpbb_dac_set_ilim(unsigned conv, int32_t ma);
  * @param now_mv   present (ramped) target, mV
  */
 void rpbb_dac_set_target(unsigned conv, int32_t final_mv, int32_t now_mv);
+
+/**
+ * @brief VLIM of converter @p conv set by the discharge ramp
+ *        (rpbb_dis.h) in place of the tracking; -1 returns to the
+ *        tracking, which starts over at the level of the targets.
+ * @param conv 0 or 1
+ * @param mv   VOUT_PRE trip level, mV, or -1
+ */
+void rpbb_dac_set_vlim_override(unsigned conv, int32_t mv);
 
 /**
  * @brief The DAC state.

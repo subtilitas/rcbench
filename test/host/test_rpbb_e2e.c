@@ -97,6 +97,8 @@ static void board_init(board_t *b)
         b->en[k] = true;
     }
     rpbb_sup_init(&b->sup);
+    b->sout.vlim_mv[0] = -1;
+    b->sout.vlim_mv[1] = -1;
     rpbb_ctl_init(&b->ctl, RPBB_RESET_POWER_ON);
     rpbb_scale_default_cfg(&b->scfg);
 }
@@ -106,9 +108,13 @@ static void dac_poll(board_t *b)
 {
     uint8_t failed = 0;
     for (unsigned k = 0; k < 2u; ++k) {
-        const int32_t v = rpbb_vlim_track(&b->vt[k], b->sout.final_mv[k],
-                                          b->sout.now_mv[k],
-                                          b->s.fast.vpre_mv[k]);
+        int32_t v = b->sout.vlim_mv[k];
+        if (v >= 0) {
+            rpbb_vlim_track_init(&b->vt[k]);
+        } else {
+            v = rpbb_vlim_track(&b->vt[k], b->sout.final_mv[k],
+                                b->sout.now_mv[k], b->s.fast.vpre_mv[k]);
+        }
         if (b->dac_fail[k]) {
             b->dac.armed[k] = false;
             failed = (uint8_t)(failed | (1u << k));

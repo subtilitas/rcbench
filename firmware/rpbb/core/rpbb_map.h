@@ -12,7 +12,11 @@
  * | CDC (CDC_OPTION = 1) | rise per ampere | code x 20mV/A; 0 with CDC_OPTION 0 |
  * | Current_Limit_Setting, Current_Limit_EN | output current limit | 500mA to 6.35A |
  * | OCP_DELAY | delay of the limit | 128us to 12.288ms, in whole ticks rounded up |
- * | OE, FPWM, DISCHG | run, reverse current allowed, discharge when stopped | |
+ * | OE, FPWM, DISCHG | run, reverse current allowed, discharge when stopped (rpbb_dis.h) | |
+ *
+ * CDC_OPTION (CDC bit 3) is 0 = cable compensation off (reset value),
+ * 1 = on, and CDC[2:0] gives 0.1V steps of rise at 5A (SLVSI72A Table
+ * 7-7).
  *
  * The output voltage is capped at the 15.0V rating, so the fault policy,
  * the trip levels and the setpoint generator see the same target.

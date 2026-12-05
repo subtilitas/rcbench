@@ -1894,6 +1894,7 @@ is measured on a board yet.
 | Control tick, core 1 | `core/rpbb_ctl.c`, `src/rpbb_core1.c` | every 9.973us: requests, fault policy, output disconnect sequence, both converters' control steps, discharge line |
 | Control step | `core/rpbb_conv.c` | setpoint generator, mode selection, current and voltage loops, modulator (the plant simulator's rig runs the same step) |
 | Limit DAC | `src/rpbb_dac.c` | MCP4728 trip levels, per-converter arming from the read-back; each PIO bus wait at most 300us |
+| Discharge | `core/rpbb_dis.c` | VLIM ramp from VOUT_PRE at 100V/s, slowed by the CLAMPk high time to keep the clamp MOSFET at or below 1.8W, then DISCHk below 1.0V |
 
 Behaviour per converter:
 
@@ -1901,8 +1902,13 @@ Behaviour per converter:
   closes 18ms before the legs may switch; the 3.9ms soft start begins at the measured
   output.
 - Host OE = 0 stops switching and keeps the output connected, so a restart needs no
-  new 18ms wait. With MODE.DISCHG = 1 DISCHk is high while stopped (discharge through
-  the clamp at 8.8A); DISCHk is low one tick before the legs switch again.
+  new 18ms wait. With MODE.DISCHG = 1 the stopped output discharges through the clamp:
+  VLIM ramps down from VOUT_PRE at 100V/s and holds while CLAMPk is high; the clamp
+  time cuts the rate so that 8.8A x the CLAMPk high fraction x VOUT_PRE stays at or
+  below 1.8W (down to 1V/s); below 1.0V DISCHk goes high. On a model of the clamp
+  (`test_rpbb_dis`) 254uF to 47mF from 15V stay at or below 1.8W averaged over 100ms;
+  254uF takes 149ms, 47mF 8.5s. A start waits until VLIM is back above the target;
+  DISCHk is low one tick before the legs switch again.
 - ENk low stops the converter and opens DCONk within one tick; core 0 resets the
   registers and takes the block off the bus at its next step.
 - Faults latch both converters (D4) and clear both OE bits; a host OE = 1 releases the
@@ -1911,7 +1917,7 @@ Behaviour per converter:
   converter does not start, and a running one latches. The DAC levels stay as they are
   on a latch.
 
-Host suites: `test_rpbb_map`, `test_rpbb_ctl`, `test_rpbb_sup` and `test_rpbb_e2e`, which
+Host suites: `test_rpbb_map`, `test_rpbb_ctl`, `test_rpbb_sup`, `test_rpbb_dis` and `test_rpbb_e2e`, which
 drives both register models over their I2C adapters into two plant simulators: soft start
 to 5.0V and 12.0V, a change to 9.0V, OE off and on, an EN reset, an overtemperature latch
 and its release, and the DAC read-back count.
@@ -1923,9 +1929,10 @@ Current limitations:
 - FB_OVP, HICCUP, SPREADSPECTRUM, FSW and DISCHG_2 are stored and read back, not acted
   on: the 115% OVP stays on, a short circuit latches, the frequency stays 401.07kHz, a
   falling target is not discharged.
-- The schematic's VLIM ramp-down discharge for more than about 300uF external
-  capacitance at 15V is not built: DISCHk discharges at the clamp's 8.8A whatever the
-  external capacitance.
+- The discharge sees clamp current only through CLAMPk (above 0.48A, 10us filter): a
+  DAC step whose charge drains under that is not seen, and the loss is then up to 0.48A
+  x VOUT. The clamp's response to a VLIM step is not measured; the model drains each
+  step at up to 8.8A.
 - A start whose output is above 115% of the new target is refused (OE reads 0 again)
   until the output falls below it.
 - At 100kHz a DAC write and read-back take about 3.6ms, so three failed read-backs in a
@@ -2211,7 +2218,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 770 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 771 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2321,7 +2328,7 @@ The host suite is 770 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_wa_api_write`, `test_sense_i2c`, `test_storage`, `test_storage_swap`, `test_text_buf`,
 `test_text_hl`, `test_text_hl_limrun`, `test_i2c_txq`, `test_i2c_txq_calls`,
 `test_i2c_txq_wire`, `test_sense_txq`, `test_sense_txq_svc`, `test_fm_name`, `test_png_enc`,
-`test_shot_file`, `test_shot`, `test_shot_popup`, `test_screen_dim`, `test_wall_clock`, `test_mstime`, `test_witmotion`, `test_scan_line`, `test_gm861`, `test_scan_port`, `test_scan_wire`, `test_scanner_codes`, `test_scanner_pane`, `test_about_screen`, `test_tps55285_codec`, `test_tps55285_target`, `test_tps55285_i2c`, `test_mcp4728`, `test_rpbb_mod`, `test_rpbb_loop`, `test_rpbb_setpoint`, `test_rpbb_plant`, `test_rpbb_fault`, `test_rpbb_ads`, `test_rpbb_hwseq`, `test_rpbb_scale`, `test_rpbb_outsw`, `test_rpbb_limits`, `test_rpbb_map`, `test_rpbb_ctl`, `test_rpbb_sup`, `test_rpbb_e2e`, `test_rpbb_pins`,
+`test_shot_file`, `test_shot`, `test_shot_popup`, `test_screen_dim`, `test_wall_clock`, `test_mstime`, `test_witmotion`, `test_scan_line`, `test_gm861`, `test_scan_port`, `test_scan_wire`, `test_scanner_codes`, `test_scanner_pane`, `test_about_screen`, `test_tps55285_codec`, `test_tps55285_target`, `test_tps55285_i2c`, `test_mcp4728`, `test_rpbb_mod`, `test_rpbb_loop`, `test_rpbb_setpoint`, `test_rpbb_plant`, `test_rpbb_fault`, `test_rpbb_ads`, `test_rpbb_hwseq`, `test_rpbb_scale`, `test_rpbb_outsw`, `test_rpbb_limits`, `test_rpbb_map`, `test_rpbb_ctl`, `test_rpbb_sup`, `test_rpbb_e2e`, `test_rpbb_dis`, `test_rpbb_pins`,
 `test_servo_angle`, `test_servo_source_angle`, `test_hitec_prog_run` and
 `test_hitec_panel_run`, `test_hitec_panel_move`, `test_hitec_panel_find`, `test_servo_rudder`,
 `test_servo_rudder_panel`, `test_servo_rudder_steps`, `test_servo_rudder_zero`, `test_rudder_layout`, `test_hc05`, `test_hc05_lines`, `test_hc05_bind`,

@@ -10,9 +10,44 @@
 
 #include "rpbb_limits.h"
 
+/** @brief Control tick, clk_sys cycles (1496 at 150MHz). */
+#define TICK_CLKS 1496u
+/** @brief clk_sys cycles per microsecond. */
+#define CLKS_PER_US 150u
+
 void rpbb_sup_init(rpbb_sup_t *s)
 {
     memset(s, 0, sizeof *s);
+    for (unsigned k = 0; k < 2u; ++k) {
+        rpbb_dis_init(&s->c[k].dis);
+        s->c[k].dis_out.vlim_mv = -1;
+    }
+}
+
+/**
+ * @brief Step both discharges on a new core 1 report.
+ * @param s supervision
+ * @param r report
+ */
+static void discharge(rpbb_sup_t *s, const rpbb_report_t *r)
+{
+    if (r->ticks == s->ticks) {
+        return;
+    }
+    s->dis_us += (uint32_t)((uint64_t)(r->ticks - s->ticks) * TICK_CLKS /
+                            CLKS_PER_US);
+    s->ticks = r->ticks;
+    for (unsigned k = 0; k < 2u; ++k) {
+        rpbb_sup_conv_t *c = &s->c[k];
+        const rpbb_report_conv_t *rc = &r->c[k];
+        const uint32_t high = (uint32_t)((uint64_t)(rc->clamp_ticks -
+                                                    c->clamp_ticks) *
+                                         TICK_CLKS / CLKS_PER_US);
+        c->clamp_ticks = rc->clamp_ticks;
+        const bool ask = c->map.dischg && rc->en && !rc->want &&
+                         !rc->running && !rc->clamped;
+        c->dis_out = rpbb_dis_step(&c->dis, ask, rc->vpre_mv, high, s->dis_us);
+    }
 }
 
 /**
@@ -69,6 +104,7 @@ void rpbb_sup_step(rpbb_sup_t *s, tps55285_target_t *const models[2],
     s->status_seen = r->status_seq;
     cmd->status_ack = s->status_seen;
 
+    discharge(s, r);
     for (unsigned k = 0; k < 2u; ++k) {
         rpbb_sup_conv_t *c = &s->c[k];
         tps55285_target_t *t = models[k];
@@ -105,7 +141,11 @@ void rpbb_sup_step(rpbb_sup_t *s, tps55285_target_t *const models[2],
         if (!c->map.oe) {
             c->start_pending = false;
         }
-        if (gate(c, dac, k) && c->start_pending) {
+        const bool covered =
+            dac->armed[k] &&
+            rpbb_vlim_mv(rpbb_map_cover_mv(c->vset_mv, c->cdc_v_per_a)) <=
+                dac->vlim_mv[k];
+        if (gate(c, dac, k) && covered && c->start_pending) {
             c->start_pending = false;
             ++c->start_seq;
         }
@@ -119,11 +159,12 @@ void rpbb_sup_step(rpbb_sup_t *s, tps55285_target_t *const models[2],
         o->sp.vset = (float)c->vset_mv / 1000.0f;
         o->sp.cdc_v_per_a = c->cdc_v_per_a;
         o->fpwm = c->map.fpwm;
-        o->dischg = c->map.dischg;
+        o->dischg = c->map.dischg && c->dis_out.direct;
         o->dac_fault_seq = c->dac_fault_seq;
         o->levels_armed = dac->armed[k];
         o->vtrip_mv = dac->vlim_mv[k];
 
+        out->vlim_mv[k] = c->dis_out.vlim_mv;
         out->nint[k] = tps55285_target_int(t);
         out->final_mv[k] =
             rpbb_map_cover_mv(c->map.vset_mv, c->map.sp.cdc_v_per_a);
