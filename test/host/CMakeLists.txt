@@ -245,6 +245,8 @@ endforeach()
 # apiece: the frozen wire bytes of the sensor nodes and of the Dial.
 rcbench_suite(rcnode_golden)
 rcbench_suite(dialknob_golden)
+rcbench_suite(ft5x06)
+rcbench_suite(cst816)
 # A video's frames of a RUDDER AUTO run, on the rig of the run's suites.
 # Not a test: tools/video's generator of auto-rudder runs it.
 add_executable(video_rauto video_rauto.c)
