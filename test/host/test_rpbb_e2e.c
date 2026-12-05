@@ -144,6 +144,9 @@ static void board_tick(board_t *b)
     codes.fresh = (uint8_t)((1u << RPBB_AIN_COUNT) - 1u);
     rpbb_scale_fast(&b->scfg, &codes, &b->s.fast);
     b->s.prec_valid = true;
+    if (b->ticks % 26u == 0u) {
+        ++b->s.prec_frames; /* a frame every 259us: 3.906kSPS */
+    }
     b->s.adc_ok = true;
 
     rpbb_ctl_step(&b->ctl, &b->cmd, &b->s, 0, true, (uint32_t)b->t_us,

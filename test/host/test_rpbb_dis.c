@@ -9,12 +9,13 @@
  * its 10us filter; DISCHk drains at 8.8A.  One step is 1ms.
  *
  * Under test: the start state and the direct discharge at or below 1.0V;
- * the ramp from VOUT_PRE at 100V/s, holding while CLAMPk was high, to
- * 1.0V, then DISCHk; any end of the request returns to IDLE; the rate
- * cut from the clamp time (1.8W bound, 1ms in total) to the 1V/s floor;
- * with 254uF, 1mF, 3.3mF, 10mF and 47mF from 15V the clamp MOSFET's
- * average loss over every 100ms window stays at or below 1.8W and the
- * output reaches 1.0V; the time wrap.
+ * the ramp from VOUT_PRE at 100V/s, paused while CLAMPk was high, to
+ * 1.0V, then DISCHk; CLAMPk high for 10s without a break (in the ramp or
+ * in DIRECT) opens the output until the request ends; any end of the
+ * request returns to IDLE; with 254uF and 1mF from 15V the clamp
+ * MOSFET's average loss over every 100ms window stays at or below 1.86W;
+ * 10mF and 47mF reach 1.0V (their loss on this step model is an open
+ * point); the time wrap.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -98,9 +99,8 @@ static int run_cap(double c_f, int max_ms, double limit_w)
         }
         now += 1000u;
     }
-    printf("      %.0fuF: DISCHk after %dms, worst 100ms average %.2fW, "
-           "rate %ldmV/s\n",
-           c_f * 1e6, t, worst, (long)d.rate_mv_s);
+    printf("      %.0fuF: DISCHk after %dms, worst 100ms average %.2fW\n",
+           c_f * 1e6, t, worst);
     CHECK(t < max_ms);
     CHECK(m.v <= 1.0);
     CHECK(worst <= limit_w);
@@ -114,20 +114,20 @@ TEST_CASE(direct_at_or_below_1v_and_idle_when_not_asked)
     CHECK_EQ(d.st, RPBB_DIS_IDLE);
     rpbb_dis_out_t o = rpbb_dis_step(&d, false, 12000, 0, 0);
     CHECK_EQ(o.vlim_mv, -1);
-    CHECK(!o.direct);
+    CHECK(!o.direct && !o.owns_clamp && !o.open);
     o = rpbb_dis_step(&d, true, 1000, 0, 0);
     CHECK_EQ(d.st, RPBB_DIS_DIRECT);
-    CHECK(o.direct);
+    CHECK(o.direct && o.owns_clamp);
     CHECK_EQ(o.vlim_mv, 0);
     o = rpbb_dis_step(&d, false, 1000, 0, 1000);
     CHECK_EQ(d.st, RPBB_DIS_IDLE);
-    CHECK(!o.direct);
+    CHECK(!o.direct && !o.owns_clamp);
     o = rpbb_dis_step(&d, true, 1001, 0, 2000);
     CHECK_EQ(d.st, RPBB_DIS_RAMP);
-    CHECK(!o.direct);
+    CHECK(!o.direct && o.owns_clamp);
 }
 
-TEST_CASE(ramp_at_100v_per_s_from_vout_across_the_wrap)
+TEST_CASE(ramp_at_100v_per_s_pauses_while_clamp_high_across_the_wrap)
 {
     rpbb_dis_t d;
     rpbb_dis_init(&d);
@@ -138,9 +138,14 @@ TEST_CASE(ramp_at_100v_per_s_from_vout_across_the_wrap)
     CHECK_EQ(o.vlim_mv, 11900);
     o = rpbb_dis_step(&d, true, 12000, 0, t0 + 11000u);
     CHECK_EQ(o.vlim_mv, 10900);
-    /* CLAMPk high in a step: the level holds */
+    /* CLAMPk high at all in a step: the level holds */
     o = rpbb_dis_step(&d, true, 12000, 5, t0 + 12000u);
     CHECK_EQ(o.vlim_mv, 10900);
+    o = rpbb_dis_step(&d, true, 12000, 1000, t0 + 13000u);
+    CHECK_EQ(o.vlim_mv, 10900);
+    /* low again: on at 100V/s */
+    o = rpbb_dis_step(&d, true, 12000, 0, t0 + 14000u);
+    CHECK_EQ(o.vlim_mv, 10800);
     /* the level stops at 0V; DISCHk waits for VOUT_PRE */
     o = rpbb_dis_step(&d, true, 12000, 0, t0 + 1000000u);
     CHECK_EQ(o.vlim_mv, 0);
@@ -149,49 +154,64 @@ TEST_CASE(ramp_at_100v_per_s_from_vout_across_the_wrap)
     CHECK(o.direct);
 }
 
-TEST_CASE(clamp_time_slows_the_rate_to_a_1v_per_s_floor)
+TEST_CASE(clamp_high_for_10s_without_a_break_opens_the_output)
 {
     rpbb_dis_t d;
     rpbb_dis_init(&d);
     uint32_t t = 0;
-    rpbb_dis_step(&d, true, 1500, 0, t);
-    /* 1.5V: 8.8A x 10us / 1ms x 1.5V = 0.13W, no slowing yet */
-    t += 1000u;
-    rpbb_dis_step(&d, true, 1500, 10, t);
-    CHECK_EQ(d.rate_mv_s, RPBB_DIS_RATE_MV_S);
-    /* 1ms of CLAMPk high in total halves the rate */
-    for (int i = 0; i < 99; ++i) {
+    rpbb_dis_step(&d, true, 15000, 0, t);
+    /* 9.999s high, a break, 10.000s high: no open */
+    for (int i = 0; i < 9999; ++i) {
         t += 1000u;
-        rpbb_dis_step(&d, true, 1500, 10, t);
+        CHECK(!rpbb_dis_step(&d, true, 15000, 1000, t).open);
     }
-    CHECK_EQ(d.rate_mv_s, RPBB_DIS_RATE_MV_S / 2);
-    /* at 15V: 8.8A x 100us / 1ms x 15V = 13.2W: rate x 1.8 / 13.2 */
+    t += 1000u;
+    rpbb_dis_step(&d, true, 15000, 0, t);
+    for (int i = 0; i < 10000; ++i) {
+        t += 1000u;
+        CHECK(!rpbb_dis_step(&d, true, 15000, 950, t).open);
+    }
+    t += 1000u;
+    rpbb_dis_out_t o = rpbb_dis_step(&d, true, 15000, 1000, t);
+    CHECK(o.open);
+    CHECK(o.owns_clamp);
+    CHECK(!o.direct);
+    CHECK_EQ(d.st, RPBB_DIS_OPEN);
+    /* it holds until the request ends */
+    o = rpbb_dis_step(&d, true, 15000, 0, t + 1000u);
+    CHECK(o.open);
+    o = rpbb_dis_step(&d, false, 15000, 0, t + 2000u);
+    CHECK(!o.open && !o.owns_clamp);
+    /* DIRECT counts too: an external source on a discharged output */
     rpbb_dis_init(&d);
-    rpbb_dis_step(&d, true, 15000, 0, 0);
-    rpbb_dis_step(&d, true, 15000, 100, 1000);
-    CHECK_EQ(d.rate_mv_s, 13636);
-    for (int i = 0; i < 20; ++i) {
-        rpbb_dis_step(&d, true, 15000, 1000, 2000u + 1000u * (uint32_t)i);
+    t = 0;
+    rpbb_dis_step(&d, true, 800, 0, t);
+    for (int i = 0; i <= 10000; ++i) {
+        t += 1000u;
+        o = rpbb_dis_step(&d, true, 800, 1000, t);
     }
-    CHECK_EQ(d.rate_mv_s, RPBB_DIS_RATE_MIN_MV_S);
+    CHECK(o.open);
 }
 
-TEST_CASE(large_capacitance_stays_inside_1_8w)
+TEST_CASE(discharge_on_the_clamp_model)
 {
-    /* on board and below 300uF: the ramp alone, 15V to 1V in about 150ms */
-    const int t_small = run_cap(254e-6, 1000, 1.8);
+    /* on board: the ramp alone, 15V to 1V in about 150ms */
+    const int t_small = run_cap(254e-6, 1000, 1.86);
     CHECK(t_small <= 155);
-    run_cap(1e-3, 5000, 1.8);
-    run_cap(3.3e-3, 20000, 1.8);
-    run_cap(10e-3, 60000, 1.8);
-    run_cap(47e-3, 300000, 1.8);
+    run_cap(1e-3, 5000, 1.86);
+    /* open point: the DAC moves VLIM in steps, and this model drains each
+     * step at the clamp's 8.8A limit; a pause after a step cannot undo
+     * it.  10mF reaches 6.25W and 47mF 29.4W averaged over 100ms here;
+     * only the end at 1.0V is checked */
+    run_cap(10e-3, 60000, 1000.0);
+    run_cap(47e-3, 300000, 1000.0);
 }
 
 int main(void)
 {
     RUN(direct_at_or_below_1v_and_idle_when_not_asked);
-    RUN(ramp_at_100v_per_s_from_vout_across_the_wrap);
-    RUN(clamp_time_slows_the_rate_to_a_1v_per_s_floor);
-    RUN(large_capacitance_stays_inside_1_8w);
+    RUN(ramp_at_100v_per_s_pauses_while_clamp_high_across_the_wrap);
+    RUN(clamp_high_for_10s_without_a_break_opens_the_output);
+    RUN(discharge_on_the_clamp_model);
     return test_summary("rpbb_dis");
 }

@@ -40,10 +40,17 @@
  *    and disconnects only its own output.
  * 7. The converter starts (soft start from the measured VOUT_PRE) when
  *    its legs may switch and it is stopped, and stops when they may not;
- *    then its control step (rpbb_conv.h) fills the 4 compare words.
+ *    then its control step (rpbb_conv.h) fills the 4 compare words.  The
+ *    precision VOUT (ADS131M08) feeds the voltage trim only while its
+ *    frame count advanced within the last 200 ticks (1.99ms); without it
+ *    the trim returns to 0 and the loops regulate on the RP2354B reading
+ *    of VOUT_PRE alone (1% divider).  A lost precision path is not a
+ *    fault.
  * 8. Discharge: DISCHk is high while core 0 asks for it (MODE.DISCHG and
  *    the end of the VLIM ramp, rpbb_dis.h), the converter is not asked
- *    to run and no clamp event holds the output.  The legs are
+ *    to run and no clamp event holds the output.  While core 0's discharge
+ *    runs, CLAMPk belongs to it and is no over-voltage event; its open
+ *    request ends the output connection.  The legs are
  *    off before DISCHk rises, and DISCHk is low for a whole tick before
  *    the legs may switch again.
  *
@@ -66,6 +73,10 @@
 extern "C" {
 #endif
 
+/** @brief Oldest ADS131M08 frame the voltage trim uses, ticks (1.99ms,
+ *         about 8 frames at 3.906kSPS). */
+#define RPBB_PREC_MAX_AGE_TICKS 200u
+
 /** @brief Measurements and input lines of one tick. */
 typedef struct {
     rpbb_fast_t fast;         /**< RP2354B ADC */
@@ -75,7 +86,7 @@ typedef struct {
     uint32_t prec_crc_errors; /**< frames with a bad CRC */
     bool trip_i[2];           /**< TRIP_Ik high */
     bool trip_v[2];           /**< TRIP_Vk high */
-    bool clamp[2];            /**< CLAMPk high: clamp current above 0.48A */
+    bool clamp[2];            /**< CLAMPk high: clamp current above 0.08A */
     bool en[2];               /**< ENk high */
     bool adc_ok;              /**< ADC sequence running */
 } rpbb_sample_t;
@@ -88,7 +99,9 @@ typedef struct {
     int32_t vset_mv;        /**< output voltage target, gated, mV */
     rpbb_sp_cfg_t sp;       /**< setpoint inputs; vset comes from vset_mv */
     bool fpwm;              /**< MODE.FPWM */
-    bool dischg;            /**< MODE.DISCHG */
+    bool dischg;            /**< DISCHk asked (MODE.DISCHG, ramp ended) */
+    bool dis_owns_clamp;    /**< a discharge runs: CLAMPk is no OV event */
+    bool dis_open;          /**< discharge: open the output disconnect */
     uint32_t dac_fault_seq; /**< advanced for a DAC read-back fault */
     bool levels_armed;      /**< both trip levels read back */
     int32_t vtrip_mv;       /**< VLIM trip level in force, mV of VOUT_PRE */
@@ -168,6 +181,8 @@ typedef struct {
     uint32_t ticks;            /**< control ticks */
     uint32_t clamp_ticks[2];   /**< ticks with CLAMPk high */
     int32_t vpre_mv[2];        /**< VOUT_PRE of the last tick, mV */
+    uint32_t prec_frames;      /**< ADS131M08 frame count last seen */
+    uint32_t prec_age;         /**< ticks since it last advanced */
 } rpbb_ctl_t;
 
 /**

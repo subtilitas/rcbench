@@ -349,9 +349,10 @@ TEST_CASE(discharge_ramps_vlim_then_dischk_and_start_waits_for_vlim)
     wr(&g.m[0], TPS55285_REG_MODE,
        TPS55285_RESET_MODE | TPS55285_MODE_DISCHG | TPS55285_MODE_OE);
     step(&g);
-    g.r.c[0].want = true;
     g.r.ticks += 100u;
     step(&g);
+    /* the host's OE ends the discharge before core 1 accepts the start */
+    CHECK(!g.r.c[0].want);
     CHECK_EQ(g.out.vlim_mv[0], -1);
     CHECK(!g.cmd.c[0].dischg);
     CHECK_EQ(g.cmd.c[0].start_seq, 0u);

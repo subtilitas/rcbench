@@ -44,8 +44,10 @@ static void discharge(rpbb_sup_t *s, const rpbb_report_t *r)
                                                     c->clamp_ticks) *
                                          TICK_CLKS / CLKS_PER_US);
         c->clamp_ticks = rc->clamp_ticks;
-        const bool ask = c->map.dischg && rc->en && !rc->want &&
-                         !rc->running && !rc->clamped;
+        /* a host start (OE 1) ends the discharge at once, before core 1
+         * accepts it, so VLIM can rise for the start to cover */
+        const bool ask = c->map.dischg && !c->map.oe && rc->en &&
+                         !rc->want && !rc->running && !rc->clamped;
         c->dis_out = rpbb_dis_step(&c->dis, ask, rc->vpre_mv, high, s->dis_us);
     }
 }
@@ -160,6 +162,8 @@ void rpbb_sup_step(rpbb_sup_t *s, tps55285_target_t *const models[2],
         o->sp.cdc_v_per_a = c->cdc_v_per_a;
         o->fpwm = c->map.fpwm;
         o->dischg = c->map.dischg && c->dis_out.direct;
+        o->dis_owns_clamp = c->dis_out.owns_clamp;
+        o->dis_open = c->dis_out.open;
         o->dac_fault_seq = c->dac_fault_seq;
         o->levels_armed = dac->armed[k];
         o->vtrip_mv = dac->vlim_mv[k];

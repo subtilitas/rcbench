@@ -1894,7 +1894,7 @@ is measured on a board yet.
 | Control tick, core 1 | `core/rpbb_ctl.c`, `src/rpbb_core1.c` | every 9.973us: requests, fault policy, output disconnect sequence, both converters' control steps, discharge line |
 | Control step | `core/rpbb_conv.c` | setpoint generator, mode selection, current and voltage loops, modulator (the plant simulator's rig runs the same step) |
 | Limit DAC | `src/rpbb_dac.c` | MCP4728 trip levels, per-converter arming from the read-back; each PIO bus wait at most 300us |
-| Discharge | `core/rpbb_dis.c` | VLIM ramp from VOUT_PRE at 100V/s, slowed by the CLAMPk high time to keep the clamp MOSFET at or below 1.8W, then DISCHk below 1.0V |
+| Discharge | `core/rpbb_dis.c` | VLIM ramp from VOUT_PRE at 100V/s, paused while CLAMPk is high (clamp current above 0.08A), then DISCHk below 1.0V; CLAMPk high for 10s opens DCON |
 
 Behaviour per converter:
 
@@ -1903,14 +1903,19 @@ Behaviour per converter:
   output.
 - Host OE = 0 stops switching and keeps the output connected, so a restart needs no
   new 18ms wait. With MODE.DISCHG = 1 the stopped output discharges through the clamp:
-  VLIM ramps down from VOUT_PRE at 100V/s and holds while CLAMPk is high; the clamp
-  time cuts the rate so that 8.8A x the CLAMPk high fraction x VOUT_PRE stays at or
-  below 1.8W (down to 1V/s); below 1.0V DISCHk goes high. On a model of the clamp
-  (`test_rpbb_dis`) 254uF to 47mF from 15V stay at or below 1.8W averaged over 100ms;
-  254uF takes 149ms, 47mF 8.5s. A start waits until VLIM is back above the target;
-  DISCHk is low one tick before the legs switch again.
+  VLIM ramps down from VOUT_PRE at 100V/s and pauses while CLAMPk is high (the clamp
+  carries more than 0.08A, 0.036A to 0.124A with the comparator offset: at most 1.86W
+  at 15V); below 1.0V DISCHk goes high. CLAMPk high for 10s without a break opens
+  DCON (the AOD4184A takes 4.5W for 10s). While the discharge runs, CLAMPk is no
+  over-voltage event. 254uF from 15V take 149ms. The discharge current flows backwards
+  through the output shunt and reads 0 on the TP181A1. A start waits until VLIM is
+  back above the target; DISCHk is low one tick before the legs switch again.
 - ENk low stops the converter and opens DCONk within one tick; core 0 resets the
   registers and takes the block off the bus at its next step.
+- The precision VOUT (ADS131M08) trims the target by up to +-0.5V while its frames are
+  at most 1.99ms old; without fresh frames the trim returns to 0 and the converter
+  regulates on the RP2354B reading of VOUT_PRE (1% divider). This is not a fault.
+- A host start with MODE.DISCHG still 1 ends the discharge at once.
 - Faults latch both converters (D4) and clear both OE bits; a host OE = 1 releases the
   latch once no cause is present. A braking overvoltage and a clamp event (CLAMPk) stop
   only their own output and resume. An NTC reading below -30.0C counts as open: that
@@ -1929,16 +1934,18 @@ Current limitations:
 - FB_OVP, HICCUP, SPREADSPECTRUM, FSW and DISCHG_2 are stored and read back, not acted
   on: the 115% OVP stays on, a short circuit latches, the frequency stays 401.07kHz, a
   falling target is not discharged.
-- The discharge sees clamp current only through CLAMPk (above 0.48A, 10us filter): a
-  DAC step whose charge drains under that is not seen, and the loss is then up to 0.48A
-  x VOUT. The clamp's response to a VLIM step is not measured; the model drains each
-  step at up to 8.8A.
+- The DAC moves VLIM in steps: 0.1V per 1ms poll at 100V/s, up to about 0.36V while a
+  write and read-back take 3.6ms. On a model where the clamp drains each step at its
+  8.8A limit, 10mF reaches 6.25W and 47mF 29.4W averaged over 100ms, since a pause
+  after a step does not undo it. The clamp's response to a VLIM step is not measured.
 - A start whose output is above 115% of the new target is refused (OE reads 0 again)
   until the output falls below it.
 - At 100kHz a DAC write and read-back take about 3.6ms, so three failed read-backs in a
   row take about 11ms, not 3ms. They block the core 0 main loop for that long; the
   I2C interrupts and the 1ms heartbeat watch run on.
 - No calibration storage: the CC6905 zero is the 1.650V default.
+- `pwm A B` is refused while a converter runs; a converter asked to run gets its legs
+  only after both compare ring halves hold control words (2 ticks).
 - The console runs at most one command per main loop pass, between two supervision
   steps; the longest output (`help`, about 65ms at 115200 baud) delays a host's OE
   write by that long.

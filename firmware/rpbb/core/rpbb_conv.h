@@ -41,7 +41,8 @@ typedef struct {
     float vpre;      /**< VOUT_PRE, V */
     float il;        /**< inductor current, A */
     float vout_post; /**< precision VOUT after the filter, V */
-    bool post_valid; /**< vout_post holds a reading */
+    bool post_valid; /**< vout_post holds a fresh reading; false: the
+                          precision path is lost and the trim returns to 0 */
 } rpbb_conv_meas_t;
 
 /** @brief Control state of one converter. */

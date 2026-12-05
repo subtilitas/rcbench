@@ -24,7 +24,10 @@
  * keeps the last one while core 0 is writing.  Core 0 reads core 1's
  * state through a sequence-locked copy that core 1 refreshes every 64
  * ticks (0.64ms).  The console can put a fixed compare word on a slice
- * whose converter is stopped, while its legs stay off (bring-up step 4).
+ * whose converter is not asked to run, while its legs stay off (bring-up
+ * step 4).  Once the converter is asked to run, its slice gets 0 or
+ * control words, and its legs stay off until both compare ring halves
+ * hold them (2 ticks), so no test word reaches a switching leg.
  *
  * SPDX-License-Identifier: MIT
  */

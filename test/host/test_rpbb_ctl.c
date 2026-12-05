@@ -12,7 +12,9 @@
  * converter runs; a clamp event stops only its own output; the discharge
  * line follows MODE.DISCHG only while stopped and holds the legs off for
  * a tick; the STATUS hand-over to core 0 loses no bit; a stop request
- * followed by a start runs a new soft start.
+ * followed by a start runs a new soft start; while a discharge runs,
+ * CLAMPk is no over-voltage event and its open request disconnects;
+ * ADS131M08 readings older than 200 ticks end the voltage trim.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -396,6 +398,62 @@ TEST_CASE(stop_request_restarts_the_soft_start)
     CHECK(g.out.dcon[0]);
 }
 
+TEST_CASE(a_discharge_owns_clamp_and_its_open_request_disconnects)
+{
+    rig_t g;
+    rig_init(&g);
+    g.s.fast.vpre_mv[0] = 5000;
+    start(&g, 0);
+    ticks(&g, dcon_ticks());
+    g.cmd.c[0].run = false; /* host stop: connected, discharge runs */
+    g.cmd.c[0].dis_owns_clamp = true;
+    g.s.clamp[0] = true;
+    ticks(&g, 100);
+    CHECK(g.out.dcon[0]);
+    CHECK(!g.r.c[0].clamped);
+    g.cmd.c[0].dischg = true; /* the ramp ended: DISCHk with CLAMPk high */
+    ticks(&g, 10);
+    CHECK(g.out.disch[0]);
+    CHECK(g.out.dcon[0]);
+    /* CLAMPk high for 10s: open, legs stay off */
+    g.cmd.c[0].dischg = false;
+    g.cmd.c[0].dis_open = true;
+    ticks(&g, 1);
+    CHECK(!g.out.dcon[0]);
+    CHECK(!g.out.legs[0]);
+    CHECK(!g.r.latched);
+    /* outside a discharge CLAMPk is the over-voltage event again */
+    g.cmd.c[0].dis_open = false;
+    g.cmd.c[0].dis_owns_clamp = false;
+    ticks(&g, 1);
+    CHECK(g.r.c[0].clamped);
+}
+
+TEST_CASE(stale_precision_readings_end_the_trim)
+{
+    rig_t g;
+    rig_init(&g);
+    g.s.fast.vpre_mv[0] = 5000;
+    g.s.prec_valid = true;
+    g.s.prec.vout_mv[0] = 5000;
+    start(&g, 0);
+    ticks(&g, dcon_ticks());
+    CHECK(g.r.c[0].running);
+    /* frames advancing: a trim stays */
+    g.c.conv[0].loop.trim = 0.3f;
+    for (unsigned i = 0; i < 300u; ++i) {
+        ++g.s.prec_frames;
+        ticks(&g, 1);
+    }
+    CHECK(g.c.conv[0].loop.trim > 0.2f);
+    /* frames stopped: 200 ticks are still fresh, the 201st is not */
+    ticks(&g, 200);
+    CHECK(g.c.conv[0].loop.trim > 0.2f);
+    ticks(&g, 2);
+    CHECK_FEQ(g.c.conv[0].loop.trim, 0.0f);
+    CHECK(!g.r.latched);
+}
+
 int main(void)
 {
     RUN(start_waits_for_request_levels_and_the_disconnect);
@@ -410,5 +468,7 @@ int main(void)
     RUN(status_hand_over_loses_no_bit);
     RUN(latch_stops_both_and_console_connect_only_when_stopped);
     RUN(stop_request_restarts_the_soft_start);
+    RUN(a_discharge_owns_clamp_and_its_open_request_disconnects);
+    RUN(stale_precision_readings_end_the_trim);
     return test_summary("rpbb_ctl");
 }

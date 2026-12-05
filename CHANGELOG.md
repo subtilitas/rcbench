@@ -73,7 +73,7 @@ history is in git.
   9.973us takes the conversions, runs the fault policy and drives OE and
   DCON per output: DCON goes high 18ms before OE may go low, and any
   fault sets OE high and opens DCON in the same tick. Clamp current on an
-  output (CLAMPk above 0.48A) disconnects that output and holds its legs
+  output (CLAMPk above 0.08A) disconnects that output and holds its legs
   off until CLAMPk is low and VOUT_PRE is below its trip level. A rising
   trip line
   sets all four OE lines high from an interrupt above the tick. The
@@ -118,13 +118,14 @@ history is in git.
   switching and keeps the output connected; a fault latches both
   converters and clears both OE bits, the DAC levels stay; a clamp event
   stops only its own output; with MODE.DISCHG a stopped output
-  discharges by a VLIM ramp from VOUT_PRE at 100V/s, slowed by the CLAMPk
-  high time to hold the clamp MOSFET at or below 1.8W, then DISCHk below
-  1.0V; an NTC below -30.0C counts as open and
+  discharges by a VLIM ramp from VOUT_PRE at 100V/s that pauses while
+  CLAMPk is high, then DISCHk below 1.0V; CLAMPk high for 10s in a
+  discharge opens DCON; an NTC below -30.0C counts as open and
   refuses the start or latches a running converter; three failed DAC
   read-backs in a row while running latch, one is retried. Each PIO bus
-  wait of the MCP4728 driver ends after 300us. The console runs at most
-  one command per main loop pass. Console commands `status`,
+  wait of the MCP4728 driver ends after 300us. ADS131M08 frames older than
+  1.99ms end the voltage trim. The console runs at most one command per
+  main loop pass; `pwm` is refused while a converter runs. Console commands `status`,
   and `regs`, `meas`, `fault`, `dac` per converter. Host suites
   `test_rpbb_map`, `test_rpbb_ctl`, `test_rpbb_sup`, `test_rpbb_dis` and
   `test_rpbb_e2e`

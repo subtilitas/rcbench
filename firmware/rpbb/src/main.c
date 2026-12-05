@@ -29,7 +29,7 @@
  * | `meas` | ADC and ADS131M08 readings, trip, clamp and EN lines, tick counts |
  * | `fault` | fault latch, cause, start answers, DCON and OE state |
  * | `dcon K 0/1` | connect output K (1 or 2) while its converter is not started; legs stay off |
- * | `pwm A B` | compare A and B (0 to 187) on the slices of stopped converters, legs off; `pwm 0 0` ends it |
+ * | `pwm A B` | compare A and B (0 to 187) on the slices of stopped converters, legs off; refused while a converter runs; `pwm 0 0` ends it |
  * | `dac` | limit DAC codes, trip levels, read-back state per converter |
  * | `ilim K mA` | current trip of converter K (1 or 2), at most 16000mA |
  * | `help` | the list |
@@ -266,8 +266,14 @@ static bool run_bench(const char *line)
         return true;
     }
     if (sscanf(line, "pwm %u %u", &a, &b) == 2) {
+        rpbb_core1_view_t v;
+        rpbb_core1_view(&v);
         if (a > RPBB_PWM_COUNTS || b > RPBB_PWM_COUNTS) {
             printf("pwm A B, 0 to %u\n", RPBB_PWM_COUNTS);
+        } else if ((a != 0u || b != 0u) &&
+                   (v.r.c[0].want || v.r.c[0].running || v.r.c[1].want ||
+                    v.r.c[1].running)) {
+            printf("pwm: a converter runs; stop both first (OE 0)\n");
         } else {
             rpbb_core1_set_test_word(rpbb_mod_word((uint16_t)a, (uint16_t)b));
         }

@@ -58,6 +58,9 @@ void rpbb_conv_step(rpbb_conv_t *c, const rpbb_conv_meas_t *m,
         memset(words, 0, RPBB_PERIODS_PER_TICK * sizeof words[0]);
         return;
     }
+    if (!m->post_valid) {
+        c->loop.trim = 0.0f; /* no stale precision trim */
+    }
     c->iout_est += (m->il * c->k_out - c->iout_est) * IOUT_WEIGHT;
     c->spo = rpbb_sp_step(&c->sp, c->iout_est, m->vin, c->loop.at_max);
     rpbb_mod_update_mode(&c->mod, mv(m->vpre), mv(m->vin));

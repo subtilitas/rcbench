@@ -48,6 +48,7 @@ static uint32_t s_cmd_seen;          /**< mailbox sequence taken */
 static uint32_t s_cmd_taken;         /**< commands taken */
 static uint32_t s_cc_late;           /**< ticks off a ring half boundary */
 static uint32_t s_tick_n;            /**< ticks since the last publish */
+static uint8_t s_test_left[2];       /**< ring halves still holding test words */
 
 static volatile uint32_t s_box_seq;      /**< odd while s_box is written */
 static rpbb_cmds_t s_box;                /**< core 0's mailbox */
@@ -145,10 +146,16 @@ static void drive(unsigned k)
     bool late = false;
     uint32_t *w = rpbb_pwm_fill_words(k, &late);
     s_cc_late += late;
-    const uint32_t test = s_test_word;
+    /* the test word only on a converter not asked to run; after it, both
+     * ring halves are rewritten before the legs may switch */
+    const uint32_t test = s_ctl.want[k] ? 0u : s_test_word;
     for (unsigned i = 0; i < RPBB_CC_HALF; ++i) {
-        /* a stopped converter's legs stay off: the test word only */
         w[i] = s_ctl.conv[k].running ? s_out.words[k][i] : test;
+    }
+    if (!s_ctl.conv[k].running && test != 0u) {
+        s_test_left[k] = 2u;
+    } else if (s_test_left[k] > 0u) {
+        --s_test_left[k];
     }
     const unsigned disch = k == 0u ? RPBB_GPIO_DISCH1 : RPBB_GPIO_DISCH2;
     if (!s_out.disch[k]) {
@@ -157,7 +164,7 @@ static void drive(unsigned k)
     /* OE first, then DCON; a trip edge since the last look keeps OE high */
     const uint32_t irq = save_and_disable_interrupts();
     const bool trip = (s_trip_pending & s_trip_armed & trip_bits(k)) != 0u;
-    rpbb_pwm_legs(k, s_out.legs[k] && !trip);
+    rpbb_pwm_legs(k, s_out.legs[k] && !trip && s_test_left[k] == 0u);
     restore_interrupts(irq);
     gpio_put(k == 0u ? RPBB_GPIO_DCON1 : RPBB_GPIO_DCON2, s_out.dcon[k]);
     if (s_out.disch[k]) {

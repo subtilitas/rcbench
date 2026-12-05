@@ -38,11 +38,13 @@
  *   target, and core 1's present target (or, while off, the gated highest
  *   target) as its present target.
  *
- * Discharge: while MODE.DISCHG is 1, ENk high and the converter neither
- * runs nor is held by a clamp event, the discharge (rpbb_dis.h) ramps
- * VLIM down from VOUT_PRE and lets DISCHk go high below 1.0V.  It steps
- * on each new core 1 report, with the CLAMPk high time from core 1's
- * tick count.  A start request waits until the VLIM level read back
+ * Discharge: while MODE.DISCHG is 1, MODE.OE is 0, ENk high and the
+ * converter neither runs nor is held by a clamp event, the discharge (rpbb_dis.h) ramps
+ * VLIM down from VOUT_PRE, pausing while CLAMPk is high, and lets DISCHk
+ * go high below 1.0V; while it runs, core 1 takes CLAMPk as part of it,
+ * not as an over-voltage event, and opens DCON on its 10s request.  It
+ * steps on each new core 1 report, with the CLAMPk high time from core
+ * 1's tick count.  A start request waits until the VLIM level read back
  * covers the gated target again.
  *
  * DAC read-back (rpbb_sup_dac_result()): a failed read-back of a

@@ -50,6 +50,9 @@ static void take_stops(rpbb_ctl_t *c, const rpbb_cmd_t *cmd, bool en,
     if (!cmd->run) {
         c->want[k] = false; /* host stop: the output stays connected */
     }
+    if (cmd->dis_open) {
+        c->connect[k] = false; /* CLAMPk high for 10s in a discharge */
+    }
     if (cmd->stop_seq != c->stop_seen[k]) {
         c->stop_seen[k] = cmd->stop_seq;
         c->want[k] = false;
@@ -101,7 +104,8 @@ static void fault_inputs(const rpbb_ctl_t *c, const rpbb_cmd_t *cmd,
 {
     const rpbb_conv_t *v = &c->conv[k];
     /* a clamp event holds only this output off, no latch */
-    in->enabled = c->want[k] && !c->clamped[k] && !s->clamp[k];
+    in->enabled = c->want[k] && !c->clamped[k] &&
+                  !(s->clamp[k] && !cmd->dis_owns_clamp);
     in->trips_armed = cmd->levels_armed;
     in->soft_start = v->running && v->spo.soft_start;
     in->at_max = v->running && v->loop.at_max;
@@ -173,6 +177,8 @@ static void drive(rpbb_ctl_t *c, const rpbb_cmd_t *cmd, const rpbb_sample_t *s,
 {
     rpbb_conv_t *v = &c->conv[k];
     const float vpre = (float)s->fast.vpre_mv[k] / 1000.0f;
+    /* CLAMPk as an over-voltage event: not while a discharge runs */
+    const bool clamp_ev = s->clamp[k] && !cmd->dis_owns_clamp;
 
     rpbb_outsw_in_t in;
     in.connect = c->connect[k] || (cmd->connect_test && !c->want[k]);
@@ -180,7 +186,7 @@ static void drive(rpbb_ctl_t *c, const rpbb_cmd_t *cmd, const rpbb_sample_t *s,
              (v->running || cmd->levels_armed) && !c->disch[k];
     in.fault = c->fault.latched;
     in.hb_ok = hb_ok;
-    in.clamp = s->clamp[k];
+    in.clamp = clamp_ev;
     in.vout_mv = s->fast.vpre_mv[k];
     in.vtrip_mv = cmd->vtrip_mv;
     const rpbb_outsw_out_t o = rpbb_outsw_step(&c->sw[k], &in, now_us);
@@ -198,12 +204,11 @@ static void drive(rpbb_ctl_t *c, const rpbb_cmd_t *cmd, const rpbb_sample_t *s,
     m.vpre = vpre;
     m.il = (float)s->fast.il_ma[k] / 1000.0f;
     m.vout_post = (float)s->prec.vout_mv[k] / 1000.0f;
-    m.post_valid = s->prec_valid;
+    m.post_valid = s->prec_valid && c->prec_age <= RPBB_PREC_MAX_AGE_TICKS;
     rpbb_conv_step(v, &m, out->words[k]);
 
     const bool legs = o.legs_on && !rpbb_conv_legs_off(v);
-    const bool disch = cmd->dischg && !c->want[k] && !o.clamped &&
-                       !s->clamp[k];
+    const bool disch = cmd->dischg && !c->want[k] && !o.clamped && !clamp_ev;
     out->legs[k] = legs;
     out->dcon[k] = o.dcon;
     out->disch[k] = disch;
@@ -218,6 +223,12 @@ void rpbb_ctl_step(rpbb_ctl_t *c, const rpbb_cmds_t *cmd,
                    uint32_t now_us, rpbb_ctl_out_t *out)
 {
     ++c->ticks;
+    if (s->prec_frames != c->prec_frames) {
+        c->prec_frames = s->prec_frames;
+        c->prec_age = 0;
+    } else if (c->prec_age < UINT32_MAX) {
+        ++c->prec_age;
+    }
     for (unsigned k = 0; k < 2u; ++k) {
         take_stops(c, &cmd->c[k], s->en[k], k);
         c->clamp_ticks[k] += s->clamp[k] ? 1u : 0u;
