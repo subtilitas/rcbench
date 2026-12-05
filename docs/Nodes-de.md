@@ -46,7 +46,7 @@ enthält den Hinweis des Projekts.
 | Startbildschirm und SETUP des Anzeigeknotens, der I2C-SCAN, in der Host-Suite getestet | `firmware/node/main/node_setup.c`, `firmware/node/main/node_setup_view.c`, `firmware/node/main/node_scan.c` |
 | die eigenen Einstellungen des Knotens (NAME, INA228-ADRESSE, SHUNT) und RCNODE_T_CONFIG, die Regeln in der Host-Suite getestet | `firmware/node/main/node_store.c`, `firmware/node/main/node_set.c` |
 | die Seite des Panels für die eigenen Einstellungen des Knotens, in der Host-Suite getestet | `shared/ui/node_cfg_link.c` |
-| Display und Touch des Anzeigeknotens | `firmware/node/main/node_lcd.c`, `firmware/node/main/node_disp.c` |
+| Display und Touch des Anzeigeknotens | `firmware/nodecore/lcd/nc_lcd.c` und `ili9341.c` (über `firmware/node/main/node_lcd.c`), `firmware/node/main/node_disp.c` |
 | die Konsole | `firmware/node/main/node_console.c` |
 | die Servo-Rolle: die UART-Verbindung zum Core2350B, die Pumpe, `srv` auf der Konsole | `firmware/node/main/node_srv_link.c`, `firmware/node/main/node_srv.c` |
 | die Sicherheitsentscheidungen und die Abfrage des Servoknotens, unter der Host-Testsuite | `firmware/node/main/node_srv_policy.c`, `firmware/node/main/node_srv_poll.c` |
@@ -567,7 +567,7 @@ Werte und Prüfungen am Board; noch kein rpn ist gemessen.
 | Schritt von CURRENT, CHARGE, ENERGY bei AUTO | 2,5mA (312,5nV / 125µΩ), 2,5mC, 128mJ; bei FINE 625µA, 625µC, 32mJ | `ina228.h`, INA228 Gleichungen 6 und 7 |
 | Anzeige-Image | 775.200 Byte, 49,3% des Update-Slots von 1.572.864B | ESP-IDF-v6.1-Build dieses Stands |
 | RAM des Graphbildschirms | 9.225 Byte im internen RAM: das Graph-Modell und die Kopie von `disp`, das Modell des Bildschirms, sein Gedächtnis, die Kacheln | Symbolgrößen des Images |
-| Graphfeld auf der Leitung | 190 × 152 × 2 = 57.760 Byte, 23,1ms bei 20MHz SPI, alle 100ms | `node_lcd.c`; der Flush sendet ganze Bänder von 16 Zeilen, ein Bild sendet also mehr |
+| Graphfeld auf der Leitung | 190 × 152 × 2 = 57.760 Byte, 23,1ms bei 20MHz SPI, alle 100ms | `firmware/nodecore/lcd/nc_lcd.c`; der Flush sendet ganze Bänder von 16 Zeilen, ein Bild sendet also mehr |
 | TMP1075 | Lesung 45 Bit, 113µs bei 400kHz, alle 62,15ms; Wandlung alle 27,5ms, 5,5ms aktiv | `node_temp.h`, TI SBOS854F 6.5, Tabelle 7-8 |
 
 | Prüfung | Schritte | Ergebnis |

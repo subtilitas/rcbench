@@ -44,7 +44,7 @@ the project's notice.
 | the display node's splash and SETUP, the I2C SCAN, under the host suite | `firmware/node/main/node_setup.c`, `firmware/node/main/node_setup_view.c`, `firmware/node/main/node_scan.c` |
 | the node's own settings (NAME, INA228 ADDRESS, SHUNT) and RCNODE_T_CONFIG, the rules under the host suite | `firmware/node/main/node_store.c`, `firmware/node/main/node_set.c` |
 | the panel's side of the node's own settings, under the host suite | `shared/ui/node_cfg_link.c` |
-| the display node's display and touch | `firmware/node/main/node_lcd.c`, `firmware/node/main/node_disp.c` |
+| the display node's display and touch | `firmware/nodecore/lcd/nc_lcd.c` and `ili9341.c` (through `firmware/node/main/node_lcd.c`), `firmware/node/main/node_disp.c` |
 | the console | `firmware/node/main/node_console.c` |
 | the servo role: the UART link to the Core2350B, the pump, the console's `srv` | `firmware/node/main/node_srv_link.c`, `firmware/node/main/node_srv.c` |
 | the servo node's safety decisions and its poll, under the host suite | `firmware/node/main/node_srv_policy.c`, `firmware/node/main/node_srv_poll.c` |
@@ -540,7 +540,7 @@ yet.
 | CURRENT, CHARGE, ENERGY steps at AUTO | 2.5mA (312.5nV / 125µΩ), 2.5mC, 128mJ; at FINE 625µA, 625µC, 32mJ | `ina228.h`, INA228 Equations 6 and 7 |
 | display image | 775,200 bytes, 49.3% of the 1,572,864B update slot | ESP-IDF v6.1 build of this tree |
 | graph screen's RAM | 9,225 bytes in internal RAM: the graph model and `disp`'s copy, the screen's model, its memory, the tiles | the image's symbol sizes |
-| graph box on the wire | 190 × 152 × 2 = 57,760 bytes, 23.1ms at 20MHz SPI, every 100ms | `node_lcd.c`; the flush sends whole 16-row bands, so a frame sends more |
+| graph box on the wire | 190 × 152 × 2 = 57,760 bytes, 23.1ms at 20MHz SPI, every 100ms | `firmware/nodecore/lcd/nc_lcd.c`; the flush sends whole 16-row bands, so a frame sends more |
 | TMP1075 | a read of 45 bits, 113µs at 400kHz, every 62.15ms; conversion every 27.5ms, 5.5ms active | `node_temp.h`, TI SBOS854F 6.5, Table 7-8 |
 
 | Check | Steps | Result |
