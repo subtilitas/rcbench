@@ -12,7 +12,8 @@
  * whose four input registers match the codes, the reference and the gain
  * arms both converters' trip lines on core 1 and hands it the VOUT_PRE
  * trip levels (rpbb_core1_set_levels_armed(), rpbb_core1_set_vtrip()); a
- * NAK or any difference disarms them.  LDAC is tied low on the board, so
+ * NAK or any difference disarms them and makes the next poll write all
+ * four channels again.  LDAC is tied low on the board, so
  * each output follows at the acknowledge of its last byte.
  *
  * No converter runs in this image, so the targets are 0V: VLIM 1.50V,

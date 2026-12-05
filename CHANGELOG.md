@@ -97,8 +97,8 @@ history is in git.
   at least 1.0V) + max(5%, 0.50V), at most 18.00V, so the always-latching
   hardware trip sits above the braking threshold; it rises at once with a
   rising target and falls only once VOUT_PRE is at or below the threshold
-  of the lower target. A write cut short by a NAK makes the next poll
-  write all four channels again. Each change is
+  of the lower target. A NAK on a write or read-back, or a read-back that
+  differs, makes the next poll write all four channels again. Each change is
   written to all four channels and read back; only a matching read-back
   arms the trip lines and sets the clamp resume levels on core 1. Console
   commands `dac` and `ilim`. Host suite `test_rpbb_limits`.

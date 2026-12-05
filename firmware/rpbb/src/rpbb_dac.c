@@ -67,13 +67,28 @@ static void arm(bool ok)
     }
 }
 
-/** @brief Read back and compare with the codes written. */
+/** @brief Forget the codes written: the next poll writes all four. */
+static void forget_written(void)
+{
+    memset(s_written, 0xFF, sizeof s_written);
+}
+
+/**
+ * @brief Read back and compare with the codes written.
+ *
+ * Every way the read-back fails (NAK, a block out of order, a code,
+ * reference, gain or power-down that differs, e.g. after a power-on reset
+ * of the DAC) leaves the DAC unknown: the codes are forgotten so the next
+ * poll writes all four again, and the trips stay disarmed until a
+ * read-back matches.
+ */
 static void verify(void)
 {
     uint8_t in[MCP4728_READ_BYTES];
     mcp4728_read_ch_t r[MCP4728_CHANNELS];
     if (!mcp4728_bus_read(&s_bus, MCP4728_ADDR, in, sizeof in)) {
         ++s_st.naks;
+        forget_written();
         arm(false);
         return;
     }
@@ -83,6 +98,7 @@ static void verify(void)
     }
     if (!ok) {
         ++s_st.mismatches;
+        forget_written();
     }
     arm(ok);
 }
@@ -108,9 +124,8 @@ void rpbb_dac_poll(uint32_t now_us)
         if (!mcp4728_bus_write(&s_bus, MCP4728_ADDR, out, sizeof out)) {
             ++s_st.naks;
             arm(false);
-            /* a NAK part-way leaves the DAC unknown: forget the codes, so
-             * the next poll writes all four again whatever it asks */
-            memset(s_written, 0xFF, sizeof s_written);
+            /* a NAK part-way leaves the DAC unknown */
+            forget_written();
             return;
         }
         memcpy(s_written, s_st.codes, sizeof s_written);
