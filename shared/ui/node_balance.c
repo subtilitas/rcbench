@@ -88,7 +88,9 @@ static struct {
     uint32_t        rev;        /**< the reading's own revision */
     uint32_t        res_rev;    /**< the solution's and the row's revision */
     bool            solved;     /**< sol holds the ready captures' solution */
-    vibe_solution_t sol;        /**< that solution */
+    vibe_solution_t sol;        /**< that solution; two and four runs */
+    vibe_three_t    three;      /**< three runs: their solution */
+    uint8_t         sol_method; /**< the method the solution is of */
     float           trial_g;    /**< its trial mass */
     bool            csv_due;    /**< its CSV row is not taken yet */
     uint8_t         csv;        /**< nb_csv_t of the last row taken */
@@ -132,7 +134,8 @@ static bool same_reading(const nb_reading_t *a, const nb_reading_t *b)
 /**
  * @brief The solution kept in step with the captures and the trial mass:
  *        solved again, with a new CSV row due, when the captures became
- *        ready or SET_BAL_TRIAL differs from the solution's trial mass;
+ *        ready, SET_BAL_TRIAL differs from the solution's trial mass or
+ *        the method differs from the solution's;
  *        dropped when the captures are no longer ready.
  */
 static void refresh(void)
@@ -140,9 +143,13 @@ static void refresh(void)
     nb_once();
     const bool ready = nb_ready(&s_nb.ses);
     const float trial = settings_get(SET_BAL_TRIAL);
-    if (ready && (!s_nb.solved || trial != s_nb.trial_g)) {
+    if (ready && (!s_nb.solved || trial != s_nb.trial_g
+                  || s_nb.ses.method != s_nb.sol_method)) {
         s_nb.trial_g = trial;
-        s_nb.solved = nb_solve(&s_nb.ses, trial, &s_nb.sol);
+        s_nb.sol_method = s_nb.ses.method;
+        s_nb.solved = s_nb.ses.method == NB_THREE_RUNS
+                          ? nb_solve3(&s_nb.ses, trial, &s_nb.three)
+                          : nb_solve(&s_nb.ses, trial, &s_nb.sol);
         s_nb.csv_due = s_nb.solved;
         s_nb.csv = NB_CSV_NONE;
         ++s_nb.res_rev;
@@ -169,6 +176,10 @@ void node_balance_context(const nb_context_t *c)
                          || c->rotor != s_nb.rotor;
     if (s_nb.ctx_init && changed) {
         nb_clear(&s_nb.ses);
+    }
+    /* Three runs need the two blades 180 degrees apart. */
+    if (c->blades != 2 && s_nb.ses.method == NB_THREE_RUNS) {
+        nb_set_method(&s_nb.ses, NB_FOUR_RUNS);
     }
     s_nb.ctx_init = true;
     s_nb.on = c->on;
@@ -220,7 +231,7 @@ bool node_balance_result(vibe_solution_t *out, float *trial_g)
 {
     /* A run taken again, CLEAR or a new trial mass since the last frame. */
     refresh();
-    if (!s_nb.solved) {
+    if (!s_nb.solved || s_nb.ses.method == NB_THREE_RUNS) {
         return false;
     }
     if (out != NULL) {
@@ -232,14 +243,32 @@ bool node_balance_result(vibe_solution_t *out, float *trial_g)
     return true;
 }
 
+bool node_balance_result3(vibe_three_t *out, float *strip_g)
+{
+    refresh();
+    if (!s_nb.solved || s_nb.ses.method != NB_THREE_RUNS) {
+        return false;
+    }
+    if (out != NULL) {
+        *out = s_nb.three;
+    }
+    if (strip_g != NULL) {
+        *strip_g = s_nb.trial_g;
+    }
+    return true;
+}
+
 size_t node_balance_take_csv(int blades, char *out, size_t n)
 {
     refresh();
     if (!s_nb.csv_due) {
         return 0u;
     }
-    const size_t len = nb_csv_row(&s_nb.ses, s_nb.trial_g, &s_nb.sol,
-                                  blades, out, n);
+    const size_t len = s_nb.ses.method == NB_THREE_RUNS
+                           ? nb_csv_row3(&s_nb.ses, s_nb.trial_g, &s_nb.three,
+                                         out, n)
+                           : nb_csv_row(&s_nb.ses, s_nb.trial_g, &s_nb.sol,
+                                        blades, out, n);
     if (len > 0u) {
         s_nb.csv_due = false;
         s_nb.csv = NB_CSV_WAITING;
