@@ -1,0 +1,235 @@
+/**
+ * @file
+ * @brief The rotor's 1x frequency found in the vibration (vibe_peak.h).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#include "vibe_peak.h"
+
+#include <string.h>
+
+#include "vibe_demod.h"
+
+void vibe_peak_init(vibe_peak_t *pk)
+{
+    for (uint32_t k = 0; k < VIBE_PEAK_N / 2u; ++k) {
+        int32_t c = 0;
+        int32_t s = 0;
+        vibe_cossin(k << (32u - VIBE_PEAK_LOG2), &c, &s);
+        /* 2^30 to Q15, rounded; cos 0 = 1 is held to 32,767. */
+        int32_t cq = (c + (1 << 14)) >> 15;
+        int32_t sq = (s + (1 << 14)) >> 15;
+        pk->cosq[k] = (int16_t)(cq > 32767 ? 32767 : cq);
+        pk->sinq[k] = (int16_t)(sq > 32767 ? 32767 : sq);
+    }
+}
+
+/**
+ * @brief The Hann window at sample @p n, Q15.
+ *
+ * @param pk  The finder (its cosine table).
+ * @param n   0 to VIBE_PEAK_N - 1.
+ * @return    (1 - cos(2 pi n / N)) / 2, Q15.
+ */
+static int32_t hann(const vibe_peak_t *pk, uint32_t n)
+{
+    const uint32_t m = (n <= VIBE_PEAK_N / 2u) ? n : VIBE_PEAK_N - n;
+    const int32_t c = (m == VIBE_PEAK_N / 2u) ? -32768 : pk->cosq[m];
+    return (32768 - c) / 2;
+}
+
+/**
+ * @brief The in-place radix-2 transform of re and im.
+ *
+ * @param pk  The finder.
+ */
+static void fft(vibe_peak_t *pk)
+{
+    /* Bit reversal. */
+    for (uint32_t i = 1, j = 0; i < VIBE_PEAK_N; ++i) {
+        uint32_t bit = VIBE_PEAK_N >> 1;
+        for (; (j & bit) != 0u; bit >>= 1) {
+            j ^= bit;
+        }
+        j ^= bit;
+        if (i < j) {
+            const int32_t tr = pk->re[i];
+            const int32_t ti = pk->im[i];
+            pk->re[i] = pk->re[j];
+            pk->im[i] = pk->im[j];
+            pk->re[j] = tr;
+            pk->im[j] = ti;
+        }
+    }
+    for (uint32_t len = 2; len <= VIBE_PEAK_N; len <<= 1) {
+        const uint32_t step = VIBE_PEAK_N / len;
+        for (uint32_t i = 0; i < VIBE_PEAK_N; i += len) {
+            for (uint32_t k = 0; k < len / 2u; ++k) {
+                /* w = exp(-2 pi i k / len). */
+                const int64_t wc = pk->cosq[k * step];
+                const int64_t ws = -(int64_t)pk->sinq[k * step];
+                const uint32_t a = i + k;
+                const uint32_t b = a + len / 2u;
+                const int64_t br = pk->re[b];
+                const int64_t bi = pk->im[b];
+                const int32_t tr = (int32_t)((br * wc - bi * ws + (1 << 14)) >> 15);
+                const int32_t ti = (int32_t)((br * ws + bi * wc + (1 << 14)) >> 15);
+                pk->re[b] = pk->re[a] - tr;
+                pk->im[b] = pk->im[a] - ti;
+                pk->re[a] += tr;
+                pk->im[a] += ti;
+            }
+        }
+    }
+}
+
+/**
+ * @brief The k-th smallest of n values, by quickselect (reorders v).
+ *
+ * @param v  The values.
+ * @param n  How many, > 0.
+ * @param k  0 to n - 1.
+ * @return   The value.
+ */
+static uint64_t select_kth(uint64_t *v, uint32_t n, uint32_t k)
+{
+    uint32_t lo = 0;
+    uint32_t hi = n - 1u;
+    while (lo < hi) {
+        /* Lomuto's partition around the middle value. */
+        const uint32_t mid = lo + (hi - lo) / 2u;
+        const uint64_t piv = v[mid];
+        v[mid] = v[hi];
+        v[hi] = piv;
+        uint32_t store = lo;
+        for (uint32_t i = lo; i < hi; ++i) {
+            if (v[i] < piv) {
+                const uint64_t t = v[i];
+                v[i] = v[store];
+                v[store] = t;
+                ++store;
+            }
+        }
+        v[hi] = v[store];
+        v[store] = piv;
+        if (k == store) {
+            return v[k];
+        }
+        if (k < store) {
+            hi = store - 1u;
+        } else {
+            lo = store + 1u;
+        }
+    }
+    return v[k];
+}
+
+/**
+ * @brief The strongest of the three bins around @p j; 0 past N/2.
+ *
+ * @param pk  The finder.
+ * @param j   The middle bin.
+ * @return    The power.
+ */
+static uint64_t near3(const vibe_peak_t *pk, uint32_t j)
+{
+    if (j + 1u > VIBE_PEAK_N / 2u || j < 1u) {
+        return 0u;
+    }
+    uint64_t m = pk->p[j - 1u];
+    m = pk->p[j] > m ? pk->p[j] : m;
+    return pk->p[j + 1u] > m ? pk->p[j + 1u] : m;
+}
+
+bool vibe_peak_find(vibe_peak_t *pk, const int16_t *x, uint32_t fs_mhz,
+                    uint32_t lo_mhz, uint32_t hi_mhz, uint8_t blades,
+                    vibe_peak_res_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    if (fs_mhz == 0u) {
+        return false;
+    }
+    int64_t sum = 0;
+    for (uint32_t n = 0; n < VIBE_PEAK_N; ++n) {
+        sum += x[n];
+    }
+    const int32_t mean = (int32_t)(sum / (int64_t)VIBE_PEAK_N);
+    for (uint32_t n = 0; n < VIBE_PEAK_N; ++n) {
+        int32_t v = x[n] - mean;
+        v = v > 32767 ? 32767 : (v < -32768 ? -32768 : v);
+        pk->re[n] = (v * hann(pk, n) + (1 << 14)) >> 15;
+        pk->im[n] = 0;
+    }
+    fft(pk);
+    for (uint32_t k = 0; k <= VIBE_PEAK_N / 2u; ++k) {
+        const int64_t r = pk->re[k];
+        const int64_t i = pk->im[k];
+        pk->p[k] = (uint64_t)(r * r) + (uint64_t)(i * i);
+    }
+
+    /* The band in bins: bin k is k fs / N. */
+    const uint64_t n64 = VIBE_PEAK_N;
+    uint64_t klo = ((uint64_t)lo_mhz * n64 + fs_mhz - 1u) / fs_mhz;
+    uint64_t khi = (uint64_t)hi_mhz * n64 / fs_mhz;
+    klo = klo < 2u ? 2u : klo;
+    khi = khi > VIBE_PEAK_N / 2u - 2u ? VIBE_PEAK_N / 2u - 2u : khi;
+    if (khi < klo + 2u) {
+        return false;
+    }
+    const uint32_t nb = (uint32_t)(khi - klo + 1u);
+    memcpy(pk->tmp, &pk->p[klo], nb * sizeof(pk->p[0]));
+    uint64_t floor = select_kth(pk->tmp, nb, nb / 2u);
+    floor = floor ? floor : 1u;
+
+    uint64_t best = 0u;
+    uint32_t kb = 0u;
+    for (uint32_t k = (uint32_t)klo; k <= (uint32_t)khi; ++k) {
+        const uint64_t pv = pk->p[k];
+        if (pv < pk->p[k - 1u] || pv < pk->p[k + 1u]
+                || pv / VIBE_PEAK_SNR < floor) {
+            continue;
+        }
+        uint64_t score = pv + near3(pk, 2u * k);
+        if (blades >= 3u) {
+            score += near3(pk, (uint32_t)blades * k);
+        }
+        if (score > best) {
+            best = score;
+            kb = k;
+        }
+    }
+    if (kb == 0u) {
+        return false;
+    }
+    /* Between bins: Hann's two-bin formula on magnitudes, Q16. */
+    const int64_t a = vibe_isqrt64(pk->p[kb - 1u]);
+    const int64_t b = vibe_isqrt64(pk->p[kb]);
+    const int64_t c = vibe_isqrt64(pk->p[kb + 1u]);
+    int64_t d_q16 = 0;
+    if (c > a && b + c > 0) {
+        d_q16 = ((2 * c - b) * 65536) / (b + c);
+    } else if (a + b > 0) {
+        d_q16 = -((2 * a - b) * 65536) / (a + b);
+    }
+    d_q16 = d_q16 > 32768 ? 32768 : (d_q16 < -32768 ? -32768 : d_q16);
+    const int64_t pos_q16 = ((int64_t)kb << 16) + d_q16;
+    out->found = true;
+    out->bin = kb;
+    out->snr = (uint32_t)(pk->p[kb] / floor > UINT32_MAX ? UINT32_MAX : pk->p[kb] / floor);
+    out->f_mhz = (uint32_t)(((uint64_t)pos_q16 * fs_mhz + (n64 << 15)) / (n64 << 16));
+    return true;
+}
+
+void vibe_peak_band(uint32_t rpm, uint32_t pct, uint32_t fs_mhz, uint32_t odr_mhz,
+                    uint32_t *lo_mhz, uint32_t *hi_mhz)
+{
+    /* rpm / 60 Hz on the host's clock is rpm / 60 x fs / odr on the
+     * samples'. */
+    const uint64_t odr = odr_mhz ? odr_mhz : 1u;
+    const uint64_t f = ((uint64_t)rpm * 1000u * fs_mhz + 30u * odr) / (60u * odr);
+    const uint64_t w = f * pct / 100u;
+    *lo_mhz = (uint32_t)(f > w ? f - w : 0u);
+    const uint64_t hi = f + w;
+    *hi_mhz = (uint32_t)(hi > UINT32_MAX ? UINT32_MAX : hi);
+}

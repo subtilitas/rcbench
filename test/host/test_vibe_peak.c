@@ -1,0 +1,132 @@
+/*
+ * The 1x found in the vibration (shared/vibe/vibe_peak.c): a tone between
+ * bins, the 1x beside a stronger blade-pass and a stronger 2x, a band that
+ * holds no peak, noise alone, the band around an rpm on a clock 5% off.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include <math.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "greatest.h"
+
+#include "adxl_synth.h"
+#include "vibe_peak.h"
+
+static vibe_peak_t pk;
+static int16_t x[VIBE_PEAK_N];
+
+static void fill(const as_rotor_t *r, uint64_t seed)
+{
+    as_gen_t g;
+    as_init(&g, r, seed);
+    for (uint32_t i = 0; i < VIBE_PEAK_N; ++i) {
+        x[i] = as_next(&g);
+    }
+}
+
+TEST_CASE(a_tone_between_bins_is_placed_within_0_05_bins)
+{
+    vibe_peak_init(&pk);
+    /* 1,000 to 30,000rpm, 0.2g, 16mg of noise, no drift. */
+    static const double k_rpm[] = { 1000.0, 2345.6, 5000.0, 8123.0, 10000.0,
+                                    17777.0, 30000.0 };
+    for (unsigned i = 0; i < sizeof(k_rpm) / sizeof(k_rpm[0]); ++i) {
+        const as_rotor_t r = { .rpm = k_rpm[i], .a1 = 0.2, .noise_g = 0.016 };
+        fill(&r, 99u + i);
+        vibe_peak_res_t p;
+        CHECK(vibe_peak_find(&pk, x, 3200000u, 10000u, 640000u, 2u, &p));
+        const double f = k_rpm[i] / 60.0;
+        const double err_bins = (p.f_mhz / 1000.0 - f) / 1.5625;
+        printf("      %.1frpm: %.4fHz found, %.4f bins off, snr %u\n", k_rpm[i],
+               p.f_mhz / 1000.0, err_bins, p.snr);
+        CHECK(fabs(err_bins) < 0.05);
+        CHECK(p.snr >= VIBE_PEAK_SNR);
+    }
+}
+
+TEST_CASE(a_stronger_blade_pass_or_2x_does_not_pass_for_the_1x)
+{
+    vibe_peak_init(&pk);
+    /* 3 blades: the blade-pass 4 times the 1x. */
+    const as_rotor_t r3 = { .rpm = 6000.0, .a1 = 0.05, .ab = 0.2, .blades = 3,
+                            .noise_g = 0.016 };
+    fill(&r3, 7u);
+    vibe_peak_res_t p;
+    CHECK(vibe_peak_find(&pk, x, 3200000u, 10000u, 640000u, 3u, &p));
+    CHECK(fabs(p.f_mhz / 1000.0 - 100.0) < 0.1);
+    /* 2 blades: the 2x and blade-pass 3 times the 1x. */
+    const as_rotor_t r2 = { .rpm = 9000.0, .a1 = 0.05, .a2 = 0.15, .noise_g = 0.016 };
+    fill(&r2, 8u);
+    CHECK(vibe_peak_find(&pk, x, 3200000u, 10000u, 640000u, 2u, &p));
+    CHECK(fabs(p.f_mhz / 1000.0 - 150.0) < 0.1);
+    /* A 1x alone, strong: its half is not taken. */
+    const as_rotor_t r1 = { .rpm = 9000.0, .a1 = 0.5, .noise_g = 0.016 };
+    fill(&r1, 9u);
+    CHECK(vibe_peak_find(&pk, x, 3200000u, 10000u, 640000u, 4u, &p));
+    CHECK(fabs(p.f_mhz / 1000.0 - 150.0) < 0.1);
+}
+
+TEST_CASE(noise_alone_and_an_empty_band_find_nothing)
+{
+    vibe_peak_init(&pk);
+    const as_rotor_t r = { .rpm = 6000.0, .a1 = 0.0, .noise_g = 0.016 };
+    fill(&r, 3u);
+    vibe_peak_res_t p;
+    CHECK(!vibe_peak_find(&pk, x, 3200000u, 10000u, 640000u, 2u, &p));
+    CHECK(!p.found);
+    /* A tone at 100Hz, a band from 200Hz to 300Hz. */
+    const as_rotor_t t = { .rpm = 6000.0, .a1 = 0.2, .noise_g = 0.016 };
+    fill(&t, 4u);
+    CHECK(!vibe_peak_find(&pk, x, 3200000u, 200000u, 300000u, 0u, &p));
+    /* A band too narrow for three bins, and no rate. */
+    CHECK(!vibe_peak_find(&pk, x, 3200000u, 100000u, 101000u, 0u, &p));
+    CHECK(!vibe_peak_find(&pk, x, 0u, 10000u, 640000u, 0u, &p));
+    /* All samples at one end: no peak, no overflow. */
+    for (uint32_t i = 0; i < VIBE_PEAK_N; ++i) {
+        x[i] = (int16_t)((i & 1u) ? 32767 : -32768);
+    }
+    (void)vibe_peak_find(&pk, x, 3200000u, 10000u, 1600000u, 0u, &p);
+}
+
+TEST_CASE(the_band_around_an_rpm_follows_the_sensors_clock)
+{
+    uint32_t lo = 0;
+    uint32_t hi = 0;
+    /* 6,000rpm = 100Hz; the part 5% fast sees it at 100 / 1.05 on its
+     * nominal scale. */
+    vibe_peak_band(6000u, 8u, 3200000u, 3360000u, &lo, &hi);
+    CHECK_NEAR(lo, 95238.1 * 0.92, 2.0);
+    CHECK_NEAR(hi, 95238.1 * 1.08, 2.0);
+    vibe_peak_band(6000u, 8u, 3200000u, 3200000u, &lo, &hi);
+    CHECK_EQ(lo, 92000u);
+    CHECK_EQ(hi, 108000u);
+    vibe_peak_band(6000u, 200u, 3200000u, 0u, &lo, &hi);
+    CHECK_EQ(lo, 0u);
+}
+
+TEST_CASE(a_tone_on_a_clock_5pct_slow_reads_on_the_samples_scale)
+{
+    vibe_peak_init(&pk);
+    const as_rotor_t r = { .rpm = 6000.0, .a1 = 0.2, .noise_g = 0.016, .drift = -0.05 };
+    fill(&r, 5u);
+    vibe_peak_res_t p;
+    uint32_t lo = 0;
+    uint32_t hi = 0;
+    vibe_peak_band(6000u, 8u, 3200000u, 3040000u, &lo, &hi);
+    CHECK(vibe_peak_find(&pk, x, 3200000u, lo, hi, 2u, &p));
+    /* 100Hz at 3,040 samples a second reads 105.26Hz at 3,200. */
+    CHECK(fabs(p.f_mhz / 1000.0 - 100.0 / 0.95) < 0.08);
+}
+
+int main(void)
+{
+    RUN(a_tone_between_bins_is_placed_within_0_05_bins);
+    RUN(a_stronger_blade_pass_or_2x_does_not_pass_for_the_1x);
+    RUN(noise_alone_and_an_empty_band_find_nothing);
+    RUN(the_band_around_an_rpm_follows_the_sensors_clock);
+    RUN(a_tone_on_a_clock_5pct_slow_reads_on_the_samples_scale);
+    return test_summary("vibe_peak");
+}

@@ -1,0 +1,51 @@
+/**
+ * @file
+ * @brief The ADXL345 over SPI (adxl345.h).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#include "adxl345.h"
+
+/** @brief The set-up (adxl345.h). */
+static const adxl345_write_t k_setup[ADXL345_SETUP_N] = {
+    { ADXL345_POWER_CTL, 0x00u },
+    { ADXL345_DATA_FORMAT, ADXL345_FULL_RES | ADXL345_RANGE_16G },
+    { ADXL345_BW_RATE, ADXL345_RATE_3200 },
+    { ADXL345_FIFO_CTL, ADXL345_FIFO_STREAM | ADXL345_WATERMARK },
+    { ADXL345_INT_MAP, 0x00u },
+    { ADXL345_INT_ENABLE, ADXL345_INT_WATERMARK },
+    { ADXL345_POWER_CTL, ADXL345_MEASURE },
+};
+
+_Static_assert(ADXL345_WATERMARK > 0u && ADXL345_WATERMARK < ADXL345_FIFO_DEPTH,
+               "the watermark leaves room before the FIFO is full");
+
+const adxl345_write_t *adxl345_setup(void)
+{
+    return k_setup;
+}
+
+uint8_t adxl345_cmd(uint8_t reg, bool read, bool multi)
+{
+    return (uint8_t)((reg & 0x3Fu) | (read ? ADXL345_SPI_READ : 0u)
+                     | (multi ? ADXL345_SPI_MULTI : 0u));
+}
+
+int16_t adxl345_axis(const uint8_t b[2])
+{
+    return (int16_t)(uint16_t)((uint16_t)b[0] | ((uint16_t)b[1] << 8));
+}
+
+uint8_t adxl345_entries(uint8_t status)
+{
+    return (uint8_t)(status & ADXL345_ENTRIES_MASK);
+}
+
+bool adxl345_selftest_ok(int32_t dx, int32_t dy, int32_t dz)
+{
+    /* Table 15 (2.5V): X 50 to 540, Y -540 to -50, Z 75 to 875 counts;
+     * x 0.64 / 2.11 (X, Y) and x 0.8 / 1.69 (Z), rounded outwards. */
+    return dx >= 32 && dx <= 1140 && dy >= -1140 && dy <= -32
+           && dz >= 60 && dz <= 1479;
+}
