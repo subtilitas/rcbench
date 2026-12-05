@@ -1,0 +1,159 @@
+/*
+ * The node core's role rules (shared/ncore/ncore_role.c), the node images'
+ * table (firmware/node/main/node_roles.c) and rcnode's ROLE write and
+ * CONFIG kind (protocols/rcnode).
+ *
+ * The failures this is about: a node that takes a new image and starts in
+ * another role than it had, a stored role the image does not carry taken
+ * anyway, a change of role while a pack holds the power node, the servo
+ * role reachable from another image or another image's role from the
+ * servo image, a ROLE write with a role the protocol does not offer
+ * decoded, and the image's kind read from the wrong CONFIG bits.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "greatest.h"
+
+#include "bleota.h"
+#include "ncore_role.h"
+#include "node_roles.h"
+#include "rcnode.h"
+
+#include <stdint.h>
+#include <string.h>
+
+TEST_CASE(each_image_starts_in_the_role_its_kind_implies)
+{
+    const ncore_role_image_t *pwr =
+        node_image(RCNODE_BOARD_C6_ZERO, BLEOTA_KIND_NODE_POWER);
+    const ncore_role_image_t *bal =
+        node_image(RCNODE_BOARD_C6_ZERO, BLEOTA_KIND_NODE_BAL);
+    const ncore_role_image_t *disp =
+        node_image(RCNODE_BOARD_ES3C28P, BLEOTA_KIND_NODE_POWER_S3);
+    const ncore_role_image_t *srv = node_image(RCNODE_BOARD_ES3C28P, 0u);
+    CHECK(pwr != NULL && bal != NULL && disp != NULL && srv != NULL);
+    CHECK_EQ(ncore_role_pick(pwr, 0u), RCNODE_ROLE_POWER);
+    CHECK_EQ(ncore_role_pick(bal, 0u), RCNODE_ROLE_BALANCE);
+    CHECK_EQ(ncore_role_pick(disp, 0u), RCNODE_ROLE_POWER);
+    CHECK_EQ(ncore_role_pick(srv, 0u), RCNODE_ROLE_SERVO);
+    /* No image for a pair that does not exist. */
+    CHECK(node_image(RCNODE_BOARD_C6_ZERO, BLEOTA_KIND_NODE_POWER_S3) == NULL);
+    CHECK(node_image(RCNODE_BOARD_C6_ZERO, 0u) == NULL);
+    CHECK(node_image(RCNODE_BOARD_ES3C28P, BLEOTA_KIND_NODE_BAL) == NULL);
+}
+
+TEST_CASE(a_stored_role_wins_only_where_the_image_carries_it)
+{
+    const ncore_role_image_t *pwr =
+        node_image(RCNODE_BOARD_C6_ZERO, BLEOTA_KIND_NODE_POWER);
+    const ncore_role_image_t *disp =
+        node_image(RCNODE_BOARD_ES3C28P, BLEOTA_KIND_NODE_POWER_S3);
+    const ncore_role_image_t *srv = node_image(RCNODE_BOARD_ES3C28P, 0u);
+    CHECK_EQ(ncore_role_pick(pwr, RCNODE_ROLE_BALANCE), RCNODE_ROLE_BALANCE);
+    CHECK_EQ(ncore_role_pick(pwr, RCNODE_ROLE_SERVO), RCNODE_ROLE_POWER);
+    CHECK_EQ(ncore_role_pick(pwr, 0xFFu), RCNODE_ROLE_POWER);
+    CHECK_EQ(ncore_role_pick(disp, RCNODE_ROLE_BALANCE), RCNODE_ROLE_POWER);
+    CHECK_EQ(ncore_role_pick(disp, RCNODE_ROLE_SERVO), RCNODE_ROLE_POWER);
+    CHECK_EQ(ncore_role_pick(srv, RCNODE_ROLE_POWER), RCNODE_ROLE_SERVO);
+    CHECK_EQ(ncore_role_pick(NULL, RCNODE_ROLE_POWER), 0u);
+}
+
+TEST_CASE(a_change_is_taken_once_offered_different_and_not_busy)
+{
+    const ncore_role_image_t *bal =
+        node_image(RCNODE_BOARD_C6_ZERO, BLEOTA_KIND_NODE_BAL);
+    const ncore_role_image_t *srv = node_image(RCNODE_BOARD_ES3C28P, 0u);
+    CHECK_EQ(ncore_role_change(bal, RCNODE_ROLE_BALANCE, RCNODE_ROLE_POWER,
+                               false), NCORE_ROLE_TAKE);
+    CHECK_EQ(ncore_role_change(bal, RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE,
+                               true), NCORE_ROLE_BUSY);
+    CHECK_EQ(ncore_role_change(bal, RCNODE_ROLE_POWER, RCNODE_ROLE_POWER,
+                               true), NCORE_ROLE_SAME);
+    CHECK_EQ(ncore_role_change(bal, RCNODE_ROLE_POWER, RCNODE_ROLE_SERVO,
+                               false), NCORE_ROLE_REFUSED);
+    CHECK_EQ(ncore_role_change(srv, RCNODE_ROLE_SERVO, RCNODE_ROLE_POWER,
+                               false), NCORE_ROLE_REFUSED);
+    CHECK_EQ(ncore_role_change(bal, RCNODE_ROLE_POWER, 0u, false),
+             NCORE_ROLE_REFUSED);
+    CHECK_EQ(ncore_role_change(bal, RCNODE_ROLE_POWER, 8u, false),
+             NCORE_ROLE_REFUSED);
+}
+
+TEST_CASE(the_offered_roles_are_counted_per_image)
+{
+    CHECK_EQ(ncore_role_count(node_image(RCNODE_BOARD_C6_ZERO,
+                                         BLEOTA_KIND_NODE_POWER)), 2u);
+    CHECK_EQ(ncore_role_count(node_image(RCNODE_BOARD_ES3C28P,
+                                         BLEOTA_KIND_NODE_POWER_S3)), 1u);
+    CHECK_EQ(ncore_role_count(NULL), 0u);
+    const ncore_role_image_t all = { 1u, 1u, 0xFFu };
+    CHECK_EQ(ncore_role_count(&all), NCORE_ROLE_MAX);  /* bit 0 is no role */
+}
+
+TEST_CASE(the_console_words_name_the_roles)
+{
+    CHECK(strcmp(node_role_word(RCNODE_ROLE_POWER), "pwr") == 0);
+    CHECK(strcmp(node_role_word(RCNODE_ROLE_BALANCE), "bal") == 0);
+    CHECK(strcmp(node_role_word(RCNODE_ROLE_SERVO), "srv") == 0);
+    CHECK(strcmp(node_role_word(9u), "?") == 0);
+    CHECK_EQ(node_role_by_word("bal"), RCNODE_ROLE_BALANCE);
+    CHECK_EQ(node_role_by_word("srv"), RCNODE_ROLE_SERVO);
+    CHECK_EQ(node_role_by_word("BAL"), 0u);
+    CHECK_EQ(node_role_by_word(NULL), 0u);
+}
+
+TEST_CASE(the_role_write_takes_power_and_balance_only)
+{
+    uint8_t b[RCNODE_CTL_MAX];
+    rcnode_ctl_t c;
+    memset(&c, 0, sizeof c);
+    c.op = RCNODE_OP_ROLE;
+    c.role = RCNODE_ROLE_SERVO;
+    CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 0u);
+    c.role = RCNODE_ROLE_POWER;
+    CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 2u);
+    const uint8_t srv[2] = { RCNODE_OP_ROLE, RCNODE_ROLE_SERVO };
+    const uint8_t zero[2] = { RCNODE_OP_ROLE, 0u };
+    const uint8_t longer[3] = { RCNODE_OP_ROLE, RCNODE_ROLE_POWER, 0u };
+    CHECK_EQ(rcnode_dec_ctl(srv, sizeof srv, &c), RCNODE_ERR_RANGE);
+    CHECK_EQ(rcnode_dec_ctl(zero, sizeof zero, &c), RCNODE_ERR_RANGE);
+    CHECK_EQ(rcnode_dec_ctl(longer, sizeof longer, &c), RCNODE_ERR_LEN);
+    CHECK(rcnode_ctl_for_role(RCNODE_ROLE_POWER, RCNODE_OP_ROLE));
+    CHECK(rcnode_ctl_for_role(RCNODE_ROLE_BALANCE, RCNODE_OP_ROLE));
+    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_SERVO, RCNODE_OP_ROLE));
+}
+
+TEST_CASE(config_carries_the_image_kind_in_bits_4_to_7)
+{
+    rcnode_config_t c;
+    memset(&c, 0, sizeof c);
+    CHECK_EQ(rcnode_cfg_kind(&c), 0u);         /* a node built before */
+    c.flags = (uint8_t)(RCNODE_CF_SHUNT | RCNODE_CF_RANGE
+                        | (RCNODE_RANGE_FINE << RCNODE_CF_RANGE_SHIFT)
+                        | (BLEOTA_KIND_NODE_BAL << RCNODE_CF_KIND_SHIFT));
+    CHECK_EQ(rcnode_cfg_kind(&c), BLEOTA_KIND_NODE_BAL);
+    CHECK_EQ(rcnode_cfg_range(&c), RCNODE_RANGE_FINE);
+    c.flags = 0xF0u;
+    CHECK_EQ(rcnode_cfg_kind(&c), 15u);
+    CHECK_EQ(rcnode_cfg_kind(NULL), 0u);
+    /* The kind survives the wire. */
+    uint8_t b[RCNODE_CONFIG_LEN];
+    rcnode_pkt_t p;
+    c.hdr.type = RCNODE_T_CONFIG;
+    c.flags = (uint8_t)(BLEOTA_KIND_NODE_POWER_S3 << RCNODE_CF_KIND_SHIFT);
+    CHECK_EQ(rcnode_enc_config(&c, b, sizeof b), (size_t)RCNODE_CONFIG_LEN);
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
+    CHECK_EQ(rcnode_cfg_kind(&p.u.config), BLEOTA_KIND_NODE_POWER_S3);
+}
+
+int main(void)
+{
+    RUN(each_image_starts_in_the_role_its_kind_implies);
+    RUN(a_stored_role_wins_only_where_the_image_carries_it);
+    RUN(a_change_is_taken_once_offered_different_and_not_busy);
+    RUN(the_offered_roles_are_counted_per_image);
+    RUN(the_console_words_name_the_roles);
+    RUN(the_role_write_takes_power_and_balance_only);
+    RUN(config_carries_the_image_kind_in_bits_4_to_7);
+    return test_summary("ncore_role");
+}

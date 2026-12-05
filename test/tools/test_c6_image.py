@@ -325,23 +325,24 @@ def test_a_device_image_must_be_its_roles_build_inside_its_slot():
 
 
 def test_a_node_image_must_carry_its_own_role():
-    """The role and the balance text name the image's own node role."""
-    pwr = image(version="0.23.12", project="rcbench-node", kind=2)
-    bal = bytearray(image(version="0.23.12", project="rcbench-node",
-                          kind=3))
-    bal[1000:1000 + len(c6.BAL_MARK)] = c6.BAL_MARK
-    bal = bytes(bal)
+    """Both C6 images carry the balance role; the kind names the image."""
+    def marked(kind):
+        img = bytearray(image(version="0.23.12", project="rcbench-node",
+                              kind=kind))
+        img[1000:1000 + len(c6.BAL_MARK)] = c6.BAL_MARK
+        return bytes(img)
+    pwr = marked(2)
+    bal = marked(3)
     c6.check_device("node-pwr", pwr, "0.23.12", 4096)
     c6.check_device("node-bal", bal, "0.23.12", 4096)
-    with pytest.raises(c6.C6Error):
+    with pytest.raises(c6.C6Error, match="role is kind 3"):
         c6.check_device("node-pwr", bal, "0.23.12", 4096)
-    with pytest.raises(c6.C6Error):
-        c6.check_device("node-bal", pwr, "0.23.12", 4096)
-    # The balance text with the power node's role: refused by the role.
-    mixed = bytearray(pwr)
-    mixed[1000:1000 + len(c6.BAL_MARK)] = c6.BAL_MARK
     with pytest.raises(c6.C6Error, match="role is kind 2"):
-        c6.check_device("node-bal", bytes(mixed), "0.23.12", 4096)
+        c6.check_device("node-bal", pwr, "0.23.12", 4096)
+    # A C6 image without the balance role: refused by either name.
+    bare = image(version="0.23.12", project="rcbench-node", kind=2)
+    with pytest.raises(c6.C6Error, match="other node role"):
+        c6.check_device("node-pwr", bare, "0.23.12", 4096)
 
 
 def test_the_display_node_image_and_the_c6_power_image_do_not_cross():

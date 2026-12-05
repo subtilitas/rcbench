@@ -251,6 +251,12 @@ rcbench_suite(ft5x06)
 rcbench_suite(cst816)
 rcbench_suite(ncore_policy)
 rcbench_suite(ncore_store)
+rcbench_suite(ncore_role)
+# The node images' role table (firmware/node/main/node_roles.c).
+target_sources(test_ncore_role PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_roles.c")
+target_include_directories(test_ncore_role PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # A video's frames of a RUDDER AUTO run, on the rig of the run's suites.
 # Not a test: tools/video's generator of auto-rudder runs it.
 add_executable(video_rauto video_rauto.c)

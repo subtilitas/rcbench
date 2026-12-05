@@ -133,7 +133,9 @@ types only.
   to the full scale INFO names.
 - **Config.** The node's own settings: flags (`RCNODE_CF_SHUNT`: the role
   keeps a shunt and an address; `RCNODE_CF_RANGE`: the node keeps a range
-  choice, `RCNODE_RANGE_*` in bits 2-3, `rcnode_cfg_range()`), the INA228
+  choice, `RCNODE_RANGE_*` in bits 2-3, `rcnode_cfg_range()`; bits 4-7:
+  the update kind of the image the node runs, `BLEOTA_KIND_*` 1 to 15,
+  `rcnode_cfg_kind()`, 0 from a node built before), the INA228
   address setting
   (`RCNODE_I228_AUTO` 0, or 0x40 to 0x4F), the shunt in force and the
   shunt both ends last agreed on (µΩ), the seconds since the node's own
@@ -161,6 +163,7 @@ types only.
 | 0x09 | NAME | 17 | 16 bytes, NUL padded: 0 to 16 characters A to Z, 0 to 9, space, `-`, `_`, `.`, no space at either end (`RCNODE_UNAME_MAX`, `rcnode_uname_ok()`); "" clears it | both |
 | 0x0A | I228 | 2 | `RCNODE_I228_AUTO` (0), or a fixed address 0x40 to 0x4F | power |
 | 0x0B | RANGE | 2 | `RCNODE_RANGE_AUTO` (0), `_FINE` (1, ADCRANGE 1), `_COARSE` (2, ADCRANGE 0 from 82µΩ) | power |
+| 0x0C | ROLE | 2 | `RCNODE_ROLE_POWER` (1) or `RCNODE_ROLE_BALANCE` (2): the role the node keeps and restarts in | both |
 
 The decoder refuses an unknown operation, another length than the
 operation's, a RUN tag of 0, and a value out of range.
@@ -182,6 +185,15 @@ ADCRANGE that INFO names. The central sends RANGE only to a node whose
 CONFIG sets `RCNODE_CF_RANGE`; a node built before RANGE would refuse it
 by its operation (ATT error 0x13) and runs at the range INFO names. A
 central built before RANGE keeps CONFIG's bits 1-3 unread.
+
+A power or balance node keeps ROLE through restarts (NVS namespace
+"node", key "role") and restarts in it about 200ms after the write. It
+refuses a role its image does not offer and a write while its role holds
+it busy (a pack on the power node's XT60), and ignores the role it runs
+already. The servo node's image offers no other role. The update kind in
+CONFIG names the image, not the role: a C6 node switched from power to
+balance still takes the image of its kind. A node built before ROLE
+refuses it by its operation (ATT error 0x13).
 
 **The shunt in step.** `rcnode_shunt_sync()` decides, from the panel's
 setting, the node's shunt and agreed shunt and the two ages, what the

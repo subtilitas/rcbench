@@ -34,16 +34,10 @@
 #include "host/ble_hs.h"
 #include "nc_ble.h"
 
-/** @brief The image's role, which an update over Bluetooth LE checks. */
-#if CONFIG_RCNODE_ROLE_BALANCE
-DEVOTA_ROLE(BLEOTA_KIND_NODE_BAL);
-#elif CONFIG_RCNODE_ROLE_SERVO
-/* Kind 0 is no device's: the servo node takes its image over USB only, and
- * no device takes this image over Bluetooth LE. */
-DEVOTA_ROLE(0u);
-#else
-DEVOTA_ROLE(NODE_KIND_POWER);
-#endif
+/** @brief The image's update kind, which an update over Bluetooth LE
+ *         checks (node_board.h): kind 0 is no device's, so the servo node
+ *         takes its image over USB only. */
+DEVOTA_ROLE(NODE_IMAGE_KIND);
 
 /** @brief STREAM packets waiting for `ble_tx`: 32 is 640ms of windows. */
 #define TX_QUEUE_LEN 32u
@@ -115,7 +109,7 @@ static int chr_access(uint16_t conn, uint16_t attr,
         info.board      = NODE_BOARD_ID;
         info.addr_type  = nc_ble_own_type() == BLE_OWN_ADDR_PUBLIC ? 0u : 1u;
         memcpy(info.addr, nc_ble_addr(), sizeof info.addr);
-        node_role.info(&info);
+        node_role->info(&info);
         uint8_t b[RCNODE_INFO_LEN];
         const size_t n = rcnode_enc_info(&info, b, sizeof b);
         return os_mbuf_append(ctxt->om, b, (uint16_t)n) == 0
@@ -344,9 +338,7 @@ void node_ble_start(uint8_t role)
     };
     (void)gpio_config(&key);
 #if !CONFIG_RCNODE_ROLE_SERVO
-    (void)devota_start(role == RCNODE_ROLE_BALANCE ? BLEOTA_KIND_NODE_BAL
-                                               : NODE_KIND_POWER,
-                       BLEOTA_CONFIRM_HOLD, update_key);
+    (void)devota_start(NODE_IMAGE_KIND, BLEOTA_CONFIRM_HOLD, update_key);
 #endif
     xTaskCreate(tx_task, "ble_tx", 3072, NULL, 6, NULL);
     nc_ble_run();

@@ -969,9 +969,8 @@ Bytes, 41,1% eines Slots; das des Auswuchtknotens 642.672 Bytes, 40,9%.
 
 ## Bauen und Flashen
 
-Die Rolle wird beim Bauen gewählt (`main/Kconfig.projbuild`). Ein Board ist
-für einen Sensor verdrahtet, also ist die Rolle Teil des Images, keine
-gespeicherte Einstellung, die ein vollständiges Löschen des Flash verliert.
+Der Build wählt das Image (`main/Kconfig.projbuild`): seine Update-Art und die Rolle, in der es ohne gespeicherte Rolle startet (`main/node_role.c`, `main/node_roles.c`, im Node-Kern `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (Art 2, Standard Power) und `rcbench-node-bal` (Art 3, Standard Balance) auf dem C6-Zero bieten beide Rollen an, `rcbench-node-display` (Art 4) nur Power, der Servoknoten (Art 0, nur USB) nur Servo: Er treibt die Pins RUN und Heartbeat des Core2350B, für die nur sein Board verdrahtet ist.
+Die Rolle liegt im NVS (Namensraum "node", Schlüssel "role"); `role pwr` oder `role bal` an der Konsole oder das CONTROL-Schreiben ROLE des Panels (0x0C, [protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md)) setzt sie, und der Knoten startet 200ms später in ihr neu. Abgelehnt wird eine Rolle, die das Image nicht anbietet, und ein Wechsel, solange die laufende Rolle den Knoten belegt (ein Akku am XT60 des Power-Knotens). Ohne gespeicherte Rolle startet die Standardrolle. Ein C6-Knoten nimmt weiter das Image seiner Update-Art, welche Rolle er auch fährt; CONFIG nennt die Art (Bits 4-7).
 
 ```sh
 . ~/esp/esp-idf-v6.1/export.sh
@@ -1086,6 +1085,7 @@ des Gleichanteils:
 | `stay on`, `stay off` | hält den Knoten wach oder lässt ihn wieder schlafen; bis zu einem Neustart |
 | `sleep` | Deep Sleep in der nächsten Sekunde, am Leistungsknoten mit der 10s-Prüfung |
 | `off` | aus, in der nächsten Sekunde |
+| `role`, `role pwr`, `role bal` | die Rolle, die der Knoten fährt, und die, die sein Image anbietet; mit einem Wort behält er diese Rolle und startet in ihr neu (Bauen und Flashen) |
 
 Der Start schreibt `rcbench node <version>, role pwr, <n> timer wakes before
 this start`.

@@ -2,23 +2,27 @@
 # the role this image is built for, and the board's display when it has
 # one (main/node_board.h).
 set(SRCS node_main.c node_ble.c node_console.c node_policy.c node_set.c
-         node_store.c node_scan.c)
+         node_store.c node_scan.c node_bat.c node_role.c node_roles.c)
 # The requirements are the same for every role and board: ESP-IDF expands
 # them before it reads the sdkconfig, so a CONFIG_ test cannot choose them.
 # The image links only what its files call.
 set(REQS rcnode vibe ina228 devota gfx bt nvs_flash esp_adc esp_timer console
          esp_driver_i2c esp_driver_gpio esp_driver_spi esp_lcd esp_driver_uart
-         esp_driver_rmt link safety mstime ledstrip nodecore ncore)
-if(CONFIG_RCNODE_ROLE_BALANCE)
-    # The battery is part of the balance role's ADC stream (node_bal.c).
-    list(APPEND SRCS node_bal.c)
-elseif(CONFIG_RCNODE_ROLE_SERVO)
+         esp_driver_rmt link safety mstime ledstrip nodecore ncore bleota)
+# The roles the image carries (main/node_board.h): the servo image the servo
+# role alone; every other image the power role, and the C6-Zero's two
+# images the balance role beside it, chosen at the start (node_role.c).
+if(CONFIG_RCNODE_ROLE_SERVO)
     # The remote servo node's ES3C28P: the link to its Core2350B, the
     # policy, the poll and the safety pins (node_srv.h).
-    list(APPEND SRCS node_bat.c node_srv.c node_srv_link.c node_srv_hb.c
+    list(APPEND SRCS node_srv.c node_srv_link.c node_srv_hb.c
                      node_srv_policy.c node_srv_poll.c)
 else()
-    list(APPEND SRCS node_bat.c node_pwr.c node_pwr_sens.c)
+    list(APPEND SRCS node_pwr.c node_pwr_sens.c)
+    if(CONFIG_RCNODE_BOARD_C6_ZERO)
+        # The battery is part of the balance role's ADC stream (node_bal.c).
+        list(APPEND SRCS node_bal.c)
+    endif()
 endif()
 if(CONFIG_RCNODE_BOARD_ES3C28P AND NOT CONFIG_RCNODE_ROLE_SERVO)
     # The display node: the screens' logic (values and graph), the

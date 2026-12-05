@@ -82,10 +82,46 @@ typedef struct {
      *  @param vbus_uv Receives the bus voltage, µV.
      *  @return true when the sensor answered. */
     bool (*wake)(int32_t *vbus_uv);
+    /** @brief The role's own cell read set-up; NULL: the node core's
+     *  (node_bat.c). */
+    void (*bat_init)(void);
+    /** @brief The role's own cell reading; NULL: the node core's.
+     *  @return The cell, mV, or NODE_BAT_ERR. */
+    uint16_t (*bat_read)(void);
 } node_role_t;
 
-/** @brief The role built into this image. */
-extern const node_role_t node_role;
+/** @brief The roles this image can carry (node_role.c picks one). @{ */
+extern const node_role_t node_role_pwr;  /**< node_pwr.c */
+extern const node_role_t node_role_bal;  /**< node_bal.c, the C6-Zero's images */
+extern const node_role_t node_role_srv;  /**< node_srv.c, the servo image */
+/** @} */
+
+/** @brief The role the node runs (node_role.c): set before anything else
+ *         starts, never NULL after node_role_wake() or node_role_start(). */
+extern const node_role_t *node_role;
+
+/**
+ * @brief At a timer wake: the role the node ran before its sleep, from RTC
+ *        memory.
+ * @return true when one was kept and the image offers it
+ */
+bool node_role_wake(void);
+
+/** @brief At a full start, after NVS: the stored role when the image offers
+ *         it, else the image's default; kept in RTC memory for timer
+ *         wakes. */
+void node_role_start(void);
+
+/**
+ * @brief A change of role from CONTROL (RCNODE_OP_ROLE) or the console:
+ *        kept in NVS, then the node restarts in it after 200ms.
+ * @param role RCNODE_ROLE_*
+ * @return NCORE_ROLE_TAKE when it restarts, else why not (ncore_role.h)
+ */
+int node_role_set(uint8_t role);
+
+/** @brief Register the console's `role` command. */
+void node_role_console_register(void);
 
 /* ---------------------------------------------------------- Bluetooth */
 
@@ -193,7 +229,7 @@ uint16_t node_set_shunt(void);
 /** @brief The range choice in force.  @return RCNODE_RANGE_*. */
 uint8_t node_set_range(void);
 
-#if !CONFIG_RCNODE_ROLE_BALANCE && !CONFIG_RCNODE_ROLE_SERVO
+#if !CONFIG_RCNODE_ROLE_SERVO
 /**
  * @brief A new shunt for `pwr`: the part set up again at its next tick.
  * @param uohm The shunt, µΩ.

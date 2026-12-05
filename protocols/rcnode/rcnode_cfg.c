@@ -83,6 +83,14 @@ uint8_t rcnode_adcrange_for(uint8_t choice, uint32_t shunt_uohm)
     return rcnode_adcrange(shunt_uohm);
 }
 
+uint8_t rcnode_cfg_kind(const rcnode_config_t *c)
+{
+    if (c == NULL) {
+        return 0u;
+    }
+    return (uint8_t)((c->flags & RCNODE_CF_KIND_MASK) >> RCNODE_CF_KIND_SHIFT);
+}
+
 uint8_t rcnode_cfg_range(const rcnode_config_t *c)
 {
     if (c == NULL || (c->flags & RCNODE_CF_RANGE) == 0u) {

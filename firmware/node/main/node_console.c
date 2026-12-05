@@ -38,7 +38,7 @@ static int cmd_status(int argc, char **argv)
     rcnode_status_t s;
     node_last_status(&s);
     printf("%s, firmware %s, role %s, protocol %u\n", node_ble_name(),
-           RCBENCH_VERSION_STRING, node_role.word, (unsigned)RCNODE_PROTO);
+           RCBENCH_VERSION_STRING, node_role->word, (unsigned)RCNODE_PROTO);
     printf("flags 0x%04X, bat %umV, sensor %u, errors %u, resets %u, "
            "dropped %u, link %s, stay %s\n", (unsigned)s.flags,
            (unsigned)s.vbat, (unsigned)s.sensor, (unsigned)s.errors,
@@ -147,6 +147,7 @@ void node_console_start(void)
           .func = cmd_off },
     };
     nc_console_add(cmds, sizeof cmds / sizeof cmds[0]);
+    node_role_console_register();
 #if CONFIG_RCNODE_ROLE_SERVO
     node_srv_console_register();
 #endif

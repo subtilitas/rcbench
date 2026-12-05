@@ -125,7 +125,7 @@ static void deep_sleep(bool timer)
  */
 static void go_down(node_act_t act, uint8_t low_reads)
 {
-    const bool timer = act == NODE_SLEEP && node_role.timer_wake;
+    const bool timer = act == NODE_SLEEP && node_role->timer_wake;
     ESP_LOGI(NODE_TAG, "%s", act == NODE_OFF
              ? "off: the RESET key starts the node again"
              : timer ? "sleep: a check every 10s, the RESET key starts the node"
@@ -135,7 +135,7 @@ static void go_down(node_act_t act, uint8_t low_reads)
 #endif
     node_ble_stop();
     vTaskDelay(pdMS_TO_TICKS(STOP_MS));
-    node_role.sleep();
+    node_role->sleep();
     s_wakes = 0u;
     s_low_reads = low_reads;
     deep_sleep(timer);
@@ -163,7 +163,7 @@ static void publish_status(uint16_t bat_mv)
         s.flags |= RCNODE_ST_SUBSCRIBED;
     }
     s.dropped = node_ble_dropped();
-    node_role.status(&s);
+    node_role->status(&s);
     node_ble_status(&s);
     taskENTER_CRITICAL(&s_last_mux);
     s_last = s;
@@ -178,7 +178,7 @@ static void publish_status(uint16_t bat_mv)
 static void print_line(uint16_t bat_mv)
 {
     char role[200];
-    node_role.line(role, sizeof role);
+    node_role->line(role, sizeof role);
     rcnode_status_t s;
     node_last_status(&s);
     char link[24] = "none";
@@ -196,7 +196,7 @@ static void print_line(uint16_t bat_mv)
                  (bat_mv % 1000u) / 10u);
     }
     ESP_LOGI(NODE_TAG, "%s %s; link %s, sub %d, bat %s, errors %u, "
-             "resets %u, dropped %u", node_role.word, role, link,
+             "resets %u, dropped %u", node_role->word, role, link,
              node_ble_subscribed() ? 1 : 0, bat, (unsigned)s.errors,
              (unsigned)s.resets, (unsigned)s.dropped);
 }
@@ -226,6 +226,8 @@ static void node_loop(void)
                 go_down(NODE_SLEEP, pol.low_reads);
             } else if (c.op == RCNODE_OP_OFF) {
                 go_down(NODE_OFF, pol.low_reads);
+            } else if (c.op == RCNODE_OP_ROLE) {
+                (void)node_role_set(c.role);
             } else if (c.op == RCNODE_OP_CONFIG || c.op == RCNODE_OP_NAME
                        || c.op == RCNODE_OP_I228 || c.op == RCNODE_OP_SHUNT
                        || c.op == RCNODE_OP_RANGE) {
@@ -234,7 +236,7 @@ static void node_loop(void)
                 if (c.op == RCNODE_OP_LANG) {
                     node_set_control(&c);   /* kept for the node's SETUP */
                 }
-                node_role.control(&c);
+                node_role->control(&c);
             }
             continue;
         }
@@ -256,7 +258,7 @@ static void node_loop(void)
         const node_inputs_t in = {
             .now_ms = (uint32_t)(node_us() / 1000u),
             .link   = node_ble_linked(),
-            .pack   = node_role.busy(),
+            .pack   = node_role->busy(),
             .stay   = atomic_load(&s_stay),
             .bat_mv = bat,
             .update = devota_active(),
@@ -276,24 +278,22 @@ static void node_loop(void)
  */
 void app_main(void)
 {
-    node_bat_init();
     const uint32_t causes = esp_sleep_get_wakeup_causes();
-    if ((causes & BIT(ESP_SLEEP_WAKEUP_TIMER)) != 0u && node_role.timer_wake) {
+    if ((causes & BIT(ESP_SLEEP_WAKEUP_TIMER)) != 0u && node_role_wake()
+        && node_role->timer_wake) {
+        node_bat_init();
         ++s_wakes;
         node_policy_t p;
         node_policy_init(&p, 0u, s_low_reads);
         const uint16_t bat = node_bat_read();
         int32_t uv = 0;
-        const bool answered = node_role.wake(&uv);
+        const bool answered = node_role->wake(&uv);
         const node_act_t act = node_policy_wake(&p, answered, uv, bat);
         s_low_reads = p.low_reads;
         if (act != NODE_RUN) {
             deep_sleep(act == NODE_SLEEP);
         }
     }
-    ESP_LOGI(NODE_TAG, "rcbench node %s, role %s, %lu timer wakes before this start",
-             RCBENCH_VERSION_STRING, node_role.word, (unsigned long)s_wakes);
-    s_wakes = 0u;
 
     esp_err_t e = nvs_flash_init();
     if (e == ESP_ERR_NVS_NO_FREE_PAGES || e == ESP_ERR_NVS_NEW_VERSION_FOUND) {
@@ -303,14 +303,19 @@ void app_main(void)
     if (e != ESP_OK) {
         ESP_LOGE(NODE_TAG, "nvs: %s", esp_err_to_name(e));
     }
+    node_role_start();
+    node_bat_init();
+    ESP_LOGI(NODE_TAG, "rcbench node %s, role %s, %lu timer wakes before this start",
+             RCBENCH_VERSION_STRING, node_role->word, (unsigned long)s_wakes);
+    s_wakes = 0u;
     s_ctlq = xQueueCreate(CTL_QUEUE_LEN, sizeof(rcnode_ctl_t));
-    node_set_start(node_role.role == RCNODE_ROLE_POWER);
-    node_role.start();
+    node_set_start(node_role->role == RCNODE_ROLE_POWER);
+    node_role->start();
 #if NODE_BOARD_DISPLAY
     node_disp_start();
     node_strip_start();
 #endif
-    node_ble_start(node_role.role);
+    node_ble_start(node_role->role);
     node_console_start();
     node_loop();
 }
