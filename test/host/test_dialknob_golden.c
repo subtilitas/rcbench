@@ -6,7 +6,8 @@
  * writes.  Every packet kind in both directions, the INFO of each board,
  * the service's UUIDs (universally unique identifiers) and the advertising
  * the Dial sends are written out as main 8d5e0cf3f (2026-12-05) produced
- * them.  Each packet encodes to its bytes and decodes back to them.
+ * them; the advertising goes through dk_adv_build() and dk_rsp_build(),
+ * which the Dial's firmware sends.  Each packet encodes to its bytes and decodes back to them.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -325,11 +326,13 @@ TEST_CASE(the_uuids_keep_their_bytes)
 }
 
 /*
- * The advertising data and the scan response NimBLE builds from the Dial's
- * fields (firmware/dial/main/dial_ble.c, adv_start()): flags 0x06 (LE
- * general discoverable, no BR/EDR), the service's UUID as the complete
- * 128-bit list, and the complete name "DIAL-" with the address's two low
- * bytes in hex, high byte first.
+ * The advertising data and the scan response the Dial sends
+ * (firmware/dial/main/dial_ble.c, adv_start(), through dk_adv_build() and
+ * dk_rsp_build()): flags 0x06 (LE general discoverable, no BR/EDR), the
+ * service's UUID as the complete 128-bit list, and the complete name
+ * "DIAL-" with the address's two low bytes in hex, high byte first.  The
+ * bytes are those NimBLE built from the same fields on main 8d5e0cf3f
+ * (ble_hs_adv_set_fields(): flags first, then the 128-bit list).
  */
 TEST_CASE(the_advertising_keeps_its_bytes)
 {
@@ -342,16 +345,33 @@ TEST_CASE(the_advertising_keeps_its_bytes)
         0x0A, 0x09, 0x44, 0x49, 0x41, 0x4C, 0x2D, 0x33, 0x41, 0x31,
         0x30,
     };
-    static const uint8_t svc[16] = { DK_UUID_LE(DK_UUID_SVC) };
-    CHECK(dk_adv_has_service(adv, sizeof adv));
-    CHECK(same_bytes(adv + 5, svc, 16u));
-    CHECK(memcmp(rsp + 2, "DIAL-3A10", 9u) == 0);
-    CHECK(!dk_adv_has_service(rsp, sizeof rsp));
+    uint8_t got[32];
+    CHECK_EQ(dk_adv_build(got, sizeof got), sizeof adv);
+    CHECK(same_bytes(got, adv, sizeof adv));
+    CHECK(dk_adv_has_service(got, sizeof adv));
+    CHECK_EQ(dk_rsp_build("DIAL-3A10", got, sizeof got), sizeof rsp);
+    CHECK(same_bytes(got, rsp, sizeof rsp));
+    CHECK(!dk_adv_has_service(got, sizeof rsp));
+}
+
+TEST_CASE(the_advertising_builders_refuse_what_does_not_fit)
+{
+    uint8_t got[32];
+    CHECK_EQ(dk_adv_build(got, DK_ADV_LEN - 1u), 0u);
+    CHECK_EQ(dk_adv_build(NULL, sizeof got), 0u);
+    CHECK_EQ(dk_rsp_build("DIAL-3A10", got, 10u), 0u);
+    CHECK_EQ(dk_rsp_build("DIAL-3A10", got, 11u), 11u);
+    CHECK_EQ(dk_rsp_build("", got, sizeof got), 0u);
+    CHECK_EQ(dk_rsp_build("ABCDEFGHIJKLM", got, sizeof got), 0u);
+    CHECK_EQ(dk_rsp_build("ABCDEFGHIJKL", got, sizeof got), 14u);
+    CHECK_EQ(dk_rsp_build(NULL, got, sizeof got), 0u);
+    CHECK_EQ(dk_rsp_build("DIAL", NULL, sizeof got), 0u);
 }
 
 int main(void)
 {
     RUN(the_advertising_keeps_its_bytes);
+    RUN(the_advertising_builders_refuse_what_does_not_fit);
     RUN(an_event_keeps_its_bytes);
     RUN(a_hold_event_keeps_its_bytes);
     RUN(a_status_keeps_its_bytes);
