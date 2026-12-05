@@ -223,6 +223,7 @@ set(SRCS
     ui_focus_list.c
     ui_focus_screens.c
     bal_ctl.c
+    nb_core.c
     node_balance.c
     wireless_bal.c
     wireless_printer.c

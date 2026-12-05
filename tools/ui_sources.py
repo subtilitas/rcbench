@@ -283,6 +283,7 @@ SOURCES = [
     # entry, MOTOR & ESC's BALANCE pane, and the packets and the solver.
     "shared/ui/bal_ctl.c",
     "shared/ui/node_cfg_link.c",
+    "shared/ui/nb_core.c",
     "shared/ui/node_balance.c",
     "shared/ui/wireless_bal.c",
     "shared/ui/motor_balance.c",

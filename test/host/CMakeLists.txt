@@ -291,6 +291,21 @@ target_include_directories(test_fw_sig_enforce PRIVATE
 target_compile_options(test_fw_sig_enforce PRIVATE ${STRICT}
                        -Werror=unused-function)
 add_test(NAME fw_sig_enforce COMMAND test_fw_sig_enforce)
+# The balance node's session alone: nb_core.c compiled with nb_core.h,
+# protocols/rcnode and shared/vibe as its only include paths and no panel
+# library linked, so a dependency on a screen, a setting or a text in the
+# file fails this build.  nb_core.h is copied into a directory of its own;
+# shared/ui/include holds every panel header.
+set(NB_CORE_ALONE "${CMAKE_CURRENT_BINARY_DIR}/nb_core_alone")
+configure_file("${SHARED}/ui/include/nb_core.h" "${NB_CORE_ALONE}/nb_core.h"
+               COPYONLY)
+add_executable(test_nb_core test_nb_core.c "${SHARED}/ui/nb_core.c")
+target_include_directories(test_nb_core PRIVATE "${NB_CORE_ALONE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_nb_core PRIVATE rcbench_vibe rcbench_rcnode m)
+target_compile_options(test_nb_core PRIVATE ${STRICT}
+                       -Werror=unused-function)
+add_test(NAME nb_core COMMAND test_nb_core)
 
 # test_log_event races two writers of a run's kept event on host threads.
 find_package(Threads REQUIRED)
