@@ -96,6 +96,15 @@ jobs:
           python3 tools/image_slot.py firmware/dial/build-hooks rcbench-dial.bin
           python3 tools/image_slot.py firmware/dial/build-k518 rcbench-dial.bin
 
+      # The facts a Dial in the field depends on, read from each build
+      # (tools/image_facts.py, baseline tools/image_facts.json).
+      - name: Each image keeps its facts
+        run: >-
+          python3 tools/image_facts.py --check
+          dial=firmware/dial/build
+          dial-hooks=firmware/dial/build-hooks
+          dial-k518=firmware/dial/build-k518
+
       # The symbol table names the injection when the hooks are built in.
       - name: The hooks are in the test build only
         run: |

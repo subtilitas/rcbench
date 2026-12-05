@@ -1,0 +1,439 @@
+{
+  "dial": {
+    "chip": "esp32s3",
+    "commands": [
+      "forget",
+      "sound",
+      "status"
+    ],
+    "kind": 1,
+    "partitions": [
+      [
+        "nvs",
+        1,
+        2,
+        36864,
+        24576
+      ],
+      [
+        "otadata",
+        1,
+        0,
+        61440,
+        8192
+      ],
+      [
+        "phy_init",
+        1,
+        1,
+        69632,
+        4096
+      ],
+      [
+        "ota_0",
+        0,
+        16,
+        131072,
+        3145728
+      ],
+      [
+        "ota_1",
+        0,
+        17,
+        3276800,
+        3145728
+      ]
+    ],
+    "present": [
+      "name:DIAL-%02X%02X",
+      "nvs:dial",
+      "nvs:dial/panel",
+      "nvs:node/name",
+      "nvs:node/range",
+      "nvs:pwr",
+      "uuid:dialknob-event",
+      "uuid:dialknob-info",
+      "uuid:dialknob-screen",
+      "uuid:dialknob-status",
+      "uuid:dialknob-svc"
+    ],
+    "project": "rcbench-dial"
+  },
+  "dial-hooks": {
+    "chip": "esp32s3",
+    "commands": [
+      "batt",
+      "drop",
+      "forget",
+      "hold",
+      "ping",
+      "press",
+      "sound",
+      "status",
+      "tap",
+      "turn"
+    ],
+    "kind": 1,
+    "partitions": [
+      [
+        "nvs",
+        1,
+        2,
+        36864,
+        24576
+      ],
+      [
+        "otadata",
+        1,
+        0,
+        61440,
+        8192
+      ],
+      [
+        "phy_init",
+        1,
+        1,
+        69632,
+        4096
+      ],
+      [
+        "ota_0",
+        0,
+        16,
+        131072,
+        3145728
+      ],
+      [
+        "ota_1",
+        0,
+        17,
+        3276800,
+        3145728
+      ]
+    ],
+    "present": [
+      "name:DIAL-%02X%02X",
+      "nvs:dial",
+      "nvs:dial/panel",
+      "nvs:node/name",
+      "nvs:node/range",
+      "nvs:pwr",
+      "uuid:dialknob-event",
+      "uuid:dialknob-info",
+      "uuid:dialknob-screen",
+      "uuid:dialknob-status",
+      "uuid:dialknob-svc"
+    ],
+    "project": "rcbench-dial"
+  },
+  "dial-k518": {
+    "chip": "esp32s3",
+    "commands": [
+      "forget",
+      "sound",
+      "status"
+    ],
+    "kind": 5,
+    "partitions": [
+      [
+        "nvs",
+        1,
+        2,
+        36864,
+        24576
+      ],
+      [
+        "otadata",
+        1,
+        0,
+        61440,
+        8192
+      ],
+      [
+        "phy_init",
+        1,
+        1,
+        69632,
+        4096
+      ],
+      [
+        "ota_0",
+        0,
+        16,
+        131072,
+        3145728
+      ],
+      [
+        "ota_1",
+        0,
+        17,
+        3276800,
+        3145728
+      ]
+    ],
+    "present": [
+      "name:DIAL-%02X%02X",
+      "nvs:dial",
+      "nvs:dial/panel",
+      "nvs:node/name",
+      "nvs:node/range",
+      "nvs:pwr",
+      "uuid:dialknob-event",
+      "uuid:dialknob-info",
+      "uuid:dialknob-screen",
+      "uuid:dialknob-status",
+      "uuid:dialknob-svc"
+    ],
+    "project": "rcbench-dial"
+  },
+  "node-bal": {
+    "chip": "esp32c6",
+    "commands": [
+      "off",
+      "sleep",
+      "status",
+      "stay"
+    ],
+    "kind": 3,
+    "partitions": [
+      [
+        "nvs",
+        1,
+        2,
+        36864,
+        24576
+      ],
+      [
+        "otadata",
+        1,
+        0,
+        61440,
+        8192
+      ],
+      [
+        "phy_init",
+        1,
+        1,
+        69632,
+        4096
+      ],
+      [
+        "ota_0",
+        0,
+        16,
+        131072,
+        1572864
+      ],
+      [
+        "ota_1",
+        0,
+        17,
+        1703936,
+        1572864
+      ]
+    ],
+    "present": [
+      "name:rcbench-",
+      "nvs:node",
+      "nvs:node/i228",
+      "nvs:node/lang",
+      "nvs:node/light",
+      "nvs:node/name",
+      "nvs:node/range",
+      "nvs:node/screen",
+      "nvs:node/shunt_agr",
+      "nvs:pwr",
+      "nvs:pwr/shunt_uohm",
+      "uuid:rcnode-base"
+    ],
+    "project": "rcbench-node"
+  },
+  "node-display": {
+    "chip": "esp32s3",
+    "commands": [
+      "off",
+      "sleep",
+      "status",
+      "stay",
+      "strip"
+    ],
+    "kind": 4,
+    "partitions": [
+      [
+        "nvs",
+        1,
+        2,
+        36864,
+        24576
+      ],
+      [
+        "otadata",
+        1,
+        0,
+        61440,
+        8192
+      ],
+      [
+        "phy_init",
+        1,
+        1,
+        69632,
+        4096
+      ],
+      [
+        "ota_0",
+        0,
+        16,
+        131072,
+        1572864
+      ],
+      [
+        "ota_1",
+        0,
+        17,
+        1703936,
+        1572864
+      ]
+    ],
+    "present": [
+      "name:rcbench-",
+      "nvs:node",
+      "nvs:node/i228",
+      "nvs:node/lang",
+      "nvs:node/light",
+      "nvs:node/name",
+      "nvs:node/range",
+      "nvs:node/screen",
+      "nvs:node/shunt_agr",
+      "nvs:pwr",
+      "nvs:pwr/shunt_uohm",
+      "uuid:rcnode-base"
+    ],
+    "project": "rcbench-node"
+  },
+  "node-pwr": {
+    "chip": "esp32c6",
+    "commands": [
+      "off",
+      "sleep",
+      "status",
+      "stay"
+    ],
+    "kind": 2,
+    "partitions": [
+      [
+        "nvs",
+        1,
+        2,
+        36864,
+        24576
+      ],
+      [
+        "otadata",
+        1,
+        0,
+        61440,
+        8192
+      ],
+      [
+        "phy_init",
+        1,
+        1,
+        69632,
+        4096
+      ],
+      [
+        "ota_0",
+        0,
+        16,
+        131072,
+        1572864
+      ],
+      [
+        "ota_1",
+        0,
+        17,
+        1703936,
+        1572864
+      ]
+    ],
+    "present": [
+      "name:rcbench-",
+      "nvs:node",
+      "nvs:node/i228",
+      "nvs:node/lang",
+      "nvs:node/light",
+      "nvs:node/name",
+      "nvs:node/range",
+      "nvs:node/screen",
+      "nvs:node/shunt_agr",
+      "nvs:pwr",
+      "nvs:pwr/shunt_uohm",
+      "uuid:rcnode-base"
+    ],
+    "project": "rcbench-node"
+  },
+  "node-srv": {
+    "chip": "esp32s3",
+    "commands": [
+      "off",
+      "sleep",
+      "srv",
+      "status",
+      "stay"
+    ],
+    "kind": 0,
+    "partitions": [
+      [
+        "nvs",
+        1,
+        2,
+        36864,
+        24576
+      ],
+      [
+        "otadata",
+        1,
+        0,
+        61440,
+        8192
+      ],
+      [
+        "phy_init",
+        1,
+        1,
+        69632,
+        4096
+      ],
+      [
+        "ota_0",
+        0,
+        16,
+        131072,
+        1572864
+      ],
+      [
+        "ota_1",
+        0,
+        17,
+        1703936,
+        1572864
+      ]
+    ],
+    "present": [
+      "name:rcbench-",
+      "nvs:node",
+      "nvs:node/i228",
+      "nvs:node/lang",
+      "nvs:node/light",
+      "nvs:node/name",
+      "nvs:node/range",
+      "nvs:node/screen",
+      "nvs:node/shunt_agr",
+      "nvs:pwr",
+      "nvs:pwr/shunt_uohm",
+      "uuid:rcnode-base"
+    ],
+    "project": "rcbench-node"
+  }
+}
