@@ -580,6 +580,7 @@ TRACKED = [
     "shared/vibe/vibe_edge.c",
     "shared/vibe/vibe_frame.c",
     "shared/vibe/vibe_solve.c",
+    "shared/vibe/vibe_three.c",
     "shared/ledstrip/ledstrip.c",
     "shared/ledstrip/ledstrip_cap.c",
     "shared/dial/dial_scene.c",
