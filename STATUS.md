@@ -1646,6 +1646,31 @@ The UART link, the heartbeat on IO21 and the RUN pulse on IO14 build for
 the ES3C28P; the link host and the framing under them are the suites of
 `link_host.c` and `link_uart.c`. The panel has no client for it.
 
+### The angle node
+
+Host-tested, in no firmware image: the angle maths of the ANGLE role for
+the Waveshare ESP32-S3-Touch-LCD-1.85 and its QMI8658 IMU (inertial
+measurement unit), accelerometer only. The QMI8658's register codec and
+FIFO parse (`shared/sense/qmi8658.c`, `test_qmi8658`: the addresses of
+the datasheet's Table 22, CTRL2, CTRL5 and FIFO_CTRL field by field, the
+set-up of ±2g, 250Hz, 9.1Hz low-pass and a 16-sample stream FIFO with the
+FIFO written last, FIFO_STATUS's flags and 10-bit byte count with the
+reserved bits ignored, 6-byte samples low byte first with a part sample
+left out, the rails as clipped, 256 LSB/°C). The deflection about a
+hinge (`shared/bench/hinge.c`, `test_hinge`: turns about X and Y at
+hinge elevations 0° to 80° in 5° steps of deflection within 0.002°/cos e,
+q = cos e, refused under 0.50g (over 60°) and amber under 0.87g, a hinge 5° off its axis at
+30° deflection 0.096° low when level and 0.54° low at 30° elevation after
+a ZERO, the wrap at ±180° and the 0.01° and 0.0001g steps, the 5-sample
+frame from FIFO bytes through the calibration). The 6-position
+calibration (`shared/bench/acc_cal.c`, `test_acc_cal`: the datasheet's
+worst offsets of ±100mg and scales of ±6% solved back within 1µg, a face
+with a calibrated |g| of 1.0188g accepted and 1.0212g refused on each of
+the 6 faces, a face on the wrong side or under 0.70g refused by its
+index, an offset over 0.25g or a scale outside 0.85 to 1.15 refused by
+its axis, no calibration left in use after a refusal, a face's mean and
+its 5mg spread over 2s at 250Hz).
+
 ### Firmware update over Bluetooth LE
 
 Built and host-tested: the update protocol (`protocols/bleota`): every
@@ -2373,7 +2398,7 @@ The host suite is 771 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
 `test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`,
+`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_qmi8658`, `test_hinge`, `test_acc_cal`, `test_ledstrip`, `test_ledstrip_cap`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_narrow`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
