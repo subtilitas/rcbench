@@ -123,6 +123,7 @@ add_subdirectory("${SHARED}/vibe"     vibe)
 add_subdirectory("${SHARED}/ledstrip" ledstrip)
 add_subdirectory("${SHARED}/scanner"  scanner)
 add_subdirectory("${SHARED}/dial"     dial)
+add_subdirectory("${SHARED}/ncore"    ncore)
 add_subdirectory("${SHARED}/devupd"   devupd)
 add_subdirectory("${SHARED}/prnfiles" prnfiles)
 # The rpbb converter firmware's control core (firmware/rpbb/core), built
@@ -187,6 +188,7 @@ set(UNDER_TEST
     rcbench_ledstrip
     rcbench_scanner
     rcbench_dial
+    rcbench_ncore
     rcbench_devupd
     rcbench_prnfiles
     rcbench_rpbb_core
@@ -247,6 +249,7 @@ rcbench_suite(rcnode_golden)
 rcbench_suite(dialknob_golden)
 rcbench_suite(ft5x06)
 rcbench_suite(cst816)
+rcbench_suite(ncore_policy)
 # A video's frames of a RUDDER AUTO run, on the rig of the run's suites.
 # Not a test: tools/video's generator of auto-rudder runs it.
 add_executable(video_rauto video_rauto.c)
