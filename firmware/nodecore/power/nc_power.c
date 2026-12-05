@@ -1,0 +1,105 @@
+/**
+ * @file nc_power.c
+ * @brief The node core's cell read and power latch (nc_power.h), from the
+ *        node's node_bat.c and the M5 Dial's dial_power.c.
+ *
+ * The cell reaches its ADC pin through the board's divider: 2 on the
+ * C6-Zero (200kΩ over 200kΩ), the ES3C28P and the K518.  ADC1 at 12dB
+ * with ESP-IDF's curve-fitting calibration; 16 samples a reading.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "nc_power.h"
+
+#include "driver/gpio.h"
+#include "esp_log.h"
+#include "ncore_policy.h"
+
+#if NC_PIN_BAT >= 0
+#include "esp_adc/adc_cali.h"
+#include "esp_adc/adc_cali_scheme.h"
+#include "esp_adc/adc_oneshot.h"
+
+/** @brief The log's tag. */
+static const char *TAG = "node";
+
+static adc_oneshot_unit_handle_t s_unit;   /**< ADC1 */
+static adc_cali_handle_t         s_cali;   /**< the calibration */
+static adc_channel_t             s_chan;   /**< the pin's channel */
+
+void nc_bat_init(void)
+{
+    adc_unit_t unit;
+    if (adc_oneshot_io_to_channel(NC_PIN_BAT, &unit, &s_chan) != ESP_OK) {
+        ESP_LOGE(TAG, "bat: GPIO%d has no ADC channel", NC_PIN_BAT);
+        return;
+    }
+    const adc_oneshot_unit_init_cfg_t uc = { .unit_id = unit };
+    if (adc_oneshot_new_unit(&uc, &s_unit) != ESP_OK) {
+        s_unit = NULL;
+        return;
+    }
+    const adc_oneshot_chan_cfg_t cc = {
+        .atten    = ADC_ATTEN_DB_12,
+        .bitwidth = ADC_BITWIDTH_DEFAULT,
+    };
+    (void)adc_oneshot_config_channel(s_unit, s_chan, &cc);
+    const adc_cali_curve_fitting_config_t kc = {
+        .unit_id  = unit,
+        .chan     = s_chan,
+        .atten    = ADC_ATTEN_DB_12,
+        .bitwidth = ADC_BITWIDTH_DEFAULT,
+    };
+    if (adc_cali_create_scheme_curve_fitting(&kc, &s_cali) != ESP_OK) {
+        s_cali = NULL;
+        ESP_LOGW(TAG, "bat: no ADC calibration");
+    }
+}
+
+uint16_t nc_bat_read(void)
+{
+    if (s_unit == NULL || s_cali == NULL) {
+        return NCORE_BAT_ERR;
+    }
+    uint32_t sum = 0u;
+    for (unsigned k = 0; k < NC_BAT_SAMPLES; ++k) {
+        int raw = 0;
+        int mv = 0;
+        if (adc_oneshot_read(s_unit, s_chan, &raw) != ESP_OK
+            || adc_cali_raw_to_voltage(s_cali, raw, &mv) != ESP_OK) {
+            return NCORE_BAT_ERR;
+        }
+        sum += (uint32_t)(mv < 0 ? 0 : mv);
+    }
+    return ncore_bat_mv(sum / NC_BAT_SAMPLES, NC_BAT_DIVIDER, 1u);
+}
+#else
+void nc_bat_init(void)
+{
+}
+
+uint16_t nc_bat_read(void)
+{
+    return NCORE_BAT_ERR;
+}
+#endif
+
+void nc_power_hold(void)
+{
+#if NC_BOARD_LATCH
+    const gpio_config_t io = {
+        .pin_bit_mask = 1ULL << NC_PIN_HOLD,
+        .mode = GPIO_MODE_OUTPUT,
+    };
+    gpio_set_level(NC_PIN_HOLD, 1);
+    gpio_config(&io);
+    gpio_set_level(NC_PIN_HOLD, 1);
+#endif
+}
+
+void nc_power_release(void)
+{
+#if NC_BOARD_LATCH
+    gpio_set_level(NC_PIN_HOLD, 0);
+#endif
+}
