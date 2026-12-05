@@ -223,7 +223,7 @@ den 2s, und das Band zeigt `ALLE ZURÜCKSETZEN`.
 Der FT6336G meldet das Hochformat des Panels; die Firmware dreht es für den
 Bildschirm im Querformat. Dass die Drehung zum Board passt, ist nicht
 bestätigt: Jedes Tippen schreibt seinen Punkt auf die Konsole (`disp: tap
-at 260,60: highest and lowest reset`). `NODE_LCD_TURN` 1 in `node_board.h`
+at 260,60: highest and lowest reset`). `NC_LCD_TURN` 1 in `nc_board_es3c28p.h`
 dreht Bildschirm und Touch um 180°.
 
 ### Sprache
