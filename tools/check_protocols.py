@@ -549,6 +549,11 @@ ASSERTED = {
         ),
     },
     "rcnode": {
+        # The node's battery thresholds are the node core's (ncore_policy.h).
+        "firmware/node/main/node_policy.c": (
+            "RCNODE_BAT_OFF_MV == NCORE_BAT_OFF_MV",
+            "RCNODE_BAT_LOW_MV == NCORE_BAT_LOW_MV",
+        ),
         # The panel's central keeps INFO whole, takes a packet in one event
         # and writes a control in one write.
         "shared/ui/pnode_ctl.c": (
