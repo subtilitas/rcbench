@@ -442,7 +442,7 @@ gemessen, und die Empfindlichkeit des ADXL ist ±10% und folgt seiner
 Versorgung. Der absolute Wert in g trägt diese Fehler; die Korrekturen der
 Zwei- und der Vier-Lauf-Methode nutzen Verhältnisse und tragen sie nicht.
 Ein Shaker oder eine bekannte Unwucht am Prüfstand des Besitzers misst die
-Skala.
+Skala. Ein Auswuchtknoten mit ADXL345 und ohne Index läuft mit demselben Image: [Der ADXL345-Auswuchtknoten](Nodes-adxl345-de.md).
 
 ## Der Anzeigeknoten
 
@@ -965,7 +965,7 @@ Stack von 8.192 Bytes aus dem Heap beim Start, der Größe der OTA-Beispiele
 von ESP-IDF; seine Tiefe ist nicht gemessen. Ihr statischer RAM sind
 3.623 Bytes: der Ring des Fensters von 2.048 Bytes, ein Schreibpuffer von
 1.024 Bytes und der Zustand. Das Image des Leistungsknotens hat 646.240
-Bytes, 41,1% eines Slots; das des Auswuchtknotens 642.672 Bytes, 40,9%.
+Bytes, 41,1% eines Slots; das des Auswuchtknotens 680.224 Bytes, 43,2%, mit dem Pfad des ADXL345.
 
 ## Bauen und Flashen
 

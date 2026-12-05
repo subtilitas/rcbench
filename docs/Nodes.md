@@ -419,6 +419,13 @@ ADXL's sensitivity is ±10% and follows its supply. The absolute g value
 carries these; the two-run and four-run corrections use ratios and do not.
 A shaker or a known imbalance on the owner's rig measures the scale.
 
+### The ADXL345 node
+
+A balance node with an ADXL345 on SPI (serial peripheral interface) and no
+index runs the same image: at start it reads the ADXL345's DEVID and, on
+0xE5, takes the digital path. Its parts, wiring and figures are on
+[The ADXL345 balance node](Nodes-adxl345.md).
+
 ## The display node
 
 The display node is the power node on the LCDWIKI ES3C28P, a 2.8" ESP32-S3
@@ -901,7 +908,7 @@ stack of 8,192 bytes from the heap at start, the size of ESP-IDF's OTA
 examples; its depth is not measured. Its static RAM is 3,623 bytes:
 the window's ring of 2,048 bytes, a write buffer of 1,024 bytes and the
 state. The power node's image is 646,240 bytes, 41.1% of a slot; the
-balance node's 642,672 bytes, 40.9%.
+balance node's 680,224 bytes, 43.2%, with the ADXL345 path.
 
 ## Building and flashing
 
