@@ -233,11 +233,9 @@ bool rpbb_fault_release(rpbb_fault_t *f, uint8_t conv)
     if (c->temp_dc < RPBB_NTC_OPEN_DC) {
         return false; /* open NTC: no start */
     }
-    /* the output side of this converter: no overvoltage, and a braking
-     * stop ends only at its own resume level */
-    if (over_ovp(c) || (f->ovp_stop[conv] && !under_resume(c))) {
-        return false;
-    }
+    /* an output above the new target does not refuse the start: the soft
+     * start ramps down from the measured output (owner decision
+     * 2026-12-05, as a TPS55285) */
     if (f->latched) {
         f->latched = false;
         f->latch_event = false;

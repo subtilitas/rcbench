@@ -91,6 +91,7 @@ static void take_start(rpbb_ctl_t *c, const rpbb_cmd_t *cmd, bool en,
     if (ok) {
         c->want[k] = true;
         c->connect[k] = true;
+        c->ran[k] = false;
     }
 }
 
@@ -119,8 +120,14 @@ static void fault_inputs(const rpbb_ctl_t *c, const rpbb_cmd_t *cmd,
     in->trip_i = s->trip_i[k];
     in->trip_v = s->trip_v[k];
     in->vpre_mv = s->fast.vpre_mv[k];
-    /* off: the target it starts to */
+    /* off: the target it starts to; before the first switching tick of a
+     * start the soft start ramps from the output, so an output above the
+     * new target is not an overvoltage yet */
     in->target_mv = v->running ? to_mv(v->spo.vtarget) : cmd->vset_mv;
+    if (!v->running && c->want[k] && !c->ran[k] &&
+        s->fast.vpre_mv[k] > in->target_mv) {
+        in->target_mv = s->fast.vpre_mv[k];
+    }
     in->il_ma = s->fast.il_ma[k];
     in->temp_dc = s->fast.temp_dc[k];
 }
@@ -223,6 +230,7 @@ static void drive(rpbb_ctl_t *c, const rpbb_cmd_t *cmd, const rpbb_sample_t *s,
     v->fpwm = cmd->fpwm;
     if (o.legs_on && !v->running) {
         rpbb_conv_start(v, vpre);
+        c->ran[k] = true;
     } else if (!o.legs_on && v->running) {
         rpbb_conv_stop(v);
     }

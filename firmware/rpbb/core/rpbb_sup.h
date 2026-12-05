@@ -17,9 +17,10 @@
  * - Latch: a new core 1 latch clears MODE.OE of both models (D4).
  * - Start: each MODE.OE change from 0 to 1 is a start request.  It goes
  *   to core 1 (@c start_seq) once the gated target equals the register
- *   target and the VLIM level read back covers it, so a target and OE written together are checked against the
- *   new target.  A refused start clears MODE.OE again, so the host reads
- *   OE 0.
+ *   target and the VLIM level read back covers it, so a target and OE
+ *   written together are checked against the new target.  A start refused
+ *   by EN, an open NTC or the latch clears MODE.OE again, so the host
+ *   reads OE 0; an output above the new target refuses nothing.
  * - Stop: each host write of OE 0 counts in the model (@c oe_offs).  A
  *   count core 0 had not seen is a stop request (@c stop_seq), and an OE
  *   of 1 after it a new start request, also when both writes came
@@ -47,6 +48,13 @@
  * steps on each new core 1 report, with the CLAMPk high time from core
  * 1's tick count.  A start request waits until the VLIM level read back
  * covers the gated target again.
+ *
+ * Pull down: in a braking stop (a converter that cannot sink the charge,
+ * FPWM 0, after the target fell or a start above the new target) the
+ * same ramp takes the output down until the stop ends below 112.7% of
+ * the target.  The trip levels count as armed only while the VLIM level
+ * read back covers the gated target, so a converter does not start on a
+ * ramped-down VLIM.
  *
  * DAC read-back (rpbb_sup_dac_result()): a failed read-back of a
  * converter's two channels (a NAK, a bus timeout or a code that differs)

@@ -23,7 +23,10 @@
  *    converter runs) raises RPBB_FAULT_DAC on that converter.
  * 4. The fault policy (rpbb_fault.h) on the tick's measurements.  While
  *    a converter is off, its fault target is the gated set value, the
- *    target it starts to; a converter that does not switch counts as at
+ *    target it starts to; between an accepted start and its first tick of
+ *    switching it is the higher of that and VOUT_PRE, since the soft
+ *    start ramps from the measured output (an output above the new target
+ *    is pulled down, as on a TPS55285); a converter that does not switch counts as at
  *    its lower clamp, so an output driven above 115% from outside is a
  *    braking stop, not a latch.  A new latch stops both converters,
  *    ends both runs and connections and counts @c latch_count; core 0
@@ -172,6 +175,7 @@ typedef struct {
     rpbb_conv_t conv[2];       /**< control step per converter */
     rpbb_outsw_t sw[2];        /**< disconnect sequence per output */
     bool want[2];              /**< started and asked to run */
+    bool ran[2];               /**< switched since the start was accepted */
     bool connect[2];           /**< output connection asked */
     bool en_prev[2];           /**< EN of the last tick */
     uint32_t en_falls[2];      /**< falling EN edges */

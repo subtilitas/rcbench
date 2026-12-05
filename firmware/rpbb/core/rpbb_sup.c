@@ -48,8 +48,19 @@ static void discharge(rpbb_sup_t *s, const rpbb_report_t *r)
          * accepts it, so VLIM can rise for the start to cover */
         const bool ask = c->map.dischg && !c->map.oe && rc->en &&
                          !rc->want && !rc->running && !rc->clamped;
-        c->dis_out = rpbb_dis_step(&c->dis, ask, rc->vpre_mv, high,
-                                   rc->dis_abort, s->dis_us);
+        /* a braking stop: the converter cannot pull the output down, the
+         * clamp takes it to the set value */
+        const bool pull = rc->ovp_stop && rc->want && rc->en && !rc->clamped;
+        /* the level whose clamp holds at most the set value (offset up to
+         * 0.90V), so the output passes the 112.7% resume level */
+        int32_t floor_mv = (c->vset_mv - RPBB_DIS_CLAMP_OFS_MAX_MV) * 10000 /
+                           10049;
+        if (floor_mv < 1) {
+            floor_mv = 1;
+        }
+        c->dis_out = rpbb_dis_step(&c->dis, ask || pull, rc->vpre_mv, high,
+                                   rc->dis_abort, pull ? floor_mv : 0,
+                                   s->dis_us);
     }
 }
 
@@ -121,7 +132,7 @@ void rpbb_sup_step(rpbb_sup_t *s, tps55285_target_t *const models[2],
         tps55285_target_set_faults(t, live);
         tps55285_target_set_op(t, (tps55285_op_t)rc->op);
 
-        /* a refused start: the host reads OE 0 */
+        /* a start refused by EN, an open NTC or the latch: OE reads 0 */
         if (c->start_done != c->start_seq && rc->start_ack == c->start_seq) {
             c->start_done = c->start_seq;
             if (!rc->start_ok) {
@@ -166,7 +177,9 @@ void rpbb_sup_step(rpbb_sup_t *s, tps55285_target_t *const models[2],
         o->dis_owns_clamp = c->dis_out.owns_clamp;
         o->dis_open = c->dis_out.open;
         o->dac_fault_seq = c->dac_fault_seq;
-        o->levels_armed = dac->armed[k];
+        /* armed: read back and covering the gated target (not while a
+         * discharge holds VLIM low) */
+        o->levels_armed = covered;
         o->vtrip_mv = dac->vlim_mv[k];
 
         out->vlim_mv[k] = c->dis_out.vlim_mv;

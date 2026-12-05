@@ -1890,7 +1890,7 @@ is measured on a board yet.
 | --- | --- | --- |
 | Register model | `protocols/tps55285` | registers 00h to 07h, multi-byte access, STATUS clear on read, EN reset |
 | Register map | `core/rpbb_map.c` | VREF, INTFB, FB to the output voltage (capped at 15.0V), SR, CDC, IOUT_LIMIT, OCP_DELAY, OE, FPWM, DISCHG |
-| Supervision, core 0 | `core/rpbb_sup.c`, `src/rpbb_app.c` | EN low: block off the bus, registers reset; OE 0 to 1: start request, sent once the target is gated; each host OE 0 write: stop request, also when a later OE 1 hides it; refused start or latch: OE cleared; STATUS flags and NINTk; output voltage and CDC held back until the VLIM level read back covers the set value plus CDC at 6.35A; 3 failed DAC read-backs in a row while running latch that converter |
+| Supervision, core 0 | `core/rpbb_sup.c`, `src/rpbb_app.c` | EN low: block off the bus, registers reset; OE 0 to 1: start request, sent once the target is gated; each host OE 0 write: stop request, also when a later OE 1 hides it; start refused by EN, open NTC or latch: OE cleared, an output above the target refuses nothing; braking stop: VLIM pulls the output down; STATUS flags and NINTk; output voltage and CDC held back until the VLIM level read back covers the set value plus CDC at 6.35A; 3 failed DAC read-backs in a row while running latch that converter |
 | Control tick, core 1 | `core/rpbb_ctl.c`, `src/rpbb_core1.c` | every 9.973us: requests, fault policy, output disconnect sequence, both converters' control steps, discharge line |
 | Control step | `core/rpbb_conv.c` | setpoint generator, mode selection, current and voltage loops, modulator (the plant simulator's rig runs the same step) |
 | Limit DAC | `src/rpbb_dac.c` | MCP4728 trip levels, per-converter arming from the read-back; each PIO bus wait at most 300us |
@@ -1924,7 +1924,18 @@ Behaviour per converter:
   at most 1.99ms old; without fresh frames the trim returns to 0 and the converter
   regulates on the RP2354B reading of VOUT_PRE (1% divider). This is not a fault.
 - A host start with MODE.DISCHG still 1 ends the discharge at once.
-- Faults latch both converters (D4) and clear both OE bits; a host OE = 1 releases the
+- A start with the output above the new target is taken at once, and OE never falls
+  back to 0 on its own for it (owner decision 2026-12-05, as a TPS55285): the soft
+  start ramps down from the measured output. With FPWM 1 the boost leg returns the
+  charge to VIN within the -1.0A clamp (12V to 5V without load on the plant); with
+  FPWM 0, or more than that clamp takes, a braking stop follows and the discharge's
+  VLIM steps pull the output down through the clamp, under the same interval and
+  energy rules, until the stop ends below 112.7% of the target.
+- Faults latch both converters (D4) and clear both OE bits; a DAC read-back latch
+  stops both too (owner decision 2026-12-05). Three failed read-backs in a row take
+  about 11ms at 100kHz (3.6ms per write and read-back; accepted by the owner), and
+  they block the core 0 main loop for that long while the I2C interrupts and the 1ms
+  heartbeat watch run on; a host OE = 1 releases the
   latch once no cause is present. A braking overvoltage and a clamp event (CLAMPk) stop
   only their own output and resume. An NTC reading below -30.0C counts as open: that
   converter does not start, and a running one latches. The DAC levels stay as they are
@@ -1940,16 +1951,13 @@ Current limitations:
 - The control tick's run time for both converters on core 1 is not measured; the plan
   budgets 900 cycles (6us).
 - FB_OVP, HICCUP, SPREADSPECTRUM, FSW and DISCHG_2 are stored and read back, not acted
-  on: the 115% OVP stays on, a short circuit latches, the frequency stays 401.07kHz, a
-  falling target is not discharged.
+  on: the 115% OVP stays on, a short circuit latches, the frequency stays 401.07kHz,
+  DISCHG_2 changes nothing.
 - A clamp pulse under the CLAMPk filter (10us at 8.8A: 88uC, under 0.88mF at a 0.1V
   step) is not seen; the steps then come every 1ms, at most 0.88mF x 15V x 100V/s =
   1.32W. The clamp's response to a VLIM step is not measured on a board.
-- A start whose output is above 115% of the new target is refused (OE reads 0 again)
-  until the output falls below it.
-- At 100kHz a DAC write and read-back take about 3.6ms, so three failed read-backs in a
-  row take about 11ms, not 3ms. They block the core 0 main loop for that long; the
-  I2C interrupts and the 1ms heartbeat watch run on.
+- With FPWM 0 and no load, a pulled-down output ends below 112.7% of the target (5.58V
+  for 5.0V on the plant), as a TPS55285 in PFM; a load takes the rest.
 - No calibration storage: the CC6905 zero is the 1.650V default.
 - `pwm A B` is refused while a converter runs; a converter asked to run gets its legs
   only after both compare ring halves hold control words (2 ticks).

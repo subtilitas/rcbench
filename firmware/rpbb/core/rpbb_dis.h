@@ -27,7 +27,11 @@
  * level), so its wait counts twice.
  *
  * Every discharge (MODE.DISCHG = 1, MODE.OE = 0, converter stopped) runs
- * as a ramp:
+ * as a ramp.  The same ramp pulls an output down that a running converter
+ * cannot (a braking overvoltage stop, e.g. FPWM 0 after the target fell):
+ * then the level stops at (set value - 0.90V) / 1.0049, where the clamp
+ * holds the output at or below the set value, and DISCHk stays low; the
+ * stop ends below 112.7% of the target and with it the ramp.
  *
  * | State  | VLIM | DISCHk | DCON | Leaves to |
  * |--------|------|--------|------|-----------|
@@ -86,6 +90,8 @@ extern "C" {
  *         with the gate threshold): above (VOUT - 0.59V) / 1.0049 the
  *         clamp cannot conduct. */
 #define RPBB_DIS_CLAMP_OFS_MV 590
+/** @brief Highest clamp offset above 1.0049 x the level, mV. */
+#define RPBB_DIS_CLAMP_OFS_MAX_MV 900
 /** @brief Clamp energy of one continuous conduction, upper bound, uJ:
  *         8.8A at 20.5V (176W) for about 0.3ms (schematic "Energy and
  *         thermal limits", AOD4184A Fig. 11 read from the curve). */
@@ -147,11 +153,14 @@ void rpbb_dis_init(rpbb_dis_t *d);
  * @param vpre_mv VOUT_PRE, mV
  * @param high_us CLAMPk high time since the last step, us
  * @param abort   core 1 found a clamp run past the single-pulse limit
+ * @param floor_mv 0 for a discharge (DIRECT below 1.0V); above 0 a pull
+ *                down: the level stops at it and DISCHk stays low
  * @param now_us  time, us (wraps at 2^32)
  * @return the VLIM level, the DISCHk permission and the open request
  */
 rpbb_dis_out_t rpbb_dis_step(rpbb_dis_t *d, bool ask, int32_t vpre_mv,
-                             uint32_t high_us, bool abort, uint32_t now_us);
+                             uint32_t high_us, bool abort, int32_t floor_mv,
+                             uint32_t now_us);
 
 #ifdef __cplusplus
 }

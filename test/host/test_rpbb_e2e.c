@@ -20,7 +20,12 @@
  * registers while converter 2 runs on; a stage overtemperature latching
  * both converters, STATUS.TSD and INT of converter 2, a refused release
  * while hot and the restart of both after; three failed DAC read-backs
- * latching, one glitch retried.
+ * latching, one glitch retried.  A second run without load: a start with
+ * the output at 12V and a new target of 5V is taken at once; FPWM 1
+ * pulls the output down through the converter, FPWM 0 through a braking
+ * stop and the clamp (modelled at 1.0049 x VLIM + 0.75V, up to 8.8A,
+ * CLAMPk above 0.08A) to below 112.7% of the target, where it runs
+ * again; OE stays 1, no fault, no abort.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -71,6 +76,9 @@ typedef struct {
     double t_us;
     uint32_t ticks;
     uint32_t uncovered; /* ticks with a target above the VLIM read back */
+    int32_t vlim_mv[2];  /* VLIM level the DAC holds, mV of VOUT_PRE */
+    double clamp_j[2];   /* energy the clamp took, J */
+    double clamp_max_a[2]; /* highest clamp current of a tick, A */
 } board_t;
 
 /** @brief NTC code of a temperature: the first code at or below it. */
@@ -84,14 +92,14 @@ static uint16_t ntc_code(int32_t dc)
     return 4095u;
 }
 
-static void board_init(board_t *b)
+static void board_init(board_t *b, float r_load)
 {
     memset(b, 0, sizeof *b);
     for (unsigned k = 0; k < 2u; ++k) {
         tps55285_target_init(&b->m[k], false, TPS55285_START_POWER_ON);
         b->mp[k] = &b->m[k];
         tps55285_i2c_init(&b->a[k], &b->m[k]);
-        rpbb_plant_init(&b->p[k], 12.0f, 10.0f);
+        rpbb_plant_init(&b->p[k], 12.0f, r_load);
         rpbb_vlim_track_init(&b->vt[k]);
         b->ntc[k] = ntc_code(250);
         b->en[k] = true;
@@ -115,6 +123,7 @@ static void dac_poll(board_t *b)
             v = rpbb_vlim_track(&b->vt[k], b->sout.final_mv[k],
                                 b->sout.now_mv[k], b->s.fast.vpre_mv[k]);
         }
+        b->vlim_mv[k] = v;
         if (b->dac_fail[k]) {
             b->dac.armed[k] = false;
             failed = (uint8_t)(failed | (1u << k));
@@ -124,6 +133,39 @@ static void dac_poll(board_t *b)
         }
     }
     rpbb_sup_dac_result(&b->sup, &b->r, failed, &b->cmd);
+}
+
+/**
+ * @brief The output over-voltage clamp of output @p k for one tick: it
+ *        holds VOUT at 1.0049 x the VLIM level + 0.75V with up to 8.8A,
+ *        taken from the whole output capacitance (376uF, lumped);
+ *        CLAMPk is high above 0.08A.
+ * @param b board
+ * @param k 0 or 1
+ * @param dt_s tick, s
+ */
+static void clamp_tick(board_t *b, unsigned k, double dt_s)
+{
+    const double c_f = 376e-6;
+    rpbb_plant_t *p = &b->p[k];
+    const double hold = (double)b->vlim_mv[k] / 1000.0 * 1.0049 + 0.75;
+    double q = 0.0;
+    if (b->vlim_mv[k] > 0 && p->vout > hold) {
+        q = c_f * (p->vout - hold);
+    }
+    if (q > 8.8 * dt_s) {
+        q = 8.8 * dt_s;
+    }
+    const double dv = q / c_f;
+    b->clamp_j[k] += q * p->vout;
+    if (q / dt_s > b->clamp_max_a[k]) {
+        b->clamp_max_a[k] = q / dt_s;
+    }
+    p->vout -= dv;
+    p->vdamp -= dv;
+    p->vpre -= dv;
+    p->vbulk -= dv;
+    b->s.clamp[k] = q / dt_s > 0.08;
 }
 
 /** @brief One control tick of the board. */
@@ -159,6 +201,7 @@ static void board_tick(board_t *b)
                 rpbb_plant_idle(&b->p[k]);
             }
         }
+        clamp_tick(b, k, TICK_S);
         memcpy(b->pending[k], b->out.words[k], sizeof b->pending[k]);
         b->pending_legs[k] = b->out.legs[k];
         if (b->dac.armed[k] &&
@@ -246,7 +289,7 @@ static void check_v(const char *what, double v, double want, double tol)
 TEST_CASE(two_converters_through_start_change_stop_en_and_faults)
 {
     static board_t b; /* two plants and the models: keep off the stack */
-    board_init(&b);
+    board_init(&b, 10.0f);
     run_ms(&b, 2.0);
     CHECK(b.sout.listen[0] && b.sout.listen[1]);
     CHECK_EQ(i2c_read(&b, 0, TPS55285_REG_REF_MSB), TPS55285_RESET_REF_MSB);
@@ -361,8 +404,60 @@ TEST_CASE(two_converters_through_start_change_stop_en_and_faults)
     CHECK_EQ(b.uncovered, 0u);
 }
 
+TEST_CASE(start_with_the_output_above_the_new_target_pulls_it_down)
+{
+    static board_t b;
+    board_init(&b, 0.0f); /* no load: only the converter or the clamp */
+    run_ms(&b, 2.0);
+    /* both outputs to 12V, then stopped with the outputs connected */
+    set_vout(&b, 0, 12000);
+    set_vout(&b, 1, 12000);
+    i2c_write1(&b, 0, TPS55285_REG_MODE,
+               TPS55285_RESET_MODE | TPS55285_MODE_OE | TPS55285_MODE_FPWM);
+    set_oe(&b, 1, true);
+    run_ms(&b, 40.0);
+    check_v("converter 1 at 12V", vout(&b, 0), 12.0, 0.12);
+    check_v("converter 2 at 12V", vout(&b, 1), 12.0, 0.25);
+    i2c_write1(&b, 0, TPS55285_REG_MODE,
+               TPS55285_RESET_MODE | TPS55285_MODE_FPWM);
+    set_oe(&b, 1, false);
+    run_ms(&b, 5.0);
+    CHECK(vout(&b, 0) > 11.5 && vout(&b, 1) > 11.5);
+    /* target 5V and OE together: the start is taken at once */
+    set_vout(&b, 0, 5000);
+    set_vout(&b, 1, 5000);
+    i2c_write1(&b, 0, TPS55285_REG_MODE,
+               TPS55285_RESET_MODE | TPS55285_MODE_OE | TPS55285_MODE_FPWM);
+    set_oe(&b, 1, true);
+    /* converter 1, FPWM 1: the boost leg returns the charge to VIN */
+    run_ms(&b, 30.0);
+    check_v("converter 1 pulled down to 5V", vout(&b, 0), 5.0, 0.05);
+    CHECK_EQ(i2c_read(&b, 0, TPS55285_REG_MODE) & TPS55285_MODE_OE,
+             TPS55285_MODE_OE);
+    CHECK(b.clamp_j[0] < 1e-3);
+    /* converter 2, FPWM 0: no reverse current, VIN takes nothing back;
+     * a braking stop and the clamp's pull down take the output to 5V */
+    run_ms(&b, 270.0);
+    printf("      FPWM 0 pull down: VOUT %.3fV, clamp %.1fmJ, peak %.2fA\n",
+           vout(&b, 1), b.clamp_j[1] * 1e3, b.clamp_max_a[1]);
+    /* below the 112.7% resume level the converter runs again; with
+     * FPWM 0 and no load nothing takes the last part, as on a TPS55285
+     * in PFM */
+    CHECK(vout(&b, 1) < 5.0 * 1.127);
+    CHECK(vout(&b, 1) > 4.95);
+    CHECK_EQ(i2c_read(&b, 1, TPS55285_REG_MODE) & TPS55285_MODE_OE,
+             TPS55285_MODE_OE);
+    CHECK(b.r.c[1].running);
+    CHECK(!b.r.latched);
+    CHECK(!b.r.c[1].dis_abort);
+    CHECK(b.clamp_max_a[1] <= 8.8);
+    /* the energy of 376uF from 12V to about 5.6V */
+    CHECK(b.clamp_j[1] < 0.5 * 376e-6 * (12.0 * 12.0 - 5.0 * 5.0) * 1.2);
+}
+
 int main(void)
 {
     RUN(two_converters_through_start_change_stop_en_and_faults);
+    RUN(start_with_the_output_above_the_new_target_pulls_it_down);
     return test_summary("rpbb_e2e");
 }

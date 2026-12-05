@@ -6,8 +6,8 @@
  * Under test: a start waits for EN, the start request, the read-back
  * trip levels and the 18ms disconnect wait; EN low ends the run and the
  * connection in one tick and is counted; host OE = 0 keeps the output
- * connected and a restart needs no new wait; a refused start (open NTC,
- * an output above 115% of the start target) is answered; a latch stops
+ * connected and a restart needs no new wait; a start with an open NTC is
+ * refused, one with the output above the new target is taken; a latch stops
  * both converters and counts; a DAC fault request latches only while the
  * converter runs; a clamp event stops only its own output; the discharge
  * line follows MODE.DISCHG only while stopped and holds the legs off for
@@ -169,7 +169,7 @@ TEST_CASE(host_stop_keeps_the_output_connected)
     CHECK(g.out.legs[0]);
 }
 
-TEST_CASE(refused_starts_open_ntc_and_output_above_the_start_target)
+TEST_CASE(open_ntc_refuses_a_start_an_output_above_the_target_does_not)
 {
     rig_t g;
     rig_init(&g);
@@ -183,17 +183,20 @@ TEST_CASE(refused_starts_open_ntc_and_output_above_the_start_target)
     CHECK(!g.r.c[0].want);
     CHECK(!g.r.latched);
 
-    /* output 2 at 6.0V, start target 5.0V: 6.0V > 5.75V refuses */
-    g.s.fast.vpre_mv[1] = 6000;
+    /* output 2 at 12.0V, start target 5.0V: the start is taken, no
+     * braking stop before the converter switches, and the soft start
+     * ramps from 12V */
+    g.s.fast.vpre_mv[1] = 12000;
     ticks(&g, 1);
-    start(&g, 1);
-    ticks(&g, 1);
-    CHECK(!g.r.c[1].start_ok);
-    /* the start target, not the running target, is checked: 5.3V */
-    g.cmd.c[1].vset_mv = 5300; /* 115% = 6.095V */
     start(&g, 1);
     ticks(&g, 1);
     CHECK(g.r.c[1].start_ok);
+    CHECK(g.r.c[1].want);
+    ticks(&g, dcon_ticks());
+    CHECK(g.r.c[1].running);
+    CHECK(!g.r.c[1].ovp_stop);
+    CHECK(!g.r.latched);
+    CHECK(g.r.c[1].vtarget_mv > 11500);
 }
 
 TEST_CASE(open_ntc_on_a_running_converter_latches_both)
@@ -543,7 +546,7 @@ int main(void)
     RUN(start_waits_for_request_levels_and_the_disconnect);
     RUN(en_low_ends_run_and_connection_in_one_tick);
     RUN(host_stop_keeps_the_output_connected);
-    RUN(refused_starts_open_ntc_and_output_above_the_start_target);
+    RUN(open_ntc_refuses_a_start_an_output_above_the_target_does_not);
     RUN(open_ntc_on_a_running_converter_latches_both);
     RUN(dac_fault_request_latches_only_while_running);
     RUN(trip_edges_latch_only_when_armed_and_running);

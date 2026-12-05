@@ -116,7 +116,8 @@ static void size_step(rpbb_dis_t *d, int32_t vpre_mv)
 }
 
 rpbb_dis_out_t rpbb_dis_step(rpbb_dis_t *d, bool ask, int32_t vpre_mv,
-                             uint32_t high_us, bool abort, uint32_t now_us)
+                             uint32_t high_us, bool abort, int32_t floor_mv,
+                             uint32_t now_us)
 {
     rpbb_dis_out_t out = {-1, false, false, false};
     if (!ask) {
@@ -133,7 +134,8 @@ rpbb_dis_out_t rpbb_dis_step(rpbb_dis_t *d, bool ask, int32_t vpre_mv,
         d->step_mv = RPBB_DIS_STEP_MIN_MV;
         d->near = false;
         d->energy_uj = 0;
-        d->st = vpre_mv <= RPBB_DIS_END_MV ? RPBB_DIS_DIRECT : RPBB_DIS_RAMP;
+        d->st = (floor_mv <= 0 && vpre_mv <= RPBB_DIS_END_MV) ? RPBB_DIS_DIRECT
+                                                             : RPBB_DIS_RAMP;
     }
     const uint32_t dt = now_us - d->last_us;
     d->last_us = now_us;
@@ -150,8 +152,9 @@ rpbb_dis_out_t rpbb_dis_step(rpbb_dis_t *d, bool ask, int32_t vpre_mv,
         if (high_us == 0u && step_due(d, vpre_mv, now_us)) {
             size_step(d, vpre_mv);
             d->level_uv -= (int64_t)d->step_mv * 1000;
-            if (d->level_uv < 0) {
-                d->level_uv = 0;
+            const int64_t floor_uv = floor_mv > 0 ? (int64_t)floor_mv * 1000 : 0;
+            if (d->level_uv < floor_uv) {
+                d->level_uv = floor_uv;
             }
             d->step_us = now_us;
             if (d->th_us > d->th_max_us) {
@@ -159,7 +162,7 @@ rpbb_dis_out_t rpbb_dis_step(rpbb_dis_t *d, bool ask, int32_t vpre_mv,
             }
             d->th_us = 0;
         }
-        if (vpre_mv <= RPBB_DIS_END_MV) {
+        if (floor_mv <= 0 && vpre_mv <= RPBB_DIS_END_MV) {
             d->st = RPBB_DIS_DIRECT;
         }
     }

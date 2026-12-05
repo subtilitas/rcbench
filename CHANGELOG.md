@@ -123,7 +123,9 @@ history is in git.
   high, then DISCHk below 1.0V; a clamp run past 52.8mJ, 45J in one
   discharge or 10s of CLAMPk high opens DCON; CLAMPk high for 10s in a
   discharge opens DCON; an NTC below -30.0C counts as open and
-  refuses the start or latches a running converter; three failed DAC
+  refuses the start or latches a running converter; a start with the
+  output above the new target is taken at once and pulls it down (FPWM 1
+  through the converter, otherwise by a braking stop and the clamp); three failed DAC
   read-backs in a row while running latch, one is retried. Each PIO bus
   wait of the MCP4728 driver ends after 300us. ADS131M08 frames older than
   1.99ms end the voltage trim. The console runs at most one command per
