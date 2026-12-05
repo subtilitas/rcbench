@@ -8,6 +8,14 @@ history is in git.
 
 ### Added
 
+- `hardware/mechanical/models/casing/lcd185_case.step`, `.stl` and
+  `lcd185_clip.step`, `.stl` with their renders: a one-piece PETG case
+  for the ESP32-S3-Touch-LCD-1.85 with the 1000mAh cell 102540 behind
+  the board (59.6mm across, 21.3mm high), button flexures, and a
+  separate clip for control surfaces 2 to 6mm thick, held by one M3
+  countersunk screw and located by 2 pyramids 4 x 4 x 1.6mm; and
+  `lcd185_light_pipe.step`, `.stl`, the light pipe for the LEDs CHG and
+  PWR. The flexures carry the letters P, B, R.
 - Angle maths of the ANGLE node, host suites only (accelerometer only):
   `shared/sense/qmi8658.c`, the QMI8658 IMU's register codec, its ±2g
   250Hz 9.1Hz-low-pass stream-FIFO set-up and the 6-byte FIFO sample
