@@ -76,16 +76,17 @@ pad is a hole through the module board. The model uses the
 footprint's coordinate system: origin at pad 1, z = 0 on the carrier's top side, so the
 footprint places it with no offset, scale or rotation.
 
-Nine modules have a detailed model: the INA219 board with
+Ten modules have a detailed model: the INA219 board with
 the print CJMCU, the charger board, the boost board, the ESP32-C6-Zero,
-the Core2350B, the RP2350-CAN, the INA3221 board, the mini buck (Mini560)
-and the PD trigger. Their models are those of the same name in
+the Core2350B, the RP2350-CAN, the INA3221 board, the mini buck (Mini560),
+the PD trigger and the PD Power Mini. Their models are those of the same name in
 [hardware/mechanical](../mechanical/README.md), which draw each board
 part by part with its print, in the board's own
 colour, with round holes and arcs as cylinders. The INA219 board stands
 on a 6-pin header, the INA3221 board on an 8-pin header, the RP2350-CAN on
 two headers of 20 pins, the mini buck on four headers of 2 pins, the
-Core2350B on four 2 x 8 headers; the other four lie flat.
+Core2350B on four 2 x 8 headers, the PD Power Mini in its case with the
+output plug fitted; the other four lie flat.
 
 The 4 ES3C28P socket headers share one model: a floor 0.6mm thick with the pin holes, four walls
 0.6mm thick to 6.0mm, and 0.5mm square pins from 3.4mm under the
@@ -95,15 +96,17 @@ carrier's top side to 4.6mm over it.
 | --- | --- | --- |
 | header | RP2350-CAN, INA3221, INA219, ADS1115, ADXL345, mini buck, Core2350B | on 2.54mm male headers: 2.5mm plastic on the carrier, pins 6.0mm below the plastic and 3.0mm above it, module underside 2.5mm above the carrier |
 | angled | AS5600 | right-angle 2.54mm headers under the board: 2.54mm plastic on the carrier, pins out horizontally 1.27mm above the carrier, 9.5mm from the hole, over the nearest board edge |
-| flat | MATEK INA228, XT90 INA228, PD Power Mini, PD trigger, T-plug | wired; the module's underside rests on the carrier |
+| flat | MATEK INA228, XT90 INA228, PD trigger, T-plug | wired; the module's underside rests on the carrier |
+| case | PD Power Mini | the case under the board rests on the carrier: the board's underside 3.21mm above it, the plug 1.13mm above it |
 | flat | the 4 ES3C28P socket headers | the header's floor rests on the carrier, its pins through it |
 
 Sources of the heights:
 
 | Source | Modules |
 | --- | --- |
-| maker 3D model | PD Power Mini (WeAct `WeAct-PDPowerMiniV1-Buck_3D.step`: every part), MATEK INA228 (`I2C-INA-BM.step`: JST-GH 4.35mm, shunt 1.85mm) |
+| maker 3D model | PD Power Mini (WeAct `WeAct-PDPowerMiniV1-Buck_3D.step`: every part but the 2 electrolytic capacitors and the inductor 100), MATEK INA228 (`I2C-INA-BM.step`: JST-GH 4.35mm, shunt 1.85mm) |
 | part datasheet or catalogue | XT90 plugs 10.2mm (AMASS XT90PW-M), INA219 terminal 8.8mm (KF350-3.5-2P), ADS1115 1.1mm (TI VSSOP-10), ADXL345 1.0mm (ADI LGA-14), JST PH header 6.0mm and pins 3.4mm under the carrier (JST `ePH.pdf`) |
+| owner photos on millimetre paper | PD Power Mini: electrolytic capacitors 7.2mm, inductor 100 4.7mm, output plug 7.39mm over the board and 2.08mm under it, standoffs 2.05mm, case 3.15mm |
 | part class figure, not measured | everything else, for example USB-C receptacle 3.2mm, QFN 0.9mm, SOIC-8 1.75mm, 0805 0.6mm |
 
 No source gives a board thickness; boards are drawn 1.6mm (the WeAct
@@ -111,9 +114,10 @@ model measures 1.69mm over copper). The exact part fitted to a board is not alwa
 identified: the XT90 variant and the INA219 terminal are the closest
 catalogue parts. No source was found for the T-plug. The boards of the box
 models are drawn green (owner, 2026-10-28), whatever the colour of the real
-board. The nine `detail` models keep the real board's colour (owner,
+board. The ten `detail` models keep the real board's colour (owner,
 2026-11-21): the RP2350-CAN and the mini buck are blue, the INA3221 board
-black, the PD trigger purple, as three owner photos show it. Parts omitted
+black, the PD trigger purple, as three owner photos show it, the PD
+Power Mini black (owner photos, 2026-12-05). Parts omitted
 from a footprint are also absent from its model: bottom-side parts (the detail models
 draw them), the RP2350-CAN
 castellations, the XT90 board's milled slots and the AS5600 magnet.
