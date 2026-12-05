@@ -138,7 +138,7 @@ TEST_CASE(only_fresh_channels_update)
     CHECK_EQ(out.temp_dc[0], 250);
     CHECK_EQ(out.vpre_mv[0], before.vpre_mv[0]);
     CHECK_EQ(out.il_ma[0], before.il_ma[0]);
-    codes.fresh = 0x7F;
+    codes.fresh = (uint8_t)((1u << RPBB_AIN_COUNT) - 1u); /* all eight */
     rpbb_scale_fast(&cfg, &codes, &out);
     CHECK_EQ(out.vpre_mv[0], 9833);
     CHECK_EQ(out.vpre_mv[1], 9833);

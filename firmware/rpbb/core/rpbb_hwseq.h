@@ -16,6 +16,9 @@
  * |---------|-----|-----|-------|-----|-----|-----|-------|------|
  * | 0 to 7  | IL1 | IL2 | VOUT1 | VIN | IL1 | IL2 | VOUT2 | NTC1 |
  * | 8 to 15 | IL1 | IL2 | VOUT1 | VIN | IL1 | IL2 | VOUT2 | NTC2 |
+ * | AINSEL  | 3   | 4   | 1     | 0   | 3   | 4   | 5     | 6, 7 |
+ *
+ * ADC2 (GPIO42) carries the digital input TRIP_V2 and is in no entry.
  *
  * IL1 and IL2 every 4 wraps (100.3kHz, once per control tick), VOUT1,
  * VOUT2 and VIN every 8 (50.1kHz), NTC1 and NTC2 every 16 (25.1kHz).
@@ -61,12 +64,13 @@ extern "C" {
 typedef enum {
     RPBB_AIN_VIN = 0,   /**< VIN_SENSE, GPIO40 */
     RPBB_AIN_VOUT1 = 1, /**< VOUT1_SENSE (VOUT1_PRE), GPIO41 */
-    RPBB_AIN_VOUT2 = 2, /**< VOUT2_SENSE (VOUT2_PRE), GPIO42 */
+    /* ADC2 (GPIO42) is the digital input TRIP_V2, never converted */
     RPBB_AIN_ISNS1 = 3, /**< ISNS1, inductor current 1, GPIO43 */
     RPBB_AIN_ISNS2 = 4, /**< ISNS2, GPIO44 */
-    RPBB_AIN_NTC1 = 5,  /**< NTC1, GPIO45 */
-    RPBB_AIN_NTC2 = 6,  /**< NTC2, GPIO46 */
-    RPBB_AIN_COUNT = 7, /**< channels used */
+    RPBB_AIN_VOUT2 = 5, /**< VOUT2_SENSE (VOUT2_PRE), GPIO45 */
+    RPBB_AIN_NTC1 = 6,  /**< NTC1, GPIO46 */
+    RPBB_AIN_NTC2 = 7,  /**< NTC2, GPIO47 */
+    RPBB_AIN_COUNT = 8, /**< AINSEL values 0 to 7, ADC2 unused */
 } rpbb_ain_t;
 
 /** @brief Bit 15 of a FIFO entry: the conversion had an error. */

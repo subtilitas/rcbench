@@ -36,6 +36,16 @@ TEST_CASE(slot_table_rates)
     CHECK_EQ(n[RPBB_AIN_VIN], 2);
     CHECK_EQ(n[RPBB_AIN_NTC1], 1);  /* every 16 wraps */
     CHECK_EQ(n[RPBB_AIN_NTC2], 1);
+    /* the AINSEL values of the board (rpbb_pins.h); ADC2 is GPIO42, the
+     * digital input TRIP_V2, and never converted */
+    CHECK_EQ(RPBB_AIN_VIN, 0);
+    CHECK_EQ(RPBB_AIN_VOUT1, 1);
+    CHECK_EQ(RPBB_AIN_ISNS1, 3);
+    CHECK_EQ(RPBB_AIN_ISNS2, 4);
+    CHECK_EQ(RPBB_AIN_VOUT2, 5);
+    CHECK_EQ(RPBB_AIN_NTC1, 6);
+    CHECK_EQ(RPBB_AIN_NTC2, 7);
+    CHECK_EQ(n[2], 0);
     /* each tick's 4 entries hold IL1 and IL2 */
     for (unsigned t = 0; t < RPBB_ADC_RING / 4u; ++t) {
         unsigned il1 = 0, il2 = 0;

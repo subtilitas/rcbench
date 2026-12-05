@@ -4,8 +4,9 @@
  *
  * An RP2354B: the RP2350B die with a 2MB Winbond W25Q16JV flash stacked in
  * the QFN-80 package.  12.000MHz crystal as in the Raspberry Pi RP2350
- * Minimal design, console on UART0 GPIO32/33 (J6 pins 4 and 5), status LED
- * on GPIO26.  No default I2C or SPI: both I2C blocks serve the host bus as
+ * Minimal design, console on UART0 (J6: TX GPIO32 pin 4, RX GPIO3 pin 5
+ * through the UART aux function, which the SDK's UART_FUNCSEL_NUM picks
+ * for a GPIO with bit 1 set), status LED on GPIO26.  No default I2C or SPI: both I2C blocks serve the host bus as
  * targets, SPI1 serves the ADS131M08.
  *
  * The SDK also includes this header from assembler, so it holds only
@@ -37,8 +38,8 @@ pico_board_cmake_set(PICO_PLATFORM, rp2350)
 #define PICO_DEFAULT_UART_TX_PIN 32
 #endif
 #ifndef PICO_DEFAULT_UART_RX_PIN
-/** @brief Console RX, J6 pin 5. */
-#define PICO_DEFAULT_UART_RX_PIN 33
+/** @brief Console RX, J6 pin 5 (UART0 RX on F11, UART aux). */
+#define PICO_DEFAULT_UART_RX_PIN 3
 #endif
 #ifndef PICO_DEFAULT_UART_BAUD_RATE
 /** @brief Console baud rate. */
