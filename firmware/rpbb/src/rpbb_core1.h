@@ -1,32 +1,33 @@
 /**
  * @file rpbb_core1.h
- * @brief Core 1 of the rpbb firmware: the control tick and the trip
- *        interrupt.
+ * @brief Core 1 of the rpbb firmware: the control tick of both
+ *        converters and the trip interrupt.
  *
  * Core 1 owns two interrupts and nothing else:
  *
  * - Trip interrupt (IO_IRQ_BANK0, priority 0, the highest): a rising edge
  *   on TRIP_I1, TRIP_V1, TRIP_I2 or TRIP_V2 sets all four OE lines high
- *   when that converter's trips count (levels written, converter
- *   enabled) and marks the edge for the next tick.
+ *   when that converter's trips count (levels read back, converter
+ *   started) and marks the edge for the next tick.
  * - Control tick (PWM_IRQ_WRAP_0 of slice 2, priority 40h), every
  *   9.973us, one wrap after every 4th PWM wrap.  In order: take 4 ADC
- *   entries and scale them; read the trip and clamp lines; step the
- *   ADS131M08 read; run the fault policy (rpbb_fault.h), raise the
- *   marked trips and, on a new latch, stop both modulators and set all
- *   four OE lines high; step each converter's disconnect sequence
- *   (rpbb_outsw.h; CLAMPk high disconnects that output and holds its
- *   legs off until VOUT_PRE is below its trip level), write its OE lines
- *   first and its DCON line second;
- *   fill the compare ring half of each converter; count the heartbeat.
+ *   entries and scale them; read the trip, clamp and EN lines; step the
+ *   ADS131M08 read; take core 0's newest command; run rpbb_ctl_step()
+ *   (requests, fault policy, disconnect sequence, both converters'
+ *   control steps, discharge); on a new latch set all four OE lines high
+ *   at once; then per converter fill its compare ring half and write
+ *   DISCH low, OE, DCON and DISCH high in that order; count the
+ *   heartbeat.
  *
- * No converter runs in this image: run is never asked, so OE stays high.
- * The console can ask an output to connect (DCON high with the legs off)
- * and can put a fixed compare word on both slices while the legs stay off
- * (bring-up steps 1 and 4).
- *
- * Core 0 reads core 1's state through a sequence-locked copy that core 1
- * refreshes every 64 ticks (0.64ms).
+ * Core 0 hands its commands (rpbb_cmds_t) to core 1 through a
+ * sequence-locked mailbox; core 1 takes a new one at the next tick and
+ * keeps the last one while core 0 is writing.  Core 0 reads core 1's
+ * state through a sequence-locked copy that core 1 refreshes every 64
+ * ticks (0.64ms).  The console can put a fixed compare word on a slice
+ * whose converter is not asked to run, while its legs stay off (bring-up
+ * step 4).  Once the converter is asked to run, its slice gets 0 or
+ * control words, and its legs stay off until both compare ring halves
+ * hold them (2 ticks), so no test word reaches a switching leg.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -36,6 +37,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "rpbb_ctl.h"
 #include "rpbb_fault.h"
 #include "rpbb_scale.h"
 
@@ -43,37 +45,20 @@
 extern "C" {
 #endif
 
-/** @brief Measurements of one tick. */
-typedef struct {
-    rpbb_fast_t fast;         /**< RP2354B ADC */
-    rpbb_prec_t prec;         /**< ADS131M08, last frame with a good CRC */
-    bool prec_valid;          /**< prec holds a frame */
-    uint32_t prec_frames;     /**< frames with a good CRC */
-    uint32_t prec_crc_errors; /**< frames with a bad CRC */
-    bool trip_i[2];           /**< TRIP_Ik high */
-    bool trip_v[2];           /**< TRIP_Vk high */
-    bool clamp[2];            /**< CLAMPk high: clamp current above 0.48A */
-    bool adc_ok;              /**< ADC sequence running */
-} rpbb_sample_t;
-
 /** @brief Core 1's state as core 0 sees it. */
 typedef struct {
     rpbb_sample_t s;          /**< measurements */
-    bool latched;             /**< fault latch */
-    rpbb_fault_cause_t cause; /**< first cause */
-    uint8_t cause_conv;       /**< its converter, or 0xFF */
-    bool dcon[2];             /**< DCON levels */
-    bool legs_on[2];          /**< OE lines low */
-    bool clamped[2];          /**< output held off by a clamp event */
+    rpbb_report_t r;          /**< control report (rpbb_ctl_report()) */
     uint32_t ticks;           /**< control ticks */
     uint32_t adc_late;        /**< ticks with more than 4 ADC entries */
     uint32_t cc_late;         /**< ticks off a compare ring half boundary */
     uint32_t trip_edges;      /**< trip edges seen by the interrupt */
+    uint32_t cmd_taken;       /**< commands taken from the mailbox */
 } rpbb_core1_view_t;
 
 /**
- * @brief Set up the PWM slices, the ADC sequence and the fault state,
- *        launch core 1 and wait for its first tick.
+ * @brief Set up the PWM slices, the ADC sequence and the control state,
+ *        launch core 1 and wait for its first ticks.
  * @param cause reset cause, for the fault state
  */
 void rpbb_core1_start(rpbb_reset_t cause);
@@ -91,32 +76,14 @@ uint32_t rpbb_core1_ticks(void);
 void rpbb_core1_view(rpbb_core1_view_t *v);
 
 /**
- * @brief Ask output @p conv to connect or disconnect.
- * @param conv    0 or 1
- * @param connect true for DCON high
+ * @brief Hand core 0's commands to core 1 (core 0 only).
+ * @param c commands, copied
  */
-void rpbb_core1_set_connect(unsigned conv, bool connect);
+void rpbb_core1_command(const rpbb_cmds_t *c);
 
 /**
- * @brief Whether converter @p conv's trip levels are written: its trip
- *        lines count only then (the MCP4728 starts at code 0, which holds
- *        every trip line high).
- * @param conv  0 or 1
- * @param armed true once both levels of @p conv are written
- */
-void rpbb_core1_set_levels_armed(unsigned conv, bool armed);
-
-/**
- * @brief Over-voltage trip level of output @p conv, the VOUT_PRE the
- *        VLIM level stands for: after a clamp event the output stays
- *        disconnected until VOUT_PRE is below it (0 until set).
- * @param conv 0 or 1
- * @param mv   trip level, mV
- */
-void rpbb_core1_set_vtrip(unsigned conv, int32_t mv);
-
-/**
- * @brief A fixed compare word for both slices while their legs are off.
+ * @brief A fixed compare word for the slices of stopped converters; their
+ *        legs stay off.
  * @param word CC word, channel A in bits 15:0, B in 31:16; 0 ends it
  */
 void rpbb_core1_set_test_word(uint32_t word);

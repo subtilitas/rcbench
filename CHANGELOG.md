@@ -73,7 +73,7 @@ history is in git.
   9.973us takes the conversions, runs the fault policy and drives OE and
   DCON per output: DCON goes high 18ms before OE may go low, and any
   fault sets OE high and opens DCON in the same tick. Clamp current on an
-  output (CLAMPk above 0.48A) disconnects that output and holds its legs
+  output (CLAMPk above 0.08A) disconnects that output and holds its legs
   off until CLAMPk is low and VOUT_PRE is below its trip level. A rising
   trip line
   sets all four OE lines high from an interrupt above the tick. The
@@ -102,6 +102,38 @@ history is in git.
   written to all four channels and read back; only a matching read-back
   arms the trip lines and sets the clamp resume levels on core 1. Console
   commands `dac` and `ilim`. Host suite `test_rpbb_limits`.
+- rpbb integration: the firmware runs both converters from their
+  TPS55285 register images. Core 0 maps each image to its targets (VREF,
+  INTFB, FB to the output voltage, capped at 15.0V; slew, CDC, current
+  limit, OCP delay, FPWM, DISCHG), takes an I2C block off the bus and
+  resets its registers while its EN input is low, turns each MODE.OE 0
+  to 1 into a start request, sets the STATUS flags and NINT1 / NINT2, and
+  holds a rising target and cable compensation back until the VLIM level
+  read back covers the set value plus CDC at 6.35A; a start written with
+  a new target waits for it, and each host OE 0 write is a stop even when
+  a later OE 1 hides it.
+  Core 1 runs every 9.973us: requests, fault policy, the output
+  disconnect sequence, both converters' control steps (setpoint
+  generator, loops, modulator) and the discharge lines. Host OE = 0 stops
+  switching and keeps the output connected; a fault latches both
+  converters and clears both OE bits, the DAC levels stay; a clamp event
+  stops only its own output; with MODE.DISCHG a stopped output
+  discharges by VLIM steps of 10mV to 0.1V from VOUT_PRE, each waiting
+  for its CLAMPk high time x VOUT x 8.8A / 1.8W and never while CLAMPk is
+  high, then DISCHk below 1.0V; a clamp run past 52.8mJ, 45J in one
+  discharge or 10s of CLAMPk high opens DCON; CLAMPk high for 10s in a
+  discharge opens DCON; an NTC below -30.0C counts as open and
+  refuses the start or latches a running converter; a start with the
+  output above the new target is taken at once and pulls it down (FPWM 1
+  through the converter, otherwise by a braking stop and the clamp); three failed DAC
+  read-backs in a row while running latch, one is retried. Each PIO bus
+  wait of the MCP4728 driver ends after 300us. ADS131M08 frames older than
+  1.99ms end the voltage trim. The console runs at most one command per
+  main loop pass; `pwm` is refused while a converter runs. Console commands `status`,
+  and `regs`, `meas`, `fault`, `dac` per converter. Host suites
+  `test_rpbb_map`, `test_rpbb_ctl`, `test_rpbb_sup`, `test_rpbb_dis` and
+  `test_rpbb_e2e`
+  (both register models over I2C into two plant simulators).
 
 ### Changed
 

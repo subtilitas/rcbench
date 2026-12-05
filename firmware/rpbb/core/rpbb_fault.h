@@ -30,9 +30,11 @@
  * | VIN_UV     | VIN < 4.4V while a converter is enabled              |
  * | SCP        | after soft start, demand at its upper clamp, VOUT_PRE < 0.8V |
  * | OTP        | stage NTC above 110.0C, always                       |
+ * | NTC        | stage NTC below -30.0C (open sensor) while enabled   |
  * | REVERSE    | IL < -1.5A while enabled (FPWM 1 clamps at -1.0A)   |
  * | ADC        | the ADC sequence is lost                             |
  * | MODEL      | mailbox or register model check failed               |
+ * | DAC        | 3 limit DAC read-backs in a row failed while running (rpbb_fault_raise()) |
  * | HEARTBEAT  | core 1 heartbeat unchanged for 1ms (rpbb_hb_check()) |
  *
  * The comparator outputs on the board are not latched and the MCP4728
@@ -47,11 +49,17 @@
  * only with a reset, never with a host write, also when it follows a
  * latch of another cause.
  *
+ * An open NTC reads -40.0C (rpbb_scale.h); any reading below -30.0C
+ * counts as open.  A converter whose NTC is open does not start, and a
+ * running one latches.
+ *
  * Release (host writes OE = 1) also needs: VIN 4.6V to 21.6V (UVLO and
  * the 0.9V input OVP hysteresis), both NTCs at or
  * below 90.0C (20C hysteresis), the ADC sequence and the model checks
- * good, and on the converter written: VOUT_PRE at or below 115% of its
- * target, and a braking stop only below its 112.7% resume level.
+ * good, and on the converter written: its NTC at or above -30.0C.  An
+ * output above 115% of the new target does not refuse the start (owner
+ * decision 2026-12-05, as a TPS55285): the soft start ramps down from
+ * the measured output, and a release ends a braking stop.
  *
  * Start state: the board fits no default-OE strap, so after every reset
  * (power-on, watchdog, brown-out) both converters start off with OE 0.
@@ -85,6 +93,7 @@ extern "C" {
 #define RPBB_SCP_MV 800          /**< short circuit: VOUT_PRE under this */
 #define RPBB_OTP_DC 1100         /**< stage temperature, 0.1C */
 #define RPBB_OTP_RELEASE_DC 900  /**< release at or below, 0.1C */
+#define RPBB_NTC_OPEN_DC (-300)  /**< NTC open: reading under this, 0.1C */
 #define RPBB_REVERSE_MA (-1500)  /**< inductor current under this */
 #define RPBB_HB_TIMEOUT_US 1000u /**< core 1 heartbeat timeout */
 
@@ -111,6 +120,8 @@ typedef enum {
     RPBB_FAULT_ADC,       /**< ADC sequence lost */
     RPBB_FAULT_MODEL,     /**< mailbox or register model check */
     RPBB_FAULT_HEARTBEAT, /**< core 1 heartbeat stopped */
+    RPBB_FAULT_NTC,       /**< stage NTC open */
+    RPBB_FAULT_DAC,       /**< limit DAC read-back failed 3 times in a row */
 } rpbb_fault_cause_t;
 
 /** @brief Cause of the last reset. */
@@ -221,8 +232,8 @@ bool rpbb_fault_take_latch(rpbb_fault_t *f);
 
 /**
  * @brief A host write of MODE.OE = 1 on @p conv: release the latch when no
- *        cause is present in the last tick's inputs, the output of
- *        @p conv included.
+ *        input or temperature cause is present in the last tick's inputs;
+ *        the output voltage of @p conv does not count.
  * @param f    fault state
  * @param conv converter index
  * @return true when @p conv may start (latch released or none)
@@ -237,6 +248,15 @@ bool rpbb_fault_release(rpbb_fault_t *f, uint8_t conv);
  * @return SCP, OCP, OVP, TSD bits as STATUS[7:4]
  */
 uint8_t rpbb_fault_take_status(rpbb_fault_t *f, uint8_t conv);
+
+/**
+ * @brief The STATUS fault bits whose cause is present in the last tick's
+ *        inputs, without clearing anything.
+ * @param f    fault state
+ * @param conv converter index
+ * @return SCP, OCP, OVP, TSD bits as STATUS[7:4]; 0 before the first tick
+ */
+uint8_t rpbb_fault_present(const rpbb_fault_t *f, uint8_t conv);
 
 /**
  * @brief Start the heartbeat monitor at @p now_us with count @p count.

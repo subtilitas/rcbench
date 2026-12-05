@@ -88,7 +88,7 @@ TEST_CASE(start_up_in_every_mode)
     f = startup("12V to 15V, 1A", 12.0f, 15.0f, 15.0f, &r);
     CHECK(f.vmax < 15.0 * 1.03);
     CHECK(f.settle < 5.0e-3);
-    CHECK_EQ(r.mod.mode, RPBB_MODE_BOOST);
+    CHECK_EQ(r.c.mod.mode, RPBB_MODE_BOOST);
     f = startup("5V to 15V, 1A", 5.0f, 15.0f, 15.0f, &r);
     CHECK(f.vmax < 15.0 * 1.03);
     CHECK(f.settle < 5.5e-3);
@@ -116,7 +116,7 @@ TEST_CASE(vin_sweep_through_every_mode_at_12v)
         const double u = (r.p.t - t0) / 50e-3;
         r.p.vin = (float)(u < 1.0 ? 5.0 + 17.0 * u : 22.0 - 17.0 * (u - 1.0));
         rpbb_rig_tick(&r);
-        seen[r.mod.mode]++;
+        seen[r.c.mod.mode]++;
         emax = fmax(emax, fabs(r.p.vout - 12.0));
     }
     printf("      5V-22V-5V in 100ms at 12V, 2A: largest error %.1fmV; "
@@ -168,7 +168,7 @@ TEST_CASE(short_circuit_holds_the_limit_after_the_ocp_delay)
 {
     rpbb_rig_t r;
     rpbb_rig_init(&r, 12.0f, 5.0f);
-    r.sp.cfg.ilim_a = 3.0f;
+    r.c.sp.cfg.ilim_a = 3.0f;
     rpbb_rig_start(&r, 5.0f);
     rpbb_rig_run(&r, 10e-3);
     r.p.r_load = 0.010f;
@@ -176,18 +176,18 @@ TEST_CASE(short_circuit_holds_the_limit_after_the_ocp_delay)
     for (int i = 0; i < 12; ++i) {
         rpbb_rig_tick(&r);
     }
-    CHECK(!r.spo.limiting);
+    CHECK(!r.c.spo.limiting);
     const figs_t f = run(&r, 3e-3, 0.0, 1e9);
     printf("      10mohm at 5V: IL peak %.1fA, end IL %.2fA, VOUT %.0fmV, "
            "limit %d\n",
-           f.ilmax, r.p.il, r.p.vout * 1e3, r.spo.limiting);
+           f.ilmax, r.p.il, r.p.vout * 1e3, r.c.spo.limiting);
     /* below the 16A trip cap and the inductor's 25A saturation */
     CHECK(f.ilmax < 25.0);
-    CHECK(r.spo.limiting);
-    CHECK_FEQ(r.spo.iout_max, 3.0f);
+    CHECK(r.c.spo.limiting);
+    CHECK_FEQ(r.c.spo.iout_max, 3.0f);
     CHECK(r.p.il < 3.5);
     /* the condition the fault core takes as a short circuit */
-    CHECK(r.loop.at_max);
+    CHECK(r.c.loop.at_max);
     CHECK(r.p.vpre < 0.8);
     CHECK(r.p.vout < 0.8);
 }
@@ -202,7 +202,7 @@ TEST_CASE(short_circuit_holds_the_inductor_current_at_the_limit)
     for (int k = 0; k < 2; ++k) {
         rpbb_rig_t r;
         rpbb_rig_init(&r, vins[k], 5.0f);
-        r.sp.cfg.ilim_a = 1.0f;
+        r.c.sp.cfg.ilim_a = 1.0f;
         rpbb_rig_start(&r, 5.0f);
         rpbb_rig_run(&r, 10e-3);
         r.p.r_load = 0.010f;
@@ -215,7 +215,7 @@ TEST_CASE(short_circuit_holds_the_inductor_current_at_the_limit)
          * over 2 ticks, 3 counts of VIN across 4.7uH for 19.95us */
         const double burst = vins[k] * 3.0 / 187.0 / 4.7e-6 * 2.0 * 1496.0 /
                              150.0e6;
-        CHECK(r.spo.limiting);
+        CHECK(r.c.spo.limiting);
         CHECK(f.ilmax < 1.0 + burst);
         CHECK(f.ilmin > -0.05);
     }
@@ -230,19 +230,19 @@ TEST_CASE(short_circuit_in_boost_leaves_boost_and_holds_the_current)
     rpbb_rig_init(&r, 8.0f, 15.0f);
     rpbb_rig_start(&r, 15.0f);
     rpbb_rig_run(&r, 15e-3);
-    CHECK_EQ(r.mod.mode, RPBB_MODE_BOOST);
+    CHECK_EQ(r.c.mod.mode, RPBB_MODE_BOOST);
     r.p.r_load = 0.010f;
     const figs_t f = run(&r, 3e-3, 0.0, 1e9);
     printf("      10mohm at 15V from 8V: IL peak %.1fA, end IL %.2fA, mode %d, "
            "trip %d\n",
-           f.ilmax, r.p.il, (int)r.mod.mode, r.p.tripped);
+           f.ilmax, r.p.il, (int)r.c.mod.mode, r.p.tripped);
     /* the hardware trip (16A) catches the first microseconds, before
      * the firmware sees VOUT_PRE collapse; IL stays under the inductor's
      * 25A saturation, and the firmware then holds it in buck */
     CHECK(f.ilmax < 25.0);
-    CHECK_EQ(r.mod.mode, RPBB_MODE_BUCK);
+    CHECK_EQ(r.c.mod.mode, RPBB_MODE_BUCK);
     CHECK(r.p.il < 6.35 * 1.1);
-    CHECK(r.loop.at_max);
+    CHECK(r.c.loop.at_max);
     CHECK(r.p.vpre < 0.8);
 }
 
@@ -258,7 +258,7 @@ TEST_CASE(a_lowered_limit_holds_at_every_tick_alignment)
         for (int i = 0; i < skew; ++i) {
             rpbb_rig_tick(&r);
         }
-        r.sp.cfg.ilim_a = 3.0f;
+        r.c.sp.cfg.ilim_a = 3.0f;
         rpbb_rig_run(&r, 5e-3);
         double sum = 0.0;
         int n = 0;
@@ -280,10 +280,10 @@ TEST_CASE(slew_ramps_at_all_four_rates)
     for (int k = 0; k < 4; ++k) {
         rpbb_rig_t r;
         rpbb_rig_init(&r, 12.0f, 10.0f);
-        r.sp.cfg.sr_v_per_s = sr[k];
+        r.c.sp.cfg.sr_v_per_s = sr[k];
         rpbb_rig_start(&r, 5.0f);
         rpbb_rig_run(&r, 15e-3);
-        r.sp.cfg.vset = 10.0f;
+        r.c.sp.cfg.vset = 10.0f;
         const double t0 = r.p.t;
         double t_mid = -1.0;
         double lag = 0.0;
@@ -292,7 +292,7 @@ TEST_CASE(slew_ramps_at_all_four_rates)
             if (t_mid < 0.0 && r.p.vout >= 7.5) {
                 t_mid = r.p.t - t0;
             }
-            lag = fmax(lag, r.spo.vtarget - r.p.vout);
+            lag = fmax(lag, r.c.spo.vtarget - r.p.vout);
         }
         const double t_want = 2.5 / sr[k];
         printf("      SR %.2fmV/us: 7.5V after %.3fms (target %.3fms), "
@@ -309,18 +309,18 @@ TEST_CASE(falling_target_pfm_no_reverse_current_fpwm_pulls_down)
     for (int fp = 0; fp < 2; ++fp) {
         rpbb_rig_t r;
         rpbb_rig_init(&r, 12.0f, 100.0f); /* 0.1A at 10V */
-        r.fpwm = fp != 0;
-        r.sp.cfg.sr_v_per_s = 10000.0f;
+        r.c.fpwm = fp != 0;
+        r.c.sp.cfg.sr_v_per_s = 10000.0f;
         rpbb_rig_start(&r, 10.0f);
         rpbb_rig_run(&r, 10e-3);
-        r.sp.cfg.vset = 5.0f;
+        r.c.sp.cfg.vset = 5.0f;
         double min_ref = 1e9;
         double min_il = 1e9;
         const double t0 = r.p.t;
         double t5 = -1.0;
         while (r.p.t < t0 + 20e-3) {
             rpbb_rig_tick(&r);
-            min_ref = fmin(min_ref, r.loop.iout_ref);
+            min_ref = fmin(min_ref, r.c.loop.iout_ref);
             min_il = fmin(min_il, r.p.il);
             if (t5 < 0.0 && r.p.vout < 5.05) {
                 t5 = r.p.t - t0;
@@ -354,7 +354,7 @@ TEST_CASE(unloaded_boost_in_pfm_stays_at_its_target)
            f.vmin, f.vmax, r.p.vout);
     CHECK(f.vmax < 15.0 * 1.03);
     CHECK(r.p.vout >= 15.0 && r.p.vout <= f.vmax);
-    CHECK(r.mod.skipping);
+    CHECK(r.c.mod.skipping);
     /* the same in buck: 12V to 5V open */
     rpbb_rig_init(&r, 12.0f, 0.0f);
     rpbb_rig_start(&r, 5.0f);
@@ -366,7 +366,7 @@ TEST_CASE(unloaded_boost_in_pfm_stays_at_its_target)
     /* a load then pulls VOUT under the target: switching resumes */
     r.p.r_load = 5.0f;
     rpbb_rig_run(&r, 20e-3);
-    CHECK(!r.mod.skipping);
+    CHECK(!r.c.mod.skipping);
     CHECK_NEAR(r.p.vout, 5.0, 0.02);
 }
 
@@ -382,11 +382,11 @@ static figs_t ramp_from_boost(bool fpwm, float rload, float vset,
                               rpbb_rig_t *r)
 {
     rpbb_rig_init(r, 8.0f, rload);
-    r->fpwm = fpwm;
-    r->sp.cfg.sr_v_per_s = 10000.0f;
+    r->c.fpwm = fpwm;
+    r->c.sp.cfg.sr_v_per_s = 10000.0f;
     rpbb_rig_start(r, 15.0f);
     rpbb_rig_run(r, 15e-3);
-    r->sp.cfg.vset = vset;
+    r->c.sp.cfg.vset = vset;
     return run(r, 20e-3, vset, 0.01 * vset);
 }
 
@@ -398,11 +398,11 @@ TEST_CASE(state_machine_down_ramps_from_boost)
     figs_t f = ramp_from_boost(true, 15.0f, 5.0f, &r);
     printf("      FPWM 1, 15V to 5V from 8V, 15ohm: IL %.2fA to %.2fA, "
            "within 1%% after %.2fms, end %.3fV, mode %d\n",
-           f.ilmin, f.ilmax, f.settle * 1e3, r.p.vout, (int)r.mod.mode);
+           f.ilmin, f.ilmax, f.settle * 1e3, r.p.vout, (int)r.c.mod.mode);
     CHECK(f.ilmin > -1.5); /* the fault core's reverse limit */
     CHECK(f.ilmax < 8.0);
     CHECK_NEAR(r.p.vout, 5.0, 0.05);
-    CHECK_EQ(r.mod.mode, RPBB_MODE_BUCK);
+    CHECK_EQ(r.c.mod.mode, RPBB_MODE_BUCK);
     /* the same open: no load at all, FPWM pulls the output down */
     f = ramp_from_boost(true, 0.0f, 5.0f, &r);
     printf("      FPWM 1, 15V to 5V from 8V, open: IL %.2fA to %.2fA, end "
@@ -424,18 +424,18 @@ TEST_CASE(state_machine_up_ramp_across_every_mode)
     /* 12V in, 5V to 15V at 10mV/us into 10ohm: buck, buck-boost, boost */
     rpbb_rig_t r;
     rpbb_rig_init(&r, 12.0f, 10.0f);
-    r.sp.cfg.sr_v_per_s = 10000.0f;
+    r.c.sp.cfg.sr_v_per_s = 10000.0f;
     rpbb_rig_start(&r, 5.0f);
     rpbb_rig_run(&r, 15e-3);
-    r.sp.cfg.vset = 15.0f;
+    r.c.sp.cfg.vset = 15.0f;
     const figs_t f = run(&r, 15e-3, 15.0, 0.15);
     printf("      12V in, 5V to 15V: peak %.3fV, IL max %.2fA, within 1%% "
            "after %.2fms, mode %d\n",
-           f.vmax, f.ilmax, f.settle * 1e3, (int)r.mod.mode);
+           f.vmax, f.ilmax, f.settle * 1e3, (int)r.c.mod.mode);
     CHECK(f.vmax < 15.0 * 1.03);
     CHECK(f.ilmax < 8.0);
     CHECK(f.settle < 4e-3);
-    CHECK_EQ(r.mod.mode, RPBB_MODE_BOOST);
+    CHECK_EQ(r.c.mod.mode, RPBB_MODE_BOOST);
 }
 
 /**
@@ -471,24 +471,24 @@ TEST_CASE(state_machine_vin_ramps_across_the_thresholds)
     for (int fp = 0; fp < 2; ++fp) {
         rpbb_rig_t r;
         rpbb_rig_init(&r, 15.0f, 5.0f);
-        r.fpwm = fp != 0;
+        r.c.fpwm = fp != 0;
         rpbb_rig_start(&r, 10.0f);
         rpbb_rig_run(&r, 15e-3);
         figs_t f = vin_ramp(&r, 7.0f, 1e-3);
         printf("      FPWM %d, 10V, 2A, VIN 15V to 7V in 1ms: VOUT %.3fV to "
                "%.3fV, IL %.2fA to %.2fA, mode %d\n",
-               fp, f.vmin, f.vmax, f.ilmin, f.ilmax, (int)r.mod.mode);
+               fp, f.vmin, f.vmax, f.ilmin, f.ilmax, (int)r.c.mod.mode);
         CHECK(f.vmin > 9.8 && f.vmax < 10.2);
         CHECK(f.ilmax < 8.5);
-        CHECK_EQ(r.mod.mode, RPBB_MODE_BOOST);
+        CHECK_EQ(r.c.mod.mode, RPBB_MODE_BOOST);
         f = vin_ramp(&r, 15.0f, 1e-3);
         printf("      FPWM %d, VIN 7V to 15V in 1ms: VOUT %.3fV to %.3fV, IL "
                "%.2fA to %.2fA, mode %d\n",
-               fp, f.vmin, f.vmax, f.ilmin, f.ilmax, (int)r.mod.mode);
+               fp, f.vmin, f.vmax, f.ilmin, f.ilmax, (int)r.c.mod.mode);
         CHECK(f.vmin > 9.8 && f.vmax < 10.2);
         CHECK(f.ilmin > -1.5);
         CHECK(f.ilmax < 8.5);
-        CHECK_EQ(r.mod.mode, RPBB_MODE_BUCK);
+        CHECK_EQ(r.c.mod.mode, RPBB_MODE_BUCK);
     }
 }
 
@@ -501,7 +501,7 @@ TEST_CASE(state_machine_recovers_after_a_short)
     for (int k = 0; k < 2; ++k) {
         rpbb_rig_t r;
         rpbb_rig_init(&r, vins[k], 10.0f);
-        r.sp.cfg.ilim_a = 1.0f;
+        r.c.sp.cfg.ilim_a = 1.0f;
         rpbb_rig_start(&r, 5.0f);
         rpbb_rig_run(&r, 10e-3);
         r.p.r_load = 0.010f;
@@ -513,7 +513,7 @@ TEST_CASE(state_machine_recovers_after_a_short)
                vins[k], r.p.vout, f.settle * 1e3, f.ilmax);
         CHECK_NEAR(r.p.vout, 5.0, 0.05);
         CHECK(f.settle < 25e-3);
-        CHECK(!r.loop.skip);
+        CHECK(!r.c.loop.skip);
     }
 }
 
@@ -521,7 +521,7 @@ TEST_CASE(state_machine_open_boost_with_fpwm)
 {
     rpbb_rig_t r;
     rpbb_rig_init(&r, 8.0f, 0.0f);
-    r.fpwm = true;
+    r.c.fpwm = true;
     rpbb_rig_start(&r, 15.0f);
     const figs_t f = run(&r, 50e-3, 15.0, 1e9);
     printf("      8V to 15V open, FPWM 1: peak %.3fV, end %.3fV\n", f.vmax,
@@ -534,7 +534,7 @@ TEST_CASE(cdc_raises_the_output_with_load)
 {
     rpbb_rig_t r;
     rpbb_rig_init(&r, 12.0f, 2.5f); /* 2A at 5V */
-    r.sp.cfg.cdc_v_per_a = 7 * 0.02f;
+    r.c.sp.cfg.cdc_v_per_a = 7 * 0.02f;
     rpbb_rig_start(&r, 5.0f);
     rpbb_rig_run(&r, 20e-3);
     /* 5V + 0.14V/A x IOUT, IOUT = VOUT / 2.5ohm: VOUT = 5 / (1 - 0.056) */
@@ -553,7 +553,7 @@ TEST_CASE(boost_derating_limits_5v_to_15v)
     printf("      5V to 15V into 5ohm: %.3fV, %.3fA (clamp 1.875A)\n",
            r.p.vout, iout);
     CHECK_NEAR(iout, 1.875, 0.06);
-    CHECK(r.loop.at_max);
+    CHECK(r.c.loop.at_max);
     CHECK(r.p.il < 8.0);
 }
 

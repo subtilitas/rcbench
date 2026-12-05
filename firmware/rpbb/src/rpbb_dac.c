@@ -32,6 +32,8 @@ static rpbb_vlim_track_t s_track[2];
 static int32_t s_final_mv[2];
 /** @brief Present (ramped) target per converter, mV. */
 static int32_t s_now_mv[2];
+/** @brief Discharge ramp level per converter, mV; -1 = tracking. */
+static int32_t s_override[2] = {-1, -1};
 /** @brief State for the console. */
 static rpbb_dac_state_t s_st;
 /** @brief Codes written; 0xFFFF before the first write. */
@@ -53,17 +55,17 @@ bool rpbb_dac_init(void)
 }
 
 /**
- * @brief Arm or disarm both converters' trip lines.
- * @param ok read-back matched
+ * @brief Arm or disarm each converter's trip levels.
+ * @param ok bit k: converter k's two channels read back
  */
-static void arm(bool ok)
+static void arm(unsigned ok)
 {
-    s_st.verified = ok;
+    s_st.verified = ok == 3u;
     for (unsigned k = 0; k < 2u; ++k) {
-        if (ok) {
-            rpbb_core1_set_vtrip(k, s_st.vlim_mv[k]);
+        s_st.armed[k] = (ok >> k) & 1u;
+        if (s_st.armed[k]) {
+            s_st.vlim_armed_mv[k] = s_st.vlim_mv[k];
         }
-        rpbb_core1_set_levels_armed(k, ok);
     }
 }
 
@@ -76,45 +78,60 @@ static void forget_written(void)
 /**
  * @brief Read back and compare with the codes written.
  *
- * Every way the read-back fails (NAK, a block out of order, a code,
- * reference, gain or power-down that differs, e.g. after a power-on reset
- * of the DAC) leaves the DAC unknown: the codes are forgotten so the next
- * poll writes all four again, and the trips stay disarmed until a
- * read-back matches.
+ * Every way the read-back fails (NAK, timeout, a block out of order, a
+ * code, reference, gain or power-down that differs, e.g. after a
+ * power-on reset of the DAC) leaves the DAC unknown: the codes are
+ * forgotten so the next poll writes all four again, and the converters
+ * concerned stay disarmed until a read-back matches.
+ *
+ * @return bit k: converter k's channels failed
  */
-static void verify(void)
+static uint8_t verify(void)
 {
     uint8_t in[MCP4728_READ_BYTES];
     mcp4728_read_ch_t r[MCP4728_CHANNELS];
     if (!mcp4728_bus_read(&s_bus, MCP4728_ADDR, in, sizeof in)) {
         ++s_st.naks;
         forget_written();
-        arm(false);
-        return;
+        arm(0);
+        return 3u;
     }
-    bool ok = mcp4728_parse_read(in, r);
-    for (unsigned ch = 0; ok && ch < MCP4728_CHANNELS; ++ch) {
-        ok = mcp4728_reg_is_vdd(&r[ch], s_written[ch]);
+    unsigned ok = 3u;
+    if (!mcp4728_parse_read(in, r)) {
+        ok = 0;
     }
-    if (!ok) {
+    for (unsigned ch = 0; ok != 0u && ch < MCP4728_CHANNELS; ++ch) {
+        if (!mcp4728_reg_is_vdd(&r[ch], s_written[ch])) {
+            ok &= ~(1u << (ch / 2u)); /* A, B: converter 1; C, D: 2 */
+        }
+    }
+    if (ok != 3u) {
         ++s_st.mismatches;
         forget_written();
     }
     arm(ok);
+    return (uint8_t)(~ok & 3u);
 }
 
-void rpbb_dac_poll(uint32_t now_us)
+bool rpbb_dac_poll(uint32_t now_us, uint8_t *failed)
 {
+    *failed = 0;
     if (!s_st.bus_ok || (uint32_t)(now_us - s_last_poll) < POLL_US) {
-        return;
+        return false;
     }
     s_last_poll = now_us;
     rpbb_core1_view_t v;
     rpbb_core1_view(&v);
     const int32_t zero[2] = {RPBB_IL_ZERO_UV, RPBB_IL_ZERO_UV};
     for (unsigned k = 0; k < 2u; ++k) {
-        s_st.vlim_mv[k] = rpbb_vlim_track(&s_track[k], s_final_mv[k],
-                                          s_now_mv[k], v.s.fast.vpre_mv[k]);
+        if (s_override[k] >= 0) {
+            s_st.vlim_mv[k] = s_override[k];
+            rpbb_vlim_track_init(&s_track[k]); /* starts over after it */
+        } else {
+            s_st.vlim_mv[k] = rpbb_vlim_track(&s_track[k], s_final_mv[k],
+                                              s_now_mv[k],
+                                              v.s.fast.vpre_mv[k]);
+        }
     }
     rpbb_limit_codes(s_st.codes, s_st.ilim_ma, zero, s_st.vlim_mv);
     if (memcmp(s_st.codes, s_written, sizeof s_written) != 0) {
@@ -123,18 +140,23 @@ void rpbb_dac_poll(uint32_t now_us)
         ++s_st.writes;
         if (!mcp4728_bus_write(&s_bus, MCP4728_ADDR, out, sizeof out)) {
             ++s_st.naks;
-            arm(false);
+            arm(0);
             /* a NAK part-way leaves the DAC unknown */
             forget_written();
-            return;
+            *failed = 3u;
+            return true;
         }
         memcpy(s_written, s_st.codes, sizeof s_written);
         s_last_verify = now_us;
-        verify();
-    } else if ((uint32_t)(now_us - s_last_verify) >= VERIFY_US) {
-        s_last_verify = now_us;
-        verify();
+        *failed = verify();
+        return true;
     }
+    if ((uint32_t)(now_us - s_last_verify) >= VERIFY_US) {
+        s_last_verify = now_us;
+        *failed = verify();
+        return true;
+    }
+    return false;
 }
 
 void rpbb_dac_set_ilim(unsigned conv, int32_t ma)
@@ -153,7 +175,15 @@ void rpbb_dac_set_target(unsigned conv, int32_t final_mv, int32_t now_mv)
     }
 }
 
+void rpbb_dac_set_vlim_override(unsigned conv, int32_t mv)
+{
+    if (conv < 2u) {
+        s_override[conv] = mv < 0 ? -1 : mv;
+    }
+}
+
 void rpbb_dac_state(rpbb_dac_state_t *s)
 {
     *s = s_st;
+    s->timeouts = s_bus.timeouts;
 }

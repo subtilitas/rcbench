@@ -33,7 +33,8 @@
  * terminal side and a restart needs no new 18ms wait.
  *
  * Clamp current: CLAMPk goes high 10us after the output's over-voltage
- * clamp carries more than 0.48A, i.e. something drives the output above
+ * clamp carries more than 0.08A (0.036A to 0.124A with the comparator
+ * offset), i.e. something drives the output above
  * its trip level (an external source, energy from the load).  That
  * output goes to CLAMPED from every state in the same tick: legs off,
  * DCON low, which separates an external source from the clamp.  It stays
@@ -85,7 +86,7 @@ typedef struct {
     bool run;     /**< switching asked */
     bool fault;   /**< fault latched */
     bool hb_ok;   /**< heartbeat line running */
-    bool clamp;   /**< CLAMPk high: clamp current above 0.48A */
+    bool clamp;   /**< CLAMPk high: clamp current above 0.08A, outside a discharge */
     int32_t vout_mv;  /**< output voltage (VOUT_PRE), mV */
     int32_t vtrip_mv; /**< over-voltage trip level of the output, mV */
 } rpbb_outsw_in_t;
