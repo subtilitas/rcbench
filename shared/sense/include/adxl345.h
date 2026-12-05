@@ -138,6 +138,44 @@ uint8_t adxl345_entries(uint8_t status);
  */
 bool adxl345_selftest_ok(int32_t dx, int32_t dy, int32_t dz);
 
+/** @brief FIFO_STATUS reads a drain takes at most. */
+#define ADXL345_DRAIN_ROUNDS 4u
+/** @brief Samples a drain takes at most: 33 a round. */
+#define ADXL345_DRAIN_MAX (ADXL345_DRAIN_ROUNDS * (ADXL345_FIFO_DEPTH + 1u))
+
+/** @brief The bus, as a drain uses it. */
+typedef struct {
+    /** @brief Reads one register. @param ctx The context. @param reg The
+     *  register. @return Its value. */
+    uint8_t (*rd)(void *ctx, uint8_t reg);
+    /** @brief Pops one sample's X (a 3-byte read of DATAX0, CS high after,
+     *  5µs before the next FIFO read). @param ctx The context.
+     *  @return X, counts. */
+    int16_t (*pop_x)(void *ctx);
+    void *ctx;  /**< passed to both */
+} adxl345_io_t;
+
+/** @brief What a drain took. */
+typedef struct {
+    uint32_t n;       /**< samples taken, in order, without a gap */
+    bool overrun;     /**< the FIFO overwrote samples after the last one taken */
+} adxl345_drain_t;
+
+/**
+ * @brief Empties the FIFO in batches.  Before each batch INT_SOURCE is
+ *        read: an overrun there means samples were lost after the ones
+ *        taken so far; the FIFO is then emptied without keeping its
+ *        samples (reading it clears the overrun) and the drain stops.
+ *        Without one, FIFO_STATUS's entries are popped; a batch that
+ *        filled a watermark is followed by another, up to
+ *        ADXL345_DRAIN_ROUNDS.
+ *
+ * @param io  The bus.
+ * @param x   Receives the samples, ADXL345_DRAIN_MAX of room.
+ * @return    What it took.
+ */
+adxl345_drain_t adxl345_drain(const adxl345_io_t *io, int16_t *x);
+
 #ifdef __cplusplus
 }
 #endif

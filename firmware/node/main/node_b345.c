@@ -21,8 +21,10 @@
  * vibe_clock, which measures the part's own rate.  A stamp taken while
  * the task was popping is not a mark (its count is not exact).
  *
- * Breaks.  INT_SOURCE's overrun bit says the full FIFO overwrote samples:
- * the path starts again, STATUS counts it in errors and resets.  A mark
+ * Breaks.  INT_SOURCE's overrun bit, read before each FIFO batch
+ * (adxl345_drain()), says the full FIFO overwrote samples: the path takes
+ * the samples before the loss and starts again, STATUS counts it in
+ * errors and resets.  A mark
  * off the clock's line does the same.  No watermark for BAL_STALL_MS, or
  * DEVID read back wrong at that point, is a lost sensor
  * (RCNODE_SENSOR_OFFLINE).
@@ -65,7 +67,6 @@
 #define BAL_POP_GAP_US 4u     /**< after each pop: with the next command byte, over 5µs */
 #define BAL_STALL_MS   100u   /**< no watermark this long: a lost sensor */
 #define BAL_ST_N       32u    /**< samples a self-test mean takes */
-#define BAL_FIFO_MAX   33u    /**< entries that can be read: 32 and the output register */
 
 /** @brief The demodulator's flags that travel: bits 0 to 11 (rcnode.h). */
 #define BAL_VIBE_FLAGS 0x0FFFu
@@ -256,32 +257,56 @@ static void path_restart(void)
 }
 
 /**
- * @brief Empties the FIFO into the path.
+ * @brief rd() for adxl345_drain().
+ *
+ * @param ctx Unused.
+ * @param reg The register.
+ * @return Its value.
+ */
+static uint8_t io_rd(void *ctx, uint8_t reg)
+{
+    (void)ctx;
+    return rd(reg);
+}
+
+/**
+ * @brief pop_x() for adxl345_drain().
+ *
+ * @param ctx Unused.
+ * @return X, counts.
+ */
+static int16_t io_pop(void *ctx)
+{
+    (void)ctx;
+    return pop_x();
+}
+
+/**
+ * @brief Empties the FIFO into the path (adxl345_drain(): INT_SOURCE read
+ *        before each batch).  An overrun, before the first batch or a later
+ *        one, restarts the path after the samples taken before it.
  *
  * @return Samples taken.
  */
 static uint32_t drain(void)
 {
-    int16_t x[BAL_FIFO_MAX];
-    uint32_t total = 0u;
-    for (unsigned round = 0; round < 4u; ++round) {
-        const uint8_t e = adxl345_entries(rd(ADXL345_FIFO_STATUS));
-        if (e == 0u || e > ADXL345_FIFO_DEPTH) {
-            break;
-        }
-        s_popping = true;
-        for (unsigned k = 0; k < e; ++k) {
-            x[k] = pop_x();
-            s_popped = s_popped + 1u;
-        }
-        s_popping = false;
-        vibe_dig_push(&s_g, x, e);
-        total += e;
-        if (e < ADXL345_WATERMARK) {
-            break;
-        }
+    static int16_t x[ADXL345_DRAIN_MAX];
+    static const adxl345_io_t io = { io_rd, io_pop, NULL };
+    s_popping = true;
+    const adxl345_drain_t d = adxl345_drain(&io, x);
+    s_popping = false;
+    if (d.n > 0u) {
+        vibe_dig_push(&s_g, x, d.n);
     }
-    return total;
+    s_popped = s_popped + d.n;
+    if (d.overrun) {
+        /* Samples were overwritten: the counts no longer match. */
+        path_restart();
+        portENTER_CRITICAL(&s_isr_mux);
+        s_mark_ok = false;
+        portEXIT_CRITICAL(&s_isr_mux);
+    }
+    return d.n;
 }
 
 /**
@@ -310,14 +335,6 @@ static void b345_task(void *arg)
         if (!woke && rd(ADXL345_DEVID) != ADXL345_ID) {
             atomic_store(&s_sensor, RCNODE_SENSOR_OFFLINE);
             continue;
-        }
-        const uint8_t src = rd(ADXL345_INT_SOURCE);
-        if ((src & ADXL345_INT_OVERRUN) != 0u) {
-            /* Samples were overwritten: the counts no longer match. */
-            path_restart();
-            portENTER_CRITICAL(&s_isr_mux);
-            s_mark_ok = false;
-            portEXIT_CRITICAL(&s_isr_mux);
         }
         portENTER_CRITICAL(&s_isr_mux);
         const bool mark = s_mark_ok;

@@ -49,3 +49,27 @@ bool adxl345_selftest_ok(int32_t dx, int32_t dy, int32_t dz)
     return dx >= 32 && dx <= 1140 && dy >= -1140 && dy <= -32
            && dz >= 60 && dz <= 1479;
 }
+
+adxl345_drain_t adxl345_drain(const adxl345_io_t *io, int16_t *x)
+{
+    adxl345_drain_t d = { 0u, false };
+    for (unsigned round = 0; round < ADXL345_DRAIN_ROUNDS; ++round) {
+        const bool lost = (io->rd(io->ctx, ADXL345_INT_SOURCE) & ADXL345_INT_OVERRUN) != 0u;
+        const uint8_t e = adxl345_entries(io->rd(io->ctx, ADXL345_FIFO_STATUS));
+        const uint8_t take = e > ADXL345_FIFO_DEPTH ? ADXL345_FIFO_DEPTH : e;
+        if (lost) {
+            for (unsigned k = 0; k < take; ++k) {
+                (void)io->pop_x(io->ctx);
+            }
+            d.overrun = true;
+            return d;
+        }
+        for (unsigned k = 0; k < take; ++k) {
+            x[d.n++] = io->pop_x(io->ctx);
+        }
+        if (take < ADXL345_WATERMARK) {
+            break;
+        }
+    }
+    return d;
+}
