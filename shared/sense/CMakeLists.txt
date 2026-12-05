@@ -24,6 +24,10 @@
 #
 # adxl345.c is the ADXL345 accelerometer's codec, the balance node's
 # (firmware/node/components/adxl345) and the host suite's.
+#
+# qmi8658.c is the QMI8658 IMU's register codec and accelerometer FIFO
+# parse, for the ANGLE role of the Waveshare 1.85 node; the host suite
+# builds it, no firmware image compiles it.
 set(SRCS sense_bus.c ina228.c ina3221.c as5600.c sense_sched.c sense_sched_cap.c
          sense_i3221_cfg.c sense_svc.c)
 
@@ -31,7 +35,7 @@ if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include REQUIRES servo)
 else()
     add_library(rcbench_sense STATIC ${SRCS} sense_trace_feed.c sense_trace.c
-                sense_txq.c tmp1075.c adxl345.c)
+                sense_txq.c tmp1075.c adxl345.c qmi8658.c)
     target_include_directories(rcbench_sense PUBLIC include)
     target_link_libraries(rcbench_sense PUBLIC rcbench_servo rcbench_i2c_txq)
 endif()
