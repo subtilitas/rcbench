@@ -7,6 +7,9 @@
  * dial_lcd.c and the K518's dial_k518_lcd.c each carried: a rectangle of
  * w columns goes as strips of (NC_LCD_W x NC_LCD_STRIP) / w rows, each
  * copied with its bytes swapped into the bounce buffer before it is sent.
+ * The buffer is written only once the strip before it left: the
+ * ILI9341V's window commands (nc_lcd_drv_begin()) wait for the queued
+ * transfer, the other drivers' strips are waited for on their end.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -172,6 +175,12 @@ bool nc_lcd_flush_rect(const uint16_t *fb, int x, int y, int w, int h)
     const int per = (NC_LCD_W * NC_LCD_STRIP) / w;
     for (int row = y; row < y + h; row += per) {
         const int rows = (y + h - row < per) ? y + h - row : per;
+        /* Before the buffer is written: on the ILI9341V the window's
+         * commands wait here for the strip before to leave it. */
+        if (!nc_lcd_drv_begin(x, row, x + w, row + rows)) {
+            ESP_LOGW(TAG, "the window at row %d was refused", row);
+            return false;
+        }
         uint16_t *dst = s_strip;
         for (int r = 0; r < rows; ++r) {
             const uint16_t *src = fb + (size_t)(row + r) * NC_LCD_W

@@ -32,7 +32,21 @@ bool nc_lcd_drv_init(const nc_lcd_cfg_t *cfg, size_t strip_bytes,
                      esp_lcd_panel_io_color_trans_done_cb_t done);
 
 /**
- * @brief Send one strip: the rectangle x0..x1, y0..y1 (ends excluded).
+ * @brief Make ready for one strip before the bounce buffer is written: the
+ *        ILI9341V sets its window here, and those commands wait for the
+ *        strip before to leave the buffer.  The other drivers need nothing
+ *        (nc_lcd.c waits for their strip's end).
+ * @param x0 the first column
+ * @param y0 the first row
+ * @param x1 the column after the last
+ * @param y1 the row after the last
+ * @return true when the strip may be written and sent
+ */
+bool nc_lcd_drv_begin(int x0, int y0, int x1, int y1);
+
+/**
+ * @brief Send one strip: the rectangle x0..x1, y0..y1 (ends excluded),
+ *        after nc_lcd_drv_begin() for the same rectangle.
  * @param x0 the first column
  * @param y0 the first row
  * @param x1 the column after the last
