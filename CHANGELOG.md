@@ -8,6 +8,16 @@ history is in git.
 
 ### Added
 
+- Angle maths of the ANGLE node, host suites only (accelerometer only):
+  `shared/sense/qmi8658.c`, the QMI8658 IMU's register codec, its ±2g
+  250Hz 9.1Hz-low-pass stream-FIFO set-up and the 6-byte FIFO sample
+  parse (QMI8658C Rev 0.9, Tables 22, 26, 35, Section 8.1);
+  `shared/bench/hinge.c`, the deflection about X (atan2(ay, az)) and Y
+  (atan2(-ax, az)) with the quality q and the steep rule (q under 0.50g),
+  the window mean, the wrap at ±180° and the 0.01°/0.0001g steps;
+  `shared/bench/acc_cal.c`, the 6-position offset and scale solve, refused
+  when a face's calibrated |g| is off 1.000g by more than 2%. Host suites
+  `test_qmi8658`, `test_hinge`, `test_acc_cal`.
 - `hardware/mechanical/models/pcb/pd_buck_weact_pdmini.step` and
   `models/parts/pd_buck_weact_pdmini_case.step` with their renders: the
   WeAct PD Power Mini V1 Buck part by part with its fitted output plug,
