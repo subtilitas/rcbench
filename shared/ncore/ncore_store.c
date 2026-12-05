@@ -18,7 +18,10 @@ static bool name_ok(const char *s)
     if (s == NULL) {
         return false;
     }
-    const size_t n = strnlen(s, NCORE_KEY_MAX + 1u);
+    size_t n = 0u;
+    while (n <= NCORE_KEY_MAX && s[n] != '\0') {
+        ++n;
+    }
     return n > 0u && n <= NCORE_KEY_MAX;
 }
 

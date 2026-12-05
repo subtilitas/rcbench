@@ -68,6 +68,7 @@ static bool nvs_save(void *ctx, nst_key_t k, const void *buf, size_t n)
     return (unsigned)k < NST_K_COUNT && ncore_save(&nc_nvs, &k_rec[k], buf, n);
 }
 
+/** @brief The settings' store: the records in NVS. */
 static const nst_io_t k_io = { nvs_load, nvs_save, NULL };
 
 /** @brief The node's ms clock.  @return ms. */
