@@ -275,7 +275,10 @@ def suites() -> list[str]:
     if not m:
         sys.exit("could not find the `foreach(suite ...)` list in "
                  "test/host/CMakeLists.txt")
-    return m.group(1).split()
+    # Suites added one line each after the list: rcbench_suite(<name>).
+    singles = re.findall(r"^rcbench_suite\s*\(\s*(\w+)\s*\)", text,
+                         re.MULTILINE)
+    return m.group(1).split() + singles
 
 
 def check_suites(problems: list[str]) -> None:
