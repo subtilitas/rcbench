@@ -45,5 +45,8 @@ nc_touch_add_t nc_touch_add(i2c_master_bus_handle_t bus, uint32_t hz,
  */
 bool nc_touch_read(uint16_t *x, uint16_t *y);
 
-/** @brief The controller's I2C address, from its decoder's header. */
+/**
+ * @brief The controller's I2C address, from its decoder's header.
+ * @return the 7-bit address: 0x38 for the FT5x06 map, 0x15 for the CST816
+ */
 uint8_t nc_touch_addr(void);
