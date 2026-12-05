@@ -207,7 +207,7 @@ the band's foot fills toward the 2s and the band reads `RESET ALL`.
 The FT6336G reports the panel's portrait frame; the firmware turns it for
 the landscape screen. That the turn matches the board is unconfirmed: each
 tap prints its point on the console (`disp: tap at 260,60: highest and
-lowest reset`). `NODE_LCD_TURN` 1 in `node_board.h` turns screen and touch
+lowest reset`). `NC_LCD_TURN` 1 in `nc_board_es3c28p.h` turns screen and touch
 by 180°.
 
 ### Language
