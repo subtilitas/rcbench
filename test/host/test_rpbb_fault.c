@@ -9,7 +9,9 @@
  * of one converter, its resume at 112.7% and the other converter
  * running on; no way from a latch to switching without a release; the
  * release conditions; STATUS bits clear on read and set again while the
- * cause persists; the heartbeat timeout at 1ms across the 2^32us wrap.
+ * cause persists; the heartbeat timeout at 1ms across the 2^32us wrap;
+ * an open NTC (below -30.0C) refusing the start of its converter and
+ * latching a running one; the DAC read-back cause raised from outside.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -544,6 +546,52 @@ TEST_CASE(heartbeat_timeout_at_1ms_across_the_wrap)
     CHECK(!rpbb_hb_check(&hb, ts + 2000u, n));
 }
 
+TEST_CASE(open_ntc_refuses_start_and_latches_a_running_converter)
+{
+    /* -30.0C is not open, -30.1C is */
+    rpbb_fault_in_t ok = good();
+    rpbb_fault_in_t bad = good();
+    ok.c[1].temp_dc = -300;
+    bad.c[1].temp_dc = -301;
+    threshold("NTC2 open", &ok, &bad, RPBB_FAULT_NTC, 1);
+    /* an open sensor reads -40.0C */
+    bad = good();
+    bad.c[0].temp_dc = -400;
+    threshold("NTC1 open", &ok, &bad, RPBB_FAULT_NTC, 0);
+
+    /* off: no latch, but no start of that converter; the other starts */
+    rpbb_fault_t f;
+    rpbb_fault_init(&f, RPBB_RESET_POWER_ON);
+    rpbb_fault_in_t in = good();
+    in.c[0].enabled = false;
+    in.c[1].enabled = false;
+    in.c[0].temp_dc = -400;
+    rpbb_fault_step(&f, &in);
+    CHECK(!f.latched);
+    CHECK(!rpbb_fault_release(&f, 0));
+    CHECK(rpbb_fault_release(&f, 1));
+    in.c[0].temp_dc = -300;
+    rpbb_fault_step(&f, &in);
+    CHECK(rpbb_fault_release(&f, 0));
+}
+
+TEST_CASE(dac_cause_latches_from_outside_and_releases_by_host)
+{
+    rpbb_fault_t f;
+    fresh(&f);
+    rpbb_fault_raise(&f, RPBB_FAULT_DAC, 1);
+    CHECK(f.latched);
+    CHECK(!f.reset_only);
+    CHECK_EQ(f.cause, RPBB_FAULT_DAC);
+    CHECK_EQ(f.cause_conv, 1);
+    CHECK(both_off(&f));
+    CHECK(rpbb_fault_take_latch(&f));
+    const rpbb_fault_in_t in = good();
+    rpbb_fault_step(&f, &in);
+    CHECK(rpbb_fault_release(&f, 1));
+    CHECK(!f.latched);
+}
+
 int main(void)
 {
     RUN(start_state_after_every_reset_is_off);
@@ -563,5 +611,7 @@ int main(void)
     RUN(release_keeps_a_braking_stop_above_its_resume_level);
     RUN(status_bits_clear_on_read_and_return_while_present);
     RUN(heartbeat_timeout_at_1ms_across_the_wrap);
+    RUN(open_ntc_refuses_start_and_latches_a_running_converter);
+    RUN(dac_cause_latches_from_outside_and_releases_by_host);
     return test_summary("rpbb_fault");
 }

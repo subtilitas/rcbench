@@ -1878,6 +1878,61 @@ converters with a fourth as the adjustable supply (owner, 2026-09-30); 7 INA3221
 monitors, both motor shunts and the BQ25713 pack charger from round 1 of the component
 research: [hardware](hardware/STATUS.md).
 
+### rpbb converter firmware
+
+`firmware/rpbb` runs two 4-switch buck-boost converters on an RP2354B (RP2350B die)
+and answers on one I2C (Inter-Integrated Circuit) bus as two TI TPS55285 (SLVSI72A):
+converter 1 at 75h on I2C0, converter 2 at 74h on I2C1. Both I2C target interrupts run
+on core 0 at one priority. Every board fact comes from the rpbb schematic; nothing of it
+is measured on a board yet.
+
+| Part | Where | What it does |
+| --- | --- | --- |
+| Register model | `protocols/tps55285` | registers 00h to 07h, multi-byte access, STATUS clear on read, EN reset |
+| Register map | `core/rpbb_map.c` | VREF, INTFB, FB to the output voltage (capped at 15.0V), SR, CDC, IOUT_LIMIT, OCP_DELAY, OE, FPWM, DISCHG |
+| Supervision, core 0 | `core/rpbb_sup.c`, `src/rpbb_app.c` | EN low: block off the bus, registers reset; OE 0 to 1: start request; refused start or latch: OE cleared; STATUS flags and NINTk; target held back until the VLIM level read back covers it; 3 failed DAC read-backs in a row while running latch that converter |
+| Control tick, core 1 | `core/rpbb_ctl.c`, `src/rpbb_core1.c` | every 9.973us: requests, fault policy, output disconnect sequence, both converters' control steps, discharge line |
+| Control step | `core/rpbb_conv.c` | setpoint generator, mode selection, current and voltage loops, modulator (the plant simulator's rig runs the same step) |
+| Limit DAC | `src/rpbb_dac.c` | MCP4728 trip levels, per-converter arming from the read-back; each PIO bus wait at most 300us |
+
+Behaviour per converter:
+
+- Start: host OE = 1 with ENk high, no fault cause and the trip levels read back. DCONk
+  closes 18ms before the legs may switch; the 3.9ms soft start begins at the measured
+  output.
+- Host OE = 0 stops switching and keeps the output connected, so a restart needs no
+  new 18ms wait. With MODE.DISCHG = 1 DISCHk is high while stopped (discharge through
+  the clamp at 8.8A); DISCHk is low one tick before the legs switch again.
+- ENk low stops the converter and opens DCONk within one tick; core 0 resets the
+  registers and takes the block off the bus at its next step.
+- Faults latch both converters (D4) and clear both OE bits; a host OE = 1 releases the
+  latch once no cause is present. A braking overvoltage and a clamp event (CLAMPk) stop
+  only their own output and resume. An NTC reading below -30.0C counts as open: that
+  converter does not start, and a running one latches. The DAC levels stay as they are
+  on a latch.
+
+Host suites: `test_rpbb_map`, `test_rpbb_ctl`, `test_rpbb_sup` and `test_rpbb_e2e`, which
+drives both register models over their I2C adapters into two plant simulators: soft start
+to 5.0V and 12.0V, a change to 9.0V, OE off and on, an EN reset, an overtemperature latch
+and its release, and the DAC read-back count.
+
+Current limitations:
+
+- The control tick's run time for both converters on core 1 is not measured; the plan
+  budgets 900 cycles (6us).
+- FB_OVP, HICCUP, SPREADSPECTRUM, FSW and DISCHG_2 are stored and read back, not acted
+  on: the 115% OVP stays on, a short circuit latches, the frequency stays 401.07kHz, a
+  falling target is not discharged.
+- The schematic's VLIM ramp-down discharge for more than about 300uF external
+  capacitance at 15V is not built: DISCHk discharges at the clamp's 8.8A whatever the
+  external capacitance.
+- A start whose output is above 115% of the new target is refused (OE reads 0 again)
+  until the output falls below it.
+- At 100kHz a DAC write and read-back take about 3.6ms, so three failed read-backs in a
+  row take about 11ms, not 3ms. They block the core 0 main loop for that long; the
+  I2C interrupts and the 1ms heartbeat watch run on.
+- No calibration storage: the CC6905 zero is the 1.650V default.
+
 ### Servo programmer
 
 KST and Chaservo servos (two brands with one programming protocol): the protocol core, the
@@ -2153,7 +2208,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 766 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 770 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2263,7 +2318,7 @@ The host suite is 766 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_wa_api_write`, `test_sense_i2c`, `test_storage`, `test_storage_swap`, `test_text_buf`,
 `test_text_hl`, `test_text_hl_limrun`, `test_i2c_txq`, `test_i2c_txq_calls`,
 `test_i2c_txq_wire`, `test_sense_txq`, `test_sense_txq_svc`, `test_fm_name`, `test_png_enc`,
-`test_shot_file`, `test_shot`, `test_shot_popup`, `test_screen_dim`, `test_wall_clock`, `test_mstime`, `test_witmotion`, `test_scan_line`, `test_gm861`, `test_scan_port`, `test_scan_wire`, `test_scanner_codes`, `test_scanner_pane`, `test_about_screen`, `test_tps55285_codec`, `test_tps55285_target`, `test_tps55285_i2c`, `test_mcp4728`, `test_rpbb_mod`, `test_rpbb_loop`, `test_rpbb_setpoint`, `test_rpbb_plant`, `test_rpbb_fault`, `test_rpbb_ads`, `test_rpbb_hwseq`, `test_rpbb_scale`, `test_rpbb_outsw`, `test_rpbb_limits`, `test_rpbb_pins`,
+`test_shot_file`, `test_shot`, `test_shot_popup`, `test_screen_dim`, `test_wall_clock`, `test_mstime`, `test_witmotion`, `test_scan_line`, `test_gm861`, `test_scan_port`, `test_scan_wire`, `test_scanner_codes`, `test_scanner_pane`, `test_about_screen`, `test_tps55285_codec`, `test_tps55285_target`, `test_tps55285_i2c`, `test_mcp4728`, `test_rpbb_mod`, `test_rpbb_loop`, `test_rpbb_setpoint`, `test_rpbb_plant`, `test_rpbb_fault`, `test_rpbb_ads`, `test_rpbb_hwseq`, `test_rpbb_scale`, `test_rpbb_outsw`, `test_rpbb_limits`, `test_rpbb_map`, `test_rpbb_ctl`, `test_rpbb_sup`, `test_rpbb_e2e`, `test_rpbb_pins`,
 `test_servo_angle`, `test_servo_source_angle`, `test_hitec_prog_run` and
 `test_hitec_panel_run`, `test_hitec_panel_move`, `test_hitec_panel_find`, `test_servo_rudder`,
 `test_servo_rudder_panel`, `test_servo_rudder_steps`, `test_servo_rudder_zero`, `test_rudder_layout`, `test_hc05`, `test_hc05_lines`, `test_hc05_bind`,

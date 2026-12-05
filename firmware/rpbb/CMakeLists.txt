@@ -43,6 +43,9 @@ add_executable(rcbench-rpbb
     src/rpbb_safety.c
     # The limit DAC: trip levels, write and read-back.
     src/rpbb_dac.c
+    # Core 0's supervision of both converters: register models, EN, INT,
+    # start requests, the gated target, the DAC read-back count.
+    src/rpbb_app.c
 )
 target_include_directories(rcbench-rpbb PRIVATE
     include

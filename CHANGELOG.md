@@ -102,6 +102,25 @@ history is in git.
   written to all four channels and read back; only a matching read-back
   arms the trip lines and sets the clamp resume levels on core 1. Console
   commands `dac` and `ilim`. Host suite `test_rpbb_limits`.
+- rpbb integration: the firmware runs both converters from their
+  TPS55285 register images. Core 0 maps each image to its targets (VREF,
+  INTFB, FB to the output voltage, capped at 15.0V; slew, CDC, current
+  limit, OCP delay, FPWM, DISCHG), takes an I2C block off the bus and
+  resets its registers while its EN input is low, turns each MODE.OE 0
+  to 1 into a start request, sets the STATUS flags and NINT1 / NINT2, and
+  holds a rising target back until the VLIM level read back covers it.
+  Core 1 runs every 9.973us: requests, fault policy, the output
+  disconnect sequence, both converters' control steps (setpoint
+  generator, loops, modulator) and the discharge lines. Host OE = 0 stops
+  switching and keeps the output connected; a fault latches both
+  converters and clears both OE bits, the DAC levels stay; a clamp event
+  stops only its own output; an NTC below -30.0C counts as open and
+  refuses the start or latches a running converter; three failed DAC
+  read-backs in a row while running latch, one is retried. Each PIO bus
+  wait of the MCP4728 driver ends after 300us. Console commands `status`,
+  and `regs`, `meas`, `fault`, `dac` per converter. Host suites
+  `test_rpbb_map`, `test_rpbb_ctl`, `test_rpbb_sup` and `test_rpbb_e2e`
+  (both register models over I2C into two plant simulators).
 
 ### Changed
 

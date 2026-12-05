@@ -47,6 +47,19 @@ const tps55285_target_t *rpbb_host_model(unsigned k)
     return k < RPBB_HOST_CONVERTERS ? &s_model[k] : NULL;
 }
 
+tps55285_target_t *rpbb_host_model_rw(unsigned k)
+{
+    return k < RPBB_HOST_CONVERTERS ? &s_model[k] : NULL;
+}
+
+void rpbb_host_listen(unsigned k, bool on)
+{
+    /* I2C0 serves converter 1, I2C1 converter 2 (test_rpbb_pins) */
+    if (k < RPBB_HOST_CONVERTERS) {
+        tps55285_i2c_rp2350_listen(k, on);
+    }
+}
+
 uint32_t rpbb_host_acked(unsigned k)
 {
     /* I2C0 serves converter 1, I2C1 converter 2 (test_rpbb_pins) */

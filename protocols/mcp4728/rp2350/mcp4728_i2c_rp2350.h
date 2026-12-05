@@ -9,6 +9,13 @@
  * 1.25ms, a full read (address and 24 bytes) about 2.3ms.  The calls
  * block the calling core for that long; the bus needs its own pull-ups.
  *
+ * Bounded waits: each byte record (a START, 8 bits and the acknowledge
+ * bit, 10.5 bit times) and each STOP waits at most 30 bit times for the
+ * state machine, 300us at 100kHz.  The program has no clock stretching,
+ * so a held line does not stop it; the bound covers a state machine that
+ * no longer runs.  On a timeout the state machine restarts at its entry
+ * with both lines released, and the call returns false.
+ *
  * The interface carries no pico-sdk type, so it reads without the SDK.
  *
  * SPDX-License-Identifier: MIT
@@ -26,9 +33,14 @@ extern "C" {
 
 /** @brief One bus. */
 typedef struct {
-    unsigned pio; /**< PIO block index */
-    unsigned sm;  /**< state machine */
-    bool ok;      /**< set up */
+    unsigned pio;     /**< PIO block index */
+    unsigned sm;      /**< state machine */
+    unsigned offset;  /**< program offset in the PIO block */
+    unsigned sda;     /**< SDA GPIO */
+    unsigned scl;     /**< SCL GPIO */
+    uint32_t wait_us; /**< longest wait for one byte record, us */
+    uint32_t timeouts; /**< waits that ran out */
+    bool ok;          /**< set up */
 } mcp4728_bus_t;
 
 /**
@@ -54,9 +66,9 @@ bool mcp4728_bus_init(mcp4728_bus_t *b, unsigned pio, unsigned sda,
  * @param p     bytes
  * @param n     byte count
  * @return true when the address and every byte were acknowledged; on a
- *         NAK the transfer ends with STOP at once
+ *         NAK the transfer ends with STOP at once; false on a timeout
  */
-bool mcp4728_bus_write(const mcp4728_bus_t *b, uint8_t addr7,
+bool mcp4728_bus_write(mcp4728_bus_t *b, uint8_t addr7,
                        const uint8_t *p, size_t n);
 
 /**
@@ -66,9 +78,9 @@ bool mcp4728_bus_write(const mcp4728_bus_t *b, uint8_t addr7,
  * @param addr7 7-bit address
  * @param p     bytes out
  * @param n     byte count, at least 1
- * @return true when the address was acknowledged
+ * @return true when the address was acknowledged; false on a timeout
  */
-bool mcp4728_bus_read(const mcp4728_bus_t *b, uint8_t addr7, uint8_t *p,
+bool mcp4728_bus_read(mcp4728_bus_t *b, uint8_t addr7, uint8_t *p,
                       size_t n);
 
 #ifdef __cplusplus

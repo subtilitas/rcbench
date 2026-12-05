@@ -1,0 +1,129 @@
+/**
+ * @file rpbb_sup.c
+ * @brief Core 0's supervision of both converters (rpbb_sup.h).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "rpbb_sup.h"
+
+#include <string.h>
+
+#include "rpbb_limits.h"
+
+void rpbb_sup_init(rpbb_sup_t *s)
+{
+    memset(s, 0, sizeof *s);
+}
+
+/**
+ * @brief EN of converter @p k into its model.
+ * @param c  supervision of the converter
+ * @param t  its model
+ * @param rc its report
+ * @return true when its I2C block answers
+ */
+static bool take_en(rpbb_sup_conv_t *c, tps55285_target_t *t,
+                    const rpbb_report_conv_t *rc)
+{
+    if (!rc->en || rc->en_falls != c->en_falls) {
+        c->en_falls = rc->en_falls;
+        tps55285_target_set_en(t, false); /* every register reset */
+    }
+    if (rc->en && !t->en) {
+        tps55285_target_set_en(t, true);
+    }
+    return t->en;
+}
+
+/**
+ * @brief The gated output voltage target.
+ * @param c   supervision of the converter
+ * @param dac DAC state
+ * @param k   0 or 1
+ */
+static void gate(rpbb_sup_conv_t *c, const rpbb_sup_dac_t *dac, unsigned k)
+{
+    const int32_t req = c->map.vset_mv;
+    if (req <= c->vset_mv ||
+        (dac->armed[k] && rpbb_vlim_mv(req) <= dac->vlim_mv[k])) {
+        c->vset_mv = req;
+    }
+}
+
+void rpbb_sup_step(rpbb_sup_t *s, tps55285_target_t *const models[2],
+                   const rpbb_report_t *r, const rpbb_sup_dac_t *dac,
+                   rpbb_cmds_t *cmd, rpbb_sup_out_t *out)
+{
+    if (r->latch_count != s->latch_seen) {
+        s->latch_seen = r->latch_count;
+        for (unsigned k = 0; k < 2u; ++k) {
+            tps55285_target_clear_oe(models[k]);
+        }
+    }
+    const bool fresh_status = r->status_seq != s->status_seen;
+    s->status_seen = r->status_seq;
+    cmd->status_ack = s->status_seen;
+
+    for (unsigned k = 0; k < 2u; ++k) {
+        rpbb_sup_conv_t *c = &s->c[k];
+        tps55285_target_t *t = models[k];
+        const rpbb_report_conv_t *rc = &r->c[k];
+        out->listen[k] = take_en(c, t, rc);
+
+        const uint8_t live = rc->live;
+        if (fresh_status) {
+            tps55285_target_set_faults(t, (uint8_t)(r->status_bits[k] | live));
+        }
+        tps55285_target_set_faults(t, live);
+        tps55285_target_set_op(t, (tps55285_op_t)rc->op);
+
+        /* a refused start: the host reads OE 0 */
+        if (c->start_done != c->start_seq && rc->start_ack == c->start_seq) {
+            c->start_done = c->start_seq;
+            if (!rc->start_ok) {
+                tps55285_target_clear_oe(t);
+            }
+        }
+        tps55285_cfg_t cfg;
+        tps55285_target_cfg(t, &cfg);
+        rpbb_map_cfg(&cfg, &c->map);
+        if (c->map.oe && !c->oe_prev) {
+            ++c->start_seq;
+        }
+        c->oe_prev = c->map.oe;
+        gate(c, dac, k);
+
+        rpbb_cmd_t *o = &cmd->c[k];
+        o->run = c->map.oe;
+        o->start_seq = c->start_seq;
+        o->vset_mv = c->vset_mv;
+        o->sp = c->map.sp;
+        o->sp.vset = (float)c->vset_mv / 1000.0f;
+        o->fpwm = c->map.fpwm;
+        o->dischg = c->map.dischg;
+        o->dac_fault_seq = c->dac_fault_seq;
+        o->levels_armed = dac->armed[k];
+        o->vtrip_mv = dac->vlim_mv[k];
+
+        out->nint[k] = tps55285_target_int(t);
+        out->final_mv[k] = c->map.vset_mv;
+        out->now_mv[k] = rc->running ? rc->vtarget_mv : c->vset_mv;
+    }
+}
+
+void rpbb_sup_dac_result(rpbb_sup_t *s, const rpbb_report_t *r,
+                         uint8_t failed, rpbb_cmds_t *cmd)
+{
+    for (unsigned k = 0; k < 2u; ++k) {
+        rpbb_sup_conv_t *c = &s->c[k];
+        if (!r->c[k].want || !(failed & (1u << k))) {
+            c->dac_fails = 0;
+            continue;
+        }
+        if (++c->dac_fails >= RPBB_DAC_FAIL_LATCH) {
+            c->dac_fails = 0;
+            ++c->dac_fault_seq;
+            cmd->c[k].dac_fault_seq = c->dac_fault_seq;
+        }
+    }
+}

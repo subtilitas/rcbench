@@ -100,12 +100,7 @@ void rpbb_plant_period(rpbb_plant_t *p, uint32_t word)
     p->t += PERIOD_S;
 }
 
-/**
- * @brief One PWM period with both stages off (buffers Hi-Z): no inductor
- *        current; the filter and the load move the output.
- * @param p plant
- */
-static void plant_idle(rpbb_plant_t *p)
+void rpbb_plant_idle(rpbb_plant_t *p)
 {
     for (int i = 0; i < SUBSTEPS; ++i) {
         step(p, 0.0, 0.0, false, PERIOD_S / SUBSTEPS);
@@ -131,6 +126,24 @@ static float adc_volts(double volts)
     return (float)(code * lsb);
 }
 
+/**
+ * @brief The 12-bit code of the ADC input @p volts (0 to 3.000V).
+ * @param volts ADC input, V
+ * @return the code
+ */
+static uint16_t adc_code(double volts)
+{
+    return (uint16_t)lround(adc_volts(volts) / (3.0 / 4096.0));
+}
+
+void rpbb_plant_codes(const rpbb_plant_t *p, uint16_t *vin, uint16_t *vpre,
+                      uint16_t *il)
+{
+    *vin = adc_code(p->vin * 12.0 / 112.0);
+    *vpre = adc_code(p->vpre * 18.0 / 118.0);
+    *il = adc_code(1.65 + 0.044 * p->il_hall);
+}
+
 /** @brief VIN as read: 100k / 12k divider, 28.0V full scale. */
 static float read_vin(const rpbb_plant_t *p)
 {
@@ -149,70 +162,41 @@ static float read_il(const rpbb_plant_t *p)
     return (adc_volts(1.65 + 0.044 * p->il_hall) - 1.65f) / 0.044f;
 }
 
-/** @brief Millivolts of a voltage, 0 for a negative one. */
-static uint32_t mv(float v)
-{
-    return v > 0.0f ? (uint32_t)(v * 1000.0f + 0.5f) : 0u;
-}
-
 void rpbb_rig_init(rpbb_rig_t *r, float vin, float r_load)
 {
     memset(r, 0, sizeof *r);
     rpbb_plant_init(&r->p, vin, r_load);
-    rpbb_mod_init(&r->mod, NULL);
-    rpbb_loop_init(&r->loop, NULL);
-    rpbb_sp_init(&r->sp);
-    r->k_out = 1.0f;
+    rpbb_conv_init(&r->c);
 }
 
 void rpbb_rig_start(rpbb_rig_t *r, float vset)
 {
-    r->sp.cfg.vset = vset;
-    rpbb_sp_start(&r->sp, read_vpre(&r->p));
-    rpbb_loop_reset(&r->loop);
-    rpbb_mod_start(&r->mod);
-    r->running = true;
+    r->c.sp.cfg.vset = vset;
+    rpbb_conv_start(&r->c, read_vpre(&r->p));
 }
 
 void rpbb_rig_tick(rpbb_rig_t *r)
 {
     uint32_t next[RPBB_PERIODS_PER_TICK] = { 0 };
-    if (r->running) {
-        const float vin = read_vin(&r->p);
-        const float vpre = read_vpre(&r->p);
-        const float il = read_il(&r->p);
-        /* IOUT = IL x (1 - DB), averaged over about 4 ticks (40us) */
-        r->iout_est += (il * r->k_out - r->iout_est) * 0.25f;
-        r->spo = rpbb_sp_step(&r->sp, r->iout_est, vin, r->loop.at_max);
-        rpbb_mod_update_mode(&r->mod, mv(vpre), mv(vin));
-        rpbb_loop_in_t in = { 0 };
-        in.vtarget = r->spo.vtarget;
-        in.vout = vpre;
-        in.vout_post = (float)r->p.vout;
-        in.post_valid = true;
-        in.il = il;
-        in.iout_max = r->spo.iout_max;
-        in.k_out = r->k_out;
-        in.fpwm = r->fpwm;
-        in.dvdt = r->spo.dvdt;
-        rpbb_loop_vl_range(&r->mod, vin, vpre, &in.vl_lo, &in.vl_hi);
-        r->vl = rpbb_loop_step(&r->loop, &in);
-        const rpbb_duty_t d = rpbb_mod_map(&r->mod, r->vl, vin, vpre);
-        rpbb_mod_set(&r->mod, d);
-        r->k_out = 1.0f - d.dB;
-        rpbb_mod_skip(&r->mod, r->loop.skip);
-        rpbb_mod_fill(&r->mod, next, RPBB_PERIODS_PER_TICK);
+    if (r->c.running) {
+        rpbb_conv_meas_t m;
+        m.vin = read_vin(&r->p);
+        m.vpre = read_vpre(&r->p);
+        m.il = read_il(&r->p);
+        m.vout_post = (float)r->p.vout;
+        m.post_valid = true;
+        rpbb_conv_step(&r->c, &m, next);
     }
     const bool skip_now = r->pending_skip;
     for (unsigned i = 0; i < RPBB_PERIODS_PER_TICK; ++i) {
-        if (r->running && !skip_now) {
+        if (r->c.running && !skip_now) {
             rpbb_plant_period(&r->p, r->pending[i]);
         } else {
-            plant_idle(&r->p);
+            rpbb_plant_idle(&r->p);
         }
     }
     memcpy(r->pending, next, sizeof next);
-    r->pending_skip = r->running && r->mod.skipping;
+    r->pending_skip = r->c.running && r->c.mod.skipping;
     r->ticks++;
 }
 

@@ -31,9 +31,9 @@
  * VOUT_PRE (a reverse IL flows from GND into VIN); the boost leg's two
  * diodes hold VOUT_PRE at -1.4V or above.  VOUT
  * after the filter is the precision reading (ADS131M08), taken
- * without quantisation.  The rig runs the setpoint generator, mode
- * selection, the loops and the modulator, and applies the 4 words of a
- * tick in the following tick: sample to duty is 1 to 2 ticks (10 to
+ * without quantisation.  The rig runs the firmware's control step
+ * (rpbb_conv.h: setpoint generator, mode selection, the loops and the
+ * modulator), and applies the 4 words of a tick in the following tick: sample to duty is 1 to 2 ticks (10 to
  * 20us), more than the 13us the firmware plan budgets.
  *
  * SPDX-License-Identifier: MIT
@@ -44,6 +44,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "rpbb_conv.h"
 #include "rpbb_loop.h"
 #include "rpbb_mod.h"
 #include "rpbb_setpoint.h"
@@ -68,19 +69,29 @@ typedef struct {
 /** @brief Closed-loop rig of one converter. */
 typedef struct {
     rpbb_plant_t p;      /**< plant */
-    rpbb_mod_t mod;      /**< modulator */
-    rpbb_loop_t loop;    /**< loops */
-    rpbb_sp_t sp;        /**< setpoint generator */
-    bool fpwm;           /**< FPWM bit */
-    bool running;        /**< started */
+    rpbb_conv_t c;       /**< the firmware's control step (rpbb_conv.h) */
     uint32_t pending[RPBB_PERIODS_PER_TICK]; /**< words of the next tick */
     bool pending_skip;   /**< the next tick's legs held off (pulse skip) */
-    float k_out;         /**< 1 - DB of the last duties */
-    float iout_est;      /**< IL x (1 - DB), first-order average over 4 ticks, A */
-    rpbb_sp_out_t spo;   /**< last setpoint result */
-    float vl;            /**< last inductor voltage demand, V */
     uint32_t ticks;      /**< ticks since rpbb_rig_init() */
 } rpbb_rig_t;
+
+/**
+ * @brief The ADC codes the board reads from a plant: VIN, VOUT_PRE and
+ *        the Hall reading of IL, quantised as the rig reads them.
+ * @param p    plant
+ * @param vin  VIN_SENSE code out
+ * @param vpre VOUTk_SENSE code out
+ * @param il   ISNSk code out (zero output 1.650V)
+ */
+void rpbb_plant_codes(const rpbb_plant_t *p, uint16_t *vin, uint16_t *vpre,
+                      uint16_t *il);
+
+/**
+ * @brief Integrate one PWM period with both legs off (buffers in high
+ *        impedance): only the filter and the load move the output.
+ * @param p plant
+ */
+void rpbb_plant_idle(rpbb_plant_t *p);
 
 /**
  * @brief Initialise a plant at rest: all currents and voltages 0, trip
