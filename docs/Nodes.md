@@ -908,7 +908,7 @@ stack of 8,192 bytes from the heap at start, the size of ESP-IDF's OTA
 examples; its depth is not measured. Its static RAM is 3,623 bytes:
 the window's ring of 2,048 bytes, a write buffer of 1,024 bytes and the
 state. The power node's image is 646,240 bytes, 41.1% of a slot; the
-balance node's 680,480 bytes, 43.3%, with the ADXL345 path.
+balance node's 680,512 bytes, 43.3%, with the ADXL345 path.
 
 ## Building and flashing
 
