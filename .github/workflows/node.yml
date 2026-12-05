@@ -104,6 +104,18 @@ jobs:
             --defaults sdkconfig.servo \
             --sdkconfig firmware/node/build-srv/sdkconfig
 
+      # The facts a node in the field depends on, read from each build:
+      # project, chip, update kind, partition table, console commands, NVS
+      # namespaces and keys, UUIDs and the name pattern
+      # (tools/image_facts.py, baseline tools/image_facts.json).
+      - name: Each image keeps its facts
+        run: >-
+          python3 tools/image_facts.py --check
+          node-pwr=firmware/node/build-pwr
+          node-bal=firmware/node/build-bal
+          node-display=firmware/node/build-display
+          node-srv=firmware/node/build-srv
+
       - name: Name the images for their version
         run: |
           # MAJOR.MINOR.PATCH, or MAJOR.MINOR.PATCH-rcN for a release

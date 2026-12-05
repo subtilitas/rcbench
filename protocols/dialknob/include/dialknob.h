@@ -507,6 +507,31 @@ bool dk_scale_decode(const uint8_t *buf, size_t len, dk_scale_t *out);
  */
 bool dk_panel_decode(const uint8_t *buf, size_t len, dk_panel_pkt_t *out);
 
+/** @brief The Dial's advertising data, bytes: flags and the service's
+ *         UUID as the complete 128-bit list (dk_adv_build()). */
+#define DK_ADV_LEN 21u
+
+/**
+ * @brief The advertising data the Dial sends: flags 0x06 (LE general
+ *        discoverable, no BR/EDR), then the service's UUID as the complete
+ *        list of 128-bit UUIDs (AD type 0x07).
+ * @param out receives DK_ADV_LEN bytes
+ * @param cap the buffer's size
+ * @return DK_ADV_LEN, 0 for a NULL buffer or one too small
+ */
+size_t dk_adv_build(uint8_t *out, size_t cap);
+
+/**
+ * @brief The Dial's scan response: the name as the complete local name
+ *        (AD type 0x09), without its NUL.
+ * @param name the name, 1 to DK_NAME_MAX characters, NUL-terminated
+ * @param out receives 2 bytes and the name's length
+ * @param cap the buffer's size
+ * @return the bytes written, 0 for a NULL argument, an empty or too long
+ *         name, or a buffer too small
+ */
+size_t dk_rsp_build(const char *name, uint8_t *out, size_t cap);
+
 /**
  * @brief Whether advertising data lists the Dial's service in a 128-bit
  *        UUID list (AD types 0x06 and 0x07).

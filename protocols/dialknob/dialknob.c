@@ -826,6 +826,38 @@ bool dk_adv_has_service(const uint8_t *ad, size_t len)
     return false;
 }
 
+size_t dk_adv_build(uint8_t *out, size_t cap)
+{
+    static const uint8_t svc[16] = { DK_UUID_LE(DK_UUID_SVC) };
+    if (out == NULL || cap < DK_ADV_LEN) {
+        return 0u;
+    }
+    out[0] = 2u;
+    out[1] = 0x01u;                  /* flags */
+    out[2] = 0x06u;                  /* LE general discoverable, no BR/EDR */
+    out[3] = 17u;
+    out[4] = 0x07u;                  /* complete list of 128-bit UUIDs */
+    memcpy(out + 5, svc, sizeof svc);
+    return DK_ADV_LEN;
+}
+
+size_t dk_rsp_build(const char *name, uint8_t *out, size_t cap)
+{
+    if (name == NULL || out == NULL) {
+        return 0u;
+    }
+    const size_t n = strlen(name);
+    if (n == 0u || n > DK_NAME_MAX || cap < n + 2u) {
+        return 0u;
+    }
+    out[0] = (uint8_t)(n + 1u);
+    out[1] = 0x09u;                  /* complete local name */
+    for (size_t k = 0u; k < n; ++k) {  /* the AD field carries no NUL */
+        out[2u + k] = (uint8_t)name[k];
+    }
+    return n + 2u;
+}
+
 /* --- text --------------------------------------------------------------- */
 
 size_t dk_text_copy(char *dst, size_t cap, const char *src)
