@@ -69,6 +69,62 @@ TEST_CASE(a_stronger_blade_pass_or_2x_does_not_pass_for_the_1x)
     CHECK(fabs(p.f_mhz / 1000.0 - 150.0) < 0.1);
 }
 
+TEST_CASE(a_blade_pass_from_a_1x_between_bins_is_scored_where_it_lies)
+{
+    /* 4 blades at 1,074rpm: the 1x at 17.9Hz lies 0.46 bins off bin 11;
+     * 4 times that is 1.8 bins off bin 44, outside the three bins around
+     * it.  The blade-pass is 4 times the 1x. */
+    vibe_peak_init(&pk);
+    const as_rotor_t r = { .rpm = 1074.0, .a1 = 0.05, .ab = 0.2, .blades = 4,
+                           .noise_g = 0.016 };
+    fill(&r, 7u);
+    vibe_peak_res_t p;
+    CHECK(vibe_peak_find(&pk, x, 3200000u, 10000u, 640000u, 4u, &p));
+    CHECK(fabs(p.f_mhz / 1000.0 - 17.9) < 0.05);
+    /* Over a grid of rpm and blade counts: the 1x found, within 0.1Hz
+     * (0.064 bins) beside a blade-pass 16 times its power. */
+    for (int b = 2; b <= 6; ++b) {
+        for (double rpm = 900.0; rpm < 12000.0; rpm *= 1.37) {
+            const as_rotor_t q = { .rpm = rpm, .a1 = 0.05, .ab = 0.2, .blades = b,
+                                   .noise_g = 0.016 };
+            fill(&q, 11u + (uint64_t)b);
+            if (!vibe_peak_find(&pk, x, 3200000u, 10000u, 640000u, (uint8_t)b, &p)
+                    || fabs(p.f_mhz / 1000.0 - rpm / 60.0) > 0.1) {
+                T_FAIL("%d blades at %.0frpm: %.3fHz, want %.3fHz", b, rpm,
+                       p.f_mhz / 1000.0, rpm / 60.0);
+            }
+        }
+    }
+}
+
+TEST_CASE(a_band_around_a_low_rpm_still_resolves_its_peak)
+{
+    /* 1,000rpm with the panel at 1,050rpm: +-8% is 16.1Hz to 18.9Hz, two
+     * bins; the band widens to hold the peak and its neighbours. */
+    vibe_peak_init(&pk);
+    const as_rotor_t r = { .rpm = 1000.0, .a1 = 0.2, .noise_g = 0.016 };
+    fill(&r, 21u);
+    uint32_t lo = 0;
+    uint32_t hi = 0;
+    vibe_peak_band(1050u, 8u, 3200000u, 3200000u, &lo, &hi);
+    vibe_peak_res_t p;
+    CHECK(vibe_peak_find(&pk, x, 3200000u, lo, hi, 2u, &p));
+    CHECK(fabs(p.f_mhz / 1000.0 - 1000.0 / 60.0) < 0.05);
+    /* 600rpm, the lowest the free band holds: 10Hz, bin 6.4. */
+    const as_rotor_t r6 = { .rpm = 600.0, .a1 = 0.2, .noise_g = 0.016 };
+    fill(&r6, 22u);
+    vibe_peak_band(620u, 8u, 3200000u, 3200000u, &lo, &hi);
+    CHECK(vibe_peak_find(&pk, x, 3200000u, lo, hi, 2u, &p));
+    CHECK(fabs(p.f_mhz / 1000.0 - 10.0) < 0.05);
+    CHECK(vibe_peak_find(&pk, x, 3200000u, 10000u, 640000u, 2u, &p));
+    CHECK(fabs(p.f_mhz / 1000.0 - 10.0) < 0.05);
+    /* 38,400rpm, the highest: 640Hz. */
+    const as_rotor_t rh = { .rpm = 38400.0, .a1 = 0.2, .noise_g = 0.016 };
+    fill(&rh, 23u);
+    CHECK(vibe_peak_find(&pk, x, 3200000u, 10000u, 640000u, 2u, &p));
+    CHECK(fabs(p.f_mhz / 1000.0 - 640.0) < 0.05);
+}
+
 TEST_CASE(noise_alone_and_an_empty_band_find_nothing)
 {
     vibe_peak_init(&pk);
@@ -81,9 +137,13 @@ TEST_CASE(noise_alone_and_an_empty_band_find_nothing)
     const as_rotor_t t = { .rpm = 6000.0, .a1 = 0.2, .noise_g = 0.016 };
     fill(&t, 4u);
     CHECK(!vibe_peak_find(&pk, x, 3200000u, 200000u, 300000u, 0u, &p));
-    /* A band too narrow for three bins, and no rate. */
-    CHECK(!vibe_peak_find(&pk, x, 3200000u, 100000u, 101000u, 0u, &p));
+    /* A band narrower than a bin widens around its middle: the 100Hz
+     * tone is found from 100Hz to 101Hz.  No rate finds nothing. */
+    CHECK(vibe_peak_find(&pk, x, 3200000u, 100000u, 101000u, 0u, &p));
+    CHECK(fabs(p.f_mhz / 1000.0 - 100.0) < 0.05);
     CHECK(!vibe_peak_find(&pk, x, 0u, 10000u, 640000u, 0u, &p));
+    /* A band past half the rate holds nothing. */
+    CHECK(!vibe_peak_find(&pk, x, 3200000u, 1700000u, 1800000u, 0u, &p));
     /* All samples at one end: no peak, no overflow. */
     for (uint32_t i = 0; i < VIBE_PEAK_N; ++i) {
         x[i] = (int16_t)((i & 1u) ? 32767 : -32768);
@@ -125,6 +185,8 @@ int main(void)
 {
     RUN(a_tone_between_bins_is_placed_within_0_05_bins);
     RUN(a_stronger_blade_pass_or_2x_does_not_pass_for_the_1x);
+    RUN(a_blade_pass_from_a_1x_between_bins_is_scored_where_it_lies);
+    RUN(a_band_around_a_low_rpm_still_resolves_its_peak);
     RUN(noise_alone_and_an_empty_band_find_nothing);
     RUN(the_band_around_an_rpm_follows_the_sensors_clock);
     RUN(a_tone_on_a_clock_5pct_slow_reads_on_the_samples_scale);

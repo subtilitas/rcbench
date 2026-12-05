@@ -142,6 +142,44 @@ static uint64_t near3(const vibe_peak_t *pk, uint32_t j)
     return pk->p[j + 1u] > m ? pk->p[j + 1u] : m;
 }
 
+/**
+ * @brief Where the peak in bin @p k lies between bins: Hann's two-bin
+ *        formula on the magnitudes of k - 1, k and k + 1.
+ *
+ * @param pk  The finder, its powers formed.
+ * @param k   The bin, 1 to N/2 - 1.
+ * @return    The position, bins x 65,536.
+ */
+static int64_t pos_q16(const vibe_peak_t *pk, uint32_t k)
+{
+    const int64_t a = vibe_isqrt64(pk->p[k - 1u]);
+    const int64_t b = vibe_isqrt64(pk->p[k]);
+    const int64_t c = vibe_isqrt64(pk->p[k + 1u]);
+    int64_t d_q16 = 0;
+    if (c > a && b + c > 0) {
+        d_q16 = ((2 * c - b) * 65536) / (b + c);
+    } else if (a + b > 0) {
+        d_q16 = -((2 * a - b) * 65536) / (a + b);
+    }
+    d_q16 = d_q16 > 32768 ? 32768 : (d_q16 < -32768 ? -32768 : d_q16);
+    return ((int64_t)k << 16) + d_q16;
+}
+
+/**
+ * @brief The strongest of the three bins around harmonic @p h of a peak
+ *        at @p pos (bins x 65,536): the harmonic placed from the peak's
+ *        position between bins, so its error is not multiplied by @p h.
+ *
+ * @param pk   The finder.
+ * @param pos  The peak's position, bins x 65,536.
+ * @param h    The harmonic.
+ * @return     The power; 0 past N/2.
+ */
+static uint64_t harm(const vibe_peak_t *pk, int64_t pos, uint32_t h)
+{
+    return near3(pk, (uint32_t)((pos * h + 32768) >> 16));
+}
+
 bool vibe_peak_find(vibe_peak_t *pk, const int16_t *x, uint32_t fs_mhz,
                     uint32_t lo_mhz, uint32_t hi_mhz, uint8_t blades,
                     vibe_peak_res_t *out)
@@ -168,17 +206,28 @@ bool vibe_peak_find(vibe_peak_t *pk, const int16_t *x, uint32_t fs_mhz,
         pk->p[k] = (uint64_t)(r * r) + (uint64_t)(i * i);
     }
 
-    /* The band in bins: bin k is k fs / N. */
+    /* The band in bins: bin k is k fs / N.  The bins that hold the band's
+     * ends count: a peak at 10Hz lies in bin 6 (6.4), one at 640Hz in bin
+     * 410 (409.6). */
     const uint64_t n64 = VIBE_PEAK_N;
-    uint64_t klo = ((uint64_t)lo_mhz * n64 + fs_mhz - 1u) / fs_mhz;
-    uint64_t khi = (uint64_t)hi_mhz * n64 / fs_mhz;
+    uint64_t klo = (uint64_t)lo_mhz * n64 / fs_mhz;
+    uint64_t khi = ((uint64_t)hi_mhz * n64 + fs_mhz - 1u) / fs_mhz;
+    /* A band of fewer than VIBE_PEAK_MIN_BINS bins (a low rpm's +-8%)
+     * widens around its middle, so a peak and its neighbours fit. */
+    if (khi < klo + VIBE_PEAK_MIN_BINS - 1u) {
+        const uint64_t mid = (klo + khi) / 2u;
+        klo = mid > VIBE_PEAK_MIN_BINS / 2u ? mid - VIBE_PEAK_MIN_BINS / 2u : 0u;
+        khi = mid + VIBE_PEAK_MIN_BINS / 2u;
+    }
     klo = klo < 2u ? 2u : klo;
     khi = khi > VIBE_PEAK_N / 2u - 2u ? VIBE_PEAK_N / 2u - 2u : khi;
-    if (khi < klo + 2u) {
+    if (khi < klo) {
         return false;
     }
-    const uint32_t nb = (uint32_t)(khi - klo + 1u);
-    memcpy(pk->tmp, &pk->p[klo], nb * sizeof(pk->p[0]));
+    /* The floor from every usable bin, not the band: a narrow band is
+     * mostly the peak's own main lobe. */
+    const uint32_t nb = VIBE_PEAK_N / 2u - 3u;
+    memcpy(pk->tmp, &pk->p[2], nb * sizeof(pk->p[0]));
     uint64_t floor = select_kth(pk->tmp, nb, nb / 2u);
     floor = floor ? floor : 1u;
 
@@ -190,9 +239,10 @@ bool vibe_peak_find(vibe_peak_t *pk, const int16_t *x, uint32_t fs_mhz,
                 || pv / VIBE_PEAK_SNR < floor) {
             continue;
         }
-        uint64_t score = pv + near3(pk, 2u * k);
+        const int64_t pos = pos_q16(pk, k);
+        uint64_t score = pv + harm(pk, pos, 2u);
         if (blades >= 3u) {
-            score += near3(pk, (uint32_t)blades * k);
+            score += harm(pk, pos, blades);
         }
         if (score > best) {
             best = score;
@@ -202,22 +252,11 @@ bool vibe_peak_find(vibe_peak_t *pk, const int16_t *x, uint32_t fs_mhz,
     if (kb == 0u) {
         return false;
     }
-    /* Between bins: Hann's two-bin formula on magnitudes, Q16. */
-    const int64_t a = vibe_isqrt64(pk->p[kb - 1u]);
-    const int64_t b = vibe_isqrt64(pk->p[kb]);
-    const int64_t c = vibe_isqrt64(pk->p[kb + 1u]);
-    int64_t d_q16 = 0;
-    if (c > a && b + c > 0) {
-        d_q16 = ((2 * c - b) * 65536) / (b + c);
-    } else if (a + b > 0) {
-        d_q16 = -((2 * a - b) * 65536) / (a + b);
-    }
-    d_q16 = d_q16 > 32768 ? 32768 : (d_q16 < -32768 ? -32768 : d_q16);
-    const int64_t pos_q16 = ((int64_t)kb << 16) + d_q16;
+    const int64_t at = pos_q16(pk, kb);
     out->found = true;
     out->bin = kb;
     out->snr = (uint32_t)(pk->p[kb] / floor > UINT32_MAX ? UINT32_MAX : pk->p[kb] / floor);
-    out->f_mhz = (uint32_t)(((uint64_t)pos_q16 * fs_mhz + (n64 << 15)) / (n64 << 16));
+    out->f_mhz = (uint32_t)(((uint64_t)at * fs_mhz + (n64 << 15)) / (n64 << 16));
     return true;
 }
 

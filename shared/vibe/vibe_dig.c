@@ -19,7 +19,10 @@ void vibe_dig_cfg_default(vibe_dig_cfg_t *cfg)
     cfg->window = 800u;
     cfg->ug_per_count_q16 = 3900u << 16;
     cfg->offset = 4096;
-    cfg->adc_max = 8191u;
+    /* At 3,200Hz the lowest bit is always 0 (Rev. G, "Data Formatting of
+     * Upper Data Rates"): the top the part reaches is +4,094, 8,190
+     * shifted; the bottom -4,096, 0 shifted. */
+    cfg->adc_max = 8190u;
     /* 2g at 256 counts a g: 512 counts each side, rounded out. */
     cfg->dc_min = 4096u - 513u;
     cfg->dc_max = 4096u + 513u;

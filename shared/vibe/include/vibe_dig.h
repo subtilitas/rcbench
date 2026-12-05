@@ -70,7 +70,9 @@ typedef struct {
 /**
  * @brief Fills @p cfg for the ADXL345 as the balance node sets it up:
  *        3,200Hz, 250ms windows (800 samples), 3.9mg a count, ±16g full
- *        resolution shifted by 4,096 into 0 to 8,191, DC within ±2g
+ *        resolution shifted by 4,096 into 0 to 8,190 (the lowest bit is 0
+ *        at 3,200Hz, so +4,094 is the top the part reaches and is
+ *        clipped there), DC within ±2g
  *        (VIBE_F_DC_OK: the axis across the shaft sees at most 1g of
  *        gravity and the part's ±150mg of zero-g offset), 5 samples a turn
  *        at the least (38,400rpm, the 2x at 1,280Hz under the 1,600Hz

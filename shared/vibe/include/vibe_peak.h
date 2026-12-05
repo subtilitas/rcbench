@@ -14,13 +14,14 @@
  * sample times a Q15 window grows by at most 2^11 in 11 stages: 2^26) and
  * the power of each bin formed in 64 bits.
  *
- * Choice.  The noise floor is the median power of the search band.  A
- * candidate bin is a local maximum at least VIBE_PEAK_SNR times the floor.
- * Its score adds the strongest of the three bins around twice and around
- * blades times its frequency (the 2x and the blade-pass), so a strong
- * blade-pass beside a weak 1x does not pass for the 1x.  The best score
- * wins; its bin's neighbours place the peak between bins by the exact
- * two-bin formula for a Hann window.
+ * Choice.  The noise floor is the median power of bins 2 to N/2 - 2.  A
+ * band narrower than VIBE_PEAK_MIN_BINS widens around its middle.  A
+ * candidate bin is a local maximum in the band at least VIBE_PEAK_SNR
+ * times the floor.  Its neighbours place it between bins by the exact
+ * two-bin formula for a Hann window; its score adds the strongest of the
+ * three bins around twice and around blades times that position (the 2x
+ * and the blade-pass), so a strong blade-pass beside a weak 1x does not
+ * pass for the 1x.  The best score wins.
  *
  * Integer only.  Pure C, no SDK.  Host-tested in test_vibe_peak.
  *
@@ -41,6 +42,9 @@ extern "C" {
 #define VIBE_PEAK_N 2048u
 /** @brief log2 of VIBE_PEAK_N. */
 #define VIBE_PEAK_LOG2 11u
+/** @brief The fewest bins a band holds: a narrower one widens around its
+ *         middle (7 bins, 10.9Hz at 3,200Hz). */
+#define VIBE_PEAK_MIN_BINS 7u
 /** @brief The power over the floor a peak needs: 20, 13dB. */
 #define VIBE_PEAK_SNR 20u
 

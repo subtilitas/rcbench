@@ -834,8 +834,10 @@ static void close_window(vibe_demod_t *d)
         const int64_t dc_q16 = (int64_t)d->dc_ref * 65536 + mean_q16;
         const int64_t dc16 = (dc_q16 + 2048) >> 12;
         r.dc_x16 = (uint16_t)((dc16 < 0) ? 0 : (dc16 > 65535) ? 65535 : dc16);
-        if (r.dc_x16 >= (uint32_t)d->cfg.dc_min * 16u
-                && r.dc_x16 <= (uint32_t)d->cfg.dc_max * 16u) {
+        /* The limits against the mean before it is held to 16 bits: a
+         * 13-bit sensor shifted to 0..8,190 reaches past 65,535 / 16. */
+        if (dc16 >= (int64_t)d->cfg.dc_min * 16
+                && dc16 <= (int64_t)d->cfg.dc_max * 16) {
             f |= VIBE_F_DC_OK;
         }
         d->dc_ref = (int32_t)((dc_q16 + 32768) >> 16);

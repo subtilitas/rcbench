@@ -131,6 +131,29 @@ TEST_CASE(the_panels_rpm_5pct_off_is_held_to_the_real_peak)
     CHECK(fabs(reps.mag_sum / reps.n - 0.2) / 0.2 < 0.02);
 }
 
+TEST_CASE(the_band_ends_and_a_low_rpm_hint_are_held_to_the_peak)
+{
+    /* 1,000rpm with the panel at 1,050rpm; 600rpm and 38,400rpm, the ends
+     * of the free band, without a panel rpm. */
+    static const struct { double rpm; uint32_t hint; } k_case[] = {
+        { 1000.0, 1050u }, { 600.0, 0u }, { 38400.0, 0u }, { 38400.0, 37000u },
+    };
+    for (unsigned i = 0; i < 4u; ++i) {
+        const as_rotor_t r = { .rpm = k_case[i].rpm, .a1 = 0.2, .noise_g = 0.016,
+                               .drift = 0.02, .max_late_us = 30u };
+        start(&r, k_case[i].hint, 90u + i, 8u);
+        run(800u);
+        const double rpm = reps.rpm_sum / reps.n;
+        if (fabs(rpm - k_case[i].rpm) / k_case[i].rpm > 0.002
+                || fabs(reps.mag_sum / reps.n - 0.2) / 0.2 > 0.02
+                || (reps.flags_or & VIBE_F_RPM_RANGE) != 0u) {
+            T_FAIL("%.0frpm, panel %u: read %.1frpm, %.4fg, flags 0x%04x",
+                   k_case[i].rpm, k_case[i].hint, rpm, reps.mag_sum / reps.n,
+                   reps.flags_or);
+        }
+    }
+}
+
 TEST_CASE(the_panels_rpm_over_noise_alone_is_taken_as_it_is)
 {
     const as_rotor_t r = { .rpm = 8000.0, .a1 = 0.0, .noise_g = 0.016,
@@ -237,6 +260,54 @@ TEST_CASE(three_runs_through_the_path_find_the_blade_and_the_mass)
     CHECK(fabs(s.a_perp - uy) < 0.02);
 }
 
+/** Pushes @p n copies of a pattern of two samples, with marks. */
+static void push_pattern(int16_t a, int16_t b, uint32_t n)
+{
+    int16_t buf[16];
+    for (unsigned k = 0; k < 16u; ++k) {
+        buf[k] = (k & 1u) ? b : a;
+    }
+    for (uint32_t i = 0; i < n / 16u; ++i) {
+        (void)vibe_dig_mark(&g, g.samples + 16u, 1000000u + (uint64_t)(g.samples + 16u) * 312u);
+        vibe_dig_push(&g, buf, 16u);
+    }
+}
+
+TEST_CASE(a_dc_beyond_2g_clears_dc_ok_on_both_sides)
+{
+    static const int16_t k_dc[] = { 1000, 4094, -1000, -4096 };
+    for (unsigned i = 0; i < 4u; ++i) {
+        const as_rotor_t r = { .rpm = 6000.0 };
+        start(&r, 6000u, 1u, 1u);
+        push_pattern(k_dc[i], k_dc[i], 3200u);
+        CHECK(reps.n > 0u);
+        if ((reps.flags_or & VIBE_F_DC_OK) != 0u) {
+            T_FAIL("a DC of %d counts set DC_OK", k_dc[i]);
+        }
+    }
+    /* Within 2g it holds: 500 counts, 1.95g. */
+    const as_rotor_t r = { .rpm = 6000.0 };
+    start(&r, 6000u, 1u, 1u);
+    push_pattern(500, 500, 3200u);
+    CHECK((reps.flags_and & VIBE_F_DC_OK) != 0u);
+}
+
+TEST_CASE(the_ends_the_part_reaches_at_3200hz_are_clipped)
+{
+    /* The lowest bit is 0 at 3,200Hz: +4,094 is the top, -4,096 the
+     * bottom. */
+    const as_rotor_t r = { .rpm = 6000.0 };
+    start(&r, 6000u, 1u, 1u);
+    push_pattern(0, 4094, 3200u);
+    CHECK((reps.flags_and & VIBE_F_CLIPPED) != 0u);
+    start(&r, 6000u, 1u, 1u);
+    push_pattern(0, -4096, 3200u);
+    CHECK((reps.flags_and & VIBE_F_CLIPPED) != 0u);
+    start(&r, 6000u, 1u, 1u);
+    push_pattern(-4094, 4092, 3200u);
+    CHECK((reps.flags_or & VIBE_F_CLIPPED) == 0u);
+}
+
 TEST_CASE(the_demodulators_rev_min_is_held_to_4_to_10)
 {
     static vibe_demod_t d;
@@ -275,10 +346,13 @@ int main(void)
 {
     RUN(the_rate_rpm_and_1x_on_a_clock_5pct_off);
     RUN(the_panels_rpm_5pct_off_is_held_to_the_real_peak);
+    RUN(the_band_ends_and_a_low_rpm_hint_are_held_to_the_peak);
     RUN(the_panels_rpm_over_noise_alone_is_taken_as_it_is);
     RUN(neither_a_peak_nor_an_rpm_reports_no_frequency);
     RUN(lost_samples_are_a_gap_and_the_path_starts_again);
     RUN(three_runs_through_the_path_find_the_blade_and_the_mass);
+    RUN(a_dc_beyond_2g_clears_dc_ok_on_both_sides);
+    RUN(the_ends_the_part_reaches_at_3200hz_are_clipped);
     RUN(the_demodulators_rev_min_is_held_to_4_to_10);
     return test_summary("vibe_dig");
 }
