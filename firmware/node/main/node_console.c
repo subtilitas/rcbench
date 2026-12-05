@@ -13,6 +13,7 @@
 
 #include "esp_console.h"
 #include "esp_log.h"
+#include "nc_console.h"
 
 #include "rcbench_version.h"
 #if CONFIG_RCNODE_ROLE_SERVO
@@ -131,12 +132,7 @@ static int cmd_strip(int argc, char **argv)
 
 void node_console_start(void)
 {
-    esp_console_repl_t *repl = NULL;
-    esp_console_repl_config_t rc = ESP_CONSOLE_REPL_CONFIG_DEFAULT();
-    rc.prompt = "node> ";
-    esp_console_dev_usb_serial_jtag_config_t hw =
-        ESP_CONSOLE_DEV_USB_SERIAL_JTAG_CONFIG_DEFAULT();
-    if (esp_console_new_repl_usb_serial_jtag(&hw, &rc, &repl) != ESP_OK) {
+    if (!nc_console_begin("node> ", NC_CONSOLE_USB_JTAG)) {
         ESP_LOGE(NODE_TAG, "console: no REPL on USB Serial/JTAG");
         return;
     }
@@ -150,9 +146,7 @@ void node_console_start(void)
         { .command = "off", .help = "Off now; the RESET key starts the node",
           .func = cmd_off },
     };
-    for (size_t k = 0; k < sizeof cmds / sizeof cmds[0]; ++k) {
-        (void)esp_console_cmd_register(&cmds[k]);
-    }
+    nc_console_add(cmds, sizeof cmds / sizeof cmds[0]);
 #if CONFIG_RCNODE_ROLE_SERVO
     node_srv_console_register();
 #endif
@@ -162,8 +156,7 @@ void node_console_start(void)
         .help = "The LED strip: mode, share, estimate, cap; strip white",
         .func = cmd_strip,
     };
-    (void)esp_console_cmd_register(&strip);
+    nc_console_add(&strip, 1u);
 #endif
-    (void)esp_console_register_help_command();
-    (void)esp_console_start_repl(repl);
+    nc_console_run();
 }

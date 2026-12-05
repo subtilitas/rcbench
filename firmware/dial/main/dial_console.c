@@ -22,6 +22,7 @@
 #include "esp_console.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "nc_console.h"
 
 /** @brief The log's tag. */
 static const char *TAG = "console";
@@ -226,16 +227,10 @@ static const esp_console_cmd_t k_cmds[] = {
 
 void dial_console_start(void)
 {
-    esp_console_repl_t *repl = NULL;
-    esp_console_repl_config_t cfg = ESP_CONSOLE_REPL_CONFIG_DEFAULT();
-    cfg.prompt = "dial>";
-    if (esp_console_new_repl_stdio(&cfg, &repl) != ESP_OK) {
+    if (!nc_console_begin("dial>", NC_CONSOLE_STDIO)) {
         ESP_LOGE(TAG, "the console did not start");
         return;
     }
-    esp_console_register_help_command();
-    for (size_t i = 0; i < sizeof k_cmds / sizeof k_cmds[0]; ++i) {
-        esp_console_cmd_register(&k_cmds[i]);
-    }
-    esp_console_start_repl(repl);
+    nc_console_add(k_cmds, sizeof k_cmds / sizeof k_cmds[0]);
+    nc_console_run();
 }
