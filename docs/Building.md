@@ -16,7 +16,7 @@ rcbench/
   test/web/               Playwright test of the Wi-Fi page's file manager
   shared/                 pure C: no ESP-IDF, no pico-sdk, no FreeRTOS types
     gfx/                  rasteriser, eight fonts and antialiased ring tables
-    touch/                coordinate and event mapping
+    touch/                coordinate and event mapping; the register decoders of the nodes' touch controllers (FT5x06, CST816)
     ui/                   theme · widgets · icons · router · screens
     settings/             typed schema and values
     logfile/              number and CSV parsing

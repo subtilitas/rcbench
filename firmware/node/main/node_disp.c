@@ -27,11 +27,11 @@
  *
  * The FT6336G sits on the INA228's bus (node_pwr_bus()), at 400kHz, so a
  * touch read of 5 bytes (about 170µs on the wire) can hold a sample of
- * `pwr` back by as long.  The read takes the FT5x06 family's registers, as
- * the Dial's FT3267 does (firmware/dial/main/dial_touch.c): 0x02 the number
- * of touch points (low 4 bits), then the first point's X high (low 4
- * bits), X low, Y high, Y low.  That the FT6336G answers them is not
- * checked against its datasheet.  Its interrupt line is not used: the read
+ * `pwr` back by as long.  The read is the node core's (nc_touch.h) with the
+ * FT5x06 family's registers, as the Dial's FT3267 takes them
+ * (shared/touch/ft5x06.h): 0x02 the number of touch points (low 4 bits),
+ * then the first point's X high (low 4 bits), X low, Y high, Y low.  That
+ * the FT6336G answers them is not checked against its datasheet.  Its interrupt line is not used: the read
  * is polled.
  *
  * The screen's texts are English unless a linked panel wrote LANG German
@@ -63,6 +63,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "gfx_damage.h"
+#include "nc_touch.h"
 
 #include "node_graph.h"
 #include "node_gview.h"
@@ -80,7 +81,6 @@
 /** @brief The touch controller's bus clock and one read's timeout. @{ */
 #define TP_HZ         400000u
 #define TP_TIMEOUT_MS 5
-#define TP_REG_STATUS 0x02u  /**< TD_STATUS, the first register a read covers */
 /** @} */
 _Static_assert(pdMS_TO_TICKS(TP_TIMEOUT_MS) >= 1,
                "an I2C timeout under one tick ends every read");
@@ -104,7 +104,6 @@ static uint8_t      s_screen;         /**< NST_SCREEN_* in force */
 static ngv_temp_t   s_temp[NGV_TILES]; /**< the tiles' readings, under s_mux */
 static atomic_int   s_lang;           /**< RCNODE_LANG_* from the last LANG */
 
-static i2c_master_dev_handle_t s_tp;  /**< the FT6336G, NULL without one */
 static gfx_color_t  *s_fb;            /**< the frame */
 static gfx_canvas_t  s_canvas;        /**< the canvas over it */
 static gfx_damage_t  s_damage;        /**< what the drawing wrote */
@@ -174,20 +173,16 @@ static bool touch_init(void)
         ESP_LOGE(TAG, "touch: no I2C bus");
         return false;
     }
-    const i2c_device_config_t dev = {
-        .dev_addr_length = I2C_ADDR_BIT_LEN_7,
-        .device_address = NODE_TP_ADDR,
-        .scl_speed_hz = TP_HZ,
-    };
-    if (i2c_master_bus_add_device(bus, &dev, &s_tp) != ESP_OK) {
-        s_tp = NULL;
+    switch (nc_touch_add(bus, TP_HZ, TP_TIMEOUT_MS)) {
+    case NC_TOUCH_OK:
+        return true;
+    case NC_TOUCH_SILENT:
+        ESP_LOGW(TAG, "touch: no answer at 0x%02X", (unsigned)NODE_TP_ADDR);
+        return true;
+    default:
         ESP_LOGE(TAG, "touch: device not added");
         return false;
     }
-    if (i2c_master_probe(bus, NODE_TP_ADDR, TP_TIMEOUT_MS) != ESP_OK) {
-        ESP_LOGW(TAG, "touch: no answer at 0x%02X", (unsigned)NODE_TP_ADDR);
-    }
-    return true;
 }
 
 /**
@@ -198,19 +193,12 @@ static bool touch_init(void)
  */
 static bool touch_read(int *x, int *y)
 {
-    const uint8_t reg = TP_REG_STATUS;
-    uint8_t d[5];
-    if (s_tp == NULL
-        || i2c_master_transmit_receive(s_tp, &reg, 1, d, sizeof d,
-                                       TP_TIMEOUT_MS) != ESP_OK) {
-        return false;
+    uint16_t tx;
+    uint16_t ty;
+    if (!nc_touch_read(&tx, &ty)) {
+        return false;   /* no point, a count the part does not give, or no read */
     }
-    if ((d[0] & 0x0Fu) == 0u || (d[0] & 0x0Fu) > 2u) {
-        return false;   /* no point, or a count the part does not give */
-    }
-    const int tx = (int)(((unsigned)(d[1] & 0x0Fu) << 8) | d[2]);
-    const int ty = (int)(((unsigned)(d[3] & 0x0Fu) << 8) | d[4]);
-    nv_touch_map(tx, ty, x, y);
+    nv_touch_map((int)tx, (int)ty, x, y);
     if (NODE_LCD_TURN) {
         *x = NV_W - 1 - *x;
         *y = NV_H - 1 - *y;

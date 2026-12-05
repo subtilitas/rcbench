@@ -16,7 +16,7 @@ rcbench/
   test/web/               Playwright-Test des Dateimanagers der Wi-Fi-Seite
   shared/                 reines C: kein ESP-IDF, kein pico-sdk, keine FreeRTOS-Typen
     gfx/                  Rasterizer, acht Fonts und kantengeglättete Ring-Tabellen
-    touch/                Koordinaten- und Event-Mapping
+    touch/                Koordinaten- und Event-Mapping; die Register-Decoder der Touch-Controller der Knoten (FT5x06, CST816)
     ui/                   Theme · Widgets · Icons · Router · Bildschirme
     settings/             typisiertes Schema und Werte
     logfile/              Zahlen- und CSV-Parsing

@@ -5,8 +5,9 @@
  *
  * The FT3267 answers the FT5x06 family's registers, as the board support
  * package drives it: 0x02 the number of touch points (low 4 bits), then
- * the first point's X high (low 4 bits), X low, Y high, Y low.  The read is
- * polled; the interrupt line (GPIO14) is not used in this slice.  Its reset
+ * the first point's X high (low 4 bits), X low, Y high, Y low; the node
+ * core reads and decodes them (nc_touch.h, shared/touch/ft5x06.h).  The
+ * read is polled; the interrupt line (GPIO14) is not used in this slice.  Its reset
  * is the display's (GPIO8): dial_lcd_init() resets both, so this runs
  * after it.  The bus also carries the RTC (real-time clock) at 0x51 and
  * the RFID reader at 0x28, which the Dial does not use.
@@ -17,21 +18,17 @@
 
 #include "driver/i2c_master.h"
 #include "esp_log.h"
+#include "nc_touch.h"
 
-/** @brief The controller's address, bus clock and one read's timeout. @{ */
-#define TOUCH_ADDR       0x38u
-#define TOUCH_HZ         400000u /**< the bus clock, Hz */
+/** @brief The controller's bus clock and one read's timeout. @{ */
+#define TOUCH_HZ         400000u
 #define TOUCH_TIMEOUT_MS 10 /**< one read's timeout, ms */
 /** @} */
-/** @brief The first register a read covers: TD_STATUS. */
-#define TOUCH_REG_STATUS 0x02u
 
 /** @brief The log's tag. */
 static const char *TAG = "touch";
-/** @brief The bus and the device. @{ */
+/** @brief The bus. */
 static i2c_master_bus_handle_t s_bus;
-static i2c_master_dev_handle_t s_dev; /**< the controller on the bus */
-/** @} */
 
 bool dial_touch_init(void)
 {
@@ -43,21 +40,20 @@ bool dial_touch_init(void)
         .glitch_ignore_cnt = 7,
         .flags.enable_internal_pullup = true,
     };
-    const i2c_device_config_t dev = {
-        .dev_addr_length = I2C_ADDR_BIT_LEN_7,
-        .device_address = TOUCH_ADDR,
-        .scl_speed_hz = TOUCH_HZ,
-    };
     uint8_t x;
     uint8_t y;
-    if (i2c_new_master_bus(&bus, &s_bus) != ESP_OK
-        || i2c_master_bus_add_device(s_bus, &dev, &s_dev) != ESP_OK) {
+    if (i2c_new_master_bus(&bus, &s_bus) != ESP_OK) {
         ESP_LOGE(TAG, "the I2C bus did not start");
-        s_dev = NULL;
         return false;
     }
-    if (i2c_master_probe(s_bus, TOUCH_ADDR, TOUCH_TIMEOUT_MS) != ESP_OK) {
-        ESP_LOGW(TAG, "no answer at 0x%02X", (unsigned)TOUCH_ADDR);
+    switch (nc_touch_add(s_bus, TOUCH_HZ, TOUCH_TIMEOUT_MS)) {
+    case NC_TOUCH_OK:
+        break;
+    case NC_TOUCH_SILENT:
+        ESP_LOGW(TAG, "no answer at 0x%02X", (unsigned)nc_touch_addr());
+        return false;
+    default:
+        ESP_LOGE(TAG, "the I2C bus did not start");
         return false;
     }
     (void)dial_touch_read(&x, &y);
@@ -66,20 +62,11 @@ bool dial_touch_init(void)
 
 bool dial_touch_read(uint8_t *x, uint8_t *y)
 {
-    const uint8_t reg = TOUCH_REG_STATUS;
-    uint8_t d[5];
-    unsigned px;
-    unsigned py;
-    if (s_dev == NULL
-        || i2c_master_transmit_receive(s_dev, &reg, 1, d, sizeof d,
-                                       TOUCH_TIMEOUT_MS) != ESP_OK) {
-        return false;
+    uint16_t px;
+    uint16_t py;
+    if (!nc_touch_read(&px, &py)) {
+        return false;   /* no point, a count the part does not give, or no read */
     }
-    if ((d[0] & 0x0Fu) == 0u || (d[0] & 0x0Fu) > 2u) {
-        return false;   /* no point, or a count the part does not give */
-    }
-    px = ((unsigned)(d[1] & 0x0Fu) << 8) | d[2];
-    py = ((unsigned)(d[3] & 0x0Fu) << 8) | d[4];
     *x = (uint8_t)(px > DK_TOUCH_MAX ? DK_TOUCH_MAX : px);
     *y = (uint8_t)(py > DK_TOUCH_MAX ? DK_TOUCH_MAX : py);
     return true;

@@ -21,7 +21,8 @@ cmake_minimum_required(VERSION 3.16)
 # draws with (shared/gfx), the LED strip light's colour ramp and current
 # cap (shared/ledstrip), and the servo node's link to its Core2350B with
 # the heartbeat's generator (shared/link, shared/safety, shared/mstime), and
-# the node core the Dial shares (firmware/nodecore, shared/ncore).
+# the node core the Dial shares (firmware/nodecore, shared/ncore) with the
+# touch decoders it reads (shared/touch).
 set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../protocols/rcnode"
                          "${CMAKE_CURRENT_LIST_DIR}/../../shared/link"
                          "${CMAKE_CURRENT_LIST_DIR}/../../shared/safety"
@@ -32,7 +33,8 @@ set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../protocols/rcnode"
                          "${CMAKE_CURRENT_LIST_DIR}/../../protocols/bleota"
                          "${CMAKE_CURRENT_LIST_DIR}/../devota"
                          "${CMAKE_CURRENT_LIST_DIR}/../nodecore"
-                         "${CMAKE_CURRENT_LIST_DIR}/../../shared/ncore")
+                         "${CMAKE_CURRENT_LIST_DIR}/../../shared/ncore"
+                         "${CMAKE_CURRENT_LIST_DIR}/../../shared/touch")
 
 # The application's version, as the panel's: MAJOR.MINOR.PATCH[-rcN] from
 # the one header every build reads.
