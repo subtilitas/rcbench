@@ -11,12 +11,15 @@
 #include "hardware/pio.h"
 #include "hardware/structs/io_bank0.h"
 #include "hardware/structs/pads_bank0.h"
+#include "hardware/timer.h"
 
 #include "mcp4728.h"
 #include "mcp4728_i2c.pio.h"
 
 /** @brief PIO cycles per bit: 4 phases of 8. */
 #define CYCLES_PER_BIT 32u
+/** @brief Longest wait for one byte record or STOP, bit times. */
+#define WAIT_BITS 30u
 
 /**
  * @brief The PIO block of a bus.
@@ -76,6 +79,11 @@ bool mcp4728_bus_init(mcp4728_bus_t *b, unsigned pio, unsigned sda,
     }
     const uint offset = pio_add_program(p, &mcp4728_i2c_program);
     b->sm = (unsigned)sm;
+    b->offset = offset;
+    b->sda = sda;
+    b->scl = scl;
+    b->timeouts = 0;
+    b->wait_us = (WAIT_BITS * 1000000u + bit_hz - 1u) / bit_hz;
 
     pio_sm_config c = mcp4728_i2c_program_get_default_config(offset);
     sm_config_set_out_pins(&c, sda, 1);
@@ -106,56 +114,121 @@ bool mcp4728_bus_init(mcp4728_bus_t *b, unsigned pio, unsigned sda,
 }
 
 /**
- * @brief Clock one byte record and return its RX word.
- * @param b    bus
- * @param word TX word
- * @return RX word
+ * @brief Restart the state machine at its entry with both lines
+ *        released, after a wait ran out.
+ * @param b bus
  */
-static uint32_t step(const mcp4728_bus_t *b, uint32_t word)
+static void recover(mcp4728_bus_t *b)
 {
-    pio_sm_put_blocking(block(b), b->sm, word);
-    return pio_sm_get_blocking(block(b), b->sm);
+    PIO p = block(b);
+    const uint sm = (uint)b->sm;
+    pio_sm_set_enabled(p, sm, false);
+    pio_sm_clear_fifos(p, sm);
+    pio_sm_restart(p, sm);
+    const uint64_t mask = (1ull << b->sda) | (1ull << b->scl);
+    /* pindir 1 releases a line (the output enable is inverted) */
+    pio_sm_set_pindirs_with_mask64(p, sm, mask, mask);
+    pio_sm_exec(p, sm, pio_encode_jmp(b->offset + mcp4728_i2c_offset_entry));
+    pio_sm_set_enabled(p, sm, true);
+    ++b->timeouts;
 }
 
 /**
- * @brief Send a STOP.
- * @param b bus
+ * @brief Wait until the TX FIFO has room or the RX FIFO a word.
+ * @param b  bus
+ * @param rx true to wait for an RX word, false for TX room
+ * @return false when the wait ran out
  */
-static void stop(const mcp4728_bus_t *b)
+static bool wait_fifo(const mcp4728_bus_t *b, bool rx)
 {
-    pio_sm_put_blocking(block(b), b->sm, mcp4728_pio_stop());
+    PIO p = block(b);
+    const uint32_t t0 = time_us_32();
+    while (rx ? pio_sm_is_rx_fifo_empty(p, b->sm)
+              : pio_sm_is_tx_fifo_full(p, b->sm)) {
+        if ((uint32_t)(time_us_32() - t0) > b->wait_us) {
+            return false;
+        }
+    }
+    return true;
 }
 
-bool mcp4728_bus_write(const mcp4728_bus_t *b, uint8_t addr7,
-                       const uint8_t *p, size_t n)
+/**
+ * @brief Clock one byte record and return its RX word.
+ * @param b    bus
+ * @param word TX word
+ * @param rx   RX word out
+ * @return false on a timeout (the state machine is restarted)
+ */
+static bool step(mcp4728_bus_t *b, uint32_t word, uint32_t *rx)
+{
+    if (!wait_fifo(b, false)) {
+        recover(b);
+        return false;
+    }
+    pio_sm_put(block(b), b->sm, word);
+    if (!wait_fifo(b, true)) {
+        recover(b);
+        return false;
+    }
+    *rx = pio_sm_get(block(b), b->sm);
+    return true;
+}
+
+/**
+ * @brief Send a STOP and wait until the state machine has taken it.
+ * @param b bus
+ * @return false on a timeout (the state machine is restarted)
+ */
+static bool stop(mcp4728_bus_t *b)
+{
+    if (!wait_fifo(b, false)) {
+        recover(b);
+        return false;
+    }
+    pio_sm_put(block(b), b->sm, mcp4728_pio_stop());
+    return true;
+}
+
+bool mcp4728_bus_write(mcp4728_bus_t *b, uint8_t addr7, const uint8_t *p,
+                       size_t n)
 {
     if (!b->ok) {
         return false;
     }
-    bool acked = mcp4728_pio_rx_acked(
-        step(b, mcp4728_pio_byte(true, (uint8_t)(addr7 << 1), true)));
-    for (size_t i = 0; acked && i < n; ++i) {
-        acked = mcp4728_pio_rx_acked(step(b, mcp4728_pio_byte(false, p[i], true)));
+    uint32_t rx = 0;
+    if (!step(b, mcp4728_pio_byte(true, (uint8_t)(addr7 << 1), true), &rx)) {
+        return false;
     }
-    stop(b);
-    return acked;
+    bool acked = mcp4728_pio_rx_acked(rx);
+    for (size_t i = 0; acked && i < n; ++i) {
+        if (!step(b, mcp4728_pio_byte(false, p[i], true), &rx)) {
+            return false;
+        }
+        acked = mcp4728_pio_rx_acked(rx);
+    }
+    return stop(b) && acked;
 }
 
-bool mcp4728_bus_read(const mcp4728_bus_t *b, uint8_t addr7, uint8_t *p,
-                      size_t n)
+bool mcp4728_bus_read(mcp4728_bus_t *b, uint8_t addr7, uint8_t *p, size_t n)
 {
     if (!b->ok || n == 0u) {
         return false;
     }
-    const bool acked = mcp4728_pio_rx_acked(
-        step(b, mcp4728_pio_byte(true, (uint8_t)((addr7 << 1) | 1u), true)));
+    uint32_t rx = 0;
+    if (!step(b, mcp4728_pio_byte(true, (uint8_t)((addr7 << 1) | 1u), true),
+              &rx)) {
+        return false;
+    }
+    const bool acked = mcp4728_pio_rx_acked(rx);
     if (acked) {
         for (size_t i = 0; i < n; ++i) {
             /* release SDA for the data; acknowledge all but the last */
             const bool last = i + 1u == n;
-            p[i] = mcp4728_pio_rx_byte(step(b, mcp4728_pio_byte(false, 0xFFu, last)));
+            if (!step(b, mcp4728_pio_byte(false, 0xFFu, last), &rx)) {
+                return false;
+            }
+            p[i] = mcp4728_pio_rx_byte(rx);
         }
     }
-    stop(b);
-    return acked;
+    return stop(b) && acked;
 }

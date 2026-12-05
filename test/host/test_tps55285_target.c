@@ -569,9 +569,28 @@ TEST_CASE(a_null_model_does_nothing)
     CHECK_EQ(tps55285_target_reg(&t, 0x08u), 0u);
 }
 
+TEST_CASE(host_writes_clearing_oe_are_counted)
+{
+    tps55285_target_t t;
+    tps55285_target_init(&t, false, TPS55285_START_POWER_ON);
+    CHECK_EQ(t.oe_offs, 0u);
+    CHECK(wr1(&t, TPS55285_REG_MODE, TPS55285_RESET_MODE | TPS55285_MODE_OE));
+    CHECK(wr1(&t, TPS55285_REG_MODE, TPS55285_RESET_MODE | TPS55285_MODE_OE));
+    CHECK_EQ(t.oe_offs, 0u);
+    CHECK(wr1(&t, TPS55285_REG_MODE, TPS55285_RESET_MODE));
+    CHECK(wr1(&t, TPS55285_REG_MODE, TPS55285_RESET_MODE | TPS55285_MODE_OE));
+    CHECK_EQ(t.oe_offs, 1u);
+    /* the firmware's own clear and an EN reset are not host writes */
+    tps55285_target_clear_oe(&t);
+    tps55285_target_set_en(&t, false);
+    tps55285_target_set_en(&t, true);
+    CHECK_EQ(t.oe_offs, 1u);
+}
+
 int main(void)
 {
     RUN(a_power_on_start_reads_the_reset_values);
+    RUN(host_writes_clearing_oe_are_counted);
     RUN(the_default_oe_strap_applies_at_power_on_only);
     RUN(a_single_byte_write_reads_back);
     RUN(a_multi_byte_write_moves_the_address_on);

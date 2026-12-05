@@ -70,7 +70,7 @@ rcbench/
     dial/                 ESP-IDF project (ESP32-S3): the M5Stack Dial, and the Guition JC3636K518C with sdkconfig.k518 ([The M5Stack Dial](Dial.md))
     node/                 ESP-IDF project (ESP32-C6): the sensor nodes ([The sensor nodes](Nodes.md))
     devota/               ESP-IDF component: the update's device side on the Dial and the nodes
-    rpbb/                 pico-sdk project (RP2354B): the rpbb converter firmware; core/ is its control core, host-tested; src/ the hardware layer (PWM, ADC, ADS131M08, core 1 tick, watchdog); include/rpbb_pins.h its GPIO map
+    rpbb/                 pico-sdk project (RP2354B): the rpbb converter firmware, two converters answering as two TPS55285; core/ is its control core and the integration (register map, core 0 supervision, core 1 tick), host-tested; src/ the hardware layer (PWM, ADC, ADS131M08, limit DAC, core 1 tick, watchdog); include/rpbb_pins.h its GPIO map
   test/host/              the host suite, one binary per module or screen
   hardware/               board design record; no board exists
 ```

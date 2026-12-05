@@ -8,8 +8,11 @@
  * ignored until armed (MCP4728 code 0 at power-up); the braking OVP stop
  * of one converter, its resume at 112.7% and the other converter
  * running on; no way from a latch to switching without a release; the
- * release conditions; STATUS bits clear on read and set again while the
- * cause persists; the heartbeat timeout at 1ms across the 2^32us wrap.
+ * release conditions (an output above 115% of the target does not
+ * refuse a start, and a release ends a braking stop); STATUS bits clear on read and set again while the
+ * cause persists; the heartbeat timeout at 1ms across the 2^32us wrap;
+ * an open NTC (below -30.0C) refusing the start of its converter and
+ * latching a running one; the DAC read-back cause raised from outside.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -440,10 +443,10 @@ TEST_CASE(release_needs_every_cause_gone)
     }
 }
 
-TEST_CASE(release_waits_for_the_output_to_leave_overvoltage)
+TEST_CASE(release_does_not_wait_for_the_output_to_leave_overvoltage)
 {
-    /* OVP latch at a 10V target: no release while VOUT_PRE is above
-     * 11.5V, release at 11.5V */
+    /* OVP latch at a 10V target: the release comes at once, also at 14V
+     * (the soft start ramps down from the measured output) */
     rpbb_fault_t f;
     fresh(&f);
     rpbb_fault_in_t in = good();
@@ -455,18 +458,11 @@ TEST_CASE(release_waits_for_the_output_to_leave_overvoltage)
     in.c[0].enabled = false;
     in.c[1].enabled = false;
     rpbb_fault_step(&f, &in);
-    CHECK(!rpbb_fault_release(&f, 0));
-    CHECK(f.latched);
-    in.c[0].vpre_mv = 11501;
-    rpbb_fault_step(&f, &in);
-    CHECK(!rpbb_fault_release(&f, 0));
-    in.c[0].vpre_mv = 11500;
-    rpbb_fault_step(&f, &in);
     CHECK(rpbb_fault_release(&f, 0));
     CHECK(!f.latched);
 }
 
-TEST_CASE(release_keeps_a_braking_stop_above_its_resume_level)
+TEST_CASE(a_release_ends_a_braking_stop)
 {
     rpbb_fault_t f;
     fresh(&f);
@@ -476,17 +472,20 @@ TEST_CASE(release_keeps_a_braking_stop_above_its_resume_level)
     in.c[0].vpre_mv = 12000;
     rpbb_fault_step(&f, &in);
     CHECK(f.ovp_stop[0]);
-    /* a host OE write at 11.27V does not end the stop */
+    CHECK(!rpbb_fault_may_switch(&f, 0));
+    /* without a host write the stop ends below 112.7% */
     in.c[0].vpre_mv = 11270;
     rpbb_fault_step(&f, &in);
-    CHECK(!rpbb_fault_release(&f, 0));
     CHECK(f.ovp_stop[0]);
-    CHECK(!rpbb_fault_may_switch(&f, 0));
-    /* below 112.7% the stop ends on its own */
     in.c[0].vpre_mv = 11269;
     rpbb_fault_step(&f, &in);
     CHECK(!f.ovp_stop[0]);
+    /* a host OE write ends it at once */
+    in.c[0].vpre_mv = 12000;
+    rpbb_fault_step(&f, &in);
+    CHECK(f.ovp_stop[0]);
     CHECK(rpbb_fault_release(&f, 0));
+    CHECK(!f.ovp_stop[0]);
     CHECK(rpbb_fault_may_switch(&f, 0));
 }
 
@@ -544,6 +543,52 @@ TEST_CASE(heartbeat_timeout_at_1ms_across_the_wrap)
     CHECK(!rpbb_hb_check(&hb, ts + 2000u, n));
 }
 
+TEST_CASE(open_ntc_refuses_start_and_latches_a_running_converter)
+{
+    /* -30.0C is not open, -30.1C is */
+    rpbb_fault_in_t ok = good();
+    rpbb_fault_in_t bad = good();
+    ok.c[1].temp_dc = -300;
+    bad.c[1].temp_dc = -301;
+    threshold("NTC2 open", &ok, &bad, RPBB_FAULT_NTC, 1);
+    /* an open sensor reads -40.0C */
+    bad = good();
+    bad.c[0].temp_dc = -400;
+    threshold("NTC1 open", &ok, &bad, RPBB_FAULT_NTC, 0);
+
+    /* off: no latch, but no start of that converter; the other starts */
+    rpbb_fault_t f;
+    rpbb_fault_init(&f, RPBB_RESET_POWER_ON);
+    rpbb_fault_in_t in = good();
+    in.c[0].enabled = false;
+    in.c[1].enabled = false;
+    in.c[0].temp_dc = -400;
+    rpbb_fault_step(&f, &in);
+    CHECK(!f.latched);
+    CHECK(!rpbb_fault_release(&f, 0));
+    CHECK(rpbb_fault_release(&f, 1));
+    in.c[0].temp_dc = -300;
+    rpbb_fault_step(&f, &in);
+    CHECK(rpbb_fault_release(&f, 0));
+}
+
+TEST_CASE(dac_cause_latches_from_outside_and_releases_by_host)
+{
+    rpbb_fault_t f;
+    fresh(&f);
+    rpbb_fault_raise(&f, RPBB_FAULT_DAC, 1);
+    CHECK(f.latched);
+    CHECK(!f.reset_only);
+    CHECK_EQ(f.cause, RPBB_FAULT_DAC);
+    CHECK_EQ(f.cause_conv, 1);
+    CHECK(both_off(&f));
+    CHECK(rpbb_fault_take_latch(&f));
+    const rpbb_fault_in_t in = good();
+    rpbb_fault_step(&f, &in);
+    CHECK(rpbb_fault_release(&f, 1));
+    CHECK(!f.latched);
+}
+
 int main(void)
 {
     RUN(start_state_after_every_reset_is_off);
@@ -559,9 +604,11 @@ int main(void)
     RUN(no_way_from_a_latch_to_switching_without_a_release);
     RUN(a_heartbeat_or_model_fault_releases_only_by_reset);
     RUN(release_needs_every_cause_gone);
-    RUN(release_waits_for_the_output_to_leave_overvoltage);
-    RUN(release_keeps_a_braking_stop_above_its_resume_level);
+    RUN(release_does_not_wait_for_the_output_to_leave_overvoltage);
+    RUN(a_release_ends_a_braking_stop);
     RUN(status_bits_clear_on_read_and_return_while_present);
     RUN(heartbeat_timeout_at_1ms_across_the_wrap);
+    RUN(open_ntc_refuses_start_and_latches_a_running_converter);
+    RUN(dac_cause_latches_from_outside_and_releases_by_host);
     return test_summary("rpbb_fault");
 }

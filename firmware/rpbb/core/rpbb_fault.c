@@ -119,6 +119,9 @@ static rpbb_fault_cause_t conv_fault(rpbb_fault_t *f,
         f->ovp_stop[conv] = false;
         return RPBB_FAULT_NONE;
     }
+    if (c->temp_dc < RPBB_NTC_OPEN_DC) {
+        return RPBB_FAULT_NTC;
+    }
     if (c->trips_armed && c->trip_i) {
         return RPBB_FAULT_TRIP_I;
     }
@@ -227,11 +230,12 @@ bool rpbb_fault_release(rpbb_fault_t *f, uint8_t conv)
         return false;
     }
     const rpbb_fault_conv_in_t *c = &f->last.c[conv];
-    /* the output side of this converter: no overvoltage, and a braking
-     * stop ends only at its own resume level */
-    if (over_ovp(c) || (f->ovp_stop[conv] && !under_resume(c))) {
-        return false;
+    if (c->temp_dc < RPBB_NTC_OPEN_DC) {
+        return false; /* open NTC: no start */
     }
+    /* an output above the new target does not refuse the start: the soft
+     * start ramps down from the measured output (owner decision
+     * 2026-12-05, as a TPS55285) */
     if (f->latched) {
         f->latched = false;
         f->latch_event = false;
@@ -250,6 +254,14 @@ uint8_t rpbb_fault_take_status(rpbb_fault_t *f, uint8_t conv)
     const uint8_t bits = f->status[conv];
     f->status[conv] = f->have_last ? present_bits(f, &f->last, conv) : 0u;
     return bits;
+}
+
+uint8_t rpbb_fault_present(const rpbb_fault_t *f, uint8_t conv)
+{
+    if (conv >= RPBB_CONVERTERS || !f->have_last) {
+        return 0;
+    }
+    return present_bits(f, &f->last, conv);
 }
 
 void rpbb_hb_init(rpbb_hb_t *hb, uint32_t now_us, uint32_t count)

@@ -10,4 +10,4 @@ target_include_directories(rcbench_mcp4728_rp2350 INTERFACE
 pico_generate_pio_header(rcbench_mcp4728_rp2350
     "${CMAKE_CURRENT_LIST_DIR}/mcp4728_i2c.pio")
 target_link_libraries(rcbench_mcp4728_rp2350 INTERFACE
-    rcbench_mcp4728 hardware_pio hardware_gpio hardware_clocks)
+    rcbench_mcp4728 hardware_pio hardware_gpio hardware_clocks hardware_timer)
