@@ -12,7 +12,9 @@
  * read-back count latches on the third failure in a row of a running
  * converter and forgets a glitch; cable compensation waits for a VLIM
  * that covers its rise at 6.35A; a start waits for the target written
- * with it; OE 0 and 1 between two steps is a stop and a start.
+ * with it; OE 0 and 1 between two steps is a stop and a start; a braking
+ * pull down disarms TRIP_V (not TRIP_I), owns CLAMPk and holds starts
+ * from its first step until the VLIM read back covers the target.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -204,6 +206,7 @@ TEST_CASE(target_waits_for_a_covering_vlim_and_falls_at_once)
     step(&g);
     CHECK_EQ(g.cmd.c[0].vset_mv, 15000);
     CHECK(g.cmd.c[0].levels_armed);
+    CHECK(g.cmd.c[0].vtrip_armed);
     CHECK_EQ(g.cmd.c[0].vtrip_mv, rpbb_vlim_mv(15000));
     /* running: the DAC's present target is core 1's */
     g.r.c[0].running = true;
@@ -367,6 +370,55 @@ TEST_CASE(discharge_ramps_vlim_then_dischk_and_start_waits_for_vlim)
     CHECK_EQ(g.cmd.c[0].start_seq, 1u);
 }
 
+TEST_CASE(braking_pull_down_disarms_the_voltage_trip_until_vlim_covers)
+{
+    rig_t g;
+    rig_init(&g);
+    /* 5.0V target, running, a braking stop at 12V */
+    wr(&g.m[0], TPS55285_REG_VOUT_FS, 0x03);
+    wr(&g.m[0], TPS55285_REG_REF_LSB, 0x8A);
+    wr(&g.m[0], TPS55285_REG_REF_MSB, 0x02); /* 28Ah at 0.0564: 5.0V */
+    g.dac.vlim_mv[0] = rpbb_vlim_mv(15000);
+    wr(&g.m[0], TPS55285_REG_MODE, TPS55285_RESET_MODE | TPS55285_MODE_OE);
+    step(&g);
+    CHECK_EQ(g.s.c[0].start_seq, 1u);
+    g.r.c[0].want = true;
+    g.r.c[0].running = true;
+    g.r.c[0].vpre_mv = 12000;
+    g.r.c[0].ovp_stop = true;
+    g.r.ticks += 1u; /* a new report */
+    step(&g);
+    /* the first step of the ramp already disarms TRIP_V, not TRIP_I */
+    CHECK(g.out.vlim_mv[0] >= 0);
+    CHECK(!g.cmd.c[0].vtrip_armed);
+    CHECK(g.cmd.c[0].levels_armed);
+    CHECK(g.cmd.c[0].dis_owns_clamp);
+    /* no start while disarmed: an OE 0, 1 waits */
+    wr(&g.m[0], TPS55285_REG_MODE, TPS55285_RESET_MODE);
+    wr(&g.m[0], TPS55285_REG_MODE, TPS55285_RESET_MODE | TPS55285_MODE_OE);
+    step(&g);
+    CHECK_EQ(g.s.c[0].start_seq, 1u);
+    /* the ramp read back low */
+    g.dac.vlim_mv[0] = 4000;
+    g.r.ticks += 101u;
+    step(&g);
+    CHECK(!g.cmd.c[0].vtrip_armed);
+    /* the stop ends: still disarmed until VLIM covers again */
+    g.r.c[0].ovp_stop = false;
+    g.r.c[0].vpre_mv = 5600;
+    g.r.ticks += 101u;
+    step(&g);
+    CHECK_EQ(g.out.vlim_mv[0], -1);
+    CHECK(!g.cmd.c[0].vtrip_armed);
+    CHECK(g.cmd.c[0].dis_owns_clamp);
+    CHECK_EQ(g.s.c[0].start_seq, 1u);
+    g.dac.vlim_mv[0] = rpbb_vlim_mv(15000);
+    step(&g);
+    CHECK(g.cmd.c[0].vtrip_armed);
+    CHECK(!g.cmd.c[0].dis_owns_clamp);
+    CHECK_EQ(g.s.c[0].start_seq, 2u);
+}
+
 int main(void)
 {
     RUN(en_low_resets_registers_and_leaves_the_bus);
@@ -378,5 +430,6 @@ int main(void)
     RUN(start_waits_for_the_target_written_with_it);
     RUN(oe_off_and_on_between_steps_is_a_stop_and_a_start);
     RUN(discharge_ramps_vlim_then_dischk_and_start_waits_for_vlim);
+    RUN(braking_pull_down_disarms_the_voltage_trip_until_vlim_covers);
     return test_summary("rpbb_sup");
 }

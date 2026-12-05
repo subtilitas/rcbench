@@ -205,7 +205,8 @@ static void tick_isr(void)
     uint32_t armed = 0;
     for (unsigned k = 0; k < 2u; ++k) {
         if (s_cmd.c[k].levels_armed && s_ctl.want[k]) {
-            armed |= trip_bits(k);
+            /* TRIP_I always; TRIP_V not while a pull down owns VLIM */
+            armed |= (s_cmd.c[k].vtrip_armed ? 3u : 1u) << (2u * k);
         }
     }
     s_trip_armed = armed;

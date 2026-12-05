@@ -61,6 +61,9 @@ static void discharge(rpbb_sup_t *s, const rpbb_report_t *r)
         c->dis_out = rpbb_dis_step(&c->dis, ask || pull, rc->vpre_mv, high,
                                    rc->dis_abort, pull ? floor_mv : 0,
                                    s->dis_us);
+        if (pull) {
+            c->pull_hold = true; /* ends once VLIM covers (rpbb_sup_step) */
+        }
     }
 }
 
@@ -159,7 +162,13 @@ void rpbb_sup_step(rpbb_sup_t *s, tps55285_target_t *const models[2],
             dac->armed[k] &&
             rpbb_vlim_mv(rpbb_map_cover_mv(c->vset_mv, c->cdc_v_per_a)) <=
                 dac->vlim_mv[k];
-        if (gate(c, dac, k) && covered && c->start_pending) {
+        if (c->pull_hold && covered && c->dis_out.vlim_mv < 0) {
+            c->pull_hold = false;
+        }
+        if (!rc->en || !rc->want) {
+            c->pull_hold = false;
+        }
+        if (gate(c, dac, k) && covered && !c->pull_hold && c->start_pending) {
             c->start_pending = false;
             ++c->start_seq;
         }
@@ -174,12 +183,13 @@ void rpbb_sup_step(rpbb_sup_t *s, tps55285_target_t *const models[2],
         o->sp.cdc_v_per_a = c->cdc_v_per_a;
         o->fpwm = c->map.fpwm;
         o->dischg = c->map.dischg && c->dis_out.direct;
-        o->dis_owns_clamp = c->dis_out.owns_clamp;
+        o->dis_owns_clamp = c->dis_out.owns_clamp || c->pull_hold;
         o->dis_open = c->dis_out.open;
         o->dac_fault_seq = c->dac_fault_seq;
-        /* armed: read back and covering the gated target (not while a
-         * discharge holds VLIM low) */
-        o->levels_armed = covered;
+        /* TRIP_I: levels read back; TRIP_V also covering the gated
+         * target, and not while a pull down owns VLIM */
+        o->levels_armed = dac->armed[k];
+        o->vtrip_armed = covered && !c->pull_hold;
         o->vtrip_mv = dac->vlim_mv[k];
 
         out->vlim_mv[k] = c->dis_out.vlim_mv;

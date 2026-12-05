@@ -118,7 +118,8 @@ static void fault_inputs(const rpbb_ctl_t *c, const rpbb_cmd_t *cmd,
     in->at_min = !v->running || v->loop.at_min;
     in->limiting = v->running && v->spo.limiting;
     in->trip_i = s->trip_i[k];
-    in->trip_v = s->trip_v[k];
+    /* a pull down steps VLIM below VOUT_PRE on purpose */
+    in->trip_v = s->trip_v[k] && cmd->vtrip_armed;
     in->vpre_mv = s->fast.vpre_mv[k];
     /* off: the target it starts to; before the first switching tick of a
      * start the soft start ramps from the output, so an output above the
@@ -151,7 +152,7 @@ static bool run_faults(rpbb_ctl_t *c, const rpbb_cmds_t *cmd,
             if (trips & (1u << (2u * k))) {
                 rpbb_fault_raise(&c->fault, RPBB_FAULT_TRIP_I, (uint8_t)k);
             }
-            if (trips & (2u << (2u * k))) {
+            if ((trips & (2u << (2u * k))) && cmd->c[k].vtrip_armed) {
                 rpbb_fault_raise(&c->fault, RPBB_FAULT_TRIP_V, (uint8_t)k);
             }
         }
@@ -217,7 +218,8 @@ static void drive(rpbb_ctl_t *c, const rpbb_cmd_t *cmd, const rpbb_sample_t *s,
                                    s->en[k] && !cmd->dis_open &&
                                    !c->dis_abort[k]);
     in.run = c->want[k] && rpbb_fault_may_switch(&c->fault, (uint8_t)k) &&
-             (v->running || cmd->levels_armed) && !c->disch[k];
+             (v->running || (cmd->levels_armed && cmd->vtrip_armed)) &&
+             !c->disch[k];
     in.fault = c->fault.latched;
     in.hb_ok = hb_ok;
     in.clamp = clamp_ev;
@@ -268,7 +270,7 @@ void rpbb_ctl_step(rpbb_ctl_t *c, const rpbb_cmds_t *cmd,
             if (trips & (1u << (2u * k))) {
                 rpbb_fault_raise(&c->fault, RPBB_FAULT_TRIP_I, (uint8_t)k);
             }
-            if (trips & (2u << (2u * k))) {
+            if ((trips & (2u << (2u * k))) && cmd->c[k].vtrip_armed) {
                 rpbb_fault_raise(&c->fault, RPBB_FAULT_TRIP_V, (uint8_t)k);
             }
         }

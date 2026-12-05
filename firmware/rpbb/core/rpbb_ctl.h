@@ -112,7 +112,9 @@ typedef struct {
     bool dis_owns_clamp;    /**< a discharge runs: CLAMPk is no OV event */
     bool dis_open;          /**< discharge: open the output disconnect */
     uint32_t dac_fault_seq; /**< advanced for a DAC read-back fault */
-    bool levels_armed;      /**< both trip levels read back */
+    bool levels_armed;      /**< both trip levels read back: TRIP_Ik counts */
+    bool vtrip_armed;       /**< TRIP_Vk counts: VLIM read back covers the
+                                 target and no pull down owns VLIM */
     int32_t vtrip_mv;       /**< VLIM trip level in force, mV of VOUT_PRE */
     bool connect_test;      /**< console: connect while not started, EN
                                  high and no discharge open request */

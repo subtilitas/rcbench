@@ -1930,7 +1930,9 @@ Behaviour per converter:
   charge to VIN within the -1.0A clamp (12V to 5V without load on the plant); with
   FPWM 0, or more than that clamp takes, a braking stop follows and the discharge's
   VLIM steps pull the output down through the clamp, under the same interval and
-  energy rules, until the stop ends below 112.7% of the target.
+  energy rules, until the stop ends below 112.7% of the target. From the first step
+  until the VLIM level read back covers the target again, TRIP_Vk does not count
+  (TRIP_Ik does), CLAMPk is no over-voltage event, and no start is sent.
 - Faults latch both converters (D4) and clear both OE bits; a DAC read-back latch
   stops both too (owner decision 2026-12-05). Three failed read-backs in a row take
   about 11ms at 100kHz (3.6ms per write and read-back; accepted by the owner), and

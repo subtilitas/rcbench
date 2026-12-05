@@ -52,9 +52,10 @@
  * Pull down: in a braking stop (a converter that cannot sink the charge,
  * FPWM 0, after the target fell or a start above the new target) the
  * same ramp takes the output down until the stop ends below 112.7% of
- * the target.  The trip levels count as armed only while the VLIM level
- * read back covers the gated target, so a converter does not start on a
- * ramped-down VLIM.
+ * the target.  From the ramp's first step until the VLIM level read back
+ * covers the gated target again, TRIP_Vk does not count (TRIP_Ik does),
+ * CLAMPk is no over-voltage event, and no start is sent; a stopped
+ * converter does not switch while TRIP_Vk does not count.
  *
  * DAC read-back (rpbb_sup_dac_result()): a failed read-back of a
  * converter's two channels (a NAK, a bus timeout or a code that differs)
@@ -108,6 +109,7 @@ typedef struct {
     rpbb_dis_t dis;        /**< output discharge */
     rpbb_dis_out_t dis_out; /**< its last result */
     uint32_t clamp_ticks;  /**< CLAMPk tick count taken */
+    bool pull_hold;        /**< a pull down owns VLIM, until it covers */
 } rpbb_sup_conv_t;
 
 /** @brief Supervision of the board. */

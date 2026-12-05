@@ -18,7 +18,8 @@
  * edge latches although the same command stops and restarts; the console
  * connect yields to EN low and the discharge's open request; a trip edge
  * on an output held by a clamp event is no trip; a discharge's CLAMPk run
- * past 52.8mJ opens DCON in the tick.
+ * past 52.8mJ opens DCON in the tick; a disarmed TRIP_V does not latch
+ * while TRIP_I does, and a stopped converter does not switch with it.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -57,6 +58,7 @@ static void rig_init(rig_t *g)
         rpbb_sp_default_cfg(&m->sp);
         m->vset_mv = 5000;
         m->levels_armed = true;
+        m->vtrip_armed = true;
         m->vtrip_mv = 6250;
     }
     /* one tick of measurements: rpbb_fault_release() needs it */
@@ -541,12 +543,48 @@ TEST_CASE(a_discharge_clamp_run_past_52_8mj_opens_at_once)
     CHECK(g.out.dcon[0]);
 }
 
+TEST_CASE(a_disarmed_voltage_trip_does_not_latch_the_current_trip_does)
+{
+    rig_t g;
+    rig_init(&g);
+    start(&g, 0);
+    ticks(&g, dcon_ticks());
+    CHECK(g.r.c[0].running);
+    g.cmd.c[0].vtrip_armed = false;
+    g.trips = 2u; /* TRIP_V1 edge */
+    g.s.trip_v[0] = true;
+    ticks(&g, 3);
+    CHECK(!g.r.latched);
+    CHECK(g.r.c[0].running);
+    g.trips = 1u; /* TRIP_I1 edge */
+    ticks(&g, 1);
+    CHECK(g.r.latched);
+    CHECK_EQ(g.r.cause, RPBB_FAULT_TRIP_I);
+}
+
+TEST_CASE(a_stopped_converter_does_not_switch_with_the_voltage_trip_disarmed)
+{
+    rig_t g;
+    rig_init(&g);
+    g.cmd.c[0].vtrip_armed = false;
+    start(&g, 0);
+    ticks(&g, dcon_ticks() + 2u);
+    CHECK(g.r.c[0].want);
+    CHECK(!g.r.c[0].running);
+    CHECK(!g.out.legs[0]);
+    g.cmd.c[0].vtrip_armed = true;
+    ticks(&g, 1);
+    CHECK(g.r.c[0].running);
+}
+
 int main(void)
 {
     RUN(start_waits_for_request_levels_and_the_disconnect);
     RUN(en_low_ends_run_and_connection_in_one_tick);
     RUN(host_stop_keeps_the_output_connected);
     RUN(open_ntc_refuses_a_start_an_output_above_the_target_does_not);
+    RUN(a_disarmed_voltage_trip_does_not_latch_the_current_trip_does);
+    RUN(a_stopped_converter_does_not_switch_with_the_voltage_trip_disarmed);
     RUN(open_ntc_on_a_running_converter_latches_both);
     RUN(dac_fault_request_latches_only_while_running);
     RUN(trip_edges_latch_only_when_armed_and_running);

@@ -25,7 +25,8 @@
  * pulls the output down through the converter, FPWM 0 through a braking
  * stop and the clamp (modelled at 1.0049 x VLIM + 0.75V, up to 8.8A,
  * CLAMPk above 0.08A) to below 112.7% of the target, where it runs
- * again; OE stays 1, no fault, no abort.
+ * again; OE stays 1, no fault, no abort.  TRIP_Vk is modelled as VOUT_PRE
+ * above the VLIM level.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -191,7 +192,17 @@ static void board_tick(board_t *b)
     }
     b->s.adc_ok = true;
 
-    rpbb_ctl_step(&b->ctl, &b->cmd, &b->s, 0, true, (uint32_t)b->t_us,
+    /* TRIP_Vk: the comparator of VOUT_PRE against the VLIM level */
+    uint32_t trips = 0;
+    for (unsigned k = 0; k < 2u; ++k) {
+        const bool tv = b->vlim_mv[k] > 0 &&
+                        b->p[k].vpre * 1000.0f > (float)b->vlim_mv[k];
+        if (tv && !b->s.trip_v[k]) {
+            trips |= 2u << (2u * k);
+        }
+        b->s.trip_v[k] = tv;
+    }
+    rpbb_ctl_step(&b->ctl, &b->cmd, &b->s, trips, true, (uint32_t)b->t_us,
                   &b->out);
     for (unsigned k = 0; k < 2u; ++k) {
         for (unsigned i = 0; i < RPBB_PERIODS_PER_TICK; ++i) {
