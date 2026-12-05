@@ -7,13 +7,14 @@ Pure C, no SDK (software development kit). Two halves:
   from the ADC's calibration (`vibe_frame`), the index pulse found in its
   channel with the mark's polarity (`vibe_edge`), and the vibration channel
   demodulated against it (`vibe_demod`). Integer only.
-- The panel's corrections from measured runs (`vibe_solve`): two runs with
-  an index, four runs without one. Single-precision float.
+- The panel's corrections from measured runs (`vibe_solve`, `vibe_three`):
+  two runs with an index, four runs without one, three runs with a strip on
+  each blade of a two-blade propeller. Single-precision float.
 
 The balance node's image (`firmware/node`, `node_bal.c`) compiles
 `vibe_frame`, `vibe_edge` and `vibe_demod`. The host suite holds the module:
-`test_vibe` (28 cases), `test_vibe_frame` (18 cases) and `test_vibe_solve`
-(10 cases), on synthetic signals from `test/host/vibe_synth.h`. The report
+`test_vibe` (28 cases), `test_vibe_frame` (18 cases), `test_vibe_solve`
+(10 cases) and `test_vibe_three` (9 cases), on synthetic signals from `test/host/vibe_synth.h`. The report
 is a plain C struct (`vibe_report_t`); the radio packet that carries it is
 `RCNODE_T_BAL_REPORT` in `protocols/rcnode`.
 
@@ -173,6 +174,7 @@ change of polarity takes effect from the next block.
 | --- | --- | --- |
 | `vibe_solve_two_run()` | baseline vector, trial vector, trial mass and angle | correction mass and angle, C (magnitude and lag) |
 | `vibe_solve_four_run()` | baseline magnitude, magnitudes with the trial at 0, 120 and 240° | correction mass and angle, the fitted baseline, the fit's rms residual |
+| `vibe_three_solve()` | bare magnitude, magnitudes with one strip on blade A and on blade B, each with its standard error; the strip's mass; a target | the blade, the correction over the strip's mass and its standard error, the strip's effect, the unbalance along and across the blades |
 
 - The correction cancels the measured unbalance at the trial radius, with the
   trial mass removed.
@@ -191,6 +193,56 @@ change of polarity takes effect from the next block.
   the mean magnitude, or the trial runs differ from the baseline but the fit
   finds no trial effect (1, 2, 2 and 2 is such a set). No correction.
 - `VIBE_SOLVE_BAD_INPUT`: no correction.
+
+### Three runs
+
+A two-blade propeller, no index, magnitudes only. Run 1 is bare (V0), run 2
+has a strip of tape on blade A (V1), run 3 the same strip on blade B (V2).
+The blades sit 180° apart, so the strip adds +t along the blade axis in
+run 2 and -t in run 3:
+
+```
+t^2    = (V1^2 + V2^2) / 2 - V0^2
+a_par  = (V1^2 - V2^2) / (4 t)
+a_perp = sqrt(V0^2 - a_par^2)
+```
+
+The correction goes on the blade of the quieter run, |a_par| / t times the
+strip's mass. a_perp is the unbalance across the blades, which a mass on a
+blade does not reach. Two runs with magnitudes only cannot tell "strip on
+the wrong blade" from "strip on the right blade, far too heavy"; the third
+run on the other blade separates them.
+
+The standard errors of the three means are carried to t^2, a_par and the
+ratio to first order. Statuses:
+
+- `VIBE_THREE_BELOW_TARGET`: V0 at or below the target. No correction.
+- `VIBE_THREE_WEAK`: t^2 within 3 standard errors of 0. A heavier strip is
+  needed. No correction.
+- `VIBE_THREE_INCONSISTENT`: t^2 more than 3 standard errors below 0, or
+  |a_par| more than 3 standard errors above V0. No rotor gives the three
+  magnitudes. No correction.
+- `VIBE_THREE_BAD_INPUT`: no correction.
+
+The methods side by side, `test_vibe_three`, 4,000 rotors each: unbalance 1
+at a uniform random angle, influence coefficient of length 1 at a uniform
+random angle, Gaussian noise on each run's magnitude in units of the bare
+magnitude (and on each phase for two runs). The figure is the unbalance
+left after the correction over the unbalance before, median / 95th
+percentile; three runs count the part along the blades, which is what a
+blade mass corrects.
+
+| Noise | Trial or strip | Three runs | Two runs | Four runs |
+| --- | --- | --- | --- | --- |
+| 1%, 1° | 1 | 0.011 / 0.035 | 0.026 / 0.080 | 0.017 / 0.042 |
+| 1%, 1° | 1/3 | 0.074 / 0.275, 317 refused as WEAK | 0.068 / 0.167 | 0.032 / 0.069 |
+| 3%, 3° | 1 | 0.033 / 0.110 | 0.076 / 0.235 | 0.050 / 0.127 |
+| 3%, 3° | 1/3 | 3,696 of 4,000 refused as WEAK | 0.195 / 0.521 | 0.092 / 0.203 |
+
+With the part across the blades kept, three runs leave 0.71 of the
+unbalance at the median rotor: the median |sin| of a uniform angle. A strip
+of the unbalance's own size, or heavier, keeps the three-run figure at or
+under the two- and four-run figures along the blade axis.
 
 ## Accuracy on synthetic signals
 
