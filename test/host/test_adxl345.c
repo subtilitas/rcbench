@@ -183,6 +183,41 @@ TEST_CASE(an_overrun_before_any_batch_stops_the_drain_there)
     CHECK_EQ(g.entries, 0u);
 }
 
+TEST_CASE(a_watermark_stamp_names_the_sample_count_it_belongs_to)
+{
+    adxl345_marks_t m;
+    adxl345_marks_init(&m);
+    uint32_t n = 0u;
+    uint64_t t = 0u;
+    CHECK(!adxl345_marks_take(&m, &n, &t));
+    /* Idle: the FIFO filled to 16 after 0 popped: sample count 16. */
+    adxl345_marks_isr(&m, 5000u);
+    CHECK(adxl345_marks_take(&m, &n, &t));
+    CHECK_EQ(n, 16u);
+    CHECK_EQ(t, 5000u);
+    CHECK(!adxl345_marks_take(&m, &n, &t));
+    /* A watermark while the task pops: its count is not exact, no mark. */
+    adxl345_marks_pop_begin(&m);
+    adxl345_marks_isr(&m, 9000u);
+    adxl345_marks_pop_end(&m, 16u);
+    CHECK(!adxl345_marks_take(&m, &n, &t));
+    /* After the pops are published, during the slow push and search of
+     * the samples: the count includes them. */
+    adxl345_marks_isr(&m, 10000u);
+    CHECK(adxl345_marks_take(&m, &n, &t));
+    CHECK_EQ(n, 32u);
+    /* A pop ends with no samples; a dropped mark stays dropped. */
+    adxl345_marks_pop_begin(&m);
+    adxl345_marks_pop_end(&m, 0u);
+    adxl345_marks_isr(&m, 11000u);
+    adxl345_marks_drop(&m);
+    CHECK(!adxl345_marks_take(&m, &n, &t));
+    CHECK_EQ(adxl345_marks_popped(&m), 16u);
+    /* NULL outputs are allowed. */
+    adxl345_marks_isr(&m, 12000u);
+    CHECK(adxl345_marks_take(&m, NULL, NULL));
+}
+
 int main(void)
 {
     RUN(the_setup_writes_measure_last_and_off_first);
@@ -192,5 +227,6 @@ int main(void)
     RUN(the_self_test_limits_cover_2v0_to_3v6);
     RUN(a_drain_takes_every_batch_in_order);
     RUN(an_overrun_before_any_batch_stops_the_drain_there);
+    RUN(a_watermark_stamp_names_the_sample_count_it_belongs_to);
     return test_summary("adxl345");
 }

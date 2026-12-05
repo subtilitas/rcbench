@@ -965,7 +965,7 @@ Stack von 8.192 Bytes aus dem Heap beim Start, der Größe der OTA-Beispiele
 von ESP-IDF; seine Tiefe ist nicht gemessen. Ihr statischer RAM sind
 3.623 Bytes: der Ring des Fensters von 2.048 Bytes, ein Schreibpuffer von
 1.024 Bytes und der Zustand. Das Image des Leistungsknotens hat 646.240
-Bytes, 41,1% eines Slots; das des Auswuchtknotens 680.384 Bytes, 43,2%, mit dem Pfad des ADXL345.
+Bytes, 41,1% eines Slots; das des Auswuchtknotens 680.480 Bytes, 43,3%, mit dem Pfad des ADXL345.
 
 ## Bauen und Flashen
 

@@ -7,6 +7,8 @@
 
 #include "adxl345.h"
 
+#include <stddef.h>
+
 /** @brief The set-up (adxl345.h). */
 static const adxl345_write_t k_setup[ADXL345_SETUP_N] = {
     { ADXL345_POWER_CTL, 0x00u },
@@ -72,4 +74,54 @@ adxl345_drain_t adxl345_drain(const adxl345_io_t *io, int16_t *x)
         }
     }
     return d;
+}
+
+void adxl345_marks_init(adxl345_marks_t *m)
+{
+    m->popped = 0u;
+    m->popping = false;
+    m->ok = false;
+    m->n = 0u;
+    m->t = 0u;
+}
+
+void adxl345_marks_isr(adxl345_marks_t *m, uint64_t t)
+{
+    m->t = t;
+    m->n = m->popped + ADXL345_WATERMARK;
+    m->ok = !m->popping;
+}
+
+void adxl345_marks_pop_begin(adxl345_marks_t *m)
+{
+    m->popping = true;
+}
+
+void adxl345_marks_pop_end(adxl345_marks_t *m, uint32_t n)
+{
+    m->popped += n;
+    m->popping = false;
+}
+
+bool adxl345_marks_take(adxl345_marks_t *m, uint32_t *n, uint64_t *t)
+{
+    const bool ok = m->ok;
+    if (n != NULL) {
+        *n = m->n;
+    }
+    if (t != NULL) {
+        *t = m->t;
+    }
+    m->ok = false;
+    return ok;
+}
+
+void adxl345_marks_drop(adxl345_marks_t *m)
+{
+    m->ok = false;
+}
+
+uint32_t adxl345_marks_popped(const adxl345_marks_t *m)
+{
+    return m->popped;
 }

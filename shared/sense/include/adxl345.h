@@ -176,6 +176,75 @@ typedef struct {
  */
 adxl345_drain_t adxl345_drain(const adxl345_io_t *io, int16_t *x);
 
+/**
+ * @brief The watermark stamps shared between the INT1 interrupt and the
+ *        task that pops the FIFO.  The caller makes each call one critical
+ *        section (the ISR's variant in the ISR).
+ *
+ * At INT1's rising edge the FIFO holds ADXL345_WATERMARK samples, so the
+ * stamp belongs to sample count popped + ADXL345_WATERMARK, where popped
+ * counts the samples the task took out before.  A stamp taken between
+ * adxl345_marks_pop_begin() and adxl345_marks_pop_end() is no mark: the
+ * count moves under it.  pop_end() publishes the new count and ends the
+ * pop in one step, before the samples go on to slower work, so a stamp
+ * during that work counts them.
+ */
+typedef struct {
+    uint32_t popped;   /**< samples taken out since the start */
+    bool popping;      /**< the task is between pop_begin and pop_end */
+    bool ok;           /**< a mark waits */
+    uint32_t n;        /**< its sample count */
+    uint64_t t;        /**< its stamp */
+} adxl345_marks_t;
+
+/**
+ * @brief Starts with nothing popped and no mark.
+ * @param m The state.
+ */
+void adxl345_marks_init(adxl345_marks_t *m);
+
+/**
+ * @brief The watermark's stamp (ISR).
+ * @param m The state.
+ * @param t The stamp, host µs.
+ */
+void adxl345_marks_isr(adxl345_marks_t *m, uint64_t t);
+
+/**
+ * @brief The task starts popping.
+ * @param m The state.
+ */
+void adxl345_marks_pop_begin(adxl345_marks_t *m);
+
+/**
+ * @brief The task popped @p n samples: the count published, the pop ended.
+ * @param m The state.
+ * @param n Samples popped.
+ */
+void adxl345_marks_pop_end(adxl345_marks_t *m, uint32_t n);
+
+/**
+ * @brief Takes the waiting mark.
+ * @param m The state.
+ * @param n Receives its sample count; may be NULL.
+ * @param t Receives its stamp; may be NULL.
+ * @return true when one waited.
+ */
+bool adxl345_marks_take(adxl345_marks_t *m, uint32_t *n, uint64_t *t);
+
+/**
+ * @brief Drops the waiting mark (samples were lost after it).
+ * @param m The state.
+ */
+void adxl345_marks_drop(adxl345_marks_t *m);
+
+/**
+ * @brief Samples popped since the start.
+ * @param m The state.
+ * @return The count.
+ */
+uint32_t adxl345_marks_popped(const adxl345_marks_t *m);
+
 #ifdef __cplusplus
 }
 #endif

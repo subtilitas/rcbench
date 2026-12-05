@@ -16,10 +16,13 @@
  * read to the next FIFO read ("Retrieving Data from FIFO").
  *
  * Time.  INT1 rises when the FIFO holds ADXL345_WATERMARK samples.  Its
- * ISR (interrupt service routine) stamps esp_timer and the samples popped
- * so far: the stamp belongs to sample count popped + watermark, a mark of
+ * ISR (interrupt service routine) stamps esp_timer into adxl345_marks_t:
+ * the stamp belongs to sample count popped + watermark, a mark of
  * vibe_clock, which measures the part's own rate.  A stamp taken while
- * the task was popping is not a mark (its count is not exact).
+ * the task pops is not a mark (its count is not exact); the task
+ * publishes the new count and ends the pop in one critical section before
+ * it pushes the samples on.  Every field the ISR shares is in s_marks,
+ * under s_isr_mux; s_task is set before the handler is added.
  *
  * Breaks.  INT_SOURCE's overrun bit, read before each FIFO batch
  * (adxl345_drain()), says the full FIFO overwrote samples: the path takes
@@ -76,12 +79,8 @@ static vibe_dig_t s_g;                      /**< the path; the `b345` task's own
 static TaskHandle_t s_task;                 /**< `b345` */
 
 /* Between the ISR and the task. */
-static portMUX_TYPE s_isr_mux = portMUX_INITIALIZER_UNLOCKED; /**< guards the three below */
-static uint64_t s_mark_us;                  /**< the last watermark's stamp */
-static uint32_t s_mark_n;                   /**< its sample count */
-static bool     s_mark_ok;                  /**< taken while the task did not pop, not yet used */
-static volatile bool s_popping;             /**< the task pops */
-static volatile uint32_t s_popped;          /**< samples popped since the start */
+static portMUX_TYPE s_isr_mux = portMUX_INITIALIZER_UNLOCKED; /**< guards s_marks */
+static adxl345_marks_t s_marks;             /**< the watermark stamps and the popped count */
 
 /* Between the tasks. */
 static atomic_uint s_blades = 2u;           /**< the blade count written */
@@ -195,9 +194,7 @@ static void IRAM_ATTR on_int1(void *arg)
     (void)arg;
     const uint64_t now = (uint64_t)esp_timer_get_time();
     portENTER_CRITICAL_ISR(&s_isr_mux);
-    s_mark_us = now;
-    s_mark_n = s_popped + ADXL345_WATERMARK;
-    s_mark_ok = !s_popping;
+    adxl345_marks_isr(&s_marks, now);
     portEXIT_CRITICAL_ISR(&s_isr_mux);
     BaseType_t woken = pdFALSE;
     if (s_task != NULL) {
@@ -292,19 +289,26 @@ static uint32_t drain(void)
 {
     static int16_t x[ADXL345_DRAIN_MAX];
     static const adxl345_io_t io = { io_rd, io_pop, NULL };
-    s_popping = true;
+    portENTER_CRITICAL(&s_isr_mux);
+    adxl345_marks_pop_begin(&s_marks);
+    portEXIT_CRITICAL(&s_isr_mux);
     const adxl345_drain_t d = adxl345_drain(&io, x);
-    s_popping = false;
+    /* The count is published and the pop ended in one step, before the
+     * push and its spectrum search: a watermark during them counts these
+     * samples. */
+    portENTER_CRITICAL(&s_isr_mux);
+    adxl345_marks_pop_end(&s_marks, d.n);
+    if (d.overrun) {
+        adxl345_marks_drop(&s_marks);
+    }
+    portEXIT_CRITICAL(&s_isr_mux);
     if (d.n > 0u) {
         vibe_dig_push(&s_g, x, d.n);
     }
-    s_popped = s_popped + d.n;
     if (d.overrun) {
-        /* Samples were overwritten: the counts no longer match. */
+        /* Samples were overwritten after these: the counts no longer
+         * match the part's. */
         path_restart();
-        portENTER_CRITICAL(&s_isr_mux);
-        s_mark_ok = false;
-        portEXIT_CRITICAL(&s_isr_mux);
     }
     return d.n;
 }
@@ -336,11 +340,10 @@ static void b345_task(void *arg)
             atomic_store(&s_sensor, RCNODE_SENSOR_OFFLINE);
             continue;
         }
+        uint32_t mn = 0u;
+        uint64_t mt = 0u;
         portENTER_CRITICAL(&s_isr_mux);
-        const bool mark = s_mark_ok;
-        const uint32_t mn = s_mark_n;
-        const uint64_t mt = s_mark_us;
-        s_mark_ok = false;
+        const bool mark = adxl345_marks_take(&s_marks, &mn, &mt);
         portEXIT_CRITICAL(&s_isr_mux);
         if (mark && vibe_dig_mark(&s_g, mn, mt) == VIBE_CLOCK_GAP) {
             atomic_fetch_add(&s_errors, 1u);
@@ -452,6 +455,7 @@ static void b345_start(void)
     vibe_dig_cfg_t cfg;
     vibe_dig_cfg_default(&cfg);
     vibe_dig_init(&s_g, &cfg, on_report, NULL);
+    adxl345_marks_init(&s_marks);
     const gpio_config_t io = {
         .pin_bit_mask = 1ull << BAL_INT_GPIO,
         .mode = GPIO_MODE_INPUT,
