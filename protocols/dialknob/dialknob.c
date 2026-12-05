@@ -852,7 +852,9 @@ size_t dk_rsp_build(const char *name, uint8_t *out, size_t cap)
     }
     out[0] = (uint8_t)(n + 1u);
     out[1] = 0x09u;                  /* complete local name */
-    memcpy(out + 2, name, n);        /* the AD field carries no NUL */
+    for (size_t k = 0u; k < n; ++k) {  /* the AD field carries no NUL */
+        out[2u + k] = (uint8_t)name[k];
+    }
     return n + 2u;
 }
 
