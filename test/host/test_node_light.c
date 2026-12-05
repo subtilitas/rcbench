@@ -165,15 +165,30 @@ TEST_CASE(contrast_ratios_match_wcag)
 TEST_CASE(the_chip_is_grey_with_white_text_for_off)
 {
     ngv_chip_t ch;
-    nl_chip(NST_LIGHT_OFF, NULL, &ch);
+    nl_chip(NST_LIGHT_OFF, RCNODE_LANG_EN, NULL, &ch);
     CHECK(ch.show);
     CHECK_STR_EQ(ch.text, "LIGHT:OFF");
     CHECK_EQ(ch.face, GFX_RGB(NL_OFF_R, NL_OFF_G, NL_OFF_B));
     CHECK_EQ(ch.ink, GFX_RGB(NL_INK_LIGHT_R, NL_INK_LIGHT_G, NL_INK_LIGHT_B));
     CHECK(chip_contrast(&ch) >= 450);
-    nl_chip(9u, NULL, &ch);                 /* out of range: OFF */
+    nl_chip(9u, RCNODE_LANG_EN, NULL, &ch);                 /* out of range: OFF */
     CHECK_STR_EQ(ch.text, "LIGHT:OFF");
-    nl_chip(NST_LIGHT_OFF, NULL, NULL);     /* no crash */
+    nl_chip(NST_LIGHT_OFF, RCNODE_LANG_EN, NULL, NULL);     /* no crash */
+}
+
+TEST_CASE(the_chip_text_follows_the_language)
+{
+    ngv_chip_t ch;
+    nl_chip(NST_LIGHT_OFF, RCNODE_LANG_DE, NULL, &ch);
+    CHECK_STR_EQ(ch.text, "LICHT:AUS");
+    nl_chip(NST_LIGHT_POWER, RCNODE_LANG_DE, NULL, &ch);
+    CHECK_STR_EQ(ch.text, "LICHT:PWR");
+    nl_chip(NST_LIGHT_TEMP, RCNODE_LANG_DE, NULL, &ch);
+    CHECK_STR_EQ(ch.text, "LICHT:TEMP");
+    nl_chip(NST_LIGHT_TEMP, RCNODE_LANG_EN, NULL, &ch);
+    CHECK_STR_EQ(ch.text, "LIGHT:TEMP");
+    nl_chip(NST_LIGHT_OFF, 7u, NULL, &ch);   /* another value: English */
+    CHECK_STR_EQ(ch.text, "LIGHT:OFF");
 }
 
 TEST_CASE(the_chip_takes_the_ramp_colour_before_brightness)
@@ -181,21 +196,21 @@ TEST_CASE(the_chip_takes_the_ramp_colour_before_brightness)
     ngv_chip_t ch;
     ls_input_t in;
     memset(&in, 0, sizeof in);
-    nl_chip(NST_LIGHT_POWER, &in, &ch);     /* share 0: teal */
+    nl_chip(NST_LIGHT_POWER, RCNODE_LANG_EN, &in, &ch);     /* share 0: teal */
     CHECK_STR_EQ(ch.text, "LIGHT:PWR");
     CHECK_EQ(ch.face, GFX_RGB(26, 217, 242));
     CHECK_EQ(ch.ink, GFX_RGB(NL_INK_DARK_R, NL_INK_DARK_G, NL_INK_DARK_B));
     in.power_mw = 6000000;
     in.peak_mw = 6000000;
-    nl_chip(NST_LIGHT_POWER, &in, &ch);     /* share 255: orange */
+    nl_chip(NST_LIGHT_POWER, RCNODE_LANG_EN, &in, &ch);     /* share 255: orange */
     CHECK_EQ(ch.face, GFX_RGB(255, 89, 20));
     CHECK_EQ(ch.ink, GFX_RGB(NL_INK_DARK_R, NL_INK_DARK_G, NL_INK_DARK_B));
-    nl_chip(NST_LIGHT_TEMP, &in, &ch);      /* no sensor: share 0's teal */
+    nl_chip(NST_LIGHT_TEMP, RCNODE_LANG_EN, &in, &ch);      /* no sensor: share 0's teal */
     CHECK_STR_EQ(ch.text, "LIGHT:TEMP");
     CHECK_EQ(ch.face, GFX_RGB(26, 217, 242));
     in.temp_ok = true;
     in.temp_x16 = 70 * 16;
-    nl_chip(NST_LIGHT_TEMP, &in, &ch);
+    nl_chip(NST_LIGHT_TEMP, RCNODE_LANG_EN, &in, &ch);
     CHECK_EQ(ch.face, GFX_RGB(255, 89, 20));
 }
 
@@ -226,11 +241,13 @@ TEST_CASE(every_chip_text_fits_the_chip)
 {
     static const uint8_t lights[] = { NST_LIGHT_OFF, NST_LIGHT_POWER,
                                       NST_LIGHT_TEMP };
-    for (size_t k = 0; k < sizeof lights; ++k) {
-        ngv_chip_t ch;
-        nl_chip(lights[k], NULL, &ch);
-        CHECK(gfx_text_width(&gfx_font_6x12, ch.text, 1) <= NGV_CHIP_W);
-        CHECK(strlen(ch.text) < sizeof ch.text);
+    for (uint8_t lang = RCNODE_LANG_EN; lang <= RCNODE_LANG_DE; ++lang) {
+        for (size_t k = 0; k < sizeof lights; ++k) {
+            ngv_chip_t ch;
+            nl_chip(lights[k], lang, NULL, &ch);
+            CHECK(gfx_text_width(&gfx_font_6x12, ch.text, 1) <= NGV_CHIP_W);
+            CHECK(strlen(ch.text) < sizeof ch.text);
+        }
     }
 }
 
@@ -245,6 +262,7 @@ int main(void)
     RUN(the_chip_is_grey_with_white_text_for_off);
     RUN(the_chip_takes_the_ramp_colour_before_brightness);
     RUN(every_chip_face_takes_the_text_colour_with_the_higher_contrast);
+    RUN(the_chip_text_follows_the_language);
     RUN(every_chip_text_fits_the_chip);
     return test_summary("node_light");
 }

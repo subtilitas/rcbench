@@ -95,8 +95,11 @@
 #if !CONFIG_RCNODE_ROLE_SERVO
 /** @brief The display node's LED strip: 28 WS2812B on rpn's J403, driven
  *         from IO44 (RXD0 on the P2 UART socket, through R38 100Ω) by the
- *         RMT (node_strip_rmt.c).  Whether rpn buffers DIN to 5V levels is
- *         unknown. */
+ *         RMT (node_strip_rmt.c).  rpn buffers the data line: U403, a TI
+ *         SN74LV1T125DBVR on +5V_DISP, takes IO44 through J401 pin 4 (10kΩ
+ *         pull-down R411; input high threshold 2.0V at VCC 4.5V to 5.5V)
+ *         and drives STRIP_DIN (J403 pin 2) through R410 330Ω.  From the
+ *         schematic and the TI data sheet; not measured. */
 #define NODE_PIN_STRIP 44
 #endif
 

@@ -247,7 +247,7 @@ einem 10S-Akku ab (`test/host/f5b_replay.c`): 195,7A 0,402s nach dem Gas,
 
 | Teil | Feld (x, y, w, h) | Zeigt |
 | --- | --- | --- |
-| obere Leiste | 0, 0, 320, 20 | den NAME des Knotens, sonst `RPN`; den LIGHT-Chip ([Der LED-Streifen](#der-led-streifen)); die Laufuhr `mm:ss.s`; das Verbindungszeichen, ein gefüllter grüner Punkt bei verbundenem Panel, ein Ring ohne; die Zellen des Akkus, `10S`, nach dem ersten Lauf |
+| obere Leiste | 0, 0, 320, 20 | den NAME des Knotens, sonst `RPN`; den LICHT-Chip ([Der LED-Streifen](#der-led-streifen)); die Laufuhr `mm:ss.s`; das Verbindungszeichen, ein gefüllter grüner Punkt bei verbundenem Panel, ein Ring ohne; die Zellen des Akkus, `10S`, nach dem ersten Lauf |
 | Wertekarten | 4, 26, 116, 152 | Spannung, Strom und Leistung: die Mittel der Fenster der letzten 100ms |
 | Graph | 126, 26, 190, 152 | Strom gefüllt und als Linie (gelb), Leistung (pink), Spannung (blau), Gitterlinien, der PEAK |
 | Temperaturkacheln | 4, 184, 312, 28 | IN+, IN-, OUT+, OUT-, SHUNT, FET, BAND, BUCK: der Messwert jedes TMP1075 in ganzen Grad (`24C`) auf seiner Farbe; `--` ohne einen |
@@ -340,11 +340,21 @@ treibt ihren DIN von IO44 (RXD0 an der Buchse P2, über R38 100Ω): Reihenfolge
 G, R, B, 800kHz. LICHT im SETUP wählt, was der Streifen zeigt; der Chip in
 der oberen Leiste zeigt es an.
 
+**Pegel der Datenleitung.** rpn puffert die Datenleitung: U403, ein TI
+SN74LV1T125DBVR an +5V_DISP, nimmt IO44 über J401 Pin 4 (10kΩ-Pull-down
+R411) und treibt STRIP_DIN (J403 Pin 2) über R410 330Ω. Die
+High-Schwelle des Eingangs ist 2,0V bei VCC 4,5V bis 5,5V, also treibt ihn
+die 3,3V von IO44. Der High-Pegel des Ausgangs ist VCC - 0,1V: 4,1V bis
+4,7V bei +5V_DISP von 4,2V bis 4,8V. Der Streifen hängt an derselben
+Schiene, seine Schwelle von 0,7 x VDD ist also 2,9V bis 3,4V und der
+Abstand 1,2V bis 1,3V. Die Werte stammen aus dem Schaltplan und dem
+TI-Datenblatt; keiner ist gemessen.
+
 | LICHT | Streifen | Chip |
 | --- | --- | --- |
-| `AUS` | ein Bild ganz aus, dann gibt der Knoten IO44 frei: der RMT-Kanal (Remote Control Transceiver) gelöscht, IO44 ein Eingang mit seinem Pull-down | `LIGHT:OFF`, grau (92, 102, 114), weiße Schrift |
-| `LEISTUNG` | die Leistung des neuesten 20ms-Fensters über der höchsten Fensterleistung des Laufs; Anteil 0 unter einem Höchstwert von 100W, vor dem ersten Lauf und bei Leistung bis 0W | `LIGHT:PWR` |
-| `TEMPERATUR` | der heißeste TMP1075 mit Messwert, 24C bis 70C (Entscheidung D8); ganz aus ohne Messwert | `LIGHT:TEMP` |
+| `AUS` | ein Bild ganz aus, dann gibt der Knoten IO44 frei: der RMT-Kanal (Remote Control Transceiver) gelöscht, IO44 ein Eingang mit seinem Pull-down | `LICHT:AUS` (englisch `LIGHT:OFF`), grau (92, 102, 114), weiße Schrift |
+| `LEISTUNG` | die Leistung des neuesten 20ms-Fensters über der höchsten Fensterleistung des Laufs; Anteil 0 unter einem Höchstwert von 100W, vor dem ersten Lauf und bei Leistung bis 0W | `LICHT:PWR` (englisch `LIGHT:PWR`) |
+| `TEMPERATUR` | der heißeste TMP1075 mit Messwert, 24C bis 70C (Entscheidung D8); ganz aus ohne Messwert | `LICHT:TEMP` (englisch `LIGHT:TEMP`) |
 
 **Farbe.** Der Anteil läuft von 0 bis 255. Die Farbe geht von Türkis
 (26, 217, 242) bei 0 zu Orange (255, 89, 20) bei 255 entlang
@@ -356,7 +366,8 @@ fast weiß (242, 246, 250), je nachdem, welche auf der Fläche das höhere
 Kontrastverhältnis nach WCAG 2.x (Web Content Accessibility Guidelines)
 hat: mindestens 5,95:1 über die 256 Farben der Rampe, 11,84:1 auf Türkis,
 6,47:1 auf Orange, 5,37:1 (weiß) auf dem Grau von AUS. Der Text des Chips
-ist in beiden Sprachen englisch.
+folgt der Sprache der Anzeige; der längste, `LICHT:TEMP` und `LIGHT:TEMP`,
+hat 10 Zeichen, 60px bei 6 x 12, die volle Breite des Chips.
 
 ![Der Graphbildschirm mit LICHT TEMPERATUR bei 71C](img/de/node-graph-light-temp.png)
 
@@ -648,10 +659,8 @@ Vollausschlag: `0x40, 125uΩ 1310A`.
 - Der Strom des Streifens ist nicht gemessen (Prüfung B1): Die 20mA je
   Kanal der Grenze sind die Zahl des Eigentümers; Datenblätter des WS2812B
   nennen 12mA bis 20mA.
-- Ob ein WS2812B an 5V die 3,3V von IO44 als High liest (seine Schwelle
-  ist 0,7 x 5V = 3,5V), ist unbekannt: Ob rpn DIN auf 5V puffert, ist aus
-  seinem Schaltplan nicht gelesen. Der Pegel von IO44 vom Einschalten bis
-  zum ersten Bild ganz aus ist nicht gemessen.
+- Der Pegel von IO44 vom Einschalten bis zum ersten Bild ganz aus ist nicht
+  gemessen.
 - Ein Panic, ein Reset durch den Watchdog oder ein Brownout lässt den
   Streifen mit seinem letzten Bild leuchten, höchstens 0,80A, bis zum Bild
   ganz aus beim nächsten Start: Diese Resets führen keinen

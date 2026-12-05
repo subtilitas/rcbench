@@ -322,11 +322,20 @@ their DIN from IO44 (RXD0 on the P2 socket, through R38 100Ω): G, R, B
 order, 800kHz. SETUP's LIGHT picks what the strip follows; the top bar's
 chip shows it.
 
+**Data line level.** rpn buffers the data line: U403, a TI SN74LV1T125DBVR
+on +5V_DISP, takes IO44 through J401 pin 4 (10kΩ pull-down R411) and drives
+STRIP_DIN (J403 pin 2) through R410 330Ω. The input's high threshold is
+2.0V at VCC 4.5V to 5.5V, so IO44's 3.3V drives it. The output's high level
+is VCC - 0.1V: 4.1V to 4.7V at +5V_DISP of 4.2V to 4.8V. The strip runs
+from the same rail, so its threshold of 0.7 x VDD is 2.9V to 3.4V and the
+margin is 1.2V to 1.3V. The values are from the schematic and the TI data
+sheet; none is measured.
+
 | LIGHT | Strip | Chip |
 | --- | --- | --- |
-| `OFF` | one all-off frame, then IO44 is let go: the RMT (Remote Control Transceiver) channel deleted, IO44 an input with its pull-down | `LIGHT:OFF`, grey (92, 102, 114), white text |
-| `POWER` | the newest 20ms window's power over the run's peak window power; share 0 below a peak of 100W, before the first run and for power at or below 0W | `LIGHT:PWR` |
-| `TEMPERATURE` | the hottest TMP1075 with a reading, 24C to 70C (decision D8); all off without a reading | `LIGHT:TEMP` |
+| `OFF` | one all-off frame, then IO44 is let go: the RMT (Remote Control Transceiver) channel deleted, IO44 an input with its pull-down | `LIGHT:OFF` (German `LICHT:AUS`), grey (92, 102, 114), white text |
+| `POWER` | the newest 20ms window's power over the run's peak window power; share 0 below a peak of 100W, before the first run and for power at or below 0W | `LIGHT:PWR` (German `LICHT:PWR`) |
+| `TEMPERATURE` | the hottest TMP1075 with a reading, 24C to 70C (decision D8); all off without a reading | `LIGHT:TEMP` (German `LICHT:TEMP`) |
 
 **Colour.** The share runs 0 to 255. The colour goes from teal
 (26, 217, 242) at 0 to orange (255, 89, 20) at 255 along
@@ -337,8 +346,9 @@ is dim. Its text is near black (3, 6, 10) or near white
 (242, 246, 250), whichever has the higher WCAG 2.x (Web Content
 Accessibility Guidelines) contrast ratio on the face: 5.95:1 at the
 lowest over the 256 ramp colours, 11.84:1 on teal, 6.47:1 on orange,
-5.37:1 (white) on the OFF grey. The chip's text is English in both
-languages.
+5.37:1 (white) on the OFF grey. The chip's text follows the screen's
+language; the longest, `LIGHT:TEMP` and `LICHT:TEMP`, is 10 characters,
+60px at 6 x 12, the chip's full width.
 
 ![The graph screen with LIGHT TEMPERATURE at 71C](img/node-graph-light-temp.png)
 
@@ -604,10 +614,7 @@ NODE INA228 shows the full scale in force: `0x40, 125uΩ 1310A`.
 
 - The strip's draw is not measured (board check B1): the cap's 20mA a
   channel is the owner's figure; WS2812B datasheets give 12mA to 20mA.
-- Whether a WS2812B at 5V reads IO44's 3.3V as high (its threshold is
-  0.7 x 5V = 3.5V) is unknown: whether rpn buffers DIN to 5V is not read
-  from its schematic. IO44's level from power-on to the first all-off
-  frame is not measured.
+- IO44's level from power-on to the first all-off frame is not measured.
 - A panic, a watchdog reset or a brownout leaves the strip lit with its
   last frame, at most 0.80A, until the next start's all-off frame: those
   resets run no shutdown handler. The same holds when all 3 all-off tries
