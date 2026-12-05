@@ -67,8 +67,9 @@ static void fft(vibe_peak_t *pk)
         for (uint32_t i = 0; i < VIBE_PEAK_N; i += len) {
             for (uint32_t k = 0; k < len / 2u; ++k) {
                 /* w = exp(-2 pi i k / len). */
-                const int64_t wc = pk->cosq[k * step];
-                const int64_t ws = -(int64_t)pk->sinq[k * step];
+                const size_t tw = (size_t)k * step;
+                const int64_t wc = pk->cosq[tw];
+                const int64_t ws = -(int64_t)pk->sinq[tw];
                 const uint32_t a = i + k;
                 const uint32_t b = a + len / 2u;
                 const int64_t br = pk->re[b];

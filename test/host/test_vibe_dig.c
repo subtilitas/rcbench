@@ -308,6 +308,51 @@ TEST_CASE(the_ends_the_part_reaches_at_3200hz_are_clipped)
     CHECK((reps.flags_or & VIBE_F_CLIPPED) == 0u);
 }
 
+TEST_CASE(a_restart_forgets_the_frequency_found_before_it)
+{
+    /* No panel rpm: the 1x found at 6,000rpm.  After a restart or a gap
+     * the samples before are gone and so is their peak: the reports carry
+     * no frequency until a new search finds one. */
+    const as_rotor_t r = { .rpm = 6000.0, .a1 = 0.2, .noise_g = 0.016,
+                           .max_late_us = 30u };
+    for (int how = 0; how < 2; ++how) {
+        start(&r, 0u, 70u + (uint64_t)how, 0u);
+        run(400u);
+        CHECK(g.rpm_x10_s != 0u);
+        if (how == 0) {
+            vibe_dig_restart(&g);
+        } else {
+            for (unsigned k = 0; k < 40u; ++k) {
+                (void)as_next(&gen);
+            }
+            CHECK_EQ(vibe_dig_mark(&g, g.samples + 16u, as_stamp(&gen, gen.k + 16u)),
+                     VIBE_CLOCK_GAP);
+        }
+        CHECK_EQ(g.rpm_x10_s, 0u);
+        memset(&reps, 0, sizeof(reps));
+        /* 500ms: under the 640ms the ring needs before a search. */
+        int16_t b[16];
+        for (uint32_t i = 0; i < 100u; ++i) {
+            for (unsigned k = 0; k < 16u; ++k) {
+                b[k] = as_next(&gen);
+            }
+            vibe_dig_push(&g, b, 16u);
+        }
+        CHECK(reps.n >= 1u);
+        CHECK((reps.flags_or & VIBE_F_VALID) == 0u);
+        /* With a panel rpm the frequency comes back from it at once. */
+        vibe_dig_set_rpm(&g, 6000u);
+        vibe_dig_restart(&g);
+        for (uint32_t i = 0; i < 50u; ++i) {
+            for (unsigned k = 0; k < 16u; ++k) {
+                b[k] = as_next(&gen);
+            }
+            vibe_dig_push(&g, b, 16u);
+        }
+        CHECK(g.rpm_x10_s != 0u);
+    }
+}
+
 TEST_CASE(the_demodulators_rev_min_is_held_to_4_to_10)
 {
     static vibe_demod_t d;
@@ -353,6 +398,7 @@ int main(void)
     RUN(three_runs_through_the_path_find_the_blade_and_the_mass);
     RUN(a_dc_beyond_2g_clears_dc_ok_on_both_sides);
     RUN(the_ends_the_part_reaches_at_3200hz_are_clipped);
+    RUN(a_restart_forgets_the_frequency_found_before_it);
     RUN(the_demodulators_rev_min_is_held_to_4_to_10);
     return test_summary("vibe_dig");
 }

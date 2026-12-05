@@ -66,7 +66,10 @@ if(ESP_PLATFORM)
                            INCLUDE_DIRS include
                            REQUIRES link kst hitec escwire openyge dshot logfile witmotion)
 else()
-    add_library(rcbench_bench STATIC ${SRCS})
+    # hinge.c and acc_cal.c are the ANGLE node's angle maths and
+    # 6-position calibration; the host suite builds them, no firmware
+    # image compiles them.
+    add_library(rcbench_bench STATIC ${SRCS} hinge.c acc_cal.c)
     target_include_directories(rcbench_bench PUBLIC include)
     target_link_libraries(rcbench_bench PUBLIC rcbench_link rcbench_kst
                           rcbench_hitec rcbench_escwire rcbench_openyge

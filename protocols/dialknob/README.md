@@ -59,7 +59,11 @@ The Dial advertises as `DIAL-xxxx`, the last 4 hex digits of its address.
 The service UUID is in the advertising data and the name in the scan
 response. `dk_adv_has_service()` finds the UUID in a 128-bit UUID list (AD
 types 0x06 and 0x07); a structure whose length runs past the data ends
-the walk.
+the walk. `dk_adv_build()` writes the 21 bytes the Dial advertises: flags
+0x06 (LE general discoverable, no BR/EDR), then the service UUID as the
+complete 128-bit list (AD type 0x07). `dk_rsp_build()` writes the scan
+response: the name as the complete local name (AD type 0x09), 1 to 12
+characters.
 
 ## Packets, Dial to panel
 

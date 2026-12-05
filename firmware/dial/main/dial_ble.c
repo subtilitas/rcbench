@@ -248,8 +248,8 @@ static void bind_store(const ble_addr_t *a)
  *         list to the bound panel otherwise. */
 static void adv_start(void)
 {
-    struct ble_hs_adv_fields f;
-    struct ble_hs_adv_fields rsp;
+    uint8_t ad[DK_ADV_LEN];
+    uint8_t rsp[DK_NAME_MAX + 2u];
     struct ble_gap_adv_params p;
     const bool bound = atomic_load(&s_bound);
     int rc;
@@ -257,15 +257,10 @@ static void adv_start(void)
     if (atomic_load(&s_conn) != CONN_NONE || ble_gap_adv_active()) {
         return;
     }
-    memset(&f, 0, sizeof f);
-    f.flags = BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP;
-    f.uuids128 = &s_uuid_svc;
-    f.num_uuids128 = 1;
-    f.uuids128_is_complete = 1;
-    memset(&rsp, 0, sizeof rsp);
-    rsp.name = (const uint8_t *)s_name;
-    rsp.name_len = (uint8_t)strlen(s_name);
-    rsp.name_is_complete = 1;
+    /* The bytes are protocols/dialknob's (dk_adv_build(), dk_rsp_build()),
+     * held by test_dialknob_golden. */
+    const size_t n_ad = dk_adv_build(ad, sizeof ad);
+    const size_t n_rsp = dk_rsp_build(s_name, rsp, sizeof rsp);
     memset(&p, 0, sizeof p);
     p.conn_mode = BLE_GAP_CONN_MODE_UND;
     p.disc_mode = BLE_GAP_DISC_MODE_GEN;
@@ -277,9 +272,9 @@ static void adv_start(void)
     if (bound && ble_gap_wl_set(&s_panel, 1) != 0) {
         ESP_LOGW(TAG, "the accept list did not take the panel");
     }
-    rc = ble_gap_adv_set_fields(&f);
+    rc = ble_gap_adv_set_data(ad, (int)n_ad);
     if (rc == 0) {
-        rc = ble_gap_adv_rsp_set_fields(&rsp);
+        rc = ble_gap_adv_rsp_set_data(rsp, (int)n_rsp);
     }
     if (rc == 0) {
         rc = ble_gap_adv_start(s_own_type, NULL, BLE_HS_FOREVER, &p,
