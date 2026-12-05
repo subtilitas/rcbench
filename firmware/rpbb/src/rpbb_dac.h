@@ -15,7 +15,7 @@
  * NAK or any difference disarms them.  LDAC is tied low on the board, so
  * each output follows at the acknowledge of its last byte.
  *
- * No converter runs in this image, so the targets are 0V: VLIM 0.50V,
+ * No converter runs in this image, so the targets are 0V: VLIM 1.50V,
  * ILIM 16.0A.  The CC6905 zero is 1.650V until calibrated.
  *
  * SPDX-License-Identifier: MIT

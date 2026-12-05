@@ -6,8 +6,20 @@
  */
 #include "rpbb_limits.h"
 
-/** @brief Firmware overvoltage threshold, % of target (rpbb_fault.h). */
-#define OVP_PCT 115
+#include "rpbb_fault.h"
+
+/**
+ * @brief The firmware overvoltage threshold of a target, as rpbb_fault.c
+ *        holds it: 115% of the target, never under 1.0V.
+ * @param target_mv target, mV; below 0 counts as 0
+ * @return threshold, mV (rounded down)
+ */
+static int64_t ovp_mv(int64_t target_mv)
+{
+    const int64_t t = target_mv > 0 ? target_mv : 0;
+    const int64_t thr = t * RPBB_OVP_PCT / 100;
+    return thr < RPBB_OVP_FLOOR_MV ? RPBB_OVP_FLOOR_MV : thr;
+}
 
 /**
  * @brief Code of a DAC output voltage, rounded, 0 to 4095.
@@ -49,7 +61,7 @@ int32_t rpbb_vlim_mv(int32_t target_mv)
     if (margin < RPBB_VLIM_MARGIN_MV) {
         margin = RPBB_VLIM_MARGIN_MV;
     }
-    const int64_t v = t * OVP_PCT / 100 + margin;
+    const int64_t v = ovp_mv(t) + margin;
     return v > RPBB_VLIM_MAX_MV ? RPBB_VLIM_MAX_MV : (int32_t)v;
 }
 
@@ -67,7 +79,7 @@ int32_t rpbb_vlim_track(rpbb_vlim_track_t *t, int32_t final_mv,
     if (!t->valid || want >= t->vlim_mv) {
         t->vlim_mv = want;
         t->valid = true;
-    } else if ((int64_t)vpre_mv * 100 <= (int64_t)(hi > 0 ? hi : 0) * OVP_PCT) {
+    } else if ((int64_t)vpre_mv <= ovp_mv(hi)) {
         /* falling: only once VOUT_PRE is at or below the firmware
          * threshold of the lower target */
         t->vlim_mv = want;

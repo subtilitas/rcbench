@@ -108,7 +108,10 @@ void rpbb_dac_poll(uint32_t now_us)
         if (!mcp4728_bus_write(&s_bus, MCP4728_ADDR, out, sizeof out)) {
             ++s_st.naks;
             arm(false);
-            return; /* written stays as it was: the next poll tries again */
+            /* a NAK part-way leaves the DAC unknown: forget the codes, so
+             * the next poll writes all four again whatever it asks */
+            memset(s_written, 0xFF, sizeof s_written);
+            return;
         }
         memcpy(s_written, s_st.codes, sizeof s_written);
         s_last_verify = now_us;

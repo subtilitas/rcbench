@@ -6,8 +6,9 @@
  * Under test: ILIM codes from the CC6905 scale (44mV/A around a zero of
  * 1.650V and a calibrated one), the 16.0A cap and the 0A floor; VLIM codes
  * through 18 / 118; the VLIM level against the 115% firmware threshold at
- * every target from 0 to 15V in 10mV steps (always above it by at least
- * 0.50V and 5%), and its 18.00V ceiling; the order: on a rising target
+ * every target from 0 to 15V in 10mV steps, with the threshold's 1.0V
+ * floor (always above it by at least 0.50V and 5%), and its 18.00V
+ * ceiling; the order: on a rising target
  * VLIM is up before the ramp moves, on a falling target it stays until
  * VOUT_PRE is at or below 115% of the lower target and never sits below
  * 115% of VOUT_PRE's own target on the way; the four codes in channel
@@ -53,8 +54,12 @@ TEST_CASE(vlim_codes_through_the_divider)
 
 TEST_CASE(vlim_sits_above_the_115_pct_threshold)
 {
-    CHECK_EQ(rpbb_vlim_mv(0), 500);
-    CHECK_EQ(rpbb_vlim_mv(-5), 500);
+    /* below 869mV the firmware threshold is its 1.0V floor */
+    CHECK_EQ(rpbb_vlim_mv(0), 1500);
+    CHECK_EQ(rpbb_vlim_mv(-5), 1500);
+    CHECK_EQ(rpbb_vlim_mv(200), 1500);
+    CHECK_EQ(rpbb_vlim_mv(800), 1500);
+    CHECK_EQ(rpbb_vlim_mv(1000), 1650);
     CHECK_EQ(rpbb_vlim_mv(5000), 6250);   /* 5.75V + 0.50V */
     CHECK_EQ(rpbb_vlim_mv(10000), 12000); /* 11.50V + 0.50V */
     CHECK_EQ(rpbb_vlim_mv(12000), 14400); /* 13.80V + 0.60V (5%) */
@@ -62,7 +67,7 @@ TEST_CASE(vlim_sits_above_the_115_pct_threshold)
     CHECK_EQ(rpbb_vlim_mv(20000), 18000); /* ceiling */
     for (int32_t t = 0; t <= 15000; t += 10) {
         const int32_t v = rpbb_vlim_mv(t);
-        const int32_t ovp = t * 115 / 100;
+        const int32_t ovp = t * 115 / 100 > 1000 ? t * 115 / 100 : 1000;
         CHECK(v - ovp >= 500);
         CHECK((int64_t)(v - ovp) * 100 >= (int64_t)t * 5 - 100);
         /* the code keeps the order of the levels */
@@ -104,6 +109,10 @@ TEST_CASE(vlim_falls_after_the_output_on_a_falling_ramp)
     }
     /* at the end, with the output there, the 5V level */
     CHECK_EQ(rpbb_vlim_track(&t, 5000, 5000, 5000), 6250);
+    /* down to 0V: the level falls to the floor's 1.5V once the output is
+     * at or below the 1.0V floor of the threshold, not before */
+    CHECK_EQ(rpbb_vlim_track(&t, 0, 0, 1001), 6250);
+    CHECK_EQ(rpbb_vlim_track(&t, 0, 0, 1000), 1500);
 }
 
 TEST_CASE(codes_in_channel_order)

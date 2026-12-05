@@ -19,9 +19,10 @@
  *   level plus 0.59 to 0.90V.
  *
  * VLIM: the hardware trip always latches both converters (rpbb_fault.h),
- * so it sits above the firmware's 115% braking threshold:
- * VLIM = 115% of the target + max(5% of the target, 0.50V), at most
- * 18.00V (120% of the 15.0V rating).  The 0.50V covers the DAC (offset
+ * so it sits above the firmware's overvoltage threshold, 115% of the
+ * target but never under 1.0V (rpbb_fault.h, RPBB_OVP_FLOOR_MV):
+ * VLIM = that threshold + max(5% of the target, 0.50V), at most 18.00V
+ * (120% of the 15.0V rating); 1.50V for every target up to 869mV.  The 0.50V covers the DAC (offset
  * 20mV, gain error 1.25% of 3.000V = 37.5mV, INL 13 codes = 9.5mV) and
  * the comparator (offset 5mV): 72mV at the divider, 0.47V at VOUT_PRE.
  * The RP2354B ADC's own offset and gain error are not given in its data
@@ -30,7 +31,7 @@
  * Order (rpbb_vlim_track()): VLIM follows the higher of the final and the
  * present target.  It rises at once, so on a rising target it is up
  * before the ramp starts; it falls only once VOUT_PRE is at or below the
- * firmware's 115% threshold of the lower target, so a falling output
+ * firmware's threshold of the lower target, so a falling output
  * never meets a trip level the ramp has not reached.
  *
  * Plain C11, no SDK header.
@@ -91,7 +92,7 @@ uint16_t rpbb_vlim_code(int32_t vlim_mv);
 /**
  * @brief VLIM for a target.
  * @param target_mv output voltage target, mV; below 0 counts as 0
- * @return 115% + max(5%, 0.50V), at most 18.00V, mV
+ * @return max(115%, 1.0V) + max(5%, 0.50V), at most 18.00V, mV
  */
 int32_t rpbb_vlim_mv(int32_t target_mv);
 
