@@ -17,7 +17,7 @@ The balance node's image (`firmware/node`, `node_bal.c`) compiles
 `vibe_frame`, `vibe_edge` and `vibe_demod`. The host suite holds the module:
 `test_vibe` (28 cases), `test_vibe_frame` (18 cases), `test_vibe_solve`
 (10 cases), `test_vibe_three` (9 cases), `test_vibe_clock` (5 cases),
-`test_vibe_peak` (7 cases) and `test_vibe_dig` (10 cases), on synthetic signals from `test/host/vibe_synth.h`. The report
+`test_vibe_peak` (7 cases) and `test_vibe_dig` (11 cases), on synthetic signals from `test/host/vibe_synth.h`. The report
 is a plain C struct (`vibe_report_t`); the radio packet that carries it is
 `RCNODE_T_BAL_REPORT` in `protocols/rcnode`.
 

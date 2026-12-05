@@ -124,9 +124,11 @@ typedef struct {
 void vibe_dig_init(vibe_dig_t *g, const vibe_dig_cfg_t *cfg, vibe_dig_fn fn, void *ctx);
 
 /**
- * @brief Samples were lost: the ring, the demodulator and the clock start
- *        again from the next sample.  The sample count, the panel's rpm and
- *        the blade count stay.
+ * @brief Samples were lost: the ring, the frequency found, the
+ *        demodulator and the clock start again from the next sample.  The
+ *        sample count, the panel's rpm and the blade count stay; until the
+ *        next search (VIBE_DIG_FIND_EVERY samples) the frequency is the
+ *        panel's rpm, or none.
  *
  * @param g  The state.
  */
@@ -156,7 +158,7 @@ void vibe_dig_set_blades(vibe_dig_t *g, uint8_t blades);
  * @param n     The sample count at the mark.
  * @param t_us  The stamp.
  * @return      What the clock did with it; VIBE_CLOCK_GAP restarts the
- *              path (vibe_dig_restart()) from sample @p n.
+ *              path as vibe_dig_restart() does, keeping this mark.
  */
 vibe_clock_res_t vibe_dig_mark(vibe_dig_t *g, uint32_t n, uint64_t t_us);
 

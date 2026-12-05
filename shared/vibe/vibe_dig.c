@@ -88,12 +88,17 @@ static void demod_start(vibe_dig_t *g)
 }
 
 /**
- * @brief Clears the ring and starts the demodulator again.
+ * @brief Clears the ring and the frequency found and starts the
+ *        demodulator again.
  *
  * @param g  The state.
  */
 static void restart_keep_clock(vibe_dig_t *g)
 {
+    /* The samples the frequency was found in are gone: it is found again,
+     * or taken from the panel's rpm, at the next search. */
+    g->rpm_x10_s = 0u;
+    memset(&g->peak, 0, sizeof(g->peak));
     g->ring_at = 0u;
     g->ring_n = 0u;
     g->to_find = VIBE_DIG_FIND_EVERY;
