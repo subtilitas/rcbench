@@ -152,6 +152,30 @@ TEST_CASE(a_grid_of_rotors_solves_exactly)
     }
 }
 
+TEST_CASE(pure_axial_unbalance_with_no_noise_solves)
+{
+    /* |a_par| equals V0 exactly; float rounding must not read it as more
+     * than V0 when the standard errors are 0. */
+    static const double k_mag[] = { 0.013, 0.1, 0.37, 1.0, 2.9, 41.0 };
+    static const double k_strip[] = { 0.05, 0.3, 0.77, 1.0, 2.5, 9.0 };
+    for (size_t i = 0; i < sizeof(k_mag) / sizeof(k_mag[0]); ++i) {
+        for (size_t j = 0; j < sizeof(k_strip) / sizeof(k_strip[0]); ++j) {
+            for (int side = 0; side < 2; ++side) {
+                double v[3];
+                const double m = k_strip[j] * k_mag[i];
+                three_mags(k_mag[i], side ? 180.0 : 0.0, m, v);
+                vibe_three_t s;
+                CHECK_EQ(vibe_three_solve(mag_of(v[0], 0), mag_of(v[1], 0),
+                                          mag_of(v[2], 0), 1.0f, 0.0f, &s),
+                         VIBE_THREE_OK);
+                CHECK_NEAR(s.ratio, 1.0 / k_strip[j], 1e-3 / k_strip[j]);
+                CHECK_NEAR(s.a_perp, 0.0, 2e-3 * k_mag[i] + 1e-6);
+                CHECK_EQ(s.blade, side ? VIBE_THREE_BLADE_A : VIBE_THREE_BLADE_B);
+            }
+        }
+    }
+}
+
 TEST_CASE(the_guards_target_weak_inconsistent_and_bad_input)
 {
     vibe_three_t s;
@@ -370,6 +394,7 @@ int main(void)
 {
     RUN(exact_magnitudes_give_the_blade_ratio_and_the_cross_part);
     RUN(a_grid_of_rotors_solves_exactly);
+    RUN(pure_axial_unbalance_with_no_noise_solves);
     RUN(the_guards_target_weak_inconsistent_and_bad_input);
     RUN(the_ratio_s_standard_error_matches_the_scatter);
     RUN(the_methods_compared_at_1pct_noise_and_a_full_strip);

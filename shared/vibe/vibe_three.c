@@ -7,6 +7,7 @@
 
 #include "vibe_three.h"
 
+#include <float.h>
 #include <math.h>
 #include <stdbool.h>
 #include <string.h>
@@ -98,7 +99,10 @@ vibe_three_status_t vibe_three_solve(vibe_mag_t v0, vibe_mag_t v1, vibe_mag_t v2
     const float q_se = rss3(sg * da_d1 * v1.se, sg * da_d2 * v2.se,
                             (sg * da_d0 - 1.0f) * v0.se);
     const float apar = fabsf(s.a_par);
-    if (apar - m0 > VIBE_THREE_SIGMAS * q_se) {
+    /* Single precision: a_par carries the rounding of V1^2 - V2^2 and of
+     * t, about FLT_EPSILON x big^2 / t; an exact |a_par| = V0 must pass. */
+    const float round_tol = 16.0f * FLT_EPSILON * big * big / t;
+    if (apar - m0 > VIBE_THREE_SIGMAS * q_se + round_tol) {
         s.status = VIBE_THREE_INCONSISTENT;
         return done(&s, out);
     }
