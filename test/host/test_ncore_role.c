@@ -5,7 +5,8 @@
  *
  * The failures this is about: a node that takes a new image and starts in
  * another role than it had, a stored role the image does not carry taken
- * anyway, a change of role while a pack holds the power node, the servo
+ * anyway, a change of role while a pack holds the power node or while a
+ * firmware update over Bluetooth LE transfers or installs, the servo
  * role reachable from another image or another image's role from the
  * servo image, a ROLE write with a role the protocol does not offer
  * decoded, and the image's kind read from the wrong CONFIG bits.
@@ -64,19 +65,44 @@ TEST_CASE(a_change_is_taken_once_offered_different_and_not_busy)
         node_image(RCNODE_BOARD_C6_ZERO, BLEOTA_KIND_NODE_BAL);
     const ncore_role_image_t *srv = node_image(RCNODE_BOARD_ES3C28P, 0u);
     CHECK_EQ(ncore_role_change(bal, RCNODE_ROLE_BALANCE, RCNODE_ROLE_POWER,
-                               false), NCORE_ROLE_TAKE);
+                               0u), NCORE_ROLE_TAKE);
     CHECK_EQ(ncore_role_change(bal, RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE,
-                               true), NCORE_ROLE_BUSY);
+                               NCORE_HOLD_ROLE), NCORE_ROLE_BUSY);
     CHECK_EQ(ncore_role_change(bal, RCNODE_ROLE_POWER, RCNODE_ROLE_POWER,
-                               true), NCORE_ROLE_SAME);
+                               NCORE_HOLD_ROLE), NCORE_ROLE_SAME);
     CHECK_EQ(ncore_role_change(bal, RCNODE_ROLE_POWER, RCNODE_ROLE_SERVO,
-                               false), NCORE_ROLE_REFUSED);
+                               0u), NCORE_ROLE_REFUSED);
     CHECK_EQ(ncore_role_change(srv, RCNODE_ROLE_SERVO, RCNODE_ROLE_POWER,
-                               false), NCORE_ROLE_REFUSED);
-    CHECK_EQ(ncore_role_change(bal, RCNODE_ROLE_POWER, 0u, false),
+                               0u), NCORE_ROLE_REFUSED);
+    CHECK_EQ(ncore_role_change(bal, RCNODE_ROLE_POWER, 0u, 0u),
              NCORE_ROLE_REFUSED);
-    CHECK_EQ(ncore_role_change(bal, RCNODE_ROLE_POWER, 8u, false),
+    CHECK_EQ(ncore_role_change(bal, RCNODE_ROLE_POWER, 8u, 0u),
              NCORE_ROLE_REFUSED);
+}
+
+TEST_CASE(a_firmware_update_holds_the_role)
+{
+    const ncore_role_image_t *pwr =
+        node_image(RCNODE_BOARD_C6_ZERO, BLEOTA_KIND_NODE_POWER);
+    /* A transfer or install runs: a restart would cut it off. */
+    CHECK_EQ(ncore_role_change(pwr, RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE,
+                               NCORE_HOLD_UPDATE), NCORE_ROLE_UPDATING);
+    /* The update names itself before the role's own hold. */
+    CHECK_EQ(ncore_role_change(pwr, RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE,
+                               NCORE_HOLD_UPDATE | NCORE_HOLD_ROLE),
+             NCORE_ROLE_UPDATING);
+    /* Any hold bit the rules do not name still holds. */
+    CHECK_EQ(ncore_role_change(pwr, RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE,
+                               0x80u), NCORE_ROLE_BUSY);
+    /* Nothing changes for the running role or one not offered. */
+    CHECK_EQ(ncore_role_change(pwr, RCNODE_ROLE_POWER, RCNODE_ROLE_POWER,
+                               NCORE_HOLD_UPDATE), NCORE_ROLE_SAME);
+    CHECK_EQ(ncore_role_change(pwr, RCNODE_ROLE_POWER, RCNODE_ROLE_SERVO,
+                               NCORE_HOLD_UPDATE), NCORE_ROLE_REFUSED);
+    CHECK(ncore_role_taken(NCORE_ROLE_TAKE));
+    CHECK(!ncore_role_taken(NCORE_ROLE_UPDATING));
+    CHECK(!ncore_role_taken(NCORE_ROLE_BUSY));
+    CHECK(!ncore_role_taken(NCORE_ROLE_SAME));
 }
 
 TEST_CASE(the_offered_roles_are_counted_per_image)
@@ -151,6 +177,7 @@ int main(void)
     RUN(each_image_starts_in_the_role_its_kind_implies);
     RUN(a_stored_role_wins_only_where_the_image_carries_it);
     RUN(a_change_is_taken_once_offered_different_and_not_busy);
+    RUN(a_firmware_update_holds_the_role);
     RUN(the_offered_roles_are_counted_per_image);
     RUN(the_console_words_name_the_roles);
     RUN(the_role_write_takes_power_and_balance_only);

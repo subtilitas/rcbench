@@ -907,7 +907,7 @@ balance node's 642,672 bytes, 40.9%.
 
 The build chooses the image (`main/Kconfig.projbuild`): its update kind and the role it starts in without a stored one (`main/node_role.c`, `main/node_roles.c`, the node core's `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (kind 2, default power) and `rcbench-node-bal` (kind 3, default balance) on the C6-Zero offer both roles, `rcbench-node-display` (kind 4) power only, the servo node (kind 0, USB only) servo only: it drives the Core2350B's RUN and heartbeat pins, which only its board is wired for.
 The role is kept in NVS (namespace "node", key "role"); the console's `role pwr` or `role bal` or the panel's CONTROL write ROLE (0x0C, [protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md)) sets it, and the node restarts in it 200ms later.
-A role the image does not offer is refused, and so is a change while the running role holds the node busy (a pack on the power node's XT60). Without a stored role the default starts.
+A role the image does not offer is refused, and so is a change while the running role holds the node busy (a pack on the power node's XT60) or a firmware update runs. Without a stored role the default starts.
 A C6 node keeps taking the image of its update kind whatever role it runs; CONFIG names the kind (bits 4-7).
 
 ```sh

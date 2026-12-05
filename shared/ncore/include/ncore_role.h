@@ -34,12 +34,20 @@ typedef struct {
     uint8_t offered;  /**< NCORE_ROLE_BIT() of each role it runs */
 } ncore_role_image_t;
 
+/** @brief What holds a node in its role: a change restarts the node, so
+ *         anything a restart would cut off holds it.  Bits of a mask. @{ */
+#define NCORE_HOLD_ROLE   0x01u  /**< the running role is busy (a pack on the power node's XT60) */
+#define NCORE_HOLD_UPDATE 0x02u  /**< a firmware update transfers or installs */
+/** @} */
+
 /** @brief What a change of role does. */
 typedef enum {
     NCORE_ROLE_TAKE = 0,  /**< keep it and restart in it */
     NCORE_ROLE_SAME,      /**< the node runs it already: nothing to do */
     NCORE_ROLE_REFUSED,   /**< the image does not offer it */
-    NCORE_ROLE_BUSY,      /**< the running role holds the node busy */
+    NCORE_ROLE_BUSY,      /**< the running role holds the node, or a hold
+                               bit the rules do not name */
+    NCORE_ROLE_UPDATING,  /**< a firmware update holds the node */
 } ncore_role_change_t;
 
 /**
@@ -63,13 +71,22 @@ uint8_t ncore_role_pick(const ncore_role_image_t *img, uint8_t stored);
  * @param img  the image
  * @param cur  the role the node runs
  * @param want the role asked for
- * @param busy the running role holds the node busy
+ * @param holds NCORE_HOLD_* bits that hold the node now, 0 for none
  * @return NCORE_ROLE_REFUSED for a role the image does not offer,
- *         NCORE_ROLE_SAME for the running one, NCORE_ROLE_BUSY while busy,
+ *         NCORE_ROLE_SAME for the running one, NCORE_ROLE_UPDATING while an
+ *         update holds it, NCORE_ROLE_BUSY for any other hold,
  *         NCORE_ROLE_TAKE otherwise
  */
 ncore_role_change_t ncore_role_change(const ncore_role_image_t *img,
-                                      uint8_t cur, uint8_t want, bool busy);
+                                      uint8_t cur, uint8_t want,
+                                      uint8_t holds);
+
+/**
+ * @brief Whether a change's result keeps the role and restarts.
+ * @param c ncore_role_change()'s result
+ * @return true for NCORE_ROLE_TAKE only
+ */
+bool ncore_role_taken(ncore_role_change_t c);
 
 /**
  * @brief The number of roles an image offers.

@@ -114,7 +114,8 @@ void node_role_start(void);
 
 /**
  * @brief A change of role from CONTROL (RCNODE_OP_ROLE) or the console:
- *        kept in NVS, then the node restarts in it after 200ms.
+ *        kept in NVS, then the node restarts in it after 200ms; refused
+ *        while the role is busy or a firmware update runs.
  * @param role RCNODE_ROLE_*
  * @return NCORE_ROLE_TAKE when it restarts, else why not (ncore_role.h)
  */
@@ -269,7 +270,8 @@ void node_control_post(const rcnode_ctl_t *c);
 
 /** @brief Set up the ADC (analogue-to-digital converter) on the divider's
  *  pin: a one-shot read on the power node (node_bat.c), the calibration of
- *  the stream's battery channel on the balance node (node_bal.c). */
+ *  the stream's battery channel on the balance node (node_bal.c).  Runs
+ *  once a start; a second call does nothing. */
 void node_bat_init(void);
 
 /**

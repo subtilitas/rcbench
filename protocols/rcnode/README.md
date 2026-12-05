@@ -188,9 +188,11 @@ central built before RANGE keeps CONFIG's bits 1-3 unread.
 
 A power or balance node keeps ROLE through restarts (NVS namespace
 "node", key "role") and restarts in it about 200ms after the write. It
-refuses a role its image does not offer and a write while its role holds
-it busy (a pack on the power node's XT60), and ignores the role it runs
-already. The servo node's image offers no other role. The update kind in
+refuses a role its image does not offer, a write while its role holds
+it busy (a pack on the power node's XT60) and a write while a firmware
+update transfers or installs, and ignores the role it runs already. The
+node holds no run or recording of its own; the panel sends ROLE only
+outside them. The servo node's image offers no other role. The update kind in
 CONFIG names the image, not the role: a C6 node switched from power to
 balance still takes the image of its kind. A node built before ROLE
 refuses it by its operation (ATT error 0x13).

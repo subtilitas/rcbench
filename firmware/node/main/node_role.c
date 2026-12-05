@@ -13,6 +13,7 @@
 
 #include <stdio.h>
 
+#include "devota.h"
 #include "esp_attr.h"
 #include "esp_console.h"
 #include "esp_log.h"
@@ -92,8 +93,13 @@ void node_role_start(void)
 
 int node_role_set(uint8_t role)
 {
+    /* A restart cuts off whatever runs: the role's own work and an update's
+     * transfer or install. */
+    const uint8_t holds =
+        (uint8_t)((node_role->busy() ? NCORE_HOLD_ROLE : 0u)
+                  | (devota_active() ? NCORE_HOLD_UPDATE : 0u));
     const ncore_role_change_t c =
-        ncore_role_change(image(), node_role->role, role, node_role->busy());
+        ncore_role_change(image(), node_role->role, role, holds);
     switch (c) {
     case NCORE_ROLE_TAKE:
         if (!ncore_save(&nc_nvs, &k_role_rec, &role, sizeof role)) {
@@ -111,6 +117,10 @@ int node_role_set(uint8_t role)
     case NCORE_ROLE_BUSY:
         ESP_LOGW(NODE_TAG, "role %s refused: %s is busy", node_role_word(role),
                  node_role->word);
+        break;
+    case NCORE_ROLE_UPDATING:
+        ESP_LOGW(NODE_TAG, "role %s refused: a firmware update runs",
+                 node_role_word(role));
         break;
     default:
         ESP_LOGW(NODE_TAG, "role %s refused: not in this image",
@@ -149,8 +159,9 @@ static int cmd_role(int argc, char **argv)
         printf("role %s already\n", node_role_word(r));
         return 0;
     }
-    printf(c == NCORE_ROLE_BUSY ? "refused: busy\n"
-                                : "refused: not in this image\n");
+    printf(c == NCORE_ROLE_BUSY       ? "refused: busy\n"
+           : c == NCORE_ROLE_UPDATING ? "refused: a firmware update runs\n"
+                                      : "refused: not in this image\n");
     return 1;
 }
 

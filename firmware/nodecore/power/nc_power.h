@@ -19,7 +19,8 @@
 
 /**
  * @brief Set up the cell's ADC channel at 12dB with the curve-fitting
- *        calibration.  Does nothing on a board without a cell pin.
+ *        calibration.  Does nothing on a board without a cell pin, and
+ *        nothing once set up.
  */
 void nc_bat_init(void);
 

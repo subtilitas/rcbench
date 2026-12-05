@@ -23,7 +23,8 @@ uint8_t ncore_role_pick(const ncore_role_image_t *img, uint8_t stored)
 }
 
 ncore_role_change_t ncore_role_change(const ncore_role_image_t *img,
-                                      uint8_t cur, uint8_t want, bool busy)
+                                      uint8_t cur, uint8_t want,
+                                      uint8_t holds)
 {
     if (!ncore_role_offered(img, want)) {
         return NCORE_ROLE_REFUSED;
@@ -31,7 +32,15 @@ ncore_role_change_t ncore_role_change(const ncore_role_image_t *img,
     if (want == cur) {
         return NCORE_ROLE_SAME;
     }
-    return busy ? NCORE_ROLE_BUSY : NCORE_ROLE_TAKE;
+    if ((holds & NCORE_HOLD_UPDATE) != 0u) {
+        return NCORE_ROLE_UPDATING;
+    }
+    return holds != 0u ? NCORE_ROLE_BUSY : NCORE_ROLE_TAKE;
+}
+
+bool ncore_role_taken(ncore_role_change_t c)
+{
+    return c == NCORE_ROLE_TAKE;
 }
 
 unsigned ncore_role_count(const ncore_role_image_t *img)
