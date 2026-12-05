@@ -18,8 +18,9 @@
  * (3, 6, 10) or near white (242, 246, 250), whichever has the higher
  * contrast ratio on the face, by the WCAG 2.x (Web Content Accessibility
  * Guidelines) relative luminance: teal (26, 217, 242) and orange
- * (255, 89, 20) take black, the grey takes white.  The chip's text is the
- * same in English and German.
+ * (255, 89, 20) take black, the grey takes white.  The chip's text follows
+ * the screen's language: "LICHT:PWR", "LICHT:TEMP" and "LICHT:AUS" in
+ * German, at most 10 characters, 60px at 6 x 12, the face's full width.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -91,10 +92,13 @@ bool nl_ink_dark(const uint8_t face[3]);
 /**
  * @brief The LIGHT chip for the top bar.
  * @param light NST_LIGHT_*; another value is OFF.
+ * @param lang  RCNODE_LANG_*; another value is English.  German reads
+ *              "LICHT:PWR", "LICHT:TEMP" or "LICHT:AUS".
  * @param in    The strip's inputs; NULL counts as no input.
  * @param ch    Receives the chip, always shown; NULL does nothing.
  */
-void nl_chip(uint8_t light, const ls_input_t *in, ngv_chip_t *ch);
+void nl_chip(uint8_t light, uint8_t lang, const ls_input_t *in,
+             ngv_chip_t *ch);
 
 /**
  * @brief A cap result as the console writes it.

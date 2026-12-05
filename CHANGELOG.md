@@ -107,6 +107,15 @@ history is in git.
 
 - rpbb fault policy: the +5V rail check is gone; the board has no +5V
   monitor (GPIO47 carries DCON2).
+- Display node: the top-bar LED-strip chip reads `LICHT:PWR`, `LICHT:TEMP`
+  or `LICHT:AUS` when the screen's language is German, matching the SETUP
+  row LICHT. `nl_chip()` takes the language; `LICHT:TEMP` is 10
+  characters, 60px at 6 x 12, the chip's width.
+- Display node docs: rpn buffers the strip's data line (U403, TI
+  SN74LV1T125DBVR on +5V_DISP, R410 330Ω). The levels, from the schematic
+  and the TI data sheet, leave 1.2V to 1.3V of margin at the strip's
+  input; they are not measured. The "level shift unknown" limitation is
+  removed.
 
 ## 0.24.0-rc1 - 2026-12-04
 

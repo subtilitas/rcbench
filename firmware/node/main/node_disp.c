@@ -300,7 +300,7 @@ static void show_graph(bool linked, uint8_t lang, uint16_t hold_pm)
     ngv_fill(&s_gm, &s_gcopy);
     ls_input_t in;
     nl_input(&s_gcopy, s_gm.temp, NGV_TILES, &in);
-    nl_chip(v.light, &in, &s_gm.chip);
+    nl_chip(v.light, lang, &in, &s_gm.chip);
     (void)ngv_render(&s_gview, &s_canvas, &s_gm);
 }
 
