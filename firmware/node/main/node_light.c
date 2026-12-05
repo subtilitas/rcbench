@@ -99,7 +99,8 @@ bool nl_ink_dark(const uint8_t face[3])
     return nl_contrast_x100(face, dark) >= nl_contrast_x100(face, light);
 }
 
-void nl_chip(uint8_t light, const ls_input_t *in, ngv_chip_t *ch)
+void nl_chip(uint8_t light, uint8_t lang, const ls_input_t *in,
+             ngv_chip_t *ch)
 {
     if (ch == NULL) {
         return;
@@ -113,8 +114,10 @@ void nl_chip(uint8_t light, const ls_input_t *in, ngv_chip_t *ch)
     ch->ink = nl_ink_dark(rgb)
               ? GFX_RGB(NL_INK_DARK_R, NL_INK_DARK_G, NL_INK_DARK_B)
               : GFX_RGB(NL_INK_LIGHT_R, NL_INK_LIGHT_G, NL_INK_LIGHT_B);
-    const char *t = mode == LS_MODE_POWER ? "LIGHT:PWR"
-                    : mode == LS_MODE_TEMP ? "LIGHT:TEMP" : "LIGHT:OFF";
+    const bool de = lang == RCNODE_LANG_DE;
+    const char *t = mode == LS_MODE_POWER ? (de ? "LICHT:PWR" : "LIGHT:PWR")
+                    : mode == LS_MODE_TEMP ? (de ? "LICHT:TEMP" : "LIGHT:TEMP")
+                    : (de ? "LICHT:AUS" : "LIGHT:OFF");
     (void)snprintf(ch->text, sizeof ch->text, "%s", t);
 }
 
