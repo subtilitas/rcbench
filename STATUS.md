@@ -828,13 +828,17 @@ BALANCE's readings and MOTOR & ESC's BALANCE tab
 (`test_motor_balance`). The panel firmware runs it in the `blec` task (`panel_bal.c`); not
 run on hardware.
 
-Built and host-tested (`shared/vibe/`, `test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`):
+Built and host-tested (`shared/vibe/`, `test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`,
+`test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`; `shared/sense/adxl345.c`, `test_adxl345`):
 the balance node's signal processing and the panel's solvers. The node's ADC
 (analogue-to-digital converter) frames split into channels and scaled from the chip's
 calibration, the index comparator with the mark's polarity found, the demodulator of the
 1x, 2x and blade-pass against the index, the no-index mode at an rpm the panel gives, and
 the two-run, four-run and three-run corrections (three runs: a strip on each blade of a
-two-blade propeller, magnitudes only). On synthetic signals at 10kHz a 167Hz sine of 400mg
+two-blade propeller, magnitudes only). For an ADXL345 without an index: the part's own
+clock measured from its FIFO watermarks, the 1x found in a 2,048-point spectrum, the
+demodulator at that frequency; on a synthetic ADXL345 with its clock 5% off, 1,000 to
+30,000rpm read within 0.014% and the 1x within 0.27%. On synthetic signals at 10kHz a 167Hz sine of 400mg
 at 265° reads within 0.1% and 0.1°; the figures for each case are in
 [shared/vibe/README.md](shared/vibe/README.md). The balance node's image links the first
 three and sends a report every 250ms ([docs/Nodes.md](docs/Nodes.md), "The balance
@@ -2245,7 +2249,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 772 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 776 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2374,7 +2378,7 @@ The host suite is 772 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
 `test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`,
+`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_adxl345`, `test_ledstrip`, `test_ledstrip_cap`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_narrow`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,

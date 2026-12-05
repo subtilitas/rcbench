@@ -6,7 +6,9 @@ Pure C, no SDK (software development kit). Two halves:
   (analogue-to-digital converter) frames split into channels and the scale
   from the ADC's calibration (`vibe_frame`), the index pulse found in its
   channel with the mark's polarity (`vibe_edge`), and the vibration channel
-  demodulated against it (`vibe_demod`). Integer only.
+  demodulated against it (`vibe_demod`); for a digital accelerometer
+  without an index, its clock, its 1x and the same demodulator
+  (`vibe_clock`, `vibe_peak`, `vibe_dig`). Integer only.
 - The panel's corrections from measured runs (`vibe_solve`, `vibe_three`):
   two runs with an index, four runs without one, three runs with a strip on
   each blade of a two-blade propeller. Single-precision float.
@@ -14,7 +16,8 @@ Pure C, no SDK (software development kit). Two halves:
 The balance node's image (`firmware/node`, `node_bal.c`) compiles
 `vibe_frame`, `vibe_edge` and `vibe_demod`. The host suite holds the module:
 `test_vibe` (28 cases), `test_vibe_frame` (18 cases), `test_vibe_solve`
-(10 cases) and `test_vibe_three` (9 cases), on synthetic signals from `test/host/vibe_synth.h`. The report
+(10 cases), `test_vibe_three` (9 cases), `test_vibe_clock` (5 cases),
+`test_vibe_peak` (7 cases) and `test_vibe_dig` (10 cases), on synthetic signals from `test/host/vibe_synth.h`. The report
 is a plain C struct (`vibe_report_t`); the radio packet that carries it is
 `RCNODE_T_BAL_REPORT` in `protocols/rcnode`.
 
@@ -121,6 +124,35 @@ figure falls to 25%, which is how a wrong rpm shows. Switching between the
 modes drops the open revolution, the lock and the quality history. The
 window of the switch reports the new mode's revolutions, rpm and magnitudes
 only and carries `VIBE_F_RESTARTED`; its rms and DC cover the whole window.
+
+A revolution holds `vibe_cfg_t::rev_min` samples at the least: 10
+(`VIBE_REV_MIN`) by default, 4 (`VIBE_REV_MIN_LOW`) at the lowest. The
+analogue node keeps 10 (60,240rpm at 10,040Hz); the ADXL345 path sets 5
+(38,400rpm at 3,200Hz).
+
+## The digital accelerometer's path
+
+An ADXL345 has no index and samples on its own oscillator, whose tolerance
+its data sheet (Rev. G) does not state. Three modules turn its samples into
+the same report the analogue node sends, with `VIBE_F_NO_INDEX`:
+
+| Module | Does |
+| --- | --- |
+| `vibe_clock` | times the sensor's clock: each FIFO watermark is a mark (the sample count, the host's µs); the rate is the slope from the oldest of 128 kept marks to the newest once they span 200ms; a mark more than 3 samples off the line is a gap and starts the clock again |
+| `vibe_peak` | a 2,048-point Hann-windowed integer FFT (1.5625Hz a bin at 3,200Hz); the floor is the median power of every usable bin; a band under 7 bins widens around its middle; a candidate is a local maximum 20 times the floor, placed between bins by Hann's two-bin formula and scored with the strongest bins around twice and blades times that position |
+| `vibe_dig` | the path, the part's top at 3,200Hz (+4,094, the lowest bit 0) and bottom (−4,096) clipped: a search every 800 samples (250ms) within ±8% of the panel's rpm, or from 10Hz to 640Hz without one; the demodulator in no-index mode at the peak, else at the panel's rpm; with neither, reports without `VIBE_F_VALID` and with magnitudes 0; a report's rpm on the host's clock, its time the host's time of its last sample |
+
+Figures from `test_vibe_dig` (synthetic ADXL345: 16mg rms noise, the LSB at
+0, 0.3g of offset, marks stamped late by 0 to 30µs, 8 reports after 8):
+
+| Case | Rate | rpm | 1x (0.25g) |
+| --- | --- | --- | --- |
+| 1,000 to 30,000rpm, the part's clock −5%, 0 and +5% | within 39ppm | within 0.014% | within 0.27% |
+| the panel's rpm 5% above the real one | | within 0.2% | within 2% |
+| three runs, 0.30g at 25° from blade A, strip effect 0.20g | | | blade B, 1.348× (true 1.359×), across 0.125g (true 0.127g) |
+
+`test_vibe_peak`: a tone from 1,000 to 30,000rpm lands within 0.005 bins
+(0.008Hz).
 
 ## The node's stream
 
