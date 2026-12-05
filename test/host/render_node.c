@@ -241,7 +241,7 @@ static int graph_scene(const char *scene, uint8_t lang, bool linked)
     /* The LIGHT chip as the firmware fills it (node_disp.c). */
     ls_input_t in;
     nl_input(&s_graph, s_gm.temp, NGV_TILES, &in);
-    nl_chip(light, &in, &s_gm.chip);
+    nl_chip(light, lang, &in, &s_gm.chip);
     gfx_canvas_t c;
     ngv_view_t view;
     gfx_canvas_init(&c, s_fb, NV_W, NV_H, 0);
