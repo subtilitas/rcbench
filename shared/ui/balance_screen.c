@@ -819,16 +819,11 @@ static const rule_t k_air_rules[] = {
 };
 
 /* Which blades the correction falls between, which is the whole reason the
- * count is asked for.  The arithmetic is public and takes the count as an
- * argument so it can be checked on its own, away from the screen's state. */
+ * count is asked for.  The arithmetic is nb_nearest_blades() in nb_core.c,
+ * which the CSV row uses too. */
 void balance_nearest_blades(float angle, int blades, int *lo, int *hi)
 {
-    if (blades < 1) { blades = 1; }
-    const float step = 360.0f / (float)blades;
-    int before = (int)(angle / step);
-    if (before < 0) { before = 0; }
-    *lo = (before % blades) + 1;
-    *hi = ((before + 1) % blades) + 1;
+    nb_nearest_blades(angle, blades, lo, hi);
 }
 
 /**

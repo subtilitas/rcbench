@@ -295,6 +295,7 @@ TRACKED = [
     "shared/ui/pnode_meter.c",
     "shared/ui/settings_panes.c",
     "shared/ui/bal_ctl.c",
+    "shared/ui/nb_core.c",
     "shared/ui/node_balance.c",
     "shared/ui/wireless_bal.c",
     "shared/ui/wireless_printer.c",

@@ -815,8 +815,9 @@ Built and host-tested: the panel's side of the balance node. Its client on the B
 LE hub (`shared/ui/bal_ctl.c`, `test_bal_ctl`, against a scripted host stack and node):
 the scan by the balance role in the manufacturer data, INFO checked, the battery from the
 STATUS on STREAM, a scan refused while ARMED and stopped at ARM, the no-index rpm after 2 reports without an edge, CONTROL writes
-250ms apart at the least. Its readings, runs and solution (`shared/ui/node_balance.c`,
-`test_node_balance`): the stale rule at 999ms and 1000ms, the quality word's order, a run
+250ms apart at the least. Its readings, runs and solution (`shared/ui/nb_core.c`, pure C
+with no panel header, and the panel's texts and instance in `shared/ui/node_balance.c`;
+`test_node_balance`, and the ctest `nb_core`, which builds `nb_core.c` alone): the stale rule at 999ms and 1000ms, the quality word's order, a run
 of 8 reports and its failures, and both methods end to end through the report's decode
 against known imbalances (within 0.01g and 1°). SETUP > WIRELESS's BALANCE NODE entry
 (`test_wireless_bal`; `test_bal_bind` from the tap on SCAN FOR NODE and BOUND NODE through
