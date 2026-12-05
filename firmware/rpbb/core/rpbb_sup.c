@@ -48,7 +48,8 @@ static void discharge(rpbb_sup_t *s, const rpbb_report_t *r)
          * accepts it, so VLIM can rise for the start to cover */
         const bool ask = c->map.dischg && !c->map.oe && rc->en &&
                          !rc->want && !rc->running && !rc->clamped;
-        c->dis_out = rpbb_dis_step(&c->dis, ask, rc->vpre_mv, high, s->dis_us);
+        c->dis_out = rpbb_dis_step(&c->dis, ask, rc->vpre_mv, high,
+                                   rc->dis_abort, s->dis_us);
     }
 }
 

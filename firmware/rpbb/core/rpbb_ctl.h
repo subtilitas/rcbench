@@ -53,7 +53,10 @@
  *    the end of the VLIM ramp, rpbb_dis.h), the converter is not asked
  *    to run and no clamp event holds the output.  While core 0's discharge
  *    runs, CLAMPk belongs to it and is no over-voltage event; its open
- *    request ends the output connection.  The legs are
+ *    request ends the output connection.  Every tick of such a CLAMPk
+ *    run adds 8.8A x VOUT_PRE x 9.973us; past the single-pulse limit
+ *    (RPBB_DIS_PULSE_UJ, 52.8mJ) core 1 opens DCON at once and reports
+ *    the abort, which ends the discharge in OPEN (rpbb_dis.h).  The legs are
  *    off before DISCHk rises, and DISCHk is low for a whole tick before
  *    the legs may switch again.
  *
@@ -138,6 +141,7 @@ typedef struct {
     int32_t iout_ma;     /**< output current estimate, mA */
     int32_t vpre_mv;     /**< VOUT_PRE of the last tick, mV */
     uint32_t clamp_ticks; /**< ticks with CLAMPk high, wraps */
+    bool dis_abort;      /**< a discharge's clamp run passed the pulse limit */
 } rpbb_report_conv_t;
 
 /** @brief Core 1's report. */
@@ -185,6 +189,8 @@ typedef struct {
     uint32_t ticks;            /**< control ticks */
     uint32_t clamp_ticks[2];   /**< ticks with CLAMPk high */
     int32_t vpre_mv[2];        /**< VOUT_PRE of the last tick, mV */
+    uint64_t run_uj[2];        /**< clamp energy of the CLAMPk run, upper bound */
+    bool dis_abort[2];         /**< the run passed RPBB_DIS_PULSE_UJ */
     uint32_t prec_frames;      /**< ADS131M08 frame count last seen */
     uint32_t prec_age;         /**< ticks since it last advanced */
 } rpbb_ctl_t;

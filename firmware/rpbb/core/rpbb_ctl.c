@@ -8,6 +8,8 @@
 
 #include <string.h>
 
+#include "rpbb_dis.h"
+
 /**
  * @brief Millivolts of a voltage in V, rounded.
  * @param v volts
@@ -51,7 +53,7 @@ static void take_stops(rpbb_ctl_t *c, const rpbb_cmd_t *cmd, bool en,
         c->want[k] = false; /* host stop: the output stays connected */
     }
     if (cmd->dis_open) {
-        c->connect[k] = false; /* CLAMPk high for 10s in a discharge */
+        c->connect[k] = false; /* the discharge's abort */
     }
     if (cmd->stop_seq != c->stop_seen[k]) {
         c->stop_seen[k] = cmd->stop_seq;
@@ -181,12 +183,32 @@ static void drive(rpbb_ctl_t *c, const rpbb_cmd_t *cmd, const rpbb_sample_t *s,
     const float vpre = (float)s->fast.vpre_mv[k] / 1000.0f;
     /* CLAMPk as an over-voltage event: not while a discharge runs */
     const bool clamp_ev = s->clamp[k] && !cmd->dis_owns_clamp;
+    if (!cmd->dis_owns_clamp) {
+        c->run_uj[k] = 0;
+        c->dis_abort[k] = false;
+    } else if (!s->clamp[k]) {
+        c->run_uj[k] = 0;
+    } else {
+        /* 8.8A x VOUT x one tick: mA x mV x clocks / (clocks/us) = pJ */
+        const uint64_t mv = s->fast.vpre_mv[k] > 0
+                                ? (uint64_t)s->fast.vpre_mv[k]
+                                : 0u;
+        c->run_uj[k] += (uint64_t)RPBB_DIS_CLAMP_MAX_MA * mv *
+                        (uint64_t)RPBB_TICK_CLKS / (uint64_t)150000000u;
+        if (c->run_uj[k] > RPBB_DIS_PULSE_UJ) {
+            c->dis_abort[k] = true;
+        }
+    }
+    if (c->dis_abort[k]) {
+        c->connect[k] = false; /* open now, before core 0 hears of it */
+    }
 
     rpbb_outsw_in_t in;
     /* the console's connect: only while nothing holds the output open
      * (EN low, the discharge's open request) */
     in.connect = c->connect[k] || (cmd->connect_test && !c->want[k] &&
-                                   s->en[k] && !cmd->dis_open);
+                                   s->en[k] && !cmd->dis_open &&
+                                   !c->dis_abort[k]);
     in.run = c->want[k] && rpbb_fault_may_switch(&c->fault, (uint8_t)k) &&
              (v->running || cmd->levels_armed) && !c->disch[k];
     in.fault = c->fault.latched;
@@ -229,9 +251,12 @@ void rpbb_ctl_step(rpbb_ctl_t *c, const rpbb_cmds_t *cmd,
 {
     ++c->ticks;
     /* trip edges of a converter that ran before this tick's requests: a
-     * stop and start in one command must not hide them */
+     * stop and start in one command must not hide them; an output held
+     * by a clamp event is not running */
     for (unsigned k = 0; k < 2u; ++k) {
-        if (c->want[k] && cmd->c[k].levels_armed) {
+        const bool clamp_ev = s->clamp[k] && !cmd->c[k].dis_owns_clamp;
+        if (c->want[k] && !c->clamped[k] && !clamp_ev &&
+            cmd->c[k].levels_armed) {
             if (trips & (1u << (2u * k))) {
                 rpbb_fault_raise(&c->fault, RPBB_FAULT_TRIP_I, (uint8_t)k);
             }
@@ -288,6 +313,7 @@ void rpbb_ctl_report(rpbb_ctl_t *c, uint32_t status_ack, rpbb_report_t *r)
         r->status_bits[k] = c->status_bits[k];
         o->vpre_mv = c->vpre_mv[k];
         o->clamp_ticks = c->clamp_ticks[k];
+        o->dis_abort = c->dis_abort[k];
     }
     r->latched = c->fault.latched;
     r->reset_only = c->fault.reset_only;

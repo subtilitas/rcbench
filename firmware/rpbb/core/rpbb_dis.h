@@ -15,7 +15,7 @@
  *
  * The clamp is linear (pcb, 2026-12-05): its average loss is
  * C x VOUT x dV/dt whatever the shape of its current.  The DAC moves
- * VLIM in steps of 0.1V; the clamp drains each step's charge in a pulse
+ * VLIM in steps of 10mV to 0.1V; the clamp drains each step's charge in a pulse
  * of at most 8.8A, so the step interval sets the loss.  After each step
  * the CLAMPk high time t_h is summed, and the next step waits until
  * t_h x VOUT_PRE x 8.8A / 1.8W has passed (73 x t_h at 15V), at least
@@ -32,13 +32,32 @@
  * | State  | VLIM | DISCHk | DCON | Leaves to |
  * |--------|------|--------|------|-----------|
  * | IDLE   | normal tracking | low | as asked | RAMP when asked and VOUT_PRE > 1.0V, else DIRECT |
- * | RAMP   | from VOUT_PRE down in 0.1V steps, floor 0V | low | as asked | DIRECT at VOUT_PRE <= 1.0V |
+ * | RAMP   | from VOUT_PRE down in 10mV to 0.1V steps, floor 0V | low | as asked | DIRECT at VOUT_PRE <= 1.0V |
  * | DIRECT | 0V | high | as asked | |
  * | OPEN   | held | low | open | |
  *
- * CLAMPk high for more than 10s without a break (RAMP or DIRECT: an
- * external source holds the output up) opens the output disconnect with
- * the legs off (OPEN) until the request ends.  Any end of the request (a
+ * Step size: while the level is above (VOUT_PRE - 0.59V) / 1.0049, where
+ * the clamp cannot conduct (it starts at 1.0049 x the level + 0.59 to
+ * 0.90V), the steps are 0.1V.  The first step that may reach the clamp is
+ * 10mV.  After it, a step whose clamp energy (upper bound 8.8A x
+ * VOUT_PRE x t_h) stays under 1/8 of the single-pulse limit doubles the
+ * next one, up to 0.1V; one above half of it halves the next one, down
+ * to 10mV.  A step without CLAMPk time doubles the next one only when
+ * VOUT_PRE fell by half a step or more since it (the output follows with
+ * pulses under the 10us filter); before the clamp conducts, the output
+ * does not move.  So a large capacitance gets small steps and its
+ * clamp pulses stay inside the AOD4184A single-pulse limit (8.8A at 20.5V
+ * for about 0.3ms: 52.8mJ, schematic "Energy and thermal limits").
+ *
+ * Abort to OPEN (output disconnect open, legs off, until the request
+ * ends), whichever comes first:
+ * - the clamp energy of the whole discharge, upper bound 8.8A x VOUT_PRE x
+ *   CLAMPk high time, passes 45J (4.5W for 10s, the AOD4184A on 1 in2 of
+ *   2 oz copper);
+ * - CLAMPk high for more than 10s without a break (RAMP or DIRECT);
+ * - core 1's abort (@p abort): one continuous CLAMPk high run passed the
+ *   single-pulse limit, counted every tick (rpbb_ctl.h), e.g. an
+ *   external source holding the output up with 8.8A available.  Any end of the request (a
  * start, EN low, MODE.DISCHG 0) returns to IDLE.  While a discharge runs
  * (RAMP, DIRECT, OPEN), CLAMPk belongs to it; outside it a CLAMPk event
  * is the output over-voltage event of rpbb_outsw.h.
@@ -59,8 +78,21 @@ extern "C" {
 
 /** @brief End voltage of the ramp: DISCHk below it, mV. */
 #define RPBB_DIS_END_MV 1000
-/** @brief VLIM step of the ramp, mV. */
+/** @brief Largest VLIM step of the ramp, mV. */
 #define RPBB_DIS_STEP_MV 100
+/** @brief Smallest VLIM step, mV (two DAC codes: 9.6mV). */
+#define RPBB_DIS_STEP_MIN_MV 10
+/** @brief Least clamp offset above 1.0049 x the level, mV (0.59 to 0.90V
+ *         with the gate threshold): above (VOUT - 0.59V) / 1.0049 the
+ *         clamp cannot conduct. */
+#define RPBB_DIS_CLAMP_OFS_MV 590
+/** @brief Clamp energy of one continuous conduction, upper bound, uJ:
+ *         8.8A at 20.5V (176W) for about 0.3ms (schematic "Energy and
+ *         thermal limits", AOD4184A Fig. 11 read from the curve). */
+#define RPBB_DIS_PULSE_UJ 52800u
+/** @brief Clamp energy of one discharge, upper bound, uJ: 4.5W for 10s
+ *         (AOD4184A on 1 in2 of 2 oz copper, schematic). */
+#define RPBB_DIS_BUDGET_UJ 45000000u
 /** @brief Shortest interval between two steps, us (0.1V / 1ms = 100V/s). */
 #define RPBB_DIS_STEP_MIN_US 1000u
 /** @brief Clamp current limit, mA. */
@@ -87,6 +119,10 @@ typedef struct {
     uint32_t step_us;    /**< time of the last VLIM step */
     uint32_t th_us;      /**< CLAMPk high time since the last step, us */
     uint32_t th_max_us;  /**< longest of these in this discharge, us */
+    int32_t step_mv;     /**< VLIM step in force, mV */
+    bool near;           /**< the level is where the clamp may conduct */
+    int32_t vpre_step_mv; /**< VOUT_PRE at the last step, mV */
+    uint64_t energy_uj;  /**< clamp energy of this discharge, upper bound, uJ */
 } rpbb_dis_t;
 
 /** @brief Result of one step. */
@@ -110,11 +146,12 @@ void rpbb_dis_init(rpbb_dis_t *d);
  *                clamp event outside a discharge, EN high
  * @param vpre_mv VOUT_PRE, mV
  * @param high_us CLAMPk high time since the last step, us
+ * @param abort   core 1 found a clamp run past the single-pulse limit
  * @param now_us  time, us (wraps at 2^32)
  * @return the VLIM level, the DISCHk permission and the open request
  */
 rpbb_dis_out_t rpbb_dis_step(rpbb_dis_t *d, bool ask, int32_t vpre_mv,
-                             uint32_t high_us, uint32_t now_us);
+                             uint32_t high_us, bool abort, uint32_t now_us);
 
 #ifdef __cplusplus
 }

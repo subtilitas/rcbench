@@ -16,7 +16,9 @@
  * CLAMPk is no over-voltage event and its open request disconnects;
  * ADS131M08 readings older than 200 ticks end the voltage trim; a trip
  * edge latches although the same command stops and restarts; the console
- * connect yields to EN low and the discharge's open request.
+ * connect yields to EN low and the discharge's open request; a trip edge
+ * on an output held by a clamp event is no trip; a discharge's CLAMPk run
+ * past 52.8mJ opens DCON in the tick.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -492,6 +494,50 @@ TEST_CASE(console_connect_stays_behind_en_and_discharge_open)
     CHECK(!g.out.dcon[0]);
 }
 
+TEST_CASE(a_trip_edge_on_a_clamped_output_is_no_trip)
+{
+    rig_t g;
+    rig_init(&g);
+    g.s.fast.vpre_mv[0] = 5000;
+    start(&g, 0);
+    ticks(&g, dcon_ticks());
+    g.s.clamp[0] = true;
+    g.s.fast.vpre_mv[0] = 7000;
+    ticks(&g, 2);
+    CHECK(g.r.c[0].clamped);
+    CHECK(g.r.c[0].want);
+    g.trips = 2u; /* TRIP_V1 from the overvoltage outside */
+    ticks(&g, 1);
+    CHECK(!g.r.latched);
+}
+
+TEST_CASE(a_discharge_clamp_run_past_52_8mj_opens_at_once)
+{
+    rig_t g;
+    rig_init(&g);
+    g.cmd.c[0].connect_test = true;
+    g.cmd.c[0].dis_owns_clamp = true;
+    g.s.fast.vpre_mv[0] = 15000;
+    ticks(&g, 1);
+    CHECK(g.out.dcon[0]);
+    /* 8.8A x 15V = 132W: 52.8mJ after 400us, 41 ticks */
+    g.s.clamp[0] = true;
+    ticks(&g, 40);
+    CHECK(g.out.dcon[0]);
+    CHECK(!g.r.c[0].dis_abort);
+    ticks(&g, 1);
+    CHECK(!g.out.dcon[0]);
+    CHECK(g.r.c[0].dis_abort);
+    /* a break resets the run, the abort stays until the discharge ends */
+    g.s.clamp[0] = false;
+    ticks(&g, 5);
+    CHECK(!g.out.dcon[0]);
+    g.cmd.c[0].dis_owns_clamp = false;
+    ticks(&g, 1);
+    CHECK(!g.r.c[0].dis_abort);
+    CHECK(g.out.dcon[0]);
+}
+
 int main(void)
 {
     RUN(start_waits_for_request_levels_and_the_disconnect);
@@ -510,5 +556,7 @@ int main(void)
     RUN(stale_precision_readings_end_the_trim);
     RUN(a_trip_latches_even_with_a_stop_and_start_in_one_command);
     RUN(console_connect_stays_behind_en_and_discharge_open);
+    RUN(a_trip_edge_on_a_clamped_output_is_no_trip);
+    RUN(a_discharge_clamp_run_past_52_8mj_opens_at_once);
     return test_summary("rpbb_ctl");
 }

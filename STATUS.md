@@ -1894,7 +1894,7 @@ is measured on a board yet.
 | Control tick, core 1 | `core/rpbb_ctl.c`, `src/rpbb_core1.c` | every 9.973us: requests, fault policy, output disconnect sequence, both converters' control steps, discharge line |
 | Control step | `core/rpbb_conv.c` | setpoint generator, mode selection, current and voltage loops, modulator (the plant simulator's rig runs the same step) |
 | Limit DAC | `src/rpbb_dac.c` | MCP4728 trip levels, per-converter arming from the read-back; each PIO bus wait at most 300us |
-| Discharge | `core/rpbb_dis.c` | VLIM down from VOUT_PRE in 0.1V steps, each step waiting for its clamp time x VOUT x 8.8A / 1.8W, then DISCHk below 1.0V; CLAMPk high for 10s opens DCON |
+| Discharge | `core/rpbb_dis.c` | VLIM down from VOUT_PRE in 10mV to 0.1V steps, each waiting for its clamp time x VOUT x 8.8A / 1.8W, then DISCHk below 1.0V; a clamp run past 52.8mJ, 45J in one discharge or CLAMPk high for 10s opens DCON |
 
 Behaviour per converter:
 
@@ -1903,15 +1903,19 @@ Behaviour per converter:
   output.
 - Host OE = 0 stops switching and keeps the output connected, so a restart needs no
   new 18ms wait. With MODE.DISCHG = 1 the stopped output discharges through the clamp:
-  VLIM steps down from VOUT_PRE by 0.1V, at most every 1ms (100V/s), never while
-  CLAMPk is high (the clamp carries more than 0.08A, 0.036A to 0.124A with the
-  comparator offset), and each step waits for the longest CLAMPk high time t_h seen
-  in the discharge x VOUT x 8.8A / 1.8W (73 x t_h at 15V; twice that after the first
-  pulse). The clamp is linear, so its loss is C x VOUT x dV/dt and stays at or below
-  1.8W per step interval; on the clamp model (`test_rpbb_dis`) 254uF to 47mF from 15V
-  stay at or below 1.83W, 47mF takes 3.0s. Below 1.0V DISCHk goes high. CLAMPk high for 10s without a break opens
-  DCON (the AOD4184A takes 4.5W for 10s). While the discharge runs, CLAMPk is no
-  over-voltage event. 254uF from 15V take 149ms. The discharge current flows backwards
+  VLIM steps down from VOUT_PRE, at most every 1ms, never while CLAMPk is high (the
+  clamp carries more than 0.08A, 0.036A to 0.124A with the comparator offset). Steps
+  are 0.1V where the clamp cannot conduct yet, then start at 10mV and adapt to the
+  clamp energy of the last step (upper bound 8.8A x VOUT x CLAMPk high time t_h), so
+  each pulse stays under the AOD4184A single-pulse limit (8.8A at 20.5V for about
+  0.3ms: 52.8mJ). Each step waits for the longest t_h seen x VOUT x 8.8A / 1.8W (73 x
+  t_h at 15V; twice after the first pulse). The clamp is linear, so its loss is C x
+  VOUT x dV/dt; on the clamp model (`test_rpbb_dis`) 254uF to 47mF from 15V stay at or
+  below 1.86W per step interval with pulses up to 13.4mJ; 254uF takes 171ms, 47mF
+  3.2s. Below 1.0V DISCHk goes high. Aborts (DCON open, legs off): one CLAMPk run past
+  52.8mJ, counted by core 1 every tick; 45J of clamp energy in one discharge (4.5W for
+  10s); CLAMPk high for 10s without a break. While the discharge runs, CLAMPk is no
+  over-voltage event. The discharge current flows backwards
   through the output shunt and reads 0 on the TP181A1. A start waits until VLIM is
   back above the target; DISCHk is low one tick before the legs switch again.
 - ENk low stops the converter and opens DCONk within one tick; core 0 resets the
