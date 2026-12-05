@@ -14,7 +14,9 @@
  * a tick; the STATUS hand-over to core 0 loses no bit; a stop request
  * followed by a start runs a new soft start; while a discharge runs,
  * CLAMPk is no over-voltage event and its open request disconnects;
- * ADS131M08 readings older than 200 ticks end the voltage trim.
+ * ADS131M08 readings older than 200 ticks end the voltage trim; a trip
+ * edge latches although the same command stops and restarts; the console
+ * connect yields to EN low and the discharge's open request.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -454,6 +456,42 @@ TEST_CASE(stale_precision_readings_end_the_trim)
     CHECK(!g.r.latched);
 }
 
+TEST_CASE(a_trip_latches_even_with_a_stop_and_start_in_one_command)
+{
+    rig_t g;
+    rig_init(&g);
+    g.s.fast.vpre_mv[0] = 5000;
+    start(&g, 0);
+    ticks(&g, dcon_ticks());
+    CHECK(g.r.c[0].running);
+    ++g.cmd.c[0].stop_seq;
+    ++g.cmd.c[0].start_seq;
+    g.trips = 1u; /* TRIP_I1 in the same tick */
+    ticks(&g, 1);
+    CHECK(g.r.latched);
+    CHECK_EQ(g.r.cause, RPBB_FAULT_TRIP_I);
+    CHECK(!g.r.c[0].running);
+    CHECK(!g.out.legs[0]);
+}
+
+TEST_CASE(console_connect_stays_behind_en_and_discharge_open)
+{
+    rig_t g;
+    rig_init(&g);
+    g.cmd.c[0].connect_test = true;
+    ticks(&g, 1);
+    CHECK(g.out.dcon[0]);
+    g.s.en[0] = false;
+    ticks(&g, 1);
+    CHECK(!g.out.dcon[0]);
+    g.s.en[0] = true;
+    ticks(&g, 1);
+    CHECK(g.out.dcon[0]);
+    g.cmd.c[0].dis_open = true;
+    ticks(&g, 1);
+    CHECK(!g.out.dcon[0]);
+}
+
 int main(void)
 {
     RUN(start_waits_for_request_levels_and_the_disconnect);
@@ -470,5 +508,7 @@ int main(void)
     RUN(stop_request_restarts_the_soft_start);
     RUN(a_discharge_owns_clamp_and_its_open_request_disconnects);
     RUN(stale_precision_readings_end_the_trim);
+    RUN(a_trip_latches_even_with_a_stop_and_start_in_one_command);
+    RUN(console_connect_stays_behind_en_and_discharge_open);
     return test_summary("rpbb_ctl");
 }

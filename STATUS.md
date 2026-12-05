@@ -1894,7 +1894,7 @@ is measured on a board yet.
 | Control tick, core 1 | `core/rpbb_ctl.c`, `src/rpbb_core1.c` | every 9.973us: requests, fault policy, output disconnect sequence, both converters' control steps, discharge line |
 | Control step | `core/rpbb_conv.c` | setpoint generator, mode selection, current and voltage loops, modulator (the plant simulator's rig runs the same step) |
 | Limit DAC | `src/rpbb_dac.c` | MCP4728 trip levels, per-converter arming from the read-back; each PIO bus wait at most 300us |
-| Discharge | `core/rpbb_dis.c` | VLIM ramp from VOUT_PRE at 100V/s, paused while CLAMPk is high (clamp current above 0.08A), then DISCHk below 1.0V; CLAMPk high for 10s opens DCON |
+| Discharge | `core/rpbb_dis.c` | VLIM down from VOUT_PRE in 0.1V steps, each step waiting for its clamp time x VOUT x 8.8A / 1.8W, then DISCHk below 1.0V; CLAMPk high for 10s opens DCON |
 
 Behaviour per converter:
 
@@ -1903,9 +1903,13 @@ Behaviour per converter:
   output.
 - Host OE = 0 stops switching and keeps the output connected, so a restart needs no
   new 18ms wait. With MODE.DISCHG = 1 the stopped output discharges through the clamp:
-  VLIM ramps down from VOUT_PRE at 100V/s and pauses while CLAMPk is high (the clamp
-  carries more than 0.08A, 0.036A to 0.124A with the comparator offset: at most 1.86W
-  at 15V); below 1.0V DISCHk goes high. CLAMPk high for 10s without a break opens
+  VLIM steps down from VOUT_PRE by 0.1V, at most every 1ms (100V/s), never while
+  CLAMPk is high (the clamp carries more than 0.08A, 0.036A to 0.124A with the
+  comparator offset), and each step waits for the longest CLAMPk high time t_h seen
+  in the discharge x VOUT x 8.8A / 1.8W (73 x t_h at 15V; twice that after the first
+  pulse). The clamp is linear, so its loss is C x VOUT x dV/dt and stays at or below
+  1.8W per step interval; on the clamp model (`test_rpbb_dis`) 254uF to 47mF from 15V
+  stay at or below 1.83W, 47mF takes 3.0s. Below 1.0V DISCHk goes high. CLAMPk high for 10s without a break opens
   DCON (the AOD4184A takes 4.5W for 10s). While the discharge runs, CLAMPk is no
   over-voltage event. 254uF from 15V take 149ms. The discharge current flows backwards
   through the output shunt and reads 0 on the TP181A1. A start waits until VLIM is
@@ -1934,10 +1938,9 @@ Current limitations:
 - FB_OVP, HICCUP, SPREADSPECTRUM, FSW and DISCHG_2 are stored and read back, not acted
   on: the 115% OVP stays on, a short circuit latches, the frequency stays 401.07kHz, a
   falling target is not discharged.
-- The DAC moves VLIM in steps: 0.1V per 1ms poll at 100V/s, up to about 0.36V while a
-  write and read-back take 3.6ms. On a model where the clamp drains each step at its
-  8.8A limit, 10mF reaches 6.25W and 47mF 29.4W averaged over 100ms, since a pause
-  after a step does not undo it. The clamp's response to a VLIM step is not measured.
+- A clamp pulse under the CLAMPk filter (10us at 8.8A: 88uC, under 0.88mF at a 0.1V
+  step) is not seen; the steps then come every 1ms, at most 0.88mF x 15V x 100V/s =
+  1.32W. The clamp's response to a VLIM step is not measured on a board.
 - A start whose output is above 115% of the new target is refused (OE reads 0 again)
   until the output falls below it.
 - At 100kHz a DAC write and read-back take about 3.6ms, so three failed read-backs in a

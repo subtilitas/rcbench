@@ -334,10 +334,16 @@ TEST_CASE(discharge_ramps_vlim_then_dischk_and_start_waits_for_vlim)
     CHECK_EQ(g.out.vlim_mv[0], 12000);
     CHECK(!g.cmd.c[0].dischg);
     CHECK_EQ(g.out.vlim_mv[1], -1);
-    /* 1003 ticks = 10.0ms at 100V/s: 1.0V lower */
-    g.r.ticks += 1003u;
+    /* one 0.1V step per report, at least 1ms apart */
+    g.r.ticks += 101u;
     step(&g);
-    CHECK_NEAR(g.out.vlim_mv[0], 11000, 2);
+    CHECK_EQ(g.out.vlim_mv[0], 11900);
+    g.r.ticks += 50u;
+    step(&g);
+    CHECK_EQ(g.out.vlim_mv[0], 11900);
+    g.r.ticks += 101u;
+    step(&g);
+    CHECK_EQ(g.out.vlim_mv[0], 11800);
     /* the output at 1.0V: DISCHk */
     g.r.c[0].vpre_mv = 1000;
     g.r.ticks += 100u;

@@ -40,7 +40,8 @@
  *
  * Discharge: while MODE.DISCHG is 1, MODE.OE is 0, ENk high and the
  * converter neither runs nor is held by a clamp event, the discharge (rpbb_dis.h) ramps
- * VLIM down from VOUT_PRE, pausing while CLAMPk is high, and lets DISCHk
+ * VLIM down from VOUT_PRE in steps timed by the CLAMPk high time, and lets
+ * DISCHk
  * go high below 1.0V; while it runs, core 1 takes CLAMPk as part of it,
  * not as an over-voltage event, and opens DCON on its 10s request.  It
  * steps on each new core 1 report, with the CLAMPk high time from core

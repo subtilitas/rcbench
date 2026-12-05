@@ -118,8 +118,9 @@ history is in git.
   switching and keeps the output connected; a fault latches both
   converters and clears both OE bits, the DAC levels stay; a clamp event
   stops only its own output; with MODE.DISCHG a stopped output
-  discharges by a VLIM ramp from VOUT_PRE at 100V/s that pauses while
-  CLAMPk is high, then DISCHk below 1.0V; CLAMPk high for 10s in a
+  discharges by 0.1V VLIM steps from VOUT_PRE, each waiting for its
+  CLAMPk high time x VOUT x 8.8A / 1.8W and never while CLAMPk is high,
+  then DISCHk below 1.0V; CLAMPk high for 10s in a
   discharge opens DCON; an NTC below -30.0C counts as open and
   refuses the start or latches a running converter; three failed DAC
   read-backs in a row while running latch, one is retried. Each PIO bus

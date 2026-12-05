@@ -3,19 +3,21 @@
  * @brief Output discharge of one rpbb converter
  *        (firmware/rpbb/core/rpbb_dis.c), on a capacitor and clamp model.
  *
- * The model: the output capacitance C at VOUT; each DAC step the clamp
- * drains the charge above the VLIM level + 0.75V (the middle of 0.59 to
- * 0.90V) in a pulse at up to 8.8A, and CLAMPk is high for the pulse less
- * its 10us filter; DISCHk drains at 8.8A.  One step is 1ms.
+ * The model: the output capacitance C at VOUT; after each DAC step the
+ * clamp drains the charge above the VLIM level + 0.75V (the middle of
+ * 0.59 to 0.90V) in a pulse at up to 8.8A, and CLAMPk is high for the
+ * pulse (its 10us filter delays both edges and swallows shorter pulses);
+ * DISCHk drains at 8.8A.  One call is 1ms.
  *
  * Under test: the start state and the direct discharge at or below 1.0V;
- * the ramp from VOUT_PRE at 100V/s, paused while CLAMPk was high, to
- * 1.0V, then DISCHk; CLAMPk high for 10s without a break (in the ramp or
- * in DIRECT) opens the output until the request ends; any end of the
- * request returns to IDLE; with 254uF and 1mF from 15V the clamp
- * MOSFET's average loss over every 100ms window stays at or below 1.86W;
- * 10mF and 47mF reach 1.0V (their loss on this step model is an open
- * point); the time wrap.
+ * the ramp from VOUT_PRE in 0.1V steps at least 1ms apart, no step while
+ * CLAMPk is high and a wait of the clamp time x VOUT x 8.8A / 1.8W after
+ * each step, to 1.0V, then DISCHk; CLAMPk high for 10s without a break
+ * (in the ramp or in DIRECT) opens the output until the request ends;
+ * any end of the request returns to IDLE; with 254uF, 1mF, 3.3mF, 10mF
+ * and 47mF from 15V the clamp MOSFET's average loss over each step
+ * interval (a step's energy over the time to the next step) stays at or
+ * below 1.86W and the output reaches 1.0V; the time wrap.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -58,18 +60,20 @@ static void cap_step(cap_t *m, rpbb_dis_out_t o, double dt_s)
         q = 8.8 * dt_s;
     }
     const double t_on = q / 8.8;
-    m->high = t_on > 10e-6 ? (uint32_t)((t_on - 10e-6) * 1e6) : 0u;
+    /* the 10us filter delays both edges and swallows shorter pulses */
+    m->high = t_on > 10e-6 ? (uint32_t)(t_on * 1e6) : 0u;
     const double dv = q / m->c_f;
     m->v = m->v > dv ? m->v - dv : 0.0;
     m->i = q / dt_s;
 }
 
 /**
- * @brief Discharge @p c_f from 15V in 1ms steps; check the loss and the
- *        end.
+ * @brief Discharge @p c_f from 15V in 1ms calls; check the loss and the
+ *        end.  The loss of a step is its clamp energy over the time to the
+ *        next step's pulse: the average the interval rule holds.
  * @param c_f     capacitance, F
  * @param max_ms  longest time allowed, ms
- * @param limit_w highest 100ms average loss allowed, W
+ * @param limit_w highest average loss of a step interval allowed, W
  * @return ms to DISCHk
  */
 static int run_cap(double c_f, int max_ms, double limit_w)
@@ -77,8 +81,9 @@ static int run_cap(double c_f, int max_ms, double limit_w)
     rpbb_dis_t d;
     rpbb_dis_init(&d);
     cap_t m = {c_f, 15.0, 0.0, 0u};
-    double win[100] = {0};
     double worst = 0.0;
+    double e_prev = 0.0;
+    int t_prev = -1;
     uint32_t now = 1000u;
     int t = 0;
     for (; t < max_ms; ++t) {
@@ -89,17 +94,21 @@ static int run_cap(double c_f, int max_ms, double limit_w)
         }
         const double v0 = m.v;
         cap_step(&m, o, 1e-3);
-        win[t % 100] = m.i * (v0 + m.v) / 2.0;
-        double sum = 0.0;
-        for (int k = 0; k < 100; ++k) {
-            sum += win[k];
-        }
-        if (sum / 100.0 > worst) {
-            worst = sum / 100.0;
+        const double e = m.i * 1e-3 * (v0 + m.v) / 2.0;
+        if (e > 0.0) {
+            if (t_prev >= 0) {
+                const double p = e_prev / ((double)(t - t_prev) * 1e-3);
+                if (p > worst) {
+                    worst = p;
+                }
+            }
+            e_prev = e;
+            t_prev = t;
         }
         now += 1000u;
     }
-    printf("      %.0fuF: DISCHk after %dms, worst 100ms average %.2fW\n",
+    printf("      %.0fuF: DISCHk after %dms, worst step interval average "
+           "%.2fW\n",
            c_f * 1e6, t, worst);
     CHECK(t < max_ms);
     CHECK(m.v <= 1.0);
@@ -127,30 +136,44 @@ TEST_CASE(direct_at_or_below_1v_and_idle_when_not_asked)
     CHECK(!o.direct && o.owns_clamp);
 }
 
-TEST_CASE(ramp_at_100v_per_s_pauses_while_clamp_high_across_the_wrap)
+TEST_CASE(steps_of_0_1v_wait_73_times_the_clamp_time_at_15v)
 {
     rpbb_dis_t d;
     rpbb_dis_init(&d);
     const uint32_t t0 = UINT32_MAX - 500u;
-    rpbb_dis_out_t o = rpbb_dis_step(&d, true, 12000, 0, t0);
-    CHECK_EQ(o.vlim_mv, 12000);
-    o = rpbb_dis_step(&d, true, 12000, 0, t0 + 1000u);
-    CHECK_EQ(o.vlim_mv, 11900);
-    o = rpbb_dis_step(&d, true, 12000, 0, t0 + 11000u);
-    CHECK_EQ(o.vlim_mv, 10900);
-    /* CLAMPk high at all in a step: the level holds */
-    o = rpbb_dis_step(&d, true, 12000, 5, t0 + 12000u);
-    CHECK_EQ(o.vlim_mv, 10900);
-    o = rpbb_dis_step(&d, true, 12000, 1000, t0 + 13000u);
-    CHECK_EQ(o.vlim_mv, 10900);
-    /* low again: on at 100V/s */
-    o = rpbb_dis_step(&d, true, 12000, 0, t0 + 14000u);
-    CHECK_EQ(o.vlim_mv, 10800);
+    rpbb_dis_out_t o = rpbb_dis_step(&d, true, 15000, 0, t0);
+    CHECK_EQ(o.vlim_mv, 15000);
+    o = rpbb_dis_step(&d, true, 15000, 0, t0 + 999u);
+    CHECK_EQ(o.vlim_mv, 15000); /* at least 1ms between steps */
+    o = rpbb_dis_step(&d, true, 15000, 0, t0 + 1000u);
+    CHECK_EQ(o.vlim_mv, 14900);
+    /* one step per call, also after a long gap */
+    o = rpbb_dis_step(&d, true, 15000, 0, t0 + 11000u);
+    CHECK_EQ(o.vlim_mv, 14800);
+    /* CLAMPk high 100us after the step: no step while high, then a wait
+     * of 100us x 15V x 8.8A / 1.8W = 7.333ms from the step, twice for the
+     * first pulse of the discharge: 14.667ms */
+    o = rpbb_dis_step(&d, true, 15000, 100, t0 + 12000u);
+    CHECK_EQ(o.vlim_mv, 14800);
+    o = rpbb_dis_step(&d, true, 15000, 0, t0 + 25665u);
+    CHECK_EQ(o.vlim_mv, 14800);
+    o = rpbb_dis_step(&d, true, 15000, 0, t0 + 25666u);
+    CHECK_EQ(o.vlim_mv, 14700);
+    /* later steps wait 7.333ms for the longest clamp time seen, 100us,
+     * also when the last step's clamp time was shorter */
+    o = rpbb_dis_step(&d, true, 15000, 50, t0 + 26666u);
+    CHECK_EQ(o.vlim_mv, 14700);
+    o = rpbb_dis_step(&d, true, 15000, 0, t0 + 32998u);
+    CHECK_EQ(o.vlim_mv, 14700);
+    o = rpbb_dis_step(&d, true, 15000, 0, t0 + 32999u);
+    CHECK_EQ(o.vlim_mv, 14600);
     /* the level stops at 0V; DISCHk waits for VOUT_PRE */
-    o = rpbb_dis_step(&d, true, 12000, 0, t0 + 1000000u);
+    for (uint32_t i = 1; i <= 2000u; ++i) {
+        o = rpbb_dis_step(&d, true, 15000, 0, t0 + 33000u + 10000u * i);
+    }
     CHECK_EQ(o.vlim_mv, 0);
     CHECK(!o.direct);
-    o = rpbb_dis_step(&d, true, 999, 0, t0 + 1001000u);
+    o = rpbb_dis_step(&d, true, 999, 0, t0 + 30000000u);
     CHECK(o.direct);
 }
 
@@ -199,18 +222,15 @@ TEST_CASE(discharge_on_the_clamp_model)
     const int t_small = run_cap(254e-6, 1000, 1.86);
     CHECK(t_small <= 155);
     run_cap(1e-3, 5000, 1.86);
-    /* open point: the DAC moves VLIM in steps, and this model drains each
-     * step at the clamp's 8.8A limit; a pause after a step cannot undo
-     * it.  10mF reaches 6.25W and 47mF 29.4W averaged over 100ms here;
-     * only the end at 1.0V is checked */
-    run_cap(10e-3, 60000, 1000.0);
-    run_cap(47e-3, 300000, 1000.0);
+    run_cap(3.3e-3, 20000, 1.86);
+    run_cap(10e-3, 60000, 1.86);
+    run_cap(47e-3, 300000, 1.86);
 }
 
 int main(void)
 {
     RUN(direct_at_or_below_1v_and_idle_when_not_asked);
-    RUN(ramp_at_100v_per_s_pauses_while_clamp_high_across_the_wrap);
+    RUN(steps_of_0_1v_wait_73_times_the_clamp_time_at_15v);
     RUN(clamp_high_for_10s_without_a_break_opens_the_output);
     RUN(discharge_on_the_clamp_model);
     return test_summary("rpbb_dis");

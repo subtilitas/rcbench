@@ -9,6 +9,8 @@
  * the trip levels' state) through a sequence-locked mailbox; core 1
  * hands back a report (rpbb_report_t).  Per tick and converter, in order:
  *
+ * 0. Trip edges of a converter that ran before this tick latch first, so
+ *    a host stop and start in the same command cannot hide them.
  * 1. EN: EN low ends the converter's run and its output connection in
  *    the same tick (legs off, DCON low); its falling edges are counted
  *    for core 0, which resets the register model.
@@ -31,7 +33,8 @@
  *    runs rpbb_fault_release() on this tick's inputs, so a target and OE
  *    written together are checked against the new target: accepted, the
  *    converter is asked to run and its output to connect; refused, core 0
- *    clears MODE.OE again.  No start before the first tick's inputs.
+ *    clears MODE.OE again.  No start before the first tick's inputs, and
+ *    none in the tick that takes a latch.
  * 6. The disconnect sequence (rpbb_outsw.h).  The legs may switch when
  *    the run is asked, the converter may switch (no latch, no braking
  *    stop), the trip levels are read back (for a start; a running
@@ -105,7 +108,8 @@ typedef struct {
     uint32_t dac_fault_seq; /**< advanced for a DAC read-back fault */
     bool levels_armed;      /**< both trip levels read back */
     int32_t vtrip_mv;       /**< VLIM trip level in force, mV of VOUT_PRE */
-    bool connect_test;      /**< console: connect while not started */
+    bool connect_test;      /**< console: connect while not started, EN
+                                 high and no discharge open request */
 } rpbb_cmd_t;
 
 /** @brief Core 0's commands. */

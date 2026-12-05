@@ -74,15 +74,17 @@ static void take_stops(rpbb_ctl_t *c, const rpbb_cmd_t *cmd, bool en,
  * @param cmd its command
  * @param en  ENk high
  * @param k   0 or 1
+ * @param latched_now a latch was taken in this tick: the start is refused
  */
 static void take_start(rpbb_ctl_t *c, const rpbb_cmd_t *cmd, bool en,
-                       unsigned k)
+                       unsigned k, bool latched_now)
 {
     if (cmd->start_seq == c->start_seen[k]) {
         return;
     }
     c->start_seen[k] = cmd->start_seq;
-    const bool ok = en && cmd->run && rpbb_fault_release(&c->fault, (uint8_t)k);
+    const bool ok = en && cmd->run && !latched_now &&
+                    rpbb_fault_release(&c->fault, (uint8_t)k);
     c->start_ok[k] = ok;
     if (ok) {
         c->want[k] = true;
@@ -181,7 +183,10 @@ static void drive(rpbb_ctl_t *c, const rpbb_cmd_t *cmd, const rpbb_sample_t *s,
     const bool clamp_ev = s->clamp[k] && !cmd->dis_owns_clamp;
 
     rpbb_outsw_in_t in;
-    in.connect = c->connect[k] || (cmd->connect_test && !c->want[k]);
+    /* the console's connect: only while nothing holds the output open
+     * (EN low, the discharge's open request) */
+    in.connect = c->connect[k] || (cmd->connect_test && !c->want[k] &&
+                                   s->en[k] && !cmd->dis_open);
     in.run = c->want[k] && rpbb_fault_may_switch(&c->fault, (uint8_t)k) &&
              (v->running || cmd->levels_armed) && !c->disch[k];
     in.fault = c->fault.latched;
@@ -223,6 +228,18 @@ void rpbb_ctl_step(rpbb_ctl_t *c, const rpbb_cmds_t *cmd,
                    uint32_t now_us, rpbb_ctl_out_t *out)
 {
     ++c->ticks;
+    /* trip edges of a converter that ran before this tick's requests: a
+     * stop and start in one command must not hide them */
+    for (unsigned k = 0; k < 2u; ++k) {
+        if (c->want[k] && cmd->c[k].levels_armed) {
+            if (trips & (1u << (2u * k))) {
+                rpbb_fault_raise(&c->fault, RPBB_FAULT_TRIP_I, (uint8_t)k);
+            }
+            if (trips & (2u << (2u * k))) {
+                rpbb_fault_raise(&c->fault, RPBB_FAULT_TRIP_V, (uint8_t)k);
+            }
+        }
+    }
     if (s->prec_frames != c->prec_frames) {
         c->prec_frames = s->prec_frames;
         c->prec_age = 0;
@@ -236,7 +253,7 @@ void rpbb_ctl_step(rpbb_ctl_t *c, const rpbb_cmds_t *cmd,
     }
     out->latch_now = run_faults(c, cmd, s, trips);
     for (unsigned k = 0; k < 2u; ++k) {
-        take_start(c, &cmd->c[k], s->en[k], k);
+        take_start(c, &cmd->c[k], s->en[k], k, out->latch_now);
         drive(c, &cmd->c[k], s, hb_ok, now_us, k, out);
     }
 }
