@@ -40,7 +40,7 @@ rcbench/
     vibe/                 Messung der Unwucht: Index-Komparator · Demodulator für 1x, 2x und Blattfrequenz · Löser für zwei und vier Läufe
     ledstrip/             LED-Streifen: Farbverlauf · Helligkeit · Modi POWER und TEMPERATURE · Strombegrenzung 0,80A
     dial/                 die Faces des M5Stack Dial: Listen, Werte, Messwerte und Ringe, Link und Binden; das Start-Face des Guition JC3636K518C; auf dem Host gerendert
-    ncore/                die reine C-Hälfte des Node-Kerns, gemeinsam für die Sensorknoten und das Dial (firmware/nodecore ist die ESP-IDF-Hälfte); eine Listendatei je Subsystem; power.cmake: die Regeln für Akku, Schlaf und Abschalten (ncore_policy.c)
+    ncore/                die reine C-Hälfte des Node-Kerns, gemeinsam für die Sensorknoten und das Dial (firmware/nodecore ist die ESP-IDF-Hälfte); eine Listendatei je Subsystem; power.cmake: die Regeln für Akku, Schlaf und Abschalten (ncore_policy.c); store.cmake: die Einstellungs-Records (ncore_store.c)
     scanner/              QR-Scanner: Framer für Zeilen und Antworten · GM861-Befehlsframes, CRC, gewünschte Zonen und Startablauf · der Port zwischen ihnen und dem UART-Task des Panels
   protocols/              ein Modul je externem Interface: ein Kern in reinem C, sein RP2350-Pin-Treiber in rp2350/, eine README.md
     dshot/                DShot-Frames · GCR-Dekodierung · eRPM · PIO-Treiber, einfach und bidirektional
