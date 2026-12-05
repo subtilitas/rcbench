@@ -65,10 +65,13 @@ history is in git.
   undefined register address and its bytes, which a TPS55285 NACKs; the
   model drops them and the driver counts them. Host suite
   `test_tps55285_i2c`.
-- rpbb hardware layer (`firmware/rpbb/src`): PWM slices 0 and 1 at
-  401.07kHz in phase, each fed by a DMA ring of compare words from the
-  modulator; the RP2354B ADC converts at every PWM wrap from a 16-entry
-  slot table (IL1, IL2 at 100.3kHz, VOUT1_PRE, VOUT2_PRE, VIN at
+- rpbb hardware layer (`firmware/rpbb/src`): PWM slice 0 (converter 1),
+  slice 1 channel A and slice 5 channel B (converter 2, after the layout
+  pin swap) at 401.07kHz in phase, each slice fed by a DMA channel from
+  its converter's ring of compare words from the modulator; console RX
+  on GPIO3 (UART aux), TRIP_V2 on GPIO42, DCON2 on GPIO33, ADC5 VOUT2,
+  ADC6 NTC1, ADC7 NTC2; the RP2354B ADC converts at every PWM wrap from
+  a 16-entry slot table (IL1, IL2 at 100.3kHz, VOUT1_PRE, VOUT2_PRE, VIN at
   50.1kHz, NTC1, NTC2 at 25.1kHz); a control tick on core 1 every
   9.973us takes the conversions, runs the fault policy and drives OE and
   DCON per output: DCON goes high 18ms before OE may go low, and any

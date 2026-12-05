@@ -6,7 +6,7 @@
  *
  * clk_adc 48MHz: one conversion takes 2.0us, the wrap period is 2.493us.
  * The CS writer DMA is paced by the wrap of slice 3, which runs in phase
- * with slices 0 and 1; the FIFO (first-in,
+ * with slices 0, 1 and 5; the FIFO (first-in,
  * first-out buffer) reader DMA by the ADC's data request.  The FIFO
  * carries the error flag in bit 15.
  *
@@ -22,7 +22,8 @@ extern "C" {
 #endif
 
 /**
- * @brief Set up the ADC inputs GPIO40 to GPIO46, the FIFO and both DMA
+ * @brief Set up the ADC inputs GPIO40 to GPIO47 (not GPIO42, the digital
+ *        input TRIP_V2), the FIFO and both DMA
  *        channels; the first conversion starts at the first wrap after
  *        rpbb_pwm_start().
  */

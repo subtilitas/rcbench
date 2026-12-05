@@ -1894,6 +1894,7 @@ is measured on a board yet.
 | Control tick, core 1 | `core/rpbb_ctl.c`, `src/rpbb_core1.c` | every 9.973us: requests, fault policy, output disconnect sequence, both converters' control steps, discharge line |
 | Control step | `core/rpbb_conv.c` | setpoint generator, mode selection, current and voltage loops, modulator (the plant simulator's rig runs the same step) |
 | Limit DAC | `src/rpbb_dac.c` | MCP4728 trip levels, per-converter arming from the read-back; each PIO bus wait at most 300us |
+| GPIO map and PWM | `include/rpbb_pins.h`, `src/rpbb_pwm.c`, `src/rpbb_adc.c` | layout pin swap: console RX on GPIO3 (UART0 RX, aux function), TX on GPIO32; converter 1 on slice 0 (GPIO0/1), converter 2 buck leg on slice 1 channel A (GPIO2) and boost leg on slice 5 channel B (GPIO11), all started in phase from one enable mask, slices 1 and 5 each fed by their own DMA channel from the same compare ring; TRIP_V2 on GPIO42, DCON2 on GPIO33; ADC0 VIN, ADC1 VOUT1, ADC3 ISNS1, ADC4 ISNS2, ADC5 VOUT2, ADC6 NTC1, ADC7 NTC2, ADC2 unused |
 | Discharge | `core/rpbb_dis.c` | VLIM down from VOUT_PRE in 10mV to 0.1V steps, each waiting for its clamp time x VOUT x 8.8A / 1.8W, then DISCHk below 1.0V; a clamp run past 52.8mJ, 45J in one discharge or CLAMPk high for 10s opens DCON |
 
 Behaviour per converter:

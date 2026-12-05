@@ -31,12 +31,11 @@
 /** @brief Ticks between two refreshes of the core 0 copy. */
 #define VIEW_EVERY 64u
 
-/** @brief First trip GPIO; TRIP_I1, TRIP_V1, TRIP_I2, TRIP_V2 follow. */
-#define TRIP_FIRST RPBB_GPIO_TRIP_I1
-_Static_assert(RPBB_GPIO_TRIP_V1 == TRIP_FIRST + 1 &&
-                   RPBB_GPIO_TRIP_I2 == TRIP_FIRST + 2 &&
-                   RPBB_GPIO_TRIP_V2 == TRIP_FIRST + 3,
-               "trip lines on four GPIO in a row");
+/** @brief Trip GPIO, bit n of the trip masks: TRIP_I1, TRIP_V1, TRIP_I2
+ *         (GPIO8 to 10) and TRIP_V2 (GPIO42, layout pin swap). */
+static const unsigned k_trip_gpio[4] = {
+    RPBB_GPIO_TRIP_I1, RPBB_GPIO_TRIP_V1, RPBB_GPIO_TRIP_I2,
+    RPBB_GPIO_TRIP_V2};
 
 static rpbb_adcseq_t s_seq;          /**< ADC result ring reader */
 static rpbb_scale_cfg_t s_cfg;       /**< scaling calibration */
@@ -55,7 +54,7 @@ static rpbb_cmds_t s_box;                /**< core 0's mailbox */
 static volatile uint32_t s_test_word;    /**< core 0: compare word, legs off */
 static volatile bool s_hb_line = true;   /**< core 0: heartbeat line running */
 
-static volatile uint32_t s_trip_pending; /**< edges, bit n = TRIP_FIRST + n */
+static volatile uint32_t s_trip_pending; /**< edges, bit n = k_trip_gpio[n] */
 static volatile uint32_t s_trip_armed;   /**< lines whose edges count */
 static volatile uint32_t s_trip_edges;   /**< trip interrupts with an edge */
 
@@ -75,7 +74,7 @@ static void trip_isr(void)
 {
     uint32_t ev = 0;
     for (unsigned n = 0; n < 4u; ++n) {
-        const unsigned g = TRIP_FIRST + n;
+        const unsigned g = k_trip_gpio[n];
         if (gpio_get_irq_event_mask(g) & GPIO_IRQ_EDGE_RISE) {
             gpio_acknowledge_irq(g, GPIO_IRQ_EDGE_RISE);
             ev |= 1u << n;
@@ -238,8 +237,8 @@ static void core1_main(void)
     irq_set_exclusive_handler(IO_IRQ_BANK0, trip_isr);
     irq_set_priority(IO_IRQ_BANK0, PRIO_TRIP);
     for (unsigned n = 0; n < 4u; ++n) {
-        gpio_acknowledge_irq(TRIP_FIRST + n, GPIO_IRQ_EDGE_RISE);
-        gpio_set_irq_enabled(TRIP_FIRST + n, GPIO_IRQ_EDGE_RISE, true);
+        gpio_acknowledge_irq(k_trip_gpio[n], GPIO_IRQ_EDGE_RISE);
+        gpio_set_irq_enabled(k_trip_gpio[n], GPIO_IRQ_EDGE_RISE, true);
     }
     irq_set_enabled(IO_IRQ_BANK0, true);
 
