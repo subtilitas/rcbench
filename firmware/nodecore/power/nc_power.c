@@ -29,6 +29,9 @@ static adc_channel_t             s_chan;   /**< the pin's channel */
 
 void nc_bat_init(void)
 {
+    if (s_unit != NULL) {
+        return;   /* set up already: a second unit on the pin fails */
+    }
     adc_unit_t unit;
     if (adc_oneshot_io_to_channel(NC_PIN_BAT, &unit, &s_chan) != ESP_OK) {
         ESP_LOGE(TAG, "bat: GPIO%d has no ADC channel", NC_PIN_BAT);

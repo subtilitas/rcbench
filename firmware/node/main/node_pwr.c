@@ -784,7 +784,7 @@ static bool pwr_wake(int32_t *vbus_uv)
     return answered;
 }
 
-const node_role_t node_role = {
+const node_role_t node_role_pwr = {
     .role    = RCNODE_ROLE_POWER,
     .word    = "pwr",
     .timer_wake = true,

@@ -2,7 +2,8 @@ name: Node image
 
 # The sensor nodes' firmware (firmware/node) for the ESP32-C6 on a
 # Waveshare ESP32-C6-Zero, built with ESP-IDF v6.1 from a clean build
-# directory each, once for each role: the power node and the balance node;
+# directory each: the C6-Zero's two images, which carry the power and the
+# balance role and differ in their update kind and default role;
 # the display node, the power role on the ES3C28P 2.8" ESP32-S3 display
 # board; and the servo node, the servo role on the same board.  The build fails on a warning from the node's own code
 # (main/CMakeLists.txt sets -Werror).
@@ -134,14 +135,17 @@ jobs:
             cp "firmware/node/build-$role/rcbench-node-$role-merged.bin" \
                "node-dist/rcbench-node-$role-merged-$ver.bin"
           done
-          # Each image carries its own role: the balance role's start-up
-          # text is in the balance image only.
-          if ! grep -aq 'bal: ADC ' firmware/node/build-bal/rcbench-node.bin; then
-            echo "::error::the balance image lacks the balance role"
-            exit 1
-          fi
-          if grep -aq 'bal: ADC ' firmware/node/build-pwr/rcbench-node.bin; then
-            echo "::error::the power image carries the balance role"
+          # Both C6 images carry the power and the balance role (the role
+          # is chosen at the start, main/node_role.c): the balance role's
+          # start-up text is in both; the display node's image has none.
+          for b in pwr bal; do
+            if ! grep -aq 'bal: ADC ' "firmware/node/build-$b/rcbench-node.bin"; then
+              echo "::error::the $b image lacks the balance role"
+              exit 1
+            fi
+          done
+          if grep -aq 'bal: ADC ' firmware/node/build-display/rcbench-node.bin; then
+            echo "::error::the display image carries the balance role"
             exit 1
           fi
           # The servo role's link is in the servo image only.

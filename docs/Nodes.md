@@ -905,9 +905,10 @@ balance node's 642,672 bytes, 40.9%.
 
 ## Building and flashing
 
-The role is chosen at build time (`main/Kconfig.projbuild`). A board is
-wired for one sensor, so the role is part of the image, not a stored
-setting that a full flash erase loses.
+The build chooses the image (`main/Kconfig.projbuild`): its update kind and the role it starts in without a stored one (`main/node_role.c`, `main/node_roles.c`, the node core's `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (kind 2, default power) and `rcbench-node-bal` (kind 3, default balance) on the C6-Zero offer both roles, `rcbench-node-display` (kind 4) power only, the servo node (kind 0, USB only) servo only: it drives the Core2350B's RUN and heartbeat pins, which only its board is wired for.
+The role is kept in NVS (namespace "node", key "role"); the console's `role pwr` or `role bal` or the panel's CONTROL write ROLE (0x0C, [protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md)) sets it, and the node restarts in it 200ms later.
+A role the image does not offer is refused, and so is a change while the running role holds the node busy (a pack on the power node's XT60) or a firmware update runs. Without a stored role the default starts.
+A C6 node keeps taking the image of its update kind whatever role it runs; CONFIG names the kind (bits 4-7).
 
 ```sh
 . ~/esp/esp-idf-v6.1/export.sh
@@ -1020,6 +1021,7 @@ At start the node prints the rate, the counts of 1g and the DC window:
 | `stay on`, `stay off` | holds the node awake, or lets it sleep again; until a restart |
 | `sleep` | deep sleep at the next second, with the 10s check on the power node |
 | `off` | off, at the next second |
+| `role`, `role pwr`, `role bal` | the role the node runs and the ones its image offers; with a word, keeps that role and restarts in it (Building and flashing) |
 
 The start prints `rcbench node <version>, role pwr, <n> timer wakes before
 this start`.

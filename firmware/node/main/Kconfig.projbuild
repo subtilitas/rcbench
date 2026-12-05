@@ -1,11 +1,14 @@
 menu "rcbench node"
 
     choice RCNODE_ROLE
-        prompt "Role"
+        prompt "Image (default role)"
         default RCNODE_ROLE_POWER
         help
-            The sensor this image drives.  A board is wired for one role, so
-            the role is a property of the image, not a stored setting.
+            The image: its update kind and the role it starts in without a
+            stored one (main/node_board.h, main/node_roles.c).  The
+            C6-Zero's power and balance images both carry the power and
+            the balance role; the stored role (console `role`, CONTROL
+            ROLE) picks one at the start.  The servo role is its own image.
 
         config RCNODE_ROLE_POWER
             bool "Power: the INA228 on the ESC's XT60 power path"

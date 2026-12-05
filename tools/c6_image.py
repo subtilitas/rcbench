@@ -41,8 +41,9 @@ dial-k518), when its version is not the tree's
 (shared/link/include/rcbench_version.h), when its SHA-256 is not appended,
 when it is larger than ota_0 of the role's partitions.csv, and when the
 image's role is another one: the role's BLEOTA_KIND_* differs, or the
-balance role's start-up text ``bal: ADC `` is in a power image or missing
-from a balance image.  It prints
+balance role's start-up text ``bal: ADC `` is missing from a C6 node
+image (both C6 images carry the power and the balance role) or is in the
+display node's image.  It prints
 the image's version, size and SHA-256.
 
 ``check`` fails when the image is not an ESP32-C6 application of project
@@ -78,14 +79,15 @@ CHIP_ESP32C6 = 0x000D
 CHIP_ESP32S3 = 0x0009
 VERSION_H = ROOT / "shared" / "link" / "include" / "rcbench_version.h"
 # The wireless devices' images: chip, project, partition table, whether
-# the balance role's text must be in it (None: not checked), and the
+# the balance role's text must be in it (True), must not be (False) or is
+# not checked (None), and the
 # BLEOTA_KIND_* its role names (protocols/bleota, bleota_role_t).
 BAL_MARK = b"bal: ADC "
 DEVICES = {
     "dial": (CHIP_ESP32S3, "rcbench-dial",
              ROOT / "firmware" / "dial" / "partitions.csv", None, 1),
     "node-pwr": (CHIP_ESP32C6, "rcbench-node",
-                 ROOT / "firmware" / "node" / "partitions.csv", False, 2),
+                 ROOT / "firmware" / "node" / "partitions.csv", True, 2),
     "node-bal": (CHIP_ESP32C6, "rcbench-node",
                  ROOT / "firmware" / "node" / "partitions.csv", True, 3),
     "node-display": (CHIP_ESP32S3, "rcbench-node",

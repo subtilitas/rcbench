@@ -1,11 +1,13 @@
 # The sensor nodes' firmware: one ESP-IDF (Espressif Internet-of-Things
 # Development Framework) project for the ESP32-C6 on a Waveshare
 # ESP32-C6-Zero, and the power node and the remote servo node on the
-# ES3C28P 2.8" ESP32-S3 display board.  The role (power, balance or servo)
-# and the board are chosen at build time, main/Kconfig.projbuild:
-#   idf.py build                                   the power node
+# ES3C28P 2.8" ESP32-S3 display board.  The image (its update kind and
+# default role) and the board are chosen at build time,
+# main/Kconfig.projbuild; the C6-Zero's two images carry the power and the
+# balance role and start in the stored one (main/node_role.c):
+#   idf.py build                                   the power node image
 #   idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.balance" build
-#                                                  the balance node
+#                                                  the balance node image
 #   idf.py -D IDF_TARGET=esp32s3 \
 #     -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.s3_es3c28p" build
 #                                                  the display node
