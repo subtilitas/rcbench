@@ -455,6 +455,7 @@ TRACKED = [
     "protocols/tps55285/tps55285_codec.c",
     "protocols/tps55285/tps55285_target.c",
     "protocols/tps55285/tps55285_i2c.c",
+    "protocols/mcp4728/mcp4728.c",
     "shared/logfile/servo_store.c",
     "shared/outputs/kst_port.c",
     "shared/outputs/hitec_port.c",

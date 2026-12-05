@@ -62,6 +62,7 @@ rcbench/
     supvan/               print protocol of Supvan T50-series label printers: frames, status, material record, print buffers, data frames, job machine, literal-only LZMA encoder; no pin driver; the panel and the host suite
     prnengine/            label printers from description files: the printer file reader, templates, image stream, job machine, the built-in files; no pin driver; panel and host suite
     tps55285/             TPS55285 buck-boost converter registers: fields, reset values, write masks, scaling of each code · target register model: bus events in, register image and change flags out · I2C adapter from an I2C target block's events; pin driver on the RP2350's two I2C blocks (rpbb firmware); host suite
+    mcp4728/              MCP4728 4-channel 12-bit DAC on I2C: Multi-Write bytes, read-back parsing, code conversion · PIO I2C controller (RP2350) for its bus (rpbb firmware); host suite
     printers/             label printer description files (.prn), data and no code: the T50M Pro and the format reference
   firmware/
     panel/                ESP-IDF project (ESP32-P4)
@@ -112,7 +113,7 @@ in a pico-sdk build only. Includes are flat: `#include "gfx.h"`.
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | yes | yes | yes |
 | `escwire` · `openyge` | yes | yes | yes |
 | `witmotion` | yes | | yes |
-| `hc05` · `dial` · `ledstrip` · `tps55285` | | | yes |
+| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` | | | yes |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |
 
 ## Toolchains

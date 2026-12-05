@@ -85,6 +85,24 @@ history is in git.
   Host suites `test_rpbb_ads`, `test_rpbb_hwseq`, `test_rpbb_scale` and
   `test_rpbb_outsw`.
 
+- `protocols/mcp4728`: the Microchip MCP4728 4-channel 12-bit DAC on
+  I2C: Multi-Write bytes per channel (reference, gain, power-down, code),
+  the 24-byte read-back parsed and checked for its channel order, code
+  conversion; RP2350 bus driver: an I2C controller in standard mode on
+  one PIO state machine (22 instructions). Host suite `test_mcp4728`.
+- rpbb limit DAC: the MCP4728 at 60h on the PIO bus DSDA GPIO34 / DSCL
+  GPIO35 (100kHz) holds ILIM1, VLIM1, ILIM2, VLIM2 with VDD (3.000V) as
+  reference. ILIM = CC6905 zero + 44mV/A x the current trip, at most
+  16.0A. VLIM = the firmware overvoltage threshold (115% of the target,
+  at least 1.0V) + max(5%, 0.50V), at most 18.00V, so the always-latching
+  hardware trip sits above the braking threshold; it rises at once with a
+  rising target and falls only once VOUT_PRE is at or below the threshold
+  of the lower target. A NAK on a write or read-back, or a read-back that
+  differs, makes the next poll write all four channels again. Each change is
+  written to all four channels and read back; only a matching read-back
+  arms the trip lines and sets the clamp resume levels on core 1. Console
+  commands `dac` and `ilim`. Host suite `test_rpbb_limits`.
+
 ### Changed
 
 - rpbb fault policy: the +5V rail check is gone; the board has no +5V

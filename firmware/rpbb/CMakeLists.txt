@@ -22,6 +22,8 @@ add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/core" core)
 # The TPS55285 register model and its pin driver on the two I2C blocks:
 # converter 1 answers at 75h on I2C0, converter 2 at 74h on I2C1.
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/tps55285" tps55285)
+# The MCP4728 limit DAC and its PIO I2C bus driver.
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/mcp4728" mcp4728)
 
 add_executable(rcbench-rpbb
     src/main.c
@@ -39,6 +41,8 @@ add_executable(rcbench-rpbb
     src/rpbb_ads_hw.c
     src/rpbb_core1.c
     src/rpbb_safety.c
+    # The limit DAC: trip levels, write and read-back.
+    src/rpbb_dac.c
 )
 target_include_directories(rcbench-rpbb PRIVATE
     include
@@ -51,6 +55,7 @@ target_include_directories(rcbench-rpbb PRIVATE
 target_compile_options(rcbench-rpbb PRIVATE -Wall -Wextra -Werror -Wshadow)
 target_compile_options(rcbench_rpbb_core PRIVATE -Wall -Wextra -Werror -Wshadow)
 target_compile_options(rcbench_tps55285 PRIVATE -Wall -Wextra -Werror -Wshadow)
+target_compile_options(rcbench_mcp4728 PRIVATE -Wall -Wextra -Werror -Wshadow)
 target_link_libraries(rcbench-rpbb
     pico_stdlib
     pico_multicore
@@ -65,6 +70,7 @@ target_link_libraries(rcbench-rpbb
     hardware_watchdog
     rcbench_rpbb_core
     rcbench_tps55285_rp2350
+    rcbench_mcp4728_rp2350
 )
 
 # The console on UART0 (J6 pins 4 and 5), not USB: the USB-C port is for

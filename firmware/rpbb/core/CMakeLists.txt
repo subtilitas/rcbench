@@ -7,9 +7,10 @@
 # Under the hardware layer: rpbb_ads.c the ADS131M08 frame codec,
 # rpbb_hwseq.c the ADC slot table and DMA ring arithmetic, rpbb_scale.c
 # the measurement scaling, rpbb_outsw.c the output disconnect and leg
-# enable sequence and the heartbeat line.
+# enable sequence and the heartbeat line; rpbb_limits.c the limit DAC's
+# trip levels and their order.
 set(RPBB_CORE_SRCS rpbb_mod.c rpbb_loop.c rpbb_setpoint.c rpbb_fault.c
-    rpbb_ads.c rpbb_hwseq.c rpbb_scale.c rpbb_outsw.c)
+    rpbb_ads.c rpbb_hwseq.c rpbb_scale.c rpbb_outsw.c rpbb_limits.c)
 
 add_library(rcbench_rpbb_core STATIC ${RPBB_CORE_SRCS})
 target_include_directories(rcbench_rpbb_core PUBLIC
