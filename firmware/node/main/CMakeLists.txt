@@ -8,7 +8,7 @@ set(SRCS node_main.c node_ble.c node_console.c node_policy.c node_set.c
 # The image links only what its files call.
 set(REQS rcnode vibe ina228 devota gfx bt nvs_flash esp_adc esp_timer console
          esp_driver_i2c esp_driver_gpio esp_driver_spi esp_lcd esp_driver_uart
-         esp_driver_rmt link safety mstime ledstrip)
+         esp_driver_rmt link safety mstime ledstrip nodecore ncore)
 if(CONFIG_RCNODE_ROLE_BALANCE)
     # The battery is part of the balance role's ADC stream (node_bal.c).
     list(APPEND SRCS node_bal.c)
