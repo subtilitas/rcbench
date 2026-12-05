@@ -30,7 +30,7 @@ the project's notice.
 | the packets, the UUIDs (universally unique identifiers), the control writes, the advertising, the 20ms windows | `protocols/rcnode`, no pin driver |
 | start-up, the once-a-second step, sleep and wake | `firmware/node/main/node_main.c` |
 | the battery and sleep decisions, under the host suite | `firmware/node/main/node_policy.c` |
-| the GATT (generic attribute profile) server and the advertising on NimBLE | `firmware/node/main/node_ble.c` |
+| the GATT (generic attribute profile) server and the advertising on NimBLE | `firmware/node/main/node_ble.c` on the node core's peripheral, `firmware/nodecore/ble/nc_ble.c` |
 | the power role: the INA228, the windows, the accumulators | `firmware/node/main/node_pwr.c` |
 | the power role's search of the INA228's address and its shunt setting, under the host suite | `firmware/node/main/node_pwr_sens.c` |
 | the INA228 driver, the IOmcu's own | `shared/sense/ina228.c`, `shared/sense/sense_bus.c` |

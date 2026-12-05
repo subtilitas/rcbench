@@ -17,6 +17,11 @@
  * controller reports it; the panel runs no privacy, so the address does not
  * change.
  *
+ * The peripheral's skeleton (the host, the address, the advertising's
+ * start, the GAP events, the update's hooks) is the node core's
+ * (firmware/nodecore, nc_ble.h); the bound panel's record goes through
+ * its NVS backend (nc_nvs.h).
+ *
  * Connection parameters: the central's at the connect; once the panel
  * subscribes to EVENT the Dial asks for 11.25 to 15ms, latency 0,
  * supervision 1,000ms; after 10,000ms without a turn it asks for latency
@@ -37,12 +42,8 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "host/ble_hs.h"
-#include "host/util/util.h"
-#include "nimble/nimble_port.h"
-#include "nimble/nimble_port_freertos.h"
-#include "nvs.h"
-#include "services/gap/ble_svc_gap.h"
-#include "services/gatt/ble_svc_gatt.h"
+#include "nc_ble.h"
+#include "nc_nvs.h"
 
 /** @brief The image's role, which an update over Bluetooth LE checks: the
  *         board's own kind (dial_board.h). */
@@ -50,12 +51,9 @@ DEVOTA_ROLE(DIAL_BOARD_KIND);
 
 /** @brief The panel's packets waiting for the face task. */
 #define PANEL_QUEUE 32u
-/** @brief NVS namespace and key of the bound panel. @{ */
-#define NVS_NS  "dial"
-#define NVS_KEY "panel" /**< the key */
-/** @} */
-/** @brief No connection. */
-#define CONN_NONE 0xFFFFu
+/** @brief The bound panel's record in NVS: namespace "dial", key "panel",
+ *         7 bytes (the address type and the address). */
+static const ncore_rec_t k_bind = { "dial", "panel", NCORE_REC_BLOB, 7u };
 
 /** @brief The log's tag. */
 static const char *TAG = "ble";
@@ -92,7 +90,6 @@ typedef struct {
 
 /** @brief The link's state, written by the host task and read by the
  *         others. @{ */
-static atomic_uint_least16_t s_conn = CONN_NONE;
 static atomic_bool s_sub_event; /**< the panel subscribed to EVENT */
 static atomic_bool s_sub_status; /**< the panel subscribed to STATUS */
 static atomic_uint_least32_t s_links; /**< connections since start */
@@ -104,19 +101,14 @@ static atomic_uint_least32_t s_last_turn; /**< the last turn, ms */
 static atomic_bool s_bound;
 static ble_addr_t s_panel; /**< the bound panel's address */
 /** @} */
-/** @brief The Dial's own address and its type. @{ */
-static uint8_t s_own_type;
-static uint8_t s_own[6]; /**< the address, least significant byte first */
-static char s_name[DK_NAME_MAX + 1u] = "DIAL"; /**< the advertised name */
-/** @} */
+/** @brief The advertised name. */
+static char s_name[DK_NAME_MAX + 1u] = "DIAL";
 /** @brief The STATUS value a read returns. @{ */
 static uint8_t s_status[DK_LEN_STATUS];
 static size_t s_status_len; /**< the value's length */
 /** @} */
 /** @brief The panel's packets for the face task. */
 static QueueHandle_t s_rx;
-
-static int gap_event(struct ble_gap_event *ev, void *arg);
 
 /**
  * @brief The INFO value.
@@ -206,19 +198,12 @@ static const struct ble_gatt_svc_def s_svcs[] = {
 /** @brief Read the bound panel from NVS. */
 static void bind_load(void)
 {
-    nvs_handle_t h;
     uint8_t v[7];
-    size_t n = sizeof v;
-    if (nvs_open(NVS_NS, NVS_READONLY, &h) != ESP_OK) {
-        return;
-    }
-    if (nvs_get_blob(h, NVS_KEY, v, &n) == ESP_OK && n == sizeof v
-        && v[0] <= BLE_ADDR_RANDOM) {
+    if (ncore_load(&nc_nvs, &k_bind, v, sizeof v) && v[0] <= BLE_ADDR_RANDOM) {
         s_panel.type = v[0];
         memcpy(s_panel.val, v + 1, 6);
         atomic_store(&s_bound, true);
     }
-    nvs_close(h);
 }
 
 /**
@@ -227,62 +212,37 @@ static void bind_load(void)
  */
 static void bind_store(const ble_addr_t *a)
 {
-    nvs_handle_t h;
-    if (nvs_open(NVS_NS, NVS_READWRITE, &h) != ESP_OK) {
-        ESP_LOGW(TAG, "NVS did not open: the bind is not kept");
-        return;
-    }
+    bool ok;
     if (a != NULL) {
         uint8_t v[7];
         v[0] = a->type;
         memcpy(v + 1, a->val, 6);
-        nvs_set_blob(h, NVS_KEY, v, sizeof v);
+        ok = ncore_save(&nc_nvs, &k_bind, v, sizeof v);
     } else {
-        nvs_erase_key(h, NVS_KEY);
+        ok = ncore_erase(&nc_nvs, &k_bind);
     }
-    nvs_commit(h);
-    nvs_close(h);
+    if (!ok) {
+        ESP_LOGW(TAG, "NVS did not take the bind");
+    }
 }
 
-/** @brief Start advertising: to anyone while unbound, through the accept
- *         list to the bound panel otherwise. */
-static void adv_start(void)
+/**
+ * @brief The advertising (nc_ble_proto_t's adv): to anyone every 100ms
+ *        while unbound, every 500ms through the accept list to the bound
+ *        panel otherwise.  The bytes are protocols/dialknob's
+ *        (dk_adv_build(), dk_rsp_build()), held by test_dialknob_golden.
+ * @param out the set-up
+ * @return true
+ */
+static bool adv_fill(nc_ble_adv_t *out)
 {
-    uint8_t ad[DK_ADV_LEN];
-    uint8_t rsp[DK_NAME_MAX + 2u];
-    struct ble_gap_adv_params p;
     const bool bound = atomic_load(&s_bound);
-    int rc;
-
-    if (atomic_load(&s_conn) != CONN_NONE || ble_gap_adv_active()) {
-        return;
-    }
-    /* The bytes are protocols/dialknob's (dk_adv_build(), dk_rsp_build()),
-     * held by test_dialknob_golden. */
-    const size_t n_ad = dk_adv_build(ad, sizeof ad);
-    const size_t n_rsp = dk_rsp_build(s_name, rsp, sizeof rsp);
-    memset(&p, 0, sizeof p);
-    p.conn_mode = BLE_GAP_CONN_MODE_UND;
-    p.disc_mode = BLE_GAP_DISC_MODE_GEN;
-    p.itvl_min = BLE_GAP_ADV_ITVL_MS(bound ? DK_ADV_BOUND_MS
-                                           : DK_ADV_UNBOUND_MS);
-    p.itvl_max = p.itvl_min;
-    /* Bound: only the panel may connect; a scan still lists the Dial. */
-    p.filter_policy = bound ? BLE_HCI_ADV_FILT_CONN : BLE_HCI_ADV_FILT_NONE;
-    if (bound && ble_gap_wl_set(&s_panel, 1) != 0) {
-        ESP_LOGW(TAG, "the accept list did not take the panel");
-    }
-    rc = ble_gap_adv_set_data(ad, (int)n_ad);
-    if (rc == 0) {
-        rc = ble_gap_adv_rsp_set_data(rsp, (int)n_rsp);
-    }
-    if (rc == 0) {
-        rc = ble_gap_adv_start(s_own_type, NULL, BLE_HS_FOREVER, &p,
-                               gap_event, NULL);
-    }
-    if (rc != 0) {
-        ESP_LOGE(TAG, "advertising did not start: %d", rc);
-    }
+    out->ad_len = (uint8_t)dk_adv_build(out->ad, sizeof out->ad);
+    out->rsp_len = (uint8_t)dk_rsp_build(s_name, out->rsp, sizeof out->rsp);
+    out->itvl_ms = (uint16_t)(bound ? DK_ADV_BOUND_MS : DK_ADV_UNBOUND_MS);
+    out->accept_only = bound;
+    out->accept = s_panel;
+    return true;
 }
 
 /**
@@ -297,8 +257,8 @@ static void ask_params(uint16_t latency)
         .latency = latency,
         .supervision_timeout = DK_SUPERVISION,
     };
-    const uint16_t conn = (uint16_t)atomic_load(&s_conn);
-    if (conn != CONN_NONE && ble_gap_update_params(conn, &p) != 0) {
+    const uint16_t conn = nc_ble_conn();
+    if (conn != NC_BLE_CONN_NONE && ble_gap_update_params(conn, &p) != 0) {
         ESP_LOGW(TAG, "the parameter request did not go");
     }
 }
@@ -325,152 +285,106 @@ static void subscribed(uint16_t conn)
 }
 
 /**
- * @brief GAP (generic access profile) events, in the host task.
- * @param ev  the event
- * @param arg unused
- * @return 0
+ * @brief A central connected (nc_ble_proto_t's connected): counted.
+ * @param conn unused
  */
-static int gap_event(struct ble_gap_event *ev, void *arg)
+static void on_connect(uint16_t conn)
 {
-    (void)arg;
-    switch (ev->type) {
-    case BLE_GAP_EVENT_CONNECT:
-        if (ev->connect.status == 0) {
-            atomic_store(&s_conn, ev->connect.conn_handle);
-            atomic_fetch_add(&s_links, 1u);
-            ESP_LOGI(TAG, "connected");
-            devota_connected(ev->connect.conn_handle);
-        } else {
-            adv_start();
-        }
-        break;
-    case BLE_GAP_EVENT_DISCONNECT:
-        ESP_LOGI(TAG, "disconnected, reason 0x%03X",
-                 (unsigned)ev->disconnect.reason);
-        atomic_store(&s_conn, CONN_NONE);
-        atomic_store(&s_sub_event, false);
-        atomic_store(&s_sub_status, false);
-        devota_disconnected();
-        adv_start();
-        break;
-    case BLE_GAP_EVENT_ADV_COMPLETE:
-        adv_start();
-        break;
-    case BLE_GAP_EVENT_SUBSCRIBE:
-        if (ev->subscribe.attr_handle == s_h_event) {
-            atomic_store(&s_sub_event, ev->subscribe.cur_notify != 0);
-            if (ev->subscribe.cur_notify != 0) {
-                subscribed(ev->subscribe.conn_handle);
-            }
-        } else if (ev->subscribe.attr_handle == s_h_status) {
-            atomic_store(&s_sub_status, ev->subscribe.cur_notify != 0);
-        } else {
-            devota_subscribe(ev->subscribe.attr_handle,
-                             ev->subscribe.cur_notify != 0);
-        }
-        break;
-    case BLE_GAP_EVENT_CONN_UPDATE: {
-        struct ble_gap_conn_desc d;
-        if (ble_gap_conn_find(ev->conn_update.conn_handle, &d) == 0) {
-            ESP_LOGI(TAG, "interval %u x 1.25ms, latency %u, timeout %u x 10ms",
-                     (unsigned)d.conn_itvl, (unsigned)d.conn_latency,
-                     (unsigned)d.supervision_timeout);
-        }
-        break;
-    }
-    case BLE_GAP_EVENT_MTU:
-        ESP_LOGI(TAG, "MTU %u", (unsigned)ev->mtu.value);
-        break;
-    default:
-        break;
-    }
-    return 0;
+    (void)conn;
+    atomic_fetch_add(&s_links, 1u);
 }
 
-/** @brief The host and controller are in sync: the address, the name, the
- *         advertising. */
+/**
+ * @brief The link ended (nc_ble_proto_t's disconnected): both
+ *        subscriptions off.
+ * @param reason unused
+ */
+static void on_disconnect(int reason)
+{
+    (void)reason;
+    atomic_store(&s_sub_event, false);
+    atomic_store(&s_sub_status, false);
+}
+
+/**
+ * @brief A subscription (nc_ble_proto_t's subscribe): EVENT binds the
+ *        panel and asks for the active parameters; STATUS is noted; the
+ *        others are the update's.
+ * @param conn the connection
+ * @param attr the value handle
+ * @param on   notify on
+ * @return true for EVENT and STATUS
+ */
+static bool on_subscribe(uint16_t conn, uint16_t attr, bool on)
+{
+    if (attr == s_h_event) {
+        atomic_store(&s_sub_event, on);
+        if (on) {
+            subscribed(conn);
+        }
+        return true;
+    }
+    if (attr == s_h_status) {
+        atomic_store(&s_sub_status, on);
+        return true;
+    }
+    return false;
+}
+
+/** @brief The address is known (nc_ble_proto_t's sync): the name. */
 static void on_sync(void)
 {
-    if (ble_hs_util_ensure_addr(0) != 0
-        || ble_hs_id_infer_auto(0, &s_own_type) != 0
-        || ble_hs_id_copy_addr(s_own_type, s_own, NULL) != 0) {
-        ESP_LOGE(TAG, "no address");
-        return;
-    }
-    snprintf(s_name, sizeof s_name, "DIAL-%02X%02X", s_own[1], s_own[0]);
-    ble_svc_gap_device_name_set(s_name);
+    const uint8_t *a = nc_ble_addr();
+    snprintf(s_name, sizeof s_name, "DIAL-%02X%02X", a[1], a[0]);
+    nc_ble_set_name(s_name);
     ESP_LOGI(TAG, "%s, %s", s_name,
              atomic_load(&s_bound) ? "bound" : "not bound");
-    adv_start();
 }
 
-/** @brief The host was reset; it syncs again by itself.
- *  @param reason the host's reason */
-static void on_reset(int reason)
-{
-    ESP_LOGW(TAG, "host reset, reason %d", reason);
-}
-
-/** @brief NimBLE's host task. @param arg unused */
-static void host_task(void *arg)
-{
-    (void)arg;
-    nimble_port_run();
-    nimble_port_freertos_deinit();
-}
+/** @brief The dialknob service on the node core's peripheral. */
+static const nc_ble_proto_t k_proto = {
+    .svcs = s_svcs,
+    .sync = on_sync,
+    .adv = adv_fill,
+    .connected = on_connect,
+    .disconnected = on_disconnect,
+    .subscribe = on_subscribe,
+};
 
 void dial_ble_start(void)
 {
     s_rx = xQueueCreate(PANEL_QUEUE, sizeof(panel_pkt_t));
     bind_load();
-    if (nimble_port_init() != ESP_OK) {
-        ESP_LOGE(TAG, "NimBLE did not start");
-        return;
-    }
-    ble_hs_cfg.sync_cb = on_sync;
-    ble_hs_cfg.reset_cb = on_reset;
-    ble_svc_gap_init();
-    ble_svc_gatt_init();
-    if (ble_gatts_count_cfg(s_svcs) != 0 || ble_gatts_add_svcs(s_svcs) != 0) {
-        ESP_LOGE(TAG, "the GATT service was refused");
+    if (!nc_ble_start(&k_proto)) {
         return;
     }
     (void)devota_start(DIAL_BOARD_KIND, BLEOTA_CONFIRM_PRESS,
                        dial_input_update_key);
-    nimble_port_freertos_init(host_task);
+    nc_ble_run();
 }
 
 bool dial_ble_ready(void)
 {
-    return atomic_load(&s_conn) != CONN_NONE && atomic_load(&s_sub_event);
+    return nc_ble_conn() != NC_BLE_CONN_NONE && atomic_load(&s_sub_event);
 }
 
 bool dial_ble_send_event(const uint8_t *pkt, size_t len)
 {
-    const uint16_t conn = (uint16_t)atomic_load(&s_conn);
-    struct os_mbuf *om;
-    if (conn == CONN_NONE || !atomic_load(&s_sub_event)) {
+    if (!atomic_load(&s_sub_event)) {
         return false;
     }
-    om = ble_hs_mbuf_from_flat(pkt, (uint16_t)len);
-    return om != NULL && ble_gatts_notify_custom(conn, s_h_event, om) == 0;
+    return nc_ble_notify(s_h_event, pkt, len);
 }
 
 void dial_ble_send_status(const uint8_t *pkt, size_t len)
 {
-    const uint16_t conn = (uint16_t)atomic_load(&s_conn);
-    struct os_mbuf *om;
     if (len > sizeof s_status) {
         return;
     }
     memcpy(s_status, pkt, len);
     s_status_len = len;
-    if (conn == CONN_NONE || !atomic_load(&s_sub_status)) {
-        return;
-    }
-    om = ble_hs_mbuf_from_flat(pkt, (uint16_t)len);
-    if (om != NULL) {
-        (void)ble_gatts_notify_custom(conn, s_h_status, om);
+    if (atomic_load(&s_sub_status)) {
+        (void)nc_ble_notify(s_h_status, pkt, len);
     }
 }
 
@@ -504,26 +418,22 @@ void dial_ble_poll(uint32_t now_ms)
 
 void dial_ble_forget(void)
 {
-    const uint16_t conn = (uint16_t)atomic_load(&s_conn);
     atomic_store(&s_bound, false);
     bind_store(NULL);
-    if (conn != CONN_NONE) {
-        ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM);  /* then adv */
+    if (nc_ble_conn() != NC_BLE_CONN_NONE) {
+        nc_ble_terminate();  /* then the advertising */
     } else {
-        ble_gap_adv_stop();
-        adv_start();
+        nc_ble_adv_stop();
+        nc_ble_advertise();
     }
 }
 
 void dial_ble_drop(void)
 {
-    const uint16_t conn = (uint16_t)atomic_load(&s_conn);
     /* Not ready from here: no EVENT goes before the disconnect event. */
     atomic_store(&s_sub_event, false);
     atomic_store(&s_sub_status, false);
-    if (conn != CONN_NONE) {
-        ble_gap_terminate(conn, BLE_ERR_REM_USER_CONN_TERM);
-    }
+    nc_ble_terminate();
 }
 
 bool dial_ble_bound(void)
@@ -538,10 +448,8 @@ uint32_t dial_ble_link_count(void)
 
 int8_t dial_ble_rssi(void)
 {
-    const uint16_t conn = (uint16_t)atomic_load(&s_conn);
     int8_t rssi = DK_RSSI_NONE;
-    if (conn == CONN_NONE || ble_gap_conn_rssi(conn, &rssi) != 0
-        || rssi < DK_RSSI_MIN || rssi > DK_RSSI_MAX) {
+    if (!nc_ble_rssi(&rssi) || rssi < DK_RSSI_MIN || rssi > DK_RSSI_MAX) {
         return DK_RSSI_NONE;
     }
     return rssi;
@@ -554,8 +462,9 @@ const char *dial_ble_name(void)
 
 void dial_ble_addresses(char *own, char *panel)
 {
-    snprintf(own, 20, "%02X:%02X:%02X:%02X:%02X:%02X", s_own[5], s_own[4],
-             s_own[3], s_own[2], s_own[1], s_own[0]);
+    const uint8_t *a = nc_ble_addr();
+    snprintf(own, 20, "%02X:%02X:%02X:%02X:%02X:%02X", a[5], a[4], a[3], a[2],
+             a[1], a[0]);
     if (!atomic_load(&s_bound)) {
         panel[0] = '\0';
         return;

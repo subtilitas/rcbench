@@ -4,6 +4,11 @@
  *        node service of protocols/rcnode, the advertising, and the
  *        `ble_tx` task that notifies the STREAM packets the role queues.
  *
+ * The peripheral's skeleton (the host, the address, the advertising's
+ * start, the GAP events, the update's hooks) is the node core's
+ * (firmware/nodecore, nc_ble.h); this file holds the node service, its
+ * advertising data and its callbacks.
+ *
  * One central at a time.  Advertising runs at a 100ms interval whenever no
  * link stands and the display node's SETUP does not hold it off
  * (node_ble_hold_adv()).  The scan response and the GAP (generic access
@@ -27,11 +32,7 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 #include "host/ble_hs.h"
-#include "host/util/util.h"
-#include "nimble/nimble_port.h"
-#include "nimble/nimble_port_freertos.h"
-#include "services/gap/ble_svc_gap.h"
-#include "services/gatt/ble_svc_gatt.h"
+#include "nc_ble.h"
 
 /** @brief The image's role, which an update over Bluetooth LE checks. */
 #if CONFIG_RCNODE_ROLE_BALANCE
@@ -65,15 +66,11 @@ static uint16_t s_h_stream;   /**< STREAM's value handle */
 static uint16_t s_h_status;   /**< STATUS's value handle */
 
 static uint8_t s_role;                          /**< RCNODE_ROLE_* */
-static uint8_t s_own_type;                      /**< the address type in use */
-static uint8_t s_addr[6];                       /**< the address, LSB first */
 static char    s_name[RCNODE_NAME_MAX];         /**< the advertised name */
 
-static atomic_bool     s_linked;      /**< a central is connected */
 static atomic_bool     s_stream_sub;  /**< STREAM notifications on */
 static atomic_bool     s_stopping;    /**< node_ble_stop() ran: no new advertising */
 static atomic_bool     s_adv_held;    /**< node_ble_hold_adv(): no advertising */
-static atomic_uint     s_conn;        /**< the connection handle */
 static atomic_uint     s_dropped;     /**< STREAM packets not sent */
 static atomic_uint     s_stream_seq;  /**< the next STREAM seq */
 static uint8_t         s_info_seq;    /**< INFO reads; host task only */
@@ -82,8 +79,6 @@ static QueueHandle_t s_txq;                       /**< tx_item_t */
 static portMUX_TYPE  s_status_mux = portMUX_INITIALIZER_UNLOCKED;  /**< guards s_status */
 static uint8_t       s_status[RCNODE_STATUS_LEN]; /**< the last status, encoded */
 static uint8_t       s_status_seq;                /**< STATUS packets; node task only */
-
-static int gap_event(struct ble_gap_event *event, void *arg);
 
 /**
  * @brief The GATT (generic attribute profile) access callback of every
@@ -118,8 +113,8 @@ static int chr_access(uint16_t conn, uint16_t attr,
         info.proto      = RCNODE_PROTO;
         info.role       = s_role;
         info.board      = NODE_BOARD_ID;
-        info.addr_type  = s_own_type == BLE_OWN_ADDR_PUBLIC ? 0u : 1u;
-        memcpy(info.addr, s_addr, sizeof s_addr);
+        info.addr_type  = nc_ble_own_type() == BLE_OWN_ADDR_PUBLIC ? 0u : 1u;
+        memcpy(info.addr, nc_ble_addr(), sizeof info.addr);
         node_role.info(&info);
         uint8_t b[RCNODE_INFO_LEN];
         const size_t n = rcnode_enc_info(&info, b, sizeof b);
@@ -209,137 +204,82 @@ static void own_name(char out[RCNODE_NAME_MAX])
     if (v.name[0] != '\0') {
         memcpy(out, v.name, RCNODE_UNAME_MAX + 1u);
     } else {
-        (void)rcnode_name(s_role, s_addr, out);
+        (void)rcnode_name(s_role, nc_ble_addr(), out);
     }
 }
 
-/** @brief Start advertising, unless node_ble_stop() ran or SETUP holds
- *         it off. */
-static void advertise(void)
+/**
+ * @brief The advertising (nc_ble_proto_t's adv): rcnode's data and scan
+ *        response at 100ms, none once node_ble_stop() ran or while SETUP
+ *        holds it off.
+ * @param out the set-up
+ * @return false when the node does not advertise now
+ */
+static bool adv_fill(nc_ble_adv_t *out)
 {
     if (atomic_load(&s_stopping) || atomic_load(&s_adv_held)) {
-        return;
+        return false;
     }
     nst_vals_t v;
     node_set_vals(&v);
-    uint8_t ad[RCNODE_ADV_LEN];
-    uint8_t rsp[RCNODE_RSP_LEN];
-    const size_t n_ad = rcnode_adv_build(s_role, s_addr, ad, sizeof ad);
-    const size_t n_rsp = rcnode_rsp_build_named(s_role, s_addr, v.name, rsp,
-                                                sizeof rsp);
-    int rc = ble_gap_adv_set_data(ad, (int)n_ad);
-    if (rc == 0) {
-        rc = ble_gap_adv_rsp_set_data(rsp, (int)n_rsp);
-    }
-    struct ble_gap_adv_params p;
-    memset(&p, 0, sizeof p);
-    p.conn_mode = BLE_GAP_CONN_MODE_UND;
-    p.disc_mode = BLE_GAP_DISC_MODE_GEN;
-    p.itvl_min  = BLE_GAP_ADV_ITVL_MS(ADV_ITVL_MS);
-    p.itvl_max  = BLE_GAP_ADV_ITVL_MS(ADV_ITVL_MS);
-    if (rc == 0) {
-        rc = ble_gap_adv_start(s_own_type, NULL, BLE_HS_FOREVER, &p, gap_event,
-                               NULL);
-    }
-    if (rc != 0 && rc != BLE_HS_EALREADY) {
-        ESP_LOGE(NODE_TAG, "ble: advertising failed, rc %d", rc);
-    }
+    out->ad_len = (uint8_t)rcnode_adv_build(s_role, nc_ble_addr(), out->ad,
+                                            sizeof out->ad);
+    out->rsp_len = (uint8_t)rcnode_rsp_build_named(s_role, nc_ble_addr(),
+                                                   v.name, out->rsp,
+                                                   sizeof out->rsp);
+    out->itvl_ms = ADV_ITVL_MS;
+    return true;
 }
 
-/**
- * @brief GAP (generic access profile) events.
- *
- * @param event The event.
- * @param arg Unused.
- * @return 0.
- */
-static int gap_event(struct ble_gap_event *event, void *arg)
-{
-    (void)arg;
-    switch (event->type) {
-    case BLE_GAP_EVENT_CONNECT:
-        if (event->connect.status == 0) {
-            atomic_store(&s_conn, event->connect.conn_handle);
-            atomic_store(&s_linked, true);
-            ESP_LOGI(NODE_TAG, "ble: connected, handle %u",
-                     event->connect.conn_handle);
-            devota_connected(event->connect.conn_handle);
-        } else {
-            advertise();
-        }
-        break;
-    case BLE_GAP_EVENT_DISCONNECT:
-        atomic_store(&s_linked, false);
-        atomic_store(&s_stream_sub, false);
-        node_set_link_end();
-        devota_disconnected();
-        ESP_LOGI(NODE_TAG, "ble: disconnected, reason 0x%03X",
-                 event->disconnect.reason);
-        advertise();
-        break;
-    case BLE_GAP_EVENT_ADV_COMPLETE:
-        advertise();
-        break;
-    case BLE_GAP_EVENT_SUBSCRIBE:
-        if (event->subscribe.attr_handle == s_h_stream) {
-            atomic_store(&s_stream_sub, event->subscribe.cur_notify != 0u);
-        } else {
-            devota_subscribe(event->subscribe.attr_handle,
-                             event->subscribe.cur_notify != 0u);
-        }
-        break;
-    case BLE_GAP_EVENT_MTU:
-        ESP_LOGI(NODE_TAG, "ble: MTU %u", event->mtu.value);
-        break;
-    default:
-        break;
-    }
-    return 0;
-}
-
-/** @brief The host and the controller are in sync: the address, the name,
- *         the advertising. */
+/** @brief The address is known (nc_ble_proto_t's sync): the name. */
 static void on_sync(void)
 {
-    int rc = ble_hs_util_ensure_addr(0);
-    if (rc == 0) {
-        rc = ble_hs_id_infer_auto(0, &s_own_type);
-    }
-    if (rc == 0) {
-        rc = ble_hs_id_copy_addr(s_own_type, s_addr, NULL);
-    }
-    if (rc != 0) {
-        ESP_LOGE(NODE_TAG, "ble: no address, rc %d", rc);
-        return;
-    }
+    const uint8_t *a = nc_ble_addr();
     own_name(s_name);
-    (void)ble_svc_gap_device_name_set(s_name);
+    nc_ble_set_name(s_name);
     ESP_LOGI(NODE_TAG, "ble: %s at %02X:%02X:%02X:%02X:%02X:%02X", s_name,
-             s_addr[5], s_addr[4], s_addr[3], s_addr[2], s_addr[1], s_addr[0]);
-    advertise();
+             a[5], a[4], a[3], a[2], a[1], a[0]);
 }
 
 /**
- * @brief The host reset itself.
- *
- * @param reason NimBLE's reason.
+ * @brief The link ended (nc_ble_proto_t's disconnected): STREAM off, the
+ *        link's CONFIG requests end.
+ * @param reason unused
  */
-static void on_reset(int reason)
+static void on_disconnect(int reason)
 {
-    ESP_LOGW(NODE_TAG, "ble: host reset, reason %d", reason);
+    (void)reason;
+    atomic_store(&s_stream_sub, false);
+    node_set_link_end();
 }
 
 /**
- * @brief NimBLE's host task.
- *
- * @param arg Unused.
+ * @brief A subscription (nc_ble_proto_t's subscribe): STREAM's is the
+ *        node's, the others the update's.
+ * @param conn unused
+ * @param attr the value handle
+ * @param on   notify on
+ * @return true for STREAM
  */
-static void host_task(void *arg)
+static bool on_subscribe(uint16_t conn, uint16_t attr, bool on)
 {
-    (void)arg;
-    nimble_port_run();
-    nimble_port_freertos_deinit();
+    (void)conn;
+    if (attr != s_h_stream) {
+        return false;
+    }
+    atomic_store(&s_stream_sub, on);
+    return true;
 }
+
+/** @brief The node service on the node core's peripheral. */
+static const nc_ble_proto_t k_proto = {
+    .svcs = s_svcs,
+    .sync = on_sync,
+    .adv = adv_fill,
+    .connected = NULL,
+    .disconnected = on_disconnect,
+    .subscribe = on_subscribe,
+};
 
 /**
  * @brief `ble_tx`: notifies each queued STREAM packet.
@@ -354,19 +294,17 @@ static void tx_task(void *arg)
         if (xQueueReceive(s_txq, &it, portMAX_DELAY) != pdTRUE) {
             continue;
         }
-        if (!atomic_load(&s_linked) || !atomic_load(&s_stream_sub)) {
+        const uint16_t conn = nc_ble_conn();
+        if (conn == NC_BLE_CONN_NONE || !atomic_load(&s_stream_sub)) {
             continue;
         }
         /* A notification past the MTU is cut by the stack without an
          * error: one that does not fit is dropped and counted. */
-        const uint16_t conn = (uint16_t)atomic_load(&s_conn);
         if (!rcnode_fits_mtu(ble_att_mtu(conn), it.n)) {
             atomic_fetch_add(&s_dropped, 1u);
             continue;
         }
-        struct os_mbuf *om = ble_hs_mbuf_from_flat(it.b, (uint16_t)it.n);
-        if (om == NULL
-            || ble_gatts_notify_custom(conn, s_h_stream, om) != 0) {
+        if (!nc_ble_notify(s_h_stream, it.b, it.n)) {
             atomic_fetch_add(&s_dropped, 1u);
         }
     }
@@ -395,21 +333,8 @@ void node_ble_start(uint8_t role)
     make_uuid(&s_uuid_info, RCNODE_ID_INFO);
     s_txq = xQueueCreate(TX_QUEUE_LEN, sizeof(tx_item_t));
 
-    const esp_err_t e = nimble_port_init();
-    if (e != ESP_OK || s_txq == NULL) {
-        ESP_LOGE(NODE_TAG, "ble: start failed, %s", esp_err_to_name(e));
-        return;
-    }
-    ble_hs_cfg.sync_cb  = on_sync;
-    ble_hs_cfg.reset_cb = on_reset;
-    ble_svc_gap_init();
-    ble_svc_gatt_init();
-    int rc = ble_gatts_count_cfg(s_svcs);
-    if (rc == 0) {
-        rc = ble_gatts_add_svcs(s_svcs);
-    }
-    if (rc != 0) {
-        ESP_LOGE(NODE_TAG, "ble: service not added, rc %d", rc);
+    if (s_txq == NULL || !nc_ble_start(&k_proto)) {
+        ESP_LOGE(NODE_TAG, "ble: start failed");
         return;
     }
     const gpio_config_t key = {
@@ -424,7 +349,7 @@ void node_ble_start(uint8_t role)
                        BLEOTA_CONFIRM_HOLD, update_key);
 #endif
     xTaskCreate(tx_task, "ble_tx", 3072, NULL, 6, NULL);
-    nimble_port_freertos_init(host_task);
+    nc_ble_run();
 }
 
 void node_ble_stream(const uint8_t *b, size_t n)
@@ -455,7 +380,7 @@ void node_ble_status(rcnode_status_t *s)
     taskENTER_CRITICAL(&s_status_mux);
     memcpy(s_status, b, sizeof b);
     taskEXIT_CRITICAL(&s_status_mux);
-    if (atomic_load(&s_linked)) {
+    if (nc_ble_conn() != NC_BLE_CONN_NONE) {
         ble_gatts_chr_updated(s_h_status);
     }
     node_ble_stream(b, sizeof b);
@@ -463,7 +388,7 @@ void node_ble_status(rcnode_status_t *s)
 
 bool node_ble_linked(void)
 {
-    return atomic_load(&s_linked);
+    return nc_ble_conn() != NC_BLE_CONN_NONE;
 }
 
 bool node_ble_subscribed(void)
@@ -478,10 +403,7 @@ uint16_t node_ble_dropped(void)
 
 bool node_ble_rssi(int8_t *dbm)
 {
-    if (!atomic_load(&s_linked)) {
-        return false;
-    }
-    return ble_gap_conn_rssi((uint16_t)atomic_load(&s_conn), dbm) == 0;
+    return nc_ble_rssi(dbm);
 }
 
 const char *node_ble_name(void)
@@ -493,10 +415,10 @@ void node_ble_hold_adv(bool on)
 {
     atomic_store(&s_adv_held, on);
     if (on) {
-        (void)ble_gap_adv_stop();
+        nc_ble_adv_stop();
         ESP_LOGI(NODE_TAG, "ble: advertising held off for SETUP");
-    } else if (!atomic_load(&s_linked)) {
-        advertise();
+    } else {
+        nc_ble_advertise();
     }
 }
 
@@ -505,20 +427,17 @@ void node_ble_rename(void)
     char name[RCNODE_NAME_MAX];
     own_name(name);
     memcpy(s_name, name, sizeof s_name);
-    (void)ble_svc_gap_device_name_set(s_name);
+    nc_ble_set_name(s_name);
     ESP_LOGI(NODE_TAG, "ble: named %s", s_name);
-    if (!atomic_load(&s_linked) && !atomic_load(&s_adv_held)) {
-        (void)ble_gap_adv_stop();
-        advertise();
+    if (nc_ble_conn() == NC_BLE_CONN_NONE && !atomic_load(&s_adv_held)) {
+        nc_ble_adv_stop();
+        nc_ble_advertise();
     }
 }
 
 void node_ble_stop(void)
 {
     atomic_store(&s_stopping, true);
-    (void)ble_gap_adv_stop();
-    if (atomic_load(&s_linked)) {
-        (void)ble_gap_terminate((uint16_t)atomic_load(&s_conn),
-                                BLE_ERR_REM_USER_CONN_TERM);
-    }
+    nc_ble_adv_stop();
+    nc_ble_terminate();
 }
