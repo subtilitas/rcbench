@@ -84,8 +84,9 @@ acc_cal_err_t acc_cal_solve(const float face[ACC_CAL_FACES][3],
     }
     acc_cal_t c;
     for (int a = 0; a < 3; ++a) {
-        const float u = face[2 * a][a];
-        const float d = face[2 * a + 1][a];
+        const size_t up = 2u * (size_t)a;
+        const float u = face[up][a];
+        const float d = face[up + 1u][a];
         c.off[a] = 0.5f * (u + d);
         c.scale[a] = 0.5f * (u - d);
         if (fabsf(c.off[a]) > ACC_CAL_OFF_MAX_G ||
