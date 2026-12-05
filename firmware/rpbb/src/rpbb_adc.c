@@ -21,14 +21,18 @@ static volatile uint16_t s_ring[RPBB_ADC_RING] __attribute__((aligned(32)));
 /** @brief FIFO reader DMA channel. */
 static int s_rd;
 
-_Static_assert(RPBB_GPIO_VIN_SENSE == 40 && RPBB_GPIO_NTC2 == 46,
-               "ADC inputs on GPIO40 to GPIO46");
+_Static_assert(RPBB_GPIO_VIN_SENSE == 40 && RPBB_GPIO_NTC2 == 47 &&
+                   RPBB_GPIO_TRIP_V2 == 42,
+               "ADC inputs on GPIO40 to GPIO47, GPIO42 digital");
 
 void rpbb_adc_init(void)
 {
     adc_init();
     for (unsigned g = RPBB_GPIO_VIN_SENSE; g <= RPBB_GPIO_NTC2; ++g) {
-        adc_gpio_init(g);
+        /* GPIO42 is TRIP_V2: adc_gpio_init() would turn off its input */
+        if (g != RPBB_GPIO_TRIP_V2) {
+            adc_gpio_init(g);
+        }
     }
     /* FIFO on, DMA request at 1 entry, error flag in bit 15, 12 bits */
     adc_fifo_setup(true, true, 1, true, false);

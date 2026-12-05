@@ -4,7 +4,7 @@
 cmake_minimum_required(VERSION 3.13)
 
 # The board header boards/rpbb.h: RP2350B die, 2MB stacked flash,
-# console on UART0 GPIO32/33.
+# console on UART0 TX GPIO32, RX GPIO3 (UART aux).
 set(PICO_BOARD_HEADER_DIRS "${CMAKE_CURRENT_LIST_DIR}/boards")
 set(PICO_BOARD rpbb)
 set(PICO_PLATFORM rp2350)

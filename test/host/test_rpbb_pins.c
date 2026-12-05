@@ -7,10 +7,13 @@
  * functions F1 to F9, and ADC0 to ADC7 on GPIO40 to GPIO47 of the
  * RP2350B); the role of each entry matches its function; both legs of a
  * converter on one PWM slice, buck leg on channel A, boost leg on
- * channel B, the two converters on different slices and on the slices
- * the firmware names; the host I2C bus on I2C0 and I2C1 with each block's
- * SDA and SCL; SPI1 with all four signals for the ADS131M08; UART0 TX
- * and RX; CLKIN on CLOCK GPOUT2; the ADC channel of each analog input;
+ * channel B; converter 1 on slice 0, converter 2 on slice 1 channel A
+ * and slice 5 channel B, apart from the tick and ADC slices, and no other
+ * pin with a PWM function (GPIO10, slice 5 channel A, is the SIO input
+ * TRIP_I2); the host I2C bus on I2C0 and I2C1 with each block's SDA and
+ * SCL; SPI1 with all four signals for the ADS131M08; UART0 TX
+ * on GPIO32 and RX on GPIO3 (F11, UART aux); CLKIN on CLOCK GPOUT2; the
+ * ADC channel of each analog input, ADC2 (GPIO42) unused for TRIP_V2;
  * each PIO I2C bus with one SDA and one SCL inside one 32-pin PIO window;
  * the safe level of every output: every OE high (leg off), DCON, DISCH,
  * VBUS_EN and HB low; the three masks the safe start writes.
@@ -28,6 +31,7 @@
 
 #include "greatest.h"
 
+#include "rpbb_hwseq.h"
 #include "rpbb_pins.h"
 
 /** @brief One table entry as the test reads it. */
@@ -132,6 +136,14 @@ static bool rp2350_has(unsigned gpio, const char *fsel)
             return true;
         }
     }
+    /* F11: UART aux, TX on GPIO 4n + 2, RX on 4n + 3, same UART as F2 */
+    if ((gpio & 2u) != 0u) {
+        (void)snprintf(want, sizeof want, "UART%u_%s",
+                       ((gpio + 4u) >> 3) & 1u, (gpio & 1u) ? "RX" : "TX");
+        if (strcmp(fsel, want) == 0) {
+            return true;
+        }
+    }
     /* F9: CLOCK GPOUT0 to GPOUT3 on six GPIO */
     if (gpout(gpio) >= 0) {
         (void)snprintf(want, sizeof want, "CLOCKS_GPOUT_%d", gpout(gpio));
@@ -180,6 +192,14 @@ TEST_CASE(rules_match_known_rows_of_table_3)
     CHECK(!rp2350_has(39, "NULL"));
     CHECK(!rp2350_has(48, "SIO_48"));
     CHECK(!rp2350_has(33, "UART1_RX"));
+    /* F11, UART aux (io_bank0.h FUNCSEL value 0x0b) */
+    CHECK(rp2350_has(3, "UART0_RX"));
+    CHECK(rp2350_has(2, "UART0_TX"));
+    CHECK(rp2350_has(11, "UART1_RX"));
+    CHECK(rp2350_has(42, "UART1_TX"));
+    CHECK(rp2350_has(11, "PWM_B_5"));
+    CHECK(!rp2350_has(3, "UART1_RX"));
+    CHECK(!rp2350_has(4, "UART1_RX"));
 }
 
 TEST_CASE(every_gpio_listed_once)
@@ -250,16 +270,40 @@ TEST_CASE(pwm_legs_on_the_slices_the_modulator_expects)
         const char *boost;
         unsigned    conv;
         unsigned    slice;
+        unsigned    slice_b;
     } conv[2] = {
-        {"PWM1A", "PWM1B", 1, RPBB_PWM_SLICE_CONV1},
-        {"PWM2A", "PWM2B", 2, RPBB_PWM_SLICE_CONV2},
+        {"PWM1A", "PWM1B", 1, RPBB_PWM_SLICE_CONV1, RPBB_PWM_SLICE_CONV1},
+        {"PWM2A", "PWM2B", 2, RPBB_PWM_SLICE_CONV2, RPBB_PWM_SLICE_CONV2B},
     };
     unsigned pwm_pins = 0;
     for (size_t i = 0; i < N_PINS; ++i) {
         pwm_pins += k_pins[i].role == RPBB_PIN_PWM;
     }
     CHECK_EQ(pwm_pins, 4);
-    CHECK(RPBB_PWM_SLICE_CONV1 != RPBB_PWM_SLICE_CONV2);
+    /* converter 2 spans slice 1 (A) and slice 5 (B) */
+    CHECK_EQ(RPBB_PWM_SLICE_CONV1, 0);
+    CHECK_EQ(RPBB_PWM_SLICE_CONV2, 1);
+    CHECK_EQ(RPBB_PWM_SLICE_CONV2B, 5);
+    /* the leg slices, the tick slice and the ADC slice all differ */
+    static const unsigned slices[5] = {
+        RPBB_PWM_SLICE_CONV1, RPBB_PWM_SLICE_CONV2, RPBB_PWM_SLICE_CONV2B,
+        RPBB_PWM_SLICE_TICK, RPBB_PWM_SLICE_ADC};
+    for (unsigned i = 0; i < 5u; ++i) {
+        for (unsigned j = i + 1u; j < 5u; ++j) {
+            CHECK(slices[i] != slices[j]);
+        }
+    }
+    /* no pin outside the four legs carries a PWM function, so the
+     * unused channels (slice 1 channel B on GPIO3 and GPIO19, slice 5
+     * channel A on GPIO10 and GPIO26,
+     * the tick and ADC slices) drive nothing */
+    for (size_t i = 0; i < N_PINS; ++i) {
+        if (starts(k_pins[i].fsel, "PWM_")) {
+            CHECK_EQ(k_pins[i].role, RPBB_PIN_PWM);
+        }
+    }
+    const pin_t *g10 = pin("TRIP_I2");
+    CHECK(g10 != NULL && g10->gpio == 10u && g10->role == RPBB_PIN_IN);
     for (unsigned k = 0; k < 2u; ++k) {
         const pin_t *a = pin(conv[k].buck);
         const pin_t *b = pin(conv[k].boost);
@@ -275,11 +319,11 @@ TEST_CASE(pwm_legs_on_the_slices_the_modulator_expects)
         CHECK_EQ(a->gpio & 1u, 0);
         CHECK_EQ(b->gpio & 1u, 1);
         CHECK_EQ(pwm_slice(a->gpio), conv[k].slice);
-        CHECK_EQ(pwm_slice(b->gpio), conv[k].slice);
+        CHECK_EQ(pwm_slice(b->gpio), conv[k].slice_b);
         char want[16];
         (void)snprintf(want, sizeof want, "PWM_A_%u", conv[k].slice);
         CHECK_STR_EQ(a->fsel, want);
-        (void)snprintf(want, sizeof want, "PWM_B_%u", conv[k].slice);
+        (void)snprintf(want, sizeof want, "PWM_B_%u", conv[k].slice_b);
         CHECK_STR_EQ(b->fsel, want);
     }
 }
@@ -325,10 +369,35 @@ TEST_CASE(spi1_uart0_and_gpout2)
 
 TEST_CASE(adc_channels_of_the_analog_inputs)
 {
-    static const char *const order[] = {"VIN_SENSE", "VOUT1_SENSE",
-                                        "VOUT2_SENSE", "ISNS1", "ISNS2",
-                                        "NTC1", "NTC2"};
-    for (unsigned ch = 0; ch < 7u; ++ch) {
+    /* ADC2 (GPIO42) is the digital input TRIP_V2 */
+    static const char *const order[8] = {"VIN_SENSE", "VOUT1_SENSE", NULL,
+                                         "ISNS1", "ISNS2", "VOUT2_SENSE",
+                                         "NTC1", "NTC2"};
+    unsigned adc = 0;
+    for (size_t i = 0; i < N_PINS; ++i) {
+        adc += k_pins[i].role == RPBB_PIN_ADC;
+    }
+    CHECK_EQ(adc, 7);
+    /* the slot table's channels are these pins' ADC channels */
+    static const struct {
+        const char *name;
+        unsigned    ain;
+    } ain[] = {
+        {"VIN_SENSE", RPBB_AIN_VIN}, {"VOUT1_SENSE", RPBB_AIN_VOUT1},
+        {"VOUT2_SENSE", RPBB_AIN_VOUT2}, {"ISNS1", RPBB_AIN_ISNS1},
+        {"ISNS2", RPBB_AIN_ISNS2}, {"NTC1", RPBB_AIN_NTC1},
+        {"NTC2", RPBB_AIN_NTC2},
+    };
+    for (size_t i = 0; i < sizeof ain / sizeof ain[0]; ++i) {
+        const pin_t *p = pin(ain[i].name);
+        CHECK(p != NULL && p->arg == ain[i].ain);
+    }
+    const pin_t *tv2 = pin("TRIP_V2");
+    CHECK(tv2 != NULL && tv2->gpio == 42u && tv2->role == RPBB_PIN_IN);
+    for (unsigned ch = 0; ch < 8u; ++ch) {
+        if (order[ch] == NULL) {
+            continue;
+        }
         const pin_t *p = pin(order[ch]);
         CHECK(p != NULL);
         if (p != NULL) {
@@ -428,10 +497,16 @@ TEST_CASE(enum_matches_the_board_nets)
     CHECK_EQ(RPBB_GPIO_OE1A, 4);
     CHECK_EQ(RPBB_GPIO_HB, 27);
     CHECK_EQ(RPBB_GPIO_DCON1, 28);
-    CHECK_EQ(RPBB_GPIO_DCON2, 47);
+    CHECK_EQ(RPBB_GPIO_DCON2, 33);
     CHECK_EQ(RPBB_GPIO_VBUS_EN, 31);
     CHECK_EQ(RPBB_GPIO_UART_TX, 32);
-    CHECK_EQ(RPBB_GPIO_UART_RX, 33);
+    CHECK_EQ(RPBB_GPIO_UART_RX, 3);
+    CHECK_EQ(RPBB_GPIO_PWM2A, 2);
+    CHECK_EQ(RPBB_GPIO_PWM2B, 11);
+    CHECK_EQ(RPBB_GPIO_TRIP_V2, 42);
+    CHECK_EQ(RPBB_GPIO_VOUT2_SENSE, 45);
+    CHECK_EQ(RPBB_GPIO_NTC1, 46);
+    CHECK_EQ(RPBB_GPIO_NTC2, 47);
     CHECK_EQ(RPBB_GPIO_SDA0, 16);
     CHECK_EQ(RPBB_GPIO_SDA1, 18);
 }

@@ -30,7 +30,8 @@
  * - NINT1, NINT2: open drain by firmware (driven low or released), 100kΩ
  *   pull-up on the host connector.
  * - EN1, EN2: inputs from the host connector, 100kΩ pull-down.
- * - UART0 on GPIO32 and GPIO33 is the console on J6 pins 4 and 5.
+ * - UART0 is the console on J6: TX on GPIO32 (F2) pin 4, RX on GPIO3
+ *   (F11, the UART aux function) pin 5.
  * - The host I2C (Inter-Integrated Circuit) bus: I2C0 on GPIO16/17 and
  *   I2C1 on GPIO18/19, tied pin to pin, targets 75h and 74h.
  * - The MCP4728 DAC (digital-to-analog converter, 60h) and the HUSB238
@@ -39,7 +40,12 @@
  * - The ADS131M08 precision ADC (analog-to-digital converter) is on SPI1
  *   (serial peripheral interface), CLKIN 8.000MHz from CLOCK GPOUT2 on
  *   GPIO24, DRDY on GPIO25.
- * - ADC0 to ADC6 on GPIO40 to GPIO46, ADC_AVDD = 3.000V (REF5030).
+ * - ADC0 VIN, ADC1 VOUT1, ADC3 ISNS1, ADC4 ISNS2, ADC5 VOUT2, ADC6 NTC1,
+ *   ADC7 NTC2 on GPIO40 to GPIO47, ADC_AVDD = 3.000V (REF5030).  GPIO42
+ *   (ADC2) is the digital input TRIP_V2.
+ * - Layout pin swap: PWM2B is on GPIO11 (slice 5 channel B) while PWM2A
+ *   stays on GPIO2 (slice 1 channel A), so converter 2's legs span two
+ *   slices.
  *
  * The header is plain C11 with no SDK (software development kit) include,
  * so the host suite builds it.
@@ -81,14 +87,15 @@ typedef enum {
  *   IO_BANK0_GPIOn_CTRL_FUNCSEL_VALUE_ (NULL for an ADC input);
  * - role, arg: rpbb_pin_role_t and its argument.
  *
- * Buck leg = PWM channel A, boost leg = PWM channel B, both legs of one
- * converter on one slice (rpbb_mod.h).
+ * Buck leg = PWM channel A, boost leg = PWM channel B (rpbb_mod.h);
+ * converter 1 on slice 0, converter 2 on slice 1 channel A and slice 5
+ * channel B.
  */
 #define RPBB_PIN_TABLE(X)                                                  \
     X(PWM1A,       0,  PWM_A_0,        RPBB_PIN_PWM,    1)                 \
     X(PWM1B,       1,  PWM_B_0,        RPBB_PIN_PWM,    1)                 \
     X(PWM2A,       2,  PWM_A_1,        RPBB_PIN_PWM,    2)                 \
-    X(PWM2B,       3,  PWM_B_1,        RPBB_PIN_PWM,    2)                 \
+    X(UART_RX,     3,  UART0_RX,       RPBB_PIN_PERIPH, 0)                 \
     X(OE1A,        4,  SIO_4,          RPBB_PIN_OUT,    1)                 \
     X(OE1B,        5,  SIO_5,          RPBB_PIN_OUT,    1)                 \
     X(OE2A,        6,  SIO_6,          RPBB_PIN_OUT,    1)                 \
@@ -96,7 +103,7 @@ typedef enum {
     X(TRIP_I1,     8,  SIO_8,          RPBB_PIN_IN,     0)                 \
     X(TRIP_V1,     9,  SIO_9,          RPBB_PIN_IN,     0)                 \
     X(TRIP_I2,     10, SIO_10,         RPBB_PIN_IN,     0)                 \
-    X(TRIP_V2,     11, SIO_11,         RPBB_PIN_IN,     0)                 \
+    X(PWM2B,       11, PWM_B_5,        RPBB_PIN_PWM,    2)                 \
     X(ADC_DOUT,    12, SPI1_RX,        RPBB_PIN_PERIPH, 0)                 \
     X(ADC_CS_N,    13, SPI1_SS_N,      RPBB_PIN_PERIPH, 0)                 \
     X(ADC_SCLK,    14, SPI1_SCLK,      RPBB_PIN_PERIPH, 0)                 \
@@ -118,7 +125,7 @@ typedef enum {
     X(DISCH2,      30, SIO_30,         RPBB_PIN_OUT,    0)                 \
     X(VBUS_EN,     31, SIO_31,         RPBB_PIN_OUT,    0)                 \
     X(UART_TX,     32, UART0_TX,       RPBB_PIN_PERIPH, 0)                 \
-    X(UART_RX,     33, UART0_RX,       RPBB_PIN_PERIPH, 0)                 \
+    X(DCON2,       33, SIO_33,         RPBB_PIN_OUT,    0)                 \
     X(DSDA,        34, PIO0_34,        RPBB_PIN_PIO,    RPBB_PIO_BUS_DAC)  \
     X(DSCL,        35, PIO0_35,        RPBB_PIN_PIO,    RPBB_PIO_BUS_DAC)  \
     X(PD_SDA,      36, PIO0_36,        RPBB_PIN_PIO,    RPBB_PIO_BUS_PD)   \
@@ -127,12 +134,12 @@ typedef enum {
     X(CLAMP2,      39, SIO_39,         RPBB_PIN_IN,     0)                 \
     X(VIN_SENSE,   40, NULL,           RPBB_PIN_ADC,    0)                 \
     X(VOUT1_SENSE, 41, NULL,           RPBB_PIN_ADC,    1)                 \
-    X(VOUT2_SENSE, 42, NULL,           RPBB_PIN_ADC,    2)                 \
+    X(TRIP_V2,     42, SIO_42,         RPBB_PIN_IN,     0)                 \
     X(ISNS1,       43, NULL,           RPBB_PIN_ADC,    3)                 \
     X(ISNS2,       44, NULL,           RPBB_PIN_ADC,    4)                 \
-    X(NTC1,        45, NULL,           RPBB_PIN_ADC,    5)                 \
-    X(NTC2,        46, NULL,           RPBB_PIN_ADC,    6)                 \
-    X(DCON2,       47, SIO_47,         RPBB_PIN_OUT,    0)
+    X(VOUT2_SENSE, 45, NULL,           RPBB_PIN_ADC,    5)                 \
+    X(NTC1,        46, NULL,           RPBB_PIN_ADC,    6)                 \
+    X(NTC2,        47, NULL,           RPBB_PIN_ADC,    7)
 
 /// @cond RPBB_INTERNAL
 #define RPBB_PIN_ENUM_(name, gpio, fsel, role, arg) RPBB_GPIO_##name = (gpio),
@@ -176,8 +183,14 @@ enum rpbb_gpio { RPBB_PIN_TABLE(RPBB_PIN_ENUM_) };
 
 /** @brief PWM slice of converter 1 (buck leg A, boost leg B). */
 #define RPBB_PWM_SLICE_CONV1 0
-/** @brief PWM slice of converter 2. */
+/** @brief PWM slice of converter 2's buck leg (channel A, GPIO2). */
 #define RPBB_PWM_SLICE_CONV2 1
+/** @brief PWM slice of converter 2's boost leg (channel B, GPIO11). */
+#define RPBB_PWM_SLICE_CONV2B 5
+/** @brief PWM slice of the control tick (no pin: GPIO4/5 are SIO). */
+#define RPBB_PWM_SLICE_TICK 2u
+/** @brief PWM slice that paces the ADC (no pin: GPIO6/7 are SIO). */
+#define RPBB_PWM_SLICE_ADC 3u
 
 /** @brief Host bus target address of converter 1, on I2C0. */
 #define RPBB_ADDR_CONV1 0x75
