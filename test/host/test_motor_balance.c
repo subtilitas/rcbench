@@ -17,6 +17,9 @@
  * - each_solver_status_draws_its_own_hint
  * - each_run_state_draws_its_own_word
  * - the_live_line_shows_a_word_without_a_figure
+ * - three_runs_take_bare_and_strip_on_each_blade
+ * - each_three_run_status_draws_its_own_hint
+ * - a_blade_count_other_than_2_leaves_three_runs
  *
  * SPDX-License-Identifier: MIT
  */
@@ -576,6 +579,107 @@ TEST_CASE(the_live_line_shows_a_word_without_a_figure)
     node_balance_reset();
 }
 
+TEST_CASE(three_runs_take_bare_and_strip_on_each_blade)
+{
+    fresh_tab();
+    const float mag4[4] = { 0.30f, 0.49f, 0.15f, 0.2f };
+    const float deg4[4] = { 0 };
+    set_runs(NB_FOUR_RUNS, mag4, deg4, false);
+    scr->render(&cv, 0);
+    gfx_color_t *four = snap();
+    tap_key(MBAL_KEY_THREE);
+    nb_session_t *s = node_balance_session();
+    CHECK_EQ(s->method, NB_THREE_RUNS);
+    CHECK(mbal_key_rect(MBAL_KEY_TAKE2, k_area).w > 0);
+    CHECK_EQ(mbal_key_rect(MBAL_KEY_TAKE3, k_area).w, 0);
+    /* The lower keys: four in a row, apart, the result right of them. */
+    for (int a = MBAL_KEY_TWO; a <= MBAL_KEY_CLEAR; ++a) {
+        const gfx_rect_t ra = mbal_key_rect(a, k_area);
+        CHECK(ra.w >= UI_TAP_MIN);
+        if (a > MBAL_KEY_TWO) {
+            const gfx_rect_t rp = mbal_key_rect(a - 1, k_area);
+            CHECK(rp.x + rp.w < ra.x);
+        }
+    }
+    CHECK(mbal_key_rect(MBAL_KEY_CLEAR, k_area).x + mbal_key_rect(MBAL_KEY_CLEAR, k_area).w
+          <= k_area.x + 266);
+    const float mag[3] = { 0.30f, 0.489f, 0.146f };
+    const float deg[3] = { 0 };
+    set_runs(NB_THREE_RUNS, mag, deg, false);
+    vibe_three_t t;
+    float strip = 0.0f;
+    CHECK(node_balance_result3(&t, &strip));
+    CHECK_EQ(t.status, VIBE_THREE_OK);
+    CHECK_EQ(t.blade, VIBE_THREE_BLADE_B);
+    CHECK_NEAR(strip, settings_get(SET_BAL_TRIAL), 1e-6);
+    CHECK(!node_balance_result(NULL, NULL));
+    scr->render(&cv, 0);
+    if (pane_diff(four, fb) < 500) {
+        T_FAIL("three runs draw as four runs");
+    }
+    free(four);
+    /* The row goes out in the three-run form. */
+    char row[NB_CSV_MAX];
+    CHECK(node_balance_take_csv(2, row, sizeof row) > 0u);
+    CHECK(strncmp(row, "three,", 6) == 0);
+    tap_key(MBAL_KEY_FOUR);
+    CHECK_EQ(s->method, NB_FOUR_RUNS);
+    CHECK(!node_balance_result3(NULL, NULL));
+    node_balance_reset();
+}
+
+TEST_CASE(each_three_run_status_draws_its_own_hint)
+{
+    static const struct {
+        float mag[3];
+        int   want;
+    } k_case[] = {
+        { { 0.30f, 0.489f, 0.146f }, VIBE_THREE_OK },
+        { { 0.02f, 0.05f, 0.03f }, VIBE_THREE_BELOW_TARGET },
+        { { 0.30f, 0.30f, 0.30f }, VIBE_THREE_WEAK },
+        { { 0.30f, 0.10f, 0.10f }, VIBE_THREE_INCONSISTENT },
+        { { NAN, 0.30f, 0.20f }, VIBE_THREE_BAD_INPUT },
+    };
+    enum { N = (int)(sizeof k_case / sizeof k_case[0]) };
+    const float deg[3] = { 0 };
+    gfx_color_t *shot[N];
+    for (int k = 0; k < N; ++k) {
+        fresh_tab();
+        set_runs(NB_THREE_RUNS, k_case[k].mag, deg, false);
+        vibe_three_t t;
+        CHECK(node_balance_result3(&t, NULL));
+        CHECK_EQ((int)t.status, k_case[k].want);
+        scr->render(&cv, 0);
+        shot[k] = snap();
+    }
+    for (int a = 0; a < N; ++a) {
+        for (int b = a + 1; b < N; ++b) {
+            if (pane_diff(shot[a], shot[b]) <= 50) {
+                T_FAIL("three-run statuses %d and %d draw alike", a, b);
+            }
+        }
+    }
+    for (int k = 0; k < N; ++k) {
+        free(shot[k]);
+    }
+    node_balance_reset();
+}
+
+TEST_CASE(a_blade_count_other_than_2_leaves_three_runs)
+{
+    node_balance_reset();
+    nb_context_t c = { .on = true, .addr = "aa:bb", .boots = 0u, .blades = 2,
+                       .rotor = 0 };
+    node_balance_context(&c);
+    nb_set_method(node_balance_session(), NB_THREE_RUNS);
+    node_balance_context(&c);
+    CHECK_EQ(node_balance_session()->method, NB_THREE_RUNS);
+    c.blades = 3;
+    node_balance_context(&c);
+    CHECK_EQ(node_balance_session()->method, NB_FOUR_RUNS);
+    node_balance_reset();
+}
+
 int main(void)
 {
     RUN(the_balance_tab_draws_its_pane_without_a_node);
@@ -591,5 +695,8 @@ int main(void)
     RUN(each_solver_status_draws_its_own_hint);
     RUN(each_run_state_draws_its_own_word);
     RUN(the_live_line_shows_a_word_without_a_figure);
+    RUN(three_runs_take_bare_and_strip_on_each_blade);
+    RUN(each_three_run_status_draws_its_own_hint);
+    RUN(a_blade_count_other_than_2_leaves_three_runs);
     return test_summary("motor_balance");
 }
