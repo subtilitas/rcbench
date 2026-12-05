@@ -6,7 +6,8 @@
  * Under test: the reset image (5.002V, 2.5mV/us, 5.0A limit on, 128us,
  * OE 0); VOUT at 780h for the four INTFB codes with the 15.0V cap; the
  * external feedback ratio of decision D5; CDC only with CDC_OPTION 1;
- * the current limit, OCP delay and slew codes; the MODE bits.
+ * the current limit, OCP delay and slew codes; the MODE bits; the highest
+ * target with CDC at 6.35A.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -103,11 +104,20 @@ TEST_CASE(cdc_slew_limit_delay_and_mode_bits)
     CHECK_NEAR(m.sp.ilim_a, 0.5f, 1e-6f);
 }
 
+TEST_CASE(cover_adds_cdc_at_6_35a_capped_at_15v)
+{
+    CHECK_EQ(rpbb_map_cover_mv(5000, 0.0f), 5000);
+    /* CDC 111b: 0.14V/A x 6.35A = 889mV */
+    CHECK_EQ(rpbb_map_cover_mv(1000, 0.140f), 1889);
+    CHECK_EQ(rpbb_map_cover_mv(14500, 0.140f), 15000);
+}
+
 int main(void)
 {
     RUN(reset_image_is_5v_at_2_5mv_per_us_and_off);
     RUN(vout_at_780h_for_every_intfb_capped_at_15v);
     RUN(external_feedback_uses_the_evm_divider);
     RUN(cdc_slew_limit_delay_and_mode_bits);
+    RUN(cover_adds_cdc_at_6_35a_capped_at_15v);
     return test_summary("rpbb_map");
 }

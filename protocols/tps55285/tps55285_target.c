@@ -68,6 +68,9 @@ static bool write_data(tps55285_target_t *t, uint8_t byte)
     const uint8_t v = (uint8_t)(byte & tps55285_write_mask(a));
     const uint8_t old = t->reg[a];
     t->reg[a] = v;
+    if (a == TPS55285_REG_MODE && (old & TPS55285_MODE_OE) != 0u &&
+        (v & TPS55285_MODE_OE) == 0u)
+        ++t->oe_offs;
     if (a == TPS55285_REG_REF_LSB)
         t->lsb_open = true;
     else if (a == TPS55285_REG_REF_MSB)

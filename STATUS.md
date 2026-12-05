@@ -1890,7 +1890,7 @@ is measured on a board yet.
 | --- | --- | --- |
 | Register model | `protocols/tps55285` | registers 00h to 07h, multi-byte access, STATUS clear on read, EN reset |
 | Register map | `core/rpbb_map.c` | VREF, INTFB, FB to the output voltage (capped at 15.0V), SR, CDC, IOUT_LIMIT, OCP_DELAY, OE, FPWM, DISCHG |
-| Supervision, core 0 | `core/rpbb_sup.c`, `src/rpbb_app.c` | EN low: block off the bus, registers reset; OE 0 to 1: start request; refused start or latch: OE cleared; STATUS flags and NINTk; target held back until the VLIM level read back covers it; 3 failed DAC read-backs in a row while running latch that converter |
+| Supervision, core 0 | `core/rpbb_sup.c`, `src/rpbb_app.c` | EN low: block off the bus, registers reset; OE 0 to 1: start request, sent once the target is gated; each host OE 0 write: stop request, also when a later OE 1 hides it; refused start or latch: OE cleared; STATUS flags and NINTk; output voltage and CDC held back until the VLIM level read back covers the set value plus CDC at 6.35A; 3 failed DAC read-backs in a row while running latch that converter |
 | Control tick, core 1 | `core/rpbb_ctl.c`, `src/rpbb_core1.c` | every 9.973us: requests, fault policy, output disconnect sequence, both converters' control steps, discharge line |
 | Control step | `core/rpbb_conv.c` | setpoint generator, mode selection, current and voltage loops, modulator (the plant simulator's rig runs the same step) |
 | Limit DAC | `src/rpbb_dac.c` | MCP4728 trip levels, per-converter arming from the read-back; each PIO bus wait at most 300us |
@@ -1932,6 +1932,9 @@ Current limitations:
   row take about 11ms, not 3ms. They block the core 0 main loop for that long; the
   I2C interrupts and the 1ms heartbeat watch run on.
 - No calibration storage: the CC6905 zero is the 1.650V default.
+- The console runs at most one command per main loop pass, between two supervision
+  steps; the longest output (`help`, about 65ms at 115200 baud) delays a host's OE
+  write by that long.
 
 ### Servo programmer
 

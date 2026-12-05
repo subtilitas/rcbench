@@ -22,6 +22,9 @@
  *   still present is set again at once (Table 7-9);
  * - EN low resets every register (section 6.3.6) and takes the target
  *   off the bus until EN is high again.
+ * - Each host write that turns MODE.OE from 1 to 0 counts in @c oe_offs,
+ *   so a firmware that reads the image later still sees an OE 1, 0, 1
+ *   sequence as a stop and a new start.
  *
  * Points SLVSI72A leaves open, and the reading taken here:
  * - VREF takes effect on the write of 01h, or at STOP after a write of
@@ -86,6 +89,7 @@ typedef struct {
     bool           en;        /**< EN input high */
     bool           strap_oe;  /**< default OE of the MODE pin strap */
     uint16_t       changed;   /**< TPS55285_CHG_* since the last take */
+    uint32_t       oe_offs;   /**< host writes that cleared MODE.OE, since init; wraps */
 } tps55285_target_t;
 
 /**

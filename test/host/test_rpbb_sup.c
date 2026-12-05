@@ -10,7 +10,9 @@
  * present bits always, INT follows the CDC mask; the target waits for a
  * VLIM level that covers it and a lower target goes at once; the DAC
  * read-back count latches on the third failure in a row of a running
- * converter and forgets a glitch.
+ * converter and forgets a glitch; cable compensation waits for a VLIM
+ * that covers its rise at 6.35A; a start waits for the target written
+ * with it; OE 0 and 1 between two steps is a stop and a start.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -242,6 +244,83 @@ TEST_CASE(dac_count_latches_on_the_third_failure_in_a_row)
     CHECK_EQ(g.cmd.c[1].dac_fault_seq, 1u);
 }
 
+TEST_CASE(cdc_waits_for_a_vlim_covering_its_rise)
+{
+    rig_t g;
+    rig_init(&g);
+    g.dac.vlim_mv[0] = rpbb_vlim_mv(5002);
+    step(&g);
+    CHECK_FEQ(g.cmd.c[0].sp.cdc_v_per_a, 0.0f);
+    /* CDC 111b on: 5.002V + 0.14V/A x 6.35A = 5.891V needs its VLIM */
+    wr(&g.m[0], TPS55285_REG_CDC, 0xF0 | TPS55285_CDC_OPTION | 7u);
+    step(&g);
+    CHECK_FEQ(g.cmd.c[0].sp.cdc_v_per_a, 0.0f);
+    CHECK_EQ(g.out.final_mv[0], 5891);
+    g.dac.vlim_mv[0] = rpbb_vlim_mv(5891);
+    step(&g);
+    CHECK_NEAR(g.cmd.c[0].sp.cdc_v_per_a, 0.14f, 1e-6f);
+    CHECK_EQ(g.out.now_mv[0], 5891);
+    /* off again: at once */
+    wr(&g.m[0], TPS55285_REG_CDC, 0xF0);
+    step(&g);
+    CHECK_FEQ(g.cmd.c[0].sp.cdc_v_per_a, 0.0f);
+}
+
+TEST_CASE(start_waits_for_the_target_written_with_it)
+{
+    rig_t g;
+    rig_init(&g);
+    g.dac.vlim_mv[0] = rpbb_vlim_mv(5002);
+    step(&g);
+    /* 15V and OE in one go: no start request until the target is gated */
+    wr(&g.m[0], TPS55285_REG_REF_LSB, 0x80);
+    wr(&g.m[0], TPS55285_REG_REF_MSB, 0x07);
+    wr(&g.m[0], TPS55285_REG_MODE, TPS55285_RESET_MODE | TPS55285_MODE_OE);
+    step(&g);
+    step(&g);
+    CHECK(g.cmd.c[0].run);
+    CHECK_EQ(g.cmd.c[0].start_seq, 0u);
+    g.dac.vlim_mv[0] = rpbb_vlim_mv(15000);
+    step(&g);
+    CHECK_EQ(g.cmd.c[0].vset_mv, 15000);
+    CHECK_EQ(g.cmd.c[0].start_seq, 1u);
+    step(&g);
+    CHECK_EQ(g.cmd.c[0].start_seq, 1u);
+    /* OE 0 before the target was gated: the pending start is dropped */
+    wr(&g.m[1], TPS55285_REG_REF_LSB, 0x80);
+    wr(&g.m[1], TPS55285_REG_REF_MSB, 0x07);
+    g.dac.vlim_mv[1] = rpbb_vlim_mv(5002);
+    wr(&g.m[1], TPS55285_REG_MODE, TPS55285_RESET_MODE | TPS55285_MODE_OE);
+    step(&g);
+    wr(&g.m[1], TPS55285_REG_MODE, TPS55285_RESET_MODE);
+    step(&g);
+    g.dac.vlim_mv[1] = rpbb_vlim_mv(15000);
+    step(&g);
+    CHECK_EQ(g.cmd.c[1].start_seq, 0u);
+}
+
+TEST_CASE(oe_off_and_on_between_steps_is_a_stop_and_a_start)
+{
+    rig_t g;
+    rig_init(&g);
+    wr(&g.m[0], TPS55285_REG_MODE, TPS55285_RESET_MODE | TPS55285_MODE_OE);
+    step(&g);
+    CHECK_EQ(g.cmd.c[0].start_seq, 1u);
+    CHECK_EQ(g.cmd.c[0].stop_seq, 0u);
+    wr(&g.m[0], TPS55285_REG_MODE, TPS55285_RESET_MODE);
+    wr(&g.m[0], TPS55285_REG_MODE, TPS55285_RESET_MODE | TPS55285_MODE_OE);
+    step(&g);
+    CHECK(g.cmd.c[0].run);
+    CHECK_EQ(g.cmd.c[0].stop_seq, 1u);
+    CHECK_EQ(g.cmd.c[0].start_seq, 2u);
+    /* a FPWM change with OE kept is neither */
+    wr(&g.m[0], TPS55285_REG_MODE,
+       TPS55285_RESET_MODE | TPS55285_MODE_OE | TPS55285_MODE_FPWM);
+    step(&g);
+    CHECK_EQ(g.cmd.c[0].stop_seq, 1u);
+    CHECK_EQ(g.cmd.c[0].start_seq, 2u);
+}
+
 int main(void)
 {
     RUN(en_low_resets_registers_and_leaves_the_bus);
@@ -249,5 +328,8 @@ int main(void)
     RUN(status_bits_once_present_bits_always_and_int);
     RUN(target_waits_for_a_covering_vlim_and_falls_at_once);
     RUN(dac_count_latches_on_the_third_failure_in_a_row);
+    RUN(cdc_waits_for_a_vlim_covering_its_rise);
+    RUN(start_waits_for_the_target_written_with_it);
+    RUN(oe_off_and_on_between_steps_is_a_stop_and_a_start);
     return test_summary("rpbb_sup");
 }

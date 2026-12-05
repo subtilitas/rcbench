@@ -15,20 +15,28 @@
  *   (@c listen false); with ENk high again the model takes EN high and
  *   the block answers again.
  * - Latch: a new core 1 latch clears MODE.OE of both models (D4).
- * - Start: each MODE.OE change from 0 to 1 is a start request
- *   (@c start_seq).  A refused start clears MODE.OE again, so the host
- *   reads OE 0.
+ * - Start: each MODE.OE change from 0 to 1 is a start request.  It goes
+ *   to core 1 (@c start_seq) once the gated target equals the register
+ *   target, so a target and OE written together are checked against the
+ *   new target.  A refused start clears MODE.OE again, so the host reads
+ *   OE 0.
+ * - Stop: each host write of OE 0 counts in the model (@c oe_offs).  A
+ *   count core 0 had not seen is a stop request (@c stop_seq), and an OE
+ *   of 1 after it a new start request, also when both writes came
+ *   between two steps.
  * - STATUS: the fault bits core 1 collected since the last report set
  *   their flags; the bits present in the last tick stay set (a STATUS read
  *   sets them again at once).  STATUS[1:0] follow the mode.
  * - INT: NINTk is low while a STATUS flag is set whose CDC mask bit is 1
  *   (tps55285_target_int()).
- * - Target: the register target goes to core 1 only once the VLIM level
- *   that was read back covers it (rpbb_vlim_mv() at or below it), so on a
- *   rising target VLIM is up before the ramp starts; a lower target goes
- *   at once.  The DAC follows the register target as its final target,
- *   and core 1's present target (or, while off, the gated target) as its
- *   present target.
+ * - Target: the register's output voltage and cable compensation go to
+ *   core 1 only once the VLIM level that was read back covers the highest
+ *   target they reach, the set value plus the compensation at 6.35A
+ *   (rpbb_map_cover_mv(), rpbb_vlim_mv() at or below the level), so on a
+ *   rising target VLIM is up before the ramp starts; lower values go at
+ *   once.  The DAC takes the register's highest target as its final
+ *   target, and core 1's present target (or, while off, the gated highest
+ *   target) as its present target.
  *
  * DAC read-back (rpbb_sup_dac_result()): a failed read-back of a
  * converter's two channels (a NAK, a bus timeout or a code that differs)
@@ -71,6 +79,10 @@ typedef struct {
     uint32_t start_seq;    /**< start requests sent */
     uint32_t start_done;   /**< last start answer taken */
     int32_t vset_mv;       /**< gated output voltage target, mV */
+    float cdc_v_per_a;     /**< gated cable compensation, V/A */
+    bool start_pending;    /**< a start waits for the gated target */
+    uint32_t oe_offs;      /**< model OE 1 to 0 writes taken */
+    uint32_t stop_seq;     /**< stop requests sent */
     uint8_t dac_fails;     /**< failed read-backs in a row while running */
     uint32_t dac_fault_seq; /**< DAC fault requests sent */
     rpbb_map_t map;        /**< the register image as targets */

@@ -11,7 +11,8 @@
  * both converters and counts; a DAC fault request latches only while the
  * converter runs; a clamp event stops only its own output; the discharge
  * line follows MODE.DISCHG only while stopped and holds the legs off for
- * a tick; the STATUS hand-over to core 0 loses no bit.
+ * a tick; the STATUS hand-over to core 0 loses no bit; a stop request
+ * followed by a start runs a new soft start.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -376,6 +377,25 @@ TEST_CASE(latch_stops_both_and_console_connect_only_when_stopped)
     CHECK(!g.r.latched);
 }
 
+TEST_CASE(stop_request_restarts_the_soft_start)
+{
+    rig_t g;
+    rig_init(&g);
+    g.s.fast.vpre_mv[0] = 5000; /* at its target: no short circuit */
+    start(&g, 0);
+    ticks(&g, dcon_ticks() + 500u);
+    CHECK(g.r.c[0].running);
+    CHECK(!g.c.conv[0].spo.soft_start);
+    /* OE 0 and 1 hidden from core 0: one stop and one start request */
+    ++g.cmd.c[0].stop_seq;
+    ++g.cmd.c[0].start_seq;
+    ticks(&g, 1);
+    CHECK(g.r.c[0].start_ok);
+    CHECK(g.r.c[0].running);
+    CHECK(g.c.conv[0].spo.soft_start);
+    CHECK(g.out.dcon[0]);
+}
+
 int main(void)
 {
     RUN(start_waits_for_request_levels_and_the_disconnect);
@@ -389,5 +409,6 @@ int main(void)
     RUN(discharge_only_while_stopped_and_one_tick_before_legs);
     RUN(status_hand_over_loses_no_bit);
     RUN(latch_stops_both_and_console_connect_only_when_stopped);
+    RUN(stop_request_restarts_the_soft_start);
     return test_summary("rpbb_ctl");
 }

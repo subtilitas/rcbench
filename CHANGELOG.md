@@ -108,7 +108,10 @@ history is in git.
   limit, OCP delay, FPWM, DISCHG), takes an I2C block off the bus and
   resets its registers while its EN input is low, turns each MODE.OE 0
   to 1 into a start request, sets the STATUS flags and NINT1 / NINT2, and
-  holds a rising target back until the VLIM level read back covers it.
+  holds a rising target and cable compensation back until the VLIM level
+  read back covers the set value plus CDC at 6.35A; a start written with
+  a new target waits for it, and each host OE 0 write is a stop even when
+  a later OE 1 hides it.
   Core 1 runs every 9.973us: requests, fault policy, the output
   disconnect sequence, both converters' control steps (setpoint
   generator, loops, modulator) and the discharge lines. Host OE = 0 stops
@@ -117,7 +120,8 @@ history is in git.
   stops only its own output; an NTC below -30.0C counts as open and
   refuses the start or latches a running converter; three failed DAC
   read-backs in a row while running latch, one is retried. Each PIO bus
-  wait of the MCP4728 driver ends after 300us. Console commands `status`,
+  wait of the MCP4728 driver ends after 300us. The console runs at most
+  one command per main loop pass. Console commands `status`,
   and `regs`, `meas`, `fault`, `dac` per converter. Host suites
   `test_rpbb_map`, `test_rpbb_ctl`, `test_rpbb_sup` and `test_rpbb_e2e`
   (both register models over I2C into two plant simulators).

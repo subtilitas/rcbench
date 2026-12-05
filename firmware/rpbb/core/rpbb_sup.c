@@ -36,18 +36,23 @@ static bool take_en(rpbb_sup_conv_t *c, tps55285_target_t *t,
 }
 
 /**
- * @brief The gated output voltage target.
+ * @brief The gated output voltage and cable compensation.
  * @param c   supervision of the converter
  * @param dac DAC state
  * @param k   0 or 1
+ * @return true when the gated values equal the register's
  */
-static void gate(rpbb_sup_conv_t *c, const rpbb_sup_dac_t *dac, unsigned k)
+static bool gate(rpbb_sup_conv_t *c, const rpbb_sup_dac_t *dac, unsigned k)
 {
     const int32_t req = c->map.vset_mv;
-    if (req <= c->vset_mv ||
-        (dac->armed[k] && rpbb_vlim_mv(req) <= dac->vlim_mv[k])) {
+    const float cdc = c->map.sp.cdc_v_per_a;
+    const bool lower = req <= c->vset_mv && cdc <= c->cdc_v_per_a;
+    if (lower || (dac->armed[k] &&
+                  rpbb_vlim_mv(rpbb_map_cover_mv(req, cdc)) <= dac->vlim_mv[k])) {
         c->vset_mv = req;
+        c->cdc_v_per_a = cdc;
     }
+    return c->vset_mv == req && c->cdc_v_per_a == cdc;
 }
 
 void rpbb_sup_step(rpbb_sup_t *s, tps55285_target_t *const models[2],
@@ -87,18 +92,32 @@ void rpbb_sup_step(rpbb_sup_t *s, tps55285_target_t *const models[2],
         tps55285_cfg_t cfg;
         tps55285_target_cfg(t, &cfg);
         rpbb_map_cfg(&cfg, &c->map);
+        if (t->oe_offs != c->oe_offs) {
+            /* an OE 0 write, maybe hidden by a later OE 1 */
+            c->oe_offs = t->oe_offs;
+            ++c->stop_seq;
+            c->oe_prev = false;
+        }
         if (c->map.oe && !c->oe_prev) {
-            ++c->start_seq;
+            c->start_pending = true;
         }
         c->oe_prev = c->map.oe;
-        gate(c, dac, k);
+        if (!c->map.oe) {
+            c->start_pending = false;
+        }
+        if (gate(c, dac, k) && c->start_pending) {
+            c->start_pending = false;
+            ++c->start_seq;
+        }
 
         rpbb_cmd_t *o = &cmd->c[k];
         o->run = c->map.oe;
         o->start_seq = c->start_seq;
+        o->stop_seq = c->stop_seq;
         o->vset_mv = c->vset_mv;
         o->sp = c->map.sp;
         o->sp.vset = (float)c->vset_mv / 1000.0f;
+        o->sp.cdc_v_per_a = c->cdc_v_per_a;
         o->fpwm = c->map.fpwm;
         o->dischg = c->map.dischg;
         o->dac_fault_seq = c->dac_fault_seq;
@@ -106,8 +125,11 @@ void rpbb_sup_step(rpbb_sup_t *s, tps55285_target_t *const models[2],
         o->vtrip_mv = dac->vlim_mv[k];
 
         out->nint[k] = tps55285_target_int(t);
-        out->final_mv[k] = c->map.vset_mv;
-        out->now_mv[k] = rc->running ? rc->vtarget_mv : c->vset_mv;
+        out->final_mv[k] =
+            rpbb_map_cover_mv(c->map.vset_mv, c->map.sp.cdc_v_per_a);
+        out->now_mv[k] = rc->running
+                             ? rc->vtarget_mv
+                             : rpbb_map_cover_mv(c->vset_mv, c->cdc_v_per_a);
     }
 }
 

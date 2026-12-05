@@ -34,6 +34,11 @@
  * | `ilim K mA` | current trip of converter K (1 or 2), at most 16000mA |
  * | `help` | the list |
  *
+ * The main loop takes at most 32 console characters and runs at most one
+ * command per pass, between two supervision steps.  The longest output,
+ * `help` (about 730 characters), takes about 65ms at 115200 baud; the
+ * supervision waits that long, core 1 and the heartbeat watch do not.
+ *
  * The LED toggles every 500ms.
  *
  * SPDX-License-Identifier: MIT
@@ -61,6 +66,9 @@
 
 /** @brief LED toggle interval in microseconds. */
 #define LED_PERIOD_US 500000u
+
+/** @brief Console characters taken per main loop pass. */
+#define CONSOLE_CHARS_PER_PASS 32u
 
 /** @brief Longest console line in characters, without its end. */
 #define LINE_MAX_CHARS 31u
@@ -310,13 +318,16 @@ static void run_line(const char *line)
 }
 
 /**
- * @brief Take the console's waiting characters; run a line at its end.
+ * @brief Take at most CONSOLE_CHARS_PER_PASS waiting characters; run at
+ *        most one line, at its end.  The main loop runs the supervision
+ *        before and after each call, so console input never holds back a
+ *        host's OE write by more than one command.
  * @param buf line buffer of LINE_MAX_CHARS + 1 characters
  * @param len characters in @p buf
  */
 static void poll_console(char *buf, size_t *len)
 {
-    for (;;) {
+    for (unsigned n = 0; n < CONSOLE_CHARS_PER_PASS; ++n) {
         const int c = getchar_timeout_us(0);
         if (c == PICO_ERROR_TIMEOUT) {
             return;
@@ -325,7 +336,9 @@ static void poll_console(char *buf, size_t *len)
             buf[*len] = '\0';
             run_line(buf);
             *len = 0;
-        } else if (*len < LINE_MAX_CHARS) {
+            return;
+        }
+        if (*len < LINE_MAX_CHARS) {
             buf[(*len)++] = (char)c;
         }
     }
@@ -366,6 +379,7 @@ int main(void)
     bool led = false;
     uint64_t next = time_us_64() + LED_PERIOD_US;
     for (;;) {
+        rpbb_app_poll();
         poll_console(line, &len);
         rpbb_app_poll();
         uint8_t failed = 0;

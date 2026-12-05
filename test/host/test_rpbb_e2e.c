@@ -246,7 +246,8 @@ TEST_CASE(two_converters_through_start_change_stop_en_and_faults)
     set_vout(&b, 1, 12000);
     set_oe(&b, 0, true);
     set_oe(&b, 1, true);
-    run_ms(&b, 1.5);
+    /* converter 2's start waits for the 12V VLIM: about two core 0 steps */
+    run_ms(&b, 3.5);
     CHECK(b.r.c[0].dcon && b.r.c[1].dcon);
     CHECK(!b.r.c[0].legs && !b.r.c[1].legs); /* the 18ms wait */
     double peak2 = 0.0;

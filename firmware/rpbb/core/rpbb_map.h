@@ -63,6 +63,17 @@ typedef struct {
 int32_t rpbb_map_vset_mv(const tps55285_cfg_t *c);
 
 /**
+ * @brief The highest output voltage target the setpoint generator can
+ *        reach with these targets: the set value plus the cable
+ *        compensation at the 6.35A rating, at most 15.0V.  The trip
+ *        level VLIM has to cover it.
+ * @param vset_mv     output voltage, mV
+ * @param cdc_v_per_a cable compensation, V/A
+ * @return mV
+ */
+int32_t rpbb_map_cover_mv(int32_t vset_mv, float cdc_v_per_a);
+
+/**
  * @brief Map a register configuration to physical targets.
  * @param c configuration (tps55285_target_cfg())
  * @param m targets out

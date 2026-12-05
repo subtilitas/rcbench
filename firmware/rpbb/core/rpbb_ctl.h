@@ -13,7 +13,10 @@
  *    the same tick (legs off, DCON low); its falling edges are counted
  *    for core 0, which resets the register model.
  * 2. Host OE = 0 ends the run; the output stays connected (owner decision
- *    2026-12-05), so a restart needs no new 18ms wait.
+ *    2026-12-05), so a restart needs no new 18ms wait.  A new stop request
+ *    (@c stop_seq: a host write of OE 0 that a later OE 1 hid from core 0)
+ *    also stops the control step, so the following start runs a new soft
+ *    start.
  * 3. A new DAC fault request (3 failed read-backs in a row while the
  *    converter runs) raises RPBB_FAULT_DAC on that converter.
  * 4. The fault policy (rpbb_fault.h) on the tick's measurements.  While
@@ -80,6 +83,7 @@ typedef struct {
 typedef struct {
     bool run;               /**< MODE.OE */
     uint32_t start_seq;     /**< advanced for each start request */
+    uint32_t stop_seq;      /**< advanced for each host OE 1 to 0 write */
     int32_t vset_mv;        /**< output voltage target, gated, mV */
     rpbb_sp_cfg_t sp;       /**< setpoint inputs; vset comes from vset_mv */
     bool fpwm;              /**< MODE.FPWM */
@@ -147,6 +151,7 @@ typedef struct {
     bool en_prev[2];           /**< EN of the last tick */
     uint32_t en_falls[2];      /**< falling EN edges */
     uint32_t start_seen[2];    /**< last start request taken */
+    uint32_t stop_seen[2];     /**< last stop request taken */
     bool start_ok[2];          /**< its answer */
     uint32_t dac_seen[2];      /**< last DAC fault request taken */
     bool disch[2];             /**< DISCH of the last tick */

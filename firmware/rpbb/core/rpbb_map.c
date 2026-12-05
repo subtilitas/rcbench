@@ -16,6 +16,13 @@ int32_t rpbb_map_vset_mv(const tps55285_cfg_t *c)
                                               : (int32_t)mv;
 }
 
+int32_t rpbb_map_cover_mv(int32_t vset_mv, float cdc_v_per_a)
+{
+    const float cdc_mv = cdc_v_per_a * RPBB_IOUT_RATING_A * 1000.0f;
+    const int32_t mv = vset_mv + (int32_t)(cdc_mv + 0.5f);
+    return mv > RPBB_VOUT_RATING_MV ? RPBB_VOUT_RATING_MV : mv;
+}
+
 void rpbb_map_cfg(const tps55285_cfg_t *c, rpbb_map_t *m)
 {
     m->vset_mv = rpbb_map_vset_mv(c);

@@ -50,6 +50,11 @@ static void take_stops(rpbb_ctl_t *c, const rpbb_cmd_t *cmd, bool en,
     if (!cmd->run) {
         c->want[k] = false; /* host stop: the output stays connected */
     }
+    if (cmd->stop_seq != c->stop_seen[k]) {
+        c->stop_seen[k] = cmd->stop_seq;
+        c->want[k] = false;
+        rpbb_conv_stop(&c->conv[k]);
+    }
     if (cmd->dac_fault_seq != c->dac_seen[k]) {
         c->dac_seen[k] = cmd->dac_fault_seq;
         if (c->want[k]) {
