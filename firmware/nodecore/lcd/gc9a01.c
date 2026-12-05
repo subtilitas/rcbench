@@ -76,6 +76,16 @@ bool nc_lcd_drv_init(const nc_lcd_cfg_t *cfg, size_t strip_bytes,
     return true;
 }
 
+bool nc_lcd_drv_begin(int x0, int y0, int x1, int y1)
+{
+    /* nc_lcd.c took the end of the strip before. */
+    (void)x0;
+    (void)y0;
+    (void)x1;
+    (void)y1;
+    return s_panel != NULL;
+}
+
 bool nc_lcd_drv_send(int x0, int y0, int x1, int y1, const uint16_t *px)
 {
     return s_panel != NULL

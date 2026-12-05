@@ -146,15 +146,18 @@ bool nc_lcd_drv_init(const nc_lcd_cfg_t *cfg, size_t strip_bytes,
     return true;
 }
 
-bool nc_lcd_drv_send(int x0, int y0, int x1, int y1, const uint16_t *px)
+bool nc_lcd_drv_begin(int x0, int y0, int x1, int y1)
 {
     /* The window first: it waits for the strip before to leave. */
-    if (s_io == NULL || !set_window(x0, y0, x1, y1)) {
-        return false;
-    }
-    return esp_lcd_panel_io_tx_color(s_io, 0x2C, px,
-                                     (size_t)(x1 - x0) * (size_t)(y1 - y0)
-                                         * 2u) == ESP_OK;
+    return s_io != NULL && set_window(x0, y0, x1, y1);
+}
+
+bool nc_lcd_drv_send(int x0, int y0, int x1, int y1, const uint16_t *px)
+{
+    return s_io != NULL
+           && esp_lcd_panel_io_tx_color(s_io, 0x2C, px,
+                                        (size_t)(x1 - x0) * (size_t)(y1 - y0)
+                                            * 2u) == ESP_OK;
 }
 
 #endif /* NC_BOARD_LCD == NC_LCD_ILI9341 */
