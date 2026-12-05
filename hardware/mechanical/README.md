@@ -34,6 +34,7 @@ bounding box, x by y by z.
 | `lipo_charger_boost_5v.step` | charger board: 6 plated holes, chip (SOIC-8), inductor, 6 capacitors, 4 resistors, 4 LEDs, side push button, underside's white field with black names; 121 solids, 1.3MB | 16.6 x 24.0 x 4.6 |
 | `matek_mbec12s.step` | Matek mBEC12S, black: 4 edge pads OUT, G, G, IN 2.54 apart, inductor with the print 100, diode SS56, converter chip, 3 capacitors, LED, 13 chip parts, 2 voltage pads, the print of both sides; 147 solids, 1.8MB | 18.0 x 15.0 x 4.6 |
 | `panel_7b.step` | Waveshare ESP32-P4-WIFI6-Touch-LCD-7B, the panel board: glass, display, board, 4 standoffs, 2 flat cables and every part on the board; 1497 solids, 7.5MB | 166.0 x 99.2 x 15.1 |
+| `pd_buck_weact_pdmini.step` | WeAct PD Power Mini V1 Buck, black: USB-C, 0.96" display with its cable, 4 buttons, inductors 100 and 220, 2 capacitors KNM2 100uF 35V, 2 SMB diodes, output header with the fitted plug MAX XU 15EDGK-3.81 (4 screws, 4 wire openings), 2 x 4 right-angle header, 4 brass standoffs, teal film tab, 113 small parts, markings on the parts (100, 220, KNM2 100 35V, R020, chip codes), board print; 753 solids, 6.2MB | 70.4 x 40.0 x 11.1 |
 | `pd_trigger_pd31.step` | purple USB-C PD3.1 trigger, low-voltage model: USB-C socket, 2 x 2mm chip, chip parts, jumper pads 1 to 3, + and - holes 7.9mm apart, the underside's voltage table (A: 5 to 20V, B: 5 to 48V); 110 solids | 14.5 x 10.0 x 4.3 |
 | `rbmod_v2.step` | rbmod carrier board, version 2, assembled: the same with 3 JST PH headers of 4 pins and 2 of 2 pins, 2 angled pin headers of 3 x 4 pins and the 5 modules, each part by part; 1920 solids, 27.3MB | 85.3 x 89.0 x 19.0 |
 | `rbmod_v2_smd.step` | rbmod carrier board, version 2, bare with its surface-mounted parts: the board with 129 holes, the copper of its 2 outer layers (280 pads, 50 areas of tracks and vias) and its 17 surface-mounted parts: 9 resistors 1206, 3 resistors 0402, 2 capacitors 0603, 1 capacitor 1210, 1 SMB diode, 1 SMC diode; 382 solids, 10.1MB | 80.0 x 89.0 x 4.1 |
@@ -87,6 +88,7 @@ bounding box, x by y by z.
 | `m5dial.step` | M5Stack Dial: dial without the nut, 37 solids, 4.4MB | 50.1 x 50.1 x 32.7 |
 | `m5dial_nut.step` | M5Stack Dial, ring nut: ring nut, 50.82mm across, 5.0mm, 20 notches, 0.6MB | 51.1 x 51.1 x 5.2 |
 | `motor_simulator.step` | motor simulator: 3 resistors in a triangle | 51.1 x 20.0 x 62.7 |
+| `pd_buck_weact_pdmini_case.step` | the PD Power Mini's case under the board: black ribbed back plate, clear end plate with windows and its print "- - + +", "5V/0.3A", clear plate at the USB-C end; 33 solids | 61.0 x 40.0 x 3.2 |
 | `servo_standard.step` | standard-size servo: case of 3 shells, 2 ears, boss, shaft hub, horn with 13 holes, print on 2 sides; 34 solids, 0.7MB | 54.9 x 21.0 x 44.1 |
 | `supvan_t50m_pro.step` | Supvan KATASYMBOL T50M Pro label printer: lid and base with the joint, sloping top, ribbed grip, orange lid lever, USB-C socket, label slit, control panel with power and print buttons and the LED bar, 4 feet, end slot; 87 solids | 88.8 x 120.8 x 56.0 |
 | `tmotor_at2814.step` | T-Motor AT2814 brushless motor | 135.2 x 35.2 x 54.5 |

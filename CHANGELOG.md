@@ -8,6 +8,13 @@ history is in git.
 
 ### Added
 
+- `hardware/mechanical/models/pcb/pd_buck_weact_pdmini.step` and
+  `models/parts/pd_buck_weact_pdmini_case.step` with their renders: the
+  WeAct PD Power Mini V1 Buck part by part with its fitted output plug,
+  the markings on its parts and its board print, and its case. `PD_Buck_WeAct_PDPowerMiniV1_61x40mm.step` in the KiCad
+  library is now this board in its case, plug fitted (capacitors 7.2mm,
+  inductor 4.7mm over the board; board underside 3.21mm over the
+  carrier).
 - rpbb converter firmware, control core (`firmware/rpbb/core`): the
   modulator of one 4-switch buck-boost converter at 401.07kHz. It selects
   buck, buck-boost or boost from the ratio of the measured stage-side
