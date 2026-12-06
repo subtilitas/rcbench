@@ -89,6 +89,7 @@ extern "C" {
 #define VIBE_F_EDGE_DROPPED 0x0200u /**< an edge out of order or past a full queue */
 #define VIBE_F_RPM_RANGE    0x0400u /**< no-index mode: the rpm gives a revolution outside rev_min..VIBE_REV_MAX */
 #define VIBE_F_RESTARTED    0x0800u /**< the mode or the blade count changed in the window: its sums hold only the revolutions after the change */
+#define VIBE_F_AMBIG        0x1000u /**< no-index mode without the panel's rpm: two peaks are each other's harmonic (vibe_peak_res_t.ambig), so no frequency holds; the rpm is needed */
 /** @} */
 
 /** @brief The harmonics the module demodulates. */

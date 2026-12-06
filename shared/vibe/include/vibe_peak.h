@@ -20,8 +20,14 @@
  * times the floor.  Its neighbours place it between bins by the exact
  * two-bin formula for a Hann window; its score adds the strongest of the
  * three bins around twice and around blades times that position (the 2x
- * and the blade-pass), so a strong blade-pass beside a weak 1x does not
- * pass for the 1x.  The best score wins.
+ * and the blade-pass, folded at fs/2), so a strong blade-pass beside a
+ * weak 1x does not pass for the 1x.  The best score wins.
+ *
+ * Ambiguity.  When another candidate and the winner are each other's 2x
+ * or blade-pass and the other scores at least 1/VIBE_PEAK_AMBIG_DIV of the
+ * winner, the two explain each other and noise picks between them: the
+ * result carries ambig, and only an rpm from outside (a narrow band)
+ * settles it.
  *
  * Integer only.  Pure C, no SDK.  Host-tested in test_vibe_peak.
  *
@@ -47,6 +53,10 @@ extern "C" {
 #define VIBE_PEAK_MIN_BINS 7u
 /** @brief The power over the floor a peak needs: 20, 13dB. */
 #define VIBE_PEAK_SNR 20u
+/** @brief A candidate scoring 1/2 of the winner or more that is the
+ *         winner's 2x or blade-pass, and whose own 2x or blade-pass is the
+ *         winner, makes the result ambiguous. */
+#define VIBE_PEAK_AMBIG_DIV 2u
 
 /** @brief The finder's tables and work space: about 38kB. */
 typedef struct {
@@ -64,6 +74,10 @@ typedef struct {
     uint32_t f_mhz;    /**< its frequency on the samples' clock, mHz */
     uint32_t snr;      /**< its power over the floor, whole */
     uint32_t bin;      /**< the bin it lies in */
+    bool     ambig;    /**< another peak in the band and this one are each
+                            other's 2x or blade-pass, folded at fs/2, and
+                            score within VIBE_PEAK_AMBIG_DIV of each other:
+                            the band alone cannot tell which is the 1x */
 } vibe_peak_res_t;
 
 /**

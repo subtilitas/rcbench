@@ -102,10 +102,11 @@ _Static_assert(RCNODE_BF_QUALITY == VIBE_F_QUALITY, "RCNODE_BF_QUALITY");
 _Static_assert(RCNODE_BF_EDGE_DROPPED == VIBE_F_EDGE_DROPPED, "RCNODE_BF_EDGE_DROPPED");
 _Static_assert(RCNODE_BF_RPM_RANGE == VIBE_F_RPM_RANGE, "RCNODE_BF_RPM_RANGE");
 _Static_assert(RCNODE_BF_RESTARTED == VIBE_F_RESTARTED, "RCNODE_BF_RESTARTED");
+_Static_assert(RCNODE_BF_AMBIG == VIBE_F_AMBIG, "RCNODE_BF_AMBIG");
 _Static_assert(RCNODE_BLADES_MAX == VIBE_BLADES_MAX, "RCNODE_BLADES_MAX");
 
-/** @brief The demodulator's flags that travel: bits 0 to 11. */
-#define BAL_VIBE_FLAGS 0x0FFFu
+/** @brief The demodulator's flags that travel: bits 0 to 12. */
+#define BAL_VIBE_FLAGS 0x1FFFu
 _Static_assert((BAL_VIBE_FLAGS & RCNODE_BF_COUNTS) == 0u, "RCNODE_BF_COUNTS is the node's own");
 
 /** @brief Pins. @{ */

@@ -245,6 +245,16 @@ endforeach()
 # apiece: the frozen wire bytes of the sensor nodes and of the Dial.
 rcbench_suite(rcnode_golden)
 rcbench_suite(dialknob_golden)
+# The round GUI for nodes: touch zones as the encoder and button, and
+# scenes a node builds drawn at 360 x 360.
+rcbench_suite(dial_rtouch)
+rcbench_suite(dk518_scene)
+# The power node's values' model alone, without the 320 x 240 drawing.
+rcbench_suite(node_vmodel)
+target_sources(test_node_vmodel PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c")
+target_include_directories(test_node_vmodel PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # A video's frames of a RUDDER AUTO run, on the rig of the run's suites.
 # Not a test: tools/video's generator of auto-rudder runs it.
 add_executable(video_rauto video_rauto.c)
@@ -390,10 +400,12 @@ endforeach()
 # goes to the library, which keeps the build's flags (-O0 in Debug and in
 # the coverage build).
 target_compile_options(test_ledstrip_cap PRIVATE -O2)
-# The display node's screen (firmware/node/main/node_view.c): the values,
-# the touch, the formats and the drawing, from the node's own folder.
+# The display node's screen (firmware/node/main/node_view.c) and its
+# values' model (node_vmodel.c): the values, the touch, the formats and the
+# drawing, from the node's own folder.
 target_sources(test_node_view PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_view.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_view.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c")
 target_include_directories(test_node_view PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # The display node's graph model (firmware/node/main/node_graph.c), fed

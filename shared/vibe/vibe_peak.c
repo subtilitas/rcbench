@@ -136,7 +136,7 @@ static uint64_t select_kth(uint64_t *v, uint32_t n, uint32_t k)
  */
 static uint64_t near3(const vibe_peak_t *pk, uint32_t j)
 {
-    if (j + 1u > VIBE_PEAK_N / 2u || j < 1u) {
+    if (j < 1u || j >= VIBE_PEAK_N / 2u) {
         return 0u;
     }
     uint64_t m = pk->p[j - 1u];
@@ -230,6 +230,38 @@ static uint64_t score_of(const vibe_peak_t *pk, uint32_t k, uint8_t blades)
     return score;
 }
 
+/**
+ * @brief Whether bin @p j lies in the three bins around the 2x or, for 3
+ *        blades or more, the blade-pass of the candidate in bin @p k.
+ *
+ * @param pk      The finder, its powers formed.
+ * @param k       The candidate's bin.
+ * @param j       The other bin.
+ * @param blades  The propeller's blades.
+ * @return        true when @p j is one of @p k's harmonics.
+ */
+static bool explains(const vibe_peak_t *pk, uint32_t k, uint32_t j, uint8_t blades)
+{
+    const int64_t pos = pos_q16(pk, k);
+    return overlaps(harm_bin(pos, 2u), j)
+           || (blades >= 3u && overlaps(harm_bin(pos, blades), j));
+}
+
+/**
+ * @brief Whether bin @p k is a candidate: a local maximum at least
+ *        VIBE_PEAK_SNR times the floor.
+ *
+ * @param pk     The finder, its powers formed.
+ * @param k      The bin, 1 to N/2 - 1.
+ * @param floor  The floor's power.
+ * @return       true for a candidate.
+ */
+static bool candidate(const vibe_peak_t *pk, uint32_t k, uint64_t floor)
+{
+    const uint64_t pv = pk->p[k];
+    return pv >= pk->p[k - 1u] && pv >= pk->p[k + 1u] && pv / VIBE_PEAK_SNR >= floor;
+}
+
 bool vibe_peak_find(vibe_peak_t *pk, const int16_t *x, uint32_t fs_mhz,
                     uint32_t lo_mhz, uint32_t hi_mhz, uint8_t blades,
                     vibe_peak_res_t *out)
@@ -284,9 +316,7 @@ bool vibe_peak_find(vibe_peak_t *pk, const int16_t *x, uint32_t fs_mhz,
     uint64_t best = 0u;
     uint32_t kb = 0u;
     for (uint32_t k = (uint32_t)klo; k <= (uint32_t)khi; ++k) {
-        const uint64_t pv = pk->p[k];
-        if (pv < pk->p[k - 1u] || pv < pk->p[k + 1u]
-                || pv / VIBE_PEAK_SNR < floor) {
+        if (!candidate(pk, k, floor)) {
             continue;
         }
         /* On equal scores the lower bin stands. */
@@ -298,6 +328,15 @@ bool vibe_peak_find(vibe_peak_t *pk, const int16_t *x, uint32_t fs_mhz,
     }
     if (kb == 0u) {
         return false;
+    }
+    /* A candidate that the winner explains and that explains the winner,
+     * scoring within VIBE_PEAK_AMBIG_DIV of it: either could be the 1x. */
+    for (uint32_t k = (uint32_t)klo; k <= (uint32_t)khi && !out->ambig; ++k) {
+        if (overlaps(k, kb) || !candidate(pk, k, floor)) {
+            continue;
+        }
+        out->ambig = score_of(pk, k, blades) >= best / VIBE_PEAK_AMBIG_DIV
+                     && explains(pk, kb, k, blades) && explains(pk, k, kb, blades);
     }
     const int64_t at = pos_q16(pk, kb);
     out->found = true;
