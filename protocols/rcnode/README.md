@@ -105,8 +105,9 @@ types only.
   edge, counted in the order points pass the index sensor, which is
   against the direction of rotation, as shared/vibe counts it; 0 to 3599),
   and the broadband rms
-  (root mean square) in mg. Flag bits 0 to 11 are vibe's `VIBE_F_*` bit for
-  bit, `VIBE_F_RESTARTED` (0x0800) included; bit 15 is `RCNODE_BF_COUNTS`.
+  (root mean square) in mg. Flag bits 0 to 12 are vibe's `VIBE_F_*` bit for
+  bit, `VIBE_F_RESTARTED` (0x0800) and `VIBE_F_AMBIG` (0x1000) included;
+  bit 15 is `RCNODE_BF_COUNTS`.
   The 2x and blade-pass phases stay out (they would take the packet to 28
   bytes, and the balance methods use the 1x phase alone), and the sensor's
   DC level travels as `RCNODE_BF_DC_OK` only. The encoder writes the phase
@@ -224,7 +225,8 @@ update transfers or installs, and ignores the role it runs already. The
 node holds no run or recording of its own; the panel sends ROLE only
 outside them. The servo node's image offers no other role. The update kind in
 CONFIG names the image, not the role: a C6 node switched from power to
-balance still takes the image of its kind. A node built before ROLE
+balance still takes the image of its kind, and the panel sends it that
+kind's image from either node row (`devimg_node_image()`). A node built before ROLE
 refuses it by its operation (ATT error 0x13).
 
 **The shunt in step.** `rcnode_shunt_sync()` decides, from the panel's

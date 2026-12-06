@@ -229,7 +229,7 @@ typedef struct {
 /* -------------------------------------------------------- balance node */
 
 /**
- * @brief RCNODE_T_BAL_REPORT flags.  Bits 0 to 11 are shared/vibe's
+ * @brief RCNODE_T_BAL_REPORT flags.  Bits 0 to 12 are shared/vibe's
  * VIBE_F_* bit for bit (vibe_demod.h), so the node copies the demodulator's
  * flags unchanged; bit 15 is the node's own.  @{ */
 #define RCNODE_BF_VALID        0x0001u  /**< a revolution counted: the magnitudes hold */
@@ -244,6 +244,7 @@ typedef struct {
 #define RCNODE_BF_EDGE_DROPPED 0x0200u  /**< an index edge out of order or past a full queue */
 #define RCNODE_BF_RPM_RANGE    0x0400u  /**< no-index mode: the rpm written gives a revolution out of range */
 #define RCNODE_BF_RESTARTED    0x0800u  /**< the mode or the blade count changed in the report */
+#define RCNODE_BF_AMBIG        0x1000u  /**< no rpm written and two peaks are each other's harmonic: no frequency; the rpm is needed */
 #define RCNODE_BF_COUNTS       0x8000u  /**< magnitudes in ADC counts, not mg (a piezo) */
 /** @} */
 

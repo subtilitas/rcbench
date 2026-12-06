@@ -27,6 +27,13 @@
  * is counted for the band (dropped).  The three counts last across links.
  * The node answers a change with CONFIG.
  *
+ * CONFIG's flag bits 4-7 name the node's image kind (rcnode_cfg_kind(),
+ * BLEOTA_KIND_*), which picks the image UPDATES sends it
+ * (devimg_node_image()).  The kind outlasts a link's end, so the update's
+ * hold on the link does not move the image: every CONFIG sets it (0 from a
+ * node built before the kind), a node that takes no CONFIG (NCL_NONE)
+ * clears it, and so does ncl_forget() for another address.
+ *
  * Times are unsigned differences of a free-running 32-bit ms clock.
  *
  * SPDX-License-Identifier: MIT
@@ -92,12 +99,14 @@ typedef struct {
     uint32_t        req_no;    /**< NAME and I228 requests refused here */
     uint8_t         req_why;   /**< the last one's ncl_req_t */
     uint32_t        dropped;   /**< NAME and I228 writes a link's drop ended */
+    uint8_t         kind;      /**< the image kind the last CONFIG named,
+                                    kept over links (ncl_kind()) */
 } ncl_t;
 
 /**
  * @brief A new link: nothing known, nothing owed.  A NAME or I228 still
- *        owed or in flight counts in dropped; refused, req_no, req_why and
- *        dropped are kept.
+ *        owed or in flight counts in dropped; refused, req_no, req_why,
+ *        dropped and the image kind are kept.
  * @param n The state; NULL does nothing.
  */
 void ncl_link(ncl_t *n);
@@ -199,6 +208,22 @@ bool ncl_pending(const ncl_t *n);
  * @return s, RCNODE_AGE_NONE when the node named none, 65,534 at most.
  */
 uint16_t ncl_node_age_s(const ncl_t *n, uint32_t now_ms);
+
+/**
+ * @brief The image kind the node's last CONFIG named (rcnode_cfg_kind()),
+ *        kept over a link's end and the update's hold.
+ * @param n The state.
+ * @return BLEOTA_KIND_*; 0 before any CONFIG, from a node built before the
+ *         kind, from one that takes no CONFIG, after ncl_forget(), and for
+ *         a NULL @p n
+ */
+uint8_t ncl_kind(const ncl_t *n);
+
+/**
+ * @brief Another node: the image kind is no longer known.
+ * @param n The state; NULL does nothing.
+ */
+void ncl_forget(ncl_t *n);
 
 #ifdef __cplusplus
 }

@@ -3,8 +3,10 @@
  * devimg.c): the release asset rcbench-node-display-<version>.bin and its
  * card path, the longest name at its bound, the image the power node's row
  * picks for the board its INFO names (C6-Zero, ES3C28P, none yet, a board
- * no image is for), the last check before sending (the board takes the
- * image, the head names its chip and kind: a C6 image for the display node,
+ * no image is for), the image the kind a node's CONFIG names picks over
+ * its row (a C6 node in the other image's role; 0 from a node built before
+ * keeps the row's), the last check before sending (the board takes the
+ * image, the C6-Zero both C6 images, the head names its chip and kind: a C6 image for the display node,
  * a display image for the C6 node, a Dial or balance image for either, an
  * image number or board out of range), the checks a downloaded display
  * image passes (chip, role, version: older and newer refused as for the C6
@@ -195,6 +197,38 @@ TEST_CASE(each_image_names_the_kind_its_device_takes)
     CHECK_EQ(devimg_kind(DEVIMG_COUNT), 0u);
 }
 
+/* A C6 node runs either role from either C6 image (ncore_role.h) and
+ * takes only its own image's kind: the kind its CONFIG names picks the
+ * image over the row it is bound to.  A node built before the kind sends
+ * 0, and the row's image stays. */
+TEST_CASE(the_kind_a_node_names_picks_its_image_over_its_row)
+{
+    /* The power image in the balance role, the balance image in the
+     * power role. */
+    CHECK_EQ(devimg_node_image(DEVIMG_BAL, BLEOTA_KIND_NODE_POWER),
+             DEVIMG_PNODE);
+    CHECK_EQ(devimg_node_image(DEVIMG_PNODE, BLEOTA_KIND_NODE_BAL),
+             DEVIMG_BAL);
+    /* Each image in its own default role. */
+    CHECK_EQ(devimg_node_image(DEVIMG_PNODE, BLEOTA_KIND_NODE_POWER),
+             DEVIMG_PNODE);
+    CHECK_EQ(devimg_node_image(DEVIMG_BAL, BLEOTA_KIND_NODE_BAL), DEVIMG_BAL);
+    CHECK_EQ(devimg_node_image(DEVIMG_PNODE_S3, BLEOTA_KIND_NODE_POWER_S3),
+             DEVIMG_PNODE_S3);
+    /* A node built before the kind: the row's image. */
+    CHECK_EQ(devimg_node_image(DEVIMG_BAL, 0u), DEVIMG_BAL);
+    CHECK_EQ(devimg_node_image(DEVIMG_PNODE, 0u), DEVIMG_PNODE);
+    CHECK_EQ(devimg_node_image(DEVIMG_PNODE_S3, 0u), DEVIMG_PNODE_S3);
+    /* A kind no node image has: the row's image. */
+    CHECK_EQ(devimg_node_image(DEVIMG_BAL, BLEOTA_KIND_DIAL), DEVIMG_BAL);
+    CHECK_EQ(devimg_node_image(DEVIMG_PNODE, BLEOTA_KIND_DIAL_K518),
+             DEVIMG_PNODE);
+    CHECK_EQ(devimg_node_image(DEVIMG_PNODE, 15u), DEVIMG_PNODE);
+    /* A board no image is for stays without one. */
+    CHECK_EQ(devimg_node_image(DEVIMG_COUNT, BLEOTA_KIND_NODE_POWER),
+             DEVIMG_COUNT);
+}
+
 /* ---------------------------------------------- the check before sending */
 
 TEST_CASE(each_board_takes_its_own_image_before_sending)
@@ -210,6 +244,14 @@ TEST_CASE(each_board_takes_its_own_image_before_sending)
              DEVIMG_OK);
     CHECK_EQ(devimg_fits(DEVIMG_PNODE, RCNODE_BOARD_ES3C28P, g_img, len),
              DEVIMG_E_ID);
+    /* The C6-Zero takes the balance image too: a balance image switched
+     * to the power role is bound to the power node's row. */
+    len = make(FW_CHIP_ESP32C6, DEVUPD_PROJECT_NODE, "0.23.18",
+               BLEOTA_KIND_NODE_BAL);
+    CHECK_EQ(devimg_fits(DEVIMG_BAL, RCNODE_BOARD_C6_ZERO, g_img, len),
+             DEVIMG_OK);
+    CHECK_EQ(devimg_fits(DEVIMG_PNODE, RCNODE_BOARD_C6_ZERO, g_img, len),
+             DEVIMG_E_ROLE);
 }
 
 TEST_CASE(a_head_of_another_chip_or_kind_is_refused_before_sending)
@@ -254,7 +296,11 @@ TEST_CASE(no_board_no_image_or_a_short_head_is_refused_before_sending)
              DEVIMG_E_ID);
     CHECK_EQ(devimg_fits(DEVIMG_DIAL, RCNODE_BOARD_ES3C28P, g_img, len),
              DEVIMG_E_ID);
+    /* The balance image is a C6 image too: the board takes it, the
+     * display head is refused. */
     CHECK_EQ(devimg_fits(DEVIMG_BAL, RCNODE_BOARD_C6_ZERO, g_img, len),
+             DEVIMG_E_ROLE);
+    CHECK_EQ(devimg_fits(DEVIMG_BAL, RCNODE_BOARD_ES3C28P, g_img, len),
              DEVIMG_E_ID);
     /* No bytes, and a head one byte short of the role. */
     CHECK_EQ(devimg_fits(DEVIMG_PNODE_S3, RCNODE_BOARD_ES3C28P, NULL, len),
@@ -440,6 +486,7 @@ int main(void)
     RUN(a_release_without_the_display_image_has_no_sums_line_for_it);
     RUN(the_power_node_row_picks_the_image_of_its_boards_info);
     RUN(each_image_names_the_kind_its_device_takes);
+    RUN(the_kind_a_node_names_picks_its_image_over_its_row);
     RUN(each_board_takes_its_own_image_before_sending);
     RUN(a_head_of_another_chip_or_kind_is_refused_before_sending);
     RUN(no_board_no_image_or_a_short_head_is_refused_before_sending);
