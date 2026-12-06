@@ -17,6 +17,7 @@
 #include "node_cfg_link.h"
 #include "ui_textkey.h"
 #include "ui_theme.h"
+#include "wireless_node.h"
 #include "wl_search.h"
 
 _Static_assert(UI_TEXTKEY_NODE_MAX == RCNODE_UNAME_MAX,
@@ -24,12 +25,14 @@ _Static_assert(UI_TEXTKEY_NODE_MAX == RCNODE_UNAME_MAX,
 
 /** @brief The node as the panel last read it. */
 static pnode_view_t s_node;
-/** @brief The commands the queue holds at most. */
-#define CMD_Q 4u
-/** @brief The rows' commands, waiting for the panel, oldest first. */
-static pnode_cmd_t s_q[CMD_Q];
-/** @brief The commands in s_q. */
-static unsigned    s_q_n;
+/** @brief The entry's texts on the band. */
+static const wln_kind_t k_kind = {
+    .scan_armed = TX_PNODE_SCAN_ARMED,
+    .scan_off = TX_PNODE_SCAN_OFF,
+    .cfg_none = TX_PNODE_CFG_NONE,
+};
+/** @brief The entry's frame: its queue and the frame's part of s_node. */
+static wln_t s_f = { .k = &k_kind, .v = &s_node.rv };
 /** @brief The INA228 ADDRESS last asked for, until the node echoes it. */
 static uint8_t     s_addr_asked;
 /** @brief s_addr_asked waits for its echo. */
@@ -39,44 +42,14 @@ static uint8_t     s_range_asked;
 /** @brief s_range_asked waits for its echo. */
 static bool        s_range_ask;
 
-/**
- * @brief Queue a command; a full queue drops it.
- * @param kind The command.  @param arg Its argument.
- */
-static void push(uint8_t kind, uint8_t arg)
-{
-    if (s_q_n < CMD_Q) {
-        memset(&s_q[s_q_n], 0, sizeof(s_q[0]));
-        s_q[s_q_n].kind = kind;
-        s_q[s_q_n].arg = arg;
-        ++s_q_n;
-    }
-}
-
 bool wireless_pane_take_pnode(pnode_cmd_t *out)
 {
-    if (s_q_n == 0u || out == NULL) {
-        return false;
-    }
-    *out = s_q[0];
-    --s_q_n;
-    memmove(&s_q[0], &s_q[1], s_q_n * sizeof(s_q[0]));
-    return true;
+    return wln_take(&s_f, out);
 }
 
 const pnode_view_t *wireless_pane_pnode(void)
 {
     return &s_node;
-}
-
-/** @brief Two found nodes alike, field by field.
- *  @param a One. @param b The other.
- *  @return true when the address, the name and the RSSI match. */
-static bool dev_same(const pnode_dev_t *a, const pnode_dev_t *b)
-{
-    return strncmp(a->addr, b->addr, sizeof a->addr) == 0
-        && strncmp(a->name, b->name, sizeof a->name) == 0
-        && a->rssi == b->rssi;
 }
 
 /** @brief Two views alike, field by field: the struct has padding, so a
@@ -85,33 +58,17 @@ static bool dev_same(const pnode_dev_t *a, const pnode_dev_t *b)
  *  @return true when every field matches. */
 static bool view_same(const pnode_view_t *a, const pnode_view_t *b)
 {
-    if (a->link != b->link || a->scan_done != b->scan_done
-        || a->scan_cut != b->scan_cut || a->found_n != b->found_n
-        || a->scan_left_s != b->scan_left_s
-        || a->hidden != b->hidden || a->proto != b->proto
-        || a->have_status != b->have_status || a->bat_low != b->bat_low
-        || a->bat_none != b->bat_none || a->bat_err != b->bat_err
-        || a->vbat_mv != b->vbat_mv || a->bind_refused != b->bind_refused
-        || a->have_info != b->have_info || a->i228_addr != b->i228_addr
-        || a->shunt_uohm != b->shunt_uohm || a->fs_ma != b->fs_ma
-        || a->shunt_refused != b->shunt_refused
-        || a->have_cfg != b->have_cfg || a->i228_set != b->i228_set
-        || a->range_known != b->range_known || a->range_set != b->range_set
-        || a->cfg_refused != b->cfg_refused || a->adopt_seq != b->adopt_seq
-        || a->cfg_req_no != b->cfg_req_no || a->cfg_dropped != b->cfg_dropped
-        || strncmp(a->node_name, b->node_name, sizeof a->node_name) != 0
-        || a->scan_armed != b->scan_armed
-        || a->scan_unready != b->scan_unready
-        || strncmp(a->bound_addr, b->bound_addr, sizeof a->bound_addr) != 0
-        || strncmp(a->bound_name, b->bound_name, sizeof a->bound_name) != 0) {
-        return false;
-    }
-    for (size_t i = 0u; i < PNODE_FOUND_MAX; i++) {
-        if (!dev_same(&a->found[i], &b->found[i])) {
-            return false;
-        }
-    }
-    return true;
+    return rnode_view_same(&a->rv, &b->rv, true)
+        && a->proto == b->proto
+        && a->have_status == b->have_status && a->bat_low == b->bat_low
+        && a->bat_none == b->bat_none && a->bat_err == b->bat_err
+        && a->vbat_mv == b->vbat_mv
+        && a->have_info == b->have_info && a->i228_addr == b->i228_addr
+        && a->shunt_uohm == b->shunt_uohm && a->fs_ma == b->fs_ma
+        && a->shunt_refused == b->shunt_refused
+        && a->i228_set == b->i228_set
+        && a->range_known == b->range_known && a->range_set == b->range_set
+        && a->adopt_seq == b->adopt_seq;
 }
 
 void wireless_pane_set_pnode(const pnode_view_t *v)
@@ -125,14 +82,6 @@ void wireless_pane_set_pnode(const pnode_view_t *v)
     if (view_same(&next, &s_node)) {
         return;
     }
-    /* A command the controller refused after the frame passed it on: a
-     * bind behind a scan or a changed list, a scan while an arm waits or
-     * one runs. */
-    const bool bind_no = v != NULL
-                         && next.bind_refused != s_node.bind_refused;
-    const bool armed_no = v != NULL && next.scan_armed != s_node.scan_armed;
-    const bool scan_no = v != NULL
-                         && next.scan_unready != s_node.scan_unready;
     const bool shunt_no = v != NULL
                           && next.shunt_refused != s_node.shunt_refused;
     const bool cfg_no = v != NULL && next.cfg_refused != s_node.cfg_refused;
@@ -147,103 +96,44 @@ void wireless_pane_set_pnode(const pnode_view_t *v)
         || next.range_set != s_node.range_set || cfg_no || req_no || dropped) {
         s_range_ask = false;
     }
+    const rnode_view_t was = s_node.rv;
     s_node = next;
     settings_screen_invalidate();
-    const bool scanning = s_node.link == PNODE_LINK_SCANNING;
-    if (bind_no) {
-        ui_router_set_alert(scanning ? TR(NODE_BIND_SCANNING)
-                                     : TR(NODE_BIND_GONE));
-    } else if (armed_no) {
-        ui_router_set_alert(TR(PNODE_SCAN_ARMED));
-    } else if (scan_no) {
-        ui_router_set_alert(scanning ? TR(NODE_SCAN_RUNNING)
-                                     : TR(PNODE_SCAN_OFF));
-    } else if (shunt_no) {
-        ui_router_set_alert(TR(PNODE_SHUNT_REFUSED));
-    } else if (cfg_no) {
-        ui_router_set_alert(TR(PNODE_CFG_REFUSED));
-    } else if (req_no) {
-        ui_router_set_alert(
-            s_node.cfg_req_why == NCL_REQ_ARMED ? TR(PNODE_CFG_ARMED)
-            : s_node.cfg_req_why == NCL_REQ_BAD ? TR(PNODE_CFG_REFUSED)
-            : s_node.have_info ? TR(PNODE_CFG_NONE) : TR(PNODE_CFG_UNLINKED));
-    } else if (dropped) {
-        ui_router_set_alert(TR(PNODE_CFG_DROPPED));
-    }
+    wln_alerts(&s_f, &was, v != NULL,
+               shunt_no ? TR(PNODE_SHUNT_REFUSED) : NULL, s_node.have_info);
 }
 
 /* ---------------------------------------------------------- SCAN FOR NODE */
 
-/** @brief SCAN FOR NODE's value: what the last scan did. @param out The
- *         text. @param n Its size. */
+/** @brief SCAN FOR NODE's value (wln_scan_value()).
+ *  @param out The text. @param n Its size. */
 static void scan_value(char *out, size_t n)
 {
-    if (s_node.link == PNODE_LINK_SCANNING) {
-        snprintf(out, n, "%s", TR(DIAL_SCAN_RUNS));
-    } else if (!s_node.scan_done) {
-        snprintf(out, n, "%s", TR(DIAL_SCAN_GO));
-    } else if (s_node.scan_cut) {
-        snprintf(out, n, "%s", TR(DIAL_SCAN_CUT));
-    } else if (s_node.found_n == 0u) {
-        snprintf(out, n, "%s", TR(DIAL_SCAN_NONE));
-    } else {
-        snprintf(out, n, TR(DIAL_SCAN_FOUND), (unsigned)s_node.found_n);
-    }
+    wln_scan_value(&s_f, out, n);
 }
 
-/** @brief A scan for SEARCH: refused while ARMED or while a scan runs,
- *         each with its text on the band, else asked. */
+/** @brief A scan for SEARCH (wln_scan_tap()). */
 static void scan_tap(void)
 {
-    if (ui_router_status()->armed) {
-        ui_router_set_alert(TR(PNODE_SCAN_ARMED));
-        return;
-    }
-    if (s_node.link == PNODE_LINK_SCANNING) {
-        ui_router_set_alert(TR(NODE_SCAN_RUNNING));
-        return;
-    }
-    push(PNODE_CMD_SCAN, 0u);
+    wln_scan_tap(&s_f);
 }
-
 
 /* ------------------------------------------------------------- BOUND NODE */
 
-/** @brief BOUND NODE's value: the bound node's name, its address, or NONE.
+/** @brief BOUND NODE's value (wln_bind_value()).
  *  @param out The text. @param n Its size. */
 static void bind_value(char *out, size_t n)
 {
-    if (s_node.bound_name[0] != '\0') {
-        snprintf(out, n, "%s", s_node.bound_name);
-    } else if (s_node.bound_addr[0] != '\0') {
-        snprintf(out, n, "%s", s_node.bound_addr);
-    } else {
-        snprintf(out, n, "%s", TR(DIAL_BIND_NONE));
-    }
+    wln_bind_value(&s_f, out, n);
 }
 
 /**
- * @brief SEARCH's view of the node: the scan, the found nodes, the bound
- *        one and the link state.
+ * @brief SEARCH's view of the node: the frame's, and the link state.
  * @param out The view, zeroed.
  */
 static void search_view(wls_view_t *out)
 {
-    out->scanning = s_node.link == PNODE_LINK_SCANNING;
-    out->scan_left_s = s_node.scan_left_s;
-    out->scan_done = s_node.scan_done;
-    out->scan_cut = s_node.scan_cut;
-    const unsigned n = s_node.found_n < PNODE_FOUND_MAX ? s_node.found_n
-                                                        : PNODE_FOUND_MAX;
-    out->found_n = (uint8_t)n;
-    for (unsigned i = 0u; i < n; ++i) {
-        wl_search_put(out, i, s_node.found[i].addr, s_node.found[i].name,
-                      s_node.found[i].rssi);
-    }
-    snprintf(out->bound_addr, sizeof(out->bound_addr), "%s",
-             s_node.bound_addr);
-    snprintf(out->bound_name, sizeof(out->bound_name), "%s",
-             s_node.bound_name);
+    wln_search_view(&s_f, out);
     (void)wireless_pane_pnode_word(&s_node, out->word, sizeof(out->word),
                                    &out->word_ink);
 }
@@ -252,13 +142,13 @@ static void search_view(wls_view_t *out)
  *  @param i Its row. */
 static void search_bind(uint8_t i)
 {
-    push(PNODE_CMD_BIND, i);
+    (void)wln_push(&s_f, PNODE_CMD_BIND, i);
 }
 
 /** @brief SEARCH's UNBIND of the bound node, queued for the controller. */
 static void search_unbind(void)
 {
-    push(PNODE_CMD_UNBIND, 0u);
+    (void)wln_push(&s_f, PNODE_CMD_UNBIND, 0u);
 }
 
 /** @brief The node's entry as SEARCH asks it. */
@@ -361,69 +251,46 @@ const ui_setlist_custom_t wireless_pane_pnode_i228_row = {
 /* ------------------------------------------------- NODE NAME, ADDRESS */
 
 /**
- * @brief Whether a node setting may change now: the band says why not.
+ * @brief Whether a node setting may change now (wln_cfg_may()).
  * @return true while SAFE with the node's settings known.
  */
 static bool cfg_may(void)
 {
-    if (ui_router_status()->armed) {
-        ui_router_set_alert(TR(PNODE_CFG_ARMED));
-        return false;
-    }
-    if (!s_node.have_cfg) {
-        ui_router_set_alert(s_node.have_info ? TR(PNODE_CFG_NONE)
-                                             : TR(PNODE_CFG_UNLINKED));
-        return false;
-    }
-    return true;
+    return wln_cfg_may(&s_f, s_node.have_info);
 }
 
 /** @brief The rows' lock line while ARMED.  @return Why, or NULL. */
 static const char *cfg_locked(void)
 {
-    return ui_router_status()->armed ? TR(MO_SET_SAFE_ONLY) : NULL;
+    return wln_locked();
 }
 
-/** @brief A value of the node's settings before they are known: NOT
- *         LINKED, or OLD FIRMWARE for a linked node without them.
+/** @brief A value of the node's settings before they are known
+ *         (wln_cfg_unknown()).
  *  @param out The text. @param n Its size. */
 static void cfg_unknown(char *out, size_t n)
 {
-    snprintf(out, n, "%s", s_node.have_info ? TR(PNODE_CFG_OLD)
-                                            : TR(PNODE_BAT_UNKNOWN));
+    wln_cfg_unknown(s_node.have_info, out, n);
 }
 
 /** @brief NODE NAME's value: the node's name.
  *  @param out The text. @param n Its size. */
 static void name_value(char *out, size_t n)
 {
-    if (!s_node.have_cfg) {
-        cfg_unknown(out, n);
-    } else {
-        snprintf(out, n, "%s", s_node.node_name);
-    }
+    wln_name_value(&s_f, s_node.have_info, out, n);
 }
 
 /** @brief The keyboard's OK: the name to the node.  @param name It. */
 static void name_typed(const char *name)
 {
-    if (!cfg_may() || s_q_n >= CMD_Q) {
-        return;
-    }
-    push(PNODE_CMD_NAME, 0u);
-    snprintf(s_q[s_q_n - 1u].text, sizeof(s_q[0].text), "%s", name);
+    wln_name_typed(&s_f, s_node.have_info, name);
 }
 
 /** @brief NODE NAME tapped: the keyboard on the node's own name, empty
  *         while it has none. */
 static void name_tap(void)
 {
-    if (!cfg_may()) {
-        return;
-    }
-    const bool own = rcnode_name_role(s_node.node_name) == 0u;
-    settings_screen_type_name(TR(PNODE_ROW_NAME), own ? s_node.node_name : "",
-                              name_typed);
+    wln_name_tap(&s_f, s_node.have_info, name_typed);
 }
 
 /** @brief NODE NAME: the node's own name, kept on the node; a tap types
@@ -471,7 +338,7 @@ static void addr_step(int dir)
         const uint8_t from = s_addr_ask ? s_addr_asked : s_node.i228_set;
         s_addr_asked = wireless_pane_pnode_addr_next(from, dir);
         s_addr_ask = true;
-        push(PNODE_CMD_I228, s_addr_asked);
+        (void)wln_push(&s_f, PNODE_CMD_I228, s_addr_asked);
     }
 }
 
@@ -526,7 +393,7 @@ static void range_step(int dir)
     const uint8_t from = s_range_ask ? s_range_asked : s_node.range_set;
     s_range_asked = wireless_pane_pnode_range_next(from, dir);
     s_range_ask = true;
-    push(PNODE_CMD_RANGE, s_range_asked);
+    (void)wln_push(&s_f, PNODE_CMD_RANGE, s_range_asked);
 }
 
 /** @brief NODE RANGE: AUTO, FINE or COARSE, kept on the node, written at

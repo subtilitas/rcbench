@@ -9,8 +9,9 @@
  * task serves the GATT (generic attribute profile) server.  `ble_tx` sends
  * the STREAM packets the role queues.  The power role adds `pwr`, its
  * sampler; the balance role adds `bal`, which reads the ADC stream.  The console's REPL (read-eval-print loop) runs in its own task.
- * A board with a display (node_board.h) adds `disp` (node_disp.c) and
- * `strip`, the LED strip's updates (node_strip_rmt.c).  The
+ * A board with a display (node_board.h) adds `disp` (node_disp.c on the
+ * ES3C28P, node_rdisp.c on the 1.85) and `strip`, the LED strip's updates
+ * (node_strip_rmt.c).  The
  * node's own settings (name, INA228 address, shunt) are node_set.c's.
  *
  * SPDX-License-Identifier: MIT
@@ -106,9 +107,14 @@ void node_ws185_hold(void);
 
 /** @brief Bring the board up before the role starts: the expander's
  *         outputs and the display's and the touch's resets, the display,
- *         the boot face, the backlight, and the `ws185` task that watches
- *         the PWR key and the BLE name (node_ws185.c). */
+ *         its frame cleared, the backlight, and the `ws185` task that
+ *         watches the PWR key (node_ws185.c). */
 void node_ws185_start(void);
+
+/** @brief The display's frame that node_ws185_start() set up, for the
+ *         faces (node_rdisp.c).
+ *  @return 360 x 360 RGB565 pixels in PSRAM; NULL without a display */
+uint16_t *node_ws185_frame(void);
 #endif
 
 /** @brief The role the node runs (node_role.c): set before anything else
@@ -330,7 +336,7 @@ uint64_t node_us(void);
 i2c_master_bus_handle_t node_pwr_bus(void);
 
 /** @brief Start `disp`: the display, the touch and the frames
- *         (node_disp.c). */
+ *         (node_disp.c; the 1.85's faces node_rdisp.c). */
 void node_disp_start(void);
 
 /**

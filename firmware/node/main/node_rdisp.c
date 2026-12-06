@@ -1,0 +1,436 @@
+/**
+ * @file node_rdisp.c
+ * @brief The round node's screen and touch on the Waveshare
+ *        ESP32-S3-Touch-LCD-1.85: the `disp` task that reads the CST816
+ *        as touch zones (dial_rtouch.h), keeps the values (node_vmodel.h)
+ *        and the run's totals (node_graph.h), and draws the face the
+ *        faces' state picks (node_rface.h) with dk518_render_scene().
+ *
+ * The `pwr` task hands every closed window to node_disp_window(), every
+ * accumulator packet and its calibration to node_disp_acc() and every
+ * TMP1075 read to node_disp_temp(), as on the ES3C28P (node_disp.c); the
+ * values sit behind a spinlock, as `pwr` runs every 1130µs.  The LED
+ * strip's task (`strip`, node_strip_rmt.c, IO44 on header J9 pin 1) takes
+ * its inputs from the same model through node_disp_light().
+ *
+ * `disp` runs every 20ms: one touch read on the touch controller's own
+ * I2C bus (IO1 SDA, IO3 SCL, 400kHz), the touch zones' step, the faces'
+ * step, and a frame of the values every 200ms.  A face whose scene
+ * changed is drawn whole into the frame of 360 x 360 pixels in PSRAM
+ * (pseudo-static RAM) that node_ws185.c set up, and sent whole: 259,200
+ * bytes, about 13ms on the QSPI (quad serial peripheral interface) bus at
+ * 40MHz.  The boot face's ring moves in steps of 100ms, METER changes at
+ * most 5 times a second.
+ *
+ * The CST816's coordinates are taken as the display's, 0 to 359 on each
+ * axis, unturned; that they match the glass has not run on hardware.
+ * Its auto sleep is switched off at the start (register 0xFE = 1), so a
+ * poll always finds it awake.  Its interrupt line (IO4) is not used.
+ *
+ * The faces' texts are the linked panel's language, else the last
+ * panel's (node_set_lang()).  While SETUP is open, advertising is held
+ * off (node_ble_hold_adv()), so no panel links.  SAVE stores the values
+ * (node_set_setup_save()), clears the highest and lowest and the run, and
+ * a new ROLE restarts the node in it (node_role_set()).  A firmware
+ * update over Bluetooth LE takes the screen while it runs: the BOOT key
+ * (IO0) held 1s accepts it (devota.h).  A frame whose flush fails is
+ * drawn and sent again on the next step.  The values in force are read
+ * every step, so a NAME the panel or the console wrote reaches the title.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "node.h"
+
+#if CONFIG_RCNODE_BOARD_WS185 && NODE_BOARD_DISPLAY
+
+#include <stdatomic.h>
+#include <string.h>
+
+#include "driver/i2c_master.h"
+#include "esp_app_desc.h"
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
+#include "devota.h"
+#include "dial_rtouch.h"
+#include "dk518_face.h"
+#include "nc_lcd.h"
+#include "nc_touch.h"
+#include "node_graph.h"
+#include "node_light.h"
+#include "node_rface.h"
+#include "node_roles.h"
+
+/** @brief The task's period, ms, and its stack and priority. @{ */
+#define DISP_TICK_MS 20u
+#define DISP_STACK   6144u  /**< bytes */
+#define DISP_PRIO    2      /**< under `pwr` and the BLE tasks */
+/** @} */
+/** @brief A frame of the values, ms: 5 a second. */
+#define FRAME_MS 200u
+/** @brief The touch bus's clock and one read's timeout. @{ */
+#define TP_HZ         400000u
+#define TP_TIMEOUT_MS 5
+/** @} */
+_Static_assert(pdMS_TO_TICKS(TP_TIMEOUT_MS) >= 1,
+               "an I2C timeout under one tick ends every read");
+/** @brief The CST816's auto-sleep register; 1 keeps it awake. */
+#define TP_REG_NO_SLEEP 0xFEu
+/** @brief A pack reading at or above this sets the voltage ring's
+ *         reference, mV. */
+#define VREF_MIN_MV 1000
+
+/** @brief The log's tag. */
+static const char *TAG = "rdisp";
+
+/** @brief The board's own parts on the I2C bus, named on I2C SCAN. */
+static const nscan_part_t k_parts[] = {
+    { NC_EXIO_ADDR, "TCA9554" },
+    { NC_RTC_ADDR, "PCF85063" },
+    { NC_IMU_ADDR, "QMI8658" },
+};
+
+static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;  /**< guards the next five */
+static nv_stats_t   s_stats;          /**< the values the windows give */
+static ng_t         s_graph;          /**< the run's totals; the strip's inputs */
+static ngv_temp_t   s_temp[NGV_TILES]; /**< the TMP1075s' readings */
+static ina228_cal_t s_cal;            /**< the calibration in force */
+static bool         s_have_cal;       /**< s_cal holds */
+static atomic_int   s_lang;           /**< RCNODE_LANG_* from the last LANG */
+
+static nrf_t          s_nrf;          /**< the faces' state */
+static dk518_render_t s_rend;         /**< what the frame shows */
+static gfx_canvas_t   s_canvas;       /**< the canvas over the frame */
+static dial_rtouch_t  s_rt;           /**< the touch zones */
+static nv_frame_t     s_frame;        /**< the last frame's values */
+static int32_t        s_vref;         /**< the first pack reading, mV */
+static bool           s_adv_held;     /**< SETUP holds advertising off */
+
+void node_disp_window(const rcnode_pwr_win_t *w)
+{
+    taskENTER_CRITICAL(&s_mux);
+    nv_stats_window(&s_stats, w);
+    ng_window(&s_graph, w);
+    taskEXIT_CRITICAL(&s_mux);
+}
+
+void node_disp_temp(int tile, bool ok, int32_t mdeg)
+{
+    if (tile < 0 || tile >= NGV_TILES) {
+        return;
+    }
+    taskENTER_CRITICAL(&s_mux);
+    s_temp[tile].ok = ok;
+    s_temp[tile].mdeg = mdeg;
+    taskEXIT_CRITICAL(&s_mux);
+}
+
+void node_disp_acc(const rcnode_pwr_acc_t *a, const ina228_cal_t *cal)
+{
+    taskENTER_CRITICAL(&s_mux);
+    ng_acc(&s_graph, a, cal);
+    if (cal != NULL) {
+        s_cal = *cal;
+        s_have_cal = true;
+    }
+    taskEXIT_CRITICAL(&s_mux);
+}
+
+void node_disp_light(ls_input_t *in)
+{
+    taskENTER_CRITICAL(&s_mux);
+    nl_input(&s_graph, s_temp, NGV_TILES, in);
+    taskEXIT_CRITICAL(&s_mux);
+}
+
+void node_disp_lang(uint8_t lang)
+{
+    atomic_store(&s_lang, lang == RCNODE_LANG_DE ? RCNODE_LANG_DE
+                                                 : RCNODE_LANG_EN);
+}
+
+/**
+ * @brief The CST816 on its own bus: auto sleep off, then its device.  The
+ *        expander reset it (node_ws185.c) before this runs.
+ * @return true when it answered
+ */
+static bool touch_init(void)
+{
+    i2c_master_bus_config_t bc;
+    memset(&bc, 0, sizeof bc);
+    bc.i2c_port = -1;
+    bc.sda_io_num = NC_PIN_TP_SDA;
+    bc.scl_io_num = NC_PIN_TP_SCL;
+    bc.clk_source = I2C_CLK_SRC_DEFAULT;
+    bc.glitch_ignore_cnt = 7;
+    bc.flags.enable_internal_pullup = true;
+    i2c_master_bus_handle_t bus = NULL;
+    if (i2c_new_master_bus(&bc, &bus) != ESP_OK) {
+        ESP_LOGE(TAG, "touch: the I2C bus on IO%d/IO%d did not start",
+                 NC_PIN_TP_SDA, NC_PIN_TP_SCL);
+        return false;
+    }
+    i2c_device_config_t dc;
+    memset(&dc, 0, sizeof dc);
+    dc.dev_addr_length = I2C_ADDR_BIT_LEN_7;
+    dc.device_address = NC_TP_ADDR;
+    dc.scl_speed_hz = TP_HZ;
+    i2c_master_dev_handle_t dev = NULL;
+    if (i2c_master_bus_add_device(bus, &dc, &dev) == ESP_OK) {
+        const uint8_t b[2] = { TP_REG_NO_SLEEP, 1u };
+        if (i2c_master_transmit(dev, b, sizeof b, TP_TIMEOUT_MS) != ESP_OK) {
+            ESP_LOGW(TAG, "touch: auto sleep not switched off");
+        }
+        (void)i2c_master_bus_rm_device(dev);
+    }
+    switch (nc_touch_add(bus, TP_HZ, TP_TIMEOUT_MS)) {
+    case NC_TOUCH_OK:
+        return true;
+    case NC_TOUCH_SILENT:
+        ESP_LOGW(TAG, "touch: no answer at 0x%02X", (unsigned)NC_TP_ADDR);
+        return true;
+    default:
+        ESP_LOGE(TAG, "touch: device not added");
+        return false;
+    }
+}
+
+/**
+ * @brief One read of the first touch point in the display's frame.
+ * @param x receives the column
+ * @param y receives the row
+ * @return true when a finger is on the glass
+ */
+static bool touch_read(int *x, int *y)
+{
+    uint16_t tx;
+    uint16_t ty;
+    if (!nc_touch_read(&tx, &ty)) {
+        return false;
+    }
+    *x = tx < NC_LCD_SIZE ? (int)tx : NC_LCD_SIZE - 1;
+    *y = ty < NC_LCD_SIZE ? (int)ty : NC_LCD_SIZE - 1;
+    return true;
+}
+
+/** @brief The highest and lowest and the run start again. */
+static void values_reset(void)
+{
+    taskENTER_CRITICAL(&s_mux);
+    nv_stats_reset(&s_stats, NV_Q_N);
+    ng_reset(&s_graph);
+    for (int k = 0; k < NV_Q_N; ++k) {
+        s_frame.ext[k] = s_stats.ext[k];
+    }
+    taskEXIT_CRITICAL(&s_mux);
+}
+
+/**
+ * @brief Do what the faces ask.
+ * @param act what they ask
+ */
+static void act_on(nrf_act_t act)
+{
+    switch (act) {
+    case NRF_ACT_SCAN: {
+        nscan_t r;
+        node_pwr_scan(&r);
+        nrf_scan_done(&s_nrf, &r);
+        ESP_LOGI(TAG, "I2C scan: %u addresses answer", (unsigned)r.n);
+        break;
+    }
+    case NRF_ACT_SAVE:
+        (void)node_set_setup_save(&s_nrf.edit);
+        taskENTER_CRITICAL(&s_mux);
+        nv_stats_init(&s_stats);
+        ng_reset(&s_graph);
+        taskEXIT_CRITICAL(&s_mux);
+        memset(&s_frame, 0, sizeof s_frame);
+        if (s_nrf.role_edit != node_role->role) {
+            (void)node_role_set(s_nrf.role_edit);  /* restarts on success */
+        }
+        break;
+    case NRF_ACT_RESET:
+        ESP_LOGI(TAG, "highest and lowest and the run reset");
+        values_reset();
+        break;
+    case NRF_ACT_LEAVE:
+        ESP_LOGI(TAG, "SETUP left without saving");
+        break;
+    default:
+        break;
+    }
+}
+
+/**
+ * @brief The faces' view of the node now.
+ * @param l      receives it
+ * @param linked a panel is linked
+ */
+static void live_of(nrf_live_t *l, bool linked)
+{
+    memset(l, 0, sizeof *l);
+    l->lang = linked ? (uint8_t)atomic_load(&s_lang) : node_set_lang();
+    l->f = s_frame;
+    taskENTER_CRITICAL(&s_mux);
+    l->acc = s_graph.have_acc;
+    l->q_uc = s_graph.q_uc;
+    l->e_mj = s_graph.e_mj;
+    for (int k = 0; k < NGV_TILES; ++k) {
+        if (s_temp[k].ok && (!l->temp_ok || s_temp[k].mdeg > l->temp_mdeg)) {
+            l->temp_ok = true;
+            l->temp_mdeg = s_temp[k].mdeg;
+        }
+    }
+    const ina228_cal_t cal = s_cal;
+    const bool have_cal = s_have_cal;
+    taskEXIT_CRITICAL(&s_mux);
+    l->fs_ma = have_cal ? nrf_fs_ma(cal.shunt_uohm, cal.adcrange) : 0;
+    l->v_ref_mv = s_vref;
+    l->linked = linked;
+    l->rssi_ok = linked && node_ble_rssi(&l->rssi);
+    rcnode_status_t st;
+    node_last_status(&st);
+    l->batt_mv = st.vbat;
+    l->ble_name = node_ble_name();
+    l->version = esp_app_get_description()->version;
+    l->board = "WAVESHARE 1.85";
+}
+
+/**
+ * @brief The update's view, when one runs.
+ * @param v receives it
+ * @return true while an update takes the screen
+ */
+static bool update_of(dial_face_view_t *v)
+{
+    devota_view_t u;
+    devota_view(&u);
+    if (u.st == BLEOTA_DEV_IDLE) {
+        return false;
+    }
+    memset(v, 0, sizeof *v);
+    v->upd = u.st <= BLEOTA_DEV_CONFIRM ? DIAL_UPD_ASK
+             : u.st == BLEOTA_DEV_DONE ? DIAL_UPD_DONE : DIAL_UPD_SEND;
+    v->upd_secs = u.secs;
+    v->upd_pct = (uint8_t)(u.percent > 100u ? 100u : u.percent);
+    memcpy(v->upd_from, u.from, sizeof v->upd_from);
+    memcpy(v->upd_to, u.to, sizeof v->upd_to);
+    return true;
+}
+
+/**
+ * @brief Build the face and send it when it changed.
+ * @param now    the clock
+ * @param linked a panel is linked
+ */
+static void show(uint32_t now, bool linked)
+{
+    static dial_scene_t sc;
+    nrf_live_t l;
+    dial_face_view_t v;
+    live_of(&l, linked);
+    if (update_of(&v)) {
+        nrf_scene_update(&sc, l.lang, &v);
+    } else {
+        nrf_scene(&s_nrf, &l, now, &sc);
+    }
+    if (dk518_render_scene(&s_rend, &s_canvas, &sc) == DK518_DRAWN
+        && !nc_lcd_flush_rect(s_canvas.pixels, 0, 0, NC_LCD_SIZE,
+                              NC_LCD_SIZE)) {
+        s_rend.valid = false;  /* not all of it went: send it again */
+    }
+}
+
+/**
+ * @brief One step of the touch zones and the faces.
+ * @param now    the clock
+ * @param linked a panel is linked
+ */
+static void input_step(uint32_t now, bool linked)
+{
+    int x = 0;
+    int y = 0;
+    int32_t turns = 0;
+    const bool down = touch_read(&x, &y);
+    const unsigned ev = dial_rtouch_step(&s_rt, down, x, y, now, &turns);
+    nst_vals_t vals;
+    node_set_vals(&vals);   /* a NAME or shunt the panel wrote */
+    nrf_vals(&s_nrf, &vals);
+    act_on(nrf_tick(&s_nrf, now, linked));
+    if (turns != 0) {
+        nrf_turn(&s_nrf, turns, now);
+    }
+    if ((ev & DIAL_RT_PRESS) != 0u) {
+        act_on(nrf_press(&s_nrf, now, linked));
+    }
+    if ((ev & DIAL_RT_HOLD) != 0u) {
+        act_on(nrf_hold(&s_nrf, now));
+    }
+    const bool in = nrf_in_setup(&s_nrf);
+    if (in != s_adv_held) {
+        s_adv_held = in;
+        node_ble_hold_adv(in);
+    }
+}
+
+/**
+ * @brief `disp`: the faces' start, then the touch and the frames.
+ * @param arg unused
+ */
+static void disp_task(void *arg)
+{
+    (void)arg;
+    gfx_color_t *fb = node_ws185_frame();
+    if (fb == NULL) {
+        ESP_LOGE(TAG, "no display: the faces do not run");
+        vTaskDelete(NULL);
+        return;
+    }
+    gfx_canvas_init(&s_canvas, fb, NC_LCD_SIZE, NC_LCD_SIZE, 0);
+    (void)dk518_render_init(&s_rend);
+    (void)dial_rtouch_init(&s_rt, NC_LCD_SIZE);
+    nst_vals_t v;
+    node_set_vals(&v);
+    const ncore_role_image_t *img = node_image(NODE_BOARD_ID,
+                                               NODE_IMAGE_KIND);
+    uint32_t now = (uint32_t)(node_us() / 1000u);
+    nrf_init(&s_nrf, &v, node_role->role, img != NULL ? img->offered : 0u,
+             k_parts, sizeof k_parts / sizeof k_parts[0], now);
+    show(now, node_ble_linked());
+    if (!touch_init()) {
+        ESP_LOGW(TAG, "no touch: the faces show, SETUP cannot open");
+    }
+    TickType_t wake = xTaskGetTickCount();
+    uint32_t next_frame = now;
+    for (;;) {
+        vTaskDelayUntil(&wake, pdMS_TO_TICKS(DISP_TICK_MS));
+        now = (uint32_t)(node_us() / 1000u);
+        const bool linked = node_ble_linked();
+        input_step(now, linked);
+        if ((int32_t)(now - next_frame) >= 0) {
+            next_frame = now + FRAME_MS;
+            taskENTER_CRITICAL(&s_mux);
+            nv_stats_frame(&s_stats, &s_frame);
+            taskEXIT_CRITICAL(&s_mux);
+            if (s_vref == 0 && s_frame.ok
+                && s_frame.val[NV_Q_V] >= VREF_MIN_MV) {
+                s_vref = s_frame.val[NV_Q_V];
+            }
+        }
+        show(now, linked && node_ble_subscribed());
+    }
+}
+
+void node_disp_start(void)
+{
+    nv_stats_init(&s_stats);
+    ng_init(&s_graph);
+    if (xTaskCreate(disp_task, "disp", DISP_STACK, NULL, DISP_PRIO, NULL)
+        != pdPASS) {
+        ESP_LOGE(TAG, "the display task did not start");
+    }
+}
+
+#endif /* CONFIG_RCNODE_BOARD_WS185 && NODE_BOARD_DISPLAY */

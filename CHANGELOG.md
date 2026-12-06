@@ -6,8 +6,26 @@ history is in git.
 
 ## Unreleased
 
+### Changed
+
+- `hardware/mechanical/models/casing/lcd185_case.step`, `.stl` and its
+  renders: M2 counterbores 4.2 x 4.0 deep for M2 x 12 countersunk screws,
+  columns 7.0 across, a tunnel round the USB-C window.
+
 ### Added
 
+- The round node's faces in the POWER role on the Waveshare
+  ESP32-S3-Touch-LCD-1.85 (`firmware/node/main/node_rface.c`,
+  `node_rdisp.c`): a boot face of 10s with SETUP offered, METER (volt,
+  current, power, mAh, Wh, the hottest TMP1075, three rings), EXTREMES
+  (highest and lowest, reset by a press), the node's own SETUP (ROLE,
+  NAME one character at a time, INA228 ADDRESS, SHUNT, INA228 RANGE,
+  LIGHT, I2C SCAN with the board's TCA9554, PCF85063 and QMI8658 named,
+  SAVE) and the update face, drawn by `dk518_render_scene()`; the CST816
+  read as touch zones; the TMP1075s and the LED strip on IO44 as on the
+  display node. `DIAL_PILL_WORD` for a pill with the caller's word.
+  `tools/render_rnode.py` with `docs/img/rnode-*.png`, page
+  `docs/Nodes-round.md`, host suite `test_node_rface`.
 - `hardware/mechanical/models/casing/lcd185_case.step`, `.stl` and
   `lcd185_clip.step`, `.stl` with their renders: a one-piece PETG case
   for the ESP32-S3-Touch-LCD-1.85 with the 1000mAh cell 102540 behind

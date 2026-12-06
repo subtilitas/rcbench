@@ -174,9 +174,14 @@ typedef struct {
 
 /** @brief A ring of the stack. */
 typedef struct {
-    uint32_t end;   /**< the arc's end, 0 to GFX_RING_TURN */
+    uint32_t end;   /**< the arc's length from 12 o'clock, 0 to
+                         GFX_RING_TURN */
     uint8_t  color; /**< ui_color_id_t */
     bool     used;  /**< the ring is drawn */
+    bool     ccw;   /**< the arc runs anticlockwise from 12 o'clock: a
+                         negative share (dial_scene_signed_ring()).  Only
+                         the 360 x 360 renderer (dk518_draw.c) draws it so;
+                         the M5's renderer draws every arc clockwise */
 } dial_ring_t;
 
 /** @brief Rim decorations, drawn on a full draw only. @{ */
@@ -190,6 +195,8 @@ typedef struct {
 #define DIAL_PILL_NONE  0u /**< none: a list, a value, the link faces */
 #define DIAL_PILL_SAFE  1u /**< SAFE */
 #define DIAL_PILL_ARMED 2u /**< ARMED, with the run clock on MOTOR & ESC */
+#define DIAL_PILL_WORD  3u /**< the SAFE pill's shape with the caller's word
+                                in pill_text: a node's PANEL or LOCAL */
 /** @} */
 
 /** @brief The most body blocks a face has. */
@@ -294,6 +301,102 @@ bool dial_render(dial_render_t *r, gfx_canvas_t *c, const dk_face_t *f,
  */
 void dial_scene_build(dial_scene_t *s, const dk_face_t *f,
                       const dial_face_view_t *v, uint8_t lang_last);
+
+/*
+ * Scene-only builders.  Each fills the body of one face from plain values,
+ * with no panel model: the knob's dial_scene_build() calls them with what
+ * the panel sent, a node calls them with its own data.  None clears the
+ * scene; each sets the language, the face, the body blocks, the hints and
+ * the rings it uses.  The title (except on the update and switch-off
+ * faces, which set their own), the link bars, the battery and the pill
+ * stay the caller's.  A NULL scene or NULL values do nothing.
+ */
+
+/** @brief A list as dial_scene_list() shows it. */
+typedef struct {
+    const char *row[3]; /**< the row before, the focused row, the row
+                             after (DK_SLOT_PREV, DK_SLOT_FOCUS,
+                             DK_SLOT_NEXT); NULL draws nothing */
+    unsigned    index;  /**< the focused row's place, 0 first */
+    unsigned    count;  /**< the rows in the list; 0 shows no place */
+} dial_list_t;
+
+/** @brief A value being set as dial_scene_value() shows it. */
+typedef struct {
+    bool        have;     /**< value, range and step are known; false
+                               shows "--" and no ring */
+    int32_t     value;    /**< the value, in units of 10^-decimals */
+    int32_t     min;      /**< its lowest */
+    int32_t     max;      /**< its highest */
+    int32_t     step;     /**< one detent's step */
+    int32_t     was;      /**< the value on entry */
+    uint8_t     decimals; /**< 0 to 3 */
+    const char *unit;     /**< the unit, NULL or "" for none */
+    bool        limit;    /**< at a limit: the number and range in WARN */
+    bool        set;      /**< the value takes effect at once: the hints
+                               PRESS KEEP and HOLD CANCEL; false gives
+                               PRESS SET and HOLD BACK */
+} dial_value_t;
+
+/**
+ * @brief A list's body: the row before in 10x20, the focused row in
+ *        20x36 in the accent's brackets, the row after, "n / count"; the
+ *        place as rim ticks, or for more than DIAL_TICKS_MAX rows as the
+ *        third ring; the hints PRESS OPEN and HOLD BACK.
+ * @param s    the scene
+ * @param lang DK_LANG_*
+ * @param l    the list
+ */
+void dial_scene_list(dial_scene_t *s, uint8_t lang, const dial_list_t *l);
+
+/**
+ * @brief A value being set: the number with its unit, its range, step and
+ *        value on entry, one ring from min to max.
+ * @param s    the scene
+ * @param lang DK_LANG_*
+ * @param v    the value
+ */
+void dial_scene_value(dial_scene_t *s, uint8_t lang, const dial_value_t *v);
+
+/**
+ * @brief A firmware update over Bluetooth LE from the view's upd_* fields:
+ *        the two versions, then the press that accepts and the hold that
+ *        refuses with the seconds left, or the share taken on the progress
+ *        ring.  Sets the title UPDATE and the wait ring.
+ * @param s    the scene
+ * @param lang DK_LANG_*
+ * @param v    the view; upd is DIAL_UPD_ASK, DIAL_UPD_SEND or
+ *             DIAL_UPD_DONE
+ */
+void dial_scene_update(dial_scene_t *s, uint8_t lang,
+                       const dial_face_view_t *v);
+
+/**
+ * @brief The switch-off from the view's name and off_* fields:
+ *        DIAL_OFF_WARN blinks two lines and six rings red with the name in
+ *        the title; DIAL_OFF_ASK shows KEEP ON above OFF, the focused one
+ *        in brackets, and the seconds until KEEP ON.
+ * @param s    the scene
+ * @param lang DK_LANG_*
+ * @param v    the view; off is DIAL_OFF_WARN or DIAL_OFF_ASK
+ */
+void dial_scene_switch_off(dial_scene_t *s, uint8_t lang,
+                           const dial_face_view_t *v);
+
+/**
+ * @brief A signed share on ring @p i: |num| / fs of a turn from 12
+ *        o'clock, clockwise for num above 0 and anticlockwise below 0,
+ *        no longer than a full turn.  0, or fs 0 or below, shows the
+ *        track alone.
+ * @param s     the scene
+ * @param i     the ring, 0 (the outermost) to DIAL_RINGS - 1; another
+ *              does nothing
+ * @param num   the value
+ * @param fs    the full scale, same unit
+ * @param color ui_color_id_t
+ */
+void dial_scene_signed_ring(dial_scene_t *s, int i, int32_t num, int32_t fs,
+                            uint8_t color);
 
 /**
  * @brief Where grid cell @p i lies: row by row, left to right.

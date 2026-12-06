@@ -365,6 +365,13 @@ jobs:
       - name: The committed display node screens match the current render
         run: python3 tools/render_node.py --check
 
+      # The round node's faces are built by the code the node runs
+      # (firmware/node/main/node_rface.c) from the fixed states of
+      # test/host/render_rnode.c and drawn by shared/dial; every string's
+      # fit inside radius 150 is test_node_rface's.
+      - name: The committed round node faces match the current render
+        run: python3 tools/render_rnode.py --check
+
       # A string longer than its field is cut or runs into its neighbour;
       # this draws every view in both languages and measures.  The English
       # overflows the layout has are listed by name in the tool and printed;
@@ -527,12 +534,12 @@ jobs:
       # render_screen.c, render_files.c, render_hitec.c, render_esc_wire.c,
       # render_yge.c, render_help.c, render_shot.c, render_rudder.c,
       # render_imu.c, render_scanner.c, render_about.c, render_printer.c,
-      # render_dial.c, render_node.c, render_upd_wiz.c, render_outputs.c,
-      # render_servo_label.c and bench_frame.c are built by
-      # tools/render_ui.py, tools/render_dial.py, tools/render_node.py and
-      # tools/frame_cost.py, not by CMake, so they have no compile command
-      # here; the three render tools build the first seventeen with -Werror,
-      # cppcheck reads all eighteen.
+      # render_dial.c, render_node.c, render_rnode.c, render_upd_wiz.c,
+      # render_outputs.c, render_servo_label.c and bench_frame.c are built
+      # by tools/render_ui.py, tools/render_dial.py, tools/render_node.py,
+      # tools/render_rnode.py and tools/frame_cost.py, not by CMake, so they
+      # have no compile command here; the four render tools build the first
+      # eighteen with -Werror, cppcheck reads all nineteen.
       # Configuration and the reason for each disabled check are in
       # .clang-tidy and test/host/.clang-tidy.  Every file runs on every
       # run; no result is kept between runs.
@@ -556,6 +563,7 @@ jobs:
                         -e 'test/host/render_printer.c' \
                         -e 'test/host/render_dial.c' \
                         -e 'test/host/render_node.c' \
+                        -e 'test/host/render_rnode.c' \
                         -e 'test/host/render_upd_wiz.c' \
                         -e 'test/host/render_outputs.c' \
                         -e 'test/host/render_servo_label.c' \

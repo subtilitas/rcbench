@@ -29,13 +29,19 @@ if(CONFIG_RCNODE_BOARD_WS185)
     # The 1.85 board: its bring-up and boot face, and the angle role beside
     # the power role.
     list(APPEND SRCS node_ws185.c node_ang.c)
+    # Its round faces and touch zones, the values' model and the run's
+    # totals, the TMP1075s and the LED strip, as the display node's.
+    list(APPEND SRCS node_rface.c node_rdisp.c node_setup.c node_vmodel.c
+                     node_graph.c node_temp.c node_light.c node_strip.c
+                     node_strip_rmt.c)
 endif()
 if(CONFIG_RCNODE_BOARD_ES3C28P AND NOT CONFIG_RCNODE_ROLE_SERVO)
-    # The display node: the screens' logic (values and graph), the
-    # TMP1075s, the display, the touch, the LED strip.
-    list(APPEND SRCS node_view.c node_graph.c node_gview.c node_temp.c
-                     node_lcd.c node_disp.c node_setup.c node_setup_view.c
-                     node_light.c node_strip.c node_strip_rmt.c)
+    # The display node: the screens' models (values and graph) and their
+    # drawing, the TMP1075s, the display, the touch, the LED strip.
+    list(APPEND SRCS node_vmodel.c node_view.c node_graph.c node_gview.c
+                     node_temp.c node_lcd.c node_disp.c node_setup.c
+                     node_setup_view.c node_light.c node_strip.c
+                     node_strip_rmt.c)
 endif()
 
 idf_component_register(SRCS ${SRCS}
