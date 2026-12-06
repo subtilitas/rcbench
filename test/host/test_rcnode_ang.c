@@ -315,6 +315,143 @@ TEST_CASE(the_185_board_is_board_3_in_info)
     CHECK_EQ(p.u.info.role, RCNODE_ROLE_ANGLE);
 }
 
+TEST_CASE(length_is_three_bytes_0_or_10_to_500mm_for_the_angle_role_only)
+{
+    uint8_t b[RCNODE_CTL_MAX];
+    rcnode_ctl_t c;
+    rcnode_ctl_t d;
+    memset(&c, 0, sizeof c);
+    c.op = RCNODE_OP_LENGTH;
+    c.len_mm = 260u;
+    CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 3u);
+    CHECK_EQ(b[0], 0x0Eu);
+    CHECK_EQ(b[1], 0x04u);   /* 260 = 0x0104, little-endian */
+    CHECK_EQ(b[2], 0x01u);
+    CHECK_EQ(rcnode_dec_ctl(b, 3u, &d), RCNODE_OK);
+    CHECK_EQ(d.op, RCNODE_OP_LENGTH);
+    CHECK_EQ(d.len_mm, 260u);
+    /* 0 is no LENGTH; 10 to 500mm are taken, 1 to 9 and above 500 not. */
+    static const uint16_t k_ok[] = { 0u, 10u, 60u, 500u };
+    static const uint16_t k_bad[] = { 1u, 9u, 501u, 0xFFFFu };
+    for (size_t k = 0; k < sizeof k_ok / sizeof k_ok[0]; ++k) {
+        c.len_mm = k_ok[k];
+        CHECK(rcnode_len_ok(k_ok[k]));
+        CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 3u);
+        CHECK_EQ(rcnode_dec_ctl(b, 3u, &d), RCNODE_OK);
+        CHECK_EQ(d.len_mm, k_ok[k]);
+    }
+    for (size_t k = 0; k < sizeof k_bad / sizeof k_bad[0]; ++k) {
+        c.len_mm = k_bad[k];
+        CHECK(!rcnode_len_ok(k_bad[k]));
+        CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 0u);
+        b[0] = RCNODE_OP_LENGTH;
+        b[1] = (uint8_t)(k_bad[k] & 0xFFu);
+        b[2] = (uint8_t)(k_bad[k] >> 8);
+        CHECK_EQ(rcnode_dec_ctl(b, 3u, &d), RCNODE_ERR_RANGE);
+    }
+    CHECK_EQ(rcnode_dec_ctl(b, 2u, &d), RCNODE_ERR_LEN);
+    CHECK(rcnode_ctl_for_role(RCNODE_ROLE_ANGLE, RCNODE_OP_LENGTH));
+    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_POWER, RCNODE_OP_LENGTH));
+    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_BALANCE, RCNODE_OP_LENGTH));
+    /* A node built before LENGTH knows operations up to ZERO: it refuses
+     * LENGTH by its operation (ATT error 0x13). */
+    CHECK(RCNODE_OP_LENGTH > RCNODE_OP_ZERO);
+}
+
+/** An angle node's CONFIG: no shunt, the angle image's kind, a name. */
+static void angle_config(rcnode_config_t *c)
+{
+    memset(c, 0, sizeof *c);
+    c->hdr.seq = 3u;
+    c->hdr.t_node = 0x01020304u;
+    c->flags = (uint8_t)(6u << RCNODE_CF_KIND_SHIFT);
+    c->shunt_age_s = RCNODE_AGE_NONE;
+    strcpy(c->name, "AIL L");
+}
+
+TEST_CASE(config_with_length_is_32_bytes_and_comes_back)
+{
+    rcnode_config_t c;
+    angle_config(&c);
+    c.has_len = true;
+    c.len_mm = 75u;
+    uint8_t b[RCNODE_CONFIG_LEN2 + 2u];
+    CHECK_EQ(rcnode_enc_config(&c, b, sizeof b), RCNODE_CONFIG_LEN2);
+    CHECK_EQ(RCNODE_CONFIG_LEN2, 32u);
+    CHECK(RCNODE_PKT_MAX >= RCNODE_CONFIG_LEN2);
+    const uint8_t want[RCNODE_CONFIG_LEN2] = {
+        0x32, 3, 0x04, 0x03, 0x02, 0x01, 0x60, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0xFF, 0xFF, 'A', 'I', 'L', ' ', 'L', 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 75, 0,
+    };
+    CHECK(same_bytes(b, want, sizeof want));
+    rcnode_pkt_t p;
+    CHECK_EQ(rcnode_decode(b, RCNODE_CONFIG_LEN2, &p), RCNODE_OK);
+    CHECK(p.u.config.has_len);
+    CHECK_EQ(p.u.config.len_mm, 75u);
+    CHECK_STR_EQ(p.u.config.name, "AIL L");
+    /* 0 is a LENGTH too: none set on the node. */
+    c.len_mm = 0u;
+    CHECK_EQ(rcnode_enc_config(&c, b, sizeof b), RCNODE_CONFIG_LEN2);
+    CHECK_EQ(rcnode_decode(b, RCNODE_CONFIG_LEN2, &p), RCNODE_OK);
+    CHECK(p.u.config.has_len);
+    CHECK_EQ(p.u.config.len_mm, 0u);
+    /* Out of the rule: not encoded, not decoded. */
+    c.len_mm = 9u;
+    CHECK_EQ(rcnode_enc_config(&c, b, sizeof b), 0u);
+    c.len_mm = 75u;
+    CHECK_EQ(rcnode_enc_config(&c, b, RCNODE_CONFIG_LEN2 - 1u), 0u);
+    CHECK_EQ(rcnode_enc_config(&c, b, sizeof b), RCNODE_CONFIG_LEN2);
+    b[30] = 0xF5u;  /* 501mm */
+    b[31] = 0x01u;
+    CHECK_EQ(rcnode_decode(b, RCNODE_CONFIG_LEN2, &p), RCNODE_ERR_RANGE);
+    CHECK_EQ(rcnode_decode(b, RCNODE_CONFIG_LEN2 - 1u, &p), RCNODE_ERR_LEN);
+    CHECK_EQ(rcnode_decode(b, RCNODE_CONFIG_LEN2 + 1u, &p), RCNODE_ERR_LEN);
+}
+
+TEST_CASE(an_old_peer_sees_the_30_byte_config_it_knows)
+{
+    /* Without LENGTH the CONFIG keeps its 30 bytes: a panel built before
+     * LENGTH, which never writes it, gets the packet it decodes. */
+    rcnode_config_t c;
+    angle_config(&c);
+    uint8_t a[RCNODE_CONFIG_LEN2];
+    uint8_t b[RCNODE_CONFIG_LEN2];
+    CHECK_EQ(rcnode_enc_config(&c, a, sizeof a), RCNODE_CONFIG_LEN);
+    c.has_len = true;
+    c.len_mm = 120u;
+    CHECK_EQ(rcnode_enc_config(&c, b, sizeof b), RCNODE_CONFIG_LEN2);
+    CHECK(same_bytes(a, b, RCNODE_CONFIG_LEN));
+    /* A node built before LENGTH sends 30 bytes: no LENGTH known. */
+    rcnode_pkt_t p;
+    memset(&p, 0xA5, sizeof p);
+    CHECK_EQ(rcnode_decode(a, RCNODE_CONFIG_LEN, &p), RCNODE_OK);
+    CHECK(!p.u.config.has_len);
+    CHECK_EQ(p.u.config.len_mm, 0u);
+    CHECK_EQ(rcnode_len(RCNODE_T_CONFIG), RCNODE_CONFIG_LEN);
+}
+
+TEST_CASE(the_unbind_flag_is_a_status_bit_of_its_own)
+{
+    static const uint16_t k_others[] = {
+        RCNODE_ST_BAT_LOW, RCNODE_ST_BAT_NONE, RCNODE_ST_SENSOR,
+        RCNODE_ST_PACK, RCNODE_ST_STAY, RCNODE_ST_SUBSCRIBED,
+        RCNODE_ST_BAT_ERR,
+    };
+    for (size_t k = 0; k < sizeof k_others / sizeof k_others[0]; ++k) {
+        CHECK_EQ(k_others[k] & RCNODE_ST_UNBIND, 0u);
+    }
+    CHECK_EQ(RCNODE_ST_UNBIND, 0x0080u);
+    rcnode_status_t s;
+    memset(&s, 0, sizeof s);
+    s.flags = RCNODE_ST_UNBIND;
+    uint8_t b[RCNODE_STATUS_LEN];
+    CHECK_EQ(rcnode_enc_status(&s, b, sizeof b), RCNODE_STATUS_LEN);
+    rcnode_pkt_t p;
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
+    CHECK_EQ(p.u.status.flags, RCNODE_ST_UNBIND);
+}
+
 int main(void)
 {
     RUN(an_angle_frame_has_its_bytes_and_comes_back);
@@ -329,5 +466,9 @@ int main(void)
     RUN(the_angle_node_advertises_role_4_as_rcbench_ang);
     RUN(the_panels_scan_reads_role_4_from_the_advertising);
     RUN(the_185_board_is_board_3_in_info);
+    RUN(length_is_three_bytes_0_or_10_to_500mm_for_the_angle_role_only);
+    RUN(config_with_length_is_32_bytes_and_comes_back);
+    RUN(an_old_peer_sees_the_30_byte_config_it_knows);
+    RUN(the_unbind_flag_is_a_status_bit_of_its_own);
     return test_summary("rcnode_ang");
 }

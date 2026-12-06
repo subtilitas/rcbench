@@ -380,7 +380,7 @@ TEST_CASE(a_power_config_keeps_its_bytes)
     const rcnode_config_t v = {
         {RCNODE_T_CONFIG, 4u, 9u},
         RCNODE_CF_SHUNT | RCNODE_CF_RANGE | (RCNODE_RANGE_COARSE << RCNODE_CF_RANGE_SHIFT),
-        0x4Fu, 150u, 200u, 37u, "MOTOR BENCH 1",
+        0x4Fu, 150u, 200u, 37u, "MOTOR BENCH 1", false, 0u,
     };
     uint8_t got[RCNODE_PKT_MAX + 8u];
     CHECK_EQ(rcnode_enc_config(&v, got, sizeof got), sizeof want);
@@ -397,7 +397,7 @@ TEST_CASE(a_balance_config_keeps_its_bytes)
     };
     const rcnode_config_t v = {
         {RCNODE_T_CONFIG, 5u, 10u}, 0u, 0u, 0u, 0u, RCNODE_AGE_NONE,
-        "ABCDEFGHIJKLMNOP",
+        "ABCDEFGHIJKLMNOP", false, 0u,
     };
     uint8_t got[RCNODE_PKT_MAX + 8u];
     CHECK_EQ(rcnode_enc_config(&v, got, sizeof got), sizeof want);
@@ -649,6 +649,33 @@ TEST_CASE(the_angle_scan_response_keeps_its_bytes)
     CHECK(rsp_golden(RCNODE_ROLE_ANGLE, NULL, want, sizeof want));
 }
 
+TEST_CASE(the_length_write_keeps_its_bytes)
+{
+    static const uint8_t want[3] = {
+        0x0E, 0x3C, 0x00,
+    };
+    const rcnode_ctl_t v = {.op = RCNODE_OP_LENGTH, .len_mm = 60u};
+    CHECK(ctl_golden(&v, want, sizeof want));
+}
+
+TEST_CASE(an_angle_config_with_length_keeps_its_bytes)
+{
+    static const uint8_t want[32] = {
+        0x32, 0x06, 0x0B, 0x00, 0x00, 0x00, 0x60, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0xFF, 0xFF, 0x52, 0x55, 0x44, 0x44, 0x45, 0x52,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0xF4, 0x01,
+    };
+    const rcnode_config_t v = {
+        {RCNODE_T_CONFIG, 6u, 11u}, 0x60u, 0u, 0u, 0u, RCNODE_AGE_NONE,
+        "RUDDER", true, 500u,
+    };
+    uint8_t got[RCNODE_PKT_MAX + 8u];
+    CHECK_EQ(rcnode_enc_config(&v, got, sizeof got), sizeof want);
+    CHECK(same_bytes(got, want, sizeof want));
+    CHECK(decodes_back(want, sizeof want));
+}
+
 int main(void)
 {
     RUN(the_uuids_keep_their_bytes);
@@ -690,5 +717,7 @@ int main(void)
     RUN(the_balance_scan_response_keeps_its_bytes);
     RUN(the_servo_scan_response_keeps_its_bytes);
     RUN(a_named_scan_response_keeps_its_bytes);
+    RUN(the_length_write_keeps_its_bytes);
+    RUN(an_angle_config_with_length_keeps_its_bytes);
     return test_summary("rcnode_golden");
 }

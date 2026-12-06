@@ -13,7 +13,10 @@
  *
  * RCNODE_T_CONFIG goes on STREAM once a central wrote RCNODE_OP_CONFIG on
  * the link, at once and after each change; the link's end stops it, so a
- * central built before CONFIG never receives one.
+ * central built before CONFIG never receives one.  Once the central wrote
+ * RCNODE_OP_LENGTH on the link, CONFIG takes its 32-byte form with the
+ * angle role's own LENGTH (node_set_own_len()); a central built before
+ * LENGTH never writes it and keeps receiving 30 bytes.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -104,6 +107,12 @@ static void unlock(void)
     }
 }
 
+/** @brief The central wrote LENGTH on this link: CONFIG's 32 bytes.  Under
+ *  the lock. */
+static bool s_len_link;
+/** @brief The angle role's own LENGTH, mm, for CONFIG.  Under the lock. */
+static uint16_t s_own_len;
+
 void node_set_vals(nst_vals_t *out)
 {
     lock();
@@ -127,6 +136,8 @@ static void push_config(void)
     const bool due = nst_sends_config(&s_st);
     if (due) {
         nst_config(&s_st, now_ms(), &c);
+        c.has_len = s_len_link;
+        c.len_mm = s_own_len;
     }
     unlock();
     if (!due) {
@@ -137,7 +148,7 @@ static void push_config(void)
     c.flags = (uint8_t)((c.flags & ~RCNODE_CF_KIND_MASK)
                         | ((NODE_IMAGE_KIND << RCNODE_CF_KIND_SHIFT)
                            & RCNODE_CF_KIND_MASK));
-    uint8_t b[RCNODE_CONFIG_LEN];
+    uint8_t b[RCNODE_CONFIG_LEN2];
     const size_t n = rcnode_enc_config(&c, b, sizeof b);
     if (n != 0u) {
         node_ble_stream(b, n);
@@ -184,8 +195,29 @@ unsigned node_set_setup_save(const nst_vals_t *v)
     return ch;
 }
 
+void node_set_own_len(uint16_t mm)
+{
+    lock();
+    const bool changed = mm != s_own_len;
+    s_own_len = mm;
+    unlock();
+    if (changed) {
+        push_config();
+    }
+}
+
 void node_set_control(const rcnode_ctl_t *c)
 {
+    if (c->op == RCNODE_OP_LENGTH) {
+        lock();
+        const bool first = !s_len_link;
+        s_len_link = true;
+        unlock();
+        if (first) {
+            push_config();   /* the 32-byte form, when CONFIG was asked */
+        }
+        return;
+    }
     if (c->op == RCNODE_OP_CONFIG) {
         lock();
         nst_ask(&s_st, true);
@@ -212,6 +244,7 @@ void node_set_link_end(void)
 {
     lock();
     nst_ask(&s_st, false);
+    s_len_link = false;
     unlock();
 }
 

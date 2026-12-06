@@ -3,7 +3,7 @@
  * @brief The Waveshare ESP32-S3-Touch-LCD-1.85's bring-up (node.h): the
  *        power latch, the TCA9554 expander and the resets it drives, the
  *        ST77916 display with its backlight, and the boot face with the
- *        angle role's readout and the power's messages.
+ *        power's messages until the round GUI draws.
  *
  * Start order (nc_board_ws185.h): IO7 high first in app_main()
  * (node_ws185_hold()); then, before the role starts, the expander on the
@@ -19,18 +19,17 @@
  *
  * The `ws185` task polls every 20ms and draws the boot face again, at
  * most every 100ms, when a line changes: the BLE name, which the face
- * shows once the host knows its address; in the angle role the angle in
- * the large line and the axis, its quality and UNCAL in the version's
- * row (node_ang_view()); a power message of node_ws185_pwr.c over all of
- * it (the switch-off's warning and choice, BATTERY EMPTY, ON USB); and
- * BATTERY LOW in the version's row every other 2s under 3.50V.  The PWR
- * key, the backlight, AUTO OFF and the cutoff are node_ws185_pwr.c's.
+ * shows once the host knows its address; a power message of
+ * node_ws185_pwr.c over all of it (the switch-off's warning and choice,
+ * BATTERY EMPTY, ON USB); and BATTERY LOW in the version's row every other
+ * 2s under 3.50V.  The PWR key, the backlight, AUTO OFF and the cutoff are
+ * node_ws185_pwr.c's.
  *
- * The round GUI (node_rdisp.c) draws in the power role and while its
- * SETUP is open in the angle role (node_disp_owns_screen()); this face
- * draws otherwise: the angle role's readout, and a power message in
- * either role, which comes first.  One mutex (node_ws185_lcd_take())
- * keeps the two from drawing into the frame or flushing at once.
+ * The round GUI (node_rdisp.c) draws every face in both roles, the power
+ * messages included, from its first frame on (node_disp_owns_screen());
+ * this face draws before that and when the round GUI does not run (no
+ * frame in PSRAM).  One mutex (node_ws185_lcd_take()) keeps the two from
+ * drawing into the frame or flushing at once.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -224,16 +223,13 @@ static void compose(face_t *f, uint32_t now)
     ncore_latch_out_t p;
     node_ws185_pwr_view(&p);
     ncore_latch_text_t t;
-    node_ang_view_t a;
-    const bool ang = node_ang_view(&a);
-    const char *title = ang ? a.angle
-                        : node_role->role == RCNODE_ROLE_ANGLE ? "ANGLE"
-                                                               : "POWER";
+    const char *title = node_role->role == RCNODE_ROLE_ANGLE ? "ANGLE"
+                                                             : "POWER";
     const char *line1 = node_ble_name();
     char ver[DK518_BOOT_TEXT_MAX + 1u];
     ver[0] = 'v';
     put(ver + 1, sizeof ver - 1u, esp_app_get_description()->version);
-    const char *line2 = ang ? a.hint : ver;
+    const char *line2 = ver;
     if (ncore_latch_text(&p, true, &t)) {
         title = t.title;
         line1 = t.line1;

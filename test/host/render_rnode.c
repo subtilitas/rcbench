@@ -16,7 +16,13 @@
  * setup-addr (INA228 ADDRESS's choice on 0x45), setup-shunt (SHUNT at
  * 125µΩ), setup-name (NAME 4 characters into F5B-PACK), setup-scan (I2C SCAN of the
  * 1.85's bus with a MATEK INA228 board and a TMP1075), update-ask (an
- * update offered).
+ * update offered).  ANGLE role (node_aface.c), LENGTH 60mm: angle
+ * (+12.4°, linked), angle-local (-23.0°, no link), angle-steep (+8.7° about
+ * Y, 0.62g, not calibrated), angle-too-steep (+3.1°, 0.31g), angle-no-length,
+ * zero-hold (the middle held 600ms), zero-set, zero-panel (refused while
+ * linked), cal-step (step 3 at 1.2s of 2s), cal-taken, cal-result,
+ * angle-setup (the list on LENGTH), angle-length (LENGTH's value face at
+ * 60mm), battery-low (3.48V), off-warn, off-ask, battery-empty, on-usb.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -190,6 +196,150 @@ static int state_of(const char *name, nrf_t *s, nrf_live_t *l, uint32_t *now)
     return 0;
 }
 
+/**
+ * @brief A linked ANGLE node at +12.4° about X, LENGTH 60mm from the
+ *        panel, a good hinge, calibrated.
+ * @param s    receives the state, past its boot face
+ * @param l    receives the readings
+ * @param lang RCNODE_LANG_*
+ */
+static void angle_of(nrf_t *s, nrf_live_t *l, uint8_t lang)
+{
+    nst_vals_t v;
+    naf_set_t a;
+    memset(&v, 0, sizeof v);
+    v.shunt = 200u;
+    nrf_init(s, &v, RCNODE_ROLE_ANGLE,
+             (uint8_t)(NCORE_ROLE_BIT(RCNODE_ROLE_POWER)
+                       | NCORE_ROLE_BIT(RCNODE_ROLE_ANGLE)), NULL, 0u, 0u);
+    naf_set_default(&a);
+    a.len_mm = 60u;
+    nrf_aset(s, &a);
+    (void)nrf_tick(s, NRF_BOOT_MS, false);
+    memset(l, 0, sizeof *l);
+    l->lang = lang;
+    l->linked = true;
+    l->rssi_ok = true;
+    l->rssi = -55;
+    l->batt_mv = 3950u;
+    l->ble_name = "rcbench-ang-3A10";
+    l->version = "0.24.0";
+    l->board = "WAVESHARE 1.85";
+    l->ang.online = true;
+    l->ang.have = true;
+    l->ang.deg = 12.4f;
+    l->ang.q = 0.98f;
+    l->ang.cal = true;
+    l->ang.len_mm = 60u;
+}
+
+/**
+ * @brief Open the ANGLE SETUP on a row.
+ * @param s   the state
+ * @param row nrf_row_t
+ */
+static void angle_setup_at(nrf_t *s, uint8_t row)
+{
+    uint8_t rows[NRF_ROW_N];
+    (void)nrf_press(s, NRF_BOOT_MS, false);
+    const unsigned n = nrf_rows(s, rows);
+    for (unsigned i = 0u; i < n; ++i) {
+        if (rows[i] == row) {
+            nrf_turn(s, (int32_t)i, NRF_BOOT_MS);
+        }
+    }
+}
+
+/**
+ * @brief An ANGLE scene.
+ * @param name the scene
+ * @param lang RCNODE_LANG_*
+ * @param sc   receives it
+ * @return 0, or 1 when it is no ANGLE scene
+ */
+static int angle_scene(const char *name, uint8_t lang, dial_scene_t *sc)
+{
+    nrf_t s;
+    nrf_live_t l;
+    ncore_latch_out_t o;
+    angle_of(&s, &l, lang);
+    memset(&o, 0, sizeof o);
+    if (strcmp(name, "angle-local") == 0 || strcmp(name, "zero-hold") == 0
+        || strcmp(name, "zero-set") == 0) {
+        l.linked = false;
+        l.ang.deg = name[0] == 'a' ? -23.0f : 3.7f;
+        l.hold_ms = name[5] == 'h' ? 600u : 0u;
+        if (name[5] == 's') {
+            nrf_zero_done(&s, NAF_ZERO_TAKEN, NRF_BOOT_MS);
+            l.ang.deg = 0.0f;
+            l.ang.zeroed = true;
+        }
+    } else if (strcmp(name, "angle-steep") == 0) {
+        naf_set_t a = s.aset;
+        a.axis = NAF_AXIS_Y;
+        nrf_aset(&s, &a);
+        l.ang.deg = 8.7f;
+        l.ang.q = 0.62f;
+        l.ang.cal = false;
+    } else if (strcmp(name, "angle-too-steep") == 0) {
+        l.ang.deg = 3.1f;
+        l.ang.q = 0.31f;
+    } else if (strcmp(name, "angle-no-length") == 0) {
+        l.ang.len_mm = 0u;
+    } else if (strcmp(name, "zero-panel") == 0) {
+        l.ang.deg = 3.7f;
+        nrf_zero_done(&s, NAF_ZERO_LINKED, NRF_BOOT_MS);
+    } else if (strcmp(name, "battery-low") == 0) {
+        l.batt_mv = 3480u;
+    } else if (strncmp(name, "cal-", 4) == 0) {
+        l.linked = false;
+        angle_setup_at(&s, NRF_ROW_CAL);
+        (void)nrf_press(&s, NRF_BOOT_MS, false);
+        for (int k = 0; k < 2; ++k) {
+            nrf_cal_taken(&s, true);
+            (void)nrf_press(&s, NRF_BOOT_MS, false);
+        }
+        l.ang.cal_ms = 1200u;
+        l.ang.cal_spread_mg = 3u;
+        l.ang.cal_mg = 1000u;
+        if (strcmp(name, "cal-taken") == 0) {
+            nrf_cal_taken(&s, true);
+        } else if (strcmp(name, "cal-result") == 0) {
+            static const uint16_t g[NAF_CAL_STEPS] = { 998u, 1003u, 1001u,
+                                                       999u, 1002u, 997u };
+            s.cal.step = NAF_CAL_STEPS - 1u;
+            nrf_cal_done(&s, true, g, true);
+        } else if (strcmp(name, "cal-step") != 0) {
+            return 1;
+        }
+    } else if (strcmp(name, "angle-setup") == 0
+               || strcmp(name, "angle-length") == 0) {
+        l.linked = false;
+        angle_setup_at(&s, NRF_ROW_LEN);
+        if (name[6] == 'l') {
+            (void)nrf_press(&s, NRF_BOOT_MS, false);
+            nrf_turn(&s, -5, NRF_BOOT_MS);
+        }
+    } else if (strcmp(name, "off-warn") == 0 || strcmp(name, "off-ask") == 0
+               || strcmp(name, "battery-empty") == 0
+               || strcmp(name, "on-usb") == 0) {
+        o.msg = name[1] == 'f' ? (name[4] == 'w' ? NCORE_LM_WARN
+                                                 : NCORE_LM_ASK)
+                : name[0] == 'b' ? NCORE_LM_EMPTY : NCORE_LM_ON_USB;
+        o.focus_off = true;
+        o.secs = 8u;
+        l.batt_mv = o.msg == NCORE_LM_EMPTY ? 3280u
+                    : o.msg == NCORE_LM_ON_USB ? 0u : 3480u;
+        l.linked = o.msg == NCORE_LM_WARN || o.msg == NCORE_LM_ASK;
+        nrf_scene_power(sc, &s, &l, &o, 0u);
+        return 0;
+    } else if (strcmp(name, "angle") != 0) {
+        return 1;
+    }
+    nrf_scene(&s, &l, NRF_BOOT_MS, sc);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     nrf_t s;
@@ -229,6 +379,8 @@ int main(int argc, char **argv)
         u.upd_from[2] = 18u;
         u.upd_to[1] = 24u;
         nrf_scene_update(&sc, lang, &u);
+    } else if (angle_scene(argv[2], lang, &sc) == 0) {
+        /* an ANGLE scene */
     } else if (state_of(argv[2], &s, &l, &now) == 0) {
         nrf_scene(&s, &l, now, &sc);
     } else {

@@ -3,8 +3,8 @@
  * @brief The angle role's decisions that need no hardware (node_ang.c):
  *        the screen zero and its refusal while linked, the frame's flags,
  *        which FIFO read the QMI8658 answers, the sensor's state, the
- *        calibration's record in NVS and the gathering of its 6 faces, and
- *        the boot face's readout.  Pure C, under the host suite
+ *        calibration's record in NVS and the gathering of its 6 faces.
+ *        Pure C, under the host suite
  *        (test_node_ang_policy).
  *
  * ZERO (PLAN B.4): the panel's ZERO (RCNODE_OP_ZERO) sets the node's
@@ -302,37 +302,6 @@ acc_cal_err_t nang_cal_solve(const nang_cal_t *k, acc_cal_t *out,
  * @return true when one was taken at most NANG_FRAME_STALE_MS ago
  */
 bool nang_frame_fresh(bool have, uint32_t frame_ms, uint32_t now);
-
-/* ------------------------------------------------------- the boot face */
-
-/** @brief The readout's longest text, characters. */
-#define NANG_READOUT_MAX 6u
-/** @brief The hint's longest text, characters. */
-#define NANG_HINT_MAX 16u
-
-/**
- * @brief The angle as the boot face's large line: one decimal, "-12.4",
- *        "0.0", "-180.0".
- * @param buf receives it, NANG_READOUT_MAX + 1 bytes or more
- * @param n   its size
- * @param deg the angle; "--" when not finite
- */
-void nang_readout(char *buf, size_t n, float deg);
-
-/**
- * @brief The boot face's hint line under the angle: the axis and its
- *        quality, "X 0.98g", "X STEEP 0.62g", "X TOO STEEP", then
- *        " UNCAL" when it fits and no calibration is applied; "NO IMU"
- *        without the sensor.
- * @param buf    receives it, NANG_HINT_MAX + 1 bytes or more
- * @param n      its size
- * @param online the sensor is online
- * @param h      the last frame; NULL for none
- * @param axis   the node's axis
- * @param cal    a calibration is applied
- */
-void nang_hint(char *buf, size_t n, bool online, const hinge_t *h,
-               hinge_axis_t axis, bool cal);
 
 #ifdef __cplusplus
 }

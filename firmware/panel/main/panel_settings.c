@@ -303,8 +303,8 @@ void settings_changed(setting_id_t id)
         panel_pnode_settings_changed(id);
     } else if (id == SET_BNODE_EN) {
         panel_bal_settings_changed(id);
-    } else if (id == SET_ANODE_EN) {
-        panel_ang_settings_changed(id);
+    } else if (id == SET_ANODE_EN || id == SET_RUDDER_LEN_MM) {
+        panel_ang_settings_changed(id);   /* LENGTH: to the angle node */
     } else if (id == SET_SCANNER_ENABLE || id == SET_SCANNER_MODE) {
         panel_scan_settings_changed(id);
     } else if (settings_sensors_row(id)) {

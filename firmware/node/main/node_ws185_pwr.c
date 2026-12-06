@@ -23,9 +23,12 @@
  * about 80ms) before the latch is released, so a strip on a 5V that stays
  * does not stay lit.
  *
+ * The PWR key held 10s unbinds: the `node` task tells the linked panel to
+ * forget the node and ends the link (node_unbind()).
+ *
  * AUTO OFF (0, 5, 10, 30min, default 10min) and DIM AFTER (0, 10, 30,
  * 60s, default 30s) live in NVS namespace "latch", keys "autooff" and
- * "dim"; the console's `power` sets them.
+ * "dim"; the console's `power` and the round SETUP set them.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -153,6 +156,10 @@ static void latch_task(void *arg)
         if (out.end_link) {
             node_ble_stop();
         }
+        if (out.unbind) {
+            ESP_LOGI(TAG, "PWR held 10s: unbind");
+            node_unbind();
+        }
         if (out.release) {
             log_off(ncore_latch_cause(&l));
             node_strip_off();   /* the all-off frame, sent and waited for */
@@ -227,6 +234,35 @@ static int keep(const ncore_rec_t *r, uint8_t v, uint8_t *dst)
     printf("%s %u%s\n", r->key, (unsigned)v, ok ? "" : " (not kept: NVS"
            " refused)");
     return ok ? 0 : 1;
+}
+
+void node_ws185_pwr_get(uint8_t *auto_off, uint8_t *dim)
+{
+    taskENTER_CRITICAL(&s_mux);
+    *auto_off = s_auto_off;
+    *dim = s_dim;
+    taskEXIT_CRITICAL(&s_mux);
+}
+
+bool node_ws185_pwr_set(uint8_t auto_off, uint8_t dim)
+{
+    if (!ncore_auto_off_ok(auto_off) || !ncore_dim_ok(dim)) {
+        return false;
+    }
+    taskENTER_CRITICAL(&s_mux);
+    const bool same = auto_off == s_auto_off && dim == s_dim;
+    s_auto_off = auto_off;
+    s_dim = dim;
+    taskEXIT_CRITICAL(&s_mux);
+    if (same) {
+        return true;
+    }
+    apply();
+    const bool a = ncore_save(&nc_nvs, &k_rec_off, &auto_off, sizeof auto_off);
+    const bool d = ncore_save(&nc_nvs, &k_rec_dim, &dim, sizeof dim);
+    ESP_LOGI(TAG, "AUTO OFF %umin, DIM AFTER %us%s", (unsigned)auto_off,
+             (unsigned)dim, a && d ? "" : " (not kept: NVS refused)");
+    return a && d;
 }
 
 /**

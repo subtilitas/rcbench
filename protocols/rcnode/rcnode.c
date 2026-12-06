@@ -326,9 +326,13 @@ static bool get_name(const uint8_t *b, char out[RCNODE_UNAME_MAX + 1u])
 
 size_t rcnode_enc_config(const rcnode_config_t *p, uint8_t *out, size_t cap)
 {
-    if (p == NULL || out == NULL || cap < RCNODE_CONFIG_LEN
-        || strnlen(p->name, sizeof p->name) > RCNODE_UNAME_MAX
-        || !rcnode_uname_ok(p->name) || !rcnode_i228_ok(p->i228_set)) {
+    if (p == NULL || out == NULL) {
+        return 0u;
+    }
+    const size_t len = p->has_len ? RCNODE_CONFIG_LEN2 : RCNODE_CONFIG_LEN;
+    if (cap < len || strnlen(p->name, sizeof p->name) > RCNODE_UNAME_MAX
+        || !rcnode_uname_ok(p->name) || !rcnode_i228_ok(p->i228_set)
+        || (p->has_len && !rcnode_len_ok(p->len_mm))) {
         return 0u;
     }
     put_hdr(out, RCNODE_T_CONFIG, &p->hdr);
@@ -338,7 +342,10 @@ size_t rcnode_enc_config(const rcnode_config_t *p, uint8_t *out, size_t cap)
     put16(out + 10, p->shunt_agreed);
     put16(out + 12, p->shunt_age_s);
     put_name(out + 14, p->name);
-    return RCNODE_CONFIG_LEN;
+    if (p->has_len) {
+        put16(out + RCNODE_CONFIG_LEN, p->len_mm);
+    }
+    return len;
 }
 
 /* ----------------------------------------------------------- decode */
@@ -457,7 +464,9 @@ rcnode_err_t rcnode_decode(const uint8_t *b, size_t n, rcnode_pkt_t *out)
     if (want == 0u) {
         return RCNODE_ERR_TYPE;
     }
-    if (n != want) {
+    /* CONFIG's 32-byte form carries LENGTH after the 30 bytes. */
+    const bool cfg_len = b[0] == RCNODE_T_CONFIG && n == RCNODE_CONFIG_LEN2;
+    if (n != want && !cfg_len) {
         return RCNODE_ERR_LEN;
     }
     rcnode_pkt_t p;
@@ -465,6 +474,13 @@ rcnode_err_t rcnode_decode(const uint8_t *b, size_t n, rcnode_pkt_t *out)
     const rcnode_err_t e = decode_body(b, &p);
     if (e != RCNODE_OK) {
         return e;
+    }
+    if (cfg_len) {
+        p.u.config.has_len = true;
+        p.u.config.len_mm = get16(b + RCNODE_CONFIG_LEN);
+        if (!rcnode_len_ok(p.u.config.len_mm)) {
+            return RCNODE_ERR_RANGE;
+        }
     }
     get_hdr(b, &p.hdr);
     *out = p;
@@ -493,7 +509,8 @@ static size_t ctl_len(uint8_t op)
     case RCNODE_OP_RANGE:
     case RCNODE_OP_ROLE:   return 2u;
     case RCNODE_OP_RPM:
-    case RCNODE_OP_SHUNT:  return 3u;
+    case RCNODE_OP_SHUNT:
+    case RCNODE_OP_LENGTH: return 3u;
     case RCNODE_OP_NAME:   return 1u + RCNODE_UNAME_MAX;
     default:               return 0u;
     }
@@ -537,6 +554,9 @@ static bool ctl_in_range(const rcnode_ctl_t *c)
         return c->role == RCNODE_ROLE_POWER || c->role == RCNODE_ROLE_BALANCE
                || c->role == RCNODE_ROLE_ANGLE;
     }
+    if (c->op == RCNODE_OP_LENGTH) {
+        return rcnode_len_ok(c->len_mm);
+    }
     return true;
 }
 
@@ -568,6 +588,8 @@ size_t rcnode_enc_ctl(const rcnode_ctl_t *c, uint8_t *out, size_t cap)
         out[1] = c->range;
     } else if (c->op == RCNODE_OP_ROLE) {
         out[1] = c->role;
+    } else if (c->op == RCNODE_OP_LENGTH) {
+        put16(out + 1, c->len_mm);
     }
     return n;
 }
@@ -608,6 +630,8 @@ rcnode_err_t rcnode_dec_ctl(const uint8_t *b, size_t n, rcnode_ctl_t *out)
         c.range = b[1];
     } else if (c.op == RCNODE_OP_ROLE) {
         c.role = b[1];
+    } else if (c.op == RCNODE_OP_LENGTH) {
+        c.len_mm = get16(b + 1);
     }
     if (!ctl_in_range(&c)) {
         return RCNODE_ERR_RANGE;
@@ -621,7 +645,8 @@ bool rcnode_ctl_for_role(uint8_t role, uint8_t op)
     if (role == RCNODE_ROLE_ANGLE) {
         return op == RCNODE_OP_RUN || op == RCNODE_OP_OFF
                || op == RCNODE_OP_CONFIG || op == RCNODE_OP_NAME
-               || op == RCNODE_OP_ROLE || op == RCNODE_OP_ZERO;
+               || op == RCNODE_OP_ROLE || op == RCNODE_OP_ZERO
+               || op == RCNODE_OP_LENGTH;
     }
     if (role != RCNODE_ROLE_POWER && role != RCNODE_ROLE_BALANCE) {
         return false;

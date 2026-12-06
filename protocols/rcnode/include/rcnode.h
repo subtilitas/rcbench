@@ -71,8 +71,9 @@ extern "C" {
 #define RCNODE_STATUS_LEN    20u  /**< RCNODE_T_STATUS */
 #define RCNODE_INFO_LEN      20u  /**< RCNODE_T_INFO */
 #define RCNODE_CONFIG_LEN    30u  /**< RCNODE_T_CONFIG: needs an ATT MTU of 33 or more */
+#define RCNODE_CONFIG_LEN2   32u  /**< RCNODE_T_CONFIG with LENGTH in bytes 30-31, after RCNODE_OP_LENGTH: an ATT MTU of 35 or more */
 #define RCNODE_ANG_LEN       20u  /**< RCNODE_T_ANG */
-#define RCNODE_PKT_MAX       30u   /**< the longest packet */
+#define RCNODE_PKT_MAX       32u   /**< the longest packet: RCNODE_CONFIG_LEN2 */
 /** @} */
 
 /** @brief Timing the node keeps. @{ */
@@ -295,6 +296,7 @@ typedef struct {
 #define RCNODE_ST_STAY      0x0010u  /**< the console holds the node awake */
 #define RCNODE_ST_SUBSCRIBED 0x0020u /**< STREAM notifications are on */
 #define RCNODE_ST_BAT_ERR   0x0040u  /**< the battery read failed: vbat 0, the low-battery switch-off holds its count */
+#define RCNODE_ST_UNBIND    0x0080u  /**< the node's PWR key was held 10s: the central forgets the node; the node ends the link 300ms after this STATUS */
 /** @} */
 
 /** @brief The sensor's state in RCNODE_T_STATUS. */
@@ -392,6 +394,7 @@ typedef struct {
 #define RCNODE_OP_RANGE  0x0Bu  /**< 2 bytes: op, RCNODE_RANGE_*; power only: the INA228's range choice */
 #define RCNODE_OP_ROLE   0x0Cu  /**< 2 bytes: op, RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE or RCNODE_ROLE_ANGLE: the node's role, kept; the node restarts in it (power, balance and angle nodes) */
 #define RCNODE_OP_ZERO   0x0Du  /**< 1 byte: the node's screen reads 0 at the angle of the write; angle only; the angles on the link stay as measured */
+#define RCNODE_OP_LENGTH 0x0Eu  /**< 3 bytes: op, the panel's LENGTH in mm (16 bits), 0 or RCNODE_LEN_MIN_MM to RCNODE_LEN_MAX_MM; angle only: the node shows the trailing edge's travel with it while linked, 0 gives it its own LENGTH back, and RCNODE_T_CONFIG carries LENGTH on this link from then on */
 /** @} */
 
 /** @brief RCNODE_OP_LANG's values: the panel's language. @{ */
@@ -434,6 +437,13 @@ typedef struct {
 #define RCNODE_AGE_NONE 0xFFFFu /**< RCNODE_T_CONFIG's shunt_age_s: no change on the node since its start */
 /** @} */
 
+/** @brief LENGTH, the control surface's length from the hinge line to the
+ *         trailing edge (RCNODE_OP_LENGTH, RCNODE_T_CONFIG). @{ */
+#define RCNODE_LEN_NONE     0u  /**< no LENGTH: the node shows no travel in mm */
+#define RCNODE_LEN_MIN_MM  10u  /**< the shortest surface taken */
+#define RCNODE_LEN_MAX_MM 500u  /**< the longest surface taken */
+/** @} */
+
 /** @brief The longest control write, bytes: RCNODE_OP_NAME. */
 #define RCNODE_CTL_MAX 17u
 
@@ -449,6 +459,7 @@ typedef struct {
     uint8_t  i228;    /**< RCNODE_OP_I228: RCNODE_I228_AUTO or RCNODE_I228_MIN to RCNODE_I228_MAX */
     uint8_t  range;   /**< RCNODE_OP_RANGE: RCNODE_RANGE_* */
     uint8_t  role;    /**< RCNODE_OP_ROLE: RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE or RCNODE_ROLE_ANGLE */
+    uint16_t len_mm;  /**< RCNODE_OP_LENGTH: LENGTH, mm (rcnode_len_ok()) */
 } rcnode_ctl_t;
 
 /** @brief RCNODE_T_CONFIG flags. @{ */
@@ -472,6 +483,7 @@ typedef struct {
  * | 10-11 | shunt_agreed |
  * | 12-13 | shunt_age_s  |
  * | 14-29 | name         |
+ * | 30-31 | len_mm (only in the 32-byte form) |
  *
  * A node sends it only after a central wrote RCNODE_OP_CONFIG on the link,
  * at once and after each change of a value in it, so a central built
@@ -485,6 +497,14 @@ typedef struct {
  * the choice in flag bits 2-3 (rcnode_cfg_range()); a central built before
  * keeps these bits and reads nothing from them, and a node built before
  * sends them 0.
+ *
+ * LENGTH: an angle node sends the 32-byte form, RCNODE_CONFIG_LEN2, with
+ * its own LENGTH setting in bytes 30-31, once the central wrote
+ * RCNODE_OP_LENGTH on the link; before that, and on every other node, the
+ * packet keeps its 30 bytes.  A central built before LENGTH never writes
+ * it and so never receives the longer form, which its length check would
+ * refuse.  A node built before LENGTH refuses the write by its operation
+ * and keeps sending 30 bytes: has_len is false then.
  */
 typedef struct {
     rcnode_hdr_t hdr;            /**< seq: the STREAM's */
@@ -494,6 +514,8 @@ typedef struct {
     uint16_t     shunt_agreed;   /**< the shunt both ends last agreed on, µΩ */
     uint16_t     shunt_age_s;    /**< s since the node's own change, RCNODE_AGE_NONE none */
     char         name[RCNODE_UNAME_MAX + 1u]; /**< NUL-terminated, "" none */
+    bool         has_len;        /**< the 32-byte form: len_mm holds */
+    uint16_t     len_mm;         /**< angle: the node's own LENGTH, mm, RCNODE_LEN_NONE none */
 } rcnode_config_t;
 
 /* --------------------------------------------------------------- angle */
@@ -658,11 +680,12 @@ size_t rcnode_enc_info(const rcnode_info_t *p, uint8_t *out, size_t cap);
 /**
  * @brief Decode any packet.
  *
- * The length must be the type's exactly.  A balance report's phase of 3600
- * or more, or a quality over 100, a status's sensor state past the last, an
- * info's role or protocol of 0, a config's name that rcnode_uname_ok()
- * refuses or its address that rcnode_i228_ok() refuses, are refused as
- * RCNODE_ERR_RANGE.  Flag bits
+ * The length must be the type's exactly; a config takes RCNODE_CONFIG_LEN
+ * or RCNODE_CONFIG_LEN2.  A balance report's phase of 3600 or more, or a
+ * quality over 100, a status's sensor state past the last, an info's role
+ * or protocol of 0, a config's name that rcnode_uname_ok() refuses, its
+ * address that rcnode_i228_ok() refuses or its LENGTH that rcnode_len_ok()
+ * refuses, are refused as RCNODE_ERR_RANGE.  Flag bits
  * that are not defined are kept and not refused.
  *
  * @param b The bytes.
@@ -694,8 +717,8 @@ size_t rcnode_enc_ctl(const rcnode_ctl_t *c, uint8_t *out, size_t cap);
  * RCNODE_ERR_RANGE for a RUN tag of 0 (the tag before any RUN), a blade
  * count, an rpm or a shunt out of range, a language other than
  * RCNODE_LANG_EN and RCNODE_LANG_DE, a name rcnode_uname_ok() refuses, an
- * INA228 address rcnode_i228_ok() refuses, or a range choice
- * rcnode_range_ok() refuses.
+ * INA228 address rcnode_i228_ok() refuses, a range choice
+ * rcnode_range_ok() refuses, or a LENGTH rcnode_len_ok() refuses.
  */
 rcnode_err_t rcnode_dec_ctl(const uint8_t *b, size_t n, rcnode_ctl_t *out);
 
@@ -704,9 +727,10 @@ rcnode_err_t rcnode_dec_ctl(const uint8_t *b, size_t n, rcnode_ctl_t *out);
  *
  * @param role RCNODE_ROLE_*.
  * @param op RCNODE_OP_*.
- * @return true for RUN, SLEEP, OFF, CONFIG and NAME on both roles, LANG,
- * SHUNT, I228 and RANGE on the power role, and BLADES and RPM on the
- * balance role.
+ * @return true for RUN, SLEEP, OFF, CONFIG, NAME and ROLE on the power
+ * and balance roles, LANG, SHUNT, I228 and RANGE on the power role, BLADES
+ * and RPM on the balance role, and RUN, OFF, CONFIG, NAME, ROLE, ZERO and
+ * LENGTH on the angle role.
  */
 bool rcnode_ctl_for_role(uint8_t role, uint8_t op);
 
@@ -722,6 +746,15 @@ bool rcnode_ctl_for_role(uint8_t role, uint8_t op);
  * @return true when the node keeps it.
  */
 bool rcnode_uname_ok(const char *s);
+
+/**
+ * @brief Whether a LENGTH is one a node takes.
+ *
+ * @param mm The LENGTH, mm.
+ * @return true for RCNODE_LEN_NONE (0) and RCNODE_LEN_MIN_MM (10) to
+ *         RCNODE_LEN_MAX_MM (500).
+ */
+bool rcnode_len_ok(uint16_t mm);
 
 /**
  * @brief Whether an INA228 address setting is one a node keeps.
@@ -831,8 +864,10 @@ uint8_t rcnode_cfg_range(const rcnode_config_t *c);
  * @param p The settings; p->hdr.type is ignored.
  * @param out The buffer.
  * @param cap The buffer's size.
- * @return RCNODE_CONFIG_LEN; 0 for a small buffer, a NULL argument, a name
- * rcnode_uname_ok() refuses or an address rcnode_i228_ok() refuses.
+ * @return RCNODE_CONFIG_LEN, or RCNODE_CONFIG_LEN2 with p->has_len; 0 for a
+ * small buffer, a NULL argument, a name rcnode_uname_ok() refuses, an
+ * address rcnode_i228_ok() refuses or, with p->has_len, a LENGTH
+ * rcnode_len_ok() refuses.
  */
 size_t rcnode_enc_config(const rcnode_config_t *p, uint8_t *out, size_t cap);
 

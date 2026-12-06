@@ -26,6 +26,7 @@ typedef struct {
     unsigned          releases;  /* steps that asked for the release */
     unsigned          ends;      /* steps that asked to end the link */
     unsigned          restarts;  /* steps that asked for a restart */
+    unsigned          unbinds;   /* steps that asked to unbind */
     unsigned          steps;     /* steps since rig_init() */
 } rig_t;
 
@@ -50,6 +51,7 @@ static void step(rig_t *r)
     r->releases += r->out.release ? 1u : 0u;
     r->ends += r->out.end_link ? 1u : 0u;
     r->restarts += r->out.restart ? 1u : 0u;
+    r->unbinds += r->out.unbind ? 1u : 0u;
     r->in.turns = 0;
     r->in.touch = false;
     r->in.off = false;
@@ -179,15 +181,31 @@ TEST_CASE(the_choice_takes_keep_on_after_10s_or_a_hold)
     CHECK(!r.out.screen_off);
 }
 
-TEST_CASE(a_10s_hold_ends_without_a_choice)
+TEST_CASE(a_10s_hold_unbinds_once_and_ends_without_a_choice)
 {
     rig_t r;
     rig_init(&r, 10u, 30u, false);
     step(&r);
-    press(&r, 10100u);
+    r.in.key = true;
+    run(&r, 9980u);
+    CHECK_EQ(r.out.msg, NCORE_LM_WARN);
+    CHECK_EQ(r.unbinds, 0u);
+    run(&r, 120u);                   /* 10,000ms reached: once */
+    CHECK_EQ(r.unbinds, 1u);
+    CHECK_EQ(r.out.msg, NCORE_LM_NONE);
+    run(&r, 3000u);                  /* held on: nothing more */
+    r.in.key = false;
     step(&r);
+    step(&r);
+    CHECK_EQ(r.unbinds, 1u);
     CHECK_EQ(r.out.msg, NCORE_LM_NONE);
     CHECK_EQ(r.releases, 0u);
+    /* A release from 5s before 10s asks, and unbinds nothing. */
+    rig_init(&r, 10u, 30u, true);
+    step(&r);
+    press(&r, 6000u);
+    CHECK_EQ(r.out.msg, NCORE_LM_ASK);
+    CHECK_EQ(r.unbinds, 0u);
 }
 
 TEST_CASE(with_touch_the_choice_opens_on_keep_on_and_a_detent_moves_it)
@@ -487,7 +505,7 @@ int main(void)
     RUN(a_short_press_switches_the_backlight_off_and_on);
     RUN(without_touch_the_choice_opens_on_off_and_a_press_takes_it);
     RUN(the_choice_takes_keep_on_after_10s_or_a_hold);
-    RUN(a_10s_hold_ends_without_a_choice);
+    RUN(a_10s_hold_unbinds_once_and_ends_without_a_choice);
     RUN(with_touch_the_choice_opens_on_keep_on_and_a_detent_moves_it);
     RUN(the_cutoff_shows_empty_for_2s_then_releases_the_latch);
     RUN(a_failed_read_or_no_cell_never_cuts_off);

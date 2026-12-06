@@ -57,6 +57,9 @@ static void link_reset(rnode_ctl_t *r, bool up)
     c->wr_op = 0u;
     c->wr_any = false;
     c->bat_known = false;
+    c->len_sent = ANG_LEN_UNSENT;
+    c->len_none = false;
+    c->unbind_due = false;
     ncl_link(&c->nc);
 }
 
@@ -117,6 +120,7 @@ void ang_node_init(ang_node_t *c)
         return;
     }
     memset(c, 0, sizeof(*c));
+    c->len_sent = ANG_LEN_UNSENT;
     rnode_init(&c->core, &k_role);
 }
 
@@ -194,6 +198,8 @@ static void take_stream(ang_node_t *c, const uint8_t *data, size_t len,
         return;
     }
     if (p.hdr.type == RCNODE_T_STATUS) {
+        c->unbind_due = c->unbind_due
+                        || (p.u.status.flags & RCNODE_ST_UNBIND) != 0u;
         c->bat_known = true;
         c->bat_mv = p.u.status.vbat;
         c->bat_flags = p.u.status.flags;
@@ -232,8 +238,16 @@ static void follow_write(ang_node_t *c)
     if (c->wr_op == 0u || c->b.wr == BLEU_WR_BUSY) {
         return;
     }
+    if (c->b.wr == BLEU_WR_OK && c->wr_op == RCNODE_OP_LENGTH) {
+        c->len_sent = c->len_wr;
+    }
     if (c->b.wr != BLEU_WR_OK) {
         ++c->wr_failed;
+        if (c->wr_op == RCNODE_OP_LENGTH
+            && c->b.wr_status != BLEU_STATUS_LOST) {
+            c->len_none = true;     /* refused or timed out: not again */
+            ++c->len_refused;
+        }
         if (c->wr_op == RCNODE_OP_ZERO) {
             const bool again = c->b.wr_status == BLEU_STATUS_LOST
                                || (c->b.wr_status == BLEU_STATUS_TIMEOUT
@@ -286,11 +300,48 @@ static bool write_due(ang_node_t *c, uint32_t now_ms)
     return true;
 }
 
+/**
+ * @brief The LENGTH owed, when the link takes a write: the panel's, once
+ *        a link and on each change, 0 once after it was cleared.
+ * @param c      The controller.
+ * @param now_ms The clock.
+ * @return true when it was handed to the central.
+ */
+static bool length_due(ang_node_t *c, uint32_t now_ms)
+{
+    const uint16_t mm = c->cfg.len_mm;
+    const bool owed = rcnode_len_ok(mm) && mm != c->len_sent
+                      && !(mm == RCNODE_LEN_NONE
+                           && c->len_sent == ANG_LEN_UNSENT);
+    if (!owed || c->len_none || !c->info_ok || c->wr_op != 0u
+        || c->zero_due || !bleu_can_send(&c->b) || !paced(c, now_ms)) {
+        return false;
+    }
+    rcnode_ctl_t w;
+    memset(&w, 0, sizeof(w));
+    w.op = RCNODE_OP_LENGTH;
+    w.len_mm = mm;
+    if (!rnode_send(&c->core, &w, now_ms)) {
+        return false;
+    }
+    c->len_wr = mm;
+    c->wr_op = w.op;
+    c->wr_any = true;
+    c->t_wr = now_ms;
+    return true;
+}
+
 bool ang_node_step(ang_node_t *c, uint32_t now_ms, bool armed,
                    bleu_act_t *out)
 {
     if (c == NULL || out == NULL) {
         return false;
+    }
+    if (c->unbind_due) {
+        c->unbind_due = false;
+        if (ang_node_unbind(c, now_ms)) {
+            ++c->node_unbinds;   /* the node's PWR key held 10s */
+        }
     }
     rnode_follow(&c->core, now_ms);
     follow_write(c);
@@ -308,6 +359,10 @@ bool ang_node_step(ang_node_t *c, uint32_t now_ms, bool armed,
                  armed, now_ms)) {
         c->wr_any = true;
         c->t_wr = now_ms;
+        return bleu_step(&c->b, now_ms, out);
+    }
+    /* LENGTH after the node's own settings, ANG_CTL_MS from them. */
+    if (length_due(c, now_ms)) {
         return bleu_step(&c->b, now_ms, out);
     }
     return false;
