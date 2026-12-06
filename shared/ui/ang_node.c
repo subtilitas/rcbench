@@ -38,6 +38,8 @@ static ang_node_t *of(rnode_ctl_t *r)
  * @brief What a new link starts with, and a link's end: INFO unread,
  *        nothing written, no battery.  The last frame and the zero stay:
  *        they are the same node's, and the frame goes stale on its own.
+ *        A ZERO the link's end cut in flight is owed again, for the next
+ *        link.
  * @param r  The core.
  * @param up Whether the link came up or went down: both start over.
  */
@@ -45,6 +47,7 @@ static void link_reset(rnode_ctl_t *r, bool up)
 {
     (void)up;
     ang_node_t *c = of(r);
+    c->zero_due = c->zero_due || (c->zeroed && c->wr_op == RCNODE_OP_ZERO);
     c->info_read = false;
     c->info_ok = false;
     c->info_role = 0u;

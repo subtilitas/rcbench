@@ -800,19 +800,19 @@ I (…) ble: host started; internal RAM <n>B free before, <n>B after; PSRAM <n>B
 Sein interner RAM: der Stack von `nimble_host` mit 4 096 Bytes auf Dauer,
 der Stack von `blestart` mit 4 096 Bytes, bis der Start vorbei ist, und in
 .bss die Event-Queue mit 64 x 64 = 4 096 Bytes, die 8 aufgehobenen
-DISCONNECTs mit 512 Bytes und der Hub der Clients (`bleu_hub_t`) mit 1 164
+DISCONNECTs mit 512 Bytes und der Hub der Clients (`bleu_hub_t`) mit 1 216
 Bytes. esp_hosted belegt je HCI-Paket einen Puffer; diese sind nicht
 gezählt. Die Pools und Puffer von NimBLE liegen im PSRAM
 (`CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL`); sie wachsen mit
-`CONFIG_BT_NIMBLE_MAX_CONNECTIONS`, 5, um einen nicht gemessenen Betrag;
-die Nachrichten- (MSYS) und ACL-Puffer für 5 Verbindungen sind nicht
-gemessen. Der Pool der GATT-Client-Prozeduren fasst 10 zu je 60 Bytes, 600
+`CONFIG_BT_NIMBLE_MAX_CONNECTIONS`, 6, um einen nicht gemessenen Betrag;
+die Nachrichten- (MSYS) und ACL-Puffer für 6 Verbindungen sind nicht
+gemessen. Der Pool der GATT-Client-Prozeduren fasst 12 zu je 60 Bytes, 720
 Bytes gegen 240 Bytes beim NimBLE-Standard von 4
 (`CONFIG_BT_NIMBLE_GATT_MAX_PROCS`).
 Auf einem Panel (Station, 2026-11-05, Konsolen-Build, 1 Verbindung) belegte
 der Start 5 152 Bytes internen RAM, 264 307 frei davor und 259 155 danach,
 und 25 176 Bytes PSRAM; mit dem Hotspot danach waren 251 103 Bytes interner
-RAM frei. Mit 5 Verbindungen sind diese Werte nicht gemessen.
+RAM frei. Mit 6 Verbindungen sind diese Werte nicht gemessen.
 
 Der Bluetooth-LE-Teil des Images, aus der Linker-Map (`esp_idf_size`),
 ESP-IDF v6.1, gebaut ohne die IOmcu-Images. Beide Builds enthalten den Host,

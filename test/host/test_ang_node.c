@@ -40,6 +40,7 @@ typedef struct {
     uint8_t      proto, role, board;
     uint16_t     tok_conn;
     unsigned     fail_writes;
+    bool         drop_on_zero;  /* the link drops under the next ZERO */
     unsigned     cfgs;
     uint8_t      seq;
     unsigned     nw;
@@ -81,6 +82,13 @@ static void write(rig_t *g, const bleu_act_t *a)
     if (a->len >= 1u && a->data[0] == RCNODE_OP_CONFIG) {
         ++g->cfgs;
         e.status = 0x113u;          /* built before CONFIG: refused */
+    } else if (g->drop_on_zero && a->len >= 1u
+               && a->data[0] == RCNODE_OP_ZERO) {
+        g->drop_on_zero = false;
+        bleu_evt_t d = ev(BLEU_EV_DISCONNECT, g->tok_conn);
+        d.status = 0x208u;
+        feed(g, &d);
+        return;
     } else if (g->fail_writes > 0u) {
         --g->fail_writes;
         e.status = 0x10Eu;
@@ -492,6 +500,24 @@ TEST_CASE(a_zero_waits_for_the_link_and_goes_with_a_bind)
     CHECK(!ang_node_unbind(&g.c, g.now));
 }
 
+TEST_CASE(a_zero_in_flight_when_the_link_drops_goes_on_the_next_link)
+{
+    rig_t g;
+    rig_up(&g);
+    run(&g, ANG_CTL_MS);                /* the CONFIG ask's pause */
+    frame(&g, 2500, 0, 10000u, 10000u, 0u);
+    g.drop_on_zero = true;
+    CHECK(ang_node_zero(&g.c, g.now));
+    run(&g, 5u);
+    CHECK(!g.drop_on_zero);             /* the write went and was cut */
+    CHECK(!g.c.linked);
+    CHECK_EQ(zero_writes(&g), 0u);
+    CHECK(g.c.zeroed);
+    run(&g, 5000u);
+    CHECK(g.c.linked);
+    CHECK_EQ(zero_writes(&g), 1u);
+}
+
 TEST_CASE(the_angle_from_the_zero_wraps_at_180)
 {
     CHECK_EQ(ang_node_from_zero(17000, -17000), -2000);
@@ -622,6 +648,7 @@ int main(void)
     RUN(zero_takes_the_angles_now_and_writes_zero_once);
     RUN(a_zero_write_the_node_refuses_goes_again);
     RUN(a_zero_waits_for_the_link_and_goes_with_a_bind);
+    RUN(a_zero_in_flight_when_the_link_drops_goes_on_the_next_link);
     RUN(the_angle_from_the_zero_wraps_at_180);
     RUN(status_carries_the_cell_and_flags_reach_the_view);
     RUN(a_scan_lists_angle_nodes_and_is_refused_while_armed);

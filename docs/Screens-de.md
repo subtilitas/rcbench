@@ -7926,6 +7926,13 @@ zeigt `ROLLE r, PROTOKOLL p`, einer, der die Rolle Winkel auf einer anderen
 Platine als der 1.85 (Platine 3) nennt, `PLATINE b: KEIN WINKEL`, und die
 Frames beider werden nicht übernommen.
 
+Der Bluetooth-Host des Panels und das C6-Funkmodul halten 6 Verbindungen
+(`CONFIG_BT_NIMBLE_MAX_CONNECTIONS=6`, `CONFIG_BT_LE_MAX_CONNECTIONS=6`):
+IMU, Dial, Leistungs-, Auswucht- und Winkelknoten und 1 freie für den
+Etikettendrucker oder ein Geräte-Update. Ein C6-Funk-Image für 5
+Verbindungen lehnt die sechste ab (HCI 0x09); die Zeile C6 RADIO in UPDATES
+bietet seine Neuinstallation an.
+
 ### WIRELESS: der Etikettendrucker
 
 ![WIRELESS auf dem DRUCKER-Eintrag, die Rolle gelesen](img/de/printer-idle.png)

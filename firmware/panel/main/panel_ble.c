@@ -486,8 +486,8 @@ static void log_desc(const char *what, const struct ble_gap_conn_desc *d)
 /**
  * @brief Name a connect the C6's controller refused for want of a link:
  *        HCI 0x09 (connection limit exceeded) or 0x07 (memory capacity
- *        exceeded).  A C6 image built without CONFIG_BT_LE_MAX_CONNECTIONS=5
- *        holds 3 links, the esp_hosted default, and reports the same
+ *        exceeded).  A C6 image built without CONFIG_BT_LE_MAX_CONNECTIONS=6
+ *        holds 5 or 3 links, the esp_hosted default, and reports the same
  *        esp_hosted version as the panel's image: the C6 RADIO row offers
  *        the reinstall then.
  * @param status NimBLE's status of the connect.

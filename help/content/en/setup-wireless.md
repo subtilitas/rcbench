@@ -228,6 +228,8 @@ The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 in its ANGLE role, clamped
 | `CONNECTED, NO ANGLE` | no angle frame for 300ms |
 | `SENDING ANGLES` | an angle frame within the last 300ms |
 
+The panel holds 6 Bluetooth LE links: the IMU, the Dial, the three nodes and 1 spare for the label printer or a device update. A C6 radio image built for 5 links refuses the sixth; [Updates](updates.md) offers its reinstall on the C6 RADIO row.
+
 `OFF`, `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `SCANNING` and `CONNECTING` read as for the Dial.
 
 ## The label printer

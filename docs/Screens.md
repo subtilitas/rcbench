@@ -7308,6 +7308,13 @@ names another role or protocol reads `ROLE r, PROTOCOL p`, one that names
 the angle role on another board than the 1.85 (board 3) reads
 `BOARD b: NO ANGLE NODE`, and the frames of both are not taken.
 
+The panel's Bluetooth host and the C6 radio hold 6 links
+(`CONFIG_BT_NIMBLE_MAX_CONNECTIONS=6`, `CONFIG_BT_LE_MAX_CONNECTIONS=6`):
+the IMU, the Dial, the power, balance and angle nodes, and 1 spare for the
+label printer or a device update. A C6 radio image built for 5 links
+refuses the sixth connect (HCI 0x09); the C6 RADIO row of UPDATES offers its
+reinstall.
+
 ### WIRELESS: the label printer
 
 ![WIRELESS on the PRINTER entry, the roll read](img/printer-idle.png)

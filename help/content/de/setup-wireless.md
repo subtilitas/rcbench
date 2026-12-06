@@ -228,6 +228,8 @@ Der Winkelknoten ist ein Waveshare ESP32-S3-Touch-LCD-1.85 in seiner Rolle ANGLE
 | `VERBUNDEN, KEIN WINKEL` | 300ms kein Winkel-Frame |
 | `SENDET WINKEL` | ein Winkel-Frame in den letzten 300ms |
 
+Das Panel hält 6 Bluetooth-LE-Verbindungen: IMU, Dial, die drei Knoten und 1 freie für den Etikettendrucker oder ein Geräte-Update. Ein C6-Funk-Image für 5 Verbindungen lehnt die sechste ab; [Updates](updates.md) bietet seine Neuinstallation in der Zeile C6 RADIO an.
+
 `AUS`, `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `SUCHE LÄUFT` und `VERBINDE` lesen sich wie beim Dial.
 
 ## Der Etikettendrucker

@@ -28,6 +28,13 @@ history is in git.
   than 300ms is stale, CONTROL writes go 250ms apart. Settings `nod_en`,
   `nod_ble`, `nod_name`; the hub holds 7 clients, the angle node's owner
   is 6. No run reads the angles yet.
+- The panel's NimBLE host and the C6 radio image hold 6 Bluetooth LE
+  connections (`CONFIG_BT_NIMBLE_MAX_CONNECTIONS=6`,
+  `CONFIG_BT_LE_MAX_CONNECTIONS=6`, about 1kB more of the C6's DRAM): the
+  IMU, the Dial, the power, balance and angle nodes, and 1 spare for the
+  label printer or a device update. `CONFIG_BT_NIMBLE_GATT_MAX_PROCS` is
+  12, 720 bytes of PSRAM. A C6 image built for 5 links refuses the sixth;
+  the C6 RADIO row offers its reinstall.
 - `hardware/mechanical/models/casing/lcd185_case.step`, `.stl` and
   `lcd185_clip.step`, `.stl` with their renders: a one-piece PETG case
   for the ESP32-S3-Touch-LCD-1.85 with the 1000mAh cell 102540 behind
