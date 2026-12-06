@@ -14,7 +14,10 @@ endforeach()
 
 if(ESP_PLATFORM)
     if(NCORE_SRCS)
-        idf_component_register(SRCS ${NCORE_SRCS} INCLUDE_DIRS include)
+        # dial: the latch board's PWR key runs the Dial's gestures
+        # (dial_button.h).
+        idf_component_register(SRCS ${NCORE_SRCS} INCLUDE_DIRS include
+                               REQUIRES dial)
     else()
         idf_component_register(INCLUDE_DIRS include)
     endif()
@@ -23,4 +26,5 @@ elseif(NCORE_SRCS)
     # brings a source.
     add_library(rcbench_ncore STATIC ${NCORE_SRCS})
     target_include_directories(rcbench_ncore PUBLIC include)
+    target_link_libraries(rcbench_ncore PUBLIC rcbench_dial)
 endif()

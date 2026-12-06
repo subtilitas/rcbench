@@ -27,6 +27,10 @@
 #include "node_store.h"
 #include "rcnode.h"
 
+#if CONFIG_RCNODE_BOARD_WS185
+#include "ncore_latch.h"
+#endif
+
 #if NODE_BOARD_DISPLAY
 #include "driver/i2c_types.h"
 #include "ledstrip.h"
@@ -106,9 +110,50 @@ void node_ws185_hold(void);
 
 /** @brief Bring the board up before the role starts: the expander's
  *         outputs and the display's and the touch's resets, the display,
- *         the boot face, the backlight, and the `ws185` task that watches
- *         the PWR key and the BLE name (node_ws185.c). */
+ *         the boot face, the backlight, the board's power
+ *         (node_ws185_pwr_start()) and the `ws185` task that draws the
+ *         boot face again when a line changes (node_ws185.c). */
 void node_ws185_start(void);
+
+/** @brief Start the board's power: the PWR key, dimming, AUTO OFF and the
+ *         low-cell cutoff in either role (node_ws185_pwr.c). */
+void node_ws185_pwr_start(void);
+
+/**
+ * @brief The cell's reading of this second, for the cutoff; from the
+ *        `node` task.
+ * @param mv The cell, mV, or NODE_BAT_ERR.
+ */
+void node_ws185_bat(uint16_t mv);
+
+/** @brief Switch off: the panel's OFF or the console's `off`.  On the
+ *         cell the board goes dark; on USB it says so and runs on. */
+void node_ws185_off(void);
+
+/**
+ * @brief The power's last step: backlight, message, low cell.
+ * @param o Receives it.
+ */
+void node_ws185_pwr_view(ncore_latch_out_t *o);
+
+/** @brief Register the console's `power` (AUTO OFF, DIM AFTER). */
+void node_ws185_console_register(void);
+
+/** @brief The angle role's readout for the boot face. */
+typedef struct {
+    char angle[8];  /**< the angle, one decimal, "-12.4" */
+    char hint[24];  /**< the axis, its quality and UNCAL, "X 0.98g UNCAL" */
+} node_ang_view_t;
+
+/**
+ * @brief The angle role's readout (node_ang.c).
+ * @param v Receives it.
+ * @return false when the angle role is not running
+ */
+bool node_ang_view(node_ang_view_t *v);
+
+/** @brief Register the console's `ang` (node_ang.c). */
+void node_ang_console_register(void);
 #endif
 
 /** @brief The role the node runs (node_role.c): set before anything else

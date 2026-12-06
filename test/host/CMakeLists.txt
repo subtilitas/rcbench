@@ -250,12 +250,18 @@ rcbench_suite(rcnode_ang)
 rcbench_suite(tca9554)
 rcbench_suite(dialknob_golden)
 rcbench_suite(ncore_policy)
+rcbench_suite(ncore_latch)
 rcbench_suite(ncore_store)
 rcbench_suite(ncore_role)
 # The node images' role table (firmware/node/main/node_roles.c).
 target_sources(test_ncore_role PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_roles.c")
 target_include_directories(test_ncore_role PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+rcbench_suite(node_ang_policy)
+target_sources(test_node_ang_policy PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ang_policy.c")
+target_include_directories(test_node_ang_policy PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # The round GUI for nodes: touch zones as the encoder and button, and
 # scenes a node builds drawn at 360 x 360.

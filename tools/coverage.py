@@ -598,6 +598,7 @@ TRACKED = [
     "shared/dial/dk518_boot.c",
     "shared/dial/dk518_draw.c",
     "shared/dial/dial_rtouch.c",
+    "shared/ncore/ncore_latch.c",
     "shared/ncore/ncore_policy.c",
     "shared/ncore/ncore_role.c",
     "shared/ncore/ncore_store.c",
