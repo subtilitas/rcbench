@@ -343,6 +343,25 @@ TEST_CASE(the_c6_and_s3_power_images_do_not_cross)
                                BLEOTA_KIND_NODE_POWER_S3), BLEOTA_E_KIND);
 }
 
+TEST_CASE(the_ws185_and_the_display_node_images_do_not_cross)
+{
+    uint8_t ws[BLEOTA_HEAD_LEN];
+    uint8_t s3[BLEOTA_HEAD_LEN];
+    test_head_write(ws, TEST_CHIP_S3, BLEOTA_KIND_NODE_WS185);
+    test_head_write(s3, TEST_CHIP_S3, BLEOTA_KIND_NODE_POWER_S3);
+    CHECK_EQ(BLEOTA_KIND_NODE_WS185, 6u);
+    CHECK_EQ(BLEOTA_KIND_MAX, BLEOTA_KIND_NODE_WS185);
+    CHECK_EQ(bleota_head_check(ws, sizeof ws, TEST_CHIP_S3,
+                               BLEOTA_KIND_NODE_WS185), BLEOTA_OK);
+    /* Both are ESP32-S3 node images: the kind alone keeps them apart. */
+    CHECK_EQ(bleota_head_check(ws, sizeof ws, TEST_CHIP_S3,
+                               BLEOTA_KIND_NODE_POWER_S3), BLEOTA_E_KIND);
+    CHECK_EQ(bleota_head_check(s3, sizeof s3, TEST_CHIP_S3,
+                               BLEOTA_KIND_NODE_WS185), BLEOTA_E_KIND);
+    CHECK_EQ(bleota_head_check(ws, sizeof ws, TEST_CHIP_S3,
+                               BLEOTA_KIND_DIAL_K518), BLEOTA_E_KIND);
+}
+
 TEST_CASE(the_head_check_takes_only_this_chip_and_this_role)
 {
     uint8_t h[BLEOTA_HEAD_LEN + 1u];
@@ -396,6 +415,7 @@ int main(void)
     RUN(a_chunk_holds_one_to_240_image_bytes);
     RUN(the_chunk_fills_the_mtu_up_to_240_bytes);
     RUN(random_writes_decode_only_to_their_own_bytes);
+    RUN(the_ws185_and_the_display_node_images_do_not_cross);
     RUN(the_head_check_takes_only_this_chip_and_this_role);
     RUN(the_c6_and_s3_power_images_do_not_cross);
     return test_summary("bleota");

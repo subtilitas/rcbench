@@ -175,10 +175,11 @@ TEST_CASE(the_power_node_row_picks_the_image_of_its_boards_info)
 {
     CHECK_EQ(devimg_pnode_image(RCNODE_BOARD_C6_ZERO), DEVIMG_PNODE);
     CHECK_EQ(devimg_pnode_image(RCNODE_BOARD_ES3C28P), DEVIMG_PNODE_S3);
+    CHECK_EQ(devimg_pnode_image(RCNODE_BOARD_WS185), DEVIMG_NODE_WS185);
     /* No INFO yet: the C6-Zero's, as before INFO named a board. */
     CHECK_EQ(devimg_pnode_image(0u), DEVIMG_PNODE);
     /* A board no image is for: none, the row reads NO FIRMWARE. */
-    CHECK_EQ(devimg_pnode_image(RCNODE_BOARD_ES3C28P + 1u), DEVIMG_COUNT);
+    CHECK_EQ(devimg_pnode_image(RCNODE_BOARD_WS185 + 1u), DEVIMG_COUNT);
     CHECK_EQ(devimg_pnode_image(0xFFu), DEVIMG_COUNT);
 }
 
@@ -190,6 +191,7 @@ TEST_CASE(each_image_names_the_kind_its_device_takes)
     CHECK_EQ(devimg_kind(DEVIMG_BAL), BLEOTA_KIND_NODE_BAL);
     CHECK_EQ(devimg_kind(DEVIMG_PNODE_S3), BLEOTA_KIND_NODE_POWER_S3);
     CHECK_EQ(devimg_kind(DEVIMG_DIAL_K518), BLEOTA_KIND_DIAL_K518);
+    CHECK_EQ(devimg_kind(DEVIMG_NODE_WS185), BLEOTA_KIND_NODE_WS185);
     CHECK_EQ(devimg_kind(DEVIMG_COUNT), 0u);
 }
 
@@ -390,6 +392,44 @@ TEST_CASE(each_dial_boards_image_passes_as_its_own_and_not_as_the_other)
                            NULL, NULL), DEVIMG_E_ROLE);
 }
 
+/* ------------------------------------------------------ the 1.85 node */
+
+TEST_CASE(the_ws185_image_has_its_release_asset_name_card_path_and_slot)
+{
+    char n[DEVIMG_NAME_MAX];
+    CHECK(devimg_name(DEVIMG_NODE_WS185, k_rel, n, sizeof(n)));
+    CHECK_STR_EQ(n, "rcbench-node-ws185-0.23.18.bin");
+    char p[DEVIMG_PATH_MAX];
+    CHECK(devimg_card_path(DEVIMG_NODE_WS185, k_rel, p, sizeof(p)));
+    CHECK_STR_EQ(p, "BENCH/UPDATES/rcbench-node-ws185-0.23.18.bin");
+    CHECK_EQ(devimg_slot(DEVIMG_NODE_WS185), DEVUPD_SLOT_NODE);
+    /* The widest version's name stays inside DEVIMG_NAME_MAX. */
+    const fw_version_t wide = { 65535u, 65535u, 65535u, 0u };
+    CHECK(devimg_name(DEVIMG_NODE_WS185, wide, n, sizeof(n)));
+    CHECK_EQ(strlen(n), 40u);
+}
+
+TEST_CASE(the_ws185_image_goes_to_its_board_only_and_takes_no_other_kind)
+{
+    uint32_t len = make(DEVUPD_CHIP_ESP32S3, DEVUPD_PROJECT_NODE, "0.23.18",
+                        BLEOTA_KIND_NODE_WS185);
+    CHECK_EQ(devimg_fits(DEVIMG_NODE_WS185, RCNODE_BOARD_WS185, g_img, len),
+             DEVIMG_OK);
+    CHECK_EQ(devimg_verify(DEVIMG_NODE_WS185, g_img, len, k_rel, NULL, NULL,
+                           NULL, NULL), DEVIMG_OK);
+    /* Not for the ES3C28P's display node, whose devota takes kind 4. */
+    CHECK_EQ(devimg_fits(DEVIMG_NODE_WS185, RCNODE_BOARD_ES3C28P, g_img, len),
+             DEVIMG_E_ID);
+    CHECK_EQ(devimg_verify(DEVIMG_PNODE_S3, g_img, len, k_rel, NULL, NULL,
+                           NULL, NULL), DEVIMG_E_ROLE);
+    /* The display node's image is not the 1.85's. */
+    len = display("0.23.18");
+    CHECK_EQ(devimg_fits(DEVIMG_NODE_WS185, RCNODE_BOARD_WS185, g_img, len),
+             DEVIMG_E_ROLE);
+    CHECK_EQ(devimg_fits(DEVIMG_PNODE_S3, RCNODE_BOARD_WS185, g_img, len),
+             DEVIMG_E_ID);
+}
+
 int main(void)
 {
     g_img = malloc(DEVUPD_SLOT_DIAL);
@@ -409,6 +449,8 @@ int main(void)
     RUN(the_display_files_card_sig_takes_the_path_of_every_image);
     RUN(the_k518_image_has_its_release_asset_name_card_path_and_slot);
     RUN(each_dial_boards_image_passes_as_its_own_and_not_as_the_other);
+    RUN(the_ws185_image_has_its_release_asset_name_card_path_and_slot);
+    RUN(the_ws185_image_goes_to_its_board_only_and_takes_no_other_kind);
     free(g_img);
     return test_summary("devimg_board");
 }

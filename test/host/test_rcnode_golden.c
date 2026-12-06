@@ -11,7 +11,8 @@
  * A change here is a change of the protocol: it raises RCNODE_PROTO or
  * stays additive (protocols/rcnode/README.md), and the frozen bytes of
  * the existing cases stay as they are.  The ROLE write (RCNODE_OP_ROLE)
- * is the first such addition.
+ * is the first such addition; the angle node's frame, its ZERO write, its
+ * INFO on the 1.85 board and its advertising follow.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -59,6 +60,7 @@ static size_t encode_any(const rcnode_pkt_t *p, uint8_t *out, size_t cap)
     case RCNODE_T_STATUS:     return rcnode_enc_status(&p->u.status, out, cap);
     case RCNODE_T_INFO:       return rcnode_enc_info(&p->u.info, out, cap);
     case RCNODE_T_CONFIG:     return rcnode_enc_config(&p->u.config, out, cap);
+    case RCNODE_T_ANG:        return rcnode_enc_ang(&p->u.ang, out, cap);
     default:                  return 0u;
     }
 }
@@ -577,6 +579,76 @@ TEST_CASE(a_named_scan_response_keeps_its_bytes)
     CHECK(rsp_golden(RCNODE_ROLE_POWER, "RIG 2", want, sizeof want));
 }
 
+TEST_CASE(an_angle_frame_keeps_its_bytes)
+{
+    static const uint8_t want[20] = {
+        0x40, 0x0B, 0x0C, 0x00, 0x00, 0x00, 0x2E, 0xFB, 0x94, 0x11,
+        0xD4, 0x21, 0xEA, 0x26, 0x0B, 0x00, 0x05, 0x1F, 0x00, 0x00,
+    };
+    const rcnode_ang_t v = {
+        {RCNODE_T_ANG, 11u, 12u}, -1234, 4500, 8660u, 9962u,
+        RCNODE_ANF_NO_YAW | RCNODE_ANF_UNCAL | RCNODE_ANF_STEEP_Y, 5u, 31,
+    };
+    uint8_t got[RCNODE_PKT_MAX + 8u];
+    CHECK_EQ(rcnode_enc_ang(&v, got, sizeof got), sizeof want);
+    CHECK(same_bytes(got, want, sizeof want));
+    CHECK(decodes_back(want, sizeof want));
+}
+
+TEST_CASE(the_ws185_angle_info_keeps_its_bytes)
+{
+    static const uint8_t want[20] = {
+        0x31, 0x04, 0x0D, 0x00, 0x00, 0x00, 0x01, 0x04, 0x03, 0x00,
+        0x10, 0x3A, 0x5C, 0x7E, 0x90, 0xC4, 0x00, 0x00, 0x00, 0x00,
+    };
+    const rcnode_info_t v = {
+        {RCNODE_T_INFO, 4u, 13u}, RCNODE_PROTO, RCNODE_ROLE_ANGLE,
+        RCNODE_BOARD_WS185, 0u, {0x10, 0x3A, 0x5C, 0x7E, 0x90, 0xC4}, 0u,
+        0u, 0u,
+    };
+    uint8_t got[RCNODE_PKT_MAX + 8u];
+    CHECK_EQ(rcnode_enc_info(&v, got, sizeof got), sizeof want);
+    CHECK(same_bytes(got, want, sizeof want));
+    CHECK(decodes_back(want, sizeof want));
+}
+
+TEST_CASE(the_zero_write_keeps_its_bytes)
+{
+    static const uint8_t want[1] = {
+        0x0D,
+    };
+    const rcnode_ctl_t v = {.op = RCNODE_OP_ZERO};
+    CHECK(ctl_golden(&v, want, sizeof want));
+}
+
+TEST_CASE(the_angle_role_write_keeps_its_bytes)
+{
+    static const uint8_t want[2] = {
+        0x0C, 0x04,
+    };
+    const rcnode_ctl_t v = {.op = RCNODE_OP_ROLE, .role = RCNODE_ROLE_ANGLE};
+    CHECK(ctl_golden(&v, want, sizeof want));
+}
+
+TEST_CASE(the_angle_advertising_keeps_its_bytes)
+{
+    static const uint8_t want[29] = {
+        0x02, 0x01, 0x06, 0x11, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x01, 0x00, 0x68, 0x63, 0x6E, 0x65, 0x62, 0x63,
+        0x72, 0x07, 0xFF, 0xFF, 0xFF, 0x72, 0x63, 0x01, 0x04,
+    };
+    CHECK(adv_golden(RCNODE_ROLE_ANGLE, want, sizeof want));
+}
+
+TEST_CASE(the_angle_scan_response_keeps_its_bytes)
+{
+    static const uint8_t want[18] = {
+        0x11, 0x09, 0x72, 0x63, 0x62, 0x65, 0x6E, 0x63, 0x68, 0x2D,
+        0x61, 0x6E, 0x67, 0x2D, 0x33, 0x41, 0x31, 0x30,
+    };
+    CHECK(rsp_golden(RCNODE_ROLE_ANGLE, NULL, want, sizeof want));
+}
+
 int main(void)
 {
     RUN(the_uuids_keep_their_bytes);
@@ -609,6 +681,12 @@ int main(void)
     RUN(the_balance_advertising_keeps_its_bytes);
     RUN(the_servo_advertising_keeps_its_bytes);
     RUN(the_power_scan_response_keeps_its_bytes);
+    RUN(an_angle_frame_keeps_its_bytes);
+    RUN(the_ws185_angle_info_keeps_its_bytes);
+    RUN(the_zero_write_keeps_its_bytes);
+    RUN(the_angle_role_write_keeps_its_bytes);
+    RUN(the_angle_advertising_keeps_its_bytes);
+    RUN(the_angle_scan_response_keeps_its_bytes);
     RUN(the_balance_scan_response_keeps_its_bytes);
     RUN(the_servo_scan_response_keeps_its_bytes);
     RUN(a_named_scan_response_keeps_its_bytes);

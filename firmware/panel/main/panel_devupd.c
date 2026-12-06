@@ -83,6 +83,7 @@ static carried_t s_img[DEVIMG_COUNT] = {
     [DEVIMG_BAL] = { .word = "balance node" },
     [DEVIMG_PNODE_S3] = { .word = "display node" },
     [DEVIMG_DIAL_K518] = { .word = "Dial K518" },
+    [DEVIMG_NODE_WS185] = { .word = "1.85 node" },
 };
 
 /**

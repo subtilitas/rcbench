@@ -40,6 +40,7 @@ extern "C" {
 #define RCNODE_ROLE_POWER   1u  /**< an INA228 on the ESC's (electronic speed controller's) XT60 power path */
 #define RCNODE_ROLE_BALANCE 2u  /**< a vibration sensor and an index sensor */
 #define RCNODE_ROLE_SERVO   3u  /**< the remote servo node's ES3C28P and its Core2350B */
+#define RCNODE_ROLE_ANGLE   4u  /**< a control surface's deflection from the board's accelerometer */
 /** @} */
 
 /** @brief The 16-bit part of each UUID (universally unique identifier). @{ */
@@ -58,6 +59,7 @@ extern "C" {
 #define RCNODE_T_STATUS     0x30u  /**< STATUS, both roles */
 #define RCNODE_T_INFO       0x31u  /**< INFO, both roles */
 #define RCNODE_T_CONFIG     0x32u  /**< STREAM, both roles: the node's own settings, after RCNODE_OP_CONFIG */
+#define RCNODE_T_ANG        0x40u  /**< STREAM, angle: one 20ms frame */
 /** @} */
 
 /** @brief Packet lengths in bytes, header included. @{ */
@@ -69,6 +71,7 @@ extern "C" {
 #define RCNODE_STATUS_LEN    20u  /**< RCNODE_T_STATUS */
 #define RCNODE_INFO_LEN      20u  /**< RCNODE_T_INFO */
 #define RCNODE_CONFIG_LEN    30u  /**< RCNODE_T_CONFIG: needs an ATT MTU of 33 or more */
+#define RCNODE_ANG_LEN       20u  /**< RCNODE_T_ANG */
 #define RCNODE_PKT_MAX       30u   /**< the longest packet */
 /** @} */
 
@@ -77,6 +80,7 @@ extern "C" {
 #define RCNODE_ACC_MS         500u  /**< RCNODE_T_PWR_ACC and RCNODE_T_PWR_RUN */
 #define RCNODE_BAL_MS         250u  /**< RCNODE_T_BAL_REPORT */
 #define RCNODE_STATUS_MS     1000u  /**< RCNODE_T_STATUS notified */
+#define RCNODE_ANG_MS          20u  /**< RCNODE_T_ANG */
 /** @} */
 
 /** @brief Units. @{ */
@@ -333,6 +337,7 @@ typedef struct {
 /** @brief Boards. @{ */
 #define RCNODE_BOARD_C6_ZERO 1u  /**< Waveshare ESP32-C6-Zero */
 #define RCNODE_BOARD_ES3C28P 2u  /**< 2.8" ESP32-S3 display board, LCDWIKI ES3C28P */
+#define RCNODE_BOARD_WS185   3u  /**< Waveshare ESP32-S3-Touch-LCD-1.85, 360 x 360 round */
 /** @} */
 
 /**
@@ -384,7 +389,8 @@ typedef struct {
 #define RCNODE_OP_NAME   0x09u  /**< 17 bytes: op, the name in 16 bytes, NUL padded (rcnode_uname_ok()) */
 #define RCNODE_OP_I228   0x0Au  /**< 2 bytes: op, RCNODE_I228_AUTO or a fixed address 0x40 to 0x4F; power only */
 #define RCNODE_OP_RANGE  0x0Bu  /**< 2 bytes: op, RCNODE_RANGE_*; power only: the INA228's range choice */
-#define RCNODE_OP_ROLE   0x0Cu  /**< 2 bytes: op, RCNODE_ROLE_POWER or RCNODE_ROLE_BALANCE: the node's role, kept; the node restarts in it (power and balance nodes) */
+#define RCNODE_OP_ROLE   0x0Cu  /**< 2 bytes: op, RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE or RCNODE_ROLE_ANGLE: the node's role, kept; the node restarts in it (power, balance and angle nodes) */
+#define RCNODE_OP_ZERO   0x0Du  /**< 1 byte: the node's screen reads 0 at the angle of the write; angle only; the angles on the link stay as measured */
 /** @} */
 
 /** @brief RCNODE_OP_LANG's values: the panel's language. @{ */
@@ -441,7 +447,7 @@ typedef struct {
     char     name[RCNODE_UNAME_MAX + 1u]; /**< RCNODE_OP_NAME: the name, NUL-terminated, "" for none */
     uint8_t  i228;    /**< RCNODE_OP_I228: RCNODE_I228_AUTO or RCNODE_I228_MIN to RCNODE_I228_MAX */
     uint8_t  range;   /**< RCNODE_OP_RANGE: RCNODE_RANGE_* */
-    uint8_t  role;    /**< RCNODE_OP_ROLE: RCNODE_ROLE_POWER or RCNODE_ROLE_BALANCE */
+    uint8_t  role;    /**< RCNODE_OP_ROLE: RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE or RCNODE_ROLE_ANGLE */
 } rcnode_ctl_t;
 
 /** @brief RCNODE_T_CONFIG flags. @{ */
@@ -489,6 +495,60 @@ typedef struct {
     char         name[RCNODE_UNAME_MAX + 1u]; /**< NUL-terminated, "" none */
 } rcnode_config_t;
 
+/* --------------------------------------------------------------- angle */
+
+/** @brief RCNODE_T_ANG flags. @{ */
+#define RCNODE_ANF_NO_YAW  0x0001u  /**< no angle about Z: gravity does not change with it (always set) */
+#define RCNODE_ANF_UNCAL   0x0002u  /**< the accelerometer has no calibration: offset up to 100mg, scale up to 6% */
+#define RCNODE_ANF_STEEP_X 0x0004u  /**< qx under 0.50g: the angle about X is refused */
+#define RCNODE_ANF_STEEP_Y 0x0008u  /**< qy under 0.50g: the angle about Y is refused */
+#define RCNODE_ANF_CLIP    0x0010u  /**< a sample of the frame at the accelerometer's full scale */
+#define RCNODE_ANF_ZEROED  0x0020u  /**< the node's screen shows the angle against its own zero */
+/** @} */
+
+/** @brief Limits of RCNODE_T_ANG's fields. @{ */
+#define RCNODE_ANG_CDEG_MIN (-18000)  /**< -180.00° */
+#define RCNODE_ANG_CDEG_MAX 17999     /**< 179.99° */
+#define RCNODE_ANG_N_MAX    32u       /**< the most samples in a frame: 20ms at 1000Hz is 20 */
+/** @} */
+
+/**
+ * @brief One frame of the angle node, RCNODE_T_ANG, 20 bytes, on STREAM
+ *        every 20ms.
+ *
+ * | Byte  | Field  |
+ * |-------|--------|
+ * | 0-5   | header |
+ * | 6-7   | ang_x  |
+ * | 8-9   | ang_y  |
+ * | 10-11 | qx     |
+ * | 12-13 | qy     |
+ * | 14-15 | flags  |
+ * | 16    | n      |
+ * | 17    | temp   |
+ * | 18-19 | 0      |
+ *
+ * t_node is the time of the frame's last sample.  The angles are the
+ * calibrated angles of gravity about the board's X and Y axes (atan2 of
+ * the frame's mean, shared/bench/hinge.h): 0.01° steps, -18000 to 17999,
+ * positive a right-hand turn about the axis.  A screen zero
+ * (RCNODE_OP_ZERO) does not change them.  qx and qy are gravity in the
+ * plane each angle is read in, 0.0001g steps: 1g with the axis level,
+ * less as it tilts.  The encoder and the decoder refuse an angle outside
+ * -18000 to 17999 and a sample count of 0 or over RCNODE_ANG_N_MAX; the
+ * decoder ignores bytes 18-19.
+ */
+typedef struct {
+    rcnode_hdr_t hdr;    /**< seq: the STREAM's */
+    int16_t      ang_x;  /**< angle about X, 0.01° */
+    int16_t      ang_y;  /**< angle about Y, 0.01° */
+    uint16_t     qx;     /**< gravity in the Y-Z plane, 0.0001g */
+    uint16_t     qy;     /**< gravity in the X-Z plane, 0.0001g */
+    uint16_t     flags;  /**< RCNODE_ANF_* */
+    uint8_t      n;      /**< samples in the frame, 1 to RCNODE_ANG_N_MAX */
+    int8_t       temp;   /**< the accelerometer's die temperature, °C */
+} rcnode_ang_t;
+
 /** @brief What rcnode_shunt_sync() tells the central to do. */
 typedef enum {
     RCNODE_SYNC_KEEP = 0,  /**< both ends hold the agreed value */
@@ -508,6 +568,7 @@ typedef struct {
         rcnode_status_t     status;  /**< RCNODE_T_STATUS */
         rcnode_info_t       info;    /**< RCNODE_T_INFO */
         rcnode_config_t     config;  /**< RCNODE_T_CONFIG */
+        rcnode_ang_t        ang;     /**< RCNODE_T_ANG */
     } u;  /**< the decoded packet, its own hdr included */
 } rcnode_pkt_t;
 
@@ -714,6 +775,34 @@ bool rcnode_range_ok(uint8_t choice);
  * @return 0 or 1.
  */
 uint8_t rcnode_adcrange_for(uint8_t choice, uint32_t shunt_uohm);
+
+/**
+ * @brief Encode RCNODE_T_ANG.
+ *
+ * @param p The frame; hdr.type is ignored.
+ * @param out The destination.
+ * @param cap Its size.
+ * @return RCNODE_ANG_LEN, or 0 for a NULL argument, a short buffer, an
+ *         angle outside -18000 to 17999 or a sample count outside 1 to
+ *         RCNODE_ANG_N_MAX.
+ */
+size_t rcnode_enc_ang(const rcnode_ang_t *p, uint8_t *out, size_t cap);
+
+/**
+ * @brief An angle field in degrees.
+ *
+ * @param cdeg The field, 0.01° steps.
+ * @return cdeg / 100.
+ */
+float rcnode_ang_deg(int16_t cdeg);
+
+/**
+ * @brief A quality field in g.
+ *
+ * @param steps The field, 0.0001g steps.
+ * @return steps / 10000.
+ */
+float rcnode_ang_g(uint16_t steps);
 
 /**
  * @brief The update kind of the image a node runs, from RCNODE_T_CONFIG's
