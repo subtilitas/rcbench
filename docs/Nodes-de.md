@@ -32,7 +32,7 @@ enthält den Hinweis des Projekts.
 | die Pakete, die UUIDs (Universally Unique Identifier), die Steuer-Writes, das Advertising, die 20ms-Fenster | `protocols/rcnode`, kein Pin-Treiber |
 | Start, der Schritt einmal je Sekunde, Schlafen und Aufwachen | `firmware/node/main/node_main.c` |
 | die Entscheidungen zu Akku und Schlaf, in der Host-Suite getestet | `firmware/node/main/node_policy.c` |
-| der GATT-Server (Generic Attribute Profile) und das Advertising auf NimBLE | `firmware/node/main/node_ble.c` |
+| der GATT-Server (Generic Attribute Profile) und das Advertising auf NimBLE | `firmware/node/main/node_ble.c` auf dem Peripheral des Node-Kerns, `firmware/nodecore/ble/nc_ble.c` |
 | die Rolle Leistung: der INA228, die Fenster, die Akkumulatoren | `firmware/node/main/node_pwr.c` |
 | die Suche der Adresse des INA228 und die Shunt-Einstellung der Rolle Leistung, in der Host-Suite getestet | `firmware/node/main/node_pwr_sens.c` |
 | der INA228-Treiber, derselbe wie im IOmcu | `shared/sense/ina228.c`, `shared/sense/sense_bus.c` |

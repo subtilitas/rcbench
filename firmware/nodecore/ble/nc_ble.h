@@ -1,0 +1,116 @@
+/**
+ * @file nc_ble.h
+ * @brief The node core's Bluetooth LE (Low Energy) peripheral on NimBLE:
+ *        the host's start and task, the address, the GAP (generic access
+ *        profile) name, the advertising, the GAP events and the firmware
+ *        update's hooks (firmware/devota).  A protocol (rcnode in
+ *        firmware/node, dialknob in firmware/dial) registers its GATT
+ *        (generic attribute profile) table, builds its advertising and
+ *        takes the events it needs through nc_ble_proto_t.
+ *
+ * One central at a time.  Advertising runs whenever no link stands and
+ * the protocol's adv() gives data: after the host's sync, after a failed
+ * connect, after a disconnect and when the advertising ends.  No pairing
+ * and no bonding.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "host/ble_hs.h"
+
+/** @brief No connection. */
+#define NC_BLE_CONN_NONE 0xFFFFu
+/** @brief The longest advertising data or scan response, bytes. */
+#define NC_BLE_AD_MAX 31u
+
+/** @brief One advertising set-up, filled by the protocol's adv(). */
+typedef struct {
+    uint8_t ad[NC_BLE_AD_MAX];   /**< the advertising data */
+    uint8_t ad_len;              /**< its bytes */
+    uint8_t rsp[NC_BLE_AD_MAX];  /**< the scan response */
+    uint8_t rsp_len;             /**< its bytes */
+    uint16_t itvl_ms;            /**< the advertising interval, ms */
+    bool accept_only;            /**< only the accept list's address connects */
+    ble_addr_t accept;           /**< that address, with accept_only */
+} nc_ble_adv_t;
+
+/** @brief What a protocol gives the core. */
+typedef struct {
+    const struct ble_gatt_svc_def *svcs;  /**< the GATT table */
+    /** @brief The address is known: set the name.  Runs in the host task. */
+    void (*sync)(void);
+    /** @brief Fill the advertising.  @param out The set-up, zeroed.
+     *  @return false: no advertising now (held off or stopping). */
+    bool (*adv)(nc_ble_adv_t *out);
+    /** @brief A central connected.  @param conn Its handle.  May be NULL. */
+    void (*connected)(uint16_t conn);
+    /** @brief The link ended.  @param reason NimBLE's reason.  May be NULL. */
+    void (*disconnected)(int reason);
+    /** @brief A subscription changed.  @param conn The connection.
+     *  @param attr The characteristic's value handle.  @param on Notify on.
+     *  @return true when the protocol took it; false hands it to the
+     *  update (devota_subscribe()). */
+    bool (*subscribe)(uint16_t conn, uint16_t attr, bool on);
+} nc_ble_proto_t;
+
+/**
+ * @brief Start NimBLE and register the protocol's GATT table beside the
+ *        GAP and GATT services.  The caller then starts the update's
+ *        service (devota_start()) and its own tasks, and nc_ble_run().
+ * @param p the protocol, kept
+ * @return true when the host took the table
+ */
+bool nc_ble_start(const nc_ble_proto_t *p);
+
+/** @brief Start the host's task. */
+void nc_ble_run(void);
+
+/** @brief Advertise, unless a link stands, advertising runs, or the
+ *         protocol's adv() gives none. */
+void nc_ble_advertise(void);
+
+/** @brief Stop advertising. */
+void nc_ble_adv_stop(void);
+
+/** @brief End the link, if one stands. */
+void nc_ble_terminate(void);
+
+/** @brief The link's connection.
+ *  @return its handle, NC_BLE_CONN_NONE without one */
+uint16_t nc_ble_conn(void);
+
+/** @brief The address in use.
+ *  @return its 6 bytes, least significant byte first */
+const uint8_t *nc_ble_addr(void);
+
+/** @brief The address type in use.
+ *  @return BLE_OWN_ADDR_* */
+uint8_t nc_ble_own_type(void);
+
+/**
+ * @brief Set the GAP device name.
+ * @param name the name, NUL-terminated
+ */
+void nc_ble_set_name(const char *name);
+
+/**
+ * @brief Notify a characteristic on the link.
+ * @param attr its value handle
+ * @param b    the bytes
+ * @param n    their count
+ * @return true when the notification was queued; false without a link,
+ *         without a buffer, or when the stack refused it
+ */
+bool nc_ble_notify(uint16_t attr, const uint8_t *b, size_t n);
+
+/**
+ * @brief The link's RSSI (received signal strength indication).
+ * @param dbm receives it, dBm
+ * @return false without a link or when the controller gave none
+ */
+bool nc_ble_rssi(int8_t *dbm);
