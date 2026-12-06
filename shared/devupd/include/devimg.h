@@ -18,6 +18,9 @@
  *                 ES3C28P (ESP32-S3) board
  *   Dial K518     rcbench-dial-k518-VERSION.bin, the Dial firmware on the
  *                 Guition JC3636K518C knob (ESP32-S3); no row sends it yet
+ *   1.85 node     rcbench-node-ws185-VERSION.bin, the node on the
+ *                 Waveshare ESP32-S3-Touch-LCD-1.85 in either of its
+ *                 roles, power or angle
  *
  * The power node's row sends the image of the board the node's INFO names
  * (devimg_pnode_image()), and only after devimg_fits() holds the image's
@@ -70,6 +73,8 @@ typedef enum {
                           over Bluetooth LE */
     DEVIMG_DIAL_K518, /**< the Dial firmware on the Guition JC3636K518C,
                            over Bluetooth LE */
+    DEVIMG_NODE_WS185, /**< the node on the Waveshare
+                            ESP32-S3-Touch-LCD-1.85, over Bluetooth LE */
     DEVIMG_COUNT,  /**< the count */
 } devimg_id_t;
 
@@ -121,8 +126,9 @@ uint32_t devimg_slot(devimg_id_t id);
  *        INFO names (RCNODE_BOARD_*, protocols/rcnode).
  * @param board the board; 0 before any INFO
  * @return DEVIMG_PNODE for the ESP32-C6-Zero and for 0, DEVIMG_PNODE_S3
- *         for the ES3C28P, DEVIMG_COUNT for a board no release image is
- *         for
+ *         for the ES3C28P, DEVIMG_NODE_WS185 for the Waveshare
+ *         ESP32-S3-Touch-LCD-1.85, DEVIMG_COUNT for a board no release
+ *         image is for
  */
 devimg_id_t devimg_pnode_image(uint8_t board);
 

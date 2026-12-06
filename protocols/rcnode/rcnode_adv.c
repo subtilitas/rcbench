@@ -32,7 +32,7 @@
  * @brief The 3 letters of a role.
  *
  * @param role RCNODE_ROLE_*.
- * @return "pwr", "bal" or "srv", NULL for another role.
+ * @return "pwr", "bal", "srv" or "ang", NULL for another role.
  */
 static const char *role_word(uint8_t role)
 {
@@ -40,6 +40,7 @@ static const char *role_word(uint8_t role)
     case RCNODE_ROLE_POWER:   return "pwr";
     case RCNODE_ROLE_BALANCE: return "bal";
     case RCNODE_ROLE_SERVO:   return "srv";
+    case RCNODE_ROLE_ANGLE:   return "ang";
     default:                  return NULL;
     }
 }

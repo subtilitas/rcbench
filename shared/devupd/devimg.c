@@ -36,6 +36,8 @@ static const devimg_fact_t k_fact[DEVIMG_COUNT] = {
       DEVUPD_PROJECT_NODE, BLEOTA_KIND_NODE_POWER_S3 },
     { "rcbench-dial-k518-", DEVUPD_SLOT_DIAL, DEVUPD_CHIP_ESP32S3,
       DEVUPD_PROJECT_DIAL, BLEOTA_KIND_DIAL_K518 },
+    { "rcbench-node-ws185-", DEVUPD_SLOT_NODE, DEVUPD_CHIP_ESP32S3,
+      DEVUPD_PROJECT_NODE, BLEOTA_KIND_NODE_WS185 },
 };
 
 _Static_assert(DEVIMG_DIAL == BLEOTA_KIND_DIAL
@@ -43,6 +45,7 @@ _Static_assert(DEVIMG_DIAL == BLEOTA_KIND_DIAL
                    && DEVIMG_BAL == BLEOTA_KIND_NODE_BAL
                    && DEVIMG_PNODE_S3 == BLEOTA_KIND_NODE_POWER_S3
                    && DEVIMG_DIAL_K518 == BLEOTA_KIND_DIAL_K518
+                   && DEVIMG_NODE_WS185 == BLEOTA_KIND_NODE_WS185
                    && DEVIMG_COUNT == BLEOTA_KIND_MAX + 1,
                "a wireless device's image number is its BLEOTA_KIND_*");
 
@@ -54,6 +57,8 @@ devimg_id_t devimg_pnode_image(uint8_t board)
         return DEVIMG_PNODE;
     case RCNODE_BOARD_ES3C28P:
         return DEVIMG_PNODE_S3;
+    case RCNODE_BOARD_WS185:
+        return DEVIMG_NODE_WS185;
     default:
         return DEVIMG_COUNT;
     }

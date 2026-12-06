@@ -7,6 +7,7 @@
  */
 
 #include "rcnode.h"
+#include "rcnode_int.h"
 
 #include <string.h>
 
@@ -174,6 +175,7 @@ size_t rcnode_len(uint8_t type)
         { RCNODE_T_STATUS,     RCNODE_STATUS_LEN },
         { RCNODE_T_INFO,       RCNODE_INFO_LEN },
         { RCNODE_T_CONFIG,     RCNODE_CONFIG_LEN },
+        { RCNODE_T_ANG,        RCNODE_ANG_LEN },
     };
     for (size_t k = 0; k < sizeof k_len / sizeof k_len[0]; ++k) {
         if (k_len[k].type == type) {
@@ -425,6 +427,8 @@ static rcnode_err_t decode_body(const uint8_t *b, rcnode_pkt_t *p)
         return (name_ok && rcnode_i228_ok(c->i228_set)) ? RCNODE_OK
                                                         : RCNODE_ERR_RANGE;
     }
+    case RCNODE_T_ANG:
+        return rcnode_ang_body(b, &p->u.ang);
     default: {   /* RCNODE_T_INFO: the only other type with a length */
         rcnode_info_t *i = &p->u.info;
         get_hdr(b, &i->hdr);
@@ -480,7 +484,8 @@ static size_t ctl_len(uint8_t op)
     switch (op) {
     case RCNODE_OP_SLEEP:
     case RCNODE_OP_OFF:
-    case RCNODE_OP_CONFIG: return 1u;
+    case RCNODE_OP_CONFIG:
+    case RCNODE_OP_ZERO:   return 1u;
     case RCNODE_OP_RUN:
     case RCNODE_OP_BLADES:
     case RCNODE_OP_LANG:
@@ -529,7 +534,8 @@ static bool ctl_in_range(const rcnode_ctl_t *c)
         return rcnode_range_ok(c->range);
     }
     if (c->op == RCNODE_OP_ROLE) {
-        return c->role == RCNODE_ROLE_POWER || c->role == RCNODE_ROLE_BALANCE;
+        return c->role == RCNODE_ROLE_POWER || c->role == RCNODE_ROLE_BALANCE
+               || c->role == RCNODE_ROLE_ANGLE;
     }
     return true;
 }
@@ -612,6 +618,11 @@ rcnode_err_t rcnode_dec_ctl(const uint8_t *b, size_t n, rcnode_ctl_t *out)
 
 bool rcnode_ctl_for_role(uint8_t role, uint8_t op)
 {
+    if (role == RCNODE_ROLE_ANGLE) {
+        return op == RCNODE_OP_RUN || op == RCNODE_OP_OFF
+               || op == RCNODE_OP_CONFIG || op == RCNODE_OP_NAME
+               || op == RCNODE_OP_ROLE || op == RCNODE_OP_ZERO;
+    }
     if (role != RCNODE_ROLE_POWER && role != RCNODE_ROLE_BALANCE) {
         return false;
     }

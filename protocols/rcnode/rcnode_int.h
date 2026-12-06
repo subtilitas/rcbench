@@ -1,0 +1,31 @@
+/**
+ * @file
+ * @brief The rcnode module's own functions shared between its C files.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#pragma once
+
+#include <stdint.h>
+
+#include "rcnode.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief Decode the body of an RCNODE_T_ANG whose type and length are
+ *        checked.
+ *
+ * @param b The RCNODE_ANG_LEN bytes.
+ * @param a Receives the frame, its header included.
+ * @return RCNODE_OK, or RCNODE_ERR_RANGE for an angle or a sample count
+ *         out of range.
+ */
+rcnode_err_t rcnode_ang_body(const uint8_t *b, rcnode_ang_t *a);
+
+#ifdef __cplusplus
+}
+#endif

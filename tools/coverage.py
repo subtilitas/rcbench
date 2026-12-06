@@ -440,6 +440,7 @@ TRACKED = [
     "protocols/rcnode/rcnode_win.c",
     "protocols/rcnode/rcnode_adv.c",
     "protocols/rcnode/rcnode_cfg.c",
+    "protocols/rcnode/rcnode_ang.c",
     "protocols/bleota/bleota.c",
     "protocols/bleota/bleota_dev.c",
     "protocols/dialknob/dialknob.c",

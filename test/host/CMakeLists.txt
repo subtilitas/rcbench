@@ -246,6 +246,7 @@ endforeach()
 # The node unification's suites, one line each so that slices add a line
 # apiece: the frozen wire bytes of the sensor nodes and of the Dial.
 rcbench_suite(rcnode_golden)
+rcbench_suite(rcnode_ang)
 rcbench_suite(dialknob_golden)
 rcbench_suite(ncore_policy)
 rcbench_suite(ncore_store)

@@ -77,7 +77,10 @@ extern const uint8_t bleota_uuid_data[16];
                                          display board (ESP32-S3) */
 #define BLEOTA_KIND_DIAL_K518  5u /**< the Dial firmware on the Guition
                                        JC3636K518C knob (ESP32-S3) */
-#define BLEOTA_KIND_MAX        5u /**< the highest kind */
+#define BLEOTA_KIND_NODE_WS185 6u /**< the node on the Waveshare
+                                       ESP32-S3-Touch-LCD-1.85 (power or
+                                       angle role) */
+#define BLEOTA_KIND_MAX        6u /**< the highest kind */
 /** @} */
 
 /** @brief Control writes, the first byte of a CTRL write. @{ */

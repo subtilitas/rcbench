@@ -3,14 +3,16 @@
 This module is the Bluetooth LE (Low Energy) protocol of the rcbench
 sensor nodes: the power node, an ESP32-C6 that reads an INA228 on the
 ESC's (electronic speed controller's) XT60 power path, and the balance
-node, an ESP32-C6 with a vibration sensor and an index sensor. A node
-sends finished readings. The node firmware (`firmware/node`) encodes the
+node, an ESP32-C6 with a vibration sensor and an index sensor, and the
+angle node, a Waveshare ESP32-S3-Touch-LCD-1.85 that reads a control
+surface's deflection from its accelerometer. A node sends finished
+readings. The node firmware (`firmware/node`) encodes the
 packets, the panel decodes them, and the host suite holds both to one
 layout.
 
 | Part | Files | Depends on |
 |---|---|---|
-| Core | `rcnode.c`, `rcnode_win.c`, `rcnode_adv.c`, `include/rcnode.h` | C11 standard headers |
+| Core | `rcnode.c`, `rcnode_win.c`, `rcnode_adv.c`, `rcnode_cfg.c`, `rcnode_ang.c`, `rcnode_int.h`, `include/rcnode.h` | C11 standard headers |
 | RP2350 pin driver | none | |
 
 The module has no pin driver. A node is a GATT (generic attribute profile)
@@ -57,6 +59,7 @@ server on its own Bluetooth stack. The caller moves the bytes.
 | 0x30 | `RCNODE_T_STATUS` | STATUS, STREAM | 20 bytes | every 1000ms and on a read |
 | 0x31 | `RCNODE_T_INFO` | INFO | 20 bytes | on a read |
 | 0x32 | `RCNODE_T_CONFIG` | STREAM | 30 bytes | after CONFIG on the link, at once and after each change |
+| 0x40 | `RCNODE_T_ANG` | STREAM | 20 bytes | every 20ms |
 
 The byte tables of each packet are in `include/rcnode.h`, beside its
 struct.
@@ -118,8 +121,10 @@ types only.
   (`rcnode_sensor_t`), and three 16-bit counters that wrap: failed bus
   transactions, sensor set-ups after a reset or a loss, and STREAM packets
   not sent.
-- **Info.** The protocol version (1), the role, the board (1 = Waveshare
-  ESP32-C6-Zero, 2 = the LCDWIKI ES3C28P 2.8" ESP32-S3 display board),
+- **Info.** The protocol version (1), the role (1 power, 2 balance, 3
+  servo, 4 angle), the board (1 = Waveshare ESP32-C6-Zero, 2 = the LCDWIKI
+  ES3C28P 2.8" ESP32-S3 display board, 3 = the Waveshare
+  ESP32-S3-Touch-LCD-1.85, 360 x 360 round),
   the address and its type, and for the power node the INA228's address
   the node found it at (0x40 to 0x4F; 0 before a find or after a search
   that found none), ADCRANGE and the shunt in force in µΩ. ADCRANGE is
@@ -149,6 +154,24 @@ types only.
   wrote CONFIG on the link, so a central built before it never receives
   one; INFO keeps its 20 bytes.
 
+- **Angle frame.** One frame of the angle node every 20ms: the angles
+  of gravity about the board's X and Y axes (int16, 0.01° steps, -18000
+  to 17999, that is -180.00° to 179.99°, positive a right-hand turn about
+  the axis), the two qualities qx and qy (uint16, 0.0001g steps: gravity
+  in the plane each angle is read in, 1g with the axis level), flags
+  (`RCNODE_ANF_NO_YAW` always, `_UNCAL` without a calibration, `_STEEP_X`
+  and `_STEEP_Y` for a quality under 0.50g, `_CLIP` for a sample at the
+  accelerometer's full scale, `_ZEROED` while the node's screen shows its
+  own zero), the samples in the frame (1 to 32, `RCNODE_ANG_N_MAX`), the
+  die temperature (int8, °C) and 2 bytes 0. `t_node` is the frame's last
+  sample. The angles are calibrated and never zeroed: a ZERO changes the
+  node's screen only. The node's maths (shared/bench/hinge.h) writes the
+  steps with `hinge_cdeg()` and `hinge_q_steps()`; the panel reads them
+  with `rcnode_ang_deg()` and `rcnode_ang_g()`. The encoder and the
+  decoder refuse an angle out of range and a sample count of 0 or over 32;
+  the decoder ignores bytes 18-19 and keeps flag bits that are not
+  defined.
+
 ### Control
 
 | Byte 0 | Operation | Bytes | Value | Roles |
@@ -164,7 +187,14 @@ types only.
 | 0x09 | NAME | 17 | 16 bytes, NUL padded: 0 to 16 characters A to Z, 0 to 9, space, `-`, `_`, `.`, no space at either end (`RCNODE_UNAME_MAX`, `rcnode_uname_ok()`); "" clears it | both |
 | 0x0A | I228 | 2 | `RCNODE_I228_AUTO` (0), or a fixed address 0x40 to 0x4F | power |
 | 0x0B | RANGE | 2 | `RCNODE_RANGE_AUTO` (0), `_FINE` (1, ADCRANGE 1), `_COARSE` (2, ADCRANGE 0 from 82µΩ) | power |
-| 0x0C | ROLE | 2 | `RCNODE_ROLE_POWER` (1) or `RCNODE_ROLE_BALANCE` (2): the role the node keeps and restarts in | both |
+| 0x0C | ROLE | 2 | `RCNODE_ROLE_POWER` (1), `RCNODE_ROLE_BALANCE` (2) or `RCNODE_ROLE_ANGLE` (4): the role the node keeps and restarts in | power, balance, angle |
+| 0x0D | ZERO | 1 | | angle |
+
+The angle role takes RUN, OFF, CONFIG, NAME, ROLE and ZERO; it has no
+deep sleep and refuses SLEEP. ZERO makes the node's own screen read 0 at
+the angle it measures at the write; the frames keep the measured angles, so the
+panel's zero stays the panel's. A node built before ZERO refuses it by
+its operation (ATT error 0x13).
 
 The decoder refuses an unknown operation, another length than the
 operation's, a RUN tag of 0, and a value out of range.
@@ -215,7 +245,7 @@ unknown age is the oldest, and equal ages or two unknown go to the node.
   version and the role. A central that scans with duplicate filtering
   lists the node from this report alone.
 - Scan response, 18 bytes: the complete name `rcbench-pwr-XXXX`,
-  `rcbench-bal-XXXX` or `rcbench-srv-XXXX` (the two address bytes printed
+  `rcbench-bal-XXXX`, `rcbench-srv-XXXX` or `rcbench-ang-XXXX` (the two address bytes printed
   last, upper-case hex). A node with its own NAME sends that name instead,
   up to 18 bytes (`rcnode_rsp_build_named()`); the role stays in the
   manufacturer data.
@@ -232,6 +262,10 @@ unknown age is the oldest, and equal ages or two unknown go to the node.
   name and its advertising. `rcnode_adv_match()`, `rcnode_adv_maker_role()`
   and `rcnode_name_role()` give role 0 for it, and no packet or control op
   of this module is the servo role's.
+- Role 4 (`RCNODE_ROLE_ANGLE`) has its name and its advertising as well.
+  `rcnode_adv_match()`, `rcnode_adv_maker_role()` and `rcnode_name_role()`
+  give role 0 for it; a central that takes the angle node matches it by
+  the service UUID and reads the role from INFO.
 
 ### The power node's windows
 
@@ -263,6 +297,9 @@ size_t       rcnode_enc_pwr_run(const rcnode_pwr_run_t *p, uint8_t *out, size_t 
 size_t       rcnode_enc_bal_report(const rcnode_bal_report_t *p, uint8_t *out, size_t cap);
 size_t       rcnode_enc_status(const rcnode_status_t *p, uint8_t *out, size_t cap);
 size_t       rcnode_enc_info(const rcnode_info_t *p, uint8_t *out, size_t cap);
+size_t       rcnode_enc_ang(const rcnode_ang_t *p, uint8_t *out, size_t cap);
+float        rcnode_ang_deg(int16_t cdeg);
+float        rcnode_ang_g(uint16_t steps);
 rcnode_err_t rcnode_decode(const uint8_t *b, size_t n, rcnode_pkt_t *out);
 size_t       rcnode_enc_ctl(const rcnode_ctl_t *c, uint8_t *out, size_t cap);
 rcnode_err_t rcnode_dec_ctl(const uint8_t *b, size_t n, rcnode_ctl_t *out);
