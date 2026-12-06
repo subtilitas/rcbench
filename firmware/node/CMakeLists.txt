@@ -1,7 +1,8 @@
 # The sensor nodes' firmware: one ESP-IDF (Espressif Internet-of-Things
 # Development Framework) project for the ESP32-C6 on a Waveshare
-# ESP32-C6-Zero, and the power node and the remote servo node on the
-# ES3C28P 2.8" ESP32-S3 display board.  The image (its update kind and
+# ESP32-C6-Zero, the power node and the remote servo node on the
+# ES3C28P 2.8" ESP32-S3 display board, and the round node on the Waveshare
+# ESP32-S3-Touch-LCD-1.85 in its power or angle role.  The image (its update kind and
 # default role) and the board are chosen at build time,
 # main/Kconfig.projbuild; the C6-Zero's two images carry the power and the
 # balance role and start in the stored one (main/node_role.c):
@@ -14,6 +15,9 @@
 #   idf.py -D IDF_TARGET=esp32s3 -D SDKCONFIG_DEFAULTS=\
 #     "sdkconfig.defaults;sdkconfig.s3_es3c28p;sdkconfig.servo" build
 #                                                  the servo node
+#   idf.py -D IDF_TARGET=esp32s3 \
+#     -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ws185" build
+#                                                  the 1.85 node
 cmake_minimum_required(VERSION 3.16)
 
 # The packets (protocols/rcnode), the balance measurement (shared/vibe),
@@ -24,7 +28,9 @@ cmake_minimum_required(VERSION 3.16)
 # cap (shared/ledstrip), and the servo node's link to its Core2350B with
 # the heartbeat's generator (shared/link, shared/safety, shared/mstime), and
 # the node core the Dial shares (firmware/nodecore, shared/ncore) with the
-# touch decoders it reads (shared/touch).
+# touch decoders it reads (shared/touch), and the round faces of the Dial
+# (shared/dial, with the words of shared/text and protocols/dialknob's
+# model) the 1.85 node draws its boot face with.
 set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../protocols/rcnode"
                          "${CMAKE_CURRENT_LIST_DIR}/../../shared/link"
                          "${CMAKE_CURRENT_LIST_DIR}/../../shared/safety"
@@ -36,7 +42,10 @@ set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../protocols/rcnode"
                          "${CMAKE_CURRENT_LIST_DIR}/../devota"
                          "${CMAKE_CURRENT_LIST_DIR}/../nodecore"
                          "${CMAKE_CURRENT_LIST_DIR}/../../shared/ncore"
-                         "${CMAKE_CURRENT_LIST_DIR}/../../shared/touch")
+                         "${CMAKE_CURRENT_LIST_DIR}/../../shared/touch"
+                         "${CMAKE_CURRENT_LIST_DIR}/../../shared/dial"
+                         "${CMAKE_CURRENT_LIST_DIR}/../../shared/text"
+                         "${CMAKE_CURRENT_LIST_DIR}/../../protocols/dialknob")
 
 # The application's version, as the panel's: MAJOR.MINOR.PATCH[-rcN] from
 # the one header every build reads.

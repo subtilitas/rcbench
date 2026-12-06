@@ -6,12 +6,15 @@
  *        nc_board.h), this file maps them and adds what depends on the
  *        role.
  *
- * Two boards:
+ * Three boards:
  *
  * - Waveshare ESP32-C6-Zero (CONFIG_RCNODE_BOARD_C6_ZERO,
  *   nc_board_c6zero.h): the power and the balance node.
  * - LCDWIKI ES3C28P (CONFIG_RCNODE_BOARD_ES3C28P, nc_board_es3c28p.h): the
  *   power node with a local display, or the servo node's board.
+ * - Waveshare ESP32-S3-Touch-LCD-1.85 (CONFIG_RCNODE_BOARD_WS185,
+ *   nc_board_ws185.h): the round node in its power or its angle role
+ *   (node_ws185.c brings the board up).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -48,6 +51,8 @@
 #define NODE_HAS_PWR    1   /**< the power role */
 #define NODE_HAS_BAL    CONFIG_RCNODE_BOARD_C6_ZERO  /**< the balance role on the C6-Zero */
 #endif
+/** @brief The angle role: the 1.85 board's image only. */
+#define NODE_HAS_ANG    CONFIG_RCNODE_BOARD_WS185
 /** @} */
 
 /** @brief Pins every board has. @{ */
@@ -101,6 +106,12 @@
 #elif CONFIG_RCNODE_BOARD_C6_ZERO
 
 /** @brief No display. */
+#define NODE_BOARD_DISPLAY 0
+
+#elif CONFIG_RCNODE_BOARD_WS185
+
+/** @brief None of the ES3C28P's 320 x 240 screens: the round display is
+ *         node_ws185.c's. */
 #define NODE_BOARD_DISPLAY 0
 
 #endif

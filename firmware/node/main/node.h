@@ -94,7 +94,22 @@ typedef struct {
 extern const node_role_t node_role_pwr;  /**< node_pwr.c */
 extern const node_role_t node_role_bal;  /**< node_bal.c, the C6-Zero's images */
 extern const node_role_t node_role_srv;  /**< node_srv.c, the servo image */
+extern const node_role_t node_role_ang;  /**< node_ang.c, the 1.85 board's image */
 /** @} */
+
+#if CONFIG_RCNODE_BOARD_WS185
+/* ------------------------------------------------- the 1.85 board */
+
+/** @brief The first thing at the start: IO7 high, so the board stays on
+ *         once the PWR key is let go (node_ws185.c). */
+void node_ws185_hold(void);
+
+/** @brief Bring the board up before the role starts: the expander's
+ *         outputs and the display's and the touch's resets, the display,
+ *         the boot face, the backlight, and the `ws185` task that watches
+ *         the PWR key and the BLE name (node_ws185.c). */
+void node_ws185_start(void);
+#endif
 
 /** @brief The role the node runs (node_role.c): set before anything else
  *         starts, never NULL after node_role_wake() or node_role_start(). */

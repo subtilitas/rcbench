@@ -151,9 +151,11 @@ its compiled code.
                                          not linked)
 
 The M5Stack Dial's image links the GC9A01 driver, the Guition
-JC3636K518C's the ST77916 driver.  firmware/dial/main/dial_k518_init.h
+JC3636K518C's the ST77916 driver.  firmware/nodecore/lcd/st77916_init.h
 holds the ST77916 set-up bytes of Guition's Arduino demo for that board
-(demo_arduino/JC3636K518), under the Apache License 2.0.
+(demo_arduino/JC3636K518), under the Apache License 2.0.  The node image
+for the Waveshare ESP32-S3-Touch-LCD-1.85 (firmware/node) links the same
+driver and the same set-up bytes.
 
   Copyright Espressif Systems (Shanghai) CO LTD.  The Apache License 2.0 is
   published at https://www.apache.org/licenses/LICENSE-2.0 and is shipped in
