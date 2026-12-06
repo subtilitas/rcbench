@@ -138,6 +138,113 @@ uint8_t adxl345_entries(uint8_t status);
  */
 bool adxl345_selftest_ok(int32_t dx, int32_t dy, int32_t dz);
 
+/** @brief FIFO_STATUS reads a drain takes at most. */
+#define ADXL345_DRAIN_ROUNDS 4u
+/** @brief Samples a drain takes at most: 33 a round. */
+#define ADXL345_DRAIN_MAX (ADXL345_DRAIN_ROUNDS * (ADXL345_FIFO_DEPTH + 1u))
+
+/** @brief The bus, as a drain uses it. */
+typedef struct {
+    /** @brief Reads one register. @param ctx The context. @param reg The
+     *  register. @return Its value. */
+    uint8_t (*rd)(void *ctx, uint8_t reg);
+    /** @brief Pops one sample's X (a 3-byte read of DATAX0, CS high after,
+     *  5µs before the next FIFO read). @param ctx The context.
+     *  @return X, counts. */
+    int16_t (*pop_x)(void *ctx);
+    void *ctx;  /**< passed to both */
+} adxl345_io_t;
+
+/** @brief What a drain took. */
+typedef struct {
+    uint32_t n;       /**< samples taken, in order, without a gap */
+    bool overrun;     /**< the FIFO overwrote samples after the last one taken */
+} adxl345_drain_t;
+
+/**
+ * @brief Empties the FIFO in batches.  Before each batch INT_SOURCE is
+ *        read: an overrun there means samples were lost after the ones
+ *        taken so far; the FIFO is then emptied without keeping its
+ *        samples (reading it clears the overrun) and the drain stops.
+ *        Without one, FIFO_STATUS's entries are popped; a batch that
+ *        filled a watermark is followed by another, up to
+ *        ADXL345_DRAIN_ROUNDS.
+ *
+ * @param io  The bus.
+ * @param x   Receives the samples, ADXL345_DRAIN_MAX of room.
+ * @return    What it took.
+ */
+adxl345_drain_t adxl345_drain(const adxl345_io_t *io, int16_t *x);
+
+/**
+ * @brief The watermark stamps shared between the INT1 interrupt and the
+ *        task that pops the FIFO.  The caller makes each call one critical
+ *        section (the ISR's variant in the ISR).
+ *
+ * At INT1's rising edge the FIFO holds ADXL345_WATERMARK samples, so the
+ * stamp belongs to sample count popped + ADXL345_WATERMARK, where popped
+ * counts the samples the task took out before.  A stamp taken between
+ * adxl345_marks_pop_begin() and adxl345_marks_pop_end() is no mark: the
+ * count moves under it.  pop_end() publishes the new count and ends the
+ * pop in one step, before the samples go on to slower work, so a stamp
+ * during that work counts them.
+ */
+typedef struct {
+    uint32_t popped;   /**< samples taken out since the start */
+    bool popping;      /**< the task is between pop_begin and pop_end */
+    bool ok;           /**< a mark waits */
+    uint32_t n;        /**< its sample count */
+    uint64_t t;        /**< its stamp */
+} adxl345_marks_t;
+
+/**
+ * @brief Starts with nothing popped and no mark.
+ * @param m The state.
+ */
+void adxl345_marks_init(adxl345_marks_t *m);
+
+/**
+ * @brief The watermark's stamp (ISR).
+ * @param m The state.
+ * @param t The stamp, host µs.
+ */
+void adxl345_marks_isr(adxl345_marks_t *m, uint64_t t);
+
+/**
+ * @brief The task starts popping.
+ * @param m The state.
+ */
+void adxl345_marks_pop_begin(adxl345_marks_t *m);
+
+/**
+ * @brief The task popped @p n samples: the count published, the pop ended.
+ * @param m The state.
+ * @param n Samples popped.
+ */
+void adxl345_marks_pop_end(adxl345_marks_t *m, uint32_t n);
+
+/**
+ * @brief Takes the waiting mark.
+ * @param m The state.
+ * @param n Receives its sample count; may be NULL.
+ * @param t Receives its stamp; may be NULL.
+ * @return true when one waited.
+ */
+bool adxl345_marks_take(adxl345_marks_t *m, uint32_t *n, uint64_t *t);
+
+/**
+ * @brief Drops the waiting mark (samples were lost after it).
+ * @param m The state.
+ */
+void adxl345_marks_drop(adxl345_marks_t *m);
+
+/**
+ * @brief Samples popped since the start.
+ * @param m The state.
+ * @return The count.
+ */
+uint32_t adxl345_marks_popped(const adxl345_marks_t *m);
+
 #ifdef __cplusplus
 }
 #endif
