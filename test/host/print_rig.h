@@ -59,6 +59,8 @@ typedef struct {
     sv_sim_t    sim;      /**< the printer */
     uint32_t    now;      /**< the clock, ms */
     bool        present;  /**< connects are answered */
+    uint16_t    conn_st;  /**< a status every connect is refused with, 0
+                               none: the radio's link limit */
     bool        no_svc;   /**< the device lacks the vendor service */
     bool        no_mem;   /**< the heap block is refused */
     uint16_t    mtu;      /**< the MTU the exchange answers */
@@ -148,7 +150,12 @@ static inline void pr_act(pr_rig_t *r, const bleu_act_t *a)
     case BLEU_ACT_CONNECT:
         ++r->connects;
         r->tok_conn = a->token;
-        if (r->present) {
+        if (r->conn_st != 0u) {
+            e = pr_ev(r, BLEU_EV_CONNECT, a->token, r->now + 1u);
+            if (e != NULL) {
+                e->status = r->conn_st;
+            }
+        } else if (r->present) {
             e = pr_ev(r, BLEU_EV_CONNECT, a->token, r->now + 20u);
             if (e != NULL) {
                 e->conn = (uint16_t)(r->conn + 1u);

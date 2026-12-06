@@ -401,6 +401,8 @@ ASSERTED = {
         ),
         "firmware/panel/main/panel_ble.c": (
             "BLEU_EVT_DATA >= BLE_HS_ADV_MAX_SZ",
+            "BLE_HS_HCI_ERR(BLE_ERR_CONN_LIMIT) == BLEU_STATUS_CONN_LIMIT",
+            "BLE_HS_HCI_ERR(BLE_ERR_MEM_CAPACITY) == BLEU_STATUS_MEM_CAP",
         ),
         "firmware/panel/main/panel_blec.c": (
             "PANEL_BLEC_ANG < BLEU_HUB_CLIENTS",

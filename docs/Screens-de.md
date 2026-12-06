@@ -7930,8 +7930,13 @@ Der Bluetooth-Host des Panels und das C6-Funkmodul halten 6 Verbindungen
 (`CONFIG_BT_NIMBLE_MAX_CONNECTIONS=6`, `CONFIG_BT_LE_MAX_CONNECTIONS=6`):
 IMU, Dial, Leistungs-, Auswucht- und Winkelknoten und 1 freie für den
 Etikettendrucker oder ein Geräte-Update. Ein C6-Funk-Image für 5
-Verbindungen lehnt die sechste ab (HCI 0x09); die Zeile C6 RADIO in UPDATES
-bietet seine Neuinstallation an.
+Verbindungen lehnt die sechste ab (HCI 0x09): eine Druckanfrage endet dann
+sofort mit `KEINE FREIE FUNKVERBINDUNG`, und der Verbindungsaufbau eines
+Knotens wird nach seinem Backoff wiederholt. Das Panel aktualisiert seinen C6
+nicht selbst, und der C6 meldet für 5 und 6 Verbindungen dieselbe
+esp_hosted-Version, also fragt Schritt 3 von UPDATES nicht danach:
+2s HALTEN: C6-FUNK NEU INSTALLIEREN auf EINZELNE UPDATES installiert das
+Image mit 6 Verbindungen.
 
 ### WIRELESS: der Etikettendrucker
 
@@ -8028,6 +8033,7 @@ Anfrage, die mit einem Fehler endet, zeigt seinen Text im Band:
 | `KEINE DRUCKERDATEI` | `prn_drv` nennt eine ID, zu der keine Druckerdatei lädt; keine Verbindung |
 | `DATEIFEHLER` | der Auftrag der Druckerdatei brach eine Regel der Engine: ein Wert zu groß für seine Kodierung, ein Bereich außerhalb seines Rahmens oder die Grenze von 120s je Auftrag |
 | `DRUCKER NICHT GEFUNDEN` | 10s nach der Anfrage keine Verbindung: der Drucker ist aus oder außer Reichweite |
+| `KEINE FREIE FUNKVERBINDUNG` | das C6-Funkmodul lehnte den Verbindungsaufbau mit HCI 0x09 oder 0x07 ab: alle seine Verbindungen sind belegt, so bei einem C6-Image für 5 Verbindungen, während 5 Geräte verbunden sind; endet sofort, ohne die 10s zu warten |
 | `BLUETOOTH NICHT BEREIT` | Bluetooth LE kam nicht hoch |
 | `KEIN ETIKETTENDRUCKER` | dem gebundenen Gerät fehlt der Dienst des Druckers |
 | `DRUCKER-MTU ZU KLEIN` | die MTU der Verbindung liegt unter `mtu_min` der Druckerdatei: 131 Byte beim T50M Pro |

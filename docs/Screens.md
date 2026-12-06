@@ -7312,8 +7312,12 @@ The panel's Bluetooth host and the C6 radio hold 6 links
 (`CONFIG_BT_NIMBLE_MAX_CONNECTIONS=6`, `CONFIG_BT_LE_MAX_CONNECTIONS=6`):
 the IMU, the Dial, the power, balance and angle nodes, and 1 spare for the
 label printer or a device update. A C6 radio image built for 5 links
-refuses the sixth connect (HCI 0x09); the C6 RADIO row of UPDATES offers its
-reinstall.
+refuses the sixth connect (HCI 0x09): a print request then ends at once
+with `NO FREE RADIO CONNECTION`, and a node's connect is tried again on its
+backoff. The panel does not update its C6 on its own, and the C6 reports
+esp_hosted's version alike for 5 and 6 links, so UPDATES' step 3 does not
+ask for it: HOLD 2s TO REINSTALL THE C6 RADIO on SINGLE UPDATES installs the
+6-link image.
 
 ### WIRELESS: the label printer
 
@@ -7403,6 +7407,7 @@ puts its text on the band:
 | `NO PRINTER FILE` | `prn_drv` names an id no printer file loads; no link is made |
 | `FILE ERROR` | the printer file's job broke an engine rule: a value too large for its encoding, a range outside its frame, or the 120s job limit |
 | `PRINTER NOT FOUND` | no link 10s after the request: the printer is off or out of range |
+| `NO FREE RADIO CONNECTION` | the C6 radio refused the connect with HCI 0x09 or 0x07: every link it holds is taken, as with a C6 image built for 5 links while 5 devices are linked; ends at once, without the 10s wait |
 | `BLUETOOTH NOT READY` | Bluetooth LE did not come up |
 | `NOT A LABEL PRINTER` | the bound device lacks the printer's service |
 | `PRINTER MTU TOO SMALL` | the link's MTU is under the printer file's `mtu_min`: 131 bytes on the T50M Pro |

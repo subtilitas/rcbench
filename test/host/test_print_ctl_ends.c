@@ -4,7 +4,8 @@
  *        stack and printer of print_rig.h, each way a request ends without
  *        a label: every error of print_err_t reached, with its text in
  *        English and German; the printer gone (the
- *        connect unanswered for 10s, and the link dropped in SENDING with a
+ *        connect unanswered for 10s, the connect refused for want of a
+ *        radio link, and the link dropped in SENDING with a
  *        reconnect inside 5s that prints, one whose counter stays, and
  *        none); a second drop after the reconnect, in the counter check
  *        and in step 11, giving no verdict; a request that does not wait
@@ -154,6 +155,45 @@ TEST_CASE(a_printer_that_never_answers_the_connect_is_not_found_at_10s)
     const unsigned n = r->connects;
     pr_wait(r, 20000u);
     CHECK_EQ(r->connects, n);
+}
+
+/* A C6 radio image built for fewer links than the panel's host refuses
+ * the printer's connect with HCI 0x09 (connection limit) or 0x07 (memory
+ * capacity): the request ends at once with its own text, the connects
+ * end with it, and the next request tries again. */
+TEST_CASE(a_connect_the_radio_refuses_for_want_of_a_link_ends_at_once)
+{
+    static const uint16_t k_st[] = { BLEU_STATUS_CONN_LIMIT,
+                                     BLEU_STATUS_MEM_CAP };
+    for (size_t i = 0; i < sizeof k_st / sizeof k_st[0]; ++i) {
+        pr_rig_t *r = &s_r;
+        pr_init(r);
+        r->conn_st = k_st[i];
+        const uint32_t t0 = r->now;
+        CHECK(pr_ask(r, PRINT_REQ_LABEL, ID, ""));
+        while (r->c.phase == PRINT_CONNECTING && r->now - t0 < 500u) {
+            pr_ms(r);
+        }
+        CHECK_EQ(r->c.phase, PRINT_FAILED);
+        CHECK_EQ(r->c.err, PRINT_ERR_NO_LINK);
+        CHECK(r->now - t0 < 100u);
+        const unsigned n = r->connects;
+        pr_wait(r, 20000u);
+        CHECK_EQ(r->connects, n);
+    }
+    CHECK(text_is(PRINT_ERR_NO_LINK, TX_PRINT_ERR_NO_LINK));
+    /* Another refusal is the printer's absence: tried until 10s. */
+    pr_rig_t *r = &s_r;
+    pr_init(r);
+    r->conn_st = 0x0208u;
+    const uint32_t t0 = r->now;
+    CHECK(pr_ask(r, PRINT_REQ_LABEL, ID, ""));
+    pr_wait(r, 1000u);
+    CHECK_EQ(r->c.phase, PRINT_CONNECTING);
+    while (r->c.phase == PRINT_CONNECTING && r->now - t0 < 20000u) {
+        pr_ms(r);
+    }
+    CHECK_EQ(r->c.err, PRINT_ERR_NOT_FOUND);
 }
 
 TEST_CASE(a_device_without_the_service_is_not_a_printer)
@@ -502,6 +542,7 @@ int main(void)
     RUN(the_requests_refused_before_a_link);
     RUN(bluetooth_that_syncs_inside_10s_connects);
     RUN(a_printer_that_never_answers_the_connect_is_not_found_at_10s);
+    RUN(a_connect_the_radio_refuses_for_want_of_a_link_ends_at_once);
     RUN(a_device_without_the_service_is_not_a_printer);
     RUN(an_mtu_of_130_is_refused_and_131_taken);
     RUN(the_printers_flags_end_the_label_with_their_errors);

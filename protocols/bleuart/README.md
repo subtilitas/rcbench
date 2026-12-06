@@ -231,6 +231,12 @@ counts it in `nomem`; the slot's 1000ms from the first try then fail the
 write with `wr_status` `BLEU_STATUS_NOMEM`. Any other status ends the
 write, and `BLEU_STATUS_NOMEM` on a write with response is no retry.
 
+A connect the controller refuses because it holds no further link
+answers with `BLEU_STATUS_CONN_LIMIT` (0x0209, HCI 0x09) or
+`BLEU_STATUS_MEM_CAP` (0x0207, HCI 0x07), NimBLE's values for those HCI
+errors. The machine keeps it in `err_status` with `BLEU_ERR_CONNECT` and
+tries again on its backoff; a client that cannot wait reads it there.
+
 A profile's service in the Bluetooth base
 (`0000xxxx-0000-1000-8000-00805F9B34FB`) goes to `BLEU_ACT_DISC_SVC` with its 16-bit value in `h1`
 (`bleu_uuid16_of()`), and the caller searches it as a 16-bit UUID: a peer

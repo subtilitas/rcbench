@@ -33,8 +33,12 @@ history is in git.
   `CONFIG_BT_LE_MAX_CONNECTIONS=6`, about 1kB more of the C6's DRAM): the
   IMU, the Dial, the power, balance and angle nodes, and 1 spare for the
   label printer or a device update. `CONFIG_BT_NIMBLE_GATT_MAX_PROCS` is
-  12, 720 bytes of PSRAM. A C6 image built for 5 links refuses the sixth;
-  the C6 RADIO row offers its reinstall.
+  12, 720 bytes of PSRAM. A C6 image built for 5 links refuses the sixth
+  (HCI 0x09); HOLD 2s TO REINSTALL THE C6 RADIO installs the 6-link image.
+- A print request whose connect the C6 radio refuses for want of a link
+  (HCI 0x09 or 0x07, `BLEU_STATUS_CONN_LIMIT`, `BLEU_STATUS_MEM_CAP`)
+  ends at once with `NO FREE RADIO CONNECTION` instead of
+  `PRINTER NOT FOUND` after 10s.
 - `hardware/mechanical/models/casing/lcd185_case.step`, `.stl` and
   `lcd185_clip.step`, `.stl` with their renders: a one-piece PETG case
   for the ESP32-S3-Touch-LCD-1.85 with the 1000mAh cell 102540 behind

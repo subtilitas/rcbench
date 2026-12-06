@@ -492,6 +492,11 @@ static void log_desc(const char *what, const struct ble_gap_conn_desc *d)
  *        the reinstall then.
  * @param status NimBLE's status of the connect.
  */
+_Static_assert(BLE_HS_HCI_ERR(BLE_ERR_CONN_LIMIT) == BLEU_STATUS_CONN_LIMIT,
+               "a connect refused for the link limit reads as bleuart's");
+_Static_assert(BLE_HS_HCI_ERR(BLE_ERR_MEM_CAPACITY) == BLEU_STATUS_MEM_CAP,
+               "a connect refused for memory reads as bleuart's");
+
 static void log_link_limit(int status)
 {
     if (status == BLE_HS_HCI_ERR(BLE_ERR_CONN_LIMIT)
