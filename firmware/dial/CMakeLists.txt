@@ -8,7 +8,8 @@ cmake_minimum_required(VERSION 3.16)
 # knob protocol, and the firmware update over Bluetooth LE (protocols/bleota
 # and its device end, firmware/devota) are components from here; each one's CMakeLists registers
 # an IDF component under ESP_PLATFORM.  The node core the sensor nodes share
-# (firmware/nodecore, shared/ncore) holds the board headers.
+# (firmware/nodecore, shared/ncore) holds the board headers, the display
+# and the touch glue for the decoders of shared/touch.
 set(EXTRA_COMPONENT_DIRS
     "${CMAKE_CURRENT_LIST_DIR}/../../shared/gfx"
     "${CMAKE_CURRENT_LIST_DIR}/../../shared/dial"
@@ -17,7 +18,8 @@ set(EXTRA_COMPONENT_DIRS
     "${CMAKE_CURRENT_LIST_DIR}/../../protocols/bleota"
     "${CMAKE_CURRENT_LIST_DIR}/../devota"
     "${CMAKE_CURRENT_LIST_DIR}/../nodecore"
-    "${CMAKE_CURRENT_LIST_DIR}/../../shared/ncore")
+    "${CMAKE_CURRENT_LIST_DIR}/../../shared/ncore"
+    "${CMAKE_CURRENT_LIST_DIR}/../../shared/touch")
 
 # The application's version is the bench's: MAJOR.MINOR.PATCH[-rcN] from
 # the one header every build reads, as esp_app_desc_t carries it.  INFO
