@@ -2,9 +2,10 @@
 """Render the display node's screen on the host and save it as PNG images.
 
 The screen is drawn by firmware/node/main/node_view.c (the values
-screen), node_gview.c (the graph screen) and node_setup_view.c (the boot
-splash and SETUP), the code the display node's firmware runs, from the
-fixed models in test/host/render_node.c; the graph scenes replay the F5B
+screen, over the model of node_vmodel.c), node_gview.c (the graph
+screen) and node_setup_view.c (the boot splash and SETUP), the code the
+display node's firmware runs, from the fixed models in
+test/host/render_node.c; the graph scenes replay the F5B
 run of test/host/f5b_replay.c.  A PNG (Portable Network Graphics) image is
 written for each scene, 320 x 240 as the node's frame holds it: English
 (the node without a link) into docs/img/node-<scene>.png, German (linked
@@ -45,6 +46,7 @@ SOURCES = [
     "test/host/render_node.c",
     "test/host/f5b_replay.c",
     "firmware/node/main/node_view.c",
+    "firmware/node/main/node_vmodel.c",
     "firmware/node/main/node_graph.c",
     "firmware/node/main/node_gview.c",
     "firmware/node/main/node_temp.c",

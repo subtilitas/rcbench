@@ -220,14 +220,15 @@ def test_a_forced_module_cannot_also_be_excluded(tmp_path, monkeypatch):
         "NOT_UNTRUSTED names shared/t, which is no candidate"]
 
 
-def test_touch_is_forced_and_settings_found_by_name():
-    """Touch is forced; settings is found by the name rule.
+def test_touch_and_settings_are_found_by_name():
+    """Touch and settings are found by the name rule; FORCED is empty.
 
-    shared/settings declares sf_parse(), the settings file's parser, so the
-    name rule finds it and FORCED must not name it again.
+    shared/touch declares cst816_decode() and ft5x06_decode(), and
+    shared/settings declares sf_parse(), so the name rule finds both and
+    FORCED must not name them again.
     """
-    assert set(sp.FORCED) == {"shared/touch"}
-    assert all(reason.strip() for reason in sp.FORCED.values())
+    assert sp.FORCED == {}
+    assert "shared/touch" in sp.candidates()
     assert "shared/settings" in sp.candidates()
 
 

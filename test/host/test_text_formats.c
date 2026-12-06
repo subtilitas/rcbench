@@ -52,6 +52,9 @@ typedef struct {
 /* A pin is GPIO 0 to 47, a PROG PORT 1 to 9, a file an 8.3 name of 12
  * cells, an output's role name 7 cells (outputs_role_name()'s buffer). */
 static const format_args_t k_args[] = {
+    /* Three runs (motor_balance.c): up to 99.99g, blade A or B, up to
+     * 99.9 strips. */
+    { TX_MB_RESULT3,          { "99", "99", "B", "99", "9" } },
     /* The printer files' driver list (wireless_printer_drv.c): a name of
      * 23 characters, a version up to 65535, a code up to E32, a line up
      * to 256, an id cut to 10 characters, a name to 10, in
