@@ -269,6 +269,14 @@ static const char *zero_locked(void)
     return s_ang.fresh ? NULL : TR(ANODE_LOCK_NO_ANGLE);
 }
 
+/** @brief ZERO's value: PANEL ONLY while the linked node refused ZERO,
+ *         else none.
+ *  @param out The text. @param n Its size. */
+static void zero_value(char *out, size_t n)
+{
+    snprintf(out, n, "%s", s_ang.zero_none ? TR(ANODE_ZERO_PANEL) : "");
+}
+
 /** @brief ZERO tapped: queued for the controller. */
 static void zero_tap(void)
 {
@@ -278,6 +286,7 @@ static void zero_tap(void)
 const ui_setlist_custom_t wireless_ang_zero_row = {
     .label = TX_IMU_ROW_ZERO,
     .help = TX_ANODE_ROW_ZERO_HELP,
+    .value_text = zero_value,
     .tap = zero_tap,
     .locked = zero_locked,
 };
@@ -421,6 +430,7 @@ static bool same_frame(const ang_view_t *a, const ang_view_t *b)
         && a->info_board == b->info_board && a->bat_known == b->bat_known
         && a->bat_mv == b->bat_mv && a->bat_flags == b->bat_flags
         && a->fresh == b->fresh && a->zeroed == b->zeroed
+        && a->zero_none == b->zero_none && a->zero_refused == b->zero_refused
         && (a->flags & RCNODE_ANF_UNCAL) == (b->flags & RCNODE_ANF_UNCAL);
 }
 
@@ -448,10 +458,12 @@ void wireless_pane_set_ang(const ang_view_t *v)
         return;
     }
     const rnode_view_t was = s_ang.rv;
+    const bool zero_no = v != NULL && next.zero_refused != s_ang.zero_refused;
     s_ang = next;
     if (!frame) {
         settings_screen_invalidate();
-        wln_alerts(&s_f, &was, v != NULL, NULL, info_seen());
+        wln_alerts(&s_f, &was, v != NULL, zero_no ? TR(ANODE_ZERO_OLD) : NULL,
+                   info_seen());
     } else {
         settings_screen_live();
     }

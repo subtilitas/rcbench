@@ -215,7 +215,7 @@ The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 in its ANGLE role, clamped
 | Angle X, Angle Y | `+12.34° q 0.98g`, `q 0.42g STEEP`, `--` | | the angle from the zero, 0.01°, and q, the gravity in the plane the angle is read in, 1.00g with the axis level. `STEEP`: q under 0.50g, the node reads no angle about that axis; lay the model so the hinge is level. `--`: no frame for 300ms |
 | Node battery | `3.87V`, `3.40V LOW`, `NO READING`, `--` | | the node's cell, from the STATUS the node sends beside its frames; LOW under 3.50V |
 | Calibration | `CALIBRATED`, `NOT CALIBRATED`, `--` | | the node's 6-position calibration, done on its own screen; without it the offset is up to 100mg and the scale off by up to 6% |
-| Zero | | | a tap takes the current angles as 0° and sets the node's screen to 0.00° too. Locked without an angle, `NO ANGLE FROM THE NODE YET`. Not saved: a bind, an unbind and Angle node OFF forget it |
+| Zero | | | a tap takes the current angles as 0° and sets the node's screen to 0.00° too. Locked without an angle, `NO ANGLE FROM THE NODE YET`. Not saved: a bind, an unbind and Angle node OFF forget it. A node built before ZERO refuses it: the zero stays on the panel, the row reads `PANEL ONLY` and the band `ZERO NEEDS NEWER NODE FIRMWARE: THE ZERO IS THE PANEL'S ONLY` |
 | Clear zero | | | a tap gives the angles from the node's own 0° again; the node's screen keeps its zero. Locked while no zero is set, `NO ZERO SET` |
 
 | State | When |

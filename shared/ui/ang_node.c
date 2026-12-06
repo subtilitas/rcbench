@@ -48,6 +48,7 @@ static void link_reset(rnode_ctl_t *r, bool up)
     (void)up;
     ang_node_t *c = of(r);
     c->zero_due = c->zero_due || (c->zeroed && c->wr_op == RCNODE_OP_ZERO);
+    c->zero_none = false;   /* the node may come back on new firmware */
     c->info_read = false;
     c->info_ok = false;
     c->info_role = 0u;
@@ -220,8 +221,10 @@ void ang_node_event(ang_node_t *c, const bleu_evt_t *e, uint32_t now_ms)
 }
 
 /**
- * @brief The write in flight ended: a ZERO the node took is paid, one it
- *        refused is owed again.
+ * @brief The write in flight ended: a ZERO the node took is paid; one that
+ *        timed out is owed again until ANG_ZERO_TRIES writes went; any
+ *        other failure is the node's refusal, final on this link.  A write
+ *        the link's drop cut is link_reset()'s.
  * @param c The controller.
  */
 static void follow_write(ang_node_t *c)
@@ -231,7 +234,17 @@ static void follow_write(ang_node_t *c)
     }
     if (c->b.wr != BLEU_WR_OK) {
         ++c->wr_failed;
-        c->zero_due = c->zero_due || c->wr_op == RCNODE_OP_ZERO;
+        if (c->wr_op == RCNODE_OP_ZERO) {
+            const bool again = c->b.wr_status == BLEU_STATUS_LOST
+                               || (c->b.wr_status == BLEU_STATUS_TIMEOUT
+                                   && ++c->zero_tries < ANG_ZERO_TRIES);
+            if (again) {
+                c->zero_due = c->zeroed;
+            } else if (c->b.wr_status != BLEU_STATUS_TIMEOUT) {
+                c->zero_none = true;
+                ++c->zero_refused;
+            }
+        }
     }
     c->wr_op = 0u;
 }
@@ -321,7 +334,13 @@ bool ang_node_zero(ang_node_t *c, uint32_t now_ms)
     c->zeroed = true;
     c->zero_x = c->frame.ang_x;
     c->zero_y = c->frame.ang_y;
-    c->zero_due = true;
+    c->zero_tries = 0u;
+    if (c->zero_none) {
+        ++c->zero_refused;  /* the node refused ZERO on this link */
+        c->zero_due = false;
+    } else {
+        c->zero_due = true;
+    }
     return true;
 }
 
@@ -331,6 +350,7 @@ bool ang_node_unzero(ang_node_t *c)
         return false;
     }
     c->zeroed = false;
+    c->zero_due = false;
     return true;
 }
 
@@ -386,6 +406,8 @@ void ang_node_view(const ang_node_t *c, uint32_t now_ms, ang_view_t *out)
     out->bat_mv = c->bat_mv;
     out->bat_flags = c->bat_flags;
     out->zeroed = c->zeroed;
+    out->zero_none = c->zero_none && c->linked;
+    out->zero_refused = (uint16_t)c->zero_refused;
     out->fresh = fresh(c, now_ms);
     if (out->fresh) {
         out->ang_x = c->zeroed ? ang_node_from_zero(c->frame.ang_x, c->zero_x)

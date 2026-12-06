@@ -215,7 +215,7 @@ Der Winkelknoten ist ein Waveshare ESP32-S3-Touch-LCD-1.85 in seiner Rolle ANGLE
 | Winkel X, Winkel Y | `+12.34° q 0.98g`, `q 0.42g STEIL`, `--` | | der Winkel ab dem Nullpunkt, 0.01°, und q, die Schwerkraft in der Ebene, in der der Winkel gelesen wird, 1.00g bei waagerechter Achse. `STEIL`: q unter 0.50g, der Knoten liest um diese Achse keinen Winkel; lege das Modell so, dass das Scharnier waagerecht liegt. `--`: 300ms kein Frame |
 | Knotenakku | `3.87V`, `3.40V NIEDRIG`, `KEIN WERT`, `--` | | die Zelle des Knotens aus dem STATUS, den er neben seinen Frames sendet; NIEDRIG unter 3.50V |
 | Kalibrierung | `KALIBRIERT`, `NICHT KALIBRIERT`, `--` | | die Kalibrierung des Knotens in 6 Lagen, auf seinem eigenen Bildschirm; ohne sie liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben |
-| Nullpunkt | | | Tippen nimmt die aktuellen Winkel als 0° und setzt auch den Bildschirm des Knotens auf 0.00°. Gesperrt ohne Winkel, `NOCH KEIN WINKEL VOM KNOTEN`. Nicht gespeichert: Binden, Lösen und Winkelknoten AUS vergessen ihn |
+| Nullpunkt | | | Tippen nimmt die aktuellen Winkel als 0° und setzt auch den Bildschirm des Knotens auf 0.00°. Gesperrt ohne Winkel, `NOCH KEIN WINKEL VOM KNOTEN`. Nicht gespeichert: Binden, Lösen und Winkelknoten AUS vergessen ihn. Ein Knoten, gebaut vor ZERO, lehnt es ab: der Nullpunkt bleibt am Panel, die Zeile zeigt `NUR PANEL` und das Band `NULLPUNKT BRAUCHT NEUERE KNOTEN-FIRMWARE: NULLPUNKT NUR AM PANEL` |
 | Nullpunkt löschen | | | Tippen gibt die Winkel wieder ab dem 0° des Knotens; der Bildschirm des Knotens behält seinen Nullpunkt. Gesperrt, solange keiner gesetzt ist, `KEIN NULLPUNKT GESETZT` |
 
 | Zustand | Wann |

@@ -321,6 +321,37 @@ TEST_CASE(a_refusal_shows_on_the_band_and_reset_keeps_the_bind)
     CHECK_STR_EQ(settings_text(SET_TEXT_ANODE_ADDR), "A0:B1:C2:7F:3A:10 R");
 }
 
+/* A node built before ZERO refuses it: the band says the zero is the
+ * panel's alone, once for each refusal. */
+TEST_CASE(a_zero_the_node_refuses_shows_on_the_band)
+{
+    fresh_hub();
+    wireless_pane_set_ang(NULL);
+    ang_view_t v = linked();
+    v.zeroed = true;
+    wireless_pane_set_ang(&v);
+    ui_router_set_alert(NULL);
+    v.zero_none = true;
+    v.zero_refused = 1u;
+    wireless_pane_set_ang(&v);
+    CHECK_STR_EQ(ui_router_alert(), TR(ANODE_ZERO_OLD));
+    ui_router_set_alert(NULL);
+    wireless_pane_set_ang(&v);          /* the same view: no new notice */
+    const char *none = ui_router_alert();
+    CHECK(none == NULL || none[0] == '\0');
+    v.zero_refused = 2u;
+    wireless_pane_set_ang(&v);
+    CHECK_STR_EQ(ui_router_alert(), TR(ANODE_ZERO_OLD));
+    char val[48];
+    value(&wireless_ang_zero_row, val, sizeof val);
+    CHECK_STR_EQ(val, TR(ANODE_ZERO_PANEL));
+    v.zero_none = false;
+    wireless_pane_set_ang(&v);
+    value(&wireless_ang_zero_row, val, sizeof val);
+    CHECK_STR_EQ(val, "");
+    wireless_pane_set_ang(NULL);
+}
+
 int main(void)
 {
     RUN(the_entry_shows_its_rows_under_on);
@@ -330,5 +361,6 @@ int main(void)
     RUN(zero_wants_an_angle_and_clear_zero_a_zero);
     RUN(every_state_word_fits_25_cells_in_its_colour);
     RUN(a_refusal_shows_on_the_band_and_reset_keeps_the_bind);
+    RUN(a_zero_the_node_refuses_shows_on_the_band);
     return test_summary("wireless_ang");
 }

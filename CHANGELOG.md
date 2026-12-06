@@ -25,7 +25,11 @@ history is in git.
   ZERO (also written to the node as `RCNODE_OP_ZERO`) and CLEAR ZERO.
   `shared/ui/ang_node.c` is the angle role's handler on `rnode_ctl`:
   INFO of another role, protocol or board takes no frame, a frame older
-  than 300ms is stale, CONTROL writes go 250ms apart. Settings `nod_en`,
+  than 300ms is stale, CONTROL writes go 250ms apart. A ZERO the node
+  refuses (a node built before ZERO answers ATT error 0x13) is final on
+  that link: the panel's zero stays and the band reads
+  `ZERO NEEDS NEWER NODE FIRMWARE: THE ZERO IS THE PANEL'S ONLY`; one
+  that times out goes again, 3 writes in all. Settings `nod_en`,
   `nod_ble`, `nod_name`; the hub holds 7 clients, the angle node's owner
   is 6. No run reads the angles yet.
 - The panel's NimBLE host and the C6 radio image hold 6 Bluetooth LE

@@ -28,8 +28,13 @@
  *   on STREAM beside its frames.
  * - ZERO (ang_node_zero()) takes the last fresh frame's angles as the
  *   panel's zero, never saved, and writes RCNODE_OP_ZERO once so the node's
- *   screen reads 0.00° at the same moment.  CLEAR ZERO forgets the panel's
- *   zero; the node's screen keeps its own.  A bind, a new address, an
+ *   screen reads 0.00° at the same moment.  A write the link's drop cut
+ *   goes on the next link; one that timed out goes again, ANG_ZERO_TRIES
+ *   writes in all; any other failure is the node's refusal (a node built
+ *   before ZERO answers ATT error 0x13 by its operation) and is final: the
+ *   panel's zero stays, the refusal counts in zero_refused, and ZERO writes
+ *   nothing more on that link.  CLEAR ZERO forgets the panel's zero and a
+ *   write still owed; the node's screen keeps its own.  A bind, a new address, an
  *   unbind and OFF forget it too: it belongs to one node.
  * - CONTROL writes go one at a time, ANG_CTL_MS (250ms) apart, the node's
  *   own settings (node_cfg_link.h: CONFIG asked once a link, NAME on
@@ -65,6 +70,7 @@ extern "C" {
 #define ANG_CTL_MS   250u  /**< the least time between two CONTROL writes */
 #define ANG_STALE_MS 300u  /**< a frame older than this is stale: 15 periods
                                 of RCNODE_ANG_MS, the IMU's stale time */
+#define ANG_ZERO_TRIES 3u  /**< ZERO writes for one ZERO when each times out */
 /** @} */
 
 /** @brief What SETUP sets: SET_ANODE_EN and the bound node. */
@@ -137,6 +143,10 @@ typedef struct {
     uint16_t qy;          /**< gravity in the X-Z plane, 0.0001g */
     uint16_t flags;       /**< the frame's RCNODE_ANF_* */
     bool     zeroed;      /**< the panel's zero is set */
+    bool     zero_none;   /**< the linked node refused ZERO: its screen
+                               takes no zero, the panel's stands alone */
+    uint16_t zero_refused;/**< ZEROs the node refused or would refuse,
+                               counted: a change is the band's notice */
 } ang_view_t;
 
 /** @brief The controller.  Its members are private but for the tests. */
@@ -154,6 +164,9 @@ typedef struct {
     int16_t      zero_x;     /**< its angle about X, 0.01° */
     int16_t      zero_y;     /**< its angle about Y, 0.01° */
     bool         zero_due;   /**< RCNODE_OP_ZERO is owed to the node */
+    uint8_t      zero_tries; /**< writes of this ZERO that timed out */
+    bool         zero_none;  /**< the node refused ZERO on this link */
+    uint32_t     zero_refused; /**< ZEROs refused, counted */
     uint8_t      wr_op;      /**< the write in flight, 0 none */
     bool         wr_any;     /**< a write went on this link */
     uint32_t     t_wr;       /**< when it went */
@@ -238,7 +251,8 @@ bool ang_node_step(ang_node_t *c, uint32_t now_ms, bool armed,
 
 /**
  * @brief ZERO: the last fresh frame's angles as the panel's zero, and
- *        RCNODE_OP_ZERO owed to the node.
+ *        RCNODE_OP_ZERO owed to the node; to a node that refused ZERO on
+ *        this link nothing is owed, and zero_refused counts it.
  * @param c      The controller.
  * @param now_ms The clock.
  * @return false, and nothing changes, without a frame within ANG_STALE_MS
@@ -247,8 +261,9 @@ bool ang_node_step(ang_node_t *c, uint32_t now_ms, bool armed,
 bool ang_node_zero(ang_node_t *c, uint32_t now_ms);
 
 /**
- * @brief CLEAR ZERO: the panel's zero forgotten.  The node's screen keeps
- *        its own zero: no write takes it back.
+ * @brief CLEAR ZERO: the panel's zero forgotten, and a ZERO write still
+ *        owed with it.  The node's screen keeps its own zero: no write
+ *        takes it back.
  * @param c The controller.
  * @return false while no zero is set, or for NULL.
  */

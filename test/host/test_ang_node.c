@@ -40,6 +40,8 @@ typedef struct {
     uint8_t      proto, role, board;
     uint16_t     tok_conn;
     unsigned     fail_writes;
+    uint16_t     fail_st;       /* the status of those, 0 the default */
+    unsigned     zero_tries;    /* ZERO writes the node got, taken or not */
     bool         drop_on_zero;  /* the link drops under the next ZERO */
     unsigned     cfgs;
     uint8_t      seq;
@@ -79,6 +81,9 @@ static void chr(rig_t *g, uint16_t token, uint16_t id, uint16_t val,
 static void write(rig_t *g, const bleu_act_t *a)
 {
     bleu_evt_t e = ev(BLEU_EV_WRITE_DONE, a->token);
+    if (a->len >= 1u && a->data[0] == RCNODE_OP_ZERO) {
+        ++g->zero_tries;
+    }
     if (a->len >= 1u && a->data[0] == RCNODE_OP_CONFIG) {
         ++g->cfgs;
         e.status = 0x113u;          /* built before CONFIG: refused */
@@ -91,7 +96,7 @@ static void write(rig_t *g, const bleu_act_t *a)
         return;
     } else if (g->fail_writes > 0u) {
         --g->fail_writes;
-        e.status = 0x10Eu;
+        e.status = g->fail_st != 0u ? g->fail_st : 0x10Eu;
     } else if (g->nw < AR_WRITES
                && rcnode_dec_ctl(a->data, a->len, &g->w[g->nw])
                       == RCNODE_OK) {
@@ -445,13 +450,14 @@ TEST_CASE(zero_takes_the_angles_now_and_writes_zero_once)
     CHECK_EQ(v.ang_x, 1600);
 }
 
-TEST_CASE(a_zero_write_the_node_refuses_goes_again)
+TEST_CASE(a_zero_write_that_timed_out_goes_again_three_times_at_most)
 {
     rig_t g;
     rig_up(&g);
     run(&g, ANG_CTL_MS);                /* the CONFIG ask's pause */
     frame(&g, 0, 0, 10000u, 10000u, 0u);
     g.fail_writes = 1u;
+    g.fail_st = BLEU_STATUS_TIMEOUT;
     CHECK(ang_node_zero(&g.c, g.now));
     const uint32_t t0 = g.now;
     run(&g, 5u);
@@ -462,6 +468,81 @@ TEST_CASE(a_zero_write_the_node_refuses_goes_again)
     run(&g, 20u);
     CHECK_EQ(zero_writes(&g), 1u);
     CHECK(g.w_ms[0] - t0 >= ANG_CTL_MS);
+    /* Every try timing out: ANG_ZERO_TRIES writes, then none. */
+    frame(&g, 0, 0, 10000u, 10000u, 0u);
+    g.fail_writes = 100u;
+    g.zero_tries = 0u;
+    CHECK(ang_node_zero(&g.c, g.now));
+    run(&g, 5000u);
+    CHECK_EQ(g.zero_tries, ANG_ZERO_TRIES);
+    CHECK(g.c.zeroed);
+}
+
+/* A node built before ZERO refuses it by its operation, ATT error 0x13
+ * (0x113 from the host stack), or by its length, 0x0D: the refusal is
+ * final.  The panel's zero stays, the refusal is counted for the band,
+ * no write goes again on this link or the next, and the node's own
+ * settings' writes go on. */
+TEST_CASE(a_node_that_refuses_zero_gets_it_once_and_keeps_the_panel_zero)
+{
+    static const uint16_t k_st[] = { 0x113u, 0x10Du };
+    for (size_t i = 0; i < sizeof k_st / sizeof k_st[0]; ++i) {
+        rig_t g;
+        rig_up(&g);
+        run(&g, ANG_CTL_MS);
+        frame(&g, 1500, 0, 10000u, 10000u, 0u);
+        g.fail_writes = 100u;
+        g.fail_st = k_st[i];
+        CHECK(ang_node_zero(&g.c, g.now));
+        const unsigned cfgs = g.cfgs;
+        run(&g, 5000u);
+        CHECK_EQ(g.zero_tries, 1u);
+        CHECK_EQ(g.c.zero_refused, 1u);
+        CHECK(g.c.zeroed);
+        CHECK(!g.c.zero_due);
+        frame(&g, 1600, 0, 10000u, 10000u, 0u);
+        ang_view_t v;
+        ang_node_view(&g.c, g.now, &v);
+        CHECK_EQ(v.ang_x, 100);
+        CHECK_EQ(v.zero_refused, 1u);
+        CHECK(v.zero_none);
+        /* A ZERO tapped again: the panel's zero moves, no write. */
+        CHECK(ang_node_zero(&g.c, g.now));
+        run(&g, 1000u);
+        CHECK_EQ(g.zero_tries, 1u);
+        CHECK_EQ(g.c.zero_refused, 2u);
+        (void)cfgs;
+        /* The next link asks again: the node may have new firmware. */
+        bleu_evt_t d = ev(BLEU_EV_DISCONNECT, g.tok_conn);
+        d.status = 0x208u;
+        feed(&g, &d);
+        run(&g, 5000u);
+        CHECK(g.c.linked);
+        CHECK_EQ(g.zero_tries, 1u);     /* nothing owed from the old link */
+        frame(&g, 1600, 0, 10000u, 10000u, 0u);
+        CHECK(ang_node_zero(&g.c, g.now));
+        run(&g, ANG_CTL_MS + 10u);
+        CHECK_EQ(g.zero_tries, 2u);
+    }
+}
+
+TEST_CASE(clear_zero_drops_a_zero_write_still_owed)
+{
+    rig_t g;
+    rig_up(&g);
+    run(&g, ANG_CTL_MS);
+    frame(&g, 2500, 0, 10000u, 10000u, 0u);
+    g.drop_on_zero = true;
+    CHECK(ang_node_zero(&g.c, g.now));
+    run(&g, 5u);
+    CHECK(!g.c.linked);
+    CHECK(g.c.zero_due);
+    CHECK(ang_node_unzero(&g.c));
+    CHECK(!g.c.zero_due);
+    run(&g, 5000u);
+    CHECK(g.c.linked);
+    CHECK_EQ(g.zero_tries, 1u);         /* the one the drop cut */
+    CHECK_EQ(zero_writes(&g), 0u);
 }
 
 TEST_CASE(a_zero_waits_for_the_link_and_goes_with_a_bind)
@@ -646,7 +727,9 @@ int main(void)
     RUN(a_frame_older_than_300ms_is_stale);
     RUN(info_of_another_role_protocol_or_board_takes_no_frame);
     RUN(zero_takes_the_angles_now_and_writes_zero_once);
-    RUN(a_zero_write_the_node_refuses_goes_again);
+    RUN(a_zero_write_that_timed_out_goes_again_three_times_at_most);
+    RUN(a_node_that_refuses_zero_gets_it_once_and_keeps_the_panel_zero);
+    RUN(clear_zero_drops_a_zero_write_still_owed);
     RUN(a_zero_waits_for_the_link_and_goes_with_a_bind);
     RUN(a_zero_in_flight_when_the_link_drops_goes_on_the_next_link);
     RUN(the_angle_from_the_zero_wraps_at_180);

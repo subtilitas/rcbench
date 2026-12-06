@@ -7303,8 +7303,8 @@ reads them.
 | Angle X, Angle Y | `+12.34° q 0.98g`, `q 0.42g STEEP`, `--` | | the angle about the axis from the panel's zero in 0.01° steps, and q, the gravity in the plane the angle is read in: 1.00g with the axis level; `STEEP` with q under 0.50g, where the node reads no angle about that axis; `--` without a frame in the last 300ms |
 | Node battery | `3.87V`, `3.40V LOW` (under 3.50V), `NO READING`, `--` | | the node's cell from the STATUS it sends on STREAM beside its frames; `--` before the first on a link |
 | Calibration | `CALIBRATED`, `NOT CALIBRATED`, `--` | | the node's 6-position calibration, done on its own screen; `NOT CALIBRATED` leaves an offset of up to 100mg and a scale error of up to 6% |
-| Zero | | | a tap takes the current angles as 0° and writes ZERO to the node, whose screen reads 0.00° from that write on; locked with `NO ANGLE FROM THE NODE YET` without a frame in the last 300ms. The zero is the panel's, never saved |
-| Clear zero | | | a tap forgets the panel's zero; the node's screen keeps its own. Locked with `NO ZERO SET` while none is set |
+| Zero | | | a tap takes the current angles as 0° and writes ZERO to the node, whose screen reads 0.00° from that write on; locked with `NO ANGLE FROM THE NODE YET` without a frame in the last 300ms. The zero is the panel's, never saved. A write the link's drop cut goes on the next link, one that times out goes again, 3 writes in all. A node built before ZERO refuses it (ATT error 0x13): the panel's zero stays, the band reads `ZERO NEEDS NEWER NODE FIRMWARE: THE ZERO IS THE PANEL'S ONLY`, the row reads `PANEL ONLY`, and no ZERO is written to that node again until its next link |
+| Clear zero | | | a tap forgets the panel's zero and a ZERO write still owed; the node's screen keeps its own. Locked with `NO ZERO SET` while none is set |
 
 ![The same, dragged to ZERO and CLEAR ZERO](img/setup-wireless-ang-zero.png)
 
