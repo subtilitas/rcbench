@@ -1469,8 +1469,10 @@ measured.
 
 Built and host-tested, not run with a node: the panel's side of the power
 node ([docs/Nodes.md](docs/Nodes.md), "The panel"). The controller on the
-panel's Bluetooth LE hub, owner 2 (`shared/ui/pnode_ctl.c`,
-`test_pnode_ctl` against a scripted host stack and node: the profile's
+panel's Bluetooth LE hub, owner 2 (`shared/ui/pnode_ctl.c`, the power
+role's handler on the rcnode central `shared/ui/rnode_ctl.c` that the
+balance node's controller runs on as well, `test_rnode_ctl` with a third
+handler; `test_pnode_ctl` against a scripted host stack and node: the profile's
 UUIDs, INFO's protocol, role and INA228 set-up, UP, STALE after 300ms and
 LOST, the scan refused while ARMED and stopped at the switch to ARMED,
 power nodes listed by the role in the manufacturer data and nameless
@@ -2274,7 +2276,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 784 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 785 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2393,7 +2395,7 @@ The host suite is 784 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_dial_ctl`, `test_dial_stream`, `test_dial_motor`, `test_dial_servo`, `test_dial_nav`,
 `test_dial_nav_hold`, `test_dial_bind`, `test_wireless_pane`,
 `test_pnode_meter`, `test_pnode_ctl`, `test_pnode_shunt`, `test_pnode_cfg`, `test_wireless_pnode`, `test_wireless_pnode_cfg`, `test_pnode_bind`,
-`test_settings_panes`, `test_bal_ctl`, `test_bal_cfg`, `test_node_balance`, `test_wireless_bal`, `test_bal_bind`, `test_wl_search`,
+`test_settings_panes`, `test_bal_ctl`, `test_bal_cfg`, `test_node_balance`, `test_wireless_bal`, `test_bal_bind`, `test_rnode_ctl`, `test_wl_search`,
 `test_motor_balance`,
 `test_dial_face`, `test_dial_fit`, `test_dial_button`, `test_dk518_boot`, `test_dk518_face`,
 `test_dk518_scene`, `test_dial_rtouch`,
@@ -3193,18 +3195,20 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/ui_focus_list.c` | 72 | 68 | 94.4% |
 | `shared/ui/ui_focus_screens.c` | 23 | 22 | 95.7% |
 | `shared/ui/wireless_pane.c` | 266 | 263 | 98.9% |
-| `shared/ui/wireless_pnode.c` | 266 | 262 | 98.5% |
+| `shared/ui/wireless_pnode.c` | 173 | 173 | 100.0% |
+| `shared/ui/wireless_node.c` | 144 | 140 | 97.2% |
 | `shared/ui/wireless_imu.c` | 173 | 167 | 96.5% |
 | `shared/ui/wl_search.c` | 230 | 215 | 93.5% |
 | `shared/ui/wl_search_draw.c` | 153 | 146 | 95.4% |
-| `shared/ui/pnode_ctl.c` | 421 | 409 | 97.2% |
+| `shared/ui/rnode_ctl.c` | 293 | 287 | 98.0% |
+| `shared/ui/pnode_ctl.c` | 269 | 264 | 98.1% |
 | `shared/ui/node_cfg_link.c` | 141 | 133 | 94.3% |
 | `shared/ui/pnode_meter.c` | 261 | 257 | 98.5% |
 | `shared/ui/settings_panes.c` | 43 | 43 | 100.0% |
-| `shared/ui/bal_ctl.c` | 397 | 380 | 95.7% |
+| `shared/ui/bal_ctl.c` | 210 | 203 | 96.7% |
 | `shared/ui/nb_core.c` | 219 | 215 | 98.2% |
 | `shared/ui/node_balance.c` | 135 | 132 | 97.8% |
-| `shared/ui/wireless_bal.c` | 237 | 205 | 86.5% |
+| `shared/ui/wireless_bal.c` | 139 | 127 | 91.4% |
 | `shared/ui/wireless_printer.c` | 275 | 265 | 96.4% |
 | `shared/ui/motor_balance.c` | 184 | 181 | 98.4% |
 | `shared/ui/sbk_ctl.c` | 290 | 264 | 91.0% |
@@ -3489,8 +3493,8 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/vibe/vibe_solve.c` | 183 | 168 | 91.8% |
 | `shared/vibe/vibe_three.c` | 58 | 58 | 100.0% |
 | `shared/vibe/vibe_clock.c` | 56 | 56 | 100.0% |
-| `shared/vibe/vibe_peak.c` | 164 | 163 | 99.4% |
-| `shared/vibe/vibe_dig.c` | 131 | 127 | 97.0% |
+| `shared/vibe/vibe_peak.c` | 174 | 173 | 99.4% |
+| `shared/vibe/vibe_dig.c` | 134 | 130 | 97.0% |
 | `shared/ledstrip/ledstrip.c` | 50 | 50 | 100.0% |
 | `shared/ledstrip/ledstrip_cap.c` | 48 | 47 | 97.9% |
 | `shared/dial/dial_scene.c` | 379 | 374 | 98.7% |
@@ -3517,7 +3521,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/sense/sense_trace.c` | 530 | 530 | 100.0% |
 | `shared/sense/sense_txq.c` | 102 | 102 | 100.0% |
 | `shared/sense/tmp1075.c` | 29 | 29 | 100.0% |
-| `shared/sense/adxl345.c` | 11 | 11 | 100.0% |
+| `shared/sense/adxl345.c` | 59 | 59 | 100.0% |
 | `shared/sense/qmi8658.c` | 65 | 65 | 100.0% |
 | `protocols/phase_tap/tone.c` | 372 | 372 | 100.0% |
 | `protocols/phase_tap/edge_ring.c` | 43 | 43 | 100.0% |
@@ -3558,7 +3562,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **126452** | **123527** | **97.7%** |
+| **total** | **126420** | **123526** | **97.7%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->
