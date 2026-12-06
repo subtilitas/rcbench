@@ -112,9 +112,10 @@ TEST_CASE(a_side_hold_repeats_from_500ms_every_150ms)
      * 9 more. */
     run(&t, true, 350, 180, 1480u, &s);
     CHECK_EQ(s.turns, 10);
-    /* The release gives none, and no hold came. */
+    /* The release's read at 2,000ms gives the detent due then, and no
+     * hold came. */
     run(&t, false, 0, 0, 200u, &s);
-    CHECK_EQ(s.turns, 10);
+    CHECK_EQ(s.turns, 11);
     CHECK_EQ(s.hold, 0);
     CHECK_EQ(s.press, 0);
 }
@@ -200,6 +201,110 @@ TEST_CASE(a_touch_that_travels_more_than_30px_gives_nothing)
     CHECK_EQ(s.turns, 0);
 }
 
+TEST_CASE(a_release_read_at_the_hold_time_is_hold_not_press)
+{
+    dial_rtouch_t t;
+    int32_t d = 0;
+    dial_rtouch_init(&t, SIZE);
+    s_now = 0u;
+    seen_t s = { 0 };
+    /* Reads at 0 to 980ms see the touch; the read at 1,000ms sees none. */
+    run(&t, true, 180, 180, 1000u, &s);
+    CHECK_EQ(dial_rtouch_step(&t, false, 0, 0, 1000u, &d), DIAL_RT_HOLD);
+    CHECK_EQ(s.press, 0);
+    CHECK_EQ(s.hold, 0);
+    /* A delayed read across the hold time: HOLD, not PRESS. */
+    CHECK_EQ(dial_rtouch_step(&t, true, 180, 180, 5000u, &d), 0u);
+    CHECK_EQ(dial_rtouch_step(&t, false, 0, 0, 6500u, &d), DIAL_RT_HOLD);
+    CHECK_EQ(d, 0);
+    /* A release read at 999ms is still PRESS. */
+    CHECK_EQ(dial_rtouch_step(&t, true, 180, 180, 8000u, &d), 0u);
+    CHECK_EQ(dial_rtouch_step(&t, false, 0, 0, 8999u, &d), DIAL_RT_PRESS);
+}
+
+TEST_CASE(a_side_release_read_after_500ms_gives_the_due_detents)
+{
+    dial_rtouch_t t;
+    int32_t d = 0;
+    dial_rtouch_init(&t, SIZE);
+    CHECK_EQ(dial_rtouch_step(&t, true, 300, 180, 0u, &d), 0u);
+    /* Released, read at 950ms: the detents of 500, 650, 800, 950ms. */
+    CHECK_EQ(dial_rtouch_step(&t, false, 0, 0, 950u, &d), 0u);
+    CHECK_EQ(d, 4);
+    CHECK_EQ(dial_rtouch_step(&t, true, 10, 180, 2000u, &d), 0u);
+    CHECK_EQ(dial_rtouch_step(&t, false, 0, 0, 2499u, &d), 0u);
+    CHECK_EQ(d, -1);
+}
+
+/**
+ * @brief A touch down at 0ms at (x, 180), read again at @p at.
+ * @param x    column
+ * @param at   the second read's time, ms
+ * @param down the second read sees the touch
+ * @param d    receives its detents
+ * @return what the second read gave
+ */
+static unsigned second_read(int x, uint32_t at, bool down, int32_t *d)
+{
+    dial_rtouch_t t;
+    dial_rtouch_init(&t, SIZE);
+    (void)dial_rtouch_step(&t, true, x, 180, 0u, d);
+    return dial_rtouch_step(&t, down, x, 180, at, d);
+}
+
+TEST_CASE(every_time_edge_answers_the_same_held_or_released)
+{
+    int32_t d = 0;
+    /* The middle's hold: 999ms, 1,000ms and 1,001ms. */
+    CHECK_EQ(second_read(180, DIAL_RT_HOLD_MS - 1u, false, &d), DIAL_RT_PRESS);
+    CHECK_EQ(second_read(180, DIAL_RT_HOLD_MS, false, &d), DIAL_RT_HOLD);
+    CHECK_EQ(second_read(180, DIAL_RT_HOLD_MS + 1u, false, &d), DIAL_RT_HOLD);
+    CHECK_EQ(second_read(180, DIAL_RT_HOLD_MS - 1u, true, &d), 0u);
+    CHECK_EQ(second_read(180, DIAL_RT_HOLD_MS, true, &d), DIAL_RT_HOLD);
+    CHECK_EQ(second_read(180, DIAL_RT_HOLD_MS + 1u, true, &d), DIAL_RT_HOLD);
+    CHECK_EQ(d, 0);
+    /* A side's repeat start, 499ms to 501ms, and its second detent,
+     * 649ms to 651ms: released and held give the same count. */
+    static const struct { uint32_t at; int32_t held; int32_t rel; } k[] = {
+        { 499u, 0, 1 }, { 500u, 1, 1 }, { 501u, 1, 1 },
+        { 649u, 1, 1 }, { 650u, 2, 2 }, { 651u, 2, 2 },
+    };
+    for (unsigned i = 0; i < sizeof k / sizeof k[0]; ++i) {
+        CHECK_EQ(second_read(300, k[i].at, true, &d), 0u);
+        CHECK_EQ(d, k[i].held);
+        CHECK_EQ(second_read(300, k[i].at, false, &d), 0u);
+        CHECK_EQ(d, k[i].rel);
+        CHECK_EQ(second_read(30, k[i].at, false, &d), 0u);
+        CHECK_EQ(d, -k[i].rel);
+    }
+}
+
+TEST_CASE(the_travel_edge_is_30px_on_either_axis_and_both_zones)
+{
+    static const int moves[][2] = { { 30, 0 }, { -30, 0 }, { 0, 30 },
+                                    { 0, -30 }, { 18, 24 } };
+    for (unsigned i = 0; i < sizeof moves / sizeof moves[0]; ++i) {
+        for (int over = 0; over < 2; ++over) {
+            const int dx = moves[i][0] + (over && moves[i][0] != 0
+                                          ? (moves[i][0] > 0 ? 1 : -1) : 0);
+            const int dy = moves[i][1] + (over && moves[i][0] == 0
+                                          ? (moves[i][1] > 0 ? 1 : -1) : 0);
+            dial_rtouch_t t;
+            int32_t d = 0;
+            dial_rtouch_init(&t, SIZE);
+            (void)dial_rtouch_step(&t, true, 180, 180, 0u, &d);
+            (void)dial_rtouch_step(&t, true, 180 + dx, 180 + dy, 100u, &d);
+            CHECK_EQ(dial_rtouch_step(&t, false, 0, 0, 200u, &d),
+                     over ? 0u : DIAL_RT_PRESS);
+            dial_rtouch_init(&t, SIZE);
+            (void)dial_rtouch_step(&t, true, 300, 180, 0u, &d);
+            (void)dial_rtouch_step(&t, true, 300 + dx, 180 + dy, 100u, &d);
+            (void)dial_rtouch_step(&t, false, 0, 0, 200u, &d);
+            CHECK_EQ(d, over ? 0 : 1);
+        }
+    }
+}
+
 TEST_CASE(the_zone_is_where_the_touch_went_down)
 {
     dial_rtouch_t t;
@@ -251,6 +356,10 @@ int main(void)
     RUN(a_middle_tap_is_press_on_the_release);
     RUN(a_middle_hold_of_1000ms_is_hold_once_and_no_press);
     RUN(a_touch_that_travels_more_than_30px_gives_nothing);
+    RUN(a_release_read_at_the_hold_time_is_hold_not_press);
+    RUN(a_side_release_read_after_500ms_gives_the_due_detents);
+    RUN(every_time_edge_answers_the_same_held_or_released);
+    RUN(the_travel_edge_is_30px_on_either_axis_and_both_zones);
     RUN(the_zone_is_where_the_touch_went_down);
     RUN(a_clock_wrap_inside_a_press_is_handled);
     RUN(reads_without_a_touch_give_nothing);

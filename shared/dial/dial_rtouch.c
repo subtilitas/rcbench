@@ -44,25 +44,49 @@ static bool travelled(const dial_rtouch_t *t, int x, int y)
 }
 
 /**
- * @brief The release: a tap's detent or PRESS, nothing after a hold, a
- *        repeat or a travel.
- * @param t     the state
- * @param turns receives the detents
- * @return DIAL_RT_PRESS or 0
+ * @brief The repeated detents due @p held ms into a side touch.
+ * @param held the time since the touch went down, ms
+ * @return 0 before DIAL_RT_REPEAT_AFTER_MS, then 1 and one more every
+ *         DIAL_RT_REPEAT_MS
  */
-static unsigned release(dial_rtouch_t *t, int32_t *turns)
+static uint32_t reps_due(uint32_t held)
+{
+    if (held < DIAL_RT_REPEAT_AFTER_MS) {
+        return 0u;
+    }
+    return 1u + (held - DIAL_RT_REPEAT_AFTER_MS) / DIAL_RT_REPEAT_MS;
+}
+
+/**
+ * @brief The release, timed by the read that sees it: in the middle PRESS
+ *        before DIAL_RT_HOLD_MS, HOLD from it when no HOLD went yet; on a
+ *        side the detents still due, at least the tap's one; nothing after
+ *        a travel.
+ * @param t     the state
+ * @param held  the time from the touch's start to this read, ms
+ * @param turns receives the detents
+ * @return DIAL_RT_PRESS, DIAL_RT_HOLD or 0
+ */
+static unsigned release(dial_rtouch_t *t, uint32_t held, int32_t *turns)
 {
     const uint8_t zone = t->zone;
-    const bool fired = t->fired;
     t->down = false;
     t->zone = DIAL_RT_NONE;
-    if (fired || zone == DIAL_RT_NONE) {
+    if (zone == DIAL_RT_NONE) {
         return 0u;
     }
     if (zone == DIAL_RT_MIDDLE) {
-        return DIAL_RT_PRESS;
+        if (t->fired) {
+            return 0u;
+        }
+        return held >= DIAL_RT_HOLD_MS ? DIAL_RT_HOLD : DIAL_RT_PRESS;
     }
-    *turns = zone == DIAL_RT_RIGHT ? 1 : -1;
+    uint32_t due = reps_due(held);
+    if (due == 0u) {
+        due = 1u;
+    }
+    const int32_t n = due > t->reps ? (int32_t)(due - t->reps) : 0;
+    *turns = zone == DIAL_RT_RIGHT ? n : -n;
     return 0u;
 }
 
@@ -76,7 +100,7 @@ unsigned dial_rtouch_step(dial_rtouch_t *t, bool down, int x, int y,
         return 0u;
     }
     if (!down) {
-        return t->down ? release(t, d) : 0u;
+        return t->down ? release(t, now - t->down_ms, d) : 0u;
     }
     if (!t->down) {
         t->down = true;
@@ -103,9 +127,8 @@ unsigned dial_rtouch_step(dial_rtouch_t *t, bool down, int x, int y,
         }
         return 0u;
     }
-    if (held >= DIAL_RT_REPEAT_AFTER_MS) {
-        const uint32_t due =
-            1u + (held - DIAL_RT_REPEAT_AFTER_MS) / DIAL_RT_REPEAT_MS;
+    const uint32_t due = reps_due(held);
+    if (due > t->reps) {
         const int32_t n = (int32_t)(due - t->reps);
         t->fired = true;
         t->reps = due;

@@ -11,13 +11,19 @@
  * - right third (x above size - size / 3, x > 240 at 360px): clockwise
  * - the middle: the screen button
  *
+ * Times count from the read that sees the touch down to the read in
+ * question, the release's included.
+ *
  * A side zone: released before DIAL_RT_REPEAT_AFTER_MS, one detent on the
  * release; held DIAL_RT_REPEAT_AFTER_MS, one detent then and one every
- * DIAL_RT_REPEAT_MS while it stays down.  A side touch never gives HOLD.
+ * DIAL_RT_REPEAT_MS while it stays down.  A read that comes late gives the
+ * detents due by its time, the release's read as well.  A side touch never
+ * gives HOLD.
  *
  * The middle: released before DIAL_RT_HOLD_MS (1,000ms, DK_HOLD_MS),
  * PRESS on the release; held DIAL_RT_HOLD_MS, HOLD once while it stays
- * down, and nothing on the release.
+ * down, and nothing on the release.  A release read at DIAL_RT_HOLD_MS or
+ * later with no HOLD sent yet gives HOLD, never PRESS.
  *
  * A touch that moves more than DIAL_RT_TRAVEL_PX from where it went down
  * is no tap: from then on it gives nothing, no detent, no PRESS, no HOLD
