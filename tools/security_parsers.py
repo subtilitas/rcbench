@@ -53,10 +53,7 @@ NOT_UNTRUSTED: dict[str, str] = {}
 
 # Modules with outside input whose public functions the name rule does not
 # match.  Each reason names the input.
-FORCED: dict[str, str] = {
-    "shared/touch": "the GT911 point list turned into touch events "
-                    "(touch_tracker_update)",
-}
+FORCED: dict[str, str] = {}
 
 
 def candidates(root: pathlib.Path = REPO) -> set[str]:

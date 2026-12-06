@@ -1522,16 +1522,20 @@ the tabs is 600 x 150px:
   WIRELESS`; a report older than 1000ms, or a bound node whose link is
   down, reads `--`.
 - A TAKE key a finger tall for each run: BASELINE and TRIAL 0° with 2 RUNS,
-  BASELINE, TRIAL 0°, TRIAL 120° and TRIAL 240° with 4 RUNS. A press takes
+  BASELINE, TRIAL 0°, TRIAL 120° and TRIAL 240° with 4 RUNS, BARE, STRIP ON
+  A and STRIP ON B with 3 RUNS. A press takes
   the next 8 reports, 2s, while the other keys wait. Under each key its
   run: `TAKING n/8`, the mean (`0.42g 265°` with two runs, the magnitude
   with four), or why it failed: `NO REPORT` (1000ms without one),
   `SENSOR FAULT`, `CLIPPED`, `RPM RANGE`, `INDEX FAULT`, `MODE CHANGED`
   (a report the node marks unusable, [Balancing](Balance.md#measuring-with-the-balance-node)),
+  `RPM NEEDED` (no rpm written and two peaks are each other's harmonic),
   `NO REVOLUTION`, `NO INDEX` (two runs need the index), `RPM MOVED`
   (more than 5% from the run's first report) or, under a trial,
   `NOT BASELINE RPM` (its mean rpm more than 5% from the baseline's).
-- 2 RUNS, 4 RUNS and CLEAR. A method change clears the runs, and so do
+- 2 RUNS, 3 RUNS (BLADES 2 only,
+  [Balancing](Balance.md#three-runs-without-an-index)), 4 RUNS and CLEAR,
+  in the 8 x 16 face. A method change clears the runs, and so do
   BLADES, PROPELLER or EDF, Balance node OFF or ON, another node bound and
   a node restart ([Balancing](Balance.md#measuring-with-the-balance-node)).
 - Once every run is taken: `ADD 0.35g  WHERE between 1 and 2` (on an EDF,
@@ -1541,7 +1545,9 @@ the tabs is 600 x 150px:
   `Row NOT written: no card or write failed`), or the solver's word:
   `WEAK` with the trial's effect in % and the row's fate
   (`WEAK 12% effect: row written`), `NO EFFECT`, `INCONSISTENT`,
-  `NO RESULT`.
+  `NO RESULT`. With 3 RUNS: `ADD 1.23g ON BLADE B (2.5x)` and under it
+  `+/-0.12x; 45mg across blades stays`, or `BELOW TARGET`,
+  `STRIP TOO LIGHT`, `RUNS DISAGREE`.
 
 The keys act on the press and drive no output, so they work while ARMED.
 TAKE without a fresh report takes nothing and the band reads
@@ -8895,7 +8901,13 @@ firmware: `Node: 0.23.18. Release: 0.24.0-rc1.`, the version the node's
 STATUS packet named on the current link, or `not connected`, and the
 version of the release the panel runs. The two roles'
 images differ: the power node's row sends the power image, the balance
-node's the balance image, and a node refuses the other role's image.
+node's the balance image, and a node refuses an image of another update
+kind. A C6 node switched to the other role keeps its image: when its
+CONFIG names its update kind (bits 4-7), either row sends the image of
+that kind. A node built before the kind names 0 and gets its row's
+image. The kind is known from the node's first CONFIG after it connects
+(asked at most twice, 2000ms each) and stays over the update's hold;
+another address clears it.
 
 The power node's row sends the image of the board the node's INFO names
 (field `board`): `rcbench-node-pwr-<version>.bin` for the ESP32-C6-Zero

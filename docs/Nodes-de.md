@@ -439,10 +439,12 @@ auslösen; jedes verliert den offenen Bericht:
 kalibriert. Der Fehler des ADC nach der Kalibrierung ist ±40mV bei 12dB
 (Datenblatt v1.6, Tabelle 5-6), seine effektiven Bits bei 10kHz sind nicht
 gemessen, und die Empfindlichkeit des ADXL ist ±10% und folgt seiner
-Versorgung. Der absolute Wert in g trägt diese Fehler; die Korrekturen der
-Zwei- und der Vier-Lauf-Methode nutzen Verhältnisse und tragen sie nicht.
-Ein Shaker oder eine bekannte Unwucht am Prüfstand des Besitzers misst die
-Skala.
+Versorgung. Der absolute Wert in g trägt diese Fehler; die Korrekturen der Zwei- und der Vier-Lauf-Methode nutzen Verhältnisse und tragen sie nicht.
+Ein Shaker oder eine bekannte Unwucht am Prüfstand des Besitzers misst die Skala.
+
+### Der ADXL345-Knoten
+
+Ein Auswuchtknoten mit ADXL345 und ohne Index läuft mit demselben Image: [Der ADXL345-Auswuchtknoten](Nodes-adxl345-de.md).
 
 ## Der Anzeigeknoten
 
@@ -965,12 +967,12 @@ Stack von 8.192 Bytes aus dem Heap beim Start, der Größe der OTA-Beispiele
 von ESP-IDF; seine Tiefe ist nicht gemessen. Ihr statischer RAM sind
 3.623 Bytes: der Ring des Fensters von 2.048 Bytes, ein Schreibpuffer von
 1.024 Bytes und der Zustand. Das Image des Leistungsknotens hat 646.240
-Bytes, 41,1% eines Slots; das des Auswuchtknotens 642.672 Bytes, 40,9%.
+Bytes, 41,1% eines Slots; das des Auswuchtknotens 680.512 Bytes, 43,3%, mit dem Pfad des ADXL345.
 
 ## Bauen und Flashen
 
 Der Build wählt das Image (`main/Kconfig.projbuild`): seine Update-Art und die Rolle, in der es ohne gespeicherte Rolle startet (`main/node_role.c`, `main/node_roles.c`, im Node-Kern `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (Art 2, Standard Power) und `rcbench-node-bal` (Art 3, Standard Balance) auf dem C6-Zero bieten beide Rollen an, `rcbench-node-display` (Art 4) nur Power, der Servoknoten (Art 0, nur USB) nur Servo: Er treibt die Pins RUN und Heartbeat des Core2350B, für die nur sein Board verdrahtet ist.
-Die Rolle liegt im NVS (Namensraum "node", Schlüssel "role"); `role pwr` oder `role bal` an der Konsole oder das CONTROL-Schreiben ROLE des Panels (0x0C, [protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md)) setzt sie, und der Knoten startet 200ms später in ihr neu. Abgelehnt wird eine Rolle, die das Image nicht anbietet, und ein Wechsel, solange die laufende Rolle den Knoten belegt (ein Akku am XT60 des Power-Knotens) oder ein Firmware-Update läuft. Ohne gespeicherte Rolle startet die Standardrolle. Ein C6-Knoten nimmt weiter das Image seiner Update-Art, welche Rolle er auch fährt; CONFIG nennt die Art (Bits 4-7).
+Die Rolle liegt im NVS (Namensraum "node", Schlüssel "role"); `role pwr` oder `role bal` an der Konsole oder das CONTROL-Schreiben ROLE des Panels (0x0C, [protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md)) setzt sie, und der Knoten startet 200ms später in ihr neu. Abgelehnt wird eine Rolle, die das Image nicht anbietet, und ein Wechsel, solange die laufende Rolle den Knoten belegt (ein Akku am XT60 des Power-Knotens) oder ein Firmware-Update läuft. Ohne gespeicherte Rolle startet die Standardrolle. Ein C6-Knoten nimmt weiter das Image seiner Update-Art, welche Rolle er auch fährt; CONFIG nennt die Art (Bits 4-7), und UPDATES am Panel sendet aus beiden Knotenzeilen das Image dieser Art (`devimg_node_image()` in `shared/devupd/devimg.c`).
 
 ```sh
 . ~/esp/esp-idf-v6.1/export.sh
