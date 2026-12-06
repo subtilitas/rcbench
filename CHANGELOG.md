@@ -6,8 +6,32 @@ history is in git.
 
 ## Unreleased
 
+### Changed
+
+- `hardware/mechanical/models/casing/lcd185_case.step`, `.stl` and its
+  renders: M2 counterbores 4.2 x 4.0 deep for M2 x 12 countersunk screws,
+  columns 7.0 across, a tunnel round the USB-C window.
+
 ### Added
 
+- `hardware/mechanical/models/casing/lcd185_case.step`, `.stl` and
+  `lcd185_clip.step`, `.stl` with their renders: a one-piece PETG case
+  for the ESP32-S3-Touch-LCD-1.85 with the 1000mAh cell 102540 behind
+  the board (59.6mm across, 21.3mm high), button flexures, and a
+  separate clip for control surfaces 2 to 6mm thick, held by one M3
+  countersunk screw and located by 2 pyramids 4 x 4 x 1.6mm; and
+  `lcd185_light_pipe.step`, `.stl`, the light pipe for the LEDs CHG and
+  PWR. The flexures carry the letters P, B, R.
+- Angle maths of the ANGLE node, host suites only (accelerometer only):
+  `shared/sense/qmi8658.c`, the QMI8658 IMU's register codec, its ±2g
+  250Hz 9.1Hz-low-pass stream-FIFO set-up and the 6-byte FIFO sample
+  parse (QMI8658C Rev 0.9, Tables 22, 26, 35, Section 8.1);
+  `shared/bench/hinge.c`, the deflection about X (atan2(ay, az)) and Y
+  (atan2(-ax, az)) with the quality q and the steep rule (q under 0.50g),
+  the window mean, the wrap at ±180° and the 0.01°/0.0001g steps;
+  `shared/bench/acc_cal.c`, the 6-position offset and scale solve, refused
+  when a face's calibrated |g| is off 1.000g by more than 2%. Host suites
+  `test_qmi8658`, `test_hinge`, `test_acc_cal`.
 - `hardware/mechanical/models/pcb/pd_buck_weact_pdmini.step` and
   `models/parts/pd_buck_weact_pdmini_case.step` with their renders: the
   WeAct PD Power Mini V1 Buck part by part with its fitted output plug,

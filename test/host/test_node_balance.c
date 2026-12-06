@@ -138,6 +138,8 @@ TEST_CASE(flags_choose_the_quality_word_in_order)
              NB_Q_RPM_RANGE);
     CHECK_EQ(nb_quality(RCNODE_BF_DC_OK | RCNODE_BF_INDEX_LOST, 99u),
              NB_Q_INDEX_LOST);
+    CHECK_EQ(nb_quality(RCNODE_BF_DC_OK | RCNODE_BF_NO_INDEX | RCNODE_BF_AMBIG, 99u),
+             NB_Q_RPM_NEEDED);
     CHECK_EQ(nb_quality(RCNODE_BF_DC_OK | RCNODE_BF_NO_INDEX, 99u),
              NB_Q_NO_INDEX);
     CHECK_EQ(nb_quality(RCNODE_BF_DC_OK | RCNODE_BF_QUALITY, 99u),

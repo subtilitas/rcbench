@@ -427,6 +427,14 @@ ASSERTED = {
             "DK_LEN_INFO <= BLEU_PARAM_MAX",
             "DK_PKT_MAX <= BLEU_WRITE_MAX",
         ),
+        "shared/ui/rnode_ctl.c": (
+            "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
+            "RCNODE_PKT_MAX <= BLEU_EVT_DATA",
+            "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
+            "RNODE_ADDR_MAX == BLEU_ADDR_TEXT_MAX",
+            "RNODE_NAME_MAX == BLEU_NAME_MAX",
+            "RNODE_FOUND_MAX == BLEU_FOUND_MAX",
+        ),
         "shared/ui/pnode_ctl.c": (
             "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
             "RCNODE_PKT_MAX <= BLEU_EVT_DATA",
@@ -550,7 +558,13 @@ ASSERTED = {
     },
     "rcnode": {
         # The panel's central keeps INFO whole, takes a packet in one event
-        # and writes a control in one write.
+        # and writes a control in one write: the rcnode central every role
+        # runs on, and the power node's handler on it.
+        "shared/ui/rnode_ctl.c": (
+            "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
+            "RCNODE_PKT_MAX <= BLEU_EVT_DATA",
+            "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
+        ),
         "shared/ui/pnode_ctl.c": (
             "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
             "RCNODE_PKT_MAX <= BLEU_EVT_DATA",
@@ -604,6 +618,7 @@ ASSERTED = {
             "RCNODE_BF_EDGE_DROPPED == VIBE_F_EDGE_DROPPED",
             "RCNODE_BF_RPM_RANGE == VIBE_F_RPM_RANGE",
             "RCNODE_BF_RESTARTED == VIBE_F_RESTARTED",
+            "RCNODE_BF_AMBIG == VIBE_F_AMBIG",
             "RCNODE_BLADES_MAX == VIBE_BLADES_MAX",
             "(BAL_VIBE_FLAGS & RCNODE_BF_COUNTS) == 0u",
         ),
