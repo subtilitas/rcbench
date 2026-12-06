@@ -419,6 +419,13 @@ ADXL's sensitivity is ±10% and follows its supply. The absolute g value
 carries these; the two-run and four-run corrections use ratios and do not.
 A shaker or a known imbalance on the owner's rig measures the scale.
 
+### The ADXL345 node
+
+A balance node with an ADXL345 on SPI (serial peripheral interface) and no
+index runs the same image: at start it reads the ADXL345's DEVID and, on
+0xE5, takes the digital path. Its parts, wiring and figures are on
+[The ADXL345 balance node](Nodes-adxl345.md).
+
 ## The display node
 
 The display node is the power node on the LCDWIKI ES3C28P, a 2.8" ESP32-S3
@@ -901,14 +908,14 @@ stack of 8,192 bytes from the heap at start, the size of ESP-IDF's OTA
 examples; its depth is not measured. Its static RAM is 3,623 bytes:
 the window's ring of 2,048 bytes, a write buffer of 1,024 bytes and the
 state. The power node's image is 646,240 bytes, 41.1% of a slot; the
-balance node's 642,672 bytes, 40.9%.
+balance node's 680,512 bytes, 43.3%, with the ADXL345 path.
 
 ## Building and flashing
 
 The build chooses the image (`main/Kconfig.projbuild`): its update kind and the role it starts in without a stored one (`main/node_role.c`, `main/node_roles.c`, the node core's `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (kind 2, default power) and `rcbench-node-bal` (kind 3, default balance) on the C6-Zero offer both roles, `rcbench-node-display` (kind 4) power only, the servo node (kind 0, USB only) servo only: it drives the Core2350B's RUN and heartbeat pins, which only its board is wired for.
 The role is kept in NVS (namespace "node", key "role"); the console's `role pwr` or `role bal` or the panel's CONTROL write ROLE (0x0C, [protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md)) sets it, and the node restarts in it 200ms later.
 A role the image does not offer is refused, and so is a change while the running role holds the node busy (a pack on the power node's XT60) or a firmware update runs. Without a stored role the default starts.
-A C6 node keeps taking the image of its update kind whatever role it runs; CONFIG names the kind (bits 4-7).
+A C6 node keeps taking the image of its update kind whatever role it runs; CONFIG names the kind (bits 4-7), and the panel's UPDATES sends the image of that kind from either node row (`devimg_node_image()` in `shared/devupd/devimg.c`).
 
 ```sh
 . ~/esp/esp-idf-v6.1/export.sh

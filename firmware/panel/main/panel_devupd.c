@@ -9,7 +9,10 @@
  * board its INFO names, the ESP32-C6-Zero's (BLEOTA_KIND_NODE_POWER) or
  * the ES3C28P display node's (BLEOTA_KIND_NODE_POWER_S3), chosen by
  * devimg_pnode_image() and held to that board by devimg_fits() before
- * the first byte goes out.
+ * the first byte goes out.  A node that names its image kind in CONFIG
+ * gets that kind's image on either node row (devimg_node_image()): a C6
+ * node switched to the other role (ncore_role.h) keeps the image it was
+ * built as, and BLE OTA refuses any other kind.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -88,20 +91,23 @@ static carried_t s_img[DEVIMG_COUNT] = {
 
 /**
  * @brief The image row @p dev sends: the power node's row the one of the
- *        board its INFO named (devimg_pnode_image()).
+ *        board its INFO named (devimg_pnode_image()); either node row the
+ *        one of the image kind the node's CONFIG named
+ *        (devimg_node_image()).
  * @param dev   the row, by BLEOTA_KIND_* - 1
  * @param board the power node's RCNODE_BOARD_*, 0 before INFO
+ * @param kind  the node's image kind, 0 when it names none
  * @return the image; DEVIMG_COUNT for a board no release image is for
  */
-static devimg_id_t row_img(unsigned dev, uint8_t board)
+static devimg_id_t row_img(unsigned dev, uint8_t board, uint8_t kind)
 {
     switch (dev) {
     case UPD_DEV_DIAL:
         return DEVIMG_DIAL;
     case UPD_DEV_PNODE:
-        return devimg_pnode_image(board);
+        return devimg_node_image(devimg_pnode_image(board), kind);
     case UPD_DEV_BAL:
-        return DEVIMG_BAL;
+        return devimg_node_image(DEVIMG_BAL, kind);
     default:
         return DEVIMG_COUNT;
     }
@@ -119,6 +125,9 @@ typedef struct {
     /** @brief The board its INFO named (panel_pnode_blec_board()), which
      *         picks its image; NULL: one image for every board. */
     uint8_t (*board)(void);
+    /** @brief The image kind its CONFIG named (panel_pnode_blec_kind()),
+     *         which picks its image over the row's; NULL: the row's. */
+    uint8_t (*kind)(void);
     /** @brief The device's switch on WIRELESS is OFF
      *         (panel_dial_blec_off()). */
     bool (*off)(void);
@@ -127,12 +136,12 @@ typedef struct {
 /** @brief The devices, by BLEOTA_KIND_* - 1, as s_img. */
 static const dev_hooks_t k_dev[DEV_N] = {
     { TX_DEV_NAME_DIAL, TX_ALERT_DIAL_ASK, panel_dial_blec_hold,
-      panel_dial_blec_target, NULL, panel_dial_blec_off },
+      panel_dial_blec_target, NULL, NULL, panel_dial_blec_off },
     { TX_DEV_NAME_PNODE, TX_ALERT_NODE_ASK, panel_pnode_blec_hold,
       panel_pnode_blec_target, panel_pnode_blec_board,
-      panel_pnode_blec_off },
+      panel_pnode_blec_kind, panel_pnode_blec_off },
     { TX_DEV_NAME_BAL, TX_ALERT_NODE_ASK, panel_bal_blec_hold,
-      panel_bal_blec_target, NULL, panel_bal_blec_off },
+      panel_bal_blec_target, NULL, panel_bal_blec_kind, panel_bal_blec_off },
 };
 
 /** @brief Where the `blec` task's update stands. */
@@ -146,7 +155,7 @@ typedef enum {
 typedef struct {
     bool         other;     /**< it runs a board the release has no image
                                  for to send over Bluetooth LE */
-    uint8_t      board;     /**< the board its INFO named, 0 for none */
+    uint8_t      img;       /**< the image its row sends (row_img()) */
     bool         bound;     /**< a device of the kind is bound */
     bool         off;       /**< bound, its switch on WIRELESS OFF */
     bool         linked;    /**< the device is connected, its version read */
@@ -518,7 +527,8 @@ void panel_devupd_blec_poll(uint32_t now)
         t[i].bound = k_dev[i].target(&t[i].addr, &t[i].linked, t[i].ver,
                                      &t[i].down);
         t[i].board = k_dev[i].board != NULL ? k_dev[i].board() : 0u;
-        t[i].img = row_img(i, t[i].board);
+        const uint8_t kind = k_dev[i].kind != NULL ? k_dev[i].kind() : 0u;
+        t[i].img = row_img(i, t[i].board, kind);
         /* A board no image of the release is for: its row reads NO
          * FIRMWARE, and a hold sends nothing. */
         t[i].other = t[i].bound && t[i].img >= DEVIMG_COUNT;
@@ -592,7 +602,7 @@ void panel_devupd_blec_poll(uint32_t now)
         dev_pub_t *d = &s_next.d[i];
         /* A board no image of the release is for: none is sent to it. */
         d->other = t[i].other;
-        d->board = t[i].board;
+        d->img = (uint8_t)t[i].img;
         d->bound = t[i].bound;
         d->off = t[i].bound && k_dev[i].off();
         d->linked = t[i].bound && t[i].linked;
@@ -713,10 +723,11 @@ void devupd_service(bool armed)
         /* The image on its way reads as the update running; another
          * image on its way holds the row as another update does.  The
          * power node's row takes the image of its node's board
-         * (pnode_ctl_board(), kept over a reconnect): when a new INFO or
-         * another address changes it, an update owed to the other image
-         * no longer starts. */
-        const devimg_id_t id = row_img(i, d->board);
+         * (pnode_ctl_board(), kept over a reconnect), a node row the one
+         * of its node's image kind (ncl_kind(), kept likewise): when a new
+         * INFO or CONFIG or another address changes it, an update owed to
+         * the other image no longer starts. */
+        const devimg_id_t id = (devimg_id_t)d->img;
         panel_devimg_forget(devimg_follow(&s_row_img[i], id));
         const bool fetching = panel_devimg_running(id);
         const fw_version_t rel = panel_devimg_want(id);

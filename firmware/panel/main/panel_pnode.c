@@ -34,6 +34,7 @@
 #include "panel.h"
 #include "panel_ble.h"
 #include "panel_blec.h"
+#include "panel_rnode.h"
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "wireless_pane.h"
@@ -130,19 +131,6 @@ static void post_cfg(void)
     }
 }
 
-/** @brief The panel's Bluetooth state as the controller's. @return It. */
-static imu_radio_t radio_now(void)
-{
-    switch (panel_ble_state()) {
-    case PANEL_BLE_STARTING: return IMU_RADIO_STARTING;
-    case PANEL_BLE_NO_LINK:  return IMU_RADIO_NO_LINK;
-    case PANEL_BLE_NO_SYNC:  return IMU_RADIO_NO_SYNC;
-    case PANEL_BLE_READY:    return IMU_RADIO_READY;
-    case PANEL_BLE_OFF:
-    default:                 return IMU_RADIO_OFF;
-    }
-}
-
 /**
  * @brief One command of SETUP, with its console line.
  * @param cmd The command.
@@ -153,23 +141,11 @@ static void run_command(const pnode_cmd_t *cmd, uint32_t now)
     if (cmd->kind == PNODE_CMD_SCAN) {
         const pnode_scan_t r = pnode_ctl_scan(&s_ctl, atomic_load(&s_live),
                                               now);
-        if (r == PNODE_SCAN_ARMED) {
-            ESP_LOGW(TAG, "scan refused: the bench is ARMED (%u refused)",
-                     (unsigned)s_ctl.refused);
-        } else if (r == PNODE_SCAN_NOT_READY) {
-            ESP_LOGW(TAG, "scan refused: node OFF, no sync or a scan runs");
-        } else {
-            ESP_LOGI(TAG, "scan for %ums", (unsigned)BLEU_SCAN_MS);
-        }
+        panel_rnode_log_scan(TAG, (rnode_scan_t)r, s_ctl.refused);
     } else if (cmd->kind == PNODE_CMD_BIND) {
-        if (pnode_ctl_bind(&s_ctl, cmd->arg, now)) {
-            ESP_LOGI(TAG, "bound %s %s", s_ctl.cfg.addr, s_ctl.cfg.name);
-        } else {
-            ESP_LOGW(TAG, "bind of %u refused: %s, %u listed (%u refused)",
-                     (unsigned)cmd->arg,
-                     s_ctl.b.scanning ? "a scan runs" : "not in the list",
-                     (unsigned)s_ctl.found_n, (unsigned)s_ctl.bind_refused);
-        }
+        const bool ok = pnode_ctl_bind(&s_ctl, cmd->arg, now);
+        panel_rnode_log_bind(TAG, &s_ctl.core, cmd->arg, ok, s_ctl.cfg.addr,
+                             s_ctl.cfg.name);
     } else if (cmd->kind == PNODE_CMD_NAME || cmd->kind == PNODE_CMD_I228
                || cmd->kind == PNODE_CMD_RANGE) {
         const bool armed = atomic_load(&s_live);
@@ -190,11 +166,7 @@ static void run_command(const pnode_cmd_t *cmd, uint32_t now)
     } else if (cmd->kind == PNODE_CMD_UNBIND) {
         char was[sizeof(s_ctl.cfg.addr)];
         memcpy(was, s_ctl.cfg.addr, sizeof(was));
-        if (pnode_ctl_unbind(&s_ctl, now)) {
-            ESP_LOGI(TAG, "unbound %s", was);
-        } else {
-            ESP_LOGW(TAG, "unbind refused: no node bound");
-        }
+        panel_rnode_log_unbind(TAG, pnode_ctl_unbind(&s_ctl, now), was);
     }
 }
 
@@ -215,7 +187,7 @@ void panel_pnode_blec_poll(uint32_t now)
             run_command(&m.cmd, now);
         }
     }
-    pnode_ctl_radio(&s_ctl, radio_now(), now);
+    pnode_ctl_radio(&s_ctl, panel_rnode_radio(), now);
 }
 
 void panel_pnode_blec_hold(bool on, uint32_t now)
@@ -243,6 +215,11 @@ bool panel_pnode_blec_off(void)
 uint8_t panel_pnode_blec_board(void)
 {
     return s_q != NULL ? pnode_ctl_board(&s_ctl) : 0u;
+}
+
+uint8_t panel_pnode_blec_kind(void)
+{
+    return s_q != NULL ? pnode_ctl_kind(&s_ctl) : 0u;
 }
 
 void panel_pnode_blec_event(const bleu_evt_t *e, uint32_t now)
@@ -396,20 +373,14 @@ static void link_notices(pnode_link_t link, bool armed)
 }
 
 /**
- * @brief The node's own settings into SETUP while SAFE: its name into
- *        BOUND NODE's text, and a node-side shunt the controller found
- *        newer into NODE SHUNT, each with a save asked.
+ * @brief A node-side shunt the controller found newer into NODE SHUNT
+ *        while SAFE, with a save asked.
  * @param armed The bench is ARMED.
  */
 static void node_settings(bool armed)
 {
     if (armed) {
         return;
-    }
-    if (s_seen.have_cfg && s_seen.bound_addr[0] != '\0'
-        && strcmp(s_seen.node_name, settings_text(SET_TEXT_PNODE_NAME)) != 0) {
-        settings_set_text(SET_TEXT_PNODE_NAME, s_seen.node_name);
-        settings_request_save();
     }
     if (s_seen.adopt_seq != s_adopted_seq) {
         s_adopted_seq = s_seen.adopt_seq;
@@ -421,17 +392,6 @@ static void node_settings(bool armed)
             settings_request_save();
         }
     }
-}
-
-/**
- * @brief Whether Bluetooth can scan for the node: synced and no C6 fault.
- * @param link The link (pnode_link_t).
- * @return false while it starts, without Bluetooth or with a failed C6.
- */
-static bool bt_ready(uint8_t link)
-{
-    return link != PNODE_LINK_OFF && link != PNODE_LINK_STARTING
-           && link != PNODE_LINK_NO_BT && link != PNODE_LINK_C6_FAILED;
 }
 
 void panel_pnode_frame(bool armed)
@@ -447,24 +407,14 @@ void panel_pnode_frame(bool armed)
     wireless_pane_set_pnode(&s_seen);
     link_notices((pnode_link_t)s_seen.link, armed);
     /* A bind that ended is kept in SETUP, with a save asked, so the node
-     * is the bound one after a restart.  ADDR before NAME: each write
-     * posts both, and a post of the old address with the new count would
-     * unbind the node. */
-    if (bind_seq != s_kept_seq) {
-        s_kept_seq = bind_seq;
-        settings_set_text(SET_TEXT_PNODE_ADDR, s_seen.bound_addr);
-        settings_set_text(SET_TEXT_PNODE_NAME, s_seen.bound_name);
-        settings_request_save();
-    }
+     * is the bound one after a restart; the node's own name with it. */
+    panel_rnode_keep(&s_seen.rv, bind_seq, &s_kept_seq, armed,
+                     SET_TEXT_PNODE_ADDR, SET_TEXT_PNODE_NAME);
     node_settings(armed);
     pnode_msg_t m = { .is_cfg = false };
     while (wireless_pane_take_pnode(&m.cmd)) {
-        if (m.cmd.kind == PNODE_CMD_SCAN && armed) {
-            ui_router_set_alert(TR(PNODE_SCAN_ARMED));
-            continue;
-        }
-        if (m.cmd.kind == PNODE_CMD_SCAN && !bt_ready(s_seen.link)) {
-            ui_router_set_alert(TR(PNODE_SCAN_OFF));
+        if (!panel_rnode_pass(&m.cmd, armed, s_seen.link,
+                              TX_PNODE_SCAN_ARMED, TX_PNODE_SCAN_OFF)) {
             continue;
         }
         if (xQueueSend(s_q, &m, 0) != pdTRUE) {

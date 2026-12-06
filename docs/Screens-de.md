@@ -1648,7 +1648,8 @@ unter den Registerkarten misst 600 x 150px:
   `KEIN AUSWUCHTKNOTEN: IN WIRELESS BINDEN`; ein Bericht, der älter als
   1000ms ist, oder ein gebundener Knoten ohne Verbindung zeigt `--`.
 - Für jeden Lauf eine fingerhohe Taste: REFERENZ und TEST 0° bei 2 LÄUFE,
-  REFERENZ, TEST 0°, TEST 120° und TEST 240° bei 4 LÄUFE. Ein Druck nimmt
+  REFERENZ, TEST 0°, TEST 120° und TEST 240° bei 4 LÄUFE, OHNE, STREIFEN A
+  und STREIFEN B bei 3 LÄUFE. Ein Druck nimmt
   die nächsten 8 Berichte auf, 2s, während die anderen Tasten warten. Unter
   jeder Taste ihr Lauf: `LÄUFT n/8`, der Mittelwert (`0.42g 265°` bei zwei
   Läufen, der Betrag bei vier) oder der Grund des Abbruchs: `KEIN BERICHT`
@@ -1656,11 +1657,14 @@ unter den Registerkarten misst 600 x 150px:
   `DREHZAHLBEREICH`, `INDEXFEHLER`, `MODUS GEÄNDERT` (ein Bericht, den der
   Knoten als unbrauchbar kennzeichnet,
   [Auswuchten](Balance-de.md#messen-mit-dem-auswuchtknoten)),
-  `KEINE UMDREHUNG`, `KEIN INDEX` (zwei Läufe
+  `DREHZAHL NÖTIG` (keine Drehzahl geschrieben, und zwei Spitzen sind die
+  Harmonische der jeweils anderen), `KEINE UMDREHUNG`, `KEIN INDEX` (zwei Läufe
   brauchen den Index), `DREHZAHL GEÄNDERT` (mehr als 5% vom ersten
   Bericht des Laufs) oder, unter einem Testlauf, `ANDERE DREHZAHL` (seine
   mittlere Drehzahl mehr als 5% von der der Referenz).
-- 2 LÄUFE, 4 LÄUFE und LÖSCHEN. Ein Wechsel der Methode löscht die Läufe,
+- 2 LÄUFE, 3 LÄUFE (nur bei BLÄTTER 2,
+  [Auswuchten](Balance-de.md#drei-läufe-ohne-index)), 4 LÄUFE und LÖSCHEN,
+  in der Schrift 8 x 16. Ein Wechsel der Methode löscht die Läufe,
   ebenso BLÄTTER, PROPELLER oder EDF, Auswuchtknoten AUS oder EIN, ein
   anderer gebundener Knoten und ein Neustart des Knotens
   ([Auswuchten](Balance-de.md#messen-mit-dem-auswuchtknoten)).
@@ -1671,7 +1675,9 @@ unter den Registerkarten misst 600 x 150px:
   `NICHT geschrieben: keine Karte/Fehler`), oder das Wort des Lösers:
   `SCHWACH` mit der Wirkung der Testmasse in % und dem Verbleib der Zeile
   (`SCHWACH 12% Wirkung: geschrieben`), `OHNE WIRKUNG`, `WIDERSPRÜCHLICH`,
-  `KEIN ERGEBNIS`.
+  `KEIN ERGEBNIS`. Bei 3 LÄUFE: `HINZU 1.23g BLATT B (2.5x)` und darunter
+  `+/-0.12x; 45mg quer bleiben`, oder `UNTER ZIEL`, `STREIFEN ZU LEICHT`,
+  `LÄUFE PASSEN NICHT`.
 
 Die Tasten wirken beim Drücken und steuern keinen Ausgang, daher gehen sie
 auch bei ARMED. Ohne frischen Bericht nimmt eine Lauftaste nichts auf, und
@@ -9631,7 +9637,13 @@ genannt hat, oder `nicht verbunden`, und die Version des Release, das
 das Panel ausführt. Die Images der beiden Rollen
 unterscheiden sich: Die Zeile des Leistungsknotens sendet das
 Leistungs-Image, die des Auswuchtknotens das Auswucht-Image, und ein
-Knoten lehnt das Image der anderen Rolle ab. Die Knoten und ihr Update
+Knoten lehnt ein Image einer anderen Update-Art ab. Ein C6-Knoten, der in
+die andere Rolle gewechselt ist, behält sein Image: Nennt sein CONFIG
+seine Update-Art (Bits 4-7), sendet jede der beiden Zeilen das Image
+dieser Art. Ein Knoten, der vor der Art gebaut ist, nennt 0 und bekommt
+das Image seiner Zeile. Die Art ist ab dem ersten CONFIG des Knotens nach
+dem Verbinden bekannt (höchstens zweimal erfragt, je 2000ms) und bleibt
+über das Halten des Updates bestehen; eine andere Adresse löscht sie. Die Knoten und ihr Update
 stehen in [Die Sensorknoten: Update über Bluetooth
 LE](Nodes-de.md#update-über-bluetooth-le).
 

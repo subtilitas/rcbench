@@ -1,11 +1,11 @@
 /**
  * @file
- * @brief The power node's controller on the panel: the Bluetooth LE central
- *        of protocols/bleuart with the rcnode profile (pnode_profile), the
- *        bind by address, INFO's check, the readings (pnode_meter.h) and
- *        the RUN marker at each switch to ARMED.  Pure C: the panel's `blec`
- *        task (firmware/panel/main/panel_pnode.c) hands in the host stack's
- *        events and performs the actions.
+ * @brief The power node's controller on the panel: the power role's
+ *        handler on the rcnode central (rnode_ctl.h) with its scan
+ *        (RNODE_SCAN_NAMED), INFO's INA228 check, the readings
+ *        (pnode_meter.h) and the RUN marker at each switch to ARMED.  Pure
+ *        C: the panel's `blec` task (firmware/panel/main/panel_pnode.c)
+ *        hands in the host stack's events and performs the actions.
  *
  * The rules it holds (docs/Nodes.md, "The panel"):
  *
@@ -82,15 +82,15 @@
 #include "pnode_meter.h"
 #include "pnode_view.h"
 #include "rcnode.h"
+#include "rnode_ctl.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/** @brief The power node's profile: the rcnode service, STREAM the STREAM,
- *         CONTROL the CMD, INFO the PARAM read once after each subscribe,
- *         STATUS named only; the IMU's connection parameters. */
-extern const bleu_profile_t pnode_profile;
+/** @brief The power node's profile: the rcnode profile of every role
+ *         (rnode_profile). */
+#define pnode_profile rnode_profile
 
 /** @brief The power node's owner on the panel's hub (bleuart_hub.h): the
  *         IMU is owner 0, the Dial 1. */
@@ -105,22 +105,14 @@ extern const bleu_profile_t pnode_profile;
 #define PNODE_ATT_NOT_ALLOWED 0x113u
 
 /** @brief Devices a scan keeps the role of (rcnode_adv_match()). */
-#define PNODE_ROLES_MAX 16u
+#define PNODE_ROLES_MAX RNODE_ROLES_MAX
 
 /** @brief The controller.  Its members are private but for the tests. */
 typedef struct {
+    RNODE_CORE;                /**< the central and the link (rnode_ctl.h),
+                                    first */
     pnode_cfg_t   cfg;         /**< SETUP's values, the bind's after one */
-    bool          configured;  /**< a first pnode_ctl_config() came */
-    imu_radio_t   radio;       /**< the panel's Bluetooth */
-    bleu_t        b;           /**< the central */
     pnode_meter_t m;           /**< the readings */
-    bool          linked;      /**< b was connected at the last look */
-    bool          info_read;   /**< INFO was read on this link */
-    bool          info_ok;     /**< ...names the protocol and the role, and
-                                    the meter took its set-up */
-    uint8_t       info_proto;  /**< the protocol INFO named, 0 unread */
-    uint8_t       info_role;   /**< the role INFO named, 0 unread */
-    uint8_t       info_board;  /**< the board INFO named, 0 unread */
     uint8_t       info_i228;   /**< the INA228's address INFO named, 0 none
                                     found */
     uint16_t      info_shunt;  /**< the shunt INFO named, µΩ, 0 unread */
@@ -141,31 +133,8 @@ typedef struct {
     uint8_t       lang;        /**< the panel's language, RCNODE_LANG_* */
     uint8_t       lang_sent;   /**< the language LANG last went with on
                                     this link; PNODE_LANG_NONE before */
-    bool          scan_open;   /**< a scan started, its end unread */
-    bool          scan_done;   /**< a scan ended since POWER NODE ON */
-    bool          scan_cut;    /**< the bench ARMED stopped that scan */
-    pnode_dev_t   found[PNODE_FOUND_MAX]; /**< the last scan's nodes */
-    bleu_addr_t   role_addr[PNODE_ROLES_MAX]; /**< the scan's rcnode devices */
-    uint8_t       role_of[PNODE_ROLES_MAX];   /**< ...and each one's role */
-    uint8_t       roles_n;     /**< their count */
-    uint8_t       found_n;     /**< their count */
-    uint16_t      hidden;      /**< other devices the last scan heard */
-    uint32_t      bind_seq;    /**< binds, counted */
     uint32_t      packets;     /**< STREAM packets the meter took */
-    uint32_t      unread;      /**< STREAM packets dropped before INFO
-                                    was read and taken */
-    uint32_t      refused;     /**< scans refused while ARMED */
-    uint32_t      scan_unready; /**< scans refused while OFF, held, without
-                                     sync or with a scan running */
-    uint32_t      bind_refused; /**< binds refused: a scan ran or the index
-                                     was past the list */
     uint32_t      runs_sent;   /**< RUN writes handed to the central */
-    uint32_t      info_failed; /**< INFO reads that failed, each a
-                                    reconnect */
-    bool          held;        /**< an update holds the link off
-                                    (pnode_ctl_hold()) */
-    ncl_t         nc;          /**< the node's own settings on this link */
-    uint8_t       info_addr[6]; /**< the address INFO named */
     bool          shunt_set_known; /**< NODE SHUNT changed since the start */
     uint32_t      shunt_set_ms; /**< ...when */
     uint16_t      adopt_uohm;  /**< the node's shunt the panel is to take, 0
@@ -241,6 +210,18 @@ bool pnode_ctl_target(const pnode_ctl_t *c, bleu_addr_t *addr, bool *linked,
  *         is NULL
  */
 uint8_t pnode_ctl_board(const pnode_ctl_t *c);
+
+/**
+ * @brief The image kind the bound node's CONFIG named (ncl_kind()), for
+ *        UPDATES' choice of image (devimg_node_image()): a C6 node runs
+ *        either role from either C6 image and takes only its own image's
+ *        kind.  It stays over a link's end and the update's hold; another
+ *        address (another bind, an unbind, SETUP's address) clears it.
+ * @param c The controller.
+ * @return BLEOTA_KIND_*; 0 while not known (a node built before the
+ *         kind), and when @p c is NULL
+ */
+uint8_t pnode_ctl_kind(const pnode_ctl_t *c);
 
 /**
  * @brief SCAN FOR NODE: the list cleared and a scan of BLEU_SCAN_MS.

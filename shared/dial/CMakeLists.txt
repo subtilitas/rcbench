@@ -6,9 +6,12 @@
 # firmware (firmware/dial) draws with the same code.  dial_button.c is the
 # screen button's gestures, the switch-off and the forget, tested on the
 # host as well.  dk518_boot.c and dk518_draw.c are the Guition
-# JC3636K518C's boot face and reading faces, drawn at its own 360 x 360.
+# JC3636K518C's boot face and reading faces, drawn at its own 360 x 360;
+# dk518_render_scene() draws a scene a node builds with the scene-only
+# builders of dial_scene.c.  dial_rtouch.c turns touch zones into the
+# encoder's detents and the screen button's PRESS and HOLD.
 set(SRCS dial_scene.c dial_draw.c dial_text.c dial_rings.c dial_button.c
-         dk518_boot.c dk518_draw.c)
+         dk518_boot.c dk518_draw.c dial_rtouch.c)
 
 if(ESP_PLATFORM)
     # The Dial builds the theme alone of shared/ui: ui_theme.c needs gfx.h
