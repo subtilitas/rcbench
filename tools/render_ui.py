@@ -1079,6 +1079,13 @@ SCREENS = {
     # found by a scan, the first bound and named PROP 13X6, its cell at
     # 3.91V.
     "setup-wireless-bal": ("setup-wireless-bal.png", "setup", "dark"),
+    # SETUP > WIRELESS on the ANGLE NODE entry: the node sending angles,
+    # bound and named RUDDER L, the zero set, +12.34° about X, the hinge
+    # too steep about Y, the node not calibrated, its cell at 3.87V; and the
+    # list dragged to its end, ZERO and CLEAR ZERO in view.
+    "setup-wireless-ang": ("setup-wireless-ang.png", "setup", "dark"),
+    "setup-wireless-ang-zero": ("setup-wireless-ang-zero.png", "setup",
+                                "dark"),
     # SEARCH, opened by BOUND NODE of the power node: two nodes found, the
     # first bound; the second tapped, its bind question open; and opened
     # by SCAN FOR DIAL, the scan 7s from its end.
@@ -1205,6 +1212,7 @@ FIT_ONLY = {
     "help-setup-wireless-dial": (None, "setup", "dark"),
     "help-setup-wireless-pnode": (None, "setup", "dark"),
     "help-setup-wireless-bal": (None, "setup", "dark"),
+    "help-setup-wireless-ang": (None, "setup", "dark"),
     "help-setup-wireless-printer": (None, "setup", "dark"),
     "help-setup-wireless-search": (None, "setup", "dark"),
     "help-setup-wireless-search-2": (None, "setup", "dark"),

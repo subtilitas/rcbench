@@ -145,6 +145,7 @@ void publish_throttle_ramp(void)
 #include "fw_release.h"
 #include "fw_trial.h"
 #include "panel_blec.h"
+#include "panel_ang.h"
 #include "panel_bal.h"
 #include "panel_devupd.h"
 #include "panel_dial.h"
@@ -1078,15 +1079,16 @@ void app_main(void)
                     ? ESP_OK : ESP_ERR_NO_MEM);
 
     knob_task_start();
-    /* The Bluetooth IMU's, the Dial's, both nodes' and the label
-     * printer's controllers, with the settings loaded, then the task of
-     * every Bluetooth LE client. */
+    /* The Bluetooth IMU's, the Dial's, the power and balance nodes', the
+     * label printer's and the angle node's controllers, with the settings
+     * loaded, then the task of every Bluetooth LE client. */
     panel_imu_start();
     panel_dial_start();
     panel_pnode_start();
     panel_bal_start();
     panel_devupd_start();
     panel_print_start();
+    panel_ang_start();
     panel_blec_start();
     /* The QR scanner's task: UART1 on IO4 and IO5 while SETUP's Scanner
      * row is ON. */

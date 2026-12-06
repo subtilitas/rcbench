@@ -8,12 +8,26 @@ history is in git.
 
 ### Changed
 
+- `rcnode_adv_match()`, `rcnode_adv_maker_role()` and
+  `rcnode_name_role()` give role 4 for the angle node's advertising and
+  name `rcbench-ang-XXXX`; the scans for power and balance nodes count an
+  angle node as hidden.
 - `hardware/mechanical/models/casing/lcd185_case.step`, `.stl` and its
   renders: M2 counterbores 4.2 x 4.0 deep for M2 x 12 countersunk screws,
   columns 7.0 across, a tunnel round the USB-C window.
 
 ### Added
 
+- SETUP > WIRELESS > ANGLE NODE: the panel binds the angle node (role 4,
+  board 3, the ESP32-S3-Touch-LCD-1.85) over Bluetooth LE and shows its
+  angles about X and Y from the zero in 0.01° steps with the hinge
+  quality q, `STEEP` under 0.50g, its cell, CALIBRATED or NOT CALIBRATED,
+  ZERO (also written to the node as `RCNODE_OP_ZERO`) and CLEAR ZERO.
+  `shared/ui/ang_node.c` is the angle role's handler on `rnode_ctl`:
+  INFO of another role, protocol or board takes no frame, a frame older
+  than 300ms is stale, CONTROL writes go 250ms apart. Settings `nod_en`,
+  `nod_ble`, `nod_name`; the hub holds 7 clients, the angle node's owner
+  is 6. No run reads the angles yet.
 - `hardware/mechanical/models/casing/lcd185_case.step`, `.stl` and
   `lcd185_clip.step`, `.stl` with their renders: a one-piece PETG case
   for the ESP32-S3-Touch-LCD-1.85 with the 1000mAh cell 102540 behind

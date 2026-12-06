@@ -6,11 +6,11 @@ order: 62
 
 # Wireless
 
-WIRELESS on [SETUP](setup.md) holds the panel's Bluetooth LE (Low Energy) devices: the WitMotion BWT901CL IMU (inertial measurement unit), the M5Stack Dial, a wireless knob, the power node, an INA228 on the ESC's XT60, the balance node, and the label printer, a Supvan T50M Pro. All reach the panel through the board's ESP32-C6. The first IMU ON, Dial ON, Power node ON or Balance node ON starts Bluetooth LE until the panel restarts. Settings are retained and saved like other SETUP values.
+WIRELESS on [SETUP](setup.md) holds the panel's Bluetooth LE (Low Energy) devices: the WitMotion BWT901CL IMU (inertial measurement unit), the M5Stack Dial, a wireless knob, the power node, an INA228 on the ESC's XT60, the balance node, the label printer, a Supvan T50M Pro, and the angle node. All reach the panel through the board's ESP32-C6. The first IMU ON, Dial ON, Power node ON, Balance node ON or Angle node ON starts Bluetooth LE until the panel restarts. Settings are retained and saved like other SETUP values.
 
 ## The left list
 
-The 220px left list has 5 entries: IMU, DIAL, BALANCE NODE, PRINTER and POWER NODE. Each shows its name and its state. Tap an entry to display its settings in the 754px right pane. The list works as on [Sensors](setup-sensors.md#the-left-list): an entry that is off shows its enable row alone and the state `OFF`, each entry keeps its scroll position, and RESET names the entry, `RESET DIAL`.
+The 220px left list has 6 entries: IMU, DIAL, BALANCE NODE, PRINTER, ANGLE NODE and POWER NODE. Each shows its name and its state. Tap an entry to display its settings in the 754px right pane. The list works as on [Sensors](setup-sensors.md#the-left-list): an entry that is off shows its enable row alone and the state `OFF`, each entry keeps its scroll position, and RESET names the entry, `RESET DIAL`.
 
 ## The IMU
 
@@ -196,6 +196,37 @@ The balance node measures the vibration and the index of a rotor for [Balance](b
 | `ROLE 1, PROTOCOL 1` | the node is no balance node, or speaks another protocol; nothing it sends is taken |
 | `CONNECTED, NO REPORT` | no report for 1000ms |
 | `REPORTING` | a report within the last 1000ms |
+
+`OFF`, `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `SCANNING` and `CONNECTING` read as for the Dial.
+
+## The angle node
+
+![WIRELESS on the ANGLE NODE entry, sending angles](view:setup-wireless-ang)
+![The same, at Zero and Clear zero](view:setup-wireless-ang-zero)
+
+The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 in its ANGLE role, clamped to a control surface. It sends the surface's angles about its X and Y axes from its accelerometer every 20ms. This entry shows them; no run reads them. It drives nothing, so its loss is no error.
+
+| Setting | Range | Default | What it does |
+|---|---|---|---|
+| Angle node | ON, OFF | OFF | Bluetooth LE and the link to the bound node; OFF ends the link |
+| Scan for node | `SCAN` | | a tap opens [Search](#search) and scans 10s for the angle nodes in range, `rcbench-ang-XXXX`; a switch to ARMED stops the scan; refused while ARMED, with `NO NODE SCAN WHILE ARMED: SWITCH TO SAFE FIRST` in the band |
+| Bound node | `NONE` or the node's name | `NONE` | a tap opens [Search](#search) on the last scan's list. RESET keeps the bound node |
+| Node name | the node's name, `OLD FIRMWARE`, `NOT LINKED` | | the name kept on the node, as for the balance node |
+| Angle X, Angle Y | `+12.34° q 0.98g`, `q 0.42g STEEP`, `--` | | the angle from the zero, 0.01°, and q, the gravity in the plane the angle is read in, 1.00g with the axis level. `STEEP`: q under 0.50g, the node reads no angle about that axis; lay the model so the hinge is level. `--`: no frame for 300ms |
+| Node battery | `3.87V`, `3.40V LOW`, `NO READING`, `--` | | the node's cell, from the STATUS the node sends beside its frames; LOW under 3.50V |
+| Calibration | `CALIBRATED`, `NOT CALIBRATED`, `--` | | the node's 6-position calibration, done on its own screen; without it the offset is up to 100mg and the scale off by up to 6% |
+| Zero | | | a tap takes the current angles as 0° and sets the node's screen to 0.00° too. Locked without an angle, `NO ANGLE FROM THE NODE YET`. Not saved: a bind, an unbind and Angle node OFF forget it |
+| Clear zero | | | a tap gives the angles from the node's own 0° again; the node's screen keeps its zero. Locked while no zero is set, `NO ZERO SET` |
+
+| State | When |
+|---|---|
+| `NO NODE BOUND` | Bluetooth runs; no node is bound |
+| `BOUND: NOT A NODE` | the bound device serves no node service |
+| `CONNECTED, READING INFO` | the link stands; INFO is read |
+| `ROLE 2, PROTOCOL 1` | the node is no angle node, or speaks another protocol; nothing it sends is taken |
+| `BOARD 1: NO ANGLE NODE` | the node names the angle role on a board other than the 1.85; nothing it sends is taken |
+| `CONNECTED, NO ANGLE` | no angle frame for 300ms |
+| `SENDING ANGLES` | an angle frame within the last 300ms |
 
 `OFF`, `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `SCANNING` and `CONNECTING` read as for the Dial.
 

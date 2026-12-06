@@ -1,7 +1,7 @@
 /**
  * @file test_bleuart_ext.c
  * @brief protocols/bleuart's long write, 16-bit characteristic UUIDs, the
- *        scan by address prefix and the hub's sixth client, against the
+ *        scan by address prefix and the hub's seven clients, against the
  *        scripted peer of test/host/ble_sim.h and the hub rig.
  *
  * Under test: a BLEU_ACT_WRITE_EXT answered, timed out at 1,000ms and not
@@ -13,7 +13,7 @@
  * not by another; a profile with a 16-bit UUID only valid, with neither
  * invalid; a scan that lists by OUI (organizationally unique identifier),
  * by service, and neither; a WRITE_EXT on another client's handle answered
- * lost; 6 clients in the hub, the sixth's connect answered busy behind a
+ * lost; 7 clients in the hub, the sixth's connect answered busy behind a
  * scan and given the next turn when hurried; the sixth connection refused
  * by the host answers its client and leaves the 5 links up.  The long
  * write without response (BLEU_ACT_WRITE_NR_EXT): answered at once; full
@@ -469,14 +469,14 @@ static uint16_t hub_answer(bleu_hub_t *h, uint8_t o, const bleu_act_t *a,
     return st;
 }
 
-TEST_CASE(the_hub_holds_six_clients_and_the_sixth_waits_its_turn)
+TEST_CASE(the_hub_holds_seven_clients_and_the_sixth_waits_its_turn)
 {
     bleu_hub_t h;
     bleu_hub_init(&h);
-    for (uint8_t o = 0; o < 6u; ++o) {
+    for (uint8_t o = 0; o < 7u; ++o) {
         CHECK(bleu_hub_add(&h, o));
     }
-    CHECK(!bleu_hub_add(&h, 6u));
+    CHECK(!bleu_hub_add(&h, 7u));
     /* owner 0 scans; owner 5's connect is answered busy */
     bleu_act_t sc;
     memset(&sc, 0, sizeof sc);
@@ -779,7 +779,7 @@ int main(void)
     RUN(a_profile_entry_needs_one_of_the_two_uuids);
     RUN(a_scan_lists_by_address_prefix_by_service_or_not_at_all);
     RUN(a_long_write_on_another_clients_handle_is_answered_lost);
-    RUN(the_hub_holds_six_clients_and_the_sixth_waits_its_turn);
+    RUN(the_hub_holds_seven_clients_and_the_sixth_waits_its_turn);
     RUN(a_sixth_connection_the_host_refuses_leaves_five_links_up);
     RUN(a_long_write_without_response_goes_and_is_answered_at_once);
     RUN(full_host_buffers_send_it_again_after_10ms_not_9);

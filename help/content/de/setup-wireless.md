@@ -6,11 +6,11 @@ order: 62
 
 # Wireless
 
-WIRELESS auf [SETUP](setup.md) enthält die Bluetooth-LE-Geräte (Low Energy) des Panels: die IMU (Inertial Measurement Unit) WitMotion BWT901CL, das M5Stack Dial, einen Drehknopf ohne Kabel, den Leistungsknoten, einen INA228 am XT60 des ESC, den Auswuchtknoten und den Etikettendrucker, einen Supvan T50M Pro. Alle erreichen das Panel über den ESP32-C6 des Boards. Das erste IMU EIN, Dial EIN, Leistungsknoten EIN oder Auswuchtknoten EIN startet Bluetooth LE bis zum Neustart des Panels. Die Einstellungen gelten und werden gespeichert wie andere SETUP-Werte.
+WIRELESS auf [SETUP](setup.md) enthält die Bluetooth-LE-Geräte (Low Energy) des Panels: die IMU (Inertial Measurement Unit) WitMotion BWT901CL, das M5Stack Dial, einen Drehknopf ohne Kabel, den Leistungsknoten, einen INA228 am XT60 des ESC, den Auswuchtknoten, den Etikettendrucker, einen Supvan T50M Pro, und den Winkelknoten. Alle erreichen das Panel über den ESP32-C6 des Boards. Das erste IMU EIN, Dial EIN, Leistungsknoten EIN, Auswuchtknoten EIN oder Winkelknoten EIN startet Bluetooth LE bis zum Neustart des Panels. Die Einstellungen gelten und werden gespeichert wie andere SETUP-Werte.
 
 ## Die linke Liste
 
-Die linke, 220px breite Liste hat 5 Einträge: IMU, DIAL, AUSWUCHTKNOTEN, DRUCKER und LEISTUNGSKNOTEN. Jeder zeigt seinen Namen und seinen Zustand. Tippe auf einen Eintrag, um seine Einstellungen im 754px breiten rechten Bereich zu sehen. Die Liste funktioniert wie unter [Sensoren](setup-sensors.md#die-linke-liste): ein ausgeschalteter Eintrag zeigt nur seine Einschaltzeile und den Zustand `AUS`, jeder Eintrag behält seine Scrollposition, und die Rücksetztaste nennt den Eintrag, `DIAL ZURÜCKSETZEN`.
+Die linke, 220px breite Liste hat 6 Einträge: IMU, DIAL, AUSWUCHTKNOTEN, DRUCKER, WINKELKNOTEN und LEISTUNGSKNOTEN. Jeder zeigt seinen Namen und seinen Zustand. Tippe auf einen Eintrag, um seine Einstellungen im 754px breiten rechten Bereich zu sehen. Die Liste funktioniert wie unter [Sensoren](setup-sensors.md#die-linke-liste): ein ausgeschalteter Eintrag zeigt nur seine Einschaltzeile und den Zustand `AUS`, jeder Eintrag behält seine Scrollposition, und die Rücksetztaste nennt den Eintrag, `DIAL ZURÜCKSETZEN`.
 
 ## Die IMU
 
@@ -196,6 +196,37 @@ Der Auswuchtknoten misst Vibration und Index eines Rotors für [Balance](balance
 | `ROLLE 1, PROTOKOLL 1` | der Knoten ist kein Auswuchtknoten oder spricht ein anderes Protokoll; nichts, was er sendet, wird übernommen |
 | `VERBUNDEN, KEIN BERICHT` | seit 1000ms kein Bericht |
 | `BERICHTET` | ein Bericht in den letzten 1000ms |
+
+`AUS`, `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `SUCHE LÄUFT` und `VERBINDE` lesen sich wie beim Dial.
+
+## Der Winkelknoten
+
+![WIRELESS auf dem WINKELKNOTEN-Eintrag, sendet Winkel](view:setup-wireless-ang)
+![Dasselbe, bei Nullpunkt und Nullpunkt löschen](view:setup-wireless-ang-zero)
+
+Der Winkelknoten ist ein Waveshare ESP32-S3-Touch-LCD-1.85 in seiner Rolle ANGLE, an ein Ruder geklemmt. Er sendet die Winkel des Ruders um seine X- und Y-Achse aus seinem Beschleunigungssensor alle 20ms. Dieser Eintrag zeigt sie; kein Lauf liest sie. Er steuert nichts, sein Verlust ist also kein Fehler.
+
+| Einstellung | Bereich | Vorgabe | Wirkung |
+|---|---|---|---|
+| Winkelknoten | EIN, AUS | AUS | Bluetooth LE und die Verbindung zum gebundenen Knoten; AUS beendet die Verbindung |
+| Knoten suchen | `SUCHEN` | | Tippen öffnet [Search](#search) und sucht 10s nach Winkelknoten in Reichweite, `rcbench-ang-XXXX`; das Schalten auf ARMED beendet die Suche; bei ARMED abgelehnt, mit `KEINE KNOTENSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN` im Band |
+| Gebundener Knoten | `KEINS` oder der Name des Knotens | `KEINS` | Tippen öffnet [Search](#search) mit der Liste der letzten Suche. Zurücksetzen behält den gebundenen Knoten |
+| Knotenname | der Name des Knotens, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | der auf dem Knoten gespeicherte Name, wie beim Auswuchtknoten |
+| Winkel X, Winkel Y | `+12.34° q 0.98g`, `q 0.42g STEIL`, `--` | | der Winkel ab dem Nullpunkt, 0.01°, und q, die Schwerkraft in der Ebene, in der der Winkel gelesen wird, 1.00g bei waagerechter Achse. `STEIL`: q unter 0.50g, der Knoten liest um diese Achse keinen Winkel; lege das Modell so, dass das Scharnier waagerecht liegt. `--`: 300ms kein Frame |
+| Knotenakku | `3.87V`, `3.40V NIEDRIG`, `KEIN WERT`, `--` | | die Zelle des Knotens aus dem STATUS, den er neben seinen Frames sendet; NIEDRIG unter 3.50V |
+| Kalibrierung | `KALIBRIERT`, `NICHT KALIBRIERT`, `--` | | die Kalibrierung des Knotens in 6 Lagen, auf seinem eigenen Bildschirm; ohne sie liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben |
+| Nullpunkt | | | Tippen nimmt die aktuellen Winkel als 0° und setzt auch den Bildschirm des Knotens auf 0.00°. Gesperrt ohne Winkel, `NOCH KEIN WINKEL VOM KNOTEN`. Nicht gespeichert: Binden, Lösen und Winkelknoten AUS vergessen ihn |
+| Nullpunkt löschen | | | Tippen gibt die Winkel wieder ab dem 0° des Knotens; der Bildschirm des Knotens behält seinen Nullpunkt. Gesperrt, solange keiner gesetzt ist, `KEIN NULLPUNKT GESETZT` |
+
+| Zustand | Wann |
+|---|---|
+| `KEIN KNOTEN GEBUNDEN` | Bluetooth läuft; kein Knoten gebunden |
+| `GEBUNDEN: KEIN KNOTEN` | das gebundene Gerät bietet keinen Knotendienst |
+| `VERBUNDEN, LIEST INFO` | die Verbindung steht; INFO wird gelesen |
+| `ROLLE 2, PROTOKOLL 1` | der Knoten ist kein Winkelknoten oder spricht ein anderes Protokoll; nichts davon wird übernommen |
+| `PLATINE 1: KEIN WINKEL` | der Knoten nennt die Rolle Winkel auf einer anderen Platine als der 1.85; nichts davon wird übernommen |
+| `VERBUNDEN, KEIN WINKEL` | 300ms kein Winkel-Frame |
+| `SENDET WINKEL` | ein Winkel-Frame in den letzten 300ms |
 
 `AUS`, `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `SUCHE LÄUFT` und `VERBINDE` lesen sich wie beim Dial.
 

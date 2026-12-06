@@ -1,0 +1,408 @@
+/**
+ * @file
+ * @brief The angle node's controller on the panel (ang_node.h).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#include "ang_node.h"
+
+#include <stddef.h>
+#include <string.h>
+
+_Static_assert(RCNODE_INFO_LEN <= BLEU_PARAM_MAX, "INFO is kept whole");
+_Static_assert(RCNODE_STATUS_LEN <= BLEU_EVT_DATA,
+               "a STATUS comes in one event");
+_Static_assert(RCNODE_ANG_LEN <= BLEU_EVT_DATA, "a frame comes in one event");
+_Static_assert(RCNODE_CTL_MAX <= BLEU_WRITE_MAX, "a CONTROL write is one write");
+_Static_assert(ANG_BLE_OWNER < BLEU_OWNER_MAX, "the owner fits a token");
+
+_Static_assert(offsetof(ang_node_t, core) == 0u, "the core comes first");
+_Static_assert((int)ANG_LINK_WAITING == (int)RNODE_LINK_WAITING
+               && (int)ANG_LINK_WRONG == (int)RNODE_LINK_INFO,
+               "the core's link states are the angle node's");
+_Static_assert((int)ANG_SCAN_NOT_READY == (int)RNODE_SCAN_NOT_READY,
+               "the core's scan answers are the angle node's");
+
+/** @brief A full turn, 0.01°. */
+#define TURN_CDEG 36000
+
+/** @brief The controller of a core: the core is its first member.
+ *  @param r The core.  @return The controller. */
+static ang_node_t *of(rnode_ctl_t *r)
+{
+    return (ang_node_t *)r;
+}
+
+/**
+ * @brief What a new link starts with, and a link's end: INFO unread,
+ *        nothing written, no battery.  The last frame and the zero stay:
+ *        they are the same node's, and the frame goes stale on its own.
+ * @param r  The core.
+ * @param up Whether the link came up or went down: both start over.
+ */
+static void link_reset(rnode_ctl_t *r, bool up)
+{
+    (void)up;
+    ang_node_t *c = of(r);
+    c->info_read = false;
+    c->info_ok = false;
+    c->info_role = 0u;
+    c->info_proto = 0u;
+    c->info_board = 0u;
+    c->wr_op = 0u;
+    c->wr_any = false;
+    c->bat_known = false;
+    ncl_link(&c->nc);
+}
+
+/**
+ * @brief INFO taken: accepted when it names the protocol, the angle role
+ *        and the 1.85 board.
+ * @param r      The core.
+ * @param i      INFO.
+ * @param match  It names RCNODE_PROTO and RCNODE_ROLE_ANGLE.
+ * @param now_ms The clock.
+ * @return Whether INFO is accepted.
+ */
+static bool info(rnode_ctl_t *r, const rcnode_info_t *i, bool match,
+                 uint32_t now_ms)
+{
+    (void)r;
+    (void)now_ms;
+    return match && i->board == RCNODE_BOARD_WS185;
+}
+
+/**
+ * @brief Another node, or none: the last frame and the zero go.
+ * @param r The core.
+ */
+static void forget(rnode_ctl_t *r)
+{
+    ang_node_t *c = of(r);
+    c->have_frame = false;
+    c->zeroed = false;
+    c->zero_due = false;
+}
+
+/**
+ * @brief A bind or a new address: the last frame and the zero go.
+ * @param r    The core.
+ * @param same The address is the one bound before; the same.
+ */
+static void rebind(rnode_ctl_t *r, bool same)
+{
+    (void)same;
+    forget(r);
+}
+
+/** @brief The angle role's handler. */
+static const rnode_role_t k_role = {
+    .role = RCNODE_ROLE_ANGLE,
+    .owner = ANG_BLE_OWNER,
+    .scan = RNODE_SCAN_MAKER,
+    .edge = link_reset,
+    .info = info,
+    .rebind = rebind,
+    .off = forget,
+};
+
+void ang_node_init(ang_node_t *c)
+{
+    if (c == NULL) {
+        return;
+    }
+    memset(c, 0, sizeof(*c));
+    rnode_init(&c->core, &k_role);
+}
+
+void ang_node_config(ang_node_t *c, const ang_cfg_t *cfg, uint32_t now_ms)
+{
+    if (c == NULL || cfg == NULL) {
+        return;
+    }
+    const ang_cfg_t was = c->cfg;
+    c->cfg = *cfg;
+    const rnode_cfg_t t = {
+        .en = c->cfg.en, .was_en = was.en,
+        .addr = c->cfg.addr, .name = c->cfg.name,
+        .was_addr = was.addr, .was_name = was.name,
+        .seq = &c->cfg.bind_seq,
+    };
+    rnode_config(&c->core, &t, now_ms);
+}
+
+void ang_node_radio(ang_node_t *c, imu_radio_t radio, uint32_t now_ms)
+{
+    if (c != NULL) {
+        rnode_radio(&c->core, radio, now_ms);
+    }
+}
+
+ang_scan_t ang_node_scan(ang_node_t *c, bool armed, uint32_t now_ms)
+{
+    return c != NULL ? (ang_scan_t)rnode_scan(&c->core, armed, now_ms)
+                     : ANG_SCAN_NOT_READY;
+}
+
+bool ang_node_bind(ang_node_t *c, uint8_t i, uint32_t now_ms)
+{
+    if (c == NULL || !rnode_bind(&c->core, i, c->cfg.addr, c->cfg.name,
+                                 now_ms)) {
+        return false;
+    }
+    c->cfg.bind_seq = c->bind_seq;
+    return true;
+}
+
+bool ang_node_unbind(ang_node_t *c, uint32_t now_ms)
+{
+    if (c == NULL || !rnode_unbind(&c->core, c->cfg.addr, c->cfg.name,
+                                   now_ms)) {
+        return false;
+    }
+    forget(&c->core);
+    c->cfg.bind_seq = c->bind_seq;
+    return true;
+}
+
+/**
+ * @brief One STREAM notification: a frame or the battery taken once INFO
+ *        was accepted.
+ * @param c      The controller.
+ * @param data   The bytes.
+ * @param len    Their count.
+ * @param now_ms The arrival.
+ */
+static void take_stream(ang_node_t *c, const uint8_t *data, size_t len,
+                        uint32_t now_ms)
+{
+    if (!c->info_ok) {
+        ++c->unread;
+        return;
+    }
+    if (ncl_packet(&c->nc, data, len, now_ms)) {
+        return;     /* the node's own settings, not a frame */
+    }
+    rcnode_pkt_t p;
+    if (rcnode_decode(data, len, &p) != RCNODE_OK) {
+        ++c->bad;
+        return;
+    }
+    if (p.hdr.type == RCNODE_T_STATUS) {
+        c->bat_known = true;
+        c->bat_mv = p.u.status.vbat;
+        c->bat_flags = p.u.status.flags;
+        memcpy(c->fw, p.u.status.fw, sizeof(c->fw));
+        return;
+    }
+    if (p.hdr.type != RCNODE_T_ANG) {
+        ++c->bad;
+        return;
+    }
+    if (c->have_frame) {
+        c->lost += rcnode_seq_lost(c->frame.hdr.seq, p.u.ang.hdr.seq);
+    }
+    c->frame = p.u.ang;
+    c->frame_ms = now_ms;
+    c->have_frame = true;
+    ++c->frames;
+}
+
+void ang_node_event(ang_node_t *c, const bleu_evt_t *e, uint32_t now_ms)
+{
+    if (c != NULL && rnode_event(&c->core, e, now_ms)) {
+        take_stream(c, e->data, e->len, now_ms);
+    }
+}
+
+/**
+ * @brief The write in flight ended: a ZERO the node took is paid, one it
+ *        refused is owed again.
+ * @param c The controller.
+ */
+static void follow_write(ang_node_t *c)
+{
+    if (c->wr_op == 0u || c->b.wr == BLEU_WR_BUSY) {
+        return;
+    }
+    if (c->b.wr != BLEU_WR_OK) {
+        ++c->wr_failed;
+        c->zero_due = c->zero_due || c->wr_op == RCNODE_OP_ZERO;
+    }
+    c->wr_op = 0u;
+}
+
+/**
+ * @brief Whether the last write is ANG_CTL_MS old, or none went.
+ * @param c      The controller.
+ * @param now_ms The clock.
+ * @return true when the next may go.
+ */
+static bool paced(const ang_node_t *c, uint32_t now_ms)
+{
+    return !c->wr_any || (uint32_t)(now_ms - c->t_wr) >= ANG_CTL_MS;
+}
+
+/**
+ * @brief The ZERO owed, when the link takes a write.
+ * @param c      The controller.
+ * @param now_ms The clock.
+ * @return true when it was handed to the central.
+ */
+static bool write_due(ang_node_t *c, uint32_t now_ms)
+{
+    if (!c->zero_due || !c->info_ok || c->wr_op != 0u
+        || !bleu_can_send(&c->b) || !paced(c, now_ms)) {
+        return false;
+    }
+    rcnode_ctl_t w;
+    memset(&w, 0, sizeof(w));
+    w.op = RCNODE_OP_ZERO;
+    if (!rnode_send(&c->core, &w, now_ms)) {
+        return false;
+    }
+    c->zero_due = false;
+    c->wr_op = w.op;
+    c->wr_any = true;
+    c->t_wr = now_ms;
+    ++c->writes;
+    return true;
+}
+
+bool ang_node_step(ang_node_t *c, uint32_t now_ms, bool armed,
+                   bleu_act_t *out)
+{
+    if (c == NULL || out == NULL) {
+        return false;
+    }
+    rnode_follow(&c->core, now_ms);
+    follow_write(c);
+    ncl_follow(&c->nc, &c->b, now_ms);
+    if (rnode_step(&c->core, now_ms, armed, out)) {
+        return true;
+    }
+    if (write_due(c, now_ms)) {
+        return bleu_step(&c->b, now_ms, out);
+    }
+    /* The node's own settings after the ZERO, ANG_CTL_MS from it. */
+    if (ncl_send(&c->nc, &c->b,
+                 c->info_ok && c->wr_op == 0u && !c->zero_due
+                     && paced(c, now_ms),
+                 armed, now_ms)) {
+        c->wr_any = true;
+        c->t_wr = now_ms;
+        return bleu_step(&c->b, now_ms, out);
+    }
+    return false;
+}
+
+/**
+ * @brief Whether the last frame is current: the bound node's, within
+ *        ANG_STALE_MS, while the core runs the link and INFO stands.
+ * @param c      The controller.
+ * @param now_ms The clock.
+ * @return true when it is.
+ */
+static bool fresh(const ang_node_t *c, uint32_t now_ms)
+{
+    return rnode_on(&c->core) && c->info_ok && c->have_frame
+           && (uint32_t)(now_ms - c->frame_ms) < ANG_STALE_MS;
+}
+
+bool ang_node_zero(ang_node_t *c, uint32_t now_ms)
+{
+    if (c == NULL || !fresh(c, now_ms)) {
+        return false;
+    }
+    c->zeroed = true;
+    c->zero_x = c->frame.ang_x;
+    c->zero_y = c->frame.ang_y;
+    c->zero_due = true;
+    return true;
+}
+
+bool ang_node_unzero(ang_node_t *c)
+{
+    if (c == NULL || !c->zeroed) {
+        return false;
+    }
+    c->zeroed = false;
+    return true;
+}
+
+ncl_req_t ang_node_name(ang_node_t *c, const char *name, bool armed)
+{
+    return c != NULL ? ncl_set_name(&c->nc, name, armed) : NCL_REQ_UNKNOWN;
+}
+
+ang_link_t ang_node_link(const ang_node_t *c, uint32_t now_ms)
+{
+    if (c == NULL) {
+        return ANG_LINK_OFF;
+    }
+    const rnode_link_t l = rnode_link(&c->core);
+    if (l != RNODE_LINK_INFO) {
+        return (ang_link_t)l;
+    }
+    if (c->info_proto != RCNODE_PROTO || c->info_role != RCNODE_ROLE_ANGLE) {
+        return ANG_LINK_WRONG;
+    }
+    if (!c->info_ok) {
+        return ANG_LINK_BOARD;
+    }
+    return fresh(c, now_ms) ? ANG_LINK_UP : ANG_LINK_QUIET;
+}
+
+int16_t ang_node_from_zero(int16_t a, int16_t zero)
+{
+    int32_t d = (int32_t)a - (int32_t)zero;
+    if (d > RCNODE_ANG_CDEG_MAX) {
+        d -= TURN_CDEG;
+    } else if (d < RCNODE_ANG_CDEG_MIN) {
+        d += TURN_CDEG;
+    }
+    return (int16_t)d;
+}
+
+void ang_node_view(const ang_node_t *c, uint32_t now_ms, ang_view_t *out)
+{
+    if (out == NULL) {
+        return;
+    }
+    memset(out, 0, sizeof(*out));
+    if (c == NULL) {
+        return;
+    }
+    out->link = (uint8_t)ang_node_link(c, now_ms);
+    rnode_view(&c->core, c->cfg.addr, c->cfg.name, now_ms, &out->rv);
+    out->info_role = c->info_role;
+    out->info_proto = c->info_proto;
+    out->info_board = c->info_board;
+    out->bat_known = c->bat_known && c->linked;
+    out->bat_mv = c->bat_mv;
+    out->bat_flags = c->bat_flags;
+    out->zeroed = c->zeroed;
+    out->fresh = fresh(c, now_ms);
+    if (out->fresh) {
+        out->ang_x = c->zeroed ? ang_node_from_zero(c->frame.ang_x, c->zero_x)
+                               : c->frame.ang_x;
+        out->ang_y = c->zeroed ? ang_node_from_zero(c->frame.ang_y, c->zero_y)
+                               : c->frame.ang_y;
+        out->qx = c->frame.qx;
+        out->qy = c->frame.qy;
+        out->flags = c->frame.flags;
+    }
+}
+
+bool ang_node_frame(const ang_node_t *c, uint32_t now_ms, rcnode_ang_t *out,
+                    uint32_t *age_ms)
+{
+    if (c == NULL || out == NULL || age_ms == NULL || !rnode_on(&c->core)
+        || !c->have_frame) {
+        return false;
+    }
+    *out = c->frame;
+    *age_ms = (uint32_t)(now_ms - c->frame_ms);
+    return true;
+}

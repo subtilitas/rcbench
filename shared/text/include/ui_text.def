@@ -2168,6 +2168,9 @@ UI_TEXT(HG_SET_ENTRY, 0,
 UI_TEXT(HG_SET_ENTRY_BAL, 0,
     "The balance node, a vibration and index sensor over Bluetooth LE. A tap shows its rows on the right.",
     "Der Auswuchtknoten, Vibrations- und Indexsensor über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
+UI_TEXT(HG_SET_ENTRY_ANG, 0,
+    "The angle node, a control surface's angle from its accelerometer over Bluetooth LE. A tap shows its rows on the right.",
+    "Der Winkelknoten, Ruderwinkel aus seinem Beschleunigungssensor über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
 UI_TEXT(HG_SET_ENTRY_PRINTER, 0,
     "The label printer, a Supvan T50M Pro over Bluetooth LE. A tap shows its rows on the right.",
     "Der Etikettendrucker, ein Supvan T50M Pro über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
@@ -15031,6 +15034,61 @@ UI_TEXT(BNODE_SCAN_ARMED, 94,
 UI_TEXT(BNODE_SCAN_OFF, 94,
     "BLUETOOTH IS NOT READY: NO NODE SCAN",
     "BLUETOOTH NICHT BEREIT: KEINE KNOTENSUCHE")
+/* --- the angle node (ang_node.c, wireless_ang.c, panel_ang.c) ---------- */
+/* SETUP > WIRELESS: the ANGLE NODE entry's setting, its state words (25
+ * cells of 8 x 16), its rows and their help lines, and ZERO's lock.  The
+ * words every node entry shares are BNODE_'s and IMU_'s. */
+UI_SETTING_LABEL(SET_ANODE_EN,
+    "Angle node",
+    "Winkelknoten")
+UI_SETTING_HELP(SET_ANODE_EN,
+    "Control surface angle sensor, Bluetooth LE",
+    "Ruderwinkelsensor über Bluetooth LE")
+UI_TEXT(ANODE_ENTRY, 16,
+    "ANGLE NODE",
+    "WINKELKNOTEN")
+UI_TEXT(ANODE_ST_BOARD, 25,
+    "BOARD %u: NO ANGLE NODE",
+    "PLATINE %u: KEIN WINKEL")
+UI_TEXT(ANODE_ST_QUIET, 25,
+    "CONNECTED, NO ANGLE",
+    "VERBUNDEN, KEIN WINKEL")
+UI_TEXT(ANODE_ST_UP, 25,
+    "SENDING ANGLES",
+    "SENDET WINKEL")
+UI_TEXT(ANODE_ROW_SCAN_HELP, 43,
+    "Opens SEARCH, scans 10s for angle nodes",
+    "Öffnet SEARCH, sucht 10s nach Winkelknoten")
+UI_TEXT(ANODE_ROW_ANGLE_HELP, 43,
+    "From the zero; q: gravity in its plane",
+    "Ab dem Nullpunkt; q: Schwerkraft der Ebene")
+UI_TEXT(ANODE_STEEP, 18,
+    "q %u.%02ug STEEP",
+    "q %u.%02ug STEIL")
+UI_TEXT(ANODE_ROW_BAT_HELP, 43,
+    "The node's cell as its STATUS reports it",
+    "Die Zelle des Knotens laut STATUS")
+UI_TEXT(ANODE_ROW_CAL, 31,
+    "Calibration",
+    "Kalibrierung")
+UI_TEXT(ANODE_ROW_CAL_HELP, 43,
+    "6 positions, on the node's own screen",
+    "6 Lagen, am Bildschirm des Knotens")
+UI_TEXT(ANODE_CAL_YES, 18,
+    "CALIBRATED",
+    "KALIBRIERT")
+UI_TEXT(ANODE_CAL_NO, 18,
+    "NOT CALIBRATED",
+    "NICHT KALIBRIERT")
+UI_TEXT(ANODE_ROW_ZERO_HELP, 43,
+    "The current angles as 0°, node's screen too",
+    "Aktuelle Winkel als 0°, auch am Knoten")
+UI_TEXT(ANODE_ROW_UNZERO_HELP, 43,
+    "The node's 0° again; its screen keeps zero",
+    "Wieder das 0° des Knotens; er behält seins")
+UI_TEXT(ANODE_LOCK_NO_ANGLE, 43,
+    "NO ANGLE FROM THE NODE YET",
+    "NOCH KEIN WINKEL VOM KNOTEN")
 /* SETUP > WIRELESS > PRINTER (wireless_printer.c): the entry, its rows
  * and their help lines, the printer's state and a request's phase, the
  * roll, the locks of its rows and of PRINT, and the band's refusals. */

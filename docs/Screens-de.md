@@ -7791,11 +7791,11 @@ schließt sich.
 ### WIRELESS: die IMU und das Dial
 
 WIRELESS enthält die Bluetooth-LE-Geräte des Panels in einer geteilten
-Ansicht wie SENSORS: links 5 Einträge, IMU, DIAL, AUSWUCHTKNOTEN,
-DRUCKER und LEISTUNGSKNOTEN, jeder mit Namen und Zustand, rechts die
-Zeilen des gewählten Eintrags. Das erste IMU EIN, Dial EIN, Leistungsknoten EIN oder
-Auswuchtknoten EIN startet Bluetooth LE bis zum
-Neustart des Panels.
+Ansicht wie SENSORS: links 6 Einträge, IMU, DIAL, AUSWUCHTKNOTEN,
+DRUCKER, WINKELKNOTEN und LEISTUNGSKNOTEN, jeder mit Namen und Zustand,
+rechts die Zeilen des gewählten Eintrags. Das erste IMU EIN, Dial EIN,
+Leistungsknoten EIN, Auswuchtknoten EIN oder Winkelknoten EIN startet
+Bluetooth LE bis zum Neustart des Panels.
 
 | Eintrag | Zustand im Betrieb | Zeilen |
 | --- | --- | --- |
@@ -7803,6 +7803,7 @@ Neustart des Panels.
 | DIAL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `KEIN DIAL GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN DIAL`, `VERBUNDEN, KEIN EREIGNIS`, `ANDERES PROTOKOLL n`, `VERBUNDEN`, `GESTÖRT`, `DIAL VERLOREN` | 1 bei AUS; 5 bei EIN |
 | AUSWUCHTKNOTEN | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `KEIN KNOTEN GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN KNOTEN`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `VERBUNDEN, KEIN BERICHT`, `BERICHTET` | 1 bei AUS; 5 bei EIN |
 | DRUCKER | `NICHT GEBUNDEN`, im Leerlauf der Name des gebundenen Druckers, `SUCHE LÄUFT`, `VERBUNDEN`, die Phase einer Anfrage oder ihr Ergebnis ([WIRELESS: der Etikettendrucker](#wireless-der-etikettendrucker)) | 8 |
+| WINKELKNOTEN | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `KEIN KNOTEN GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN KNOTEN`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN WINKEL`, `VERBUNDEN, KEIN WINKEL`, `SENDET WINKEL` ([WIRELESS: der Winkelknoten](#wireless-der-winkelknoten)) | 1 bei AUS; 10 bei EIN |
 | LEISTUNGSKNOTEN | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `KEIN KNOTEN GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `KEIN LEISTUNGSKNOTEN`, `VERBUNDEN, KEIN MESSWERT`, `ANDERES PROTOKOLL n`, `INA228-SETUP ABGELEHNT`, `KEIN INA228 AM KNOTEN`, `VERBUNDEN`, `300ms KEIN MESSWERT`, `KNOTEN VERLOREN` ([WIRELESS: der Leistungsknoten](#wireless-der-leistungsknoten)) | 2 bei AUS: Leistungsknoten und INA228-QUELLE; 5 bei EIN |
 
 ![WIRELESS auf dem DIAL-Eintrag](img/de/setup-wireless-dial.png)
@@ -7893,6 +7894,37 @@ AUSWUCHTKNOTEN ZURÜCKSETZEN setzt Auswuchtknoten auf AUS und Testmasse auf
 0.50g zurück; der gebundene Knoten bleibt. Ein Knoten, dessen INFO eine
 andere Rolle oder ein anderes Protokoll nennt, zeigt `ROLLE r, PROTOKOLL p`,
 und seine Berichte werden nicht übernommen.
+
+### WIRELESS: der Winkelknoten
+
+![WIRELESS auf dem WINKELKNOTEN-Eintrag](img/de/setup-wireless-ang.png)
+
+Der WINKELKNOTEN-Eintrag verbindet den Winkelknoten, ein Waveshare
+ESP32-S3-Touch-LCD-1.85 in seiner Rolle ANGLE, das die Winkel eines Ruders
+um seine X- und Y-Achse aus seinem Beschleunigungssensor alle 20ms sendet
+([Sensorknoten](Nodes-de.md#das-panel)). Der Eintrag zeigt die Winkel; kein
+Lauf liest sie.
+
+| Zeile | Werte | Vorgabe | Wirkung |
+| --- | --- | --- | --- |
+| Winkelknoten | EIN, AUS | AUS | die Verbindung zum gebundenen Knoten; AUS beendet sie, und sein Verlust ist kein Fehler: der Knoten misst und steuert nichts |
+| Knoten suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s lang nach Knoten, die die Rolle Winkel (Rolle 4) anzeigen; das Schalten auf ARMED beendet die Suche; bei ARMED sucht es nicht, und das Band zeigt `KEINE KNOTENSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN`; bevor Bluetooth LE läuft, `BLUETOOTH NICHT BEREIT: KEINE KNOTENSUCHE`; während einer Suche `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`. SEARCH öffnet in jedem Fall |
+| Gebundener Knoten | der Name des gebundenen Knotens, sonst seine Adresse, sonst `KEINS` | `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
+| Knotenname | der Name des Knotens, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | Tippen öffnet die Namenstastatur; OK schreibt NAME bei SAFE zum Knoten ([Die eigenen Einstellungen der Knoten](Nodes-setup-de.md#die-einstellungen-über-die-verbindung)) |
+| Winkel X, Winkel Y | `+12.34° q 0.98g`, `q 0.42g STEIL`, `--` | | der Winkel um die Achse ab dem Nullpunkt des Panels in Schritten von 0.01°, und q, die Schwerkraft in der Ebene, in der der Winkel gelesen wird: 1.00g bei waagerechter Achse; `STEIL` bei q unter 0.50g, wo der Knoten um diese Achse keinen Winkel liest; `--` ohne Frame in den letzten 300ms |
+| Knotenakku | `3.87V`, `3.40V NIEDRIG` (unter 3.50V), `KEIN WERT`, `--` | | die Zelle des Knotens aus dem STATUS, den er auf STREAM neben seinen Frames sendet; `--` vor dem ersten auf einer Verbindung |
+| Kalibrierung | `KALIBRIERT`, `NICHT KALIBRIERT`, `--` | | die Kalibrierung des Knotens in 6 Lagen, auf seinem eigenen Bildschirm; `NICHT KALIBRIERT` lässt einen Offset bis 100mg und einen Skalenfehler bis 6% |
+| Nullpunkt | | | Tippen nimmt die aktuellen Winkel als 0° und schreibt ZERO zum Knoten, dessen Bildschirm ab diesem Schreiben 0.00° zeigt; gesperrt mit `NOCH KEIN WINKEL VOM KNOTEN` ohne Frame in den letzten 300ms. Der Nullpunkt gehört dem Panel und wird nie gespeichert |
+| Nullpunkt löschen | | | Tippen vergisst den Nullpunkt des Panels; der Bildschirm des Knotens behält seinen. Gesperrt mit `KEIN NULLPUNKT GESETZT`, solange keiner gesetzt ist |
+
+![Dasselbe, bis NULLPUNKT und NULLPUNKT LÖSCHEN gezogen](img/de/setup-wireless-ang-zero.png)
+
+WINKELKNOTEN ZURÜCKSETZEN setzt Winkelknoten auf AUS zurück; der gebundene
+Knoten bleibt. Binden, Lösen und Winkelknoten AUS vergessen den Nullpunkt.
+Ein Knoten, dessen INFO eine andere Rolle oder ein anderes Protokoll nennt,
+zeigt `ROLLE r, PROTOKOLL p`, einer, der die Rolle Winkel auf einer anderen
+Platine als der 1.85 (Platine 3) nennt, `PLATINE b: KEIN WINKEL`, und die
+Frames beider werden nicht übernommen.
 
 ### WIRELESS: der Etikettendrucker
 

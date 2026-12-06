@@ -300,6 +300,9 @@ TRACKED = [
     "shared/ui/nb_core.c",
     "shared/ui/node_balance.c",
     "shared/ui/wireless_bal.c",
+    # The angle node: its controller and its WIRELESS entry.
+    "shared/ui/ang_node.c",
+    "shared/ui/wireless_ang.c",
     "shared/ui/wireless_printer.c",
     "shared/ui/motor_balance.c",
     "shared/ui/sbk_ctl.c",
