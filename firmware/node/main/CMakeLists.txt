@@ -6,12 +6,13 @@ set(SRCS node_main.c node_ble.c node_console.c node_policy.c node_set.c
 # The requirements are the same for every role and board: ESP-IDF expands
 # them before it reads the sdkconfig, so a CONFIG_ test cannot choose them.
 # The image links only what its files call.
-set(REQS rcnode vibe ina228 devota gfx bt nvs_flash esp_adc esp_timer console
+set(REQS rcnode vibe ina228 adxl345 devota gfx bt nvs_flash esp_adc esp_timer console
          esp_driver_i2c esp_driver_gpio esp_driver_spi esp_lcd esp_driver_uart
          esp_driver_rmt link safety mstime ledstrip nodecore ncore)
 if(CONFIG_RCNODE_ROLE_BALANCE)
-    # The battery is part of the balance role's ADC stream (node_bal.c).
-    list(APPEND SRCS node_bal.c)
+    # The battery is part of the balance role's ADC stream (node_bal.c);
+    # an ADXL345 found at start takes the role over (node_b345.c).
+    list(APPEND SRCS node_bal.c node_b345.c)
 elseif(CONFIG_RCNODE_ROLE_SERVO)
     # The remote servo node's ES3C28P: the link to its Core2350B, the
     # policy, the poll and the safety pins (node_srv.h).
@@ -21,11 +22,12 @@ else()
     list(APPEND SRCS node_bat.c node_pwr.c node_pwr_sens.c)
 endif()
 if(CONFIG_RCNODE_BOARD_ES3C28P AND NOT CONFIG_RCNODE_ROLE_SERVO)
-    # The display node: the screens' logic (values and graph), the
-    # TMP1075s, the display, the touch, the LED strip.
-    list(APPEND SRCS node_view.c node_graph.c node_gview.c node_temp.c
-                     node_lcd.c node_disp.c node_setup.c node_setup_view.c
-                     node_light.c node_strip.c node_strip_rmt.c)
+    # The display node: the screens' models (values and graph) and their
+    # drawing, the TMP1075s, the display, the touch, the LED strip.
+    list(APPEND SRCS node_vmodel.c node_view.c node_graph.c node_gview.c
+                     node_temp.c node_lcd.c node_disp.c node_setup.c
+                     node_setup_view.c node_light.c node_strip.c
+                     node_strip_rmt.c)
 endif()
 
 idf_component_register(SRCS ${SRCS}

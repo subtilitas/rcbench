@@ -4,8 +4,14 @@
  *
  * Inside the pane, top down: the live line (20px) with the trial mass at
  * its right; the TAKE keys, a finger tall, across the pane; each run's
- * state under its key (16px); then 2 RUNS, 4 RUNS and CLEAR, a finger
- * tall, with the correction and a line under it at their right.
+ * state under its key (16px); then 2 RUNS, 3 RUNS, 4 RUNS and CLEAR, a
+ * finger tall in the 8 x 16 face, with the correction and a line under it
+ * at their right.
+ *
+ * Three runs (BLADES 2 only): BARE, STRIP ON A, STRIP ON B; the result
+ * names the blade, the mass in g and in strips, and under it the part of
+ * the unbalance across the blades that a blade mass does not reach, or
+ * why there is no correction.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -39,9 +45,9 @@
 /** @} */
 /** @brief The columns, px. @{ */
 #define MB_GAP     8                      /**< between two TAKE keys */
-#define MB_LOW_W   80                     /**< 2 RUNS, 4 RUNS, CLEAR */
+#define MB_LOW_W   60                     /**< 2 RUNS, 3 RUNS, 4 RUNS, CLEAR */
 #define MB_LOW_GAP 6                      /**< between two of them */
-#define MB_RES_X   (3 * MB_LOW_W + 2 * MB_LOW_GAP + 14) /**< the result: 266 */
+#define MB_RES_X   (4 * MB_LOW_W + 3 * MB_LOW_GAP + 8) /**< the result: 266 */
 /** @} */
 _Static_assert(MB_KEY_H >= UI_TAP_MIN, "every key is a finger tall");
 
@@ -74,11 +80,14 @@ gfx_rect_t mbal_key_rect(int key, gfx_rect_t a)
     switch (key) {
     case MBAL_KEY_TWO:
         break;
-    case MBAL_KEY_FOUR:
+    case MBAL_KEY_THREE:
         r.x = (int16_t)(a.x + MB_LOW_W + MB_LOW_GAP);
         break;
-    case MBAL_KEY_CLEAR:
+    case MBAL_KEY_FOUR:
         r.x = (int16_t)(a.x + 2 * (MB_LOW_W + MB_LOW_GAP));
+        break;
+    case MBAL_KEY_CLEAR:
+        r.x = (int16_t)(a.x + 3 * (MB_LOW_W + MB_LOW_GAP));
         break;
     default:
         r.w = 0;
@@ -111,6 +120,7 @@ static const ui_text_id_t k_fail[NB_FAIL_COUNT] = {
     [NB_FAIL_CLIPPED]   = TX_MB_FAIL_CLIPPED,
     [NB_FAIL_RPM_RANGE] = TX_MB_FAIL_RPM_RANGE,
     [NB_FAIL_INDEX]     = TX_MB_FAIL_INDEX,
+    [NB_FAIL_RPM_NEEDED] = TX_MB_FAIL_RPM_NEEDED,
     [NB_FAIL_RESTART]   = TX_MB_FAIL_RESTART,
 };
 
@@ -260,6 +270,68 @@ static void draw_result(gfx_canvas_t *c, gfx_rect_t a, bool two)
                 GFX_ALIGN_LEFT);
 }
 
+/**
+ * @brief Three runs' correction and the line under it: the blade, the mass
+ *        in g and in strips, the part across the blades; or why none.
+ * @param c The canvas.  @param a The pane.
+ */
+static void draw_result3(gfx_canvas_t *c, gfx_rect_t a)
+{
+    const gfx_rect_t res = { (int16_t)(a.x + MB_RES_X),
+                             (int16_t)(a.y + MB_LOW_Y + 2),
+                             (int16_t)(a.w - MB_RES_X), 20 };
+    const gfx_rect_t sub = { res.x, (int16_t)(res.y + 26), res.w, 16 };
+    char line[64], hint[64];
+    snprintf(line, sizeof(line), "%s", TR(MB_RESULT_NONE));
+    snprintf(hint, sizeof(hint), "%s", TR(MB_HINT_THREE));
+    vibe_three_t t;
+    if (node_balance_result3(&t, NULL)) {
+        switch (t.status) {
+        case VIBE_THREE_OK: {
+            unsigned g, cg;
+            grams(t.mass, &g, &cg);
+            const unsigned x10 = (unsigned)(t.ratio * 10.0f + 0.5f);
+            snprintf(line, sizeof(line), TR(MB_RESULT3), g, cg,
+                     t.blade == VIBE_THREE_BLADE_B ? "B" : "A", x10 / 10u,
+                     x10 % 10u);
+            unsigned sg, scg;
+            grams(t.ratio_se, &sg, &scg);
+            /* The part across in the runs' unit: mg, or ADC counts from a
+             * node without its scale (RCNODE_BF_COUNTS).  The mass and
+             * the ratio are in g and strips either way. */
+            const bool counts = node_balance_session()->cap[0].counts;
+            const unsigned across = (unsigned)(t.a_perp * (counts ? 1.0f : 1000.0f)
+                                               + 0.5f);
+            snprintf(hint, sizeof(hint), counts ? TR(MB_ST3_OK_COUNTS) : TR(MB_ST3_OK),
+                     sg, scg, across);
+            break;
+        }
+        case VIBE_THREE_BELOW_TARGET:
+            snprintf(hint, sizeof(hint), "%s", TR(MB_ST3_BELOW));
+            break;
+        case VIBE_THREE_WEAK:
+            snprintf(hint, sizeof(hint), "%s", TR(MB_ST3_WEAK));
+            break;
+        case VIBE_THREE_INCONSISTENT:
+            snprintf(hint, sizeof(hint), "%s", TR(MB_ST3_INCONSISTENT));
+            break;
+        case VIBE_THREE_BAD_INPUT:
+        default:
+            snprintf(hint, sizeof(hint), "%s", TR(MB_ST_BAD));
+            break;
+        }
+    }
+    gfx_text_in(c, res, line, MB_FONT, ui_theme_color(UI_C_ACCENT), 1,
+                GFX_ALIGN_LEFT);
+    gfx_text_in(c, sub, hint, MB_FINE, ui_theme_color(UI_C_TEXT_DIM), 1,
+                GFX_ALIGN_LEFT);
+}
+
+/** @brief The TAKE keys' labels of three runs, by run. */
+static const ui_text_id_t k_slot3[3] = {
+    TX_MB_SLOT_BARE, TX_MB_SLOT_STRIP_A, TX_MB_SLOT_STRIP_B,
+};
+
 void mbal_render(gfx_canvas_t *c, int buf, gfx_rect_t a, gfx_color_t fill)
 {
     buf &= 1;
@@ -273,12 +345,15 @@ void mbal_render(gfx_canvas_t *c, int buf, gfx_rect_t a, gfx_color_t fill)
 
     const nb_session_t *ses = node_balance_session();
     const bool two = ses->method == NB_TWO_RUNS;
+    const bool three = ses->method == NB_THREE_RUNS;
     const bool fresh = node_balance_live()->live == NB_LIVE_FRESH;
     draw_live(c, a);
     for (int i = 0; i < (int)nb_slots(ses->method); ++i) {
         const gfx_rect_t k = mbal_key_rect(MBAL_KEY_TAKE0 + i, a);
         char label[24];
-        if (i == 0) {
+        if (three) {
+            snprintf(label, sizeof(label), "%s", ui_tr(k_slot3[i]));
+        } else if (i == 0) {
             snprintf(label, sizeof(label), "%s", TR(MB_SLOT_BASE));
         } else {
             snprintf(label, sizeof(label), TR(MB_SLOT_TRIAL), (i - 1) * 120);
@@ -298,17 +373,27 @@ void mbal_render(gfx_canvas_t *c, int buf, gfx_rect_t a, gfx_color_t fill)
                                                 : ui_theme_color(UI_C_TEXT),
                     1, GFX_ALIGN_CENTER);
     }
+    const bool four = ses->method == NB_FOUR_RUNS;
     ui_button_font(c, mbal_key_rect(MBAL_KEY_TWO, a), TR(MB_TWO),
                    two ? ui_theme_color(UI_C_ACCENT)
                        : ui_theme_color(UI_C_PANEL_HI),
-                   false, ses->taking < 0, MB_FONT);
+                   false, ses->taking < 0, MB_FINE);
+    ui_button_font(c, mbal_key_rect(MBAL_KEY_THREE, a), TR(MB_THREE),
+                   three ? ui_theme_color(UI_C_ACCENT)
+                         : ui_theme_color(UI_C_PANEL_HI),
+                   false, ses->taking < 0 && balance_screen_blades() == 2,
+                   MB_FINE);
     ui_button_font(c, mbal_key_rect(MBAL_KEY_FOUR, a), TR(MB_FOUR),
-                   !two ? ui_theme_color(UI_C_ACCENT)
+                   four ? ui_theme_color(UI_C_ACCENT)
                         : ui_theme_color(UI_C_PANEL_HI),
-                   false, ses->taking < 0, MB_FONT);
+                   false, ses->taking < 0, MB_FINE);
     ui_button_font(c, mbal_key_rect(MBAL_KEY_CLEAR, a), TR(MB_CLEAR),
-                   ui_theme_color(UI_C_PANEL_HI), false, true, MB_FONT);
-    draw_result(c, a, two);
+                   ui_theme_color(UI_C_PANEL_HI), false, true, MB_FINE);
+    if (three) {
+        draw_result3(c, a);
+    } else {
+        draw_result(c, a, two);
+    }
 }
 
 bool mbal_event(const touch_event_t *evt, gfx_rect_t a)
@@ -336,7 +421,14 @@ bool mbal_event(const touch_event_t *evt, gfx_rect_t a)
     } else if (key == MBAL_KEY_CLEAR) {
         nb_clear(ses);
     } else if (ses->taking < 0) {
-        nb_set_method(ses, key == MBAL_KEY_TWO ? NB_TWO_RUNS : NB_FOUR_RUNS);
+        if (key == MBAL_KEY_THREE) {
+            /* Three runs need the two blades 180 degrees apart. */
+            if (balance_screen_blades() == 2) {
+                nb_set_method(ses, NB_THREE_RUNS);
+            }
+        } else {
+            nb_set_method(ses, key == MBAL_KEY_TWO ? NB_TWO_RUNS : NB_FOUR_RUNS);
+        }
     }
     ++s_mb.keys;
     return true;
