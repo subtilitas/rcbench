@@ -1,13 +1,36 @@
 /**
  * @file node_ang.c
  * @brief The angle role on the Waveshare ESP32-S3-Touch-LCD-1.85
- *        (node.h): the role the board's table offers beside the power role.
+ *        (node.h): the QMI8658's accelerometer, one frame every 20ms on
+ *        STREAM (RCNODE_T_ANG), the screen zero, and the calibration in
+ *        NVS.  The decisions are node_ang_policy.c's.
  *
- * The role advertises as rcbench-ang-XXXX with role 4, answers INFO and
- * STATUS, and takes the angle role's control writes (rcnode's
- * rcnode_ctl_for_role()).  It reads no sensor yet: the QMI8658's FIFO,
- * the 20ms frames (RCNODE_T_ANG) and the calibration are the next slice's;
- * its STATUS names the sensor RCNODE_SENSOR_NONE and STREAM stays empty.
+ * The `ang` task owns the main I2C bus (IO11, IO10; the power role is
+ * not running) and the QMI8658 at 0x6B.  Set-up: soft reset, 20ms,
+ * WHO_AM_I (05h), the writes of qmi8658_setup_acc() (±2g, 250Hz, low-pass
+ * mode 01 = 9.1Hz, 16-sample stream FIFO), each read back.  A part that
+ * does not answer, answers another ID or refuses a write is tried again
+ * every 1s.
+ *
+ * Every 20ms: the FIFO read (CTRL9 command, CmdDone in STATUSINT bit 7,
+ * CTRL9 = 00h as the acknowledgement, FIFO_SMPL_CNT and FIFO_STATUS, the
+ * bytes from FIFO_DATA, FIFO_CTRL back to rd_mode 0), about 5 samples at
+ * 250Hz.  The command is 05h first; nang_rd_result() moves to 0Dh and
+ * then to one register read a frame when CmdDone does not come, and the
+ * console log names the command that answers ("FIFO read: CTRL9 0x05
+ * answers"): the datasheet gives both.  The first FIFO read's byte count
+ * is logged once as well.  A frame whose FIFO read fails takes one
+ * register read instead.  The samples' mean, calibrated, gives both
+ * angles (hinge_frame()); the frame goes on STREAM.  The die temperature
+ * is read once a second.
+ *
+ * The calibration (acc_cal.h) and NODE AXIS live in NVS namespace "ang",
+ * keys "cal" (node_ang_policy.h's record of NANG_CAL_LEN bytes) and
+ * "axis".  The console's `ang` takes the 6 faces one at a time and
+ * solves; a face needs samples through its whole 2s (node_ang_policy.h);
+ * the CALIBRATE face is a later slice's.  ZERO and the boot face take
+ * only a frame of the last 100ms: a sensor that stopped shows "--" and
+ * refuses ZERO.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -15,36 +38,458 @@
 
 #if NODE_HAS_ANG
 
+#include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
+#include "driver/i2c_master.h"
+#include "esp_console.h"
 #include "esp_log.h"
+#include "esp_rom_sys.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
+#include "nc_console.h"
+#include "nc_nvs.h"
+#include "node_ang_policy.h"
+#include "qmi8658.h"
 
 /** @brief The log's tag. */
 static const char *TAG = "ang";
 
-/** @brief Start the role: no sensor yet. */
-static void ang_start(void)
+/** @brief The bus clock, Hz. */
+#define BUS_HZ 400000u
+/** @brief One transaction's timeout, ms. */
+#define BUS_TIMEOUT_MS 10
+/** @brief CmdDone polls, 200µs apart: 2ms at most. @{ */
+#define DONE_POLLS   10u  /**< polls */
+#define DONE_POLL_US 200u /**< µs between them */
+/** @} */
+/** @brief Frames between two set-up tries of a part that is not online:
+ *         1s. */
+#define RETRY_FRAMES 50u
+/** @brief Frames between two temperature reads: 1s. */
+#define TEMP_FRAMES 50u
+/** @brief The most samples one FIFO read takes: the FIFO's 16. */
+#define FIFO_MAX 16u
+/** @brief The task's stack, bytes. */
+#define TASK_STACK 4096u
+/** @brief The console's face gathering: polls 200ms apart, 10s at most.
+ *  @{ */
+#define FACE_POLL_MS 200u /**< ms between polls */
+#define FACE_POLLS   50u  /**< polls */
+/** @} */
+
+/** @brief NVS records. @{ */
+static const ncore_rec_t k_rec_cal = { "ang", "cal", NCORE_REC_BLOB,
+                                       NANG_CAL_LEN };   /**< calibration */
+static const ncore_rec_t k_rec_axis = { "ang", "axis", NCORE_REC_U8, 0u };
+                                                      /**< NODE AXIS */
+/** @} */
+
+static i2c_master_bus_handle_t s_bus;  /**< the main I2C bus */
+static i2c_master_dev_handle_t s_imu;  /**< the QMI8658 */
+static qmi8658_acc_cfg_t s_acfg;       /**< its set-up */
+static nang_rd_t   s_rd;               /**< which FIFO read answers */
+static bool        s_count_logged;     /**< the first count is logged */
+
+/** @brief Guards everything below: the `ang` task writes, the `node`
+ *         task, the console and the face read. */
+static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
+static uint8_t     s_sensor = RCNODE_SENSOR_UNPROBED; /**< rcnode_sensor_t */
+static uint16_t    s_errors;    /**< failed bus transactions */
+static uint16_t    s_resets;    /**< set-ups after the first */
+static uint8_t     s_fails;     /**< failed frames in a row */
+static hinge_t     s_last;      /**< the last frame */
+static bool        s_have;      /**< s_last holds a frame */
+static uint32_t    s_last_ms;   /**< its time, ms */
+static uint8_t     s_n;         /**< its samples */
+static float       s_temp = NAN; /**< the die temperature, °C */
+static nang_zero_t s_zero;      /**< the screen zero */
+static acc_cal_t   s_cal;       /**< the calibration in force */
+static uint8_t     s_axis = HINGE_AXIS_X; /**< NODE AXIS */
+static nang_cal_t  s_gather;    /**< the console's calibration faces */
+
+/* ------------------------------------------------------------- the bus */
+
+/**
+ * @brief Read registers.
+ * @param reg the first
+ * @param buf receives them
+ * @param n   how many
+ * @return true when the part acknowledged
+ */
+static bool rd(uint8_t reg, uint8_t *buf, size_t n)
 {
-    ESP_LOGI(TAG, "angle role: no sensor read in this image");
+    const bool ok = s_imu != NULL
+        && i2c_master_transmit_receive(s_imu, &reg, 1, buf, n,
+                                       BUS_TIMEOUT_MS) == ESP_OK;
+    if (!ok) {
+        ++s_errors;
+    }
+    return ok;
 }
 
 /**
- * @brief The role's control writes: RUN and ZERO are taken and change
- *        nothing yet.
+ * @brief Write one register.
+ * @param reg the register
+ * @param val its value
+ * @return true when the part acknowledged
+ */
+static bool wr(uint8_t reg, uint8_t val)
+{
+    const uint8_t b[2] = { reg, val };
+    const bool ok = s_imu != NULL
+        && i2c_master_transmit(s_imu, b, sizeof b, BUS_TIMEOUT_MS) == ESP_OK;
+    if (!ok) {
+        ++s_errors;
+    }
+    return ok;
+}
+
+/** @brief The bus and the part's handle.  @return true when both exist. */
+static bool bus_up(void)
+{
+    if (s_imu != NULL) {
+        return true;
+    }
+    i2c_master_bus_config_t bc;
+    memset(&bc, 0, sizeof bc);
+    bc.i2c_port = -1;
+    bc.sda_io_num = NC_PIN_SDA;
+    bc.scl_io_num = NC_PIN_SCL;
+    bc.clk_source = I2C_CLK_SRC_DEFAULT;
+    bc.glitch_ignore_cnt = 7;
+    if (s_bus == NULL && i2c_new_master_bus(&bc, &s_bus) != ESP_OK) {
+        s_bus = NULL;
+        return false;
+    }
+    i2c_device_config_t dc;
+    memset(&dc, 0, sizeof dc);
+    dc.dev_addr_length = I2C_ADDR_BIT_LEN_7;
+    dc.device_address = NC_IMU_ADDR;
+    dc.scl_speed_hz = BUS_HZ;
+    if (i2c_master_bus_add_device(s_bus, &dc, &s_imu) != ESP_OK) {
+        s_imu = NULL;
+        return false;
+    }
+    return true;
+}
+
+/**
+ * @brief Reset and set up the accelerometer.
+ * @return RCNODE_SENSOR_ONLINE, or why not
+ */
+static uint8_t setup(void)
+{
+    if (!bus_up()) {
+        return RCNODE_SENSOR_ABSENT;
+    }
+    (void)wr(QMI8658_RESET, QMI8658_RESET_VAL);
+    vTaskDelay(pdMS_TO_TICKS(20));
+    uint8_t id = 0u;
+    const bool answered = rd(QMI8658_WHO_AM_I, &id, 1u);
+    const uint8_t st = nang_sensor_id(answered, id);
+    if (st != RCNODE_SENSOR_ONLINE) {
+        return st;
+    }
+    qmi8658_wr_t w[QMI8658_SETUP_WRITES];
+    const size_t n = qmi8658_setup_acc(&s_acfg, w, QMI8658_SETUP_WRITES);
+    for (size_t k = 0u; k < n; ++k) {
+        uint8_t back = 0u;
+        if (!wr(w[k].reg, w[k].val) || !rd(w[k].reg, &back, 1u)
+            || back != w[k].val) {
+            ESP_LOGW(TAG, "QMI8658 0x%02X: wrote 0x%02X, reads 0x%02X",
+                     (unsigned)w[k].reg, (unsigned)w[k].val, (unsigned)back);
+            return RCNODE_SENSOR_REFUSED;
+        }
+    }
+    nang_rd_init(&s_rd);
+    ESP_LOGI(TAG, "QMI8658 at 0x%02X: ±2g, 250Hz, 9.1Hz low-pass, FIFO",
+             (unsigned)NC_IMU_ADDR);
+    return RCNODE_SENSOR_ONLINE;
+}
+
+/* --------------------------------------------------------- the samples */
+
+/**
+ * @brief One sample from the acceleration registers.
+ * @param s receives it
+ * @return 1, or 0 when the read failed
+ */
+static size_t read_regs(qmi8658_raw3_t *s)
+{
+    uint8_t b[QMI8658_ACC_FRAME];
+    if (!rd(QMI8658_AX_L, b, sizeof b)) {
+        return 0u;
+    }
+    return qmi8658_fifo_parse_acc(b, sizeof b, s, 1u);
+}
+
+/**
+ * @brief Log a change of the FIFO read's way.
+ * @param cmd the command the read sent
+ */
+static void log_rd(uint8_t cmd)
+{
+    if (s_rd.settled) {
+        ESP_LOGI(TAG, "FIFO read: CTRL9 0x%02X answers", (unsigned)cmd);
+    } else if (s_rd.mode == NANG_RD_FIFO_0D) {
+        ESP_LOGW(TAG, "FIFO read: no CmdDone for CTRL9 0x05 in %u reads,"
+                 " trying 0x0D", NANG_RD_TRIES);
+    } else {
+        ESP_LOGW(TAG, "FIFO read: no CmdDone for 0x05 or 0x0D: the"
+                 " registers once a frame");
+    }
+}
+
+/**
+ * @brief The FIFO's samples, through the CTRL9 command in force.
+ * @param s   receives them
+ * @param max room in @p s
+ * @return the samples; 0 when the read failed or CmdDone did not come
+ */
+static size_t read_fifo(qmi8658_raw3_t *s, size_t max)
+{
+    const uint8_t cmd = nang_rd_cmd(&s_rd);
+    bool done = false;
+    if (wr(QMI8658_CTRL9, cmd)) {
+        for (unsigned k = 0u; k < DONE_POLLS && !done; ++k) {
+            esp_rom_delay_us(DONE_POLL_US);
+            uint8_t si = 0u;
+            done = rd(QMI8658_STATUSINT, &si, 1u)
+                   && (si & QMI8658_STATUSINT_CMDDONE) != 0u;
+        }
+    }
+    if (nang_rd_result(&s_rd, done)) {
+        log_rd(cmd);
+    }
+    size_t got = 0u;
+    uint8_t c[2];
+    if (done) {
+        (void)wr(QMI8658_CTRL9, 0x00u);   /* the acknowledgement */
+    }
+    if (done && rd(QMI8658_FIFO_SMPL_CNT, c, sizeof c)) {
+        const qmi8658_fifo_status_t fs = qmi8658_fifo_status(c[1], c[0]);
+        uint8_t b[FIFO_MAX * QMI8658_ACC_FRAME];
+        const size_t bytes = fs.bytes < sizeof b ? fs.bytes : sizeof b;
+        if (!s_count_logged) {
+            s_count_logged = true;
+            ESP_LOGI(TAG, "FIFO read: %u bytes counted, status 0x%02X",
+                     (unsigned)fs.bytes, (unsigned)c[1]);
+        }
+        if (bytes > 0u && rd(QMI8658_FIFO_DATA, b, bytes)) {
+            got = qmi8658_fifo_parse_acc(b, bytes, s, max);
+        }
+    }
+    (void)wr(QMI8658_FIFO_CTRL,
+             qmi8658_fifo_ctrl(s_acfg.fifo_size, QMI8658_FIFO_STREAM));
+    return got;
+}
+
+/**
+ * @brief Publish one frame's result for the face, the console and ZERO.
+ * @param h the result
+ * @param n its samples
+ */
+static void keep(const hinge_t *h, size_t n)
+{
+    const uint32_t ms = (uint32_t)(node_us() / 1000u);
+    taskENTER_CRITICAL(&s_mux);
+    s_last = *h;
+    s_have = true;
+    s_last_ms = ms;
+    s_n = (uint8_t)n;
+    taskEXIT_CRITICAL(&s_mux);
+}
+
+/**
+ * @brief One frame: the window's samples, the angles, the packet.
+ * @param count frames so far, for the temperature's read
+ */
+static void frame(uint32_t count)
+{
+    qmi8658_raw3_t raw[FIFO_MAX];
+    size_t n = s_rd.mode == NANG_RD_REGS ? 0u : read_fifo(raw, FIFO_MAX);
+    if (n == 0u) {
+        n = read_regs(raw);
+    }
+    const uint64_t now_us = node_us();
+    const uint32_t t_us = (uint32_t)now_us;           /* the packet's field */
+    const uint32_t t_ms = (uint32_t)(now_us / 1000u); /* the node's ms clock */
+    uint8_t t[2];
+    if (count % TEMP_FRAMES == 0u && rd(QMI8658_TEMP_L, t, sizeof t)) {
+        s_temp = qmi8658_temp_c(t[0], t[1]);
+    }
+    float g[FIFO_MAX][3];
+    bool clip = false;
+    for (size_t k = 0u; k < n; ++k) {
+        qmi8658_acc_g(&raw[k], s_acfg.fs, g[k]);
+        clip = clip || qmi8658_clipped(&raw[k]);
+    }
+    taskENTER_CRITICAL(&s_mux);
+    s_sensor = nang_sensor_frame(s_sensor, &s_fails, n > 0u);
+    for (size_t k = 0u; k < n; ++k) {
+        nang_cal_add(&s_gather, g[k], t_ms);
+    }
+    const acc_cal_t cal = s_cal;
+    const bool zeroed = s_zero.set;
+    taskEXIT_CRITICAL(&s_mux);
+    hinge_t h;
+    if (n == 0u || !hinge_frame((const float (*)[3])g, n, &cal, &h)) {
+        return;
+    }
+    const nang_frame_in_t in = {
+        .seq = node_ble_stream_seq(), .t_us = t_us, .n = (uint8_t)n,
+        .clip = clip, .cal = cal.valid, .zeroed = zeroed, .temp_c = s_temp,
+    };
+    rcnode_ang_t a;
+    uint8_t b[RCNODE_ANG_LEN];
+    if (nang_frame(&h, &in, &a) && rcnode_enc_ang(&a, b, sizeof b) != 0u) {
+        node_ble_stream(b, sizeof b);
+    }
+    keep(&h, n);
+}
+
+/**
+ * @brief Try to set the part up; log why not.
+ * @param first the first try since the start
+ * @return the part's state
+ */
+static uint8_t try_setup(bool first)
+{
+    const uint8_t st = setup();
+    if (st != RCNODE_SENSOR_ONLINE) {
+        ESP_LOGW(TAG, "QMI8658: %s; again in 1s",
+                 st == RCNODE_SENSOR_ABSENT ? "no answer"
+                 : st == RCNODE_SENSOR_WRONG_ID ? "another ID"
+                                                : "set-up refused");
+    } else if (!first) {
+        ++s_resets;
+    }
+    taskENTER_CRITICAL(&s_mux);
+    s_sensor = st;
+    s_fails = 0u;
+    taskEXIT_CRITICAL(&s_mux);
+    return st;
+}
+
+/**
+ * @brief The `ang` task: set-up until the part is online, then a frame
+ *        every RCNODE_ANG_MS; a part offline for 1s is set up again.
+ * @param arg unused
+ */
+static void ang_task(void *arg)
+{
+    (void)arg;
+    uint32_t frames = 0u;
+    uint32_t wait = 0u;
+    bool first = true;
+    TickType_t last = xTaskGetTickCount();
+    for (;;) {
+        vTaskDelayUntil(&last, pdMS_TO_TICKS(RCNODE_ANG_MS));
+        taskENTER_CRITICAL(&s_mux);
+        const uint8_t st = s_sensor;
+        taskEXIT_CRITICAL(&s_mux);
+        const bool up = st == RCNODE_SENSOR_ONLINE
+                        || st == RCNODE_SENSOR_OFFLINE;
+        if (!up && wait > 0u) {
+            --wait;
+        } else if (!up || (st == RCNODE_SENSOR_OFFLINE
+                           && frames % RETRY_FRAMES == 0u)) {
+            wait = try_setup(first) == RCNODE_SENSOR_ONLINE ? 0u
+                                                            : RETRY_FRAMES;
+            first = false;
+        } else {
+            frame(frames);
+        }
+        ++frames;
+    }
+}
+
+/* ------------------------------------------------------- the settings */
+
+/** @brief NODE AXIS and the calibration from NVS. */
+static void load(void)
+{
+    uint8_t axis = HINGE_AXIS_X;
+    if (ncore_load(&nc_nvs, &k_rec_axis, &axis, sizeof axis)
+        && axis == HINGE_AXIS_Y) {
+        s_axis = HINGE_AXIS_Y;
+    }
+    uint8_t b[NANG_CAL_LEN];
+    uint32_t when = 0u;
+    uint8_t kind = 0u;
+    if (ncore_load(&nc_nvs, &k_rec_cal, b, sizeof b)
+        && nang_cal_unpack(b, &s_cal, &when, &kind)) {
+        ESP_LOGI(TAG, "calibration from NVS, taken at %lus of %s",
+                 (unsigned long)when,
+                 kind == NANG_CAL_RTC ? "the RTC" : "run time");
+    } else {
+        acc_cal_identity(&s_cal);
+        ESP_LOGW(TAG, "no calibration: frames carry UNCAL");
+    }
+}
+
+/**
+ * @brief The last frame when it is fresh (nang_frame_fresh()); call
+ *        under s_mux.
+ * @return the frame, or NULL when none is fresh
+ */
+static const hinge_t *fresh(void)
+{
+    return nang_frame_fresh(s_have, s_last_ms,
+                            (uint32_t)(node_us() / 1000u)) ? &s_last : NULL;
+}
+
+/* --------------------------------------------------------- the role */
+
+/** @brief Start the role: settings, the `ang` task. */
+static void ang_start(void)
+{
+    qmi8658_acc_cfg_default(&s_acfg);
+    nang_zero_init(&s_zero);
+    nang_cal_init(&s_gather);
+    nang_rd_init(&s_rd);
+    load();
+    if (xTaskCreate(ang_task, "ang", TASK_STACK, NULL, 4, NULL) != pdPASS) {
+        ESP_LOGE(TAG, "no memory for the ang task");
+    }
+}
+
+/**
+ * @brief The role's control writes: ZERO sets the screen zero, RUN is
+ *        taken and changes nothing.
  * @param c The write.
  */
 static void ang_control(const rcnode_ctl_t *c)
 {
-    ESP_LOGI(TAG, "control 0x%02X taken, nothing to do", (unsigned)c->op);
+    if (c->op != RCNODE_OP_ZERO) {
+        return;
+    }
+    taskENTER_CRITICAL(&s_mux);
+    const nang_zero_res_t r = nang_zero_panel(&s_zero, fresh());
+    taskEXIT_CRITICAL(&s_mux);
+    ESP_LOGI(TAG, "ZERO from the panel: %s",
+             r == NANG_ZERO_TAKEN ? "the screen reads 0.0"
+                                  : "refused, no frame in 100ms");
 }
 
 /**
- * @brief The role's status: no sensor.
+ * @brief The role's status: the sensor, its errors and set-ups.
  * @param s The status.
  */
 static void ang_status(rcnode_status_t *s)
 {
-    s->sensor = RCNODE_SENSOR_NONE;
+    taskENTER_CRITICAL(&s_mux);
+    s->sensor = s_sensor;
+    s->errors = s_errors;
+    s->resets = s_resets;
+    taskEXIT_CRITICAL(&s_mux);
+    if (s->sensor == RCNODE_SENSOR_ONLINE) {
+        s->flags |= RCNODE_ST_SENSOR;
+    }
 }
 
 /**
@@ -63,7 +508,27 @@ static void ang_info(rcnode_info_t *i)
  */
 static void ang_line(char *buf, size_t n)
 {
-    (void)snprintf(buf, n, "no sensor");
+    taskENTER_CRITICAL(&s_mux);
+    const hinge_t h = s_last;
+    const bool have = s_have;
+    const bool cal = s_cal.valid;
+    const bool zero = s_zero.set;
+    const uint8_t cnt = s_n;
+    const uint8_t st = s_sensor;
+    taskEXIT_CRITICAL(&s_mux);
+    if (!have) {
+        (void)snprintf(buf, n, "no frame; sensor %u", (unsigned)st);
+        return;
+    }
+    const char *way = s_rd.mode == NANG_RD_REGS ? "registers"
+                      : s_rd.mode == NANG_RD_FIFO_0D ? "FIFO 0x0D"
+                                                     : "FIFO 0x05";
+    (void)snprintf(buf, n, "X %.2fdeg q%.3fg, Y %.2fdeg q%.3fg, axis %c, "
+                   "n %u, %s, zero %s, read %s, %.1fC",
+                   (double)h.ang_x, (double)h.qx, (double)h.ang_y,
+                   (double)h.qy, s_axis == HINGE_AXIS_Y ? 'Y' : 'X',
+                   (unsigned)cnt, cal ? "calibrated" : "UNCAL",
+                   zero ? "set" : "none", way, (double)s_temp);
 }
 
 /** @brief Nothing holds the node in the role.  @return false. */
@@ -72,13 +537,13 @@ static bool ang_busy(void)
     return false;
 }
 
-/** @brief Nothing to put to sleep. */
+/** @brief Nothing to put to sleep: the board switches off by its latch. */
 static void ang_sleep(void)
 {
 }
 
 /**
- * @brief No timer wake: the board never sleeps on its own.
+ * @brief No timer wake: the board never sleeps.
  * @param vbus_uv Receives 0.
  * @return false.
  */
@@ -101,5 +566,212 @@ const node_role_t node_role_ang = {
     .sleep   = ang_sleep,
     .wake    = ang_wake,
 };
+
+/* ------------------------------------------------- the face and console */
+
+bool node_ang_view(node_ang_view_t *v)
+{
+    if (node_role != &node_role_ang) {
+        return false;
+    }
+    taskENTER_CRITICAL(&s_mux);
+    const bool have = fresh() != NULL;
+    const hinge_t h = s_last;
+    const hinge_axis_t axis = (hinge_axis_t)s_axis;
+    const float shown = have ? nang_shown(&s_zero, &h, axis) : NAN;
+    const bool cal = s_cal.valid;
+    const bool online = s_sensor == RCNODE_SENSOR_ONLINE;
+    taskEXIT_CRITICAL(&s_mux);
+    nang_readout(v->angle, sizeof v->angle, shown);
+    nang_hint(v->hint, sizeof v->hint, online, have ? &h : NULL, axis, cal);
+    return true;
+}
+
+/**
+ * @brief `ang zero`: the node's own ZERO, refused while linked;
+ *        `ang zero clear`.
+ * @param clear clear it
+ * @return 0 when taken, 1 when refused
+ */
+static int cmd_zero(bool clear)
+{
+    const bool linked = node_ble_linked();
+    nang_zero_res_t r = NANG_ZERO_TAKEN;
+    taskENTER_CRITICAL(&s_mux);
+    if (clear) {
+        nang_zero_init(&s_zero);
+    } else {
+        r = nang_zero_local(&s_zero, linked, fresh());
+    }
+    taskEXIT_CRITICAL(&s_mux);
+    printf("%s\n", clear ? "zero cleared"
+                   : r == NANG_ZERO_TAKEN ? "zero set: the screen reads 0.0"
+                   : r == NANG_ZERO_LINKED ? "refused: ZERO ON THE PANEL"
+                                           : "refused: no frame in 100ms");
+    return r == NANG_ZERO_TAKEN ? 0 : 1;
+}
+
+/**
+ * @brief `ang axis x|y`: NODE AXIS, kept.
+ * @param w "x" or "y"
+ * @return 0 when taken
+ */
+static int cmd_axis(const char *w)
+{
+    uint8_t axis;
+    if (strcmp(w, "x") == 0 || strcmp(w, "X") == 0) {
+        axis = HINGE_AXIS_X;
+    } else if (strcmp(w, "y") == 0 || strcmp(w, "Y") == 0) {
+        axis = HINGE_AXIS_Y;
+    } else {
+        printf("ang axis x | ang axis y\n");
+        return 1;
+    }
+    taskENTER_CRITICAL(&s_mux);
+    s_axis = axis;
+    taskEXIT_CRITICAL(&s_mux);
+    const bool ok = ncore_save(&nc_nvs, &k_rec_axis, &axis, sizeof axis);
+    printf("axis %c%s\n", axis == HINGE_AXIS_Y ? 'Y' : 'X',
+           ok ? "" : " (not kept: NVS refused)");
+    return ok ? 0 : 1;
+}
+
+/**
+ * @brief `ang cal face N`: gather face N for 2s held still and report.
+ * @param face 0 to 5 (acc_cal_face_id_t)
+ * @return 0 when the face is taken
+ */
+static int cmd_cal_face(int face)
+{
+    static const char *const k_face[ACC_CAL_FACES] = {
+        "USB-C down (+X up)", "USB-C up (+X down)", "right edge up (+Y up)",
+        "left edge up (+Y down)", "screen down (+Z up)", "screen up (+Z down)",
+    };
+    taskENTER_CRITICAL(&s_mux);
+    const bool ok = nang_cal_begin(&s_gather, face,
+                                   (uint32_t)(node_us() / 1000u));
+    taskEXIT_CRITICAL(&s_mux);
+    if (!ok) {
+        printf("ang cal face 0..5\n");
+        return 1;
+    }
+    printf("face %d, %s: hold still for 2s\n", face, k_face[face]);
+    for (unsigned k = 0u; k < FACE_POLLS; ++k) {
+        vTaskDelay(pdMS_TO_TICKS(FACE_POLL_MS));
+        const uint32_t now = (uint32_t)(node_us() / 1000u);
+        float m[3];
+        taskENTER_CRITICAL(&s_mux);
+        const float spread = acc_cal_face_spread(&s_gather.cur);
+        const nang_face_res_t r = nang_cal_take(&s_gather, now);
+        memcpy(m, s_gather.mean[face], sizeof m);
+        taskEXIT_CRITICAL(&s_mux);
+        if (r == NANG_FACE_TAKEN) {
+            printf("face %d taken: %.4f %.4f %.4f g\n", face, (double)m[0],
+                   (double)m[1], (double)m[2]);
+            return 0;
+        }
+        if (r == NANG_FACE_SHAKY) {
+            printf("moved (spread %.1fmg): again\n", (double)spread * 1000.0);
+        } else if (r == NANG_FACE_GAP) {
+            printf("no samples for 100ms: again\n");
+        }
+    }
+    taskENTER_CRITICAL(&s_mux);
+    s_gather.face = -1;
+    taskEXIT_CRITICAL(&s_mux);
+    printf("face %d not taken: not still for 2s within 10s\n", face);
+    return 1;
+}
+
+/** @brief `ang cal solve`: solve the 6 faces, keep the result in NVS.
+ *  @return 0 when kept */
+static int cmd_cal_solve(void)
+{
+    static nang_cal_t k;   /* 100 bytes off the console's stack */
+    taskENTER_CRITICAL(&s_mux);
+    k = s_gather;
+    taskEXIT_CRITICAL(&s_mux);
+    acc_cal_t c;
+    float gmag[ACC_CAL_FACES];
+    int bad = -1;
+    const acc_cal_err_t e = nang_cal_solve(&k, &c, gmag, &bad);
+    if (e != ACC_CAL_OK) {
+        printf("refused (%d), face or axis %d\n", (int)e, bad);
+        return 1;
+    }
+    uint8_t b[NANG_CAL_LEN];
+    const uint32_t when = (uint32_t)(node_us() / 1000000u);
+    const bool kept = nang_cal_pack(&c, when, NANG_CAL_RUNTIME, b)
+                      && ncore_save(&nc_nvs, &k_rec_cal, b, sizeof b);
+    taskENTER_CRITICAL(&s_mux);
+    s_cal = c;
+    taskEXIT_CRITICAL(&s_mux);
+    for (int f = 0; f < ACC_CAL_FACES; ++f) {
+        printf("face %d |g| %.4f\n", f, (double)gmag[f]);
+    }
+    printf("offset %.4f %.4f %.4f g, scale %.4f %.4f %.4f%s\n",
+           (double)c.off[0], (double)c.off[1], (double)c.off[2],
+           (double)c.scale[0], (double)c.scale[1], (double)c.scale[2],
+           kept ? ", kept" : ", in force, not kept: NVS refused");
+    return kept ? 0 : 1;
+}
+
+/** @brief `ang cal clear`: no calibration, none kept.  @return 0 when
+ *  the record is gone */
+static int cmd_cal_clear(void)
+{
+    taskENTER_CRITICAL(&s_mux);
+    acc_cal_identity(&s_cal);
+    nang_cal_init(&s_gather);
+    taskEXIT_CRITICAL(&s_mux);
+    const bool gone = ncore_erase(&nc_nvs, &k_rec_cal);
+    printf("calibration cleared%s\n", gone ? "" : " (NVS refused)");
+    return gone ? 0 : 1;
+}
+
+/**
+ * @brief The console's `ang`.
+ * @param argc words
+ * @param argv the words
+ * @return 0 on success
+ */
+static int cmd_ang(int argc, char **argv)
+{
+    if (node_role != &node_role_ang) {
+        printf("the angle role is not running: role ang\n");
+        return 1;
+    }
+    const bool cal = argc >= 3 && strcmp(argv[1], "cal") == 0;
+    if (argc >= 2 && strcmp(argv[1], "zero") == 0) {
+        return cmd_zero(argc >= 3 && strcmp(argv[2], "clear") == 0);
+    }
+    if (argc == 3 && strcmp(argv[1], "axis") == 0) {
+        return cmd_axis(argv[2]);
+    }
+    if (cal && argc == 4 && strcmp(argv[2], "face") == 0) {
+        return cmd_cal_face(atoi(argv[3]));
+    }
+    if (cal && argc == 3 && strcmp(argv[2], "solve") == 0) {
+        return cmd_cal_solve();
+    }
+    if (cal && argc == 3 && strcmp(argv[2], "clear") == 0) {
+        return cmd_cal_clear();
+    }
+    char line[200];
+    ang_line(line, sizeof line);
+    printf("%s\nang zero [clear] | ang axis x|y | ang cal face 0..5 | "
+           "ang cal solve | ang cal clear\n", line);
+    return 0;
+}
+
+void node_ang_console_register(void)
+{
+    static const esp_console_cmd_t cmd = {
+        .command = "ang",
+        .help = "The angle role: zero, axis, the 6-face calibration",
+        .func = cmd_ang,
+    };
+    nc_console_add(&cmd, 1u);
+}
 
 #endif /* NODE_HAS_ANG */

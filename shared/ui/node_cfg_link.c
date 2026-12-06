@@ -27,11 +27,13 @@ void ncl_link(ncl_t *n)
     const uint32_t req_no = n->req_no;
     const uint8_t req_why = n->req_why;
     const uint32_t dropped = n->dropped + (lost ? 1u : 0u);
+    const uint8_t kind = n->kind;
     memset(n, 0, sizeof(*n));
     n->refused = refused;
     n->req_no = req_no;
     n->req_why = req_why;
     n->dropped = dropped;
+    n->kind = kind;
 }
 
 bool ncl_packet(ncl_t *n, const uint8_t *data, size_t len, uint32_t now_ms)
@@ -42,6 +44,7 @@ bool ncl_packet(ncl_t *n, const uint8_t *data, size_t len, uint32_t now_ms)
     rcnode_pkt_t p;
     if (rcnode_decode(data, len, &p) == RCNODE_OK) {
         n->cfg = p.u.config;
+        n->kind = rcnode_cfg_kind(&p.u.config);
         n->cfg_ms = now_ms;
         n->st = NCL_HAVE;
         ++n->taken;
@@ -62,6 +65,7 @@ void ncl_follow(ncl_t *n, const bleu_t *b, uint32_t now_ms)
                 n->asked_ms = now_ms;
             } else if (b->wr_status != BLEU_STATUS_LOST) {
                 n->st = NCL_NONE;   /* a node built before CONFIG */
+                n->kind = 0u;
             }
         } else if (b->wr != BLEU_WR_OK) {
             if (b->wr_status == BLEU_STATUS_LOST) {
@@ -79,6 +83,9 @@ void ncl_follow(ncl_t *n, const bleu_t *b, uint32_t now_ms)
     if (n->st == NCL_WAIT && now_ms - n->asked_ms >= NCL_WAIT_MS) {
         /* No CONFIG: ask once more, then count the node as one without. */
         n->st = n->asks < NCL_ASKS ? NCL_UNKNOWN : NCL_NONE;
+        if (n->st == NCL_NONE) {
+            n->kind = 0u;
+        }
     }
 }
 
@@ -248,4 +255,16 @@ uint16_t ncl_node_age_s(const ncl_t *n, uint32_t now_ms)
     const uint32_t age = (uint32_t)n->cfg.shunt_age_s
                          + (now_ms - n->cfg_ms) / 1000u;
     return (uint16_t)(age < RCNODE_AGE_NONE ? age : RCNODE_AGE_NONE - 1u);
+}
+
+uint8_t ncl_kind(const ncl_t *n)
+{
+    return n != NULL ? n->kind : 0u;
+}
+
+void ncl_forget(ncl_t *n)
+{
+    if (n != NULL) {
+        n->kind = 0u;
+    }
 }

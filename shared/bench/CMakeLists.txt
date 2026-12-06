@@ -67,8 +67,8 @@ if(ESP_PLATFORM)
                            REQUIRES link kst hitec escwire openyge dshot logfile witmotion)
 else()
     # hinge.c and acc_cal.c are the ANGLE node's angle maths and
-    # 6-position calibration; the host suite builds them, no firmware
-    # image compiles them.
+    # 6-position calibration; the host suite builds them, and the 1.85
+    # node compiles them (firmware/node/components/angmath).
     add_library(rcbench_bench STATIC ${SRCS} hinge.c acc_cal.c)
     target_include_directories(rcbench_bench PUBLIC include)
     target_link_libraries(rcbench_bench PUBLIC rcbench_link rcbench_kst

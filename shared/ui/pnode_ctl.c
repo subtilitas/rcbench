@@ -102,6 +102,7 @@ static void rebind(rnode_ctl_t *r, bool same)
     c->lost = false;
     if (!same) {
         c->known_board = 0u;
+        ncl_forget(&c->nc);
     }
 }
 
@@ -195,6 +196,11 @@ uint8_t pnode_ctl_board(const pnode_ctl_t *c)
     return c != NULL ? c->known_board : 0u;
 }
 
+uint8_t pnode_ctl_kind(const pnode_ctl_t *c)
+{
+    return c != NULL ? ncl_kind(&c->nc) : 0u;
+}
+
 pnode_scan_t pnode_ctl_scan(pnode_ctl_t *c, bool armed, uint32_t now_ms)
 {
     return c != NULL ? (pnode_scan_t)rnode_scan(&c->core, armed, now_ms)
@@ -218,6 +224,7 @@ bool pnode_ctl_unbind(pnode_ctl_t *c, uint32_t now_ms)
         return false;
     }
     c->known_board = 0u;
+    ncl_forget(&c->nc);
     c->run_owed = false;
     c->cfg.bind_seq = c->bind_seq;
     /* After the link followed: the link's end is the operator's, no

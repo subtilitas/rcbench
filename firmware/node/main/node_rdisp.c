@@ -330,6 +330,10 @@ static void show(uint32_t now, bool linked)
     static dial_scene_t sc;
     nrf_live_t l;
     dial_face_view_t v;
+    if (node_ws185_owns_screen()) {
+        s_rend.valid = false;   /* drawn whole when the screen comes back */
+        return;
+    }
     live_of(&l, linked);
     if (update_of(&v)) {
         nrf_scene_update(&sc, l.lang, &v);
@@ -353,7 +357,7 @@ static void input_step(uint32_t now, bool linked)
     int x = 0;
     int y = 0;
     int32_t turns = 0;
-    const bool down = touch_read(&x, &y);
+    const bool down = touch_read(&x, &y) && !node_ws185_owns_screen();
     const unsigned ev = dial_rtouch_step(&s_rt, down, x, y, now, &turns);
     nst_vals_t vals;
     node_set_vals(&vals);   /* a NAME or shunt the panel wrote */

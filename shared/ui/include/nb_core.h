@@ -29,7 +29,10 @@
  * it ends or when the baseline is taken again: shared/vibe solves runs of
  * one rpm only.  The two-run method takes the baseline and the trial mass
  * in line with blade 1 (0°); the four-run method the baseline and the
- * trial mass at 0°, 120° and 240°.  Angles count against the direction of
+ * trial mass at 0°, 120° and 240°; the three-run method (two blades, no
+ * index) the bare rotor, a strip on blade A and the same strip on blade
+ * B, its runs held to NB_RPM_DRIFT3_PCT of the bare run's rpm, each with
+ * the standard error of its mean for vibe_three_solve().  Angles count against the direction of
  * rotation from the index mark, as shared/vibe's do.
  *
  * Every function is pure: the state lives in the caller's nb_session_t.
@@ -45,6 +48,7 @@
 
 #include "rcnode.h"
 #include "vibe_solve.h"
+#include "vibe_three.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -54,6 +58,8 @@ extern "C" {
 #define NB_SLOTS         4u    /**< the four-run method's runs */
 #define NB_CAP_REPORTS   8u    /**< reports a capture averages: 2s at 250ms */
 #define NB_RPM_DRIFT_PCT 5u    /**< the most a capture's rpm may move, % */
+#define NB_RPM_DRIFT3_PCT 2u   /**< three runs: the most a run's mean rpm may lie from the bare run's, % */
+#define NB_TARGET_G    0.03f   /**< three runs: a bare rotor at or under this 1x, g, needs no correction */
 #define NB_CSV_MAX     160u    /**< a CSV row with its newline and NUL */
 #define NB_STALE_MS   1000u    /**< a report this old is stale: 4 periods */
 /** @} */
@@ -72,6 +78,7 @@ typedef enum {
     NB_Q_CLIPPED,     /**< RCNODE_BF_CLIPPED */
     NB_Q_RPM_RANGE,   /**< RCNODE_BF_RPM_RANGE */
     NB_Q_INDEX_LOST,  /**< RCNODE_BF_INDEX_LOST */
+    NB_Q_RPM_NEEDED,  /**< RCNODE_BF_AMBIG: two peaks are each other's harmonic; the rpm is needed */
     NB_Q_NO_INDEX,    /**< no revolution counted in no-index mode */
     NB_Q_NO_REV,      /**< RCNODE_BF_VALID clear */
     NB_Q_SETTLING,    /**< RCNODE_BF_QUALITY clear */
@@ -99,6 +106,8 @@ typedef struct {
 typedef enum {
     NB_TWO_RUNS = 0, /**< baseline, trial at 0°: needs the index */
     NB_FOUR_RUNS,    /**< baseline, trial at 0°, 120°, 240°: magnitudes */
+    NB_THREE_RUNS,   /**< two blades: bare, a strip on blade A, the same
+                          strip on blade B: magnitudes (vibe_three.h) */
     NB_METHOD_COUNT  /**< the number of methods */
 } nb_method_t;
 
@@ -126,6 +135,8 @@ typedef enum {
                            revolution out of range */
     NB_FAIL_INDEX,    /**< RCNODE_BF_INDEX_LOST or RCNODE_BF_EDGE_DROPPED:
                            revolutions without or with a refused edge */
+    NB_FAIL_RPM_NEEDED,/**< RCNODE_BF_AMBIG: two peaks are each other's
+                           harmonic and no rpm was written */
     NB_FAIL_RESTART,  /**< RCNODE_BF_RESTARTED: the mode or the blade
                            count changed in the report */
     NB_FAIL_COUNT     /**< the number of reasons */
@@ -149,9 +160,15 @@ typedef struct {
     float        sx;      /**< the sum of mag cos(deg) */
     float        sy;      /**< the sum of mag sin(deg) */
     float        smag;    /**< the sum of the magnitudes */
+    float        mag0;    /**< its first report's magnitude */
+    float        sdev;    /**< the sum of magnitude - mag0 */
+    float        sdev2;   /**< the sum of (magnitude - mag0)^2: the spread
+                               without the cancellation of raw squares */
     float        srpm;    /**< the sum of the rpm */
     vibe_polar_t vec;     /**< done: the mean vector */
     float        mag;     /**< done: the mean magnitude */
+    float        mag_se;  /**< done: its standard error, the spread of the
+                               reports over the root of their count */
     float        rpm;     /**< done: the mean rpm */
 } nb_cap_t;
 
@@ -197,7 +214,7 @@ void nb_set_method(nb_session_t *s, uint8_t m);
 /**
  * @brief The runs a method takes.
  * @param m nb_method_t.
- * @return 2 or 4; 0 for another value.
+ * @return 2, 3 or 4; 0 for another value.
  */
 uint8_t nb_slots(uint8_t m);
 
@@ -230,7 +247,8 @@ void nb_feed(nb_session_t *s, bool present, const rcnode_bal_report_t *r,
 
 /**
  * @brief Whether every run of the method is DONE, every trial within
- *        NB_RPM_DRIFT_PCT of the baseline's mean rpm.
+ *        NB_RPM_DRIFT_PCT of the baseline's mean rpm (NB_RPM_DRIFT3_PCT
+ *        for three runs).
  * @param s The session.
  * @return true when nb_solve() has its input.
  */
@@ -241,9 +259,21 @@ bool nb_ready(const nb_session_t *s);
  * @param s       The session.
  * @param trial_g The trial mass, g.
  * @param out     Receives the solution.
- * @return false, out untouched, until nb_ready().
+ * @return false, out untouched, until nb_ready(), and for three runs.
  */
 bool nb_solve(const nb_session_t *s, float trial_g, vibe_solution_t *out);
+
+/**
+ * @brief Three runs solved through vibe_three_solve(): the bare run, the
+ *        strip on blade A, the strip on blade B, each with its standard
+ *        error; NB_TARGET_G as the target (none when the magnitudes are
+ *        ADC counts).
+ * @param s       The session, NB_THREE_RUNS.
+ * @param strip_g The strip's mass, g.
+ * @param out     Receives the solution.
+ * @return false, out untouched, until nb_ready() or in another method.
+ */
+bool nb_solve3(const nb_session_t *s, float strip_g, vibe_three_t *out);
 
 /**
  * @brief The two blades an angle falls between, numbered from 1 at the
@@ -277,6 +307,23 @@ const char *nb_csv_header(void);
 size_t nb_csv_row(const nb_session_t *s, float trial_g,
                   const vibe_solution_t *sol, int blades, char *out,
                   size_t n);
+
+/**
+ * @brief One CSV row of three runs, in the columns of nb_csv_header():
+ *        method "three", the strip's mass, the unit, each run's magnitude
+ *        and rpm (no angles), the status (OK, BELOW_TARGET, WEAK,
+ *        INCONSISTENT, BAD_INPUT), the correction's mass, where_deg 0 for
+ *        blade A and 180 for blade B, blades 2, and the blade (1 for A, 2
+ *        for B) in both blade columns.
+ * @param s       The session, NB_THREE_RUNS and nb_ready().
+ * @param strip_g The strip's mass, g.
+ * @param sol     Its solution.
+ * @param out     The row.
+ * @param n       Its size, NB_CSV_MAX.
+ * @return The length; 0 when it does not fit or the session is not ready.
+ */
+size_t nb_csv_row3(const nb_session_t *s, float strip_g,
+                   const vibe_three_t *sol, char *out, size_t n);
 
 #ifdef __cplusplus
 }

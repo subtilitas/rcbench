@@ -225,7 +225,8 @@ update transfers or installs, and ignores the role it runs already. The
 node holds no run or recording of its own; the panel sends ROLE only
 outside them. The servo node's image offers no other role. The update kind in
 CONFIG names the image, not the role: a C6 node switched from power to
-balance still takes the image of its kind. A node built before ROLE
+balance still takes the image of its kind, and the panel sends it that
+kind's image from either node row (`devimg_node_image()`). A node built before ROLE
 refuses it by its operation (ATT error 0x13).
 
 **The shunt in step.** `rcnode_shunt_sync()` decides, from the panel's

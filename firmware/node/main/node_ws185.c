@@ -2,8 +2,8 @@
  * @file node_ws185.c
  * @brief The Waveshare ESP32-S3-Touch-LCD-1.85's bring-up (node.h): the
  *        power latch, the TCA9554 expander and the resets it drives, the
- *        ST77916 display with its backlight and its frame, and the PWR
- *        key.
+ *        ST77916 display with its backlight, and the boot face with the
+ *        angle role's readout and the power's messages.
  *
  * Start order (nc_board_ws185.h): IO7 high first in app_main()
  * (node_ws185_hold()); then, before the role starts, the expander on the
@@ -17,11 +17,18 @@
  * and the touch controller (CST816 on IO1, IO3) are node_rdisp.c's, which
  * draws into the same frame (node_ws185_frame()).
  *
- * The `ws185` task polls the PWR key every 20ms (IO6, low while pressed).
- * The key counts only after it was seen released once, since it is held
- * to switch the board on.  Held 5s, the backlight goes off and IO7 goes
- * low: on the cell the board goes dark; on USB it runs on, and the
- * console says so.
+ * The `ws185` task polls every 20ms and draws the boot face again, at
+ * most every 100ms, when a line changes: the BLE name, which the face
+ * shows once the host knows its address; in the angle role the angle in
+ * the large line and the axis, its quality and UNCAL in the version's
+ * row (node_ang_view()); a power message of node_ws185_pwr.c over all of
+ * it (the switch-off's warning and choice, BATTERY EMPTY, ON USB); and
+ * BATTERY LOW in the version's row every other 2s under 3.50V.  The PWR
+ * key, the backlight, AUTO OFF and the cutoff are node_ws185_pwr.c's.
+ *
+ * In the power role the faces are node_rdisp.c's (the round GUI, the
+ * touch zones); this face takes the screen there only for a power
+ * message (node_ws185_owns_screen()).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -31,18 +38,20 @@
 
 #include <string.h>
 
-#include "driver/gpio.h"
 #include "driver/i2c_master.h"
+#include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#include "dk518_face.h"
 #include "gfx.h"
 #include "nc_lcd.h"
 #include "nc_power.h"
 #include "st77916_init.h"
 #include "tca9554.h"
+#include "ui_theme.h"
 
 /** @brief The log's tag. */
 static const char *TAG = "ws185";
@@ -53,14 +62,28 @@ static const char *TAG = "ws185";
 #define EXIO_TIMEOUT_MS 20
 /** @brief The task's period, ms. */
 #define POLL_MS 20u
-/** @brief How long the PWR key is held to switch off, ms. */
-#define OFF_HOLD_MS 5000u
+/** @brief The face is drawn again at most this often, ms. */
+#define DRAW_MS 100u
+/** @brief BATTERY LOW and the version's row take turns this long, ms. */
+#define LOW_BLINK_MS 2000u
+/** @brief The version's row: its top, height and font (dk518_boot.c). @{ */
+#define ROW2_Y 270  /**< top row */
+#define ROW2_H 24   /**< height */
+/** @} */
 /** @brief The task's stack, bytes. */
 #define TASK_STACK 4096u
 
 /** @brief The frame, NC_LCD_SIZE x NC_LCD_SIZE RGB565 in PSRAM; NULL
  *         without PSRAM or without a display. */
 static gfx_color_t *s_fb;
+/** @brief What the boot face shows: its three lines that change. */
+typedef struct {
+    char title[DK518_BOOT_TITLE_MAX + 1u];  /**< the large line */
+    char line1[RCNODE_NAME_MAX + 1u];       /**< the name's line */
+    char line2[DK518_BOOT_TEXT_MAX + 1u];   /**< the version's row */
+} face_t;
+/** @brief The face on the display. */
+static face_t s_shown;
 
 void node_ws185_hold(void)
 {
@@ -70,6 +93,17 @@ void node_ws185_hold(void)
 uint16_t *node_ws185_frame(void)
 {
     return s_fb;
+}
+
+bool node_ws185_owns_screen(void)
+{
+    if (node_role->role != RCNODE_ROLE_POWER) {
+        return true;
+    }
+    ncore_latch_out_t p;
+    ncore_latch_text_t t;
+    node_ws185_pwr_view(&p);
+    return ncore_latch_text(&p, false, &t);
 }
 
 /**
@@ -152,44 +186,107 @@ static bool exio_resets(void)
 }
 
 /**
- * @brief The `ws185` task: the PWR key.
+ * @brief Copy a text, cut to fit.
+ * @param d the destination
+ * @param n its size, 1 or more
+ * @param t the text
+ */
+static void put(char *d, size_t n, const char *t)
+{
+    const size_t len = strnlen(t, n - 1u);
+    memcpy(d, t, len);
+    d[len] = '\0';
+}
+
+/**
+ * @brief The face as now: the role's lines, a power message over them.
+ * @param f   receives it
+ * @param now the time, ms
+ */
+static void compose(face_t *f, uint32_t now)
+{
+    memset(f, 0, sizeof *f);
+    ncore_latch_out_t p;
+    node_ws185_pwr_view(&p);
+    ncore_latch_text_t t;
+    node_ang_view_t a;
+    const bool ang = node_ang_view(&a);
+    const char *title = ang ? a.angle
+                        : node_role->role == RCNODE_ROLE_ANGLE ? "ANGLE"
+                                                               : "POWER";
+    const char *line1 = node_ble_name();
+    char ver[DK518_BOOT_TEXT_MAX + 1u];
+    ver[0] = 'v';
+    put(ver + 1, sizeof ver - 1u, esp_app_get_description()->version);
+    const char *line2 = ang ? a.hint : ver;
+    if (ncore_latch_text(&p, false, &t)) {
+        title = t.title;
+        line1 = t.line1;
+        line2 = t.line2;
+    } else if (p.low && (now / LOW_BLINK_MS) % 2u == 1u) {
+        line2 = "BATTERY LOW";
+    }
+    put(f->title, sizeof f->title, title);
+    put(f->line1, sizeof f->line1, line1);
+    put(f->line2, sizeof f->line2, line2);
+}
+
+/**
+ * @brief Draw the boot face with @p f and send it.
+ * @param f what it shows
+ */
+static void boot_face(const face_t *f)
+{
+    if (s_fb == NULL) {
+        return;
+    }
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, s_fb, NC_LCD_SIZE, NC_LCD_SIZE, 0);
+    const dk518_boot_t b = {
+        .name = f->line1,
+        .version = NULL,
+        .board = "WAVESHARE 1.85",
+        .title = f->title,
+    };
+    if (!dk518_boot_draw(&c, &b)) {
+        return;
+    }
+    /* The version's row carries the role's or the power's second line. */
+    const gfx_rect_t row = { 0, ROW2_Y, NC_LCD_SIZE, ROW2_H };
+    gfx_text_in(&c, row, f->line2, &gfx_font_12x24,
+                dk518_color((uint8_t)UI_C_TEXT_DIM, 255u), 1,
+                GFX_ALIGN_CENTER);
+    if (nc_lcd_flush_rect(s_fb, 0, 0, NC_LCD_SIZE, NC_LCD_SIZE)) {
+        s_shown = *f;
+    }
+}
+
+/**
+ * @brief The `ws185` task: the boot face's lines.
  * @param arg unused
  */
 static void ws185_task(void *arg)
 {
     (void)arg;
-    bool armed = false;      /* the key was seen released since the start */
-    uint32_t held_ms = 0u;
-    bool off = false;
+    uint32_t drawn = 0u;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(POLL_MS));
-        const bool down = gpio_get_level(NC_PIN_PWR_KEY) == 0;
-        if (!down) {
-            armed = true;
-            held_ms = 0u;
+        const uint32_t now = (uint32_t)(node_us() / 1000u);
+        if (!node_ws185_owns_screen()) {
+            memset(&s_shown, 0, sizeof s_shown);  /* node_rdisp.c's faces */
             continue;
         }
-        if (!armed || off) {
-            continue;
-        }
-        held_ms += POLL_MS;
-        if (held_ms >= OFF_HOLD_MS) {
-            off = true;
-            ESP_LOGI(TAG, "PWR held 5s: off; on USB the board runs on");
-            nc_lcd_backlight(0u);
-            nc_power_release();
+        face_t f;
+        compose(&f, now);
+        if (now - drawn >= DRAW_MS && memcmp(&f, &s_shown, sizeof f) != 0) {
+            drawn = now;
+            boot_face(&f);
         }
     }
 }
 
 void node_ws185_start(void)
 {
-    const gpio_config_t key = {
-        .pin_bit_mask = 1ull << NC_PIN_PWR_KEY,
-        .mode = GPIO_MODE_INPUT,
-        .pull_up_en = GPIO_PULLUP_ENABLE,
-    };
-    (void)gpio_config(&key);
     const bool exio = exio_resets();
     const nc_lcd_cfg_t cfg = {
         .init_cmds = k_st77916_init,
@@ -204,10 +301,12 @@ void node_ws185_start(void)
         heap_caps_free(s_fb);
         s_fb = NULL;
     } else {
-        memset(s_fb, 0, (size_t)NC_LCD_SIZE * NC_LCD_SIZE * sizeof *s_fb);
-        (void)nc_lcd_flush_rect(s_fb, 0, 0, NC_LCD_SIZE, NC_LCD_SIZE);
+        face_t f;
+        compose(&f, (uint32_t)(node_us() / 1000u));
+        boot_face(&f);
         nc_lcd_backlight(100u);
     }
+    node_ws185_pwr_start();   /* the cutoff runs even without a display */
     ESP_LOGI(TAG, "%s: expander %s, display %s", NC_BOARD_NAME,
              exio ? "up" : "silent", s_fb != NULL ? "up" : "off");
     if (xTaskCreate(ws185_task, "ws185", TASK_STACK, NULL, 3, NULL)
