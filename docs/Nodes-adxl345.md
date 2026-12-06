@@ -53,7 +53,9 @@ the plane of the mount and across the shaft, as the analogue node's axis.
 
 Without a peak in the spectrum and without an rpm from the panel no
 frequency is known: the report carries no `RCNODE_BF_VALID` and its
-magnitudes read 0 (`NO INDEX` on the panel).
+magnitudes read 0 (`NO INDEX` on the panel). The same holds, with
+`RCNODE_BF_AMBIG`, when two peaks are each other's harmonic (see Current
+limitations).
 
 **Self-test.** At start the node takes the mean of 32 samples with the
 part's self-test off and on and compares the change with Rev. G's limits
@@ -86,8 +88,18 @@ I (5123) node: bal 4 rep/s, adxl 3200/s, odr 3199.981Hz, 8420rpm, peak 4810, 1x 
 | `panel` | the rpm the panel sent, 0 none |
 | `self-test` | `pass`, `fail` or `not run` |
 
-## Aktuelle Einschränkungen
+## Current limitations
 
+- Without the panel's rpm, a folded blade-pass can mirror the 1x: the
+  blade-pass b·f folds at 1,600Hz to g in the band, and g's own
+  blade-pass or 2x folds back onto f. Each line is then the other's
+  harmonic, and the spectrum cannot tell which is the 1x. The node then
+  reports no frequency with `RCNODE_BF_AMBIG` (0x1000) set; an rpm from
+  the panel, typed or from the ESC (electronic speed controller), settles
+  it. The condition needs 5 blades or more and holds at 0.3% to 0.6% of
+  the 600 to 38,400rpm range, in windows 10rpm to 40rpm wide. Example:
+  6 blades at 25,945rpm, the 1x at 432.4Hz, the blade-pass folded to
+  605.5Hz.
 - The ADXL345 node's rate, noise, interrupt latency and the 5MHz bus on
   a GY-291 are not measured; the figures above are the data sheet's and
   the host tests'. The ADXL345's group delay is not in the data sheet; a

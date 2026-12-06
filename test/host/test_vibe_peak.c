@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include <math.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -18,6 +19,13 @@
 
 static vibe_peak_t pk;
 static int16_t x[VIBE_PEAK_N];
+
+/** @brief @p f in Hz as sampled at 3,200Hz: folded into 0 to 1,600Hz. */
+static double fold(double f)
+{
+    const double m = fmod(f, 3200.0);
+    return m > 1600.0 ? 3200.0 - m : m;
+}
 
 static void fill(const as_rotor_t *r, uint64_t seed)
 {
@@ -111,25 +119,69 @@ TEST_CASE(a_blade_pass_above_half_the_rate_folds_into_the_score)
     vibe_peak_res_t p;
     CHECK(vibe_peak_find(&pk, x, 3200000u, 10000u, 640000u, 6u, &p));
     CHECK(fabs(p.f_mhz / 1000.0 - 500.0) < 0.1);
+    CHECK(!p.ambig);
     /* A grid: blade counts 3 to 12, rpm whose blade-pass folds into the
-     * band below the 1x or above it. */
+     * band below the 1x or above it.  Where the folded pass's own 2x or
+     * blade-pass folds back onto the 1x, the two explain each other and
+     * the band alone cannot tell them apart: ambig.  Elsewhere the 1x. */
+    unsigned n_one = 0u;
+    unsigned n_ambig = 0u;
     for (int b = 3; b <= 12; ++b) {
         for (double rpm = 9000.0; rpm <= 38400.0; rpm += 2900.0) {
             const double f = rpm / 60.0;
-            double fb = fmod(b * f, 3200.0);
-            fb = fb > 1600.0 ? 3200.0 - fb : fb;
+            const double fb = fold(b * f);
             if (b * f <= 1600.0 || fb < 12.0 || fb > 638.0 || fabs(fb - f) < 8.0
                 || fabs(fb - 2.0 * f) < 8.0) {
                 continue;   /* no fold into the band, or on the 1x or 2x */
             }
+            const double back = fmin(fabs(fold(b * fb) - f), fabs(fold(2.0 * fb) - f));
+            if (back > 1.5 * 1.5625 && back < 3.0 * 1.5625) {
+                continue;   /* at the edge of the three bins around the 1x */
+            }
+            const bool want_ambig = back <= 1.5 * 1.5625;
             const as_rotor_t q = { .rpm = rpm, .a1 = 0.05, .ab = 0.2, .blades = b,
                                    .noise_g = 0.016 };
             fill(&q, 40u + (uint64_t)b);
-            if (!vibe_peak_find(&pk, x, 3200000u, 10000u, 640000u, (uint8_t)b, &p)
-                    || fabs(p.f_mhz / 1000.0 - f) > 0.1) {
-                T_FAIL("%d blades at %.0frpm (pass folds to %.1fHz): %.3fHz, want %.3fHz",
-                       b, rpm, fb, p.f_mhz / 1000.0, f);
+            const bool ok = vibe_peak_find(&pk, x, 3200000u, 10000u, 640000u, (uint8_t)b, &p);
+            if (want_ambig ? !p.ambig
+                           : (!ok || p.ambig || fabs(p.f_mhz / 1000.0 - f) > 0.1)) {
+                T_FAIL("%d blades at %.0frpm (pass folds to %.1fHz): %.3fHz, ambig %d, "
+                       "want %s", b, rpm, fb, p.f_mhz / 1000.0, (int)p.ambig,
+                       want_ambig ? "ambig" : "the 1x");
             }
+            n_one += want_ambig ? 0u : 1u;
+            n_ambig += want_ambig ? 1u : 0u;
+        }
+    }
+    printf("      grid: %u points find the 1x, %u are ambiguous\n", n_one, n_ambig);
+    CHECK(n_one >= 25u);
+}
+
+TEST_CASE(a_fundamental_and_its_alias_that_explain_each_other_are_ambiguous)
+{
+    /* 6 blades at 25,945rpm: the 1x at 432.4Hz (0.05g), the blade-pass at
+     * 2,594.5Hz (0.2g) folds to 605.5Hz.  605.5Hz's own 6th harmonic,
+     * 3,633Hz, folds back to 432Hz: each line is the other's blade-pass,
+     * and noise decides which scores higher.  Without the panel's rpm no
+     * frequency stands; with it, the 1x. */
+    vibe_peak_init(&pk);
+    const as_rotor_t r = { .rpm = 25945.0, .a1 = 0.05, .ab = 0.2, .blades = 6,
+                           .noise_g = 0.016 };
+    vibe_peak_res_t p;
+    uint32_t lo = 0;
+    uint32_t hi = 0;
+    vibe_peak_band(25945u, 8u, 3200000u, 3200000u, &lo, &hi);
+    for (uint64_t seed = 1u; seed <= 12u; ++seed) {
+        fill(&r, seed);
+        (void)vibe_peak_find(&pk, x, 3200000u, 10000u, 640000u, 6u, &p);
+        if (!p.ambig) {
+            T_FAIL("seed %u: no rpm, %.3fHz not ambiguous", (unsigned)seed,
+                   p.f_mhz / 1000.0);
+        }
+        if (!vibe_peak_find(&pk, x, 3200000u, lo, hi, 6u, &p) || p.ambig
+                || fabs(p.f_mhz / 1000.0 - 25945.0 / 60.0) > 0.1) {
+            T_FAIL("seed %u: rpm given, %.3fHz, ambig %d", (unsigned)seed,
+                   p.f_mhz / 1000.0, (int)p.ambig);
         }
     }
 }
@@ -164,9 +216,9 @@ TEST_CASE(the_edge_cases_of_the_choice)
     /* With a panel rpm, a blade-pass that folds to within the hint's
      * band: 6 blades at 27,234rpm, the 1x at 453.9Hz, the blade-pass
      * folded to 476.6Hz, 4 times stronger. */
-    const as_rotor_t fold = { .rpm = 27234.0, .a1 = 0.05, .ab = 0.2, .blades = 6,
-                              .noise_g = 0.016 };
-    fill(&fold, 52u);
+    const as_rotor_t folded = { .rpm = 27234.0, .a1 = 0.05, .ab = 0.2, .blades = 6,
+                                .noise_g = 0.016 };
+    fill(&folded, 52u);
     vibe_peak_band(27234u, 8u, 3200000u, 3200000u, &lo, &hi);
     CHECK(476600u > lo && 476600u < hi);
     CHECK(vibe_peak_find(&pk, x, 3200000u, lo, hi, 6u, &p));
@@ -278,6 +330,7 @@ int main(void)
     RUN(a_stronger_blade_pass_or_2x_does_not_pass_for_the_1x);
     RUN(a_blade_pass_from_a_1x_between_bins_is_scored_where_it_lies);
     RUN(a_blade_pass_above_half_the_rate_folds_into_the_score);
+    RUN(a_fundamental_and_its_alias_that_explain_each_other_are_ambiguous);
     RUN(a_harmonic_that_folds_onto_a_counted_bin_counts_once);
     RUN(the_edge_cases_of_the_choice);
     RUN(a_band_around_a_low_rpm_still_resolves_its_peak);

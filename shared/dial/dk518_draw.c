@@ -11,8 +11,9 @@
  * right, 9px clear of it, the cells in three rows of two about columns
  * 114 and 246 and rows 150, 198 and 246, the hints at rows 281 and 302,
  * and six rings of 2px from radius 176 inward at a pitch of 4px, each from
- * 12 o'clock clockwise to its reading's share over a full-circle track of
- * its colour mixed 22% onto the background.  Every string's cells lie
+ * 12 o'clock clockwise to its reading's share (anticlockwise for a ring
+ * marked ccw, a negative share) over a full-circle track of its colour
+ * mixed 22% onto the background.  Every string's cells lie
  * inside radius 150 (DK518_R_TEXT) of the display's middle, every shape
  * inside 151.
  *
@@ -745,8 +746,11 @@ static void draw_full(dk518_render_t *r, gfx_canvas_t *c,
         gfx_arc(c, MID, MID, rad, DK518_RING_W, 0.0f, 360.0f,
                 dk518_color(g->color, TRACK_MIX));
         if (g->end > 0u) {
+            /* Clockwise is a falling angle for gfx_arc(); a ccw arc is
+             * its mirror about the vertical through the middle. */
             const float sweep = 360.0f * (float)g->end / (float)GFX_RING_TURN;
-            gfx_arc(c, MID, MID, rad, DK518_RING_W, 90.0f, 90.0f - sweep,
+            gfx_arc(c, MID, MID, rad, DK518_RING_W, 90.0f,
+                    g->ccw ? 90.0f + sweep : 90.0f - sweep,
                     s->dim ? dk518_color(g->color, DIM_MIX) : col(g->color));
         }
     }
@@ -804,6 +808,7 @@ static bool same(const dial_scene_t *a, const dial_scene_t *b)
     for (int i = 0; i < DIAL_RINGS; ++i) {
         if (a->ring[i].used != b->ring[i].used
             || a->ring[i].end != b->ring[i].end
+            || a->ring[i].ccw != b->ring[i].ccw
             || a->ring[i].color != b->ring[i].color) {
             return false;
         }
@@ -832,6 +837,23 @@ bool dk518_render_init(dk518_render_t *r)
     return true;
 }
 
+dk518_draw_t dk518_render_scene(dk518_render_t *r, gfx_canvas_t *c,
+                                const dial_scene_t *s)
+{
+    if (r == NULL || c == NULL || s == NULL || c->width != DK518_SIZE
+        || c->height != DK518_SIZE) {
+        return DK518_NONE;
+    }
+    r->lang = s->lang;
+    if (r->valid && same(s, &r->shown)) {
+        return DK518_SAME;
+    }
+    draw_full(r, c, s);
+    r->shown = *s;
+    r->valid = true;
+    return DK518_DRAWN;
+}
+
 dk518_draw_t dk518_render(dk518_render_t *r, gfx_canvas_t *c,
                           const dk_face_t *f, const dial_face_view_t *v)
 {
@@ -841,12 +863,5 @@ dk518_draw_t dk518_render(dk518_render_t *r, gfx_canvas_t *c,
     }
     dial_scene_t s;
     dial_scene_build(&s, f, v, r->lang);
-    r->lang = s.lang;
-    if (r->valid && same(&s, &r->shown)) {
-        return DK518_SAME;
-    }
-    draw_full(r, c, &s);
-    r->shown = s;
-    r->valid = true;
-    return DK518_DRAWN;
+    return dk518_render_scene(r, c, &s);
 }

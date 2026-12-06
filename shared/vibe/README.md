@@ -17,7 +17,7 @@ The balance node's image (`firmware/node`, `node_bal.c`) compiles
 `vibe_frame`, `vibe_edge` and `vibe_demod`. The host suite holds the module:
 `test_vibe` (28 cases), `test_vibe_frame` (18 cases), `test_vibe_solve`
 (10 cases), `test_vibe_three` (9 cases), `test_vibe_clock` (5 cases),
-`test_vibe_peak` (10 cases) and `test_vibe_dig` (11 cases), on synthetic signals from `test/host/vibe_synth.h`. The report
+`test_vibe_peak` (11 cases) and `test_vibe_dig` (12 cases), on synthetic signals from `test/host/vibe_synth.h`. The report
 is a plain C struct (`vibe_report_t`); the radio packet that carries it is
 `RCNODE_T_BAL_REPORT` in `protocols/rcnode`.
 
@@ -139,8 +139,8 @@ the same report the analogue node sends, with `VIBE_F_NO_INDEX`:
 | Module | Does |
 | --- | --- |
 | `vibe_clock` | times the sensor's clock: each FIFO watermark is a mark (the sample count, the host's µs); the rate is the slope from the oldest of 128 kept marks to the newest once they span 200ms; a mark more than 3 samples off the line is a gap and starts the clock again |
-| `vibe_peak` | a 2,048-point Hann-windowed integer FFT (1.5625Hz a bin at 3,200Hz); the floor is the median power of every usable bin; a band under 7 bins widens around its middle; a candidate is a local maximum 20 times the floor, placed between bins by Hann's two-bin formula and scored with the strongest bins around twice and blades times that position, folded at fs/2 (a harmonic above 1,600Hz shows at fs − f); a harmonic whose bins share one with the candidate or the 2x counts nothing; on equal scores the lower bin stands |
-| `vibe_dig` | the path, the part's top at 3,200Hz (+4,094, the lowest bit 0) and bottom (−4,096) clipped: a search every 800 samples (250ms) within ±8% of the panel's rpm, or from 10Hz to 640Hz without one; the demodulator in no-index mode at the peak, else at the panel's rpm; with neither, reports without `VIBE_F_VALID` and with magnitudes 0; a report's rpm on the host's clock, its time the host's time of its last sample |
+| `vibe_peak` | a 2,048-point Hann-windowed integer FFT (1.5625Hz a bin at 3,200Hz); the floor is the median power of every usable bin; a band under 7 bins widens around its middle; a candidate is a local maximum 20 times the floor, placed between bins by Hann's two-bin formula and scored with the strongest bins around twice and blades times that position, folded at fs/2 (a harmonic above 1,600Hz shows at fs − f); a harmonic whose bins share one with the candidate or the 2x counts nothing; on equal scores the lower bin stands; a second candidate that is the winner's 2x or blade-pass, whose own 2x or blade-pass is the winner, and that scores half the winner's or more makes the result ambiguous |
+| `vibe_dig` | the path, the part's top at 3,200Hz (+4,094, the lowest bit 0) and bottom (−4,096) clipped: a search every 800 samples (250ms) within ±8% of the panel's rpm, or from 10Hz to 640Hz without one; the demodulator in no-index mode at the peak, else at the panel's rpm; with neither, reports without `VIBE_F_VALID` and with magnitudes 0; an ambiguous peak without the panel's rpm counts as none and the reports carry `VIBE_F_AMBIG`; with the panel's rpm the peak in its band stands; a report's rpm on the host's clock, its time the host's time of its last sample |
 
 Figures from `test_vibe_dig` (synthetic ADXL345: 16mg rms noise, the LSB at
 0, 0.3g of offset, marks stamped late by 0 to 30µs, 8 reports after 8):
@@ -153,8 +153,22 @@ Figures from `test_vibe_dig` (synthetic ADXL345: 16mg rms noise, the LSB at
 
 `test_vibe_peak`: a tone from 1,000 to 30,000rpm lands within 0.005 bins
 (0.008Hz). With no panel rpm, a blade-pass 4 times the 1x that folds into
-the band from above 1,600Hz leaves the 1x within 0.1Hz, for 3 to 12 blades
-from 9,000 to 38,400rpm.
+the band from above 1,600Hz leaves the 1x within 0.1Hz at 31 points, 3 to
+12 blades from 9,000 to 38,400rpm.
+
+**Current limitation: no rpm and a folded blade-pass that mirrors the 1x.**
+Without the panel's rpm, a magnitude spectrum cannot always tell the 1x
+from its folded blade-pass. The condition: the blade-pass b·f folds to g
+in the band, and g's own blade-pass or 2x folds back onto f. Then each line
+is the other's harmonic, and noise picks the higher score. Example: 6
+blades at 25,945rpm, the 1x at 432.4Hz, the blade-pass folded to 605.5Hz.
+The path then reports no frequency and sets `VIBE_F_AMBIG` (0x1000); the
+panel's rpm, typed or from the ESC (electronic speed controller), settles
+it. The condition needs 5 blades or more. From 600 to 38,400rpm in 10rpm
+steps it holds at 11 (5 blades) to 23 (11 blades) of 3,781 steps, 0.3% to
+0.6%, in windows 10rpm to 40rpm wide; 2 to 4 blades have none. These counts
+are the geometric worst case: the flag also needs the two scores within a
+factor of 2.
 
 ## The node's stream
 

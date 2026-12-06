@@ -175,8 +175,34 @@ TEST_CASE(neither_a_peak_nor_an_rpm_reports_no_frequency)
     CHECK(reps.n > 0u);
     CHECK((reps.flags_or & VIBE_F_VALID) == 0u);
     CHECK((reps.flags_and & VIBE_F_NO_INDEX) != 0u);
+    CHECK((reps.flags_or & VIBE_F_AMBIG) == 0u);
     CHECK(reps.mag_sum == 0.0);
     CHECK(reps.rpm_sum == 0.0);
+}
+
+TEST_CASE(an_ambiguous_peak_without_an_rpm_reports_no_frequency)
+{
+    /* 6 blades at 25,945rpm: the 1x at 432.4Hz and the blade-pass, 4 times
+     * stronger, folded to 605.5Hz, each the other's blade-pass.  Without
+     * the panel's rpm: no frequency and VIBE_F_AMBIG on every report after
+     * the first search; with it, the 1x. */
+    const as_rotor_t r = { .rpm = 25945.0, .a1 = 0.05, .ab = 0.2, .blades = 6,
+                           .noise_g = 0.016, .max_late_us = 30u };
+    for (uint64_t seed = 7u; seed <= 10u; ++seed) {
+        start(&r, 0u, seed, 4u);
+        run(800u);
+        CHECK(reps.n > 0u);
+        CHECK((reps.flags_or & VIBE_F_VALID) == 0u);
+        CHECK((reps.flags_and & VIBE_F_AMBIG) != 0u);
+        CHECK(reps.rpm_sum == 0.0);
+        CHECK(reps.mag_sum == 0.0);
+        start(&r, 25945u, seed, 4u);
+        run(800u);
+        CHECK((reps.flags_and & VIBE_F_VALID) != 0u);
+        CHECK((reps.flags_or & VIBE_F_AMBIG) == 0u);
+        CHECK(fabs(reps.rpm_sum / reps.n - 25945.0) / 25945.0 < 0.002);
+        CHECK(fabs(reps.mag_sum / reps.n - 0.05) / 0.05 < 0.05);
+    }
 }
 
 TEST_CASE(lost_samples_are_a_gap_and_the_path_starts_again)
@@ -394,6 +420,7 @@ int main(void)
     RUN(the_band_ends_and_a_low_rpm_hint_are_held_to_the_peak);
     RUN(the_panels_rpm_over_noise_alone_is_taken_as_it_is);
     RUN(neither_a_peak_nor_an_rpm_reports_no_frequency);
+    RUN(an_ambiguous_peak_without_an_rpm_reports_no_frequency);
     RUN(lost_samples_are_a_gap_and_the_path_starts_again);
     RUN(three_runs_through_the_path_find_the_blade_and_the_mass);
     RUN(a_dc_beyond_2g_clears_dc_ok_on_both_sides);
