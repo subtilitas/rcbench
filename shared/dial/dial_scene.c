@@ -327,34 +327,21 @@ static void servo(dial_scene_t *s, const dk_face_t *f)
     }
 }
 
-/**
- * @brief A list: the row before, the focused row, the row after, the
- *        place in the list as rim ticks or, for a long list, a ring.
- * @param s the scene
- * @param f the model
- */
-static void nav(dial_scene_t *s, const dk_face_t *f)
+void dial_scene_list(dial_scene_t *s, uint8_t lang, const dial_list_t *l)
 {
-    const uint8_t l = s->lang;
-    const char *row[3] = { "", "", "" };
-    unsigned index = 0;
-    unsigned count = 0;
-    bool any = false;
     char pos[16] = "";
+    const char *row[3];
 
+    if (s == NULL || l == NULL) {
+        return;
+    }
+    s->lang = lang;
+    s->face = DIAL_FACE_NAV;
     for (unsigned k = 0; k < 3u; ++k) {
-        if ((f->have_nav & (1u << k)) != 0u) {
-            row[k] = f->nav[k].item;
-            index = f->nav[k].index;
-            count = f->nav[k].count;
-            any = true;
-        }
+        row[k] = l->row[k] != NULL ? l->row[k] : "";
     }
-    if (any && count == 0u) {
-        row[DK_SLOT_FOCUS] = dial_text(l, DIAL_EMPTY);
-    }
-    if (count > 0u) {
-        snprintf(pos, sizeof pos, "%u / %u", index + 1u, count);
+    if (l->count > 0u) {
+        snprintf(pos, sizeof pos, "%u / %u", l->index + 1u, l->count);
     }
     block(s, 0, row[DK_SLOT_PREV], 87, DIAL_FONT_SMALL, UI_C_TEXT_FAINT, 1,
           DIAL_B_TEXT);
@@ -363,16 +350,41 @@ static void nav(dial_scene_t *s, const dk_face_t *f)
     block(s, 2, row[DK_SLOT_NEXT], 149, DIAL_FONT_SMALL, UI_C_TEXT_FAINT, 1,
           DIAL_B_TEXT);
     block(s, 3, pos, 166, DIAL_FONT_SMALL, UI_C_TEXT_DIM, 1, DIAL_B_TEXT);
-    if (count > DIAL_TICKS_MAX) {
+    if (l->count > DIAL_TICKS_MAX) {
         s->ring[2].used = true;
         s->ring[2].color = UI_C_ACCENT;
-        s->ring[2].end = gfx_ring_end(index + 1u, count);
+        s->ring[2].end = gfx_ring_end(l->index + 1u, l->count);
     } else {
-        s->ticks = (uint8_t)count;
-        s->tick_cur = (uint8_t)index;
+        s->ticks = (uint8_t)l->count;
+        s->tick_cur = (uint8_t)l->index;
     }
-    hints(s, dial_text(l, DIAL_PRESS_OPEN), dial_text(l, DIAL_HOLD_BACK),
+    hints(s, dial_text(lang, DIAL_PRESS_OPEN), dial_text(lang, DIAL_HOLD_BACK),
           UI_C_TEXT_FAINT);
+}
+
+/**
+ * @brief A list from the panel's NAV rows: a list with rows but no count
+ *        shows EMPTY in the focus.
+ * @param s the scene
+ * @param f the model
+ */
+static void nav(dial_scene_t *s, const dk_face_t *f)
+{
+    dial_list_t l = { { "", "", "" }, 0u, 0u };
+    bool any = false;
+
+    for (unsigned k = 0; k < 3u; ++k) {
+        if ((f->have_nav & (1u << k)) != 0u) {
+            l.row[k] = f->nav[k].item;
+            l.index = f->nav[k].index;
+            l.count = f->nav[k].count;
+            any = true;
+        }
+    }
+    if (any && l.count == 0u) {
+        l.row[DK_SLOT_FOCUS] = dial_text(s->lang, DIAL_EMPTY);
+    }
+    dial_scene_list(s, s->lang, &l);
 }
 
 /** @brief A format of the faces' words in the face's language:
@@ -380,51 +392,49 @@ static void nav(dial_scene_t *s, const dk_face_t *f)
  *         each call to its arguments. */
 #define DF(id) dial_text(l, (id))
 
-/**
- * @brief A value being set: the number with its unit, its range and step,
- *        the value on entry, one ring from min to max.
- * @param s the scene
- * @param f the model
- */
-static void value(dial_scene_t *s, const dk_face_t *f)
+void dial_scene_value(dial_scene_t *s, uint8_t lang, const dial_value_t *v)
 {
-    const uint8_t l = s->lang;
-    const bool have = f->have_meta && f->have_value;
-    const bool limit = have && (f->value.flags & DK_VAL_LIMIT) != 0u;
-    const bool set = !f->have_value || (f->value.flags & DK_VAL_SET) != 0u;
+    const uint8_t l = lang;
     char num[24] = "--";
     char line[DIAL_TXT] = "";
     char was[DIAL_TXT] = "";
 
+    if (s == NULL || v == NULL) {
+        return;
+    }
+    const bool have = v->have;
+    const bool limit = have && v->limit;
+    s->lang = lang;
+    s->face = DIAL_FACE_VALUE;
     if (have) {
         /* An int32 with 3 decimals is 12 characters: the range line is at
          * most 29 of DIAL_TXT, the step line 41.  Step and was are two
          * parts, two spaces apart: a line too wide drops its last part
          * whole, never a number's digits (dial_draw.c). */
-        const dk_value_meta_t *m = &f->meta;
         char a[24];
         char b[24];
-        dk_value_text(f->value.value, m->decimals, "", num, sizeof num);
-        dk_value_text(m->min, m->decimals, "", a, sizeof a);
-        dk_value_text(m->max, m->decimals, "", b, sizeof b);
+        dk_value_text(v->value, v->decimals, "", num, sizeof num);
+        dk_value_text(v->min, v->decimals, "", a, sizeof a);
+        dk_value_text(v->max, v->decimals, "", b, sizeof b);
         snprintf(line, sizeof line, DF(DIAL_RANGE), a, b);
-        dk_value_text(m->step, m->decimals, "", a, sizeof a);
-        dk_value_text(f->value.was, m->decimals, "", b, sizeof b);
+        dk_value_text(v->step, v->decimals, "", a, sizeof a);
+        dk_value_text(v->was, v->decimals, "", b, sizeof b);
         snprintf(was, sizeof was, DF(DIAL_STEP_WAS), a, b);
         s->ring[0].used = true;
         s->ring[0].color = UI_C_ACCENT;
-        s->ring[0].end = end_of((int64_t)f->value.value - m->min,
-                                (int64_t)m->max - m->min);
+        s->ring[0].end = end_of((int64_t)v->value - v->min,
+                                (int64_t)v->max - v->min);
     }
     block(s, 0, num, 112, DIAL_FONT_NUM, limit ? UI_C_WARN : UI_C_TEXT, 1,
           DIAL_B_NUMBER);
     if (have) {
-        dk_text_copy(s->block[0].unit, sizeof s->block[0].unit, f->meta.unit);
+        dk_text_copy(s->block[0].unit, sizeof s->block[0].unit,
+                     v->unit != NULL ? v->unit : "");
     }
     block(s, 1, line, 146, DIAL_FONT_SMALL,
           limit ? UI_C_WARN : UI_C_TEXT_DIM, 1, DIAL_B_TEXT);
     block(s, 2, was, 164, DIAL_FONT_FINE, UI_C_TEXT_FAINT, 1, DIAL_B_TEXT);
-    if (set) {
+    if (v->set) {
         hints(s, dial_text(l, DIAL_PRESS_KEEP), dial_text(l, DIAL_HOLD_CANCEL),
               UI_C_TEXT_FAINT);
     } else {
@@ -434,24 +444,41 @@ static void value(dial_scene_t *s, const dk_face_t *f)
 }
 
 /**
- * @brief A firmware update over Bluetooth LE: the two versions, then the
- *        press that accepts and the hold that refuses with the seconds
- *        left, or the share taken on the progress ring.  The panel's
- *        faces wait: its own link is held off for the update.
+ * @brief A value being set from the panel's META and VALUE.
  * @param s the scene
  * @param f the model
- * @param v the view
  */
-static void update(dial_scene_t *s, const dk_face_t *f,
-                   const dial_face_view_t *v)
+static void value(dial_scene_t *s, const dk_face_t *f)
 {
-    const uint8_t l = s->lang;
+    const bool have = f->have_meta && f->have_value;
+    dial_value_t v = {
+        .have = have,
+        .value = f->value.value,
+        .min = f->meta.min,
+        .max = f->meta.max,
+        .step = f->meta.step,
+        .was = f->value.was,
+        .decimals = f->meta.decimals,
+        .unit = f->meta.unit,
+        .limit = (f->value.flags & DK_VAL_LIMIT) != 0u,
+        .set = !f->have_value || (f->value.flags & DK_VAL_SET) != 0u,
+    };
+    dial_scene_value(s, s->lang, &v);
+}
+
+void dial_scene_update(dial_scene_t *s, uint8_t lang,
+                       const dial_face_view_t *v)
+{
+    const uint8_t l = lang;
     char line[DIAL_TXT];
+    if (s == NULL || v == NULL) {
+        return;
+    }
+    s->lang = lang;
     s->face = DIAL_FACE_UPDATE;
     s->deco = DIAL_DECO_WAIT;
     s->has_title = true;
     dk_text_copy(s->title, sizeof s->title, DF(DIAL_UPD_TITLE));
-    furniture(s, f, v, true);
     snprintf(line, sizeof line, DF(DIAL_UPD_FROM_TO), (unsigned)v->upd_from[0],
              (unsigned)v->upd_from[1], (unsigned)v->upd_from[2],
              (unsigned)v->upd_to[0], (unsigned)v->upd_to[1],
@@ -479,23 +506,16 @@ static void update(dial_scene_t *s, const dk_face_t *f,
     s->ring[0].end = end_of((int64_t)pct, 100);
 }
 
-/**
- * @brief The switch-off on the screen button.  DIAL_OFF_WARN: the two
- *        lines and the six rings blink red, DIAL_OFF_BLINK_MS red and as
- *        long dark, the rings at their track while dark.  DIAL_OFF_ASK:
- *        KEEP ON above OFF, the focused one in the accent's brackets, and
- *        the seconds until KEEP ON.
- * @param s the scene
- * @param f the model
- * @param v the view
- */
-static void switch_off(dial_scene_t *s, const dk_face_t *f,
-                       const dial_face_view_t *v)
+void dial_scene_switch_off(dial_scene_t *s, uint8_t lang,
+                           const dial_face_view_t *v)
 {
-    const uint8_t l = s->lang;
+    const uint8_t l = lang;
     char line[DIAL_TXT];
+    if (s == NULL || v == NULL) {
+        return;
+    }
+    s->lang = lang;
     s->has_title = true;
-    furniture(s, f, v, v->lost || !v->ready);
     if (v->off == DIAL_OFF_WARN) {
         const uint8_t c = (uint8_t)(v->off_lit ? UI_C_DANGER : UI_C_TEXT);
         s->face = DIAL_FACE_OFF_WARN;
@@ -525,6 +545,20 @@ static void switch_off(dial_scene_t *s, const dk_face_t *f,
     hints(s, DF(DIAL_SWOFF_SELECT), line, UI_C_TEXT_FAINT);
 }
 
+void dial_scene_signed_ring(dial_scene_t *s, int i, int32_t num, int32_t fs,
+                            uint8_t color)
+{
+    if (s == NULL || i < 0 || i >= DIAL_RINGS) {
+        return;
+    }
+    const int64_t a = num < 0 ? -(int64_t)num : (int64_t)num;
+    dial_ring_t *g = &s->ring[i];
+    g->used = true;
+    g->color = color;
+    g->end = end_of(a, fs);
+    g->ccw = num < 0 && g->end > 0u;
+}
+
 void dial_scene_build(dial_scene_t *s, const dk_face_t *f,
                       const dial_face_view_t *v, uint8_t lang_last)
 {
@@ -538,11 +572,13 @@ void dial_scene_build(dial_scene_t *s, const dk_face_t *f,
     const uint8_t l = s->lang;
 
     if (v->upd != DIAL_UPD_NONE) {
-        update(s, f, v);
+        dial_scene_update(s, l, v);
+        furniture(s, f, v, true);
         return;
     }
     if (v->off != DIAL_OFF_NONE) {
-        switch_off(s, f, v);
+        dial_scene_switch_off(s, l, v);
+        furniture(s, f, v, v->lost || !v->ready);
         return;
     }
 
@@ -612,11 +648,9 @@ void dial_scene_build(dial_scene_t *s, const dk_face_t *f,
     furniture(s, f, v, false);
     switch (f->screen.face) {
     case DK_FACE_NAV:
-        s->face = DIAL_FACE_NAV;
         nav(s, f);
         break;
     case DK_FACE_VALUE:
-        s->face = DIAL_FACE_VALUE;
         value(s, f);
         break;
     case DK_FACE_MOTOR:
@@ -629,7 +663,6 @@ void dial_scene_build(dial_scene_t *s, const dk_face_t *f,
         break;
     default:
         if (f->screen.face == DK_FACE_HOME && f->have_nav != 0u) {
-            s->face = DIAL_FACE_NAV;
             nav(s, f);
             break;
         }
