@@ -6,6 +6,12 @@ history is in git.
 
 ## Unreleased
 
+### Changed
+
+- `hardware/mechanical/models/casing/lcd185_case.step`, `.stl` and its
+  renders: M2 counterbores 4.2 x 4.0 deep for M2 x 12 countersunk screws,
+  columns 7.0 across, a tunnel round the USB-C window.
+
 ### Added
 
 - `hardware/mechanical/models/casing/lcd185_case.step`, `.stl` and
