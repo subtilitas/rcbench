@@ -401,9 +401,11 @@ ASSERTED = {
         ),
         "firmware/panel/main/panel_ble.c": (
             "BLEU_EVT_DATA >= BLE_HS_ADV_MAX_SZ",
+            "BLE_HS_HCI_ERR(BLE_ERR_CONN_LIMIT) == BLEU_STATUS_CONN_LIMIT",
+            "BLE_HS_HCI_ERR(BLE_ERR_MEM_CAPACITY) == BLEU_STATUS_MEM_CAP",
         ),
         "firmware/panel/main/panel_blec.c": (
-            "PANEL_BLEC_PRINT < BLEU_HUB_CLIENTS",
+            "PANEL_BLEC_ANG < BLEU_HUB_CLIENTS",
         ),
         "firmware/panel/main/panel_devupd.c": (
             "PANEL_BLEC_UPD < BLEU_OWNER_MAX",
@@ -428,6 +430,14 @@ ASSERTED = {
             "DK_LEN_INFO <= BLEU_PARAM_MAX",
             "DK_PKT_MAX <= BLEU_WRITE_MAX",
         ),
+        "shared/ui/rnode_ctl.c": (
+            "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
+            "RCNODE_PKT_MAX <= BLEU_EVT_DATA",
+            "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
+            "RNODE_ADDR_MAX == BLEU_ADDR_TEXT_MAX",
+            "RNODE_NAME_MAX == BLEU_NAME_MAX",
+            "RNODE_FOUND_MAX == BLEU_FOUND_MAX",
+        ),
         "shared/ui/pnode_ctl.c": (
             "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
             "RCNODE_PKT_MAX <= BLEU_EVT_DATA",
@@ -443,6 +453,13 @@ ASSERTED = {
             "RCNODE_BAL_REPORT_LEN <= BLEU_EVT_DATA",
             "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
             "BAL_BLE_OWNER < BLEU_OWNER_MAX",
+        ),
+        "shared/ui/ang_node.c": (
+            "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
+            "RCNODE_STATUS_LEN <= BLEU_EVT_DATA",
+            "RCNODE_ANG_LEN <= BLEU_EVT_DATA",
+            "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
+            "ANG_BLE_OWNER < BLEU_OWNER_MAX",
         ),
         # The printer's central: its owner in a token, a command in one
         # long write, an address in the view's printer field.
@@ -556,7 +573,13 @@ ASSERTED = {
             "RCNODE_BAT_LOW_MV == NCORE_BAT_LOW_MV",
         ),
         # The panel's central keeps INFO whole, takes a packet in one event
-        # and writes a control in one write.
+        # and writes a control in one write: the rcnode central every role
+        # runs on, and the power node's handler on it.
+        "shared/ui/rnode_ctl.c": (
+            "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
+            "RCNODE_PKT_MAX <= BLEU_EVT_DATA",
+            "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
+        ),
         "shared/ui/pnode_ctl.c": (
             "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
             "RCNODE_PKT_MAX <= BLEU_EVT_DATA",
@@ -577,6 +600,13 @@ ASSERTED = {
             "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
             "RCNODE_STATUS_LEN <= BLEU_EVT_DATA",
             "RCNODE_BAL_REPORT_LEN <= BLEU_EVT_DATA",
+            "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
+        ),
+        # The angle node's client alike, with its 20-byte frame.
+        "shared/ui/ang_node.c": (
+            "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
+            "RCNODE_STATUS_LEN <= BLEU_EVT_DATA",
+            "RCNODE_ANG_LEN <= BLEU_EVT_DATA",
             "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
         ),
         # The power node's shunt fits INFO's and SHUNT's 16 bits, the
@@ -610,6 +640,7 @@ ASSERTED = {
             "RCNODE_BF_EDGE_DROPPED == VIBE_F_EDGE_DROPPED",
             "RCNODE_BF_RPM_RANGE == VIBE_F_RPM_RANGE",
             "RCNODE_BF_RESTARTED == VIBE_F_RESTARTED",
+            "RCNODE_BF_AMBIG == VIBE_F_AMBIG",
             "RCNODE_BLADES_MAX == VIBE_BLADES_MAX",
             "(BAL_VIBE_FLAGS & RCNODE_BF_COUNTS) == 0u",
         ),

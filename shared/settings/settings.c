@@ -72,6 +72,8 @@ static const struct {
     [SET_TEXT_PRN_NAME]     = { "prn_name", "", SET_CAT_COUNT },
     [SET_TEXT_PRN_DRV]      = { "prn_drv", "supvan-t50m-pro", SET_CAT_COUNT },
     [SET_TEXT_PRN_ROLL]     = { "prn_roll", "", SET_CAT_COUNT },
+    [SET_TEXT_ANODE_ADDR]   = { "nod_ble", "", SET_CAT_COUNT },
+    [SET_TEXT_ANODE_NAME]   = { "nod_name", "", SET_CAT_COUNT },
 }; /**< the string settings' table */
 
 /** @brief The values, the copy the medium holds, the store and the hooks. */

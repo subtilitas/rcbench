@@ -227,7 +227,7 @@ TEST_CASE(the_encoder_wraps_the_phase_and_refuses_a_quality_over_100)
 TEST_CASE(the_balance_flags_are_shared_vibes_bit_for_bit)
 {
     /* vibe_demod.h at bench/vibe 295611b15, VIBE_F_VALID to
-     * VIBE_F_RESTARTED. */
+     * VIBE_F_RESTARTED; VIBE_F_AMBIG on adxl/s2-sense. */
     CHECK_EQ(RCNODE_BF_VALID,        0x0001);
     CHECK_EQ(RCNODE_BF_INDEX_SEEN,   0x0002);
     CHECK_EQ(RCNODE_BF_INDEX_STEADY, 0x0004);
@@ -240,6 +240,7 @@ TEST_CASE(the_balance_flags_are_shared_vibes_bit_for_bit)
     CHECK_EQ(RCNODE_BF_EDGE_DROPPED, 0x0200);
     CHECK_EQ(RCNODE_BF_RPM_RANGE,    0x0400);
     CHECK_EQ(RCNODE_BF_RESTARTED,    0x0800);
+    CHECK_EQ(RCNODE_BF_AMBIG,        0x1000);
     CHECK_EQ(RCNODE_BF_COUNTS,       0x8000);
     CHECK_EQ(RCNODE_BLADES_MAX, 12);   /* VIBE_BLADES_MAX */
 }

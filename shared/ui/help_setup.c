@@ -139,6 +139,7 @@ static ui_text_id_t entry_text(int pane, int e)
     case WL_ENTRY_PNODE: return TX_HG_SET_ENTRY_PNODE;
     case WL_ENTRY_BAL:   return TX_HG_SET_ENTRY_BAL;
     case WL_ENTRY_PRINTER: return TX_HG_SET_ENTRY_PRINTER;
+    case WL_ENTRY_ANG:   return TX_HG_SET_ENTRY_ANG;
     default:             return TX_HG_SET_ENTRY_IMU;
     }
 }

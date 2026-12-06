@@ -131,7 +131,7 @@ static void finish(print_ctl_t *c, uint8_t err, uint32_t now_ms)
     /* A link that never took a job is not kept: an abort while it was
      * being made ends the connect too. */
     if (err == PRINT_ERR_NOT_FOUND || err == PRINT_ERR_RADIO
-        || err == PRINT_ERR_NOT_PRINTER || err == PRINT_ERR_MTU
+        || err == PRINT_ERR_NO_LINK || err == PRINT_ERR_NOT_PRINTER || err == PRINT_ERR_MTU
         || err == PRINT_ERR_UPDATE
         || (err == PRINT_ERR_ABORTED && linking)) {
         link_off(c, now_ms);
@@ -1013,6 +1013,11 @@ void print_ctl_poll(print_ctl_t *c, uint32_t now_ms)
     if (c->phase == PRINT_CONNECTING) {
         if (c->b.st == BLEU_ST_NOT_PEER) {
             finish(c, PRINT_ERR_NOT_PRINTER, now_ms);
+        } else if (c->b.err == BLEU_ERR_CONNECT
+                   && (c->b.err_status == BLEU_STATUS_CONN_LIMIT
+                       || c->b.err_status == BLEU_STATUS_MEM_CAP)) {
+            /* Every link the radio holds is taken: no wait for 10s. */
+            finish(c, PRINT_ERR_NO_LINK, now_ms);
         } else if (bleu_link_up(&c->b)) {
             start_query(c, now_ms);
         } else if (now_ms - c->t_req >= PRINT_FIND_MS) {

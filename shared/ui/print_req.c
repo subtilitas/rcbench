@@ -58,6 +58,7 @@ ui_text_id_t print_err_text(uint8_t err)
         [PRINT_ERR_ARMED] = TX_PRINT_ERR_ARMED,
         [PRINT_ERR_NO_FILE] = TX_PRINT_ERR_NO_FILE,
         [PRINT_ERR_ENGINE] = TX_PRINT_ERR_ENGINE,
+        [PRINT_ERR_NO_LINK] = TX_PRINT_ERR_NO_LINK,
     };
     return err < PRINT_ERR_COUNT ? k[err] : TX_PRINT_ERR_SILENT;
 }

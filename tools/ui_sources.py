@@ -266,8 +266,11 @@ SOURCES = [
     "shared/ui/ui_focus_screens.c",
     "shared/ui/wireless_pane.c",
     "shared/ui/settings_panes.c",
-    # The power node's entry on WIRELESS.
+    # The power node's entry on WIRELESS, the frame every rcnode entry
+    # shares, and the rcnode central the balance node's controller runs on.
     "shared/ui/wireless_pnode.c",
+    "shared/ui/wireless_node.c",
+    "shared/ui/rnode_ctl.c",
     "shared/ui/wireless_imu.c",
     # SEARCH: the scan and bind screen of the Dial and the nodes.
     "shared/ui/wl_search.c",
@@ -286,6 +289,8 @@ SOURCES = [
     "shared/ui/nb_core.c",
     "shared/ui/node_balance.c",
     "shared/ui/wireless_bal.c",
+    "shared/ui/ang_node.c",
+    "shared/ui/wireless_ang.c",
     "shared/ui/motor_balance.c",
     # The label printer: SETUP > WIRELESS > PRINTER, and the requests and
     # the view the screens share with the blec task's controller.
@@ -299,6 +304,7 @@ SOURCES = [
     "protocols/rcnode/rcnode.c",
     "protocols/rcnode/rcnode_adv.c",
     "protocols/rcnode/rcnode_cfg.c",
+    "protocols/rcnode/rcnode_ang.c",
     "shared/vibe/vibe_solve.c",
     "shared/scanner/scanner_codes.c",
     # FILES, and the file manager's core it starts its jobs and keeps its

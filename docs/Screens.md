@@ -7179,10 +7179,10 @@ open choice list closes.
 ### WIRELESS: the IMU and the Dial
 
 WIRELESS holds the panel's Bluetooth LE devices in a split view of
-SENSORS' kind: 5 entries on the left, IMU, DIAL, BALANCE NODE, PRINTER
-and POWER NODE, each with its name and its state, and the selected
-entry's rows on the right. The first IMU ON, Dial ON, Power node ON or Balance node ON
-starts Bluetooth LE until the panel
+SENSORS' kind: 6 entries on the left, IMU, DIAL, BALANCE NODE, PRINTER,
+ANGLE NODE and POWER NODE, each with its name and its state, and the
+selected entry's rows on the right. The first IMU ON, Dial ON, Power node
+ON, Balance node ON or Angle node ON starts Bluetooth LE until the panel
 restarts.
 
 | Entry | State while on | Rows |
@@ -7191,6 +7191,7 @@ restarts.
 | DIAL | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO DIAL BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A DIAL`, `CONNECTED, NO EVENT`, `OTHER PROTOCOL n`, `CONNECTED`, `DEGRADED`, `DIAL LOST` | 1 while off; 5 while on |
 | BALANCE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `CONNECTED, NO REPORT`, `REPORTING` | 1 while off; 5 while on |
 | PRINTER | `NOT BOUND`, the bound printer's name while idle, `SCANNING`, `LINK UP`, a request's phase or its result ([WIRELESS: the label printer](#wireless-the-label-printer)) | 8 |
+| ANGLE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO ANGLE NODE`, `CONNECTED, NO ANGLE`, `SENDING ANGLES` ([WIRELESS: the angle node](#wireless-the-angle-node)) | 1 while off; 10 while on |
 | POWER NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `NOT A POWER NODE`, `CONNECTED, NO READING`, `OTHER PROTOCOL n`, `INA228 SET-UP REFUSED`, `NO INA228 ON THE NODE`, `CONNECTED`, `NO READING FOR 300ms`, `NODE LOST` ([WIRELESS: the power node](#wireless-the-power-node)) | 2 while off: Power node and INA228 SOURCE; 5 while on |
 
 ![WIRELESS on the DIAL entry](img/setup-wireless-dial.png)
@@ -7276,6 +7277,47 @@ The BALANCE NODE entry's rows ([Balancing](Balance.md#measuring-with-the-balance
 RESET BALANCE NODE sets Balance node back to OFF and Trial mass to 0.50g;
 the bound node stays. A node whose INFO names another role or protocol
 reads `ROLE r, PROTOCOL p` and its reports are not taken.
+
+### WIRELESS: the angle node
+
+![WIRELESS on the ANGLE NODE entry](img/setup-wireless-ang.png)
+
+The ANGLE NODE entry connects the angle node, a Waveshare
+ESP32-S3-Touch-LCD-1.85 in its ANGLE role that sends a control surface's
+angles about its X and Y axes from its accelerometer every 20ms
+([Sensor nodes](Nodes.md#the-panel)). The entry shows the angles; no run
+reads them.
+
+| Row | Values | Default | What it does |
+| --- | --- | --- | --- |
+| Angle node | ON, OFF | OFF | the link to the bound node; OFF ends it, and its loss is no error: the node measures and drives nothing |
+| Scan for node | `SCAN`, `SCANNING`, `FOUND n`, `NONE FOUND`, `STOPPED BY ARM` | | a tap opens SEARCH ([WIRELESS: SEARCH](#wireless-search)) and scans 10s for nodes that advertise the angle role (role 4); a switch to ARMED stops the scan; while ARMED it scans nothing and the band reads `NO NODE SCAN WHILE ARMED: SWITCH TO SAFE FIRST`; before Bluetooth LE runs, `BLUETOOTH IS NOT READY: NO NODE SCAN`; while a scan runs, `A SCAN IS RUNNING: IT ENDS WITHIN 10s`. SEARCH opens in each case |
+| Bound node | the bound node's name, else its address, else `NONE` | `NONE` | a tap opens SEARCH on the last scan's list, without a scan |
+| Node name | the node's name, `OLD FIRMWARE`, `NOT LINKED` | | a tap opens the name keyboard; OK writes NAME to the node while SAFE ([The nodes' own settings](Nodes-setup.md#the-settings-over-the-link)) |
+| Angle X, Angle Y | `+12.34° q 0.98g`, `q 0.42g STEEP`, `--` | | the angle about the axis from the panel's zero in 0.01° steps, and q, the gravity in the plane the angle is read in: 1.00g with the axis level; `STEEP` with q under 0.50g, where the node reads no angle about that axis; `--` without a frame in the last 300ms |
+| Node battery | `3.87V`, `3.40V LOW` (under 3.50V), `NO READING`, `--` | | the node's cell from the STATUS it sends on STREAM beside its frames; `--` before the first on a link |
+| Calibration | `CALIBRATED`, `NOT CALIBRATED`, `--` | | the node's 6-position calibration, done on its own screen; `NOT CALIBRATED` leaves an offset of up to 100mg and a scale error of up to 6% |
+| Zero | | | a tap takes the current angles as 0° and writes ZERO to the node, whose screen reads 0.00° from that write on; locked with `NO ANGLE FROM THE NODE YET` without a frame in the last 300ms. The zero is the panel's, never saved |
+| Clear zero | | | a tap forgets the panel's zero; the node's screen keeps its own. Locked with `NO ZERO SET` while none is set |
+
+![The same, dragged to ZERO and CLEAR ZERO](img/setup-wireless-ang-zero.png)
+
+RESET ANGLE NODE sets Angle node back to OFF; the bound node stays. A
+bind, an unbind and Angle node OFF forget the zero. A node whose INFO
+names another role or protocol reads `ROLE r, PROTOCOL p`, one that names
+the angle role on another board than the 1.85 (board 3) reads
+`BOARD b: NO ANGLE NODE`, and the frames of both are not taken.
+
+The panel's Bluetooth host and the C6 radio hold 6 links
+(`CONFIG_BT_NIMBLE_MAX_CONNECTIONS=6`, `CONFIG_BT_LE_MAX_CONNECTIONS=6`):
+the IMU, the Dial, the power, balance and angle nodes, and 1 spare for the
+label printer or a device update. A C6 radio image built for 5 links
+refuses the sixth connect (HCI 0x09): a print request then ends at once
+with `NO FREE RADIO CONNECTION`, and a node's connect is tried again on its
+backoff. The panel does not update its C6 on its own, and the C6 reports
+esp_hosted's version alike for 5 and 6 links, so UPDATES' step 3 does not
+ask for it: HOLD 2s TO REINSTALL THE C6 RADIO on SINGLE UPDATES installs the
+6-link image.
 
 ### WIRELESS: the label printer
 
@@ -7365,6 +7407,7 @@ puts its text on the band:
 | `NO PRINTER FILE` | `prn_drv` names an id no printer file loads; no link is made |
 | `FILE ERROR` | the printer file's job broke an engine rule: a value too large for its encoding, a range outside its frame, or the 120s job limit |
 | `PRINTER NOT FOUND` | no link 10s after the request: the printer is off or out of range |
+| `NO FREE RADIO CONNECTION` | the C6 radio refused the connect with HCI 0x09 or 0x07: every link it holds is taken, as with a C6 image built for 5 links while 5 devices are linked; ends at once, without the 10s wait |
 | `BLUETOOTH NOT READY` | Bluetooth LE did not come up |
 | `NOT A LABEL PRINTER` | the bound device lacks the printer's service |
 | `PRINTER MTU TOO SMALL` | the link's MTU is under the printer file's `mtu_min`: 131 bytes on the T50M Pro |

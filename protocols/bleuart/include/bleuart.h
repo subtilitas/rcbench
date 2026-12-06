@@ -119,6 +119,14 @@ extern const uint8_t bleu_uuid_base[16];
  *         the caller maps to this): tried again after BLEU_NOMEM_RETRY_MS,
  *         and the write's status when BLEU_WRITE_MS ran out that way. */
 #define BLEU_STATUS_NOMEM   0xFFFBu
+/** @brief The host stack's status of a connect the controller refused with
+ *         HCI 0x09, connection limit exceeded (NimBLE's
+ *         BLE_HS_HCI_ERR(BLE_ERR_CONN_LIMIT)): the controller holds no
+ *         further link. */
+#define BLEU_STATUS_CONN_LIMIT 0x0209u
+/** @brief The same for HCI 0x07, memory capacity exceeded (NimBLE's
+ *         BLE_HS_HCI_ERR(BLE_ERR_MEM_CAPACITY)). */
+#define BLEU_STATUS_MEM_CAP    0x0207u
 
 /** @brief bleu_act_t's flags: a CONNECT of a machine bleu_hurry() was
  *         called on, which takes the hub's next turn. */

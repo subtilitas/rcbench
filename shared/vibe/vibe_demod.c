@@ -253,7 +253,7 @@ static void nx_open(vibe_demod_t *d, uint32_t t0)
 {
     const uint64_t turn = ((uint64_t)600u * d->cfg.fs_hz * 256u
                            + d->rpm_x10 / 2u) / d->rpm_x10;
-    if (turn < (uint64_t)VIBE_REV_MIN * 256u
+    if (turn < (uint64_t)d->cfg.rev_min * 256u
             || turn > (uint64_t)VIBE_REV_MAX * 256u) {
         d->rpm_bad = true;
         d->open = false;
@@ -298,6 +298,11 @@ void vibe_demod_init(vibe_demod_t *d, const vibe_cfg_t *cfg,
     }
     if (d->cfg.blades > VIBE_BLADES_MAX) {
         d->cfg.blades = VIBE_BLADES_MAX;
+    }
+    if (d->cfg.rev_min == 0u || d->cfg.rev_min > VIBE_REV_MIN) {
+        d->cfg.rev_min = VIBE_REV_MIN;
+    } else if (d->cfg.rev_min < VIBE_REV_MIN_LOW) {
+        d->cfg.rev_min = VIBE_REV_MIN_LOW;
     }
     d->fn = fn;
     d->ctx = ctx;
@@ -511,7 +516,7 @@ static void close_unit(vibe_demod_t *d, uint32_t k, uint32_t t1,
     const uint32_t t_q8 = t1 - d->t0_q8;
     const uint32_t b0 = d->pos_q8 - (d->nbuf << 8);
     const int32_t d0 = (int32_t)(b0 - d->t0_q8);
-    const bool in_range = t_q8 >= (VIBE_REV_MIN << 8) * turns
+    const bool in_range = t_q8 >= ((uint32_t)d->cfg.rev_min << 8) * turns
                           && t_q8 <= (VIBE_REV_MAX << 8);
     const bool complete = in_range && d0 >= 0 && d0 < 256 && k != 0u
                           && k == ((t_q8 - (uint32_t)d0 + 255u) >> 8);
@@ -829,8 +834,10 @@ static void close_window(vibe_demod_t *d)
         const int64_t dc_q16 = (int64_t)d->dc_ref * 65536 + mean_q16;
         const int64_t dc16 = (dc_q16 + 2048) >> 12;
         r.dc_x16 = (uint16_t)((dc16 < 0) ? 0 : (dc16 > 65535) ? 65535 : dc16);
-        if (r.dc_x16 >= (uint32_t)d->cfg.dc_min * 16u
-                && r.dc_x16 <= (uint32_t)d->cfg.dc_max * 16u) {
+        /* The limits against the mean before it is held to 16 bits: a
+         * 13-bit sensor shifted to 0..8,190 reaches past 65,535 / 16. */
+        if (dc16 >= (int64_t)d->cfg.dc_min * 16
+                && dc16 <= (int64_t)d->cfg.dc_max * 16) {
             f |= VIBE_F_DC_OK;
         }
         d->dc_ref = (int32_t)((dc_q16 + 32768) >> 16);

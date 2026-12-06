@@ -162,6 +162,10 @@ typedef enum {
                                  rules: a value too large for its
                                  encoding, a range outside the frame, the
                                  120s job limit (FILE ERROR) */
+    PRINT_ERR_NO_LINK,      /**< the radio refused the connect for want of
+                                 a link (BLEU_STATUS_CONN_LIMIT,
+                                 BLEU_STATUS_MEM_CAP): every link it holds
+                                 is taken */
     PRINT_ERR_COUNT         /**< number of values, not a value */
 } print_err_t;
 

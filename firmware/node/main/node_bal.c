@@ -59,6 +59,11 @@
  * not hold it awake for NODE_IDLE_MS; a turning rotor does not hold it.
  * Asleep, it sleeps until the RESET key.
  *
+ * The ADXL345.  At start the role probes for an ADXL345 on its SPI pins
+ * (node_b345.h); when it answers, every callback hands over to
+ * node_b345_role, the ADC stream never starts and the battery is read
+ * one-shot.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include "node.h"
@@ -78,6 +83,7 @@
 #include "freertos/task.h"
 #include "soc/soc_caps.h"
 
+#include "node_b345.h"
 #include "node_policy.h"
 #include "vibe_demod.h"
 #include "vibe_edge.h"
@@ -96,10 +102,11 @@ _Static_assert(RCNODE_BF_QUALITY == VIBE_F_QUALITY, "RCNODE_BF_QUALITY");
 _Static_assert(RCNODE_BF_EDGE_DROPPED == VIBE_F_EDGE_DROPPED, "RCNODE_BF_EDGE_DROPPED");
 _Static_assert(RCNODE_BF_RPM_RANGE == VIBE_F_RPM_RANGE, "RCNODE_BF_RPM_RANGE");
 _Static_assert(RCNODE_BF_RESTARTED == VIBE_F_RESTARTED, "RCNODE_BF_RESTARTED");
+_Static_assert(RCNODE_BF_AMBIG == VIBE_F_AMBIG, "RCNODE_BF_AMBIG");
 _Static_assert(RCNODE_BLADES_MAX == VIBE_BLADES_MAX, "RCNODE_BLADES_MAX");
 
-/** @brief The demodulator's flags that travel: bits 0 to 11. */
-#define BAL_VIBE_FLAGS 0x0FFFu
+/** @brief The demodulator's flags that travel: bits 0 to 12. */
+#define BAL_VIBE_FLAGS 0x1FFFu
 _Static_assert((BAL_VIBE_FLAGS & RCNODE_BF_COUNTS) == 0u, "RCNODE_BF_COUNTS is the node's own");
 
 /** @brief Pins. @{ */
@@ -589,9 +596,18 @@ static bool stream_start(void)
     return false;
 }
 
-/** @brief The TCRT5000 module's supply, the scale and the stream. */
+/** @brief The balance role runs on an ADXL345 (node_b345.c). */
+static bool s_b345;
+
+/** @brief The TCRT5000 module's supply, the scale and the stream; or the
+ *  ADXL345 when the probe finds one. */
 static void bal_start(void)
 {
+    if (node_b345_probe()) {
+        s_b345 = true;
+        node_b345_role.start();
+        return;
+    }
     const gpio_config_t io = {
         .pin_bit_mask = 1ull << BAL_IR_GPIO,
         .mode = GPIO_MODE_OUTPUT,
@@ -639,6 +655,10 @@ static void bal_start(void)
  */
 static void bal_control(const rcnode_ctl_t *c)
 {
+    if (s_b345) {
+        node_b345_role.control(c);
+        return;
+    }
     if (c->op == RCNODE_OP_BLADES) {
         atomic_store(&s_blades, c->blades);
     } else if (c->op == RCNODE_OP_RPM) {
@@ -653,6 +673,10 @@ static void bal_control(const rcnode_ctl_t *c)
  */
 static void bal_status(rcnode_status_t *s)
 {
+    if (s_b345) {
+        node_b345_role.status(s);
+        return;
+    }
     s->sensor  = (uint8_t)atomic_load(&s_sensor);
     s->errors  = (uint16_t)atomic_load(&s_errors);
     s->resets  = (uint16_t)atomic_load(&s_resets);
@@ -680,6 +704,10 @@ static void bal_info(rcnode_info_t *i)
  */
 static void bal_line(char *buf, size_t n)
 {
+    if (s_b345) {
+        node_b345_role.line(buf, n);
+        return;
+    }
     static unsigned s_prev_rows;
     static unsigned s_prev_reps;
     const unsigned rows = atomic_load(&s_rows);
@@ -715,6 +743,10 @@ static bool bal_busy(void)
  *  held off through deep sleep. */
 static void bal_sleep(void)
 {
+    if (s_b345) {
+        node_b345_role.sleep();
+        return;
+    }
     if (s_task != NULL) {
         atomic_store(&s_stop, true);
         for (unsigned k = 0; k < 30u && !atomic_load(&s_stopped); ++k) {
