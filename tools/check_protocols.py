@@ -604,6 +604,7 @@ ASSERTED = {
             "RCNODE_BF_EDGE_DROPPED == VIBE_F_EDGE_DROPPED",
             "RCNODE_BF_RPM_RANGE == VIBE_F_RPM_RANGE",
             "RCNODE_BF_RESTARTED == VIBE_F_RESTARTED",
+            "RCNODE_BF_AMBIG == VIBE_F_AMBIG",
             "RCNODE_BLADES_MAX == VIBE_BLADES_MAX",
             "(BAL_VIBE_FLAGS & RCNODE_BF_COUNTS) == 0u",
         ),

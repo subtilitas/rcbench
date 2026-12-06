@@ -51,6 +51,9 @@ static void on_demod(const vibe_report_t *r, void *ctx)
         o.flags = (uint16_t)((o.flags & ~(VIBE_F_VALID | VIBE_F_QUALITY
                                           | VIBE_F_INDEX_STEADY | VIBE_F_RPM_RANGE))
                              | VIBE_F_NO_INDEX);
+        if (g->peak.ambig && g->rpm_hint == 0u) {
+            o.flags |= VIBE_F_AMBIG;
+        }
         memset(o.mag_ug, 0, sizeof(o.mag_ug));
         memset(o.phase_cdeg, 0, sizeof(o.phase_cdeg));
         o.rpm_x10 = 0u;
@@ -170,7 +173,11 @@ static void choose(vibe_dig_t *g)
         for (uint32_t k = 0; k < VIBE_PEAK_N; ++k) {
             g->lin[k] = g->ring[(g->ring_at + k) % VIBE_PEAK_N];
         }
-        if (vibe_peak_find(&g->pk, g->lin, fs_mhz, lo, hi, g->blades, &g->peak)) {
+        /* Without the panel's rpm an ambiguous peak gives no frequency
+         * (VIBE_F_AMBIG); with it, the band is the panel's and the peak
+         * in it stands. */
+        if (vibe_peak_find(&g->pk, g->lin, fs_mhz, lo, hi, g->blades, &g->peak)
+                && !(g->peak.ambig && g->rpm_hint == 0u)) {
             want = (uint32_t)(((uint64_t)g->peak.f_mhz * 3u + 2u) / 5u);
         }
     }

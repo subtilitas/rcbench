@@ -36,6 +36,7 @@ _Static_assert(RCNODE_BF_QUALITY == VIBE_F_QUALITY, "flag");
 _Static_assert(RCNODE_BF_EDGE_DROPPED == VIBE_F_EDGE_DROPPED, "flag");
 _Static_assert(RCNODE_BF_RPM_RANGE == VIBE_F_RPM_RANGE, "flag");
 _Static_assert(RCNODE_BF_RESTARTED == VIBE_F_RESTARTED, "flag");
+_Static_assert(RCNODE_BF_AMBIG == VIBE_F_AMBIG, "flag");
 
 /* The balance node's pattern: vibration, index, battery. */
 static const uint8_t k_pat[3] = { 0u, 1u, 3u };
