@@ -266,8 +266,11 @@ SOURCES = [
     "shared/ui/ui_focus_screens.c",
     "shared/ui/wireless_pane.c",
     "shared/ui/settings_panes.c",
-    # The power node's entry on WIRELESS.
+    # The power node's entry on WIRELESS, the frame every rcnode entry
+    # shares, and the rcnode central the balance node's controller runs on.
     "shared/ui/wireless_pnode.c",
+    "shared/ui/wireless_node.c",
+    "shared/ui/rnode_ctl.c",
     "shared/ui/wireless_imu.c",
     # SEARCH: the scan and bind screen of the Dial and the nodes.
     "shared/ui/wl_search.c",
@@ -300,6 +303,7 @@ SOURCES = [
     "protocols/rcnode/rcnode_adv.c",
     "protocols/rcnode/rcnode_cfg.c",
     "shared/vibe/vibe_solve.c",
+    "shared/vibe/vibe_three.c",
     "shared/scanner/scanner_codes.c",
     # FILES, and the file manager's core it starts its jobs and keeps its
     # panes with (shared/files), the logger's open-file rule with it.

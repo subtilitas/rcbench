@@ -22,7 +22,8 @@
  * 1/(samples in the window), not 1/(samples in a revolution).
  *
  * Revolution checks.  A revolution counts when it holds every sample of
- * its span, lasts VIBE_REV_MIN to VIBE_REV_MAX samples, and its period is
+ * its span, lasts vibe_cfg_t::rev_min (VIBE_REV_MIN by default) to
+ * VIBE_REV_MAX samples, and its period is
  * within 1/8 of the last counted one.  Without a counted period (at start
  * and after a loss) two periods in a row within 1/8 of each other lock it;
  * with one, three in a row lock a new one.  A missing pulse gives one
@@ -59,8 +60,12 @@ extern "C" {
 
 /** @brief The most samples one revolution or one unit holds. */
 #define VIBE_REV_MAX 4096u
-/** @brief The fewest samples a counted revolution holds. */
+/** @brief The fewest samples a counted revolution holds, by default
+ *         (vibe_cfg_t::rev_min 0). */
 #define VIBE_REV_MIN 10u
+/** @brief The lowest vibe_cfg_t::rev_min: 4 samples keep the 1x at half
+ *         the Nyquist frequency. */
+#define VIBE_REV_MIN_LOW 4u
 /** @brief The revolutions the quality figure is taken over, at most. */
 #define VIBE_QUAL_REVS 16u
 /** @brief The index edges waiting for their samples, at most. */
@@ -82,8 +87,9 @@ extern "C" {
 #define VIBE_F_BLADE_OK     0x0080u /**< the blade-pass is below half the sample rate */
 #define VIBE_F_QUALITY      0x0100u /**< quality_pct holds: 2 revolutions or more behind it */
 #define VIBE_F_EDGE_DROPPED 0x0200u /**< an edge out of order or past a full queue */
-#define VIBE_F_RPM_RANGE    0x0400u /**< no-index mode: the rpm gives a revolution outside VIBE_REV_MIN..VIBE_REV_MAX */
+#define VIBE_F_RPM_RANGE    0x0400u /**< no-index mode: the rpm gives a revolution outside rev_min..VIBE_REV_MAX */
 #define VIBE_F_RESTARTED    0x0800u /**< the mode or the blade count changed in the window: its sums hold only the revolutions after the change */
+#define VIBE_F_AMBIG        0x1000u /**< no-index mode without the panel's rpm: two peaks are each other's harmonic (vibe_peak_res_t.ambig), so no frequency holds; the rpm is needed */
 /** @} */
 
 /** @brief The harmonics the module demodulates. */
@@ -129,6 +135,7 @@ typedef struct {
     uint16_t adc_max;          /**< the ADC's top count; a sample at 0 or here is clipped */
     uint16_t dc_min;           /**< lowest DC, counts, for VIBE_F_DC_OK */
     uint16_t dc_max;           /**< highest DC, counts, for VIBE_F_DC_OK */
+    uint8_t  rev_min;          /**< the fewest samples a revolution holds, VIBE_REV_MIN_LOW to VIBE_REV_MIN; 0 is VIBE_REV_MIN */
 } vibe_cfg_t;
 
 /** @brief A counted revolution's 1x vector, kept for the quality figure. */
@@ -171,7 +178,7 @@ typedef struct {
     uint32_t rpm_x10;             /**< no-index mode's rpm, 0 in index mode */
     uint32_t vend_q8;             /**< no-index: the open unit's end, Q8 */
     uint32_t u_turns;             /**< no-index: the open unit's turns */
-    bool rpm_bad;                 /**< no-index: the rpm gives a turn outside VIBE_REV_MIN..VIBE_REV_MAX */
+    bool rpm_bad;                 /**< no-index: the rpm gives a turn outside rev_min..VIBE_REV_MAX */
     bool ref_ok;                  /**< ref_q8 holds */
     uint32_t ref_q8;              /**< the last counted period, Q8 */
     uint32_t cand_q8;             /**< the period a new lock is building on */

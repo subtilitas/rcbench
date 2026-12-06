@@ -161,6 +161,7 @@ The quality word is the first that holds, top down:
 | `CLIPPED` | an ADC sample at an end of its range |
 | `RPM RANGE` | no-index mode: the rpm written gives a revolution out of range |
 | `INDEX LOST` | the longest revolution passed without an index edge |
+| `RPM NEEDED` | no rpm written and two peaks are each other's harmonic (`RCNODE_BF_AMBIG`, [the ADXL345 node](Nodes-adxl345.md#current-limitations)): type the rpm or take it from the ESC |
 | `NO INDEX` | no-index mode without a counted revolution |
 | `NO REVOLUTION` | no revolution counted |
 | `SETTLING` | fewer than 2 revolutions behind the quality |
@@ -232,7 +233,69 @@ writes (BLADES, RPM) go 250ms apart at the least, so the link leaves room
 for a Dial on the same radio. The setup, the blade arithmetic and both
 placement guides work without the node.
 
-**Current limitations.**
+## Three runs without an index
+
+The ADXL345 node ([The ADXL345 balance node](Nodes-adxl345.md)) has no
+index: it measures the 1x magnitude, not its angle. On a two-blade
+propeller (BLADES 2) 3 RUNS finds the blade and the mass from magnitudes
+alone, with a strip of tape as the trial mass:
+
+1. Set Trial mass to the strip's mass (weigh it; 0.50g by default).
+2. On MOTOR & ESC > BALANCE choose 3 RUNS. Run the bare propeller at one
+   throttle and press BARE.
+3. Stop, put the strip on either blade, called blade A from here on, at the
+   radius the correction will go. Run at the same throttle, press
+   STRIP ON A.
+4. Move the same strip to the other blade, blade B, at the same radius.
+   Run, press STRIP ON B.
+
+The pane shows `ADD 1.23g ON BLADE B (2.5x)`: the mass and how many strips
+it is, and the blade whose run was quieter. The line under it shows the
+ratio's standard error and the part of the unbalance across the blades,
+`+/-0.12x; 45mg across blades stays`: a mass on a blade does not reach it;
+a mass at the hub, or on a blade's leading or trailing edge, does. From a
+node without its scale (magnitudes in ADC counts) the part across reads in
+counts (`+/-0.12x; 45 counts across stay`) and there is no target; the
+mass is in g either way.
+
+How it works: the strip adds the same vibration t along the blade axis, +t
+on blade A and −t on blade B, 180° apart.
+
+```
+t^2    = (V1^2 + V2^2) / 2 - V0^2
+a_par  = (V1^2 - V2^2) / (4 t)
+mass   = strip x |a_par| / t   on the quieter run's blade
+across = sqrt(V0^2 - a_par^2)
+```
+
+Two runs with magnitudes alone cannot tell "the strip was on the wrong
+blade" from "the right blade, but far too heavy"; the third run on the
+other blade does. A ratio under 1x means the strip is too heavy: cut it to
+that share.
+
+| Line | Means |
+| --- | --- |
+| `BELOW TARGET: no correction needed.` | the bare run's 1x is 0.03g or less |
+| `STRIP TOO LIGHT: take a heavier one.` | the strip's effect lies within 3 standard errors of the runs' noise |
+| `RUNS DISAGREE: take them again.` | no rotor gives these three magnitudes beyond 3 standard errors |
+
+A run's mean rpm more than 2% from the bare run's fails with
+`NOT BASELINE RPM` (5% for 2 RUNS and 4 RUNS). 3 RUNS needs BLADES 2; at
+any other count the pane falls back to 4 RUNS. The CSV row carries
+`three`, the strip's mass, the three magnitudes and rpm, the status
+(`OK`, `BELOW_TARGET`, `WEAK`, `INCONSISTENT`, `BAD_INPUT`), the mass,
+`where_deg` 0 for blade A or 180 for blade B, and the blade (1 for A,
+2 for B).
+
+Accuracy on random synthetic rotors (`test_vibe_three`, shared/vibe's
+README): with 1% noise on each run and a strip of the unbalance's size,
+the part along the blades is left at 1.1% of the unbalance at the median
+rotor and 3.5% at the 95th percentile; the two-run method with an index
+and 1° of phase noise leaves 2.6% and 8.0%. A strip of a third of the
+unbalance leaves 7.4% and 27.5% at 1% noise; at 3% noise the guard refuses
+most such strips.
+
+## Current limitations
 
 - FILES does not see `BALANCE.CSV` as busy while a row is appended. The
   file rules (`shared/files/fm_rules.c`) mark only the log being written
