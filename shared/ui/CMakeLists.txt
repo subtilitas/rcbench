@@ -164,6 +164,7 @@ set(SRCS
     sensors_pane.c
     wireless_pane.c
     wireless_pnode.c
+    wireless_node.c
     wireless_imu.c
     wl_search.c
     wl_search_draw.c
@@ -214,6 +215,7 @@ set(SRCS
     imu_sensor.c
     imu_view.c
     dial_ctl.c
+    rnode_ctl.c
     pnode_ctl.c
     node_cfg_link.c
     pnode_meter.c
