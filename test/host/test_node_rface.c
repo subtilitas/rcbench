@@ -343,6 +343,38 @@ TEST_CASE(the_furniture_follows_the_link_name_and_cell)
     CHECK_STR_EQ(sc.title, "LEISTUNG");
 }
 
+TEST_CASE(a_rename_from_the_panel_reaches_the_title_and_setup)
+{
+    nrf_t s;
+    nrf_live_t l;
+    dial_scene_t sc;
+    nst_vals_t v;
+    power_node(&s);
+    (void)nrf_tick(&s, NRF_BOOT_MS, true);
+    live_run(&l, RCNODE_LANG_EN);
+    vals_def(&v);
+    strcpy(v.name, "F5B-PACK");
+    nrf_vals(&s, &v);
+    nrf_scene(&s, &l, NRF_BOOT_MS, &sc);
+    CHECK_STR_EQ(sc.title, "F5B-PACK");
+    v.name[0] = '\0';
+    nrf_vals(&s, &v);
+    nrf_scene(&s, &l, NRF_BOOT_MS, &sc);
+    CHECK_STR_EQ(sc.title, "POWER-3A10");
+    /* SETUP starts from the values in force; while open, its copy stays. */
+    power_node(&s);
+    strcpy(v.name, "NEW");
+    nrf_vals(&s, &v);
+    (void)nrf_press(&s, 100u, false);
+    CHECK_STR_EQ(s.edit.name, "NEW");
+    strcpy(v.name, "OTHER");
+    nrf_vals(&s, &v);
+    CHECK_STR_EQ(s.edit.name, "NEW");
+    CHECK_STR_EQ(s.vals.name, "NEW");
+    nrf_vals(NULL, &v);
+    nrf_vals(&s, NULL);
+}
+
 TEST_CASE(extremes_show_highest_and_lowest_and_reset_on_press)
 {
     nrf_t s;
@@ -814,6 +846,7 @@ int main(void)
     RUN(another_role_keeps_the_boot_face_and_a_short_setup);
     RUN(meter_shows_six_readings_and_three_rings);
     RUN(the_furniture_follows_the_link_name_and_cell);
+    RUN(a_rename_from_the_panel_reaches_the_title_and_setup);
     RUN(extremes_show_highest_and_lowest_and_reset_on_press);
     RUN(the_list_moves_clamps_and_shows_the_focused_value);
     RUN(a_choice_is_taken_on_press_and_dropped_on_hold);

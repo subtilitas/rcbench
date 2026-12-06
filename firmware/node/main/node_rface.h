@@ -181,6 +181,15 @@ void nrf_init(nrf_t *s, const nst_vals_t *vals, uint8_t role,
               uint32_t now_ms);
 
 /**
+ * @brief The values in force as the store holds them now: a NAME, an
+ *        address or a shunt the panel or the console wrote reaches the
+ *        title and the next SETUP.  While SETUP is open its copy stays.
+ * @param s    the state; NULL does nothing
+ * @param vals the values; NULL does nothing
+ */
+void nrf_vals(nrf_t *s, const nst_vals_t *vals);
+
+/**
  * @brief Time passes: the boot face ends at NRF_BOOT_MS or with a link in
  *        the POWER role; SETUP ends after NRF_IDLE_MS without input or
  *        with a link.

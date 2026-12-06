@@ -163,6 +163,14 @@ void nrf_init(nrf_t *s, const nst_vals_t *vals, uint8_t role,
     s->n_parts = n_parts;
 }
 
+void nrf_vals(nrf_t *s, const nst_vals_t *vals)
+{
+    if (s == NULL || vals == NULL || s->mode >= NRF_LIST) {
+        return;
+    }
+    s->vals = *vals;
+}
+
 unsigned nrf_rows(const nrf_t *s, uint8_t *out)
 {
     unsigned n = 0;

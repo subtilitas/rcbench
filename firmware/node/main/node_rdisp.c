@@ -33,7 +33,9 @@
  * (node_set_setup_save()), clears the highest and lowest and the run, and
  * a new ROLE restarts the node in it (node_role_set()).  A firmware
  * update over Bluetooth LE takes the screen while it runs: the BOOT key
- * (IO0) held 1s accepts it (devota.h).
+ * (IO0) held 1s accepts it (devota.h).  A frame whose flush fails is
+ * drawn and sent again on the next step.  The values in force are read
+ * every step, so a NAME the panel or the console wrote reaches the title.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -334,9 +336,10 @@ static void show(uint32_t now, bool linked)
     } else {
         nrf_scene(&s_nrf, &l, now, &sc);
     }
-    if (dk518_render_scene(&s_rend, &s_canvas, &sc) == DK518_DRAWN) {
-        (void)nc_lcd_flush_rect(s_canvas.pixels, 0, 0, NC_LCD_SIZE,
-                                NC_LCD_SIZE);
+    if (dk518_render_scene(&s_rend, &s_canvas, &sc) == DK518_DRAWN
+        && !nc_lcd_flush_rect(s_canvas.pixels, 0, 0, NC_LCD_SIZE,
+                              NC_LCD_SIZE)) {
+        s_rend.valid = false;  /* not all of it went: send it again */
     }
 }
 
@@ -352,6 +355,9 @@ static void input_step(uint32_t now, bool linked)
     int32_t turns = 0;
     const bool down = touch_read(&x, &y);
     const unsigned ev = dial_rtouch_step(&s_rt, down, x, y, now, &turns);
+    nst_vals_t vals;
+    node_set_vals(&vals);   /* a NAME or shunt the panel wrote */
+    nrf_vals(&s_nrf, &vals);
     act_on(nrf_tick(&s_nrf, now, linked));
     if (turns != 0) {
         nrf_turn(&s_nrf, turns, now);
