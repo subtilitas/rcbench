@@ -15286,6 +15286,9 @@ UI_TEXT(NB_Q_RPM_RANGE, 16,
 UI_TEXT(NB_Q_INDEX_LOST, 16,
     "INDEX LOST",
     "INDEX VERLOREN")
+UI_TEXT(NB_Q_RPM_NEEDED, 16,
+    "RPM NEEDED",
+    "DREHZAHL NÖTIG")
 UI_TEXT(NB_Q_NO_INDEX, 16,
     "NO INDEX",
     "KEIN INDEX")
@@ -15327,6 +15330,9 @@ UI_TEXT(MO_TAB_BAL, 0,
 UI_TEXT(MB_TWO, 0,
     "2 RUNS",
     "2 LÄUFE")
+UI_TEXT(MB_THREE, 0,
+    "3 RUNS",
+    "3 LÄUFE")
 UI_TEXT(MB_FOUR, 0,
     "4 RUNS",
     "4 LÄUFE")
@@ -15339,6 +15345,15 @@ UI_TEXT(MB_SLOT_BASE, 14,
 UI_TEXT(MB_SLOT_TRIAL, 14,
     "TRIAL %d°",
     "TEST %d°")
+UI_TEXT(MB_SLOT_BARE, 14,
+    "BARE",
+    "OHNE")
+UI_TEXT(MB_SLOT_STRIP_A, 14,
+    "STRIP ON A",
+    "STREIFEN A")
+UI_TEXT(MB_SLOT_STRIP_B, 14,
+    "STRIP ON B",
+    "STREIFEN B")
 UI_TEXT(MB_NO_NODE, 47,
     "NO BALANCE NODE: BIND ONE IN WIRELESS",
     "KEIN AUSWUCHTKNOTEN: IN WIRELESS BINDEN")
@@ -15375,6 +15390,9 @@ UI_TEXT(MB_FAIL_RPM_RANGE, 18,
 UI_TEXT(MB_FAIL_INDEX, 18,
     "INDEX FAULT",
     "INDEXFEHLER")
+UI_TEXT(MB_FAIL_RPM_NEEDED, 18,
+    "RPM NEEDED",
+    "DREHZAHL NÖTIG")
 UI_TEXT(MB_FAIL_RESTART, 18,
     "MODE CHANGED",
     "MODUS GEÄNDERT")
@@ -15390,6 +15408,27 @@ UI_TEXT(MB_HINT_TWO, 41,
 UI_TEXT(MB_HINT_FOUR, 41,
     "Trial at 0°, 120°, 240° from blade 1.",
     "Test bei 0°, 120°, 240° ab Blatt 1.")
+UI_TEXT(MB_HINT_THREE, 41,
+    "Bare, strip on blade A, same strip on B.",
+    "Ohne, Streifen auf Blatt A, dann auf B.")
+UI_TEXT(MB_RESULT3, 33,
+    "ADD %u.%02ug ON BLADE %s (%u.%ux)",
+    "HINZU %u.%02ug BLATT %s (%u.%ux)")
+UI_TEXT(MB_ST3_OK, 41,
+    "+/-%u.%02ux; %umg across blades stays",
+    "+/-%u.%02ux; %umg quer bleiben")
+UI_TEXT(MB_ST3_OK_COUNTS, 41,
+    "+/-%u.%02ux; %u counts across stay",
+    "+/-%u.%02ux; %u Werte quer bleiben")
+UI_TEXT(MB_ST3_BELOW, 41,
+    "BELOW TARGET: no correction needed.",
+    "UNTER ZIEL: keine Korrektur nötig.")
+UI_TEXT(MB_ST3_WEAK, 41,
+    "STRIP TOO LIGHT: take a heavier one.",
+    "STREIFEN ZU LEICHT: schwereren nehmen.")
+UI_TEXT(MB_ST3_INCONSISTENT, 41,
+    "RUNS DISAGREE: take them again.",
+    "LÄUFE PASSEN NICHT: neu messen.")
 UI_TEXT(MB_ST_WEAK, 41,
     "WEAK %u%% effect: %s",
     "SCHWACH %u%% Wirkung: %s")

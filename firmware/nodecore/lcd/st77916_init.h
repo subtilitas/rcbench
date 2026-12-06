@@ -4,16 +4,21 @@
  */
 /**
  * @file
- * @brief The Guition JC3636K518C's ST77916 set-up: 184 commands, the
- *        vendor's register writes ending in colour inversion on (0x21),
- *        sleep out (0x11, then 120ms) and display on (0x29).
+ * @brief The ST77916 set-up of the 360 x 360 round panels: 184 commands,
+ *        the vendor's register writes ending in colour inversion on (0x21),
+ *        sleep out (0x11, then 120ms) and display on (0x29).  The Guition
+ *        JC3636K518C and the Waveshare ESP32-S3-Touch-LCD-1.85 take it.
  *
  * The bytes are those of the vendor initialisation of Guition's Arduino demo
  * for this board (demo_arduino/JC3636K518/demo/esp_panel_board_custom_conf.h,
  * ESP_PANEL_BOARD_LCD_VENDOR_INIT_CMD), which carries Espressif's copyright
  * and the Apache License 2.0 (NOTICE).  They differ from the default of the
- * espressif/esp_lcd_st77916 component from the first command on.  Included
- * by dial_k518_lcd.c only.
+ * espressif/esp_lcd_st77916 component from the first command on.  The
+ * Waveshare ESP32-S3-Touch-LCD-1.85 takes the same bytes: its own demo's
+ * set-up is not copied here, because its licence was not found.  Whether
+ * the 1.85 panel's picture under these bytes matches Waveshare's
+ * (gamma, colours) is not measured.  Included by the knob's
+ * dial_k518_lcd.c and the node's node_ws185.c.
  */
 #pragma once
 
@@ -22,7 +27,7 @@
 #include "esp_lcd_st77916.h"
 
 /** @brief The commands, in the order the panel takes them. */
-static const st77916_lcd_init_cmd_t k_k518_lcd_init[] = {
+static const st77916_lcd_init_cmd_t k_st77916_init[] = {
     {0xF0, (const uint8_t[]){0x28}, 1, 0},
     {0xF2, (const uint8_t[]){0x28}, 1, 0},
     {0x73, (const uint8_t[]){0xF0}, 1, 0},

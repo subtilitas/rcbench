@@ -172,6 +172,34 @@ TEST_CASE(config_carries_the_image_kind_in_bits_4_to_7)
     CHECK_EQ(rcnode_cfg_kind(&p.u.config), BLEOTA_KIND_NODE_POWER_S3);
 }
 
+TEST_CASE(the_185_image_offers_power_and_angle_and_starts_in_power)
+{
+    const ncore_role_image_t *ws =
+        node_image(RCNODE_BOARD_WS185, BLEOTA_KIND_NODE_WS185);
+    CHECK(ws != NULL);
+    CHECK_EQ(ws->kind, BLEOTA_KIND_NODE_WS185);
+    CHECK_EQ(ncore_role_pick(ws, 0u), RCNODE_ROLE_POWER);
+    CHECK_EQ(ncore_role_pick(ws, RCNODE_ROLE_ANGLE), RCNODE_ROLE_ANGLE);
+    CHECK_EQ(ncore_role_pick(ws, RCNODE_ROLE_BALANCE), RCNODE_ROLE_POWER);
+    CHECK_EQ(ncore_role_pick(ws, RCNODE_ROLE_SERVO), RCNODE_ROLE_POWER);
+    CHECK_EQ(ncore_role_count(ws), 2u);
+    CHECK_EQ(ncore_role_change(ws, RCNODE_ROLE_POWER, RCNODE_ROLE_ANGLE, 0u),
+             NCORE_ROLE_TAKE);
+    CHECK_EQ(ncore_role_change(ws, RCNODE_ROLE_ANGLE, RCNODE_ROLE_BALANCE,
+                               0u), NCORE_ROLE_REFUSED);
+    /* No other image offers the angle role; the 1.85 takes no other kind. */
+    CHECK(!ncore_role_offered(node_image(RCNODE_BOARD_C6_ZERO,
+                                         BLEOTA_KIND_NODE_POWER),
+                              RCNODE_ROLE_ANGLE));
+    CHECK(!ncore_role_offered(node_image(RCNODE_BOARD_ES3C28P,
+                                         BLEOTA_KIND_NODE_POWER_S3),
+                              RCNODE_ROLE_ANGLE));
+    CHECK(node_image(RCNODE_BOARD_WS185, BLEOTA_KIND_NODE_POWER_S3) == NULL);
+    CHECK(node_image(RCNODE_BOARD_ES3C28P, BLEOTA_KIND_NODE_WS185) == NULL);
+    CHECK(strcmp(node_role_word(RCNODE_ROLE_ANGLE), "ang") == 0);
+    CHECK_EQ(node_role_by_word("ang"), RCNODE_ROLE_ANGLE);
+}
+
 int main(void)
 {
     RUN(each_image_starts_in_the_role_its_kind_implies);
@@ -182,5 +210,6 @@ int main(void)
     RUN(the_console_words_name_the_roles);
     RUN(the_role_write_takes_power_and_balance_only);
     RUN(config_carries_the_image_kind_in_bits_4_to_7);
+    RUN(the_185_image_offers_power_and_angle_and_starts_in_power);
     return test_summary("ncore_role");
 }

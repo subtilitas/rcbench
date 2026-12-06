@@ -31,6 +31,9 @@ static const image_row_t k_images[] = {
         NCORE_ROLE_BIT(RCNODE_ROLE_POWER) } },
     { RCNODE_BOARD_ES3C28P,
       { 0u, RCNODE_ROLE_SERVO, NCORE_ROLE_BIT(RCNODE_ROLE_SERVO) } },
+    { RCNODE_BOARD_WS185,
+      { BLEOTA_KIND_NODE_WS185, RCNODE_ROLE_POWER,
+        NCORE_ROLE_BIT(RCNODE_ROLE_POWER) | NCORE_ROLE_BIT(RCNODE_ROLE_ANGLE) } },
 };
 
 const ncore_role_image_t *node_image(uint8_t board, uint8_t kind)
@@ -49,6 +52,7 @@ const char *node_role_word(uint8_t role)
     case RCNODE_ROLE_POWER:   return "pwr";
     case RCNODE_ROLE_BALANCE: return "bal";
     case RCNODE_ROLE_SERVO:   return "srv";
+    case RCNODE_ROLE_ANGLE:   return "ang";
     default:                  return "?";
     }
 }
@@ -58,7 +62,7 @@ uint8_t node_role_by_word(const char *word)
     if (word == NULL) {
         return 0u;
     }
-    for (uint8_t r = RCNODE_ROLE_POWER; r <= RCNODE_ROLE_SERVO; ++r) {
+    for (uint8_t r = RCNODE_ROLE_POWER; r <= RCNODE_ROLE_ANGLE; ++r) {
         if (strcmp(word, node_role_word(r)) == 0) {
             return r;
         }

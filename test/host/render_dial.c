@@ -138,7 +138,7 @@ int main(int argc, char **argv)
         return 1;
     }
     if (strcmp(argv[2], "k518-boot") == 0 && argc == 4) {
-        const dk518_boot_t b = { "DIAL-3A10", "0.23.18" };
+        const dk518_boot_t b = { .name = "DIAL-3A10", .version = "0.23.18" };
         gfx_canvas_init(&c, s_fb, DK518_SIZE, DK518_SIZE, 0);
         return dk518_boot_draw(&c, &b) ? write_ppm(argv[1], DK518_SIZE) : 1;
     }

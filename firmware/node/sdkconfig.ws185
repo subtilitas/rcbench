@@ -1,0 +1,26 @@
+# The node on the Waveshare ESP32-S3-Touch-LCD-1.85 Rev2.1 (ESP32-S3R8 with
+# 8MB octal PSRAM in the package, 16MB QSPI flash): one image, the power or
+# the angle role, chosen at the start (main/node_role.c).
+# Appended to sdkconfig.defaults:
+#   idf.py -D IDF_TARGET=esp32s3 \
+#     -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ws185" build
+CONFIG_IDF_TARGET="esp32s3"
+# The flash size is a choice: the 4MB of sdkconfig.defaults is named off,
+# so tools/check_sdkconfig.py reads the two files as one list.
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=n
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+# The image's default role; the board offers the angle role beside it.
+CONFIG_RCNODE_ROLE_POWER=y
+CONFIG_RCNODE_BOARD_WS185=y
+# The console on the board's USB-C socket, the chip's own USB Serial/JTAG
+# (IO19, IO20).
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# The PSRAM holds the display's frame of 259,200 bytes and nothing else:
+# only an allocation that asks for it goes there (node_ws185.c), so
+# Bluetooth LE keeps the internal RAM.  A board without PSRAM starts; it
+# then has no display.
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_USE_CAPS_ALLOC=y
+CONFIG_SPIRAM_IGNORE_NOTFOUND=y

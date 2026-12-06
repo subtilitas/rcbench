@@ -8,6 +8,7 @@
  * |------------------------------------|----------------------|-------|
  * | CONFIG_RCNODE_BOARD_C6_ZERO        | nc_board_c6zero.h    | Waveshare ESP32-C6-Zero |
  * | CONFIG_RCNODE_BOARD_ES3C28P        | nc_board_es3c28p.h   | LCDWIKI ES3C28P 2.8" ESP32-S3 |
+ * | CONFIG_RCNODE_BOARD_WS185          | nc_board_ws185.h     | Waveshare ESP32-S3-Touch-LCD-1.85 |
  * | CONFIG_RCBENCH_DIAL_BOARD_M5DIAL   | nc_board_m5dial.h    | M5Stack Dial v1.1 |
  * | CONFIG_RCBENCH_DIAL_BOARD_K518     | nc_board_k518.h      | Guition JC3636K518C |
  *
@@ -39,6 +40,8 @@
 
 #if CONFIG_RCNODE_BOARD_ES3C28P
 #include "nc_board_es3c28p.h"
+#elif CONFIG_RCNODE_BOARD_WS185
+#include "nc_board_ws185.h"
 #elif CONFIG_RCNODE_BOARD_C6_ZERO
 #include "nc_board_c6zero.h"
 #elif CONFIG_RCBENCH_DIAL_BOARD_K518

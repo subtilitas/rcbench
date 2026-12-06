@@ -8,7 +8,8 @@ set(SRCS node_main.c node_ble.c node_console.c node_policy.c node_set.c
 # The image links only what its files call.
 set(REQS rcnode vibe ina228 adxl345 devota gfx bt nvs_flash esp_adc esp_timer console
          esp_driver_i2c esp_driver_gpio esp_driver_spi esp_lcd esp_driver_uart
-         esp_driver_rmt link safety mstime ledstrip nodecore ncore bleota)
+         esp_driver_rmt link safety mstime ledstrip nodecore ncore bleota dial
+         esp_app_format espressif__esp_lcd_st77916 angmath)
 # The roles the image carries (main/node_board.h): the servo image the servo
 # role alone; every other image the power role, and the C6-Zero's two
 # images the balance role beside it, chosen at the start (node_role.c).
@@ -24,6 +25,12 @@ else()
         # an ADXL345 found at start takes the role over (node_b345.c).
         list(APPEND SRCS node_bal.c node_b345.c)
     endif()
+endif()
+if(CONFIG_RCNODE_BOARD_WS185)
+    # The 1.85 board: its bring-up and boot face, its power (PWR key,
+    # dimming, AUTO OFF, cutoff), and the angle role beside the power role.
+    list(APPEND SRCS node_ws185.c node_ws185_pwr.c node_ang.c
+                     node_ang_policy.c)
 endif()
 if(CONFIG_RCNODE_BOARD_ES3C28P AND NOT CONFIG_RCNODE_ROLE_SERVO)
     # The display node: the screens' models (values and graph) and their
