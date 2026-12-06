@@ -303,6 +303,7 @@ SOURCES = [
     "protocols/rcnode/rcnode_adv.c",
     "protocols/rcnode/rcnode_cfg.c",
     "shared/vibe/vibe_solve.c",
+    "shared/vibe/vibe_three.c",
     "shared/scanner/scanner_codes.c",
     # FILES, and the file manager's core it starts its jobs and keeps its
     # panes with (shared/files), the logger's open-file rule with it.

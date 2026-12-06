@@ -175,6 +175,7 @@ Das Gütewort ist das erste zutreffende, von oben nach unten:
 | `ÜBERSTEUERT` | ein ADC-Wert am Ende seines Bereichs |
 | `DREHZAHLBEREICH` | No-Index-Modus: die geschriebene Drehzahl ergibt eine Umdrehung außerhalb des Bereichs |
 | `INDEX VERLOREN` | die längste Umdrehung verging ohne Indexflanke |
+| `DREHZAHL NÖTIG` | keine Drehzahl geschrieben, und zwei Spitzen sind die Harmonische der jeweils anderen (`RCNODE_BF_AMBIG`, [der ADXL345-Knoten](Nodes-adxl345-de.md#aktuelle-einschränkungen)): Drehzahl eintippen oder vom ESC nehmen |
 | `KEIN INDEX` | No-Index-Modus ohne gezählte Umdrehung |
 | `KEINE UMDREHUNG` | keine Umdrehung gezählt |
 | `EINSCHWINGEN` | weniger als 2 Umdrehungen hinter der Güte |
@@ -255,7 +256,71 @@ so bleibt auf demselben Funk Platz für ein Dial. Einrichtung,
 Blattumrechnung und beide Platzierungsanleitungen funktionieren ohne den
 Knoten.
 
-**Aktuelle Einschränkungen.**
+## Drei Läufe ohne Index
+
+Der ADXL345-Knoten ([Der ADXL345-Auswuchtknoten](Nodes-adxl345-de.md)) hat
+keinen Index: Er misst den Betrag von 1x, nicht seinen Winkel. Bei einem
+Zweiblattpropeller (BLADES 2) findet 3 LÄUFE das Blatt und die Masse allein
+aus Beträgen, mit einem Klebestreifen als Testmasse:
+
+1. Testmasse auf die Masse des Streifens setzen (wiegen; Vorgabe 0.50g).
+2. Auf MOTOR & ESC > WUCHTEN 3 LÄUFE wählen. Den Propeller ohne Streifen
+   mit festem Gas laufen lassen und OHNE drücken.
+3. Anhalten, den Streifen auf eines der Blätter kleben, ab hier Blatt A,
+   auf dem Radius, auf den die Korrektur kommt. Mit gleichem Gas laufen
+   lassen, STREIFEN A drücken.
+4. Denselben Streifen auf das andere Blatt, Blatt B, auf denselben Radius
+   setzen. Laufen lassen, STREIFEN B drücken.
+
+Das Feld zeigt `HINZU 1.23g BLATT B (2.5x)`: die Masse, wie viele Streifen
+sie sind, und das Blatt, dessen Lauf leiser war. Die Zeile darunter zeigt
+den Standardfehler des Verhältnisses und den Teil der Unwucht quer zu den
+Blättern, `+/-0.12x; 45mg quer bleiben`: Eine Masse auf einem Blatt
+erreicht ihn nicht; eine Masse an der Nabe oder an der Vorder- oder
+Hinterkante eines Blatts erreicht ihn. Von einem Knoten ohne Skala
+(Beträge in ADC-Zählwerten) steht der Teil quer in Zählwerten
+(`+/-0.12x; 45 Werte quer bleiben`), und es gibt kein Ziel; die Masse steht
+in jedem Fall in g.
+
+So arbeitet es: Der Streifen fügt entlang der Blattachse dieselbe
+Vibration t hinzu, +t auf Blatt A und −t auf Blatt B, 180° auseinander.
+
+```
+t^2    = (V1^2 + V2^2) / 2 - V0^2
+a_par  = (V1^2 - V2^2) / (4 t)
+Masse  = Streifen x |a_par| / t   auf dem Blatt des leiseren Laufs
+quer   = sqrt(V0^2 - a_par^2)
+```
+
+Zwei Läufe mit Beträgen allein können „der Streifen war auf dem falschen
+Blatt“ nicht von „das richtige Blatt, aber viel zu schwer“ unterscheiden;
+der dritte Lauf auf dem anderen Blatt kann es. Ein Verhältnis unter 1x
+heißt: Der Streifen ist zu schwer, auf diesen Anteil kürzen.
+
+| Zeile | Bedeutet |
+| --- | --- |
+| `UNTER ZIEL: keine Korrektur nötig.` | 1x des Laufs ohne Streifen ist 0.03g oder weniger |
+| `STREIFEN ZU LEICHT: schwereren nehmen.` | die Wirkung des Streifens liegt innerhalb von 3 Standardfehlern des Rauschens der Läufe |
+| `LÄUFE PASSEN NICHT: neu messen.` | kein Rotor ergibt diese drei Beträge über 3 Standardfehler hinaus |
+
+Ein Lauf, dessen mittlere Drehzahl mehr als 2% von der des Laufs ohne
+Streifen abweicht, scheitert mit `ANDERE DREHZAHL` (5% bei 2 LÄUFE und
+4 LÄUFE). 3 LÄUFE braucht BLADES 2; bei jeder anderen Blattzahl fällt das
+Feld auf 4 LÄUFE zurück. Die CSV-Zeile trägt `three`, die Masse des
+Streifens, die drei Beträge und Drehzahlen, den Status (`OK`,
+`BELOW_TARGET`, `WEAK`, `INCONSISTENT`, `BAD_INPUT`), die Masse,
+`where_deg` 0 für Blatt A oder 180 für Blatt B und das Blatt (1 für A, 2
+für B).
+
+Genauigkeit an zufälligen synthetischen Rotoren (`test_vibe_three`, README
+von shared/vibe): Mit 1% Rauschen je Lauf und einem Streifen von der Größe
+der Unwucht bleibt der Teil entlang der Blätter beim mittleren Rotor bei
+1,1% der Unwucht und beim 95. Perzentil bei 3,5%; die Zwei-Lauf-Methode mit
+Index und 1° Phasenrauschen lässt 2,6% und 8,0%. Ein Streifen von einem
+Drittel der Unwucht lässt bei 1% Rauschen 7,4% und 27,5%; bei 3% Rauschen
+weist die Prüfung die meisten solchen Streifen ab.
+
+## Aktuelle Einschränkungen
 
 - FILES sieht `BALANCE.CSV` nicht als belegt, während eine Zeile angehängt
   wird. Die Dateiregeln (`shared/files/fm_rules.c`) markieren nur das

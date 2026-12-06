@@ -2,7 +2,8 @@
  * @file motor_balance.h
  * @brief MOTOR & ESC > BALANCE, the telemetry card's third pane: the
  *        balance node's live line, a TAKE key per run, each run's result,
- *        the method keys, CLEAR and the correction.
+ *        the method keys (2 RUNS, 3 RUNS, 4 RUNS), CLEAR and the
+ *        correction.  3 RUNS takes a key only with BLADES at 2.
  *
  * The pane draws in the rectangle under PLOT | TABLE | BALANCE that the
  * table uses, 600 x 150px, on its own revision (node_balance_rev() and its
@@ -32,6 +33,7 @@ typedef enum {
     MBAL_KEY_TAKE2,     /**< four runs: TAKE the trial at 120° */
     MBAL_KEY_TAKE3,     /**< four runs: TAKE the trial at 240° */
     MBAL_KEY_TWO,       /**< 2 RUNS */
+    MBAL_KEY_THREE,     /**< 3 RUNS: two blades, no index */
     MBAL_KEY_FOUR,      /**< 4 RUNS */
     MBAL_KEY_CLEAR,     /**< CLEAR */
     MBAL_KEY_COUNT      /**< the number of keys */
