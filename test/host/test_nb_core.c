@@ -318,6 +318,25 @@ TEST_CASE(three_runs_hold_the_rpm_to_2pct_and_carry_the_spread)
     CHECK_EQ(f.cap[1].state, NB_CAP_DONE);
 }
 
+TEST_CASE(an_ambiguous_peak_ends_a_run_with_rpm_needed)
+{
+    /* The ADXL345 node without the panel's rpm and two peaks that are
+     * each other's harmonic: no frequency, RCNODE_BF_AMBIG.  The run
+     * ends at once and says the rpm is needed; the live word says so. */
+    nb_session_t s;
+    nb_init(&s);
+    nb_set_method(&s, NB_THREE_RUNS);
+    rcnode_bal_report_t p = noidx(0u, 0u);
+    p.flags = (uint16_t)((p.flags & ~(RCNODE_BF_VALID | RCNODE_BF_QUALITY))
+                         | RCNODE_BF_AMBIG);
+    take(&s, 0u, p, 1u);
+    CHECK_EQ(s.cap[0].state, NB_CAP_FAILED);
+    CHECK_EQ(s.cap[0].fail, NB_FAIL_RPM_NEEDED);
+    nb_reading_t r;
+    nb_read(true, &p, 0u, &r);
+    CHECK_EQ(r.word, NB_Q_RPM_NEEDED);
+}
+
 TEST_CASE(three_runs_below_the_target_and_in_counts)
 {
     nb_session_t s;
@@ -363,5 +382,6 @@ int main(void)
     RUN(three_runs_find_the_blade_and_the_strip_ratio);
     RUN(three_runs_hold_the_rpm_to_2pct_and_carry_the_spread);
     RUN(three_runs_below_the_target_and_in_counts);
+    RUN(an_ambiguous_peak_ends_a_run_with_rpm_needed);
     return test_summary("nb_core");
 }

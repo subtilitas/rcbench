@@ -1529,6 +1529,7 @@ the tabs is 600 x 150px:
   with four), or why it failed: `NO REPORT` (1000ms without one),
   `SENSOR FAULT`, `CLIPPED`, `RPM RANGE`, `INDEX FAULT`, `MODE CHANGED`
   (a report the node marks unusable, [Balancing](Balance.md#measuring-with-the-balance-node)),
+  `RPM NEEDED` (no rpm written and two peaks are each other's harmonic),
   `NO REVOLUTION`, `NO INDEX` (two runs need the index), `RPM MOVED`
   (more than 5% from the run's first report) or, under a trial,
   `NOT BASELINE RPM` (its mean rpm more than 5% from the baseline's).

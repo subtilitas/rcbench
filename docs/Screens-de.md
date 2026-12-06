@@ -1657,7 +1657,8 @@ unter den Registerkarten misst 600 x 150px:
   `DREHZAHLBEREICH`, `INDEXFEHLER`, `MODUS GEÄNDERT` (ein Bericht, den der
   Knoten als unbrauchbar kennzeichnet,
   [Auswuchten](Balance-de.md#messen-mit-dem-auswuchtknoten)),
-  `KEINE UMDREHUNG`, `KEIN INDEX` (zwei Läufe
+  `DREHZAHL NÖTIG` (keine Drehzahl geschrieben, und zwei Spitzen sind die
+  Harmonische der jeweils anderen), `KEINE UMDREHUNG`, `KEIN INDEX` (zwei Läufe
   brauchen den Index), `DREHZAHL GEÄNDERT` (mehr als 5% vom ersten
   Bericht des Laufs) oder, unter einem Testlauf, `ANDERE DREHZAHL` (seine
   mittlere Drehzahl mehr als 5% von der der Referenz).

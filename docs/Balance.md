@@ -161,6 +161,7 @@ The quality word is the first that holds, top down:
 | `CLIPPED` | an ADC sample at an end of its range |
 | `RPM RANGE` | no-index mode: the rpm written gives a revolution out of range |
 | `INDEX LOST` | the longest revolution passed without an index edge |
+| `RPM NEEDED` | no rpm written and two peaks are each other's harmonic (`RCNODE_BF_AMBIG`, [the ADXL345 node](Nodes-adxl345.md#current-limitations)): type the rpm or take it from the ESC |
 | `NO INDEX` | no-index mode without a counted revolution |
 | `NO REVOLUTION` | no revolution counted |
 | `SETTLING` | fewer than 2 revolutions behind the quality |

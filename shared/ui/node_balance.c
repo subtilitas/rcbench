@@ -24,6 +24,7 @@ const char *nb_quality_text(nb_quality_t q)
     case NB_Q_CLIPPED:    return TR(NB_Q_CLIPPED);
     case NB_Q_RPM_RANGE:  return TR(NB_Q_RPM_RANGE);
     case NB_Q_INDEX_LOST: return TR(NB_Q_INDEX_LOST);
+    case NB_Q_RPM_NEEDED: return TR(NB_Q_RPM_NEEDED);
     case NB_Q_NO_INDEX:   return TR(NB_Q_NO_INDEX);
     case NB_Q_NO_REV:     return TR(NB_Q_NO_REV);
     case NB_Q_SETTLING:   return TR(NB_Q_SETTLING);

@@ -78,6 +78,7 @@ typedef enum {
     NB_Q_CLIPPED,     /**< RCNODE_BF_CLIPPED */
     NB_Q_RPM_RANGE,   /**< RCNODE_BF_RPM_RANGE */
     NB_Q_INDEX_LOST,  /**< RCNODE_BF_INDEX_LOST */
+    NB_Q_RPM_NEEDED,  /**< RCNODE_BF_AMBIG: two peaks are each other's harmonic; the rpm is needed */
     NB_Q_NO_INDEX,    /**< no revolution counted in no-index mode */
     NB_Q_NO_REV,      /**< RCNODE_BF_VALID clear */
     NB_Q_SETTLING,    /**< RCNODE_BF_QUALITY clear */
@@ -134,6 +135,8 @@ typedef enum {
                            revolution out of range */
     NB_FAIL_INDEX,    /**< RCNODE_BF_INDEX_LOST or RCNODE_BF_EDGE_DROPPED:
                            revolutions without or with a refused edge */
+    NB_FAIL_RPM_NEEDED,/**< RCNODE_BF_AMBIG: two peaks are each other's
+                           harmonic and no rpm was written */
     NB_FAIL_RESTART,  /**< RCNODE_BF_RESTARTED: the mode or the blade
                            count changed in the report */
     NB_FAIL_COUNT     /**< the number of reasons */

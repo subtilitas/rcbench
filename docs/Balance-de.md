@@ -175,6 +175,7 @@ Das Gütewort ist das erste zutreffende, von oben nach unten:
 | `ÜBERSTEUERT` | ein ADC-Wert am Ende seines Bereichs |
 | `DREHZAHLBEREICH` | No-Index-Modus: die geschriebene Drehzahl ergibt eine Umdrehung außerhalb des Bereichs |
 | `INDEX VERLOREN` | die längste Umdrehung verging ohne Indexflanke |
+| `DREHZAHL NÖTIG` | keine Drehzahl geschrieben, und zwei Spitzen sind die Harmonische der jeweils anderen (`RCNODE_BF_AMBIG`, [der ADXL345-Knoten](Nodes-adxl345-de.md#aktuelle-einschränkungen)): Drehzahl eintippen oder vom ESC nehmen |
 | `KEIN INDEX` | No-Index-Modus ohne gezählte Umdrehung |
 | `KEINE UMDREHUNG` | keine Umdrehung gezählt |
 | `EINSCHWINGEN` | weniger als 2 Umdrehungen hinter der Güte |

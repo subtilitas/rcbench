@@ -32,6 +32,9 @@ nb_quality_t nb_quality(uint16_t flags, uint8_t quality)
     if ((flags & RCNODE_BF_INDEX_LOST) != 0u) {
         return NB_Q_INDEX_LOST;
     }
+    if ((flags & RCNODE_BF_AMBIG) != 0u) {
+        return NB_Q_RPM_NEEDED;
+    }
     if ((flags & RCNODE_BF_VALID) == 0u) {
         return (flags & RCNODE_BF_NO_INDEX) != 0u ? NB_Q_NO_INDEX
                                                   : NB_Q_NO_REV;
@@ -212,7 +215,8 @@ static void finish(nb_session_t *s, nb_fail_t why)
 /**
  * @brief Why a report's flags make it no part of a capture, in the order
  *        of nb_quality(): the DC level, a clipped sample, the rpm's
- *        range, the index, a restart, no counted revolution.  The quality
+ *        range, the index, a restart, an ambiguous peak, no counted
+ *        revolution.  The quality
  *        flag and the blade-pass flag leave the 1x magnitude and phase
  *        standing.
  * @param flags RCNODE_BF_*.
@@ -234,6 +238,9 @@ static nb_fail_t unusable(uint16_t flags)
     }
     if ((flags & RCNODE_BF_RESTARTED) != 0u) {
         return NB_FAIL_RESTART;
+    }
+    if ((flags & RCNODE_BF_AMBIG) != 0u) {
+        return NB_FAIL_RPM_NEEDED;
     }
     if ((flags & RCNODE_BF_VALID) == 0u) {
         return NB_FAIL_NO_REV;

@@ -94,7 +94,8 @@ I (5123) node: bal 4 rep/s, adxl 3200/s, odr 3199.981Hz, 8420rpm, peak 4810, 1x 
   blade-pass b·f folds at 1,600Hz to g in the band, and g's own
   blade-pass or 2x folds back onto f. Each line is then the other's
   harmonic, and the spectrum cannot tell which is the 1x. The node then
-  reports no frequency with `RCNODE_BF_AMBIG` (0x1000) set; an rpm from
+  reports no frequency with `RCNODE_BF_AMBIG` (0x1000) set, and the panel
+  shows `RPM NEEDED`; an rpm from
   the panel, typed or from the ESC (electronic speed controller), settles
   it. The condition needs 5 blades or more and holds at 0.3% to 0.6% of
   the 600 to 38,400rpm range, in windows 10rpm to 40rpm wide. Example:

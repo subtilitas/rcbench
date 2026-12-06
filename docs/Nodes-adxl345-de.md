@@ -100,7 +100,8 @@ I (5123) node: bal 4 rep/s, adxl 3200/s, odr 3199.981Hz, 8420rpm, peak 4810, 1x 
   und die Blattfrequenz oder die 2x von g faltet sich zurück auf f. Dann
   ist jede Linie die Harmonische der anderen, und das Spektrum kann die 1x
   nicht bestimmen. Der Knoten meldet dann keine Frequenz und setzt
-  `RCNODE_BF_AMBIG` (0x1000); eine Drehzahl vom Panel, eingetippt oder vom
+  `RCNODE_BF_AMBIG` (0x1000), und das Panel zeigt `DREHZAHL NÖTIG`; eine
+  Drehzahl vom Panel, eingetippt oder vom
   ESC (Electronic Speed Controller), entscheidet. Die Bedingung braucht 5
   Blätter oder mehr und trifft auf 0,3% bis 0,6% des Bereichs von 600 bis
   38.400rpm zu, in Fenstern von 10rpm bis 40rpm Breite. Beispiel: 6 Blätter
