@@ -9,8 +9,9 @@
  * task serves the GATT (generic attribute profile) server.  `ble_tx` sends
  * the STREAM packets the role queues.  The power role adds `pwr`, its
  * sampler; the balance role adds `bal`, which reads the ADC stream.  The console's REPL (read-eval-print loop) runs in its own task.
- * A board with a display (node_board.h) adds `disp` (node_disp.c) and
- * `strip`, the LED strip's updates (node_strip_rmt.c).  The
+ * A board with a display (node_board.h) adds `disp` (node_disp.c on the
+ * ES3C28P, node_rdisp.c on the 1.85) and `strip`, the LED strip's updates
+ * (node_strip_rmt.c).  The
  * node's own settings (name, INA228 address, shunt) are node_set.c's.
  *
  * SPDX-License-Identifier: MIT
@@ -154,6 +155,36 @@ bool node_ang_view(node_ang_view_t *v);
 
 /** @brief Register the console's `ang` (node_ang.c). */
 void node_ang_console_register(void);
+
+/** @brief The display's frame that node_ws185_start() set up, for the
+ *         faces (node_rdisp.c).
+ *  @return 360 x 360 RGB565 pixels in PSRAM; NULL without a display */
+uint16_t *node_ws185_frame(void);
+
+/** @brief Whether a power message of the latch stands: the switch-off's
+ *         warning or choice, BATTERY EMPTY, ON USB (node_ws185.c).
+ *  @return true while one does */
+bool node_ws185_power_msg(void);
+
+/** @brief Take the display: its frame and its bus, one task at a time.
+ *         Every draw into the frame and every flush holds it. */
+void node_ws185_lcd_take(void);
+
+/** @brief Give the display back (node_ws185_lcd_take()). */
+void node_ws185_lcd_give(void);
+
+/**
+ * @brief A touch read for the latch's dimming, AUTO OFF and the
+ *        switch-off's focus (node_ws185_pwr.c); from `disp` each step.
+ * @param down  a finger is on the glass
+ * @param turns the touch zones' detents of this step
+ */
+void node_ws185_touch(bool down, int32_t turns);
+
+/** @brief Whether the round GUI draws the screen now (node_rdisp.c,
+ *         nrf_owns_screen()); node_ws185.c's face draws otherwise.
+ *  @return true while it does; false before `disp` runs */
+bool node_disp_owns_screen(void);
 #endif
 
 /** @brief The role the node runs (node_role.c): set before anything else
@@ -375,7 +406,7 @@ uint64_t node_us(void);
 i2c_master_bus_handle_t node_pwr_bus(void);
 
 /** @brief Start `disp`: the display, the touch and the frames
- *         (node_disp.c). */
+ *         (node_disp.c; the 1.85's faces node_rdisp.c). */
 void node_disp_start(void);
 
 /**

@@ -277,6 +277,16 @@ target_sources(test_node_vmodel PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c")
 target_include_directories(test_node_vmodel PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The round node's faces (firmware/node/main/node_rface.c) over the round
+# GUI, with the ES3C28P SETUP's words (node_setup.c) and scan (node_scan.c).
+rcbench_suite(node_rface)
+target_sources(test_node_rface PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_rface.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_setup.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_scan.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c")
+target_include_directories(test_node_rface PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # A video's frames of a RUDDER AUTO run, on the rig of the run's suites.
 # Not a test: tools/video's generator of auto-rudder runs it.
 add_executable(video_rauto video_rauto.c)

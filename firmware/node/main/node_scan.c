@@ -133,3 +133,13 @@ uint8_t nscan_at(const nscan_t *r, unsigned i, bool only_ina228)
     }
     return 0u;
 }
+
+const char *nscan_part(const nscan_part_t *t, size_t n, uint8_t addr)
+{
+    for (size_t i = 0; t != NULL && i < n; ++i) {
+        if (t[i].addr == addr) {
+            return t[i].name;
+        }
+    }
+    return NULL;
+}

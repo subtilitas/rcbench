@@ -12,9 +12,10 @@
  * wait; P0 low 10ms, high, 50ms wait.  The bus is deleted afterwards: the
  * power role sets up its own on the same pins, and the expander keeps its
  * outputs.  The display takes the ST77916 set-up of the node core
- * (st77916_init.h), the boot face (shared/dial, dk518_boot_draw()) is drawn
- * into a frame of 360 x 360 pixels in PSRAM and sent, and the backlight
- * goes to 100%.
+ * (st77916_init.h), a frame of 360 x 360 pixels in PSRAM is cleared and
+ * sent, and the backlight goes to 100%.  The faces, from the boot face on,
+ * and the touch controller (CST816 on IO1, IO3) are node_rdisp.c's, which
+ * draws into the same frame (node_ws185_frame()).
  *
  * The `ws185` task polls every 20ms and draws the boot face again, at
  * most every 100ms, when a line changes: the BLE name, which the face
@@ -25,8 +26,11 @@
  * BATTERY LOW in the version's row every other 2s under 3.50V.  The PWR
  * key, the backlight, AUTO OFF and the cutoff are node_ws185_pwr.c's.
  *
- * The touch controller (CST816 on IO1, IO3) is reset and not read: the
- * touch zones and the faces after the boot face are the next slice's.
+ * The round GUI (node_rdisp.c) draws in the power role and while its
+ * SETUP is open in the angle role (node_disp_owns_screen()); this face
+ * draws otherwise: the angle role's readout, and a power message in
+ * either role, which comes first.  One mutex (node_ws185_lcd_take())
+ * keeps the two from drawing into the frame or flushing at once.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -41,6 +45,7 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 
 #include "dk518_face.h"
@@ -74,6 +79,9 @@ static const char *TAG = "ws185";
 /** @brief The frame, NC_LCD_SIZE x NC_LCD_SIZE RGB565 in PSRAM; NULL
  *         without PSRAM or without a display. */
 static gfx_color_t *s_fb;
+/** @brief One task at a time in the frame and on the display's bus:
+ *         this file's face and node_rdisp.c's faces. */
+static SemaphoreHandle_t s_lcd;
 /** @brief What the boot face shows: its three lines that change. */
 typedef struct {
     char title[DK518_BOOT_TITLE_MAX + 1u];  /**< the large line */
@@ -88,6 +96,31 @@ void node_ws185_hold(void)
     nc_power_hold();
 }
 
+uint16_t *node_ws185_frame(void)
+{
+    return s_fb;
+}
+
+bool node_ws185_power_msg(void)
+{
+    ncore_latch_out_t p;
+    node_ws185_pwr_view(&p);
+    return p.msg != NCORE_LM_NONE;
+}
+
+void node_ws185_lcd_take(void)
+{
+    if (s_lcd != NULL) {
+        (void)xSemaphoreTake(s_lcd, portMAX_DELAY);
+    }
+}
+
+void node_ws185_lcd_give(void)
+{
+    if (s_lcd != NULL) {
+        (void)xSemaphoreGive(s_lcd);
+    }
+}
 /**
  * @brief Send one expander register write.
  * @param dev the expander
@@ -201,7 +234,7 @@ static void compose(face_t *f, uint32_t now)
     ver[0] = 'v';
     put(ver + 1, sizeof ver - 1u, esp_app_get_description()->version);
     const char *line2 = ang ? a.hint : ver;
-    if (ncore_latch_text(&p, false, &t)) {
+    if (ncore_latch_text(&p, true, &t)) {
         title = t.title;
         line1 = t.line1;
         line2 = t.line2;
@@ -254,12 +287,19 @@ static void ws185_task(void *arg)
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(POLL_MS));
         const uint32_t now = (uint32_t)(node_us() / 1000u);
-        face_t f;
-        compose(&f, now);
-        if (now - drawn >= DRAW_MS && memcmp(&f, &s_shown, sizeof f) != 0) {
-            drawn = now;
-            boot_face(&f);
+        node_ws185_lcd_take();
+        if (node_disp_owns_screen()) {
+            memset(&s_shown, 0, sizeof s_shown);  /* node_rdisp.c's faces */
+        } else {
+            face_t f;
+            compose(&f, now);
+            if (now - drawn >= DRAW_MS
+                && memcmp(&f, &s_shown, sizeof f) != 0) {
+                drawn = now;
+                boot_face(&f);
+            }
         }
+        node_ws185_lcd_give();
     }
 }
 
@@ -270,6 +310,7 @@ void node_ws185_start(void)
         .init_cmds = k_st77916_init,
         .init_n = sizeof k_st77916_init / sizeof k_st77916_init[0],
     };
+    s_lcd = xSemaphoreCreateMutex();
     s_fb = heap_caps_malloc((size_t)NC_LCD_SIZE * NC_LCD_SIZE
                                 * sizeof(gfx_color_t), MALLOC_CAP_SPIRAM);
     if (s_fb == NULL) {
