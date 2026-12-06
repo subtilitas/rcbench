@@ -2,7 +2,7 @@
  * @file node_ws185.c
  * @brief The Waveshare ESP32-S3-Touch-LCD-1.85's bring-up (node.h): the
  *        power latch, the TCA9554 expander and the resets it drives, the
- *        ST77916 display with its backlight, the boot face, and the PWR
+ *        ST77916 display with its backlight and its frame, and the PWR
  *        key.
  *
  * Start order (nc_board_ws185.h): IO7 high first in app_main()
@@ -12,19 +12,16 @@
  * wait; P0 low 10ms, high, 50ms wait.  The bus is deleted afterwards: the
  * power role sets up its own on the same pins, and the expander keeps its
  * outputs.  The display takes the ST77916 set-up of the node core
- * (st77916_init.h), the boot face (shared/dial, dk518_boot_draw()) is drawn
- * into a frame of 360 x 360 pixels in PSRAM and sent, and the backlight
- * goes to 100%.
+ * (st77916_init.h), a frame of 360 x 360 pixels in PSRAM is cleared and
+ * sent, and the backlight goes to 100%.  The faces, from the boot face on,
+ * and the touch controller (CST816 on IO1, IO3) are node_rdisp.c's, which
+ * draws into the same frame (node_ws185_frame()).
  *
- * The `ws185` task polls every 20ms: the BLE name, which the boot face
- * shows once the host knows its address; and the PWR key (IO6, low while
- * pressed).  The key counts only after it was seen released once, since
- * it is held to switch the board on.  Held 5s, the backlight goes off and
- * IO7 goes low: on the cell the board goes dark; on USB it runs on, and
- * the console says so.
- *
- * The touch controller (CST816 on IO1, IO3) is reset and not read: the
- * touch zones and the faces after the boot face are the next slice's.
+ * The `ws185` task polls the PWR key every 20ms (IO6, low while pressed).
+ * The key counts only after it was seen released once, since it is held
+ * to switch the board on.  Held 5s, the backlight goes off and IO7 goes
+ * low: on the cell the board goes dark; on USB it runs on, and the
+ * console says so.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -36,13 +33,11 @@
 
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
-#include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
-#include "dk518_face.h"
 #include "gfx.h"
 #include "nc_lcd.h"
 #include "nc_power.h"
@@ -66,12 +61,15 @@ static const char *TAG = "ws185";
 /** @brief The frame, NC_LCD_SIZE x NC_LCD_SIZE RGB565 in PSRAM; NULL
  *         without PSRAM or without a display. */
 static gfx_color_t *s_fb;
-/** @brief The BLE name the boot face shows. */
-static char s_shown[RCNODE_NAME_MAX + 1u];
 
 void node_ws185_hold(void)
 {
     nc_power_hold();
+}
+
+uint16_t *node_ws185_frame(void)
+{
+    return s_fb;
 }
 
 /**
@@ -153,29 +151,8 @@ static bool exio_resets(void)
     return ok;
 }
 
-/** @brief Draw the boot face with the BLE name as now and send it. */
-static void boot_face(void)
-{
-    if (s_fb == NULL) {
-        return;
-    }
-    gfx_canvas_t c;
-    gfx_canvas_init(&c, s_fb, NC_LCD_SIZE, NC_LCD_SIZE, 0);
-    const dk518_boot_t b = {
-        .name = node_ble_name(),
-        .version = esp_app_get_description()->version,
-        .board = "WAVESHARE 1.85",
-        .title = node_role->role == RCNODE_ROLE_ANGLE ? "ANGLE" : "POWER",
-    };
-    if (dk518_boot_draw(&c, &b)
-        && nc_lcd_flush_rect(s_fb, 0, 0, NC_LCD_SIZE, NC_LCD_SIZE)) {
-        strncpy(s_shown, b.name, sizeof s_shown - 1u);
-        s_shown[sizeof s_shown - 1u] = '\0';
-    }
-}
-
 /**
- * @brief The `ws185` task: the boot face's name and the PWR key.
+ * @brief The `ws185` task: the PWR key.
  * @param arg unused
  */
 static void ws185_task(void *arg)
@@ -186,9 +163,6 @@ static void ws185_task(void *arg)
     bool off = false;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(POLL_MS));
-        if (strncmp(node_ble_name(), s_shown, sizeof s_shown) != 0) {
-            boot_face();
-        }
         const bool down = gpio_get_level(NC_PIN_PWR_KEY) == 0;
         if (!down) {
             armed = true;
@@ -230,7 +204,8 @@ void node_ws185_start(void)
         heap_caps_free(s_fb);
         s_fb = NULL;
     } else {
-        boot_face();
+        memset(s_fb, 0, (size_t)NC_LCD_SIZE * NC_LCD_SIZE * sizeof *s_fb);
+        (void)nc_lcd_flush_rect(s_fb, 0, 0, NC_LCD_SIZE, NC_LCD_SIZE);
         nc_lcd_backlight(100u);
     }
     ESP_LOGI(TAG, "%s: expander %s, display %s", NC_BOARD_NAME,

@@ -195,6 +195,8 @@ typedef struct {
 #define DIAL_PILL_NONE  0u /**< none: a list, a value, the link faces */
 #define DIAL_PILL_SAFE  1u /**< SAFE */
 #define DIAL_PILL_ARMED 2u /**< ARMED, with the run clock on MOTOR & ESC */
+#define DIAL_PILL_WORD  3u /**< the SAFE pill's shape with the caller's word
+                                in pill_text: a node's PANEL or LOCAL */
 /** @} */
 
 /** @brief The most body blocks a face has. */

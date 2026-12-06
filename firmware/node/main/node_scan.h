@@ -63,6 +63,23 @@ typedef struct {
     bool    done;          /**< a scan ran */
 } nscan_t;
 
+/** @brief A part a board carries on its I2C bus: the round node's
+ *         expander, RTC and IMU, named on I2C SCAN so that they are not
+ *         taken for sensors. */
+typedef struct {
+    uint8_t     addr;  /**< its 7-bit address */
+    const char *name;  /**< its part number, "TCA9554" */
+} nscan_part_t;
+
+/**
+ * @brief The board's part at an address.
+ * @param t    the board's table; NULL is none
+ * @param n    its entries
+ * @param addr the address
+ * @return the part's name; NULL when the table names none there
+ */
+const char *nscan_part(const nscan_part_t *t, size_t n, uint8_t addr);
+
 /**
  * @brief Run the scan: 0x08 to 0x77 probed, the INA228 check at the
  *        answering addresses of 0x40 to 0x4F, the TMP1075 check at those

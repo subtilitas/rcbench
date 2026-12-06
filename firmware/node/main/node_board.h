@@ -110,8 +110,10 @@
 
 #elif CONFIG_RCNODE_BOARD_WS185
 
-/** @brief None of the ES3C28P's 320 x 240 screens: the round display is
- *         node_ws185.c's. */
-#define NODE_BOARD_DISPLAY 0
+/** @brief The board drives its round display and touch (node_rdisp.c),
+ *         the TMP1075s and the LED strip, as the display node. */
+#define NODE_BOARD_DISPLAY 1
+/** @brief The LED strip's data: J9 pin 1 (nc_board_ws185.h). */
+#define NODE_PIN_STRIP NC_PIN_STRIP
 
 #endif
