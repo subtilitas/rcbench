@@ -2,9 +2,11 @@
  * @file
  * @brief The Guition JC3636K518C's boot face (dk518_face.h).
  *
- * Rows from the top, every line centered on column 180: "GUITION K518" in
- * the 10x20 font at row 76, "rcbench" in the 16x28 font at 112, "DIAL" in
- * the 20x36 font at scale 2 (40 x 72 a character) at 146, the BLE name in
+ * Rows from the top, every line centered on column 180: the board,
+ * "GUITION K518" unless the caller names another, in the 10x20 font at
+ * row 76, "rcbench" in the 16x28 font at 112, the title, "DIAL" unless the
+ * caller names another, of at most 6 characters in the 20x36 font at
+ * scale 2 (40 x 72 a character, 240px for 6) at 146, the BLE name in
  * the 16x28 font at 234 and "v" and the version in the 12x24 font at 270.
  * Inside the ring's inner edge (radius 169) the narrowest chord a line
  * meets is at the version's bottom row, 294: 2 x 124px.  The longest
@@ -76,12 +78,17 @@ bool dk518_boot_draw(gfx_canvas_t *c, const dk518_boot_t *b)
     gfx_clear(c, col(UI_C_BG, 255u));
     gfx_arc(c, mid, mid, DK518_RIM_R, DK518_RIM_W, 0.0f, 360.0f,
             col(UI_C_ACCENT, 102u));
-    line(c, 76, "GUITION K518", &gfx_font_10x20, col(UI_C_TEXT_DIM, 255u),
-         1);
+    const char *title = b->title != NULL ? b->title : "DIAL";
+    char big[DK518_BOOT_TITLE_MAX + 1u];
+    const size_t nt = cut(title, DK518_BOOT_TITLE_MAX);
+    memcpy(big, title, nt);
+    big[nt] = '\0';
+    line(c, 76, b->board != NULL ? b->board : "GUITION K518",
+         &gfx_font_10x20, col(UI_C_TEXT_DIM, 255u), 1);
     line(c, 112, "rcbench", &gfx_font_16x28, col(UI_C_TEXT_DIM, 255u), 1);
-    line(c, 146, "DIAL", &gfx_font_20x36, col(UI_C_TEXT, 255u), 2);
+    line(c, 146, big, &gfx_font_20x36, col(UI_C_TEXT, 255u), 2);
     const bool named = b->name != NULL && b->name[0] != '\0';
-    line(c, 234, named ? b->name : "DIAL", &gfx_font_16x28,
+    line(c, 234, named ? b->name : title, &gfx_font_16x28,
          col(UI_C_ACCENT, 255u), 1);
     if (b->version != NULL && b->version[0] != '\0') {
         char v[DK518_BOOT_TEXT_MAX + 1u];

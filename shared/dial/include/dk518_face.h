@@ -58,7 +58,15 @@ typedef struct {
                               the BLE host knows its address */
     const char *version; /**< the firmware version, "0.23.18"; NULL or ""
                               for none */
+    const char *board;   /**< the board's line, "WAVESHARE 1.85"; NULL for
+                              "GUITION K518" */
+    const char *title;   /**< the large line, at most DK518_BOOT_TITLE_MAX
+                              characters, "POWER"; NULL for "DIAL"; also
+                              the name's line before the name is known */
 } dk518_boot_t;
+
+/** @brief The most characters of the boot face's large line: 6 of 40px. */
+#define DK518_BOOT_TITLE_MAX 6u
 
 /**
  * @brief Draw the boot face over the whole canvas.

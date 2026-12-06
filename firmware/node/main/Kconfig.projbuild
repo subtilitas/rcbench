@@ -33,6 +33,9 @@ menu "rcbench node"
         config RCNODE_BOARD_ES3C28P
             bool "LCDWIKI ES3C28P: 2.8in ESP32-S3 display board, power or servo role"
             depends on IDF_TARGET_ESP32S3 && (RCNODE_ROLE_POWER || RCNODE_ROLE_SERVO)
+        config RCNODE_BOARD_WS185
+            bool "Waveshare ESP32-S3-Touch-LCD-1.85: 360x360 round, power or angle role"
+            depends on IDF_TARGET_ESP32S3 && RCNODE_ROLE_POWER
     endchoice
 
 endmenu

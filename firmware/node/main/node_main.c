@@ -37,6 +37,7 @@
 #include "nvs_flash.h"
 
 #include "devota.h"
+#include "nc_power.h"
 #include "node_policy.h"
 #include "rcbench_version.h"
 
@@ -138,6 +139,9 @@ static void go_down(node_act_t act, uint8_t low_reads)
     node_role->sleep();
     s_wakes = 0u;
     s_low_reads = low_reads;
+#if NC_BOARD_LATCH
+    nc_power_release();  /* on the cell the board goes dark here */
+#endif
     deep_sleep(timer);
 }
 
@@ -278,6 +282,9 @@ static void node_loop(void)
  */
 void app_main(void)
 {
+#if CONFIG_RCNODE_BOARD_WS185
+    node_ws185_hold();   /* before anything: the PWR key may be let go */
+#endif
     const uint32_t causes = esp_sleep_get_wakeup_causes();
     if ((causes & BIT(ESP_SLEEP_WAKEUP_TIMER)) != 0u && node_role_wake()
         && node_role->timer_wake) {
@@ -310,6 +317,9 @@ void app_main(void)
     s_wakes = 0u;
     s_ctlq = xQueueCreate(CTL_QUEUE_LEN, sizeof(rcnode_ctl_t));
     node_set_start(node_role->role == RCNODE_ROLE_POWER);
+#if CONFIG_RCNODE_BOARD_WS185
+    node_ws185_start();  /* the expander's bus is free before the role's */
+#endif
     node_role->start();
 #if NODE_BOARD_DISPLAY
     node_disp_start();
