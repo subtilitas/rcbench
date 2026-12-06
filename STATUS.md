@@ -2241,6 +2241,7 @@ rcbench/
 | `escwire` · `openyge` | yes | yes | yes |
 | `witmotion` | yes | | yes |
 | `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` | | | yes |
+| `ncore` | | | |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |
 
 Each module carries one `CMakeLists.txt` that registers an IDF component under

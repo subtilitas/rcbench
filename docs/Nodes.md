@@ -37,7 +37,7 @@ the project's notice.
 | the balance role: the ADC stream, the index, the report, the battery | `firmware/node/main/node_bal.c` |
 | the ADC frames, the scale, the index and the demodulator, under the host suite | `shared/vibe` |
 | the power node's battery reading | `firmware/node/main/node_bat.c` |
-| each board's pins, INFO board byte and update kind | `firmware/node/main/node_board.h` |
+| each board's pins, INFO board byte and update kind | `firmware/nodecore/include/nc_board_*.h`, mapped to the node's names by `firmware/node/main/node_board.h` |
 | the display node's screen: values, highest and lowest, touch, formats, drawing, under the host suite | `firmware/node/main/node_view.c` |
 | the display node's graph model: windows, columns, axes, PEAK, run clock, Wh and Ah, under the host suite | `firmware/node/main/node_graph.c` |
 | the display node's 8 TMP1075 temperature sensors and their codec, under the host suite | `firmware/node/main/node_temp.c`, `shared/sense/tmp1075.c` |

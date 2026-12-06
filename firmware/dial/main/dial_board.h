@@ -4,7 +4,8 @@
  *        "Board"): its pins, its INFO hardware value, its update kind and
  *        its name.
  *
- * Two boards, one header each:
+ * Two boards, one header each; the facts and pins are the node core's
+ * (firmware/nodecore, nc_board.h):
  *
  * - M5Stack Dial v1.1 (CONFIG_RCBENCH_DIAL_BOARD_M5DIAL, the default):
  *   dial_board_m5.h.

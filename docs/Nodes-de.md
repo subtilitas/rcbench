@@ -39,7 +39,7 @@ enthält den Hinweis des Projekts.
 | die Rolle Auswuchten: der ADC-Datenstrom, der Index, der Bericht, der Akku | `firmware/node/main/node_bal.c` |
 | die ADC-Frames, die Skala, der Index und der Demodulator, in der Host-Suite getestet | `shared/vibe` |
 | die Akkumessung des Leistungsknotens | `firmware/node/main/node_bat.c` |
-| Pins, INFO-Board-Byte und Update-Art jedes Boards | `firmware/node/main/node_board.h` |
+| Pins, INFO-Board-Byte und Update-Art jedes Boards | `firmware/nodecore/include/nc_board_*.h`, von `firmware/node/main/node_board.h` auf die Namen des Knotens abgebildet |
 | der Bildschirm des Anzeigeknotens: Werte, Höchst- und Tiefstwert, Touch, Formate, Zeichnen, in der Host-Suite getestet | `firmware/node/main/node_view.c` |
 | das Graph-Modell des Anzeigeknotens: Fenster, Spalten, Achsen, PEAK, Laufuhr, Wh und Ah, in der Host-Suite getestet | `firmware/node/main/node_graph.c` |
 | die 8 TMP1075-Temperatursensoren des Anzeigeknotens und ihr Codec, in der Host-Suite getestet | `firmware/node/main/node_temp.c`, `shared/sense/tmp1075.c` |
