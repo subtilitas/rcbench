@@ -40,7 +40,7 @@ rcbench/
     vibe/                 balance measurement: index comparator · 1x, 2x and blade-pass demodulator · two-run and four-run solvers
     ledstrip/             LED strip light: colour ramp · brightness · POWER and TEMPERATURE modes · 0.80A current cap
     dial/                 the M5Stack Dial's faces: lists, values, readings and rings, link and bind; the Guition JC3636K518C's boot face; host-rendered
-    ncore/                the node core's pure C half, shared by the sensor nodes and the Dial (firmware/nodecore is the ESP-IDF half); one list file per subsystem; power.cmake: the battery, sleep and switch-off policy (ncore_policy.c)
+    ncore/                the node core's pure C half, shared by the sensor nodes and the Dial (firmware/nodecore is the ESP-IDF half); one list file per subsystem; power.cmake: the battery, sleep and switch-off policy (ncore_policy.c); store.cmake: the settings records (ncore_store.c)
     scanner/              QR scanner: line and answer framer · GM861 command frames, CRC, wanted zones and start sequencer · the port between them and the panel's UART task
   protocols/              one module per external interface: a pure C core, its RP2350 pin driver in rp2350/, a README.md
     dshot/                DShot frames · GCR decode · eRPM · PIO driver, plain and bidirectional

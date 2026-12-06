@@ -248,6 +248,7 @@ endforeach()
 rcbench_suite(rcnode_golden)
 rcbench_suite(dialknob_golden)
 rcbench_suite(ncore_policy)
+rcbench_suite(ncore_store)
 # The round GUI for nodes: touch zones as the encoder and button, and
 # scenes a node builds drawn at 360 x 360.
 rcbench_suite(dial_rtouch)

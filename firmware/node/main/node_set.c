@@ -24,37 +24,28 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
-#include "nvs.h"
+#include "nc_nvs.h"
 
 /** @brief The mutex over s_st. */
 static SemaphoreHandle_t s_mx;
 /** @brief The settings. */
 static nst_t s_st;
 
-/**
- * @brief A key's namespace and name in NVS.
- * @param k The key.
- * @param ns Receives the namespace.
- * @return The key's name.
- */
-static const char *nvs_key(nst_key_t k, const char **ns)
-{
-    *ns = "node";
-    switch (k) {
-    case NST_K_NAME:   return "name";
-    case NST_K_I228:   return "i228";
-    case NST_K_SHUNT:  *ns = "pwr"; return "shunt_uohm";
-    case NST_K_AGREED: return "shunt_agr";
-    case NST_K_RANGE:  return "range";
-    case NST_K_SCREEN: return "screen";
-    case NST_K_LIGHT:  return "light";
-    case NST_K_LANG:
-    default:           return "lang";
-    }
-}
+/** @brief Each key's record: namespace, key, kind (node core,
+ *         ncore_store.h), in nst_key_t's order. */
+static const ncore_rec_t k_rec[NST_K_COUNT] = {
+    [NST_K_NAME]   = { "node", "name", NCORE_REC_STR, RCNODE_UNAME_MAX },
+    [NST_K_I228]   = { "node", "i228", NCORE_REC_U8, 0u },
+    [NST_K_SHUNT]  = { "pwr", "shunt_uohm", NCORE_REC_U16, 0u },
+    [NST_K_AGREED] = { "node", "shunt_agr", NCORE_REC_U16, 0u },
+    [NST_K_LANG]   = { "node", "lang", NCORE_REC_U8, 0u },
+    [NST_K_RANGE]  = { "node", "range", NCORE_REC_U8, 0u },
+    [NST_K_SCREEN] = { "node", "screen", NCORE_REC_U8, 0u },
+    [NST_K_LIGHT]  = { "node", "light", NCORE_REC_U8, 0u },
+};
 
 /**
- * @brief nst_io_t's read from NVS.
+ * @brief nst_io_t's read: the key's record from NVS (nc_nvs).
  * @param ctx Unused.  @param k The key.  @param buf Receives the value.
  * @param n Its size.
  * @return false when none is stored or NVS failed.
@@ -62,27 +53,11 @@ static const char *nvs_key(nst_key_t k, const char **ns)
 static bool nvs_load(void *ctx, nst_key_t k, void *buf, size_t n)
 {
     (void)ctx;
-    const char *ns;
-    const char *key = nvs_key(k, &ns);
-    nvs_handle_t h;
-    if (nvs_open(ns, NVS_READONLY, &h) != ESP_OK) {
-        return false;
-    }
-    esp_err_t e;
-    if (k == NST_K_NAME) {
-        size_t len = n;
-        e = nvs_get_str(h, key, buf, &len);
-    } else if (n == sizeof(uint16_t)) {
-        e = nvs_get_u16(h, key, buf);
-    } else {
-        e = nvs_get_u8(h, key, buf);
-    }
-    nvs_close(h);
-    return e == ESP_OK;
+    return (unsigned)k < NST_K_COUNT && ncore_load(&nc_nvs, &k_rec[k], buf, n);
 }
 
 /**
- * @brief nst_io_t's write to NVS, committed.
+ * @brief nst_io_t's write: the key's record to NVS, committed.
  * @param ctx Unused.  @param k The key.  @param buf The value.
  * @param n Its size.
  * @return false when NVS failed.
@@ -90,30 +65,10 @@ static bool nvs_load(void *ctx, nst_key_t k, void *buf, size_t n)
 static bool nvs_save(void *ctx, nst_key_t k, const void *buf, size_t n)
 {
     (void)ctx;
-    const char *ns;
-    const char *key = nvs_key(k, &ns);
-    nvs_handle_t h;
-    if (nvs_open(ns, NVS_READWRITE, &h) != ESP_OK) {
-        return false;
-    }
-    esp_err_t e;
-    if (k == NST_K_NAME) {
-        e = nvs_set_str(h, key, buf);
-    } else if (n == sizeof(uint16_t)) {
-        uint16_t v;
-        memcpy(&v, buf, sizeof v);
-        e = nvs_set_u16(h, key, v);
-    } else {
-        e = nvs_set_u8(h, key, *(const uint8_t *)buf);
-    }
-    if (e == ESP_OK) {
-        e = nvs_commit(h);
-    }
-    nvs_close(h);
-    return e == ESP_OK;
+    return (unsigned)k < NST_K_COUNT && ncore_save(&nc_nvs, &k_rec[k], buf, n);
 }
 
-/** @brief The store. */
+/** @brief The settings' store: the records in NVS. */
 static const nst_io_t k_io = { nvs_load, nvs_save, NULL };
 
 /** @brief The node's ms clock.  @return ms. */

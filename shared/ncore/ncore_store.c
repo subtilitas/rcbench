@@ -1,0 +1,96 @@
+/**
+ * @file ncore_store.c
+ * @brief The node core's settings records (ncore_store.h).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "ncore_store.h"
+
+#include <string.h>
+
+/**
+ * @brief Whether a namespace or key has 1 to NCORE_KEY_MAX characters.
+ * @param s the name; NULL is not
+ * @return true when it does
+ */
+static bool name_ok(const char *s)
+{
+    if (s == NULL) {
+        return false;
+    }
+    size_t n = 0u;
+    while (n <= NCORE_KEY_MAX && s[n] != '\0') {
+        ++n;
+    }
+    return n > 0u && n <= NCORE_KEY_MAX;
+}
+
+bool ncore_rec_ok(const ncore_rec_t *r)
+{
+    if (r == NULL || !name_ok(r->ns) || !name_ok(r->key)) {
+        return false;
+    }
+    switch (r->kind) {
+    case NCORE_REC_U8:
+    case NCORE_REC_U16:
+        return true;
+    case NCORE_REC_STR:
+    case NCORE_REC_BLOB:
+        return r->size > 0u;
+    default:
+        return false;
+    }
+}
+
+bool ncore_rec_fits(const ncore_rec_t *r, size_t n)
+{
+    if (!ncore_rec_ok(r)) {
+        return false;
+    }
+    switch (r->kind) {
+    case NCORE_REC_U8:   return n == 1u;
+    case NCORE_REC_U16:  return n == 2u;
+    case NCORE_REC_STR:  return n > 0u && n <= (size_t)r->size + 1u;
+    default:             return n == r->size;
+    }
+}
+
+bool ncore_load(const ncore_store_t *s, const ncore_rec_t *r, void *buf,
+                size_t n)
+{
+    if (s == NULL || s->get == NULL || buf == NULL || !ncore_rec_fits(r, n)) {
+        return false;
+    }
+    if (!s->get(s->ctx, r, buf, n)) {
+        return false;
+    }
+    if (r->kind == NCORE_REC_STR && memchr(buf, '\0', n) == NULL) {
+        ((char *)buf)[0] = '\0';
+        return false;
+    }
+    return true;
+}
+
+bool ncore_save(const ncore_store_t *s, const ncore_rec_t *r, const void *buf,
+                size_t n)
+{
+    if (s == NULL || s->set == NULL || buf == NULL || !ncore_rec_fits(r, n)) {
+        return false;
+    }
+    if (r->kind == NCORE_REC_STR) {
+        const char *t = memchr(buf, '\0', n);
+        if (t == NULL) {
+            return false;
+        }
+        n = (size_t)(t - (const char *)buf) + 1u;
+    }
+    return s->set(s->ctx, r, buf, n);
+}
+
+bool ncore_erase(const ncore_store_t *s, const ncore_rec_t *r)
+{
+    if (s == NULL || s->erase == NULL || !ncore_rec_ok(r)) {
+        return false;
+    }
+    return s->erase(s->ctx, r);
+}
