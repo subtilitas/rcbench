@@ -1465,8 +1465,10 @@ measured.
 
 Built and host-tested, not run with a node: the panel's side of the power
 node ([docs/Nodes.md](docs/Nodes.md), "The panel"). The controller on the
-panel's Bluetooth LE hub, owner 2 (`shared/ui/pnode_ctl.c`,
-`test_pnode_ctl` against a scripted host stack and node: the profile's
+panel's Bluetooth LE hub, owner 2 (`shared/ui/pnode_ctl.c`, the power
+role's handler on the rcnode central `shared/ui/rnode_ctl.c` that the
+balance node's controller runs on as well, `test_rnode_ctl` with a third
+handler; `test_pnode_ctl` against a scripted host stack and node: the profile's
 UUIDs, INFO's protocol, role and INA228 set-up, UP, STALE after 300ms and
 LOST, the scan refused while ARMED and stopped at the switch to ARMED,
 power nodes listed by the role in the manufacturer data and nameless
@@ -2270,7 +2272,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 777 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 778 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2389,7 +2391,7 @@ The host suite is 777 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_dial_ctl`, `test_dial_stream`, `test_dial_motor`, `test_dial_servo`, `test_dial_nav`,
 `test_dial_nav_hold`, `test_dial_bind`, `test_wireless_pane`,
 `test_pnode_meter`, `test_pnode_ctl`, `test_pnode_shunt`, `test_pnode_cfg`, `test_wireless_pnode`, `test_wireless_pnode_cfg`, `test_pnode_bind`,
-`test_settings_panes`, `test_bal_ctl`, `test_bal_cfg`, `test_node_balance`, `test_wireless_bal`, `test_bal_bind`, `test_wl_search`,
+`test_settings_panes`, `test_bal_ctl`, `test_bal_cfg`, `test_node_balance`, `test_wireless_bal`, `test_bal_bind`, `test_rnode_ctl`, `test_wl_search`,
 `test_motor_balance`,
 `test_dial_face`, `test_dial_fit`, `test_dial_button`, `test_dk518_boot`, `test_dk518_face`,
 `test_imu`, `test_imu_filter`, `test_imu_angles`,
