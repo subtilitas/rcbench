@@ -264,8 +264,8 @@ bool vibe_peak_find(vibe_peak_t *pk, const int16_t *x, uint32_t fs_mhz,
 void vibe_peak_band(uint32_t rpm, uint32_t pct, uint32_t fs_mhz, uint32_t odr_mhz,
                     uint32_t *lo_mhz, uint32_t *hi_mhz)
 {
-    /* The 1x frequency, rpm/60 in Hz on the host's clock, is rpm/60 x fs/odr on the
-     * samples'. */
+    /* The 1x frequency, rpm/60 in Hz on the host's clock, is
+     * rpm/60 x fs/odr on the samples'. */
     const uint64_t odr = odr_mhz ? odr_mhz : 1u;
     const uint64_t f = ((uint64_t)rpm * 1000u * fs_mhz + 30u * odr) / (60u * odr);
     const uint64_t w = f * pct / 100u;
