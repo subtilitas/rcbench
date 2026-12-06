@@ -56,6 +56,7 @@ SOURCES = [
     "firmware/node/main/node_scan.c",
     "protocols/rcnode/rcnode.c",
     "protocols/rcnode/rcnode_cfg.c",
+    "protocols/rcnode/rcnode_ang.c",
     "shared/sense/ina228.c",
     "shared/sense/sense_bus.c",
     "shared/sense/tmp1075.c",
