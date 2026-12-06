@@ -63,6 +63,9 @@ bounding box, x by y by z.
 | `knob_clamp.step`, `knob_clamp.stl` | rotary knob, clamp sleeve: sleeve 21.6 / 20, 8.0 long, from the upper bearing to the carrier; 0.4cm3 | 21.6 x 21.6 x 8.0 |
 | `knob_rotor.step`, `knob_rotor.stl` | rotary knob, rotor: hub 38 / 27 with a shoulder of 24 between the bearings' outer rings and 22 magnet pockets; a web over the sensor; a skirt 64 / 60 up to the bezel; 25.0cm3 | 64.0 x 64.0 x 37.0 |
 | `knob_spacer.step`, `knob_spacer.stl` | rotary knob, spacer sleeve: sleeve 21.6 / 20, 6.0 long, between the bearings' inner rings; 0.3cm3 | 21.6 x 21.6 x 6.0 |
+| `lcd185_case.step`, `lcd185_case.stl` | case of the Waveshare ESP32-S3-Touch-LCD-1.85 with the cell 102540, one piece: glass seat flush with the rim, 3 columns for M2 screws into the board's inserts, cell rails and stops, wire channel, 3 flexures for PWR, BOOT and RST with the letters P, B, R, USB-C window 12.8 x 7.0, 2 bores for the LEDs' light pipes, boss for an M3 insert, 2 pyramid holes, the inertial sensor's axes engraved on the bottom; 11.2cm3; prints bottom down | 59.6 x 59.5 x 21.3 |
+| `lcd185_clip.step`, `lcd185_clip.stl` | clip for the case on control surfaces 2 to 6mm thick: upper plate with 2 pyramids 4 x 4 x 1.6mm and an M3 countersink, loop 8.4mm inside, tongue with lead-in; strip 2.4mm, 30mm wide; 7.9cm3; prints on its side | 59.6 x 30.0 x 14.8 |
+| `lcd185_light_pipe.step`, `lcd185_light_pipe.stl` | light pipe for the LED CHG or PWR of the case `lcd185_case`: shank 1.8mm, collar 2.6 x 0.6mm; print 2 in clear PETG, standing on the collar | 2.6 x 2.6 x 1.7 |
 | `rcbench_case.step` | bench enclosure, the owner's Onshape export: assembly `rcbench_case` of 4 solids in 2 levels, 989610 bytes; each solid is valid by OpenCASCADE's check | 172.0 x 109.8 x 37.0 |
 
 ## Parts and assemblies (`models/parts/`)

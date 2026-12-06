@@ -828,12 +828,17 @@ BALANCE's readings and MOTOR & ESC's BALANCE tab
 (`test_motor_balance`). The panel firmware runs it in the `blec` task (`panel_bal.c`); not
 run on hardware.
 
-Built and host-tested (`shared/vibe/`, `test_vibe`, `test_vibe_frame`, `test_vibe_solve`):
+Built and host-tested (`shared/vibe/`, `test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`,
+`test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`; `shared/sense/adxl345.c`, `test_adxl345`):
 the balance node's signal processing and the panel's solvers. The node's ADC
 (analogue-to-digital converter) frames split into channels and scaled from the chip's
 calibration, the index comparator with the mark's polarity found, the demodulator of the
 1x, 2x and blade-pass against the index, the no-index mode at an rpm the panel gives, and
-the two-run and four-run corrections. On synthetic signals at 10kHz a 167Hz sine of 400mg
+the two-run, four-run and three-run corrections (three runs: a strip on each blade of a
+two-blade propeller, magnitudes only). For an ADXL345 without an index: the part's own
+clock measured from its FIFO watermarks, the 1x found in a 2,048-point spectrum, the
+demodulator at that frequency; on a synthetic ADXL345 with its clock 5% off, 1,000 to
+30,000rpm read within 0.014% and the 1x within 0.27%. On synthetic signals at 10kHz a 167Hz sine of 400mg
 at 265° reads within 0.1% and 0.1°; the figures for each case are in
 [shared/vibe/README.md](shared/vibe/README.md). The balance node's image links the first
 three and sends a report every 250ms ([docs/Nodes.md](docs/Nodes.md), "The balance
@@ -1464,8 +1469,10 @@ measured.
 
 Built and host-tested, not run with a node: the panel's side of the power
 node ([docs/Nodes.md](docs/Nodes.md), "The panel"). The controller on the
-panel's Bluetooth LE hub, owner 2 (`shared/ui/pnode_ctl.c`,
-`test_pnode_ctl` against a scripted host stack and node: the profile's
+panel's Bluetooth LE hub, owner 2 (`shared/ui/pnode_ctl.c`, the power
+role's handler on the rcnode central `shared/ui/rnode_ctl.c` that the
+balance node's controller runs on as well, `test_rnode_ctl` with a third
+handler; `test_pnode_ctl` against a scripted host stack and node: the profile's
 UUIDs, INFO's protocol, role and INA228 set-up, UP, STALE after 300ms and
 LOST, the scan refused while ARMED and stopped at the switch to ARMED,
 power nodes listed by the role in the manufacturer data and nameless
@@ -1645,6 +1652,31 @@ noise before it).
 The UART link, the heartbeat on IO21 and the RUN pulse on IO14 build for
 the ES3C28P; the link host and the framing under them are the suites of
 `link_host.c` and `link_uart.c`. The panel has no client for it.
+
+### The angle node
+
+Host-tested, in no firmware image: the angle maths of the ANGLE role for
+the Waveshare ESP32-S3-Touch-LCD-1.85 and its QMI8658 IMU (inertial
+measurement unit), accelerometer only. The QMI8658's register codec and
+FIFO parse (`shared/sense/qmi8658.c`, `test_qmi8658`: the addresses of
+the datasheet's Table 22, CTRL2, CTRL5 and FIFO_CTRL field by field, the
+set-up of ±2g, 250Hz, 9.1Hz low-pass and a 16-sample stream FIFO with the
+FIFO written last, FIFO_STATUS's flags and 10-bit byte count with the
+reserved bits ignored, 6-byte samples low byte first with a part sample
+left out, the rails as clipped, 256 LSB/°C). The deflection about a
+hinge (`shared/bench/hinge.c`, `test_hinge`: turns about X and Y at
+hinge elevations 0° to 80° in 5° steps of deflection within 0.002°/cos e,
+q = cos e, refused under 0.50g (over 60°) and amber under 0.87g, a hinge 5° off its axis at
+30° deflection 0.096° low when level and 0.54° low at 30° elevation after
+a ZERO, the wrap at ±180° and the 0.01° and 0.0001g steps, the 5-sample
+frame from FIFO bytes through the calibration). The 6-position
+calibration (`shared/bench/acc_cal.c`, `test_acc_cal`: the datasheet's
+worst offsets of ±100mg and scales of ±6% solved back within 1µg, a face
+with a calibrated |g| of 1.0188g accepted and 1.0212g refused on each of
+the 6 faces, a face on the wrong side or under 0.70g refused by its
+index, an offset over 0.25g or a scale outside 0.85 to 1.15 refused by
+its axis, no calibration left in use after a refusal, a face's mean and
+its 5mg spread over 2s at 250Hz).
 
 ### Firmware update over Bluetooth LE
 
@@ -2245,7 +2277,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 773 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 785 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2364,9 +2396,10 @@ The host suite is 773 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_dial_ctl`, `test_dial_stream`, `test_dial_motor`, `test_dial_servo`, `test_dial_nav`,
 `test_dial_nav_hold`, `test_dial_bind`, `test_wireless_pane`,
 `test_pnode_meter`, `test_pnode_ctl`, `test_pnode_shunt`, `test_pnode_cfg`, `test_wireless_pnode`, `test_wireless_pnode_cfg`, `test_pnode_bind`,
-`test_settings_panes`, `test_bal_ctl`, `test_bal_cfg`, `test_node_balance`, `test_wireless_bal`, `test_bal_bind`, `test_wl_search`,
+`test_settings_panes`, `test_bal_ctl`, `test_bal_cfg`, `test_node_balance`, `test_wireless_bal`, `test_bal_bind`, `test_rnode_ctl`, `test_wl_search`,
 `test_motor_balance`,
 `test_dial_face`, `test_dial_fit`, `test_dial_button`, `test_dk518_boot`, `test_dk518_face`,
+`test_dk518_scene`, `test_dial_rtouch`,
 `test_imu`, `test_imu_filter`, `test_imu_angles`,
 `test_imu_sensor`, `test_imu_ctl`, `test_imu_groups`, `test_wireless_imu`, `test_imu_pane`, `test_servo_rauto`,
 `test_servo_rauto_guard`, `test_servo_rauto_filter`, `test_servo_rauto_effect`,
@@ -2374,7 +2407,7 @@ The host suite is 773 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
 `test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_rcnode`, `test_rcnode_cfg`, `test_rcnode_golden`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`,
+`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_narrow`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
@@ -3163,20 +3196,22 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/ui_focus_list.c` | 72 | 68 | 94.4% |
 | `shared/ui/ui_focus_screens.c` | 23 | 22 | 95.7% |
 | `shared/ui/wireless_pane.c` | 266 | 263 | 98.9% |
-| `shared/ui/wireless_pnode.c` | 266 | 262 | 98.5% |
+| `shared/ui/wireless_pnode.c` | 173 | 173 | 100.0% |
+| `shared/ui/wireless_node.c` | 144 | 140 | 97.2% |
 | `shared/ui/wireless_imu.c` | 173 | 167 | 96.5% |
 | `shared/ui/wl_search.c` | 230 | 215 | 93.5% |
 | `shared/ui/wl_search_draw.c` | 153 | 146 | 95.4% |
-| `shared/ui/pnode_ctl.c` | 421 | 409 | 97.2% |
+| `shared/ui/rnode_ctl.c` | 293 | 287 | 98.0% |
+| `shared/ui/pnode_ctl.c` | 269 | 264 | 98.1% |
 | `shared/ui/node_cfg_link.c` | 141 | 133 | 94.3% |
 | `shared/ui/pnode_meter.c` | 261 | 257 | 98.5% |
 | `shared/ui/settings_panes.c` | 43 | 43 | 100.0% |
-| `shared/ui/bal_ctl.c` | 397 | 380 | 95.7% |
-| `shared/ui/nb_core.c` | 219 | 215 | 98.2% |
-| `shared/ui/node_balance.c` | 135 | 132 | 97.8% |
-| `shared/ui/wireless_bal.c` | 237 | 205 | 86.5% |
+| `shared/ui/bal_ctl.c` | 210 | 203 | 96.7% |
+| `shared/ui/nb_core.c` | 261 | 252 | 96.5% |
+| `shared/ui/node_balance.c` | 153 | 150 | 98.0% |
+| `shared/ui/wireless_bal.c` | 139 | 127 | 91.4% |
 | `shared/ui/wireless_printer.c` | 275 | 265 | 96.4% |
-| `shared/ui/motor_balance.c` | 184 | 181 | 98.4% |
+| `shared/ui/motor_balance.c` | 236 | 233 | 98.7% |
 | `shared/ui/sbk_ctl.c` | 290 | 264 | 91.0% |
 | `shared/ui/sbk_screen.c` | 160 | 146 | 91.2% |
 | `shared/ui/sbk_draw.c` | 155 | 132 | 85.2% |
@@ -3315,7 +3350,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `protocols/rcnode/rcnode_cfg.c` | 57 | 57 | 100.0% |
 | `protocols/bleota/bleota.c` | 115 | 115 | 100.0% |
 | `protocols/bleota/bleota_dev.c` | 313 | 309 | 98.7% |
-| `protocols/dialknob/dialknob.c` | 530 | 520 | 98.1% |
+| `protocols/dialknob/dialknob.c` | 551 | 541 | 98.2% |
 | `protocols/dialknob/dk_track.c` | 92 | 92 | 100.0% |
 | `protocols/dialknob/dk_face.c` | 111 | 111 | 100.0% |
 | `protocols/supvan/lzlit.c` | 68 | 68 | 100.0% |
@@ -3453,21 +3488,28 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/bench/log_cadence.c` | 55 | 50 | 90.9% |
 | `shared/bench/perf_watch.c` | 68 | 68 | 100.0% |
 | `shared/bench/pass_stats.c` | 28 | 28 | 100.0% |
-| `shared/vibe/vibe_demod.c` | 540 | 527 | 97.6% |
+| `shared/vibe/vibe_demod.c` | 544 | 532 | 97.8% |
 | `shared/vibe/vibe_edge.c` | 67 | 63 | 94.0% |
 | `shared/vibe/vibe_frame.c` | 93 | 90 | 96.8% |
 | `shared/vibe/vibe_solve.c` | 183 | 168 | 91.8% |
+| `shared/vibe/vibe_three.c` | 58 | 58 | 100.0% |
+| `shared/vibe/vibe_clock.c` | 56 | 56 | 100.0% |
+| `shared/vibe/vibe_peak.c` | 174 | 173 | 99.4% |
+| `shared/vibe/vibe_dig.c` | 134 | 130 | 97.0% |
 | `shared/ledstrip/ledstrip.c` | 50 | 50 | 100.0% |
 | `shared/ledstrip/ledstrip_cap.c` | 48 | 47 | 97.9% |
-| `shared/dial/dial_scene.c` | 346 | 340 | 98.3% |
+| `shared/dial/dial_scene.c` | 379 | 374 | 98.7% |
 | `shared/dial/dial_draw.c` | 512 | 484 | 94.5% |
 | `shared/dial/dial_text.c` | 10 | 9 | 90.0% |
 | `shared/dial/dial_button.c` | 82 | 82 | 100.0% |
 | `shared/dial/dk518_boot.c` | 37 | 37 | 100.0% |
-| `shared/dial/dk518_draw.c` | 405 | 388 | 95.8% |
+| `shared/dial/dk518_draw.c` | 412 | 397 | 96.4% |
+| `shared/dial/dial_rtouch.c` | 70 | 70 | 100.0% |
 | `shared/bench/report_lines.c` | 116 | 114 | 98.3% |
 | `shared/bench/report_steps.c` | 32 | 30 | 93.8% |
 | `shared/bench/imu.c` | 172 | 172 | 100.0% |
+| `shared/bench/hinge.c` | 52 | 52 | 100.0% |
+| `shared/bench/acc_cal.c` | 86 | 86 | 100.0% |
 | `shared/sense/sense_bus.c` | 133 | 132 | 99.2% |
 | `shared/sense/ina228.c` | 200 | 200 | 100.0% |
 | `shared/sense/ina3221.c` | 173 | 173 | 100.0% |
@@ -3480,6 +3522,8 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/sense/sense_trace.c` | 530 | 530 | 100.0% |
 | `shared/sense/sense_txq.c` | 102 | 102 | 100.0% |
 | `shared/sense/tmp1075.c` | 29 | 29 | 100.0% |
+| `shared/sense/adxl345.c` | 59 | 59 | 100.0% |
+| `shared/sense/qmi8658.c` | 65 | 65 | 100.0% |
 | `protocols/phase_tap/tone.c` | 372 | 372 | 100.0% |
 | `protocols/phase_tap/edge_ring.c` | 43 | 43 | 100.0% |
 | `protocols/phase_tap/tone_svc.c` | 109 | 109 | 100.0% |
@@ -3519,7 +3563,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **125694** | **122770** | **97.7%** |
+| **total** | **126532** | **123633** | **97.7%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->

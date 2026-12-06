@@ -46,7 +46,7 @@ With a balance node on and bound ([Wireless](setup-wireless.md#the-balance-node)
 | VIBRATION | the 1x vibration, in g; `--` without a counted revolution |
 | ANGLE | its angle from the index mark, against the rotation; `--` without the index |
 | SPEED | the rpm of the report |
-| SIGNAL | `GOOD`, `FAIR` or `POOR` with the quality in %, or why there is none: `SENSOR LEVEL`, `CLIPPED`, `RPM RANGE`, `INDEX LOST`, `NO INDEX`, `NO REVOLUTION`, `SETTLING`, `NO ANGLE` |
+| SIGNAL | `GOOD`, `FAIR` or `POOR` with the quality in %, or why there is none: `SENSOR LEVEL`, `CLIPPED`, `RPM RANGE`, `INDEX LOST`, `RPM NEEDED`, `NO INDEX`, `NO REVOLUTION`, `SETTLING`, `NO ANGLE` |
 | ADD, WHERE | the correction of the runs taken on [MOTOR & ESC](motor.md#balance), `--` before then |
 
 A report older than 1000ms shows `--` in every row, never an old value. A dropped link shows `--` too and keeps ADD and WHERE. The panel sends the blade count to the node. Without an index it sends the bench's rpm, from the ESC's telemetry or the phase tap.

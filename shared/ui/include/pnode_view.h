@@ -14,15 +14,16 @@
 #include <stdint.h>
 
 #include "rcnode.h"
+#include "rnode_view.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /** @brief Sizes. @{ */
-#define PNODE_ADDR_MAX  20u /**< "A0:B1:C2:7F:3A:10 P" + NUL: BLEU_ADDR_TEXT_MAX */
-#define PNODE_NAME_MAX  24u /**< a name from a scan + NUL: BLEU_NAME_MAX */
-#define PNODE_FOUND_MAX 8u  /**< nodes a scan lists: BLEU_FOUND_MAX */
+#define PNODE_ADDR_MAX  RNODE_ADDR_MAX  /**< "A0:B1:C2:7F:3A:10 P" + NUL */
+#define PNODE_NAME_MAX  RNODE_NAME_MAX  /**< a name from a scan + NUL */
+#define PNODE_FOUND_MAX RNODE_FOUND_MAX /**< nodes a scan lists */
 /** @} */
 
 /** @brief What SETUP sets: SET_PNODE_EN, the bound node, SET_I228_SRC,
@@ -41,12 +42,8 @@ typedef struct {
                                      older than it, which is not taken */
 } pnode_cfg_t;
 
-/** @brief A node a scan found. */
-typedef struct {
-    char   addr[PNODE_ADDR_MAX];  /**< its address with its type */
-    char   name[PNODE_NAME_MAX];  /**< its name, "" when none came */
-    int8_t rssi;                  /**< dBm of its last report, 127 none */
-} pnode_dev_t;
+/** @brief A node a scan found (rnode_view.h). */
+typedef rnode_dev_t pnode_dev_t;
 
 /** @brief Where the node stands, as SETUP's entry and the band say. */
 typedef enum {
@@ -79,16 +76,11 @@ typedef enum {
 
 /** @brief What SETUP > WIRELESS shows of the node. */
 typedef struct {
-    uint8_t     link;       /**< pnode_link_t */
-    bool        scan_done;  /**< a scan ended since POWER NODE ON */
-    bool        scan_cut;   /**< that scan was stopped by a switch to ARMED */
-    uint8_t     found_n;    /**< the nodes it found */
-    uint8_t     scan_left_s; /**< the running scan's time left, s, rounded
-                                  up; 0 with none running */
-    pnode_dev_t found[PNODE_FOUND_MAX]; /**< strongest first */
-    uint16_t    hidden;     /**< other devices it heard */
-    char        bound_addr[PNODE_ADDR_MAX]; /**< the bound node, "" none */
-    char        bound_name[PNODE_NAME_MAX]; /**< its name, "" none */
+    RNODE_VIEW;             /**< the frame's members (rnode_view.h): link is
+                                 a pnode_link_t, the found list strongest
+                                 first; the node's settings are NAME and
+                                 ADDRESS, its name "rcbench-pwr-XXXX"
+                                 without one */
     uint8_t     proto;      /**< the protocol its INFO named, 0 unread */
     bool        have_info;  /**< INFO was taken on this link */
     uint8_t     i228_addr;  /**< the INA228's address INFO named, 0 none
@@ -100,10 +92,6 @@ typedef struct {
                                  past 1 */
     uint16_t    shunt_refused; /**< SHUNT writes the node refused, counted:
                                     a change is a refusal to show */
-    bool        have_cfg;   /**< the node's own settings came on this link
-                                 (node_cfg_link.h) */
-    char        node_name[RCNODE_NAME_MAX]; /**< its name, or
-                                 "rcbench-pwr-XXXX" without one */
     uint8_t     i228_set;   /**< its INA228 ADDRESS: 0 AUTO, else fixed */
     bool        range_known; /**< its CONFIG names a range choice: a node
                                   built before NODE RANGE names none */
@@ -112,47 +100,31 @@ typedef struct {
                                  NODE SHUNT, 0 none */
     uint32_t    adopt_seq;  /**< counts the values to take: a change is one
                                  to write while SAFE */
-    uint16_t    cfg_refused; /**< NAME and ADDRESS writes the node refused,
-                                  counted: a change is a refusal to show */
-    uint16_t    cfg_req_no; /**< NAME and ADDRESS requests the controller
-                                 refused, counted: a change is a refusal
-                                 to show */
-    uint8_t     cfg_req_why; /**< the last one's ncl_req_t */
-    uint16_t    cfg_dropped; /**< NAME and ADDRESS writes a link's drop
-                                  ended, counted: a change is a notice */
     bool        have_status; /**< a STATUS came on this link */
     bool        bat_low;    /**< it says RCNODE_ST_BAT_LOW: under 3.5V */
     bool        bat_none;   /**< it says RCNODE_ST_BAT_NONE: no cell */
     bool        bat_err;    /**< it says RCNODE_ST_BAT_ERR: read failed */
     uint16_t    vbat_mv;    /**< its cell voltage, mV */
-    uint16_t    bind_refused; /**< binds the controller refused, counted:
-                                   a change is a refusal to show */
-    uint16_t    scan_armed; /**< scans the controller refused while ARMED
-                                 or an arm waits, counted */
-    uint16_t    scan_unready; /**< scans the controller refused while OFF,
-                                   held, without sync or with a scan
-                                   running, counted */
 } pnode_view_t;
 
 /** @brief A command of SETUP > WIRELESS for the controller. */
 typedef enum {
-    PNODE_CMD_NONE = 0, /**< none */
-    PNODE_CMD_SCAN,     /**< SCAN FOR NODE */
-    PNODE_CMD_BIND,     /**< bind the found node arg */
-    PNODE_CMD_UNBIND,   /**< forget the bound node, end its link */
-    PNODE_CMD_NAME,     /**< NAME: text to the linked node */
-    PNODE_CMD_I228,     /**< INA228 ADDRESS: arg to the linked node */
+    PNODE_CMD_NONE = RNODE_CMD_NONE,     /**< none */
+    PNODE_CMD_SCAN = RNODE_CMD_SCAN,     /**< SCAN FOR NODE */
+    PNODE_CMD_BIND = RNODE_CMD_BIND,     /**< bind the found node arg */
+    PNODE_CMD_UNBIND = RNODE_CMD_UNBIND, /**< forget the bound node, end its
+                                              link */
+    PNODE_CMD_NAME = RNODE_CMD_NAME,     /**< NAME: text to the linked node */
+    PNODE_CMD_I228 = RNODE_CMD_ROLE,     /**< INA228 ADDRESS: arg to the
+                                              linked node */
     PNODE_CMD_RANGE,    /**< NODE RANGE: arg to the linked node */
 } pnode_cmd_kind_t;
 
-/** @brief One command. */
-typedef struct {
-    uint8_t kind; /**< pnode_cmd_kind_t */
-    uint8_t arg;  /**< PNODE_CMD_BIND: the index in the found list;
-                       PNODE_CMD_I228: 0 AUTO or 0x40 to 0x4F;
-                       PNODE_CMD_RANGE: RCNODE_RANGE_* */
-    char    text[RCNODE_UNAME_MAX + 1u]; /**< PNODE_CMD_NAME: the name */
-} pnode_cmd_t;
+/** @brief One command (rnode_view.h): kind a pnode_cmd_kind_t; arg for
+ *         PNODE_CMD_BIND the index in the found list, for PNODE_CMD_I228
+ *         0 AUTO or 0x40 to 0x4F, for PNODE_CMD_RANGE RCNODE_RANGE_*; text
+ *         for PNODE_CMD_NAME the name. */
+typedef rnode_cmd_t pnode_cmd_t;
 
 #ifdef __cplusplus
 }
