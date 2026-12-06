@@ -118,6 +118,20 @@ dk518_draw_t dk518_render(dk518_render_t *r, gfx_canvas_t *c,
                           const dk_face_t *f, const dial_face_view_t *v);
 
 /**
+ * @brief Make the canvas show a scene the caller built, drawn in full
+ *        when it differs from the scene the canvas holds.  A node builds
+ *        its scenes from its own readings (the scene-only builders of
+ *        dial_face.h); dk518_render() builds the knob's from the panel's
+ *        model and calls this.
+ * @param r the renderer
+ * @param c the canvas, DK518_SIZE square
+ * @param s the scene
+ * @return what was done
+ */
+dk518_draw_t dk518_render_scene(dk518_render_t *r, gfx_canvas_t *c,
+                                const dial_scene_t *s);
+
+/**
  * @brief A theme colour of the dark palette mixed onto its background.
  * @param id ui_color_id_t
  * @param k  its weight, 0 (the background) to 255 (itself)
