@@ -588,7 +588,7 @@ TEST_CASE(three_runs_take_bare_and_strip_on_each_blade)
     scr->render(&cv, 0);
     gfx_color_t *four = snap();
     tap_key(MBAL_KEY_THREE);
-    nb_session_t *s = node_balance_session();
+    const nb_session_t *s = node_balance_session();
     CHECK_EQ(s->method, NB_THREE_RUNS);
     CHECK(mbal_key_rect(MBAL_KEY_TAKE2, k_area).w > 0);
     CHECK_EQ(mbal_key_rect(MBAL_KEY_TAKE3, k_area).w, 0);
