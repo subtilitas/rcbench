@@ -71,6 +71,11 @@
  *         of the board is the top in the vendor's landscape direction 1 is
  *         unconfirmed. */
 #define NC_LCD_TURN 0
+/** @brief The frame in the landscape direction the firmware draws, pixels.
+ *         @{ */
+#define NC_LCD_W 320  /**< width */
+#define NC_LCD_H 240  /**< height */
+/** @} */
 
 /** @brief The FT6336G capacitive touch controller at 0x38 on the bus above
  *         (specification 4.2, "Capacitive touch screen"; user manual

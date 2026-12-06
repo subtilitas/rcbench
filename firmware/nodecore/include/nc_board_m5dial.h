@@ -51,3 +51,8 @@
 #define NC_PIN_TOUCH_INT 14 /**< FT3267 interrupt, low on a touch */
 #define NC_PIN_MARK      1  /**< PORT.B G1: the test hooks' 1ms mark */
 /** @} */
+
+/** @brief The display's frame, pixels. @{ */
+#define NC_LCD_W 240  /**< width */
+#define NC_LCD_H 240  /**< height */
+/** @} */

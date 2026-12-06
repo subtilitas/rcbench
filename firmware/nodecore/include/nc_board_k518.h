@@ -58,3 +58,7 @@
 
 /** @brief The display's size in pixels. */
 #define NC_LCD_SIZE 360
+/** @brief The display's frame, pixels. @{ */
+#define NC_LCD_W NC_LCD_SIZE  /**< width */
+#define NC_LCD_H NC_LCD_SIZE  /**< height */
+/** @} */

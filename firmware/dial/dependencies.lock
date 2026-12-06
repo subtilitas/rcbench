@@ -44,6 +44,6 @@ dependencies:
 direct_dependencies:
 - espressif/esp_lcd_gc9a01
 - espressif/esp_lcd_st77916
-manifest_hash: 5cc42d9ca53ee630ba76753d8ba97a2c268d6971c2ed9f75b040a2498d2eb0c4
+manifest_hash: a5583729215c2c7fff98aa19a68e66168948f02116e8d528bfac601a0618b787
 target: esp32s3
 version: 3.0.0
