@@ -235,6 +235,9 @@ static uint8_t row_at(const nrf_t *s)
 {
     uint8_t rows[NRF_ROW_N];
     const unsigned n = nrf_rows(s, rows);
+    if (n == 0u) {
+        return NRF_ROW_ROLE;   /* every role has ROLE: no list is empty */
+    }
     return rows[s->row < n ? s->row : n - 1u];
 }
 

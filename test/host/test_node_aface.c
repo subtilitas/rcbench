@@ -793,7 +793,7 @@ TEST_CASE(every_angle_face_fits_the_round_glass_in_both_languages)
         l.hold_ms = 900u;
         CHECK(face_fits(&s, &l, "zero hold"));
         l.hold_ms = 0u;
-        for (uint8_t z = NAF_ZERO_TAKEN; z <= NAF_ZERO_NO_FRAME; ++z) {
+        for (int z = NAF_ZERO_TAKEN; z <= NAF_ZERO_NO_FRAME; ++z) {
             nrf_zero_done(&s, (naf_zero_t)z, 100u);
             CHECK(face_fits(&s, &l, "zero answer"));
         }
@@ -843,11 +843,11 @@ TEST_CASE(every_angle_face_fits_the_round_glass_in_both_languages)
         dial_scene_t sc;
         memset(&o, 0, sizeof o);
         o.secs = 10u;
-        for (uint8_t m = NCORE_LM_WARN; m <= NCORE_LM_ON_USB; ++m) {
+        for (int m = NCORE_LM_WARN; m <= NCORE_LM_ON_USB; ++m) {
             o.msg = (ncore_lmsg_t)m;
             o.focus_off = !o.focus_off;
             nrf_scene_power(&sc, &s, &l, &o, 0u);
-            snprintf(what, sizeof what, "power message %u", m);
+            snprintf(what, sizeof what, "power message %u", (unsigned)m);
             CHECK(fits(&sc, what));
         }
     }

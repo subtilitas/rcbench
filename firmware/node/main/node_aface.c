@@ -339,7 +339,6 @@ void naf_angle(dial_scene_t *s, uint8_t lang, const naf_face_t *f,
         return;
     }
     char num[16];
-    char mm[24];
     const int h = hinge_of(a);
     const bool set = f->msg && f->zero == NAF_ZERO_TAKEN;
     const uint8_t col = h == HG_BAD || h == HG_NONE ? UI_C_TEXT_DIM
@@ -361,14 +360,15 @@ void naf_angle(dial_scene_t *s, uint8_t lang, const naf_face_t *f,
                      "\xC2\xB0");
     }
     if (a->len_mm >= NAF_LEN_MIN) {
+        char mm[24];
         text(s, 2, nt(lang, DIAL_N_EDGE), 132, DIAL_FONT_FINE,
              UI_C_TEXT_DIM);
         if (h == HG_NONE) {
             snprintf(mm, sizeof mm, "--mm");
         } else {
-            signed_tenths(naf_edge_mm10(a->deg, a->len_mm), mm,
-                          sizeof mm - 2u);
-            strcat(mm, "mm");
+            char t[12];
+            signed_tenths(naf_edge_mm10(a->deg, a->len_mm), t, sizeof t);
+            snprintf(mm, sizeof mm, "%smm", t);
         }
         text(s, 3, mm, 149, DIAL_FONT_MID, col);
     } else {
@@ -405,8 +405,9 @@ static void cal_result(dial_scene_t *s, uint8_t lang, const naf_cal_t *c)
     text(s, 0, nt(lang, DIAL_N_G_PER_FACE), 82, DIAL_FONT_FINE,
          UI_C_TEXT_DIM);
     for (int r = 0; r < 2; ++r) {
-        snprintf(row, sizeof row, "%.7s  %.7s  %.7s", g[3 * r], g[3 * r + 1],
-                 g[3 * r + 2]);
+        const unsigned b = 3u * (unsigned)r;
+        snprintf(row, sizeof row, "%.7s  %.7s  %.7s", g[b], g[b + 1u],
+                 g[b + 2u]);
         text(s, 1 + r, c->ok ? row : "", 100 + 18 * r, DIAL_FONT_SMALL,
              UI_C_TEXT);
     }
@@ -568,7 +569,6 @@ void naf_power(dial_scene_t *s, uint8_t lang, const ncore_latch_out_t *o,
     if (s == NULL || o == NULL) {
         return;
     }
-    char b[DIAL_TXT];
     s->pill = DIAL_PILL_NONE;
     s->face = DIAL_FACE_OTHER;
     s->has_title = title != NULL && title[0] != '\0';
@@ -585,6 +585,7 @@ void naf_power(dial_scene_t *s, uint8_t lang, const ncore_latch_out_t *o,
         return;
     }
     if (o->msg == NCORE_LM_EMPTY) {
+        char b[DIAL_TXT];
         block(&s->block[0], nt(lang, DIAL_N_BATT_EMPTY), 104, DIAL_FONT_MID,
               UI_C_DANGER, DIAL_B_TEXT);
         s->block[0].lines = 2u;

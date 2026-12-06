@@ -757,7 +757,7 @@ static void relink(rig_t *g)
 TEST_CASE(the_panels_length_goes_once_a_link_and_again_on_a_change)
 {
     rig_t g;
-    uint16_t v[8];
+    uint16_t v[8] = { 0u };
     rig_init(&g);
     g.len_mm = 60u;
     config(&g, true, AR_ADDR);
