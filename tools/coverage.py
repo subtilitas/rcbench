@@ -597,6 +597,7 @@ TRACKED = [
     "shared/dial/dk518_boot.c",
     "shared/dial/dk518_draw.c",
     "shared/dial/dial_rtouch.c",
+    "shared/ncore/ncore_policy.c",
     "shared/bench/report_lines.c",
     "shared/bench/report_steps.c",
     "shared/bench/imu.c",
