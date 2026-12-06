@@ -1106,8 +1106,8 @@ size_t rcnode_rsp_build_named(uint8_t role, const uint8_t addr[6],
                               const char *uname, uint8_t *out, size_t cap);
 
 /**
- * @brief The role a node's name names: "rcbench-pwr-" or "rcbench-bal-" at
- * its start.
+ * @brief The role a node's name names: "rcbench-pwr-", "rcbench-bal-" or
+ * "rcbench-ang-" at its start.
  *
  * @param name The name, NUL-terminated; NULL names none.
  * @return RCNODE_ROLE_*, 0 for another name.
@@ -1116,8 +1116,9 @@ uint8_t rcnode_name_role(const char *name);
 
 /**
  * @brief The role a report's advertising or scan response names: the
- * manufacturer data first, else a name "rcbench-pwr-" or "rcbench-bal-",
- * else the service UUID with no role (0 returned with true).
+ * manufacturer data first, else a name "rcbench-pwr-", "rcbench-bal-" or
+ * "rcbench-ang-", else the service UUID with no role (0 returned with true).
+ * The servo node's role, 3, names no role here: its report matches with 0.
  *
  * @param ad The AD (advertising data) bytes.
  * @param len Their count.
@@ -1134,7 +1135,8 @@ bool rcnode_adv_match(const uint8_t *ad, size_t len, uint8_t *role);
  *
  * @param ad The AD (advertising data) bytes.
  * @param len Their count.
- * @return RCNODE_ROLE_POWER or RCNODE_ROLE_BALANCE; 0 without the rcnode
+ * @return RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE or RCNODE_ROLE_ANGLE; 0
+ * for the servo node's role, without the rcnode
  * manufacturer data, for a structure whose length runs past the end, or
  * for NULL.
  */

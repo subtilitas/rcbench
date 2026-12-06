@@ -639,4 +639,11 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
     [SET_SCANNER_MODE] = {
         "scan_mode", "",
         SET_CAT_SENSORS, SET_TYPE_ENUM, 0, 0, 1, 0, ENUM_OPTS(scan_mode) },
+    /*
+     * The angle node (ang_node.h, docs/Nodes.md): ON starts Bluetooth LE
+     * and connects the bound node, SET_TEXT_ANODE_ADDR.
+     */
+    [SET_ANODE_EN] = {
+        "nod_en", "",
+        SET_CAT_WIRELESS, SET_TYPE_BOOL, 0, 1, 1, 0, NULL, 0 },
 };

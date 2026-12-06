@@ -28,6 +28,7 @@
 #include "esp_private/esp_clk.h"
 #include "freertos/FreeRTOS.h"
 #include "panel.h"
+#include "panel_ang.h"
 #include "panel_bal.h"
 #include "panel_dial.h"
 #include "panel_pnode.h"
@@ -173,6 +174,7 @@ void settings_text_changed(setting_text_id_t id)
     panel_dial_text_changed(id);
     panel_pnode_text_changed(id);
     panel_bal_text_changed(id);
+    panel_ang_text_changed(id);
     panel_print_text_changed(id);
 }
 
@@ -301,6 +303,8 @@ void settings_changed(setting_id_t id)
         panel_pnode_settings_changed(id);
     } else if (id == SET_BNODE_EN) {
         panel_bal_settings_changed(id);
+    } else if (id == SET_ANODE_EN) {
+        panel_ang_settings_changed(id);
     } else if (id == SET_SCANNER_ENABLE || id == SET_SCANNER_MODE) {
         panel_scan_settings_changed(id);
     } else if (settings_sensors_row(id)) {

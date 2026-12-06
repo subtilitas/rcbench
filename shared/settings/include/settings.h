@@ -249,6 +249,8 @@ typedef enum {
     /* --- the QR scanner (SETUP > SENSORS > SCANNER, panel_scan.h) ------- */
     SET_SCANNER_ENABLE,
     SET_SCANNER_MODE,
+    /* --- the angle node (SETUP > WIRELESS > ANGLE NODE, ang_node.h) ---- */
+    SET_ANODE_EN,
 
     SETTING_COUNT
 } setting_id_t;
@@ -316,6 +318,10 @@ typedef enum {
     SET_TEXT_PRN_ROLL,       /**< the roll picked for a printer file of
                                   `roll source fixed`, "40x30", "" the
                                   file's first; key prn_roll             */
+    SET_TEXT_ANODE_ADDR,     /**< the bound angle node's BLE address and
+                                  its type; key nod_ble                   */
+    SET_TEXT_ANODE_NAME,     /**< its name, "rcbench-ang-3A10"; key
+                                  nod_name                                */
     SETTING_TEXT_COUNT
 } setting_text_id_t;
 

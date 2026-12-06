@@ -275,6 +275,29 @@ TEST_CASE(the_angle_node_advertises_role_4_as_rcbench_ang)
     CHECK(memcmp(rsp + 2, "rcbench-ang-3A10", 16) == 0);
 }
 
+/* The panel's scan for angle nodes lists them by the manufacturer data,
+ * and a node's own name keyboard knows "rcbench-ang-" as no own name. */
+TEST_CASE(the_panels_scan_reads_role_4_from_the_advertising)
+{
+    static const uint8_t addr[6] = { 0x10, 0x3A, 0x5C, 0x7E, 0x90, 0xC4 };
+    uint8_t ad[RCNODE_ADV_LEN];
+    CHECK_EQ(rcnode_adv_build(RCNODE_ROLE_ANGLE, addr, ad, sizeof ad),
+             (size_t)RCNODE_ADV_LEN);
+    uint8_t role = 0u;
+    CHECK(rcnode_adv_match(ad, sizeof ad, &role));
+    CHECK_EQ(role, RCNODE_ROLE_ANGLE);
+    CHECK_EQ(rcnode_adv_maker_role(ad, sizeof ad), RCNODE_ROLE_ANGLE);
+    uint8_t rsp[RCNODE_RSP_LEN];
+    CHECK_EQ(rcnode_rsp_build(RCNODE_ROLE_ANGLE, addr, rsp, sizeof rsp),
+             (size_t)RCNODE_RSP_LEN);
+    role = 0u;
+    CHECK(rcnode_adv_match(rsp, sizeof rsp, &role));
+    CHECK_EQ(role, RCNODE_ROLE_ANGLE);
+    CHECK_EQ(rcnode_adv_maker_role(rsp, sizeof rsp), 0u);
+    CHECK_EQ(rcnode_name_role("rcbench-ang-3A10"), RCNODE_ROLE_ANGLE);
+    CHECK_EQ(rcnode_name_role("rcbench-an"), 0u);
+}
+
 TEST_CASE(the_185_board_is_board_3_in_info)
 {
     rcnode_info_t i;
@@ -304,6 +327,7 @@ int main(void)
     RUN(the_angle_role_takes_its_writes_and_not_the_others);
     RUN(the_role_write_takes_angle_and_still_refuses_servo);
     RUN(the_angle_node_advertises_role_4_as_rcbench_ang);
+    RUN(the_panels_scan_reads_role_4_from_the_advertising);
     RUN(the_185_board_is_board_3_in_info);
     return test_summary("rcnode_ang");
 }

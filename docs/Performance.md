@@ -412,12 +412,12 @@ its stack less 1024 bytes.
 
 | Task | Entry | Stack (bytes) | Deepest chain (bytes) | Spare below the margin (bytes) |
 | --- | --- | ---: | ---: | ---: |
-| `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 5,568 | 1,584 |
+| `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 5,584 | 1,568 |
 | `control` | `control_task` | 6,144 | 3,664 | 1,440 |
 | `runlog` | `log_task` | 6,656 | 4,144 | 1,472 |
 | `knob` | `knob_task`, the rotary knob's reader | 3,072 | 1,168 | 864 |
 | `scan` | `scan_task`, the QR scanner's UART1 and its GM861 sequence (`panel_scan.c`) | 3,072 | 1,296 | 736 |
-| `blec` | `blec_task`, every Bluetooth LE client's link through the hub: the IMU's, the Dial's and both sensor nodes' SETUP values, the host stack's events and the actions to NimBLE (`panel_blec.c`, the IMU's side in `panel_imu.c`, the Dial's in `panel_dial.c`, the power node's in `panel_pnode.c`, the balance node's in `panel_bal.c`, the wireless devices' update in `panel_devupd.c`, the label printer's link, the printer engine's job (`prn_job`), layout and encoding in `panel_print.c`, 1,664 bytes deep, and its long write through `panel_ble_write_long()`) | 4,096 | 1,840 | 1,216 |
+| `blec` | `blec_task`, every Bluetooth LE client's link through the hub: the IMU's, the Dial's and both sensor nodes' SETUP values, the host stack's events and the actions to NimBLE (`panel_blec.c`, the IMU's side in `panel_imu.c`, the Dial's in `panel_dial.c`, the power node's in `panel_pnode.c`, the balance node's in `panel_bal.c`, the angle node's in `panel_ang.c`, the wireless devices' update in `panel_devupd.c`, the label printer's link, the printer engine's job (`prn_job`), layout and encoding in `panel_print.c`, 1,664 bytes deep, and its long write through `panel_ble_write_long()`) | 4,096 | 1,840 | 1,216 |
 | `blestart` | `ble_start_task`, the C6's link, its controller requests, the host's start and the wait for its sync, then gone (`panel_ble.c`) | 4,096 | 1,200 | 1,856 |
 | `nimble_host` | `ble_host_task`, NimBLE's host: HCI (host controller interface) to and from the C6, the scan's reports, the connection's and GATT's answers (`panel_ble.c`) | 4,096 | 1,936 | 1,120 |
 | `touch` | `touch_task`, the GT911 reader (`components/gt911`) | 4,096 | 1,392 | 1,664 |
@@ -748,17 +748,17 @@ I (…) ble: host started; internal RAM <n>B free before, <n>B after; PSRAM <n>B
 Its internal RAM: the `nimble_host` stack of 4,096 bytes for good, the
 `blestart` stack of 4,096 bytes until the start has ended, and in .bss the
 event queue of 64 x 64 = 4,096 bytes, the 8 kept DISCONNECTs of 512 bytes
-and the clients' hub (`bleu_hub_t`) of 1,164 bytes. esp_hosted takes a
+and the clients' hub (`bleu_hub_t`) of 1,216 bytes. esp_hosted takes a
 buffer per HCI packet; those are not counted. NimBLE's pools and buffers
 are in PSRAM (`CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL`); they grow with
-`CONFIG_BT_NIMBLE_MAX_CONNECTIONS`, 5, by an amount not measured; the
-message (MSYS) and ACL buffers for 5 links are not measured. The pool of
-GATT client procedures holds 10 of 60 bytes, 600 bytes against 240 bytes
+`CONFIG_BT_NIMBLE_MAX_CONNECTIONS`, 6, by an amount not measured; the
+message (MSYS) and ACL buffers for 6 links are not measured. The pool of
+GATT client procedures holds 12 of 60 bytes, 720 bytes against 240 bytes
 at NimBLE's default of 4 (`CONFIG_BT_NIMBLE_GATT_MAX_PROCS`). On one
 panel (station, 2026-11-05, console build, 1 connection) the start took
 5,152 bytes of internal RAM, 264,307 free before and 259,155 after, and
 25,176 bytes of PSRAM; with the access point up after it, 251,103 bytes of
-internal RAM were free. With 5 connections these are not measured.
+internal RAM were free. With 6 connections these are not measured.
 
 The Bluetooth LE part of the image, from the linker map (`esp_idf_size`),
 ESP-IDF v6.1, built without the IOmcu images. Both builds hold the host,

@@ -254,8 +254,8 @@ unknown age is the oldest, and equal ages or two unknown go to the node.
   alone matches with role 0. A structure whose length runs past the end
   refuses the report.
 - `rcnode_adv_maker_role()` gives the role of the manufacturer data alone,
-  0 without it: the balance node's scan lists a node by it, never by a
-  name.
+  0 without it: the balance node's and the angle node's scans list a node
+  by it, never by a name.
 - `rcnode_name_role()` takes a name a scan kept and gives the role its
   prefix names, 0 for another name.
 - Role 3 (`RCNODE_ROLE_SERVO`), the remote servo node's ES3C28P, has its
@@ -264,8 +264,8 @@ unknown age is the oldest, and equal ages or two unknown go to the node.
   of this module is the servo role's.
 - Role 4 (`RCNODE_ROLE_ANGLE`) has its name and its advertising as well.
   `rcnode_adv_match()`, `rcnode_adv_maker_role()` and `rcnode_name_role()`
-  give role 0 for it; a central that takes the angle node matches it by
-  the service UUID and reads the role from INFO.
+  give role 4 for it, so the panel's scan for angle nodes lists it by its
+  manufacturer data and the scans for the other roles count it as hidden.
 
 ### The power node's windows
 
