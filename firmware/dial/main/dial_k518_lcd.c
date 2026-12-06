@@ -3,8 +3,8 @@
  * @brief The Guition JC3636K518C's frame and boot face on the node core's
  *        ST77916 display (firmware/nodecore, nc_lcd.h, st77916.c).
  *
- * The panel takes the vendor's set-up (dial_k518_init.h), handed to the
- * core's ST77916 driver.  The frame is 360 x 360 RGB565 pixels, 259,200
+ * The panel takes the vendor's set-up (the node core's st77916_init.h),
+ * handed to the core's ST77916 driver.  The frame is 360 x 360 RGB565 pixels, 259,200
  * bytes in PSRAM; the core sends it as strips of 20 rows through a
  * DMA-capable (direct memory access) bounce buffer of 14,400 bytes in
  * internal RAM.
@@ -21,13 +21,13 @@
 #include <string.h>
 
 #include "dial.h"
-#include "dial_k518_init.h"
 #include "dk518_face.h"
 
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "nc_lcd.h"
+#include "st77916_init.h"
 
 /** @brief The log's tag. */
 static const char *TAG = "lcd";
@@ -67,7 +67,8 @@ bool dial_k518_boot(bool force)
     s_shown[0] = '\0';
     gfx_canvas_t c;
     gfx_canvas_init(&c, s_fb, DK518_SIZE, DK518_SIZE, 0);
-    const dk518_boot_t b = { name, esp_app_get_description()->version };
+    const dk518_boot_t b = { .name = name,
+                             .version = esp_app_get_description()->version };
     if (dk518_boot_draw(&c, &b) && dial_k518_send()) {
         memcpy(s_shown, name, sizeof s_shown);
     }
@@ -77,8 +78,8 @@ bool dial_k518_boot(bool force)
 bool dial_lcd_init(void)
 {
     const nc_lcd_cfg_t cfg = {
-        .init_cmds = k_k518_lcd_init,
-        .init_n = sizeof k_k518_lcd_init / sizeof k_k518_lcd_init[0],
+        .init_cmds = k_st77916_init,
+        .init_n = sizeof k_st77916_init / sizeof k_st77916_init[0],
     };
     s_fb = heap_caps_malloc((size_t)DK518_SIZE * DK518_SIZE
                                 * sizeof(gfx_color_t), MALLOC_CAP_SPIRAM);

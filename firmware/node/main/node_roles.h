@@ -10,6 +10,7 @@
  * | C6-Zero (1)   | 3    | rcbench-node-bal     | BALANCE  | POWER, BALANCE  |
  * | ES3C28P (2)   | 4    | rcbench-node-display | POWER    | POWER           |
  * | ES3C28P (2)   | 0    | servo node (USB)     | SERVO    | SERVO           |
+ * | WS185 (3)     | 6    | rcbench-node-ws185   | POWER    | POWER, ANGLE    |
  *
  * SPDX-License-Identifier: MIT
  */
@@ -30,13 +31,13 @@ const ncore_role_image_t *node_image(uint8_t board, uint8_t kind);
 /**
  * @brief A role's console word.
  * @param role RCNODE_ROLE_*
- * @return "pwr", "bal" or "srv"; "?" for another
+ * @return "pwr", "bal", "srv" or "ang"; "?" for another
  */
 const char *node_role_word(uint8_t role);
 
 /**
  * @brief The role a console word names.
- * @param word "pwr", "bal" or "srv"; NULL names none
+ * @param word "pwr", "bal", "srv" or "ang"; NULL names none
  * @return RCNODE_ROLE_*, 0 for another word
  */
 uint8_t node_role_by_word(const char *word);

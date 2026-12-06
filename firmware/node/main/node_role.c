@@ -59,6 +59,11 @@ static const node_role_t *role_of(uint8_t r)
         return &node_role_srv;
     }
 #endif
+#if NODE_HAS_ANG
+    if (r == RCNODE_ROLE_ANGLE) {
+        return &node_role_ang;
+    }
+#endif
     return NULL;
 }
 
@@ -141,7 +146,7 @@ static int cmd_role(int argc, char **argv)
 {
     if (argc < 2) {
         printf("role %s, offers", node_role->word);
-        for (uint8_t r = RCNODE_ROLE_POWER; r <= RCNODE_ROLE_SERVO; ++r) {
+        for (uint8_t r = RCNODE_ROLE_POWER; r <= RCNODE_ROLE_ANGLE; ++r) {
             if (ncore_role_offered(image(), r)) {
                 printf(" %s", node_role_word(r));
             }
@@ -151,7 +156,7 @@ static int cmd_role(int argc, char **argv)
     }
     const uint8_t r = node_role_by_word(argv[1]);
     if (r == 0u) {
-        printf("role: pwr, bal or srv\n");
+        printf("role: pwr, bal, srv or ang\n");
         return 1;
     }
     const int c = node_role_set(r);
@@ -169,7 +174,7 @@ void node_role_console_register(void)
 {
     static const esp_console_cmd_t cmd = {
         .command = "role",
-        .help = "The node's role: role | role pwr | role bal (restarts)",
+        .help = "The node's role: role | role pwr | role bal | role ang (restarts)",
         .func = cmd_role,
     };
     nc_console_add(&cmd, 1u);

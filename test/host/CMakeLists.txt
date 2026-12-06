@@ -247,6 +247,7 @@ endforeach()
 # apiece: the frozen wire bytes of the sensor nodes and of the Dial.
 rcbench_suite(rcnode_golden)
 rcbench_suite(rcnode_ang)
+rcbench_suite(tca9554)
 rcbench_suite(dialknob_golden)
 rcbench_suite(ncore_policy)
 rcbench_suite(ncore_store)
