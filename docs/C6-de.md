@@ -112,7 +112,7 @@ verschoben hat.
 
 | Punkt | Wert |
 | --- | --- |
-| `rcbench-c6-2.13.0.bin` (über SDIO gesendet) | 1 283 616 Bytes, 65,3% des C6-Slots, mit `CONFIG_BT_LE_MAX_CONNECTIONS=5` wie mit 3 gleich; jede Verbindung belegt beim Start des Controllers etwa 1kB DRAM des C6 (Kconfig-Hilfe), der freie Heap ist nicht gemessen |
+| `rcbench-c6-2.13.0.bin` (über SDIO gesendet) | 1 283 616 Bytes, 65,3% des C6-Slots, mit `CONFIG_BT_LE_MAX_CONNECTIONS=5` wie mit 3 gleich, mit 6 nicht gemessen; jede Verbindung belegt beim Start des Controllers etwa 1kB DRAM des C6 (Kconfig-Hilfe), der freie Heap ist nicht gemessen |
 | `rcbench-c6-merged-2.13.0.bin` (über H4 ab 0x0 geflasht) | 1 349 152 Bytes: Bootloader, Partitionstabelle, otadata und die Anwendung |
 | PSRAM des Panels, solange das Image gehalten wird | seine Länge, vom Download oder Lesen der Karte bis zum Neustart des Panels; 1 408 Bytes interner RAM für das Update (ein Puffer für einen Block von 1 400 Bytes) |
 
@@ -430,7 +430,7 @@ BLE-Host, NimBLE. esp_hosted überträgt die HCI-Pakete (Host Controller
 Interface) zwischen beiden als VHCI (virtuelles HCI) über die SDIO-Verbindung
 des Wi-Fi, Schnittstelle `ESP_HCI_IF`: keine zusätzlichen Pins.
 `firmware/panel/sdkconfig.defaults` enthält die Konfiguration unter
-"Bluetooth LE through the ESP32-C6": Central und Observer, 5 Verbindungen,
+"Bluetooth LE through the ESP32-C6": Central und Observer, 6 Verbindungen,
 kein Security Manager, keine Funktionen von Bluetooth 5.0, der Speicher von
 NimBLE im PSRAM, sein Host-Task auf Kern 0.
 

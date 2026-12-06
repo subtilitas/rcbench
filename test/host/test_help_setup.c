@@ -226,6 +226,7 @@ TEST_CASE(the_imu_entry_says_the_panel_reads_it)
                                   : (e == WL_ENTRY_PNODE) ? TX_HG_SET_ENTRY_PNODE
                                   : (e == WL_ENTRY_PRINTER)
                                       ? TX_HG_SET_ENTRY_PRINTER
+                                  : (e == WL_ENTRY_ANG) ? TX_HG_SET_ENTRY_ANG
                                       : TX_HG_SET_ENTRY_BAL;
         CHECK_EQ(p.item[0].text, want);
     }

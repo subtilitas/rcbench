@@ -225,9 +225,11 @@ set(SRCS
     ui_focus_list.c
     ui_focus_screens.c
     bal_ctl.c
+    ang_node.c
     nb_core.c
     node_balance.c
     wireless_bal.c
+    wireless_ang.c
     wireless_printer.c
     wireless_printer_drv.c
     motor_balance.c

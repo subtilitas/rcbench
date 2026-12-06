@@ -24,6 +24,12 @@
  * setup-wireless-bal: WIRELESS on the BALANCE NODE entry, the node on and
  * reporting, a scan that found two nodes, the first bound and named
  * PROP 13X6, its cell at 3.91V.
+ * setup-wireless-ang: WIRELESS on the ANGLE NODE entry, the node on and
+ * sending angles, one found, bound and named RUDDER L, the panel's zero
+ * set, +12.34° about X at q 0.98g, the hinge too steep about Y at q 0.42g,
+ * the node not calibrated, its cell at 3.87V.  setup-wireless-ang-zero: the
+ * same, the list dragged to its end, CALIBRATION, ZERO and CLEAR ZERO in
+ * view.
  * setup-wireless-search: SEARCH from BOUND NODE of the power node, two
  * nodes found, the first bound and connected.  setup-wireless-search-bind:
  * the same with the second node tapped, the bind question open.
@@ -44,6 +50,7 @@
 #include "settings_screen.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
+#include "wireless_ang.h"
 #include "wireless_bal.h"
 #include "wireless_pane.h"
 #include "wl_search.h"
@@ -251,6 +258,42 @@ static void pose_bal(void)
 }
 
 /**
+ * @brief WIRELESS on the ANGLE NODE entry: the node on and sending angles,
+ *        bound and named RUDDER L, the zero set, X read, Y too steep, the
+ *        node not calibrated, its cell at 3.87V.
+ */
+static void pose_ang(void)
+{
+    ang_view_t a;
+    memset(&a, 0, sizeof(a));
+    a.link = ANG_LINK_UP;
+    a.scan_done = true;
+    a.found_n = 1u;
+    snprintf(a.found[0].addr, sizeof(a.found[0].addr), "7C:DF:A1:12:3A:10 R");
+    snprintf(a.found[0].name, sizeof(a.found[0].name), "RUDDER L");
+    a.found[0].rssi = -55;
+    snprintf(a.bound_addr, sizeof(a.bound_addr), "%s", a.found[0].addr);
+    snprintf(a.bound_name, sizeof(a.bound_name), "%s", a.found[0].name);
+    a.info_role = RCNODE_ROLE_ANGLE;
+    a.info_proto = RCNODE_PROTO;
+    a.info_board = RCNODE_BOARD_WS185;
+    a.bat_known = true;
+    a.bat_mv = 3870u;
+    a.have_cfg = true;
+    snprintf(a.node_name, sizeof(a.node_name), "RUDDER L");
+    a.fresh = true;
+    a.zeroed = true;
+    a.ang_x = 1234;
+    a.ang_y = -4012;
+    a.qx = 9812u;
+    a.qy = 4210u;
+    a.flags = RCNODE_ANF_NO_YAW | RCNODE_ANF_UNCAL | RCNODE_ANF_STEEP_Y;
+    settings_set(SET_ANODE_EN, 1.0f);
+    wireless_pane_set_ang(&a);
+    settings_screen_open_on(SET_CAT_WIRELESS, WL_ENTRY_ANG);
+}
+
+/**
  * @brief SEARCH from BOUND NODE of the power node: two nodes found, the
  *        first bound and connected; with @p ask the second tapped.
  * @param ask Open the bind question on the second node.
@@ -330,6 +373,14 @@ void render_imu_pose(const char *view)
     }
     if (strcmp(view, "setup-wireless-bal") == 0) {
         pose_bal();
+        return;
+    }
+    if (strcmp(view, "setup-wireless-ang") == 0
+        || strcmp(view, "setup-wireless-ang-zero") == 0) {
+        pose_ang();
+        if (strcmp(view, "setup-wireless-ang-zero") == 0) {
+            drag_list_up();
+        }
         return;
     }
     imu_view_t v;
