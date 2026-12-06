@@ -136,7 +136,7 @@ static uint64_t select_kth(uint64_t *v, uint32_t n, uint32_t k)
  */
 static uint64_t near3(const vibe_peak_t *pk, uint32_t j)
 {
-    if (j + 1u > VIBE_PEAK_N / 2u || j < 1u) {
+    if (j < 1u || j >= VIBE_PEAK_N / 2u) {
         return 0u;
     }
     uint64_t m = pk->p[j - 1u];
