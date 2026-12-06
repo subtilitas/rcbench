@@ -127,7 +127,8 @@ static uint64_t select_kth(uint64_t *v, uint32_t n, uint32_t k)
 }
 
 /**
- * @brief The strongest of the three bins around @p j; 0 past N/2.
+ * @brief The strongest of the three bins around @p j; 0 at bin 0 and
+ *        from N/2 on.
  *
  * @param pk  The finder.
  * @param j   The middle bin.
@@ -167,18 +168,66 @@ static int64_t pos_q16(const vibe_peak_t *pk, uint32_t k)
 }
 
 /**
- * @brief The strongest of the three bins around harmonic @p h of a peak
- *        at @p pos (bins x 65,536): the harmonic placed from the peak's
- *        position between bins, so its error is not multiplied by @p h.
+ * @brief The bin where harmonic @p h of a peak at @p pos (bins x 65,536)
+ *        shows in the sampled spectrum: placed from the peak's position
+ *        between bins, so its error is not multiplied by @p h, and folded
+ *        at half the rate.  Nothing ahead of the samples stops a harmonic
+ *        above fs/2 (the ADXL345's bandwidth is fs/2): one above it shows
+ *        at fs - f, mod fs.
  *
- * @param pk   The finder.
- * @param pos  The peak's position, bins x 65,536.
+ * @param pos  The peak's position, bins x 65,536, >= 0.
  * @param h    The harmonic.
- * @return     The power; 0 past N/2.
+ * @return     The bin, 0 to N/2.
  */
-static uint64_t harm(const vibe_peak_t *pk, int64_t pos, uint32_t h)
+static uint32_t harm_bin(int64_t pos, uint32_t h)
 {
-    return near3(pk, (uint32_t)((pos * h + 32768) >> 16));
+    uint64_t j = (uint64_t)((pos * h + 32768) >> 16) % VIBE_PEAK_N;
+    if (j > VIBE_PEAK_N / 2u) {
+        j = VIBE_PEAK_N - j;
+    }
+    return (uint32_t)j;
+}
+
+/**
+ * @brief Whether the three bins around @p j and around @p k share a bin.
+ *
+ * @param j  A bin.
+ * @param k  The other bin.
+ * @return   true when they lie 2 bins or less apart.
+ */
+static bool overlaps(uint32_t j, uint32_t k)
+{
+    return (j > k ? j - k : k - j) <= 2u;
+}
+
+/**
+ * @brief A candidate's score: its own power, plus the strongest of the
+ *        three bins around its 2x and, for 3 blades or more, around its
+ *        blade-pass.  A harmonic whose bins share one with the candidate's
+ *        or with the 2x's counts nothing: a folded harmonic lands on any
+ *        bin, and a line counted twice would outscore the 1x.
+ *
+ * @param pk      The finder, its powers formed.
+ * @param k       The candidate's bin.
+ * @param blades  The propeller's blades.
+ * @return        The score.
+ */
+static uint64_t score_of(const vibe_peak_t *pk, uint32_t k, uint8_t blades)
+{
+    const int64_t pos = pos_q16(pk, k);
+    uint64_t score = pk->p[k];
+    const uint32_t j2 = harm_bin(pos, 2u);
+    const bool use2 = !overlaps(j2, k);
+    if (use2) {
+        score += near3(pk, j2);
+    }
+    if (blades >= 3u) {
+        const uint32_t jb = harm_bin(pos, blades);
+        if (!overlaps(jb, k) && !(use2 && overlaps(jb, j2))) {
+            score += near3(pk, jb);
+        }
+    }
+    return score;
 }
 
 bool vibe_peak_find(vibe_peak_t *pk, const int16_t *x, uint32_t fs_mhz,
@@ -240,11 +289,8 @@ bool vibe_peak_find(vibe_peak_t *pk, const int16_t *x, uint32_t fs_mhz,
                 || pv / VIBE_PEAK_SNR < floor) {
             continue;
         }
-        const int64_t pos = pos_q16(pk, k);
-        uint64_t score = pv + harm(pk, pos, 2u);
-        if (blades >= 3u) {
-            score += harm(pk, pos, blades);
-        }
+        /* On equal scores the lower bin stands. */
+        const uint64_t score = score_of(pk, k, blades);
         if (score > best) {
             best = score;
             kb = k;
