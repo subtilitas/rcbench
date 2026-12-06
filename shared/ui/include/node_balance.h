@@ -127,9 +127,19 @@ uint32_t node_balance_result_rev(void);
  *        with: a result never pairs with an older trial mass.
  * @param out     Receives the solution, may be NULL.
  * @param trial_g Receives its trial mass, may be NULL.
- * @return false while the captures are not ready.
+ * @return false while the captures are not ready, and for three runs.
  */
 bool node_balance_result(vibe_solution_t *out, float *trial_g);
+
+/**
+ * @brief Three runs' solution and the strip's mass (SET_BAL_TRIAL), solved
+ *        again as node_balance_result() is.
+ * @param out     Receives the solution, may be NULL.
+ * @param strip_g Receives the strip's mass, may be NULL.
+ * @return false while the captures are not ready or the method is not
+ *         three runs.
+ */
+bool node_balance_result3(vibe_three_t *out, float *strip_g);
 
 /**
  * @brief The CSV row of a solution not yet taken, once; a solution solved

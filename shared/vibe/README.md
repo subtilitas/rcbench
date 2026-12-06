@@ -6,14 +6,18 @@ Pure C, no SDK (software development kit). Two halves:
   (analogue-to-digital converter) frames split into channels and the scale
   from the ADC's calibration (`vibe_frame`), the index pulse found in its
   channel with the mark's polarity (`vibe_edge`), and the vibration channel
-  demodulated against it (`vibe_demod`). Integer only.
-- The panel's corrections from measured runs (`vibe_solve`): two runs with
-  an index, four runs without one. Single-precision float.
+  demodulated against it (`vibe_demod`); for a digital accelerometer
+  without an index, its clock, its 1x and the same demodulator
+  (`vibe_clock`, `vibe_peak`, `vibe_dig`). Integer only.
+- The panel's corrections from measured runs (`vibe_solve`, `vibe_three`):
+  two runs with an index, four runs without one, three runs with a strip on
+  each blade of a two-blade propeller. Single-precision float.
 
 The balance node's image (`firmware/node`, `node_bal.c`) compiles
 `vibe_frame`, `vibe_edge` and `vibe_demod`. The host suite holds the module:
-`test_vibe` (28 cases), `test_vibe_frame` (18 cases) and `test_vibe_solve`
-(10 cases), on synthetic signals from `test/host/vibe_synth.h`. The report
+`test_vibe` (28 cases), `test_vibe_frame` (18 cases), `test_vibe_solve`
+(10 cases), `test_vibe_three` (9 cases), `test_vibe_clock` (5 cases),
+`test_vibe_peak` (11 cases) and `test_vibe_dig` (12 cases), on synthetic signals from `test/host/vibe_synth.h`. The report
 is a plain C struct (`vibe_report_t`); the radio packet that carries it is
 `RCNODE_T_BAL_REPORT` in `protocols/rcnode`.
 
@@ -121,6 +125,51 @@ modes drops the open revolution, the lock and the quality history. The
 window of the switch reports the new mode's revolutions, rpm and magnitudes
 only and carries `VIBE_F_RESTARTED`; its rms and DC cover the whole window.
 
+A revolution holds `vibe_cfg_t::rev_min` samples at the least: 10
+(`VIBE_REV_MIN`) by default, 4 (`VIBE_REV_MIN_LOW`) at the lowest. The
+analogue node keeps 10 (60,240rpm at 10,040Hz); the ADXL345 path sets 5
+(38,400rpm at 3,200Hz).
+
+## The digital accelerometer's path
+
+An ADXL345 has no index and samples on its own oscillator, whose tolerance
+its data sheet (Rev. G) does not state. Three modules turn its samples into
+the same report the analogue node sends, with `VIBE_F_NO_INDEX`:
+
+| Module | Does |
+| --- | --- |
+| `vibe_clock` | times the sensor's clock: each FIFO watermark is a mark (the sample count, the host's µs); the rate is the slope from the oldest of 128 kept marks to the newest once they span 200ms; a mark more than 3 samples off the line is a gap and starts the clock again |
+| `vibe_peak` | a 2,048-point Hann-windowed integer FFT (1.5625Hz a bin at 3,200Hz); the floor is the median power of every usable bin; a band under 7 bins widens around its middle; a candidate is a local maximum 20 times the floor, placed between bins by Hann's two-bin formula and scored with the strongest bins around twice and blades times that position, folded at fs/2 (a harmonic above 1,600Hz shows at fs − f); a harmonic whose bins share one with the candidate or the 2x counts nothing; on equal scores the lower bin stands; a second candidate that is the winner's 2x or blade-pass, whose own 2x or blade-pass is the winner, and that scores half the winner's or more makes the result ambiguous |
+| `vibe_dig` | the path, the part's top at 3,200Hz (+4,094, the lowest bit 0) and bottom (−4,096) clipped: a search every 800 samples (250ms) within ±8% of the panel's rpm, or from 10Hz to 640Hz without one; the demodulator in no-index mode at the peak, else at the panel's rpm; with neither, reports without `VIBE_F_VALID` and with magnitudes 0; an ambiguous peak without the panel's rpm counts as none and the reports carry `VIBE_F_AMBIG`; with the panel's rpm the peak in its band stands; a report's rpm on the host's clock, its time the host's time of its last sample |
+
+Figures from `test_vibe_dig` (synthetic ADXL345: 16mg rms noise, the LSB at
+0, 0.3g of offset, marks stamped late by 0 to 30µs, 8 reports after 8):
+
+| Case | Rate | rpm | 1x (0.25g) |
+| --- | --- | --- | --- |
+| 1,000 to 30,000rpm, the part's clock −5%, 0 and +5% | within 39ppm | within 0.014% | within 0.27% |
+| the panel's rpm 5% above the real one | | within 0.2% | within 2% |
+| three runs, 0.30g at 25° from blade A, strip effect 0.20g | | | blade B, 1.348× (true 1.359×), across 0.125g (true 0.127g) |
+
+`test_vibe_peak`: a tone from 1,000 to 30,000rpm lands within 0.005 bins
+(0.008Hz). With no panel rpm, a blade-pass 4 times the 1x that folds into
+the band from above 1,600Hz leaves the 1x within 0.1Hz at 31 points, 3 to
+12 blades from 9,000 to 38,400rpm.
+
+**Current limitation: no rpm and a folded blade-pass that mirrors the 1x.**
+Without the panel's rpm, a magnitude spectrum cannot always tell the 1x
+from its folded blade-pass. The condition: the blade-pass b·f folds to g
+in the band, and g's own blade-pass or 2x folds back onto f. Then each line
+is the other's harmonic, and noise picks the higher score. Example: 6
+blades at 25,945rpm, the 1x at 432.4Hz, the blade-pass folded to 605.5Hz.
+The path then reports no frequency and sets `VIBE_F_AMBIG` (0x1000); the
+panel's rpm, typed or from the ESC (electronic speed controller), settles
+it. The condition needs 5 blades or more. From 600 to 38,400rpm in 10rpm
+steps it holds at 11 (5 blades) to 23 (11 blades) of 3,781 steps, 0.3% to
+0.6%, in windows 10rpm to 40rpm wide; 2 to 4 blades have none. These counts
+are the geometric worst case: the flag also needs the two scores within a
+factor of 2.
+
 ## The node's stream
 
 `vibe_frame.h`:
@@ -173,6 +222,7 @@ change of polarity takes effect from the next block.
 | --- | --- | --- |
 | `vibe_solve_two_run()` | baseline vector, trial vector, trial mass and angle | correction mass and angle, C (magnitude and lag) |
 | `vibe_solve_four_run()` | baseline magnitude, magnitudes with the trial at 0, 120 and 240° | correction mass and angle, the fitted baseline, the fit's rms residual |
+| `vibe_three_solve()` | bare magnitude, magnitudes with one strip on blade A and on blade B, each with its standard error; the strip's mass; a target | the blade, the correction over the strip's mass and its standard error, the strip's effect, the unbalance along and across the blades |
 
 - The correction cancels the measured unbalance at the trial radius, with the
   trial mass removed.
@@ -191,6 +241,56 @@ change of polarity takes effect from the next block.
   the mean magnitude, or the trial runs differ from the baseline but the fit
   finds no trial effect (1, 2, 2 and 2 is such a set). No correction.
 - `VIBE_SOLVE_BAD_INPUT`: no correction.
+
+### Three runs
+
+A two-blade propeller, no index, magnitudes only. Run 1 is bare (V0), run 2
+has a strip of tape on blade A (V1), run 3 the same strip on blade B (V2).
+The blades sit 180° apart, so the strip adds +t along the blade axis in
+run 2 and -t in run 3:
+
+```
+t^2    = (V1^2 + V2^2) / 2 - V0^2
+a_par  = (V1^2 - V2^2) / (4 t)
+a_perp = sqrt(V0^2 - a_par^2)
+```
+
+The correction goes on the blade of the quieter run, |a_par| / t times the
+strip's mass. a_perp is the unbalance across the blades, which a mass on a
+blade does not reach. Two runs with magnitudes only cannot tell "strip on
+the wrong blade" from "strip on the right blade, far too heavy"; the third
+run on the other blade separates them.
+
+The standard errors of the three means are carried to t^2, a_par and the
+ratio to first order. Statuses:
+
+- `VIBE_THREE_BELOW_TARGET`: V0 at or below the target. No correction.
+- `VIBE_THREE_WEAK`: t^2 within 3 standard errors of 0. A heavier strip is
+  needed. No correction.
+- `VIBE_THREE_INCONSISTENT`: t^2 more than 3 standard errors below 0, or
+  |a_par| more than 3 standard errors above V0. No rotor gives the three
+  magnitudes. No correction.
+- `VIBE_THREE_BAD_INPUT`: no correction.
+
+The methods side by side, `test_vibe_three`, 4,000 rotors each: unbalance 1
+at a uniform random angle, influence coefficient of length 1 at a uniform
+random angle, Gaussian noise on each run's magnitude in units of the bare
+magnitude (and on each phase for two runs). The figure is the unbalance
+left after the correction over the unbalance before, median / 95th
+percentile; three runs count the part along the blades, which is what a
+blade mass corrects.
+
+| Noise | Trial or strip | Three runs | Two runs | Four runs |
+| --- | --- | --- | --- | --- |
+| 1%, 1° | 1 | 0.011 / 0.035 | 0.026 / 0.080 | 0.017 / 0.042 |
+| 1%, 1° | 1/3 | 0.074 / 0.275, 317 refused as WEAK | 0.068 / 0.167 | 0.032 / 0.069 |
+| 3%, 3° | 1 | 0.033 / 0.110 | 0.076 / 0.235 | 0.050 / 0.127 |
+| 3%, 3° | 1/3 | 3,696 of 4,000 refused as WEAK | 0.195 / 0.521 | 0.092 / 0.203 |
+
+With the part across the blades kept, three runs leave 0.71 of the
+unbalance at the median rotor: the median |sin| of a uniform angle. A strip
+of the unbalance's own size, or heavier, keeps the three-run figure at or
+under the two- and four-run figures along the blade axis.
 
 ## Accuracy on synthetic signals
 

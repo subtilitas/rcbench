@@ -32,6 +32,9 @@ nb_quality_t nb_quality(uint16_t flags, uint8_t quality)
     if ((flags & RCNODE_BF_INDEX_LOST) != 0u) {
         return NB_Q_INDEX_LOST;
     }
+    if ((flags & RCNODE_BF_AMBIG) != 0u) {
+        return NB_Q_RPM_NEEDED;
+    }
     if ((flags & RCNODE_BF_VALID) == 0u) {
         return (flags & RCNODE_BF_NO_INDEX) != 0u ? NB_Q_NO_INDEX
                                                   : NB_Q_NO_REV;
@@ -103,6 +106,7 @@ uint8_t nb_slots(uint8_t m)
     switch (m) {
     case NB_TWO_RUNS:  return 2u;
     case NB_FOUR_RUNS: return 4u;
+    case NB_THREE_RUNS: return 3u;
     default:           return 0u;
     }
 }
@@ -145,16 +149,20 @@ nb_take_t nb_take(nb_session_t *s, uint8_t slot, bool is_fresh)
 }
 
 /**
- * @brief Whether a capture's mean rpm lies more than NB_RPM_DRIFT_PCT from
- *        the baseline's: vibe_solve.h takes runs of one rpm only.
+ * @brief Whether a capture's mean rpm lies more than NB_RPM_DRIFT_PCT
+ *        (NB_RPM_DRIFT3_PCT for three runs) from the baseline's:
+ *        vibe_solve.h and vibe_three.h take runs of one rpm only.
+ * @param s    The session.
  * @param c    The capture, DONE.
  * @param base The baseline, DONE.
  * @return true when the two are too far apart.
  */
-static bool rpm_apart(const nb_cap_t *c, const nb_cap_t *base)
+static bool rpm_apart(const nb_session_t *s, const nb_cap_t *c,
+                      const nb_cap_t *base)
 {
-    return fabsf(c->rpm - base->rpm) * 100.0f
-           > base->rpm * (float)NB_RPM_DRIFT_PCT;
+    const float pct = (float)(s->method == NB_THREE_RUNS ? NB_RPM_DRIFT3_PCT
+                                                         : NB_RPM_DRIFT_PCT);
+    return fabsf(c->rpm - base->rpm) * 100.0f > base->rpm * pct;
 }
 
 /**
@@ -170,7 +178,7 @@ static void check_rpm(nb_session_t *s)
     }
     for (uint8_t i = 1u; i < NB_SLOTS; ++i) {
         nb_cap_t *c = &s->cap[i];
-        if (c->state == NB_CAP_DONE && rpm_apart(c, base)) {
+        if (c->state == NB_CAP_DONE && rpm_apart(s, c, base)) {
             c->state = NB_CAP_FAILED;
             c->fail = NB_FAIL_RPM_BASE;
         }
@@ -193,6 +201,9 @@ static void finish(nb_session_t *s, nb_fail_t why)
         c->vec.mag = sqrtf(c->sx * c->sx + c->sy * c->sy) * k;
         c->vec.deg = vibe_wrap_deg(atan2f(c->sy, c->sx) / NB_RAD);
         c->mag = c->smag * k;
+        const float md = c->sdev * k;
+        const float var = c->sdev2 * k - md * md;
+        c->mag_se = var > 0.0f ? sqrtf(var * k) : 0.0f;
         c->rpm = c->srpm * k;
         c->state = NB_CAP_DONE;
     }
@@ -204,7 +215,8 @@ static void finish(nb_session_t *s, nb_fail_t why)
 /**
  * @brief Why a report's flags make it no part of a capture, in the order
  *        of nb_quality(): the DC level, a clipped sample, the rpm's
- *        range, the index, a restart, no counted revolution.  The quality
+ *        range, the index, a restart, an ambiguous peak, no counted
+ *        revolution.  The quality
  *        flag and the blade-pass flag leave the 1x magnitude and phase
  *        standing.
  * @param flags RCNODE_BF_*.
@@ -226,6 +238,9 @@ static nb_fail_t unusable(uint16_t flags)
     }
     if ((flags & RCNODE_BF_RESTARTED) != 0u) {
         return NB_FAIL_RESTART;
+    }
+    if ((flags & RCNODE_BF_AMBIG) != 0u) {
+        return NB_FAIL_RPM_NEEDED;
     }
     if ((flags & RCNODE_BF_VALID) == 0u) {
         return NB_FAIL_NO_REV;
@@ -267,7 +282,13 @@ static void take_report(nb_session_t *s, const rcnode_bal_report_t *r)
                     * NB_RAD;
     c->sx += mag * cosf(a);
     c->sy += mag * sinf(a);
+    if (c->n == 0u) {
+        c->mag0 = mag;
+    }
+    const float dev = mag - c->mag0;
     c->smag += mag;
+    c->sdev += dev;
+    c->sdev2 += dev * dev;
     c->srpm += (float)r->rpm;
     ++c->n;
     ++s->rev;
@@ -309,7 +330,7 @@ bool nb_ready(const nb_session_t *s)
     const uint8_t n = nb_slots(s->method);
     for (uint8_t i = 0; i < n; ++i) {
         if (s->cap[i].state != NB_CAP_DONE
-            || (i > 0u && rpm_apart(&s->cap[i], &s->cap[0]))) {
+            || (i > 0u && rpm_apart(s, &s->cap[i], &s->cap[0]))) {
             return false;
         }
     }
@@ -318,7 +339,7 @@ bool nb_ready(const nb_session_t *s)
 
 bool nb_solve(const nb_session_t *s, float trial_g, vibe_solution_t *out)
 {
-    if (out == NULL || !nb_ready(s)) {
+    if (out == NULL || !nb_ready(s) || s->method == NB_THREE_RUNS) {
         return false;
     }
     if (s->method == NB_TWO_RUNS) {
@@ -329,6 +350,20 @@ bool nb_solve(const nb_session_t *s, float trial_g, vibe_solution_t *out)
                                   s->cap[2].mag, s->cap[3].mag, trial_g,
                                   out);
     }
+    return true;
+}
+
+bool nb_solve3(const nb_session_t *s, float strip_g, vibe_three_t *out)
+{
+    if (out == NULL || !nb_ready(s) || s->method != NB_THREE_RUNS) {
+        return false;
+    }
+    const nb_cap_t *c = s->cap;
+    const vibe_mag_t v0 = { c[0].mag, c[0].mag_se };
+    const vibe_mag_t v1 = { c[1].mag, c[1].mag_se };
+    const vibe_mag_t v2 = { c[2].mag, c[2].mag_se };
+    (void)vibe_three_solve(v0, v1, v2, strip_g > 0.0f ? strip_g : 0.0f,
+                           c[0].counts ? 0.0f : NB_TARGET_G, out);
     return true;
 }
 
@@ -396,6 +431,41 @@ size_t nb_csv_row(const nb_session_t *s, float trial_g,
                        k_status[st], corr ? (double)sol->mass : 0.0,
                        corr ? (double)sol->deg : 0.0, blades, lo, hi);
     }
+    if (len <= 0 || (size_t)len >= n) {
+        out[0] = '\0';
+        return 0u;
+    }
+    return (size_t)len;
+}
+
+/** @brief The status words of a three-run CSV row, by vibe_three_status_t. */
+static const char *const k_status3[] = {
+    "OK", "BELOW_TARGET", "WEAK", "INCONSISTENT", "BAD_INPUT",
+};
+
+size_t nb_csv_row3(const nb_session_t *s, float strip_g,
+                   const vibe_three_t *sol, char *out, size_t n)
+{
+    if (out == NULL || n == 0u || sol == NULL || !nb_ready(s)
+        || s->method != NB_THREE_RUNS) {
+        return 0u;
+    }
+    const nb_cap_t *c = s->cap;
+    const bool corr = sol->status == VIBE_THREE_OK;
+    const unsigned st = (unsigned)sol->status
+                                < sizeof(k_status3) / sizeof(k_status3[0])
+                            ? (unsigned)sol->status : 4u;
+    const int blade = sol->blade == VIBE_THREE_BLADE_B ? 2 : 1;
+    const int len = snprintf(out, n,
+                             "three,%.2f,%s,%.3f,,%.0f,%.3f,,%.0f,%.3f,%.0f,,,"
+                             "%s,%.2f,%.1f,2,%d,%d\n",
+                             (double)strip_g, c[0].counts ? "counts" : "g",
+                             (double)c[0].mag, (double)c[0].rpm,
+                             (double)c[1].mag, (double)c[1].rpm,
+                             (double)c[2].mag, (double)c[2].rpm, k_status3[st],
+                             corr ? (double)sol->mass : 0.0,
+                             corr && blade == 2 ? 180.0 : 0.0,
+                             corr ? blade : 0, corr ? blade : 0);
     if (len <= 0 || (size_t)len >= n) {
         out[0] = '\0';
         return 0u;

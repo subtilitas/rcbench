@@ -1,13 +1,12 @@
 /**
  * @file
- * @brief The balance node's controller on the panel: the Bluetooth LE
- *        central of protocols/bleuart with the rcnode service's profile
- *        (bal_profile), the scan for balance nodes, the bind by address,
- *        the INFO check, the 24-byte reports of protocols/rcnode taken from
- *        STREAM with the node's STATUS among them, and the CONTROL
- *        writes.  Pure
- *        C: the panel's `blec` task (firmware/panel/main/panel_bal.c) hands
- *        in the host stack's events and performs the actions.
+ * @brief The balance node's controller on the panel: the balance role's
+ *        handler on the rcnode central (rnode_ctl.h) with its scan
+ *        (RNODE_SCAN_MAKER), the 24-byte reports of protocols/rcnode taken
+ *        from STREAM with the node's STATUS among them, and the CONTROL
+ *        writes.  Pure C: the panel's `blec` task
+ *        (firmware/panel/main/panel_bal.c) hands in the host stack's events
+ *        and performs the actions.
  *
  * The rules it holds (docs/Balance.md, docs/Nodes.md):
  *
@@ -54,15 +53,15 @@
 #include "imu_ble.h"
 #include "node_cfg_link.h"
 #include "rcnode.h"
+#include "rnode_ctl.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/** @brief The node's profile: the rcnode service, STREAM the STREAM,
- *         CONTROL the CMD, INFO the PARAM read once after each subscribe,
- *         STATUS not used; the IMU's connection parameters. */
-extern const bleu_profile_t bal_profile;
+/** @brief The node's profile: the rcnode profile of every role
+ *         (rnode_profile). */
+#define bal_profile rnode_profile
 
 /** @brief The balance node's owner on the panel's hub (bleuart_hub.h):
  *         the top 3 bits of its machine's tokens.  The IMU is 0, the Dial
@@ -70,10 +69,10 @@ extern const bleu_profile_t bal_profile;
 #define BAL_BLE_OWNER 3u
 
 /** @brief Sizes and times. @{ */
-#define BAL_ADDR_MAX  BLEU_ADDR_TEXT_MAX /**< "A0:B1:C2:7F:3A:10 R" + NUL */
-#define BAL_NAME_MAX  BLEU_NAME_MAX      /**< a name from a scan + NUL */
-#define BAL_FOUND_MAX BLEU_FOUND_MAX     /**< nodes a scan lists */
-#define BAL_SEEN_MAX  32u                /**< other addresses a scan counts */
+#define BAL_ADDR_MAX  RNODE_ADDR_MAX  /**< "A0:B1:C2:7F:3A:10 R" + NUL */
+#define BAL_NAME_MAX  RNODE_NAME_MAX  /**< a name from a scan + NUL */
+#define BAL_FOUND_MAX RNODE_FOUND_MAX /**< nodes a scan lists */
+#define BAL_SEEN_MAX  RNODE_SEEN_MAX  /**< other addresses a scan counts */
 #define BAL_CTL_MS    250u   /**< the least time between two CONTROL writes */
 #define BAL_STALE_MS  1000u  /**< a report older than this is stale: 4 periods */
 #define BAL_BOOT_SLACK_US 2000000u /**< INFO's clock this far from the last
@@ -96,12 +95,8 @@ typedef struct {
                                       older than it, which is not taken */
 } bal_cfg_t;
 
-/** @brief A node a scan found. */
-typedef struct {
-    char   addr[BAL_ADDR_MAX];   /**< its address with its type */
-    char   name[BAL_NAME_MAX];   /**< its name, "" when none came */
-    int8_t rssi;                 /**< dBm of its last report, 127 none */
-} bal_dev_t;
+/** @brief A node a scan found (rnode_view.h). */
+typedef rnode_dev_t bal_dev_t;
 
 /** @brief Where the node stands, as SETUP's entry says. */
 typedef enum {
@@ -129,16 +124,10 @@ typedef enum {
 
 /** @brief What SETUP > WIRELESS shows of the node. */
 typedef struct {
-    uint8_t   link;       /**< bal_link_t */
-    bool      scan_done;  /**< a scan ended since ON: found is its */
-    bool      scan_cut;   /**< that scan was stopped by a switch to ARMED */
-    uint8_t   found_n;    /**< the nodes it found */
-    uint8_t   scan_left_s; /**< the running scan's time left, s, rounded
-                                up; 0 with none running */
-    bal_dev_t found[BAL_FOUND_MAX]; /**< strongest first */
-    uint16_t  hidden;     /**< other devices it heard */
-    char      bound_addr[BAL_ADDR_MAX]; /**< the bound node, "" none */
-    char      bound_name[BAL_NAME_MAX]; /**< its name, "" none */
+    RNODE_VIEW;           /**< the frame's members (rnode_view.h): link is
+                               a bal_link_t, the found list strongest
+                               first; the node's setting is NAME, its name
+                               "rcbench-bal-XXXX" without one */
     uint8_t   info_role;  /**< the role its INFO named, 0 unread */
     uint8_t   info_proto; /**< the protocol its INFO named, 0 unread */
     bool      bat_known;  /**< a STATUS came on this link */
@@ -147,76 +136,35 @@ typedef struct {
     uint32_t  boots;      /**< node restarts found since power-up */
     bool      held;       /**< an update holds the link off: link reads
                                OFF while BALANCE NODE stays ON */
-    uint16_t  bind_refused; /**< binds the controller refused, counted: a
-                                 change is a refusal to show */
-    uint16_t  scan_armed; /**< scans the controller refused while ARMED or
-                               an arm waits, counted */
-    uint16_t  scan_unready; /**< scans the controller refused while OFF,
-                                 held, without sync or with a scan running,
-                                 counted */
-    bool      have_cfg;   /**< the node's own settings came on this link
-                               (node_cfg_link.h) */
-    char      node_name[RCNODE_NAME_MAX]; /**< its name, or
-                               "rcbench-bal-XXXX" without one */
-    uint16_t  cfg_refused; /**< NAME writes the node refused, counted: a
-                                change is a refusal to show */
-    uint16_t  cfg_req_no; /**< NAME requests the controller refused,
-                               counted: a change is a refusal to show */
-    uint8_t   cfg_req_why; /**< the last one's ncl_req_t */
-    uint16_t  cfg_dropped; /**< NAME writes a link's drop ended, counted */
 } bal_view_t;
 
 /** @brief A command of SETUP > WIRELESS for the controller. */
 typedef enum {
-    BAL_CMD_NONE = 0, /**< none */
-    BAL_CMD_SCAN,     /**< SCAN FOR NODE */
-    BAL_CMD_BIND,     /**< bind the found node arg */
-    BAL_CMD_UNBIND,   /**< forget the bound node, end its link */
-    BAL_CMD_NAME,     /**< NODE NAME: text to the linked node */
+    BAL_CMD_NONE = RNODE_CMD_NONE,     /**< none */
+    BAL_CMD_SCAN = RNODE_CMD_SCAN,     /**< SCAN FOR NODE */
+    BAL_CMD_BIND = RNODE_CMD_BIND,     /**< bind the found node arg */
+    BAL_CMD_UNBIND = RNODE_CMD_UNBIND, /**< forget the bound node, end its
+                                            link */
+    BAL_CMD_NAME = RNODE_CMD_NAME,     /**< NODE NAME: text to the linked
+                                            node */
 } bal_cmd_kind_t;
 
-/** @brief One command. */
-typedef struct {
-    uint8_t kind; /**< bal_cmd_kind_t */
-    uint8_t arg;  /**< BAL_CMD_BIND: the index in the found list */
-    char    text[RCNODE_UNAME_MAX + 1u]; /**< BAL_CMD_NAME: the name */
-} bal_cmd_t;
+/** @brief One command (rnode_view.h): kind a bal_cmd_kind_t, arg for
+ *         BAL_CMD_BIND the index in the found list, text for BAL_CMD_NAME
+ *         the name. */
+typedef rnode_cmd_t bal_cmd_t;
 
 /** @brief The controller.  Its members are private but for the tests. */
 typedef struct {
+    RNODE_CORE;               /**< the central and the link (rnode_ctl.h),
+                                   first */
     bal_cfg_t   cfg;          /**< SETUP's values, the bind's after one */
-    bool        configured;   /**< a first bal_ctl_config() came */
-    imu_radio_t radio;        /**< the panel's Bluetooth */
-    bleu_t      b;            /**< the central */
-    bool        linked;       /**< b was up at the last look */
-    bool        info_read;    /**< INFO was read on this link */
-    bool        info_ok;      /**< ...and names the protocol and the role */
-    uint8_t     info_role;    /**< the role INFO named, 0 unread */
-    uint8_t     info_proto;   /**< the protocol INFO named, 0 unread */
-    bool        scan_open;    /**< a scan started, its end unread */
-    bool        scanning;     /**< ADV reports go to found */
-    bool        scan_done;    /**< a scan ended since ON */
-    bool        scan_cut;     /**< the bench ARMED stopped that scan */
-    bal_dev_t   found[BAL_FOUND_MAX]; /**< the last scan's nodes */
-    uint8_t     found_n;      /**< their count */
-    bleu_addr_t found_addr[BAL_FOUND_MAX]; /**< their addresses */
-    bleu_addr_t seen[BAL_SEEN_MAX]; /**< other addresses the scan heard */
-    uint8_t     seen_n;       /**< their count */
-    uint16_t    hidden;       /**< other devices the last scan heard */
-    uint32_t    bind_seq;     /**< binds, counted */
     bool        have_rep;     /**< rep holds a report of this power-up */
     rcnode_bal_report_t rep;  /**< the last report taken */
     uint32_t    rep_ms;       /**< when it came */
     uint32_t    reports;      /**< reports taken, counted */
     uint32_t    lost;         /**< reports missing by their seq */
     uint32_t    bad;          /**< stream packets that are no report */
-    uint32_t    unread;       /**< reports dropped before INFO matched */
-    uint32_t    refused;      /**< scans refused while ARMED */
-    uint32_t    scan_unready; /**< scans refused while OFF, held, without
-                                   sync or with a scan running */
-    uint32_t    bind_refused; /**< binds refused: a scan ran or the index
-                                   was past the list */
-    uint32_t    info_failed;  /**< INFO reads that failed, each a reconnect */
     uint32_t    boots;        /**< node restarts found: INFO's clock not
                                    where the last report's left it */
     uint8_t     blades;       /**< the blade count the frame wants, 1 to 12 */
@@ -235,10 +183,6 @@ typedef struct {
     uint16_t    bat_mv;       /**< its cell, mV */
     uint16_t    bat_flags;    /**< its RCNODE_ST_* flags */
     uint8_t     fw[3];        /**< its firmware, MAJOR, MINOR, PATCH */
-    bool        held;         /**< an update holds the link off
-                                   (bal_ctl_hold()) */
-    ncl_t       nc;           /**< the node's own settings on this link */
-    uint8_t     info_addr[6]; /**< the address INFO named */
 } bal_ctl_t;
 
 /** @brief Clear: OFF, nothing bound, 2 blades.  @param c NULL does
