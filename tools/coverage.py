@@ -75,6 +75,8 @@ TRACKED = [
     "shared/gfx/gfx_ring.c",
     "shared/gfx/gfx_turn.c",
     "shared/gfx/gfx_trapezoid.c",
+    "shared/touch/cst816.c",
+    "shared/touch/ft5x06.c",
     "shared/touch/touch_map.c",
     "shared/touch/touch_merge.c",
     "shared/ui/ui_theme.c",
