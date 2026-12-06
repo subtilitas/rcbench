@@ -27,7 +27,10 @@
  * The calibration (acc_cal.h) and NODE AXIS live in NVS namespace "ang",
  * keys "cal" (node_ang_policy.h's record of NANG_CAL_LEN bytes) and
  * "axis".  The console's `ang` takes the 6 faces one at a time and
- * solves; the CALIBRATE face is a later slice's.
+ * solves; a face needs samples through its whole 2s (node_ang_policy.h);
+ * the CALIBRATE face is a later slice's.  ZERO and the boot face take
+ * only a frame of the last 100ms: a sensor that stopped shows "--" and
+ * refuses ZERO.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -100,6 +103,7 @@ static uint16_t    s_resets;    /**< set-ups after the first */
 static uint8_t     s_fails;     /**< failed frames in a row */
 static hinge_t     s_last;      /**< the last frame */
 static bool        s_have;      /**< s_last holds a frame */
+static uint32_t    s_last_ms;   /**< its time, ms */
 static uint8_t     s_n;         /**< its samples */
 static float       s_temp = NAN; /**< the die temperature, °C */
 static nang_zero_t s_zero;      /**< the screen zero */
@@ -291,9 +295,11 @@ static size_t read_fifo(qmi8658_raw3_t *s, size_t max)
  */
 static void keep(const hinge_t *h, size_t n)
 {
+    const uint32_t ms = (uint32_t)(node_us() / 1000u);
     taskENTER_CRITICAL(&s_mux);
     s_last = *h;
     s_have = true;
+    s_last_ms = ms;
     s_n = (uint8_t)n;
     taskEXIT_CRITICAL(&s_mux);
 }
@@ -323,7 +329,7 @@ static void frame(uint32_t count)
     taskENTER_CRITICAL(&s_mux);
     s_sensor = nang_sensor_frame(s_sensor, &s_fails, n > 0u);
     for (size_t k = 0u; k < n; ++k) {
-        nang_cal_add(&s_gather, g[k]);
+        nang_cal_add(&s_gather, g[k], t_us / 1000u);
     }
     const acc_cal_t cal = s_cal;
     const bool zeroed = s_zero.set;
@@ -424,6 +430,17 @@ static void load(void)
     }
 }
 
+/**
+ * @brief The last frame when it is fresh (nang_frame_fresh()); call
+ *        under s_mux.
+ * @return the frame, or NULL when none is fresh
+ */
+static const hinge_t *fresh(void)
+{
+    return nang_frame_fresh(s_have, s_last_ms,
+                            (uint32_t)(node_us() / 1000u)) ? &s_last : NULL;
+}
+
 /* --------------------------------------------------------- the role */
 
 /** @brief Start the role: settings, the `ang` task. */
@@ -450,11 +467,11 @@ static void ang_control(const rcnode_ctl_t *c)
         return;
     }
     taskENTER_CRITICAL(&s_mux);
-    const nang_zero_res_t r = nang_zero_panel(&s_zero,
-                                              s_have ? &s_last : NULL);
+    const nang_zero_res_t r = nang_zero_panel(&s_zero, fresh());
     taskEXIT_CRITICAL(&s_mux);
     ESP_LOGI(TAG, "ZERO from the panel: %s",
-             r == NANG_ZERO_TAKEN ? "the screen reads 0.0" : "no frame yet");
+             r == NANG_ZERO_TAKEN ? "the screen reads 0.0"
+                                  : "refused, no frame in 100ms");
 }
 
 /**
@@ -556,7 +573,7 @@ bool node_ang_view(node_ang_view_t *v)
         return false;
     }
     taskENTER_CRITICAL(&s_mux);
-    const bool have = s_have;
+    const bool have = fresh() != NULL;
     const hinge_t h = s_last;
     const hinge_axis_t axis = (hinge_axis_t)s_axis;
     const float shown = have ? nang_shown(&s_zero, &h, axis) : NAN;
@@ -582,13 +599,13 @@ static int cmd_zero(bool clear)
     if (clear) {
         nang_zero_init(&s_zero);
     } else {
-        r = nang_zero_local(&s_zero, linked, s_have ? &s_last : NULL);
+        r = nang_zero_local(&s_zero, linked, fresh());
     }
     taskEXIT_CRITICAL(&s_mux);
     printf("%s\n", clear ? "zero cleared"
                    : r == NANG_ZERO_TAKEN ? "zero set: the screen reads 0.0"
                    : r == NANG_ZERO_LINKED ? "refused: ZERO ON THE PANEL"
-                                           : "refused: no frame yet");
+                                           : "refused: no frame in 100ms");
     return r == NANG_ZERO_TAKEN ? 0 : 1;
 }
 
@@ -653,6 +670,8 @@ static int cmd_cal_face(int face)
         }
         if (r == NANG_FACE_SHAKY) {
             printf("moved (spread %.1fmg): again\n", (double)spread * 1000.0);
+        } else if (r == NANG_FACE_GAP) {
+            printf("no samples for 100ms: again\n");
         }
     }
     taskENTER_CRITICAL(&s_mux);

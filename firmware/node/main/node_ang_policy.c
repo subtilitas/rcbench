@@ -278,15 +278,51 @@ bool nang_cal_begin(nang_cal_t *k, int face, uint32_t now)
     }
     acc_cal_face_reset(&k->cur);
     k->face = (int8_t)face;
+    k->started = false;
     k->t0 = now;
+    k->t_last = now;
     return true;
 }
 
-void nang_cal_add(nang_cal_t *k, const float g[3])
+/**
+ * @brief Begin the face's window again at @p now.
+ * @param k   the gathering
+ * @param now the time, ms
+ */
+static void restart(nang_cal_t *k, uint32_t now)
 {
-    if (k->face >= 0) {
-        acc_cal_face_add(&k->cur, g);
+    acc_cal_face_reset(&k->cur);
+    k->started = false;
+    k->t0 = now;
+    k->t_last = now;
+}
+
+/**
+ * @brief Whether more than NANG_FACE_GAP_MS lie between two times; a
+ *        @p now before @p then is no gap.
+ * @param then the earlier time, ms
+ * @param now  the later time, ms
+ * @return true for a gap
+ */
+static bool gap(uint32_t then, uint32_t now)
+{
+    return (int32_t)(now - then) > (int32_t)NANG_FACE_GAP_MS;
+}
+
+void nang_cal_add(nang_cal_t *k, const float g[3], uint32_t now)
+{
+    if (k->face < 0) {
+        return;
     }
+    if (k->started && gap(k->t_last, now)) {
+        restart(k, now);
+    }
+    if (!k->started) {
+        k->started = true;
+        k->t0 = now;
+    }
+    acc_cal_face_add(&k->cur, g);
+    k->t_last = now;
 }
 
 nang_face_res_t nang_cal_take(nang_cal_t *k, uint32_t now)
@@ -294,19 +330,28 @@ nang_face_res_t nang_cal_take(nang_cal_t *k, uint32_t now)
     if (k->face < 0) {
         return NANG_FACE_NONE;
     }
+    if (gap(k->t_last, now)) {
+        restart(k, now);
+        return NANG_FACE_GAP;
+    }
     if (acc_cal_face_spread(&k->cur) >= ACC_CAL_STILL_G) {
-        acc_cal_face_reset(&k->cur);
-        k->t0 = now;
+        restart(k, now);
         return NANG_FACE_SHAKY;
     }
     float mean[3];
-    if (now - k->t0 < NANG_FACE_MS || !acc_cal_face_mean(&k->cur, mean)) {
+    if (!k->started || (int32_t)(now - k->t0) < (int32_t)NANG_FACE_MS
+        || k->cur.n < NANG_FACE_MIN || !acc_cal_face_mean(&k->cur, mean)) {
         return NANG_FACE_BUSY;
     }
     memcpy(k->mean[k->face], mean, sizeof mean);
     k->have = (uint8_t)(k->have | (1u << (unsigned)k->face));
     k->face = -1;
     return NANG_FACE_TAKEN;
+}
+
+bool nang_frame_fresh(bool have, uint32_t frame_ms, uint32_t now)
+{
+    return have && now - frame_ms <= NANG_FRAME_STALE_MS;
 }
 
 acc_cal_err_t nang_cal_solve(const nang_cal_t *k, acc_cal_t *out,

@@ -225,14 +225,18 @@ TEST_CASE(a_damaged_or_foreign_calibration_record_is_refused)
     CHECK(!nang_cal_unpack(b, &d, NULL, NULL));
 }
 
-/** Add @p n samples of @p g with a wobble of @p wob on X. */
-static void feed(nang_cal_t *k, const float g[3], unsigned n, float wob)
+/** Add @p n samples of @p g with a wobble of @p wob on X, one every
+ *  @p dt ms from @p t; returns the time after the last. */
+static uint32_t feed(nang_cal_t *k, const float g[3], unsigned n, float wob,
+                     uint32_t t, uint32_t dt)
 {
     for (unsigned i = 0u; i < n; ++i) {
         const float s[3] = { g[0] + ((i & 1u) != 0u ? wob : 0.0f), g[1],
                              g[2] };
-        nang_cal_add(k, s);
+        nang_cal_add(k, s, t);
+        t += dt;
     }
+    return t;
 }
 
 TEST_CASE(a_face_is_taken_after_2s_held_still)
@@ -244,10 +248,11 @@ TEST_CASE(a_face_is_taken_after_2s_held_still)
     CHECK(!nang_cal_begin(&k, -1, 0u));
     CHECK(nang_cal_begin(&k, ACC_CAL_Z_UP, 1000u));
     const float up[3] = { 0.01f, -0.02f, 1.04f };
-    feed(&k, up, 250u, 0.004f);
-    CHECK_EQ(nang_cal_take(&k, 2999u), NANG_FACE_BUSY);
-    feed(&k, up, 250u, 0.004f);
+    uint32_t t = feed(&k, up, 250u, 0.004f, 1000u, 4u);   /* to 1996ms */
+    CHECK_EQ(nang_cal_take(&k, 2000u), NANG_FACE_BUSY);
+    t = feed(&k, up, 250u, 0.004f, t, 4u);
     CHECK_EQ(nang_cal_take(&k, 3000u), NANG_FACE_TAKEN);
+    CHECK_EQ(t, 3000u);
     CHECK_EQ(k.have, 1u << ACC_CAL_Z_UP);
     CHECK_NEAR(k.mean[ACC_CAL_Z_UP][2], 1.04f, 1e-4f);
     CHECK_EQ(nang_cal_take(&k, 3001u), NANG_FACE_NONE);
@@ -259,10 +264,10 @@ TEST_CASE(a_face_that_moved_begins_again)
     nang_cal_init(&k);
     CHECK(nang_cal_begin(&k, ACC_CAL_X_UP, 0u));
     const float g[3] = { 1.0f, 0.0f, 0.0f };
-    feed(&k, g, 100u, 0.006f);
+    feed(&k, g, 100u, 0.006f, 0u, 4u);
     CHECK_EQ(nang_cal_take(&k, 400u), NANG_FACE_SHAKY);
     CHECK_EQ(k.have, 0u);
-    feed(&k, g, 500u, 0.001f);
+    feed(&k, g, 501u, 0.001f, 400u, 4u);                /* 400 to 2400ms */
     CHECK_EQ(nang_cal_take(&k, 2399u), NANG_FACE_BUSY);  /* from 400ms */
     CHECK_EQ(nang_cal_take(&k, 2400u), NANG_FACE_TAKEN);
 }
@@ -282,7 +287,7 @@ TEST_CASE(the_solve_waits_for_all_six_faces)
         CHECK_EQ(nang_cal_solve(&k, &c, NULL, &bad), ACC_CAL_E_ARG);
         CHECK_EQ(bad, f);
         CHECK(nang_cal_begin(&k, f, 0u));
-        feed(&k, faces[f], 10u, 0.0f);
+        feed(&k, faces[f], 101u, 0.0f, 0u, 20u);    /* one a frame */
         CHECK_EQ(nang_cal_take(&k, NANG_FACE_MS), NANG_FACE_TAKEN);
     }
     float gmag[ACC_CAL_FACES];
@@ -328,6 +333,44 @@ TEST_CASE(the_readout_and_the_hint_fit_the_boot_face)
     CHECK_EQ(strlen(tiny), 3u);
 }
 
+TEST_CASE(a_face_needs_samples_through_the_whole_2s)
+{
+    nang_cal_t k;
+    nang_cal_init(&k);
+    const float g[3] = { 0.0f, 0.0f, 1.0f };
+    /* One sample, then the sensor stops: never taken. */
+    CHECK(nang_cal_begin(&k, ACC_CAL_Z_UP, 0u));
+    nang_cal_add(&k, g, 0u);
+    CHECK_EQ(nang_cal_take(&k, 2000u), NANG_FACE_GAP);
+    CHECK_EQ(k.have, 0u);
+    /* A gap over NANG_FACE_GAP_MS between samples begins the 2s again. */
+    uint32_t t = feed(&k, g, 50u, 0.0f, 2000u, 20u);    /* 2000 to 2980 */
+    t = feed(&k, g, 50u, 0.0f, t + NANG_FACE_GAP_MS, 20u);
+    CHECK_EQ(nang_cal_take(&k, t - 20u), NANG_FACE_BUSY);
+    t = feed(&k, g, 60u, 0.0f, t, 20u);
+    CHECK(t - (2980u + 20u + NANG_FACE_GAP_MS) >= NANG_FACE_MS);
+    CHECK_EQ(nang_cal_take(&k, t - 20u), NANG_FACE_TAKEN);
+    /* Too few samples over the 2s, each within the gap: not taken. */
+    CHECK(nang_cal_begin(&k, ACC_CAL_Z_DN, 10000u));
+    const float d[3] = { 0.0f, 0.0f, -1.0f };
+    feed(&k, d, 25u, 0.0f, 10000u, 90u);                /* 10000 to 12160 */
+    CHECK_EQ(nang_cal_take(&k, 12160u), NANG_FACE_BUSY);
+    /* Samples that stopped before the take: begun again. */
+    CHECK(nang_cal_begin(&k, ACC_CAL_X_UP, 20000u));
+    const float x[3] = { 1.0f, 0.0f, 0.0f };
+    feed(&k, x, 101u, 0.0f, 20000u, 20u);               /* to 22000 */
+    CHECK_EQ(nang_cal_take(&k, 22000u + NANG_FACE_GAP_MS + 1u), NANG_FACE_GAP);
+}
+
+TEST_CASE(a_stale_frame_is_no_frame)
+{
+    CHECK(nang_frame_fresh(true, 1000u, 1000u));
+    CHECK(nang_frame_fresh(true, 1000u, 1000u + NANG_FRAME_STALE_MS));
+    CHECK(!nang_frame_fresh(true, 1000u, 1001u + NANG_FRAME_STALE_MS));
+    CHECK(!nang_frame_fresh(false, 1000u, 1000u));
+    CHECK(nang_frame_fresh(true, 0xFFFFFFF0u, 20u));    /* across the wrap */
+}
+
 int main(void)
 {
     RUN(the_nodes_own_zero_is_refused_while_linked);
@@ -342,6 +385,8 @@ int main(void)
     RUN(a_damaged_or_foreign_calibration_record_is_refused);
     RUN(a_face_is_taken_after_2s_held_still);
     RUN(a_face_that_moved_begins_again);
+    RUN(a_face_needs_samples_through_the_whole_2s);
+    RUN(a_stale_frame_is_no_frame);
     RUN(the_solve_waits_for_all_six_faces);
     RUN(the_readout_and_the_hint_fit_the_boot_face);
     return test_summary("node_ang_policy");

@@ -214,6 +214,11 @@ bool nang_cal_unpack(const uint8_t in[NANG_CAL_LEN], acc_cal_t *c,
 
 /** @brief How long a face is held still, ms. */
 #define NANG_FACE_MS 2000u
+/** @brief The longest gap between two samples of a face, ms: a longer one
+ *         begins the face again. */
+#define NANG_FACE_GAP_MS 100u
+/** @brief The fewest samples a face is taken from: one per 40ms. */
+#define NANG_FACE_MIN 50u
 
 /** @brief The 6 faces' gathering. */
 typedef struct {
@@ -221,7 +226,9 @@ typedef struct {
     float          mean[ACC_CAL_FACES][3]; /**< each face's mean, g */
     uint8_t        have;                   /**< bit per face taken */
     int8_t         face;                   /**< the face under way, -1 none */
-    uint32_t       t0;                     /**< when it began, ms */
+    bool           started;                /**< a sample came since t0 */
+    uint32_t       t0;                     /**< when the window began, ms */
+    uint32_t       t_last;                 /**< the last sample, ms */
 } nang_cal_t;
 
 /** @brief What a face's gathering gave. */
@@ -229,6 +236,8 @@ typedef enum {
     NANG_FACE_TAKEN = 0,  /**< still for 2s: its mean is kept */
     NANG_FACE_BUSY,       /**< not 2s yet */
     NANG_FACE_SHAKY,      /**< the spread reached 5mg: begun again */
+    NANG_FACE_GAP,        /**< no sample for NANG_FACE_GAP_MS: begun
+                               again */
     NANG_FACE_NONE,       /**< no face under way */
 } nang_face_res_t;
 
@@ -245,16 +254,21 @@ void nang_cal_init(nang_cal_t *k);
 bool nang_cal_begin(nang_cal_t *k, int face, uint32_t now);
 
 /**
- * @brief Add a sample to the face under way; nothing without one.
- * @param k the gathering
- * @param g the sample, g, uncalibrated
+ * @brief Add a sample to the face under way; nothing without one.  A gap
+ *        over NANG_FACE_GAP_MS since the last sample begins the window
+ *        again at this one.
+ * @param k   the gathering
+ * @param g   the sample, g, uncalibrated
+ * @param now the sample's time, ms
  */
-void nang_cal_add(nang_cal_t *k, const float g[3]);
+void nang_cal_add(nang_cal_t *k, const float g[3], uint32_t now);
 
 /**
- * @brief The face under way after its samples: taken after NANG_FACE_MS
- *        with a spread under ACC_CAL_STILL_G; begun again at @p now when
- *        the spread reached it.
+ * @brief The face under way after its samples: taken once its samples span
+ *        NANG_FACE_MS without a gap, number NANG_FACE_MIN or more, the last
+ *        within NANG_FACE_GAP_MS of @p now, and spread under
+ *        ACC_CAL_STILL_G; begun again at @p now when the spread reached
+ *        it or the samples stopped.
  * @param k   the gathering
  * @param now the time, ms
  * @return NANG_FACE_*
@@ -273,6 +287,21 @@ nang_face_res_t nang_cal_take(nang_cal_t *k, uint32_t now);
  */
 acc_cal_err_t nang_cal_solve(const nang_cal_t *k, acc_cal_t *out,
                              float gmag[ACC_CAL_FACES], int *bad);
+
+/* ------------------------------------------------------ the last frame */
+
+/** @brief A frame older than this, ms, is no frame: ZERO and the face
+ *         take nothing from it. */
+#define NANG_FRAME_STALE_MS 100u
+
+/**
+ * @brief Whether the last frame is fresh.
+ * @param have     a frame was taken
+ * @param frame_ms its time, ms
+ * @param now      the time, ms
+ * @return true when one was taken at most NANG_FRAME_STALE_MS ago
+ */
+bool nang_frame_fresh(bool have, uint32_t frame_ms, uint32_t now);
 
 /* ------------------------------------------------------- the boot face */
 
