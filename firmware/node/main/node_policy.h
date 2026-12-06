@@ -3,6 +3,9 @@
  * @brief The node's decisions that need no hardware: the battery from the
  *        divider, the battery words, and when the node sleeps or switches
  *        itself off.  Pure C, under the host suite (test_node_policy).
+ *        The rules are the node core's (shared/ncore, ncore_policy.h) with
+ *        the C6's values (ncore_policy_c6); this file keeps the names the
+ *        node's files use.
  *
  * Sleep policy (docs/Nodes.md, "Sleep and wake"): the node sleeps when no
  * link stands, no pack is on the XT60 and the console does not hold it awake
@@ -27,6 +30,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "ncore_policy.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -45,24 +50,26 @@ extern "C" {
 
 /** @brief node_bat_read()'s value for a failed read; a reading is at most
  *  one below it. */
-#define NODE_BAT_ERR 0xFFFFu
+#define NODE_BAT_ERR NCORE_BAT_ERR
 /** @brief A cell reading under this, mV, is no cell. */
-#define NODE_BAT_NONE_MV 1000u
+#define NODE_BAT_NONE_MV NCORE_BAT_NONE_MV
 /** @brief Readings in a row under RCNODE_BAT_OFF_MV before the node switches off. */
-#define NODE_OFF_READS 3u
+#define NODE_OFF_READS NCORE_OFF_READS
 /** @brief While an update runs, the switch-off threshold, mV: a cell this
  *  low is empty; the update ends with the node and the image it ran
  *  stays. */
-#define NODE_UPD_OFF_MV 3000u
+#define NODE_UPD_OFF_MV NCORE_UPD_OFF_MV
 
-/** @brief What the node does next. */
-typedef enum {
-    NODE_RUN = 0,  /**< stay awake */
-    NODE_SLEEP,    /**< deep sleep, wake on the NODE_WAKE_S timer */
-    NODE_OFF,      /**< deep sleep without a wake source */
-} node_act_t;
+/** @brief What the node does next: the node core's NCORE_RUN, NCORE_SLEEP
+ *  and NCORE_OFF. @{ */
+typedef ncore_act_t node_act_t;
+#define NODE_RUN   NCORE_RUN    /**< stay awake */
+#define NODE_SLEEP NCORE_SLEEP  /**< deep sleep, wake on the NODE_WAKE_S timer */
+#define NODE_OFF   NCORE_OFF    /**< deep sleep without a wake source */
+/** @} */
 
-/** @brief What the policy sees once a second. */
+/** @brief What the policy sees once a second; node_policy_step() hands it
+ *  to the core as ncore_inputs_t without USB (the C6 cannot tell). */
 typedef struct {
     uint32_t now_ms;  /**< the node's ms clock; wraps are handled */
     bool     link;    /**< a central is connected */
@@ -72,11 +79,8 @@ typedef struct {
     bool     update;  /**< a firmware update's transfer or install runs */
 } node_inputs_t;
 
-/** @brief The policy's memory. */
-typedef struct {
-    uint32_t busy_ms;    /**< the last time a link, a pack or the console held the node */
-    uint8_t  low_reads;  /**< readings in a row under RCNODE_BAT_OFF_MV, across timer wakes */
-} node_policy_t;
+/** @brief The policy's memory (ncore_policy_t: busy_ms, low_reads). */
+typedef ncore_policy_t node_policy_t;
 
 /**
  * @brief A policy that counts the idle time from @p now_ms, with the low

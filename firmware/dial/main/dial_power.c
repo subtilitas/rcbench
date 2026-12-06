@@ -18,7 +18,7 @@
  */
 #include "dial.h"
 
-#include "driver/gpio.h"
+#include "nc_power.h"
 #include "driver/usb_serial_jtag.h"
 
 /** @brief A test build's injected reading, mV; 0 none.  Written by the
@@ -27,18 +27,12 @@ static volatile uint16_t s_inject_mv;
 
 void dial_power_hold(void)
 {
-    const gpio_config_t io = {
-        .pin_bit_mask = 1ULL << DIAL_PIN_HOLD,
-        .mode = GPIO_MODE_OUTPUT,
-    };
-    gpio_set_level(DIAL_PIN_HOLD, 1);
-    gpio_config(&io);
-    gpio_set_level(DIAL_PIN_HOLD, 1);
+    nc_power_hold();
 }
 
 void dial_power_off(void)
 {
-    gpio_set_level(DIAL_PIN_HOLD, 0);
+    nc_power_release();
 }
 
 void dial_supply_read(dial_supply_t *out)

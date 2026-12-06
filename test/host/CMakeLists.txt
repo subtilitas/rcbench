@@ -123,6 +123,7 @@ add_subdirectory("${SHARED}/vibe"     vibe)
 add_subdirectory("${SHARED}/ledstrip" ledstrip)
 add_subdirectory("${SHARED}/scanner"  scanner)
 add_subdirectory("${SHARED}/dial"     dial)
+add_subdirectory("${SHARED}/ncore"    ncore)
 add_subdirectory("${SHARED}/devupd"   devupd)
 add_subdirectory("${SHARED}/prnfiles" prnfiles)
 # The rpbb converter firmware's control core (firmware/rpbb/core), built
@@ -187,6 +188,7 @@ set(UNDER_TEST
     rcbench_ledstrip
     rcbench_scanner
     rcbench_dial
+    rcbench_ncore
     rcbench_devupd
     rcbench_prnfiles
     rcbench_rpbb_core
@@ -245,6 +247,7 @@ endforeach()
 # apiece: the frozen wire bytes of the sensor nodes and of the Dial.
 rcbench_suite(rcnode_golden)
 rcbench_suite(dialknob_golden)
+rcbench_suite(ncore_policy)
 # The round GUI for nodes: touch zones as the encoder and button, and
 # scenes a node builds drawn at 360 x 360.
 rcbench_suite(dial_rtouch)
