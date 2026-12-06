@@ -295,10 +295,14 @@ static void draw_result3(gfx_canvas_t *c, gfx_rect_t a)
                      x10 % 10u);
             unsigned sg, scg;
             grams(t.ratio_se, &sg, &scg);
+            /* The part across in the runs' unit: mg, or ADC counts from a
+             * node without its scale (RCNODE_BF_COUNTS).  The mass and
+             * the ratio are in g and strips either way. */
             const bool counts = node_balance_session()->cap[0].counts;
             const unsigned across = (unsigned)(t.a_perp * (counts ? 1.0f : 1000.0f)
                                                + 0.5f);
-            snprintf(hint, sizeof(hint), TR(MB_ST3_OK), sg, scg, across);
+            snprintf(hint, sizeof(hint), counts ? TR(MB_ST3_OK_COUNTS) : TR(MB_ST3_OK),
+                     sg, scg, across);
             break;
         }
         case VIBE_THREE_BELOW_TARGET:

@@ -19,6 +19,7 @@
  * - the_live_line_shows_a_word_without_a_figure
  * - three_runs_take_bare_and_strip_on_each_blade
  * - each_three_run_status_draws_its_own_hint
+ * - three_runs_in_counts_name_counts_not_mg
  * - a_blade_count_other_than_2_leaves_three_runs
  *
  * SPDX-License-Identifier: MIT
@@ -665,6 +666,43 @@ TEST_CASE(each_three_run_status_draws_its_own_hint)
     node_balance_reset();
 }
 
+TEST_CASE(three_runs_in_counts_name_counts_not_mg)
+{
+    /* The same numbers once in g (0.300g ...) and once in ADC counts
+     * (300 ...): the part across reads 127mg and 127 counts, and the
+     * two hints differ. */
+    const float g[3] = { 0.300f, 0.489f, 0.146f };
+    const float c[3] = { 300.0f, 489.0f, 146.0f };
+    const float deg[3] = { 0 };
+    fresh_tab();
+    set_runs(NB_THREE_RUNS, g, deg, false);
+    vibe_three_t t;
+    CHECK(node_balance_result3(&t, NULL));
+    CHECK_EQ(t.status, VIBE_THREE_OK);
+    scr->render(&cv, 0);
+    gfx_color_t *in_g = snap();
+    fresh_tab();
+    set_runs(NB_THREE_RUNS, c, deg, true);
+    CHECK(node_balance_result3(&t, NULL));
+    CHECK_EQ(t.status, VIBE_THREE_OK);
+    /* In counts there is no target: the ratio is the same as in g. */
+    CHECK_NEAR(t.ratio, 1.36, 0.01);
+    scr->render(&cv, 0);
+    /* The hint's line alone: right of the lower keys, under the result
+     * (motor_balance.c: x 266, y 98 + 28, 16px). */
+    int d = 0;
+    for (int y = k_area.y + 126; y < k_area.y + 142; ++y) {
+        for (int x = k_area.x + 266; x < k_area.x + k_area.w; ++x) {
+            d += in_g[(size_t)y * W + x] != fb[(size_t)y * W + x];
+        }
+    }
+    if (d <= 20) {
+        T_FAIL("the part across reads alike in g and in counts (%d px)", d);
+    }
+    free(in_g);
+    node_balance_reset();
+}
+
 TEST_CASE(a_blade_count_other_than_2_leaves_three_runs)
 {
     node_balance_reset();
@@ -697,6 +735,7 @@ int main(void)
     RUN(the_live_line_shows_a_word_without_a_figure);
     RUN(three_runs_take_bare_and_strip_on_each_blade);
     RUN(each_three_run_status_draws_its_own_hint);
+    RUN(three_runs_in_counts_name_counts_not_mg);
     RUN(a_blade_count_other_than_2_leaves_three_runs);
     return test_summary("motor_balance");
 }

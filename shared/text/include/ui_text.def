@@ -15350,6 +15350,9 @@ UI_TEXT(MB_RESULT3, 33,
 UI_TEXT(MB_ST3_OK, 41,
     "+/-%u.%02ux; %umg across blades stays",
     "+/-%u.%02ux; %umg quer bleiben")
+UI_TEXT(MB_ST3_OK_COUNTS, 41,
+    "+/-%u.%02ux; %u counts across stay",
+    "+/-%u.%02ux; %u Werte quer bleiben")
 UI_TEXT(MB_ST3_BELOW, 41,
     "BELOW TARGET: no correction needed.",
     "UNTER ZIEL: keine Korrektur nötig.")

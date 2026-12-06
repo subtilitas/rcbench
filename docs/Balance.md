@@ -252,7 +252,10 @@ The pane shows `ADD 1.23g ON BLADE B (2.5x)`: the mass and how many strips
 it is, and the blade whose run was quieter. The line under it shows the
 ratio's standard error and the part of the unbalance across the blades,
 `+/-0.12x; 45mg across blades stays`: a mass on a blade does not reach it;
-a mass at the hub, or on a blade's leading or trailing edge, does.
+a mass at the hub, or on a blade's leading or trailing edge, does. From a
+node without its scale (magnitudes in ADC counts) the part across reads in
+counts (`+/-0.12x; 45 counts across stay`) and there is no target; the
+mass is in g either way.
 
 How it works: the strip adds the same vibration t along the blade axis, +t
 on blade A and −t on blade B, 180° apart.

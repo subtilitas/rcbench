@@ -276,7 +276,10 @@ sie sind, und das Blatt, dessen Lauf leiser war. Die Zeile darunter zeigt
 den Standardfehler des Verhältnisses und den Teil der Unwucht quer zu den
 Blättern, `+/-0.12x; 45mg quer bleiben`: Eine Masse auf einem Blatt
 erreicht ihn nicht; eine Masse an der Nabe oder an der Vorder- oder
-Hinterkante eines Blatts erreicht ihn.
+Hinterkante eines Blatts erreicht ihn. Von einem Knoten ohne Skala
+(Beträge in ADC-Zählwerten) steht der Teil quer in Zählwerten
+(`+/-0.12x; 45 Werte quer bleiben`), und es gibt kein Ziel; die Masse steht
+in jedem Fall in g.
 
 So arbeitet es: Der Streifen fügt entlang der Blattachse dieselbe
 Vibration t hinzu, +t auf Blatt A und −t auf Blatt B, 180° auseinander.
