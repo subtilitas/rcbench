@@ -257,6 +257,39 @@ TEST_CASE(another_role_keeps_the_boot_face_and_a_short_setup)
     CHECK_EQ(nrf_rows(&s, rows), (unsigned)NRF_ROW_N);
 }
 
+TEST_CASE(the_round_gui_owns_the_screen_but_for_a_power_message)
+{
+    nrf_t s;
+    nst_vals_t v;
+    vals_def(&v);
+    /* POWER: the round GUI's, except while a power message stands. */
+    power_node(&s);
+    CHECK(nrf_owns_screen(&s, false));
+    CHECK(!nrf_owns_screen(&s, true));
+    (void)nrf_tick(&s, NRF_BOOT_MS, false);
+    CHECK(nrf_owns_screen(&s, false));
+    /* ANGLE: the angle role's readout, until a press opens SETUP; SETUP
+     * is the round GUI's, its ROLE row included, and gives the screen
+     * back when it ends.  A power message still comes first. */
+    nrf_init(&s, &v, RCNODE_ROLE_ANGLE,
+             (uint8_t)(NCORE_ROLE_BIT(RCNODE_ROLE_POWER)
+                       | NCORE_ROLE_BIT(RCNODE_ROLE_ANGLE)), NULL, 0u, 0u);
+    (void)nrf_tick(&s, 5u * NRF_BOOT_MS, false);
+    CHECK(!nrf_owns_screen(&s, false));
+    CHECK_EQ(nrf_press(&s, 5u * NRF_BOOT_MS, false), NRF_ACT_NONE);
+    CHECK(nrf_owns_screen(&s, false));
+    CHECK(!nrf_owns_screen(&s, true));
+    (void)nrf_press(&s, 5u * NRF_BOOT_MS, false);   /* ROLE */
+    CHECK_EQ(s.mode, NRF_PICK);
+    CHECK(nrf_owns_screen(&s, false));
+    nrf_turn(&s, -1, 5u * NRF_BOOT_MS);             /* POWER */
+    (void)nrf_press(&s, 5u * NRF_BOOT_MS, false);
+    CHECK_EQ(s.role_edit, RCNODE_ROLE_POWER);
+    CHECK_EQ(nrf_hold(&s, 5u * NRF_BOOT_MS), NRF_ACT_LEAVE);
+    CHECK(!nrf_owns_screen(&s, false));
+    CHECK(!nrf_owns_screen(NULL, false));
+}
+
 TEST_CASE(meter_shows_six_readings_and_three_rings)
 {
     nrf_t s;
@@ -844,6 +877,7 @@ int main(void)
     RUN(the_boot_face_offers_setup_and_ends_after_10s);
     RUN(setup_opens_from_the_boot_face_only_without_a_link);
     RUN(another_role_keeps_the_boot_face_and_a_short_setup);
+    RUN(the_round_gui_owns_the_screen_but_for_a_power_message);
     RUN(meter_shows_six_readings_and_three_rings);
     RUN(the_furniture_follows_the_link_name_and_cell);
     RUN(a_rename_from_the_panel_reaches_the_title_and_setup);

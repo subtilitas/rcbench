@@ -1665,6 +1665,10 @@ English and German, the boot face's 10s, SETUP only without a link, the
 choices, the shunt's steps and range, the name's characters and the scan's
 board parts; `render_rnode.py --check` holds 22 committed faces. The image
 builds; the faces, the touch zones and the strip have not run on hardware.
+The screen is the round GUI's in the POWER role and in the ANGLE role's
+SETUP; the latch's messages come first (`nrf_owns_screen()`), one mutex
+serializes the two drawers, touches reach the latch as activity, and the
+strip gets its all-off frame before the latch is released.
 
 ### The angle node
 

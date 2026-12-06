@@ -171,6 +171,12 @@ void nrf_vals(nrf_t *s, const nst_vals_t *vals)
     s->vals = *vals;
 }
 
+bool nrf_owns_screen(const nrf_t *s, bool power_msg)
+{
+    return s != NULL && !power_msg
+           && (s->role == RCNODE_ROLE_POWER || nrf_in_setup(s));
+}
+
 unsigned nrf_rows(const nrf_t *s, uint8_t *out)
 {
     unsigned n = 0;

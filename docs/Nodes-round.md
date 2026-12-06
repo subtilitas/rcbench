@@ -11,9 +11,11 @@ chosen in its own SETUP or with the console's `role pwr` / `role ang`; a
 change restarts the node. In the POWER role it reads the INA228 on header
 J7 (pin 1 SCL IO10, pin 2 SDA IO11, pin 3 3.3V, pin 4 GND) and serves the
 panel as the power node does ([The sensor nodes](Nodes.md)). This page
-holds its faces in the POWER role, its touch zones and its own SETUP. The
-ANGLE role's faces are a later slice: in that role the boot face stays,
-with SETUP offered.
+holds its faces in the POWER role, its touch zones and its own SETUP. In
+the ANGLE role the angle role's readout holds the screen; a middle tap
+opens SETUP there while no panel is linked, ROLE included, and the readout
+comes back when SETUP ends. A message of the power latch (the switch-off's
+warning and choice, BATTERY EMPTY, ON USB) comes first in either role.
 
 | Part | Where |
 | --- | --- |
@@ -58,7 +60,11 @@ side held 500ms repeats a detent every 150ms. A touch that moves more than
 30px gives nothing. On METER and EXTREMES a detent switches between the
 two. The CST816 sits on its own I2C bus (IO1 SDA, IO3 SCL) at 0x15, is
 read every 20ms, and its auto sleep is switched off at the start. The PWR
-key held 5s switches the board off on its cell.
+key's switch-off and the low-cell cutoff are the power latch's
+(`shared/ncore/ncore_latch.c`). Every touch counts as activity for its
+dimming and AUTO OFF; while its choice OFF / KEEP ON stands, a side tap
+moves the focus and the faces take no touch. The LED strip gets its
+all-off frame before the latch is released.
 
 ## SETUP on the round node
 
@@ -95,6 +101,5 @@ The ANGLE role's SETUP holds ROLE, NAME and SAVE.
   against the glass and the time of a full frame on the QSPI bus have not
   run on hardware.
 - A NAME of 16 characters shows its first 15 in the title tag.
-- The ANGLE role shows the boot face only.
-- The PWR key's OFF / KEEP ON faces of the Dial are not shown: the key
-  held 5s switches off at once.
+- The ANGLE role has no round faces of its own: its readout is the
+  power latch's boot face.

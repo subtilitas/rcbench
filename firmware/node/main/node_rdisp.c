@@ -33,7 +33,13 @@
  * (node_set_setup_save()), clears the highest and lowest and the run, and
  * a new ROLE restarts the node in it (node_role_set()).  A firmware
  * update over Bluetooth LE takes the screen while it runs: the BOOT key
- * (IO0) held 1s accepts it (devota.h).  A frame whose flush fails is
+ * (IO0) held 1s accepts it (devota.h).  The screen is the round GUI's in
+ * the power role and while SETUP is open in the angle role; otherwise the
+ * angle role's readout of node_ws185.c holds it, and a power message of
+ * the latch comes first in either role (nrf_owns_screen()).  Every touch
+ * read goes to the latch as activity (node_ws185_touch()); while a power
+ * message stands the touch moves the switch-off's focus only.  Drawing
+ * and flushing hold the display's mutex (node_ws185_lcd_take()).  A frame whose flush fails is
  * drawn and sent again on the next step.  The values in force are read
  * every step, so a NAME the panel or the console wrote reaches the title.
  *
@@ -106,6 +112,12 @@ static dial_rtouch_t  s_rt;           /**< the touch zones */
 static nv_frame_t     s_frame;        /**< the last frame's values */
 static int32_t        s_vref;         /**< the first pack reading, mV */
 static bool           s_adv_held;     /**< SETUP holds advertising off */
+static atomic_bool    s_owns;         /**< the round GUI draws the screen */
+
+bool node_disp_owns_screen(void)
+{
+    return atomic_load(&s_owns);
+}
 
 void node_disp_window(const rcnode_pwr_win_t *w)
 {
@@ -330,21 +342,25 @@ static void show(uint32_t now, bool linked)
     static dial_scene_t sc;
     nrf_live_t l;
     dial_face_view_t v;
-    if (node_ws185_owns_screen()) {
-        s_rend.valid = false;   /* drawn whole when the screen comes back */
-        return;
-    }
     live_of(&l, linked);
-    if (update_of(&v)) {
+    const bool upd = update_of(&v);
+    if (upd) {
         nrf_scene_update(&sc, l.lang, &v);
     } else {
         nrf_scene(&s_nrf, &l, now, &sc);
     }
-    if (dk518_render_scene(&s_rend, &s_canvas, &sc) == DK518_DRAWN
-        && !nc_lcd_flush_rect(s_canvas.pixels, 0, 0, NC_LCD_SIZE,
-                              NC_LCD_SIZE)) {
+    node_ws185_lcd_take();
+    const bool own = upd ? !node_ws185_power_msg()
+                         : nrf_owns_screen(&s_nrf, node_ws185_power_msg());
+    atomic_store(&s_owns, own);
+    if (!own) {
+        s_rend.valid = false;   /* drawn whole when the screen comes back */
+    } else if (dk518_render_scene(&s_rend, &s_canvas, &sc) == DK518_DRAWN
+               && !nc_lcd_flush_rect(s_canvas.pixels, 0, 0, NC_LCD_SIZE,
+                                     NC_LCD_SIZE)) {
         s_rend.valid = false;  /* not all of it went: send it again */
     }
+    node_ws185_lcd_give();
 }
 
 /**
@@ -357,8 +373,13 @@ static void input_step(uint32_t now, bool linked)
     int x = 0;
     int y = 0;
     int32_t turns = 0;
-    const bool down = touch_read(&x, &y) && !node_ws185_owns_screen();
-    const unsigned ev = dial_rtouch_step(&s_rt, down, x, y, now, &turns);
+    const bool down = touch_read(&x, &y);
+    unsigned ev = dial_rtouch_step(&s_rt, down, x, y, now, &turns);
+    node_ws185_touch(down, turns);   /* activity, and the choice's focus */
+    if (node_ws185_power_msg()) {
+        ev = 0u;        /* the switch-off's choice takes the touch */
+        turns = 0;
+    }
     nst_vals_t vals;
     node_set_vals(&vals);   /* a NAME or shunt the panel wrote */
     nrf_vals(&s_nrf, &vals);

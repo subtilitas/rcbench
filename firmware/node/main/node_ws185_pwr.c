@@ -16,9 +16,12 @@
  * still running 500ms later, logs it, shows ON USB: UNPLUG TO SWITCH OFF
  * and blanks after 5s; a key press restarts the node.
  *
- * The touch zones are a later slice's: the board reads no touch here, so
- * dimming counts from the last key press and the switch-off's choice
- * opens on OFF (ncore_latch.h).
+ * The touch zones' reads come from `disp` (node_ws185_touch()): a touch
+ * counts as activity for dimming and AUTO OFF, the choice OFF / KEEP ON
+ * opens on KEEP ON and a side tap moves its focus (ncore_latch.h).  The
+ * LED strip on IO44 gets its all-off frame (node_strip_off(), at most
+ * about 80ms) before the latch is released, so a strip on a 5V that stays
+ * does not stay lit.
  *
  * AUTO OFF (0, 5, 10, 30min, default 10min) and DIM AFTER (0, 10, 30,
  * 60s, default 30s) live in NVS namespace "latch", keys "autooff" and
@@ -66,6 +69,8 @@ static const ncore_rec_t k_rec_dim = { "latch", "dim", NCORE_REC_U8, 0u };
 
 static atomic_uint s_bat = NCORE_BAT_ERR; /**< the last reading, BAT_NEW */
 static atomic_bool s_off;                 /**< an OFF waits */
+static atomic_bool s_touch;               /**< a touch since the last step */
+static atomic_int  s_turns;               /**< detents since the last step */
 static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED; /**< guards below */
 static ncore_latch_cfg_t s_cfg;           /**< the values */
 static ncore_latch_out_t s_out;           /**< the last step's output */
@@ -75,6 +80,16 @@ static uint8_t s_dim = NCORE_DIM_S_DEFAULT;             /**< s */
 void node_ws185_bat(uint16_t mv)
 {
     atomic_store(&s_bat, (unsigned)mv | BAT_NEW);
+}
+
+void node_ws185_touch(bool down, int32_t turns)
+{
+    if (down) {
+        atomic_store(&s_touch, true);
+    }
+    if (turns != 0) {
+        atomic_fetch_add(&s_turns, (int)turns);
+    }
 }
 
 void node_ws185_off(void)
@@ -121,6 +136,8 @@ static void latch_task(void *arg)
         const ncore_latch_in_t in = {
             .now_ms = (uint32_t)(node_us() / 1000u),
             .key = gpio_get_level(NC_PIN_PWR_KEY) == 0,
+            .turns = (int32_t)atomic_exchange(&s_turns, 0),
+            .touch = atomic_exchange(&s_touch, false),
             .link = node_ble_linked(),
             .stay = node_staying(),
             .update = devota_active(),
@@ -138,6 +155,7 @@ static void latch_task(void *arg)
         }
         if (out.release) {
             log_off(ncore_latch_cause(&l));
+            node_strip_off();   /* the all-off frame, sent and waited for */
             nc_power_release();
         }
         if (out.msg == NCORE_LM_ON_USB && was != NCORE_LM_ON_USB) {
@@ -164,7 +182,7 @@ static void latch_task(void *arg)
 static void apply(void)
 {
     ncore_latch_cfg_t c;
-    ncore_latch_cfg(&c, s_auto_off, s_dim, false);
+    ncore_latch_cfg(&c, s_auto_off, s_dim, true);
     taskENTER_CRITICAL(&s_mux);
     s_cfg = c;
     taskEXIT_CRITICAL(&s_mux);

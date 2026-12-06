@@ -17,8 +17,8 @@
  * and "JuWi made", the time left as a ring, and PRESS: SETUP.  A PRESS
  * opens SETUP; the end of the 10s or a link goes to METER.  SETUP is
  * offered only while no panel is linked.  In a role other than POWER the
- * boot face stays after the 10s, with SETUP offered: the role's own faces
- * are a later slice's.
+ * boot face stays after the 10s, with SETUP offered: the role's own face
+ * holds the screen there (nrf_owns_screen()) and a PRESS opens SETUP.
  *
  * METER.  Six cells as the knob's MOTOR & ESC: VOLT, CURR, PWR (the means
  * of the last frame, node_vmodel.h), USED in mAh and ENERGY in Wh (the
@@ -238,6 +238,19 @@ void nrf_scan_done(nrf_t *s, const nscan_t *r);
  * @return true from the PRESS on the boot face to SAVE or the leave
  */
 bool nrf_in_setup(const nrf_t *s);
+
+/**
+ * @brief Whether the round GUI draws the screen: always in the POWER
+ *        role, in another role while SETUP is open (its ROLE row
+ *        included); never while a power message of the board's latch
+ *        stands (switch-off, BATTERY EMPTY, ON USB), which comes first.
+ *        Otherwise the role's own face holds it; the round GUI still
+ *        takes the touch, so a PRESS opens SETUP from it.
+ * @param s         the state; NULL is false
+ * @param power_msg a power message stands
+ * @return true when the round GUI draws
+ */
+bool nrf_owns_screen(const nrf_t *s, bool power_msg);
 
 /**
  * @brief SETUP's rows in the role the node runs.

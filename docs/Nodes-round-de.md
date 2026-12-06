@@ -13,8 +13,11 @@ Rolle POWER liest er den INA228 an Stecker J7 (Pin 1 SCL IO10, Pin 2 SDA
 IO11, Pin 3 3,3V, Pin 4 GND) und bedient das Panel wie der
 Leistungsknoten ([Die Sensorknoten](Nodes-de.md)). Diese Seite beschreibt
 seine Gesichter in der Rolle POWER, seine Touch-Zonen und sein eigenes
-SETUP. Die Gesichter der Rolle ANGLE kommen in einem späteren Schritt: in
-dieser Rolle bleibt das Startgesicht stehen, mit SETUP im Angebot.
+SETUP. In der Rolle ANGLE hält die Anzeige der Winkelrolle den
+Bildschirm; ein Tippen in die Mitte öffnet dort SETUP, solange kein Panel
+verbunden ist, ROLLE eingeschlossen, und die Anzeige kehrt zurück, wenn
+SETUP endet. Eine Meldung der Selbsthaltung (Warnung und Auswahl des
+Ausschaltens, BATTERY EMPTY, ON USB) geht in beiden Rollen vor.
 
 | Teil | Wo |
 | --- | --- |
@@ -60,8 +63,13 @@ gehalten wiederholt alle 150ms eine Raste. Eine Berührung, die mehr als
 30px wandert, gibt nichts. Auf METER und EXTREMES wechselt eine Raste
 zwischen beiden. Der CST816 sitzt an einem eigenen I2C-Bus (IO1 SDA, IO3
 SCL) auf 0x15, wird alle 20ms gelesen, und sein automatischer Schlaf wird
-beim Start abgeschaltet. Die PWR-Taste 5s gehalten schaltet das Board auf
-der Zelle aus.
+beim Start abgeschaltet. Das Ausschalten mit der PWR-Taste und die
+Abschaltung bei leerer Zelle gehören der Selbsthaltung
+(`shared/ncore/ncore_latch.c`). Jede Berührung zählt für ihr Dimmen und
+AUTO OFF als Aktivität; solange ihre Auswahl AUS / AN LASSEN steht,
+bewegt ein Tippen auf eine Seite den Fokus und die Gesichter nehmen keine
+Berührung an. Der LED-Streifen bekommt sein Bild mit allem aus, bevor die
+Selbsthaltung losgelassen wird.
 
 ## SETUP am runden Knoten
 
@@ -99,6 +107,5 @@ der Rolle ANGLE hält ROLLE, NAME und SPEICHERN.
   zum Glas und die Zeit eines ganzen Bildes auf dem QSPI-Bus sind noch
   nicht auf Hardware gelaufen.
 - Ein NAME von 16 Zeichen zeigt seine ersten 15 im Titel.
-- Die Rolle ANGLE zeigt nur das Startgesicht.
-- Die Gesichter AUS / AN LASSEN der PWR-Taste des Dials fehlen: die Taste
-  5s gehalten schaltet sofort aus.
+- Die Rolle ANGLE hat keine eigenen runden Gesichter: ihre Anzeige ist
+  das Startgesicht der Selbsthaltung.

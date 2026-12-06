@@ -161,11 +161,30 @@ void node_ang_console_register(void);
  *  @return 360 x 360 RGB565 pixels in PSRAM; NULL without a display */
 uint16_t *node_ws185_frame(void);
 
-/** @brief Whether node_ws185.c's face holds the screen: the angle role's
- *         readout, or a power message (switch-off, BATTERY EMPTY, ON USB).
- *         node_rdisp.c then neither draws nor takes touch.
- *  @return true while it does */
-bool node_ws185_owns_screen(void);
+/** @brief Whether a power message of the latch stands: the switch-off's
+ *         warning or choice, BATTERY EMPTY, ON USB (node_ws185.c).
+ *  @return true while one does */
+bool node_ws185_power_msg(void);
+
+/** @brief Take the display: its frame and its bus, one task at a time.
+ *         Every draw into the frame and every flush holds it. */
+void node_ws185_lcd_take(void);
+
+/** @brief Give the display back (node_ws185_lcd_take()). */
+void node_ws185_lcd_give(void);
+
+/**
+ * @brief A touch read for the latch's dimming, AUTO OFF and the
+ *        switch-off's focus (node_ws185_pwr.c); from `disp` each step.
+ * @param down  a finger is on the glass
+ * @param turns the touch zones' detents of this step
+ */
+void node_ws185_touch(bool down, int32_t turns);
+
+/** @brief Whether the round GUI draws the screen now (node_rdisp.c,
+ *         nrf_owns_screen()); node_ws185.c's face draws otherwise.
+ *  @return true while it does; false before `disp` runs */
+bool node_disp_owns_screen(void);
 #endif
 
 /** @brief The role the node runs (node_role.c): set before anything else
