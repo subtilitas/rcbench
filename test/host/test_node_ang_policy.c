@@ -371,6 +371,18 @@ TEST_CASE(a_stale_frame_is_no_frame)
     CHECK(nang_frame_fresh(true, 0xFFFFFFF0u, 20u));    /* across the wrap */
 }
 
+TEST_CASE(a_face_is_taken_across_the_ms_clocks_wrap)
+{
+    nang_cal_t k;
+    nang_cal_init(&k);
+    const float g[3] = { 0.0f, 0.0f, 1.0f };
+    const uint32_t t0 = 0xFFFFFC18u;                    /* 1000ms before */
+    CHECK(nang_cal_begin(&k, ACC_CAL_Z_UP, t0));
+    const uint32_t t = feed(&k, g, 101u, 0.0f, t0, 20u);
+    CHECK_EQ(nang_cal_take(&k, t0 + 1000u), NANG_FACE_BUSY);
+    CHECK_EQ(nang_cal_take(&k, t - 20u), NANG_FACE_TAKEN);   /* 1000ms */
+}
+
 int main(void)
 {
     RUN(the_nodes_own_zero_is_refused_while_linked);
@@ -387,6 +399,7 @@ int main(void)
     RUN(a_face_that_moved_begins_again);
     RUN(a_face_needs_samples_through_the_whole_2s);
     RUN(a_stale_frame_is_no_frame);
+    RUN(a_face_is_taken_across_the_ms_clocks_wrap);
     RUN(the_solve_waits_for_all_six_faces);
     RUN(the_readout_and_the_hint_fit_the_boot_face);
     return test_summary("node_ang_policy");

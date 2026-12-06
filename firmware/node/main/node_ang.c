@@ -315,7 +315,9 @@ static void frame(uint32_t count)
     if (n == 0u) {
         n = read_regs(raw);
     }
-    const uint32_t t_us = (uint32_t)node_us();
+    const uint64_t now_us = node_us();
+    const uint32_t t_us = (uint32_t)now_us;           /* the packet's field */
+    const uint32_t t_ms = (uint32_t)(now_us / 1000u); /* the node's ms clock */
     uint8_t t[2];
     if (count % TEMP_FRAMES == 0u && rd(QMI8658_TEMP_L, t, sizeof t)) {
         s_temp = qmi8658_temp_c(t[0], t[1]);
@@ -329,7 +331,7 @@ static void frame(uint32_t count)
     taskENTER_CRITICAL(&s_mux);
     s_sensor = nang_sensor_frame(s_sensor, &s_fails, n > 0u);
     for (size_t k = 0u; k < n; ++k) {
-        nang_cal_add(&s_gather, g[k], t_us / 1000u);
+        nang_cal_add(&s_gather, g[k], t_ms);
     }
     const acc_cal_t cal = s_cal;
     const bool zeroed = s_zero.set;

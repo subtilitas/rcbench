@@ -26,6 +26,7 @@ typedef struct {
     unsigned          releases;  /* steps that asked for the release */
     unsigned          ends;      /* steps that asked to end the link */
     unsigned          restarts;  /* steps that asked for a restart */
+    unsigned          steps;     /* steps since rig_init() */
 } rig_t;
 
 /** A rig at 1,000ms with a full cell, the key up, the given values. */
@@ -39,12 +40,12 @@ static void rig_init(rig_t *r, uint8_t auto_off_min, uint8_t dim_s,
     ncore_latch_init(&r->l, r->in.now_ms);
 }
 
-/** One step NCORE_LATCH_STEP_MS later; a new reading on each whole
- *  second. */
+/** One step NCORE_LATCH_STEP_MS later; a new reading every 1,000ms
+ *  (every 50th step), wherever the clock stands. */
 static void step(rig_t *r)
 {
     r->in.now_ms += NCORE_LATCH_STEP_MS;
-    r->in.bat_new = r->in.now_ms % 1000u == 0u;
+    r->in.bat_new = ++r->steps % (1000u / NCORE_LATCH_STEP_MS) == 0u;
     ncore_latch_step(&r->l, &r->cfg, &r->in, &r->out);
     r->releases += r->out.release ? 1u : 0u;
     r->ends += r->out.end_link ? 1u : 0u;
@@ -462,6 +463,23 @@ TEST_CASE(every_message_fits_the_boot_face_lines)
     CHECK_STR_EQ(t.line1, "OFF [KEEP ON]");
 }
 
+TEST_CASE(dimming_and_auto_off_run_across_the_ms_clocks_wrap)
+{
+    rig_t r;
+    rig_init(&r, 5u, 30u, false);
+    r.in.now_ms = 0xFFFFF000u;                          /* 4096ms before */
+    ncore_latch_init(&r.l, r.in.now_ms);
+    run(&r, 29000u);
+    CHECK_EQ(r.out.backlight, 100u);
+    run(&r, 2000u);
+    CHECK_EQ(r.out.backlight, 30u);
+    run(&r, 268000u);                                   /* 299s in all */
+    CHECK_EQ(r.releases, 0u);
+    run(&r, 2000u);
+    CHECK_EQ(r.releases, 1u);
+    CHECK_EQ(ncore_latch_cause(&r.l), NCORE_LC_AUTO);
+}
+
 int main(void)
 {
     RUN(the_settings_take_their_values_only);
@@ -482,5 +500,6 @@ int main(void)
     RUN(on_usb_the_node_says_so_blanks_and_a_press_restarts_it);
     RUN(a_restart_takes_a_whole_press_begun_after_the_off);
     RUN(every_message_fits_the_boot_face_lines);
+    RUN(dimming_and_auto_off_run_across_the_ms_clocks_wrap);
     return test_summary("ncore_latch");
 }
