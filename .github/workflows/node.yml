@@ -5,11 +5,13 @@ name: Node image
 # directory each: the C6-Zero's two images, which carry the power and the
 # balance role and differ in their update kind and default role;
 # the display node, the power role on the ES3C28P 2.8" ESP32-S3 display
-# board; and the servo node, the servo role on the same board.  The build fails on a warning from the node's own code
+# board; the servo node, the servo role on the same board; and the 1.85
+# node, the power or angle role on the Waveshare ESP32-S3-Touch-LCD-1.85.
+# The build fails on a warning from the node's own code
 # (main/CMakeLists.txt sets -Werror).
 #
 # Called by ci.yml and by release.yml, which publishes the images.
-# Artifact "node", for each build (pwr, bal, display, srv):
+# Artifact "node", for each build (pwr, bal, display, srv, ws185):
 # rcbench-node-<build>-<version>.bin, the application, and
 # rcbench-node-<build>-merged-<version>.bin, bootloader, partition table and
 # application for 0x0 over USB (docs/Nodes.md, "Building and flashing").
@@ -87,6 +89,19 @@ jobs:
             && idf.py -B build-srv merge-bin
             -o rcbench-node-srv-merged.bin
 
+      - name: Build the 1.85 node
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v6.1
+          target: esp32s3
+          path: 'firmware/node'
+          command: >-
+            idf.py -B build-ws185 -D SDKCONFIG=build-ws185/sdkconfig
+            -D IDF_TARGET=esp32s3
+            -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ws185" build
+            && idf.py -B build-ws185 merge-bin
+            -o rcbench-node-ws185-merged.bin
+
       # Each generated sdkconfig holds every setting of the defaults files
       # its build names: a misspelled option, or one whose dependencies are
       # off, fails here.
@@ -104,6 +119,9 @@ jobs:
             --defaults sdkconfig.defaults --defaults sdkconfig.s3_es3c28p \
             --defaults sdkconfig.servo \
             --sdkconfig firmware/node/build-srv/sdkconfig
+          python3 tools/check_sdkconfig.py --check --project firmware/node \
+            --defaults sdkconfig.defaults --defaults sdkconfig.ws185 \
+            --sdkconfig firmware/node/build-ws185/sdkconfig
 
       # The facts a node in the field depends on, read from each build:
       # project, chip, update kind, partition table, console commands, NVS
@@ -129,7 +147,7 @@ jobs:
                    shared/link/include/rcbench_version.h | paste -sd.)
           test -n "$ver"
           mkdir -p node-dist
-          for role in pwr bal display srv; do
+          for role in pwr bal display srv ws185; do
             cp "firmware/node/build-$role/rcbench-node.bin" \
                "node-dist/rcbench-node-$role-$ver.bin"
             cp "firmware/node/build-$role/rcbench-node-$role-merged.bin" \
@@ -157,6 +175,17 @@ jobs:
             echo "::error::the display image carries the servo role"
             exit 1
           fi
+          # The angle role is in the 1.85 image only.
+          if ! grep -aq 'angle role: ' firmware/node/build-ws185/rcbench-node.bin; then
+            echo "::error::the 1.85 image lacks the angle role"
+            exit 1
+          fi
+          for b in pwr bal display srv; do
+            if grep -aq 'angle role: ' "firmware/node/build-$b/rcbench-node.bin"; then
+              echo "::error::the $b image carries the angle role"
+              exit 1
+            fi
+          done
           # The display node's image names the ESP32-S3 and its own update
           # kind: neither node takes the other's image.
           python3 tools/c6_image.py device node-display \
