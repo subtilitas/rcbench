@@ -24,7 +24,7 @@
 #
 # qmi8658.c is the QMI8658 IMU's register codec and accelerometer FIFO
 # parse, for the ANGLE role of the Waveshare 1.85 node; the host suite
-# builds it, no firmware image compiles it.
+# builds it, and so does the 1.85 node (firmware/node/components/ina228).
 #
 # tca9554.c is the TCA9554 I/O expander's register codec, the 1.85 node's
 # (firmware/node/components/ina228 compiles it) and the host suite's.
