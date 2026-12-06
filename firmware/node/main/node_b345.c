@@ -71,8 +71,8 @@
 #define BAL_STALL_MS   100u   /**< no watermark this long: a lost sensor */
 #define BAL_ST_N       32u    /**< samples a self-test mean takes */
 
-/** @brief The demodulator's flags that travel: bits 0 to 11 (rcnode.h). */
-#define BAL_VIBE_FLAGS 0x0FFFu
+/** @brief The demodulator's flags that travel: bits 0 to 12 (rcnode.h). */
+#define BAL_VIBE_FLAGS 0x1FFFu
 
 static spi_device_handle_t s_dev;           /**< the part */
 static vibe_dig_t s_g;                      /**< the path; the `b345` task's own */

@@ -55,7 +55,9 @@ Knotens.
 
 Ohne Spitze im Spektrum und ohne Drehzahl vom Panel ist keine Frequenz
 bekannt: Der Bericht trägt kein `RCNODE_BF_VALID`, und seine Amplituden
-lesen 0 (`KEIN INDEX` auf dem Panel).
+lesen 0 (`KEIN INDEX` auf dem Panel). Dasselbe gilt mit
+`RCNODE_BF_AMBIG`, wenn zwei Spitzen die Harmonische der jeweils anderen
+sind (siehe Aktuelle Einschränkungen).
 
 **Selbsttest.** Beim Start nimmt der Knoten den Mittelwert aus 32 Samples
 mit ausgeschaltetem und eingeschaltetem Selbsttest des Bausteins und
@@ -93,6 +95,17 @@ I (5123) node: bal 4 rep/s, adxl 3200/s, odr 3199.981Hz, 8420rpm, peak 4810, 1x 
 
 ## Aktuelle Einschränkungen
 
+- Ohne Drehzahl vom Panel kann eine gefaltete Blattfrequenz die 1x
+  spiegeln: Die Blattfrequenz b·f faltet sich an 1.600Hz auf g im Band,
+  und die Blattfrequenz oder die 2x von g faltet sich zurück auf f. Dann
+  ist jede Linie die Harmonische der anderen, und das Spektrum kann die 1x
+  nicht bestimmen. Der Knoten meldet dann keine Frequenz und setzt
+  `RCNODE_BF_AMBIG` (0x1000); eine Drehzahl vom Panel, eingetippt oder vom
+  ESC (Electronic Speed Controller), entscheidet. Die Bedingung braucht 5
+  Blätter oder mehr und trifft auf 0,3% bis 0,6% des Bereichs von 600 bis
+  38.400rpm zu, in Fenstern von 10rpm bis 40rpm Breite. Beispiel: 6 Blätter
+  bei 25.945rpm, die 1x bei 432,4Hz, die Blattfrequenz gefaltet auf
+  605,5Hz.
 - Rate, Rauschen, Interrupt-Latenz und der 5MHz-Bus an einem GY-291 sind
   am ADXL345-Knoten nicht gemessen; die Werte oben stammen aus dem
   Datenblatt und den Host-Tests. Die Gruppenlaufzeit des ADXL345 steht
