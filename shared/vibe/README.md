@@ -17,7 +17,7 @@ The balance node's image (`firmware/node`, `node_bal.c`) compiles
 `vibe_frame`, `vibe_edge` and `vibe_demod`. The host suite holds the module:
 `test_vibe` (28 cases), `test_vibe_frame` (18 cases), `test_vibe_solve`
 (10 cases), `test_vibe_three` (9 cases), `test_vibe_clock` (5 cases),
-`test_vibe_peak` (7 cases) and `test_vibe_dig` (11 cases), on synthetic signals from `test/host/vibe_synth.h`. The report
+`test_vibe_peak` (10 cases) and `test_vibe_dig` (11 cases), on synthetic signals from `test/host/vibe_synth.h`. The report
 is a plain C struct (`vibe_report_t`); the radio packet that carries it is
 `RCNODE_T_BAL_REPORT` in `protocols/rcnode`.
 
@@ -139,7 +139,7 @@ the same report the analogue node sends, with `VIBE_F_NO_INDEX`:
 | Module | Does |
 | --- | --- |
 | `vibe_clock` | times the sensor's clock: each FIFO watermark is a mark (the sample count, the host's µs); the rate is the slope from the oldest of 128 kept marks to the newest once they span 200ms; a mark more than 3 samples off the line is a gap and starts the clock again |
-| `vibe_peak` | a 2,048-point Hann-windowed integer FFT (1.5625Hz a bin at 3,200Hz); the floor is the median power of every usable bin; a band under 7 bins widens around its middle; a candidate is a local maximum 20 times the floor, placed between bins by Hann's two-bin formula and scored with the strongest bins around twice and blades times that position |
+| `vibe_peak` | a 2,048-point Hann-windowed integer FFT (1.5625Hz a bin at 3,200Hz); the floor is the median power of every usable bin; a band under 7 bins widens around its middle; a candidate is a local maximum 20 times the floor, placed between bins by Hann's two-bin formula and scored with the strongest bins around twice and blades times that position, folded at fs/2 (a harmonic above 1,600Hz shows at fs − f); a harmonic whose bins share one with the candidate or the 2x counts nothing; on equal scores the lower bin stands |
 | `vibe_dig` | the path, the part's top at 3,200Hz (+4,094, the lowest bit 0) and bottom (−4,096) clipped: a search every 800 samples (250ms) within ±8% of the panel's rpm, or from 10Hz to 640Hz without one; the demodulator in no-index mode at the peak, else at the panel's rpm; with neither, reports without `VIBE_F_VALID` and with magnitudes 0; a report's rpm on the host's clock, its time the host's time of its last sample |
 
 Figures from `test_vibe_dig` (synthetic ADXL345: 16mg rms noise, the LSB at
@@ -152,7 +152,9 @@ Figures from `test_vibe_dig` (synthetic ADXL345: 16mg rms noise, the LSB at
 | three runs, 0.30g at 25° from blade A, strip effect 0.20g | | | blade B, 1.348× (true 1.359×), across 0.125g (true 0.127g) |
 
 `test_vibe_peak`: a tone from 1,000 to 30,000rpm lands within 0.005 bins
-(0.008Hz).
+(0.008Hz). With no panel rpm, a blade-pass 4 times the 1x that folds into
+the band from above 1,600Hz leaves the 1x within 0.1Hz, for 3 to 12 blades
+from 9,000 to 38,400rpm.
 
 ## The node's stream
 
