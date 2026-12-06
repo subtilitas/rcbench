@@ -102,6 +102,13 @@ bool panel_pnode_blec_off(void);
 uint8_t panel_pnode_blec_board(void);
 
 /**
+ * @brief The image kind the bound node's CONFIG named (pnode_ctl_kind()),
+ *        for UPDATES' choice of image; `blec` task only.
+ * @return BLEOTA_KIND_*, 0 when it names none
+ */
+uint8_t panel_pnode_blec_kind(void);
+
+/**
  * @brief A value changed: SET_PNODE_EN, SET_I228_SRC and SET_PNODE_UOHM go
  *        to the task.
  * @param id The setting.

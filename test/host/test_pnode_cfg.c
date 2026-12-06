@@ -8,12 +8,15 @@
  * older change that wins over a newer one, either way; a node built
  * before CONFIG that loses its link, its shunt or its name over the new
  * writes; a node that takes CONFIG and sends none holding SHUNT for good;
+ * an image kind the update picks by that is not the node's;
  * a write or a take while ARMED; and a name the panel shows that is not
  * the node's.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "pnode_rig.h"
+
+#include "bleota.h"
 
 /** @brief NODE SHUNT changed to @p uohm in SETUP now. */
 static void set_shunt(rig_t *r, uint16_t uohm)
@@ -477,6 +480,66 @@ TEST_CASE(a_lost_config_echo_after_range_still_recalibrates_the_meter)
     CHECK_EQ(view(&r).fs_ma, 204800u);
 }
 
+/* UPDATES sends a C6 node the image of the kind its CONFIG names
+ * (devimg_node_image()): the balance image switched to the power role
+ * names BLEOTA_KIND_NODE_BAL.  The kind stays over the update's hold and
+ * goes with a node that names none (a build before the kind), with one
+ * that takes no CONFIG and with another address. */
+TEST_CASE(the_kind_config_names_stays_over_the_hold_and_goes_with_the_node)
+{
+    rig_t r;
+    init(&r, true);
+    CHECK_EQ(pnode_ctl_kind(&r.c), 0u);           /* no CONFIG yet */
+    r.cfg.flags |= (uint8_t)(BLEOTA_KIND_NODE_BAL << RCNODE_CF_KIND_SHIFT);
+    run(&r, 50u);
+    CHECK_EQ(pnode_ctl_kind(&r.c), BLEOTA_KIND_NODE_BAL);
+    CHECK_EQ(devimg_node_image(devimg_pnode_image(pnode_ctl_board(&r.c)),
+                               pnode_ctl_kind(&r.c)), DEVIMG_BAL);
+    pnode_ctl_hold(&r.c, true, r.now);
+    run(&r, 100u);
+    CHECK(!r.c.info_ok);                          /* the link ended */
+    CHECK_EQ(pnode_ctl_kind(&r.c), BLEOTA_KIND_NODE_BAL);
+    /* Back with a build before the kind: CONFIG names 0, the row's
+     * image. */
+    r.cfg.flags = RCNODE_CF_SHUNT;
+    pnode_ctl_hold(&r.c, false, r.now);
+    run(&r, 500u);
+    CHECK(r.c.info_ok);
+    CHECK_EQ(pnode_ctl_kind(&r.c), 0u);
+    CHECK_EQ(devimg_node_image(devimg_pnode_image(pnode_ctl_board(&r.c)),
+                               pnode_ctl_kind(&r.c)), DEVIMG_PNODE);
+    /* A build before CONFIG after one that named a kind. */
+    r.cfg.flags |= (uint8_t)(BLEOTA_KIND_NODE_BAL << RCNODE_CF_KIND_SHIFT);
+    pnode_ctl_hold(&r.c, true, r.now);
+    run(&r, 100u);
+    pnode_ctl_hold(&r.c, false, r.now);
+    run(&r, 500u);
+    CHECK_EQ(pnode_ctl_kind(&r.c), BLEOTA_KIND_NODE_BAL);
+    r.old_node = true;
+    pnode_ctl_hold(&r.c, true, r.now);
+    run(&r, 100u);
+    pnode_ctl_hold(&r.c, false, r.now);
+    run(&r, 500u);
+    CHECK(r.c.info_ok);
+    CHECK_EQ(r.c.nc.st, NCL_NONE);
+    CHECK_EQ(pnode_ctl_kind(&r.c), 0u);
+    /* Another address. */
+    r.old_node = false;
+    up(&r, true);
+    r.cfg.flags |= (uint8_t)(BLEOTA_KIND_NODE_POWER << RCNODE_CF_KIND_SHIFT);
+    run(&r, 50u);
+    pnode_ctl_hold(&r.c, true, r.now);
+    run(&r, 100u);
+    pnode_ctl_hold(&r.c, false, r.now);
+    run(&r, 500u);
+    CHECK_EQ(pnode_ctl_kind(&r.c), BLEOTA_KIND_NODE_POWER);
+    pnode_cfg_t cfg = r.c.cfg;
+    memcpy(cfg.addr, "11:22:33:44:55:66 P", sizeof("11:22:33:44:55:66 P"));
+    pnode_ctl_config(&r.c, &cfg, r.now);
+    CHECK_EQ(pnode_ctl_kind(&r.c), 0u);
+    CHECK_EQ(pnode_ctl_kind(NULL), 0u);
+}
+
 int main(void)
 {
     RUN(config_is_asked_once_a_link_and_names_the_node);
@@ -497,5 +560,6 @@ int main(void)
     RUN(range_goes_to_a_node_that_keeps_it_and_the_meter_follows);
     RUN(range_is_not_sent_to_a_node_built_before_it);
     RUN(a_lost_config_echo_after_range_still_recalibrates_the_meter);
+    RUN(the_kind_config_names_stays_over_the_hold_and_goes_with_the_node);
     return test_summary("pnode_cfg");
 }

@@ -213,6 +213,11 @@ bool panel_bal_blec_off(void)
     return !s_ctl.cfg.en;
 }
 
+uint8_t panel_bal_blec_kind(void)
+{
+    return s_q != NULL ? bal_ctl_kind(&s_ctl) : 0u;
+}
+
 void panel_bal_blec_event(const bleu_evt_t *e, uint32_t now)
 {
     if (s_q != NULL) {

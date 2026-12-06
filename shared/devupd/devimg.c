@@ -59,6 +59,35 @@ devimg_id_t devimg_pnode_image(uint8_t board)
     }
 }
 
+devimg_id_t devimg_node_image(devimg_id_t row, uint8_t kind)
+{
+    if ((unsigned)row >= DEVIMG_COUNT) {
+        return DEVIMG_COUNT;
+    }
+    switch (kind) {
+    case BLEOTA_KIND_NODE_POWER:
+    case BLEOTA_KIND_NODE_BAL:
+    case BLEOTA_KIND_NODE_POWER_S3:
+        return (devimg_id_t)kind;   /* an image's number is its kind */
+    default:
+        return row;
+    }
+}
+
+/**
+ * @brief Whether @p board takes image @p id: both C6 images for the
+ *        ESP32-C6-Zero, the display image for the ES3C28P.
+ * @param id    the image
+ * @param board RCNODE_BOARD_*
+ * @return true when it does
+ */
+static bool board_takes(devimg_id_t id, uint8_t board)
+{
+    const devimg_id_t own = devimg_pnode_image(board);
+    return own < DEVIMG_COUNT
+           && (id == own || (own == DEVIMG_PNODE && id == DEVIMG_BAL));
+}
+
 devimg_id_t devimg_follow(devimg_id_t *row, devimg_id_t now)
 {
     if (row == NULL || *row == now) {
@@ -78,7 +107,7 @@ devimg_err_t devimg_fits(devimg_id_t id, uint8_t board, const uint8_t *img,
                          uint32_t n)
 {
     if ((unsigned)id >= DEVIMG_COUNT || board == 0u
-        || devimg_pnode_image(board) != id) {
+        || !board_takes(id, board)) {
         return DEVIMG_E_ID;
     }
     const devimg_fact_t *f = &k_fact[id];
