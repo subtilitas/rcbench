@@ -771,7 +771,8 @@ static bool bal_wake(int32_t *vbus_uv)
 
 /* ------------------------------------------------------------ battery */
 
-void node_bat_init(void)
+/** @brief The balance role's cell read: ADC1 on the stream's unit. */
+static void bal_bat_init(void)
 {
     adc_unit_t unit;
     if (adc_continuous_io_to_channel(BAL_BAT_GPIO, &unit, &s_bat_chan) != ESP_OK) {
@@ -817,7 +818,12 @@ static int bat_oneshot_mv(void)
     return sum / (int)BAL_BAT_ONE_N;
 }
 
-uint16_t node_bat_read(void)
+/**
+ * @brief The balance role's cell reading: from the stream while it runs,
+ *        else one-shot.
+ * @return The cell, mV, or NODE_BAT_ERR.
+ */
+static uint16_t bal_bat_read(void)
 {
     if (!atomic_load(&s_streaming)) {
         if (s_cali_bat == NULL) {
@@ -840,7 +846,7 @@ uint16_t node_bat_read(void)
     return node_bat_mv((uint32_t)(mv < 0 ? 0 : mv));
 }
 
-const node_role_t node_role = {
+const node_role_t node_role_bal = {
     .role    = RCNODE_ROLE_BALANCE,
     .word    = "bal",
     .timer_wake = false,
@@ -852,4 +858,6 @@ const node_role_t node_role = {
     .busy    = bal_busy,
     .sleep   = bal_sleep,
     .wake    = bal_wake,
+    .bat_init = bal_bat_init,
+    .bat_read = bal_bat_read,
 };

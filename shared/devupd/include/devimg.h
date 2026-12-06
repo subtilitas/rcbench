@@ -21,7 +21,10 @@
  *
  * The power node's row sends the image of the board the node's INFO names
  * (devimg_pnode_image()), and only after devimg_fits() holds the image's
- * head to that board's chip and BLEOTA_KIND_*.
+ * head to that board's chip and BLEOTA_KIND_*.  A node that names its image
+ * kind in CONFIG gets that kind's image on either node row
+ * (devimg_node_image()): a C6 node switched to the other role keeps its
+ * image.
  *
  * An update's hold takes its image from one of three places
  * (devimg_src()): the memory, when an earlier hold fetched it; GitHub,
@@ -124,6 +127,23 @@ uint32_t devimg_slot(devimg_id_t id);
 devimg_id_t devimg_pnode_image(uint8_t board);
 
 /**
+ * @brief The image a node's row sends, by the image kind the node's
+ *        CONFIG names (rcnode_cfg_kind()).  A C6 node runs either role
+ *        from either C6 image (ncore_role.h) and takes only its own
+ *        image's kind (BLEOTA_E_KIND otherwise): the power image in the
+ *        balance role takes DEVIMG_PNODE, the balance image in the power
+ *        role DEVIMG_BAL.
+ * @param row  the row's image by its role: DEVIMG_BAL for the balance
+ *             row, devimg_pnode_image() for the power node's row
+ * @param kind the kind the node names; 0 from a node built before the kind
+ * @return the image of a node kind (BLEOTA_KIND_NODE_POWER, _NODE_BAL,
+ *         _NODE_POWER_S3); @p row for 0 or any other kind, and
+ *         DEVIMG_COUNT when @p row is DEVIMG_COUNT (a board no image is
+ *         for)
+ */
+devimg_id_t devimg_node_image(devimg_id_t row, uint8_t kind);
+
+/**
  * @brief A row's image follows its node's board: @p row takes @p now.
  *        The board is pnode_ctl_board()'s, which a reconnect of the same
  *        address does not change, so only a new INFO or an address change
@@ -208,9 +228,10 @@ devimg_err_t devimg_verify(devimg_id_t id, const uint8_t *img, uint32_t n,
 
 /**
  * @brief The last check before the power node's image is sent: the board
- *        the bound node's INFO names takes image @p id
- *        (devimg_pnode_image()), and the image's head names that board's
- *        chip and BLEOTA_KIND_* (bleota_head_check()).
+ *        the bound node's INFO names takes image @p id (the ESP32-C6-Zero
+ *        DEVIMG_PNODE and DEVIMG_BAL, the ES3C28P DEVIMG_PNODE_S3), and
+ *        the image's head names that board's chip and BLEOTA_KIND_*
+ *        (bleota_head_check()).
  * @param id    the image about to be sent
  * @param board the board the node's INFO named on the link that reported
  *              its version; 0 is no INFO

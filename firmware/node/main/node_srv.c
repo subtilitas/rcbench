@@ -126,7 +126,7 @@ static bool srv_wake(int32_t *vbus_uv)
     return false;
 }
 
-const node_role_t node_role = {
+const node_role_t node_role_srv = {
     .role    = RCNODE_ROLE_SERVO,
     .word    = "srv",
     .timer_wake = false,

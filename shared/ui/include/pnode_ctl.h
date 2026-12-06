@@ -212,6 +212,18 @@ bool pnode_ctl_target(const pnode_ctl_t *c, bleu_addr_t *addr, bool *linked,
 uint8_t pnode_ctl_board(const pnode_ctl_t *c);
 
 /**
+ * @brief The image kind the bound node's CONFIG named (ncl_kind()), for
+ *        UPDATES' choice of image (devimg_node_image()): a C6 node runs
+ *        either role from either C6 image and takes only its own image's
+ *        kind.  It stays over a link's end and the update's hold; another
+ *        address (another bind, an unbind, SETUP's address) clears it.
+ * @param c The controller.
+ * @return BLEOTA_KIND_*; 0 while not known (a node built before the
+ *         kind), and when @p c is NULL
+ */
+uint8_t pnode_ctl_kind(const pnode_ctl_t *c);
+
+/**
  * @brief SCAN FOR NODE: the list cleared and a scan of BLEU_SCAN_MS.
  * @param c      The controller.
  * @param armed  The bench is ARMED, or a switch to ARMED waits.

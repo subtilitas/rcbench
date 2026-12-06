@@ -8901,7 +8901,13 @@ firmware: `Node: 0.23.18. Release: 0.24.0-rc1.`, the version the node's
 STATUS packet named on the current link, or `not connected`, and the
 version of the release the panel runs. The two roles'
 images differ: the power node's row sends the power image, the balance
-node's the balance image, and a node refuses the other role's image.
+node's the balance image, and a node refuses an image of another update
+kind. A C6 node switched to the other role keeps its image: when its
+CONFIG names its update kind (bits 4-7), either row sends the image of
+that kind. A node built before the kind names 0 and gets its row's
+image. The kind is known from the node's first CONFIG after it connects
+(asked at most twice, 2000ms each) and stays over the update's hold;
+another address clears it.
 
 The power node's row sends the image of the board the node's INFO names
 (field `board`): `rcbench-node-pwr-<version>.bin` for the ESP32-C6-Zero

@@ -107,13 +107,16 @@ static void drop_report(rnode_ctl_t *r)
 }
 
 /**
- * @brief A bind or a new address: the last report goes.
+ * @brief A bind or a new address: the last report goes; another
+ *        address's image kind is no longer known.
  * @param r    The core.
  * @param same The address is the one bound before; the same.
  */
 static void rebind(rnode_ctl_t *r, bool same)
 {
-    (void)same;
+    if (!same) {
+        ncl_forget(&of(r)->nc);
+    }
     drop_report(r);
 }
 
@@ -210,6 +213,7 @@ bool bal_ctl_unbind(bal_ctl_t *c, uint32_t now_ms)
         return false;
     }
     c->have_rep = false;
+    ncl_forget(&c->nc);
     c->cfg.bind_seq = c->bind_seq;
     return true;
 }
@@ -384,6 +388,11 @@ bool bal_ctl_step(bal_ctl_t *c, uint32_t now_ms, bool armed, bleu_act_t *out)
 ncl_req_t bal_ctl_name(bal_ctl_t *c, const char *name, bool armed)
 {
     return c != NULL ? ncl_set_name(&c->nc, name, armed) : NCL_REQ_UNKNOWN;
+}
+
+uint8_t bal_ctl_kind(const bal_ctl_t *c)
+{
+    return c != NULL ? ncl_kind(&c->nc) : 0u;
 }
 
 bal_link_t bal_ctl_link(const bal_ctl_t *c, uint32_t now_ms)

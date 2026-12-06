@@ -315,6 +315,18 @@ bool bal_ctl_step(bal_ctl_t *c, uint32_t now_ms, bool armed, bleu_act_t *out);
 ncl_req_t bal_ctl_name(bal_ctl_t *c, const char *name, bool armed);
 
 /**
+ * @brief The image kind the bound node's CONFIG named (ncl_kind()), for
+ *        UPDATES' choice of image (devimg_node_image()): a C6 power image
+ *        switched to the balance role takes the power image.  It stays
+ *        over a link's end and the update's hold; another address clears
+ *        it.
+ * @param c The controller.
+ * @return BLEOTA_KIND_*; 0 while not known (a node built before the
+ *         kind), and when @p c is NULL
+ */
+uint8_t bal_ctl_kind(const bal_ctl_t *c);
+
+/**
  * @brief Where the node stands at @p now_ms.
  * @param c      The controller; NULL is BAL_LINK_OFF.
  * @param now_ms The clock.

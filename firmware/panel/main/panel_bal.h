@@ -90,6 +90,13 @@ bool panel_bal_blec_target(bleu_addr_t *addr, bool *linked,
 bool panel_bal_blec_off(void);
 
 /**
+ * @brief The image kind the bound node's CONFIG named (bal_ctl_kind()),
+ *        for UPDATES' choice of image; `blec` task only.
+ * @return BLEOTA_KIND_*, 0 when it names none
+ */
+uint8_t panel_bal_blec_kind(void);
+
+/**
  * @brief A setting changed: SET_BNODE_EN goes to the controller.
  * @param id The setting.
  */

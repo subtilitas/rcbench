@@ -9637,7 +9637,13 @@ genannt hat, oder `nicht verbunden`, und die Version des Release, das
 das Panel ausführt. Die Images der beiden Rollen
 unterscheiden sich: Die Zeile des Leistungsknotens sendet das
 Leistungs-Image, die des Auswuchtknotens das Auswucht-Image, und ein
-Knoten lehnt das Image der anderen Rolle ab. Die Knoten und ihr Update
+Knoten lehnt ein Image einer anderen Update-Art ab. Ein C6-Knoten, der in
+die andere Rolle gewechselt ist, behält sein Image: Nennt sein CONFIG
+seine Update-Art (Bits 4-7), sendet jede der beiden Zeilen das Image
+dieser Art. Ein Knoten, der vor der Art gebaut ist, nennt 0 und bekommt
+das Image seiner Zeile. Die Art ist ab dem ersten CONFIG des Knotens nach
+dem Verbinden bekannt (höchstens zweimal erfragt, je 2000ms) und bleibt
+über das Halten des Updates bestehen; eine andere Adresse löscht sie. Die Knoten und ihr Update
 stehen in [Die Sensorknoten: Update über Bluetooth
 LE](Nodes-de.md#update-über-bluetooth-le).
 

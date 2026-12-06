@@ -72,6 +72,7 @@ typedef struct {
     rcnode_ctl_t w[BRIG_WRITES];    /**< their decoded contents */
     uint32_t     w_ms[BRIG_WRITES]; /**< their times */
     bool         old_node;   /**< built before CONFIG and NAME */
+    uint8_t      cfg_flags;  /**< CONFIG's flags: the image kind's bits */
     unsigned     cfgs;       /**< CONFIG writes */
     unsigned     names;      /**< NAME writes */
     uint32_t     cfg_ms;     /**< the last CONFIG or NAME write's time */
@@ -209,6 +210,7 @@ static inline void brig_act(brig_t *r, const bleu_act_t *a)
                 rcnode_config_t g;
                 memset(&g, 0, sizeof g);
                 g.shunt_age_s = RCNODE_AGE_NONE;
+                g.flags = r->cfg_flags;
                 memcpy(g.name, r->name, sizeof g.name);
                 bleu_evt_t n = brig_ev(BLEU_EV_NOTIFY, 0u);
                 n.h1 = BRIG_STREAM_VAL;

@@ -385,6 +385,7 @@ typedef struct {
 #define RCNODE_OP_NAME   0x09u  /**< 17 bytes: op, the name in 16 bytes, NUL padded (rcnode_uname_ok()) */
 #define RCNODE_OP_I228   0x0Au  /**< 2 bytes: op, RCNODE_I228_AUTO or a fixed address 0x40 to 0x4F; power only */
 #define RCNODE_OP_RANGE  0x0Bu  /**< 2 bytes: op, RCNODE_RANGE_*; power only: the INA228's range choice */
+#define RCNODE_OP_ROLE   0x0Cu  /**< 2 bytes: op, RCNODE_ROLE_POWER or RCNODE_ROLE_BALANCE: the node's role, kept; the node restarts in it (power and balance nodes) */
 /** @} */
 
 /** @brief RCNODE_OP_LANG's values: the panel's language. @{ */
@@ -441,6 +442,7 @@ typedef struct {
     char     name[RCNODE_UNAME_MAX + 1u]; /**< RCNODE_OP_NAME: the name, NUL-terminated, "" for none */
     uint8_t  i228;    /**< RCNODE_OP_I228: RCNODE_I228_AUTO or RCNODE_I228_MIN to RCNODE_I228_MAX */
     uint8_t  range;   /**< RCNODE_OP_RANGE: RCNODE_RANGE_* */
+    uint8_t  role;    /**< RCNODE_OP_ROLE: RCNODE_ROLE_POWER or RCNODE_ROLE_BALANCE */
 } rcnode_ctl_t;
 
 /** @brief RCNODE_T_CONFIG flags. @{ */
@@ -448,6 +450,8 @@ typedef struct {
 #define RCNODE_CF_RANGE 0x02u  /**< the node keeps a range choice and takes RCNODE_OP_RANGE */
 #define RCNODE_CF_RANGE_SHIFT 2u     /**< the choice, RCNODE_RANGE_*, in bits 2-3 */
 #define RCNODE_CF_RANGE_MASK  0x0Cu  /**< bits 2-3 */
+#define RCNODE_CF_KIND_SHIFT  4u     /**< the image's update kind (BLEOTA_KIND_*), bits 4-7; 0 from a node built before */
+#define RCNODE_CF_KIND_MASK   0xF0u  /**< bits 4-7 */
 /** @} */
 
 /**
@@ -711,6 +715,17 @@ bool rcnode_range_ok(uint8_t choice);
  * @return 0 or 1.
  */
 uint8_t rcnode_adcrange_for(uint8_t choice, uint32_t shunt_uohm);
+
+/**
+ * @brief The update kind of the image a node runs, from RCNODE_T_CONFIG's
+ *        flag bits 4-7: the panel picks the node's update image by it and
+ *        by INFO's board byte, so a node whose role changed still gets the
+ *        image its update check takes.
+ *
+ * @param c The settings; NULL gives 0.
+ * @return BLEOTA_KIND_* 1 to 15, 0 from a node built before.
+ */
+uint8_t rcnode_cfg_kind(const rcnode_config_t *c);
 
 /**
  * @brief A CONFIG's range choice.

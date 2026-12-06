@@ -190,6 +190,7 @@
     "chip": "esp32c6",
     "commands": [
       "off",
+      "role",
       "sleep",
       "status",
       "stay"
@@ -240,6 +241,7 @@
       "nvs:node/light",
       "nvs:node/name",
       "nvs:node/range",
+      "nvs:node/role",
       "nvs:node/screen",
       "nvs:node/shunt_agr",
       "nvs:pwr",
@@ -252,6 +254,7 @@
     "chip": "esp32s3",
     "commands": [
       "off",
+      "role",
       "sleep",
       "status",
       "stay",
@@ -303,6 +306,7 @@
       "nvs:node/light",
       "nvs:node/name",
       "nvs:node/range",
+      "nvs:node/role",
       "nvs:node/screen",
       "nvs:node/shunt_agr",
       "nvs:pwr",
@@ -315,6 +319,7 @@
     "chip": "esp32c6",
     "commands": [
       "off",
+      "role",
       "sleep",
       "status",
       "stay"
@@ -365,6 +370,7 @@
       "nvs:node/light",
       "nvs:node/name",
       "nvs:node/range",
+      "nvs:node/role",
       "nvs:node/screen",
       "nvs:node/shunt_agr",
       "nvs:pwr",
@@ -377,6 +383,7 @@
     "chip": "esp32s3",
     "commands": [
       "off",
+      "role",
       "sleep",
       "srv",
       "status",
@@ -428,6 +435,7 @@
       "nvs:node/light",
       "nvs:node/name",
       "nvs:node/range",
+      "nvs:node/role",
       "nvs:node/screen",
       "nvs:node/shunt_agr",
       "nvs:pwr",

@@ -30,6 +30,26 @@
 /** @brief The board never sleeps on its own. */
 #define NODE_BOARD_ALWAYS_ON NC_BOARD_ALWAYS_ON
 
+/** @brief The image: its update kind (DEVOTA_ROLE(), RCNODE_T_CONFIG's
+ *         bits 4-7) and the roles it carries.  The Kconfig role is the
+ *         image's default role; the C6-Zero's two images carry both the
+ *         power and the balance role and differ in kind and default only;
+ *         the servo role is its own image (node_roles.c). @{ */
+#if CONFIG_RCNODE_ROLE_SERVO
+#define NODE_IMAGE_KIND 0u  /**< no update over Bluetooth LE */
+#define NODE_HAS_PWR    0   /**< no power role */
+#define NODE_HAS_BAL    0   /**< no balance role */
+#elif CONFIG_RCNODE_ROLE_BALANCE
+#define NODE_IMAGE_KIND BLEOTA_KIND_NODE_BAL  /**< the balance image */
+#define NODE_HAS_PWR    1   /**< the power role */
+#define NODE_HAS_BAL    1   /**< the balance role */
+#else
+#define NODE_IMAGE_KIND NODE_KIND_POWER  /**< the power image of the board */
+#define NODE_HAS_PWR    1   /**< the power role */
+#define NODE_HAS_BAL    CONFIG_RCNODE_BOARD_C6_ZERO  /**< the balance role on the C6-Zero */
+#endif
+/** @} */
+
 /** @brief Pins every board has. @{ */
 #define NODE_PIN_BOOT NC_PIN_BOOT  /**< the BOOT key */
 #define NODE_PIN_SDA  NC_PIN_SDA   /**< the I2C bus's data */

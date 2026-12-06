@@ -133,6 +133,10 @@ static void push_config(void)
         return;
     }
     c.hdr.t_node = (uint32_t)node_us();
+    /* The image's update kind, for the panel's choice of update image. */
+    c.flags = (uint8_t)((c.flags & ~RCNODE_CF_KIND_MASK)
+                        | ((NODE_IMAGE_KIND << RCNODE_CF_KIND_SHIFT)
+                           & RCNODE_CF_KIND_MASK));
     uint8_t b[RCNODE_CONFIG_LEN];
     const size_t n = rcnode_enc_config(&c, b, sizeof b);
     if (n != 0u) {
@@ -149,14 +153,14 @@ static void apply(unsigned ch)
 {
     nst_vals_t v;
     node_set_vals(&v);
-#if !CONFIG_RCNODE_ROLE_BALANCE && !CONFIG_RCNODE_ROLE_SERVO
-    if ((ch & NST_CH_SHUNT) != 0u) {
+#if NODE_HAS_PWR
+    if (node_role->role == RCNODE_ROLE_POWER && (ch & NST_CH_SHUNT) != 0u) {
         node_pwr_set_shunt(v.shunt);
     }
-    if ((ch & NST_CH_I228) != 0u) {
+    if (node_role->role == RCNODE_ROLE_POWER && (ch & NST_CH_I228) != 0u) {
         node_pwr_set_addr(v.i228);
     }
-    if ((ch & NST_CH_RANGE) != 0u) {
+    if (node_role->role == RCNODE_ROLE_POWER && (ch & NST_CH_RANGE) != 0u) {
         node_pwr_set_range(node_set_range());
     }
 #endif

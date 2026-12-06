@@ -217,6 +217,11 @@ uint8_t panel_pnode_blec_board(void)
     return s_q != NULL ? pnode_ctl_board(&s_ctl) : 0u;
 }
 
+uint8_t panel_pnode_blec_kind(void)
+{
+    return s_q != NULL ? pnode_ctl_kind(&s_ctl) : 0u;
+}
+
 void panel_pnode_blec_event(const bleu_evt_t *e, uint32_t now)
 {
     if (s_q != NULL) {

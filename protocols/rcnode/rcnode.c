@@ -485,7 +485,8 @@ static size_t ctl_len(uint8_t op)
     case RCNODE_OP_BLADES:
     case RCNODE_OP_LANG:
     case RCNODE_OP_I228:
-    case RCNODE_OP_RANGE:  return 2u;
+    case RCNODE_OP_RANGE:
+    case RCNODE_OP_ROLE:   return 2u;
     case RCNODE_OP_RPM:
     case RCNODE_OP_SHUNT:  return 3u;
     case RCNODE_OP_NAME:   return 1u + RCNODE_UNAME_MAX;
@@ -527,6 +528,9 @@ static bool ctl_in_range(const rcnode_ctl_t *c)
     if (c->op == RCNODE_OP_RANGE) {
         return rcnode_range_ok(c->range);
     }
+    if (c->op == RCNODE_OP_ROLE) {
+        return c->role == RCNODE_ROLE_POWER || c->role == RCNODE_ROLE_BALANCE;
+    }
     return true;
 }
 
@@ -556,6 +560,8 @@ size_t rcnode_enc_ctl(const rcnode_ctl_t *c, uint8_t *out, size_t cap)
         out[1] = c->i228;
     } else if (c->op == RCNODE_OP_RANGE) {
         out[1] = c->range;
+    } else if (c->op == RCNODE_OP_ROLE) {
+        out[1] = c->role;
     }
     return n;
 }
@@ -594,6 +600,8 @@ rcnode_err_t rcnode_dec_ctl(const uint8_t *b, size_t n, rcnode_ctl_t *out)
         c.i228 = b[1];
     } else if (c.op == RCNODE_OP_RANGE) {
         c.range = b[1];
+    } else if (c.op == RCNODE_OP_ROLE) {
+        c.role = b[1];
     }
     if (!ctl_in_range(&c)) {
         return RCNODE_ERR_RANGE;
@@ -613,6 +621,7 @@ bool rcnode_ctl_for_role(uint8_t role, uint8_t op)
     case RCNODE_OP_OFF:
     case RCNODE_OP_CONFIG:
     case RCNODE_OP_NAME:
+    case RCNODE_OP_ROLE:
         return true;
     case RCNODE_OP_BLADES:
     case RCNODE_OP_RPM:

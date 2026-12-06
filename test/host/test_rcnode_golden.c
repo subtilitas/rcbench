@@ -10,7 +10,8 @@
  * every byte; each packet also decodes and encodes back to the same bytes.
  * A change here is a change of the protocol: it raises RCNODE_PROTO or
  * stays additive (protocols/rcnode/README.md), and the frozen bytes of
- * the existing cases stay as they are.
+ * the existing cases stay as they are.  The ROLE write (RCNODE_OP_ROLE)
+ * is the first such addition.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -502,6 +503,15 @@ TEST_CASE(the_range_write_keeps_its_bytes)
     CHECK(ctl_golden(&v, want, sizeof want));
 }
 
+TEST_CASE(the_role_write_keeps_its_bytes)
+{
+    static const uint8_t want[2] = {
+        0x0C, 0x02,
+    };
+    const rcnode_ctl_t v = {.op = RCNODE_OP_ROLE, .role = RCNODE_ROLE_BALANCE};
+    CHECK(ctl_golden(&v, want, sizeof want));
+}
+
 TEST_CASE(the_power_advertising_keeps_its_bytes)
 {
     static const uint8_t want[29] = {
@@ -594,6 +604,7 @@ int main(void)
     RUN(the_name_write_keeps_its_bytes);
     RUN(the_ina228_write_keeps_its_bytes);
     RUN(the_range_write_keeps_its_bytes);
+    RUN(the_role_write_keeps_its_bytes);
     RUN(the_power_advertising_keeps_its_bytes);
     RUN(the_balance_advertising_keeps_its_bytes);
     RUN(the_servo_advertising_keeps_its_bytes);
