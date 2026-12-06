@@ -439,10 +439,12 @@ auslösen; jedes verliert den offenen Bericht:
 kalibriert. Der Fehler des ADC nach der Kalibrierung ist ±40mV bei 12dB
 (Datenblatt v1.6, Tabelle 5-6), seine effektiven Bits bei 10kHz sind nicht
 gemessen, und die Empfindlichkeit des ADXL ist ±10% und folgt seiner
-Versorgung. Der absolute Wert in g trägt diese Fehler; die Korrekturen der
-Zwei- und der Vier-Lauf-Methode nutzen Verhältnisse und tragen sie nicht.
-Ein Shaker oder eine bekannte Unwucht am Prüfstand des Besitzers misst die
-Skala. Ein Auswuchtknoten mit ADXL345 und ohne Index läuft mit demselben Image: [Der ADXL345-Auswuchtknoten](Nodes-adxl345-de.md).
+Versorgung. Der absolute Wert in g trägt diese Fehler; die Korrekturen der Zwei- und der Vier-Lauf-Methode nutzen Verhältnisse und tragen sie nicht.
+Ein Shaker oder eine bekannte Unwucht am Prüfstand des Besitzers misst die Skala.
+
+### Der ADXL345-Knoten
+
+Ein Auswuchtknoten mit ADXL345 und ohne Index läuft mit demselben Image: [Der ADXL345-Auswuchtknoten](Nodes-adxl345-de.md).
 
 ## Der Anzeigeknoten
 

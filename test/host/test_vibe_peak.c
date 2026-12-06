@@ -1,7 +1,8 @@
 /*
  * The 1x found in the vibration (shared/vibe/vibe_peak.c): a tone between
  * bins, the 1x beside a stronger blade-pass and a stronger 2x, a band that
- * holds no peak, noise alone, the band around an rpm on a clock 5% off.
+ * holds no peak, noise alone, the band around an rpm on a clock 5% off, a
+ * blade-pass above half the rate, a line counted twice, ties and drift.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -97,6 +98,95 @@ TEST_CASE(a_blade_pass_from_a_1x_between_bins_is_scored_where_it_lies)
     }
 }
 
+TEST_CASE(a_blade_pass_above_half_the_rate_folds_into_the_score)
+{
+    /* 6 blades at 30,000rpm: the 1x at 500Hz, the blade-pass at 3,000Hz,
+     * above the 1,600Hz Nyquist frequency.  Sampled, it folds to 200Hz,
+     * inside the band, 4 times the 1x.  Without a panel rpm the 1x
+     * stands: its score counts the blade-pass where it folds. */
+    vibe_peak_init(&pk);
+    const as_rotor_t r = { .rpm = 30000.0, .a1 = 0.05, .ab = 0.2, .blades = 6,
+                           .noise_g = 0.016 };
+    fill(&r, 31u);
+    vibe_peak_res_t p;
+    CHECK(vibe_peak_find(&pk, x, 3200000u, 10000u, 640000u, 6u, &p));
+    CHECK(fabs(p.f_mhz / 1000.0 - 500.0) < 0.1);
+    /* A grid: blade counts 3 to 12, rpm whose blade-pass folds into the
+     * band below the 1x or above it. */
+    for (int b = 3; b <= 12; ++b) {
+        for (double rpm = 9000.0; rpm <= 38400.0; rpm += 2900.0) {
+            const double f = rpm / 60.0;
+            double fb = fmod(b * f, 3200.0);
+            fb = fb > 1600.0 ? 3200.0 - fb : fb;
+            if (b * f <= 1600.0 || fb < 12.0 || fb > 638.0 || fabs(fb - f) < 8.0
+                || fabs(fb - 2.0 * f) < 8.0) {
+                continue;   /* no fold into the band, or on the 1x or 2x */
+            }
+            const as_rotor_t q = { .rpm = rpm, .a1 = 0.05, .ab = 0.2, .blades = b,
+                                   .noise_g = 0.016 };
+            fill(&q, 40u + (uint64_t)b);
+            if (!vibe_peak_find(&pk, x, 3200000u, 10000u, 640000u, (uint8_t)b, &p)
+                    || fabs(p.f_mhz / 1000.0 - f) > 0.1) {
+                T_FAIL("%d blades at %.0frpm (pass folds to %.1fHz): %.3fHz, want %.3fHz",
+                       b, rpm, fb, p.f_mhz / 1000.0, f);
+            }
+        }
+    }
+}
+
+TEST_CASE(a_harmonic_that_folds_onto_a_counted_bin_counts_once)
+{
+    /* 5 blades at 6,400rpm: the 1x at 106.7Hz, the blade-pass at 533.3Hz,
+     * 4 times the 1x.  The blade-pass's own 5th harmonic, 2,666.7Hz, folds
+     * back onto 533.3Hz: counted twice, it would outscore the 1x. */
+    vibe_peak_init(&pk);
+    const as_rotor_t r = { .rpm = 6400.0, .a1 = 0.05, .ab = 0.2, .blades = 5,
+                           .noise_g = 0.016 };
+    fill(&r, 61u);
+    vibe_peak_res_t p;
+    CHECK(vibe_peak_find(&pk, x, 3200000u, 10000u, 640000u, 5u, &p));
+    CHECK(fabs(p.f_mhz / 1000.0 - 6400.0 / 60.0) < 0.1);
+}
+
+TEST_CASE(the_edge_cases_of_the_choice)
+{
+    vibe_peak_init(&pk);
+    vibe_peak_res_t p;
+    uint32_t lo = 0;
+    uint32_t hi = 0;
+    /* A tone exactly between two bins (64.5 bins, 100.78Hz): the two bins
+     * hold near equal power; either places it at 64.5.  The part's own
+     * noise, 16mg, rides on every sample. */
+    const as_rotor_t mid = { .rpm = 64.5 * 1.5625 * 60.0, .a1 = 0.2, .noise_g = 0.016 };
+    fill(&mid, 51u);
+    CHECK(vibe_peak_find(&pk, x, 3200000u, 10000u, 640000u, 2u, &p));
+    CHECK(fabs(p.f_mhz / 1000.0 - 64.5 * 1.5625) < 0.05);
+    /* With a panel rpm, a blade-pass that folds to within the hint's
+     * band: 6 blades at 27,234rpm, the 1x at 453.9Hz, the blade-pass
+     * folded to 476.6Hz, 4 times stronger. */
+    const as_rotor_t fold = { .rpm = 27234.0, .a1 = 0.05, .ab = 0.2, .blades = 6,
+                              .noise_g = 0.016 };
+    fill(&fold, 52u);
+    vibe_peak_band(27234u, 8u, 3200000u, 3200000u, &lo, &hi);
+    CHECK(476600u > lo && 476600u < hi);
+    CHECK(vibe_peak_find(&pk, x, 3200000u, lo, hi, 6u, &p));
+    CHECK(fabs(p.f_mhz / 1000.0 - 453.9) < 0.1);
+    /* The real 1x 7.5% above the panel's rpm: inside the band's edge. */
+    const as_rotor_t edge = { .rpm = 8600.0, .a1 = 0.2, .noise_g = 0.016 };
+    fill(&edge, 53u);
+    vibe_peak_band(8000u, 8u, 3200000u, 3200000u, &lo, &hi);
+    CHECK(vibe_peak_find(&pk, x, 3200000u, lo, hi, 2u, &p));
+    CHECK(fabs(p.f_mhz / 1000.0 - 8600.0 / 60.0) < 0.05);
+    /* No rotor, a 0.3g offset and a drift of 0.1g over the 0.64s window:
+     * no peak in the band from 10Hz. */
+    const as_rotor_t still = { .offset_g = 0.3, .noise_g = 0.016 };
+    fill(&still, 54u);
+    for (uint32_t i = 0; i < VIBE_PEAK_N; ++i) {
+        x[i] = (int16_t)(x[i] + 2 * (int32_t)lround(0.1 / 0.0039 / 2.0 * i / VIBE_PEAK_N));
+    }
+    CHECK(!vibe_peak_find(&pk, x, 3200000u, 10000u, 640000u, 2u, &p));
+}
+
 TEST_CASE(a_band_around_a_low_rpm_still_resolves_its_peak)
 {
     /* 1,000rpm with the panel at 1,050rpm: +-8% is 16.1Hz to 18.9Hz, two
@@ -131,6 +221,7 @@ TEST_CASE(noise_alone_and_an_empty_band_find_nothing)
     const as_rotor_t r = { .rpm = 6000.0, .a1 = 0.0, .noise_g = 0.016 };
     fill(&r, 3u);
     vibe_peak_res_t p;
+    if (vibe_peak_find(&pk, x, 3200000u, 10000u, 640000u, 2u, &p)) { printf("      drift %.4fHz snr %u\n", p.f_mhz / 1000.0, p.snr); }
     CHECK(!vibe_peak_find(&pk, x, 3200000u, 10000u, 640000u, 2u, &p));
     CHECK(!p.found);
     /* A tone at 100Hz, a band from 200Hz to 300Hz. */
@@ -186,6 +277,9 @@ int main(void)
     RUN(a_tone_between_bins_is_placed_within_0_05_bins);
     RUN(a_stronger_blade_pass_or_2x_does_not_pass_for_the_1x);
     RUN(a_blade_pass_from_a_1x_between_bins_is_scored_where_it_lies);
+    RUN(a_blade_pass_above_half_the_rate_folds_into_the_score);
+    RUN(a_harmonic_that_folds_onto_a_counted_bin_counts_once);
+    RUN(the_edge_cases_of_the_choice);
     RUN(a_band_around_a_low_rpm_still_resolves_its_peak);
     RUN(noise_alone_and_an_empty_band_find_nothing);
     RUN(the_band_around_an_rpm_follows_the_sensors_clock);
