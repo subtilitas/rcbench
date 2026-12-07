@@ -102,3 +102,21 @@ def test_a_missing_image_fails():
     sources = package_sources(text)
     assert shipped(sources, "node", app_name("rcbench-node-pwr-"))
     assert not shipped(sources, "node", app_name("rcbench-node-ws185-"))
+
+
+def device_role(prefix: str) -> str:
+    """The `tools/c6_image.py device` role of a devimg prefix."""
+    return prefix.removeprefix("rcbench-").removesuffix("-")
+
+
+@pytest.mark.parametrize(
+    "prefix", [p for p in devimg_prefixes(DEVIMG.read_text())
+               if p != "rcbench-c6-"])
+def test_release_checks_each_device_image_against_its_role(prefix):
+    """release.yml runs `c6_image.py device <role>` on each devimg image."""
+    text = re.sub(r"\\\n\s*", " ", RELEASE.read_text())
+    role = device_role(prefix)
+    pattern = (rf"tools/c6_image\.py device {re.escape(role)} "
+               rf".{{0,40}}{re.escape(prefix)}")
+    assert re.search(pattern, text), \
+        f"release.yml does not check {prefix} with c6_image.py"

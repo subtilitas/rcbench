@@ -413,18 +413,22 @@ idf.py -C firmware/panel -D RCBENCH_IOMCU_BIN=$PWD/firmware/iomcu/build/rcbench-
     -D RCBENCH_IOMCU_RBMOD_BIN=$PWD/firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.bin build
 
 # die Images der Funkgeräte, die ein Panel über Bluetooth LE sendet, das
-# des Dial und die der drei Knoten-Builds (Leistung, Auswuchten,
-# Anzeige), geprüft und so benannt wie im Release, für BENCH/UPDATES
+# des Dial und die der fünf Knoten-Builds (Leistung, Auswuchten,
+# Anzeige, runder Knoten 1.85, C6-1.47), geprüft und so benannt wie im Release, für BENCH/UPDATES
 # der SD-Karte (Bildschirme: Geräte-Images)
 python3 tools/c6_image.py device dial firmware/dial/build/rcbench-dial.bin
 python3 tools/c6_image.py device node-pwr firmware/node/build-pwr/rcbench-node.bin
 python3 tools/c6_image.py device node-bal firmware/node/build-bal/rcbench-node.bin
 python3 tools/c6_image.py device node-display firmware/node/build-display/rcbench-node.bin
+python3 tools/c6_image.py device node-ws185 firmware/node/build-ws185/rcbench-node.bin
+python3 tools/c6_image.py device node-c6147 firmware/node/build-c6147/rcbench-node.bin
 v=0.24.0-rc2   # die Version des Baums, shared/link/include/rcbench_version.h
 cp firmware/dial/build/rcbench-dial.bin /media/sdcard/BENCH/UPDATES/rcbench-dial-$v.bin
 cp firmware/node/build-pwr/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-pwr-$v.bin
 cp firmware/node/build-bal/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-bal-$v.bin
 cp firmware/node/build-display/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-display-$v.bin
+cp firmware/node/build-ws185/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-ws185-$v.bin
+cp firmware/node/build-c6147/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-c6147-$v.bin
 
 # Panel ohne Touch-Injector: jeder Panel-Build, auch der eines Releases,
 # sucht beim Start einmal einen Touch-Injector an 0x14 neben dem Glas
@@ -503,10 +507,11 @@ bis 32 GPIO (General-Purpose Input/Output).
 
 `tools/c6_image.py device ROLLE IMAGE` prüft das Image eines Funkgeräts,
 bevor ein Release es veröffentlicht: eine ESP-IDF-Anwendung für den Chip der Rolle
-(der ESP32-S3 des Dial für `dial`, ESP32-C6 für `node-pwr` und `node-bal`) und das
+(der ESP32-S3 des Dial für `dial`, ESP32-C6 für `node-pwr`, `node-bal` und
+`node-c6147`, ESP32-S3 für `node-display` und `node-ws185`) und das
 Projekt (`rcbench-dial`, `rcbench-node`), nicht größer als ihr Slot
 (3.145.728 oder 1.572.864 Bytes), mit stimmendem angehängtem SHA-256 und der
-Version des Baums. Die Knotenrollen unterscheidet es am Konsolentext des
+Version des Baums und die Update-Art der Rolle. Die Knotenrollen unterscheidet es am Konsolentext des
 Auswuchtknotens und schlägt bei einem vertauschten Paar fehl. Das
 Panel-Image bringt keines davon mit: Das Halten eines Geräteschritts lädt
 die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
