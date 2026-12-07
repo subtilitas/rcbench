@@ -36,9 +36,18 @@
  *   nothing more on that link.  CLEAR ZERO forgets the panel's zero and a
  *   write still owed; the node's screen keeps its own.  A bind, a new address, an
  *   unbind and OFF forget it too: it belongs to one node.
+ * - LENGTH (RCNODE_OP_LENGTH): the panel's RUDDER LENGTH, 10 to 500mm, goes
+ *   to the node once on each link after INFO and again on each change, so
+ *   the node's screen shows the trailing edge's travel with it; a LENGTH
+ *   cleared on the panel goes as 0 once, which gives the node its own back.
+ *   A node that refuses it (one built before LENGTH, ATT error 0x13) gets
+ *   no more on that link, and len_refused counts it.
+ * - Unbind: a STATUS with RCNODE_ST_UNBIND (the node's PWR key held 10s)
+ *   forgets the node at the next step, as ang_node_unbind() does, and
+ *   node_unbinds counts it; the panel keeps the cleared bind in SETUP.
  * - CONTROL writes go one at a time, ANG_CTL_MS (250ms) apart, the node's
  *   own settings (node_cfg_link.h: CONFIG asked once a link, NAME on
- *   SETUP's request, never while ARMED) after a ZERO owed.
+ *   SETUP's request, never while ARMED) after a ZERO owed, then LENGTH.
  *
  * Every function of one controller is called from one task.  Times are
  * unsigned differences of a free-running 32-bit ms clock.
@@ -73,13 +82,19 @@ extern "C" {
 #define ANG_ZERO_TRIES 3u  /**< ZERO writes for one ZERO when each times out */
 /** @} */
 
-/** @brief What SETUP sets: SET_ANODE_EN and the bound node. */
+/** @brief A LENGTH not sent on this link. */
+#define ANG_LEN_UNSENT 0xFFFFu
+
+/** @brief What SETUP sets: SET_ANODE_EN, the bound node and the RUDDER
+ *         LENGTH. */
 typedef struct {
     bool     en;                   /**< ANGLE NODE ON */
     char     addr[RNODE_ADDR_MAX]; /**< SET_TEXT_ANODE_ADDR: "" none */
     char     name[RNODE_NAME_MAX]; /**< SET_TEXT_ANODE_NAME */
     uint32_t bind_seq;             /**< the binds SETUP had kept when these
                                         values were read (rnode_cfg_t) */
+    uint16_t len_mm;               /**< SET_RUDDER_LEN_MM: 0 none, else 10
+                                        to 500; another value is not sent */
 } ang_cfg_t;
 
 /** @brief Where the node stands, as SETUP's entry says; the first values
@@ -176,6 +191,13 @@ typedef struct {
     uint16_t     bat_mv;     /**< its cell, mV */
     uint16_t     bat_flags;  /**< its RCNODE_ST_* flags */
     uint8_t      fw[3];      /**< its firmware, MAJOR, MINOR, PATCH */
+    uint16_t     len_sent;   /**< the LENGTH the node took on this link,
+                                  ANG_LEN_UNSENT none */
+    uint16_t     len_wr;     /**< the LENGTH in flight */
+    bool         len_none;   /**< the node refused LENGTH on this link */
+    uint32_t     len_refused; /**< LENGTH writes refused, counted */
+    bool         unbind_due; /**< the node asked to be forgotten */
+    uint32_t     node_unbinds; /**< unbinds the node asked for, counted */
 } ang_node_t;
 
 /** @brief Clear: OFF, nothing bound.  @param c NULL does nothing. */

@@ -281,6 +281,11 @@ void panel_bal_blec_publish(uint32_t now)
     s_pub_next.have = bal_ctl_report(&s_ctl, now, &s_pub_next.rep, &age);
     s_pub_next.rep_ms = now - age;
     s_pub_next.bind_seq = s_ctl.bind_seq;
+    static uint32_t unbinds;
+    if (s_ctl.node_unbinds != unbinds) {
+        unbinds = s_ctl.node_unbinds;
+        ESP_LOGI(TAG, "the node asked to be forgotten: node unbound");
+    }
     taskENTER_CRITICAL(&s_mux);
     s_pub = s_pub_next;
     taskEXIT_CRITICAL(&s_mux);

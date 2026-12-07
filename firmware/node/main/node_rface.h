@@ -1,8 +1,9 @@
 /**
  * @file node_rface.h
  * @brief The round node's faces without hardware: the Waveshare
- *        ESP32-S3-Touch-LCD-1.85's boot face, METER, EXTREMES, its own
- *        SETUP and the update, as scenes of the round GUI (shared/dial,
+ *        ESP32-S3-Touch-LCD-1.85's boot face, METER, EXTREMES, the ANGLE
+ *        face, its own SETUP, CALIBRATE, the update and the power latch's
+ *        messages, as scenes of the round GUI (shared/dial,
  *        dial_scene_t) that dk518_render_scene() draws at 360 x 360.
  *        Pure C, under the host suite (test_node_rface); drawn by
  *        node_rdisp.c and by tools/render_rnode.py.
@@ -15,10 +16,14 @@
  * The boot face.  After the start the face shows, for NRF_BOOT_MS (10s),
  * the board, the role, the BLE (Bluetooth Low Energy) name, the firmware
  * and "JuWi made", the time left as a ring, and PRESS: SETUP.  A PRESS
- * opens SETUP; the end of the 10s or a link goes to METER.  SETUP is
- * offered only while no panel is linked.  In a role other than POWER the
- * boot face stays after the 10s, with SETUP offered: the role's own face
- * holds the screen there (nrf_owns_screen()) and a PRESS opens SETUP.
+ * opens SETUP; the end of the 10s or a link goes to METER in the POWER
+ * role and to the ANGLE face in the ANGLE role.  SETUP is offered only
+ * while no panel is linked.  In another role the boot face stays.
+ *
+ * ANGLE (node_aface.h).  The angle, the trailing edge's travel, the
+ * hinge's state.  A PRESS opens SETUP while no panel is linked; a HOLD
+ * asks for ZERO (NRF_ACT_ZERO), whose answer the caller hands back
+ * (nrf_zero_done()) and the face shows for NAF_MSG_MS.
  *
  * METER.  Six cells as the knob's MOTOR & ESC: VOLT, CURR, PWR (the means
  * of the last frame, node_vmodel.h), USED in mAh and ENERGY in Wh (the
@@ -40,8 +45,9 @@
  * 1.00V, else USB.
  *
  * SETUP.  The knob's list: ROLE, NAME, INA228 ADDRESS, SHUNT, INA228
- * RANGE, LIGHT, I2C SCAN, SAVE in the POWER role; ROLE, NAME, SAVE in
- * another.  The focused row's value stands under the list.  A detent moves
+ * RANGE, LIGHT, I2C SCAN, SAVE in the POWER role; ROLE, NAME, NODE AXIS,
+ * LENGTH, ARC SCALE, AUTO OFF, DIM AFTER, CALIBRATE, SAVE in the ANGLE
+ * role; ROLE, NAME, SAVE in another.  The focused row's value stands under the list.  A detent moves
  * the focus, a PRESS opens the row, a HOLD leaves SETUP without saving
  * (NRF_ACT_LEAVE).  ROLE, INA228 ADDRESS (AUTO, 0x40 to 0x4F), INA228
  * RANGE (AUTO, FINE, COARSE) and LIGHT (OFF, POWER, TEMPERATURE) open a
@@ -53,10 +59,24 @@
  * character and moves on, a PRESS on END ends the name there; 16
  * characters end it too; spaces at either end are dropped.  I2C SCAN
  * runs the scan (NRF_ACT_SCAN) and lists the answering addresses, the
- * board's own parts named from the caller's table (nscan_part_t).  SAVE
+ * board's own parts named from the caller's table (nscan_part_t).  NODE
+ * AXIS (X, Y), ARC SCALE (10, 20, 30, 45, 60, 90°), AUTO OFF (OFF, 5, 10,
+ * 30min) and DIM AFTER (OFF, 10, 30, 60s) open a choice list.  LENGTH
+ * opens the value face, 0 or 10 to 500mm (naf_len_turn()).  CALIBRATE runs
+ * the 6 faces (NRF_ACT_CAL for each, nrf_cal_taken() each step, a PRESS on
+ * a face taken goes on, NRF_ACT_CAL_SOLVE after the sixth and
+ * nrf_cal_done() with the result; a HOLD ends it, NRF_ACT_CAL_END).  SAVE
  * hands the edited values and role to the caller (NRF_ACT_SAVE).
- * NRF_IDLE_MS (60s) without input in SETUP, or a link, leaves it.  SETUP
- * returns to METER in the POWER role and to the boot face in another.
+ * NRF_IDLE_MS (60s) without input in SETUP, CALIBRATE aside, or a link,
+ * leaves it.  SETUP returns to METER in the POWER role, to the ANGLE face
+ * in the ANGLE role and to the boot face in another.
+ *
+ * A hold's progress: on the ANGLE face and in SETUP the middle held
+ * shows a ring that fills over the 1,000ms (naf_hold_ring()).
+ *
+ * The power latch's messages (nrf_scene_power()) take the screen over
+ * every face in either role: the switch-off's warning and choice, BATTERY
+ * EMPTY, SWITCHING OFF, ON USB.
  *
  * Texts: English or German (RCNODE_LANG_*); the words the ES3C28P's SETUP
  * shares come from ns_text() (node_setup.h), the knob's hints from
@@ -71,6 +91,8 @@
 #include <stdint.h>
 
 #include "dial_face.h"
+#include "ncore_latch.h"
+#include "node_aface.h"
 #include "node_scan.h"
 #include "node_store.h"
 #include "node_vmodel.h"
@@ -89,24 +111,33 @@ typedef enum {
     NRF_BOOT = 0,  /**< the boot face */
     NRF_METER,     /**< the six readings */
     NRF_EXTREMES,  /**< the six highest and lowest */
-    NRF_LIST,      /**< SETUP's list */
+    NRF_ANGLE,     /**< the ANGLE role's face */
+    NRF_LIST,      /**< SETUP's list: this and the modes after are SETUP */
     NRF_PICK,      /**< a row's choice list */
     NRF_SHUNT,     /**< SHUNT's value face */
     NRF_NAME,      /**< NAME, one character at a time */
     NRF_SCAN,      /**< I2C SCAN's answers */
+    NRF_LEN,       /**< LENGTH's value face */
+    NRF_CAL,       /**< CALIBRATE: a face, or the result */
 } nrf_mode_t;
 
-/** @brief SETUP's rows; the POWER role has them all, another role ROLE,
- *         NAME and SAVE. */
+/** @brief SETUP's rows in their order; each role has its own of them
+ *         (nrf_rows()). */
 typedef enum {
-    NRF_ROW_ROLE = 0,  /**< ROLE */
-    NRF_ROW_NAME,      /**< NAME */
-    NRF_ROW_ADDR,      /**< INA228 ADDRESS */
-    NRF_ROW_SHUNT,     /**< SHUNT */
-    NRF_ROW_RANGE,     /**< INA228 RANGE */
-    NRF_ROW_LIGHT,     /**< LIGHT */
-    NRF_ROW_SCAN,      /**< I2C SCAN */
-    NRF_ROW_SAVE,      /**< SAVE */
+    NRF_ROW_ROLE = 0,  /**< ROLE: every role */
+    NRF_ROW_NAME,      /**< NAME: every role */
+    NRF_ROW_ADDR,      /**< INA228 ADDRESS: POWER */
+    NRF_ROW_SHUNT,     /**< SHUNT: POWER */
+    NRF_ROW_RANGE,     /**< INA228 RANGE: POWER */
+    NRF_ROW_LIGHT,     /**< LIGHT: POWER */
+    NRF_ROW_SCAN,      /**< I2C SCAN: POWER */
+    NRF_ROW_AXIS,      /**< NODE AXIS: ANGLE */
+    NRF_ROW_LEN,       /**< LENGTH: ANGLE */
+    NRF_ROW_ARC,       /**< ARC SCALE: ANGLE */
+    NRF_ROW_AUTO_OFF,  /**< AUTO OFF: ANGLE */
+    NRF_ROW_DIM,       /**< DIM AFTER: ANGLE */
+    NRF_ROW_CAL,       /**< CALIBRATE: ANGLE */
+    NRF_ROW_SAVE,      /**< SAVE: every role */
     NRF_ROW_N          /**< the count */
 } nrf_row_t;
 
@@ -117,6 +148,11 @@ typedef enum {
     NRF_ACT_SAVE,      /**< store edit, take role_edit if it differs */
     NRF_ACT_LEAVE,     /**< SETUP left, nothing stored */
     NRF_ACT_RESET,     /**< reset the highest and lowest and the run */
+    NRF_ACT_ZERO,      /**< the ANGLE face's ZERO, then nrf_zero_done() */
+    NRF_ACT_CAL,       /**< gather CALIBRATE's face naf_cal_face(cal.step)
+                            from now on */
+    NRF_ACT_CAL_SOLVE, /**< solve the 6 faces, then nrf_cal_done() */
+    NRF_ACT_CAL_END,   /**< CALIBRATE ended: stop gathering */
 } nrf_act_t;
 
 /** @brief The most roles ROLE offers. */
@@ -143,6 +179,13 @@ typedef struct {
     uint8_t    scan_row;   /**< I2C SCAN's focus */
     const nscan_part_t *parts; /**< the board's parts, or NULL */
     size_t     n_parts;    /**< their count */
+    naf_set_t  aset;       /**< the ANGLE settings in force */
+    naf_set_t  aedit;      /**< the ANGLE settings SETUP edits */
+    uint16_t   len;        /**< LENGTH on its value face, mm */
+    naf_cal_t  cal;        /**< CALIBRATE's progress */
+    bool       msg;        /**< a ZERO's answer stands on the ANGLE face */
+    uint8_t    zero;       /**< naf_zero_t of that answer */
+    uint32_t   msg_ms;     /**< when it came */
 } nrf_t;
 
 /** @brief What the faces show of the node's readings and state. */
@@ -164,6 +207,9 @@ typedef struct {
                                 "" before the BLE host knows it */
     const char *version;   /**< the firmware's version, "0.23.18" */
     const char *board;     /**< the board's line, "WAVESHARE 1.85" */
+    naf_live_t  ang;       /**< the ANGLE role's readings */
+    uint32_t    hold_ms;   /**< the middle held for a HOLD so far, ms
+                                (dial_rtouch_held_ms()); 0 none */
 } nrf_live_t;
 
 /**
@@ -240,17 +286,40 @@ void nrf_scan_done(nrf_t *s, const nscan_t *r);
 bool nrf_in_setup(const nrf_t *s);
 
 /**
- * @brief Whether the round GUI draws the screen: always in the POWER
- *        role, in another role while SETUP is open (its ROLE row
- *        included); never while a power message of the board's latch
- *        stands (switch-off, BATTERY EMPTY, ON USB), which comes first.
- *        Otherwise the role's own face holds it; the round GUI still
- *        takes the touch, so a PRESS opens SETUP from it.
- * @param s         the state; NULL is false
- * @param power_msg a power message stands
- * @return true when the round GUI draws
+ * @brief The ANGLE settings in force as the store holds them now; while
+ *        SETUP is open its copy stays.
+ * @param s   the state; NULL does nothing
+ * @param set the settings; NULL does nothing
  */
-bool nrf_owns_screen(const nrf_t *s, bool power_msg);
+void nrf_aset(nrf_t *s, const naf_set_t *set);
+
+/**
+ * @brief The answer to NRF_ACT_ZERO: the ANGLE face shows it for
+ *        NAF_MSG_MS.
+ * @param s      the state; NULL does nothing
+ * @param res    naf_zero_t
+ * @param now_ms the clock
+ */
+void nrf_zero_done(nrf_t *s, naf_zero_t res, uint32_t now_ms);
+
+/**
+ * @brief Whether CALIBRATE's face under way is taken: still for 2s.
+ *        Called every step while CALIBRATE shows a face.
+ * @param s     the state; outside CALIBRATE nothing happens
+ * @param taken the face is taken
+ */
+void nrf_cal_taken(nrf_t *s, bool taken);
+
+/**
+ * @brief The answer to NRF_ACT_CAL_SOLVE: the result shows.
+ * @param s     the state; outside CALIBRATE nothing happens
+ * @param ok    the solve was accepted
+ * @param g_mg  each face's calibrated |g| in the steps' order, mg; NULL
+ *              shows none
+ * @param saved the calibration is kept in NVS
+ */
+void nrf_cal_done(nrf_t *s, bool ok, const uint16_t g_mg[NAF_CAL_STEPS],
+                  bool saved);
 
 /**
  * @brief SETUP's rows in the role the node runs.
@@ -292,6 +361,45 @@ void nrf_scan_line(const nrf_t *s, const nscan_t *r, uint8_t addr, char *buf,
  */
 void nrf_scene(const nrf_t *s, const nrf_live_t *l, uint32_t now_ms,
                dial_scene_t *out);
+
+/**
+ * @brief The node's title: its NAME, else the role's word and the BLE
+ *        name's last 4 characters, "ANGLE-3A10".
+ * @param s   the state
+ * @param l   the readings
+ * @param buf receives it
+ * @param n   its size
+ */
+void nrf_title(const nrf_t *s, const nrf_live_t *l, char *buf, size_t n);
+
+/**
+ * @brief METER (node_rmeter.c): voltage, current and power, the run's mAh
+ *        and Wh, the hottest TMP1075, and the rings of current, voltage
+ *        and power.
+ * @param s the scene, cleared by the caller
+ * @param l the readings
+ */
+void nrf_meter(dial_scene_t *s, const nrf_live_t *l);
+
+/**
+ * @brief EXTREMES (node_rmeter.c): the highest and lowest voltage, current
+ *        and power.
+ * @param s the scene, cleared by the caller
+ * @param l the readings
+ */
+void nrf_extremes(dial_scene_t *s, const nrf_live_t *l);
+
+/**
+ * @brief A power message of the latch as its face over every other, in
+ *        either role (naf_power()), with the node's furniture.
+ * @param out    receives the scene, cleared first
+ * @param s      the state
+ * @param l      the readings
+ * @param o      the latch's output; o->msg is not NCORE_LM_NONE
+ * @param now_ms the clock
+ */
+void nrf_scene_power(dial_scene_t *out, const nrf_t *s, const nrf_live_t *l,
+                     const ncore_latch_out_t *o, uint32_t now_ms);
 
 /**
  * @brief The update's face from the view's upd_* fields: the knob's face

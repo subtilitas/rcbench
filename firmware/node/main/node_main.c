@@ -11,8 +11,12 @@
  * the node in full.
  *
  * The control writes of the node's own settings (CONFIG, NAME, I228,
- * SHUNT) go to node_set.c; LANG goes there too, to be kept, and to the
- * role.
+ * SHUNT) go to node_set.c; LANG and LENGTH go there too, LANG to be kept
+ * and LENGTH for CONFIG's 32-byte form, and to the role.
+ *
+ * The unbind (node_unbind(), the Waveshare 1.85's PWR key held 10s): the
+ * next turn of the loop sends STATUS with RCNODE_ST_UNBIND at once and
+ * ends the link UNBIND_MS later; advertising goes on.
  *
  * A board that is always on (NODE_BOARD_ALWAYS_ON, the display node) runs
  * no sleep policy: it neither sleeps when idle nor switches itself off on
@@ -49,6 +53,8 @@
 #define STEP_MS RCNODE_STATUS_MS
 /** @brief Time for the disconnect to reach the central before sleep, ms. */
 #define STOP_MS 200u
+/** @brief From the unbind's STATUS to the link's end, ms. */
+#define UNBIND_MS 300u
 
 /** @brief Timer wakes since the last full start; kept in RTC (real-time
  *  clock) memory through deep sleep. */
@@ -62,6 +68,10 @@ static atomic_bool   s_stay;           /**< the console's hold */
 static atomic_int    s_ask = NODE_RUN; /**< the console's sleep or off */
 static portMUX_TYPE  s_last_mux = portMUX_INITIALIZER_UNLOCKED;  /**< guards s_last */
 static rcnode_status_t s_last;         /**< the status as last published */
+static atomic_bool   s_unbind_ask;     /**< node_unbind() waits */
+static atomic_bool   s_unbinding;      /**< STATUS carries RCNODE_ST_UNBIND */
+static uint16_t      s_bat_last = NODE_BAT_ERR; /**< the last cell reading;
+                                                      node task only */
 
 uint64_t node_us(void)
 {
@@ -86,6 +96,11 @@ void node_sleep_now(void)
 void node_off_now(void)
 {
     atomic_store(&s_ask, NODE_OFF);
+}
+
+void node_unbind(void)
+{
+    atomic_store(&s_unbind_ask, true);
 }
 
 void node_last_status(rcnode_status_t *s)
@@ -177,6 +192,9 @@ static void publish_status(uint16_t bat_mv)
     if (node_ble_subscribed()) {
         s.flags |= RCNODE_ST_SUBSCRIBED;
     }
+    if (atomic_load(&s_unbinding)) {
+        s.flags |= RCNODE_ST_UNBIND;
+    }
     s.dropped = node_ble_dropped();
     node_role->status(&s);
     node_ble_status(&s);
@@ -217,6 +235,25 @@ static void print_line(uint16_t bat_mv)
 }
 
 /**
+ * @brief The unbind: STATUS with RCNODE_ST_UNBIND, then the link's end
+ *        UNBIND_MS later; nothing without a link.
+ */
+static void unbind_now(void)
+{
+    if (!node_ble_linked()) {
+        ESP_LOGI(NODE_TAG, "unbind: no panel linked");
+        return;
+    }
+    atomic_store(&s_unbinding, true);
+    publish_status(s_bat_last);
+    vTaskDelay(pdMS_TO_TICKS(UNBIND_MS));
+    node_ble_drop();
+    atomic_store(&s_unbinding, false);
+    ESP_LOGI(NODE_TAG, "unbind: the panel was told to forget the node; "
+             "link ended");
+}
+
+/**
  * @brief The `node` task's loop, in app_main's task.  Does not return.
  */
 static void node_loop(void)
@@ -248,12 +285,17 @@ static void node_loop(void)
                        || c.op == RCNODE_OP_RANGE) {
                 node_set_control(&c);
             } else {
-                if (c.op == RCNODE_OP_LANG) {
-                    node_set_control(&c);   /* kept for the node's SETUP */
+                if (c.op == RCNODE_OP_LANG || c.op == RCNODE_OP_LENGTH) {
+                    /* LANG kept for the node's SETUP; LENGTH turns
+                     * CONFIG to its 32-byte form on this link. */
+                    node_set_control(&c);
                 }
                 node_role->control(&c);
             }
             continue;
+        }
+        if (atomic_exchange(&s_unbind_ask, false)) {
+            unbind_now();
         }
         const int ask = atomic_exchange(&s_ask, NODE_RUN);
         if (ask != NODE_RUN && devota_active()) {
@@ -267,6 +309,7 @@ static void node_loop(void)
         next += pdMS_TO_TICKS(STEP_MS);
 
         const uint16_t bat = node_bat_read();
+        s_bat_last = bat;
         publish_status(bat);
         print_line(bat);
 #if CONFIG_RCNODE_BOARD_WS185

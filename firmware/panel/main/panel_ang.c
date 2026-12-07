@@ -8,12 +8,16 @@
  * (panel_ang_blec_event()), every action it hands out
  * (panel_ang_blec_step()), then the view is published
  * (panel_ang_blec_publish()).  The first ANGLE NODE ON starts Bluetooth
- * (panel_ble_start()), as the other clients' do.
+ * (panel_ble_start()), as the other clients' do.  The RUDDER LENGTH
+ * (SET_RUDDER_LEN_MM) goes to the controller with SETUP's values, which
+ * sends it to the node (ang_node.h).  A node that asked to be forgotten
+ * (its PWR key held 10s) is unbound and the cleared bind kept in SETUP.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "panel_ang.h"
 
+#include <math.h>
 #include <stdatomic.h>
 #include <string.h>
 
@@ -85,6 +89,12 @@ static void cfg_from_settings(ang_cfg_t *out)
     strncpy(out->name, settings_text(SET_TEXT_ANODE_NAME),
             sizeof(out->name) - 1u);
     out->bind_seq = s_kept_seq;
+    /* LENGTH under 10mm is not set (servo_rudder.h): none for the node. */
+    const float len = settings_get(SET_RUDDER_LEN_MM);
+    const long mm = isfinite(len) ? lroundf(len) : 0L;
+    out->len_mm = (uint16_t)(mm < (long)RCNODE_LEN_MIN_MM ? 0L
+                             : mm > (long)RCNODE_LEN_MAX_MM
+                                 ? (long)RCNODE_LEN_MAX_MM : mm);
 }
 
 /** @brief SETUP's values to the task; dropped while its queue is full. */
@@ -217,6 +227,11 @@ void panel_ang_blec_publish(uint32_t now)
         s_was = link;
     }
     log_counters(now);
+    static uint32_t unbinds;
+    if (s_ctl.node_unbinds != unbinds) {
+        unbinds = s_ctl.node_unbinds;
+        ESP_LOGI(TAG, "the node's PWR key was held 10s: node unbound");
+    }
     s_pub_next.bind_seq = s_ctl.bind_seq;
     taskENTER_CRITICAL(&s_mux);
     s_pub = s_pub_next;
@@ -236,7 +251,7 @@ void panel_ang_start(void)
 
 void panel_ang_settings_changed(setting_id_t id)
 {
-    if (id == SET_ANODE_EN) {
+    if (id == SET_ANODE_EN || id == SET_RUDDER_LEN_MM) {
         post_cfg();
     }
 }

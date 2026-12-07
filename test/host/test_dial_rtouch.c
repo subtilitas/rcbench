@@ -346,6 +346,32 @@ TEST_CASE(reads_without_a_touch_give_nothing)
     CHECK_EQ(s.hold, 0);
 }
 
+TEST_CASE(the_middle_held_counts_up_to_the_hold_and_no_further)
+{
+    dial_rtouch_t t;
+    dial_rtouch_init(&t, SIZE);
+    s_now = 0u;
+    seen_t s = { 0 };
+    CHECK_EQ(dial_rtouch_held_ms(&t, s_now), 0u);
+    run(&t, true, 180, 180, 600u, &s);     /* reads at 0 to 580ms */
+    CHECK_EQ(dial_rtouch_held_ms(&t, 580u), 580u);
+    CHECK_EQ(dial_rtouch_held_ms(&t, 600u), 600u);
+    run(&t, true, 180, 180, 420u, &s);     /* the HOLD at 1000ms */
+    CHECK_EQ(s.hold, 1);
+    CHECK_EQ(dial_rtouch_held_ms(&t, s_now), 0u);
+    run(&t, false, 0, 0, STEP, &s);
+    CHECK_EQ(dial_rtouch_held_ms(&t, s_now), 0u);
+    /* A side zone, a touch that travelled, and no state count nothing. */
+    run(&t, true, 20, 180, 300u, &s);
+    CHECK_EQ(dial_rtouch_held_ms(&t, s_now), 0u);
+    run(&t, false, 0, 0, STEP, &s);
+    run(&t, true, 180, 180, 100u, &s);
+    run(&t, true, 180, 240, 100u, &s);
+    CHECK_EQ(dial_rtouch_held_ms(&t, s_now), 0u);
+    run(&t, false, 0, 0, STEP, &s);
+    CHECK_EQ(dial_rtouch_held_ms(NULL, s_now), 0u);
+}
+
 int main(void)
 {
     RUN(zones_split_at_a_third_of_the_width);
@@ -363,5 +389,6 @@ int main(void)
     RUN(the_zone_is_where_the_touch_went_down);
     RUN(a_clock_wrap_inside_a_press_is_handled);
     RUN(reads_without_a_touch_give_nothing);
+    RUN(the_middle_held_counts_up_to_the_hold_and_no_further);
     return test_summary("dial_rtouch");
 }

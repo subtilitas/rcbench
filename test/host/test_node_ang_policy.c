@@ -297,42 +297,6 @@ TEST_CASE(the_solve_waits_for_all_six_faces)
     CHECK_NEAR(c.scale[2], 1.06f, 1e-4f);
 }
 
-TEST_CASE(the_readout_and_the_hint_fit_the_boot_face)
-{
-    char b[24];
-    nang_readout(b, sizeof b, -12.44f);
-    CHECK_STR_EQ(b, "-12.4");
-    nang_readout(b, sizeof b, -0.04f);
-    CHECK_STR_EQ(b, "0.0");
-    nang_readout(b, sizeof b, -180.0f);
-    CHECK_STR_EQ(b, "-180.0");
-    nang_readout(b, sizeof b, 179.96f);
-    CHECK_STR_EQ(b, "-180.0");               /* rounds across the wrap */
-    nang_readout(b, sizeof b, NAN);
-    CHECK_STR_EQ(b, "--");
-    CHECK(strlen("-180.0") <= NANG_READOUT_MAX);
-
-    const hinge_t h = about_x(5.0f);
-    nang_hint(b, sizeof b, true, &h, HINGE_AXIS_X, false);
-    CHECK_STR_EQ(b, "X 1.00g UNCAL");
-    nang_hint(b, sizeof b, true, &h, HINGE_AXIS_X, true);
-    CHECK_STR_EQ(b, "X 1.00g");
-    hinge_t s = h;
-    s.qy = 0.62f;
-    nang_hint(b, sizeof b, true, &s, HINGE_AXIS_Y, false);
-    CHECK_STR_EQ(b, "Y STEEP 0.62g");        /* UNCAL does not fit */
-    s.qy = 0.30f;
-    nang_hint(b, sizeof b, true, &s, HINGE_AXIS_Y, true);
-    CHECK_STR_EQ(b, "Y TOO STEEP");
-    nang_hint(b, sizeof b, false, &h, HINGE_AXIS_X, true);
-    CHECK_STR_EQ(b, "NO IMU");
-    nang_hint(b, sizeof b, true, NULL, HINGE_AXIS_X, true);
-    CHECK_STR_EQ(b, "X --");
-    char tiny[4];
-    nang_hint(tiny, sizeof tiny, true, &h, HINGE_AXIS_X, false);
-    CHECK_EQ(strlen(tiny), 3u);
-}
-
 TEST_CASE(a_face_needs_samples_through_the_whole_2s)
 {
     nang_cal_t k;
@@ -401,6 +365,5 @@ int main(void)
     RUN(a_stale_frame_is_no_frame);
     RUN(a_face_is_taken_across_the_ms_clocks_wrap);
     RUN(the_solve_waits_for_all_six_faces);
-    RUN(the_readout_and_the_hint_fit_the_boot_face);
     return test_summary("node_ang_policy");
 }

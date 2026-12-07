@@ -7881,6 +7881,12 @@ Das Band zeigt `LEISTUNGSKNOTEN: 300ms KEIN MESSWERT`, wenn ein verbundener
 Knoten keine Messwerte mehr sendet, und `LEISTUNGSKNOTEN VERLOREN`, wenn die
 Verbindung bei SAFE abbricht.
 
+Ein Knoten, dessen PWR-Taste 10s gehalten wird (das 1.85-Board in der
+Rolle POWER), bittet darum, vergessen zu werden (`RCNODE_ST_UNBIND` in
+seinem STATUS): das Panel löst ihn wie beim eigenen Lösen von Gebundener
+Knoten und speichert die gelöste Bindung. Der Controller des
+Auswuchtknotens nimmt dasselbe Flag.
+
 ### WIRELESS: der Auswuchtknoten
 
 ![WIRELESS auf dem AUSWUCHTKNOTEN-Eintrag](img/de/setup-wireless-bal.png)
@@ -7931,6 +7937,17 @@ Ein Knoten, dessen INFO eine andere Rolle oder ein anderes Protokoll nennt,
 zeigt `ROLLE r, PROTOKOLL p`, einer, der die Rolle Winkel auf einer anderen
 Platine als der 1.85 (Platine 3) nennt, `PLATINE b: KEIN WINKEL`, und die
 Frames beider werden nicht übernommen.
+
+Das Panel sendet die LÄNGE der RUDER-Aufgabe (10 bis 500mm) an den
+verbundenen Knoten, einmal je Verbindung und wieder bei jeder Änderung,
+damit die eigene Anzeige des Knotens den Weg der Hinterkante damit zeigt;
+eine am Panel gelöschte LÄNGE geht einmal als 0 und gibt dem Knoten seine
+eigene LÄNGE zurück. Ein Knoten von vor LÄNGE lehnt sie ab (ATT-Fehler
+0x13) und bekommt auf dieser Verbindung keine mehr. Ein Knoten, dessen
+PWR-Taste 10s gehalten wird, bittet darum, vergessen zu werden
+(`RCNODE_ST_UNBIND` in seinem STATUS): das Panel löst ihn wie beim eigenen
+Lösen, Gebundener Knoten zeigt `KEINS`, und die gelöste Bindung wird
+gespeichert ([Die Gesichter des runden Knotens](Nodes-round-de.md#die-meldungen-der-selbsthaltung)).
 
 Der Bluetooth-Host des Panels und das C6-Funkmodul halten 6 Verbindungen
 (`CONFIG_BT_NIMBLE_MAX_CONNECTIONS=6`, `CONFIG_BT_LE_MAX_CONNECTIONS=6`):

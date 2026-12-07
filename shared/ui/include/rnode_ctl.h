@@ -285,6 +285,15 @@ bool rnode_bind(rnode_ctl_t *r, uint8_t i, char *addr, char *name,
 bool rnode_unbind(rnode_ctl_t *r, char *addr, char *name, uint32_t now_ms);
 
 /**
+ * @brief Whether a STREAM packet is a STATUS with RCNODE_ST_UNBIND: the
+ *        node's PWR key held 10s asks the panel to forget it.
+ * @param data The packet; NULL is no.
+ * @param len  Its length.
+ * @return true for such a STATUS.
+ */
+bool rnode_asks_unbind(const uint8_t *data, size_t len);
+
+/**
  * @brief One event of the host stack: a report to the scan, the event to
  *        the central, a scan's end and the link followed.
  * @param r      The core.
