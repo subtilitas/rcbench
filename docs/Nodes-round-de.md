@@ -74,7 +74,7 @@ Uhrzeigersinn bei negativem Winkel: eine halbe Umdrehung bei BOGENSKALA
 | Die Güte q des Scharniers um die Knotenachse | Gesicht |
 | --- | --- |
 | 0,87g oder mehr | `SCHARNIER OK` in Grün |
-| 0,50g bis 0,87g | `SCHARNIER STEIL 0.62g` in Bernstein |
+| 0,50g bis 0,87g | `SCHARNIER STEIL 0.62g` in Bernstein, nach der Kalibrierung `SCHARNIER WAAGERECHT` in Bernstein |
 | unter 0,50g | `SCHARNIER ZU STEIL 0.31g` in Rot, die Zahl gedimmt, der Ring rot, `SCHARNIER WAAGERECHT` |
 | kein Frame in den letzten 100ms | `--`, kein Bogen, `KEIN SENSOR` |
 

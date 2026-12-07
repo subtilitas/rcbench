@@ -71,7 +71,7 @@ default) and no further. The title tag carries the node axis, `X` or `Y`.
 | The hinge's quality q of the node axis | Face |
 | --- | --- |
 | 0.87g or more | `HINGE OK` in green |
-| 0.50g to 0.87g | `HINGE STEEP 0.62g` in amber |
+| 0.50g to 0.87g | `HINGE STEEP 0.62g` in amber, `LAY THE HINGE LEVEL` in amber once calibrated |
 | under 0.50g | `HINGE TOO STEEP 0.31g` in red, the number dimmed, the ring red, `LAY THE HINGE LEVEL` |
 | no frame in the last 100ms | `--`, no arc, `NO SENSOR` |
 

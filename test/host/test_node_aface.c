@@ -382,6 +382,13 @@ TEST_CASE(the_hinge_goes_amber_from_0_87g_and_red_under_0_50g)
     CHECK_STR_EQ(sc.hint[0].text, "NOT CALIBRATED");
     CHECK_EQ(sc.hint[0].color, UI_C_WARN);
     CHECK_EQ(sc.block[1].color, UI_C_ACCENT);
+    /* Calibrated and steep: the hint asks for a level hinge, no HINGE OK. */
+    l.ang.cal = true;
+    scene(&s, &l, &sc);
+    CHECK_STR_EQ(sc.block[4].text, "HINGE STEEP 0.62g");
+    CHECK_STR_EQ(sc.hint[0].text, "LAY THE HINGE LEVEL");
+    CHECK_EQ(sc.hint[0].color, UI_C_WARN);
+    l.ang.cal = false;
     l.ang.q = 0.31f;
     scene(&s, &l, &sc);
     CHECK_STR_EQ(sc.block[4].text, "HINGE TOO STEEP 0.31g");
