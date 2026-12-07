@@ -494,7 +494,7 @@ panel built before the name.
 A node whose image runs two roles switches between them from NODE ROLE on
 its entry. The list holds the roles of the node's image, by INFO's board
 and CONFIG's image kind (`devimg_node_roles()` in
-`shared/devupd/devimg.c`; the node's own table is
+`shared/devupd/devimg_roles.c`; the node's own table is
 `firmware/node/main/node_roles.c`, and `test_devimg_board` holds the two
 to the same roles):
 

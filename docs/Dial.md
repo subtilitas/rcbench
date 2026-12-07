@@ -78,6 +78,31 @@ the project's notice.
 | Test mark | 1ms high per injected detent, test build only | GPIO1 (PORT.B G1) |
 | Battery | a single LiPo cell of 1,000mAh or less on the MX1.25 socket, charged on the board | the reading pin is unknown |
 
+The pins and facts of the table are `firmware/nodecore/include/nc_board_m5dial.h`.
+The firmware reaches the parts through the node core
+([The node core](Nodes-core.md)):
+
+| Part | Node core call | Source |
+| --- | --- | --- |
+| Display | `nc_lcd` with the GC9A01 driver | `firmware/nodecore/lcd/nc_lcd.c`, `gc9a01.c`, through `firmware/dial/main/dial_lcd.c` |
+| Touch | `nc_touch_add()`, `nc_touch_read()` with the FT5x06 decoder | `firmware/nodecore/touch/nc_touch.c`, `shared/touch/ft5x06.c`, through `firmware/dial/main/dial_touch.c` |
+| Power latch | `nc_power_hold()`, `nc_power_release()` | `firmware/nodecore/power/nc_power.c`, through `firmware/dial/main/dial_power.c` |
+| Bound panel | NVS namespace `dial`, key `panel`, 7 bytes, through `nc_nvs` | `firmware/dial/main/dial_ble.c` |
+| BLE peripheral | `nc_ble_start()` with the Dial's GATT table | `firmware/nodecore/ble/nc_ble.c`, `firmware/dial/main/dial_ble.c` |
+| USB console | `nc_console_begin()` on stdio, prompt `dial>` | `firmware/nodecore/store/nc_console.c`, `firmware/dial/main/dial_console.c` |
+
+The Guition JC3636K518C's parts, from `firmware/nodecore/include/nc_board_k518.h`:
+
+| Part | What it is | Pins |
+| --- | --- | --- |
+| Module | ESP32-S3R8, 16MB flash, 8MB octal PSRAM | |
+| Display | ST77916, 360 × 360, QSPI at 40MHz, through `nc_lcd` with `st77916.c` and the vendor's init table | SCLK GPIO13, CS GPIO14, D0 to D3 GPIO15 to GPIO18, reset GPIO21, backlight GPIO47 |
+| Touch | CST816S at I2C address 0x15; the firmware does not read it yet | SDA GPIO11, SCL GPIO12, interrupt GPIO9, reset GPIO10 |
+| Encoder | one low pulse per detent, one pin per direction | counter-clockwise GPIO7, clockwise GPIO8 |
+| Vibration driver | DRV2605 at 0x5A on the touch's bus; not driven yet | GPIO11, GPIO12 |
+| Boot key | behind the pinhole beside the USB-C socket; held at reset, ROM download mode | GPIO0 |
+| Battery | the cell through a 10kΩ over 10kΩ divider (divider 2); not read yet | GPIO1 |
+
 The cell is held to 1,000mAh or less until the charge current is measured:
 the charger (TP4057 in the schematic text) and its current are not
 confirmed.
