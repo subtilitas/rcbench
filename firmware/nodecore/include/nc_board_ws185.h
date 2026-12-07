@@ -91,6 +91,11 @@
  *         the right edge.  The step that takes node +Y down reads LEFT
  *         EDGE UP (node_aface.c, node_ang.c). */
 #define NC_CAL_EDGE_SWAP 0
+/** @brief The sign of both hinge angles (node_ang.c, after
+ *         hinge_frame()): +1, the maths' own.  Screen up, AXIS X reads
+ *         positive when the node's +Y edge goes down, AXIS Y when the
+ *         USB-C end goes down. */
+#define NC_ANG_SIGN 1
 
 /** @brief The expander's pins (EXIO1 to EXIO8 are P0 to P7). @{ */
 #define NC_EXIO_TP_RST  0u /**< P0: CST816 reset, low active */

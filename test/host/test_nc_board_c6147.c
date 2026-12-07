@@ -159,6 +159,9 @@ TEST_CASE(the_imu_axes_turn_into_the_1_85s_frame)
     /* The screen reads with USB-C at the top: node +Y is the left edge
      * seen from it, CALIBRATE's +Y-down step reads RIGHT EDGE UP. */
     CHECK_EQ(NC_CAL_EDGE_SWAP, 1);
+    /* In its clip the USB-C end points to the leading edge: the angles'
+     * sign is -1 so the trailing edge down reads positive. */
+    CHECK_EQ(NC_ANG_SIGN, -1);
 }
 
 int main(void)

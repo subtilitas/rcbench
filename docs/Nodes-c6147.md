@@ -147,10 +147,17 @@ The map is a 90° turn about Z, determinant +1: `NC_IMU_AXIS_X`,
 is the identity. The build stops on a map that is not a proper rotation
 (`node_ang.c`).
 
-Sign: screen up, ZERO taken with the hinge level. NODE AXIS X reads
-positive when the node's +Y edge goes down. NODE AXIS Y reads positive
-when the USB-C end goes down. The 1.85 and the C6-1.47 read the same sign
-for the same movement (`test_node_ang_policy`, 5° to 40°).
+Sign: the node reads its angles for its clip (`c6lcd147_clip`,
+rcbench_hardware `hardware/mechanical/_gen_c6lcd147_case.py`). In the
+clip the board lies screen up, node Y along the hinge, the USB-C end
+toward the leading edge: the face uses NODE AXIS Y. With ZERO taken at
+neutral, the trailing edge going down reads positive on NODE AXIS Y, as
+on the 1.85. NODE AXIS X reads positive when the node's -Y edge goes
+down: the right edge, seen from the screen with USB-C at the top. The
+board header's `NC_ANG_SIGN` (-1; the 1.85's is +1) negates both angles
+after the maths and before ZERO, STREAM and the face; the calibration
+stays in the node frame. `test_node_ang_policy` holds both boards' signs
+from 5° to 40°.
 
 CALIBRATE's steps on this board: SCREEN UP, SCREEN DOWN, USB-C UP, USB-C
 DOWN, RIGHT EDGE UP (node +Y down), LEFT EDGE UP (node +Y up). The edges

@@ -228,6 +228,17 @@ bool nang_axes_identity(const int map[3]);
  */
 void nang_axes_apply(const int map[3], const float in[3], float out[3]);
 
+/**
+ * @brief The board's sign on both hinge angles (NC_ANG_SIGN): the angles
+ *        as the node in its mount reads them, before ZERO, STREAM and the
+ *        face.  Negating both equals a 180° turn about Z for the angles.
+ * @param h    the frame's angles; ang_x and ang_y change, q and the steep
+ *             flags stay
+ * @param sign -1 negates both (wrapped to -180° to under 180°); any other
+ *             value leaves them
+ */
+void nang_ang_sign(hinge_t *h, int sign);
+
 /* ------------------------------------------------------ the calibration */
 
 /** @brief The calibration's NVS record, bytes. */

@@ -152,11 +152,18 @@ Die Abbildung ist eine Drehung um 90° um Z, Determinante +1:
 `nc_board_c6147.h`. Beim 1.85 ist sie die Identität. Der Build bricht bei
 einer Abbildung ab, die keine echte Drehung ist (`node_ang.c`).
 
-Vorzeichen: Display oben, ZERO mit waagerechtem Scharnier genommen.
-KNOTENACHSE X zeigt positiv, wenn die +Y-Kante des Knotens nach unten
-geht. KNOTENACHSE Y zeigt positiv, wenn das USB-C-Ende nach unten geht.
-1.85 und C6-1.47 zeigen für dieselbe Bewegung dasselbe Vorzeichen
-(`test_node_ang_policy`, 5° bis 40°).
+Vorzeichen: Der Knoten liest seine Winkel für seinen Clip
+(`c6lcd147_clip`, rcbench_hardware
+`hardware/mechanical/_gen_c6lcd147_case.py`). Im Clip liegt das Board
+mit dem Display oben, Knoten-Y entlang des Scharniers, das USB-C-Ende zur
+Vorderkante: das Gesicht nutzt KNOTENACHSE Y. Mit ZERO in Neutral zeigt
+die Hinterkante nach unten auf KNOTENACHSE Y positiv, wie beim 1.85.
+KNOTENACHSE X zeigt positiv, wenn die -Y-Kante des Knotens nach unten
+geht: die rechte Kante, vom Display aus mit USB-C oben gesehen.
+`NC_ANG_SIGN` im Board-Header (-1; beim 1.85 +1) kehrt beide Winkel nach
+der Rechnung und vor ZERO, STREAM und dem Gesicht um; die Kalibrierung
+bleibt im Knotensystem. `test_node_ang_policy` prüft die Vorzeichen
+beider Boards von 5° bis 40°.
 
 Die Schritte von KALIBRIEREN auf diesem Board: DISPLAY OBEN, DISPLAY
 UNTEN, USB-C OBEN, USB-C UNTEN, RECHTE KANTE OBEN (Knoten +Y unten), LINKE

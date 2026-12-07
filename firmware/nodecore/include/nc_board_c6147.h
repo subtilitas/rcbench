@@ -110,6 +110,16 @@
  *         here and the right edge on the 1.85.  The step that takes node
  *         +Y down reads RIGHT EDGE UP (node_aface.c, node_ang.c). */
 #define NC_CAL_EDGE_SWAP 1
+/** @brief The sign of both hinge angles (node_ang.c, after
+ *         hinge_frame()): -1.  In its clip (rcbench_hardware
+ *         hardware/mechanical/_gen_c6lcd147_case.py) the board lies screen
+ *         up with node Y along the hinge and the USB-C end toward the
+ *         leading edge: the trailing edge going down lowers the node's +X
+ *         end, which the maths reads negative on AXIS Y.  -1 makes it
+ *         positive, as on the 1.85; on AXIS X the node's -Y edge going down
+ *         reads positive.  Both angles negated equal a 180° turn about Z;
+ *         the calibration stays in the node frame. */
+#define NC_ANG_SIGN (-1)
 
 /** @brief The display's frame, portrait, USB-C at the top, pixels. @{ */
 #define NC_LCD_W 172 /**< width */

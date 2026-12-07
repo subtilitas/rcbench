@@ -26,7 +26,9 @@
  * angles (hinge_frame()); the frame goes on STREAM.  Each sample is
  * turned from the chip's axes into the node frame first (the board
  * header's NC_IMU_AXIS_*, node_ang_policy.h): the identity on the 1.85, a
- * 90° turn about Z on the C6-1.47.  The die temperature
+ * 90° turn about Z on the C6-1.47.  The board's NC_ANG_SIGN then sets the
+ * angles' sign for its mount (-1 on the C6-1.47 in its clip) before
+ * ZERO, STREAM and the face.  The die temperature
  * is read once a second.
  *
  * The calibration (acc_cal.h), NODE AXIS, LENGTH and ARC SCALE live in
@@ -73,6 +75,8 @@ _Static_assert((int)NAF_ZERO_TAKEN == (int)NANG_ZERO_TAKEN
 
 _Static_assert(NANG_AXES_DET(NC_IMU_AXIS_X, NC_IMU_AXIS_Y, NC_IMU_AXIS_Z)
                == 1, "the board's IMU axis map is a proper rotation");
+_Static_assert(NC_ANG_SIGN == 1 || NC_ANG_SIGN == -1,
+               "the board's angle sign is +1 or -1");
 
 /** @brief The edge that is up with node +Y up, and with +Y down, seen
  *         from the screen as the board reads it (NC_CAL_EDGE_SWAP). @{ */
@@ -400,6 +404,7 @@ static void frame(uint32_t count)
     if (n == 0u || !hinge_frame((const float (*)[3])g, n, &cal, &h)) {
         return;
     }
+    nang_ang_sign(&h, NC_ANG_SIGN);   /* the mount's sign, before all else */
     const nang_frame_in_t in = {
         .seq = node_ble_stream_seq(), .t_us = t_us, .n = (uint8_t)n,
         .clip = clip, .cal = cal.valid, .zeroed = zeroed, .temp_c = s_temp,

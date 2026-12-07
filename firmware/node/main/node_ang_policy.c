@@ -190,6 +190,15 @@ void nang_axes_apply(const int map[3], const float in[3], float out[3])
     }
 }
 
+void nang_ang_sign(hinge_t *h, int sign)
+{
+    if (h == NULL || sign != -1) {
+        return;
+    }
+    h->ang_x = hinge_wrap_deg(-h->ang_x);
+    h->ang_y = hinge_wrap_deg(-h->ang_y);
+}
+
 /* ------------------------------------------------------ the calibration */
 
 /** @brief The record's mark. @{ */
