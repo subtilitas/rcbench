@@ -93,6 +93,23 @@ const ang_view_t *wireless_ang_view(void);
 bool wireless_ang_zero(void);
 
 /**
+ * @brief SCAN FOR NODE asked of the controller, as SEARCH asks it, for
+ *        the ANGLE SOURCE list's SEARCH FOR NODE.
+ * @return false, and nothing asked, while a scan runs or with the command
+ *         queue full.
+ */
+bool wireless_ang_scan(void);
+
+/**
+ * @brief A bind of node @p i of the last scan asked of the controller, as
+ *        SEARCH's BIND asks it, for the ANGLE SOURCE list's pick.
+ * @param i The node's index in the view's found list.
+ * @return false, and nothing asked, past the list, while a scan runs, or
+ *         with the command queue full.
+ */
+bool wireless_ang_bind(uint8_t i);
+
+/**
  * @brief The oldest command the rows queued.
  * @param out Receives it.
  * @return false when none waits.

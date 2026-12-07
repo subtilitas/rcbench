@@ -27,8 +27,10 @@
  *     for it, without sync with the C6, while a scan runs (`SCANNING:
  *     10s`) and on a C6 that failed.
  *
+ * With ANGLE NODE ON the angle nodes' entries follow (servo_angle_node.c).
+ *
  * The entry in force is in the accent: the AS5600, or with ANGLE SOURCE
- * IMU the bound sensor.  A pick of the AS5600 sets SET_ANGLE_SOURCE to
+ * IMU the bound sensor, or with ANGLE SOURCE NODE the bound node.  A pick of the AS5600 sets SET_ANGLE_SOURCE to
  * AS5600; a pick of a sensor binds it when it is not the bound one -- a
  * sensor is its address and its type, public or random --
  * switches the IMU on when it is off and sets SET_ANGLE_SOURCE to IMU; all
@@ -283,8 +285,9 @@ static void build(void)
         s_ap.split[s.ch.count - 1] = at;
     }
     /* SEARCH FOR IMU keeps the last place: 1 + 8 + 1 fill CHOICE_MAX, and
-     * a bound sensor beside 8 found drops the eighth. */
-    const int room = CHOICE_MAX - 1 - s.ch.count;
+     * a bound sensor beside 8 found drops the eighth.  With ANGLE NODE ON
+     * the node entries take their room after it (servo_angle_node.c). */
+    const int room = CHOICE_MAX - 1 - s.ch.count - angle_node_reserve();
     /* While no bind is taken a sensor other than the bound one is refused,
      * its line kept; a tap names why in the band. */
     const bool bind_off = bind_why(v) != NULL;
@@ -313,6 +316,7 @@ static void build(void)
         add(line, AP_FAIL, true);
     }
     add_search(v);
+    angle_node_add();
 }
 
 /** @brief A hash of the entries as built.  @return the hash */
@@ -405,7 +409,14 @@ void angle_pick_choose(int value)
         return;
     }
     const imu_view_t *v = imu_view_get();
-    if (value == AP_AS5600) {
+    if (angle_node_owns(value)) {
+        if (angle_node_choose(value)) {
+            /* The list stays: SEARCH FOR NODE runs, or the band names why
+             * no bind was taken. */
+            open_choice(CH_ANGLE, SETTING_COUNT, TR(SV_ANG_TITLE));
+            build();
+        }
+    } else if (value == AP_AS5600) {
         set_source(SERVO_ANGLE_AS5600);
     } else if (value == AP_SEARCH) {
         (void)imu_view_search();
@@ -438,6 +449,10 @@ void angle_pick_refused(int k)
     if (k < 0 || k >= s.ch.count) {
         return;
     }
+    if (angle_node_owns(s.ch.values[k])) {
+        angle_node_refused(s.ch.values[k], s.ch.labels[k]);
+        return;
+    }
     if (s.ch.values[k] == AP_AS5600) {
         /* SETUP's home tag comes back here (ui_router_parent()). */
         s.ch.open = false;
@@ -466,6 +481,9 @@ bool angle_pick_current(int k)
         return false;
     }
     const int value = s.ch.values[k];
+    if (angle_node_owns(value)) {
+        return angle_node_current(value);
+    }
     if (enc_src() == SERVO_ANGLE_AS5600) {
         return value == AP_AS5600;
     }

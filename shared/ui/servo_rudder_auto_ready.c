@@ -19,7 +19,10 @@
  * the first check, red on the supply row as `INPUT 5.1V < 15V`.  The IMU's
  * yaw, in either ALGORITHM, is red on the ANGLE row as `YAW REFUSED`, the
  * tag of `IMU YAW REFUSED: HINGE ON X OR Y`, and a tap opens the list of
- * the axes that resolve it (angle_fix_open()).  A red row shows the tag
+ * the axes that resolve it (angle_fix_open()).  With ANGLE SOURCE NODE
+ * the angle node not linked, its hinge too steep and not calibrated are
+ * red on the ANGLE row, its cell low amber (servo_angle_node.c).  A red
+ * row shows the tag
  * of a text longer than its 20 cells (ready_tag()), the alert band the
  * whole text.
  * Where a PD mini feeds the servo the supply row shows SUPPLY's SET A,
@@ -96,6 +99,7 @@ enum {
                          (servo_run_supply.c)                           */
     CK_WRITE,       /**< a write able to act                           */
     CK_YAW,         /**< not the IMU's yaw                             */
+    CK_NODE,        /**< the angle node linked, level and calibrated   */
     CK_ANGLE,       /**< a reading of the angle source                 */
     CK_ZERO,        /**< ZERO taken                                    */
     CK_COUNT        /**< the count                                     */
@@ -201,6 +205,10 @@ static const char *check(int k)
     case CK_YAW:
         /* Yaw does not follow the surface in either ALGORITHM. */
         return angle_pick_yaw_why();
+    case CK_NODE:
+        /* ANGLE SOURCE NODE: not linked, the hinge too steep, not
+         * calibrated (servo_angle_node.c). */
+        return angle_node_hold_why(true);
     case CK_ANGLE: {
         float d = 0.0f;
         return !rudder_defl(&d) ? TR(RA_NO_ANGLE) : NULL;
@@ -271,7 +279,9 @@ rauto_row_t rauto_row_of(const char *why)
             }
         }
     }
-    if (why == TR(RA_NO_ANGLE) || why == TR(RA_IMU_YAW)) {
+    if (why == TR(RA_NO_ANGLE) || why == TR(RA_IMU_YAW)
+        || why == TR(RA_NODE_UNLINKED) || why == TR(RA_NODE_STEEP)
+        || why == TR(RA_NODE_UNCAL)) {
         return RAR_ANGLE;
     }
     if (why == TR(RA_NO_ZERO)) {
@@ -545,6 +555,10 @@ bool rauto_ready_row(int i, rdy_row_t *r)
     } else {
         r->st = (uint8_t)RDY_OK;
         met_value(i, r->value, sizeof(r->value), &r->st);
+        if (i == RAR_ANGLE && !servo_rauto_running(&s.ra.run)) {
+            /* The angle node's cell low: amber, refusing nothing. */
+            angle_node_row(r, true);
+        }
     }
     /* The rows a tap fixes: PORT, SERVO and ANGLE (its list) and RANGE
      * (the servo profile) always, METER on SETUP, ZERO with a reading, the

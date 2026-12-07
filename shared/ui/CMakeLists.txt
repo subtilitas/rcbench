@@ -94,6 +94,7 @@ set(SRCS
     servo_label_rows.c
     servo_run_supply.c
     servo_angle_pick.c
+    servo_angle_node.c
     sprog.c
     sprog_draw.c
     sprog_page.c

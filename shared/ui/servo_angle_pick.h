@@ -102,6 +102,69 @@ void angle_fix_open(void);
  * @param value The entry's value.
  */
 void angle_fix_choose(int value);
+/* --- servo_angle_node.c: ANGLE SOURCE NODE ---------------------------- */
+
+/**
+ * @brief The node entries the ANGLE SOURCE list holds now: the bound node,
+ *        the nodes of the last scan, NO NODE FOUND and SEARCH FOR NODE;
+ *        none while ANGLE NODE is OFF.
+ * @return Their count, which the IMU's entries leave room for.
+ */
+int angle_node_reserve(void);
+/** @brief The node entries added to the list under construction. */
+void angle_node_add(void);
+/**
+ * @brief Whether @p value is a node entry's.
+ * @param value An entry's value.
+ * @return true then.
+ */
+bool angle_node_owns(int value);
+/**
+ * @brief A pick of a node entry: the bound node sets ANGLE SOURCE NODE; a
+ *        node of the scan is bound first; SEARCH FOR NODE scans.
+ * @param value The entry's value.
+ * @return true when the list stays open (SEARCH FOR NODE, or a bind not
+ *         taken, whose reason is in the alert band).
+ */
+bool angle_node_choose(int value);
+/**
+ * @brief A tap on a refused node entry: why, in the alert band.
+ * @param value The entry's value.
+ * @param label Its text.
+ */
+void angle_node_refused(int value, const char *label);
+/**
+ * @brief Whether node entry @p value is the source in force: with ANGLE
+ *        SOURCE NODE the bound node.
+ * @param value The entry's value.
+ * @return true to draw it in the accent.
+ */
+bool angle_node_current(int value);
+/**
+ * @brief The angle node's state on a READY row ANGLE with ANGLE SOURCE
+ *        NODE: not linked, the hinge of NODE AXIS too steep, not
+ *        calibrated, its cell low, the first that applies.
+ * @param hard RUDDER AUTO's: not linked and not calibrated refuse too.
+ * @param why  Receives the state's text, NULL for none; may be NULL.
+ * @return RDY_BAD for a refusal of ARM + START, RDY_WARN for amber,
+ *         RDY_OK for none and for another source.
+ */
+rdy_state_t angle_node_state(bool hard, const char **why);
+/**
+ * @brief The node's refusal of ARM + START for a function's gate.
+ * @param hard As angle_node_state().
+ * @return The text of a RDY_BAD state; NULL otherwise.
+ */
+const char *angle_node_hold_why(bool hard);
+/**
+ * @brief Row @p r of a READY card's ANGLE with the node's state laid over
+ *        it: its state, the tag as its value, the text in why; nothing
+ *        for RDY_OK.
+ * @param r    The row; NULL does nothing.
+ * @param hard As angle_node_state().
+ */
+void angle_node_row(rdy_row_t *r, bool hard);
+
 /**
  * @brief The entries of the ANGLE SOURCE or the IMU YAW list, for the
  *        tests.

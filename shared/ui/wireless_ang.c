@@ -44,6 +44,19 @@ bool wireless_ang_zero(void)
     return s_ang.fresh && wln_push(&s_f, ANG_CMD_ZERO, 0u);
 }
 
+bool wireless_ang_scan(void)
+{
+    return s_ang.link != (uint8_t)ANG_LINK_SCANNING
+           && wln_push(&s_f, ANG_CMD_SCAN, 0u);
+}
+
+bool wireless_ang_bind(uint8_t i)
+{
+    return i < s_ang.found_n && i < RNODE_FOUND_MAX
+           && s_ang.link != (uint8_t)ANG_LINK_SCANNING
+           && wln_push(&s_f, ANG_CMD_BIND, i);
+}
+
 /* ------------------------------------------------ SCAN, BIND and SEARCH */
 
 /** @brief SCAN FOR NODE's value (wln_scan_value()).

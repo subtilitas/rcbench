@@ -121,6 +121,7 @@ SOURCES = [
     "shared/ui/servo_label_rows.c",
     "shared/ui/servo_run_supply.c",
     "shared/ui/servo_angle_pick.c",
+    "shared/ui/servo_angle_node.c",
     # The servo programmers' common frame (sprog.h).
     "shared/ui/sprog.c",
     "shared/ui/sprog_draw.c",

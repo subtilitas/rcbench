@@ -69,6 +69,7 @@ enum {
     LK_PROG,        /**< the programmer, and the supply it switches    */
     LK_PD_5V,       /**< the PD mini's caps leave out the run's 5.0V
                          (servo_run_supply.c)                           */
+    LK_HINGE,       /**< the angle node's hinge too steep              */
     LK_COUNT        /**< the count                                     */
 };
 
@@ -167,6 +168,9 @@ static const char *check(int k)
         return lim_reads() ? lim_prog_why() : NULL;
     case LK_PD_5V:
         return rsup_why();
+    case LK_HINGE:
+        /* ANGLE SOURCE NODE with the hinge of NODE AXIS too steep. */
+        return angle_node_hold_why(false);
     default:
         return NULL;
     }
@@ -245,6 +249,9 @@ limrun_row_t lim_row_of(const char *why)
                 return k_own[g].row;
             }
         }
+    }
+    if (why == TR(RA_NODE_STEEP)) {
+        return LRR_ANGLE;
     }
     return LRR_COUNT;
 }
@@ -466,6 +473,11 @@ bool lim_ready_row(int i, rdy_row_t *r)
         angle_pick_run_row(r, running ? s.lim.cfg.source
                                       : enc_name(name, sizeof(name)),
                            running ? s.lim.cfg.enc_on : enc_on_now());
+        if (!running) {
+            /* The angle node's state: its hinge too steep red (LK_HINGE),
+             * the rest amber. */
+            angle_node_row(r, false);
+        }
         return true;
     }
     r->label = (i == LRR_SUPPLY) ? supply_label()

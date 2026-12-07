@@ -1335,9 +1335,19 @@ Ihre Einträge, von oben, höchstens 10:
 | `KEINE IMU GEFUNDEN` (verweigert) nach einer Suche ohne Fund, oder `SUCHE FEHLGESCHLAGEN: n` | nennt `KEIN SENSOR GEFUNDEN: IST ER AN, KEIN HANDY DRAN?` oder den Code im Alarmband |
 | `KEINE ANDERE IMU GEFUNDEN` (verweigert) nach einer Suche ohne Fund, während der gebundene Sensor verbunden ist: ein verbundener Sensor sendet keine Advertisements, seine Zeile bleibt darüber | nennt `KEIN ANDERER SENSOR: DER GEBUNDENE IST VERBUNDEN` im Alarmband |
 | `IMU SUCHEN` | IMU EIN, falls aus, gespeichert; die Suche startet, sobald Bluetooth LE läuft. Die Liste bleibt offen: der Eintrag zeigt `BLUETOOTH STARTET`, solange der Start läuft, `SUCHE: 10s`, solange die Suche läuft, danach stehen die gefundenen Sensoren oder `KEINE IMU GEFUNDEN` in der Liste. Ohne Sync mit dem C6 ist der Eintrag als `KEIN BLUETOOTH AM C6` verweigert, bei ausgefallenem C6 als `C6 AUSGEFALLEN: NEUSTART` |
+| der gebundene Winkelknoten, `RUDDER L`, wenn die letzte Knotensuche ihn nicht listete (nur bei WINKELKNOTEN EIN) | WINKELQUELLE NODE, gespeichert; die Liste schließt |
+| jeder Winkelknoten der letzten Suche, `rcbench-ang-3A10 -52dBm`: der Name (ohne einen die Adresse) auf 20 Zeichen gekürzt und die RSSI; höchstens 3, der gebundene mitgezählt (nur bei WINKELKNOTEN EIN) | bindet ihn, wenn er nicht der gebundene ist, WINKELQUELLE NODE, gespeichert; die Liste schließt. Solange eine Knotensuche läuft, ist jeder Knoten außer dem gebundenen verweigert: ein Tippen nennt `SUCHE LÄUFT: DEN KNOTEN NACH DEM ENDE WÄHLEN` |
+| `KEIN KNOTEN GEFUNDEN` (verweigert) nach einer Knotensuche ohne Fund (nur bei WINKELKNOTEN EIN) | nennt sich selbst im Alarmband |
+| `KNOTEN SUCHEN` (nur bei WINKELKNOTEN EIN) | startet eine Knotensuche von 10s, die Suche von SETUP > WIRELESS > WINKELKNOTEN > SUCHEN; die Liste bleibt offen, der Eintrag zeigt `SUCHE: 10s`. Während Bluetooth LE startet, ohne Sync mit dem C6 und bei ausgefallenem C6 ist er mit diesem Zustand verweigert |
 
 Der gültige Eintrag steht in der Akzentfarbe: der AS5600, bei WINKELQUELLE
-IMU der gebundene Sensor. Öffnet sich die Liste bei eingeschalteter IMU,
+IMU der gebundene Sensor, bei WINKELQUELLE NODE der gebundene
+Winkelknoten. Bei WINKELKNOTEN EIN folgen die Knoteneinträge auf `IMU
+SUCHEN` (`shared/ui/servo_angle_node.c`), und die Sensoren der IMU geben
+ihnen Plätze ab: mit 8 gefundenen Sensoren und 8 Knoten sind die 10
+Einträge `AS5600`, 4 Sensoren, `IMU SUCHEN`, 3 Knoten und `KNOTEN
+SUCHEN`. Bei WINKELKNOTEN AUS hält die Liste keinen Knoteneintrag; SETUP >
+WIRELESS > WINKELKNOTEN schaltet ihn ein. Öffnet sich die Liste bei eingeschalteter IMU,
 ohne gebundenen Sensor, ohne Suche seit dem Start und ohne Fehler, startet
 sofort eine Suche. Die Liste folgt dem Zustand der IMU in jedem Bild,
 solange kein Finger auf ihr liegt; eine Wahl bindet den Sensor der
@@ -1443,6 +1453,22 @@ LÖSCHEN, dem Lösen der Bindung oder Winkelknoten AUS. Ein neuer
 Nullpunkt, eine andere Knoten-Achse oder ein anderes Knoten-Vorzeichen
 verwirft Nullpunkt und MAX von RUDER wie bei der IMU. Die Verbindung des
 Knotens ist nicht authentifiziert, wie die der IMU (`SECURITY.md`).
+
+Die READY-Zeilen WINKEL zeigen bei WINKELQUELLE NODE den Zustand des
+Knotens, den ersten, der zutrifft (`shared/ui/servo_angle_node.c`). Rot
+verweigert ARM + START; gelb verweigert nichts. RUDER hat kein ARM +
+START und fährt ohne Winkel, seine Zeile ist deshalb höchstens gelb.
+
+| Zustand, Kurzform | RUDDER AUTO | TEST, LIMIT RUN | RUDER |
+| --- | --- | --- | --- |
+| `KNOTEN GETRENNT`: WINKELKNOTEN AUS, kein Knoten gebunden oder seine Verbindung nicht aufgebaut | rot | gelb | gelb |
+| `SCHARNIER ZU STEIL`: das Flag des Knotens für die Knoten-Achse, Schwerkraft unter 0,50g auf dieser Achse | rot | rot | gelb |
+| `KNOTEN UNKALIBRIERT`: das Flag des Knotens, ein Versatz bis 100mg | rot | gelb | gelb |
+| `KNOTENAKKU NIEDRIG`: die Zelle des Knotens niedrig | gelb | gelb | gelb |
+
+Das Steil-Flag der anderen Achse zählt nicht. Ein laufender Lauf behält
+seine Zeile, wie er gestartet ist; seine Lücken und Ausfälle beenden ihn,
+wie die Abbruchtabelle sie nennt.
 
 ### Was einen Lauf beendet
 
@@ -2161,6 +2187,9 @@ Halten grau, solange:
 | BEREICH | der Bereich, den die Befehle der Suche tragen, PULS MIN bis MAX auf den der Reserve für jedes NEUTRAL von 1360us bis 1640us geweitet und symmetrisch um PULS MITTE (`servo_rauto_cmd_range()`), reicht über 2500us oder unter 400us, die Grenzen, die ein Befehl nennen kann (LINK_CC_CEILING_US, LINK_CC_FLOOR_US). PULS MITTE 1750us bei RESERVE 10% ergibt 936-2564us | `RESERVE-BEREICH ÜBER 2500us`, `RESERVE-BEREICH UNTER 400us` | `ÜBER 2500us`, `UNTER 400us` |
 | BEREICH | die PULSRATE des Profils lässt nach dem höchsten Puls dieses Bereichs weniger als seine Pause: 1000us bei STANDARD PWM, NARROW 760 und WIDE, 500us bei den Heli-Profilen, die Regel, an die die PULSRATE gebunden ist (`max_rate_for()`). STANDARD PWM bei 333Hz und RESERVE 50%: 2320us bei einem NEUTRAL von 1360us, 301Hz oder weniger. Die Rate wird nicht geändert; der Lauf lässt sie, wie sie gesetzt ist | `RESERVE BRAUCHT 301Hz ODER WENIGER` | `BRAUCHT 301Hz` |
 | WINKEL | die IMU-Achse Z (Gieren) gewählt ist, in 6-AXIS und in 9-AXIS: an einer BWT901CL driftet das Gieren in 6-AXIS 2,4° in 100s und bleibt in 9-AXIS 38° daneben stehen, gegen 0,5° Toleranz. Ein Tippen öffnet die Liste IMU-GIEREN, `IMU-ACHSE X NEHMEN (ROLLEN)`, `IMU-ACHSE Y NEHMEN (NICKEN)`, für einen um 90° gedrehten Sensor, dessen Achse X oder Y das Scharnier ist; eine Wahl schreibt die Einstellung und speichert sie ([IMU](IMU-de.md#die-verbindung)) | `IMU-GIEREN GESPERRT: SCHARNIER AUF X ODER Y` | `GIEREN GESPERRT` |
+| WINKEL | bei WINKELQUELLE NODE WINKELKNOTEN AUS ist oder der Knoten nicht gebunden, nicht verbunden oder seine Verbindung verloren ist | `KNOTEN GETRENNT: SCHALTE IHN EIN UND BINDE IHN` | `KNOTEN GETRENNT` |
+| WINKEL | bei WINKELQUELLE NODE der Knoten das Scharnier der Knoten-Achse als zu steil meldet, seine Schwerkraftkomponente unter 0,50g | `LEGE DAS MODELL MIT DEM SCHARNIER WAAGERECHT` | `SCHARNIER ZU STEIL` |
+| WINKEL | bei WINKELQUELLE NODE der Knoten nicht kalibriert ist, ein Versatz bis 100mg | `KNOTEN UNKALIBRIERT: KALIBRIERE IHN AM KNOTEN` | `KNOTEN UNKALIBRIERT` |
 | WINKEL | die Winkelquelle keinen Messwert liefert | `WINKELQUELLE: KEIN MESSWERT` | `KEIN MESSWERT` |
 | NULLPUNKT | kein Nullpunkt gesetzt ist | `SETZE DEN NULLPUNKT MIT DEM RUDER IN NEUTRALLAGE` | `NICHT GESETZT` |
 | ARM | ein anderer Lauf läuft oder ein Bericht noch geschrieben wird | die Zeile des Laufs, wie auf TEST | `TEST LÄUFT`, `SCHREIBT BERICHT`; `LIMIT RUN LÄUFT` ganz |
