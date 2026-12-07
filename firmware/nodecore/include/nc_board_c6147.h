@@ -101,3 +101,18 @@
 /** @brief 1: the touch controller's x runs right to left in the frame
  *         (the factory example's rotation 0 mirrors x). */
 #define NC_TP_MIRROR_X 1
+
+/** @brief The display's commands of the deep sleep's entry: the picture
+ *         off, then sleep in (the JD9853's MIPI DCS commands, as the
+ *         ST7789's), and the wait after SLPIN before the SPI clock may
+ *         stop, ms. @{ */
+#define NC_LCD_CMD_DISPOFF 0x28
+#define NC_LCD_CMD_SLPIN   0x10 /**< sleep in */
+#define NC_LCD_SLPIN_MS    10   /**< the wait after SLPIN */
+/** @} */
+/** @brief The pins held low through deep sleep, a GPIO mask: the
+ *         backlight's transistor off (GPIO23) and the AXS5106L in reset
+ *         (GPIO20; Waveshare's driver has no sleep command).  The board
+ *         keeps 3V3 in deep sleep: it has no latch. */
+#define NC_SLEEP_HOLD_LOW \
+    ((1ull << NC_PIN_LCD_BL) | (1ull << NC_PIN_TP_RST))

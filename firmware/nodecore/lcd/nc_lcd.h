@@ -67,3 +67,13 @@ void nc_lcd_backlight(unsigned pct);
  *         NULL frame, or when a strip was refused or did not go
  */
 bool nc_lcd_flush_rect(const uint16_t *fb, int x, int y, int w, int h);
+
+#if NC_BOARD_LCD == NC_LCD_JD9853
+/**
+ * @brief Put the display to sleep for the chip's deep sleep: the picture
+ *        off, the panel in sleep in.  A reset (the next start's
+ *        nc_lcd_init()) wakes it.
+ * @return true when the display took both commands; false without one
+ */
+bool nc_lcd_sleep(void);
+#endif

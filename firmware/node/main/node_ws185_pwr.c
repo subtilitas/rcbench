@@ -146,7 +146,8 @@ static void log_off(ncore_lcause_t c)
 
 /**
  * @brief The off of a board without a latch: the backlight dark, the link
- *        ended, the role's sensor at its lowest current, deep sleep with no
+ *        ended, the role's sensor and the board's parts at their lowest
+ *        current, deep sleep with no
  *        wake source.  Does not return.
  */
 static void sleep_off(void)
@@ -155,6 +156,9 @@ static void sleep_off(void)
     node_ble_stop();
     vTaskDelay(pdMS_TO_TICKS(SLEEP_STOP_MS));
     node_role->sleep();
+#if CONFIG_RCNODE_BOARD_C6147
+    node_board_sleep();
+#endif
     esp_deep_sleep_start();
 }
 #endif

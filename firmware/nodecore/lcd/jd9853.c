@@ -152,4 +152,15 @@ bool nc_lcd_drv_send(int x0, int y0, int x1, int y1, const uint16_t *px)
                                             * 2u) == ESP_OK;
 }
 
+bool nc_lcd_drv_sleep(void)
+{
+    if (s_io == NULL) {
+        return false;
+    }
+    const bool ok = cmd(NC_LCD_CMD_DISPOFF, NULL, 0u)
+                    && cmd(NC_LCD_CMD_SLPIN, NULL, 0u);
+    vTaskDelay(pdMS_TO_TICKS(NC_LCD_SLPIN_MS));
+    return ok;
+}
+
 #endif /* NC_BOARD_LCD == NC_LCD_JD9853 */

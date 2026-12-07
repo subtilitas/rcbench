@@ -106,6 +106,28 @@ the latch's key: released before 1s it switches the backlight off or on,
 held 5s it warns, released from 5s it asks OFF / KEEP ON, held 10s it
 unbinds the linked panel.
 
+Without a latch the board keeps 3.3V in deep sleep, so the node puts each
+part into its lowest state first: the angle role's task stops and the
+QMI8658 gets CTRL7 0 and CTRL1 sensorDisable in either role; the power
+role's sensors go to their own sleep; the JD9853 gets DISPOFF and SLPIN;
+GPIO23 (the backlight) and GPIO20 (the AXS5106L's reset) are held low
+through the sleep. What still draws from the cell:
+
+| Draw | State in deep sleep | Current |
+| --- | --- | --- |
+| LED2 PWR, 3kΩ on VSYS | lit whenever the board has power | about 0.8mA at 4.2V (arithmetic, 1.8V forward voltage taken) |
+| BAT_ADC divider R21 + R22, 300kΩ | across the cell at all times | about 14µA at 4.2V (arithmetic) |
+| ME6217C33 LDO | on, its enable tied to its input | its quiescent current, not measured |
+| ESP32-C6FH8 | deep sleep, no wake source | not measured |
+| QMI8658 | powered down (sensorDisable) | not measured |
+| JD9853 | sleep in | not measured |
+| AXS5106L | held in reset | not measured |
+| ETA6098 charger | no input | its leakage from the cell, not measured |
+| TF card, when fitted | chip select high | not measured |
+
+The total is not measured. A meter in series with the cell on VBAT
+(header pin 2), USB unplugged, reads it after `off`.
+
 ## Faces
 
 The faces are the round node's scenes drawn for the rectangle by
@@ -193,6 +215,6 @@ baud rate: `role ang`, `role pwr`, `ang`, `power`, `status`.
   documentation list it as fitted. A board without it reads `NO SENSOR` in
   the ANGLE role; I2C SCAN in the POWER role shows whether 0x6B answers.
 - The TF card is not read.
-- The pins the board leaves floating in deep sleep (the backlight's
-  GPIO23 among them) are not held; the sleep current is not measured.
+- The current in deep sleep is not measured; LED2 alone draws about
+  0.8mA from the cell (arithmetic).
 - The sleep has no wake source but the RST key.

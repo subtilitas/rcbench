@@ -123,6 +123,8 @@ static bool        s_have;      /**< s_last holds a frame */
 static uint32_t    s_last_ms;   /**< its time, ms */
 static uint8_t     s_n;         /**< its samples */
 static float       s_temp = NAN; /**< the die temperature, °C */
+static bool        s_halt;      /**< the off asks the `ang` task to stop */
+static bool        s_halted;    /**< the `ang` task stopped off the bus */
 static nang_zero_t s_zero;      /**< the screen zero */
 static acc_cal_t   s_cal;       /**< the calibration in force */
 static uint8_t     s_axis = HINGE_AXIS_X; /**< NODE AXIS */
@@ -427,7 +429,12 @@ static void ang_task(void *arg)
         vTaskDelayUntil(&last, pdMS_TO_TICKS(RCNODE_ANG_MS));
         taskENTER_CRITICAL(&s_mux);
         const uint8_t st = s_sensor;
+        const bool halt = s_halt;
+        s_halted = halt;
         taskEXIT_CRITICAL(&s_mux);
+        if (halt) {
+            vTaskSuspend(NULL);   /* the off (ang_sleep()); never resumed */
+        }
         const bool up = st == RCNODE_SENSOR_ONLINE
                         || st == RCNODE_SENSOR_OFFLINE;
         if (!up && wait > 0u) {
@@ -594,10 +601,38 @@ static bool ang_busy(void)
     return false;
 }
 
+#if NC_BOARD_LATCH
 /** @brief Nothing to put to sleep: the board switches off by its latch. */
 static void ang_sleep(void)
 {
 }
+#else
+/** @brief How long the off waits for the `ang` task to leave the bus, ms:
+ *         a set-up's reset wait (20ms) and its writes with room. */
+#define HALT_WAIT_MS 200u
+
+/**
+ * @brief The off of a board that keeps 3V3 in deep sleep (the C6-1.47):
+ *        the `ang` task stopped off the bus, so no set-up turns the
+ *        accelerometer on again; node_board_sleep() then powers the
+ *        QMI8658 down in either role.
+ */
+static void ang_sleep(void)
+{
+    taskENTER_CRITICAL(&s_mux);
+    s_halt = true;
+    taskEXIT_CRITICAL(&s_mux);
+    for (uint32_t t = 0u; t < HALT_WAIT_MS; t += 10u) {
+        taskENTER_CRITICAL(&s_mux);
+        const bool halted = s_halted;
+        taskEXIT_CRITICAL(&s_mux);
+        if (halted) {
+            break;
+        }
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+}
+#endif
 
 /**
  * @brief No timer wake: the board never sleeps.

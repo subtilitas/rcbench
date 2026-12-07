@@ -118,6 +118,23 @@ TEST_CASE(the_display_window_lies_in_the_controllers_columns)
     CHECK_EQ(NC_TP_MIRROR_X, 1);
 }
 
+TEST_CASE(deep_sleep_holds_the_backlight_dark_and_the_touch_in_reset)
+{
+    /* The board keeps 3V3 in deep sleep: the backlight's transistor and the
+     * AXS5106L's reset are held low, the display goes to SLPIN, nothing
+     * else is held. */
+    CHECK_EQ(NC_SLEEP_HOLD_LOW,
+             (1ull << NC_PIN_LCD_BL) | (1ull << NC_PIN_TP_RST));
+    CHECK_EQ(NC_SLEEP_HOLD_LOW & (1ull << NC_PIN_BOOT), 0u);
+    CHECK_EQ(NC_SLEEP_HOLD_LOW & (1ull << NC_PIN_BAT), 0u);
+    CHECK_EQ(NC_SLEEP_HOLD_LOW & (1ull << NC_PIN_LCD_RST), 0u);
+    /* DISPOFF, then SLPIN and its wait before the clock may stop. */
+    CHECK_EQ(NC_LCD_CMD_DISPOFF, 0x28);
+    CHECK_EQ(NC_LCD_CMD_SLPIN, 0x10);
+    CHECK(NC_LCD_SLPIN_MS >= 5);
+    CHECK(NC_LCD_SLPIN_MS <= 120);
+}
+
 TEST_CASE(the_i2c_addresses_are_the_parts_and_clear_of_the_power_roles)
 {
     CHECK_EQ(NC_BOARD_TOUCH, NC_TOUCH_AXS5106);
@@ -137,6 +154,7 @@ int main(void)
     RUN(no_two_functions_share_a_pin);
     RUN(the_cell_reaches_an_adc1_pin_inside_its_range);
     RUN(the_display_window_lies_in_the_controllers_columns);
+    RUN(deep_sleep_holds_the_backlight_dark_and_the_touch_in_reset);
     RUN(the_i2c_addresses_are_the_parts_and_clear_of_the_power_roles);
     return test_summary("nc_board_c6147");
 }

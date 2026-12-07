@@ -255,6 +255,15 @@ bool node_board_power_msg(void);
  *  @return the bus; NULL when it did not open */
 i2c_master_bus_handle_t node_board_i2c(void);
 #endif
+#if CONFIG_RCNODE_BOARD_C6147
+/**
+ * @brief The board's parts at their lowest current before deep sleep
+ *        (node_c6147.c): the display in sleep in, the backlight's pin and
+ *        the touch controller's reset held low through the sleep.  Takes
+ *        the display and never gives it back.
+ */
+void node_board_sleep(void);
+#endif
 
 /** @brief Take the display: its frame and its bus, one task at a time.
  *         Every draw into the frame and every flush holds it. */

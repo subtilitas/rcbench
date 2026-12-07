@@ -69,6 +69,17 @@ size_t qmi8658_setup_acc(const qmi8658_acc_cfg_t *cfg, qmi8658_wr_t *out,
     return QMI8658_SETUP_WRITES;
 }
 
+size_t qmi8658_power_down(qmi8658_wr_t *out, size_t max)
+{
+    if (out == NULL || max < QMI8658_POWER_DOWN_WRITES) {
+        return 0u;
+    }
+    out[0] = (qmi8658_wr_t){QMI8658_CTRL7, 0u};
+    out[1] = (qmi8658_wr_t){QMI8658_CTRL1, QMI8658_CTRL1_ADDR_AI
+                                           | QMI8658_CTRL1_SENSOR_DISABLE};
+    return QMI8658_POWER_DOWN_WRITES;
+}
+
 qmi8658_fifo_status_t qmi8658_fifo_status(uint8_t status, uint8_t cnt_lsb)
 {
     qmi8658_fifo_status_t s;

@@ -27,6 +27,9 @@ history is in git.
   controller at 0x63 and a QMI8658 at 0x6B on one I2C bus (GPIO18,
   GPIO19), the cell on GPIO0 through a divider of 3, the BOOT key (GPIO9)
   as the latch's key. The off is deep sleep; the RST key starts the node.
+  Before it the QMI8658 is powered down (`qmi8658_power_down()`: CTRL7 0,
+  CTRL1 sensorDisable), the JD9853 gets DISPOFF and SLPIN, and the
+  backlight pin and the touch reset are held low.
   The round node's faces are drawn for the rectangle
   (`shared/dial/dkr_draw.c`): every ring follows the display's rounded
   outline (R56px, `shared/gfx/gfx_rrect.c`) from the top center

@@ -110,6 +110,29 @@ Stromlogik: vor 1s losgelassen schaltet sie die Beleuchtung aus oder ein,
 5s gehalten warnt sie, ab 5s losgelassen fragt sie AUS / AN LASSEN, 10s
 gehalten vergisst das verbundene Panel den Knoten.
 
+Ohne Latch behält das Board im Deep Sleep seine 3,3V; deshalb bringt der
+Knoten vorher jedes Teil in seinen sparsamsten Zustand: der Task der Rolle
+ANGLE hält an, die QMI8658 bekommt in beiden Rollen CTRL7 0 und CTRL1
+sensorDisable; die Sensoren der Rolle POWER gehen in ihren eigenen Schlaf;
+der JD9853 bekommt DISPOFF und SLPIN; GPIO23 (die Beleuchtung) und GPIO20
+(der Reset des AXS5106L) werden über den Schlaf auf Low gehalten. Was dann
+noch aus der Zelle zieht:
+
+| Verbraucher | Zustand im Deep Sleep | Strom |
+| --- | --- | --- |
+| LED2 PWR, 3kΩ an VSYS | leuchtet, solange das Board Strom hat | etwa 0,8mA bei 4,2V (gerechnet, 1,8V Flussspannung angenommen) |
+| BAT_ADC-Teiler R21 + R22, 300kΩ | immer über der Zelle | etwa 14µA bei 4,2V (gerechnet) |
+| LDO ME6217C33 | an, sein Enable am Eingang | sein Ruhestrom, nicht gemessen |
+| ESP32-C6FH8 | Deep Sleep, ohne Weckquelle | nicht gemessen |
+| QMI8658 | abgeschaltet (sensorDisable) | nicht gemessen |
+| JD9853 | Sleep In | nicht gemessen |
+| AXS5106L | im Reset gehalten | nicht gemessen |
+| Laderegler ETA6098 | ohne Eingang | sein Leckstrom aus der Zelle, nicht gemessen |
+| TF-Karte, falls gesteckt | Chip-Select High | nicht gemessen |
+
+Die Summe ist nicht gemessen. Ein Messgerät in Reihe mit der Zelle an
+VBAT (Stiftleiste Pin 2), USB abgezogen, zeigt sie nach `off`.
+
 ## Gesichter
 
 Die Gesichter sind die Szenen des runden Knotens, für das Rechteck
@@ -200,6 +223,6 @@ jeder Baudrate: `role ang`, `role pwr`, `ang`, `power`, `status`.
   sie zeigt in der Rolle ANGLE `KEIN SENSOR`; I2C SCAN in der Rolle POWER
   zeigt, ob 0x6B antwortet.
 - Die TF-Karte wird nicht gelesen.
-- Die Pins, die das Board im Deep Sleep offen lässt (darunter GPIO23 der
-  Beleuchtung), werden nicht gehalten; der Schlafstrom ist nicht gemessen.
+- Der Strom im Deep Sleep ist nicht gemessen; LED2 allein zieht etwa
+  0,8mA aus der Zelle (gerechnet).
 - Der Schlaf hat außer der RST-Taste keine Weckquelle.

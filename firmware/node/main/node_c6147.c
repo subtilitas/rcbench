@@ -13,7 +13,10 @@
  * (jd9853.c), a frame of 172 x 320 RGB565 pixels (110,080 bytes) from
  * internal RAM cleared to the faces' background and sent, the backlight
  * at 100%; the board's power (node_ws185_pwr.c: the BOOT key, dimming,
- * AUTO OFF, the cutoff, deep sleep as the off).  The board has no PSRAM:
+ * AUTO OFF, the cutoff, deep sleep as the off).  Before that sleep
+ * node_board_sleep() powers the QMI8658 down, puts the display in sleep in
+ * and holds the backlight's pin and the touch controller's reset low: the
+ * board keeps 3V3 through it.  The board has no PSRAM:
  * the frame takes internal RAM before Bluetooth LE starts.
  *
  * The faces from the first on, and the touch reads, are node_rdisp.c's,
@@ -42,10 +45,16 @@
 
 #include "dk518_face.h"
 #include "nc_lcd.h"
+#include "qmi8658.h"
 #include "ui_theme.h"
 
 /** @brief The log's tag. */
 static const char *TAG = "c6147";
+/** @brief The QMI8658's clock and timeout for the power-down, Hz and
+ *         ms. @{ */
+#define IMU_HZ         400000u
+#define IMU_TIMEOUT_MS 20      /**< one write's timeout */
+/** @} */
 
 /** @brief The frame, NC_LCD_W x NC_LCD_H RGB565 in internal RAM; NULL
  *         without a display. */
@@ -131,8 +140,63 @@ static void touch_reset(void)
     vTaskDelay(pdMS_TO_TICKS(50));
 }
 
+/** @brief The QMI8658 powered down (qmi8658_power_down()), in either
+ *         role: the power role never sets it up, and its power-on state
+ *         keeps the 2MHz oscillator running. */
+static void imu_off(void)
+{
+    if (s_bus == NULL) {
+        return;
+    }
+    i2c_device_config_t dc;
+    memset(&dc, 0, sizeof dc);
+    dc.dev_addr_length = I2C_ADDR_BIT_LEN_7;
+    dc.device_address = NC_IMU_ADDR;
+    dc.scl_speed_hz = IMU_HZ;
+    i2c_master_dev_handle_t imu;
+    if (i2c_master_bus_add_device(s_bus, &dc, &imu) != ESP_OK) {
+        return;
+    }
+    qmi8658_wr_t w[QMI8658_POWER_DOWN_WRITES];
+    const size_t n = qmi8658_power_down(w, QMI8658_POWER_DOWN_WRITES);
+    for (size_t k = 0u; k < n; ++k) {
+        const uint8_t b[2] = { w[k].reg, w[k].val };
+        if (i2c_master_transmit(imu, b, sizeof b, IMU_TIMEOUT_MS)
+            != ESP_OK) {
+            ESP_LOGW(TAG, "QMI8658 power-down: 0x%02X not written",
+                     (unsigned)w[k].reg);
+        }
+    }
+    (void)i2c_master_bus_rm_device(imu);
+}
+
+void node_board_sleep(void)
+{
+    imu_off();
+    node_board_lcd_take();          /* no draw after this; never given */
+    if (s_fb != NULL && !nc_lcd_sleep()) {
+        ESP_LOGW(TAG, "the display did not take SLPIN");
+    }
+    for (int pin = 0; pin < 64; ++pin) {
+        if ((NC_SLEEP_HOLD_LOW >> pin) & 1ull) {
+            const gpio_config_t o = {
+                .pin_bit_mask = 1ull << pin,
+                .mode = GPIO_MODE_OUTPUT,
+            };
+            (void)gpio_config(&o);
+            (void)gpio_set_level((gpio_num_t)pin, 0);
+            (void)gpio_hold_en((gpio_num_t)pin);
+        }
+    }
+}
+
 void node_board_start(void)
 {
+    for (int pin = 0; pin < 64; ++pin) {
+        if ((NC_SLEEP_HOLD_LOW >> pin) & 1ull) {
+            (void)gpio_hold_dis((gpio_num_t)pin);   /* the last sleep's */
+        }
+    }
     sd_off();
     const bool bus = bus_open();
     touch_reset();

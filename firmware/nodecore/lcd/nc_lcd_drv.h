@@ -57,6 +57,15 @@ bool nc_lcd_drv_begin(int x0, int y0, int x1, int y1);
  */
 bool nc_lcd_drv_send(int x0, int y0, int x1, int y1, const uint16_t *px);
 
+#if NC_BOARD_LCD == NC_LCD_JD9853
+/**
+ * @brief Put the panel to sleep: DISPOFF, SLPIN, the wait after it.  Waits
+ *        for the colour transfers queued before it.
+ * @return true when both commands went
+ */
+bool nc_lcd_drv_sleep(void);
+#endif
+
 #if NC_BOARD_LCD == NC_LCD_ILI9341 || NC_BOARD_LCD == NC_LCD_JD9853
 /** @brief The ILI9341V's and the JD9853's window commands wait for the
  *         strip before. */

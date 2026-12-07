@@ -137,6 +137,17 @@ bool nc_lcd_init(const nc_lcd_cfg_t *cfg)
     return s_ready;
 }
 
+#if NC_BOARD_LCD == NC_LCD_JD9853
+bool nc_lcd_sleep(void)
+{
+    if (!s_ready) {
+        return false;
+    }
+    s_ready = false;    /* no flush after it */
+    return nc_lcd_drv_sleep();
+}
+#endif
+
 bool nc_lcd_flush_rect(const uint16_t *fb, int x, int y, int w, int h)
 {
     if (!s_ready || fb == NULL) {
