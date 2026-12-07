@@ -300,8 +300,8 @@ readings. The node drives no output and its
 readings feed no protection.
 
 Current limitation, the panel's Bluetooth clients: the panel binds the
-M5Stack Dial, the power node and the balance node by their stored address
-alone, with no pairing and no bonding. The trigger is a BLE device in
+M5Stack Dial, the power node, the balance node and the angle node by their
+stored address alone, with no pairing and no bonding. The trigger is a BLE device in
 range that wins the connection to a stored address, by advertising it
 while the real device is off or out of range, and serves that device's
 service and an INFO that names the expected protocol (and for a node, its
@@ -341,6 +341,17 @@ role). The panel then takes that device's packets as the real one's:
 - Balance node: its reports. A capture takes them, so a false report
   produces an ADD and WHERE correction and a CSV row. A CONTROL write the
   panel sends (BLADES, RPM) reaches whichever device holds the link.
+- Angle node: its angle frames (`RCNODE_T_ANG`). With ANGLE SOURCE NODE
+  they are the servo runs' angle, as the IMU's are with ANGLE SOURCE IMU:
+  RUDDER AUTO's run measures on them and writes the servo's end points,
+  which the servo keeps; the servo test and the LIMIT RUN judge and report
+  them. What limits it is the IMU's: AUTO runs only ARMED, starts only
+  after its 2s hold at the bench, keeps the current and stall guards of
+  every servo run, and ends on STOP; a device that stops sending ends the
+  run as `NODE not answering`, an error. RUDDER's zero and the node's zero
+  taken on the node are never saved and are gone at the next restart. A
+  CONTROL write the panel sends (ZERO, LENGTH, NAME) reaches whichever
+  device holds the link.
 - The device update on UPDATES: the panel's update client connects to the
   same stored address, sends the image the hold fetched to whichever
   device holds it, and takes that device's answers and its version as the

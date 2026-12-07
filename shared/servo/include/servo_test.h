@@ -151,7 +151,8 @@
  * the latest, and a second gap sooner than that ends it as
  * SERVO_TEST_AB_ENC_GAPS; both are errors.  With the IMU as the angle
  * source (cfg.enc_imu) the same gaps end it as SERVO_TEST_AB_IMU_SILENT and
- * SERVO_TEST_AB_IMU_GAPS, whose reasons name the IMU.  A run without
+ * SERVO_TEST_AB_IMU_GAPS, whose reasons name the IMU, and with the angle
+ * node (cfg.enc_node too) as SERVO_TEST_AB_NODE_SILENT and _NODE_GAPS.  A run without
  * cfg.enc_on has no gaps.  The angle source feeds no protection, which is
  * what lets a run ride through: the meter's readings, which feed the stall
  * stop, do not get the allowance.
@@ -445,10 +446,14 @@ typedef struct {
      *         "IMU X+"; empty names the AS5600.  The CSV's last column and
      *         the report's Angle source line. */
     char     enc_source[12];
-    /** @brief The angle source is the IMU: its silence and its gaps end the
-     *         run as SERVO_TEST_AB_IMU_SILENT and _IMU_GAPS, which name it;
-     *         false names the AS5600. */
+    /** @brief The angle source is the IMU or the angle node: its silence
+     *         and its gaps end the run as SERVO_TEST_AB_IMU_SILENT and
+     *         _IMU_GAPS, which name it; false names the AS5600. */
     bool     enc_imu;
+    /** @brief With enc_imu: the source is the angle node, whose silence
+     *         and gaps end the run as SERVO_TEST_AB_NODE_SILENT and
+     *         _NODE_GAPS. */
+    bool     enc_node;
 
     /* For the report only: the settings in force. */
     char     dut[24];  /**< the servo's name, for the report */
@@ -548,6 +553,12 @@ typedef enum {
     SERVO_TEST_AB_IMU_SILENT,   /**< the IMU gave no reading for longer
                                      than SERVO_GAP_MAX_MS               */
     SERVO_TEST_AB_IMU_GAPS,     /**< it went silent again less than
+                                     SERVO_GAP_EVERY_MS after the start of
+                                     the last time                       */
+    /* The same two with the angle node as the source (cfg.enc_node). */
+    SERVO_TEST_AB_NODE_SILENT,  /**< the angle node gave no reading for
+                                     longer than SERVO_GAP_MAX_MS        */
+    SERVO_TEST_AB_NODE_GAPS,    /**< it went silent again less than
                                      SERVO_GAP_EVERY_MS after the start of
                                      the last time                       */
     SERVO_TEST_AB_COUNT
@@ -1140,8 +1151,9 @@ servo_str_t servo_test_abort_str(servo_test_abort_t why);
  * @param why Abort reason to judge.
  * @return true for SERVO_TEST_AB_SUPPLY_LOST, _TRIPPED, _STALE, _NOT_ON,
  *         _SET_NOT_TAKEN, _CAP, _STALL, _CC, every INA3221 reason and the
- *         angle source's four (_ENC_SILENT, _ENC_GAPS, _IMU_SILENT,
- *         _IMU_GAPS); false for the others and for a value out of range.
+ *         angle source's six (_ENC_SILENT, _ENC_GAPS, _IMU_SILENT,
+ *         _IMU_GAPS, _NODE_SILENT, _NODE_GAPS); false for the others and
+ *         for a value out of range.
  */
 bool servo_test_abort_error(servo_test_abort_t why);
 /**
@@ -1156,6 +1168,18 @@ bool servo_test_abort_error(servo_test_abort_t why);
  *         SERVO_TEST_AB_ENC_GAPS or _ENC_SILENT for the AS5600.
  */
 servo_test_abort_t servo_test_angle_abort(bool imu, bool twice);
+/**
+ * @brief servo_test_angle_abort() with the angle node beside the IMU.
+ *
+ * @param imu   The run's source is the IMU or the angle node (cfg.enc_imu).
+ * @param node  The run's source is the angle node (cfg.enc_node); read only
+ *              with @p imu.
+ * @param twice The gap started less than SERVO_GAP_EVERY_MS after the one
+ *              before; false for a gap longer than SERVO_GAP_MAX_MS.
+ * @return SERVO_TEST_AB_NODE_GAPS or _NODE_SILENT for the angle node, else
+ *         servo_test_angle_abort(@p imu, @p twice).
+ */
+servo_test_abort_t servo_test_source_abort(bool imu, bool node, bool twice);
 /**
  * @brief Table entry for a verdict.
  *

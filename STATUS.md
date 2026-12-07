@@ -674,8 +674,9 @@ box, the targets dashed (`shared/ui/servo_rudder_flap.c`; `test_servo_rudder_fla
 `test_rudder_flap_view`; host suite only).
 
 ANGLE SOURCE sets where the servo test, the LIMIT RUN and the run log take the angle from,
-the AS5600 or the IMU in AS5600 counts from count 0 (`shared/servo/servo_angle.c`,
-`test_servo_angle`, `test_servo_source_angle`). RUDDER AUTO
+the AS5600, or the IMU or the angle node in AS5600 counts from count 0
+(`shared/servo/servo_angle.c`, `test_servo_angle`, `test_servo_source_angle`,
+`test_servo_source_node`). RUDDER AUTO
 (`shared/servo/servo_rudder_auto.c`, `shared/ui/servo_rudder_auto_panel.c`) programs a KST
 or Chaservo servo's LEFT ANGLE and RIGHT ANGLE on the programming port until 1000us and
 2000us reach the target deflection within TOLERANCE on the angle source: the pulse range
@@ -1700,6 +1701,25 @@ index, an offset over 0.25g or a scale outside 0.85 to 1.15 refused by
 its axis, no calibration left in use after a refusal, a face's mean and
 its 5mg spread over 2s at 250Hz).
 
+Built and host-tested, has not run on hardware: ANGLE SOURCE NODE. Each
+frame of the bound angle node goes into an IMU model of the node's own
+(`shared/ui/ang_node.c`, `test_ang_source`: X as roll and Y as pitch,
+yaw 0.0; the reading, still time and rate equal to a model fed the same
+angles through `imu_feed_angles()`; stale at 300ms with the gap timed at
+the stale point; the zero the frame's angles, across the ±180° wrap, its
+generation raised by ZERO, CLEAR ZERO and an unbind with a zero; NODE
+FILTER held to 1 to 50 and seeded on each link, on the 1.85 and the
+C6-1.47). The servo runs read it as the IMU's (`test_servo_node_source`:
+RUDDER AUTO passes on the node's settle rule, NODE SETTLING TIME 1.0s and
+NODE PRECISION 0.20° in place of the IMU's, the node's filter settle in
+the wait and the IMU's not, the report naming `NODE Y-`; RUDDER's zero
+never saved and dropped by a new node zero, NODE AXIS or NODE SIGN and
+not by the IMU's zero; LIVE's ZERO asking the node's ZERO;
+`test_servo_source_node`: the CSV's `NODE Y-` on every row, the reports'
+`Angle source:   NODE X+`, `NODE not answering` and
+`NODE dropped out twice in 10s` ending the test and the LIMIT RUN as
+errors with every output off, in English and German).
+
 ### Firmware update over Bluetooth LE
 
 Built and host-tested: the update protocol (`protocols/bleota`): every
@@ -2299,7 +2319,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 802 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 805 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2429,7 +2449,7 @@ The host suite is 802 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
 `test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_axs5106`, `test_nc_board_c6147`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_tca9554`, `test_ncore_latch`, `test_node_ang_policy`, `test_ang_node`, `test_wireless_ang`, `test_node_rface`, `test_node_aface`,
+`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_axs5106`, `test_nc_board_c6147`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_tca9554`, `test_ncore_latch`, `test_node_ang_policy`, `test_ang_node`, `test_wireless_ang`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_node_rface`, `test_node_aface`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_narrow`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,

@@ -46,6 +46,16 @@
  * - Unbind: a STATUS with RCNODE_ST_UNBIND (the node's PWR key held 10s)
  *   forgets the node at the next step, as ang_node_unbind() does, and
  *   node_unbinds counts it; the panel keeps the cleared bind in SETUP.
+ * - ANGLE SOURCE NODE: every frame taken goes to the node's own IMU model
+ *   (imu.h, member m) through imu_feed_angles(), the angle about X as roll
+ *   and about Y as pitch, yaw 0.0: the filter (NODE FILTER), the still
+ *   time, the rate and the 300ms stale time are the BWT901CL's code with
+ *   the node's values.  The model's zero is the panel's zero, the frame's
+ *   angles at ZERO; zero_gen counts each zero taken or dropped, and gaps
+ *   each frame that came ANG_STALE_MS or more after the one before.
+ *   ang_node_reading() hands the reading to the frame task, which takes the
+ *   servo runs' angle from it with imu_handout_next() and
+ *   imu_handout_angle() as the IMU's (panel_ang.c).
  * - CONTROL writes go one at a time, ANG_CTL_MS (250ms) apart, the node's
  *   own settings (node_cfg_link.h: CONFIG asked once a link, NAME on
  *   SETUP's request, never while ARMED) after a ZERO owed, then LENGTH.
@@ -62,6 +72,7 @@
 #include <stdint.h>
 
 #include "bleuart.h"
+#include "imu.h"
 #include "imu_ble.h"
 #include "node_cfg_link.h"
 #include "rcnode.h"
@@ -96,6 +107,8 @@ typedef struct {
                                         values were read (rnode_cfg_t) */
     uint16_t len_mm;               /**< SET_RUDDER_LEN_MM: 0 none, else 10
                                         to 500; another value is not sent */
+    uint8_t  filter;               /**< SET_NOD_FILTER, the model's low-pass:
+                                        1 to 50 frames, held to that range */
 } ang_cfg_t;
 
 /** @brief Where the node stands, as SETUP's entry says; the first values
@@ -200,6 +213,13 @@ typedef struct {
     uint32_t     len_refused; /**< LENGTH writes refused, counted */
     bool         unbind_due; /**< the node asked to be forgotten */
     uint32_t     node_unbinds; /**< unbinds the node asked for, counted */
+    imu_t        m;          /**< the node's own IMU model: the frames'
+                                  angles, X as roll, Y as pitch */
+    bool         m_seen;     /**< the model took a frame since the bind */
+    uint32_t     gaps;       /**< frames that came ANG_STALE_MS or more after
+                                  the one before, counted */
+    uint32_t     gap_at_ms;  /**< when the last of those went stale */
+    uint32_t     zero_gen;   /**< zeros taken or dropped, counted */
 } ang_node_t;
 
 /** @brief Clear: OFF, nothing bound.  @param c NULL does nothing. */
@@ -331,6 +351,22 @@ void ang_node_view(const ang_node_t *c, uint32_t now_ms, ang_view_t *out);
  */
 bool ang_node_frame(const ang_node_t *c, uint32_t now_ms, rcnode_ang_t *out,
                     uint32_t *age_ms);
+
+/** @brief What ANGLE SOURCE NODE reads of the node, for the frame task. */
+typedef struct {
+    imu_reading_t r;         /**< the model's reading (imu_reading()) */
+    uint32_t      gaps;      /**< ang_node_t's gaps */
+    uint32_t      gap_at_ms; /**< when the last gap went stale */
+    uint32_t      zero_gen;  /**< ang_node_t's zero_gen */
+} ang_reading_t;
+
+/**
+ * @brief The node's IMU model's reading with its gaps and its zero's
+ *        generation.
+ * @param c   The controller; NULL gives a reading that is not valid.
+ * @param out Receives it; NULL does nothing.
+ */
+void ang_node_reading(const ang_node_t *c, ang_reading_t *out);
 
 /**
  * @brief An angle from a zero, wrapped into -18000 to 17999.

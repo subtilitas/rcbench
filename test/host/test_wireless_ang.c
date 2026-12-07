@@ -11,6 +11,8 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <math.h>
+
 #include "settings_rig.h"
 
 #include "wl_search.h"
@@ -67,7 +69,7 @@ TEST_CASE(the_entry_shows_its_rows_under_on)
     CHECK(rows[0].custom == NULL);
     CHECK(!settings_get_bool(SET_ANODE_EN));
     settings_set(SET_ANODE_EN, 1.0f);
-    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, rows, WL_ENTRY_ROWS_MAX), 10);
+    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, rows, WL_ENTRY_ROWS_MAX), 15);
     CHECK(rows[1].custom == &wireless_ang_scan_row);
     CHECK(rows[2].custom == &wireless_ang_bind_row);
     CHECK(rows[3].custom == &wireless_ang_name_row);
@@ -77,9 +79,15 @@ TEST_CASE(the_entry_shows_its_rows_under_on)
     CHECK(rows[7].custom == &wireless_ang_cal_row);
     CHECK(rows[8].custom == &wireless_ang_zero_row);
     CHECK(rows[9].custom == &wireless_ang_unzero_row);
+    /* ANGLE SOURCE NODE's settings under the live rows. */
+    CHECK(rows[10].custom == NULL && rows[10].id == SET_NOD_AXIS);
+    CHECK(rows[11].custom == NULL && rows[11].id == SET_NOD_SIGN);
+    CHECK(rows[12].custom == NULL && rows[12].id == SET_NOD_FILTER);
+    CHECK(rows[13].custom == NULL && rows[13].id == SET_NOD_SETTLE);
+    CHECK(rows[14].custom == NULL && rows[14].id == SET_NOD_PREC);
     CHECK(wireless_ang_x_row.live && wireless_ang_y_row.live);
-    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, NULL, 0), 10);
-    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, rows, 2), 10);
+    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, NULL, 0), 15);
+    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, rows, 2), 15);
     CHECK_EQ(wireless_pane_entry_of(SET_ANODE_EN), WL_ENTRY_ANG);
     char name[32];
     CHECK_STR_EQ(wireless_pane_name(WL_ENTRY_ANG, name, sizeof name),
@@ -95,7 +103,7 @@ TEST_CASE(the_entry_shows_its_rows_under_on)
     open_wireless(SET_ANODE_EN);
     CHECK_EQ(settings_screen_category(), SET_CAT_WIRELESS);
     CHECK_EQ(wireless_pane_selected(), WL_ENTRY_ANG);
-    CHECK_EQ(settings_screen_rows(SET_CAT_WIRELESS), 10);
+    CHECK_EQ(settings_screen_rows(SET_CAT_WIRELESS), 15);
 }
 
 TEST_CASE(a_scan_while_armed_is_refused_with_a_band_text)
@@ -352,6 +360,72 @@ TEST_CASE(a_zero_the_node_refuses_shows_on_the_band)
     wireless_pane_set_ang(NULL);
 }
 
+/* ANGLE SOURCE NODE's settings: their keys, ranges and defaults (0.5s
+ * settling, as the node's accelerometer has no fusion creep), the axes X
+ * and Y alone, the entry owning them, RESET taking them back; and ANGLE
+ * SOURCE's third option, NODE. */
+TEST_CASE(the_node_source_settings_and_their_defaults)
+{
+    fresh_hub();
+    CHECK_STR_EQ(settings_def(SET_NOD_AXIS)->key, "nod_axis");
+    CHECK_STR_EQ(settings_def(SET_NOD_SIGN)->key, "nod_sign");
+    CHECK_STR_EQ(settings_def(SET_NOD_FILTER)->key, "nod_filter");
+    CHECK_STR_EQ(settings_def(SET_NOD_SETTLE)->key, "nod_settle_s");
+    CHECK_STR_EQ(settings_def(SET_NOD_PREC)->key, "nod_prec");
+    CHECK_EQ(settings_def(SET_NOD_AXIS)->option_count, 2u);
+    CHECK_EQ(settings_def(SET_NOD_SIGN)->option_count, 2u);
+    CHECK_EQ(settings_def(SET_ANGLE_SOURCE)->option_count, 3u);
+    CHECK_EQ(settings_get_int(SET_NOD_AXIS), 0);
+    CHECK_EQ(settings_get_int(SET_NOD_SIGN), 0);
+    CHECK_EQ(settings_get_int(SET_NOD_FILTER), 1);
+    CHECK(fabsf(settings_get(SET_NOD_SETTLE) - 0.5f) < 1e-6f);
+    CHECK(fabsf(settings_get(SET_NOD_PREC) - 0.1f) < 1e-6f);
+    CHECK(fabsf(settings_def(SET_NOD_SETTLE)->max - 10.0f) < 1e-6f);
+    CHECK(fabsf(settings_def(SET_NOD_PREC)->min - 0.05f) < 1e-6f);
+    CHECK_EQ((int)settings_def(SET_NOD_FILTER)->max, 50);
+    static const setting_id_t k_ids[] = { SET_NOD_AXIS, SET_NOD_SIGN,
+                                          SET_NOD_FILTER, SET_NOD_SETTLE,
+                                          SET_NOD_PREC };
+    for (size_t i = 0; i < sizeof k_ids / sizeof k_ids[0]; ++i) {
+        CHECK_EQ(wireless_pane_entry_of(k_ids[i]), WL_ENTRY_ANG);
+        CHECK_EQ(settings_def(k_ids[i])->cat, SET_CAT_WIRELESS);
+    }
+    /* Off, the entry shows ON alone. */
+    settings_set(SET_ANODE_EN, 0.0f);
+    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, NULL, 0), 1);
+    settings_set(SET_NOD_AXIS, 1.0f);
+    settings_set(SET_NOD_SETTLE, 2.0f);
+    wireless_pane_reset(WL_ENTRY_ANG);
+    CHECK_EQ(settings_get_int(SET_NOD_AXIS), 0);
+    CHECK(fabsf(settings_get(SET_NOD_SETTLE) - 0.5f) < 1e-6f);
+}
+
+/* The SERVO screens' ZERO for ANGLE SOURCE NODE: asked as the entry's ZERO
+ * row asks it, with a current angle only; the view the screens read is the
+ * one handed in. */
+TEST_CASE(the_servo_screens_zero_goes_as_the_entrys)
+{
+    fresh_hub();
+    ang_cmd_t c;
+    while (wireless_pane_take_ang(&c)) { }
+    ang_view_t v = linked();
+    v.fresh = false;
+    wireless_pane_set_ang(&v);
+    CHECK(!wireless_ang_zero());
+    CHECK(!wireless_pane_take_ang(&c));
+    v.fresh = true;
+    v.zeroed = true;
+    wireless_pane_set_ang(&v);
+    CHECK(wireless_ang_view()->zeroed);
+    CHECK_EQ(wireless_ang_view()->ang_x, 1234);
+    CHECK(wireless_ang_zero());
+    CHECK(wireless_pane_take_ang(&c));
+    CHECK_EQ(c.kind, ANG_CMD_ZERO);
+    CHECK(!wireless_pane_take_ang(&c));
+    wireless_pane_set_ang(NULL);
+    CHECK(!wireless_ang_view()->fresh);
+}
+
 int main(void)
 {
     RUN(the_entry_shows_its_rows_under_on);
@@ -362,5 +436,7 @@ int main(void)
     RUN(every_state_word_fits_25_cells_in_its_colour);
     RUN(a_refusal_shows_on_the_band_and_reset_keeps_the_bind);
     RUN(a_zero_the_node_refuses_shows_on_the_band);
+    RUN(the_node_source_settings_and_their_defaults);
+    RUN(the_servo_screens_zero_goes_as_the_entrys);
     return test_summary("wireless_ang");
 }

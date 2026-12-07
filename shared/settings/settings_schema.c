@@ -490,7 +490,8 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
     /*
      * What the servo test, the LIMIT RUN and the SERVO run log read the
      * angle from (servo_angle_src_t, servo_angle.h): the AS5600, the
-     * default, or the IMU's AXIS with its SIGN, carried in AS5600 counts.
+     * default, the IMU's AXIS with its SIGN, or the angle node's,
+     * carried in AS5600 counts.
      */
     [SET_ANGLE_SOURCE] = {
         "angle_source", "",
@@ -646,4 +647,27 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
     [SET_ANODE_EN] = {
         "nod_en", "",
         SET_CAT_WIRELESS, SET_TYPE_BOOL, 0, 1, 1, 0, NULL, 0 },
+    /*
+     * ANGLE SOURCE NODE (servo_angle.h): the node's AXIS, X or Y (it sends
+     * no yaw), and its SIGN pick the angle the servo runs and RUDDER read;
+     * FILTER is the panel's low-pass on the node's angles, 1 to 50 frames,
+     * 1 none (imu.h).  SETTLING TIME and PRECISION are RUDDER AUTO's settle
+     * rule on the node (servo_settle.h): 0.5s by default, as the node's
+     * accelerometer shows no creep of a fusion filter.
+     */
+    [SET_NOD_AXIS] = {
+        "nod_axis", "",
+        SET_CAT_WIRELESS, SET_TYPE_ENUM, 0, 0, 1, 0, ENUM_OPTS(nod_axis) },
+    [SET_NOD_SIGN] = {
+        "nod_sign", "",
+        SET_CAT_WIRELESS, SET_TYPE_ENUM, 0, 0, 1, 0, ENUM_OPTS(imu_sign) },
+    [SET_NOD_FILTER] = {
+        "nod_filter", "",
+        SET_CAT_WIRELESS, SET_TYPE_INT, 1, 50, 1, 1, NULL, 0 },
+    [SET_NOD_SETTLE] = {
+        "nod_settle_s", "s",
+        SET_CAT_WIRELESS, SET_TYPE_FLOAT, 0.5f, 10.0f, 0.5f, 0.5f, NULL, 0 },
+    [SET_NOD_PREC] = {
+        "nod_prec", "°",
+        SET_CAT_WIRELESS, SET_TYPE_FLOAT, 0.05f, 1.0f, 0.05f, 0.1f, NULL, 0 },
 };

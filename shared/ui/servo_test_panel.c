@@ -214,7 +214,8 @@ void test_cfg_bench(servo_test_cfg_t *c)
     c->enc_on     = enc_on_now();
     c->enc_center = enc_center();
     (void)enc_name(c->enc_source, sizeof(c->enc_source));
-    c->enc_imu    = (enc_src() == SERVO_ANGLE_IMU);
+    c->enc_imu    = enc_wireless();
+    c->enc_node   = (enc_src() == SERVO_ANGLE_NODE);
     memset(&c->meter, 0, sizeof(c->meter));
     c->meter_changes = 0u;
     c->ina_why = 0u;

@@ -54,7 +54,7 @@ The settings:
 | Setting | Range | Default | What it does |
 |---|---|---|---|
 | IMU | ON, OFF | OFF | Bluetooth LE, the link to the bound sensor and its reading; the first ON starts Bluetooth LE until the panel restarts |
-| Angle source | AS5600, IMU | AS5600 | where the servo runs take their angle from ([Servo settings](servo-settings.md)); shown with the IMU off too, so the source can go back to the AS5600 without switching the IMU on |
+| Angle source | AS5600, IMU, NODE | AS5600 | where the servo runs take their angle from ([Servo settings](servo-settings.md)); NODE is the angle node below; shown with the IMU off too, so the source can go back to the AS5600 without switching the IMU on |
 | IMU axis | X, Y, Z | X | the angle the servo runs and RUDDER read; `Z: 1° WITH THE MAGNETOMETER` |
 | IMU sign | +, - | + | `-` turns that angle round |
 | IMU rate | 10Hz, 20Hz, 50Hz, 100Hz, 200Hz | 50Hz | the sensor's frames a second; sent only when changed, it takes effect after the sensor is switched off and on; the sensor ships at 10Hz, and `CONNECTED` shows the rate it runs |
@@ -204,7 +204,7 @@ The balance node measures the vibration and the index of a rotor for [Balance](b
 ![WIRELESS on the ANGLE NODE entry, sending angles](view:setup-wireless-ang)
 ![The same, at Zero and Clear zero](view:setup-wireless-ang-zero)
 
-The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 in its ANGLE role, clamped to a control surface. It sends the surface's angles about its X and Y axes from its accelerometer every 20ms. This entry shows them; no run reads them. It drives nothing, so its loss is no error.
+The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 or a Waveshare ESP32-C6-Touch-LCD-1.47 in its ANGLE role, clamped to a control surface. It sends the surface's angles about its X and Y axes from its accelerometer every 20ms. This entry shows them; with Angle source NODE the servo runs read them as they read the IMU's. It drives nothing, so its loss alone is no error; a run that reads it ends with `NODE not answering` after a gap over 300ms, and with `NODE dropped out twice in 10s` on a second gap within 10s.
 
 | Setting | Range | Default | What it does |
 |---|---|---|---|
@@ -217,6 +217,11 @@ The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 in its ANGLE role, clamped
 | Calibration | `CALIBRATED`, `NOT CALIBRATED`, `--` | | the node's 6-position calibration, done on its own screen; without it the offset is up to 100mg and the scale off by up to 6% |
 | Zero | | | a tap takes the current angles as 0° and sets the node's screen to 0.00° too. Locked without an angle, `NO ANGLE FROM THE NODE YET`. Not saved: a bind, an unbind and Angle node OFF forget it. A node built before ZERO refuses it: the zero stays on the panel, the row reads `PANEL ONLY` and the band `ZERO NEEDS NEWER NODE FIRMWARE: THE ZERO IS THE PANEL'S ONLY` |
 | Clear zero | | | a tap gives the angles from the node's own 0° again; the node's screen keeps its zero. Locked while no zero is set, `NO ZERO SET` |
+| Node axis | X, Y | X | the axis Angle source NODE reads: the hinge along the node's X or Y axis. The node has no Z |
+| Node sign | +, - | + | `-` reverses the sign the runs read |
+| Node filter | 1 to 50 | 1 | the panel's low-pass on the node's angles, frames to 63% of a step; 1 is off |
+| Node settling time | 0.5 to 10.0s | 0.5s | RUDDER AUTO measures once the angle held this long within Node precision |
+| Node precision | 0.05 to 1.00° | 0.10° | the angle's largest span over Node settling time |
 
 | State | When |
 |---|---|
@@ -224,7 +229,7 @@ The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 in its ANGLE role, clamped
 | `BOUND: NOT A NODE` | the bound device serves no node service |
 | `CONNECTED, READING INFO` | the link stands; INFO is read |
 | `ROLE 2, PROTOCOL 1` | the node is no angle node, or speaks another protocol; nothing it sends is taken |
-| `BOARD 1: NO ANGLE NODE` | the node names the angle role on a board other than the 1.85; nothing it sends is taken |
+| `BOARD 1: NO ANGLE NODE` | the node names the angle role on a board other than the 1.85 and the C6-1.47; nothing it sends is taken |
 | `CONNECTED, NO ANGLE` | no angle frame for 300ms |
 | `SENDING ANGLES` | an angle frame within the last 300ms |
 

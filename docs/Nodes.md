@@ -10,7 +10,8 @@ controller's) power path: the MATEK I2C-INA-BM, or another at 0x40 to
 accelerometer axis and an index sensor and sends a balance report every
 250ms. The display node is the power node on a 2.8" ESP32-S3 touch display
 board, powered from the pack, which also shows its readings on its own
-screen ([The display node](#the-display-node)).
+screen ([The display node](#the-display-node)). The angle node sends a
+control surface's angles ([The angle node on the panel](Nodes-angle.md)).
 
 The power node is a measurement, not a protection. No limit or trip of the
 bench reads it, as none reads the wired INA228. With INA228 SOURCE NODE a

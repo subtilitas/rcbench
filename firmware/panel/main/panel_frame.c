@@ -417,34 +417,43 @@ void panel_frame_loop(void)
         supply_screen_set_baud(supply_real ? atomic_load(&s_supply_baud)
                                            : 0u);
         /* The angle source: the AS5600's readings as the control task
-         * queued them, or with ANGLE SOURCE IMU the IMU's, each once, and
-         * the AS5600's then dropped.  The IMU's view and commands
-         * (imu_view.h) go first, so the reading is this frame's. */
+         * queued them, or with ANGLE SOURCE IMU or NODE the IMU's or the
+         * angle node's, each once, and the AS5600's then dropped.  The
+         * IMU's view and commands (imu_view.h) go first, so the reading is
+         * this frame's. */
         panel_imu_frame();
         /* The label printer's requests out and its view in. */
         panel_print_frame();
-        const bool imu_src =
-            settings_get_int(SET_ANGLE_SOURCE) == (int)SERVO_ANGLE_IMU;
-        static bool s_imu_src_was;
-        const bool imu_fresh = imu_src && !s_imu_src_was;
+        const int src = settings_get_int(SET_ANGLE_SOURCE);
+        const bool imu_src = src == (int)SERVO_ANGLE_IMU;
+        const bool nod_src = src == (int)SERVO_ANGLE_NODE;
+        static int s_src_was = (int)SERVO_ANGLE_AS5600;
+        const bool src_fresh = src != s_src_was;
         servo_test_enc_t enc;
-        if (!imu_src && s_imu_src_was) {
+        if (!imu_src && !nod_src && src_fresh) {
             /* Back to the AS5600: none until its next reading, which a
-             * connected part sends within its 40ms poll, so the IMU's
-             * last state does not stand under the AS5600's name. */
+             * connected part sends within its 40ms poll, so the IMU's or
+             * the node's last state does not stand under the AS5600's
+             * name. */
             memset(&enc, 0, sizeof(enc));
             enc.taken_ms = now_ms();
             servo_screen_encoder(&enc);
         }
-        s_imu_src_was = imu_src;
+        s_src_was = src;
         while (xQueueReceive(s_enc_q, &enc, 0) == pdTRUE) {
-            if (!imu_src) {
+            if (!imu_src && !nod_src) {
                 servo_screen_encoder(&enc);
             }
         }
-        /* Two at most: a stale stretch, then the reading that ended it. */
+        /* Two at most: a stale stretch, then the reading that ended it.
+         * A turn from one to the other hands the new source's state at
+         * once. */
         for (int i = 0; i < 2 && imu_src
-                        && panel_imu_angle(imu_fresh && i == 0, &enc); ++i) {
+                        && panel_imu_angle(src_fresh && i == 0, &enc); ++i) {
+            servo_screen_encoder(&enc);
+        }
+        for (int i = 0; i < 2 && nod_src
+                        && panel_ang_angle(src_fresh && i == 0, &enc); ++i) {
             servo_screen_encoder(&enc);
         }
         /* The servo rail's meter, then the INA3221's CH1 windows, each

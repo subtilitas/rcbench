@@ -33,7 +33,8 @@ extern "C" {
 /**
  * @brief The entry's rows: ON/OFF, and while ON the scan, the bound node,
  *        the node's name, ANGLE X, ANGLE Y, the battery, the calibration,
- *        ZERO and CLEAR ZERO.
+ *        ZERO and CLEAR ZERO, then ANGLE SOURCE NODE's settings: NODE AXIS,
+ *        NODE SIGN, NODE FILTER, NODE SETTLING TIME, NODE PRECISION.
  * @param out The rows, NULL to count.  @param max Their room.
  * @return The count.
  */
@@ -42,7 +43,7 @@ int wireless_ang_rows(wl_row_t *out, int max);
 /**
  * @brief Whether a setting is one of the entry's.
  * @param id The setting.
- * @return true for SET_ANODE_EN.
+ * @return true for SET_ANODE_EN and SET_NOD_AXIS to SET_NOD_PREC.
  */
 bool wireless_ang_owns(setting_id_t id);
 
@@ -75,6 +76,21 @@ const char *wireless_pane_ang_word(const ang_view_t *v, char *buf, size_t n,
  * @param v The view, NULL clears it.
  */
 void wireless_pane_set_ang(const ang_view_t *v);
+
+/**
+ * @brief The node as the panel last read it (wireless_pane_set_ang()), for
+ *        the SERVO screens' ANGLE SOURCE NODE.
+ * @return The view; never NULL.
+ */
+const ang_view_t *wireless_ang_view(void);
+
+/**
+ * @brief ZERO asked of the controller, as the entry's ZERO row asks it:
+ *        the node's angles now as 0°, RCNODE_OP_ZERO to the node.
+ * @return false, and nothing asked, without a current angle or with the
+ *         command queue full.
+ */
+bool wireless_ang_zero(void);
 
 /**
  * @brief The oldest command the rows queued.

@@ -295,9 +295,13 @@ typedef struct {
     bool     enc_on;      /**< an angle source reads the horn shaft     */
     char     source[12];  /**< its name (servo_angle_name()): "AS5600",
                                "IMU X+"; "" names the AS5600            */
-    bool     enc_imu;     /**< the source is the IMU: its silence and gaps
-                               end the run as SERVO_TEST_AB_IMU_SILENT and
-                               _IMU_GAPS; false names the AS5600        */
+    bool     enc_imu;     /**< the source is the IMU or the angle node: its
+                               silence and gaps end the run as
+                               SERVO_TEST_AB_IMU_SILENT and _IMU_GAPS;
+                               false names the AS5600                   */
+    bool     enc_node;    /**< with enc_imu: the angle node, whose silence
+                               and gaps end the run as
+                               SERVO_TEST_AB_NODE_SILENT and _NODE_GAPS */
     char     firmware[16];  /**< the servo's firmware, for the report */
     /** @brief The `info` cell of LIMITnnn.CSV's first row (log_info.h), ""
      *         for an empty one. */
@@ -609,7 +613,9 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w);
  *        SERVO_GAP_MAX_MS ends the run with SERVO_TEST_AB_ENC_SILENT, a second
  *        one sooner than SERVO_GAP_EVERY_MS after the start of the last with
  *        SERVO_TEST_AB_ENC_GAPS, both errors; with the IMU as the angle
- *        source (cfg.enc_imu) with SERVO_TEST_AB_IMU_SILENT and _IMU_GAPS.
+ *        source (cfg.enc_imu) with SERVO_TEST_AB_IMU_SILENT and _IMU_GAPS,
+ *        the angle node's (cfg.enc_node too) with _NODE_SILENT and
+ *        _NODE_GAPS.
  *        The angle itself comes with servo_limrun_step()'s @c in.
  *
  * @param r Run state. Does nothing unless the run is RUNNING.

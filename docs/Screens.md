@@ -4292,7 +4292,7 @@ dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.0-rc2
 | `fw` | the panel's firmware version | all six |
 | `servo` | the profile's TYPE | `ATEST`, `LIMIT`, `RUDDR` |
 | `meter` | the meter of the current: an INA3221 channel, `PDMINI` or `MODEL` | `ATEST`, `LIMIT`, `RUDDR` |
-| `angle` | the angle source, `AS5600` or the IMU with its axis | `ATEST`, `LIMIT`, `RUDDR`, with an angle source |
+| `angle` | the angle source, `AS5600`, or the IMU or the angle node with its axis (`IMU X+`, `NODE Y-`) | `ATEST`, `LIMIT`, `RUDDR`, with an angle source |
 | `id` | the labelled servo's id, up to 23 characters ([Servo](Servo.md#labelled-servos-filing)) | the files of a labelled servo's folder |
 
 A key with an empty value is left out. Inside a value each `&`, `=`, `;`,
@@ -7197,7 +7197,7 @@ restarts.
 | DIAL | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO DIAL BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A DIAL`, `CONNECTED, NO EVENT`, `OTHER PROTOCOL n`, `CONNECTED`, `DEGRADED`, `DIAL LOST` | 1 while off; 5 while on |
 | BALANCE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `CONNECTED, NO REPORT`, `REPORTING` | 1 while off; 5 while on |
 | PRINTER | `NOT BOUND`, the bound printer's name while idle, `SCANNING`, `LINK UP`, a request's phase or its result ([WIRELESS: the label printer](#wireless-the-label-printer)) | 8 |
-| ANGLE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO ANGLE NODE`, `CONNECTED, NO ANGLE`, `SENDING ANGLES` ([WIRELESS: the angle node](#wireless-the-angle-node)) | 1 while off; 10 while on |
+| ANGLE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO ANGLE NODE`, `CONNECTED, NO ANGLE`, `SENDING ANGLES` ([WIRELESS: the angle node](#wireless-the-angle-node)) | 1 while off; 15 while on |
 | POWER NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `NOT A POWER NODE`, `CONNECTED, NO READING`, `OTHER PROTOCOL n`, `INA228 SET-UP REFUSED`, `NO INA228 ON THE NODE`, `CONNECTED`, `NO READING FOR 300ms`, `NODE LOST` ([WIRELESS: the power node](#wireless-the-power-node)) | 2 while off: Power node and INA228 SOURCE; 5 while on |
 
 ![WIRELESS on the DIAL entry](img/setup-wireless-dial.png)
@@ -7294,10 +7294,12 @@ reads `ROLE r, PROTOCOL p` and its reports are not taken.
 ![WIRELESS on the ANGLE NODE entry](img/setup-wireless-ang.png)
 
 The ANGLE NODE entry connects the angle node, a Waveshare
-ESP32-S3-Touch-LCD-1.85 in its ANGLE role that sends a control surface's
-angles about its X and Y axes from its accelerometer every 20ms
-([Sensor nodes](Nodes.md#the-panel)). The entry shows the angles; no run
-reads them.
+ESP32-S3-Touch-LCD-1.85 or a Waveshare ESP32-C6-Touch-LCD-1.47 in its
+ANGLE role that sends a control surface's angles about its X and Y axes
+from its accelerometer every 20ms
+([Sensor nodes](Nodes-angle.md)). The entry shows the angles;
+the servo runs read them with ANGLE SOURCE NODE
+([Servo procedures](Servo.md#the-angle-node-as-the-angle-source)).
 
 | Row | Values | Default | What it does |
 | --- | --- | --- | --- |
@@ -7310,13 +7312,19 @@ reads them.
 | Calibration | `CALIBRATED`, `NOT CALIBRATED`, `--` | | the node's 6-position calibration, done on its own screen; `NOT CALIBRATED` leaves an offset of up to 100mg and a scale error of up to 6% |
 | Zero | | | a tap takes the current angles as 0° and writes ZERO to the node, whose screen reads 0.00° from that write on; locked with `NO ANGLE FROM THE NODE YET` without a frame in the last 300ms. The zero is the panel's, never saved. A write the link's drop cut goes on the next link, one that times out goes again, 3 writes in all. A node built before ZERO refuses it (ATT error 0x13): the panel's zero stays, the band reads `ZERO NEEDS NEWER NODE FIRMWARE: THE ZERO IS THE PANEL'S ONLY`, the row reads `PANEL ONLY`, and no ZERO is written to that node again until its next link |
 | Clear zero | | | a tap forgets the panel's zero and a ZERO write still owed; the node's screen keeps its own. Locked with `NO ZERO SET` while none is set |
+| Node axis | X, Y | X | the axis ANGLE SOURCE NODE reads: the hinge along the node's X or Y axis; the node has no Z |
+| Node sign | +, - | + | `-` reverses the sign the runs read |
+| Node filter | 1 to 50 | 1 | the panel's low-pass on the node's angles, frames to 63% of a step; 1 is off |
+| Node settling time | 0.5 to 10.0s | 0.5s | RUDDER AUTO's settle rule on the node: the window the angle must hold still over |
+| Node precision | 0.05 to 1.00° | 0.10° | the angle's largest span over that window |
 
 ![The same, dragged to ZERO and CLEAR ZERO](img/setup-wireless-ang-zero.png)
 
-RESET ANGLE NODE sets Angle node back to OFF; the bound node stays. A
-bind, an unbind and Angle node OFF forget the zero. A node whose INFO
-names another role or protocol reads `ROLE r, PROTOCOL p`, one that names
-the angle role on another board than the 1.85 (board 3) reads
+RESET ANGLE NODE sets Angle node back to OFF and the five settings under
+the live rows to their defaults; the bound node stays. A bind, an unbind
+and Angle node OFF forget the zero. A node whose INFO names another role
+or protocol reads `ROLE r, PROTOCOL p`, one that names the angle role on
+another board than the 1.85 (board 3) or the C6-1.47 (board 4) reads
 `BOARD b: NO ANGLE NODE`, and the frames of both are not taken.
 
 The panel sends the RUDDER task's LENGTH (10 to 500mm) to the linked node

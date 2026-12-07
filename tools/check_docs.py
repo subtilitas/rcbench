@@ -339,10 +339,13 @@ OPTION_RE = re.compile(r'^UI_OPTION\("([^"]+)",', re.M)
 # else.  The PD mini's baud rates (pdmini_baud) are numbers prose names one
 # at a time, and their AUTO is also RUDDER's AUTO.  The Dial's steps
 # (dial_thr: 0.5% to 5%; dial_srv: 0.5° to 5°) are percentages and angles
-# prose gives for much else.
+# prose gives for much else.  The angle sources (angle_source: AS5600, IMU,
+# NODE) are the names of the parts themselves, which prose names together
+# wherever it compares the AS5600 with the IMU, its gaps, its counts or its
+# resolution; the pages that list ANGLE SOURCE's choices name all three.
 NOT_MENUS = {"ina228_addr", "old_addr", "old_ch", "watch", "kb_see",
              "web_writes", "imu_axis", "imu_sign", "imu_rate", "pdmini_baud",
-             "dial_thr", "dial_srv"}
+             "dial_thr", "dial_srv", "angle_source"}
 
 
 def option_lists() -> dict[str, list[str]]:

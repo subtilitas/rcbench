@@ -4658,7 +4658,7 @@ dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.0-rc2
 | `fw` | die Firmwareversion des Panels | alle sechs |
 | `servo` | der TYP des Profils | `ATEST`, `LIMIT`, `RUDDR` |
 | `meter` | das Messgerät des Stroms: ein INA3221-Kanal, `PDMINI` oder `MODEL` | `ATEST`, `LIMIT`, `RUDDR` |
-| `angle` | die Winkelquelle, `AS5600` oder die IMU mit ihrer Achse | `ATEST`, `LIMIT`, `RUDDR`, mit einer Winkelquelle |
+| `angle` | die Winkelquelle, `AS5600`, oder die IMU oder der Winkelknoten mit seiner Achse (`IMU X+`, `NODE Y-`) | `ATEST`, `LIMIT`, `RUDDR`, mit einer Winkelquelle |
 | `id` | die ID des gelabelten Servos, bis 23 Zeichen ([Servo](Servo-de.md#gelabelte-servos-ablage)) | die Dateien im Ordner eines gelabelten Servos |
 
 Ein Schlüssel mit leerem Wert fehlt. In einem Wert wird jedes `&`, `=`, `;`,
@@ -7809,7 +7809,7 @@ Bluetooth LE bis zum Neustart des Panels.
 | DIAL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `KEIN DIAL GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN DIAL`, `VERBUNDEN, KEIN EREIGNIS`, `ANDERES PROTOKOLL n`, `VERBUNDEN`, `GESTÖRT`, `DIAL VERLOREN` | 1 bei AUS; 5 bei EIN |
 | AUSWUCHTKNOTEN | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `KEIN KNOTEN GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN KNOTEN`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `VERBUNDEN, KEIN BERICHT`, `BERICHTET` | 1 bei AUS; 5 bei EIN |
 | DRUCKER | `NICHT GEBUNDEN`, im Leerlauf der Name des gebundenen Druckers, `SUCHE LÄUFT`, `VERBUNDEN`, die Phase einer Anfrage oder ihr Ergebnis ([WIRELESS: der Etikettendrucker](#wireless-der-etikettendrucker)) | 8 |
-| WINKELKNOTEN | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `KEIN KNOTEN GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN KNOTEN`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN WINKEL`, `VERBUNDEN, KEIN WINKEL`, `SENDET WINKEL` ([WIRELESS: der Winkelknoten](#wireless-der-winkelknoten)) | 1 bei AUS; 10 bei EIN |
+| WINKELKNOTEN | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `KEIN KNOTEN GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN KNOTEN`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN WINKEL`, `VERBUNDEN, KEIN WINKEL`, `SENDET WINKEL` ([WIRELESS: der Winkelknoten](#wireless-der-winkelknoten)) | 1 bei AUS; 15 bei EIN |
 | LEISTUNGSKNOTEN | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `KEIN KNOTEN GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `KEIN LEISTUNGSKNOTEN`, `VERBUNDEN, KEIN MESSWERT`, `ANDERES PROTOKOLL n`, `INA228-SETUP ABGELEHNT`, `KEIN INA228 AM KNOTEN`, `VERBUNDEN`, `300ms KEIN MESSWERT`, `KNOTEN VERLOREN` ([WIRELESS: der Leistungsknoten](#wireless-der-leistungsknoten)) | 2 bei AUS: Leistungsknoten und INA228-QUELLE; 5 bei EIN |
 
 ![WIRELESS auf dem DIAL-Eintrag](img/de/setup-wireless-dial.png)
@@ -7912,10 +7912,12 @@ und seine Berichte werden nicht übernommen.
 ![WIRELESS auf dem WINKELKNOTEN-Eintrag](img/de/setup-wireless-ang.png)
 
 Der WINKELKNOTEN-Eintrag verbindet den Winkelknoten, ein Waveshare
-ESP32-S3-Touch-LCD-1.85 in seiner Rolle ANGLE, das die Winkel eines Ruders
-um seine X- und Y-Achse aus seinem Beschleunigungssensor alle 20ms sendet
-([Sensorknoten](Nodes-de.md#das-panel)). Der Eintrag zeigt die Winkel; kein
-Lauf liest sie.
+ESP32-S3-Touch-LCD-1.85 oder ein Waveshare ESP32-C6-Touch-LCD-1.47 in
+seiner Rolle ANGLE, das die Winkel eines Ruders um seine X- und Y-Achse aus
+seinem Beschleunigungssensor alle 20ms sendet
+([Sensorknoten](Nodes-angle-de.md)). Der Eintrag zeigt die
+Winkel; die Servoläufe lesen sie mit WINKELQUELLE NODE
+([Servo-Abläufe](Servo-de.md#der-winkelknoten-als-winkelquelle)).
 
 | Zeile | Werte | Vorgabe | Wirkung |
 | --- | --- | --- | --- |
@@ -7928,15 +7930,21 @@ Lauf liest sie.
 | Kalibrierung | `KALIBRIERT`, `NICHT KALIBRIERT`, `--` | | die Kalibrierung des Knotens in 6 Lagen, auf seinem eigenen Bildschirm; `NICHT KALIBRIERT` lässt einen Offset bis 100mg und einen Skalenfehler bis 6% |
 | Nullpunkt | | | Tippen nimmt die aktuellen Winkel als 0° und schreibt ZERO zum Knoten, dessen Bildschirm ab diesem Schreiben 0.00° zeigt; gesperrt mit `NOCH KEIN WINKEL VOM KNOTEN` ohne Frame in den letzten 300ms. Der Nullpunkt gehört dem Panel und wird nie gespeichert. Ein Schreiben, das der Abbruch der Verbindung unterbrach, geht auf der nächsten Verbindung, eines mit Zeitüberschreitung geht erneut, 3 Schreibvorgänge insgesamt. Ein Knoten, gebaut vor ZERO, lehnt es ab (ATT-Fehler 0x13): der Nullpunkt des Panels bleibt, das Band zeigt `NULLPUNKT BRAUCHT NEUERE KNOTEN-FIRMWARE: NULLPUNKT NUR AM PANEL`, die Zeile `NUR PANEL`, und bis zu seiner nächsten Verbindung wird kein ZERO mehr zu diesem Knoten geschrieben |
 | Nullpunkt löschen | | | Tippen vergisst den Nullpunkt des Panels und ein noch ausstehendes ZERO; der Bildschirm des Knotens behält seinen. Gesperrt mit `KEIN NULLPUNKT GESETZT`, solange keiner gesetzt ist |
+| Knoten-Achse | X, Y | X | die Achse, die WINKELQUELLE NODE liest: das Scharnier längs der X- oder Y-Achse des Knotens; der Knoten hat kein Z |
+| Knoten-Vorzeichen | +, - | + | `-` kehrt das Vorzeichen um, das die Läufe lesen |
+| Knoten-Filter | 1 bis 50 | 1 | der Tiefpass des Panels auf den Winkeln des Knotens, Frames bis 63% eines Sprungs; 1 ist aus |
+| Knoten-Einschwingzeit | 0,5 bis 10,0s | 0,5s | die Einschwingregel von RUDER AUTO am Knoten: das Fenster, über das der Winkel ruhig bleiben muss |
+| Knoten-Genauigkeit | 0,05 bis 1,00° | 0,10° | die größte Spanne des Winkels über dieses Fenster |
 
 ![Dasselbe, bis NULLPUNKT und NULLPUNKT LÖSCHEN gezogen](img/de/setup-wireless-ang-zero.png)
 
-WINKELKNOTEN ZURÜCKSETZEN setzt Winkelknoten auf AUS zurück; der gebundene
+WINKELKNOTEN ZURÜCKSETZEN setzt Winkelknoten auf AUS und die fünf
+Einstellungen unter den Live-Zeilen auf ihre Vorgaben zurück; der gebundene
 Knoten bleibt. Binden, Lösen und Winkelknoten AUS vergessen den Nullpunkt.
 Ein Knoten, dessen INFO eine andere Rolle oder ein anderes Protokoll nennt,
 zeigt `ROLLE r, PROTOKOLL p`, einer, der die Rolle Winkel auf einer anderen
-Platine als der 1.85 (Platine 3) nennt, `PLATINE b: KEIN WINKEL`, und die
-Frames beider werden nicht übernommen.
+Platine als der 1.85 (Platine 3) oder der C6-1.47 (Platine 4) nennt,
+`PLATINE b: KEIN WINKEL`, und die Frames beider werden nicht übernommen.
 
 Das Panel sendet die LÄNGE der RUDER-Aufgabe (10 bis 500mm) an den
 verbundenen Knoten, einmal je Verbindung und wieder bei jeder Änderung,

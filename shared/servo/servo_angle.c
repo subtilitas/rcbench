@@ -1,13 +1,14 @@
 /**
  * @file
- * @brief The angle source of the servo runs: the IMU's angle as AS5600
- *        counts, the center each source's degrees are taken from, and the
+ * @brief The angle source of the servo runs: the IMU's or the angle
+ *        node's angle as AS5600 counts, the center each source's degrees are taken from, and the
  *        source's name.
  *
  * The servo test and the limit run judge moves in counts of the AS5600
  * (SERVO_TEST_ENC_TOL_COUNTS, servo_test.h).  An IMU angle is carried in the
  * same form: 360 / 4096 = 0.088° a count, center 0, so its degrees from the
- * zero the IMU took are the counts from count 0.
+ * zero the IMU took are the counts from count 0.  The angle node's are
+ * carried the same way.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -53,7 +54,8 @@ bool servo_angle_enc(const servo_angle_in_t *in, servo_test_enc_t *out)
 
 uint16_t servo_angle_center(servo_angle_src_t src, uint16_t enc_center)
 {
-    return (src == SERVO_ANGLE_IMU) ? 0u : enc_center;
+    return (src == SERVO_ANGLE_IMU || src == SERVO_ANGLE_NODE) ? 0u
+                                                               : enc_center;
 }
 
 const char *servo_angle_name(servo_angle_src_t src, uint8_t axis, bool neg,
@@ -62,7 +64,14 @@ const char *servo_angle_name(servo_angle_src_t src, uint8_t axis, bool neg,
     if (buf == NULL || n == 0u) {
         return buf;
     }
-    if (src != SERVO_ANGLE_IMU) {
+    if (src == SERVO_ANGLE_NODE) {
+        /* The node sends X and Y alone: no yaw (docs/Nodes.md). */
+        if (axis > 1u) {
+            snprintf(buf, n, "NODE");
+        } else {
+            snprintf(buf, n, "NODE %c%c", "XY"[axis], neg ? '-' : '+');
+        }
+    } else if (src != SERVO_ANGLE_IMU) {
         snprintf(buf, n, "AS5600");
     } else if (axis > 2u) {
         snprintf(buf, n, "IMU");

@@ -674,6 +674,30 @@ void servo_screen_set_imu_zero(uint32_t gen);
  */
 void servo_screen_set_imu_settle(uint32_t ms);
 
+/**
+ * @brief The angle node's AXIS and SIGN that ANGLE SOURCE NODE reads
+ *        (SET_NOD_AXIS, SET_NOD_SIGN), as servo_screen_set_imu_axis().
+ * @param axis 0 X, 1 Y; the node has no Z.
+ * @param neg  The SIGN negative.
+ */
+void servo_screen_set_node_axis(uint8_t axis, bool neg);
+
+/**
+ * @brief The angle node's zero generation (ang_node_t's zero_gen), as
+ *        servo_screen_set_imu_zero(): another generation drops RUDDER's
+ *        zero and MAX taken on the node.
+ * @param gen The generation.
+ */
+void servo_screen_set_node_zero(uint32_t gen);
+
+/**
+ * @brief How much longer the node's filtered angle can take to settle
+ *        (imu_filter_settle_ms() of NODE FILTER), as
+ *        servo_screen_set_imu_settle() with ANGLE SOURCE NODE.
+ * @param ms The time, ms; 0 for NODE FILTER 1.
+ */
+void servo_screen_set_node_settle(uint32_t ms);
+
 /** The pin servo_screen_set_drive() takes for a port without a known pin. */
 #define SERVO_SCREEN_NO_PIN 0xFFu
 /** The target servo_screen_set_drive() takes while the IOmcu's page

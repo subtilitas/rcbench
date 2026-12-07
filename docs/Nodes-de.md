@@ -11,7 +11,8 @@ Beschleunigungssensors und einen Indexsensor und sendet alle 250ms einen
 Auswuchtbericht. Der Anzeigeknoten ist der Leistungsknoten auf einem
 2,8"-Touch-Display-Board mit ESP32-S3, versorgt aus dem Pack, das seine
 Messwerte auch auf dem eigenen Bildschirm zeigt
-([Der Anzeigeknoten](#der-anzeigeknoten)).
+([Der Anzeigeknoten](#der-anzeigeknoten)). Der Winkelknoten sendet die
+Winkel eines Ruders ([Der Winkelknoten am Panel](Nodes-angle-de.md)).
 
 Der Leistungsknoten dient der Messung, nicht als Schutzfunktion. Keine
 Grenze und keine Abschaltung des Prüfstands liest ihn, so wie keine den

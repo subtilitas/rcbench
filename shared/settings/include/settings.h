@@ -251,6 +251,11 @@ typedef enum {
     SET_SCANNER_MODE,
     /* --- the angle node (SETUP > WIRELESS > ANGLE NODE, ang_node.h) ---- */
     SET_ANODE_EN,
+    SET_NOD_AXIS,
+    SET_NOD_SIGN,
+    SET_NOD_FILTER,
+    SET_NOD_SETTLE,
+    SET_NOD_PREC,
 
     SETTING_COUNT
 } setting_id_t;
