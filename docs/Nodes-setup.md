@@ -517,7 +517,8 @@ to the same roles):
 - Once the node's INFO names the new role on the same address, the panel
   moves the node: the new role's entry takes its address and its own name
   and switches ON, the old entry unbinds it, both are saved, and the band
-  reads `THE NODE IS NOW UNDER BALANCE NODE`. The move waits while ARMED.
+  reads `THE NODE IS NOW UNDER BALANCE NODE`. The move waits while ARMED
+  and while a switch to ARMED waits.
 - A node keeps its role while a pack is on the power node's XT60 or a
   firmware update runs. It says so on its console only: the panel's
   entries stay as they are, and the band shows no refusal.

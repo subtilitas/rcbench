@@ -73,7 +73,6 @@ static bool view_same(const pnode_view_t *a, const pnode_view_t *b)
 
 void wireless_pane_set_pnode(const pnode_view_t *v)
 {
-    wln_role_follow(&s_f);
     pnode_view_t next;
     if (v != NULL) {
         memcpy(&next, v, sizeof(next));
@@ -81,6 +80,7 @@ void wireless_pane_set_pnode(const pnode_view_t *v)
         memset(&next, 0, sizeof(next));
     }
     if (view_same(&next, &s_node)) {
+        wln_role_follow(&s_f);
         return;
     }
     const bool shunt_no = v != NULL
@@ -102,6 +102,7 @@ void wireless_pane_set_pnode(const pnode_view_t *v)
     settings_screen_invalidate();
     wln_alerts(&s_f, &was, v != NULL,
                shunt_no ? TR(PNODE_SHUNT_REFUSED) : NULL, s_node.have_info);
+    wln_role_follow(&s_f);
 }
 
 /* ---------------------------------------------------------- SCAN FOR NODE */

@@ -203,6 +203,14 @@ const char *wln_locked(void)
 
 /* -------------------------------------------------------------- NODE ROLE */
 
+/** @brief ARMED or an arm waiting, from the frame task (wln_live()). */
+static bool s_live;
+
+void wln_live(bool live)
+{
+    s_live = live;
+}
+
 /** @brief A role's entry: its name and the settings that bind a node. */
 typedef struct {
     uint8_t           role; /**< RCNODE_ROLE_* */
@@ -383,7 +391,8 @@ void wln_role_follow(wln_t *f)
         f->pick_role = 0u;   /* unbound, or another node bound */
         return;
     }
-    if (v->node_role != f->pick_role || ui_router_status()->armed) {
+    if (v->node_role != f->pick_role || s_live
+        || ui_router_status()->armed) {
         return;
     }
     const wln_entry_t *e = entry_of(f->pick_role);

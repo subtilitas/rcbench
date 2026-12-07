@@ -3,7 +3,8 @@
  * row's value, its list of the roles the node's image runs, the band's
  * reasons for a tap without a list, a pick refused while the role's entry
  * has another node bound, the ROLE command queued, and the node's move to
- * the role's entry once its INFO names the role.
+ * the role's entry once its INFO names the role, held while ARMED or an
+ * arm waits, and read from the view just taken.
  *
  * The failures this is about: a role offered that the node's image does
  * not run, a ROLE written while ARMED, a pick that overwrites the bind of
@@ -191,10 +192,10 @@ TEST_CASE(the_node_moves_to_the_entry_of_its_new_role)
     wireless_pane_set_bal(&gone);
     CHECK_EQ(drain_bal(), 0);
     CHECK(!settings_get_bool(SET_PNODE_EN));
-    bal_view_t moved = bal_node(RCNODE_ROLE_POWER, 0u, false);
-    wireless_pane_set_bal(&moved);
     /* ARMED: the move waits. */
     set_armed(true);
+    bal_view_t moved = bal_node(RCNODE_ROLE_POWER, 0u, false);
+    wireless_pane_set_bal(&moved);
     wireless_pane_set_bal(&moved);
     CHECK_EQ(drain_bal(), 0);
     CHECK_STR_EQ(settings_text(SET_TEXT_PNODE_ADDR), "");
@@ -280,6 +281,55 @@ TEST_CASE(the_angle_entry_lists_power_first_for_the_c6_147)
     CHECK(wireless_pane_pnode_role_row.pick != NULL);
 }
 
+TEST_CASE(an_arm_waiting_holds_the_move_as_armed_does)
+{
+    fresh_hub();
+    wln_live(false);
+    bal_view_t v = bal_node(RCNODE_ROLE_BALANCE, C6_ROLES, true);
+    wireless_pane_set_bal(&v);
+    wireless_bal_role_row.pick(0);
+    CHECK_EQ(drain_bal(), 1);
+    /* The router reads SAFE, but the frame task has an arm waiting. */
+    wln_live(true);
+    bal_view_t moved = bal_node(RCNODE_ROLE_POWER, 0u, false);
+    wireless_pane_set_bal(&moved);
+    wireless_pane_set_bal(&moved);
+    CHECK_EQ(drain_bal(), 0);
+    CHECK_STR_EQ(settings_text(SET_TEXT_PNODE_ADDR), "");
+    CHECK(!settings_get_bool(SET_PNODE_EN));
+    wln_live(false);
+    wireless_pane_set_bal(&moved);
+    bal_cmd_t c;
+    CHECK(wireless_pane_take_bal(&c));
+    CHECK_EQ(c.kind, RNODE_CMD_UNBIND);
+    CHECK_STR_EQ(settings_text(SET_TEXT_PNODE_ADDR), ADDR);
+}
+
+TEST_CASE(a_new_address_in_the_view_drops_the_pick_before_any_move)
+{
+    fresh_hub();
+    wln_live(false);
+    bal_view_t v = bal_node(RCNODE_ROLE_BALANCE, C6_ROLES, true);
+    wireless_pane_set_bal(&v);
+    wireless_bal_role_row.pick(0);
+    CHECK_EQ(drain_bal(), 1);
+    /* The new role confirmed while ARMED: the move waits. */
+    set_armed(true);
+    bal_view_t moved = bal_node(RCNODE_ROLE_POWER, 0u, false);
+    wireless_pane_set_bal(&moved);
+    CHECK_EQ(drain_bal(), 0);
+    /* SAFE again, and the same view brings another node bound: the move
+     * reads that view, so the pick drops and nothing is unbound. */
+    set_armed(false);
+    bal_view_t w = bal_node(RCNODE_ROLE_BALANCE, C6_ROLES, true);
+    snprintf(w.bound_addr, sizeof w.bound_addr, "%s", OTHER);
+    wireless_pane_set_bal(&w);
+    wireless_pane_set_bal(&w);
+    CHECK_EQ(drain_bal(), 0);
+    CHECK_STR_EQ(settings_text(SET_TEXT_PNODE_ADDR), "");
+    CHECK(!settings_get_bool(SET_PNODE_EN));
+}
+
 int main(void)
 {
     RUN(the_row_names_the_role_and_lists_the_roles_of_the_image);
@@ -288,5 +338,7 @@ int main(void)
     RUN(the_node_moves_to_the_entry_of_its_new_role);
     RUN(another_bind_drops_the_pick_and_a_kept_role_moves_nothing);
     RUN(the_angle_entry_lists_power_first_for_the_c6_147);
+    RUN(an_arm_waiting_holds_the_move_as_armed_does);
+    RUN(a_new_address_in_the_view_drops_the_pick_before_any_move);
     return test_summary("wireless_role");
 }

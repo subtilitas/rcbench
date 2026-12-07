@@ -271,7 +271,6 @@ static bool same_view(const bal_view_t *a, const bal_view_t *b)
 
 void wireless_pane_set_bal(const bal_view_t *v)
 {
-    wln_role_follow(&s_f);
     bal_view_t next;
     if (v != NULL) {
         memcpy(&next, v, sizeof(next));
@@ -279,12 +278,14 @@ void wireless_pane_set_bal(const bal_view_t *v)
         memset(&next, 0, sizeof(next));
     }
     if (same_view(&next, &s_bal)) {
+        wln_role_follow(&s_f);
         return;
     }
     const rnode_view_t was = s_bal.rv;
     s_bal = next;
     settings_screen_invalidate();
     wln_alerts(&s_f, &was, v != NULL, NULL, s_bal.info_role != 0u);
+    wln_role_follow(&s_f);
 }
 
 /* -------------------------------------------------------------- NODE NAME */

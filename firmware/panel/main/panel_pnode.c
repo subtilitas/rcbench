@@ -37,6 +37,7 @@
 #include "panel_rnode.h"
 #include "ui_screen.h"
 #include "ui_text.h"
+#include "wireless_node.h"
 #include "wireless_pane.h"
 
 /** @brief The console lines' tag. */
@@ -411,6 +412,8 @@ void panel_pnode_frame(bool armed)
     s_seen = s_view;
     bind_seq = s_bind_seq;
     taskEXIT_CRITICAL(&s_mux);
+    /* NODE ROLE's move waits while ARMED or an arm waits. */
+    wln_live(armed);
     wireless_pane_set_pnode(&s_seen);
     link_notices((pnode_link_t)s_seen.link, armed);
     /* A bind that ended is kept in SETUP, with a save asked, so the node

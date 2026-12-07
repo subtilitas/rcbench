@@ -36,6 +36,7 @@
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "wireless_bal.h"
+#include "wireless_node.h"
 
 /** @brief The console lines' tag. */
 static const char *TAG = "bal";
@@ -331,6 +332,8 @@ void panel_bal_frame(bool armed, int blades, uint32_t rpm)
     s_wants.blades = (uint8_t)(blades < 1 ? 1 : blades > 12 ? 12 : blades);
     s_wants.rpm = rpm;
     taskEXIT_CRITICAL(&s_mux);
+    /* NODE ROLE's move waits while ARMED or an arm waits. */
+    wln_live(armed);
     wireless_pane_set_bal(&s_seen.v);
     /* A bind that ended is kept in SETUP, with a save asked, so the node
      * is the bound one after a restart; the node's own name with it. */

@@ -32,10 +32,11 @@
  *   has another node bound; otherwise RNODE_CMD_SETROLE goes out and the
  *   node restarts in the role.
  * - Once the node's INFO names the role picked, on the same bound
- *   address and while SAFE, the node moves: the other role's entry takes
- *   its address and its own name and is switched ON, and this entry
- *   unbinds it (wln_role_follow()).  A node that keeps its role (a pack
- *   on the power node's XT60) stays where it is.
+ *   address, while SAFE with no arm waiting (wln_live()), the node moves:
+ *   the other role's entry takes its address and its own name and is
+ *   switched ON, and this entry unbinds it (wln_role_follow()).  A node
+ *   that keeps its role (a pack on the power node's XT60) stays where it
+ *   is.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -250,12 +251,22 @@ void wln_role_pick(wln_t *f, int i);
 void wln_role_tap(const wln_t *f);
 
 /**
+ * @brief The bench as the panel's frame task sees it: ARMED, or a switch to
+ *        ARMED waiting.  NODE ROLE's move (wln_role_follow()) waits while
+ *        it holds, as it does while the band's status reads ARMED.
+ * @param live ARMED or an arm waiting.
+ */
+void wln_live(bool live);
+
+/**
  * @brief The move of a node NODE ROLE restarted in another role: once its
  *        INFO names that role on the bound address while SAFE, the role's
  *        entry takes the address, the node's own name and ON, with a save
  *        asked, this entry's UNBIND is queued and the band names the
- *        entry.  Another address bound drops the pick.  Call with each new
- *        view of the entry.
+ *        entry.  Another address bound drops the pick.  It waits while the
+ *        band's status reads ARMED and while wln_live() holds.  Call after
+ *        the entry took each new view, so the address checked is the one
+ *        just bound.
  * @param f The frame, its view the new one.
  */
 void wln_role_follow(wln_t *f);

@@ -447,7 +447,6 @@ static bool same_live(const ang_view_t *a, const ang_view_t *b)
 
 void wireless_pane_set_ang(const ang_view_t *v)
 {
-    wln_role_follow(&s_f);
     ang_view_t next;
     if (v != NULL) {
         memcpy(&next, v, sizeof(next));
@@ -456,6 +455,7 @@ void wireless_pane_set_ang(const ang_view_t *v)
     }
     const bool frame = same_frame(&next, &s_ang);
     if (frame && same_live(&next, &s_ang)) {
+        wln_role_follow(&s_f);
         return;
     }
     const rnode_view_t was = s_ang.rv;
@@ -468,6 +468,7 @@ void wireless_pane_set_ang(const ang_view_t *v)
     } else {
         settings_screen_live();
     }
+    wln_role_follow(&s_f);
 }
 
 /* -------------------------------------------------------------- NODE ROLE */

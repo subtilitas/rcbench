@@ -550,7 +550,8 @@ dieselben Rollen):
   zieht das Panel den Knoten um: Der Eintrag der neuen Rolle übernimmt
   seine Adresse und seinen eigenen Namen und schaltet EIN, der alte Eintrag
   löst die Bindung, beides wird gespeichert, und das Band zeigt `DER
-  KNOTEN STEHT JETZT UNTER AUSWUCHTKNOTEN`. Bei ARMED wartet der Umzug.
+  KNOTEN STEHT JETZT UNTER AUSWUCHTKNOTEN`. Bei ARMED und solange ein
+  Wechsel zu ARMED wartet, wartet der Umzug.
 - Ein Knoten behält seine Rolle, solange ein Akku am XT60 des
   Leistungsknotens hängt oder ein Firmware-Update läuft. Das sagt er nur an
   seiner Konsole: Die Einträge am Panel bleiben, wie sie sind, und das Band
