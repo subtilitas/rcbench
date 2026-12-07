@@ -20,6 +20,18 @@ history is in git.
 
 ### Added
 
+- `hardware/mechanical/models/casing/c6lcd147_case.step`, `.stl`,
+  `c6lcd147_clip.step`, `.stl` and `c6lcd147_light_pipe.step`, `.stl` with
+  their renders: a one-piece PETG case for the Waveshare
+  ESP32-C6-Touch-LCD-1.47 with the 200mAh cell 601040, 30.1 x 50.0 x
+  18.3mm, board screwed from the bottom with 4 M2 x 6 countersunk screws
+  into its standoffs, flexures for BOOT and RST, USB-C window, 2 L-shaped
+  light pipes for the LEDs CHG and PWR, and a clip for control surfaces 2
+  to 6mm thick on one M3 screw and 2 pyramids
+  ([Mechanical parts](hardware/mechanical/README.md)).
+- `hardware/mechanical/models/parts/lipo_601040_200mah.step` and its
+  render: the cell 601040 (RmtcBal, 200mAh), 10.0 x 40.0 x 6.0mm from its
+  type number, not measured.
 - `hardware/mechanical/models/pcb/esp32_c6_lcd_147.step` and its 2
   renders: the Waveshare ESP32-C6-Touch-LCD-1.47, a 1.47" display board
   in a frame 44.50 x 24.55mm, 10.60mm over all, measured from Waveshare's
