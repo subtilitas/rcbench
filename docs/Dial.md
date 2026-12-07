@@ -159,10 +159,11 @@ idf.py -B build-k518 -D SDKCONFIG=build-k518/sdkconfig \
 The board is a choice of `firmware/dial/main/Kconfig.projbuild`;
 `sdkconfig.k518` picks the K518 and its 16MB flash and 8MB octal PSRAM.
 CI names the K518's images `rcbench-dial-k518-<version>.bin` and
-`rcbench-dial-k518-merged-<version>.bin`. A release carries the merged
-image and its `.sig` file, for offset 0x0 as the Dial's; the web flasher
-lists it as the K518 ([flasher/README.md](../flasher/README.md)). The
-application image alone is not a release asset.
+`rcbench-dial-k518-merged-<version>.bin`. A release carries both, each
+with its `.sig` file: the merged image for offset 0x0 as the Dial's, which
+the web flasher lists as the K518 ([flasher/README.md](../flasher/README.md)),
+and the application image, the file `shared/devupd/devimg.c` names for
+the K518's update. No row of UPDATES sends it yet.
 
 The partition table (`firmware/dial/partitions.csv`) holds NVS, two
 application slots of 3,072kB and their otadata. The image is

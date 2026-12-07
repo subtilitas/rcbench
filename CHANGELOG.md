@@ -43,11 +43,12 @@ protocol stays 4.42, the C6 radio's esp_hosted 2.13.0. The assets are
 `rcbench-node-display-merged-0.24.0-rc2.bin`,
 `rcbench-node-c6147-0.24.0-rc2.bin`,
 `rcbench-node-c6147-merged-0.24.0-rc2.bin`,
-`rcbench-node-srv-merged-0.24.0-rc2.bin`,
-`rcbench-node-ws185-merged-0.24.0-rc2.bin`, `rcbench-dial-0.24.0-rc2.bin`,
-`rcbench-dial-merged-0.24.0-rc2.bin`,
+`rcbench-node-ws185-0.24.0-rc2.bin`,
+`rcbench-node-ws185-merged-0.24.0-rc2.bin`,
+`rcbench-node-srv-merged-0.24.0-rc2.bin`, `rcbench-dial-0.24.0-rc2.bin`,
+`rcbench-dial-merged-0.24.0-rc2.bin`, `rcbench-dial-k518-0.24.0-rc2.bin`,
 `rcbench-dial-k518-merged-0.24.0-rc2.bin`, a `.sig` beside each of these
-16 `.bin` files, the printer files' bundle
+18 `.bin` files, the printer files' bundle
 `rcbench-printers-v0.24.0-rc2.txt` with its `.sig`, and `SHA256SUMS`,
 which lists the ZIP archives, the `.bin` files and the bundle and no
 signature. After the publish, `release.yml` starts `pages.yml` on `main`,
@@ -71,11 +72,8 @@ of this release's images, and UPDATES marks its step current. HOLD 2s TO
 REINSTALL on SINGLE UPDATES sends this release's image. The C6 image of
 this release holds 6 links under the same esp_hosted 2.13.0; a C6 on the
 5-link image of 0.24.0-rc1 gets it with HOLD 2s TO REINSTALL THE C6 RADIO.
-The release carries no application image of the 1.85 node, the servo
-node or the K518, only their merged images: a 1.85 node in the POWER role
-on the POWER NODE FIRMWARE row finds no `rcbench-node-ws185-0.24.0-rc2.bin`
-line in `SHA256SUMS` (`D13`). Load these boards over USB with the web
-flasher. To set up a new bench, load both boards over USB as
+The servo node takes no update from a panel; the release carries its
+merged image only, for the web flasher. To set up a new bench, load both boards over USB as
 [First run, §1](docs/FirstRun.md#1-flash-both-boards) describes, or with
 the [web flasher](flasher/README.md).
 
@@ -84,6 +82,14 @@ The entries below cover the 43 pull requests merged since v0.24.0-rc1:
 
 ### Added
 
+- `release.yml` publishes the application images of the 1.85 node
+  (`rcbench-node-ws185-<version>.bin`) and of the K518
+  (`rcbench-dial-k518-<version>.bin`) with their `.sig` files, so
+  `SHA256SUMS` lists the files `shared/devupd/devimg.c` names for their
+  update; the POWER NODE FIRMWARE row sends the 1.85 node's, no row of
+  UPDATES sends the K518's yet.
+  `test/tools/test_release_assets.py` holds every image of `devimg.c`
+  to a copy in the Package step.
 - Node core (`firmware/nodecore`, `shared/ncore`), shared by the node and
   the Dial firmware: one header per board (`nc_board_*.h`: C6-Zero,
   ES3C28P, M5 Dial, K518, 1.85, C6-1.47) with pins, display, touch, latch,
