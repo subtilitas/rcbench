@@ -9,9 +9,11 @@
 # JC3636K518C's boot face and reading faces, drawn at its own 360 x 360;
 # dk518_render_scene() draws a scene a node builds with the scene-only
 # builders of dial_scene.c.  dial_rtouch.c turns touch zones into the
-# encoder's detents and the screen button's PRESS and HOLD.
+# encoder's detents and the screen button's PRESS and HOLD.  dkr_draw.c
+# draws the same scenes on the Waveshare ESP32-C6-Touch-LCD-1.47's 172 x 320
+# portrait display, its rings along the rounded outline.
 set(SRCS dial_scene.c dial_draw.c dial_text.c dial_rings.c dial_button.c
-         dk518_boot.c dk518_draw.c dial_rtouch.c)
+         dk518_boot.c dk518_draw.c dial_rtouch.c dkr_draw.c)
 
 if(ESP_PLATFORM)
     # The Dial builds the theme alone of shared/ui: ui_theme.c needs gfx.h

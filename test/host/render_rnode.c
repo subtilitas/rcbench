@@ -8,7 +8,11 @@
  *        tools/render_rnode.py, whose committed images CI compares with
  *        the current render.
  *
- *     render_rnode <out.ppm> <scene> <en|de>
+ *     render_rnode <out.ppm> <scene> <en|de> [c6147]
+ *
+ * With c6147 the same scene is drawn by dkr_render_scene() at 172 x 320,
+ * the Waveshare ESP32-C6-Touch-LCD-1.47's frame, with that board's name
+ * and its parts on the I2C scan.
  *
  * Scenes: boot (3s in, no link), meter (a run on a 6S pack, linked),
  * no-sensor (no window, no link, on USB), extremes (the run's highest and
@@ -30,15 +34,26 @@
 #include <string.h>
 
 #include "dk518_face.h"
+#include "dkr_face.h"
 #include "ncore_role.h"
 #include "node_rface.h"
 
-/** @brief The frame. */
+/** @brief The frame: the 1.85's 360 x 360, or the C6-1.47's 172 x 320. */
 static gfx_color_t s_fb[DK518_SIZE * DK518_SIZE];
+/** @brief The frame's width and height, pixels. @{ */
+static int s_w = DK518_SIZE;
+static int s_h = DK518_SIZE; /**< height */
+/** @} */
+/** @brief The board's line on the boot face. */
+static const char *s_board = "WAVESHARE 1.85";
 
 /** @brief The 1.85's parts on its I2C bus, as node_rdisp.c names them. */
 static const nscan_part_t k_parts[] = {
     { 0x20u, "TCA9554" }, { 0x51u, "PCF85063" }, { 0x6Bu, "QMI8658" },
+};
+/** @brief The C6-1.47's parts on its I2C bus, as node_rdisp.c names them. */
+static const nscan_part_t k_parts_c6147[] = {
+    { 0x63u, "AXS5106L" }, { 0x6Bu, "QMI8658" },
 };
 
 /**
@@ -53,8 +68,8 @@ static int write_ppm(const char *path)
         perror(path);
         return 1;
     }
-    fprintf(f, "P6\n%d %d\n255\n", DK518_SIZE, DK518_SIZE);
-    for (int i = 0; i < DK518_SIZE * DK518_SIZE; ++i) {
+    fprintf(f, "P6\n%d %d\n255\n", s_w, s_h);
+    for (int i = 0; i < s_w * s_h; ++i) {
         uint8_t rgb[3];
         gfx_unpack(s_fb[i], &rgb[0], &rgb[1], &rgb[2]);
         fwrite(rgb, 1, 3, f);
@@ -92,7 +107,7 @@ static void live_run(nrf_live_t *l, uint8_t lang)
     l->batt_mv = 3950u;
     l->ble_name = "rcbench-pwr-3A10";
     l->version = "0.23.18";
-    l->board = "WAVESHARE 1.85";
+    l->board = s_board;
 }
 
 /**
@@ -181,10 +196,16 @@ static int state_of(const char *name, nrf_t *s, nrf_live_t *l, uint32_t *now)
         nscan_t r;
         memset(&r, 0, sizeof r);
         r.done = true;
-        mark(&r, 0x20u, false, false);
-        mark(&r, 0x40u, true, false);
-        mark(&r, 0x48u, false, true);
-        mark(&r, 0x51u, false, false);
+        if (s_w == DKR_W) {             /* the C6-1.47's own parts */
+            mark(&r, 0x40u, true, false);
+            mark(&r, 0x48u, false, true);
+            mark(&r, 0x63u, false, false);
+        } else {
+            mark(&r, 0x20u, false, false);
+            mark(&r, 0x40u, true, false);
+            mark(&r, 0x48u, false, true);
+            mark(&r, 0x51u, false, false);
+        }
         mark(&r, 0x6Bu, false, false);
         setup_at(s, NRF_ROW_SCAN);
         (void)nrf_press(s, 300u, false);
@@ -224,7 +245,7 @@ static void angle_of(nrf_t *s, nrf_live_t *l, uint8_t lang)
     l->batt_mv = 3950u;
     l->ble_name = "rcbench-ang-3A10";
     l->version = "0.24.0";
-    l->board = "WAVESHARE 1.85";
+    l->board = s_board;
     l->ang.online = true;
     l->ang.have = true;
     l->ang.deg = 12.4f;
@@ -347,11 +368,23 @@ int main(int argc, char **argv)
     nst_vals_t v;
     dial_scene_t sc;
     dk518_render_t r;
+    dkr_render_t rr;
     gfx_canvas_t c;
     uint32_t now = 0u;
-    if (argc != 4) {
-        fprintf(stderr, "usage: render_rnode <out.ppm> <scene> <en|de>\n");
+    if (argc != 4 && !(argc == 5 && strcmp(argv[4], "c6147") == 0)) {
+        fprintf(stderr,
+                "usage: render_rnode <out.ppm> <scene> <en|de> [c6147]\n");
         return 1;
+    }
+    const bool rect = argc == 5;
+    const nscan_part_t *parts = k_parts;
+    size_t n_parts = sizeof k_parts / sizeof k_parts[0];
+    if (rect) {
+        s_w = DKR_W;
+        s_h = DKR_H;
+        s_board = "WAVESHARE C6 1.47";
+        parts = k_parts_c6147;
+        n_parts = sizeof k_parts_c6147 / sizeof k_parts_c6147[0];
     }
     uint8_t lang = RCNODE_LANG_EN;
     if (strcmp(argv[3], "de") == 0) {
@@ -368,7 +401,7 @@ int main(int argc, char **argv)
     nrf_init(&s, &v, RCNODE_ROLE_POWER,
              (uint8_t)(NCORE_ROLE_BIT(RCNODE_ROLE_POWER)
                        | NCORE_ROLE_BIT(RCNODE_ROLE_ANGLE)),
-             k_parts, sizeof k_parts / sizeof k_parts[0], 0u);
+             parts, n_parts, 0u);
     live_run(&l, lang);
     if (strcmp(argv[2], "update-ask") == 0) {
         dial_face_view_t u;
@@ -386,6 +419,15 @@ int main(int argc, char **argv)
     } else {
         fprintf(stderr, "unknown scene %s\n", argv[2]);
         return 1;
+    }
+    if (rect) {
+        dkr_render_init(&rr);
+        gfx_canvas_init(&c, s_fb, DKR_W, DKR_H, 0);
+        if (dkr_render_scene(&rr, &c, &sc) != DKR_DRAWN) {
+            fprintf(stderr, "scene %s not drawn\n", argv[2]);
+            return 1;
+        }
+        return write_ppm(argv[1]);
     }
     dk518_render_init(&r);
     gfx_canvas_init(&c, s_fb, DK518_SIZE, DK518_SIZE, 0);

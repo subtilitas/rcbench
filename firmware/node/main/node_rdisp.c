@@ -1,10 +1,20 @@
 /**
  * @file node_rdisp.c
- * @brief The round node's screen and touch on the Waveshare
- *        ESP32-S3-Touch-LCD-1.85: the `disp` task that reads the CST816
- *        as touch zones (dial_rtouch.h), keeps the values (node_vmodel.h)
- *        and the run's totals (node_graph.h), and draws the face the
- *        faces' state picks (node_rface.h) with dk518_render_scene().
+ * @brief The touch-face boards' screen and touch: the `disp` task that
+ *        reads the touch controller as touch zones (dial_rtouch.h), keeps
+ *        the values (node_vmodel.h) and the run's totals (node_graph.h),
+ *        and draws the face the faces' state picks (node_rface.h): on the
+ *        Waveshare ESP32-S3-Touch-LCD-1.85 with dk518_render_scene() at
+ *        360 x 360, on the Waveshare ESP32-C6-Touch-LCD-1.47 with
+ *        dkr_render_scene() at 172 x 320.
+ *
+ * The C6-1.47 differs from the 1.85 described below in its parts: the
+ * AXS5106L at 0x63 on the board's one I2C bus (node_board_i2c(), GPIO18
+ * SDA, GPIO19 SCL), its x mirrored onto the frame (axs5106_map()); the
+ * frame of 110,080 bytes in internal RAM, about 22ms on the SPI bus at
+ * 40MHz (arithmetic, not measured); the BOOT key (GPIO9) as the latch's
+ * key and the update's; the touch zones' thirds of the 172px width; its
+ * I2C SCAN names the AXS5106L and the QMI8658.
  *
  * The `pwr` task hands every closed window to node_disp_window(), every
  * accumulator packet and its calibration to node_disp_acc() and every
@@ -40,7 +50,7 @@
  * (nrf_scene_power()).  Every touch read goes to the latch as activity
  * (node_ws185_touch()); while a power message stands the touch moves the
  * switch-off's focus only.  Drawing and flushing hold the display's mutex
- * (node_ws185_lcd_take()).  A frame whose flush fails is drawn and sent
+ * (node_board_lcd_take()).  A frame whose flush fails is drawn and sent
  * again on the next step.  The values in force are read every step, so a
  * NAME, an axis or a LENGTH the panel or the console wrote reaches the
  * face.
@@ -49,7 +59,7 @@
  */
 #include "node.h"
 
-#if CONFIG_RCNODE_BOARD_WS185 && NODE_BOARD_DISPLAY
+#if NODE_BOARD_TFACE && NODE_BOARD_DISPLAY
 
 #include <stdatomic.h>
 #include <string.h>
@@ -63,6 +73,10 @@
 #include "devota.h"
 #include "dial_rtouch.h"
 #include "dk518_face.h"
+#if CONFIG_RCNODE_BOARD_C6147
+#include "axs5106.h"
+#include "dkr_face.h"
+#endif
 #include "nc_lcd.h"
 #include "nc_touch.h"
 #include "node_graph.h"
@@ -83,8 +97,27 @@
 /** @} */
 _Static_assert(pdMS_TO_TICKS(TP_TIMEOUT_MS) >= 1,
                "an I2C timeout under one tick ends every read");
+#if CONFIG_RCNODE_BOARD_C6147
+/** @brief The renderer of the C6-1.47's rectangle. @{ */
+typedef dkr_render_t rend_t;
+#define REND_INIT  dkr_render_init  /**< clear it */
+#define REND_SCENE dkr_render_scene /**< draw a scene */
+#define REND_DRAWN DKR_DRAWN        /**< drawn in full */
+/** @} */
+/** @brief The board's line on the boot face. */
+#define BOARD_LINE "WAVESHARE C6 1.47"
+#else
+/** @brief The renderer of the 1.85's round glass. @{ */
+typedef dk518_render_t rend_t;
+#define REND_INIT  dk518_render_init  /**< clear it */
+#define REND_SCENE dk518_render_scene /**< draw a scene */
+#define REND_DRAWN DK518_DRAWN        /**< drawn in full */
+/** @} */
+/** @brief The board's line on the boot face. */
+#define BOARD_LINE "WAVESHARE 1.85"
 /** @brief The CST816's auto-sleep register; 1 keeps it awake. */
 #define TP_REG_NO_SLEEP 0xFEu
+#endif
 /** @brief A pack reading at or above this sets the voltage ring's
  *         reference, mV. */
 #define VREF_MIN_MV 1000
@@ -94,8 +127,12 @@ static const char *TAG = "rdisp";
 
 /** @brief The board's own parts on the I2C bus, named on I2C SCAN. */
 static const nscan_part_t k_parts[] = {
+#if CONFIG_RCNODE_BOARD_C6147
+    { NC_TP_ADDR, "AXS5106L" },
+#else
     { NC_EXIO_ADDR, "TCA9554" },
     { NC_RTC_ADDR, "PCF85063" },
+#endif
     { NC_IMU_ADDR, "QMI8658" },
 };
 
@@ -108,7 +145,7 @@ static bool         s_have_cal;       /**< s_cal holds */
 static atomic_int   s_lang;           /**< RCNODE_LANG_* from the last LANG */
 
 static nrf_t          s_nrf;          /**< the faces' state */
-static dk518_render_t s_rend;         /**< what the frame shows */
+static rend_t        s_rend;         /**< what the frame shows */
 static gfx_canvas_t   s_canvas;       /**< the canvas over the frame */
 static dial_rtouch_t  s_rt;           /**< the touch zones */
 static nv_frame_t     s_frame;        /**< the last frame's values */
@@ -165,6 +202,43 @@ void node_disp_lang(uint8_t lang)
                                                  : RCNODE_LANG_EN);
 }
 
+#if CONFIG_RCNODE_BOARD_C6147
+/**
+ * @brief The AXS5106L on the board's bus.  node_c6147.c reset it before
+ *        this runs.
+ * @return true when it was added
+ */
+static bool touch_init(void)
+{
+    switch (nc_touch_add(node_board_i2c(), TP_HZ, TP_TIMEOUT_MS)) {
+    case NC_TOUCH_OK:
+        return true;
+    case NC_TOUCH_SILENT:
+        ESP_LOGW(TAG, "touch: no answer at 0x%02X", (unsigned)NC_TP_ADDR);
+        return true;
+    default:
+        ESP_LOGE(TAG, "touch: device not added");
+        return false;
+    }
+}
+
+/**
+ * @brief One read of the first touch point in the display's frame.
+ * @param x receives the column
+ * @param y receives the row
+ * @return true when a finger is on the glass
+ */
+static bool touch_read(int *x, int *y)
+{
+    uint16_t tx;
+    uint16_t ty;
+    if (!nc_touch_read(&tx, &ty)) {
+        return false;
+    }
+    axs5106_map(tx, ty, NC_LCD_W, NC_LCD_H, NC_TP_MIRROR_X != 0, x, y);
+    return true;
+}
+#else
 /**
  * @brief The CST816 on its own bus: auto sleep off, then its device.  The
  *        expander reset it (node_ws185.c) before this runs.
@@ -228,6 +302,7 @@ static bool touch_read(int *x, int *y)
     *y = ty < NC_LCD_SIZE ? (int)ty : NC_LCD_SIZE - 1;
     return true;
 }
+#endif
 
 /** @brief The highest and lowest and the run start again. */
 static void values_reset(void)
@@ -338,7 +413,7 @@ static void live_of(nrf_live_t *l, bool linked, uint32_t now)
     l->batt_mv = st.vbat;
     l->ble_name = node_ble_name();
     l->version = esp_app_get_description()->version;
-    l->board = "WAVESHARE 1.85";
+    l->board = BOARD_LINE;
     (void)node_ang_view(&l->ang);
     l->hold_ms = dial_rtouch_held_ms(&s_rt, now);
 }
@@ -385,14 +460,13 @@ static void show(uint32_t now, bool linked)
     } else {
         nrf_scene(&s_nrf, &l, now, &sc);
     }
-    node_ws185_lcd_take();
+    node_board_lcd_take();
     atomic_store(&s_owns, true);
-    if (dk518_render_scene(&s_rend, &s_canvas, &sc) == DK518_DRAWN
-        && !nc_lcd_flush_rect(s_canvas.pixels, 0, 0, NC_LCD_SIZE,
-                              NC_LCD_SIZE)) {
+    if (REND_SCENE(&s_rend, &s_canvas, &sc) == REND_DRAWN
+        && !nc_lcd_flush_rect(s_canvas.pixels, 0, 0, NC_LCD_W, NC_LCD_H)) {
         s_rend.valid = false;  /* not all of it went: send it again */
     }
-    node_ws185_lcd_give();
+    node_board_lcd_give();
 }
 
 /**
@@ -408,7 +482,7 @@ static void input_step(uint32_t now, bool linked)
     const bool down = touch_read(&x, &y);
     unsigned ev = dial_rtouch_step(&s_rt, down, x, y, now, &turns);
     node_ws185_touch(down, turns);   /* activity, and the choice's focus */
-    if (node_ws185_power_msg()) {
+    if (node_board_power_msg()) {
         ev = 0u;        /* the switch-off's choice takes the touch */
         turns = 0;
     }
@@ -445,15 +519,15 @@ static void input_step(uint32_t now, bool linked)
 static void disp_task(void *arg)
 {
     (void)arg;
-    gfx_color_t *fb = node_ws185_frame();
+    gfx_color_t *fb = node_board_frame();
     if (fb == NULL) {
         ESP_LOGE(TAG, "no display: the faces do not run");
         vTaskDelete(NULL);
         return;
     }
-    gfx_canvas_init(&s_canvas, fb, NC_LCD_SIZE, NC_LCD_SIZE, 0);
-    (void)dk518_render_init(&s_rend);
-    (void)dial_rtouch_init(&s_rt, NC_LCD_SIZE);
+    gfx_canvas_init(&s_canvas, fb, NC_LCD_W, NC_LCD_H, 0);
+    (void)REND_INIT(&s_rend);
+    (void)dial_rtouch_init(&s_rt, NC_LCD_W);
     nst_vals_t v;
     node_set_vals(&v);
     const ncore_role_image_t *img = node_image(NODE_BOARD_ID,
@@ -502,4 +576,4 @@ void node_disp_start(void)
     }
 }
 
-#endif /* CONFIG_RCNODE_BOARD_WS185 && NODE_BOARD_DISPLAY */
+#endif /* NODE_BOARD_TFACE && NODE_BOARD_DISPLAY */

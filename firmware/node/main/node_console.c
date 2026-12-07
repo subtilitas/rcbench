@@ -148,7 +148,7 @@ void node_console_start(void)
     };
     nc_console_add(cmds, sizeof cmds / sizeof cmds[0]);
     node_role_console_register();
-#if CONFIG_RCNODE_BOARD_WS185
+#if NODE_BOARD_TFACE
     node_ws185_console_register();
     node_ang_console_register();
 #endif

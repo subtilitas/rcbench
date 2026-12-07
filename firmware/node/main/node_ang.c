@@ -1,12 +1,14 @@
 /**
  * @file node_ang.c
- * @brief The angle role on the Waveshare ESP32-S3-Touch-LCD-1.85
- *        (node.h): the QMI8658's accelerometer, one frame every 20ms on
+ * @brief The angle role on the Waveshare ESP32-S3-Touch-LCD-1.85 and the
+ *        Waveshare ESP32-C6-Touch-LCD-1.47 (node.h): the QMI8658's accelerometer, one frame every 20ms on
  *        STREAM (RCNODE_T_ANG), the screen zero, and the calibration in
  *        NVS.  The decisions are node_ang_policy.c's.
  *
- * The `ang` task owns the main I2C bus (IO11, IO10; the power role is
- * not running) and the QMI8658 at 0x6B.  Set-up: soft reset, 20ms,
+ * The `ang` task owns the main I2C bus on the 1.85 (IO11, IO10; the power
+ * role is not running); on the C6-1.47 it shares the board's one bus
+ * (GPIO18, GPIO19, node_board_i2c()) with the touch controller.  The
+ * QMI8658 answers at 0x6B on both.  Set-up: soft reset, 20ms,
  * WHO_AM_I (05h), the writes of qmi8658_setup_acc() (±2g, 250Hz, low-pass
  * mode 01 = 9.1Hz, 16-sample stream FIFO), each read back.  A part that
  * does not answer, answers another ID or refuses a write is tried again
@@ -175,6 +177,12 @@ static bool bus_up(void)
     if (s_imu != NULL) {
         return true;
     }
+#if NC_I2C_SHARED
+    s_bus = node_board_i2c();
+    if (s_bus == NULL) {
+        return false;
+    }
+#else
     i2c_master_bus_config_t bc;
     memset(&bc, 0, sizeof bc);
     bc.i2c_port = -1;
@@ -186,6 +194,7 @@ static bool bus_up(void)
         s_bus = NULL;
         return false;
     }
+#endif
     i2c_device_config_t dc;
     memset(&dc, 0, sizeof dc);
     dc.dev_addr_length = I2C_ADDR_BIT_LEN_7;

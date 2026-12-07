@@ -36,6 +36,9 @@ menu "rcbench node"
         config RCNODE_BOARD_WS185
             bool "Waveshare ESP32-S3-Touch-LCD-1.85: 360x360 round, power or angle role"
             depends on IDF_TARGET_ESP32S3 && RCNODE_ROLE_POWER
+        config RCNODE_BOARD_C6147
+            bool "Waveshare ESP32-C6-Touch-LCD-1.47: 172x320, angle or power role"
+            depends on IDF_TARGET_ESP32C6 && RCNODE_ROLE_POWER
     endchoice
 
 endmenu

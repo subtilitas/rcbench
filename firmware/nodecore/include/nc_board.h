@@ -9,6 +9,7 @@
  * | CONFIG_RCNODE_BOARD_C6_ZERO        | nc_board_c6zero.h    | Waveshare ESP32-C6-Zero |
  * | CONFIG_RCNODE_BOARD_ES3C28P        | nc_board_es3c28p.h   | LCDWIKI ES3C28P 2.8" ESP32-S3 |
  * | CONFIG_RCNODE_BOARD_WS185          | nc_board_ws185.h     | Waveshare ESP32-S3-Touch-LCD-1.85 |
+ * | CONFIG_RCNODE_BOARD_C6147          | nc_board_c6147.h     | Waveshare ESP32-C6-Touch-LCD-1.47 |
  * | CONFIG_RCBENCH_DIAL_BOARD_M5DIAL   | nc_board_m5dial.h    | M5Stack Dial v1.1 |
  * | CONFIG_RCBENCH_DIAL_BOARD_K518     | nc_board_k518.h      | Guition JC3636K518C |
  *
@@ -30,18 +31,22 @@
 #define NC_LCD_ILI9341 1  /**< ILI9341V, 4-wire SPI (serial peripheral interface) */
 #define NC_LCD_GC9A01  2  /**< GC9A01, 4-wire SPI, round 240 x 240 */
 #define NC_LCD_ST77916 3  /**< ST77916, QSPI (quad SPI), round 360 x 360 */
+#define NC_LCD_JD9853  4  /**< JD9853, 4-wire SPI, 172 x 320 */
 /** @} */
 
 /** @brief Touch controllers. @{ */
 #define NC_TOUCH_NONE   0  /**< no touch */
 #define NC_TOUCH_FT5X06 1  /**< FT6336G or FT3267: the FT5x06 register map */
 #define NC_TOUCH_CST816 2  /**< CST816S or CST816T */
+#define NC_TOUCH_AXS5106 3 /**< AXS5106L */
 /** @} */
 
 #if CONFIG_RCNODE_BOARD_ES3C28P
 #include "nc_board_es3c28p.h"
 #elif CONFIG_RCNODE_BOARD_WS185
 #include "nc_board_ws185.h"
+#elif CONFIG_RCNODE_BOARD_C6147
+#include "nc_board_c6147.h"
 #elif CONFIG_RCNODE_BOARD_C6_ZERO
 #include "nc_board_c6zero.h"
 #elif CONFIG_RCBENCH_DIAL_BOARD_K518
@@ -50,4 +55,10 @@
 #include "nc_board_m5dial.h"
 #else
 #error "no board: set the project's board choice (main/Kconfig.projbuild)"
+#endif
+
+#ifndef NC_I2C_SHARED
+/** @brief 1 where the touch controller and the role's sensors share one
+ *         I2C bus that the node opens once; 0 where each opens its own. */
+#define NC_I2C_SHARED 0
 #endif

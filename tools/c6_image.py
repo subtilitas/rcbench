@@ -26,25 +26,26 @@ idf_component.yml) and the release builds the C6's firmware from the
         rcbench-dial-<version>.bin or rcbench-node-<role>-<version>.bin;
         or ROLE node-display, the display node's image
         rcbench-node-display-<version>.bin, or ROLE dial-k518, the Dial
-        firmware on the Guition JC3636K518C, rcbench-dial-k518-<version>.bin;
-        the panel carries neither
+        firmware on the Guition JC3636K518C, rcbench-dial-k518-<version>.bin,
+        or ROLE node-c6147, the node on the Waveshare
+        ESP32-C6-Touch-LCD-1.47, rcbench-node-c6147-<version>.bin; the
+        panel carries none of the three
 
     tools/c6_image.py version
         print the tree's version text, MAJOR.MINOR.PATCH or
         MAJOR.MINOR.PATCH-rcN (shared/link/include/rcbench_version.h): the
         <version> of the image names above
 
-``device`` fails when the image is not an application of the role's chip
-and project (ESP32-S3 and rcbench-dial, ESP32-C6 and rcbench-node, ESP32-S3
-and rcbench-node for node-display, ESP32-S3 and rcbench-dial for
-dial-k518), when its version is not the tree's
-(shared/link/include/rcbench_version.h), when its SHA-256 is not appended,
-when it is larger than ota_0 of the role's partitions.csv, and when the
-image's role is another one: the role's BLEOTA_KIND_* differs, or the
-balance role's start-up text ``bal: ADC `` is missing from a C6 node
-image (both C6 images carry the power and the balance role) or is in the
-display node's image.  It prints
-the image's version, size and SHA-256.
+``device`` fails when the image is not an application of the role's chip and
+project (ESP32-S3 and rcbench-dial, ESP32-C6 and rcbench-node, ESP32-S3 and
+rcbench-node for node-display, ESP32-S3 and rcbench-dial for dial-k518,
+ESP32-C6 and rcbench-node for node-c6147), when its version is not the tree's
+(shared/link/include/rcbench_version.h), when its SHA-256 is not appended, when
+it is larger than ota_0 of the role's partitions.csv, and when the image's role
+is another one: the role's BLEOTA_KIND_* differs, or the balance role's
+start-up text ``bal: ADC `` is missing from a C6 node image (both C6 images
+carry the power and the balance role) or is in the display node's or the
+C6-1.47 node's image.  It prints the image's version, size and SHA-256.
 
 ``check`` fails when the image is not an ESP32-C6 application of project
 network_adapter whose version is the pinned one, when its SHA-256 is not
@@ -94,6 +95,8 @@ DEVICES = {
                     ROOT / "firmware" / "node" / "partitions.csv", False, 4),
     "dial-k518": (CHIP_ESP32S3, "rcbench-dial",
                   ROOT / "firmware" / "dial" / "partitions.csv", None, 5),
+    "node-c6147": (CHIP_ESP32C6, "rcbench-node",
+                   ROOT / "firmware" / "node" / "partitions.csv", False, 7),
 }
 # The role an image is built for, right after esp_app_desc_t
 # (BLEOTA_HEAD_ROLE, BLEOTA_ROLE_MAGIC, BLEOTA_PROTO in bleota.h).

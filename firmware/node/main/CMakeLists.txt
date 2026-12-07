@@ -26,11 +26,16 @@ else()
         list(APPEND SRCS node_bal.c node_b345.c)
     endif()
 endif()
-if(CONFIG_RCNODE_BOARD_WS185)
-    # The 1.85 board: its bring-up and boot face, its power (PWR key,
-    # dimming, AUTO OFF, cutoff), and the angle role beside the power role.
-    list(APPEND SRCS node_ws185.c node_ws185_pwr.c node_ang.c
-                     node_ang_policy.c)
+if(CONFIG_RCNODE_BOARD_WS185 OR CONFIG_RCNODE_BOARD_C6147)
+    # The touch-face boards: the bring-up (the 1.85's with its boot face,
+    # the C6-1.47's), the power (the key, dimming, AUTO OFF, cutoff), and
+    # the angle role beside the power role.
+    if(CONFIG_RCNODE_BOARD_WS185)
+        list(APPEND SRCS node_ws185.c)
+    else()
+        list(APPEND SRCS node_c6147.c)
+    endif()
+    list(APPEND SRCS node_ws185_pwr.c node_ang.c node_ang_policy.c)
     # Its round faces (METER and EXTREMES in node_rmeter.c, the ANGLE and
     # power faces in node_aface.c) and touch zones, the values' model and
     # the run's totals, the TMP1075s and the LED strip, as the display

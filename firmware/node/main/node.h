@@ -28,9 +28,12 @@
 #include "node_store.h"
 #include "rcnode.h"
 
-#if CONFIG_RCNODE_BOARD_WS185
+#if NODE_BOARD_TFACE
 #include "ncore_latch.h"
 #include "node_aface.h"
+#endif
+#if NC_I2C_SHARED
+#include "driver/i2c_types.h"
 #endif
 
 #if NODE_BOARD_DISPLAY
@@ -100,25 +103,33 @@ typedef struct {
 extern const node_role_t node_role_pwr;  /**< node_pwr.c */
 extern const node_role_t node_role_bal;  /**< node_bal.c, the C6-Zero's images */
 extern const node_role_t node_role_srv;  /**< node_srv.c, the servo image */
-extern const node_role_t node_role_ang;  /**< node_ang.c, the 1.85 board's image */
+extern const node_role_t node_role_ang;  /**< node_ang.c, the touch-face boards' images */
 /** @} */
 
-#if CONFIG_RCNODE_BOARD_WS185
-/* ------------------------------------------------- the 1.85 board */
+#if NODE_BOARD_TFACE
+/* ------------------------------------------ the touch-face boards */
+/*
+ * The Waveshare ESP32-S3-Touch-LCD-1.85 (node_ws185.c) and the Waveshare
+ * ESP32-C6-Touch-LCD-1.47 (node_c6147.c) each bring their board up with
+ * the node_board_* functions; both run the round GUI's faces
+ * (node_rdisp.c) and the latch's power logic (node_ws185_pwr.c, whose
+ * node_ws185_* functions serve both boards).
+ */
 
-/** @brief The first thing at the start: IO7 high, so the board stays on
- *         once the PWR key is let go (node_ws185.c). */
-void node_ws185_hold(void);
+/** @brief The first thing at the start: on the 1.85 IO7 high, so the board
+ *         stays on once the PWR key is let go; nothing on the C6-1.47. */
+void node_board_hold(void);
 
-/** @brief Bring the board up before the role starts: the expander's
- *         outputs and the display's and the touch's resets, the display,
- *         the boot face, the backlight, the board's power
- *         (node_ws185_pwr_start()) and the `ws185` task that draws the
- *         boot face again when a line changes (node_ws185.c). */
-void node_ws185_start(void);
+/** @brief Bring the board up before the role starts: the resets, the
+ *         display with its frame and backlight, the board's power
+ *         (node_ws185_pwr_start()); on the 1.85 the expander and the
+ *         `ws185` task that draws the boot face until the round GUI does;
+ *         on the C6-1.47 the shared I2C bus (node_board_i2c()). */
+void node_board_start(void);
 
-/** @brief Start the board's power: the PWR key, dimming, AUTO OFF and the
- *         low-cell cutoff in either role (node_ws185_pwr.c). */
+/** @brief Start the board's power: the key (PWR on the 1.85, BOOT on the
+ *         C6-1.47), dimming, AUTO OFF and the low-cell cutoff in either
+ *         role (node_ws185_pwr.c). */
 void node_ws185_pwr_start(void);
 
 /**
@@ -128,8 +139,9 @@ void node_ws185_pwr_start(void);
  */
 void node_ws185_bat(uint16_t mv);
 
-/** @brief Switch off: the panel's OFF or the console's `off`.  On the
- *         cell the board goes dark; on USB it says so and runs on. */
+/** @brief Switch off: the panel's OFF or the console's `off`.  The 1.85
+ *         goes dark on the cell and says so and runs on on USB; the
+ *         C6-1.47 goes into deep sleep, the RST key starts it again. */
 void node_ws185_off(void);
 
 /**
@@ -218,22 +230,32 @@ void node_ang_link_end(void);
 /** @brief Register the console's `ang` (node_ang.c). */
 void node_ang_console_register(void);
 
-/** @brief The display's frame that node_ws185_start() set up, for the
+/** @brief The display's frame that node_board_start() set up, for the
  *         faces (node_rdisp.c).
- *  @return 360 x 360 RGB565 pixels in PSRAM; NULL without a display */
-uint16_t *node_ws185_frame(void);
+ *  @return NC_LCD_W x NC_LCD_H RGB565 pixels: 360 x 360 in PSRAM on the
+ *          1.85, 172 x 320 in internal RAM on the C6-1.47; NULL without a
+ *          display */
+uint16_t *node_board_frame(void);
 
 /** @brief Whether a power message of the latch stands: the switch-off's
- *         warning or choice, BATTERY EMPTY, ON USB (node_ws185.c).
+ *         warning or choice, BATTERY EMPTY, ON USB (node_ws185_pwr.c).
  *  @return true while one does */
-bool node_ws185_power_msg(void);
+bool node_board_power_msg(void);
+
+#if NC_I2C_SHARED
+/** @brief The board's one I2C bus, which the touch controller and the
+ *         role's sensors share (node_c6147.c): opened by
+ *         node_board_start(), before any role or task uses it.
+ *  @return the bus; NULL when it did not open */
+i2c_master_bus_handle_t node_board_i2c(void);
+#endif
 
 /** @brief Take the display: its frame and its bus, one task at a time.
  *         Every draw into the frame and every flush holds it. */
-void node_ws185_lcd_take(void);
+void node_board_lcd_take(void);
 
-/** @brief Give the display back (node_ws185_lcd_take()). */
-void node_ws185_lcd_give(void);
+/** @brief Give the display back (node_board_lcd_take()). */
+void node_board_lcd_give(void);
 
 /**
  * @brief A touch read for the latch's dimming, AUTO OFF and the
