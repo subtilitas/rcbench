@@ -204,7 +204,9 @@ with `-B build-ws185` and `sdkconfig.defaults;sdkconfig.ws185`. The CI job
 "Node image" names the merged image
 `rcbench-node-ws185-merged-<version>.bin`. A release carries it with its
 `.sig` file, and the [web flasher](../flasher/README.md) lists it as the
-round node. It is written at 0x0.
+round node. It is written at 0x0. A release also carries the application
+image `rcbench-node-ws185-<version>.bin` with its `.sig` file, the file a
+panel names for the node's update over Bluetooth LE.
 
 ## Current limitations
 

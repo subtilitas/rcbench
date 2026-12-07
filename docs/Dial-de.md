@@ -140,7 +140,7 @@ SHA-256-Summen in `SHA256SUMS`.
 
    ```bash
    python -m esptool --chip esp32s3 -p /dev/ttyACM0 -b 460800 \
-     write-flash 0x0 rcbench-dial-merged-0.24.0-rc1.bin
+     write-flash 0x0 rcbench-dial-merged-0.24.0-rc2.bin
    ```
 
    esptool 5 schreibt den Befehl `write-flash`, esptool 4 `write_flash`.
@@ -168,10 +168,11 @@ idf.py -B build-k518 -D SDKCONFIG=build-k518/sdkconfig \
 Die Platine ist eine Auswahl in `firmware/dial/main/Kconfig.projbuild`;
 `sdkconfig.k518` wählt den K518 mit seinen 16MB Flash und 8MB Octal-PSRAM.
 CI nennt die Images des K518 `rcbench-dial-k518-<version>.bin` und
-`rcbench-dial-k518-merged-<version>.bin`. Ein Release enthält das Merged-Image
-und seine `.sig`-Datei, für Offset 0x0 wie beim Dial; der Web-Flasher
-führt es als K518 ([flasher/README.md](../flasher/README.md)). Das
-Application-Image allein ist kein Release-Asset.
+`rcbench-dial-k518-merged-<version>.bin`. Ein Release enthält beide, je
+mit `.sig`-Datei: das Merged-Image für Offset 0x0 wie beim Dial, das der
+Web-Flasher als K518 führt ([flasher/README.md](../flasher/README.md)),
+und das Application-Image, die Datei, die `shared/devupd/devimg.c` für
+das Update des K518 nennt. Noch keine Zeile von UPDATES sendet es.
 
 Die Partitionstabelle (`firmware/dial/partitions.csv`) enthält den NVS, zwei
 Anwendungsslots von 3.072kB und ihre otadata. Das Image hat
@@ -254,7 +255,7 @@ und sind die Schritte davor erledigt, trägt seine Karte dasselbe Halten
 ([Bildschirme, Die Schritte](Screens-de.md#die-schritte)).
 
 1. Das Dial ist gebunden und verbunden, der Prüfstand ist SAFE. Die Zeile
-   zeigt `Dial: 0.23.18. Release: 0.24.0-rc1.` und `2s HALTEN ZUM DIAL-UPDATE`.
+   zeigt `Dial: 0.23.18. Release: 0.24.0-rc2.` und `2s HALTEN ZUM DIAL-UPDATE`.
 2. Das Halten von 2s beendet den Knopf-Link des Dial. Das Panel verbindet
    sich mit dem Update-Dienst des Dial und sendet BEGIN: Art DIAL, Größe,
    Version und den SHA-256 des Images.
@@ -262,7 +263,7 @@ und sind die Schritte davor erledigt, trägt seine Karte dasselbe Halten
    und die Version. Dann zeigt es 30s lang `UPDATE`, `v0.23.18 AUF
    v0.24.0`, `DRÜCKEN: ANNEHMEN`, die verbleibenden Sekunden und
    `HALTEN: ABLEHNEN`. Vor der Antwort wird nichts gelöscht. Die
-   Versionen sind MAJOR.MINOR.PATCH: BLE OTA trägt kein rc, 0.24.0-rc1
+   Versionen sind MAJOR.MINOR.PATCH: BLE OTA trägt kein rc, 0.24.0-rc2
    lautet also `v0.24.0`.
    - Ein Druck der Bildschirmtaste, innerhalb von 1s losgelassen, nimmt an.
    - Ein Halten von 1s lehnt ab.

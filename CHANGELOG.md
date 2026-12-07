@@ -6,19 +6,149 @@ history is in git.
 
 ## Unreleased
 
-### Changed
+## 0.24.0-rc2 - 2026-12-07
 
-- `hardware/mechanical/models/casing/lcd185_case.step` and `.stl`: button
-  letters 3.0 high and 2.0 wide instead of 2.2 and 1.5; renders regenerated.
-- `rcnode_adv_match()`, `rcnode_adv_maker_role()` and
-  `rcnode_name_role()` give role 4 for the angle node's advertising and
-  name `rcbench-ang-XXXX`; the scans for power and balance nodes count an
-  angle node as hidden.
-- `hardware/mechanical/models/casing/lcd185_case.step`, `.stl` and its
-  renders: M2 counterbores 4.2 x 4.0 deep for M2 x 12 countersunk screws,
-  columns 7.0 across, a tunnel round the USB-C window.
+0.24.0-rc2 is the second release candidate of 0.24.0. A release
+candidate is a testing release whatever its minor number: GitHub
+publishes it as a pre-release and does not mark it as latest, and
+RELEASES: STABLE never offers it. It runs on the ESP32-P4 panel, as
+0.24.0-rc1 does; an ESP32-S3 panel stays on the 0.22 line and is not
+offered it.
+
+The nodes and the Dial run on one node core: display, touch, cell and
+latch, settings records, console and the Bluetooth LE peripheral. A C6
+node picks its role, power or balance, at the start from either C6
+image; the panel sends ROLE. The panel runs the power, balance and angle
+nodes through one rcnode central. Two node boards are added: the
+Waveshare ESP32-S3-Touch-LCD-1.85, a round node in the POWER or ANGLE
+role, and the Waveshare ESP32-C6-Touch-LCD-1.47, in the ANGLE or POWER
+role. SETUP > WIRELESS > ANGLE NODE binds an angle node and shows its
+angles about X and Y in 0.01° steps. The balance node runs on an ADXL345
+when one answers on SPI, and MOTOR & ESC > BALANCE adds 3 RUNS for a
+two-blade propeller without an index. The panel and the C6 radio hold 6
+Bluetooth LE connections. The web flasher lists 13 boards, the K518, the
+servo node, the 1.85 node and the C6-1.47 node among them. The rpbb
+converter firmware is added: control core, loops, fault policy, I2C
+targets and limit DAC (digital-to-analogue converter).
+
+The panel image with both IOmcu images is 4,803,104 bytes,
+3,323,360 bytes (40.9%) under its slot of 8,126,464. The link
+protocol stays 4.42, the C6 radio's esp_hosted 2.13.0. The assets are
+`rcbench-panel-p4-v0.24.0-rc2.zip`, `rcbench-panel-p4-v0.24.0-rc2.bin`,
+`rcbench-iomcu-v0.24.0-rc2.zip`, `rcbench-iomcu-rbmod-v0.24.0-rc2.zip`,
+`rcbench-c6-2.13.0.bin`, `rcbench-c6-merged-2.13.0.bin`,
+`rcbench-node-pwr-0.24.0-rc2.bin`, `rcbench-node-pwr-merged-0.24.0-rc2.bin`,
+`rcbench-node-bal-0.24.0-rc2.bin`, `rcbench-node-bal-merged-0.24.0-rc2.bin`,
+`rcbench-node-display-0.24.0-rc2.bin`,
+`rcbench-node-display-merged-0.24.0-rc2.bin`,
+`rcbench-node-c6147-0.24.0-rc2.bin`,
+`rcbench-node-c6147-merged-0.24.0-rc2.bin`,
+`rcbench-node-ws185-0.24.0-rc2.bin`,
+`rcbench-node-ws185-merged-0.24.0-rc2.bin`,
+`rcbench-node-srv-merged-0.24.0-rc2.bin`, `rcbench-dial-0.24.0-rc2.bin`,
+`rcbench-dial-merged-0.24.0-rc2.bin`, `rcbench-dial-k518-0.24.0-rc2.bin`,
+`rcbench-dial-k518-merged-0.24.0-rc2.bin`, a `.sig` beside each of these
+18 `.bin` files, the printer files' bundle
+`rcbench-printers-v0.24.0-rc2.txt` with its `.sig`, and `SHA256SUMS`,
+which lists the ZIP archives, the `.bin` files and the bundle and no
+signature. After the publish, `release.yml` starts `pages.yml` on `main`,
+which copies the merged images and their signatures to the web flasher.
+
+A bench on 0.23.18 or older set to RELEASES: TESTING is not offered
+0.24.0-rc2. Its check refuses the whole release list while a tag of the
+form `-rcN` is among the 5 newest releases and shows `Unexpected response
+from GitHub.` and `The version text has an invalid format.`. Load
+0.24.0-rc2 on such a bench once by hand: `rcbench-panel-p4-v0.24.0-rc2.bin`
+and its `.sig` uploaded on the Wi-Fi page, or the
+[web flasher](flasher/README.md) over USB. A bench on 0.24.0-rc1 set to
+TESTING is offered 0.24.0-rc2. With RELEASES: STABLE the check reads
+`releases/latest`, which names 0.22.1, and offers nothing. At link-up the
+panel offers to update the IOmcu over CAN (Controller Area Network) when
+the IOmcu runs a different build.
+
+The IOmcu, the nodes and the Dial report MAJOR.MINOR.PATCH without the
+rc: a Dial or node on 0.24.0-rc1 reports 0.24.0, the version
+of this release's images, and UPDATES marks its step current. HOLD 2s TO
+REINSTALL on SINGLE UPDATES sends this release's image. The C6 image of
+this release holds 6 links under the same esp_hosted 2.13.0; a C6 on the
+5-link image of 0.24.0-rc1 gets it with HOLD 2s TO REINSTALL THE C6 RADIO.
+The servo node takes no update from a panel; the release carries its
+merged image only, for the web flasher. To set up a new bench, load both boards over USB as
+[First run, §1](docs/FirstRun.md#1-flash-both-boards) describes, or with
+the [web flasher](flasher/README.md).
+
+The entries below cover the 44 pull requests merged since v0.24.0-rc1:
+#1054 to #1097.
 
 ### Added
+
+- `release.yml` publishes the application images of the 1.85 node
+  (`rcbench-node-ws185-<version>.bin`) and of the K518
+  (`rcbench-dial-k518-<version>.bin`) with their `.sig` files, so
+  `SHA256SUMS` lists the files `shared/devupd/devimg.c` names for their
+  update; the POWER NODE FIRMWARE row sends the 1.85 node's, no row of
+  UPDATES sends the K518's yet.
+  `test/tools/test_release_assets.py` holds every image of `devimg.c`
+  to a copy in the Package step.
+- Node core (`firmware/nodecore`, `shared/ncore`), shared by the node and
+  the Dial firmware: one header per board (`nc_board_*.h`: C6-Zero,
+  ES3C28P, M5 Dial, K518, 1.85, C6-1.47) with pins, display, touch, latch,
+  cell divider and update kind; one display interface (`nc_lcd`) over the
+  ILI9341, GC9A01 and ST77916 drivers; the FT5x06 and CST816 touch
+  decoders (`shared/touch`); the sleep and switch-off policy and the cell
+  read (`ncore_policy`, `nc_power`: 120,000ms idle, off at 3.30V three
+  readings in a row, 3.00V during an update); settings records over NVS
+  (non-volatile storage) and the console base (`ncore_store`, `nc_nvs`,
+  `nc_console`); the NimBLE peripheral base (`nc_ble`). The wire bytes of
+  every rcnode and dialknob packet are frozen in `test_rcnode_golden` and
+  `test_dialknob_golden`; `tools/image_facts.py --check` holds each
+  image's project, chip, update kind, partitions, console commands and
+  NVS keys, run by `node.yml` and `dial.yml`.
+- Node roles from one table (`ncore_role`, `node_roles.c`): the stored
+  role when the image offers it, else the image's default. Both C6-Zero
+  images carry the power and the balance role. `RCNODE_OP_ROLE` (0x0C)
+  from the panel and the console's `role pwr` / `role bal` write the role
+  and restart the node 200ms later; a change is refused while the role is
+  busy or an update runs. `RCNODE_T_CONFIG` carries the image's update
+  kind in flag bits 4-7.
+- The panel's rcnode central (`shared/ui/rnode_ctl.c`): scan by role,
+  bind by address, INFO check, the node's own settings and the CONTROL
+  write for every node role; the power and balance controllers are
+  handlers on it, with their functions unchanged. `wireless_node.c` holds
+  the pane frame both WIRELESS panes share. `nb_core.c` holds the balance
+  session without a panel header.
+- The 1.85 node: `RCNODE_ROLE_ANGLE` 4, `RCNODE_BOARD_WS185` 3,
+  `RCNODE_T_ANG` (0x40, 20 bytes every 20ms: angles in 0.01° steps,
+  qualities in 0.0001g steps, flags, sample count, die temperature),
+  `RCNODE_OP_ZERO` (0x0D), `RCNODE_OP_LENGTH` (0x0E, 0 or 10-500mm),
+  `RCNODE_ST_UNBIND`, update kind 6 (`rcbench-node-ws185-<version>.bin`).
+  The board bring-up (`sdkconfig.ws185`, `nc_board_ws185.h`, TCA9554
+  codec `shared/sense/tca9554.c`). The angle role reads the QMI8658 at
+  0x6B (±2g, 250Hz, 9.1Hz low-pass, 16-sample FIFO), calibrates over 6
+  faces held 2s each and keeps the calibration in NVS namespace `ang`.
+  The latch (`ncore_latch`): PWR key short press for the backlight, 5s
+  for the OFF choice, 10s to unbind; off under 3.30V three readings in a
+  row; AUTO OFF 0/5/10/30min, DIM AFTER 0/10/30/60s. The round GUI draws
+  the ANGLE, ZERO, CALIBRATE and ANGLE SETUP faces (`node_aface.c`); the
+  panel sends LENGTH once per link and on each change, and unbinds on
+  `RCNODE_ST_UNBIND`. `docs/Nodes-round.md`, `tools/render_rnode.py`.
+- The round GUI takes scenes a node builds: `dk518_render_scene()`,
+  scene-only builders in `dial_scene.c`, a signed arc ring, and touch
+  zones for round touch boards (`dial_rtouch.c`: left and right third a
+  detent, held a detent at 500ms then every 150ms; middle PRESS, HOLD at
+  1,000ms).
+- ADXL345 balance node: `vibe_three_solve()` for 3 runs on a two-blade
+  propeller without an index (bare, a strip on blade A, the same strip on
+  blade B); the ADXL345 codec (`shared/sense/adxl345.c`, ±16g, 3,200Hz,
+  stream FIFO with watermark 16); the digital path (`vibe_clock`,
+  `vibe_peak`, `vibe_dig`: the 1x from a 2,048-point Hann-windowed FFT,
+  1.5625Hz a bin). The balance role runs on an ADXL345 when DEVID 0xE5
+  answers on SPI2 (GPIO22 CS, GPIO18 SCLK, GPIO19 MOSI, GPIO21 MISO, INT1
+  on GPIO14), else on the analogue path. MOTOR & ESC > BALANCE: 3 RUNS at
+  BLADES 2, each run the mean of 8 reports, result `ADD 1.23g ON BLADE B
+  (2.5x)`; refusals `BELOW TARGET`, `STRIP TOO LIGHT`, `RUNS DISAGREE`,
+  `NOT BASELINE RPM` (over 2% off the bare run). `docs/Nodes-adxl345.md`,
+  `docs/Balance.md`.
 
 - `hardware/mechanical/models/pcb/esp32_c6_lcd_147.step` and its 2
   renders: the Waveshare ESP32-C6-Touch-LCD-1.47, a 1.47" display board
@@ -88,12 +218,17 @@ history is in git.
   `docs/Nodes-round.md`, host suite `test_node_rface`.
 - `hardware/mechanical/models/casing/lcd185_case.step`, `.stl` and
   `lcd185_clip.step`, `.stl` with their renders: a one-piece PETG case
-  for the ESP32-S3-Touch-LCD-1.85 with the 1000mAh cell 102540 behind
-  the board (59.6mm across, 21.3mm high), button flexures, and a
-  separate clip for control surfaces 2 to 6mm thick, held by one M3
-  countersunk screw and located by 2 pyramids 4 x 4 x 1.6mm; and
-  `lcd185_light_pipe.step`, `.stl`, the light pipe for the LEDs CHG and
-  PWR. The flexures carry the letters P, B, R.
+  for the ESP32-S3-Touch-LCD-1.85 with a 1000mAh cell behind the board
+  (59.6mm across, 21.3mm high), button flexures, and a separate clip for
+  control surfaces 2 to 6mm thick, held by one M3 countersunk screw and
+  located by 2 pyramids 4 x 4 x 1.6mm; and `lcd185_light_pipe.step`,
+  `.stl`, the light pipe for the LEDs CHG and PWR. The flexures carry the
+  letters P, B, R, 3.0mm high and 2.0mm wide. The board sits on columns
+  7.0mm across with M2 counterbores 4.2mm across and 4.0mm deep for M2 x
+  12 countersunk screws; a tunnel runs round the USB-C window. The cell
+  is the 102642 (`models/parts/lipo_102642_1000mah.step`, 26.0 x 42.5 x
+  10.0mm, the owner's figures, not measured), 0.5mm towards -x; the
+  underside has a radius of 34.0mm and a flat bottom 52.3mm across.
 - Angle maths of the ANGLE node, host suites only (accelerometer only):
   `shared/sense/qmi8658.c`, the QMI8658 IMU's register codec, its ±2g
   250Hz 9.1Hz-low-pass stream-FIFO set-up and the 6-byte FIFO sample
@@ -243,6 +378,10 @@ history is in git.
 
 ### Changed
 
+- `rcnode_adv_match()`, `rcnode_adv_maker_role()` and
+  `rcnode_name_role()` give role 4 for the angle node's advertising and
+  name `rcbench-ang-XXXX`; the scans for power and balance nodes count an
+  angle node as hidden.
 - rpbb fault policy: the +5V rail check is gone; the board has no +5V
   monitor (GPIO47 carries DCON2).
 - Display node: the top-bar LED-strip chip reads `LICHT:PWR`, `LICHT:TEMP`
@@ -254,6 +393,8 @@ history is in git.
   and the TI data sheet, leave 1.2V to 1.3V of margin at the strip's
   input; they are not measured. The "level shift unknown" limitation is
   removed.
+- `research/node-remote/feasibility.html` is removed; no page links to
+  it.
 
 ## 0.24.0-rc1 - 2026-12-04
 
