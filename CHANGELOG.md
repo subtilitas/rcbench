@@ -18,6 +18,11 @@ history is in git.
 
 ### Added
 
+- `hardware/mechanical/models/pcb/esp32_c6_lcd_147.step` and its 2
+  renders: the Waveshare ESP32-C6-Touch-LCD-1.47, a 1.47" display board
+  in a frame 44.50 x 24.55mm, 10.60mm over all, measured from Waveshare's
+  STEP file, with the print of the back
+  ([Mechanical parts](hardware/mechanical/README.md)).
 - SETUP > WIRELESS > ANGLE NODE: the panel binds the angle node (role 4,
   board 3, the ESP32-S3-Touch-LCD-1.85) over Bluetooth LE and shows its
   angles about X and Y from the zero in 0.01° steps with the hinge
