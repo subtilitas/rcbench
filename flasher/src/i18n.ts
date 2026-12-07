@@ -127,8 +127,8 @@ const S = {
     'Weiter: Der Servoknoten wirbt als rcbench-srv-XXXX, 4 Hex-Ziffern. Er trägt die Servo-Rolle: UART0 zum Core2350B und keinen Leistungsknoten-Bildschirm.',
   ],
   'nx_node-ws185': [
-    'Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > POWER NODE.',
-    'Weiter: Ein schon gebundener Knoten bleibt gebunden: Das Panel bindet ihn über seine Adresse. Ein nie gebundener Knoten: Binde ihn am Panel: SETUP > WIRELESS > POWER NODE.',
+    'Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > ANGLE NODE (angle role) or POWER NODE (power role).',
+    'Weiter: Ein schon gebundener Knoten bleibt gebunden: Das Panel bindet ihn über seine Adresse. Ein nie gebundener Knoten: Binde ihn am Panel: SETUP > WIRELESS > ANGLE NODE (Rolle ANGLE) oder POWER NODE (Rolle POWER).',
   ],
   'nx_node-display': [
     'Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > POWER NODE.',
