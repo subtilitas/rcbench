@@ -1,4 +1,4 @@
-// Advanced mode: the switch on Task, "Write a file of my own" over all 9
+// Advanced mode: the switch on Task, "Write a file of my own" over all 12
 // boards, the release select, the local file and its .sig file, "Keep
 // settings" off, the Core2350B with a local file, WRITE on a signature that
 // does not match, and the hints on Check that point simple mode to Advanced.
@@ -37,7 +37,7 @@ async function backToBoard(page: Page): Promise<void> {
   await expectStep(page, 'board');
 }
 
-test('the Advanced switch adds "Write a file of my own" with all 9 boards, and the source and the checkbox on Check; off resets them', async ({ page }) => {
+test('the Advanced switch adds "Write a file of my own" with all 12 boards, and the source and the checkbox on Check; off resets them', async ({ page }) => {
   await setup(page, { esp: { chipId: 18 } });
   await expect(page.locator('[data-task="file"]')).toHaveCount(0);
   await expect(page.locator('#adv')).not.toBeChecked();
@@ -45,7 +45,7 @@ test('the Advanced switch adds "Write a file of my own" with all 9 boards, and t
   await expect(page.locator('#log-box')).toHaveAttribute('open', '');
   await page.locator('[data-task="file"]').click();
   await expectStep(page, 'board');
-  await expect(page.locator('[data-board]')).toHaveCount(9);
+  await expect(page.locator('[data-board]')).toHaveCount(12);
   await expect(page.locator('[data-board="core2350b"]')).toBeEnabled();
   await page.locator('#cancel').click();
   await expectStep(page, 'task');

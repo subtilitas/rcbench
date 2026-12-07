@@ -209,6 +209,17 @@ davor.
 | ![Ein Schritt erfasst](img/de/rnode-cal-taken.png) | die Seite erfasst: ihr \|g\| und die nächste Seite |
 | ![Das Ergebnis](img/de/rnode-cal-result.png) | \|g\| jeder Seite kalibriert, ÜBERNOMMEN, GESPEICHERT |
 
+## Flashen über USB
+
+Der USB-Serial/JTAG-Port des Knotens ist die Buchse J3. BOOT ist IO0: Bei
+einem Board ohne rcbench-Firmware halte die Taste, während das Kabel
+eingesteckt wird. Der Build ist der des Servoknotens
+([Bauen und Flashen](Nodes-de.md#bauen-und-flashen)) mit `-B build-ws185` und
+`sdkconfig.defaults;sdkconfig.ws185`. Der CI-Job "Node image" nennt das
+Merged-Image `rcbench-node-ws185-merged-<version>.bin`. Ein Release enthält
+es mit seiner `.sig`-Datei, und der [Web-Flasher](../flasher/README.md) führt
+es als Rundknoten. Es wird bei 0x0 geschrieben.
+
 ## Aktuelle Einschränkungen
 
 - Die Gesichter, die Touch-Zonen, die Farben, die Ausrichtung des CST816

@@ -696,6 +696,34 @@ TEST_CASE(the_update_hold_hands_the_link_over_and_takes_it_back)
     pnode_ctl_hold(NULL, true, 0u);
 }
 
+/* The node's PWR key held 10s (the 1.85 board in the POWER role): its
+ * STATUS carries RCNODE_ST_UNBIND and the panel forgets it, as SETUP's
+ * unbind does; a STATUS without the flag changes nothing. */
+TEST_CASE(the_nodes_unbind_flag_forgets_the_node)
+{
+    rig_t r;
+    up(&r, true);
+    window(&r, RCNODE_WF_ONLINE);
+    const uint32_t seq = r.c.bind_seq;
+    status(&r, 3900u, 0u);
+    run(&r, 5u);
+    CHECK_EQ(r.c.node_unbinds, 0u);
+    CHECK_STR_EQ(r.c.cfg.addr, ADDR);
+    status(&r, 3900u, RCNODE_ST_UNBIND);
+    run(&r, 5u);
+    CHECK_EQ(r.c.node_unbinds, 1u);
+    CHECK_EQ(r.c.bind_seq, seq + 1u);
+    CHECK_STR_EQ(r.c.cfg.addr, "");
+    CHECK(!r.c.linked);
+    pnode_view_t v;
+    pnode_ctl_view(&r.c, r.now, &v);
+    CHECK_EQ(v.link, PNODE_LINK_NONE);
+    const unsigned connects = r.connects;
+    run(&r, 3u * BLEU_RETRY_MS);
+    CHECK_EQ(r.connects, connects);   /* not connected again */
+    CHECK_EQ(r.c.node_unbinds, 1u);
+}
+
 int main(void)
 {
     RUN(the_profile_names_rcnodes_uuids);
@@ -715,5 +743,6 @@ int main(void)
     RUN(a_bind_of_the_bound_address_keeps_the_board_and_another_clears_it);
     RUN(an_address_change_clears_the_board_and_drops_the_owed_update);
     RUN(the_update_hold_hands_the_link_over_and_takes_it_back);
+    RUN(the_nodes_unbind_flag_forgets_the_node);
     return test_summary("pnode_ctl");
 }

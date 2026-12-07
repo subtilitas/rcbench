@@ -8,6 +8,8 @@ history is in git.
 
 ### Changed
 
+- `hardware/mechanical/models/casing/lcd185_case.step` and `.stl`: button
+  letters 3.0 high and 2.0 wide instead of 2.2 and 1.5; renders regenerated.
 - `rcnode_adv_match()`, `rcnode_adv_maker_role()` and
   `rcnode_name_role()` give role 4 for the angle node's advertising and
   name `rcbench-ang-XXXX`; the scans for power and balance nodes count an

@@ -202,14 +202,19 @@ bool node_ang_set_save(const naf_set_t *s);
 
 /**
  * @brief CALIBRATE's step @p step begins: its face gathered from now on;
- *        step 0 clears the faces gathered before.
+ *        step 0 clears the faces gathered before and makes the round
+ *        CALIBRATE the gathering's owner until node_ang_cal_end().
  * @param step 0 to NAF_CAL_STEPS - 1
+ * @return false while the console's `ang cal face` gathers, or for a later
+ *         step without step 0: nothing is gathered
  */
-void node_ang_cal_begin(unsigned step);
+bool node_ang_cal_begin(unsigned step);
 
 /**
- * @brief The face under way: taken once still for 2s (nang_cal_take()).
- * @return true once it is taken
+ * @brief The round CALIBRATE's face under way: taken once still for 2s
+ *        (nang_cal_take()); the console's gathering is never polled here.
+ * @return true once it is taken; false while CALIBRATE does not own the
+ *         gathering
  */
 bool node_ang_cal_poll(void);
 
@@ -221,7 +226,8 @@ bool node_ang_cal_poll(void);
  */
 bool node_ang_cal_solve(uint16_t g_mg[NAF_CAL_STEPS], bool *saved);
 
-/** @brief CALIBRATE ended: no face is gathered. */
+/** @brief The round CALIBRATE ended: no face is gathered for it; the
+ *         console's gathering is left alone. */
 void node_ang_cal_end(void);
 
 /** @brief The link ended: the panel's LENGTH goes (node_ble.c). */

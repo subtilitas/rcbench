@@ -132,6 +132,12 @@ static uint8_t     s_arc = NAF_ARC_DEFAULT; /**< ARC SCALE, ° */
 static uint16_t    s_plen;      /**< the linked panel's LENGTH, mm */
 static bool        s_plen_set;  /**< s_plen holds: the panel wrote it */
 static bool        s_cal_taken; /**< the round CALIBRATE's face is taken */
+/** @brief The owner of s_gather, one at a time, under s_mux: the round
+ *         CALIBRATE from its first step to its end, or the console's
+ *         `ang cal face` while it gathers. @{ */
+static bool        s_cal_gui;
+static bool        s_cal_con;  /**< the console's `ang cal face` */
+/** @} */
 static uint16_t    s_cal_mg;    /**< its mean's |g|, mg */
 
 /* ------------------------------------------------------------- the bus */
@@ -704,18 +710,23 @@ void node_ang_link_end(void)
     taskEXIT_CRITICAL(&s_mux);
 }
 
-void node_ang_cal_begin(unsigned step)
+bool node_ang_cal_begin(unsigned step)
 {
     const int face = naf_cal_face(step);
     const uint32_t now = (uint32_t)(node_us() / 1000u);
     taskENTER_CRITICAL(&s_mux);
-    if (step == 0u) {
-        nang_cal_init(&s_gather);
+    const bool ok = !s_cal_con && (step == 0u || s_cal_gui);
+    if (ok) {
+        if (step == 0u) {
+            nang_cal_init(&s_gather);
+        }
+        (void)nang_cal_begin(&s_gather, face, now);
+        s_cal_gui = true;
+        s_cal_taken = false;
+        s_cal_mg = 0u;
     }
-    (void)nang_cal_begin(&s_gather, face, now);
-    s_cal_taken = false;
-    s_cal_mg = 0u;
     taskEXIT_CRITICAL(&s_mux);
+    return ok;
 }
 
 bool node_ang_cal_poll(void)
@@ -723,14 +734,14 @@ bool node_ang_cal_poll(void)
     const uint32_t now = (uint32_t)(node_us() / 1000u);
     taskENTER_CRITICAL(&s_mux);
     const int face = s_gather.face;
-    if (!s_cal_taken && face >= 0
+    if (s_cal_gui && !s_cal_taken && face >= 0
         && nang_cal_take(&s_gather, now) == NANG_FACE_TAKEN) {
         const float *m = s_gather.mean[face];
         const float g = sqrtf(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]);
         s_cal_mg = (uint16_t)(g * 1000.0f + 0.5f);
         s_cal_taken = true;
     }
-    const bool taken = s_cal_taken;
+    const bool taken = s_cal_gui && s_cal_taken;
     taskEXIT_CRITICAL(&s_mux);
     return taken;
 }
@@ -773,7 +784,10 @@ bool node_ang_cal_solve(uint16_t g_mg[NAF_CAL_STEPS], bool *saved)
 void node_ang_cal_end(void)
 {
     taskENTER_CRITICAL(&s_mux);
-    s_gather.face = -1;
+    if (s_cal_gui) {    /* the console's gathering stays its own */
+        s_gather.face = -1;
+        s_cal_gui = false;
+    }
     s_cal_taken = false;
     taskEXIT_CRITICAL(&s_mux);
 }
@@ -839,9 +853,15 @@ static int cmd_cal_face(int face)
         "left edge up (+Y down)", "screen down (+Z up)", "screen up (+Z down)",
     };
     taskENTER_CRITICAL(&s_mux);
-    const bool ok = nang_cal_begin(&s_gather, face,
-                                   (uint32_t)(node_us() / 1000u));
+    const bool gui = s_cal_gui;
+    const bool ok = !gui && nang_cal_begin(&s_gather, face,
+                                           (uint32_t)(node_us() / 1000u));
+    s_cal_con = ok;
     taskEXIT_CRITICAL(&s_mux);
+    if (gui) {
+        printf("CALIBRATE runs on the screen: end it there first\n");
+        return 1;
+    }
     if (!ok) {
         printf("ang cal face 0..5\n");
         return 1;
@@ -855,6 +875,9 @@ static int cmd_cal_face(int face)
         const float spread = acc_cal_face_spread(&s_gather.cur);
         const nang_face_res_t r = nang_cal_take(&s_gather, now);
         memcpy(m, s_gather.mean[face], sizeof m);
+        if (r == NANG_FACE_TAKEN) {
+            s_cal_con = false;
+        }
         taskEXIT_CRITICAL(&s_mux);
         if (r == NANG_FACE_TAKEN) {
             printf("face %d taken: %.4f %.4f %.4f g\n", face, (double)m[0],
@@ -869,6 +892,7 @@ static int cmd_cal_face(int face)
     }
     taskENTER_CRITICAL(&s_mux);
     s_gather.face = -1;
+    s_cal_con = false;
     taskEXIT_CRITICAL(&s_mux);
     printf("face %d not taken: not still for 2s within 10s\n", face);
     return 1;
@@ -880,8 +904,13 @@ static int cmd_cal_solve(void)
 {
     static nang_cal_t k;   /* 100 bytes off the console's stack */
     taskENTER_CRITICAL(&s_mux);
+    const bool gui = s_cal_gui;
     k = s_gather;
     taskEXIT_CRITICAL(&s_mux);
+    if (gui) {
+        printf("CALIBRATE runs on the screen: end it there first\n");
+        return 1;
+    }
     acc_cal_t c;
     float gmag[ACC_CAL_FACES];
     int bad = -1;

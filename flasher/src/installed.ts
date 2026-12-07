@@ -28,13 +28,21 @@ export interface Known {
   project: string;
   /** The BLEOTA_KIND_* of the role record; null for a firmware without one. */
   kind: number | null;
+  /**
+   * True for a firmware that has carried a role record since its first
+   * build: an application head without a record is none of these boards.
+   * The servo node's record names kind 0 (no update over Bluetooth LE).
+   */
+  recorded?: boolean;
 }
 
 /**
  * The firmware of each ESP32 board: firmware/panel (project rcbench-panel),
  * firmware/dial (rcbench-dial, DEVOTA_ROLE(BLEOTA_KIND_DIAL)),
  * firmware/node (rcbench-node, the role per build: power 2 on the C6,
- * balance 3, power on the ES3C28P display board 4), the C6 radio from
+ * balance 3, power on the ES3C28P display board 4, the servo role on the
+ * ES3C28P 0, the 1.85 round node 6), firmware/dial built for the Guition
+ * JC3636K518C (rcbench-dial, 5), the C6 radio from
  * esp_hosted's slave/ folder (network_adapter, tools/c6_image.py).
  */
 export const KNOWN: readonly Known[] = [
@@ -43,6 +51,9 @@ export const KNOWN: readonly Known[] = [
   { board: 'node-pwr', chip: 'esp32c6', project: 'rcbench-node', kind: 2 },
   { board: 'node-bal', chip: 'esp32c6', project: 'rcbench-node', kind: 3 },
   { board: 'node-display', chip: 'esp32s3', project: 'rcbench-node', kind: 4 },
+  { board: 'node-srv', chip: 'esp32s3', project: 'rcbench-node', kind: 0, recorded: true },
+  { board: 'node-ws185', chip: 'esp32s3', project: 'rcbench-node', kind: 6, recorded: true },
+  { board: 'dial-k518', chip: 'esp32s3', project: 'rcbench-dial', kind: 5, recorded: true },
   { board: 'c6', chip: 'esp32c6', project: 'network_adapter', kind: null },
 ];
 
@@ -128,7 +139,7 @@ export type Verdict =
 /** The boards whose firmware an application head can be: the role decides where it is there. */
 export function boardsOf(head: AppHead): string[] {
   return KNOWN.filter((k) => k.chip === head.chip && k.project === head.project
-    && (head.kind === null || k.kind === null || k.kind === head.kind)).map((k) => k.board);
+    && (head.kind === null ? !k.recorded : k.kind === null || k.kind === head.kind)).map((k) => k.board);
 }
 
 /**

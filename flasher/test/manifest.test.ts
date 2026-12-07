@@ -71,6 +71,17 @@ test('a manifest reads into its images, sorted in the order of the board list', 
   assert.deepEqual(m.images[0]!.erase, []);
 });
 
+test('the K518, the servo node and the 1.85 round node are read as ESP32-S3 images, after the Dial in the order of the board list', () => {
+  const m = readManifest(manifest({ images: [
+    image({ board: 'dial-k518', file: 'rcbench-dial-k518-merged-0.24.0.bin' }),
+    image({ board: 'node-ws185', file: 'rcbench-node-ws185-merged-0.24.0.bin' }),
+    image(),
+    image({ board: 'node-srv', file: 'rcbench-node-srv-merged-0.24.0.bin' }),
+  ] }), 'v0.23.15');
+  assert.deepEqual(m.images.map((i) => i.board), ['node-srv', 'node-ws185', 'dial', 'dial-k518']);
+  bad(() => readManifest(manifest({ images: [image({ board: 'node-ws185', chip: 'esp32c6' })] }), 'v0.23.15'), /board node-ws185 is an esp32s3/);
+});
+
 test('a manifest for another tag is refused', () => {
   bad(() => readManifest(manifest(), 'v0.23.14'), /tag v0.23.15, v0.23.14 expected/);
 });

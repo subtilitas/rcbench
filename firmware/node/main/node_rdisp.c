@@ -338,7 +338,11 @@ static void act_on(nrf_act_t act, uint32_t now)
         nrf_zero_done(&s_nrf, node_ang_zero_local(), now);
         break;
     case NRF_ACT_CAL:
-        node_ang_cal_begin(s_nrf.cal.step);
+        if (!node_ang_cal_begin(s_nrf.cal.step)) {
+            ESP_LOGW(TAG, "CALIBRATE: the console's ang cal face gathers; "
+                          "CALIBRATE ended");
+            (void)nrf_hold(&s_nrf, now);   /* leaves CALIBRATE */
+        }
         break;
     case NRF_ACT_CAL_SOLVE:
         cal_solve();

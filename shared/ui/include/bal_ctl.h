@@ -183,6 +183,10 @@ typedef struct {
     uint16_t    bat_mv;       /**< its cell, mV */
     uint16_t    bat_flags;    /**< its RCNODE_ST_* flags */
     uint8_t     fw[3];        /**< its firmware, MAJOR, MINOR, PATCH */
+    bool        unbind_due;   /**< the node asked to be forgotten: a STATUS
+                                   with RCNODE_ST_UNBIND, taken at the next
+                                   step as bal_ctl_unbind() */
+    uint32_t    node_unbinds; /**< unbinds the node asked for, counted */
 } bal_ctl_t;
 
 /** @brief Clear: OFF, nothing bound, 2 blades.  @param c NULL does

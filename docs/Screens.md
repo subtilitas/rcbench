@@ -7265,6 +7265,11 @@ With INA228 source on NODE:
 The band shows `POWER NODE: NO READING FOR 300ms` when a linked node stops
 sending readings, and `POWER NODE LOST` when the link drops while SAFE.
 
+A node whose PWR key is held 10s (the 1.85 board in the POWER role) asks
+to be forgotten (`RCNODE_ST_UNBIND` in its STATUS): the panel unbinds it
+as Bound node's own unbind does and saves the cleared bind. The balance
+node's controller takes the same flag.
+
 ### WIRELESS: the balance node
 
 ![WIRELESS on the BALANCE NODE entry](img/setup-wireless-bal.png)

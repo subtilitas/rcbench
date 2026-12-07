@@ -9,6 +9,8 @@ SPDX-License-Identifier: MIT
 
 import hashlib
 import json
+import pathlib
+import re
 import struct
 import subprocess
 import sys
@@ -61,9 +63,17 @@ def block(addr, no, count, family, flags):
     return head + bytes(476) + struct.pack("<I", 0x0AB16F30)
 
 
+S3_BOARDS = ("dial-k518", "node-srv", "node-ws185")
+
+
 def write_release(root, tag, *, panel=True, dial=True, sums=True,
-                  dial_chip=9, panel_member="rcbench-panel-merged.bin"):
-    """Write the assets of one release into root/<tag>/."""
+                  dial_chip=9, panel_member="rcbench-panel-merged.bin",
+                  s3=False, s3_chip=9, s3_app=False):
+    """Write the assets of one release into root/<tag>/.
+
+    `s3` adds the merged images of the K518, the servo node and the 1.85
+    round node, each with a signature beside it.
+    """
     folder = root / tag
     folder.mkdir(parents=True)
     ver = tag[1:]
@@ -85,6 +95,11 @@ def write_release(root, tag, *, panel=True, dial=True, sums=True,
             esp_image(dial_chip))
         (folder / f"rcbench-dial-{ver}.bin").write_bytes(
             esp_image(9, app=True))
+    if s3:
+        for name in ("dial-k518", "node-srv", "node-ws185"):
+            image = folder / f"rcbench-{name}-merged-{ver}.bin"
+            image.write_bytes(esp_image(s3_chip, app=s3_app))
+            (folder / (image.name + ".sig")).write_bytes(name.encode())
     (folder / f"rcbench-node-pwr-merged-{ver}.bin").write_bytes(
         esp_image(13))
     (folder / "rcbench-c6-merged-2.13.0.bin").write_bytes(esp_image(13))
@@ -193,6 +208,75 @@ def test_signatures_are_copied_beside_their_images(tmp_path):
     # An image without a signature has none beside it.
     assert not (dest / "rcbench-iomcu-install-v0.24.0.uf2.sig").exists()
     assert not (dest / "rcbench-c6-merged-2.13.0.bin.sig").exists()
+
+
+def test_the_k518_the_servo_node_and_the_round_node_are_rows_of_the_page(
+        tmp_path):
+    """Each S3 image of a release gets a row, its signature and no clash."""
+    rel = tmp_path / "rel"
+    write_release(rel, "v0.24.0", s3=True)
+    out = tmp_path / "fw"
+    fm.build(rel, listing("v0.24.0"), out)
+    m = json.loads((out / "v0.24.0" / "manifest.json").read_text())
+    boards = {i["board"]: i for i in m["images"]}
+    assert list(boards) == ["panel", "iomcu", "iomcu-rbmod", "node-srv",
+                            "node-ws185", "dial", "dial-k518", "node-pwr",
+                            "c6"]
+    for board in S3_BOARDS:
+        row = boards[board]
+        assert row["chip"] == "esp32s3" and row["offset"] == 0
+        assert row["format"] == "bin"
+        assert row["file"] == f"rcbench-{board}-merged-0.24.0.bin"
+        data = (out / "v0.24.0" / row["file"]).read_bytes()
+        assert row["size"] == len(data)
+        assert row["sha256"] == hashlib.sha256(data).hexdigest()
+        sig = out / "v0.24.0" / (row["file"] + ".sig")
+        assert sig.read_bytes() == board.encode()
+    assert boards["dial"]["file"] == "rcbench-dial-merged-0.24.0.bin"
+
+
+@pytest.mark.parametrize("board", S3_BOARDS)
+def test_a_release_without_the_s3_image_leaves_its_row_out(tmp_path, board):
+    """The rows are optional: an older release lists the boards it has."""
+    rel = tmp_path / "rel"
+    folder = write_release(rel, "v0.24.0", s3=True)
+    (folder / f"rcbench-{board}-merged-0.24.0.bin").unlink()
+    (folder / "SHA256SUMS").unlink()
+    fm.build(rel, listing("v0.24.0"), tmp_path / "fw")
+    m = json.loads((tmp_path / "fw" / "v0.24.0" / "manifest.json")
+                   .read_text())
+    names = [i["board"] for i in m["images"]]
+    assert board not in names
+    assert [b for b in S3_BOARDS if b in names] == [
+        b for b in S3_BOARDS if b != board]
+
+
+@pytest.mark.parametrize("board", S3_BOARDS)
+@pytest.mark.parametrize("kwargs, text", [
+    ({"s3_chip": 13}, "chip ID 13"),
+    ({"s3_app": True}, "an application image"),
+])
+def test_an_s3_image_of_another_chip_or_an_application_fails(
+        tmp_path, board, kwargs, text):
+    """Every S3 row is held to the ESP32-S3 and to the merged kind."""
+    rel = tmp_path / "rel"
+    folder = write_release(rel, "v0.24.0", s3=True)
+    for other in S3_BOARDS:
+        if other != board:
+            (folder / f"rcbench-{other}-merged-0.24.0.bin").unlink()
+    (folder / f"rcbench-{board}-merged-0.24.0.bin").write_bytes(
+        esp_image(kwargs.get("s3_chip", 9), app=kwargs.get("s3_app", False)))
+    (folder / "SHA256SUMS").unlink()
+    with pytest.raises(fm.BuildError, match=text):
+        fm.build(rel, listing("v0.24.0"), tmp_path / "fw")
+
+
+def test_every_board_of_the_manifest_is_a_board_of_the_page():
+    """The ids of IMAGES are the ids of flasher/src/boards.ts."""
+    boards = pathlib.Path(fm.__file__).parent.parent / "flasher/src/boards.ts"
+    ids = set(re.findall(r"\{ id: '([a-z0-9-]+)'", boards.read_text()))
+    assert {row[0] for row in fm.IMAGES} <= ids
+    assert set(S3_BOARDS) <= {row[0] for row in fm.IMAGES}
 
 
 def test_an_image_of_another_chip_fails(tmp_path):

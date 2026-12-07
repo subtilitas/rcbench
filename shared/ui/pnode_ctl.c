@@ -264,6 +264,7 @@ void pnode_ctl_event(pnode_ctl_t *c, const bleu_evt_t *e, uint32_t now_ms)
         ++c->unread;
         return;
     }
+    c->unbind_due = c->unbind_due || rnode_asks_unbind(e->data, e->len);
     const uint32_t readings = c->m.r.win_n;
     if (pnode_meter_packet(&c->m, e->data, e->len, now_ms) != 0u) {
         ++c->packets;
@@ -416,6 +417,12 @@ bool pnode_ctl_step(pnode_ctl_t *c, uint32_t now_ms, bool armed,
 {
     if (c == NULL || out == NULL) {
         return false;
+    }
+    if (c->unbind_due) {
+        c->unbind_due = false;
+        if (pnode_ctl_unbind(c, now_ms)) {
+            ++c->node_unbinds;   /* the node's PWR key held 10s */
+        }
     }
     rnode_follow(&c->core, now_ms);
     ncl_follow(&c->nc, &c->b, now_ms);
