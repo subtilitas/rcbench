@@ -34,6 +34,9 @@ static const image_row_t k_images[] = {
     { RCNODE_BOARD_WS185,
       { BLEOTA_KIND_NODE_WS185, RCNODE_ROLE_POWER,
         NCORE_ROLE_BIT(RCNODE_ROLE_POWER) | NCORE_ROLE_BIT(RCNODE_ROLE_ANGLE) } },
+    { RCNODE_BOARD_C6147,
+      { BLEOTA_KIND_NODE_C6147, RCNODE_ROLE_ANGLE,
+        NCORE_ROLE_BIT(RCNODE_ROLE_ANGLE) | NCORE_ROLE_BIT(RCNODE_ROLE_POWER) } },
 };
 
 const ncore_role_image_t *node_image(uint8_t board, uint8_t kind)

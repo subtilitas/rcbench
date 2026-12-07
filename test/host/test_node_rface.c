@@ -23,6 +23,7 @@
 
 #include "dial_text.h"
 #include "dk518_face.h"
+#include "dkr_face.h"
 #include "ncore_role.h"
 #include "node_rface.h"
 #include "ui_theme.h"
@@ -68,8 +69,96 @@ static void on_seen(void *ctx, const dk518_seen_t *t)
     }
 }
 
+/** @brief The C6-1.47's frame the same faces are drawn into. */
+static gfx_color_t s_rfb[DKR_W * DKR_H];
+
+/** @brief What the strings of one face did on the rectangle. */
+typedef struct {
+    int  strings;  /**< strings drawn */
+    int  outside;  /**< strings outside the text area (DKR_TEXT_IN) */
+    int  off_cell; /**< cell strings outside their cell */
+    int  overlaps; /**< strings whose ink covers another's */
+    gfx_rect_t box[48]; /**< the ink boxes drawn so far */
+    char first_bad[48]; /**< the first bad string */
+} rseen_t;
+
+/** @brief dkr_seen_fn: checks each string. @param ctx rseen_t
+ *  @param t the string */
+static void on_rseen(void *ctx, const dkr_seen_t *t)
+{
+    rseen_t *s = ctx;
+    ++s->strings;
+    bool bad = false;
+    if (!dkr_box_inside(t->box, t->in)) {
+        ++s->outside;
+        bad = true;
+    }
+    if (t->cell >= 0) {
+        const gfx_rect_t c = dkr_cell_rect(t->cell);
+        if (t->box.x < c.x || t->box.y < c.y
+            || t->box.x + t->box.w > c.x + c.w
+            || t->box.y + t->box.h > c.y + c.h) {
+            ++s->off_cell;
+            bad = true;
+        }
+    }
+    /* The ink: a font's cell has blank rows above the capitals and below
+     * the descenders, a quarter of its height each, which the lines of
+     * one block share. */
+    const gfx_rect_t ink = gfx_rect_make(t->box.x, t->box.y + t->box.h / 4,
+                                         t->box.w, t->box.h - t->box.h / 2);
+    for (int k = 0; k < s->strings - 1 && k < 48; ++k) {
+        gfx_rect_t o;
+        if (gfx_rect_intersect(s->box[k], ink, &o)) {
+            ++s->overlaps;
+            bad = true;
+        }
+    }
+    if (s->strings - 1 < 48) {
+        s->box[s->strings - 1] = ink;
+    }
+    if (bad && s->first_bad[0] == '\0') {
+        snprintf(s->first_bad, sizeof s->first_bad, "%s", t->s);
+    }
+}
+
 /**
- * @brief Draw a scene and check every string.
+ * @brief Draw a scene on the C6-1.47's 172 x 320 display and check every
+ *        string.
+ * @param sc   the scene
+ * @param what its name in a failure
+ * @return true when every string lies inside the rounded text area, every
+ *         cell string inside its cell, none over another, and nothing was
+ *         cut short
+ */
+static bool fits_rect(const dial_scene_t *sc, const char *what)
+{
+    dkr_render_t r;
+    gfx_canvas_t c;
+    rseen_t s;
+    memset(&s, 0, sizeof s);
+    dkr_render_init(&r);
+    r.seen = on_rseen;
+    r.seen_ctx = &s;
+    gfx_canvas_init(&c, s_rfb, DKR_W, DKR_H, 0);
+    if (dkr_render_scene(&r, &c, sc) != DKR_DRAWN) {
+        printf("    %s: not drawn on 172 x 320\n", what);
+        return false;
+    }
+    if (s.outside != 0 || s.off_cell != 0 || s.overlaps != 0
+        || r.shortened != 0u || s.strings == 0) {
+        printf("    %s (lang %u, 172 x 320): %d outside, %d off their cell,"
+               " %d over another, %u cut, first \"%s\"\n", what,
+               (unsigned)sc->lang, s.outside, s.off_cell, s.overlaps,
+               (unsigned)r.shortened, s.first_bad);
+        return false;
+    }
+    return true;
+}
+
+/**
+ * @brief Draw a scene on the round display and on the C6-1.47's, and
+ *        check every string on both.
  * @param sc the scene
  * @param what its name in a failure
  * @return true when every string lies inside radius 150, every cell string
@@ -96,7 +185,7 @@ static bool fits(const dial_scene_t *sc, const char *what)
                s.off_cell, (unsigned)r.shortened, s.first_bad);
         return false;
     }
-    return true;
+    return fits_rect(sc, what);
 }
 
 /** @brief The values in force: no name, AUTO, 200µΩ, LIGHT OFF.

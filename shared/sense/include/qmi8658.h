@@ -85,6 +85,7 @@ enum {
 /**@{*/
 #define QMI8658_CTRL1_ADDR_AI 0x40u  /**< register address auto increment */
 #define QMI8658_CTRL1_BE      0x20u  /**< big endian reads (set at reset) */
+#define QMI8658_CTRL1_SENSOR_DISABLE 0x01u /**< the 2MHz oscillator off */
 /**@}*/
 
 /** @name CTRL5 bits (Table 26) */
@@ -193,6 +194,7 @@ typedef struct {
 } qmi8658_acc_cfg_t;
 
 #define QMI8658_SETUP_WRITES 6u  /**< writes in qmi8658_setup_acc() */
+#define QMI8658_POWER_DOWN_WRITES 2u /**< writes in qmi8658_power_down() */
 
 /**
  * @brief The ANGLE role's set-up: ±2g, 250Hz, low-pass mode 01 (9.1Hz),
@@ -255,6 +257,20 @@ int32_t qmi8658_lsb_per_g(qmi8658_afs_t fs);
  */
 size_t qmi8658_setup_acc(const qmi8658_acc_cfg_t *cfg, qmi8658_wr_t *out,
                          size_t max);
+
+/**
+ * @brief The writes that power the part down, in their order: CTRL7 0
+ * (accelerometer and gyroscope off), then CTRL1 with sensorDisable (the
+ * internal 2MHz oscillator off), the interface's auto increment and little
+ * endian kept.  The part answers on I2C afterwards; a soft reset or a
+ * power cycle brings it back.
+ *
+ * @param out Receives the writes.
+ * @param max Room in @p out.
+ * @return QMI8658_POWER_DOWN_WRITES; 0 when @p out is NULL or @p max is
+ *         short.
+ */
+size_t qmi8658_power_down(qmi8658_wr_t *out, size_t max);
 
 /**
  * @brief FIFO_STATUS and FIFO_SMPL_CNT decoded (Table 35).
