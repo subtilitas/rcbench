@@ -27,11 +27,13 @@
  * a tap takes the live count as ENC CENTER, the setting of RUDDER's and
  * LIVE's ENC CENTER rows and SETUP > SENSORS > AS5600 center, and asks a
  * save; with ANGLE SOURCE IMU it asks the IMU's own ZERO, the IMU
- * screen's.  It takes a tap only with a reading from the current link on
- * show, ARMED or SAFE as RUDDER's: a zero drives nothing, and the surface
- * sits at neutral while the servo holds CENTER.  It reads SET with the
- * IMU's zero taken, or with an ENC CENTER other than its default 0 or
- * one taken since boot.  RUDDER's ZERO is its own deflection zero
+ * screen's; with ANGLE SOURCE NODE the angle node's ZERO, SETUP >
+ * WIRELESS > ANGLE NODE's, which also writes RCNODE_OP_ZERO so the node's
+ * screen reads 0.0° at the same moment.  It takes a tap only with a
+ * reading from the current link on show, ARMED or SAFE as RUDDER's: a
+ * zero drives nothing, and the surface sits at neutral while the servo
+ * holds CENTER.  It reads SET with the IMU's or the node's zero taken, or
+ * with an ENC CENTER other than its default 0 or one taken since boot.  RUDDER's ZERO is its own deflection zero
  * (servo_rudder_panel.c) and moves no ENC CENTER.
  *
  * SET V and SET A are SUPPLY's set points, not a copy.  A tap opens the
@@ -84,6 +86,7 @@
 #include <string.h>
 
 #include "imu_view.h"
+#include "wireless_ang.h"
 #include "prog5v_box.h"
 #include "prog_choice.h"
 #include "prog_registry.h"
@@ -489,6 +492,9 @@ bool drive_zero_set(void)
     if (enc_src() == SERVO_ANGLE_IMU) {
         return imu_view_get()->r.zeroed;
     }
+    if (enc_src() == SERVO_ANGLE_NODE) {
+        return wireless_ang_view()->zeroed;
+    }
     return s.enc_taken || settings_get_int(SET_ENC_CENTER) != 0;
 }
 
@@ -505,6 +511,10 @@ static bool live_zero_take(void)
     }
     if (enc_src() == SERVO_ANGLE_IMU) {
         return imu_view_zero();
+    }
+    if (enc_src() == SERVO_ANGLE_NODE) {
+        /* The node's ZERO: the panel's, and RCNODE_OP_ZERO to the node. */
+        return wireless_ang_zero();
     }
     if (!drive_enc_center_take()) {
         return false;

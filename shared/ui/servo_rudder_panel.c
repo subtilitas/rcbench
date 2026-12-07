@@ -112,11 +112,18 @@ static float src_defl_now(void)
 
 /**
  * @brief The source in force as rudder_t's geo_src keeps it: the AS5600,
- *        or the IMU with its AXIS and SIGN.
- * @return 1 the AS5600, 2 + 2 x AXIS + SIGN + 8 for 9-AXIS the IMU
+ *        the IMU with its AXIS and SIGN, or the angle node with its own.
+ * @return 1 the AS5600; 2 + 2 x AXIS + SIGN + 8 for 9-AXIS + 16 x the zero
+ *         generation the IMU, and the node's alike with the top bit set
  */
 static uint32_t src_key(void)
 {
+    if (enc_src() == SERVO_ANGLE_NODE) {
+        /* A new node zero moves every node angle, as the IMU's does. */
+        return 0x80000000u + 2u + 2u * (s.nod_axis & 1u)
+               + (s.nod_neg ? 1u : 0u)
+               + 16u * (s.nod_zero_gen & 0x07FFFFFFu);
+    }
     if (enc_src() != SERVO_ANGLE_IMU) {
         return 1u;
     }
@@ -124,7 +131,7 @@ static uint32_t src_key(void)
      * sensor's fusion: each is another source too. */
     return 2u + 2u * (s.imu_axis & 3u) + (s.imu_neg ? 1u : 0u)
            + (settings_get_int(SET_IMU_ALGO) == 1 ? 8u : 0u)
-           + 16u * (s.imu_zero_gen & 0x0FFFFFFFu);
+           + 16u * (s.imu_zero_gen & 0x07FFFFFFu);
 }
 
 /** @brief SET_RUDDER_ZERO_KEY of a zero saved on the AS5600, the one

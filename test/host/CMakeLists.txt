@@ -251,6 +251,10 @@ rcbench_suite(rcnode_ang)
 # its SETUP > WIRELESS entry.
 rcbench_suite(ang_node)
 rcbench_suite(wireless_ang)
+# ANGLE SOURCE NODE: the node's IMU model, its handout to the servo runs.
+rcbench_suite(ang_source)
+rcbench_suite(servo_node_source)
+rcbench_suite(servo_source_node)
 # NODE ROLE on the node entries of SETUP > WIRELESS.
 rcbench_suite(wireless_role)
 rcbench_suite(tca9554)
@@ -544,7 +548,7 @@ foreach(suite servo_rudder_panel servo_rudder_steps servo_rudder_zero rudder_lay
         servo_family_pick hitec_series_row
         kst_panel_frame hitec_panel_frame prog5v_servo servo_supply prog5v_input servo_hub
         servo_angle_pick servo_settings_rows servo_profile_live servo_lists_rows
-        servo_live_zero graph_key)
+        servo_live_zero graph_key servo_node_source)
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 endforeach()

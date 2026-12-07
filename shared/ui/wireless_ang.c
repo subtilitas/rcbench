@@ -34,6 +34,16 @@ bool wireless_pane_take_ang(ang_cmd_t *out)
     return wln_take(&s_f, out);
 }
 
+const ang_view_t *wireless_ang_view(void)
+{
+    return &s_ang;
+}
+
+bool wireless_ang_zero(void)
+{
+    return s_ang.fresh && wln_push(&s_f, ANG_CMD_ZERO, 0u);
+}
+
 /* ------------------------------------------------ SCAN, BIND and SEARCH */
 
 /** @brief SCAN FOR NODE's value (wln_scan_value()).
@@ -313,6 +323,11 @@ const ui_setlist_custom_t wireless_ang_unzero_row = {
 
 /* ------------------------------------------------- the entry on the pane */
 
+/** @brief ANGLE SOURCE NODE's settings, under the node's live rows. */
+static const setting_id_t k_src[] = { SET_NOD_AXIS, SET_NOD_SIGN,
+                                      SET_NOD_FILTER, SET_NOD_SETTLE,
+                                      SET_NOD_PREC };
+
 int wireless_ang_rows(wl_row_t *out, int max)
 {
     static const ui_setlist_custom_t *const k_rows[] = {
@@ -336,11 +351,22 @@ int wireless_ang_rows(wl_row_t *out, int max)
             out[n].custom = k_rows[i];
         }
     }
+    for (size_t i = 0; i < sizeof(k_src) / sizeof(k_src[0]); ++i, ++n) {
+        if (out != NULL && n < max) {
+            out[n].id = k_src[i];
+            out[n].custom = NULL;
+        }
+    }
     return n;
 }
 
 bool wireless_ang_owns(setting_id_t id)
 {
+    for (size_t i = 0; i < sizeof(k_src) / sizeof(k_src[0]); ++i) {
+        if (k_src[i] == id) {
+            return true;
+        }
+    }
     return id == SET_ANODE_EN;
 }
 
@@ -413,7 +439,9 @@ const char *wireless_ang_state(char *buf, size_t n, gfx_color_t *ink)
 
 void wireless_ang_reset(void)
 {
-    static const setting_id_t k_ids[] = { SET_ANODE_EN };
+    static const setting_id_t k_ids[] = { SET_ANODE_EN, SET_NOD_AXIS,
+                                          SET_NOD_SIGN, SET_NOD_FILTER,
+                                          SET_NOD_SETTLE, SET_NOD_PREC };
     settings_reset_rows(k_ids, (int)(sizeof(k_ids) / sizeof(k_ids[0])));
 }
 

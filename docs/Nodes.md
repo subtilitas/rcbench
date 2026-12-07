@@ -13,6 +13,7 @@ board, powered from the pack, which also shows its readings on its own
 screen ([The display node](#the-display-node)). The round node and the
 C6-1.47 node are the node image on two Waveshare touch-display boards: each
 runs the power role or the angle role ([The round node](#the-round-node)).
+The angle node sends a control surface's angles ([The angle node on the panel](Nodes-angle.md)).
 
 The power node is a measurement, not a protection. No limit or trip of the
 bench reads it, as none reads the wired INA228. With INA228 SOURCE NODE a

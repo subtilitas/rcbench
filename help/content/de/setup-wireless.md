@@ -54,7 +54,7 @@ Die Einstellungen:
 | Einstellung | Bereich | Vorgabe | Was sie tut |
 |---|---|---|---|
 | IMU | EIN, AUS | AUS | Bluetooth LE, die Verbindung zum gebundenen Sensor und sein Messwert; das erste EIN startet Bluetooth LE bis zum Neustart des Panels |
-| Winkelquelle | AS5600, IMU | AS5600 | woher die Servoläufe ihren Winkel nehmen ([Servo-Optionen](servo-settings.md)); auch bei ausgeschalteter IMU gezeigt, damit die Quelle ohne Einschalten der IMU auf den AS5600 zurückgeht |
+| Winkelquelle | AS5600, IMU, NODE | AS5600 | woher die Servoläufe ihren Winkel nehmen ([Servo-Optionen](servo-settings.md)); NODE ist der Winkelknoten unten; auch bei ausgeschalteter IMU gezeigt, damit die Quelle ohne Einschalten der IMU auf den AS5600 zurückgeht |
 | IMU-Achse | X, Y, Z | X | der Winkel, den die Servoläufe und RUDER lesen; `Z: 1° MIT MAGNETOMETER` |
 | IMU-Vorzeichen | +, - | + | `-` dreht diesen Winkel um |
 | IMU-Rate | 10Hz, 20Hz, 50Hz, 100Hz, 200Hz | 50Hz | die Frames des Sensors je Sekunde; nur bei einer Änderung gesendet, sie gilt, nachdem der Sensor aus- und wieder eingeschaltet wurde; ab Werk läuft der Sensor mit 10Hz, und `VERBUNDEN` zeigt die Rate, mit der er läuft |
@@ -206,7 +206,7 @@ Der Auswuchtknoten misst Vibration und Index eines Rotors für [Balance](balance
 ![WIRELESS auf dem WINKELKNOTEN-Eintrag, sendet Winkel](view:setup-wireless-ang)
 ![Dasselbe, bei Nullpunkt und Nullpunkt löschen](view:setup-wireless-ang-zero)
 
-Der Winkelknoten ist ein Waveshare ESP32-S3-Touch-LCD-1.85 in seiner Rolle ANGLE, an ein Ruder geklemmt. Er sendet die Winkel des Ruders um seine X- und Y-Achse aus seinem Beschleunigungssensor alle 20ms. Dieser Eintrag zeigt sie; kein Lauf liest sie. Er steuert nichts, sein Verlust ist also kein Fehler.
+Der Winkelknoten ist ein Waveshare ESP32-S3-Touch-LCD-1.85 oder ein Waveshare ESP32-C6-Touch-LCD-1.47 in seiner Rolle ANGLE, an ein Ruder geklemmt. Er sendet die Winkel des Ruders um seine X- und Y-Achse aus seinem Beschleunigungssensor alle 20ms. Dieser Eintrag zeigt sie; mit Winkelquelle NODE lesen die Servoläufe sie wie die der IMU. Er steuert nichts, sein Verlust allein ist also kein Fehler; ein Lauf, der ihn liest, endet nach einer Lücke über 300ms mit `NODE antwortet nicht` und bei einer zweiten Lücke innerhalb von 10s mit `NODE 2x in 10s ausgefallen`.
 
 | Einstellung | Bereich | Vorgabe | Wirkung |
 |---|---|---|---|
@@ -220,6 +220,11 @@ Der Winkelknoten ist ein Waveshare ESP32-S3-Touch-LCD-1.85 in seiner Rolle ANGLE
 | Kalibrierung | `KALIBRIERT`, `NICHT KALIBRIERT`, `--` | | die Kalibrierung des Knotens in 6 Lagen, auf seinem eigenen Bildschirm; ohne sie liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben |
 | Nullpunkt | | | Tippen nimmt die aktuellen Winkel als 0° und setzt auch den Bildschirm des Knotens auf 0.00°. Gesperrt ohne Winkel, `NOCH KEIN WINKEL VOM KNOTEN`. Nicht gespeichert: Binden, Lösen und Winkelknoten AUS vergessen ihn. Ein Knoten, gebaut vor ZERO, lehnt es ab: der Nullpunkt bleibt am Panel, die Zeile zeigt `NUR PANEL` und das Band `NULLPUNKT BRAUCHT NEUERE KNOTEN-FIRMWARE: NULLPUNKT NUR AM PANEL` |
 | Nullpunkt löschen | | | Tippen gibt die Winkel wieder ab dem 0° des Knotens; der Bildschirm des Knotens behält seinen Nullpunkt. Gesperrt, solange keiner gesetzt ist, `KEIN NULLPUNKT GESETZT` |
+| Knoten-Achse | X, Y | X | die Achse, die Winkelquelle NODE liest: das Scharnier längs der X- oder Y-Achse des Knotens. Der Knoten hat kein Z |
+| Knoten-Vorzeichen | +, - | + | `-` kehrt das Vorzeichen um, das die Läufe lesen |
+| Knoten-Filter | 1 bis 50 | 1 | der Tiefpass des Panels auf den Winkeln des Knotens, Frames bis 63% eines Sprungs; 1 ist aus |
+| Knoten-Einschwingzeit | 0,5 bis 10,0s | 0,5s | RUDER AUTO misst, sobald der Winkel so lange innerhalb der Knoten-Genauigkeit lag |
+| Knoten-Genauigkeit | 0,05 bis 1,00° | 0,10° | die größte Spanne des Winkels über die Knoten-Einschwingzeit |
 
 | Zustand | Wann |
 |---|---|
@@ -227,7 +232,7 @@ Der Winkelknoten ist ein Waveshare ESP32-S3-Touch-LCD-1.85 in seiner Rolle ANGLE
 | `GEBUNDEN: KEIN KNOTEN` | das gebundene Gerät bietet keinen Knotendienst |
 | `VERBUNDEN, LIEST INFO` | die Verbindung steht; INFO wird gelesen |
 | `ROLLE 2, PROTOKOLL 1` | der Knoten ist kein Winkelknoten oder spricht ein anderes Protokoll; nichts davon wird übernommen |
-| `PLATINE 1: KEIN WINKEL` | der Knoten nennt die Rolle Winkel auf einer anderen Platine als der 1.85; nichts davon wird übernommen |
+| `PLATINE 1: KEIN WINKEL` | der Knoten nennt die Rolle Winkel auf einer anderen Platine als der 1.85 und der C6-1.47; nichts davon wird übernommen |
 | `VERBUNDEN, KEIN WINKEL` | 300ms kein Winkel-Frame |
 | `SENDET WINKEL` | ein Winkel-Frame in den letzten 300ms |
 

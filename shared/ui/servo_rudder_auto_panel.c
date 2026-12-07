@@ -199,6 +199,11 @@ static void ra_cfg(servo_rauto_cfg_t *c)
         c->settle_win_ms =
             (uint16_t)lroundf(settings_get(SET_IMU_SETTLE) * 1000.0f);
         c->settle_band_deg = settings_get(SET_IMU_PREC);
+    } else if (enc_src() == SERVO_ANGLE_NODE) {
+        /* The angle node's own: NODE SETTLING TIME and NODE PRECISION. */
+        c->settle_win_ms =
+            (uint16_t)lroundf(settings_get(SET_NOD_SETTLE) * 1000.0f);
+        c->settle_band_deg = settings_get(SET_NOD_PREC);
     }
     snprintf(c->dut, sizeof(c->dut), "%s", settings_text(SET_TEXT_DUT_NAME));
     svs_servo_id(c->servo_id, sizeof(c->servo_id));
@@ -314,8 +319,9 @@ static void ra_step(void)
             .angle_valid = have,
             .angle_deg   = deg,
             .still_ms    = have ? s.ra.still_ms : 0u,
-            .settle_ms   = (enc_src() == SERVO_ANGLE_IMU) ? s.imu_settle_ms
-                                                          : 0u,
+            .settle_ms   = (enc_src() == SERVO_ANGLE_IMU)    ? s.imu_settle_ms
+                           : (enc_src() == SERVO_ANGLE_NODE) ? s.nod_settle_ms
+                                                             : 0u,
         };
         servo_rauto_do_t d;
         servo_rauto_step(&s.ra.run, test_now(), &in, &d);

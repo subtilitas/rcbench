@@ -469,6 +469,9 @@ bool angle_pick_current(int k)
     if (enc_src() == SERVO_ANGLE_AS5600) {
         return value == AP_AS5600;
     }
+    if (enc_src() != SERVO_ANGLE_IMU) {
+        return false;       /* the angle node: no IMU entry is in force */
+    }
     const imu_view_t *v = imu_view_get();
     if (value == AP_BOUND) {
         return true;

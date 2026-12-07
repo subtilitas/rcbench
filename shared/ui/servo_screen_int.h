@@ -761,6 +761,10 @@ typedef struct {
     bool      imu_neg;       /**< its SIGN negative                     */
     uint32_t  imu_zero_gen;  /**< the IMU's zero generation (set_imu_zero) */
     uint32_t  imu_settle_ms; /**< the IMU filter's settle, ms (set_imu_settle) */
+    uint8_t   nod_axis;      /**< the angle node's AXIS, 0 X (set_node_axis) */
+    bool      nod_neg;       /**< its SIGN negative                     */
+    uint32_t  nod_zero_gen;  /**< its zero generation (set_node_zero)   */
+    uint32_t  nod_settle_ms; /**< its filter's settle, ms (set_node_settle) */
     int       test_note;     /**< servo_str_t the engine refused a START
                                   with, 0 none; test_why() is live      */
     int       test_file;     /**< its files' number; 0 not yet, -1 none */
@@ -1719,12 +1723,24 @@ static inline bool in_force_dangerous(void)
     return dangerous(s.type, s.frame_hz);
 }
 
-/** @brief The angle source in force: SETUP > SENSORS > IMU's ANGLE SOURCE.
- *  @return SERVO_ANGLE_IMU or SERVO_ANGLE_AS5600. */
+/** @brief The angle source in force: SETUP > WIRELESS > IMU's ANGLE
+ *         SOURCE, or the ANGLE SOURCE list's pick.
+ *  @return SERVO_ANGLE_IMU, SERVO_ANGLE_NODE or SERVO_ANGLE_AS5600. */
 static inline servo_angle_src_t enc_src(void)
 {
-    return (settings_get_int(SET_ANGLE_SOURCE) == (int)SERVO_ANGLE_IMU)
-               ? SERVO_ANGLE_IMU : SERVO_ANGLE_AS5600;
+    const int v = settings_get_int(SET_ANGLE_SOURCE);
+    return (v == (int)SERVO_ANGLE_IMU)    ? SERVO_ANGLE_IMU
+           : (v == (int)SERVO_ANGLE_NODE) ? SERVO_ANGLE_NODE
+                                          : SERVO_ANGLE_AS5600;
+}
+
+/** @brief Whether the angle source in force is one over Bluetooth LE, the
+ *         IMU or the angle node: its degrees come in from a zero of its
+ *         own, valid only while it is on and linked.
+ *  @return true for SERVO_ANGLE_IMU and SERVO_ANGLE_NODE. */
+static inline bool enc_wireless(void)
+{
+    return enc_src() != SERVO_ANGLE_AS5600;
 }
 
 /**
@@ -1738,7 +1754,7 @@ static inline servo_angle_src_t enc_src(void)
 static inline bool enc_shown(void)
 {
     return s.enc_valid && s.link_up
-           && (enc_src() == SERVO_ANGLE_IMU || settings_get_bool(SET_ENC_EN));
+           && (enc_wireless() || settings_get_bool(SET_ENC_EN));
 }
 
 /** @brief Whether a run started now reads angles: the AS5600 on in SETUP
@@ -1747,7 +1763,7 @@ static inline bool enc_shown(void)
  *  @return true when the run's cfg takes enc_on. */
 static inline bool enc_on_now(void)
 {
-    return (enc_src() == SERVO_ANGLE_IMU)
+    return enc_wireless()
                ? enc_shown()
                : (settings_get_bool(SET_ENC_EN) && s.enc_held);
 }
@@ -1760,7 +1776,9 @@ static inline bool enc_on_now(void)
  */
 static inline const char *enc_name(char *buf, size_t n)
 {
-    return servo_angle_name(enc_src(), s.imu_axis, s.imu_neg, buf, n);
+    const bool node = enc_src() == SERVO_ANGLE_NODE;
+    return servo_angle_name(enc_src(), node ? s.nod_axis : s.imu_axis,
+                            node ? s.nod_neg : s.imu_neg, buf, n);
 }
 
 /**
@@ -1979,7 +1997,7 @@ static inline uint16_t enc_center(void)
  */
 static inline bool enc_exact(void)
 {
-    return s.enc_exact && enc_src() == SERVO_ANGLE_IMU;
+    return s.enc_exact && enc_wireless();
 }
 
 /**

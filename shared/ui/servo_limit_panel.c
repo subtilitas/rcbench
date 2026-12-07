@@ -230,7 +230,8 @@ static void lim_cfg(servo_limrun_cfg_t *c)
     (void)sensors_rows_meter(c->meter, sizeof(c->meter));
     c->enc_on = enc_on_now();
     (void)enc_name(c->source, sizeof(c->source));
-    c->enc_imu = (enc_src() == SERVO_ANGLE_IMU);
+    c->enc_imu = enc_wireless();
+    c->enc_node = (enc_src() == SERVO_ANGLE_NODE);
     snprintf(c->firmware, sizeof(c->firmware), "%s", RCBENCH_VERSION_STRING);
     run_info_servo(c->info, sizeof(c->info), c->type, c->meter,
                    c->enc_on ? (c->source[0] != '\0' ? c->source : "AS5600")
@@ -315,7 +316,7 @@ static void lim_step(void)
             .live      = value_live(),
             .safe      = !bench_arming() && !s.gate.armed,
             .enc_valid = enc_shown()
-                         && (enc_src() == SERVO_ANGLE_IMU || s.enc_held),
+                         && (enc_wireless() || s.enc_held),
             .enc_deg   = enc_deg_now(),
         };
         servo_limrun_do_t d;

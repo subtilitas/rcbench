@@ -14,7 +14,8 @@ Messwerte auch auf dem eigenen Bildschirm zeigt
 ([Der Anzeigeknoten](#der-anzeigeknoten)). Der runde Knoten und der
 C6-1.47-Knoten sind das Knoten-Image auf zwei Touch-Display-Boards von
 Waveshare: Jeder läuft in der Rolle POWER oder in der Rolle ANGLE
-([Der runde Knoten](#der-runde-knoten)).
+([Der runde Knoten](#der-runde-knoten)). Der Winkelknoten sendet die
+Winkel eines Ruders ([Der Winkelknoten am Panel](Nodes-angle-de.md)).
 
 Der Leistungsknoten dient der Messung, nicht als Schutzfunktion. Keine
 Grenze und keine Abschaltung des Prüfstands liest ihn, so wie keine den

@@ -706,7 +706,7 @@ static bool encoder_lines(const servo_test_t *t, cursor_t *c)
         return true;
     }
     if (t->enc_gap.count > 0u && enc_imu(g) && here(c)) {
-        snprintf(b, n, S(R_IMU_GAPS), (unsigned long)t->enc_gap.count,
+        snprintf(b, n, g->enc_node ? S(R_NODE_GAPS) : S(R_IMU_GAPS), (unsigned long)t->enc_gap.count,
                  (unsigned long)t->enc_gap.longest_ms,
                  (unsigned)SERVO_GAP_MAX_MS,
                  (unsigned)(SERVO_GAP_EVERY_MS / 1000u));
@@ -973,7 +973,8 @@ static bool unmeasured_lines(const servo_test_t *t, cursor_t *c)
     const servo_str_t k_lines[] = {
         SERVO_STR_COUNT,            /* the blank line before the heading */
         SERVO_STR_R_UNM_HEAD,
-        (t->cfg.enc_on && enc_imu(&t->cfg)) ? SERVO_STR_R_UNM_POSITION_IMU
+        (t->cfg.enc_on && t->cfg.enc_node) ? SERVO_STR_R_UNM_POSITION_NODE
+        : (t->cfg.enc_on && enc_imu(&t->cfg)) ? SERVO_STR_R_UNM_POSITION_IMU
         : t->cfg.enc_on ? SERVO_STR_R_UNM_POSITION_ENC
         : ina         ? SERVO_STR_R_UNM_POSITION_INA
                       : SERVO_STR_R_UNM_POSITION,

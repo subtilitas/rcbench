@@ -12231,6 +12231,13 @@ UI_SERVO_TEXT(SERVO_STR_AB_IMU_SILENT,
 UI_SERVO_TEXT(SERVO_STR_AB_IMU_GAPS,
     "IMU dropped out twice in 10s",
     "IMU 2x in 10s ausgefallen")
+/* The same two with the angle node as the angle source. */
+UI_SERVO_TEXT(SERVO_STR_AB_NODE_SILENT,
+    "NODE not answering",
+    "NODE antwortet nicht")
+UI_SERVO_TEXT(SERVO_STR_AB_NODE_GAPS,
+    "NODE dropped out twice in 10s",
+    "NODE 2x in 10s ausgefallen")
 UI_SERVO_TEXT(SERVO_STR_START_OK,
     "",
     NULL)
@@ -13429,12 +13436,13 @@ UI_SETTING_LABEL(SET_ANGLE_SOURCE,
     "Angle source",
     "Winkelquelle")
 UI_SETTING_HELP(SET_ANGLE_SOURCE,
-    "Servo runs' angle: AS5600 or IMU",
-    "Winkel der Servoläufe: AS5600/IMU")
+    "Servo runs' angle: AS5600, IMU or NODE",
+    "Winkel der Servoläufe: AS5600/IMU/NODE")
 /* servo_angle_src_t's order. */
 UI_OPTIONS(angle_source)
 UI_OPTION("AS5600", NULL)
 UI_OPTION("IMU", NULL)
+UI_OPTION("NODE", NULL)
 UI_OPTIONS_END(angle_source)
 /* The reports' lines of the angle source: its name, the IMU as the
  * encoder of the servo test, the IMU's words where the AS5600's name the
@@ -13459,6 +13467,22 @@ UI_SERVO_TEXT(SERVO_STR_R_IMU_GAPS,
     "tolerates one gap of up to %ums per %us; "
     "no angle is evaluated during a gap.",
     "IMU-Lücken: %lu, längste %lums. Der "
+    "Lauf erlaubt eine Lücke bis %ums pro "
+    "%us; währenddessen wird kein Winkel "
+    "bewertet.")
+/* The same two lines with the angle node as the angle source. */
+UI_SERVO_TEXT(SERVO_STR_R_UNM_POSITION_NODE,
+    "Position: the angle node measures the "
+    "control surface. Travel time from current "
+    "is shown beside travel time from angle.",
+    "Position: Der Winkelknoten misst die "
+    "Ruderfläche. Die Stellzeiten aus Strom "
+    "und Winkel stehen nebeneinander.")
+UI_SERVO_TEXT(SERVO_STR_R_NODE_GAPS,
+    "NODE gaps: %lu, longest %lums. The run "
+    "tolerates one gap of up to %ums per %us; "
+    "no angle is evaluated during a gap.",
+    "NODE-Lücken: %lu, längste %lums. Der "
     "Lauf erlaubt eine Lücke bis %ums pro "
     "%us; währenddessen wird kein Winkel "
     "bewertet.")
@@ -15094,6 +15118,44 @@ UI_SETTING_LABEL(SET_ANODE_EN,
 UI_SETTING_HELP(SET_ANODE_EN,
     "Control surface angle sensor, Bluetooth LE",
     "Ruderwinkelsensor über Bluetooth LE")
+/* ANGLE SOURCE NODE's settings (servo_angle.h): the node's axis and sign
+ * the runs read, the panel's filter on its angles, and RUDDER AUTO's
+ * settle rule on it. */
+UI_SETTING_LABEL(SET_NOD_AXIS,
+    "Node axis",
+    "Knoten-Achse")
+UI_SETTING_HELP(SET_NOD_AXIS,
+    "Runs' angle: the hinge along X or Y",
+    "Winkel der Läufe: Scharnier längs X oder Y")
+UI_SETTING_LABEL(SET_NOD_SIGN,
+    "Node sign",
+    "Knoten-Vorzeichen")
+UI_SETTING_HELP(SET_NOD_SIGN,
+    "- reverses the angle sign used by runs",
+    "- kehrt das Winkelvorzeichen für Läufe um")
+UI_SETTING_LABEL(SET_NOD_FILTER,
+    "Node filter",
+    "Knoten-Filter")
+UI_SETTING_HELP(SET_NOD_FILTER,
+    "Angle low-pass, frames to 63%; 1 is off",
+    "Winkel-Tiefpass, Frames bis 63%; 1 ist aus")
+UI_SETTING_LABEL(SET_NOD_SETTLE,
+    "Node settling time",
+    "Knoten-Einschwingzeit")
+UI_SETTING_HELP(SET_NOD_SETTLE,
+    "RUDDER AUTO measures once still this long",
+    "RUDER AUTO misst nach so langer Ruhe")
+UI_SETTING_LABEL(SET_NOD_PREC,
+    "Node precision",
+    "Knoten-Genauigkeit")
+UI_SETTING_HELP(SET_NOD_PREC,
+    "RUDDER AUTO: the angle's span in that time",
+    "RUDER AUTO: Winkelspanne in dieser Zeit")
+/* The node's axes: X and Y, no yaw. */
+UI_OPTIONS(nod_axis)
+UI_OPTION("X", NULL)
+UI_OPTION("Y", NULL)
+UI_OPTIONS_END(nod_axis)
 UI_TEXT(ANODE_ENTRY, 16,
     "ANGLE NODE",
     "WINKELKNOTEN")

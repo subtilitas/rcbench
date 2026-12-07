@@ -102,7 +102,8 @@ screen. The screen is `shared/ui/servo_limit_panel.c`, its left card
   to y 396, 4px over the rail line: PORT, SERVO, METER, ANGLE, RAIL,
   RANGE, PROGRAMMER, the supply, PORT PWM and ARM, each a dot, the label
   and the state. ANGLE names the angle source and refuses nothing: green
-  while the run reads an angle, amber `AS5600 OFF` or `IMU X+ NO READING`
+  while the run reads an angle, amber `AS5600 OFF`, `IMU X+ NO READING` or
+  `NODE X+ NO READING`
   while it does not. The supply row is PROG 5V on
   the rbmod carrier's programming port, PD MINI where a PD mini feeds the
   servo, SUPPLY otherwise. PROG 5V reads the run's `5.0V`, PD MINI the
@@ -507,7 +508,7 @@ programming` ends a run whose servo does not follow the model.
 | The INA3221 at the end of its range | a clipped sample | abort |
 | Stall timeout | window means above 1.0A for 400ms | abort |
 | No window | 200ms, 4 windows of 50ms | abort; `SERVO_TEST_WIN_STALE_MS`, the automatic test's figure. A window without a current reading does not count as a window. The windows feed the three protections above, so a gap in them gets no allowance |
-| The AS5600, with AS5600 in use from the start | not answering for more than 300ms, or again less than 10s after the start of the time before | abort as an error, `AS5600 not answering` or `AS5600 dropped out twice in 10s`, with ANGLE SOURCE IMU `IMU not answering` or `IMU dropped out twice in 10s`; a shorter, rarer gap is ridden through and no angle is taken in it, as in the automatic test ([The output encoder](#the-output-encoder)). The report has the line `AS5600 gaps: N, longest Mms. ...` when N is more than 0 |
+| The AS5600, with AS5600 in use from the start | not answering for more than 300ms, or again less than 10s after the start of the time before | abort as an error, `AS5600 not answering` or `AS5600 dropped out twice in 10s`, with ANGLE SOURCE IMU `IMU not answering` or `IMU dropped out twice in 10s`, with ANGLE SOURCE NODE `NODE not answering` or `NODE dropped out twice in 10s`; a shorter, rarer gap is ridden through and no angle is taken in it, as in the automatic test ([The output encoder](#the-output-encoder)). The report has the line `AS5600 gaps: N, longest Mms. ...` when N is more than 0 |
 | One search | 40s | abort: 1000µs of travel is 100 positions of 250ms, 25s |
 | One programmer step | 150s | abort: CONNECT with its read, a write or LEAVE |
 | The bench switching | 3s | abort when SAFE or ARMED is not in place 3s after the run asked |
@@ -1198,10 +1199,14 @@ at once with the INA3221's reason.
 #### Angle source
 
 ANGLE SOURCE sets where the servo test, the LIMIT RUN and the SERVO run
-log take the horn's angle from: `AS5600`, the default, or `IMU`. With
-`IMU` the angle is the IMU's AXIS with its SIGN, from the zero the IMU
-screen's ZERO or LIVE's ZERO row takes. The setting is the second row of SETUP > SENSORS >
-IMU, shown with the IMU off too, and in the ANGLE SOURCE list.
+log take the horn's angle from: `AS5600`, the default, `IMU` or `NODE`.
+With `IMU` the angle is the IMU's AXIS with its SIGN, from the zero the
+IMU screen's ZERO or LIVE's ZERO row takes. With `NODE` it is the angle
+node's NODE AXIS, X or Y, with its NODE SIGN, from the zero SETUP >
+WIRELESS > ANGLE NODE's ZERO or LIVE's ZERO row takes
+([The angle node as the angle source](#the-angle-node-as-the-angle-source)).
+The setting is the second row of SETUP > WIRELESS > IMU, shown with the
+IMU off too, and in the ANGLE SOURCE list.
 
 The ANGLE SOURCE list opens over the left column from the READY row ANGLE
 of RUDDER, RUDDER AUTO, TEST and LIMIT RUN and from the ANGLE SOURCE row
@@ -1254,26 +1259,74 @@ does not apply to the IMU, and ENC CENTER takes no count from it. LIVE's
 ZERO row follows the source: ENC CENTER from the AS5600's count, the
 IMU's own ZERO with ANGLE SOURCE IMU ([Screens](Screens.md#servo)).
 
-| | AS5600 | IMU |
-| --- | --- | --- |
-| a run reads angles when | AS5600 is on and the IOmcu holds it on | a reading under 300ms old is on show at the start |
-| still time | the IOmcu's, 12 counts (1.05°) | the IMU's own of the IMU axis setting alone (`IMU_STILL_DEG`, 0.5°, `imu.h`); the other axes may move |
-| gap | not answering | no reading for 300ms (`IMU_STALE_MS`) |
-| report, `Encoder:` | `AS5600 on the horn shaft, center count N` | `IMU X+, in AS5600 counts (0.088° per count)` |
+| | AS5600 | IMU | NODE |
+| --- | --- | --- | --- |
+| a run reads angles when | AS5600 is on and the IOmcu holds it on | a reading under 300ms old is on show at the start | as the IMU |
+| still time | the IOmcu's, 12 counts (1.05°) | the IMU's own of the IMU axis setting alone (`IMU_STILL_DEG`, 0.5°, `imu.h`); the other axes may move | the same code, of NODE AXIS alone |
+| gap | not answering | no reading for 300ms (`IMU_STALE_MS`) | no frame for 300ms |
+| report, `Encoder:` | `AS5600 on the horn shaft, center count N` | `IMU X+, in AS5600 counts (0.088° per count)` | `NODE X+, in AS5600 counts (0.088° per count)` |
 
-IMU gaps use the same allowance as AS5600 gaps: at most 300ms, with
-at least 10s between the starts of consecutive gaps. Longer or more
+IMU and node gaps use the same allowance as AS5600 gaps: at most 300ms,
+with at least 10s between the starts of consecutive gaps. Longer or more
 frequent gaps end the run. Both reports carry the line
-`Angle source:   AS5600` or `Angle source:   IMU X+`. The LIMIT RUN's
-report names the source on each end's angle line. The servo test's CSV
-has the column `angle source` last, after the meter's columns, with
-`AS5600` or `IMU X+` on every row; LOGS reads a file without the column
-by the same column names. The SERVO run log's `angle (deg)` is the source's angle as
-MEASURED shows it.
+`Angle source:   AS5600`, `Angle source:   IMU X+` or
+`Angle source:   NODE X+`. The LIMIT RUN's report names the source on
+each end's angle line. The servo test's CSV has the column
+`angle source` last, after the meter's columns, with `AS5600`, `IMU X+`
+or `NODE X+` on every row; LOGS reads a file without the column by the
+same column names, and LOGS' COMPARE names `NODE X+` against `IMU X+` as
+another angle source. The SERVO run log's `angle (deg)` is the source's
+angle as MEASURED shows it.
 
 A run with the IMU that ends on a gap names the IMU in its abort reason,
 on the card and in the report: `IMU not answering` for a gap longer than
-300ms, `IMU dropped out twice in 10s` for a second gap within 10s.
+300ms, `IMU dropped out twice in 10s` for a second gap within 10s. A run
+with the angle node names the node: `NODE not answering` and
+`NODE dropped out twice in 10s`. Its report's gap line reads
+`NODE gaps: N, longest Mms. ...`.
+
+#### The angle node as the angle source
+
+ANGLE SOURCE `NODE` reads the angle node, the Waveshare
+ESP32-S3-Touch-LCD-1.85 or the Waveshare ESP32-C6-Touch-LCD-1.47 in the
+ANGLE role, bound in SETUP > WIRELESS > ANGLE NODE
+([Nodes](Nodes-angle.md)). The node sends the angles about its X
+and Y axes every 20ms; it sends no yaw. The panel feeds every frame to an
+IMU model of the node's own (`shared/bench/imu.c` through
+`imu_feed_angles()`, the angle about X as roll, about Y as pitch, yaw
+0.0), so the filter, the still time, the rate and the 300ms stale time
+are the code the BWT901CL's angles go through, with the node's settings
+(`shared/ui/ang_node.c`, `firmware/panel/main/panel_ang.c`). A run reads
+NODE AXIS with NODE SIGN of that model, in the AS5600 counts above, and
+the screens show its angle to 0.01°.
+
+| Setting | Key | Range | Step | Default |
+| --- | --- | --- | --- | --- |
+| Node axis | `nod_axis` | X, Y | | X |
+| Node sign | `nod_sign` | +, - | | + |
+| Node filter | `nod_filter` | 1 to 50 frames | 1 | 1 |
+| Node settling time | `nod_settle_s` | 0.5 to 10.0s | 0.5s | 0.5s |
+| Node precision | `nod_prec` | 0.05 to 1.00° | 0.05° | 0.10° |
+
+They are the last rows of SETUP > WIRELESS > ANGLE NODE. NODE FILTER is the
+low-pass of the IMU filter on the node's angles; RUDDER AUTO adds its
+longest settle to a measure's wait as it does the IMU filter's. NODE
+SETTLING TIME and NODE PRECISION are RUDDER AUTO's settle rule on the node
+(below): 0.5s by default, against the IMU's 3.0s, because the node's
+accelerometer shows no creep of a fusion filter ([Nodes](Nodes-angle.md)).
+
+The node's zero is the panel's: ZERO in SETUP > WIRELESS > ANGLE NODE or
+LIVE's ZERO row with ANGLE SOURCE NODE takes the node's angles of that
+frame as 0°, and writes `RCNODE_OP_ZERO` so the node's screen reads 0.0°
+at the same moment. It is never saved: it lasts until the restart, CLEAR
+ZERO, an unbind or ANGLE NODE OFF. A new zero, another NODE AXIS or NODE
+SIGN drops RUDDER's zero and MAX as for the IMU, and so do another node
+bound, an unbind and ANGLE NODE OFF, with the node's own zero set or not.
+While the node flags the hinge of NODE AXIS too steep (gravity under
+0.50g on that axis) the runs read no angle from it, as SETUP's ANGLE NODE
+shows none. The first frame with the axis level again seeds NODE FILTER,
+so no angle of the steep stretch reaches a run. The node's link is not
+authenticated, as the IMU's (`SECURITY.md`).
 
 ### What ends a run
 
@@ -1286,7 +1339,8 @@ the files. An error switches the
 bench to SAFE in place of the release: the supply not answering or tripped,
 no new reading, an output that did not come on, a set point not read back, a
 step above the cap, Stall threshold, constant current, every INA3221 reason and
-both AS5600 reasons ([Safety, Errors](Safety.md#errors)). The bench also switches to SAFE for a
+both reasons of each angle source, the AS5600's, the IMU's and the node's
+([Safety, Errors](Safety.md#errors)). The bench also switches to SAFE for a
 switch to SAFE, STOP or leaving the screen. It stays ARMED, the servo at the
 rest, for the operator's endings: a finger on the controls, a settings
 change, OUTPUT OFF and lost touch events.
@@ -1331,6 +1385,8 @@ left as they are.
 | `AS5600 dropped out twice in 10s` | a run with AS5600 in use: the part stopped answering less than `SERVO_GAP_EVERY_MS`, 10,000ms, after the start of the time before |
 | `IMU not answering` | a run with ANGLE SOURCE IMU: no IMU reading for more than `SERVO_GAP_MAX_MS`, 300ms ([Angle source](#angle-source)) |
 | `IMU dropped out twice in 10s` | a run with ANGLE SOURCE IMU: the IMU went silent less than `SERVO_GAP_EVERY_MS`, 10,000ms, after the start of the time before |
+| `NODE not answering` | a run with ANGLE SOURCE NODE: no frame of the angle node for more than `SERVO_GAP_MAX_MS`, 300ms ([The angle node as the angle source](#the-angle-node-as-the-angle-source)) |
+| `NODE dropped out twice in 10s` | a run with ANGLE SOURCE NODE: the node went silent less than `SERVO_GAP_EVERY_MS`, 10,000ms, after the start of the time before |
 
 The six reasons of a run on the INA3221 are the conditions under which the
 INA3221 is the rail's meter. Each ends the run at the first poll that finds
@@ -1424,7 +1480,7 @@ writes:
 | `current min (A)` | A | on the INA3221: its lowest |
 | `voltage min (V)` | V | on the INA3221: the lowest bus voltage sample in the window |
 | `clipped` | | on the INA3221: samples in the window at an end of the range, held at 255 |
-| `angle source` | | with an angle source in use: its name, `AS5600` or `IMU X+`, on every row |
+| `angle source` | | with an angle source in use: its name, `AS5600`, `IMU X+` or `NODE X+`, on every row |
 | `info` | | on the first row the run's description: DUT name, Run note, date, firmware, servo type, meter and angle source ([Logs](Screens.md#logs)); empty on every other row |
 
 The six meter columns occupy positions 14 to 19 without angle data,
@@ -1684,18 +1740,21 @@ the screen is `shared/ui/servo_rudder_panel.c`.
 
 - The angle is the one LIVE's MEASURED reading takes, from the source
   ANGLE SOURCE names: the AS5600 output encoder's in degrees from its ENC
-  CENTER, or the IMU's in AS5600 counts from count 0; negated with REVERSE.
-  The first state line names the source, `AS5600` or `IMU X+` with the
-  IMU's AXIS and SIGN.
+  CENTER, or the IMU's or the angle node's in AS5600 counts from count 0;
+  negated with REVERSE. The first state line names the source, `AS5600`,
+  `IMU X+` with the IMU's AXIS and SIGN, or `NODE X+` with NODE AXIS and
+  NODE SIGN.
 - ZERO stores its reference relative to the source's raw count 0. Changing
   ENC CENTER afterwards therefore leaves the measured deflection unchanged. Another ANGLE SOURCE, the IMU's other AXIS,
-  SIGN or algorithm, or a ZERO or CLEAR ZERO in SETUP > WIRELESS > IMU, drops the
-  zero and MAX: the screen reads as before ZERO.
+  SIGN or algorithm, a ZERO or CLEAR ZERO in SETUP > WIRELESS > IMU,
+  another NODE AXIS or NODE SIGN, or a ZERO, CLEAR ZERO or unbind of the
+  angle node, drops the zero and MAX: the screen reads as before ZERO.
 - A zero on the AS5600 survives a restart. ZERO saves it (settings
   `rud_zero` and `rud_zero_key`), and at the start it comes back while
   the AS5600 is ANGLE SOURCE; MAX does not. Another ANGLE SOURCE in the
   settings drops the saved zero too, so a change back needs a new ZERO.
-- A zero on the IMU lasts until the restart and is never saved. The IMU's
+- A zero on the IMU or on the angle node lasts until the restart and is
+  never saved. The IMU's
   BLE (Bluetooth Low Energy) link is not authenticated
   ([IMU](IMU.md#the-link), `SECURITY.md`): a device in the sensor's place
   at ZERO must not leave a zero that outlives the session.
@@ -1770,8 +1829,9 @@ servo's pulse range runs past 1000us and 2000us, so a radio at full stick
 plus trim, past 2000us, still moves the surface. The run is `shared/servo/servo_rudder_auto.c`; the screen is
 `shared/ui/servo_rudder_auto_panel.c`, its READY card
 `shared/ui/servo_rudder_auto_ready.c` and `shared/ui/servo_ready.c`. AUTO trusts the angle source: with
-ANGLE SOURCE IMU it takes the angles the Bluetooth link delivers, and that
-link is not authenticated (`SECURITY.md`, the Bluetooth IMU).
+ANGLE SOURCE IMU or NODE it takes the angles the Bluetooth link delivers,
+and that link is not authenticated (`SECURITY.md`, the Bluetooth IMU and
+the angle node).
 
 ### Running it
 
@@ -2100,21 +2160,27 @@ ARMED is asked).
   first angle still for 500ms is taken. With the IMU that is the still
   time of the IMU axis setting alone, and the angle must also have held
   within IMU precision over the last IMU settling time, counted from the
-  command (the settle rule below). No angle by the measure's wait ends the
+  command (the settle rule below). With the angle node it is NODE AXIS'
+  still time, NODE PRECISION and NODE SETTLING TIME. No angle by the measure's wait ends the
   run as `surface not settled in time`. The wait is 3,000ms after the
   command; with the IMU, plus 10,000ms for the sensor's creep, plus IMU
   settling time, plus the IMU filter's longest settle: 16,000ms with the
-  defaults.
-- The settle rule, on the IMU only (`shared/servo/servo_settle.c`). The
+  defaults. With the angle node the same terms with the node's settings:
+  13,500ms with the defaults.
+- The settle rule, on the IMU and the angle node (`shared/servo/servo_settle.c`). The
   readings since the command are kept in 100ms buckets of their lowest and
   highest angle. A measure takes the angle once the buckets that reach
   back IMU settling time from the newest reading span IMU precision or
-  less. Both are settings of SETUP > WIRELESS > IMU:
+  less. Both are settings of SETUP > WIRELESS > IMU, and for the angle
+  node NODE SETTLING TIME and NODE PRECISION of SETUP > WIRELESS > ANGLE
+  NODE:
 
   | Setting | Key | Range | Step | Default |
   | --- | --- | --- | --- | --- |
   | IMU settling time | `imu_settle_s` | 0.5 to 10.0s | 0.5s | 3.0s |
   | IMU precision | `imu_prec` | 0.05 to 1.00° | 0.05° | 0.10° |
+  | Node settling time | `nod_settle_s` | 0.5 to 10.0s | 0.5s | 0.5s |
+  | Node precision | `nod_prec` | 0.05 to 1.00° | 0.05° | 0.10° |
 
   A reading that comes to its final value as e x exp(-t / tau) moves
   e x (exp(W / tau) - 1) over a window W, so a window W within P leaves at

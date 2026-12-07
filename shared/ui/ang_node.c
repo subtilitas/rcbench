@@ -60,6 +60,9 @@ static void link_reset(rnode_ctl_t *r, bool up)
     c->len_sent = ANG_LEN_UNSENT;
     c->len_none = false;
     c->unbind_due = false;
+    /* The next frame seeds the model's filter, as a connect does the
+     * IMU's. */
+    imu_reseed(&c->m);
     ncl_link(&c->nc);
 }
 
@@ -88,9 +91,16 @@ static bool info(rnode_ctl_t *r, const rcnode_info_t *i, bool match,
 static void forget(rnode_ctl_t *r)
 {
     ang_node_t *c = of(r);
+    /* Another node, or none, is another source: a zero RUDDER took on the
+     * one before goes, whether or not the node's own zero was set. */
+    ++c->zero_gen;
     c->have_frame = false;
     c->zeroed = false;
     c->zero_due = false;
+    imu_init(&c->m);
+    imu_set_filter(&c->m, c->cfg.filter);
+    c->m_seen = false;
+    c->steep_was = 0u;
 }
 
 /**
@@ -122,6 +132,7 @@ void ang_node_init(ang_node_t *c)
     }
     memset(c, 0, sizeof(*c));
     c->len_sent = ANG_LEN_UNSENT;
+    imu_init(&c->m);
     rnode_init(&c->core, &k_role);
 }
 
@@ -132,6 +143,8 @@ void ang_node_config(ang_node_t *c, const ang_cfg_t *cfg, uint32_t now_ms)
     }
     const ang_cfg_t was = c->cfg;
     c->cfg = *cfg;
+    c->cfg.filter = imu_filter_clamp(cfg->filter);
+    imu_set_filter(&c->m, c->cfg.filter);
     const rnode_cfg_t t = {
         .en = c->cfg.en, .was_en = was.en,
         .addr = c->cfg.addr, .name = c->cfg.name,
@@ -173,6 +186,34 @@ bool ang_node_unbind(ang_node_t *c, uint32_t now_ms)
     forget(&c->core);
     c->cfg.bind_seq = c->bind_seq;
     return true;
+}
+
+/**
+ * @brief The frame just taken into the node's IMU model: X as roll, Y as
+ *        pitch, yaw 0.0 (the node sends none).  The first frame with an
+ *        axis level again after frames flagged it steep seeds the filter.  A frame ANG_STALE_MS or
+ *        more after the one before counts a gap, timed at the stale point.
+ * @param c      The controller.
+ * @param now_ms The arrival.
+ */
+static void feed_model(ang_node_t *c, uint32_t now_ms)
+{
+    const uint32_t before = c->m.r.taken_ms;
+    /* An axis level again after a steep stretch: the frame seeds the
+     * filter, so no angle of the stretch reaches a reading. */
+    const uint16_t steep = c->frame.flags
+                           & (uint16_t)(RCNODE_ANF_STEEP_X | RCNODE_ANF_STEEP_Y);
+    if ((c->steep_was & (uint16_t)~steep) != 0u) {
+        imu_reseed(&c->m);
+    }
+    c->steep_was = steep;
+    imu_feed_angles(&c->m, (float)c->frame.ang_x / 100.0f,
+                    (float)c->frame.ang_y / 100.0f, 0.0f, now_ms);
+    if (c->m_seen && (uint32_t)(now_ms - before) >= ANG_STALE_MS) {
+        ++c->gaps;
+        c->gap_at_ms = before + ANG_STALE_MS;
+    }
+    c->m_seen = true;
 }
 
 /**
@@ -218,6 +259,7 @@ static void take_stream(ang_node_t *c, const uint8_t *data, size_t len,
     c->frame_ms = now_ms;
     c->have_frame = true;
     ++c->frames;
+    feed_model(c, now_ms);
 }
 
 void ang_node_event(ang_node_t *c, const bleu_evt_t *e, uint32_t now_ms)
@@ -345,6 +387,7 @@ bool ang_node_step(ang_node_t *c, uint32_t now_ms, bool armed,
         }
     }
     rnode_follow(&c->core, now_ms);
+    imu_tick(&c->m, now_ms);
     follow_write(c);
     ncl_follow(&c->nc, &c->b, now_ms);
     if (rnode_step(&c->core, now_ms, armed, out)) {
@@ -391,6 +434,12 @@ bool ang_node_zero(ang_node_t *c, uint32_t now_ms)
     c->zero_x = c->frame.ang_x;
     c->zero_y = c->frame.ang_y;
     c->zero_tries = 0u;
+    /* The model's zero is the same: the frame's angles. */
+    c->m.r.zero[0] = (float)c->zero_x / 100.0f;
+    c->m.r.zero[1] = (float)c->zero_y / 100.0f;
+    c->m.r.zero[2] = 0.0f;
+    c->m.r.zeroed = true;
+    ++c->zero_gen;
     if (c->zero_none) {
         ++c->zero_refused;  /* the node refused ZERO on this link */
         c->zero_due = false;
@@ -407,6 +456,8 @@ bool ang_node_unzero(ang_node_t *c)
     }
     c->zeroed = false;
     c->zero_due = false;
+    imu_unzero(&c->m);
+    ++c->zero_gen;
     return true;
 }
 
@@ -486,4 +537,34 @@ bool ang_node_frame(const ang_node_t *c, uint32_t now_ms, rcnode_ang_t *out,
     *out = c->frame;
     *age_ms = (uint32_t)(now_ms - c->frame_ms);
     return true;
+}
+
+void ang_node_reading(const ang_node_t *c, ang_reading_t *out)
+{
+    if (out == NULL) {
+        return;
+    }
+    memset(out, 0, sizeof(*out));
+    if (c == NULL) {
+        return;
+    }
+    (void)imu_reading(&c->m, &out->r);
+    out->gaps = c->gaps;
+    out->gap_at_ms = c->gap_at_ms;
+    out->zero_gen = c->zero_gen;
+    out->flags = c->have_frame ? c->frame.flags : 0u;
+}
+
+bool ang_handout_angle(const ang_reading_t *r, imu_axis_t axis, bool neg,
+                       servo_angle_in_t *out)
+{
+    if (r == NULL) {
+        return false;
+    }
+    const uint16_t steep = (axis == IMU_AXIS_Y) ? RCNODE_ANF_STEEP_Y
+                                                : RCNODE_ANF_STEEP_X;
+    if ((r->flags & steep) != 0u) {
+        return false;
+    }
+    return imu_handout_angle(&r->r, axis, neg, out);
 }

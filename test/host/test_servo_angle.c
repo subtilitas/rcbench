@@ -7,7 +7,8 @@
  * to a count; the wrap of an angle past a turn and of one not a number; a
  * reading not valid keeping its time and its gap and nothing else; the
  * time across the 32-bit wrap; NULL; the center of each source; every
- * source's and axis's name, and a buffer too short for it.
+ * source's and axis's name, and a buffer too short for it; the angle
+ * node's center and its names, X and Y only.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -173,6 +174,34 @@ TEST_CASE(the_name_of_every_source_and_axis)
     CHECK(sizeof(((servo_test_cfg_t *)0)->enc_source) >= sizeof("IMU X+"));
 }
 
+TEST_CASE(the_node_is_taken_from_count_zero_and_named_by_x_or_y)
+{
+    CHECK_EQ((int)SERVO_ANGLE_NODE, 2);
+    CHECK_EQ(servo_angle_center(SERVO_ANGLE_NODE, 3000u), 0u);
+    CHECK_EQ(servo_angle_center(SERVO_ANGLE_NODE, 4095u), 0u);
+    char buf[12];
+    CHECK_STR_EQ(servo_angle_name(SERVO_ANGLE_NODE, 0u, false, buf,
+                                  sizeof(buf)), "NODE X+");
+    CHECK_STR_EQ(servo_angle_name(SERVO_ANGLE_NODE, 0u, true, buf,
+                                  sizeof(buf)), "NODE X-");
+    CHECK_STR_EQ(servo_angle_name(SERVO_ANGLE_NODE, 1u, false, buf,
+                                  sizeof(buf)), "NODE Y+");
+    CHECK_STR_EQ(servo_angle_name(SERVO_ANGLE_NODE, 1u, true, buf,
+                                  sizeof(buf)), "NODE Y-");
+    /* The node has no Z: an axis past Y has no letter. */
+    CHECK_STR_EQ(servo_angle_name(SERVO_ANGLE_NODE, 2u, false, buf,
+                                  sizeof(buf)), "NODE");
+    CHECK_STR_EQ(servo_angle_name(SERVO_ANGLE_NODE, 3u, true, buf,
+                                  sizeof(buf)), "NODE");
+    /* A value past the sources names the AS5600, as before. */
+    CHECK_STR_EQ(servo_angle_name((servo_angle_src_t)3, 0u, false, buf,
+                                  sizeof(buf)), "AS5600");
+    char tiny[5];
+    CHECK_STR_EQ(servo_angle_name(SERVO_ANGLE_NODE, 0u, false, tiny,
+                                  sizeof(tiny)), "NODE");
+    CHECK(sizeof(((servo_test_cfg_t *)0)->enc_source) >= sizeof("NODE X+"));
+}
+
 int main(void)
 {
     RUN(degrees_become_counts_with_center_zero);
@@ -180,5 +209,6 @@ int main(void)
     RUN(a_reading_not_valid_keeps_its_time_and_gap);
     RUN(center_is_the_setting_for_the_as5600_and_zero_for_the_imu);
     RUN(the_name_of_every_source_and_axis);
+    RUN(the_node_is_taken_from_count_zero_and_named_by_x_or_y);
     return test_summary("servo_angle");
 }

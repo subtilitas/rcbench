@@ -304,7 +304,8 @@ static bool head_lines(const servo_limrun_t *r, cur_t *c)
         return true;
     }
     if (g->enc_on && imu && r->enc_gap.count > 0u && here(c)) {
-        snprintf(c->buf, c->n, LS(R_IMU_GAPS),
+        snprintf(c->buf, c->n,
+                 g->enc_node ? LS(R_NODE_GAPS) : LS(R_IMU_GAPS),
                  (unsigned long)r->enc_gap.count,
                  (unsigned long)r->enc_gap.longest_ms,
                  (unsigned)SERVO_GAP_MAX_MS,

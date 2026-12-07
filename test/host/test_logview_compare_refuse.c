@@ -4,7 +4,8 @@
  *        file of more than 2,048 rows, of a file gone from the card and of
  *        a file with no rows, in English and German; a compared file
  *        without a column of the reference, drawn without a line and with
- *        no value at the cursor; another angle source marked; the `info`
+ *        no value at the cursor; another angle source marked, the angle
+ *        node's among them; the `info`
  *        cell's date; the list with no other file of the kind; MORE >
  *        COMPARE's touches: a
  *        drag over the plot, a tap on an empty slot, a press that is no
@@ -166,6 +167,32 @@ TEST_CASE(another_angle_source_is_marked)
     CHECK_EQ(log_compare_files(), 2);
 }
 
+/* The angle node is an angle source of its own: NODE X+ against IMU X+ is
+ * marked; NODE X+ against NODE X+ is not; the axis of the node counts. */
+TEST_CASE(the_angle_node_is_another_angle_source)
+{
+    static char node_x[8192];
+    static char node_y[8192];
+    make_edges();
+    limit(node_x, sizeof(node_x), 1000, 2000, 0.080,
+          "date=2026-12-07T09:00&angle=NODE X+");
+    card_add("LIMIT044.CSV", node_x);
+    limit(node_y, sizeof(node_y), 1000, 2000, 0.080,
+          "date=2026-12-07T09:05&angle=NODE Y+");
+    card_add("LIMIT045.CSV", node_y);
+    limit(g_c, sizeof(g_c), 1200, 2000, 0.250, "angle=NODE X+");
+    open_name("LIMIT003.CSV");
+    open_panel();
+    REQUIRE(choose(1, "LIMIT041.CSV"));
+    CHECK_EQ(log_compare_differ(1), 0x02u);
+    REQUIRE(choose(1, "LIMIT044.CSV"));
+    CHECK_EQ(log_compare_differ(1), 0x00u);
+    REQUIRE(choose(1, "LIMIT045.CSV"));
+    CHECK_EQ(log_compare_differ(1), 0x02u);
+    draw();
+    done();
+}
+
 /* The only file of its kind: the list holds NONE and the line that says
  * there is no other file. */
 TEST_CASE(the_list_with_no_other_file_says_so)
@@ -314,6 +341,7 @@ int main(void)
     RUN(a_file_gone_or_without_rows_cannot_be_opened);
     RUN(a_compared_file_without_a_column_draws_no_line);
     RUN(another_angle_source_is_marked);
+    RUN(the_angle_node_is_another_angle_source);
     RUN(the_list_with_no_other_file_says_so);
     RUN(a_second_finger_on_the_list_picks_nothing);
     RUN(the_panel_takes_one_tap_at_a_time);

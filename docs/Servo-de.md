@@ -115,7 +115,8 @@ SERVO-Funktionsbildschirms. Der Bildschirm steht in
   WINKEL, SCHIENE, BEREICH, PROGRAMMER, die Versorgung, PORT-PWM und ARM,
   je ein Punkt, die Bezeichnung und der Zustand. WINKEL nennt die
   Winkelquelle und verweigert nichts: grün, solange der Lauf einen Winkel
-  liest, gelb `AS5600 AUS` oder `IMU X+ KEIN MESSWERT`, solange nicht. Die Versorgungszeile heißt PROG 5V am Programmierport des
+  liest, gelb `AS5600 AUS`, `IMU X+ KEIN MESSWERT` oder
+  `NODE X+ KEIN MESSWERT`, solange nicht. Die Versorgungszeile heißt PROG 5V am Programmierport des
   rbmod-Carriers, PD MINI, wo ein PD mini das Servo speist, sonst
   VERSORGUNG. PROG 5V zeigt die `5.0V` des Laufs, PD MINI die `5.0V` des
   Laufs und SET A von SUPPLY, `5.0V 2.00A`, gelb `EIN BEI START 2.00A`,
@@ -558,7 +559,7 @@ KST-Wörter, auch für LEFT END und RIGHT END) oder `Endlage blockiert weiterhin
 | Der INA3221 an seiner Messgrenze | ein abgeschnittener Messwert | Abbruch |
 | Stall-Timeout | Fenstermittel über 1,0A für 400ms | Abbruch |
 | Kein Fenster | 200ms, 4 Fenster zu 50ms | Abbruch; `SERVO_TEST_WIN_STALE_MS`, der Wert des automatischen Tests. Ein Fenster ohne Strommesswert zählt nicht als Fenster. Die drei Schutzmechanismen darüber verwenden diese Fenster; für eine Lücke gilt deshalb keine zusätzliche Toleranzzeit |
-| Der AS5600, ab dem Start in Gebrauch | länger als 300ms keine Antwort oder eine erneute Lücke innerhalb von weniger als 10s seit Beginn der vorherigen | Abbruch als Fehler, `AS5600 antwortet nicht` oder `AS5600 2x in 10s ausgefallen`, mit WINKELQUELLE IMU `IMU antwortet nicht` oder `IMU 2x in 10s ausgefallen`; bei einer kürzeren, selteneren Lücke läuft der Test weiter, ohne dabei Winkelwerte zu übernehmen, wie im automatischen Test ([Der Ausgangsencoder](#der-ausgangsencoder)). Der Bericht hat die Zeile `AS5600-Aussetzer: N, längster Mms. ...`, wenn N größer als 0 ist |
+| Der AS5600, ab dem Start in Gebrauch | länger als 300ms keine Antwort oder eine erneute Lücke innerhalb von weniger als 10s seit Beginn der vorherigen | Abbruch als Fehler, `AS5600 antwortet nicht` oder `AS5600 2x in 10s ausgefallen`, mit WINKELQUELLE IMU `IMU antwortet nicht` oder `IMU 2x in 10s ausgefallen`, mit WINKELQUELLE NODE `NODE antwortet nicht` oder `NODE 2x in 10s ausgefallen`; bei einer kürzeren, selteneren Lücke läuft der Test weiter, ohne dabei Winkelwerte zu übernehmen, wie im automatischen Test ([Der Ausgangsencoder](#der-ausgangsencoder)). Der Bericht hat die Zeile `AS5600-Aussetzer: N, längster Mms. ...`, wenn N größer als 0 ist |
 | Eine Suche | 40s | Abbruch: 1000µs Weg sind 100 Stellungen zu 250ms, 25s |
 | Ein Schritt des Programmierers | 150s | Abbruch: VERBINDEN mit seinem Lesen, ein Schreiben oder VERLASSEN |
 | Das Umschalten des Prüfstands | 3s | Abbruch, wenn SAFE oder ARMED 3s nach der Anforderung nicht steht |
@@ -1308,10 +1309,13 @@ offen ist, beendet den Lauf sofort mit dem Grund des INA3221.
 #### Winkelquelle
 
 WINKELQUELLE legt fest, woher Servotest, LIMIT RUN und
-SERVO-Aufzeichnung den Hornwinkel beziehen: `AS5600` als Vorgabe oder
-`IMU`. Bei `IMU` wird die gewählte IMU-Achse mit dem IMU-Vorzeichen
+SERVO-Aufzeichnung den Hornwinkel beziehen: `AS5600` als Vorgabe, `IMU`
+oder `NODE`. Bei `IMU` wird die gewählte IMU-Achse mit dem IMU-Vorzeichen
 verwendet, bezogen auf den NULLPUNKT, den SETUP > WIRELESS > IMU oder die Zeile
-NULLPUNKT auf LIVE setzt. Die
+NULLPUNKT auf LIVE setzt. Bei `NODE` ist es die Knoten-Achse des
+Winkelknotens, X oder Y, mit dem Knoten-Vorzeichen, bezogen auf den
+NULLPUNKT, den SETUP > WIRELESS > WINKELKNOTEN oder die Zeile NULLPUNKT auf
+LIVE setzt ([Der Winkelknoten als Winkelquelle](#der-winkelknoten-als-winkelquelle)). Die
 Einstellung ist die zweite Zeile unter SETUP > WIRELESS > IMU, auch bei
 ausgeschalteter IMU gezeigt, und steht in der Liste WINKELQUELLE.
 
@@ -1370,26 +1374,82 @@ NULLPUNKT auf LIVE folgt der Quelle: SENSOR-MITTE aus dem Zählerstand des
 AS5600, bei WINKELQUELLE IMU der eigene NULLPUNKT der IMU
 ([Bildschirme](Screens-de.md#servo)).
 
-| | AS5600 | IMU |
-| --- | --- | --- |
-| ein Lauf liest Winkel, wenn | AS5600 an ist und der IOmcu es an hält | beim Start ein Messwert unter 300ms Alter angezeigt wird |
-| Ruhezeit | die des IOmcu, 12 Zählschritte (1,05°) | die eigene der IMU, nur die der Einstellung IMU-Achse (`IMU_STILL_DEG`, 0,5°, `imu.h`); die anderen Achsen dürfen sich bewegen |
-| Lücke | antwortet nicht | 300ms kein Messwert (`IMU_STALE_MS`) |
-| Bericht, `Encoder:` | `AS5600 an der Welle des Ruderhorns, Mittenwert N` | `IMU X+, in AS5600-Zählschritten (0.088° je Schritt)` |
+| | AS5600 | IMU | NODE |
+| --- | --- | --- | --- |
+| ein Lauf liest Winkel, wenn | AS5600 an ist und der IOmcu es an hält | beim Start ein Messwert unter 300ms Alter angezeigt wird | wie bei der IMU |
+| Ruhezeit | die des IOmcu, 12 Zählschritte (1,05°) | die eigene der IMU, nur die der Einstellung IMU-Achse (`IMU_STILL_DEG`, 0,5°, `imu.h`); die anderen Achsen dürfen sich bewegen | derselbe Code, nur die der Knoten-Achse |
+| Lücke | antwortet nicht | 300ms kein Messwert (`IMU_STALE_MS`) | 300ms kein Frame |
+| Bericht, `Encoder:` | `AS5600 an der Welle des Ruderhorns, Mittenwert N` | `IMU X+, in AS5600-Zählschritten (0.088° je Schritt)` | `NODE X+, in AS5600-Zählschritten (0.088° je Schritt)` |
 
-Für IMU-Lücken gilt dieselbe Toleranz wie für den AS5600: höchstens
-300ms, wobei der Beginn der vorherigen Lücke mindestens 10s zurückliegen
-muss. Längere oder häufigere Lücken beenden den Lauf. Beide Berichte tragen die Zeile
-`Winkelquelle:    AS5600` oder `Winkelquelle:    IMU X+`. Der Bericht von
+Für Lücken der IMU und des Knotens gilt dieselbe Toleranz wie für den
+AS5600: höchstens 300ms, wobei der Beginn der vorherigen Lücke mindestens
+10s zurückliegen muss. Längere oder häufigere Lücken beenden den Lauf.
+Beide Berichte tragen die Zeile `Winkelquelle:    AS5600`,
+`Winkelquelle:    IMU X+` oder `Winkelquelle:    NODE X+`. Der Bericht von
 LIMIT RUN nennt die Quelle in der Winkelzeile jeder Endlage. Die CSV des
 Servotests hat die Spalte `angle source` zuletzt, nach den Spalten des
-Messgeräts, mit `AS5600` oder `IMU X+` in jeder Zeile; eine Datei ohne die
-Spalte liest LOGS nach denselben Spaltennamen. `angle (deg)` der SERVO-Aufzeichnung enthält den Winkel dieser Quelle,
-wie er unter GEMESSEN angezeigt wird.
+Messgeräts, mit `AS5600`, `IMU X+` oder `NODE X+` in jeder Zeile; eine
+Datei ohne die Spalte liest LOGS nach denselben Spaltennamen, und
+VERGLEICHEN in LOGS nennt `NODE X+` gegen `IMU X+` eine andere
+Winkelquelle. `angle (deg)` der SERVO-Aufzeichnung enthält den Winkel
+dieser Quelle, wie er unter GEMESSEN angezeigt wird.
 
 Ein Lauf mit der IMU, der an einer Lücke endet, nennt im Abbruchgrund die
 IMU, auf der Karte und im Bericht: `IMU antwortet nicht` für eine Lücke über
 300ms, `IMU 2x in 10s ausgefallen` für eine zweite Lücke innerhalb von 10s.
+Ein Lauf mit dem Winkelknoten nennt den Knoten: `NODE antwortet nicht` und
+`NODE 2x in 10s ausgefallen`. Die Lückenzeile seines Berichts lautet
+`NODE-Lücken: N, längste Mms. ...`.
+
+#### Der Winkelknoten als Winkelquelle
+
+WINKELQUELLE `NODE` liest den Winkelknoten, ein Waveshare
+ESP32-S3-Touch-LCD-1.85 oder ein Waveshare ESP32-C6-Touch-LCD-1.47 in der
+Rolle ANGLE, gebunden unter SETUP > WIRELESS > WINKELKNOTEN
+([Sensorknoten](Nodes-angle-de.md)). Der Knoten sendet die
+Winkel um seine X- und Y-Achse alle 20ms; Gieren sendet er nicht. Das
+Panel gibt jeden Frame in ein eigenes IMU-Modell des Knotens
+(`shared/bench/imu.c` über `imu_feed_angles()`, der Winkel um X als Rollen,
+um Y als Nicken, Gieren 0.0). Filter, Ruhezeit, Rate und die 300ms
+Veraltungszeit sind so derselbe Code wie für die Winkel der BWT901CL, mit
+den Einstellungen des Knotens (`shared/ui/ang_node.c`,
+`firmware/panel/main/panel_ang.c`). Ein Lauf liest Knoten-Achse mit
+Knoten-Vorzeichen dieses Modells, in den AS5600-Zählschritten oben, und
+die Bildschirme zeigen seinen Winkel auf 0,01°.
+
+| Einstellung | Schlüssel | Bereich | Schritt | Vorgabe |
+| --- | --- | --- | --- | --- |
+| Knoten-Achse | `nod_axis` | X, Y | | X |
+| Knoten-Vorzeichen | `nod_sign` | +, - | | + |
+| Knoten-Filter | `nod_filter` | 1 bis 50 Frames | 1 | 1 |
+| Knoten-Einschwingzeit | `nod_settle_s` | 0,5 bis 10,0s | 0,5s | 0,5s |
+| Knoten-Genauigkeit | `nod_prec` | 0,05 bis 1,00° | 0,05° | 0,10° |
+
+Sie sind die letzten Zeilen unter SETUP > WIRELESS > WINKELKNOTEN.
+Knoten-Filter ist der Tiefpass des IMU-Filters auf den Winkeln des
+Knotens; RUDER AUTO rechnet sein längstes Einschwingen zur Wartezeit
+einer Messung, wie das des IMU-Filters. Knoten-Einschwingzeit und
+Knoten-Genauigkeit sind die Einschwingregel von RUDER AUTO am Knoten
+(unten): 0,5s als Vorgabe, gegen 3,0s der IMU, weil der
+Beschleunigungssensor des Knotens kein Kriechen eines Fusionsfilters zeigt
+([Sensorknoten](Nodes-angle-de.md)).
+
+Der Nullpunkt des Knotens gehört dem Panel: NULLPUNKT unter SETUP >
+WIRELESS > WINKELKNOTEN oder die Zeile NULLPUNKT auf LIVE mit WINKELQUELLE
+NODE nimmt die Winkel des Knotens in diesem Frame als 0° und schreibt
+`RCNODE_OP_ZERO`, damit der Bildschirm des Knotens im selben Moment 0.0°
+zeigt. Er wird nie gespeichert: Er gilt bis zum Neustart, NULLPUNKT
+LÖSCHEN, dem Lösen der Bindung oder Winkelknoten AUS. Ein neuer
+Nullpunkt, eine andere Knoten-Achse oder ein anderes Knoten-Vorzeichen
+verwirft Nullpunkt und MAX von RUDER wie bei der IMU, ebenso ein anderer
+gebundener Knoten, das Lösen der Bindung und WINKELKNOTEN AUS, ob der
+eigene Nullpunkt des Knotens gesetzt ist oder nicht. Solange der Knoten
+das Scharnier der Knoten-Achse als zu steil meldet (Schwerkraft unter
+0,50g auf dieser Achse), lesen die Läufe keinen Winkel von ihm, wie auch
+WINKELKNOTEN in SETUP keinen zeigt. Der erste Frame mit wieder flacher
+Achse setzt den Knoten-Filter neu, sodass kein Winkel der steilen Strecke
+einen Lauf erreicht. Die Verbindung des
+Knotens ist nicht authentifiziert, wie die der IMU (`SECURITY.md`).
 
 ### Was einen Lauf beendet
 
@@ -1403,8 +1463,9 @@ STOP`), die dann den Grund statt der Dateien nennt. Ein
 Fehler schaltet den Prüfstand statt der Freigabe auf SAFE: ein Netzteil, das
 nicht antwortet oder abgeschaltet hat, kein neuer Messwert, ein Ausgang, der
 nicht anging, ein nicht bestätigter Sollwert, eine Stufe über der Grenze,
-Blockierschwelle, Konstantstrom, jeder Grund des INA3221 und beide Gründe des
-AS5600 ([Sicherheit, Fehler](Safety-de.md#fehler)). Auf SAFE schalten auch DISARM,
+Blockierschwelle, Konstantstrom, jeder Grund des INA3221 und beide Gründe
+jeder Winkelquelle, des AS5600, der IMU und des Knotens
+([Sicherheit, Fehler](Safety-de.md#fehler)). Auf SAFE schalten auch DISARM,
 STOP und das Verlassen der Seite. Bei manuellen Eingriffen bleibt der Prüfstand ARMED und die Sollposition
 kehrt zur Ruhelage zurück: Berühren der Bedienelemente, Ändern der
 Einstellungen und AUSGANG AUS. Dasselbe gilt bei verlorenen
@@ -1449,6 +1510,8 @@ wird. Sollwerte, die du nach dem Lauf geändert hast, bleiben erhalten.
 | `AS5600 2x in 10s ausgefallen` | ein Lauf mit AS5600 in Gebrauch: der Baustein verstummte weniger als `SERVO_GAP_EVERY_MS`, 10.000ms, nach Beginn der vorherigen Lücke |
 | `IMU antwortet nicht` | ein Lauf mit WINKELQUELLE IMU: länger als `SERVO_GAP_MAX_MS`, 300ms, kein Messwert der IMU ([Winkelquelle](#winkelquelle)) |
 | `IMU 2x in 10s ausgefallen` | ein Lauf mit WINKELQUELLE IMU: die IMU verstummte weniger als `SERVO_GAP_EVERY_MS`, 10.000ms, nach Beginn der vorherigen Lücke |
+| `NODE antwortet nicht` | ein Lauf mit WINKELQUELLE NODE: länger als `SERVO_GAP_MAX_MS`, 300ms, kein Frame des Winkelknotens ([Der Winkelknoten als Winkelquelle](#der-winkelknoten-als-winkelquelle)) |
+| `NODE 2x in 10s ausgefallen` | ein Lauf mit WINKELQUELLE NODE: der Knoten verstummte weniger als `SERVO_GAP_EVERY_MS`, 10.000ms, nach Beginn der vorherigen Lücke |
 
 Die sechs Gründe eines Laufs am INA3221 sind die Bedingungen, unter denen der
 INA3221 das Messgerät der Schiene ist. Jeder beendet den Lauf in der ersten
@@ -1549,7 +1612,7 @@ wie jede Aufzeichnung des Prüfstands:
 | `current min (A)` | A | am INA3221: sein tiefster |
 | `voltage min (V)` | V | am INA3221: der tiefste Messwert der Busspannung im Fenster |
 | `clipped` | | am INA3221: Messwerte des Fensters an einem Bereichsende, bei 255 gehalten |
-| `angle source` | | bei verwendeter Winkelquelle: ihr Name, `AS5600` oder `IMU X+`, in jeder Zeile |
+| `angle source` | | bei verwendeter Winkelquelle: ihr Name, `AS5600`, `IMU X+` oder `NODE X+`, in jeder Zeile |
 | `info` | | in der ersten Zeile die Beschreibung des Laufs: Name des Prüflings, Notiz zum Lauf, Datum, Firmware, Servotyp, Messgerät und Winkelquelle ([Logs](Screens-de.md#logs)); in jeder weiteren Zeile leer |
 
 Die sechs Messgerätespalten stehen ohne Winkeldaten an Position 14 bis
@@ -1752,24 +1815,27 @@ aus“ ohne Lineal am Modell. Die Geometrie steht in
 ### Verfahren
 
 - Der Winkel entspricht GEMESSEN auf LIVE und stammt aus der unter
-  WINKELQUELLE gewählten Quelle: AS5600 relativ zu SENSOR-MITTE oder IMU,
-  umgerechnet in AS5600-Zählerstände relativ zu 0. UMKEHREN kehrt das
-  Vorzeichen um. Die erste Zustandszeile nennt die Quelle, `AS5600` oder
-  `IMU X+`, mit der gewählten IMU-Achse und dem IMU-Vorzeichen.
+  WINKELQUELLE gewählten Quelle: AS5600 relativ zu SENSOR-MITTE, IMU oder
+  Winkelknoten, umgerechnet in AS5600-Zählerstände relativ zu 0. UMKEHREN
+  kehrt das Vorzeichen um. Die erste Zustandszeile nennt die Quelle,
+  `AS5600`, `IMU X+` mit der gewählten IMU-Achse und dem IMU-Vorzeichen,
+  oder `NODE X+` mit Knoten-Achse und Knoten-Vorzeichen.
 - NULLPUNKT speichert seine Referenz relativ zum rohen Zählwert 0 der
   Quelle. Eine spätere Änderung von SENSOR-MITTE verändert den Ausschlag
   deshalb nicht. Änderst du WINKELQUELLE, IMU-Achse oder IMU-Vorzeichen,
   werden Nullpunkt und MAX verworfen, ebenso bei einem anderen
   IMU-Algorithmus. Dasselbe gilt für NULLPUNKT und NULLPUNKT LÖSCHEN in
-  SETUP > WIRELESS > IMU. Die Anzeige entspricht dann wieder dem Zustand vor dem
+  SETUP > WIRELESS > IMU, für eine andere Knoten-Achse, ein anderes
+  Knoten-Vorzeichen und NULLPUNKT, NULLPUNKT LÖSCHEN oder das Lösen des
+  Winkelknotens. Die Anzeige entspricht dann wieder dem Zustand vor dem
   Setzen des RUDER-Nullpunkts.
 - Ein Nullpunkt am AS5600 übersteht einen Neustart. NULLPUNKT speichert
   ihn (Einstellungen `rud_zero` und `rud_zero_key`), und beim Start kommt
   er zurück, solange der AS5600 die WINKELQUELLE ist; MAX nicht. Eine
   andere WINKELQUELLE in den Einstellungen verwirft auch den gespeicherten
   Nullpunkt; ein Wechsel zurück braucht einen neuen NULLPUNKT.
-- Ein Nullpunkt an der IMU gilt bis zum Neustart und wird nie
-  gespeichert. Die BLE-Verbindung (Bluetooth Low Energy) der IMU ist nicht
+- Ein Nullpunkt an der IMU oder am Winkelknoten gilt bis zum Neustart und
+  wird nie gespeichert. Die BLE-Verbindung (Bluetooth Low Energy) der IMU ist nicht
   authentifiziert ([IMU](IMU-de.md#die-verbindung), `SECURITY.md`): Ein
   Gerät an der Stelle des Sensors darf beim NULLPUNKT keinen Nullpunkt
   hinterlassen, der die Sitzung überdauert.
@@ -1853,9 +1919,9 @@ Trimmung, über 2000us, die Fläche noch bewegt. Der Lauf steht in
 `shared/servo/servo_rudder_auto.c`, der Bildschirm in
 `shared/ui/servo_rudder_auto_panel.c`, seine Karte BEREIT in
 `shared/ui/servo_rudder_auto_ready.c` und `shared/ui/servo_ready.c`. AUTO vertraut der Winkelquelle: Mit
-WINKELQUELLE IMU nimmt es die Winkel, die die Bluetooth-Verbindung liefert,
-und diese Verbindung ist nicht authentifiziert (`SECURITY.md`, die
-Bluetooth-IMU).
+WINKELQUELLE IMU oder NODE nimmt es die Winkel, die die
+Bluetooth-Verbindung liefert, und diese Verbindung ist nicht
+authentifiziert (`SECURITY.md`, die Bluetooth-IMU und der Winkelknoten).
 
 ### Ablauf
 
@@ -2227,22 +2293,28 @@ angefragt ist).
   ist das die Ruhezeit der Einstellung IMU-Achse allein, und der Winkel
   muss zusätzlich über die letzte IMU-Einschwingzeit innerhalb der
   IMU-Genauigkeit geblieben sein, gezählt ab dem Befehl (die
-  Einschwingregel unten). Liegt bis zur Wartezeit der Messung kein Winkel
+  Einschwingregel unten). Mit dem Winkelknoten sind es die Ruhezeit der
+  Knoten-Achse, Knoten-Genauigkeit und Knoten-Einschwingzeit. Liegt bis zur Wartezeit der Messung kein Winkel
   vor, endet der Lauf mit `Ruder nicht rechtzeitig ruhig`. Die Wartezeit
   ist 3 000ms nach dem Befehl; mit der IMU zusätzlich 10 000ms für das
   Kriechen des Sensors, die IMU-Einschwingzeit und das längste
-  Einschwingen des IMU-Filters: 16 000ms mit den Vorgaben.
-- Die Einschwingregel, nur an der IMU (`shared/servo/servo_settle.c`). Die
+  Einschwingen des IMU-Filters: 16 000ms mit den Vorgaben. Mit dem
+  Winkelknoten dieselben Glieder mit den Einstellungen des Knotens:
+  13 500ms mit den Vorgaben.
+- Die Einschwingregel, an der IMU und am Winkelknoten (`shared/servo/servo_settle.c`). Die
   Messwerte seit dem Befehl liegen in 100ms-Fächern mit ihrem kleinsten
   und größten Winkel. Eine Messung nimmt den Winkel, sobald die Fächer,
   die vom neuesten Messwert die IMU-Einschwingzeit zurückreichen, höchstens
   die IMU-Genauigkeit überspannen. Beide sind Einstellungen unter SETUP >
-  WIRELESS > IMU:
+  WIRELESS > IMU, für den Winkelknoten Knoten-Einschwingzeit und
+  Knoten-Genauigkeit unter SETUP > WIRELESS > WINKELKNOTEN:
 
   | Einstellung | Schlüssel | Bereich | Schritt | Vorgabe |
   | --- | --- | --- | --- | --- |
   | IMU-Einschwingzeit | `imu_settle_s` | 0,5 bis 10,0s | 0,5s | 3,0s |
   | IMU-Genauigkeit | `imu_prec` | 0,05 bis 1,00° | 0,05° | 0,10° |
+  | Knoten-Einschwingzeit | `nod_settle_s` | 0,5 bis 10,0s | 0,5s | 0,5s |
+  | Knoten-Genauigkeit | `nod_prec` | 0,05 bis 1,00° | 0,05° | 0,10° |
 
   Ein Messwert, der sich seinem Endwert als e x exp(-t / tau) nähert,
   bewegt sich über ein Fenster W um e x (exp(W / tau) - 1); ein Fenster W

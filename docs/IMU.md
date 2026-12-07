@@ -20,6 +20,15 @@ If an incoming angle frame ends a stale period before the next display
 frame, SERVO still receives the stale state. A stale reading timestamped
 300ms after the previous angle frame is delivered before the new reading.
 
+The angle node is the other angle source over Bluetooth LE: with ANGLE
+SOURCE NODE its frames go through an IMU model of their own, the same
+filter, still time, stale time and settle rule as this page's, with the
+node's settings (NODE AXIS X or Y, NODE SIGN, NODE FILTER, NODE SETTLING
+TIME 0.5s, NODE PRECISION 0.10°;
+[Servo procedures](Servo.md#the-angle-node-as-the-angle-source)). The
+node sends no yaw, so RUDDER AUTO's refusal of AXIS Z below has nothing to
+refuse there.
+
 WitMotion, BWT901CL and HC-06 are names of their makers' products, ISSC and
 Microchip are names of their owners, and Bluetooth is a trademark of its
 owner. rcbench is independent: it is not affiliated with, endorsed by or

@@ -16,7 +16,7 @@
  * - fw: the bench's firmware version.
  * - servo: the servo type the run drove.
  * - meter: the meter that measured the current, "INA3221 0x41 CH2".
- * - angle: the angle source, "AS5600" or "IMU X+".
+ * - angle: the angle source, "AS5600", "IMU X+" or "NODE X+".
  * - id: the labelled servo's id, "KST_X10-0000A" (servo_id.h), 23
  *   characters at most; last, so a reader of firmware 0.23.17, which skips
  *   a key it does not know, reads the rest.

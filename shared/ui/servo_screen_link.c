@@ -774,9 +774,25 @@ void servo_screen_set_imu_settle(uint32_t ms)
     s.imu_settle_ms = ms;
 }
 
+void servo_screen_set_node_axis(uint8_t axis, bool neg)
+{
+    s.nod_axis = axis;
+    s.nod_neg  = neg;
+}
+
+void servo_screen_set_node_zero(uint32_t gen)
+{
+    s.nod_zero_gen = gen;
+}
+
+void servo_screen_set_node_settle(uint32_t ms)
+{
+    s.nod_settle_ms = ms;
+}
+
 const char *svs_angle_text(char *buf, size_t n, float deg, bool plus)
 {
-    if (enc_src() == SERVO_ANGLE_IMU) {
+    if (enc_wireless()) {
         return imu_deg_text(buf, n, deg, plus);
     }
     if (buf != NULL && n > 0u) {

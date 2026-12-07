@@ -1,9 +1,9 @@
 /**
  * @file
  * @brief The angle source of the servo runs: the AS5600's counts as they
- *        come, or the IMU's angle converted to the same counts
- *        (SERVO_ANGLE_COUNTS a turn, center 0), so servo_test and
- *        servo_limrun read one form.  Pure C.
+ *        come, or the IMU's or the angle node's angle converted to the
+ *        same counts (SERVO_ANGLE_COUNTS a turn, center 0), so servo_test
+ *        and servo_limrun read one form.  Pure C.
  * SPDX-License-Identifier: MIT
  */
 #pragma once
@@ -20,10 +20,16 @@ extern "C" {
 
 #define SERVO_ANGLE_COUNTS 4096u   /**< the AS5600's; 0.088° a count */
 
-/** @brief Where a run takes the angle from: SET_ANGLE_SOURCE's options. */
-typedef enum { SERVO_ANGLE_AS5600 = 0, SERVO_ANGLE_IMU = 1 } servo_angle_src_t;
+/** @brief Where a run takes the angle from: SET_ANGLE_SOURCE's options.
+ *         The IMU is the Bluetooth BWT901CL; the NODE is the angle node
+ *         (ang_node.h), whose angles go through an IMU model of their own. */
+typedef enum {
+    SERVO_ANGLE_AS5600 = 0,
+    SERVO_ANGLE_IMU    = 1,
+    SERVO_ANGLE_NODE   = 2,
+} servo_angle_src_t;
 
-/** @brief What the IMU path hands in. */
+/** @brief What the IMU path, or the angle node's, hands in. */
 typedef struct {
     bool     valid;      /**< a reading within IMU_STALE_MS */
     float    deg;        /**< from the zero, signed, -180 to 180 */
@@ -47,7 +53,7 @@ typedef struct {
 bool servo_angle_enc(const servo_angle_in_t *in, servo_test_enc_t *out);
 
 /** @brief The center count the source's degrees are taken from: @p enc_center
- *         for the AS5600, 0 for the IMU.
+ *         for the AS5600, 0 for the IMU and the NODE.
  *  @param src        The source.
  *  @param enc_center AS5600 center, 0 to 4095.
  *  @return the center count. */
@@ -55,9 +61,10 @@ uint16_t servo_angle_center(servo_angle_src_t src, uint16_t enc_center);
 
 /**
  * @brief The source's name for the report and the CSV: "AS5600", "IMU X+",
- *        "IMU Z-".
+ *        "IMU Z-", "NODE Y+".  The NODE has X and Y alone: another axis
+ *        names it "NODE".  A value past the sources names the AS5600.
  * @param src  The source.
- * @param axis 0 X, 1 Y, 2 Z.
+ * @param axis 0 X, 1 Y, 2 Z (the IMU's only).
  * @param neg  The sign.
  * @param buf  Receives the name; NULL writes nothing.
  * @param n    The size of @p buf; 0 writes nothing.

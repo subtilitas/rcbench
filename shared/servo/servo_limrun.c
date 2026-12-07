@@ -1185,6 +1185,19 @@ void servo_limrun_no_servo(servo_limrun_t *r, uint32_t now_ms)
     }
 }
 
+/**
+ * @brief The reason a gap of the run's angle source ends it with, named
+ *        after the source.
+ * @param r     The run.
+ * @param twice The gap began less than SERVO_GAP_EVERY_MS after the one
+ *              before.
+ * @return The reason (servo_test_source_abort()).
+ */
+static servo_test_abort_t src_abort(const servo_limrun_t *r, bool twice)
+{
+    return servo_test_source_abort(r->cfg.enc_imu, r->cfg.enc_node, twice);
+}
+
 void servo_limrun_encoder(servo_limrun_t *r, const servo_test_enc_t *e)
 {
     if (!servo_limrun_running(r) || e == NULL || !r->cfg.enc_on) {
@@ -1192,13 +1205,11 @@ void servo_limrun_encoder(servo_limrun_t *r, const servo_test_enc_t *e)
     }
     if (!e->valid && !e->no_magnet) {
         if (servo_gap_lost(&r->enc_gap, e->taken_ms) == SERVO_GAP_TOO_SOON) {
-            servo_limrun_abort(r, servo_test_angle_abort(r->cfg.enc_imu, true),
-                               e->taken_ms);
+            servo_limrun_abort(r, src_abort(r, true), e->taken_ms);
         }
     } else if (servo_gap_back(&r->enc_gap, e->taken_ms)
                == SERVO_GAP_TOO_LONG) {
-        servo_limrun_abort(r, servo_test_angle_abort(r->cfg.enc_imu, false),
-                           e->taken_ms);
+        servo_limrun_abort(r, src_abort(r, false), e->taken_ms);
     }
 }
 
@@ -1221,8 +1232,7 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
         } else if (servo_gap_check(&r->enc_gap, now_ms)
                    == SERVO_GAP_TOO_LONG) {
             /* The encoder's silence: 1ms past SERVO_GAP_MAX_MS. */
-            servo_limrun_abort(r, servo_test_angle_abort(r->cfg.enc_imu, false),
-                               now_ms);
+            servo_limrun_abort(r, src_abort(r, false), now_ms);
         }
     }
     if (servo_limrun_running(r) && in != NULL) {

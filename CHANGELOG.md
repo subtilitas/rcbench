@@ -8,6 +8,21 @@ history is in git.
 
 ### Added
 
+- ANGLE SOURCE NODE: the servo test, the LIMIT RUN, RUDDER, RUDDER AUTO and
+  LIVE read the angle node (the Waveshare 1.85 or the C6-1.47 in the ANGLE
+  role) as their angle source: ANGLE SOURCE in SETUP > WIRELESS > IMU
+  offers NODE beside AS5600 and IMU. Each frame goes
+  through an IMU model of the node's own: filter, still time, rate and the
+  300ms stale time are the BWT901CL's code. SETUP > WIRELESS > ANGLE NODE
+  adds NODE AXIS (X or Y), NODE SIGN, NODE FILTER (1 to 50), NODE SETTLING
+  TIME (0.5 to 10.0s, default 0.5s) and NODE PRECISION (0.05 to 1.00°,
+  default 0.10°), keys `nod_axis`, `nod_sign`, `nod_filter`,
+  `nod_settle_s` and `nod_prec`. Reports and CSV files name the source
+  `NODE X+`; a run ends with `NODE not answering` after 300ms without a
+  reading and with `NODE dropped out twice in 10s`, both errors. LIVE's
+  ZERO with ANGLE SOURCE NODE takes the node's zero and writes
+  `RCNODE_OP_ZERO`, so the node's screen reads 0.0°. A zero on the node is
+  never saved.
 - SETUP > WIRELESS: NODE ROLE on the POWER NODE, BALANCE NODE and ANGLE
   NODE entries. A tap lists the roles the node's image runs (C6-Zero: power,
   balance; 1.85 and C6-1.47: power, angle) while SAFE; a pick writes ROLE,

@@ -27,9 +27,13 @@
 #include "freertos/task.h"
 
 #include "ang_node.h"
+#include "imu_sensor.h"
+#include "panel.h"
 #include "panel_ble.h"
 #include "panel_blec.h"
 #include "panel_rnode.h"
+#include "servo_angle.h"
+#include "servo_screen.h"
 #include "ui_text.h"
 #include "wireless_ang.h"
 #include "wireless_node.h"
@@ -54,8 +58,9 @@ typedef struct {
 
 /** @brief What the `blec` task publishes for the frame task. */
 typedef struct {
-    ang_view_t v;        /**< SETUP's view */
-    uint32_t   bind_seq; /**< binds that ended, counted */
+    ang_view_t    v;        /**< SETUP's view */
+    uint32_t      bind_seq; /**< binds that ended, counted */
+    ang_reading_t r;        /**< the node's IMU model: ANGLE SOURCE NODE */
 } ang_pub_t;
 
 /** @brief The frame task's values and commands; NULL before the start. */
@@ -96,6 +101,14 @@ static void cfg_from_settings(ang_cfg_t *out)
     out->len_mm = (uint16_t)(mm < (long)RCNODE_LEN_MIN_MM ? 0L
                              : mm > (long)RCNODE_LEN_MAX_MM
                                  ? (long)RCNODE_LEN_MAX_MM : mm);
+    out->filter = imu_filter_clamp(settings_get_int(SET_NOD_FILTER));
+}
+
+/** @brief ANGLE SOURCE NODE's AXIS and SIGN to the SERVO screens. */
+static void axis_to_screen(void)
+{
+    servo_screen_set_node_axis((uint8_t)settings_get_int(SET_NOD_AXIS),
+                               settings_get_int(SET_NOD_SIGN) == 1);
 }
 
 /** @brief SETUP's values to the task; dropped while its queue is full. */
@@ -236,6 +249,7 @@ void panel_ang_blec_publish(uint32_t now)
         ESP_LOGI(TAG, "the node's PWR key was held 10s: node unbound");
     }
     s_pub_next.bind_seq = s_ctl.bind_seq;
+    ang_node_reading(&s_ctl, &s_pub_next.r);
     taskENTER_CRITICAL(&s_mux);
     s_pub = s_pub_next;
     taskEXIT_CRITICAL(&s_mux);
@@ -250,11 +264,17 @@ void panel_ang_start(void)
         return;
     }
     post_cfg();
+    axis_to_screen();
 }
 
 void panel_ang_settings_changed(setting_id_t id)
 {
-    if (id == SET_ANODE_EN || id == SET_RUDDER_LEN_MM) {
+    if (id == SET_NOD_AXIS || id == SET_NOD_SIGN) {
+        axis_to_screen();
+        return;
+    }
+    if (id == SET_ANODE_EN || id == SET_RUDDER_LEN_MM
+        || id == SET_NOD_FILTER) {
         post_cfg();
     }
 }
@@ -277,6 +297,11 @@ void panel_ang_frame(bool armed)
     /* NODE ROLE's move waits while ARMED or an arm waits. */
     wln_live(armed);
     wireless_pane_set_ang(&s_seen.v);
+    /* A new zero drops RUDDER's zero and MAX taken on the node; AUTO
+     * waits this much longer for the filtered angle to settle. */
+    servo_screen_set_node_zero(s_seen.r.zero_gen);
+    servo_screen_set_node_settle(imu_filter_settle_ms(
+        settings_get_int(SET_NOD_FILTER), s_seen.r.r.rate_dhz));
     /* A bind that ended is kept in SETUP, with a save asked, so the node
      * is the bound one after a restart; the node's own name with it. */
     panel_rnode_keep(&s_seen.v.rv, s_seen.bind_seq, &s_kept_seq, armed,
@@ -296,4 +321,36 @@ void panel_ang_frame(bool armed)
 void panel_ang_set_live(bool live)
 {
     atomic_store(&s_live, live);
+}
+
+bool panel_ang_angle(bool fresh, servo_test_enc_t *out)
+{
+    static imu_handout_t hand;
+    static ang_reading_t r;
+    if (s_q == NULL || out == NULL) {
+        return false;
+    }
+    taskENTER_CRITICAL(&s_mux);
+    r = s_pub.r;
+    taskEXIT_CRITICAL(&s_mux);
+    if (fresh) {
+        imu_handout_reset(&hand);
+    }
+    /* Each frame once, as the IMU's: a stale stretch the frames ended
+     * before this task looked goes first, timed when it began. */
+    const imu_hand_t give = imu_handout_next(&hand, &r.r, r.gaps);
+    if (give == IMU_HAND_NONE) {
+        return false;
+    }
+    servo_angle_in_t in = { 0 };
+    if (give == IMU_HAND_GAP) {
+        in.taken_ms = r.gap_at_ms;
+    } else if (!ang_handout_angle(&r,
+                                  (imu_axis_t)settings_get_int(SET_NOD_AXIS),
+                                  settings_get_int(SET_NOD_SIGN) == 1, &in)) {
+        /* When it was found so: a run times the silence from here. */
+        in.taken_ms = now_ms();
+    }
+    (void)servo_angle_enc(&in, out);
+    return true;
 }

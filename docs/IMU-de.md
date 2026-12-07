@@ -23,6 +23,16 @@ veralteten Zustand. Dazu wird vor dem neuen Messwert ein veralteter
 Messwert mit einem Zeitstempel 300ms nach dem vorherigen Winkel-Frame
 übergeben.
 
+Der Winkelknoten ist die andere Winkelquelle über Bluetooth LE: Mit
+WINKELQUELLE NODE laufen seine Frames durch ein eigenes IMU-Modell, mit
+demselben Filter, derselben Ruhezeit, Veraltungszeit und Einschwingregel
+wie auf dieser Seite, mit den Einstellungen des Knotens (Knoten-Achse X oder
+Y, Knoten-Vorzeichen, Knoten-Filter, Knoten-Einschwingzeit 0,5s,
+Knoten-Genauigkeit 0,10°;
+[Servoverfahren](Servo-de.md#der-winkelknoten-als-winkelquelle)). Der
+Knoten sendet kein Gieren, die Ablehnung der Achse Z durch RUDER AUTO
+unten hat dort also nichts zu verweigern.
+
 WitMotion, BWT901CL und HC-06 sind Namen von Produkten ihrer Hersteller,
 ISSC und Microchip sind Namen ihrer Inhaber, und Bluetooth ist eine Marke
 ihres Inhabers. rcbench ist unabhängig: nicht mit ihnen verbunden, nicht

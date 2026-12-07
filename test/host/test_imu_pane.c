@@ -85,8 +85,8 @@ TEST_CASE(the_imu_entry_shows_its_rows_under_on)
         }
     }
     /* The IMU's 9, the Dial's 3, the power node's 3, the balance node's
-     * 2 and the angle node's 1. */
-    CHECK_EQ(n, 18);
+     * 2 and the angle node's 6. */
+    CHECK_EQ(n, 23);
     /* SENSORS holds no IMU row: 65 less the IMU's 7, and the QR
      * scanner's 2. */
     CHECK_EQ(settings_in_category(SET_CAT_SENSORS, ids, 96), 60);

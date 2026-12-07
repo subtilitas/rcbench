@@ -178,7 +178,7 @@ The run ends early with the output off and servo released on STOP TEST (the foot
 
 When the AS5600 is used from the start, the run tolerates one encoder outage of up to 300ms within 10s. High-current motor or ESC runs, or plugging a part in during a run, can disturb the sensor bus. Angles are not evaluated during the gap. The report records it, for example `AS5600 gaps: 1, longest 120ms. ...`, and the CSV column `angle gap (ms)` gives its duration.
 
-A longer outage ends the run with `AS5600 not answering`; a second within 10s ends it with `AS5600 dropped out twice in 10s`. Both are errors that switch the output off and the bench to SAFE. With ANGLE SOURCE IMU, the corresponding reasons are `IMU not answering` and `IMU dropped out twice in 10s`.
+A longer outage ends the run with `AS5600 not answering`; a second within 10s ends it with `AS5600 dropped out twice in 10s`. Both are errors that switch the output off and the bench to SAFE. With ANGLE SOURCE IMU, the corresponding reasons are `IMU not answering` and `IMU dropped out twice in 10s`; with ANGLE SOURCE NODE, `NODE not answering` and `NODE dropped out twice in 10s`.
 
 ![A result](view:servo-result)
 ![A result read from the INA3221](view:servo-result-ina)
@@ -305,7 +305,7 @@ Each of these ends the run as ABORTED, with the output off and the servo release
 
 - STOP RUN, STOP, a switch to SAFE, a lost link, leaving the screen, a change to the servo's settings;
 - the INA3221 ceasing to be the meter, or no INA3221 window for 200ms (`no INA3221 window for 0.2s`);
-- with the AS5600 in use from the start, the part not answering for more than 300ms (`AS5600 not answering`), or again within 10s (`AS5600 dropped out twice in 10s`); with ANGLE SOURCE IMU the IMU's readings alike (`IMU not answering`, `IMU dropped out twice in 10s`); a shorter, rarer gap is ridden through, and the report counts it;
+- with the AS5600 in use from the start, the part not answering for more than 300ms (`AS5600 not answering`), or again within 10s (`AS5600 dropped out twice in 10s`); with ANGLE SOURCE IMU the IMU's readings alike (`IMU not answering`, `IMU dropped out twice in 10s`), with ANGLE SOURCE NODE the angle node's (`NODE not answering`, `NODE dropped out twice in 10s`); a shorter, rarer gap is ridden through, and the report counts it;
 - during a search, a window without the rail voltage (`no rail voltage in a window`), or with its mean under 3.0V, the first window included (`supply or rail voltage changed`);
 - a sample at 3.0A or more, a sample at the end of the INA3221's range, or window means above 1.0A for 400ms;
 - a search longer than 40s, a bench that does not switch in 3s, or a programmer step longer than 150s;

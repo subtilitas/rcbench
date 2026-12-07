@@ -97,6 +97,8 @@ bool servo_test_abort_error(servo_test_abort_t why)
     case SERVO_TEST_AB_ENC_GAPS:
     case SERVO_TEST_AB_IMU_SILENT:
     case SERVO_TEST_AB_IMU_GAPS:
+    case SERVO_TEST_AB_NODE_SILENT:
+    case SERVO_TEST_AB_NODE_GAPS:
         return true;
     default:
         return false;
@@ -109,6 +111,14 @@ servo_test_abort_t servo_test_angle_abort(bool imu, bool twice)
         return twice ? SERVO_TEST_AB_IMU_GAPS : SERVO_TEST_AB_IMU_SILENT;
     }
     return twice ? SERVO_TEST_AB_ENC_GAPS : SERVO_TEST_AB_ENC_SILENT;
+}
+
+servo_test_abort_t servo_test_source_abort(bool imu, bool node, bool twice)
+{
+    if (imu && node) {
+        return twice ? SERVO_TEST_AB_NODE_GAPS : SERVO_TEST_AB_NODE_SILENT;
+    }
+    return servo_test_angle_abort(imu, twice);
 }
 
 servo_str_t servo_test_verdict_str(servo_test_verdict_t v)
