@@ -27,6 +27,7 @@ Format) addresses:
     dial-k518     rcbench-dial-k518-merged-<version>.bin, ESP32-S3
     node-pwr      rcbench-node-pwr-merged-<version>.bin, ESP32-C6
     node-bal      rcbench-node-bal-merged-<version>.bin, ESP32-C6
+    node-c6147    rcbench-node-c6147-merged-<version>.bin, ESP32-C6
     c6            rcbench-c6-merged-<esp_hosted version>.bin, ESP32-C6
 
 Each image's release signature, `<image>.sig` beside the asset or beside
@@ -111,6 +112,8 @@ IMAGES = (
     ("node-pwr", "esp32c6", "rcbench-node-pwr-merged-[0-9]*.bin",
      None, None, False),
     ("node-bal", "esp32c6", "rcbench-node-bal-merged-[0-9]*.bin",
+     None, None, False),
+    ("node-c6147", "esp32c6", "rcbench-node-c6147-merged-[0-9]*.bin",
      None, None, False),
     ("c6", "esp32c6", "rcbench-c6-merged-[0-9]*.bin", None, None, False),
 )

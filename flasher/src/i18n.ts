@@ -86,6 +86,10 @@ const S = {
     'Disconnect the battery from the XT60 connector first. A board without rcbench firmware: hold BOOT (GPIO9) while you plug in the cable.',
     'Trenne zuerst den Akku vom XT60-Stecker. Ein Board ohne rcbench-Firmware: Halte BOOT (GPIO9), während du das Kabel einsteckst.',
   ],
+  'cn_node-c6147': [
+    'Use the USB-C socket. A board without rcbench firmware: hold BOOT (GPIO9) while you plug in the cable, or hold BOOT while you press RST.',
+    'Verwende die USB-C-Buchse. Ein Board ohne rcbench-Firmware: Halte BOOT (GPIO9), während du das Kabel einsteckst, oder halte BOOT, während du RST drückst.',
+  ],
   cn_c6: [
     'Plug the USB-to-UART adapter into this computer. The browser lists the serial ports; choose the adapter\'s port.',
     'Stecke den USB-UART-Adapter an diesen Computer. Der Browser listet die seriellen Ports; wähle den Port des Adapters.',
@@ -138,6 +142,10 @@ const S = {
     'Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > BALANCE NODE.',
     'Weiter: Ein schon gebundener Knoten bleibt gebunden: Das Panel bindet ihn über seine Adresse. Ein nie gebundener Knoten: Binde ihn am Panel: SETUP > WIRELESS > BALANCE NODE.',
   ],
+  'nx_node-c6147': [
+    'Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > ANGLE NODE (angle role) or POWER NODE (power role).',
+    'Weiter: Ein schon gebundener Knoten bleibt gebunden: Das Panel bindet ihn über seine Adresse. Ein nie gebundener Knoten: Binde ihn am Panel: SETUP > WIRELESS > ANGLE NODE (Rolle ANGLE) oder POWER NODE (Rolle POWER).',
+  ],
   nx_c6: [
     'Next: switch the panel off, take IO9 off GND, switch the panel on and start Wi-Fi once. The console shows the C6\'s esp_hosted firmware version.',
     'Weiter: Schalte das Panel aus, nimm IO9 von GND, schalte das Panel ein und starte Wi-Fi einmal. Die Konsole zeigt die esp_hosted-Firmwareversion des C6.',
@@ -161,6 +169,7 @@ const S = {
   'b_node-display': ['Display node: ES3C28P', 'Anzeigeknoten: ES3C28P'],
   'b_node-srv': ['Servo node: ES3C28P', 'Servoknoten: ES3C28P'],
   'b_node-ws185': ['Round node: Waveshare ESP32-S3-Touch-LCD-1.85', 'Rundknoten: Waveshare ESP32-S3-Touch-LCD-1.85'],
+  'b_node-c6147': ['C6-1.47 node: Waveshare ESP32-C6-Touch-LCD-1.47', 'C6-1.47-Knoten: Waveshare ESP32-C6-Touch-LCD-1.47'],
   b_dial: ['M5Stack Dial', 'M5Stack Dial'],
   'b_dial-k518': ['Dial on the Guition JC3636K518C (K518)', 'Dial auf dem Guition JC3636K518C (K518)'],
   'b_node-pwr': ['Power node', 'Leistungsknoten'],

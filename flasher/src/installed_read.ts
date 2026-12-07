@@ -57,6 +57,7 @@ const I = {
   'n_dial-k518': ['Dial on the K518', 'Dial auf dem K518'],
   'n_node-pwr': ['Power node', 'Leistungsknoten'],
   'n_node-bal': ['Balance node', 'Auswuchtknoten'],
+  'n_node-c6147': ['C6-1.47 node', 'C6-1.47-Knoten'],
   'n_c6': ['C6 radio of the panel', 'C6-Funk des Panels'],
 } as const satisfies Record<string, readonly [string, string]>;
 

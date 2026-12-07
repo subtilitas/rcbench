@@ -78,27 +78,29 @@ const HEADS: [string, AppHead][] = [
   ['servo node', head('esp32s3', 'rcbench-node', 0)],
   ['1.85 round node', head('esp32s3', 'rcbench-node', 6)],
   ['Dial of an unknown kind', head('esp32s3', 'rcbench-dial', 7)],
+  ['C6-1.47 node', head('esp32c6', 'rcbench-node', 7)],
 ];
-//                                panel  dial  node-display  node-pwr  node-bal  c6  node-srv  node-ws185  dial-k518
+//                                panel  dial  node-display  node-pwr  node-bal  c6  node-srv  node-ws185  dial-k518  node-c6147
 const WANT: Record<string, string> = {
-  panel: /*                    */ 'm o o o o o o o o',
-  dial: /*                     */ 'o m o o o o o o o',
-  'dial, no role': /*          */ 'o m o o o o o o o',
-  'display node': /*           */ 'o o m o o o o o o',
-  'display node, no role': /*  */ 'o o m o o o o o o',
-  'power node': /*             */ 'o o o m o o o o o',
-  'balance node': /*           */ 'o o o o m o o o o',
-  'C6 node, no role': /*       */ 'o o o ? ? o o o o',
-  'C6 radio': /*               */ 'o o o o o m o o o',
-  'another project': /*        */ '? ? ? ? ? ? ? ? ?',
-  'node on the P4': /*         */ '? ? ? ? ? ? ? ? ?',
-  'node of an unknown role': /**/ '? ? ? ? ? ? ? ? ?',
-  K518: /*                     */ 'o o o o o o o o m',
-  'servo node': /*             */ 'o o o o o o m o o',
-  '1.85 round node': /*        */ 'o o o o o o o m o',
-  'Dial of an unknown kind': /**/ '? ? ? ? ? ? ? ? ?',
+  panel: /*                    */ 'm o o o o o o o o o',
+  dial: /*                     */ 'o m o o o o o o o o',
+  'dial, no role': /*          */ 'o m o o o o o o o o',
+  'display node': /*           */ 'o o m o o o o o o o',
+  'display node, no role': /*  */ 'o o m o o o o o o o',
+  'power node': /*             */ 'o o o m o o o o o o',
+  'balance node': /*           */ 'o o o o m o o o o o',
+  'C6 node, no role': /*       */ 'o o o ? ? o o o o o',
+  'C6 radio': /*               */ 'o o o o o m o o o o',
+  'another project': /*        */ '? ? ? ? ? ? ? ? ? ?',
+  'node on the P4': /*         */ '? ? ? ? ? ? ? ? ? ?',
+  'node of an unknown role': /**/ '? ? ? ? ? ? ? ? ? ?',
+  K518: /*                     */ 'o o o o o o o o m o',
+  'servo node': /*             */ 'o o o o o o m o o o',
+  '1.85 round node': /*        */ 'o o o o o o o m o o',
+  'Dial of an unknown kind': /**/ '? ? ? ? ? ? ? ? ? ?',
+  'C6-1.47 node': /*           */ 'o o o o o o o o o m',
 };
-const COLS = ['panel', 'dial', 'node-display', 'node-pwr', 'node-bal', 'c6', 'node-srv', 'node-ws185', 'dial-k518'];
+const COLS = ['panel', 'dial', 'node-display', 'node-pwr', 'node-bal', 'c6', 'node-srv', 'node-ws185', 'dial-k518', 'node-c6147'];
 
 test('every board against every installed firmware: matches, another device, cannot tell', () => {
   assert.deepEqual([...COLS].sort(), [...ESP_BOARDS].sort());
@@ -120,12 +122,14 @@ test('another device names its boards; the ambiguous pair is the power and the b
   assert.deepEqual(judge('dial', null), { kind: 'unknown', why: 'no-app' });
 });
 
-test('the K518, the servo node and the 1.85 always carry a role record: a head without one is none of them', () => {
+test('the K518, the servo node, the 1.85 and the C6-1.47 always carry a role record: a head without one is none of them', () => {
   assert.deepEqual(boardsOf(head('esp32s3', 'rcbench-dial', null)), ['dial']);
   assert.deepEqual(boardsOf(head('esp32s3', 'rcbench-node', null)), ['node-display']);
   assert.deepEqual(boardsOf(head('esp32s3', 'rcbench-dial', 5)), ['dial-k518']);
   assert.deepEqual(boardsOf(head('esp32s3', 'rcbench-node', 0)), ['node-srv']);
   assert.deepEqual(boardsOf(head('esp32s3', 'rcbench-node', 6)), ['node-ws185']);
+  assert.deepEqual(boardsOf(head('esp32c6', 'rcbench-node', 7)), ['node-c6147']);
+  assert.deepEqual(boardsOf(head('esp32c6', 'rcbench-node', null)), ['node-pwr', 'node-bal']);
   const v = judge('dial', head('esp32s3', 'rcbench-dial', 5));
   assert.deepEqual(v.kind === 'other' && v.boards, ['dial-k518']);
 });
