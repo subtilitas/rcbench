@@ -116,11 +116,14 @@ def test_an_unknown_name_stops_the_tool(renderer, monkeypatch):
 
 def test_an_output_file_takes_one_scene_and_one_language(
         renderer, monkeypatch, tmp_path):
-    """--output with two languages is refused; with one it is written."""
+    """--output needs one language and one board; with both it writes."""
     monkeypatch.setattr(rt, "build", lambda tmp: renderer)
     with pytest.raises(SystemExit):
-        run(monkeypatch, NAME, "-o", str(tmp_path / "x.png"))
-    assert run(monkeypatch, NAME, "--lang", "de", "-o",
+        run(monkeypatch, NAME, "--board", "ws185", "-o",
+            str(tmp_path / "x.png"))
+    with pytest.raises(SystemExit):
+        run(monkeypatch, NAME, "--lang", "de", "-o", str(tmp_path / "x.png"))
+    assert run(monkeypatch, NAME, "--lang", "de", "--board", "ws185", "-o",
                str(tmp_path / "x.png")) == 0
     assert (tmp_path / "x.png").is_file()
 
