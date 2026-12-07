@@ -1324,7 +1324,8 @@ SIGN drops RUDDER's zero and MAX as for the IMU, and so do another node
 bound, an unbind and ANGLE NODE OFF, with the node's own zero set or not.
 While the node flags the hinge of NODE AXIS too steep (gravity under
 0.50g on that axis) the runs read no angle from it, as SETUP's ANGLE NODE
-shows none. The node's link is not
+shows none. The first frame with the axis level again seeds NODE FILTER,
+so no angle of the steep stretch reaches a run. The node's link is not
 authenticated, as the IMU's (`SECURITY.md`).
 
 ### What ends a run

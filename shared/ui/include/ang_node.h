@@ -222,6 +222,7 @@ typedef struct {
                                   the one before, counted */
     uint32_t     gap_at_ms;  /**< when the last of those went stale */
     uint32_t     zero_gen;   /**< zeros taken or dropped, counted */
+    uint16_t     steep_was;  /**< the last frame's RCNODE_ANF_STEEP_* */
 } ang_node_t;
 
 /** @brief Clear: OFF, nothing bound.  @param c NULL does nothing. */
