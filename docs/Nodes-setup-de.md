@@ -559,7 +559,9 @@ dieselben Rollen):
 - Das Update-Image folgt der Image-Art, nicht der Rolle
   ([Bauen und Flashen](Nodes-de.md#bauen-und-flashen)). UPDATES hat keine
   Zeile für einen Knoten in der Winkelrolle: Auf LEISTUNG umgestellt,
-  nehmen der 1.85 und der C6-1.47 ihr Image über LEISTUNGSKNOTEN-FIRMWARE.
+  nehmen der 1.85 und der C6-1.47 ihr Image über die Zeile des
+  Leistungsknotens, die für sie 1.85-KNOTEN-FIRMWARE und
+  C6-1.47-KNOTEN-FIRMWARE zeigt.
 
 ### Die Pakete
 

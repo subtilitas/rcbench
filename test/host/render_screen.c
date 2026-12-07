@@ -3177,7 +3177,15 @@ static void pose_upd(const char *view)
         } else if (strcmp(view, "updates-node-display") == 0) {
             /* The display node bound as the power node. */
             pn->row = DEVUPD_ROW_READY;
-            pn->display = true;
+            pn->board = UPD_DEV_BOARD_DISPLAY;
+        } else if (strcmp(view, "updates-node-ws185") == 0) {
+            /* The Waveshare 1.85 node bound as the power node. */
+            pn->row = DEVUPD_ROW_READY;
+            pn->board = UPD_DEV_BOARD_WS185;
+        } else if (strcmp(view, "updates-node-c6147") == 0) {
+            /* The Waveshare C6-1.47 node bound as the power node. */
+            pn->row = DEVUPD_ROW_READY;
+            pn->board = UPD_DEV_BOARD_C6147;
         } else if (strcmp(view, "updates-node-progress") == 0) {
             pn->phase = DEVUPD_SEND;
             pn->percent = 42u;

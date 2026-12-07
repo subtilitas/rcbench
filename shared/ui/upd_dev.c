@@ -286,11 +286,67 @@ static void ver_text(char *out, size_t n, bool have, fw_version_t v,
     }
 }
 
+/** @brief A board's words on the power node's row; UPD_DEV_BOARD_ROW's
+ *         are the row's own. */
+typedef struct {
+    ui_text_id_t head; /**< the row's heading */
+    ui_text_id_t line; /**< the versions' line, "%s" twice */
+    ui_text_id_t step; /**< UPDATES' step */
+    ui_text_id_t name; /**< the band's lines */
+} board_words_t;
+
+/** @brief The words of each board, by upd_dev_board_t. */
+static const board_words_t k_board[UPD_DEV_BOARD_COUNT] = {
+    [UPD_DEV_BOARD_ROW] = { TX_UPD_PNODE_HEAD, TX_UPD_NODE_LINE,
+                            TX_UPD_WIZ_N_PNODE, TX_DEV_NAME_PNODE },
+    [UPD_DEV_BOARD_DISPLAY] = { TX_UPD_DNODE_HEAD, TX_UPD_DNODE_LINE,
+                                TX_UPD_WIZ_N_DNODE, TX_DEV_NAME_DNODE },
+    [UPD_DEV_BOARD_WS185] = { TX_UPD_WS185_HEAD, TX_UPD_WS185_LINE,
+                              TX_UPD_WIZ_N_WS185, TX_DEV_NAME_WS185 },
+    [UPD_DEV_BOARD_C6147] = { TX_UPD_C6147_HEAD, TX_UPD_C6147_LINE,
+                              TX_UPD_WIZ_N_C6147, TX_DEV_NAME_C6147 },
+};
+
+/**
+ * @brief The power node row's words for a board.
+ * @param board upd_dev_board_t; out of range is UPD_DEV_BOARD_ROW
+ * @return the words
+ */
+static const board_words_t *board_words(unsigned board)
+{
+    return &k_board[board < UPD_DEV_BOARD_COUNT ? board : 0u];
+}
+
+upd_dev_board_t upd_dev_board_of(unsigned img)
+{
+    switch (img) {
+    case DEVIMG_PNODE_S3:   return UPD_DEV_BOARD_DISPLAY;
+    case DEVIMG_NODE_WS185: return UPD_DEV_BOARD_WS185;
+    case DEVIMG_NODE_C6147: return UPD_DEV_BOARD_C6147;
+    default:                return UPD_DEV_BOARD_ROW;
+    }
+}
+
+const char *upd_dev_name(upd_dev_id_t id, unsigned board)
+{
+    switch (in_range(id)) {
+    case UPD_DEV_PNODE: return ui_tr(board_words(board)->name);
+    case UPD_DEV_BAL:   return TR(DEV_NAME_BAL);
+    case UPD_DEV_DIAL:
+    default:            return TR(DEV_NAME_DIAL);
+    }
+}
+
+const char *upd_dev_board_step(void)
+{
+    return ui_tr(board_words(upd_dev_view(UPD_DEV_PNODE)->board)->step);
+}
+
 const char *upd_dev_head(upd_dev_id_t id, const upd_dev_view_t *v)
 {
     const upd_dev_id_t r = in_range(id);
-    if (r == UPD_DEV_PNODE && v != NULL && v->display) {
-        return TR(UPD_DNODE_HEAD);
+    if (r == UPD_DEV_PNODE && v != NULL) {
+        return ui_tr(board_words(v->board)->head);
     }
     return ui_tr(k_words[r].head);
 }
@@ -305,10 +361,19 @@ void upd_dev_line(upd_dev_id_t id, const upd_dev_view_t *v, char *out,
      * tools/check_formats.py holds them to their arguments. */
     switch (in_range(id)) {
     case UPD_DEV_PNODE:
-        if (v->display) {
+        switch (board_words(v->board)->line) {
+        case TX_UPD_DNODE_LINE:
             snprintf(out, n, TR(UPD_DNODE_LINE), run, car);
-        } else {
+            break;
+        case TX_UPD_WS185_LINE:
+            snprintf(out, n, TR(UPD_WS185_LINE), run, car);
+            break;
+        case TX_UPD_C6147_LINE:
+            snprintf(out, n, TR(UPD_C6147_LINE), run, car);
+            break;
+        default:
             snprintf(out, n, TR(UPD_NODE_LINE), run, car);
+            break;
         }
         break;
     case UPD_DEV_BAL:
