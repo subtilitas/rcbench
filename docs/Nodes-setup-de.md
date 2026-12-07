@@ -523,7 +523,7 @@ MAIN`), auch auf einem Panel aus der Zeit vor dem Namen.
 Ein Knoten, dessen Image zwei Rollen fährt, wechselt sie über KNOTENROLLE
 in seinem Eintrag. Die Liste hält die Rollen seines Images, nach dem Board
 aus INFO und der Image-Art aus CONFIG (`devimg_node_roles()` in
-`shared/devupd/devimg.c`; die eigene Tabelle des Knotens ist
+`shared/devupd/devimg_roles.c`; die eigene Tabelle des Knotens ist
 `firmware/node/main/node_roles.c`, und `test_devimg_board` hält beide auf
 dieselben Rollen):
 

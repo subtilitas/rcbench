@@ -225,7 +225,7 @@ die nur die Servo-Verdrahtung des ES3C28P ausgelegt ist.
   ([Die Konsole](Nodes-de.md#die-konsole)).
 - Die Seite des Panels ist die Zeile KNOTENROLLE in SETUP > WIRELESS
   ([Die Rolle](Nodes-setup-de.md#die-rolle)); sie listet die Rollen eines
-  Boards aus `devimg_node_roles()` in `shared/devupd/devimg.c`, und
+  Boards aus `devimg_node_roles()` in `shared/devupd/devimg_roles.c`, und
   `test_devimg_board` hält diese Tabelle auf `node_roles.c`.
 - Das Update-Image folgt der Art des Images, nicht der Rolle
   ([Bauen und Flashen](Nodes-de.md#bauen-und-flashen)).

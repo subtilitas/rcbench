@@ -206,7 +206,7 @@ ES3C28P's servo wiring has.
   ([The console](Nodes.md#the-console)).
 - The panel's side is the NODE ROLE row of SETUP > WIRELESS
   ([The role](Nodes-setup.md#the-role)); it lists a board's roles from
-  `devimg_node_roles()` in `shared/devupd/devimg.c`, and
+  `devimg_node_roles()` in `shared/devupd/devimg_roles.c`, and
   `test_devimg_board` holds that table to `node_roles.c`.
 - The update image follows the image's kind, not the role
   ([Building and flashing](Nodes.md#building-and-flashing)).
