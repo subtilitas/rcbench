@@ -91,9 +91,9 @@ static bool info(rnode_ctl_t *r, const rcnode_info_t *i, bool match,
 static void forget(rnode_ctl_t *r)
 {
     ang_node_t *c = of(r);
-    if (c->zeroed) {
-        ++c->zero_gen;      /* the zero goes with the node */
-    }
+    /* Another node, or none, is another source: a zero RUDDER took on the
+     * one before goes, whether or not the node's own zero was set. */
+    ++c->zero_gen;
     c->have_frame = false;
     c->zeroed = false;
     c->zero_due = false;
@@ -542,4 +542,19 @@ void ang_node_reading(const ang_node_t *c, ang_reading_t *out)
     out->gaps = c->gaps;
     out->gap_at_ms = c->gap_at_ms;
     out->zero_gen = c->zero_gen;
+    out->flags = c->have_frame ? c->frame.flags : 0u;
+}
+
+bool ang_handout_angle(const ang_reading_t *r, imu_axis_t axis, bool neg,
+                       servo_angle_in_t *out)
+{
+    if (r == NULL) {
+        return false;
+    }
+    const uint16_t steep = (axis == IMU_AXIS_Y) ? RCNODE_ANF_STEEP_Y
+                                                : RCNODE_ANF_STEEP_X;
+    if ((r->flags & steep) != 0u) {
+        return false;
+    }
+    return imu_handout_angle(&r->r, axis, neg, out);
 }

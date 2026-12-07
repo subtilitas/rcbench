@@ -340,7 +340,7 @@ bool panel_ang_angle(bool fresh, servo_test_enc_t *out)
     servo_angle_in_t in = { 0 };
     if (give == IMU_HAND_GAP) {
         in.taken_ms = r.gap_at_ms;
-    } else if (!imu_handout_angle(&r.r,
+    } else if (!ang_handout_angle(&r,
                                   (imu_axis_t)settings_get_int(SET_NOD_AXIS),
                                   settings_get_int(SET_NOD_SIGN) == 1, &in)) {
         /* When it was found so: a run times the silence from here. */

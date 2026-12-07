@@ -1707,7 +1707,8 @@ frame of the bound angle node goes into an IMU model of the node's own
 yaw 0.0; the reading, still time and rate equal to a model fed the same
 angles through `imu_feed_angles()`; stale at 300ms with the gap timed at
 the stale point; the zero the frame's angles, across the ±180° wrap, its
-generation raised by ZERO, CLEAR ZERO and an unbind with a zero; NODE
+generation raised by ZERO, CLEAR ZERO, a bind, an unbind and OFF; no
+angle handed out while the frame flags NODE AXIS too steep; NODE
 FILTER held to 1 to 50 and seeded on each link, on the 1.85 and the
 C6-1.47). The servo runs read it as the IMU's (`test_servo_node_source`:
 RUDDER AUTO passes on the node's settle rule, NODE SETTLING TIME 1.0s and

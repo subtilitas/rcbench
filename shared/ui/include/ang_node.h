@@ -51,7 +51,8 @@
  *   and about Y as pitch, yaw 0.0: the filter (NODE FILTER), the still
  *   time, the rate and the 300ms stale time are the BWT901CL's code with
  *   the node's values.  The model's zero is the panel's zero, the frame's
- *   angles at ZERO; zero_gen counts each zero taken or dropped, and gaps
+ *   angles at ZERO; zero_gen counts each zero taken or cleared and each
+ *   bind, unbind and OFF (another node is another source), and gaps
  *   each frame that came ANG_STALE_MS or more after the one before.
  *   ang_node_reading() hands the reading to the frame task, which takes the
  *   servo runs' angle from it with imu_handout_next() and
@@ -74,6 +75,7 @@
 #include "bleuart.h"
 #include "imu.h"
 #include "imu_ble.h"
+#include "imu_sensor.h"
 #include "node_cfg_link.h"
 #include "rcnode.h"
 #include "rnode_ctl.h"
@@ -358,6 +360,7 @@ typedef struct {
     uint32_t      gaps;      /**< ang_node_t's gaps */
     uint32_t      gap_at_ms; /**< when the last gap went stale */
     uint32_t      zero_gen;  /**< ang_node_t's zero_gen */
+    uint16_t      flags;     /**< the last frame's RCNODE_ANF_* flags */
 } ang_reading_t;
 
 /**
@@ -367,6 +370,21 @@ typedef struct {
  * @param out Receives it; NULL does nothing.
  */
 void ang_node_reading(const ang_node_t *c, ang_reading_t *out);
+
+/**
+ * @brief A reading as it goes on to SERVO, as imu_handout_angle() hands
+ *        the IMU's, and no reading while the last frame flags the hinge of
+ *        @p axis too steep (RCNODE_ANF_STEEP_X or _Y): under 0.50g of
+ *        gravity on that axis its angle is not measurable.
+ * @param r    The reading.
+ * @param axis NODE AXIS: IMU_AXIS_X or IMU_AXIS_Y.
+ * @param neg  NODE SIGN negative.
+ * @param out  Takes the angle while the reading is valid and the axis
+ *             level enough; untouched otherwise.
+ * @return Whether @p out was written; false for NULL.
+ */
+bool ang_handout_angle(const ang_reading_t *r, imu_axis_t axis, bool neg,
+                       servo_angle_in_t *out);
 
 /**
  * @brief An angle from a zero, wrapped into -18000 to 17999.
