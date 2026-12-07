@@ -87,6 +87,9 @@ extern const ui_setlist_custom_t wireless_bal_bat_row;
 /** @brief NODE NAME: the node's own name (node_cfg_link.h); a tap opens
  *         the name keyboard while SAFE with the node's settings known. */
 extern const ui_setlist_custom_t wireless_bal_name_row;
+/** @brief NODE ROLE: the role the node runs; a tap lists the roles its
+ *         image runs (wireless_node.h). */
+extern const ui_setlist_custom_t wireless_bal_role_row;
 
 #ifdef __cplusplus
 }

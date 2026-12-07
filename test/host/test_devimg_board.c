@@ -12,7 +12,10 @@
  * image passes (chip, role, version: older and newer refused as for the C6
  * node's), the signature path of its card file, a release whose
  * SHA256SUMS has no line for the file, and every asset name of a release at
- * the widest version inside SHA256SUMS' bound.
+ * the widest version inside SHA256SUMS' bound; the 1.85's and the
+ * C6-1.47's kinds picking their own images over either node row, and the
+ * roles each node image runs by board and kind (NODE ROLE's list), held
+ * to the node's own table (firmware/node/main/node_roles.c).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -28,6 +31,8 @@
 #include "fw_c6.h"
 #include "fw_fixture.h"
 #include "fw_release.h"
+#include "ncore_role.h"
+#include "node_roles.h"
 #include "rcnode.h"
 
 static uint8_t *g_img;
@@ -226,6 +231,16 @@ TEST_CASE(the_kind_a_node_names_picks_its_image_over_its_row)
     CHECK_EQ(devimg_node_image(DEVIMG_PNODE, BLEOTA_KIND_DIAL_K518),
              DEVIMG_PNODE);
     CHECK_EQ(devimg_node_image(DEVIMG_PNODE, 15u), DEVIMG_PNODE);
+    /* The 1.85 and the C6-1.47 in either of their roles: their own image
+     * from the power row and from the balance row alike. */
+    CHECK_EQ(devimg_node_image(DEVIMG_NODE_WS185, BLEOTA_KIND_NODE_WS185),
+             DEVIMG_NODE_WS185);
+    CHECK_EQ(devimg_node_image(DEVIMG_PNODE, BLEOTA_KIND_NODE_WS185),
+             DEVIMG_NODE_WS185);
+    CHECK_EQ(devimg_node_image(DEVIMG_BAL, BLEOTA_KIND_NODE_C6147),
+             DEVIMG_NODE_C6147);
+    CHECK_EQ(devimg_node_image(DEVIMG_PNODE, BLEOTA_KIND_NODE_C6147),
+             DEVIMG_NODE_C6147);
     /* A board no image is for stays without one. */
     CHECK_EQ(devimg_node_image(DEVIMG_COUNT, BLEOTA_KIND_NODE_POWER),
              DEVIMG_COUNT);
@@ -520,6 +535,58 @@ TEST_CASE(the_c6147_image_goes_to_its_board_only_and_takes_no_other_kind)
           != DEVIMG_OK);
 }
 
+/* ------------------------------------------------ the roles of an image */
+
+TEST_CASE(each_node_image_runs_the_roles_of_its_board_and_kind)
+{
+    const uint8_t pwr = DEVIMG_ROLE_BIT(RCNODE_ROLE_POWER);
+    const uint8_t bal = DEVIMG_ROLE_BIT(RCNODE_ROLE_BALANCE);
+    const uint8_t ang = DEVIMG_ROLE_BIT(RCNODE_ROLE_ANGLE);
+    CHECK_EQ(devimg_node_roles(RCNODE_BOARD_C6_ZERO, BLEOTA_KIND_NODE_POWER),
+             pwr | bal);
+    CHECK_EQ(devimg_node_roles(RCNODE_BOARD_C6_ZERO, BLEOTA_KIND_NODE_BAL),
+             pwr | bal);
+    CHECK_EQ(devimg_node_roles(RCNODE_BOARD_ES3C28P,
+                               BLEOTA_KIND_NODE_POWER_S3), pwr);
+    CHECK_EQ(devimg_node_roles(RCNODE_BOARD_WS185, BLEOTA_KIND_NODE_WS185),
+             pwr | ang);
+    CHECK_EQ(devimg_node_roles(RCNODE_BOARD_C6147, BLEOTA_KIND_NODE_C6147),
+             pwr | ang);
+    /* Kind 0 (the servo image, a node built before the kind), a Dial's
+     * kind, a kind of another board, a board out of range: none. */
+    CHECK_EQ(devimg_node_roles(RCNODE_BOARD_ES3C28P, 0u), 0u);
+    CHECK_EQ(devimg_node_roles(RCNODE_BOARD_C6_ZERO, 0u), 0u);
+    CHECK_EQ(devimg_node_roles(RCNODE_BOARD_C6_ZERO, BLEOTA_KIND_DIAL), 0u);
+    CHECK_EQ(devimg_node_roles(RCNODE_BOARD_ES3C28P, BLEOTA_KIND_NODE_POWER),
+             0u);
+    CHECK_EQ(devimg_node_roles(RCNODE_BOARD_C6_ZERO, BLEOTA_KIND_NODE_C6147),
+             0u);
+    CHECK_EQ(devimg_node_roles(RCNODE_BOARD_WS185, BLEOTA_KIND_NODE_POWER_S3),
+             0u);
+    CHECK_EQ(devimg_node_roles(0u, BLEOTA_KIND_NODE_POWER), 0u);
+    CHECK_EQ(devimg_node_roles(0xFFu, BLEOTA_KIND_NODE_WS185), 0u);
+    CHECK_EQ(DEVIMG_ROLE_BIT(RCNODE_ROLE_ANGLE),
+             NCORE_ROLE_BIT(RCNODE_ROLE_ANGLE));
+}
+
+/* The panel's list and the node's own table name the same roles for every
+ * board and kind, so NODE ROLE offers only what the node takes. */
+TEST_CASE(the_panels_roles_are_the_node_tables_for_every_board_and_kind)
+{
+    unsigned rows = 0u;
+    for (unsigned board = 0u; board <= 8u; ++board) {
+        for (unsigned kind = 0u; kind <= 15u; ++kind) {
+            const ncore_role_image_t *img =
+                node_image((uint8_t)board, (uint8_t)kind);
+            const uint8_t want = (img != NULL && kind != 0u) ? img->offered
+                                                             : 0u;
+            CHECK_EQ(devimg_node_roles((uint8_t)board, (uint8_t)kind), want);
+            rows += (img != NULL) ? 1u : 0u;
+        }
+    }
+    CHECK_EQ(rows, 6u);                 /* every image of node_roles.c */
+}
+
 int main(void)
 {
     g_img = malloc(DEVUPD_SLOT_DIAL);
@@ -544,6 +611,8 @@ int main(void)
     RUN(the_ws185_image_goes_to_its_board_only_and_takes_no_other_kind);
     RUN(the_c6147_image_has_its_release_asset_name_card_path_and_slot);
     RUN(the_c6147_image_goes_to_its_board_only_and_takes_no_other_kind);
+    RUN(each_node_image_runs_the_roles_of_its_board_and_kind);
+    RUN(the_panels_roles_are_the_node_tables_for_every_board_and_kind);
     free(g_img);
     return test_summary("devimg_board");
 }

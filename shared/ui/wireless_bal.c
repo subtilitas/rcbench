@@ -158,6 +158,7 @@ int wireless_bal_rows(wl_row_t *out, int max)
         { (setting_id_t)0, &wireless_bal_scan_row },
         { (setting_id_t)0, &wireless_bal_bind_row },
         { (setting_id_t)0, &wireless_bal_name_row },
+        { (setting_id_t)0, &wireless_bal_role_row },
         { (setting_id_t)0, &wireless_bal_bat_row },
         { SET_BAL_TRIAL, NULL },
     };
@@ -277,12 +278,14 @@ void wireless_pane_set_bal(const bal_view_t *v)
         memset(&next, 0, sizeof(next));
     }
     if (same_view(&next, &s_bal)) {
+        wln_role_follow(&s_f);
         return;
     }
     const rnode_view_t was = s_bal.rv;
     s_bal = next;
     settings_screen_invalidate();
     wln_alerts(&s_f, &was, v != NULL, NULL, s_bal.info_role != 0u);
+    wln_role_follow(&s_f);
 }
 
 /* -------------------------------------------------------------- NODE NAME */
@@ -320,3 +323,8 @@ const ui_setlist_custom_t wireless_bal_name_row = {
     .tap = name_tap,
     .locked = name_locked,
 };
+
+/* -------------------------------------------------------------- NODE ROLE */
+
+/** @brief NODE ROLE's row (WLN_ROLE_ROW(), wireless_node.h). */
+WLN_ROLE_ROW(wireless_bal_role_row, s_f);

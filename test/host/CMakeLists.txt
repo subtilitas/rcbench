@@ -256,6 +256,8 @@ rcbench_suite(ang_source)
 rcbench_suite(servo_node_source)
 rcbench_suite(servo_source_node)
 rcbench_suite(servo_angle_pick_node)
+# NODE ROLE on the node entries of SETUP > WIRELESS.
+rcbench_suite(wireless_role)
 rcbench_suite(tca9554)
 rcbench_suite(dialknob_golden)
 rcbench_suite(ncore_policy)
@@ -266,6 +268,11 @@ rcbench_suite(ncore_role)
 target_sources(test_ncore_role PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_roles.c")
 target_include_directories(test_ncore_role PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# NODE ROLE's roles of an image (devimg_node_roles()) against that table.
+target_sources(test_devimg_board PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_roles.c")
+target_include_directories(test_devimg_board PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 rcbench_suite(node_ang_policy)
 target_sources(test_node_ang_policy PRIVATE
@@ -653,7 +660,7 @@ foreach(suite settings settings_screen settings_gesture settings_pins_hub settin
               settings_leave settings_folders settings_file settings_backup sbk_screen settings_sensors settings_rows settings_grid
               wall_clock wireless_imu imu_pane wireless_pane wireless_pnode wireless_pnode_cfg wireless_bal dial_nav
               dial_bind pnode_bind bal_bind wl_search wireless_printer
-              wireless_printer_drv wireless_ang)
+              wireless_printer_drv wireless_ang wireless_role)
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/iomcu/include")
 endforeach()

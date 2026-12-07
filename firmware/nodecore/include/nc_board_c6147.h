@@ -91,6 +91,36 @@
 #define NC_IMU_ADDR 0x6Bu /**< QMI8658, SDO/SA0 on GND */
 /** @} */
 
+/** @brief The QMI8658's axes as the node frame's (node_ang.c), the
+ *         1.85's (nc_board_ws185.h): node axis k is chip axis |v|,
+ *         negated for v < 0 (1 X, 2 Y, 3 Z).  The back's silkscreen
+ *         beside U3 (schematic sheet 2, USB-C J4 at the top): X to the
+ *         right in the back view, Y toward J4, Z out of the back.  The
+ *         node frame: X from the board's middle away from USB-C (chip
+ *         -Y), Z out of the back (chip Z), Y = Z x X: to the right in the
+ *         back view with J4 at the top (chip X).  A 90° turn about Z,
+ *         determinant +1. @{ */
+#define NC_IMU_AXIS_X (-2) /**< node X: chip -Y */
+#define NC_IMU_AXIS_Y 1    /**< node Y: chip X */
+#define NC_IMU_AXIS_Z 3    /**< node Z: chip Z */
+/** @} */
+/** @brief 1: CALIBRATE names node +Y's edge the left one.  The screen
+ *         reads with USB-C at the top, where the 1.85's reads with USB-C
+ *         at the bottom: seen from the screen, node +Y is the left edge
+ *         here and the right edge on the 1.85.  The step that takes node
+ *         +Y down reads RIGHT EDGE UP (node_aface.c, node_ang.c). */
+#define NC_CAL_EDGE_SWAP 1
+/** @brief The sign of both hinge angles (node_ang.c, after
+ *         hinge_frame()): -1.  In its clip (rcbench_hardware
+ *         hardware/mechanical/_gen_c6lcd147_case.py) the board lies screen
+ *         up with node Y along the hinge and the USB-C end toward the
+ *         leading edge: the trailing edge going down lowers the node's +X
+ *         end, which the maths reads negative on AXIS Y.  -1 makes it
+ *         positive, as on the 1.85; on AXIS X the node's -Y edge going down
+ *         reads positive.  Both angles negated equal a 180° turn about Z;
+ *         the calibration stays in the node frame. */
+#define NC_ANG_SIGN (-1)
+
 /** @brief The display's frame, portrait, USB-C at the top, pixels. @{ */
 #define NC_LCD_W 172 /**< width */
 #define NC_LCD_H 320 /**< height */

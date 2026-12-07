@@ -76,6 +76,27 @@
 #define NC_RTC_ADDR     0x51u /**< PCF85063 */
 /** @} */
 
+/** @brief The QMI8658's axes as the node frame's (node_ang.c): node axis
+ *         k is chip axis |v|, negated for v < 0 (1 X, 2 Y, 3 Z).  The
+ *         back's silkscreen beside U10 (schematic sheet 2, USB-C J3 at
+ *         the bottom): X from the board's middle away from J3, Y to the
+ *         left in the back view, Z out of the back.  This board's axes are
+ *         the node frame. @{ */
+#define NC_IMU_AXIS_X 1 /**< node X: chip X */
+#define NC_IMU_AXIS_Y 2 /**< node Y: chip Y */
+#define NC_IMU_AXIS_Z 3 /**< node Z: chip Z */
+/** @} */
+/** @brief 0: CALIBRATE names node +Y's edge the right one.  The screen
+ *         reads with USB-C at the bottom: seen from the screen, node +Y is
+ *         the right edge.  The step that takes node +Y down reads LEFT
+ *         EDGE UP (node_aface.c, node_ang.c). */
+#define NC_CAL_EDGE_SWAP 0
+/** @brief The sign of both hinge angles (node_ang.c, after
+ *         hinge_frame()): +1, the maths' own.  Screen up, AXIS X reads
+ *         positive when the node's +Y edge goes down, AXIS Y when the
+ *         USB-C end goes down. */
+#define NC_ANG_SIGN 1
+
 /** @brief The expander's pins (EXIO1 to EXIO8 are P0 to P7). @{ */
 #define NC_EXIO_TP_RST  0u /**< P0: CST816 reset, low active */
 #define NC_EXIO_LCD_RST 1u /**< P1: ST77916 reset, low active */

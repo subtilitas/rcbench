@@ -326,6 +326,17 @@ bool rnode_step(rnode_ctl_t *r, uint32_t now_ms, bool armed,
 bool rnode_send(rnode_ctl_t *r, const rcnode_ctl_t *w, uint32_t now_ms);
 
 /**
+ * @brief NODE ROLE: a ROLE write to the linked node (ncl_set_role()), of a
+ *        role the image runs that INFO's board and CONFIG's image kind
+ *        name (devimg_node_roles()); the node restarts in it.
+ * @param r     The core; NULL refuses with NCL_REQ_UNKNOWN uncounted.
+ * @param role  RCNODE_ROLE_*.
+ * @param armed The bench is ARMED, or a switch to ARMED waits.
+ * @return NCL_REQ_OK, or ncl_set_role()'s refusal, counted in req_no.
+ */
+ncl_req_t rnode_role(rnode_ctl_t *r, uint8_t role, bool armed);
+
+/**
  * @brief The link's state as far as the core knows it.
  * @param r The core; NULL is RNODE_LINK_OFF.
  * @return The state; RNODE_LINK_INFO hands the rest to the role.

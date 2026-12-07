@@ -30,7 +30,9 @@
  * is refused with ZERO ON THE PANEL in amber (PLAN B.4).
  *
  * CALIBRATE.  The 6 faces in the order SCREEN UP, SCREEN DOWN, USB-C UP,
- * USB-C DOWN, LEFT EDGE UP, RIGHT EDGE UP (naf_cal_face()), each held
+ * USB-C DOWN, LEFT EDGE UP, RIGHT EDGE UP (naf_cal_face()); RIGHT EDGE UP
+ * before LEFT EDGE UP where the board's screen reads with USB-C at the top
+ * (naf_cal_edges()).  Each is held
  * still for 2s: a ring that fills over the 2s, the spread so far, 6 rim
  * ticks with the step's in the accent.  A face taken shows its mean's |g|
  * and the next face; a PRESS goes on.  The result: |g| of each face
@@ -48,6 +50,7 @@
 #include <stdint.h>
 
 #include "dial_face.h"
+#include "dial_text.h"
 #include "ncore_latch.h"
 
 #ifdef __cplusplus
@@ -175,6 +178,22 @@ uint16_t naf_len_turn(uint16_t mm, int32_t n);
  * @return acc_cal_face_id_t; -1 for another step
  */
 int naf_cal_face(unsigned step);
+
+/**
+ * @brief Which edge CALIBRATE's steps 5 and 6 name, from the board header's
+ *        NC_CAL_EDGE_SWAP (node_ang.c sets it at the role's start).
+ * @param swap false: node +Y down reads LEFT EDGE UP (the 1.85, the
+ *             default); true: RIGHT EDGE UP (the C6-1.47, whose screen
+ *             reads with USB-C at the top)
+ */
+void naf_cal_edges(bool swap);
+
+/**
+ * @brief The name of a CALIBRATE step, as the board's edges read.
+ * @param step 0 to NAF_CAL_STEPS - 1
+ * @return its text; DIAL_N_RESULT for another step
+ */
+dial_text_id_t naf_cal_name(unsigned step);
 
 /**
  * @brief The trailing edge's travel, LENGTH x sin(angle), in 0.1mm,

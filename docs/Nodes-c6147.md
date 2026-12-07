@@ -128,6 +128,51 @@ through the sleep. What still draws from the cell:
 The total is not measured. A meter in series with the cell on VBAT
 (header pin 2), USB unplugged, reads it after `off`.
 
+## IMU axes
+
+The QMI8658 (U3) sits on the back. Its axes, from the silkscreen beside U3
+(schematic sheet 2, the back seen with USB-C J4 at the top): X to the
+right, Y toward J4, Z out of the back. The node turns every sample into
+the 1.85's node frame before the calibration, the angles and CALIBRATE's
+faces see it ([The round node's faces](Nodes-round.md)):
+
+| Node axis | Direction on the board | Chip axis |
+| --- | --- | --- |
+| X | from the board's middle away from USB-C | -Y |
+| Y | Z × X: with USB-C at the top, to the right in the back view, to the left seen from the screen | +X |
+| Z | out of the back, away from the screen | +Z |
+
+The map is a 90° turn about Z, determinant +1: `NC_IMU_AXIS_X`,
+`NC_IMU_AXIS_Y` and `NC_IMU_AXIS_Z` in `nc_board_c6147.h`. The 1.85's map
+is the identity. The build stops on a map that is not a proper rotation
+(`node_ang.c`).
+
+Sign: the node reads its angles for its clip (`c6lcd147_clip`,
+rcbench_hardware `hardware/mechanical/_gen_c6lcd147_case.py`). In the
+clip the board lies screen up, node Y along the hinge, the USB-C end
+toward the leading edge: the face uses NODE AXIS Y. With ZERO taken at
+neutral, the trailing edge going down reads positive on NODE AXIS Y, as
+on the 1.85. NODE AXIS X reads positive when the node's -Y edge goes
+down: the right edge, seen from the screen with USB-C at the top. The
+board header's `NC_ANG_SIGN` (-1; the 1.85's is +1) negates both angles
+after the maths and before ZERO, STREAM and the face; the calibration
+stays in the node frame. `test_node_ang_policy` holds both boards' signs
+from 5° to 40°.
+
+CALIBRATE's steps on this board: SCREEN UP, SCREEN DOWN, USB-C UP, USB-C
+DOWN, RIGHT EDGE UP (node +Y down), LEFT EDGE UP (node +Y up). The edges
+are named as the screen reads, USB-C at the top; the 1.85, read with
+USB-C at the bottom, names the same two steps LEFT EDGE UP and RIGHT EDGE
+UP (`NC_CAL_EDGE_SWAP` in the board header). The console's
+`ang cal face 3` reads `right edge up (+Y down)`, `ang cal face 2`
+`left edge up (+Y up)`.
+
+The calibration's NVS record carries version 2: offsets and scales in the
+node frame. A version 1 record holds them in the chip's axes. This board
+does not apply one: the ANGLE face shows `NOT CALIBRATED` and the frames
+carry UNCAL until CALIBRATE runs again. The 1.85, whose chip axes are the
+node frame, applies version 1 records as before.
+
 ## Faces
 
 The faces are the round node's scenes drawn for the rectangle by
@@ -215,7 +260,7 @@ as the C6-1.47 node; it writes the image at 0x0.
 ## Current limitations
 
 - The faces, the touch zones and their orientation against the glass, the
-  colours, the IMU's axes against the board's silkscreen, the cell's
+  colours, the IMU axis map against the board's silkscreen, the cell's
   reading and the time of a full frame have not run on hardware.
 - The schematic marks U3 (QMI8658) "NC"; the vendor's README and
   documentation list it as fitted. A board without it reads `NO SENSOR` in

@@ -11,7 +11,10 @@ Fläche; der Knoten sendet die Winkel um seine X- und Y-Achse in Schritten
 von 0,01° alle 20ms in `RCNODE_T_ANG` (`protocols/rcnode`), mit q, der
 Schwerkraft in der Ebene, in der jeder Winkel gelesen wird, und seinen
 Flags. Gieren sendet er nicht: Eine Drehung um den Schwerkraftvektor
-ändert ihn nicht.
+ändert ihn nicht. Die Winkel kommen mit dem Vorzeichen der Halterung des
+Knotens an: Das Vorzeichen jedes Boards (`NC_ANG_SIGN`, +1 beim 1.85, -1
+beim C6-1.47 in seinem Clip) wirkt im Knoten. Das Panel liest beide
+Boards gleich und wendet nur das Knoten-Vorzeichen an.
 
 | Punkt | Wert |
 | --- | --- |

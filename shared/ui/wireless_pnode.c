@@ -80,6 +80,7 @@ void wireless_pane_set_pnode(const pnode_view_t *v)
         memset(&next, 0, sizeof(next));
     }
     if (view_same(&next, &s_node)) {
+        wln_role_follow(&s_f);
         return;
     }
     const bool shunt_no = v != NULL
@@ -101,6 +102,7 @@ void wireless_pane_set_pnode(const pnode_view_t *v)
     settings_screen_invalidate();
     wln_alerts(&s_f, &was, v != NULL,
                shunt_no ? TR(PNODE_SHUNT_REFUSED) : NULL, s_node.have_info);
+    wln_role_follow(&s_f);
 }
 
 /* ---------------------------------------------------------- SCAN FOR NODE */
@@ -458,3 +460,8 @@ const char *wireless_pane_pnode_word(const pnode_view_t *v, char *buf,
     }
     return buf;
 }
+
+/* -------------------------------------------------------------- NODE ROLE */
+
+/** @brief NODE ROLE's row (WLN_ROLE_ROW(), wireless_node.h). */
+WLN_ROLE_ROW(wireless_pane_pnode_role_row, s_f);

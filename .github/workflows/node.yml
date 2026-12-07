@@ -205,10 +205,12 @@ jobs:
               exit 1
             fi
           done
-          # The display node's image names the ESP32-S3 and its own update
-          # kind: neither node takes the other's image.
+          # The display node's and the 1.85 node's images name the ESP32-S3 and
+          # their own update kinds: no node takes another's image.
           python3 tools/c6_image.py device node-display \
             "node-dist/rcbench-node-display-$ver.bin"
+          python3 tools/c6_image.py device node-ws185 \
+            "node-dist/rcbench-node-ws185-$ver.bin"
           python3 tools/c6_image.py device node-c6147 \
             "node-dist/rcbench-node-c6147-$ver.bin"
           ls -l node-dist

@@ -73,6 +73,8 @@ typedef enum {
     RNODE_CMD_BIND,     /**< bind the found node arg */
     RNODE_CMD_UNBIND,   /**< forget the bound node, end its link */
     RNODE_CMD_NAME,     /**< NODE NAME: text to the linked node */
+    RNODE_CMD_SETROLE,  /**< NODE ROLE: RCNODE_ROLE_* arg to the linked
+                             node, which restarts in it */
     RNODE_CMD_ROLE,     /**< the first of the role's own commands */
 } rnode_cmd_kind_t;
 
@@ -80,7 +82,8 @@ typedef enum {
 typedef struct {
     uint8_t kind; /**< rnode_cmd_kind_t or the role's own */
     uint8_t arg;  /**< RNODE_CMD_BIND: the index in the found list; the
-                       role's commands: their value */
+                       RNODE_CMD_SETROLE: RCNODE_ROLE_*; the role's
+                       commands: their value */
     char    text[RCNODE_UNAME_MAX + 1u]; /**< RNODE_CMD_NAME: the name */
 } rnode_cmd_t;
 
@@ -105,6 +108,11 @@ typedef struct {
  *   refused, requests the controller refused; counted
  * - cfg_req_why: the last request refusal's ncl_req_t
  * - cfg_dropped: such writes a link's drop ended, counted
+ * - node_role: the role the node's INFO named on this link, 0 unread or
+ *   no link
+ * - node_roles: the roles its image runs (devimg_node_roles() of INFO's
+ *   board and CONFIG's image kind), DEVIMG_ROLE_BIT() each; 0 before
+ *   CONFIG and from a node built before the kind
  */
 #define RNODE_VIEW_MEMBERS                                                  \
     uint8_t     link;                                                       \
@@ -124,7 +132,9 @@ typedef struct {
     uint16_t    cfg_refused;                                                \
     uint16_t    cfg_req_no;                                                 \
     uint8_t     cfg_req_why;                                                \
-    uint16_t    cfg_dropped;
+    uint16_t    cfg_dropped;                                                \
+    uint8_t     node_role;                                                  \
+    uint8_t     node_roles;
 
 /** @brief The frame's view (RNODE_VIEW_MEMBERS). */
 typedef struct {

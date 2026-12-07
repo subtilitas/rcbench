@@ -52,6 +52,11 @@ typedef struct {
 /* A pin is GPIO 0 to 47, a PROG PORT 1 to 9, a file an 8.3 name of 12
  * cells, an output's role name 7 cells (outputs_role_name()'s buffer). */
 static const format_args_t k_args[] = {
+    /* NODE ROLE (wireless_node.c): an entry's name, LEISTUNGSKNOTEN of 15
+     * cells the widest, PNODE_ENTRY's field of 16. */
+    { TX_NODE_ROLE_TAKEN,     { "WWWWWWWWWWWWWWWW" } },
+    { TX_NODE_ROLE_SENT,      { "WWWWWWWWWWWWWWWW" } },
+    { TX_NODE_ROLE_MOVED,     { "WWWWWWWWWWWWWWWW" } },
     /* Three runs (motor_balance.c): up to 99.99g, blade A or B, up to
      * 99.9 strips. */
     { TX_MB_RESULT3,          { "99", "99", "B", "99", "9" } },
