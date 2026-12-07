@@ -19,6 +19,12 @@
  * then reads the acceleration registers once a frame (one sample, no
  * FIFO).  The first command that answers stays; the node logs which.
  *
+ * The node frame: every sample is turned from the QMI8658's axes into the
+ * node frame first (nang_axes_apply(), the board header's NC_IMU_AXIS_*),
+ * so the calibration, the angles and the calibration faces' names see
+ * one frame on every board: X from the board's middle away from USB-C,
+ * Z out of the back (away from the screen), Y = Z x X.
+ *
  * SPDX-License-Identifier: MIT
  */
 #pragma once
@@ -176,10 +182,71 @@ uint8_t nang_sensor_id(bool answered, uint8_t id);
  */
 uint8_t nang_sensor_frame(uint8_t state, uint8_t *fails, bool ok);
 
+/* ------------------------------------------------------- the node frame */
+
+/** @brief One entry of a chip-to-node axis map as a matrix element:
+ *         1 or -1 where node axis row takes chip axis col (1 to 3), else
+ *         0.  @param m the map's entry @param col the chip axis, 1 to 3 */
+#define NANG_AXES_E(m, col) ((m) == (col) ? 1 : (m) == -(col) ? -1 : 0)
+/**
+ * @brief The determinant of a chip-to-node axis map, a constant
+ *        expression: +1 for a proper rotation, -1 for a mirror, 0 when two
+ *        entries name one chip axis.
+ * @param a node X's entry (1 X, 2 Y, 3 Z, negative: negated)
+ * @param b node Y's entry
+ * @param c node Z's entry
+ */
+#define NANG_AXES_DET(a, b, c)                                              \
+    (NANG_AXES_E(a, 1) * (NANG_AXES_E(b, 2) * NANG_AXES_E(c, 3)             \
+                          - NANG_AXES_E(b, 3) * NANG_AXES_E(c, 2))          \
+     - NANG_AXES_E(a, 2) * (NANG_AXES_E(b, 1) * NANG_AXES_E(c, 3)           \
+                            - NANG_AXES_E(b, 3) * NANG_AXES_E(c, 1))        \
+     + NANG_AXES_E(a, 3) * (NANG_AXES_E(b, 1) * NANG_AXES_E(c, 2)           \
+                            - NANG_AXES_E(b, 2) * NANG_AXES_E(c, 1)))
+
+/**
+ * @brief Whether a chip-to-node axis map is a proper rotation: each entry
+ *        1 to 3 or -1 to -3, determinant +1.
+ * @param map node X, Y and Z: chip axis |v| (1 X, 2 Y, 3 Z), negated for
+ *            v < 0
+ * @return true when it is
+ */
+bool nang_axes_proper(const int map[3]);
+
+/**
+ * @brief Whether a map leaves the chip's axes as they are.
+ * @param map as nang_axes_proper()
+ * @return true for { 1, 2, 3 }
+ */
+bool nang_axes_identity(const int map[3]);
+
+/**
+ * @brief One sample from the chip's axes into the node frame.
+ * @param map as nang_axes_proper(); a map that is not proper copies @p in
+ * @param in  the chip's sample, g
+ * @param out receives the node frame's, g; may be @p in
+ */
+void nang_axes_apply(const int map[3], const float in[3], float out[3]);
+
+/**
+ * @brief The board's sign on both hinge angles (NC_ANG_SIGN): the angles
+ *        as the node in its mount reads them, before ZERO, STREAM and the
+ *        face.  Negating both equals a 180° turn about Z for the angles.
+ * @param h    the frame's angles; ang_x and ang_y change, q and the steep
+ *             flags stay
+ * @param sign -1 negates both (wrapped to -180° to under 180°); any other
+ *             value leaves them
+ */
+void nang_ang_sign(hinge_t *h, int sign);
+
 /* ------------------------------------------------------ the calibration */
 
 /** @brief The calibration's NVS record, bytes. */
 #define NANG_CAL_LEN 36u
+/** @brief The record's versions. @{ */
+#define NANG_CAL_VER_CHIP 1u /**< taken in the QMI8658's axes */
+#define NANG_CAL_VER_NODE 2u /**< taken in the node frame; written now */
+/** @} */
 /** @brief Where the calibration's time comes from. @{ */
 #define NANG_CAL_RUNTIME 0u /**< the node's run time, s */
 #define NANG_CAL_RTC     1u /**< the RTC's date, s since 1970 */
@@ -199,18 +266,21 @@ bool nang_cal_pack(const acc_cal_t *c, uint32_t when, uint8_t kind,
                    uint8_t out[NANG_CAL_LEN]);
 
 /**
- * @brief A calibration from its NVS record.  Refused: another mark or
- *        version, a wrong sum, a value not finite, an offset over
+ * @brief A calibration from its NVS record.  Refused: another mark, a
+ *        version other than NANG_CAL_VER_NODE (NANG_CAL_VER_CHIP as well
+ *        where @p chip_is_node), a wrong sum, a value not finite, an offset over
  *        ACC_CAL_OFF_MAX_G, a scale outside ACC_CAL_SCALE_MIN to
  *        ACC_CAL_SCALE_MAX.
  * @param in   NANG_CAL_LEN bytes
+ * @param chip_is_node the board's chip axes are the node frame
+ *             (nang_axes_identity()): a record in the chip's axes holds
  * @param c    receives the calibration, valid
  * @param when receives its time, s (may be NULL)
  * @param kind receives the time's kind (may be NULL)
  * @return false when refused; @p c is then the identity, not valid
  */
-bool nang_cal_unpack(const uint8_t in[NANG_CAL_LEN], acc_cal_t *c,
-                     uint32_t *when, uint8_t *kind);
+bool nang_cal_unpack(const uint8_t in[NANG_CAL_LEN], bool chip_is_node,
+                     acc_cal_t *c, uint32_t *when, uint8_t *kind);
 
 /** @brief How long a face is held still, ms. */
 #define NANG_FACE_MS 2000u

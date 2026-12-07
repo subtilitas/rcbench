@@ -6,7 +6,10 @@
  * no calibration (RUDDER AUTO then trusts it), a steep axis not flagged,
  * a FIFO command that never answers and stops every frame, a calibration
  * record that comes back corrupted and is applied, and a face of the
- * calibration taken while the board still moved.
+ * calibration taken while the board still moved.  The node frame: a board
+ * whose QMI8658 lies turned against the 1.85's (the C6-1.47) reads the
+ * same physical deflection with the other sign or on the other axis, and
+ * a calibration taken in its chip axes is applied in the node frame.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -185,7 +188,7 @@ TEST_CASE(the_calibration_record_round_trips)
     acc_cal_t d;
     uint32_t when = 0u;
     uint8_t kind = 9u;
-    CHECK(nang_cal_unpack(b, &d, &when, &kind));
+    CHECK(nang_cal_unpack(b, false, &d, &when, &kind));
     CHECK(d.valid);
     CHECK_EQ(when, 86400u);
     CHECK_EQ(kind, NANG_CAL_RTC);
@@ -207,7 +210,7 @@ TEST_CASE(a_damaged_or_foreign_calibration_record_is_refused)
         uint8_t x[NANG_CAL_LEN];
         memcpy(x, b, sizeof x);
         x[i] ^= 0x10u;
-        CHECK(!nang_cal_unpack(x, &d, NULL, NULL));
+        CHECK(!nang_cal_unpack(x, true, &d, NULL, NULL));
         CHECK(!d.valid);
         CHECK_FEQ(d.scale[0], 1.0f);
     }
@@ -215,14 +218,14 @@ TEST_CASE(a_damaged_or_foreign_calibration_record_is_refused)
     c.off[2] = 0.30f;
     c.valid = true;
     CHECK(nang_cal_pack(&c, 5u, NANG_CAL_RUNTIME, b));
-    CHECK(!nang_cal_unpack(b, &d, NULL, NULL));
+    CHECK(!nang_cal_unpack(b, true, &d, NULL, NULL));
     c.off[2] = 0.0f;
     c.scale[1] = 1.20f;
     CHECK(nang_cal_pack(&c, 5u, NANG_CAL_RUNTIME, b));
-    CHECK(!nang_cal_unpack(b, &d, NULL, NULL));
+    CHECK(!nang_cal_unpack(b, true, &d, NULL, NULL));
     c.scale[1] = NAN;
     CHECK(nang_cal_pack(&c, 5u, NANG_CAL_RUNTIME, b));
-    CHECK(!nang_cal_unpack(b, &d, NULL, NULL));
+    CHECK(!nang_cal_unpack(b, true, &d, NULL, NULL));
 }
 
 /** Add @p n samples of @p g with a wobble of @p wob on X, one every
@@ -347,6 +350,199 @@ TEST_CASE(a_face_is_taken_across_the_ms_clocks_wrap)
     CHECK_EQ(nang_cal_take(&k, t - 20u), NANG_FACE_TAKEN);   /* 1000ms */
 }
 
+/** @brief The 1.85's map: its chip axes are the node frame
+ *  (nc_board_ws185.h). */
+static const int k_ws185[3] = { 1, 2, 3 };
+/** @brief The C6-1.47's map (nc_board_c6147.h): node X chip -Y, node Y
+ *  chip X, node Z chip Z. */
+static const int k_c6147[3] = { -2, 1, 3 };
+
+TEST_CASE(an_axis_map_is_a_proper_rotation)
+{
+    CHECK(nang_axes_proper(k_ws185));
+    CHECK(nang_axes_proper(k_c6147));
+    CHECK(nang_axes_identity(k_ws185));
+    CHECK(!nang_axes_identity(k_c6147));
+    CHECK_EQ(NANG_AXES_DET(1, 2, 3), 1);
+    CHECK_EQ(NANG_AXES_DET(-2, 1, 3), 1);
+    CHECK_EQ(NANG_AXES_DET(2, 1, 3), -1);      /* a mirror */
+    CHECK_EQ(NANG_AXES_DET(1, 2, -3), -1);     /* Z flipped alone */
+    CHECK_EQ(NANG_AXES_DET(1, 1, 3), 0);       /* one chip axis twice */
+    const int mirror[3] = { 2, 1, 3 };
+    const int twice[3] = { 1, 1, 3 };
+    const int zero[3] = { 0, 2, 3 };
+    const int four[3] = { 4, 2, 3 };
+    CHECK(!nang_axes_proper(mirror));
+    CHECK(!nang_axes_proper(twice));
+    CHECK(!nang_axes_proper(zero));
+    CHECK(!nang_axes_proper(four));
+    CHECK(!nang_axes_proper(NULL));
+    /* A map that is not proper leaves the sample as it is. */
+    float v[3] = { 0.1f, 0.2f, 0.3f };
+    nang_axes_apply(mirror, v, v);
+    CHECK_FEQ(v[0], 0.1f);
+    CHECK_FEQ(v[1], 0.2f);
+    CHECK_FEQ(v[2], 0.3f);
+    /* In place: node X = chip -Y, node Y = chip X, node Z = chip Z. */
+    nang_axes_apply(k_c6147, v, v);
+    CHECK_FEQ(v[0], -0.2f);
+    CHECK_FEQ(v[1], 0.1f);
+    CHECK_FEQ(v[2], 0.3f);
+}
+
+/** @brief The boards' angle signs (NC_ANG_SIGN): the 1.85 +1, the
+ *  C6-1.47 -1 (nc_board_c6147.h, its clip). @{ */
+#define SIGN_WS185 1
+#define SIGN_C6147 (-1)
+/** @} */
+
+/**
+ * @brief One board's angle, zeroed, for a sample in the node frame: the
+ *        chip's reading on that board, through the map, the maths and the
+ *        board's sign.
+ * @param c6147 the C6-1.47 (else the 1.85)
+ * @param node  the sample in the node frame, g
+ * @param zero  the zero's sample in the node frame, g
+ * @param axis  the hinge's axis
+ * @param map   whether the map applies (false: the chip's axes as they are)
+ * @param sign  whether the board's sign applies
+ * @return the angle from the zero, °
+ */
+static float board_deg(bool c6147, const float node[3], const float zero[3],
+                       hinge_axis_t axis, bool map, bool sign)
+{
+    float a[2][3];
+    const float *in[2] = { zero, node };
+    for (int i = 0; i < 2; ++i) {
+        /* The chip's reading, written out from the silkscreens: the 1.85's
+         * chip axes are the node's; the C6-1.47's chip X is node Y, its
+         * chip Y node -X, its chip Z node Z. */
+        float chip[3] = { in[i][0], in[i][1], in[i][2] };
+        if (c6147) {
+            chip[0] = in[i][1];
+            chip[1] = -in[i][0];
+            chip[2] = in[i][2];
+        }
+        if (map) {
+            nang_axes_apply(c6147 ? k_c6147 : k_ws185, chip, a[i]);
+        } else {
+            memcpy(a[i], chip, sizeof chip);
+        }
+    }
+    hinge_t z;
+    hinge_t h;
+    hinge_from_g(a[0], &z);
+    hinge_from_g(a[1], &h);
+    if (sign) {
+        const int sg = c6147 ? SIGN_C6147 : SIGN_WS185;
+        nang_ang_sign(&z, sg);
+        nang_ang_sign(&h, sg);
+    }
+    return hinge_rel_deg(hinge_angle(&h, axis), hinge_angle(&z, axis));
+}
+
+/** Screen up, level: the accelerometer reads +1g on the axis that points
+ *  up, the back faces down: node -Z up. */
+static const float k_level[3] = { 0.0f, 0.0f, -1.0f };
+
+/** The up vector in the node frame, the node's @p axis end or edge
+ *  (0 X, 1 Y) on side @p side (+1, -1) lowered by @p deg, screen up. */
+static void lowered(int axis, int side, float deg, float g[3])
+{
+    const float r = deg * 3.14159265f / 180.0f;
+    g[0] = 0.0f;
+    g[1] = 0.0f;
+    g[2] = -cosf(r);
+    g[axis] = -(float)side * sinf(r);   /* up leans away from that side */
+}
+
+TEST_CASE(the_map_gives_both_boards_one_node_frame)
+{
+    for (int d = 5; d <= 40; d += 5) {
+        float ex[3];
+        float ey[3];
+        lowered(1, +1, (float)d, ex);   /* the +Y edge down: about X */
+        lowered(0, -1, (float)d, ey);   /* the USB-C end down: about Y */
+        for (int b = 0; b < 2; ++b) {
+            const bool c6 = b == 1;
+            CHECK_NEAR(board_deg(c6, ex, k_level, HINGE_AXIS_X, true, false),
+                       (float)d, 0.01f);
+            CHECK_NEAR(board_deg(c6, ey, k_level, HINGE_AXIS_Y, true, false),
+                       (float)d, 0.01f);
+        }
+        /* Without the map the C6-1.47 reads a hinge along the USB-C line
+         * on its chip Y, with the other sign. */
+        CHECK_NEAR(board_deg(true, ex, k_level, HINGE_AXIS_Y, false, false),
+                   -(float)d, 0.01f);
+    }
+}
+
+TEST_CASE(trailing_edge_down_reads_positive_in_each_boards_mount)
+{
+    for (int d = 5; d <= 40; d += 5) {
+        float g[3];
+        /* The 1.85, sign +1: the +Y edge down on AXIS X, the USB-C end
+         * (node -X) down on AXIS Y read positive, as before. */
+        lowered(1, +1, (float)d, g);
+        CHECK_NEAR(board_deg(false, g, k_level, HINGE_AXIS_X, true, true),
+                   (float)d, 0.01f);
+        lowered(0, -1, (float)d, g);
+        CHECK_NEAR(board_deg(false, g, k_level, HINGE_AXIS_Y, true, true),
+                   (float)d, 0.01f);
+        /* The C6-1.47 in its clip: hinge along node Y, the USB-C end toward
+         * the leading edge, so the trailing edge going down lowers the
+         * node's +X end.  Without the sign that reads -d (the film's
+         * -10.0 at 10° down); with it +d. */
+        lowered(0, +1, (float)d, g);
+        CHECK_NEAR(board_deg(true, g, k_level, HINGE_AXIS_Y, true, false),
+                   -(float)d, 0.01f);
+        CHECK_NEAR(board_deg(true, g, k_level, HINGE_AXIS_Y, true, true),
+                   (float)d, 0.01f);
+        /* AXIS X on the C6-1.47: the node's -Y edge down reads positive. */
+        lowered(1, -1, (float)d, g);
+        CHECK_NEAR(board_deg(true, g, k_level, HINGE_AXIS_X, true, true),
+                   (float)d, 0.01f);
+    }
+    /* The sign leaves q and the flags; -180° stays in range. */
+    hinge_t h = { -180.0f, 30.0f, 0.9f, 0.6f, false, true };
+    nang_ang_sign(&h, -1);
+    CHECK_FEQ(h.ang_x, -180.0f);
+    CHECK_FEQ(h.ang_y, -30.0f);
+    CHECK_FEQ(h.qx, 0.9f);
+    CHECK(h.steep_y);
+    nang_ang_sign(&h, 1);
+    CHECK_FEQ(h.ang_y, -30.0f);
+    nang_ang_sign(NULL, -1);
+}
+
+TEST_CASE(a_calibration_in_the_chip_axes_holds_only_where_they_are_the_nodes)
+{
+    acc_cal_t c = { { 0.05f, -0.02f, 0.09f }, { 1.03f, 0.97f, 1.01f }, true };
+    uint8_t b[NANG_CAL_LEN];
+    CHECK(nang_cal_pack(&c, 5u, NANG_CAL_RUNTIME, b));
+    CHECK_EQ(b[2], NANG_CAL_VER_NODE);
+    acc_cal_t d;
+    CHECK(nang_cal_unpack(b, false, &d, NULL, NULL));
+    CHECK(nang_cal_unpack(b, true, &d, NULL, NULL));
+    /* The same record as version 1 wrote it: the version byte and the
+     * sum over it. */
+    b[2] = NANG_CAL_VER_CHIP;
+    uint32_t s1 = 0u;
+    uint32_t s2 = 0u;
+    for (size_t i = 0u; i < 32u; ++i) {
+        s1 = (s1 + b[i]) % 255u;
+        s2 = (s2 + s1) % 255u;
+    }
+    b[32] = (uint8_t)s1;
+    b[33] = (uint8_t)s2;
+    CHECK(nang_cal_unpack(b, true, &d, NULL, NULL));    /* the 1.85 */
+    CHECK(d.valid);
+    CHECK(!nang_cal_unpack(b, false, &d, NULL, NULL));  /* the C6-1.47 */
+    CHECK(!d.valid);
+    b[2] = 3u;
+    CHECK(!nang_cal_unpack(b, true, &d, NULL, NULL));   /* a later layout */
+}
+
 int main(void)
 {
     RUN(the_nodes_own_zero_is_refused_while_linked);
@@ -365,5 +561,9 @@ int main(void)
     RUN(a_stale_frame_is_no_frame);
     RUN(a_face_is_taken_across_the_ms_clocks_wrap);
     RUN(the_solve_waits_for_all_six_faces);
+    RUN(an_axis_map_is_a_proper_rotation);
+    RUN(the_map_gives_both_boards_one_node_frame);
+    RUN(trailing_edge_down_reads_positive_in_each_boards_mount);
+    RUN(a_calibration_in_the_chip_axes_holds_only_where_they_are_the_nodes);
     return test_summary("node_ang_policy");
 }

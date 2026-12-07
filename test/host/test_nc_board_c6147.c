@@ -10,7 +10,8 @@
  * it, where the schematic wires GPIO9; a battery pin without an ADC1
  * channel or a divider that puts a full cell over the ADC's range; a
  * display window past the JD9853's 240 columns; an I2C address that
- * clashes with the power role's INA228 or TMP1075 range.  The expected
+ * clashes with the power role's INA228 or TMP1075 range; an IMU axis
+ * map that is not the silkscreen's or not a proper rotation.  The expected
  * values are written out from the schematic's GPIO table
  * (ESP32-C6-Touch-LCD-1.47-Schematic-20261117.pdf, sheet 1) by hand.
  *
@@ -147,6 +148,22 @@ TEST_CASE(the_i2c_addresses_are_the_parts_and_clear_of_the_power_roles)
     CHECK(NC_TP_ADDR <= 0x77u && NC_IMU_ADDR <= 0x77u);
 }
 
+TEST_CASE(the_imu_axes_turn_into_the_1_85s_frame)
+{
+    /* Sheet 2, J4 at the top, the back seen: chip X right, chip Y toward
+     * J4, chip Z out of the back.  Node X away from USB-C = chip -Y, node
+     * Y = Z x X = chip X, node Z = chip Z. */
+    CHECK_EQ(NC_IMU_AXIS_X, -2);
+    CHECK_EQ(NC_IMU_AXIS_Y, 1);
+    CHECK_EQ(NC_IMU_AXIS_Z, 3);
+    /* The screen reads with USB-C at the top: node +Y is the left edge
+     * seen from it, CALIBRATE's +Y-down step reads RIGHT EDGE UP. */
+    CHECK_EQ(NC_CAL_EDGE_SWAP, 1);
+    /* In its clip the USB-C end points to the leading edge: the angles'
+     * sign is -1 so the trailing edge down reads positive. */
+    CHECK_EQ(NC_ANG_SIGN, -1);
+}
+
 int main(void)
 {
     RUN(each_pin_is_the_schematics);
@@ -156,5 +173,6 @@ int main(void)
     RUN(the_display_window_lies_in_the_controllers_columns);
     RUN(deep_sleep_holds_the_backlight_dark_and_the_touch_in_reset);
     RUN(the_i2c_addresses_are_the_parts_and_clear_of_the_power_roles);
+    RUN(the_imu_axes_turn_into_the_1_85s_frame);
     return test_summary("nc_board_c6147");
 }
