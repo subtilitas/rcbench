@@ -86,6 +86,11 @@
 #define NC_IMU_AXIS_Y 2 /**< node Y: chip Y */
 #define NC_IMU_AXIS_Z 3 /**< node Z: chip Z */
 /** @} */
+/** @brief 0: CALIBRATE names node +Y's edge the right one.  The screen
+ *         reads with USB-C at the bottom: seen from the screen, node +Y is
+ *         the right edge.  The step that takes node +Y down reads LEFT
+ *         EDGE UP (node_aface.c, node_ang.c). */
+#define NC_CAL_EDGE_SWAP 0
 
 /** @brief The expander's pins (EXIO1 to EXIO8 are P0 to P7). @{ */
 #define NC_EXIO_TP_RST  0u /**< P0: CST816 reset, low active */

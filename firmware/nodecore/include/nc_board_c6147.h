@@ -104,6 +104,12 @@
 #define NC_IMU_AXIS_Y 1    /**< node Y: chip X */
 #define NC_IMU_AXIS_Z 3    /**< node Z: chip Z */
 /** @} */
+/** @brief 1: CALIBRATE names node +Y's edge the left one.  The screen
+ *         reads with USB-C at the top, where the 1.85's reads with USB-C
+ *         at the bottom: seen from the screen, node +Y is the left edge
+ *         here and the right edge on the 1.85.  The step that takes node
+ *         +Y down reads RIGHT EDGE UP (node_aface.c, node_ang.c). */
+#define NC_CAL_EDGE_SWAP 1
 
 /** @brief The display's frame, portrait, USB-C at the top, pixels. @{ */
 #define NC_LCD_W 172 /**< width */

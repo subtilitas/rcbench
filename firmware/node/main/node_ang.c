@@ -74,6 +74,17 @@ _Static_assert((int)NAF_ZERO_TAKEN == (int)NANG_ZERO_TAKEN
 _Static_assert(NANG_AXES_DET(NC_IMU_AXIS_X, NC_IMU_AXIS_Y, NC_IMU_AXIS_Z)
                == 1, "the board's IMU axis map is a proper rotation");
 
+/** @brief The edge that is up with node +Y up, and with +Y down, seen
+ *         from the screen as the board reads it (NC_CAL_EDGE_SWAP). @{ */
+#if NC_CAL_EDGE_SWAP
+#define EDGE_Y_UP   "left"  /**< +Y up */
+#define EDGE_Y_DOWN "right" /**< +Y down */
+#else
+#define EDGE_Y_UP   "right" /**< +Y up */
+#define EDGE_Y_DOWN "left"  /**< +Y down */
+#endif
+/** @} */
+
 /** @brief The log's tag. */
 static const char *TAG = "ang";
 
@@ -525,6 +536,7 @@ static void ang_start(void)
     nang_cal_init(&s_gather);
     nang_rd_init(&s_rd);
     load();
+    naf_cal_edges(NC_CAL_EDGE_SWAP != 0);
     if (xTaskCreate(ang_task, "ang", TASK_STACK, NULL, 4, NULL) != pdPASS) {
         ESP_LOGE(TAG, "no memory for the ang task");
     }
@@ -900,8 +912,9 @@ static int cmd_axis(const char *w)
 static int cmd_cal_face(int face)
 {
     static const char *const k_face[ACC_CAL_FACES] = {
-        "USB-C down (+X up)", "USB-C up (+X down)", "right edge up (+Y up)",
-        "left edge up (+Y down)", "screen down (+Z up)", "screen up (+Z down)",
+        "USB-C down (+X up)", "USB-C up (+X down)",
+        EDGE_Y_UP " edge up (+Y up)", EDGE_Y_DOWN " edge up (+Y down)",
+        "screen down (+Z up)", "screen up (+Z down)",
     };
     taskENTER_CRITICAL(&s_mux);
     const bool gui = s_cal_gui;

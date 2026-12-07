@@ -37,7 +37,7 @@ static const uint8_t k_arc[NAF_ARC_N] = { 10u, 20u, 30u, 45u, 60u, 90u };
 
 /** @brief CALIBRATE's faces in the steps' order, acc_cal_face_id_t: +Z
  *         down (screen up), +Z up, +X down (USB-C up), +X up, +Y down
- *         (left edge up), +Y up. */
+ *         (left edge up on the 1.85), +Y up. */
 static const int8_t k_cal_face[NAF_CAL_STEPS] = { 5, 4, 1, 0, 3, 2 };
 
 /** @brief The steps' names, in their order. */
@@ -45,6 +45,10 @@ static const dial_text_id_t k_cal_name[NAF_CAL_STEPS] = {
     DIAL_N_FACE_SCREEN_UP, DIAL_N_FACE_SCREEN_DOWN, DIAL_N_FACE_USB_UP,
     DIAL_N_FACE_USB_DOWN, DIAL_N_FACE_LEFT_UP, DIAL_N_FACE_RIGHT_UP,
 };
+
+/** @brief The board's screen reads with USB-C at the top: steps 5 and 6
+ *         name the other edges (naf_cal_edges()). */
+static bool s_edge_swap;
 
 /** @brief The language as the dial texts take it.  @param lang
  *  RCNODE_LANG_* @return DK_LANG_* */
@@ -175,6 +179,25 @@ uint16_t naf_len_turn(uint16_t mm, int32_t n)
 int naf_cal_face(unsigned step)
 {
     return step < NAF_CAL_STEPS ? k_cal_face[step] : -1;
+}
+
+void naf_cal_edges(bool swap)
+{
+    s_edge_swap = swap;
+}
+
+dial_text_id_t naf_cal_name(unsigned step)
+{
+    if (step >= NAF_CAL_STEPS) {
+        return DIAL_N_RESULT;
+    }
+    const dial_text_id_t t = k_cal_name[step];
+    if (!s_edge_swap) {
+        return t;
+    }
+    return t == DIAL_N_FACE_LEFT_UP    ? DIAL_N_FACE_RIGHT_UP
+           : t == DIAL_N_FACE_RIGHT_UP ? DIAL_N_FACE_LEFT_UP
+                                       : t;
 }
 
 int32_t naf_edge_mm10(float deg, uint16_t len_mm)
@@ -443,7 +466,7 @@ void naf_cal(dial_scene_t *s, uint8_t lang, const naf_cal_t *c,
     const unsigned st = c->step < NAF_CAL_STEPS ? c->step : 0u;
     snprintf(b, sizeof b, nt(lang, DIAL_N_STEP), st + 1u, NAF_CAL_STEPS);
     text(s, 0, b, 84, DIAL_FONT_SMALL, UI_C_TEXT_DIM);
-    text(s, 1, nt(lang, k_cal_name[st]), 111, DIAL_FONT_BIG, UI_C_TEXT);
+    text(s, 1, nt(lang, naf_cal_name(st)), 111, DIAL_FONT_BIG, UI_C_TEXT);
     s->ticks = NAF_CAL_STEPS;
     s->tick_cur = (uint8_t)st;
     s->ring[0].used = true;
@@ -453,8 +476,7 @@ void naf_cal(dial_scene_t *s, uint8_t lang, const naf_cal_t *c,
                  (unsigned)(a->cal_mg % 1000u));
         text(s, 2, b, 140, DIAL_FONT_SMALL, UI_C_OK);
         snprintf(b, sizeof b, nt(lang, DIAL_N_NEXT_FACE),
-                 nt(lang, st + 1u < NAF_CAL_STEPS ? k_cal_name[st + 1u]
-                                                  : DIAL_N_RESULT));
+                 nt(lang, naf_cal_name(st + 1u)));
         text(s, 3, b, 158, DIAL_FONT_FINE, UI_C_TEXT_DIM);
         s->ring[0].color = UI_C_OK;
         s->ring[0].end = GFX_RING_TURN;

@@ -158,6 +158,14 @@ geht. KNOTENACHSE Y zeigt positiv, wenn das USB-C-Ende nach unten geht.
 1.85 und C6-1.47 zeigen für dieselbe Bewegung dasselbe Vorzeichen
 (`test_node_ang_policy`, 5° bis 40°).
 
+Die Schritte von KALIBRIEREN auf diesem Board: DISPLAY OBEN, DISPLAY
+UNTEN, USB-C OBEN, USB-C UNTEN, RECHTE KANTE OBEN (Knoten +Y unten), LINKE
+KANTE OBEN (Knoten +Y oben). Die Kanten heißen, wie das Display steht,
+USB-C oben; der 1.85, mit USB-C unten gelesen, nennt dieselben zwei
+Schritte LINKE KANTE OBEN und RECHTE KANTE OBEN (`NC_CAL_EDGE_SWAP` im
+Board-Header). Die Konsole zeigt bei `ang cal face 3`
+`right edge up (+Y down)`, bei `ang cal face 2` `left edge up (+Y up)`.
+
 Der NVS-Eintrag der Kalibrierung trägt Version 2: Offsets und Skalen im
 Knotensystem. Ein Eintrag der Version 1 hält sie in den Achsen des Chips.
 Dieses Board wendet ihn nicht an: das ANGLE-Gesicht zeigt
@@ -257,13 +265,6 @@ das Image an 0x0.
 - Die Gesichter, die Touch-Zonen und ihre Lage zum Glas, die Farben, die
   Achsenabbildung der IMU zum Aufdruck des Boards, die Messung der Zelle
   und die Zeit eines ganzen Bildes sind noch nicht auf Hardware gelaufen.
-- Die Schritte 5 und 6 von KALIBRIEREN benennen die Kanten wie beim 1.85:
-  LINKE KANTE OBEN nimmt Knoten +Y unten, RECHTE KANTE OBEN Knoten +Y
-  oben. Auf diesem Board ist Knoten +Y, vom Display aus mit USB-C oben
-  gesehen, die linke Kante. Nach den Namen gehalten, nehmen die beiden
-  Schritte die Y-Seiten vertauscht, und die Kalibrierung wird verworfen.
-  Die Konsole benennt die Seiten mit `ang cal face 2` und
-  `ang cal face 3` nach Achse (`+Y up`, `+Y down`).
 - Der Schaltplan kennzeichnet U3 (QMI8658) mit "NC"; README und
   Dokumentation des Herstellers führen sie als bestückt. Ein Board ohne
   sie zeigt in der Rolle ANGLE `KEIN SENSOR`; I2C SCAN in der Rolle POWER

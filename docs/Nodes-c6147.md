@@ -152,6 +152,14 @@ positive when the node's +Y edge goes down. NODE AXIS Y reads positive
 when the USB-C end goes down. The 1.85 and the C6-1.47 read the same sign
 for the same movement (`test_node_ang_policy`, 5° to 40°).
 
+CALIBRATE's steps on this board: SCREEN UP, SCREEN DOWN, USB-C UP, USB-C
+DOWN, RIGHT EDGE UP (node +Y down), LEFT EDGE UP (node +Y up). The edges
+are named as the screen reads, USB-C at the top; the 1.85, read with
+USB-C at the bottom, names the same two steps LEFT EDGE UP and RIGHT EDGE
+UP (`NC_CAL_EDGE_SWAP` in the board header). The console's
+`ang cal face 3` reads `right edge up (+Y down)`, `ang cal face 2`
+`left edge up (+Y up)`.
+
 The calibration's NVS record carries version 2: offsets and scales in the
 node frame. A version 1 record holds them in the chip's axes. This board
 does not apply one: the ANGLE face shows `NOT CALIBRATED` and the frames
@@ -247,12 +255,6 @@ as the C6-1.47 node; it writes the image at 0x0.
 - The faces, the touch zones and their orientation against the glass, the
   colours, the IMU axis map against the board's silkscreen, the cell's
   reading and the time of a full frame have not run on hardware.
-- CALIBRATE's steps 5 and 6 name the edges in the 1.85's words: LEFT
-  EDGE UP takes node +Y down, RIGHT EDGE UP node +Y up. On this board,
-  seen from the screen with USB-C at the top, node +Y is the left edge.
-  Held by the names, the two steps take the Y faces swapped and the
-  calibration is refused. The console's `ang cal face 2` and `ang cal face 3`
-  name the faces by axis (`+Y up`, `+Y down`).
 - The schematic marks U3 (QMI8658) "NC"; the vendor's README and
   documentation list it as fitted. A board without it reads `NO SENSOR` in
   the ANGLE role; I2C SCAN in the POWER role shows whether 0x6B answers.

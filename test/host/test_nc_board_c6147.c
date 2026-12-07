@@ -156,6 +156,9 @@ TEST_CASE(the_imu_axes_turn_into_the_1_85s_frame)
     CHECK_EQ(NC_IMU_AXIS_X, -2);
     CHECK_EQ(NC_IMU_AXIS_Y, 1);
     CHECK_EQ(NC_IMU_AXIS_Z, 3);
+    /* The screen reads with USB-C at the top: node +Y is the left edge
+     * seen from it, CALIBRATE's +Y-down step reads RIGHT EDGE UP. */
+    CHECK_EQ(NC_CAL_EDGE_SWAP, 1);
 }
 
 int main(void)
