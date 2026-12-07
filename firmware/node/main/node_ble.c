@@ -245,6 +245,9 @@ static void on_disconnect(int reason)
     (void)reason;
     atomic_store(&s_stream_sub, false);
     node_set_link_end();
+#if NODE_HAS_ANG
+    node_ang_link_end();
+#endif
 }
 
 /**
@@ -425,6 +428,11 @@ void node_ble_rename(void)
         nc_ble_adv_stop();
         nc_ble_advertise();
     }
+}
+
+void node_ble_drop(void)
+{
+    nc_ble_terminate();
 }
 
 void node_ble_stop(void)

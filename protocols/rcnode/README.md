@@ -58,7 +58,7 @@ server on its own Bluetooth stack. The caller moves the bytes.
 | 0x20 | `RCNODE_T_BAL_REPORT` | STREAM | 24 bytes | every 250ms |
 | 0x30 | `RCNODE_T_STATUS` | STATUS, STREAM | 20 bytes | every 1000ms and on a read |
 | 0x31 | `RCNODE_T_INFO` | INFO | 20 bytes | on a read |
-| 0x32 | `RCNODE_T_CONFIG` | STREAM | 30 bytes | after CONFIG on the link, at once and after each change |
+| 0x32 | `RCNODE_T_CONFIG` | STREAM | 30 bytes; 32 bytes with LENGTH | after CONFIG on the link, at once and after each change |
 | 0x40 | `RCNODE_T_ANG` | STREAM | 20 bytes | every 20ms |
 
 The byte tables of each packet are in `include/rcnode.h`, beside its
@@ -116,7 +116,7 @@ types only.
   (`firmware/node/main/node_bal.c`) sends it.
 - **Status.** Flags (battery low under 3.5V, no battery, battery read
   failed, sensor online, pack present, held awake by the console, STREAM
-  subscribed), the cell
+  subscribed, unbind), the cell
   voltage in mV, the firmware version as 3 bytes, the sensor's state
   (`rcnode_sensor_t`), and three 16-bit counters that wrap: failed bus
   transactions, sensor set-ups after a reset or a loss, and STREAM packets
@@ -152,7 +152,14 @@ types only.
   10,000µΩ. Its `seq` is CONFIG's own count, as STATUS's is, so a gap in
   STREAM's `seq` stays a lost packet. A node sends it only after a central
   wrote CONFIG on the link, so a central built before it never receives
-  one; INFO keeps its 20 bytes.
+  one; INFO keeps its 20 bytes. LENGTH: once the central wrote LENGTH on
+  the link, an angle node sends the 32-byte form, `RCNODE_CONFIG_LEN2`,
+  with its own LENGTH setting in bytes 30-31 (mm, 0 for none); the
+  decoder takes 30 or 32 bytes and sets `has_len` for 32. A central built
+  before LENGTH never writes it and so never receives the 32 bytes its
+  length check refuses; a node built before LENGTH refuses the write by its
+  operation (ATT error 0x13) and keeps its 30 bytes. The 32-byte form needs
+  an ATT MTU of 35 or more.
 
 - **Angle frame.** One frame of the angle node every 20ms: the angles
   of gravity about the board's X and Y axes (int16, 0.01° steps, -18000
@@ -189,12 +196,25 @@ types only.
 | 0x0B | RANGE | 2 | `RCNODE_RANGE_AUTO` (0), `_FINE` (1, ADCRANGE 1), `_COARSE` (2, ADCRANGE 0 from 82µΩ) | power |
 | 0x0C | ROLE | 2 | `RCNODE_ROLE_POWER` (1), `RCNODE_ROLE_BALANCE` (2) or `RCNODE_ROLE_ANGLE` (4): the role the node keeps and restarts in | power, balance, angle |
 | 0x0D | ZERO | 1 | | angle |
+| 0x0E | LENGTH | 3 | 16 bits, 0 or 10 to 500: the control surface's length from the hinge line to the trailing edge in mm (`RCNODE_LEN_MIN_MM`, `RCNODE_LEN_MAX_MM`, `rcnode_len_ok()`); 0 is none | angle |
 
-The angle role takes RUN, OFF, CONFIG, NAME, ROLE and ZERO; it has no
-deep sleep and refuses SLEEP. ZERO makes the node's own screen read 0 at
-the angle it measures at the write; the frames keep the measured angles, so the
-panel's zero stays the panel's. A node built before ZERO refuses it by
-its operation (ATT error 0x13).
+The angle role takes RUN, OFF, CONFIG, NAME, ROLE, ZERO and LENGTH; it
+has no deep sleep and refuses SLEEP. ZERO makes the node's own screen read
+0 at the angle it measures at the write; the frames keep the measured
+angles, so the panel's zero stays the panel's. A node built before ZERO
+refuses it by its operation (ATT error 0x13). LENGTH is the panel's: the
+node shows the trailing edge's travel, LENGTH x sin(angle), with it while
+the link stands, never stores it, and goes back to its own LENGTH setting
+when the link ends or a LENGTH of 0 comes. The panel writes it only while
+its own LENGTH is set, and 0 once after its LENGTH was cleared. A node
+built before LENGTH refuses it by its operation (ATT error 0x13).
+
+**Unbind.** The flag `RCNODE_ST_UNBIND` (0x0080) in STATUS says the
+node's PWR key was held 10s: the central forgets the node, as its own
+unbind does, and connects it no more. The node sends that STATUS at once
+and ends the link 300ms later. A central that misses the STATUS connects
+the node again after the end, as after any drop. A central built before
+the flag keeps it unread.
 
 The decoder refuses an unknown operation, another length than the
 operation's, a RUN tag of 0, and a value out of range.
@@ -307,6 +327,7 @@ bool         rcnode_ctl_for_role(uint8_t role, uint8_t op);
 size_t       rcnode_enc_config(const rcnode_config_t *p, uint8_t *out, size_t cap);
 bool         rcnode_uname_ok(const char *name);
 bool         rcnode_i228_ok(uint8_t v);
+bool         rcnode_len_ok(uint16_t mm);
 rcnode_sync_t rcnode_shunt_sync(uint16_t panel, uint16_t node, uint16_t agreed,
                                 uint16_t node_age_s, uint32_t panel_age_ms);
 uint8_t      rcnode_seq_lost(uint8_t prev, uint8_t now);

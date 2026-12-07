@@ -613,6 +613,10 @@ ASSERTED = {
         # smallest shunt runs at ADCRANGE 1 within the INA228 driver's
         # limit, and the first shunt at ADCRANGE 0, 82uOhm, is within it
         # too (rcnode_adcrange()); COARSE's 2000A is the driver's limit.
+        "firmware/node/main/node_aface.c": (
+            "NAF_LEN_MIN == RCNODE_LEN_MIN_MM"
+            " && NAF_LEN_MAX == RCNODE_LEN_MAX_MM",
+        ),
         "firmware/node/main/node_pwr_sens.c": (
             "RCNODE_SHUNT_MAX_UOHM <= UINT16_MAX",
             "(uint64_t)RCNODE_FS_NARROW_NV "

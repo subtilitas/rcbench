@@ -261,6 +261,8 @@ static void take_stream(bal_ctl_t *c, const uint8_t *data, size_t len,
     }
     if (p.hdr.type == RCNODE_T_STATUS) {
         /* The node's battery, on STREAM with its own seq: no report. */
+        c->unbind_due = c->unbind_due
+                        || (p.u.status.flags & RCNODE_ST_UNBIND) != 0u;
         c->bat_known = true;
         c->bat_mv = p.u.status.vbat;
         c->bat_flags = p.u.status.flags;
@@ -364,6 +366,12 @@ bool bal_ctl_step(bal_ctl_t *c, uint32_t now_ms, bool armed, bleu_act_t *out)
 {
     if (c == NULL || out == NULL) {
         return false;
+    }
+    if (c->unbind_due) {
+        c->unbind_due = false;
+        if (bal_ctl_unbind(c, now_ms)) {
+            ++c->node_unbinds;   /* the node's PWR key held 10s */
+        }
     }
     rnode_follow(&c->core, now_ms);
     follow_write(c);

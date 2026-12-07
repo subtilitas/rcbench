@@ -24,13 +24,16 @@
  * angles (hinge_frame()); the frame goes on STREAM.  The die temperature
  * is read once a second.
  *
- * The calibration (acc_cal.h) and NODE AXIS live in NVS namespace "ang",
- * keys "cal" (node_ang_policy.h's record of NANG_CAL_LEN bytes) and
- * "axis".  The console's `ang` takes the 6 faces one at a time and
- * solves; a face needs samples through its whole 2s (node_ang_policy.h);
- * the CALIBRATE face is a later slice's.  ZERO and the boot face take
- * only a frame of the last 100ms: a sensor that stopped shows "--" and
- * refuses ZERO.
+ * The calibration (acc_cal.h), NODE AXIS, LENGTH and ARC SCALE live in
+ * NVS namespace "ang", keys "cal" (node_ang_policy.h's record of
+ * NANG_CAL_LEN bytes), "axis", "len" and "arc".  The round SETUP's
+ * CALIBRATE (node_rface.h) and the console's `ang` take the 6 faces one at
+ * a time and solve; a face needs samples through its whole 2s
+ * (node_ang_policy.h).  ZERO and the face take only a frame of the last
+ * 100ms: a sensor that stopped shows "--" and refuses ZERO.
+ *
+ * LENGTH: the linked panel's (RCNODE_OP_LENGTH) is in force from its
+ * write to the link's end, kept in RAM only; otherwise the node's own.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -54,6 +57,14 @@
 #include "nc_nvs.h"
 #include "node_ang_policy.h"
 #include "qmi8658.h"
+
+_Static_assert(NAF_AXIS_X == (unsigned)HINGE_AXIS_X
+               && NAF_AXIS_Y == (unsigned)HINGE_AXIS_Y,
+               "the faces' axes are the maths' axes");
+_Static_assert((int)NAF_ZERO_TAKEN == (int)NANG_ZERO_TAKEN
+               && (int)NAF_ZERO_LINKED == (int)NANG_ZERO_LINKED
+               && (int)NAF_ZERO_NO_FRAME == (int)NANG_ZERO_NO_FRAME,
+               "the faces' ZERO answers are the policy's");
 
 /** @brief The log's tag. */
 static const char *TAG = "ang";
@@ -86,6 +97,10 @@ static const ncore_rec_t k_rec_cal = { "ang", "cal", NCORE_REC_BLOB,
                                        NANG_CAL_LEN };   /**< calibration */
 static const ncore_rec_t k_rec_axis = { "ang", "axis", NCORE_REC_U8, 0u };
                                                       /**< NODE AXIS */
+static const ncore_rec_t k_rec_len = { "ang", "len", NCORE_REC_U16, 0u };
+                                                      /**< LENGTH, mm */
+static const ncore_rec_t k_rec_arc = { "ang", "arc", NCORE_REC_U8, 0u };
+                                                      /**< ARC SCALE, ° */
 /** @} */
 
 static i2c_master_bus_handle_t s_bus;  /**< the main I2C bus */
@@ -109,7 +124,19 @@ static float       s_temp = NAN; /**< the die temperature, °C */
 static nang_zero_t s_zero;      /**< the screen zero */
 static acc_cal_t   s_cal;       /**< the calibration in force */
 static uint8_t     s_axis = HINGE_AXIS_X; /**< NODE AXIS */
-static nang_cal_t  s_gather;    /**< the console's calibration faces */
+static nang_cal_t  s_gather;    /**< the calibration's faces */
+static uint16_t    s_len;       /**< LENGTH, the node's own, mm */
+static uint8_t     s_arc = NAF_ARC_DEFAULT; /**< ARC SCALE, ° */
+static uint16_t    s_plen;      /**< the linked panel's LENGTH, mm */
+static bool        s_plen_set;  /**< s_plen holds: the panel wrote it */
+static bool        s_cal_taken; /**< the round CALIBRATE's face is taken */
+/** @brief The owner of s_gather, one at a time, under s_mux: the round
+ *         CALIBRATE from its first step to its end, or the console's
+ *         `ang cal face` while it gathers. @{ */
+static bool        s_cal_gui;
+static bool        s_cal_con;  /**< the console's `ang cal face` */
+/** @} */
+static uint16_t    s_cal_mg;    /**< its mean's |g|, mg */
 
 /* ------------------------------------------------------------- the bus */
 
@@ -410,7 +437,8 @@ static void ang_task(void *arg)
 
 /* ------------------------------------------------------- the settings */
 
-/** @brief NODE AXIS and the calibration from NVS. */
+/** @brief NODE AXIS, LENGTH, ARC SCALE and the calibration from NVS; a
+ *  stored value outside its choices reads as its default. */
 static void load(void)
 {
     uint8_t axis = HINGE_AXIS_X;
@@ -418,6 +446,18 @@ static void load(void)
         && axis == HINGE_AXIS_Y) {
         s_axis = HINGE_AXIS_Y;
     }
+    naf_set_t st;
+    naf_set_default(&st);
+    if (!ncore_load(&nc_nvs, &k_rec_len, &st.len_mm, sizeof st.len_mm)) {
+        st.len_mm = 0u;
+    }
+    if (!ncore_load(&nc_nvs, &k_rec_arc, &st.arc_deg, sizeof st.arc_deg)) {
+        st.arc_deg = NAF_ARC_DEFAULT;
+    }
+    (void)naf_set_mend(&st);
+    s_len = st.len_mm;
+    s_arc = st.arc_deg;
+    node_set_own_len(s_len);
     uint8_t b[NANG_CAL_LEN];
     uint32_t when = 0u;
     uint8_t kind = 0u;
@@ -459,12 +499,20 @@ static void ang_start(void)
 }
 
 /**
- * @brief The role's control writes: ZERO sets the screen zero, RUN is
- *        taken and changes nothing.
+ * @brief The role's control writes: ZERO sets the screen zero, LENGTH is
+ *        the panel's while linked, RUN is taken and changes nothing.
  * @param c The write.
  */
 static void ang_control(const rcnode_ctl_t *c)
 {
+    if (c->op == RCNODE_OP_LENGTH) {
+        taskENTER_CRITICAL(&s_mux);
+        s_plen = c->len_mm;
+        s_plen_set = c->len_mm != RCNODE_LEN_NONE;  /* 0: the node's own */
+        taskEXIT_CRITICAL(&s_mux);
+        ESP_LOGI(TAG, "LENGTH from the panel: %umm", (unsigned)c->len_mm);
+        return;
+    }
     if (c->op != RCNODE_OP_ZERO) {
         return;
     }
@@ -569,22 +617,170 @@ const node_role_t node_role_ang = {
 
 /* ------------------------------------------------- the face and console */
 
-bool node_ang_view(node_ang_view_t *v)
+bool node_ang_view(naf_live_t *v)
 {
+    memset(v, 0, sizeof *v);
     if (node_role != &node_role_ang) {
         return false;
     }
+    const uint32_t now = (uint32_t)(node_us() / 1000u);
     taskENTER_CRITICAL(&s_mux);
-    const bool have = fresh() != NULL;
+    v->have = fresh() != NULL;
     const hinge_t h = s_last;
     const hinge_axis_t axis = (hinge_axis_t)s_axis;
-    const float shown = have ? nang_shown(&s_zero, &h, axis) : NAN;
-    const bool cal = s_cal.valid;
-    const bool online = s_sensor == RCNODE_SENSOR_ONLINE;
+    v->deg = v->have ? nang_shown(&s_zero, &h, axis) : 0.0f;
+    v->q = v->have ? hinge_q(&h, axis) : 0.0f;
+    v->cal = s_cal.valid;
+    v->online = s_sensor == RCNODE_SENSOR_ONLINE;
+    v->zeroed = s_zero.set;
+    v->len_mm = s_plen_set ? s_plen : s_len;
+    if (s_gather.face >= 0 && s_gather.started) {
+        const uint32_t t = now - s_gather.t0;
+        v->cal_ms = (uint16_t)(t < NAF_CAL_MS ? t : NAF_CAL_MS);
+        const float mg = acc_cal_face_spread(&s_gather.cur) * 1000.0f;
+        v->cal_spread_mg = (uint16_t)(mg < 0.0f ? 0.0f
+                                      : mg > 65535.0f ? 65535.0f : mg);
+    }
+    v->cal_mg = s_cal_mg;
     taskEXIT_CRITICAL(&s_mux);
-    nang_readout(v->angle, sizeof v->angle, shown);
-    nang_hint(v->hint, sizeof v->hint, online, have ? &h : NULL, axis, cal);
     return true;
+}
+
+naf_zero_t node_ang_zero_local(void)
+{
+    const bool linked = node_ble_linked();
+    taskENTER_CRITICAL(&s_mux);
+    const nang_zero_res_t r = nang_zero_local(&s_zero, linked, fresh());
+    taskEXIT_CRITICAL(&s_mux);
+    ESP_LOGI(TAG, "ZERO from the face: %s",
+             r == NANG_ZERO_TAKEN ? "the screen reads 0.0"
+             : r == NANG_ZERO_LINKED ? "refused, ZERO ON THE PANEL"
+                                     : "refused, no frame in 100ms");
+    return (naf_zero_t)r;
+}
+
+void node_ang_set_get(naf_set_t *st)
+{
+    naf_set_default(st);
+    taskENTER_CRITICAL(&s_mux);
+    st->axis = s_axis;
+    st->len_mm = s_len;
+    st->arc_deg = s_arc;
+    taskEXIT_CRITICAL(&s_mux);
+    node_ws185_pwr_get(&st->auto_off, &st->dim);
+}
+
+bool node_ang_set_save(const naf_set_t *st)
+{
+    naf_set_t v = *st;
+    if (!naf_set_mend(&v)) {
+        return false;
+    }
+    taskENTER_CRITICAL(&s_mux);
+    s_axis = v.axis;
+    s_len = v.len_mm;
+    s_arc = v.arc_deg;
+    taskEXIT_CRITICAL(&s_mux);
+    const bool kept = ncore_save(&nc_nvs, &k_rec_axis, &v.axis, sizeof v.axis)
+                      && ncore_save(&nc_nvs, &k_rec_len, &v.len_mm,
+                                    sizeof v.len_mm)
+                      && ncore_save(&nc_nvs, &k_rec_arc, &v.arc_deg,
+                                    sizeof v.arc_deg);
+    node_set_own_len(v.len_mm);
+    const bool pwr = node_ws185_pwr_set(v.auto_off, v.dim);
+    ESP_LOGI(TAG, "SETUP: axis %c, LENGTH %umm, ARC SCALE %udeg%s",
+             v.axis == NAF_AXIS_Y ? 'Y' : 'X', (unsigned)v.len_mm,
+             (unsigned)v.arc_deg, kept ? "" : " (not kept: NVS refused)");
+    return kept && pwr;
+}
+
+void node_ang_link_end(void)
+{
+    taskENTER_CRITICAL(&s_mux);
+    s_plen_set = false;
+    taskEXIT_CRITICAL(&s_mux);
+}
+
+bool node_ang_cal_begin(unsigned step)
+{
+    const int face = naf_cal_face(step);
+    const uint32_t now = (uint32_t)(node_us() / 1000u);
+    taskENTER_CRITICAL(&s_mux);
+    const bool ok = !s_cal_con && (step == 0u || s_cal_gui);
+    if (ok) {
+        if (step == 0u) {
+            nang_cal_init(&s_gather);
+        }
+        (void)nang_cal_begin(&s_gather, face, now);
+        s_cal_gui = true;
+        s_cal_taken = false;
+        s_cal_mg = 0u;
+    }
+    taskEXIT_CRITICAL(&s_mux);
+    return ok;
+}
+
+bool node_ang_cal_poll(void)
+{
+    const uint32_t now = (uint32_t)(node_us() / 1000u);
+    taskENTER_CRITICAL(&s_mux);
+    const int face = s_gather.face;
+    if (s_cal_gui && !s_cal_taken && face >= 0
+        && nang_cal_take(&s_gather, now) == NANG_FACE_TAKEN) {
+        const float *m = s_gather.mean[face];
+        const float g = sqrtf(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]);
+        s_cal_mg = (uint16_t)(g * 1000.0f + 0.5f);
+        s_cal_taken = true;
+    }
+    const bool taken = s_cal_gui && s_cal_taken;
+    taskEXIT_CRITICAL(&s_mux);
+    return taken;
+}
+
+bool node_ang_cal_solve(uint16_t g_mg[NAF_CAL_STEPS], bool *saved)
+{
+    static nang_cal_t k;   /* 100 bytes off the caller's stack */
+    taskENTER_CRITICAL(&s_mux);
+    k = s_gather;
+    taskEXIT_CRITICAL(&s_mux);
+    acc_cal_t c;
+    float gmag[ACC_CAL_FACES];
+    int bad = -1;
+    *saved = false;
+    memset(g_mg, 0, NAF_CAL_STEPS * sizeof g_mg[0]);
+    const acc_cal_err_t e = nang_cal_solve(&k, &c, gmag, &bad);
+    if (e != ACC_CAL_OK) {
+        ESP_LOGW(TAG, "CALIBRATE refused (%d), face or axis %d", (int)e,
+                 bad);
+        return false;
+    }
+    for (unsigned i = 0u; i < NAF_CAL_STEPS; ++i) {
+        const float g = gmag[naf_cal_face(i)] * 1000.0f + 0.5f;
+        g_mg[i] = (uint16_t)(g < 0.0f ? 0.0f : g > 65535.0f ? 65535.0f : g);
+    }
+    uint8_t b[NANG_CAL_LEN];
+    const uint32_t when = (uint32_t)(node_us() / 1000000u);
+    *saved = nang_cal_pack(&c, when, NANG_CAL_RUNTIME, b)
+             && ncore_save(&nc_nvs, &k_rec_cal, b, sizeof b);
+    taskENTER_CRITICAL(&s_mux);
+    s_cal = c;
+    taskEXIT_CRITICAL(&s_mux);
+    ESP_LOGI(TAG, "CALIBRATE accepted: offset %.4f %.4f %.4f g, scale %.4f "
+             "%.4f %.4f%s", (double)c.off[0], (double)c.off[1],
+             (double)c.off[2], (double)c.scale[0], (double)c.scale[1],
+             (double)c.scale[2], *saved ? ", kept" : ", not kept");
+    return true;
+}
+
+void node_ang_cal_end(void)
+{
+    taskENTER_CRITICAL(&s_mux);
+    if (s_cal_gui) {    /* the console's gathering stays its own */
+        s_gather.face = -1;
+        s_cal_gui = false;
+    }
+    s_cal_taken = false;
+    taskEXIT_CRITICAL(&s_mux);
 }
 
 /**
@@ -648,9 +844,15 @@ static int cmd_cal_face(int face)
         "left edge up (+Y down)", "screen down (+Z up)", "screen up (+Z down)",
     };
     taskENTER_CRITICAL(&s_mux);
-    const bool ok = nang_cal_begin(&s_gather, face,
-                                   (uint32_t)(node_us() / 1000u));
+    const bool gui = s_cal_gui;
+    const bool ok = !gui && nang_cal_begin(&s_gather, face,
+                                           (uint32_t)(node_us() / 1000u));
+    s_cal_con = ok;
     taskEXIT_CRITICAL(&s_mux);
+    if (gui) {
+        printf("CALIBRATE runs on the screen: end it there first\n");
+        return 1;
+    }
     if (!ok) {
         printf("ang cal face 0..5\n");
         return 1;
@@ -664,6 +866,9 @@ static int cmd_cal_face(int face)
         const float spread = acc_cal_face_spread(&s_gather.cur);
         const nang_face_res_t r = nang_cal_take(&s_gather, now);
         memcpy(m, s_gather.mean[face], sizeof m);
+        if (r == NANG_FACE_TAKEN) {
+            s_cal_con = false;
+        }
         taskEXIT_CRITICAL(&s_mux);
         if (r == NANG_FACE_TAKEN) {
             printf("face %d taken: %.4f %.4f %.4f g\n", face, (double)m[0],
@@ -678,6 +883,7 @@ static int cmd_cal_face(int face)
     }
     taskENTER_CRITICAL(&s_mux);
     s_gather.face = -1;
+    s_cal_con = false;
     taskEXIT_CRITICAL(&s_mux);
     printf("face %d not taken: not still for 2s within 10s\n", face);
     return 1;
@@ -689,8 +895,13 @@ static int cmd_cal_solve(void)
 {
     static nang_cal_t k;   /* 100 bytes off the console's stack */
     taskENTER_CRITICAL(&s_mux);
+    const bool gui = s_cal_gui;
     k = s_gather;
     taskEXIT_CRITICAL(&s_mux);
+    if (gui) {
+        printf("CALIBRATE runs on the screen: end it there first\n");
+        return 1;
+    }
     acc_cal_t c;
     float gmag[ACC_CAL_FACES];
     int bad = -1;

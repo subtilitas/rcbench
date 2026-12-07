@@ -34,14 +34,16 @@
  * a new ROLE restarts the node in it (node_role_set()).  A firmware
  * update over Bluetooth LE takes the screen while it runs: the BOOT key
  * (IO0) held 1s accepts it (devota.h).  The screen is the round GUI's in
- * the power role and while SETUP is open in the angle role; otherwise the
- * angle role's readout of node_ws185.c holds it, and a power message of
- * the latch comes first in either role (nrf_owns_screen()).  Every touch
- * read goes to the latch as activity (node_ws185_touch()); while a power
- * message stands the touch moves the switch-off's focus only.  Drawing
- * and flushing hold the display's mutex (node_ws185_lcd_take()).  A frame whose flush fails is
- * drawn and sent again on the next step.  The values in force are read
- * every step, so a NAME the panel or the console wrote reaches the title.
+ * both roles: the ANGLE face and its SETUP and CALIBRATE in the angle role
+ * (node_ang.c's readings, settings, ZERO and calibration), and a power
+ * message of the latch over every face, the update's included
+ * (nrf_scene_power()).  Every touch read goes to the latch as activity
+ * (node_ws185_touch()); while a power message stands the touch moves the
+ * switch-off's focus only.  Drawing and flushing hold the display's mutex
+ * (node_ws185_lcd_take()).  A frame whose flush fails is drawn and sent
+ * again on the next step.  The values in force are read every step, so a
+ * NAME, an axis or a LENGTH the panel or the console wrote reaches the
+ * face.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -112,6 +114,7 @@ static dial_rtouch_t  s_rt;           /**< the touch zones */
 static nv_frame_t     s_frame;        /**< the last frame's values */
 static int32_t        s_vref;         /**< the first pack reading, mV */
 static bool           s_adv_held;     /**< SETUP holds advertising off */
+static bool           s_ang;          /**< the angle role runs */
 static atomic_bool    s_owns;         /**< the round GUI draws the screen */
 
 bool node_disp_owns_screen(void)
@@ -238,13 +241,40 @@ static void values_reset(void)
     taskEXIT_CRITICAL(&s_mux);
 }
 
+/** @brief CALIBRATE's solve and its result on the face. */
+static void cal_solve(void)
+{
+    uint16_t g[NAF_CAL_STEPS];
+    bool saved = false;
+    const bool ok = node_ang_cal_solve(g, &saved);
+    nrf_cal_done(&s_nrf, ok, g, saved);
+    node_ang_cal_end();
+}
+
 /**
  * @brief Do what the faces ask.
  * @param act what they ask
+ * @param now the clock
  */
-static void act_on(nrf_act_t act)
+static void act_on(nrf_act_t act, uint32_t now)
 {
     switch (act) {
+    case NRF_ACT_ZERO:
+        nrf_zero_done(&s_nrf, node_ang_zero_local(), now);
+        break;
+    case NRF_ACT_CAL:
+        if (!node_ang_cal_begin(s_nrf.cal.step)) {
+            ESP_LOGW(TAG, "CALIBRATE: the console's ang cal face gathers; "
+                          "CALIBRATE ended");
+            (void)nrf_hold(&s_nrf, now);   /* leaves CALIBRATE */
+        }
+        break;
+    case NRF_ACT_CAL_SOLVE:
+        cal_solve();
+        break;
+    case NRF_ACT_CAL_END:
+        node_ang_cal_end();
+        break;
     case NRF_ACT_SCAN: {
         nscan_t r;
         node_pwr_scan(&r);
@@ -254,6 +284,9 @@ static void act_on(nrf_act_t act)
     }
     case NRF_ACT_SAVE:
         (void)node_set_setup_save(&s_nrf.edit);
+        if (s_ang) {
+            (void)node_ang_set_save(&s_nrf.aset);
+        }
         taskENTER_CRITICAL(&s_mux);
         nv_stats_init(&s_stats);
         ng_reset(&s_graph);
@@ -269,6 +302,7 @@ static void act_on(nrf_act_t act)
         break;
     case NRF_ACT_LEAVE:
         ESP_LOGI(TAG, "SETUP left without saving");
+        node_ang_cal_end();
         break;
     default:
         break;
@@ -279,8 +313,9 @@ static void act_on(nrf_act_t act)
  * @brief The faces' view of the node now.
  * @param l      receives it
  * @param linked a panel is linked
+ * @param now    the clock
  */
-static void live_of(nrf_live_t *l, bool linked)
+static void live_of(nrf_live_t *l, bool linked, uint32_t now)
 {
     memset(l, 0, sizeof *l);
     l->lang = linked ? (uint8_t)atomic_load(&s_lang) : node_set_lang();
@@ -308,6 +343,8 @@ static void live_of(nrf_live_t *l, bool linked)
     l->ble_name = node_ble_name();
     l->version = esp_app_get_description()->version;
     l->board = "WAVESHARE 1.85";
+    (void)node_ang_view(&l->ang);
+    l->hold_ms = dial_rtouch_held_ms(&s_rt, now);
 }
 
 /**
@@ -342,22 +379,21 @@ static void show(uint32_t now, bool linked)
     static dial_scene_t sc;
     nrf_live_t l;
     dial_face_view_t v;
-    live_of(&l, linked);
-    const bool upd = update_of(&v);
-    if (upd) {
+    ncore_latch_out_t p;
+    live_of(&l, linked, now);
+    node_ws185_pwr_view(&p);
+    if (p.msg != NCORE_LM_NONE) {
+        nrf_scene_power(&sc, &s_nrf, &l, &p, now);   /* first, always */
+    } else if (update_of(&v)) {
         nrf_scene_update(&sc, l.lang, &v);
     } else {
         nrf_scene(&s_nrf, &l, now, &sc);
     }
     node_ws185_lcd_take();
-    const bool own = upd ? !node_ws185_power_msg()
-                         : nrf_owns_screen(&s_nrf, node_ws185_power_msg());
-    atomic_store(&s_owns, own);
-    if (!own) {
-        s_rend.valid = false;   /* drawn whole when the screen comes back */
-    } else if (dk518_render_scene(&s_rend, &s_canvas, &sc) == DK518_DRAWN
-               && !nc_lcd_flush_rect(s_canvas.pixels, 0, 0, NC_LCD_SIZE,
-                                     NC_LCD_SIZE)) {
+    atomic_store(&s_owns, true);
+    if (dk518_render_scene(&s_rend, &s_canvas, &sc) == DK518_DRAWN
+        && !nc_lcd_flush_rect(s_canvas.pixels, 0, 0, NC_LCD_SIZE,
+                              NC_LCD_SIZE)) {
         s_rend.valid = false;  /* not all of it went: send it again */
     }
     node_ws185_lcd_give();
@@ -383,15 +419,21 @@ static void input_step(uint32_t now, bool linked)
     nst_vals_t vals;
     node_set_vals(&vals);   /* a NAME or shunt the panel wrote */
     nrf_vals(&s_nrf, &vals);
-    act_on(nrf_tick(&s_nrf, now, linked));
+    if (s_ang) {
+        naf_set_t a;
+        node_ang_set_get(&a);   /* an axis the console wrote */
+        nrf_aset(&s_nrf, &a);
+        nrf_cal_taken(&s_nrf, node_ang_cal_poll());
+    }
+    act_on(nrf_tick(&s_nrf, now, linked), now);
     if (turns != 0) {
         nrf_turn(&s_nrf, turns, now);
     }
     if ((ev & DIAL_RT_PRESS) != 0u) {
-        act_on(nrf_press(&s_nrf, now, linked));
+        act_on(nrf_press(&s_nrf, now, linked), now);
     }
     if ((ev & DIAL_RT_HOLD) != 0u) {
-        act_on(nrf_hold(&s_nrf, now));
+        act_on(nrf_hold(&s_nrf, now), now);
     }
     const bool in = nrf_in_setup(&s_nrf);
     if (in != s_adv_held) {
@@ -423,6 +465,12 @@ static void disp_task(void *arg)
     uint32_t now = (uint32_t)(node_us() / 1000u);
     nrf_init(&s_nrf, &v, node_role->role, img != NULL ? img->offered : 0u,
              k_parts, sizeof k_parts / sizeof k_parts[0], now);
+    s_ang = node_role->role == RCNODE_ROLE_ANGLE;
+    if (s_ang) {
+        naf_set_t a;
+        node_ang_set_get(&a);
+        nrf_aset(&s_nrf, &a);
+    }
     show(now, node_ble_linked());
     if (!touch_init()) {
         ESP_LOGW(TAG, "no touch: the faces show, SETUP cannot open");

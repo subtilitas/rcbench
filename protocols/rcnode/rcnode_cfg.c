@@ -43,6 +43,12 @@ bool rcnode_uname_ok(const char *s)
     return true;
 }
 
+bool rcnode_len_ok(uint16_t mm)
+{
+    return mm == RCNODE_LEN_NONE
+           || (mm >= RCNODE_LEN_MIN_MM && mm <= RCNODE_LEN_MAX_MM);
+}
+
 bool rcnode_i228_ok(uint8_t a)
 {
     return a == RCNODE_I228_AUTO || (a >= RCNODE_I228_MIN && a <= RCNODE_I228_MAX);

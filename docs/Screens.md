@@ -7265,6 +7265,11 @@ With INA228 source on NODE:
 The band shows `POWER NODE: NO READING FOR 300ms` when a linked node stops
 sending readings, and `POWER NODE LOST` when the link drops while SAFE.
 
+A node whose PWR key is held 10s (the 1.85 board in the POWER role) asks
+to be forgotten (`RCNODE_ST_UNBIND` in its STATUS): the panel unbinds it
+as Bound node's own unbind does and saves the cleared bind. The balance
+node's controller takes the same flag.
+
 ### WIRELESS: the balance node
 
 ![WIRELESS on the BALANCE NODE entry](img/setup-wireless-bal.png)
@@ -7313,6 +7318,16 @@ bind, an unbind and Angle node OFF forget the zero. A node whose INFO
 names another role or protocol reads `ROLE r, PROTOCOL p`, one that names
 the angle role on another board than the 1.85 (board 3) reads
 `BOARD b: NO ANGLE NODE`, and the frames of both are not taken.
+
+The panel sends the RUDDER task's LENGTH (10 to 500mm) to the linked node
+once a link and again on each change, so the node's own screen shows the
+trailing edge's travel with it; a LENGTH cleared on the panel goes as 0
+once and gives the node its own LENGTH back. A node built before LENGTH
+refuses it (ATT error 0x13) and gets no more on that link. A node whose
+PWR key is held 10s asks to be forgotten (`RCNODE_ST_UNBIND` in its
+STATUS): the panel unbinds it as Bound node's own unbind does, Bound node
+reads `NONE`, and the cleared bind is saved
+([The round node's faces](Nodes-round.md#the-power-messages)).
 
 The panel's Bluetooth host and the C6 radio hold 6 links
 (`CONFIG_BT_NIMBLE_MAX_CONNECTIONS=6`, `CONFIG_BT_LE_MAX_CONNECTIONS=6`):

@@ -30,6 +30,7 @@
 
 #if CONFIG_RCNODE_BOARD_WS185
 #include "ncore_latch.h"
+#include "node_aface.h"
 #endif
 
 #if NODE_BOARD_DISPLAY
@@ -137,21 +138,88 @@ void node_ws185_off(void);
  */
 void node_ws185_pwr_view(ncore_latch_out_t *o);
 
+/**
+ * @brief AUTO OFF and DIM AFTER in force.
+ * @param auto_off receives AUTO OFF, min
+ * @param dim      receives DIM AFTER, s
+ */
+void node_ws185_pwr_get(uint8_t *auto_off, uint8_t *dim);
+
+/**
+ * @brief Keep and apply AUTO OFF and DIM AFTER (NVS namespace "latch").
+ * @param auto_off AUTO OFF, min: 0, 5, 10 or 30
+ * @param dim      DIM AFTER, s: 0, 10, 30 or 60
+ * @return true when both are choices and NVS kept them
+ */
+bool node_ws185_pwr_set(uint8_t auto_off, uint8_t dim);
+
 /** @brief Register the console's `power` (AUTO OFF, DIM AFTER). */
 void node_ws185_console_register(void);
 
-/** @brief The angle role's readout for the boot face. */
-typedef struct {
-    char angle[8];  /**< the angle, one decimal, "-12.4" */
-    char hint[24];  /**< the axis, its quality and UNCAL, "X 0.98g UNCAL" */
-} node_ang_view_t;
-
 /**
- * @brief The angle role's readout (node_ang.c).
- * @param v Receives it.
+ * @brief The angle role's readings for the round faces (node_ang.c): the
+ *        angle against the screen zero, the node axis's quality, the
+ *        calibration, the LENGTH in force (the linked panel's once it wrote
+ *        one, else the node's own) and CALIBRATE's face under way.
+ * @param v Receives them; zeroed when the role does not run.
  * @return false when the angle role is not running
  */
-bool node_ang_view(node_ang_view_t *v);
+bool node_ang_view(naf_live_t *v);
+
+/**
+ * @brief The node's own ZERO from its face, refused while a panel is
+ *        linked (node_ang_policy.h).
+ * @return what it gave
+ */
+naf_zero_t node_ang_zero_local(void);
+
+/**
+ * @brief The angle role's settings and the board's AUTO OFF and DIM AFTER.
+ * @param s Receives them.
+ */
+void node_ang_set_get(naf_set_t *s);
+
+/**
+ * @brief Keep and apply the settings of the round SETUP: NODE AXIS, LENGTH
+ *        and ARC SCALE in NVS namespace "ang" (keys "axis", "len", "arc"),
+ *        AUTO OFF and DIM AFTER in "latch" (node_ws185_pwr_set()).
+ * @param s The settings, each one of its choices.
+ * @return true when every value was kept
+ */
+bool node_ang_set_save(const naf_set_t *s);
+
+/**
+ * @brief CALIBRATE's step @p step begins: its face gathered from now on;
+ *        step 0 clears the faces gathered before and makes the round
+ *        CALIBRATE the gathering's owner until node_ang_cal_end().
+ * @param step 0 to NAF_CAL_STEPS - 1
+ * @return false while the console's `ang cal face` gathers, or for a later
+ *         step without step 0: nothing is gathered
+ */
+bool node_ang_cal_begin(unsigned step);
+
+/**
+ * @brief The round CALIBRATE's face under way: taken once still for 2s
+ *        (nang_cal_take()); the console's gathering is never polled here.
+ * @return true once it is taken; false while CALIBRATE does not own the
+ *         gathering
+ */
+bool node_ang_cal_poll(void);
+
+/**
+ * @brief Solve the 6 faces and keep the calibration in NVS.
+ * @param g_mg  receives each face's calibrated |g| in the steps' order, mg
+ * @param saved receives whether NVS kept it
+ * @return true when the solve was accepted; the calibration is in force
+ */
+bool node_ang_cal_solve(uint16_t g_mg[NAF_CAL_STEPS], bool *saved);
+
+/** @brief The round CALIBRATE ended: no face is gathered for it; the
+ *         console's gathering is left alone. */
+void node_ang_cal_end(void);
+
+/** @brief The link ended: the panel's LENGTH goes (node_ble.c). */
+void node_ang_link_end(void);
 
 /** @brief Register the console's `ang` (node_ang.c). */
 void node_ang_console_register(void);
@@ -181,9 +249,10 @@ void node_ws185_lcd_give(void);
  */
 void node_ws185_touch(bool down, int32_t turns);
 
-/** @brief Whether the round GUI draws the screen now (node_rdisp.c,
- *         nrf_owns_screen()); node_ws185.c's face draws otherwise.
- *  @return true while it does; false before `disp` runs */
+/** @brief Whether the round GUI draws the screen now (node_rdisp.c): from
+ *         its first frame on, every face and the power messages;
+ *         node_ws185.c's face draws before that.
+ *  @return true once it draws; false before `disp` runs */
 bool node_disp_owns_screen(void);
 #endif
 
@@ -272,6 +341,9 @@ const char *node_ble_name(void);
 /** @brief End the link and stop advertising, before a sleep. */
 void node_ble_stop(void);
 
+/** @brief End the link; advertising runs again after it (the unbind). */
+void node_ble_drop(void);
+
 /**
  * @brief Hold advertising off, or let it run again: the display node's
  *        SETUP holds it off, so no panel links while it is open.
@@ -312,8 +384,23 @@ unsigned node_set_setup_save(const nst_vals_t *v);
  */
 void node_set_control(const rcnode_ctl_t *c);
 
-/** @brief The link ended: CONFIG is no longer sent. */
+/** @brief The link ended: CONFIG is no longer sent, nor its LENGTH. */
 void node_set_link_end(void);
+
+/**
+ * @brief The angle role's own LENGTH, which CONFIG carries in its 32-byte
+ *        form once the central wrote RCNODE_OP_LENGTH on the link; a change
+ *        sends CONFIG when asked for.
+ * @param mm LENGTH, mm; 0 none
+ */
+void node_set_own_len(uint16_t mm);
+
+/**
+ * @brief The linked panel's PWR-key unbind (ncore_latch_out_t's unbind):
+ *        the `node` task sends STATUS with RCNODE_ST_UNBIND and ends the
+ *        link 300ms later.  Nothing without a link.
+ */
+void node_unbind(void);
 
 /** @brief The shunt in force, for INFO.  @return µΩ. */
 uint16_t node_set_shunt(void);

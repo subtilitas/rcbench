@@ -452,6 +452,14 @@ bool rnode_unbind(rnode_ctl_t *r, char *addr, char *name, uint32_t now_ms)
     return true;
 }
 
+bool rnode_asks_unbind(const uint8_t *data, size_t len)
+{
+    rcnode_pkt_t p;
+    return data != NULL && rcnode_decode(data, len, &p) == RCNODE_OK
+           && p.hdr.type == RCNODE_T_STATUS
+           && (p.u.status.flags & RCNODE_ST_UNBIND) != 0u;
+}
+
 bool rnode_event(rnode_ctl_t *r, const bleu_evt_t *e, uint32_t now_ms)
 {
     if (r == NULL || e == NULL) {

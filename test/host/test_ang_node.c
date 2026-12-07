@@ -6,7 +6,9 @@
  * protocol or board (an accelerometer that is not the 1.85 board's would
  * read as a rudder angle), a stale frame shown as current, a zero that
  * outlives its node, a ZERO write lost or sent twice, CONTROL writes
- * closer than 250ms, a scan while ARMED, and the angle's wrap at ±180°.
+ * closer than 250ms, a scan while ARMED, the angle's wrap at ±180°, a
+ * LENGTH not sent, sent twice or sent again to a node that refused it,
+ * and a node's unbind that leaves it bound.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -43,6 +45,9 @@ typedef struct {
     uint16_t     fail_st;       /* the status of those, 0 the default */
     unsigned     zero_tries;    /* ZERO writes the node got, taken or not */
     bool         drop_on_zero;  /* the link drops under the next ZERO */
+    bool         refuse_len;    /* built before LENGTH: refused by its op */
+    unsigned     len_tries;     /* LENGTH writes the node got */
+    uint16_t     len_mm;        /* the panel's LENGTH config() gives */
     unsigned     cfgs;
     uint8_t      seq;
     unsigned     nw;
@@ -84,9 +89,15 @@ static void write(rig_t *g, const bleu_act_t *a)
     if (a->len >= 1u && a->data[0] == RCNODE_OP_ZERO) {
         ++g->zero_tries;
     }
+    if (a->len >= 1u && a->data[0] == RCNODE_OP_LENGTH) {
+        ++g->len_tries;
+    }
     if (a->len >= 1u && a->data[0] == RCNODE_OP_CONFIG) {
         ++g->cfgs;
         e.status = 0x113u;          /* built before CONFIG: refused */
+    } else if (g->refuse_len && a->len >= 1u
+               && a->data[0] == RCNODE_OP_LENGTH) {
+        e.status = 0x113u;          /* built before LENGTH: refused */
     } else if (g->drop_on_zero && a->len >= 1u
                && a->data[0] == RCNODE_OP_ZERO) {
         g->drop_on_zero = false;
@@ -207,6 +218,7 @@ static void config(rig_t *g, bool en, const char *addr)
     cfg.en = en;
     strncpy(cfg.addr, addr, sizeof cfg.addr - 1u);
     cfg.bind_seq = g->c.bind_seq;
+    cfg.len_mm = g->len_mm;
     ang_node_config(&g->c, &cfg, g->now);
 }
 
@@ -720,6 +732,156 @@ TEST_CASE(off_ends_the_link_and_hides_the_frame)
     CHECK_EQ(ang_node_link(&g.c, g.now), ANG_LINK_NO_BT);
 }
 
+/** @brief The LENGTH writes the node took, in their order.  @param g the
+ *  rig @param out receives their values @param max room @return count */
+static unsigned len_writes(const rig_t *g, uint16_t *out, unsigned max)
+{
+    unsigned n = 0u;
+    for (unsigned i = 0u; i < g->nw; ++i) {
+        if (g->w[i].op == RCNODE_OP_LENGTH && n < max) {
+            out[n++] = g->w[i].len_mm;
+        }
+    }
+    return n;
+}
+
+/* The link drops and comes back. */
+static void relink(rig_t *g)
+{
+    bleu_evt_t d = ev(BLEU_EV_DISCONNECT, g->tok_conn);
+    d.status = 0x208u;
+    feed(g, &d);
+    run(g, 3000u);
+}
+
+TEST_CASE(the_panels_length_goes_once_a_link_and_again_on_a_change)
+{
+    rig_t g;
+    uint16_t v[8] = { 0u };
+    rig_init(&g);
+    g.len_mm = 60u;
+    config(&g, true, AR_ADDR);
+    run(&g, 2000u);
+    CHECK_EQ(len_writes(&g, v, 8u), 1u);
+    CHECK_EQ(v[0], 60u);
+    run(&g, 2000u);
+    CHECK_EQ(len_writes(&g, v, 8u), 1u);   /* once */
+    g.len_mm = 120u;
+    config(&g, true, AR_ADDR);
+    run(&g, 1000u);
+    CHECK_EQ(len_writes(&g, v, 8u), 2u);
+    CHECK_EQ(v[1], 120u);
+    /* Cleared on the panel: 0 once, the node's own LENGTH back. */
+    g.len_mm = 0u;
+    config(&g, true, AR_ADDR);
+    run(&g, 1000u);
+    CHECK_EQ(len_writes(&g, v, 8u), 3u);
+    CHECK_EQ(v[2], 0u);
+    run(&g, 1000u);
+    CHECK_EQ(len_writes(&g, v, 8u), 3u);
+    /* A new link: none while the panel has none, its LENGTH once set. */
+    relink(&g);
+    CHECK_EQ(len_writes(&g, v, 8u), 3u);
+    g.len_mm = 75u;
+    config(&g, true, AR_ADDR);
+    run(&g, 1000u);
+    CHECK_EQ(len_writes(&g, v, 8u), 4u);
+    CHECK_EQ(v[3], 75u);
+    relink(&g);
+    CHECK_EQ(len_writes(&g, v, 8u), 5u);
+    CHECK_EQ(v[4], 75u);
+    /* A value outside the rule is not sent; the ZERO still goes first. */
+    rig_up(&g);
+    run(&g, ANG_CTL_MS);
+    g.len_mm = 9u;
+    config(&g, true, AR_ADDR);
+    run(&g, 1000u);
+    CHECK_EQ(len_writes(&g, v, 8u), 0u);
+    g.len_mm = 40u;
+    config(&g, true, AR_ADDR);
+    frame(&g, 0, 0, 10000u, 10000u, 0u);
+    CHECK(ang_node_zero(&g.c, g.now));
+    run(&g, 1000u);
+    CHECK_EQ(g.w[0].op, RCNODE_OP_ZERO);
+    CHECK_EQ(len_writes(&g, v, 8u), 1u);
+    CHECK(g.w_ms[1] - g.w_ms[0] >= ANG_CTL_MS);
+}
+
+TEST_CASE(a_node_built_before_length_refuses_it_once_a_link)
+{
+    rig_t g;
+    rig_init(&g);
+    g.refuse_len = true;
+    g.len_mm = 60u;
+    config(&g, true, AR_ADDR);
+    run(&g, 3000u);
+    CHECK_EQ(g.len_tries, 1u);
+    CHECK_EQ(g.c.len_refused, 1u);
+    g.len_mm = 61u;
+    config(&g, true, AR_ADDR);
+    run(&g, 3000u);
+    CHECK_EQ(g.len_tries, 1u);   /* nothing more on this link */
+    frame(&g, 0, 0, 10000u, 10000u, 0u);
+    CHECK(ang_node_zero(&g.c, g.now));
+    run(&g, 1000u);
+    CHECK_EQ(zero_writes(&g), 1u);
+    relink(&g);                  /* the next link tries once more */
+    CHECK_EQ(g.len_tries, 2u);
+}
+
+TEST_CASE(a_config_with_length_is_the_nodes_settings_too)
+{
+    rig_t g;
+    rig_up(&g);
+    rcnode_config_t c;
+    memset(&c, 0, sizeof c);
+    c.hdr.type = RCNODE_T_CONFIG;
+    c.flags = (uint8_t)(6u << RCNODE_CF_KIND_SHIFT);
+    c.shunt_age_s = RCNODE_AGE_NONE;
+    strcpy(c.name, "RUDDER");
+    c.has_len = true;
+    c.len_mm = 80u;
+    bleu_evt_t e = ev(BLEU_EV_NOTIFY, 0u);
+    e.h1 = AR_STREAM_VAL;
+    e.len = (uint8_t)rcnode_enc_config(&c, e.data, sizeof e.data);
+    CHECK_EQ(e.len, RCNODE_CONFIG_LEN2);
+    const uint32_t bad = g.c.bad;
+    feed(&g, &e);
+    CHECK(g.c.nc.cfg.has_len);
+    CHECK_EQ(g.c.nc.cfg.len_mm, 80u);
+    CHECK_STR_EQ(g.c.nc.cfg.name, "RUDDER");
+    CHECK_EQ(g.c.bad, bad);
+}
+
+TEST_CASE(the_nodes_unbind_flag_forgets_the_node)
+{
+    rig_t g;
+    rig_up(&g);
+    frame(&g, 100, 0, 10000u, 10000u, 0u);
+    CHECK(ang_node_zero(&g.c, g.now));
+    const uint32_t seq = g.c.bind_seq;
+    status(&g, 3900u, RCNODE_ST_SUBSCRIBED);
+    run(&g, 10u);
+    CHECK_STR_EQ(g.c.cfg.addr, AR_ADDR);
+    status(&g, 3900u, RCNODE_ST_SUBSCRIBED | RCNODE_ST_UNBIND);
+    run(&g, 10u);
+    CHECK_EQ(g.c.node_unbinds, 1u);
+    CHECK_STR_EQ(g.c.cfg.addr, "");
+    CHECK(g.c.bind_seq != seq);
+    CHECK(!g.c.zeroed);
+    CHECK_EQ(ang_node_link(&g.c, g.now), ANG_LINK_NONE);
+    ang_view_t v;
+    ang_node_view(&g.c, g.now, &v);
+    CHECK_STR_EQ(v.bound_addr, "");
+    run(&g, 5000u);
+    CHECK_EQ(ang_node_link(&g.c, g.now), ANG_LINK_NONE);  /* not again */
+    /* Before INFO the flag is not taken: frames and STATUS wait for it. */
+    rig_init(&g);
+    status(&g, 3900u, RCNODE_ST_UNBIND);
+    run(&g, 1u);
+    CHECK_EQ(g.c.node_unbinds, 0u);
+}
+
 int main(void)
 {
     RUN(null_arguments_do_nothing);
@@ -737,5 +899,9 @@ int main(void)
     RUN(a_scan_lists_angle_nodes_and_is_refused_while_armed);
     RUN(writes_keep_250ms_apart_and_none_goes_before_info);
     RUN(off_ends_the_link_and_hides_the_frame);
+    RUN(the_panels_length_goes_once_a_link_and_again_on_a_change);
+    RUN(a_node_built_before_length_refuses_it_once_a_link);
+    RUN(a_config_with_length_is_the_nodes_settings_too);
+    RUN(the_nodes_unbind_flag_forgets_the_node);
     return test_summary("ang_node");
 }

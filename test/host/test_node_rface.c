@@ -1,6 +1,7 @@
 /*
- * The round node's faces (firmware/node/main/node_rface.c): the boot face,
- * METER, EXTREMES, SETUP and the update of the Waveshare
+ * The round node's faces (firmware/node/main/node_rface.c, node_aface.c):
+ * the boot face, METER, EXTREMES, the ANGLE face, SETUP, CALIBRATE, the
+ * update and the power latch's messages of the Waveshare
  * ESP32-S3-Touch-LCD-1.85, as scenes of the round GUI drawn at 360 x 360.
  *
  * The failures this is about: a string drawn outside radius 150 of the
@@ -9,7 +10,10 @@
  * linked; a choice, a shunt or a name taken on a HOLD that should drop it;
  * a shunt or a name outside the node's rules; the boot face that never
  * ends in the POWER role; an I2C scan that names the board's own parts as
- * unknown; a current ring that runs clockwise for a negative current.
+ * unknown; a current ring that runs clockwise for a negative current; an
+ * angle ring that runs the wrong way, past half a turn or not at all; a
+ * travel in mm from the wrong LENGTH; a ZERO taken while the panel holds
+ * it; a CALIBRATE that goes on before its face is taken.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -216,9 +220,9 @@ TEST_CASE(another_role_keeps_the_boot_face_and_a_short_setup)
     nst_vals_t v;
     uint8_t rows[NRF_ROW_N];
     vals_def(&v);
-    nrf_init(&s, &v, RCNODE_ROLE_ANGLE,
+    nrf_init(&s, &v, RCNODE_ROLE_BALANCE,
              (uint8_t)(NCORE_ROLE_BIT(RCNODE_ROLE_POWER)
-                       | NCORE_ROLE_BIT(RCNODE_ROLE_ANGLE)), NULL, 0u, 0u);
+                       | NCORE_ROLE_BIT(RCNODE_ROLE_BALANCE)), NULL, 0u, 0u);
     (void)nrf_tick(&s, 3u * NRF_BOOT_MS, false);
     CHECK_EQ(s.mode, NRF_BOOT);
     (void)nrf_tick(&s, 3u * NRF_BOOT_MS, true);
@@ -232,7 +236,7 @@ TEST_CASE(another_role_keeps_the_boot_face_and_a_short_setup)
     live_run(&l, RCNODE_LANG_EN);
     l.linked = false;
     nrf_scene(&s, &l, 3u * NRF_BOOT_MS, &sc);
-    CHECK_STR_EQ(sc.block[1].text, "ANGLE");
+    CHECK_STR_EQ(sc.block[1].text, "BALANCE");
     CHECK_STR_EQ(sc.hint[0].text, "PRESS: SETUP");
     CHECK_STR_EQ(sc.hint[1].text, "");
     CHECK(!sc.ring[0].used);
@@ -249,45 +253,14 @@ TEST_CASE(another_role_keeps_the_boot_face_and_a_short_setup)
     CHECK_EQ(nrf_tick(&s, 3u * NRF_BOOT_MS, true), NRF_ACT_LEAVE);
     CHECK_EQ(s.mode, NRF_BOOT);
     /* An image that offers no role opens no ROLE choice. */
-    nrf_init(&s, &v, RCNODE_ROLE_ANGLE, 0u, NULL, 0u, 0u);
+    nrf_init(&s, &v, RCNODE_ROLE_BALANCE, 0u, NULL, 0u, 0u);
     (void)nrf_press(&s, 100u, false);
     CHECK_EQ(nrf_press(&s, 100u, false), NRF_ACT_NONE);
     CHECK_EQ(s.mode, NRF_LIST);
     power_node(&s);
-    CHECK_EQ(nrf_rows(&s, rows), (unsigned)NRF_ROW_N);
-}
-
-TEST_CASE(the_round_gui_owns_the_screen_but_for_a_power_message)
-{
-    nrf_t s;
-    nst_vals_t v;
-    vals_def(&v);
-    /* POWER: the round GUI's, except while a power message stands. */
-    power_node(&s);
-    CHECK(nrf_owns_screen(&s, false));
-    CHECK(!nrf_owns_screen(&s, true));
-    (void)nrf_tick(&s, NRF_BOOT_MS, false);
-    CHECK(nrf_owns_screen(&s, false));
-    /* ANGLE: the angle role's readout, until a press opens SETUP; SETUP
-     * is the round GUI's, its ROLE row included, and gives the screen
-     * back when it ends.  A power message still comes first. */
-    nrf_init(&s, &v, RCNODE_ROLE_ANGLE,
-             (uint8_t)(NCORE_ROLE_BIT(RCNODE_ROLE_POWER)
-                       | NCORE_ROLE_BIT(RCNODE_ROLE_ANGLE)), NULL, 0u, 0u);
-    (void)nrf_tick(&s, 5u * NRF_BOOT_MS, false);
-    CHECK(!nrf_owns_screen(&s, false));
-    CHECK_EQ(nrf_press(&s, 5u * NRF_BOOT_MS, false), NRF_ACT_NONE);
-    CHECK(nrf_owns_screen(&s, false));
-    CHECK(!nrf_owns_screen(&s, true));
-    (void)nrf_press(&s, 5u * NRF_BOOT_MS, false);   /* ROLE */
-    CHECK_EQ(s.mode, NRF_PICK);
-    CHECK(nrf_owns_screen(&s, false));
-    nrf_turn(&s, -1, 5u * NRF_BOOT_MS);             /* POWER */
-    (void)nrf_press(&s, 5u * NRF_BOOT_MS, false);
-    CHECK_EQ(s.role_edit, RCNODE_ROLE_POWER);
-    CHECK_EQ(nrf_hold(&s, 5u * NRF_BOOT_MS), NRF_ACT_LEAVE);
-    CHECK(!nrf_owns_screen(&s, false));
-    CHECK(!nrf_owns_screen(NULL, false));
+    CHECK_EQ(nrf_rows(&s, rows), 8u);
+    CHECK_EQ(rows[6], NRF_ROW_SCAN);
+    CHECK_EQ(rows[7], NRF_ROW_SAVE);
 }
 
 TEST_CASE(meter_shows_six_readings_and_three_rings)
@@ -464,7 +437,7 @@ TEST_CASE(the_list_moves_clamps_and_shows_the_focused_value)
     CHECK_STR_EQ(sc.title, "SETUP");
     CHECK_STR_EQ(sc.block[1].text, "ROLE");
     CHECK_STR_EQ(sc.block[3].text, "POWER");
-    CHECK_EQ(sc.ticks, NRF_ROW_N);
+    CHECK_EQ(sc.ticks, 8u);   /* the POWER role's rows */
     nrf_turn(&s, -5, 200u);
     CHECK_EQ(s.row, 0);
     nrf_turn(&s, 3, 200u);
@@ -473,7 +446,7 @@ TEST_CASE(the_list_moves_clamps_and_shows_the_focused_value)
     CHECK_STR_EQ(sc.block[3].text, "200u\xCE\xA9");
     CHECK_EQ(sc.tick_cur, 3);
     nrf_turn(&s, 50, 200u);
-    CHECK_EQ(s.row, NRF_ROW_N - 1);
+    CHECK_EQ(s.row, 7u);
     nrf_scene(&s, &l, 200u, &sc);
     CHECK_STR_EQ(sc.block[1].text, "SAVE");
     /* HOLD leaves without saving. */
@@ -877,7 +850,6 @@ int main(void)
     RUN(the_boot_face_offers_setup_and_ends_after_10s);
     RUN(setup_opens_from_the_boot_face_only_without_a_link);
     RUN(another_role_keeps_the_boot_face_and_a_short_setup);
-    RUN(the_round_gui_owns_the_screen_but_for_a_power_message);
     RUN(meter_shows_six_readings_and_three_rings);
     RUN(the_furniture_follows_the_link_name_and_cell);
     RUN(a_rename_from_the_panel_reaches_the_title_and_setup);

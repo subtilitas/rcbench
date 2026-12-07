@@ -113,6 +113,16 @@ uint8_t dial_rtouch_zone(int size, int x);
 unsigned dial_rtouch_step(dial_rtouch_t *t, bool down, int x, int y,
                           uint32_t now, int32_t *turns);
 
+/**
+ * @brief How long the middle has been held for the HOLD that has not come
+ *        yet: what a hold's progress shows.
+ * @param t   the state; NULL gives 0
+ * @param now the time, ms
+ * @return ms since the middle went down, while it stays down, has not
+ *         travelled and its HOLD has not gone; else 0
+ */
+uint32_t dial_rtouch_held_ms(const dial_rtouch_t *t, uint32_t now);
+
 #ifdef __cplusplus
 }
 #endif

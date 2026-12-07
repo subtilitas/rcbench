@@ -15,7 +15,8 @@
  *   backlight goes off or on again (the node measures and stays linked);
  *   a press that begins on a dimmed screen only brings it back to full;
  *   held 5,000ms, the warning (NCORE_LM_WARN); released from 5,000ms, the
- *   choice OFF / KEEP ON (NCORE_LM_ASK); held 10,000ms, no choice.  On a
+ *   choice OFF / KEEP ON (NCORE_LM_ASK); held 10,000ms, the unbind
+ *   (ncore_latch_out_t's unbind, once) and no choice.  On a
  *   board that reads its touch (ncore_latch_cfg_t's touch) the choice
  *   opens on KEEP ON and a touch zone's detent moves the focus; without
  *   touch it opens on OFF, a key press takes OFF, and 10,000ms without a
@@ -128,6 +129,8 @@ typedef struct {
     uint8_t      secs;       /**< NCORE_LM_ASK: s left before KEEP ON */
     bool         low;        /**< the cell is under 3.50V */
     bool         screen_off; /**< a key press switched the backlight off */
+    bool         unbind;     /**< the key held 10,000ms: the linked panel
+                                  forgets the node (once) */
 } ncore_latch_out_t;
 
 /** @brief The state. */

@@ -136,3 +136,11 @@ unsigned dial_rtouch_step(dial_rtouch_t *t, bool down, int x, int y,
     }
     return 0u;
 }
+
+uint32_t dial_rtouch_held_ms(const dial_rtouch_t *t, uint32_t now)
+{
+    if (t == NULL || !t->down || t->zone != DIAL_RT_MIDDLE || t->fired) {
+        return 0u;
+    }
+    return now - t->down_ms;
+}

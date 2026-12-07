@@ -7,7 +7,6 @@
 #include "node_ang_policy.h"
 
 #include <math.h>
-#include <stdio.h>
 #include <string.h>
 
 #include "qmi8658.h"
@@ -366,53 +365,4 @@ acc_cal_err_t nang_cal_solve(const nang_cal_t *k, acc_cal_t *out,
         }
     }
     return acc_cal_solve(k->mean, out, gmag, bad);
-}
-
-/* ------------------------------------------------------- the boot face */
-
-void nang_readout(char *buf, size_t n, float deg)
-{
-    if (!isfinite(deg)) {
-        (void)snprintf(buf, n, "--");
-        return;
-    }
-    long t = lroundf(deg * 10.0f);     /* tenths */
-    t = ((t + 1800L) % 3600L + 3600L) % 3600L - 1800L;
-    const long a = t < 0 ? -t : t;
-    (void)snprintf(buf, n, "%s%ld.%ld", t < 0 ? "-" : "", a / 10L, a % 10L);
-}
-
-void nang_hint(char *buf, size_t n, bool online, const hinge_t *h,
-               hinge_axis_t axis, bool cal)
-{
-    const char ax = axis == HINGE_AXIS_Y ? 'Y' : 'X';
-    if (!online) {
-        (void)snprintf(buf, n, "NO IMU");
-        return;
-    }
-    if (h == NULL) {
-        (void)snprintf(buf, n, "%c --", ax);
-        return;
-    }
-    const float q = hinge_q(h, axis);
-    /* Hundredths of g, 0 to 999: a reading over 9.99g shows 9.99g. */
-    const float qc = isfinite(q) && q > 0.0f ? fminf(q, 9.99f) : 0.0f;
-    const unsigned cg = (unsigned)lroundf(qc * 100.0f) % 1000u;
-    char t[48];
-    switch (hinge_grade(q)) {
-    case HINGE_GOOD:
-        (void)snprintf(t, sizeof t, "%c %u.%02ug", ax, cg / 100u, cg % 100u);
-        break;
-    case HINGE_STEEP:
-        (void)snprintf(t, sizeof t, "%c STEEP %u.%02ug", ax, cg / 100u,
-                       cg % 100u);
-        break;
-    default:
-        (void)snprintf(t, sizeof t, "%c TOO STEEP", ax);
-        break;
-    }
-    if (!cal && strlen(t) + 6u <= NANG_HINT_MAX) {
-        (void)strncat(t, " UNCAL", sizeof t - strlen(t) - 1u);
-    }
-    (void)snprintf(buf, n, "%s", t);
 }

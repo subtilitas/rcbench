@@ -153,6 +153,9 @@ static void key_step(ncore_latch_t *l, const ncore_latch_cfg_t *cfg,
     if ((act & DIAL_BTN_OFF) != 0u && !in->update) {
         go_off(l, NCORE_LC_KEY, in->now_ms, out);
     }
+    if ((act & DIAL_BTN_FORGET) != 0u) {
+        out->unbind = true;
+    }
 }
 
 /**
