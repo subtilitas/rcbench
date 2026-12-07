@@ -1346,7 +1346,9 @@ Winkelknoten. Bei WINKELKNOTEN EIN folgen die Knoteneinträge auf `IMU
 SUCHEN` (`shared/ui/servo_angle_node.c`), und die Sensoren der IMU geben
 ihnen Plätze ab: mit 8 gefundenen Sensoren und 8 Knoten sind die 10
 Einträge `AS5600`, 4 Sensoren, `IMU SUCHEN`, 3 Knoten und `KNOTEN
-SUCHEN`. Bei WINKELKNOTEN AUS hält die Liste keinen Knoteneintrag; SETUP >
+SUCHEN`. Ein gebundener Sensor, den die Kürzung fallen ließe, nimmt
+den letzten Sensorplatz; der gebundene Knoten steht unter den Knoten
+zuerst. Bei WINKELKNOTEN AUS hält die Liste keinen Knoteneintrag; SETUP >
 WIRELESS > WINKELKNOTEN schaltet ihn ein. Öffnet sich die Liste bei eingeschalteter IMU,
 ohne gebundenen Sensor, ohne Suche seit dem Start und ohne Fehler, startet
 sofort eine Suche. Die Liste folgt dem Zustand der IMU in jedem Bild,

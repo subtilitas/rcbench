@@ -1726,7 +1726,8 @@ SEARCH FOR IMU, the bound one first and kept past the third found, a
 pick binding the node of its address and setting NODE,
 the bound one lit, a pick refused while a scan runs; SEARCH FOR NODE
 scanning, refused with the scan's and Bluetooth's state; 8 IMUs and 8
-nodes in 10 entries with both searches kept; RUDDER AUTO red on not
+nodes in 10 entries with both searches kept, a bound sensor past the
+fourth kept in the last IMU place; RUDDER AUTO red on not
 linked, the steep flag of NODE AXIS and not calibrated, not on the other
 axis' flag, amber on the cell low; TEST and LIMIT RUN red on the steep
 hinge alone; RUDDER amber on each; every tag within 20 cells in English

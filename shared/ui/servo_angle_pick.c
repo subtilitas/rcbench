@@ -291,7 +291,16 @@ static void build(void)
     /* While no bind is taken a sensor other than the bound one is refused,
      * its line kept; a tap names why in the band. */
     const bool bind_off = bind_why(v) != NULL;
-    for (int i = 0; i < found && i < room; ++i) {
+    /* The bound sensor past the room takes the last place, so the cut
+     * never drops it: it stays lit and picks back. */
+    int bound_at = -1;
+    for (int i = room; i < found; ++i) {
+        if (same_dev(v->bound_addr, &v->found[i])) {
+            bound_at = i;
+        }
+    }
+    for (int k = 0; k < found && k < room; ++k) {
+        const int i = (bound_at >= 0 && k == room - 1) ? bound_at : k;
         const uint8_t at = sensor_label(
             v->found[i].name, v->found[i].addr,
             v->found[i].addr_type == 1u ? 'R' : 'P', v->found[i].rssi, line,

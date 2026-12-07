@@ -1233,7 +1233,9 @@ SOURCE IMU the bound sensor, with ANGLE SOURCE NODE the bound angle node.
 With ANGLE NODE ON the node entries follow `SEARCH FOR IMU`
 (`shared/ui/servo_angle_node.c`), and the IMU's sensors give up places
 for them: with 8 sensors and 8 nodes found the 10 entries are `AS5600`,
-4 sensors, `SEARCH FOR IMU`, 3 nodes and `SEARCH FOR NODE`. With ANGLE
+4 sensors, `SEARCH FOR IMU`, 3 nodes and `SEARCH FOR NODE`. A bound
+sensor the cut would drop takes the last sensor place; the bound node
+stands first among the nodes. With ANGLE
 NODE OFF the list holds no node entry; SETUP > WIRELESS > ANGLE NODE
 switches it on. Opening the list with the IMU on, no sensor
 bound, no scan since the start and no error starts a scan at once. The

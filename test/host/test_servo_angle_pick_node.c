@@ -18,6 +18,7 @@
  * - search_for_node_scans_and_reads_its_state
  * - many_imus_and_nodes_share_ten_entries
  * - the_bound_node_stays_listed_past_the_third_found
+ * - the_bound_imu_stays_listed_beside_the_nodes
  * - rudder_auto_refuses_an_unlinked_steep_or_uncalibrated_node
  * - test_and_limit_run_refuse_a_steep_hinge_and_warn_the_rest
  * - rudder_shows_the_node_amber_and_refuses_nothing
@@ -322,6 +323,47 @@ TEST_CASE(the_bound_node_stays_listed_past_the_third_found)
     CHECK_EQ(settings_get_int(SET_ANGLE_SOURCE), (int)SERVO_ANGLE_NODE);
 }
 
+/* 8 IMUs found, the bound one the eighth, and 3 nodes: the IMU keeps 4
+ * entries, the bound one in the last of them, lit, and a pick of it sets
+ * IMU without a bind. */
+TEST_CASE(the_bound_imu_stays_listed_beside_the_nodes)
+{
+    safe_on(SERVO_FN_RUDDER, true, ANG_LINK_NONE);
+    imu_view_t iv;
+    memset(&iv, 0, sizeof(iv));
+    iv.link = IMU_LINK_READY;
+    iv.found_n = 8u;
+    for (int i = 0; i < 8; ++i) {
+        snprintf(iv.found[i].addr, sizeof(iv.found[i].addr),
+                 "00:0C:BF:08:19:%02d", 10 + i);
+        snprintf(iv.found[i].name, sizeof(iv.found[i].name), "HC-06");
+        iv.found[i].rssi = (int8_t)(-40 - i);
+    }
+    snprintf(iv.bound_addr, sizeof(iv.bound_addr), "00:0C:BF:08:19:17 P");
+    settings_set(SET_IMU_EN, 1.0f);
+    settings_set(SET_ANGLE_SOURCE, (float)SERVO_ANGLE_IMU);
+    imu_view_set(&iv);
+    g_n.scan_done = true;
+    g_n.found_n = 3u;
+    for (int i = 0; i < 3; ++i) {
+        node_found(i, 0x10u + (unsigned)i, (int8_t)(-50 - i));
+    }
+    node_now();
+    tap_angle_row();
+    CHECK_EQ(angle_pick_count(), 10);
+    CHECK_STR_EQ(angle_pick_label(1, NULL), "HC-06 00:0C:BF:08:19:10 P -40dBm");
+    CHECK_STR_EQ(angle_pick_label(3, NULL), "HC-06 00:0C:BF:08:19:12 P -42dBm");
+    CHECK_STR_EQ(angle_pick_label(4, NULL), "HC-06 00:0C:BF:08:19:17 P -47dBm");
+    CHECK(angle_pick_current(4));
+    CHECK_STR_EQ(angle_pick_label(5, NULL), TR(SV_ANG_SEARCH));
+    settings_set(SET_ANGLE_SOURCE, (float)SERVO_ANGLE_AS5600);
+    frame();
+    tap_entry(4);
+    imu_cmd_t c = { IMU_CMD_NONE, 0u };
+    CHECK(!imu_view_take(&c) || c.kind != IMU_CMD_BIND);
+    CHECK_EQ(settings_get_int(SET_ANGLE_SOURCE), (int)SERVO_ANGLE_IMU);
+}
+
 /* RUDDER AUTO with ANGLE SOURCE NODE: not linked, the hinge of NODE AXIS
  * too steep, not calibrated each red on ANGLE with its tag and refuse ARM +
  * START; the other axis' steep flag does not; the cell low is amber and
@@ -521,6 +563,7 @@ int main(void)
     RUN(search_for_node_scans_and_reads_its_state);
     RUN(many_imus_and_nodes_share_ten_entries);
     RUN(the_bound_node_stays_listed_past_the_third_found);
+    RUN(the_bound_imu_stays_listed_beside_the_nodes);
     RUN(rudder_auto_refuses_an_unlinked_steep_or_uncalibrated_node);
     RUN(test_and_limit_run_refuse_a_steep_hinge_and_warn_the_rest);
     RUN(rudder_shows_the_node_amber_and_refuses_nothing);
