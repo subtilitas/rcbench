@@ -962,6 +962,8 @@ jobs:
             "$(ls firmware/panel/node/rcbench-node-bal-[0-9]*.bin)"
           python3 tools/c6_image.py device node-display \
             "$(ls firmware/panel/node/rcbench-node-display-[0-9]*.bin)"
+          python3 tools/c6_image.py device node-ws185 \
+            "$(ls firmware/panel/node/rcbench-node-ws185-[0-9]*.bin)"
           python3 tools/c6_image.py device node-c6147 \
             "$(ls firmware/panel/node/rcbench-node-c6147-[0-9]*.bin)"
 

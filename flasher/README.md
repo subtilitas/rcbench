@@ -67,7 +67,7 @@ bound panel there (namespace `dial`, key `panel`).
 | M5Stack Dial | the Dial keeps its settings and its binding; a Dial never bound shows NOT BOUND and is bound on the panel, SETUP > WIRELESS > DIAL | the Dial shows NOT BOUND; bind it on the panel, SETUP > WIRELESS > DIAL |
 | Display node, power node | a node bound before stays bound: the panel binds a node by its address, kept in SETUP; a node never bound is bound on the panel, SETUP > WIRELESS > POWER NODE | the same |
 | Balance node | as the power node, SETUP > WIRELESS > BALANCE NODE | the same |
-| C6-1.47 node | as the power node, SETUP > WIRELESS > ANGLE NODE in the angle role, POWER NODE in the power role | the same |
+| 1.85 round node, C6-1.47 node | as the power node, SETUP > WIRELESS > ANGLE NODE in the angle role, POWER NODE in the power role | the same |
 | Panel, IOmcu, rbmod carrier, C6 radio | the start of the bench or the C6 radio's version on the console | the same |
 
 The line carries `data-kept="nvs"` when the write left an nvs partition
