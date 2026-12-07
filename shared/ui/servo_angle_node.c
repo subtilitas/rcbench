@@ -11,7 +11,8 @@
  *     not list it;
  *   - each angle node of the last scan, `rcbench-ang-3A10 -52dBm`, its name
  *     cut to AN_NAME_CELLS; refused while a scan runs, its tap naming why;
- *     AN_DEVICES_MAX node entries at most, the bound one among them;
+ *     AN_DEVICES_MAX node entries at most, the bound one first among them
+ *     wherever the scan lists it;
  *   - `NO NODE FOUND`, refused, after a scan that listed none;
  *   - `SEARCH FOR NODE`, refused with the state while Bluetooth LE starts,
  *     without sync with the C6, on a failed C6 and while a scan runs
@@ -135,6 +136,30 @@ static void keep_search(const ang_view_t *v)
     }
 }
 
+/**
+ * @brief Node @p i of the scan kept as an entry, its address kept for the
+ *        pick.
+ * @param v        The node's view.
+ * @param i        The node's index in the scan.
+ * @param scanning A scan runs: a node not bound is refused.
+ */
+static void keep_node(const ang_view_t *v, int i, bool scanning)
+{
+    const rnode_dev_t *d = &v->found[i];
+    const char *nm = d->name[0] != '\0' ? d->name : d->addr;
+    const int cut = (int)gfx_text_prefix(nm, AN_NAME_CELLS);
+    char line[48];
+    if (d->rssi != 127) {
+        snprintf(line, sizeof(line), "%.*s %ddBm", cut, nm, (int)d->rssi);
+    } else {
+        snprintf(line, sizeof(line), "%.*s", cut, nm);
+    }
+    /* A bind while a scan runs binds nothing: the line stays, a tap names
+     * why. */
+    keep(line, AN_NODE0 + i, scanning && !is_bound(v, d));
+    snprintf(s_an.addr[i], sizeof(s_an.addr[i]), "%s", d->addr);
+}
+
 /** @brief The node entries built from the node's view; none while ANGLE
  *         NODE is OFF. */
 static void build(void)
@@ -150,8 +175,8 @@ static void build(void)
     for (int i = 0; i < found; ++i) {
         listed = listed || is_bound(v, &v->found[i]);
     }
-    char line[48];
     if (v->bound_addr[0] != '\0' && !listed) {
+        char line[48];
         snprintf(line, sizeof(line), "%.*s",
                  (int)gfx_text_prefix(v->bound_name[0] != '\0'
                                           ? v->bound_name : v->bound_addr,
@@ -160,19 +185,14 @@ static void build(void)
         keep(line, AN_BOUND, false);
     }
     const bool scanning = v->link == (uint8_t)ANG_LINK_SCANNING;
-    for (int i = 0; i < found && s_an.n < AN_DEVICES_MAX; ++i) {
-        const rnode_dev_t *d = &v->found[i];
-        const char *nm = d->name[0] != '\0' ? d->name : d->addr;
-        const int cut = (int)gfx_text_prefix(nm, AN_NAME_CELLS);
-        if (d->rssi != 127) {
-            snprintf(line, sizeof(line), "%.*s %ddBm", cut, nm, (int)d->rssi);
-        } else {
-            snprintf(line, sizeof(line), "%.*s", cut, nm);
+    /* The bound node first when the scan lists it, wherever it stands in
+     * the scan: the cut to AN_DEVICES_MAX never drops it. */
+    for (int pass = 0; pass < 2; ++pass) {
+        for (int i = 0; i < found && s_an.n < AN_DEVICES_MAX; ++i) {
+            if (is_bound(v, &v->found[i]) == (pass == 0)) {
+                keep_node(v, i, scanning);
+            }
         }
-        /* A bind while a scan runs binds nothing: the line stays, a tap
-         * names why. */
-        keep(line, AN_NODE0 + i, scanning && !is_bound(v, d));
-        snprintf(s_an.addr[i], sizeof(s_an.addr[i]), "%s", d->addr);
     }
     if (found == 0 && v->scan_done && !scanning) {
         keep(TR(SV_ANG_NODE_NONE), AN_NONE, true);

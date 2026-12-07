@@ -17,6 +17,7 @@
  * - the_nodes_found_are_listed_and_a_pick_binds_and_sets_node
  * - search_for_node_scans_and_reads_its_state
  * - many_imus_and_nodes_share_ten_entries
+ * - the_bound_node_stays_listed_past_the_third_found
  * - rudder_auto_refuses_an_unlinked_steep_or_uncalibrated_node
  * - test_and_limit_run_refuse_a_steep_hinge_and_warn_the_rest
  * - rudder_shows_the_node_amber_and_refuses_nothing
@@ -177,14 +178,15 @@ TEST_CASE(the_nodes_found_are_listed_and_a_pick_binds_and_sets_node)
     CHECK(settings_save_asked());
     CHECK_EQ(angle_pick_count(), -1);
 
-    /* Bound now: lit, a pick binds nothing more. */
+    /* Bound now: listed first and lit, a pick binds nothing more. */
     snprintf(g_n.bound_addr, sizeof(g_n.bound_addr), "%s", g_n.found[1].addr);
     node_now();
     tap_angle_row();
-    CHECK(angle_pick_current(3));
-    CHECK(!angle_pick_current(2));
+    CHECK_STR_EQ(angle_pick_label(2, NULL), "rcbench-ang-3A22 -71dBm");
+    CHECK(angle_pick_current(2));
+    CHECK(!angle_pick_current(3));
     CHECK(!angle_pick_current(0));
-    tap_entry(3);
+    tap_entry(2);
     CHECK_EQ(node_took(NULL), 0);
     CHECK_EQ(angle_pick_count(), -1);
 
@@ -192,13 +194,14 @@ TEST_CASE(the_nodes_found_are_listed_and_a_pick_binds_and_sets_node)
     g_n.link = (uint8_t)ANG_LINK_SCANNING;
     node_now();
     tap_angle_row();
-    CHECK_STR_EQ(angle_pick_label(2, &refused), "rcbench-ang-3A10 -52dBm");
-    CHECK(refused);
-    CHECK_STR_EQ(angle_pick_label(3, &refused), "rcbench-ang-3A22 -71dBm");
+    CHECK_STR_EQ(angle_pick_label(2, &refused), "rcbench-ang-3A22 -71dBm");
     CHECK(!refused);
+    CHECK_STR_EQ(angle_pick_label(3, &refused), "rcbench-ang-3A10 -52dBm");
+    CHECK(refused);
     CHECK_STR_EQ(angle_pick_label(4, &refused), TR(IMU_SCANNING));
     CHECK(refused);
-    tap_entry(2);
+    tap_entry(3);
+    CHECK(ui_router_alert() != NULL);
     CHECK_STR_EQ(ui_router_alert(), TR(NODE_BIND_SCANNING));
     CHECK_EQ(node_took(NULL), 0);
 
@@ -289,6 +292,34 @@ static bool is_node_text(const char *why)
     return why != NULL
            && (why == TR(RA_NODE_UNLINKED) || why == TR(RA_NODE_STEEP)
                || why == TR(RA_NODE_UNCAL) || why == TR(RA_NODE_BAT));
+}
+
+/* 5 nodes found, the bound one the fifth: it is listed first, lit, and a
+ * pick of it sets NODE without a bind; two more fill the 3 entries. */
+TEST_CASE(the_bound_node_stays_listed_past_the_third_found)
+{
+    safe_on(SERVO_FN_RUDDER, true, ANG_LINK_NONE);
+    g_n.scan_done = true;
+    g_n.found_n = 5u;
+    for (int i = 0; i < 5; ++i) {
+        node_found(i, 0x10u + (unsigned)i, (int8_t)(-50 - i));
+    }
+    snprintf(g_n.bound_addr, sizeof(g_n.bound_addr), "%s", g_n.found[4].addr);
+    node_now();
+    settings_set(SET_ANGLE_SOURCE, (float)SERVO_ANGLE_NODE);
+    tap_angle_row();
+    CHECK_EQ(angle_pick_count(), 6);
+    CHECK_STR_EQ(angle_pick_label(2, NULL), "rcbench-ang-3A14 -54dBm");
+    CHECK(angle_pick_current(2));
+    CHECK_STR_EQ(angle_pick_label(3, NULL), "rcbench-ang-3A10 -50dBm");
+    CHECK(!angle_pick_current(3));
+    CHECK_STR_EQ(angle_pick_label(4, NULL), "rcbench-ang-3A11 -51dBm");
+    CHECK_STR_EQ(angle_pick_label(5, NULL), TR(SV_ANG_NODE_SEARCH));
+    settings_set(SET_ANGLE_SOURCE, (float)SERVO_ANGLE_AS5600);
+    frame();
+    tap_entry(2);
+    CHECK_EQ(node_took(NULL), 0);
+    CHECK_EQ(settings_get_int(SET_ANGLE_SOURCE), (int)SERVO_ANGLE_NODE);
 }
 
 /* RUDDER AUTO with ANGLE SOURCE NODE: not linked, the hinge of NODE AXIS
@@ -489,6 +520,7 @@ int main(void)
     RUN(the_nodes_found_are_listed_and_a_pick_binds_and_sets_node);
     RUN(search_for_node_scans_and_reads_its_state);
     RUN(many_imus_and_nodes_share_ten_entries);
+    RUN(the_bound_node_stays_listed_past_the_third_found);
     RUN(rudder_auto_refuses_an_unlinked_steep_or_uncalibrated_node);
     RUN(test_and_limit_run_refuse_a_steep_hinge_and_warn_the_rest);
     RUN(rudder_shows_the_node_amber_and_refuses_nothing);

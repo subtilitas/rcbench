@@ -1722,7 +1722,8 @@ not by the IMU's zero; LIVE's ZERO asking the node's ZERO;
 errors with every output off, in English and German). The ANGLE SOURCE
 list and the READY rows ANGLE on the node (`test_servo_angle_pick_node`:
 no node entry with ANGLE NODE OFF; the nodes found with their RSSI after
-SEARCH FOR IMU, a pick binding the node of its address and setting NODE,
+SEARCH FOR IMU, the bound one first and kept past the third found, a
+pick binding the node of its address and setting NODE,
 the bound one lit, a pick refused while a scan runs; SEARCH FOR NODE
 scanning, refused with the scan's and Bluetooth's state; 8 IMUs and 8
 nodes in 10 entries with both searches kept; RUDDER AUTO red on not
