@@ -16,6 +16,12 @@ history is in git.
 
 ### Fixed
 
+- UPDATES names the Waveshare nodes on the power node's row: `1.85 NODE
+  FIRMWARE` and `C6-1.47 NODE FIRMWARE` in the heading, `1.85 node:` and
+  `C6-1.47 node:` in the version line, `1.85 NODE` and `C6-1.47 NODE` as
+  the step, and `1.85 node` and `C6-1.47 node` in the band's lines, by the
+  board byte of the node's INFO.
+
 - The ANGLE face of a calibrated node with a steep hinge (q 0.50g to 0.87g)
   shows `LAY THE HINGE LEVEL` in amber as its first hint in place of a green
   `HINGE OK` under the amber `HINGE STEEP` line.

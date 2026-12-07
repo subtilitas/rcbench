@@ -1567,7 +1567,8 @@ image the row picks for each board, the check of the board, chip and kind
 before the first byte at every mismatch, the asset's name and card path
 at the widest version, a release without its `SHA256SUMS` line, and the
 version, size and signature checks (`test_devimg_board`); the row's and
-the step's DISPLAY NODE names in both languages (`test_upd_dev`); the
+the step's DISPLAY NODE, 1.85 NODE and C6-1.47 NODE names and the band's
+names in both languages, each in its field (`test_upd_dev`); the
 board kept over the update's hold, a reconnect with INFO unread and a bind
 of the same address, with the owed display update kept, and cleared with
 the owed update dropped on another address and an unbind

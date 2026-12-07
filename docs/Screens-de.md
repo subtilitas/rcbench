@@ -9417,8 +9417,8 @@ anbieten:
 | LEISTUNGSKNOTEN | `rcbench-node-pwr-<Version>.bin` | 1.572.864 |
 | AUSWUCHTKNOTEN | `rcbench-node-bal-<Version>.bin` | 1.572.864 |
 | ANZEIGEKNOTEN, der Schritt LEISTUNGSKNOTEN, solange der gebundene Leistungsknoten der Anzeigeknoten ES3C28P ist | `rcbench-node-display-<Version>.bin` | 1.572.864 |
-| LEISTUNGSKNOTEN, solange der gebundene Leistungsknoten das Waveshare ESP32-S3-Touch-LCD-1.85 ist (Board 3) | `rcbench-node-ws185-<Version>.bin` | 1.572.864 |
-| LEISTUNGSKNOTEN, solange der gebundene Leistungsknoten das Waveshare ESP32-C6-Touch-LCD-1.47 ist (Board 4) | `rcbench-node-c6147-<Version>.bin` | 1.572.864 |
+| 1.85-KNOTEN, der Schritt LEISTUNGSKNOTEN, solange der gebundene Leistungsknoten das Waveshare ESP32-S3-Touch-LCD-1.85 ist (Board 3) | `rcbench-node-ws185-<Version>.bin` | 1.572.864 |
+| C6-1.47-KNOTEN, der Schritt LEISTUNGSKNOTEN, solange der gebundene Leistungsknoten das Waveshare ESP32-C6-Touch-LCD-1.47 ist (Board 4) | `rcbench-node-c6147-<Version>.bin` | 1.572.864 |
 
 Das Halten eines Schritts nimmt das Image von einer von drei Stellen, und
 die Karte nennt die Datei und die Stelle:
@@ -9591,8 +9591,9 @@ Beschriftung dieser Zeile.
 
 Die Seite bedeckt EINZELNE UPDATES. Sie hat eine Zeile je Gerät, bei
 y 24, 104 und 184 im Körper: DIAL-FIRMWARE, LEISTUNGSKNOTEN-FIRMWARE
-(ANZEIGEKNOTEN-FIRMWARE, solange der gebundene Leistungsknoten der
-Anzeigeknoten ist) und AUSWUCHTKNOTEN-FIRMWARE, darunter bei y 264 die
+(ANZEIGEKNOTEN-FIRMWARE, 1.85-KNOTEN-FIRMWARE oder
+C6-1.47-KNOTEN-FIRMWARE, solange der gebundene Leistungsknoten dieses
+Board ist) und AUSWUCHTKNOTEN-FIRMWARE, darunter bei y 264 die
 Zeile DRUCKERDATEIEN ([Druckerdateien](Printers-de.md#druckerdateien-eines-release)). Überschrift und
 Zeile nehmen 496px ab x 16 ein, das Halten 480 x 56px ab x 528. Ein Hinweis unter den Zeilen sagt, wie
 ein Gerät ein Update annimmt. `ZURÜCK` im rechten Platz der Fußleiste und
@@ -9717,10 +9718,19 @@ LE](Nodes-de.md#update-über-bluetooth-le).
 Die Zeile des Leistungsknotens sendet das Image des Boards, das INFO des
 Knotens nennt (Feld `board`): `rcbench-node-pwr-<Version>.bin` für den
 ESP32-C6-Zero (Board 1), `rcbench-node-display-<Version>.bin` für den
-Anzeigeknoten ES3C28P (Board 2). Für den Anzeigeknoten zeigt die Zeile die
-Überschrift `ANZEIGEKNOTEN-FIRMWARE` und die Zeile
-`Anzeigeknoten: 0.23.18. Release: 0.24.0-rc2.`, UPDATES den Schritt
-`ANZEIGEKNOTEN`, und die Zeilen des Bands nennen den `Anzeigeknoten`. Das
+Anzeigeknoten ES3C28P (Board 2), `rcbench-node-ws185-<Version>.bin` für das
+Waveshare ESP32-S3-Touch-LCD-1.85 (Board 3) und
+`rcbench-node-c6147-<Version>.bin` für das Waveshare ESP32-C6-Touch-LCD-1.47
+(Board 4). Die Zeile nennt das Board des Image, das sie sendet:
+
+| Image | Überschrift | Zeile | Schritt | Band |
+| --- | --- | --- | --- | --- |
+| `rcbench-node-pwr-<Version>.bin` | `LEISTUNGSKNOTEN-FIRMWARE` | `Knoten: 0.23.18. Release: 0.24.0-rc2.` | `LEISTUNGSKNOTEN` | `Leistungsknoten` |
+| `rcbench-node-display-<Version>.bin` | `ANZEIGEKNOTEN-FIRMWARE` | `Anzeigeknoten: 0.23.18. Release: 0.24.0-rc2.` | `ANZEIGEKNOTEN` | `Anzeigeknoten` |
+| `rcbench-node-ws185-<Version>.bin` | `1.85-KNOTEN-FIRMWARE` | `1.85-Knoten: 0.23.18. Release: 0.24.0-rc2.` | `1.85-KNOTEN` | `1.85-Knoten` |
+| `rcbench-node-c6147-<Version>.bin` | `C6-1.47-KNOTEN-FIRMWARE` | `C6-1.47: 0.23.18. Release: 0.24.0-rc2.` | `C6-1.47-KNOTEN` | `C6-1.47-Knoten` |
+
+Die Konsole des Panels nennt dieselben Boards auf Englisch. Das
 Halten, seine Beschriftungen und die BOOT-Frage (IO0 am Anzeigeknoten)
 sind die des Leistungsknotens. Vor dem ersten Byte hält das Panel das
 Image gegen Chip und Update-Art dieses Boards; passt es nicht, endet das

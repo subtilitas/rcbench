@@ -7607,6 +7607,12 @@ UI_TEXT(DEV_NAME_PNODE, 36,
 UI_TEXT(DEV_NAME_DNODE, 36,
     "Display node",
     "Anzeigeknoten")
+UI_TEXT(DEV_NAME_WS185, 36,
+    "1.85 node",
+    "1.85-Knoten")
+UI_TEXT(DEV_NAME_C6147, 36,
+    "C6-1.47 node",
+    "C6-1.47-Knoten")
 UI_TEXT(DEV_NAME_BAL, 36,
     "Balance node",
     "Auswuchtknoten")
@@ -10358,6 +10364,12 @@ UI_TEXT(UPD_NODE_LINE, 0,
 UI_TEXT(UPD_DNODE_LINE, 0,
     "Display node: %s. Release: %s.",
     "Anzeigeknoten: %s. Release: %s.")
+UI_TEXT(UPD_WS185_LINE, 0,
+    "1.85 node: %s. Release: %s.",
+    "1.85-Knoten: %s. Release: %s.")
+UI_TEXT(UPD_C6147_LINE, 0,
+    "C6-1.47 node: %s. Release: %s.",
+    "C6-1.47: %s. Release: %s.")
 UI_TEXT(UPD_NODE_PRESS, 0,
     "HOLD BOOT 1s ON THE NODE: %us",
     "BOOT AM KNOTEN 1s HALTEN: %us")
@@ -10367,6 +10379,12 @@ UI_TEXT(UPD_PNODE_HEAD, 0,
 UI_TEXT(UPD_DNODE_HEAD, 0,
     "DISPLAY NODE FIRMWARE",
     "ANZEIGEKNOTEN-FIRMWARE")
+UI_TEXT(UPD_WS185_HEAD, 0,
+    "1.85 NODE FIRMWARE",
+    "1.85-KNOTEN-FIRMWARE")
+UI_TEXT(UPD_C6147_HEAD, 0,
+    "C6-1.47 NODE FIRMWARE",
+    "C6-1.47-KNOTEN-FIRMWARE")
 UI_TEXT(UPD_PNODE_HOLD, 0,
     "HOLD 2s TO UPDATE THE POWER NODE",
     "2s HALTEN ZUM LEISTUNGSKNOTEN-UPDATE")
@@ -10563,6 +10581,12 @@ UI_TEXT(UPD_WIZ_N_PNODE, 0,
 UI_TEXT(UPD_WIZ_N_DNODE, 0,
     "DISPLAY NODE",
     "ANZEIGEKNOTEN")
+UI_TEXT(UPD_WIZ_N_WS185, 0,
+    "1.85 NODE",
+    "1.85-KNOTEN")
+UI_TEXT(UPD_WIZ_N_C6147, 0,
+    "C6-1.47 NODE",
+    "C6-1.47-KNOTEN")
 UI_TEXT(UPD_WIZ_N_BAL, 0,
     "BALANCE NODE",
     "AUSWUCHTKNOTEN")

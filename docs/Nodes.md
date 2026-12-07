@@ -856,8 +856,8 @@ The power node's row picks its image by the board the node's INFO names
 | --- | --- | --- | --- | --- |
 | 1, ESP32-C6-Zero | `rcbench-node-pwr-<version>.bin` | 2 | ESP32-C6, 0x000D | POWER NODE FIRMWARE |
 | 2, ES3C28P | `rcbench-node-display-<version>.bin` | 4 | ESP32-S3, 0x0009 | DISPLAY NODE FIRMWARE |
-| 3, 1.85 round node | `rcbench-node-ws185-<version>.bin` | 6 | ESP32-S3, 0x0009 | POWER NODE FIRMWARE |
-| 4, C6-1.47 node | `rcbench-node-c6147-<version>.bin` | 7 | ESP32-C6, 0x000D | POWER NODE FIRMWARE |
+| 3, 1.85 round node | `rcbench-node-ws185-<version>.bin` | 6 | ESP32-S3, 0x0009 | 1.85 NODE FIRMWARE |
+| 4, C6-1.47 node | `rcbench-node-c6147-<version>.bin` | 7 | ESP32-C6, 0x000D | C6-1.47 NODE FIRMWARE |
 | none read yet | `rcbench-node-pwr-<version>.bin` | 2 | ESP32-C6, 0x000D | POWER NODE FIRMWARE |
 | any other | none: `NO FIRMWARE`, a tap reads `This release has no firmware for this device.` | | | POWER NODE FIRMWARE |
 
