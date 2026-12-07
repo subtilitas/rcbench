@@ -776,14 +776,7 @@ static void draw_full(dk518_render_t *r, gfx_canvas_t *c,
     }
 }
 
-/**
- * @brief Whether two scenes draw the same pixels: every field a face
- *        shows.
- * @param a one
- * @param b the other
- * @return true when they do
- */
-static bool same(const dial_scene_t *a, const dial_scene_t *b)
+bool dk518_scene_same(const dial_scene_t *a, const dial_scene_t *b)
 {
     if (a->face != b->face || a->lang != b->lang || a->deco != b->deco
         || a->ticks != b->ticks || a->tick_cur != b->tick_cur
@@ -845,7 +838,7 @@ dk518_draw_t dk518_render_scene(dk518_render_t *r, gfx_canvas_t *c,
         return DK518_NONE;
     }
     r->lang = s->lang;
-    if (r->valid && same(s, &r->shown)) {
+    if (r->valid && dk518_scene_same(s, &r->shown)) {
         return DK518_SAME;
     }
     draw_full(r, c, s);

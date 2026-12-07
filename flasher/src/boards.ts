@@ -27,6 +27,7 @@ export const BOARDS: readonly Board[] = [
   { id: 'dial-k518', chip: 'esp32s3', group: 'wireless' },
   { id: 'node-pwr', chip: 'esp32c6', group: 'wireless' },
   { id: 'node-bal', chip: 'esp32c6', group: 'wireless' },
+  { id: 'node-c6147', chip: 'esp32c6', group: 'wireless' },
   { id: 'c6', chip: 'esp32c6', group: 'wireless' },
 ];
 

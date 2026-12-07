@@ -350,7 +350,6 @@ TEST_CASE(the_ws185_and_the_display_node_images_do_not_cross)
     test_head_write(ws, TEST_CHIP_S3, BLEOTA_KIND_NODE_WS185);
     test_head_write(s3, TEST_CHIP_S3, BLEOTA_KIND_NODE_POWER_S3);
     CHECK_EQ(BLEOTA_KIND_NODE_WS185, 6u);
-    CHECK_EQ(BLEOTA_KIND_MAX, BLEOTA_KIND_NODE_WS185);
     CHECK_EQ(bleota_head_check(ws, sizeof ws, TEST_CHIP_S3,
                                BLEOTA_KIND_NODE_WS185), BLEOTA_OK);
     /* Both are ESP32-S3 node images: the kind alone keeps them apart. */
@@ -360,6 +359,29 @@ TEST_CASE(the_ws185_and_the_display_node_images_do_not_cross)
                                BLEOTA_KIND_NODE_WS185), BLEOTA_E_KIND);
     CHECK_EQ(bleota_head_check(ws, sizeof ws, TEST_CHIP_S3,
                                BLEOTA_KIND_DIAL_K518), BLEOTA_E_KIND);
+}
+
+TEST_CASE(the_c6147_image_is_its_own_kind_on_the_c6)
+{
+    uint8_t c6147[BLEOTA_HEAD_LEN];
+    uint8_t c6[BLEOTA_HEAD_LEN];
+    test_head_write(c6147, TEST_CHIP_C6, BLEOTA_KIND_NODE_C6147);
+    test_head_write(c6, TEST_CHIP_C6, BLEOTA_KIND_NODE_POWER);
+    CHECK_EQ(BLEOTA_KIND_NODE_C6147, 7u);
+    CHECK_EQ(BLEOTA_KIND_MAX, BLEOTA_KIND_NODE_C6147);
+    CHECK_EQ(bleota_head_check(c6147, sizeof c6147, TEST_CHIP_C6,
+                               BLEOTA_KIND_NODE_C6147), BLEOTA_OK);
+    /* The C6-Zero's power node and the C6-1.47 are both ESP32-C6 node
+     * images: the kind alone keeps them apart. */
+    CHECK_EQ(bleota_head_check(c6147, sizeof c6147, TEST_CHIP_C6,
+                               BLEOTA_KIND_NODE_POWER), BLEOTA_E_KIND);
+    CHECK_EQ(bleota_head_check(c6, sizeof c6, TEST_CHIP_C6,
+                               BLEOTA_KIND_NODE_C6147), BLEOTA_E_KIND);
+    CHECK_EQ(bleota_head_check(c6147, sizeof c6147, TEST_CHIP_C6,
+                               BLEOTA_KIND_NODE_BAL), BLEOTA_E_KIND);
+    /* Not for the 1.85, whose chip is the ESP32-S3. */
+    CHECK(bleota_head_check(c6147, sizeof c6147, TEST_CHIP_S3,
+                            BLEOTA_KIND_NODE_WS185) != BLEOTA_OK);
 }
 
 TEST_CASE(the_head_check_takes_only_this_chip_and_this_role)
@@ -416,6 +438,7 @@ int main(void)
     RUN(the_chunk_fills_the_mtu_up_to_240_bytes);
     RUN(random_writes_decode_only_to_their_own_bytes);
     RUN(the_ws185_and_the_display_node_images_do_not_cross);
+    RUN(the_c6147_image_is_its_own_kind_on_the_c6);
     RUN(the_head_check_takes_only_this_chip_and_this_role);
     RUN(the_c6_and_s3_power_images_do_not_cross);
     return test_summary("bleota");

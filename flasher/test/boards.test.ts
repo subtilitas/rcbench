@@ -23,8 +23,15 @@ test('the K518, the servo node and the 1.85 round node are ESP32-S3 boards of th
   }
   assert.deepEqual(BOARDS.map((b) => b.id), [
     'panel', 'iomcu', 'iomcu-rbmod', 'core2350b', 'node-display', 'node-srv', 'node-ws185',
-    'dial', 'dial-k518', 'node-pwr', 'node-bal', 'c6',
+    'dial', 'dial-k518', 'node-pwr', 'node-bal', 'node-c6147', 'c6',
   ]);
+});
+
+test('the C6-1.47 node is an ESP32-C6 board of the wireless group, with an image in a release', () => {
+  const b = BOARDS.find((x) => x.id === 'node-c6147');
+  assert.equal(b?.chip, 'esp32c6');
+  assert.equal(b?.group, 'wireless');
+  assert.equal(b?.planned, undefined);
 });
 
 test('esptool-js chip names map to the page chips', () => {

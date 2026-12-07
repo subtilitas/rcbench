@@ -1,7 +1,8 @@
 /**
  * @file nc_lcd.h
  * @brief The node core's display: one interface for the ILI9341V of the
- *        ES3C28P, the GC9A01 of the M5Stack Dial and the ST77916 of the
+ *        ES3C28P, the GC9A01 of the M5Stack Dial, the JD9853 of the
+ *        Waveshare ESP32-C6-Touch-LCD-1.47 and the ST77916 of the
  *        Guition JC3636K518C, picked by the board header (NC_BOARD_LCD).
  *
  * The caller draws a whole frame of NC_LCD_W x NC_LCD_H RGB565 pixels in
@@ -11,8 +12,8 @@
  * and sends it.  On the GC9A01 and the ST77916 each strip waits for its
  * transfer's end (at most NC_LCD_STRIP_TIMEOUT_MS); a strip that timed
  * out is waited for (at most NC_LCD_LATE_MS) before the buffer is written
- * again.  On the ILI9341V the window commands before a strip wait for the
- * strip before it to leave.
+ * again.  On the ILI9341V and the JD9853 the window commands before a
+ * strip wait for the strip before it to leave.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -66,3 +67,13 @@ void nc_lcd_backlight(unsigned pct);
  *         NULL frame, or when a strip was refused or did not go
  */
 bool nc_lcd_flush_rect(const uint16_t *fb, int x, int y, int w, int h);
+
+#if NC_BOARD_LCD == NC_LCD_JD9853
+/**
+ * @brief Put the display to sleep for the chip's deep sleep: the picture
+ *        off, the panel in sleep in.  A reset (the next start's
+ *        nc_lcd_init()) wakes it.
+ * @return true when the display took both commands; false without one
+ */
+bool nc_lcd_sleep(void);
+#endif

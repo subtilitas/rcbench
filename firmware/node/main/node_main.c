@@ -14,14 +14,16 @@
  * SHUNT) go to node_set.c; LANG and LENGTH go there too, LANG to be kept
  * and LENGTH for CONFIG's 32-byte form, and to the role.
  *
- * The unbind (node_unbind(), the Waveshare 1.85's PWR key held 10s): the
+ * The unbind (node_unbind(), the latch's key held 10s: PWR on the Waveshare
+ * 1.85, BOOT on the Waveshare C6-1.47): the
  * next turn of the loop sends STATUS with RCNODE_ST_UNBIND at once and
  * ends the link UNBIND_MS later; advertising goes on.
  *
  * A board that is always on (NODE_BOARD_ALWAYS_ON, the display node) runs
  * no sleep policy: it neither sleeps when idle nor switches itself off on
  * its cell, and it refuses SLEEP from CONTROL and the console.  OFF is
- * taken.  The Waveshare 1.85 is always on as well, and its own power
+ * taken.  The touch-face boards (the Waveshare 1.85 and C6-1.47) are always
+ * on as well, and their own power
  * (node_ws185_pwr.c) takes the cell's reading each second for its cutoff
  * and AUTO OFF, and takes OFF.
  *
@@ -136,7 +138,7 @@ static void deep_sleep(bool timer)
 /**
  * @brief Leave: the display node's LED strip dark, the link ends, the
  *        sensor to its lowest current, then deep sleep.  Does not return,
- *        except on the Waveshare 1.85, whose off is node_ws185_off().
+ *        except on the touch-face boards, whose off is node_ws185_off().
  *
  * @param act NODE_SLEEP or NODE_OFF.
  * @param low_reads The policy's low battery readings in a row, kept for the
@@ -144,7 +146,7 @@ static void deep_sleep(bool timer)
  */
 static void go_down(node_act_t act, uint8_t low_reads)
 {
-#if CONFIG_RCNODE_BOARD_WS185
+#if NODE_BOARD_TFACE
     /* The latch board's own off (node_ws185_pwr.c): it returns, since on
      * USB the board runs on. */
     (void)act;
@@ -312,7 +314,7 @@ static void node_loop(void)
         s_bat_last = bat;
         publish_status(bat);
         print_line(bat);
-#if CONFIG_RCNODE_BOARD_WS185
+#if NODE_BOARD_TFACE
         node_ws185_bat(bat);   /* the cutoff runs in either role */
 #endif
 #if !NODE_BOARD_ALWAYS_ON
@@ -339,8 +341,8 @@ static void node_loop(void)
  */
 void app_main(void)
 {
-#if CONFIG_RCNODE_BOARD_WS185
-    node_ws185_hold();   /* before anything: the PWR key may be let go */
+#if NODE_BOARD_TFACE
+    node_board_hold();   /* before anything: the PWR key may be let go */
 #endif
     const uint32_t causes = esp_sleep_get_wakeup_causes();
     if ((causes & BIT(ESP_SLEEP_WAKEUP_TIMER)) != 0u && node_role_wake()
@@ -374,8 +376,8 @@ void app_main(void)
     s_wakes = 0u;
     s_ctlq = xQueueCreate(CTL_QUEUE_LEN, sizeof(rcnode_ctl_t));
     node_set_start(node_role->role == RCNODE_ROLE_POWER);
-#if CONFIG_RCNODE_BOARD_WS185
-    node_ws185_start();  /* the expander's bus is free before the role's */
+#if NODE_BOARD_TFACE
+    node_board_start();  /* the expander's bus is free before the role's */
 #endif
     node_role->start();
 #if NODE_BOARD_DISPLAY

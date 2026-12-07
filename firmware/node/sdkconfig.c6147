@@ -1,0 +1,15 @@
+# The node on the Waveshare ESP32-C6-Touch-LCD-1.47 (ESP32-C6FH8, 8MB flash
+# in the package, no PSRAM): one image, the angle or the power role,
+# chosen at the start (main/node_role.c); the image's row starts in the
+# angle role (main/node_roles.c).  Appended to sdkconfig.defaults:
+#   idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.c6147" build
+CONFIG_IDF_TARGET="esp32c6"
+# The flash size is a choice: the 4MB of sdkconfig.defaults is named off,
+# so tools/check_sdkconfig.py reads the two files as one list.  The
+# partition table stays the C6-Zero's (partitions.csv, 3.6MB used).
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=n
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+# The update kind's Kconfig role; the image carries the angle role beside
+# it and starts in it.
+CONFIG_RCNODE_ROLE_POWER=y
+CONFIG_RCNODE_BOARD_C6147=y

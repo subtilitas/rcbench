@@ -1,8 +1,9 @@
 # The sensor nodes' firmware: one ESP-IDF (Espressif Internet-of-Things
 # Development Framework) project for the ESP32-C6 on a Waveshare
 # ESP32-C6-Zero, the power node and the remote servo node on the
-# ES3C28P 2.8" ESP32-S3 display board, and the round node on the Waveshare
-# ESP32-S3-Touch-LCD-1.85 in its power or angle role.  The image (its update kind and
+# ES3C28P 2.8" ESP32-S3 display board, and the touch nodes on the Waveshare
+# ESP32-S3-Touch-LCD-1.85 and on the Waveshare ESP32-C6-Touch-LCD-1.47 in
+# their angle or power role.  The image (its update kind and
 # default role) and the board are chosen at build time,
 # main/Kconfig.projbuild; the C6-Zero's two images carry the power and the
 # balance role and start in the stored one (main/node_role.c):
@@ -18,6 +19,8 @@
 #   idf.py -D IDF_TARGET=esp32s3 \
 #     -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ws185" build
 #                                                  the 1.85 node
+#   idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.c6147" build
+#                                                  the C6-1.47 node
 cmake_minimum_required(VERSION 3.16)
 
 # The packets (protocols/rcnode), the balance measurement (shared/vibe),

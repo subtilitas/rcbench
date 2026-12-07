@@ -65,7 +65,7 @@ static void link_reset(rnode_ctl_t *r, bool up)
 
 /**
  * @brief INFO taken: accepted when it names the protocol, the angle role
- *        and the 1.85 board.
+ *        and a board with the role (the 1.85 or the C6-1.47).
  * @param r      The core.
  * @param i      INFO.
  * @param match  It names RCNODE_PROTO and RCNODE_ROLE_ANGLE.
@@ -77,7 +77,8 @@ static bool info(rnode_ctl_t *r, const rcnode_info_t *i, bool match,
 {
     (void)r;
     (void)now_ms;
-    return match && i->board == RCNODE_BOARD_WS185;
+    return match && (i->board == RCNODE_BOARD_WS185
+                     || i->board == RCNODE_BOARD_C6147);
 }
 
 /**

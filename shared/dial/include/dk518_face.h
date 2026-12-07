@@ -140,6 +140,15 @@ dk518_draw_t dk518_render_scene(dk518_render_t *r, gfx_canvas_t *c,
                                 const dial_scene_t *s);
 
 /**
+ * @brief Whether two scenes draw the same pixels: every field a face
+ *        shows, the strings to their NUL.
+ * @param a one
+ * @param b the other
+ * @return true when they do
+ */
+bool dk518_scene_same(const dial_scene_t *a, const dial_scene_t *b);
+
+/**
  * @brief A theme colour of the dark palette mixed onto its background.
  * @param id ui_color_id_t
  * @param k  its weight, 0 (the background) to 255 (itself)

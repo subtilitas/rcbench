@@ -3,7 +3,7 @@
  * @brief The node core's touch controller on an I2C bus the caller owns:
  *        the board's controller (NC_BOARD_TOUCH) added at its address,
  *        and one read of its first point through the pure decoders of
- *        shared/touch (ft5x06.h, cst816.h).
+ *        shared/touch (ft5x06.h, cst816.h, axs5106.h).
  *
  * The caller resets the part (a GPIO on the ES3C28P, the display's reset
  * on the M5 Dial) before nc_touch_add() and maps the controller's
@@ -47,6 +47,7 @@ bool nc_touch_read(uint16_t *x, uint16_t *y);
 
 /**
  * @brief The controller's I2C address, from its decoder's header.
- * @return the 7-bit address: 0x38 for the FT5x06 map, 0x15 for the CST816
+ * @return the 7-bit address: 0x38 for the FT5x06 map, 0x15 for the CST816,
+ *         0x63 for the AXS5106L
  */
 uint8_t nc_touch_addr(void);

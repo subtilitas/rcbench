@@ -11,6 +11,7 @@
  * | ES3C28P (2)   | 4    | rcbench-node-display | POWER    | POWER           |
  * | ES3C28P (2)   | 0    | servo node (USB)     | SERVO    | SERVO           |
  * | WS185 (3)     | 6    | rcbench-node-ws185   | POWER    | POWER, ANGLE    |
+ * | C6147 (4)     | 7    | rcbench-node-c6147   | ANGLE    | ANGLE, POWER    |
  *
  * SPDX-License-Identifier: MIT
  */

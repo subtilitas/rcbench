@@ -427,6 +427,24 @@ TEST_CASE(info_of_another_role_protocol_or_board_takes_no_frame)
     }
 }
 
+TEST_CASE(the_c6147_board_carries_the_angle_role_too)
+{
+    rig_t g;
+    rig_init(&g);
+    g.board = RCNODE_BOARD_C6147;
+    run(&g, 50u);
+    CHECK(g.c.linked);
+    CHECK(g.c.info_ok);
+    frame(&g, 2500, 100, 9900u, 9900u, 0u);
+    CHECK_EQ(ang_node_link(&g.c, g.now), ANG_LINK_UP);
+    CHECK_EQ(g.c.frames, 1u);
+    ang_view_t v;
+    ang_node_view(&g.c, g.now, &v);
+    CHECK(v.fresh);
+    CHECK_EQ(v.info_board, RCNODE_BOARD_C6147);
+    CHECK_EQ(v.ang_x, 2500);
+}
+
 TEST_CASE(zero_takes_the_angles_now_and_writes_zero_once)
 {
     rig_t g;
@@ -903,5 +921,6 @@ int main(void)
     RUN(a_node_built_before_length_refuses_it_once_a_link);
     RUN(a_config_with_length_is_the_nodes_settings_too);
     RUN(the_nodes_unbind_flag_forgets_the_node);
+    RUN(the_c6147_board_carries_the_angle_role_too);
     return test_summary("ang_node");
 }

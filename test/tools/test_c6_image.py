@@ -363,6 +363,28 @@ def test_the_display_node_image_and_the_c6_power_image_do_not_cross():
         c6.check_device("node-display", s3_kind2, "0.23.12", 4096)
 
 
+def test_the_c6147_node_image_passes_as_its_own_role_only():
+    """The C6-1.47's image is kind 7 on the C6 and carries no balance role."""
+    c6147 = image(version="0.23.12", project="rcbench-node", kind=7)
+    assert "node-c6147 0.23.12" in c6.check_device(
+        "node-c6147", c6147, "0.23.12", 4096)
+    # As the C6-Zero's power image: it lacks the balance role.
+    with pytest.raises(c6.C6Error, match="other node role"):
+        c6.check_device("node-pwr", c6147, "0.23.12", 4096)
+    pwr = image(version="0.23.12", project="rcbench-node", kind=2)
+    with pytest.raises(c6.C6Error, match="role is kind 2"):
+        c6.check_device("node-c6147", pwr, "0.23.12", 4096)
+    s3 = image(chip=c6.CHIP_ESP32S3, version="0.23.12",
+               project="rcbench-node", kind=7)
+    with pytest.raises(c6.C6Error, match="chip"):
+        c6.check_device("node-c6147", s3, "0.23.12", 4096)
+    # The balance role's text in it: refused.
+    img = bytearray(c6147)
+    img[1000:1000 + len(c6.BAL_MARK)] = c6.BAL_MARK
+    with pytest.raises(c6.C6Error):
+        c6.check_device("node-c6147", bytes(img), "0.23.12", 4096)
+
+
 def test_the_two_dial_boards_images_do_not_cross():
     """The M5Stack Dial's and the K518's images pass as their own role only."""
     m5 = image(chip=c6.CHIP_ESP32S3, version="0.23.12",

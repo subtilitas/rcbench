@@ -37,6 +37,30 @@ history is in git.
   in a frame 44.50 x 24.55mm, 10.60mm over all, measured from Waveshare's
   STEP file, with the print of the back
   ([Mechanical parts](hardware/mechanical/README.md)).
+- The web flasher lists the C6-1.47 node (`node-c6147`, ESP32-C6,
+  `rcbench-node-c6147-merged-<version>.bin` at 0x0, update kind 7) with its
+  connect hint (USB-C socket, BOOT on GPIO9, RST), its next-step line and
+  its installed-firmware name; the Check step tells it from the power node
+  (2) and the balance node (3) by the role record, which it carries from
+  its first build. `tools/flash_manifest.py` writes its row from a release's
+  merged image and holds it to the ESP32-C6. The page lists 13 boards in
+  Advanced.
+- The node image for the Waveshare ESP32-C6-Touch-LCD-1.47
+  (`sdkconfig.c6147`, `rcbench-node-c6147-<version>.bin`, update kind 7,
+  INFO board 4): the angle role (the default) or the power role on an
+  ESP32-C6FH8 with a 172 x 320 JD9853 display, an AXS5106L touch
+  controller at 0x63 and a QMI8658 at 0x6B on one I2C bus (GPIO18,
+  GPIO19), the cell on GPIO0 through a divider of 3, the BOOT key (GPIO9)
+  as the latch's key. The off is deep sleep; the RST key starts the node.
+  Before it the QMI8658 is powered down (`qmi8658_power_down()`: CTRL7 0,
+  CTRL1 sensorDisable), the JD9853 gets DISPOFF and SLPIN, and the
+  backlight pin and the touch reset are held low.
+  The round node's faces are drawn for the rectangle
+  (`shared/dial/dkr_draw.c`): every ring follows the display's rounded
+  outline (R56px, `shared/gfx/gfx_rrect.c`) from the top center
+  clockwise; the angle ring takes half the path per side. The panel's
+  angle node takes INFO of board 4. `docs/Nodes-c6147.md`.
+
 - SETUP > WIRELESS > ANGLE NODE: the panel binds the angle node (role 4,
   board 3, the ESP32-S3-Touch-LCD-1.85) over Bluetooth LE and shows its
   angles about X and Y from the zero in 0.01° steps with the hinge

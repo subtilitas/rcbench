@@ -22,7 +22,8 @@
  *   each drop without a scan, after the central's backoff.
  * - Frames count only from a node whose INFO, read once after each
  *   subscribe, names RCNODE_PROTO, the angle role and the board
- *   RCNODE_BOARD_WS185 (3), the one board with the role.  INFO of another
+ *   RCNODE_BOARD_WS185 (3) or RCNODE_BOARD_C6147 (4), the boards with the
+ *   role.  INFO of another
  *   board reads ANG_LINK_BOARD and its frames are dropped.
  * - The node's battery and firmware come from the STATUS packets it sends
  *   on STREAM beside its frames.
@@ -111,7 +112,8 @@ typedef enum {
     ANG_LINK_WAITING,     /**< linked, INFO not read yet */
     ANG_LINK_WRONG,       /**< linked; INFO names another role or protocol */
     ANG_LINK_BOARD,       /**< linked; INFO names the angle role on a board
-                               other than RCNODE_BOARD_WS185 */
+                               other than RCNODE_BOARD_WS185 and
+                               RCNODE_BOARD_C6147 */
     ANG_LINK_QUIET,       /**< linked, no frame for ANG_STALE_MS */
     ANG_LINK_UP,          /**< frames within ANG_STALE_MS */
 } ang_link_t;

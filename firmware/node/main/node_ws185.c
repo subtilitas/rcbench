@@ -6,7 +6,7 @@
  *        power's messages until the round GUI draws.
  *
  * Start order (nc_board_ws185.h): IO7 high first in app_main()
- * (node_ws185_hold()); then, before the role starts, the expander on the
+ * (node_board_hold()); then, before the role starts, the expander on the
  * main I2C bus (IO11, IO10): P0 (touch reset), P1 (display reset) and P2
  * (microSD chip select) made outputs, high; P1 low 10ms, high, 120ms
  * wait; P0 low 10ms, high, 50ms wait.  The bus is deleted afterwards: the
@@ -15,7 +15,7 @@
  * (st77916_init.h), a frame of 360 x 360 pixels in PSRAM is cleared and
  * sent, and the backlight goes to 100%.  The faces, from the boot face on,
  * and the touch controller (CST816 on IO1, IO3) are node_rdisp.c's, which
- * draws into the same frame (node_ws185_frame()).
+ * draws into the same frame (node_board_frame()).
  *
  * The `ws185` task polls every 20ms and draws the boot face again, at
  * most every 100ms, when a line changes: the BLE name, which the face
@@ -28,7 +28,7 @@
  * The round GUI (node_rdisp.c) draws every face in both roles, the power
  * messages included, from its first frame on (node_disp_owns_screen());
  * this face draws before that and when the round GUI does not run (no
- * frame in PSRAM).  One mutex (node_ws185_lcd_take()) keeps the two from
+ * frame in PSRAM).  One mutex (node_board_lcd_take()) keeps the two from
  * drawing into the frame or flushing at once.
  *
  * SPDX-License-Identifier: MIT
@@ -90,31 +90,24 @@ typedef struct {
 /** @brief The face on the display. */
 static face_t s_shown;
 
-void node_ws185_hold(void)
+void node_board_hold(void)
 {
     nc_power_hold();
 }
 
-uint16_t *node_ws185_frame(void)
+uint16_t *node_board_frame(void)
 {
     return s_fb;
 }
 
-bool node_ws185_power_msg(void)
-{
-    ncore_latch_out_t p;
-    node_ws185_pwr_view(&p);
-    return p.msg != NCORE_LM_NONE;
-}
-
-void node_ws185_lcd_take(void)
+void node_board_lcd_take(void)
 {
     if (s_lcd != NULL) {
         (void)xSemaphoreTake(s_lcd, portMAX_DELAY);
     }
 }
 
-void node_ws185_lcd_give(void)
+void node_board_lcd_give(void)
 {
     if (s_lcd != NULL) {
         (void)xSemaphoreGive(s_lcd);
@@ -283,7 +276,7 @@ static void ws185_task(void *arg)
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(POLL_MS));
         const uint32_t now = (uint32_t)(node_us() / 1000u);
-        node_ws185_lcd_take();
+        node_board_lcd_take();
         if (node_disp_owns_screen()) {
             memset(&s_shown, 0, sizeof s_shown);  /* node_rdisp.c's faces */
         } else {
@@ -295,11 +288,11 @@ static void ws185_task(void *arg)
                 boot_face(&f);
             }
         }
-        node_ws185_lcd_give();
+        node_board_lcd_give();
     }
 }
 
-void node_ws185_start(void)
+void node_board_start(void)
 {
     const bool exio = exio_resets();
     const nc_lcd_cfg_t cfg = {
