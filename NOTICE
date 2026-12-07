@@ -161,6 +161,17 @@ driver and the same set-up bytes.
   published at https://www.apache.org/licenses/LICENSE-2.0 and is shipped in
   each component's license.txt file.
 
+The node image for the Waveshare ESP32-C6-Touch-LCD-1.47 (firmware/node)
+holds the JD9853 set-up bytes of the esp_lcd_jd9853 driver in Waveshare's
+ESP32-C6-Touch-LCD-1.47 repository
+(https://github.com/waveshareteam/ESP32-C6-Touch-LCD-1.47,
+examples/factory/components/esp_lcd_jd9853) in
+firmware/nodecore/lcd/jd9853_init.h, under the Apache License 2.0.  The
+driver itself is not linked: firmware/nodecore/lcd/jd9853.c sends the bytes.
+
+  Copyright 2022-2023 Espressif Systems (Shanghai) CO LTD.  The Apache
+  License 2.0 is published at https://www.apache.org/licenses/LICENSE-2.0.
+
 
 M5Stack Dial housing mesh
 -------------------------

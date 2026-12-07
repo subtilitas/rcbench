@@ -2299,9 +2299,9 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 798 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 802 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
-`test_gfx_ring`,
+`test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
 `test_touch_merge_multi`, `test_inj_line_id`, `test_inj_emu`, `test_inj_multi`, `test_nav`,
 `test_nav_tiles`, `test_menu_openers`, `test_nav_alert`, `test_nav_mark`,
@@ -2420,7 +2420,7 @@ The host suite is 798 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_pnode_meter`, `test_pnode_ctl`, `test_pnode_shunt`, `test_pnode_cfg`, `test_wireless_pnode`, `test_wireless_pnode_cfg`, `test_pnode_bind`,
 `test_settings_panes`, `test_bal_ctl`, `test_bal_cfg`, `test_node_balance`, `test_wireless_bal`, `test_bal_bind`, `test_rnode_ctl`, `test_wl_search`,
 `test_motor_balance`,
-`test_dial_face`, `test_dial_fit`, `test_dial_button`, `test_dk518_boot`, `test_dk518_face`,
+`test_dial_face`, `test_dial_fit`, `test_dial_button`, `test_dk518_boot`, `test_dk518_face`, `test_dkr_face`,
 `test_dk518_scene`, `test_dial_rtouch`,
 `test_imu`, `test_imu_filter`, `test_imu_angles`,
 `test_imu_sensor`, `test_imu_ctl`, `test_imu_groups`, `test_wireless_imu`, `test_imu_pane`, `test_servo_rauto`,
@@ -2429,7 +2429,7 @@ The host suite is 798 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
 `test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_tca9554`, `test_ncore_latch`, `test_node_ang_policy`, `test_ang_node`, `test_wireless_ang`, `test_node_rface`, `test_node_aface`,
+`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_axs5106`, `test_nc_board_c6147`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_tca9554`, `test_ncore_latch`, `test_node_ang_policy`, `test_ang_node`, `test_wireless_ang`, `test_node_rface`, `test_node_aface`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_narrow`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
@@ -2976,7 +2976,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1320 committed screenshots to the current render, 660 in English and the same 660 in German, and `render_ui.py --fit` fails on a string that
+1376 committed screenshots to the current render, 688 in English and the same 688 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.
@@ -3007,6 +3007,8 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/gfx/gfx_ring.c` | 116 | 113 | 97.4% |
 | `shared/gfx/gfx_turn.c` | 111 | 109 | 98.2% |
 | `shared/gfx/gfx_trapezoid.c` | 23 | 22 | 95.7% |
+| `shared/gfx/gfx_rrect.c` | 210 | 204 | 97.1% |
+| `shared/touch/axs5106.c` | 11 | 11 | 100.0% |
 | `shared/touch/cst816.c` | 6 | 6 | 100.0% |
 | `shared/touch/ft5x06.c` | 9 | 9 | 100.0% |
 | `shared/touch/touch_map.c` | 128 | 128 | 100.0% |
@@ -3234,7 +3236,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/nb_core.c` | 261 | 252 | 96.5% |
 | `shared/ui/node_balance.c` | 153 | 150 | 98.0% |
 | `shared/ui/wireless_bal.c` | 139 | 127 | 91.4% |
-| `shared/ui/ang_node.c` | 245 | 241 | 98.4% |
+| `shared/ui/ang_node.c` | 246 | 242 | 98.4% |
 | `shared/ui/wireless_ang.c` | 188 | 168 | 89.4% |
 | `shared/ui/wireless_printer.c` | 275 | 265 | 96.4% |
 | `shared/ui/motor_balance.c` | 236 | 233 | 98.7% |
@@ -3531,6 +3533,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/dial/dial_button.c` | 82 | 82 | 100.0% |
 | `shared/dial/dk518_boot.c` | 42 | 42 | 100.0% |
 | `shared/dial/dk518_draw.c` | 412 | 399 | 96.8% |
+| `shared/dial/dkr_draw.c` | 436 | 391 | 89.7% |
 | `shared/dial/dial_rtouch.c` | 74 | 74 | 100.0% |
 | `shared/ncore/ncore_latch.c` | 158 | 158 | 100.0% |
 | `shared/ncore/ncore_policy.c` | 45 | 45 | 100.0% |
@@ -3554,7 +3557,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/sense/sense_txq.c` | 102 | 102 | 100.0% |
 | `shared/sense/tmp1075.c` | 29 | 29 | 100.0% |
 | `shared/sense/adxl345.c` | 59 | 59 | 100.0% |
-| `shared/sense/qmi8658.c` | 65 | 65 | 100.0% |
+| `shared/sense/qmi8658.c` | 71 | 71 | 100.0% |
 | `shared/sense/tca9554.c` | 25 | 25 | 100.0% |
 | `protocols/phase_tap/tone.c` | 372 | 372 | 100.0% |
 | `protocols/phase_tap/edge_ring.c` | 43 | 43 | 100.0% |
@@ -3576,7 +3579,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/fwupdate/fw_sign.c` | 66 | 63 | 95.5% |
 | `shared/devupd/devupd.c` | 283 | 271 | 95.8% |
 | `shared/devupd/devupd_client.c` | 90 | 81 | 90.0% |
-| `shared/devupd/devimg.c` | 147 | 144 | 98.0% |
+| `shared/devupd/devimg.c` | 149 | 146 | 98.0% |
 | `shared/prnfiles/prn_bundle.c` | 193 | 190 | 98.5% |
 | `shared/prnfiles/prn_bundle_apply.c` | 116 | 114 | 98.3% |
 | `shared/webaccess/wa_session.c` | 432 | 430 | 99.5% |
@@ -3595,7 +3598,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **127439** | **124519** | **97.7%** |
+| **total** | **128105** | **125134** | **97.7%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->

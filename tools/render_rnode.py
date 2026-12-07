@@ -1,20 +1,24 @@
 #!/usr/bin/env python3
-"""Render the round node's faces on the host and save them as PNG images.
+"""Render the touch nodes' faces on the host and save them as PNG images.
 
-The faces are built by firmware/node/main/node_rface.c, the code the
-Waveshare ESP32-S3-Touch-LCD-1.85's node firmware runs, from the fixed
-states in test/host/render_rnode.c, and drawn by dk518_render_scene()
-(shared/dial).  A PNG (Portable Network Graphics) image is written for
-each face, 360 x 360 as the node's frame holds it: English into
-docs/img/rnode-<scene>.png, German into docs/img/de/rnode-<scene>.png.
+The faces are built by firmware/node/main/node_rface.c, the code the node
+firmware of the Waveshare ESP32-S3-Touch-LCD-1.85 and of the Waveshare
+ESP32-C6-Touch-LCD-1.47 runs, from the fixed states in
+test/host/render_rnode.c.  The 1.85's are drawn by dk518_render_scene() at
+360 x 360, the C6-1.47's by dkr_render_scene() at 172 x 320 (shared/dial).
+A PNG (Portable Network Graphics) image is written for each face as the
+node's frame holds it: English into docs/img/rnode-<scene>.png and
+docs/img/c6node-<scene>.png, German into docs/img/de/.
 
-    python3 tools/render_rnode.py                 # every face, both languages
+    python3 tools/render_rnode.py                 # every face, both boards
     python3 tools/render_rnode.py meter -o /tmp/m.png --lang de
+    python3 tools/render_rnode.py --board c6147 angle
     python3 tools/render_rnode.py --check         # the committed images match
 
 --check compares pixels, not encoded bytes, and fails on any difference.
-That every string fits inside radius 150 is test_node_rface's, in the host
-suite.
+That every string fits the glass (inside radius 150 on the 1.85, inside
+the rounded text area on the C6-1.47) is test_node_rface's and
+test_node_aface's, in the host suite.
 
 SPDX-License-Identifier: MIT
 """
@@ -49,6 +53,7 @@ SOURCES = [
     "shared/dial/dial_scene.c",
     "shared/dial/dial_text.c",
     "shared/dial/dk518_draw.c",
+    "shared/dial/dkr_draw.c",
     "shared/ui/ui_theme.c",
     "shared/ncore/ncore_latch.c",
     "shared/ncore/ncore_policy.c",
@@ -112,6 +117,14 @@ SCENES = {
 
 LANGS = {"en": ".", "de": "de"}
 
+# The boards: the images' prefix, the renderer's last argument, and the
+# scenes the board never shows (the C6-1.47 has no latch: its off is deep
+# sleep, so no ON USB message).
+BOARDS = {
+    "ws185": ("rnode", [], set()),
+    "c6147": ("c6node", ["c6147"], {"on-usb"}),
+}
+
 
 def build(tmp: pathlib.Path) -> pathlib.Path:
     """Build the faces' renderer.
@@ -132,7 +145,8 @@ def build(tmp: pathlib.Path) -> pathlib.Path:
     return exe
 
 
-def render(exe: pathlib.Path, tmp: pathlib.Path, name: str, lang: str):
+def render(exe: pathlib.Path, tmp: pathlib.Path, name: str, lang: str,
+           board: str = "ws185"):
     """Render one scene.
 
     Args:
@@ -140,13 +154,15 @@ def render(exe: pathlib.Path, tmp: pathlib.Path, name: str, lang: str):
         tmp: A folder for the PPM (portable pixmap) file.
         name: The scene, a key of SCENES.
         lang: "en" or "de".
+        board: A key of BOARDS.
 
     Returns:
         The scene as an RGB (red, green, blue) image.
     """
     from PIL import Image
-    ppm = tmp / f"{name}-{lang}.ppm"
-    subprocess.run([str(exe), str(ppm), name, lang], check=True)
+    ppm = tmp / f"{board}-{name}-{lang}.ppm"
+    subprocess.run([str(exe), str(ppm), name, lang, *BOARDS[board][1]],
+                   check=True)
     return Image.open(ppm).convert("RGB")
 
 
@@ -198,6 +214,9 @@ def main() -> int:
     ap.add_argument("--lang", choices=sorted(LANGS) + ["all"], default="all",
                     help="language to render (default: all; German images "
                          "go to docs/img/de/)")
+    ap.add_argument("--board", choices=sorted(BOARDS) + ["all"],
+                    default="all",
+                    help="board to render (default: all)")
     ap.add_argument("--check", action="store_true",
                     help="fail if any render differs from the committed "
                          "image")
@@ -216,25 +235,32 @@ def main() -> int:
             sys.exit(f"unknown scene {name!r}; expected one of "
                      f"{', '.join(SCENES)}")
     langs = list(LANGS) if args.lang == "all" else [args.lang]
-    if args.output and (len(wanted) != 1 or len(langs) != 1):
-        sys.exit("--output takes exactly one scene and one --lang")
+    boards = list(BOARDS) if args.board == "all" else [args.board]
+    if args.output and (len(wanted) != 1 or len(langs) != 1
+                        or len(boards) != 1):
+        sys.exit("--output takes exactly one scene, one --lang and one "
+                 "--board")
 
     failed = False
     with tempfile.TemporaryDirectory() as td:
         tmp = pathlib.Path(td)
         exe = build(tmp)
-        for lang in langs:
-            for name in wanted:
-                out = args.output or (args.dir / LANGS[lang]
-                                      / f"rnode-{name}.png")
-                shown = f"{LANGS[lang]}/{out.name}".lstrip("./")
-                image = render(exe, tmp, name, lang)
-                if args.check:
-                    failed |= not compare(out, shown, image)
-                    continue
-                out.parent.mkdir(parents=True, exist_ok=True)
-                image.save(out)
-                print(f"wrote {out}")
+        for board in boards:
+            prefix, _, skip = BOARDS[board]
+            for lang in langs:
+                for name in wanted:
+                    if name in skip:
+                        continue
+                    out = args.output or (args.dir / LANGS[lang]
+                                          / f"{prefix}-{name}.png")
+                    shown = f"{LANGS[lang]}/{out.name}".lstrip("./")
+                    image = render(exe, tmp, name, lang, board)
+                    if args.check:
+                        failed |= not compare(out, shown, image)
+                        continue
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    image.save(out)
+                    print(f"wrote {out}")
     if failed:
         print("\nRun tools/render_rnode.py and review the new images.",
               file=sys.stderr)

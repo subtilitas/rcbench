@@ -962,6 +962,8 @@ jobs:
             "$(ls firmware/panel/node/rcbench-node-bal-[0-9]*.bin)"
           python3 tools/c6_image.py device node-display \
             "$(ls firmware/panel/node/rcbench-node-display-[0-9]*.bin)"
+          python3 tools/c6_image.py device node-c6147 \
+            "$(ls firmware/panel/node/rcbench-node-c6147-[0-9]*.bin)"
 
       # The managed components (firmware/panel/managed_components) come from
       # the ESP component registry at build time; the lock file pins their

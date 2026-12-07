@@ -2,10 +2,13 @@
  * @file nc_touch.c
  * @brief The node core's touch controller on the caller's I2C bus
  *        (nc_touch.h): the FT5x06 map of the ES3C28P's FT6336G and the M5
- *        Dial's FT3267, or the CST816 of the Guition JC3636K518C.
+ *        Dial's FT3267, the CST816 of the Guition JC3636K518C and the
+ *        Waveshare 1.85, or the AXS5106L of the Waveshare C6-1.47.
  *
- * Both maps start the point at register 0x02 and take one 5-byte read;
- * the decoders differ in what counts as a touch (ft5x06.h, cst816.h).
+ * The FT5x06 and CST816 maps start the point at register 0x02 and take
+ * one 5-byte read; the decoders differ in what counts as a touch
+ * (ft5x06.h, cst816.h).  The AXS5106L's read starts at 0x01 and takes 6
+ * bytes after a stop (axs5106.h).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -24,6 +27,18 @@
 /** @} */
 /** @brief The decoder. */
 #define TP_DECODE ft5x06_decode
+#elif NC_BOARD_TOUCH == NC_TOUCH_AXS5106
+#include "axs5106.h"
+/** @brief The address, the first register and the read's bytes. @{ */
+#define TP_ADDR AXS5106_ADDR
+#define TP_REG  AXS5106_REG_FIRST  /**< the first register */
+#define TP_LEN  AXS5106_READ_LEN   /**< the bytes of one read */
+/** @} */
+/** @brief The decoder. */
+#define TP_DECODE axs5106_decode
+/** @brief The AXS5106L takes the register's address and the read as two
+ *         transactions with a stop between, as the vendor's driver does. */
+#define TP_SPLIT 1
 #else
 #include "cst816.h"
 /** @brief The address, the first register and the read's bytes. @{ */
@@ -61,11 +76,19 @@ bool nc_touch_read(uint16_t *x, uint16_t *y)
 {
     const uint8_t reg = TP_REG;
     uint8_t d[TP_LEN];
+#ifdef TP_SPLIT
+    if (s_dev == NULL
+        || i2c_master_transmit(s_dev, &reg, 1, s_timeout_ms) != ESP_OK
+        || i2c_master_receive(s_dev, d, sizeof d, s_timeout_ms) != ESP_OK) {
+        return false;
+    }
+#else
     if (s_dev == NULL
         || i2c_master_transmit_receive(s_dev, &reg, 1, d, sizeof d,
                                        s_timeout_ms) != ESP_OK) {
         return false;
     }
+#endif
     return TP_DECODE(d, x, y);
 }
 

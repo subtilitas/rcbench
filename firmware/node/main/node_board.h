@@ -6,7 +6,7 @@
  *        nc_board.h), this file maps them and adds what depends on the
  *        role.
  *
- * Three boards:
+ * Four boards:
  *
  * - Waveshare ESP32-C6-Zero (CONFIG_RCNODE_BOARD_C6_ZERO,
  *   nc_board_c6zero.h): the power and the balance node.
@@ -15,6 +15,10 @@
  * - Waveshare ESP32-S3-Touch-LCD-1.85 (CONFIG_RCNODE_BOARD_WS185,
  *   nc_board_ws185.h): the round node in its power or its angle role
  *   (node_ws185.c brings the board up).
+ * - Waveshare ESP32-C6-Touch-LCD-1.47 (CONFIG_RCNODE_BOARD_C6147,
+ *   nc_board_c6147.h): the 172 x 320 node in its angle or its power role
+ *   (node_c6147.c brings the board up), with the 1.85's faces drawn for
+ *   the rectangle (dkr_face.h).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -51,8 +55,12 @@
 #define NODE_HAS_PWR    1   /**< the power role */
 #define NODE_HAS_BAL    CONFIG_RCNODE_BOARD_C6_ZERO  /**< the balance role on the C6-Zero */
 #endif
-/** @brief The angle role: the 1.85 board's image only. */
-#define NODE_HAS_ANG    CONFIG_RCNODE_BOARD_WS185
+/** @brief The touch-face boards: the round GUI's faces on a touch display,
+ *         the latch's power logic and the angle role beside the power
+ *         role. */
+#define NODE_BOARD_TFACE (CONFIG_RCNODE_BOARD_WS185 || CONFIG_RCNODE_BOARD_C6147)
+/** @brief The angle role: the touch-face boards' images only. */
+#define NODE_HAS_ANG    NODE_BOARD_TFACE
 /** @} */
 
 /** @brief Pins every board has. @{ */
@@ -114,6 +122,14 @@
  *         the TMP1075s and the LED strip, as the display node. */
 #define NODE_BOARD_DISPLAY 1
 /** @brief The LED strip's data: J9 pin 1 (nc_board_ws185.h). */
+#define NODE_PIN_STRIP NC_PIN_STRIP
+
+#elif CONFIG_RCNODE_BOARD_C6147
+
+/** @brief The board drives its display and touch (node_rdisp.c), the
+ *         TMP1075s and the LED strip, as the 1.85. */
+#define NODE_BOARD_DISPLAY 1
+/** @brief The LED strip's data: header pin 22, GPIO7 (nc_board_c6147.h). */
 #define NODE_PIN_STRIP NC_PIN_STRIP
 
 #endif
