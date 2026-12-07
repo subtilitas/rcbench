@@ -294,7 +294,7 @@ static void build(void)
     /* The bound sensor past the room takes the last place, so the cut
      * never drops it: it stays lit and picks back. */
     int bound_at = -1;
-    for (int i = room; i < found; ++i) {
+    for (int i = (room > 0) ? room : 0; i < found; ++i) {
         if (same_dev(v->bound_addr, &v->found[i])) {
             bound_at = i;
         }
