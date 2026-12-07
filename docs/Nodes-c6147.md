@@ -206,6 +206,12 @@ over the board's USB-C socket; the application alone
 Bluetooth LE. The console is the USB-C socket's USB Serial/JTAG at any
 baud rate: `role ang`, `role pwr`, `ang`, `power`, `status`.
 
+A board without rcbench firmware enters the ROM's download mode with BOOT
+(GPIO9) held while the cable goes in. The RST key restarts a running board.
+A release carries the merged image `rcbench-node-c6147-merged-<version>.bin`
+with its `.sig` file, and the [web flasher](../flasher/README.md) lists it
+as the C6-1.47 node; it writes the image at 0x0.
+
 ## Current limitations
 
 - The faces, the touch zones and their orientation against the glass, the

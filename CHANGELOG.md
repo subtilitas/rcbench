@@ -20,6 +20,14 @@ history is in git.
 
 ### Added
 
+- The web flasher lists the C6-1.47 node (`node-c6147`, ESP32-C6,
+  `rcbench-node-c6147-merged-<version>.bin` at 0x0, update kind 7) with its
+  connect hint (USB-C socket, BOOT on GPIO9, RST), its next-step line and
+  its installed-firmware name; the Check step tells it from the power node
+  (2) and the balance node (3) by the role record, which it carries from
+  its first build. `tools/flash_manifest.py` writes its row from a release's
+  merged image and holds it to the ESP32-C6. The page lists 13 boards in
+  Advanced.
 - The node image for the Waveshare ESP32-C6-Touch-LCD-1.47
   (`sdkconfig.c6147`, `rcbench-node-c6147-<version>.bin`, update kind 7,
   INFO board 4): the angle role (the default) or the power role on an

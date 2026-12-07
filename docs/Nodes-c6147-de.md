@@ -213,6 +213,13 @@ Das zusammengefügte Image (Bootloader, Partitionstabelle, Anwendung) geht
 Bluetooth LE. Die Konsole ist USB Serial/JTAG an der USB-C-Buchse, bei
 jeder Baudrate: `role ang`, `role pwr`, `ang`, `power`, `status`.
 
+Ein Board ohne rcbench-Firmware startet den Download-Modus des ROM, wenn
+BOOT (GPIO9) beim Einstecken des Kabels gehalten wird. Die Taste RST startet
+ein laufendes Board neu. Ein Release enthält das Merged-Image
+`rcbench-node-c6147-merged-<version>.bin` mit seiner `.sig`-Datei, und der
+[Web-Flasher](../flasher/README.md) führt es als C6-1.47-Knoten; er schreibt
+das Image an 0x0.
+
 ## Bekannte Einschränkungen
 
 - Die Gesichter, die Touch-Zonen und ihre Lage zum Glas, die Farben, die

@@ -271,12 +271,64 @@ def test_an_s3_image_of_another_chip_or_an_application_fails(
         fm.build(rel, listing("v0.24.0"), tmp_path / "fw")
 
 
+def add_c6147(folder, ver, chip=13, app=False):
+    """Write the C6-1.47 node's merged image and its signature."""
+    image = folder / f"rcbench-node-c6147-merged-{ver}.bin"
+    image.write_bytes(esp_image(chip, app=app))
+    (folder / (image.name + ".sig")).write_bytes(b"node-c6147")
+    (folder / "SHA256SUMS").unlink(missing_ok=True)
+
+
+def test_the_c6147_node_is_a_row_of_the_page(tmp_path):
+    """The image gets a row between the balance node's place and the C6."""
+    rel = tmp_path / "rel"
+    add_c6147(write_release(rel, "v0.24.0"), "0.24.0")
+    out = tmp_path / "fw"
+    fm.build(rel, listing("v0.24.0"), out)
+    m = json.loads((out / "v0.24.0" / "manifest.json").read_text())
+    boards = {i["board"]: i for i in m["images"]}
+    assert list(boards) == ["panel", "iomcu", "iomcu-rbmod", "dial",
+                            "node-pwr", "node-c6147", "c6"]
+    row = boards["node-c6147"]
+    assert row["chip"] == "esp32c6" and row["offset"] == 0
+    assert row["format"] == "bin"
+    assert row["file"] == "rcbench-node-c6147-merged-0.24.0.bin"
+    data = (out / "v0.24.0" / row["file"]).read_bytes()
+    assert row["size"] == len(data)
+    assert row["sha256"] == hashlib.sha256(data).hexdigest()
+    sig = out / "v0.24.0" / (row["file"] + ".sig")
+    assert sig.read_bytes() == b"node-c6147"
+
+
+def test_a_release_without_the_c6147_image_leaves_its_row_out(tmp_path):
+    """The row is optional: an older release lists the boards it has."""
+    rel = tmp_path / "rel"
+    write_release(rel, "v0.24.0")
+    fm.build(rel, listing("v0.24.0"), tmp_path / "fw")
+    m = json.loads((tmp_path / "fw" / "v0.24.0" / "manifest.json")
+                   .read_text())
+    assert "node-c6147" not in [i["board"] for i in m["images"]]
+
+
+@pytest.mark.parametrize("kwargs, text", [
+    ({"chip": 9}, "chip ID 9"),
+    ({"app": True}, "an application image"),
+])
+def test_a_c6147_image_of_another_chip_or_an_application_fails(
+        tmp_path, kwargs, text):
+    """The row is held to the ESP32-C6 and to the merged kind."""
+    rel = tmp_path / "rel"
+    add_c6147(write_release(rel, "v0.24.0"), "0.24.0", **kwargs)
+    with pytest.raises(fm.BuildError, match=text):
+        fm.build(rel, listing("v0.24.0"), tmp_path / "fw")
+
+
 def test_every_board_of_the_manifest_is_a_board_of_the_page():
     """The ids of IMAGES are the ids of flasher/src/boards.ts."""
     boards = pathlib.Path(fm.__file__).parent.parent / "flasher/src/boards.ts"
     ids = set(re.findall(r"\{ id: '([a-z0-9-]+)'", boards.read_text()))
     assert {row[0] for row in fm.IMAGES} <= ids
-    assert set(S3_BOARDS) <= {row[0] for row in fm.IMAGES}
+    assert set(S3_BOARDS) | {"node-c6147"} <= {row[0] for row in fm.IMAGES}
 
 
 def test_an_image_of_another_chip_fails(tmp_path):

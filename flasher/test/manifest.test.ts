@@ -82,6 +82,16 @@ test('the K518, the servo node and the 1.85 round node are read as ESP32-S3 imag
   bad(() => readManifest(manifest({ images: [image({ board: 'node-ws185', chip: 'esp32c6' })] }), 'v0.23.15'), /board node-ws185 is an esp32s3/);
 });
 
+test('the C6-1.47 node is read as an ESP32-C6 image, after the balance node in the order of the board list', () => {
+  const m = readManifest(manifest({ images: [
+    image({ board: 'c6', chip: 'esp32c6', file: 'rcbench-c6-merged-2.13.0.bin' }),
+    image({ board: 'node-c6147', chip: 'esp32c6', file: 'rcbench-node-c6147-merged-0.24.0.bin' }),
+    image({ board: 'node-pwr', chip: 'esp32c6', file: 'rcbench-node-pwr-merged-0.24.0.bin' }),
+  ] }), 'v0.23.15');
+  assert.deepEqual(m.images.map((i) => i.board), ['node-pwr', 'node-c6147', 'c6']);
+  bad(() => readManifest(manifest({ images: [image({ board: 'node-c6147', chip: 'esp32s3' })] }), 'v0.23.15'), /board node-c6147 is an esp32c6/);
+});
+
 test('a manifest for another tag is refused', () => {
   bad(() => readManifest(manifest(), 'v0.23.14'), /tag v0.23.15, v0.23.14 expected/);
 });
