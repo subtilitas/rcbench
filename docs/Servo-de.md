@@ -1451,7 +1451,12 @@ NODE nimmt die Winkel des Knotens in diesem Frame als 0° und schreibt
 zeigt. Er wird nie gespeichert: Er gilt bis zum Neustart, NULLPUNKT
 LÖSCHEN, dem Lösen der Bindung oder Winkelknoten AUS. Ein neuer
 Nullpunkt, eine andere Knoten-Achse oder ein anderes Knoten-Vorzeichen
-verwirft Nullpunkt und MAX von RUDER wie bei der IMU. Die Verbindung des
+verwirft Nullpunkt und MAX von RUDER wie bei der IMU, ebenso ein anderer
+gebundener Knoten, das Lösen der Bindung und WINKELKNOTEN AUS, ob der
+eigene Nullpunkt des Knotens gesetzt ist oder nicht. Solange der Knoten
+das Scharnier der Knoten-Achse als zu steil meldet (Schwerkraft unter
+0,50g auf dieser Achse), lesen die Läufe keinen Winkel von ihm, wie auch
+WINKELKNOTEN in SETUP keinen zeigt. Die Verbindung des
 Knotens ist nicht authentifiziert, wie die der IMU (`SECURITY.md`).
 
 Die READY-Zeilen WINKEL zeigen bei WINKELQUELLE NODE den Zustand des

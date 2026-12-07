@@ -174,19 +174,54 @@ TEST_CASE(zero_is_the_frames_angles_and_its_generation_counts)
     CHECK(!reading().r.zeroed);
 }
 
-/* An unbind with no zero set leaves the generation; OFF forgets the
- * reading. */
-TEST_CASE(off_and_an_unbind_without_a_zero_leave_the_generation)
+/* Another node, or none, is another source: OFF, an unbind and a bind
+ * raise the generation with no zero set too, so RUDDER drops a zero it
+ * took on the node before; a new link to the same node does not. */
+TEST_CASE(off_an_unbind_and_a_bind_raise_the_generation)
 {
     agr_up(&g, RCNODE_BOARD_WS185, 1u);
     agr_frame(&g, 10, 10, 0u);
-    const uint32_t gen = reading().zero_gen;
+    uint32_t gen = reading().zero_gen;
+    agr_drop(&g);
+    agr_run(&g, 1000u);
+    CHECK_EQ(reading().zero_gen, gen);
     agr_config(&g, false, AGR_ADDR);
     CHECK(!reading().r.valid);
-    CHECK_EQ(reading().zero_gen, gen);
+    CHECK(reading().zero_gen != gen);
+    gen = reading().zero_gen;
     agr_config(&g, true, AGR_ADDR);
     CHECK(!ang_node_zero(&g.c, g.now));     /* no current frame */
-    CHECK_EQ(reading().zero_gen, gen);
+    CHECK(ang_node_unbind(&g.c, g.now));
+    CHECK(reading().zero_gen != gen);
+    gen = reading().zero_gen;
+    agr_config(&g, true, "A0:B1:C2:7F:3A:22 R");
+    CHECK(reading().zero_gen != gen);
+}
+
+/* The steep flag of the axis a run reads makes its angle no reading; the
+ * other axis' flag does not. */
+TEST_CASE(a_steep_hinge_on_the_axis_read_is_no_reading)
+{
+    agr_up(&g, RCNODE_BOARD_WS185, 1u);
+    agr_frame(&g, 1234, -567, RCNODE_ANF_STEEP_Y);
+    const ang_reading_t r = reading();
+    CHECK(r.r.valid);
+    CHECK((r.flags & RCNODE_ANF_STEEP_Y) != 0u);
+    CHECK((r.flags & RCNODE_ANF_STEEP_X) == 0u);
+    servo_angle_in_t in;
+    memset(&in, 0, sizeof in);
+    CHECK(ang_handout_angle(&r, IMU_AXIS_X, false, &in));
+    CHECK(in.valid);
+    CHECK(near(in.deg, 12.34f));
+    memset(&in, 0, sizeof in);
+    CHECK(!ang_handout_angle(&r, IMU_AXIS_Y, false, &in));
+    CHECK(!in.valid);
+    agr_frame(&g, 1234, -567, RCNODE_ANF_STEEP_X);
+    const ang_reading_t x = reading();
+    CHECK(!ang_handout_angle(&x, IMU_AXIS_X, true, &in));
+    CHECK(ang_handout_angle(&x, IMU_AXIS_Y, true, &in));
+    CHECK(near(in.deg, 5.67f));
+    CHECK(!ang_handout_angle(NULL, IMU_AXIS_X, false, &in));
 }
 
 /* NODE FILTER is held to 1 to 50; the first frame of a link seeds it, so
@@ -228,7 +263,8 @@ int main(void)
     RUN(the_node_reads_as_the_imus_model_reads_the_same_angles);
     RUN(a_stale_stretch_counts_a_gap_timed_at_300ms);
     RUN(zero_is_the_frames_angles_and_its_generation_counts);
-    RUN(off_and_an_unbind_without_a_zero_leave_the_generation);
+    RUN(off_an_unbind_and_a_bind_raise_the_generation);
+    RUN(a_steep_hinge_on_the_axis_read_is_no_reading);
     RUN(the_filter_is_held_to_its_range_and_seeded_on_each_link);
     RUN(null_arguments);
     return test_summary("ang_source");

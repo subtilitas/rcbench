@@ -1330,7 +1330,11 @@ LIVE's ZERO row with ANGLE SOURCE NODE takes the node's angles of that
 frame as 0°, and writes `RCNODE_OP_ZERO` so the node's screen reads 0.0°
 at the same moment. It is never saved: it lasts until the restart, CLEAR
 ZERO, an unbind or ANGLE NODE OFF. A new zero, another NODE AXIS or NODE
-SIGN drops RUDDER's zero and MAX as for the IMU. The node's link is not
+SIGN drops RUDDER's zero and MAX as for the IMU, and so do another node
+bound, an unbind and ANGLE NODE OFF, with the node's own zero set or not.
+While the node flags the hinge of NODE AXIS too steep (gravity under
+0.50g on that axis) the runs read no angle from it, as SETUP's ANGLE NODE
+shows none. The node's link is not
 authenticated, as the IMU's (`SECURITY.md`).
 
 The READY rows ANGLE show the node's state with ANGLE SOURCE NODE, the
