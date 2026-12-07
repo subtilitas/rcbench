@@ -132,7 +132,7 @@ sums in `SHA256SUMS`.
 
    ```bash
    python -m esptool --chip esp32s3 -p /dev/ttyACM0 -b 460800 \
-     write-flash 0x0 rcbench-dial-merged-0.24.0-rc1.bin
+     write-flash 0x0 rcbench-dial-merged-0.24.0-rc2.bin
    ```
 
    esptool 5 spells the command `write-flash`; esptool 4 `write_flash`.
@@ -159,10 +159,11 @@ idf.py -B build-k518 -D SDKCONFIG=build-k518/sdkconfig \
 The board is a choice of `firmware/dial/main/Kconfig.projbuild`;
 `sdkconfig.k518` picks the K518 and its 16MB flash and 8MB octal PSRAM.
 CI names the K518's images `rcbench-dial-k518-<version>.bin` and
-`rcbench-dial-k518-merged-<version>.bin`. A release carries the merged
-image and its `.sig` file, for offset 0x0 as the Dial's; the web flasher
-lists it as the K518 ([flasher/README.md](../flasher/README.md)). The
-application image alone is not a release asset.
+`rcbench-dial-k518-merged-<version>.bin`. A release carries both, each
+with its `.sig` file: the merged image for offset 0x0 as the Dial's, which
+the web flasher lists as the K518 ([flasher/README.md](../flasher/README.md)),
+and the application image, the file `shared/devupd/devimg.c` names for
+the K518's update. No row of UPDATES sends it yet.
 
 The partition table (`firmware/dial/partitions.csv`) holds NVS, two
 application slots of 3,072kB and their otadata. The image is
@@ -241,7 +242,7 @@ it are done, its card holds the same hold
 ([Screens, The steps](Screens.md#the-steps)).
 
 1. The Dial is bound and linked, and the bench is SAFE. The row shows
-   `Dial: 0.23.18. Release: 0.24.0-rc1.` and `HOLD 2s TO UPDATE THE DIAL`.
+   `Dial: 0.23.18. Release: 0.24.0-rc2.` and `HOLD 2s TO UPDATE THE DIAL`.
 2. The 2s hold ends the Dial's knob link. The panel connects to the Dial's
    update service and sends BEGIN: kind DIAL, size, version and the
    image's SHA-256.
@@ -249,7 +250,7 @@ it are done, its card holds the same hold
    and the version. It then shows `UPDATE`, `v0.23.18 TO v0.24.0`, `PRESS
    TO ACCEPT`, the seconds left and `HOLD TO REFUSE` for 30s. Nothing is
    erased before the answer. The versions are MAJOR.MINOR.PATCH: BLE OTA
-   carries no rc, so 0.24.0-rc1 reads `v0.24.0`.
+   carries no rc, so 0.24.0-rc2 reads `v0.24.0`.
    - A press of the screen button released within 1s accepts.
    - A hold of 1s refuses.
    - No press in 30s refuses.

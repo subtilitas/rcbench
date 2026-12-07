@@ -448,6 +448,8 @@ jobs:
             "$(ls artifacts/node/rcbench-node-display-[0-9]*.bin)"
           python3 tools/c6_image.py device node-c6147 \
             "$(ls artifacts/node/rcbench-node-c6147-[0-9]*.bin)"
+          python3 tools/c6_image.py device dial-k518 \
+            "$(ls artifacts/dial-k518/rcbench-dial-k518-[0-9]*.bin)"
 
       # The printer files of the release in one text asset beside the
       # images (tools/printer_bundle.py): the panel's PRINTER FILES row
@@ -539,17 +541,21 @@ jobs:
              artifacts/dial/rcbench-dial-merged-*.bin dist/
           cp artifacts/dial/rcbench-dial-[0-9]*.bin.sig \
              artifacts/dial/rcbench-dial-merged-*.bin.sig dist/
-          # The merged images of three boards the web flasher writes over
-          # USB (flasher/README.md, "Boards and images"): the Dial
-          # firmware on the Guition JC3636K518C, the servo node and the
-          # 1.85 round node.  None takes an update over Bluetooth LE from
-          # a panel yet, so no application image of theirs is published.
-          cp artifacts/dial-k518/rcbench-dial-k518-merged-*.bin \
-             artifacts/node/rcbench-node-srv-merged-*.bin \
-             artifacts/node/rcbench-node-ws185-merged-*.bin dist/
-          cp artifacts/dial-k518/rcbench-dial-k518-merged-*.bin.sig \
-             artifacts/node/rcbench-node-srv-merged-*.bin.sig \
-             artifacts/node/rcbench-node-ws185-merged-*.bin.sig dist/
+          # The Dial firmware on the Guition JC3636K518C and the 1.85
+          # round node: the application a panel names for the device's
+          # update over Bluetooth LE (shared/devupd/devimg.c), and the
+          # merged image the web flasher writes at 0x0 over USB
+          # (flasher/README.md, "Boards and images").  The servo node
+          # takes no update from a panel (devimg names no image of it),
+          # so only its merged image is published.
+          # test/tools/test_release_assets.py holds every devimg.c image
+          # to a line here.
+          cp artifacts/dial-k518/rcbench-dial-k518-*.bin \
+             artifacts/node/rcbench-node-ws185-*.bin \
+             artifacts/node/rcbench-node-srv-merged-*.bin dist/
+          cp artifacts/dial-k518/rcbench-dial-k518-*.bin.sig \
+             artifacts/node/rcbench-node-ws185-*.bin.sig \
+             artifacts/node/rcbench-node-srv-merged-*.bin.sig dist/
           # The printer files' bundle and its signature: the file a panel
           # fetches on PRINTER FILES (shared/prnfiles/include/prn_bundle.h).
           cp artifacts/printers/rcbench-printers-*.txt \

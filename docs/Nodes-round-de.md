@@ -218,7 +218,10 @@ eingesteckt wird. Der Build ist der des Servoknotens
 `sdkconfig.defaults;sdkconfig.ws185`. Der CI-Job "Node image" nennt das
 Merged-Image `rcbench-node-ws185-merged-<version>.bin`. Ein Release enthält
 es mit seiner `.sig`-Datei, und der [Web-Flasher](../flasher/README.md) führt
-es als Rundknoten. Es wird bei 0x0 geschrieben.
+es als Rundknoten. Es wird bei 0x0 geschrieben. Ein Release enthält auch
+das Application-Image `rcbench-node-ws185-<version>.bin` mit seiner
+`.sig`-Datei, die Datei, die ein Panel für das Update des Knotens über
+Bluetooth LE nennt.
 
 ## Aktuelle Einschränkungen
 
