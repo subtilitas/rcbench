@@ -137,6 +137,8 @@ static void run_command(const ang_cmd_t *cmd, uint32_t now)
         } else {
             ESP_LOGI(TAG, "NAME to the node");
         }
+    } else if (cmd->kind == RNODE_CMD_SETROLE) {
+        panel_rnode_role(TAG, &s_ctl.core, cmd->arg, atomic_load(&s_live));
     } else if (cmd->kind == ANG_CMD_ZERO) {
         if (ang_node_zero(&s_ctl, now)) {
             ESP_LOGI(TAG, "zero at %d %d (0.01 deg)", (int)s_ctl.zero_x,

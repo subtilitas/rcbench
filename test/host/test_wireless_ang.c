@@ -67,19 +67,20 @@ TEST_CASE(the_entry_shows_its_rows_under_on)
     CHECK(rows[0].custom == NULL);
     CHECK(!settings_get_bool(SET_ANODE_EN));
     settings_set(SET_ANODE_EN, 1.0f);
-    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, rows, WL_ENTRY_ROWS_MAX), 10);
+    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, rows, WL_ENTRY_ROWS_MAX), 11);
     CHECK(rows[1].custom == &wireless_ang_scan_row);
     CHECK(rows[2].custom == &wireless_ang_bind_row);
     CHECK(rows[3].custom == &wireless_ang_name_row);
-    CHECK(rows[4].custom == &wireless_ang_x_row);
-    CHECK(rows[5].custom == &wireless_ang_y_row);
-    CHECK(rows[6].custom == &wireless_ang_bat_row);
-    CHECK(rows[7].custom == &wireless_ang_cal_row);
-    CHECK(rows[8].custom == &wireless_ang_zero_row);
-    CHECK(rows[9].custom == &wireless_ang_unzero_row);
+    CHECK(rows[4].custom == &wireless_ang_role_row);
+    CHECK(rows[5].custom == &wireless_ang_x_row);
+    CHECK(rows[6].custom == &wireless_ang_y_row);
+    CHECK(rows[7].custom == &wireless_ang_bat_row);
+    CHECK(rows[8].custom == &wireless_ang_cal_row);
+    CHECK(rows[9].custom == &wireless_ang_zero_row);
+    CHECK(rows[10].custom == &wireless_ang_unzero_row);
     CHECK(wireless_ang_x_row.live && wireless_ang_y_row.live);
-    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, NULL, 0), 10);
-    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, rows, 2), 10);
+    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, NULL, 0), 11);
+    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, rows, 2), 11);
     CHECK_EQ(wireless_pane_entry_of(SET_ANODE_EN), WL_ENTRY_ANG);
     char name[32];
     CHECK_STR_EQ(wireless_pane_name(WL_ENTRY_ANG, name, sizeof name),
@@ -95,7 +96,7 @@ TEST_CASE(the_entry_shows_its_rows_under_on)
     open_wireless(SET_ANODE_EN);
     CHECK_EQ(settings_screen_category(), SET_CAT_WIRELESS);
     CHECK_EQ(wireless_pane_selected(), WL_ENTRY_ANG);
-    CHECK_EQ(settings_screen_rows(SET_CAT_WIRELESS), 10);
+    CHECK_EQ(settings_screen_rows(SET_CAT_WIRELESS), 11);
 }
 
 TEST_CASE(a_scan_while_armed_is_refused_with_a_band_text)

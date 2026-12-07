@@ -163,6 +163,8 @@ static void run_command(const pnode_cmd_t *cmd, uint32_t now)
         } else {
             ESP_LOGI(TAG, "%s to the node", what);
         }
+    } else if (cmd->kind == RNODE_CMD_SETROLE) {
+        panel_rnode_role(TAG, &s_ctl.core, cmd->arg, atomic_load(&s_live));
     } else if (cmd->kind == PNODE_CMD_UNBIND) {
         char was[sizeof(s_ctl.cfg.addr)];
         memcpy(was, s_ctl.cfg.addr, sizeof(was));

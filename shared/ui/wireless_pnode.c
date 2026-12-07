@@ -73,6 +73,7 @@ static bool view_same(const pnode_view_t *a, const pnode_view_t *b)
 
 void wireless_pane_set_pnode(const pnode_view_t *v)
 {
+    wln_role_follow(&s_f);
     pnode_view_t next;
     if (v != NULL) {
         memcpy(&next, v, sizeof(next));
@@ -458,3 +459,8 @@ const char *wireless_pane_pnode_word(const pnode_view_t *v, char *buf,
     }
     return buf;
 }
+
+/* -------------------------------------------------------------- NODE ROLE */
+
+/** @brief NODE ROLE's row (WLN_ROLE_ROW(), wireless_node.h). */
+WLN_ROLE_ROW(wireless_pane_pnode_role_row, s_f);

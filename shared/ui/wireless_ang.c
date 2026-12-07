@@ -317,7 +317,7 @@ int wireless_ang_rows(wl_row_t *out, int max)
 {
     static const ui_setlist_custom_t *const k_rows[] = {
         &wireless_ang_scan_row, &wireless_ang_bind_row,
-        &wireless_ang_name_row, &wireless_ang_x_row, &wireless_ang_y_row,
+        &wireless_ang_name_row, &wireless_ang_role_row, &wireless_ang_x_row, &wireless_ang_y_row,
         &wireless_ang_bat_row, &wireless_ang_cal_row, &wireless_ang_zero_row,
         &wireless_ang_unzero_row,
     };
@@ -447,6 +447,7 @@ static bool same_live(const ang_view_t *a, const ang_view_t *b)
 
 void wireless_pane_set_ang(const ang_view_t *v)
 {
+    wln_role_follow(&s_f);
     ang_view_t next;
     if (v != NULL) {
         memcpy(&next, v, sizeof(next));
@@ -468,3 +469,8 @@ void wireless_pane_set_ang(const ang_view_t *v)
         settings_screen_live();
     }
 }
+
+/* -------------------------------------------------------------- NODE ROLE */
+
+/** @brief NODE ROLE's row (WLN_ROLE_ROW(), wireless_node.h). */
+WLN_ROLE_ROW(wireless_ang_role_row, s_f);

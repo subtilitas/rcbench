@@ -89,6 +89,9 @@ extern const ui_setlist_custom_t wireless_ang_scan_row;
 extern const ui_setlist_custom_t wireless_ang_bind_row;
 /** @brief NODE NAME (node_cfg_link.h). */
 extern const ui_setlist_custom_t wireless_ang_name_row;
+/** @brief NODE ROLE: the role the node runs; a tap lists the roles its
+ *         image runs (wireless_node.h). */
+extern const ui_setlist_custom_t wireless_ang_role_row;
 /** @brief ANGLE X: the angle about X from the zero and its q, live. */
 extern const ui_setlist_custom_t wireless_ang_x_row;
 /** @brief ANGLE Y, alike. */

@@ -1,8 +1,9 @@
 /**
  * @file
  * @brief The pane frame of every rcnode entry of SETUP > WIRELESS (POWER
- *        NODE, BALANCE NODE): the command queue, SCAN FOR NODE, BOUND
- *        NODE, SEARCH's view, the band's refusals and NODE NAME.  A role's
+ *        NODE, BALANCE NODE, ANGLE NODE): the command queue, SCAN FOR
+ *        NODE, BOUND NODE, SEARCH's view, the band's refusals, NODE NAME
+ *        and NODE ROLE.  A role's
  *        entry (wireless_pnode.c, wireless_bal.c) keeps one wln_t, points
  *        it at the frame's part of its view (rnode_view.h) and adds its own
  *        rows; the rows' callbacks take no argument, so the entry's own
@@ -22,6 +23,19 @@
  * - NODE NAME changes only while SAFE with the node's own settings known;
  *   its value is the node's name, OLD FIRMWARE for a linked node without
  *   its own settings, else NOT LINKED.
+ * - NODE ROLE names the role the node's INFO names, as the entry of that
+ *   role (POWER NODE, BALANCE NODE, ANGLE NODE).  A tap opens the list of
+ *   the roles its image runs (devimg_node_roles()) while SAFE with the
+ *   node's own settings known; a node whose image runs one role, or one
+ *   built before the image kind (OLD FIRMWARE), gets the reason on the
+ *   band.  A pick of another role is refused while the other role's entry
+ *   has another node bound; otherwise RNODE_CMD_SETROLE goes out and the
+ *   node restarts in the role.
+ * - Once the node's INFO names the role picked, on the same bound
+ *   address and while SAFE, the node moves: the other role's entry takes
+ *   its address and its own name and is switched ON, and this entry
+ *   unbinds it (wln_role_follow()).  A node that keeps its role (a pack
+ *   on the power node's XT60) stays where it is.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -58,6 +72,12 @@ typedef struct {
                                           view as the panel last read it */
     rnode_cmd_t         q[WLN_CMD_Q]; /**< the rows' commands, oldest first */
     unsigned            q_n;         /**< the commands in q */
+    uint8_t             pick_role;   /**< NODE ROLE's pick on its way, 0
+                                          none */
+    char                pick_addr[RNODE_ADDR_MAX]; /**< the node it went
+                                          to */
+    char                pick_name[RCNODE_UNAME_MAX + 1u]; /**< its own
+                                          name, "" none */
 } wln_t;
 
 /**
@@ -172,6 +192,114 @@ void wln_name_tap(const wln_t *f, bool info_seen,
  * @return Why, or NULL while SAFE.
  */
 const char *wln_locked(void);
+
+/**
+ * @brief The text of a role as NODE ROLE shows it: its entry's name.
+ * @param role RCNODE_ROLE_POWER, _BALANCE or _ANGLE.
+ * @return The text; "?" for another role.
+ */
+const char *wln_role_word(uint8_t role);
+
+/**
+ * @brief NODE ROLE's value: the role INFO names, or wln_cfg_unknown()'s
+ *        before the node's own settings are known.
+ * @param f   The frame.
+ * @param out The text.
+ * @param n   Its size.
+ */
+void wln_role_value(const wln_t *f, char *out, size_t n);
+
+/**
+ * @brief NODE ROLE's choices: the roles the image runs, POWER, BALANCE,
+ *        ANGLE in that order, while SAFE with the settings known and two
+ *        roles or more.
+ * @param f The frame.
+ * @return Their count; 0 sends a tap to wln_role_tap().
+ */
+int wln_role_choices(const wln_t *f);
+
+/**
+ * @brief NODE ROLE's choice @p i.
+ * @param f The frame.
+ * @param i The choice, 0 first.
+ * @return Its text; "" past the list.
+ */
+const char *wln_role_choice(const wln_t *f, int i);
+
+/**
+ * @brief NODE ROLE's choice in force: the role INFO names.
+ * @param f The frame.
+ * @return Its index; -1 for none.
+ */
+int wln_role_chosen(const wln_t *f);
+
+/**
+ * @brief NODE ROLE's choice @p i picked: nothing for the role in force; the
+ *        band's refusal while the role's entry has another node bound, or
+ *        while ARMED; else RNODE_CMD_SETROLE queued and the band's notice.
+ * @param f The frame.
+ * @param i The choice.
+ */
+void wln_role_pick(wln_t *f, int i);
+
+/**
+ * @brief NODE ROLE tapped without choices: the band says why (ARMED, NOT
+ *        LINKED, OLD FIRMWARE, one role).
+ * @param f The frame.
+ */
+void wln_role_tap(const wln_t *f);
+
+/**
+ * @brief The move of a node NODE ROLE restarted in another role: once its
+ *        INFO names that role on the bound address while SAFE, the role's
+ *        entry takes the address, the node's own name and ON, with a save
+ *        asked, this entry's UNBIND is queued and the band names the
+ *        entry.  Another address bound drops the pick.  Call with each new
+ *        view of the entry.
+ * @param f The frame, its view the new one.
+ */
+void wln_role_follow(wln_t *f);
+
+/**
+ * @brief NODE ROLE's row of an entry: the row @p row_ over the frame
+ *        @p frame_, with the small functions its hooks call.
+ */
+#define WLN_ROLE_ROW(row_, frame_)                                          \
+    static void row_##_value(char *out, size_t n)                           \
+    {                                                                       \
+        wln_role_value(&(frame_), out, n);                                  \
+    }                                                                       \
+    static int row_##_choices(void)                                         \
+    {                                                                       \
+        return wln_role_choices(&(frame_));                                 \
+    }                                                                       \
+    static const char *row_##_choice(int i)                                 \
+    {                                                                       \
+        return wln_role_choice(&(frame_), i);                               \
+    }                                                                       \
+    static int row_##_chosen(void)                                          \
+    {                                                                       \
+        return wln_role_chosen(&(frame_));                                  \
+    }                                                                       \
+    static void row_##_pick(int i)                                          \
+    {                                                                       \
+        wln_role_pick(&(frame_), i);                                        \
+    }                                                                       \
+    static void row_##_tap(void)                                            \
+    {                                                                       \
+        wln_role_tap(&(frame_));                                            \
+    }                                                                       \
+    const ui_setlist_custom_t row_ = {                                      \
+        .label = TX_NODE_ROW_ROLE,                                          \
+        .help = TX_NODE_ROW_ROLE_HELP,                                      \
+        .value_text = row_##_value,                                         \
+        .tap = row_##_tap,                                                  \
+        .choices = row_##_choices,                                          \
+        .choice = row_##_choice,                                            \
+        .chosen = row_##_chosen,                                            \
+        .pick = row_##_pick,                                                \
+        .locked = wln_locked,                                               \
+    }
 
 #ifdef __cplusplus
 }

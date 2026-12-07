@@ -208,6 +208,9 @@ extern const ui_setlist_custom_t wireless_pane_pnode_i228_row;
 /** @brief NODE NAME: the node's own name (node_cfg_link.h); a tap opens
  *         the name keyboard while SAFE with the node's settings known. */
 extern const ui_setlist_custom_t wireless_pane_pnode_name_row;
+/** @brief NODE ROLE: the role the node runs; a tap lists the roles its
+ *         image runs (wireless_node.h). */
+extern const ui_setlist_custom_t wireless_pane_pnode_role_row;
 /** @brief INA228 ADDRESS: AUTO or 0x40 to 0x4F on the node; each step
  *         writes the next while SAFE. */
 extern const ui_setlist_custom_t wireless_pane_pnode_addr_row;

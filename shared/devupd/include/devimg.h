@@ -149,11 +149,37 @@ devimg_id_t devimg_pnode_image(uint8_t board);
  *             row, devimg_pnode_image() for the power node's row
  * @param kind the kind the node names; 0 from a node built before the kind
  * @return the image of a node kind (BLEOTA_KIND_NODE_POWER, _NODE_BAL,
- *         _NODE_POWER_S3); @p row for 0 or any other kind, and
- *         DEVIMG_COUNT when @p row is DEVIMG_COUNT (a board no image is
- *         for)
+ *         _NODE_POWER_S3, _NODE_WS185, _NODE_C6147); @p row for 0 or any
+ *         other kind, and DEVIMG_COUNT when @p row is DEVIMG_COUNT (a
+ *         board no image is for).  devimg_fits() holds the image to the
+ *         node's board before the first byte goes out.
  */
 devimg_id_t devimg_node_image(devimg_id_t row, uint8_t kind);
+
+/** @brief A role's bit in devimg_node_roles()' mask, RCNODE_ROLE_* 1 to 7:
+ *         the bit of ncore_role.h's NCORE_ROLE_BIT(). */
+#define DEVIMG_ROLE_BIT(r) ((uint8_t)(1u << (r)))
+
+/**
+ * @brief The roles a node image runs, by the board the node's INFO names
+ *        and the image kind its CONFIG names: the roles SETUP > WIRELESS'
+ *        NODE ROLE offers (RCNODE_OP_ROLE).  The node's own table
+ *        (firmware/node/main/node_roles.c) holds the same masks;
+ *        test_devimg_board compares the two.
+ *
+ * | Board         | Kind | Roles           |
+ * |---------------|------|-----------------|
+ * | C6-Zero (1)   | 2, 3 | POWER, BALANCE  |
+ * | ES3C28P (2)   | 4    | POWER           |
+ * | WS185 (3)     | 6    | POWER, ANGLE    |
+ * | C6147 (4)     | 7    | ANGLE, POWER    |
+ *
+ * @param board RCNODE_BOARD_*
+ * @param kind  BLEOTA_KIND_*; 0 from a node built before the kind
+ * @return DEVIMG_ROLE_BIT() of each role; 0 for kind 0, the servo image
+ *         and any pair no image has
+ */
+uint8_t devimg_node_roles(uint8_t board, uint8_t kind);
 
 /**
  * @brief A row's image follows its node's board: @p row takes @p now.
