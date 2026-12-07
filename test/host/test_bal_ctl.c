@@ -759,6 +759,28 @@ TEST_CASE(the_radio_states_read_through)
     CHECK(bleu_profile_valid(&bal_profile));
 }
 
+/* A STATUS with RCNODE_ST_UNBIND (a node whose PWR key was held 10s)
+ * forgets the node, as SETUP's unbind does. */
+TEST_CASE(the_nodes_unbind_flag_forgets_the_node)
+{
+    brig_t r;
+    brig_up(&r);
+    const uint32_t seq = r.c.bind_seq;
+    brig_status(&r, 1u);
+    brig_run(&r, 5u);
+    CHECK_EQ(r.c.node_unbinds, 0u);
+    CHECK(r.c.cfg.addr[0] != '\0');
+    r.st_flags = RCNODE_ST_UNBIND;
+    brig_status(&r, 2u);
+    brig_run(&r, 5u);
+    CHECK_EQ(r.c.node_unbinds, 1u);
+    CHECK_EQ(r.c.bind_seq, seq + 1u);
+    CHECK_STR_EQ(r.c.cfg.addr, "");
+    const unsigned connects = r.connects;
+    brig_run(&r, 3u * BLEU_RETRY_MS);
+    CHECK_EQ(r.connects, connects);
+}
+
 int main(void)
 {
     RUN(the_link_comes_up_and_blades_then_rpm_are_written);
@@ -781,5 +803,6 @@ int main(void)
     RUN(info_finds_a_node_restart_and_a_reconnect_is_none);
     RUN(the_radio_states_read_through);
     RUN(the_update_hold_hands_the_link_over_and_takes_it_back);
+    RUN(the_nodes_unbind_flag_forgets_the_node);
     return test_summary("bal_ctl");
 }

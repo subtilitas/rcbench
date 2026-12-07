@@ -143,6 +143,10 @@ typedef struct {
     uint32_t      sync_taken;  /**< nc.taken the shunt was last decided on:
                                     a CONFIG after it decides again */
     uint32_t      adopt_seq;   /**< counts each value to take */
+    bool          unbind_due;  /**< the node asked to be forgotten: a STATUS
+                                    with RCNODE_ST_UNBIND, taken at the next
+                                    step as pnode_ctl_unbind() */
+    uint32_t      node_unbinds; /**< unbinds the node asked for, counted */
 } pnode_ctl_t;
 
 /** @brief Clear: POWER NODE OFF, nothing bound.  @param c NULL does

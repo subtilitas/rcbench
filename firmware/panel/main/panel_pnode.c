@@ -318,6 +318,11 @@ void panel_pnode_blec_publish(uint32_t now)
     }
     log_info(&s_view_next);
     log_counters(now);
+    static uint32_t unbinds;
+    if (s_ctl.node_unbinds != unbinds) {
+        unbinds = s_ctl.node_unbinds;
+        ESP_LOGI(TAG, "the node's PWR key was held 10s: node unbound");
+    }
     taskENTER_CRITICAL(&s_mux);
     s_view = s_view_next;
     s_bind_seq = s_ctl.bind_seq;

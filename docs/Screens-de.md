@@ -7881,6 +7881,12 @@ Das Band zeigt `LEISTUNGSKNOTEN: 300ms KEIN MESSWERT`, wenn ein verbundener
 Knoten keine Messwerte mehr sendet, und `LEISTUNGSKNOTEN VERLOREN`, wenn die
 Verbindung bei SAFE abbricht.
 
+Ein Knoten, dessen PWR-Taste 10s gehalten wird (das 1.85-Board in der
+Rolle POWER), bittet darum, vergessen zu werden (`RCNODE_ST_UNBIND` in
+seinem STATUS): das Panel löst ihn wie beim eigenen Lösen von Gebundener
+Knoten und speichert die gelöste Bindung. Der Controller des
+Auswuchtknotens nimmt dasselbe Flag.
+
 ### WIRELESS: der Auswuchtknoten
 
 ![WIRELESS auf dem AUSWUCHTKNOTEN-Eintrag](img/de/setup-wireless-bal.png)
