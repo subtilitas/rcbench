@@ -40,7 +40,7 @@ rcbench/
     vibe/                 balance measurement: index comparator · 1x, 2x and blade-pass demodulator · two-run and four-run solvers
     ledstrip/             LED strip light: colour ramp · brightness · POWER and TEMPERATURE modes · 0.80A current cap
     dial/                 the M5Stack Dial's faces: lists, values, readings and rings, link and bind; the Guition JC3636K518C's boot face; host-rendered
-    ncore/                the node core's pure C half, shared by the sensor nodes and the Dial (firmware/nodecore is the ESP-IDF half); one list file per subsystem; power.cmake: the battery, sleep and switch-off policy (ncore_policy.c); store.cmake: the settings records (ncore_store.c); role.cmake: the role rules (ncore_role.c)
+    ncore/                the node core's pure C half, shared by the sensor nodes and the Dial (firmware/nodecore is the ESP-IDF half); one list file per subsystem; power.cmake: the battery, sleep and switch-off policy and the latch board's key, dimming and cutoff (ncore_policy.c, ncore_latch.c); store.cmake: the settings records (ncore_store.c); role.cmake: the role rules (ncore_role.c)
     scanner/              QR scanner: line and answer framer · GM861 command frames, CRC, wanted zones and start sequencer · the port between them and the panel's UART task
   protocols/              one module per external interface: a pure C core, its RP2350 pin driver in rp2350/, a README.md
     dshot/                DShot frames · GCR decode · eRPM · PIO driver, plain and bidirectional
@@ -71,7 +71,7 @@ rcbench/
     dial/                 ESP-IDF project (ESP32-S3): the M5Stack Dial, and the Guition JC3636K518C with sdkconfig.k518 ([The M5Stack Dial](Dial.md))
     node/                 ESP-IDF project (ESP32-C6): the sensor nodes ([The sensor nodes](Nodes.md))
     devota/               ESP-IDF component: the update's device side on the Dial and the nodes
-    nodecore/             ESP-IDF component: the node core the sensor nodes and the Dial share; include/nc_board_*.h holds each board's pins and facts
+    nodecore/             ESP-IDF component: the node core the sensor nodes and the Dial share ([The node core](Nodes-core.md)); include/nc_board_*.h holds each board's pins and facts; one list file per subsystem: lcd, touch, power, store, ble, role (no source)
     rpbb/                 pico-sdk project (RP2354B): the rpbb converter firmware, two converters answering as two TPS55285; core/ is its control core and the integration (register map, core 0 supervision, core 1 tick), host-tested; src/ the hardware layer (PWM, ADC, ADS131M08, limit DAC, core 1 tick, watchdog); include/rpbb_pins.h its GPIO map
   test/host/              the host suite, one binary per module or screen
   hardware/               board design record; no board exists
@@ -413,6 +413,26 @@ cp firmware/node/build-display/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbe
 cp firmware/node/build-ws185/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-ws185-$v.bin
 cp firmware/node/build-c6147/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-c6147-$v.bin
 
+# the node images, one build directory each (The sensor nodes, Building and
+# flashing); the board and the image come from the sdkconfig files named in
+# SDKCONFIG_DEFAULTS, the chip from IDF_TARGET (ESP32-C6 where it is not set)
+cd firmware/node
+idf.py -B build-pwr -D SDKCONFIG=build-pwr/sdkconfig build
+idf.py -B build-bal -D SDKCONFIG=build-bal/sdkconfig \
+  -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.balance" build
+idf.py -B build-display -D SDKCONFIG=build-display/sdkconfig \
+  -D IDF_TARGET=esp32s3 \
+  -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.s3_es3c28p" build
+idf.py -B build-srv -D SDKCONFIG=build-srv/sdkconfig \
+  -D IDF_TARGET=esp32s3 \
+  -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.s3_es3c28p;sdkconfig.servo" build
+idf.py -B build-ws185 -D SDKCONFIG=build-ws185/sdkconfig \
+  -D IDF_TARGET=esp32s3 \
+  -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ws185" build
+idf.py -B build-c6147 -D SDKCONFIG=build-c6147/sdkconfig \
+  -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.c6147" build
+cd ../..
+
 # panel without the touch injector: every panel build, a release's too,
 # looks once at start-up for one at 0x14 beside the glass
 # (testbench/touch-injector), and RCBENCH_TOUCH_INJECTOR=OFF leaves that
@@ -523,7 +543,7 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 | `tools/stack_check.py` | reads every panel task's deepest call chain out of the built ELF (Executable and Linkable Format) file and fails when one exceeds its stack less 1024 bytes; decodes the ESP32-P4's RISC-V code with `tools/stack_riscv.py` and stops on an ELF of another machine; CI runs it after both panel builds; takes the build directory, default `firmware/panel/build`; `-v` prints each deepest chain and every call it cannot follow; `--check-doc` holds the task table in [Performance](Performance.md#stacks) to the build; `--iomcu` reads the IOmcu image instead and fails when a core's deepest chain, one interrupt and 256 bytes exceed its stack; with `--check-doc` it holds core 0's row of the IOmcu table, the count of calls through a register reachable from `main` in both Performance pages and core 0's sentence in `STATUS.md`; the ELF reader and the call graph are in `tools/stack_elf.py`, the IOmcu's half in `tools/stack_iomcu.py` |
 | `tools/check_panel_console.py` | reads a panel ELF file for the console relay's symbols and its link line: `off ELF` fails when the image holds any of them, `on ELF` fails when it lacks one. CI and the release workflow hold every released build to `off` |
 | `tools/check_perf_log.py` | reads a panel ELF file for the start-up probe's text, the stack scan's text and the `scan_stacks` symbol: `off ELF` fails when the image holds any of them, `on ELF` fails when it lacks any; `ci.yml` runs both on its two panel builds and `release.yml` runs `off` on the release image, so a release build that omits `-D RCBENCH_PERF_LOG=OFF` fails |
-| `tools/image_facts.py` | reads from each node and Dial build the facts a device in the field depends on: project, chip, update kind, partition table, USB console commands, and which NVS (non-volatile storage) namespaces and keys, UUIDs (universally unique identifiers) and name patterns the image holds; `--check NAME=BUILD ...` fails on a fact that differs from `tools/image_facts.json`, `--update NAME=BUILD ...` writes the baseline after a deliberate change; node.yml and dial.yml run the check on every build |
+| `tools/image_facts.py` | reads from each node and Dial build the facts a device in the field depends on: project, chip, update kind, partition table, USB console commands, and which NVS (non-volatile storage) namespaces and keys, UUIDs (universally unique identifiers) and name patterns the image holds; `--check NAME=BUILD ...` fails on a fact that differs from `tools/image_facts.json`, `--update NAME=BUILD ...` writes the baseline after a deliberate change; node.yml and dial.yml run the check on every build; the baseline holds `node-pwr`, `node-bal`, `node-display`, `node-srv`, `dial`, `dial-hooks` and `dial-k518`, and no entry for the 1.85 and C6-1.47 node images ([The node core](Nodes-core.md#tests-and-baselines)) |
 | `tools/image_slot.py` | reads the partition table of a panel build and fails when the image is larger than the smaller of the two OTA (over-the-air) application slots, when the table has fewer than two such slots, or when they differ in size; prints the room left; takes the build directory, default `firmware/panel/build` |
 | `tools/psram_bss.py` | reads the linker map of a panel build and fails when a line in the entries of a mapping in `firmware/panel/main/psram_bss.lf` is not `<object> (rcbench_extram_bss)`, when an object that the fragment maps to PSRAM (pseudo-static random-access memory) holds no .bss in `.ext_ram.bss` or keeps any .bss in internal RAM; prints the bytes moved; `--list N` also lists every object with more than N bytes of .bss in internal RAM; takes the build directory, default `firmware/panel/build` |
 | `tools/check_sizes.py` | counts the code lines of every file git tracks (a code line is not blank and not comment-only: comments and Doxygen blocks in C, C++, headers, TypeScript and JavaScript, and `#` comments and docstrings in Python, are left out; other file kinds count their non-blank lines) and holds the files over 1,000 code lines to `tools/check_sizes.txt`, which gives each one's reason to stay whole and, for some, a code-line count with a tolerance; `--check` fails on a file over 1,000 code lines that the list does not name, a listed file at or under 1,000 code lines, a count outside its tolerance and an exclusion that covers nothing; a file whose head names the `tools/gen_*.py` that generates it, when CI runs that generator with `--check`, is not listed |

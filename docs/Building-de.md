@@ -40,7 +40,7 @@ rcbench/
     vibe/                 Messung der Unwucht: Index-Komparator · Demodulator für 1x, 2x und Blattfrequenz · Löser für zwei und vier Läufe
     ledstrip/             LED-Streifen: Farbverlauf · Helligkeit · Modi POWER und TEMPERATURE · Strombegrenzung 0,80A
     dial/                 die Faces des M5Stack Dial: Listen, Werte, Messwerte und Ringe, Link und Binden; das Start-Face des Guition JC3636K518C; auf dem Host gerendert
-    ncore/                die reine C-Hälfte des Node-Kerns, gemeinsam für die Sensorknoten und das Dial (firmware/nodecore ist die ESP-IDF-Hälfte); eine Listendatei je Subsystem; power.cmake: die Regeln für Akku, Schlaf und Abschalten (ncore_policy.c); store.cmake: die Einstellungs-Records (ncore_store.c); role.cmake: die Rollenregeln (ncore_role.c)
+    ncore/                die reine C-Hälfte des Node-Kerns, gemeinsam für die Sensorknoten und das Dial (firmware/nodecore ist die ESP-IDF-Hälfte); eine Listendatei je Subsystem; power.cmake: die Regeln für Akku, Schlaf und Abschalten und für Taste, Dimmen und Abschaltung des Latch-Boards (ncore_policy.c, ncore_latch.c); store.cmake: die Einstellungs-Records (ncore_store.c); role.cmake: die Rollenregeln (ncore_role.c)
     scanner/              QR-Scanner: Framer für Zeilen und Antworten · GM861-Befehlsframes, CRC, gewünschte Zonen und Startablauf · der Port zwischen ihnen und dem UART-Task des Panels
   protocols/              ein Modul je externem Interface: ein Kern in reinem C, sein RP2350-Pin-Treiber in rp2350/, eine README.md
     dshot/                DShot-Frames · GCR-Dekodierung · eRPM · PIO-Treiber, einfach und bidirektional
@@ -70,7 +70,7 @@ rcbench/
     dial/                 ESP-IDF-Projekt (ESP32-S3): das M5Stack Dial und mit sdkconfig.k518 der Guition JC3636K518C ([Das M5Stack Dial](Dial-de.md))
     node/                 ESP-IDF-Projekt (ESP32-C6): die Sensorknoten ([Die Sensorknoten](Nodes-de.md))
     devota/               ESP-IDF-Komponente: die Geräteseite des Updates auf dem Dial und den Knoten
-    nodecore/             ESP-IDF-Komponente: der Node-Kern, den die Sensorknoten und das Dial teilen; include/nc_board_*.h hält Pins und Fakten jedes Boards
+    nodecore/             ESP-IDF-Komponente: der Node-Kern, den die Sensorknoten und das Dial teilen ([Der Node-Kern](Nodes-core-de.md)); include/nc_board_*.h hält Pins und Fakten jedes Boards; eine Listendatei je Subsystem: lcd, touch, power, store, ble, role (ohne Quelle)
     rpbb/                 pico-sdk-Projekt (RP2354B): die Firmware des rpbb-Wandlers, zwei Wandler, die als zwei TPS55285 antworten; core/ ist ihr Regelkern mit der Integration (Registerabbildung, Aufsicht auf Core 0, Tick auf Core 1), host-getestet; src/ die Hardwareschicht (PWM, ADC, ADS131M08, Limit-DAC, Core-1-Tick, Watchdog); include/rpbb_pins.h ihre GPIO-Belegung
   test/host/              die Host-Suite, eine Binary je Modul oder Bildschirm
   hardware/               Platinen-Designprotokoll; keine Platine existiert
@@ -430,6 +430,26 @@ cp firmware/node/build-display/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbe
 cp firmware/node/build-ws185/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-ws185-$v.bin
 cp firmware/node/build-c6147/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-c6147-$v.bin
 
+# die Knoten-Images, je ein Build-Ordner (Die Sensorknoten, Bauen und
+# Flashen); Board und Image kommen aus den sdkconfig-Dateien in
+# SDKCONFIG_DEFAULTS, der Chip aus IDF_TARGET (ESP32-C6, wo keiner gesetzt ist)
+cd firmware/node
+idf.py -B build-pwr -D SDKCONFIG=build-pwr/sdkconfig build
+idf.py -B build-bal -D SDKCONFIG=build-bal/sdkconfig \
+  -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.balance" build
+idf.py -B build-display -D SDKCONFIG=build-display/sdkconfig \
+  -D IDF_TARGET=esp32s3 \
+  -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.s3_es3c28p" build
+idf.py -B build-srv -D SDKCONFIG=build-srv/sdkconfig \
+  -D IDF_TARGET=esp32s3 \
+  -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.s3_es3c28p;sdkconfig.servo" build
+idf.py -B build-ws185 -D SDKCONFIG=build-ws185/sdkconfig \
+  -D IDF_TARGET=esp32s3 \
+  -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ws185" build
+idf.py -B build-c6147 -D SDKCONFIG=build-c6147/sdkconfig \
+  -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.c6147" build
+cd ../..
+
 # Panel ohne Touch-Injector: jeder Panel-Build, auch der eines Releases,
 # sucht beim Start einmal einen Touch-Injector an 0x14 neben dem Glas
 # (testbench/touch-injector); RCBENCH_TOUCH_INJECTOR=OFF lässt diesen Code
@@ -543,7 +563,7 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 | `tools/stack_check.py` | liest die tiefste Aufrufkette jeder Panel-Task aus der gebauten ELF-Datei (Executable and Linkable Format) und schlägt fehl, wenn eine ihren Stack abzüglich 1024 Bytes überschreitet; dekodiert den RISC-V-Code des ESP32-P4 mit `tools/stack_riscv.py` und hält bei einer ELF-Datei einer anderen Maschine an; CI führt es nach beiden Panel-Builds aus; nimmt das Build-Verzeichnis, Standard `firmware/panel/build`; `-v` gibt jede tiefste Kette und jeden Aufruf aus, dem es nicht folgen kann; `--check-doc` hält die Task-Tabelle in [Performance](Performance-de.md#stacks) am Build; `--iomcu` liest stattdessen das IOmcu-Image und schlägt fehl, wenn die tiefste Kette eines Kerns, ein Interrupt und 256 Bytes seinen Stack überschreiten; mit `--check-doc` hält es die Zeile von Kern 0 der IOmcu-Tabelle, die Zahl der von `main` aus erreichbaren Aufrufe über ein Register in beiden Performance-Seiten und den Satz zu Kern 0 in `STATUS.md`; der ELF-Leser und der Aufrufgraph stehen in `tools/stack_elf.py`, die IOmcu-Hälfte in `tools/stack_iomcu.py` |
 | `tools/check_panel_console.py` | liest eine ELF-Datei des Panels auf die Symbole des Konsolen-Relays und seine Link-Zeile: `off ELF` schlägt fehl, wenn das Image eines davon enthält, `on ELF`, wenn ihm eines fehlt. CI und der Release-Workflow halten jeden veröffentlichten Build an `off` |
 | `tools/check_perf_log.py` | liest eine ELF-Datei des Panels auf den Text der Start-up-Messung, den Text des Stack-Scans und das Symbol `scan_stacks`: `off ELF` schlägt fehl, wenn das Image eines davon enthält, `on ELF`, wenn ihm eines fehlt; `ci.yml` führt beides auf seinen zwei Panel-Builds aus und `release.yml` führt `off` auf dem Release-Image aus, so dass ein Release-Build, der `-D RCBENCH_PERF_LOG=OFF` weglässt, fehlschlägt |
-| `tools/image_facts.py` | liest aus jedem Node- und Dial-Build die Fakten, von denen ein Gerät im Feld abhängt: Projekt, Chip, Update-Kind, Partitionstabelle, Befehle der USB-Konsole und welche NVS-Namensräume und -Schlüssel (Non-Volatile Storage), UUIDs (Universally Unique Identifiers) und Namensmuster das Image enthält; `--check NAME=BUILD ...` schlägt bei einem Fakt fehl, der von `tools/image_facts.json` abweicht, `--update NAME=BUILD ...` schreibt die Baseline nach einer gewollten Änderung; node.yml und dial.yml prüfen jeden Build |
+| `tools/image_facts.py` | liest aus jedem Node- und Dial-Build die Fakten, von denen ein Gerät im Feld abhängt: Projekt, Chip, Update-Kind, Partitionstabelle, Befehle der USB-Konsole und welche NVS-Namensräume und -Schlüssel (Non-Volatile Storage), UUIDs (Universally Unique Identifiers) und Namensmuster das Image enthält; `--check NAME=BUILD ...` schlägt bei einem Fakt fehl, der von `tools/image_facts.json` abweicht, `--update NAME=BUILD ...` schreibt die Baseline nach einer gewollten Änderung; node.yml und dial.yml prüfen jeden Build; die Baseline hält `node-pwr`, `node-bal`, `node-display`, `node-srv`, `dial`, `dial-hooks` und `dial-k518` und hat keinen Eintrag für die Images des 1.85- und des C6-1.47-Knotens ([Der Node-Kern](Nodes-core-de.md#tests-und-baselines)) |
 | `tools/image_slot.py` | liest die Partitionstabelle eines Panel-Builds und schlägt fehl, wenn das Image größer ist als der kleinere der zwei OTA-Anwendungsslots (Over-the-Air), wenn die Tabelle weniger als zwei solche Slots hat oder wenn sie sich in der Größe unterscheiden; gibt den verbleibenden Platz aus; nimmt das Build-Verzeichnis, Standard `firmware/panel/build` |
 | `tools/psram_bss.py` | liest die Linker-Map eines Panel-Builds und schlägt fehl, wenn eine Zeile in den Einträgen eines Mappings in `firmware/panel/main/psram_bss.lf` nicht `<object> (rcbench_extram_bss)` lautet, wenn ein Objekt, das das Fragment in den PSRAM (Pseudo-Static Random-Access Memory) legt, kein .bss in `.ext_ram.bss` hat oder .bss im internen RAM behält; gibt die verschobenen Bytes aus; `--list N` listet außerdem jedes Objekt mit mehr als N Bytes .bss im internen RAM; nimmt das Build-Verzeichnis, Standard `firmware/panel/build` |
 | `tools/check_sizes.py` | zählt die Code-Zeilen jeder Datei, die git verfolgt (eine Code-Zeile ist weder leer noch nur Kommentar: Kommentare und Doxygen-Blöcke in C, C++, Headern, TypeScript und JavaScript sowie `#`-Kommentare und Docstrings in Python zählen nicht; andere Dateiarten zählen ihre nicht leeren Zeilen), und hält die Dateien über 1 000 Code-Zeilen an `tools/check_sizes.txt`, das für jede den Grund nennt, warum sie ganz bleibt, und für einige eine Code-Zeilenzahl mit Toleranz; `--check` schlägt fehl bei einer Datei über 1 000 Code-Zeilen, die die Liste nicht nennt, einer gelisteten Datei mit 1 000 Code-Zeilen oder weniger, einer Zahl außerhalb ihrer Toleranz und einem Ausschluss, der nichts trifft; eine Datei, deren Kopf das `tools/gen_*.py` nennt, das sie erzeugt, steht nicht in der Liste, wenn CI diesen Generator mit `--check` ausführt |

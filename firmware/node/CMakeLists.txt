@@ -1,12 +1,19 @@
 # The sensor nodes' firmware: one ESP-IDF (Espressif Internet-of-Things
-# Development Framework) project for the ESP32-C6 on a Waveshare
-# ESP32-C6-Zero, the power node and the remote servo node on the
-# ES3C28P 2.8" ESP32-S3 display board, and the touch nodes on the Waveshare
-# ESP32-S3-Touch-LCD-1.85 and on the Waveshare ESP32-C6-Touch-LCD-1.47 in
-# their angle or power role.  The image (its update kind and
-# default role) and the board are chosen at build time,
-# main/Kconfig.projbuild; the C6-Zero's two images carry the power and the
-# balance role and start in the stored one (main/node_role.c):
+# Development Framework) project, six images on four boards.  The board
+# (Kconfig choice RCNODE_BOARD, main/Kconfig.projbuild; its pins and facts
+# are firmware/nodecore/include/nc_board_*.h) and the image (its update
+# kind and default role, choice RCNODE_ROLE) are chosen at build time by
+# the sdkconfig files named in SDKCONFIG_DEFAULTS.  An image offers one or
+# more roles and starts in the stored one, else in its default
+# (main/node_roles.c, main/node_role.c, shared/ncore/ncore_role.c):
+#   board             image (update kind)            default  roles offered
+#   ESP32-C6-Zero     pwr (2)                        power    power, balance
+#   ESP32-C6-Zero     bal (3)                        balance  power, balance
+#   ES3C28P (S3)      display (4)                    power    power
+#   ES3C28P (S3)      servo node (0, USB only)       servo    servo
+#   Waveshare 1.85    ws185 (6)                      power    power, angle
+#   Waveshare C6-1.47 c6147 (7)                      angle    angle, power
+# Builds, from this folder (IDF_TARGET esp32c6 where none is given):
 #   idf.py build                                   the power node image
 #   idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.balance" build
 #                                                  the balance node image
@@ -30,8 +37,10 @@ cmake_minimum_required(VERSION 3.16)
 # draws with (shared/gfx), the LED strip light's colour ramp and current
 # cap (shared/ledstrip), and the servo node's link to its Core2350B with
 # the heartbeat's generator (shared/link, shared/safety, shared/mstime), and
-# the node core the Dial shares (firmware/nodecore, shared/ncore) with the
-# touch decoders it reads (shared/touch), and the round faces of the Dial
+# the node core the Dial shares (firmware/nodecore: boards, display, touch
+# glue, cell and latch, store, console, BLE; shared/ncore: its pure C
+# rules) with the touch decoders it reads (shared/touch), and the round
+# faces of the Dial
 # (shared/dial, with the words of shared/text and protocols/dialknob's
 # model) the 1.85 node draws its boot face with.
 set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../protocols/rcnode"
