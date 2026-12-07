@@ -77,8 +77,8 @@ merged image only, for the web flasher. To set up a new bench, load both boards 
 [First run, §1](docs/FirstRun.md#1-flash-both-boards) describes, or with
 the [web flasher](flasher/README.md).
 
-The entries below cover the 43 pull requests merged since v0.24.0-rc1:
-#1054 to #1096.
+The entries below cover the 44 pull requests merged since v0.24.0-rc1:
+#1054 to #1097.
 
 ### Added
 
@@ -393,6 +393,8 @@ The entries below cover the 43 pull requests merged since v0.24.0-rc1:
   and the TI data sheet, leave 1.2V to 1.3V of margin at the strip's
   input; they are not measured. The "level shift unknown" limitation is
   removed.
+- `research/node-remote/feasibility.html` is removed; no page links to
+  it.
 
 ## 0.24.0-rc1 - 2026-12-04
 
