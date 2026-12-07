@@ -101,6 +101,17 @@ der Rolle ANGLE hält ROLLE, NAME und SPEICHERN.
 | ![NAME](img/de/rnode-setup-name.png) | NAME 4 Zeichen in `F5B-PACK` |
 | ![I2C-SCAN](img/de/rnode-setup-scan.png) | I2C-SCAN des Busses des Boards mit einem MATEK-INA228-Board und einem TMP1075 |
 
+## Flashen über USB
+
+Der USB-Serial/JTAG-Port des Knotens ist die Buchse J3. BOOT ist IO0: Bei
+einem Board ohne rcbench-Firmware halte die Taste, während das Kabel
+eingesteckt wird. Der Build ist der des Servoknotens
+([Bauen und Flashen](Nodes-de.md#bauen-und-flashen)) mit `-B build-ws185` und
+`sdkconfig.defaults;sdkconfig.ws185`. Der CI-Job "Node image" nennt das
+Merged-Image `rcbench-node-ws185-merged-<version>.bin`. Ein Release enthält
+es mit seiner `.sig`-Datei, und der [Web-Flasher](../flasher/README.md) führt
+es als Rundknoten. Es wird bei 0x0 geschrieben.
+
 ## Aktuelle Einschränkungen
 
 - Die Gesichter, die Touch-Zonen, die Farben, die Ausrichtung des CST816

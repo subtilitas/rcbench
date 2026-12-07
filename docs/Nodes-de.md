@@ -1032,8 +1032,7 @@ esptool.py --chip esp32s3 write_flash 0x0 \
   build-srv/rcbench-node-srv-merged.bin
 ```
 
-Der CI-Job "Node image" baut ihn als `rcbench-node-srv-merged-<version>.bin`;
-er nimmt kein Update über Bluetooth LE.
+Der CI-Job "Node image" baut ihn als `rcbench-node-srv-merged-<version>.bin`. Ein Release enthält ihn mit `.sig`-Datei, der [Web-Flasher](../flasher/README.md) führt ihn als Servoknoten. Er nimmt kein Update über Bluetooth LE.
 
 Ein schlafender Knoten antwortet nicht über USB. RESET drücken, um ihn zu
 starten, oder BOOT halten und RESET drücken für den Download-Modus des ROM.

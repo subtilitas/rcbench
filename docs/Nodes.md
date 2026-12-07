@@ -975,7 +975,9 @@ esptool.py --chip esp32s3 write_flash 0x0 \
 ```
 
 The CI job "Node image" builds it as `rcbench-node-srv-merged-<version>.bin`;
-it takes no update over Bluetooth LE.
+it takes no update over Bluetooth LE. A release carries the merged image
+and its `.sig` file, and the [web flasher](../flasher/README.md) lists it as
+the servo node.
 
 A node asleep does not answer on USB. Press RESET to start it, or hold BOOT
 and press RESET for the ROM's download mode.
