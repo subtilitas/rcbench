@@ -1458,7 +1458,9 @@ gebundener Knoten, das Lösen der Bindung und WINKELKNOTEN AUS, ob der
 eigene Nullpunkt des Knotens gesetzt ist oder nicht. Solange der Knoten
 das Scharnier der Knoten-Achse als zu steil meldet (Schwerkraft unter
 0,50g auf dieser Achse), lesen die Läufe keinen Winkel von ihm, wie auch
-WINKELKNOTEN in SETUP keinen zeigt. Die Verbindung des
+WINKELKNOTEN in SETUP keinen zeigt. Der erste Frame mit wieder flacher
+Achse setzt den Knoten-Filter neu, sodass kein Winkel der steilen Strecke
+einen Lauf erreicht. Die Verbindung des
 Knotens ist nicht authentifiziert, wie die der IMU (`SECURITY.md`).
 
 Die READY-Zeilen WINKEL zeigen bei WINKELQUELLE NODE den Zustand des

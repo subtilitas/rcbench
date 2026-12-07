@@ -224,6 +224,26 @@ TEST_CASE(a_steep_hinge_on_the_axis_read_is_no_reading)
     CHECK(!ang_handout_angle(NULL, IMU_AXIS_X, false, &in));
 }
 
+/* With NODE FILTER 50, 2s of frames at 90° flagged steep on X and then a
+ * level frame at 0°: the level frame seeds the filter, so the first angle
+ * handed out is 0°, not a mix with the steep stretch. */
+TEST_CASE(a_steep_stretch_leaves_nothing_in_the_filter)
+{
+    agr_up(&g, RCNODE_BOARD_WS185, 50u);
+    agr_frame(&g, 0, 0, 0u);
+    for (int k = 0; k < 100; ++k) {
+        agr_run(&g, 20u);
+        agr_frame(&g, 9000, 0, RCNODE_ANF_STEEP_X);
+    }
+    agr_run(&g, 20u);
+    agr_frame(&g, 0, 0, 0u);
+    const ang_reading_t r = reading();
+    servo_angle_in_t in;
+    memset(&in, 0, sizeof in);
+    CHECK(ang_handout_angle(&r, IMU_AXIS_X, false, &in));
+    CHECK(near(in.deg, 0.0f));
+}
+
 /* NODE FILTER is held to 1 to 50; the first frame of a link seeds it, so
  * a node that comes back at another angle reads that angle at once. */
 TEST_CASE(the_filter_is_held_to_its_range_and_seeded_on_each_link)
@@ -265,6 +285,7 @@ int main(void)
     RUN(zero_is_the_frames_angles_and_its_generation_counts);
     RUN(off_an_unbind_and_a_bind_raise_the_generation);
     RUN(a_steep_hinge_on_the_axis_read_is_no_reading);
+    RUN(a_steep_stretch_leaves_nothing_in_the_filter);
     RUN(the_filter_is_held_to_its_range_and_seeded_on_each_link);
     RUN(null_arguments);
     return test_summary("ang_source");

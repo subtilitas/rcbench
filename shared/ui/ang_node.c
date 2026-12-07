@@ -100,6 +100,7 @@ static void forget(rnode_ctl_t *r)
     imu_init(&c->m);
     imu_set_filter(&c->m, c->cfg.filter);
     c->m_seen = false;
+    c->steep_was = 0u;
 }
 
 /**
@@ -189,7 +190,8 @@ bool ang_node_unbind(ang_node_t *c, uint32_t now_ms)
 
 /**
  * @brief The frame just taken into the node's IMU model: X as roll, Y as
- *        pitch, yaw 0.0 (the node sends none).  A frame ANG_STALE_MS or
+ *        pitch, yaw 0.0 (the node sends none).  The first frame with an
+ *        axis level again after frames flagged it steep seeds the filter.  A frame ANG_STALE_MS or
  *        more after the one before counts a gap, timed at the stale point.
  * @param c      The controller.
  * @param now_ms The arrival.
@@ -197,6 +199,14 @@ bool ang_node_unbind(ang_node_t *c, uint32_t now_ms)
 static void feed_model(ang_node_t *c, uint32_t now_ms)
 {
     const uint32_t before = c->m.r.taken_ms;
+    /* An axis level again after a steep stretch: the frame seeds the
+     * filter, so no angle of the stretch reaches a reading. */
+    const uint16_t steep = c->frame.flags
+                           & (uint16_t)(RCNODE_ANF_STEEP_X | RCNODE_ANF_STEEP_Y);
+    if ((c->steep_was & (uint16_t)~steep) != 0u) {
+        imu_reseed(&c->m);
+    }
+    c->steep_was = steep;
     imu_feed_angles(&c->m, (float)c->frame.ang_x / 100.0f,
                     (float)c->frame.ang_y / 100.0f, 0.0f, now_ms);
     if (c->m_seen && (uint32_t)(now_ms - before) >= ANG_STALE_MS) {
