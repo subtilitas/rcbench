@@ -1,8 +1,8 @@
 /**
  * @file node_cfg_link.h
  * @brief A node's own settings over the link, on the panel: the ask for
- *        RCNODE_T_CONFIG, the packets taken, the NAME, I228 and RANGE
- *        writes.
+ *        RCNODE_T_CONFIG, the packets taken, the NAME, I228, RANGE and
+ *        ROLE writes.
  *        The power node's controller (pnode_ctl.h) and the balance node's
  *        (bal_ctl.h) each run one beside their central.  Pure C, under the
  *        host suite (test_node_cfg_link).
@@ -17,15 +17,18 @@
  * later CONFIG, which the node sends after each change, is taken in any
  * state and counted (taken), so the controller decides the shunt again.
  *
- * NAME, I228 and RANGE are written only with the settings known
- * (NCL_HAVE), RANGE only to a node whose CONFIG sets RCNODE_CF_RANGE; never
+ * NAME, I228, RANGE and ROLE are written only with the settings known
+ * (NCL_HAVE), RANGE only to a node whose CONFIG sets RCNODE_CF_RANGE, ROLE
+ * only to a node whose CONFIG names its image kind and only a role that
+ * image runs (devimg_node_roles()); never
  * while the bench is ARMED or a switch to ARMED waits, one write at a
  * time, each after any write the controller owes first.  A write the node
  * refuses is counted for the band (refused), and so is a request refused
- * here (req_no, with its reason in req_why).  A NAME or I228 that waits or
- * is in flight when the link drops is not sent again on the next link: it
+ * here (req_no, with its reason in req_why).  A NAME, I228, RANGE or ROLE
+ * that waits, or a NAME or I228 in flight, when the link drops is not sent again on the next link: it
  * is counted for the band (dropped).  The three counts last across links.
- * The node answers a change with CONFIG.
+ * The node answers a change with CONFIG, and a ROLE with a restart about
+ * 200ms after its write's answer.
  *
  * CONFIG's flag bits 4-7 name the node's image kind (rcnode_cfg_kind(),
  * BLEOTA_KIND_*), which picks the image UPDATES sends it
@@ -92,13 +95,15 @@ typedef struct {
     bool            reread;    /**< a RANGE write ended, not by the link's
                                     drop: INFO is owed (ncl_take_reread()) */
     uint8_t         range;     /**< its value */
-    uint32_t        refused;   /**< NAME and I228 writes the node refused */
+    bool            role_owed; /**< ROLE waits */
+    uint8_t         role;      /**< its value, RCNODE_ROLE_* */
+    uint32_t        refused;   /**< settings writes the node refused */
     uint32_t        taken;     /**< CONFIG packets taken on this link */
     uint8_t         asks;      /**< CONFIG asks on this link */
     bool            wr_set;    /**< the write in flight is NAME or I228 */
-    uint32_t        req_no;    /**< NAME and I228 requests refused here */
+    uint32_t        req_no;    /**< settings requests refused here */
     uint8_t         req_why;   /**< the last one's ncl_req_t */
-    uint32_t        dropped;   /**< NAME and I228 writes a link's drop ended */
+    uint32_t        dropped;   /**< settings writes a link's drop ended */
     uint8_t         kind;      /**< the image kind the last CONFIG named,
                                     kept over links (ncl_kind()) */
 } ncl_t;
@@ -133,9 +138,8 @@ void ncl_follow(ncl_t *n, const bleu_t *b, uint32_t now_ms);
 
 /**
  * @brief The write owed, when @p ready and the central can send: the
- *        CONFIG ask once a link, else NAME, else I228, else RANGE; those
- *        never
- *        while @p armed.
+ *        CONFIG ask once a link, else NAME, else I228, else RANGE, else
+ *        ROLE; those never while @p armed.
  * @param n      The state.
  * @param b      The central.
  * @param ready  INFO taken and no write of the controller's owed first.
@@ -173,6 +177,19 @@ ncl_req_t ncl_set_i228(ncl_t *n, uint8_t a, bool armed);
  * @return NCL_REQ_OK, or the refusal.
  */
 ncl_req_t ncl_set_range(ncl_t *n, uint8_t choice, bool armed);
+
+/**
+ * @brief Ask for a ROLE write: the node keeps @p role and restarts in it.
+ *        A refusal counts in req_no: NCL_REQ_UNKNOWN also for a node whose
+ *        CONFIG names no image kind (one built before ROLE), NCL_REQ_BAD
+ *        for a role outside @p offered.
+ * @param n       The state.
+ * @param role    RCNODE_ROLE_*.
+ * @param offered devimg_node_roles() of the node's board and kind.
+ * @param armed   The bench is ARMED, or a switch to ARMED waits.
+ * @return NCL_REQ_OK, or the refusal.
+ */
+ncl_req_t ncl_set_role(ncl_t *n, uint8_t role, uint8_t offered, bool armed);
 
 /**
  * @brief Whether a RANGE write ended since the last call, taken or not

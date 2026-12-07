@@ -78,6 +78,8 @@ devimg_id_t devimg_node_image(devimg_id_t row, uint8_t kind)
     case BLEOTA_KIND_NODE_POWER:
     case BLEOTA_KIND_NODE_BAL:
     case BLEOTA_KIND_NODE_POWER_S3:
+    case BLEOTA_KIND_NODE_WS185:
+    case BLEOTA_KIND_NODE_C6147:
         return (devimg_id_t)kind;   /* an image's number is its kind */
     default:
         return row;

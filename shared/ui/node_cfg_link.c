@@ -22,7 +22,7 @@ void ncl_link(ncl_t *n)
         return;
     }
     const bool lost = n->name_owed || n->i228_owed || n->range_owed
-                      || (n->wr && n->wr_set);
+                      || n->role_owed || (n->wr && n->wr_set);
     const uint32_t refused = n->refused;
     const uint32_t req_no = n->req_no;
     const uint8_t req_why = n->req_why;
@@ -133,6 +133,10 @@ bool ncl_send(ncl_t *n, bleu_t *b, bool ready, bool armed, uint32_t now_ms)
         w.op = RCNODE_OP_RANGE;
         w.range = n->range;
         n->range_owed = false;
+    } else if (n->role_owed) {
+        w.op = RCNODE_OP_ROLE;
+        w.role = n->role;
+        n->role_owed = false;
     } else {
         return false;
     }
@@ -224,6 +228,26 @@ ncl_req_t ncl_set_range(ncl_t *n, uint8_t choice, bool armed)
     }
     n->range = choice;
     n->range_owed = true;
+    return NCL_REQ_OK;
+}
+
+ncl_req_t ncl_set_role(ncl_t *n, uint8_t role, uint8_t offered, bool armed)
+{
+    if (n == NULL) {
+        return NCL_REQ_UNKNOWN;
+    }
+    const ncl_req_t r = may(n, armed);
+    if (r != NCL_REQ_OK) {
+        return answer(n, r);
+    }
+    if (n->kind == 0u) {
+        return answer(n, NCL_REQ_UNKNOWN);   /* a node built before ROLE */
+    }
+    if (role == 0u || role > 7u || (offered & (1u << role)) == 0u) {
+        return answer(n, NCL_REQ_BAD);
+    }
+    n->role = role;
+    n->role_owed = true;
     return NCL_REQ_OK;
 }
 

@@ -271,6 +271,8 @@ SOURCES = [
     "shared/ui/wireless_pnode.c",
     "shared/ui/wireless_node.c",
     "shared/ui/rnode_ctl.c",
+    # The roles a node image runs, which NODE ROLE lists.
+    "shared/devupd/devimg_roles.c",
     "shared/ui/wireless_imu.c",
     # SEARCH: the scan and bind screen of the Dial and the nodes.
     "shared/ui/wl_search.c",

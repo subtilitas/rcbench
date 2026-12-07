@@ -490,6 +490,7 @@ LEISTUNGSKNOTEN oder AUSWUCHTKNOTEN
 | Zeile am Panel | Eintrag | Werte | Druck |
 | --- | --- | --- | --- |
 | Knotenname | LEISTUNGSKNOTEN, AUSWUCHTKNOTEN | der Name des Knotens; ohne Namen `rcbench-pwr-XXXX`; `NICHT VERBUNDEN`; `ALTE FIRMWARE` | öffnet die Namenstastatur mit dem Namen; OK schreibt NAME, ein leerer Name löscht ihn |
+| Knotenrolle | LEISTUNGSKNOTEN, AUSWUCHTKNOTEN, WINKELKNOTEN | die Rolle aus INFO, als Name ihres Eintrags; `NICHT VERBUNDEN`; `ALTE FIRMWARE` | listet die Rollen des Images; eine Wahl schreibt ROLE ([Die Rolle](#die-rolle)) |
 | INA228-Adresse | LEISTUNGSKNOTEN | `AUTO`, `0x40` bis `0x4F`, `NICHT VERBUNDEN`, `ALTE FIRMWARE` | `<` und `>` schalten AUTO, 0x40 ... 0x4F, AUTO; jeder Schritt schreibt I228, vom zuletzt erbetenen Wert aus, bis CONFIG des Knotens antwortet: Zwei schnelle Schritte gehen zwei Adressen weiter |
 | Knoten-Shunt | LEISTUNGSKNOTEN | 50 bis 10.000uΩ | die Einstellung des Panels; der Abgleich unten |
 
@@ -517,6 +518,49 @@ sich auch, solange der Knoten fehlt. Ein Knoten mit Namen wirbt mit ihm als
 vollständigem Namen, so listet WIRELESS SEARCH ihn mit Namen (`XT90
 MAIN`), auch auf einem Panel aus der Zeit vor dem Namen.
 
+### Die Rolle
+
+Ein Knoten, dessen Image zwei Rollen fährt, wechselt sie über KNOTENROLLE
+in seinem Eintrag. Die Liste hält die Rollen seines Images, nach dem Board
+aus INFO und der Image-Art aus CONFIG (`devimg_node_roles()` in
+`shared/devupd/devimg.c`; die eigene Tabelle des Knotens ist
+`firmware/node/main/node_roles.c`, und `test_devimg_board` hält beide auf
+dieselben Rollen):
+
+| Board (INFO) | Image-Art (CONFIG) | Gelistete Rollen |
+| --- | --- | --- |
+| C6-Zero (1) | 2 `rcbench-node-pwr`, 3 `rcbench-node-bal` | LEISTUNGSKNOTEN, AUSWUCHTKNOTEN |
+| ES3C28P (2) | 4 `rcbench-node-display` | nur LEISTUNGSKNOTEN: keine Liste |
+| 1.85 (3) | 6 `rcbench-node-ws185` | LEISTUNGSKNOTEN, WINKELKNOTEN |
+| C6-1.47 (4) | 7 `rcbench-node-c6147` | LEISTUNGSKNOTEN, WINKELKNOTEN |
+
+- Tippen ohne Liste nennt den Grund auf dem Band: `KNOTEN NICHT
+  VERBUNDEN: EINSTELLUNGEN NUR ÜBER DIE VERBINDUNG`, `ALTE FIRMWARE` für
+  einen Knoten, dessen CONFIG keine Image-Art nennt, `DIE FIRMWARE DIESES
+  KNOTENS KENNT NUR EINE ROLLE`. Bei ARMED ist die Zeile gesperrt, wie die
+  übrigen Knoteneinstellungen.
+- Die Wahl einer anderen Rolle schreibt ROLE (0x0C) bei SAFE. Das Band
+  zeigt `DER KNOTEN STARTET ALS AUSWUCHTKNOTEN NEU UND WECHSELT DORTHIN`.
+  Der Knoten hält die Rolle im NVS und startet etwa 200ms nach dem
+  Schreiben in ihr neu.
+- Abgelehnt wird die Wahl, solange der Eintrag der neuen Rolle einen
+  anderen Knoten gebunden hat: `AUSWUCHTKNOTEN HAT EINEN ANDEREN KNOTEN:
+  ERST DORT BINDUNG LÖSEN`.
+- Sobald INFO des Knotens auf derselben Adresse die neue Rolle nennt,
+  zieht das Panel den Knoten um: Der Eintrag der neuen Rolle übernimmt
+  seine Adresse und seinen eigenen Namen und schaltet EIN, der alte Eintrag
+  löst die Bindung, beides wird gespeichert, und das Band zeigt `DER
+  KNOTEN STEHT JETZT UNTER AUSWUCHTKNOTEN`. Bei ARMED und solange ein
+  Wechsel zu ARMED wartet, wartet der Umzug.
+- Ein Knoten behält seine Rolle, solange ein Akku am XT60 des
+  Leistungsknotens hängt oder ein Firmware-Update läuft. Das sagt er nur an
+  seiner Konsole: Die Einträge am Panel bleiben, wie sie sind, und das Band
+  zeigt keine Ablehnung.
+- Das Update-Image folgt der Image-Art, nicht der Rolle
+  ([Bauen und Flashen](Nodes-de.md#bauen-und-flashen)). UPDATES hat keine
+  Zeile für einen Knoten in der Winkelrolle: Auf LEISTUNG umgestellt,
+  nehmen der 1.85 und der C6-1.47 ihr Image über LEISTUNGSKNOTEN-FIRMWARE.
+
 ### Die Pakete
 
 | Schreibzugriff oder Paket | Bytes | Wirkung |
@@ -525,6 +569,7 @@ MAIN`), auch auf einem Panel aus der Zeit vor dem Namen.
 | NAME (0x09) | 17: Op, 16 Bytes mit NUL aufgefüllt | der Name; "" löscht ihn |
 | I228 (0x0A) | 2: Op, 0 AUTO oder 0x40 bis 0x4F | die INA228-ADRESSE; nur Leistungsrolle |
 | RANGE (0x0B) | 2: Op, 0 AUTO, 1 FINE, 2 COARSE | MESSBEREICH AM KNOTEN; nur Leistungsrolle |
+| ROLE (0x0C) | 2: Op, 1 POWER, 2 BALANCE, 4 ANGLE | KNOTENROLLE; der Knoten startet in der Rolle neu |
 | SHUNT (0x07) | 3 | der Shunt, und der Wert, auf den sich beide Enden einigen |
 | RCNODE_T_CONFIG (0x32) | 30 | Flags (Bit 1: der Knoten hält MESSBEREICH AM KNOTEN, Bits 2-3 seine Wahl), Adresseinstellung, Shunt, vereinbarter Shunt, Alter der eigenen Änderung in s, der Name |
 

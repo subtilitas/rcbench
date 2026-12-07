@@ -464,6 +464,7 @@ NODE ([Screens](Screens.md#wireless-the-power-node)).
 | Panel row | Entry | Values | A press |
 | --- | --- | --- | --- |
 | Node name | POWER NODE, BALANCE NODE | the node's name; `rcbench-pwr-XXXX` without one; `NOT LINKED`; `OLD FIRMWARE` | opens the name keyboard on the name; OK writes NAME, an empty name clears it |
+| Node role | POWER NODE, BALANCE NODE, ANGLE NODE | the role INFO names, as its entry's name; `NOT LINKED`; `OLD FIRMWARE` | lists the roles the node's image runs; a pick writes ROLE ([The role](#the-role)) |
 | INA228 address | POWER NODE | `AUTO`, `0x40` to `0x4F`, `NOT LINKED`, `OLD FIRMWARE` | `<` and `>` step AUTO, 0x40 ... 0x4F, AUTO; each step writes I228, from the value last asked for until the node's CONFIG answers, so two quick steps go two addresses on |
 | Node shunt | POWER NODE | 50 to 10,000uΩ | the panel's setting; the sync below |
 
@@ -488,6 +489,44 @@ while the node is away. A node with a name advertises it as its complete
 name, so WIRELESS SEARCH lists it by its name (`XT90 MAIN`), also on a
 panel built before the name.
 
+### The role
+
+A node whose image runs two roles switches between them from NODE ROLE on
+its entry. The list holds the roles of the node's image, by INFO's board
+and CONFIG's image kind (`devimg_node_roles()` in
+`shared/devupd/devimg.c`; the node's own table is
+`firmware/node/main/node_roles.c`, and `test_devimg_board` holds the two
+to the same roles):
+
+| Board (INFO) | Image kind (CONFIG) | Roles listed |
+| --- | --- | --- |
+| C6-Zero (1) | 2 `rcbench-node-pwr`, 3 `rcbench-node-bal` | POWER NODE, BALANCE NODE |
+| ES3C28P (2) | 4 `rcbench-node-display` | POWER NODE alone: no list |
+| 1.85 (3) | 6 `rcbench-node-ws185` | POWER NODE, ANGLE NODE |
+| C6-1.47 (4) | 7 `rcbench-node-c6147` | POWER NODE, ANGLE NODE |
+
+- A tap without a list says why on the band: `NODE NOT LINKED: ITS
+  SETTINGS CHANGE ONLY OVER THE LINK`, `OLD FIRMWARE` for a node whose
+  CONFIG names no image kind, `THIS NODE'S FIRMWARE RUNS ONE ROLE ONLY`.
+  While ARMED the row is locked, as the other node settings are.
+- A pick of another role writes ROLE (0x0C) while SAFE. The band reads
+  `THE NODE RESTARTS AS BALANCE NODE AND MOVES THERE`. The node keeps the
+  role in NVS and restarts in it about 200ms after the write.
+- A pick is refused while the new role's entry has another node bound:
+  `BALANCE NODE HAS ANOTHER NODE BOUND: UNBIND IT THERE FIRST`.
+- Once the node's INFO names the new role on the same address, the panel
+  moves the node: the new role's entry takes its address and its own name
+  and switches ON, the old entry unbinds it, both are saved, and the band
+  reads `THE NODE IS NOW UNDER BALANCE NODE`. The move waits while ARMED
+  and while a switch to ARMED waits.
+- A node keeps its role while a pack is on the power node's XT60 or a
+  firmware update runs. It says so on its console only: the panel's
+  entries stay as they are, and the band shows no refusal.
+- The update image follows the image kind, not the role
+  ([Building and flashing](Nodes.md#building-and-flashing)). UPDATES has
+  no row for a node in the ANGLE role: switched to POWER, the 1.85 and the
+  C6-1.47 take their image on POWER NODE FIRMWARE.
+
 ### The packets
 
 | Write or packet | Bytes | Does |
@@ -496,6 +535,7 @@ panel built before the name.
 | NAME (0x09) | 17: op, 16 bytes NUL padded | the name; "" clears it |
 | I228 (0x0A) | 2: op, 0 AUTO or 0x40 to 0x4F | the INA228 ADDRESS; power role only |
 | RANGE (0x0B) | 2: op, 0 AUTO, 1 FINE, 2 COARSE | NODE RANGE; power role only |
+| ROLE (0x0C) | 2: op, 1 POWER, 2 BALANCE, 4 ANGLE | NODE ROLE; the node restarts in the role |
 | SHUNT (0x07) | 3 | the shunt, and the value both ends agree on |
 | RCNODE_T_CONFIG (0x32) | 30 | flags (bit 1: the node keeps NODE RANGE, bits 2-3 its choice), address setting, shunt, agreed shunt, the age of the node's own change in s, the name |
 

@@ -10,7 +10,10 @@ accelerometer measures gravity in the surface's frame; the node sends the
 angles about its X and Y axes in 0.01° steps every 20ms in
 `RCNODE_T_ANG` (`protocols/rcnode`), with q, the gravity in the plane each
 angle is read in, and its flags. It sends no yaw: a rotation about the
-gravity vector does not change it.
+gravity vector does not change it. The angles arrive signed for the
+node's mount: each board's sign (`NC_ANG_SIGN`, +1 on the 1.85, -1 on the
+C6-1.47 in its clip) is applied on the node. The panel reads both boards
+alike and applies only NODE SIGN.
 
 | Item | Value |
 | --- | --- |

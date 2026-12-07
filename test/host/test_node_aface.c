@@ -949,6 +949,69 @@ TEST_CASE(every_angle_face_fits_the_round_glass_in_both_languages)
     }
 }
 
+/** Walk CALIBRATE to step @p step (0-based) in @p lang and draw it. */
+static void cal_step_scene(unsigned step, uint8_t lang, dial_scene_t *sc)
+{
+    nrf_t s;
+    nrf_live_t l;
+    angle_setup_at(&s, NRF_ROW_CAL);
+    CHECK_EQ(nrf_press(&s, 100u, false), NRF_ACT_CAL);
+    for (unsigned i = 0u; i < step; ++i) {
+        nrf_cal_taken(&s, true);
+        CHECK_EQ(nrf_press(&s, 300u, false), NRF_ACT_CAL);
+    }
+    live_angle(&l, lang);
+    l.linked = false;
+    scene(&s, &l, sc);
+}
+
+TEST_CASE(calibrate_names_the_edges_as_the_boards_screen_reads)
+{
+    /* Step 5 takes node +Y down (acc_cal face 3), step 6 +Y up (face 2). */
+    CHECK_EQ(naf_cal_face(4u), 3);
+    CHECK_EQ(naf_cal_face(5u), 2);
+    dial_scene_t sc;
+    /* The 1.85 (NC_CAL_EDGE_SWAP 0): USB-C at the bottom of the screen,
+     * node +Y the right edge, so +Y down is the left edge up. */
+    naf_cal_edges(false);
+    CHECK_EQ(naf_cal_name(4u), DIAL_N_FACE_LEFT_UP);
+    CHECK_EQ(naf_cal_name(5u), DIAL_N_FACE_RIGHT_UP);
+    cal_step_scene(4u, RCNODE_LANG_EN, &sc);
+    CHECK_STR_EQ(sc.block[1].text, "LEFT EDGE UP");
+    /* The C6-1.47 (NC_CAL_EDGE_SWAP 1): USB-C at the top, node +Y the
+     * left edge, so +Y down is the right edge up. */
+    naf_cal_edges(true);
+    CHECK_EQ(naf_cal_name(4u), DIAL_N_FACE_RIGHT_UP);
+    CHECK_EQ(naf_cal_name(5u), DIAL_N_FACE_LEFT_UP);
+    CHECK_EQ(naf_cal_name(0u), DIAL_N_FACE_SCREEN_UP);   /* the rest stay */
+    CHECK_EQ(naf_cal_name(2u), DIAL_N_FACE_USB_UP);
+    CHECK_EQ(naf_cal_name(NAF_CAL_STEPS), DIAL_N_RESULT);
+    cal_step_scene(4u, RCNODE_LANG_EN, &sc);
+    CHECK_STR_EQ(sc.block[1].text, "RIGHT EDGE UP");
+    cal_step_scene(4u, RCNODE_LANG_DE, &sc);
+    CHECK_STR_EQ(sc.block[1].text, "RECHTE KANTE OBEN");
+    cal_step_scene(5u, RCNODE_LANG_EN, &sc);
+    CHECK_STR_EQ(sc.block[1].text, "LEFT EDGE UP");
+    cal_step_scene(5u, RCNODE_LANG_DE, &sc);
+    CHECK_STR_EQ(sc.block[1].text, "LINKE KANTE OBEN");
+    /* Step 5 taken: the next face named is step 6's. */
+    nrf_t s;
+    nrf_live_t l;
+    angle_setup_at(&s, NRF_ROW_CAL);
+    CHECK_EQ(nrf_press(&s, 100u, false), NRF_ACT_CAL);
+    for (unsigned i = 0u; i < 4u; ++i) {
+        nrf_cal_taken(&s, true);
+        CHECK_EQ(nrf_press(&s, 300u, false), NRF_ACT_CAL);
+    }
+    nrf_cal_taken(&s, true);
+    live_angle(&l, RCNODE_LANG_EN);
+    l.linked = false;
+    l.ang.cal_mg = 1000u;
+    scene(&s, &l, &sc);
+    CHECK_STR_EQ(sc.block[3].text, "NEXT: LEFT EDGE UP");
+    naf_cal_edges(false);
+}
+
 int main(void)
 {
     RUN(the_boot_face_ends_in_the_angle_face_after_10s_or_a_link);
@@ -964,6 +1027,7 @@ int main(void)
     RUN(the_choices_and_save_hand_the_angle_settings_over);
     RUN(stored_settings_out_of_their_choices_read_as_the_defaults);
     RUN(calibrate_runs_six_faces_each_taken_before_the_next);
+    RUN(calibrate_names_the_edges_as_the_boards_screen_reads);
     RUN(a_power_message_takes_the_screen_in_node_words);
     RUN(every_angle_face_fits_the_round_glass_in_both_languages);
     return test_summary("node_aface");

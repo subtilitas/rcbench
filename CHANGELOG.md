@@ -23,6 +23,11 @@ history is in git.
   ZERO with ANGLE SOURCE NODE takes the node's zero and writes
   `RCNODE_OP_ZERO`, so the node's screen reads 0.0°. A zero on the node is
   never saved.
+- SETUP > WIRELESS: NODE ROLE on the POWER NODE, BALANCE NODE and ANGLE
+  NODE entries. A tap lists the roles the node's image runs (C6-Zero: power,
+  balance; 1.85 and C6-1.47: power, angle) while SAFE; a pick writes ROLE,
+  the node restarts in the role, and the panel moves its bind to that
+  role's entry.
 
 ### Fixed
 
