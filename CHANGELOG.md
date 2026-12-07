@@ -20,6 +20,11 @@ history is in git.
 
 ### Added
 
+- `hardware/mechanical/models/pcb/esp32_c6_lcd_147.step` and its 2
+  renders: the Waveshare ESP32-C6-Touch-LCD-1.47, a 1.47" display board
+  in a frame 44.50 x 24.55mm, 10.60mm over all, measured from Waveshare's
+  STEP file, with the print of the back
+  ([Mechanical parts](hardware/mechanical/README.md)).
 - The web flasher lists the C6-1.47 node (`node-c6147`, ESP32-C6,
   `rcbench-node-c6147-merged-<version>.bin` at 0x0, update kind 7) with its
   connect hint (USB-C socket, BOOT on GPIO9, RST), its next-step line and
