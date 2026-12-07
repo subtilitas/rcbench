@@ -23,7 +23,12 @@
  * answers"): the datasheet gives both.  The first FIFO read's byte count
  * is logged once as well.  A frame whose FIFO read fails takes one
  * register read instead.  The samples' mean, calibrated, gives both
- * angles (hinge_frame()); the frame goes on STREAM.  The die temperature
+ * angles (hinge_frame()); the frame goes on STREAM.  Each sample is
+ * turned from the chip's axes into the node frame first (the board
+ * header's NC_IMU_AXIS_*, node_ang_policy.h): the identity on the 1.85, a
+ * 90° turn about Z on the C6-1.47.  The board's NC_ANG_SIGN then sets the
+ * angles' sign for its mount (-1 on the C6-1.47 in its clip) before
+ * ZERO, STREAM and the face.  The die temperature
  * is read once a second.
  *
  * The calibration (acc_cal.h), NODE AXIS, LENGTH and ARC SCALE live in
@@ -68,8 +73,28 @@ _Static_assert((int)NAF_ZERO_TAKEN == (int)NANG_ZERO_TAKEN
                && (int)NAF_ZERO_NO_FRAME == (int)NANG_ZERO_NO_FRAME,
                "the faces' ZERO answers are the policy's");
 
+_Static_assert(NANG_AXES_DET(NC_IMU_AXIS_X, NC_IMU_AXIS_Y, NC_IMU_AXIS_Z)
+               == 1, "the board's IMU axis map is a proper rotation");
+_Static_assert(NC_ANG_SIGN == 1 || NC_ANG_SIGN == -1,
+               "the board's angle sign is +1 or -1");
+
+/** @brief The edge that is up with node +Y up, and with +Y down, seen
+ *         from the screen as the board reads it (NC_CAL_EDGE_SWAP). @{ */
+#if NC_CAL_EDGE_SWAP
+#define EDGE_Y_UP   "left"  /**< +Y up */
+#define EDGE_Y_DOWN "right" /**< +Y down */
+#else
+#define EDGE_Y_UP   "right" /**< +Y up */
+#define EDGE_Y_DOWN "left"  /**< +Y down */
+#endif
+/** @} */
+
 /** @brief The log's tag. */
 static const char *TAG = "ang";
+
+/** @brief The QMI8658's axes as the node frame's (the board header). */
+static const int k_axes[3] = { NC_IMU_AXIS_X, NC_IMU_AXIS_Y,
+                                  NC_IMU_AXIS_Z };
 
 /** @brief The bus clock, Hz. */
 #define BUS_HZ 400000u
@@ -364,6 +389,7 @@ static void frame(uint32_t count)
     bool clip = false;
     for (size_t k = 0u; k < n; ++k) {
         qmi8658_acc_g(&raw[k], s_acfg.fs, g[k]);
+        nang_axes_apply(k_axes, g[k], g[k]);
         clip = clip || qmi8658_clipped(&raw[k]);
     }
     taskENTER_CRITICAL(&s_mux);
@@ -378,6 +404,7 @@ static void frame(uint32_t count)
     if (n == 0u || !hinge_frame((const float (*)[3])g, n, &cal, &h)) {
         return;
     }
+    nang_ang_sign(&h, NC_ANG_SIGN);   /* the mount's sign, before all else */
     const nang_frame_in_t in = {
         .seq = node_ble_stream_seq(), .t_us = t_us, .n = (uint8_t)n,
         .clip = clip, .cal = cal.valid, .zeroed = zeroed, .temp_c = s_temp,
@@ -477,11 +504,16 @@ static void load(void)
     uint8_t b[NANG_CAL_LEN];
     uint32_t when = 0u;
     uint8_t kind = 0u;
-    if (ncore_load(&nc_nvs, &k_rec_cal, b, sizeof b)
-        && nang_cal_unpack(b, &s_cal, &when, &kind)) {
+    const bool found = ncore_load(&nc_nvs, &k_rec_cal, b, sizeof b);
+    if (found && nang_cal_unpack(b, nang_axes_identity(k_axes), &s_cal,
+                                 &when, &kind)) {
         ESP_LOGI(TAG, "calibration from NVS, taken at %lus of %s",
                  (unsigned long)when,
                  kind == NANG_CAL_RTC ? "the RTC" : "run time");
+    } else if (found && b[2] == NANG_CAL_VER_CHIP) {
+        acc_cal_identity(&s_cal);
+        ESP_LOGW(TAG, "calibration in the chip's axes (record version 1): "
+                      "frames carry UNCAL until CALIBRATE runs again");
     } else {
         acc_cal_identity(&s_cal);
         ESP_LOGW(TAG, "no calibration: frames carry UNCAL");
@@ -509,6 +541,7 @@ static void ang_start(void)
     nang_cal_init(&s_gather);
     nang_rd_init(&s_rd);
     load();
+    naf_cal_edges(NC_CAL_EDGE_SWAP != 0);
     if (xTaskCreate(ang_task, "ang", TASK_STACK, NULL, 4, NULL) != pdPASS) {
         ESP_LOGE(TAG, "no memory for the ang task");
     }
@@ -884,8 +917,9 @@ static int cmd_axis(const char *w)
 static int cmd_cal_face(int face)
 {
     static const char *const k_face[ACC_CAL_FACES] = {
-        "USB-C down (+X up)", "USB-C up (+X down)", "right edge up (+Y up)",
-        "left edge up (+Y down)", "screen down (+Z up)", "screen up (+Z down)",
+        "USB-C down (+X up)", "USB-C up (+X down)",
+        EDGE_Y_UP " edge up (+Y up)", EDGE_Y_DOWN " edge up (+Y down)",
+        "screen down (+Z up)", "screen up (+Z down)",
     };
     taskENTER_CRITICAL(&s_mux);
     const bool gui = s_cal_gui;
