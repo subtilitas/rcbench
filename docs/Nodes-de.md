@@ -51,6 +51,7 @@ enthält den Hinweis des Projekts.
 | die eigenen Einstellungen des Knotens (NAME, INA228-ADRESSE, SHUNT) und RCNODE_T_CONFIG, die Regeln in der Host-Suite getestet | `firmware/node/main/node_store.c`, `firmware/node/main/node_set.c` |
 | die Seite des Panels für die eigenen Einstellungen des Knotens, in der Host-Suite getestet | `shared/ui/node_cfg_link.c` |
 | Display und Touch des Anzeigeknotens | `firmware/nodecore/lcd/nc_lcd.c` und `ili9341.c` (über `firmware/node/main/node_lcd.c`), `firmware/node/main/node_disp.c` |
+| der Code, den die Knoten und das Dial teilen: Boards, Display, Touch, Zelle und Latch, Speicher, BLE-Basis, Rollenregeln | [Der Node-Kern](Nodes-core-de.md): `firmware/nodecore`, `shared/ncore` |
 | Gesichter, SETUP und Winkelrolle des runden Knotens und des C6-1.47-Knotens | [Die Gesichter des runden Knotens](Nodes-round-de.md), [Der C6-1.47-Knoten](Nodes-c6147-de.md) |
 | die Konsole | `firmware/node/main/node_console.c` |
 | die Servo-Rolle: die UART-Verbindung zum Core2350B, die Pumpe, `srv` auf der Konsole | `firmware/node/main/node_srv_link.c`, `firmware/node/main/node_srv.c` |
@@ -718,6 +719,18 @@ wählt das Image nach dem Board, das INFO nennt ([Update über Bluetooth
 LE](#update-über-bluetooth-le)). SETUP > WIRELESS > ANGLE NODE hat keinen
 Update-Bedienpunkt.
 
+## Der Node-Kern
+
+Die Knoten und das Dial laufen auf einem Kern: `firmware/nodecore` hält die
+Board-Header, die Display-Treiber, die Touch-Anbindung, die Zellenmessung,
+den Einstellungsspeicher, die Basis der Konsole und die BLE-Peripherie, und
+`shared/ncore` die Regeln für Strom, Speicher und Rollen in der
+Host-Testsuite. Sechs Boards nutzen ihn. Das Image fährt eine oder mehrere
+Rollen und startet in der gespeicherten, sonst in seiner Vorgabe; `role` an
+der Konsole und die Zeile KNOTENROLLE des Panels ändern sie.
+[Der Node-Kern](Nodes-core-de.md) listet die Boards, die Untersysteme, die
+Rollentabelle und die Tests.
+
 ## Das Panel
 
 Das Panel verbindet sich mit einem Leistungsknoten als drittem Client
@@ -912,8 +925,8 @@ des Knotens nennt (`devimg_pnode_image()`, Feld `board` von INFO,
 | --- | --- | --- | --- | --- |
 | 1, ESP32-C6-Zero | `rcbench-node-pwr-<Version>.bin` | 2 | ESP32-C6, 0x000D | LEISTUNGSKNOTEN-FIRMWARE |
 | 2, ES3C28P | `rcbench-node-display-<Version>.bin` | 4 | ESP32-S3, 0x0009 | ANZEIGEKNOTEN-FIRMWARE |
-| 3, runder Knoten 1.85 | `rcbench-node-ws185-<Version>.bin` | 6 | ESP32-S3, 0x0009 | LEISTUNGSKNOTEN-FIRMWARE |
-| 4, C6-1.47-Knoten | `rcbench-node-c6147-<Version>.bin` | 7 | ESP32-C6, 0x000D | LEISTUNGSKNOTEN-FIRMWARE |
+| 3, runder Knoten 1.85 | `rcbench-node-ws185-<Version>.bin` | 6 | ESP32-S3, 0x0009 | 1.85-KNOTEN-FIRMWARE |
+| 4, C6-1.47-Knoten | `rcbench-node-c6147-<Version>.bin` | 7 | ESP32-C6, 0x000D | C6-1.47-KNOTEN-FIRMWARE |
 | noch keins gelesen | `rcbench-node-pwr-<Version>.bin` | 2 | ESP32-C6, 0x000D | LEISTUNGSKNOTEN-FIRMWARE |
 | jedes andere | keins: `KEINE FIRMWARE`, ein Tippen zeigt `Dieses Release enthält keine Firmware für dieses Gerät.` | | | LEISTUNGSKNOTEN-FIRMWARE |
 
@@ -1002,8 +1015,8 @@ Bytes, 41,1% eines Slots; das des Auswuchtknotens 680.512 Bytes, 43,3%, mit dem 
 
 ## Bauen und Flashen
 
-Der Build wählt das Image (`main/Kconfig.projbuild`): seine Update-Art und die Rolle, in der es ohne gespeicherte Rolle startet (`main/node_role.c`, `main/node_roles.c`, im Node-Kern `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (Art 2, Standard Power) und `rcbench-node-bal` (Art 3, Standard Balance) auf dem C6-Zero bieten beide Rollen an, `rcbench-node-display` (Art 4) nur Power, `rcbench-node-ws185` (Art 6) und `rcbench-node-c6147` (Art 7) Power und Angle, der Servoknoten (Art 0, nur USB) nur Servo: Er treibt die Pins RUN und Heartbeat des Core2350B, für die nur sein Board verdrahtet ist.
-Die Rolle liegt im NVS (Namensraum "node", Schlüssel "role"); `role pwr` oder `role bal` an der Konsole oder das CONTROL-Schreiben ROLE des Panels (0x0C, [protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md)) aus KNOTENROLLE in SETUP > WIRELESS ([Die Rolle](Nodes-setup-de.md#die-rolle)) setzt sie, und der Knoten startet 200ms später in ihr neu. Abgelehnt wird eine Rolle, die das Image nicht anbietet, und ein Wechsel, solange die laufende Rolle den Knoten belegt (ein Akku am XT60 des Power-Knotens) oder ein Firmware-Update läuft. Ohne gespeicherte Rolle startet die Standardrolle. Ein C6-Knoten nimmt weiter das Image seiner Update-Art, welche Rolle er auch fährt; CONFIG nennt die Art (Bits 4-7), und UPDATES am Panel sendet aus beiden Knotenzeilen das Image dieser Art (`devimg_node_image()` in `shared/devupd/devimg.c`).
+Der Build wählt das Image (`main/Kconfig.projbuild`): seine Update-Art und die Rolle, in der es ohne gespeicherte Rolle startet (`main/node_role.c`, `main/node_roles.c`, im Node-Kern `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (Art 2, Standard Power) und `rcbench-node-bal` (Art 3, Standard Balance) auf dem C6-Zero bieten beide Rollen an, `rcbench-node-display` (Art 4) nur Power, `rcbench-node-ws185` (Art 6, Standard Power) und `rcbench-node-c6147` (Art 7, Standard Angle) Power und Angle, der Servoknoten (Art 0, nur USB) nur Servo: Er treibt die Pins RUN und Heartbeat des Core2350B, für die nur sein Board verdrahtet ist.
+Die Rolle liegt im NVS (Namensraum "node", Schlüssel "role"); `role pwr` oder `role bal` an der Konsole oder das CONTROL-Schreiben ROLE des Panels (0x0C, [protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md)) aus KNOTENROLLE in SETUP > WIRELESS ([Die Rolle](Nodes-setup-de.md#die-rolle)) setzt sie, und der Knoten startet 200ms später in ihr neu. Abgelehnt wird eine Rolle, die das Image nicht anbietet, und ein Wechsel, solange die laufende Rolle den Knoten belegt (ein Akku am XT60 des Power-Knotens) oder ein Firmware-Update läuft. Ohne gespeicherte Rolle startet die Standardrolle. [Der Node-Kern](Nodes-core-de.md#rollen) hält die Tabelle der Images und die Regeln. Ein C6-Knoten nimmt weiter das Image seiner Update-Art, welche Rolle er auch fährt; CONFIG nennt die Art (Bits 4-7), und UPDATES am Panel sendet aus beiden Knotenzeilen das Image dieser Art (`devimg_node_image()` in `shared/devupd/devimg.c`).
 
 ```sh
 . ~/esp/esp-idf-v6.1/export.sh

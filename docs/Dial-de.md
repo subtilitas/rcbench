@@ -79,6 +79,31 @@ enthält den Hinweis des Projekts.
 | Testmarke | 1ms high pro eingespeister Rastung, nur im Test-Build | GPIO1 (PORT.B G1) |
 | Akku | eine LiPo-Zelle mit 1.000mAh oder weniger an der MX1.25-Buchse, auf der Platine geladen | der Messpin ist unbekannt |
 
+Die Pins und Fakten der Tabelle stehen in `firmware/nodecore/include/nc_board_m5dial.h`.
+Die Firmware erreicht die Teile über den Node-Kern
+([Der Node-Kern](Nodes-core-de.md)):
+
+| Teil | Aufruf des Node-Kerns | Quelle |
+| --- | --- | --- |
+| Display | `nc_lcd` mit dem GC9A01-Treiber | `firmware/nodecore/lcd/nc_lcd.c`, `gc9a01.c`, über `firmware/dial/main/dial_lcd.c` |
+| Touch | `nc_touch_add()`, `nc_touch_read()` mit dem FT5x06-Decoder | `firmware/nodecore/touch/nc_touch.c`, `shared/touch/ft5x06.c`, über `firmware/dial/main/dial_touch.c` |
+| Selbsthaltung | `nc_power_hold()`, `nc_power_release()` | `firmware/nodecore/power/nc_power.c`, über `firmware/dial/main/dial_power.c` |
+| gebundenes Panel | NVS-Namensraum `dial`, Schlüssel `panel`, 7 Bytes, über `nc_nvs` | `firmware/dial/main/dial_ble.c` |
+| BLE-Peripherie | `nc_ble_start()` mit der GATT-Tabelle des Dial | `firmware/nodecore/ble/nc_ble.c`, `firmware/dial/main/dial_ble.c` |
+| USB-Konsole | `nc_console_begin()` an stdio, Prompt `dial>` | `firmware/nodecore/store/nc_console.c`, `firmware/dial/main/dial_console.c` |
+
+Die Teile des Guition JC3636K518C, aus `firmware/nodecore/include/nc_board_k518.h`:
+
+| Teil | Was es ist | Pins |
+| --- | --- | --- |
+| Modul | ESP32-S3R8, 16MB Flash, 8MB Octal-PSRAM | |
+| Display | ST77916, 360 × 360, QSPI mit 40MHz, über `nc_lcd` mit `st77916.c` und der Init-Tabelle des Herstellers | SCLK GPIO13, CS GPIO14, D0 bis D3 GPIO15 bis GPIO18, Reset GPIO21, Hintergrundlicht GPIO47 |
+| Touch | CST816S an der I2C-Adresse 0x15; die Firmware liest ihn noch nicht | SDA GPIO11, SCL GPIO12, Interrupt GPIO9, Reset GPIO10 |
+| Encoder | ein Low-Puls pro Rastung, ein Pin je Richtung | gegen den Uhrzeigersinn GPIO7, im Uhrzeigersinn GPIO8 |
+| Vibrationstreiber | DRV2605 an 0x5A am Bus des Touch; noch nicht angesteuert | GPIO11, GPIO12 |
+| Boot-Taste | hinter dem Nadelloch neben der USB-C-Buchse; beim Reset gehalten startet sie den ROM-Download-Modus | GPIO0 |
+| Akku | die Zelle über einen Teiler 10kΩ zu 10kΩ (Teiler 2); noch nicht gelesen | GPIO1 |
+
 Die Zelle bleibt bei 1.000mAh oder weniger, bis der Ladestrom gemessen ist:
 Der Lader (TP4057 im Text des Schaltplans) und sein Strom sind nicht
 bestätigt.

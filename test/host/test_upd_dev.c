@@ -24,6 +24,7 @@
 #include "greatest.h"
 
 #include "devupd.h"
+#include "rcnode.h"
 #include "settings.h"
 #include "ui_footer.h"
 #include "ui_screen.h"
@@ -571,7 +572,7 @@ TEST_CASE(the_display_node_names_its_row_and_its_step)
 {
     char line[96];
     upd_dev_view_t v = view_of(DEVUPD_ROW_READY);
-    v.display = true;
+    v.board = UPD_DEV_BOARD_DISPLAY;
     upd_dev_set(UPD_DEV_PNODE, &v);
     upd_dev_line(UPD_DEV_PNODE, &v, line, sizeof(line));
     CHECK_STR_EQ(line, "Display node: 0.24.0. Release: 0.25.0.");
@@ -598,7 +599,7 @@ TEST_CASE(the_display_node_names_its_row_and_its_step)
     }
     ui_text_set_language(UI_LANG_EN);
     /* The C6 power node again. */
-    v.display = false;
+    v.board = UPD_DEV_BOARD_ROW;
     upd_dev_set(UPD_DEV_PNODE, &v);
     CHECK_STR_EQ(upd_dev_head(UPD_DEV_PNODE, &v), "POWER NODE FIRMWARE");
     CHECK_STR_EQ(upd_wiz_name(UPD_WIZ_PNODE), "POWER NODE");
@@ -613,9 +614,117 @@ TEST_CASE(the_display_node_names_its_row_and_its_step)
                  "This release has no firmware for this device.");
 }
 
+/* The power node's row names the Waveshare boards the node's INFO names,
+ * by the image it sends: the heading, the line, UPDATES' step and the
+ * band's name, in both languages, each in its field. */
+TEST_CASE(the_ws185_and_c6147_nodes_name_their_row_and_their_step)
+{
+    static const struct {
+        upd_dev_board_t board;
+        const char *head, *line, *step, *name;
+        const char *head_de, *line_de, *step_de, *name_de;
+    } k[] = {
+        { UPD_DEV_BOARD_WS185, "1.85 NODE FIRMWARE",
+          "1.85 node: 0.24.0. Release: 0.25.0.", "1.85 NODE", "1.85 node",
+          "1.85-KNOTEN-FIRMWARE", "1.85-Knoten: 0.24.0. Release: 0.25.0.",
+          "1.85-KNOTEN", "1.85-Knoten" },
+        { UPD_DEV_BOARD_C6147, "C6-1.47 NODE FIRMWARE",
+          "C6-1.47 node: 0.24.0. Release: 0.25.0.", "C6-1.47 NODE",
+          "C6-1.47 node", "C6-1.47-KNOTEN-FIRMWARE",
+          "C6-1.47: 0.24.0. Release: 0.25.0.", "C6-1.47-KNOTEN",
+          "C6-1.47-Knoten" },
+    };
+    char line[96];
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        upd_dev_view_t v = view_of(DEVUPD_ROW_READY);
+        v.board = (uint8_t)k[i].board;
+        upd_dev_set(UPD_DEV_PNODE, &v);
+        ui_text_set_language(UI_LANG_EN);
+        upd_dev_line(UPD_DEV_PNODE, &v, line, sizeof(line));
+        CHECK_STR_EQ(line, k[i].line);
+        CHECK_STR_EQ(upd_dev_head(UPD_DEV_PNODE, &v), k[i].head);
+        CHECK_STR_EQ(upd_wiz_name(UPD_WIZ_PNODE), k[i].step);
+        CHECK_STR_EQ(upd_dev_name(UPD_DEV_PNODE, k[i].board), k[i].name);
+        upd_dev_label(UPD_DEV_PNODE, &v, line, sizeof(line));
+        CHECK_STR_EQ(line, "HOLD 2s TO UPDATE THE POWER NODE");
+        CHECK_STR_EQ(upd_dev_head(UPD_DEV_BAL, &v), "BALANCE NODE FIRMWARE");
+        ui_text_set_language(UI_LANG_DE);
+        upd_dev_line(UPD_DEV_PNODE, &v, line, sizeof(line));
+        CHECK_STR_EQ(line, k[i].line_de);
+        CHECK_STR_EQ(upd_dev_head(UPD_DEV_PNODE, &v), k[i].head_de);
+        CHECK_STR_EQ(upd_wiz_name(UPD_WIZ_PNODE), k[i].step_de);
+        CHECK_STR_EQ(upd_dev_name(UPD_DEV_PNODE, k[i].board), k[i].name_de);
+        for (int lang = 0; lang < 2; ++lang) {
+            ui_text_set_language(lang ? UI_LANG_DE : UI_LANG_EN);
+            v.running = (fw_version_t){ 255u, 255u, 255u, 0u };
+            v.carried = (fw_version_t){ 255u, 255u, 255u, 0u };
+            fits(UPD_DEV_PNODE, &v);
+            CHECK(gfx_text_width(&gfx_font_10x20,
+                                 upd_dev_head(UPD_DEV_PNODE, &v), 1)
+                  <= UPD_DEVP_TEXT_W);
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
+    upd_dev_view_t v = view_of(DEVUPD_ROW_READY);
+    upd_dev_set(UPD_DEV_PNODE, &v);
+}
+
+/* The image picks the name: the board's own image names its board, the
+ * C6 images and any other the row's name; the band's names follow. */
+TEST_CASE(the_image_picks_the_board_name)
+{
+    CHECK(upd_dev_board_of(DEVIMG_PNODE_S3) == UPD_DEV_BOARD_DISPLAY);
+    CHECK(upd_dev_board_of(DEVIMG_NODE_WS185) == UPD_DEV_BOARD_WS185);
+    CHECK(upd_dev_board_of(DEVIMG_NODE_C6147) == UPD_DEV_BOARD_C6147);
+    CHECK(upd_dev_board_of(DEVIMG_PNODE) == UPD_DEV_BOARD_ROW);
+    CHECK(upd_dev_board_of(DEVIMG_BAL) == UPD_DEV_BOARD_ROW);
+    CHECK(upd_dev_board_of(DEVIMG_DIAL) == UPD_DEV_BOARD_ROW);
+    CHECK(upd_dev_board_of(DEVIMG_COUNT) == UPD_DEV_BOARD_ROW);
+    CHECK(upd_dev_board_of(255u) == UPD_DEV_BOARD_ROW);
+    /* the INFO board byte, through the image the row sends */
+    CHECK(upd_dev_board_of(devimg_node_image(
+              devimg_pnode_image(RCNODE_BOARD_WS185), 0u))
+          == UPD_DEV_BOARD_WS185);
+    CHECK(upd_dev_board_of(devimg_node_image(
+              devimg_pnode_image(RCNODE_BOARD_C6147), 0u))
+          == UPD_DEV_BOARD_C6147);
+    CHECK(upd_dev_board_of(devimg_node_image(
+              devimg_pnode_image(RCNODE_BOARD_C6_ZERO), 0u))
+          == UPD_DEV_BOARD_ROW);
+    ui_text_set_language(UI_LANG_EN);
+    CHECK_STR_EQ(upd_dev_name(UPD_DEV_DIAL, UPD_DEV_BOARD_ROW), "Dial");
+    CHECK_STR_EQ(upd_dev_name(UPD_DEV_PNODE, UPD_DEV_BOARD_ROW),
+                 "Power node");
+    CHECK_STR_EQ(upd_dev_name(UPD_DEV_PNODE, UPD_DEV_BOARD_DISPLAY),
+                 "Display node");
+    CHECK_STR_EQ(upd_dev_name(UPD_DEV_BAL, UPD_DEV_BOARD_ROW),
+                 "Balance node");
+    /* the board names only the power node's row */
+    CHECK_STR_EQ(upd_dev_name(UPD_DEV_BAL, UPD_DEV_BOARD_WS185),
+                 "Balance node");
+    CHECK_STR_EQ(upd_dev_name(UPD_DEV_DIAL, UPD_DEV_BOARD_C6147), "Dial");
+    CHECK_STR_EQ(upd_dev_name(UPD_DEV_PNODE, 99u), "Power node");
+    CHECK_STR_EQ(upd_dev_name(UPD_DEV_COUNT, UPD_DEV_BOARD_ROW), "Dial");
+    /* each name fits the band's line with the widest reason */
+    char line[160];
+    for (int lang = 0; lang < 2; ++lang) {
+        ui_text_set_language(lang ? UI_LANG_DE : UI_LANG_EN);
+        for (unsigned b = 0; b < UPD_DEV_BOARD_COUNT; ++b) {
+            const char *name = upd_dev_name(UPD_DEV_PNODE, b);
+            CHECK(strlen(name) <= 36u);
+            snprintf(line, sizeof(line), TR(ALERT_DEV_DONE), name,
+                     "255.255.255");
+            CHECK(strlen(line) <= 94u);
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
 int main(void)
 {
     RUN(the_entry_opens_the_page_and_back_and_the_home_tag_close_it);
+    RUN(the_ws185_and_c6147_nodes_name_their_row_and_their_step);
+    RUN(the_image_picks_the_board_name);
     RUN(each_hold_fires_at_2s_and_not_at_1999ms);
     RUN(a_short_press_shows_each_rows_hint_and_its_reinstall_hint);
     RUN(a_tap_on_a_grey_hold_says_why_on_the_band);

@@ -220,10 +220,23 @@ static void fit_views(const char *view, wiz_pose_t *w)
         /* The display node bound as the power node, its widest file name
          * on the card. */
         pnode_behind(w);
-        w->d[UPD_DEV_PNODE].display = true;
+        w->d[UPD_DEV_PNODE].board = UPD_DEV_BOARD_DISPLAY;
         snprintf(w->d[UPD_DEV_PNODE].fetch.file,
                  sizeof(w->d[UPD_DEV_PNODE].fetch.file),
                  "BENCH/UPDATES/rcbench-node-display-0.23.18.bin");
+        w->d[UPD_DEV_PNODE].fetch.src = DEVIMG_SRC_CARD;
+    } else if (strcmp(view, "updates-wiz-ws185") == 0
+               || strcmp(view, "updates-wiz-c6147") == 0) {
+        /* A Waveshare node bound as the power node, its file name on the
+         * card. */
+        const bool ws = strcmp(view, "updates-wiz-ws185") == 0;
+        pnode_behind(w);
+        w->d[UPD_DEV_PNODE].board =
+            ws ? UPD_DEV_BOARD_WS185 : UPD_DEV_BOARD_C6147;
+        snprintf(w->d[UPD_DEV_PNODE].fetch.file,
+                 sizeof(w->d[UPD_DEV_PNODE].fetch.file),
+                 ws ? "BENCH/UPDATES/rcbench-node-ws185-0.23.18.bin"
+                    : "BENCH/UPDATES/rcbench-node-c6147-0.23.18.bin");
         w->d[UPD_DEV_PNODE].fetch.src = DEVIMG_SRC_CARD;
     } else if (strcmp(view, "updates-wiz-node-ask") == 0) {
         pnode_behind(w);

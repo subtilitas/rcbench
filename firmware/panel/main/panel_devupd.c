@@ -5,14 +5,18 @@
  *        (panel_devimg.h), the `blec` task's update client, and the
  *        frame's rows of UPDATES' devices' page.
  *
- * Three rows, four images: the power node's row sends the image of the
- * board its INFO names, the ESP32-C6-Zero's (BLEOTA_KIND_NODE_POWER) or
- * the ES3C28P display node's (BLEOTA_KIND_NODE_POWER_S3), chosen by
- * devimg_pnode_image() and held to that board by devimg_fits() before
- * the first byte goes out.  A node that names its image kind in CONFIG
- * gets that kind's image on either node row (devimg_node_image()): a C6
- * node switched to the other role (ncore_role.h) keeps the image it was
- * built as, and BLE OTA refuses any other kind.
+ * Three rows, six images: the power node's row sends the image of the
+ * board its INFO names, the ESP32-C6-Zero's (BLEOTA_KIND_NODE_POWER), the
+ * ES3C28P display node's (BLEOTA_KIND_NODE_POWER_S3), the 1.85 node's
+ * (BLEOTA_KIND_NODE_WS185) or the C6-1.47 node's (BLEOTA_KIND_NODE_C6147),
+ * chosen by devimg_pnode_image() and held to that board by devimg_fits()
+ * before the first byte goes out.  The row, its step, the band's lines
+ * and the console name the board of the image it sends
+ * (upd_dev_board_of(), upd_dev_name()).  A node that names its image
+ * kind in CONFIG gets that kind's image on either node row
+ * (devimg_node_image()): a C6 node switched to the other role
+ * (ncore_role.h) keeps the image it was built as, and BLE OTA refuses any
+ * other kind.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -114,9 +118,9 @@ static devimg_id_t row_img(unsigned dev, uint8_t board, uint8_t kind)
     }
 }
 
-/** @brief A device's own client, as the update uses it. */
+/** @brief A device's own client, as the update uses it; its name in the
+ *         band's lines is upd_dev_name()'s. */
 typedef struct {
-    ui_text_id_t name; /**< its name in the band's lines */
     ui_text_id_t ask;  /**< the band's ask during the confirmation */
     /** @brief The hold on its own link (panel_dial_blec_hold()). */
     void (*hold)(bool on, uint32_t now);
@@ -136,12 +140,12 @@ typedef struct {
 
 /** @brief The devices, by BLEOTA_KIND_* - 1, as s_img. */
 static const dev_hooks_t k_dev[DEV_N] = {
-    { TX_DEV_NAME_DIAL, TX_ALERT_DIAL_ASK, panel_dial_blec_hold,
+    { TX_ALERT_DIAL_ASK, panel_dial_blec_hold,
       panel_dial_blec_target, NULL, NULL, panel_dial_blec_off },
-    { TX_DEV_NAME_PNODE, TX_ALERT_NODE_ASK, panel_pnode_blec_hold,
+    { TX_ALERT_NODE_ASK, panel_pnode_blec_hold,
       panel_pnode_blec_target, panel_pnode_blec_board,
       panel_pnode_blec_kind, panel_pnode_blec_off },
-    { TX_DEV_NAME_BAL, TX_ALERT_NODE_ASK, panel_bal_blec_hold,
+    { TX_ALERT_NODE_ASK, panel_bal_blec_hold,
       panel_bal_blec_target, NULL, panel_bal_blec_kind, panel_bal_blec_off },
 };
 
@@ -753,7 +757,7 @@ void devupd_service(bool armed)
             .row = devupd_row(&shown), .bound = d->bound, .off = d->off,
             .no_ble = no_ble, .known = d->linked,
             .running = d->running, .have_image = !d->other,
-            .display = id == DEVIMG_PNODE_S3,
+            .board = (uint8_t)upd_dev_board_of(id),
             .carried = rel, .phase = mine ? p.phase : 0u,
             .percent = mine ? p.percent : 0u, .secs = mine ? p.secs : 0u,
         };
@@ -833,8 +837,8 @@ void devupd_service(bool armed)
         char ver[FW_VERSION_TEXT_MAX];
         (void)fw_version_format(e->ver, ver, sizeof(ver));
         const unsigned d = e->dev < DEV_N ? e->dev : 0u;
-        const bool dnode = d == UPD_DEV_PNODE && e->img == DEVIMG_PNODE_S3;
-        const char *name = ui_tr(dnode ? TX_DEV_NAME_DNODE : k_dev[d].name);
+        const char *name =
+            upd_dev_name((upd_dev_id_t)d, upd_dev_board_of(e->img));
         if (e->ok) {
             snprintf(line, sizeof(line), TR(ALERT_DEV_DONE), name, ver);
         } else if (e->unknown) {
