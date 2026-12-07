@@ -7,6 +7,7 @@
 #include "node_ang_policy.h"
 
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "qmi8658.h"
@@ -155,12 +156,45 @@ uint8_t nang_sensor_frame(uint8_t state, uint8_t *fails, bool ok)
     return *fails >= NANG_OFFLINE_FRAMES ? RCNODE_SENSOR_OFFLINE : state;
 }
 
+/* ------------------------------------------------------- the node frame */
+
+bool nang_axes_proper(const int map[3])
+{
+    if (map == NULL) {
+        return false;
+    }
+    for (int k = 0; k < 3; ++k) {
+        if (map[k] == 0 || map[k] < -3 || map[k] > 3) {
+            return false;
+        }
+    }
+    return NANG_AXES_DET(map[0], map[1], map[2]) == 1;
+}
+
+bool nang_axes_identity(const int map[3])
+{
+    return map != NULL && map[0] == 1 && map[1] == 2 && map[2] == 3;
+}
+
+void nang_axes_apply(const int map[3], const float in[3], float out[3])
+{
+    const float c[3] = { in[0], in[1], in[2] };
+    const bool ok = nang_axes_proper(map);
+    for (int k = 0; k < 3; ++k) {
+        if (!ok) {
+            out[k] = c[k];
+            continue;
+        }
+        const int a = abs(map[k]) - 1;   /* 0 to 2: nang_axes_proper() */
+        out[k] = map[k] < 0 ? -c[a] : c[a];
+    }
+}
+
 /* ------------------------------------------------------ the calibration */
 
-/** @brief The record's mark and version. @{ */
+/** @brief The record's mark. @{ */
 #define CAL_MARK0 0x41u /**< 'A' */
 #define CAL_MARK1 0x43u /**< 'C' */
-#define CAL_VER   1u    /**< the layout below */
 /** @} */
 /** @brief The record's layout: offsets of its fields. @{ */
 #define CAL_O_KIND 3u   /**< the time's kind */
@@ -195,7 +229,7 @@ bool nang_cal_pack(const acc_cal_t *c, uint32_t when, uint8_t kind,
     memset(out, 0, NANG_CAL_LEN);
     out[0] = CAL_MARK0;
     out[1] = CAL_MARK1;
-    out[2] = CAL_VER;
+    out[2] = NANG_CAL_VER_NODE;
     out[CAL_O_KIND] = kind;
     for (unsigned i = 0u; i < 4u; ++i) {
         out[CAL_O_WHEN + i] = (uint8_t)((when >> (8u * i)) & 0xFFu);
@@ -227,15 +261,20 @@ static bool cal_in_range(const acc_cal_t *c)
     return true;
 }
 
-bool nang_cal_unpack(const uint8_t in[NANG_CAL_LEN], acc_cal_t *c,
-                     uint32_t *when, uint8_t *kind)
+bool nang_cal_unpack(const uint8_t in[NANG_CAL_LEN], bool chip_is_node,
+                     acc_cal_t *c, uint32_t *when, uint8_t *kind)
 {
     if (c == NULL) {
         return false;
     }
     acc_cal_identity(c);
-    if (in == NULL || in[0] != CAL_MARK0 || in[1] != CAL_MARK1
-        || in[2] != CAL_VER || in[CAL_O_SUM + 2u] != 0u
+    if (in == NULL) {
+        return false;
+    }
+    const bool ver = in[2] == NANG_CAL_VER_NODE
+                     || (chip_is_node && in[2] == NANG_CAL_VER_CHIP);
+    if (in[0] != CAL_MARK0 || in[1] != CAL_MARK1 || !ver
+        || in[CAL_O_SUM + 2u] != 0u
         || in[CAL_O_SUM + 3u] != 0u) {
         return false;
     }

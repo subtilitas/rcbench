@@ -23,7 +23,10 @@
  * answers"): the datasheet gives both.  The first FIFO read's byte count
  * is logged once as well.  A frame whose FIFO read fails takes one
  * register read instead.  The samples' mean, calibrated, gives both
- * angles (hinge_frame()); the frame goes on STREAM.  The die temperature
+ * angles (hinge_frame()); the frame goes on STREAM.  Each sample is
+ * turned from the chip's axes into the node frame first (the board
+ * header's NC_IMU_AXIS_*, node_ang_policy.h): the identity on the 1.85, a
+ * 90° turn about Z on the C6-1.47.  The die temperature
  * is read once a second.
  *
  * The calibration (acc_cal.h), NODE AXIS, LENGTH and ARC SCALE live in
@@ -68,8 +71,15 @@ _Static_assert((int)NAF_ZERO_TAKEN == (int)NANG_ZERO_TAKEN
                && (int)NAF_ZERO_NO_FRAME == (int)NANG_ZERO_NO_FRAME,
                "the faces' ZERO answers are the policy's");
 
+_Static_assert(NANG_AXES_DET(NC_IMU_AXIS_X, NC_IMU_AXIS_Y, NC_IMU_AXIS_Z)
+               == 1, "the board's IMU axis map is a proper rotation");
+
 /** @brief The log's tag. */
 static const char *TAG = "ang";
+
+/** @brief The QMI8658's axes as the node frame's (the board header). */
+static const int k_axes[3] = { NC_IMU_AXIS_X, NC_IMU_AXIS_Y,
+                                  NC_IMU_AXIS_Z };
 
 /** @brief The bus clock, Hz. */
 #define BUS_HZ 400000u
@@ -364,6 +374,7 @@ static void frame(uint32_t count)
     bool clip = false;
     for (size_t k = 0u; k < n; ++k) {
         qmi8658_acc_g(&raw[k], s_acfg.fs, g[k]);
+        nang_axes_apply(k_axes, g[k], g[k]);
         clip = clip || qmi8658_clipped(&raw[k]);
     }
     taskENTER_CRITICAL(&s_mux);
@@ -477,11 +488,16 @@ static void load(void)
     uint8_t b[NANG_CAL_LEN];
     uint32_t when = 0u;
     uint8_t kind = 0u;
-    if (ncore_load(&nc_nvs, &k_rec_cal, b, sizeof b)
-        && nang_cal_unpack(b, &s_cal, &when, &kind)) {
+    const bool found = ncore_load(&nc_nvs, &k_rec_cal, b, sizeof b);
+    if (found && nang_cal_unpack(b, nang_axes_identity(k_axes), &s_cal,
+                                 &when, &kind)) {
         ESP_LOGI(TAG, "calibration from NVS, taken at %lus of %s",
                  (unsigned long)when,
                  kind == NANG_CAL_RTC ? "the RTC" : "run time");
+    } else if (found && b[2] == NANG_CAL_VER_CHIP) {
+        acc_cal_identity(&s_cal);
+        ESP_LOGW(TAG, "calibration in the chip's axes (record version 1): "
+                      "frames carry UNCAL until CALIBRATE runs again");
     } else {
         acc_cal_identity(&s_cal);
         ESP_LOGW(TAG, "no calibration: frames carry UNCAL");

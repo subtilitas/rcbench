@@ -76,6 +76,17 @@
 #define NC_RTC_ADDR     0x51u /**< PCF85063 */
 /** @} */
 
+/** @brief The QMI8658's axes as the node frame's (node_ang.c): node axis
+ *         k is chip axis |v|, negated for v < 0 (1 X, 2 Y, 3 Z).  The
+ *         back's silkscreen beside U10 (schematic sheet 2, USB-C J3 at
+ *         the bottom): X from the board's middle away from J3, Y to the
+ *         left in the back view, Z out of the back.  This board's axes are
+ *         the node frame. @{ */
+#define NC_IMU_AXIS_X 1 /**< node X: chip X */
+#define NC_IMU_AXIS_Y 2 /**< node Y: chip Y */
+#define NC_IMU_AXIS_Z 3 /**< node Z: chip Z */
+/** @} */
+
 /** @brief The expander's pins (EXIO1 to EXIO8 are P0 to P7). @{ */
 #define NC_EXIO_TP_RST  0u /**< P0: CST816 reset, low active */
 #define NC_EXIO_LCD_RST 1u /**< P1: ST77916 reset, low active */

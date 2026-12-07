@@ -133,6 +133,38 @@ noch aus der Zelle zieht:
 Die Summe ist nicht gemessen. Ein Messgerät in Reihe mit der Zelle an
 VBAT (Stiftleiste Pin 2), USB abgezogen, zeigt sie nach `off`.
 
+## IMU-Achsen
+
+Die QMI8658 (U3) sitzt auf der Rückseite. Ihre Achsen laut Aufdruck neben
+U3 (Schaltplan Blatt 2, Rückseite mit USB-C J4 oben): X nach rechts, Y zu
+J4, Z aus der Rückseite heraus. Der Knoten dreht jeden Messwert in das
+Knotensystem des 1.85, bevor Kalibrierung, Winkel und die Seiten von
+KALIBRIEREN ihn sehen ([Die Gesichter des runden Knotens](Nodes-round-de.md)):
+
+| Knotenachse | Richtung auf dem Board | Chip-Achse |
+| --- | --- | --- |
+| X | von der Boardmitte weg von USB-C | -Y |
+| Y | Z × X: mit USB-C oben in der Rückansicht nach rechts, vom Display aus gesehen nach links | +X |
+| Z | aus der Rückseite heraus, weg vom Display | +Z |
+
+Die Abbildung ist eine Drehung um 90° um Z, Determinante +1:
+`NC_IMU_AXIS_X`, `NC_IMU_AXIS_Y` und `NC_IMU_AXIS_Z` in
+`nc_board_c6147.h`. Beim 1.85 ist sie die Identität. Der Build bricht bei
+einer Abbildung ab, die keine echte Drehung ist (`node_ang.c`).
+
+Vorzeichen: Display oben, ZERO mit waagerechtem Scharnier genommen.
+KNOTENACHSE X zeigt positiv, wenn die +Y-Kante des Knotens nach unten
+geht. KNOTENACHSE Y zeigt positiv, wenn das USB-C-Ende nach unten geht.
+1.85 und C6-1.47 zeigen für dieselbe Bewegung dasselbe Vorzeichen
+(`test_node_ang_policy`, 5° bis 40°).
+
+Der NVS-Eintrag der Kalibrierung trägt Version 2: Offsets und Skalen im
+Knotensystem. Ein Eintrag der Version 1 hält sie in den Achsen des Chips.
+Dieses Board wendet ihn nicht an: das ANGLE-Gesicht zeigt
+`NICHT KALIBRIERT` und die Frames tragen UNCAL, bis KALIBRIEREN erneut
+läuft. Der 1.85, dessen Chip-Achsen das Knotensystem sind, wendet Einträge
+der Version 1 weiter an.
+
 ## Gesichter
 
 Die Gesichter sind die Szenen des runden Knotens, für das Rechteck
@@ -223,8 +255,15 @@ das Image an 0x0.
 ## Bekannte Einschränkungen
 
 - Die Gesichter, die Touch-Zonen und ihre Lage zum Glas, die Farben, die
-  Achsen der IMU zum Aufdruck des Boards, die Messung der Zelle und die
-  Zeit eines ganzen Bildes sind noch nicht auf Hardware gelaufen.
+  Achsenabbildung der IMU zum Aufdruck des Boards, die Messung der Zelle
+  und die Zeit eines ganzen Bildes sind noch nicht auf Hardware gelaufen.
+- Die Schritte 5 und 6 von KALIBRIEREN benennen die Kanten wie beim 1.85:
+  LINKE KANTE OBEN nimmt Knoten +Y unten, RECHTE KANTE OBEN Knoten +Y
+  oben. Auf diesem Board ist Knoten +Y, vom Display aus mit USB-C oben
+  gesehen, die linke Kante. Nach den Namen gehalten, nehmen die beiden
+  Schritte die Y-Seiten vertauscht, und die Kalibrierung wird verworfen.
+  Die Konsole benennt die Seiten mit `ang cal face 2` und
+  `ang cal face 3` nach Achse (`+Y up`, `+Y down`).
 - Der Schaltplan kennzeichnet U3 (QMI8658) mit "NC"; README und
   Dokumentation des Herstellers führen sie als bestückt. Ein Board ohne
   sie zeigt in der Rolle ANGLE `KEIN SENSOR`; I2C SCAN in der Rolle POWER
