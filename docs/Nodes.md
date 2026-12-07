@@ -47,6 +47,7 @@ the project's notice.
 | the node's own settings (NAME, INA228 ADDRESS, SHUNT) and RCNODE_T_CONFIG, the rules under the host suite | `firmware/node/main/node_store.c`, `firmware/node/main/node_set.c` |
 | the panel's side of the node's own settings, under the host suite | `shared/ui/node_cfg_link.c` |
 | the display node's display and touch | `firmware/nodecore/lcd/nc_lcd.c` and `ili9341.c` (through `firmware/node/main/node_lcd.c`), `firmware/node/main/node_disp.c` |
+| the code the nodes and the Dial share: boards, display, touch, cell and latch, store, BLE base, role rules | [The node core](Nodes-core.md): `firmware/nodecore`, `shared/ncore` |
 | the round node's and the C6-1.47 node's faces, SETUP and angle role | [The round node's faces](Nodes-round.md), [The C6-1.47 node](Nodes-c6147.md) |
 | the console | `firmware/node/main/node_console.c` |
 | the servo role: the UART link to the Core2350B, the pump, the console's `srv` | `firmware/node/main/node_srv_link.c`, `firmware/node/main/node_srv.c` |
@@ -686,6 +687,17 @@ application image by the board INFO names ([Update over Bluetooth
 LE](#update-over-bluetooth-le)). SETUP > WIRELESS > ANGLE NODE has no update
 control.
 
+## The node core
+
+The nodes and the Dial run on one core: `firmware/nodecore` holds the board
+headers, the display drivers, the touch glue, the cell read, the settings
+store, the console's base and the BLE peripheral, and `shared/ncore` the
+power, store and role rules under the host suite. Six boards use it. The
+image offers one or more roles and starts in the stored one, else in its
+default; `role` on the console and the panel's NODE ROLE row change it.
+[The node core](Nodes-core.md) lists the boards, the subsystems, the
+role table and the tests.
+
 ## The panel
 
 The panel connects to one power node as the third client of its Bluetooth
@@ -940,9 +952,9 @@ balance node's 680,512 bytes, 43.3%, with the ADXL345 path.
 
 ## Building and flashing
 
-The build chooses the image (`main/Kconfig.projbuild`): its update kind and the role it starts in without a stored one (`main/node_role.c`, `main/node_roles.c`, the node core's `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (kind 2, default power) and `rcbench-node-bal` (kind 3, default balance) on the C6-Zero offer both roles, `rcbench-node-display` (kind 4) power only, `rcbench-node-ws185` (kind 6) and `rcbench-node-c6147` (kind 7) power and angle, the servo node (kind 0, USB only) servo only: it drives the Core2350B's RUN and heartbeat pins, which only its board is wired for.
+The build chooses the image (`main/Kconfig.projbuild`): its update kind and the role it starts in without a stored one (`main/node_role.c`, `main/node_roles.c`, the node core's `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (kind 2, default power) and `rcbench-node-bal` (kind 3, default balance) on the C6-Zero offer both roles, `rcbench-node-display` (kind 4) power only, `rcbench-node-ws185` (kind 6, default power) and `rcbench-node-c6147` (kind 7, default angle) power and angle, the servo node (kind 0, USB only) servo only: it drives the Core2350B's RUN and heartbeat pins, which only its board is wired for.
 The role is kept in NVS (namespace "node", key "role"); the console's `role pwr` or `role bal` or the panel's CONTROL write ROLE (0x0C, [protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md)) from NODE ROLE in SETUP > WIRELESS ([The role](Nodes-setup.md#the-role)) sets it, and the node restarts in it 200ms later.
-A role the image does not offer is refused, and so is a change while the running role holds the node busy (a pack on the power node's XT60) or a firmware update runs. Without a stored role the default starts.
+A role the image does not offer is refused, and so is a change while the running role holds the node busy (a pack on the power node's XT60) or a firmware update runs. Without a stored role the default starts. [The node core](Nodes-core.md#roles) holds the table of images and the rules.
 A C6 node keeps taking the image of its update kind whatever role it runs; CONFIG names the kind (bits 4-7), and the panel's UPDATES sends the image of that kind from either node row (`devimg_node_image()` in `shared/devupd/devimg.c`).
 
 ```sh
