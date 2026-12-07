@@ -13,6 +13,9 @@ const json = (name: string): unknown => JSON.parse(readFileSync(new URL(name, di
 const RELEASES = readIndex(json('index.json'));
 const MANIFESTS = new Map<string, Manifest>(RELEASES.map((r) => [r.tag, readManifest(json(`${r.tag}.manifest.json`), r.tag)]));
 
+// Boards of the page that no release of the fixture carries.
+const LATER = ['dial-k518', 'node-srv', 'node-ws185'];
+
 const only = (tags: string[]): ReleaseEntry[] => RELEASES.filter((r) => tags.includes(r.tag));
 const simple = (visit: string | null) => ({ visit, chosen: null, advanced: false });
 
@@ -29,11 +32,28 @@ test('the fixture is the Pages data of 2026-11-23', () => {
 test('one release for the visit: the panel image\'s default, written to every board it carries', () => {
   const visit = visitRelease(RELEASES, MANIFESTS);
   assert.equal(visit, 'v0.23.16');
-  for (const b of BOARDS.filter((x) => !x.planned)) assert.equal(releaseFor(b.id, RELEASES, MANIFESTS, simple(visit)), 'v0.23.16', b.id);
+  for (const b of BOARDS.filter((x) => !x.planned && !LATER.includes(x.id))) assert.equal(releaseFor(b.id, RELEASES, MANIFESTS, simple(visit)), 'v0.23.16', b.id);
   // The per-board rule alone gives the IOmcu the stable v0.22.1; the visit
   // release keeps panel and IOmcu on one release.
   assert.equal(boardDefault('iomcu', RELEASES, MANIFESTS), 'v0.22.1');
   assert.equal(releaseFor('core2350b', RELEASES, MANIFESTS, simple(visit)), null);
+});
+
+test('the K518, the servo node and the 1.85 have no release in the 2026-11-23 data; a release that carries them is theirs', () => {
+  const visit = visitRelease(RELEASES, MANIFESTS);
+  for (const id of LATER) {
+    assert.deepEqual(releasesFor(id, RELEASES, MANIFESTS), [], id);
+    assert.equal(releaseFor(id, RELEASES, MANIFESTS, simple(visit)), null, id);
+  }
+  const m = MANIFESTS.get('v0.23.16')!;
+  const dial = m.images.find((i) => i.board === 'dial')!;
+  const extra = LATER.map((board) => ({ ...dial, board, file: `rcbench-${board}-merged-0.23.16.bin` }));
+  const withThem = new Map(MANIFESTS);
+  withThem.set('v0.23.16', { ...m, images: [...m.images, ...extra] });
+  for (const id of LATER) {
+    assert.deepEqual(releasesFor(id, RELEASES, withThem).map((r) => r.tag), ['v0.23.16'], id);
+    assert.equal(releaseFor(id, RELEASES, withThem, simple(visit)), 'v0.23.16', id);
+  }
 });
 
 test('a board the visit release does not carry falls back to the per-board rule', () => {

@@ -66,6 +66,18 @@ const S = {
     'Disconnect the battery from the XT60 connector first. A board without rcbench firmware: hold BOOT (IO0) while you plug in the cable.',
     'Trenne zuerst den Akku vom XT60-Stecker. Ein Board ohne rcbench-Firmware: Halte BOOT (IO0), während du das Kabel einsteckst.',
   ],
+  'cn_dial-k518': [
+    'A K518 without rcbench firmware: hold BOOT (GPIO0, behind the pinhole beside the USB-C socket) while you plug in the cable. Use a USB-A to USB-C cable. One plug orientation reaches the ESP32-S3; when the browser lists no port of it, turn the plug over.',
+    'Ein K518 ohne rcbench-Firmware: Halte BOOT (GPIO0, hinter dem Loch neben der USB-C-Buchse), während du das Kabel einsteckst. Verwende ein USB-A-auf-USB-C-Kabel. Eine Steckrichtung erreicht den ESP32-S3; zeigt der Browser keinen Port von ihm, drehe den Stecker um.',
+  ],
+  'cn_node-srv': [
+    'Disconnect the battery from the XT60 connector first. A board without rcbench firmware: hold BOOT (IO0) while you plug in the cable.',
+    'Trenne zuerst den Akku vom XT60-Stecker. Ein Board ohne rcbench-Firmware: Halte BOOT (IO0), während du das Kabel einsteckst.',
+  ],
+  'cn_node-ws185': [
+    'Use the USB-C socket J3. A board without rcbench firmware: hold BOOT (IO0) while you plug in the cable.',
+    'Verwende die USB-C-Buchse J3. Ein Board ohne rcbench-Firmware: Halte BOOT (IO0), während du das Kabel einsteckst.',
+  ],
   'cn_node-pwr': [
     'Disconnect the battery from the XT60 connector first. A board without rcbench firmware: hold BOOT (GPIO9) while you plug in the cable.',
     'Trenne zuerst den Akku vom XT60-Stecker. Ein Board ohne rcbench-Firmware: Halte BOOT (GPIO9), während du das Kabel einsteckst.',
@@ -97,6 +109,22 @@ const S = {
   nk_dial: [
     'Next: the Dial keeps its settings and its binding to the panel. A Dial never bound shows NOT BOUND: bind it on the panel: SETUP > WIRELESS > DIAL.',
     'Weiter: Das Dial behält seine Einstellungen und seine Bindung an das Panel. Ein nie gebundenes Dial zeigt NOT BOUND: Binde es am Panel: SETUP > WIRELESS > DIAL.',
+  ],
+  'nx_dial-k518': [
+    'Next: the K518 shows NOT BOUND and its name, DIAL- and 4 hex digits. Bind it on the panel: SETUP > WIRELESS > DIAL.',
+    'Weiter: Das K518 zeigt NOT BOUND und seinen Namen, DIAL- und 4 Hex-Ziffern. Binde es am Panel: SETUP > WIRELESS > DIAL.',
+  ],
+  'nk_dial-k518': [
+    'Next: the K518 keeps its settings and its binding to the panel. A K518 never bound shows NOT BOUND: bind it on the panel: SETUP > WIRELESS > DIAL.',
+    'Weiter: Das K518 behält seine Einstellungen und seine Bindung an das Panel. Ein nie gebundenes K518 zeigt NOT BOUND: Binde es am Panel: SETUP > WIRELESS > DIAL.',
+  ],
+  'nx_node-srv': [
+    'Next: the servo node advertises as rcbench-srv-XXXX, 4 hex digits. It carries the servo role: UART0 to the Core2350B and no power-node screen.',
+    'Weiter: Der Servoknoten wirbt als rcbench-srv-XXXX, 4 Hex-Ziffern. Er trägt die Servo-Rolle: UART0 zum Core2350B und keinen Leistungsknoten-Bildschirm.',
+  ],
+  'nx_node-ws185': [
+    'Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > POWER NODE.',
+    'Weiter: Ein schon gebundener Knoten bleibt gebunden: Das Panel bindet ihn über seine Adresse. Ein nie gebundener Knoten: Binde ihn am Panel: SETUP > WIRELESS > POWER NODE.',
   ],
   'nx_node-display': [
     'Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > POWER NODE.',
@@ -131,7 +159,10 @@ const S = {
   'b_iomcu-rbmod': ['IOmcu on the rbmod carrier', 'IOmcu auf dem rbmod-Träger'],
   b_core2350b: ['Remote servo node: Waveshare Core2350B (RP2350B)', 'Servo-Fernknoten: Waveshare Core2350B (RP2350B)'],
   'b_node-display': ['Display node: ES3C28P', 'Anzeigeknoten: ES3C28P'],
+  'b_node-srv': ['Servo node: ES3C28P', 'Servoknoten: ES3C28P'],
+  'b_node-ws185': ['Round node: Waveshare ESP32-S3-Touch-LCD-1.85', 'Rundknoten: Waveshare ESP32-S3-Touch-LCD-1.85'],
   b_dial: ['M5Stack Dial', 'M5Stack Dial'],
+  'b_dial-k518': ['Dial on the Guition JC3636K518C (K518)', 'Dial auf dem Guition JC3636K518C (K518)'],
   'b_node-pwr': ['Power node', 'Leistungsknoten'],
   'b_node-bal': ['Balance node', 'Auswuchtknoten'],
   b_c6: ['C6 radio of the panel, over header H4 and a USB-to-UART adapter', 'C6-Funk des Panels, über Stiftleiste H4 und einen USB-UART-Adapter'],

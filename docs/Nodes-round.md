@@ -95,6 +95,17 @@ The ANGLE role's SETUP holds ROLE, NAME and SAVE.
 | ![NAME](img/rnode-setup-name.png) | NAME 4 characters into `F5B-PACK` |
 | ![I2C SCAN](img/rnode-setup-scan.png) | I2C SCAN of the board's bus with a MATEK INA228 board and a TMP1075 |
 
+## Flashing over USB
+
+The node's USB Serial/JTAG port is the socket J3. BOOT is IO0: with a board
+that runs no rcbench firmware, hold it while the cable goes in. The build
+is the servo node's ([Building and flashing](Nodes.md#building-and-flashing))
+with `-B build-ws185` and `sdkconfig.defaults;sdkconfig.ws185`. The CI job
+"Node image" names the merged image
+`rcbench-node-ws185-merged-<version>.bin`. A release carries it with its
+`.sig` file, and the [web flasher](../flasher/README.md) lists it as the
+round node. It is written at 0x0.
+
 ## Current limitations
 
 - The faces, the touch zones, the colours, the CST816's orientation

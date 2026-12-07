@@ -535,6 +535,17 @@ jobs:
              artifacts/dial/rcbench-dial-merged-*.bin dist/
           cp artifacts/dial/rcbench-dial-[0-9]*.bin.sig \
              artifacts/dial/rcbench-dial-merged-*.bin.sig dist/
+          # The merged images of three boards the web flasher writes over
+          # USB (flasher/README.md, "Boards and images"): the Dial
+          # firmware on the Guition JC3636K518C, the servo node and the
+          # 1.85 round node.  None takes an update over Bluetooth LE from
+          # a panel yet, so no application image of theirs is published.
+          cp artifacts/dial-k518/rcbench-dial-k518-merged-*.bin \
+             artifacts/node/rcbench-node-srv-merged-*.bin \
+             artifacts/node/rcbench-node-ws185-merged-*.bin dist/
+          cp artifacts/dial-k518/rcbench-dial-k518-merged-*.bin.sig \
+             artifacts/node/rcbench-node-srv-merged-*.bin.sig \
+             artifacts/node/rcbench-node-ws185-merged-*.bin.sig dist/
           # The printer files' bundle and its signature: the file a panel
           # fetches on PRINTER FILES (shared/prnfiles/include/prn_bundle.h).
           cp artifacts/printers/rcbench-printers-*.txt \

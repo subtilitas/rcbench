@@ -15,9 +15,9 @@ release, "Keep settings" off and the Core2350B (see "Advanced mode").
 | --- | --- | --- | --- |
 | Install or update the panel | panel | ESP32-P4, Web Serial | Task, Connect, Check, Write, Done |
 | Install the IOmcu | IOmcu on the Waveshare RP2350-CAN, IOmcu on the rbmod carrier | RP2350, WebUSB | Task, Board, Connect, Check, Write, Done |
-| Set up a wireless device | display node, M5Stack Dial, power node, balance node | ESP32-S3, ESP32-C6, Web Serial | Task, Board, Connect, Check, Write, Done |
+| Set up a wireless device | display node, servo node, 1.85 round node, M5Stack Dial, Dial on the K518, power node, balance node | ESP32-S3, ESP32-C6, Web Serial | Task, Board, Connect, Check, Write, Done |
 | Repair the panel's C6 radio | C6 radio over header H4 and a USB-to-UART adapter | ESP32-C6, Web Serial | Task, Prepare, Connect, Check, Write, Done |
-| Write a file of my own (Advanced only) | all 9 boards, the local file preselected | each board's chip and link | Task, Board, Connect, Check, Write, Done |
+| Write a file of my own (Advanced only) | all 12 boards, the local file preselected | each board's chip and link | Task, Board, Connect, Check, Write, Done |
 
 In Advanced the IOmcu task also lists the Core2350B.
 
@@ -124,6 +124,9 @@ repository's sources:
 | panel | ESP32-P4 | `rcbench-panel` | none | `firmware/panel/CMakeLists.txt` |
 | M5Stack Dial (`dial`) | ESP32-S3 | `rcbench-dial` | 1 | `firmware/dial` |
 | display node (`node-display`) | ESP32-S3 | `rcbench-node` | 4 | `firmware/node`, `sdkconfig.s3_es3c28p` |
+| servo node (`node-srv`) | ESP32-S3 | `rcbench-node` | 0 (a record that names no update kind) | `firmware/node`, `sdkconfig.servo` |
+| 1.85 round node (`node-ws185`) | ESP32-S3 | `rcbench-node` | 6 | `firmware/node`, `sdkconfig.ws185` |
+| Dial on the K518 (`dial-k518`) | ESP32-S3 | `rcbench-dial` | 5 | `firmware/dial`, `sdkconfig.k518` |
 | node-pwr | ESP32-C6 | `rcbench-node` | 2 | `firmware/node` |
 | node-bal | ESP32-C6 | `rcbench-node` | 3 | `firmware/node`, `sdkconfig.balance` |
 | c6 | ESP32-C6 | `network_adapter` | none | esp_hosted `slave/`, `tools/c6_image.py` |
@@ -131,8 +134,12 @@ repository's sources:
 What each chip tells:
 
 - ESP32-P4: the panel firmware or not.
-- ESP32-S3: Dial and display node apart, with and without role record (the
-  project names differ).
+- ESP32-S3: Dial and node apart by project. The K518, the servo node and
+  the 1.85 round node carry a role record from their first build, so a head
+  without one is none of them. The Dial (kind 1) and the K518 (5) are told
+  apart by the record. The display node (4), the servo node (0) and the
+  round node (6) are told apart by the record only; a display node of a
+  release before v0.23.13 has none.
 - ESP32-C6: C6 radio and sensor node apart by project. Power node and
   balance node apart by the role record only: a node firmware without one
   (releases before v0.23.13) gives "cannot tell" on the power or balance
@@ -214,7 +221,10 @@ same site (see "How releases reach the page").
 | IOmcu, rbmod carrier | RP2350 | WebUSB | `rcbench-iomcu-rbmod-install.uf2` from `rcbench-iomcu-rbmod-<tag>.zip` | its UF2 addresses |
 | Remote servo node, Waveshare Core2350B | RP2350B | WebUSB | not in a release yet; a local file in Advanced only | its UF2 addresses, or 0x10000000 for a `.bin` |
 | Display node, ES3C28P | ESP32-S3 | Web Serial | `rcbench-node-display-merged-<version>.bin` | 0x0 |
+| Servo node, ES3C28P | ESP32-S3 | Web Serial | `rcbench-node-srv-merged-<version>.bin` | 0x0 |
+| Round node, Waveshare ESP32-S3-Touch-LCD-1.85 | ESP32-S3 | Web Serial | `rcbench-node-ws185-merged-<version>.bin` | 0x0 |
 | M5Stack Dial | ESP32-S3 | Web Serial | `rcbench-dial-merged-<version>.bin` | 0x0 |
+| Dial on the Guition JC3636K518C (K518) | ESP32-S3 | Web Serial | `rcbench-dial-k518-merged-<version>.bin` | 0x0 |
 | Power node | ESP32-C6 | Web Serial | `rcbench-node-pwr-merged-<version>.bin` | 0x0 |
 | Balance node | ESP32-C6 | Web Serial | `rcbench-node-bal-merged-<version>.bin` | 0x0 |
 | C6 radio of the panel, over header H4 and a USB-to-UART adapter ([C6](../docs/C6.md)) | ESP32-C6 | Web Serial | `rcbench-c6-merged-<esp_hosted version>.bin` | 0x0 |
@@ -609,3 +619,12 @@ the system setting.
   pending-verify state) is not followed.
 - The Core2350B has no image in a release: the page writes it from a local
   file in Advanced only.
+- The K518, the servo node and the 1.85 round node are listed from the
+  release that publishes their merged images; for a release before it the
+  boards are disabled in simple mode. A write of these three boards from the
+  page has not run on hardware.
+- On the Guition JC3636K518C (K518) the cable's plug orientation decides
+  whether the browser lists the port of the board's ESP32-S3; the other
+  orientation reaches an ESP32-U4WDH behind a CH340 bridge, which the page
+  refuses because that chip is no ESP32-S3 (the Connect step names the
+  hint).
