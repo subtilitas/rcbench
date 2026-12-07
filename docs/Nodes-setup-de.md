@@ -523,7 +523,7 @@ MAIN`), auch auf einem Panel aus der Zeit vor dem Namen.
 Ein Knoten, dessen Image zwei Rollen fährt, wechselt sie über KNOTENROLLE
 in seinem Eintrag. Die Liste hält die Rollen seines Images, nach dem Board
 aus INFO und der Image-Art aus CONFIG (`devimg_node_roles()` in
-`shared/devupd/devimg.c`; die eigene Tabelle des Knotens ist
+`shared/devupd/devimg_roles.c`; die eigene Tabelle des Knotens ist
 `firmware/node/main/node_roles.c`, und `test_devimg_board` hält beide auf
 dieselben Rollen):
 
@@ -559,7 +559,9 @@ dieselben Rollen):
 - Das Update-Image folgt der Image-Art, nicht der Rolle
   ([Bauen und Flashen](Nodes-de.md#bauen-und-flashen)). UPDATES hat keine
   Zeile für einen Knoten in der Winkelrolle: Auf LEISTUNG umgestellt,
-  nehmen der 1.85 und der C6-1.47 ihr Image über LEISTUNGSKNOTEN-FIRMWARE.
+  nehmen der 1.85 und der C6-1.47 ihr Image über die Zeile des
+  Leistungsknotens, die für sie 1.85-KNOTEN-FIRMWARE und
+  C6-1.47-KNOTEN-FIRMWARE zeigt.
 
 ### Die Pakete
 

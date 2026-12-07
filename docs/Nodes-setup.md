@@ -494,7 +494,7 @@ panel built before the name.
 A node whose image runs two roles switches between them from NODE ROLE on
 its entry. The list holds the roles of the node's image, by INFO's board
 and CONFIG's image kind (`devimg_node_roles()` in
-`shared/devupd/devimg.c`; the node's own table is
+`shared/devupd/devimg_roles.c`; the node's own table is
 `firmware/node/main/node_roles.c`, and `test_devimg_board` holds the two
 to the same roles):
 
@@ -525,7 +525,8 @@ to the same roles):
 - The update image follows the image kind, not the role
   ([Building and flashing](Nodes.md#building-and-flashing)). UPDATES has
   no row for a node in the ANGLE role: switched to POWER, the 1.85 and the
-  C6-1.47 take their image on POWER NODE FIRMWARE.
+  C6-1.47 take their image on POWER NODE's row, which reads 1.85 NODE
+  FIRMWARE and C6-1.47 NODE FIRMWARE for them.
 
 ### The packets
 

@@ -6,7 +6,11 @@
  *        FIRMWARE.  Each row names the device's version and the version of
  *        the image this panel carries, and holds HOLD 2s TO UPDATE THE
  *        DIAL (THE POWER NODE, THE BALANCE NODE), or HOLD 2s TO REINSTALL
- *        while the device reports the carried version.
+ *        while the device reports the carried version.  POWER NODE
+ *        FIRMWARE reads the node's board while the row sends that board's
+ *        image: DISPLAY NODE FIRMWARE (ES3C28P), 1.85 NODE FIRMWARE
+ *        (Waveshare ESP32-S3-Touch-LCD-1.85), C6-1.47 NODE FIRMWARE
+ *        (Waveshare ESP32-C6-Touch-LCD-1.47).
  *
  * The entry sits in SINGLE UPDATES' left column between the IOmcu section
  * and the IOmcu's hold: its heading at body y 236, its line (connected devices and
@@ -64,6 +68,19 @@ typedef enum {
     UPD_DEV_COUNT,
 } upd_dev_id_t;
 
+/** @brief The board a node row's image is for, as UPDATES names it: the
+ *         image the row sends (devimg_node_image()) follows the board
+ *         byte of the node's INFO.  0 is the row's own name. */
+typedef enum {
+    UPD_DEV_BOARD_ROW = 0, /**< the row's name: POWER NODE, BALANCE NODE */
+    UPD_DEV_BOARD_DISPLAY, /**< the ES3C28P display node, DISPLAY NODE  */
+    UPD_DEV_BOARD_WS185,   /**< the Waveshare ESP32-S3-Touch-LCD-1.85
+                                node, 1.85 NODE                         */
+    UPD_DEV_BOARD_C6147,   /**< the Waveshare ESP32-C6-Touch-LCD-1.47
+                                node, C6-1.47 NODE                      */
+    UPD_DEV_BOARD_COUNT,
+} upd_dev_board_t;
+
 /** @name The WIRELESS DEVICES entry, in SINGLE UPDATES' body
  *  @{ */
 #define UPD_DEV_X       16    /**< left edge: the IOmcu section's        */
@@ -103,10 +120,10 @@ typedef struct {
                                   version                                 */
     fw_version_t running;    /**< that version                            */
     bool         have_image; /**< this panel carries an image that passed */
-    bool         display;    /**< UPD_DEV_PNODE: the node is the ES3C28P
-                                  display node, its image
-                                  rcbench-node-display-VERSION.bin: the
-                                  row's heading and line name it         */
+    uint8_t      board;      /**< UPD_DEV_PNODE: upd_dev_board_t of the
+                                  image the row sends
+                                  (upd_dev_board_of()): the row's
+                                  heading, line and step name it         */
     fw_version_t carried;    /**< its version                             */
     uint8_t      phase;      /**< DEVUPD_ROW_UPDATING: devupd_phase_t     */
     unsigned     percent;    /**< DEVUPD_SEND: the share taken, 0-100     */
@@ -161,8 +178,36 @@ void upd_dev_fire_cancel(void);
 const char *upd_dev_reason(const upd_dev_view_t *v);
 
 /**
- * @brief A row's heading: DISPLAY NODE FIRMWARE for the power node's row
- *        while its node is the display node.
+ * @brief The board an image names on UPDATES.
+ * @param img the image the row sends (devimg_id_t)
+ * @return UPD_DEV_BOARD_DISPLAY for DEVIMG_PNODE_S3, UPD_DEV_BOARD_WS185
+ *         for DEVIMG_NODE_WS185, UPD_DEV_BOARD_C6147 for
+ *         DEVIMG_NODE_C6147, UPD_DEV_BOARD_ROW for every other
+ */
+upd_dev_board_t upd_dev_board_of(unsigned img);
+
+/**
+ * @brief A device's name in the band's lines (ALERT_DEV_DONE and its
+ *        kin): Dial, Power node, Balance node, or the power node row's
+ *        board (Display node, 1.85 node, C6-1.47 node).
+ * @param id    the row; out of range is the first row
+ * @param board upd_dev_board_t of the image the row sent
+ * @return the text
+ */
+const char *upd_dev_name(upd_dev_id_t id, unsigned board);
+
+/**
+ * @brief UPDATES' power node step's name, by the board of the image the
+ *        row sends (upd_dev_view_t.board): POWER NODE, DISPLAY NODE,
+ *        1.85 NODE or C6-1.47 NODE.
+ * @return the text
+ */
+const char *upd_dev_board_step(void);
+
+/**
+ * @brief A row's heading: the power node's row names its board (DISPLAY
+ *        NODE FIRMWARE, 1.85 NODE FIRMWARE, C6-1.47 NODE FIRMWARE) while
+ *        it sends that board's image (upd_dev_view_t.board).
  * @param id the row
  * @param v  the view, may be NULL
  * @return the text
