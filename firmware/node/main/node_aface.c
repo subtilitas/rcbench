@@ -320,6 +320,9 @@ static void angle_hints(dial_scene_t *s, uint8_t lang, const naf_face_t *f,
     } else if (!a->cal) {
         first = nt(lang, DIAL_N_UNCAL);
         col = UI_C_WARN;
+    } else if (h == HG_STEEP) {
+        first = nt(lang, DIAL_N_HINGE_LEVEL);
+        col = UI_C_WARN;
     }
     const char *second = nt(lang, DIAL_N_HOLD_ZERO);
     if (f->linked && a->len_mm >= NAF_LEN_MIN) {

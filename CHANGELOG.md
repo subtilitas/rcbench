@@ -6,6 +6,12 @@ history is in git.
 
 ## Unreleased
 
+### Fixed
+
+- The ANGLE face of a calibrated node with a steep hinge (q 0.50g to 0.87g)
+  shows `LAY THE HINGE LEVEL` in amber as its first hint in place of a green
+  `HINGE OK` under the amber `HINGE STEEP` line.
+
 ## 0.24.0-rc2 - 2026-12-07
 
 0.24.0-rc2 is the second release candidate of 0.24.0. A release
