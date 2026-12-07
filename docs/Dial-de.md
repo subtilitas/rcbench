@@ -168,7 +168,10 @@ idf.py -B build-k518 -D SDKCONFIG=build-k518/sdkconfig \
 Die Platine ist eine Auswahl in `firmware/dial/main/Kconfig.projbuild`;
 `sdkconfig.k518` wählt den K518 mit seinen 16MB Flash und 8MB Octal-PSRAM.
 CI nennt die Images des K518 `rcbench-dial-k518-<version>.bin` und
-`rcbench-dial-k518-merged-<version>.bin`; ein Release enthält sie nicht.
+`rcbench-dial-k518-merged-<version>.bin`. Ein Release enthält das Merged-Image
+und seine `.sig`-Datei, für Offset 0x0 wie beim Dial; der Web-Flasher
+führt es als K518 ([flasher/README.md](../flasher/README.md)). Das
+Application-Image allein ist kein Release-Asset.
 
 Die Partitionstabelle (`firmware/dial/partitions.csv`) enthält den NVS, zwei
 Anwendungsslots von 3.072kB und ihre otadata. Das Image hat
