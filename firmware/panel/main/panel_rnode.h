@@ -2,7 +2,7 @@
  * @file panel_rnode.h
  * @brief The glue every rcnode role shares on the panel (panel_pnode.c,
  *        panel_bal.c): the Bluetooth state as the controllers take it, the
- *        console lines of SCAN, BIND and UNBIND, the frame task's check of
+ *        console lines of SCAN, BIND and UNBIND, NODE ROLE's write, the frame task's check of
  *        a scan before it goes to the `blec` task, and the bind and the
  *        node's own name kept in SETUP.
  *
@@ -50,6 +50,17 @@ void panel_rnode_log_bind(const char *tag, const rnode_ctl_t *c, uint8_t i,
  * @param was The address bound before.
  */
 void panel_rnode_log_unbind(const char *tag, bool ok, const char *was);
+
+/**
+ * @brief NODE ROLE's command on the `blec` task: the ROLE write asked of
+ *        the core (rnode_role()), with its console line.
+ * @param tag   The role's console tag.
+ * @param c     The core.
+ * @param role  RCNODE_ROLE_* picked.
+ * @param armed The bench is ARMED, or a switch to ARMED waits.
+ */
+void panel_rnode_role(const char *tag, rnode_ctl_t *c, uint8_t role,
+                      bool armed);
 
 /**
  * @brief The frame task's check of a command before it goes to the `blec`

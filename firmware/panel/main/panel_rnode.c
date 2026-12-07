@@ -58,6 +58,21 @@ void panel_rnode_log_unbind(const char *tag, bool ok, const char *was)
     }
 }
 
+void panel_rnode_role(const char *tag, rnode_ctl_t *c, uint8_t role,
+                      bool armed)
+{
+    const ncl_req_t r = rnode_role(c, role, armed);
+    if (r != NCL_REQ_OK) {
+        ESP_LOGW(tag, "ROLE %u refused: %s", (unsigned)role,
+                 r == NCL_REQ_ARMED ? "ARMED" : r == NCL_REQ_BAD
+                 ? "the image runs no such role"
+                 : "no settings or no image kind from the node");
+    } else {
+        ESP_LOGI(tag, "ROLE %u to the node: it restarts in it",
+                 (unsigned)role);
+    }
+}
+
 /**
  * @brief Whether Bluetooth can scan for the node: synced and no C6 fault.
  * @param link The link (rnode_link_t's first values).

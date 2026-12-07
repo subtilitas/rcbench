@@ -7845,6 +7845,7 @@ Spannung, Strom, Leistung und Summen von MOTOR & ESC liefert.
 | Knoten suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s lang nach Leistungsknoten; das Schalten auf ARMED beendet die Suche; bei ARMED sucht es nicht, und das Band zeigt `KEINE KNOTENSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN`; bevor Bluetooth LE läuft, `BLUETOOTH NICHT BEREIT: KEINE KNOTENSUCHE`; während einer Suche `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`. SEARCH öffnet in jedem Fall. Ein Auswuchtknoten wird nicht gelistet |
 | Gebundener Knoten | der Name des gebundenen Knotens, sonst seine Adresse, sonst `KEINS` | `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
 | Knotenname | der Name des Knotens, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | Tippen öffnet die Namenstastatur; OK schreibt NAME bei SAFE zum Knoten ([Die eigenen Einstellungen der Knoten](Nodes-setup-de.md#die-einstellungen-über-die-verbindung)) |
+| Knotenrolle | `LEISTUNGSKNOTEN`, `AUSWUCHTKNOTEN`, `WINKELKNOTEN`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der der Knoten läuft; Tippen listet bei SAFE die Rollen seines Images, eine Wahl schreibt ROLE, der Knoten startet in ihr neu und wechselt in den Eintrag dieser Rolle ([Die Rolle](Nodes-setup-de.md#die-rolle)) |
 | Knotenakku | `3.92V`, `SCHWACH 3.41V`, `KEINE ZELLE`, `LESEFEHLER`, `NICHT VERBUNDEN` | | die Zellspannung aus dem letzten STATUS des Knotens, alle 1000ms gesendet; `SCHWACH` unter 3.5V, `KEINE ZELLE` an USB allein |
 | INA228-Adresse | `AUTO`, `0x40` bis `0x4F`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | `AUTO` | `<` und `>` schalten sie; jeder Schritt schreibt I228 bei SAFE zum Knoten |
 
@@ -7899,6 +7900,7 @@ Die Zeilen des AUSWUCHTKNOTEN-Eintrags ([Auswuchten](Balance-de.md#messen-mit-de
 | Knoten suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s lang nach Knoten, die die Rolle Auswuchten anzeigen; das Schalten auf ARMED beendet die Suche; bei ARMED sucht es nicht, und das Band zeigt `KEINE KNOTENSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN`; bevor Bluetooth LE läuft, `BLUETOOTH NICHT BEREIT: KEINE KNOTENSUCHE`; während einer Suche `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`. SEARCH öffnet in jedem Fall |
 | Gebundener Knoten | der Name des gebundenen Knotens, sonst seine Adresse, sonst `KEINS` | `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
 | Knotenname | der Name des Knotens, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | Tippen öffnet die Namenstastatur; OK schreibt NAME bei SAFE zum Knoten ([Die eigenen Einstellungen der Knoten](Nodes-setup-de.md#die-einstellungen-über-die-verbindung)) |
+| Knotenrolle | `LEISTUNGSKNOTEN`, `AUSWUCHTKNOTEN`, `WINKELKNOTEN`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der der Knoten läuft; Tippen listet bei SAFE die Rollen seines Images, eine Wahl schreibt ROLE, der Knoten startet in ihr neu und wechselt in den Eintrag dieser Rolle ([Die Rolle](Nodes-setup-de.md#die-rolle)) |
 | Knotenakku | `3.91V`, `3.40V NIEDRIG` (unter 3.50V), `KEIN WERT`, `--` | | die Zelle des Knotens aus dem STATUS, den er auf STREAM neben seinen Berichten sendet; `--` vor dem ersten auf einer Verbindung |
 | Testmasse | 0.01g bis 20.00g in Schritten von 0.01g | 0.50g | die Masse, die für die Testläufe von MOTOR & ESC > WUCHTEN aufgeklebt wird |
 
@@ -7923,6 +7925,7 @@ Lauf liest sie.
 | Knoten suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s lang nach Knoten, die die Rolle Winkel (Rolle 4) anzeigen; das Schalten auf ARMED beendet die Suche; bei ARMED sucht es nicht, und das Band zeigt `KEINE KNOTENSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN`; bevor Bluetooth LE läuft, `BLUETOOTH NICHT BEREIT: KEINE KNOTENSUCHE`; während einer Suche `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`. SEARCH öffnet in jedem Fall |
 | Gebundener Knoten | der Name des gebundenen Knotens, sonst seine Adresse, sonst `KEINS` | `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
 | Knotenname | der Name des Knotens, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | Tippen öffnet die Namenstastatur; OK schreibt NAME bei SAFE zum Knoten ([Die eigenen Einstellungen der Knoten](Nodes-setup-de.md#die-einstellungen-über-die-verbindung)) |
+| Knotenrolle | `LEISTUNGSKNOTEN`, `AUSWUCHTKNOTEN`, `WINKELKNOTEN`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der der Knoten läuft; Tippen listet bei SAFE die Rollen seines Images, eine Wahl schreibt ROLE, der Knoten startet in ihr neu und wechselt in den Eintrag dieser Rolle ([Die Rolle](Nodes-setup-de.md#die-rolle)) |
 | Winkel X, Winkel Y | `+12.34° q 0.98g`, `q 0.42g STEIL`, `--` | | der Winkel um die Achse ab dem Nullpunkt des Panels in Schritten von 0.01°, und q, die Schwerkraft in der Ebene, in der der Winkel gelesen wird: 1.00g bei waagerechter Achse; `STEIL` bei q unter 0.50g, wo der Knoten um diese Achse keinen Winkel liest; `--` ohne Frame in den letzten 300ms |
 | Knotenakku | `3.87V`, `3.40V NIEDRIG` (unter 3.50V), `KEIN WERT`, `--` | | die Zelle des Knotens aus dem STATUS, den er auf STREAM neben seinen Frames sendet; `--` vor dem ersten auf einer Verbindung |
 | Kalibrierung | `KALIBRIERT`, `NICHT KALIBRIERT`, `--` | | die Kalibrierung des Knotens in 6 Lagen, auf seinem eigenen Bildschirm; `NICHT KALIBRIERT` lässt einen Offset bis 100mg und einen Skalenfehler bis 6% |
@@ -9414,6 +9417,8 @@ anbieten:
 | LEISTUNGSKNOTEN | `rcbench-node-pwr-<Version>.bin` | 1.572.864 |
 | AUSWUCHTKNOTEN | `rcbench-node-bal-<Version>.bin` | 1.572.864 |
 | ANZEIGEKNOTEN, der Schritt LEISTUNGSKNOTEN, solange der gebundene Leistungsknoten der Anzeigeknoten ES3C28P ist | `rcbench-node-display-<Version>.bin` | 1.572.864 |
+| LEISTUNGSKNOTEN, solange der gebundene Leistungsknoten das Waveshare ESP32-S3-Touch-LCD-1.85 ist (Board 3) | `rcbench-node-ws185-<Version>.bin` | 1.572.864 |
+| LEISTUNGSKNOTEN, solange der gebundene Leistungsknoten das Waveshare ESP32-C6-Touch-LCD-1.47 ist (Board 4) | `rcbench-node-c6147-<Version>.bin` | 1.572.864 |
 
 Das Halten eines Schritts nimmt das Image von einer von drei Stellen, und
 die Karte nennt die Datei und die Stelle:

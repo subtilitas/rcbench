@@ -328,6 +328,7 @@ int wireless_pane_rows(int entry, wl_row_t *out, int max)
             n = add_custom(out, max, n, &wireless_pane_pnode_scan_row);
             n = add_custom(out, max, n, &wireless_pane_pnode_bind_row);
             n = add_custom(out, max, n, &wireless_pane_pnode_name_row);
+            n = add_custom(out, max, n, &wireless_pane_pnode_role_row);
             n = add_custom(out, max, n, &wireless_pane_pnode_bat_row);
             n = add_custom(out, max, n, &wireless_pane_pnode_i228_row);
             n = add_custom(out, max, n, &wireless_pane_pnode_addr_row);

@@ -32,6 +32,7 @@
 #include "panel_rnode.h"
 #include "ui_text.h"
 #include "wireless_ang.h"
+#include "wireless_node.h"
 
 /** @brief The console lines' tag. */
 static const char *TAG = "ang";
@@ -137,6 +138,8 @@ static void run_command(const ang_cmd_t *cmd, uint32_t now)
         } else {
             ESP_LOGI(TAG, "NAME to the node");
         }
+    } else if (cmd->kind == RNODE_CMD_SETROLE) {
+        panel_rnode_role(TAG, &s_ctl.core, cmd->arg, atomic_load(&s_live));
     } else if (cmd->kind == ANG_CMD_ZERO) {
         if (ang_node_zero(&s_ctl, now)) {
             ESP_LOGI(TAG, "zero at %d %d (0.01 deg)", (int)s_ctl.zero_x,
@@ -271,6 +274,8 @@ void panel_ang_frame(bool armed)
     taskENTER_CRITICAL(&s_mux);
     s_seen = s_pub;
     taskEXIT_CRITICAL(&s_mux);
+    /* NODE ROLE's move waits while ARMED or an arm waits. */
+    wln_live(armed);
     wireless_pane_set_ang(&s_seen.v);
     /* A bind that ended is kept in SETUP, with a save asked, so the node
      * is the bound one after a restart; the node's own name with it. */

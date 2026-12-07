@@ -12,7 +12,11 @@
  * a scan of either kind listing the probe's role only, with the rest
  * counted hidden; a bind refused past the list and while a scan runs; an
  * unbind; a CONTROL write only on a link; the update's target; the view
- * and its comparison over the found list.
+ * and its comparison over the found list; NODE ROLE's ROLE write (a role
+ * the board's image runs goes out after CONFIG; ARMED, no CONFIG, a node
+ * built before the image kind and a role the image does not run are
+ * refused and counted; a ROLE owed at a drop counts as dropped) and the
+ * view's role and roles by board and image kind.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -22,6 +26,8 @@
 
 #include "greatest.h"
 
+#include "bleota.h"
+#include "devimg.h"
 #include "rnode_ctl.h"
 
 /** @brief The handles the rig serves, as bal_rig.h's. @{ */
@@ -102,6 +108,9 @@ typedef struct {
     probe_t  p;
     uint32_t now;
     uint8_t  role;          /* the role INFO names */
+    uint8_t  board;         /* the board INFO names, 0 the C6-Zero */
+    uint8_t  kind;          /* CONFIG's image kind; 0: CONFIG refused */
+    bool     kind_none;     /* CONFIG taken, its kind 0 (built before) */
     unsigned fail_info;     /* INFO reads that fail */
     uint16_t tok_conn, tok_scan;
     unsigned writes;
@@ -133,6 +142,19 @@ static void chr(rig_t *g, uint16_t token, uint16_t id, uint16_t val,
     e.h2 = val;
     e.props = props;
     feed(g, &e);
+}
+
+/* The node's CONFIG on STREAM, with the rig's image kind, as a role's
+ * handler hands it to the node's own settings. */
+static void config_packet(rig_t *g)
+{
+    rcnode_config_t c;
+    memset(&c, 0, sizeof c);
+    c.hdr.type = RCNODE_T_CONFIG;
+    c.flags = (uint8_t)(g->kind << RCNODE_CF_KIND_SHIFT);
+    uint8_t b[RCNODE_CONFIG_LEN];
+    const size_t n = rcnode_enc_config(&c, b, sizeof b);
+    (void)ncl_packet(&g->p.nc, b, n, g->now);
 }
 
 /* Answer one action as the host stack and a node would. */
@@ -193,7 +215,7 @@ static void act(rig_t *g, const bleu_act_t *a)
         i.hdr.type = RCNODE_T_INFO;
         i.proto = RCNODE_PROTO;
         i.role = g->role;
-        i.board = RCNODE_BOARD_C6_ZERO;
+        i.board = g->board != 0u ? g->board : RCNODE_BOARD_C6_ZERO;
         e = ev(BLEU_EV_READ, a->token);
         e.len = (uint8_t)rcnode_enc_info(&i, e.data, sizeof e.data);
         if (g->fail_info > 0u) {
@@ -207,8 +229,13 @@ static void act(rig_t *g, const bleu_act_t *a)
     case BLEU_ACT_WRITE:
     case BLEU_ACT_WRITE_NR:
         e = ev(BLEU_EV_WRITE_DONE, a->token);
-        if (a->len >= 1u && a->data[0] == RCNODE_OP_CONFIG) {
+        if (a->len >= 1u && a->data[0] == RCNODE_OP_CONFIG
+            && g->kind == 0u && !g->kind_none) {
             e.status = 0x113u;          /* built before CONFIG */
+        } else if (a->len >= 1u && a->data[0] == RCNODE_OP_CONFIG) {
+            feed(g, &e);                /* taken; CONFIG on STREAM */
+            config_packet(g);
+            return;
         } else if (rcnode_dec_ctl(a->data, a->len, &g->last) == RCNODE_OK) {
             ++g->writes;
         }
@@ -533,6 +560,133 @@ TEST_CASE(a_maker_scan_lists_the_role_at_once_and_stops_at_arm)
     CHECK_STR_EQ(g.p.addr, "00:00:00:00:00:01 R");
 }
 
+/* A node of the C6-Zero's power image (kind 2), bound as a balance node:
+ * NODE ROLE writes POWER to it once CONFIG named the kind. */
+static void role_rig(rig_t *g, uint8_t board, uint8_t kind)
+{
+    rig_init(g, &k_named);
+    g->board = board;
+    g->kind = kind;
+    run(g, 50u);
+}
+
+TEST_CASE(a_role_the_image_runs_goes_to_the_node_after_config)
+{
+    rig_t g;
+    role_rig(&g, RCNODE_BOARD_C6_ZERO, BLEOTA_KIND_NODE_POWER);
+    CHECK(ncl_have(&g.p.nc));
+    CHECK_EQ(ncl_kind(&g.p.nc), BLEOTA_KIND_NODE_POWER);
+    CHECK_EQ(rnode_role(&g.p.core, RCNODE_ROLE_POWER, false), NCL_REQ_OK);
+    step(&g);
+    CHECK_EQ(g.writes, 1u);
+    CHECK_EQ(g.last.op, RCNODE_OP_ROLE);
+    CHECK_EQ(g.last.role, RCNODE_ROLE_POWER);
+    CHECK_EQ(g.p.nc.req_no, 0u);
+    /* The 1.85 in its power role takes ANGLE, and the C6-1.47 POWER. */
+    role_rig(&g, RCNODE_BOARD_WS185, BLEOTA_KIND_NODE_WS185);
+    CHECK_EQ(rnode_role(&g.p.core, RCNODE_ROLE_ANGLE, false), NCL_REQ_OK);
+    step(&g);
+    CHECK_EQ(g.last.op, RCNODE_OP_ROLE);
+    CHECK_EQ(g.last.role, RCNODE_ROLE_ANGLE);
+    role_rig(&g, RCNODE_BOARD_C6147, BLEOTA_KIND_NODE_C6147);
+    CHECK_EQ(rnode_role(&g.p.core, RCNODE_ROLE_POWER, false), NCL_REQ_OK);
+    step(&g);
+    CHECK_EQ(g.last.role, RCNODE_ROLE_POWER);
+}
+
+TEST_CASE(a_role_write_is_refused_armed_unknown_old_or_not_run)
+{
+    rig_t g;
+    CHECK_EQ(rnode_role(NULL, RCNODE_ROLE_POWER, false), NCL_REQ_UNKNOWN);
+    /* ARMED, an arm waiting: not while a run may use the node. */
+    role_rig(&g, RCNODE_BOARD_C6_ZERO, BLEOTA_KIND_NODE_BAL);
+    CHECK_EQ(rnode_role(&g.p.core, RCNODE_ROLE_POWER, true), NCL_REQ_ARMED);
+    /* A role the image does not run: ANGLE on the C6-Zero, SERVO, 0, 8. */
+    CHECK_EQ(rnode_role(&g.p.core, RCNODE_ROLE_ANGLE, false), NCL_REQ_BAD);
+    CHECK_EQ(rnode_role(&g.p.core, RCNODE_ROLE_SERVO, false), NCL_REQ_BAD);
+    CHECK_EQ(rnode_role(&g.p.core, 0u, false), NCL_REQ_BAD);
+    CHECK_EQ(rnode_role(&g.p.core, 8u, false), NCL_REQ_BAD);
+    CHECK_EQ(g.p.nc.req_no, 5u);
+    CHECK_EQ(g.p.nc.req_why, NCL_REQ_BAD);
+    step(&g);
+    CHECK_EQ(g.writes, 0u);
+    /* The display node runs POWER alone. */
+    role_rig(&g, RCNODE_BOARD_ES3C28P, BLEOTA_KIND_NODE_POWER_S3);
+    CHECK_EQ(rnode_role(&g.p.core, RCNODE_ROLE_BALANCE, false), NCL_REQ_BAD);
+    /* A kind of another board: no role. */
+    role_rig(&g, RCNODE_BOARD_ES3C28P, BLEOTA_KIND_NODE_POWER);
+    CHECK_EQ(rnode_role(&g.p.core, RCNODE_ROLE_POWER, false), NCL_REQ_BAD);
+    /* A node built before CONFIG: no settings known. */
+    role_rig(&g, RCNODE_BOARD_C6_ZERO, 0u);
+    CHECK(!ncl_have(&g.p.nc));
+    CHECK_EQ(rnode_role(&g.p.core, RCNODE_ROLE_POWER, false),
+             NCL_REQ_UNKNOWN);
+    /* A node built before the image kind: CONFIG without one. */
+    rig_init(&g, &k_named);
+    g.kind_none = true;
+    run(&g, 50u);
+    CHECK(ncl_have(&g.p.nc));
+    CHECK_EQ(rnode_role(&g.p.core, RCNODE_ROLE_POWER, false),
+             NCL_REQ_UNKNOWN);
+    CHECK_EQ(g.p.nc.req_why, NCL_REQ_UNKNOWN);
+    step(&g);
+    CHECK_EQ(g.writes, 0u);
+}
+
+TEST_CASE(a_role_owed_at_a_drop_counts_as_dropped_and_is_not_sent_again)
+{
+    rig_t g;
+    role_rig(&g, RCNODE_BOARD_C6_ZERO, BLEOTA_KIND_NODE_POWER);
+    CHECK_EQ(rnode_role(&g.p.core, RCNODE_ROLE_POWER, false), NCL_REQ_OK);
+    ncl_link(&g.p.nc);                  /* the link drops before it goes */
+    CHECK_EQ(g.p.nc.dropped, 1u);
+    CHECK(!g.p.nc.role_owed);
+    step(&g);
+    CHECK_EQ(g.writes, 0u);
+}
+
+TEST_CASE(the_view_names_the_role_on_the_link_and_the_roles_of_the_image)
+{
+    rig_t g;
+    rnode_view_t v;
+    role_rig(&g, RCNODE_BOARD_C6_ZERO, BLEOTA_KIND_NODE_POWER);
+    memset(&v, 0, sizeof v);
+    rnode_view(&g.p.core, g.p.addr, g.p.name, g.now, &v);
+    CHECK(v.have_cfg);
+    CHECK_EQ(v.node_role, RCNODE_ROLE_BALANCE);
+    CHECK_EQ(v.node_roles, DEVIMG_ROLE_BIT(RCNODE_ROLE_POWER)
+                           | DEVIMG_ROLE_BIT(RCNODE_ROLE_BALANCE));
+    /* Another role on the link: INFO names it, the roles stay unknown
+     * without CONFIG, which the handler asks only of its own role. */
+    rig_init(&g, &k_named);
+    g.role = RCNODE_ROLE_POWER;
+    g.kind = BLEOTA_KIND_NODE_POWER;
+    run(&g, 50u);
+    memset(&v, 0, sizeof v);
+    rnode_view(&g.p.core, g.p.addr, g.p.name, g.now, &v);
+    CHECK_EQ(v.node_role, RCNODE_ROLE_POWER);
+    CHECK_EQ(v.node_roles, 0u);
+    /* The 1.85: POWER and ANGLE. */
+    role_rig(&g, RCNODE_BOARD_WS185, BLEOTA_KIND_NODE_WS185);
+    memset(&v, 0, sizeof v);
+    rnode_view(&g.p.core, g.p.addr, g.p.name, g.now, &v);
+    CHECK_EQ(v.node_roles, DEVIMG_ROLE_BIT(RCNODE_ROLE_POWER)
+                           | DEVIMG_ROLE_BIT(RCNODE_ROLE_ANGLE));
+    rnode_view_t w = v;
+    CHECK(rnode_view_same(&v, &w, true));
+    w.node_roles = 0u;
+    CHECK(!rnode_view_same(&v, &w, true));
+    w = v;
+    w.node_role = RCNODE_ROLE_ANGLE;
+    CHECK(!rnode_view_same(&v, &w, true));
+    /* No link: no role. */
+    rig_init(&g, &k_named);
+    memset(&v, 0, sizeof v);
+    rnode_view(&g.p.core, g.p.addr, g.p.name, g.now, &v);
+    CHECK_EQ(v.node_role, 0u);
+    CHECK_EQ(v.node_roles, 0u);
+}
+
 int main(void)
 {
     RUN(null_arguments_do_nothing);
@@ -543,5 +697,9 @@ int main(void)
     RUN(setup_values_older_than_the_last_bind_keep_its_address);
     RUN(a_named_scan_lists_the_role_at_its_end);
     RUN(a_maker_scan_lists_the_role_at_once_and_stops_at_arm);
+    RUN(a_role_the_image_runs_goes_to_the_node_after_config);
+    RUN(a_role_write_is_refused_armed_unknown_old_or_not_run);
+    RUN(a_role_owed_at_a_drop_counts_as_dropped_and_is_not_sent_again);
+    RUN(the_view_names_the_role_on_the_link_and_the_roles_of_the_image);
     return test_summary("rnode_ctl");
 }

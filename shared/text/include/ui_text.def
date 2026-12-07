@@ -14767,6 +14767,29 @@ UI_TEXT(PNODE_CFG_REFUSED, 94,
 UI_TEXT(PNODE_CFG_DROPPED, 94,
     "THE LINK DROPPED: THE NODE SETTING WAS NOT WRITTEN, SET IT AGAIN",
     "VERBINDUNG GETRENNT: EINSTELLUNG NICHT GESCHRIEBEN, NEU SETZEN")
+/* NODE ROLE on every node entry of SETUP > WIRELESS (wireless_node.c): the
+ * row, the band's reasons for a tap without a list, a pick refused while
+ * the role's entry has another node bound, the pick sent, and the node
+ * moved to the role's entry.  %s is the entry's name (PNODE_ENTRY,
+ * BNODE_ENTRY, ANODE_ENTRY). */
+UI_TEXT(NODE_ROW_ROLE, 43,
+    "Node role",
+    "Knotenrolle")
+UI_TEXT(NODE_ROW_ROLE_HELP, 43,
+    "The node restarts in the role picked",
+    "Der Knoten startet in der Rolle neu")
+UI_TEXT(NODE_ROLE_ONE, 94,
+    "THIS NODE'S FIRMWARE RUNS ONE ROLE ONLY",
+    "DIE FIRMWARE DIESES KNOTENS KENNT NUR EINE ROLLE")
+UI_TEXT(NODE_ROLE_TAKEN, 94,
+    "%s HAS ANOTHER NODE BOUND: UNBIND IT THERE FIRST",
+    "%s HAT EINEN ANDEREN KNOTEN: ERST DORT BINDUNG LÖSEN")
+UI_TEXT(NODE_ROLE_SENT, 94,
+    "THE NODE RESTARTS AS %s AND MOVES THERE",
+    "DER KNOTEN STARTET ALS %s NEU UND WECHSELT DORTHIN")
+UI_TEXT(NODE_ROLE_MOVED, 94,
+    "THE NODE IS NOW UNDER %s",
+    "DER KNOTEN STEHT JETZT UNTER %s")
 /* The band's texts: the scan refused while ARMED, the link's notices, and
  * the error of the node's readings lost while ARMED with INA228 SOURCE
  * NODE. */

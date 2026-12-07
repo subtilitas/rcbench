@@ -44,6 +44,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "devimg.h"
 #include "imu_view.h"
 #include "sensors_rows.h"
 #include "settings.h"
@@ -162,6 +163,9 @@ static void pose_pnode(void)
     p.vbat_mv = 3920u;
     p.have_cfg = true;
     snprintf(p.node_name, sizeof(p.node_name), "XT90 MAIN");
+    p.node_role = RCNODE_ROLE_POWER;
+    p.node_roles = DEVIMG_ROLE_BIT(RCNODE_ROLE_POWER)
+                   | DEVIMG_ROLE_BIT(RCNODE_ROLE_BALANCE);
     p.i228_set = 0u;
     p.range_known = true;
     p.range_set = RCNODE_RANGE_AUTO;
@@ -252,6 +256,9 @@ static void pose_bal(void)
     b.bat_mv = 3912u;
     b.have_cfg = true;
     snprintf(b.node_name, sizeof(b.node_name), "PROP 13X6");
+    b.node_role = RCNODE_ROLE_BALANCE;
+    b.node_roles = DEVIMG_ROLE_BIT(RCNODE_ROLE_POWER)
+                   | DEVIMG_ROLE_BIT(RCNODE_ROLE_BALANCE);
     settings_set(SET_BNODE_EN, 1.0f);
     wireless_pane_set_bal(&b);
     settings_screen_open_on(SET_CAT_WIRELESS, WL_ENTRY_BAL);
@@ -281,6 +288,9 @@ static void pose_ang(void)
     a.bat_mv = 3870u;
     a.have_cfg = true;
     snprintf(a.node_name, sizeof(a.node_name), "RUDDER L");
+    a.node_role = RCNODE_ROLE_ANGLE;
+    a.node_roles = DEVIMG_ROLE_BIT(RCNODE_ROLE_POWER)
+                   | DEVIMG_ROLE_BIT(RCNODE_ROLE_ANGLE);
     a.fresh = true;
     a.zeroed = true;
     a.ang_x = 1234;

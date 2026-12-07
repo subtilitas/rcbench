@@ -37,6 +37,7 @@
 #include "panel_rnode.h"
 #include "ui_screen.h"
 #include "ui_text.h"
+#include "wireless_node.h"
 #include "wireless_pane.h"
 
 /** @brief The console lines' tag. */
@@ -163,6 +164,8 @@ static void run_command(const pnode_cmd_t *cmd, uint32_t now)
         } else {
             ESP_LOGI(TAG, "%s to the node", what);
         }
+    } else if (cmd->kind == RNODE_CMD_SETROLE) {
+        panel_rnode_role(TAG, &s_ctl.core, cmd->arg, atomic_load(&s_live));
     } else if (cmd->kind == PNODE_CMD_UNBIND) {
         char was[sizeof(s_ctl.cfg.addr)];
         memcpy(was, s_ctl.cfg.addr, sizeof(was));
@@ -409,6 +412,8 @@ void panel_pnode_frame(bool armed)
     s_seen = s_view;
     bind_seq = s_bind_seq;
     taskEXIT_CRITICAL(&s_mux);
+    /* NODE ROLE's move waits while ARMED or an arm waits. */
+    wln_live(armed);
     wireless_pane_set_pnode(&s_seen);
     link_notices((pnode_link_t)s_seen.link, armed);
     /* A bind that ended is kept in SETUP, with a save asked, so the node

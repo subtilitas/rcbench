@@ -10,6 +10,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "devimg.h"
+
 _Static_assert(RCNODE_INFO_LEN <= BLEU_PARAM_MAX, "INFO is kept whole");
 _Static_assert(RCNODE_PKT_MAX <= BLEU_EVT_DATA, "a packet is one event");
 _Static_assert(RCNODE_CTL_MAX <= BLEU_WRITE_MAX, "a control is one write");
@@ -508,6 +510,16 @@ bool rnode_send(rnode_ctl_t *r, const rcnode_ctl_t *w, uint32_t now_ms)
     return n != 0u && bleu_send(&r->b, buf, n, now_ms);
 }
 
+ncl_req_t rnode_role(rnode_ctl_t *r, uint8_t role, bool armed)
+{
+    if (r == NULL) {
+        return NCL_REQ_UNKNOWN;
+    }
+    return ncl_set_role(&r->nc, role,
+                        devimg_node_roles(r->info_board, ncl_kind(&r->nc)),
+                        armed);
+}
+
 rnode_link_t rnode_link(const rnode_ctl_t *r)
 {
     if (!rnode_on(r)) {
@@ -580,4 +592,10 @@ void rnode_view(const rnode_ctl_t *r, const char *addr, const char *name,
     out->cfg_req_no = (uint16_t)r->nc.req_no;
     out->cfg_req_why = r->nc.req_why;
     out->cfg_dropped = (uint16_t)r->nc.dropped;
+    if (r->linked && r->info_read) {
+        out->node_role = r->info_role;
+    }
+    if (out->have_cfg) {
+        out->node_roles = devimg_node_roles(r->info_board, ncl_kind(&r->nc));
+    }
 }
