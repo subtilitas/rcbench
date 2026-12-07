@@ -11,7 +11,10 @@ Beschleunigungssensors und einen Indexsensor und sendet alle 250ms einen
 Auswuchtbericht. Der Anzeigeknoten ist der Leistungsknoten auf einem
 2,8"-Touch-Display-Board mit ESP32-S3, versorgt aus dem Pack, das seine
 Messwerte auch auf dem eigenen Bildschirm zeigt
-([Der Anzeigeknoten](#der-anzeigeknoten)).
+([Der Anzeigeknoten](#der-anzeigeknoten)). Der runde Knoten und der
+C6-1.47-Knoten sind das Knoten-Image auf zwei Touch-Display-Boards von
+Waveshare: Jeder läuft in der Rolle POWER oder in der Rolle ANGLE
+([Der runde Knoten](#der-runde-knoten)).
 
 Der Leistungsknoten dient der Messung, nicht als Schutzfunktion. Keine
 Grenze und keine Abschaltung des Prüfstands liest ihn, so wie keine den
@@ -47,6 +50,7 @@ enthält den Hinweis des Projekts.
 | die eigenen Einstellungen des Knotens (NAME, INA228-ADRESSE, SHUNT) und RCNODE_T_CONFIG, die Regeln in der Host-Suite getestet | `firmware/node/main/node_store.c`, `firmware/node/main/node_set.c` |
 | die Seite des Panels für die eigenen Einstellungen des Knotens, in der Host-Suite getestet | `shared/ui/node_cfg_link.c` |
 | Display und Touch des Anzeigeknotens | `firmware/nodecore/lcd/nc_lcd.c` und `ili9341.c` (über `firmware/node/main/node_lcd.c`), `firmware/node/main/node_disp.c` |
+| Gesichter, SETUP und Winkelrolle des runden Knotens und des C6-1.47-Knotens | [Die Gesichter des runden Knotens](Nodes-round-de.md), [Der C6-1.47-Knoten](Nodes-c6147-de.md) |
 | die Konsole | `firmware/node/main/node_console.c` |
 | die Servo-Rolle: die UART-Verbindung zum Core2350B, die Pumpe, `srv` auf der Konsole | `firmware/node/main/node_srv_link.c`, `firmware/node/main/node_srv.c` |
 | die Sicherheitsentscheidungen und die Abfrage des Servoknotens, unter der Host-Testsuite | `firmware/node/main/node_srv_policy.c`, `firmware/node/main/node_srv_poll.c` |
@@ -691,6 +695,28 @@ Notification ohne Fehler kürzen; die Pakete des Leistungsknotens haben 20
 Bytes und passen in die kleinste MTU von 23, der Auswuchtbericht hat 24
 Bytes und braucht 27.
 
+## Der runde Knoten
+
+Der runde Knoten ist das Knoten-Image auf dem Waveshare
+ESP32-S3-Touch-LCD-1.85 (rundes Display von 360 × 360 Pixeln, eine
+LiPo-Zelle hinter einer Selbsthaltung): Das Board-Byte in INFO ist 3
+(`RCNODE_BOARD_WS185`), die Update-Art 6 (`BLEOTA_KIND_NODE_WS185`). Der
+C6-1.47-Knoten ist dasselbe Image auf dem Waveshare
+ESP32-C6-Touch-LCD-1.47: Board-Byte 4 (`RCNODE_BOARD_C6147`), Update-Art 7
+(`BLEOTA_KIND_NODE_C6147`). Beide laufen in der Rolle POWER oder in der
+Rolle ANGLE, gewählt im eigenen SETUP des Knotens oder mit `role pwr` und
+`role ang` der Konsole. Keiner trägt die Auswucht- oder die Servo-Rolle.
+
+| Knoten | Chip | Release-Dateien | Seite |
+| --- | --- | --- | --- |
+| runder Knoten (ESP32-S3-Touch-LCD-1.85) | ESP32-S3, 16MB Flash | `rcbench-node-ws185-merged-<version>.bin` für USB, `rcbench-node-ws185-<version>.bin` für das Update über Bluetooth LE | [Die Gesichter des runden Knotens](Nodes-round-de.md) |
+| C6-1.47-Knoten | ESP32-C6, 8MB Flash | `rcbench-node-c6147-merged-<version>.bin`, `rcbench-node-c6147-<version>.bin` | [Der C6-1.47-Knoten](Nodes-c6147-de.md) |
+
+Jede Datei hat eine `.sig`-Datei. Die Zeile LEISTUNGSKNOTEN von UPDATES
+wählt das Image nach dem Board, das INFO nennt ([Update über Bluetooth
+LE](#update-über-bluetooth-le)). SETUP > WIRELESS > ANGLE NODE hat keinen
+Update-Bedienpunkt.
+
 ## Das Panel
 
 Das Panel verbindet sich mit einem Leistungsknoten als drittem Client
@@ -858,7 +884,9 @@ Ein Knoten nimmt ein neues Anwendungs-Image über BLE von einem Central an,
 Das Panel-Image bringt die Images der Knoten nicht mit: Das Halten einer
 Zeile lädt die Datei seiner Rolle aus dem Release, das das Panel ausführt,
 `rcbench-node-pwr-<Version>.bin`, `rcbench-node-bal-<Version>.bin` oder,
-für den Anzeigeknoten, `rcbench-node-display-<Version>.bin`, oder liest sie
+für den Anzeigeknoten, den runden Knoten und den C6-1.47-Knoten
+`rcbench-node-display-<Version>.bin`, `rcbench-node-ws185-<Version>.bin`
+oder `rcbench-node-c6147-<Version>.bin`, oder liest sie
 aus `BENCH/UPDATES` der SD-Karte, prüft sie
 ([Bildschirme: Geräte-Images](Screens-de.md#geräte-images)) und sendet sie
 von der Seite der Funkgeräte auf UPDATES:
@@ -883,6 +911,8 @@ des Knotens nennt (`devimg_pnode_image()`, Feld `board` von INFO,
 | --- | --- | --- | --- | --- |
 | 1, ESP32-C6-Zero | `rcbench-node-pwr-<Version>.bin` | 2 | ESP32-C6, 0x000D | LEISTUNGSKNOTEN-FIRMWARE |
 | 2, ES3C28P | `rcbench-node-display-<Version>.bin` | 4 | ESP32-S3, 0x0009 | ANZEIGEKNOTEN-FIRMWARE |
+| 3, runder Knoten 1.85 | `rcbench-node-ws185-<Version>.bin` | 6 | ESP32-S3, 0x0009 | LEISTUNGSKNOTEN-FIRMWARE |
+| 4, C6-1.47-Knoten | `rcbench-node-c6147-<Version>.bin` | 7 | ESP32-C6, 0x000D | LEISTUNGSKNOTEN-FIRMWARE |
 | noch keins gelesen | `rcbench-node-pwr-<Version>.bin` | 2 | ESP32-C6, 0x000D | LEISTUNGSKNOTEN-FIRMWARE |
 | jedes andere | keins: `KEINE FIRMWARE`, ein Tippen zeigt `Dieses Release enthält keine Firmware für dieses Gerät.` | | | LEISTUNGSKNOTEN-FIRMWARE |
 
@@ -971,7 +1001,7 @@ Bytes, 41,1% eines Slots; das des Auswuchtknotens 680.512 Bytes, 43,3%, mit dem 
 
 ## Bauen und Flashen
 
-Der Build wählt das Image (`main/Kconfig.projbuild`): seine Update-Art und die Rolle, in der es ohne gespeicherte Rolle startet (`main/node_role.c`, `main/node_roles.c`, im Node-Kern `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (Art 2, Standard Power) und `rcbench-node-bal` (Art 3, Standard Balance) auf dem C6-Zero bieten beide Rollen an, `rcbench-node-display` (Art 4) nur Power, der Servoknoten (Art 0, nur USB) nur Servo: Er treibt die Pins RUN und Heartbeat des Core2350B, für die nur sein Board verdrahtet ist.
+Der Build wählt das Image (`main/Kconfig.projbuild`): seine Update-Art und die Rolle, in der es ohne gespeicherte Rolle startet (`main/node_role.c`, `main/node_roles.c`, im Node-Kern `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (Art 2, Standard Power) und `rcbench-node-bal` (Art 3, Standard Balance) auf dem C6-Zero bieten beide Rollen an, `rcbench-node-display` (Art 4) nur Power, `rcbench-node-ws185` (Art 6) und `rcbench-node-c6147` (Art 7) Power und Angle, der Servoknoten (Art 0, nur USB) nur Servo: Er treibt die Pins RUN und Heartbeat des Core2350B, für die nur sein Board verdrahtet ist.
 Die Rolle liegt im NVS (Namensraum "node", Schlüssel "role"); `role pwr` oder `role bal` an der Konsole oder das CONTROL-Schreiben ROLE des Panels (0x0C, [protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md)) setzt sie, und der Knoten startet 200ms später in ihr neu. Abgelehnt wird eine Rolle, die das Image nicht anbietet, und ein Wechsel, solange die laufende Rolle den Knoten belegt (ein Akku am XT60 des Power-Knotens) oder ein Firmware-Update läuft. Ohne gespeicherte Rolle startet die Standardrolle. Ein C6-Knoten nimmt weiter das Image seiner Update-Art, welche Rolle er auch fährt; CONFIG nennt die Art (Bits 4-7), und UPDATES am Panel sendet aus beiden Knotenzeilen das Image dieser Art (`devimg_node_image()` in `shared/devupd/devimg.c`).
 
 ```sh
@@ -1033,6 +1063,26 @@ esptool.py --chip esp32s3 write_flash 0x0 \
 ```
 
 Der CI-Job "Node image" baut ihn als `rcbench-node-srv-merged-<version>.bin`. Ein Release enthält ihn mit `.sig`-Datei, der [Web-Flasher](../flasher/README.md) führt ihn als Servoknoten. Er nimmt kein Update über Bluetooth LE.
+
+Der runde Knoten (ESP32-S3-Touch-LCD-1.85, [Der runde Knoten](#der-runde-knoten)):
+
+```sh
+idf.py -B build-ws185 -D SDKCONFIG=build-ws185/sdkconfig \
+  -D IDF_TARGET=esp32s3 \
+  -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ws185" build
+idf.py -B build-ws185 merge-bin -o rcbench-node-ws185-merged.bin
+esptool.py --chip esp32s3 write_flash 0x0 \
+  build-ws185/rcbench-node-ws185-merged.bin
+```
+
+Der C6-1.47-Knoten wird genauso mit `-B build-c6147` und
+`sdkconfig.defaults;sdkconfig.c6147` gebaut
+([Der C6-1.47-Knoten](Nodes-c6147-de.md)). Ein Release enthält von jedem
+Knoten das gemergte Image für USB und das Anwendungs-Image für das Update
+über Bluetooth LE, jeweils mit `.sig`-Datei; der
+[Web-Flasher](../flasher/README.md) listet beide gemergten Images. Der
+CI-Job "Node image" prüft jedes Anwendungs-Image gegen seine Rolle
+(`tools/c6_image.py device node-ws185` und `node-c6147`).
 
 Ein schlafender Knoten antwortet nicht über USB. RESET drücken, um ihn zu
 starten, oder BOOT halten und RESET drücken für den Download-Modus des ROM.

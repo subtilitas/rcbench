@@ -10,7 +10,9 @@ controller's) power path: the MATEK I2C-INA-BM, or another at 0x40 to
 accelerometer axis and an index sensor and sends a balance report every
 250ms. The display node is the power node on a 2.8" ESP32-S3 touch display
 board, powered from the pack, which also shows its readings on its own
-screen ([The display node](#the-display-node)).
+screen ([The display node](#the-display-node)). The round node and the
+C6-1.47 node are the node image on two Waveshare touch-display boards: each
+runs the power role or the angle role ([The round node](#the-round-node)).
 
 The power node is a measurement, not a protection. No limit or trip of the
 bench reads it, as none reads the wired INA228. With INA228 SOURCE NODE a
@@ -45,6 +47,7 @@ the project's notice.
 | the node's own settings (NAME, INA228 ADDRESS, SHUNT) and RCNODE_T_CONFIG, the rules under the host suite | `firmware/node/main/node_store.c`, `firmware/node/main/node_set.c` |
 | the panel's side of the node's own settings, under the host suite | `shared/ui/node_cfg_link.c` |
 | the display node's display and touch | `firmware/nodecore/lcd/nc_lcd.c` and `ili9341.c` (through `firmware/node/main/node_lcd.c`), `firmware/node/main/node_disp.c` |
+| the round node's and the C6-1.47 node's faces, SETUP and angle role | [The round node's faces](Nodes-round.md), [The C6-1.47 node](Nodes-c6147.md) |
 | the console | `firmware/node/main/node_console.c` |
 | the servo role: the UART link to the Core2350B, the pump, the console's `srv` | `firmware/node/main/node_srv_link.c`, `firmware/node/main/node_srv.c` |
 | the servo node's safety decisions and its poll, under the host suite | `firmware/node/main/node_srv_policy.c`, `firmware/node/main/node_srv_poll.c` |
@@ -661,6 +664,28 @@ a longer notification without an error; the power node's packets are 20
 bytes, which fit the smallest MTU of 23, and the balance report is 24
 bytes, which needs 27.
 
+## The round node
+
+The round node is the node image on the Waveshare
+ESP32-S3-Touch-LCD-1.85 (360 × 360 round display, one LiPo cell behind a
+power latch): INFO's board byte reads 3 (`RCNODE_BOARD_WS185`), the update
+kind 6 (`BLEOTA_KIND_NODE_WS185`). The C6-1.47 node is the same image on
+the Waveshare ESP32-C6-Touch-LCD-1.47: board byte 4
+(`RCNODE_BOARD_C6147`), update kind 7 (`BLEOTA_KIND_NODE_C6147`). Both
+run the power role or the angle role, chosen in the node's own SETUP or
+with the console's `role pwr` and `role ang`. Neither carries the balance
+role or the servo role.
+
+| Node | Chip | Release files | Page |
+| --- | --- | --- | --- |
+| round node (ESP32-S3-Touch-LCD-1.85) | ESP32-S3, 16MB flash | `rcbench-node-ws185-merged-<version>.bin` for USB, `rcbench-node-ws185-<version>.bin` for the update over Bluetooth LE | [The round node's faces](Nodes-round.md) |
+| C6-1.47 node | ESP32-C6, 8MB flash | `rcbench-node-c6147-merged-<version>.bin`, `rcbench-node-c6147-<version>.bin` | [The C6-1.47 node](Nodes-c6147.md) |
+
+Each file has a `.sig` file. POWER NODE's row of UPDATES picks the
+application image by the board INFO names ([Update over Bluetooth
+LE](#update-over-bluetooth-le)). SETUP > WIRELESS > ANGLE NODE has no update
+control.
+
 ## The panel
 
 The panel connects to one power node as the third client of its Bluetooth
@@ -809,9 +834,10 @@ update service of `protocols/bleota`
 ([README](https://github.com/subtilitas/rcbench/blob/main/protocols/bleota/README.md)).
 The panel image does not carry the nodes' images: a row's hold downloads
 its role's file of the release the panel runs, `rcbench-node-pwr-<version>.bin`,
-`rcbench-node-bal-<version>.bin` or, for the display node,
-`rcbench-node-display-<version>.bin`, or reads it from the SD card's
-`BENCH/UPDATES`, checks it ([Screens: Device images](Screens.md#device-images))
+`rcbench-node-bal-<version>.bin` or, for the display node, the round node and
+the C6-1.47 node, `rcbench-node-display-<version>.bin`,
+`rcbench-node-ws185-<version>.bin` or `rcbench-node-c6147-<version>.bin`,
+or reads it from the SD card's `BENCH/UPDATES`, checks it ([Screens: Device images](Screens.md#device-images))
 and sends it from UPDATES' wireless devices' page: POWER NODE FIRMWARE and BALANCE NODE
 FIRMWARE ([Screens: The sensor nodes](Screens.md#the-sensor-nodes)). The
 row's 2s hold ends the node's own link (`pnode_ctl_hold()`,
@@ -830,6 +856,8 @@ The power node's row picks its image by the board the node's INFO names
 | --- | --- | --- | --- | --- |
 | 1, ESP32-C6-Zero | `rcbench-node-pwr-<version>.bin` | 2 | ESP32-C6, 0x000D | POWER NODE FIRMWARE |
 | 2, ES3C28P | `rcbench-node-display-<version>.bin` | 4 | ESP32-S3, 0x0009 | DISPLAY NODE FIRMWARE |
+| 3, 1.85 round node | `rcbench-node-ws185-<version>.bin` | 6 | ESP32-S3, 0x0009 | POWER NODE FIRMWARE |
+| 4, C6-1.47 node | `rcbench-node-c6147-<version>.bin` | 7 | ESP32-C6, 0x000D | POWER NODE FIRMWARE |
 | none read yet | `rcbench-node-pwr-<version>.bin` | 2 | ESP32-C6, 0x000D | POWER NODE FIRMWARE |
 | any other | none: `NO FIRMWARE`, a tap reads `This release has no firmware for this device.` | | | POWER NODE FIRMWARE |
 
@@ -912,7 +940,7 @@ balance node's 680,512 bytes, 43.3%, with the ADXL345 path.
 
 ## Building and flashing
 
-The build chooses the image (`main/Kconfig.projbuild`): its update kind and the role it starts in without a stored one (`main/node_role.c`, `main/node_roles.c`, the node core's `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (kind 2, default power) and `rcbench-node-bal` (kind 3, default balance) on the C6-Zero offer both roles, `rcbench-node-display` (kind 4) power only, the servo node (kind 0, USB only) servo only: it drives the Core2350B's RUN and heartbeat pins, which only its board is wired for.
+The build chooses the image (`main/Kconfig.projbuild`): its update kind and the role it starts in without a stored one (`main/node_role.c`, `main/node_roles.c`, the node core's `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (kind 2, default power) and `rcbench-node-bal` (kind 3, default balance) on the C6-Zero offer both roles, `rcbench-node-display` (kind 4) power only, `rcbench-node-ws185` (kind 6) and `rcbench-node-c6147` (kind 7) power and angle, the servo node (kind 0, USB only) servo only: it drives the Core2350B's RUN and heartbeat pins, which only its board is wired for.
 The role is kept in NVS (namespace "node", key "role"); the console's `role pwr` or `role bal` or the panel's CONTROL write ROLE (0x0C, [protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md)) sets it, and the node restarts in it 200ms later.
 A role the image does not offer is refused, and so is a change while the running role holds the node busy (a pack on the power node's XT60) or a firmware update runs. Without a stored role the default starts.
 A C6 node keeps taking the image of its update kind whatever role it runs; CONFIG names the kind (bits 4-7), and the panel's UPDATES sends the image of that kind from either node row (`devimg_node_image()` in `shared/devupd/devimg.c`).
@@ -978,6 +1006,26 @@ The CI job "Node image" builds it as `rcbench-node-srv-merged-<version>.bin`;
 it takes no update over Bluetooth LE. A release carries the merged image
 and its `.sig` file, and the [web flasher](../flasher/README.md) lists it as
 the servo node.
+
+The round node (ESP32-S3-Touch-LCD-1.85, [The round node](#the-round-node)):
+
+```sh
+idf.py -B build-ws185 -D SDKCONFIG=build-ws185/sdkconfig \
+  -D IDF_TARGET=esp32s3 \
+  -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ws185" build
+idf.py -B build-ws185 merge-bin -o rcbench-node-ws185-merged.bin
+esptool.py --chip esp32s3 write_flash 0x0 \
+  build-ws185/rcbench-node-ws185-merged.bin
+```
+
+The C6-1.47 node builds the same way with `-B build-c6147` and
+`sdkconfig.defaults;sdkconfig.c6147`
+([The C6-1.47 node](Nodes-c6147.md#building-and-flashing)). A release
+carries each node's merged image for USB and its application image for the
+update over Bluetooth LE, each with its `.sig` file; the
+[web flasher](../flasher/README.md) lists both merged images. The CI job
+"Node image" checks each application image against its role
+(`tools/c6_image.py device node-ws185` and `node-c6147`).
 
 A node asleep does not answer on USB. Press RESET to start it, or hold BOOT
 and press RESET for the ROM's download mode.

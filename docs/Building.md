@@ -395,18 +395,23 @@ idf.py -C firmware/panel -D RCBENCH_IOMCU_BIN=$PWD/firmware/iomcu/build/rcbench-
     -D RCBENCH_IOMCU_RBMOD_BIN=$PWD/firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.bin build
 
 # the wireless devices' images a panel sends over Bluetooth LE, the
-# Dial's and the three node builds' (power, balance, display), checked,
+# Dial's and the five node builds' (power, balance, display, 1.85 round,
+# C6-1.47), checked,
 # and named as the release names them, for the SD card's BENCH/UPDATES
 # (Screens: Device images)
 python3 tools/c6_image.py device dial firmware/dial/build/rcbench-dial.bin
 python3 tools/c6_image.py device node-pwr firmware/node/build-pwr/rcbench-node.bin
 python3 tools/c6_image.py device node-bal firmware/node/build-bal/rcbench-node.bin
 python3 tools/c6_image.py device node-display firmware/node/build-display/rcbench-node.bin
+python3 tools/c6_image.py device node-ws185 firmware/node/build-ws185/rcbench-node.bin
+python3 tools/c6_image.py device node-c6147 firmware/node/build-c6147/rcbench-node.bin
 v=0.24.0-rc2   # the tree's version, shared/link/include/rcbench_version.h
 cp firmware/dial/build/rcbench-dial.bin /media/sdcard/BENCH/UPDATES/rcbench-dial-$v.bin
 cp firmware/node/build-pwr/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-pwr-$v.bin
 cp firmware/node/build-bal/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-bal-$v.bin
 cp firmware/node/build-display/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-display-$v.bin
+cp firmware/node/build-ws185/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-ws185-$v.bin
+cp firmware/node/build-c6147/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-c6147-$v.bin
 
 # panel without the touch injector: every panel build, a release's too,
 # looks once at start-up for one at 0x14 beside the glass
@@ -483,11 +488,12 @@ pin budget is 27 to 32 GPIO (general-purpose input/output).
 
 `tools/c6_image.py device ROLE IMAGE` checks a wireless device's image
 before a release publishes it: an ESP-IDF application of the role's chip
-(the Dial's ESP32-S3 for `dial`, ESP32-C6 for `node-pwr` and `node-bal`) and project
+(the Dial's ESP32-S3 for `dial`, ESP32-C6 for `node-pwr`, `node-bal` and
+`node-c6147`, ESP32-S3 for `node-display` and `node-ws185`) and project
 (`rcbench-dial`, `rcbench-node`), no larger than its slot (3,145,728 or
 1,572,864 bytes), with its appended SHA-256 right and the version of the
-tree. It tells the node roles apart by the balance node's console text and
-fails on a swapped pair. The panel image carries none of them: a device
+tree and the role's update kind. It tells the node roles apart by the
+balance node's console text and fails on a swapped pair. The panel image carries none of them: a device
 step's hold downloads the file of the release the panel runs, or reads it
 from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 ([Screens: Device images](Screens.md#device-images)).
