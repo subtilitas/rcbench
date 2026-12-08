@@ -32,11 +32,11 @@ The boards:
 - board 1, the RP2350-CAN module wired by hand, and board 2, the rbmod
   carrier: the drivers of firmware/iomcu in the order main.c starts them
   (output slots, the PD mini UART, the phase tap, the programming ports),
-  then a programming session, then a logic analyser (LA) capture: edge
-  mode (la_edge, 2 chained DMA channels) or raw mode (la_raw4 or la_raw8,
-  1 DMA channel).  The LA watches a pin a session holds, so it runs beside
-  each session; with every block taken by slots it is refused.  Each mix
-  in the table names the document or code that promises or refuses it.
+  then a programming session; and the logic analyser (LA) image
+  rcbench-iomcu-la, which runs the LA alone: edge mode (la_edge, 2
+  chained DMA channels) or raw mode (la_raw4 or la_raw8, 1 DMA channel).
+  Each mix in the table names the document or code that promises or
+  refuses it.
 - board 3, the remote servo node: its uses are a table here, its
   programs the tree's.  PIO0 holds a fixed load from boot: MIRROR
   (copies input k to output k, 1 word) and CAPTURE (pushes every edge of
@@ -740,27 +740,13 @@ def _x(use: Use, n: int) -> tuple[Use, ...]:
 
 
 _MAIN = "firmware/iomcu/src/main.c, the boot order"
-_LA = "docs/LogicAnalyser.md: the LA runs in SAFE beside the boot drivers"
-_LA_HELD = ("docs/LogicAnalyser.md: the LA watches a pin a session holds "
-            "and drives none")
-_LA_FULL = "docs/LogicAnalyser.md: no PIO block free, the LA refuses"
+_LA = ("docs/LogicAnalyser.md, The LA image: the LA alone in "
+       "rcbench-iomcu-la")
 
-
-def _la_mixes(base: tuple[Use, ...], name: str) -> tuple[Mix, ...]:
-    """A board's LA mixes: each mode in SAFE, beside each session.
-
-    Args:
-        base: The board's uses before the LA in SAFE.
-        name: Their names, for the mix.
-
-    Returns:
-        The mixes, all allowed.
-    """
-    rows = [Mix(f"{name}, {la.label}", base + (la,), True, _LA)
-            for la in LA_MODES]
-    rows += [Mix(f"{name}, {s.label}, {la.label}", base + (s, la), True,
-                 _LA_HELD) for s in SESSIONS for la in LA_MODES]
-    return tuple(rows)
+#: The logic analyser image of boards 1 and 2 (firmware/iomcu/src/la_main.c):
+#: no output, no session, no phase tap; the LA alone in each mode.
+LA_IMAGE_MIXES = tuple(Mix(f"LA image, {la.label}", (la,), True, _LA)
+                       for la in LA_MODES)
 
 BOARD_RP2350_CAN = Board(
     1, "RP2350-CAN module wired by hand", (0, 29),
@@ -778,14 +764,7 @@ BOARD_RP2350_CAN = Board(
             "docs/Link.md, BIND WHY 13: the slots leave the UART no block"),
         Mix("8 PPM slots, phase tap", _x(PPM, 8) + (TAP,), False,
             "docs/Link.md, TONE: BUSY, no DMA channel left by the outputs"),
-    ) + _la_mixes((PD_UART, TAP), "PD mini UART, phase tap") + (
-        Mix("6 bidirectional DShot slots, LA edge mode",
-            _x(BIDIR, 6) + (LA_EDGE,), False, _LA_FULL),
-        Mix("2 bidirectional DShot slots, 2 plain DShot ports, PD mini "
-            "UART, phase tap, LA edge mode",
-            _x(BIDIR, 2) + _x(DSHOT, 2) + (PD_UART, TAP, LA_EDGE), True,
-            _LA),
-    ))
+    ) + LA_IMAGE_MIXES)
 
 BOARD_RBMOD = Board(
     2, "rbmod carrier", (0, 29),
@@ -803,11 +782,7 @@ BOARD_RBMOD = Board(
         Mix("4 plain DShot slots, PD mini UART, phase tap, KST session",
             _x(DSHOT, 4) + (PD_UART, TAP, KST), False,
             "the tap's 22 words leave no block 24 free words"),
-    ) + _la_mixes(_x(SERVO, 4) + (PD_UART, TAP),
-                  "4 servo PWM slots, PD mini UART, phase tap") + (
-        Mix("4 bidirectional DShot slots, PD mini UART, LA edge mode",
-            _x(BIDIR, 4) + (PD_UART, LA_EDGE), True, _LA),
-    ))
+    ) + LA_IMAGE_MIXES)
 
 # Board 3.
 RSN_MIRROR = Use("MIRROR", (("fixed", "pass_mirror", 0),), 0,

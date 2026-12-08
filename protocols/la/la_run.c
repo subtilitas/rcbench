@@ -199,6 +199,21 @@ static void resync(la_run_t *r)
 }
 
 /**
+ * @brief A lap of the copy: counted, the copy resynchronised, and a UART
+ *        trigger's byte in progress and pattern dropped (la_trig_lost()).
+ *
+ * @param r  The session.
+ */
+static void lapped(la_run_t *r)
+{
+    r->overflow++;
+    resync(r);
+    if (r->cpu_trig && !r->fired) {
+        la_trig_lost(&r->trig, r->last_state);
+    }
+}
+
+/**
  * @brief The events the engine wrote since the last drain, into the record.
  *
  * The slot before the next one to read holds the last event read.  The
@@ -211,8 +226,7 @@ static void resync(la_run_t *r)
 static bool drain(la_run_t *r)
 {
     if (!last_intact(r)) {
-        r->overflow++;
-        resync(r);
+        lapped(r);
         return complete(r);
     }
     const uint32_t m = r->ring.size - 1u;
@@ -229,8 +243,7 @@ static bool drain(la_run_t *r)
         full = take_event(r, state, stamp);
     }
     if (!last_intact(r)) {
-        r->overflow++;
-        resync(r);
+        lapped(r);
         return full;
     }
     if (done > 0u) {
@@ -442,6 +455,8 @@ la_arm_t la_run_arm(la_run_t *r, const la_req_t *q, char *why, size_t n)
     ops->hold(ctx, r->taken);
     la_ring_t ring;
     memset(&ring, 0, sizeof(ring));
+    /* The origin before the engine runs: no event is stamped before it. */
+    r->t0 = ops->now_us(ctx);
     la_start_t st = ops->start(ctx, &r->plan, q, buf, &ring);
     if (st == LA_START_OK && q->mode == LA_MODE_EDGE
         && (ring.size == 0u || (ring.size & (ring.size - 1u)) != 0u
@@ -456,7 +471,6 @@ la_arm_t la_run_arm(la_run_t *r, const la_req_t *q, char *why, size_t n)
         return LA_ARM_ENGINE;
     }
     r->ring = ring;
-    r->t0 = ops->now_us(ctx);
     r->state = LA_RUNNING;
     r->cpu_trig = p.ring
                   || (q->mode == LA_MODE_EDGE && q->trig.kind == LA_TRIG_EDGE);
@@ -633,7 +647,10 @@ void la_run_status(const la_run_t *r, la_status_t *s)
     s->fired = r->fired && r->trig_total >= gone;
     if (s->fired) {
         s->trig_event = r->trig_total - gone;
-        s->trig_us = r->trig_stamp - r->t0;
+        /* A stamp before the origin, which the engine does not write,
+         * reads 0 rather than 4,295s. */
+        const uint32_t d = r->trig_stamp - r->t0;
+        s->trig_us = d > 0x7FFFFFFFu ? 0u : d;
     }
     s->dur_us = (r->state == LA_RUNNING ? r->ops->now_us(r->ctx) : r->t_end)
                 - r->t0;

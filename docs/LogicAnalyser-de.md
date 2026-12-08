@@ -33,9 +33,9 @@ ein Capture ihn als Eingang nimmt. Sein RAM geht an den Capture-Puffer:
 
 | Board | Image | `.bin` | Puffer | RAM frei (ohne Heap) |
 |---|---|---|---|---|
-| 1, RP2350-CAN-Modul | `rcbench-iomcu-la` | 62.116B | 408KiB (417.792B) | 11.292B |
-| 2, rbmod-Carrier | `rcbench-iomcu-rbmod-la` | 62.116B | 408KiB (417.792B) | 11.292B |
-| 1, Konsolen-Build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 82.172B | 384KiB (393.216B) | 15.688B |
+| 1, RP2350-CAN-Modul | `rcbench-iomcu-la` | 62.268B | 408KiB (417.792B) | 11.292B |
+| 2, rbmod-Carrier | `rcbench-iomcu-rbmod-la` | 62.268B | 408KiB (417.792B) | 11.292B |
+| 1, Konsolen-Build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 82.324B | 384KiB (393.216B) | 11.592B |
 | 3, Remote Servo Node | keines | | | |
 
 Die Größen gelten für ARM GNU Toolchain 14.2 mit pico-sdk 2.3.0. Der
@@ -65,7 +65,7 @@ und kehrt auf demselben Weg zum normalen Image zurück. Der Teil des
 Panels ist geplant und nicht gebaut: SETUP > IOMCU bekommt die Zeile
 LOGIC ANALYSER, ein Halten von 2s installiert das LA-Image, ein Halten von
 2s kehrt zurück, und solange das LA-Image läuft, bietet das Panel keinen
-Ausgangs-Screen an. Das Panel soll beide LA-Images, je 62.116B, so
+Ausgangs-Screen an. Das Panel soll beide LA-Images, je 62.268B, so
 einbetten wie die normalen. Das Release enthält das LA-Image noch nicht.
 
 ## Die Anfrage und ihre Prüfung
@@ -246,11 +246,9 @@ des längsten Timeouts von 600s.
 
 Im LA-Image nutzt nur der LA die 3 PIO-Blöcke und die 16 DMA-Kanäle:
 eine State Machine, ihr Programm mit 8 oder 9 Worten und 1 oder 2
-Kanäle. `tools/pio_budget.py` setzt den LA außerdem neben die
-Boot-Treiber und Programmier-Sessions des normalen Images. Dort, in SAFE
-ohne Ausgangsslot, kommt das LA-Programm zum UART des PD mini in PIO2 (21
-oder 20 Worte, 3 State Machines); mit 6 bidirektionalen DShot-Slots ist
-jeder Block voll.
+Kanäle. `tools/pio_budget.py` prüft jeden Modus darauf: In seinem Modell
+landet das Programm in PIO2 (9 oder 8 von 32 Worten, 1 State Machine)
+mit 1 oder 2 der 16 DMA-Kanäle.
 
 ## Der Capture auf dem IOmcu
 
@@ -302,7 +300,9 @@ Der Ring deckt einen Durchlauf von 250us bei 4,1 Millionen Flanken je
 Sekunde und ein Flash-Fenster von 42ms bei 24.381 Flanken je Sekunde ab.
 Eine Kopie, die einen ganzen Ring zurückfällt, zählt einen `overflow` und
 macht beim neuesten Ereignis weiter; die Ereignisse dazwischen fehlen. Ein
-Zustand, den das Programm bei vollem FIFO verwirft, zählt einen `dropped`
+UART-Trigger verwirft dann das Byte, das er gerade dekodiert, und die
+schon gesehenen Musterbytes und dekodiert ab dem Pegel des neuesten
+Zustands weiter. Ein Zustand, den das Programm bei vollem FIFO verwirft, zählt einen `dropped`
 für den Durchlauf, der es sieht.
 
 Ein UART-Trigger feuert am Stoppbit des letzten Bytes. Die Ereignisse vom

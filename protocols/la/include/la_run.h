@@ -30,7 +30,8 @@
  * - edge mode: the events since the last pass are copied out of the
  *   engine's ring.  The ring's last event read is kept; when its slot holds
  *   something else, the engine lapped the copy: @c overflow counts one,
- *   and the copy goes on at the newest event;
+ *   the copy goes on at the newest event, and a UART trigger drops the
+ *   byte in progress and the pattern bytes seen (la_trig_lost());
  * - raw mode: the samples the engine has written are counted;
  * - a full buffer ends it with LA_END_FULL, the timeout with
  *   LA_END_TIMEOUT.

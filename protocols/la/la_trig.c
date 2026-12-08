@@ -113,6 +113,20 @@ bool la_trig_event(la_trig_t *t, uint32_t state, uint32_t stamp)
     }
 }
 
+void la_trig_lost(la_trig_t *t, uint32_t state)
+{
+    if (t->fired || t->kind != LA_TRIG_UART || t->events == 0u) {
+        return;
+    }
+    const la_uart_t old = t->uart;
+    la_uart_init(&t->uart, t->baud, t->stamp_hz,
+                 (uint8_t)((state >> t->bit) & 1u));
+    t->uart.bytes    = old.bytes;
+    t->uart.framing  = old.framing;
+    t->uart.glitches = old.glitches;
+    t->seen = 0u;
+}
+
 bool la_trig_idle(la_trig_t *t, uint32_t now)
 {
     if (t->fired || t->kind != LA_TRIG_UART || t->events == 0u) {
