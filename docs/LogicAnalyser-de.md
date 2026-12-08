@@ -33,9 +33,9 @@ ein Capture ihn als Eingang nimmt. Sein RAM geht an den Capture-Puffer:
 
 | Board | Image | `.bin` | Puffer | RAM frei (ohne Heap) |
 |---|---|---|---|---|
-| 1, RP2350-CAN-Modul | `rcbench-iomcu-la` | 62.268B | 408KiB (417.792B) | 11.292B |
-| 2, rbmod-Carrier | `rcbench-iomcu-rbmod-la` | 62.268B | 408KiB (417.792B) | 11.292B |
-| 1, Konsolen-Build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 82.324B | 384KiB (393.216B) | 11.592B |
+| 1, RP2350-CAN-Modul | `rcbench-iomcu-la` | 62.700B | 408KiB (417.792B) | 11.292B |
+| 2, rbmod-Carrier | `rcbench-iomcu-rbmod-la` | 62.700B | 408KiB (417.792B) | 11.292B |
+| 1, Konsolen-Build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 82.764B | 384KiB (393.216B) | 11.592B |
 | 3, Remote Servo Node | keines | | | |
 
 Die Größen gelten für ARM GNU Toolchain 14.2 mit pico-sdk 2.3.0. Der
@@ -65,7 +65,7 @@ und kehrt auf demselben Weg zum normalen Image zurück. Der Teil des
 Panels ist geplant und nicht gebaut: SETUP > IOMCU bekommt die Zeile
 LOGIC ANALYSER, ein Halten von 2s installiert das LA-Image, ein Halten von
 2s kehrt zurück, und solange das LA-Image läuft, bietet das Panel keinen
-Ausgangs-Screen an. Das Panel soll beide LA-Images, je 62.268B, so
+Ausgangs-Screen an. Das Panel soll beide LA-Images, je 62.700B, so
 einbetten wie die normalen. Das Release enthält das LA-Image noch nicht.
 
 ## Die Anfrage und ihre Prüfung
@@ -300,10 +300,19 @@ Der Ring deckt einen Durchlauf von 250us bei 4,1 Millionen Flanken je
 Sekunde und ein Flash-Fenster von 42ms bei 24.381 Flanken je Sekunde ab.
 Eine Kopie, die einen ganzen Ring zurückfällt, zählt einen `overflow` und
 macht beim neuesten Ereignis weiter; die Ereignisse dazwischen fehlen. Ein
-UART-Trigger verwirft dann das Byte, das er gerade dekodiert, und die
-schon gesehenen Musterbytes und dekodiert ab dem Pegel des neuesten
-Zustands weiter. Ein Zustand, den das Programm bei vollem FIFO verwirft, zählt einen `dropped`
-für den Durchlauf, der es sieht.
+Durchlauf, der einen verlorenen Zustand findet, vom Programm bei vollem
+FIFO verworfen oder hinter einem Busfehler eines DMA-Kanals, zählt einen
+`dropped`.
+
+Jeder Verlust, ein Überholen oder ein Verwerfen, endet für einen
+UART-Trigger gleich: Er verwirft das Byte, das er gerade dekodiert, und
+die schon gesehenen Musterbytes und dekodiert ab dem Pegel des neuesten
+Zustands weiter. Ein Trigger, der auf den Ereignissen einer überholten
+Kopie feuerte, wird zurückgenommen. Nach einem Verwerfen kann die Lücke
+irgendwo in den Ereignissen dieses und des nächsten Durchlaufs liegen,
+also zählt der Trigger diese Ereignisse nur und dekodiert sie nicht. Die
+anderen Trigger brauchen das nicht: Ein verlorener Zustand verbirgt eine
+Änderung und kann keine erste Flanke und keinen Pegel vortäuschen.
 
 Ein UART-Trigger feuert am Stoppbit des letzten Bytes. Die Ereignisse vom
 Startbit des ersten Bytes bis zu diesem Stoppbit zählen zum Anteil nach

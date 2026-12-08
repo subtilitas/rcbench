@@ -30,9 +30,9 @@ an input. Its RAM goes to the capture buffer: 408KiB.
 
 | Board | Image | `.bin` | Buffer | RAM free (heap aside) |
 |---|---|---|---|---|
-| 1, RP2350-CAN module | `rcbench-iomcu-la` | 62,268B | 408KiB (417,792B) | 11,292B |
-| 2, rbmod carrier | `rcbench-iomcu-rbmod-la` | 62,268B | 408KiB (417,792B) | 11,292B |
-| 1, console build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 82,324B | 384KiB (393,216B) | 11,592B |
+| 1, RP2350-CAN module | `rcbench-iomcu-la` | 62,700B | 408KiB (417,792B) | 11,292B |
+| 2, rbmod carrier | `rcbench-iomcu-rbmod-la` | 62,700B | 408KiB (417,792B) | 11,292B |
+| 1, console build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 82,764B | 384KiB (393,216B) | 11,592B |
 | 3, remote servo node | none | | | |
 
 The sizes are those of ARM GNU Toolchain 14.2 with pico-sdk 2.3.0. The
@@ -59,7 +59,7 @@ and goes back to the normal image the same way. The panel's part is
 planned and not built: SETUP > IOMCU gets the row LOGIC ANALYSER, a 2s
 hold installs the LA image, a 2s hold goes back, and while the LA image
 runs the panel offers no output screen. The panel is to embed both LA
-images, 62,268B each, as it embeds the normal ones. The release does not
+images, 62,700B each, as it embeds the normal ones. The release does not
 carry the LA image yet.
 
 ## The request and its check
@@ -282,9 +282,17 @@ Edge mode writes into a staging ring of 1,024 events,
 pass of 250us at 4.1 million edges a second and a 42ms flash window at
 24,381 edges a second. A copy that falls a whole ring behind counts one
 `overflow` and goes on at the newest event; the events in between are
-lost. A UART trigger then drops the byte it was decoding and the pattern
-bytes it had seen, and decodes on from the newest state's level. A state the program drops on a full FIFO counts one `dropped` for
-the pass that sees it.
+lost. A pass that finds a state lost, dropped by the program on a full
+FIFO or behind a DMA channel's bus error, counts one `dropped`.
+
+Every loss, a lap or a drop, ends the same way for a UART trigger: it
+drops the byte it was decoding and the pattern bytes it had seen, and
+decodes on from the newest state's level. A trigger that fired on the
+events of a copy that lapped is taken back. After a drop the gap can lie
+anywhere in the events of that pass and the next, so the trigger only
+counts those events and does not decode them. The other triggers need
+none of this: a lost state hides a change and cannot make a first edge
+or a level that was not there.
 
 A UART trigger fires at the last byte's stop bit. The events from the
 first byte's start bit to that stop bit count against the share after the

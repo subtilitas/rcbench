@@ -94,8 +94,12 @@ The module has two parts.
 - Edge mode copies a staging ring of 1,024 events (8KiB) into the buffer
   every pass. The ring covers a pass of 250us at 4.1 million edges a
   second and a 42ms flash window at 24,381. A copy that falls a whole ring
-  behind counts one `overflow` and goes on at the newest event; a UART
-  trigger drops the byte in progress and the pattern bytes seen.
+  behind counts one `overflow` and goes on at the newest event. A state
+  lost on a full FIFO or behind a DMA bus error counts one `dropped`.
+  Either loss makes a UART trigger drop the byte in progress and the
+  pattern bytes seen; a trigger fired on a copy that lapped is taken
+  back, and after a drop the trigger only counts the events of that pass
+  and the next.
 - A UART trigger fires at the last byte's stop bit. The events from the
   first byte's start bit to that stop bit count against the share after
   the trigger.
