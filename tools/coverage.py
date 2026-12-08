@@ -635,6 +635,9 @@ TRACKED = [
     "protocols/phase_tap/tone_svc.c",
     "protocols/passthru/pass_decode.c",
     "protocols/passthru/pass_ring.c",
+    "protocols/la/la_cfg.c",
+    "protocols/la/la_uart.c",
+    "protocols/la/la_trig.c",
     "shared/fwupdate/fw_sha256.c",
     "shared/fwupdate/fw_version.c",
     "shared/fwupdate/fw_image.c",
@@ -682,6 +685,8 @@ DATA_ONLY = {
     "protocols/escwire/ew_map_bj.c",
     "protocols/escwire/ew_map_am.c",
     "protocols/escwire/ew_map_e32.c",
+    # The LA's pin tables of the three IOmcu boards.
+    "protocols/la/la_board.c",
     # The ABOUT screen's table and notices, written by tools/gen_licenses.py.
     "shared/ui/about_gen.c",
     # Glyph bitmaps written by tools/gen_font.py.

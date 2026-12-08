@@ -19,6 +19,14 @@ history is in git.
   "turn"); a stored value out of range reads as PORTRAIT. The POWER role
   and the 1.85 stay in portrait. The landscape faces are in
   `docs/img/c6land-*.png` ([Orientation](docs/Nodes-c6147.md#orientation)).
+- The bench logic analyser's core, `protocols/la/`, in the host suite: the
+  check of a capture request against the pin tables of the three IOmcu
+  boards (1 to 4 pins, a span of at most 8 pins, raw dividers 6 to
+  65,535, buffer capacity), the edge and raw capture formats in
+  `la_fmt.h`, the trigger over an edge stream and an 8N1 UART pattern
+  decoder. A pin the bench holds is watched, not refused. No firmware
+  image runs a capture
+  ([The bench logic analyser](docs/LogicAnalyser.md)).
 
 ### Fixed
 
