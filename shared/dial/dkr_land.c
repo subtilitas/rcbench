@@ -365,7 +365,7 @@ static void angle_bar(gfx_canvas_t *c, const dial_scene_t *s)
     if (g->used && g->end > 0u) {
         const float share = fminf((float)g->end
                                   / ((float)GFX_RING_TURN / 2.0f), 1.0f);
-        const int n = (int)lroundf(share * (float)(W / 2 - DKR_OUTLINE_R));
+        const int n = (int)lroundf(share * ((float)(W - 2 * DKR_OUTLINE_R) / 2.0f));
         const gfx_color_t fg = s->dim ? dk518_color(g->color, DIM_MIX)
                                       : dkr_col(g->color);
         gfx_fill_rect(c, g->ccw ? W / 2 - n : W / 2, y, n, BAR_H, fg);
