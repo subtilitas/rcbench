@@ -49,6 +49,9 @@ name: Configurator
 #   (node --test), the check of the coverage line in sprechtext/README.md,
 #   and the page files (index.html, dat.js, data/terms.json) as an
 #   artifact of every run. The page has no build step and no dependency.
+# - privacy: the check of the Android app's privacy policy page under
+#   privacy/ (tools/check_privacy_page.py), and the page file as an artifact
+#   of every run. The page has no build step and no dependency.
 # - flash-fw: the firmware images the flasher offers. Picks the 6 newest
 #   published releases and the newest stable release when it is older
 #   (tools/flash_manifest.py select), downloads their assets with
@@ -60,7 +63,8 @@ name: Configurator
 # - deploy: publishes the built page to GitHub Pages, with the help in its
 #   help/ folder, the API reference in its api/ folder, the flasher in
 #   flash/, its images in flash/fw/, the log viewer in logs/ and the German
-#   pronunciation page in sprechtext/. It runs on a push to main and on a
+#   pronunciation page in sprechtext/ and the Android app's privacy policy
+#   in privacy/. It runs on a push to main and on a
 #   manual run on main only, when every job that ran passed. A pull
 #   request builds and tests and publishes
 #   nothing. Neither the help, the API reference, the flasher nor the
@@ -98,6 +102,7 @@ on:
       - 'test/tools/test_flash_manifest.py'
       - 'viewer/**'
       - 'sprechtext/**'
+      - 'privacy/**'
   push:
     branches: [main]
     paths:
@@ -114,6 +119,7 @@ on:
       - 'test/tools/test_flash_manifest.py'
       - 'viewer/**'
       - 'sprechtext/**'
+      - 'privacy/**'
       # The sources of the API reference.  A pull request that changes them
       # runs Doxygen in ci.yml; main publishes the reference again.
       - 'Doxyfile'
@@ -695,6 +701,30 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  privacy:
+    name: Privacy policy page
+    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: The page has no script, no external resource and both languages
+        run: python3 tools/check_privacy_page.py
+
+      - name: Stage the page file
+        run: |
+          mkdir -p build/privacy
+          cp privacy/index.html build/privacy/
+
+      - name: Keep the page file
+        uses: actions/upload-artifact@v7
+        with:
+          name: privacy-site
+          path: build/privacy
+          if-no-files-found: error
+          retention-days: 14
+
   flash-fw:
     name: Firmware images for the flasher
     if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
@@ -787,10 +817,11 @@ jobs:
       needs.viewer.result == 'success' &&
       needs.viewer-e2e.result == 'success' &&
       needs.sprechtext.result == 'success' &&
+      needs.privacy.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     needs: [changes, core, build, smoke, matrix, help, api, flasher,
-            flasher-e2e, flash-fw, viewer, viewer-e2e, sprechtext]
+            flasher-e2e, flash-fw, viewer, viewer-e2e, sprechtext, privacy]
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -859,6 +890,15 @@ jobs:
         with:
           name: sprechtext-site
           path: dist/sprechtext
+
+      # The privacy policy goes into privacy/, a folder no other build has.
+      - name: The configurator has no privacy folder
+        run: test ! -e dist/privacy
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: privacy-site
+          path: dist/privacy
 
       - uses: actions/upload-pages-artifact@v5
         with:
