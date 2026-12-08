@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RCBench for Android: privacy policy</title>
+<!-- SPDX-License-Identifier: MIT -->
+<!--
+  Each language has one controller block (the address and the email), marked
+  below.  Replace the bracketed tokens there and nowhere else:
+  [BUSINESS NAME], [STREET AND NUMBER], [POSTCODE CITY], [COUNTRY], [EMAIL].
+-->
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    font: 1rem/1.5 system-ui, sans-serif;
+    max-width: 42rem;
+    margin: 0 auto;
+    padding: 1rem;
+    overflow-wrap: break-word;
+  }
+  nav { margin-bottom: 1.5rem; }
+  nav a { margin-right: 1rem; }
+  h1 { font-size: 1.5rem; line-height: 1.25; }
+  h2 { font-size: 1.25rem; margin-top: 2rem; }
+  address { font-style: normal; }
+  code { font-size: 0.9em; }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="#en">English</a>
+  <a href="#de">Deutsch</a>
+</nav>
+
+<main id="en" lang="en">
+<h1>Privacy policy for the app RCBench (Android, package <code>de.subtilitas.rcbench</code>)</h1>
+
+<p>Effective date: 2026-12-08</p>
+
+<h2>Who is responsible</h2>
+
+<!-- Controller block, English -->
+<address>
+[BUSINESS NAME]<br>
+[STREET AND NUMBER]<br>
+[POSTCODE CITY]<br>
+[COUNTRY]<br>
+Email: [EMAIL]
+</address>
+
+<h2>Summary</h2>
+
+<p>RCBench collects no personal data. It has no account, no advertising, no
+analytics and no crash reporting. Nothing the app records leaves the phone
+unless you share a file yourself.</p>
+
+<h2>Data on the phone</h2>
+
+<p>The app stores these files in its private storage on the phone:</p>
+
+<ul>
+<li>power recordings (CSV files): voltage, current, power, charge, energy,
+the start time and the node's firmware version;</li>
+<li>balance runs (<code>BALANCE.CSV</code>);</li>
+<li>the Bluetooth addresses and names of the bound rcbench nodes, and their
+settings;</li>
+<li>the app's settings: release channel, language, theme.</li>
+</ul>
+
+<p>Other apps cannot read these files. Android's cloud backup is switched off
+for the app. Uninstalling the app deletes all of them.</p>
+
+<p>When you tap SHARE, Android's share menu hands the chosen file to the app
+you pick. What that app does with it is covered by its own privacy policy.</p>
+
+<h2>Network</h2>
+
+<p>The app uses the Internet only to download firmware, and only after you
+tap CHECK FOR UPDATES, start an update, or open USB FLASH:</p>
+
+<ul>
+<li>release lists from <code>api.github.com</code> (repository
+<code>subtilitas/rcbench</code>);</li>
+<li>firmware images, signature files and checksum files from
+<code>github.com</code>, <code>release-assets.githubusercontent.com</code>,
+<code>objects.githubusercontent.com</code> and
+<code>subtilitas.github.io</code>.</li>
+</ul>
+
+<p>These requests are HTTPS GET requests. They contain no personal data, no
+device identifier, no node data and no file from the phone. As with every
+Internet connection, the servers of GitHub, Inc. receive your phone's IP
+address and technical connection data. GitHub processes this data under
+its own privacy statement:
+<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub General Privacy Statement</a>.</p>
+
+<h2>Permissions</h2>
+
+<ul>
+<li>Bluetooth scan and connect (<code>BLUETOOTH_SCAN</code>,
+<code>BLUETOOTH_CONNECT</code>): to find and connect to rcbench nodes. The
+scan is declared <code>neverForLocation</code>; the app does not use
+Bluetooth to determine your location and requests no location
+permission.</li>
+<li>Internet (<code>INTERNET</code>): the firmware downloads above.</li>
+<li>USB host: to write firmware to an rcbench board plugged into the phone.
+Android asks for your consent for each device.</li>
+</ul>
+
+<p>The app reads the phone's battery level to refuse a USB write under 20%
+battery. This value stays on the phone.</p>
+
+<h2>Children</h2>
+
+<p>The app is a tool for model test benches. It is not directed at
+children.</p>
+
+<h2>Your rights</h2>
+
+<p>The app sends us no personal data, so we hold none about you from the app.
+If you contact us by email, we use your message only to answer it. Under
+the GDPR (General Data Protection Regulation) you have the right to
+access, rectification, erasure, restriction of processing, data
+portability and objection, and the right to lodge a complaint with a
+supervisory authority.</p>
+
+<h2>Changes</h2>
+
+<p>A change to this policy is published on this page with a new effective
+date.</p>
+</main>
+
+<hr>
+
+<main id="de" lang="de">
+<h1>Datenschutzerklärung für die App RCBench (Android, Paket <code>de.subtilitas.rcbench</code>)</h1>
+
+<p>Stand: 2026-12-08</p>
+
+<h2>Verantwortlich</h2>
+
+<!-- Controller block, Deutsch -->
+<address>
+[BUSINESS NAME]<br>
+[STREET AND NUMBER]<br>
+[POSTCODE CITY]<br>
+[COUNTRY]<br>
+E-Mail: [EMAIL]
+</address>
+
+<h2>Kurzfassung</h2>
+
+<p>RCBench erhebt keine personenbezogenen Daten. Die App hat kein Konto,
+keine Werbung, keine Analyse und keine Absturzberichte. Was die App
+aufzeichnet, verlässt das Handy nur, wenn du selbst eine Datei teilst.</p>
+
+<h2>Daten auf dem Handy</h2>
+
+<p>Die App speichert diese Dateien in ihrem privaten Speicher auf dem Handy:</p>
+
+<ul>
+<li>Leistungsaufzeichnungen (CSV-Dateien): Spannung, Strom, Leistung,
+Ladung, Energie, die Startzeit und die Firmware-Version des Knotens;</li>
+<li>Auswuchtläufe (<code>BALANCE.CSV</code>);</li>
+<li>die Bluetooth-Adressen und Namen der gebundenen rcbench-Knoten und
+ihre Einstellungen;</li>
+<li>die Einstellungen der App: Release-Kanal, Sprache, Design.</li>
+</ul>
+
+<p>Andere Apps können diese Dateien nicht lesen. Die Cloud-Sicherung von
+Android ist für die App ausgeschaltet. Die Deinstallation der App löscht
+alle diese Dateien.</p>
+
+<p>Wenn du TEILEN tippst, übergibt das Teilen-Menü von Android die gewählte
+Datei an die App, die du auswählst. Was diese App damit macht, regelt
+deren eigene Datenschutzerklärung.</p>
+
+<h2>Netzwerk</h2>
+
+<p>Die App nutzt das Internet nur zum Download von Firmware, und nur nachdem
+du NACH UPDATES SUCHEN tippst, ein Update startest oder USB FLASH öffnest:</p>
+
+<ul>
+<li>Release-Listen von <code>api.github.com</code> (Repository
+<code>subtilitas/rcbench</code>);</li>
+<li>Firmware-Images, Signaturdateien und Prüfsummendateien von
+<code>github.com</code>, <code>release-assets.githubusercontent.com</code>,
+<code>objects.githubusercontent.com</code> und
+<code>subtilitas.github.io</code>.</li>
+</ul>
+
+<p>Diese Anfragen sind HTTPS-GET-Anfragen. Sie enthalten keine
+personenbezogenen Daten, keine Gerätekennung, keine Knotendaten und keine
+Datei vom Handy. Wie bei jeder Internetverbindung erhalten die Server der
+GitHub, Inc. die IP-Adresse deines Handys und technische
+Verbindungsdaten. GitHub verarbeitet diese Daten nach seiner eigenen
+Datenschutzerklärung:
+<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub General Privacy Statement</a>.</p>
+
+<h2>Berechtigungen</h2>
+
+<ul>
+<li>Bluetooth suchen und verbinden (<code>BLUETOOTH_SCAN</code>,
+<code>BLUETOOTH_CONNECT</code>): um rcbench-Knoten zu finden und zu
+verbinden. Die Suche ist als <code>neverForLocation</code> deklariert; die
+App bestimmt über Bluetooth nicht deinen Standort und fragt keine
+Standortberechtigung an.</li>
+<li>Internet (<code>INTERNET</code>): die oben genannten
+Firmware-Downloads.</li>
+<li>USB-Host: um Firmware auf ein rcbench-Board zu schreiben, das am Handy
+steckt. Android fragt für jedes Gerät nach deiner Zustimmung.</li>
+</ul>
+
+<p>Die App liest den Akkustand des Handys, um ein USB-Schreiben unter 20%
+Akku zu verweigern. Dieser Wert bleibt auf dem Handy.</p>
+
+<h2>Kinder</h2>
+
+<p>Die App ist ein Werkzeug für Modell-Prüfstände. Sie richtet sich nicht an
+Kinder.</p>
+
+<h2>Deine Rechte</h2>
+
+<p>Die App sendet uns keine personenbezogenen Daten; aus der App liegen uns
+daher keine Daten über dich vor. Wenn du uns per E-Mail schreibst,
+verwenden wir deine Nachricht nur zur Antwort. Nach der DSGVO
+(Datenschutz-Grundverordnung) hast du das Recht auf Auskunft,
+Berichtigung, Löschung, Einschränkung der Verarbeitung,
+Datenübertragbarkeit und Widerspruch sowie das Recht auf Beschwerde bei
+einer Aufsichtsbehörde.</p>
+
+<h2>Änderungen</h2>
+
+<p>Eine Änderung dieser Erklärung erscheint auf dieser Seite mit neuem
+Stand.</p>
+</main>
+
+</body>
+</html>
