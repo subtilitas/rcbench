@@ -486,6 +486,13 @@ ASSERTED = {
             "OUT_DSHOT_MAX_PINS >= OUT_MAX_SLOTS + LINK_PG_PORTS_MAX",
         ),
     },
+    "la": {
+        # LA_CTL stages the request's 4 pins and 8 pattern bytes.
+        "shared/outputs/la_page.c": (
+            "LA_MAX_PINS == 4u",
+            "LA_PATTERN_MAX == 8u",
+        ),
+    },
     "kst": {
         "shared/bench/kst_link.c": (
             "KST_REG_COUNT == 2u * LINK_KS_IMAGE_REGS",

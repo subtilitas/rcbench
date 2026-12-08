@@ -86,6 +86,7 @@ add_executable(rcbench-iomcu
     src/iomcu_hitec.c
     src/iomcu_esc.c
     src/iomcu_yge.c
+    src/iomcu_la.c
     src/iomcu_sense.c
     src/iomcu_psup.c
     src/iomcu_tone.c

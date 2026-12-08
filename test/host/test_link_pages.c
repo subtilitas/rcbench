@@ -1707,7 +1707,13 @@ TEST_CASE(the_status_page_counts_refused_frames_after_its_old_registers)
  */
 TEST_CASE(the_frozen_registers_keep_their_numbers)
 {
-    CHECK_EQ(LINK_PROTOCOL_MINOR, 42u);
+    CHECK_EQ(LINK_PROTOCOL_MINOR, 43u);
+    CHECK_EQ(LINK_MINOR_LA, 43u);
+    CHECK_EQ(LINK_PAGE_LA_CTL, 0x46u);
+    CHECK_EQ(LINK_PAGE_LA_DATA, 0x47u);
+    CHECK_EQ(LINK_LC_COUNT, 22);
+    CHECK_EQ(LINK_LC_W_COUNT, 20);
+    CHECK_EQ(LINK_LD_COUNT, 32);
     CHECK_EQ(LINK_MINOR_YGE, 42u);
     CHECK_EQ(LINK_PAGE_YGE_PROG, 0x44u);
     CHECK_EQ(LINK_PAGE_YGE_DATA, 0x45u);

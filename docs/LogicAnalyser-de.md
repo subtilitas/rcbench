@@ -191,3 +191,33 @@ State Machines. PIO0 bleibt frei. Neben jeder Programmier-Session passt
 der LA ebenso, mit höchstens 6 der 16 DMA-Kanäle in Gebrauch. Mit 6
 bidirektionalen DShot-Slots ist jeder Block voll, und der LA wird
 abgelehnt.
+
+## Die Link-Pages
+
+Ab Link-Protokoll 4.43 liefert jedes IOmcu-Board zwei Pages für den LA
+([Die Pages des Logic Analysers](Link-de.md#die-pages-des-logic-analysers)):
+
+| Page | Tut |
+|---|---|
+| LA_CTL (0x46) | Zustand, Format, Span, Rate, Anzahl, Trigger, Länge, CRC-32 und Nummer des Captures; ARM, STOP und CLEAR als nummerierter Befehl, ARM mit der daneben bereitgelegten Anfrage |
+| LA_DATA (0x47) | der gehaltene Capture, 62B je Block: ein Capture von 96KiB sind 1.586 Blöcke |
+
+- ARM wird abgelehnt, solange die Bank ARMED ist oder ARM angefragt ist,
+  und während eines Firmware-Updates. Der LA läuft nur, solange die Bank
+  SAFE ist.
+- Das ARM der Bank beendet einen Capture sofort. Die Daten bis dahin
+  bleiben, und der Endgrund liest ARMED.
+- STOP beendet einen Capture und behält seine Daten. CLEAR verwirft sie.
+  Die Daten bleiben im RAM des IOmcu bis zum nächsten ARM, einem CLEAR oder
+  einem Neustart.
+- Das Panel holt einen Capture Block für Block und prüft ihn gegen seine
+  CRC-32 (`shared/outputs/la_xfer.c`). Eine verlorene Transaktion wird
+  erneut angefragt; ein verlorener Link macht beim letzten guten Block
+  weiter.
+
+Die Pages sprechen mit einer Capture-Quelle über `la_src_t`
+(`shared/outputs/include/la_page.h`): ihr Zustand, ein Lesen der Bytes des
+Captures ab einem Offset, und arm, stop und clear. Noch nennt kein Image
+eine Quelle: Die Pages lesen IDLE und lehnen ARM mit NO_SOURCE ab. Die Rate
+des Uploads ist nicht gemessen; die Schätzung ist 15,5 bis 45kB/s, 2,2 bis
+6,3s für 96KiB.

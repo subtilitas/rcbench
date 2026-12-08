@@ -14,6 +14,7 @@
  * iomcu_hitec.c  the HITEC page and the port's hardware
  * iomcu_esc.c    the ESC_WIRE and ESC_DATA pages and the pin's way there and back
  * iomcu_yge.c    the YGE_PROG and YGE_DATA pages and the port's way there and back
+ * iomcu_la.c     the logic analyser's LA_CTL and LA_DATA pages
  * iomcu_sense.c  SUPPLY, SENSE, SERVO_SENSE, SERVO_WIN, SENSE_MAP,
  *                SENSE_WIN_A, SENSE_WIN_B and SENSE_LIMIT
  * iomcu_tone.c   the TONE page and the phase tap's capture
@@ -54,6 +55,7 @@
 #include "iomcu_pins.h"
 #include "kst_line.h"
 #include "kst_port.h"
+#include "la_page.h"
 #include "link_dev.h"
 #include "link_pages.h"
 #include "loop_watch.h"
@@ -637,6 +639,57 @@ void yge_data_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
  * @return 0, or a link_nack_t.
  */
 uint8_t yge_data_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
+
+/* iomcu_la.c */
+/**
+ * @brief Prepares LA_CTL and LA_DATA, without a capture source.
+ */
+void lap_init(void);
+/**
+ * @brief Names the capture source behind the pages.
+ * @param src The source; NULL for none.
+ */
+void lap_source(const la_src_t *src);
+/**
+ * @brief Once a pass after the bank's arm: a capture that waits or runs
+ *        while the bank is ARMED or asked to arm ends and is kept.
+ * @param arm_now The bank's arm this pass.
+ */
+void lap_service(bool arm_now);
+/**
+ * @brief Reads LA_CTL.
+ * @param ctx Unused.
+ * @param off First register.
+ * @param n   Registers.
+ * @param out Receives them.
+ */
+void lap_ctl_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
+/**
+ * @brief Writes LA_CTL.
+ * @param ctx Unused.
+ * @param off First register.
+ * @param n   Registers.
+ * @param in  Their values.
+ * @return 0, or a link_nack_t.
+ */
+uint8_t lap_ctl_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
+/**
+ * @brief Reads LA_DATA.
+ * @param ctx Unused.
+ * @param off First register.
+ * @param n   Registers.
+ * @param out Receives them.
+ */
+void lap_data_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
+/**
+ * @brief Writes LA_DATA.
+ * @param ctx Unused.
+ * @param off First register.
+ * @param n   Registers.
+ * @param in  Their values.
+ * @return 0, or a link_nack_t.
+ */
+uint8_t lap_data_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
 
 /* iomcu_hitec.c */
 /**

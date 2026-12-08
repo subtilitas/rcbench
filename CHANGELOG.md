@@ -40,6 +40,18 @@ history is in git.
   each programming session on boards 1 and 2; in SAFE it joins the PD mini
   UART in PIO2 and PIO0 stays free
   ([PIO programs](docs/LogicAnalyser.md#pio-programs)).
+- Link protocol 4.43: the pages LA_CTL (0x46) and LA_DATA (0x47) of the
+  bench logic analyser, served by every IOmcu board. LA_CTL reports the
+  capture in 22 registers (state, format, span, mask, rate, count,
+  trigger, length, CRC-32, 62-byte blocks, number) and takes ARM, STOP and
+  CLEAR as a numbered command; ARM carries the request in 16 staged
+  registers with a CRC and is refused unless the bank is SAFE. The bank's
+  ARM ends a capture and keeps its data. LA_DATA serves the capture 62
+  bytes a block. The panel's fetch (`la_xfer.c`) asks a lost block again
+  up to 4 times, carries on from the last good block, and checks the
+  whole against the CRC-32. The IOmcu serves the pages without a capture
+  source and refuses ARM with NO_SOURCE until the driver names one
+  ([The logic analyser pages](docs/Link.md#the-logic-analyser-pages)).
 
 ### Fixed
 

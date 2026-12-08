@@ -179,3 +179,29 @@ program joins the UART in PIO2: 21 or 20 words and 3 state machines.
 PIO0 stays free. Beside each programming session the LA fits as well,
 with at most 6 of the 16 DMA channels in use. With 6 bidirectional DShot
 slots every block is full, and the LA is refused.
+
+## The link pages
+
+From link protocol 4.43 every IOmcu board serves two pages for the LA
+([The logic analyser pages](Link.md#the-logic-analyser-pages)):
+
+| Page | Does |
+|---|---|
+| LA_CTL (0x46) | the capture's state, format, span, rate, count, trigger, length, CRC-32 and number; ARM, STOP and CLEAR as a numbered command, ARM with the request staged beside it |
+| LA_DATA (0x47) | the capture held, 62B a block: a 96KiB capture is 1,586 blocks |
+
+- ARM is refused while the bank is ARMED or asked to arm, and during a
+  firmware update. The LA runs while the bank is SAFE only.
+- The bank's ARM ends a capture at once. The data up to that point is
+  kept, and the end reason reads ARMED.
+- STOP ends a capture and keeps its data. CLEAR drops it. The data stays
+  in the IOmcu's RAM until the next ARM, a CLEAR or a restart.
+- The panel fetches a capture a block at a time and checks it against its
+  CRC-32 (`shared/outputs/la_xfer.c`). A lost transaction is asked for
+  again; a lost link resumes from the last good block.
+
+The pages talk to a capture source through `la_src_t`
+(`shared/outputs/include/la_page.h`): its state, a read of the capture's
+bytes at an offset, and arm, stop and clear. No image names a source yet:
+the pages read IDLE and refuse ARM with NO_SOURCE. The upload's rate is not
+measured; the estimate is 15.5 to 45kB/s, 2.2 to 6.3s for 96KiB.

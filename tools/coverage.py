@@ -562,6 +562,8 @@ TRACKED = [
     "shared/outputs/sense_limit.c",
     "shared/outputs/tone_page.c",
     "shared/outputs/pass_page.c",
+    "shared/outputs/la_page.c",
+    "shared/outputs/la_xfer.c",
     "shared/bench/telemetry_sim.c",
     "shared/bench/supply.c",
     "protocols/pdmini/pdmini.c",

@@ -274,6 +274,11 @@ target_compile_definitions(test_la_pio PRIVATE
     "LA_EDGE_WORDS=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/la_edge_words.txt\""
     "LA_RAW4_WORDS=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/la_raw4_words.txt\""
     "LA_RAW8_WORDS=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/la_raw8_words.txt\"")
+# The LA_CTL and LA_DATA pages (shared/outputs/la_page.c) and the panel's
+# fetch of a capture over them (la_xfer.c), the second over the link's own
+# code on a bus that loses exchanges and frames.
+rcbench_suite(la_page)
+rcbench_suite(la_xfer)
 rcbench_suite(dialknob_golden)
 rcbench_suite(ncore_policy)
 rcbench_suite(ncore_latch)
