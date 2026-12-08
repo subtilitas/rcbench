@@ -17,6 +17,9 @@
  *                              write, ESCW.TXT
  *     PRINTER/CONF/            label printer files, \<id\>.prn
  *                              (protocols/printers/README.md)
+ *     LA/                      logic analyser captures: LAnnn.SR, the
+ *                              sigrok session file, and LAnnn.TXT, its
+ *                              sidecar (la_save.h)
  *     SETUP/                   the panel's settings: SETTINGS.TXT and the
  *                              automatic copies AUTO1.TXT to AUTO3.TXT
  *                              (settings_backup.h)
@@ -136,8 +139,14 @@ extern "C" {
 #define CARD_SETUP       "BENCH/SETUP"
 
 /**
+ * @brief The logic analyser's captures, LAnnn.SR, and their sidecars,
+ *        LAnnn.TXT (la_save.h).
+ */
+#define CARD_LA          "BENCH/LA"
+
+/**
  * @brief The deepest folder of bench area @p i: the 6 CONF folders above,
- *        CARD_BALANCE and CARD_SETUP.
+ *        CARD_BALANCE, CARD_SETUP and CARD_LA.
  *
  * The one list of the bench's own areas.  card_folder_check() refuses a log
  * folder in an area; fm_rules.c holds each folder of the list and every

@@ -14,6 +14,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "iomcu_screen.h"
+#include "link_pages.h"
 #include "servo_screen.h"
 #include "settings.h"
 #include "settings_screen.h"
@@ -21,6 +23,8 @@
 #include "ui_focus.h"
 #include "ui_router_int.h"
 #include "ui_help.h"
+/* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
+#include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_watermark.h"
 #include "ui_widgets.h"
@@ -178,9 +182,25 @@ void ui_router_init(void)
     ui_router_invalidate();
 }
 
+/**
+ * @brief Whether the IOmcu that answers runs the logic analyser image.
+ * @return true while the link is up and IDENTITY says so.
+ */
+static bool la_image_up(void)
+{
+    return s.status.link_up
+           && (s.status.capabilities & (uint16_t)LINK_CAP_LA_IMAGE) != 0u;
+}
+
 void ui_router_goto(ui_screen_id_t id)
 {
     if (id < 0 || id >= SCREEN_COUNT || id == s.current) {
+        return;
+    }
+    /* The logic analyser image serves none of the pages these screens
+     * read and drive: they stay shut, and the notice says why. */
+    if (la_image_up() && iomcu_screen_shuts(id)) {
+        ui_router_set_notice(TR(IOM_SHUT));
         return;
     }
     const ui_screen_t *old = ui_router_screen(s.current);
@@ -422,6 +442,11 @@ void ui_router_set_status(const ui_bench_status_t *status)
     s.status = *status;
     if (was != s.status.simulated || caps != s.status.capabilities) {
         ui_router_invalidate();
+    }
+    /* The logic analyser image came up under a screen it serves nothing
+     * for: IOMCU takes its place. */
+    if (la_image_up() && iomcu_screen_shuts(s.current)) {
+        ui_router_goto(SCREEN_IOMCU);
     }
     guide_check();
     /* A bubble whose chip has gone -- the faults cleared, the run clock

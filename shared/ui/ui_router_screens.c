@@ -19,6 +19,7 @@
 #include "busfault_screen.h"
 #include "coproc_update_screen.h"
 #include "files_screen.h"
+#include "iomcu_screen.h"
 #include "layout_screen.h"
 #include "log_viewer_screen.h"
 #include "motor_screen.h"
@@ -134,6 +135,7 @@ const ui_screen_t *ui_router_screen(ui_screen_id_t id)
     case SCREEN_SET_LOAD:     return sbk_screen();
     case SCREEN_SCAN_CODE:    return scanner_code_screen();
     case SCREEN_ABOUT:        return about_screen();
+    case SCREEN_IOMCU:        return iomcu_screen();
     default:              return overview_screen();
     }
 }
@@ -147,6 +149,7 @@ void ui_router_screens_invalidate(void)
     settings_screen_invalidate();
     sbk_screen_invalidate();
     scanner_code_invalidate();
+    iomcu_screen_invalidate();
     about_screen_invalidate();
     analyser_invalidate();
     balance_invalidate();

@@ -65,7 +65,7 @@ TEST_CASE(the_setup_tiles_open_the_outputs_and_updates)
         const char    *title;
     } k_tools[] = {
         { 2, SCREEN_OUTPUTS, "OUTPUTS" }, { 4, SCREEN_WIFI, "WI-FI" },
-        { 6, SCREEN_UPDATES, "UPDATES" },
+        { 6, SCREEN_UPDATES, "UPDATES" }, { 7, SCREEN_IOMCU, "IOMCU" },
     };
     const int n = (int)(sizeof(k_tools) / sizeof(k_tools[0]));
     fresh();
