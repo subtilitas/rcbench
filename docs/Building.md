@@ -51,6 +51,7 @@ rcbench/
     pdmini/               PD mini driver · PIO UART
     phase_tap/            ESC tone detector · edge ring reader · PIO capture
     passthru/             remote servo node pass-through: pulse decoder · ring reader · rp2350: pass.pio (MIRROR, CAPTURE) · pass_cap
+    la/                   bench logic analyser core: configuration check against each board's pin table · capture formats · trigger · UART decoder; no pin driver; host suite only
     kst/                  programming of KST and Chaservo servos: frames, registers, limits, write plans, session · rp2350: kst_line.pio · kst_line
     hitec/                Hitec servo wire, both families: frames, transactions, reply decoders · rp2350: hitec_line.pio · hitec_line
     escwire/              ESC settings over the signal wire: protocol A, the text interface, the guard, identification, field maps, session · rp2350: ew_line.pio · ew_line
@@ -116,7 +117,7 @@ in a pico-sdk build only. Includes are flat: `#include "gfx.h"`.
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | yes | yes | yes |
 | `escwire` · `openyge` | yes | yes | yes |
 | `witmotion` | yes | | yes |
-| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` · `la_sr` | | | yes |
+| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` · `la` · `la_sr` | | | yes |
 | `ncore` | | | yes |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |
 

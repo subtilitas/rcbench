@@ -99,6 +99,7 @@ add_subdirectory("${PROTOCOLS}/ppm"      ppm)
 add_subdirectory("${PROTOCOLS}/pdmini"   pdmini)
 add_subdirectory("${PROTOCOLS}/phase_tap" phase_tap)
 add_subdirectory("${PROTOCOLS}/passthru" passthru)
+add_subdirectory("${PROTOCOLS}/la"       la)
 add_subdirectory("${PROTOCOLS}/kst"      kst)
 add_subdirectory("${PROTOCOLS}/hitec"    hitec)
 add_subdirectory("${PROTOCOLS}/escwire"  escwire)
@@ -166,6 +167,7 @@ set(UNDER_TEST
     rcbench_pdmini
     rcbench_phase_tap
     rcbench_passthru
+    rcbench_la
     rcbench_esc
     rcbench_sense
     rcbench_kst
@@ -261,6 +263,10 @@ rcbench_suite(servo_angle_pick_node)
 # NODE ROLE on the node entries of SETUP > WIRELESS.
 rcbench_suite(wireless_role)
 rcbench_suite(tca9554)
+# The bench logic analyser's core (protocols/la): the configuration check,
+# the trigger and the UART decoder.
+rcbench_suite(la_cfg)
+rcbench_suite(la_trig)
 rcbench_suite(dialknob_golden)
 rcbench_suite(ncore_policy)
 rcbench_suite(ncore_latch)
