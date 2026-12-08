@@ -25,8 +25,8 @@
 #define RING_BITS  14u   /**< the ring's size is 2^RING_BITS bytes */
 _Static_assert(RING_BYTES == (1u << RING_BITS), "the ring's size is 2^14");
 
-/** @brief The ring the DMA writes the edge words into. */
-static uint32_t s_ring[TONE_RING_WORDS] __attribute__((aligned(RING_BYTES)));
+/** @brief The ring the DMA writes the edge words into: the caller's. */
+static uint32_t *s_ring;
 
 /**
  * @brief Written by core 0 while the capture is stopped or starting, read by
@@ -51,10 +51,11 @@ void tone_cap_rest(uint8_t pin)
     gpio_pull_down(pin);
 }
 
-bool tone_cap_start(uint8_t pin)
+bool tone_cap_start(uint8_t pin, uint32_t *ring)
 {
     tone_cap_stop();
-    if (clock_get_hz(clk_sys) != TONE_SVC_SYS_HZ) {
+    if (ring == NULL || ((uintptr_t)ring & (RING_BYTES - 1u)) != 0u
+        || clock_get_hz(clk_sys) != TONE_SVC_SYS_HZ) {
         return false;
     }
     PIO pio;
@@ -86,7 +87,8 @@ bool tone_cap_start(uint8_t pin)
      * it.  Started before the state machine so the first word has a place.
      * The ring is cleared first: a word in its last slot before the reader
      * has taken one shows a lap (edge_ring.h). */
-    memset(s_ring, 0, sizeof(s_ring));
+    s_ring = ring;
+    memset(s_ring, 0, RING_BYTES);
     dma_channel_config c = dma_channel_get_default_config((uint)dma);
     channel_config_set_transfer_data_size(&c, DMA_SIZE_32);
     channel_config_set_read_increment(&c, false);

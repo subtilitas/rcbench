@@ -102,6 +102,8 @@ add_executable(rcbench-iomcu
     src/iomcu_report.c
     # The bench logic analyser on this board's pins and capture.
     src/iomcu_la.c
+    # The block of RAM the LA and the phase tap lease, one at a time.
+    src/ram_arena.c
     src/xl2515.c
     src/out_pwm.c
     src/outputs_hw.c

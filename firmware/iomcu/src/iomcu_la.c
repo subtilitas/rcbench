@@ -15,6 +15,7 @@
 #include "iomcu.h"
 #include "la_cap.h"
 #include "la_con.h"
+#include "ram_arena.h"
 
 #if IOMCU_BOARD_RSN
 #include "pass_cap.h"
@@ -25,41 +26,21 @@
 #include "page_console.h"
 #endif
 
-/*
- * The capture buffer each image's RAM holds, with room left for the heap
- * and for the next step of .bss's alignment (16KiB on boards 1 and 2, the
- * tone capture's ring; 32KiB on board 3, the pass-through's rings).  The
- * board table's buffer is the largest; la_run_init() takes this one.
- */
 #if IOMCU_BOARD_RSN
 /** @brief The board's pin table: the remote servo node. */
 #define LA_BOARD   la_board_rsn
-/** @brief The remote servo node: 8KiB, 1,024 events of 8B. */
-#define LA_BUF_BYTES 8192u
-#else
-#if IOMCU_BOARD_RBMOD
+#elif IOMCU_BOARD_RBMOD
 /** @brief The board's pin table: the rbmod carrier. */
 #define LA_BOARD   la_board_rbmod
 #else
 /** @brief The board's pin table: the RP2350-CAN module. */
 #define LA_BOARD   la_board_module
 #endif
-#if IOMCU_CONSOLE
-/** @brief Boards 1 and 2, console build: 48KiB, 9,830 events of 5B. */
-#define LA_BUF_BYTES 49152u
-#else
-/** @brief Boards 1 and 2: 80KiB, 16,384 events of 5B. */
-#define LA_BUF_BYTES 81920u
-#endif
-#endif
 
 uint64_t s_la_pins;               /* see iomcu.h */
 
 static la_run_t s_run;            /**< the session */
 static bool     s_arm_req;        /**< the gate passed ARM in the last pass */
-/** @brief The capture buffer. */
-static uint8_t  s_buf[LA_BUF_BYTES] __attribute__((aligned(4)));
-
 /**
  * @brief The bank, for la_run_arm().
  * @param ctx unused
@@ -182,6 +163,30 @@ static uint32_t ops_now(void *ctx)
     return la_cap_now_us();
 }
 
+/**
+ * @brief The shared block for the capture (ram_arena.h).
+ * @param ctx unused
+ * @return NULL when the LA holds it, else its owner's name
+ */
+static const char *ops_claim(void *ctx)
+{
+    (void)ctx;
+    if (ram_lease_take(&s_ram_lease, RAM_LEASE_LA)) {
+        return NULL;
+    }
+    return ram_lease_name(ram_lease_owner(&s_ram_lease));
+}
+
+/**
+ * @brief The shared block given back.
+ * @param ctx unused
+ */
+static void ops_unclaim(void *ctx)
+{
+    (void)ctx;
+    (void)ram_lease_give(&s_ram_lease, RAM_LEASE_LA);
+}
+
 #if IOMCU_BOARD_RSN
 /**
  * @brief The capture on the pass-through's running ring.
@@ -227,14 +232,16 @@ static void ops_none(void *ctx)
 static const la_ops_t k_ops = {
     ops_bank, ops_pins, ops_hold, NULL, NULL, NULL, NULL,
     ops_start, ops_head, NULL, ops_none, ops_none, ops_now,
+    ops_claim, ops_unclaim,
 };
 #else
-/** @brief la_cap_start() as an op. */
+/** @brief la_cap_start() as an op, its staging rings after the buffer. */
 static la_start_t ops_start(void *ctx, const la_plan_t *p, const la_req_t *r,
                             void *buf, la_ring_t *ring)
 {
     (void)ctx;
-    return la_cap_start(p, r, buf, ring);
+    return la_cap_start(p, r, buf,
+                        (uint8_t *)ram_arena() + RAM_ARENA_LA_BYTES, ring);
 }
 
 /** @brief la_cap_head() as an op. */
@@ -269,7 +276,7 @@ static void ops_release(void *ctx)
 static const la_ops_t k_ops = {
     ops_bank, ops_pins, ops_hold, ops_pad_save, ops_pad_take, ops_pad_driven,
     ops_pad_restore, ops_start, ops_head, ops_stalled, ops_halt, ops_release,
-    ops_now,
+    ops_now, ops_claim, ops_unclaim,
 };
 #endif
 
@@ -369,7 +376,8 @@ void la_hw_console_pass(void)
 
 void la_hw_init(void)
 {
-    la_run_init(&s_run, &LA_BOARD, &k_ops, NULL, s_buf, sizeof(s_buf));
+    la_run_init(&s_run, &LA_BOARD, &k_ops, NULL, ram_arena(),
+                RAM_ARENA_LA_BYTES);
 #if IOMCU_CONSOLE
     la_con_init(&s_con, &s_run, &k_io);
 #endif

@@ -422,6 +422,15 @@ la_arm_t la_run_arm(la_run_t *r, const la_req_t *q, char *why, size_t n)
         }
         return LA_ARM_CFG;
     }
+    if (r->ops->claim != NULL) {
+        const char *who = r->ops->claim(r->ctx);
+        if (who != NULL) {
+            if (why != NULL && n > 0u) {
+                (void)snprintf(why, n, "RAM in use by %s", who);
+            }
+            return LA_ARM_RAM;
+        }
+    }
     /* The old data goes. */
     const la_board_t b = r->own;
     const la_ops_t *ops = r->ops;
@@ -452,6 +461,9 @@ la_arm_t la_run_arm(la_run_t *r, const la_req_t *q, char *why, size_t n)
     if (st != LA_START_OK) {
         give_back(r);
         la_run_init(r, &b, ops, ctx, buf, buf_bytes);
+        if (ops->unclaim != NULL) {
+            ops->unclaim(ctx);
+        }
         say_why(why, n, start_words(st));
         return LA_ARM_ENGINE;
     }
@@ -484,6 +496,9 @@ bool la_run_clear(la_run_t *r)
     }
     const la_board_t b = r->own;
     la_run_init(r, &b, r->ops, r->ctx, r->buf, r->buf_bytes);
+    if (r->ops != NULL && r->ops->unclaim != NULL) {
+        r->ops->unclaim(r->ctx);
+    }
     return true;
 }
 

@@ -14,7 +14,9 @@
  * timeout; STOP and the failsafe counted while the capture runs; the
  * remote servo node's running ring with event 0 at the arming; `la pins`
  * and `la dump` paced by the console's room; the byte stream and its
- * CRC-32; an image's smaller buffer setting the capacities.
+ * CRC-32; an image's smaller buffer setting the capacities; the shared
+ * RAM held from `la arm` to `la clear` and refused while another owner
+ * has it.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -208,15 +210,37 @@ static uint32_t m_now(void *ctx)
     return now;
 }
 
+/** The shared RAM: its owner, "" for the LA or nobody. */
+static const char *ram_owner;
+static bool ram_la;        /* the LA holds it */
+static unsigned unclaims;  /* gives back by the LA */
+
+static const char *m_claim(void *ctx)
+{
+    (void)ctx;
+    if (ram_owner != NULL) {
+        return ram_owner;
+    }
+    ram_la = true;
+    return NULL;
+}
+
+static void m_unclaim(void *ctx)
+{
+    (void)ctx;
+    ram_la = false;
+    unclaims++;
+}
+
 static const la_ops_t k_pio_ops = {
     m_bank, m_pins, m_hold, m_save, m_take, m_driven, m_restore,
-    m_start, m_head, m_stalled, m_halt, m_release, m_now,
+    m_start, m_head, m_stalled, m_halt, m_release, m_now, m_claim, m_unclaim,
 };
 
 /** Board 3: no pin taken. */
 static const la_ops_t k_ring_ops = {
     m_bank, m_pins, m_hold, NULL, NULL, NULL, NULL,
-    m_start, m_head, NULL, m_halt, m_release, m_now,
+    m_start, m_head, NULL, m_halt, m_release, m_now, m_claim, m_unclaim,
 };
 
 static void say(void *ctx, const char *fmt, ...)
@@ -258,6 +282,9 @@ static void reset(const la_board_t *b, const la_ops_t *ops)
         pad[g].iso = true;
     }
     bank = LA_BANK_SAFE;
+    ram_owner = NULL;
+    ram_la = false;
+    unclaims = 0u;
     busy = 0u;
     hold_mask = 0u;
     now = 1000u;
@@ -887,6 +914,51 @@ TEST_CASE(la_dump_shows_the_stream_32_bytes_a_line)
     CHECK_STR_EQ(last(), "err la: a capture runs");
 }
 
+TEST_CASE(the_shared_ram_is_held_from_arm_to_clear)
+{
+    reset(&small, &k_pio_ops);
+    /* The phase tap holds the block: refused, nothing touched. */
+    ram_owner = "TONE";
+    const mpad_t was = pad[13];
+    CHECK(line("la arm 13"));
+    CHECK_STR_EQ(last(), "err la: RAM in use by TONE");
+    CHECK_EQ(starts, 0u);
+    CHECK_EQ(hold_mask, 0u);
+    CHECK(same(&pad[13], &was));
+    CHECK_EQ(run.state, LA_IDLE);
+    /* Free: the LA takes it at arm and keeps it with its data. */
+    ram_owner = NULL;
+    CHECK(line("la arm 13 trig=none"));
+    CHECK(ram_la);
+    push(0x0u, 2000u);
+    pass(false);
+    CHECK(line("la stop"));
+    CHECK(ram_la);
+    CHECK_EQ(unclaims, 0u);
+    /* A refused arm that drops nothing keeps it. */
+    bank = LA_BANK_ARMED;
+    CHECK(line("la arm 13"));
+    CHECK(ram_la);
+    bank = LA_BANK_SAFE;
+    /* An engine refusal after the data went gives it back. */
+    start_res = LA_START_NO_PIO;
+    CHECK(line("la arm 13"));
+    CHECK_STR_EQ(last(), "err la: no PIO block free");
+    CHECK(!ram_la);
+    CHECK_EQ(unclaims, 1u);
+    start_res = LA_START_OK;
+    /* la clear gives it back; a running capture keeps it. */
+    CHECK(line("la arm 13"));
+    CHECK(ram_la);
+    CHECK(line("la clear"));
+    CHECK_STR_EQ(last(), "err la: a capture runs");
+    CHECK(ram_la);
+    CHECK(line("la stop"));
+    CHECK(line("la clear"));
+    CHECK(!ram_la);
+    CHECK_EQ(unclaims, 2u);
+}
+
 TEST_CASE(a_smaller_buffer_sets_the_capacities)
 {
     reset(&la_board_rbmod, &k_pio_ops);
@@ -963,6 +1035,7 @@ int main(void)
     RUN(the_node_reads_its_running_ring_and_takes_no_pin);
     RUN(la_pins_lists_the_board_at_the_console_s_pace);
     RUN(la_dump_shows_the_stream_32_bytes_a_line);
+    RUN(the_shared_ram_is_held_from_arm_to_clear);
     RUN(a_smaller_buffer_sets_the_capacities);
     RUN(the_arm_parse_takes_each_option);
     return test_summary("la_console");

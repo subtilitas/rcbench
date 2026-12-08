@@ -45,18 +45,25 @@ history is in git.
   (`protocols/la/rp2350/la_cap.c`): edge mode through a staging ring of
   1,024 events and 2 chained DMA channels, raw mode through 1 channel
   into the buffer. Board 3 copies the pass-through capture's ring. The
-  buffer is 80KiB on boards 1 and 2 (48KiB in the console build) and 8KiB
-  on board 3. A capture arms only while the bank is SAFE, with no ARM
-  request waiting and no update or trial image. It watches a pin the
-  bench holds without touching it, takes every other selected pin as a
-  plain input held against the pages, checks it every pass and returns
-  it as found. An ARM ends a capture at once and keeps its data; STOP and
-  the failsafe leave it running. The console build adds `la`, `la pins`,
-  `la arm`, `la stop`, `la clear` and `la dump`
-  ([Console commands](docs/LogicAnalyser.md#console-commands)).
+  buffer is 80KiB on boards 1 and 2 (64KiB in the console build) and
+  24KiB on board 3, in a block of RAM the LA and the phase tap's ring
+  lease one at a time (`shared/outputs/ram_lease.c`): `la arm` while the
+  tap's capture runs is refused with `err la: RAM in use by TONE`, and a
+  TONE write that starts the capture while the LA holds the block is
+  refused with BUSY until `la clear`
+  ([Shared RAM](docs/LogicAnalyser.md#shared-ram)). The released images of
+  boards 1 and 2 keep 42,276B of RAM free, board 3 6,196B. A capture arms
+  only while the bank is SAFE, with no ARM request waiting and no update
+  or trial image. It watches a pin the bench holds without touching it,
+  takes every other selected pin as a plain input held against the pages,
+  checks it every pass and returns it as found. An ARM ends a capture at
+  once and keeps its data; STOP and the failsafe leave it running. The
+  console build adds `la`, `la pins`, `la arm`, `la stop`, `la clear` and
+  `la dump` ([Console commands](docs/LogicAnalyser.md#console-commands)).
   `test_la_console` runs the session and the words against a model of the
-  pins, the bank and the engine. The console build of board 3 does not
-  link: its RAM does not hold the LA.
+  pins, the bank and the engine; `test_ram_lease` holds the lease's rules.
+  `tone_cap_start()` takes its 16KiB ring from the caller. The console
+  build of board 3 does not link: its RAM does not hold the LA.
 
 ### Fixed
 

@@ -26,9 +26,11 @@ The module has two parts.
   tick must be within 28.6s of the actual tick count.
 - The capture hold-off is 8000ns (`TONE_SVC_HOLD_NS`). A rise starts a
   burst only after a low of at least twice the hold-off.
-- The ring holds 4096 words (`TONE_RING_WORDS`). If the DMA (direct memory
-  access) channel laps the reader, the reader discards the ring contents
-  and reports an overrun.
+- The ring holds 4096 words (`TONE_RING_WORDS`), 16KiB on a 16KiB
+  boundary. The caller passes it to `tone_cap_start()` and owns it again
+  after `tone_cap_stop()`. If the DMA (direct memory access) channel laps
+  the reader, the reader discards the ring contents and reports an
+  overrun.
 - A pass is made every 1ms and takes at most 16 finished beeps
   (`TONE_SVC_BEEPS`).
 - The detector's limits: a window of 1ms to 100ms, a silence of at most
@@ -63,7 +65,7 @@ for callers that provide their own processing loop.
 Driver, `tone_cap.h`:
 
 ```c
-bool            tone_cap_start(uint8_t pin);
+bool            tone_cap_start(uint8_t pin, uint32_t *ring);
 bool            tone_cap_pause(void);
 void            tone_cap_resume(void);
 void            tone_cap_stop(void);
