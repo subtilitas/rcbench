@@ -6,7 +6,8 @@
  * Under test: a raw capture armed through LA_CTL, run to its end and
  * fetched whole through la_xfer.c, its CRC-32 the session's; DONE only
  * once that CRC covers the stream; WAIT until the trigger fires, then RUN;
- * an edge capture's layout; GEN counting a capture the console started;
+ * an edge capture's layout; GEN counting every capture started, the
+ * console's and ones never seen by a read included;
  * each refusal of la_run_arm() as LA_CTL's REF, the configuration check's
  * with its reason and pin; STOP keeping the data, CLEAR dropping it.
  *
@@ -333,6 +334,46 @@ TEST_CASE(gen_counts_a_capture_the_console_started)
     /* `la arm` on the console, past the pages. */
     CHECK_EQ(la_run_arm(&g_run, &q, NULL, 0u), LA_ARM_OK);
     CHECK_EQ(status().gen, 2);
+    /* Two console captures between two page reads count two. */
+    CHECK(la_run_stop(&g_run));
+    CHECK_EQ(la_run_arm(&g_run, &q, NULL, 0u), LA_ARM_OK);
+    CHECK(la_run_stop(&g_run));
+    CHECK_EQ(la_run_arm(&g_run, &q, NULL, 0u), LA_ARM_OK);
+    CHECK_EQ(status().gen, 4);
+    /* A capture cleared before any read counts all the same. */
+    CHECK(la_run_stop(&g_run));
+    CHECK_EQ(la_run_arm(&g_run, &q, NULL, 0u), LA_ARM_OK);
+    CHECK(la_run_stop(&g_run));
+    CHECK(la_run_clear(&g_run));
+    CHECK_EQ(status().state, LINK_LA_IDLE);
+    CHECK_EQ(status().gen, 5);
+    /* A refused start counts nothing. */
+    g_start = LA_START_NO_PIO;
+    CHECK(la_run_arm(&g_run, &q, NULL, 0u) == LA_ARM_ENGINE);
+    CHECK_EQ(status().gen, 5);
+    g_start = LA_START_OK;
+    /* At 65535 the next start is 1: 0 stays "none yet". */
+    g_run.gen = 0xFFFFu;
+    CHECK_EQ(la_run_arm(&g_run, &q, NULL, 0u), LA_ARM_OK);
+    CHECK_EQ(status().gen, 1);
+}
+
+TEST_CASE(gen_counts_a_start_and_stop_between_reads)
+{
+    /* Codex's case: armed through the pages, then the console starts and
+     * stops another between two reads: GEN 3 after a first page capture
+     * and a second. */
+    fresh();
+    const la_req_t q = raw_request();
+    CHECK_EQ(arm(&q), LINK_LA_REF_NONE);
+    CHECK_EQ(command(LINK_LA_OP_STOP), LINK_LA_REF_NONE);
+    la_run_pass(&g_run, false);   /* the stopped capture's CRC */
+    CHECK_EQ(arm(&q), LINK_LA_REF_NONE);
+    CHECK_EQ(status().gen, 2);
+    CHECK(la_run_stop(&g_run));
+    CHECK_EQ(la_run_arm(&g_run, &q, NULL, 0u), LA_ARM_OK);
+    CHECK(la_run_stop(&g_run));
+    CHECK_EQ(status().gen, 3);
 }
 
 TEST_CASE(each_refusal_of_the_session_reads_as_lactls_ref)
@@ -372,6 +413,7 @@ int main(void)
     RUN(a_raw_capture_is_armed_run_and_fetched_through_the_pages);
     RUN(an_edge_capture_waits_for_its_trigger_and_reads_in_edge_layout);
     RUN(gen_counts_a_capture_the_console_started);
+    RUN(gen_counts_a_start_and_stop_between_reads);
     RUN(each_refusal_of_the_session_reads_as_lactls_ref);
     return test_summary("la_page_run");
 }

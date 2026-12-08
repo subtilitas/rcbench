@@ -16,8 +16,8 @@
  *   that capture reads LINK_LA_WAIT until it ends.  A finished session reads LINK_LA_RUN until its CRC-32
  *   covers the stream (la_run.c computes it in slices, a slice a pass),
  *   then LINK_LA_DONE: a fetch never starts on a CRC not yet known;
- * - GEN counts every capture the session starts, from the pages or from the
- *   console: a new start is a new stamp at arming (la_run_t::t0);
+ * - GEN is the session's count of captures started (la_run_t::gen),
+ *   counted in la_run_arm() at each start, from the pages or the console;
  * - la_run_arm()'s refusals: a running capture LINK_LA_REF_RUNNING, the
  *   bank LINK_LA_REF_ARMED, the configuration check LINK_LA_REF_CONFIG with
  *   its la_err_t and GPIO, the engine LINK_LA_REF_NO_ROOM.
@@ -43,9 +43,6 @@ extern "C" {
 typedef struct {
     la_run_t *run;    /**< the session                                  */
     la_src_t  src;    /**< the source the pages call                    */
-    uint16_t  gen;    /**< GEN: captures started                        */
-    uint32_t  t0;     /**< the arming stamp GEN last counted            */
-    bool      seen;   /**< @c t0 holds a capture's stamp                */
 } la_page_run_t;
 
 /**
