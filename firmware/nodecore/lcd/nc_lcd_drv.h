@@ -59,6 +59,17 @@ bool nc_lcd_drv_send(int x0, int y0, int x1, int y1, const uint16_t *px);
 
 #if NC_BOARD_LCD == NC_LCD_JD9853
 /**
+ * @brief Write the memory access control and take the window's offsets of
+ *        a turn.  Waits for the colour transfers queued before it.
+ * @param madctl the MADCTL byte (NC_LCD_MADCTL_*)
+ * @param land   the frame is landscape: the column offset goes to the rows
+ * @return true when the command went
+ */
+bool nc_lcd_drv_turn(uint8_t madctl, bool land);
+#endif
+
+#if NC_BOARD_LCD == NC_LCD_JD9853
+/**
  * @brief Put the panel to sleep: DISPOFF, SLPIN, the wait after it.  Waits
  *        for the colour transfers queued before it.
  * @return true when both commands went

@@ -163,7 +163,9 @@ CALIBRATE's steps on this board: SCREEN UP, SCREEN DOWN, USB-C UP, USB-C
 DOWN, RIGHT EDGE UP (node +Y down), LEFT EDGE UP (node +Y up). The edges
 are named as the screen reads, USB-C at the top; the 1.85, read with
 USB-C at the bottom, names the same two steps LEFT EDGE UP and RIGHT EDGE
-UP (`NC_CAL_EDGE_SWAP` in the board header). The console's
+UP (`NC_CAL_EDGE_SWAP` in the board header). Turned to landscape, the
+two steps name the top and the bottom edge ([Orientation](#orientation)).
+The console's
 `ang cal face 3` reads `right edge up (+Y down)`, `ang cal face 2`
 `left edge up (+Y up)`.
 
@@ -203,6 +205,8 @@ and inside its cell, none over another (`test_node_rface`,
 | ![CALIBRATE](img/c6node-cal-step.png) | step 3, USB-C UP, held still 1.2s of 2s, 6 rim ticks |
 | ![CALIBRATE's result](img/c6node-cal-result.png) | \|g\| of each face, ACCEPTED, SAVED |
 | ![The ANGLE SETUP](img/c6node-angle-setup.png) | the list on LENGTH |
+| ![ORIENTATION](img/c6node-angle-turn.png) | ORIENTATION's choice on USB-C LEFT |
+| ![Step 5](img/c6node-cal-edge.png) | step 5: RIGHT EDGE UP |
 | ![The boot face](img/c6node-boot.png) | 10s after the start, the time left as a ring |
 | ![METER](img/c6node-meter.png) | the POWER role's six readings and six rings |
 | ![The switch-off's warning](img/c6node-off-warn.png) | the BOOT key held 5s |
@@ -224,6 +228,73 @@ and inside its cell, none over another (`test_node_rface`,
 `python3 tools/render_rnode.py --board c6147` writes every face into
 `docs/img/c6node-*.png` and `docs/img/de/`; `--check` compares them with
 the render.
+
+## Orientation
+
+ORIENTATION in the ANGLE role's SETUP turns the screen: PORTRAIT (172 x
+320, USB-C at the top, the default), USB-C LEFT or USB-C RIGHT (320 x
+172, the board turned 90° so its USB-C end points left or right). Either
+wing side then reads the face upright. The row stands between DIM AFTER
+and CALIBRATE; only this board offers it. SAVE stores it in NVS
+namespace "node", key "turn" (1 byte: 0, 1 or 2); a stored value out of
+range reads as PORTRAIT. The screen turns on SAVE and at every start. The
+POWER role draws in portrait whatever is stored.
+
+The turn is the display's only: NODE AXIS, the IMU's axis map, the sign
+and the calibration stay as they are. The JD9853's memory access control
+(MADCTL) turns the picture: 0x00 in portrait, 0x60 (row and column
+exchanged, columns reversed) for USB-C LEFT, 0xA0 (exchanged, rows
+reversed) for USB-C RIGHT (`NC_LCD_MADCTL_*` in the board header). The
+controller's 240 columns hold the 172 visible ones from column 34; in
+landscape they are the frame's rows, and the 34 goes to the row window.
+The touch's points turn with the picture (`dkr_turn_point()`), and the
+touch zones are thirds of the 320px width: x under 106 a detent
+anticlockwise, x over 214 a detent clockwise.
+
+CALIBRATE names the steps by the screen as it reads. Turned, the long
+edges are the top and the bottom one: step 5 (node +Y down) reads TOP
+EDGE UP with USB-C at the left and BOTTOM EDGE UP with USB-C at the
+right, step 6 the other. Each step asks for the same pose of the board
+in every orientation.
+
+The landscape faces: one top row with the title tag at the left and the
+link bars, the pill and the battery at the right; the body centered on
+the left 212 columns; the two hints in a column at the right behind a
+1px line. The ANGLE face puts DEFLECTION and the angle at the left, the
+hinge's lines in the right column, TRAILING EDGE with the travel at the
+bottom left and the second hint at the bottom right. Its ring is a bar
+along the top edge from a mark at the middle, to the right for a
+positive angle and to the left for a negative one; ARC SCALE fills the
+straight edge's half, 104px. Every string lies inside the outline and
+none over another (`test_node_aface`, English and German, both turns).
+
+| Face | Shows |
+| --- | --- |
+| ![ANGLE, landscape](img/c6land-angle.png) | +12.4°, linked: the bar right of the middle |
+| ![ANGLE without a link, landscape](img/c6land-angle-local.png) | -23.0°: the bar left of the middle |
+| ![A steep hinge, landscape](img/c6land-angle-steep.png) | about Y, q 0.62g, not calibrated |
+| ![A hinge too steep, landscape](img/c6land-angle-too-steep.png) | q 0.31g: the number dimmed, the bar red |
+| ![No LENGTH, landscape](img/c6land-angle-no-length.png) | no LENGTH on either end |
+| ![ZERO held, landscape](img/c6land-zero-hold.png) | the middle held 600ms: the ring along the outline |
+| ![ZERO SET, landscape](img/c6land-zero-set.png) | the 2s after a ZERO |
+| ![ZERO refused, landscape](img/c6land-zero-panel.png) | a hold while linked |
+| ![BATTERY LOW, landscape](img/c6land-battery-low.png) | the cell at 3.48V |
+| ![The boot face, landscape](img/c6land-angle-boot.png) | the ANGLE role 3s after the start |
+| ![The ANGLE SETUP, landscape](img/c6land-angle-setup.png) | the list on LENGTH |
+| ![ORIENTATION, landscape](img/c6land-angle-turn.png) | ORIENTATION's choice on USB-C LEFT |
+| ![LENGTH, landscape](img/c6land-angle-length.png) | LENGTH at 55mm, 60mm before |
+| ![CALIBRATE, landscape](img/c6land-cal-step.png) | step 3, USB-C UP, held still 1.2s of 2s |
+| ![A step taken, landscape](img/c6land-cal-taken.png) | the face taken: its \|g\| and the next face |
+| ![Step 5, landscape](img/c6land-cal-edge.png) | step 5 with USB-C at the left: TOP EDGE UP |
+| ![CALIBRATE's result, landscape](img/c6land-cal-result.png) | \|g\| of each face, ACCEPTED, SAVED |
+| ![The update, landscape](img/c6land-update-ask.png) | a firmware update offered |
+| ![The switch-off's warning, landscape](img/c6land-off-warn.png) | the BOOT key held 5s |
+| ![OFF or KEEP ON, landscape](img/c6land-off-ask.png) | released from 5s |
+| ![BATTERY EMPTY, landscape](img/c6land-battery-empty.png) | under 3.30V: 2s, then deep sleep |
+
+`python3 tools/render_rnode.py --board c6147l` writes the landscape faces,
+USB-C at the left, into `docs/img/c6land-*.png` and `docs/img/de/`. USB-C
+RIGHT shows the same frame; the display turns it the other way.
 
 ## Touch zones
 
@@ -260,6 +331,7 @@ as the C6-1.47 node; it writes the image at 0x0.
 ## Current limitations
 
 - The faces, the touch zones and their orientation against the glass, the
+  landscape turns' directions (read off the controller's MADCTL rules), the
   colours, the IMU axis map against the board's silkscreen, the cell's
   reading and the time of a full frame have not run on hardware.
 - The schematic marks U3 (QMI8658) "NC"; the vendor's README and

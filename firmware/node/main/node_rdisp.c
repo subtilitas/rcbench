@@ -14,7 +14,13 @@
  * frame of 110,080 bytes in internal RAM, about 22ms on the SPI bus at
  * 40MHz (arithmetic, not measured); the BOOT key (GPIO9) as the latch's
  * key and the update's; the touch zones' thirds of the 172px width; its
- * I2C SCAN names the AXS5106L and the QMI8658.
+ * I2C SCAN names the AXS5106L and the QMI8658.  In the ANGLE role the
+ * stored ORIENTATION (nst_vals_t's turn) turns its screen to 320 x 172
+ * landscape, USB-C at the left or the right: the display's controller
+ * (nc_lcd_turn()), the frame's canvas, the renderer (dkr_render_turn()),
+ * the touch zones' thirds of the 320px width and the touch's points
+ * (dkr_turn_point()) turn together, at the start and when a SETUP's SAVE
+ * changes it; the POWER role stays in portrait.
  *
  * The `pwr` task hands every closed window to node_disp_window(), every
  * accumulator packet and its calibration to node_disp_acc() and every
@@ -106,6 +112,9 @@ typedef dkr_render_t rend_t;
 /** @} */
 /** @brief The board's line on the boot face. */
 #define BOARD_LINE "WAVESHARE C6 1.47"
+_Static_assert(NST_TURN_NONE == DKR_TURN_NONE && NST_TURN_LEFT == DKR_TURN_LEFT
+               && NST_TURN_RIGHT == DKR_TURN_RIGHT && NST_TURN_N == DKR_TURN_N,
+               "the stored TURN is the renderer's");
 #else
 /** @brief The renderer of the 1.85's round glass. @{ */
 typedef dk518_render_t rend_t;
@@ -153,6 +162,9 @@ static int32_t        s_vref;         /**< the first pack reading, mV */
 static bool           s_adv_held;     /**< SETUP holds advertising off */
 static bool           s_ang;          /**< the angle role runs */
 static atomic_bool    s_owns;         /**< the round GUI draws the screen */
+#if CONFIG_RCNODE_BOARD_C6147
+static uint8_t        s_turn;         /**< DKR_TURN_* the screen reads in */
+#endif
 
 bool node_disp_owns_screen(void)
 {
@@ -235,8 +247,40 @@ static bool touch_read(int *x, int *y)
     if (!nc_touch_read(&tx, &ty)) {
         return false;
     }
-    axs5106_map(tx, ty, NC_LCD_W, NC_LCD_H, NC_TP_MIRROR_X != 0, x, y);
+    int px = 0;
+    int py = 0;
+    axs5106_map(tx, ty, NC_LCD_W, NC_LCD_H, NC_TP_MIRROR_X != 0, &px, &py);
+    dkr_turn_point(s_turn, px, py, x, y);
     return true;
+}
+
+/**
+ * @brief Turn the screen to the stored ORIENTATION: the display's
+ *        controller, the canvas over the frame, the renderer, the touch
+ *        zones' width and CALIBRATE's edge names.  The POWER role stays in
+ *        portrait.  Holds the display's mutex.
+ * @param turn NST_TURN_*
+ */
+static void turn_to(uint8_t turn)
+{
+    const uint8_t t = s_ang && turn < NST_TURN_N ? turn : NST_TURN_NONE;
+    if (t == s_turn) {
+        return;
+    }
+    node_board_lcd_take();
+    if (nc_lcd_turn(t)) {
+        int w = NC_LCD_W;
+        int h = NC_LCD_H;
+        nc_lcd_size(&w, &h);
+        s_turn = t;
+        gfx_canvas_init(&s_canvas, s_canvas.pixels, w, h, 0);
+        (void)dkr_render_turn(&s_rend, t);
+        (void)dial_rtouch_init(&s_rt, w);
+        naf_cal_turn(t);
+        ESP_LOGI(TAG, "screen turned: %s", t == NST_TURN_NONE ? "portrait"
+                 : t == NST_TURN_LEFT ? "USB-C left" : "USB-C right");
+    }
+    node_board_lcd_give();
 }
 #else
 /**
@@ -467,7 +511,8 @@ static void show(uint32_t now, bool linked)
     node_board_lcd_take();
     atomic_store(&s_owns, true);
     if (REND_SCENE(&s_rend, &s_canvas, &sc) == REND_DRAWN
-        && !nc_lcd_flush_rect(s_canvas.pixels, 0, 0, NC_LCD_W, NC_LCD_H)) {
+        && !nc_lcd_flush_rect(s_canvas.pixels, 0, 0, s_canvas.width,
+                              s_canvas.height)) {
         s_rend.valid = false;  /* not all of it went: send it again */
     }
     node_board_lcd_give();
@@ -493,6 +538,9 @@ static void input_step(uint32_t now, bool linked)
     nst_vals_t vals;
     node_set_vals(&vals);   /* a NAME or shunt the panel wrote */
     nrf_vals(&s_nrf, &vals);
+#if CONFIG_RCNODE_BOARD_C6147
+    turn_to(vals.turn);     /* an ORIENTATION SETUP saved */
+#endif
     if (s_ang) {
         naf_set_t a;
         node_ang_set_get(&a);   /* an axis the console wrote */
@@ -545,6 +593,10 @@ static void disp_task(void *arg)
         node_ang_set_get(&a);
         nrf_aset(&s_nrf, &a);
     }
+#if CONFIG_RCNODE_BOARD_C6147
+    nrf_turns(&s_nrf, true);
+    turn_to(v.turn);
+#endif
     show(now, node_ble_linked());
     if (!touch_init()) {
         ESP_LOGW(TAG, "no touch: the faces show, SETUP cannot open");

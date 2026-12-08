@@ -67,6 +67,9 @@ void nst_load(nst_t *s, const nst_io_t *io, bool power)
     if (load(io, NST_K_LIGHT, &b, sizeof b) && b < NST_LIGHT_N) {
         s->v.light = b;
     }
+    if (load(io, NST_K_TURN, &b, sizeof b) && b < NST_TURN_N) {
+        s->v.turn = b;
+    }
     if (!power) {
         s->agreed = s->v.shunt;
         return;
@@ -144,6 +147,7 @@ unsigned nst_setup_save(nst_t *s, const nst_io_t *io, const nst_vals_t *v,
         || strnlen(v->name, sizeof v->name) > RCNODE_UNAME_MAX
         || !rcnode_uname_ok(v->name)
         || v->screen >= NST_SCREEN_N || v->light >= NST_LIGHT_N
+        || v->turn >= NST_TURN_N
         || (s->power && (!rcnode_i228_ok(v->i228) || !shunt_ok(v->shunt)
                          || !rcnode_range_ok(v->range)))) {
         return 0u;
@@ -151,6 +155,7 @@ unsigned nst_setup_save(nst_t *s, const nst_io_t *io, const nst_vals_t *v,
     unsigned ch = set_name(s, io, v->name);
     ch |= set_byte(s, io, NST_K_SCREEN, &s->v.screen, v->screen, NST_CH_SCREEN);
     ch |= set_byte(s, io, NST_K_LIGHT, &s->v.light, v->light, NST_CH_LIGHT);
+    ch |= set_byte(s, io, NST_K_TURN, &s->v.turn, v->turn, NST_CH_TURN);
     if (!s->power) {
         return ch;
     }

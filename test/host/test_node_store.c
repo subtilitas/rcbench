@@ -477,6 +477,53 @@ TEST_CASE(screen_and_light_default_store_and_read_out_of_range_as_default)
     CHECK_EQ(s.v.light, NST_LIGHT_OFF);
 }
 
+TEST_CASE(turn_defaults_to_portrait_is_kept_and_reads_out_of_range_as_it)
+{
+    fake_t f;
+    memset(&f, 0, sizeof f);
+    const nst_io_t io = { f_load, f_save, &f };
+    nst_t s;
+    nst_load(&s, &io, false);
+    CHECK_EQ(s.v.turn, NST_TURN_NONE);
+    /* SAVE stores it on its own key, in every role, and a restart reads
+     * it back. */
+    nst_vals_t v = s.v;
+    v.turn = NST_TURN_RIGHT;
+    CHECK_EQ(nst_setup_save(&s, &io, &v, 0u), NST_CH_TURN);
+    CHECK(f.have[NST_K_TURN] && f.val[NST_K_TURN][0] == NST_TURN_RIGHT);
+    CHECK_EQ(f.len[NST_K_TURN], 1u);
+    CHECK_EQ(nst_setup_save(&s, &io, &v, 0u), 0u);      /* unchanged */
+    nst_load(&s, &io, false);
+    CHECK_EQ(s.v.turn, NST_TURN_RIGHT);
+    nst_load(&s, &io, true);
+    CHECK_EQ(s.v.turn, NST_TURN_RIGHT);
+    v = s.v;
+    v.turn = NST_TURN_LEFT;
+    CHECK_EQ(nst_setup_save(&s, &io, &v, 0u), NST_CH_TURN);
+    v.turn = NST_TURN_NONE;
+    CHECK_EQ(nst_setup_save(&s, &io, &v, 0u), NST_CH_TURN);
+    CHECK_EQ(f.val[NST_K_TURN][0], NST_TURN_NONE);
+    /* The last value and the first out of range: 2 reads, 3 and 255 read
+     * as portrait. */
+    const uint8_t last = NST_TURN_RIGHT;
+    put(&f, NST_K_TURN, &last, 1);
+    nst_load(&s, &io, false);
+    CHECK_EQ(s.v.turn, NST_TURN_RIGHT);
+    const uint8_t bad[2] = { NST_TURN_N, 0xFFu };
+    for (int i = 0; i < 2; ++i) {
+        put(&f, NST_K_TURN, &bad[i], 1);
+        nst_load(&s, &io, false);
+        CHECK_EQ(s.v.turn, NST_TURN_NONE);
+    }
+    /* SAVE refuses a value out of range and stores nothing. */
+    v = s.v;
+    v.turn = NST_TURN_N;
+    f.have[NST_K_TURN] = false;
+    CHECK_EQ(nst_setup_save(&s, &io, &v, 0u), 0u);
+    CHECK(!f.have[NST_K_TURN]);
+    CHECK_EQ(s.v.turn, NST_TURN_NONE);
+}
+
 int main(void)
 {
     RUN(an_empty_store_reads_as_every_default);
@@ -494,5 +541,6 @@ int main(void)
     RUN(the_range_choice_is_stored_kept_over_a_restart_and_unknown_is_auto);
     RUN(screen_and_light_default_store_and_read_out_of_range_as_default);
     RUN(setup_save_stores_the_range_choice_under_the_panels_key);
+    RUN(turn_defaults_to_portrait_is_kept_and_reads_out_of_range_as_it);
     return test_summary("node_store");
 }

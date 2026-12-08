@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "dial_text.h"
+#include "node_store.h"
 #include "rcnode.h"
 #include "ui_theme.h"
 
@@ -49,6 +50,8 @@ static const dial_text_id_t k_cal_name[NAF_CAL_STEPS] = {
 /** @brief The board's screen reads with USB-C at the top: steps 5 and 6
  *         name the other edges (naf_cal_edges()). */
 static bool s_edge_swap;
+/** @brief The screen's turn, NST_TURN_* (naf_cal_turn()). */
+static uint8_t s_turn;
 
 /** @brief The language as the dial texts take it.  @param lang
  *  RCNODE_LANG_* @return DK_LANG_* */
@@ -186,18 +189,31 @@ void naf_cal_edges(bool swap)
     s_edge_swap = swap;
 }
 
+void naf_cal_turn(uint8_t turn)
+{
+    s_turn = turn < NST_TURN_N ? turn : NST_TURN_NONE;
+}
+
 dial_text_id_t naf_cal_name(unsigned step)
 {
     if (step >= NAF_CAL_STEPS) {
         return DIAL_N_RESULT;
     }
-    const dial_text_id_t t = k_cal_name[step];
-    if (!s_edge_swap) {
+    dial_text_id_t t = k_cal_name[step];
+    if (s_edge_swap) {
+        t = t == DIAL_N_FACE_LEFT_UP    ? DIAL_N_FACE_RIGHT_UP
+            : t == DIAL_N_FACE_RIGHT_UP ? DIAL_N_FACE_LEFT_UP
+                                        : t;
+    }
+    /* Turned with USB-C at the left, the portrait's left edge is the
+     * bottom one; with USB-C at the right, the top one. */
+    if (s_turn == NST_TURN_NONE
+        || (t != DIAL_N_FACE_LEFT_UP && t != DIAL_N_FACE_RIGHT_UP)) {
         return t;
     }
-    return t == DIAL_N_FACE_LEFT_UP    ? DIAL_N_FACE_RIGHT_UP
-           : t == DIAL_N_FACE_RIGHT_UP ? DIAL_N_FACE_LEFT_UP
-                                       : t;
+    const bool left = t == DIAL_N_FACE_LEFT_UP;
+    return left == (s_turn == NST_TURN_LEFT) ? DIAL_N_FACE_BOTTOM_UP
+                                             : DIAL_N_FACE_TOP_UP;
 }
 
 int32_t naf_edge_mm10(float deg, uint16_t len_mm)
@@ -369,7 +385,7 @@ void naf_angle(dial_scene_t *s, uint8_t lang, const naf_face_t *f,
     const bool set = f->msg && f->zero == NAF_ZERO_TAKEN;
     const uint8_t col = h == HG_BAD || h == HG_NONE ? UI_C_TEXT_DIM
                         : set ? UI_C_OK : UI_C_ACCENT;
-    s->face = DIAL_FACE_OTHER;
+    s->face = DIAL_FACE_ANGLE;
     text(s, 0, nt(lang, DIAL_N_DEFLECTION), 83, DIAL_FONT_FINE,
          UI_C_TEXT_DIM);
     if (h == HG_NONE) {
@@ -542,6 +558,11 @@ const char *naf_row_dim(uint8_t lang)
     return nt(lang, DIAL_N_ROW_DIM);
 }
 
+const char *naf_row_turn(uint8_t lang)
+{
+    return nt(lang, DIAL_N_ROW_TURN);
+}
+
 const char *naf_row_cal(uint8_t lang)
 {
     return nt(lang, DIAL_N_CALIBRATE);
@@ -580,6 +601,11 @@ void naf_value(uint8_t lang, char kind, unsigned v, char *buf, size_t n)
         } else {
             snprintf(buf, n, "%us", v);
         }
+        break;
+    case 't':
+        snprintf(buf, n, "%s", nt(lang, v == NST_TURN_LEFT ? DIAL_N_TURN_LEFT
+                                  : v == NST_TURN_RIGHT ? DIAL_N_TURN_RIGHT
+                                                        : DIAL_N_TURN_NONE));
         break;
     default:
         snprintf(buf, n, "%s", nt(lang, v != 0u ? DIAL_N_CALIBRATED

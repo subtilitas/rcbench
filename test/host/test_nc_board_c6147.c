@@ -119,6 +119,23 @@ TEST_CASE(the_display_window_lies_in_the_controllers_columns)
     CHECK_EQ(NC_TP_MIRROR_X, 1);
 }
 
+TEST_CASE(each_turn_sets_the_exchange_and_one_mirror)
+{
+    /* MY 0x80, MX 0x40, MV 0x20; RGB order and the rest stay 0. */
+    CHECK_EQ(NC_LCD_TURNS, 1);
+    CHECK_EQ(NC_LCD_MADCTL_NONE, 0x00u);
+    CHECK_EQ(NC_LCD_MADCTL_LEFT, 0x20u | 0x40u);
+    CHECK_EQ(NC_LCD_MADCTL_RIGHT, 0x20u | 0x80u);
+    CHECK_EQ(NC_LCD_MADCTL_LEFT & 0x1Fu, 0u);
+    CHECK_EQ(NC_LCD_MADCTL_RIGHT & 0x1Fu, 0u);
+    /* The two landscape turns are each other turned by 180°: both
+     * mirrors differ. */
+    CHECK_EQ(NC_LCD_MADCTL_LEFT ^ NC_LCD_MADCTL_RIGHT, 0xC0u);
+    /* The 172 visible columns lie NC_LCD_COL0 from either end of the
+     * controller's 240: one offset serves both mirrors. */
+    CHECK_EQ(240 - NC_LCD_W - NC_LCD_COL0, NC_LCD_COL0);
+}
+
 TEST_CASE(deep_sleep_holds_the_backlight_dark_and_the_touch_in_reset)
 {
     /* The board keeps 3V3 in deep sleep: the backlight's transistor and the
@@ -171,6 +188,7 @@ int main(void)
     RUN(no_two_functions_share_a_pin);
     RUN(the_cell_reaches_an_adc1_pin_inside_its_range);
     RUN(the_display_window_lies_in_the_controllers_columns);
+    RUN(each_turn_sets_the_exchange_and_one_mirror);
     RUN(deep_sleep_holds_the_backlight_dark_and_the_touch_in_reset);
     RUN(the_i2c_addresses_are_the_parts_and_clear_of_the_power_roles);
     RUN(the_imu_axes_turn_into_the_1_85s_frame);

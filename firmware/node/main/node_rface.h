@@ -46,8 +46,9 @@
  *
  * SETUP.  The knob's list: ROLE, NAME, INA228 ADDRESS, SHUNT, INA228
  * RANGE, LIGHT, I2C SCAN, SAVE in the POWER role; ROLE, NAME, NODE AXIS,
- * LENGTH, ARC SCALE, AUTO OFF, DIM AFTER, CALIBRATE, SAVE in the ANGLE
- * role; ROLE, NAME, SAVE in another.  The focused row's value stands under the list.  A detent moves
+ * LENGTH, ARC SCALE, AUTO OFF, DIM AFTER, ORIENTATION (where the screen
+ * turns, nrf_turns()), CALIBRATE, SAVE in the ANGLE role; ROLE, NAME, SAVE
+ * in another.  The focused row's value stands under the list.  A detent moves
  * the focus, a PRESS opens the row, a HOLD leaves SETUP without saving
  * (NRF_ACT_LEAVE).  ROLE, INA228 ADDRESS (AUTO, 0x40 to 0x4F), INA228
  * RANGE (AUTO, FINE, COARSE) and LIGHT (OFF, POWER, TEMPERATURE) open a
@@ -61,7 +62,9 @@
  * runs the scan (NRF_ACT_SCAN) and lists the answering addresses, the
  * board's own parts named from the caller's table (nscan_part_t).  NODE
  * AXIS (X, Y), ARC SCALE (10, 20, 30, 45, 60, 90°), AUTO OFF (OFF, 5, 10,
- * 30min) and DIM AFTER (OFF, 10, 30, 60s) open a choice list.  LENGTH
+ * 30min), DIM AFTER (OFF, 10, 30, 60s) and ORIENTATION (PORTRAIT, USB-C
+ * LEFT, USB-C RIGHT; nst_vals_t's turn, saved with the node's values)
+ * open a choice list.  LENGTH
  * opens the value face, 0 or 10 to 500mm (naf_len_turn()).  CALIBRATE runs
  * the 6 faces (NRF_ACT_CAL for each, nrf_cal_taken() each step, a PRESS on
  * a face taken goes on, NRF_ACT_CAL_SOLVE after the sixth and
@@ -136,6 +139,8 @@ typedef enum {
     NRF_ROW_ARC,       /**< ARC SCALE: ANGLE */
     NRF_ROW_AUTO_OFF,  /**< AUTO OFF: ANGLE */
     NRF_ROW_DIM,       /**< DIM AFTER: ANGLE */
+    NRF_ROW_TURN,      /**< ORIENTATION: ANGLE, where the screen turns
+                            (nrf_turns()) */
     NRF_ROW_CAL,       /**< CALIBRATE: ANGLE */
     NRF_ROW_SAVE,      /**< SAVE: every role */
     NRF_ROW_N          /**< the count */
@@ -186,6 +191,8 @@ typedef struct {
     bool       msg;        /**< a ZERO's answer stands on the ANGLE face */
     uint8_t    zero;       /**< naf_zero_t of that answer */
     uint32_t   msg_ms;     /**< when it came */
+    bool       turns;      /**< the board's screen turns: the ANGLE SETUP
+                                offers ORIENTATION (nrf_turns()) */
 } nrf_t;
 
 /** @brief What the faces show of the node's readings and state. */
@@ -225,6 +232,15 @@ typedef struct {
 void nrf_init(nrf_t *s, const nst_vals_t *vals, uint8_t role,
               uint8_t offered, const nscan_part_t *parts, size_t n_parts,
               uint32_t now_ms);
+
+/**
+ * @brief Whether the board's screen turns: the ANGLE SETUP offers
+ *        ORIENTATION (the Waveshare ESP32-C6-Touch-LCD-1.47).  nrf_init()
+ *        clears it.
+ * @param s  the state; NULL does nothing
+ * @param on the screen turns
+ */
+void nrf_turns(nrf_t *s, bool on);
 
 /**
  * @brief The values in force as the store holds them now: a NAME, an

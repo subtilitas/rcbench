@@ -8,11 +8,14 @@
  *        tools/render_rnode.py, whose committed images CI compares with
  *        the current render.
  *
- *     render_rnode <out.ppm> <scene> <en|de> [c6147]
+ *     render_rnode <out.ppm> <scene> <en|de> [c6147 [left|right]]
  *
  * With c6147 the same scene is drawn by dkr_render_scene() at 172 x 320,
  * the Waveshare ESP32-C6-Touch-LCD-1.47's frame, with that board's name
- * and its parts on the I2C scan.
+ * and its parts on the I2C scan; its ANGLE SETUP offers ORIENTATION.  With
+ * left or right the frame is turned to 320 x 172 landscape, USB-C at the
+ * left or the right, CALIBRATE names the edges as that screen reads, and
+ * the boot face is the ANGLE role's: the POWER role draws in portrait.
  *
  * Scenes: boot (3s in, no link), meter (a run on a 6S pack, linked),
  * no-sensor (no window, no link, on USB), extremes (the run's highest and
@@ -25,8 +28,10 @@
  * Y, 0.62g, not calibrated), angle-too-steep (+3.1°, 0.31g), angle-no-length,
  * zero-hold (the middle held 600ms), zero-set, zero-panel (refused while
  * linked), cal-step (step 3 at 1.2s of 2s), cal-taken, cal-result,
- * angle-setup (the list on LENGTH), angle-length (LENGTH's value face at
- * 60mm), battery-low (3.48V), off-warn, off-ask, battery-empty, on-usb.
+ * cal-edge (step 5 held still), angle-setup (the list on LENGTH),
+ * angle-length (LENGTH's value face at 60mm), angle-turn (ORIENTATION's
+ * choice on USB-C LEFT), battery-low (3.48V), off-warn, off-ask,
+ * battery-empty, on-usb.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -46,6 +51,8 @@ static int s_h = DK518_SIZE; /**< height */
 /** @} */
 /** @brief The board's line on the boot face. */
 static const char *s_board = "WAVESHARE 1.85";
+/** @brief The C6-1.47's screen offers ORIENTATION. */
+static bool s_turns;
 
 /** @brief The 1.85's parts on its I2C bus, as node_rdisp.c names them. */
 static const nscan_part_t k_parts[] = {
@@ -196,7 +203,7 @@ static int state_of(const char *name, nrf_t *s, nrf_live_t *l, uint32_t *now)
         nscan_t r;
         memset(&r, 0, sizeof r);
         r.done = true;
-        if (s_w == DKR_W) {             /* the C6-1.47's own parts */
+        if (s_turns) {                  /* the C6-1.47's own parts */
             mark(&r, 0x40u, true, false);
             mark(&r, 0x48u, false, true);
             mark(&r, 0x63u, false, false);
@@ -236,6 +243,7 @@ static void angle_of(nrf_t *s, nrf_live_t *l, uint8_t lang)
     naf_set_default(&a);
     a.len_mm = 60u;
     nrf_aset(s, &a);
+    nrf_turns(s, s_turns);
     (void)nrf_tick(s, NRF_BOOT_MS, false);
     memset(l, 0, sizeof *l);
     l->lang = lang;
@@ -323,7 +331,12 @@ static int angle_scene(const char *name, uint8_t lang, dial_scene_t *sc)
         l.ang.cal_ms = 1200u;
         l.ang.cal_spread_mg = 3u;
         l.ang.cal_mg = 1000u;
-        if (strcmp(name, "cal-taken") == 0) {
+        if (strcmp(name, "cal-edge") == 0) {
+            for (int k = 0; k < 2; ++k) {
+                nrf_cal_taken(&s, true);
+                (void)nrf_press(&s, NRF_BOOT_MS, false);
+            }
+        } else if (strcmp(name, "cal-taken") == 0) {
             nrf_cal_taken(&s, true);
         } else if (strcmp(name, "cal-result") == 0) {
             static const uint16_t g[NAF_CAL_STEPS] = { 998u, 1003u, 1001u,
@@ -333,6 +346,11 @@ static int angle_scene(const char *name, uint8_t lang, dial_scene_t *sc)
         } else if (strcmp(name, "cal-step") != 0) {
             return 1;
         }
+    } else if (strcmp(name, "angle-turn") == 0) {
+        l.linked = false;
+        angle_setup_at(&s, NRF_ROW_TURN);
+        (void)nrf_press(&s, NRF_BOOT_MS, false);
+        nrf_turn(&s, 1, NRF_BOOT_MS);
     } else if (strcmp(name, "angle-setup") == 0
                || strcmp(name, "angle-length") == 0) {
         l.linked = false;
@@ -354,6 +372,17 @@ static int angle_scene(const char *name, uint8_t lang, dial_scene_t *sc)
         l.linked = o.msg == NCORE_LM_WARN || o.msg == NCORE_LM_ASK;
         nrf_scene_power(sc, &s, &l, &o, 0u);
         return 0;
+    } else if (strcmp(name, "angle-boot") == 0) {
+        nst_vals_t v;
+        memset(&v, 0, sizeof v);
+        nrf_init(&s, &v, RCNODE_ROLE_ANGLE,
+                 (uint8_t)(NCORE_ROLE_BIT(RCNODE_ROLE_POWER)
+                           | NCORE_ROLE_BIT(RCNODE_ROLE_ANGLE)), NULL, 0u,
+                 0u);
+        l.linked = false;
+        l.ble_name = "rcbench-ang-3A10";
+        nrf_scene(&s, &l, 3000u, sc);
+        return 0;
     } else if (strcmp(name, "angle") != 0) {
         return 1;
     }
@@ -371,18 +400,28 @@ int main(int argc, char **argv)
     dkr_render_t rr;
     gfx_canvas_t c;
     uint32_t now = 0u;
-    if (argc != 4 && !(argc == 5 && strcmp(argv[4], "c6147") == 0)) {
-        fprintf(stderr,
-                "usage: render_rnode <out.ppm> <scene> <en|de> [c6147]\n");
+    uint8_t turn = DKR_TURN_NONE;
+    if (argc == 6 && strcmp(argv[5], "left") == 0) {
+        turn = DKR_TURN_LEFT;
+    } else if (argc == 6 && strcmp(argv[5], "right") == 0) {
+        turn = DKR_TURN_RIGHT;
+    }
+    if ((argc != 4 && argc != 5 && argc != 6)
+        || (argc >= 5 && strcmp(argv[4], "c6147") != 0)
+        || (argc == 6 && turn == DKR_TURN_NONE)) {
+        fprintf(stderr, "usage: render_rnode <out.ppm> <scene> <en|de> "
+                        "[c6147 [left|right]]\n");
         return 1;
     }
-    const bool rect = argc == 5;
+    const bool rect = argc >= 5;
     const nscan_part_t *parts = k_parts;
     size_t n_parts = sizeof k_parts / sizeof k_parts[0];
     if (rect) {
-        s_w = DKR_W;
-        s_h = DKR_H;
+        dkr_frame_size(turn, &s_w, &s_h);
+        s_turns = true;
         s_board = "WAVESHARE C6 1.47";
+        naf_cal_edges(true);
+        naf_cal_turn(turn);
         parts = k_parts_c6147;
         n_parts = sizeof k_parts_c6147 / sizeof k_parts_c6147[0];
     }
@@ -422,7 +461,8 @@ int main(int argc, char **argv)
     }
     if (rect) {
         dkr_render_init(&rr);
-        gfx_canvas_init(&c, s_fb, DKR_W, DKR_H, 0);
+        (void)dkr_render_turn(&rr, turn);
+        gfx_canvas_init(&c, s_fb, s_w, s_h, 0);
         if (dkr_render_scene(&rr, &c, &sc) != DKR_DRAWN) {
             fprintf(stderr, "scene %s not drawn\n", argv[2]);
             return 1;

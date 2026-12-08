@@ -38,6 +38,10 @@ static const char *TAG = "lcd";
 static bool s_ready;
 /** @brief The DMA bounce buffer. */
 static uint16_t *s_strip;
+/** @brief The frame's size in force, pixels: swapped in landscape. @{ */
+static int s_w = NC_LCD_W;
+static int s_h = NC_LCD_H; /**< height */
+/** @} */
 #if NC_LCD_DRV_WAITS
 /** @brief Given when a strip's transfer ends. */
 static SemaphoreHandle_t s_done;
@@ -137,6 +141,36 @@ bool nc_lcd_init(const nc_lcd_cfg_t *cfg)
     return s_ready;
 }
 
+void nc_lcd_size(int *w, int *h)
+{
+    if (w != NULL) {
+        *w = s_w;
+    }
+    if (h != NULL) {
+        *h = s_h;
+    }
+}
+
+#if defined(NC_LCD_TURNS) && NC_LCD_TURNS
+bool nc_lcd_turn(unsigned turn)
+{
+    static const uint8_t k_madctl[3] = {
+        NC_LCD_MADCTL_NONE, NC_LCD_MADCTL_LEFT, NC_LCD_MADCTL_RIGHT,
+    };
+    if (!s_ready || turn > 2u) {
+        return false;
+    }
+    const bool land = turn != 0u;
+    if (!nc_lcd_drv_turn(k_madctl[turn], land)) {
+        ESP_LOGW(TAG, "the turn %u was refused", turn);
+        return false;
+    }
+    s_w = land ? NC_LCD_H : NC_LCD_W;
+    s_h = land ? NC_LCD_W : NC_LCD_H;
+    return true;
+}
+#endif
+
 #if NC_BOARD_LCD == NC_LCD_JD9853
 bool nc_lcd_sleep(void)
 {
@@ -161,11 +195,11 @@ bool nc_lcd_flush_rect(const uint16_t *fb, int x, int y, int w, int h)
         h += y;
         y = 0;
     }
-    if (x + w > NC_LCD_W) {
-        w = NC_LCD_W - x;
+    if (x + w > s_w) {
+        w = s_w - x;
     }
-    if (y + h > NC_LCD_H) {
-        h = NC_LCD_H - y;
+    if (y + h > s_h) {
+        h = s_h - y;
     }
     if (w <= 0 || h <= 0) {
         return true;
@@ -182,7 +216,8 @@ bool nc_lcd_flush_rect(const uint16_t *fb, int x, int y, int w, int h)
         s_busy = false;
     }
 #endif
-    /* As many of the rectangle's rows as the bounce buffer holds. */
+    /* As many of the rectangle's rows as the bounce buffer holds: it holds
+     * NC_LCD_STRIP rows of the portrait width in either turn. */
     const int per = (NC_LCD_W * NC_LCD_STRIP) / w;
     for (int row = y; row < y + h; row += per) {
         const int rows = (y + h - row < per) ? y + h - row : per;
@@ -194,7 +229,7 @@ bool nc_lcd_flush_rect(const uint16_t *fb, int x, int y, int w, int h)
         }
         uint16_t *dst = s_strip;
         for (int r = 0; r < rows; ++r) {
-            const uint16_t *src = fb + (size_t)(row + r) * NC_LCD_W
+            const uint16_t *src = fb + (size_t)(row + r) * (size_t)s_w
                                   + (size_t)x;
             for (int i = 0; i < w; ++i) {
                 *dst++ = (uint16_t)((src[i] >> 8) | (src[i] << 8));
