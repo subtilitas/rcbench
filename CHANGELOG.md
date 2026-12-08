@@ -19,6 +19,15 @@ history is in git.
   "turn"); a stored value out of range reads as PORTRAIT. The POWER role
   and the 1.85 stay in portrait. The landscape faces are in
   `docs/img/c6land-*.png` ([Orientation](docs/Nodes-c6147.md#orientation)).
+- `shared/la_sr` writes a logic analyser (LA) capture as a sigrok session
+  file (`.sr`, srzip version 2): `version`, `metadata` with the sample
+  rate and 1 to 8 named probes, and the samples at 1 byte each in
+  `logic-1-N` chunks of 4MiB, deflated through a compressor callback or
+  stored. Input is 1 byte a sample, 4 bits a sample, or edges with their
+  tick stamps expanded at a tick divisor. A capture holds at most 64MiB
+  of samples; `la_sr_edge_divisor()` picks the smallest divisor of the
+  tick rate that fits it and keeps every edge on a sample of its own. No
+  screen writes the file yet.
 
 ### Fixed
 
