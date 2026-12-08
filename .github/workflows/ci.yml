@@ -514,7 +514,7 @@ jobs:
       # not the pinned one.
       - name: Install the analysers
         run: |
-          sudo apt-get install -y --no-install-recommends cmake ninja-build
+          sudo apt-get install -y --no-install-recommends cmake ninja-build zlib1g-dev
           python3 -m pip install --quiet ruff==0.16.5
           echo "clang-tidy==$CLANG_TIDY_VERSION --hash=sha256:$CLANG_TIDY_SHA256" \
             > "$RUNNER_TEMP/clang-tidy.txt"

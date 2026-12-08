@@ -235,17 +235,44 @@ uint32_t la_cap_head(void)
            & (LA_CAP_RING_EVENTS - 1u);
 }
 
+/**
+ * @brief Whether a channel took a bus error since the last call; the
+ *        error's bits cleared.  A channel that errs stops, and every state
+ *        after it is lost.
+ *
+ * @param ch  The channel, or -1.
+ * @return    true when it did.
+ */
+static bool dma_erred(int ch)
+{
+    if (ch < 0) {
+        return false;
+    }
+    const uint32_t ctrl = dma_hw->ch[(uint)ch].al1_ctrl;
+    if ((ctrl & DMA_CH0_CTRL_TRIG_AHB_ERROR_BITS) == 0u) {
+        return false;
+    }
+    /* READ_ERROR and WRITE_ERROR clear on a write of 1: the word written
+     * back, through the alias that does not trigger, clears what is set
+     * and changes nothing else. */
+    dma_hw->ch[(uint)ch].al1_ctrl = ctrl;
+    return true;
+}
+
 bool la_cap_stalled(void)
 {
     if (!s_cap.open) {
         return false;
     }
+    /* Each source of a lost state, all read and cleared in one call. */
+    bool lost = dma_erred(s_cap.dma_a);
+    lost = dma_erred(s_cap.dma_b) || lost;
     const uint32_t bit = 1u << (PIO_FDEBUG_RXSTALL_LSB + s_cap.sm);
-    if ((s_cap.pio->fdebug & bit) == 0u) {
-        return false;
+    if ((s_cap.pio->fdebug & bit) != 0u) {
+        s_cap.pio->fdebug = bit;
+        lost = true;
     }
-    s_cap.pio->fdebug = bit;
-    return true;
+    return lost;
 }
 
 /**

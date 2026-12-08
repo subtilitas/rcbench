@@ -33,9 +33,9 @@ ein Capture ihn als Eingang nimmt. Sein RAM geht an den Capture-Puffer:
 
 | Board | Image | `.bin` | Puffer | RAM frei (ohne Heap) |
 |---|---|---|---|---|
-| 1, RP2350-CAN-Modul | `rcbench-iomcu-la` | 65.204B | 408KiB (417.792B) | 11.204B |
-| 2, rbmod-Carrier | `rcbench-iomcu-rbmod-la` | 65.204B | 408KiB (417.792B) | 11.204B |
-| 1, Konsolen-Build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 85.268B | 384KiB (393.216B) | 11.504B |
+| 1, RP2350-CAN-Modul | `rcbench-iomcu-la` | 65.788B | 408KiB (417.792B) | 11.204B |
+| 2, rbmod-Carrier | `rcbench-iomcu-rbmod-la` | 65.788B | 408KiB (417.792B) | 11.204B |
+| 1, Konsolen-Build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 85.860B | 384KiB (393.216B) | 11.504B |
 | 3, Remote Servo Node | keines | | | |
 
 Die Größen gelten für ARM GNU Toolchain 14.2 mit pico-sdk 2.3.0. Der
@@ -66,7 +66,7 @@ und kehrt auf demselben Weg zum normalen Image zurück. Der Teil des
 Panels ist geplant und nicht gebaut: SETUP > IOMCU bekommt die Zeile
 LOGIC ANALYSER, ein Halten von 2s installiert das LA-Image, ein Halten von
 2s kehrt zurück, und solange das LA-Image läuft, bietet das Panel keinen
-Ausgangs-Screen an. Das Panel soll beide LA-Images, je 65.204B, so
+Ausgangs-Screen an. Das Panel soll beide LA-Images, je 65.788B, so
 einbetten wie die normalen. Das Release enthält das LA-Image noch nicht.
 
 ## Die Anfrage und ihre Prüfung
@@ -247,11 +247,9 @@ des längsten Timeouts von 600s.
 
 Im LA-Image nutzt nur der LA die 3 PIO-Blöcke und die 16 DMA-Kanäle:
 eine State Machine, ihr Programm mit 8 oder 9 Worten und 1 oder 2
-Kanäle. `tools/pio_budget.py` setzt den LA außerdem neben die
-Boot-Treiber und Programmier-Sessions des normalen Images. Dort, in SAFE
-ohne Ausgangsslot, kommt das LA-Programm zum UART des PD mini in PIO2 (21
-oder 20 Worte, 3 State Machines); mit 6 bidirektionalen DShot-Slots ist
-jeder Block voll.
+Kanäle. `tools/pio_budget.py` prüft jeden Modus darauf: In seinem Modell
+landet das Programm in PIO2 (9 oder 8 von 32 Worten, 1 State Machine)
+mit 1 oder 2 der 16 DMA-Kanäle.
 
 ## Die Link-Pages
 
@@ -333,8 +331,19 @@ Der Ring deckt einen Durchlauf von 250us bei 4,1 Millionen Flanken je
 Sekunde und ein Flash-Fenster von 42ms bei 24.381 Flanken je Sekunde ab.
 Eine Kopie, die einen ganzen Ring zurückfällt, zählt einen `overflow` und
 macht beim neuesten Ereignis weiter; die Ereignisse dazwischen fehlen. Ein
-Zustand, den das Programm bei vollem FIFO verwirft, zählt einen `dropped`
-für den Durchlauf, der es sieht.
+Durchlauf, der einen verlorenen Zustand findet, vom Programm bei vollem
+FIFO verworfen oder hinter einem Busfehler eines DMA-Kanals, zählt einen
+`dropped`.
+
+Jeder Verlust, ein Überholen oder ein Verwerfen, endet für einen
+UART-Trigger gleich: Er verwirft das Byte, das er gerade dekodiert, und
+die schon gesehenen Musterbytes und dekodiert ab dem Pegel des neuesten
+Zustands weiter. Ein Trigger, der auf den Ereignissen einer überholten
+Kopie feuerte, wird zurückgenommen. Nach einem Verwerfen kann die Lücke
+irgendwo in den Ereignissen dieses und des nächsten Durchlaufs liegen,
+also zählt der Trigger diese Ereignisse nur und dekodiert sie nicht. Die
+anderen Trigger brauchen das nicht: Ein verlorener Zustand verbirgt eine
+Änderung und kann keine erste Flanke und keinen Pegel vortäuschen.
 
 Ein UART-Trigger feuert am Stoppbit des letzten Bytes. Die Ereignisse vom
 Startbit des ersten Bytes bis zu diesem Stoppbit zählen zum Anteil nach
@@ -396,3 +405,40 @@ err la: no PIO block free
 - `la done` folgt dem Ende, sobald die CRC berechnet ist. `lost=` nennt
   einen Pin, der trieb.
 
+## Die Capture-Datei
+
+`shared/la_sr` schreibt einen Capture als sigrok-Session-Datei (`.sr`,
+srzip Version 2). PulseView öffnet sie, und sigrok-cli liest sie mit `-i`.
+Kein Code des Panels ruft den Schreiber auf.
+
+| Eintrag | Inhalt |
+|---|---|
+| `version` | `2` |
+| `metadata` | Sample-Rate, die Probes und ihre Namen, `unitsize=1` |
+| `logic-1-1`, `logic-1-2`, ... | die Samples, je 1 Byte, 4MiB je Chunk; Bit 0 ist Probe 1, Bit 7 ist Probe 8 |
+
+- Probes: 1 bis 8. Ein Probe-Name hat 1 bis 31 druckbare ASCII-Zeichen:
+  kein Backslash, kein Leerzeichen am Anfang oder Ende. Beispiel:
+  `GP13 J1.2`.
+- Die Chunks werden über einen Kompressor-Callback komprimiert oder
+  unkomprimiert gespeichert. `version` und `metadata` sind unkomprimiert.
+- Der Modus raw schreibt jedes Sample, wie es aufgenommen wurde. Bei 1 bis
+  4 Pins wird jedes 4-Bit-Sample zu 1 Byte.
+- Der Modus edge dehnt seine Stempel zu Samples mit der Stempelrate: 1MHz
+  bei Stempeln von 1us, 12MHz bei Stempeln von 83.3ns. Sample i hält die
+  Pegel nach jeder Flanke bis einschließlich des Ticks dieses Samples.
+- Eine Datei hält höchstens 64MiB Samples: 67.1s bei 1MHz, 5.59s bei
+  12MHz. Ein längerer Edge-Capture wird mit der Stempelrate geteilt durch
+  den kleinsten Teiler der Rate geschrieben, der in 64MiB passt und jede
+  Flanke auf einem eigenen Sample hält (`la_sr_edge_divisor()`): 6MHz für
+  einen 12MHz-Capture von bis zu 11.2s. Ein Capture, dessen Flanken für
+  jeden solchen Teiler zu dicht liegen, wird abgelehnt.
+- Ein Capture ohne Samples schreibt eine Datei mit einem leeren Chunk.
+  sigrok-cli liest sie als 0 Samples.
+
+```bash
+sigrok-cli -i LA001.SR -P uart:rx=GP13:baudrate=19200 -A uart=rx-data
+```
+
+Code: `shared/la_sr/include/la_sr.h`. Tests: `test/host/test_la_sr.c`,
+`test/host/check_la_sr.py`.

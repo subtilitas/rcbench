@@ -19,6 +19,15 @@ history is in git.
   "turn"); a stored value out of range reads as PORTRAIT. The POWER role
   and the 1.85 stay in portrait. The landscape faces are in
   `docs/img/c6land-*.png` ([Orientation](docs/Nodes-c6147.md#orientation)).
+- `shared/la_sr` writes a logic analyser (LA) capture as a sigrok session
+  file (`.sr`, srzip version 2): `version`, `metadata` with the sample
+  rate and 1 to 8 named probes, and the samples at 1 byte each in
+  `logic-1-N` chunks of 4MiB, deflated through a compressor callback or
+  stored. Input is 1 byte a sample, 4 bits a sample, or edges with their
+  tick stamps expanded at a tick divisor. A capture holds at most 64MiB
+  of samples; `la_sr_edge_divisor()` picks the smallest divisor of the
+  tick rate that fits it and keeps every edge on a sample of its own. No
+  screen writes the file yet.
 - The bench logic analyser's core, `protocols/la/`, in the host suite: the
   check of a capture request against the pin tables of the three IOmcu
   boards (1 to 4 pins, a span of at most 8 pins, raw dividers 6 to
@@ -33,12 +42,11 @@ history is in git.
   each) sample a span at 150MHz / n, n from 6 to 65,535, packed 4 or 8
   bits a sample. Entry points `high`, `low` and (raw) `edge` wait for the
   trigger in the program. `test_la_pio` runs them in a model of the state
-  machine; the images of boards 1 and 2 hold pioasm's words to its
+  machine; the LA images of boards 1 and 2 hold pioasm's words to its
   fixtures. Edge stamps stay at 1us: in the model a DMA chain of up to 32
   cycles keeps a stamp within 1 tick, while at 83.3ns a 16-cycle chain
-  already puts it 2 ticks late. `tools/pio_budget.py` places the LA beside
-  each programming session on boards 1 and 2; in SAFE it joins the PD mini
-  UART in PIO2 and PIO0 stays free
+  already puts it 2 ticks late. `tools/pio_budget.py` places each LA mode
+  alone in the LA image of boards 1 and 2
   ([PIO programs](docs/LogicAnalyser.md#pio-programs)).
 - The logic analyser image `rcbench-iomcu-la` (`rcbench-iomcu-rbmod-la`
   on the carrier), built beside the normal image of boards 1 and 2. It
@@ -46,7 +54,7 @@ history is in git.
   and no output, programming port, supply, sensor bus or phase tap. Its
   capture buffer is 408KiB: 83,558 edge events, or 835,584 raw samples of
   1 to 4 pins (384KiB in the console build). IDENTITY reports
-  `LINK_CAP_LA_IMAGE` (bit 10) alone. The image's `.bin` is 65,204B. The
+  `LINK_CAP_LA_IMAGE` (bit 10) alone. The image's `.bin` is 65,788B. The
   normal images hold no LA code
   ([The LA image](docs/LogicAnalyser.md#the-la-image)).
 - The LA's driver (`protocols/la/rp2350/la_cap.c`) loads its PIO

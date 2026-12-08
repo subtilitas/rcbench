@@ -30,7 +30,14 @@
  * - edge mode: the events since the last pass are copied out of the
  *   engine's ring.  The ring's last event read is kept; when its slot holds
  *   something else, the engine lapped the copy: @c overflow counts one,
- *   and the copy goes on at the newest event;
+ *   the copy goes on at the newest event.  A trigger that fired on the
+ *   events of a copy that lapped is taken back;
+ * - a state lost on a full FIFO or behind a channel's bus error
+ *   (la_ops_t::stalled) counts one @c dropped; the UART trigger only counts the events of this drain
+ *   and the next, where the gap can lie;
+ * - every loss, a lap or a drop, ends in one place: a UART trigger drops
+ *   the byte in progress and the pattern bytes seen (la_trig_lost()) and
+ *   decodes on from the newest state;
  * - raw mode: the samples the engine has written are counted;
  * - a full buffer ends it with LA_END_FULL, the timeout with
  *   LA_END_TIMEOUT.
@@ -174,7 +181,8 @@ typedef struct {
      *        written.
      */
     uint32_t (*head)(void *ctx);
-    /** @brief The program dropped a state since the last call (a full FIFO). */
+    /** @brief A state was lost since the last call: a full FIFO, or a bus
+     *         error of a capture channel. */
     bool (*stalled)(void *ctx);
     /** @brief The program and its DMA stopped; the ring and head stay readable. */
     void (*halt)(void *ctx);
@@ -214,11 +222,16 @@ typedef struct {
     uint32_t   t0;           /**< the stamp clock at arming */
     uint32_t   t_end;        /**< and at the end */
     bool       cpu_trig;     /**< the CPU evaluates the trigger */
+    /**
+     * @brief Drains left in which a UART trigger only counts events: a
+     *        stall lost a state among them (see la_run.c, lost()).
+     */
+    uint8_t    trig_blind;
     bool       fired;        /**< the trigger fired */
     uint32_t   trig_total;   /**< the event or sample it fired on */
     uint32_t   trig_stamp;   /**< its stamp */
     la_trig_t  trig;         /**< the trigger's state */
-    uint32_t   dropped;      /**< passes the program's FIFO was found full */
+    uint32_t   dropped;      /**< passes that found a state lost */
     uint32_t   overflow;     /**< laps of the engine's ring */
     uint16_t   offs;         /**< STOP and failsafe edges seen while running */
     uint32_t   crc;          /**< the CRC-32 so far */
@@ -252,7 +265,7 @@ typedef struct {
     uint32_t       pre;         /**< of @c capacity, kept before the trigger */
     uint32_t       bytes;       /**< la_run_read()'s stream, bytes */
     uint32_t       dur_us;      /**< arming to the end, or to now */
-    uint32_t       dropped;     /**< passes the FIFO was found full */
+    uint32_t       dropped;     /**< passes that found a state lost */
     uint32_t       overflow;    /**< laps of the engine's ring */
     uint16_t       offs;        /**< STOP and failsafe edges seen */
     bool           crc_ok;      /**< @c crc covers the stream */

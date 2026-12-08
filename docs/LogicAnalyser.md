@@ -30,9 +30,9 @@ an input. Its RAM goes to the capture buffer: 408KiB.
 
 | Board | Image | `.bin` | Buffer | RAM free (heap aside) |
 |---|---|---|---|---|
-| 1, RP2350-CAN module | `rcbench-iomcu-la` | 65,204B | 408KiB (417,792B) | 11,204B |
-| 2, rbmod carrier | `rcbench-iomcu-rbmod-la` | 65,204B | 408KiB (417,792B) | 11,204B |
-| 1, console build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 85,268B | 384KiB (393,216B) | 11,504B |
+| 1, RP2350-CAN module | `rcbench-iomcu-la` | 65,788B | 408KiB (417,792B) | 11,204B |
+| 2, rbmod carrier | `rcbench-iomcu-rbmod-la` | 65,788B | 408KiB (417,792B) | 11,204B |
+| 1, console build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 85,860B | 384KiB (393,216B) | 11,504B |
 | 3, remote servo node | none | | | |
 
 The sizes are those of ARM GNU Toolchain 14.2 with pico-sdk 2.3.0. The
@@ -60,7 +60,7 @@ and goes back to the normal image the same way. The panel's part is
 planned and not built: SETUP > IOMCU gets the row LOGIC ANALYSER, a 2s
 hold installs the LA image, a 2s hold goes back, and while the LA image
 runs the panel offers no output screen. The panel is to embed both LA
-images, 65,204B each, as it embeds the normal ones. The release does not
+images, 65,788B each, as it embeds the normal ones. The release does not
 carry the LA image yet.
 
 ## The request and its check
@@ -232,11 +232,9 @@ stamps wrap after 4,295s, above the longest timeout of 600s.
 
 In the LA image the LA is the only user of the 3 PIO blocks and the 16
 DMA channels: one state machine, its program of 8 or 9 words, and 1 or 2
-channels. `tools/pio_budget.py` also places the LA beside the normal
-image's boot drivers and programming sessions. There, in SAFE with no
-output slot, the LA program joins the PD mini UART in PIO2 (21 or 20
-words, 3 state machines); with 6 bidirectional DShot slots every block is
-full.
+channels. `tools/pio_budget.py` holds each mode to that: in its model
+the program lands in PIO2 (9 or 8 of 32 words, 1 state machine) with 1
+or 2 of the 16 DMA channels.
 
 ## The link pages
 
@@ -313,8 +311,17 @@ Edge mode writes into a staging ring of 1,024 events,
 pass of 250us at 4.1 million edges a second and a 42ms flash window at
 24,381 edges a second. A copy that falls a whole ring behind counts one
 `overflow` and goes on at the newest event; the events in between are
-lost. A state the program drops on a full FIFO counts one `dropped` for
-the pass that sees it.
+lost. A pass that finds a state lost, dropped by the program on a full
+FIFO or behind a DMA channel's bus error, counts one `dropped`.
+
+Every loss, a lap or a drop, ends the same way for a UART trigger: it
+drops the byte it was decoding and the pattern bytes it had seen, and
+decodes on from the newest state's level. A trigger that fired on the
+events of a copy that lapped is taken back. After a drop the gap can lie
+anywhere in the events of that pass and the next, so the trigger only
+counts those events and does not decode them. The other triggers need
+none of this: a lost state hides a change and cannot make a first edge
+or a level that was not there.
 
 A UART trigger fires at the last byte's stop bit. The events from the
 first byte's start bit to that stop bit count against the share after the
@@ -373,3 +380,39 @@ err la: no PIO block free
 - `la done` follows the end once the CRC is computed. `lost=` names a pin
   found driving.
 
+## The capture file
+
+`shared/la_sr` writes a capture as a sigrok session file (`.sr`, srzip
+version 2). PulseView opens it, and sigrok-cli reads it with `-i`. No
+panel code calls the writer.
+
+| Entry | Content |
+|---|---|
+| `version` | `2` |
+| `metadata` | sample rate, the probes and their names, `unitsize=1` |
+| `logic-1-1`, `logic-1-2`, ... | the samples, 1 byte each, 4MiB a chunk; bit 0 is probe 1, bit 7 is probe 8 |
+
+- Probes: 1 to 8. A probe name is 1 to 31 printable ASCII characters: no
+  backslash, no leading or trailing space. Example: `GP13 J1.2`.
+- The chunks are deflated through a compressor callback, or stored.
+  `version` and `metadata` are stored.
+- Raw mode writes every sample as captured. With 1 to 4 pins, each 4-bit
+  sample becomes 1 byte.
+- Edge mode expands its stamps to samples at the stamp rate: 1MHz for 1us
+  stamps, 12MHz for 83.3ns stamps. Sample i holds the levels after every
+  edge up to and including that sample's tick.
+- A file holds at most 64MiB of samples: 67.1s at 1MHz, 5.59s at 12MHz. A
+  longer edge capture is written at the stamp rate divided by the smallest
+  divisor of the rate that fits within 64MiB and keeps every edge on its
+  own sample (`la_sr_edge_divisor()`): 6MHz for a 12MHz capture of up to
+  11.2s. A capture whose edges are too close for any such divisor is
+  refused.
+- A capture with no samples writes a file with one empty chunk.
+  sigrok-cli reads it as 0 samples.
+
+```bash
+sigrok-cli -i LA001.SR -P uart:rx=GP13:baudrate=19200 -A uart=rx-data
+```
+
+Code: `shared/la_sr/include/la_sr.h`. Tests: `test/host/test_la_sr.c`,
+`test/host/check_la_sr.py`.

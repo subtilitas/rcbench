@@ -68,6 +68,14 @@ static uint32_t ring_states[RING];
 static uint32_t ring_stamps[RING];
 static uint32_t ring_head;
 static bool     ring_live;
+/** The engine writes an event as it starts and the clock moves on 50us
+ *  before la_run_arm() reads it again. */
+static bool     start_event;
+/** The engine laps the ring while the session copies it: the next read of
+ *  the head returns it as it was, then 16 more events land. */
+static bool     lap_in_copy;
+/** The 16 events lap_in_copy writes, oldest first. */
+static uint32_t lap_states[16], lap_stamps[16];
 static uint32_t raw_head;
 static uint8_t *raw_buf;
 
@@ -172,6 +180,12 @@ static la_start_t m_start(void *ctx, const la_plan_t *p, const la_req_t *r,
         ring->stamps = ring_stamps;
         ring->size = RING;
         ring->live = ring_live;
+        if (start_event) {
+            ring_states[0] = 0x1u;
+            ring_stamps[0] = now;
+            ring_head = 1u;
+            now += 50u;
+        }
     }
     raw_head = 0u;
     return LA_START_OK;
@@ -180,7 +194,19 @@ static la_start_t m_start(void *ctx, const la_plan_t *p, const la_req_t *r,
 static uint32_t m_head(void *ctx)
 {
     const la_run_t *r = ctx;
-    return r->req.mode == LA_MODE_RAW ? raw_head : ring_head % RING;
+    if (r->req.mode == LA_MODE_RAW) {
+        return raw_head;
+    }
+    const uint32_t h = ring_head % RING;
+    if (lap_in_copy) {
+        lap_in_copy = false;
+        for (uint32_t i = 0u; i < 16u; i++) {
+            ring_states[ring_head % RING] = lap_states[i];
+            ring_stamps[ring_head % RING] = lap_stamps[i];
+            ring_head++;
+        }
+    }
+    return h;
 }
 
 static bool m_stalled(void *ctx)
@@ -266,6 +292,8 @@ static void reset(const la_board_t *b, const la_ops_t *ops)
     starts = halts = releases = 0u;
     stall = false;
     ring_live = false;
+    start_event = false;
+    lap_in_copy = false;
     ring_head = 0u;
     raw_head = 0u;
     memset(ring_states, 0, sizeof(ring_states));
@@ -641,6 +669,20 @@ TEST_CASE(a_lap_of_the_ring_is_counted_and_the_copy_goes_on)
     CHECK(strstr(last(), "overflow=1") != NULL);
 }
 
+TEST_CASE(an_event_at_the_engine_s_start_is_not_before_the_origin)
+{
+    reset(&la_board_rbmod, &k_pio_ops);
+    start_event = true;
+    CHECK(line("la arm 13 trig=none"));
+    pass(false);
+    la_status_t s;
+    la_run_status(&run, &s);
+    CHECK(s.fired);
+    CHECK_EQ(s.trig_event, 0u);
+    CHECK_EQ(s.trig_us, 0u);
+    CHECK_STR_EQ(last(), "la trig t=0 event=0");
+}
+
 TEST_CASE(the_first_edge_trigger_names_a_selected_pin_s_change)
 {
     reset(&la_board_rbmod, &k_pio_ops);
@@ -713,6 +755,108 @@ TEST_CASE(a_uart_trigger_keeps_its_share_before_in_a_ring)
     CHECK_EQ(la_run_read(&run, 0u, got, sizeof(got)), 80u);
     CHECK_EQ(got[64u + 4u] & 1u, 0u);
     CHECK_EQ(got[64u + 3u] & 1u, 1u);
+}
+
+TEST_CASE(a_lap_drops_the_uart_byte_in_progress)
+{
+    reset(&small, &k_pio_ops);
+    CHECK(line("la arm 13 trig=uart:13:250000:FF pre=25%"));
+    push(0x1u, 3000u);   /* event 0: idle high */
+    pass(false);
+    push(0x0u, 3010u);   /* a start bit */
+    pass(false);
+    push(0x1u, 3014u);   /* data bit 0 high */
+    pass(false);
+    /* 17 transitions with no pass: the ring of 16 laps, and the low data
+     * bits among them are lost. */
+    for (uint32_t i = 0u; i < 17u; i++) {
+        push((i & 1u) != 0u ? 0x1u : 0x0u, 3015u + i);
+    }
+    pass(false);
+    CHECK_EQ(run.overflow, 1u);
+    push(0x1u, 3100u);
+    pass(false);
+    now = 3190u;
+    pass(false);
+    /* The line held high from 3014 is not taken as the byte 0xFF. */
+    CHECK(!run.fired);
+    /* A whole 0xFF after the lap fires, at its start bit's event in the
+     * record: event 0, the start bit, the rise, 3100, then this fall. */
+    uart_byte(0xFFu, 3200u, 0u);
+    pass(false);
+    now = 3300u;
+    pass(false);
+    CHECK(run.fired);
+    CHECK_EQ(run.trig_total, 4u);
+    CHECK_EQ(run.trig_stamp, 3200u);
+}
+
+TEST_CASE(a_reported_stall_drops_the_uart_byte_in_progress)
+{
+    /* The stall in the pass that takes the byte's edges. */
+    reset(&small, &k_pio_ops);
+    CHECK(line("la arm 13 trig=uart:13:250000:FF pre=25%"));
+    push(0x1u, 3000u);   /* idle high */
+    pass(false);
+    push(0x0u, 3010u);   /* a start bit */
+    push(0x1u, 3014u);   /* a rise */
+    stall = true;        /* a state lost among them */
+    pass(false);
+    CHECK_EQ(run.dropped, 1u);
+    now = 3190u;
+    pass(false);
+    pass(false);
+    CHECK(!run.fired);
+    /* The stall in a pass after them: the FIFO held the gap. */
+    reset(&small, &k_pio_ops);
+    CHECK(line("la arm 13 trig=uart:13:250000:FF pre=25%"));
+    push(0x1u, 3000u);
+    pass(false);
+    push(0x0u, 3010u);
+    push(0x1u, 3014u);
+    pass(false);
+    stall = true;
+    pass(false);
+    now = 3190u;
+    pass(false);
+    CHECK(!run.fired);
+    /* A whole 0xFF after the drop fires, at its record index. */
+    uart_byte(0xFFu, 3200u, 0u);
+    pass(false);
+    now = 3300u;
+    pass(false);
+    CHECK(run.fired);
+    CHECK_EQ(run.trig_total, 3u);
+}
+
+TEST_CASE(a_trigger_fired_in_a_copy_that_lapped_is_taken_back)
+{
+    reset(&small, &k_pio_ops);
+    CHECK(line("la arm 13 trig=uart:13:250000:FF pre=25%"));
+    push(0x1u, 3000u);   /* idle high */
+    pass(false);
+    push(0x0u, 3010u);
+    push(0x0u, 3011u);
+    push(0x0u, 3012u);
+    /* While the copy runs the engine laps: slots 1 to 3 then read as a
+     * start bit, a rise and an edge past the stop bit, 0xFF. */
+    for (uint32_t i = 0u; i < 16u; i++) {
+        lap_states[i] = i & 1u;
+        lap_stamps[i] = 3020u + i;
+    }
+    lap_states[13] = 0x0u;
+    lap_stamps[13] = 3010u;
+    lap_states[14] = 0x1u;
+    lap_stamps[14] = 3014u;
+    lap_states[15] = 0x1u;
+    lap_stamps[15] = 3100u;
+    lap_in_copy = true;
+    pass(false);
+    CHECK_EQ(run.overflow, 1u);
+    CHECK(!run.fired);
+    for (unsigned i = 0u; i < nlines; i++) {
+        CHECK(strncmp(lines[i], "la trig", 7u) != 0);
+    }
 }
 
 TEST_CASE(the_timeout_ends_a_capture_and_keeps_its_data)
@@ -957,8 +1101,12 @@ int main(void)
     RUN(stop_and_failsafe_leave_the_capture_running);
     RUN(an_edge_capture_fills_its_buffer_and_reads_back);
     RUN(a_lap_of_the_ring_is_counted_and_the_copy_goes_on);
+    RUN(an_event_at_the_engine_s_start_is_not_before_the_origin);
     RUN(the_first_edge_trigger_names_a_selected_pin_s_change);
     RUN(a_uart_trigger_keeps_its_share_before_in_a_ring);
+    RUN(a_lap_drops_the_uart_byte_in_progress);
+    RUN(a_reported_stall_drops_the_uart_byte_in_progress);
+    RUN(a_trigger_fired_in_a_copy_that_lapped_is_taken_back);
     RUN(the_timeout_ends_a_capture_and_keeps_its_data);
     RUN(raw_mode_counts_the_samples_the_engine_wrote);
     RUN(the_node_reads_its_running_ring_and_takes_no_pin);

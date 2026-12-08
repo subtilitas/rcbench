@@ -138,6 +138,19 @@ static bool complete(const la_run_t *r)
 }
 
 /**
+ * @brief Whether the CPU evaluates a UART trigger: the one kind a lost
+ *        event can make fire on something that never happened.  A lost
+ *        state hides a change; it cannot make the first edge or a level.
+ *
+ * @param r  The session.
+ * @return   true for a UART trigger.
+ */
+static bool uart_trig(const la_run_t *r)
+{
+    return r->cpu_trig && r->trig.kind == LA_TRIG_UART;
+}
+
+/**
  * @brief One edge event into the record and the trigger.
  *
  * @param r      The session.
@@ -163,6 +176,8 @@ static bool take_event(la_run_t *r, uint32_t state, uint32_t stamp)
     if (!r->fired) {
         if (!r->cpu_trig) {
             fire(r, i, stamp);
+        } else if (r->trig_blind != 0u && uart_trig(r)) {
+            r->trig.events++;   /* counted, not decoded: a gap lies here */
         } else if (la_trig_event(&r->trig, state, stamp)) {
             fire(r, r->trig.index, r->trig.stamp);
         }
@@ -199,6 +214,36 @@ static void resync(la_run_t *r)
 }
 
 /**
+ * @brief Every loss of events ends here, a lap of the copy or a state the
+ *        program dropped: a UART trigger drops the byte in progress and
+ *        the pattern bytes seen and decodes on from the newest state
+ *        (la_trig_lost()).  Its event count is the record's, so a later
+ *        trigger's index stays the record's.
+ *
+ * @param r  The session.
+ */
+static void lost(la_run_t *r)
+{
+    if (uart_trig(r) && !r->fired) {
+        r->trig.events = r->total;
+        la_trig_lost(&r->trig, r->last_state);
+    }
+}
+
+/**
+ * @brief A lap of the copy: counted, the copy resynchronised, the loss
+ *        handled (lost()).
+ *
+ * @param r  The session.
+ */
+static void lapped(la_run_t *r)
+{
+    r->overflow++;
+    resync(r);
+    lost(r);
+}
+
+/**
  * @brief The events the engine wrote since the last drain, into the record.
  *
  * The slot before the next one to read holds the last event read.  The
@@ -211,8 +256,7 @@ static void resync(la_run_t *r)
 static bool drain(la_run_t *r)
 {
     if (!last_intact(r)) {
-        r->overflow++;
-        resync(r);
+        lapped(r);
         return complete(r);
     }
     const uint32_t m = r->ring.size - 1u;
@@ -221,6 +265,10 @@ static bool drain(la_run_t *r)
     uint32_t stamp = r->last_stamp;
     uint32_t done = 0u;
     bool full = complete(r);
+    /* The trigger as it was: a copy that turns out to have lapped holds
+     * events of two laps, and a UART trigger fired on them is taken back. */
+    const bool undo = uart_trig(r) && !r->fired;
+    const la_trig_t before = r->trig;
     while (done < n && !full) {
         const uint32_t slot = (r->rd + done) & m;
         state = r->ring.states[slot];
@@ -229,9 +277,13 @@ static bool drain(la_run_t *r)
         full = take_event(r, state, stamp);
     }
     if (!last_intact(r)) {
-        r->overflow++;
-        resync(r);
-        return full;
+        if (undo && r->fired) {
+            r->fired = false;
+            r->news &= (uint8_t)~LA_NEWS_TRIG;
+            r->trig = before;
+        }
+        lapped(r);
+        return complete(r);
     }
     if (done > 0u) {
         r->rd = (r->rd + done) & m;
@@ -442,6 +494,8 @@ la_arm_t la_run_arm(la_run_t *r, const la_req_t *q, char *why, size_t n)
     ops->hold(ctx, r->taken);
     la_ring_t ring;
     memset(&ring, 0, sizeof(ring));
+    /* The origin before the engine runs: no event is stamped before it. */
+    r->t0 = ops->now_us(ctx);
     la_start_t st = ops->start(ctx, &r->plan, q, buf, &ring);
     if (st == LA_START_OK && q->mode == LA_MODE_EDGE
         && (ring.size == 0u || (ring.size & (ring.size - 1u)) != 0u
@@ -456,7 +510,6 @@ la_arm_t la_run_arm(la_run_t *r, const la_req_t *q, char *why, size_t n)
         return LA_ARM_ENGINE;
     }
     r->ring = ring;
-    r->t0 = ops->now_us(ctx);
     r->state = LA_RUNNING;
     r->cpu_trig = p.ring
                   || (q->mode == LA_MODE_EDGE && q->trig.kind == LA_TRIG_EDGE);
@@ -571,6 +624,9 @@ void la_run_pass(la_run_t *r, bool arm)
     const uint32_t now = r->ops->now_us(r->ctx);
     if (r->ops->stalled != NULL && r->ops->stalled(r->ctx)) {
         r->dropped++;
+        /* The gap lies in the events this drain takes or, for states
+         * still in the FIFO at the head's read, in the next one's. */
+        r->trig_blind = 2u;
     }
     bool full;
     if (r->req.mode == LA_MODE_RAW) {
@@ -582,6 +638,10 @@ void la_run_pass(la_run_t *r, bool arm)
         full = r->total >= r->plan.capacity;
     } else {
         full = drain(r);
+        if (r->trig_blind != 0u) {
+            r->trig_blind--;
+            lost(r);
+        }
         if (!full && r->cpu_trig && !r->fired && r->total > 0u
             && la_trig_idle(&r->trig, now - 2u)) {
             fire(r, r->trig.index, r->trig.stamp);
@@ -633,7 +693,10 @@ void la_run_status(const la_run_t *r, la_status_t *s)
     s->fired = r->fired && r->trig_total >= gone;
     if (s->fired) {
         s->trig_event = r->trig_total - gone;
-        s->trig_us = r->trig_stamp - r->t0;
+        /* A stamp before the origin, which the engine does not write,
+         * reads 0 rather than 4,295s. */
+        const uint32_t d = r->trig_stamp - r->t0;
+        s->trig_us = d > 0x7FFFFFFFu ? 0u : d;
     }
     s->dur_us = (r->state == LA_RUNNING ? r->ops->now_us(r->ctx) : r->t_end)
                 - r->t0;

@@ -83,10 +83,14 @@ la_start_t la_cap_start(const la_plan_t *p, const la_req_t *r, void *buf,
 uint32_t la_cap_head(void);
 
 /**
- * @brief Whether the program dropped a state on a full FIFO since the last
- *        call (FDEBUG.RXSTALL, cleared here).
+ * @brief Whether a state was lost since the last call: the program dropped
+ *        one on a full FIFO (FDEBUG.RXSTALL), or a capture channel took a
+ *        bus error (CTRL.READ_ERROR, WRITE_ERROR) and stopped.  Every
+ *        source is cleared here.  These are the driver's only records of
+ *        a lost state; a lap of the staging ring the session finds itself
+ *        (la_run.h).
  *
- * @return  true when it did.
+ * @return  true when one was.
  */
 bool la_cap_stalled(void);
 

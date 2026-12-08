@@ -94,7 +94,12 @@ The module has two parts.
 - Edge mode copies a staging ring of 1,024 events (8KiB) into the buffer
   every pass. The ring covers a pass of 250us at 4.1 million edges a
   second and a 42ms flash window at 24,381. A copy that falls a whole ring
-  behind counts one `overflow` and goes on at the newest event.
+  behind counts one `overflow` and goes on at the newest event. A state
+  lost on a full FIFO or behind a DMA bus error counts one `dropped`.
+  Either loss makes a UART trigger drop the byte in progress and the
+  pattern bytes seen; a trigger fired on a copy that lapped is taken
+  back, and after a drop the trigger only counts the events of that pass
+  and the next.
 - A UART trigger fires at the last byte's stop bit. The events from the
   first byte's start bit to that stop bit count against the share after
   the trigger.
@@ -129,6 +134,7 @@ la_uart_res_t la_uart_until(la_uart_t *u, uint32_t now, la_uart_byte_t *out);
 void          la_trig_init(la_trig_t *t, const la_trigdef_t *d, const la_plan_t *p);
 bool          la_trig_event(la_trig_t *t, uint32_t state, uint32_t stamp);
 bool          la_trig_idle(la_trig_t *t, uint32_t now);
+void          la_trig_lost(la_trig_t *t, uint32_t state);
 uint32_t      la_trig_ring(la_trig_t *t, const uint32_t *stamps, const uint8_t *states,
                            uint32_t cap, uint32_t from, uint32_t count);
 ```
