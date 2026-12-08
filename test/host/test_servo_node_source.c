@@ -35,11 +35,29 @@ static rdy_row_t drow(int i)
     return r;
 }
 
+/** @brief The angle node as SETUP > WIRELESS reads it: ON, linked and
+ *         sending, calibrated, its hinge level, its cell full. */
+static void node_linked(void)
+{
+    settings_set(SET_ANODE_EN, 1.0f);
+    ang_view_t v;
+    memset(&v, 0, sizeof v);
+    v.link = ANG_LINK_UP;
+    v.fresh = true;
+    v.qx = 10000u;
+    v.qy = 10000u;
+    v.flags = RCNODE_ANF_NO_YAW;
+    v.bat_known = true;
+    v.bat_mv = 4000u;
+    wireless_pane_set_ang(&v);
+}
+
 /** @brief RUDDER AUTO on the surface's angle with ANGLE SOURCE NODE, its
  *         AXIS Y-, its filter settle @p settle_ms, ZERO tapped. */
 static void node_setup(uint32_t settle_ms)
 {
     ra_setup_on(true, false, true);
+    node_linked();
     settings_set(SET_ANGLE_SOURCE, (float)SERVO_ANGLE_NODE);
     servo_screen_set_node_axis(1u, true);
     servo_screen_set_node_settle(settle_ms);

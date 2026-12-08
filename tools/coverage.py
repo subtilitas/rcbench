@@ -172,6 +172,7 @@ TRACKED = [
     "shared/ui/servo_label_rows.c",
     "shared/ui/servo_run_supply.c",
     "shared/ui/servo_angle_pick.c",
+    "shared/ui/servo_angle_node.c",
     "shared/ui/sprog.c",
     "shared/ui/sprog_draw.c",
     "shared/ui/sprog_page.c",

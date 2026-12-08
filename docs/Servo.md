@@ -1223,9 +1223,21 @@ refuses it, and a bench that leaves SAFE closes it. The code is
 | `NO IMU FOUND` (refused) after a scan that listed none, or `SCAN FAILED: CODE n` | names `NO SENSOR FOUND: IS IT ON, NO PHONE ON IT?` or the code in the alert band |
 | `NO OTHER IMU FOUND` (refused) after a scan that listed none while the bound sensor holds the link: a connected sensor does not advertise, and its row stays above | names `NO OTHER SENSOR FOUND: THE BOUND ONE IS LINKED` in the alert band |
 | `SEARCH FOR IMU` | IMU ON when off, saved; the scan starts once Bluetooth LE runs. The list stays open: the entry reads `STARTING BLUETOOTH` while the start runs, `SCANNING: 10s` while the scan runs, then the sensors found or `NO IMU FOUND` stand in the list. Without sync with the C6 the entry is refused as `NO BLUETOOTH ON C6`, on a failed C6 as `C6 FAILED: RESTART` |
+| the bound angle node, `RUDDER L`, when the last node scan did not list it (ANGLE NODE ON only) | ANGLE SOURCE NODE, saved; the list closes |
+| each angle node of the last scan, `rcbench-ang-3A10 -52dBm`: the name (the address without one) cut to 20 cells and the RSSI; 3 at most, the bound one first wherever the scan lists it (ANGLE NODE ON only) | binds it when it is not the bound one, ANGLE SOURCE NODE, saved; the list closes. While a node scan runs every node but the bound one is refused: a tap names `A SCAN IS RUNNING: PICK THE NODE WHEN IT ENDS` |
+| `NO NODE FOUND` (refused) after a node scan that listed none (ANGLE NODE ON only) | names itself in the alert band |
+| `SEARCH FOR NODE` (ANGLE NODE ON only) | starts a 10s node scan, the scan of SETUP > WIRELESS > ANGLE NODE > SEARCH; the list stays open and the entry reads `SCANNING: 10s`. While Bluetooth LE starts, without sync with the C6 and on a failed C6 it is refused with that state |
 
-The entry in force is in the accent colour: the AS5600, or with ANGLE
-SOURCE IMU the bound sensor. Opening the list with the IMU on, no sensor
+The entry in force is in the accent colour: the AS5600, with ANGLE
+SOURCE IMU the bound sensor, with ANGLE SOURCE NODE the bound angle node.
+With ANGLE NODE ON the node entries follow `SEARCH FOR IMU`
+(`shared/ui/servo_angle_node.c`), and the IMU's sensors give up places
+for them: with 8 sensors and 8 nodes found the 10 entries are `AS5600`,
+4 sensors, `SEARCH FOR IMU`, 3 nodes and `SEARCH FOR NODE`. A bound
+sensor the cut would drop takes the last sensor place; the bound node
+stands first among the nodes. With ANGLE
+NODE OFF the list holds no node entry; SETUP > WIRELESS > ANGLE NODE
+switches it on. Opening the list with the IMU on, no sensor
 bound, no scan since the start and no error starts a scan at once. The
 list follows the IMU's state each frame while no finger is on it; a pick
 binds the sensor of the address and address type (public or random) its
@@ -1327,6 +1339,22 @@ While the node flags the hinge of NODE AXIS too steep (gravity under
 shows none. The first frame with the axis level again seeds NODE FILTER,
 so no angle of the steep stretch reaches a run. The node's link is not
 authenticated, as the IMU's (`SECURITY.md`).
+
+The READY rows ANGLE show the node's state with ANGLE SOURCE NODE, the
+first that applies (`shared/ui/servo_angle_node.c`). Red refuses ARM +
+START; amber refuses nothing. RUDDER has no ARM + START and drives
+without an angle, so its row is amber at most.
+
+| State, tag | RUDDER AUTO | TEST, LIMIT RUN | RUDDER |
+| --- | --- | --- | --- |
+| `NODE NOT LINKED`: ANGLE NODE OFF, no node bound, or its link not up | red | amber | amber |
+| `HINGE TOO STEEP`: the node's flag for NODE AXIS, gravity under 0.50g on that axis | red | red | amber |
+| `NODE NOT CALIBRATED`: the node's flag, an offset of up to 100mg | red | amber | amber |
+| `NODE BATTERY LOW`: the node's cell low | amber | amber | amber |
+
+The steep flag of the other axis does not count. A run under way keeps
+its row as it started; its gaps and dropouts end it as the abort table
+names.
 
 ### What ends a run
 
@@ -2048,6 +2076,9 @@ while:
 | RANGE | the range the search's commands carry, PULSE MIN to MAX widened to the margin's for every NEUTRAL from 1360us to 1640us and symmetric about PULSE CENTER (`servo_rauto_cmd_range()`), reaches past 2500us or below 400us, the bounds a command can name (LINK_CC_CEILING_US, LINK_CC_FLOOR_US). PULSE CENTER 1750us at MARGIN 10% gives 936-2564us | `MARGIN RANGE PAST 2500us`, `MARGIN RANGE BELOW 400us` | `PAST 2500us`, `BELOW 400us` |
 | RANGE | the profile's FRAME RATE leaves less than its pause after the highest pulse of that range: 1000us on STANDARD PWM, NARROW 760 and WIDE, 500us on the heli profiles, the rule FRAME RATE is held to (`max_rate_for()`). STANDARD PWM at 333Hz and MARGIN 50%: 2320us for a NEUTRAL of 1360us, 301Hz or less. The rate is not changed; the run leaves it as set | `MARGIN NEEDS 301Hz OR LESS` | `NEEDS 301Hz` |
 | ANGLE | the IMU's AXIS Z (yaw), in 6-AXIS and in 9-AXIS: on a BWT901CL yaw drifts 2.4° in 100s in 6-AXIS and settles 38° off in 9-AXIS, against the 0.5° tolerance. A tap opens the IMU YAW list, `USE IMU AXIS X (ROLL)`, `USE IMU AXIS Y (PITCH)`, for a sensor turned 90° so the hinge is its X or Y; a pick writes the setting and saves it ([IMU](IMU.md#the-link)) | `IMU YAW REFUSED: HINGE ON X OR Y` | `YAW REFUSED` |
+| ANGLE | ANGLE SOURCE NODE: ANGLE NODE OFF, or the node not bound, not linked or its link lost | `NODE NOT LINKED: SWITCH IT ON AND BIND IT` | `NODE NOT LINKED` |
+| ANGLE | ANGLE SOURCE NODE: the node flags the hinge of NODE AXIS too steep, its gravity component under 0.50g | `LAY THE MODEL SO THE HINGE IS LEVEL` | `HINGE TOO STEEP` |
+| ANGLE | ANGLE SOURCE NODE: the node is not calibrated, an offset of up to 100mg | `NODE NOT CALIBRATED: CALIBRATE IT ON ITS SCREEN` | `NODE NOT CALIBRATED` |
 | ANGLE | the angle source gives no reading | `ANGLE SOURCE: NO READING` | `NO READING` |
 | ZERO | ZERO is not taken | `SET ZERO WITH THE SURFACE AT NEUTRAL` | `ZERO NOT SET` |
 | ARM | another run runs, or a report is still being written | the run's line, as on TEST | `TEST RUNNING`, `WRITING REPORT`; `LIMIT RUN IS RUNNING` whole |

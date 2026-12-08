@@ -23,6 +23,13 @@ history is in git.
   ZERO with ANGLE SOURCE NODE takes the node's zero and writes
   `RCNODE_OP_ZERO`, so the node's screen reads 0.0°. A zero on the node is
   never saved.
+- The ANGLE SOURCE list holds the angle nodes of the last node scan, the
+  bound node and SEARCH FOR NODE while ANGLE NODE is ON; a pick binds the
+  node and sets ANGLE SOURCE NODE. With ANGLE SOURCE NODE the READY rows
+  ANGLE show `NODE NOT LINKED`, `HINGE TOO STEEP`, `NODE NOT CALIBRATED`
+  and `NODE BATTERY LOW`. RUDDER AUTO refuses ARM + START on the first
+  three, TEST and LIMIT RUN on `HINGE TOO STEEP`; RUDDER shows each in
+  amber.
 - SETUP > WIRELESS: NODE ROLE on the POWER NODE, BALANCE NODE and ANGLE
   NODE entries. A tap lists the roles the node's image runs (C6-Zero: power,
   balance; 1.85 and C6-1.47: power, angle) while SAFE; a pick writes ROLE,

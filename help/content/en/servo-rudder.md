@@ -59,6 +59,9 @@ A tap on READY's ANGLE row, with a reading or without, opens the ANGLE SOURCE li
 | `NO IMU FOUND` | the last scan found none; the tap names the usual causes in the band |
 | `NO OTHER IMU FOUND` | the last scan found none while the bound sensor is connected: a connected sensor does not advertise, so its row above stays the only one |
 | `SEARCH FOR IMU` | switches the IMU on if it is off and scans for 10s once Bluetooth LE runs; the list stays open and shows `SCANNING: 10s`, then the sensors found |
+| an angle node, `rcbench-ang-3A10 -52dBm`, with ANGLE NODE ON in [Wireless](setup-wireless.md) | binds it and sets ANGLE SOURCE NODE; while a node scan runs only the bound node takes a pick |
+| `NO NODE FOUND` | the last node scan found none |
+| `SEARCH FOR NODE` | scans 10s for angle nodes; the list stays open |
 
 The source in force is in the accent colour. With the IMU on and no sensor bound, opening the list starts a scan by itself.
 
@@ -125,6 +128,8 @@ After a run that wrote, the run measures 1000us, 2000us and the center once more
 The second line shows the result; after a PASS it gives each end point before and after as the programming page shows it, with the unit: `counts` for a Hitec D series servo (8192 the center, as on the HITEC page's TRAVEL), `raw value` for KST and a classic Hitec servo. The third names the report, RUDDRnnn.TXT; GRAPH right of TOLERANCE then opens RUDDRnnn.CSV in the graph on [Logs](logs.md), and the home tag there returns here. If an unsuccessful run wrote settings or interrupted a write, it instead shows `RESTORE IN KST`, or `LOAD HITEC001 IN FILES` for a Hitec servo, until a read or write on the KST or HITEC page shows the values before the run or values the run did not leave.
 
 With the IMU as ANGLE SOURCE on AXIS Z (yaw), the ANGLE row reads `IMU YAW REFUSED: HINGE ON X OR Y` in red and the hold is refused, in 6-AXIS and in 9-AXIS: yaw drifts about 2.4° in 100s in 6-AXIS and settled 38° off in 9-AXIS on the bench, more than TOLERANCE. Roll and pitch hold to gravity. Turn the sensor 90° so the hinge is its X or Y axis. A tap on the row offers `USE IMU AXIS X (ROLL)` and `USE IMU AXIS Y (PITCH)`; a pick sets and saves it. Another axis or algorithm needs a new ZERO.
+
+With ANGLE SOURCE NODE the ANGLE row shows the [angle node](setup-wireless.md)'s state. `NODE NOT LINKED`, `HINGE TOO STEEP` (`LAY THE MODEL SO THE HINGE IS LEVEL`: under 0.50g of gravity on NODE AXIS) and `NODE NOT CALIBRATED` are red here and refuse the hold. `NODE BATTERY LOW` is amber. On TEST and LIMIT RUN only `HINGE TOO STEEP` is red; on RUDDER every state is amber.
 
 ![RUDDER AUTO's OPTIONS list](view:servo-rudder-auto-settings)
 

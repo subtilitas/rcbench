@@ -471,10 +471,16 @@ static void angle_row(rdy_row_t *r)
          * changed with each reading would repaint the rows with it. */
         r->st = (uint8_t)RDY_OK;
         (void)enc_name(r->value, sizeof(r->value));
-        return;
+    } else {
+        r->st = (uint8_t)RDY_WARN;
+        ready_set_why(r, TR(RA_NO_ANGLE));
     }
-    r->st = (uint8_t)RDY_WARN;
-    ready_set_why(r, TR(RA_NO_ANGLE));
+    /* The angle node's state, amber at most: RUDDER drives without an
+     * angle and has no ARM + START to refuse. */
+    angle_node_row(r, false);
+    if (r->st == (uint8_t)RDY_BAD) {
+        r->st = (uint8_t)RDY_WARN;
+    }
 }
 
 bool drive_enc_center_take(void)

@@ -25,6 +25,9 @@
  *     is then a tap that opens the HV warning, whose own 2s hold fires;
  *   - RANGE: the run's ends either side of PULSE CENTER.  A tap opens
  *     TEST's list on its RANGE row;
+ *   - ANGLE: the angle source; with ANGLE SOURCE NODE the hinge of NODE
+ *     AXIS too steep is red and refuses the hold, the node not linked,
+ *     not calibrated or its cell low amber (servo_angle_node.c);
  *   - ARM: ARMED, no limit run or AUTO under way, no report on its way;
  *   - LOG: USER LOGS, ON or OFF, amber while OFF: a run then writes no
  *     file.  A tap switches it and saves it, the one setting SETUP > SD
@@ -83,6 +86,7 @@ enum {
     CK_FED,           /**< the rail live with the PD mini's output off */
     CK_ENDS,          /**< the ends not either side of PULSE CENTER    */
     CK_CAP,           /**< a step outside SUPPLY's caps                */
+    CK_HINGE,         /**< the angle node's hinge too steep            */
     CK_COUNT          /**< the count                                   */
 };
 
@@ -172,6 +176,10 @@ static const char *check(int k)
         }
         return NULL;
     }
+    case CK_HINGE:
+        /* ANGLE SOURCE NODE with the hinge of NODE AXIS too steep: the
+         * angle a run would read is not measurable. */
+        return angle_node_hold_why(false);
     default:
         return NULL;
     }
@@ -234,6 +242,9 @@ test_row_t test_row_of(const char *why)
     }
     if (why == ui_servo_str(SERVO_STR_START_BAD_ENDS)) {
         return TRR_RANGE;
+    }
+    if (why == TR(RA_NODE_STEEP)) {
+        return TRR_ANGLE;
     }
     return TRR_COUNT;
 }
@@ -398,6 +409,11 @@ bool test_ready_row(int i, rdy_row_t *r)
         angle_pick_run_row(r, running ? servo_test_enc_source(rc)
                                       : enc_name(name, sizeof(name)),
                            running ? rc->enc_on : enc_on_now());
+        if (!running) {
+            /* The angle node's state: its hinge too steep red (CK_HINGE),
+             * the rest amber. */
+            angle_node_row(r, false);
+        }
         return true;
     }
     if (i == TRR_LOG) {
