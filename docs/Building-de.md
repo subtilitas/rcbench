@@ -116,8 +116,8 @@ als INTERFACE-Bibliothek `rcbench_<modul>_rp2350`. Includes sind flach:
 | `ppm` · `i2c_txq` | | ja | ja |
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | ja | ja | ja |
 | `escwire` · `openyge` · `la` | ja | ja | ja |
-| `witmotion` | ja | | ja |
-| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` · `la_sr` | | | ja |
+| `witmotion` · `la_sr` | ja | | ja |
+| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` | | | ja |
 | `ncore` | | | ja |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | ja | | ja |
 

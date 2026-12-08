@@ -1905,7 +1905,10 @@ UI_TEXT(SET_HUB_IOMCU, 0,
     "LOGIC-ANALYSER-IMAGE")
 /* IOMCU (iomcu_screen.c): the image, the switch and the logic analyser's
  * capture.  ARM, STOP, EDGE and RAW 1MHz are written where they are
- * drawn. */
+ * drawn.  A state goes into STATE's "%s" in the body face, 37 cells; an
+ * end into END's, 40 cells; a reason into NOT SAVED's in the label face,
+ * 58 cells; the install's reasons wrap on 2 rows of 51 cells of the label
+ * face. */
 UI_TEXT(IOM_HEAD, 0,
     "LOGIC ANALYSER",
     "LOGIC ANALYSER")
@@ -1915,7 +1918,7 @@ UI_TEXT(IOM_IMG_NORMAL, 0,
 UI_TEXT(IOM_IMG_LA, 0,
     "IOmcu runs the logic analyser image",
     "IOmcu läuft mit dem Logic-Analyser-Image")
-UI_TEXT(IOM_IMG_NONE, 0,
+UI_TEXT(IOM_IMG_NONE, 46,
     "No IOmcu is responding.",
     "Kein IOmcu antwortet.")
 UI_TEXT(IOM_ABOUT, 0,
@@ -1924,16 +1927,16 @@ UI_TEXT(IOM_ABOUT, 0,
 UI_TEXT(IOM_STATE, 0,
     "STATE: %s",
     "ZUSTAND: %s")
-UI_TEXT(IOM_ST_IDLE, 0,
+UI_TEXT(IOM_ST_IDLE, 37,
     "NO CAPTURE",
     "KEIN CAPTURE")
-UI_TEXT(IOM_ST_WAIT, 0,
+UI_TEXT(IOM_ST_WAIT, 37,
     "WAITING FOR THE TRIGGER",
     "WARTET AUF DEN TRIGGER")
-UI_TEXT(IOM_ST_RUN, 0,
+UI_TEXT(IOM_ST_RUN, 37,
     "RECORDING",
     "ZEICHNET AUF")
-UI_TEXT(IOM_ST_DONE, 0,
+UI_TEXT(IOM_ST_DONE, 37,
     "CAPTURE HELD",
     "CAPTURE GEHALTEN")
 UI_TEXT(IOM_EVENTS, 0,
@@ -1954,13 +1957,13 @@ UI_TEXT(IOM_TRIG_SAMPLE, 0,
 UI_TEXT(IOM_END, 0,
     "END: %s",
     "ENDE: %s")
-UI_TEXT(IOM_END_FULL, 0,
+UI_TEXT(IOM_END_FULL, 40,
     "BUFFER FULL",
     "PUFFER VOLL")
-UI_TEXT(IOM_END_TIMEOUT, 0,
+UI_TEXT(IOM_END_TIMEOUT, 40,
     "TIMEOUT",
     "TIMEOUT")
-UI_TEXT(IOM_END_PIN, 0,
+UI_TEXT(IOM_END_PIN, 40,
     "PIN DRIVEN BY ANOTHER",
     "PIN VON ANDEREM GETRIEBEN")
 UI_TEXT(IOM_SAVE_FETCH, 0,
@@ -1978,37 +1981,37 @@ UI_TEXT(IOM_SAVE_DONE, 0,
 UI_TEXT(IOM_SAVE_FAILED, 0,
     "NOT SAVED: %s",
     "NICHT GESPEICHERT: %s")
-UI_TEXT(IOM_WHY_NO_CARD, 0,
+UI_TEXT(IOM_WHY_NO_CARD, 58,
     "NO CARD",
     "KEINE KARTE")
-UI_TEXT(IOM_WHY_FULL, 0,
+UI_TEXT(IOM_WHY_FULL, 58,
     "CARD OR BENCH/LA FULL",
     "KARTE ODER BENCH/LA VOLL")
-UI_TEXT(IOM_WHY_CARD, 0,
+UI_TEXT(IOM_WHY_CARD, 58,
     "CARD WRITE FAILED",
     "SCHREIBEN AUF DIE KARTE FEHLGESCHLAGEN")
-UI_TEXT(IOM_WHY_LINK, 0,
+UI_TEXT(IOM_WHY_LINK, 58,
     "CONNECTION STAYED LOST",
     "VERBINDUNG BLIEB WEG")
-UI_TEXT(IOM_WHY_FETCH, 0,
+UI_TEXT(IOM_WHY_FETCH, 58,
     "CAPTURE CHANGED OR CRC WRONG",
     "CAPTURE GEÄNDERT ODER CRC FALSCH")
-UI_TEXT(IOM_WHY_MEMORY, 0,
+UI_TEXT(IOM_WHY_MEMORY, 58,
     "NO MEMORY ON THE PANEL",
     "KEIN SPEICHER AUF DEM PANEL")
-UI_TEXT(IOM_WHY_STOPPED, 0,
+UI_TEXT(IOM_WHY_STOPPED, 58,
     "ENDED BY ARM",
     "DURCH ARM BEENDET")
-UI_TEXT(IOM_WHY_NOTHING, 0,
+UI_TEXT(IOM_WHY_NOTHING, 58,
     "NO CAPTURE HELD",
     "KEIN CAPTURE GEHALTEN")
-UI_TEXT(IOM_WHY_SWITCHING, 0,
+UI_TEXT(IOM_WHY_SWITCHING, 102,
     "An IOmcu update runs.",
     "Ein IOmcu-Update läuft.")
-UI_TEXT(IOM_WHY_NOT_CARRIED, 0,
+UI_TEXT(IOM_WHY_NOT_CARRIED, 102,
     "This panel carries no logic analyser image for this board.",
     "Dieses Panel enthält kein Logic-Analyser-Image für dieses Board.")
-UI_TEXT(IOM_WHY_ARMED, 0,
+UI_TEXT(IOM_WHY_ARMED, 102,
     "The bench is ARMED. Switch to SAFE first.",
     "Der Prüfstand ist ARMED. Erst auf SAFE schalten.")
 UI_TEXT(IOM_INSTALL, 0,

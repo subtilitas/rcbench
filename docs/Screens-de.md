@@ -5188,7 +5188,7 @@ Jede Zeile zeigt ein Symbol, den Namen und rechtsbündig die Größe
 
 | Zustand | Bedeutung |
 |---|---|
-| FEST | ein vom Prüfstand verwendeter Ordner: die beiden Aufzeichnungsordner, `BENCH/ESC/CONF`, `BENCH/KST/CONF`, `BENCH/HITEC/CONF`, `BENCH/ESCW/CONF`, `BENCH/BALANCE`, `BENCH/SETUP` und ihre übergeordneten Ordner, darunter `BENCH` und `USER`. UMBENENNEN und VERSCHIEBEN sind gesperrt, weil der Inhalt dadurch vom erwarteten Pfad verschoben würde. NEU kann diese Ordner anlegen; LÖSCHEN kann einen leeren entfernen. Jeder Schreiber legt seinen Ordner vor dem Schreiben erneut an. Leser behandeln einen fehlenden Ordner wie auf einer neuen Karte |
+| FEST | ein vom Prüfstand verwendeter Ordner: die beiden Aufzeichnungsordner, `BENCH/ESC/CONF`, `BENCH/KST/CONF`, `BENCH/HITEC/CONF`, `BENCH/ESCW/CONF`, `BENCH/BALANCE`, `BENCH/SETUP`, `BENCH/LA` und ihre übergeordneten Ordner, darunter `BENCH` und `USER`. UMBENENNEN und VERSCHIEBEN sind gesperrt, weil der Inhalt dadurch vom erwarteten Pfad verschoben würde. NEU kann diese Ordner anlegen; LÖSCHEN kann einen leeren entfernen. Jeder Schreiber legt seinen Ordner vor dem Schreiben erneut an. Leser behandeln einen fehlenden Ordner wie auf einer neuen Karte |
 | FEST | `Servos` und jeder Servo-Ordner darin, benannt nach der ID des Servos (`Servos/KST_X10-0000A`, in jeder Schreibung). UMBENENNEN, VERSCHIEBEN und LÖSCHEN sind gesperrt, LÖSCHEN auch bei einem leeren Ordner: Der Ordnername ist die ID auf dem Etikett des Servos, und der höchste ID-Ordner ist der Zähler der vergebenen IDs. Ein Ordner in `Servos`, der keine ID ist (`Servos/notes`), und jede Datei in einem Servo-Ordner sind nicht FEST |
 | GESPERRT | die Vermerke der Programmierungen, `BENCH/KST/CONF/KST.TXT`, `BENCH/HITEC/CONF/HITEC.TXT` und `BENCH/ESCW/CONF/ESCW.TXT`, sowie ihre Dateien `KST.NEW`, `HITEC.NEW` und `ESCW.NEW` während des Schreibens. Nur INFO ist verfügbar |
 | WIRD GESCHRIEBEN | eine im Logger offene Datei. Nur INFO ist verfügbar |
@@ -6671,16 +6671,17 @@ Zeile in der Schrift 10 x 20px.
   `STROM, WINKEL, PHASENABGRIFF`, und WIRELESS `IMU, DIAL, KNOTEN, DRUCKER`. Ein Tippen öffnet die Liste der Kategorie. Die Einstellungen von Akku,
   Motor und Gasausgang stehen unter MOTOR & ESC > OPTIONEN
   ([MOTOR & ESC, Optionen](#motor--esc-optionen)).
-- Drei eigene Bildschirme: OUTPUTS ([Outputs](#outputs)), WI-FI ([WLAN](#wlan))
-  und UPDATES ([Updates](#updates)). Das Band jedes Bildschirms nennt ihn
-  wie seine Kachel, und das Band dieser Seite zeigt SETUP. Die Kacheln
-  zeilenweise: PANEL, SENSORS, OUTPUTS; SD CARD, WI-FI, WIRELESS; UPDATES.
+- Vier eigene Bildschirme: OUTPUTS ([Outputs](#outputs)), WI-FI ([WLAN](#wlan)),
+  UPDATES ([Updates](#updates)) und IOMCU ([IOMCU](#iomcu)). Das Band jedes
+  Bildschirms nennt ihn wie seine Kachel, und das Band dieser Seite zeigt
+  SETUP. Die Kacheln zeilenweise: PANEL, SENSORS, OUTPUTS; SD CARD, WI-FI,
+  WIRELESS; UPDATES, IOMCU.
   Die Bluetooth-IMU hat keine Kachel: Sie ist der erste Eintrag von
   WIRELESS ([Die Bluetooth-IMU](#die-bluetooth-imu)). [Files](#files) ist ein
   Tab der Kachel [LOGS](#logs).
 - LAYOUT ([Layout](#layout)) als letzte Kachel auf einem Board mit verlöteten
-  Pins, dem [rbmod-Carrier](Carrier-de.md). Auf jedem anderen Board sind 2
-  Plätze frei, auf diesem 1. Die Seite bietet 9 Plätze; ein zehnter
+  Pins, dem [rbmod-Carrier](Carrier-de.md). Auf jedem anderen Board ist 1
+  Platz frei, auf diesem keiner. Die Seite bietet 9 Plätze; ein zehnter
   Eintrag lässt den Build fehlschlagen.
 - SPEICHERN, unten rechts, ist dieselbe Taste wie auf den Listen
   ([Werte behalten](#werte-behalten)). Eine ungespeicherte Änderung in
@@ -6715,7 +6716,7 @@ Das Home-Feld führt eine Ebene nach der anderen zurück:
 | --- | --- |
 | der Liste einer Kategorie | den Kacheln; die Liste behält ihre Position |
 | den Kacheln | dem Menü; mit einem ungespeicherten Wert zuerst der Warnung ([Mit ungespeicherten Werten verlassen](#mit-ungespeicherten-werten-verlassen)) |
-| OUTPUTS, WI-FI, UPDATES, IMU | den Kacheln; OUTPUTS, aus ZIEL auf MOTOR & ESC oder SERVO geöffnet, dorthin zurück, WI-FI, von der Taste auf LOGS oder UPDATES geöffnet, ebenso. Eine Liste oder eine Tastatur, die auf einem davon offen ist, schließt zuerst ([Outputs](#outputs), [WLAN](#wlan)) |
+| OUTPUTS, WI-FI, UPDATES, IOMCU, IMU | den Kacheln; OUTPUTS, aus ZIEL auf MOTOR & ESC oder SERVO geöffnet, dorthin zurück, WI-FI, von der Taste auf LOGS oder UPDATES geöffnet, ebenso. Eine Liste oder eine Tastatur, die auf einem davon offen ist, schließt zuerst ([Outputs](#outputs), [WLAN](#wlan)) |
 
 Die SETUP-Kachel im Menü öffnet immer die Kachelübersicht. Beim Verlassen
 von SETUP wird nichts gespeichert, weder aus der Übersicht noch aus einer Liste.
@@ -8229,7 +8230,7 @@ Ordner gilt weiter; rechts vom Titel steht der Grund:
 | mehr als 2 Ordner | `A/B/C` (`A/B` wird genommen) | `Höchstens 2 Ordnerebenen` |
 | ein Zeichen außer A-Z, 0-9, `_` und `-` | `MY LOGS` | `Nur A-Z, 0-9, _ und -` |
 | ein Gerätename von Windows: CON, PRN, AUX, NUL, COM1 bis COM9, LPT1 bis LPT9 | `AUX/LOGS` | `Reservierter Name` |
-| ein Ordner der eigenen Dateien des Prüfstands: `BENCH/ESC`, `BENCH/KST`, `BENCH/HITEC`, `BENCH/ESCW`, `BENCH/BALANCE`, `BENCH/SETUP` | `BENCH/KST` (`BENCH/KSTX` wird genommen) | `Für Prüfstand-Dateien reserviert` |
+| ein Ordner der eigenen Dateien des Prüfstands: `BENCH/ESC`, `BENCH/KST`, `BENCH/HITEC`, `BENCH/ESCW`, `BENCH/BALANCE`, `BENCH/SETUP`, `BENCH/LA` | `BENCH/KST` (`BENCH/KSTX` wird genommen) | `Für Prüfstand-Dateien reserviert` |
 
 Jeder Ordnername, den das Panel nimmt, ist ein kurzer 8.3-Name von FAT (File
 Allocation Table), auf jedem Computer derselbe. Der längste Ordner hat 17
@@ -8721,6 +8722,44 @@ LINK des Bands), bietet der Bildschirm NEUVERBINDEN an:
 - Eine Bestätigung bei schweigender Verbindung beendet den Bildschirm für
   diesen Ausfall. Er öffnet erst wieder, wenn die Verbindung geantwortet hat
   und danach erneut 4s ausgefallen ist.
+
+## IOMCU
+
+Die SETUP-Kachel IOMCU wechselt den IOmcu zwischen seinem normalen Image
+und seinem Logic-Analyser-Image und startet, stoppt und speichert unter
+dem Logic-Analyser-Image einen Capture
+([Das Panel](LogicAnalyser-de.md#das-panel)). Die linke Spalte, 560px
+breit, enthält die Überschrift, das Image, mit dem der IOmcu läuft, was
+der Logic Analyser tut, und unter dem Logic-Analyser-Image Zustand, Zahl,
+Trigger und Ende des Captures und die Zeile des Speicherns. Die rechte
+Spalte, 408px breit ab x 600, enthält die Bedienelemente.
+
+![IOMCU mit dem normalen Image](img/de/iomcu.png)
+
+Mit dem normalen Image enthält die rechte Spalte ein Bedienelement,
+`2s HALTEN: LOGIC ANALYSER INSTALLIEREN`. Darunter nennt eine Ablehnung
+ihren Grund in 2 Zeilen der Schrift 10 x 20px: ein laufendes Update, der
+Prüfstand ARMED oder kein Logic-Analyser-Image für das Board. Der Hold
+startet das IOmcu-Update mit dem Logic-Analyser-Image des Boards, das der
+IOmcu meldet. Ein IOmcu mit dem Logic-Analyser-Image wird gegen dieses
+Image geprüft: Es erscheint kein Update-Angebot zum normalen Image.
+
+![IOMCU mit dem Logic-Analyser-Image, ein Capture gespeichert](img/de/iomcu-la.png)
+
+Mit dem Logic-Analyser-Image enthält die rechte Spalte von oben nach
+unten: den Pin mit `-` und `+`, die Tabs EDGE und RAW 1MHz, ARM und STOP
+nebeneinander, AUF KARTE SPEICHERN und unten
+`2s HALTEN: ZURÜCK ZUM NORMALEN IMAGE`.
+
+- ARM ist ein Tippen. STOP wirkt beim Drücken, wie jeder Stopp.
+- AUF KARTE SPEICHERN ist abgelehnt, solange ein Speichern läuft.
+- Solange das Logic-Analyser-Image antwortet, bleiben MOTOR & ESC, SERVO
+  und seine Funktionsseiten, OUTPUTS, SUPPLY, ANALYSER, BATTERY und
+  BALANCE zu: Ein Tippen auf ihre Kachel zeigt
+  `IOmcu läuft mit dem Logic-Analyser-Image. IOMCU unter SETUP schaltet zurück.`
+  im Alarmband. Eine davon, die offen ist, wenn das Image
+  startet, wechselt zu IOMCU. Der Modus-Chip im Band zeigt `LA`.
+- Das Home-Tag führt zurück zu den Kacheln.
 
 ## IOmcu-Update
 

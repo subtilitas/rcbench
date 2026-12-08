@@ -61,9 +61,9 @@ _Static_assert(IM_RX + IM_RW <= UI_PANEL_W - 16,
 _Static_assert(IM_BACK_Y + IM_HOLD_H <= IM_FLOOR,
                "the hold back ends over the alert band");
 _Static_assert(IM_SAVE_Y + 24 <= IM_FLOOR, "the save's line ends over it");
-_Static_assert(IM_ROW_H >= UI_TAP_MIN && IM_HOLD_H >= UI_TAP_MIN
-                   && IM_KEY_W >= UI_TAP_MIN,
-               "every control is a tap target");
+_Static_assert(IM_ROW_H >= UI_TAP_MIN, "a row is a tap target");
+_Static_assert(IM_HOLD_H >= UI_TAP_MIN, "a hold is a tap target");
+_Static_assert(IM_KEY_W >= UI_TAP_MIN, "a key is a tap target");
 
 /** @brief The screen's state. */
 typedef struct {
@@ -411,12 +411,34 @@ static void leave(void)
     }
 }
 
+/**
+ * @brief Whether two views draw the same, field by field: the struct has
+ *        padding, so its bytes do not say.
+ * @param a One view.
+ * @param b The other.
+ * @return true when every field matches.
+ */
+static bool view_same(const iomcu_view_t *a, const iomcu_view_t *b)
+{
+    return a->link_up == b->link_up && a->la_image == b->la_image
+           && a->la_carried == b->la_carried
+           && a->normal_carried == b->normal_carried
+           && a->switching == b->switching && a->state == b->state
+           && a->format == b->format && a->end == b->end && a->ref == b->ref
+           && a->count == b->count && a->trig == b->trig
+           && a->save == b->save && a->why == b->why
+           && a->number == b->number && a->blocks == b->blocks
+           && a->blocks_total == b->blocks_total
+           && a->pin_count == b->pin_count
+           && memcmp(a->pins, b->pins, sizeof(a->pins)) == 0;
+}
+
 void iomcu_screen_set_view(const iomcu_view_t *nv)
 {
     if (nv == NULL) {
         return;
     }
-    if (memcmp(nv, &v.view, sizeof(v.view)) != 0) {
+    if (!view_same(nv, &v.view)) {
         v.view = *nv;
         if (v.view.pin_count > IOMCU_PINS_MAX) {
             v.view.pin_count = (uint8_t)IOMCU_PINS_MAX;

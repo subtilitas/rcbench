@@ -82,6 +82,7 @@
 #include "telemetry_sim.h"
 #include "splash_screen.h"
 #include "render_versions.h"
+#include "render_iomcu.h"
 #include "outputs_screen.h"
 #include "picker_screen.h"
 #include "port_view.h"
@@ -2599,6 +2600,7 @@ static ui_screen_id_t id_of(const char *name)
         { "set-load",   SCREEN_SET_LOAD },
         { "scan-code",  SCREEN_SCAN_CODE },
         { "about",      SCREEN_ABOUT },
+        { "iomcu",      SCREEN_IOMCU },
     };
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
         if (strcmp(name, k[i].name) == 0) {
@@ -3362,6 +3364,12 @@ static void band_view(const char *view, ui_bench_status_t *st)
         chip = UI_BAND_CHIP_HWSTOP;
     } else if (strcmp(view, "band-bench") == 0
                || strcmp(view, "band-sim") == 0) {
+        chip = UI_BAND_CHIP_MODE;
+    } else if (strcmp(view, "band-la") == 0) {
+        /* The IOmcu on its logic analyser image. */
+        st->mode = ui_band_mode_la();
+        st->capabilities = (uint16_t)LINK_CAP_LA_IMAGE;
+        ui_router_set_status(st);
         chip = UI_BAND_CHIP_MODE;
     } else if (strcmp(view, "band-inject") == 0) {
         /* A build with RCBENCH_TOUCH_INJECTOR and an injector attached. */
@@ -5884,6 +5892,7 @@ int main(int argc, char **argv)
     /* MOVE SERVO on the HITEC page drives while SAFE, and the SAFE chip
      * says so, as on the panel (panel_frame.c). */
     st.prog_moving = hitec_prog_move_on(hitec_panel_model());
+    render_iomcu_status(view, &st);
     ui_router_set_status(&st);
     if (id == SCREEN_COPROC_UPDATE) {
         /* The progress as UPDATES' IOmcu step starts it: an IOmcu on
@@ -5921,6 +5930,7 @@ int main(int argc, char **argv)
     render_imu_pose(view);
     render_scanner_pose(view);
     render_about_pose(view);
+    render_iomcu_pose(view);
     render_printer_pose(view);
     render_sbk_pose(view);
     /* Last: the guide opens over the screen as the poses left it. */

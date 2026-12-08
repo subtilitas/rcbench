@@ -19,6 +19,20 @@ history is in git.
   "turn"); a stored value out of range reads as PORTRAIT. The POWER role
   and the 1.85 stay in portrait. The landscape faces are in
   `docs/img/c6land-*.png` ([Orientation](docs/Nodes-c6147.md#orientation)).
+- SETUP > IOMCU, an eighth tile: a 2s hold installs the logic analyser
+  image for the board the IOmcu reports, through the IOmcu update, and a
+  2s hold puts the normal image back. The panel carries
+  `rcbench-iomcu-la` and `rcbench-iomcu-rbmod-la`, 65,788B each; the
+  panel image is 4,977,744B, 3,148,720B under its 8,126,464B slot. Under
+  the logic analyser image the poll reads LA_CTL in place of the bench
+  page, MOTOR & ESC, SERVO, OUTPUTS, SUPPLY and the instruments stay shut
+  with a notice, and the band's mode chip reads `LA`. IOMCU arms one pin
+  in edge mode or raw mode at 1MHz (a tap), stops on the press, and SAVE
+  TO CARD fetches the capture into PSRAM, 15ms a control pass, resuming
+  after a lost link, and writes `BENCH/LA/LAnnn.SR` and a `LAnnn.TXT`
+  sidecar from the task `lasave` with the ROM's deflate. The console
+  build's `la get` does the same
+  ([The panel](docs/LogicAnalyser.md#the-panel)).
 - `shared/la_sr` writes a logic analyser (LA) capture as a sigrok session
   file (`.sr`, srzip version 2): `version`, `metadata` with the sample
   rate and 1 to 8 named probes, and the samples at 1 byte each in
@@ -26,8 +40,7 @@ history is in git.
   stored. Input is 1 byte a sample, 4 bits a sample, or edges with their
   tick stamps expanded at a tick divisor. A capture holds at most 64MiB
   of samples; `la_sr_edge_divisor()` picks the smallest divisor of the
-  tick rate that fits it and keeps every edge on a sample of its own. No
-  screen writes the file yet.
+  tick rate that fits it and keeps every edge on a sample of its own.
 - The bench logic analyser's core, `protocols/la/`, in the host suite: the
   check of a capture request against the pin tables of the three IOmcu
   boards (1 to 4 pins, a span of at most 8 pins, raw dividers 6 to

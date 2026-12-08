@@ -291,7 +291,7 @@ static inline uint8_t *rd_samples(const sink_t *s, rd_t *r, size_t *n)
         CHECK_STR_EQ(r->e[i].name, want);
         total += r->e[i].usize;
     }
-    uint8_t *all = malloc(total + 1u);
+    uint8_t *all = calloc(total + 1u, 1u);
     REQUIRE_ALLOC(all);
     size_t at = 0u;
     for (unsigned i = 2u; i < r->n; i++) {

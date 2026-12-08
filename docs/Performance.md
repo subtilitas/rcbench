@@ -429,6 +429,7 @@ its stack less 1024 bytes.
 | `devimg` | `devimg_task`, a device image's read from the SD card, its checks and its release signature, then gone (`panel_devimg.c`) | 8,192 | 3,936 | 3,216 |
 | `prnfetch` | `prnfetch_task`, the printer files bundle's checks and its card writes, then gone (`panel_prnfetch.c`) | 8,192 | 2,656 | 4,496 |
 | `shot` | `shot_task`, one screenshot job, then gone (`panel_shot.c`) | 7,168 | 2,432 | 3,696 |
+| `lasave` | `la_save_task`, one logic analyser capture to the card, then gone (`panel_la.c`) | 8,192 | 4,640 | 2,512 |
 
 The page's HTTP (hypertext transfer protocol) server runs on a task of
 8,192 bytes, and the TCP/IP (transmission control protocol, internet
@@ -464,7 +465,7 @@ console](BenchConsole.md)) has one task more.
 
 | Task of the console build | Entry | Stack (bytes) | Deepest chain (bytes) | Spare below the margin (bytes) |
 | --- | --- | ---: | ---: | ---: |
-| `console` | `console_task`, the serial ports to the IOmcu's console, `ble scan`, `scan` with the QR scanner's zones and `scan <text>` to the scan flow (`panel_console.c`) | 4,096 | 1,632 | 1,424 |
+| `console` | `console_task`, the serial ports to the IOmcu's console, `ble scan`, `scan` with the QR scanner's zones and `scan <text>` to the scan flow, `la get` to the control task (`panel_console.c`) | 4,096 | 1,616 | 1,440 |
 
 `runlog`'s deepest chain mounts the SD card: the listing of the servo
 files the card serves (`hitec_card_run()`, `list()`, `servo_store_preset()`,
@@ -577,6 +578,7 @@ tool does not follow.
 | `devimg` | 8,192 | not measured |
 | `prnfetch` | 8,192 | not measured |
 | `shot` | 7,168 | not measured |
+| `lasave` | 8,192 | not measured |
 
 The tasks of ESP-IDF and esp_hosted are not in the table: their names and
 figures come from the console of a sample, and none is recorded.

@@ -192,15 +192,26 @@ static bool la_image_up(void)
            && (s.status.capabilities & (uint16_t)LINK_CAP_LA_IMAGE) != 0u;
 }
 
-void ui_router_goto(ui_screen_id_t id)
+/**
+ * @brief Whether screen @p id stays shut: the logic analyser image serves
+ *        none of the pages it reads and drives.  The notice says why.  A
+ *        function of its own, so ui_router_goto() stays one piece for
+ *        tools/stack_check.py's SCREEN_CALLS.
+ * @param id The screen.
+ * @return true when it stays shut.
+ */
+static __attribute__((noinline)) bool la_shut(ui_screen_id_t id)
 {
-    if (id < 0 || id >= SCREEN_COUNT || id == s.current) {
-        return;
-    }
-    /* The logic analyser image serves none of the pages these screens
-     * read and drive: they stay shut, and the notice says why. */
     if (la_image_up() && iomcu_screen_shuts(id)) {
         ui_router_set_notice(TR(IOM_SHUT));
+        return true;
+    }
+    return false;
+}
+
+void ui_router_goto(ui_screen_id_t id)
+{
+    if (id < 0 || id >= SCREEN_COUNT || id == s.current || la_shut(id)) {
         return;
     }
     const ui_screen_t *old = ui_router_screen(s.current);

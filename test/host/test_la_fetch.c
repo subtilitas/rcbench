@@ -256,7 +256,7 @@ static la_get_state_t run(la_get_t *g, unsigned per, uint32_t *now)
 TEST_CASE(a_capture_is_fetched_a_slice_at_a_time)
 {
     fresh();
-    la_get_t g;
+    la_get_t g = { 0 };
     CHECK(get_begin(&g));
     CHECK_EQ(g.state, LA_GET_RUN);
     CHECK_EQ(g.f.ctl.blocks, 162u);
@@ -288,7 +288,7 @@ TEST_CASE(a_capture_is_fetched_a_slice_at_a_time)
 TEST_CASE(the_bench_arming_stops_the_fetch)
 {
     fresh();
-    la_get_t g;
+    la_get_t g = { 0 };
     CHECK(get_begin(&g));
     la_get_in_t in = { .link_up = true, .armed = false, .now_ms = 0u };
     CHECK_EQ(la_get_step(&g, &k_t, &in, 3u), LA_GET_RUN);
@@ -326,7 +326,7 @@ static void arm_la_at_40(int at)
 TEST_CASE(an_arm_of_the_analyser_mid_way_is_not_saved)
 {
     fresh();
-    la_get_t g;
+    la_get_t g = { 0 };
     CHECK(get_begin(&g));
     g_after = arm_la_at_40;
     uint32_t now = 0u;
@@ -340,7 +340,7 @@ TEST_CASE(an_arm_of_the_analyser_mid_way_is_not_saved)
 TEST_CASE(a_link_down_sends_nothing_and_waits)
 {
     fresh();
-    la_get_t g;
+    la_get_t g = { 0 };
     CHECK(get_begin(&g));
     la_get_in_t in = { .link_up = true, .armed = false, .now_ms = 100u };
     CHECK_EQ(la_get_step(&g, &k_t, &in, 10u), LA_GET_RUN);
@@ -361,7 +361,7 @@ TEST_CASE(a_link_down_sends_nothing_and_waits)
 TEST_CASE(a_lost_link_resumes_from_the_last_good_block)
 {
     fresh();
-    la_get_t g;
+    la_get_t g = { 0 };
     CHECK(get_begin(&g));
     /* Exchanges 60 to 79 are lost: the fetch runs out of tries on one
      * block, waits, and carries on once the link is up. */
@@ -390,7 +390,7 @@ TEST_CASE(a_lost_link_resumes_from_the_last_good_block)
 TEST_CASE(a_link_that_stays_lost_ends_the_fetch)
 {
     fresh();
-    la_get_t g;
+    la_get_t g = { 0 };
     CHECK(get_begin(&g));
     la_get_in_t in = { .link_up = false, .armed = false, .now_ms = 5000u };
     CHECK_EQ(la_get_step(&g, &k_t, &in, 4u), LA_GET_WAIT);
@@ -405,7 +405,7 @@ TEST_CASE(a_link_that_stays_lost_ends_the_fetch)
 TEST_CASE(a_link_lost_again_and_again_ends_the_fetch)
 {
     fresh();
-    la_get_t g;
+    la_get_t g = { 0 };
     CHECK(get_begin(&g));
     la_get_in_t in = { .link_up = true, .armed = false, .now_ms = 0u };
     for (unsigned i = 0u; i < LA_GET_RESUMES; i++) {
@@ -422,7 +422,7 @@ TEST_CASE(a_link_lost_again_and_again_ends_the_fetch)
 TEST_CASE(stop_and_nothing_to_fetch)
 {
     fresh();
-    la_get_t g;
+    la_get_t g = { 0 };
     CHECK(get_begin(&g));
     la_get_stop(&g);
     CHECK_EQ(g.state, LA_GET_FAILED);
@@ -512,7 +512,7 @@ static const char *text_of(const fk_card_t *card, const char *path)
 TEST_CASE(a_fetched_capture_is_saved_and_reads_back)
 {
     fresh();
-    la_get_t g;
+    la_get_t g = { 0 };
     fetched(&g);
     fk_card_t card;
     fk_init(&card);
@@ -590,7 +590,7 @@ TEST_CASE(a_raw_capture_is_saved_with_its_sample_rate)
 {
     fresh();
     hold_raw();
-    la_get_t g;
+    la_get_t g = { 0 };
     fetched(&g);
     fk_card_t card;
     fk_init(&card);
@@ -613,7 +613,7 @@ TEST_CASE(a_raw_capture_is_saved_with_its_sample_rate)
 TEST_CASE(the_number_follows_the_folder)
 {
     fresh();
-    la_get_t g;
+    la_get_t g = { 0 };
     fetched(&g);
     fk_card_t card;
     fk_init(&card);
@@ -655,7 +655,7 @@ TEST_CASE(the_number_follows_the_folder)
 TEST_CASE(a_full_card_leaves_no_file)
 {
     fresh();
-    la_get_t g;
+    la_get_t g = { 0 };
     fetched(&g);
     fk_card_t card;
     fk_init(&card);
@@ -675,7 +675,7 @@ TEST_CASE(a_full_card_leaves_no_file)
 TEST_CASE(a_failed_sidecar_takes_the_capture_with_it)
 {
     fresh();
-    la_get_t g;
+    la_get_t g = { 0 };
     fetched(&g);
     fk_card_t card;
     fk_init(&card);
@@ -704,7 +704,7 @@ TEST_CASE(a_failed_sidecar_takes_the_capture_with_it)
 TEST_CASE(no_card_a_pulled_card_and_bad_arguments)
 {
     fresh();
-    la_get_t g;
+    la_get_t g = { 0 };
     fetched(&g);
     fk_card_t card;
     fk_init(&card);

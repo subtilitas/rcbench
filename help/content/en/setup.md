@@ -21,9 +21,10 @@ SETUP contains bench-wide panel settings under PANEL, SENSORS, WIRELESS and SD C
 | WI-FI | `NETWORK, FILES, UPLOAD` | [Wi-Fi](wifi.md): the panel's radio, for the card's files and a firmware image in a browser |
 | WIRELESS | `IMU, DIAL, NODES, PRINTER` | [Wireless](setup-wireless.md): the IMU with its scan, its bind, its live angles, ZERO and the calibration's 2s hold, the M5Stack Dial, the power node with INA228 source, the balance node with its trial mass, and the label printer |
 | UPDATES | `RELEASES ON GITHUB` | [Updates](updates.md): the check for a newer panel firmware release and the reminder switch |
+| IOMCU | `LOGIC ANALYSER IMAGE` | [IOMCU](#iomcu): the IOmcu's logic analyser image, a capture and its save to the card |
 | LAYOUT | `CONNECTORS AND PINS` | [Layout](layout.md), on the rbmod carrier only, whose pins are soldered |
 
-2 slots are free, and the carrier's LAYOUT takes the first. The save button sits at the bottom right, as on every list. A change left unsaved in any category shows on it:
+1 slot is free, and the carrier's LAYOUT takes it. The save button sits at the bottom right, as on every list. A change left unsaved in any category shows on it:
 
 ![The tiles with a value unsaved](view:setup-hub-dirty)
 
@@ -33,7 +34,7 @@ The home tag at the top left returns one level at a time:
 |---|---|
 | a category's list | the tiles; the list keeps its position |
 | the tiles | the menu; with a value unsaved, the warning first ([Leaving with values unsaved](#leaving-with-values-unsaved)) |
-| OUTPUTS, WI-FI, UPDATES | the tiles; OUTPUTS opened from TARGET on MOTOR & ESC or SERVO goes back there, WI-FI opened from the button of LOGS or UPDATES likewise. A list or a keyboard open on one of them closes first |
+| OUTPUTS, WI-FI, UPDATES, IOMCU | the tiles; OUTPUTS opened from TARGET on MOTOR & ESC or SERVO goes back there, WI-FI opened from the button of LOGS or UPDATES likewise. A list or a keyboard open on one of them closes first |
 
 ## Changing a value
 
@@ -201,7 +202,7 @@ An invalid folder leaves the keyboard open and the setting unchanged. The line b
 | over 2 folders | `A/B/C`; `A/B` is taken | `At most 2 folder levels` |
 | a character other than A-Z, 0-9, `_` and `-` | `MY LOGS` | `A-Z, 0-9, _ and - only` |
 | a Windows device name: CON, PRN, AUX, NUL, COM1 to COM9, LPT1 to LPT9 | `AUX/LOGS` | `Reserved name` |
-| `BENCH/ESC`, `BENCH/KST`, `BENCH/HITEC`, `BENCH/ESCW`, `BENCH/YGE`, `BENCH/BALANCE` or `BENCH/SETUP`, the bench's own files | `BENCH/KST`; `BENCH/KSTX` is taken | `Reserved for the bench's files` |
+| `BENCH/ESC`, `BENCH/KST`, `BENCH/HITEC`, `BENCH/ESCW`, `BENCH/YGE`, `BENCH/BALANCE`, `BENCH/SETUP` or `BENCH/LA`, the bench's own files | `BENCH/KST`; `BENCH/KSTX` is taken | `Reserved for the bench's files` |
 
 The last two rows, Save settings and Load settings, keep the panel's settings on the card and load them back. See [Settings backup](setup-backup.md).
 
@@ -212,6 +213,26 @@ SENSORS lists the IOmcu's sensor bus, INA228, four INA3221 monitors, AS5600 and 
 ## WIRELESS
 
 WIRELESS lists the panel's Bluetooth LE devices, the IMU and the M5Stack Dial. Each has an entry in the left list. See [Wireless](setup-wireless.md).
+
+## IOMCU
+
+![IOMCU on the normal image](view:iomcu)
+
+IOMCU switches the IOmcu between its normal image and its logic analyser image, and runs a capture under the logic analyser image. The panel carries both images for the module and for the rbmod carrier. The logic analyser image records one pin while a vendor programmer talks to a servo or an ESC. It drives no pin and switches no supply: connect signal and GND only.
+
+- **HOLD 2s: INSTALL LOGIC ANALYSER** installs the logic analyser image for the board the IOmcu reports, through the IOmcu update. The alert `IOmcu runs the logic analyser image.` follows the restart. It is refused with an alert while no IOmcu answers, while the bench is ARMED, while the radio is on or the panel installs, and when the panel carries no logic analyser image for the board.
+- While the logic analyser image runs, the band's mode chip reads `LA`. MOTOR & ESC, SERVO, OUTPUTS, SUPPLY and the instruments stay shut; a tap on one shows a notice. A screen of them that is open when the image comes up goes to IOMCU.
+
+![IOMCU on the logic analyser image, a capture saved](view:iomcu-la)
+
+- **`-` and `+`** step through the board's free pins, GPIO order.
+- **EDGE** or **RAW 1MHz**: the capture's mode.
+- **ARM** (a tap) starts a capture on that pin: the trigger on its first edge, 10% kept before it, no pull, a 10,000ms timeout. A save that is fetching stops first. Other settings: the console's `la arm`.
+- **STOP** acts on the press and ends the capture; its data stays.
+- **SAVE TO CARD** fetches the capture held into the panel and writes `BENCH/LA/LAnnn.SR`, a sigrok session file, and `LAnnn.TXT`, its sidecar. The line under the counts follows the fetch: `FETCHING BLOCK k OF n`, `CONNECTION LOST: THE FETCH WAITS`, `WRITING TO THE CARD`, then `SAVED` or `NOT SAVED` with its reason. A lost connection resumes the fetch where it stopped; a fetch that waits over 15s, or loses the connection a 9th time, ends.
+- **HOLD 2s: BACK TO NORMAL IMAGE** puts the normal image back. The alert `IOmcu runs its normal image again.` follows.
+
+Files, sidecar lines and the console: [Logic analyser](https://github.com/subtilitas/rcbench/blob/main/docs/LogicAnalyser.md#the-panel).
 
 ## Related pages
 

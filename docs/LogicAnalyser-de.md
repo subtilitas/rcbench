@@ -21,7 +21,8 @@ Der Capture läuft in einem eigenen IOmcu-Image, dem LA-Image
 ([Das LA-Image](#das-la-image)). Die normalen IOmcu-Images enthalten
 keinen LA-Code. Der Konsolen-Build des LA-Images (`IOMCU_CONSOLE`)
 startet einen Capture mit `la arm` ([Konsolenbefehle](#konsolenbefehle)).
-Noch startet kein Screen und keine Link-Page einen.
+Das Panel installiert das LA-Image, startet einen Capture und speichert
+ihn auf der Karte unter SETUP > IOMCU ([Das Panel](#das-panel)).
 
 ## Das LA-Image
 
@@ -409,7 +410,9 @@ err la: no PIO block free
 
 `shared/la_sr` schreibt einen Capture als sigrok-Session-Datei (`.sr`,
 srzip Version 2). PulseView öffnet sie, und sigrok-cli liest sie mit `-i`.
-Kein Code des Panels ruft den Schreiber auf.
+Das Panel schreibt sie über `shared/la_sr/la_sr_cap.c`, das das Layout
+edge oder raw eines Captures in die Samples der Datei umsetzt
+([Das Panel](#das-panel)).
 
 | Eintrag | Inhalt |
 |---|---|
@@ -442,3 +445,75 @@ sigrok-cli -i LA001.SR -P uart:rx=GP13:baudrate=19200 -A uart=rx-data
 
 Code: `shared/la_sr/include/la_sr.h`. Tests: `test/host/test_la_sr.c`,
 `test/host/check_la_sr.py`.
+
+## Das Panel
+
+Das Panel enthält die LA-Images beider Boards, `rcbench-iomcu-la` und
+`rcbench-iomcu-rbmod-la`, je 65 788B, neben den normalen. SETUP > IOMCU
+wechselt über das IOmcu-Update zwischen ihnen und startet, stoppt und
+speichert einen Capture
+([IOMCU](https://github.com/subtilitas/rcbench/blob/main/help/content/de/setup.md#iomcu)).
+
+![IOMCU mit dem LA-Image, ein Capture gespeichert](img/de/iomcu-la.png)
+
+Solange das LA-Image antwortet (`LINK_CAP_LA_IMAGE` in IDENTITY):
+
+- liest die Abfrage alle 50ms LA_CTL statt der Bench-Page;
+- fragt die Flanke des Verbindungsaufbaus keine Ausgangs-, Sensor-,
+  Versorgungs- und Programmer-Pages ab;
+- bleiben MOTOR & ESC, SERVO, OUTPUTS, SUPPLY und die Instrumente zu, und
+  der Modus-Chip im Band zeigt `LA`.
+
+ARM auf IOMCU startet einen Pin im Modus edge oder raw mit 1MHz, mit den
+übrigen Vorgaben von `la arm`. Jede andere Einstellung braucht die Konsole
+des LA-Images.
+
+### Einen Capture speichern
+
+AUF KARTE SPEICHERN, oder `la get` auf der Konsole eines Panels mit
+`RCBENCH_PANEL_CONSOLE`, speichert den gehaltenen Capture:
+
+1. Der Control-Task holt ihn ins PSRAM (pseudo-static RAM), 15ms je
+   Durchlauf (`shared/la_sr/la_get.c`). Fällt die Verbindung, wartet der
+   Abruf; er setzt am letzten guten Block fort. Ein Warten über 15 000ms
+   oder ein 9. Verlust beendet ihn. ARM beendet ihn.
+2. Der Task `lasave` schreibt `BENCH/LA/LAnnn.SR` und `BENCH/LA/LAnnn.TXT`
+   (`shared/la_sr/la_save.c`), komprimiert mit `tdefl` aus dem miniz des
+   ROM. nnn ist die höchste Nummer im Ordner plus 1, 001 bis 999. Jede
+   Datei wird als `.NEW` geschrieben und umbenannt; scheitert die
+   Begleitdatei, wird ihre `.SR` gelöscht.
+3. Die Probes heißen `GP<gpio>`. Der Modus edge schreibt mit der
+   Stempelrate oder einem Teiler davon ([Die Capture-Datei](#die-capture-datei)).
+   Eine Änderung nur nicht gewählter Pins entfällt; Änderungen auf einem
+   Stempel werden zusammengefasst, der spätere Pegel gilt.
+
+| Ablehnung auf dem Screen | Ursache |
+|---|---|
+| `KEINE KARTE` | keine Karte eingebunden |
+| `KEIN CAPTURE GEHALTEN` | LA_CTL meldet keinen gehaltenen Capture |
+| `KARTE ODER BENCH/LA VOLL` | die Karte ist voll, oder LA999 existiert |
+| `VERBINDUNG BLIEB WEG` | das Warten oder der 9. Verlust oben |
+| `CAPTURE GEÄNDERT ODER CRC FALSCH` | der Capture änderte sich während des Abrufs, oder seine CRC-32 weicht ab |
+| `KEIN SPEICHER AUF DEM PANEL` | PSRAM für den Capture, seine Flanken oder die 160KiB des Komprimierers |
+| `DURCH ARM BEENDET` | ARM während des Abrufs |
+
+Die Begleitdatei bleibt englisch; Beispiel und Zeilen:
+[The panel](LogicAnalyser.md#the-panel). Der Modus raw schreibt
+`sample rate` und `samples` und keine Zeile `changes`.
+
+Der Konsolen-Build meldet Fortschritt und Ende des Abrufs:
+
+```
+la get: 1586 blocks
+la get: 200/1586
+la saved BENCH/LA/LA007.SR bytes=412233 samples=2840113 rate=1000000Hz crc=ok
+la get: refused, the card is missing
+```
+
+Die Zeiten von Abruf und Speichern auf einem Panel und das
+Kompressionsverhältnis sind nicht gemessen.
+
+Code: `firmware/panel/main/panel_la.c`, `shared/la_sr/include/la_get.h`,
+`shared/la_sr/include/la_save.h`, `shared/la_sr/include/la_sr_cap.h`.
+Tests: `test/host/test_la_fetch.c`, `test/host/test_la_fmt_sr.c`,
+`test/host/test_iomcu_screen.c`.
