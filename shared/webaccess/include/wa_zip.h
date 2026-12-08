@@ -196,6 +196,58 @@ size_t wa_zip_central(uint8_t *out, const char *name, size_t name_len,
 size_t wa_zip_end(uint8_t *out, uint64_t entries, uint64_t cd_bytes,
                   uint64_t cd_offset);
 
+/** @brief Compression method 0: the bytes as they are. */
+#define WA_ZIP_STORED   0u
+#define WA_ZIP_DEFLATED 8u  /**< compression method 8: raw deflate (RFC 1951) */
+
+/**
+ * @brief Write a local header with compression method @p method into @p out,
+ *        which holds the size wa_zip_local_bytes() gives.
+ *
+ * @param out Receives the header.
+ * @param name The entry's name.
+ * @param name_len The name's length, in bytes.
+ * @param size The larger of the entry's two sizes, or a bound on it: it
+ *             decides ZIP64 here and must decide it the same way in the
+ *             data descriptor.
+ * @param mtime The entry's time, seconds since 1970.
+ * @param method WA_ZIP_STORED or WA_ZIP_DEFLATED.
+ * @return The bytes written.
+ */
+size_t wa_zip_local_method(uint8_t *out, const char *name, size_t name_len,
+                           uint64_t size, int64_t mtime, uint16_t method);
+/**
+ * @brief Write a data descriptor with a compressed size of its own into
+ *        @p out, which holds wa_zip_desc_bytes() of the larger size.
+ *
+ * @param out Receives the descriptor.
+ * @param crc The CRC-32 of the entry's uncompressed bytes.
+ * @param csize The entry's compressed size, in bytes.
+ * @param usize The entry's uncompressed size, in bytes.
+ * @return The bytes written.
+ */
+size_t wa_zip_desc_sizes(uint8_t *out, uint32_t crc, uint64_t csize,
+                         uint64_t usize);
+/**
+ * @brief Write a central directory header with compression method
+ *        @p method and two sizes into @p out, which holds
+ *        wa_zip_central_bytes() of the larger size.
+ *
+ * @param out Receives the header.
+ * @param name The entry's name.
+ * @param name_len The name's length, in bytes.
+ * @param csize The entry's compressed size, in bytes.
+ * @param usize The entry's uncompressed size, in bytes.
+ * @param crc The CRC-32 of the entry's uncompressed bytes.
+ * @param offset The offset of the entry's local header, in bytes.
+ * @param mtime The entry's time, seconds since 1970.
+ * @param method WA_ZIP_STORED or WA_ZIP_DEFLATED.
+ * @return The bytes written.
+ */
+size_t wa_zip_central_method(uint8_t *out, const char *name, size_t name_len,
+                             uint64_t csize, uint64_t usize, uint32_t crc,
+                             uint64_t offset, int64_t mtime, uint16_t method);
+
 /** The largest any one piece is. */
 #define WA_ZIP_PIECE_MAX (46u + (WA_PATH_MAX + 1u) + 28u + 56u + 20u + 22u)
 

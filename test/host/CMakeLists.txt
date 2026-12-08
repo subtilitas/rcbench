@@ -118,6 +118,7 @@ add_subdirectory("${SHARED}/esc"      esc)
 add_subdirectory("${SHARED}/sense"    sense)
 add_subdirectory("${SHARED}/fwupdate" fwupdate)
 add_subdirectory("${SHARED}/webaccess" webaccess)
+add_subdirectory("${SHARED}/la_sr"    la_sr)
 add_subdirectory("${SHARED}/clock"    clock)
 add_subdirectory("${SHARED}/mstime"   mstime)
 add_subdirectory("${SHARED}/vibe"     vibe)
@@ -185,6 +186,7 @@ set(UNDER_TEST
     rcbench_mcp4728
     rcbench_fwupdate
     rcbench_webaccess
+    rcbench_la_sr
     rcbench_clock
     rcbench_vibe
     rcbench_ledstrip
@@ -261,22 +263,12 @@ rcbench_suite(servo_angle_pick_node)
 # NODE ROLE on the node entries of SETUP > WIRELESS.
 rcbench_suite(wireless_role)
 rcbench_suite(tca9554)
-# The bench logic analyser's core (protocols/la): the configuration check,
-# the trigger and the UART decoder.
+# The bench logic analyser (protocols/la): check, trigger, UART decoder,
+# PIO programs (read from test/host), capture session and console words.
 rcbench_suite(la_cfg)
 rcbench_suite(la_trig)
-# The LA's PIO programs, assembled from their source by the test and held to
-# the words pioasm gives (the firmware build checks the same files).
 rcbench_suite(la_pio)
-# The LA's capture session and console words against a model of the pins,
-# the bank and the capture engine.
 rcbench_suite(la_console)
-target_compile_definitions(test_la_pio PRIVATE
-    "LA_EDGE_PIO=\"${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/la/rp2350/la_edge.pio\""
-    "LA_RAW_PIO=\"${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/la/rp2350/la_raw.pio\""
-    "LA_EDGE_WORDS=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/la_edge_words.txt\""
-    "LA_RAW4_WORDS=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/la_raw4_words.txt\""
-    "LA_RAW8_WORDS=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/la_raw8_words.txt\"")
 rcbench_suite(dialknob_golden)
 rcbench_suite(ncore_policy)
 rcbench_suite(ncore_latch)
@@ -1036,3 +1028,17 @@ if(NOT ENABLE_COVERAGE)
     set_tests_properties(prn_bundle_parity PROPERTIES TIMEOUT 120
         REQUIRED_FILES "${PRN_PY_TOOLS}")
 endif()
+
+# The logic analyser's sigrok files: test_la_sr reads every archive back
+# through zlib, which also stands in for the panel's ROM deflate; the
+# archives it keeps are opened by Python's zipfile.
+find_package(ZLIB REQUIRED)
+rcbench_suite(la_sr)
+target_link_libraries(test_la_sr PRIVATE ZLIB::ZLIB)
+target_compile_definitions(test_la_sr PRIVATE
+    "LA_SR_OUT_DIR=\"${CMAKE_CURRENT_BINARY_DIR}/la_sr\"")
+set_tests_properties(la_sr PROPERTIES FIXTURES_SETUP la_sr_archives)
+add_test(NAME la_sr_check
+         COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/check_la_sr.py"
+                 "${CMAKE_CURRENT_BINARY_DIR}/la_sr")
+set_tests_properties(la_sr_check PROPERTIES FIXTURES_REQUIRED la_sr_archives)
