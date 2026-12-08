@@ -227,6 +227,24 @@ size_t page_console_take(page_console_t *c, char *buf, size_t room);
  */
 size_t page_console_take_part(page_console_t *c, char *buf, size_t room);
 
+/**
+ * @brief Bytes the output buffer takes before a line said drops older
+ *        output: PAGE_CONSOLE_OUT_MAX less the bytes waiting.
+ *
+ * A caller with many lines to say, such as a listing, says the next one only
+ * while this holds it.
+ *
+ * @param c  The console.
+ * @return   The free bytes; 0 for a NULL c.
+ */
+static inline size_t page_console_room(const page_console_t *c)
+{
+    if (c == NULL || c->used >= PAGE_CONSOLE_OUT_MAX) {
+        return 0u;
+    }
+    return PAGE_CONSOLE_OUT_MAX - c->used;
+}
+
 #ifdef __cplusplus
 }
 #endif

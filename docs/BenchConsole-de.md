@@ -360,6 +360,29 @@ längsten Aufruf jeder Art und die längste Zeit von einer Übergabe bis zu
 ihrer Freigabe, in Mikrosekunden. Diese Zeiten sind vor dem
 Stationsschritt H1 nicht bekannt ([OpenYGE](OpenYGE-de.md#92-pin-treiber)).
 
+## Der Logic Analyser
+
+Der Konsolen-Build des Logic-Analyser-Images (`rcbench-iomcu-la`, mit
+`-DIOMCU_CONSOLE=ON` neben dem Konsolen-Image gebaut) beantwortet `la`,
+`la pins`, `la arm ...`, `la stop`, `la clear` und `la dump`
+([Konsolenbefehle](LogicAnalyser-de.md#konsolenbefehle)). Die normalen
+Images haben keinen davon. Der LA treibt keinen Pin. `la arm` läuft ohne
+Update-Session und ohne Trial-Image. Jeder gewählte Pin wird ein
+einfacher Eingang und kehrt zurück, wie er war. Ein ARM ungleich 0, auf
+CONTROL geschrieben, beendet einen Capture sofort und behält seine Daten
+(`la done end=armed`).
+
+```
+la arm 13,14 trig=uart:13:19200:55AA pre=10%
+la armed mode=edge pins=13,14 span=13-14 buf=393216B max_events=8192 res=1us trig=uart:13:19200:55AA pre=10% pull=none timeout=10000ms
+la trig t=1234567 event=819
+la done end=full events=8192 dur_us=2840112 dropped=0 overflow=0 offs=0 crc=0x1C2D3E4F
+```
+
+Der Capture bleibt im RAM des IOmcu bis zum nächsten `la arm`, `la clear`
+oder einem Neustart. `la dump` schreibt ihn hexadezimal, 32B je Zeile, im
+Tempo der Konsolenausgabe: die 40.960B dieses Captures sind 1.280 Zeilen.
+
 ## Die ESC-Einstellungs-Page
 
 `esc` greift mit denselben Frames wie das Panel auf

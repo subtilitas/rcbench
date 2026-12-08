@@ -6,9 +6,10 @@
  *
  * Included by link_pages.h.  The rules in code are shared/outputs/
  * la_page.h, the panel's side shared/outputs/la_xfer.h; docs/Link.md
- * describes the pages.  Every board of 4.43 or later serves both pages.  A
- * build without a capture source reads LINK_LA_IDLE with LINK_LC_F_SOURCE
- * clear and refuses ARM with LINK_LA_REF_NO_SOURCE.
+ * describes the pages.  The LA image (rcbench-iomcu-la, LINK_CAP_LA_IMAGE)
+ * serves both pages; the normal images refuse both with LINK_NACK_BAD_PAGE.
+ * Pages without a capture source read LINK_LA_IDLE with LINK_LC_F_SOURCE
+ * clear and refuse ARM with LINK_LA_REF_NO_SOURCE.
  *
  * LA_CTL, read:
  *

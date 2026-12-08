@@ -290,9 +290,11 @@ BAD_RANGE ab; das Panel sendet sie nur an einen IOmcu ab 4.41
 programmieren YGE_PROG (0x44) und YGE_DATA (0x45) einen YGE-ESC über sein
 Telemetriekabel an einem Programmierport, und der IOmcu meldet
 `LINK_CAP_YGE`; ein älterer IOmcu lehnt beide mit BAD_PAGE ab
-([Programmierung für YGE-ESCs](LinkYge-de.md)). Ab 4.43 steuern LA_CTL
-(0x46) und LA_DATA (0x47) den Logic Analyser (LA) des Prüfstands und
-tragen seinen Capture; ein älterer IOmcu lehnt beide mit BAD_PAGE ab
+([Programmierung für YGE-ESCs](LinkYge-de.md)). Ab 4.43 liefert das
+Logic-Analyser-Image, das `LINK_CAP_LA_IMAGE` meldet, LA_CTL (0x46) und
+LA_DATA (0x47): Sie steuern den Logic Analyser (LA) des Prüfstands und
+tragen seinen Capture. Die normalen Images und ein älterer IOmcu lehnen
+beide mit BAD_PAGE ab
 ([Die Pages des Logic Analysers](#die-pages-des-logic-analysers)).
 Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt
 keine Page, die es nicht kennt.
@@ -1250,7 +1252,7 @@ den eine Page als anderweitig gehalten ablehnt, eines je Angebot alle 5s.
 
 | Page | Name | Zugriff | Register |
 | ---: | --- | --- | --- |
-| 0x00 | IDENTITY | lesen | Protokoll major, Protokoll minor, Firmware major, minor, patch, Board (1 das von Hand verdrahtete RP2350-CAN, 2 der rbmod-Carrier, 3 der entfernte Servoknoten; [Boards mit verlöteten Pins](#boards-mit-verlöteten-pins)), Capabilities-Bitmap. Seit 4.41 hat die Page 9 Register: Register 7 die Revision des Chips (SYSINFO CHIP_ID Bits 31 bis 28: 2 bei einem RP2350 A2, 3 bei A3 und A4) und Register 8 die Version seines Boot-ROMs (2 bei A2, 3 bei A3, 4 bei A4), beide 0 auf Board 1 und 2. Das Panel liest Register 0 bis 6 von jedem IOmcu |
+| 0x00 | IDENTITY | lesen | Protokoll major, Protokoll minor, Firmware major, minor, patch, Board (1 das von Hand verdrahtete RP2350-CAN, 2 der rbmod-Carrier, 3 der entfernte Servoknoten; [Boards mit verlöteten Pins](#boards-mit-verlöteten-pins)), Capabilities-Bitmap (Bit 10, `LINK_CAP_LA_IMAGE`, allein: das Logic-Analyser-Image, [Das LA-Image](LogicAnalyser-de.md#das-la-image)). Seit 4.41 hat die Page 9 Register: Register 7 die Revision des Chips (SYSINFO CHIP_ID Bits 31 bis 28: 2 bei einem RP2350 A2, 3 bei A3 und A4) und Register 8 die Version seines Boot-ROMs (2 bei A2, 3 bei A3, 4 bei A4), beide 0 auf Board 1 und 2. Das Panel liest Register 0 bis 6 von jedem IOmcu |
 | 0x01 | STATUS | lesen | 10 Register (seit 4.21; davor 8): Zustand (0 idle, 1 armed, 2 failsafe), Fault-Bitmap, Uptime in ms (zwei Register), angenommene Anfragen (zwei Register), Empfangsfehlerzähler des XL2515, Sendefehlerzähler des XL2515, seit dem Einschalten abgelehnte CAN-Frames (zwei Register, niederwertige Hälfte zuerst; [Abgelehnte Frames](#abgelehnte-frames)) |
 | 0x10 | CONTROL | lesen, schreiben | ARM (0 schaltet auf SAFE; 1 schaltet jeden Ausgang auf ARMED; ab 4.18 schaltet 0x0002 die Throttle-Kanäle, 0x0004 die Surfaces und die SERVO-PWM-Programmierports, 0x0006 beide auf ARMED; ein DShot-Programmierport ist ein Throttle (seit 4.28); jeder andere Wert wird mit BAD_VALUE abgewiesen, [Ein Arm für eine Rolle](#ein-arm-für-eine-rolle)), THROTTLE (0..10000, Hundertstel Prozent, und kommandiert jeden Kanal, den CHAN_CFG als Throttle führt, und seit 4.28 jeden DShot-Programmierport), MOTOR_POLES, CLEAR (0x5AFE schreiben, um das Failsafe zu verlassen). Register 0 bis 2 sind der Frame, der auf ARMED schaltet |
 | 0x11 | LIMITS | | deklariert, nicht bedient |
@@ -1701,15 +1703,19 @@ Regeln.
 
 ### Die Pages des Logic Analysers
 
-Ab 4.43 liefert jedes Board LA_CTL (0x46) und LA_DATA (0x47). Sie starten
-einen Capture des Logic Analysers (LA) des Prüfstands, melden ihn und
-tragen ihn zum Panel ([Der Logic Analyser des Prüfstands](LogicAnalyser-de.md)).
-Die Pages halten keinen Capture. Das tut eine Capture-Quelle: der Treiber
-des IOmcu, hinter der Schnittstelle `la_src_t` in
-`shared/outputs/include/la_page.h`. Ein Build ohne Quelle liest IDLE,
-löscht Bit 0 von `FLAGS` und lehnt ARM mit `NO_SOURCE` ab. Die Regeln im
-Code stehen in `shared/outputs/la_page.c`; die Seite des Panels ist
-`shared/outputs/la_xfer.c`.
+Ab 4.43 liefert das LA-Image (`rcbench-iomcu-la`, die Capabilities von
+IDENTITY allein `LINK_CAP_LA_IMAGE`) LA_CTL (0x46) und LA_DATA (0x47). Sie
+starten einen Capture des Logic Analysers (LA) des Prüfstands, melden ihn
+und tragen ihn zum Panel
+([Der Logic Analyser des Prüfstands](LogicAnalyser-de.md#das-la-image)).
+Die normalen Images haben keinen LA-Code und lehnen beide Pages mit
+BAD_PAGE ab, wie jede Page, die sie nicht liefern. Die Pages halten keinen
+Capture. Das tut eine Capture-Quelle, hinter der Schnittstelle `la_src_t`
+in `shared/outputs/include/la_page.h`; im LA-Image ist das die Session von
+`firmware/iomcu/src/la_hw.c` (`shared/outputs/la_page_run.c`). Pages ohne
+Quelle lesen IDLE, löschen Bit 0 von `FLAGS` und lehnen ARM mit
+`NO_SOURCE` ab. Die Regeln im Code stehen in `shared/outputs/la_page.c`;
+die Seite des Panels ist `shared/outputs/la_xfer.c`.
 
 LA_CTL, lesen. Ein 32-Bit-Wert belegt zwei Register, das niederwertige
 Wort zuerst.
@@ -1765,14 +1771,17 @@ nichts startet, wird bestätigt, und `REF` sagt, warum.
 
 | Befehl | Regel |
 | --- | --- |
-| ARM | abgelehnt, solange die Bank ARMED ist oder ARM angefragt ist (`ARMED`), solange ein Firmware-Update den Prüfstand hält (`UPDATE`), ohne Quelle, solange ein Capture läuft (RUNNING), wenn Register 2 nicht die CRC der bereitgelegten Register ist (`STAGED`), bei bereitgelegten Registern, die keine Anfrage sein können (RANGE), wenn die Konfigurationsprüfung ihn ablehnt (`CONFIG`, `CFG` nennt die Ablehnung) und wenn kein PIO-Block, keine State Machine oder kein DMA-Kanal frei ist (`NO_ROOM`). Angenommen, verwirft er den gehaltenen Capture und nennt Block 0 |
+| ARM | abgelehnt, solange die Bank ARMED ist oder ARM angefragt ist (`ARMED`; im LA-Image ein ARM ungleich null, seit dem letzten Durchlauf auf CONTROL geschrieben), solange eine Firmware-Update-Session oder ein Image auf Probe den IOmcu hält (`UPDATE`), ohne Quelle, solange ein Capture läuft (RUNNING), wenn Register 2 nicht die CRC der bereitgelegten Register ist (`STAGED`), bei bereitgelegten Registern, die keine Anfrage sein können (RANGE), wenn die Konfigurationsprüfung ihn ablehnt (`CONFIG`, `CFG` nennt die Ablehnung) und wenn kein PIO-Block, keine State Machine oder kein DMA-Kanal frei ist (`NO_ROOM`). Angenommen, verwirft er den gehaltenen Capture und nennt Block 0 |
 | STOP | beendet einen Capture, der wartet oder läuft; die Daten bleiben, und END liest 2. Läuft nichts, tut er nichts |
 | CLEAR | verwirft den gehaltenen Capture; abgelehnt, solange einer läuft (RUNNING) |
 
-Das ARM der Bank beendet einen Capture, der wartet oder läuft, im
-Durchlauf, der es annimmt, und die Daten bleiben: END liest 3. Die Pages
-lehnen das ARM der Bank nie ab. Der LA treibt keinen Pin, also lassen ein
-STOP, ein Failsafe oder ein verlorener Heartbeat einen Capture weiterlaufen.
+Ein ARM beendet einen Capture, der wartet oder läuft, im Durchlauf, der
+es annimmt, und die Daten bleiben: END liest 3. Im LA-Image lehnt CONTROL
+jedes ARM ungleich null mit NOT_ARMED ab, und dieses ARM beendet den
+Capture trotzdem. Der LA treibt keinen Pin, also lässt der Failsafe des
+Links einen Capture weiterlaufen. Ein beendeter Capture liest RUN, bis
+seine CRC-32 die Daten abdeckt (die Session rechnet sie in Stücken von 512
+Byte je Durchlauf), dann DONE.
 
 LA_DATA. Ein Schreiben von Register 0 nennt den Block; die Register 1 bis
 31 lehnen Schreiben mit READ_ONLY ab. Die Blocknummer wird mit BUSY
@@ -1797,11 +1806,13 @@ die Rate des Abrufs am Prüfstand ist nicht gemessen.
 | Panel | IOmcu | Verhalten |
 | --- | --- | --- |
 | 4.43 | 4.43 | wie oben |
-| 4.43 | 4.42 oder älter | der IOmcu lehnt beide Pages mit BAD_PAGE ab; das Panel sendet sie nur an einen IOmcu ab 4.43 |
-| 4.42 oder älter | 4.43 | das Panel liest und schreibt die Pages nie; der IOmcu liefert sie ungenutzt |
+| 4.43 | 4.43, normales Image | der IOmcu lehnt beide Pages mit BAD_PAGE ab; das Panel sendet sie nur an einen IOmcu, der `LINK_CAP_LA_IMAGE` meldet |
+| 4.43 | 4.42 oder älter | der IOmcu lehnt beide Pages mit BAD_PAGE ab |
+| 4.42 oder älter | 4.43, LA-Image | das Panel liest und schreibt die Pages nie; es sieht einen IOmcu ohne Ausgang |
 
 `test_la_page` hält die Pages an diese Regeln, gegen eine Quelle im
-Speicher. `test_la_xfer` holt einen Capture von 17 Blöcken durch den
+Speicher, und `test_la_page_run` gegen die Session des LA
+(`protocols/la/la_run.c`) auf einem Modell der Pins und der Engine. `test_la_xfer` holt einen Capture von 17 Blöcken durch den
 eigenen Code des Links (`link_host`, `link_port`, die CAN-Frames,
 `link_dev`), mit der Anfrage oder der Antwort jedes Austauschs der Reihe
 nach verloren, mit zufällig verlorenen Frames, mit einem Link, der verloren

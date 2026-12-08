@@ -191,7 +191,8 @@ typedef enum {
  * programming port, and IDENTITY reports LINK_CAP_YGE; an older IOmcu
  * refuses both with LINK_NACK_BAD_PAGE.  From 4.43 LA_CTL and LA_DATA
  * (0x46, 0x47, link_pages_la.h) control the bench logic analyser and carry
- * its capture; an older IOmcu refuses both with LINK_NACK_BAD_PAGE.
+ * its capture in the LA image (LINK_CAP_LA_IMAGE); the normal images and an
+ * older IOmcu refuse both with LINK_NACK_BAD_PAGE.
  * An IOmcu never asks the panel's minor; a page an older panel does not
  * know is a page it never writes.
  *
@@ -1108,6 +1109,13 @@ typedef enum {
     LINK_CAP_CELLS       = 1u << 7, /**< a cell monitor on the balance lead*/
     LINK_CAP_PROGRAM     = 1u << 8, /**< ESC_WIRE, ESC_DATA (4.34)         */
     LINK_CAP_YGE         = 1u << 9, /**< YGE_PROG, YGE_DATA (4.42)         */
+    /**
+     * @brief The logic analyser image (rcbench-iomcu-la) answers: no output,
+     *        no programming port, the logic analyser's pages.  Set alone;
+     *        LINK_ID_HARDWARE names the board, so the panel knows which
+     *        normal image goes back.
+     */
+    LINK_CAP_LA_IMAGE    = 1u << 10,
 } link_cap_t;
 
 /* ------------------------------------------------------------------ status */

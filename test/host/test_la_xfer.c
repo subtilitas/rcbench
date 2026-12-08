@@ -599,6 +599,26 @@ TEST_CASE(lactl_decodes_every_field)
     CHECK_EQ(c.flags, 0x1616u);
 }
 
+TEST_CASE(an_image_without_the_pages_refuses_them_as_not_present)
+{
+    /* A normal image's table has neither page: link_dev's unknown-page
+     * path answers BAD_PAGE, and the panel's side reads a refusal. */
+    static const link_page_t none[] = {
+        { LINK_PAGE_IDENTITY, LINK_ID_COUNT, ctl_read, NULL },
+    };
+    fresh();
+    link_dev_init(&g_dev, none, 1u, NULL, g_now);
+    la_ctl_t c;
+    CHECK_EQ(la_xfer_status(&k_t, &c), LA_LINK_REFUSED);
+    CHECK_EQ(la_xfer_command(&k_t, LINK_LA_OP_STOP, 1u, NULL),
+             LA_LINK_REFUSED);
+    link_msg_t r;
+    CHECK(link_read_split(&g_host, &k_port, (uint8_t)LINK_PAGE_LA_DATA, 0u,
+                          (uint8_t)LINK_LD_COUNT, &r));
+    CHECK_EQ(r.op, LINK_OP_NACK);
+    CHECK_EQ(r.regs[0], LINK_NACK_BAD_PAGE);
+}
+
 int main(void)
 {
     RUN(a_capture_arrives_whole_over_the_link);
@@ -611,5 +631,6 @@ int main(void)
     RUN(a_fetch_begins_only_on_a_capture_held_that_fits);
     RUN(arm_over_the_link_is_taken_once_and_only_when_safe);
     RUN(lactl_decodes_every_field);
+    RUN(an_image_without_the_pages_refuses_them_as_not_present);
     return test_summary("la_xfer");
 }

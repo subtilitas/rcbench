@@ -62,6 +62,12 @@ extern "C" {
 #define LA_TIMEOUT_MAX_MS 600000u
 /** @brief A GPIO number that names no pin. */
 #define LA_NO_GPIO 0xFFu
+/**
+ * @brief The capture buffer of boards 1 and 2 in the logic analyser image
+ *        (rcbench-iomcu-la): 408KiB, 83,558 events of 5B.  The image keeps
+ *        2KiB of heap and about 11KiB of RAM free beside it.
+ */
+#define LA_BUF_MODULE 417792u
 
 /** @brief What a board's pin is to the LA. */
 typedef enum {

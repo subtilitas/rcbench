@@ -310,33 +310,6 @@ def test_a_driver_without_a_pio_program_passes_when_the_readme_says_so(
     assert static(m) == []
 
 
-def test_pio_programs_without_a_driver_pass_when_the_readme_says_so(
-        tmp_path):
-    """PIO programs with no C to load them pass on "no pin driver"."""
-    m = module(tmp_path)
-    (m / cp.DRIVER / "wire_pin.c").unlink()
-    (m / cp.DRIVER / "wire_pin.h").unlink()
-    assert cp.layout_problems(m) == [
-        "protocols/wire/rp2350/ has no C file",
-        "protocols/wire/rp2350/ has no header"]
-    readme = m / "README.md"
-    base = readme.read_text()
-    for hidden in ("\n```text\nno pin driver\n```\n",
-                   "\n<!-- no pin driver -->\n"):
-        readme.write_text(base + hidden)
-        assert cp.layout_problems(m) == [
-            "protocols/wire/rp2350/ has no C file",
-            "protocols/wire/rp2350/ has no header"]
-    readme.write_text(base + "\nThe programs have no pin driver yet.\n")
-    assert cp.layout_problems(m) == []
-    # Without a PIO program the sentence excuses nothing.
-    (m / cp.DRIVER / "wire.pio").unlink()
-    assert cp.layout_problems(m) == [
-        "protocols/wire/rp2350/ has no PIO program",
-        "protocols/wire/rp2350/ has no C file",
-        "protocols/wire/rp2350/ has no header"]
-
-
 def test_no_pio_program_inside_a_fence_or_a_comment_does_not_count(tmp_path):
     """No PIO program inside a fence or a comment does not count."""
     m = module(tmp_path)

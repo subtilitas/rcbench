@@ -265,9 +265,10 @@ only ([Slots and channels 9 to 16](#slots-and-channels-9-to-16)). From
 4.42 YGE_PROG (0x44) and YGE_DATA (0x45) program a YGE ESC over its
 telemetry wire on a programming port, and the IOmcu reports `LINK_CAP_YGE`;
 an older IOmcu refuses both with BAD_PAGE
-([Programming for YGE ESCs](LinkYge.md)). From 4.43 LA_CTL (0x46) and
-LA_DATA (0x47) control the bench logic analyser (LA) and carry its capture;
-an older IOmcu refuses both with BAD_PAGE
+([Programming for YGE ESCs](LinkYge.md)). From 4.43 the logic analyser
+image, which reports `LINK_CAP_LA_IMAGE`, serves LA_CTL (0x46) and LA_DATA
+(0x47): they control the bench logic analyser (LA) and carry its capture.
+The normal images and an older IOmcu refuse both with BAD_PAGE
 ([The logic analyser pages](#the-logic-analyser-pages)).
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.
@@ -1137,7 +1138,7 @@ per 5s offer.
 
 | Page | Name | Access | Registers |
 | ---: | --- | --- | --- |
-| 0x00 | IDENTITY | read | protocol major, protocol minor, firmware major, minor, patch, board (1 the RP2350-CAN wired by hand, 2 the rbmod carrier, 3 the remote servo node; [Boards with soldered pins](#boards-with-soldered-pins)), capabilities bitmap. Since 4.41 the page has 9 registers: register 7 the chip's revision (SYSINFO CHIP_ID bits 31 to 28: 2 on an RP2350 A2, 3 on A3 and A4) and register 8 its boot ROM's version (2 on A2, 3 on A3, 4 on A4), both 0 on boards 1 and 2. The panel reads registers 0 to 6 from every IOmcu |
+| 0x00 | IDENTITY | read | protocol major, protocol minor, firmware major, minor, patch, board (1 the RP2350-CAN wired by hand, 2 the rbmod carrier, 3 the remote servo node; [Boards with soldered pins](#boards-with-soldered-pins)), capabilities bitmap (bit 10, `LINK_CAP_LA_IMAGE`, alone: the logic analyser image, [The LA image](LogicAnalyser.md#the-la-image)). Since 4.41 the page has 9 registers: register 7 the chip's revision (SYSINFO CHIP_ID bits 31 to 28: 2 on an RP2350 A2, 3 on A3 and A4) and register 8 its boot ROM's version (2 on A2, 3 on A3, 4 on A4), both 0 on boards 1 and 2. The panel reads registers 0 to 6 from every IOmcu |
 | 0x01 | STATUS | read | 10 registers (since 4.21; 8 before it): state (0 idle, 1 armed, 2 failsafe), faults bitmap, uptime in ms (two registers), requests accepted (two registers), XL2515 receive error counter, XL2515 transmit error counter, CAN frames refused since power-up (two registers, low half first; [Refused frames](#refused-frames)) |
 | 0x10 | CONTROL | read, write | ARM (0 switches to SAFE; 1 switches every output to ARMED; from 4.18 0x0002 switches the throttle channels to ARMED, 0x0004 the surfaces and the SERVO PWM programming ports, 0x0006 both; a DShot programming port is a throttle (since 4.28); any other value is refused with BAD_VALUE, [An arm for one role](#an-arm-for-one-role)), THROTTLE (0..10000, hundredths of a percent, and it commands every channel CHAN_CFG marks a throttle and every DShot programming port, since 4.28), MOTOR_POLES, CLEAR (write 0x5AFE to leave failsafe). Registers 0 to 2 are the frame that switches to ARMED |
 | 0x11 | LIMITS | | declared, not served |
@@ -1556,12 +1557,16 @@ the same rules.
 
 ### The logic analyser pages
 
-From 4.43 every board serves LA_CTL (0x46) and LA_DATA (0x47). They start
-a capture of the bench logic analyser (LA), report it, and carry it to the
-panel ([The bench logic analyser](LogicAnalyser.md)). The pages hold no
-capture. A capture source does: the IOmcu's driver, behind the interface
-`la_src_t` in `shared/outputs/include/la_page.h`. A build without a
-source reads `IDLE`, clears `FLAGS` bit 0 and refuses ARM with
+From 4.43 the LA image (`rcbench-iomcu-la`, IDENTITY's capabilities
+`LINK_CAP_LA_IMAGE` alone) serves LA_CTL (0x46) and LA_DATA (0x47). They
+start a capture of the bench logic analyser (LA), report it, and carry it
+to the panel ([The bench logic analyser](LogicAnalyser.md#the-la-image)).
+The normal images have no LA code and refuse both pages with BAD_PAGE, as
+any page they do not serve. The pages hold no capture. A capture source
+does, behind the interface `la_src_t` in
+`shared/outputs/include/la_page.h`; in the LA image that is the session
+of `firmware/iomcu/src/la_hw.c` (`shared/outputs/la_page_run.c`). Pages
+without a source read `IDLE`, clear `FLAGS` bit 0 and refuse ARM with
 `NO_SOURCE`. The rules in code are `shared/outputs/la_page.c`; the
 panel's side is `shared/outputs/la_xfer.c`.
 
@@ -1616,14 +1621,16 @@ command taken that starts nothing is acknowledged, and `REF` says why.
 
 | Command | Rule |
 | --- | --- |
-| ARM | refused while the bank is ARMED or asked to arm (`ARMED`), while a firmware update holds the bench (`UPDATE`), without a source, while a capture runs (`RUNNING`), when register 2 is not the CRC of the staged registers (`STAGED`), for staged registers that cannot be a request (`RANGE`), when the configuration check refuses it (`CONFIG`, `CFG` names the refusal) and when no PIO block, state machine or DMA channel is free (`NO_ROOM`). Taken, it drops the capture held and names block 0 |
+| ARM | refused while the bank is ARMED or asked to arm (`ARMED`; in the LA image a non-zero ARM written to CONTROL since the last pass), while a firmware update session or an image on trial holds the IOmcu (`UPDATE`), without a source, while a capture runs (`RUNNING`), when register 2 is not the CRC of the staged registers (`STAGED`), for staged registers that cannot be a request (`RANGE`), when the configuration check refuses it (`CONFIG`, `CFG` names the refusal) and when no PIO block, state machine or DMA channel is free (`NO_ROOM`). Taken, it drops the capture held and names block 0 |
 | STOP | ends a capture that waits or runs; the data is kept and `END` reads 2. With nothing running it does nothing |
 | CLEAR | drops the capture held; refused while one runs (`RUNNING`) |
 
-The bank's ARM ends a capture that waits or runs in the pass that takes
-it, and the data is kept: `END` reads 3. The pages never refuse the bank's
-ARM. The LA drives no pin, so a STOP, a failsafe or a lost heartbeat
-leaves a capture running.
+An ARM ends a capture that waits or runs in the pass that takes it, and
+the data is kept: `END` reads 3. In the LA image CONTROL refuses every
+non-zero ARM with NOT_ARMED, and that ARM still ends the capture. The LA
+drives no pin, so the link's failsafe leaves a capture running.
+A capture that ended reads `RUN` until its CRC-32 covers the data (the
+session computes it in slices of 512 bytes a pass), then `DONE`.
 
 LA_DATA. A write of register 0 names the block; registers 1 to 31 refuse
 writes with READ_ONLY. The block number is refused with BUSY while no
@@ -1646,10 +1653,13 @@ takes 3 exchanges; the fetch's rate on the bench is not measured.
 | Panel | IOmcu | Behaviour |
 | --- | --- | --- |
 | 4.43 | 4.43 | as above |
-| 4.43 | 4.42 or older | the IOmcu refuses both pages with BAD_PAGE; the panel sends them to a 4.43 or later IOmcu only |
-| 4.42 or older | 4.43 | the panel never reads or writes the pages; the IOmcu serves them unused |
+| 4.43 | 4.43, normal image | the IOmcu refuses both pages with BAD_PAGE; the panel sends them to an IOmcu that reports `LINK_CAP_LA_IMAGE` only |
+| 4.43 | 4.42 or older | the IOmcu refuses both pages with BAD_PAGE |
+| 4.42 or older | 4.43, LA image | the panel never reads or writes the pages; it sees an IOmcu with no output |
 
-`test_la_page` holds the pages to these rules against a source in memory.
+`test_la_page` holds the pages to these rules against a source in memory,
+and `test_la_page_run` against the LA's session (`protocols/la/la_run.c`)
+on a model of the pins and the engine.
 `test_la_xfer` fetches a capture of 17 blocks through the link's own code
 (`link_host`, `link_port`, the CAN frames, `link_dev`) with the request or
 the reply of each exchange lost in turn, with frames lost at random, with a

@@ -1311,6 +1311,31 @@ jobs:
                     firmware/iomcu/build-rsn/rcbench-iomcu-rsn-install.uf2
           python3 tools/stack_check.py --iomcu firmware/iomcu/build-rsn
 
+      # The logic analyser image (docs/LogicAnalyser.md#the-la-image): the
+      # builds of boards 1 and 2 make rcbench-iomcu-la beside the normal
+      # image.  Core 0's stack is checked in each; the normal images must
+      # hold none of the LA.
+      - name: The logic analyser image, and the normal images have no LA
+        run: |
+          for elf in firmware/iomcu/build/rcbench-iomcu-la.elf \
+                     firmware/iomcu/build-console/rcbench-iomcu-la.elf \
+                     firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.elf; do
+            arm-none-eabi-nm "$elf" | grep -q la_run_pass
+            arm-none-eabi-nm "$elf" | grep -q la_page_ctl_write
+            python3 tools/stack_check.py --iomcu "$elf"
+          done
+          for elf in firmware/iomcu/build/rcbench-iomcu.elf \
+                     firmware/iomcu/build-console/rcbench-iomcu.elf \
+                     firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.elf \
+                     firmware/iomcu/build-rsn/rcbench-iomcu-rsn.elf; do
+            if arm-none-eabi-nm "$elf" | grep -E ' (la_run_|la_cap_|la_hw_|la_page_|lap_)'; then
+              echo "::error::$elf holds logic analyser code"
+              exit 1
+            fi
+          done
+          ls -l firmware/iomcu/build/rcbench-iomcu-la.bin \
+                firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.bin
+
       - uses: actions/upload-artifact@v7
         with:
           name: iomcu
@@ -1337,6 +1362,18 @@ jobs:
             firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-pt.uf2
             firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.bin
             firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.elf
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: iomcu-la
+          path: |
+            firmware/iomcu/build/rcbench-iomcu-la.uf2
+            firmware/iomcu/build/rcbench-iomcu-la.bin
+            firmware/iomcu/build/rcbench-iomcu-la.elf
+            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.uf2
+            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.bin
+            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.elf
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v7

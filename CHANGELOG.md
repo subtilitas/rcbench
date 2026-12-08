@@ -40,17 +40,40 @@ history is in git.
   each programming session on boards 1 and 2; in SAFE it joins the PD mini
   UART in PIO2 and PIO0 stays free
   ([PIO programs](docs/LogicAnalyser.md#pio-programs)).
+- The logic analyser image `rcbench-iomcu-la` (`rcbench-iomcu-rbmod-la`
+  on the carrier), built beside the normal image of boards 1 and 2. It
+  carries the link, the IOmcu update pages and the bench logic analyser,
+  and no output, programming port, supply, sensor bus or phase tap. Its
+  capture buffer is 408KiB: 83,558 edge events, or 835,584 raw samples of
+  1 to 4 pins (384KiB in the console build). IDENTITY reports
+  `LINK_CAP_LA_IMAGE` (bit 10) alone. The image's `.bin` is 65,204B. The
+  normal images hold no LA code
+  ([The LA image](docs/LogicAnalyser.md#the-la-image)).
+- The LA's driver (`protocols/la/rp2350/la_cap.c`) loads its PIO
+  programs into a block with room: edge mode through a staging ring of
+  1,024 events and 2 chained DMA channels, raw mode through 1 channel. A
+  capture arms with no update or trial image. It takes each selected pin
+  as a plain input, checks it every pass and returns it as found; a pin
+  with another function is watched and not touched. A non-zero ARM on
+  CONTROL ends a capture at once and keeps its data; the link's failsafe
+  leaves it running. The console build adds `la`, `la pins`, `la arm`,
+  `la stop`, `la clear` and `la dump`
+  ([Console commands](docs/LogicAnalyser.md#console-commands)).
+  `test_la_console` runs the session and the words against a model of the
+  pins, the bank and the engine.
 - Link protocol 4.43: the pages LA_CTL (0x46) and LA_DATA (0x47) of the
-  bench logic analyser, served by every IOmcu board. LA_CTL reports the
+  bench logic analyser, served by the LA image only; the normal images
+  refuse both with BAD_PAGE. LA_CTL reports the
   capture in 22 registers (state, format, span, mask, rate, count,
   trigger, length, CRC-32, 62-byte blocks, number) and takes ARM, STOP and
   CLEAR as a numbered command; ARM carries the request in 16 staged
-  registers with a CRC and is refused unless the bank is SAFE. The bank's
-  ARM ends a capture and keeps its data. LA_DATA serves the capture 62
+  registers with a CRC and is refused while an ARM is asked on CONTROL or
+  an update holds the IOmcu. An ARM ends a capture and keeps its data. LA_DATA serves the capture 62
   bytes a block. The panel's fetch (`la_xfer.c`) asks a lost block again
   up to 4 times, carries on from the last good block, and checks the
-  whole against the CRC-32. The IOmcu serves the pages without a capture
-  source and refuses ARM with NO_SOURCE until the driver names one
+  whole against the CRC-32. In the LA image the pages run on the
+  session of `la_hw.c` (`la_page_run.c`), and a capture reads DONE once
+  its CRC-32 is known
   ([The logic analyser pages](docs/Link.md#the-logic-analyser-pages)).
 
 ### Fixed

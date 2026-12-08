@@ -6,9 +6,10 @@
  * The pages hold no capture.  A capture source does: the driver that runs
  * the PIO (programmable input/output) program and owns the buffer.  The
  * pages ask it for its state, read its bytes a block at a time, and hand it
- * the operator's ARM, STOP and CLEAR.  la_src_t is that interface; a build
- * without a source serves both pages, reads LINK_LA_IDLE and refuses ARM
- * with LINK_LA_REF_NO_SOURCE.
+ * the operator's ARM, STOP and CLEAR.  la_src_t is that interface
+ * (la_page_run.h on the LA's session); pages without a source read
+ * LINK_LA_IDLE and refuse ARM with LINK_LA_REF_NO_SOURCE.  Only the LA image
+ * serves them.
  *
  * The rules (docs/Link.md, "The logic analyser pages"):
  * - ARM is refused while the bank is ARMED or asked to arm
