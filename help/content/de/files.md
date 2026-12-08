@@ -43,7 +43,7 @@ Nicht verfügbare Tasten sind gedimmt. Tippe darauf, um den Grund über der Tast
 | LÖSCHEN | Fragt vor dem Löschen nach. Beim Löschen einer Lauf-CSV wird der zugehörige Bericht mitgelöscht. Ordner müssen leer sein. |
 | NEU | Bietet ORDNER oder TEXTDATEI und öffnet danach die Tastatur für den Namen. |
 | INFO | Zeigt Name, Ordner, Art, Größe oder Anzahl der Einträge, Zeit und Regel. |
-| ÖFFNEN | Öffnet einen Ordner. CSV-Dateien in STAMM, USER oder BENCH öffnen auf [LOGS](logs.md), andere Dateien einschließlich Berichten im [Textbetrachter](#der-textbetrachter). Dateien über 1MiB bleiben hier: `Über 1MB: zu groß. Lade die Datei über WLAN herunter.` Dasselbe gilt für noch beschriebene Dateien: `ATEST012.TXT wird gerade geschrieben.` |
+| ÖFFNEN | Öffnet einen Ordner. CSV-Dateien öffnen auf [LOGS](logs.md), auch in einem mit NEU angelegten Ordner, wenn der Pfad des Ordners bis zu 31 Zeichen hat. Andere Dateien einschließlich Berichten im [Textbetrachter](#der-textbetrachter). Dateien über 1MiB bleiben hier: `Über 1MB: zu groß. Lade die Datei über WLAN herunter.` Dasselbe gilt für noch beschriebene Dateien: `ATEST012.TXT wird gerade geschrieben.` |
 
 Die Fußleiste unter den Spalten nennt den Bildschirm, FILES. OPTIONEN rechts öffnet die Liste SD CARD von [SETUP](setup.md#sd-card). Deren Home-Feld führt hierher zurück.
 

@@ -43,7 +43,7 @@ Unavailable buttons are dimmed. Tap one to see the reason above the button row.
 | DELETE | asks first. A run's CSV file takes its report along. A folder is deleted only when it is empty |
 | NEW | FOLDER or TEXT FILE, then the keyboard for the name |
 | INFO | name, folder, kind, size or entries, time and rule |
-| OPEN | enters a folder. A CSV file in ROOT, USER or BENCH opens on [LOGS](logs.md). Every other file, a report among them, opens in the [text viewer](#the-text-viewer). A file over 1MiB stays here, `Over 1MB: too large to open. Download it over Wi-Fi.`, and so does a file the bench is still writing, `ATEST012.TXT is being written.` |
+| OPEN | enters a folder. A CSV file opens on [LOGS](logs.md), also in a folder made with NEW, when the folder's path takes up to 31 characters. Every other file, a report among them, opens in the [text viewer](#the-text-viewer). A file over 1MiB stays here, `Over 1MB: too large to open. Download it over Wi-Fi.`, and so does a file the bench is still writing, `ATEST012.TXT is being written.` |
 
 The footer under the panes names the screen, FILES. OPTIONS at its right opens the SD CARD list of [SETUP](setup.md#sd-card). Its home tag returns here.
 
