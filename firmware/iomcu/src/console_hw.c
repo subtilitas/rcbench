@@ -15,6 +15,7 @@
 #include "tusb.h"
 
 #include "ewline_console.h"
+#include "iomcu_la.h"
 #include "console_tunnel.h"
 #include "oyline_console.h"
 #include "page_console.h"
@@ -39,7 +40,7 @@ static char s_out[PAGE_CONSOLE_OUT_LINE * 2u];
 
 /**
  * @brief The console's commands beyond the page console's: the drivers'
- *        tests.
+ *        tests and the logic analyser's words.
  * @param ctx unused
  * @param tok the line's tokens
  * @param n   how many
@@ -47,7 +48,8 @@ static char s_out[PAGE_CONSOLE_OUT_LINE * 2u];
  */
 static bool console_ext_line(void *ctx, char **tok, unsigned n)
 {
-    return ewline_console_line(ctx, tok, n) || oyline_console_line(ctx, tok, n);
+    return ewline_console_line(ctx, tok, n) || oyline_console_line(ctx, tok, n)
+           || la_hw_line(ctx, tok, n);
 }
 
 void console_hw_init(const link_dev_t *dev)
@@ -69,6 +71,7 @@ void console_hw_pass(void)
     page_console_poll(&s_console);
     ewline_console_pass();
     oyline_console_pass();
+    la_hw_console_pass();
     /* Room as the transmit buffer has it now: a write of no more than that
      * returns without waiting for the host.  The room filled, a line cut
      * where it ends, so a line of any length leaves whatever
@@ -124,4 +127,9 @@ void console_hw_say(const char *fmt, ...)
     va_start(ap, fmt);
     page_console_vsay(&s_console, fmt, ap);
     va_end(ap);
+}
+
+size_t console_hw_room(void)
+{
+    return page_console_room(&s_console);
 }

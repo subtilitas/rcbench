@@ -42,9 +42,12 @@ with it, checks the stacks of both cores, and fails when the default image
 holds a console symbol. `IOMCU_CONSOLE` and `SENSE_TRACE` both read the USB
 console; CMake refuses a build with both.
 
-Built with ARM GNU 14.2 and pico-sdk 2.3.0, the console image is 17,444
-bytes larger than the default image and holds 9,664 bytes more RAM
-(random-access memory): 2,048 of them the output buffer, 960 the USB
+Built with ARM GNU 14.2 and pico-sdk 2.3.0, the console image of board 1
+is 28,536 bytes larger than the default image. It holds 16,520 bytes less
+RAM (random-access memory): its logic analyser buffer is 48KiB, 32KiB less
+than the default image's
+([Capacity](LogicAnalyser.md#capacity)). Besides that buffer it holds
+16,248 bytes more: 2,048 of them the output buffer, 960 the USB
 transmit buffer of 1,024 bytes in place of the SDK's 64, 3,488 the signal
 wire's pin driver and 1,536 its test's reply. Core 0's deepest
 call chain is the default image's: the console keeps its work space in its
@@ -337,6 +340,29 @@ received, the bytes with a low stop bit and the buffer fills, then gives
 the longest call of each kind and the longest time from a hand-over to its
 release, in microseconds. Those times are not known before the station
 step H1 ([OpenYGE](OpenYGE.md#92-pin-driver)).
+
+## The logic analyser
+
+`la`, `la pins`, `la arm ...`, `la stop`, `la clear` and `la dump` run
+the bench logic analyser (LA) on the IOmcu
+([Console commands](LogicAnalyser.md#console-commands)). The LA drives no
+pin. `la arm` runs only while the bank is SAFE, with no ARM request
+waiting and no update session or trial image. A pin the bench holds is
+watched and keeps its holder. Every other selected pin becomes a plain
+input, and the pages refuse it until the capture ends. An ARM during a
+capture ends it at once and keeps its data (`la done end=armed`). STOP
+and the failsafe leave it running.
+
+```
+la arm 13,14 trig=uart:13:19200:55AA pre=10%
+la armed mode=edge pins=13,14 span=13-14 buf=49152B max_events=8192 res=1us trig=uart:13:19200:55AA pre=10% pull=none timeout=10000ms
+la trig t=1234567 event=819
+la done end=full events=8192 dur_us=2840112 dropped=0 overflow=0 offs=0 crc=0x1C2D3E4F
+```
+
+The capture stays in the IOmcu's RAM until the next `la arm`, `la clear`
+or a restart. `la dump` writes it in hex, 32B a line, at the pace of the
+console's output: 49,150B of a full edge capture take 1,536 lines.
 
 ## The ESC settings page
 

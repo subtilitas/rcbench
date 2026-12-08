@@ -50,7 +50,7 @@ rcbench/
     pdmini/               PD-mini-Treiber · PIO-UART
     phase_tap/            ESC-Ton-Detektor · Leser des Flankenrings · PIO-Capture
     passthru/             Durchleitung des Remote Servo Node: Puls-Decoder · Leser des Rings · rp2350: pass.pio (MIRROR, CAPTURE) · pass_cap
-    la/                   Kern des Logic Analyser des Prüfstands: Prüfung der Konfiguration gegen die Pin-Tabelle jedes Boards · Capture-Formate · Trigger · UART-Decoder; kein Pin-Treiber; nur Host-Suite
+    la/                   Logic Analyser des Prüfstands: Prüfung der Konfiguration gegen die Pin-Tabelle jedes Boards · Capture-Formate · Trigger · UART-Decoder · Capture-Session · Konsolenbefehle · rp2350: la_edge.pio, la_raw.pio · la_cap
     kst/                  Programmierung von KST- und Chaservo-Servos: Frames, Register, Grenzen, Schreibpläne, Session · rp2350: kst_line.pio · kst_line
     hitec/                Leitung der Hitec-Servos, beide Familien: Frames, Transaktionen, Decoder der Antworten · rp2350: hitec_line.pio · hitec_line
     escwire/              ESC-Einstellungen über die Signalleitung: Protokoll A, Textschnittstelle, Prüfung jedes Frames, Erkennung, Feldtabellen, Sitzung · rp2350: ew_line.pio · ew_line

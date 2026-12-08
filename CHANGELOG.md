@@ -40,6 +40,23 @@ history is in git.
   each programming session on boards 1 and 2; in SAFE it joins the PD mini
   UART in PIO2 and PIO0 stays free
   ([PIO programs](docs/LogicAnalyser.md#pio-programs)).
+- The bench logic analyser runs on the IOmcu, in every image. Boards 1
+  and 2 load its PIO programs into a block with room
+  (`protocols/la/rp2350/la_cap.c`): edge mode through a staging ring of
+  1,024 events and 2 chained DMA channels, raw mode through 1 channel
+  into the buffer. Board 3 copies the pass-through capture's ring. The
+  buffer is 80KiB on boards 1 and 2 (48KiB in the console build) and 8KiB
+  on board 3. A capture arms only while the bank is SAFE, with no ARM
+  request waiting and no update or trial image. It watches a pin the
+  bench holds without touching it, takes every other selected pin as a
+  plain input held against the pages, checks it every pass and returns
+  it as found. An ARM ends a capture at once and keeps its data; STOP and
+  the failsafe leave it running. The console build adds `la`, `la pins`,
+  `la arm`, `la stop`, `la clear` and `la dump`
+  ([Console commands](docs/LogicAnalyser.md#console-commands)).
+  `test_la_console` runs the session and the words against a model of the
+  pins, the bank and the engine. The console build of board 3 does not
+  link: its RAM does not hold the LA.
 
 ### Fixed
 

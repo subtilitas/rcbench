@@ -268,6 +268,9 @@ rcbench_suite(la_trig)
 # The LA's PIO programs, assembled from their source by the test and held to
 # the words pioasm gives (the firmware build checks the same files).
 rcbench_suite(la_pio)
+# The LA's capture session and console words against a model of the pins,
+# the bank and the capture engine.
+rcbench_suite(la_console)
 target_compile_definitions(test_la_pio PRIVATE
     "LA_EDGE_PIO=\"${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/la/rp2350/la_edge.pio\""
     "LA_RAW_PIO=\"${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/la/rp2350/la_raw.pio\""

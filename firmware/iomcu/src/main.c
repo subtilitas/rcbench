@@ -29,6 +29,7 @@
 #include "hardware/watchdog.h"
 
 #include "iomcu.h"
+#include "iomcu_la.h"
 
 #include "iomcu_link.h"
 #include "iomcu_pins.h"
@@ -744,6 +745,9 @@ int main(void)
     reset_say();
 #endif
 
+    /* The logic analyser idle: no capture, no pin taken. */
+    la_hw_init();
+
     heartbeat_init();
 
     /*
@@ -938,6 +942,10 @@ int main(void)
         hitec_port_bench_armed(&s_hitec, arm_now);
         esc_port_bench_armed(&s_esc, arm_now);
         yge_port_bench_armed(&s_yge, arm_now);
+        /* The logic analyser: an ARM the gate passes ends a capture in this
+         * pass, its data kept; STOP and the failsafe are counted and the
+         * capture goes on, as it drives nothing. */
+        la_hw_pass(gate.arm, gate.off);
         /*
          * The KST port: a failsafe edge and a disarm stop its session, and
          * no frame starts while the heartbeat or the link is not trusted.

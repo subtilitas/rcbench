@@ -69,8 +69,10 @@ add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/escwire" escwire)
 # The I2C transaction queue and its driver on the I2C blocks: the sensor
 # bus runs on them (src/sense_i2c.c).
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/i2c_txq" i2c_txq)
-# The bench logic analyser (LA): its core and, on boards 1 and 2, its PIO
-# programs, assembled and checked below.  No driver loads them yet.
+# The bench logic analyser (LA): its core, its session and console words,
+# and its RP2350 driver (src/iomcu_la.c runs them).  Boards 1 and 2 load its
+# PIO programs, assembled and checked below; board 3 reads the pass-through
+# capture's ring and uses the driver's pad checks only.
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/la"      la)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../shared/can"     can)
 # The rules of the two update slots (fw_slots.c), which src/update_hw.c
@@ -98,6 +100,8 @@ add_executable(rcbench-iomcu
     # Its pass-through: the PASS and PASS_STAT pages and the capture.
     src/iomcu_pass.c
     src/iomcu_report.c
+    # The bench logic analyser on this board's pins and capture.
+    src/iomcu_la.c
     src/xl2515.c
     src/out_pwm.c
     src/outputs_hw.c
@@ -312,9 +316,10 @@ add_custom_command(TARGET rcbench-iomcu PRE_LINK
 
 # The LA's edge and raw programs, the same way (test/host/test_la_pio.c,
 # fixtures/la_edge_words.txt, la_raw4_words.txt and la_raw8_words.txt), on
-# boards 1 and 2; board 3 reads the pass-through capture's ring instead.
+# boards 1 and 2; board 3 reads the pass-through capture's ring instead, and
+# the linker drops the programs from its image.
+target_link_libraries(rcbench-iomcu rcbench_la_rp2350)
 if(NOT IOMCU_BOARD STREQUAL "rsn")
-    target_link_libraries(rcbench-iomcu rcbench_la_rp2350)
     foreach(prog la_edge la_raw4 la_raw8)
         if(prog STREQUAL "la_edge")
             set(la_hdr la_edge.pio.h)
