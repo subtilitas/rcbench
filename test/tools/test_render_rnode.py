@@ -129,8 +129,20 @@ def test_an_output_file_takes_one_scene_and_one_language(
 
 
 def test_every_scene_has_its_two_committed_images():
-    """docs/img holds each scene in English and in German."""
-    for name in rt.SCENES:
-        for sub in rt.LANGS.values():
-            path = rt.REPO / "docs" / "img" / sub / f"rnode-{name}.png"
-            assert path.is_file(), path
+    """docs/img holds each board's scenes in English and in German."""
+    for prefix, _, skip in rt.BOARDS.values():
+        for name in rt.SCENES:
+            if name in skip:
+                continue
+            for sub in rt.LANGS.values():
+                path = rt.REPO / "docs" / "img" / sub / f"{prefix}-{name}.png"
+                assert path.is_file(), path
+
+
+def test_the_landscape_board_draws_the_angle_role_only():
+    """The turned frame shows no POWER role face and every ANGLE one."""
+    _, args, skip = rt.BOARDS["c6147l"]
+    assert args == ["c6147", "left"]
+    assert rt.POWER_ONLY <= skip
+    assert "angle" not in skip and "angle-turn" not in skip
+    assert "angle-turn" in rt.BOARDS["ws185"][2]

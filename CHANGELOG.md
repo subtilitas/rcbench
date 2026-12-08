@@ -6,6 +6,20 @@ history is in git.
 
 ## Unreleased
 
+### Added
+
+- The C6-1.47 node's ANGLE SETUP offers ORIENTATION: PORTRAIT (the
+  default), USB-C LEFT or USB-C RIGHT. Landscape turns the screen to
+  320 x 172 through the JD9853's MADCTL (0x60, 0xA0), the window's
+  34-column offset moved to the rows, and turns the touch's points and
+  zones with it. The ANGLE face lays out in columns with its ring as a bar
+  along the top edge; CALIBRATE, SETUP, the update and the power messages
+  lay out landscape as well. CALIBRATE names the long edges TOP EDGE UP
+  and BOTTOM EDGE UP while turned. The value is kept in NVS ("node",
+  "turn"); a stored value out of range reads as PORTRAIT. The POWER role
+  and the 1.85 stay in portrait. The landscape faces are in
+  `docs/img/c6land-*.png` ([Orientation](docs/Nodes-c6147.md#orientation)).
+
 ## 0.24.0-rc3 - 2026-12-08
 
 0.24.0-rc3 is the third release candidate of 0.24.0. A release

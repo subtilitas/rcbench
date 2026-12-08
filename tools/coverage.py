@@ -604,6 +604,7 @@ TRACKED = [
     "shared/dial/dk518_boot.c",
     "shared/dial/dk518_draw.c",
     "shared/dial/dkr_draw.c",
+    "shared/dial/dkr_land.c",
     "shared/dial/dial_rtouch.c",
     "shared/ncore/ncore_latch.c",
     "shared/ncore/ncore_policy.c",

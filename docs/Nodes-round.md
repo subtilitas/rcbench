@@ -149,6 +149,7 @@ all-off frame before the latch is released.
 | ARC SCALE | ANGLE: 10, 20, 30, 45, 60 or 90°: the angle that fills half a turn of the ring |
 | AUTO OFF | ANGLE: OFF, 5, 10 or 30min without link, touch or key |
 | DIM AFTER | ANGLE: OFF, 10, 30 or 60s without touch or key, then 30% backlight |
+| ORIENTATION | ANGLE, on the C6-1.47 only: PORTRAIT, USB-C LEFT or USB-C RIGHT ([Orientation](Nodes-c6147.md#orientation)); the 1.85 has no such row |
 | CALIBRATE | ANGLE: the 6-step calibration (below); the value reads `CALIBRATED` or `NOT CALIBRATED` |
 | SAVE | stores the values, clears the highest and lowest and the run, goes to METER, in the ANGLE role to the ANGLE face |
 

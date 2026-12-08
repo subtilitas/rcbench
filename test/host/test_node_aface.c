@@ -67,6 +67,9 @@ typedef struct {
     char first_bad[48]; /**< the first bad string */
 } rseen_t;
 
+/** @brief The frame the C6-1.47's strings are checked on, DKR_TURN_*. */
+static uint8_t s_rturn;
+
 /** @brief dkr_seen_fn: checks each string. @param ctx rseen_t
  *  @param t the string */
 static void on_rseen(void *ctx, const dkr_seen_t *t)
@@ -74,12 +77,12 @@ static void on_rseen(void *ctx, const dkr_seen_t *t)
     rseen_t *s = ctx;
     ++s->strings;
     bool bad = false;
-    if (!dkr_box_inside(t->box, t->in)) {
+    if (!dkr_box_in(s_rturn, t->box, t->in)) {
         ++s->outside;
         bad = true;
     }
     if (t->cell >= 0) {
-        const gfx_rect_t c = dkr_cell_rect(t->cell);
+        const gfx_rect_t c = dkr_cell_at(s_rturn, t->cell);
         if (t->box.x < c.x || t->box.y < c.y
             || t->box.x + t->box.w > c.x + c.w
             || t->box.y + t->box.h > c.y + c.h) {
@@ -108,37 +111,56 @@ static void on_rseen(void *ctx, const dkr_seen_t *t)
 }
 
 /**
- * @brief Draw a scene on the C6-1.47's 172 x 320 display and check every
+ * @brief Draw a scene on the C6-1.47's display in one turn and check every
  *        string.
  * @param sc   the scene
  * @param what its name in a failure
+ * @param turn DKR_TURN_*
  * @return true when every string lies inside the rounded text area, every
  *         cell string inside its cell, none over another, and nothing was
  *         cut short
  */
-static bool fits_rect(const dial_scene_t *sc, const char *what)
+static bool fits_turn(const dial_scene_t *sc, const char *what, uint8_t turn)
 {
     dkr_render_t r;
     gfx_canvas_t c;
     rseen_t s;
+    int w = 0;
+    int h = 0;
     memset(&s, 0, sizeof s);
+    s_rturn = turn;
     dkr_render_init(&r);
+    CHECK(dkr_render_turn(&r, turn));
     r.seen = on_rseen;
     r.seen_ctx = &s;
-    gfx_canvas_init(&c, s_rfb, DKR_W, DKR_H, 0);
+    dkr_frame_size(turn, &w, &h);
+    gfx_canvas_init(&c, s_rfb, w, h, 0);
     if (dkr_render_scene(&r, &c, sc) != DKR_DRAWN) {
-        printf("    %s: not drawn on 172 x 320\n", what);
+        printf("    %s: not drawn on %d x %d\n", what, w, h);
         return false;
     }
     if (s.outside != 0 || s.off_cell != 0 || s.overlaps != 0
         || r.shortened != 0u || s.strings == 0) {
-        printf("    %s (lang %u, 172 x 320): %d outside, %d off their cell,"
+        printf("    %s (lang %u, %d x %d): %d outside, %d off their cell,"
                " %d over another, %u cut, first \"%s\"\n", what,
-               (unsigned)sc->lang, s.outside, s.off_cell, s.overlaps,
+               (unsigned)sc->lang, w, h, s.outside, s.off_cell, s.overlaps,
                (unsigned)r.shortened, s.first_bad);
         return false;
     }
     return true;
+}
+
+/**
+ * @brief Draw a scene on the C6-1.47's 172 x 320 portrait display and on
+ *        its 320 x 172 landscape frame, and check every string on both.
+ * @param sc   the scene
+ * @param what its name in a failure
+ * @return true when both fit (fits_turn())
+ */
+static bool fits_rect(const dial_scene_t *sc, const char *what)
+{
+    return fits_turn(sc, what, DKR_TURN_NONE)
+           && fits_turn(sc, what, DKR_TURN_LEFT);
 }
 
 /**
@@ -511,12 +533,16 @@ TEST_CASE(a_hold_shows_a_second_ring_from_200ms_filling_over_1s)
     naf_hold_ring(NULL, 600u);
 }
 
+/** @brief The node's screen turns: angle_setup_at() offers ORIENTATION. */
+static bool s_turns;
+
 /** @brief Open the ANGLE SETUP and focus a row.  @param s the state
  *  @param row nrf_row_t */
 static void angle_setup_at(nrf_t *s, uint8_t row)
 {
     uint8_t rows[NRF_ROW_N];
     angle_face(s);
+    nrf_turns(s, s_turns);
     (void)nrf_press(s, 100u, false);
     const unsigned n = nrf_rows(s, rows);
     for (unsigned i = 0u; i < n; ++i) {
@@ -862,7 +888,9 @@ TEST_CASE(every_angle_face_fits_the_round_glass_in_both_languages)
         nrf_t s;
         nrf_live_t l;
         char what[48];
+        s_turns = true;         /* ORIENTATION among the rows */
         angle_face(&s);
+        nrf_turns(&s, true);
         strcpy(s.vals.name, "WWWWWWWWWWWWWWWW");
         live_angle(&l, lang);
         /* The widest readings: -180.0°, -500.0mm, a steep hinge. */
@@ -913,19 +941,27 @@ TEST_CASE(every_angle_face_fits_the_round_glass_in_both_languages)
                 nrf_turn(&s, rows[i] == NRF_ROW_LEN ? 100 : 1, 100u);
             }
         }
-        /* CALIBRATE: each step under way and taken, both results. */
-        angle_setup_at(&s, NRF_ROW_CAL);
-        (void)nrf_press(&s, 100u, false);
+        /* CALIBRATE: each step under way and taken, both results, with
+         * the edges' names of every turn. */
         l.ang.cal_ms = 2000u;
         l.ang.cal_spread_mg = 999u;
         l.ang.cal_mg = 9999u;
-        for (unsigned i = 0u; i < NAF_CAL_STEPS; ++i) {
-            snprintf(what, sizeof what, "cal step %u", i);
-            CHECK(face_fits(&s, &l, what));
-            nrf_cal_taken(&s, true);
-            CHECK(face_fits(&s, &l, what));
+        for (uint8_t t = 0u; t < NST_TURN_N; ++t) {
+            naf_cal_edges(t != NST_TURN_NONE);
+            naf_cal_turn(t);
+            angle_setup_at(&s, NRF_ROW_CAL);
             (void)nrf_press(&s, 100u, false);
+            for (unsigned i = 0u; i < NAF_CAL_STEPS; ++i) {
+                snprintf(what, sizeof what, "cal step %u, turn %u", i,
+                         (unsigned)t);
+                CHECK(face_fits(&s, &l, what));
+                nrf_cal_taken(&s, true);
+                CHECK(face_fits(&s, &l, what));
+                (void)nrf_press(&s, 100u, false);
+            }
         }
+        naf_cal_edges(false);
+        naf_cal_turn(NST_TURN_NONE);
         const uint16_t g[NAF_CAL_STEPS] = { 9999u, 9999u, 9999u, 9999u,
                                             9999u, 9999u };
         nrf_cal_done(&s, true, g, false);
@@ -947,6 +983,7 @@ TEST_CASE(every_angle_face_fits_the_round_glass_in_both_languages)
             CHECK(fits(&sc, what));
         }
     }
+    s_turns = false;
 }
 
 /** Walk CALIBRATE to step @p step (0-based) in @p lang and draw it. */

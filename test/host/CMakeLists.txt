@@ -321,6 +321,17 @@ target_sources(test_node_aface PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c")
 target_include_directories(test_node_aface PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The C6-1.47 node's ORIENTATION row and its turned CALIBRATE names.
+rcbench_suite(node_aturn)
+target_sources(test_node_aturn PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_aface.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_rface.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_rmeter.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_setup.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_scan.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c")
+target_include_directories(test_node_aturn PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # A video's frames of a RUDDER AUTO run, on the rig of the run's suites.
 # Not a test: tools/video's generator of auto-rudder runs it.
 add_executable(video_rauto video_rauto.c)

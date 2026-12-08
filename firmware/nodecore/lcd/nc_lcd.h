@@ -58,7 +58,7 @@ void nc_lcd_backlight(unsigned pct);
 
 /**
  * @brief Send a rectangle of a frame to the display, clipped to the screen.
- * @param fb the frame, NC_LCD_W x NC_LCD_H RGB565 pixels
+ * @param fb the frame, the size in force (nc_lcd_size()), RGB565 pixels
  * @param x  the first column
  * @param y  the first row
  * @param w  the columns
@@ -67,6 +67,28 @@ void nc_lcd_backlight(unsigned pct);
  *         NULL frame, or when a strip was refused or did not go
  */
 bool nc_lcd_flush_rect(const uint16_t *fb, int x, int y, int w, int h);
+
+/**
+ * @brief The frame's size in force: NC_LCD_W x NC_LCD_H, swapped while the
+ *        display is turned to landscape (nc_lcd_turn()).
+ * @param w receives the width, pixels; NULL skips it
+ * @param h receives the height, pixels; NULL skips it
+ */
+void nc_lcd_size(int *w, int *h);
+
+#if defined(NC_LCD_TURNS) && NC_LCD_TURNS
+/**
+ * @brief Turn the display: the memory access control of the turn
+ *        (NC_LCD_MADCTL_*) and the window's offsets; the frame is then
+ *        NC_LCD_H x NC_LCD_W in landscape.  Waits for the colour transfers
+ *        queued before it.  The next flush must send a whole frame drawn
+ *        for the new size.
+ * @param turn 0 portrait, 1 USB-C at the left, 2 USB-C at the right
+ *             (dkr_face.h's DKR_TURN_*); another is refused
+ * @return true when the display took the command
+ */
+bool nc_lcd_turn(unsigned turn);
+#endif
 
 #if NC_BOARD_LCD == NC_LCD_JD9853
 /**

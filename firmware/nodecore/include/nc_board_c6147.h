@@ -132,6 +132,26 @@
  *         (the factory example's rotation 0 mirrors x). */
 #define NC_TP_MIRROR_X 1
 
+/** @brief The display turns (nc_lcd_turn()): the ANGLE role's ORIENTATION
+ *         reads it in portrait or in landscape, 320 x 172. */
+#define NC_LCD_TURNS 1
+/** @brief The JD9853's memory access control (MADCTL, 0x36) for each turn:
+ *         MY 0x80 reverses the rows, MX 0x40 the columns, MV 0x20
+ *         exchanges them.  Portrait 0x00, the factory example's rotation
+ *         0.  MV with MX writes the frame's columns down the panel's rows
+ *         and its rows from the panel's right column leftwards: the
+ *         picture reads upright with USB-C at the left.  MV with MY: with
+ *         USB-C at the right.  The directions follow the controller's
+ *         address rules (the ST7789's, which the JD9853 shares); they are
+ *         not measured on the board.  In landscape the controller's 240
+ *         columns are the frame's rows: the 172 visible ones start at
+ *         NC_LCD_COL0 from either end (34 + 172 + 34 = 240), the 320 rows
+ *         at 0. @{ */
+#define NC_LCD_MADCTL_NONE  0x00u /**< portrait, USB-C at the top */
+#define NC_LCD_MADCTL_LEFT  0x60u /**< MV | MX: USB-C at the left */
+#define NC_LCD_MADCTL_RIGHT 0xA0u /**< MV | MY: USB-C at the right */
+/** @} */
+
 /** @brief The display's commands of the deep sleep's entry: the picture
  *         off, then sleep in (the JD9853's MIPI DCS commands, as the
  *         ST7789's), and the wait after SLPIN before the SPI clock may
