@@ -74,7 +74,9 @@ la_uart_res_t la_uart_until(la_uart_t *u, uint32_t now, la_uart_byte_t *out)
 la_uart_res_t la_uart_edge(la_uart_t *u, uint8_t level, uint32_t stamp,
                            uint32_t index, la_uart_byte_t *out)
 {
-    const la_uart_res_t r = la_uart_until(u, stamp, out);
+    /* A sample at the edge's own stamp reads the level before it: the
+     * samples up to and with @p stamp. */
+    const la_uart_res_t r = la_uart_until(u, stamp + 1u, out);
     const uint8_t lv = level != 0u ? 1u : 0u;
     if (lv == u->level) {
         return r;

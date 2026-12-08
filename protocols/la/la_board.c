@@ -6,8 +6,9 @@
  * boards' pin maps: firmware/iomcu/include/iomcu_pins.h (CAN controller and
  * heartbeat), shared/outputs/out_board_rbmod.c (the carrier's connectors)
  * and shared/outputs/out_board_rsn.c with rsn_pins.h (the remote servo
- * node).  The heartbeat on GPIO 3 is an input the bench holds: on the
- * module the LA may watch it; on the carrier it has no connector.
+ * node).  The heartbeat on GPIO 3 is an input the bench holds; the LA may
+ * watch it, on the module's header and on the carrier's J3.  The carrier's
+ * table is held to the connectors of outbind_rbmod_roles in test_la_cfg.
  *
  * See la_cfg.h.
  *
@@ -46,10 +47,11 @@ static const uint8_t k_module[30] = {
 /**
  * @brief The rbmod carrier: J1 PROG on 13, 14, 15, 0; J2 PWM on 2, 4, 5, 1;
  *        J6 PD MINI on 7, 6; J5 sensor bus on 16, 17; J4 I2C 2 on 18, 19;
- *        J9 TAP on 22.  No connector: 3 (heartbeat), 20, 21 (PROG 5V EN).
+ *        J9 TAP on 22; J3 HEARTBEAT on 3.  No connector: 20, 21 (PROG 5V
+ *        EN).
  */
 static const uint8_t k_rbmod[30] = {
-    F,  F,  F,  NC, F,  F,  F,  F,   /*  0 to  7 */
+    F,  F,  F,  F,  F,  F,  F,  F,   /*  0 to  7 */
     CN, CN, CN, CN, CN, F,  F,  F,   /*  8 to 15 */
     SB, SB, F,  F,  NC, NC, F,  AB,  /* 16 to 23 */
     AB, AB, AD, AD, AD, AD,          /* 24 to 29 */

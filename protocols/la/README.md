@@ -28,7 +28,7 @@ DMA (direct memory access) setup.
 - A pin the bench holds is watched, not refused: its holder keeps driving
   it. The plan names those pins (`watched`).
 - Refused pins: not on the board, ADC (analog-to-digital converter) pins,
-  pins without a connector on the carrier, the CAN (Controller Area
+  pins without a connector on the carrier (GPIO 20, 21), the CAN (Controller Area
   Network) controller's SPI (Serial Peripheral Interface) and INT on GPIO 8
   to 12, the sensor bus, any bus the caller names busy, and pins whose
   input is off (a plain DShot or PPM pad reads 0).

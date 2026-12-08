@@ -9,7 +9,8 @@
  * a sender 3% fast and 3% slow, which decodes, and 6% slow, which does
  * not; a pattern that overlaps itself; a byte that ends with no edge after
  * it; a start bit too short to be one; a line that starts low; stamps
- * that wrap inside a byte.
+ * that wrap inside a byte; an edge on a sample's own stamp, which the
+ * sample reads before it.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -421,6 +422,29 @@ TEST_CASE(the_decoder_alone_reports_framing_and_idles)
     CHECK_EQ(u.framing, 1u);
 }
 
+TEST_CASE(a_sample_at_an_edge_stamp_reads_the_level_before_it)
+{
+    /* 100,000 baud on 1us stamps: data bit 0's middle is at 1015, and the
+     * rise into bit 1 lands on it.  Bit 0 reads low: 0xFE. */
+    la_uart_t u;
+    la_uart_byte_t b;
+    la_uart_init(&u, 100000u, 1000000u, 1u);
+    CHECK_EQ(la_uart_edge(&u, 0u, 1000u, 1u, &b), LA_UART_NONE);
+    CHECK_EQ(la_uart_edge(&u, 1u, 1015u, 2u, &b), LA_UART_NONE);
+    CHECK_EQ(la_uart_until(&u, 2000u, &b), LA_UART_BYTE);
+    CHECK_EQ(b.value, 0xFEu);
+    /* The stop bit's middle at 1095: an edge there ends the byte first. */
+    la_uart_init(&u, 100000u, 1000000u, 1u);
+    CHECK_EQ(la_uart_edge(&u, 0u, 1000u, 1u, &b), LA_UART_NONE);
+    CHECK_EQ(la_uart_edge(&u, 1u, 1010u, 2u, &b), LA_UART_NONE);
+    CHECK_EQ(la_uart_edge(&u, 0u, 1095u, 3u, &b), LA_UART_BYTE);
+    CHECK_EQ(b.value, 0xFFu);
+    CHECK_EQ(b.end, 1095u);
+    /* The fall at 1095 is the next start bit. */
+    CHECK_EQ(la_uart_until(&u, 1200u, &b), LA_UART_FRAMING);
+    CHECK_EQ(b.start, 1095u);
+}
+
 int main(void)
 {
     RUN(none_fires_on_event_0_edge_on_a_selected_change);
@@ -437,5 +461,6 @@ int main(void)
     RUN(a_line_that_starts_low_waits_for_high);
     RUN(stamps_that_wrap_inside_a_byte_decode);
     RUN(the_decoder_alone_reports_framing_and_idles);
+    RUN(a_sample_at_an_edge_stamp_reads_the_level_before_it);
     return test_summary("la_trig");
 }

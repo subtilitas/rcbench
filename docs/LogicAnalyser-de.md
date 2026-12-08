@@ -56,7 +56,7 @@ etwa der Heartbeat an GPIO 3, werden mit aufgezeichnet.
 | Board | Wählbar | Abgelehnt |
 |---|---|---|
 | 1, RP2350-CAN-Modul | GPIO 0 bis 7, 13 bis 22 | 8 bis 12 CAN-SPI; 23 bis 25 nicht auf der Stiftleiste; 26 bis 29 ADC |
-| 2, rbmod-Carrier | J1 GPIO 13, 14, 15, 0; J2 GPIO 2, 4, 5, 1; J4 GPIO 18, 19; J6 GPIO 7, 6; J9 GPIO 22 | 3, 20, 21 ohne Stecker; 8 bis 12 CAN-SPI; 16, 17 Sensorbus; 26 bis 29 ADC |
+| 2, rbmod-Carrier | J1 GPIO 13, 14, 15, 0; J2 GPIO 2, 4, 5, 1; J3 GPIO 3; J4 GPIO 18, 19; J6 GPIO 7, 6; J9 GPIO 22 | 20, 21 ohne Stecker; 8 bis 12 CAN-SPI; 16, 17 Sensorbus; 26 bis 29 ADC |
 | 3, Remote Servo Node | GPIO 16 bis 33, die Pins des Pass-Through-Captures | 4, 5 Sensorbus; 40 bis 47 ADC; jeder andere Pin |
 
 Der Remote Servo Node hat kein eigenes LA-Programm. Er liest den Ring des

@@ -52,7 +52,7 @@ the heartbeat on GPIO 3, are recorded as well.
 | Board | Selectable | Refused |
 |---|---|---|
 | 1, RP2350-CAN module | GPIO 0 to 7, 13 to 22 | 8 to 12 CAN SPI; 23 to 25 not on the header; 26 to 29 ADC |
-| 2, rbmod carrier | J1 GPIO 13, 14, 15, 0; J2 GPIO 2, 4, 5, 1; J4 GPIO 18, 19; J6 GPIO 7, 6; J9 GPIO 22 | 3, 20, 21 no connector; 8 to 12 CAN SPI; 16, 17 sensor bus; 26 to 29 ADC |
+| 2, rbmod carrier | J1 GPIO 13, 14, 15, 0; J2 GPIO 2, 4, 5, 1; J3 GPIO 3; J4 GPIO 18, 19; J6 GPIO 7, 6; J9 GPIO 22 | 20, 21 no connector; 8 to 12 CAN SPI; 16, 17 sensor bus; 26 to 29 ADC |
 | 3, remote servo node | GPIO 16 to 33, the pass-through capture's pins | 4, 5 sensor bus; 40 to 47 ADC; every other pin |
 
 The remote servo node has no LA program of its own. It reads the

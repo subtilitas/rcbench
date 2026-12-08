@@ -8,7 +8,8 @@
  * that pin is not selected; the raw divider at its limits 6 (25MHz) and
  * 65,535 (2,289Hz) and one step past each; the capacity of each layout;
  * the share before the trigger; the nibble and byte packing of raw
- * samples and the ring view of an edge capture.
+ * samples and the ring view of an edge capture; the carrier's table
+ * against the connectors of its role table (outbind_rbmod_roles).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -18,6 +19,7 @@
 
 #include "la_cfg.h"
 #include "la_fmt.h"
+#include "out_bind.h"
 
 static la_req_t      r;
 static la_plan_t     p;
@@ -77,10 +79,13 @@ TEST_CASE(a_pin_the_bench_holds_is_watched_not_refused)
     st.held = (1ull << 6) | (1ull << 7);
     CHECK_EQ(run(&la_board_rbmod), LA_OK);
     CHECK_EQ(p.watched, (1ull << 6) | (1ull << 7));
-    /* The heartbeat on the module, an input the bench holds. */
+    /* The heartbeat, an input the bench holds: on the module's header and
+     * on the carrier's J3. */
     on(1, 3, 0, 0, 0);
     st.held = 1ull << 3;
     CHECK_EQ(run(&la_board_module), LA_OK);
+    CHECK_EQ(p.watched, 1ull << 3);
+    CHECK_EQ(run(&la_board_rbmod), LA_OK);
     CHECK_EQ(p.watched, 1ull << 3);
     /* A held pin with its input off reads 0 and is refused. */
     on(1, 2, 0, 0, 0);
@@ -448,6 +453,53 @@ TEST_CASE(the_edge_layout_puts_stamps_first_and_reads_a_ring)
     CHECK(!la_edges_at(&none, 0u, &s, &t));
 }
 
+/* The GPIOs on a connector of the carrier, from its role table. */
+static uint64_t rbmod_connected(const outbind_roles_t *ro)
+{
+    uint64_t m = 0u;
+    for (uint8_t c = 0u; c < ro->conn_count; c++) {
+        for (uint8_t k = 0u; k < ro->conns[c].count; k++) {
+            m |= 1ull << ro->conns[c].gpio[k];
+        }
+    }
+    for (uint8_t c = 0u; c < ro->other_count; c++) {
+        if (ro->others[c].name[0] == '\0') {
+            continue;
+        }
+        for (uint8_t k = 0u; k < 2u; k++) {
+            if (ro->others[c].gpio[k] != OUTBIND_NO_GPIO) {
+                m |= 1ull << ro->others[c].gpio[k];
+            }
+        }
+    }
+    return m;
+}
+
+TEST_CASE(the_carrier_table_follows_its_connectors)
+{
+    /* A pin on a connector is selectable, the sensor bus excepted; a pin
+     * on none is not. */
+    const outbind_roles_t *ro = outbind_roles(OUTBIND_BOARD_RBMOD);
+    CHECK(ro != NULL);
+    if (ro == NULL) {
+        return;
+    }
+    const uint64_t conn = rbmod_connected(ro);
+    CHECK((conn >> 3) & 1u);
+    for (uint8_t g = 0u; g < la_board_rbmod.gpio_count; g++) {
+        const uint8_t c = la_board_rbmod.cls[g];
+        if (g == ro->sda || g == ro->scl) {
+            CHECK_EQ(c, LA_PIN_SENSOR);
+        } else if ((conn >> g) & 1u) {
+            if (c != LA_PIN_FREE) {
+                T_FAIL("gpio %u is on a connector, class %u", g, c);
+            }
+        } else if (c == LA_PIN_FREE) {
+            T_FAIL("gpio %u is on no connector and selectable", g);
+        }
+    }
+}
+
 int main(void)
 {
     RUN(the_defaults_are_edge_mode_first_edge_10_percent_10_s);
@@ -465,5 +517,6 @@ int main(void)
     RUN(a_missing_argument_is_refused);
     RUN(raw_samples_pack_as_nibbles_and_bytes);
     RUN(the_edge_layout_puts_stamps_first_and_reads_a_ring);
+    RUN(the_carrier_table_follows_its_connectors);
     return test_summary("la_cfg");
 }

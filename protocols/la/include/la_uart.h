@@ -7,7 +7,8 @@
  * The decoder sees the line only at its edges.  A falling edge in idle is
  * a start bit.  The bits are sampled in their middle, at start + (k + 0.5)
  * bit times for k = 0 (start) to 9 (stop), with the level after the last
- * edge before that time.  An edge at a sample's own stamp counts after it.
+ * edge before that time.  An edge at a sample's own stamp counts after it:
+ * the sample reads the level before the edge.
  *
  * - A start bit that is high at its middle, or a rise before its middle,
  *   is a glitch: the decoder is idle again and the next fall starts a byte.
