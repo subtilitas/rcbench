@@ -75,6 +75,9 @@ _CONSOLE = ("the bench console build's driver test (IOMCU_CONSOLE=ON, never "
 ALLOWED = (
     ("firmware/iomcu/src/main.c", "main", "clock", "for(;;)",
      "the main loop itself: the clock read at its top and its tail"),
+    ("firmware/iomcu/src/la_main.c", "main", "clock", "for(;;)",
+     "the logic analyser image's main loop itself: the clock read at its "
+     "top"),
     ("firmware/iomcu/src/main.c", "main", "print",
      "rcbench-iomcu: output store sector", _STORE),
     ("firmware/iomcu/src/main.c", "main", "print",

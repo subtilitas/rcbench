@@ -26,8 +26,6 @@
  *                stepping, the POWER page and the rail and port switches
  * iomcu_pass.c   the remote servo node only: PASS, PASS_STAT, the
  *                pass-through's capture and its pads
- * iomcu_la.c     the bench logic analyser: its session on this board's
- *                pins and capture, and its console words
  *
  * The helpers at the end are `static inline`, so the main loop and each
  * page handler that calls one carry their own inlined copy.
@@ -170,11 +168,6 @@ extern uint64_t      s_edge_us;
 extern uint64_t      s_base_reserved;
 /** @brief A programming port was out of PWM at the last ports_hold_follow(). */
 extern bool          s_ports_held;
-/**
- * @brief The pins the bench logic analyser takes for a capture (iomcu_la.c):
- * plain inputs it reads, refused to every page until the capture ends.
- */
-extern uint64_t      s_la_pins;
 #if IOMCU_CONSOLE
 /**
  * @brief The pin the console's test of a driver holds (ewline_console.c,
@@ -1730,7 +1723,6 @@ static inline uint8_t ports_pulsing(void)
 static inline void reserve_held(void)
 {
     outputs_reserve_pins(&s_outputs, s_base_reserved
-                                     | s_la_pins
 #if IOMCU_CONSOLE
                                      | s_console_pins
 #endif

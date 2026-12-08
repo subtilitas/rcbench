@@ -40,23 +40,27 @@ history is in git.
   each programming session on boards 1 and 2; in SAFE it joins the PD mini
   UART in PIO2 and PIO0 stays free
   ([PIO programs](docs/LogicAnalyser.md#pio-programs)).
-- The bench logic analyser runs on the IOmcu, in every image. Boards 1
-  and 2 load its PIO programs into a block with room
-  (`protocols/la/rp2350/la_cap.c`): edge mode through a staging ring of
-  1,024 events and 2 chained DMA channels, raw mode through 1 channel
-  into the buffer. Board 3 copies the pass-through capture's ring. The
-  buffer is 80KiB on boards 1 and 2 (48KiB in the console build) and 8KiB
-  on board 3. A capture arms only while the bank is SAFE, with no ARM
-  request waiting and no update or trial image. It watches a pin the
-  bench holds without touching it, takes every other selected pin as a
-  plain input held against the pages, checks it every pass and returns
-  it as found. An ARM ends a capture at once and keeps its data; STOP and
-  the failsafe leave it running. The console build adds `la`, `la pins`,
-  `la arm`, `la stop`, `la clear` and `la dump`
+- The logic analyser image `rcbench-iomcu-la` (`rcbench-iomcu-rbmod-la`
+  on the carrier), built beside the normal image of boards 1 and 2. It
+  carries the link, the IOmcu update pages and the bench logic analyser,
+  and no output, programming port, supply, sensor bus or phase tap. Its
+  capture buffer is 408KiB: 83,558 edge events, or 835,584 raw samples of
+  1 to 4 pins (384KiB in the console build). IDENTITY reports
+  `LINK_CAP_LA_IMAGE` (bit 10) alone. The image's `.bin` is 62,116B. The
+  normal images hold no LA code
+  ([The LA image](docs/LogicAnalyser.md#the-la-image)).
+- The LA's driver (`protocols/la/rp2350/la_cap.c`) loads its PIO
+  programs into a block with room: edge mode through a staging ring of
+  1,024 events and 2 chained DMA channels, raw mode through 1 channel. A
+  capture arms with no update or trial image. It takes each selected pin
+  as a plain input, checks it every pass and returns it as found; a pin
+  with another function is watched and not touched. A non-zero ARM on
+  CONTROL ends a capture at once and keeps its data; the link's failsafe
+  leaves it running. The console build adds `la`, `la pins`, `la arm`,
+  `la stop`, `la clear` and `la dump`
   ([Console commands](docs/LogicAnalyser.md#console-commands)).
   `test_la_console` runs the session and the words against a model of the
-  pins, the bank and the engine. The console build of board 3 does not
-  link: its RAM does not hold the LA.
+  pins, the bank and the engine.
 
 ### Fixed
 

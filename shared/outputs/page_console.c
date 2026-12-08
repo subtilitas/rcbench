@@ -120,14 +120,6 @@ size_t page_console_take(page_console_t *c, char *buf, size_t room)
     return take_out(c, buf, whole);
 }
 
-size_t page_console_room(const page_console_t *c)
-{
-    if (c == NULL || c->used >= PAGE_CONSOLE_OUT_MAX) {
-        return 0u;
-    }
-    return PAGE_CONSOLE_OUT_MAX - c->used;
-}
-
 size_t page_console_take_part(page_console_t *c, char *buf, size_t room)
 {
     /* Whole lines where they fit, and the room filled with the first part

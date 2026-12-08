@@ -170,6 +170,14 @@ def test_a_comment_that_names_strstr_is_not_a_call(tmp_path, monkeypatch):
     src.write_text("char *p = strstr(s, needle);\n", encoding="utf-8")
     assert si.long_needles() == ["a.c:1"]
 
+def test_a_board_build_reads_its_image_and_not_the_la_image(tmp_path):
+    (tmp_path / "rcbench-iomcu-rbmod.elf").write_bytes(b"")
+    (tmp_path / "rcbench-iomcu-rbmod-la.elf").write_bytes(b"")
+    assert si.iomcu_elf(tmp_path) == tmp_path / "rcbench-iomcu-rbmod.elf"
+    named = tmp_path / "rcbench-iomcu-rbmod-la.elf"
+    assert si.iomcu_elf(named) == named
+
+
 def test_no_strstr_needle_is_long():
     """The reason NOT_TAKEN gives for strstr() holds in the tree."""
     assert si.long_needles() == []

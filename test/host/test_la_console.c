@@ -76,7 +76,8 @@ static char     lines[256][200];
 static unsigned nlines;
 static size_t   room_left;
 
-/** The capture buffer: 96KiB, as boards 1 and 2. */
+/** The capture buffer: 96KiB, below the board table's 408KiB, so the
+ *  session plans with this one (la_run_init()). */
 static uint8_t buf[98304] __attribute__((aligned(4)));
 
 static la_board_t small;  /* the carrier with a buffer of 100B */

@@ -16,12 +16,57 @@ Kern, die Programme, die Capture-Session und die Konsolenbefehle laufen in
 der Host-Suite (`test_la_cfg`, `test_la_trig`, `test_la_pio`,
 `test_la_console`).
 
-Jedes IOmcu-Image, die freigegebenen eingeschlossen, enthält die
-Capture-Session: Die Boards 1 und 2 laden die PIO-Programme, Board 3 liest
-den Ring des Pass-through-Captures. Der Konsolen-Build (`IOMCU_CONSOLE`)
+Der Capture läuft in einem eigenen IOmcu-Image, dem LA-Image
+`rcbench-iomcu-la`, auf den Boards 1 und 2
+([Das LA-Image](#das-la-image)). Die normalen IOmcu-Images enthalten
+keinen LA-Code. Der Konsolen-Build des LA-Images (`IOMCU_CONSOLE`)
 startet einen Capture mit `la arm` ([Konsolenbefehle](#konsolenbefehle)).
-In einem freigegebenen Image startet kein Screen und keine Link-Page
-einen.
+Noch startet kein Screen und keine Link-Page einen.
+
+## Das LA-Image
+
+Das LA-Image enthält den Link, das Firmware-Update des IOmcu und den LA.
+Es hat keinen Ausgang, keinen Programmier-Port, keine Versorgung, keinen
+Sensorbus und keinen Phase Tap. Jeder Pin bleibt im Reset-Zustand, bis
+ein Capture ihn als Eingang nimmt. Sein RAM geht an den Capture-Puffer:
+408KiB.
+
+| Board | Image | `.bin` | Puffer | RAM frei (ohne Heap) |
+|---|---|---|---|---|
+| 1, RP2350-CAN-Modul | `rcbench-iomcu-la` | 62.116B | 408KiB (417.792B) | 11.292B |
+| 2, rbmod-Carrier | `rcbench-iomcu-rbmod-la` | 62.116B | 408KiB (417.792B) | 11.292B |
+| 1, Konsolen-Build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 82.172B | 384KiB (393.216B) | 15.688B |
+| 3, Remote Servo Node | keines | | | |
+
+Die Größen gelten für ARM GNU Toolchain 14.2 mit pico-sdk 2.3.0. Der
+Build der Boards 1 und 2 (`firmware/iomcu/cmake/la_image.cmake`) erzeugt
+das LA-Image neben dem normalen, mit demselben Board, Link,
+Flash-Layout und derselben Version. Board 3 hat kein LA-Image: Der
+Pass-through-Capture seines normalen Images hält die Pins, die ein LA dort
+beobachten würde.
+
+Auf dem Link beantwortet das LA-Image IDENTITY, STATUS, CONTROL und die
+beiden Update-Pages, im Konsolen-Build auch CONSOLE:
+
+- IDENTITY: Die Capabilities-Bitmap ist `LINK_CAP_LA_IMAGE` (Bit 10)
+  allein. Das Board-Register nennt das Board wie im normalen Image, so
+  weiß das Panel, welches normale Image zurückkommt.
+- STATUS: Zustand IDLE, oder FAILSAFE, nachdem der Link still wurde; die
+  Fehler LINK_SILENT und WATCHDOG.
+- CONTROL: CLEAR verlässt den Failsafe. Jedes ARM ungleich 0 wird mit
+  NOT_ARMED abgewiesen und beendet einen laufenden Capture mit
+  `end=armed`.
+- Jede andere Page wird mit BAD_PAGE abgewiesen.
+
+Das Panel installiert das LA-Image über die Update-Pages des IOmcu wie
+jedes IOmcu-Image
+([Firmware-Update über den Link](Link-de.md#firmware-update-über-den-link)),
+und kehrt auf demselben Weg zum normalen Image zurück. Der Teil des
+Panels ist geplant und nicht gebaut: SETUP > IOMCU bekommt die Zeile
+LOGIC ANALYSER, ein Halten von 2s installiert das LA-Image, ein Halten von
+2s kehrt zurück, und solange das LA-Image läuft, bietet das Panel keinen
+Ausgangs-Screen an. Das Panel soll beide LA-Images, je 62.116B, so
+einbetten wie die normalen. Das Release enthält das LA-Image noch nicht.
 
 ## Die Anfrage und ihre Prüfung
 
@@ -37,10 +82,11 @@ Anteil des Captures vor dem Trigger, einen Pull und einen Timeout.
 | Pull | none, up, down | none |
 | Timeout | 1 bis 600.000ms | 10.000ms |
 
-Ein Pin, den der Prüfstand hält, etwa ein Programmier-Port während einer
-KST-Session oder der UART des PD mini, ist erlaubt. Der LA beobachtet ihn,
-und der Prüfstand treibt ihn weiter. Die Prüfung nennt diese Pins als
-beobachtet.
+Ein Pin mit einer anderen Funktion oder eingeschaltetem Ausgang ist
+erlaubt. Der LA beobachtet ihn und fasst ihn nicht an. Die Prüfung nennt
+diese Pins als beobachtet. Im LA-Image hält sonst nichts einen Pin, bis
+auf TX und RX des Links in einem Build mit UART-Transport, die die
+Prüfung als belegt abweist.
 
 Die Prüfung lehnt ab:
 
@@ -66,36 +112,34 @@ etwa der Heartbeat an GPIO 3, werden mit aufgezeichnet.
 |---|---|---|
 | 1, RP2350-CAN-Modul | GPIO 0 bis 7, 13 bis 22 | 8 bis 12 CAN-SPI; 23 bis 25 nicht auf der Stiftleiste; 26 bis 29 ADC |
 | 2, rbmod-Carrier | J1 GPIO 13, 14, 15, 0; J2 GPIO 2, 4, 5, 1; J3 GPIO 3; J4 GPIO 18, 19; J6 GPIO 7, 6; J9 GPIO 22 | 20, 21 ohne Stecker; 8 bis 12 CAN-SPI; 16, 17 Sensorbus; 26 bis 29 ADC |
-| 3, Remote Servo Node | GPIO 16 bis 33, die Pins des Pass-Through-Captures | 4, 5 Sensorbus; 40 bis 47 ADC; jeder andere Pin |
+| 3, Remote Servo Node | kein LA-Image | |
 
-Der Remote Servo Node hat kein eigenes LA-Programm. Er liest den Ring des
-Pass-Through-Captures und kennt nur den Modus edge.
+Der Sensorbus des rbmod-Carriers (J5, GPIO 16 und 17) bleibt im LA-Image
+abgelehnt, das den Bus nicht betreibt. Die Pin-Tabelle hat auch eine
+Zeile für den Remote Servo Node, der den Ring des Pass-through-Captures
+liest (GPIO 16 bis 33, nur Modus edge); kein Image nutzt sie.
 
 ## Kapazität
 
-Die Board-Tabellen erlauben 96KiB (98.304B) auf den Boards 1 und 2 und
-32KiB auf Board 3. Jedes Image gibt dem Capture den Puffer, den sein RAM
-hält, mit Platz für den Heap und für den nächsten Schritt der Ausrichtung
-der Section `.bss` (16KiB auf den Boards 1 und 2, 32KiB auf Board 3):
+Die Board-Tabellen der Boards 1 und 2 geben 408KiB (417.792B,
+`LA_BUF_MODULE` in `la_cfg.h`), den Puffer des LA-Images. Der
+Konsolen-Build gibt 384KiB; die Session plant mit dem Puffer, den sie
+bekommt.
 
 | Image | Puffer | edge | edge mit UART-Trigger | raw, 1 bis 4 Pins | raw, 5 bis 8 Pins |
 |---|---|---|---|---|---|
-| Boards 1 und 2, freigegeben | 80KiB (81.920B) | 16.384 Ereignisse | 8.192 Ereignisse | 163.840 Samples | 81.920 Samples |
-| Boards 1 und 2, Konsolen-Build | 48KiB (49.152B) | 9.830 Ereignisse | 8.192 Ereignisse | 98.304 Samples | 49.152 Samples |
-| Board 3, freigegeben | 8KiB (8.192B) | 1.024 Ereignisse | 1.024 Ereignisse | keine | keine |
+| LA-Image | 408KiB (417.792B) | 83.558 Ereignisse | 8.192 Ereignisse | 835.584 Samples | 417.792 Samples |
+| LA-Image, Konsolen-Build | 384KiB (393.216B) | 78.643 Ereignisse | 8.192 Ereignisse | 786.432 Samples | 393.216 Samples |
 
-- edge: 5B je Ereignis, ein 32-Bit-Stempel und ein 8-Bit-Zustand; auf
-  Board 3 8B, ein 32-Bit-Zustand.
+- edge: 5B je Ereignis, ein 32-Bit-Stempel und ein 8-Bit-Zustand.
 - Ein UART-Trigger lässt den Capture in einem Ring mit einer Zweierpotenz
   laufen, höchstens 8.192 Ereignisse.
 - raw: 4 Bit je Sample bei einem Span von 1 bis 4 Pins, 1B bei 5 bis 8
-  Pins.
+  Pins. Bei 25MHz hält der Puffer des LA-Images 33,4ms von 1 bis 4 Pins
+  und 16,7ms von 5 bis 8 Pins.
 - Die Stempel zählen 1us.
-- Der Staging-Ring des Modus edge auf den Boards 1 und 2 belegt 8KiB neben
-  dem Puffer ([Der Capture auf dem IOmcu](#der-capture-auf-dem-iomcu)).
-- Der Konsolen-Build von Board 3 linkt nicht: Vor dem LA hatte sein RAM
-  5.444B frei, und der Code des LA schiebt `.bss` um einen Schritt von
-  32KiB nach oben.
+- Der Staging-Ring des Modus edge belegt 8KiB neben dem Puffer
+  ([Der Capture auf dem IOmcu](#der-capture-auf-dem-iomcu)).
 
 ## Formate
 
@@ -127,8 +171,7 @@ wird dekodiert; bei 6% fällt die Abtastung des Stoppbits oder des
 Datenbits 7 in das Nachbarbit.
 
 Der Anteil vor dem Trigger gilt, wenn der Capture als Ring läuft, bis die
-CPU den Trigger sieht: beim UART-Trigger und bei jedem Trigger auf dem
-Remote Servo Node. Sonst beginnt die Aufzeichnung mit dem Trigger.
+CPU den Trigger sieht: beim UART-Trigger. Sonst beginnt die Aufzeichnung mit dem Trigger.
 
 ## PIO-Programme
 
@@ -201,40 +244,37 @@ des längsten Timeouts von 600s.
 
 ## PIO- und DMA-Budget
 
-`tools/pio_budget.py` setzt den LA neben die Boot-Treiber jedes Boards.
-In SAFE ohne Ausgangsslot halten die Boards 1 und 2 den UART des PD mini
-(12 Worte, 2 State Machines) und den Phase Tap (22 Worte, 1 State
-Machine). Das LA-Programm kommt zum UART in PIO2: 21 oder 20 Worte und 3
-State Machines. PIO0 bleibt frei. Neben jeder Programmier-Session passt
-der LA ebenso, mit höchstens 6 der 16 DMA-Kanäle in Gebrauch. Mit 6
-bidirektionalen DShot-Slots ist jeder Block voll, und der LA wird
-abgelehnt.
+Im LA-Image nutzt nur der LA die 3 PIO-Blöcke und die 16 DMA-Kanäle:
+eine State Machine, ihr Programm mit 8 oder 9 Worten und 1 oder 2
+Kanäle. `tools/pio_budget.py` setzt den LA außerdem neben die
+Boot-Treiber und Programmier-Sessions des normalen Images. Dort, in SAFE
+ohne Ausgangsslot, kommt das LA-Programm zum UART des PD mini in PIO2 (21
+oder 20 Worte, 3 State Machines); mit 6 bidirektionalen DShot-Slots ist
+jeder Block voll.
 
 ## Der Capture auf dem IOmcu
 
-`firmware/iomcu/src/iomcu_la.c` führt die Session von
-`protocols/la/la_run.c` einmal je Durchlauf der Hauptschleife aus, nach der
-Entscheidung über ARM.
+`firmware/iomcu/src/la_hw.c` führt die Session von
+`protocols/la/la_run.c` einmal je Durchlauf der Hauptschleife des
+LA-Images aus (`firmware/iomcu/src/la_main.c`).
 
 `la arm` wird abgewiesen:
 
 - solange ein Capture läuft;
-- solange die Bank ARMED ist, solange eine ARM-Anfrage wartet, und während
-  einer Update-Session oder eines Trial-Images;
+- während einer Update-Session oder eines Trial-Images;
 - bei jeder Ablehnung der Prüfung oben;
 - wenn kein PIO-Block eine freie State Machine und Platz für das Programm
-  hat oder kein DMA-Kanal (direct memory access) frei ist. Eine
-  Programmier-Session oder gebundene DShot-Slots können jeden Block füllen.
+  hat oder kein DMA-Kanal (direct memory access) frei ist. Im LA-Image
+  belegt sie sonst nichts.
 
 Pins:
 
-- Einen Pin, den der Prüfstand hält, beobachtet der LA. Er nimmt und
-  beschreibt ihn nicht, und die Option `pull` gilt für ihn nicht. Ein Pin
-  ist gehalten, wenn eine Page ihn reserviert, ein Slot ihn nennt, seine
-  Funktion weder SIO noch keine ist oder seine Richtung Ausgang ist.
-- Jeden anderen gewählten Pin nimmt der LA auf den Boards 1 und 2: Sein Pad
-  wird ein einfacher SIO-Eingang mit dem gewünschten Pull, und die Pages
-  weisen ihn ab, bis der Capture endet.
+- Einen gehaltenen Pin beobachtet der LA. Er nimmt und beschreibt ihn
+  nicht, und die Option `pull` gilt für ihn nicht. Ein Pin ist gehalten,
+  wenn seine Funktion weder SIO noch keine ist oder seine Richtung Ausgang
+  ist.
+- Jeden anderen gewählten Pin nimmt der LA: Sein Pad wird ein einfacher
+  SIO-Eingang mit dem gewünschten Pull.
 - Jeder Durchlauf prüft jeden genommenen Pin. Ein Pin mit einer anderen
   Funktion, eingeschaltetem Output Enable oder überschriebenem Output
   Enable beendet den Capture mit `end=pin`. Dieser Pin wird nicht
@@ -242,8 +282,6 @@ Pins:
 - Am Ende kehrt jeder andere genommene Pin zu seinem IO_BANK0-Steuerwort,
   seinem PADS_BANK0-Wort und seinem Ausgangs-Latch zurück, wie bei
   `la arm` gesichert. Ein isoliertes Pad wird wieder isoliert.
-- Board 3 nimmt keinen Pin. Der Pass-through-Capture liest jeden Pin von
-  GPIO 16 bis 33 in jedem Zustand.
 
 Das Ende:
 
@@ -251,23 +289,21 @@ Das Ende:
 |---|---|
 | `full` | der Puffer ist voll; bei einem Trigger, den die CPU auswertet, ist der Anteil nach dem Trigger aufgezeichnet |
 | `stop` | `la stop` |
-| `armed` | eine ARM-Anfrage: Der Capture endet im selben Durchlauf, und seine Daten bleiben |
+| `armed` | ein ARM ungleich 0, auf CONTROL geschrieben: Der Capture endet im selben Durchlauf, und seine Daten bleiben |
 | `timeout` | der Timeout aus `la arm` |
 | `pin` | ein genommener Pin, der treibt |
 
-STOP und der Failsafe lassen den Capture weiterlaufen: Der LA treibt
-nichts. Der Capture zählt sie (`offs`).
+Der Failsafe des Links lässt den Capture weiterlaufen: Der LA treibt
+nichts. Der Capture zählt ihn (`offs`).
 
-Der Modus edge schreibt auf den Boards 1 und 2 in einen Staging-Ring von
+Der Modus edge schreibt in einen Staging-Ring von
 1.024 Ereignissen, 8KiB, und jeder Durchlauf kopiert ihn in den Puffer.
 Der Ring deckt einen Durchlauf von 250us bei 4,1 Millionen Flanken je
 Sekunde und ein Flash-Fenster von 42ms bei 24.381 Flanken je Sekunde ab.
 Eine Kopie, die einen ganzen Ring zurückfällt, zählt einen `overflow` und
 macht beim neuesten Ereignis weiter; die Ereignisse dazwischen fehlen. Ein
 Zustand, den das Programm bei vollem FIFO verwirft, zählt einen `dropped`
-für den Durchlauf, der es sieht. Board 3 kopiert die 8.192 Ereignisse des
-Pass-through-Rings ebenso in seinen Puffer; das Stall-Flag seines FIFO
-gehört dem Pass-through und wird nicht gezählt.
+für den Durchlauf, der es sieht.
 
 Ein UART-Trigger feuert am Stoppbit des letzten Bytes. Die Ereignisse vom
 Startbit des ersten Bytes bis zu diesem Stoppbit zählen zum Anteil nach
@@ -279,7 +315,7 @@ oder einem Neustart. `la_run_read()` gibt sie als einen Bytestrom, das
 älteste Ereignis zuerst:
 
 - Modus edge: die Stempel, je 32 Bit Little-Endian, dann die Zustände, je
-  8 Bit, auf Board 3 32 Bit Little-Endian;
+  8 Bit;
 - Modus raw: die Samples, gepackt wie im Raw-Layout oben.
 
 Nach dem Ende berechnet der IOmcu die CRC-32 (IEEE 802.3) des Stroms, 512B
@@ -287,8 +323,8 @@ je Durchlauf, und meldet dann das Ende.
 
 ## Konsolenbefehle
 
-Die Befehle gibt es nur im Konsolen-Build (`IOMCU_CONSOLE`), über USB
-oder über die CONSOLE-Page des Panels
+Die Befehle gibt es nur im Konsolen-Build des LA-Images
+(`IOMCU_CONSOLE`), über USB oder über die CONSOLE-Page des Panels
 ([Die Prüfstandskonsole](BenchConsole-de.md#der-logic-analyser)).
 
 | Befehl | Tut |
@@ -307,22 +343,22 @@ Zeilen, solange die Konsolenausgabe 100B frei hat, höchstens 8 je
 Durchlauf.
 
 ```
-la armed mode=edge pins=13,14 span=13-14 buf=49152B max_events=9830 res=1us trig=edge pre=0% pull=none timeout=10000ms watch=13
+la armed mode=edge pins=13,14 span=13-14 buf=393216B max_events=78643 res=1us trig=edge pre=0% pull=none timeout=10000ms
 la trig t=4020 event=2
-la done end=full events=9830 dur_us=2840112 dropped=0 overflow=0 offs=0 crc=0x1C2D3E4F
+la done end=full events=78643 dur_us=2840112 dropped=0 overflow=0 offs=0 crc=0x1C2D3E4F
 la running mode=raw pins=13,14 samples=64 dur_us=830 trig=0
-la pin 13 held PROG port
+la pin 9 reserved CAN SPI
 la dump 000000 0403020105030201060302010703020108030201090302010A0302010B030201
-la dump end bytes=49150
-err la: the bank is ARMED
+la dump end bytes=393215
+err la: an update or a trial image holds the bank
 err la: span 7-13 holds gpio 8 on the CAN SPI
 err la: no PIO block free
 ```
 
 - `pre=` in `la armed` ist der Anteil vor dem Trigger, den der Capture
   behält: 0%, außer die CPU wertet den Trigger in einem Ring aus (ein
-  UART-Trigger oder jeder Trigger auf Board 3).
-- `watch=` nennt die gewählten Pins, die der Prüfstand hält.
+  UART-Trigger).
+- `watch=` nennt die gewählten Pins, die gehalten sind.
 - `la trig` gibt den Stempel des Triggers minus den Stempel bei `la arm` in
   Mikrosekunden und sein Ereignis in der Aufzeichnung. Im Modus raw ist es
   der Durchlauf, der das erste Sample sah.

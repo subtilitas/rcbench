@@ -1103,6 +1103,13 @@ typedef enum {
     LINK_CAP_CELLS       = 1u << 7, /**< a cell monitor on the balance lead*/
     LINK_CAP_PROGRAM     = 1u << 8, /**< ESC_WIRE, ESC_DATA (4.34)         */
     LINK_CAP_YGE         = 1u << 9, /**< YGE_PROG, YGE_DATA (4.42)         */
+    /**
+     * @brief The logic analyser image (rcbench-iomcu-la) answers: no output,
+     *        no programming port, the logic analyser's pages.  Set alone;
+     *        LINK_ID_HARDWARE names the board, so the panel knows which
+     *        normal image goes back.
+     */
+    LINK_CAP_LA_IMAGE    = 1u << 10,
 } link_cap_t;
 
 /* ------------------------------------------------------------------ status */

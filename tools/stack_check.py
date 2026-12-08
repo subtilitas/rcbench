@@ -107,6 +107,10 @@ and recursion are counted and named, as for the panel.
     tools/stack_check.py --iomcu [BUILD]
                                         the IOmcu's two cores; BUILD
                                         defaults to firmware/iomcu/build
+    tools/stack_check.py --iomcu BUILD/rcbench-iomcu-la.elf
+                                        the logic analyser image, an ELF
+                                        named: core 0 only, it starts no
+                                        core 1
     tools/stack_check.py [BUILD] --check-doc
                                         and hold the panel's table in
                                         docs/Performance.md and its German
@@ -842,7 +846,8 @@ def main() -> int:
     ap.add_argument("build", nargs="?")
     ap.add_argument("-v", "--verbose", action="store_true")
     ap.add_argument("--iomcu", action="store_true",
-                    help="treat BUILD as an IOmcu build and check both cores")
+                    help="treat BUILD as an IOmcu build, or an IOmcu ELF, "
+                         "and check its cores")
     ap.add_argument("--check-doc", action="store_true",
                     help="also check the documented figures against this "
                          "build: the panel task table, or with --iomcu the "

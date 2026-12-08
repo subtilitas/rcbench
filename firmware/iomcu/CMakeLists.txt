@@ -69,10 +69,8 @@ add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/escwire" escwire)
 # The I2C transaction queue and its driver on the I2C blocks: the sensor
 # bus runs on them (src/sense_i2c.c).
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/i2c_txq" i2c_txq)
-# The bench logic analyser (LA): its core, its session and console words,
-# and its RP2350 driver (src/iomcu_la.c runs them).  Boards 1 and 2 load its
-# PIO programs, assembled and checked below; board 3 reads the pass-through
-# capture's ring and uses the driver's pad checks only.
+# The bench logic analyser (LA): its core, and on boards 1 and 2 its PIO
+# programs and driver, which the LA image (cmake/la_image.cmake) runs.
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/la"      la)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../shared/can"     can)
 # The rules of the two update slots (fw_slots.c), which src/update_hw.c
@@ -100,8 +98,6 @@ add_executable(rcbench-iomcu
     # Its pass-through: the PASS and PASS_STAT pages and the capture.
     src/iomcu_pass.c
     src/iomcu_report.c
-    # The bench logic analyser on this board's pins and capture.
-    src/iomcu_la.c
     src/xl2515.c
     src/out_pwm.c
     src/outputs_hw.c
@@ -314,29 +310,6 @@ add_custom_command(TARGET rcbench-iomcu PRE_LINK
             -P "${CMAKE_CURRENT_LIST_DIR}/cmake/pio_words.cmake"
     VERBATIM)
 
-# The LA's edge and raw programs, the same way (test/host/test_la_pio.c,
-# fixtures/la_edge_words.txt, la_raw4_words.txt and la_raw8_words.txt), on
-# boards 1 and 2; board 3 reads the pass-through capture's ring instead, and
-# the linker drops the programs from its image.
-target_link_libraries(rcbench-iomcu rcbench_la_rp2350)
-if(NOT IOMCU_BOARD STREQUAL "rsn")
-    foreach(prog la_edge la_raw4 la_raw8)
-        if(prog STREQUAL "la_edge")
-            set(la_hdr la_edge.pio.h)
-        else()
-            set(la_hdr la_raw.pio.h)
-        endif()
-        add_custom_command(TARGET rcbench-iomcu PRE_LINK
-            COMMAND ${CMAKE_COMMAND}
-                    -DHEADER=${CMAKE_CURRENT_BINARY_DIR}/la/rp2350/${la_hdr}
-                    -DWORDS=${CMAKE_CURRENT_LIST_DIR}/../../test/host/fixtures/${prog}_words.txt
-                    -DNAME=${prog}
-                    -DTEST=test_la_pio
-                    -P "${CMAKE_CURRENT_LIST_DIR}/cmake/pio_words.cmake"
-            VERBATIM)
-    endforeach()
-endif()
-
 # The IOmcu's own sources are held to the same warnings as the host
 # build, scoped to this target so the SDK's headers are not judged by them.
 # -Wconversion is off here: the SDK's register macros trip it, and the shared
@@ -496,3 +469,8 @@ add_custom_command(TARGET rcbench-iomcu POST_BUILD
     BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/${iomcu_out}-pt.uf2"
                "${CMAKE_CURRENT_BINARY_DIR}/${iomcu_out}-install.uf2"
     VERBATIM)
+
+# The logic analyser image, rcbench-iomcu-la, on boards 1 and 2.
+if(NOT IOMCU_BOARD STREQUAL "rsn")
+    include("${CMAKE_CURRENT_LIST_DIR}/cmake/la_image.cmake")
+endif()

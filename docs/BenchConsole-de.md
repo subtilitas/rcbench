@@ -47,12 +47,9 @@ Standard-Image ein Symbol der Konsole enthält. `IOMCU_CONSOLE` und
 `SENSE_TRACE` lesen beide die USB-Konsole; CMake weist einen Build mit
 beiden ab.
 
-Gebaut mit ARM GNU 14.2 und pico-sdk 2.3.0 ist das Konsolen-Image von
-Board 1 28.536 Byte größer als das Standard-Image. Es belegt 16.520 Byte
-weniger RAM (Random-Access Memory): Sein Puffer des Logic Analysers ist
-48KiB groß, 32KiB weniger als der des Standard-Images
-([Kapazität](LogicAnalyser-de.md#kapazität)). Neben diesem Puffer belegt
-es 16.248 Byte mehr: 2.048 davon der Ausgabepuffer, 960 der USB-Sendepuffer
+Gebaut mit ARM GNU 14.2 und pico-sdk 2.3.0 ist das Konsolen-Image 17.444
+Byte größer als das Standard-Image und belegt 9.664 Byte mehr RAM
+(Random-Access Memory): 2.048 davon der Ausgabepuffer, 960 der USB-Sendepuffer
 von 1.024 Byte statt der 64 des SDK, 3.488 der Pin-Treiber der Signalleitung
 und 1.536 die Antwort seines Tests. Die tiefste
 Aufrufkette von Kern 0 ist die des Standard-Images: die Konsole hält ihren
@@ -365,28 +362,26 @@ Stationsschritt H1 nicht bekannt ([OpenYGE](OpenYGE-de.md#92-pin-treiber)).
 
 ## Der Logic Analyser
 
-`la`, `la pins`, `la arm ...`, `la stop`, `la clear` und `la dump`
-bedienen den Logic Analyser (LA) des Prüfstands auf dem IOmcu
-([Konsolenbefehle](LogicAnalyser-de.md#konsolenbefehle)). Der LA treibt
-keinen Pin. `la arm` läuft nur, solange die Bank SAFE ist, keine
-ARM-Anfrage wartet und weder eine Update-Session noch ein Trial-Image
-läuft. Einen Pin, den der Prüfstand hält, beobachtet der LA, und sein
-Halter behält ihn. Jeder andere gewählte Pin wird ein einfacher Eingang,
-und die Pages weisen ihn ab, bis der Capture endet. Ein ARM während eines
-Captures beendet ihn sofort und behält seine Daten (`la done end=armed`).
-STOP und der Failsafe lassen ihn weiterlaufen.
+Der Konsolen-Build des Logic-Analyser-Images (`rcbench-iomcu-la`, mit
+`-DIOMCU_CONSOLE=ON` neben dem Konsolen-Image gebaut) beantwortet `la`,
+`la pins`, `la arm ...`, `la stop`, `la clear` und `la dump`
+([Konsolenbefehle](LogicAnalyser-de.md#konsolenbefehle)). Die normalen
+Images haben keinen davon. Der LA treibt keinen Pin. `la arm` läuft ohne
+Update-Session und ohne Trial-Image. Jeder gewählte Pin wird ein
+einfacher Eingang und kehrt zurück, wie er war. Ein ARM ungleich 0, auf
+CONTROL geschrieben, beendet einen Capture sofort und behält seine Daten
+(`la done end=armed`).
 
 ```
 la arm 13,14 trig=uart:13:19200:55AA pre=10%
-la armed mode=edge pins=13,14 span=13-14 buf=49152B max_events=8192 res=1us trig=uart:13:19200:55AA pre=10% pull=none timeout=10000ms
+la armed mode=edge pins=13,14 span=13-14 buf=393216B max_events=8192 res=1us trig=uart:13:19200:55AA pre=10% pull=none timeout=10000ms
 la trig t=1234567 event=819
 la done end=full events=8192 dur_us=2840112 dropped=0 overflow=0 offs=0 crc=0x1C2D3E4F
 ```
 
 Der Capture bleibt im RAM des IOmcu bis zum nächsten `la arm`, `la clear`
 oder einem Neustart. `la dump` schreibt ihn hexadezimal, 32B je Zeile, im
-Tempo der Konsolenausgabe: 49.150B eines vollen Edge-Captures sind
-1.536 Zeilen.
+Tempo der Konsolenausgabe: die 40.960B dieses Captures sind 1.280 Zeilen.
 
 ## Die ESC-Einstellungs-Page
 

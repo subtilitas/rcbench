@@ -24,8 +24,8 @@
 #define SB ((uint8_t)LA_PIN_SENSOR)  /**< the sensor bus */
 #define NR ((uint8_t)LA_PIN_NO_RING) /**< outside the pass-through capture */
 
-/** @brief The capture buffer of boards 1 and 2: 96KiB. */
-#define BUF_MODULE 98304u
+/** @brief The capture buffer of boards 1 and 2: the LA image's. */
+#define BUF_MODULE LA_BUF_MODULE
 /** @brief The remote servo node's copy of the pass-through ring: 32KiB. */
 #define BUF_RSN 32768u
 /** @brief The RP2350's system clock. */

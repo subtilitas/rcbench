@@ -60,20 +60,20 @@ The module has two parts.
   only.
 - Raw rates are 150MHz / n for whole n from 6 to 65,535: 25MHz down to
   2,289Hz. The divider is the nearest whole n.
-- Capacity at the board table's largest buffer, boards 1 and 2 (96KiB,
-  98,304B); `la_run_init()` takes a smaller buffer, and the capacities
-  follow it:
+- Capacity at the board table's buffer, boards 1 and 2: 408KiB
+  (417,792B, `LA_BUF_MODULE`), the RAM of the logic analyser image
+  `rcbench-iomcu-la` (firmware/iomcu/src/la_hw.h). `la_run_init()` takes
+  a smaller buffer, and the capacities follow it:
 
-  | Mode | Unit | Capacity |
-  |---|---|---|
-  | Edge | 5B an event | 19,660 events |
-  | Edge with a UART trigger (a ring) | 5B an event, a power of two | 8,192 events |
-  | Raw, span 1 to 4 pins | 4 bits a sample | 196,608 samples |
-  | Raw, span 5 to 8 pins | 1B a sample | 98,304 samples |
+  | Mode | Unit | 408KiB (the LA image) | 384KiB (its console build) |
+  |---|---|---|---|
+  | Edge | 5B an event | 83,558 events | 78,643 events |
+  | Edge with a UART trigger (a ring) | 5B an event, a power of two | 8,192 events | 8,192 events |
+  | Raw, span 1 to 4 pins | 4 bits a sample | 835,584 samples | 786,432 samples |
+  | Raw, span 5 to 8 pins | 1B a sample | 417,792 samples | 393,216 samples |
 
-  The remote servo node: 4,096 events of 8B (32KiB). rcbench's images give
-  80KiB on boards 1 and 2 (48KiB in the console build) and 8KiB on the
-  remote servo node.
+  The remote servo node's table: 4,096 events of 8B (32KiB). No image runs
+  the LA on the remote servo node.
 - The pre-trigger share is 0 to 90%. It applies to a capture that runs as
   a ring until the CPU sees the trigger: the UART trigger, and every
   trigger on the remote servo node. A trigger the PIO program waits for
@@ -225,8 +225,8 @@ held pin watched and never written, an ARM request in each state, a pin
 found driving, the edge copy and its lap, the first-edge and UART
 triggers, raw samples, the timeout, STOP and the failsafe, the remote
 servo node's running ring, `la pins` and `la dump` at the console's pace,
-and the CRC-32. The driver `rp2350/la_cap.c` compiles in the IOmcu images
-only.
+and the CRC-32. The driver `rp2350/la_cap.c` compiles in the logic
+analyser image `rcbench-iomcu-la` only.
 
 ## Trademarks
 
