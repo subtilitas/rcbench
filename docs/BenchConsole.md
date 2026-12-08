@@ -338,6 +338,28 @@ the longest call of each kind and the longest time from a hand-over to its
 release, in microseconds. Those times are not known before the station
 step H1 ([OpenYGE](OpenYGE.md#92-pin-driver)).
 
+## The logic analyser
+
+The console build of the logic analyser image (`rcbench-iomcu-la`, built
+with `-DIOMCU_CONSOLE=ON` beside the console image) answers `la`,
+`la pins`, `la arm ...`, `la stop`, `la clear` and `la dump`
+([Console commands](LogicAnalyser.md#console-commands)). The normal
+images have none of them. The LA drives no pin. `la arm` runs with no
+update session or trial image. Each selected pin becomes a plain input
+and returns as found. A non-zero ARM written to CONTROL ends a capture at
+once and keeps its data (`la done end=armed`).
+
+```
+la arm 13,14 trig=uart:13:19200:55AA pre=10%
+la armed mode=edge pins=13,14 span=13-14 buf=393216B max_events=8192 res=1us trig=uart:13:19200:55AA pre=10% pull=none timeout=10000ms
+la trig t=1234567 event=819
+la done end=full events=8192 dur_us=2840112 dropped=0 overflow=0 offs=0 crc=0x1C2D3E4F
+```
+
+The capture stays in the IOmcu's RAM until the next `la arm`, `la clear`
+or a restart. `la dump` writes it in hex, 32B a line, at the pace of the
+console's output: the 40,960B of this capture take 1,280 lines.
+
 ## The ESC settings page
 
 `esc` accesses [the ESC_WIRE page](LinkEsc.md) with the same frames as the

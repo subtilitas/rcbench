@@ -12,6 +12,8 @@
 #ifndef CONSOLE_HW_H
 #define CONSOLE_HW_H
 
+#include <stddef.h>
+
 #include "link_dev.h"
 
 /**
@@ -69,5 +71,13 @@ uint8_t console_hw_page_write(void *ctx, uint8_t off, uint8_t n, const uint16_t 
  */
 void console_hw_say(const char *fmt, ...)
     __attribute__((format(printf, 1, 2)));
+
+/**
+ * @brief The console output's free bytes (page_console_room()): a listing
+ *        says its next line only while one fits.
+ *
+ * @return The free bytes.
+ */
+size_t console_hw_room(void);
 
 #endif /* CONSOLE_HW_H */

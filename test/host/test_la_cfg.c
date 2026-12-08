@@ -60,9 +60,9 @@ TEST_CASE(the_defaults_are_edge_mode_first_edge_10_percent_10_s)
     CHECK_EQ(p.span_width, 1u);
     CHECK_EQ(p.mask, 1u);
     CHECK_EQ(p.stamp_hz, 1000000u);
-    /* 96KiB of 5-byte events; the PIO waits for the first edge, so the
-     * record starts there and nothing comes before it. */
-    CHECK_EQ(p.capacity, 19660u);
+    /* 408KiB of 5-byte events (LA_BUF_MODULE); the PIO waits for the
+     * first edge, so the record starts there and nothing comes before it. */
+    CHECK_EQ(p.capacity, 83558u);
     CHECK(!p.ring);
     CHECK_EQ(p.pre, 0u);
     la_req_default(NULL);
@@ -238,7 +238,7 @@ TEST_CASE(raw_capacity_is_nibbles_up_to_4_pins_and_bytes_above)
     r.rate_hz = 1000000u;
     CHECK_EQ(run(&la_board_rbmod), LA_OK);
     CHECK_EQ(p.sample_bits, 4u);
-    CHECK_EQ(p.capacity, 196608u);
+    CHECK_EQ(p.capacity, 835584u);
     on(2, 13, 16, 0, 0);
     r.mode = LA_MODE_RAW;
     r.rate_hz = 1000000u;
@@ -249,7 +249,7 @@ TEST_CASE(raw_capacity_is_nibbles_up_to_4_pins_and_bytes_above)
     r.rate_hz = 1000000u;
     CHECK_EQ(run(&la_board_module), LA_OK);
     CHECK_EQ(p.sample_bits, 8u);
-    CHECK_EQ(p.capacity, 98304u);
+    CHECK_EQ(p.capacity, 417792u);
     /* The remote servo node has no raw program. */
     on(1, 16, 0, 0, 0);
     r.mode = LA_MODE_RAW;

@@ -14,10 +14,14 @@
 #include "pico/stdlib.h"
 #include "tusb.h"
 
-#include "ewline_console.h"
 #include "console_tunnel.h"
-#include "oyline_console.h"
 #include "page_console.h"
+#if IOMCU_LA_IMAGE
+#include "la_hw.h"
+#else
+#include "ewline_console.h"
+#include "oyline_console.h"
+#endif
 
 /**
  * @brief Characters taken in one pass: a pasted line of
@@ -39,7 +43,7 @@ static char s_out[PAGE_CONSOLE_OUT_LINE * 2u];
 
 /**
  * @brief The console's commands beyond the page console's: the drivers'
- *        tests.
+ *        tests, or in the LA image the logic analyser's words.
  * @param ctx unused
  * @param tok the line's tokens
  * @param n   how many
@@ -47,7 +51,11 @@ static char s_out[PAGE_CONSOLE_OUT_LINE * 2u];
  */
 static bool console_ext_line(void *ctx, char **tok, unsigned n)
 {
+#if IOMCU_LA_IMAGE
+    return la_hw_line(ctx, tok, n);
+#else
     return ewline_console_line(ctx, tok, n) || oyline_console_line(ctx, tok, n);
+#endif
 }
 
 void console_hw_init(const link_dev_t *dev)
@@ -67,8 +75,12 @@ void console_hw_pass(void)
         page_console_key(&s_console, c);
     }
     page_console_poll(&s_console);
+#if IOMCU_LA_IMAGE
+    la_hw_console_pass();
+#else
     ewline_console_pass();
     oyline_console_pass();
+#endif
     /* Room as the transmit buffer has it now: a write of no more than that
      * returns without waiting for the host.  The room filled, a line cut
      * where it ends, so a line of any length leaves whatever
@@ -124,4 +136,9 @@ void console_hw_say(const char *fmt, ...)
     va_start(ap, fmt);
     page_console_vsay(&s_console, fmt, ap);
     va_end(ap);
+}
+
+size_t console_hw_room(void)
+{
+    return page_console_room(&s_console);
 }

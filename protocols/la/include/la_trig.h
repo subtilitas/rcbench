@@ -89,6 +89,21 @@ bool la_trig_event(la_trig_t *t, uint32_t state, uint32_t stamp);
 bool la_trig_idle(la_trig_t *t, uint32_t now);
 
 /**
+ * @brief Events were lost: the copy of the capture's ring fell a lap
+ *        behind and goes on at @p state.
+ *
+ * A UART trigger drops the byte in progress and the pattern bytes seen,
+ * and decodes on from the line's level in @p state: low waits for the
+ * line to go high, as at the first event.  The event count stays, so the
+ * index of a later trigger is still the record's.  The other kinds keep
+ * their reference state; nothing happens before the first event.
+ *
+ * @param t      The trigger.
+ * @param state  The newest state, where the copy goes on.
+ */
+void la_trig_lost(la_trig_t *t, uint32_t state);
+
+/**
  * @brief @p count events of a ring in the 5-byte edge layout, from slot
  *        @p from on, across the ring's end.
  *

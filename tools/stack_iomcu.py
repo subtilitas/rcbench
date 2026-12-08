@@ -363,17 +363,23 @@ def iomcu_elf(build: Path) -> Path:
     """The IOmcu image's ELF in a build directory.
 
     Args:
-        build: The IOmcu build directory.
+        build: The IOmcu build directory, or an ELF of it: the logic
+            analyser image (rcbench-iomcu-la.elf, rcbench-iomcu-<board>-la.elf)
+            is named this way.
 
     Returns:
-        rcbench-iomcu.elf, the module's image, when the directory holds it;
-        else the one rcbench-iomcu-<board>.elf of a board variant
-        (IOMCU_BOARD); else the path of rcbench-iomcu.elf, which does not
-        exist.
+        @p build when it is an ELF file; else rcbench-iomcu.elf, the
+        module's image, when the directory holds it; else the one
+        rcbench-iomcu-<board>.elf of a board variant (IOMCU_BOARD), the
+        logic analyser image left out; else the path of rcbench-iomcu.elf,
+        which does not exist.
     """
+    if build.suffix == ".elf":
+        return build
     path = build / IOMCU_ELF
     if not path.exists():
-        variants = sorted(build.glob("rcbench-iomcu-*.elf"))
+        variants = sorted(p for p in build.glob("rcbench-iomcu-*.elf")
+                          if not p.name.endswith("-la.elf"))
         if len(variants) == 1:
             return variants[0]
     return path
@@ -389,6 +395,9 @@ def iomcu_check(build: Path, verbose: bool) -> tuple:
     path = iomcu_elf(build)
     if not path.exists():
         die(f"{path} not found; build the IOmcu first")
+    # The logic analyser image (firmware/iomcu/src/la_main.c) starts no
+    # core 1, and the calls NOT_TAKEN names are not all in it.
+    la_image = path.name.endswith("-la.elf")
     sys.setrecursionlimit(20000)
     elf = Elf(path)
     if elf.data[0x12:0x14] != b"\x28\x00":
@@ -454,6 +463,8 @@ def iomcu_check(build: Path, verbose: bool) -> tuple:
     for (caller, callee), (allowed, why) in NOT_TAKEN.items():
         a, b = by_name.get(caller, []), by_name.get(callee, [])
         if len(a) != 1 or len(b) != 1 or b[0] not in funcs[a[0]].calls:
+            if la_image:
+                continue
             fails.append(f"NOT_TAKEN: {caller} does not call {callee} in "
                          f"this image; take the entry out")
             continue
@@ -535,7 +546,7 @@ def iomcu_check(build: Path, verbose: bool) -> tuple:
     rows, detail = [], []
     out.append(f"{'core':<8} {'entry':<12} {'stack':>6} {'depth':>6} "
                f"{'irq':>5} {'spare':>6}  result")
-    for label, entry, where in (CORE0, CORE1):
+    for label, entry, where in ((CORE0,) if la_image else (CORE0, CORE1)):
         if isinstance(where, tuple):
             ends = [symbols.get(n, []) for n in where]
             if any(len(e) != 1 for e in ends):
@@ -572,6 +583,8 @@ def iomcu_check(build: Path, verbose: bool) -> tuple:
         rows.append((label, entry, stack, depth, irq_cost, spare,
                      through_reg))
         detail.append((label, depth, chain, addrs[0]))
+    if la_image:
+        out.append(f"{CORE1[0]:<8} not started in the logic analyser image")
     if irq_unknown:
         out.append(f"{'interrupt':<8} not followed: "
                    + "; ".join(irq_unknown))

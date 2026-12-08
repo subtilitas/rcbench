@@ -638,6 +638,8 @@ TRACKED = [
     "protocols/la/la_cfg.c",
     "protocols/la/la_uart.c",
     "protocols/la/la_trig.c",
+    "protocols/la/la_run.c",
+    "protocols/la/la_con.c",
     "shared/fwupdate/fw_sha256.c",
     "shared/fwupdate/fw_version.c",
     "shared/fwupdate/fw_image.c",

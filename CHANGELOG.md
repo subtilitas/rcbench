@@ -42,13 +42,33 @@ history is in git.
   each) sample a span at 150MHz / n, n from 6 to 65,535, packed 4 or 8
   bits a sample. Entry points `high`, `low` and (raw) `edge` wait for the
   trigger in the program. `test_la_pio` runs them in a model of the state
-  machine; the images of boards 1 and 2 hold pioasm's words to its
+  machine; the LA images of boards 1 and 2 hold pioasm's words to its
   fixtures. Edge stamps stay at 1us: in the model a DMA chain of up to 32
   cycles keeps a stamp within 1 tick, while at 83.3ns a 16-cycle chain
-  already puts it 2 ticks late. `tools/pio_budget.py` places the LA beside
-  each programming session on boards 1 and 2; in SAFE it joins the PD mini
-  UART in PIO2 and PIO0 stays free
+  already puts it 2 ticks late. `tools/pio_budget.py` places each LA mode
+  alone in the LA image of boards 1 and 2
   ([PIO programs](docs/LogicAnalyser.md#pio-programs)).
+- The logic analyser image `rcbench-iomcu-la` (`rcbench-iomcu-rbmod-la`
+  on the carrier), built beside the normal image of boards 1 and 2. It
+  carries the link, the IOmcu update pages and the bench logic analyser,
+  and no output, programming port, supply, sensor bus or phase tap. Its
+  capture buffer is 408KiB: 83,558 edge events, or 835,584 raw samples of
+  1 to 4 pins (384KiB in the console build). IDENTITY reports
+  `LINK_CAP_LA_IMAGE` (bit 10) alone. The image's `.bin` is 62,356B. The
+  normal images hold no LA code
+  ([The LA image](docs/LogicAnalyser.md#the-la-image)).
+- The LA's driver (`protocols/la/rp2350/la_cap.c`) loads its PIO
+  programs into a block with room: edge mode through a staging ring of
+  1,024 events and 2 chained DMA channels, raw mode through 1 channel. A
+  capture arms with no update or trial image. It takes each selected pin
+  as a plain input, checks it every pass and returns it as found; a pin
+  with another function is watched and not touched. A non-zero ARM on
+  CONTROL ends a capture at once and keeps its data; the link's failsafe
+  leaves it running. The console build adds `la`, `la pins`, `la arm`,
+  `la stop`, `la clear` and `la dump`
+  ([Console commands](docs/LogicAnalyser.md#console-commands)).
+  `test_la_console` runs the session and the words against a model of the
+  pins, the bank and the engine.
 
 ### Fixed
 
