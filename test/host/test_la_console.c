@@ -831,9 +831,7 @@ TEST_CASE(a_reported_stall_drops_the_uart_byte_in_progress)
 
 TEST_CASE(a_stall_before_the_end_reaches_the_trigger)
 {
-    /* la stop, then an ARM request: each end's last drain reads the loss
-     * first. */
-    for (int how = 0; how < 2; how++) {
+    for (int how = 0; how < 2; how++) {   /* la stop, then an ARM */
         reset(&small, &k_pio_ops);
         CHECK(line("la arm 13 trig=uart:13:250000:FF pre=25%"));
         push(0x1u, 3000u);   /* idle high */
@@ -843,11 +841,7 @@ TEST_CASE(a_stall_before_the_end_reaches_the_trigger)
         pass(false);
         push(0x1u, 3100u);   /* past the stop bit, after a lost state */
         stall = true;
-        if (how == 0) {
-            CHECK(line("la stop"));
-        } else {
-            pass(true);
-        }
+        if (how == 0) { CHECK(line("la stop")); } else { pass(true); }
         CHECK_EQ(run.state, LA_DONE);
         CHECK_EQ(run.dropped, 1u);
         CHECK(!run.fired);
