@@ -6,8 +6,97 @@ history is in git.
 
 ## Unreleased
 
+## 0.24.0-rc3 - 2026-12-08
+
+0.24.0-rc3 is the third release candidate of 0.24.0. A release
+candidate is a testing release whatever its minor number: GitHub
+publishes it as a pre-release and does not mark it as latest, and
+RELEASES: STABLE never offers it. It runs on the ESP32-P4 panel, as
+0.24.0-rc2 does; an ESP32-S3 panel stays on the 0.22 line and is not
+offered it.
+
+The servo test, the LIMIT RUN, RUDDER, RUDDER AUTO and LIVE read an
+angle node, the Waveshare 1.85 or the C6-1.47 in the ANGLE role, as
+ANGLE SOURCE NODE, and their READY rows name the node's state. SETUP >
+WIRELESS sets a node's role from NODE ROLE. UPDATES names the 1.85 and
+the C6-1.47 node on the power node's row. The C6-1.47 node turns its
+IMU's axes into the node frame, so it reads a deflection with the 1.85's
+sign and axis. A case for the C6-1.47 is added.
+
+The panel image with both IOmcu images is 4,814,944 bytes,
+3,311,520 bytes (40.7%) under its slot of 8,126,464. The link
+protocol stays 4.42, the C6 radio's esp_hosted 2.13.0. The assets are
+`rcbench-panel-p4-v0.24.0-rc3.zip`, `rcbench-panel-p4-v0.24.0-rc3.bin`,
+`rcbench-iomcu-v0.24.0-rc3.zip`, `rcbench-iomcu-rbmod-v0.24.0-rc3.zip`,
+`rcbench-c6-2.13.0.bin`, `rcbench-c6-merged-2.13.0.bin`,
+`rcbench-node-pwr-0.24.0-rc3.bin`, `rcbench-node-pwr-merged-0.24.0-rc3.bin`,
+`rcbench-node-bal-0.24.0-rc3.bin`, `rcbench-node-bal-merged-0.24.0-rc3.bin`,
+`rcbench-node-display-0.24.0-rc3.bin`,
+`rcbench-node-display-merged-0.24.0-rc3.bin`,
+`rcbench-node-c6147-0.24.0-rc3.bin`,
+`rcbench-node-c6147-merged-0.24.0-rc3.bin`,
+`rcbench-node-ws185-0.24.0-rc3.bin`,
+`rcbench-node-ws185-merged-0.24.0-rc3.bin`,
+`rcbench-node-srv-merged-0.24.0-rc3.bin`, `rcbench-dial-0.24.0-rc3.bin`,
+`rcbench-dial-merged-0.24.0-rc3.bin`, `rcbench-dial-k518-0.24.0-rc3.bin`,
+`rcbench-dial-k518-merged-0.24.0-rc3.bin`, a `.sig` beside each of these
+18 `.bin` files, the printer files' bundle
+`rcbench-printers-v0.24.0-rc3.txt` with its `.sig`, and `SHA256SUMS`,
+which lists the ZIP archives, the `.bin` files and the bundle and no
+signature. After the publish, `release.yml` starts `pages.yml` on `main`,
+which copies the merged images and their signatures to the web flasher.
+
+A bench on 0.23.18 or older set to RELEASES: TESTING is not offered
+0.24.0-rc3. Its check refuses the whole release list while a tag of the
+form `-rcN` is among the 5 newest releases and shows `Unexpected response
+from GitHub.` and `The version text has an invalid format.`. Load
+0.24.0-rc3 on such a bench once by hand: `rcbench-panel-p4-v0.24.0-rc3.bin`
+and its `.sig` uploaded on the Wi-Fi page, or the
+[web flasher](flasher/README.md) over USB. A bench on 0.24.0-rc1 or
+0.24.0-rc2 set to TESTING is offered 0.24.0-rc3. With RELEASES: STABLE the
+check reads `releases/latest`, which names 0.22.1, and offers nothing.
+At link-up the panel offers to update the IOmcu over CAN (Controller
+Area Network) when the IOmcu runs a different build.
+
+The IOmcu, the nodes and the Dial report MAJOR.MINOR.PATCH without the
+rc: a Dial or node on 0.24.0-rc1 or 0.24.0-rc2 reports 0.24.0, the
+version of this release's images, and UPDATES marks its step current.
+HOLD 2s TO REINSTALL on SINGLE UPDATES sends this release's image.
+UPDATES has no row for a node in the ANGLE role: a 1.85 or C6-1.47 node
+on 0.24.0-rc2 takes this release's image, with the axis map and the
+`LAY THE HINGE LEVEL` hint, after NODE ROLE switches it to POWER, from
+the POWER NODE row's HOLD 2s TO REINSTALL, or from the
+[web flasher](flasher/README.md). A C6-1.47 node then refuses the
+calibration it saved on 0.24.0-rc2 (record version 1, in the chip's
+axes) and shows `NOT CALIBRATED` until CALIBRATE runs again; the 1.85
+keeps its calibration. A node that keeps its role, a pack on the power
+node's XT60 or a firmware update running, refuses ROLE on its console
+only: the panel's entries stay as they are and the band shows no
+refusal. The C6 image of this release holds 6 links under the same
+esp_hosted 2.13.0 as 0.24.0-rc2's; a C6 on the 5-link image of
+0.24.0-rc1 gets it with HOLD 2s TO REINSTALL THE C6 RADIO. The servo
+node takes no update from a panel; the release carries its merged image
+only, for the web flasher. To set up a new bench, load both boards over
+USB as [First run, §1](docs/FirstRun.md#1-flash-both-boards) describes,
+or with the [web flasher](flasher/README.md).
+
+The entries below cover the 9 pull requests merged since v0.24.0-rc2:
+#1099 to #1107.
+
 ### Added
 
+- `hardware/mechanical/models/casing/c6lcd147_case.step`, `.stl`,
+  `c6lcd147_clip.step`, `.stl` and `c6lcd147_light_pipe.step`, `.stl` with
+  their renders: a one-piece PETG case for the Waveshare
+  ESP32-C6-Touch-LCD-1.47 with the 200mAh cell 601040, 30.1 x 50.0 x
+  18.3mm, board screwed from the bottom with 4 M2 x 6 countersunk screws
+  into its standoffs, flexures for BOOT and RST, USB-C window, 2 L-shaped
+  light pipes for the LEDs CHG and PWR, and a clip for control surfaces 2
+  to 6mm thick on one M3 screw and 2 pyramids
+  ([Mechanical parts](hardware/mechanical/README.md)).
+- `hardware/mechanical/models/parts/lipo_601040_200mah.step` and its
+  render: the cell 601040 (RmtcBal, 200mAh), 10.0 x 40.0 x 6.0mm from its
+  type number, not measured.
 - ANGLE SOURCE NODE: the servo test, the LIMIT RUN, RUDDER, RUDDER AUTO and
   LIVE read the angle node (the Waveshare 1.85 or the C6-1.47 in the ANGLE
   role) as their angle source: ANGLE SOURCE in SETUP > WIRELESS > IMU
@@ -35,6 +124,20 @@ history is in git.
   balance; 1.85 and C6-1.47: power, angle) while SAFE; a pick writes ROLE,
   the node restarts in the role, and the panel moves its bind to that
   role's entry.
+- `tools/c6_image.py device node-ws185` checks the 1.85 node's
+  application image: ESP32-S3, project `rcbench-node`, update kind 6, no
+  balance role text, inside the slot of 1,572,864 bytes. `node.yml`,
+  `ci.yml` and `release.yml` run it; `test/tools/test_release_assets.py`
+  requires `release.yml` to run `c6_image.py device <role>` for every
+  image of `devimg.c` except the C6 radio's. `docs/Nodes.md` adds the
+  section The round node (boards 3 and 4, update kinds 6 and 7, release
+  files); the web flasher's Done text after a 1.85 node write names ANGLE
+  NODE and POWER NODE.
+- `docs/Nodes-core.md` and its German twin: the node core's two halves
+  (`firmware/nodecore`, `shared/ncore`), the six boards with display,
+  touch, cell read and latch, the role table and the rules of a role
+  change, the tests and baselines, and the steps to add a board. Nodes,
+  Dial and Building link to it.
 
 ### Fixed
 
@@ -43,10 +146,19 @@ history is in git.
   `C6-1.47 node:` in the version line, `1.85 NODE` and `C6-1.47 NODE` as
   the step, and `1.85 node` and `C6-1.47 node` in the band's lines, by the
   board byte of the node's INFO.
-
 - The ANGLE face of a calibrated node with a steep hinge (q 0.50g to 0.87g)
   shows `LAY THE HINGE LEVEL` in amber as its first hint in place of a green
   `HINGE OK` under the amber `HINGE STEEP` line.
+- C6-1.47 node: the QMI8658's axes are turned into the node frame before
+  the calibration (`NC_IMU_AXIS_X/Y/Z` in the board header: node X = chip
+  -Y, node Y = chip X, node Z = chip Z; the 1.85's map is the identity),
+  and `NC_ANG_SIGN` -1 negates both hinge angles, so the C6-1.47 in its
+  clip reads a deflection with the 1.85's sign and on the same axis. A
+  `_Static_assert` stops the build on a map that is not a proper
+  rotation. The calibration record moves to version 2 (node frame); the
+  C6-1.47 refuses a version 1 record. CALIBRATE's steps 5 and 6 read
+  RIGHT EDGE UP and LEFT EDGE UP on the C6-1.47, whose USB-C is at the
+  top (`NC_CAL_EDGE_SWAP`). `docs/Nodes-c6147.md` section IMU axes.
 
 ## 0.24.0-rc2 - 2026-12-07
 
@@ -124,18 +236,6 @@ The entries below cover the 44 pull requests merged since v0.24.0-rc1:
 
 ### Added
 
-- `hardware/mechanical/models/casing/c6lcd147_case.step`, `.stl`,
-  `c6lcd147_clip.step`, `.stl` and `c6lcd147_light_pipe.step`, `.stl` with
-  their renders: a one-piece PETG case for the Waveshare
-  ESP32-C6-Touch-LCD-1.47 with the 200mAh cell 601040, 30.1 x 50.0 x
-  18.3mm, board screwed from the bottom with 4 M2 x 6 countersunk screws
-  into its standoffs, flexures for BOOT and RST, USB-C window, 2 L-shaped
-  light pipes for the LEDs CHG and PWR, and a clip for control surfaces 2
-  to 6mm thick on one M3 screw and 2 pyramids
-  ([Mechanical parts](hardware/mechanical/README.md)).
-- `hardware/mechanical/models/parts/lipo_601040_200mah.step` and its
-  render: the cell 601040 (RmtcBal, 200mAh), 10.0 x 40.0 x 6.0mm from its
-  type number, not measured.
 - `release.yml` publishes the application images of the 1.85 node
   (`rcbench-node-ws185-<version>.bin`) and of the K518
   (`rcbench-dial-k518-<version>.bin`) with their `.sig` files, so
