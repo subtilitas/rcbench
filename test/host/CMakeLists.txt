@@ -118,6 +118,7 @@ add_subdirectory("${SHARED}/esc"      esc)
 add_subdirectory("${SHARED}/sense"    sense)
 add_subdirectory("${SHARED}/fwupdate" fwupdate)
 add_subdirectory("${SHARED}/webaccess" webaccess)
+add_subdirectory("${SHARED}/la_sr"    la_sr)
 add_subdirectory("${SHARED}/clock"    clock)
 add_subdirectory("${SHARED}/mstime"   mstime)
 add_subdirectory("${SHARED}/vibe"     vibe)
@@ -185,6 +186,7 @@ set(UNDER_TEST
     rcbench_mcp4728
     rcbench_fwupdate
     rcbench_webaccess
+    rcbench_la_sr
     rcbench_clock
     rcbench_vibe
     rcbench_ledstrip
@@ -1024,3 +1026,17 @@ if(NOT ENABLE_COVERAGE)
     set_tests_properties(prn_bundle_parity PROPERTIES TIMEOUT 120
         REQUIRED_FILES "${PRN_PY_TOOLS}")
 endif()
+
+# The logic analyser's sigrok files: test_la_sr reads every archive back
+# through zlib, which also stands in for the panel's ROM deflate; the
+# archives it keeps are opened by Python's zipfile.
+find_package(ZLIB REQUIRED)
+rcbench_suite(la_sr)
+target_link_libraries(test_la_sr PRIVATE ZLIB::ZLIB)
+target_compile_definitions(test_la_sr PRIVATE
+    "LA_SR_OUT_DIR=\"${CMAKE_CURRENT_BINARY_DIR}/la_sr\"")
+set_tests_properties(la_sr PROPERTIES FIXTURES_SETUP la_sr_archives)
+add_test(NAME la_sr_check
+         COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/check_la_sr.py"
+                 "${CMAKE_CURRENT_BINARY_DIR}/la_sr")
+set_tests_properties(la_sr_check PROPERTIES FIXTURES_REQUIRED la_sr_archives)

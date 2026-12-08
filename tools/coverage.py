@@ -669,6 +669,7 @@ TRACKED = [
     "shared/webaccess/wa_api.c",
     "shared/webaccess/wa_api_write.c",
     "shared/webaccess/wa_app.c",
+    "shared/la_sr/la_sr.c",
     "shared/clock/wall_clock.c",
     "shared/scanner/scan_line.c",
     "shared/scanner/gm861.c",

@@ -24,7 +24,7 @@ runs:
         mkdir -p ~/.apt-archives/partial
         sudo apt-get install -y --no-install-recommends \
           -o Dir::Cache::Archives="$HOME/.apt-archives" \
-          cmake ninja-build gcc fonts-dejavu-core valgrind
+          cmake ninja-build gcc fonts-dejavu-core valgrind zlib1g-dev
         # apt writes as root; the cache step saves as the runner's user.
         sudo chown -R "$(id -u):$(id -g)" ~/.apt-archives
         python3 -m pip install pillow==12.3.0
