@@ -5234,11 +5234,13 @@ Meldungsfeld über der Tastenzeile, in der Schrift 12 x 24.
 Eine CSV-Datei, die LOGS in einem seiner drei Ordner (STAMM, USER, BENCH)
 listet, öffnet sich auf der zugehörigen Registerkarte von [Logs](#logs):
 eine Laufdatei des Prüfstands in der Grafik, jede andere CSV in der
-Importansicht. Eine CSV im Ordner eines Servos öffnet sich in LOGS, aus
-diesem Ordner gelesen: `servo run_nnn.csv` eines ARMED-Laufs auf der
-Registerkarte BENCH, jede andere CSV auf USER. LOGS wählt seine Vorlage
-nach den Namen der Aufzeichnungsordner, daher öffnen sich diese Dateien
-in der Importansicht. Überschreitet sie 2GiB minus 1 Byte, zeigt LOGS
+Importansicht. Eine CSV in jedem anderen Ordner, dem Ordner eines Servos
+oder einem mit NEU angelegten, öffnet sich in LOGS, aus diesem Ordner
+gelesen: `servo run_nnn.csv` eines ARMED-Laufs auf der Registerkarte
+BENCH, jede andere CSV auf USER. Eine Laufdatei des Prüfstands öffnet sich
+auch dort in der Grafik, jede andere CSV in der Importansicht. Der Pfad
+des Ordners hat bis zu 31 Zeichen, `USER/LOGS/` und ein Name von 21; eine
+CSV in einem längeren Pfad öffnet sich im Textbetrachter. Überschreitet sie 2GiB minus 1 Byte, zeigt LOGS
 stattdessen die Dateiliste mit dem Grund. Wurde die Karte seit dem
 Einlesen der FILES-Liste getauscht, öffnet sich nichts. Die Meldung lautet
 `Die Karte wurde entnommen oder getauscht. Tippe auf AKTUALISIEREN.`

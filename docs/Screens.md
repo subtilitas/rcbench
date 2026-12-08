@@ -4817,10 +4817,13 @@ above the row of buttons, using the 12 x 24 font.
 
 A CSV listed by LOGS in one of its three folders (ROOT, USER, BENCH)
 opens on that folder's [Logs](#logs) tab: a run file the bench wrote in
-the plot, any other CSV in the import view. A CSV in a servo's folder
-opens in LOGS, read from that folder: an ARMED run's `servo run_nnn.csv`
-on the BENCH tab, every other CSV on the USER tab. LOGS chooses its preset
-by the names of the log folders, so these files open in the import view. If it exceeds
+the plot, any other CSV in the import view. A CSV in any other folder,
+a servo's folder or one made with NEW, opens in LOGS, read from that
+folder: an ARMED run's `servo run_nnn.csv` on the BENCH tab, every other
+CSV on the USER tab. A run file the bench wrote opens in the plot there
+too, any other CSV in the import view. The folder's path takes up to 31
+characters, `USER/LOGS/` and a name of 21; a CSV in a longer path opens in
+the text viewer. If it exceeds
 2GiB minus 1 byte, LOGS shows its file list and the reason instead. If the
 card was swapped after FILES listed it, nothing opens and the message is
 `The card was taken out or swapped. Tap RESCAN.`

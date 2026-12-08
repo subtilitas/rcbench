@@ -19,6 +19,7 @@
  * - a_servo_folders_csv_opens_in_logs_and_its_report_in_the_viewer
  * - a_run_of_a_23_character_id_opens_from_its_own_folder
  * - a_folder_past_logs_room_opens_nothing
+ * - a_csv_in_a_folder_of_ones_own_opens_in_logs
  *
  * SPDX-License-Identifier: MIT
  */
@@ -509,13 +510,13 @@ TEST_CASE(a_servo_folders_csv_opens_in_logs_and_its_report_in_the_viewer)
     CHECK_STR_EQ(view_row0(), "RCBENCH SERVO TEST REPORT");
     CHECK(screen()->back());
     CHECK(views(0, "baseline.txt"));
-    /* A folder in Servos that is no id: a CSV there is a CSV, in the
-     * viewer as anywhere outside LOGS' folders. */
+    /* A folder in Servos that is no id: a CSV there is a CSV, in LOGS
+     * on USER's tab as in any folder of one's own. */
     fresh_servos();
     CHECK(open_dir(0, "Servos"));
     CHECK(open_dir(0, "notes"));
     CHECK_EQ(kind_of(0, "limit run_001.csv"), FM_KIND_CSV);
-    CHECK(views(0, "limit run_001.csv"));
+    CHECK(in_logs(0, "limit run_001.csv", LOG_TAB_USER));
     log_viewer_set_io(NULL);
 }
 
@@ -569,6 +570,64 @@ TEST_CASE(a_folder_past_logs_room_opens_nothing)
     log_viewer_set_io(NULL);
 }
 
+/*
+ * Folders made in FILES: a run's CSV in one opens in LOGS' plot, read from
+ * that folder, on USER's tab; its report in the viewer.  A folder at the
+ * card's root, one in a log folder, one 3 deep, and one whose path takes
+ * LOGS' whole room of CARD_RUN_DIR_MAX - 1 characters.  One character more
+ * and the CSV opens in the viewer, as a CSV LOGS cannot read from its
+ * folder whole.
+ */
+TEST_CASE(a_csv_in_a_folder_of_ones_own_opens_in_logs)
+{
+    /* 31 characters: "USER/" 5, "Sommer Messungen Mai Q1" 23, "/ab" 3. */
+    static const char k_full[] = "USER/Sommer Messungen Mai Q1/ab";
+    _Static_assert(sizeof(k_full) == CARD_RUN_DIR_MAX, "LOGS' whole room");
+    static const struct {
+        const char *path;   /* the folder, from the card's root */
+    } dirs[] = {
+        { "Meine Logs" },
+        { "USER/LOGS/Sommer" },
+        { "USER/Projekt/Servo A" },
+        { k_full },
+    };
+    for (size_t k = 0u; k < sizeof(dirs) / sizeof(dirs[0]); ++k) {
+        fresh_reports();
+        char p[96];
+        snprintf(p, sizeof(p), "%s/ATEST021.CSV", dirs[k].path);
+        put(p, k_csv);
+        snprintf(p, sizeof(p), "%s/ATEST021.TXT", dirs[k].path);
+        put(p, k_report);
+        ui_router_goto(SCREEN_SETUP);
+        ui_router_goto(SCREEN_FILES);
+        settle();
+        /* Down the folders one name at a time. */
+        char walk[96];
+        snprintf(walk, sizeof(walk), "%s", dirs[k].path);
+        for (char *name = strtok(walk, "/"); name != NULL;
+             name = strtok(NULL, "/")) {
+            CHECK(open_dir(0, name));
+        }
+        CHECK_STR_EQ(files_screen_pane(0)->dir, dirs[k].path);
+        s_lv_opened[0] = '\0';
+        CHECK(opens_in_logs(0, "ATEST021.CSV", LOG_TAB_USER));
+        CHECK_STR_EQ(s_lv_opened, dirs[k].path);
+        CHECK(views(0, "ATEST021.TXT"));
+    }
+    /* 32 characters: past LOGS' room, the CSV opens in the viewer. */
+    fresh_reports();
+    put("USER/Sommer Messungen Mai Q1/abc/ATEST021.CSV", k_csv);
+    ui_router_goto(SCREEN_SETUP);
+    ui_router_goto(SCREEN_FILES);
+    settle();
+    CHECK(open_dir(0, "USER"));
+    CHECK(open_dir(0, "Sommer Messungen Mai Q1"));
+    CHECK(open_dir(0, "abc"));
+    CHECK_EQ(strlen(files_screen_pane(0)->dir), (size_t)CARD_RUN_DIR_MAX);
+    CHECK(views(0, "ATEST021.CSV"));
+    log_viewer_set_io(NULL);
+}
+
 int main(void)
 {
     RUN(every_report_the_list_labels_opens_in_the_viewer);
@@ -579,6 +638,7 @@ int main(void)
     RUN(a_servo_folders_csv_opens_in_logs_and_its_report_in_the_viewer);
     RUN(a_run_of_a_23_character_id_opens_from_its_own_folder);
     RUN(a_folder_past_logs_room_opens_nothing);
+    RUN(a_csv_in_a_folder_of_ones_own_opens_in_logs);
     fh_free(&g_h);
     free(s_fb);
     return test_summary("files_open");

@@ -6,6 +6,14 @@ history is in git.
 
 ## Unreleased
 
+### Fixed
+
+- OPEN in FILES on a CSV file in a folder made with NEW, such as
+  `Meine Logs` or `USER/LOGS/Sommer`, opens it in LOGS, read from that
+  folder on the USER tab: a run file the bench wrote in the plot, any other
+  CSV in the import view. A folder whose path takes 32 characters or more
+  keeps the CSV in the text viewer.
+
 ## 0.24.0-rc3 - 2026-12-08
 
 0.24.0-rc3 is the third release candidate of 0.24.0. A release

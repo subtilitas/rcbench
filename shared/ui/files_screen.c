@@ -613,7 +613,8 @@ int fs_bar_scroll_at(int i, int top)
 /**
  * @brief Whether OPEN hands entry @p e of folder @p dir to LOGS: a .csv
  *        file LOGS' list holds (log_select_lists()) in the folder of one of
- *        its tabs or in a servo's id folder (servo_dir_parse()).  A
+ *        its tabs, or in any other folder LOGS reads whole, a path of up to
+ *        CARD_RUN_DIR_MAX - 1 characters (log_viewer_show_in()).  A
  *        report LOGS lists too (log_report_number()) opens in
  *        the text viewer, as LOGS' own OPEN on it does.
  * @param dir  the entry's folder
@@ -624,7 +625,7 @@ static bool logs_shows(const char *dir, const fm_entry_t *e)
 {
     log_viewer_tab_t tab;
     return !e->is_dir
-           && (log_viewer_tab_of(dir, &tab) || servo_dir_parse(dir, NULL, 0u))
+           && (log_viewer_tab_of(dir, &tab) || strlen(dir) < CARD_RUN_DIR_MAX)
            && log_select_lists(e->name) && log_report_number(e->name) < 0;
 }
 
@@ -711,8 +712,10 @@ static void start_job(fm_err_t err, const char *name)
 
 /**
  * @brief OPEN on a file LOGS shows: LOGS, on that file's tab, with it
- *        open; a CSV of a servo's id folder read from that folder.  A file LOGS' list does not hold now, one gone from the
- *        card since this list was read, stays here with FM_E_NOT_FOUND.
+ *        open; a CSV of any other folder, a servo's id folder or one made
+ *        in FILES, read from that folder.  A file LOGS' list does not hold
+ *        now, one gone from the card since this list was read, stays here
+ *        with FM_E_NOT_FOUND.
  * @param e  the entry
  */
 static void open_in_logs(const fm_entry_t *e)
@@ -724,8 +727,9 @@ static void open_in_logs(const fm_entry_t *e)
     if (log_viewer_tab_of(here->dir, &tab)) {
         r = log_viewer_show(tab, e->name, here->mount);
     } else {
-        /* A servo's folder, read where it is: an ARMED run on BENCH's
-         * tab, as the AUTO LOG FOLDER's runs, every other CSV on USER's. */
+        /* Any other folder, read where it is: a servo's ARMED run on
+         * BENCH's tab, as the AUTO LOG FOLDER's runs, every other CSV on
+         * USER's. */
         (void)servo_run_parse(e->name, &kind, NULL);
         r = log_viewer_show_in((kind == SERVO_KIND_RUN) ? LOG_TAB_BENCH
                                                         : LOG_TAB_USER,
