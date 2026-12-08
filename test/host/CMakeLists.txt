@@ -263,10 +263,11 @@ rcbench_suite(servo_angle_pick_node)
 # NODE ROLE on the node entries of SETUP > WIRELESS.
 rcbench_suite(wireless_role)
 rcbench_suite(tca9554)
-# The bench logic analyser's core (protocols/la): the configuration check,
-# the trigger and the UART decoder.
+# The bench logic analyser (protocols/la): the configuration check, the
+# trigger, the UART decoder and the PIO programs (read from test/host).
 rcbench_suite(la_cfg)
 rcbench_suite(la_trig)
+rcbench_suite(la_pio)
 rcbench_suite(dialknob_golden)
 rcbench_suite(ncore_policy)
 rcbench_suite(ncore_latch)

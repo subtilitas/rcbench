@@ -36,6 +36,19 @@ history is in git.
   decoder. A pin the bench holds is watched, not refused. No firmware
   image runs a capture
   ([The bench logic analyser](docs/LogicAnalyser.md)).
+- The bench logic analyser's PIO programs in `protocols/la/rp2350/`:
+  `la_edge` (9 words) pushes the span at the start and after every change,
+  read every 2 cycles (13.3ns at 150MHz); `la_raw4` and `la_raw8` (8 words
+  each) sample a span at 150MHz / n, n from 6 to 65,535, packed 4 or 8
+  bits a sample. Entry points `high`, `low` and (raw) `edge` wait for the
+  trigger in the program. `test_la_pio` runs them in a model of the state
+  machine; the images of boards 1 and 2 hold pioasm's words to its
+  fixtures. Edge stamps stay at 1us: in the model a DMA chain of up to 32
+  cycles keeps a stamp within 1 tick, while at 83.3ns a 16-cycle chain
+  already puts it 2 ticks late. `tools/pio_budget.py` places the LA beside
+  each programming session on boards 1 and 2; in SAFE it joins the PD mini
+  UART in PIO2 and PIO0 stays free
+  ([PIO programs](docs/LogicAnalyser.md#pio-programs)).
 
 ### Fixed
 

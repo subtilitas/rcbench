@@ -267,7 +267,9 @@ under `shared/safety` or `shared/outputs` is added or changed.
     the C around it. It includes the module's core and pico-sdk headers
     only. Its header includes no pico-sdk header. A driver on a
     fixed-function block of the chip, such as an I2C block, has no `.pio`
-    program, and its `README.md` says "no PIO program";
+    program, and its `README.md` says "no PIO program". An `rp2350/`
+    folder that holds `.pio` programs and no C to load them has no C file
+    and no header, and its `README.md` says "no pin driver";
   - a `README.md`: what the module does, its constraints with numbers, its
     interface, and the CMake lines that add it to another project.
 

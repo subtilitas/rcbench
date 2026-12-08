@@ -10,7 +10,10 @@ und treibt keinen seiner Pins.
 Der Kern des LA ist das Modul `protocols/la/`
 ([README](https://github.com/subtilitas/rcbench/blob/main/protocols/la/README.md)).
 Er prüft eine Capture-Anfrage, legt die Capture-Formate fest und wertet
-den Trigger aus. Er läuft in der Host-Suite (`test_la_cfg`, `test_la_trig`).
+den Trigger aus. Seine PIO-Programme (programmable input/output) für die
+Modi edge und raw liegen in `protocols/la/rp2350/`. Alles davon läuft in
+der Host-Suite (`test_la_cfg`, `test_la_trig`, `test_la_pio`). Die Images
+der Boards 1 und 2 assemblieren die Programme, und kein Treiber lädt sie:
 Kein Firmware-Image führt einen Capture aus, und kein Konsolenbefehl und
 kein Screen startet einen.
 
@@ -108,6 +111,86 @@ Datenbits 7 in das Nachbarbit.
 Der Anteil vor dem Trigger gilt, wenn der Capture als Ring läuft, bis die
 CPU den Trigger sieht: beim UART-Trigger und bei jedem Trigger auf dem
 Remote Servo Node. Sonst beginnt die Aufzeichnung mit dem Trigger.
+
+## PIO-Programme
+
+Die Boards 1 und 2 führen einen Capture auf einer PIO-State-Machine aus.
+Der Span ist die IN-Pingruppe der State Machine: IN_BASE ist der
+niedrigste Pin, und IN_COUNT des RP2350 ist die Breite des Spans, sodass
+Pins über dem Span als 0 gelesen werden. Kein Programm treibt einen Pin
+oder setzt eine Pinrichtung.
+
+| Programm | Modus | Worte | DMA-Kanäle (direct memory access) |
+|---|---|---|---|
+| `la_edge` (`la_edge.pio`) | edge | 9 | 2: der Zustand, dann der daran verkettete Stempel |
+| `la_raw4` (`la_raw.pio`) | raw, Span von 1 bis 4 Pins | 8 | 1 |
+| `la_raw8` (`la_raw.pio`) | raw, Span von 5 bis 8 Pins | 8 | 1 |
+
+Der Einsprungpunkt nennt den Trigger:
+
+| Einsprung | Modus edge | Modus raw |
+|---|---|---|
+| `start` | kein Trigger und erste Flanke: Ereignis 0 sofort, dann jede Änderung | kein Trigger: Sample 0 sofort |
+| `high`, `low` | Pegel: `wait jmppin` hält jedes Push zurück, bis der JMP-Pin, der Pin des Triggers, auf dem Pegel ist | Pegel: Sample 0 einen geteilten Takt nach dem Ende des Wartens (`high` 2 Takte, ein Sprung dazwischen) |
+| `edge` | keiner | erste Flanke: der Span wird alle 3 geteilten Takte gelesen, bis er vom Start abweicht |
+
+Modus edge:
+
+- Die Schleife liest den Span alle 2 Takte (13,3ns bei 150MHz). Ein Puls
+  von 2 Takten oder mehr wird gesehen. Ein Puls von 1 Takt (6,7ns) wird
+  bei jeder zweiten Phase gesehen.
+- Eine Änderung wird 2 bis 3 Takte nach der Bewegung des Pins gepusht,
+  die 2 Takte des Eingangssynchronisierers eingeschlossen. Das Push dauert
+  3 weitere Takte; ein Pin, der sich in diesen 5 Takten erneut bewegt,
+  wird beim nächsten Lesen gesehen, im Zustand, den er dann hat.
+- Der Trigger erste Flanke braucht kein Warten im Programm: Die CPU findet
+  die erste Änderung eines gewählten Pins im Strom. Eine Änderung eines
+  nicht gewählten Pins im Span wird davor aufgezeichnet.
+- Der RX-FIFO (first in, first out) hält 4 Zustände, verbunden 8. Ist er
+  voll, fällt ein Zustand weg, und FDEBUG.RXSTALL wird gesetzt.
+
+Modus raw:
+
+- `in pins` läuft einmal alle n Takte, n der ganzzahlige Taktteiler von 6
+  bis 65.535 (25MHz bis 2.289Hz). Das Eingangsschieberegister schiebt
+  nach rechts und pusht bei 32 Bit, sodass ein Wort im Speicher die
+  Samples in der Reihenfolge des Raw-Layouts oben hält.
+- Der Trigger erste Flanke liest den ganzen Span mit der geteilten Rate:
+  Ein Pegel, der kürzer als 3 Sample-Perioden anliegt, kann verpasst
+  werden, und eine Änderung eines nicht gewählten Pins im Span startet die
+  Aufzeichnung.
+
+## Stempel
+
+Die Edge-Stempel zählen die 1us von TIMER0. Der verkettete DMA-Kanal
+liest den Timer nach dem Zustand, also liegt ein Stempel um den Push-Weg
+und die DMA hinter seiner Flanke:
+
+| Weg | Takte bei 150MHz |
+|---|---|
+| Synchronisierer und Lesen | 2 bis 3 |
+| Push | 4 |
+| DMA-Kette, je Ereignis | nicht gemessen (Messung S3 am Prüfplatz) |
+| im RX-FIFO davor wartende Ereignisse | bis zu 3 x die DMA-Kette |
+
+Im Host-Modell hält eine DMA-Kette von bis zu 32 Takten je Ereignis jeden
+Stempel innerhalb von 1 Tick (1us) seiner Flanke, Bursts, die den FIFO
+füllen, eingeschlossen. TIMER1 mit clk_ref (12MHz) gäbe Ticks von
+83,3ns; eine DMA-Kette von 16 Takten legt den Stempel einer einzelnen
+Flanke schon 2 Ticks zu spät, also hält der feinere Tick erst, wenn S3
+die Kette misst. Bei 1us laufen die Stempel nach 4.295s über, oberhalb
+des längsten Timeouts von 600s.
+
+## PIO- und DMA-Budget
+
+`tools/pio_budget.py` setzt den LA neben die Boot-Treiber jedes Boards.
+In SAFE ohne Ausgangsslot halten die Boards 1 und 2 den UART des PD mini
+(12 Worte, 2 State Machines) und den Phase Tap (22 Worte, 1 State
+Machine). Das LA-Programm kommt zum UART in PIO2: 21 oder 20 Worte und 3
+State Machines. PIO0 bleibt frei. Neben jeder Programmier-Session passt
+der LA ebenso, mit höchstens 6 der 16 DMA-Kanäle in Gebrauch. Mit 6
+bidirektionalen DShot-Slots ist jeder Block voll, und der LA wird
+abgelehnt.
 
 ## Die Capture-Datei
 

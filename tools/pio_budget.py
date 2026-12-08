@@ -6,10 +6,11 @@ machines and 32 instruction words, and 16 DMA (direct memory access)
 channels.  The tool reads the length of every program from the .pio files
 under protocols/, as pioasm 2.3.0 counts it: one word an instruction or
 `.word`, at most 32, `.origin` a fixed offset given before the first
-instruction, `.wrap_target` and `.wrap` inside the program.  It loads each
-board's programs into a model of the chip, in the order the board starts
-them, and reports per block the words used and free and the state
-machines used, and the DMA channels used.
+instruction, `.wrap_target` and `.wrap` inside the program, `.pio_version`
+before the first program or inside one.  It loads each board's programs
+into a model of the chip, in the order the board starts them, and reports
+per block the words used and free and the state machines used, and the DMA
+channels used.
 
 The model places a program as pico-sdk 2.3.0 does
 (pio_claim_free_sm_and_add_program_for_gpio_range(), hardware_pio/pio.c):
@@ -31,8 +32,11 @@ The boards:
 - board 1, the RP2350-CAN module wired by hand, and board 2, the rbmod
   carrier: the drivers of firmware/iomcu in the order main.c starts them
   (output slots, the PD mini UART, the phase tap, the programming ports),
-  then a programming session.  Each mix in the table names the document
-  or code that promises or refuses it.
+  then a programming session, then a logic analyser (LA) capture: edge
+  mode (la_edge, 2 chained DMA channels) or raw mode (la_raw4 or la_raw8,
+  1 DMA channel).  The LA watches a pin a session holds, so it runs beside
+  each session; with every block taken by slots it is refused.  Each mix
+  in the table names the document or code that promises or refuses it.
 - board 3, the remote servo node: its uses are a table here, its
   programs the tree's.  PIO0 holds a fixed load from boot: MIRROR
   (copies input k to output k, 1 word) and CAPTURE (pushes every edge of
@@ -273,6 +277,8 @@ def _directive(d: _Draft | None, word: str, rest: str,
             defines[parts[0]] = int(parts[1], 0)
         return
     if d is None:
+        if word == "pio_version":
+            return      # a file's version: before any program, or in one
         raise BudgetError(f"{where}: .{word} before .program")
     if word == "origin":
         if d.count:
@@ -715,6 +721,17 @@ YGE = Use("YGE session", (("sm", "oy_line"),), 2,
           "protocols/openyge/rp2350/oy_line.c")
 #: Every programming session.
 SESSIONS = (KST, ESCWIRE, HITEC, HITEC_PRE, YGE)
+#: The logic analyser's edge mode: the state, then the stamp chained to it.
+LA_EDGE = Use("LA edge mode", (("sm", "la_edge"),), 2,
+              "protocols/la/rp2350/la_edge.pio")
+#: The logic analyser's raw mode, 1 to 4 pins: one channel into the buffer.
+LA_RAW4 = Use("LA raw mode, 4 bits", (("sm", "la_raw4"),), 1,
+              "protocols/la/rp2350/la_raw.pio")
+#: The logic analyser's raw mode, 5 to 8 pins.
+LA_RAW8 = Use("LA raw mode, 8 bits", (("sm", "la_raw8"),), 1,
+              "protocols/la/rp2350/la_raw.pio")
+#: Every logic analyser capture of boards 1 and 2.
+LA_MODES = (LA_EDGE, LA_RAW4, LA_RAW8)
 
 
 def _x(use: Use, n: int) -> tuple[Use, ...]:
@@ -723,6 +740,27 @@ def _x(use: Use, n: int) -> tuple[Use, ...]:
 
 
 _MAIN = "firmware/iomcu/src/main.c, the boot order"
+_LA = "docs/LogicAnalyser.md: the LA runs in SAFE beside the boot drivers"
+_LA_HELD = ("docs/LogicAnalyser.md: the LA watches a pin a session holds "
+            "and drives none")
+_LA_FULL = "docs/LogicAnalyser.md: no PIO block free, the LA refuses"
+
+
+def _la_mixes(base: tuple[Use, ...], name: str) -> tuple[Mix, ...]:
+    """A board's LA mixes: each mode in SAFE, beside each session.
+
+    Args:
+        base: The board's uses before the LA in SAFE.
+        name: Their names, for the mix.
+
+    Returns:
+        The mixes, all allowed.
+    """
+    rows = [Mix(f"{name}, {la.label}", base + (la,), True, _LA)
+            for la in LA_MODES]
+    rows += [Mix(f"{name}, {s.label}, {la.label}", base + (s, la), True,
+                 _LA_HELD) for s in SESSIONS for la in LA_MODES]
+    return tuple(rows)
 
 BOARD_RP2350_CAN = Board(
     1, "RP2350-CAN module wired by hand", (0, 29),
@@ -740,6 +778,13 @@ BOARD_RP2350_CAN = Board(
             "docs/Link.md, BIND WHY 13: the slots leave the UART no block"),
         Mix("8 PPM slots, phase tap", _x(PPM, 8) + (TAP,), False,
             "docs/Link.md, TONE: BUSY, no DMA channel left by the outputs"),
+    ) + _la_mixes((PD_UART, TAP), "PD mini UART, phase tap") + (
+        Mix("6 bidirectional DShot slots, LA edge mode",
+            _x(BIDIR, 6) + (LA_EDGE,), False, _LA_FULL),
+        Mix("2 bidirectional DShot slots, 2 plain DShot ports, PD mini "
+            "UART, phase tap, LA edge mode",
+            _x(BIDIR, 2) + _x(DSHOT, 2) + (PD_UART, TAP, LA_EDGE), True,
+            _LA),
     ))
 
 BOARD_RBMOD = Board(
@@ -758,6 +803,10 @@ BOARD_RBMOD = Board(
         Mix("4 plain DShot slots, PD mini UART, phase tap, KST session",
             _x(DSHOT, 4) + (PD_UART, TAP, KST), False,
             "the tap's 22 words leave no block 24 free words"),
+    ) + _la_mixes(_x(SERVO, 4) + (PD_UART, TAP),
+                  "4 servo PWM slots, PD mini UART, phase tap") + (
+        Mix("4 bidirectional DShot slots, PD mini UART, LA edge mode",
+            _x(BIDIR, 4) + (PD_UART, LA_EDGE), True, _LA),
     ))
 
 # Board 3.

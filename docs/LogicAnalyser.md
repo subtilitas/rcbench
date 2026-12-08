@@ -9,9 +9,11 @@ vendor's servo programmer and the servo, and drives none of its pins.
 The core of the LA is the module `protocols/la/`
 ([README](https://github.com/subtilitas/rcbench/blob/main/protocols/la/README.md)).
 It checks a capture request, defines the capture formats, and evaluates
-the trigger. It runs in the host suite (`test_la_cfg`, `test_la_trig`). No
-firmware image runs a capture, and no console command or screen starts
-one.
+the trigger. Its PIO (programmable input/output) programs for edge and
+raw mode are in `protocols/la/rp2350/`. All of it runs in the host suite
+(`test_la_cfg`, `test_la_trig`, `test_la_pio`). The images of boards 1
+and 2 assemble the programs, and no driver loads them: no firmware image
+runs a capture, and no console command or screen starts one.
 
 ## The request and its check
 
@@ -102,6 +104,81 @@ sample falls into the neighbouring bit.
 The share before the trigger applies when the capture runs as a ring
 until the CPU sees the trigger: the UART trigger, and every trigger on the
 remote servo node. Otherwise the record starts at the trigger.
+
+## PIO programs
+
+Boards 1 and 2 run a capture on one PIO state machine. The span is the
+state machine's IN pin group: IN_BASE is the lowest pin, and the
+RP2350's IN_COUNT is the span's width, so pins above the span read 0.
+No program drives a pin or sets a pin direction.
+
+| Program | Mode | Words | DMA (direct memory access) channels |
+|---|---|---|---|
+| `la_edge` (`la_edge.pio`) | edge | 9 | 2: the state, then the stamp chained to it |
+| `la_raw4` (`la_raw.pio`) | raw, span of 1 to 4 pins | 8 | 1 |
+| `la_raw8` (`la_raw.pio`) | raw, span of 5 to 8 pins | 8 | 1 |
+
+The entry point names the trigger:
+
+| Entry | Edge mode | Raw mode |
+|---|---|---|
+| `start` | no trigger and first edge: event 0 is pushed at once, then every change | no trigger: sample 0 at once |
+| `high`, `low` | level: `wait jmppin` holds every push until the JMP pin, the trigger's pin, is at the level | level: sample 0 one divided cycle after the wait ends (`high` 2 cycles, a jump between) |
+| `edge` | none | first edge: the span is read every 3 divided cycles until it differs from the start |
+
+Edge mode:
+
+- The loop reads the span every 2 cycles (13.3ns at 150MHz). A pulse of 2
+  cycles or more is seen. A pulse of 1 cycle (6.7ns) is seen at every
+  second phase.
+- A change is pushed 2 to 3 cycles after the pin moves, the input
+  synchroniser's 2 cycles included. The push takes 3 more cycles; a pin
+  that moves again inside those 5 cycles is seen at the next read, in the
+  state it has then.
+- The first-edge trigger needs no wait in the program: the CPU finds the
+  first change of a selected pin in the stream. A change of an
+  unselected pin in the span is recorded before it.
+- The RX FIFO (first in, first out) holds 4 states, 8 when joined. When
+  it is full a state is dropped and FDEBUG.RXSTALL is set.
+
+Raw mode:
+
+- `in pins` runs once every n cycles, n the whole clock divider from 6 to
+  65,535 (25MHz to 2,289Hz). The input shift register shifts right and
+  pushes at 32 bits, so a word in memory holds the samples in the order
+  of the raw layout above.
+- The first-edge trigger reads the whole span at the divided rate: a
+  level that lasts less than 3 sample periods can be missed, and a change
+  of an unselected pin in the span starts the record.
+
+## Stamps
+
+Edge stamps count TIMER0's 1us. The chained DMA channel reads the timer
+after the state, so a stamp lags its edge by the push path and the DMA:
+
+| Path | Cycles at 150MHz |
+|---|---|
+| synchroniser and read | 2 to 3 |
+| push | 4 |
+| DMA chain, per event | not measured (station measurement S3) |
+| events queued ahead in the RX FIFO | up to 3 x the DMA chain |
+
+In the host model a DMA chain of up to 32 cycles an event keeps every
+stamp within 1 tick (1us) of its edge, bursts that fill the FIFO
+included. TIMER1 counting clk_ref (12MHz) would give 83.3ns ticks; a
+16-cycle DMA chain already puts an isolated edge's stamp 2 ticks late, so
+the finer tick does not hold until S3 measures the chain. At 1us the
+stamps wrap after 4,295s, above the longest timeout of 600s.
+
+## PIO and DMA budget
+
+`tools/pio_budget.py` places the LA beside each board's boot drivers. In
+SAFE with no output slot, boards 1 and 2 hold the PD mini UART (12 words,
+2 state machines) and the phase tap (22 words, 1 state machine). The LA
+program joins the UART in PIO2: 21 or 20 words and 3 state machines.
+PIO0 stays free. Beside each programming session the LA fits as well,
+with at most 6 of the 16 DMA channels in use. With 6 bidirectional DShot
+slots every block is full, and the LA is refused.
 
 ## The capture file
 

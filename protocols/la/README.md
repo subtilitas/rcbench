@@ -6,14 +6,25 @@ capture request against a board's pin table, defines the capture formats,
 and evaluates the trigger over a stream of edges, with a UART (universal
 asynchronous receiver-transmitter) decoder for byte patterns.
 
-The module has one part so far.
+The module has two parts.
 
 | Part | Files | Depends on |
 |---|---|---|
 | Core | `la_cfg.c`, `la_board.c`, `la_uart.c`, `la_trig.c`, `include/la_cfg.h`, `include/la_fmt.h`, `include/la_uart.h`, `include/la_trig.h` | C11 standard headers |
+| PIO programs | `rp2350/la_edge.pio`, `rp2350/la_raw.pio` | pioasm 2.x (`.pio_version 1`: `wait jmppin` is RP2350 only) |
 
-There is no pin driver: no PIO (programmable input/output) program and no
-DMA (direct memory access) setup.
+There is no pin driver: no DMA (direct memory access) setup and no code
+that loads a PIO (programmable input/output) program.
+
+- `rp2350/la_edge.pio`, `la_edge` (9 words): edge mode. It pushes the
+  span at the start, then after every change; the span is read every 2
+  cycles (13.3ns at 150MHz).
+- `rp2350/la_raw.pio`, `la_raw4` and `la_raw8` (8 words each): raw mode
+  for a span of 1 to 4 and 5 to 8 pins, one `in pins` every n cycles,
+  autopush at 32 bits, shift right.
+- Entry points: `start` (no trigger; in edge mode also the first-edge
+  trigger), `high` and `low` (level, on the JMP pin), `edge` (raw mode's
+  first-edge trigger).
 
 - `la_fmt.h` holds the capture formats: the edge layouts, the ring view and
   the raw sample packing.
@@ -120,6 +131,12 @@ la_trig_ring(&t, stamps, states, p.capacity, first, count);
 
 `test/host/test_la_cfg.c` holds every refusal and its line, the span of 8
 and 9 pins, the divider at 6 and 65,535, the capacities and the packing.
+`test/host/test_la_pio.c` assembles the PIO programs, holds them to
+`test/host/fixtures/la_*_words.txt` and runs them in a model of the
+state machine: event 0 and the first change, a 2-cycle pulse, the level
+wait, raw packing at 4 and 8 bits, the dividers 6 and 65,535, and the
+stamp's lag at 1us and 83.3ns. The firmware build of boards 1 and 2 holds
+pioasm's words to the same fixtures.
 `test/host/test_la_trig.c` holds each trigger, a pattern across the end of
 a ring, a low stop bit, senders 3% and 6% off, and stamps that wrap inside
 a byte.
