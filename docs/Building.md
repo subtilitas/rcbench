@@ -34,6 +34,7 @@ rcbench/
     devupd/               the wireless devices' update on the panel: the transfer engine and its Bluetooth LE client
     prnfiles/             the release's label printer files bundle: its strict reader and the card files it writes
     webaccess/            Wi-Fi session · card listing and ZIP stream · the page · mDNS
+    la_sr/                logic analyser (LA) capture as a sigrok .sr file (srzip version 2), through webaccess's ZIP pieces
     clock/                wall clock rules: real date or not · file stamps · time zones · the NTP request
     text/                 the interface's words, every language in one table (header only)
     mstime/               wrap-safe comparisons of a 32-bit millisecond counter (header only)
@@ -116,7 +117,7 @@ in a pico-sdk build only. Includes are flat: `#include "gfx.h"`.
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | yes | yes | yes |
 | `escwire` · `openyge` | yes | yes | yes |
 | `witmotion` | yes | | yes |
-| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` | | | yes |
+| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` · `la_sr` | | | yes |
 | `la` | | yes | yes |
 | `ncore` | | | yes |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |

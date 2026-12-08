@@ -145,6 +145,13 @@ size_t wa_zip_local(uint8_t *out, const char *name, size_t name_len,
                     uint64_t size, int64_t mtime, bool dir)
 {
     (void)dir;
+    return wa_zip_local_method(out, name, name_len, size, mtime,
+                               WA_ZIP_STORED);
+}
+
+size_t wa_zip_local_method(uint8_t *out, const char *name, size_t name_len,
+                           uint64_t size, int64_t mtime, uint16_t method)
+{
     uint16_t t, d;
     /* DOS dates are local, as FatFs wrote the stamp (wall_clock.h). */
     wa_dos_time(wall_local_s(mtime), &t, &d);
@@ -152,7 +159,7 @@ size_t wa_zip_local(uint8_t *out, const char *name, size_t name_len,
     uint8_t *p = put32(out, SIG_LOCAL);
     p = put16(p, z64 ? VERSION_45 : VERSION_20);
     p = put16(p, FLAGS);
-    p = put16(p, 0u);                    /* stored */
+    p = put16(p, method);
     p = put16(p, t);
     p = put16(p, d);
     p = put32(p, 0u);                    /* CRC: in the descriptor */
@@ -174,14 +181,26 @@ size_t wa_zip_local(uint8_t *out, const char *name, size_t name_len,
 
 size_t wa_zip_desc(uint8_t *out, uint32_t crc, uint64_t size)
 {
+    return wa_zip_desc_sizes(out, crc, size, size);
+}
+
+/** @brief The larger of @p a and @p b. */
+static uint64_t max64(uint64_t a, uint64_t b)
+{
+    return (a > b) ? a : b;
+}
+
+size_t wa_zip_desc_sizes(uint8_t *out, uint32_t crc, uint64_t csize,
+                         uint64_t usize)
+{
     uint8_t *p = put32(out, SIG_DESC);
     p = put32(p, crc);
-    if (wa_zip_entry64(size)) {
-        p = put64(p, size);
-        p = put64(p, size);
+    if (wa_zip_entry64(max64(csize, usize))) {
+        p = put64(p, csize);
+        p = put64(p, usize);
     } else {
-        p = put32(p, (uint32_t)size);
-        p = put32(p, (uint32_t)size);
+        p = put32(p, (uint32_t)csize);
+        p = put32(p, (uint32_t)usize);
     }
     return (size_t)(p - out);
 }
@@ -190,27 +209,40 @@ size_t wa_zip_central(uint8_t *out, const char *name, size_t name_len,
                       uint64_t size, uint32_t crc, uint64_t offset,
                       int64_t mtime, bool dir)
 {
+    const size_t n = wa_zip_central_method(out, name, name_len, size, size,
+                                           crc, offset, mtime, WA_ZIP_STORED);
+    if (dir) {
+        put32(out + 38, ATTR_DIR);       /* external attributes */
+    }
+    return n;
+}
+
+size_t wa_zip_central_method(uint8_t *out, const char *name, size_t name_len,
+                             uint64_t csize, uint64_t usize, uint32_t crc,
+                             uint64_t offset, int64_t mtime, uint16_t method)
+{
     uint16_t t, d;
     /* DOS dates are local, as FatFs wrote the stamp (wall_clock.h). */
     wa_dos_time(wall_local_s(mtime), &t, &d);
+    const uint64_t size = max64(csize, usize);
     const unsigned k = central_fields(size, offset);
     const bool big = central_sizes64(size, offset);
     uint8_t *p = put32(out, SIG_CENTRAL);
     p = put16(p, VERSION_45);            /* made by: MS-DOS, 4.5 */
     p = put16(p, (k > 0u) ? VERSION_45 : VERSION_20);
     p = put16(p, FLAGS);
-    p = put16(p, 0u);
+    p = put16(p, method);
     p = put16(p, t);
     p = put16(p, d);
     p = put32(p, crc);
-    p = put32(p, big ? WA_ZIP_MAX32 : (uint32_t)size);
-    p = put32(p, big ? WA_ZIP_MAX32 : (uint32_t)size);
+    p = put32(p, big ? WA_ZIP_MAX32 : (uint32_t)csize);
+    p = put32(p, big ? WA_ZIP_MAX32 : (uint32_t)usize);
     p = put16(p, (uint32_t)name_len);
     p = put16(p, (k > 0u) ? 4u + 8u * k : 0u);
     p = put16(p, 0u);                    /* comment */
     p = put16(p, 0u);                    /* disk */
     p = put16(p, 0u);                    /* internal attributes */
-    p = put32(p, dir ? ATTR_DIR : 0u);
+    p = put32(p, 0u);                    /* external attributes */
     p = put32(p, clamp32(offset));
     memcpy(p, name, name_len);
     p += name_len;
@@ -218,8 +250,9 @@ size_t wa_zip_central(uint8_t *out, const char *name, size_t name_len,
         p = put16(p, 0x0001u);
         p = put16(p, 8u * k);
         if (big) {
-            p = put64(p, size);
-            p = put64(p, size);
+            /* APPNOTE 4.5.3: the original size first, then the compressed. */
+            p = put64(p, usize);
+            p = put64(p, csize);
         }
         if (offset >= WA_ZIP_MAX32) {
             p = put64(p, offset);

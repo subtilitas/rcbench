@@ -62,3 +62,7 @@ protocols/openyge/include/openyge_file.h: 31 RPM SETPOINT = 0
 shared/ui/about_gen.c: Copyright: 2020  C-SKY Microsystems
 shared/ui/about_gen.c: Copyright: 1984,2000 S.L. Moshier
 shared/ui/about_gen.c: Copyright (c) 1984,2000 S.L. Moshier
+
+# sigrok metadata spells the rate as libsigrok's sr_samplerate_string()
+# does, with a space; sigrok-cli reads it in that form.
+shared/la_sr/la_sr.c: "12 MHz", "500 kHz", "2289 Hz".

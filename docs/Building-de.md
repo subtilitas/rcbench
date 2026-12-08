@@ -34,6 +34,7 @@ rcbench/
     devupd/               das Update der Funkgeräte auf dem Panel: die Übertragung und ihr Bluetooth-LE-Client
     prnfiles/             das Paket der Druckerdateien eines Release: sein strenger Leser und die Kartendateien, die es schreibt
     webaccess/            WLAN-Sitzung · Kartenliste und ZIP-Strom · die Seite · mDNS
+    la_sr/                Capture des Logic Analyser (LA) als sigrok-Datei .sr (srzip Version 2), über die ZIP-Bausteine von webaccess
     clock/                Regeln der Uhr: echtes Datum oder nicht · Zeitstempel · Zeitzonen · die NTP-Anfrage
     text/                 die Wörter der Oberfläche, alle Sprachen in einer Tabelle (nur Header)
     mstime/               überlaufsichere Vergleiche eines 32-Bit-Millisekundenzählers (nur Header)
@@ -116,7 +117,7 @@ als INTERFACE-Bibliothek `rcbench_<modul>_rp2350`. Includes sind flach:
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | ja | ja | ja |
 | `escwire` · `openyge` | ja | ja | ja |
 | `witmotion` | ja | | ja |
-| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` | | | ja |
+| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` · `la_sr` | | | ja |
 | `la` | | ja | ja |
 | `ncore` | | | ja |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | ja | | ja |

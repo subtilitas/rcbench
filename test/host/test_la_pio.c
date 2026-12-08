@@ -51,6 +51,18 @@
 #include "la_fmt.h"
 #include "la_trig.h"
 
+/* The sources and fixtures, relative to test/host, where ctest runs the
+ * suite. */
+#ifndef LA_EDGE_PIO
+#define LA_EDGE_PIO   "../../protocols/la/rp2350/la_edge.pio"
+#endif
+#ifndef LA_RAW_PIO
+#define LA_RAW_PIO    "../../protocols/la/rp2350/la_raw.pio"
+#endif
+#define LA_EDGE_WORDS "fixtures/la_edge_words.txt"
+#define LA_RAW4_WORDS "fixtures/la_raw4_words.txt"
+#define LA_RAW8_WORDS "fixtures/la_raw8_words.txt"
+
 #define SYNC     2u          /* the input synchroniser, cycles */
 #define SYS_HZ   150000000u  /* the system clock */
 #define MAX_PROG 32u
