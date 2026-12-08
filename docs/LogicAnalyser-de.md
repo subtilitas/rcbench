@@ -33,9 +33,9 @@ ein Capture ihn als Eingang nimmt. Sein RAM geht an den Capture-Puffer:
 
 | Board | Image | `.bin` | Puffer | RAM frei (ohne Heap) |
 |---|---|---|---|---|
-| 1, RP2350-CAN-Modul | `rcbench-iomcu-la` | 62.700B | 408KiB (417.792B) | 11.292B |
-| 2, rbmod-Carrier | `rcbench-iomcu-rbmod-la` | 62.700B | 408KiB (417.792B) | 11.292B |
-| 1, Konsolen-Build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 82.764B | 384KiB (393.216B) | 11.592B |
+| 1, RP2350-CAN-Modul | `rcbench-iomcu-la` | 62.356B | 408KiB (417.792B) | 11.292B |
+| 2, rbmod-Carrier | `rcbench-iomcu-rbmod-la` | 62.356B | 408KiB (417.792B) | 11.292B |
+| 1, Konsolen-Build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 82.420B | 384KiB (393.216B) | 11.592B |
 | 3, Remote Servo Node | keines | | | |
 
 Die Größen gelten für ARM GNU Toolchain 14.2 mit pico-sdk 2.3.0. Der
@@ -65,7 +65,7 @@ und kehrt auf demselben Weg zum normalen Image zurück. Der Teil des
 Panels ist geplant und nicht gebaut: SETUP > IOMCU bekommt die Zeile
 LOGIC ANALYSER, ein Halten von 2s installiert das LA-Image, ein Halten von
 2s kehrt zurück, und solange das LA-Image läuft, bietet das Panel keinen
-Ausgangs-Screen an. Das Panel soll beide LA-Images, je 62.700B, so
+Ausgangs-Screen an. Das Panel soll beide LA-Images, je 62.356B, so
 einbetten wie die normalen. Das Release enthält das LA-Image noch nicht.
 
 ## Die Anfrage und ihre Prüfung

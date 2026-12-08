@@ -54,7 +54,7 @@ history is in git.
   and no output, programming port, supply, sensor bus or phase tap. Its
   capture buffer is 408KiB: 83,558 edge events, or 835,584 raw samples of
   1 to 4 pins (384KiB in the console build). IDENTITY reports
-  `LINK_CAP_LA_IMAGE` (bit 10) alone. The image's `.bin` is 62,700B. The
+  `LINK_CAP_LA_IMAGE` (bit 10) alone. The image's `.bin` is 62,356B. The
   normal images hold no LA code
   ([The LA image](docs/LogicAnalyser.md#the-la-image)).
 - The LA's driver (`protocols/la/rp2350/la_cap.c`) loads its PIO

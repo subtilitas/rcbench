@@ -30,9 +30,9 @@ an input. Its RAM goes to the capture buffer: 408KiB.
 
 | Board | Image | `.bin` | Buffer | RAM free (heap aside) |
 |---|---|---|---|---|
-| 1, RP2350-CAN module | `rcbench-iomcu-la` | 62,700B | 408KiB (417,792B) | 11,292B |
-| 2, rbmod carrier | `rcbench-iomcu-rbmod-la` | 62,700B | 408KiB (417,792B) | 11,292B |
-| 1, console build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 82,764B | 384KiB (393,216B) | 11,592B |
+| 1, RP2350-CAN module | `rcbench-iomcu-la` | 62,356B | 408KiB (417,792B) | 11,292B |
+| 2, rbmod carrier | `rcbench-iomcu-rbmod-la` | 62,356B | 408KiB (417,792B) | 11,292B |
+| 1, console build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 82,420B | 384KiB (393,216B) | 11,592B |
 | 3, remote servo node | none | | | |
 
 The sizes are those of ARM GNU Toolchain 14.2 with pico-sdk 2.3.0. The
@@ -59,7 +59,7 @@ and goes back to the normal image the same way. The panel's part is
 planned and not built: SETUP > IOMCU gets the row LOGIC ANALYSER, a 2s
 hold installs the LA image, a 2s hold goes back, and while the LA image
 runs the panel offers no output screen. The panel is to embed both LA
-images, 62,700B each, as it embeds the normal ones. The release does not
+images, 62,356B each, as it embeds the normal ones. The release does not
 carry the LA image yet.
 
 ## The request and its check
