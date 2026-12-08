@@ -159,6 +159,7 @@ Selbsthaltung losgelassen wird.
 | BOGENSKALA | ANGLE: 10, 20, 30, 45, 60 oder 90°: der Winkel, der eine halbe Umdrehung des Rings füllt |
 | AUTO-AUS | ANGLE: AUS, 5, 10 oder 30min ohne Verbindung, Berührung oder Taste |
 | DIMMEN NACH | ANGLE: AUS, 10, 30 oder 60s ohne Berührung oder Taste, dann 30% Hintergrundlicht |
+| AUSRICHTUNG | ANGLE, nur beim C6-1.47: HOCHFORMAT, USB-C LINKS oder USB-C RECHTS ([Ausrichtung](Nodes-c6147-de.md#ausrichtung)); der 1.85 hat diese Zeile nicht |
 | KALIBRIEREN | ANGLE: die Kalibrierung in 6 Schritten (unten); der Wert zeigt `KALIBRIERT` oder `NICHT KALIBRIERT` |
 | SPEICHERN | speichert die Werte, löscht höchste und tiefste Werte und den Lauf, geht zu METER, in der Rolle ANGLE zum ANGLE-Gesicht |
 

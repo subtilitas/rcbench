@@ -3,7 +3,8 @@
  * @brief The node's own settings and their store: the name, the INA228's
  *        address setting, the shunt and the shunt both ends last agreed
  *        on, the INA228's range choice, the language the last panel
- *        wrote, and the display node's SCREEN and LIGHT.  Pure C over a store
+ *        wrote, the display node's SCREEN and LIGHT, and the screen's
+ *        TURN.  Pure C over a store
  *        of keyed values (NVS on the node, a fake in the host suite),
  *        under the host suite (test_node_store).
  *
@@ -14,8 +15,8 @@
  * 10,000µΩ.  AGREED: the shunt when none is stored.  RANGE:
  * RCNODE_RANGE_AUTO, else FINE or COARSE (rcnode_adcrange_for()); a
  * panel's RANGE write and the node's own SETUP change it.  LANG: English.
- * SCREEN: NST_SCREEN_VALUES.  LIGHT: NST_LIGHT_OFF.  A
- * stored value that is out of range, or a name the rule refuses, reads as
+ * SCREEN: NST_SCREEN_VALUES.  LIGHT: NST_LIGHT_OFF.  TURN: NST_TURN_NONE.
+ * A stored value that is out of range, or a name the rule refuses, reads as
  * its default; a read that fails reads as nothing stored.
  *
  * Two writers.  The node's own SETUP (nst_setup_save()) changes the name,
@@ -25,10 +26,12 @@
  * changes one value; its SHUNT sets the shunt and AGREED to the value
  * written and stops the clock.  Each change is stored at once.
  *
- * SCREEN and LIGHT are the display node's own (decision D14): only its
- * SETUP writes them, every role keeps them, and no panel reads or writes
- * them.  SCREEN picks the meter's screen (NST_SCREEN_*).  LIGHT picks what
- * the LED strip on IO44 follows (NST_LIGHT_*, node_strip.h).
+ * SCREEN, LIGHT and TURN are the display node's own (decision D14): only
+ * its SETUP writes them, every role keeps them, and no panel reads or
+ * writes them.  SCREEN picks the meter's screen (NST_SCREEN_*).  LIGHT
+ * picks what the LED strip on IO44 follows (NST_LIGHT_*, node_strip.h).
+ * TURN picks how the Waveshare ESP32-C6-Touch-LCD-1.47's screen reads in
+ * the ANGLE role (NST_TURN_*): its ANGLE SETUP alone offers it.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -54,6 +57,7 @@ typedef enum {
     NST_K_RANGE,     /**< RCNODE_RANGE_*, 1 byte */
     NST_K_SCREEN,    /**< NST_SCREEN_*, 1 byte */
     NST_K_LIGHT,     /**< NST_LIGHT_*, 1 byte */
+    NST_K_TURN,      /**< NST_TURN_*, 1 byte */
     NST_K_COUNT      /**< the number of keys */
 } nst_key_t;
 
@@ -70,6 +74,15 @@ typedef enum {
 #define NST_LIGHT_POWER 1u  /**< colour and brightness from the power's share of the run's peak */
 #define NST_LIGHT_TEMP  2u  /**< colour from the hottest TMP1075 */
 #define NST_LIGHT_N     3u  /**< the count */
+/** @} */
+
+/** @brief TURN: how the screen reads, the display turned by 90° with its
+ *  USB-C end at the left or at the right (dkr_face.h's DKR_TURN_*).
+ *  Another stored value reads as NST_TURN_NONE. @{ */
+#define NST_TURN_NONE  0u  /**< portrait, USB-C at the top; the default */
+#define NST_TURN_LEFT  1u  /**< landscape, USB-C at the left */
+#define NST_TURN_RIGHT 2u  /**< landscape, USB-C at the right */
+#define NST_TURN_N     3u  /**< the count */
 /** @} */
 
 /** @brief Where the values are kept. */
@@ -93,6 +106,7 @@ typedef struct {
 #define NST_CH_RANGE 0x10u  /**< the range choice */
 #define NST_CH_SCREEN 0x20u /**< SCREEN */
 #define NST_CH_LIGHT 0x40u  /**< LIGHT */
+#define NST_CH_TURN  0x80u  /**< TURN */
 /** @} */
 
 /** @brief The values the node's SETUP edits. */
@@ -102,6 +116,7 @@ typedef struct {
     uint16_t shunt;                        /**< µΩ */
     uint8_t  screen;                       /**< NST_SCREEN_* */
     uint8_t  light;                        /**< NST_LIGHT_* */
+    uint8_t  turn;                         /**< NST_TURN_* */
     uint8_t  range;                        /**< RCNODE_RANGE_*, AUTO without a shunt */
 } nst_vals_t;
 

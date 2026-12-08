@@ -5,14 +5,17 @@ The faces are built by firmware/node/main/node_rface.c, the code the node
 firmware of the Waveshare ESP32-S3-Touch-LCD-1.85 and of the Waveshare
 ESP32-C6-Touch-LCD-1.47 runs, from the fixed states in
 test/host/render_rnode.c.  The 1.85's are drawn by dk518_render_scene() at
-360 x 360, the C6-1.47's by dkr_render_scene() at 172 x 320 (shared/dial).
-A PNG (Portable Network Graphics) image is written for each face as the
-node's frame holds it: English into docs/img/rnode-<scene>.png and
-docs/img/c6node-<scene>.png, German into docs/img/de/.
+360 x 360, the C6-1.47's by dkr_render_scene() at 172 x 320 and, turned to
+landscape with USB-C at the left (ORIENTATION, the ANGLE role only), at
+320 x 172 (shared/dial).  A PNG (Portable Network Graphics) image is
+written for each face as the node's frame holds it: English into
+docs/img/rnode-<scene>.png, docs/img/c6node-<scene>.png and
+docs/img/c6land-<scene>.png, German into docs/img/de/.
 
-    python3 tools/render_rnode.py                 # every face, both boards
+    python3 tools/render_rnode.py                 # every face, every board
     python3 tools/render_rnode.py meter -o /tmp/m.png --lang de
     python3 tools/render_rnode.py --board c6147 angle
+    python3 tools/render_rnode.py --board c6147l angle   # landscape
     python3 tools/render_rnode.py --check         # the committed images match
 
 --check compares pixels, not encoded bytes, and fails on any difference.
@@ -54,6 +57,7 @@ SOURCES = [
     "shared/dial/dial_text.c",
     "shared/dial/dk518_draw.c",
     "shared/dial/dkr_draw.c",
+    "shared/dial/dkr_land.c",
     "shared/ui/ui_theme.c",
     "shared/ncore/ncore_latch.c",
     "shared/ncore/ncore_policy.c",
@@ -106,8 +110,11 @@ SCENES = {
     "cal-step": "CALIBRATE step 3 of 6, held still 1.2s of 2s",
     "cal-taken": "CALIBRATE step 3 taken: PRESS: NEXT",
     "cal-result": "CALIBRATE's result: |g| per face, ACCEPTED",
+    "cal-edge": "CALIBRATE step 5: the long edge the screen names",
     "angle-setup": "the ANGLE SETUP's list on LENGTH",
     "angle-length": "LENGTH's value face at 55mm, 60mm before",
+    "angle-turn": "ORIENTATION's choice on USB-C LEFT",
+    "angle-boot": "the boot face 3s in, in the ANGLE role",
     "battery-low": "the cell at 3.48V: BATTERY LOW",
     "off-warn": "the PWR key held 5s: release to switch off, hold to unbind",
     "off-ask": "the PWR key released after 5s: OFF or KEEP ON",
@@ -117,12 +124,20 @@ SCENES = {
 
 LANGS = {"en": ".", "de": "de"}
 
-# The boards: the images' prefix, the renderer's last argument, and the
+# The scenes the C6-1.47 shows in the POWER role only: its landscape frame
+# is the ANGLE role's.
+POWER_ONLY = {"boot", "meter", "no-sensor", "extremes", "setup-list",
+              "setup-role", "setup-addr", "setup-shunt", "setup-name",
+              "setup-scan"}
+
+# The boards: the images' prefix, the renderer's last arguments, and the
 # scenes the board never shows (the C6-1.47 has no latch: its off is deep
-# sleep, so no ON USB message).
+# sleep, so no ON USB message; only its screen turns, so only it has
+# ORIENTATION and the landscape boot face).
 BOARDS = {
-    "ws185": ("rnode", [], set()),
-    "c6147": ("c6node", ["c6147"], {"on-usb"}),
+    "ws185": ("rnode", [], {"cal-edge", "angle-turn", "angle-boot"}),
+    "c6147": ("c6node", ["c6147"], {"on-usb", "angle-boot"}),
+    "c6147l": ("c6land", ["c6147", "left"], {"on-usb"} | POWER_ONLY),
 }
 
 

@@ -204,25 +204,33 @@ void nrf_cal_done(nrf_t *s, bool ok, const uint16_t g_mg[NAF_CAL_STEPS],
     }
 }
 
-/** @brief Whether a row is one of a role's.  @param role RCNODE_ROLE_*
- *  @param r nrf_row_t @return true when it is */
-static bool row_of(uint8_t role, unsigned r)
+/** @brief Whether a row is one of the node's: its role's, ORIENTATION
+ *  only where the screen turns.  @param s the state @param r nrf_row_t
+ *  @return true when it is */
+static bool row_of(const nrf_t *s, unsigned r)
 {
     if (r == NRF_ROW_ROLE || r == NRF_ROW_NAME || r == NRF_ROW_SAVE) {
         return true;
     }
-    if (role == RCNODE_ROLE_POWER) {
+    if (s->role == RCNODE_ROLE_POWER) {
         return r <= NRF_ROW_SCAN;
     }
-    return role == RCNODE_ROLE_ANGLE && r >= NRF_ROW_AXIS
-           && r <= NRF_ROW_CAL;
+    return s->role == RCNODE_ROLE_ANGLE && r >= NRF_ROW_AXIS
+           && r <= NRF_ROW_CAL && (r != NRF_ROW_TURN || s->turns);
+}
+
+void nrf_turns(nrf_t *s, bool on)
+{
+    if (s != NULL) {
+        s->turns = on;
+    }
 }
 
 unsigned nrf_rows(const nrf_t *s, uint8_t *out)
 {
     unsigned n = 0;
     for (unsigned r = 0u; r < (unsigned)NRF_ROW_N; ++r) {
-        if (row_of(s->role, r)) {
+        if (row_of(s, r)) {
             out[n++] = (uint8_t)r;
         }
     }
@@ -323,6 +331,7 @@ static unsigned pick_count(const nrf_t *s)
     case NRF_ROW_ARC:   return NAF_ARC_N;
     case NRF_ROW_AUTO_OFF:
     case NRF_ROW_DIM:   return TIME_OPTS;
+    case NRF_ROW_TURN:  return NST_TURN_N;
     default:            return 0u;
     }
 }
@@ -417,6 +426,7 @@ static uint8_t pick_now(const nrf_t *s)
     case NRF_ROW_AUTO_OFF:
         return place_of(s->aedit.auto_off, k_auto_off, TIME_OPTS);
     case NRF_ROW_DIM:   return place_of(s->aedit.dim, k_dim, TIME_OPTS);
+    case NRF_ROW_TURN:  return s->edit.turn < NST_TURN_N ? s->edit.turn : 0u;
     default:            return 0u;
     }
 }
@@ -450,6 +460,9 @@ static void pick_take(nrf_t *s)
         break;
     case NRF_ROW_DIM:
         s->aedit.dim = k_dim[s->pick < TIME_OPTS ? s->pick : 0u];
+        break;
+    case NRF_ROW_TURN:
+        s->edit.turn = s->pick < NST_TURN_N ? s->pick : NST_TURN_NONE;
         break;
     default:
         break;
@@ -826,6 +839,7 @@ static const char *row_name(uint8_t lang, uint8_t row)
     case NRF_ROW_ARC:   return naf_row_arc(lang);
     case NRF_ROW_AUTO_OFF: return naf_row_auto_off(lang);
     case NRF_ROW_DIM:   return naf_row_dim(lang);
+    case NRF_ROW_TURN:  return naf_row_turn(lang);
     case NRF_ROW_CAL:   return naf_row_cal(lang);
     default:            return ns_text(lang, NS_TX_SAVE);
     }
@@ -862,6 +876,9 @@ static const char *pick_label(const nrf_t *st, uint8_t lang, unsigned i,
         return buf;
     case NRF_ROW_DIM:
         naf_value(lang, 'd', k_dim[i < TIME_OPTS ? i : 0u], buf, n);
+        return buf;
+    case NRF_ROW_TURN:
+        naf_value(lang, 't', i, buf, n);
         return buf;
     default:
         return ns_text(lang, k_light[i]);

@@ -170,7 +170,8 @@ UNTEN, USB-C OBEN, USB-C UNTEN, RECHTE KANTE OBEN (Knoten +Y unten), LINKE
 KANTE OBEN (Knoten +Y oben). Die Kanten heißen, wie das Display steht,
 USB-C oben; der 1.85, mit USB-C unten gelesen, nennt dieselben zwei
 Schritte LINKE KANTE OBEN und RECHTE KANTE OBEN (`NC_CAL_EDGE_SWAP` im
-Board-Header). Die Konsole zeigt bei `ang cal face 3`
+Board-Header). Ins Querformat gedreht nennen die zwei Schritte die obere
+und die untere Kante ([Ausrichtung](#ausrichtung)). Die Konsole zeigt bei `ang cal face 3`
 `right edge up (+Y down)`, bei `ang cal face 2` `left edge up (+Y up)`.
 
 Der NVS-Eintrag der Kalibrierung trägt Version 2: Offsets und Skalen im
@@ -211,6 +212,8 @@ im Textbereich und in seiner Zelle, keiner über einem anderen
 | ![KALIBRIEREN](img/de/c6node-cal-step.png) | Schritt 3, USB-C OBEN, 1,2s von 2s still, 6 Randstriche |
 | ![Ergebnis](img/de/c6node-cal-result.png) | \|g\| jeder Seite, ÜBERNOMMEN, GESPEICHERT |
 | ![ANGLE-SETUP](img/de/c6node-angle-setup.png) | die Liste auf LÄNGE |
+| ![AUSRICHTUNG](img/de/c6node-angle-turn.png) | die Auswahl der AUSRICHTUNG auf USB-C LINKS |
+| ![Schritt 5](img/de/c6node-cal-edge.png) | Schritt 5: RECHTE KANTE OBEN |
 | ![Startgesicht](img/de/c6node-boot.png) | 10s nach dem Start, die Restzeit als Ring |
 | ![METER](img/de/c6node-meter.png) | die sechs Werte und sechs Ringe der Rolle POWER |
 | ![Warnung vor dem Ausschalten](img/de/c6node-off-warn.png) | die BOOT-Taste 5s gehalten |
@@ -232,6 +235,75 @@ im Textbereich und in seiner Zelle, keiner über einem anderen
 `python3 tools/render_rnode.py --board c6147` schreibt jedes Gesicht nach
 `docs/img/c6node-*.png` und `docs/img/de/`; `--check` vergleicht sie mit
 dem Rendering.
+
+## Ausrichtung
+
+AUSRICHTUNG im SETUP der Rolle ANGLE dreht das Display: HOCHFORMAT (172 x
+320, USB-C oben, die Voreinstellung), USB-C LINKS oder USB-C RECHTS (320
+x 172, das Board um 90° gedreht, sein USB-C-Ende zeigt nach links oder
+rechts). Dann liest jede Flügelseite das Gesicht aufrecht. Die Zeile
+steht zwischen DIMMEN NACH und KALIBRIEREN; nur dieses Board bietet sie.
+SAVE speichert sie im NVS-Namensraum "node", Schlüssel "turn" (1 Byte: 0,
+1 oder 2); ein gespeicherter Wert außerhalb davon liest sich als
+HOCHFORMAT. Das Display dreht sich beim SAVE und bei jedem Start. Die
+Rolle POWER zeichnet im Hochformat, gleich was gespeichert ist.
+
+Die Drehung betrifft nur das Display: KNOTENACHSE, die Achsenabbildung
+der IMU, das Vorzeichen und die Kalibrierung bleiben. Die Speicherzugriffs-
+steuerung (MADCTL) des JD9853 dreht das Bild: 0x00 im Hochformat, 0x60
+(Zeilen und Spalten getauscht, Spalten umgekehrt) für USB-C LINKS, 0xA0
+(getauscht, Zeilen umgekehrt) für USB-C RECHTS (`NC_LCD_MADCTL_*` im
+Board-Header). Die 240 Spalten des Controllers halten die 172 sichtbaren
+ab Spalte 34; im Querformat sind sie die Zeilen des Bildes, und die 34
+geht ins Zeilenfenster. Die Touch-Punkte drehen sich mit dem Bild
+(`dkr_turn_point()`), und die Touch-Zonen sind Drittel der 320px Breite:
+x unter 106 eine Rastung gegen den Uhrzeigersinn, x über 214 eine im
+Uhrzeigersinn.
+
+KALIBRIEREN nennt die Schritte, wie das Display steht. Gedreht sind die
+langen Kanten die obere und die untere: Schritt 5 (Knoten +Y unten) heißt
+OBERE KANTE OBEN bei USB-C links und UNTERE KANTE OBEN bei USB-C rechts,
+Schritt 6 umgekehrt. Jeder Schritt verlangt in jeder Ausrichtung dieselbe
+Lage des Boards.
+
+Die Gesichter im Querformat: eine obere Zeile mit dem Titelschild links
+und Funkbalken, Pill und Batterie rechts; der Inhalt mittig auf den
+linken 212 Spalten; die zwei Hinweise in einer Spalte rechts hinter einer
+1px-Linie. Das ANGLE-Gesicht setzt AUSSCHLAG und den Winkel links, die
+Zeilen des Scharniers in die rechte Spalte, HINTERKANTE mit dem Weg unten
+links und den zweiten Hinweis unten rechts. Sein Ring ist ein Balken
+entlang der oberen Kante ab einer Marke in der Mitte, nach rechts bei
+positivem und nach links bei negativem Winkel; ARC SCALE füllt die halbe
+gerade Kante, 104px. Jeder Text liegt im Umriss, keiner über einem anderen
+(`test_node_aface`, Englisch und Deutsch, beide Drehungen).
+
+| Gesicht | Zeigt |
+| --- | --- |
+| ![ANGLE, quer](img/de/c6land-angle.png) | +12,4°, verbunden: der Balken rechts der Mitte |
+| ![ANGLE ohne Verbindung, quer](img/de/c6land-angle-local.png) | -23,0°: der Balken links der Mitte |
+| ![Ein steiles Scharnier, quer](img/de/c6land-angle-steep.png) | um Y, q 0,62g, nicht kalibriert |
+| ![Ein zu steiles Scharnier, quer](img/de/c6land-angle-too-steep.png) | q 0,31g: die Zahl gedimmt, der Balken rot |
+| ![Keine LÄNGE, quer](img/de/c6land-angle-no-length.png) | an keinem Ende eine LÄNGE |
+| ![NULLPUNKT gehalten, quer](img/de/c6land-zero-hold.png) | die Mitte 600ms gehalten: der Ring entlang des Umrisses |
+| ![NULLPUNKT GESETZT, quer](img/de/c6land-zero-set.png) | die 2s nach einem Nullen |
+| ![Nullen abgelehnt, quer](img/de/c6land-zero-panel.png) | ein Halten bei Verbindung |
+| ![AKKU SCHWACH, quer](img/de/c6land-battery-low.png) | die Zelle bei 3,48V |
+| ![Startgesicht, quer](img/de/c6land-angle-boot.png) | die Rolle ANGLE 3s nach dem Start |
+| ![ANGLE-SETUP, quer](img/de/c6land-angle-setup.png) | die Liste auf LÄNGE |
+| ![AUSRICHTUNG, quer](img/de/c6land-angle-turn.png) | die Auswahl der AUSRICHTUNG auf USB-C LINKS |
+| ![LÄNGE, quer](img/de/c6land-angle-length.png) | LÄNGE bei 55mm, vorher 60mm |
+| ![KALIBRIEREN, quer](img/de/c6land-cal-step.png) | Schritt 3, USB-C OBEN, 1,2s von 2s still |
+| ![Schritt genommen, quer](img/de/c6land-cal-taken.png) | die genommene Seite: ihr \|g\| und die nächste Seite |
+| ![Schritt 5, quer](img/de/c6land-cal-edge.png) | Schritt 5 mit USB-C links: OBERE KANTE OBEN |
+| ![Ergebnis, quer](img/de/c6land-cal-result.png) | \|g\| jeder Seite, ÜBERNOMMEN, GESPEICHERT |
+| ![Das Update, quer](img/de/c6land-update-ask.png) | ein Firmware-Update angeboten |
+| ![Warnung vor dem Ausschalten, quer](img/de/c6land-off-warn.png) | die BOOT-Taste 5s gehalten |
+| ![AUS oder AN LASSEN, quer](img/de/c6land-off-ask.png) | ab 5s losgelassen |
+| ![AKKU LEER, quer](img/de/c6land-battery-empty.png) | unter 3,30V: 2s, dann Deep Sleep |
+
+`python3 tools/render_rnode.py --board c6147l` schreibt die Gesichter im
+Querformat, USB-C links, nach `docs/img/c6land-*.png` und `docs/img/de/`.
+USB-C RECHTS zeigt dasselbe Bild; das Display dreht es andersherum.
 
 ## Touch-Zonen
 
@@ -269,7 +341,9 @@ das Image an 0x0.
 
 ## Bekannte Einschränkungen
 
-- Die Gesichter, die Touch-Zonen und ihre Lage zum Glas, die Farben, die
+- Die Gesichter, die Touch-Zonen und ihre Lage zum Glas, die Richtungen
+  der Drehungen ins Querformat (aus den MADCTL-Regeln des Controllers
+  abgelesen), die Farben, die
   Achsenabbildung der IMU zum Aufdruck des Boards, die Messung der Zelle
   und die Zeit eines ganzen Bildes sind noch nicht auf Hardware gelaufen.
 - Der Schaltplan kennzeichnet U3 (QMI8658) mit "NC"; README und

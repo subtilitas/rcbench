@@ -45,6 +45,7 @@ static const ncore_rec_t k_rec[NST_K_COUNT] = {
     [NST_K_RANGE]  = { "node", "range", NCORE_REC_U8, 0u },
     [NST_K_SCREEN] = { "node", "screen", NCORE_REC_U8, 0u },
     [NST_K_LIGHT]  = { "node", "light", NCORE_REC_U8, 0u },
+    [NST_K_TURN]   = { "node", "turn", NCORE_REC_U8, 0u },
 };
 
 /**

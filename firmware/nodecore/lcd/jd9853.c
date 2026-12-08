@@ -9,7 +9,10 @@
  * swap: the factory example's rotation 0); RGB565; the vendor's set-up
  * (jd9853_init.h); colour inversion on (0x21); display on (0x29).  The
  * frame's column 0 is the controller's column NC_LCD_COL0 (34): the window
- * commands before each strip add it.
+ * commands before each strip add it.  Turned to landscape
+ * (nc_lcd_drv_turn(), NC_LCD_MADCTL_LEFT or NC_LCD_MADCTL_RIGHT) the
+ * controller's columns are the frame's rows, and the offset goes to the
+ * rows.
  *
  * SPI2 at 40MHz, mode 0: the vendor's example runs 80MHz, more than the
  * GPIO matrix the board's pins (GPIO1, GPIO2) go through is specified for
@@ -40,6 +43,8 @@
 static const char *TAG = "lcd";
 /** @brief The panel IO. */
 static esp_lcd_panel_io_handle_t s_io;
+/** @brief The frame is landscape: NC_LCD_COL0 offsets the rows. */
+static bool s_land;
 
 /**
  * @brief Send one command with its parameters.
@@ -55,8 +60,10 @@ static bool cmd(uint8_t c, const uint8_t *p, size_t n)
 }
 
 /**
- * @brief Set the window a following memory write fills, the column offset
- *        added.  Waits for the colour transfers queued before it.
+ * @brief Set the window a following memory write fills, the offset of the
+ *        controller's 240 columns added: to the columns in portrait, to
+ *        the rows in landscape.  Waits for the colour transfers queued
+ *        before it.
  * @param x0 the first column
  * @param y0 the first row
  * @param x1 the column after the last
@@ -65,8 +72,13 @@ static bool cmd(uint8_t c, const uint8_t *p, size_t n)
  */
 static bool set_window(int x0, int y0, int x1, int y1)
 {
-    x0 += NC_LCD_COL0;
-    x1 += NC_LCD_COL0;
+    if (s_land) {
+        y0 += NC_LCD_COL0;
+        y1 += NC_LCD_COL0;
+    } else {
+        x0 += NC_LCD_COL0;
+        x1 += NC_LCD_COL0;
+    }
     const uint8_t col[4] = { (uint8_t)(x0 >> 8), (uint8_t)x0,
                              (uint8_t)((x1 - 1) >> 8), (uint8_t)(x1 - 1) };
     const uint8_t row[4] = { (uint8_t)(y0 >> 8), (uint8_t)y0,
@@ -136,6 +148,15 @@ bool nc_lcd_drv_init(const nc_lcd_cfg_t *cfg, size_t strip_bytes,
         s_io = NULL;
     }
     return ok;
+}
+
+bool nc_lcd_drv_turn(uint8_t madctl, bool land)
+{
+    if (s_io == NULL || !cmd(0x36u, &madctl, 1u)) {
+        return false;
+    }
+    s_land = land;
+    return true;
 }
 
 bool nc_lcd_drv_begin(int x0, int y0, int x1, int y1)
