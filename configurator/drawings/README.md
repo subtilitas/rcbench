@@ -93,7 +93,7 @@ pad kinds.
 
 ```json
 {
- "release": "0.24.0-rc2",
+ "release": "0.24.0-rc3",
  "files": {
   "estop.svg": {
    "part": "estop", "variant": null, "viewBox": [0, 0, 340, 200], "names": "catalogue",
