@@ -19,8 +19,7 @@
  * Edge mode, 2 DMA channels as the pass-through capture has them: A moves
  * each state from the RX FIFO to the staging ring's states and triggers B;
  * B copies TIMER0's raw low word, the 1us timer, to the staging ring's
- * stamps and triggers A again.  The caller gives the rings' 8KiB
- * (LA_CAP_STAGE_BYTES).  Both write addresses wrap on rings of
+ * stamps and triggers A again.  Both write addresses wrap on rings of
  * LA_CAP_RING_EVENTS 32-bit words (4KiB each), aligned to their size, so
  * no write leaves them whatever the rate of edges.  The session copies the
  * staging ring into the capture buffer every pass and finds a lap by the
@@ -60,25 +59,20 @@
 extern "C" {
 #endif
 
-/** @brief Events the edge mode's staging ring holds. */
+/** @brief Events the edge mode's staging ring holds: 8KiB in all. */
 #define LA_CAP_RING_EVENTS 1024u
-/** @brief The staging rings' memory: stamps and states, 8KiB. */
-#define LA_CAP_STAGE_BYTES (LA_CAP_RING_EVENTS * 8u)
 
 /**
  * @brief The capture started on a checked plan.
  *
  * @param p     The plan: span, divider, capacity, sample bits.
  * @param r     The request: mode and trigger.
- * @param buf    Raw mode: the capture buffer, 4-byte aligned.
- * @param stage  Edge mode: the staging rings, LA_CAP_STAGE_BYTES on a 4KiB
- *               boundary, the caller's memory until la_cap_release().
- * @param ring   Edge mode: the staging ring, out.
- * @return       LA_START_OK, LA_START_NO_PIO, LA_START_NO_DMA, or
- *               LA_START_NO_RING for a missing or misaligned @p stage.
+ * @param buf   Raw mode: the capture buffer, 4-byte aligned.
+ * @param ring  Edge mode: the staging ring, out.
+ * @return      LA_START_OK, LA_START_NO_PIO or LA_START_NO_DMA.
  */
 la_start_t la_cap_start(const la_plan_t *p, const la_req_t *r, void *buf,
-                        void *stage, la_ring_t *ring);
+                        la_ring_t *ring);
 
 /**
  * @brief Edge mode: the staging slot the stamp is written to next.  Raw

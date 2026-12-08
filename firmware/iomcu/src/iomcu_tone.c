@@ -13,10 +13,6 @@
 #include "iomcu_pins.h"
 
 #include "pd_uart.h"
-#if IOMCU_CONSOLE
-#include "console_hw.h"
-#endif
-#include "ram_arena.h"
 #include "tone_cap.h"
 #include "tone_core1.h"
 
@@ -85,8 +81,6 @@ static bool tone_rewire_as(bool keep_ring)
         return false;
     }
     tone_cap_stop();
-    /* The ring's memory goes back to the shared block (ram_arena.h). */
-    (void)ram_lease_give(&s_ram_lease, RAM_LEASE_TONE);
     reserve_held();
     if (!tone_page_wanted(&s_tone)) {
         if (tone_page_pin_free(&s_tone, &s_outputs, tone_taken())) {
@@ -94,20 +88,7 @@ static bool tone_rewire_as(bool keep_ring)
         }
         return true;
     }
-    if (s_tone.no_capture) {
-        return false;
-    }
-    /* The ring is the shared block's: refused while the logic analyser
-     * holds it, as a wiring with no room is. */
-    if (!ram_lease_take(&s_ram_lease, RAM_LEASE_TONE)) {
-#if IOMCU_CONSOLE
-        console_hw_say("err tone: RAM in use by %s",
-                       ram_lease_name(ram_lease_owner(&s_ram_lease)));
-#endif
-        return false;
-    }
-    if (!tone_cap_start(tone_page_pin(&s_tone), ram_arena())) {
-        (void)ram_lease_give(&s_ram_lease, RAM_LEASE_TONE);
+    if (s_tone.no_capture || !tone_cap_start(tone_page_pin(&s_tone))) {
         return false;
     }
     if (keep_ring) {

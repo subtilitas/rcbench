@@ -5,12 +5,10 @@
  *        engine, in every image; and in the IOMCU_CONSOLE build its console
  *        words (la_con.h).
  *
- * Boards 1 and 2 capture with the PIO driver protocols/la/rp2350/la_cap.h,
- * board 3 (rsn) reads the pass-through capture's ring
- * (protocols/passthru/rp2350/pass_cap.h) and loads no program.  The buffer
- * is the block of ram_arena.h, which the LA leases from `la arm` to
- * `la clear`: while the phase tap's capture or BUY holds it, `la arm` is
- * refused with "RAM in use by <owner>".
+ * Boards 1 and 2 capture with the PIO driver protocols/la/rp2350/la_cap.h
+ * into a static buffer of 96KiB.  Board 3 (rsn) reads the pass-through
+ * capture's ring (protocols/passthru/rp2350/pass_cap.h) into a buffer of
+ * 32KiB and loads no program.
  *
  * A pin the bench holds: an output slot, a programming port, the supply,
  * the sensor bus, the phase tap, the pass-through, a console test, the

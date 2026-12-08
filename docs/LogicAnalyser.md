@@ -68,54 +68,26 @@ pass-through capture's ring and takes edge mode only.
 ## Capacity
 
 The board tables allow 96KiB (98,304B) on boards 1 and 2 and 32KiB on
-board 3. Each image gives the capture a block of RAM it shares with the
-phase tap's ring ([Shared RAM](#shared-ram)), sized to leave room for the
-heap and for the next step of the `.bss` section's alignment (16KiB on
-boards 1 and 2, 32KiB on board 3):
+board 3. Each image gives the capture the buffer its RAM holds, with room
+left for the heap and for the next step of the `.bss` section's alignment
+(16KiB on boards 1 and 2, 32KiB on board 3):
 
-| Image | Buffer | Edge | Edge with a UART trigger | Raw, 1 to 4 pins | Raw, 5 to 8 pins | RAM free after the 2KiB heap |
-|---|---|---|---|---|---|---|
-| Boards 1 and 2, released | 80KiB (81,920B) | 16,384 events | 8,192 events | 163,840 samples | 81,920 samples | 42,276B |
-| Boards 1 and 2, console build | 64KiB (65,536B) | 13,107 events | 8,192 events | 131,072 samples | 65,536 samples | 16,204B |
-| Board 3, released | 24KiB (24,576B) | 3,072 events | 3,072 events | none | none | 6,196B |
+| Image | Buffer | Edge | Edge with a UART trigger | Raw, 1 to 4 pins | Raw, 5 to 8 pins |
+|---|---|---|---|---|---|
+| Boards 1 and 2, released | 80KiB (81,920B) | 16,384 events | 8,192 events | 163,840 samples | 81,920 samples |
+| Boards 1 and 2, console build | 48KiB (49,152B) | 9,830 events | 8,192 events | 98,304 samples | 49,152 samples |
+| Board 3, released | 8KiB (8,192B) | 1,024 events | 1,024 events | none | none |
 
 - Edge: 5B an event, a 32-bit stamp and an 8-bit state; on board 3 8B,
   a 32-bit state.
 - A UART trigger runs the capture in a ring of a power of two, at most
-  8,192 events. Board 3 copies its events into its 24KiB buffer as a ring
-  of 3,072.
+  8,192 events.
 - Raw: 4 bits a sample for a span of 1 to 4 pins, 1B for 5 to 8 pins.
 - Stamps count 1us.
-- The edge mode's staging ring on boards 1 and 2 takes 8KiB of the same
-  block, after the buffer
-  ([The capture on the IOmcu](#the-capture-on-the-iomcu)).
-- Before the LA the released images of boards 1 and 2 had 132,924B free and
-  board 3 47,684B.
+- The edge mode's staging ring on boards 1 and 2 takes 8KiB beside the
+  buffer ([The capture on the IOmcu](#the-capture-on-the-iomcu)).
 - The console build of board 3 does not link: before the LA its RAM had
   5,444B free, and the LA's code moves `.bss` up one 32KiB step.
-
-## Shared RAM
-
-The capture buffer is one block of RAM (`firmware/iomcu/src/ram_arena.c`)
-that the LA and the phase tap's capture lease, one at a time
-(`shared/outputs/ram_lease.c`). The phase tap's 16KiB ring sits at the
-block's start, on its 16KiB boundary.
-
-- The LA takes the block at `la arm` and keeps it, the data of a finished
-  capture included, until `la clear`.
-- While the phase tap's capture runs, `la arm` is refused with
-  `err la: RAM in use by TONE`. A TONE set-up saved with the tap enabled
-  starts the capture at boot and takes the block first.
-- While the LA holds the block, a write to the TONE page that starts the
-  capture is refused with BUSY and the page keeps its old set-up; the
-  console build also says `err tone: RAM in use by LA`. `la clear` gives
-  the block back.
-- No other buffer shares the block. The programming sessions' line
-  buffers are live while the LA watches their pins. The update's state
-  and the BUY work space are needed on a trial image whatever else runs,
-  since a phase tap started from a saved set-up could otherwise hold the
-  block when BUY is due. Board 3's pass-through rings run in every state
-  and are the LA's source there.
 
 ## Formats
 
@@ -235,8 +207,6 @@ slots every block is full, and the LA is refused.
 - while the bank is ARMED, while an ARM request waits, and during an
   update session or a trial image;
 - on every refusal of the check above;
-- while the phase tap's capture holds the shared RAM
-  (`err la: RAM in use by TONE`, [Shared RAM](#shared-ram));
 - when no PIO block has a free state machine and room for the program,
   or no DMA (direct memory access) channel is free. A programming session
   or bound DShot slots can fill every block.
@@ -318,13 +288,13 @@ edge mode, the first-edge trigger, 10% before the trigger, no pull and
 output has 100B free, at most 8 a pass.
 
 ```
-la armed mode=edge pins=13,14 span=13-14 buf=65536B max_events=13107 res=1us trig=edge pre=0% pull=none timeout=10000ms watch=13
+la armed mode=edge pins=13,14 span=13-14 buf=49152B max_events=9830 res=1us trig=edge pre=0% pull=none timeout=10000ms watch=13
 la trig t=4020 event=2
-la done end=full events=13107 dur_us=2840112 dropped=0 overflow=0 offs=0 crc=0x1C2D3E4F
+la done end=full events=9830 dur_us=2840112 dropped=0 overflow=0 offs=0 crc=0x1C2D3E4F
 la running mode=raw pins=13,14 samples=64 dur_us=830 trig=0
 la pin 13 held PROG port
 la dump 000000 0403020105030201060302010703020108030201090302010A0302010B030201
-la dump end bytes=65535
+la dump end bytes=49150
 err la: the bank is ARMED
 err la: span 7-13 holds gpio 8 on the CAN SPI
 err la: no PIO block free

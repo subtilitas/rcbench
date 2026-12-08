@@ -15,11 +15,8 @@
  *
  * Arming.  la_run_arm() refuses while a capture runs, while the bank is not
  * SAFE (ARMED, an arm pending, an update session or an image on trial), on
- * every refusal of la_cfg_check(), when the buffer's RAM is lent to another
- * owner (la_ops_t::claim, "RAM in use by <owner>"), and when the engine
- * finds no PIO block or DMA channel.  The session holds the buffer's RAM
- * from that arming until la_run_clear(), the data of a finished capture
- * included; a refused arming that dropped no data keeps what it held.  A selected pin the bench holds is watched: the session
+ * every refusal of la_cfg_check(), and when the engine finds no PIO block or
+ * DMA channel.  A selected pin the bench holds is watched: the session
  * neither takes nor touches it.  On a board with a PIO program every other
  * selected pin is taken: its pad is saved, made a plain input with the pull
  * asked for, and held against every page (la_ops_t::hold).  On a board that
@@ -115,7 +112,6 @@ typedef enum {
     LA_ARM_CFG     = 3, /**< la_cfg_check() refused */
     LA_ARM_ENGINE  = 4, /**< the engine refused */
     LA_ARM_ARG     = 5, /**< a NULL argument */
-    LA_ARM_RAM     = 6, /**< the buffer's RAM is lent to another owner */
 } la_arm_t;
 
 /** @brief What the engine's start gave. */
@@ -186,14 +182,6 @@ typedef struct {
     void (*release)(void *ctx);
     /** @brief The stamps' clock now: 1us ticks. */
     uint32_t (*now_us)(void *ctx);
-    /**
-     * @brief The buffer's RAM taken for the session: NULL when it is the
-     *        session's, else the name of the owner that has it.  NULL op:
-     *        the buffer is the session's own.
-     */
-    const char *(*claim)(void *ctx);
-    /** @brief The buffer's RAM given back; NULL with no claim. */
-    void (*unclaim)(void *ctx);
 } la_ops_t;
 
 /** @brief Session news since la_run_news() was last called. */

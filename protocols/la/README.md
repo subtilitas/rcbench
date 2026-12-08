@@ -72,9 +72,8 @@ The module has two parts.
   | Raw, span 5 to 8 pins | 1B a sample | 98,304 samples |
 
   The remote servo node: 4,096 events of 8B (32KiB). rcbench's images give
-  80KiB on boards 1 and 2 (64KiB in the console build) and 24KiB on the
-  remote servo node, in a block of RAM they share with the phase tap's
-  ring.
+  80KiB on boards 1 and 2 (48KiB in the console build) and 8KiB on the
+  remote servo node.
 - The pre-trigger share is 0 to 90%. It applies to a capture that runs as
   a ring until the CPU sees the trigger: the UART trigger, and every
   trigger on the remote servo node. A trigger the PIO program waits for
@@ -83,10 +82,9 @@ The module has two parts.
   (250,000 baud at 1us stamps), 1 to 8 bytes. A framing error clears the
   bytes seen. A sender off by 3% decodes.
 - The timeout is 1 to 600,000ms.
-- The session refuses `la arm` while a capture runs, when the buffer's
-  RAM is lent to another owner (`la_ops_t` `claim`, "RAM in use by
-  <owner>"), while the bank is ARMED, while an ARM request waits, and
-  during an update session or a trial image. An ARM request ends a running capture in the same pass and
+- The session refuses `la arm` while a capture runs, while the bank is
+  ARMED, while an ARM request waits, and during an update session or a
+  trial image. An ARM request ends a running capture in the same pass and
   keeps its data. STOP and the failsafe leave it running and are counted.
 - A pin the LA takes is a plain SIO input with the pull asked for. It is
   checked every pass: a pin found with another function, its output enable

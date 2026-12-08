@@ -74,59 +74,28 @@ Pass-Through-Captures und kennt nur den Modus edge.
 ## Kapazität
 
 Die Board-Tabellen erlauben 96KiB (98.304B) auf den Boards 1 und 2 und
-32KiB auf Board 3. Jedes Image gibt dem Capture einen RAM-Block, den er
-mit dem Ring des Phase Tap teilt ([Geteiltes RAM](#geteiltes-ram)), so
-bemessen, dass Platz für den Heap und für den nächsten Schritt der
-Ausrichtung der Section `.bss` bleibt (16KiB auf den Boards 1 und 2, 32KiB
-auf Board 3):
+32KiB auf Board 3. Jedes Image gibt dem Capture den Puffer, den sein RAM
+hält, mit Platz für den Heap und für den nächsten Schritt der Ausrichtung
+der Section `.bss` (16KiB auf den Boards 1 und 2, 32KiB auf Board 3):
 
-| Image | Puffer | edge | edge mit UART-Trigger | raw, 1 bis 4 Pins | raw, 5 bis 8 Pins | freies RAM nach dem Heap von 2KiB |
-|---|---|---|---|---|---|---|
-| Boards 1 und 2, freigegeben | 80KiB (81.920B) | 16.384 Ereignisse | 8.192 Ereignisse | 163.840 Samples | 81.920 Samples | 42.276B |
-| Boards 1 und 2, Konsolen-Build | 64KiB (65.536B) | 13.107 Ereignisse | 8.192 Ereignisse | 131.072 Samples | 65.536 Samples | 16.204B |
-| Board 3, freigegeben | 24KiB (24.576B) | 3.072 Ereignisse | 3.072 Ereignisse | keine | keine | 6.196B |
+| Image | Puffer | edge | edge mit UART-Trigger | raw, 1 bis 4 Pins | raw, 5 bis 8 Pins |
+|---|---|---|---|---|---|
+| Boards 1 und 2, freigegeben | 80KiB (81.920B) | 16.384 Ereignisse | 8.192 Ereignisse | 163.840 Samples | 81.920 Samples |
+| Boards 1 und 2, Konsolen-Build | 48KiB (49.152B) | 9.830 Ereignisse | 8.192 Ereignisse | 98.304 Samples | 49.152 Samples |
+| Board 3, freigegeben | 8KiB (8.192B) | 1.024 Ereignisse | 1.024 Ereignisse | keine | keine |
 
 - edge: 5B je Ereignis, ein 32-Bit-Stempel und ein 8-Bit-Zustand; auf
   Board 3 8B, ein 32-Bit-Zustand.
 - Ein UART-Trigger lässt den Capture in einem Ring mit einer Zweierpotenz
-  laufen, höchstens 8.192 Ereignisse. Board 3 kopiert seine Ereignisse als
-  Ring von 3.072 in seinen Puffer von 24KiB.
+  laufen, höchstens 8.192 Ereignisse.
 - raw: 4 Bit je Sample bei einem Span von 1 bis 4 Pins, 1B bei 5 bis 8
   Pins.
 - Die Stempel zählen 1us.
-- Der Staging-Ring des Modus edge auf den Boards 1 und 2 belegt 8KiB
-  desselben Blocks, nach dem Puffer
-  ([Der Capture auf dem IOmcu](#der-capture-auf-dem-iomcu)).
-- Vor dem LA hatten die freigegebenen Images der Boards 1 und 2 132.924B
-  frei und Board 3 47.684B.
+- Der Staging-Ring des Modus edge auf den Boards 1 und 2 belegt 8KiB neben
+  dem Puffer ([Der Capture auf dem IOmcu](#der-capture-auf-dem-iomcu)).
 - Der Konsolen-Build von Board 3 linkt nicht: Vor dem LA hatte sein RAM
   5.444B frei, und der Code des LA schiebt `.bss` um einen Schritt von
   32KiB nach oben.
-
-## Geteiltes RAM
-
-Der Capture-Puffer ist ein RAM-Block (`firmware/iomcu/src/ram_arena.c`),
-den der LA und der Capture des Phase Tap nacheinander leihen
-(`shared/outputs/ram_lease.c`). Der Ring des Phase Tap von 16KiB liegt am
-Anfang des Blocks, auf seiner 16KiB-Grenze.
-
-- Der LA nimmt den Block bei `la arm` und behält ihn, die Daten eines
-  beendeten Captures eingeschlossen, bis `la clear`.
-- Solange der Capture des Phase Tap läuft, wird `la arm` mit
-  `err la: RAM in use by TONE` abgewiesen. Eine TONE-Einstellung, die mit
-  eingeschaltetem Tap gespeichert ist, startet den Capture beim Booten und
-  nimmt den Block zuerst.
-- Solange der LA den Block hält, wird ein Schreiben der TONE-Page, das den
-  Capture startet, mit BUSY abgewiesen, und die Page behält ihre alte
-  Einstellung; der Konsolen-Build sagt außerdem
-  `err tone: RAM in use by LA`. `la clear` gibt den Block zurück.
-- Kein anderer Puffer teilt den Block. Die Leitungspuffer der
-  Programmier-Sessions sind aktiv, während der LA ihre Pins beobachtet. Den
-  Zustand des Updates und den Arbeitsspeicher von BUY braucht ein
-  Trial-Image, was sonst auch läuft, denn ein aus einer gespeicherten
-  Einstellung gestarteter Phase Tap könnte den Block sonst halten, wenn BUY
-  fällig ist. Die Ringe des Pass-through auf Board 3 laufen in jedem
-  Zustand und sind dort die Quelle des LA.
 
 ## Formate
 
@@ -253,8 +222,6 @@ Entscheidung über ARM.
 - solange die Bank ARMED ist, solange eine ARM-Anfrage wartet, und während
   einer Update-Session oder eines Trial-Images;
 - bei jeder Ablehnung der Prüfung oben;
-- solange der Capture des Phase Tap das geteilte RAM hält
-  (`err la: RAM in use by TONE`, [Geteiltes RAM](#geteiltes-ram));
 - wenn kein PIO-Block eine freie State Machine und Platz für das Programm
   hat oder kein DMA-Kanal (direct memory access) frei ist. Eine
   Programmier-Session oder gebundene DShot-Slots können jeden Block füllen.
@@ -340,13 +307,13 @@ Zeilen, solange die Konsolenausgabe 100B frei hat, höchstens 8 je
 Durchlauf.
 
 ```
-la armed mode=edge pins=13,14 span=13-14 buf=65536B max_events=13107 res=1us trig=edge pre=0% pull=none timeout=10000ms watch=13
+la armed mode=edge pins=13,14 span=13-14 buf=49152B max_events=9830 res=1us trig=edge pre=0% pull=none timeout=10000ms watch=13
 la trig t=4020 event=2
-la done end=full events=13107 dur_us=2840112 dropped=0 overflow=0 offs=0 crc=0x1C2D3E4F
+la done end=full events=9830 dur_us=2840112 dropped=0 overflow=0 offs=0 crc=0x1C2D3E4F
 la running mode=raw pins=13,14 samples=64 dur_us=830 trig=0
 la pin 13 held PROG port
 la dump 000000 0403020105030201060302010703020108030201090302010A0302010B030201
-la dump end bytes=65535
+la dump end bytes=49150
 err la: the bank is ARMED
 err la: span 7-13 holds gpio 8 on the CAN SPI
 err la: no PIO block free

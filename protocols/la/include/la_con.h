@@ -15,13 +15,13 @@
  * ```
  * la idle
  * la running mode=edge pins=13 events=120 dur_us=345000 trig=wait
- * la armed mode=edge pins=13,14 span=13-14 buf=65536B max_events=13107 res=1us trig=edge pre=0% pull=none timeout=10000ms
+ * la armed mode=edge pins=13,14 span=13-14 buf=49152B max_events=9830 res=1us trig=edge pre=0% pull=none timeout=10000ms
  * la trig t=1234567 event=1811
- * la done end=full events=13107 dur_us=2840112 dropped=0 overflow=0 offs=0 crc=0x1C2D3E4F
+ * la done end=full events=9830 dur_us=2840112 dropped=0 overflow=0 offs=0 crc=0x1C2D3E4F
  * la pin 13 free
  * la pin 7 held SUPPLY
  * la dump 000000 <64 hex digits>
- * la dump end bytes=65535
+ * la dump end bytes=49150
  * ```
  *
  * Pure C, no SDK (software development kit).  Host-tested in

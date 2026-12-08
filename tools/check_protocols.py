@@ -554,23 +554,9 @@ ASSERTED = {
             "YGE_LINK_VALUES_MAX == OPENYGE_MAX_PARAMS",
         ),
     },
-    "la": {
-        # The shared RAM block holds the LA's staging rings.
-        "firmware/iomcu/src/ram_arena.c": (
-            "RAM_ARENA_STAGE_BYTES == 0u "
-            "|| RAM_ARENA_STAGE_BYTES == LA_CAP_STAGE_BYTES",
-        ),
-    },
     "passthru": {
         "shared/outputs/pass_page.c": (
             "LINK_PA_CHANNELS == PASS_CHANNELS",
-        ),
-    },
-    "phase_tap": {
-        # The shared RAM block holds the phase tap's ring on its boundary.
-        "firmware/iomcu/src/ram_arena.c": (
-            "TONE_RING_WORDS * 4u == RAM_ARENA_ALIGN",
-            "RAM_ARENA_BYTES >= TONE_RING_WORDS * 4u",
         ),
     },
     "ppm": {

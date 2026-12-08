@@ -10,7 +10,7 @@ set(SRCS outputs.c outputs_pages.c out_bind.c out_bind_take.c out_board_rbmod.c 
          sense_limit.c tone_page.c prog_supply.c
          out_stage.c bind_link.c kst_port.c hitec_port.c esc_port.c esc_console.c yge_port.c yge_console.c prog_port.c
          servo_cmd.c servo_link.c page_console.c console_tunnel.c
-         out_render.c ram_lease.c)
+         out_render.c)
 
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include

@@ -271,9 +271,6 @@ rcbench_suite(la_pio)
 # The LA's capture session and console words against a model of the pins,
 # the bank and the capture engine.
 rcbench_suite(la_console)
-# The lease on the IOmcu's shared block of RAM: the LA's capture or the
-# phase tap's ring, one owner at a time.
-rcbench_suite(ram_lease)
 target_compile_definitions(test_la_pio PRIVATE
     "LA_EDGE_PIO=\"${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/la/rp2350/la_edge.pio\""
     "LA_RAW_PIO=\"${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/la/rp2350/la_raw.pio\""

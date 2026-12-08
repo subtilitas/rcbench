@@ -28,8 +28,6 @@
  *                pass-through's capture and its pads
  * iomcu_la.c     the bench logic analyser: its session on this board's
  *                pins and capture, and its console words
- * ram_arena.c    the block of RAM the logic analyser and the phase tap
- *                lease, one at a time
  *
  * The helpers at the end are `static inline`, so the main loop and each
  * page handler that calls one carry their own inlined copy.

@@ -32,10 +32,8 @@ typedef struct {
     uint32_t states[LA_CAP_RING_EVENTS]; /**< written by channel A */
 } stage_t;
 
-_Static_assert(sizeof(stage_t) == LA_CAP_STAGE_BYTES, "the staging rings");
-
-/** @brief Both rings, the caller's memory, each on a 4KiB boundary. */
-static volatile stage_t *s_stage;
+/** @brief Both rings, each on a 4KiB boundary. */
+static volatile stage_t s_stage __attribute__((aligned(1u << RING_BITS)));
 
 /** @brief A capture's state machine, program and channels. */
 typedef struct {
@@ -92,8 +90,8 @@ static void edge_dma(void)
     const uint a = (uint)s_cap.dma_a;
     const uint b = (uint)s_cap.dma_b;
     for (uint i = 0u; i < LA_CAP_RING_EVENTS; ++i) {
-        s_stage->stamps[i] = 0u;
-        s_stage->states[i] = 0u;
+        s_stage.stamps[i] = 0u;
+        s_stage.states[i] = 0u;
     }
     dma_channel_config ca = dma_channel_get_default_config(a);
     channel_config_set_transfer_data_size(&ca, DMA_SIZE_32);
@@ -102,7 +100,7 @@ static void edge_dma(void)
     channel_config_set_ring(&ca, true, RING_BITS);
     channel_config_set_dreq(&ca, pio_get_dreq(s_cap.pio, s_cap.sm, false));
     channel_config_set_chain_to(&ca, b);
-    dma_channel_configure(a, &ca, s_stage->states, &s_cap.pio->rxf[s_cap.sm],
+    dma_channel_configure(a, &ca, s_stage.states, &s_cap.pio->rxf[s_cap.sm],
                           1u, false);
 
     dma_channel_config cb = dma_channel_get_default_config(b);
@@ -111,7 +109,7 @@ static void edge_dma(void)
     channel_config_set_write_increment(&cb, true);
     channel_config_set_ring(&cb, true, RING_BITS);
     channel_config_set_chain_to(&cb, a);
-    dma_channel_configure(b, &cb, s_stage->stamps, &timer0_hw->timerawl, 1u,
+    dma_channel_configure(b, &cb, s_stage.stamps, &timer0_hw->timerawl, 1u,
                           false);
     dma_channel_start(a);
 }
@@ -164,16 +162,12 @@ static void sm_setup(const la_plan_t *p, const la_req_t *r)
 }
 
 la_start_t la_cap_start(const la_plan_t *p, const la_req_t *r, void *buf,
-                        void *stage, la_ring_t *ring)
+                        la_ring_t *ring)
 {
     if (p == NULL || r == NULL || ring == NULL || s_cap.open) {
         return LA_START_NO_PIO;
     }
     const bool raw = r->mode == LA_MODE_RAW;
-    if (!raw && (stage == NULL
-                 || ((uintptr_t)stage & ((1u << RING_BITS) - 1u)) != 0u)) {
-        return LA_START_NO_RING;
-    }
     const pio_program_t *prog = !raw ? &la_edge_program
                                 : (p->sample_bits == 4u ? &la_raw4_program
                                                         : &la_raw8_program);
@@ -212,10 +206,9 @@ la_start_t la_cap_start(const la_plan_t *p, const la_req_t *r, void *buf,
     if (raw) {
         raw_dma(buf);
     } else {
-        s_stage = (volatile stage_t *)stage;
         edge_dma();
-        ring->stamps = s_stage->stamps;
-        ring->states = s_stage->states;
+        ring->stamps = s_stage.stamps;
+        ring->states = s_stage.states;
         ring->size = LA_CAP_RING_EVENTS;
         ring->live = false;
     }
@@ -238,7 +231,7 @@ uint32_t la_cap_head(void)
     }
     const uint32_t w = (uint32_t)dma_channel_hw_addr((uint)s_cap.dma_b)
                            ->write_addr;
-    return ((w - (uint32_t)(uintptr_t)s_stage->stamps) / 4u)
+    return ((w - (uint32_t)(uintptr_t)s_stage.stamps) / 4u)
            & (LA_CAP_RING_EVENTS - 1u);
 }
 

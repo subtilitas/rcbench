@@ -48,11 +48,11 @@ Standard-Image ein Symbol der Konsole enthält. `IOMCU_CONSOLE` und
 beiden ab.
 
 Gebaut mit ARM GNU 14.2 und pico-sdk 2.3.0 ist das Konsolen-Image von
-Board 1 28.568 Byte größer als das Standard-Image. Es belegt 120 Byte
+Board 1 28.536 Byte größer als das Standard-Image. Es belegt 16.520 Byte
 weniger RAM (Random-Access Memory): Sein Puffer des Logic Analysers ist
-64KiB groß, 16KiB weniger als der des Standard-Images
+48KiB groß, 32KiB weniger als der des Standard-Images
 ([Kapazität](LogicAnalyser-de.md#kapazität)). Neben diesem Puffer belegt
-es 16.264 Byte mehr: 2.048 davon der Ausgabepuffer, 960 der USB-Sendepuffer
+es 16.248 Byte mehr: 2.048 davon der Ausgabepuffer, 960 der USB-Sendepuffer
 von 1.024 Byte statt der 64 des SDK, 3.488 der Pin-Treiber der Signalleitung
 und 1.536 die Antwort seines Tests. Die tiefste
 Aufrufkette von Kern 0 ist die des Standard-Images: die Konsole hält ihren
@@ -378,15 +378,15 @@ STOP und der Failsafe lassen ihn weiterlaufen.
 
 ```
 la arm 13,14 trig=uart:13:19200:55AA pre=10%
-la armed mode=edge pins=13,14 span=13-14 buf=65536B max_events=8192 res=1us trig=uart:13:19200:55AA pre=10% pull=none timeout=10000ms
+la armed mode=edge pins=13,14 span=13-14 buf=49152B max_events=8192 res=1us trig=uart:13:19200:55AA pre=10% pull=none timeout=10000ms
 la trig t=1234567 event=819
 la done end=full events=8192 dur_us=2840112 dropped=0 overflow=0 offs=0 crc=0x1C2D3E4F
 ```
 
 Der Capture bleibt im RAM des IOmcu bis zum nächsten `la arm`, `la clear`
 oder einem Neustart. `la dump` schreibt ihn hexadezimal, 32B je Zeile, im
-Tempo der Konsolenausgabe: 65.535B eines vollen Edge-Captures sind
-2.048 Zeilen.
+Tempo der Konsolenausgabe: 49.150B eines vollen Edge-Captures sind
+1.536 Zeilen.
 
 ## Die ESC-Einstellungs-Page
 

@@ -36,23 +36,16 @@ extern "C" {
 
 /**
  * @brief Claim a state machine and a DMA channel, load the program, start the
- *        capture on @p pin into the caller's @p ring.
+ *        capture on @p pin.
  *
- * The ring is TONE_RING_WORDS words (16KiB) on a 16KiB boundary, the
- * caller's again after tone_cap_stop(); the capture clears it.  A caller
- * that shares the memory with other users lends it to none of them while
- * the capture runs.
+ * False, with nothing claimed, when no PIO block that reaches the pin has room
+ * for the program and a state machine, no DMA channel is free, or the system
+ * clock is not 150MHz.
  *
- * False, with nothing claimed, when @p ring is NULL or not on a 16KiB
- * boundary, no PIO block that reaches the pin has room for the program and
- * a state machine, no DMA channel is free, or the system clock is not
- * 150MHz.
- *
- * @param pin   GPIO number of the phase input.
- * @param ring  The ring, TONE_RING_WORDS words, 16KiB-aligned.
- * @return      true when the capture runs.
+ * @param pin  GPIO number of the phase input.
+ * @return     true when the capture runs.
  */
-bool tone_cap_start(uint8_t pin, uint32_t *ring);
+bool tone_cap_start(uint8_t pin);
 
 /**
  * @brief Mark the capture not running, so the next order tells core 1 to read
@@ -107,12 +100,9 @@ uint64_t tone_cap_start_us(void);
 void tone_cap_rest(uint8_t pin);
 
 /**
- * @brief The ring the last tone_cap_start() was given.
+ * @brief The ring.
  *
- * Read only while the capture runs: after tone_cap_stop() the memory is the
- * caller's again.
- *
- * @return The ring of edge words; NULL before the first start.
+ * @return The ring of edge words.
  */
 const uint32_t *tone_cap_ring(void);
 
