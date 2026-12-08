@@ -265,6 +265,15 @@ rcbench_suite(tca9554)
 # the trigger and the UART decoder.
 rcbench_suite(la_cfg)
 rcbench_suite(la_trig)
+# The LA's PIO programs, assembled from their source by the test and held to
+# the words pioasm gives (the firmware build checks the same files).
+rcbench_suite(la_pio)
+target_compile_definitions(test_la_pio PRIVATE
+    "LA_EDGE_PIO=\"${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/la/rp2350/la_edge.pio\""
+    "LA_RAW_PIO=\"${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/la/rp2350/la_raw.pio\""
+    "LA_EDGE_WORDS=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/la_edge_words.txt\""
+    "LA_RAW4_WORDS=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/la_raw4_words.txt\""
+    "LA_RAW8_WORDS=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/la_raw8_words.txt\"")
 rcbench_suite(dialknob_golden)
 rcbench_suite(ncore_policy)
 rcbench_suite(ncore_latch)

@@ -12,7 +12,9 @@ module and fails when one of these does not hold:
   and a C file beside them, and an rp2350/ folder holds a .pio file, a C
   file and a header; a driver on a fixed-function block of the chip, such
   as an I2C block, passes without the .pio file when the README says "no
-  PIO program" outside fenced code blocks and HTML comments;
+  PIO program", and a folder of PIO programs with nothing that loads them
+  passes without the C file and the header when the README says "no pin
+  driver", both outside fenced code blocks and HTML comments;
 - a core file, which is every C file, header and PIO (programmable
   input/output) program outside the module's rp2350/ folder, includes only
   C standard headers and headers of its own core;
@@ -1042,6 +1044,17 @@ def says_no_pio(module: pathlib.Path) -> bool:
         NO_PIO_RE.search(prose(path.read_text(encoding="utf-8"))))
 
 
+def says_no_driver(module: pathlib.Path) -> bool:
+    """Whether the README of @p module says "no pin driver".
+
+    Fenced code blocks and HTML comments do not count.  An rp2350/ folder
+    that holds PIO programs and nothing that loads them yet has none.
+    """
+    path = module / "README.md"
+    return path.is_file() and bool(
+        NO_DRIVER_RE.search(prose(path.read_text(encoding="utf-8"))))
+
+
 def layout_problems(module: pathlib.Path) -> list[str]:
     """What @p module lacks of a module's parts.
 
@@ -1061,6 +1074,9 @@ def layout_problems(module: pathlib.Path) -> list[str]:
         for suffix, what in ((".pio", "PIO program"), (".c", "C file"),
                              (".h", "header")):
             if suffix == ".pio" and says_no_pio(module):
+                continue
+            if (suffix != ".pio" and says_no_driver(module)
+                    and list((module / DRIVER).glob("*.pio"))):
                 continue
             if not list((module / DRIVER).glob("*" + suffix)):
                 problems.append(f"{name}/{DRIVER}/ has no {what}")

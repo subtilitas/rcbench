@@ -1,0 +1,56 @@
+;
+; The bench logic analyser's (LA) edge mode: one state machine that pushes
+; the state of a span of up to 8 contiguous pins at the start and after
+; every change (protocols/la/include/la_fmt.h).
+;
+; The span is the IN pin group: IN_BASE the lowest pin, the RP2350's
+; SHIFTCTRL.IN_COUNT the span's width, so `mov x, pins` reads the pins
+; above the span as 0.  The program drives no pin and sets no pin
+; direction.  Autopush is off; `push noblock` drops a state when the RX
+; FIFO (first in, first out) is full, which sets FDEBUG.RXSTALL.  A DMA
+; (direct memory access) channel moves each state to the buffer and a
+; second, chained to it, reads the stamp clock after it.
+;
+; The entry point names the trigger:
+;
+; - `start`: no trigger, and the first-edge trigger.  The first push is the
+;   state at the start, event 0; every push after it is a change.  The CPU
+;   finds the first change of a selected pin in the stream (la_trig.h).
+; - `high` and `low`: the level trigger.  `wait jmppin` stalls until the
+;   JMP pin, set to the trigger's pin, is at the level; then event 0 is
+;   pushed.  A level that lasts 1 cycle (6.7ns at 150MHz) releases the
+;   wait, and event 0 can show the pin back at the other level.
+;
+; The loop samples every 2 cycles (13.3ns at 150MHz): a pulse of 2 cycles
+; or more is seen.  A change spends 3 more cycles pushing, so a pin that
+; moves again within those 5 cycles is seen at the next sample, in the
+; state it has then.  The input synchroniser delays every pin by 2 cycles.
+;
+; test/host/test_la_pio.c assembles this file, runs the words in a model
+; of the state machine and holds them to fixtures/la_edge_words.txt, which
+; a firmware build holds pioasm's output to.
+;
+; Instruction words: 9 of a block's 32.
+;
+; SPDX-License-Identifier: MIT
+;
+
+.pio_version 1
+
+.program la_edge
+public high:
+    wait 1 jmppin
+    jmp start
+public low:
+    wait 0 jmppin
+public start:
+    mov x, pins
+changed:
+    mov y, x
+    mov isr, x
+    push noblock
+.wrap_target
+public sample:
+    mov x, pins
+    jmp x!=y, changed
+.wrap

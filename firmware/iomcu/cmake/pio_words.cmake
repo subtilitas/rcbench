@@ -7,10 +7,11 @@
 # protocols/hitec/rp2350/hitec_line.pio, test/host/test_ew_pio.c for
 # protocols/escwire/rp2350/ew_line.pio, test/host/test_openyge_pio.c for
 # protocols/openyge/rp2350/oy_line.pio, test/host/test_pass_pio.c for
-# protocols/passthru/rp2350/pass.pio) assembles the program with a small
-# assembler and runs the words in a model of the state machine.  This holds
-# pioasm's output for the same file to the list the host test is held to, so
-# the model runs what the chip runs.
+# protocols/passthru/rp2350/pass.pio, test/host/test_la_pio.c for
+# protocols/la/rp2350/la_edge.pio and la_raw.pio) assembles the program
+# with a small assembler and runs the words in a model of the state machine.
+# This holds pioasm's output for the same file to the list the host test is
+# held to, so the model runs what the chip runs.
 #
 #   -DHEADER  the header pioasm generated
 #   -DWORDS   the list the host test is held to

@@ -1,0 +1,77 @@
+;
+; The bench logic analyser's (LA) raw mode: one state machine that samples
+; a span of up to 8 contiguous pins at a fixed rate and packs the samples
+; as protocols/la/include/la_fmt.h gives them.
+;
+; la_raw4 takes a span of 1 to 4 pins, 4 bits a sample; la_raw8 a span of
+; 5 to 8 pins, 8 bits a sample.  The span is the IN pin group: IN_BASE the
+; lowest pin, the RP2350's SHIFTCTRL.IN_COUNT the span's width, so the bits
+; above the span read 0.  The input shift register shifts right and pushes
+; by itself at 32 bits: sample 0 lands in the low bits of a word, and a
+; little-endian word in memory holds sample 2k in the low nibble of byte k
+; (4 bits) or sample k in byte k (8 bits).  One DMA (direct memory access)
+; channel moves the words to the buffer.  The program drives no pin and
+; sets no pin direction.
+;
+; The clock divider is a whole number n from 6 to 65,535, with no
+; fraction: `in pins` runs once every n cycles, 150MHz / n, 25MHz down to
+; 2,289Hz.
+;
+; The entry point names the trigger:
+;
+; - `start`: no trigger.  Sample 0 is taken at once.
+; - `high` and `low`: the level trigger.  `wait jmppin` stalls until the
+;   JMP pin, set to the trigger's pin, is at the level; sample 0 is taken
+;   one divided cycle after the wait ends.
+; - `edge`: the first-edge trigger.  Y holds the span at the start; the
+;   loop reads the span every 3 divided cycles until it differs, and sample
+;   0 is taken one divided cycle after.  At the rate asked for, an edge is
+;   seen when its level lasts 3 sample periods; a shorter pulse can be
+;   missed, and a change of an unselected pin of the span starts the record
+;   as well.
+;
+; test/host/test_la_pio.c assembles this file, runs the words in a model
+; of the state machine and holds them to fixtures/la_raw4_words.txt and
+; fixtures/la_raw8_words.txt, which a firmware build holds pioasm's output
+; to.
+;
+; Instruction words: 8 of a block's 32, each program.
+;
+; SPDX-License-Identifier: MIT
+;
+
+.pio_version 1
+
+.program la_raw4
+public high:
+    wait 1 jmppin
+    jmp start
+public edge:
+    mov y, pins
+ewait:
+    mov x, pins
+    jmp x!=y, start
+    jmp ewait
+public low:
+    wait 0 jmppin
+.wrap_target
+public start:
+    in pins, 4
+.wrap
+
+.program la_raw8
+public high:
+    wait 1 jmppin
+    jmp start
+public edge:
+    mov y, pins
+ewait:
+    mov x, pins
+    jmp x!=y, start
+    jmp ewait
+public low:
+    wait 0 jmppin
+.wrap_target
+public start:
+    in pins, 8
+.wrap

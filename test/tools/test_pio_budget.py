@@ -103,6 +103,13 @@ def test_what_pioasm_refuses_is_refused(text, message):
         pb.parse_pio(text)
 
 
+def test_pio_version_stands_before_the_first_program_or_in_one():
+    """`.pio_version` is a file's directive: pioasm takes it in both places."""
+    progs = pb.parse_pio(".pio_version 1\n.program a\nnop\n"
+                         ".program b\n.pio_version 1\nnop\nnop\n")
+    assert [(p.name, p.length) for p in progs] == [("a", 1), ("b", 2)]
+
+
 def test_the_held_programs_have_the_fixture_lengths():
     """kst_line, hitec_line, ew_line and tone_cap against their word lists.
 
@@ -112,7 +119,8 @@ def test_the_held_programs_have_the_fixture_lengths():
     """
     progs = pb.load_programs(REPO)
     for name in ("kst_line", "hitec_line", "ew_line", "tone_cap",
-                 "pass_mirror", "pass_capture"):
+                 "pass_mirror", "pass_capture", "la_edge", "la_raw4",
+                 "la_raw8"):
         words = (REPO / "test/host/fixtures" / f"{name}_words.txt")
         lines = [w for w in words.read_text().split() if w.strip()]
         assert progs[name].length == len(lines), name
@@ -327,11 +335,12 @@ def test_today_s_lengths(progs):
     got = {n: progs[n].length for n in (
         "dshot_tx", "dshot_bidir_tx", "dshot_rx", "ppm_tx", "pd_uart_tx",
         "pd_uart_rx", "tone_cap", "kst_line", "ew_line", "hitec_line",
-        "pass_mirror", "pass_capture")}
+        "pass_mirror", "pass_capture", "la_edge", "la_raw4", "la_raw8")}
     assert got == {"dshot_tx": 4, "dshot_bidir_tx": 11, "dshot_rx": 5,
                    "ppm_tx": 4, "pd_uart_tx": 4, "pd_uart_rx": 8,
                    "tone_cap": 22, "kst_line": 24, "ew_line": 25,
-                   "hitec_line": 30, "pass_mirror": 1, "pass_capture": 5}
+                   "hitec_line": 30, "pass_mirror": 1, "pass_capture": 5,
+                   "la_edge": 9, "la_raw4": 8, "la_raw8": 8}
 
 
 def test_board_3_boot_fills_pio0(progs):
