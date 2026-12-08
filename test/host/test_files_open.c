@@ -604,7 +604,7 @@ TEST_CASE(a_csv_in_a_folder_of_ones_own_opens_in_logs)
         /* Down the folders one name at a time. */
         char walk[96];
         snprintf(walk, sizeof(walk), "%s", dirs[k].path);
-        for (char *name = strtok(walk, "/"); name != NULL;
+        for (const char *name = strtok(walk, "/"); name != NULL;
              name = strtok(NULL, "/")) {
             CHECK(open_dir(0, name));
         }
