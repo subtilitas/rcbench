@@ -18,8 +18,15 @@ def test_the_page_passes():
     assert tool.check(PAGE) == []
 
 
+def test_a_placeholder_token_fails():
+    """A bracketed token left in the text fails."""
+    for token in ("[EMAIL]", "[BUSINESS NAME]", "[POSTCODE CITY]"):
+        bad = tool.check(PAGE.replace("Pinneberg", token, 1))
+        assert any("placeholder left" in line for line in bad)
+
+
 def test_an_external_link_fails():
-    """A link to another site fails; so does a mailto."""
+    """A link to another site fails; so does another mailto."""
     for target in ("https://example.com/", "mailto:a@b.de"):
         bad = tool.check(PAGE.replace("</body>",
                                       f'<a href="{target}">x</a></body>'))
