@@ -34,6 +34,8 @@
 
 <p>Effective date: 2026-12-08</p>
 
+<p>Applies from app version 0.0.2.</p>
+
 <h2>Who is responsible</h2>
 
 <address>
@@ -46,9 +48,11 @@ Email: <a href="mailto:rcbench@doesnt.fly">rcbench@doesnt.fly</a>
 
 <h2>Summary</h2>
 
-<p>RCBench collects no personal data. It has no account, no advertising, no
-analytics and no crash reporting. Nothing the app records leaves the phone
-unless you share a file yourself.</p>
+<p>RCBench has no account, no advertising, no analytics and no crash
+reporting. By default nothing the app records leaves the phone, unless you
+share a file yourself. One feature, Remote debug, is off by default. When
+you start it, the app sends data to the developer's server for the length
+of the session. See "Remote debug" below.</p>
 
 <h2>Data on the phone</h2>
 
@@ -71,7 +75,8 @@ you pick. What that app does with it is covered by its own privacy policy.</p>
 
 <h2>Network</h2>
 
-<p>The app uses the Internet only to download firmware, and only after you
+<p>The app uses the Internet for two things: to download firmware, and for
+Remote debug (next section). The firmware downloads happen only after you
 tap CHECK FOR UPDATES, start an update, or open USB FLASH:</p>
 
 <ul>
@@ -90,6 +95,64 @@ address and technical connection data. GitHub processes this data under
 its own privacy statement:
 <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub General Privacy Statement</a>.</p>
 
+<h2>Remote debug</h2>
+
+<p>Remote debug lets the developer look into the app from his computer to
+find a fault or to work out support for a new device. It is off by default.
+It starts only when you open SETUP &gt; REMOTE DEBUG, read the warning page
+and hold the start button for 2s. Start it only when you have agreed on it
+with the developer.</p>
+
+<p>The app then opens one encrypted connection (TLS, Transport Layer
+Security) to the developer's relay server <code>rcbench.doesnt.fly</code>.
+The app accepts only a relay certificate issued by the developer's own
+certificate authority, which is built into the app. No public authority is
+trusted. The relay answers with a 6-digit code that the app shows at the top
+of every screen. You pass the code on to the developer. He joins the session
+with it. Nothing connects to the phone from outside.</p>
+
+<p>While a session runs, the app sends this data to the relay:</p>
+
+<ul>
+<li>app and device information: the phone model, the Android version, the
+app version and the language;</li>
+<li>the app's log;</li>
+<li>the files the app stores: the recordings and the settings listed under
+"Data on the phone";</li>
+<li>the Bluetooth devices nearby: their names, addresses, signal strength
+and advertised data;</li>
+<li>the data the app exchanges with the Bluetooth and USB devices the
+developer connects to;</li>
+<li>the answers you type into questions the developer shows on the
+screen.</li>
+</ul>
+
+<p>Before the developer joins, the app sends only its version, the Android
+version and the phone model. The developer cannot reach other apps, your
+photos, contacts or messages, or files outside the app.</p>
+
+<p>The developer can also start a firmware update of an rcbench device
+connected to the phone, over Bluetooth or USB.</p>
+
+<p>A banner at the top of every screen shows the session and the time left.
+While a session runs, the screen stays on. The session ends:</p>
+
+<ul>
+<li>when you press OFF in the banner;</li>
+<li>after 60min;</li>
+<li>when the app has been in the background for 5min.</li>
+</ul>
+
+<p>It also ends when the connection drops while the app is on the screen,
+when the app closes or when the developer leaves.</p>
+
+<p>The relay keeps no data after the session. The only exception is the
+developer's session log, which is kept for debugging and deleted on request
+via the contact email above. The data goes to no third parties.</p>
+
+<p>The legal basis is your consent (Art. 6(1)(a) GDPR). You give it by
+starting the session. You withdraw it at any time by pressing OFF.</p>
+
 <h2>Permissions</h2>
 
 <ul>
@@ -98,7 +161,8 @@ its own privacy statement:
 scan is declared <code>neverForLocation</code>; the app does not use
 Bluetooth to determine your location and requests no location
 permission.</li>
-<li>Internet (<code>INTERNET</code>): the firmware downloads above.</li>
+<li>Internet (<code>INTERNET</code>): the firmware downloads and Remote
+debug.</li>
 <li>USB host: to write firmware to an rcbench board plugged into the phone.
 Android asks for your consent for each device.</li>
 </ul>
@@ -113,9 +177,10 @@ children.</p>
 
 <h2>Your rights</h2>
 
-<p>The app sends us no personal data, so we hold none about you from the app.
-If you contact us by email, we use your message only to answer it. Under
-the GDPR (General Data Protection Regulation) you have the right to
+<p>Outside a Remote debug session the app sends no personal data to the
+developer. If you start a session, the developer's session log can hold data
+from it, as described under "Remote debug". An email to the contact address
+is used only to answer it. Under the GDPR (General Data Protection Regulation) you have the right to
 access, rectification, erasure, restriction of processing, data
 portability and objection, and the right to lodge a complaint with a
 supervisory authority.</p>
@@ -133,6 +198,8 @@ date.</p>
 
 <p>Stand: 2026-12-08</p>
 
+<p>Gilt ab App-Version 0.0.2.</p>
+
 <h2>Verantwortlich</h2>
 
 <address>
@@ -145,9 +212,12 @@ E-Mail: <a href="mailto:rcbench@doesnt.fly">rcbench@doesnt.fly</a>
 
 <h2>Kurzfassung</h2>
 
-<p>RCBench erhebt keine personenbezogenen Daten. Die App hat kein Konto,
-keine Werbung, keine Analyse und keine Absturzberichte. Was die App
-aufzeichnet, verlässt das Handy nur, wenn du selbst eine Datei teilst.</p>
+<p>RCBench hat kein Konto, keine Werbung, keine Analyse und keine
+Absturzberichte. Standardmäßig verlässt nichts, was die App aufzeichnet, das
+Handy, außer wenn du selbst eine Datei teilst. Eine Funktion, Remote debug,
+ist standardmäßig aus. Wenn du sie startest, sendet die App für die Dauer
+der Sitzung Daten an den Server des Entwicklers. Siehe „Remote debug“
+weiter unten.</p>
 
 <h2>Daten auf dem Handy</h2>
 
@@ -172,8 +242,10 @@ deren eigene Datenschutzerklärung.</p>
 
 <h2>Netzwerk</h2>
 
-<p>Die App nutzt das Internet nur zum Download von Firmware, und nur nachdem
-du NACH UPDATES SUCHEN tippst, ein Update startest oder USB FLASH öffnest:</p>
+<p>Die App nutzt das Internet für zwei Dinge: für den Download von Firmware
+und für Remote debug (nächster Abschnitt). Die Firmware-Downloads
+passieren nur, nachdem du NACH UPDATES SUCHEN tippst, ein Update startest
+oder USB FLASH öffnest:</p>
 
 <ul>
 <li>Release-Listen von <code>api.github.com</code> (Repository
@@ -192,6 +264,69 @@ Verbindungsdaten. GitHub verarbeitet diese Daten nach seiner eigenen
 Datenschutzerklärung:
 <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub General Privacy Statement</a>.</p>
 
+<h2>Remote debug</h2>
+
+<p>Mit Remote debug schaut der Entwickler von seinem Computer aus in die App,
+um einen Fehler zu finden oder die Unterstützung für ein neues Gerät zu
+erarbeiten. Die Funktion ist standardmäßig aus. Sie startet nur, wenn du
+SETUP &gt; REMOTE DEBUG öffnest, die Warnseite liest und die Starttaste 2s
+hältst. Starte sie nur, wenn du das mit dem Entwickler abgesprochen
+hast.</p>
+
+<p>Die App öffnet dann eine verschlüsselte Verbindung (TLS, Transport Layer
+Security) zum Relay-Server des Entwicklers <code>rcbench.doesnt.fly</code>.
+Die App akzeptiert nur ein Relay-Zertifikat der eigenen Zertifizierungsstelle
+des Entwicklers, die in der App fest hinterlegt ist. Keine öffentliche
+Stelle gilt als vertrauenswürdig. Das Relay antwortet mit einem 6-stelligen Code, den die
+App oben auf jedem Bildschirm zeigt. Du gibst den Code an den Entwickler
+weiter. Er tritt der Sitzung damit bei. Von außen verbindet sich nichts mit
+dem Handy.</p>
+
+<p>Solange eine Sitzung läuft, sendet die App diese Daten an das Relay:</p>
+
+<ul>
+<li>App- und Geräteinformationen: das Handymodell, die Android-Version, die
+App-Version und die Sprache;</li>
+<li>das Log der App;</li>
+<li>die Dateien, die die App speichert: die Aufzeichnungen und die
+Einstellungen, die unter „Daten auf dem Handy“ stehen;</li>
+<li>die Bluetooth-Geräte in der Nähe: ihre Namen, Adressen,
+Signalstärke und gesendeten Daten;</li>
+<li>die Daten, die die App mit den Bluetooth- und USB-Geräten austauscht, mit
+denen sich der Entwickler verbindet;</li>
+<li>deine Antworten auf Fragen, die der Entwickler auf dem Bildschirm
+zeigt.</li>
+</ul>
+
+<p>Bevor der Entwickler beitritt, sendet die App nur ihre Version, die
+Android-Version und das Handymodell. Der Entwickler kommt nicht an andere
+Apps, deine Fotos, Kontakte oder Nachrichten und nicht an Dateien außerhalb
+der App.</p>
+
+<p>Der Entwickler kann auch ein Firmware-Update eines rcbench-Geräts starten,
+das mit dem Handy verbunden ist, über Bluetooth oder USB.</p>
+
+<p>Ein Banner oben auf jedem Bildschirm zeigt die Sitzung und die Restzeit.
+Solange eine Sitzung läuft, bleibt der Bildschirm an. Die Sitzung endet:</p>
+
+<ul>
+<li>wenn du AUS im Banner drückst;</li>
+<li>nach 60min;</li>
+<li>wenn die App 5min im Hintergrund war.</li>
+</ul>
+
+<p>Sie endet auch, wenn die Verbindung abbricht, während die App auf dem
+Bildschirm ist, wenn die App schließt oder wenn der Entwickler geht.</p>
+
+<p>Das Relay behält nach der Sitzung keine Daten. Die einzige Ausnahme ist das
+Sitzungslog des Entwicklers, das zur Fehlersuche aufbewahrt und auf Anfrage
+über die oben genannte Kontakt-E-Mail gelöscht wird. Die Daten gehen an
+keine Dritten.</p>
+
+<p>Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 Buchst. a DSGVO).
+Du gibst sie, indem du die Sitzung startest. Du widerrufst sie jederzeit,
+indem du AUS drückst.</p>
+
 <h2>Berechtigungen</h2>
 
 <ul>
@@ -200,8 +335,8 @@ Datenschutzerklärung:
 verbinden. Die Suche ist als <code>neverForLocation</code> deklariert; die
 App bestimmt über Bluetooth nicht deinen Standort und fragt keine
 Standortberechtigung an.</li>
-<li>Internet (<code>INTERNET</code>): die oben genannten
-Firmware-Downloads.</li>
+<li>Internet (<code>INTERNET</code>): die oben genannten Firmware-Downloads
+und Remote debug.</li>
 <li>USB-Host: um Firmware auf ein rcbench-Board zu schreiben, das am Handy
 steckt. Android fragt für jedes Gerät nach deiner Zustimmung.</li>
 </ul>
@@ -216,9 +351,11 @@ Kinder.</p>
 
 <h2>Deine Rechte</h2>
 
-<p>Die App sendet uns keine personenbezogenen Daten; aus der App liegen uns
-daher keine Daten über dich vor. Wenn du uns per E-Mail schreibst,
-verwenden wir deine Nachricht nur zur Antwort. Nach der DSGVO
+<p>Außerhalb einer Remote-debug-Sitzung sendet die App uns keine
+personenbezogenen Daten. Wenn du eine Sitzung startest, kann das
+Sitzungslog des Entwicklers Daten daraus enthalten, wie unter „Remote debug“
+beschrieben. Wenn du uns per E-Mail schreibst, verwenden wir deine
+Nachricht nur zur Antwort. Nach der DSGVO
 (Datenschutz-Grundverordnung) hast du das Recht auf Auskunft,
 Berichtigung, Löschung, Einschränkung der Verarbeitung,
 Datenübertragbarkeit und Widerspruch sowie das Recht auf Beschwerde bei
