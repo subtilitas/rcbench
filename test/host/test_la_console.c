@@ -829,6 +829,26 @@ TEST_CASE(a_reported_stall_drops_the_uart_byte_in_progress)
     CHECK_EQ(run.trig_total, 3u);
 }
 
+TEST_CASE(a_stall_before_the_end_reaches_the_trigger)
+{
+    for (int how = 0; how < 2; how++) {   /* la stop, then an ARM */
+        reset(&small, &k_pio_ops);
+        CHECK(line("la arm 13 trig=uart:13:250000:FF pre=25%"));
+        push(0x1u, 3000u);   /* idle high */
+        pass(false);
+        push(0x0u, 3010u);   /* a start bit */
+        push(0x1u, 3014u);   /* a rise */
+        pass(false);
+        push(0x1u, 3100u);   /* past the stop bit, after a lost state */
+        stall = true;
+        if (how == 0) { CHECK(line("la stop")); } else { pass(true); }
+        CHECK_EQ(run.state, LA_DONE);
+        CHECK_EQ(run.dropped, 1u);
+        CHECK(!run.fired);
+        CHECK_EQ(run.end, how == 0 ? LA_END_STOP : LA_END_ARMED);
+    }
+}
+
 TEST_CASE(a_trigger_fired_in_a_copy_that_lapped_is_taken_back)
 {
     reset(&small, &k_pio_ops);
@@ -1106,6 +1126,7 @@ int main(void)
     RUN(a_uart_trigger_keeps_its_share_before_in_a_ring);
     RUN(a_lap_drops_the_uart_byte_in_progress);
     RUN(a_reported_stall_drops_the_uart_byte_in_progress);
+    RUN(a_stall_before_the_end_reaches_the_trigger);
     RUN(a_trigger_fired_in_a_copy_that_lapped_is_taken_back);
     RUN(the_timeout_ends_a_capture_and_keeps_its_data);
     RUN(raw_mode_counts_the_samples_the_engine_wrote);

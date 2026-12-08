@@ -314,6 +314,46 @@ static void give_back(la_run_t *r)
 }
 
 /**
+ * @brief The engine's data since the last call, the one path every pass and
+ *        the end take: a loss the engine reports first (dropped, and the
+ *        UART trigger blind for this drain and the next), then the copy,
+ *        then the UART trigger's idle step.
+ *
+ * @param r    The session, RUNNING.
+ * @param now  The clock, read before the ring's head: an edge stamped 2
+ *             ticks before it is in the ring when the head is read.
+ * @return     true when the record is complete.
+ */
+static bool take_data(la_run_t *r, uint32_t now)
+{
+    if (r->ops->stalled != NULL && r->ops->stalled(r->ctx)) {
+        r->dropped++;
+        /* The gap lies in the events this drain takes or, for states
+         * still in the FIFO at the head's read, in the next one's. */
+        r->trig_blind = 2u;
+    }
+    if (r->req.mode == LA_MODE_RAW) {
+        const uint32_t h = r->ops->head(r->ctx);
+        r->total = h < r->plan.capacity ? h : r->plan.capacity;
+        if (r->total > 0u && !r->fired) {
+            fire(r, 0u, now);
+        }
+        return r->total >= r->plan.capacity;
+    }
+    bool full = drain(r);
+    if (r->trig_blind != 0u) {
+        r->trig_blind--;
+        lost(r);
+    }
+    if (!full && r->cpu_trig && !r->fired && r->total > 0u
+        && la_trig_idle(&r->trig, now - 2u)) {
+        fire(r, r->trig.index, r->trig.stamp);
+        full = complete(r);
+    }
+    return full;
+}
+
+/**
  * @brief The capture ends: the engine stopped, the last data taken, the
  *        engine given back, the pins given back.
  *
@@ -323,15 +363,9 @@ static void give_back(la_run_t *r)
 static void finish(la_run_t *r, la_end_t why)
 {
     r->ops->halt(r->ctx);
-    if (r->req.mode == LA_MODE_RAW) {
-        const uint32_t h = r->ops->head(r->ctx);
-        r->total = h < r->plan.capacity ? h : r->plan.capacity;
-        if (r->total > 0u && !r->fired) {
-            fire(r, 0u, r->ops->now_us(r->ctx));
-        }
-    } else {
-        (void)drain(r);
-    }
+    /* The last data through the pass's own path: a loss the engine
+     * reports since the last pass reaches the trigger first. */
+    (void)take_data(r, r->ops->now_us(r->ctx));
     r->ops->release(r->ctx);
     give_back(r);
     r->t_end = r->ops->now_us(r->ctx);
@@ -622,32 +656,7 @@ void la_run_pass(la_run_t *r, bool arm)
     /* Read before the ring's head: an edge stamped 2 ticks before now is in
      * the ring when the head is read. */
     const uint32_t now = r->ops->now_us(r->ctx);
-    if (r->ops->stalled != NULL && r->ops->stalled(r->ctx)) {
-        r->dropped++;
-        /* The gap lies in the events this drain takes or, for states
-         * still in the FIFO at the head's read, in the next one's. */
-        r->trig_blind = 2u;
-    }
-    bool full;
-    if (r->req.mode == LA_MODE_RAW) {
-        const uint32_t h = r->ops->head(r->ctx);
-        r->total = h < r->plan.capacity ? h : r->plan.capacity;
-        if (r->total > 0u && !r->fired) {
-            fire(r, 0u, now);
-        }
-        full = r->total >= r->plan.capacity;
-    } else {
-        full = drain(r);
-        if (r->trig_blind != 0u) {
-            r->trig_blind--;
-            lost(r);
-        }
-        if (!full && r->cpu_trig && !r->fired && r->total > 0u
-            && la_trig_idle(&r->trig, now - 2u)) {
-            fire(r, r->trig.index, r->trig.stamp);
-            full = complete(r);
-        }
-    }
+    const bool full = take_data(r, now);
     if (full) {
         finish(r, LA_END_FULL);
     } else if (now - r->t0 >= r->req.timeout_ms * 1000u) {
