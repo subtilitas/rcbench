@@ -11,6 +11,7 @@ set(SRCS
     scan_flow.c
     scanner_pane.c
     scanner_code.c
+    iomcu_screen.c
     about_screen.c
     about_draw.c
     about_gen.c

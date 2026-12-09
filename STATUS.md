@@ -2338,8 +2338,8 @@ rcbench/
 | `ppm` · `i2c_txq` | | yes | yes |
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | yes | yes | yes |
 | `escwire` · `openyge` · `la` | yes | yes | yes |
-| `witmotion` | yes | | yes |
-| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` · `la_sr` · `rsn9` | | | yes |
+| `witmotion` · `la_sr` | yes | | yes |
+| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` · `rsn9` | | | yes |
 | `ncore` | | | yes |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |
 
@@ -2376,7 +2376,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 818 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 821 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2480,7 +2480,7 @@ The host suite is 818 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_wifi_kept`, `test_wifi_layout`, `test_update_sig`, `test_fw_image`, `test_fw_c6`, `test_fw_install`, `test_fw_run`, `test_fw_trial`,
 `test_fw_slots`, `test_fw_upload`, `test_fw_release`, `test_fw_release_scan`, `test_fw_version_rc`, `test_fw_sig`, `test_fw_sign`, `test_wa_session`,
 `test_wa_scan`, `test_wa_fetch`, `test_wa_fetch_sig`, `test_wa_fetch_dev`, `test_wa_fetch_channel`, `test_wa_fetch_size`, `test_wa_fetch_task`,
-`test_upd_screen`, `test_upd_settings`, `test_upd_single`, `test_upd_c6`, `test_wa_text`, `test_wa_walk`, `test_wa_send`, `test_wa_zip`, `test_la_sr`,
+`test_upd_screen`, `test_upd_settings`, `test_upd_single`, `test_upd_c6`, `test_wa_text`, `test_wa_walk`, `test_wa_send`, `test_wa_zip`, `test_la_sr`, `test_la_fmt_sr`, `test_la_fetch`, `test_iomcu_screen`,
 `test_wa_page`, `test_wa_page_de`, `test_wa_hl`, `test_wa_edit`, `test_wa_mdns`,
 `test_wa_guard`, `test_wa_kept`, `test_wa_cookie`, `test_wa_api`, `test_wa_api_file`,
 `test_wa_api_write`, `test_sense_i2c`, `test_storage`, `test_storage_swap`, `test_text_buf`,
@@ -3053,7 +3053,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1422 committed screenshots to the current render, 711 in English and the same 711 in German, and `render_ui.py --fit` fails on a string that
+1426 committed screenshots to the current render, 713 in English and the same 713 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.
@@ -3093,15 +3093,16 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/ui_theme.c` | 47 | 46 | 97.9% |
 | `shared/ui/ui_widgets.c` | 432 | 425 | 98.4% |
 | `shared/ui/ui_icons.c` | 199 | 199 | 100.0% |
-| `shared/ui/ui_band.c` | 422 | 409 | 96.9% |
+| `shared/ui/ui_band.c` | 427 | 413 | 96.7% |
 | `shared/ui/scan_flow.c` | 153 | 150 | 98.0% |
 | `shared/ui/scanner_pane.c` | 176 | 160 | 90.9% |
 | `shared/ui/scanner_code.c` | 148 | 136 | 91.9% |
+| `shared/ui/iomcu_screen.c` | 369 | 337 | 91.3% |
 | `shared/ui/about_screen.c` | 190 | 175 | 92.1% |
 | `shared/ui/about_draw.c` | 137 | 132 | 96.3% |
 | `shared/ui/ui_help.c` | 400 | 389 | 97.2% |
 | `shared/ui/help_outputs.c` | 74 | 72 | 97.3% |
-| `shared/ui/help_setup.c` | 96 | 93 | 96.9% |
+| `shared/ui/help_setup.c` | 97 | 94 | 96.9% |
 | `shared/ui/help_logs.c` | 108 | 106 | 98.2% |
 | `shared/ui/help_files.c` | 24 | 23 | 95.8% |
 | `shared/ui/help_upd.c` | 83 | 80 | 96.4% |
@@ -3114,9 +3115,9 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/ui_target_row.c` | 93 | 92 | 98.9% |
 | `shared/ui/prog_registry.c` | 440 | 438 | 99.5% |
 | `shared/ui/ui_text.c` | 140 | 139 | 99.3% |
-| `shared/ui/ui_router.c` | 612 | 600 | 98.0% |
+| `shared/ui/ui_router.c` | 622 | 610 | 98.1% |
 | `shared/ui/ui_router_alert.c` | 36 | 36 | 100.0% |
-| `shared/ui/ui_router_screens.c` | 64 | 64 | 100.0% |
+| `shared/ui/ui_router_screens.c` | 66 | 66 | 100.0% |
 | `shared/ui/ui_alert_slot.c` | 39 | 39 | 100.0% |
 | `shared/ui/ui_value_ask.c` | 8 | 8 | 100.0% |
 | `shared/ui/splash_screen.c` | 72 | 69 | 95.8% |
@@ -3573,7 +3574,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/outputs/pass_page.c` | 180 | 179 | 99.4% |
 | `shared/outputs/la_page.c` | 235 | 233 | 99.2% |
 | `shared/outputs/la_page_run.c` | 74 | 68 | 91.9% |
-| `shared/outputs/la_xfer.c` | 140 | 136 | 97.1% |
+| `shared/outputs/la_xfer.c` | 140 | 137 | 97.9% |
 | `shared/bench/telemetry_sim.c` | 49 | 46 | 93.9% |
 | `shared/bench/supply.c` | 170 | 168 | 98.8% |
 | `protocols/pdmini/pdmini.c` | 296 | 292 | 98.7% |
@@ -3683,12 +3684,15 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/webaccess/wa_api.c` | 445 | 439 | 98.7% |
 | `shared/webaccess/wa_api_write.c` | 232 | 230 | 99.1% |
 | `shared/webaccess/wa_app.c` | 111 | 111 | 100.0% |
-| `shared/la_sr/la_sr.c` | 262 | 258 | 98.5% |
+| `shared/la_sr/la_sr.c` | 262 | 259 | 98.8% |
+| `shared/la_sr/la_sr_cap.c` | 143 | 138 | 96.5% |
+| `shared/la_sr/la_save.c` | 172 | 167 | 97.1% |
+| `shared/la_sr/la_get.c` | 96 | 92 | 95.8% |
 | `shared/clock/wall_clock.c` | 101 | 100 | 99.0% |
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **130686** | **127629** | **97.7%** |
+| **total** | **131484** | **128382** | **97.6%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->

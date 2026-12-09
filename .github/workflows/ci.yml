@@ -535,11 +535,12 @@ jobs:
       # render_yge.c, render_help.c, render_shot.c, render_rudder.c,
       # render_imu.c, render_scanner.c, render_about.c, render_printer.c,
       # render_dial.c, render_node.c, render_rnode.c, render_upd_wiz.c,
-      # render_outputs.c, render_servo_label.c and bench_frame.c are built
-      # by tools/render_ui.py, tools/render_dial.py, tools/render_node.py,
-      # tools/render_rnode.py and tools/frame_cost.py, not by CMake, so they
-      # have no compile command here; the four render tools build the first
-      # eighteen with -Werror, cppcheck reads all nineteen.
+      # render_outputs.c, render_servo_label.c, render_iomcu.c and
+      # bench_frame.c are built by tools/render_ui.py, tools/render_dial.py,
+      # tools/render_node.py, tools/render_rnode.py and tools/frame_cost.py,
+      # not by CMake, so they have no compile command here; the four render
+      # tools build the first nineteen with -Werror, cppcheck reads all
+      # twenty.
       # Configuration and the reason for each disabled check are in
       # .clang-tidy and test/host/.clang-tidy.  Every file runs on every
       # run; no result is kept between runs.
@@ -567,6 +568,7 @@ jobs:
                         -e 'test/host/render_upd_wiz.c' \
                         -e 'test/host/render_outputs.c' \
                         -e 'test/host/render_servo_label.c' \
+                        -e 'test/host/render_iomcu.c' \
                         -e 'test/host/bench_frame.c' \
               | xargs -P "$(nproc)" -n 4 clang-tidy -p test/host/build --quiet
 
@@ -941,12 +943,12 @@ jobs:
 
       # Inside firmware/panel, the directory the build runs in, so the
       # container sees it under the same relative path: each artifact in a
-      # folder of its name (iomcu, iomcu-console, iomcu-rbmod, c6, dial,
-      # node).
+      # folder of its name (iomcu, iomcu-console, iomcu-rbmod, iomcu-la, c6,
+      # dial, node).
       - name: Fetch the IOmcu, C6, Dial and node images
         uses: actions/download-artifact@v7
         with:
-          pattern: '{iomcu,iomcu-console,iomcu-rbmod,c6,dial,node}'
+          pattern: '{iomcu,iomcu-console,iomcu-rbmod,iomcu-la,c6,dial,node}'
           path: firmware/panel
 
       # Each device image a panel downloads for an update is its role's
@@ -997,6 +999,8 @@ jobs:
           command: >-
             idf.py -D RCBENCH_IOMCU_BIN=iomcu/rcbench-iomcu.bin
             -D RCBENCH_IOMCU_RBMOD_BIN=iomcu-rbmod/rcbench-iomcu-rbmod.bin
+            -D RCBENCH_IOMCU_LA_BIN=iomcu-la/build/rcbench-iomcu-la.bin
+            -D RCBENCH_IOMCU_RBMOD_LA_BIN=iomcu-la/build-rbmod/rcbench-iomcu-rbmod-la.bin
             build
             && idf.py merge-bin -o rcbench-panel-merged.bin
 
@@ -1039,11 +1043,12 @@ jobs:
 
       # The symbols target_add_binary_data() names the embedded images by.
       # Only the IOmcu images are embedded (the module's and the rbmod
-      # carrier's); the C6, Dial and node images are release assets the
-      # panel downloads for an update, so none of their symbols may appear.
-      - name: Both IOmcu images are carried, no device image is
+      # carrier's, each normal and logic analyser); the C6, Dial and node
+      # images are release assets the panel downloads for an update, so
+      # none of their symbols may appear.
+      - name: The four IOmcu images are carried, no device image is
         run: |
-          for s in iomcu iomcu_rbmod; do
+          for s in iomcu iomcu_rbmod iomcu_la iomcu_rbmod_la; do
             grep -aq "_binary_rcbench_${s}_bin_start" \
               firmware/panel/build/rcbench-panel.elf
           done
@@ -1115,7 +1120,9 @@ jobs:
           target: esp32p4
           path: 'firmware/panel'
           command: idf.py -B build-console -D RCBENCH_PANEL_CONSOLE=ON
-                   -D RCBENCH_IOMCU_BIN=iomcu-console/rcbench-iomcu.bin build
+                   -D RCBENCH_IOMCU_BIN=iomcu-console/rcbench-iomcu.bin
+                   -D RCBENCH_IOMCU_LA_BIN=iomcu-console/rcbench-iomcu-la.bin
+                   build
 
       - name: Every task's stack holds its deepest call chain in the console build
         run: python3 tools/stack_check.py firmware/panel/build-console --check-doc
@@ -1350,7 +1357,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: iomcu-console
-          path: firmware/iomcu/build-console/rcbench-iomcu.bin
+          path: |
+            firmware/iomcu/build-console/rcbench-iomcu.bin
+            firmware/iomcu/build-console/rcbench-iomcu-la.bin
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
