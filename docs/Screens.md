@@ -4148,9 +4148,13 @@ of 720px with rows of 56px, 7 at a time, scrolled by a drag:
 - the files of the page whose name names the reference's kind (LIMITnnn,
   RUDDRnnn, ATESTnnn, SERVOnnn or BENCHnnn, MOTORnnn or ESCnnn, SUPPLnnn
   or BENCHnnn; a BENCHnnn of firmware 0.21.0 and older is a SERVO or a
-  SUPPLY run, which its header tells apart when it loads),
-  newest first, each with its date; the reference and a file in another
-  row are not listed;
+  SUPPLY run, which its header tells apart when it loads) and the CSV
+  files whose name no kind knows (a run log renamed on a computer or in
+  FILES, such as `MYTEST.CSV`; its header decides at load, and a file of
+  another kind is refused),
+  newest first, each with its date; the numbered files stand before the
+  renamed ones, which follow in name order; a file named as another kind,
+  the reference and a file in another row are not listed;
 - OLDER FILES, when a page follows.
 
 The page is the file list's: 48 entries of the folder, reports and other
