@@ -27,6 +27,10 @@
  * layer refuses shows as a silent converter: from HOLD a new attempt, at
  * a first start the failure NO_ACK.
  *
+ * A board without port switches (SW_FITTED high) never starts the rail:
+ * every request is refused with NO_SWITCHES before any bus access or
+ * gate test.
+ *
  * Every failure sets RAIL_EN low, every PORT_EN low and a reason code.
  * A failure of a start-up gate test (F7, F8, F9) holds until
  * rsn9_rail_init(); any other failure holds until the rail is requested
@@ -99,7 +103,15 @@ typedef struct rsn9_hw {
 #define RSN9_LOGIC_MW        3900u /**< F11: board logic load taken off the contract */
 #define RSN9_EFF_PERMILLE     900u /**< converter efficiency used for IOUT_LIMIT */
 #define RSN9_USB_MA          3000u /**< F11: assumed USB current without a contract */
-#define RSN9_F9B_LIMIT_MA     (-16) /**< F9b: Critical limit under a 0A reading */
+#ifdef RSN9_F9B_NEGATIVE
+/** @brief F9b: a Critical limit under a 0A reading; relies on a signed compare,
+ *  which SBOS576C does not state (build option, default off). */
+#define RSN9_F9B_LIMIT_MA     (-16)
+#else
+/** @brief F9b: the lowest positive Critical limit, 0008h (2mA); an alert needs
+ *  a reading over it, so a port without a load skips the test. */
+#define RSN9_F9B_LIMIT_MA       2
+#endif
 /** @} */
 
 /** @name Times, ms
@@ -164,6 +176,7 @@ typedef enum {
     RSN9_R_CONV_FAULT,    /**< TPS55285 STATUS: short circuit, overvoltage or thermal */
     RSN9_R_GATE_BLOCK,    /**< converter reset or silent while RAIL_EN was
                                commanded high: the machine holds and retries */
+    RSN9_R_NO_SWITCHES,   /**< SW_FITTED reads no port switches: the rail never starts */
     RSN9_R_COUNT          /**< number of reasons */
 } rsn9_reason_t;
 
@@ -186,7 +199,9 @@ typedef struct {
     uint16_t        ilim_ma;   /**< IOUT_LIMIT written */
     uint16_t        ports;     /**< PORT_EN bits driven high, bit k = port k */
     bool            fpwm;      /**< F6: MODE written with FPWM */
-    bool            tested;    /**< F7 step 1, F8, F9a and F9b passed since init */
+    bool            tested;    /**< F7 step 1, F8, F9a and F9b passed or skipped since init */
+    bool            f9b_skipped; /**< F9b found no reading over 2mA: skipped, needs a load */
+    uint16_t        ack_ms;    /**< last time from RAIL_EN set high to the first 0x75 ACK */
     uint8_t         conv_status; /**< last TPS55285 STATUS (07h) */
     uint8_t         crit_port; /**< port of the last critical alert, 0xFF for none */
     bool            sw_fitted; /**< SW_FITTED: the port switches are fitted */
@@ -219,6 +234,10 @@ typedef struct {
     uint8_t       conv_status; /**< last STATUS */
     uint8_t       crit_port;   /**< port of the last critical alert */
     bool          recovering;  /**< this start comes from HOLD */
+    bool          crit_seen;   /**< F9b: CRIT_N fell after the low limit */
+    bool          f9b_skipped; /**< F9b skipped without a load */
+    uint16_t      ack_ms;      /**< last enable-to-ACK time */
+    bool          ack_timed;   /**< ACK state entered by RAIL_EN set high */
     uint16_t      restarts;    /**< starts from HOLD since init */
 } rsn9_rail_t;
 
@@ -242,8 +261,9 @@ uint16_t rsn9_tps_ref_code(uint16_t mv);
 int rsn9_tps_write(const rsn9_hw_t *hw, uint8_t reg, uint8_t v);
 
 /**
- * @brief Write REF: 00h first, then 01h, the code clamped to 063Fh, and
- *        read both back (F13).
+ * @brief Write REF in one I2C write, 00h then 01h by auto-increment, the
+ *        code clamped to 063Fh, and read both back (F13).  The converter
+ *        takes VREF with 01h, so no intermediate value is ever in force.
  * @param hw   board
  * @param code REF code; above 063Fh writes 063Fh
  * @return RSN9_OK, RSN9_E_NACK or RSN9_E_REF

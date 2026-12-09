@@ -95,6 +95,11 @@ typedef struct {
     fina_t    ina[3];
     tps55285_target_t tps;
     bool      tps_en;
+    bool      en_req;   /**< EN_UVLO allows (before the VCC delay) */
+    uint32_t  en_t;     /**< when EN_UVLO started to allow */
+    uint32_t  vcc_ms;   /**< converter VCC start-up: no ACK this long after EN */
+    uint16_t  vref_max; /**< highest VREF the converter took at any STOP */
+    int       drop_reg; /**< a converter register that keeps its value on a write; -1 none */
     ev_t      ev[FAKE_EVS];
     unsigned  nev;
 } fake_t;
@@ -135,6 +140,10 @@ static inline void fake_update_en(fake_t *f)
     const bool gate = fake_gate(f);
     bool en = f->q402_gd ? !gate : gate;
     en = en && f->vin >= 6300u && !f->tps_dead;
+    if (en && !f->en_req)
+        f->en_t = f->now;
+    f->en_req = en;
+    en = en && (uint32_t)(f->now - f->en_t) >= f->vcc_ms;
     if (en != f->tps_en) {
         f->tps_en = en;
         tps55285_target_set_en(&f->tps, en);
@@ -200,10 +209,15 @@ static inline int fake_i2c_wr(void *ctx, uint8_t bus, uint8_t addr,
 {
     fake_t *f = ctx;
     if (bus == RSN9_BUS_I2C1 && addr == RSN9_ADDR_TPS) {
+        const uint8_t keep = (f->drop_reg >= 0) ? f->tps.reg[f->drop_reg] : 0u;
         bool ack = tps55285_target_start(&f->tps, false);
         for (size_t i = 0; ack && i < n; ++i)
             ack = tps55285_target_write(&f->tps, buf[i]);
         tps55285_target_stop(&f->tps);
+        if (f->drop_reg >= 0 && buf[0] == (uint8_t)f->drop_reg)
+            f->tps.reg[f->drop_reg] = keep;
+        if (f->tps.vref > f->vref_max)
+            f->vref_max = f->tps.vref;
         if (ack && f->ref_drift && buf[0] == TPS55285_REG_REF_LSB)
             f->tps.reg[0] ^= 0x01u;
         fake_log(f, EV_WR, bus, addr, buf[0], n > 1 ? buf[1] : 0u, ack);
@@ -357,10 +371,11 @@ static inline void fake_init(fake_t *f)
     f->tw = 180u;
     f->fw_window = 150u;
     f->husb_present = true;
+    f->drop_reg = -1;
     for (unsigned p = 0; p < 3u; ++p) {
         f->ina[p].present = true;
         f->ina[p].cfg = 0x7127u;
-        f->ina[p].me = 0x7002u & 0xFC00u;
+        f->ina[p].me = 0x0000u; /* reset 0002h: only TCF, a flag, set */
         for (unsigned ch = 0; ch < 3u; ++ch)
             f->ina[p].crit[ch] = 0x7FF8u;
     }

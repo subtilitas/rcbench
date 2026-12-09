@@ -120,6 +120,7 @@ static void allow(rsn9_rail_t *r, uint32_t now)
     r->hw->rail_en(r->hw->ctx, true);
     r->state = RSN9_ST_ACK;
     r->t0 = now;
+    r->ack_timed = true;
 }
 
 /**
@@ -208,6 +209,11 @@ static void start(rsn9_rail_t *r, uint32_t now)
     r->reason = RSN9_R_NONE;
     r->crit_port = 0xFFu;
     r->recovering = false;
+    /* Without port switches the rail would reach the servos directly. */
+    if (!hw->sw_fitted(hw->ctx)) {
+        fail(r, RSN9_R_NO_SWITCHES, false);
+        return;
+    }
     (void)rsn9_pd_read(hw, &r->contract);
     for (uint8_t part = 0u; part < RSN9_INA_PARTS; ++part) {
         if (rsn9_ina_setup(hw, part, &r->crit_ma[part * 3u]) != RSN9_OK) {
@@ -254,6 +260,7 @@ static void begin_test(rsn9_rail_t *r, uint32_t now)
         }
         r->state = RSN9_ST_F9A;
     } else {
+        r->crit_seen = false;
         if (rsn9_ina_set_crit(hw, 0u, RSN9_F9B_LIMIT_MA) != RSN9_OK) {
             fail(r, RSN9_R_INA_SETUP, false);
             return;
@@ -293,6 +300,9 @@ static void step_ack(rsn9_rail_t *r, uint32_t now)
             fail(r, r->recovering ? RSN9_R_GATE_BLOCK : RSN9_R_NO_ACK, false);
         return;
     }
+    if (r->ack_timed)
+        r->ack_ms = (uint16_t)(now - r->t0);
+    r->ack_timed = false;
     const bool final = r->tests == 0u;
     const int rc = configure(r, final ? r->set_mv : (uint16_t)RSN9_TEST_MV,
                              final && rsn9_fpwm_allowed(&r->contract, r->vin_mv));
@@ -395,8 +405,25 @@ static void step_f9b(rsn9_rail_t *r, uint32_t now)
 {
     const rsn9_hw_t *hw = r->hw;
     if (r->phase == 0u) {
+        if (!hw->crit_n(hw->ctx))
+            r->crit_seen = true;
         if (!mstime_elapsed(now, r->t0, RSN9_GATE_TEST_MS))
             return;
+        if (!r->crit_seen) {
+            /* No reading over the limit: without a load the INA3221 never
+             * alerts.  Skipped, not failed; the gate never blocked. */
+            if (rsn9_ina_set_crit(hw, 0u, (int32_t)r->crit_ma[0]) != RSN9_OK) {
+                fail(r, RSN9_R_INA_SETUP, false);
+                return;
+            }
+            (void)rsn9_ina_take_alert(hw);
+            r->f9b_skipped = true;
+            r->tests &= (uint8_t)~T_F9B;
+            r->tested = true;
+            r->state = RSN9_ST_RAMP;
+            r->t0 = now;
+            return;
+        }
         if (!judge_block(r, RSN9_R_F9B_GATE, RSN9_R_F9B_DISCHARGE))
             return;
         if (rsn9_ina_set_crit(hw, 0u, (int32_t)r->crit_ma[0]) != RSN9_OK) {
@@ -411,6 +438,7 @@ static void step_f9b(rsn9_rail_t *r, uint32_t now)
     if (hw->crit_n(hw->ctx)) {
         r->tests &= (uint8_t)~T_F9B;
         r->tested = true;
+        r->f9b_skipped = false;
         r->state = RSN9_ST_ACK;
         r->t0 = now;
     } else if (mstime_elapsed(now, r->t0, RSN9_CRIT_CLEAR_MS)) {
@@ -452,25 +480,44 @@ static void drive_ports(rsn9_rail_t *r)
 }
 
 /**
- * @brief F6 in RUN: PFM unless FPWM is allowed; the HUSB238 is read every
- *        500ms, VIN at every step.
+ * @brief RUN's converter writes: the set point (REF), IOUT_LIMIT from the
+ *        contract polled every 500ms (F11), and MODE's FPWM bit (F6,
+ *        VIN at every step).  Before any write the registers are read
+ *        back against the image, so a reset converter (OE 0) is never
+ *        written, and never enabled again, unconfigured.
  * @param r   controller
  * @param now time
- * @return RSN9_OK or a driver error
+ * @return RSN9_OK or a driver error; RSN9_E_RESET for a reset converter
  */
-static int keep_mode(rsn9_rail_t *r, uint32_t now)
+static int keep_conv(rsn9_rail_t *r, uint32_t now)
 {
+    const rsn9_hw_t *hw = r->hw;
     if (mstime_reached(now, r->next_pd)) {
-        (void)rsn9_pd_read(r->hw, &r->contract);
+        (void)rsn9_pd_read(hw, &r->contract);
         r->next_pd = now + RSN9_PD_POLL_MS;
+        r->ilim_ma = rsn9_ilim_ma(&r->contract, r->vin_mv);
     }
+    const uint8_t ilim = (uint8_t)(TPS55285_IOUT_LIMIT_EN | tps55285_ilim_code(r->ilim_ma));
     const bool fpwm = rsn9_fpwm_allowed(&r->contract, r->vin_mv);
     const uint8_t mode = r->img[TPS55285_REG_MODE];
-    if (fpwm == ((mode & TPS55285_MODE_FPWM) != 0u))
+    const uint8_t want_mode = (uint8_t)(fpwm ? (mode | TPS55285_MODE_FPWM)
+                                             : (mode & ~TPS55285_MODE_FPWM));
+    const bool ref = r->set_mv != r->run_mv;
+    if (!ref && ilim == r->img[TPS55285_REG_IOUT_LIMIT] && want_mode == mode)
         return RSN9_OK;
-    r->img[TPS55285_REG_MODE] = (uint8_t)(fpwm ? (mode | TPS55285_MODE_FPWM)
-                                               : (mode & ~TPS55285_MODE_FPWM));
-    return rsn9_tps_write(r->hw, TPS55285_REG_MODE, r->img[TPS55285_REG_MODE]);
+    int rc = rsn9_tps_check(hw, r->img);
+    r->next_check = now + RSN9_CHECK_MS;
+    if (rc == RSN9_OK && ilim != r->img[TPS55285_REG_IOUT_LIMIT]) {
+        r->img[TPS55285_REG_IOUT_LIMIT] = ilim;
+        rc = rsn9_tps_write(hw, TPS55285_REG_IOUT_LIMIT, ilim);
+    }
+    if (rc == RSN9_OK && ref)
+        rc = retarget(r);
+    if (rc == RSN9_OK && want_mode != mode) {
+        r->img[TPS55285_REG_MODE] = want_mode;
+        rc = rsn9_tps_write(hw, TPS55285_REG_MODE, want_mode);
+    }
+    return rc;
 }
 
 /** @brief RUN: the gate inputs, converter faults, set point, F6, F13, ports. */
@@ -492,11 +539,7 @@ static void step_run(rsn9_rail_t *r, uint32_t now)
             return;
         }
     }
-    int rc = RSN9_OK;
-    if (r->set_mv != r->run_mv)
-        rc = retarget(r);
-    if (rc == RSN9_OK)
-        rc = keep_mode(r, now);
+    int rc = keep_conv(r, now);
     if (rc == RSN9_OK && mstime_reached(now, r->next_check)) {
         rc = rsn9_tps_check(hw, r->img);
         r->next_check = now + RSN9_CHECK_MS;
@@ -624,6 +667,8 @@ void rsn9_rail_status(const rsn9_rail_t *r, rsn9_status_t *st)
     st->crit_port = r->crit_port;
     st->sw_fitted = r->hw->sw_fitted(r->hw->ctx);
     st->restarts = r->restarts;
+    st->f9b_skipped = r->f9b_skipped;
+    st->ack_ms = r->ack_ms;
 }
 
 const char *rsn9_reason_name(rsn9_reason_t why)
@@ -634,6 +679,7 @@ const char *rsn9_reason_name(rsn9_reason_t why)
         "REF MISMATCH", "RAIL HIGH",    "RAIL NOT UP",   "F7 GATE",
         "F7 DISCHARGE", "F8 HEARTBEAT", "F9A LOAD",      "F9B GATE",
         "F9B DISCHARGE", "INA CLEAR",   "CONV FAULT",    "GATE BLOCK",
+        "PORT SWITCHES NOT FITTED",
     };
     return (unsigned)why < RSN9_R_COUNT ? k_names[why] : "?";
 }

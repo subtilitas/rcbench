@@ -45,11 +45,13 @@ TEST_CASE(a_ref_write_is_clamped_low_byte_first_and_read_back)
     CHECK_EQ(rsn9_tps_write_ref(&F.hw, 0x07FFu), RSN9_OK);
     CHECK_EQ(tps55285_target_reg(&F.tps, 0x00u), 0x3Fu);
     CHECK_EQ(tps55285_target_reg(&F.tps, 0x01u), 0x06u);
-    const int lsb = fake_find(&F, 0u, EV_WR, 1u, 0x75u, 0x00, -1);
-    const int msb = fake_find(&F, 0u, EV_WR, 1u, 0x75u, 0x01, -1);
-    CHECK(lsb >= 0 && msb > lsb);
-    /* Each write is followed by a read of the same register. */
+    /* One write from 00h carries both bytes; no write starts at 01h. */
+    const int lsb = fake_find(&F, 0u, EV_WR, 1u, 0x75u, 0x00, 0x3F);
+    CHECK(lsb >= 0);
+    CHECK_EQ(fake_count(&F, EV_WR, 1u, 0x75u, 0x00, -1), 1u);
+    CHECK_EQ(fake_find(&F, 0u, EV_WR, 1u, 0x75u, 0x01, -1), -1);
     CHECK(fake_find(&F, (unsigned)lsb, EV_RD, 1u, 0x75u, 0x00, -1) == lsb + 1);
+    CHECK(F.vref_max <= 0x063Fu);
 }
 
 TEST_CASE(a_ref_byte_that_does_not_read_back_is_a_ref_error)
@@ -57,6 +59,14 @@ TEST_CASE(a_ref_byte_that_does_not_read_back_is_a_ref_error)
     powered();
     F.ref_drift = true;
     CHECK_EQ(rsn9_tps_write_ref(&F.hw, 0x0397u), RSN9_E_REF);
+}
+
+TEST_CASE(a_register_that_keeps_its_value_is_a_readback_error)
+{
+    powered();
+    F.drop_reg = 0x05;
+    CHECK_EQ(rsn9_tps_write(&F.hw, 0x05u, 0xE0u), RSN9_E_READBACK);
+    CHECK_EQ(rsn9_tps_write(&F.hw, 0x03u, 0x02u), RSN9_OK);
 }
 
 TEST_CASE(a_silent_converter_is_a_nack)
@@ -109,6 +119,16 @@ TEST_CASE(pd_status_decodes_voltage_current_and_attach)
     rsn9_pd_decode(0x00u, 0x40u, &c); /* attached, nothing negotiated */
     CHECK(c.attached);
     CHECK_EQ(c.mv, 0u);
+    rsn9_pd_decode(0x7Au, 0x40u, &c); /* reserved voltage code: no contract */
+    CHECK(c.attached);
+    CHECK_EQ(c.mv, 0u);
+    CHECK_EQ(c.ma, 0u);
+    rsn9_pd_decode(0xFFu, 0x44u, &c); /* reserved code, 5V_VOLTAGE set: 5V */
+    CHECK_EQ(c.mv, 5000u);
+    CHECK_EQ(c.ma, 500u);
+    rsn9_pd_decode(0x6Au, 0xBFu, &c); /* CC_DIR and PD_RESPONSE bits ignored */
+    CHECK_EQ(c.mv, 0u);
+    CHECK(!c.attached);
     rsn9_pd_decode(0x6Au, 0x00u, &c); /* nothing attached */
     CHECK(c.read_ok && !c.attached);
     CHECK_EQ(c.mv, 0u);
@@ -218,6 +238,7 @@ int main(void)
     RUN(ref_codes_follow_intfb_01_and_clamp_at_8v40);
     RUN(a_ref_write_is_clamped_low_byte_first_and_read_back);
     RUN(a_ref_byte_that_does_not_read_back_is_a_ref_error);
+    RUN(a_register_that_keeps_its_value_is_a_readback_error);
     RUN(a_silent_converter_is_a_nack);
     RUN(the_check_tells_reset_ref_and_other_registers_apart);
     RUN(pd_status_decodes_voltage_current_and_attach);

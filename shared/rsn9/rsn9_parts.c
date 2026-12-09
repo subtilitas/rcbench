@@ -58,11 +58,17 @@ int rsn9_tps_write_ref(const rsn9_hw_t *hw, uint16_t code)
 {
     if (code > REF_MAX)
         code = REF_MAX;
-    /* 00h first: VREF takes effect with the write of 01h (SLVSI72A p24). */
-    int rc = rsn9_tps_write(hw, TPS55285_REG_REF_LSB, (uint8_t)(code & 0xFFu));
-    if (rc == RSN9_OK)
-        rc = rsn9_tps_write(hw, TPS55285_REG_REF_MSB, (uint8_t)(code >> 8));
-    return rc == RSN9_E_READBACK ? RSN9_E_REF : rc;
+    /* One write, 00h then 01h by auto-increment (SLVSI72A Figure 6-11):
+     * VREF takes effect with 01h, so no STOP ever commits a new low byte
+     * beside the old high byte (063Fh to 05DBh would pass 06DBh). */
+    const uint8_t buf[3] = {TPS55285_REG_REF_LSB, (uint8_t)(code & 0xFFu),
+                            (uint8_t)(code >> 8)};
+    if (hw->i2c_wr(hw->ctx, RSN9_BUS_I2C1, RSN9_ADDR_TPS, buf, 3u) != 0)
+        return RSN9_E_NACK;
+    uint8_t back[2] = {0u, 0u};
+    if (tps_read(hw, TPS55285_REG_REF_LSB, back, 2u) != RSN9_OK)
+        return RSN9_E_NACK;
+    return (back[0] == buf[1] && back[1] == buf[2]) ? RSN9_OK : RSN9_E_REF;
 }
 
 int rsn9_tps_check(const rsn9_hw_t *hw, const uint8_t img[RSN9_TPS_REGS])

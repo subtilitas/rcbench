@@ -1859,19 +1859,25 @@ sets RAIL_EN with VIN at 8.0V or more, the heartbeat running and CRIT_N
 high, polls 0x75 for 10ms and writes IOUT_LIMIT, VOUT_FS, REF, VOUT_SR,
 CDC and MODE (OE 0, then OE 1), each read back. At 5.0V with every port
 off it runs F7 step 1 at every start, and F8 (300ms heartbeat pause),
-F9a (OE 0, DISCHG 0 for 50ms) and F9b (a Critical limit of -16mA) at the
-first start after init; after each gate block it writes the converter
+F9a (OE 0, DISCHG 0 for 50ms) and F9b at the first start after init.
+F9b sets port 1's Critical limit to 0008h (2mA); a port with no reading
+over 2mA never alerts, so F9b is then skipped and reported, not failed (a
+negative limit, `RSN9_F9B_NEGATIVE`, is a build option, default off); after each gate block it writes the converter
 again from the acknowledge poll. In RUN it switches a port only with the
 rail at 2.7V or more, selects FPWM only with no USB-C source attached and
 VIN from 8.0V to 21.0V (HUSB238 read every 500ms), reads 00h to 06h back
-every 100ms, and stops on VIN under 8.0V, RAIL over 9.0V, CRIT_N low, the
+every 100ms and before every converter write, rewrites IOUT_LIMIT when
+the polled contract changes, and stops on VIN under 8.0V, RAIL over 9.0V, CRIT_N low, the
 heartbeat lost, or STATUS SCP, OVP or TSD. A converter that stops
 answering or reads back reset while RAIL_EN is commanded high (the
 firmware drops RAIL_EN before a flash write and on a latched F1 or F13
 cut) puts the machine in HOLD: every port off, a new enable every 100ms
 while the rail stays requested on, F7 step 1 again before any port. REF never
-exceeds 063Fh (8.40V). IOUT_LIMIT is 6.35A from a pack and
-(contract − 3.9W) × 0.90 / 8.40V from a USB-C source. Every failure sets
+exceeds 063Fh (8.40V); both bytes go in one I2C write, so the converter
+never takes a new low byte beside the old high byte. IOUT_LIMIT is 6.35A from a pack and
+(contract − 3.9W) × 0.90 / 8.40V from a USB-C source. A board without port
+switches (SW_FITTED high) never starts the rail: every request is refused
+with NO_SWITCHES before any bus access or gate test. Every failure sets
 RAIL_EN and every PORT_EN low with a reason code; a gate-test failure holds
 until init. `test_rsn9_parts` holds the drivers, `test_rsn9_rail` the
 machine against a model of the board with the single-part faults of the
@@ -1879,8 +1885,9 @@ safety chain (gate stuck high, Q402 gate-drain short, discharge open or
 shorted, monostable stuck high, CRIT_N input ignored).
 
 Not measured on hardware: every threshold and time of the machine, the
-HUSB238 register layout it decodes, and whether the INA3221 compares a
-negative Critical limit as a signed value (F9b).
+converter's time from enable to its first acknowledge (reported as
+`ack_ms`), and whether the INA3221 compares a negative Critical limit as a
+signed value (SBOS576C does not state it).
 
 ### Other receiver buses
 
