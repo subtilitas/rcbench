@@ -15,10 +15,11 @@ sends it to the panel as the angle node. In the POWER role it reads an
 INA228 on the header's SDA and SCL and serves the panel as the power node
 does ([The sensor nodes](Nodes.md)).
 
-The node runs the round node's faces, SETUP, CALIBRATE and power logic
-([The round node's faces](Nodes-round.md)); this page holds what differs:
-the board's pins, its power, the faces drawn for the rectangle, and how to
-build and flash it.
+The node runs the round GUI's faces (`firmware/node/main/node_rface.c`),
+read as touch zones, with the round node's settings, CALIBRATE's six
+faces and power logic ([The round node's screens](Nodes-round.md)); this
+page holds what differs: the board's pins, its power, the faces drawn for
+the rectangle, its touch zones, and how to build and flash it.
 
 | Part | Where |
 | --- | --- |
@@ -134,7 +135,7 @@ The QMI8658 (U3) sits on the back. Its axes, from the silkscreen beside U3
 (schematic sheet 2, the back seen with USB-C J4 at the top): X to the
 right, Y toward J4, Z out of the back. The node turns every sample into
 the 1.85's node frame before the calibration, the angles and CALIBRATE's
-faces see it ([The round node's faces](Nodes-round.md)):
+faces see it ([The round node's screens](Nodes-round.md)):
 
 | Node axis | Direction on the board | Chip axis |
 | --- | --- | --- |
@@ -300,8 +301,10 @@ RIGHT shows the same frame; the display turns it the other way.
 
 The glass is cut in three columns of the 172px width: the left third (x
 under 57) is a detent anticlockwise, the right third (x over 115) a detent
-clockwise, the middle a PRESS on release, held 1,000ms a HOLD
-([Touch zones](Nodes-round.md#touch-zones)). The AXS5106L is read every
+clockwise, the middle a PRESS on release, held 1,000ms a HOLD. A side held
+500ms repeats a detent every 150ms; a touch that moves more than 30px
+gives nothing. A detent moves a list's focus or a value, a PRESS opens or
+takes, a HOLD goes back; on the ANGLE face a HOLD is ZERO. The AXS5106L is read every
 20ms at 0x63: register 0x01 written, a stop, 6 bytes read; its x runs
 right to left on the frame and is mirrored (`axs5106_map()`).
 

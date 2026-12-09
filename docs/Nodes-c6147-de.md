@@ -16,10 +16,13 @@ und sendet ihn als Winkelknoten an das Panel. In der Rolle POWER liest er
 einen INA228 an SDA und SCL der Stiftleiste und bedient das Panel wie der
 Leistungsknoten ([Die Sensorknoten](Nodes-de.md)).
 
-Der Knoten zeigt die Gesichter, das SETUP, CALIBRATE und die Stromlogik
-des runden Knotens ([Die Gesichter des runden Knotens](Nodes-round-de.md));
+Der Knoten zeigt die Gesichter der runden Oberfläche
+(`firmware/node/main/node_rface.c`), gelesen als Touch-Zonen, mit den
+Einstellungen, den sechs Seiten von CALIBRATE und der Stromlogik des
+runden Knotens ([Die Bildschirme des runden Knotens](Nodes-round-de.md));
 diese Seite enthält, was abweicht: die Pins des Boards, seine
-Stromversorgung, die Gesichter für das Rechteck und Bauen und Flashen.
+Stromversorgung, die Gesichter für das Rechteck, seine Touch-Zonen und
+Bauen und Flashen.
 
 | Teil | Wo |
 | --- | --- |
@@ -139,7 +142,7 @@ Die QMI8658 (U3) sitzt auf der Rückseite. Ihre Achsen laut Aufdruck neben
 U3 (Schaltplan Blatt 2, Rückseite mit USB-C J4 oben): X nach rechts, Y zu
 J4, Z aus der Rückseite heraus. Der Knoten dreht jeden Messwert in das
 Knotensystem des 1.85, bevor Kalibrierung, Winkel und die Seiten von
-KALIBRIEREN ihn sehen ([Die Gesichter des runden Knotens](Nodes-round-de.md)):
+KALIBRIEREN ihn sehen ([Die Bildschirme des runden Knotens](Nodes-round-de.md)):
 
 | Knotenachse | Richtung auf dem Board | Chip-Achse |
 | --- | --- | --- |
@@ -310,7 +313,11 @@ USB-C RECHTS zeigt dasselbe Bild; das Display dreht es andersherum.
 Das Glas ist in drei Spalten der 172px Breite geteilt: das linke Drittel
 (x unter 57) ist eine Rastung gegen den Uhrzeigersinn, das rechte Drittel
 (x über 115) eine im Uhrzeigersinn, die Mitte ein PRESS beim Loslassen,
-1.000ms gehalten ein HOLD ([Touch-Zonen](Nodes-round-de.md#touch-zonen)).
+1.000ms gehalten ein HOLD. Eine 500ms gehaltene Seite wiederholt alle
+150ms eine Rastung; eine Berührung, die mehr als 30px wandert, gibt nichts.
+Eine Rastung bewegt den Fokus einer Liste oder einen Wert, ein PRESS
+öffnet oder übernimmt, ein HOLD geht zurück; auf dem ANGLE-Gesicht ist ein
+HOLD der NULLPUNKT.
 Der AXS5106L wird alle 20ms an 0x63 gelesen: Register 0x01 geschrieben,
 ein Stop, 6 Bytes gelesen; sein x läuft im Bild von rechts nach links und
 wird gespiegelt (`axs5106_map()`).

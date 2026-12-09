@@ -55,6 +55,7 @@ static void step(rig_t *r)
     r->in.turns = 0;
     r->in.touch = false;
     r->in.off = false;
+    r->in.pick = NCORE_PICK_NONE;
 }
 
 /** Steps for @p ms. */
@@ -228,6 +229,44 @@ TEST_CASE(with_touch_the_choice_opens_on_keep_on_and_a_detent_moves_it)
     press(&r, 100u);
     CHECK_EQ(r.releases, 1u);
     CHECK_EQ(ncore_latch_cause(&r.l), NCORE_LC_KEY);
+}
+
+/** A tapped KEEP ON ends the choice and keeps the node on; a tapped OFF
+ *  switches it off as the key's OFF; a tap outside the choice does
+ *  nothing; during an update OFF is kept. */
+TEST_CASE(a_tapped_answer_ends_the_choice)
+{
+    rig_t r;
+    rig_init(&r, 10u, 30u, true);
+    step(&r);
+    r.in.pick = NCORE_PICK_OFF;      /* no choice up: nothing */
+    step(&r);
+    CHECK_EQ(r.releases, 0u);
+    CHECK_EQ(r.out.msg, NCORE_LM_NONE);
+    press(&r, 5100u);
+    step(&r);
+    CHECK_EQ(r.out.msg, NCORE_LM_ASK);
+    r.in.pick = NCORE_PICK_KEEP;
+    step(&r);
+    CHECK_EQ(r.out.msg, NCORE_LM_NONE);
+    CHECK_EQ(r.releases, 0u);
+    press(&r, 5100u);
+    step(&r);
+    CHECK_EQ(r.out.msg, NCORE_LM_ASK);
+    CHECK(!r.out.focus_off);
+    r.in.pick = NCORE_PICK_OFF;
+    step(&r);
+    CHECK_EQ(r.releases, 1u);
+    CHECK_EQ(ncore_latch_cause(&r.l), NCORE_LC_KEY);
+    rig_init(&r, 10u, 30u, true);
+    step(&r);
+    r.in.update = true;
+    press(&r, 5100u);
+    step(&r);
+    r.in.pick = NCORE_PICK_OFF;
+    step(&r);
+    CHECK_EQ(r.releases, 0u);
+    CHECK_EQ(r.out.msg, NCORE_LM_NONE);
 }
 
 TEST_CASE(the_cutoff_shows_empty_for_2s_then_releases_the_latch)
@@ -507,6 +546,7 @@ int main(void)
     RUN(the_choice_takes_keep_on_after_10s_or_a_hold);
     RUN(a_10s_hold_unbinds_once_and_ends_without_a_choice);
     RUN(with_touch_the_choice_opens_on_keep_on_and_a_detent_moves_it);
+    RUN(a_tapped_answer_ends_the_choice);
     RUN(the_cutoff_shows_empty_for_2s_then_releases_the_latch);
     RUN(a_failed_read_or_no_cell_never_cuts_off);
     RUN(the_low_flag_starts_under_3500mV);

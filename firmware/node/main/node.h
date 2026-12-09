@@ -280,6 +280,13 @@ void node_board_lcd_give(void);
  */
 void node_ws185_touch(bool down, int32_t turns);
 
+/**
+ * @brief OFF or KEEP ON tapped on the switch-off's popup: the latch's next
+ *        step answers the choice with it (node_ws185_pwr.c).
+ * @param off OFF; false: KEEP ON
+ */
+void node_ws185_pick(bool off);
+
 /** @brief Whether the round GUI draws the screen now (node_rdisp.c): from
  *         its first frame on, every face and the power messages;
  *         node_ws185.c's face draws before that.

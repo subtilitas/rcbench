@@ -143,6 +143,10 @@ static void key_step(ncore_latch_t *l, const ncore_latch_cfg_t *cfg,
         l->pol.busy_ms = in->now_ms;
     }
     unsigned act = dial_button_step(&l->btn, down, in->turns, in->now_ms);
+    if (in->pick != NCORE_PICK_NONE) {
+        act |= dial_button_pick(&l->btn, in->pick == NCORE_PICK_OFF,
+                                in->now_ms);
+    }
     if (!cfg->touch && l->btn.stage == DIAL_OFF_ASK && !l->btn.focus_off) {
         /* No touch zone moves the focus: the choice opens on OFF. */
         act |= dial_button_step(&l->btn, down, 1, in->now_ms);

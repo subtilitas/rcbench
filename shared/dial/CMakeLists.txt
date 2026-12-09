@@ -14,7 +14,8 @@
 # portrait display, its rings along the rounded outline, and dkr_land.c
 # the same scenes on its 320 x 172 landscape frame.
 set(SRCS dial_scene.c dial_draw.c dial_text.c dial_rings.c dial_button.c
-         dk518_boot.c dk518_draw.c dial_rtouch.c dkr_draw.c dkr_land.c)
+         dk518_boot.c dk518_draw.c dial_rtouch.c dkr_draw.c dkr_land.c
+         nui_frame.c nui_draw.c nui_build.c)
 
 if(ESP_PLATFORM)
     # The Dial builds the theme alone of shared/ui: ui_theme.c needs gfx.h

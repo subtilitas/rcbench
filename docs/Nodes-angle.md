@@ -3,7 +3,7 @@
 <sub>**English** · [Deutsch](Nodes-angle-de.md)</sub>
 
 The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85
-([The round node's faces](Nodes-round.md)) or a Waveshare
+([The round node's screens](Nodes-round.md)) or a Waveshare
 ESP32-C6-Touch-LCD-1.47 ([The C6-1.47 node](Nodes-c6147.md)) in the ANGLE
 role (role 4), clamped flat to a control surface. Its QMI8658
 accelerometer measures gravity in the surface's frame; the node sends the
