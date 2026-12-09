@@ -61,7 +61,10 @@ uint16_t nsb_prog_outputs(uint16_t board, const uint16_t *prog)
     for (unsigned q = 0; q < ports; ++q) {
         const uint16_t pin = prog[LINK_PG_REG(q, LINK_PG_PIN)];
         const int k = pin != LINK_PG_PIN_NONE ? out_of(board, pin) : -1;
-        if (k >= 0 && prog[LINK_PG_FUNC(q)] != (uint16_t)LINK_PG_FN_NONE) {
+        /* A refused port keeps its PIN and FUNC on the page but holds no
+         * pin (prog_port_pin() of prog_port.c): not active. */
+        const bool refused = (prog[LINK_PG_FLAGS] & LINK_PG_F_REFUSED(q)) != 0u;
+        if (k >= 0 && !refused && prog[LINK_PG_FUNC(q)] != (uint16_t)LINK_PG_FN_NONE) {
             m |= (uint16_t)(1u << (unsigned)k);
         }
     }

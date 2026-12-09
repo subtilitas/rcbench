@@ -173,8 +173,8 @@ uint32_t node_srv_screen_rows(uint16_t hardware);
 
 /**
  * @brief Forget the pages read before a new IDENTITY: every page the poll
- *        fills reads 0, no row is read, and @p need is what the screen
- *        waits for.
+ *        fills reads 0, no row is read, @p need is what the screen waits
+ *        for, and id_gen moves on (the trace starts again).
  * @param v    The view.
  * @param need node_srv_screen_rows() of the board, 0 for none taken.
  */

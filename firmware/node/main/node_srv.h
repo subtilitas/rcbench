@@ -51,6 +51,7 @@ typedef struct {
     uint16_t throttle;                      /**< THROTTLE as CONTROL last wrote it */
     uint32_t read_rows;                     /**< bit r: poll row r read since the last IDENTITY taken */
     uint32_t need_rows;                     /**< the rows the screen waits for after it */
+    uint16_t id_gen;                        /**< counts the IDENTITYs taken: node_srv_view_forget() */
     uint32_t exchanges;                     /**< requests answered, wrapping */
     uint32_t unanswered;                    /**< requests that ended unanswered */
     uint32_t nacks;                         /**< answers that were refusals */

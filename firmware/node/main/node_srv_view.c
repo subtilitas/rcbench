@@ -89,6 +89,11 @@ static uint16_t sx(const node_srv_view_t *v, unsigned k, unsigned r)
 
 bool nss_trace_take(nss_trace_t *t, const node_srv_view_t *v)
 {
+    if (t->id_gen != v->id_gen) {
+        /* A new IDENTITY: the IOmcu's window numbers start again. */
+        nss_trace_init(t);
+        t->id_gen = v->id_gen;
+    }
     if ((v->win_a[LINK_SX_FLAGS] & LINK_SX_HAVE) == 0u) {
         return false;
     }

@@ -171,6 +171,7 @@ typedef struct {
     uint16_t count;                     /**< samples held, up to NSS_TRACE_N */
     bool     seen;                      /**< a window number was taken */
     uint16_t win;                       /**< the last window number taken */
+    uint16_t id_gen;                    /**< the view's id_gen it was taken under */
     int32_t  peak[NSB_OUTS];            /**< each output's highest, mA */
     uint32_t skipped;                   /**< windows not read since the last peak reset */
 } nss_trace_t;
@@ -187,7 +188,9 @@ void nss_trace_init(nss_trace_t *t);
  *        A window without current samples counts 0.  The windows between
  *        the last number taken and this one were not read: they count in
  *        skipped, their peaks are not seen, and the ring holds this sample
- *        for each of them.
+ *        for each of them.  After a new IDENTITY (the view's id_gen moved)
+ *        the trace starts again empty: the IOmcu's window numbers start
+ *        again too.
  * @param t The traces.
  * @param v The node's view.
  * @return true when a sample was taken.

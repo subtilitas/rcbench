@@ -68,7 +68,9 @@ void nsb_outputs(uint16_t board, const uint16_t *outputs,
 
 /**
  * @brief The outputs a programming port drives: its PIN an output's GPIO,
- *        its FUNC not NONE (a programming session or the port's pulse).
+ *        its FUNC not NONE (a programming session or the port's pulse),
+ *        and its FLAGS bit LINK_PG_F_REFUSED clear (a refused port holds
+ *        no pin).
  * @param board IDENTITY's board.
  * @param prog  PROG, LINK_PG_REGS registers.
  * @return Bit k for output k.
