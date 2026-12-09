@@ -39,7 +39,10 @@ static bool b4_supply_set(void *ctx, bool on, uint16_t mv, uint16_t ma)
     (void)ctx;
     (void)ma;                   /* not applied on board 4 */
     g_asks++;
+    /* read_in(): the pages as they stand at the call. */
     g_esc_held = esc_port_supply_hold(&g_p);
+    g_esc_hold = esc_port_supply_hold(&g_p);
+    g_esc_wr = esc_port_writing(&g_p);
     return rail_set(on, mv);
 }
 
@@ -71,7 +74,8 @@ static void both(bool safe, bool stop)
     pass_as(p_safe, p_stop || stop);
     pass_as(p_safe, p_stop || stop);
     g_esc_held = esc_port_supply_hold(&g_p);
-    rail_tell(esc_port_supply_hold(&g_p), esc_port_writing(&g_p));
+    rail_tell_pages(false, esc_port_supply_hold(&g_p), false, false,
+                    esc_port_writing(&g_p), false);
     rig_pass();
     const bool k = (ports_driven() & K_BIT) != 0u;
     if (g_k_was && !k) {
@@ -104,7 +108,8 @@ TEST_CASE(enter_starts_the_rail_and_powers_port_k)
     up();
     open_target(2u);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_OPEN);
-    rail_tell(esc_port_supply_hold(&g_p), false);
+    rail_tell_pages(false, esc_port_supply_hold(&g_p), false, false, false,
+                    false);
     CHECK(g_rail.held);
     const unsigned t = enter_b4();
     CHECK(t < ESC_PORT_READ_OFF_MAX_MS + ESC_PORT_READ_ON_MAX_MS);
@@ -156,7 +161,8 @@ TEST_CASE(an_on_the_controller_refuses_ends_enter_with_supply)
 {
     up();
     open_target(2u);
-    rail_tell(esc_port_supply_hold(&g_p), false);
+    rail_tell_pages(false, esc_port_supply_hold(&g_p), false, false, false,
+                    false);
     (void)cmd(LINK_ESC_OP_ENTER);
     /* Between ENTER and the ON a console run of F7 fails and holds the
      * controller: the gate does not block. */
@@ -252,6 +258,36 @@ TEST_CASE(the_targets_own_charge_is_no_bec_while_the_session_holds_it)
     CHECK_EQ(pw_reg(LINK_PW_BEC), 0u);
 }
 
+TEST_CASE(a_battery_plugged_into_the_target_mid_session_refuses_the_on)
+{
+    up();
+    g_throttle = 0u;
+    CHECK(panel_on(0x0001u));
+    open_target(2u);
+    rail_tell_pages(false, esc_port_supply_hold(&g_p), false, false, false,
+                    false);
+    CHECK(g_rail.held);
+    /* The ESC's battery plugged in: its BEC drives port k, off. */
+    g_f.port_force[K] = 5500.0;
+    g_f.port_ever[K] = false;
+    for (unsigned i = 0u; i < 3u * RSN9_BEC_MS; ++i) {
+        both(true, false);
+    }
+    CHECK_EQ(pw_reg(LINK_PW_BEC), K_BIT);       /* shown while held */
+    CHECK(g_pw.bec != 0u);                      /* rsn_esc_refused() */
+    (void)cmd(LINK_ESC_OP_ENTER);
+    for (unsigned t = 0u; entering() && t < 20000u; ++t) {
+        both(true, false);
+    }
+    CHECK_EQ(result(), LINK_ESC_RESULT_SUPPLY);
+    CHECK(!flag(LINK_EW_F_SUPPLY));
+    for (unsigned i = 0u; i < 500u; ++i) {
+        both(true, false);
+    }
+    CHECK(!g_f.port_ever[K]);                   /* never closed onto it */
+    CHECK_EQ(pw_reg(LINK_PW_BEC), K_BIT);
+}
+
 int main(void)
 {
     RUN(enter_starts_the_rail_and_powers_port_k);
@@ -261,5 +297,6 @@ int main(void)
     RUN(a_failsafe_in_f8_and_a_lost_heartbeat_after_it_still_stop);
     RUN(another_throttle_output_still_refuses_the_on);
     RUN(the_targets_own_charge_is_no_bec_while_the_session_holds_it);
+    RUN(a_battery_plugged_into_the_target_mid_session_refuses_the_on);
     return test_summary("rsn9_prog_esc");
 }

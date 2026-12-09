@@ -1901,15 +1901,21 @@ hold, with these differences:
   never switched on: a write that adds its `PORT_WANT` bit, or `RAIL` 1
   with the bit kept, is refused with BAD_VALUE, and the controller does
   not enable it whatever it is asked. CONNECT, ESC wire's OPEN and a
-  session's ON are refused as on board 3. The output a programming
-  session holds is not judged while the session holds it: its own target
-  keeps a charge after the session's power cycle. It is judged again once
-  the session lets go. A source on a port at the first start after the
+  session's ON are refused as on board 3. After a session's own OFF of
+  its powered output, that output's bit is not counted while the target's
+  own charge falls: until a reading is under 500mV, a reading rises by
+  100mV or more over the one before (a source plugged in), the output
+  comes on again, the session lets go, or 3000ms pass, whichever is
+  first. From then on the bit counts, and `BEC` shows it, also while the
+  session holds the output. A source on a port at the first start after the
   IOmcu starts fails the port check with `PORT SHORT`.
 - Once the port check has found switches, `FITTED` and the page's own
   mask are the ports it found. A write that adds a `PORT_WANT` bit for
-  another port is refused with BAD_VALUE, and so is a session's ON on it;
-  `REASON` reads `PORT NOT FOUND` (24).
+  another port is refused with BAD_VALUE, and so are CONNECT, ESC wire's
+  OPEN and a session's ON on it; `REASON` reads `PORT NOT FOUND` (24). A
+  session's claimed `PORT_WANT` bit is not judged as a panel's new bit.
+  A session's wait that ends refused leaves the controller's or the port
+  check's reason in `REASON`.
 - A programming session's supply is the rail through its output's switch
   ([Programming on board 4's rail](#programming-on-board-4s-rail)): while
   a session holds its output, a `RAIL_MV` write that changes the set point

@@ -191,6 +191,63 @@ TEST_CASE(the_console_test_run_is_refused_as_rail_1)
     CHECK(!power_rail_driven(&g_pw) || g_n.chip_refused);
 }
 
+TEST_CASE(the_k_of_build_and_the_open_sessions)
+{
+    ports_fresh();
+    prog_on(1u, 6u, (uint16_t)LINK_PG_FN_SERVO_PWM);
+    int k_of[2] = { 99, 99 };
+    rsn9_glue_k_of(&g_pp, 2u, roles(), k_of);
+    CHECK_EQ(k_of[0], PROG_RAIL_NO_PORT);
+    CHECK_EQ(k_of[1], 6);
+    CHECK_EQ(rsn9_glue_open(0x01u, 0x02u, 0x04u, false), 0x07u);
+    CHECK_EQ(rsn9_glue_open(0u, 0u, 0u, true), 0xFFu);
+    CHECK_EQ(rsn9_glue_open(0u, 0u, 0u, false), 0u);
+}
+
+TEST_CASE(the_port_gate_masks_only_the_sessions_own_f8)
+{
+    bool safe = false;
+    bool stop = true;
+    rig_start(4);
+    /* Outside F8: the heartbeat and its edge as they are. */
+    rsn9_glue_port_gate(&g_n, false, false, true, false, &safe, &stop);
+    CHECK(!safe);
+    CHECK(stop);
+    rsn9_glue_port_gate(&g_n, true, false, false, true, &safe, &stop);
+    CHECK(safe);
+    CHECK(stop);                        /* a disarm stops */
+    /* F8 of a start the holding session's ON began. */
+    rail_tell(true, false);
+    CHECK(rail_set(true, RAIL_MV));
+    for (unsigned i = 0u; i < 2000u && g_c.state != RSN9_ST_F8; ++i) {
+        rig_pass();
+    }
+    CHECK_EQ(g_c.state, RSN9_ST_F8);
+    rsn9_glue_port_gate(&g_n, false, false, true, false, &safe, &stop);
+    CHECK(safe);
+    CHECK(!stop);
+    /* The failsafe, its edge or its level, is never masked. */
+    rsn9_glue_port_gate(&g_n, false, true, true, false, &safe, &stop);
+    CHECK(!safe);
+    CHECK(stop);
+    rsn9_glue_port_gate(&g_n, false, true, false, false, &safe, &stop);
+    CHECK(!safe);
+    /* A disarm in F8 still stops. */
+    rsn9_glue_port_gate(&g_n, false, false, false, true, &safe, &stop);
+    CHECK(stop);
+    /* F8 of a start the panel's RAIL 1 began: not the session's. */
+    rig_start(4);
+    CHECK_EQ(pw_write(LINK_PW_RAIL, 1u, g_f.now), 0u);
+    rail_tell(true, false);
+    for (unsigned i = 0u; i < 2000u && g_c.state != RSN9_ST_F8; ++i) {
+        rig_pass();
+    }
+    CHECK_EQ(g_c.state, RSN9_ST_F8);
+    rsn9_glue_port_gate(&g_n, false, false, true, false, &safe, &stop);
+    CHECK(!safe);
+    CHECK(stop);
+}
+
 int main(void)
 {
     RUN(a_pin_is_its_output);
@@ -202,5 +259,7 @@ int main(void)
     RUN(an_off_in_f8_waits_for_its_end);
     RUN(rail_mv_is_refused_while_a_session_holds_its_output);
     RUN(the_console_test_run_is_refused_as_rail_1);
+    RUN(the_k_of_build_and_the_open_sessions);
+    RUN(the_port_gate_masks_only_the_sessions_own_f8);
     return test_summary("rsn9_glue");
 }

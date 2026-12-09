@@ -49,6 +49,10 @@ static bool            g_esc_held;
  * g_rctx.power.beat_alive. */
 static bool            g_hb_model;
 static bool            g_failsafe;
+/* The session pages as read_in() reads them: KST or Hitec, ESC wire and
+ * YGE, each its hold and its write (rsn9_glue_hold()). */
+static bool            g_prog_hold, g_esc_hold, g_yge_hold;
+static bool            g_prog_wr, g_esc_wr, g_yge_wr;
 
 /* The glue's parts, by the names the cases use. */
 #define g_pw      (g_n.pg)
@@ -86,9 +90,13 @@ static inline rsn9_glue_in_t rig_in(bool held, bool writing)
     return in;
 }
 
+/* What read_in() reads now, the hold and write from the session pages. */
 static inline rsn9_glue_in_t rig_now(void)
 {
-    return rig_in(g_rail.held, g_rail.writing);
+    rsn9_glue_in_t in = rig_in(false, false);
+    rsn9_glue_hold(&in, g_prog_hold, g_esc_hold, g_yge_hold, g_prog_wr,
+                   g_esc_wr, g_yge_wr);
+    return in;
 }
 
 static inline uint16_t rig_throttles(void)
@@ -176,21 +184,30 @@ static inline bool rail_set(bool on, uint16_t mv)
     return rail_set_why(on, mv, NULL);
 }
 
-/* rsn_prog_tell(): the rail told of the session's hold and write. */
-static inline void rail_tell(bool held, bool writing)
+/* rsn_prog_tell() with the session pages as they stand. */
+static inline void rail_tell_now(void)
 {
-    const rsn9_glue_in_t in = rig_in(held, writing);
+    const rsn9_glue_in_t in = rig_now();
     rsn9_glue_tell(&g_n, &in, g_f.now);
 }
 
-/* rsn_prog_tell() with the hold and write read from every page as
- * read_in() reads them (rsn9_glue_hold()). */
+/* rsn_prog_tell() with every page's hold and write set first. */
 static inline void rail_tell_pages(bool prog_h, bool esc_h, bool yge_h,
                                    bool prog_w, bool esc_w, bool yge_w)
 {
-    rsn9_glue_in_t in = rig_now();
-    rsn9_glue_hold(&in, prog_h, esc_h, yge_h, prog_w, esc_w, yge_w);
-    rsn9_glue_tell(&g_n, &in, g_f.now);
+    g_prog_hold = prog_h;
+    g_esc_hold  = esc_h;
+    g_yge_hold  = yge_h;
+    g_prog_wr   = prog_w;
+    g_esc_wr    = esc_w;
+    g_yge_wr    = yge_w;
+    rail_tell_now();
+}
+
+/* A KST or Hitec session's hold and write (the PROG pages), told. */
+static inline void rail_tell(bool held, bool writing)
+{
+    rail_tell_pages(held, false, false, writing, false, false);
 }
 
 /* rsn_off(): a lost heartbeat, the link failsafe or a STOP. */
@@ -211,7 +228,7 @@ static inline void rig_pass(void)
     if (g_no_samples) {
         --g_n.samples;          /* that step took no RAIL reading */
     }
-    rail_tell(g_rail.held, g_rail.writing);
+    rail_tell_now();
     if (g_rail.port >= 0) {
         const bool k_now = (ports_driven() >> (unsigned)g_rail.port) & 1u;
         if (k_now && !k_was) {
@@ -268,20 +285,21 @@ static inline bool panel_on(uint16_t want)
     return false;
 }
 
-/* main.c's port_safe and port_stop on board 4, for the heartbeat as the
- * firmware sees it (fake_hb(), the monitor's 150ms window) and the link
- * failsafe: rsn9_glue_session_pause() masks the heartbeat and its stop
- * edge, never the failsafe.  From the first call on, the glue reads the
- * heartbeat from the model at each call (safety_gate_supply_ok()). */
+/* main.c on board 4: the safety gate's off edge (the heartbeat as the
+ * firmware sees it, fake_hb(), going untrusted, or the link failsafe
+ * starting) and rsn9_glue_port_gate() for port_safe and port_stop.  From
+ * the first call on, the glue reads the heartbeat from the model at each
+ * call (safety_gate_supply_ok()). */
 static bool g_hb_was = true;
+static bool g_fs_was;
 static inline void rig_port_gate(bool failsafe, bool *safe, bool *stop)
 {
     const bool hb = fake_hb(&g_f);
-    const bool own = rsn9_glue_session_pause(&g_n) && !failsafe;
-    const bool off_edge = (g_hb_was && !hb) || failsafe;
-    *safe = own || (hb && !failsafe);
-    *stop = off_edge && !own;
+    const bool gate_off = (g_hb_was && !hb) || (failsafe && !g_fs_was);
+    rsn9_glue_port_gate(&g_n, hb && !failsafe, failsafe, gate_off, false,
+                        safe, stop);
     g_hb_was = hb;
+    g_fs_was = failsafe;
     g_hb_model = true;
     g_failsafe = failsafe;
 }
@@ -307,4 +325,7 @@ static inline void rig_start(int k)
     g_hb_was = true;
     g_hb_model = false;
     g_failsafe = false;
+    g_fs_was = false;
+    g_prog_hold = g_esc_hold = g_yge_hold = false;
+    g_prog_wr = g_esc_wr = g_yge_wr = false;
 }

@@ -41,7 +41,7 @@
  * heartbeat taken as live, as the page is; when F8 ends without it, the
  * session's ON stands refused with the page's OFF.  In the F8 of a start
  * the holding session's own ON began, its port step takes the heartbeat
- * as live too (rsn9_ctl_session_pause()): the link failsafe stops it at
+ * as live too (rsn9_ctl_port_gate()): the link failsafe stops it at
  * once, a STOP in that F8 reaches it when F8 ends, with the rail off
  * meanwhile.  An ESC wire or YGE target the session holds is no
  * throttle to the session's rules or the per-pass hold.  A panel's RAIL 0
@@ -196,9 +196,11 @@ void rsn_prog_tell(void)
     rsn9_glue_tell(&s_g, &in, s_now_ms);
 }
 
-bool rsn9_ctl_session_pause(void)
+void rsn9_ctl_port_gate(bool supply_ok, bool failsafe, bool gate_off,
+                        bool disarm, bool *safe, bool *stop)
 {
-    return rsn9_glue_session_pause(&s_g);
+    rsn9_glue_port_gate(&s_g, supply_ok, failsafe, gate_off, disarm, safe,
+                        stop);
 }
 
 /**
@@ -210,19 +212,17 @@ bool rsn9_ctl_session_pause(void)
  */
 static uint8_t open_sessions(void)
 {
-    return (uint8_t)(kst_port_quiet_mask(&s_kst)
-                     | hitec_port_quiet_mask(&s_hitec)
-                     | yge_port_quiet_mask(&s_yge)
-                     | (esc_port_supply_hold(&s_esc) ? 0xFFu : 0u));
+    return rsn9_glue_open(kst_port_quiet_mask(&s_kst),
+                          hitec_port_quiet_mask(&s_hitec),
+                          yge_port_quiet_mask(&s_yge),
+                          esc_port_supply_hold(&s_esc));
 }
 
 uint8_t rsn_prog_refused(void)
 {
     int k_of[IOMCU_PROG_PORTS];
-    for (uint8_t q = 0u; q < IOMCU_PROG_PORTS; ++q) {
-        const uint8_t pin = prog_port_pin(&s_prog, q);
-        k_of[q] = (pin != PROG_PORT_NO_PIN) ? out_of(pin) : PROG_RAIL_NO_PORT;
-    }
+    rsn9_glue_k_of(&s_prog, IOMCU_PROG_PORTS, outbind_roles(IOMCU_BOARD_ID),
+                   k_of);
     /* One programming session at a time on the board. */
     return rsn9_glue_refused(&s_g, rsn9_glue_active(&s_outputs, &s_prog,
                                                     outbind_roles(IOMCU_BOARD_ID),

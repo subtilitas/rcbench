@@ -2074,17 +2074,23 @@ bis 5 oben gelten, mit diesen Unterschieden:
   PORT_WANT hinzufügt, oder RAIL 1 mit dem Bit, wird mit BAD_VALUE
   abgewiesen, und der Controller gibt ihn nicht frei, was auch verlangt
   wird. CONNECT, OPEN von ESC wire und das ON einer Sitzung werden wie auf
-  Board 3 abgewiesen. Der Ausgang, den eine Programmiersitzung hält, wird
-  nicht beurteilt, solange die Sitzung ihn hält: ihr eigenes Ziel behält
-  nach dem Power-Cycle der Sitzung eine Ladung. Er wird wieder beurteilt,
-  sobald die Sitzung loslässt. Eine Quelle an einem Port beim ersten
+  Board 3 abgewiesen. Nach dem eigenen OFF einer Sitzung für ihren
+  versorgten Ausgang zählt dessen Bit nicht, solange die eigene Ladung des
+  Ziels fällt: bis ein Messwert unter 500mV liegt, ein Messwert um 100mV
+  oder mehr über den vorigen steigt (eine Quelle eingesteckt), der Ausgang
+  wieder angeht, die Sitzung loslässt oder 3000ms vergehen, was zuerst
+  kommt. Ab dann zählt das Bit, und `BEC` zeigt es, auch solange die
+  Sitzung den Ausgang hält. Eine Quelle an einem Port beim ersten
   Start nach dem Start des IOmcu lässt die Port-Prüfung mit `PORT SHORT`
   scheitern.
 - Hat die Port-Prüfung Schalter gefunden, sind `FITTED` und die eigene
   Maske der Page die gefundenen Ports. Ein Schreiben, das ein Bit in
   PORT_WANT für einen anderen Port hinzufügt, wird mit BAD_VALUE
-  abgewiesen, ebenso das ON einer Sitzung an ihm; `REASON` liest
-  `PORT NOT FOUND` (24).
+  abgewiesen, ebenso CONNECT, OPEN von ESC wire und das ON einer Sitzung
+  an ihm; `REASON` liest `PORT NOT FOUND` (24). Das beanspruchte Bit einer
+  Sitzung in PORT_WANT wird nicht als neues Bit des Panels beurteilt. Ein
+  Warten einer Sitzung, das abgewiesen endet, lässt den Grund des
+  Controllers oder der Port-Prüfung in `REASON`.
 - Die Versorgung einer Programmiersitzung ist die Schiene über den
   Schalter ihres Ausgangs
   ([Programmieren an der Schiene von Board 4](#programmieren-an-der-schiene-von-board-4)):

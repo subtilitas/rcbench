@@ -34,6 +34,7 @@ void rsn9_glue_init(rsn9_glue_t *g, const rsn9_hw_t *hw, bool chip_refused)
     memset(g, 0, sizeof(*g));
     g->set_mv = (uint16_t)LINK_PW_MV_DEFAULT;
     g->chip_refused = chip_refused;
+    g->ex_k = PROG_RAIL_NO_PORT;
     rsn9_rail_init(&g->ctl, hw);
     rsn9_status_t st;
     rsn9_rail_status(&g->ctl, &st);
@@ -83,6 +84,29 @@ int rsn9_glue_session_port(const prog_port_t *pp, uint8_t ports,
         }
     }
     return asked_k;
+}
+
+void rsn9_glue_k_of(const prog_port_t *pp, uint8_t ports,
+                    const outbind_roles_t *roles, int *k_of)
+{
+    for (uint8_t q = 0u; q < ports && q < 8u; ++q) {
+        const uint8_t pin = prog_port_pin(pp, q);
+        k_of[q] = (pin != PROG_PORT_NO_PIN) ? rsn9_glue_out_of(roles, pin)
+                                            : PROG_RAIL_NO_PORT;
+    }
+}
+
+uint8_t rsn9_glue_open(uint8_t kst, uint8_t hitec, uint8_t yge, bool esc)
+{
+    return (uint8_t)(kst | hitec | yge | (esc ? 0xFFu : 0u));
+}
+
+void rsn9_glue_port_gate(const rsn9_glue_t *g, bool supply_ok, bool failsafe,
+                         bool gate_off, bool disarm, bool *safe, bool *stop)
+{
+    const bool own = rsn9_glue_session_pause(g) && !failsafe;
+    *safe = own || supply_ok;
+    *stop = (gate_off && !own) || disarm;
 }
 
 void rsn9_glue_hold(rsn9_glue_in_t *in, bool prog_hold, bool esc_hold,
@@ -153,22 +177,57 @@ bool rsn9_glue_off(rsn9_glue_t *g)
     return true;
 }
 
+/**
+ * @brief The BEC exemption of the session's own port after its own OFF:
+ *        its target's capacitance holds a charge that is no source.  It
+ *        ends when a reading falls under RSN9_BEC_MV, a reading rises by
+ *        RSN9_GLUE_RISE_MV or more (a source plugged in), the port comes on
+ *        again, the session lets go or moves, or RSN9_GLUE_EXEMPT_MS pass.
+ *
+ * @param g   The state.
+ * @param in  What the firmware read.
+ * @param st  The controller's report after its step.
+ * @param now The clock, ms.
+ * @return    The exempt port's bit, or 0.
+ */
+static uint16_t exempt_step(rsn9_glue_t *g, const rsn9_glue_in_t *in,
+                            const rsn9_status_t *st, uint32_t now)
+{
+    const int k = g->ex_k;
+    if (k < 0 || k >= (int)RSN9_PORTS) {
+        return 0u;
+    }
+    const uint16_t bit = bit_of(k);
+    bool end = !in->held || in->k != k || (st->ports & bit) != 0u
+               || (uint32_t)(now - g->ex_t0) >= RSN9_GLUE_EXEMPT_MS;
+    if (!end && st->bec_n[k] != g->ex_n) {
+        const uint16_t mv = st->bec_mv[k];
+        g->ex_n = st->bec_n[k];
+        end = mv < RSN9_BEC_MV
+              || (g->ex_mv != 0xFFFFu
+                  && (uint32_t)mv >= (uint32_t)g->ex_mv + RSN9_GLUE_RISE_MV);
+        g->ex_mv = mv;
+    }
+    if (end) {
+        g->ex_k = PROG_RAIL_NO_PORT;
+        return 0u;
+    }
+    return bit;
+}
+
 uint16_t rsn9_glue_pass(rsn9_glue_t *g, const rsn9_glue_in_t *in,
                         uint32_t now)
 {
     uint16_t trip = 0u;
     if (now != g->step_ms) {
         g->step_ms = now;
-        /* The port the session holds is not judged by the BEC check: it
-         * powered its own target, whose capacitance holds a charge after
-         * a cycle's OFF.  It is judged again once the session lets go. */
-        const uint16_t own = in->held ? bit_of(in->k) : 0u;
-        rsn9_rail_bec_exempt(&g->ctl, own);
         const rsn9_state_t was = g->ctl.state;
         rsn9_rail_step(&g->ctl, now);
         ++g->samples;
         rsn9_status_t st;
         rsn9_rail_status(&g->ctl, &st);
+        const uint16_t own = exempt_step(g, in, &st, now);
+        rsn9_rail_bec_exempt(&g->ctl, own);
         g->pg.bec = (uint16_t)(st.bec & (uint16_t)~own);
         /* Once the port check found switches, those are the page's. */
         if (st.ports_checked && st.ports_found != 0u) {
@@ -238,6 +297,7 @@ bool rsn9_glue_set(rsn9_glue_t *g, const rsn9_glue_in_t *in, bool on,
     prog_io(g, in, &io);
     const uint16_t was = g->rail.dropped;
     const bool driven = power_rail_driven(&g->pg);
+    const bool k_on = (power_port_on(&g->pg) & bit_of(in->k)) != 0u;
     rsn9_reason_t why = RSN9_R_NONE;
     const bool taken = rsn9_prog_set(&g->rail, &io, on, mv, &c, now, &why);
     if (rsn9_prog_started(driven, taken, on, &g->pg)) {
@@ -245,6 +305,17 @@ bool rsn9_glue_set(rsn9_glue_t *g, const rsn9_glue_in_t *in, bool on,
     }
     if (why != RSN9_R_NONE) {
         g->kept = why;          /* REASON, as for a refused RAIL 1 */
+    }
+    if (!on && k_on && in->held && in->k >= 0
+        && in->k < (int)RSN9_PORTS) {
+        /* The session's own OFF of its powered port: its target's charge
+         * is not judged a BEC for a while (exempt_step()). */
+        rsn9_status_t st;
+        rsn9_rail_status(&g->ctl, &st);
+        g->ex_k  = in->k;
+        g->ex_t0 = now;
+        g->ex_mv = 0xFFFFu;
+        g->ex_n  = st.bec_n[in->k];
     }
     if (dropped != NULL) {
         *dropped = (uint16_t)(g->rail.dropped & (uint16_t)~was);
@@ -260,7 +331,19 @@ void rsn9_glue_tell(rsn9_glue_t *g, const rsn9_glue_in_t *in, uint32_t now)
     rsn9_glue_ctx(g, in, true, &c);
     rsn9_prog_io_t io;
     prog_io(g, in, &io);
+    const bool waited = g->rail.pending;
     rsn9_prog_tell(&g->rail, &io, in->held, in->writing, &c, now);
+    if (waited && !g->rail.pending
+        && (power_port_on(&g->pg) & bit_of(in->k)) == 0u) {
+        /* The wait ended refused: REASON says why when the controller or
+         * the port check refuses. */
+        rsn9_reason_t why = RSN9_R_NONE;
+        prog_io(g, in, &io);
+        (void)rsn9_prog_judge(&g->rail, &io, &c, &why);
+        if (why != RSN9_R_NONE) {
+            g->kept = why;
+        }
+    }
     rsn9_glue_drive(g);
     g->started = rsn9_prog_start_runs(g->started, in->held,
                                       power_rail_driven(&g->pg),
@@ -272,19 +355,43 @@ bool rsn9_glue_session_pause(const rsn9_glue_t *g)
     return rsn9_prog_own_pause(g->started, g->rail.held, g->ctl.state);
 }
 
-uint8_t rsn9_glue_refused(const rsn9_glue_t *g, uint16_t active,
+/**
+ * @brief Whether output @p k has no switch the port check found.
+ *
+ * @param g The state.
+ * @param k The output.
+ * @return  true for an output outside FITTED once FITTED is narrowed.
+ */
+static bool unfound(const rsn9_glue_t *g, int k)
+{
+    return bit_of(k) != 0u && g->pg.fitted != 0u
+           && (g->pg.fitted & bit_of(k)) == 0u;
+}
+
+uint8_t rsn9_glue_refused(rsn9_glue_t *g, uint16_t active,
                           const int *k_of, uint8_t ports, uint8_t open)
 {
     /* CONNECT's rules read the BEC check and the active ports only. */
     prog_rail_ctx_t c;
     memset(&c, 0, sizeof(c));
     c.active = active;
-    return prog_rail_connect_mask(&g->pg, k_of, ports, open, &c);
+    uint8_t m = prog_rail_connect_mask(&g->pg, k_of, ports, open, &c);
+    for (uint8_t q = 0u; q < ports && q < 8u; ++q) {
+        if (unfound(g, k_of[q])) {
+            m |= (uint8_t)(1u << q);
+            g->kept = RSN9_R_PORT_MISSING;
+        }
+    }
+    return m;
 }
 
-bool rsn9_glue_esc_open_ok(const rsn9_glue_t *g, uint16_t active, int k,
+bool rsn9_glue_esc_open_ok(rsn9_glue_t *g, uint16_t active, int k,
                            uint8_t held)
 {
+    if (unfound(g, k)) {
+        g->kept = RSN9_R_PORT_MISSING;
+        return false;
+    }
     prog_rail_ctx_t c;
     memset(&c, 0, sizeof(c));
     c.active = active;
@@ -314,18 +421,22 @@ void rsn9_glue_page_rd(const rsn9_glue_t *g, uint16_t pause, uint8_t off,
 /**
  * @brief The PORT_WANT bits a write adds.
  *
- * @param pg  The page.
- * @param off First register.
- * @param n   Registers.
- * @param v   The values.
- * @return    The new bits.
+ * @param pg    The page.
+ * @param claim The session's claimed bit (prog_rail_claim()).
+ * @param off   First register.
+ * @param n     Registers.
+ * @param v     The values.
+ * @return      The new bits.
  */
-static uint16_t added_bits(const power_page_t *pg, uint8_t off, uint8_t n,
-                           const uint16_t *v)
+static uint16_t added_bits(const power_page_t *pg, uint16_t claim,
+                           uint8_t off, uint8_t n, const uint16_t *v)
 {
     if ((unsigned)off <= (unsigned)LINK_PW_PORT_WANT
         && (unsigned)off + n > (unsigned)LINK_PW_PORT_WANT) {
-        return (uint16_t)(v[LINK_PW_PORT_WANT - off] & (uint16_t)~pg->want);
+        /* The session's claimed bit reads set and is the session's: it is
+         * no new bit of the panel's (prog_rail_write()). */
+        return (uint16_t)(v[LINK_PW_PORT_WANT - off] & (uint16_t)~pg->want
+                          & (uint16_t)~claim);
     }
     return 0u;
 }
@@ -365,15 +476,24 @@ uint8_t rsn9_glue_page_wr(rsn9_glue_t *g, const rsn9_glue_in_t *in,
     }
     /* No port without a switch the port check found. */
     if (nack == 0u && plan.page_n != 0u && g->pg.fitted != 0u
-        && (added_bits(&g->pg, off, plan.page_n, v)
+        && (added_bits(&g->pg, prog_rail_claim(&g->rail), off, plan.page_n, v)
             & (uint16_t)~g->pg.fitted) != 0u) {
         nack = (uint8_t)LINK_NACK_BAD_VALUE;
         g->kept = RSN9_R_PORT_MISSING;
     }
     /* No port with a source of its own (BEC) is switched on. */
-    if (nack == 0u && plan.page_n != 0u
-        && rsn9_prog_bec_refuses(&g->pg, off, plan.page_n, v)) {
-        nack = (uint8_t)LINK_NACK_BAD_VALUE;
+    if (nack == 0u && plan.page_n != 0u) {
+        /* Judged without the session's claimed bit, as for FITTED. */
+        uint16_t vv[LINK_PW_COUNT];
+        memcpy(vv, v, (size_t)plan.page_n * sizeof(v[0]));
+        if ((unsigned)off <= (unsigned)LINK_PW_PORT_WANT
+            && (unsigned)off + plan.page_n > (unsigned)LINK_PW_PORT_WANT) {
+            vv[LINK_PW_PORT_WANT - off] &=
+                (uint16_t)~(prog_rail_claim(&g->rail) & (uint16_t)~g->pg.want);
+        }
+        if (rsn9_prog_bec_refuses(&g->pg, off, plan.page_n, vv)) {
+            nack = (uint8_t)LINK_NACK_BAD_VALUE;
+        }
     }
     if (nack == 0u && plan.page_n != 0u) {
         nack = prog_rail_write(&g->rail, &g->pg, off, plan.page_n, v, &c,

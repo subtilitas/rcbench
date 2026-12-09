@@ -42,7 +42,10 @@ static bool b4_supply_set(void *ctx, bool on, uint16_t mv, uint16_t ma)
     } else {
         g.offs++;
     }
+    /* read_in(): the pages as they stand at the call. */
     g_esc_held = yge_port_supply_hold(&g_p);
+    g_yge_hold = yge_port_supply_hold(&g_p);
+    g_yge_wr = yge_port_writing(&g_p);
     const bool taken = rail_set(on, mv);
     rail_view(&g.v);
     esc_follow_power();

@@ -57,14 +57,20 @@ uint8_t rsn9_ctl_test(uint8_t tests);
 bool rsn9_ctl_busy(void);
 
 /**
- * @brief Whether the heartbeat is lost to the controller's own F8 pause in
- *        the rail start the holding programming session's ON began
- *        (rsn9_prog_own_pause()): the session's port step takes the
- *        heartbeat as live then.
+ * @brief main.c's port_safe and port_stop for the session pages
+ *        (rsn9_glue_port_gate()): in F8 of the rail start the holding
+ *        session's ON began, the heartbeat is taken as live and its stop
+ *        edge does not stop the session; the link failsafe always does.
  *
- * @return true then.
+ * @param supply_ok safety_gate_supply_ok().
+ * @param failsafe  The link's failsafe now.
+ * @param gate_off  The safety gate's off edge this pass.
+ * @param disarm    A disarm stop.
+ * @param safe      Takes port_safe.
+ * @param stop      Takes port_stop.
  */
-bool rsn9_ctl_session_pause(void);
+void rsn9_ctl_port_gate(bool supply_ok, bool failsafe, bool gate_off,
+                        bool disarm, bool *safe, bool *stop);
 
 #endif /* IOMCU_BOARD_RSN9 */
 

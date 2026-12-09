@@ -651,6 +651,7 @@ static void drive_ports(rsn9_rail_t *r)
         if (want && !on && r->rail_mv >= RSN9_PORT_MIN_MV) {
             r->hw->port_en(r->hw->ctx, k, true);
             r->port_on |= bit;
+            r->bec &= (uint16_t)~bit;   /* the rail feeds it from here */
         } else if (!want && on) {
             r->hw->port_en(r->hw->ctx, k, false);
             r->port_on &= (uint16_t)~bit;
@@ -775,6 +776,8 @@ static void bec_check(rsn9_rail_t *r, uint32_t now)
             || !mstime_elapsed(now, r->off_since[k], RSN9_BEC_SETTLE_MS)
             || rsn9_ina_bus_mv(r->hw, k, &mv) != RSN9_OK)
             continue;
+        r->bec_mv[k] = mv;
+        r->bec_n[k]++;
         if (mv >= RSN9_BEC_MV)
             r->bec |= bit;
         else
@@ -941,6 +944,10 @@ void rsn9_rail_status(const rsn9_rail_t *r, rsn9_status_t *st)
     st->f9a_mv = r->f9a_mv;
     st->latched = r->latched;
     st->bec = r->bec;
+    for (unsigned k = 0; k < RSN9_PORTS; ++k) {
+        st->bec_mv[k] = r->bec_mv[k];
+        st->bec_n[k] = r->bec_n[k];
+    }
 }
 
 const char *rsn9_reason_name(rsn9_reason_t why)

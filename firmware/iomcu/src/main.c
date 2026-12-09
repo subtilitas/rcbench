@@ -1002,11 +1002,11 @@ int main(void)
         /* Board 4: the F8 pause of a rail start the holding session's ON
          * began is no loss of the heartbeat to that session; the link
          * failsafe and a disarm still stop it (iomcu_rsn9.c). */
-        const bool own_pause = rsn9_ctl_session_pause() && !s_dev.failsafe;
-        const bool port_safe = own_pause
-                               || safety_gate_supply_ok(&s_beat, &s_dev);
-        const bool port_stop = (gate.off && !own_pause)
-                               || (s_kst_armed && !arm_now);
+        bool port_safe = false;
+        bool port_stop = false;
+        rsn9_ctl_port_gate(safety_gate_supply_ok(&s_beat, &s_dev),
+                           s_dev.failsafe, gate.off,
+                           s_kst_armed && !arm_now, &port_safe, &port_stop);
 #else
         const bool port_safe = safety_gate_supply_ok(&s_beat, &s_dev);
         const bool port_stop = gate.off || (s_kst_armed && !arm_now);

@@ -11,7 +11,10 @@
  * PORT_ON with a switch, only changes passed on.  A controller failure
  * while the page asks for the rail trips the page.  Once the port check
  * has found switches, FITTED is the ports it found.  The controller's BEC
- * check feeds the page's BEC bits.  A programming session's supply is the
+ * check feeds the page's BEC bits, except the bit of the port a session
+ * holds after its own OFF of it, until the reading falls under
+ * RSN9_BEC_MV once, rises by RSN9_GLUE_RISE_MV, the port comes on again,
+ * the session lets go or RSN9_GLUE_EXEMPT_MS pass.  A programming session's supply is the
  * converter through its output's switch (rsn9_prog.h).
  *
  * SPDX-License-Identifier: MIT
@@ -50,7 +53,21 @@ typedef struct {
                                   that start runs                        */
     uint32_t      step_ms;   /**< the controller's last step, ms         */
     bool          chip_refused; /**< a chip before A4: no rail          */
+    int           ex_k;      /**< the port whose BEC bit is exempt after the
+                                  session's own OFF, or PROG_RAIL_NO_PORT */
+    uint32_t      ex_t0;     /**< when that OFF was taken, ms            */
+    uint16_t      ex_mv;     /**< the last reading in the exemption, mV;
+                                  0xFFFF before the first                */
+    uint8_t       ex_n;      /**< the port's reading count at the last look */
 } rsn9_glue_t;
+
+/** @brief The BEC exemption of a session's own port ends this long after
+ *         the session's OFF of it, ms: an ESC's input capacitance on the
+ *         board model falls under RSN9_BEC_MV well within it. */
+#define RSN9_GLUE_EXEMPT_MS 3000u
+/** @brief A reading this much over the one before ends the exemption: the
+ *         port's charge only falls; a rise is a source, mV. */
+#define RSN9_GLUE_RISE_MV    100u
 
 /** @brief What the firmware reads for one call, around the session. */
 typedef struct {
@@ -113,6 +130,47 @@ uint16_t rsn9_glue_active(const outputs_t *o, const prog_port_t *pp,
 int rsn9_glue_session_port(const prog_port_t *pp, uint8_t ports,
                            uint8_t quiet, uint64_t esc_pins, int asked_k,
                            const outbind_roles_t *roles);
+
+/**
+ * @brief The output of each programming port's pin.
+ *
+ * @param pp    The programming ports.
+ * @param ports How many, 8 at most.
+ * @param roles The board's roles.
+ * @param k_of  Takes 0 to 8 or PROG_RAIL_NO_PORT for each.
+ */
+void rsn9_glue_k_of(const prog_port_t *pp, uint8_t ports,
+                    const outbind_roles_t *roles, int *k_of);
+
+/**
+ * @brief The programming ports a session holds: KST's, Hitec's and YGE's
+ *        quiet masks, and every port while ESC wire holds its line.
+ *
+ * @param kst   kst_port_quiet_mask().
+ * @param hitec hitec_port_quiet_mask().
+ * @param yge   yge_port_quiet_mask().
+ * @param esc   esc_port_supply_hold().
+ * @return      Bit q for programming port q.
+ */
+uint8_t rsn9_glue_open(uint8_t kst, uint8_t hitec, uint8_t yge, bool esc);
+
+/**
+ * @brief main.c's port_safe and port_stop for the session pages on board
+ *        4: in F8 of the start the holding session's ON began
+ *        (rsn9_glue_session_pause()) the heartbeat is taken as live and
+ *        its stop edge does not stop the session; the link failsafe (its
+ *        level and its edge) never is.
+ *
+ * @param g         The state.
+ * @param supply_ok safety_gate_supply_ok().
+ * @param failsafe  The link's failsafe now.
+ * @param gate_off  The safety gate's off edge this pass.
+ * @param disarm    A disarm stop (a KST armed before, not armed now).
+ * @param safe      Takes port_safe.
+ * @param stop      Takes port_stop.
+ */
+void rsn9_glue_port_gate(const rsn9_glue_t *g, bool supply_ok, bool failsafe,
+                         bool gate_off, bool disarm, bool *safe, bool *stop);
 
 /**
  * @brief A session's hold and write from every page: a KST or Hitec
@@ -232,7 +290,8 @@ bool rsn9_glue_session_pause(const rsn9_glue_t *g);
 
 /**
  * @brief The programming ports whose CONNECT is refused
- *        (prog_rail_connect_mask()).
+ *        (prog_rail_connect_mask()), and each port on an output the port
+ *        check found no switch on (REASON PORT NOT FOUND).
  *
  * @param g      The state.
  * @param active The active ports.
@@ -241,11 +300,13 @@ bool rsn9_glue_session_pause(const rsn9_glue_t *g);
  * @param open   Bit q: a session holds programming port q.
  * @return       Bit q: refused.
  */
-uint8_t rsn9_glue_refused(const rsn9_glue_t *g, uint16_t active,
+uint8_t rsn9_glue_refused(rsn9_glue_t *g, uint16_t active,
                           const int *k_of, uint8_t ports, uint8_t open);
 
 /**
- * @brief Whether ESC wire may open on output @p k (prog_rail_open_ok()).
+ * @brief Whether ESC wire may open on output @p k (prog_rail_open_ok()),
+ *        not on an output the port check found no switch on (REASON PORT
+ *        NOT FOUND).
  *
  * @param g      The state.
  * @param active The active ports.
@@ -253,7 +314,7 @@ uint8_t rsn9_glue_refused(const rsn9_glue_t *g, uint16_t active,
  * @param held   Bit q: KST or Hitec holds programming port q.
  * @return       true then.
  */
-bool rsn9_glue_esc_open_ok(const rsn9_glue_t *g, uint16_t active, int k,
+bool rsn9_glue_esc_open_ok(rsn9_glue_t *g, uint16_t active, int k,
                            uint8_t held);
 
 /**

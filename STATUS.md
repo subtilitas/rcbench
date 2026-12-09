@@ -1919,9 +1919,12 @@ throttle to its rules; the panel's `RAIL` 0 during a session's write
 reaches the controller when the write hold ends. The controller's BEC
 check reads each port off for 20ms every 50ms; a port at 500mV or more is
 never switched on, and CONNECT, OPEN, a session's ON and the panel's ON
-of that port are refused; the output a session holds is judged again once
-it lets go. After the port check, a port it found no switch on is refused
-with `REASON` PORT NOT FOUND. The board-4 decisions are in
+of that port are refused; after a session's own OFF of its output that
+bit is not counted while the target's charge falls (until under 500mV, a
+100mV rise, the output on again, the session letting go, or 3000ms).
+After the port check, a port it found no switch on is refused for
+CONNECT, OPEN, a session's ON and the panel's ON, with `REASON` PORT NOT
+FOUND. The board-4 decisions are in
 `shared/rsn9/rsn9_glue.c` (`test_rsn9_glue`); `iomcu_rsn9.c` only reads
 and drives. `test_rsn9_prog` holds the rules on the controller
 and the board model, `test_rsn9_prog_esc` and `test_rsn9_prog_yge` run an
