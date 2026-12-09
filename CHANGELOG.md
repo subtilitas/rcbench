@@ -35,7 +35,13 @@ history is in git.
   `RAIL OFF`, `RAIL STARTING`, `RAIL ON 5.02V` or `RAIL FAULT` with board
   4's REASON by name and port (`PORT NOT FOUND S9`) or board 3's TRIPPED
   words, and VIN. A refusal shows its reason in the band for 3s
-  (`REFUSED: NO HEARTBEAT`). The REASON names and TRIPPED words live in
+  (`REFUSED: NO HEARTBEAT`). Only an acknowledged OFF is done: a refused
+  port OFF writes PORT_WANT 0, every port off (`S3 OFF REFUSED: PORTS
+  OFF`), and a refused PORT_WANT 0, RAIL 0 or SUPPLY OUTPUT 0 switches the
+  node to SAFE and owes the all-off writes (`OFF REFUSED: ALL OFF`). While
+  the pages wait after an IDENTITY or the IOmcu is lost, the RAIL button
+  offers no ON: `RAIL OFF` while POWER reads RAIL 1 or is unread, else
+  `RAIL`, which does nothing. The REASON names and TRIPPED words live in
   `shared/link/link_pw_names.c`, shared with the rsn9 console
   ([The rail](docs/Nodes-servo.md#the-rail)).
 - Link protocol 4.44: board 4, the rsn9 carrier, serves POWER (0x43) with
