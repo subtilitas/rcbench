@@ -34,9 +34,9 @@ ein Capture ihn als Eingang nimmt. Sein RAM geht an den Capture-Puffer:
 
 | Board | Image | `.bin` | Puffer | RAM frei (ohne Heap) |
 |---|---|---|---|---|
-| 1, RP2350-CAN-Modul | `rcbench-iomcu-la` | 65.380B | 408KiB (417.792B) | 11.216B |
-| 2, rbmod-Carrier | `rcbench-iomcu-rbmod-la` | 65.380B | 408KiB (417.792B) | 11.216B |
-| 1, Konsolen-Build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 85.452B | 384KiB (393.216B) | 11.516B |
+| 1, RP2350-CAN-Modul | `rcbench-iomcu-la` | 65.404B | 408KiB (417.792B) | 11.216B |
+| 2, rbmod-Carrier | `rcbench-iomcu-rbmod-la` | 65.404B | 408KiB (417.792B) | 11.216B |
+| 1, Konsolen-Build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 85.476B | 384KiB (393.216B) | 11.516B |
 | 3, Remote Servo Node | keines | | | |
 
 Die Größen gelten für ARM GNU Toolchain 14.2 mit pico-sdk 2.3.0. Der
@@ -64,7 +64,7 @@ Das Panel installiert das LA-Image über die Update-Pages des IOmcu wie
 jedes IOmcu-Image
 ([Firmware-Update über den Link](Link-de.md#firmware-update-über-den-link)),
 und kehrt auf demselben Weg zum normalen Image zurück. Es bettet beide
-LA-Images, je 65.380B, so ein wie die normalen, und das Release baut sie
+LA-Images, je 65.404B, so ein wie die normalen, und das Release baut sie
 in das Panel-Image ein. SETUP > IOMCU enthält die 2s-Holds, die wechseln,
 und solange das LA-Image läuft, bietet das Panel keinen Ausgangs-Screen
 an ([Das Panel](#das-panel)).
@@ -448,7 +448,7 @@ Code: `shared/la_sr/include/la_sr.h`. Tests: `test/host/test_la_sr.c`,
 ## Das Panel
 
 Das Panel enthält die LA-Images beider Boards, `rcbench-iomcu-la` und
-`rcbench-iomcu-rbmod-la`, je 65.380B, neben den normalen. SETUP > IOMCU
+`rcbench-iomcu-rbmod-la`, je 65.404B, neben den normalen. SETUP > IOMCU
 wechselt über das IOmcu-Update zwischen ihnen und startet, stoppt und
 speichert einen Capture
 ([IOMCU](https://github.com/subtilitas/rcbench/blob/main/help/content/de/setup.md#iomcu)).
