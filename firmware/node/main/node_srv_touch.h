@@ -97,6 +97,13 @@ nss_ev_t nss_touch_step(nss_touch_t *t, bool down, int x, int y,
                         uint32_t now_ms);
 
 /**
+ * @brief End the press running without a hold or a tap: its HOLD never
+ *        fires, its release is no tap.  The next finger starts a new press.
+ * @param t The touch.
+ */
+void nss_touch_cancel(nss_touch_t *t);
+
+/**
  * @brief The hold's progress for its bar.
  * @param t      The touch.
  * @param now_ms The clock.
@@ -127,7 +134,18 @@ void nss_touch_map(int tx, int ty, int *sx, int *sy);
 uint8_t nss_hold_on(const nss_model_t *m, int x, int y);
 
 /**
- * @brief What an event does on the screen.
+ * @brief Capture at a PRESS what its hold may do: m->hold_on from
+ *        nss_hold_on() and, for a PORT hold, the output in m->hold_k.
+ * @param m The model as drawn.  @param x The press, screen px.
+ * @param y The press, screen px.
+ */
+void nss_press_capture(nss_model_t *m, int x, int y);
+
+/**
+ * @brief What an event does on the screen.  A HOLD does what the press
+ *        was captured for (m->hold_on and m->hold_k, set from nss_hold_on()
+ *        at the PRESS), never what the model offers when the hold fires:
+ *        a press that switched the rail off is no RAIL ON 2s later.
  * @param m  The model as drawn.
  * @param ev The event.
  * @param x  Where the press started, screen px.

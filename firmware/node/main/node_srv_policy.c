@@ -341,7 +341,12 @@ bool node_srv_pol_keep(const node_srv_pol_t *p, const node_srv_out_t *out,
         return p->arm == NODE_SRV_ARM_WRITE;
     }
     if (kind == NODE_SRV_X_POWER) {
-        return pw_gate(p) == NODE_SRV_PW_OK;
+        /* An OFF from the screen pressed while an ON is on its way ends it:
+         * the OFF goes next. */
+        return pw_gate(p) == NODE_SRV_PW_OK && !p->pw_off;
+    }
+    if (kind == NODE_SRV_X_PW_OFF) {
+        return !out->ctl_now;
     }
     if (kind == NODE_SRV_X_CONTROL) {
         /* A write that asks for more than the policy wants now ends: a

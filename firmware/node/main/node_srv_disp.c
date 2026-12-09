@@ -76,6 +76,7 @@ static nss_touch_t      s_touch;   /**< the press */
 static gfx_color_t     *s_fb;      /**< the frame */
 static gfx_canvas_t     s_canvas;  /**< the canvas over it */
 static gfx_damage_t     s_damage;  /**< what the drawing wrote */
+static uint32_t         s_link_key; /**< nss_link_key() last seen */
 static uint8_t          s_pw_seq;  /**< the view's pw_seq the screen took */
 static uint32_t         s_note_ms; /**< when the shown note came */
 
@@ -249,8 +250,10 @@ static void sdisp_task(void *arg)
     nss_touch_init(&s_touch);
     memset(&s_model, 0, sizeof s_model);
     s_model.view = -1;
+    s_model.hold_k = -1;
     node_srv_link_view(&s_v);
     s_pw_seq = s_v.pw_seq;
+    s_link_key = nss_link_key(&s_v);
     show();
     nc_lcd_backlight(100u);
     if (!touch_init()) {
@@ -268,8 +271,17 @@ static void sdisp_task(void *arg)
         const nss_ev_t ev = nss_touch_step(&s_touch, down, x, y, now);
         node_srv_link_view(&s_v);
         (void)nss_trace_take(&s_trace, &s_v);
+        const uint32_t key = nss_link_key(&s_v);
+        if (key != s_link_key) {
+            /* A loss, a STOP, a new link: a hold running across it never
+             * completes. */
+            s_link_key = key;
+            nss_touch_cancel(&s_touch);
+            s_model.hold_on = NSS_HOLD_NONE;
+            s_model.hold_k = -1;
+        }
         if (ev == NSS_EV_PRESS) {
-            s_model.hold_on = nss_hold_on(&s_model, s_touch.x, s_touch.y);
+            nss_press_capture(&s_model, s_touch.x, s_touch.y);
         }
         const bool noted = note_step(now);
         const bool acted = act(ev) || noted;

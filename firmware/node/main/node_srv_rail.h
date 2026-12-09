@@ -81,6 +81,13 @@ typedef enum {
     NSR_N_REASON,        /**< board 4's RAIL BAD_VALUE: REASON's name */
     NSR_N_BOARD,         /**< NOT ON THIS BOARD: another refusal */
     NSR_N_NO_ANSWER,     /**< NO ANSWER */
+    NSR_N_RAIL_PORT,     /**< THROTTLE OR BEC ON A PORT: RAIL's BAD_VALUE without a REASON */
+    NSR_N_NO_SUPPLY,     /**< NO PD MINI: board 3, SUPPLY off or silent */
+    NSR_N_SUP_UNSET,     /**< PD MINI NOT SET: SET_MV or SET_MA 0 */
+    NSR_N_SUP_UNSAVED,   /**< PD MINI NOT SAVED: SUPPLY's NOT_ARMED with the heartbeat running */
+    NSR_N_SUP_REFUSED,   /**< PD MINI REFUSED ON: SUPPLY's BAD_VALUE */
+    NSR_N_SUP_TIMEOUT,   /**< PD MINI NOT AT the set voltage: the wait ran out */
+    NSR_N_SUP_OFF,       /**< PD MINI WENT OFF: during the wait */
     NSR_N_COUNT,         /**< the count */
 } nsr_note_t;
 

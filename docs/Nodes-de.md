@@ -639,7 +639,7 @@ abgelehnter Frame an ihrem 0x00.
 | PASS_STAT lesen, 29 Register | 500ms, Board 3 |
 | OUTPUTS, OUTPUTS_HI, CHAN_CFG und CHAN_CFG_HI lesen, je 32 Register | 1000ms |
 | PROG lesen, 28 Register | 1000ms |
-| POWER schreiben: RAIL oder PORT_WANT, vom Bildschirm | ein EIN nach 2s Halten, einmal; ein AUS beim Druck, vor jedem Lesen und wiederholt bis zur Antwort; danach POWER neu gelesen |
+| POWER schreiben: RAIL oder PORT_WANT, auf Board 3 auch SUPPLY OUTPUT, vom Bildschirm | ein EIN nach 2s Halten, einmal gesendet; ein AUS beim Druck, vor jedem Lesen und wiederholt bis zur Antwort; danach POWER und SUPPLY neu gelesen |
 
 ### Der Bildschirm des Servoknotens
 

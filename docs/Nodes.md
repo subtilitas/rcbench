@@ -612,7 +612,7 @@ first frame is taken, and noise ends as one refused frame at its 0x00.
 | read PASS_STAT, 29 registers | 500ms, board 3 |
 | read OUTPUTS, OUTPUTS_HI, CHAN_CFG and CHAN_CFG_HI, 32 registers each | 1000ms |
 | read PROG, 28 registers | 1000ms |
-| write POWER: RAIL or PORT_WANT, from the screen | an ON after a 2s hold, once; an OFF on the press, before every read and repeated until answered; POWER read again after each |
+| write POWER: RAIL or PORT_WANT, and on board 3 SUPPLY OUTPUT, from the screen | an ON after a 2s hold, sent once; an OFF on the press, before every read and repeated until answered; POWER and SUPPLY read again after each |
 
 ### The servo node's screen
 

@@ -1,0 +1,500 @@
+/**
+ * @file
+ * @brief The screen's switch of the rail and the ports
+ *        (firmware/node/main/node_srv_pw.c) against a fake IOmcu: board 3's
+ *        RAIL ON through the PD mini, the OFFs, the refusals and the drops.
+ *
+ * The failures this is about: a RAIL 1 before the PD mini is at its
+ * voltage, a PD mini left on after its RAIL ON failed, a PD mini the panel
+ * switched on switched off by the screen's RAIL OFF, a PORT_WANT written
+ * from a stale copy, an ON that outlives a STOP, a loss or an OFF, and an
+ * OFF that holds the all-off writes back.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include <string.h>
+
+#include "greatest.h"
+
+#include "link_pages.h"
+#include "node_srv.h"
+#include "node_srv_pw.h"
+
+/** @brief One write the fake took. */
+typedef struct {
+    uint8_t  page;
+    uint8_t  off;
+    uint8_t  n;
+    uint16_t v0;
+    bool     on;
+} wr_t;
+
+/** @brief The fake IOmcu. */
+typedef struct {
+    uint16_t power[LINK_PW_COUNT_RSN9]; /**< its POWER */
+    uint16_t supply[LINK_SP_COUNT];     /**< its SUPPLY */
+    wr_t     w[16];                     /**< the writes, in order */
+    unsigned nw;                        /**< their count */
+    unsigned reads;                     /**< reads answered */
+    uint8_t  nack_page;                 /**< a write to this page and register is refused */
+    uint8_t  nack_off;
+    uint8_t  nack;                      /**< with this; 0 none */
+    uint8_t  mute_page;                 /**< a write to this page and register goes unanswered */
+    uint8_t  mute_off;
+    bool     mute;
+    bool     mute_reads;                /**< every read unanswered */
+    node_srv_pw_why_t gate;             /**< the gate */
+    bool     yield;                     /**< the all-off writes owed */
+    uint16_t reason_on_nack;            /**< REASON the IOmcu sets with a NACK */
+} fake_t;
+
+static fake_t F;
+
+static nsp_t *off_into;   /**< a RAIL OFF posted here during the next write */
+
+static bool f_write(void *ctx, uint8_t page, uint8_t off, uint8_t n, const uint16_t *regs,
+                    bool on, uint8_t *nack)
+{
+    (void)ctx;
+    *nack = 0u;
+    if (off_into != NULL) {
+        /* The pump inside the exchange takes a RAIL OFF. */
+        nsp_post_off(off_into, NODE_SRV_PW_RAIL);
+        off_into = NULL;
+    }
+    if (F.nw < 16u) {
+        F.w[F.nw++] = (wr_t){ page, off, n, regs[0], on };
+    }
+    if (F.mute && page == F.mute_page && off == F.mute_off) {
+        return false;
+    }
+    if (F.nack != 0u && page == F.nack_page && off == F.nack_off) {
+        *nack = F.nack;
+        F.power[LINK_PW_REASON] = F.reason_on_nack;
+        return true;
+    }
+    uint16_t *dst = page == LINK_PAGE_POWER ? F.power : F.supply;
+    memcpy(&dst[off], regs, (size_t)n * sizeof regs[0]);
+    if (page == LINK_PAGE_SUPPLY && off == LINK_SP_OUTPUT && regs[0] == 0u) {
+        F.supply[LINK_SP_FLAGS] &= (uint16_t)~LINK_SP_ON;
+    }
+    return true;
+}
+
+static bool f_read(void *ctx, uint8_t page, uint8_t n, uint16_t *out)
+{
+    (void)ctx;
+    if (F.mute_reads) {
+        return false;
+    }
+    ++F.reads;
+    memcpy(out, page == LINK_PAGE_POWER ? F.power : F.supply, (size_t)n * sizeof out[0]);
+    return true;
+}
+
+static node_srv_pw_why_t f_gate(void *ctx)
+{
+    (void)ctx;
+    return F.gate;
+}
+
+static bool f_yield(void *ctx)
+{
+    (void)ctx;
+    return F.yield;
+}
+
+static const nsp_ops_t k_ops = { NULL, f_write, f_read, f_gate, f_yield };
+
+/** @brief Board 3 with its PD mini enabled, online and off, set to 6.00V
+ *         and 2.00A. */
+static void board3(nsp_t *s)
+{
+    memset(&F, 0, sizeof F);
+    F.supply[LINK_SP_ENABLE] = 1u;
+    F.supply[LINK_SP_FLAGS] = LINK_SP_ONLINE;
+    F.supply[LINK_SP_SET_MV] = 6000u;
+    F.supply[LINK_SP_SET_MA] = 2000u;
+    nsp_init(s);
+    nsp_board(s, 3u, 6u);
+}
+
+/** @brief The PD mini reads @p mv as a new sample, on. */
+static void sample(uint16_t mv)
+{
+    F.supply[LINK_SP_FLAGS] |= LINK_SP_ON;
+    F.supply[LINK_SP_V_MV] = mv;
+    ++F.supply[LINK_SP_SAMPLES];
+}
+
+TEST_CASE(board_3_rail_on_switches_the_pd_mini_waits_then_rail_1)
+{
+    nsp_t s;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    uint16_t sp[LINK_SP_COUNT] = { 0 };
+    board3(&s);
+    nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
+    CHECK(nsp_busy(&s));
+    nsp_do_on(&s, &k_ops, pw, sp, 1000u);
+    /* Step 1: OUTPUT 1 with the stored set points, in one frame, once. */
+    CHECK_EQ(F.nw, 1u);
+    CHECK_EQ(F.w[0].page, LINK_PAGE_SUPPLY);
+    CHECK_EQ(F.w[0].off, LINK_SP_OUTPUT);
+    CHECK_EQ(F.w[0].n, 3u);
+    CHECK_EQ(F.w[0].v0, 1u);
+    CHECK(F.w[0].on);
+    CHECK_EQ(F.supply[LINK_SP_SET_MV], 6000u);
+    CHECK(s.sup_mine);
+    CHECK(s.waiting);
+    /* Step 2: nothing before the PD mini is at 6.00V on 2 samples 100ms
+     * apart. */
+    memcpy(sp, F.supply, sizeof sp);
+    CHECK(!nsp_wait_step(&s, &k_ops, pw, sp, 1050u));
+    sample(5600u);                             /* under 5700mV */
+    memcpy(sp, F.supply, sizeof sp);
+    CHECK(!nsp_wait_step(&s, &k_ops, pw, sp, 1100u));
+    sample(5990u);
+    memcpy(sp, F.supply, sizeof sp);
+    CHECK(!nsp_wait_step(&s, &k_ops, pw, sp, 1200u));
+    sample(6010u);
+    memcpy(sp, F.supply, sizeof sp);
+    CHECK(!nsp_wait_step(&s, &k_ops, pw, sp, 1299u));   /* 99ms in band */
+    CHECK_EQ(F.nw, 1u);
+    sample(6000u);
+    memcpy(sp, F.supply, sizeof sp);
+    CHECK(nsp_wait_step(&s, &k_ops, pw, sp, 1300u));
+    /* Step 3: RAIL 1, once. */
+    CHECK_EQ(F.nw, 2u);
+    CHECK_EQ(F.w[1].page, LINK_PAGE_POWER);
+    CHECK_EQ(F.w[1].off, LINK_PW_RAIL);
+    CHECK_EQ(F.w[1].v0, 1u);
+    CHECK(F.w[1].on);
+    CHECK_EQ(s.end.result, NODE_SRV_PWR_TAKEN);
+    CHECK(!nsp_busy(&s));
+    CHECK_EQ(s.off_what, 0u);
+    /* RAIL OFF: RAIL 0, then OUTPUT 0, the node's own PD mini. */
+    nsp_post_off(&s, NODE_SRV_PW_RAIL);
+    CHECK(nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.nw, 4u);
+    CHECK_EQ(F.w[2].off, LINK_PW_RAIL);
+    CHECK_EQ(F.w[2].v0, 0u);
+    CHECK(!F.w[2].on);
+    CHECK_EQ(F.w[3].page, LINK_PAGE_SUPPLY);
+    CHECK_EQ(F.w[3].off, LINK_SP_OUTPUT);
+    CHECK_EQ(F.w[3].n, 1u);
+    CHECK_EQ(F.w[3].v0, 0u);
+    CHECK(!s.sup_mine);
+}
+
+TEST_CASE(a_pd_mini_the_panel_switched_on_stays_on_for_the_screens_off)
+{
+    nsp_t s;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    uint16_t sp[LINK_SP_COUNT] = { 0 };
+    board3(&s);
+    F.supply[LINK_SP_OUTPUT] = 1u;
+    sample(6000u);
+    nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
+    nsp_do_on(&s, &k_ops, pw, sp, 0u);
+    CHECK_EQ(F.nw, 0u);                        /* no SUPPLY write */
+    CHECK(!s.sup_mine);
+    CHECK(s.waiting);
+    sample(6000u);
+    memcpy(sp, F.supply, sizeof sp);
+    CHECK(!nsp_wait_step(&s, &k_ops, pw, sp, 50u));
+    sample(6000u);
+    memcpy(sp, F.supply, sizeof sp);
+    CHECK(nsp_wait_step(&s, &k_ops, pw, sp, 150u));
+    CHECK_EQ(F.nw, 1u);
+    nsp_post_off(&s, NODE_SRV_PW_RAIL);
+    CHECK(nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.nw, 2u);                        /* RAIL 0 only */
+    CHECK_EQ(F.w[1].page, LINK_PAGE_POWER);
+    CHECK_EQ(F.supply[LINK_SP_OUTPUT], 1u);
+}
+
+TEST_CASE(the_pd_mini_refused_unset_or_absent_ends_the_on)
+{
+    nsp_t s;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    uint16_t sp[LINK_SP_COUNT] = { 0 };
+    board3(&s);
+    F.supply[LINK_SP_SET_MA] = 0u;
+    nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
+    nsp_do_on(&s, &k_ops, pw, sp, 0u);
+    CHECK_EQ(F.nw, 0u);
+    CHECK_EQ(s.end.result, NODE_SRV_PWR_REFUSED);
+    CHECK_EQ(s.end.why, NODE_SRV_PW_SUPPLY_UNSET);
+    CHECK_EQ(s.end.what, NODE_SRV_PW_RAIL | NODE_SRV_PW_SUPPLY);
+    board3(&s);
+    F.supply[LINK_SP_FLAGS] = 0u;              /* silent */
+    nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
+    nsp_do_on(&s, &k_ops, pw, sp, 0u);
+    CHECK_EQ(s.end.why, NODE_SRV_PW_NO_SUPPLY);
+    /* Unsaved in flash: the IOmcu's NOT_ARMED, nothing owed. */
+    board3(&s);
+    F.nack_page = LINK_PAGE_SUPPLY;
+    F.nack_off = LINK_SP_OUTPUT;
+    F.nack = LINK_NACK_NOT_ARMED;
+    nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
+    nsp_do_on(&s, &k_ops, pw, sp, 0u);
+    CHECK_EQ(s.end.result, NODE_SRV_PWR_NACK);
+    CHECK_EQ(s.end.nack, LINK_NACK_NOT_ARMED);
+    CHECK(!s.sup_mine);
+    CHECK(!s.waiting);
+    CHECK_EQ(s.off_what, 0u);
+    /* Unanswered: it may be on; OUTPUT 0 owed. */
+    board3(&s);
+    F.mute = true;
+    F.mute_page = LINK_PAGE_SUPPLY;
+    F.mute_off = LINK_SP_OUTPUT;
+    nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
+    nsp_do_on(&s, &k_ops, pw, sp, 0u);
+    CHECK_EQ(s.end.result, NODE_SRV_PWR_NO_ANSWER);
+    CHECK_EQ(s.off_what, NODE_SRV_PW_SUPPLY);
+}
+
+TEST_CASE(the_wait_runs_out_at_2500ms_and_the_pd_mini_goes_off)
+{
+    nsp_t s;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    uint16_t sp[LINK_SP_COUNT] = { 0 };
+    board3(&s);
+    nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
+    nsp_do_on(&s, &k_ops, pw, sp, 0u);
+    sample(5000u);
+    memcpy(sp, F.supply, sizeof sp);
+    CHECK(!nsp_wait_step(&s, &k_ops, pw, sp, 2499u));
+    CHECK(s.waiting);
+    CHECK(!nsp_wait_step(&s, &k_ops, pw, sp, 2500u));
+    CHECK(!s.waiting);
+    CHECK_EQ(s.end.result, NODE_SRV_PWR_TIMEOUT);
+    CHECK_EQ(s.off_what, NODE_SRV_PW_SUPPLY);
+    CHECK(nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.w[F.nw - 1u].page, LINK_PAGE_SUPPLY);
+    CHECK_EQ(F.w[F.nw - 1u].v0, 0u);
+    CHECK_EQ(F.nw, 2u);                        /* no RAIL 1 ever */
+    /* Switched off by someone else while waiting: ends, nothing owed. */
+    board3(&s);
+    nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
+    nsp_do_on(&s, &k_ops, pw, sp, 0u);
+    memcpy(sp, F.supply, sizeof sp);
+    sp[LINK_SP_OUTPUT] = 0u;
+    sp[LINK_SP_FLAGS] = LINK_SP_ONLINE;
+    CHECK(!nsp_wait_step(&s, &k_ops, pw, sp, 10u));
+    CHECK_EQ(s.end.result, NODE_SRV_PWR_SUPPLY_OFF);
+    CHECK_EQ(s.off_what, 0u);
+}
+
+TEST_CASE(a_refused_or_unanswered_rail_1_switches_the_pd_mini_off)
+{
+    nsp_t s;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    uint16_t sp[LINK_SP_COUNT] = { 0 };
+    for (int mute = 0; mute <= 1; ++mute) {
+        board3(&s);
+        if (mute) {
+            F.mute = true;
+            F.mute_page = LINK_PAGE_POWER;
+            F.mute_off = LINK_PW_RAIL;
+        } else {
+            F.nack = LINK_NACK_BUSY;
+            F.nack_page = LINK_PAGE_POWER;
+            F.nack_off = LINK_PW_RAIL;
+        }
+        nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
+        nsp_do_on(&s, &k_ops, pw, sp, 0u);
+        sample(6000u);
+        memcpy(sp, F.supply, sizeof sp);
+        (void)nsp_wait_step(&s, &k_ops, pw, sp, 0u);
+        sample(6000u);
+        memcpy(sp, F.supply, sizeof sp);
+        CHECK(nsp_wait_step(&s, &k_ops, pw, sp, 100u));
+        CHECK_EQ(s.end.result, mute ? NODE_SRV_PWR_NO_ANSWER : NODE_SRV_PWR_NACK);
+        CHECK((s.off_what & NODE_SRV_PW_SUPPLY) != 0u);
+        CHECK_EQ((s.off_what & NODE_SRV_PW_RAIL) != 0u, mute != 0);
+        F.mute = false;
+        F.nack = 0u;
+        CHECK(nsp_do_off(&s, &k_ops, pw));
+        CHECK_EQ(F.supply[LINK_SP_OUTPUT], 0u);
+    }
+}
+
+TEST_CASE(a_stop_a_loss_or_an_off_drops_the_wait_and_owes_the_pd_mini_off)
+{
+    nsp_t s;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    uint16_t sp[LINK_SP_COUNT] = { 0 };
+    static const node_srv_pw_why_t k_why[] = {
+        NODE_SRV_PW_STOP, NODE_SRV_PW_NO_PANEL, NODE_SRV_PW_NO_IOMCU, NODE_SRV_PW_OFF_OWED,
+    };
+    for (size_t i = 0; i < sizeof k_why / sizeof k_why[0]; ++i) {
+        board3(&s);
+        nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
+        nsp_do_on(&s, &k_ops, pw, sp, 0u);
+        CHECK(nsp_drop(&s, k_why[i]));
+        CHECK(!nsp_busy(&s));
+        CHECK_EQ(s.end.result, NODE_SRV_PWR_REFUSED);
+        CHECK_EQ(s.end.why, k_why[i]);
+        CHECK_EQ(s.off_what, NODE_SRV_PW_SUPPLY);
+        CHECK(!nsp_drop(&s, k_why[i]));
+        /* The all-off writes switch it off and end the node's claim. */
+        nsp_all_off_done(&s);
+        CHECK_EQ(s.off_what, 0u);
+        CHECK(!s.sup_mine);
+    }
+    /* The gate closing during the wait drops it at the next step. */
+    board3(&s);
+    nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
+    nsp_do_on(&s, &k_ops, pw, sp, 0u);
+    F.gate = NODE_SRV_PW_STOP;
+    sample(6000u);
+    memcpy(sp, F.supply, sizeof sp);
+    CHECK(!nsp_wait_step(&s, &k_ops, pw, sp, 500u));
+    CHECK_EQ(s.end.why, NODE_SRV_PW_STOP);
+    CHECK_EQ(F.nw, 1u);
+    /* RAIL OFF during the wait: RAIL 0 and the PD mini off. */
+    board3(&s);
+    nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
+    nsp_do_on(&s, &k_ops, pw, sp, 0u);
+    nsp_post_off(&s, NODE_SRV_PW_RAIL);
+    CHECK(!s.waiting);
+    CHECK_EQ(s.off_what, NODE_SRV_PW_RAIL | NODE_SRV_PW_SUPPLY);
+    /* An ON waiting to go out and a gate closed: refused, nothing sent. */
+    board3(&s);
+    nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
+    F.gate = NODE_SRV_PW_NO_IOMCU;
+    nsp_do_on(&s, &k_ops, pw, sp, 0u);
+    CHECK_EQ(F.nw, 0u);
+    CHECK_EQ(s.end.why, NODE_SRV_PW_NO_IOMCU);
+    nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_STOP);
+    CHECK(!nsp_busy(&s));
+    CHECK_EQ(s.end.why, NODE_SRV_PW_STOP);
+}
+
+TEST_CASE(port_want_is_read_before_each_write)
+{
+    nsp_t s;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    uint16_t sp[LINK_SP_COUNT] = { 0 };
+    board3(&s);
+    nsp_board(&s, 4u, 13u);
+    pw[LINK_PW_PORT_WANT] = 0x0007u;           /* the screen's copy: stale */
+    F.power[LINK_PW_PORT_WANT] = 0x0001u;      /* the IOmcu cleared S2, S3 */
+    nsp_post_on(&s, 1u << 4, NODE_SRV_PW_OK);
+    nsp_do_on(&s, &k_ops, pw, sp, 0u);
+    CHECK_EQ(F.power[LINK_PW_PORT_WANT], 0x0011u);
+    CHECK(F.w[0].on);
+    CHECK_EQ(pw[LINK_PW_PORT_WANT], 0x0011u);
+    /* OFF of S1 from the IOmcu's PORT_WANT. */
+    pw[LINK_PW_PORT_WANT] = 0x01FFu;
+    nsp_post_off(&s, 1u << 0);
+    CHECK(nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.power[LINK_PW_PORT_WANT], 0x0010u);
+    CHECK(!F.w[1].on);
+    /* Unread: every port off, never a bit set. */
+    F.mute_reads = true;
+    nsp_post_off(&s, 1u << 4);
+    CHECK(nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.power[LINK_PW_PORT_WANT], 0u);
+    /* An ON whose read goes unanswered sends nothing. */
+    const unsigned nw = F.nw;
+    nsp_post_on(&s, 1u << 2, NODE_SRV_PW_OK);
+    nsp_do_on(&s, &k_ops, pw, sp, 0u);
+    CHECK_EQ(F.nw, nw);
+    CHECK_EQ(s.end.result, NODE_SRV_PWR_NO_ANSWER);
+}
+
+TEST_CASE(a_refused_write_reads_power_again_for_the_reason)
+{
+    nsp_t s;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    uint16_t sp[LINK_SP_COUNT] = { 0 };
+    board3(&s);
+    nsp_board(&s, 4u, 13u);
+    F.nack = LINK_NACK_BAD_VALUE;
+    F.nack_page = LINK_PAGE_POWER;
+    F.nack_off = LINK_PW_RAIL;
+    F.reason_on_nack = 25u;                    /* PORT STILL LIVE */
+    nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
+    nsp_do_on(&s, &k_ops, pw, sp, 0u);
+    CHECK_EQ(F.nw, 1u);                        /* board 4: RAIL 1 alone */
+    CHECK_EQ(s.end.result, NODE_SRV_PWR_NACK);
+    CHECK_EQ(pw[LINK_PW_REASON], 25u);
+    CHECK_EQ(s.off_what, 0u);
+}
+
+TEST_CASE(the_screens_off_gives_way_between_its_writes)
+{
+    nsp_t s;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    board3(&s);
+    s.sup_mine = true;
+    nsp_post_off(&s, (uint16_t)(NODE_SRV_PW_RAIL | 0x0003u));
+    F.yield = true;                            /* a STOP's all-off writes owed */
+    CHECK(!nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.nw, 1u);                        /* RAIL 0, then nothing */
+    CHECK_EQ(s.off_what, (uint16_t)(NODE_SRV_PW_SUPPLY | 0x0003u));
+    F.yield = false;
+    CHECK(nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.nw, 3u);
+    /* An unanswered OFF stays owed. */
+    F.mute = true;
+    F.mute_page = LINK_PAGE_POWER;
+    F.mute_off = LINK_PW_RAIL;
+    nsp_post_off(&s, NODE_SRV_PW_RAIL);
+    CHECK(!nsp_do_off(&s, &k_ops, pw));
+    CHECK(!nsp_do_off(&s, &k_ops, pw));
+    F.mute = false;
+    CHECK(nsp_do_off(&s, &k_ops, pw));
+}
+
+TEST_CASE(a_rail_off_during_the_pd_minis_write_ends_the_on)
+{
+    nsp_t s;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    uint16_t sp[LINK_SP_COUNT] = { 0 };
+    board3(&s);
+    nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
+    off_into = &s;
+    nsp_do_on(&s, &k_ops, pw, sp, 0u);
+    CHECK(!s.waiting);
+    CHECK_EQ(s.off_what, NODE_SRV_PW_RAIL | NODE_SRV_PW_SUPPLY);
+    CHECK(nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.supply[LINK_SP_OUTPUT], 0u);
+    CHECK_EQ(F.power[LINK_PW_RAIL], 0u);
+}
+
+TEST_CASE(one_on_at_a_time_and_none_against_its_own_off)
+{
+    nsp_t s;
+    board3(&s);
+    nsp_post_on(&s, 1u << 1, NODE_SRV_PW_OK);
+    const uint8_t seq = s.end.seq;
+    nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
+    CHECK_EQ(s.on_what, 1u << 1);
+    CHECK_EQ(s.end.seq, seq);
+    nsp_post_off(&s, 1u << 1);
+    CHECK_EQ(s.on_what, 0u);
+    nsp_post_on(&s, 1u << 1, NODE_SRV_PW_OK);
+    CHECK_EQ(s.on_what, 0u);
+    CHECK_EQ(s.end.why, NODE_SRV_PW_OFF_OWED);
+    nsp_post_on(&s, 0u, NODE_SRV_PW_OK);
+    nsp_post_off(&s, 0u);
+}
+
+int main(void)
+{
+    RUN(board_3_rail_on_switches_the_pd_mini_waits_then_rail_1);
+    RUN(a_pd_mini_the_panel_switched_on_stays_on_for_the_screens_off);
+    RUN(the_pd_mini_refused_unset_or_absent_ends_the_on);
+    RUN(the_wait_runs_out_at_2500ms_and_the_pd_mini_goes_off);
+    RUN(a_refused_or_unanswered_rail_1_switches_the_pd_mini_off);
+    RUN(a_stop_a_loss_or_an_off_drops_the_wait_and_owes_the_pd_mini_off);
+    RUN(port_want_is_read_before_each_write);
+    RUN(a_refused_write_reads_power_again_for_the_reason);
+    RUN(the_screens_off_gives_way_between_its_writes);
+    RUN(a_rail_off_during_the_pd_minis_write_ends_the_on);
+    RUN(one_on_at_a_time_and_none_against_its_own_off);
+    return test_summary("node_srv_pw");
+}

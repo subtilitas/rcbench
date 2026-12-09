@@ -788,6 +788,45 @@ TEST_CASE(the_rail_strip_buttons_and_notes_fit_in_both_languages)
     }
 }
 
+TEST_CASE(every_refusal_note_fits_the_band_in_both_languages)
+{
+    node_srv_view_t v;
+    nss_trace_t t;
+    nss_trace_init(&t);
+    static const struct { uint8_t result, why, nack; uint16_t what; } k_n[] = {
+        { NODE_SRV_PWR_REFUSED, NODE_SRV_PW_NO_PANEL, 0u, NODE_SRV_PW_RAIL },
+        { NODE_SRV_PWR_REFUSED, NODE_SRV_PW_STOP, 0u, NODE_SRV_PW_RAIL },
+        { NODE_SRV_PWR_REFUSED, NODE_SRV_PW_NO_IOMCU, 0u, NODE_SRV_PW_RAIL },
+        { NODE_SRV_PWR_REFUSED, NODE_SRV_PW_OFF_OWED, 0u, NODE_SRV_PW_RAIL },
+        { NODE_SRV_PWR_REFUSED, NODE_SRV_PW_NO_SUPPLY, 0u, NODE_SRV_PW_RAIL },
+        { NODE_SRV_PWR_REFUSED, NODE_SRV_PW_SUPPLY_UNSET, 0u, NODE_SRV_PW_RAIL },
+        { NODE_SRV_PWR_NACK, 0u, LINK_NACK_NOT_ARMED, NODE_SRV_PW_RAIL | NODE_SRV_PW_SUPPLY },
+        { NODE_SRV_PWR_NACK, 0u, LINK_NACK_BAD_VALUE, NODE_SRV_PW_RAIL | NODE_SRV_PW_SUPPLY },
+        { NODE_SRV_PWR_NACK, 0u, LINK_NACK_BUSY, NODE_SRV_PW_RAIL },
+        { NODE_SRV_PWR_NACK, 0u, LINK_NACK_BAD_VALUE, NODE_SRV_PW_RAIL },
+        { NODE_SRV_PWR_NACK, 0u, LINK_NACK_BAD_VALUE, 1u << 8 },
+        { NODE_SRV_PWR_NACK, 0u, LINK_NACK_BAD_PAGE, NODE_SRV_PW_RAIL },
+        { NODE_SRV_PWR_NO_ANSWER, 0u, 0u, NODE_SRV_PW_RAIL },
+        { NODE_SRV_PWR_TIMEOUT, 0u, 0u, NODE_SRV_PW_RAIL | NODE_SRV_PW_SUPPLY },
+        { NODE_SRV_PWR_SUPPLY_OFF, 0u, 0u, NODE_SRV_PW_RAIL | NODE_SRV_PW_SUPPLY },
+    };
+    for (int lang = 0; lang <= 1; ++lang) {
+        for (size_t i = 0; i < sizeof k_n / sizeof k_n[0]; ++i) {
+            nss_model_t m = { .view = -1 };
+            board3(&v, 3u);
+            v.beat = true;
+            v.supply[LINK_SP_SET_MV] = 20000u;
+            v.pw_result = k_n[i].result;
+            v.pw_why = k_n[i].why;
+            v.pw_nack = k_n[i].nack;
+            v.pw_what = k_n[i].what;
+            nss_build(&m, &v, &t, lang == 1 ? RCNODE_LANG_DE : RCNODE_LANG_EN);
+            CHECK(nsr_note_text(&v, m.lang, m.note, sizeof m.note) > 0u);
+            check_fit(&m, &t);
+        }
+    }
+}
+
 TEST_CASE(board_3s_rail_shows_its_pd_mini_and_trip_words)
 {
     node_srv_view_t v;
@@ -873,6 +912,7 @@ int main(void)
     RUN(a_throttle_tile_without_port_power_fits_for_every_protocol);
     RUN(windows_the_poll_skipped_are_counted_and_held);
     RUN(the_rail_strip_buttons_and_notes_fit_in_both_languages);
+    RUN(every_refusal_note_fits_the_band_in_both_languages);
     RUN(board_3s_rail_shows_its_pd_mini_and_trip_words);
     RUN(a_render_draws_only_the_part_that_changed);
     return test_summary("node_srv_view");

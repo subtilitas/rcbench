@@ -20,7 +20,7 @@ if(CONFIG_RCNODE_ROLE_SERVO)
     # display task (node_srv_view.h).
     list(APPEND SRCS node_srv.c node_srv_link.c node_srv_hb.c
                      node_srv_policy.c node_srv_poll.c node_srv_bind.c
-                     node_srv_view.c node_srv_draw.c node_srv_touch.c node_srv_rail.c
+                     node_srv_view.c node_srv_draw.c node_srv_touch.c node_srv_rail.c node_srv_pw.c
                      node_srv_disp.c)
 else()
     list(APPEND SRCS node_pwr.c node_pwr_sens.c)

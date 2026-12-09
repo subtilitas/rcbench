@@ -111,6 +111,8 @@ typedef enum {
     NODE_SRV_PW_STOP,        /**< a STOP latched, or the last KEEPALIVE carries the STOP flag */
     NODE_SRV_PW_NO_IOMCU,    /**< the IOmcu lost or not taken */
     NODE_SRV_PW_OFF_OWED,    /**< the all-off writes have not all been answered */
+    NODE_SRV_PW_NO_SUPPLY,   /**< board 3: the SUPPLY page not enabled or the PD mini silent */
+    NODE_SRV_PW_SUPPLY_UNSET, /**< board 3: SUPPLY's SET_MV or SET_MA is 0 */
 } node_srv_pw_why_t;
 
 /** @brief Events for the panel (SRV_EVENT), collected until taken. @{ */
@@ -299,7 +301,8 @@ typedef enum {
     NODE_SRV_X_OFF,      /**< one of the all-off writes */
     NODE_SRV_X_ARMING,   /**< CLEAR or the arming frame */
     NODE_SRV_X_CONTROL,  /**< CONTROL's ARM and THROTTLE at the poll */
-    NODE_SRV_X_POWER,    /**< the screen's ON: RAIL 1 or a new PORT_WANT bit */
+    NODE_SRV_X_POWER,    /**< the screen's ON: RAIL 1, a new PORT_WANT bit, SUPPLY OUTPUT 1 */
+    NODE_SRV_X_PW_OFF,   /**< the screen's OFF: RAIL 0, PORT_WANT, SUPPLY OUTPUT 0 */
 } node_srv_x_t;
 
 /**
@@ -316,16 +319,18 @@ typedef enum {
  * | CLEAR or the arming frame | the switch to ARMED is no longer at its writes (SAFE, STOP, a loss, the 300ms) |
  * | CONTROL with a non-zero ARM | the policy's ARM differs from that value |
  * | CONTROL with a non-zero THROTTLE | the policy's THROTTLE is 0 |
- * | the screen's ON | a latch, the STOP flag, the IOmcu lost or not taken |
+ * | the screen's ON | a latch, the STOP flag, the IOmcu lost or not taken, an OFF from the screen owed |
+ * | the screen's OFF | the all-off writes are owed, or CONTROL is owed now: they go first, and the all-off writes include RAIL 0, PORT_WANT 0 and SUPPLY OUTPUT 0 |
  * | a read | CONTROL is owed now (node_srv_out_t's ctl_now), or an OFF from the screen |
  *
  * CONTROL is owed now while the policy wants ARM 0 or THROTTLE 0 and the
  * Core2350B may hold a non-zero one: derived at every step from force_arm
  * and force_thr, so a SAFE, a STOP, a loss and a throttle's 150ms each make
- * it owed without a flag of their own.  The node writes SUPPLY OUTPUT only
- * as 0, in the all-off writes, which every other exchange gives way to;
- * RAIL and PORT_WANT also as the screen's OFF (an all-off kind, never
- * given up) and its ON (NODE_SRV_X_POWER).
+ * it owed without a flag of their own.  The all-off writes, which every
+ * other exchange gives way to, write SUPPLY OUTPUT 0, RAIL 0 and
+ * PORT_WANT 0; the screen writes them as its OFF (NODE_SRV_X_PW_OFF) and
+ * SUPPLY OUTPUT 1, RAIL 1 and new PORT_WANT bits as its ON
+ * (NODE_SRV_X_POWER).
  *
  * @param p    The state.
  * @param out  The last node_srv_pol_step().

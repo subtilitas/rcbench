@@ -196,6 +196,7 @@ typedef struct {
                                 output is no longer active */
     uint16_t   hold_pm;    /**< the hold's progress, per mille */
     uint8_t    hold_on;    /**< nss_hold_t of the press running */
+    int8_t     hold_k;     /**< the output of the press's PORT hold, -1 none */
     uint8_t    rail;       /**< nsr_state_t */
     bool       rail_asked; /**< RAIL reads 1: the RAIL button switches it off */
     bool       rail_mv_ok; /**< rail_mv is known */
@@ -257,8 +258,18 @@ void nss_trace_reset_peaks(nss_trace_t *t);
 int32_t nss_trace_at(const nss_trace_t *t, unsigned k, unsigned i);
 
 /**
+ * @brief The link's state as one number: the panel, the IOmcu lost, taken,
+ *        the STOP flag and the IDENTITYs taken.  A press running when it
+ *        changes is ended (nss_touch_cancel()), so a hold that spans a
+ *        loss or a new link never completes.
+ * @param v The view.
+ * @return The key.
+ */
+uint32_t nss_link_key(const node_srv_view_t *v);
+
+/**
  * @brief Build the model from the node's view.
- * @param m     Receives the model; view, hold_pm, hold_on and note are kept.
+ * @param m     Receives the model; view, hold_pm, hold_on, hold_k and note are kept.
  * @param v     The node's view.
  * @param t     The traces and peaks.
  * @param lang  RCNODE_LANG_*, taken while a panel is linked.

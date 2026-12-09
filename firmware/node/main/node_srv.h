@@ -31,6 +31,9 @@ extern "C" {
 
 /** @brief node_srv_post_power()'s target: the rail; else bit k is port k. */
 #define NODE_SRV_PW_RAIL 0x8000u
+/** @brief In pw_what and the OFFs owed: board 3's PD mini (SUPPLY OUTPUT),
+ *         switched by the node for a RAIL ON. */
+#define NODE_SRV_PW_SUPPLY 0x4000u
 
 /** @brief How the screen's last ON ended. */
 typedef enum {
@@ -38,6 +41,8 @@ typedef enum {
     NODE_SRV_PWR_REFUSED,    /**< refused by the node (pw_why) */
     NODE_SRV_PWR_NACK,       /**< refused by the IOmcu (pw_nack) */
     NODE_SRV_PWR_NO_ANSWER,  /**< unanswered, or given up on its way */
+    NODE_SRV_PWR_TIMEOUT,    /**< board 3: the PD mini not at its voltage in NSP_WAIT_MS */
+    NODE_SRV_PWR_SUPPLY_OFF, /**< board 3: the PD mini went off while the ON waited */
 } node_srv_pwr_t;
 
 /** @brief The node's view of the IOmcu: the pages as last read. */
@@ -64,7 +69,8 @@ typedef struct {
     uint8_t  pw_result;                     /**< node_srv_pwr_t of the last */
     uint8_t  pw_why;                        /**< its node_srv_pw_why_t */
     uint8_t  pw_nack;                       /**< its LINK_NACK_* */
-    uint16_t pw_what;                       /**< its target: NODE_SRV_PW_RAIL or a port's bit */
+    uint16_t pw_what;                       /**< its target: NODE_SRV_PW_RAIL or a port's bit;
+                                                 with NODE_SRV_PW_SUPPLY when the PD mini's step ended it */
     uint32_t read_rows;                     /**< bit r: poll row r read since the last IDENTITY taken */
     uint32_t need_rows;                     /**< the rows the screen waits for after it */
     uint16_t id_gen;                        /**< counts the IDENTITYs taken: node_srv_view_forget() */

@@ -130,6 +130,36 @@ TEST_CASE(an_on_on_its_way_ends_with_a_stop_or_a_loss)
     CHECK(!node_srv_pol_keep(&p, &out, NODE_SRV_X_POWER, 0u, 0u));
 }
 
+TEST_CASE(an_off_pressed_ends_an_on_on_its_way)
+{
+    node_srv_pol_t p;
+    node_srv_out_t out;
+    linked(&p, 0u);
+    node_srv_pol_step(&p, 0u, &out);
+    CHECK(node_srv_pol_keep(&p, &out, NODE_SRV_X_POWER, 0u, 0u));
+    node_srv_pol_pw_off(&p);
+    CHECK(!node_srv_pol_keep(&p, &out, NODE_SRV_X_POWER, 0u, 0u));
+    node_srv_pol_pw_off_done(&p);
+    CHECK(node_srv_pol_keep(&p, &out, NODE_SRV_X_POWER, 0u, 0u));
+}
+
+TEST_CASE(the_screens_off_gives_way_to_the_all_off_writes_and_control)
+{
+    node_srv_pol_t p;
+    node_srv_out_t out;
+    linked(&p, 0u);
+    node_srv_pol_step(&p, 0u, &out);
+    CHECK(node_srv_pol_keep(&p, &out, NODE_SRV_X_PW_OFF, 0u, 0u));
+    node_srv_pol_stop(&p, 1u);                 /* the all-off writes owed */
+    node_srv_pol_step(&p, 1u, &out);
+    CHECK(!node_srv_pol_keep(&p, &out, NODE_SRV_X_PW_OFF, 0u, 0u));
+    CHECK(node_srv_pol_keep(&p, &out, NODE_SRV_X_OFF, 0u, 0u));
+    linked(&p, 0u);
+    node_srv_pol_step(&p, 0u, &out);
+    out.ctl_now = true;                        /* CONTROL owed now */
+    CHECK(!node_srv_pol_keep(&p, &out, NODE_SRV_X_PW_OFF, 0u, 0u));
+}
+
 TEST_CASE(an_off_from_the_screen_goes_before_every_read)
 {
     node_srv_pol_t p;
@@ -307,6 +337,14 @@ TEST_CASE(a_refused_on_shows_why)
     v.power[LINK_PW_REASON] = LINK_PW_REASON_NO_SWITCHES;
     (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
     CHECK_STR_EQ(b, "REFUSED: PORT SWITCHES NOT FITTED");
+    /* Without a REASON (none set, or read before the refusal): a throttle
+     * or a BEC on an active port. */
+    v.power[LINK_PW_REASON] = LINK_PW_REASON_NONE;
+    (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
+    CHECK_STR_EQ(b, "REFUSED: THROTTLE OR BEC ON A PORT");
+    (void)nsr_note_text(&v, RCNODE_LANG_DE, b, sizeof b);
+    CHECK_STR_EQ(b, "ABGELEHNT: GAS ODER BEC AN EINEM PORT");
+    v.power[LINK_PW_REASON] = LINK_PW_REASON_NO_SWITCHES;
     v.pw_nack = LINK_NACK_BUSY;
     (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
     CHECK_STR_EQ(b, "REFUSED: IOMCU BUSY");
@@ -329,7 +367,40 @@ TEST_CASE(a_refused_on_shows_why)
     CHECK_STR_EQ(b, "REFUSED: LIMITS NOT SET");
     v.pw_nack = LINK_NACK_BAD_VALUE;
     (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
-    CHECK_STR_EQ(b, "REFUSED: NOT ON THIS BOARD");
+    CHECK_STR_EQ(b, "REFUSED: THROTTLE OR BEC ON A PORT");
+    /* The PD mini's step. */
+    v.pw_what = NODE_SRV_PW_RAIL | NODE_SRV_PW_SUPPLY;
+    v.pw_nack = LINK_NACK_BAD_VALUE;
+    (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
+    CHECK_STR_EQ(b, "REFUSED: PD MINI REFUSED ON");
+    v.pw_nack = LINK_NACK_BUSY;
+    (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
+    CHECK_STR_EQ(b, "REFUSED: IOMCU BUSY");
+    v.pw_nack = LINK_NACK_NOT_ARMED;
+    v.beat = true;                             /* the heartbeat runs: unsaved */
+    (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
+    CHECK_STR_EQ(b, "REFUSED: PD MINI NOT SAVED");
+    (void)nsr_note_text(&v, RCNODE_LANG_DE, b, sizeof b);
+    CHECK_STR_EQ(b, "ABGELEHNT: PD MINI NICHT GESPEICHERT");
+    v.beat = false;
+    (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
+    CHECK_STR_EQ(b, "REFUSED: NO HEARTBEAT");
+    v.pw_result = NODE_SRV_PWR_REFUSED;
+    v.pw_why = NODE_SRV_PW_NO_SUPPLY;
+    (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
+    CHECK_STR_EQ(b, "REFUSED: NO PD MINI");
+    v.pw_why = NODE_SRV_PW_SUPPLY_UNSET;
+    (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
+    CHECK_STR_EQ(b, "REFUSED: PD MINI NOT SET");
+    v.pw_result = NODE_SRV_PWR_TIMEOUT;
+    v.supply[LINK_SP_SET_MV] = 6000u;
+    (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
+    CHECK_STR_EQ(b, "REFUSED: PD MINI NOT AT 6.00V");
+    (void)nsr_note_text(&v, RCNODE_LANG_DE, b, sizeof b);
+    CHECK_STR_EQ(b, "ABGELEHNT: PD MINI NICHT BEI 6.00V");
+    v.pw_result = NODE_SRV_PWR_SUPPLY_OFF;
+    (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
+    CHECK_STR_EQ(b, "REFUSED: PD MINI WENT OFF");
     v.pw_result = NODE_SRV_PWR_NO_ANSWER;
     (void)nsr_note_text(&v, RCNODE_LANG_EN, b, sizeof b);
     CHECK_STR_EQ(b, "REFUSED: NO ANSWER");
@@ -342,6 +413,8 @@ int main(void)
     RUN(an_on_is_refused_with_a_stop_or_the_iomcu_lost);
     RUN(the_gate_holds_across_the_clock_wrap);
     RUN(an_on_on_its_way_ends_with_a_stop_or_a_loss);
+    RUN(an_off_pressed_ends_an_on_on_its_way);
+    RUN(the_screens_off_gives_way_to_the_all_off_writes_and_control);
     RUN(an_off_from_the_screen_goes_before_every_read);
     RUN(board_4_states_follow_the_controller);
     RUN(board_3_states_and_trip_words);

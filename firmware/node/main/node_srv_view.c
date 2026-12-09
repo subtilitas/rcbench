@@ -270,18 +270,27 @@ static void rail_of(nss_model_t *m, const node_srv_view_t *v)
     }
 }
 
+uint32_t nss_link_key(const node_srv_view_t *v)
+{
+    return (uint32_t)v->pol.panel | ((uint32_t)v->pol.iomcu_lost << 4)
+           | ((uint32_t)v->linked << 5) | ((uint32_t)v->pol.ka_stop << 6)
+           | ((uint32_t)v->id_gen << 16);
+}
+
 void nss_build(nss_model_t *m, const node_srv_view_t *v,
                const nss_trace_t *t, uint8_t lang)
 {
     const int8_t view = m->view;
     const uint16_t hold = m->hold_pm;
     const uint8_t hold_on = m->hold_on;
+    const int8_t hold_k = m->hold_k;
     char note[sizeof m->note];
     memcpy(note, m->note, sizeof note);
     memset(m, 0, sizeof *m);
     m->view = -1;
     m->hold_pm = hold;
     m->hold_on = hold_on;
+    m->hold_k = hold_k;
     memcpy(m->note, note, sizeof note);
     m->link = link_of(v);
     m->lang = m->link == NSS_LINK_LINKED && lang == RCNODE_LANG_DE ? RCNODE_LANG_DE

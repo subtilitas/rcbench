@@ -88,27 +88,44 @@ size_t nsr_why(const node_srv_view_t *v, char *buf, size_t n)
 
 int nsr_note(const node_srv_view_t *v)
 {
+    const bool supply = (v->pw_what & NODE_SRV_PW_SUPPLY) != 0u;
     switch (v->pw_result) {
     case NODE_SRV_PWR_REFUSED:
         switch (v->pw_why) {
-        case NODE_SRV_PW_STOP:     return NSR_N_STOP;
-        case NODE_SRV_PW_NO_IOMCU: return NSR_N_NO_IOMCU;
-        case NODE_SRV_PW_OFF_OWED: return NSR_N_OFF_OWED;
-        default:                   return NSR_N_NO_PANEL;
+        case NODE_SRV_PW_STOP:          return NSR_N_STOP;
+        case NODE_SRV_PW_NO_IOMCU:      return NSR_N_NO_IOMCU;
+        case NODE_SRV_PW_OFF_OWED:      return NSR_N_OFF_OWED;
+        case NODE_SRV_PW_NO_SUPPLY:     return NSR_N_NO_SUPPLY;
+        case NODE_SRV_PW_SUPPLY_UNSET:  return NSR_N_SUP_UNSET;
+        default:                        return NSR_N_NO_PANEL;
         }
     case NODE_SRV_PWR_NACK: {
         const bool rail = (v->pw_what & NODE_SRV_PW_RAIL) != 0u;
         switch (v->pw_nack) {
-        case LINK_NACK_NOT_ARMED: return NSR_N_NO_HEARTBEAT;
+        case LINK_NACK_NOT_ARMED:
+            /* SUPPLY refuses an ON unsaved in flash with NOT_ARMED too. */
+            return supply && v->beat ? NSR_N_SUP_UNSAVED : NSR_N_NO_HEARTBEAT;
         case LINK_NACK_BUSY:
-            return rail && v->board == NODE_SRV_IOMCU_BOARD ? NSR_N_LIMITS : NSR_N_BUSY;
+            return rail && !supply && v->board == NODE_SRV_IOMCU_BOARD ? NSR_N_LIMITS
+                                                                       : NSR_N_BUSY;
         case LINK_NACK_BAD_VALUE:
-            return !rail ? NSR_N_PORT : nsr_rsn9(v) ? NSR_N_REASON : NSR_N_BOARD;
+            if (supply) {
+                return NSR_N_SUP_REFUSED;
+            }
+            if (!rail) {
+                return NSR_N_PORT;
+            }
+            return nsr_rsn9(v) && v->power[LINK_PW_REASON] != LINK_PW_REASON_NONE
+                       ? NSR_N_REASON : NSR_N_RAIL_PORT;
         default:                  return NSR_N_BOARD;
         }
     }
     case NODE_SRV_PWR_NO_ANSWER:
         return NSR_N_NO_ANSWER;
+    case NODE_SRV_PWR_TIMEOUT:
+        return NSR_N_SUP_TIMEOUT;
+    case NODE_SRV_PWR_SUPPLY_OFF:
+        return NSR_N_SUP_OFF;
     default:
         return -1;
     }
@@ -127,6 +144,13 @@ static const char *const k_note[NSR_N_COUNT][2] = {
     [NSR_N_REASON]       = { "", "" },
     [NSR_N_BOARD]        = { "NOT ON THIS BOARD", "NICHT AUF DIESEM BOARD" },
     [NSR_N_NO_ANSWER]    = { "NO ANSWER", "KEINE ANTWORT" },
+    [NSR_N_RAIL_PORT]    = { "THROTTLE OR BEC ON A PORT", "GAS ODER BEC AN EINEM PORT" },
+    [NSR_N_NO_SUPPLY]    = { "NO PD MINI", "KEIN PD MINI" },
+    [NSR_N_SUP_UNSET]    = { "PD MINI NOT SET", "PD MINI NICHT GESETZT" },
+    [NSR_N_SUP_UNSAVED]  = { "PD MINI NOT SAVED", "PD MINI NICHT GESPEICHERT" },
+    [NSR_N_SUP_REFUSED]  = { "PD MINI REFUSED ON", "PD MINI LEHNT EIN AB" },
+    [NSR_N_SUP_TIMEOUT]  = { "PD MINI NOT AT", "PD MINI NICHT BEI" },
+    [NSR_N_SUP_OFF]      = { "PD MINI WENT OFF", "PD MINI GING AUS" },
 };
 
 size_t nsr_note_text(const node_srv_view_t *v, uint8_t lang, char *buf, size_t n)
@@ -145,6 +169,10 @@ size_t nsr_note_text(const node_srv_view_t *v, uint8_t lang, char *buf, size_t n
     if (note == NSR_N_REASON) {
         len = snprintf(buf, n, "%s: %s", head,
                        link_pw_reason_name(v->power[LINK_PW_REASON]));
+    } else if (note == NSR_N_SUP_TIMEOUT) {
+        const unsigned mv = v->supply[LINK_SP_SET_MV];
+        len = snprintf(buf, n, "%s: %s %u.%02uV", head, k_note[note][de ? 1 : 0], mv / 1000u,
+                       (mv % 1000u) / 10u);
     } else if (note == NSR_N_PORT) {
         const int k = lowest((uint16_t)(v->pw_what & LINK_PW_PORT_ALL));
         len = snprintf(buf, n, "%s: %s S%d", head, k_note[note][de ? 1 : 0], k + 1);

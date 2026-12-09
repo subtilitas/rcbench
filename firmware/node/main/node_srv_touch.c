@@ -41,6 +41,13 @@ nss_ev_t nss_touch_step(nss_touch_t *t, bool down, int x, int y,
     return t->fired ? NSS_EV_NONE : NSS_EV_TAP;
 }
 
+void nss_touch_cancel(nss_touch_t *t)
+{
+    if (t->down) {
+        t->fired = true;    /* no HOLD, and the release is no TAP */
+    }
+}
+
 uint16_t nss_touch_progress(const nss_touch_t *t, uint32_t now_ms)
 {
     if (!t->down || t->fired) {
@@ -88,6 +95,13 @@ uint8_t nss_hold_on(const nss_model_t *m, int x, int y)
     return NSS_HOLD_PEAKS;
 }
 
+void nss_press_capture(nss_model_t *m, int x, int y)
+{
+    const nss_chan_t *c = viewed(m);
+    m->hold_on = nss_hold_on(m, x, y);
+    m->hold_k = (int8_t)(m->hold_on == NSS_HOLD_PORT && c != NULL ? (int)c->k : -1);
+}
+
 nss_act_t nss_act(const nss_model_t *m, nss_ev_t ev, int x, int y, int *k)
 {
     const nss_chan_t *c = viewed(m);
@@ -105,11 +119,15 @@ nss_act_t nss_act(const nss_model_t *m, nss_ev_t ev, int x, int y, int *k)
         return NSS_ACT_NONE;
     }
     if (ev == NSS_EV_HOLD) {
-        switch (nss_hold_on(m, x, y)) {
+        /* What the press was captured for, not what the model offers now. */
+        switch (m->hold_on) {
         case NSS_HOLD_RAIL:
             return NSS_ACT_RAIL_ON;
         case NSS_HOLD_PORT:
-            *k = c->k;
+            if (m->hold_k < 0) {
+                return NSS_ACT_NONE;
+            }
+            *k = (int)(uint8_t)m->hold_k;   /* 0 to 8 here */
             return NSS_ACT_PORT_ON;
         case NSS_HOLD_PEAKS:
             return NSS_ACT_RESET_PEAKS;

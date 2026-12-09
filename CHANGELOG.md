@@ -25,9 +25,13 @@ history is in git.
   ([The servo node's screen](docs/Nodes-servo.md)).
 - The servo node's screen switches the servo rail and each port's power
   through POWER: `HOLD 2s: RAIL ON` and `HOLD 2s: PORT ON` write RAIL 1 or
-  a new PORT_WANT bit after a completed 2s hold, only with a linked panel,
-  no STOP, the IOmcu taken and the all-off writes answered; `RAIL OFF` and
-  `PORT OFF` act on the press, before every read. The rail strip shows
+  a new PORT_WANT bit after a completed 2s hold, sent once, only with a
+  linked panel, no STOP, the IOmcu taken and the all-off writes answered.
+  On board 3 RAIL ON first switches the PD mini on at the SUPPLY page's
+  stored set points and waits up to 2500ms for its voltage; a failed RAIL
+  ON switches it off again. `RAIL OFF` and `PORT OFF` act on the press,
+  before every read; the screen's RAIL OFF switches off the PD mini only
+  when the screen switched it on. The rail strip shows
   `RAIL OFF`, `RAIL STARTING`, `RAIL ON 5.02V` or `RAIL FAULT` with board
   4's REASON by name and port (`PORT NOT FOUND S9`) or board 3's TRIPPED
   words, and VIN. A refusal shows its reason in the band for 3s

@@ -131,47 +131,79 @@ mit dem Port, wo die Seite ihn nennt: `CRIT S3` aus dem CF-Bit in TRIPPED,
 Portprüfung. Auf Board 3 die Wörter von TRIPPED: `OVERCURRENT S<k>`,
 `CRIT ALERT`, `SWITCH THERMAL`, `SENSE LIMIT`, `RAIL STOPPED`, durch Kommas
 getrennt. RAIL 1 bei ausgeschaltetem Ausgang des PD mini schreibt
-`PD MINI AUS`: der Bildschirm schaltet die Schiene, nicht den PD mini. Ohne
-Grund zeigt die Zeile VIN (Board 3 den Eingang des PD mini, Board 4
+`PD MINI AUS`. Ohne Grund zeigt die Zeile VIN (Board 3 den Eingang des PD mini, Board 4
 VIN_MV). Die Namen stammen aus `shared/link/link_pw_names.c`, der Tabelle,
 die auch die Konsole der rsn9-Firmware nutzt; sie bleiben englisch.
 
 ![Board 4, die Schiene gestoppt: PORT NOT FOUND S9](img/de/node-srv-rail-fault.png)
 
 Die Taste SCHIENE zeigt `2s: SCHIENE EIN`, solange RAIL 0 ist, und
-`SCHIENE AUS`, solange es 1 ist. EIN schreibt POWER RAIL 1 nach
-vollständigem 2s-Halten, nie beim Druck; AUS schreibt RAIL 0 beim Druck.
-Die Kanalansicht wiederholt die Taste SCHIENE bei x 6, y 204, 150x32, und
-daneben bei x 164 die Taste des Ports: `2s: PORT EIN` setzt nach 2s Halten
-das PORT_WANT-Bit des Ausgangs, `PORT AUS` löscht es beim Druck,
-`KEIN PORTSCHALTER` (kein FITTED-Bit, Board 3 oder ein Board 4 ohne den
-Schalter) tut nichts.
+`SCHIENE AUS`, solange es 1 ist. Die Kanalansicht wiederholt die Taste
+SCHIENE bei x 6, y 204, 150x32, und daneben bei x 164 die Taste des Ports:
+`2s: PORT EIN`, `PORT AUS` oder `KEIN PORTSCHALTER` (kein FITTED-Bit,
+Board 3 oder ein Board 4 ohne den Schalter), die nichts tut. Ein EIN wirkt
+nach vollständigem 2s-Halten, nie beim Druck; ein AUS wirkt beim Druck.
+Ein Halten tut, wofür sein Druck begann: ein Druck auf `SCHIENE AUS` oder
+`PORT AUS` wird kein EIN, wenn die Taste unter dem Finger wechselt, und
+ein Druck auf den Graphen bleibt ein Rücksetzen der Spitzen. Eine Änderung
+der Verbindung (STANDALONE, PANEL WEG, STOP, der IOmcu verloren oder eine
+neue IDENTITY) beendet den laufenden Druck: sein Halten löst nicht aus.
 
 ![Die Kanalansicht von S2 auf Board 4, sein Port aus, 1,2s gehalten](img/de/node-srv-port.png)
 
-Ein EIN lehnt der Knoten ab, bevor es gesendet wird, solange das Panel
-nicht VERBUNDEN ist (STANDALONE, PANEL WEG, 300ms kein KEEPALIVE), ein STOP
-gilt, der IOmcu verloren oder als anderes Board angenommen ist oder die
-Alles-aus-Schreibvorgänge ausstehen; ohne verbundenes Panel sind die
-EIN-Tasten grau. Ein schon wartendes EIN fällt unter denselben
-Bedingungen weg. Der IOmcu lehnt RAIL 1 und ein neues PORT_WANT-Bit ohne
-den Heartbeat des Panels ab (NOT_ARMED), RAIL 1 auf Board 3, bevor die
-kritischen Grenzen gesetzt sind (BUSY), RAIL 1 auf Board 4 mit gesetztem
-REASON (BAD_VALUE) und das Bit eines Ports an einem Gas oder einem BEC
-(BAD_VALUE). Eine Ablehnung ersetzt 3s lang den Titel im Band:
+| Taste | Board 4 | Board 3 |
+| --- | --- | --- |
+| SCHIENE EIN | RAIL 1 | 1: SUPPLY lesen; OUTPUT 1 mit SET_MV und SET_MA der Seite in einem Frame, vom Knoten abgelehnt, wenn die Seite nicht aktiv ist, der PD mini schweigt oder ein Sollwert 0 ist; übersprungen, wenn der PD mini schon ein ist. 2: warten, bis SUPPLY auf 2 Messwerten mindestens 100ms auseinander ON innerhalb von -300mV und +150mV um SET_MV meldet, höchstens 2500ms. 3: RAIL 1 |
+| SCHIENE AUS | RAIL 0 | RAIL 0, danach SUPPLY OUTPUT 0, wenn der Bildschirm den PD mini eingeschaltet hat |
+| PORT EIN | PORT_WANT lesen, dann mit dem Bit des Ports geschrieben | ebenso |
+| PORT AUS | PORT_WANT lesen, dann ohne das Bit des Ports geschrieben; PORT_WANT 0, wenn das Lesen unbeantwortet bleibt | ebenso |
+
+Auf Board 3 schaltet ein SCHIENE EIN, das nach dem Schritt des PD mini
+scheitert (abgelehnt, unbeantwortet, Wartezeit abgelaufen, ein STOP, ein
+Verlust, ein SCHIENE AUS), den PD mini wieder aus, wenn der Bildschirm ihn
+eingeschaltet hat, und auf ein unbeantwortetes RAIL 1 folgt RAIL 0. Ein
+PD mini, den das Panel eingeschaltet hat, bleibt beim SCHIENE AUS des
+Bildschirms ein; die Alles-aus-Schreibvorgänge eines STOP oder eines
+Verlusts schalten ihn aus, gleich wer ihn eingeschaltet hat. Solange der
+Knoten auf den PD mini wartet, zeigt die Taste weiter `2s: SCHIENE EIN`;
+ein zweites Halten tut dann nichts.
+
+Jedes EIN geht einmal hinaus und wird nicht wiederholt. Ein EIN lehnt der
+Knoten ab, solange das Panel nicht VERBUNDEN ist (STANDALONE, PANEL WEG,
+300ms kein KEEPALIVE), ein STOP gilt, der IOmcu verloren oder als anderes
+Board angenommen ist oder die Alles-aus-Schreibvorgänge ausstehen; ohne
+verbundenes Panel sind die EIN-Tasten grau. Ein EIN, das auf das Senden
+oder auf den PD mini wartet, fällt beim nächsten Pumpen (1ms) weg, sobald
+eine dieser Bedingungen gilt, und ein AUS, gedrückt während ein EIN
+unterwegs ist, gibt das EIN auf. Der IOmcu lehnt RAIL 1, ein neues
+PORT_WANT-Bit und SUPPLY OUTPUT 1 ohne den Heartbeat des Panels ab
+(NOT_ARMED), SUPPLY OUTPUT 1 auch, solange die SUPPLY-Verdrahtung auf den
+Flash wartet (NOT_ARMED), RAIL 1 auf Board 3, bevor die kritischen Grenzen
+gesetzt sind (BUSY), RAIL 1 mit einem Gas oder einem BEC an einem aktiven
+Port, auf Board 4 mit gesetztem REASON (BAD_VALUE), und das Bit eines
+Ports an einem Gas oder einem BEC (BAD_VALUE). Nach einem abgelehnten
+Schreiben von POWER liest der Knoten POWER erneut, bevor der Bildschirm
+die Ablehnung zeigt. Eine Ablehnung ersetzt 3s lang den Titel im Band:
 
 | Ablehnung | Band |
 | --- | --- |
 | kein verbundenes Panel | `ABGELEHNT: KEIN PANEL` |
 | STOP gilt | `ABGELEHNT: STOP AKTIV` |
 | IOmcu verloren oder anderes Board | `ABGELEHNT: KEIN IOMCU` |
-| Alles-aus-Schreibvorgänge ausstehend | `ABGELEHNT: AUSGÄNGE GEHEN AUS` |
+| Alles-aus-Schreibvorgänge oder das AUS des Bildschirms ausstehend | `ABGELEHNT: AUSGÄNGE GEHEN AUS` |
+| Board 3: SUPPLY nicht aktiv oder der PD mini schweigt | `ABGELEHNT: KEIN PD MINI` |
+| Board 3: SET_MV oder SET_MA 0 | `ABGELEHNT: PD MINI NICHT GESETZT` |
+| Board 3: SUPPLY NOT_ARMED bei laufendem Heartbeat | `ABGELEHNT: PD MINI NICHT GESPEICHERT` |
+| Board 3: SUPPLY BAD_VALUE (ein Programmierport hält ihn, die Seite aus) | `ABGELEHNT: PD MINI LEHNT EIN AB` |
+| Board 3: die Wartezeit lief ab | `ABGELEHNT: PD MINI NICHT BEI <V>` |
+| Board 3: der PD mini ging während des Wartens aus | `ABGELEHNT: PD MINI GING AUS` |
 | NOT_ARMED | `ABGELEHNT: KEIN HEARTBEAT` |
 | BUSY, Board 3 RAIL | `ABGELEHNT: LIMITS NICHT GESETZT` |
 | BUSY, sonst | `ABGELEHNT: IOMCU BESCHÄFTIGT` |
-| BAD_VALUE, Board 4 RAIL | `ABGELEHNT: ` und der Name von REASON |
+| BAD_VALUE, Board 4 RAIL mit gesetztem REASON | `ABGELEHNT: ` und der Name von REASON |
+| BAD_VALUE, RAIL ohne REASON | `ABGELEHNT: GAS ODER BEC AN EINEM PORT` |
 | BAD_VALUE, ein Port | `ABGELEHNT: GAS ODER BEC AN S<k>` |
-| BAD_VALUE, Board 3 RAIL, oder BAD_PAGE | `ABGELEHNT: NICHT AUF DIESEM BOARD` |
+| BAD_PAGE oder ein anderes NACK | `ABGELEHNT: NICHT AUF DIESEM BOARD` |
 | keine Antwort | `ABGELEHNT: KEINE ANTWORT` |
 
 ![Ein abgelehntes SCHIENE EIN: kein Heartbeat](img/de/node-srv-refused.png)
@@ -179,12 +211,16 @@ REASON (BAD_VALUE) und das Bit eines Ports an einem Gas oder einem BEC
 Ein Schreiben von PORT_WANT geht von PORT_WANT aus, wie es unmittelbar
 davor vom IOmcu gelesen wird, nie von der Kopie des Bildschirms, die 100ms
 alt sein kann: ein EIN fügt nur das Bit des gehaltenen Ports hinzu, ein
-AUS löscht nur sein eigenes, und ein AUS, dessen Lesen unbeantwortet
-bleibt, schreibt PORT_WANT 0. Ein AUS geht vor jedem Lesen und wird
-geschrieben, bis der IOmcu antwortet;
-es stoppt den Prüfstand nicht und ändert SAFE oder ARMED nicht. Ein STOP,
-ein verlorenes Panel und ein verlorener IOmcu schalten die Schiene über
-die Alles-aus-Schreibvorgänge des Knotens aus
+AUS löscht nur sein eigenes. Derzeitige Einschränkung: eine Änderung von
+PORT_WANT durch den IOmcu selbst zwischen diesem Lesen und dem Schreiben,
+ein Austausch von etwa 1ms, wird überschrieben; ein Bit, das der IOmcu in
+dieser Zeit gelöscht hat, wird wieder gesetzt. Ein AUS geht vor jedem
+Lesen, wird wiederholt, bis der IOmcu antwortet, und lässt zwischen seinen
+Schreibvorgängen den Alles-aus-Schreibvorgängen und CONTROL den Vortritt,
+die RAIL, PORT_WANT und SUPPLY selbst ausschalten. Es stoppt den
+Prüfstand nicht und ändert SAFE oder ARMED nicht. Ein STOP, ein
+verlorenes Panel und ein verlorener IOmcu schalten die Schiene über die
+Alles-aus-Schreibvorgänge des Knotens aus
 ([Der Servoknoten](Nodes-de.md#der-servoknoten)), was immer der
 Bildschirm zeigt.
 

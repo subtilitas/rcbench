@@ -155,9 +155,11 @@ static void rail_model(nss_model_t *m)
  * @param cap Its room.
  * @return The reads that acted.
  */
-static unsigned press_at(const nss_model_t *m, int x, int y, uint32_t t0, uint32_t last,
+static unsigned press_at(const nss_model_t *m0, int x, int y, uint32_t t0, uint32_t last,
                          nss_act_t *acts, unsigned cap)
 {
+    nss_model_t mm = *m0;
+    const nss_model_t *m = &mm;
     nss_touch_t t;
     nss_touch_init(&t);
     unsigned n = 0u;
@@ -167,6 +169,9 @@ static unsigned press_at(const nss_model_t *m, int x, int y, uint32_t t0, uint32
         }
         int k = -1;
         const nss_ev_t ev = nss_touch_step(&t, true, x, y, t0 + ms);
+        if (ev == NSS_EV_PRESS) {
+            nss_press_capture(&mm, t.x, t.y);   /* as the display task */
+        }
         const nss_act_t a = nss_act(m, ev, t.x, t.y, &k);
         if (a != NSS_ACT_NONE && n < cap) {
             acts[n++] = a;
@@ -234,25 +239,113 @@ TEST_CASE(a_port_switches_on_with_its_hold_and_off_on_its_press)
     nss_act_t a[4];
     int k = -1;
     CHECK_EQ(press_at(&m, p.x + 5, p.y + 5, 0u, 1999u, a, 4u), 0u);
-    nss_touch_t t;
-    nss_touch_init(&t);
-    (void)nss_touch_step(&t, true, p.x + 5, p.y + 5, 0u);
-    CHECK_EQ(nss_touch_step(&t, true, p.x + 5, p.y + 5, 2000u), NSS_EV_HOLD);
-    CHECK_EQ(nss_act(&m, NSS_EV_HOLD, t.x, t.y, &k), NSS_ACT_PORT_ON);
+    CHECK_EQ(press_at(&m, p.x + 5, p.y + 5, 0u, 2000u, a, 4u), 1u);
+    CHECK_EQ(a[0], NSS_ACT_PORT_ON);
+    nss_press_capture(&m, p.x + 5, p.y + 5);
+    CHECK_EQ(m.hold_on, NSS_HOLD_PORT);
+    CHECK_EQ(m.hold_k, 1);
+    CHECK_EQ(nss_act(&m, NSS_EV_HOLD, p.x + 5, p.y + 5, &k), NSS_ACT_PORT_ON);
     CHECK_EQ(k, 1);
     m.ch[1].want = true;
     k = -1;
     CHECK_EQ(nss_act(&m, NSS_EV_PRESS, p.x + 5, p.y + 5, &k), NSS_ACT_PORT_OFF);
     CHECK_EQ(k, 1);
-    CHECK_EQ(nss_act(&m, NSS_EV_HOLD, p.x + 5, p.y + 5, &k), NSS_ACT_NONE);
+    CHECK_EQ(press_at(&m, p.x + 5, p.y + 5, 0u, 3000u, a, 4u), 1u);
+    CHECK_EQ(a[0], NSS_ACT_PORT_OFF);
     /* No port switch: the button does nothing either way. */
     m.view = 0;
-    CHECK_EQ(nss_act(&m, NSS_EV_PRESS, p.x + 5, p.y + 5, &k), NSS_ACT_NONE);
-    CHECK_EQ(nss_act(&m, NSS_EV_HOLD, p.x + 5, p.y + 5, &k), NSS_ACT_NONE);
+    CHECK_EQ(press_at(&m, p.x + 5, p.y + 5, 0u, 3000u, a, 4u), 0u);
     CHECK_EQ(nss_hold_on(&m, p.x + 5, p.y + 5), NSS_HOLD_NONE);
     /* The overview has no PORT button: a hold there resets the peaks. */
     m.view = -1;
-    CHECK_EQ(nss_act(&m, NSS_EV_HOLD, p.x + 5, p.y + 5, &k), NSS_ACT_RESET_PEAKS);
+    CHECK_EQ(press_at(&m, p.x + 5, p.y + 5, 0u, 2000u, a, 4u), 1u);
+    CHECK_EQ(a[0], NSS_ACT_RESET_PEAKS);
+}
+
+TEST_CASE(a_hold_does_what_its_press_was_for_when_the_model_changes)
+{
+    /* RAIL OFF pressed; the ACK clears RAIL before the 2s: no RAIL ON. */
+    nss_model_t m;
+    rail_model(&m);
+    m.rail_asked = true;
+    const gfx_rect_t r = nss_rail_rect(false);
+    int k = -1;
+    CHECK_EQ(nss_act(&m, NSS_EV_PRESS, r.x + 5, r.y + 5, &k), NSS_ACT_RAIL_OFF);
+    nss_press_capture(&m, r.x + 5, r.y + 5);
+    m.rail_asked = false;                      /* the model after the OFF */
+    CHECK_EQ(nss_act(&m, NSS_EV_HOLD, r.x + 5, r.y + 5, &k), NSS_ACT_NONE);
+    /* PORT OFF pressed; the bit clears before the 2s: no PORT ON. */
+    m.view = 1;
+    m.ch[1].want = true;
+    const gfx_rect_t p = nss_port_rect();
+    CHECK_EQ(nss_act(&m, NSS_EV_PRESS, p.x + 5, p.y + 5, &k), NSS_ACT_PORT_OFF);
+    nss_press_capture(&m, p.x + 5, p.y + 5);
+    m.ch[1].want = false;
+    CHECK_EQ(nss_act(&m, NSS_EV_HOLD, p.x + 5, p.y + 5, &k), NSS_ACT_NONE);
+    /* A hold started on the peaks does not become a RAIL ON when the
+     * channel view's RAIL button comes under the finger. */
+    m.view = -1;
+    m.rail_asked = false;
+    nss_press_capture(&m, 200, 210);
+    CHECK_EQ(m.hold_on, NSS_HOLD_PEAKS);
+    m.view = 1;
+    const gfx_rect_t rc = nss_rail_rect(true);
+    CHECK_EQ(nss_act(&m, NSS_EV_HOLD, rc.x + 5, rc.y + 5, &k), NSS_ACT_RESET_PEAKS);
+    /* A PORT hold captured on S2 switches S2 even if the view moved. */
+    m.view = 1;
+    nss_press_capture(&m, p.x + 5, p.y + 5);
+    m.view = -1;
+    k = -1;
+    CHECK_EQ(nss_act(&m, NSS_EV_HOLD, p.x + 5, p.y + 5, &k), NSS_ACT_PORT_ON);
+    CHECK_EQ(k, 1);
+}
+
+TEST_CASE(a_cancelled_press_neither_holds_nor_taps)
+{
+    nss_touch_t t;
+    nss_touch_init(&t);
+    CHECK_EQ(nss_touch_step(&t, true, 10, 10, 0u), NSS_EV_PRESS);
+    CHECK_EQ(nss_touch_step(&t, true, 10, 10, 1000u), NSS_EV_NONE);
+    nss_touch_cancel(&t);                      /* the link changed */
+    CHECK_EQ(nss_touch_progress(&t, 1500u), 0u);
+    CHECK_EQ(nss_touch_step(&t, true, 10, 10, 2000u), NSS_EV_NONE);
+    CHECK_EQ(nss_touch_step(&t, true, 10, 10, 5000u), NSS_EV_NONE);
+    CHECK_EQ(nss_touch_step(&t, false, 0, 0, 5100u), NSS_EV_NONE);
+    /* The next finger is a new press. */
+    CHECK_EQ(nss_touch_step(&t, true, 10, 10, 6000u), NSS_EV_PRESS);
+    CHECK_EQ(nss_touch_step(&t, true, 10, 10, 8000u), NSS_EV_HOLD);
+    /* Without a press it changes nothing. */
+    nss_touch_init(&t);
+    nss_touch_cancel(&t);
+    CHECK_EQ(nss_touch_step(&t, true, 1, 1, 0u), NSS_EV_PRESS);
+}
+
+TEST_CASE(the_link_key_moves_with_every_link_change)
+{
+    node_srv_view_t v;
+    memset(&v, 0, sizeof v);
+    v.pol.panel = NODE_SRV_LINKED;
+    v.linked = true;
+    const uint32_t k0 = nss_link_key(&v);
+    CHECK_EQ(nss_link_key(&v), k0);
+    v.pol.panel = NODE_SRV_PANEL_LOST;
+    CHECK(nss_link_key(&v) != k0);
+    v.pol.panel = NODE_SRV_STOPPED;
+    CHECK(nss_link_key(&v) != k0);
+    v.pol.panel = NODE_SRV_STANDALONE;
+    CHECK(nss_link_key(&v) != k0);
+    v.pol.panel = NODE_SRV_LINKED;
+    v.pol.iomcu_lost = true;
+    CHECK(nss_link_key(&v) != k0);
+    v.pol.iomcu_lost = false;
+    v.linked = false;
+    CHECK(nss_link_key(&v) != k0);
+    v.linked = true;
+    v.pol.ka_stop = true;
+    CHECK(nss_link_key(&v) != k0);
+    v.pol.ka_stop = false;
+    v.id_gen = 1u;                             /* re-linked: a new IDENTITY */
+    CHECK(nss_link_key(&v) != k0);
 }
 
 TEST_CASE(the_controller_maps_onto_the_landscape_screen)
@@ -281,6 +374,9 @@ int main(void)
     RUN(rail_on_needs_the_full_2s_hold_on_its_button);
     RUN(rail_off_acts_on_the_press_and_the_hold_after_it_does_nothing);
     RUN(a_port_switches_on_with_its_hold_and_off_on_its_press);
+    RUN(a_hold_does_what_its_press_was_for_when_the_model_changes);
+    RUN(a_cancelled_press_neither_holds_nor_taps);
+    RUN(the_link_key_moves_with_every_link_change);
     RUN(the_controller_maps_onto_the_landscape_screen);
     return test_summary("node_srv_touch");
 }

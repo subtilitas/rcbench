@@ -495,6 +495,12 @@ target_sources(test_node_srv_power PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_rail.c")
 target_include_directories(test_node_srv_power PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The screen's switch as a sequence over a fake IOmcu (node_srv_pw.c).
+rcbench_suite(node_srv_pw)
+target_sources(test_node_srv_pw PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_pw.c")
+target_include_directories(test_node_srv_pw PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 rcbench_suite(link_pw_names)
 # The node's own settings (node_store.c), its I2C scan (node_scan.c), and
 # the display node's boot splash and SETUP (node_setup.c,
