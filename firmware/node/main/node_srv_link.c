@@ -23,9 +23,20 @@
  * says; the rows a board does not serve, and BENCH without a throttle
  * bound, stay switched off (apply_rows()).
  *
+ * The screen's switch (node_srv_post_power()) is node_srv_pw.c's
+ * sequence over this task's link: an OFF is carried to the pump in an
+ * atomic, owed from there, written as NODE_SRV_X_PW_OFF and repeated until
+ * answered, giving way to the all-off writes and CONTROL; every read
+ * gives way to it.  An ON is judged by node_srv_pol_power_on() when the
+ * pump takes it, at every pump while it waits (dropped when the gate
+ * closes) and while it is sent (NODE_SRV_X_POWER, sent once, given up by
+ * an OFF).  POWER and SUPPLY are read again after each write.
+ *
  * Order of work in each pass of the task: the pump; the all-off writes
- * while owed; IDENTITY after a link-up; CLEAR and the arming frame when
- * due; then the poll's next row.  An exchange in flight when the all-off
+ * while owed; CONTROL when owed now; the screen's OFF while owed;
+ * IDENTITY after a link-up; CLEAR and the arming frame when due; the
+ * screen's ON; the PD mini's wait when it writes; then the poll's next
+ * row.  An exchange in flight when the all-off
  * writes become owed is given up at the next pump, so they follow a STOP
  * within one pump (1ms) and one exchange's wire time.
  *
@@ -35,6 +46,7 @@
 #include "node_srv.h"
 #include "node_srv_bind.h"
 #include "node_srv_poll.h"
+#include "node_srv_pw.h"
 
 #include <stdatomic.h>
 #include <string.h>
@@ -75,7 +87,7 @@ typedef struct {
 } srv_ev_t;
 
 /** @brief srv_ev_t's kinds. */
-enum { EV_KA = 1, EV_ARM, EV_SAFE, EV_THROTTLE };
+enum { EV_KA = 1, EV_ARM, EV_SAFE, EV_THROTTLE, EV_PW_ON };
 
 static QueueHandle_t   s_evq;                       /**< srv_ev_t */
 static atomic_bool     s_stop_req;                  /**< a STOP waits for the pump */
@@ -102,6 +114,10 @@ static uint16_t        s_board;      /**< IDENTITY's board */
 static uint16_t        s_minor;      /**< IDENTITY's protocol minor */
 static node_srv_pause_t s_pause;     /**< F8's heartbeat pause */
 static bool            s_power_fast; /**< POWER read every NODE_SRV_POWER_FAST_MS: board 4 */
+static nsp_t           s_pw;         /**< the screen's switch (node_srv_pw.h) */
+static uint8_t         s_pw_seq;     /**< s_pw's end.seq last put into the view */
+static atomic_uint     s_pw_off_req; /**< the screen's OFFs posted: NODE_SRV_PW_RAIL, port bits */
+static bool            s_noretry;    /**< the exchange is sent once: an ON */
 /** @brief The pause before IDENTITY is asked again after a refusal, ms. */
 #define SRV_IDENT_RETRY_MS 500u
 
@@ -153,6 +169,40 @@ void node_srv_post_safe(void)
 void node_srv_post_throttle(uint16_t value)
 {
     post(EV_THROTTLE, value);
+}
+
+void node_srv_post_power(bool on, uint16_t what)
+{
+    const uint16_t w = (uint16_t)(what & (NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
+    if (w == 0u) {
+        return;
+    }
+    if (on) {
+        post(EV_PW_ON, w);
+    } else {
+        /* As the STOP: no queue that could be full in between. */
+        (void)atomic_fetch_or(&s_pw_off_req, (unsigned)w);
+    }
+}
+
+/**
+ * @brief Put the switch's state into the view: a new end for the screen,
+ *        a RAIL ON under way and the PD mini's owner.
+ */
+static void pw_sync(void)
+{
+    taskENTER_CRITICAL(&s_view_mux);
+    s_view.pw_rail_busy = nsp_rail_busy(&s_pw);
+    s_view.pw_sup_mine = s_pw.sup_mine;
+    if (s_pw.end.seq != s_pw_seq) {
+        s_pw_seq = s_pw.end.seq;
+        s_view.pw_result = s_pw.end.result;
+        s_view.pw_why = s_pw.end.why;
+        s_view.pw_nack = s_pw.end.nack;
+        s_view.pw_what = s_pw.end.what;
+        ++s_view.pw_seq;
+    }
+    taskEXIT_CRITICAL(&s_view_mux);
 }
 
 void node_srv_link_console_ka(bool on)
@@ -233,6 +283,11 @@ static void pump(void)
     if (atomic_exchange(&s_stop_req, false)) {
         node_srv_pol_stop(&s_pol, now);
     }
+    /* An OFF on the press: owed at once, every read gives way. */
+    const unsigned off = atomic_exchange(&s_pw_off_req, 0u);
+    if (off != 0u) {
+        nsp_post_off(&s_pw, (uint16_t)off);
+    }
     srv_ev_t ev;
     while (xQueueReceive(s_evq, &ev, 0) == pdTRUE) {
         switch (ev.kind) {
@@ -251,6 +306,13 @@ static void pump(void)
         case EV_THROTTLE:
             node_srv_pol_throttle(&s_pol, ev.ms, ev.value);
             break;
+        case EV_PW_ON: {
+            const node_srv_pw_why_t why = node_srv_pol_power_on(&s_pol, now);
+            ESP_LOGI(NODE_TAG, "srv: screen ON 0x%04X %s (%d)", (unsigned)ev.value,
+                     why == NODE_SRV_PW_OK ? "taken" : "refused", (int)why);
+            nsp_post_on(&s_pw, ev.value, why);
+            break;
+        }
         default:
             break;
         }
@@ -266,10 +328,16 @@ static void pump(void)
     node_srv_pol_ble(&s_pol, now, node_ble_linked() || console_ka);
     const bool was_lost = s_pol.iomcu_lost;
     node_srv_pol_step(&s_pol, now, &s_out);
+    /* An ON waiting, or waiting for the PD mini, ends with the gate; the
+     * OFFs owed hold the reads back. */
+    nsp_pump(&s_pw, &s_pol, now);
+    pw_sync();
     if (s_pol.iomcu_lost && !was_lost) {
-        /* A returning IOmcu is asked for its IDENTITY first. */
+        /* A returning IOmcu is asked for its IDENTITY first, before any
+         * POWER write too: it may run another image. */
         s_host.numbered = false;
         s_host.held_reads = false;
+        nsp_forget(&s_pw);
     }
     uint32_t pulses = 0u;
     if (s_out.run_pulse) {
@@ -398,6 +466,9 @@ static bool xchg(void *ctx, link_host_t *h, const link_msg_t *req,
             return false;
         }
         link_msg_t again;
+        if (s_noretry) {
+            link_host_retry_cancel(h);  /* an ON goes out once */
+        }
         if (link_host_retry(h, now_ms(), &again)) {
             (void)send_msg(&again);
         }
@@ -482,7 +553,115 @@ static void do_off(void)
     s_xkind = NODE_SRV_X_READ;
     if (all) {
         node_srv_pol_off_done(&s_pol, gen);
+        /* RAIL 0, PORT_WANT 0 and SUPPLY OUTPUT 0 went out: the screen's
+         * OFFs with them. */
+        nsp_all_off_done(&s_pw);
+        nsp_pump(&s_pw, &s_pol, now_ms());
+        pw_sync();
+        taskENTER_CRITICAL(&s_view_mux);
+        s_view.power[LINK_PW_RAIL] = 0u;
+        s_view.power[LINK_PW_PORT_WANT] = 0u;
+        taskEXIT_CRITICAL(&s_view_mux);
     }
+}
+
+/**
+ * @brief nsp_ops_t's write, as the sequence names its kind and whether it
+ *        goes out once.
+ * @param ctx Not used.  @param page The page.  @param off The register.
+ * @param n The count.  @param regs The values.
+ * @param kind For node_srv_pol_keep().  @param once No retry.
+ * @param nack Receives the NACK's reason, 0 for an ACK.
+ * @return true when answered.
+ */
+static bool pw_write(void *ctx, uint8_t page, uint8_t off, uint8_t n,
+                     const uint16_t *regs, node_srv_x_t kind, bool once, uint8_t *nack)
+{
+    (void)ctx;
+    link_msg_t reply;
+    *nack = 0u;
+    s_xkind = kind;
+    s_noretry = once;
+    const bool a = link_write_acked(&s_host, &k_port, page, off, n, regs, &reply);
+    s_noretry = false;
+    s_xkind = NODE_SRV_X_READ;
+    if (a && reply.op == LINK_OP_NACK) {
+        *nack = (uint8_t)(reply.regs[0] != 0u ? reply.regs[0] : 0xFFu);
+    }
+    return a;
+}
+
+/**
+ * @brief nsp_ops_t's read.
+ * @param ctx Not used.  @param page The page.  @param n The count.
+ * @param out Receives the registers.  @param kind For node_srv_pol_keep().
+ * @return true with DATA.
+ */
+static bool pw_read(void *ctx, uint8_t page, uint8_t n, uint16_t *out, node_srv_x_t kind)
+{
+    (void)ctx;
+    link_msg_t reply;
+    s_xkind = kind;
+    const bool a = link_read_split(&s_host, &k_port, page, 0u, n, &reply);
+    s_xkind = NODE_SRV_X_READ;
+    if (!a || reply.op != LINK_OP_DATA || reply.count < n) {
+        return false;
+    }
+    memcpy(out, reply.regs, (size_t)n * sizeof(uint16_t));
+    return true;
+}
+
+/** @brief nsp_ops_t's gate.  @param ctx Not used.  @return The gate. */
+static node_srv_pw_why_t pw_gate_now(void *ctx)
+{
+    (void)ctx;
+    return node_srv_pol_power_on(&s_pol, now_ms());
+}
+
+/** @brief nsp_ops_t's yield.  @param ctx Not used.  @return true to stop. */
+static bool pw_yield(void *ctx)
+{
+    (void)ctx;
+    pump();
+    return s_out.off || s_out.ctl_now || s_pol.off_owed;
+}
+
+/** @brief The exchanges of the screen's switch. */
+static const nsp_ops_t k_pw_ops = { NULL, pw_write, pw_read, pw_gate_now, pw_yield };
+
+/**
+ * @brief Run one part of the screen's switch on copies of POWER and SUPPLY,
+ *        then put them into the view.
+ * @param part 0: the OFFs owed; 1: the ON waiting; 2: the PD mini's wait.
+ * @return true when it wrote.
+ */
+static bool pw_run(int part)
+{
+    uint16_t power[LINK_PW_COUNT_RSN9];
+    uint16_t supply[LINK_SP_COUNT];
+    taskENTER_CRITICAL(&s_view_mux);
+    memcpy(power, s_view.power, sizeof power);
+    memcpy(supply, s_view.supply, sizeof supply);
+    taskEXIT_CRITICAL(&s_view_mux);
+    bool wrote = true;
+    if (part == 0) {
+        (void)nsp_do_off(&s_pw, &k_pw_ops, power);
+    } else if (part == 1) {
+        nsp_do_on(&s_pw, &k_pw_ops, power, supply, now_ms());
+    } else {
+        wrote = nsp_wait_step(&s_pw, &k_pw_ops, power, supply, now_ms());
+    }
+    if (wrote) {
+        taskENTER_CRITICAL(&s_view_mux);
+        memcpy(s_view.power, power, sizeof power);
+        memcpy(s_view.supply, supply, sizeof supply);
+        taskEXIT_CRITICAL(&s_view_mux);
+        node_srv_poll_now(&s_poll, NODE_SRV_ROW_POWER);
+        node_srv_poll_now(&s_poll, NODE_SRV_ROW_SUPPLY);
+    }
+    nsp_pump(&s_pw, &s_pol, now_ms());
+    pw_sync();
+    return wrote;
 }
 
 /**
@@ -509,9 +688,12 @@ static void apply_rows(void)
 static void do_identity(void)
 {
     link_msg_t reply;
-    if (!link_read_window(&s_host, &k_port, LINK_PAGE_IDENTITY, 0u,
-                          (uint8_t)LINK_ID_COUNT, &reply)
-        || reply.op != LINK_OP_DATA) {
+    /* With the screen's OFF owed, as its read: a poll read gives way to it. */
+    s_xkind = s_pol.pw_off ? NODE_SRV_X_PW_READ : NODE_SRV_X_READ;
+    const bool got = link_read_window(&s_host, &k_port, LINK_PAGE_IDENTITY, 0u,
+                                      (uint8_t)LINK_ID_COUNT, &reply);
+    s_xkind = NODE_SRV_X_READ;
+    if (!got || reply.op != LINK_OP_DATA) {
         return;
     }
     const uint16_t minor = reply.regs[LINK_ID_PROTOCOL_MINOR];
@@ -521,6 +703,7 @@ static void do_identity(void)
     s_board = reply.regs[LINK_ID_HARDWARE];
     s_minor = minor;
     s_power_fast = node_srv_power_count(s_board, s_minor) == LINK_PW_COUNT_RSN9;
+    nsp_board(&s_pw, s_board, node_srv_power_count(s_board, s_minor), s_minor);
     s_host.numbered = minor >= LINK_MINOR_REPEAT;
     ESP_LOGI(NODE_TAG, "srv: IOmcu protocol %u.%u, firmware %u.%u.%u, board %u: %s",
              (unsigned)reply.regs[LINK_ID_PROTOCOL_MAJOR], (unsigned)minor,
@@ -681,6 +864,9 @@ static void do_read(node_srv_row_t row)
     memcpy(dst, reply.regs, n * sizeof(uint16_t));
     s_view.read_rows |= 1u << (unsigned)row;
     taskEXIT_CRITICAL(&s_view_mux);
+    if (row == NODE_SRV_ROW_SUPPLY) {
+        nsp_supply_taken(&s_pw);    /* the PD mini's wait may judge it */
+    }
     if (row >= NODE_SRV_ROW_OUTPUTS) {
         apply_rows();   /* a throttle bound or unbound: BENCH */
     }
@@ -706,7 +892,13 @@ static void srv_task(void *arg)
             do_control();
             continue;
         }
-        if (!s_pol.identity_ok) {
+        if (s_pol.pw_off && s_pw.known) {
+            (void)pw_run(0);
+            continue;
+        }
+        if (!s_pol.identity_ok || !s_pw.known) {
+            /* IDENTITY after a link-up, and before the next POWER write
+             * once PORT_SET or PORT_CLR met BAD_RANGE. */
             if (!s_ident_wait
                 || mstime_elapsed(now_ms(), s_ident_ms, SRV_IDENT_RETRY_MS)) {
                 s_ident_wait = false;
@@ -718,6 +910,19 @@ static void srv_task(void *arg)
         }
         if (s_out.arm_write) {
             do_arm();
+            continue;
+        }
+        if (s_pw.on_what != 0u) {
+            (void)pw_run(1);
+            continue;
+        }
+        if (s_pw.waiting && pw_run(2)) {
+            continue;
+        }
+        if ((s_view.read_rows & (1u << NODE_SRV_ROW_POWER)) != 0u
+            && nsp_watch(&s_pw, s_view.power[LINK_PW_RAIL] != 0u)) {
+            ESP_LOGW(NODE_TAG, "srv: RAIL reads 0: the PD mini the screen switched on goes off");
+            nsp_pump(&s_pw, &s_pol, now_ms());
             continue;
         }
         const uint32_t now = now_ms();
@@ -745,6 +950,7 @@ void node_srv_link_start(void)
     const uint32_t now = now_ms();
     node_srv_pol_init(&s_pol, now);
     node_srv_poll_init(&s_poll);
+    nsp_init(&s_pw);
     link_host_init(&s_host, now);
     node_srv_rx_start(&s_rx);
     heartbeat_gen_init(&s_beat);

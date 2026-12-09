@@ -139,17 +139,33 @@ static void label_in(gfx_canvas_t *c, gfx_rect_t box, const char *s,
         text_in(c, box, s, max, ink, GFX_ALIGN_CENTER);
         return;
     }
-    const char *sp = strrchr(s, ' ');
-    if (sp == NULL) {
+    /* The break that leaves the longer line shortest: at a space, or
+     * after a hyphen. */
+    size_t at = 0u;
+    size_t best = 0u;
+    const size_t n = strlen(s);
+    for (size_t i = 1u; i + 1u < n; ++i) {
+        if (s[i] != ' ' && s[i] != '-') {
+            continue;
+        }
+        const size_t la = s[i] == '-' ? i + 1u : i;
+        const size_t lb = n - i - 1u;
+        const size_t m = la > lb ? la : lb;
+        if (at == 0u || m < best) {
+            at = i;
+            best = m;
+        }
+    }
+    if (at == 0u) {
         text_in(c, box, s, max, ink, GFX_ALIGN_CENTER);
         return;
     }
     char a[NUI_TXT];
-    const size_t k = (size_t)(sp - s) < sizeof a ? (size_t)(sp - s)
-                                                 : sizeof a - 1u;
+    size_t k = s[at] == '-' ? at + 1u : at;
+    k = k < sizeof a ? k : sizeof a - 1u;
     memcpy(a, s, k);
     a[k] = '\0';
-    const char *b = sp + 1;
+    const char *b = s + at + 1;
     const int lh = box.h / 2;
     uint8_t f = nui_fit(gfx_text_cells(a) > gfx_text_cells(b) ? a : b,
                         box.w, lh, max > NUI_FONT_10 ? NUI_FONT_10 : max);
@@ -205,12 +221,14 @@ static void draw_tag(gfx_canvas_t *c, const nui_item_t *it, bool down)
     gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 0, CHAMFER, 0, CHAMFER,
                              fill);
     const gfx_color_t ink = col(UI_C_TEXT_ON_LIGHT);
-    int x = r.x + PAD;
+    /* A title without BACK keeps 4px off its ends. */
+    const int pad = (it->flags & NUI_F_BACK) != 0u ? PAD : 4;
+    int x = r.x + pad;
     if ((it->flags & NUI_F_BACK) != 0u) {
         chevron_left(c, x, r.y + r.h / 2, 16, ink);
         x += 14;
     }
-    text_in(c, gfx_rect_make(x, r.y, r.x + r.w - PAD - x, r.h), it->text,
+    text_in(c, gfx_rect_make(x, r.y, r.x + r.w - pad - x, r.h), it->text,
             it->font, ink, (it->flags & NUI_F_BACK) != 0u ? GFX_ALIGN_LEFT
                                                          : GFX_ALIGN_CENTER);
 }
@@ -244,7 +262,7 @@ static void draw_button(gfx_canvas_t *c, const nui_item_t *it, bool down)
     if (it->ink != UI_C_TEXT && !off) {
         ink = col(it->ink);
     }
-    label_in(c, gfx_rect_make(r.x + 4, r.y + 2, r.w - 8, r.h - 4), it->text,
+    label_in(c, gfx_rect_make(r.x + 2, r.y + 2, r.w - 4, r.h - 4), it->text,
              it->font, ink, (it->flags & NUI_F_NOWRAP) == 0u);
 }
 
@@ -292,10 +310,19 @@ static void draw_row(gfx_canvas_t *c, const nui_item_t *it, bool down)
             break;
         }
     }
-    const int lh = r.h / 2;
-    text_in(c, gfx_rect_make(r.x + PAD, r.y + 2, w, lh - 2), it->text,
-            NUI_FONT_8, lab, GFX_ALIGN_LEFT);
-    text_in(c, gfx_rect_make(r.x + PAD, r.y + lh, w, lh - 2), it->val,
+    /* A name too wide for one line in a row of 56px or more takes two
+     * lines over the value. */
+    const bool two = r.h >= 56
+                     && gfx_text_width(nui_font(NUI_FONT_6), it->text, 1) > w;
+    const int lh = two ? r.h * 2 / 3 : r.h / 2;
+    if (two) {
+        label_in(c, gfx_rect_make(r.x + PAD, r.y + 2, w, lh - 2), it->text,
+                 NUI_FONT_8, lab, true);
+    } else {
+        text_in(c, gfx_rect_make(r.x + PAD, r.y + 2, w, lh - 2), it->text,
+                NUI_FONT_8, lab, GFX_ALIGN_LEFT);
+    }
+    text_in(c, gfx_rect_make(r.x + PAD, r.y + lh, w, r.h - lh - 2), it->val,
             NUI_FONT_8, val, GFX_ALIGN_RIGHT);
 }
 
@@ -392,22 +419,39 @@ static void draw_hero(gfx_canvas_t *c, const nui_item_t *it)
     const gfx_color_t ink = col(it->ink);
     const int bar_h = it->v2 != 0 ? 8 : 0;
     gfx_fill_rect(c, r.x + PAD, r.y + 8, 3, 12, ink);
-    const int lw = r.w * 2 / 5;
-    text_in(c, gfx_rect_make(r.x + PAD + 7, r.y + 6, lw - PAD - 7, 16),
-            it->text, NUI_FONT_8, col(UI_C_TEXT), GFX_ALIGN_LEFT);
-    text_in(c, gfx_rect_make(r.x + PAD, r.y + r.h - bar_h - 15, lw - PAD, 12),
-            it->sub, NUI_FONT_6, col(UI_C_TEXT_DIM), GFX_ALIGN_LEFT);
+    /* A card whose label or line does not fit its left two fifths stacks:
+     * the label and the line on the top row, the number under them across
+     * the card. */
+    const int lw0 = r.w * 2 / 5;
+    const bool stack =
+        gfx_text_width(nui_font(NUI_FONT_8), it->text, 1) > lw0 - PAD - 7
+        || gfx_text_width(nui_font(NUI_FONT_6), it->sub, 1) > lw0 - PAD;
+    const int lw = stack ? r.w : lw0;
+    const int top = stack ? (it->sub[0] != '\0' ? 32 : 18) : 0;
+    if (stack) {
+        text_in(c, gfx_rect_make(r.x + PAD + 7, r.y + 4, r.w - 2 * PAD - 7,
+                                 14),
+                it->text, NUI_FONT_8, col(UI_C_TEXT), GFX_ALIGN_LEFT);
+        text_in(c, gfx_rect_make(r.x + PAD, r.y + 18, r.w - 2 * PAD, 12),
+                it->sub, NUI_FONT_6, col(UI_C_TEXT_DIM), GFX_ALIGN_LEFT);
+    } else {
+        text_in(c, gfx_rect_make(r.x + PAD + 7, r.y + 6, lw - PAD - 7, 16),
+                it->text, NUI_FONT_8, col(UI_C_TEXT), GFX_ALIGN_LEFT);
+        text_in(c, gfx_rect_make(r.x + PAD, r.y + r.h - bar_h - 15,
+                                 lw - PAD, 12),
+                it->sub, NUI_FONT_6, col(UI_C_TEXT_DIM), GFX_ALIGN_LEFT);
+    }
     /* The number right, its unit after it at the number's foot. */
     const gfx_font_t *uf = nui_font(it->sfont);
     const int uw = it->unit[0] != '\0' ? gfx_text_width(uf, it->unit, 1) + 3
                                        : 0;
-    const int nx = r.x + lw;
+    const int nx = stack ? r.x + PAD : r.x + lw;
     const int nw = r.x + r.w - PAD - uw - nx;
-    const int nh = r.h - bar_h - 4;
+    const int nh = r.h - bar_h - 4 - top;
     const uint8_t nf = nui_fit(it->val, nw, nh, it->font);
     const gfx_font_t *g = nui_font(nf);
     const int th = gfx_text_height(g, 1);
-    const int ny = r.y + 2 + (nh - th) / 2;
+    const int ny = r.y + top + 2 + (nh - th) / 2;
     put(c, gfx_rect_make(nx, ny, nw, th), it->val, g, ink, 1,
                 GFX_ALIGN_RIGHT);
     if (uw > 0) {
@@ -587,4 +631,142 @@ void nui_draw(const nui_page_t *p, gfx_canvas_t *c, uint16_t down)
             break;
         }
     }
+}
+
+/**
+ * @brief Whether two items are drawn alike.
+ * @param a an item
+ * @param b another
+ * @return true when every field that draws is equal
+ */
+static bool same_item(const nui_item_t *a, const nui_item_t *b)
+{
+    return memcmp(a, b, sizeof *a) == 0;
+}
+
+/** @brief The rectangle around two.  @param a one @param b the other
+ *  @return the smallest rectangle holding both */
+static gfx_rect_t rect_join(gfx_rect_t a, gfx_rect_t b)
+{
+    const int x0 = a.x < b.x ? a.x : b.x;
+    const int y0 = a.y < b.y ? a.y : b.y;
+    const int x1 = a.x + a.w > b.x + b.w ? a.x + a.w : b.x + b.w;
+    const int y1 = a.y + a.h > b.y + b.h ? a.y + a.h : b.y + b.h;
+    return gfx_rect_make(x0, y0, x1 - x0, y1 - y0);
+}
+
+/** @brief A rectangle's pixels.  @param r it @return w x h */
+static long rect_px(gfx_rect_t r)
+{
+    return (long)r.w * (long)r.h;
+}
+
+/**
+ * @brief Add a rectangle to the dirty ones.  It is joined with one whose
+ *        joined rectangle holds no more pixels than the two apart, so a
+ *        join never sends more; else it stands alone, overlap and all,
+ *        each drawn whole.  With all NUI_DIRTY_MAX taken it joins the one
+ *        whose join grows least.
+ * @param out the rectangles
+ * @param n   their count
+ * @param r   the new one
+ * @return the new count, at most NUI_DIRTY_MAX
+ */
+static unsigned add_dirty(gfx_rect_t *out, unsigned n, gfx_rect_t r)
+{
+    unsigned best = 0u;
+    long grow = -1;
+    for (unsigned i = 0u; i < n; ++i) {
+        const gfx_rect_t u = rect_join(out[i], r);
+        const long g = rect_px(u) - rect_px(out[i]) - rect_px(r);
+        if (g <= 0 || (n >= NUI_DIRTY_MAX && (grow < 0 || g < grow))) {
+            best = i;
+            grow = g;
+            if (g <= 0) {
+                break;
+            }
+        }
+    }
+    if (grow < 0 && n < NUI_DIRTY_MAX) {
+        out[n] = r;
+        return n + 1u;
+    }
+    /* The join may now cover another cheaply: take it out and add the
+     * join again. */
+    const gfx_rect_t u = rect_join(out[best], r);
+    out[best] = out[n - 1u];
+    return add_dirty(out, n - 1u, u);
+}
+
+unsigned nui_dirty(const nui_page_t *was, uint16_t was_down,
+                   const nui_page_t *now, uint16_t now_down,
+                   gfx_rect_t out[NUI_DIRTY_MAX])
+{
+    if (was == NULL || now == NULL || was->geo != now->geo
+        || was->n != now->n || was->inset != now->inset) {
+        return NUI_DIRTY_FULL;
+    }
+    const nui_frame_t *f = nui_frame(now->geo);
+    unsigned n = 0u;
+    for (unsigned i = 0u; i < now->n; ++i) {
+        const nui_item_t *a = &was->it[i];
+        const nui_item_t *b = &now->it[i];
+        if (a->kind != b->kind || memcmp(&a->r, &b->r, sizeof a->r) != 0) {
+            return NUI_DIRTY_FULL;   /* an item moved: a new layout */
+        }
+        const bool pressed = b->act != 0u
+                             && (b->act == was_down) != (b->act == now_down);
+        if (same_item(a, b) && !pressed) {
+            continue;
+        }
+        if (b->kind == NUI_K_RIM) {
+            return NUI_DIRTY_FULL;   /* drawn along the whole outline */
+        }
+        gfx_rect_t r = gfx_rect_make(b->r.x - NUI_DIRTY_PAD,
+                                     b->r.y - NUI_DIRTY_PAD,
+                                     b->r.w + 2 * NUI_DIRTY_PAD,
+                                     b->r.h + 2 * NUI_DIRTY_PAD);
+        if (!gfx_rect_intersect(r, gfx_rect_make(0, 0, f->w, f->h), &r)) {
+            continue;
+        }
+        n = add_dirty(out, n, r);
+    }
+    return n;
+}
+
+unsigned nui_dirty_tick(const nui_page_t *was, uint16_t was_down,
+                        const nui_page_t *now, uint16_t now_down,
+                        bool press_went, gfx_rect_t out[NUI_DIRTY_MAX],
+                        uint8_t *part)
+{
+    uint8_t dummy = NUI_PART_ALL;
+    uint8_t *pt = part != NULL ? part : &dummy;
+    *pt = NUI_PART_ALL;
+    const unsigned k = nui_dirty(was, was_down, now, now_down, out);
+    if (k == 0u || k == NUI_DIRTY_FULL || was_down == now_down) {
+        return k;
+    }
+    gfx_rect_t r[NUI_DIRTY_MAX];
+    if (nui_dirty(was, was_down, now, was_down, r) == 0u) {
+        return k;   /* the press alone */
+    }
+    if (press_went) {
+        *pt = NUI_PART_CONTENT;
+        return nui_dirty(was, was_down, now, was_down, out);
+    }
+    *pt = NUI_PART_PRESS;
+    return nui_dirty(was, was_down, was, now_down, out);
+}
+
+void nui_draw_rect(const nui_page_t *p, gfx_canvas_t *c, uint16_t down,
+                   gfx_rect_t r)
+{
+    if (p == NULL || c == NULL) {
+        return;
+    }
+    const gfx_rect_t keep = c->clip;
+    if (gfx_clip_intersect(c, r)) {
+        nui_draw(p, c, down);
+    }
+    c->clip = keep;
 }

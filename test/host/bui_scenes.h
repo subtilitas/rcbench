@@ -1,8 +1,9 @@
 /*
  * The round node's bench-style screens in fixed states
  * (firmware/node/main/node_bui*.c), reached through the taps a user gives
- * where a tap reaches them: the scenes render_rnode.c draws into
- * docs/img/rnode-*.png and test_node_bui checks on the glass.
+ * where a tap reaches them: the scenes render_bnode.c draws into
+ * docs/img/rnode-*.png, c6node-*.png and c6land-*.png and test_node_bui
+ * checks on the glass.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -37,6 +38,9 @@ static const nscan_part_t k_bs_parts[] = {
     { 0x20u, "TCA9554" }, { 0x51u, "PCF85063" }, { 0x6Bu, "QMI8658" },
 };
 
+/** @brief The frame the scenes are built for: NUI_GEO_*. */
+static uint8_t g_bs_geo = NUI_GEO_ROUND;
+
 /**
  * @brief A node started at 0ms in a role: shunt 125µΩ, AUTO, no name.
  * @param b    the scene
@@ -45,6 +49,9 @@ static const nscan_part_t k_bs_parts[] = {
  */
 static void bs_start(bs_t *b, uint8_t role, uint8_t lang)
 {
+    if (g_bs_geo == NUI_GEO_LAND) {
+        role = RCNODE_ROLE_ANGLE;   /* the POWER role never turns */
+    }
     nst_vals_t v;
     memset(b, 0, sizeof *b);
     memset(&v, 0, sizeof v);
@@ -53,7 +60,8 @@ static void bs_start(bs_t *b, uint8_t role, uint8_t lang)
             (uint8_t)(NCORE_ROLE_BIT(RCNODE_ROLE_POWER)
                       | NCORE_ROLE_BIT(RCNODE_ROLE_ANGLE)),
             k_bs_parts, sizeof k_bs_parts / sizeof k_bs_parts[0],
-            NUI_GEO_ROUND, 0u);
+            g_bs_geo, 0u);
+    nb_turns(&b->s, g_bs_geo != NUI_GEO_ROUND);
     nb_live_t *l = &b->l;
     l->lang = lang;
     l->linked = true;
@@ -63,7 +71,8 @@ static void bs_start(bs_t *b, uint8_t role, uint8_t lang)
     l->ble_name = role == RCNODE_ROLE_ANGLE ? "rcbench-ang-3A10"
                                             : "rcbench-pwr-3A10";
     l->version = "0.24.0";
-    l->board = "WAVESHARE 1.85";
+    l->board = g_bs_geo == NUI_GEO_ROUND ? "WAVESHARE 1.85"
+                                         : "WAVESHARE C6 1.47";
     b->now = 3000u;
 }
 
@@ -169,6 +178,17 @@ static void bs_row(bs_t *b, uint8_t row)
  */
 static void bs_type(bs_t *b, const char *t)
 {
+    if (b->s.geo != NUI_GEO_ROUND) {
+        /* The C6-1.47 has no keys to type with: the text is set, the
+         * cursor after it, as - + < > leave it. */
+        size_t len = strlen(t);
+        len = len > RCNODE_UNAME_MAX ? RCNODE_UNAME_MAX : len;
+        memcpy(b->s.buf, t, len);
+        b->s.buf[len] = '\0';
+        b->s.cur = (uint8_t)(len < RCNODE_UNAME_MAX ? len
+                                                     : RCNODE_UNAME_MAX - 1u);
+        return;
+    }
     for (; *t != '\0'; ++t) {
         (void)bs_tap(b, (uint16_t)(NB_A_CHAR + (uint8_t)*t));
     }
@@ -212,6 +232,41 @@ static const char *const k_bs_names[] = {
 
 /** @brief The scenes' count. */
 #define BS_N (sizeof k_bs_names / sizeof k_bs_names[0])
+
+/**
+ * @brief Whether a scene is drawn on a frame: the round glass and the
+ *        C6-1.47 upright draw every scene but the keyboard's pages and a
+ *        typed value out of range (the C6-1.47 steps, it does not type),
+ *        and ON USB and SWITCHING OFF, which the C6-1.47 sleeps through;
+ *        the C6-1.47 turned draws the ANGLE home, the boot screen and the
+ *        popups only.
+ * @param name the scene
+ * @param geo  nui_geo_t
+ * @return true when it is drawn
+ */
+static inline bool bs_on_frame(const char *name, uint8_t geo)
+{
+    static const char *const k_land[] = {
+        "boot", "angle", "zero-", "battery-", "off-", "update-",
+    };
+    if (geo == NUI_GEO_ROUND) {
+        return true;
+    }
+    if (geo == NUI_GEO_PORT) {
+        /* The C6-1.47 sleeps in the latch's OFF step: no ON USB, no
+         * SWITCHING OFF. */
+        return strcmp(name, "setup-name-digits") != 0
+               && strcmp(name, "setup-shunt-refused") != 0
+               && strcmp(name, "on-usb") != 0
+               && strcmp(name, "switching-off") != 0;
+    }
+    for (size_t i = 0u; i < sizeof k_land / sizeof k_land[0]; ++i) {
+        if (strncmp(name, k_land[i], strlen(k_land[i])) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
 
 /**
  * @brief The power popups' scenes.

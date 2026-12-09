@@ -1,0 +1,127 @@
+/*
+ * POWER's PORT_SET and PORT_CLR on board 4 (rsn9_glue_page_wr(),
+ * shared/rsn9/rsn9_glue.c) on the board model: a set judged by the glue's
+ * own rules for a new PORT_WANT bit (a port the check found no switch on,
+ * a BEC, the heartbeat, a throttle) and taken or refused as a whole; a
+ * clear always taken, a session's claimed bit cleared as the panel's OFF,
+ * held for a running write; RAIL 0 still switching every port off.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "greatest.h"
+
+#include "rsn9_prog_rig.h"
+
+#define K     4          /* the session's port, S5 */
+#define K_BIT 0x0010u
+
+/* The session holds the port and writes when @p writing. */
+static void hold(bool writing)
+{
+    rail_tell(true, writing);
+}
+
+TEST_CASE(port_set_and_port_clr_switch_single_ports)
+{
+    rig_start(K);
+    CHECK(panel_on(0x0001u));
+    CHECK_EQ(pw_write(LINK_PW_PORT_SET, 0x0006u, g_f.now), 0u);
+    CHECK_EQ(pw_reg(LINK_PW_PORT_WANT), 0x0007u);
+    rig_run(20u);
+    CHECK_EQ(ports_driven(), 0x0007u);
+    CHECK_EQ(pw_write(LINK_PW_PORT_CLR, 0x0002u, g_f.now), 0u);
+    rig_run(5u);
+    CHECK_EQ(pw_reg(LINK_PW_PORT_WANT), 0x0005u);
+    CHECK_EQ(ports_driven(), 0x0005u);
+    CHECK_EQ(pw_reg(LINK_PW_PORT_SET), 0u);
+    CHECK_EQ(pw_reg(LINK_PW_PORT_CLR), 0u);
+    CHECK_EQ(pw_write(LINK_PW_PORT_SET, 0x0400u, g_f.now), (uint8_t)LINK_NACK_BAD_VALUE);
+    const uint16_t two[2] = { 1u, 1u };
+    const rsn9_glue_in_t in = rig_now();
+    CHECK_EQ(rsn9_glue_page_wr(&g_n, &in, LINK_PW_PORT_SET, 2u, two, g_f.now),
+             (uint8_t)LINK_NACK_BAD_RANGE);
+    CHECK_EQ(rsn9_glue_page_wr(&g_n, &in, LINK_PW_CHECK, 2u, two, g_f.now),
+             (uint8_t)LINK_NACK_BAD_RANGE);
+}
+
+TEST_CASE(a_set_is_judged_as_a_new_bit_and_taken_as_a_whole)
+{
+    rig_start(K);
+    g_f.sw_present[2] = false;                 /* S3's switch missing */
+    CHECK(panel_on(0x0001u));
+    /* S2 with S3: S3 refused, S2 not taken either. */
+    CHECK_EQ(pw_write(LINK_PW_PORT_SET, 0x0006u, g_f.now), (uint8_t)LINK_NACK_BAD_VALUE);
+    CHECK_EQ(g_kept, RSN9_R_PORT_MISSING);
+    CHECK_EQ(pw_reg(LINK_PW_PORT_WANT), 0x0001u);
+    CHECK_EQ(pw_write(LINK_PW_PORT_SET, 0x0002u, g_f.now), 0u);
+    /* A throttle on S4. */
+    g_throttle = 0x0008u;
+    CHECK_EQ(pw_write(LINK_PW_PORT_SET, 0x0008u, g_f.now), (uint8_t)LINK_NACK_BAD_VALUE);
+    g_throttle = 0u;
+    /* No heartbeat. */
+    g_rctx.power.beat_alive = false;
+    CHECK_EQ(pw_write(LINK_PW_PORT_SET, 0x0008u, g_f.now), (uint8_t)LINK_NACK_NOT_ARMED);
+    CHECK_EQ(pw_write(LINK_PW_PORT_CLR, 0x0002u, g_f.now), 0u);
+    CHECK_EQ(pw_reg(LINK_PW_PORT_WANT), 0x0001u);
+}
+
+TEST_CASE(a_bec_port_is_refused_by_a_set)
+{
+    rig_start(K);
+    CHECK(panel_on(0x0001u));
+    g_pw.bec = 0x0004u;                        /* a source on S3 */
+    CHECK_EQ(pw_write(LINK_PW_PORT_SET, 0x0004u, g_f.now), (uint8_t)LINK_NACK_BAD_VALUE);
+    CHECK_EQ(pw_reg(LINK_PW_PORT_WANT), 0x0001u);
+}
+
+TEST_CASE(the_claimed_bit_is_kept_by_a_set_and_its_clear_is_the_panels_off)
+{
+    rig_start(K);
+    CHECK(panel_on(0x0003u));
+    hold(false);
+    CHECK(rail_on(RAIL_MV));
+    CHECK_EQ(prog_rail_claim(&g_rail), K_BIT);
+    CHECK_EQ(pw_reg(LINK_PW_PORT_WANT), 0x0003u | K_BIT);
+    CHECK_EQ(pw_write(LINK_PW_PORT_SET, 0x0100u, g_f.now), 0u);
+    rig_run(20u);
+    CHECK(!g_rail.sticky);
+    CHECK_EQ(ports_driven(), 0x0103u | K_BIT);
+    CHECK_EQ(pw_write(LINK_PW_PORT_CLR, 0x0100u, g_f.now), 0u);
+    rig_run(5u);
+    CHECK(!g_rail.sticky);
+    CHECK_EQ(ports_driven(), 0x0003u | K_BIT);
+    /* Its bit cleared during a write: held to the write's end, then off,
+     * and the session's own ON refused until it lets go. */
+    hold(true);
+    CHECK_EQ(pw_write(LINK_PW_PORT_CLR, K_BIT, g_f.now), 0u);
+    CHECK(g_rail.sticky);
+    rig_run(5u);
+    CHECK_EQ(ports_driven(), 0x0003u | K_BIT);
+    g_prog_wr = false;
+    rig_pass();
+    CHECK_EQ(ports_driven(), 0x0003u);
+    CHECK(!rail_set(true, RAIL_MV));
+}
+
+TEST_CASE(rail_0_still_switches_every_port_off)
+{
+    rig_start(K);
+    CHECK(panel_on(0x0003u));
+    CHECK_EQ(pw_write(LINK_PW_RAIL, 0u, g_f.now), 0u);
+    rig_run(50u);
+    CHECK_EQ(ports_driven(), 0u);
+    CHECK_EQ(pw_write(LINK_PW_PORT_SET, 0x0004u, g_f.now), 0u);
+    rig_run(50u);
+    CHECK_EQ(ports_driven(), 0u);
+    CHECK_EQ(pw_reg(LINK_PW_RAIL), 0u);
+}
+
+int main(void)
+{
+    RUN(port_set_and_port_clr_switch_single_ports);
+    RUN(a_set_is_judged_as_a_new_bit_and_taken_as_a_whole);
+    RUN(a_bec_port_is_refused_by_a_set);
+    RUN(the_claimed_bit_is_kept_by_a_set_and_its_clear_is_the_panels_off);
+    RUN(rail_0_still_switches_every_port_off);
+    return test_summary("rsn9_portbits");
+}

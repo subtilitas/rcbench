@@ -21,7 +21,7 @@
  *
  * The faces from the first on, and the touch reads, are node_rdisp.c's,
  * which draws into the same frame (node_board_frame()) with
- * dkr_render_scene().  One mutex (node_board_lcd_take()) keeps a draw and
+ * nui_draw().  One mutex (node_board_lcd_take()) keeps a draw and
  * a flush from two tasks apart.  The bus stays open for the board's life:
  * the angle role's QMI8658 (node_ang.c), the power role's INA228 and
  * TMP1075s (node_pwr.c) and the touch controller all take it

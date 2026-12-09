@@ -16017,11 +16017,11 @@ UI_DIAL_TEXT(DIAL_L_PULSE,
     "PULSE",
     "PULS")
 
-/* The round node's faces (firmware/node/main/node_aface.c, node_rface.c)
- * on the Waveshare ESP32-S3-Touch-LCD-1.85: the ANGLE role's face, its
- * ZERO, the 6-step CALIBRATE, its SETUP rows, and the cell and switch-off
- * faces of either role.  test_node_rface holds every string inside
- * radius 150 of the 360 x 360 glass where it is drawn, in both languages. */
+/* The touch nodes' screens (firmware/node/main/node_bui*.c, node_aface.c)
+ * on the Waveshare ESP32-S3-Touch-LCD-1.85 and ESP32-C6-Touch-LCD-1.47:
+ * the ANGLE home, its ZERO, the 6-step CALIBRATE, the SETUP rows, and the
+ * cell and switch-off popups of either role.  test_node_bui holds every
+ * string inside the glass where it is drawn, in both languages. */
 UI_DIAL_TEXT(DIAL_N_DEFLECTION,
     "DEFLECTION",
     "AUSSCHLAG")
@@ -16215,6 +16215,9 @@ UI_DIAL_TEXT(DIAL_N_MAXMIN,
 UI_DIAL_TEXT(DIAL_N_RESET_PEAKS,
     "RESET PEAKS",
     "SPITZENWERTE ZURÜCKSETZEN")
+UI_DIAL_TEXT(DIAL_N_RESET_SHORT,
+    "RESET",
+    "LÖSCHEN")
 UI_DIAL_TEXT(DIAL_N_UNSAVED,
     "UNSAVED CHANGES",
     "UNGESPEICHERTE ÄNDERUNGEN")

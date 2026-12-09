@@ -18,8 +18,19 @@
  */
 #include "rsn9_rail.h"
 
+#include "link_pw_names.h"
 #include "mstime.h"
 #include "tps55285.h"
+
+_Static_assert(RSN9_R_COUNT == LINK_PW_REASON_COUNT,
+               "one REASON name for each rsn9_reason_t (link_pw_names.c)");
+_Static_assert(RSN9_R_CRIT == LINK_PW_REASON_CRIT
+                   && RSN9_R_NO_SWITCHES == LINK_PW_REASON_NO_SWITCHES
+                   && RSN9_R_PORT_SHORT == LINK_PW_REASON_PORT_SHORT
+                   && RSN9_R_PORT_MISSING == LINK_PW_REASON_PORT_MISSING
+                   && RSN9_R_PORT_LIVE == LINK_PW_REASON_PORT_LIVE
+                   && RSN9_R_INA_LOST == LINK_PW_REASON_INA_LOST,
+               "the REASON values the screens name a port by");
 
 /** @name Gate tests still to run in a start: rsn9_rail.h's RSN9_TEST_*
  *  @{ */
@@ -1028,14 +1039,5 @@ void rsn9_rail_status(const rsn9_rail_t *r, rsn9_status_t *st)
 
 const char *rsn9_reason_name(rsn9_reason_t why)
 {
-    static const char *const k_names[RSN9_R_COUNT] = {
-        "NONE",        "VIN LOW",       "INA SETUP",     "F7 STEP0",
-        "NO HEARTBEAT", "CRIT",         "NO ACK",        "CONV WRITE",
-        "REF MISMATCH", "RAIL HIGH",    "RAIL NOT UP",   "F7 GATE",
-        "F7 DISCHARGE", "F8 HEARTBEAT", "F9A LOAD",      "F9B GATE",
-        "F9B DISCHARGE", "INA CLEAR",   "CONV FAULT",    "GATE BLOCK",
-        "PORT SWITCHES NOT FITTED", "EN REFUSED", "PORT SHORT", "TEST RUNNING",
-        "PORT NOT FOUND", "PORT STILL LIVE", "INA LOST",
-    };
-    return (unsigned)why < RSN9_R_COUNT ? k_names[why] : "?";
+    return link_pw_reason_name((unsigned)why);
 }

@@ -27,7 +27,7 @@ def renderer(tmp_path_factory):
         skip_or_fail("cc is not on PATH")
     if importlib.util.find_spec("PIL") is None:
         skip_or_fail("Pillow is not installed")
-    return rt.build(tmp_path_factory.mktemp("render_rnode"), rt.SOURCES_185,
+    return rt.build(tmp_path_factory.mktemp("render_rnode"), rt.SOURCES,
                     "render_bnode")
 
 
@@ -131,19 +131,23 @@ def test_an_output_file_takes_one_scene_and_one_language(
 
 def test_every_scene_has_its_two_committed_images():
     """docs/img holds each board's scenes in English and in German."""
-    for prefix, _, skip, scenes in rt.BOARDS.values():
+    for prefix, _, scenes in rt.BOARDS.values():
         for name in scenes:
-            if name in skip:
-                continue
             for sub in rt.LANGS.values():
                 path = rt.REPO / "docs" / "img" / sub / f"{prefix}-{name}.png"
                 assert path.is_file(), path
 
 
-def test_the_landscape_board_draws_the_angle_role_only():
-    """The turned frame shows no POWER role face and every ANGLE one."""
-    _, args, skip, _ = rt.BOARDS["c6147l"]
-    assert args == ["c6147", "left"]
-    assert rt.POWER_ONLY <= skip
-    assert "angle" not in skip and "angle-turn" not in skip
-    assert "angle-turn" not in rt.BOARDS["ws185"][3]
+def test_the_landscape_board_draws_the_home_boot_and_popups_only():
+    """The turned frame shows the home, boot and popups only.
+
+    No SETUP screen, no POWER home, nothing the C6-1.47 sleeps through.
+    """
+    _, frame, scenes = rt.BOARDS["c6147l"]
+    assert frame == "land"
+    assert "angle" in scenes and "off-ask" in scenes and "boot" in scenes
+    assert not any(n.startswith("setup-") for n in scenes)
+    assert "meter" not in scenes and "cal-step" not in scenes
+    assert "setup-name-digits" not in rt.BOARDS["c6147"][2]
+    assert "on-usb" not in rt.BOARDS["c6147"][2]
+    assert "switching-off" not in scenes

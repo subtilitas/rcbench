@@ -20,7 +20,7 @@ if(CONFIG_RCNODE_ROLE_SERVO)
     # display task (node_srv_view.h).
     list(APPEND SRCS node_srv.c node_srv_link.c node_srv_hb.c
                      node_srv_policy.c node_srv_poll.c node_srv_bind.c
-                     node_srv_view.c node_srv_draw.c node_srv_touch.c
+                     node_srv_view.c node_srv_draw.c node_srv_touch.c node_srv_rail.c node_srv_pw.c
                      node_srv_disp.c)
 else()
     list(APPEND SRCS node_pwr.c node_pwr_sens.c)
@@ -35,20 +35,20 @@ if(CONFIG_RCNODE_BOARD_WS185 OR CONFIG_RCNODE_BOARD_C6147)
     # the C6-1.47's), the power (the key, dimming, AUTO OFF, cutoff), and
     # the angle role beside the power role.
     if(CONFIG_RCNODE_BOARD_WS185)
-        # The 1.85's screens in the bench's menu style (node_bui.h).
-        list(APPEND SRCS node_ws185.c node_bui.c node_bui_set.c
-                         node_bui_page.c node_bui_ang.c node_bui_keys.c)
+        list(APPEND SRCS node_ws185.c)
     else()
         list(APPEND SRCS node_c6147.c)
     endif()
     list(APPEND SRCS node_ws185_pwr.c node_ang.c node_ang_policy.c)
-    # Its round faces (METER and EXTREMES in node_rmeter.c, the ANGLE and
-    # power faces in node_aface.c) and touch zones, the values' model and
-    # the run's totals, the TMP1075s and the LED strip, as the display
-    # node's.
-    list(APPEND SRCS node_rface.c node_rmeter.c node_aface.c node_rdisp.c
-                     node_setup.c node_vmodel.c node_graph.c node_temp.c
-                     node_light.c node_strip.c node_strip_rmt.c)
+    # The screens in the bench's menu style (node_bui.h) with the rows,
+    # readings and angle settings they share (node_rface.c, node_aface.c),
+    # the values' model and the run's totals, the TMP1075s and the LED
+    # strip, as the display node's.
+    list(APPEND SRCS node_bui.c node_bui_set.c node_bui_page.c
+                     node_bui_ang.c node_bui_keys.c node_rface.c
+                     node_aface.c node_rdisp.c node_setup.c node_vmodel.c
+                     node_graph.c node_temp.c node_light.c node_strip.c
+                     node_strip_rmt.c)
 endif()
 if(CONFIG_RCNODE_BOARD_ES3C28P AND NOT CONFIG_RCNODE_ROLE_SERVO)
     # The display node: the screens' models (values and graph) and their

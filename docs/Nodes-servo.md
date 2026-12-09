@@ -6,12 +6,13 @@ The servo node's ES3C28P ([The servo node](Nodes.md#the-servo-node)) shows
 the outputs of the IOmcu it polls on its 320x240 touch screen: board 3,
 the Core2350B, or board 4, the rsn9 carrier's RP2354B. The screen reads
 the pages of [The link to the Core2350B](Nodes.md#the-link-to-the-core2350b)
-and writes nothing to the IOmcu. The code is
+and writes one register page only: POWER, to switch the servo rail and
+each port's power ([The rail](#the-rail)). The code is
 `firmware/node/main/node_srv_view.c` (model, layout, texts),
-`node_srv_draw.c` (drawing), `node_srv_touch.c` (touch) and
-`node_srv_disp.c` (the `sdisp` task); the first three run in the host
-suite and in `tools/render_node.py`, which draws the pictures on this
-page.
+`node_srv_draw.c` (drawing), `node_srv_rail.c` (the rail's state, reasons
+and refusals), `node_srv_touch.c` (touch) and `node_srv_disp.c` (the
+`sdisp` task); all but the last run in the host suite and in
+`tools/render_node.py`, which draws the pictures on this page.
 
 ## The overview
 
@@ -20,7 +21,8 @@ page.
 | Part | Box | Content |
 | --- | --- | --- |
 | band | y 0 to 22 | `REMOTE SERVO`; the link dot and `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` or `IOMCU LOST` from x 180; the state pill at x 256, 60x14: `SAFE`, `ARMED` in red, `FAILSAFE` in amber |
-| graph | x 4, 312 wide, from y 26 to 4px above the tiles | each active output's current over 10s, one colour per output; the scale's top 1A, 2A, 3A, 5A, 10A, 20A or 30A, the first at or above the largest sample; top right the rail's voltage (board 3 the PD mini's output, board 4 RAIL_V) and the active outputs' current together |
+| graph | x 4, 312 wide, from y 26 to 4px above the tiles | each active output's current over 10s, one colour per output, below y 34; the scale's top 1A, 2A, 3A, 5A, 10A, 20A or 30A, the first at or above the largest sample |
+| rail strip | the graph's top, y 28 to 52 | the RAIL button at x 6, 104x24; from x 116 the rail's state and its voltage, below it the reason or VIN; right the active outputs' current together ([The rail](#the-rail)) |
 | tiles, 1 to 3 active | one row 62px high, 312px, 154px and 155px, or 102px wide | `S<k> PT` (PASS-THROUGH) or `S<k> BN` (BENCH), the voltage, pulse out, the current, `PK` and the peak |
 | tiles, 4 to 9 active | 3 a row, 40px high, 102px wide, 3px gaps | label, voltage, pulse out, current |
 
@@ -89,7 +91,9 @@ while its view is open returns the screen to the overview.
 | --- | --- |
 | a tap on a tile | opens its channel view |
 | a tap on the channel view's band | back to the overview |
-| a hold of 2s anywhere | resets every output's peak, once, while still held; from 300ms the band reads `RESET PEAKS` over a filling bar |
+| a hold of 2s outside the buttons | resets every output's peak, once, while still held; from 300ms the band reads `RESET PEAKS` over a filling bar |
+| a press on `RAIL OFF` or `PORT OFF` | switches the rail or the port off on the press |
+| a hold of 2s on `HOLD 2s: RAIL ON` or `HOLD 2s: PORT ON` | switches it on when the hold fires; the button's bar fills from 300ms |
 
 ![A hold of 1.2s: the bar at 60%](img/node-srv-hold.png)
 
@@ -97,7 +101,147 @@ The FT6336G is read every 20ms on the board's I2C bus (IO16 SDA, IO15
 SCL, 400kHz). A press starts on the first read that sees a finger and
 ends 60ms after the last one that did; a press that ends before the hold
 is a tap. The hold fires on the first read 2000ms or more into the press,
-while the finger is down, once.
+while the finger is down, once. A button's touch zone reaches 4px past
+its edges, not into the band. The controller reports one point: a second
+finger on the glass is not seen, and the first finger's press goes on.
+
+## The rail
+
+![Board 4, ARMED, the rail on at 5.02V](img/node-srv-rail-on.png)
+
+The rail strip shows the servo rail as the POWER page reports it:
+
+| State | Board 3 | Board 4 (protocol 4.44 and later) | Colour |
+| --- | --- | --- | --- |
+| `RAIL OFF` | RAIL 0, TRIPPED 0 | STATE 0 (OFF) | grey |
+| `RAIL STARTING` | the screen's RAIL ON under way (the PD mini's step and wait) | STATE 1 to 7 or 9 (the start's steps, HOLD) | amber |
+| `RAIL ON <V>` | RAIL 1, the PD mini's output voltage | STATE 8 (RUN), RAIL_V | green |
+| `RAIL FAULT` | a TRIPPED bit set | STATE 10 (FAULT) | red |
+
+Below the state the strip writes why: on board 4 REASON by name
+(`PORT NOT FOUND`, `PORT STILL LIVE`, `INA LOST` and the 23 others), with
+the port where the page names it: `CRIT S3` from the CF bit in TRIPPED,
+`PORT NOT FOUND S9` from PORT_WANT against the port check's found bits.
+On board 3 the TRIPPED words: `OVERCURRENT S<k>`, `CRIT ALERT`,
+`SWITCH THERMAL`, `SENSE LIMIT`, `RAIL STOPPED`, joined by commas. RAIL 1
+with the PD mini's output off writes `PD MINI OFF`. Without a reason the line is VIN (board 3 the
+PD mini's input, board 4 VIN_MV). The names come from
+`shared/link/link_pw_names.c`, the table the rsn9 firmware's console uses
+too.
+
+![Board 4, the rail stopped: PORT NOT FOUND S9](img/node-srv-rail-fault.png)
+
+The RAIL button reads `RAIL OFF` while RAIL is 1, while the screen's RAIL
+ON is under way, and on board 3 while the PD mini the screen switched on
+is on; otherwise `HOLD 2s: RAIL ON`. While the pages wait after an
+IDENTITY or the IOmcu is lost, the button offers no ON: it reads
+`RAIL OFF` while POWER reads RAIL 1, a RAIL ON is under way, or POWER is
+not yet read, and otherwise `RAIL`, which does nothing. The channel view repeats the RAIL button at x 6, y 204,
+150x32, and beside it at x 164 the port's button: `HOLD 2s: PORT ON`,
+`PORT OFF`, or `NO PORT SWITCH` (no FITTED bit, board 3 or a board 4
+without the switch), which does nothing. An ON acts after a completed 2s
+hold, never on the press; an OFF acts on the press. A hold does what its
+press started on: a press on `RAIL OFF` or `PORT OFF` is no ON when the
+button changes under the finger, and a press on the graph stays a peaks
+reset. A change of the link (STANDALONE, PANEL LOST, STOP, the IOmcu lost
+or a new IDENTITY) ends the press running: its hold does not fire.
+
+![Board 4's channel view of S2, its port off, 1.2s into its hold](img/node-srv-port.png)
+
+| Button | Board 4 | Board 3 |
+| --- | --- | --- |
+| RAIL ON | RAIL 1 | 1: SUPPLY read; OUTPUT 1 with the page's SET_MV and SET_MA in one frame, refused on the node when the page is not enabled, the PD mini silent, or a set point is 0; skipped when the PD mini is on already. 2: wait until SUPPLY reads ON within -300mV and +150mV of SET_MV on 2 samples at least 100ms apart, 2500ms at most. 3: RAIL 1 |
+| RAIL OFF | RAIL 0 | RAIL 0, then SUPPLY OUTPUT 0 when the screen switched the PD mini on |
+| PORT ON | IOmcu 4.45 or later: `PORT_SET` with the port's bit; older: PORT_WANT read, then written with the bit added | the same |
+| PORT OFF | 4.45 or later: `PORT_CLR` with the port's bit, repeated until answered; older: PORT_WANT read, then written without the bit, both again at the next pass when either goes unanswered; refused: PORT_WANT 0, every port off | the same |
+
+On board 3 a RAIL ON that fails after the PD mini step (refused,
+unanswered, the wait run out, a STOP, a loss, a RAIL OFF) switches the PD
+mini off again when the screen switched it on, and an unanswered RAIL 1
+is followed by RAIL 0. A PD mini the panel switched on stays on for the
+screen's RAIL OFF; the all-off writes of a STOP or a loss switch it off
+whatever switched it on. When RAIL reads 0 while the PD mini the screen
+switched on is on and no RAIL ON is under way (a trip, a clear by the
+IOmcu), the node writes SUPPLY OUTPUT 0 by itself. A second hold while a
+RAIL ON is under way does nothing.
+
+Every ON write goes out once and is not repeated. An ON is refused on the
+node while the panel is not LINKED (STANDALONE, PANEL LOST, no KEEPALIVE
+for 300ms), a STOP is latched, the IOmcu is lost or taken as another
+board, or the all-off writes are owed; the ON buttons are grey without a
+linked panel. An ON waiting to go out, or waiting for the PD mini, is
+dropped at the next pump (1ms) once one of these holds, and an OFF
+pressed while an ON is on its way gives the ON up. The IOmcu refuses RAIL
+1, a new PORT_WANT bit and SUPPLY OUTPUT 1 without the panel's heartbeat
+(NOT_ARMED), SUPPLY OUTPUT 1 also while the SUPPLY wiring waits for flash
+(NOT_ARMED), RAIL 1 on board 3 before the critical limits are set (BUSY),
+RAIL 1 with a throttle or a BEC on an active port, on board 4 with REASON
+set (BAD_VALUE), and a port's bit on a throttle or a BEC (BAD_VALUE).
+After a refused POWER write the node reads POWER again before the screen
+shows the refusal. A refusal replaces the band's title for 3s:
+
+| Refusal | Band |
+| --- | --- |
+| no linked panel | `REFUSED: NO PANEL` |
+| STOP latched | `REFUSED: STOP LATCHED` |
+| IOmcu lost or another board | `REFUSED: NO IOMCU` |
+| all-off writes or the screen's OFF owed | `REFUSED: OUTPUTS GOING OFF` |
+| board 3: SUPPLY not enabled or the PD mini silent | `REFUSED: NO PD MINI` |
+| board 3: SET_MV or SET_MA 0 | `REFUSED: PD MINI NOT SET` |
+| board 3: SUPPLY NOT_ARMED with the heartbeat running | `REFUSED: PD MINI NOT SAVED` |
+| board 3: SUPPLY BAD_VALUE (a programming port holds it, the page off) | `REFUSED: PD MINI REFUSED ON` |
+| board 3: the wait ran out | `REFUSED: PD MINI NOT AT <V>` |
+| board 3: the PD mini switched off during the wait | `REFUSED: PD MINI WENT OFF` |
+| NOT_ARMED | `REFUSED: NO HEARTBEAT` |
+| BUSY, board 3 RAIL | `REFUSED: LIMITS NOT SET` |
+| BUSY, otherwise | `REFUSED: IOMCU BUSY` |
+| BAD_VALUE, board 4 RAIL with REASON set | `REFUSED: ` and REASON's name |
+| BAD_VALUE, RAIL without a REASON | `REFUSED: THROTTLE OR BEC ON A PORT` |
+| BAD_VALUE, a port | `REFUSED: THROTTLE OR BEC ON S<k>` |
+| BAD_PAGE or another NACK | `REFUSED: NOT ON THIS BOARD` |
+| no answer | `REFUSED: NO ANSWER` |
+| a port's OFF refused, PORT_WANT 0 written in its place | `S<k> OFF REFUSED: PORTS OFF` |
+| PORT_WANT 0, RAIL 0 or SUPPLY OUTPUT 0 refused: the all-off writes | `OFF REFUSED: ALL OFF` |
+
+![A RAIL ON refused: no heartbeat](img/node-srv-refused.png)
+
+On an IOmcu of 4.45 or later the IOmcu adds and clears the port's bit
+itself (`PORT_SET`, `PORT_CLR`): nothing is read first, and a bit another
+writer changed is never written over. On an older IOmcu the node reads
+PORT_WANT directly before each write, never using the screen's copy,
+which can be 100ms old, and every PORT_WANT write goes out once, without
+the link's retry. Current limitation with an IOmcu older than 4.45:
+whatever changes PORT_WANT on the IOmcu between that read's answer and
+the write's arrival is written over. A bit the IOmcu cleared in that time
+is set again, and on board 4 a programming session's port bit, which
+PORT_WANT reads set while the session holds the port, is written back and
+taken as a new bit if the session ends in that time. The window is one
+exchange long; its length on the ES3C28P is not measured. A bit written
+back in an OFF's write can make the IOmcu refuse that write as a new bit;
+the OFF is then not lost, but switches every port off (PORT_WANT 0).
+
+The node writes POWER only by the IDENTITY in force. After a lost IOmcu
+it reads IDENTITY again before any POWER write. An IOmcu that restarts
+into an image older than 4.45 within the 1000ms the node calls a loss
+answers `PORT_SET` or `PORT_CLR` with BAD_RANGE: the node stops using
+both, reads IDENTITY again before its next POWER write, and a port OFF
+refused this way goes out as PORT_WANT 0, every port off. The BAD_RANGE
+counts as a loss for the screen: a RAIL ON under way is dropped, a PD
+mini the screen switched on stays the screen's and is switched off
+(SUPPLY OUTPUT 0) after the new IDENTITY, and the PD mini's wait judges
+no SUPPLY that is not read since.
+
+An OFF goes before every read, is repeated until the IOmcu acknowledges
+it, and gives way between its writes to the all-off writes and CONTROL,
+which switch off RAIL, PORT_WANT and SUPPLY themselves. A refused port
+OFF is followed at once by PORT_WANT 0, every port off. A refused
+PORT_WANT 0, RAIL 0 or SUPPLY OUTPUT 0 has no safer write after it: the
+node switches to SAFE and owes the all-off writes, which take a refusal
+as an answer. Otherwise an OFF does not stop the bench and does not
+change SAFE or ARMED. A STOP, a lost
+panel and a lost IOmcu switch the rail off through the node's all-off
+writes ([The servo node](Nodes.md#the-servo-node)), whatever the screen
+shows.
 
 ## The pages it reads
 

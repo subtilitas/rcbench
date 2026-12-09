@@ -29,6 +29,24 @@
 extern "C" {
 #endif
 
+/** @brief node_srv_post_power()'s target: the rail; else bit k is port k. */
+#define NODE_SRV_PW_RAIL 0x8000u
+/** @brief In pw_what and the OFFs owed: board 3's PD mini (SUPPLY OUTPUT),
+ *         switched by the node for a RAIL ON. */
+#define NODE_SRV_PW_SUPPLY 0x4000u
+
+/** @brief How the screen's last ON ended, or how a refused OFF went on. */
+typedef enum {
+    NODE_SRV_PWR_TAKEN = 0,  /**< acknowledged */
+    NODE_SRV_PWR_REFUSED,    /**< refused by the node (pw_why) */
+    NODE_SRV_PWR_NACK,       /**< refused by the IOmcu (pw_nack) */
+    NODE_SRV_PWR_NO_ANSWER,  /**< unanswered, or given up on its way */
+    NODE_SRV_PWR_TIMEOUT,    /**< board 3: the PD mini not at its voltage in NSP_WAIT_MS */
+    NODE_SRV_PWR_SUPPLY_OFF, /**< board 3: the PD mini went off while the ON waited */
+    NODE_SRV_PWR_PORTS_OFF,  /**< a port's OFF refused (pw_nack): PORT_WANT 0, every port off */
+    NODE_SRV_PWR_ALL_OFF,    /**< an OFF refused with no safer write after it: the all-off writes */
+} node_srv_pwr_t;
+
 /** @brief The node's view of the IOmcu: the pages as last read. */
 typedef struct {
     node_srv_pol_t pol;                     /**< the policy's state */
@@ -49,6 +67,14 @@ typedef struct {
     uint16_t prog[LINK_PG_REGS];            /**< PROG: the programming ports' pins and functions */
     uint16_t board;                         /**< IDENTITY's board, 0 before it */
     uint16_t throttle;                      /**< THROTTLE as CONTROL last wrote it */
+    uint8_t  pw_seq;                        /**< counts the screen's ONs that ended */
+    uint8_t  pw_result;                     /**< node_srv_pwr_t of the last */
+    uint8_t  pw_why;                        /**< its node_srv_pw_why_t */
+    uint8_t  pw_nack;                       /**< its LINK_NACK_* */
+    bool     pw_rail_busy;                  /**< a RAIL ON under way (nsp_rail_busy()) */
+    bool     pw_sup_mine;                   /**< board 3: the node switched the PD mini on */
+    uint16_t pw_what;                       /**< its target: NODE_SRV_PW_RAIL or a port's bit;
+                                                 with NODE_SRV_PW_SUPPLY when the PD mini's step ended it */
     uint32_t read_rows;                     /**< bit r: poll row r read since the last IDENTITY taken */
     uint32_t need_rows;                     /**< the rows the screen waits for after it */
     uint16_t id_gen;                        /**< counts the IDENTITYs taken: node_srv_view_forget() */
@@ -105,6 +131,16 @@ void node_srv_post_arm(uint16_t roles);
 
 /** @brief SAFE (DISARM). */
 void node_srv_post_safe(void);
+
+/**
+ * @brief The screen's switch.  An ON is posted only after its 2s hold and
+ *        is judged by node_srv_pol_power_on() before it is sent; its end
+ *        shows in the view (pw_seq).  An OFF is owed at once and repeated
+ *        until the IOmcu answers it.
+ * @param on   ON: RAIL 1 or the port's PORT_WANT bit set; else OFF.
+ * @param what NODE_SRV_PW_RAIL, or bit k for port k (0 to 8).
+ */
+void node_srv_post_power(bool on, uint16_t what);
 
 /**
  * @brief A THROTTLE.

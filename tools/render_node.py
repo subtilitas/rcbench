@@ -62,6 +62,8 @@ SOURCES = [
     "shared/link/link_crc.c",
     "firmware/node/main/node_srv_view.c",
     "firmware/node/main/node_srv_draw.c",
+    "firmware/node/main/node_srv_rail.c",
+    "shared/link/link_pw_names.c",
     "protocols/rcnode/rcnode.c",
     "protocols/rcnode/rcnode_cfg.c",
     "protocols/rcnode/rcnode_ang.c",
@@ -114,6 +116,10 @@ SCENES = {
     "srv-none": "the IOmcu's start state, nothing bound: no active output",
     "srv-chan": "the channel view of S2, PASS-THROUGH",
     "srv-hold": "a hold of 1.2s: the bar at 60%, RESET PEAKS",
+    "srv-rail-on": "board 4, ARMED, the rail on at 5.02V: RAIL OFF",
+    "srv-rail-fault": "board 4, the rail stopped: PORT NOT FOUND S9",
+    "srv-refused": "board 4, a RAIL ON refused: no heartbeat",
+    "srv-port": "board 4's view of S2, its port off, 1.2s into its hold",
 }
 
 LANGS = {"en": ".", "de": "de"}

@@ -15,11 +15,12 @@ sends it to the panel as the angle node. In the POWER role it reads an
 INA228 on the header's SDA and SCL and serves the panel as the power node
 does ([The sensor nodes](Nodes.md)).
 
-The node runs the round GUI's faces (`firmware/node/main/node_rface.c`),
-read as touch zones, with the round node's settings, CALIBRATE's six
-faces and power logic ([The round node's screens](Nodes-round.md)); this
-page holds what differs: the board's pins, its power, the faces drawn for
-the rectangle, its touch zones, and how to build and flash it.
+The node runs the round node's screens in the bench's menu style, built
+for the rectangle ([The round node's screens](Nodes-round.md)): the same
+SETUP hub, lists, popup lists, CALIBRATE steps and power popups, the
+same settings and power logic. This page holds what differs: the board's
+pins, its power, the screens' frame on the rectangle, its touch, and how
+to build and flash it.
 
 | Part | Where |
 | --- | --- |
@@ -27,11 +28,10 @@ the rectangle, its touch zones, and how to build and flash it.
 | the board's bring-up: the I2C bus, the resets, the display, the frame | `firmware/node/main/node_c6147.c` |
 | the JD9853 driver and its set-up bytes | `firmware/nodecore/lcd/jd9853.c`, `jd9853_init.h` |
 | the AXS5106L's point, under the host suite | `shared/touch/axs5106.c` |
-| the faces at 172 × 320, under the host suite | `shared/dial/dkr_draw.c` |
-| the rounded rectangle's path and stroke, under the host suite | `shared/gfx/gfx_rrect.c` |
-| the faces' state, scenes and touch zones (shared with the 1.85) | `firmware/node/main/node_rface.c`, `node_aface.c`, `node_rdisp.c` |
+| the screens' parts on the 172 × 320 and 320 × 172 frames, under the host suite | `shared/dial/nui_frame.c`, `nui_draw.c`, `nui_build.c` |
+| the screens' state and pages (shared with the 1.85) | `firmware/node/main/node_bui*.c`, `node_rdisp.c` |
 | the key, dimming, AUTO OFF, the cutoff, the off (shared with the 1.85) | `firmware/node/main/node_ws185_pwr.c` |
-| the committed faces | `tools/render_rnode.py --board c6147`, `docs/img/c6node-*.png` |
+| the committed screens | `tools/render_rnode.py --board c6147`, `--board c6147l`, `docs/img/c6node-*.png`, `docs/img/c6land-*.png` |
 
 ## Pins
 
@@ -135,7 +135,7 @@ The QMI8658 (U3) sits on the back. Its axes, from the silkscreen beside U3
 (schematic sheet 2, the back seen with USB-C J4 at the top): X to the
 right, Y toward J4, Z out of the back. The node turns every sample into
 the 1.85's node frame before the calibration, the angles and CALIBRATE's
-faces see it ([The round node's screens](Nodes-round.md)):
+screens see it ([The round node's screens](Nodes-round.md)):
 
 | Node axis | Direction on the board | Chip axis |
 | --- | --- | --- |
@@ -151,12 +151,12 @@ is the identity. The build stops on a map that is not a proper rotation
 Sign: the node reads its angles for its clip (`c6lcd147_clip`,
 rcbench_hardware `hardware/mechanical/_gen_c6lcd147_case.py`). In the
 clip the board lies screen up, node Y along the hinge, the USB-C end
-toward the leading edge: the face uses NODE AXIS Y. With ZERO taken at
+toward the leading edge: the ANGLE home uses NODE AXIS Y. With ZERO taken at
 neutral, the trailing edge going down reads positive on NODE AXIS Y, as
 on the 1.85. NODE AXIS X reads positive when the node's -Y edge goes
 down: the right edge, seen from the screen with USB-C at the top. The
 board header's `NC_ANG_SIGN` (-1; the 1.85's is +1) negates both angles
-after the maths and before ZERO, STREAM and the face; the calibration
+after the maths and before ZERO, STREAM and the screen; the calibration
 stays in the node frame. `test_node_ang_policy` holds both boards' signs
 from 5° to 40°.
 
@@ -164,69 +164,100 @@ CALIBRATE's steps on this board: SCREEN UP, SCREEN DOWN, USB-C UP, USB-C
 DOWN, RIGHT EDGE UP (node +Y down), LEFT EDGE UP (node +Y up). The edges
 are named as the screen reads, USB-C at the top; the 1.85, read with
 USB-C at the bottom, names the same two steps LEFT EDGE UP and RIGHT EDGE
-UP (`NC_CAL_EDGE_SWAP` in the board header). Turned to landscape, the
-two steps name the top and the bottom edge ([Orientation](#orientation)).
-The console's
+UP (`NC_CAL_EDGE_SWAP` in the board header). CALIBRATE always draws
+upright, so these names hold in every ORIENTATION. The console's
 `ang cal face 3` reads `right edge up (+Y down)`, `ang cal face 2`
 `left edge up (+Y up)`.
 
 The calibration's NVS record carries version 2: offsets and scales in the
 node frame. A version 1 record holds them in the chip's axes. This board
-does not apply one: the ANGLE face shows `NOT CALIBRATED` and the frames
+does not apply one: the ANGLE home shows `NOT CALIBRATED` and the frames
 carry UNCAL until CALIBRATE runs again. The 1.85, whose chip axes are the
 node frame, applies version 1 records as before.
 
-## Faces
+## Screens
 
-The faces are the round node's scenes drawn for the rectangle by
-`dkr_render_scene()`: the title tag, the pill with the link bars and the
-battery, the body, the hints, and up to six rings. Every ring follows the
-display's outline, a rounded rectangle with the panel's corner radius
-(R5.75mm on the 17.75mm of the 172 columns, 56px), where the round face's
-follows a circle. A ring's share runs from the top center clockwise along
-the path; the angle ring maps the deflection the same way, half the path
-per side: ARC SCALE reaches the bottom center. A hold's ring fills along
-the next path inside. The text area lies 2px inside the innermost ring a
-face uses: 160px wide on the ANGLE face, 132px with six rings. A text
-block with free rows about it wraps onto up to 3 lines; a line that fits
-in no other font stands in 6x12. Every string lies inside the text area
-and inside its cell, none over another (`test_node_rface`,
-`test_node_aface`, English and German).
+The glass is 17.75mm across for 172 pixels: 9.69px/mm. The panel's
+smallest target is 7.2mm (`UI_TAP_MIN`, 48px at 6.67px/mm); on the
+C6-1.47 that is 70px, and every button, row, tile and key is 70px or more
+in both directions. The glass's corners are rounded with a radius of 56px
+(R5.75mm); every text and target lies inside the outline 3px in from the
+edge (`test_node_bui`, English and German, upright and turned).
 
-| Face | Shows |
+| Rows | Part |
 | --- | --- |
-| ![ANGLE, linked](img/c6node-angle.png) | +12.4° with LENGTH 60mm from the panel: the ring clockwise down the right side |
-| ![ANGLE without a link](img/c6node-angle-local.png) | -23.0°, the ring anticlockwise down the left side |
+| 10 to 29 | the band: the screen's name across the glass; no target |
+| 32 to 47 | the state line: the link, its bars, the battery |
+| 52 to 221 | the body: 2 rows of 70px at a pitch of 74px, 2 × 2 tiles, or the reading cards |
+| 226 to 295 | the strip: BACK first where the screen goes back, 2 buttons of 70px |
+
+BACK is the strip's first button with the panel's word (`BACK`, `ZURÜCK`):
+the round node's tag is too narrow on the 172px glass. Where a screen has
+more buttons than the strip holds, the rest stand in the row above it. A
+band name wider than the glass at 6x12 drops its first word:
+INA228-MESSBEREICH reads MESSBEREICH. The hub's tiles show their names
+only; CALIBRATE's tile shows `CALIBRATED` or `NOT CALIBRATED`. On the
+MAX/MIN screen RESET PEAKS reads `RESET` (`LÖSCHEN`). CALIBRATE's BACK
+ends it; the step before is the round node's only.
+
+The panel's keypad and keyboard do not fit 7.2mm keys on 172px. SHUNT
+and LENGTH get the panel's `-` and `+` with hold-repeat (the first step
+on the press, then every 150ms from 500ms), from the value in force, by
+the value's own step (SHUNT 5, 10, 50 or 100µΩ; LENGTH 1mm to 100mm and
+5mm above, 0 below 10mm), held to the range. NAME gets `<` and `>` for
+the cursor and `-` and `+` for the character under it, in the round
+keyboard's order (A to Z, `-`, `_`, 0 to 9, `.`, SPACE), with
+hold-repeat. One past the end `+` starts a character at A and `-` at
+SPACE. The character under the cursor stands in brackets. CANCEL and OK
+sit on the strip. A NAME loses a character by a SPACE at its end: OK
+drops the spaces at either end.
+
+| Screen | Shows |
+| --- | --- |
+| ![The boot screen](img/c6node-boot.png) | 10s after the start: each value under its label |
+| ![The POWER home](img/c6node-meter.png) | the POWER role's cards, linked |
+| ![No sensor](img/c6node-no-sensor.png) | no window from the INA228: dashes, `NO SENSOR`, on USB |
+| ![MAX/MIN](img/c6node-extremes.png) | the highest and lowest; BACK and RESET |
+| ![ANGLE, linked](img/c6node-angle.png) | +12.4° with LENGTH 60mm from the panel |
+| ![ANGLE without a link](img/c6node-angle-local.png) | -23.0°, the bar left of the middle |
 | ![A steep hinge](img/c6node-angle-steep.png) | about Y, q 0.62g, not calibrated |
-| ![A hinge too steep](img/c6node-angle-too-steep.png) | q 0.31g: the number dimmed, the ring red |
+| ![A hinge too steep](img/c6node-angle-too-steep.png) | q 0.31g: the cards dimmed |
 | ![No LENGTH](img/c6node-angle-no-length.png) | no LENGTH on either end |
-| ![ZERO held](img/c6node-zero-hold.png) | the middle held 600ms: the second ring at 0.6 of its path |
 | ![ZERO SET](img/c6node-zero-set.png) | the 2s after a ZERO |
-| ![ZERO refused](img/c6node-zero-panel.png) | a hold while linked |
-| ![CALIBRATE](img/c6node-cal-step.png) | step 3, USB-C UP, held still 1.2s of 2s, 6 rim ticks |
+| ![ZERO refused](img/c6node-zero-panel.png) | ZERO tapped while linked |
+| ![BATTERY LOW](img/c6node-battery-low.png) | the cell at 3.48V |
+| ![The hub](img/c6node-setup-hub.png) | the POWER role's hub |
+| ![The ANGLE hub](img/c6node-setup-angle-hub.png) | the ANGLE role's hub |
+| ![SENSOR](img/c6node-setup-sensor.png) | INA228 ADDRESS, SHUNT; INA228 RANGE one drag down |
+| ![MOUNT](img/c6node-setup-mount.png) | NODE AXIS, LENGTH; ARC SCALE one drag down |
+| ![SCREEN](img/c6node-setup-screen.png) | DIM AFTER, AUTO OFF; ORIENTATION one drag down |
+| ![ROLE](img/c6node-setup-role.png) | ROLE's popup list |
+| ![INA228 ADDRESS](img/c6node-setup-addr.png) | INA228 ADDRESS's popup list on 0x45 |
+| ![SHUNT](img/c6node-setup-shunt.png) | SHUNT's `-` and `+` at 125uΩ |
+| ![LENGTH](img/c6node-setup-length.png) | LENGTH's `-` and `+` at 55mm |
+| ![NAME](img/c6node-setup-name.png) | NAME: `F5B-` with the cursor past its end |
+| ![I2C SCAN](img/c6node-setup-scan.png) | I2C SCAN: the board's AXS5106L and QMI8658 by name |
+| ![UNSAVED CHANGES](img/c6node-setup-leave.png) | two changes; STAY in the strip, DISCARD and SAVE above it |
+| ![CALIBRATE](img/c6node-cal-step.png) | step 3, USB-C UP, held still 1.2s of 2s; BACK and NEXT |
 | ![CALIBRATE's result](img/c6node-cal-result.png) | \|g\| of each face, ACCEPTED, SAVED |
-| ![The ANGLE SETUP](img/c6node-angle-setup.png) | the list on LENGTH |
-| ![ORIENTATION](img/c6node-angle-turn.png) | ORIENTATION's choice on USB-C LEFT |
-| ![Step 5](img/c6node-cal-edge.png) | step 5: RIGHT EDGE UP |
-| ![The boot face](img/c6node-boot.png) | 10s after the start, the time left as a ring |
-| ![METER](img/c6node-meter.png) | the POWER role's six readings and six rings |
+| ![SWITCH OFF?](img/c6node-off-ask.png) | released from 5s: KEEP ON framed |
+| ![BATTERY EMPTY](img/c6node-battery-empty.png) | under 3.30V three readings in a row: 2s, then deep sleep |
+| ![A step taken](img/c6node-cal-taken.png) | the face taken: its \|g\|, the next face, NEXT |
+| ![Refused](img/c6node-cal-refused.png) | REFUSED: AGAIN or DONE |
+| ![The hub with a change](img/c6node-setup-hub-dirty.png) | SAVE in green |
+| ![NODE](img/c6node-setup-node.png) | ROLE and NAME |
+| ![LIGHT](img/c6node-setup-light.png) | LIGHT |
+| ![INA228 RANGE](img/c6node-setup-range.png) | INA228 RANGE's popup list |
+| ![LIGHT's values](img/c6node-setup-light-pick.png) | LIGHT's popup list |
+| ![NODE AXIS](img/c6node-setup-axis.png) | NODE AXIS's popup list |
+| ![ARC SCALE](img/c6node-setup-arc.png) | ARC SCALE's popup list on 45° |
+| ![DIM AFTER](img/c6node-setup-dim.png) | DIM AFTER's popup list |
+| ![SETUP while linked](img/c6node-setup-panel.png) | SETUP tapped while linked |
 | ![The switch-off's warning](img/c6node-off-warn.png) | the BOOT key held 5s |
 | ![The update](img/c6node-update-ask.png) | a firmware update: the BOOT key held 1s accepts |
-| ![A step taken](img/c6node-cal-taken.png) | the face taken: its \|g\| and the next face |
-| ![LENGTH](img/c6node-angle-length.png) | LENGTH at 55mm, 60mm before |
-| ![BATTERY LOW](img/c6node-battery-low.png) | the cell at 3.48V |
-| ![METER without a sensor](img/c6node-no-sensor.png) | no window from the INA228: dashes, `NO SENSOR`, on USB |
-| ![EXTREMES](img/c6node-extremes.png) | the highest and lowest; the labels in 6x12 |
-| ![SETUP's list](img/c6node-setup-list.png) | the POWER role's list on SHUNT |
-| ![ROLE](img/c6node-setup-role.png) | ROLE's choice |
-| ![INA228 ADDRESS](img/c6node-setup-addr.png) | INA228 ADDRESS's choice on 0x45 |
-| ![SHUNT](img/c6node-setup-shunt.png) | SHUNT at 125µΩ |
-| ![NAME](img/c6node-setup-name.png) | NAME 4 characters into `F5B-PACK` |
-| ![I2C SCAN](img/c6node-setup-scan.png) | I2C SCAN with an INA228 and a TMP1075 on the header: the board's AXS5106L and QMI8658 by name |
-| ![OFF or KEEP ON](img/c6node-off-ask.png) | released from 5s: the focused choice in brackets |
-| ![BATTERY EMPTY](img/c6node-battery-empty.png) | under 3.30V three readings in a row: 2s, then deep sleep |
+| ![The update under way](img/c6node-update-send.png) | the transfer at 42% |
 
-`python3 tools/render_rnode.py --board c6147` writes every face into
+`python3 tools/render_rnode.py --board c6147` writes every screen into
 `docs/img/c6node-*.png` and `docs/img/de/`; `--check` compares them with
 the render.
 
@@ -235,11 +266,12 @@ the render.
 ORIENTATION in the ANGLE role's SETUP turns the screen: PORTRAIT (172 x
 320, USB-C at the top, the default), USB-C LEFT or USB-C RIGHT (320 x
 172, the board turned 90° so its USB-C end points left or right). Either
-wing side then reads the face upright. The row stands between DIM AFTER
-and CALIBRATE; only this board offers it. SAVE stores it in NVS
+wing side then reads the home upright. The row is the SCREEN tile's
+third, after AUTO OFF; only this board offers it. SAVE stores it in NVS
 namespace "node", key "turn" (1 byte: 0, 1 or 2); a stored value out of
-range reads as PORTRAIT. The screen turns on SAVE and at every start. The
-POWER role draws in portrait whatever is stored.
+range reads as PORTRAIT. The boot screen and the home turn at every
+start and when SETUP closes. The POWER role draws in portrait whatever
+is stored.
 
 The turn is the display's only: NODE AXIS, the IMU's axis map, the sign
 and the calibration stay as they are. The JD9853's memory access control
@@ -248,65 +280,58 @@ exchanged, columns reversed) for USB-C LEFT, 0xA0 (exchanged, rows
 reversed) for USB-C RIGHT (`NC_LCD_MADCTL_*` in the board header). The
 controller's 240 columns hold the 172 visible ones from column 34; in
 landscape they are the frame's rows, and the 34 goes to the row window.
-The touch's points turn with the picture (`dkr_turn_point()`), and the
-touch zones are thirds of the 320px width: x under 106 a detent
-anticlockwise, x over 214 a detent clockwise.
+The touch's points turn with the picture (`nui_turn_point()`).
 
-CALIBRATE names the steps by the screen as it reads. Turned, the long
-edges are the top and the bottom one: step 5 (node +Y down) reads TOP
-EDGE UP with USB-C at the left and BOTTOM EDGE UP with USB-C at the
-right, step 6 the other. Each step asks for the same pose of the board
-in every orientation.
+Turned, the boot screen, the ANGLE home and the popups draw at 320 x 172:
+the band's row holds the name at the left and the state line at the
+right (rows 6 to 23), the two cards stand side by side (rows 26 to 85),
+one state line under them in 6x12, and the strip holds ZERO and SETUP
+(rows 99 to 168). The cards drop their second line (ARC SCALE, LENGTH).
+SETUP, its lists, popups and steppers and CALIBRATE draw upright: the
+screen turns back while they are open and turns again on the home.
 
-The landscape faces: one top row with the title tag at the left and the
-link bars, the pill and the battery at the right; the body centered on
-the left 212 columns; the two hints in a column at the right behind a
-1px line. The ANGLE face puts DEFLECTION and the angle at the left, the
-hinge's lines in the right column, TRAILING EDGE with the travel at the
-bottom left and the second hint at the bottom right. Its ring is a bar
-along the top edge from a mark at the middle, to the right for a
-positive angle and to the left for a negative one; ARC SCALE fills the
-straight edge's half, 104px. Every string lies inside the outline and
-none over another (`test_node_aface`, English and German, both turns).
-
-| Face | Shows |
+| Screen | Shows |
 | --- | --- |
 | ![ANGLE, landscape](img/c6land-angle.png) | +12.4°, linked: the bar right of the middle |
 | ![ANGLE without a link, landscape](img/c6land-angle-local.png) | -23.0°: the bar left of the middle |
-| ![A steep hinge, landscape](img/c6land-angle-steep.png) | about Y, q 0.62g, not calibrated |
-| ![A hinge too steep, landscape](img/c6land-angle-too-steep.png) | q 0.31g: the number dimmed, the bar red |
+| ![A steep hinge, landscape](img/c6land-angle-steep.png) | about Y, q 0.62g |
+| ![A hinge too steep, landscape](img/c6land-angle-too-steep.png) | q 0.31g: the cards dimmed |
 | ![No LENGTH, landscape](img/c6land-angle-no-length.png) | no LENGTH on either end |
-| ![ZERO held, landscape](img/c6land-zero-hold.png) | the middle held 600ms: the ring along the outline |
 | ![ZERO SET, landscape](img/c6land-zero-set.png) | the 2s after a ZERO |
-| ![ZERO refused, landscape](img/c6land-zero-panel.png) | a hold while linked |
+| ![ZERO refused, landscape](img/c6land-zero-panel.png) | ZERO tapped while linked |
 | ![BATTERY LOW, landscape](img/c6land-battery-low.png) | the cell at 3.48V |
-| ![The boot face, landscape](img/c6land-angle-boot.png) | the ANGLE role 3s after the start |
-| ![The ANGLE SETUP, landscape](img/c6land-angle-setup.png) | the list on LENGTH |
-| ![ORIENTATION, landscape](img/c6land-angle-turn.png) | ORIENTATION's choice on USB-C LEFT |
-| ![LENGTH, landscape](img/c6land-angle-length.png) | LENGTH at 55mm, 60mm before |
-| ![CALIBRATE, landscape](img/c6land-cal-step.png) | step 3, USB-C UP, held still 1.2s of 2s |
-| ![A step taken, landscape](img/c6land-cal-taken.png) | the face taken: its \|g\| and the next face |
-| ![Step 5, landscape](img/c6land-cal-edge.png) | step 5 with USB-C at the left: TOP EDGE UP |
-| ![CALIBRATE's result, landscape](img/c6land-cal-result.png) | \|g\| of each face, ACCEPTED, SAVED |
+| ![The boot screen, landscape](img/c6land-boot.png) | the ANGLE role's boot screen turned |
 | ![The update, landscape](img/c6land-update-ask.png) | a firmware update offered |
 | ![The switch-off's warning, landscape](img/c6land-off-warn.png) | the BOOT key held 5s |
-| ![OFF or KEEP ON, landscape](img/c6land-off-ask.png) | released from 5s |
+| ![SWITCH OFF?, landscape](img/c6land-off-ask.png) | released from 5s, in the ANGLE role |
 | ![BATTERY EMPTY, landscape](img/c6land-battery-empty.png) | under 3.30V: 2s, then deep sleep |
+| ![The update under way, landscape](img/c6land-update-send.png) | the transfer at 42% |
 
-`python3 tools/render_rnode.py --board c6147l` writes the landscape faces,
+`python3 tools/render_rnode.py --board c6147l` writes the landscape screens,
 USB-C at the left, into `docs/img/c6land-*.png` and `docs/img/de/`. USB-C
 RIGHT shows the same frame; the display turns it the other way.
 
-## Touch zones
+## Touch
 
-The glass is cut in three columns of the 172px width: the left third (x
-under 57) is a detent anticlockwise, the right third (x over 115) a detent
-clockwise, the middle a PRESS on release, held 1,000ms a HOLD. A side held
-500ms repeats a detent every 150ms; a touch that moves more than 30px
-gives nothing. A detent moves a list's focus or a value, a PRESS opens or
-takes, a HOLD goes back; on the ANGLE face a HOLD is ZERO. The AXS5106L is read every
-20ms at 0x63: register 0x01 written, a stop, 6 bytes read; its x runs
-right to left on the frame and is mirrored (`axs5106_map()`).
+A tap acts when the finger lifts on the target it went down on; a move of
+more than 12px (1.2mm) is a drag that scrolls a list by whole rows, one
+row per 74px. The AXS5106L is read every 20ms at 0x63: register 0x01
+written, a stop, 6 bytes read; its x runs right to left on the frame and
+is mirrored (`axs5106_map()`). Every touch counts as activity for the
+latch's dimming and AUTO OFF; while a power popup stands only its OFF and
+KEEP ON count.
+
+The display task runs every 20ms. A new page, or a page whose items
+moved, came or went (a new hinge band adds or drops a line), is drawn and
+sent whole: 110,080 bytes on the SPI (serial peripheral interface) bus at
+40MHz (5MB/s), about 22ms. Otherwise only the boxes whose content changed
+go, each drawn whole first. The ANGLE home's readings change with every
+angle frame, 50 times a second: upright the two cards and the hinge line,
+its q new with every frame in the STEEP band, 53,584 bytes at most,
+10.7ms on the bus; turned 50,832 bytes, 10.2ms. A pressed look that
+changes in the same 20ms as the readings goes alone, the readings 20ms
+later, so no 20ms sends both. The hinge band holds 0.01g past its
+threshold ([The round node's screens](Nodes-round.md)).
 
 ## Building and flashing
 
@@ -333,7 +358,7 @@ as the C6-1.47 node; it writes the image at 0x0.
 
 ## Current limitations
 
-- The faces, the touch zones and their orientation against the glass, the
+- The touch's orientation against the glass, the
   landscape turns' directions (read off the controller's MADCTL rules), the
   colours, the IMU axis map against the board's silkscreen, the cell's
   reading and the time of a full frame have not run on hardware.

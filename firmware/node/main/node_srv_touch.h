@@ -16,7 +16,19 @@
  * | --- | --- |
  * | a tap on a tile of the overview | opens that channel's view |
  * | a tap on the channel view's band | back to the overview |
- * | a hold of 2s anywhere | resets every channel's peak, once |
+ * | the press on `RAIL OFF` (RAIL reads 1) | RAIL 0, at once |
+ * | a hold of 2s on `HOLD 2s: RAIL ON` | RAIL 1, once |
+ * | `RAIL` (the pages wait after an IDENTITY or the IOmcu is lost, RAIL reads 0) | nothing |
+ * | the press on `PORT OFF` (the port's PORT_WANT bit set) | that bit cleared, at once |
+ * | a hold of 2s on `HOLD 2s: PORT ON` (a port switch fitted) | that bit set, once |
+ * | a hold of 2s anywhere else | resets every channel's peak, once |
+ *
+ * What a hold does is decided where its press started (nss_hold_on()): a
+ * press on an OFF button or on `NO PORT SWITCH` holds to nothing.  A
+ * button's touch zone is its box and NSS_ZONE_PAD around it.  The OFF acts
+ * on the press, never on the release, so a finger that slides off still
+ * switches it off.  The node core reads one touch point: a second finger
+ * while a press runs is not seen.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -61,6 +73,10 @@ typedef enum {
     NSS_ACT_OPEN,         /**< open the channel view of an output */
     NSS_ACT_BACK,         /**< back to the overview */
     NSS_ACT_RESET_PEAKS,  /**< reset every peak */
+    NSS_ACT_RAIL_ON,      /**< RAIL 1, after the hold */
+    NSS_ACT_RAIL_OFF,     /**< RAIL 0, on the press */
+    NSS_ACT_PORT_ON,      /**< the port's PORT_WANT bit set, after the hold */
+    NSS_ACT_PORT_OFF,     /**< the port's PORT_WANT bit cleared, on the press */
 } nss_act_t;
 
 /**
@@ -80,6 +96,13 @@ void nss_touch_init(nss_touch_t *t);
  */
 nss_ev_t nss_touch_step(nss_touch_t *t, bool down, int x, int y,
                         uint32_t now_ms);
+
+/**
+ * @brief End the press running without a hold or a tap: its HOLD never
+ *        fires, its release is no tap.  The next finger starts a new press.
+ * @param t The touch.
+ */
+void nss_touch_cancel(nss_touch_t *t);
 
 /**
  * @brief The hold's progress for its bar.
@@ -103,12 +126,33 @@ uint16_t nss_touch_progress(const nss_touch_t *t, uint32_t now_ms);
 void nss_touch_map(int tx, int ty, int *sx, int *sy);
 
 /**
- * @brief What an event does on the screen.
+ * @brief What a hold of a press started at a point would do.
+ * @param m The model as drawn.
+ * @param x Screen px.
+ * @param y Screen px.
+ * @return nss_hold_t.
+ */
+uint8_t nss_hold_on(const nss_model_t *m, int x, int y);
+
+/**
+ * @brief Capture at a PRESS what its hold may do: m->hold_on from
+ *        nss_hold_on() and, for a PORT hold, the output in m->hold_k.
+ * @param m The model as drawn.  @param x The press, screen px.
+ * @param y The press, screen px.
+ */
+void nss_press_capture(nss_model_t *m, int x, int y);
+
+/**
+ * @brief What an event does on the screen.  A HOLD does what the press
+ *        was captured for (m->hold_on and m->hold_k, set from nss_hold_on()
+ *        at the PRESS), never what the model offers when the hold fires:
+ *        a press that switched the rail off is no RAIL ON 2s later.
  * @param m  The model as drawn.
  * @param ev The event.
  * @param x  Where the press started, screen px.
  * @param y  Where the press started, screen px.
- * @param k  Receives the output for NSS_ACT_OPEN.
+ * @param k  Receives the output for NSS_ACT_OPEN, NSS_ACT_PORT_ON and
+ *           NSS_ACT_PORT_OFF.
  * @return The action.
  */
 nss_act_t nss_act(const nss_model_t *m, nss_ev_t ev, int x, int y, int *k);

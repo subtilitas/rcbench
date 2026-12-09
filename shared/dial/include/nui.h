@@ -68,7 +68,13 @@ typedef struct {
                            edge; 0 round */
     int16_t corner;   /**< rectangle: the glass's corner radius; 0 round */
     int16_t tag_y;    /**< the tag's top */
-    int16_t tag_w;    /**< the tag's widest */
+    int16_t tag_w;    /**< the tag's widest; 0: the band's title takes
+                           the span at its rows */
+    int16_t tag_h;    /**< the tag's height: tap where it is BACK's
+                           target, the title's line where BACK is in the
+                           strip */
+    bool    back_strip; /**< BACK is the strip's first button, not the
+                             tag */
     int16_t state_y;  /**< the state line's top (16px) */
     int16_t body_y;   /**< the body's top */
     int16_t body_y2;  /**< one past the body's last row */
@@ -154,6 +160,9 @@ typedef struct {
     int16_t    pitch;      /**< a drag's row: the list's pitch, 0 none */
     uint8_t    inset;      /**< px the builders keep further off the
                                 outline: a popup's rim */
+    uint16_t   back;       /**< back_strip frames: BACK's action the band
+                                took, for nui_strip(); 0 none */
+    char       back_word[NUI_TXT]; /**< BACK's word on the strip */
     nui_item_t it[NUI_ITEMS]; /**< the items, drawn in order */
     nui_item_t spare;      /**< what nui_add() hands out when full */
 } nui_page_t;
@@ -309,31 +318,124 @@ unsigned nui_clipped(void);
  */
 gfx_color_t nui_color(uint8_t id);
 
+/** @brief A turned screen: where the long side of a portrait glass is.
+ *  The values are NST_TURN_*'s. @{ */
+#define NUI_TURN_NONE  0u /**< upright */
+#define NUI_TURN_LEFT  1u /**< landscape, USB-C at the left */
+#define NUI_TURN_RIGHT 2u /**< landscape, USB-C at the right */
+/** @} */
+
+/**
+ * @brief A touch point on the upright glass in the frame of a turned
+ *        screen.
+ * @param turn NUI_TURN_*
+ * @param w    the upright glass's width, px
+ * @param h    the upright glass's height, px
+ * @param px   the upright column
+ * @param py   the upright row
+ * @param x    receives the turned frame's column; NULL skips it
+ * @param y    receives the turned frame's row; NULL skips it
+ */
+void nui_turn_point(uint8_t turn, int w, int h, int px, int py, int *x,
+                    int *y);
+
+/** @brief The most rectangles nui_dirty() hands out; past it the
+ *  cheapest join takes a slot. */
+#define NUI_DIRTY_MAX 6u
+/** @brief nui_dirty()'s answer when the whole page is drawn again. */
+#define NUI_DIRTY_FULL 0xFFu
+/** @brief Px a changed item's rectangle grows by: a framed button's
+ *  outline lies 3px outside it. */
+#define NUI_DIRTY_PAD 3
+
+/**
+ * @brief What of the frame changes from one page to the next: nothing,
+ *        the rectangles of the items that differ (grown by NUI_DIRTY_PAD,
+ *        two joined where the join holds no more pixels than the two
+ *        apart), or the whole page when its items moved,
+ *        came or went.  A target whose pressed look changes counts as an
+ *        item that differs.
+ * @param was      the page the frame shows; NULL: the whole page
+ * @param was_down the target drawn pressed on it, 0 none
+ * @param now      the page to show
+ * @param now_down the target to draw pressed, 0 none
+ * @param out      receives up to NUI_DIRTY_MAX rectangles
+ * @return their count, 0 for none, or NUI_DIRTY_FULL
+ */
+unsigned nui_dirty(const nui_page_t *was, uint16_t was_down,
+                   const nui_page_t *now, uint16_t now_down,
+                   gfx_rect_t out[NUI_DIRTY_MAX]);
+
+/** @brief What nui_dirty_tick() hands out.  @{ */
+#define NUI_PART_ALL     0u /**< the next page, its pressed look */
+#define NUI_PART_PRESS   1u /**< the page shown, the next pressed look */
+#define NUI_PART_CONTENT 2u /**< the next page, the pressed look shown */
+/** @} */
+
+/**
+ * @brief One tick's share of nui_dirty(): where a pressed look and the
+ *        page's content both change, only one of them goes this tick, the
+ *        press first and the content on the next, so no tick sends both.
+ *        After a tick that sent the press alone, the content goes alone,
+ *        so a finger that moves every tick does not hold the content back.
+ * @param was        the page the frame shows; NULL: the whole page
+ * @param was_down   the target drawn pressed on it, 0 none
+ * @param now        the page to show
+ * @param now_down   the target to draw pressed, 0 none
+ * @param press_went the last tick sent NUI_PART_PRESS
+ * @param out        receives up to NUI_DIRTY_MAX rectangles
+ * @param part       receives NUI_PART_*: which page to draw them from
+ *                   and with which pressed look; NULL ignores it
+ * @return their count, 0 for none, or NUI_DIRTY_FULL
+ */
+unsigned nui_dirty_tick(const nui_page_t *was, uint16_t was_down,
+                        const nui_page_t *now, uint16_t now_down,
+                        bool press_went, gfx_rect_t out[NUI_DIRTY_MAX],
+                        uint8_t *part);
+
+/**
+ * @brief Draw a page inside one rectangle only: the background and every
+ *        item, clipped to it; the rest of the canvas stays.
+ * @param p    the page
+ * @param c    the canvas
+ * @param down the target drawn pressed, 0 none
+ * @param r    the rectangle
+ */
+void nui_draw_rect(const nui_page_t *p, gfx_canvas_t *c, uint16_t down,
+                   gfx_rect_t r);
+
 /* ------------------------------------------------------------ builders */
 
 /**
- * @brief The band: the tag at the frame's top and the state line.
+ * @brief The band: the tag at the frame's top and the state line.  On a
+ *        frame with back_strip the tag is the title alone, no target, and
+ *        BACK waits for nui_strip(), which puts it first.
  * @param p     the page
  * @param title the tag's text
- * @param back  the tag goes back: a chevron, the action @p act
- * @param act   the tag's action when it goes back
+ * @param back  BACK's word: the tag goes back (a chevron on the round
+ *              glass), the action @p act; NULL: it does not
+ * @param act   the action of BACK
  * @param st    the state line; NULL none
  */
-void nui_band(nui_page_t *p, const char *title, bool back, uint16_t act,
-              const nui_state_t *st);
+void nui_band(nui_page_t *p, const char *title, const char *back,
+              uint16_t act, const nui_state_t *st);
 
 /**
- * @brief The strip: up to 3 buttons side by side at the frame's strip.
+ * @brief The strip: buttons side by side at the frame's strip, BACK first
+ *        where the band left it for the strip; the buttons that do not fit
+ *        the strip's width at the frame's tap go into rows above it.
  * @param p the page
- * @param b the buttons
- * @param n their count, 1 to 3
+ * @param b the buttons; NULL with @p n 0 for BACK alone
+ * @param n their count, 0 to 3
  */
 void nui_strip(nui_page_t *p, const nui_btn_t *b, unsigned n);
 
 /**
- * @brief Buttons side by side across the span over rows y to y + tap - 1.
+ * @brief Buttons side by side across the span over rows y to y + tap - 1;
+ *        where they would be narrower than tap, as many as fit in that
+ *        row and the rest in rows above it, a pitch apart.
  * @param p the page
- * @param y their top
+ * @param y the lowest row's top
  * @param b the buttons
  * @param n their count, 1 to 4
  */

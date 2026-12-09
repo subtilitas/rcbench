@@ -7,7 +7,7 @@
  *        nui_draw() (shared/dial).  Driven by tools/render_rnode.py, whose
  *        committed images CI compares with the current render.
  *
- *     render_bnode <out.ppm> <scene> <en|de>
+ *     render_bnode <out.ppm> <scene> <en|de> [round|port|land]
  *
  * SPDX-License-Identifier: MIT
  */
@@ -16,7 +16,7 @@
 
 #include "bui_scenes.h"
 
-/** @brief The frame: 360 x 360. */
+/** @brief The frame: 360 x 360 at most. */
 static gfx_color_t s_fb[360 * 360];
 
 /**
@@ -44,16 +44,22 @@ static int write_ppm(const char *path, int w, int h)
 
 /**
  * @brief Render a scene.
- * @param argc 4
- * @param argv the program, the PPM, the scene, the language
+ * @param argc 4 or 5
+ * @param argv the program, the PPM, the scene, the language, the frame
  * @return 0, or 1 on a bad argument or a write that failed
  */
 int main(int argc, char **argv)
 {
-    if (argc != 4 || (strcmp(argv[3], "en") != 0
-                      && strcmp(argv[3], "de") != 0)) {
-        fprintf(stderr, "usage: render_bnode <out.ppm> <scene> <en|de>\n");
+    if ((argc != 4 && argc != 5)
+        || (strcmp(argv[3], "en") != 0 && strcmp(argv[3], "de") != 0)) {
+        fprintf(stderr, "usage: render_bnode <out.ppm> <scene> <en|de>"
+                        " [round|port|land]\n");
         return 1;
+    }
+    if (argc == 5) {
+        g_bs_geo = strcmp(argv[4], "port") == 0   ? NUI_GEO_PORT
+                   : strcmp(argv[4], "land") == 0 ? NUI_GEO_LAND
+                                                  : NUI_GEO_ROUND;
     }
     static bs_t b;
     static nui_page_t p;

@@ -1,28 +1,26 @@
 #!/usr/bin/env python3
 """Render the touch nodes' screens on the host and save them as PNG images.
 
-The Waveshare ESP32-S3-Touch-LCD-1.85's screens are the bench-style pages
-of firmware/node/main/node_bui*.c from the fixed states in
-test/host/bui_scenes.h (test/host/render_bnode.c), drawn by nui_draw() at
-360 x 360.  The Waveshare ESP32-C6-Touch-LCD-1.47's faces are built by
-firmware/node/main/node_rface.c from the fixed states in
-test/host/render_rnode.c and drawn by dkr_render_scene() at 172 x 320 and,
-turned to landscape with USB-C at the left (ORIENTATION, the ANGLE role
-only), at 320 x 172 (shared/dial).  A PNG (Portable Network Graphics) image
-is written for each screen as the node's frame holds it: English into
+The screens are the bench-style pages of firmware/node/main/node_bui*.c
+from the fixed states in test/host/bui_scenes.h (test/host/render_bnode.c),
+drawn by nui_draw(): on the Waveshare ESP32-S3-Touch-LCD-1.85 at 360 x 360,
+on the Waveshare ESP32-C6-Touch-LCD-1.47 at 172 x 320 and, turned to
+landscape (ORIENTATION, the boot screen, the ANGLE home and the popups),
+at 320 x 172.  A PNG (Portable Network Graphics) image is written for each
+screen as the node's frame holds it: English into
 docs/img/rnode-<scene>.png, docs/img/c6node-<scene>.png and
 docs/img/c6land-<scene>.png, German into docs/img/de/.
 
-    python3 tools/render_rnode.py                 # every face, every board
+    python3 tools/render_rnode.py                 # every screen, every board
     python3 tools/render_rnode.py meter -o /tmp/m.png --lang de --board ws185
     python3 tools/render_rnode.py --board c6147 angle
     python3 tools/render_rnode.py --board c6147l angle   # landscape
     python3 tools/render_rnode.py --check         # the committed images match
 
 --check compares pixels, not encoded bytes, and fails on any difference.
-That every string and every target fits the glass (inside radius 174 on
-the 1.85, inside the rounded text area on the C6-1.47) is test_node_bui's,
-test_node_rface's and test_node_aface's, in the host suite.
+That every text and every target fits the glass (inside radius 174 on the
+1.85, inside the rounded outline on the C6-1.47) is test_node_bui's, in
+the host suite.
 
 SPDX-License-Identifier: MIT
 """
@@ -47,18 +45,22 @@ STRICT = ["-Wall", "-Wextra", "-Werror", "-Wshadow", "-Wconversion",
 FP_FLAGS = ["-ffp-contract=off"]
 
 SOURCES = [
-    "test/host/render_rnode.c",
+    "test/host/render_bnode.c",
+    "firmware/node/main/node_bui.c",
+    "firmware/node/main/node_bui_set.c",
+    "firmware/node/main/node_bui_page.c",
+    "firmware/node/main/node_bui_ang.c",
+    "firmware/node/main/node_bui_keys.c",
     "firmware/node/main/node_rface.c",
-    "firmware/node/main/node_rmeter.c",
     "firmware/node/main/node_aface.c",
     "firmware/node/main/node_setup.c",
     "firmware/node/main/node_scan.c",
     "firmware/node/main/node_vmodel.c",
+    "shared/dial/nui_frame.c",
+    "shared/dial/nui_draw.c",
+    "shared/dial/nui_build.c",
     "shared/dial/dial_scene.c",
     "shared/dial/dial_text.c",
-    "shared/dial/dk518_draw.c",
-    "shared/dial/dkr_draw.c",
-    "shared/dial/dkr_land.c",
     "shared/ui/ui_theme.c",
     "shared/ncore/ncore_latch.c",
     "shared/ncore/ncore_policy.c",
@@ -75,21 +77,6 @@ SOURCES = [
             for p in (REPO / "shared" / "gfx").glob("*.c")),
 ]
 
-# The 1.85's bench-style screens: the pages and the parts they are built
-# from, with what they read.
-SOURCES_185 = [
-    "test/host/render_bnode.c",
-    "firmware/node/main/node_bui.c",
-    "firmware/node/main/node_bui_set.c",
-    "firmware/node/main/node_bui_page.c",
-    "firmware/node/main/node_bui_ang.c",
-    "firmware/node/main/node_bui_keys.c",
-    "shared/dial/nui_frame.c",
-    "shared/dial/nui_draw.c",
-    "shared/dial/nui_build.c",
-    *(s for s in SOURCES if s != "test/host/render_rnode.c"),
-]
-
 INCLUDES = [
     "firmware/node/main",
     "test/host",
@@ -103,45 +90,10 @@ INCLUDES = [
     "protocols/rcnode/include",
 ]
 
-# The faces, in render_rnode.c's order: name -> what it shows.
-SCENES = {
-    "boot": "the boot face 3s in: role, BLE name, firmware, SETUP offered",
-    "meter": "METER in a run on a 6S pack, linked",
-    "no-sensor": "METER without a window from the INA228, on USB",
-    "extremes": "EXTREMES: the run's highest and lowest",
-    "setup-list": "SETUP's list on SHUNT",
-    "setup-role": "ROLE's choice: POWER or ANGLE",
-    "setup-addr": "INA228 ADDRESS's choice on 0x45",
-    "setup-shunt": "SHUNT's value face at 125uOhm",
-    "setup-name": "NAME 4 characters into F5B-PACK",
-    "setup-scan": "I2C SCAN of the board's bus, its own parts named",
-    "update-ask": "an update offered: the BOOT key held accepts",
-    "angle": "ANGLE linked, +12.4 deg, LENGTH 60mm from the panel",
-    "angle-local": "ANGLE without a link, -23.0 deg, HOLD: ZERO",
-    "angle-steep": "about Y, HINGE STEEP 0.62g, NOT CALIBRATED",
-    "angle-too-steep": "HINGE TOO STEEP 0.31g, number dimmed, ring red",
-    "angle-no-length": "no LENGTH: SET LENGTH FOR mm",
-    "zero-hold": "the middle held 600ms: the second ring",
-    "zero-set": "ZERO SET: this screen only, not saved",
-    "zero-panel": "ZERO refused while linked: ZERO ON THE PANEL",
-    "cal-step": "CALIBRATE step 3 of 6, held still 1.2s of 2s",
-    "cal-taken": "CALIBRATE step 3 taken: PRESS: NEXT",
-    "cal-result": "CALIBRATE's result: |g| per face, ACCEPTED",
-    "cal-edge": "CALIBRATE step 5: the long edge the screen names",
-    "angle-setup": "the ANGLE SETUP's list on LENGTH",
-    "angle-length": "LENGTH's value face at 55mm, 60mm before",
-    "angle-turn": "ORIENTATION's choice on USB-C LEFT",
-    "angle-boot": "the boot face 3s in, in the ANGLE role",
-    "battery-low": "the cell at 3.48V: BATTERY LOW",
-    "off-warn": "the PWR key held 5s: release to switch off, hold to unbind",
-    "off-ask": "the PWR key released after 5s: OFF or KEEP ON",
-    "battery-empty": "the cell under 3.30V: BATTERY EMPTY, SWITCHING OFF",
-    "on-usb": "OFF on USB: UNPLUG TO SWITCH OFF",
-}
 
 # The 1.85's bench-style screens, in bui_scenes.h's order: name -> what it
 # shows.
-SCENES_185 = {
+SCENES = {
     "boot": "the boot screen 3s in: board, role, BLE name, firmware, SETUP",
     "meter": "the POWER home in a run on a 6S pack, linked",
     "no-sensor": "the POWER home without a window from the INA228, on USB",
@@ -194,18 +146,22 @@ LANGS = {"en": ".", "de": "de"}
 
 # The scenes the C6-1.47 shows in the POWER role only: its landscape frame
 # is the ANGLE role's.
-POWER_ONLY = {"boot", "meter", "no-sensor", "extremes", "setup-list",
-              "setup-role", "setup-addr", "setup-shunt", "setup-name",
-              "setup-scan"}
+# The C6-1.47 upright draws every scene but the keyboard's pages and a
+# typed value out of range (it steps values, it does not type them), and
+# ON USB and SWITCHING OFF, which it sleeps through (bui_scenes.h,
+# bs_on_frame()).
+PORT_SKIP = {"setup-name-digits", "setup-shunt-refused", "on-usb",
+             "switching-off"}
 
-# The boards: the images' prefix, the renderer's last arguments, the
-# scenes the board never shows (the C6-1.47 has no latch: its off is deep
-# sleep, so no ON USB message; only its screen turns, so only it has
-# ORIENTATION and the landscape boot face), and its scenes.
+# The C6-1.47 turned draws the boot screen, the ANGLE home and the popups.
+LAND_PREFIXES = ("boot", "angle", "zero-", "battery-", "off-", "update-")
+
+# board -> (image prefix, the renderer's frame, its scenes).
 BOARDS = {
-    "ws185": ("rnode", [], set(), SCENES_185),
-    "c6147": ("c6node", ["c6147"], {"on-usb", "angle-boot"}, SCENES),
-    "c6147l": ("c6land", ["c6147", "left"], {"on-usb"} | POWER_ONLY, SCENES),
+    "ws185": ("rnode", "round", list(SCENES)),
+    "c6147": ("c6node", "port", [n for n in SCENES if n not in PORT_SKIP]),
+    "c6147l": ("c6land", "land",
+               [n for n in SCENES if n.startswith(LAND_PREFIXES)]),
 }
 
 
@@ -246,7 +202,7 @@ def render(exe: pathlib.Path, tmp: pathlib.Path, name: str, lang: str,
     """
     from PIL import Image
     ppm = tmp / f"{board}-{name}-{lang}.ppm"
-    subprocess.run([str(exe), str(ppm), name, lang, *BOARDS[board][1]],
+    subprocess.run([str(exe), str(ppm), name, lang, BOARDS[board][1]],
                    check=True)
     return Image.open(ppm).convert("RGB")
 
@@ -316,7 +272,7 @@ def main() -> int:
 
     langs = list(LANGS) if args.lang == "all" else [args.lang]
     boards = list(BOARDS) if args.board == "all" else [args.board]
-    known = set(SCENES) | set(SCENES_185)
+    known = set(SCENES)
     for name in args.scenes:
         if name not in known:
             sys.exit(f"unknown scene {name!r}")
@@ -328,19 +284,13 @@ def main() -> int:
     failed = False
     with tempfile.TemporaryDirectory() as td:
         tmp = pathlib.Path(td)
-        exes = {
-            "ws185": build(tmp, SOURCES_185, "render_bnode"),
-            "c6": build(tmp, SOURCES, "render_rnode"),
-        }
+        exe = build(tmp, SOURCES, "render_bnode")
         for board in boards:
-            prefix, _, skip, scenes = BOARDS[board]
-            exe = exes["ws185" if board == "ws185" else "c6"]
+            prefix, _, scenes = BOARDS[board]
             wanted = [n for n in (args.scenes or list(scenes))
                       if n in scenes]
             for lang in langs:
                 for name in wanted:
-                    if name in skip:
-                        continue
                     out = args.output or (args.dir / LANGS[lang]
                                           / f"{prefix}-{name}.png")
                     shown = f"{LANGS[lang]}/{out.name}".lstrip("./")

@@ -14,6 +14,9 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <stdio.h>
+#include <stdlib.h>
+
 #include "greatest.h"
 
 #include "bui_scenes.h"
@@ -454,6 +457,264 @@ TEST_CASE(the_power_popup_offers_off_and_keep_on)
     CHECK((nui_find(&s_p, NB_A_OFF)->flags & NUI_F_ON) != 0u);
 }
 
+/**
+ * @brief A page's strip on the C6-1.47 upright: BACK is a button of its
+ *        own, the leftmost of the strip's row, 7.2mm or more.
+ * @param p the page
+ * @return BACK's item, NULL when the page has none
+ */
+static const nui_item_t *c6_back(const nui_page_t *p)
+{
+    const nui_item_t *bk = nui_find(p, NB_A_BACK);
+    if (bk == NULL) {
+        return NULL;
+    }
+    for (unsigned i = 0u; i < p->n; ++i) {
+        const nui_item_t *it = &p->it[i];
+        if (it->kind == NUI_K_BTN && it->r.y == bk->r.y && it->r.x < bk->r.x) {
+            return NULL;   /* not the leftmost */
+        }
+    }
+    return bk;
+}
+
+/** @brief The C6-1.47 upright: the band is no target; every screen that
+ *  goes back has BACK first on its strip, and it goes back as the round
+ *  glass's tag does. */
+TEST_CASE(c6_back_is_the_strips_first_button)
+{
+    static bs_t b;
+    static nui_page_t p;
+    g_bs_geo = NUI_GEO_PORT;
+    bs_start(&b, RCNODE_ROLE_POWER, RCNODE_LANG_EN);
+    bs_setup(&b);
+    bs_page(&b, &p);
+    CHECK_EQ(p.it[0].kind, NUI_K_TAG);
+    CHECK_EQ(p.it[0].act, 0u);
+    const nui_item_t *bk = c6_back(&p);
+    CHECK(bk != NULL && bk->r.w >= 70 && bk->r.h >= 70);
+    CHECK(bk != NULL && bk->r.y == nui_frame(NUI_GEO_PORT)->strip_y);
+    (void)bs_tap(&b, NB_A_TILE + NB_T_SENSOR);
+    CHECK_EQ(b.s.scr, NB_LIST);
+    bs_page(&b, &p);
+    CHECK(c6_back(&p) != NULL);
+    (void)bs_tap(&b, NB_A_BACK);
+    CHECK_EQ(b.s.scr, NB_HUB);
+    (void)bs_tap(&b, NB_A_TILE + NB_T_SCAN);
+    bs_page(&b, &p);
+    CHECK(c6_back(&p) != NULL);
+    (void)bs_tap(&b, NB_A_BACK);
+    CHECK_EQ(b.s.scr, NB_HUB);
+    bs_page(&b, &p);
+    (void)bs_tap(&b, NB_A_BACK);
+    CHECK_EQ(b.s.scr, NB_HOME);
+    bs_page(&b, &p);
+    CHECK(nui_find(&p, NB_A_BACK) == NULL);
+    (void)bs_tap(&b, NB_A_PEAKS);
+    bs_page(&b, &p);
+    CHECK(c6_back(&p) != NULL);
+    CHECK(nui_find(&p, NB_A_RESET) != NULL);
+    (void)bs_tap(&b, NB_A_BACK);
+    CHECK_EQ(b.s.scr, NB_HOME);
+    /* CALIBRATE: BACK ends it, NEXT beside it. */
+    bs_start(&b, RCNODE_ROLE_ANGLE, RCNODE_LANG_DE);
+    bs_setup(&b);
+    (void)bs_tap(&b, NB_A_TILE + NB_T_CAL);
+    CHECK_EQ(b.s.scr, NB_CAL);
+    bs_page(&b, &p);
+    CHECK(c6_back(&p) != NULL);
+    CHECK(nui_find(&p, NB_A_NEXT) != NULL);
+    CHECK(nui_find(&p, NB_A_PREV) == NULL);
+    g_bs_geo = NUI_GEO_ROUND;
+}
+
+/** @brief The C6-1.47's stepper: SHUNT and LENGTH from the value in force,
+ *  by their steps, held to their ranges; OK takes, CANCEL keeps. */
+TEST_CASE(c6_steppers_step_inside_the_range)
+{
+    static bs_t b;
+    static nui_page_t p;
+    g_bs_geo = NUI_GEO_PORT;
+    bs_start(&b, RCNODE_ROLE_POWER, RCNODE_LANG_EN);
+    bs_setup(&b);
+    bs_row(&b, NRF_ROW_SHUNT);
+    CHECK_EQ(b.s.scr, NB_PAD);
+    CHECK_STR_EQ(b.s.buf, "125");
+    bs_page(&b, &p);
+    const nui_item_t *k = nui_find(&p, NB_A_PLUS);
+    CHECK(k != NULL && (k->flags & NUI_F_REPEAT) != 0u && k->r.w >= 70
+          && k->r.h >= 70);
+    CHECK(nui_find(&p, NB_A_CHAR + '1') == NULL);   /* no keypad */
+    (void)bs_tap(&b, NB_A_PLUS);
+    CHECK_STR_EQ(b.s.buf, "130");
+    (void)bs_tap(&b, NB_A_MINUS);
+    (void)bs_tap(&b, NB_A_MINUS);
+    CHECK_STR_EQ(b.s.buf, "120");
+    for (int i = 0; i < 40; ++i) {
+        (void)bs_tap(&b, NB_A_MINUS);
+    }
+    CHECK_STR_EQ(b.s.buf, "50");
+    (void)bs_tap(&b, NB_A_CANCEL);
+    CHECK_EQ(b.s.scr, NB_LIST);
+    CHECK_EQ(b.s.edit.shunt, 125u);
+    bs_row(&b, NRF_ROW_SHUNT);
+    for (int i = 0; i < 400; ++i) {
+        (void)bs_tap(&b, NB_A_PLUS);
+    }
+    CHECK_STR_EQ(b.s.buf, "10000");
+    (void)bs_tap(&b, NB_A_OK);
+    CHECK_EQ(b.s.scr, NB_LIST);
+    CHECK_EQ(b.s.edit.shunt, 10000u);
+    bs_start(&b, RCNODE_ROLE_ANGLE, RCNODE_LANG_EN);
+    bs_setup(&b);
+    bs_row(&b, NRF_ROW_LEN);
+    const unsigned was = (unsigned)strtoul(b.s.buf, NULL, 10);
+    (void)bs_tap(&b, NB_A_PLUS);
+    CHECK_EQ((unsigned)strtoul(b.s.buf, NULL, 10),
+             naf_len_turn((uint16_t)was, 1));
+    for (int i = 0; i < 200; ++i) {
+        (void)bs_tap(&b, NB_A_MINUS);
+    }
+    CHECK_STR_EQ(b.s.buf, "0");
+    (void)bs_tap(&b, NB_A_PLUS);
+    CHECK_STR_EQ(b.s.buf, "10");
+    (void)bs_tap(&b, NB_A_OK);
+    CHECK_EQ(b.s.aedit.len_mm, 10u);
+    g_bs_geo = NUI_GEO_ROUND;
+}
+
+/** @brief The C6-1.47's NAME: < > move the cursor, - + change the
+ *  character under it through the keyboard's characters, at the end a new
+ *  one; OK takes the name without the spaces at its ends. */
+TEST_CASE(c6_name_takes_cursor_and_characters)
+{
+    static bs_t b;
+    static nui_page_t p;
+    g_bs_geo = NUI_GEO_PORT;
+    bs_start(&b, RCNODE_ROLE_POWER, RCNODE_LANG_EN);
+    bs_setup(&b);
+    bs_row(&b, NRF_ROW_NAME);
+    CHECK_EQ(b.s.scr, NB_KEYS);
+    bs_type(&b, "F5B");
+    bs_page(&b, &p);
+    CHECK(nui_find(&p, NB_A_LEFT) != NULL);
+    CHECK(nui_find(&p, NB_A_RIGHT) != NULL);
+    CHECK(nui_find(&p, NB_A_CANCEL) != NULL);
+    CHECK(nui_find(&p, NB_A_OK) != NULL);
+    CHECK(strstr(p.it[0].text, "[_]") != NULL);
+    (void)bs_tap(&b, NB_A_PLUS);           /* a new character: A */
+    CHECK_STR_EQ(b.s.buf, "F5BA");
+    (void)bs_tap(&b, NB_A_MINUS);          /* A back past the start */
+    CHECK_EQ(b.s.buf[3], ' ');
+    (void)bs_tap(&b, NB_A_PLUS);
+    CHECK_STR_EQ(b.s.buf, "F5BA");
+    (void)bs_tap(&b, NB_A_LEFT);
+    (void)bs_tap(&b, NB_A_PLUS);           /* B to C */
+    CHECK_STR_EQ(b.s.buf, "F5CA");
+    for (int i = 0; i < 10; ++i) {
+        (void)bs_tap(&b, NB_A_LEFT);
+    }
+    CHECK_EQ(b.s.cur, 0u);
+    for (int i = 0; i < 30; ++i) {
+        (void)bs_tap(&b, NB_A_RIGHT);
+    }
+    CHECK_EQ(b.s.cur, 4u);                 /* one past the end */
+    (void)bs_tap(&b, NB_A_MINUS);          /* SPACE: dropped by OK */
+    (void)bs_tap(&b, NB_A_OK);
+    CHECK_EQ(b.s.scr, NB_LIST);
+    CHECK_STR_EQ(b.s.edit.name, "F5CA");
+    g_bs_geo = NUI_GEO_ROUND;
+}
+
+/** @brief ORIENTATION turns the boot screen and the home only: SETUP and
+ *  CALIBRATE draw upright. */
+TEST_CASE(only_boot_and_home_turn)
+{
+    static bs_t b;
+    g_bs_geo = NUI_GEO_PORT;
+    bs_start(&b, RCNODE_ROLE_ANGLE, RCNODE_LANG_EN);
+    CHECK(nb_turnable(&b.s));
+    bs_home(&b);
+    CHECK(nb_turnable(&b.s));
+    bs_setup(&b);
+    CHECK(!nb_turnable(&b.s));
+    (void)bs_tap(&b, NB_A_TILE + NB_T_CAL);
+    CHECK(!nb_turnable(&b.s));
+    nb_turns(&b.s, false);
+    bs_start(&b, RCNODE_ROLE_ANGLE, RCNODE_LANG_EN);
+    nb_turns(&b.s, false);
+    CHECK(!nb_turnable(&b.s));
+    g_bs_geo = NUI_GEO_ROUND;
+}
+
+/** @brief The C6-1.47's NAME field shows the whole name, the cursor's
+ *  character in brackets, at every length and every cursor place, and no
+ *  text is cut. */
+TEST_CASE(c6_name_shows_every_length_and_cursor)
+{
+    static bs_t b;
+    static nui_page_t p;
+    static gfx_color_t fb[172 * 320];
+    const char *full = "F5B-PACK_XT90-AB";   /* 16, RCNODE_UNAME_MAX */
+    g_bs_geo = NUI_GEO_PORT;
+    for (size_t len = 0u; len <= RCNODE_UNAME_MAX; ++len) {
+        for (size_t cur = 0u; cur <= len && cur < RCNODE_UNAME_MAX; ++cur) {
+            bs_start(&b, RCNODE_ROLE_POWER, RCNODE_LANG_EN);
+            bs_setup(&b);
+            bs_row(&b, NRF_ROW_NAME);
+            memcpy(b.s.buf, full, len);
+            b.s.buf[len] = '\0';
+            b.s.cur = (uint8_t)cur;
+            bs_page(&b, &p);
+            char want[RCNODE_UNAME_MAX + 4u];
+            snprintf(want, sizeof want, "%.*s[%c]%s", (int)cur, full,
+                     cur < len ? full[cur] : '_',
+                     cur < len ? b.s.buf + cur + 1u : "");
+            const nui_item_t *f = NULL;
+            for (unsigned i = 0u; i < p.n; ++i) {
+                if (p.it[i].kind == NUI_K_FIELD) {
+                    f = &p.it[i];
+                }
+            }
+            if (f == NULL || strcmp(f->text, want) != 0) {
+                T_FAIL("len %u cur %u: \"%s\", want \"%s\"",
+                       (unsigned)len, (unsigned)cur,
+                       f != NULL ? f->text : "(none)", want);
+            }
+            gfx_canvas_t c;
+            gfx_canvas_init(&c, fb, 172, 320, 0);
+            (void)nui_clipped();
+            nui_draw(&p, &c, 0u);
+            CHECK_EQ(nui_clipped(), 0u);
+        }
+    }
+    g_bs_geo = NUI_GEO_ROUND;
+}
+
+/** @brief SHUNT's - never goes under 50uΩ, its + never over 10,000uΩ. */
+TEST_CASE(c6_shunt_stays_in_its_range_at_both_ends)
+{
+    static bs_t b;
+    g_bs_geo = NUI_GEO_PORT;
+    bs_start(&b, RCNODE_ROLE_POWER, RCNODE_LANG_EN);
+    bs_setup(&b);
+    bs_row(&b, NRF_ROW_SHUNT);
+    for (unsigned v = 50u; v <= 55u; ++v) {
+        snprintf(b.s.buf, sizeof b.s.buf, "%u", v);
+        (void)bs_tap(&b, NB_A_MINUS);
+        CHECK_STR_EQ(b.s.buf, "50");
+    }
+    CHECK_EQ(b.s.scr, NB_PAD);
+    snprintf(b.s.buf, sizeof b.s.buf, "%u", 9990u);
+    (void)bs_tap(&b, NB_A_PLUS);
+    CHECK_STR_EQ(b.s.buf, "10000");
+    (void)bs_tap(&b, NB_A_PLUS);
+    CHECK_STR_EQ(b.s.buf, "10000");
+    (void)bs_tap(&b, NB_A_MINUS);
+    CHECK_STR_EQ(b.s.buf, "9900");
+    g_bs_geo = NUI_GEO_ROUND;
+}
+
 int main(void)
 {
     RUN(boot_goes_home_at_10s_or_with_a_link);
@@ -468,5 +729,11 @@ int main(void)
     RUN(calibrate_steps_on_and_back);
     RUN(zero_and_reset_are_taps);
     RUN(the_power_popup_offers_off_and_keep_on);
+    RUN(c6_back_is_the_strips_first_button);
+    RUN(c6_steppers_step_inside_the_range);
+    RUN(c6_name_takes_cursor_and_characters);
+    RUN(only_boot_and_home_turn);
+    RUN(c6_name_shows_every_length_and_cursor);
+    RUN(c6_shunt_stays_in_its_range_at_both_ends);
     return test_summary("node_bui_nav");
 }
