@@ -75,6 +75,7 @@ TEST_CASE(a_write_that_could_drive_a_pin_is_refused)
     CHECK_EQ(one(LINK_PAGE_SUPPLY, LINK_SP_OUTPUT, 1u), NA);
     CHECK_EQ(one(LINK_PAGE_POWER, LINK_PW_RAIL, 1u), NA);
     CHECK_EQ(one(LINK_PAGE_POWER, LINK_PW_PORT_WANT, 0x0100u), NA);
+    CHECK_EQ(one(LINK_PAGE_POWER, LINK_PW_PORT_SET, 0x0001u), NA);
     /* PASS-THROUGH gives a pad to MIRROR, OFF drives it low: on the first
      * channel, the last, and inside a frame of all 9. */
     CHECK_EQ(one(LINK_PAGE_PASS, LINK_PA_SOURCE(0), LINK_PA_SRC_PASS), NA);
@@ -121,6 +122,8 @@ TEST_CASE(every_off_and_every_other_write_is_passed_on)
     CHECK_EQ(one(LINK_PAGE_SUPPLY, LINK_SP_SET_MV, 6000u), 0u);
     CHECK_EQ(one(LINK_PAGE_POWER, LINK_PW_RAIL, 0u), 0u);
     CHECK_EQ(one(LINK_PAGE_POWER, LINK_PW_PORT_WANT, 0u), 0u);
+    CHECK_EQ(one(LINK_PAGE_POWER, LINK_PW_PORT_CLR, 0x01FFu), 0u);
+    CHECK_EQ(one(LINK_PAGE_POWER, LINK_PW_PORT_SET, 0u), 0u);
     /* BENCH leaves every pad to its slot, on every channel. */
     uint16_t bench[LINK_PA_CHANNELS];
     for (unsigned k = 0; k < LINK_PA_CHANNELS; ++k) {

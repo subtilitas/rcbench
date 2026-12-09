@@ -8,6 +8,16 @@ history is in git.
 
 ### Added
 
+- Link protocol 4.45: POWER (0x43) on boards 3 and 4 takes the
+  write-only `PORT_SET` (13) and `PORT_CLR` (14). `PORT_SET` adds port
+  bits, judged as new `PORT_WANT` bits and taken or refused as a whole;
+  `PORT_CLR` clears them and is always taken, a session's claimed bit
+  cleared as the panel's OFF. The servo node's screen switches a port with
+  them on an IOmcu of 4.45 or later and reads and writes `PORT_WANT` on an
+  older one ([The POWER page](docs/Link.md#the-power-page)). It writes
+  POWER only by the IDENTITY in force: after a lost IOmcu, and after a
+  BAD_RANGE to `PORT_SET` or `PORT_CLR`, it reads IDENTITY again first;
+  a port OFF refused with BAD_RANGE goes out as `PORT_WANT` 0.
 - The servo node's screen on the ES3C28P (boards 3 and 4): the band with
   `REMOTE SERVO`, the link and SAFE, `ARMED` in red or `FAILSAFE`; each
   active output's current over 10s; a tile per active output with pulse
@@ -23,6 +33,27 @@ history is in git.
   active as the IOmcu rules it for the rail, and nothing is drawn after an
   IDENTITY until every page is read again
   ([The servo node's screen](docs/Nodes-servo.md)).
+- The servo node's screen switches the servo rail and each port's power
+  through POWER: `HOLD 2s: RAIL ON` and `HOLD 2s: PORT ON` write RAIL 1 or
+  a new PORT_WANT bit after a completed 2s hold, sent once, only with a
+  linked panel, no STOP, the IOmcu taken and the all-off writes answered.
+  On board 3 RAIL ON first switches the PD mini on at the SUPPLY page's
+  stored set points and waits up to 2500ms for its voltage; a failed RAIL
+  ON switches it off again. `RAIL OFF` and `PORT OFF` act on the press,
+  before every read; the screen's RAIL OFF switches off the PD mini only
+  when the screen switched it on. The rail strip shows
+  `RAIL OFF`, `RAIL STARTING`, `RAIL ON 5.02V` or `RAIL FAULT` with board
+  4's REASON by name and port (`PORT NOT FOUND S9`) or board 3's TRIPPED
+  words, and VIN. A refusal shows its reason in the band for 3s
+  (`REFUSED: NO HEARTBEAT`). Only an acknowledged OFF is done: a refused
+  port OFF writes PORT_WANT 0, every port off (`S3 OFF REFUSED: PORTS
+  OFF`), and a refused PORT_WANT 0, RAIL 0 or SUPPLY OUTPUT 0 switches the
+  node to SAFE and owes the all-off writes (`OFF REFUSED: ALL OFF`). While
+  the pages wait after an IDENTITY or the IOmcu is lost, the RAIL button
+  offers no ON: `RAIL OFF` while POWER reads RAIL 1 or is unread, else
+  `RAIL`, which does nothing. The REASON names and TRIPPED words live in
+  `shared/link/link_pw_names.c`, shared with the rsn9 console
+  ([The rail](docs/Nodes-servo.md#the-rail)).
 - Link protocol 4.44: board 4, the rsn9 carrier, serves POWER (0x43) with
   13 registers and drives its servo rail through the rail controller of
   `shared/rsn9`: `RAIL_MV` (800 to 8400mV), the controller's `STATE` and

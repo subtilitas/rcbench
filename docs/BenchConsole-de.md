@@ -516,6 +516,14 @@ einem Labornetzteil an VIN (J302) mit 12,0V und 1A Strombegrenzung:
     Starts, RAIL auf 10% bei 5000mV. Bei laufender Schiene findet `rsn9 scan` 0x75 auf I2C1.
 12. `rsn9 port 1 on`, ein Servo an Port 1, `rsn9 port 1 off`, und so fort
     für jeden Port, dann `rsn9 rail off`.
+13. Das Display schaltet die Schiene ebenso, mit dem Panel mit dem
+    Servoknoten verbunden: 2s Halten auf `2s: SCHIENE EIN` schreibt das
+    Register RAIL auf 1 beim geltenden RAIL_MV (5000 nach einem Neustart),
+    und die Schienenleiste zeigt `SCHIENE EIN 5.00V`; ein Druck auf
+    `SCHIENE AUS` schreibt RAIL auf 0. Die Kanalansicht jedes Ports schaltet sein
+    `PORT_WANT`-Bit auf dieselbe Weise. Eine Ablehnung steht 3s lang im
+    Band des Displays
+    ([Der Bildschirm des Servoknotens](Nodes-servo-de.md#die-schiene)).
 
 Danach die Prüfungen aus der Liste der unbekannten Werte der
 Integrationsnotizen, mit Oszilloskop und Messgerät:

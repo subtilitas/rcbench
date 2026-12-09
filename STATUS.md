@@ -47,7 +47,7 @@ output signals.
 page, offset and count; a frame carries up to four registers; the transport
 does no reassembly; the IOmcu transmits only when asked. Worst-case
 payload 52kB/s against 12 to 30kB/s of expected traffic. Protocol version
-4.44. A request whose answer is lost is sent once more after 50ms.
+4.45. A request whose answer is lost is sent once more after 50ms.
 [Reference](docs/Link.md).
 
 **Safety.** The panel's control task drives GPIO28 (`PANEL_HEARTBEAT_PIN`, IO28 of header P3) from the core that does
@@ -1657,12 +1657,31 @@ the ES3C28P; the link host and the framing under them are the suites of
 `link_host.c` and `link_uart.c`. The panel has no client for it.
 The node's screen ([The servo node's screen](docs/Nodes-servo.md)) is
 pure C under the host suite: `test_node_srv_view` (the graph and tile
-geometry for 0 to 9 active outputs, active by SOURCE on board 3 and by
-slot on board 4, `PWR OFF`, throttle tiles, the traces' ring and peaks,
-every string inside its part in English and German, a render drawing only
-what changed) and `test_node_srv_touch` (the hold at 1999ms and 2000ms, a
-release at 1999ms as a tap, the 60ms gap, the bar from 300ms, the wrap,
-the taps on tiles and band).
+geometry for 0 to 9 active outputs, active by the IOmcu's rule from its
+start state with every SOURCE BENCH, programming ports, nothing drawn
+until every page is read after an IDENTITY, `PWR OFF` beside every
+throttle protocol up to BD1200, skipped sense windows, the traces' ring
+and peaks, the rail strip, buttons and refusals, every string inside its
+part in English and German, a render drawing only what changed),
+`test_node_srv_touch` (the hold at 1999ms and 2000ms, a release at 1999ms
+as a tap, the 60ms gap, the bar from 300ms, the wrap, the taps on tiles
+and band, RAIL ON only at 2000ms on its button, RAIL OFF and PORT OFF on
+the press, the buttons' zones, a hold acting on what its press captured
+when the model changes, a press ended by a link change, the link key),
+`test_node_srv_power` (the ON gate:
+STANDALONE, PANEL LOST, the KEEPALIVE at 299ms and 300ms, STOP, the
+IOmcu lost or another board, the all-off writes owed, the wrap; an ON on
+its way dropped by a STOP, a loss or an OFF; the screen's OFF giving way
+to the all-off writes and CONTROL; an OFF before every read; the rail's
+state on boards 3 and 4, every REASON with its port, the refusals in
+English and German), `test_node_srv_pw` (the switch against a fake
+IOmcu: board 3's RAIL ON through the PD mini, its set points, the wait in
+band and its 2500ms, RAIL 1 refused or unanswered switching the PD mini
+off, a PD mini the panel switched on left on, PORT_WANT read before each
+write, POWER read again after a refusal, the OFF giving way, drops by a
+STOP, a loss or an OFF, the reads and writes through the real policy's
+keep(), PORT_WANT writes sent once, the PD mini off when RAIL is cleared) and `test_link_pw_names` (every REASON 0 to 26 and
+an unknown value, the TRIPPED words, a small buffer).
 
 ### The round node's faces
 
@@ -1945,7 +1964,11 @@ After the port check, a port it found no switch on is refused for
 CONNECT, OPEN, a session's ON and the panel's ON, with `REASON` PORT NOT
 FOUND. The board-4 decisions are in
 `shared/rsn9/rsn9_glue.c` (`test_rsn9_glue`); `iomcu_rsn9.c` only reads
-and drives. `test_rsn9_prog` holds the rules on the controller
+and drives. POWER's `PORT_SET` and `PORT_CLR` (4.45) are held to their
+rules on board 3 by `test_prog_rail_bits` (each rule of a new bit, all or
+nothing, the claimed bit, a clear during a session's write, `RAIL` 0) and
+on board 4 by `test_rsn9_portbits` (a port without a switch, a throttle,
+the heartbeat, a BEC, the claimed bit, the write hold, `RAIL` 0). `test_rsn9_prog` holds the rules on the controller
 and the board model, `test_rsn9_prog_esc` and `test_rsn9_prog_yge` run an
 ESC wire and a YGE session on them. Not measured on hardware: the time
 from a session's ON to its output on (616ms for a first start on the
@@ -2437,7 +2460,7 @@ CI (continuous integration) runs the workflows below on GitHub Actions.
 | --- | --- | --- |
 | `ci.yml` | push to `main`, the label `ci` added to a pull request, tag `v*`, manual | on Ubuntu 26.04: the host suite in five parallel jobs, joined by the job the branch ruleset requires; the same suite under ASan (AddressSanitizer) and UBSan (UndefinedBehaviorSanitizer); coverage `--check`; the Codecov upload in a job of its own that no required check needs, which fails when the upload fails; the font, screenshot, fit, translated-format, docs, mutation-run figure and wiki-link checks; `check_protocols.py --check`; `pio_budget.py --check`, the PIO and DMA budget of every board; clang-tidy 22.1.8 and cppcheck 2.17.1 over `shared/`, the cores under `protocols/` and `test/host/`, cppcheck's warning, performance and portability classes over `firmware/` and the pin drivers under `protocols/`, and ruff with its docstring (D) rules; the pytest cases of the tools (`test/tools/`); `tools/doc_check.py --check`, the Doxygen comments of the C sources against `tools/doc_check_baseline.txt`, which on a pull request also fails on any warning in a C file the pull request adds or on a line it changes, on a C file it changes that has no `@file` block with a `@brief`, and on a comment block without `@brief` it adds or edits; on a pull request `tools/mutate.py` on the changed lines of `shared/` and of the cores under `protocols/`, which reports survivors and does not fail on one; the panel build on ESP-IDF (Espressif Internet-of-Things Development Framework) v6.1 for the ESP32-P4, with the check of the generated sdkconfig against `sdkconfig.defaults`, of the image against its update slot, of the embedded IOmcu image, of the touch injector and of exFAT, and a second build without the injector; the pico-sdk build of the IOmcu with `pinmap_check.py` and the stack check of its two cores, a second build with `-DSENSE_TRACE=ON`, with the same stack check, that fails when the default image holds a trace symbol, and a third with `-DIOMCU_CONSOLE=ON`, with the same stack check, that fails when the default image holds a console symbol; firmware artifacts including a merged panel image for offset 0 |
 | `docs.yml` | push to `main` touching `docs/`, manual | waits for the CI run on the same commit (`tools/ci_gate.py`, at most 5400s) and publishes `docs/` to the GitHub wiki when it passed |
-| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (8642 mutants in 113 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 699 mutants of `shared/safety` run every week and about 1,869 of the 7943 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
+| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (8673 mutants in 113 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 699 mutants of `shared/safety` run every week and about 1,869 of the 7974 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
 | `release.yml` | tag `v*`, manual for a tag | waits for the CI run on the tagged commit and, when it passed, builds both images, packages them with checksums, creates a release, a pre-release for a release candidate or an odd minor number (`tools/release_kind.py`); beside that, without holding the release back, runs the configurator data check (`configurator/core/tools/check-annotate.sh --warn-only`) and shows each warning, such as a release tag newer than the configurator data, as an annotation and in the run summary |
 | `dial.yml` | called by `ci.yml` and `release.yml` | the M5Stack Dial's image on ESP-IDF v6.1 for the ESP32-S3 and its test build with `RCBENCH_DIAL_HOOKS=ON`; the generated sdkconfig against `sdkconfig.defaults`, both images against their update slot, no hook in the released image; artifact `dial` |
 | `rpbb.yml` | called by `ci.yml` | the rpbb converter firmware on pico-sdk 2.3.0 for the RP2354B, with every function of its GPIO map checked against the SDK's `io_bank0.h` at compile time; artifact `rpbb` |
@@ -2453,7 +2476,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 836 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 841 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2507,7 +2530,7 @@ The host suite is 836 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_sense_link_view`, `test_sense_map_link`, `test_sense_win_link`,
 `test_sense_limit_link`, `test_log_cols`, `test_log_throttle`, `test_sense_windows`, `test_servo_source`,
 `test_sbus`, `test_dshot_frame`, `test_dshot_telem`, `test_dshot_edt`, `test_dshot_cadence`, `test_out_dshot`, `test_ppm`,
-`test_outbind`, `test_outbind_take`, `test_board_fix`, `test_board_fix_rsn`, `test_board_fix_rsn9`, `test_chip_gate`, `test_power_page`, `test_rsn_pio`, `test_rsn_throttle`, `test_prog_rail`, `test_prog_rail_kst`, `test_prog_rail_hitec`, `test_prog_rail_off`, `test_prog_rail_pass`, `test_prog_rail_esc`, `test_prog_rail_yge`, `test_rail_bind`, `test_outputs_screen`, `test_outputs_screen_draw`,
+`test_outbind`, `test_outbind_take`, `test_board_fix`, `test_board_fix_rsn`, `test_board_fix_rsn9`, `test_chip_gate`, `test_power_page`, `test_rsn_pio`, `test_rsn_throttle`, `test_prog_rail`, `test_prog_rail_bits`, `test_prog_rail_kst`, `test_prog_rail_hitec`, `test_prog_rail_off`, `test_prog_rail_pass`, `test_prog_rail_esc`, `test_prog_rail_yge`, `test_rail_bind`, `test_outputs_screen`, `test_outputs_screen_draw`,
 `test_outputs_screen_off`, `test_outputs_screen_port`, `test_outputs_screen_carrier`,
 `test_prog_choice`, `test_layout_screen`, `test_outputs_layout`, `test_outputs_view`,
 `test_picker_screen`, `test_picker_screen_hold`, `test_picker_screen_table`,
@@ -2520,7 +2543,7 @@ The host suite is 836 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_sense_parts`, `test_sense_map`, `test_sense_limit`, `test_sense_svc`,
 `test_sense_trace_feed`, `test_sense_trace`, `test_sense_trace_next`,
 `test_sense_trace_setup`, `test_sense_trace_lines`, `test_tone`, `test_edge_ring`,
-`test_tone_svc`, `test_tone_page`, `test_tone_pio`, `test_pass_decode`, `test_pass_ring`, `test_pass_pio`, `test_pass_page`, `test_la_cfg`, `test_la_trig`, `test_la_pio`, `test_la_console`, `test_la_page`, `test_la_page_run`, `test_la_xfer`, `test_rsn9_parts`, `test_rsn9_rail`, `test_rsn9_rail_test`, `test_rsn9_power`, `test_rsn9_prog`, `test_rsn9_prog_esc`, `test_rsn9_prog_yge`, `test_rsn9_glue`, `test_tone_link`, `test_endpoints_link`,
+`test_tone_svc`, `test_tone_page`, `test_tone_pio`, `test_pass_decode`, `test_pass_ring`, `test_pass_pio`, `test_pass_page`, `test_la_cfg`, `test_la_trig`, `test_la_pio`, `test_la_console`, `test_la_page`, `test_la_page_run`, `test_la_xfer`, `test_rsn9_parts`, `test_rsn9_rail`, `test_rsn9_rail_test`, `test_rsn9_power`, `test_rsn9_prog`, `test_rsn9_prog_esc`, `test_rsn9_prog_yge`, `test_rsn9_glue`, `test_rsn9_portbits`, `test_tone_link`, `test_endpoints_link`,
 `test_hitec_rx_link`, `test_knob`, `test_panel_i2c`, `test_bind_link`, `test_out16`, `test_servo_link`,
 `test_servo_link_restart`, `test_logview`, `test_logview_preset`, `test_logview_graph`, `test_logview_compare`, `test_logview_compare_more`, `test_logview_compare_refuse`, `test_logview_cuts`, `test_logview_table`, `test_logview_time`, `test_logview_pulse`, `test_logview_report`, `test_graph_key`, `test_logview_plot`,
 `test_logview_rank`, `test_logview_pages`, `test_logview_tabs`, `test_logview_delete`,
@@ -2583,7 +2606,7 @@ The host suite is 836 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
 `test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_srv_view`, `test_node_srv_touch`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_axs5106`, `test_nc_board_c6147`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_tca9554`, `test_ncore_latch`, `test_node_ang_policy`, `test_ang_node`, `test_wireless_ang`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_aface`, `test_nui`, `test_node_bui`, `test_node_bui_nav`, `test_node_bui_redraw`,
+`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_srv_view`, `test_node_srv_touch`, `test_node_srv_power`, `test_node_srv_pw`, `test_link_pw_names`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_axs5106`, `test_nc_board_c6147`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_tca9554`, `test_ncore_latch`, `test_node_ang_policy`, `test_ang_node`, `test_wireless_ang`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_aface`, `test_nui`, `test_node_bui`, `test_node_bui_nav`, `test_node_bui_redraw`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_narrow`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
@@ -3133,7 +3156,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1484 committed screenshots to the current render, 742 in English and the same 742 in German, and `render_ui.py --fit` fails on a string that
+1492 committed screenshots to the current render, 746 in English and the same 746 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.
@@ -3556,7 +3579,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `protocols/tps55285/tps55285_codec.c` | 178 | 178 | 100.0% |
 | `protocols/tps55285/tps55285_target.c` | 129 | 129 | 100.0% |
 | `protocols/tps55285/tps55285_i2c.c` | 53 | 53 | 100.0% |
-| `shared/rsn9/rsn9_glue.c` | 287 | 280 | 97.6% |
+| `shared/rsn9/rsn9_glue.c` | 299 | 292 | 97.7% |
 | `shared/rsn9/rsn9_parts.c` | 141 | 136 | 96.5% |
 | `shared/rsn9/rsn9_power.c` | 74 | 74 | 100.0% |
 | `shared/rsn9/rsn9_prog.c` | 195 | 192 | 98.5% |
@@ -3616,13 +3639,14 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/link/link_crc.c` | 14 | 14 | 100.0% |
 | `shared/link/link_crc32.c` | 8 | 8 | 100.0% |
 | `shared/link/link_dev.c` | 175 | 171 | 97.7% |
-| `shared/link/link_gate.c` | 50 | 50 | 100.0% |
+| `shared/link/link_gate.c` | 51 | 51 | 100.0% |
 | `shared/link/link_host.c` | 169 | 165 | 97.6% |
 | `shared/link/link_artxfer.c` | 94 | 93 | 98.9% |
 | `shared/link/link_drawing.c` | 141 | 141 | 100.0% |
 | `shared/link/link_control.c` | 35 | 35 | 100.0% |
 | `shared/link/console_relay.c` | 262 | 253 | 96.6% |
 | `shared/link/link_port.c` | 62 | 62 | 100.0% |
+| `shared/link/link_pw_names.c` | 24 | 23 | 95.8% |
 | `shared/link/link_sha256.c` | 85 | 85 | 100.0% |
 | `shared/link/link_update_image.c` | 95 | 89 | 93.7% |
 | `shared/link/link_update_dev.c` | 277 | 276 | 99.6% |
@@ -3636,8 +3660,8 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/outputs/out_bind_take.c` | 100 | 99 | 99.0% |
 | `shared/outputs/board_fix.c` | 159 | 159 | 100.0% |
 | `shared/outputs/chip_gate.c` | 5 | 5 | 100.0% |
-| `shared/outputs/power_page.c` | 263 | 260 | 98.9% |
-| `shared/outputs/prog_rail.c` | 244 | 235 | 96.3% |
+| `shared/outputs/power_page.c` | 267 | 264 | 98.9% |
+| `shared/outputs/prog_rail.c` | 281 | 271 | 96.4% |
 | `shared/outputs/rail_bind.c` | 35 | 35 | 100.0% |
 | `shared/outputs/rsn_pio.c` | 130 | 127 | 97.7% |
 | `shared/outputs/out_pwm_map.c` | 20 | 20 | 100.0% |
@@ -3698,10 +3722,13 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/dial/dial_scene.c` | 379 | 375 | 98.9% |
 | `shared/dial/dial_draw.c` | 512 | 484 | 94.5% |
 | `shared/dial/dial_text.c` | 10 | 9 | 90.0% |
-| `shared/dial/dial_button.c` | 82 | 82 | 100.0% |
+| `shared/dial/dial_button.c` | 90 | 90 | 100.0% |
 | `shared/dial/dk518_boot.c` | 42 | 42 | 100.0% |
 | `shared/dial/dk518_draw.c` | 412 | 399 | 96.8% |
-| `shared/ncore/ncore_latch.c` | 158 | 158 | 100.0% |
+| `shared/dial/nui_frame.c` | 149 | 142 | 95.3% |
+| `shared/dial/nui_draw.c` | 351 | 329 | 93.7% |
+| `shared/dial/nui_build.c` | 189 | 179 | 94.7% |
+| `shared/ncore/ncore_latch.c` | 161 | 161 | 100.0% |
 | `shared/ncore/ncore_policy.c` | 45 | 45 | 100.0% |
 | `shared/ncore/ncore_role.c` | 23 | 23 | 100.0% |
 | `shared/ncore/ncore_store.c` | 47 | 46 | 97.9% |
@@ -3774,7 +3801,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **132894** | **129752** | **97.6%** |
+| **total** | **133672** | **130489** | **97.6%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->

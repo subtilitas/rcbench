@@ -17,9 +17,12 @@
  * 400kHz; the servo role has no INA228.  Its read is the node core's
  * (nc_touch.h), polled; the interrupt line is not used.
  *
- * The screen reads and resets only what is its own: the traces and the
- * peaks.  It writes nothing to the IOmcu.  Its language is the linked
- * panel's LANG, English without a panel.
+ * The screen resets only what is its own, the traces' peaks, and writes
+ * nothing to the IOmcu itself: its RAIL and PORT buttons go to `srv`
+ * (node_srv_post_power()), an OFF on the press, an ON on the 2s hold's
+ * event and on nothing else.  `srv` judges the ON and puts how it ended
+ * into the view; a refused ON shows in the band for NSS_NOTE_MS.  Its
+ * language is the linked panel's LANG, English without a panel.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -40,6 +43,7 @@
 #include "nc_touch.h"
 
 #include "node_srv_draw.h"
+#include "node_srv_rail.h"
 #include "node_srv_touch.h"
 #include "node_srv_view.h"
 
@@ -72,6 +76,9 @@ static nss_touch_t      s_touch;   /**< the press */
 static gfx_color_t     *s_fb;      /**< the frame */
 static gfx_canvas_t     s_canvas;  /**< the canvas over it */
 static gfx_damage_t     s_damage;  /**< what the drawing wrote */
+static uint32_t         s_link_key; /**< nss_link_key() last seen */
+static uint8_t          s_pw_seq;  /**< the view's pw_seq the screen took */
+static uint32_t         s_note_ms; /**< when the shown note came */
 
 void node_srv_disp_lang(uint8_t lang)
 {
@@ -140,6 +147,32 @@ static bool touch_read(int *x, int *y)
     return true;
 }
 
+/**
+ * @brief Take a new end of the screen's ON into the note, and end the note
+ *        NSS_NOTE_MS after it came.
+ * @param now The clock.
+ * @return true when the note changed.
+ */
+static bool note_step(uint32_t now)
+{
+    if (s_v.pw_seq != s_pw_seq) {
+        s_pw_seq = s_v.pw_seq;
+        char t[sizeof s_model.note];
+        (void)nsr_note_text(&s_v, s_model.lang, t, sizeof t);
+        if (t[0] != '\0') {
+            ESP_LOGW(TAG, "%s", t);
+        }
+        s_note_ms = now;
+        memcpy(s_model.note, t, sizeof t);
+        return true;
+    }
+    if (s_model.note[0] != '\0' && (uint32_t)(now - s_note_ms) >= NSS_NOTE_MS) {
+        s_model.note[0] = '\0';
+        return true;
+    }
+    return false;
+}
+
 /** @brief Build the model and draw what changed. */
 static void show(void)
 {
@@ -174,6 +207,22 @@ static bool act(nss_ev_t ev)
         ESP_LOGI(TAG, "hold: every peak reset");
         nss_trace_reset_peaks(&s_trace);
         return true;
+    case NSS_ACT_RAIL_OFF:
+        ESP_LOGI(TAG, "press: RAIL OFF");
+        node_srv_post_power(false, NODE_SRV_PW_RAIL);
+        return true;
+    case NSS_ACT_RAIL_ON:
+        ESP_LOGI(TAG, "hold: RAIL ON");
+        node_srv_post_power(true, NODE_SRV_PW_RAIL);
+        return true;
+    case NSS_ACT_PORT_OFF:
+        ESP_LOGI(TAG, "press: PORT S%d OFF", k + 1);
+        node_srv_post_power(false, (uint16_t)(1u << (unsigned)k));
+        return true;
+    case NSS_ACT_PORT_ON:
+        ESP_LOGI(TAG, "hold: PORT S%d ON", k + 1);
+        node_srv_post_power(true, (uint16_t)(1u << (unsigned)k));
+        return true;
     default:
         return false;
     }
@@ -201,7 +250,10 @@ static void sdisp_task(void *arg)
     nss_touch_init(&s_touch);
     memset(&s_model, 0, sizeof s_model);
     s_model.view = -1;
+    s_model.hold_k = -1;
     node_srv_link_view(&s_v);
+    s_pw_seq = s_v.pw_seq;
+    s_link_key = nss_link_key(&s_v);
     show();
     nc_lcd_backlight(100u);
     if (!touch_init()) {
@@ -219,7 +271,20 @@ static void sdisp_task(void *arg)
         const nss_ev_t ev = nss_touch_step(&s_touch, down, x, y, now);
         node_srv_link_view(&s_v);
         (void)nss_trace_take(&s_trace, &s_v);
-        const bool acted = act(ev);
+        const uint32_t key = nss_link_key(&s_v);
+        if (key != s_link_key) {
+            /* A loss, a STOP, a new link: a hold running across it never
+             * completes. */
+            s_link_key = key;
+            nss_touch_cancel(&s_touch);
+            s_model.hold_on = NSS_HOLD_NONE;
+            s_model.hold_k = -1;
+        }
+        if (ev == NSS_EV_PRESS) {
+            nss_press_capture(&s_model, s_touch.x, s_touch.y);
+        }
+        const bool noted = note_step(now);
+        const bool acted = act(ev) || noted;
         const uint16_t pm = nss_touch_progress(&s_touch, now);
         const bool due = (int32_t)(now - next_frame) >= 0;
         if (due) {

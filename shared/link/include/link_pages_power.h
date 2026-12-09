@@ -57,6 +57,24 @@
  *              port check found, LINK_PW_CK_CHECKED, LINK_PW_CK_MISMATCH,
  *              LINK_PW_CK_TESTED.  Read only.
  *
+ * From protocol 4.45 (LINK_MINOR_PORT_BITS) boards 3 and 4 take two
+ * write-only registers that change PORT_WANT bit by bit in one step, so a
+ * writer does not read PORT_WANT first.  Each is written alone, one
+ * register a write (LINK_NACK_BAD_RANGE otherwise); a bit past port 9 is
+ * refused (LINK_NACK_BAD_VALUE).  Both read 0.  Board 3 reads 0 for
+ * registers 6 to 12 too and refuses writes to them (LINK_NACK_BAD_RANGE).
+ *
+ *   PORT_SET   bits to add.  The write is judged as the panel's PORT_WANT
+ *              write of PORT_WANT as it reads (a session's claimed bit
+ *              included) with these bits added: each new bit by the same
+ *              rules, the whole write refused with the same NACK when one
+ *              is.
+ *   PORT_CLR   bits to clear; always taken.  Clearing a session's claimed
+ *              bit is the panel's OFF of that output; a port held on for a
+ *              session's write stays on as for any OFF.
+ *
+ * RAIL 0 still switches every port off; PORT_WANT keeps its meaning.
+ *
  * On board 4 RAIL 1 is also refused (LINK_NACK_BAD_VALUE) without port
  * switches (SW_FITTED high, or none found by the port check) and while a
  * failed start-up test holds the controller; REASON then says why.
@@ -84,10 +102,15 @@ enum {
     LINK_PW_HB_PAUSE  = 11, /**< board 4: the F8 heartbeat pause asked  */
     LINK_PW_CHECK     = 12, /**< board 4: the start-up tests' result    */
     LINK_PW_COUNT_RSN9 = 13,
+    LINK_PW_PORT_SET  = 13, /**< boards 3 and 4 (4.45): bits to add to PORT_WANT, write only */
+    LINK_PW_PORT_CLR  = 14, /**< boards 3 and 4 (4.45): bits to clear from PORT_WANT, write only */
+    LINK_PW_COUNT_BITS = 15,
 };
 
 /** @brief The first minor with board 4's registers 6 to 12. */
 #define LINK_MINOR_RSN9_RAIL 44u
+/** @brief The first minor with PORT_SET and PORT_CLR on boards 3 and 4. */
+#define LINK_MINOR_PORT_BITS 45u
 
 /** @brief RAIL_MV: the lowest set point, mV. */
 #define LINK_PW_MV_MIN       800u

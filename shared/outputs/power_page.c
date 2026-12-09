@@ -220,6 +220,13 @@ uint8_t power_write(power_page_t *p, uint8_t off, uint8_t n,
     return 0u;
 }
 
+void power_clear(power_page_t *p, uint16_t bits)
+{
+    if (p != NULL) {
+        take(p, p->rail, (uint16_t)(p->want & (uint16_t)~bits));
+    }
+}
+
 void power_read(const power_page_t *p, uint8_t off, uint8_t n,
                 uint16_t *out)
 {

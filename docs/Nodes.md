@@ -612,12 +612,13 @@ first frame is taken, and noise ends as one refused frame at its 0x00.
 | read PASS_STAT, 29 registers | 500ms, board 3 |
 | read OUTPUTS, OUTPUTS_HI, CHAN_CFG and CHAN_CFG_HI, 32 registers each | 1000ms |
 | read PROG, 28 registers | 1000ms |
+| write POWER: RAIL or PORT_WANT, and on board 3 SUPPLY OUTPUT, from the screen | an ON after a 2s hold, sent once; an OFF on the press, before every read and repeated until answered; POWER and SUPPLY read again after each |
 
 ### The servo node's screen
 
-The ES3C28P's 320x240 screen shows the outputs, currents and states of
-the IOmcu the node polls, 0 to 9 active outputs, and a channel view per
-output: [The servo node's screen](Nodes-servo.md).
+The ES3C28P's screen ([The servo node's screen](Nodes-servo.md)) shows
+the IOmcu's outputs and switches the rail and the ports through POWER: an
+ON after a 2s hold under the conditions an ARM needs, an OFF on the press.
 
 ### Safety on the servo node
 
