@@ -1353,17 +1353,20 @@ void rsn_throttle_hold(void);
  */
 void rsn_prog_pin(uint8_t pin);
 /**
- * @brief A programming session's supply on the node: the PD mini through
- *        its output's switch (prog_rail_view()).
+ * @brief A programming session's supply on the node: on board 3 the PD
+ *        mini through its output's switch (prog_rail_view()), on board 4
+ *        the rail controller's converter through it (rsn9_prog_view()).
  *
  * @param out  Takes it.
- * @return     true on the node; false on the other boards, where the
+ * @return     true on boards 3 and 4; false on the other boards, where the
  *             caller reads its own supply.
  */
 bool rsn_prog_view(supply_port_view_t *out);
 /**
- * @brief A programming session's request on the node (prog_rail_set()):
- *        its output's switch and the PD mini.
+ * @brief A programming session's request on the node: its output's switch
+ *        and the PD mini on board 3 (prog_rail_set()), the converter's set
+ *        point and RAIL on board 4 (rsn9_prog_set(); the current limit is
+ *        not applied there).
  *
  * @param on  true for ON.
  * @param mv  The voltage for ON, mV.

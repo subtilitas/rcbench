@@ -2066,6 +2066,12 @@ bis 5 oben gelten, mit diesen Unterschieden:
   dem Bit des Ports: RAIL 0, der Prüfstand SAFE mit gesetztem Arm-Latch.
 - `BEC` liest 0, und kein SENSE-Fenster wird beurteilt: die INA3221 des
   Boards gehören dem Controller, nicht SENSE.
+- Die Versorgung einer Programmiersitzung ist die Schiene über den
+  Schalter ihres Ausgangs
+  ([Programmieren an der Schiene von Board 4](#programmieren-an-der-schiene-von-board-4)):
+  solange eine Sitzung ihren Ausgang hält, wird ein Schreiben von
+  `RAIL_MV`, das den Sollwert ändert, mit BUSY abgewiesen, und Bit k von
+  PORT_WANT liest gesetzt wie auf Board 3.
 
 | Register | Name | Bedeutung |
 | --- | --- | --- |
@@ -2117,8 +2123,6 @@ und startet alle 100ms neu, mit F7 Schritt 1 vor jedem Port.
 
 Aktuelle Einschränkungen:
 
-- Programmier-Sessions (KST, Hitec, ESC-Leitung, YGE) schalten den Wandler
-  nicht: ihre Versorgung ist die von SUPPLY, wie auf Board 1 und 2.
 - SENSE öffnet I2C0 nicht (SDA GPIO 4, SCL GPIO 1 ist kein Paar von
   `link_sn_pins_pair()`): das J826-Modul und die Ströme der Ports
   erreichen die SENSE-Pages nicht.
@@ -2338,6 +2342,58 @@ ohne die Schalter darauf laufen; `test_prog_rail_off.c` stellt jedes OFF
 gegen ein wartendes ON; `test_rail_bind.c` stellt jedes aktivierende
 Schreiben vor, während und nach einer Sitzung, und ein Binden als Throttle
 gegen einen versorgten Port.
+
+#### Programmieren an der Schiene von Board 4
+
+Auf Board 4 ist die Versorgung einer Sitzung von KST, Hitec, ESC wire oder
+YGE der Wandler des Schienen-Controllers über den Schalter des Ausgangs
+(`shared/rsn9/rsn9_prog.c`, `firmware/iomcu/src/iomcu_rsn9.c`). Der
+Ausgang der Sitzung wird wie auf Board 3 bestimmt. Jede Regel von
+[Programmieren an der gemeinsamen Schiene](#programmieren-an-der-gemeinsamen-schiene)
+gilt, mit dem Wandler an der Stelle des PD mini:
+
+| Board 3 | Board 4 |
+| --- | --- |
+| der Sollwert des PD mini | `RAIL_MV`, der Sollwert des Wandlers; die Spannung der Sitzung wird auf 800mV .. 8400mV begrenzt, und der Controller begrenzt REF auf 063Fh (F13) |
+| der PD mini an, RAIL 1 | RAIL 1: der Controller läuft |
+| der Schalter von Port k | Bit k von PORT_WANT, das die Port-Freigabe des Controllers treibt |
+| frische Messwerte am Ausgang des PD mini (`SAMPLES`) | die RAIL-Messwerte des Controllers, einer je Schritt von 1ms |
+| ein Messwert im Band: der PD mini online, an gelesen, sein Sollwert verlangt und zurückgelesen | der Controller in RUN, sein Sollwert verlangt und in REF geschrieben (zurückgelesen, F13), RAIL von 300mV unter bis 150mV über der Spannung |
+| der PD mini nach einem Warten, das ihn bewegt hat, aus | RAIL 0 |
+| die Stromgrenze der Sitzung | nicht angewandt: IOUT_LIMIT des Wandlers und die Critical-Grenze des INA3221 des Ports (4,0A) gelten; die Sicht der Sitzung meldet 4000mA |
+| die Eingangsspannung des PD mini (die Regel von 1,0V Abstand) | nicht gemeldet: der Buck-Boost-Wandler braucht keinen Abstand |
+
+- Ein ON der Sitzung aus RAIL 0 setzt RAIL 1 mit jedem anderen Port aus:
+  der Controller führt seinen Start aus, beim ersten Start nach dem Start
+  des IOmcu mit jedem Starttest (F7 Schritt 1, F8, F9a, F9b, die
+  Port-Prüfung), und der Ausgang geht erst an, wenn RAIL die Spannung
+  100ms lang in RUN liest. Am Board-Modell von `test/host/rsn9_fake.h`
+  sind das 616ms ab dem ON bei einem ersten Start und 128ms bei einem
+  späteren; auf der Hardware nicht gemessen. Das Warten endet bei 2500ms
+  abgewiesen, wie auf Board 3, unter den eigenen Versorgungs-Timeouts der
+  Sitzungen von 3000ms.
+- Das ON wird auch abgewiesen, solange der Controller nicht starten kann:
+  keine Portschalter, ein fehlgeschlagener Starttest, der ihn hält, ein
+  Testlauf der Prüfstandskonsole, ein Fehler, den noch kein RAIL 0
+  gelöscht hat. `REASON` hält dann den Grund des Controllers, wie bei
+  einem abgewiesenen RAIL 1. Die Versorgung der Sitzung liest schon vor
+  dem Verlangen gesperrt, ESC wire und YGE weisen ENTER also mit
+  `SUPPLY_OFF` ab.
+- OUTPUT 0 der Page SUPPLY, die die Sitzung hält, ist das OFF des Panels
+  für den Ausgang der Sitzung: es wartet auf ein laufendes Schreiben wie
+  PORT_WANT ohne Bit k, und das ON der Sitzung bleibt abgewiesen, bis sie
+  loslässt.
+- In F8 pausiert der Controller den Heartbeat selbst: ein wartendes ON
+  wird mit dem Heartbeat als lebend beurteilt, wie die Page. Endet F8 ohne
+  ihn, gehen die Page und die Sitzung aus.
+- Ein Fehler, während die Schiene der Sitzung läuft, löst die Page aus wie
+  jeder Fehler des Controllers: jeder Port aus, der Prüfstand SAFE, und
+  kein ON dieser Sitzung, bis sie loslässt und das RAIL 1 des Panels
+  TRIPPED löscht.
+
+`test/host/test_rsn9_prog.c` hält diese Regeln am Controller und am
+Board-Modell; `test_rsn9_prog_esc.c` und `test_rsn9_prog_yge.c` lassen
+eine Sitzung von ESC wire und von YGE darauf laufen.
 
 #### Die Pages PASS und PASS_STAT
 

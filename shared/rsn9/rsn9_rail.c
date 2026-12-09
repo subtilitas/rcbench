@@ -865,6 +865,7 @@ void rsn9_rail_status(const rsn9_rail_t *r, rsn9_status_t *st)
     st->vin_mv = r->vin_mv;
     st->rail_mv = r->rail_mv;
     st->set_mv = r->set_mv;
+    st->run_mv = r->run_mv;
     st->ilim_ma = r->ilim_ma;
     st->ports = r->port_on;
     st->fpwm = (r->img[TPS55285_REG_MODE] & TPS55285_MODE_FPWM) != 0u

@@ -1,0 +1,170 @@
+/*
+ * An ESC wire session on board 4's servo rail: the ESC_WIRE page of
+ * shared/outputs/esc_port.c on the simulated ESC of ew_sim.h, its supply
+ * the rsn9 rail controller through the target's port switch
+ * (rsn9_prog.h), as firmware/iomcu/src/iomcu_esc.c hooks it there
+ * (rsn_prog_view(), rsn_prog_set()).  The ESC loses its power when the
+ * controller drops port k's enable.
+ *
+ * Under test: ENTER from RAIL 0 starting the rail through every start-up
+ * test, port k on only at the staged voltage, the ESC answering; CLOSE
+ * switching port k off with the rail left as it is; a STOP switching port
+ * k off in its pass; ENTER refused before anything is switched on a board
+ * without port switches (the view's latched OFF), and an ON the
+ * controller refuses after a failed start-up test ending ENTER with
+ * RESULT SUPPLY and the controller's reason kept.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "esc_port_rig.h"
+#include "rsn9_prog_rig.h"
+
+#define K     4          /* the target's port, S5 */
+#define K_BIT 0x0010u
+
+static bool g_k_was;
+static int  g_asks;
+
+static void b4_supply(void *ctx, supply_port_view_t *out)
+{
+    (void)ctx;
+    rail_view(out);
+}
+
+static bool b4_supply_set(void *ctx, bool on, uint16_t mv, uint16_t ma)
+{
+    (void)ctx;
+    (void)ma;                   /* not applied on board 4 */
+    g_asks++;
+    return rail_set(on, mv);
+}
+
+/* The page with its supply on the rail; the bench as rig_start() leaves it. */
+static void up(void)
+{
+    up_am_rig();
+    g_p.hw.supply = b4_supply;
+    g_p.hw.supply_set = b4_supply_set;
+    rig_start(K);
+    g_f.ina[0].ma[0] = 10;      /* a load on port 1: F9b runs */
+    g_k_was = false;
+    g_asks = 0;
+}
+
+/* 1ms: two passes of the page, the session's hold told, the board's ms. */
+static void both(bool safe, bool stop)
+{
+    pass_as(safe, stop);
+    pass_as(safe, stop);
+    rail_tell(esc_port_supply_hold(&g_p), esc_port_writing(&g_p));
+    rig_pass();
+    const bool k = (ports_driven() & K_BIT) != 0u;
+    if (g_k_was && !k) {
+        sim_power_cycle(&esc);  /* the ESC loses its power */
+    }
+    g_k_was = k;
+}
+
+static bool entering(void)
+{
+    const link_esc_state_t st = esc_port_state(&g_p);
+    return st == LINK_ESC_POWER_OFF || st == LINK_ESC_LEAD
+           || st == LINK_ESC_POWER_ON || st == LINK_ESC_RUN;
+}
+
+/* ENTER as staged, to READY or the end of it: the ms it took. */
+static unsigned enter_b4(void)
+{
+    (void)cmd(LINK_ESC_OP_ENTER);
+    unsigned t = 0u;
+    while (entering() && t < 20000u) {
+        both(true, false);
+        ++t;
+    }
+    return t;
+}
+
+TEST_CASE(enter_starts_the_rail_and_powers_port_k)
+{
+    up();
+    open_target(2u);
+    CHECK_EQ(esc_port_state(&g_p), LINK_ESC_OPEN);
+    rail_tell(esc_port_supply_hold(&g_p), false);
+    CHECK(g_rail.held);
+    const unsigned t = enter_b4();
+    CHECK(t < ESC_PORT_READ_OFF_MAX_MS + ESC_PORT_READ_ON_MAX_MS);
+    CHECK_EQ(esc_port_state(&g_p), LINK_ESC_READY);
+    CHECK(flag(LINK_EW_F_SUPPLY));
+    CHECK(flag(LINK_EW_F_IN_MODE));
+    CHECK_EQ(ports_driven(), K_BIT);
+    CHECK_EQ(g_set_mv, 7400u);
+    CHECK_EQ(ctl().run_mv, 7400u);
+    CHECK_EQ(ctl().state, RSN9_ST_RUN);
+    CHECK_EQ(ctl().tests_run, RSN9_TEST_ALL);
+    CHECK_EQ(g_k_ons, 1u);
+    /* CLOSE: port k off, the rail as it is. */
+    CHECK_EQ(cmd(LINK_ESC_OP_CLOSE), 0u);
+    both(true, false);
+    CHECK_EQ(esc_port_state(&g_p), LINK_ESC_FREE);
+    CHECK_EQ(ports_driven(), 0u);
+    CHECK(power_rail(&g_pw));
+    both(true, false);
+    CHECK(!g_rail.held);
+}
+
+TEST_CASE(a_stop_switches_port_k_off_in_its_pass)
+{
+    up();
+    open_target(2u);
+    (void)enter_b4();
+    CHECK_EQ(ports_driven(), K_BIT);
+    both(true, true);
+    CHECK_EQ(ports_driven(), 0u);
+    CHECK(flag(LINK_EW_F_STOPPED));
+    CHECK(!flag(LINK_EW_F_SUPPLY));
+}
+
+TEST_CASE(enter_is_refused_before_anything_on_a_board_without_switches)
+{
+    up();
+    g_f.sw_fitted = false;
+    open_target(2u);
+    (void)cmd(LINK_ESC_OP_ENTER);
+    CHECK_EQ(refusal(), LINK_ESC_REF_SUPPLY_OFF);
+    both(true, false);
+    CHECK_EQ(g_asks, 0);
+    CHECK(!power_rail_driven(&g_pw));
+    CHECK_EQ(ctl().state, RSN9_ST_OFF);
+}
+
+TEST_CASE(an_on_the_controller_refuses_ends_enter_with_supply)
+{
+    up();
+    open_target(2u);
+    rail_tell(esc_port_supply_hold(&g_p), false);
+    (void)cmd(LINK_ESC_OP_ENTER);
+    /* Between ENTER and the ON a console run of F7 fails and holds the
+     * controller: the gate does not block. */
+    g_f.q402_gd = true;
+    CHECK(rsn9_rail_test(&g_c, RSN9_TEST_F7));
+    unsigned t = 0u;
+    while (entering() && t < 20000u) {
+        both(true, false);
+        ++t;
+    }
+    CHECK(ctl().latched);
+    CHECK_EQ(result(), LINK_ESC_RESULT_SUPPLY);
+    CHECK_EQ(g_kept, ctl().reason);
+    CHECK_EQ(g_k_ons, 0u);
+    CHECK_EQ(ports_driven(), 0u);
+    CHECK(!flag(LINK_EW_F_SUPPLY));
+}
+
+int main(void)
+{
+    RUN(enter_starts_the_rail_and_powers_port_k);
+    RUN(a_stop_switches_port_k_off_in_its_pass);
+    RUN(enter_is_refused_before_anything_on_a_board_without_switches);
+    RUN(an_on_the_controller_refuses_ends_enter_with_supply);
+    return test_summary("rsn9_prog_esc");
+}

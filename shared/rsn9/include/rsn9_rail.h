@@ -232,6 +232,9 @@ typedef struct {
     uint16_t        vin_mv;    /**< VIN at the last step */
     uint16_t        rail_mv;   /**< RAIL at the last step */
     uint16_t        set_mv;    /**< requested set point, clamped */
+    uint16_t        run_mv;    /**< set point the converter holds: REF as
+                                    written and read back; 0 before the
+                                    first configure after init or a test */
     uint16_t        ilim_ma;   /**< IOUT_LIMIT written */
     uint16_t        ports;     /**< PORT_EN bits driven high, bit k = port k */
     bool            fpwm;      /**< F6: MODE written with FPWM */

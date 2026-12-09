@@ -1902,6 +1902,22 @@ converter's time from enable to its first acknowledge (reported as
 `ack_ms`), and whether the INA3221 compares a negative Critical limit as a
 signed value (SBOS576C does not state it).
 
+A KST, Hitec, ESC wire or YGE session on board 4 runs from the converter
+through its output's switch (`shared/rsn9/rsn9_prog.c` over
+`prog_rail.c`): its voltage is `RAIL_MV`, clamped to 800mV .. 8400mV; an
+ON from `RAIL` 0 starts the rail with the start-up tests before any port;
+the output comes on after fresh RAIL readings in RUN within 300mV under
+to 150mV over the voltage (one reading, or 100ms of them when the set
+point moved); the ON is refused while the controller cannot start, with
+its reason in `REASON`. Board 3's other rules hold as they are. The
+session's current limit is not applied: IOUT_LIMIT and the port's 4.0A
+critical limit stand. `test_rsn9_prog` holds the rules on the controller
+and the board model, `test_rsn9_prog_esc` and `test_rsn9_prog_yge` run an
+ESC wire and a YGE session on them. Not measured on hardware: the time
+from a session's ON to its output on (616ms for a first start on the
+model, 128ms for a later one), and how fast RAIL falls when a session
+lowers the set point with no load.
+
 ### Other receiver buses
 
 Not started.
@@ -2390,7 +2406,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 824 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 827 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2457,7 +2473,7 @@ The host suite is 824 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_sense_parts`, `test_sense_map`, `test_sense_limit`, `test_sense_svc`,
 `test_sense_trace_feed`, `test_sense_trace`, `test_sense_trace_next`,
 `test_sense_trace_setup`, `test_sense_trace_lines`, `test_tone`, `test_edge_ring`,
-`test_tone_svc`, `test_tone_page`, `test_tone_pio`, `test_pass_decode`, `test_pass_ring`, `test_pass_pio`, `test_pass_page`, `test_la_cfg`, `test_la_trig`, `test_la_pio`, `test_la_console`, `test_la_page`, `test_la_page_run`, `test_la_xfer`, `test_rsn9_parts`, `test_rsn9_rail`, `test_rsn9_rail_test`, `test_rsn9_power`, `test_tone_link`, `test_endpoints_link`,
+`test_tone_svc`, `test_tone_page`, `test_tone_pio`, `test_pass_decode`, `test_pass_ring`, `test_pass_pio`, `test_pass_page`, `test_la_cfg`, `test_la_trig`, `test_la_pio`, `test_la_console`, `test_la_page`, `test_la_page_run`, `test_la_xfer`, `test_rsn9_parts`, `test_rsn9_rail`, `test_rsn9_rail_test`, `test_rsn9_power`, `test_rsn9_prog`, `test_rsn9_prog_esc`, `test_rsn9_prog_yge`, `test_tone_link`, `test_endpoints_link`,
 `test_hitec_rx_link`, `test_knob`, `test_panel_i2c`, `test_bind_link`, `test_out16`, `test_servo_link`,
 `test_servo_link_restart`, `test_logview`, `test_logview_preset`, `test_logview_graph`, `test_logview_compare`, `test_logview_compare_more`, `test_logview_compare_refuse`, `test_logview_cuts`, `test_logview_table`, `test_logview_time`, `test_logview_pulse`, `test_logview_report`, `test_graph_key`, `test_logview_plot`,
 `test_logview_rank`, `test_logview_pages`, `test_logview_tabs`, `test_logview_delete`,

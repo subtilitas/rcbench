@@ -1895,6 +1895,10 @@ hold, with these differences:
   bit as well: `RAIL` 0, the bench SAFE with the arm latch set.
 - `BEC` reads 0 and no SENSE window is judged: the board's INA3221s are
   the controller's, not SENSE's.
+- A programming session's supply is the rail through its output's switch
+  ([Programming on board 4's rail](#programming-on-board-4s-rail)): while
+  a session holds its output, a `RAIL_MV` write that changes the set point
+  is refused with BUSY, and `PORT_WANT` bit k reads set as on board 3.
 
 | Register | Name | Meaning |
 | --- | --- | --- |
@@ -1944,8 +1948,6 @@ with F7 step 1 before any port.
 
 Current limitations:
 
-- Programming sessions (KST, Hitec, ESC wire, YGE) do not switch the
-  converter: their supply is SUPPLY's, as on boards 1 and 2.
 - SENSE does not open I2C0 (SDA GPIO 4, SCL GPIO 1 is no pair of
   `link_sn_pins_pair()`): the J826 module and the port currents do not
   reach the SENSE pages.
@@ -2143,6 +2145,56 @@ voltage for every port.
 without the switches; `test_prog_rail_off.c` puts each OFF against a
 waiting ON; `test_rail_bind.c` puts each activating write before, during
 and after a session, and a throttle bind against a powered port.
+
+#### Programming on board 4's rail
+
+On board 4 a KST, Hitec, ESC wire or YGE session's supply is the rail
+controller's converter through the output's switch
+(`shared/rsn9/rsn9_prog.c`, `firmware/iomcu/src/iomcu_rsn9.c`). The
+session's output is found as on board 3. Every rule of
+[Programming on the common rail](#programming-on-the-common-rail) holds
+with the converter in the PD mini's place:
+
+| Board 3 | Board 4 |
+| --- | --- |
+| the PD mini's set point | `RAIL_MV`, the converter's set point; the session's voltage is clamped to 800mV .. 8400mV, and the controller clamps REF to 063Fh (F13) |
+| the PD mini on, `RAIL` 1 | `RAIL` 1: the controller runs |
+| port k's switch | `PORT_WANT` bit k, which drives the controller's port enable |
+| fresh samples of the PD mini's output (`SAMPLES`) | the controller's RAIL readings, one each 1ms step |
+| a sample in the band: the PD mini online, read on, its set point asked and read back | the controller in RUN, its set point asked and written to REF (read back, F13), RAIL from 300mV under to 150mV over the voltage |
+| the PD mini switched off after a wait that moved it | `RAIL` 0 |
+| the session's current limit | not applied: the converter's IOUT_LIMIT and the port's INA3221 critical limit (4.0A) stand; the session's view reports 4000mA |
+| the PD mini's input voltage (the 1.0V headroom rule) | not reported: the buck-boost converter needs no headroom |
+
+- A session's ON from `RAIL` 0 sets `RAIL` 1 with every other port off:
+  the controller runs its start, on the first start after the IOmcu
+  starts with every start-up test (F7 step 1, F8, F9a, F9b, the port
+  check), and the output comes on only once RAIL reads the voltage for
+  100ms in RUN. On the board model of `test/host/rsn9_fake.h` that is
+  616ms from the ON for a first start and 128ms for a later one; not
+  measured on hardware. The wait ends refused at 2500ms, as on board 3,
+  under the sessions' own 3000ms supply timeouts.
+- The ON is also refused while the controller cannot start: no port
+  switches, a failed start-up test that holds it, a bench console test
+  run, a failure that no `RAIL` 0 has cleared. `REASON` then keeps the
+  controller's reason, as for a refused `RAIL` 1. The session's supply
+  reads latched before it asks, so ESC wire and YGE refuse ENTER with
+  `SUPPLY_OFF`.
+- The SUPPLY page's OUTPUT 0 that the session holds is the panel's OFF of
+  the session's output: it waits for a running write as `PORT_WANT`
+  without bit k does, and the session's ON stands refused until it lets
+  go.
+- During F8 the controller pauses the heartbeat itself: a waiting ON is
+  judged with the heartbeat taken as live, as the page is. When F8 ends
+  without it, the page and the session go off.
+- A failure while the session's rail runs trips the page as any
+  controller failure does: every port off, the bench SAFE, and no ON of
+  that session until it lets go and the panel's `RAIL` 1 clears
+  `TRIPPED`.
+
+`test/host/test_rsn9_prog.c` holds these rules on the controller and the
+board model; `test_rsn9_prog_esc.c` and `test_rsn9_prog_yge.c` run an
+ESC wire and a YGE session on them.
 
 #### The PASS and PASS_STAT pages
 
