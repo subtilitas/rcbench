@@ -53,6 +53,14 @@
 #include "link_pages.h"
 #include "rsn9_pins.h"
 
+_Static_assert(RSN9_FCS_RW_MASK
+                   == (ADC_FCS_THRESH_BITS | ADC_FCS_DREQ_EN_BITS
+                       | ADC_FCS_ERR_BITS | ADC_FCS_SHIFT_BITS
+                       | ADC_FCS_EN_BITS),
+               "rsn9_pins.h: FCS's read-write fields differ from the SDK's");
+_Static_assert(RSN9_FCS_WC_MASK == (ADC_FCS_OVER_BITS | ADC_FCS_UNDER_BITS),
+               "rsn9_pins.h: FCS's write-1-to-clear flags differ from the SDK's");
+
 /** @brief ADC clock divider: 48MHz / (2399 + 1) = 20,000 conversions/s. */
 #define RSN9_ADC_CLKDIV    2399.0f
 /** @brief FIFO entries that raise the interrupt: one pair. */
@@ -174,7 +182,7 @@ static void adc_restart(void)
         tight_loop_contents();          /* one conversion, 2us at most */
     }
     adc_fifo_drain();
-    adc_hw->fcs = ADC_FCS_OVER_BITS | ADC_FCS_UNDER_BITS;   /* write 1 */
+    adc_hw->fcs = rsn9_fcs_ack(adc_hw->fcs);   /* the flags, set-up kept */
     adc_select_input(RSN9_ADC_VIN);
     adc_run(true);
 }

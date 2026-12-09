@@ -218,6 +218,28 @@ static inline uint8_t rsn9_cut_of(uint16_t vin_raw, uint16_t rail_raw)
     return cut;
 }
 
+/* ------------------------------------------------- the ADC's FIFO flags */
+
+/** @brief ADC FCS bits that are read-write: THRESH (27:24), DREQ_EN (3),
+ *         ERR (2), SHIFT (1), EN (0) (RP2350 datasheet, ADC FCS). */
+#define RSN9_FCS_RW_MASK   0x0F00000Fu
+/** @brief ADC FCS bits that are write-1-to-clear: OVER (11), UNDER (10). */
+#define RSN9_FCS_WC_MASK   0x00000C00u
+
+/**
+ * @brief The word to write to ADC FCS that clears OVER and UNDER and
+ *        keeps the FIFO's set-up: a plain write of the two flags alone
+ *        would also write EN, DREQ_EN, ERR, SHIFT and THRESH to 0, and
+ *        conversions would stop entering the FIFO.
+ *
+ * @param fcs  FCS as read.
+ * @return     FCS's read-write fields as read, with OVER and UNDER 1.
+ */
+static inline uint32_t rsn9_fcs_ack(uint32_t fcs)
+{
+    return (fcs & RSN9_FCS_RW_MASK) | RSN9_FCS_WC_MASK;
+}
+
 /* ------------------------------------------------- the heartbeat input */
 
 /** @brief The link counts as running while a frame arrived this recently,

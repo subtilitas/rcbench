@@ -264,6 +264,20 @@ TEST_CASE(the_heartbeat_pull_down_is_on_while_the_link_is_silent)
     CHECK(rsn9_hb_pull_down(true, 0xFFFFFFFFu));
 }
 
+TEST_CASE(the_fifo_flags_clear_and_the_fifo_set_up_stays)
+{
+    /* EN, THRESH 2, an overflow, LEVEL 8, FULL: as the handler reads it. */
+    const uint32_t fcs = 0x02000001u | 0x00000800u | 0x00080000u | 0x200u;
+    const uint32_t w = rsn9_fcs_ack(fcs);
+    CHECK_EQ(w & 0x1u, 0x1u);                  /* EN kept: results enter */
+    CHECK_EQ((w >> 24) & 0xFu, 2u);            /* THRESH kept: the IRQ */
+    CHECK_EQ(w & 0xC00u, 0xC00u);              /* OVER, UNDER cleared */
+    CHECK_EQ(w & ~(RSN9_FCS_RW_MASK | RSN9_FCS_WC_MASK), 0u);
+    /* Every read-write field as read, whatever it holds. */
+    CHECK_EQ(rsn9_fcs_ack(0xFFFFFFFFu), RSN9_FCS_RW_MASK | RSN9_FCS_WC_MASK);
+    CHECK_EQ(rsn9_fcs_ack(0u), RSN9_FCS_WC_MASK);
+}
+
 int main(void)
 {
     RUN(board_4_is_the_rsn9_carrier_with_its_outputs);
@@ -276,5 +290,6 @@ int main(void)
     RUN(vin_and_rail_follow_their_dividers);
     RUN(the_cutoff_counts_sit_on_8v_and_9v);
     RUN(the_heartbeat_pull_down_is_on_while_the_link_is_silent);
+    RUN(the_fifo_flags_clear_and_the_fifo_set_up_stays);
     return test_summary("board_fix_rsn9");
 }
