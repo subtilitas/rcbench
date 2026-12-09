@@ -1339,8 +1339,9 @@ void rsn_off(void);
 uint16_t rsn_pass(uint32_t now);
 /**
  * @brief A port whose output became a throttle switched off now, not one
- *        pass later (rail_bind_hold(): power_hold() over power_throttle()),
- *        and the switches driven: call right after every taken write that
+ *        pass later (power_hold() over power_throttle(), without an ESC
+ *        wire or YGE target the session holds: prog_rail_throttle()), and
+ *        the switches driven: call right after every taken write that
  *        can make an output a throttle (OUTPUTS, BIND, CHAN_CFG, PROG, PASS
  *        SOURCE).  Nothing on boards 1 and 2.
  */
@@ -1691,7 +1692,8 @@ static inline bool ports_writing(void)
  *        supply, the SUPPLY page on any other.  The other one is told no
  *        port holds it: on the rbmod carrier the PD mini feeds the servo
  *        rails and no programming port.  An ESC or YGE session holds the
- *        SUPPLY page on every board, and PROG_SUPPLY where it is fitted.
+ *        SUPPLY page on every board, and PROG_SUPPLY where it is fitted;
+ *        its write holds the SUPPLY page's OFF back as a port's does.
  */
 static inline void ports_tell_supply(void)
 {
@@ -1700,8 +1702,11 @@ static inline void ports_tell_supply(void)
     const bool writing = ports_writing();
     const bool esc = esc_port_supply_hold(&s_esc) || yge_port_supply_hold(&s_yge);
     supply_page_hold(&s_supply, (!own && hold) || esc);
+    /* An ESC wire or YGE write holds the panel's OFF as a port's does. */
     supply_page_port_writes(&s_supply,
-                            (!own && writing) || esc_port_writing(&s_esc));
+                            supply_page_session_writes(!own && writing,
+                                                       esc_port_writing(&s_esc),
+                                                       yge_port_writing(&s_yge)));
     /* Under an ESC session its ON is refused, on the rule of a port's hold. */
     prog_supply_hold(&s_psup, (own && hold) || esc);
     prog_supply_port_writes(&s_psup, own && writing);

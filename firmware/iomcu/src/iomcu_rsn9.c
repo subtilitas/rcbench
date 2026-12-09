@@ -90,7 +90,9 @@ static int out_of(unsigned pin)
 }
 
 /**
- * @brief The session's output (rsn9_glue_session_port()).
+ * @brief The session's output (rsn9_glue_session_port()): the ESC wire
+ *        target's while the ESC_WIRE page is held, so a pin another page
+ *        asked for in STOPPING or NOT_BACK does not move it.
  *
  * @return 0 to 8, or PROG_RAIL_NO_PORT.
  */
@@ -101,7 +103,7 @@ static int session_port(void)
                                  | yge_port_quiet_mask(&s_yge))
                                 & ((1u << IOMCU_PROG_PORTS) - 1u));
     return rsn9_glue_session_port(&s_prog, IOMCU_PROG_PORTS, q,
-                                  esc_port_pins(&s_esc), s_asked_k,
+                                  esc_port_target_pins(&s_esc), s_asked_k,
                                   outbind_roles(IOMCU_BOARD_ID));
 }
 

@@ -1069,7 +1069,9 @@ int main(void)
                                || hitec_port_frame_out(&s_hitec, now);
         const bool supply_ok = safety_gate_supply_ok(&s_beat, &s_dev);
         supply_pass(now, !own_supply && frame_out,
-                    (!own_supply && ports_writing()) || esc_port_writing(&s_esc),
+                    supply_page_session_writes(!own_supply && ports_writing(),
+                                               esc_port_writing(&s_esc),
+                                               yge_port_writing(&s_yge)),
                     supply_ok);
         psup_pass(now, own_supply && frame_out,
                   own_supply && ports_writing(), supply_ok);

@@ -9,9 +9,11 @@
  * the order of the rules (no port, the panel's OFF standing, no heartbeat,
  * a chip before A4, the critical limits, a throttle port, a BEC found, and
  * without the switches another active channel) with nothing switched;
- * CONNECT's rules alone; another voltage than the rail's switching every
- * other port off with the switches and keeping them off (a new PORT_WANT
- * bit refused) until the session lets go, the same voltage leaving them
+ * CONNECT's rules alone; the panel's write that would switch on a port
+ * whose BEC bit is set refused, with and without the switches; another
+ * voltage than the rail's switching every other port off with the
+ * switches and keeping them off (a new PORT_WANT bit refused) until the
+ * session lets go, the same voltage leaving them
  * on; the PD mini set off and on again only while port k is off, a raise
  * under a powered port refused; an ON from RAIL 0 leaving the other ports
  * off; the panel's write that would switch the session's port on refused,
@@ -24,6 +26,8 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <string.h>
+
 #include "greatest.h"
 
 #include "prog_rail_rig.h"
@@ -182,6 +186,53 @@ TEST_CASE(connect_is_refused_with_a_bec_found_at_500mv_not_490mv)
         CHECK_EQ(prog_rail_connect(&g_pw, K, &g_rctx), PROG_RAIL_OK);
         CHECK(rail_on( RAIL_MV, 1000u));
     }
+}
+
+/* A window with every port off and S3 (port 2) at 5000mV: a source of its
+ * own on S3 alone. */
+static void bec_on_s3(uint16_t number)
+{
+    int32_t v[LINK_PW_PORTS];
+    memset(v, 0, sizeof(v));
+    v[2] = 5000;
+    (void)power_window(&g_pw, 0u, number, v, LINK_PW_PORT_ALL, RAIL_MV);
+}
+
+TEST_CASE(the_panel_cannot_switch_a_bec_port_on)
+{
+    rig_start(true, K, true);
+    bec_on_s3(1u);
+    CHECK_EQ(pw_reg(LINK_PW_BEC), 0x0004u);
+    /* RAIL 1 and another port: taken. */
+    CHECK_EQ(pw_write(LINK_PW_RAIL, 1u, 0u), 0u);
+    CHECK_EQ(pw_write(LINK_PW_PORT_WANT, 0x0001u, 0u), 0u);
+    CHECK_EQ(ports_on(), 0x0001u);
+    /* S3's new bit: refused, nothing changed. */
+    CHECK_EQ(pw_write(LINK_PW_PORT_WANT, 0x0005u, 0u),
+             (uint8_t)LINK_NACK_BAD_VALUE);
+    CHECK_EQ(pw_reg(LINK_PW_PORT_WANT), 0x0001u);
+    CHECK_EQ(ports_on(), 0x0001u);
+    /* Its bit set with the rail off is taken; RAIL 1 with it kept is
+     * not. */
+    CHECK_EQ(pw_write(LINK_PW_RAIL, 0u, 0u), 0u);
+    CHECK_EQ(pw_write(LINK_PW_PORT_WANT, 0x0005u, 0u), 0u);
+    CHECK_EQ(pw_write(LINK_PW_RAIL, 1u, 0u), (uint8_t)LINK_NACK_BAD_VALUE);
+    CHECK(!power_rail_driven(&g_pw));
+    CHECK_EQ(ports_on(), 0u);
+    /* Without S3's bit RAIL 1 is taken. */
+    CHECK_EQ(pw_write(LINK_PW_PORT_WANT, 0x0001u, 0u), 0u);
+    CHECK_EQ(pw_write(LINK_PW_RAIL, 1u, 0u), 0u);
+    CHECK_EQ(ports_on(), 0x0001u);
+    /* Without the switches RAIL 1 powers every port: refused. */
+    rig_start(false, K, true);
+    bec_on_s3(1u);
+    CHECK_EQ(pw_write(LINK_PW_RAIL, 1u, 0u), (uint8_t)LINK_NACK_BAD_VALUE);
+    CHECK(!power_rail_driven(&g_pw));
+    /* The source gone, the next check clears the bit: taken. */
+    rig_window(2u, 0);
+    CHECK_EQ(pw_reg(LINK_PW_BEC), 0u);
+    CHECK_EQ(pw_write(LINK_PW_RAIL, 1u, 0u), 0u);
+    CHECK(power_rail_driven(&g_pw));
 }
 
 TEST_CASE(another_voltage_switches_the_other_ports_off_with_the_switches)
@@ -856,6 +907,7 @@ int main(void)
     RUN(an_on_is_refused_in_the_order_of_the_rules);
     RUN(connect_is_refused_with_another_channel_active_without_switches);
     RUN(connect_is_refused_with_a_bec_found_at_500mv_not_490mv);
+    RUN(the_panel_cannot_switch_a_bec_port_on);
     RUN(another_voltage_switches_the_other_ports_off_with_the_switches);
     RUN(the_same_voltage_leaves_the_other_ports_on);
     RUN(the_pd_mini_moves_only_while_port_k_is_off);

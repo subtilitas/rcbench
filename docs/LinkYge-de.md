@@ -95,9 +95,14 @@ In `READY` sendet die Session 40ms nach jeder Antwort eine Telemetrieanfrage.
 | IOmcu-Neustart | der Reset-Zustand des Chips | aus beim Booten | frei; der Port bindet, wie die Page PROG ihn hat |
 | Die Versorgung aus, still oder nach dem Ein als aus gelesen, in `RUN` oder `READY` | sofort geparkt | aus | gehalten, `FAULT`, Ergebnis `SUPPLY` |
 
-Ein Stopp schneidet ein Schreiben sofort ab; auch das OFF des Panels auf der
-Page SUPPLY wird für ein Schreiben nicht zurückgehalten und ist für die Session
-ein Fehler. Ein Schreiben, das nach seinem ersten Frame abgeschnitten wird,
+Ein Stopp schneidet ein Schreiben sofort ab. Das OFF des Panels für die
+Versorgung der Session wartet auf ein laufendes Schreiben, vom ersten Frame bis
+zum Ende seines Lesens danach (`yge_port_writing()`), wie bei einem KST- oder
+Hitec-Schreiben: OUTPUT 0 der Page SUPPLY, und auf Board 3 und 4 RAIL 0 von
+POWER oder das gelöschte Bit des Ports in PORT_WANT. Die Versorgung bleibt an,
+bis das Schreiben endet, höchstens 10000ms nach dem OFF
+([Die Versorgung eines Programmierports](Safety-de.md#die-versorgung-eines-programmierports)),
+und das OFF ist danach für die Session ein Fehler. Ein Schreiben, das nach seinem ersten Frame abgeschnitten wird,
 lässt die Tabelle des ESC unbekannt: `LINK_YP_F_CUT_WRITE`. Ob das Schreiben
 eines Parameters ganz gespeichert wird, wenn darin die Versorgung geht, ist
 nicht bekannt (OpenYGE-de.md U5). Bei `BY HAND` kann der Prüfstand die eigene

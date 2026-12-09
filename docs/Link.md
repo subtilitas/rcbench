@@ -1832,6 +1832,11 @@ holds its critical alert.
   without the switches `RAIL` 1 is refused with BAD_VALUE while any port
   is a throttle. `RAIL` above 1 and a bit past port 9 are refused with
   BAD_VALUE.
+- A write that would switch on a port whose `BEC` bit is set is refused
+  with BAD_VALUE: a new `PORT_WANT` bit with `RAIL` 1, or `RAIL` 1 with
+  the bit kept; without the switches `RAIL` 1 while any `BEC` bit is set.
+  A port that is on already stays on. That port has a source of its own,
+  an ESC's BEC or a battery.
 - `RAIL` 0 and a cleared `PORT_WANT` bit are always taken. A write that
   starts with `RAIL` 0 switches the rail off before anything else is
   judged: refused for another register, it returns the refusal with the
@@ -1841,7 +1846,9 @@ holds its critical alert.
   write that makes it one (OUTPUTS, BIND, CHAN_CFG, PROG or PASS), before the
   next main-loop pass renders a frame: with the switches its `PORT_WANT`
   bit is cleared, without them `RAIL` goes to 0 and `PORT_WANT` stays.
-  `TRIPPED` is not set.
+  `TRIPPED` is not set. The output an ESC wire or YGE session holds as its
+  target is no throttle while held
+  ([Programming on the common rail](#programming-on-the-common-rail)).
 - With the port switches (SW_FITTED low at boot, `FITTED` 0x1FF) `PORT_ON`
   is `PORT_WANT` while `RAIL` is 1. Without them (`FITTED` 0) every
   `PORT_ON` bit is `RAIL`, `PORT_WANT` is kept and reported, and PORT_EN1
@@ -2075,7 +2082,7 @@ between frames and a plain pad's input off while its block drives it.
 
 #### Programming on the common rail
 
-On board 3 a KST, Hitec or ESC wire session runs on any of the 9 outputs.
+On board 3 a KST, Hitec, ESC wire or YGE session runs on any of the 9 outputs.
 Its servo's supply is the PD mini through the output's switch
 (`shared/outputs/prog_rail.c`). The session's output is the one whose pin
 its programming port holds, or the ESC wire line's pin. The servo's
@@ -2119,7 +2126,7 @@ voltage for every port.
   ON is refused (KST result 32 `SUPPLY`, Hitec `RESULT` 3) while
   `TRIPPED` stands (until the panel's `RAIL` 1 clears it), without a live
   heartbeat, on a refused chip, before the critical limits are held, on a
-  throttle output, with a BEC found, without the switches while another
+  throttle output (below for an ESC wire or YGE target), with a BEC found, without the switches while another
   channel is active, and after the panel's OFF (`RAIL` 0, `PORT_WANT`
   without the session's bit, or the SUPPLY page's OUTPUT 0) or a
   timed-out ON until the session lets go. A trip also ends the session's hold on the rail: no
@@ -2170,9 +2177,10 @@ voltage for every port.
   reads in the registers at once and switches every other port off at
   once. It stands as the session's OFF however the rest of the write is
   answered, also in the session's own off time, and ends a waiting ON:
-  the session's ON is refused and it ends with result `SUPPLY`. While the session writes to the servo's memory (a KST WRITE,
-  RESTORE or RELEASE, a Hitec write and its 150ms tail, as for the SUPPLY
-  page), the session's output stays on and `PORT_ON` shows it, until the
+  the session's ON is refused and it ends with result `SUPPLY`. While the session writes to its device's memory (a KST WRITE,
+  RESTORE or RELEASE, a Hitec write and its 150ms tail, an ESC wire write,
+  a YGE write from its first frame to the end of its read after, as for
+  the SUPPLY page), the session's output stays on and `PORT_ON` shows it, until the
   write ends and 10000ms after the OFF at most. From that OFF the
   session's own ON is refused until it lets go.
 - A lost heartbeat, the link failsafe and a trip are not held: the
@@ -2180,10 +2188,24 @@ voltage for every port.
   servo holds the frames written before the cut. A KST session ends in
   PWM with result `ABORTED`, and the next CONNECT reads the servo before
   anything else.
+- An ESC wire or YGE target output that the session holds is no throttle
+  to the session's rules, to the panel's POWER writes or to the per-pass
+  throttle hold: the session holds its generator, so no throttle pulse
+  reaches it. Its target is a throttle by its binding (ESC wire takes a
+  THROTTLE slot only), so without this exception every switched ENTER
+  would end with result `SUPPLY`. From the pass in which the session
+  lets go, the output is a throttle again. Every other throttle output
+  keeps the rules. The target is the session's own: the ESC wire target's
+  pin from OPEN until the page is free again (STOPPING and `NOT_BACK`
+  included, while the line holds no pin), or the pin of the port YGE_PROG
+  holds. A pin another page asks for meanwhile, such as a refused KST
+  ENTER's, moves neither the exclusion nor the session's output. Board 4
+  finds the session's output the same way.
 
 `test/host/test_prog_rail.c` holds the rules; `test_prog_rail_kst.c` and
 `test_prog_rail_hitec.c` run a KST and a Hitec session on them with and
-without the switches; `test_prog_rail_off.c` puts each OFF against a
+without the switches, `test_prog_rail_esc.c` and `test_prog_rail_yge.c`
+an ESC wire and a YGE session on a throttle output; `test_prog_rail_off.c` puts each OFF against a
 waiting ON; `test_rail_bind.c` puts each activating write before, during
 and after a session, and a throttle bind against a powered port.
 
@@ -2239,9 +2261,6 @@ with the converter in the PD mini's place:
   The rail is under 1.0V for that whole F8 (the gate blocks it), so
   nothing is powered in that window. A heartbeat lost outside that F8
   stops the session at once.
-- An ESC wire or YGE target output that the session holds is no throttle
-  to the session's rules or to the per-pass throttle hold: the session
-  holds its generator. Every other throttle output keeps both.
 - The panel's `RAIL` 0 during a session's write reaches the controller
   when the write hold ends (10000ms after the OFF at most): the converter
   and the session's output stay on until then, every other port goes off

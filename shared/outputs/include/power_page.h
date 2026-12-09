@@ -13,7 +13,11 @@
  *     a throttle (power_throttle()), and RAIL 1 with such a bit kept, are
  *     refused (LINK_NACK_BAD_VALUE): an ESC brings its own supply.
  *     Without the switches RAIL 1 is refused while any port is a
- *     throttle.  RAIL 0 and cleared bits are always taken; a write that
+ *     throttle.  A write that would switch on a port whose BEC bit is set
+ *     is refused (LINK_NACK_BAD_VALUE): a new PORT_WANT bit with RAIL 1,
+ *     or RAIL 1 with the bit kept; without the switches RAIL 1 with any
+ *     BEC bit.  That port has a source of its own.  A port on already
+ *     stays on.  RAIL 0 and cleared bits are always taken; a write that
  *     starts with RAIL 0 switches the rail off before the rest is judged,
  *     so a refusal for another register leaves the rail off and PORT_WANT
  *     as it was.  RAIL 0 keeps PORT_WANT.  A taken RAIL 1 clears TRIPPED.
@@ -176,7 +180,8 @@ bool power_rail_driven(const power_page_t *p);
  *         PORT_ON, TRIPPED or BEC; LINK_NACK_BAD_VALUE for RAIL over 1, a
  *         PORT_WANT bit past port 9, a new bit on a throttle port, or
  *         RAIL 1 with a throttle port's bit kept (without the switches,
- *         RAIL 1 with any throttle port);
+ *         RAIL 1 with any throttle port), and for a write that would
+ *         switch on a port whose BEC bit is set;
  *         LINK_NACK_NOT_ARMED for RAIL 1 or a new PORT_WANT bit without a
  *         live heartbeat or on a chip before A4; LINK_NACK_BUSY for RAIL 1
  *         before the critical limits are held.  A refused write changes

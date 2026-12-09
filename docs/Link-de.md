@@ -1997,6 +1997,12 @@ Alert hält.
   abgelehnt; ohne die Schalter wird RAIL 1 mit BAD_VALUE abgelehnt,
   solange irgendein Port ein Throttle ist. RAIL über 1 und ein Bit hinter
   Port 9 werden mit BAD_VALUE abgelehnt.
+- Ein Schreiben, das einen Port einschalten würde, dessen Bit in BEC
+  gesetzt ist, wird mit BAD_VALUE abgelehnt: ein neues Bit in PORT_WANT
+  mit RAIL 1 oder RAIL 1 mit gehaltenem Bit; ohne die Schalter RAIL 1,
+  solange irgendein Bit in BEC gesetzt ist. Ein Port, der schon an ist,
+  bleibt an. Dieser Port hat eine eigene Quelle, das BEC eines ESC oder
+  einen Akku.
 - RAIL 0 und ein gelöschtes Bit in PORT_WANT werden immer genommen. Ein
   Schreiben, das mit RAIL 0 beginnt, schaltet die Schiene aus, bevor
   irgendetwas anderes geprüft wird: wegen eines anderen Registers
@@ -2007,7 +2013,10 @@ Alert hält.
   Schreiben aus, das ihn dazu macht (OUTPUTS, BIND, CHAN_CFG, PROG oder PASS),
   bevor der nächste Durchlauf der Hauptschleife einen Frame ausgibt: mit den
   Schaltern wird sein Bit in PORT_WANT gelöscht, ohne sie geht RAIL auf 0
-  und PORT_WANT bleibt. TRIPPED wird nicht gesetzt.
+  und PORT_WANT bleibt. TRIPPED wird nicht gesetzt. Der Ausgang, den eine
+  Sitzung von ESC wire oder YGE als ihr Ziel hält, ist kein Throttle,
+  solange sie ihn hält
+  ([Programmieren an der gemeinsamen Schiene](#programmieren-an-der-gemeinsamen-schiene)).
 - Mit den Portschaltern (SW_FITTED beim Start low, FITTED 0x1FF) ist
   PORT_ON gleich PORT_WANT, solange RAIL 1 ist. Ohne sie (FITTED 0)
   ist jedes Bit von PORT_ON gleich RAIL, PORT_WANT wird gehalten und
@@ -2267,7 +2276,7 @@ Eingang eines einfachen Pads, der aus ist, solange sein Block es treibt.
 
 #### Programmieren an der gemeinsamen Schiene
 
-Auf Board 3 läuft eine Sitzung von KST, Hitec oder ESC wire an jedem der 9
+Auf Board 3 läuft eine Sitzung von KST, Hitec, ESC wire oder YGE an jedem der 9
 Ausgänge. Die Versorgung ihres Servos ist der PD mini über den Schalter
 des Ausgangs (`shared/outputs/prog_rail.c`). Der Ausgang der Sitzung ist
 der, dessen Pin ihr Programmierport hält, oder der Pin der Leitung von ESC
@@ -2316,8 +2325,8 @@ die Spannung der Schiene für jeden Port.
   ist. Ihr ON wird abgelehnt (KST-Ergebnis 32, Hitec-Ergebnis 3), solange
   TRIPPED steht (bis RAIL 1 des Panels es löscht), ohne lebenden
   Heartbeat, auf einem abgelehnten Chip, bevor die Critical-Grenzen
-  gehalten werden, an einem Throttle-Ausgang, mit einem gefundenen BEC,
-  ohne die Schalter, während ein anderer Kanal aktiv ist, und nach dem OFF
+  gehalten werden, an einem Throttle-Ausgang (unten für ein Ziel von ESC
+  wire oder YGE), mit einem gefundenen BEC, ohne die Schalter, während ein anderer Kanal aktiv ist, und nach dem OFF
   des Panels (RAIL 0, PORT_WANT ohne das Bit der Sitzung oder OUTPUT 0 der
   Page SUPPLY) oder einem abgelaufenen ON, bis die Sitzung loslässt. Ein
   Auslösen beendet außerdem den Halt der Sitzung an der Schiene: kein
@@ -2373,9 +2382,10 @@ die Spannung der Schiene für jeden Port.
   aus. Es steht als OFF für die Sitzung, wie der Rest des Schreibens auch
   beantwortet wird, auch in der eigenen Aus-Zeit der Sitzung, und beendet
   ein wartendes ON: das ON der Sitzung wird abgelehnt, und sie endet mit
-  dem Ergebnis 32. Solange die Sitzung in den Speicher des Servos schreibt (ein KST
+  dem Ergebnis 32. Solange die Sitzung in den Speicher ihres Geräts schreibt (ein KST
   WRITE, RESTORE oder RELEASE, ein Hitec-Schreiben und seine 150ms
-  danach, wie für die Page SUPPLY), bleibt der Ausgang der Sitzung an und
+  danach, ein Schreiben von ESC wire, ein Schreiben von YGE vom ersten
+  Frame bis zum Ende seines Lesens danach, wie für die Page SUPPLY), bleibt der Ausgang der Sitzung an und
   PORT_ON zeigt ihn, bis das Schreiben endet, höchstens 10000ms nach dem
   OFF. Ab diesem OFF wird das eigene ON der Sitzung abgelehnt, bis sie
   loslässt.
@@ -2385,10 +2395,27 @@ die Spannung der Schiene für jeden Port.
   hält die Frames, die vor dem Schnitt geschrieben waren. Eine KST-Sitzung
   endet abgebrochen in PWM, und das nächste CONNECT liest das Servo vor
   allem anderen.
+- Ein Zielausgang von ESC wire oder YGE, den die Sitzung hält, ist für die
+  Regeln der Sitzung, die POWER-Schreiben des Panels und das Halten der
+  Throttles in jedem Durchlauf kein Throttle: die Sitzung hält seinen
+  Generator, kein Throttle-Puls erreicht ihn. Sein Ziel ist durch seine
+  Bindung ein Throttle (ESC wire nimmt nur einen THROTTLE-Slot), ohne
+  diese Ausnahme endete also jedes geschaltete ENTER mit dem Ergebnis
+  SUPPLY. Ab dem Durchlauf, in dem die Sitzung loslässt, ist der
+  Ausgang wieder ein Throttle. Jeder andere Throttle-Ausgang behält die
+  Regeln. Das Ziel ist das der Sitzung selbst: der Pin des Ziels von ESC
+  wire ab OPEN, bis die Page wieder frei ist (STOPPING und `NOT_BACK`
+  eingeschlossen, solange die Leitung keinen Pin hält), oder der Pin des
+  Ports, den YGE_PROG hält. Ein Pin, den eine andere Page derweil
+  erfragt, etwa der eines abgelehnten KST-ENTER, verschiebt weder die
+  Ausnahme noch den Ausgang der Sitzung. Board 4 findet den Ausgang der
+  Sitzung auf dieselbe Weise.
 
 `test/host/test_prog_rail.c` hält die Regeln; `test_prog_rail_kst.c` und
 `test_prog_rail_hitec.c` lassen eine KST- und eine Hitec-Sitzung mit und
-ohne die Schalter darauf laufen; `test_prog_rail_off.c` stellt jedes OFF
+ohne die Schalter darauf laufen, `test_prog_rail_esc.c` und
+`test_prog_rail_yge.c` eine Sitzung von ESC wire und von YGE an einem
+Throttle-Ausgang; `test_prog_rail_off.c` stellt jedes OFF
 gegen ein wartendes ON; `test_rail_bind.c` stellt jedes aktivierende
 Schreiben vor, während und nach einer Sitzung, und ein Binden als Throttle
 gegen einen versorgten Port.
@@ -2449,10 +2476,6 @@ gilt, mit dem Wandler an der Stelle des PD mini:
   (das Gate sperrt sie), in diesem Fenster ist also nichts versorgt. Ein
   Heartbeat, der außerhalb dieses F8 ausbleibt, stoppt die Sitzung
   sofort.
-- Ein Zielausgang von ESC wire oder YGE, den die Sitzung hält, ist für die
-  Regeln der Sitzung und das Halten der Throttles in jedem Durchlauf kein
-  Throttle: die Sitzung hält seinen Generator. Jeder andere
-  Throttle-Ausgang behält beides.
 - Das RAIL 0 des Panels während eines Schreibens der Sitzung erreicht den
   Controller, wenn das Halten für das Schreiben endet (höchstens 10000ms
   nach dem OFF): Wandler und Ausgang der Sitzung bleiben bis dahin an,

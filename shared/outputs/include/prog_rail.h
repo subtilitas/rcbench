@@ -327,6 +327,37 @@ void prog_rail_tell(prog_rail_t *r, power_page_t *pg, supply_page_t *sp,
                     uint32_t now);
 
 /**
+ * @brief The throttle outputs the session's rules, the POWER page's writes
+ *        and the per-pass hold judge (prog_rail_ctx_t, power_hold()):
+ *        every one, except the output an ESC wire or YGE session holds as
+ *        its target.  The session holds the target's generator, so no
+ *        throttle pulse reaches it while it is held.
+ *
+ * @param throttle  power_throttle(): bit k for a throttle output k.
+ * @param k         The session's output, or PROG_RAIL_NO_PORT.
+ * @param esc_held  An ESC wire or YGE session holds output @p k
+ *                  (esc_port_supply_hold(), yge_port_supply_hold()).
+ * @return          @p throttle without bit k while held.
+ */
+uint16_t prog_rail_throttle(uint16_t throttle, int k, bool esc_held);
+
+/**
+ * @brief The output an ESC wire or YGE session holds as its target, taken
+ *        from that session alone: the YGE port's pin while YGE_PROG holds
+ *        it, else the ESC wire target's pin (esc_port_target_pins()).  No
+ *        pin a KST or Hitec page asked for counts, so a refused CONNECT on
+ *        another output never moves it.
+ *
+ * @param r        The board's roles.
+ * @param yge_pin  The pin of the port YGE_PROG holds, or PROG_PORT_NO_PIN.
+ * @param esc_pins esc_port_target_pins(): the ESC wire target's bit, or 0.
+ * @return         The output 0 to 8, or PROG_RAIL_NO_PORT for none or a NULL
+ *                 @p r.
+ */
+int prog_rail_target(const outbind_roles_t *r, uint8_t yge_pin,
+                     uint64_t esc_pins);
+
+/**
  * @brief A lost heartbeat, the link failsafe or a trip: the
  *        caller's power_off() is not held, a pending ON ends, and a
  *        session that holds the port gets no ON until it lets go.

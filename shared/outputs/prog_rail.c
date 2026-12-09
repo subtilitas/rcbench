@@ -12,6 +12,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "board_fix.h"
 #include "link_msg.h"
 
 /**
@@ -413,6 +414,41 @@ void prog_rail_tell(prog_rail_t *r, power_page_t *pg, supply_page_t *sp,
     if (pg->held_on == 0u) {
         r->kept = false;
     }
+}
+
+uint16_t prog_rail_throttle(uint16_t throttle, int k, bool esc_held)
+{
+    return esc_held ? (uint16_t)(throttle & (uint16_t)~bit_of(k)) : throttle;
+}
+
+/**
+ * @brief The output a pin is.
+ *
+ * @param r   The board's roles.
+ * @param pin The GPIO.
+ * @return    0 to 8, or PROG_RAIL_NO_PORT.
+ */
+static int out_of(const outbind_roles_t *r, unsigned pin)
+{
+    const int k = board_fix_out_index(r, pin);
+    return (bit_of(k) != 0u) ? k : PROG_RAIL_NO_PORT;
+}
+
+int prog_rail_target(const outbind_roles_t *r, uint8_t yge_pin,
+                     uint64_t esc_pins)
+{
+    if (r == NULL) {
+        return PROG_RAIL_NO_PORT;
+    }
+    if (yge_pin != PROG_PORT_NO_PIN) {
+        return out_of(r, yge_pin);
+    }
+    for (unsigned pin = 0u; pin < 64u; ++pin) {
+        if ((esc_pins & ((uint64_t)1u << pin)) != 0u) {
+            return out_of(r, pin);
+        }
+    }
+    return PROG_RAIL_NO_PORT;
 }
 
 void prog_rail_off(prog_rail_t *r)

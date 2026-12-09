@@ -298,6 +298,12 @@ decides whether a write to the servo's memory runs, from its own state
   panel's programmer marks every step of a write but the last (`hitec_ses_step_t.more`): a plan step before the
   last, and a classic try that may be tried again. The bench console marks
   a step with `more` ([The bench console](BenchConsole.md)).
+- An ESC wire write and a YGE write hold the OFF in the same way. A YGE
+  write runs from its first frame to the end of its read after
+  (`yge_port_writing()`); a STOP, ABORT or an error still cuts it at
+  once ([What each event does](LinkYge.md#what-each-event-does)). The
+  supply of an ESC wire or YGE session is the PD mini on every board, never
+  PROG_SUPPLY.
 - The heartbeat lost or the link silent is not held: off at once, after a
   frame on the wire, 12ms at most.
 
@@ -344,7 +350,11 @@ port off. The session's output is switched on only once the PD mini reads
 the session's voltage, 150mV over it at most, and every OFF that stands
 (`RAIL` 0, the `PORT_WANT` bit cleared, the SUPPLY page's OFF, a trip, a
 lost heartbeat) ends that wait. CONNECT is refused while
-the BEC check finds 500mV or more on any port
+the BEC check finds 500mV or more on any port, and the panel's POWER write
+that would switch on a port whose `BEC` bit is set is refused with
+BAD_VALUE. The output an ESC wire or YGE session holds as its target is
+no throttle to these rules while the session holds it; every other
+throttle output keeps the interlock
 ([Link, Programming on the common rail](Link.md#programming-on-the-common-rail)).
 
 On the rsn9 carrier (board 4) the session's servo runs from the rail
