@@ -377,6 +377,34 @@ TEST_CASE(nothing_is_drawn_until_every_page_is_read_after_an_identity)
     CHECK_EQ(m.n, 0u);               /* the pages read 0: nothing bound */
 }
 
+TEST_CASE(while_the_pages_wait_the_rail_button_offers_rail_off_or_nothing)
+{
+    node_srv_view_t v;
+    nss_trace_t t;
+    nss_model_t m = { .view = -1 };
+    nss_trace_init(&t);
+    board3(&v, 3u);
+    v.power[LINK_PW_RAIL] = 1u;
+    node_srv_view_forget(&v, node_srv_screen_rows(3u));
+    /* After an IDENTITY, POWER unread: RAIL OFF. */
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK_EQ(m.data, NSS_DATA_WAIT);
+    CHECK(m.rail_asked);
+    /* POWER read, RAIL 0: no action. */
+    v.read_rows = 1u << NODE_SRV_ROW_POWER;
+    v.power[LINK_PW_RAIL] = 0u;
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK(!m.rail_asked);
+    /* RAIL 1, or the IOmcu lost with RAIL last read 1: RAIL OFF. */
+    v.power[LINK_PW_RAIL] = 1u;
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK(m.rail_asked);
+    v.pol.iomcu_lost = true;
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK_EQ(m.data, NSS_DATA_LOST);
+    CHECK(m.rail_asked);
+}
+
 TEST_CASE(board_4_takes_its_active_channels_from_the_slots)
 {
     node_srv_view_t v;
@@ -809,6 +837,8 @@ TEST_CASE(every_refusal_note_fits_the_band_in_both_languages)
         { NODE_SRV_PWR_NO_ANSWER, 0u, 0u, NODE_SRV_PW_RAIL },
         { NODE_SRV_PWR_TIMEOUT, 0u, 0u, NODE_SRV_PW_RAIL | NODE_SRV_PW_SUPPLY },
         { NODE_SRV_PWR_SUPPLY_OFF, 0u, 0u, NODE_SRV_PW_RAIL | NODE_SRV_PW_SUPPLY },
+        { NODE_SRV_PWR_PORTS_OFF, 0u, LINK_NACK_BAD_VALUE, 1u << 8 },
+        { NODE_SRV_PWR_ALL_OFF, 0u, LINK_NACK_BUSY, NODE_SRV_PW_RAIL },
     };
     for (int lang = 0; lang <= 1; ++lang) {
         for (size_t i = 0; i < sizeof k_n / sizeof k_n[0]; ++i) {
@@ -922,6 +952,7 @@ int main(void)
     RUN(only_active_channels_have_a_tile);
     RUN(the_iomcus_start_state_shows_no_active_output);
     RUN(nothing_is_drawn_until_every_page_is_read_after_an_identity);
+    RUN(while_the_pages_wait_the_rail_button_offers_rail_off_or_nothing);
     RUN(a_port_without_power_shows_pwr_off);
     RUN(a_throttle_shows_its_protocol_throttle_and_speed);
     RUN(board_4_takes_its_active_channels_from_the_slots);

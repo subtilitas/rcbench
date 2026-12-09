@@ -119,6 +119,10 @@ void nsp_pump(nsp_t *s, node_srv_pol_t *p, uint32_t now)
             (void)nsp_drop(s, why);
         }
     }
+    if (s->all_off_post) {
+        s->all_off_post = false;
+        node_srv_pol_off_refused(p);
+    }
     if (s->off_what != 0u) {
         node_srv_pol_pw_off(p);
     } else {
@@ -143,50 +147,149 @@ void nsp_all_off_done(nsp_t *s)
     s->off_what = 0u;
     s->sup_mine = false;
     s->waiting = false;
+    s->zero_owed = false;
+    s->all_off = false;
+    s->all_off_post = false;
+}
+
+/**
+ * @brief An OFF write refused with no safer write after it: the all-off
+ *        writes take over, and the OFF writes stop until they are out.
+ * @param s The state.  @param nack The refusal.  @param what The target.
+ */
+static void refuse_all(nsp_t *s, uint8_t nack, uint16_t what)
+{
+    s->all_off = true;
+    s->all_off_post = true;
+    end(s, NODE_SRV_PWR_ALL_OFF, 0u, nack, what);
+}
+
+/**
+ * @brief A port's OFF refused: every port off by PORT_WANT 0, owed from
+ *        here on in place of the port's own write.
+ * @param s The state.  @param nack The refusal.  @param ports The ports.
+ */
+static void owe_zero(nsp_t *s, uint8_t nack, uint16_t ports)
+{
+    s->zero_owed = true;
+    end(s, NODE_SRV_PWR_PORTS_OFF, 0u, nack, ports);
+}
+
+/**
+ * @brief PORT_WANT 0: every IOmcu takes it, any claim it clears is the
+ *        panel's OFF.  Refused, the all-off writes follow.
+ * @param s The state.  @param ops The exchanges.  @param power POWER's copy.
+ */
+static void ports_zero(nsp_t *s, const nsp_ops_t *ops, uint16_t *power)
+{
+    const uint16_t zero = 0u;
+    uint8_t nack = 0u;
+    if (!ops->write(ops->ctx, LINK_PAGE_POWER, LINK_PW_PORT_WANT, 1u, &zero, NODE_SRV_X_PW_OFF,
+                    false, &nack)) {
+        return;     /* owed: again at the next pass */
+    }
+    if (nack != 0u) {
+        refuse_all(s, nack, (uint16_t)(s->off_what & LINK_PW_PORT_ALL));
+        return;
+    }
+    s->zero_owed = false;
+    s->off_what &= (uint16_t)~LINK_PW_PORT_ALL;
+    power[LINK_PW_PORT_WANT] = 0u;
+}
+
+/**
+ * @brief The ports' own OFF: PORT_CLR with their bits (4.45 or later), or
+ *        PORT_WANT as the IOmcu holds it now, without their bits.  A copy may carry a bit cleared since.  Unread,
+ *        nothing is written and the OFF stays owed: read and written again
+ *        at the next pass, and a silence of 1000ms makes the all-off
+ *        writes owed, PORT_WANT 0 among them.  Refused, PORT_WANT 0 is
+ *        owed in its place.
+ * @param s The state.  @param ops The exchanges.  @param power POWER's copy.
+ * @param ports The ports.
+ */
+static void ports_off(nsp_t *s, const nsp_ops_t *ops, uint16_t *power, uint16_t ports)
+{
+    uint16_t regs[LINK_PW_PORT_WANT + 1u];
+    uint8_t nack = 0u;
+    if (s->port_bits) {
+        /* PORT_CLR: the IOmcu clears the bits itself, nothing read first;
+         * the same bits again are harmless, so the link may repeat it. */
+        if (!ops->write(ops->ctx, LINK_PAGE_POWER, LINK_PW_PORT_CLR, 1u, &ports,
+                        NODE_SRV_X_PW_OFF, false, &nack)) {
+            return;
+        }
+        if (nack != 0u) {
+            owe_zero(s, nack, ports);
+            return;
+        }
+        s->off_what &= (uint16_t)~ports;
+        power[LINK_PW_PORT_WANT] &= (uint16_t)~ports;
+        return;
+    }
+    if (!ops->read(ops->ctx, LINK_PAGE_POWER, (uint8_t)(LINK_PW_PORT_WANT + 1u), regs,
+                   NODE_SRV_X_PW_READ)
+        || ops->yield(ops->ctx)) {
+        return;
+    }
+    const uint16_t want = (uint16_t)(regs[LINK_PW_PORT_WANT] & ~ports);
+    if (!ops->write(ops->ctx, LINK_PAGE_POWER, LINK_PW_PORT_WANT, 1u, &want, NODE_SRV_X_PW_OFF,
+                    true, &nack)) {
+        return;
+    }
+    if (nack != 0u) {
+        owe_zero(s, nack, ports);
+        return;
+    }
+    s->off_what &= (uint16_t)~ports;
+    power[LINK_PW_PORT_WANT] = want;
 }
 
 bool nsp_do_off(nsp_t *s, const nsp_ops_t *ops, uint16_t *power)
 {
+    if (s->all_off) {
+        return false;   /* the all-off writes do it */
+    }
     uint8_t nack = 0u;
-    if ((s->off_what & NODE_SRV_PW_RAIL) != 0u) {
-        const uint16_t zero = 0u;
-        if (ops->write(ops->ctx, LINK_PAGE_POWER, LINK_PW_RAIL, 1u, &zero, NODE_SRV_X_PW_OFF, false,
-                       &nack)) {
-            s->off_what &= (uint16_t)~NODE_SRV_PW_RAIL;
-            power[LINK_PW_RAIL] = 0u;
+    const uint16_t zero = 0u;
+    if ((s->off_what & NODE_SRV_PW_RAIL) != 0u
+        && ops->write(ops->ctx, LINK_PAGE_POWER, LINK_PW_RAIL, 1u, &zero, NODE_SRV_X_PW_OFF,
+                      false, &nack)) {
+        if (nack != 0u) {
+            refuse_all(s, nack, NODE_SRV_PW_RAIL);
+            return false;
         }
+        s->off_what &= (uint16_t)~NODE_SRV_PW_RAIL;
+        power[LINK_PW_RAIL] = 0u;
     }
     const uint16_t ports = (uint16_t)(s->off_what & LINK_PW_PORT_ALL);
-    if (ports != 0u && s->port_bits && !ops->yield(ops->ctx)) {
-        /* PORT_CLR: the IOmcu clears the bits itself, nothing read first;
-         * the same bits again are harmless, so the link may repeat it. */
-        if (ops->write(ops->ctx, LINK_PAGE_POWER, LINK_PW_PORT_CLR, 1u, &ports,
-                       NODE_SRV_X_PW_OFF, false, &nack)) {
-            s->off_what &= (uint16_t)~ports;
-            power[LINK_PW_PORT_WANT] &= (uint16_t)~ports;
+    if (ports != 0u) {
+        if (ops->yield(ops->ctx)) {
+            return false;
         }
-    } else if (ports != 0u && !ops->yield(ops->ctx)) {
-        /* From PORT_WANT as the IOmcu holds it now: a copy may carry a bit
-         * cleared since.  Unread, nothing is written and the OFF stays
-         * owed: read and written again at the next pass, and a silence of
-         * 1000ms makes the all-off writes owed, PORT_WANT 0 among them. */
-        uint16_t regs[LINK_PW_PORT_WANT + 1u];
-        const bool got = ops->read(ops->ctx, LINK_PAGE_POWER,
-                                   (uint8_t)(LINK_PW_PORT_WANT + 1u), regs, NODE_SRV_X_PW_READ);
-        const uint16_t want = got ? (uint16_t)(regs[LINK_PW_PORT_WANT] & ~ports) : 0u;
-        if (got && !ops->yield(ops->ctx)
-            && ops->write(ops->ctx, LINK_PAGE_POWER, LINK_PW_PORT_WANT, 1u, &want,
-                          NODE_SRV_X_PW_OFF, true, &nack)) {
-            s->off_what &= (uint16_t)~ports;
-            power[LINK_PW_PORT_WANT] = want;
+        if (!s->zero_owed) {
+            ports_off(s, ops, power, ports);
+        }
+        if (s->zero_owed) {
+            if (ops->yield(ops->ctx)) {
+                return false;
+            }
+            ports_zero(s, ops, power);
+        }
+        if (s->all_off) {
+            return false;
         }
     }
-    if ((s->off_what & NODE_SRV_PW_SUPPLY) != 0u && !ops->yield(ops->ctx)
-        && (s->off_what & NODE_SRV_PW_RAIL) == 0u) {
+    if ((s->off_what & NODE_SRV_PW_SUPPLY) != 0u && (s->off_what & NODE_SRV_PW_RAIL) == 0u) {
         /* After RAIL 0, as the all-off writes. */
-        const uint16_t zero = 0u;
+        if (ops->yield(ops->ctx)) {
+            return false;
+        }
         if (ops->write(ops->ctx, LINK_PAGE_SUPPLY, LINK_SP_OUTPUT, 1u, &zero, NODE_SRV_X_PW_OFF,
                        false, &nack)) {
+            if (nack != 0u) {
+                refuse_all(s, nack, NODE_SRV_PW_SUPPLY);
+                return false;
+            }
             s->off_what &= (uint16_t)~NODE_SRV_PW_SUPPLY;
             s->sup_mine = false;
         }

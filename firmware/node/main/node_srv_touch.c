@@ -87,7 +87,8 @@ uint8_t nss_hold_on(const nss_model_t *m, int x, int y)
 {
     const nss_chan_t *c = viewed(m);
     if (nss_in_zone(nss_rail_rect(c != NULL), x, y)) {
-        return m->rail_asked ? NSS_HOLD_NONE : NSS_HOLD_RAIL;
+        /* No ON while the data waits or is lost: RAIL OFF, or nothing. */
+        return m->rail_asked || m->data != NSS_DATA_OK ? NSS_HOLD_NONE : NSS_HOLD_RAIL;
     }
     if (c != NULL && nss_in_zone(nss_port_rect(), x, y)) {
         return c->sw && !c->want ? NSS_HOLD_PORT : NSS_HOLD_NONE;

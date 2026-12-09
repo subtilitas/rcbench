@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "link_pages.h"
+#include "node_srv_poll.h"
 #include "node_srv_rail.h"
 #include "rcnode.h"
 
@@ -61,6 +62,7 @@ static const char *const k_text[NSS_T_COUNT][2] = {
     [NSS_T_R_ON]        = { "RAIL ON", "SCHIENE EIN" },
     [NSS_T_R_FAULT]     = { "RAIL FAULT", "SCHIENE FEHLER" },
     [NSS_T_PD_OFF]      = { "PD MINI OFF", "PD MINI AUS" },
+    [NSS_T_RAIL]        = { "RAIL", "SCHIENE" },
 };
 
 const char *nss_text(int id, uint8_t lang)
@@ -307,6 +309,10 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     m->board = (uint8_t)v->board;
     m->skipped = t->skipped;
     if (m->data != NSS_DATA_OK) {
+        /* No ON while the pages wait or the IOmcu is lost; RAIL OFF while
+         * POWER reads RAIL 1, a RAIL ON is under way, or POWER is unread. */
+        m->rail_asked = (v->read_rows & (1u << NODE_SRV_ROW_POWER)) == 0u
+                        || v->power[LINK_PW_RAIL] != 0u || v->pw_rail_busy;
         return;
     }
     rail_of(m, v);

@@ -243,8 +243,16 @@ static void draw_button(gfx_canvas_t *c, gfx_rect_t r, const char *t, int look,
  */
 static const char *rail_button(const nss_model_t *m, int *look)
 {
-    *look = m->rail_asked ? BTN_OFF : m->on_ok ? BTN_ON : BTN_ON_DIM;
-    return nss_text(m->rail_asked ? NSS_T_RAIL_OFF : NSS_T_RAIL_ON, m->lang);
+    if (m->rail_asked) {
+        *look = BTN_OFF;
+        return nss_text(NSS_T_RAIL_OFF, m->lang);
+    }
+    if (m->data != NSS_DATA_OK) {
+        *look = BTN_NONE;   /* no ON while the data waits or is lost */
+        return nss_text(NSS_T_RAIL, m->lang);
+    }
+    *look = m->on_ok ? BTN_ON : BTN_ON_DIM;
+    return nss_text(NSS_T_RAIL_ON, m->lang);
 }
 
 /**
