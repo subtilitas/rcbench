@@ -83,6 +83,7 @@ bounding box, x by y by z.
 | `estop_m16_button.step` | M16 emergency stop button: button without nut and shim | 24.9 x 24.9 x 50.1 |
 | `estop_m16_nut.step` | M16 emergency stop button, nut: hex nut, 19.0mm across flats, 3.0mm | 19.0 x 21.9 x 3.0 |
 | `estop_m16_shim.step` | M16 emergency stop button, shim: square anti-rotation shim, 20.4mm side, bore 16.2mm, 0.8mm, tab 1.4mm tall | 20.4 x 20.4 x 2.2 |
+| `extra_2m.step` | aerobatic model aircraft of the Extra 300 type, 2000mm span, 1981mm long, at neutral: airframe with hinged ailerons, split elevators and rudder, horn balances, 5 standard servos with arms, 4 titanium pushrods and 2 rudder cables with ball links, horns, 12S motor, ESC and 2 packs, gear, wheel pants, tail wheel; no maker's marks; 315 solids, 24.0MB | 1981.0 x 2000.0 x 754.5 |
 | `flap_drive_assembly.step` | KST X10 flap drive with wing: the two files above and the servo in its place; 55 solids, 4.0MB | 230.0 x 88.0 x 56.4 |
 | `flap_drive_wing.step` | wing section for the flap drive: wing shell, flap shell, cover of the servo's opening, spar web, rear web, the flap's nose wall, fairing over the rod's slot; 7 solids | 230.0 x 88.0 x 56.4 |
 | `flycolor_flydragon_lite_40a.step` | Flycolor FlyDragon Lite 40A ESC | 263.0 x 26.9 x 15.5 |
