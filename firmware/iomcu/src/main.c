@@ -32,6 +32,7 @@
 
 #include "iomcu_link.h"
 #include "iomcu_pins.h"
+#include "iomcu_rsn9.h"
 #include "iomcu_rsn9_hw.h"
 #include "bench_state.h"
 #include "board_fix.h"
@@ -200,6 +201,10 @@ static const link_page_t k_pages[] = {
     /* The pass-through and its capture (iomcu_pass.c). */
     { LINK_PAGE_PASS,      LINK_PA_COUNT,  thru_read,      thru_write },
     { LINK_PAGE_PASS_STAT, LINK_PT_COUNT,  thru_stat_read, thru_stat_write },
+#elif IOMCU_BOARD_RSN9
+    /* The rsn9 carrier's rail controller behind the same page, with its
+     * registers 6 to 12 (iomcu_rsn9.c). */
+    { LINK_PAGE_POWER, LINK_PW_COUNT_RSN9, power_page_rd, power_page_wr },
 #endif
     { LINK_PAGE_UPDATE_CTL,  LINK_UPD_COUNT,      update_hw_ctl_read,
       update_hw_ctl_write },
@@ -358,7 +363,12 @@ static bool flash_busy(void)
                            s_supply.regs[LINK_SP_OUTPUT] != 0u
                                || s_psup.drive,
                            s_pd_open && pdmini_may_be_on(&s_pd),
-                           ports_quiet() != 0u);
+                           ports_quiet() != 0u)
+#if IOMCU_BOARD_RSN9
+           /* A window drops RAIL_EN: none inside a start or a gate test. */
+           || rsn9_ctl_busy()
+#endif
+        ;
 }
 
 /**
@@ -475,8 +485,10 @@ int main(void)
     stdio_init_all();
     /* Why this start happened, before anything else runs; a restart by
      * the loop's watchdog goes to STATUS as LINK_FAULT_WATCHDOG.  The bench
-     * console build never enables that watchdog. */
-    loop_watch_init(&s_loop_watch, IOMCU_CONSOLE != 0, reset_start());
+     * console build never enables that watchdog, except on the rsn9
+     * carrier, whose RAIL_EN goes high only with it running (F10). */
+    loop_watch_init(&s_loop_watch, IOMCU_CONSOLE != 0 && IOMCU_BOARD_RSN9 == 0,
+                    reset_start());
 #if IOMCU_BOARD_RSN9
     out_store_before_window(rsn9_feed_window);
 #else
@@ -514,13 +526,14 @@ int main(void)
      * set once the set-up is restored below (capabilities_update()).
      */
     s_state.identity[LINK_ID_CAPABILITIES] = IOMCU_CAPABILITIES;
+#if IOMCU_BOARD_RSN9
+    /* The rsn9 carrier's stepping, I2C blocks and VIN and RAIL sampler,
+     * before its rail controller starts in rsn_boot(). */
+    rsn9_boot(s_state.identity);
+#endif
     /* The remote servo node reads its chip's stepping here, before any
      * output is restored: on a chip before A4 nothing is bound below. */
     rsn_boot(&s_state);
-#if IOMCU_BOARD_RSN9
-    /* The rsn9 carrier's stepping, I2C blocks and VIN and RAIL sampler. */
-    rsn9_boot(s_state.identity);
-#endif
     /* And its pass-through, before any slot: MIRROR and CAPTURE take PIO0
      * at GPIO base 16 while the block is empty (iomcu_pass.c). */
     thru_boot((uint32_t)to_ms_since_boot(get_absolute_time()));
@@ -951,9 +964,6 @@ int main(void)
         if (gate.off) {
             outputs_off();   /* fires on the edge only */
             rsn_off();       /* the node's rail and ports with them */
-#if IOMCU_BOARD_RSN9
-            rsn9_off();
-#endif
         }
 
         /*

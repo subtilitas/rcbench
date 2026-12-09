@@ -170,6 +170,7 @@ bool rsn9_fpwm_allowed(const rsn9_contract_t *c, uint16_t vin_mv)
 /* ----------------------------------------------------------- INA3221 */
 
 #define INA_CONFIG   0x00u   /**< Configuration */
+#define INA_BUS1     0x02u   /**< Channel-1 bus voltage; +2 per channel */
 #define INA_CRIT1    0x07u   /**< Channel-1 Critical limit; +2 per channel */
 #define INA_ME       0x0Fu   /**< Mask/Enable */
 #define INA_CFG_VAL  0x7007u /**< 3 channels, 1 average, 140µs, continuous */
@@ -260,6 +261,18 @@ int rsn9_ina_set_crit(const rsn9_hw_t *hw, uint8_t port, int32_t ma)
     const uint8_t ch = (uint8_t)(port % 3u);
     return ina_wr_check(hw, part, (uint8_t)(INA_CRIT1 + 2u * ch),
                         rsn9_ina_crit_reg(ma));
+}
+
+int rsn9_ina_bus_mv(const rsn9_hw_t *hw, uint8_t port, uint16_t *mv)
+{
+    uint16_t v = 0u;
+    if (port >= RSN9_PORTS
+        || ina_rd(hw, (uint8_t)(port / 3u), (uint8_t)(INA_BUS1 + 2u * (port % 3u)),
+                  &v) != RSN9_OK)
+        return RSN9_E_NACK;
+    /* Bits 15-3, 8mV a step; the sign bit reads 0 on a bus at 0V or more. */
+    *mv = (v & 0x8000u) != 0u ? 0u : (uint16_t)((v >> 3) * 8u);
+    return RSN9_OK;
 }
 
 uint8_t rsn9_ina_take_alert(const rsn9_hw_t *hw)

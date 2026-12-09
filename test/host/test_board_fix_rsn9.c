@@ -278,6 +278,32 @@ TEST_CASE(the_fifo_flags_clear_and_the_fifo_set_up_stays)
     CHECK_EQ(rsn9_fcs_ack(0u), RSN9_FCS_WC_MASK);
 }
 
+TEST_CASE(a_calibrated_avdd_moves_the_cutoffs_with_it)
+{
+    /* At the typical AVDD the calibrated forms are the fixed ones. */
+    CHECK_EQ(rsn9_vin_ok_raw_at(RSN9_ADC_AVDD_MV), RSN9_VIN_OK_RAW);
+    CHECK_EQ(rsn9_rail_max_raw_at(RSN9_ADC_AVDD_MV), RSN9_RAIL_MAX_RAW);
+    CHECK_EQ(rsn9_vin_ok_raw_at(0u), RSN9_VIN_OK_RAW);
+    CHECK_EQ(rsn9_vin_mv_at(3086u, RSN9_ADC_AVDD_MV), rsn9_vin_mv(3086u));
+    CHECK_EQ(rsn9_rail_mv_at(2579u, RSN9_ADC_AVDD_MV), rsn9_rail_mv(2579u));
+    /* At either end of the AVDD range the cut stays on 8.0V and 9.0V: the
+     * fixed counts would cut at 7.64V and 8.27V instead. */
+    static const uint16_t k_avdd[] = { RSN9_ADC_AVDD_MIN_MV, RSN9_ADC_AVDD_MAX_MV };
+    for (unsigned i = 0; i < 2u; ++i) {
+        const uint16_t a = k_avdd[i];
+        const uint16_t ok = rsn9_vin_ok_raw_at(a);
+        const uint16_t hi = rsn9_rail_max_raw_at(a);
+        CHECK(rsn9_vin_mv_at(ok, a) >= RSN9_VIN_CUT_MV);
+        CHECK(rsn9_vin_mv_at((uint16_t)(ok - 1u), a) < RSN9_VIN_CUT_MV);
+        CHECK(rsn9_rail_mv_at(hi, a) <= RSN9_RAIL_CUT_MV);
+        CHECK(rsn9_rail_mv_at((uint16_t)(hi + 1u), a) > RSN9_RAIL_CUT_MV);
+        CHECK_EQ(rsn9_cut_at((uint16_t)(ok - 1u), hi, ok, hi), RSN9_CUT_VIN_LOW);
+        CHECK_EQ(rsn9_cut_at(ok, (uint16_t)(hi + 1u), ok, hi), RSN9_CUT_RAIL_HIGH);
+        CHECK_EQ(rsn9_cut_at(ok, hi, ok, hi), RSN9_CUT_NONE);
+    }
+    CHECK(rsn9_vin_ok_raw_at(RSN9_ADC_AVDD_MIN_MV) > rsn9_vin_ok_raw_at(RSN9_ADC_AVDD_MAX_MV));
+}
+
 int main(void)
 {
     RUN(board_4_is_the_rsn9_carrier_with_its_outputs);
@@ -291,5 +317,6 @@ int main(void)
     RUN(the_cutoff_counts_sit_on_8v_and_9v);
     RUN(the_heartbeat_pull_down_is_on_while_the_link_is_silent);
     RUN(the_fifo_flags_clear_and_the_fifo_set_up_stays);
+    RUN(a_calibrated_avdd_moves_the_cutoffs_with_it);
     return test_summary("board_fix_rsn9");
 }

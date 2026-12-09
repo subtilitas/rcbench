@@ -109,9 +109,10 @@ add_executable(rcbench-iomcu
     src/out_pwm.c
     src/outputs_hw.c
     src/iomcu_rsn_pio.c
-    # The rsn9 carrier's pads, ADC sampler and rail pins; on the other
-    # boards it is empty.
+    # The rsn9 carrier's pads, ADC sampler and rail pins, and its POWER
+    # page and rail controller; on the other boards both are empty.
     src/iomcu_rsn9_hw.c
+    src/iomcu_rsn9.c
     src/port_park.c
     src/out_store.c
     src/update_hw.c
@@ -160,9 +161,12 @@ elseif(IOMCU_BOARD STREQUAL "rsn9")
                                                      IOMCU_BOARD_RSN=0
                                                      IOMCU_BOARD_RSN9=1
                                                      IOMCU_FLASH_BYTES=0x200000u)
-    target_include_directories(rcbench-iomcu PRIVATE
-        "${CMAKE_CURRENT_LIST_DIR}/../../shared/rsn9/include")
-    target_link_libraries(rcbench-iomcu hardware_adc)
+    # The rail controller (shared/rsn9) and the TPS55285's register codec
+    # it writes through, in this image only.
+    add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/tps55285" tps55285)
+    add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../shared/rsn9" rsn9)
+    target_compile_options(rcbench_rsn9 PRIVATE -Wall -Wextra -Werror -Wshadow)
+    target_link_libraries(rcbench-iomcu hardware_adc rcbench_rsn9)
 else()
     message(FATAL_ERROR "IOMCU_BOARD=${IOMCU_BOARD}: rp2350_can, rbmod, rsn or rsn9")
 endif()
@@ -271,7 +275,7 @@ if(IOMCU_CONSOLE AND SENSE_TRACE)
 endif()
 if(IOMCU_CONSOLE)
     target_sources(rcbench-iomcu PRIVATE src/console_hw.c src/ewline_console.c
-                                         src/oyline_console.c)
+                                         src/oyline_console.c src/rsn9_console.c)
     target_link_libraries(rcbench-iomcu pico_rand)
     target_compile_definitions(rcbench-iomcu PRIVATE IOMCU_CONSOLE=1)
 else()

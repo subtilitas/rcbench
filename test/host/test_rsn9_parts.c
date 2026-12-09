@@ -233,6 +233,22 @@ TEST_CASE(the_alert_names_the_first_flagged_port_and_clears_all)
     CHECK_EQ(F.ina[2].crit[2], 0xFFC0u);
 }
 
+TEST_CASE(ina_bus_voltage_reads_the_port_s_channel_in_8mv_steps)
+{
+    powered();
+    F.port_v[4] = 5004.0; /* part 0x41, channel 2: register 04h */
+    uint16_t mv = 1u;
+    CHECK_EQ(rsn9_ina_bus_mv(&F.hw, 4u, &mv), RSN9_OK);
+    CHECK_EQ(mv, 5000u);
+    CHECK(fake_find(&F, 0u, EV_RD, 0u, 0x41u, 0x04, -1) >= 0);
+    F.port_v[8] = 8400.0; /* part 0x42, channel 3: register 06h */
+    CHECK_EQ(rsn9_ina_bus_mv(&F.hw, 8u, &mv), RSN9_OK);
+    CHECK_EQ(mv, 8400u);
+    CHECK_EQ(rsn9_ina_bus_mv(&F.hw, 9u, &mv), RSN9_E_NACK);
+    F.ina[1].present = false;
+    CHECK_EQ(rsn9_ina_bus_mv(&F.hw, 3u, &mv), RSN9_E_NACK);
+}
+
 int main(void)
 {
     RUN(ref_codes_follow_intfb_01_and_clamp_at_8v40);
@@ -248,5 +264,6 @@ int main(void)
     RUN(critical_limits_are_40uv_steps_in_bits_15_to_3);
     RUN(setup_writes_config_limits_and_latch_and_reads_them_back);
     RUN(the_alert_names_the_first_flagged_port_and_clears_all);
+    RUN(ina_bus_voltage_reads_the_port_s_channel_in_8mv_steps);
     return test_summary("rsn9_parts");
 }

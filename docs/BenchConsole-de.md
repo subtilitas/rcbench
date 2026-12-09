@@ -97,7 +97,7 @@ nack page=0x2A off=4: NOT_ARMED (5)
 ```
 
 Getippte Zeilen stehen hier nach `> `; die Konsole gibt keinen Prompt aus.
-Die erste Zeile liest die Protokollversion, 4.43. Die zweite ist das
+Die erste Zeile liest die Protokollversion, 4.44. Die zweite ist das
 Einschalten von SUPPLY mit 5000mV und 1000mA, abgewiesen, weil kein Panel
 einen Heartbeat sendet. Mit laufendem Panel wird dieselbe Zeile angenommen:
 
@@ -442,6 +442,91 @@ Session und `guard` die letzte Ablehnung des Guards; `entries`, `reads`,
 ([OpenYGE](OpenYGE-de.md#8-offene-messungen)) führt `yge open port 0`,
 `yge enter hand` an einer leeren Leitung, dann `yge stop`, dann eine
 Linkunterbrechung aus.
+
+## Die Inbetriebnahme des rsn9-Carriers
+
+Das Konsolen-Image von Board 4 trägt die Befehle `rsn9 ...` für das erste
+Einschalten eines rsn9-Carriers (`firmware/iomcu/src/rsn9_console.c`).
+Anders als die übrigen Konsolen-Images aktiviert es den Watchdog des
+IOmcu: die Freigabe der Schiene nimmt RAIL_EN nur mit laufendem Watchdog
+auf high (Regel F10 der rsn9-Integrationsnotizen, Abschnitt 10.1).
+
+```bash
+cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9-console \
+  -DIOMCU_BOARD=rsn9 -DIOMCU_CONSOLE=ON
+cmake --build firmware/iomcu/build-rsn9-console
+```
+
+| Zeile | Tut |
+| --- | --- |
+| `rsn9 status` | Zustand und letzter Fehler des Controllers, VIN, RAIL, RAIL_EN, der Schnitt, der Heartbeat, CRIT_N, TPS_INT_N, der PD-Vertrag, IOUT_LIMIT, die Port-Prüfung und die zuletzt gemessenen Zeiten |
+| `rsn9 scan` | fragt 0x08 bis 0x77 auf I2C0 und I2C1 mit einem Lesen von einem Byte ab und nennt jede Adresse, die antwortet; eine erwartete Adresse, die schweigt, wird markiert |
+| `rsn9 adc` | VIN_SENSE und RAIL_SENSE als Wert und in mV, das verwendete ADC_AVDD und die Schwellwerte von 8,0V und 9,0V |
+| `rsn9 adc avdd <mV>` | setzt das gemessene ADC_AVDD, 3160 bis 3420mV, bis zum nächsten Neustart: VIN, RAIL und beide Schwellen werden dafür gerechnet |
+| `rsn9 rail <V>` | POWER: `PORT_WANT` 0, `RAIL_MV`, dann RAIL 1; 0.8 bis 8.4, zum Beispiel `rsn9 rail 5.0` |
+| `rsn9 rail off` | POWER: RAIL 0 |
+| `rsn9 port <1-9> on` | POWER: `PORT_WANT` mit diesem Port allein |
+| `rsn9 port <1-9> off` | POWER: das Bit dieses Ports gelöscht |
+| `rsn9 test f7` · `f8` · `f9a` · `f9b` · `ports` · `all` | führt diesen Starttest bei 5,0V durch, alle Ports aus, schaltet die Schiene danach ab und gibt pass oder FAIL mit den gemessenen Zeiten aus |
+
+`rail` und `port` schreiben die Page POWER mit ihren eigenen Regeln
+([Link: POWER auf Board 4](Link-de.md#power-auf-board-4)): ein lebender
+Heartbeat, also das Display mit der Servoknoten-Firmware, ein Chip der
+Stepping A4, die Portschalter und kein Gas-Ausgang auf dem Port. Ein
+abgewiesenes Schreiben gibt `nack POWER` mit dem Grund aus. `test` nimmt
+dieselben Regeln und dazu die Bank SAFE und RAIL 0; eine Abweisung gibt
+`rsn9 test refused` aus. `rsn9 rail off`, ein verlorener Heartbeat und ein
+STOP beenden einen Testlauf mit abgeschalteter Schiene; `rsn9 rail <V>`
+wird abgewiesen, solange einer läuft. Nach einem Test, der ohne Halten
+fehlschlägt, wird `rsn9 rail <V>` mit dem Grund des Fehlers abgewiesen, bis
+`rsn9 rail off` ihn löscht. Ein fehlgeschlagener Gate-Test hält den
+Controller bis zum Neustart des IOmcu.
+
+Die Schritte, in dieser Reihenfolge, ohne angeschlossenes Servo und mit
+einem Labornetzteil an VIN (J302) mit 12,0V und 1A Strombegrenzung:
+
+1. Das Konsolen-Image laden. Die Startzeile lautet `rsn9, RP2350 revision
+   3, boot ROM 4: A4 or later; port switches fitted`.
+2. `rsn9 adc`. +3V3 am ADC_AVDD des RP2354B mit einem Messgerät messen und
+   eingeben: `rsn9 adc avdd 3305`. VIN liest dann auf 1,5% wie das
+   Messgerät an J302, RAIL unter 100mV. Die Schwellwerte sind 1235 und
+   2763 bei 3310mV.
+3. `rsn9 status`: Zustand OFF, RAIL_EN low, Schnitt 0x00, CRIT_N high,
+   SW_FITTED fitted.
+4. `rsn9 scan` mit RAIL_EN low: I2C0 antwortet auf 0x08 (HUSB238) und
+   0x40, 0x41, 0x42 (INA3221), mit gestecktem J826-Modul auch auf 0x45
+   oder 0x44. Die Leitungen von I2C1 bewegen sich nicht, oder 0x75 schweigt:
+   seine Pull-ups hängen an der Versorgung des Wandlers, und die ist aus.
+5. Das Display mit der Servoknoten-Firmware stecken. `rsn9 status` liest
+   heartbeat running.
+6. `rsn9 test f7`: pass, ack 10ms oder weniger, Abfall auf 1,0V in 20ms
+   (10,5ms erwartet).
+7. `rsn9 test f8`: pass, Abfall auf 1,0V in 251ms nach der Pausen-Anfrage
+   (Monoflop höchstens 211ms, 20ms Abfall, 20ms Link). Der Heartbeat kommt
+   nach der Pause von 300ms zurück.
+8. `rsn9 test f9a`: pass, RAIL 4500mV oder mehr nach 50ms mit OE 0 und
+   DISCHG 0.
+9. `rsn9 test f9b`: pass mit einem Abfall in 20ms, oder `skipped`, wenn
+   kein Port über 2mA liest: der INA3221 alarmiert nur bei einem Messwert
+   über seiner Grenze, und das Format einer Grenze unter 0A ist offen
+   (SBOS576C).
+10. `rsn9 test ports`: pass, found 0x1FF, jeder Port an nahe 5000mV und aus
+    unter 500mV nach 4ms.
+11. `rsn9 rail 5.0`, dann `rsn9 status`: RUN nach den Tests des ersten
+    Starts, RAIL auf 10% bei 5000mV. Bei laufender Schiene findet `rsn9 scan` 0x75 auf I2C1.
+12. `rsn9 port 1 on`, ein Servo an Port 1, `rsn9 port 1 off`, und so fort
+    für jeden Port, dann `rsn9 rail off`.
+
+Danach die Prüfungen aus der Liste der unbekannten Werte der
+Integrationsnotizen, mit Oszilloskop und Messgerät:
+
+- I2C0 an J826 mit gestecktem Modul: der Low-Pegel von SDA und SCL bleibt
+  unter 0,4V (VIL des HUSB238). Nicht an der Hardware gemessen.
+- Der High-Pegel von I2C1 an TP406 bei laufender Schiene: etwa 3,84V.
+- +3V3, während RUN low gehalten wird und die Schiene läuft: wie weit die
+  Versorgung des Wandlers sie über D406 anhebt. Nicht bekannt.
+- Der Strom an VIN mit einem Netzteil auf 6S-Niveau an J302 und ohne
+  USB-Quelle: ob der HUSB238 VIN entlädt. Nicht bekannt.
 
 ## Über den Link, ohne USB am IOmcu
 

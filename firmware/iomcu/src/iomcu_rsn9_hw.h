@@ -11,10 +11,11 @@
  * shared/outputs/include/rsn9_pins.h and host-tested in
  * test_board_fix_rsn9.
  *
- * RAIL_EN stays low in this image: nothing calls the rail enable with
- * true.  rsn9_hw()->rail_en() takes RAIL_EN high only on an A4 chip,
- * with the sampler running, the watchdog enabled, no cut latched, and the
- * latest pair reading VIN at 8.0V or more and RAIL at 9.0V or less.
+ * The rail controller (shared/rsn9/rsn9_rail.h) runs on rsn9_hw() from
+ * iomcu_rsn9.c.  rsn9_hw()->rail_en() takes RAIL_EN high only on an A4
+ * chip, with the sampler running, the watchdog enabled, no cut latched,
+ * and the latest pair reading VIN at 8.0V or more and RAIL at 9.0V or
+ * less, and answers false otherwise.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -105,6 +106,71 @@ uint8_t rsn9_cut(void);
  * @return The hardware layer; ctx is not used.
  */
 const rsn9_hw_t *rsn9_hw(void);
+
+/**
+ * @brief The POWER page's HB_PAUSE: the F8 requests counted and the last
+ *        pause (rsn9_power_pause_reg()).
+ *
+ * @return The register; 0 before the first request.
+ */
+uint16_t rsn9_pause_reg(void);
+
+/**
+ * @brief The ADC_AVDD measured at bring-up: VIN and RAIL and the cutoff
+ *        counts of F1 and F13 are worked out for it from now on.  Not kept
+ *        over a restart.
+ *
+ * @param mv  ADC_AVDD, mV.
+ * @return    false, nothing changed, outside RSN9_ADC_AVDD_MIN_MV to
+ *            RSN9_ADC_AVDD_MAX_MV.
+ */
+bool rsn9_avdd_set(uint16_t mv);
+
+/**
+ * @brief The ADC_AVDD in force.
+ *
+ * @return mV; RSN9_ADC_AVDD_MV until rsn9_avdd_set().
+ */
+uint16_t rsn9_avdd(void);
+
+/**
+ * @brief The latest VIN_SENSE and RAIL_SENSE counts, as one pair.
+ *
+ * @param vin   Receives VIN_SENSE's count.
+ * @param rail  Receives RAIL_SENSE's count.
+ */
+void rsn9_adc_raw(uint16_t *vin, uint16_t *rail);
+
+/** @name rsn9_i2c_probe()'s answers
+ *  @{ */
+#define RSN9_PROBE_ACK      0  /**< the address acknowledged */
+#define RSN9_PROBE_NACK    (-1) /**< no acknowledge */
+#define RSN9_PROBE_TIMEOUT (-2) /**< the bus did not move: lines held low */
+/** @} */
+
+/**
+ * @brief Whether an address acknowledges: a one-byte read, 1,050us at
+ *        most.  A timeout resets the block.
+ *
+ * @param bus   0 for I2C0, 1 for I2C1.
+ * @param addr  7-bit address.
+ * @return      RSN9_PROBE_ACK, RSN9_PROBE_NACK or RSN9_PROBE_TIMEOUT.
+ */
+int rsn9_i2c_probe(uint8_t bus, uint8_t addr);
+
+/**
+ * @brief RAIL_EN as driven.
+ *
+ * @return true while high.
+ */
+bool rsn9_rail_en_level(void);
+
+/**
+ * @brief Restarts of the sampler after a filled FIFO.
+ *
+ * @return The count since the start.
+ */
+uint32_t rsn9_resyncs(void);
 
 #endif /* IOMCU_BOARD_RSN9 */
 

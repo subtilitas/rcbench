@@ -8,6 +8,17 @@ history is in git.
 
 ### Added
 
+- Link protocol 4.44: board 4, the rsn9 carrier, serves POWER (0x43) with
+  13 registers and drives its servo rail through the rail controller of
+  `shared/rsn9`: `RAIL_MV` (800 to 8400mV), the controller's `STATE` and
+  `REASON`, VIN, RAIL, the F8 heartbeat pause request `HB_PAUSE` and the
+  start-up tests' `CHECK`. The first rail start runs F7, F8, F9a, F9b and a
+  port-switch check at 5.0V; a controller failure trips POWER (`TRIPPED`
+  bit 12) and makes the bench SAFE. The servo node reads the 13 registers
+  from a board 4 every 10ms, pauses IO21 on the request (500ms at most)
+  and drives IO21 and IO14 at PAD_DRIVER 3. The rsn9 console image enables the
+  watchdog and carries `rsn9 status`, `scan`, `adc`, `rail`, `port` and
+  `test` ([The rsn9 carrier's bring-up](docs/BenchConsole.md#the-rsn9-carriers-bring-up)).
 - `hardware/mechanical/models/parts/extra_2m.step`: an aerobatic model
   aircraft of the Extra 300 type, 2000mm span and 1981mm long, with its
   control surfaces on their hinge lines, 5 servos, arms, horns, pushrods

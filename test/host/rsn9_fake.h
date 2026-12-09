@@ -20,13 +20,18 @@
  *   tick (13-bit signed), latches the flag, and a read of Mask/Enable
  *   clears it; CRIT_N is low while any flag is set.
  *
+ * - each port switch (TPS22810) passes RAIL to its port 1.25ms after
+ *   PORT_EN high at most (4V/ms); off, the port falls with τ port_tau_ms
+ *   (1ms by default; a port with a large load capacitance falls slower);
+ *   the INA3221 bus voltage of the port's channel reads the port.
+ *
  * Faults a test sets: U403 output stuck high (from a time), Q402
  * gate-drain short, the discharge open or shorted, the monostable stuck
  * high, U403's CRIT_N input ignored, CRIT_N held low, a part absent, an
  * INA3221 that drops limit writes, a REF byte that changes after a write,
- * a rail pushed from outside, and RAIL_EN held low by the firmware's
+ * a rail pushed from outside, RAIL_EN held low by the firmware's
  * hardware layer (a flash write or a latched cut), which also refuses a
- * new enable.
+ * new enable, and a port switch missing or shorted.
  *
  * Each I2C transaction, RAIL_EN edge, PORT_EN change and heartbeat pause
  * goes into a trace, for the order of F11.
@@ -99,6 +104,11 @@ typedef struct {
     uint32_t  en_t;     /**< when EN_UVLO started to allow */
     uint32_t  vcc_ms;   /**< converter VCC start-up: no ACK this long after EN */
     uint16_t  vref_max; /**< highest VREF the converter took at any STOP */
+    bool      sw_present[RSN9_PORTS]; /**< the port's switch is fitted */
+    bool      sw_short[RSN9_PORTS];   /**< the port's switch conducts always */
+    double    port_v[RSN9_PORTS];     /**< the port's switched side, mV */
+    double    port_tau_ms;            /**< the port's fall with EN low */
+    unsigned  refused;                /**< enables the hardware layer refused */
     int       drop_reg; /**< a converter register that keeps its value on a write; -1 none */
     ev_t      ev[FAKE_EVS];
     unsigned  nev;
@@ -200,6 +210,15 @@ static inline void fake_tick(fake_t *f)
     }
     if (f->rail < f->rail_force)
         f->rail = f->rail_force;
+    for (unsigned k = 0; k < RSN9_PORTS; ++k) {
+        double *v = &f->port_v[k];
+        if ((f->port[k] && f->sw_present[k]) || f->sw_short[k]) {
+            const double d = f->rail - *v;
+            *v += d > 4000.0 ? 4000.0 : d;
+        } else {
+            *v *= exp(-1.0 / f->port_tau_ms);
+        }
+    }
 }
 
 /* --------------------------------------------------------- rsn9_hw_t */
@@ -269,7 +288,10 @@ static inline int fake_i2c_rd(void *ctx, uint8_t bus, uint8_t addr, uint8_t reg,
         if (!p->present)
             return -1;
         uint16_t v = 0u;
-        if (reg == 0x00u)
+        if (reg == 0x02u || reg == 0x04u || reg == 0x06u) {
+            const double mv = f->port_v[(addr - 0x40u) * 3u + (reg - 0x02u) / 2u];
+            v = (uint16_t)((uint16_t)(mv / 8.0) << 3);
+        } else if (reg == 0x00u)
             v = p->cfg;
         else if (reg == 0x07u || reg == 0x09u || reg == 0x0Bu)
             v = p->crit[(reg - 0x07u) / 2u];
@@ -303,13 +325,19 @@ static inline uint16_t fake_rail(void *ctx)
     return (uint16_t)(r < 0.0 ? 0.0 : r + 0.5);
 }
 
-static inline void fake_rail_en(void *ctx, bool on)
+static inline bool fake_rail_en(void *ctx, bool on)
 {
     fake_t *f = ctx;
+    if (on && f->cut) {
+        /* The hardware layer refuses a new enable while its cut stands. */
+        f->refused++;
+        return false;
+    }
     if (on != f->rail_en)
         fake_log(f, EV_RAIL_EN, 0u, 0u, 0u, on ? 1u : 0u, true);
     f->rail_en = on;
     fake_update_en(f);
+    return true;
 }
 
 static inline void fake_port_en(void *ctx, uint8_t k, bool on)
@@ -372,6 +400,9 @@ static inline void fake_init(fake_t *f)
     f->fw_window = 150u;
     f->husb_present = true;
     f->drop_reg = -1;
+    f->port_tau_ms = 1.0;
+    for (unsigned k = 0; k < RSN9_PORTS; ++k)
+        f->sw_present[k] = true;
     for (unsigned p = 0; p < 3u; ++p) {
         f->ina[p].present = true;
         f->ina[p].cfg = 0x7127u;

@@ -34,6 +34,34 @@
  *   BEC        bit k: port k read LINK_PW_BEC_MV or more at the last BEC
  *              check (rail and every port off).  Read only.
  *
+ * From protocol 4.44 (LINK_MINOR_RSN9_RAIL) board 4, the rsn9 carrier,
+ * serves 13 registers (LINK_PW_COUNT_RSN9): its rail is a converter with a
+ * set point and a controller of its own (shared/rsn9/rsn9_rail.h).  Board
+ * 3 serves the first 6 and refuses the rest with LINK_NACK_BAD_RANGE.
+ *
+ *   RAIL_MV    the rail's set point, LINK_PW_MV_MIN to LINK_PW_MV_MAX mV;
+ *              LINK_PW_MV_DEFAULT at the start.  Written by the panel;
+ *              another value is refused (LINK_NACK_BAD_VALUE).  A change
+ *              while the rail runs moves it at once.
+ *   STATE      the controller's state (rsn9_state_t).  Read only.
+ *   REASON     the controller's last failure (rsn9_reason_t), kept until
+ *              the next RAIL 1 is taken.  Read only.
+ *   VIN_MV     VIN, mV.  Read only.
+ *   RAIL_V_MV  RAIL as measured, mV.  Read only.
+ *   HB_PAUSE   the heartbeat pause the IOmcu asks of the display (rule F8
+ *              of the rsn9 integration notes): bits 15-12 a sequence that
+ *              counts each request, bits 11-0 the pause in ms.  The display
+ *              pauses its heartbeat once per new sequence, for at most
+ *              LINK_PW_PAUSE_MAX_MS.  Read only.
+ *   CHECK      the start-up tests: bits 8-0 the ports whose switch the
+ *              port check found, LINK_PW_CK_CHECKED, LINK_PW_CK_MISMATCH,
+ *              LINK_PW_CK_TESTED.  Read only.
+ *
+ * On board 4 RAIL 1 is also refused (LINK_NACK_BAD_VALUE) without port
+ * switches (SW_FITTED high, or none found by the port check) and while a
+ * failed start-up test holds the controller; REASON then says why.
+ * TRIPPED carries LINK_PW_TRIP_RAIL when the controller stopped the rail.
+ *
  * SPDX-License-Identifier: MIT
  */
 #ifndef LINK_PAGES_POWER_H
@@ -48,7 +76,44 @@ enum {
     LINK_PW_TRIPPED   = 4, /**< what cut the rail, LINK_PW_TRIP_*       */
     LINK_PW_BEC       = 5, /**< bit k: port k at LINK_PW_BEC_MV or more  */
     LINK_PW_COUNT     = 6,
+    LINK_PW_RAIL_MV   = 6,  /**< board 4: the set point, mV             */
+    LINK_PW_STATE     = 7,  /**< board 4: the controller's state        */
+    LINK_PW_REASON    = 8,  /**< board 4: its last failure              */
+    LINK_PW_VIN_MV    = 9,  /**< board 4: VIN, mV                       */
+    LINK_PW_RAIL_V_MV = 10, /**< board 4: RAIL as measured, mV          */
+    LINK_PW_HB_PAUSE  = 11, /**< board 4: the F8 heartbeat pause asked  */
+    LINK_PW_CHECK     = 12, /**< board 4: the start-up tests' result    */
+    LINK_PW_COUNT_RSN9 = 13,
 };
+
+/** @brief The first minor with board 4's registers 6 to 12. */
+#define LINK_MINOR_RSN9_RAIL 44u
+
+/** @brief RAIL_MV: the lowest set point, mV. */
+#define LINK_PW_MV_MIN       800u
+/** @brief RAIL_MV: the highest set point, mV. */
+#define LINK_PW_MV_MAX       8400u
+/** @brief RAIL_MV at the start, mV. */
+#define LINK_PW_MV_DEFAULT   5000u
+/** @brief HB_PAUSE: the longest pause the display takes, ms. */
+#define LINK_PW_PAUSE_MAX_MS 500u
+/** @brief HB_PAUSE: the sequence's field. */
+#define LINK_PW_PAUSE_SEQ(r) ((unsigned)(r) >> 12)
+/** @brief HB_PAUSE: the pause's field, ms. */
+#define LINK_PW_PAUSE_MS(r)  ((unsigned)(r) & 0x0FFFu)
+/** @brief CHECK: the port check has run to its end. */
+#define LINK_PW_CK_CHECKED   0x0200u
+/** @brief CHECK: the ports found differ from what SW_FITTED says. */
+#define LINK_PW_CK_MISMATCH  0x0400u
+/** @brief CHECK: every start-up test passed since the IOmcu started. */
+#define LINK_PW_CK_TESTED    0x0800u
+/** @brief STATE: the rail off, nothing asked (rsn9_state_t OFF). */
+#define LINK_PW_STATE_OFF    0u
+/** @brief STATE: the rail at its set point (rsn9_state_t RUN). */
+#define LINK_PW_STATE_RUN    8u
+/** @brief STATE: stopped with a reason (rsn9_state_t FAULT).  Every other
+ *         value is a start, a start-up test or a retry after a block. */
+#define LINK_PW_STATE_FAULT  10u
 
 /** @brief The ports of the page: SERVO OUT 1 to 9. */
 #define LINK_PW_PORTS     9u
@@ -63,6 +128,9 @@ enum {
 #define LINK_PW_TRIP_THERMAL 0x0400u
 /** @brief TRIPPED: a channel's window passed its SENSE_LIMIT. */
 #define LINK_PW_TRIP_LIMIT   0x0800u
+/** @brief TRIPPED: board 4's rail controller stopped the rail; REASON
+ *         says why. */
+#define LINK_PW_TRIP_RAIL    0x1000u
 
 /** @brief The bus voltage at which the BEC check sets a port's bit, mV. */
 #define LINK_PW_BEC_MV       500u

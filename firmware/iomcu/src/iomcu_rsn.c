@@ -432,7 +432,7 @@ uint8_t power_page_wr(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
     return nack;
 }
 
-#else /* the other boards: no node parts */
+#elif !IOMCU_BOARD_RSN9 /* boards 1 and 2: no node parts; board 4 is iomcu_rsn9.c's */
 
 void rsn_pins_off(void) {}
 

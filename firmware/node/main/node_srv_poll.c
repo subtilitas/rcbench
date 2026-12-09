@@ -8,6 +8,7 @@
 
 #include "link_pages.h"
 #include "mstime.h"
+#include "node_srv_policy.h"
 
 const node_srv_row_def_t node_srv_rows[NODE_SRV_ROWS] = {
     [NODE_SRV_ROW_CONTROL] = { LINK_PAGE_CONTROL, 2u, 50u, 0u },
@@ -72,4 +73,39 @@ void node_srv_poll_now(node_srv_poll_t *p, node_srv_row_t row)
     if (row >= 0 && row < NODE_SRV_ROWS) {
         p->taken[row] = false;
     }
+}
+
+uint8_t node_srv_power_count(uint16_t hardware, uint16_t minor)
+{
+    return hardware == NODE_SRV_IOMCU_BOARD_RSN9 && minor >= LINK_MINOR_RSN9_RAIL
+               ? (uint8_t)LINK_PW_COUNT_RSN9 : (uint8_t)LINK_PW_COUNT;
+}
+
+void node_srv_pause_init(node_srv_pause_t *p)
+{
+    p->seen = false;
+    p->seq = 0u;
+    p->on = false;
+    p->until = 0u;
+}
+
+void node_srv_pause_take(node_srv_pause_t *p, uint16_t reg, uint32_t now_ms)
+{
+    const uint8_t seq = (uint8_t)LINK_PW_PAUSE_SEQ(reg);
+    const unsigned ms = LINK_PW_PAUSE_MS(reg);
+    const bool fresh = p->seen && seq != p->seq;
+    p->seen = true;
+    p->seq = seq;
+    if (fresh && ms > 0u) {
+        p->on = true;
+        p->until = now_ms + (ms > LINK_PW_PAUSE_MAX_MS ? LINK_PW_PAUSE_MAX_MS : ms);
+    }
+}
+
+bool node_srv_pause_on(node_srv_pause_t *p, uint32_t now_ms)
+{
+    if (p->on && mstime_reached(now_ms, p->until)) {
+        p->on = false;
+    }
+    return p->on;
 }

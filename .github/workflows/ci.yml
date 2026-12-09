@@ -1336,6 +1336,26 @@ jobs:
             | grep -q ' adc_isr$'
           python3 tools/stack_check.py --iomcu firmware/iomcu/build-rsn9
 
+      # The rsn9 carrier's bring-up console (docs/BenchConsole.md, "The rsn9
+      # carrier's bring-up"): not released, built so its words keep
+      # building, with its stacks checked.  The released rsn9 image must
+      # hold none of them.
+      - name: The rsn9 console image
+        env:
+          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+        run: |
+          cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9-console -G Ninja \
+            -DIOMCU_BOARD=rsn9 -DIOMCU_CONSOLE=ON
+          cmake --build firmware/iomcu/build-rsn9-console -j"$(nproc)"
+          arm-none-eabi-nm firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9.elf \
+            | grep -q rsn9_console_line
+          if arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
+              | grep -E 'rsn9_console|page_console'; then
+            echo "::error::the rsn9 image holds console code"
+            exit 1
+          fi
+          python3 tools/stack_check.py --iomcu firmware/iomcu/build-rsn9-console
+
       # The logic analyser image (docs/LogicAnalyser.md#the-la-image): the
       # builds of boards 1 and 2 make rcbench-iomcu-la beside the normal
       # image.  Core 0's stack is checked in each; the normal images must

@@ -12,6 +12,12 @@
  * The ESP32-S3 ROM's boot messages at 115,200 baud on the same TX pin reach
  * the Core2350B as bad frames, which its framing drops and counts.
  *
+ * Board 4 (the rsn9 carrier) has a rail controller that asks the display,
+ * through POWER's HB_PAUSE, to pause the heartbeat for its test F8 (rsn9
+ * integration notes 10.1, 10.2).  POWER is read every
+ * NODE_SRV_POWER_FAST_MS from such a board, and the pump holds IO21 low for the pause asked, 500ms at most, once per new
+ * request (node_srv_pause_take()).
+ *
  * Order of work in each pass of the task: the pump; the all-off writes
  * while owed; IDENTITY after a link-up; CLEAR and the arming frame when
  * due; then the poll's next row.  An exchange in flight when the all-off
@@ -86,6 +92,10 @@ static uint32_t        s_ka_ms;      /**< the console source's last KEEPALIVE */
 static uint32_t        s_refused;    /**< frames the framing or the decode dropped */
 static uint32_t        s_ident_ms;   /**< when IDENTITY was refused */
 static bool            s_ident_wait; /**< IDENTITY waits SRV_IDENT_RETRY_MS from s_ident_ms */
+static uint16_t        s_board;      /**< IDENTITY's board */
+static uint16_t        s_minor;      /**< IDENTITY's protocol minor */
+static node_srv_pause_t s_pause;     /**< F8's heartbeat pause */
+static bool            s_power_fast; /**< POWER read every NODE_SRV_POWER_FAST_MS: board 4 */
 /** @brief The pause before IDENTITY is asked again after a refusal, ms. */
 #define SRV_IDENT_RETRY_MS 500u
 
@@ -235,7 +245,9 @@ static void pump(void)
         node_srv_hb_run_pulse();
         pulses = 1u;
     }
-    const bool level = heartbeat_gen_step(&s_beat, now, s_out.beat);
+    /* F8: the heartbeat paused on board 4's request, low throughout. */
+    const bool level = heartbeat_gen_step(&s_beat, now,
+                                          s_out.beat && !node_srv_pause_on(&s_pause, now));
     uint32_t beats = 0u;
     if (level != s_level) {
         s_level = level;
@@ -451,6 +463,9 @@ static void do_identity(void)
     const bool ok = node_srv_pol_identity(&s_pol, reply.regs[LINK_ID_PROTOCOL_MAJOR],
                                           minor, reply.regs[LINK_ID_HARDWARE]);
     s_host.held_reads = minor >= LINK_MINOR_READ_HELD;
+    s_board = reply.regs[LINK_ID_HARDWARE];
+    s_minor = minor;
+    s_power_fast = node_srv_power_count(s_board, s_minor) == LINK_PW_COUNT_RSN9;
     s_host.numbered = minor >= LINK_MINOR_REPEAT;
     ESP_LOGI(NODE_TAG, "srv: IOmcu protocol %u.%u, firmware %u.%u.%u, board %u: %s",
              (unsigned)reply.regs[LINK_ID_PROTOCOL_MAJOR], (unsigned)minor,
@@ -521,8 +536,10 @@ static void do_control(void)
 static void do_read(node_srv_row_t row)
 {
     const node_srv_row_def_t *d = &node_srv_rows[row];
+    const uint8_t count = (row == NODE_SRV_ROW_POWER)
+                              ? node_srv_power_count(s_board, s_minor) : d->count;
     link_msg_t reply;
-    if (!link_read_split(&s_host, &k_port, d->page, 0u, d->count, &reply)
+    if (!link_read_split(&s_host, &k_port, d->page, 0u, count, &reply)
         || reply.op != LINK_OP_DATA) {
         return;
     }
@@ -536,7 +553,10 @@ static void do_read(node_srv_row_t row)
         break;
     case NODE_SRV_ROW_POWER:
         dst = s_view.power;
-        cap = LINK_PW_COUNT;
+        cap = LINK_PW_COUNT_RSN9;
+        if (reply.count > LINK_PW_HB_PAUSE) {
+            node_srv_pause_take(&s_pause, reply.regs[LINK_PW_HB_PAUSE], now_ms());
+        }
         break;
     case NODE_SRV_ROW_SUPPLY:
         dst = s_view.supply;
@@ -594,6 +614,11 @@ static void srv_task(void *arg)
             continue;
         }
         const uint32_t now = now_ms();
+        if (s_power_fast
+            && mstime_elapsed(now, s_poll.last_ms[NODE_SRV_ROW_POWER],
+                              NODE_SRV_POWER_FAST_MS)) {
+            node_srv_poll_now(&s_poll, NODE_SRV_ROW_POWER);
+        }
         const node_srv_row_t row = node_srv_poll_next(&s_poll, now, s_out.status_fast);
         if (row == NODE_SRV_ROW_NONE) {
             vTaskDelay(1);
@@ -616,6 +641,7 @@ void node_srv_link_start(void)
     link_host_init(&s_host, now);
     node_srv_rx_start(&s_rx);
     heartbeat_gen_init(&s_beat);
+    node_srv_pause_init(&s_pause);
     s_evq = xQueueCreate(SRV_EVQ_LEN, sizeof(srv_ev_t));
     const uart_config_t cfg = {
         .baud_rate = (int)LINK_UART_BAUD,

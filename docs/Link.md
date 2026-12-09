@@ -137,7 +137,7 @@ started, which is a different diagnosis from a bus with no errors.
 ## Protocol
 
 The protocol uses pages of up to 32 sixteen-bit registers, read and written in windows. The
-IOmcu transmits only in answer to a request. Protocol version 4.43. The
+IOmcu transmits only in answer to a request. Protocol version 4.44. The
 major version is register 0 of page 0. The major version changes when a register
 changes meaning or a page is renumbered. The minor version changes when a page or
 register is added at the end, where an older panel can ignore it.
@@ -269,7 +269,10 @@ an older IOmcu refuses both with BAD_PAGE
 image, which reports `LINK_CAP_LA_IMAGE`, serves LA_CTL (0x46) and LA_DATA
 (0x47): they control the bench logic analyser (LA) and carry its capture.
 The normal images and an older IOmcu refuse both with BAD_PAGE
-([The logic analyser pages](#the-logic-analyser-pages)).
+([The logic analyser pages](#the-logic-analyser-pages)). From 4.44 board 4
+serves POWER (0x43) with registers 6 to 12, its rail controller's set
+point and report; the servo node reads them from a board 4 at 4.44 or
+later ([POWER on board 4](#power-on-board-4)).
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.
 
@@ -1179,7 +1182,7 @@ per 5s offer.
 | 0x40 | BIND_OUT_HI | read, write | an OUTPUTS_HI page prepared and not in force (since 4.41), as BIND_OUT |
 | 0x41 | PASS | read, write | the remote servo node's pass-through and its pulse capture (since 4.41, board 3 only; boards 1 and 2 refuse it with BAD_PAGE): registers 0 to 8 `SOURCE` of channel k (0 OFF, 1 PASS-THROUGH, 2 BENCH), 9 to 17 `IN_US`, input k's last pulse in µs, 18 to 26 `OUT_US`, output k's last pulse as captured, 27 `LOST` (bit k: input k lost), 28 `WINDOW`, 29 `FLAGS`, 30 `GLITCH` (bit k: a glitch on input k). Registers 0 to 8 take writes; the rest refuse them with READ_ONLY. [The PASS and PASS_STAT pages](#the-pass-and-pass_stat-pages) has the rules |
 | 0x42 | PASS_STAT | read, write | the capture's counts (since 4.41, board 3 only): registers 0 to 8 `PERIOD`, input k's frame period in µs, 9 to 17 `MISSED`, 18 to 26 `FRAMES`, 27 `RESET`, 28 `GLITCHES`. Register 27 takes writes; the rest refuse them with READ_ONLY |
-| 0x43 | POWER | read, write | the servo rail's master switch and the 9 port switches of the remote servo node (since 4.41, board 3 only; boards 1 and 2 refuse it with BAD_PAGE): register 0 `RAIL` (0 or 1), 1 `FITTED` (bit k a switch on port k; 0 without the switches), 2 `PORT_ON` (bit k port k on as driven), 3 `PORT_WANT` (bit k the panel asks for port k), 4 `TRIPPED` (bits 0 to 8 channel k's critical alert flag, bit 9 CRIT_N low, bit 10 a switch in thermal shutdown, bit 11 a SENSE_LIMIT trip), 5 `BEC` (bit k port k read 500mV or more at the last BEC check). Registers 0 and 3 take writes; the rest refuse them with READ_ONLY. [The POWER page](#the-power-page) has the rules |
+| 0x43 | POWER | read, write | the servo rail's master switch and the 9 port switches of the remote servo node (since 4.41, boards 3 and 4; boards 1 and 2 refuse it with BAD_PAGE): register 0 `RAIL` (0 or 1), 1 `FITTED` (bit k a switch on port k; 0 without the switches), 2 `PORT_ON` (bit k port k on as driven), 3 `PORT_WANT` (bit k the panel asks for port k), 4 `TRIPPED` (bits 0 to 8 channel k's critical alert flag, bit 9 CRIT_N low, bit 10 a switch in thermal shutdown, bit 11 a SENSE_LIMIT trip), 5 `BEC` (bit k port k read 500mV or more at the last BEC check). Registers 0 and 3 take writes; the rest refuse them with READ_ONLY. Board 4 from 4.44: 6 `RAIL_MV`, 7 `STATE`, 8 `REASON`, 9 `VIN_MV`, 10 `RAIL_V_MV`, 11 `HB_PAUSE`, 12 `CHECK`; register 6 takes writes ([POWER on board 4](#power-on-board-4)). [The POWER page](#the-power-page) has the rules |
 | 0x44 | `YGE_PROG` | read, write | programming for YGE ESCs over the ESC's telemetry wire on a programming port (since 4.42): state, line, result, the read copy's identity, operations ([Programming for YGE ESCs](LinkYge.md)) |
 | 0x45 | `YGE_DATA` | read, write | 32 values of the read copy, the draft or the last table received, the block `YGE_PROG` names (since 4.42) |
 | 0x46 | `LA_CTL` | read, write | the bench logic analyser (since 4.43): 22 registers of state, the last command's SEQ and refusal, the capture's format, span, mask, rate, count, trigger, length, CRC-32, blocks, number and flags; a command in registers 0 to 3 and a request staged in 4 to 19 ([The logic analyser pages](#the-logic-analyser-pages)) |
@@ -1652,7 +1655,7 @@ takes 3 exchanges; the fetch's rate on the bench is not measured.
 
 | Panel | IOmcu | Behaviour |
 | --- | --- | --- |
-| 4.43 | 4.43 | as above |
+| 4.43 or later | 4.43 or later | as above |
 | 4.43 | 4.43, normal image | the IOmcu refuses both pages with BAD_PAGE; the panel sends them to an IOmcu that reports `LINK_CAP_LA_IMAGE` only |
 | 4.43 | 4.42 or older | the IOmcu refuses both pages with BAD_PAGE |
 | 4.42 or older | 4.43, LA image | the panel never reads or writes the pages; it sees an IOmcu with no output |
@@ -1862,6 +1865,96 @@ holds its critical alert.
   wholly after that sets port k's `BEC` bit at 500mV or more and clears it
   under. A port without a reading keeps its bit; with the rail or a port on,
   `BEC` keeps the last check.
+
+#### POWER on board 4
+
+On board 4, the rsn9 carrier, the page drives a rail controller in place
+of the pins (`firmware/iomcu/src/iomcu_rsn9.c`,
+`shared/rsn9/rsn9_rail.h`): `RAIL` asks it for the rail at `RAIL_MV`,
+each `PORT_ON` bit for that port. The rules of registers 0 to 5 above
+hold, with these differences:
+
+- `RAIL` 1 needs no INA3221 answer first: the controller writes the
+  critical limits (4.0A a port) at each start and fails INA SETUP without
+  them. `RAIL` 1 is refused with BAD_VALUE without port switches
+  (SW_FITTED high, or none found by the port check), while a failed
+  start-up test holds the controller, while a bench console test run is
+  under way (`TEST RUNNING`), and while a failure that no `RAIL` 0 has
+  cleared yet stands (a failed console test's); `REASON` then says why.
+- A write that starts with `RAIL` 0 switches the rail off first, also when
+  a later register refuses the write (READ_ONLY for registers 7 to 12,
+  BAD_VALUE for `RAIL_MV`). That OFF reaches the controller also when
+  `RAIL` already reads 0: with a lost heartbeat, the link failsafe and a
+  STOP it ends a bench console test run with the rail off and clears a
+  failure that does not hold.
+- `FITTED` is 0x1FF with SW_FITTED low and 0 with it high until the port
+  check has run, then the ports it found. `PORT_ON` is the ports the
+  controller drives: a port comes on in RUN with RAIL at 2.7V or more.
+- The controller's own failures trip the page with `TRIPPED` bit 12
+  (`LINK_PW_TRIP_RAIL`), and a critical alert with bit 9 and the port's
+  bit as well: `RAIL` 0, the bench SAFE with the arm latch set.
+- `BEC` reads 0 and no SENSE window is judged: the board's INA3221s are
+  the controller's, not SENSE's.
+
+| Register | Name | Meaning |
+| --- | --- | --- |
+| 6 | `RAIL_MV` | the set point, 800 to 8400mV, 5000 at the start; another value is refused with BAD_VALUE. Taken while the rail runs, the converter moves to it at once |
+| 7 | `STATE` | 0 OFF, 1 ACK, 2 RAMP, 3 F7, 4 F8, 5 F9A, 6 F9B, 7 PORTS, 8 RUN, 9 HOLD, 10 FAULT |
+| 8 | `REASON` | the last failure (`rsn9_reason_t`, `rsn9_reason_name()`), kept until the next `RAIL` 1 is taken |
+| 9 | `VIN_MV` | VIN, mV |
+| 10 | `RAIL_V_MV` | RAIL as measured, mV |
+| 11 | `HB_PAUSE` | the heartbeat pause of F8: bits 15 to 12 count the requests, bits 11 to 0 the pause, ms (300) |
+| 12 | `CHECK` | bits 8 to 0 the ports whose switch the port check found; bit 9 the check has run; bit 10 the ports found differ from SW_FITTED; bit 11 every start-up test passed since the IOmcu started |
+
+The first start after the IOmcu starts runs, at 5.0V and before any
+port: F7 step 1, F8, F9a, F9b and the port check; every later start F7
+step 1 only. A gate test or port check that fails holds the controller
+until the IOmcu restarts.
+
+The port check reads each port's INA3221 bus voltage, the switched side
+of the port. With every PORT_EN low each port reads under 0.5V; a port at
+0.5V or more is a switch that conducts with EN low (`PORT SHORT`). Then
+one port at a time: EN high, 4ms later a reading over 80% of RAIL is a
+switch, under it a missing or open one; EN low, 4ms later under 0.5V or
+under 90% of the on reading (still falling) is off, else `PORT SHORT`.
+The ports found are the only ones switched on, whatever SW_FITTED says.
+
+F8 needs the display: the controller asks for a 300ms pause through
+`HB_PAUSE`, and the servo node reads POWER every 10ms from a board 4,
+holds HEARTBEAT low for the pause, 500ms at most, once per new count, and
+drives it again after. The rail must be
+under 1.0V within 251ms of the request: the monostable's 211ms, 20ms of
+fall and 20ms for the link. While the controller is in F8 a lost heartbeat
+does not clear `RAIL`; the controller fails NO HEARTBEAT when it does not
+return within 800ms. The bank's outputs go off on the loss as on every
+board, so an armed bench goes SAFE at the first rail start after a
+restart.
+
+No flash window opens while the controller starts, tests or retries: a
+window takes RAIL_EN low and a test would read that as its own block. A
+window while the rail runs takes RAIL_EN low (above); the controller
+switches every port off, holds (`STATE` 9) and starts again every 100ms
+with F7 step 1 before any port.
+
+| Servo node | IOmcu | POWER |
+| --- | --- | --- |
+| 4.44 | board 4, 4.44 | 13 registers every 10ms; F8 runs |
+| 4.44 | board 4, 4.43 or older | 6 registers; the IOmcu's image holds RAIL_EN low |
+| 4.43 or older | board 4, 4.44 | 6 registers every 100ms; the pause request is not read, so F8 fails with F8 HEARTBEAT at the first start and holds the controller until the IOmcu restarts |
+
+Current limitations:
+
+- Programming sessions (KST, Hitec, ESC wire, YGE) do not switch the
+  converter: their supply is SUPPLY's, as on boards 1 and 2.
+- SENSE does not open I2C0 (SDA GPIO 4, SCL GPIO 1 is no pair of
+  `link_sn_pins_pair()`): the J826 module and the port currents do not
+  reach the SENSE pages.
+
+`test/host/test_rsn9_rail.c` holds the controller and the port check to
+these rules on a model of the board, `test/host/test_rsn9_rail_test.c`
+the console test runs, `test/host/test_rsn9_power.c` the
+registers, the trip and the refusals, and `test/host/test_node_srv_poll.c`
+the servo node's pause and poll.
 
 #### Throttle outputs on board 3
 
@@ -2209,17 +2302,17 @@ the rail is on.
 
 The rail enable takes RAIL_EN high only on an A4 chip, with the sampler
 running, the watchdog enabled (F10), no cut latched, VIN at 8.0V or more
-and RAIL at 9.0V or less. The image holds RAIL_EN low: no rail controller
-runs in it. The bench console build never enables the watchdog, so its
-rail enable never takes RAIL_EN high.
+and RAIL at 9.0V or less, and answers whether it did. The rail controller
+runs from POWER ([POWER on board 4](#power-on-board-4)). The bench console
+build of this board enables the watchdog as the released image does.
 
 Current limitations:
 
 - The counts take ADC_AVDD as 3.31V, the typical of 3.16V to 3.42V. With
   ADC_AVDD at its ends the 8.0V cutoff falls between 7.64V and 8.27V of
-  VIN; the divider's 1% resistors add ±1.5%. Not measured on hardware.
-- The display firmware's pause of HEARTBEAT (F8) has no message on the
-  link: the request is kept in the IOmcu and goes nowhere.
+  VIN; the divider's 1% resistors add ±1.5%. Not measured on hardware. The
+  bench console's `rsn9 adc avdd` sets the measured ADC_AVDD until the
+  next restart ([The rsn9 carrier's bring-up](BenchConsole.md#the-rsn9-carriers-bring-up)).
 
 `test/host/test_board_fix_rsn9.c` holds the board's entry, the catalogue,
 the slices, the port enable table, the pages' pins, the counts of the

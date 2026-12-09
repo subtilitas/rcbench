@@ -1707,7 +1707,7 @@ TEST_CASE(the_status_page_counts_refused_frames_after_its_old_registers)
  */
 TEST_CASE(the_frozen_registers_keep_their_numbers)
 {
-    CHECK_EQ(LINK_PROTOCOL_MINOR, 43u);
+    CHECK_EQ(LINK_PROTOCOL_MINOR, 44u);
     CHECK_EQ(LINK_MINOR_LA, 43u);
     CHECK_EQ(LINK_PAGE_LA_CTL, 0x46u);
     CHECK_EQ(LINK_PAGE_LA_DATA, 0x47u);
