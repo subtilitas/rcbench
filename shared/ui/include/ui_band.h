@@ -76,6 +76,16 @@ bool ui_band_guide_at(int x, int y);
  */
 const char *ui_band_mode(bool link_up);
 
+/**
+ * @brief LA: the mode the band names in place of BENCH while the IOmcu runs
+ * its logic analyser image (LINK_CAP_LA_IMAGE): it drives no output, and
+ * SETUP > IOMCU holds its capture.  A mode name, so English in every
+ * language.
+ *
+ * @return the name
+ */
+const char *ui_band_mode_la(void);
+
 #ifdef RCBENCH_TOUCH_INJECTOR
 /**
  * @brief INJECT: the mode a panel built with RCBENCH_TOUCH_INJECTOR names in place

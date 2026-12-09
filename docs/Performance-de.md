@@ -90,7 +90,7 @@ settings-sim                 3,374     422 KiB
 battery-sim                  3,300     412 KiB
 analyser-chrome             53,472    6684 KiB
 logs-chrome                 28,260    3532 KiB
-settings-chrome             33,608    4201 KiB
+settings-chrome             35,958    4495 KiB
 settings-list-chrome        37,319    4665 KiB
 battery-chrome              54,643    6830 KiB
 balance-chrome              57,992    7249 KiB
@@ -456,6 +456,7 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 | `devimg` | `devimg_task`, das Lesen eines Geräte-Images von der SD-Karte, seine Prüfungen und seine Release-Signatur, danach beendet (`panel_devimg.c`) | 8 192 | 3 936 | 3 216 |
 | `prnfetch` | `prnfetch_task`, die Prüfungen des Pakets der Druckerdateien und seine Schreibvorgänge auf der Karte, danach beendet (`panel_prnfetch.c`) | 8 192 | 2 656 | 4 496 |
 | `shot` | `shot_task`, ein Screenshot-Auftrag, dann weg (`panel_shot.c`) | 7 168 | 2 432 | 3 696 |
+| `lasave` | `la_save_task`, ein Capture des Logic Analysers auf die Karte, dann weg (`panel_la.c`) | 8 192 | 4 640 | 2 512 |
 
 Der HTTP-Server (Hypertext Transfer Protocol) der Seite läuft in einem Task
 mit 8 192 Bytes, der TCP/IP-Stack (Transmission Control Protocol, Internet
@@ -493,7 +494,7 @@ Prüfstandskonsole](BenchConsole-de.md)) hat einen Task mehr.
 
 | Task des Konsolen-Builds | Einstieg | Stack (Bytes) | Tiefste Kette (Bytes) | Reserve unter der Marge (Bytes) |
 | --- | --- | ---: | ---: | ---: |
-| `console` | `console_task`, die seriellen Ports zur Konsole des IOmcu, `ble scan`, `scan` mit den Zonen des QR-Scanners und `scan <text>` an den Scan-Ablauf (`panel_console.c`) | 4 096 | 1 632 | 1 424 |
+| `console` | `console_task`, die seriellen Ports zur Konsole des IOmcu, `ble scan`, `scan` mit den Zonen des QR-Scanners und `scan <text>` an den Scan-Ablauf, `la get` an den Control-Task (`panel_console.c`) | 4 096 | 1 616 | 1 440 |
 
 Die tiefste Kette von `runlog` bindet die SD-Karte ein: die Liste der
 Servodateien, die die Karte bedient (`hitec_card_run()`, `list()`,
@@ -618,6 +619,7 @@ zeigt Speicherbedarf, den das Werkzeug nicht verfolgt.
 | `devimg` | 8 192 | nicht gemessen |
 | `prnfetch` | 8 192 | nicht gemessen |
 | `shot` | 7 168 | nicht gemessen |
+| `lasave` | 8 192 | nicht gemessen |
 
 Die Tasks von ESP-IDF und esp_hosted stehen nicht in der Tabelle: ihre Namen
 und Zahlen kommen aus der Konsole eines Musters, und keine ist aufgezeichnet.

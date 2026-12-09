@@ -29,6 +29,7 @@
 #include "outputs.h"
 #include "panel_console.h"
 #include "panel.h"
+#include "panel_la.h"
 #include "panel_main.h"
 #include "panel_trial.h"
 #include "servo_link.h"
@@ -477,13 +478,16 @@ void control_task(void *arg)
         drain_commands(link_up, &bench);
         kst_commands();
         hitec_commands();
-        hitec_pass(link_up);
+        /* The logic analyser image serves none of the programmers' and
+         * the outputs' pages: their passes run as with the link down. */
+        const bool out_link = link_up && !panel_la_image();
+        hitec_pass(out_link);
         esc_commands();
-        esc_pass(link_up);
+        esc_pass(out_link);
         yge_commands();
-        yge_pass(link_up);
+        yge_pass(out_link);
         (void)outputs_keepalive(&s_out, PANEL_CH_THROTTLE, now_ms());
-        servo_link_service(link_up);
+        servo_link_service(out_link);
 
         log_follow_runs();
 
@@ -509,6 +513,7 @@ void control_task(void *arg)
         if (!cu_service(&link_up, &bench, &last_poll, &last_status)) {
             new_sample = poll_far_end(&link_up, &bench, &last_poll,
                                       &last_status);
+            panel_la_pass(link_up);
             panel_console_pass(link_up);
         }
 

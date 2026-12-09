@@ -18,8 +18,9 @@ The capture runs in an IOmcu image of its own, the LA image
 `rcbench-iomcu-la`, on boards 1 and 2
 ([The LA image](#the-la-image)). The normal IOmcu images hold no LA
 code. The LA image's console build (`IOMCU_CONSOLE`) starts a capture
-with `la arm` ([Console commands](#console-commands)). No screen and no
-link page starts one yet.
+with `la arm` ([Console commands](#console-commands)). The panel installs
+the LA image, starts a capture and saves it to the card on SETUP > IOMCU
+([The panel](#the-panel)).
 
 ## The LA image
 
@@ -56,12 +57,11 @@ in the console build CONSOLE:
 
 The panel installs the LA image through the IOmcu update pages like any
 IOmcu image ([Firmware update over the link](Link.md#firmware-update-over-the-link)),
-and goes back to the normal image the same way. The panel's part is
-planned and not built: SETUP > IOMCU gets the row LOGIC ANALYSER, a 2s
-hold installs the LA image, a 2s hold goes back, and while the LA image
-runs the panel offers no output screen. The panel is to embed both LA
-images, 65,380B each, as it embeds the normal ones. The release does not
-carry the LA image yet.
+and goes back to the normal image the same way. It embeds both LA
+images, 65,380B each, as it embeds the normal ones, and the release
+builds them into the panel image. SETUP > IOMCU holds the 2s holds that
+switch, and while the LA image runs the panel offers no output screen
+([The panel](#the-panel)).
 
 ## The request and its check
 
@@ -383,8 +383,9 @@ err la: no PIO block free
 ## The capture file
 
 `shared/la_sr` writes a capture as a sigrok session file (`.sr`, srzip
-version 2). PulseView opens it, and sigrok-cli reads it with `-i`. No
-panel code calls the writer.
+version 2). PulseView opens it, and sigrok-cli reads it with `-i`. The
+panel writes it through `shared/la_sr/la_sr_cap.c`, which turns a capture's
+edge or raw layout into the file's samples ([The panel](#the-panel)).
 
 | Entry | Content |
 |---|---|
@@ -416,3 +417,90 @@ sigrok-cli -i LA001.SR -P uart:rx=GP13:baudrate=19200 -A uart=rx-data
 
 Code: `shared/la_sr/include/la_sr.h`. Tests: `test/host/test_la_sr.c`,
 `test/host/check_la_sr.py`.
+
+## The panel
+
+The panel carries the LA images of both boards, `rcbench-iomcu-la` and
+`rcbench-iomcu-rbmod-la`, 65,380B each, beside the normal ones. SETUP >
+IOMCU switches between them through the IOmcu update, and starts, stops
+and saves a capture
+([IOMCU](https://github.com/subtilitas/rcbench/blob/main/help/content/en/setup.md#iomcu)).
+
+![IOMCU on the LA image, a capture saved](img/iomcu-la.png)
+
+While the LA image answers (IDENTITY's `LINK_CAP_LA_IMAGE`):
+
+- the poll reads LA_CTL every 50ms in place of the bench page;
+- the link-up edge asks nothing of the output, sensor, supply and
+  programmer pages;
+- MOTOR & ESC, SERVO, OUTPUTS, SUPPLY and the instruments stay shut, and
+  the band's mode chip reads `LA`.
+
+ARM on IOMCU arms one pin in edge mode or raw mode at 1MHz, with `la arm`'s
+other defaults. Every other setting needs the LA image's console.
+
+### Saving a capture
+
+SAVE TO CARD, or `la get` on the console of a panel built with
+`RCBENCH_PANEL_CONSOLE`, saves the capture held:
+
+1. The control task fetches it into PSRAM (pseudo-static RAM), 15ms of
+   each pass (`shared/la_sr/la_get.c`). A link that goes down holds the
+   fetch; it resumes from the last good block. A wait over 15,000ms or a
+   9th loss ends it. ARM ends it.
+2. The task `lasave` writes `BENCH/LA/LAnnn.SR` and `BENCH/LA/LAnnn.TXT`
+   (`shared/la_sr/la_save.c`), deflated with the ROM's miniz `tdefl`. nnn
+   is the highest number in the folder plus 1, 001 to 999. Each file is
+   written as `.NEW` and renamed; a sidecar that fails deletes its `.SR`.
+3. The probes are named `GP<gpio>`. Edge mode writes at the stamp rate or
+   a divisor of it ([The capture file](#the-capture-file)). A change of
+   unselected pins only is dropped; changes on one stamp are merged, the
+   later level standing.
+
+| Refusal on the screen | Cause |
+|---|---|
+| `NO CARD` | no card is mounted |
+| `NO CAPTURE HELD` | LA_CTL reports no capture held |
+| `CARD OR BENCH/LA FULL` | the card is full, or LA999 exists |
+| `CONNECTION STAYED LOST` | the wait or the 9th loss above |
+| `CAPTURE CHANGED OR CRC WRONG` | the capture changed during the fetch, or its CRC-32 differs |
+| `NO MEMORY ON THE PANEL` | PSRAM for the capture, its edges or the deflate's 160KiB |
+| `ENDED BY ARM` | ARM during the fetch |
+
+The sidecar, edge mode:
+
+```
+file: LA007.SR
+board: rbmod carrier
+iomcu: 0.24.0
+layout: edge
+pins: GP13
+stamp clock: 1000000Hz
+events: 19660
+trigger: event 1811
+end: full
+overflow: no
+capture: 98300 bytes, CRC-32 0x1C2D3E4F, checked
+file rate: 1000000Hz, divisor 1, samples 2840113
+changes: 19660 kept, 0 of unselected pins dropped, 0 on a shared stamp
+fetch: 1586 blocks, 0 asked again, 0 links lost
+```
+
+Raw mode writes `sample rate` and `samples` and no `changes` line.
+
+The console build prints the fetch's progress and its end:
+
+```
+la get: 1586 blocks
+la get: 200/1586
+la saved BENCH/LA/LA007.SR bytes=412233 samples=2840113 rate=1000000Hz crc=ok
+la get: refused, the card is missing
+```
+
+The fetch's and the save's times on a panel and the deflate's ratio are
+not measured.
+
+Code: `firmware/panel/main/panel_la.c`, `shared/la_sr/include/la_get.h`,
+`shared/la_sr/include/la_save.h`, `shared/la_sr/include/la_sr_cap.h`.
+Tests: `test/host/test_la_fetch.c`, `test/host/test_la_fmt_sr.c`,
+`test/host/test_iomcu_screen.c`.

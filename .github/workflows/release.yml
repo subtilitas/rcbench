@@ -163,8 +163,9 @@ jobs:
         run: python3 gate/tools/ci_gate.py --repo "$REPO" --sha "$SHA"
 
   # Carries the IOmcu images the iomcu job built from the same commit, the
-  # module's and the rbmod carrier's, and offers each IOmcu the image of
-  # the board it reports when it runs another build.  The C6 radio's, the
+  # module's and the rbmod carrier's, each normal and logic analyser, and
+  # offers each IOmcu the normal image of the board it reports when it runs
+  # another build; SETUP > IOMCU installs the logic analyser image.  The C6 radio's, the
   # Dial's and the nodes' images are not carried: they are this release's
   # assets, which SETUP > UPDATES downloads when an update asks for one
   # (firmware/panel/main/panel_devimg.c).
@@ -216,6 +217,8 @@ jobs:
           command: >-
             idf.py -D RCBENCH_IOMCU_BIN=iomcu-image/rcbench-iomcu.bin
             -D RCBENCH_IOMCU_RBMOD_BIN=iomcu-rbmod/rcbench-iomcu-rbmod.bin
+            -D RCBENCH_IOMCU_LA_BIN=iomcu-image/rcbench-iomcu-la.bin
+            -D RCBENCH_IOMCU_RBMOD_LA_BIN=iomcu-rbmod/rcbench-iomcu-rbmod-la.bin
             -D RCBENCH_PERF_LOG=OFF build
             && idf.py merge-bin -o rcbench-panel-merged.bin
 
@@ -355,6 +358,9 @@ jobs:
             firmware/iomcu/build/rcbench-iomcu-pt.uf2
             firmware/iomcu/build/rcbench-iomcu.bin
             firmware/iomcu/build/rcbench-iomcu.elf
+            firmware/iomcu/build/rcbench-iomcu-la.uf2
+            firmware/iomcu/build/rcbench-iomcu-la.bin
+            firmware/iomcu/build/rcbench-iomcu-la.elf
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
@@ -366,6 +372,9 @@ jobs:
             firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-pt.uf2
             firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.bin
             firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.elf
+            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.uf2
+            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.bin
+            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.elf
           if-no-files-found: error
 
   # The configurator anchors its data to one release tag, and a tag alone

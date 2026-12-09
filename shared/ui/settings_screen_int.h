@@ -168,6 +168,7 @@ static const hub_tile_t k_tiles[] = {
     HUB_SCREEN(SCREEN_WIFI, TX_SET_HUB_WIFI, ui_icon_wifi),
     HUB_CATEGORY_LINE(SET_CAT_WIRELESS, TX_SET_HUB_WIRELESS, ui_icon_dial),
     HUB_SCREEN(SCREEN_UPDATES, TX_SET_HUB_UPDATES, ui_icon_record),
+    HUB_SCREEN(SCREEN_IOMCU, TX_SET_HUB_IOMCU, ui_icon_chip),
 };
 
 /** @brief Tiles of every board; a board that solders its pins adds LAYOUT. */

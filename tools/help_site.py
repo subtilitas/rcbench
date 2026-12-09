@@ -69,6 +69,7 @@ COVERED_BY = {
     "SCREEN_SET_LOAD": "setup-backup",
     "SCREEN_SCAN_CODE": "setup-sensors",
     "SCREEN_ABOUT": "setup",
+    "SCREEN_IOMCU": "setup",
 }
 
 HEADER_KEYS = ("screen", "title", "order")

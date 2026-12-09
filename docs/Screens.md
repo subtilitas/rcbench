@@ -4773,7 +4773,7 @@ Below the name are the entry's kind and state:
 
 | State | Meaning |
 |---|---|
-| FIXED | a folder used by the bench: the two log folders, `BENCH/ESC/CONF`, `BENCH/KST/CONF`, `BENCH/HITEC/CONF`, `BENCH/ESCW/CONF`, `BENCH/BALANCE`, `BENCH/SETUP` and their parent folders, including `BENCH` and `USER`. RENAME and MOVE are unavailable because they would move its contents away from the expected path. NEW can create these folders; DELETE can remove an empty one. Each writer recreates its folder before writing, and readers treat a missing folder as they would on a new card |
+| FIXED | a folder used by the bench: the two log folders, `BENCH/ESC/CONF`, `BENCH/KST/CONF`, `BENCH/HITEC/CONF`, `BENCH/ESCW/CONF`, `BENCH/BALANCE`, `BENCH/SETUP`, `BENCH/LA` and their parent folders, including `BENCH` and `USER`. RENAME and MOVE are unavailable because they would move its contents away from the expected path. NEW can create these folders; DELETE can remove an empty one. Each writer recreates its folder before writing, and readers treat a missing folder as they would on a new card |
 | FIXED | `Servos` and each servo's folder in it, named by the servo's id (`Servos/KST_X10-0000A`, any case). RENAME, MOVE and DELETE are unavailable, DELETE also on an empty folder: the folder's name is the id on the servo's label, and the highest id folder is the count of ids handed out. A folder in `Servos` that is no id (`Servos/notes`) and every file in a servo's folder are not FIXED |
 | LOCKED | the programmers' records, `BENCH/KST/CONF/KST.TXT`, `BENCH/HITEC/CONF/HITEC.TXT` and `BENCH/ESCW/CONF/ESCW.TXT`, plus their `KST.NEW`, `HITEC.NEW` and `ESCW.NEW` files while being written. Only INFO is available |
 | WRITING | a file open in the logger. Only INFO is available |
@@ -6135,16 +6135,17 @@ over its name in the 12 x 24px face, and a line in the 10 x 20px face.
   The pack, motor and throttle-output settings are on
   MOTOR & ESC > OPTIONS
   ([MOTOR & ESC settings](#motor--esc-settings)).
-- Three screens of their own: OUTPUTS ([Outputs](#outputs)), WI-FI
-  ([Wi-Fi](#wi-fi)) and UPDATES ([Updates](#updates)). The band of each
+- Four screens of their own: OUTPUTS ([Outputs](#outputs)), WI-FI
+  ([Wi-Fi](#wi-fi)), UPDATES ([Updates](#updates)) and IOMCU
+  ([IOMCU](#iomcu)). The band of each
   names it as its tile does, and the band of this page reads SETUP. The
   tiles read row by row PANEL, SENSORS, OUTPUTS; SD CARD, WI-FI,
-  WIRELESS; UPDATES. The Bluetooth IMU has no tile: it is WIRELESS'
+  WIRELESS; UPDATES, IOMCU. The Bluetooth IMU has no tile: it is WIRELESS'
   first entry ([The Bluetooth IMU](#the-bluetooth-imu)). [Files](#files) is a
   tab of the [LOGS](#logs) tile.
 - LAYOUT ([Layout](#layout)) as the last tile on a board with soldered pins,
-  the [rbmod carrier](Carrier.md). 2 slots are free on any other board and 1
-  on that one. The page holds 9, and the build fails at a tenth entry.
+  the [rbmod carrier](Carrier.md). 1 slot is free on any other board and
+  none on that one. The page holds 9, and the build fails at a tenth entry.
 - SAVE, bottom right, is the same button the lists show
   ([Keeping the values](#keeping-the-values)). A change left unsaved in any
   category shows here too:
@@ -6175,7 +6176,7 @@ The home tag climbs one level at a time:
 | --- | --- |
 | a category's list | the tiles; the list keeps its position |
 | the tiles | the menu; with a value unsaved, the warning first ([Leaving with values unsaved](#leaving-with-values-unsaved)) |
-| OUTPUTS, WI-FI, UPDATES, IMU | the tiles; OUTPUTS opened from TARGET on MOTOR & ESC or SERVO goes back there, WI-FI opened from the button of LOGS or UPDATES likewise. A list or a keyboard open on one of them closes first ([Outputs](#outputs), [Wi-Fi](#wi-fi)) |
+| OUTPUTS, WI-FI, UPDATES, IOMCU, IMU | the tiles; OUTPUTS opened from TARGET on MOTOR & ESC or SERVO goes back there, WI-FI opened from the button of LOGS or UPDATES likewise. A list or a keyboard open on one of them closes first ([Outputs](#outputs), [Wi-Fi](#wi-fi)) |
 
 The menu's SETUP tile always opens the tile page. Leaving SETUP from either
 the tiles or a list does not save changes.
@@ -7591,7 +7592,7 @@ in force unchanged, and the line right of the title says why:
 | more than 2 folders | `A/B/C` (`A/B` is taken) | `At most 2 folder levels` |
 | a character other than A-Z, 0-9, `_` and `-` | `MY LOGS` | `A-Z, 0-9, _ and - only` |
 | a device name of Windows: CON, PRN, AUX, NUL, COM1 to COM9, LPT1 to LPT9 | `AUX/LOGS` | `Reserved name` |
-| a folder of the bench's own files: `BENCH/ESC`, `BENCH/KST`, `BENCH/HITEC`, `BENCH/ESCW`, `BENCH/BALANCE`, `BENCH/SETUP` | `BENCH/KST` (`BENCH/KSTX` is taken) | `Reserved for the bench's files` |
+| a folder of the bench's own files: `BENCH/ESC`, `BENCH/KST`, `BENCH/HITEC`, `BENCH/ESCW`, `BENCH/BALANCE`, `BENCH/SETUP`, `BENCH/LA` | `BENCH/KST` (`BENCH/KSTX` is taken) | `Reserved for the bench's files` |
 
 Every folder name accepted by the panel is a FAT (File Allocation Table)
 8.3 short name, identical on every computer. The longest folder is 17 characters,
@@ -8037,6 +8038,42 @@ band's LINK), the screen offers RECONNECT:
 - An acknowledgement while the link is silent ends the screen for that
   outage. The screen opens again only after the link has answered and then
   stopped for 4s once more.
+
+## IOMCU
+
+The SETUP tile IOMCU switches the IOmcu between its normal image and its
+logic analyser image, and starts, stops and saves a capture under the
+logic analyser image ([The panel](LogicAnalyser.md#the-panel)). The left
+column, 560px wide, holds the heading, the image the IOmcu runs, what the
+logic analyser does, and under the logic analyser image the capture's
+state, count, trigger and end and the save's line. The right column,
+408px wide from x 600, holds the controls.
+
+![IOMCU on the normal image](img/iomcu.png)
+
+On the normal image the right column holds one control,
+`HOLD 2s: INSTALL LOGIC ANALYSER`. Under it, a refusal names its reason
+in 2 rows of the 10 x 20px face: an update that runs, the bench ARMED, or
+no logic analyser image carried for the board. The hold starts the IOmcu
+update with the logic analyser image of the board the IOmcu reports. An
+IOmcu that runs the logic analyser image is checked against that image:
+no update offer to the normal image appears.
+
+![IOMCU on the logic analyser image, a capture saved](img/iomcu-la.png)
+
+On the logic analyser image the right column holds, top to bottom: the
+pin with `-` and `+`, the EDGE and RAW 1MHz tabs, ARM and STOP side by
+side, SAVE TO CARD, and `HOLD 2s: BACK TO NORMAL IMAGE` at the bottom.
+
+- ARM is a tap. STOP acts on the press, as every stop does.
+- SAVE TO CARD is refused while a save runs.
+- While the logic analyser image answers, MOTOR & ESC, SERVO and its
+  function screens, OUTPUTS, SUPPLY, ANALYSER, BATTERY and BALANCE stay
+  shut: a tap on their tile shows
+  `IOmcu runs the logic analyser image. IOMCU on SETUP switches it back.`
+  in the alert band. One of them that is open when the image comes up goes to
+  IOMCU. The band's mode chip reads `LA`.
+- The home tag leads back to the tiles.
 
 ## IOmcu update
 

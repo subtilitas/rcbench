@@ -5,7 +5,7 @@
  *
  * SETUP opens on a grid of tiles, the menu's kind: one per category it
  * holds (PANEL, SENSORS, SD CARD, WIRELESS), and one per screen of its own
- * that SETUP reaches (OUTPUTS, WI-FI, UPDATES, IMU).  A category's tile opens
+ * that SETUP reaches (OUTPUTS, WI-FI, UPDATES, IOMCU).  A category's tile opens
  * its list across the screen's width; SENSORS' and WIRELESS' lists stand
  * right of a left list of their devices and show the selected one's rows
  * (sensors_pane.h, wireless_pane.h, settings_panes.c), each entry with its

@@ -165,7 +165,7 @@ static void hold_cal(uint32_t ms)
 TEST_CASE(the_hub_has_no_imu_tile_and_wireless_stands_beside_wifi)
 {
     router_on();
-    CHECK_EQ(settings_hub_tiles(), 7);
+    CHECK_EQ(settings_hub_tiles(), 8);
     CHECK_EQ(settings_hub_tile_screen(4), SCREEN_WIFI);
     CHECK_EQ(settings_hub_cat_tile(SET_CAT_WIRELESS), 5);
     CHECK_EQ(settings_hub_tile_screen(6), SCREEN_UPDATES);
