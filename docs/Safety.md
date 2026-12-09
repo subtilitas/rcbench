@@ -482,7 +482,9 @@ not depend on what a frame costs. The 150ms window is within the
 IOmcu's 200ms link failsafe. Its margin over the task period accommodates
 late task passes.
 
-The monostable is on no board. On the bring-up bench the edges reach the
+The monostable is on the carriers of the remote servo node, board 3 (rsn)
+and board 4 (rsn9): there it gates the servo rail with RAIL_EN and CRIT_N.
+The RP2350-CAN module and the rbmod carrier carry none. On the bring-up bench the edges reach the
 IOmcu's GPIO 3 by a direct wire from the panel's heartbeat pin, which is what lets that bench switch to ARMED.
 On the rsn9 carrier the display's heartbeat reaches the IOmcu's GPIO 37
 through 22kΩ ([Link: The rsn9 carrier](Link.md#the-rsn9-carrier)).

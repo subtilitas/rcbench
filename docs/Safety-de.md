@@ -524,7 +524,10 @@ Frames ab. Das Fenster von 150ms liegt innerhalb des Link-Failsafes von
 200ms des IOmcu. Die Reserve gegenüber der Task-Periode fängt verspätete
 Durchläufe ab.
 
-Das Monoflop ist auf keiner Platine. Auf dem Bring-up-Prüfstand erreichen die
+Das Monoflop sitzt auf den Trägerplatinen des entfernten Servoknotens, Board 3
+(rsn) und Board 4 (rsn9): dort schaltet es die Servoschiene zusammen mit
+RAIL_EN und CRIT_N frei. Das RP2350-CAN-Modul und der rbmod-Carrier haben
+keins. Auf dem Bring-up-Prüfstand erreichen die
 Flanken über eine direkte Leitung vom Heartbeat-Pin des Panels den GPIO 3 des IOmcu, weshalb
 dieser Prüfstand auf ARMED schalten kann.
 Auf dem rsn9-Carrier erreicht der Heartbeat des Displays am IOmcu GPIO 37
