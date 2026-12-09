@@ -24,8 +24,10 @@
  *     the INA3221, bit 2 the AS5600 output encoder (protocol 4.9); the GPIO for SDA and the one for SCL; the clock, 400kHz
  *     and nothing else (LINK_SN_KHZ_BUS): the schedule's 1ms tick does not
  *     fit a slower bus.  The RP2350 has its I2C function at pin mod 4 -- 0 I2C0 SDA,
- *     1 I2C0 SCL, 2 I2C1 SDA, 3 I2C1 SCL -- so SDA is a GPIO whose number
- *     mod 4 is 0 or 2 and SCL is the one after it: one I2C block's pair.
+ *     1 I2C0 SCL, 2 I2C1 SDA, 3 I2C1 SCL (GPIO function table, F3, GPIO 0
+ *     to 47) -- so SDA is a GPIO whose number mod 4 is 0 or 2 and SCL a
+ *     GPIO of the same block whose number mod 4 is 1 or 3: one I2C block's
+ *     pair.  GPIO 16 and 17 is one; board 4's GPIO 4 and 1 is another.
  *
  *     I228_ADDR to register 7 are the INA228, one frame: its address, 0x40
  *     to 0x4F; its shunt in micro-ohms, 50 to 20000; the current its range
@@ -177,20 +179,42 @@ enum {
 /** @brief Every INA3221 channel, CH1 to CH3. */
 #define LINK_SN_I3221_CH_ALL     0x07u
 
+/** @brief GPIOs with an I2C function: GPIO 0 to 47 (RP2350B). */
+#define LINK_SN_I2C_GPIOS 48u
+
 /**
- * @brief Whether @p sda and @p scl are one I2C block's pair: SDA a GPIO whose
- * number mod 4 is 0 or 2, SCL the GPIO after it.
+ * @brief The I2C block a GPIO's I2C function belongs to: 0 for I2C0, 1 for
+ *        I2C1 -- bit 1 of the GPIO number (pin mod 4 is 0 or 1 on I2C0, 2
+ *        or 3 on I2C1).
+ *
+ * @param gpio a GPIO number below LINK_SN_I2C_GPIOS
+ * @return 0 or 1
+ */
+static inline unsigned link_sn_i2c_block(unsigned gpio)
+{
+    return (gpio >> 1) & 1u;
+}
+
+/**
+ * @brief Whether @p sda and @p scl are one I2C block's pair: both below
+ * LINK_SN_I2C_GPIOS, SDA a GPIO whose number is even (its I2C function is
+ * SDA), SCL one whose number is odd (SCL), and both on the same block
+ * (link_sn_i2c_block()).  GPIO 16 and 17, GPIO 4 and 1, GPIO 0 and 5 are
+ * pairs; GPIO 2 and 1 (I2C1 SDA, I2C0 SCL) and GPIO 1 and 0 are not.
  *
  * The one rule for the page, the bus that opens the pins, the panel's writes
  * and the values SETUP offers.  It does not say the pins are free, or that the
- * board has them.
+ * board has them.  protocols/i2c_txq (i2c_txq_block_pair()) and
+ * protocols/tps55285 hold the same rule; test_i2c_pair holds them to it.
  * @param sda the GPIO of the data line
  * @param scl the GPIO of the clock line
  * @return true when the pair is one I2C block's pair
  */
 static inline bool link_sn_pins_pair(unsigned sda, unsigned scl)
 {
-    return (sda % 2u) == 0u && scl == sda + 1u;
+    return sda < LINK_SN_I2C_GPIOS && scl < LINK_SN_I2C_GPIOS
+           && (sda & 1u) == 0u && (scl & 1u) == 1u
+           && link_sn_i2c_block(sda) == link_sn_i2c_block(scl);
 }
 
 /**

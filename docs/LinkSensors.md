@@ -43,7 +43,9 @@ is refused, every register remains unchanged. BAD_VALUE is returned for:
 - a shunt not 0 outside 50 to 10000;
 - a `WATCH` value outside the list above;
 - on the rbmod carrier, a map without the part at 0x40 or with another
-  `WATCH` on one of its three channels;
+  `WATCH` on one of its three channels; on boards 3 and 4, a map without
+  the parts at 0x40 to 0x42, with another `WATCH` on one of their nine
+  channels or another shunt than 200;
 - a fitted part with all three shunts 0;
 - a fitted part on the INA228's address while SENSE enables the INA228;
 - a map whose mirrored SENSE set-up (below) SENSE itself refuses: the bus's
@@ -90,6 +92,72 @@ channel the map reads (a fitted part, a shunt not 0) watches an output
 channel or a programming port. It changes only with a SENSE or SENSE_MAP
 write taken.
 
+## Parts another master sets up
+
+On board 4, the rsn9 carrier, the sensor bus is I2C0: SDA on GPIO 4 and SCL
+on GPIO 1, one I2C block's pair (the rule is in [The link](Link.md), page
+0x2B). The three INA3221s at 0x40 to 0x42 measure ports 1 to 9 on 20mΩ
+shunts. The rail controller on core 0 owns their set-up: Configuration
+7007h, the critical limits and Mask/Enable. SENSE reads them and writes
+nothing to them.
+
+| | Parts at 0x40 to 0x42 on board 4 | Every other part |
+| --- | --- | --- |
+| Written | never | Configuration, critical limits, Mask/Enable |
+| Read | shunt and bus registers, 01h to 06h | also the identity, Configuration and Mask/Enable |
+| Probe | one read of the first enabled channel's shunt register | identity, then the set-up written and read back |
+| `ID[a]`, SENSE's die ID | 0 | the die ID answered |
+| Mask/Enable at 25Hz, Configuration read back at 25Hz | not read | read |
+| Scan | the address is never asked; `PRESENT`'s bit is the part's online state | asked while the part is not online |
+
+Two layers hold the rule. The INA3221 driver sends nothing else to such a
+part (`ina3221_read_only()`). The sensor bus refuses a write to a guarded
+address, and a read of one at a register outside 01h to 06h, with
+BAD_ARG before the wire (`sense_bus_read_only()`). A read without a register
+pointer, as the scan makes, would read the register the rail controller last
+named, and a read of Mask/Enable clears its alert flags. `test_sense_ro`
+holds both layers to the rule.
+
+The map on board 4 is fixed as on board 3: the parts at 0x40 to 0x42
+fitted, channel c (0 to 8) watching output c + 1 (S1 to S9), every shunt
+200 (20mΩ). SENSE writes no critical limit on board 4, and no
+SENSE_LIMIT is seeded. The J826 module's INA228 (0x45 as shipped, 0x44 by
+its solder bridge) is SENSE's as on the other boards.
+
+Core 1's I2C queue runs I2C0. The rail controller's transactions on it go
+through that queue ahead of SENSE's (`sense_i2c_outside()`,
+`firmware/iomcu/src/sense_i2c.h`):
+
+- Core 0 posts one transaction in a slot under a hardware spin lock. Core 1
+  hands it to the queue as a hard transaction with the time it was posted
+  as its deadline. The queue starts the earliest deadline first, so it goes
+  ahead of every SENSE transaction submitted after it.
+- SENSE waits for each of its transactions before it sends the next, so a
+  posted transaction waits for one SENSE transaction at most.
+- Worst case from the code: 60µs line check and 1,000µs timeout for the
+  SENSE transaction ahead, the same 1,060µs for the rail controller's own,
+  2,120µs in all. Core 1's time to reach its next serve point is not
+  measured. A bus clear under way adds 24 half clocks of 5µs and up to
+  100µs on each of the 9 clocks a part stretches.
+- Core 0 waits 2,500µs at most. A wait that ends without a result, and any
+  result other than OK, is a NACK to the rail controller.
+- A transaction core 0 stopped waiting for is never sent if core 1 has not
+  taken it yet. If core 1 has taken it, it runs to its end and the result
+  is dropped, so a write may have reached its part.
+- Common case: a 6-byte SENSE read on the wire (210µs) ahead of a 2-byte
+  rail read (120µs).
+- I2C1 (the TPS55285 at 0x75) stays core 0's own.
+
+Neither safety rule depends on I2C0. F1 (VIN under 8.0V) and the RAIL
+over 9.0V cut of F13 take RAIL_EN low from the ADC interrupt on core 0. The
+converter's REF readback of F13 runs on I2C1. Source: rsn9 integration
+notes 10.1 F1 and F13.
+
+The queue's line check turns the pads' own pull-ups of GPIO 4 and 1 on for
+up to 50µs when a line reads low before a start, as on every board. F4
+of the integration notes asks for no internal pulls on these two pins; it
+forbids the pull-up absolutely only on GPIO 34, 36 and 39.
+
 ## SENSE_WIN_A and SENSE_WIN_B
 
 These pages expose each channel's latest complete 50ms window:
@@ -113,7 +181,8 @@ reads 0 throughout.
 The rates, per 1ms tick at 400kHz: `FAST` every 1ms; every other channel
 with a shunt in turn, one a tick, 1000 / n Hz for n of them (500Hz each for
 CH2 and CH3 of one part, 90.9Hz each with 11); each bus voltage every 24ms
-(41.7Hz); each part's Mask/Enable and Configuration read back at 25Hz. The
+(41.7Hz); each part's Mask/Enable and Configuration read back at 25Hz,
+except on a part another master sets up (above). The
 longest tick holds 742.5µs of bus time. 4 parts with 12 channels, the INA228
 and the AS5600 output encoder take 60.8% of the bus; one part with 3
 channels and the INA228 take 43.4%. At most one part is probed a tick.

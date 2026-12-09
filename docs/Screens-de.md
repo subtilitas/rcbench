@@ -7265,7 +7265,11 @@ und nehmen den weiteren Bereich; 203,7A bringen ihn in den engeren zurück. Ein
 Paar über 163,84mV ist auf beiden Zeilen markiert und steht im Band: `INA228 Shunt x Höchststrom über 163.84mV: an 1000uΩ bis 163.8A. Prüfe SENSORS.`.
 
 SDA und SCL sind das Paar eines I2C-Blocks: die GPIO-Nummer von SDA ist
-modulo 4 gleich 0 oder 2, und SCL ist der GPIO danach. Sensor-SDA nimmt nur
+modulo 4 gleich 0 oder 2, die von SCL 1 oder 3 auf demselben Block
+((GPIO / 2) modulo 2). Auf dem RP2350-CAN, dessen Pins SETUP wählt, ist
+Sensor-SCL der GPIO nach Sensor-SDA, ein solches Paar. Ein Board mit
+gelöteten Pins hält sein eigenes Paar, und die Zeilen zeigen es ohne
+Tasten: Board 4 hält SDA GPIO 4 und SCL GPIO 1. Sensor-SDA nimmt nur
 die Pins eines solchen Paars, die das RP2350-CAN herausführt und nicht
 reserviert: GPIO 2 fehlt, weil GPIO 3 der Heartbeat ist, GPIO 8 bis GPIO 12 gehören dem
 CAN-Controller, und GPIO 22, GPIO 24 und GPIO 28 fehlen, weil das Modul GPIO 23, GPIO 25 und

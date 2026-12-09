@@ -6682,7 +6682,10 @@ is marked on both rows and said on the band: `INA228 shunt x maximum is over
 163.84mV: on 1000uΩ up to 163.8A. Check SENSORS.`.
 
 SDA and SCL are one I2C block's pair: SDA's GPIO number mod 4 is 0 or 2, and
-SCL is the GPIO after it. Sensor SDA takes only the pins of such a pair that
+SCL's is 1 or 3 on the same block ((GPIO / 2) mod 2). On the RP2350-CAN, whose
+pins SETUP picks, Sensor SCL is the GPIO after Sensor SDA, one such pair. A
+board with soldered pins holds its own pair, and the rows show it without
+keys: board 4 holds SDA GPIO 4 and SCL GPIO 1. Sensor SDA takes only the pins of such a pair that
 the RP2350-CAN brings out and does not reserve: GPIO 2 is left out because GPIO 3
 is the heartbeat, GPIO 8 to GPIO 12 are the CAN controller's, and GPIO 22, GPIO 24 and
 GPIO 28 because the module does not bring out GPIO 23, GPIO 25 and GPIO 29. The rule is

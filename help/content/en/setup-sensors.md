@@ -48,6 +48,7 @@ Shunt resistance in uΩ multiplied by maximum current in A must not exceed 16384
 | Sensor SCL | SDA + 1, or -1 | 17 | follows Sensor SDA; the row has no keys |
 
 - The bus runs at 400kHz; that is not a setting.
+- A board with soldered pins holds its own pair, which may be any SDA and SCL of one I2C block: board 4 holds SDA GPIO 4 and SCL GPIO 1, and both rows show them without keys.
 - The keypad refuses a Sensor SDA pin the bus cannot have and lists the pins it takes in place of the range: GPIO 5 typed shows `Allowed bus pins: 0 4 6 14 16 18 20 26`.
 - The address stops at the ends of its range: `-` at 0x40 and `+` at 0x4F change nothing.
 - Pins with nothing wired to them read as the monitors not answering, not as a blocked bus.

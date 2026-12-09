@@ -48,6 +48,7 @@ Shuntwiderstand in uΩ mal Höchststrom in A darf 163840 nicht überschreiten. D
 | Sensor-SCL | SDA + 1, oder -1 | 17 | folgt Sensor-SDA; die Zeile hat keine Tasten |
 
 - Der Bus läuft fest mit 400kHz.
+- Ein Board mit gelöteten Pins hält sein eigenes Paar, das jedes SDA und SCL eines I2C-Blocks sein kann: Board 4 hält SDA GPIO 4 und SCL GPIO 1, und beide Zeilen zeigen sie ohne Tasten.
 - Bei einem unzulässigen Sensor-SDA-Pin zeigt das Tastenfeld die gültigen Pins statt des Bereichs. Die Eingabe GPIO 5 führt zu `Zulässige Bus-Pins: 0 4 6 14 16 18 20 26`.
 - Die Adresse stoppt an den Bereichsgrenzen: `-` bei 0x40 und `+` bei 0x4F haben keine Wirkung.
 - Unbeschaltete Pins führen zu nicht antwortenden Monitoren, nicht zur Meldung eines blockierten Busses.

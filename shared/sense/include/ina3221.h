@@ -21,6 +21,15 @@
  * 1101h: such a part is reported with what it answered and is not used.
  * Nothing is written to a part before both IDs match.
  *
+ * Read only.  A part whose set-up another master owns (the rsn9 carrier's
+ * rail controller, shared/rsn9) is read without a word written to it
+ * (ina3221_read_only()): its probe is one read of a shunt register, and the
+ * driver reads the shunt and bus registers (01h to 06h) and nothing else.
+ * Its identity is not read, its Configuration is the one given at the
+ * set-up and taken as the owner's, and Mask/Enable, whose read clears the
+ * owner's flags, is never read.  sense_bus_read_only() holds the bus to
+ * the same rule.
+ *
  * Averaging.  Table 8-4 says AVG sets the samples averaged together;
  * §7.4.1 describes a running filter that updates on every conversion.
  * When a result updates with averaging above 1 is not settled by the
@@ -251,7 +260,12 @@ typedef struct {
      *         each probe; crit_on false writes none. */
     uint16_t     crit[INA3221_CHANNELS];
     bool         crit_on;      /**< the probe writes crit and sets CEN    */
+    bool         ro;           /**< read only: ina3221_read_only()        */
 } ina3221_t;
+
+/** @brief The registers a read-only part is read at: CH1 shunt to CH3 bus. */
+#define INA3221_RO_FIRST  0x01u
+#define INA3221_RO_LAST   0x06u   /**< CH3 bus */
 
 /**
  * @brief A part at @p addr with one shunt value for its channels and a
@@ -305,6 +319,23 @@ ina3221_setup_err_t ina3221_init_shunts(ina3221_t *d, sense_bus_t *bus,
  * @param limit_ma CH1 to CH3's limits, mA; NULL for none.
  */
 void ina3221_set_crit(ina3221_t *d, const uint16_t *limit_ma);
+
+/**
+ * @brief The part read only from now on: another master owns its set-up.
+ *
+ * Call after ina3221_init_shunts(), with the Configuration the owner
+ * writes (the channels and modes the reads may name).  From then on
+ * nothing is written to the part: no Configuration, no critical limit (an
+ * ina3221_set_crit() is dropped), no Mask/Enable.  The probe is one read of
+ * the first enabled channel's shunt register: answered, the part is online;
+ * not answered, absent.  The identity registers are not read, so the part
+ * is never WRONG_ID and its IDs read 0.  ina3221_verify() sends nothing and
+ * finds nothing lost; ina3221_read_flags() sends nothing and answers
+ * SENSE_BAD_ARG.  Nothing for a part left SENSE_PART_UNSET.
+ *
+ * @param d The driver.
+ */
+void ina3221_read_only(ina3221_t *d);
 
 /**
  * @brief Whether the part is online with its critical limits written.
@@ -364,7 +395,8 @@ sense_err_t ina3221_read_bus(ina3221_t *d, uint8_t ch, int32_t *mv);
  *
  * @param d The driver.
  * @param mask_enable Receives the Mask/Enable value.
- * @return SENSE_OK, or the bus error.
+ * @return SENSE_OK, or the bus error; SENSE_BAD_ARG, nothing sent, for a
+ *         read-only part.
  */
 sense_err_t ina3221_read_flags(ina3221_t *d, uint16_t *mask_enable);
 
@@ -379,7 +411,8 @@ sense_err_t ina3221_read_flags(ina3221_t *d, uint16_t *mask_enable);
  * takes it offline on that read without a second.  @p lost is false otherwise.
  * The readings are not checked for all ones: a shunt or bus register FFFFh is
  * code -1 and taken.  One transaction, two on a first mismatch other than
- * FFFFh: 120µs of bus time each at 400kHz.
+ * FFFFh: 120µs of bus time each at 400kHz.  A read-only part is not read:
+ * SENSE_OK, @p lost false.
  *
  * @param d The driver.
  * @param lost Set true when the part was taken offline.

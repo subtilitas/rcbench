@@ -44,7 +44,9 @@ Ablehnung bleiben alle Register unverändert. BAD_VALUE folgt bei:
 - ein Shunt ungleich 0 außerhalb von 50 bis 10000;
 - ein `WATCH`-Wert außerhalb der Liste oben;
 - auf dem rbmod-Carrier eine Map ohne das Bauteil auf 0x40 oder mit einem
-  anderen `WATCH` auf einem seiner drei Kanäle;
+  anderen `WATCH` auf einem seiner drei Kanäle; auf den Boards 3 und 4 eine
+  Map ohne die Bauteile auf 0x40 bis 0x42, mit einem anderen `WATCH` auf
+  einem ihrer neun Kanäle oder einem anderen Shunt als 200;
 - ein bestücktes Bauteil mit allen drei Shunts 0;
 - ein bestücktes Bauteil auf der Adresse des INA228, solange SENSE den
   INA228 freigibt;
@@ -97,6 +99,76 @@ Bauteil, ein Shunt ungleich 0), einen Ausgangskanal oder einen
 Programmierport beobachtet. Es ändert sich nur mit einem angenommenen
 Schreiben an SENSE oder SENSE_MAP.
 
+## Bauteile, die ein anderer Master einrichtet
+
+Auf Board 4, dem rsn9-Träger, ist der Sensorbus I2C0: SDA auf GPIO 4 und SCL
+auf GPIO 1, ein Paar eines I2C-Blocks (die Regel steht in
+[Der Link](Link-de.md), Seite 0x2B). Die drei INA3221 an 0x40 bis 0x42
+messen die Ports 1 bis 9 an 20-mΩ-Shunts. Der Rail-Controller auf Kern 0
+besitzt ihre Einrichtung: Konfiguration 7007h, die kritischen Grenzen und
+Mask/Enable. SENSE liest sie und schreibt nichts an sie.
+
+| | Bauteile an 0x40 bis 0x42 auf Board 4 | Jedes andere Bauteil |
+| --- | --- | --- |
+| Geschrieben | nie | Konfiguration, kritische Grenzen, Mask/Enable |
+| Gelesen | Shunt- und Busregister, 01h bis 06h | auch Kennung, Konfiguration und Mask/Enable |
+| Prüfung | ein Lesen des Shuntregisters des ersten freigegebenen Kanals | Kennung, dann die Einrichtung geschrieben und zurückgelesen |
+| `ID[a]`, Die-ID von SENSE | 0 | die geantwortete Die-ID |
+| Mask/Enable mit 25Hz, Konfiguration zurückgelesen mit 25Hz | nicht gelesen | gelesen |
+| Scan | die Adresse wird nie gefragt; das Bit in `PRESENT` ist der Online-Zustand des Bauteils | gefragt, solange das Bauteil nicht online ist |
+
+Zwei Schichten halten die Regel. Der INA3221-Treiber sendet einem solchen
+Bauteil nichts anderes (`ina3221_read_only()`). Der Sensorbus weist ein
+Schreiben an eine geschützte Adresse und ein Lesen an einem Register
+außerhalb von 01h bis 06h mit BAD_ARG ab, bevor etwas auf die Leitung geht
+(`sense_bus_read_only()`). Ein Lesen ohne Registerzeiger, wie es der Scan
+macht, läse das Register, das der Rail-Controller zuletzt genannt hat, und
+ein Lesen von Mask/Enable löscht dessen Alarm-Flags. `test_sense_ro` hält
+beide Schichten an die Regel.
+
+Die Map auf Board 4 ist fest wie auf Board 3: die Bauteile an 0x40 bis 0x42
+bestückt, Kanal c (0 bis 8) beobachtet Ausgang c + 1 (S1 bis S9), jeder
+Shunt 200 (20mΩ). SENSE schreibt auf Board 4 keine kritische Grenze, und
+SENSE_LIMIT erhält keine Startwerte. Der INA228 des J826-Moduls (0x45 ab
+Werk, 0x44 über seine Lötbrücke) gehört SENSE wie auf den anderen Boards.
+
+Die I2C-Warteschlange von Kern 1 betreibt I2C0. Die Transaktionen des
+Rail-Controllers darauf gehen durch diese Warteschlange vor denen von SENSE
+(`sense_i2c_outside()`, `firmware/iomcu/src/sense_i2c.h`):
+
+- Kern 0 legt eine Transaktion in einen Platz unter einem Hardware-Spinlock.
+  Kern 1 gibt sie der Warteschlange als harte Transaktion mit dem Zeitpunkt
+  des Einlegens als Frist. Die Warteschlange startet die früheste Frist
+  zuerst, also vor jeder SENSE-Transaktion, die danach eingereicht wurde.
+- SENSE wartet jede eigene Transaktion ab, bevor es die nächste sendet; eine
+  eingelegte Transaktion wartet also höchstens auf eine SENSE-Transaktion.
+- Schlimmster Fall aus dem Code: 60µs Leitungsprüfung und 1.000µs Timeout
+  für die SENSE-Transaktion davor, dieselben 1.060µs für die eigene des
+  Rail-Controllers, zusammen 2.120µs. Die Zeit, bis Kern 1 seine nächste
+  Bedienstelle erreicht, ist nicht gemessen. Eine laufende Busfreigabe
+  fügt 24 halbe Takte zu 5µs hinzu und bis zu 100µs an jedem der 9 Takte,
+  die ein Bauteil streckt.
+- Kern 0 wartet höchstens 2.500µs. Ein Warten, das ohne Ergebnis endet, und
+  jedes Ergebnis außer OK ist für den Rail-Controller ein NACK.
+- Eine Transaktion, deren Warten Kern 0 beendet hat, wird nie gesendet,
+  wenn Kern 1 sie noch nicht übernommen hat. Hat Kern 1 sie übernommen,
+  läuft sie zu Ende und das Ergebnis wird verworfen; ein Schreiben kann dann
+  sein Bauteil erreicht haben.
+- Üblicher Fall: ein 6-Byte-Lesen von SENSE auf der Leitung (210µs) vor
+  einem 2-Byte-Lesen des Rail-Controllers (120µs).
+- I2C1 (der TPS55285 an 0x75) bleibt bei Kern 0.
+
+Keine Sicherheitsregel hängt an I2C0. F1 (VIN unter 8,0V) und die
+Abschaltung von F13 bei RAIL über 9,0V ziehen RAIL_EN aus dem
+ADC-Interrupt auf Kern 0 auf Low. Das REF-Zurücklesen des Wandlers nach F13
+läuft auf I2C1. Quelle: rsn9 integration notes 10.1 F1 und F13.
+
+Die Leitungsprüfung der Warteschlange schaltet die eigenen Pull-ups der
+Pads von GPIO 4 und 1 für bis zu 50µs ein, wenn eine Leitung vor einem
+Start Low liest, wie auf jedem Board. F4 der Integrationsnotizen verlangt
+an diesen zwei Pins keine internen Pulls; den Pull-up verbietet es
+unbedingt nur an GPIO 34, 36 und 39.
+
 ## SENSE_WIN_A und SENSE_WIN_B
 
 Diese Pages enthalten das letzte vollständige 50-ms-Fenster jedes
@@ -123,7 +195,8 @@ Die Raten, je 1-ms-Tick bei 400kHz: `FAST` alle 1ms; jeder andere Kanal
 mit einem Shunt reihum, einer je Tick, 1000 / n Hz bei n davon (500Hz je
 für CH2 und CH3 eines Bauteils, 90,9Hz je bei 11); jede Busspannung alle
 24ms (41,7Hz); Mask/Enable und das Zurücklesen der Konfiguration jedes
-Bauteils mit 25Hz. Der längste Tick hält 742,5µs Buszeit. 4 Bauteile mit
+Bauteils mit 25Hz, außer an einem Bauteil, das ein anderer Master
+einrichtet (oben). Der längste Tick hält 742,5µs Buszeit. 4 Bauteile mit
 12 Kanälen, der INA228 und der Ausgangs-Encoder AS5600 belegen 60,8% des
 Busses; ein Bauteil mit 3 Kanälen und der INA228 43,4%. Höchstens ein
 Bauteil wird je Tick abgefragt.

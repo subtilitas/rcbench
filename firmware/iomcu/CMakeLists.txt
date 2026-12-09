@@ -160,7 +160,8 @@ elseif(IOMCU_BOARD STREQUAL "rsn9")
     target_compile_definitions(rcbench-iomcu PRIVATE IOMCU_BOARD_RBMOD=0
                                                      IOMCU_BOARD_RSN=0
                                                      IOMCU_BOARD_RSN9=1
-                                                     IOMCU_FLASH_BYTES=0x200000u)
+                                                     IOMCU_FLASH_BYTES=0x200000u
+                                                     SENSE_I2C_SHARED=1)
     # The rail controller (shared/rsn9) and the TPS55285's register codec
     # it writes through, in this image only.
     add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/tps55285" tps55285)

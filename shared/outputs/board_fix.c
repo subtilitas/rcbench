@@ -199,6 +199,18 @@ bool board_fix_write_ok(const outbind_roles_t *r, uint8_t page, uint8_t off,
     return true;
 }
 
+uint8_t board_fix_ina_ro(const outbind_roles_t *r)
+{
+    if (r == NULL || !r->ina.on || !r->ina.ro) {
+        return 0u;
+    }
+    uint8_t m = 0u;
+    for (unsigned a = 0; a < ina_parts(r) && r->ina.part + a < 8u; ++a) {
+        m = (uint8_t)(m | (1u << (r->ina.part + a)));
+    }
+    return m;
+}
+
 void board_fix_crit(const outbind_roles_t *r, const uint16_t *limit_ma,
                     uint16_t *crit_ma)
 {

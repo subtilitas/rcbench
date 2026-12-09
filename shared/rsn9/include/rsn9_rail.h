@@ -40,7 +40,10 @@
  * (20ms to 70ms).  A failed read clears the port's bec_read.  In RUN each
  * INA3221 is read at least once a round (its first channel when no port
  * of it is due); one that fails RSN9_INA_LOST_N rounds in a row, counted
- * from the entry into RUN, fails the rail with INA_LOST.
+ * from the entry into RUN, fails the rail with INA_LOST.  A round makes
+ * at most 9 bus-voltage reads (a part is read on its first channel only
+ * when none of its ports is due): on board 4, through core 1's queue,
+ * 9 x 2,500us = 22.5ms of core 0 at worst, 9 x 330us = 3ms commonly.
  *
  * A board without port switches (SW_FITTED high) never starts the rail:
  * every request is refused with NO_SWITCHES before any bus access or

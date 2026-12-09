@@ -166,9 +166,21 @@ uint16_t ina3221_crit_reg(uint32_t shunt_uohm, uint32_t limit_ma)
     return (uint16_t)(((code > 4095u) ? 4095u : (unsigned)code) << 3);
 }
 
+void ina3221_read_only(ina3221_t *d)
+{
+    if (d->part.state == SENSE_PART_UNSET) {
+        return;
+    }
+    d->ro      = true;
+    d->crit_on = false;
+}
+
 void ina3221_set_crit(ina3221_t *d, const uint16_t *limit_ma)
 {
     d->crit_on = false;
+    if (d->ro) {
+        return;                 /* the owner writes the limits */
+    }
     const uint8_t on = ina3221_channels(d->config);
     for (unsigned k = 0; k < INA3221_CHANNELS; ++k) {
         const uint16_t ma = (limit_ma != NULL && (on & (1u << k)) != 0u)
@@ -243,6 +255,18 @@ static sense_state_t probe_crit(ina3221_t *d)
  */
 static sense_state_t probe(ina3221_t *d)
 {
+    if (d->ro) {
+        /* One read of the first enabled channel's shunt register: the
+         * owner's set-up is neither read nor written. */
+        const uint8_t on = ina3221_channels(d->config);
+        unsigned k = 0u;
+        while (k + 1u < INA3221_CHANNELS && (on & (1u << k)) == 0u) {
+            ++k;
+        }
+        uint16_t v;
+        return read16(d, (uint8_t)(INA3221_SHUNT1 + 2u * k), &v)
+                   ? SENSE_PART_ONLINE : SENSE_PART_ABSENT;
+    }
     if (!read16(d, INA3221_MANUFACTURER, &d->part.id_maker)
         || !read16(d, INA3221_DIE_ID, &d->part.id_device)) {
         return SENSE_PART_ABSENT;
@@ -347,12 +371,18 @@ sense_err_t ina3221_read_bus(ina3221_t *d, uint8_t ch, int32_t *mv)
 
 sense_err_t ina3221_read_flags(ina3221_t *d, uint16_t *mask_enable)
 {
+    if (d->ro) {
+        return SENSE_BAD_ARG;   /* the read would clear the owner's flags */
+    }
     return read_reg(d, INA3221_MASK_ENABLE, mask_enable);
 }
 
 sense_err_t ina3221_verify(ina3221_t *d, bool *lost)
 {
     *lost = false;
+    if (d->ro) {
+        return SENSE_OK;        /* the owner sets the part up again */
+    }
     for (unsigned k = 0; k < 2u; ++k) {
         uint16_t back = 0u;
         const sense_err_t e = read_reg(d, INA3221_CONFIG, &back);

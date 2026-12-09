@@ -356,11 +356,11 @@ i2c_txq_block_err_t i2c_txq_block_open(i2c_txq_block_t *b, unsigned sda,
         return I2C_TXQ_BLOCK_ERR_ARG;
     }
     i2c_txq_block_close(b);
-    if (sda >= NUM_BANK0_GPIOS || scl >= NUM_BANK0_GPIOS
-        || (sda % 2u) != 0u || scl != sda + 1u) {
+    const int pair = i2c_txq_block_pair(sda, scl, NUM_BANK0_GPIOS);
+    if (pair < 0) {
         return I2C_TXQ_BLOCK_ERR_PINS;
     }
-    const unsigned block = (sda / 2u) % 2u;
+    const unsigned block = (unsigned)pair;
     const unsigned irq = block == 0u ? I2C0_IRQ : I2C1_IRQ;
     if (s_bus[block] != NULL || irq_has_handler(irq)) {
         return I2C_TXQ_BLOCK_ERR_BUSY;

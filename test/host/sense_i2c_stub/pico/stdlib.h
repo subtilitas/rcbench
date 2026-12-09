@@ -11,16 +11,23 @@
  */
 #pragma once
 
+#include <stddef.h>
 #include <stdint.h>
 
 #define NUM_BANK0_GPIOS 48u
 
 extern uint64_t fake_us;
 extern uint32_t fake_park_us;
+/* test_sense_i2c_share: the other core's work, run at each busy-wait
+ * pass of this one; NULL for none. */
+extern void (*fake_tight_hook)(void);
 
 static inline uint64_t time_us_64(void) { return fake_us; }
 static inline void tight_loop_contents(void)
 {
     fake_us += (fake_park_us != 0u) ? fake_park_us : 1u;
     fake_park_us = 0u;
+    if (fake_tight_hook != NULL) {
+        fake_tight_hook();
+    }
 }

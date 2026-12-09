@@ -98,7 +98,15 @@ typedef struct {
     bool     recovered;   /**< a recovery has run since the bus stuck     */
     uint32_t recover_at;  /**< when the last recovery ran                 */
     uint32_t recoveries;  /**< recoveries run, all told                   */
+    uint16_t ro_mask;     /**< bit k: the part at SENSE_RO_ADDR_FIRST + k
+                               is read only (sense_bus_read_only())     */
+    uint8_t  ro_first;    /**< the first register a guarded part is read at */
+    uint8_t  ro_last;     /**< the last one                               */
+    uint32_t ro_refused;  /**< guarded transactions refused, all told     */
 } sense_bus_t;
+
+/** @brief The address of bit 0 of sense_bus_t.ro_mask. */
+#define SENSE_RO_ADDR_FIRST 0x40u
 
 /**
  * @brief Set up a bus over a wire.
@@ -109,6 +117,35 @@ typedef struct {
 void sense_bus_init(sense_bus_t *b, const sense_i2c_t *io);
 
 /**
+ * @brief The parts of @p mask read only on this bus: another master owns
+ *        their set-up.
+ *
+ * From then on a write to a guarded address, and a read of one at a
+ * register outside @p first to @p last, is refused with SENSE_BAD_ARG
+ * without reaching the wire, and counted in ro_refused; the scan does not
+ * ask a guarded address (sense_bus_may_ask()).  A mask of 0 lifts the
+ * guard.  sense_bus_init() starts without one.
+ *
+ * @param b     The bus.
+ * @param mask  Bit k: the part at SENSE_RO_ADDR_FIRST + k.
+ * @param first The first register a guarded part may be read at.
+ * @param last  The last one.
+ */
+void sense_bus_read_only(sense_bus_t *b, uint16_t mask, uint8_t first,
+                         uint8_t last);
+
+/**
+ * @brief Whether a scan may ask @p addr: not a guarded part's address, as
+ *        a read without a register pointer reads whatever register the
+ *        owner left it at.
+ *
+ * @param b     The bus.
+ * @param addr  I2C address.
+ * @return false for a guarded address.
+ */
+bool sense_bus_may_ask(const sense_bus_t *b, uint8_t addr);
+
+/**
  * @brief A register read: @p n bytes, most significant first, into @p buf.
  *
  * @param b The bus.
@@ -116,7 +153,8 @@ void sense_bus_init(sense_bus_t *b, const sense_i2c_t *io);
  * @param reg Register address.
  * @param buf Receives n bytes.
  * @param n Register width in bytes.
- * @return SENSE_OK, a wire error, or SENSE_STUCK while the bus is stuck.
+ * @return SENSE_OK, a wire error, SENSE_STUCK while the bus is stuck, or
+ *         SENSE_BAD_ARG for a guarded part's register outside its window.
  */
 sense_err_t sense_bus_read(sense_bus_t *b, uint8_t addr, uint8_t reg,
                            uint8_t *buf, size_t n);
@@ -128,7 +166,8 @@ sense_err_t sense_bus_read(sense_bus_t *b, uint8_t addr, uint8_t reg,
  * @param addr I2C address of the part.
  * @param reg Register address.
  * @param value The 16-bit value, most significant byte sent first.
- * @return SENSE_OK, a wire error, or SENSE_STUCK while the bus is stuck.
+ * @return SENSE_OK, a wire error, SENSE_STUCK while the bus is stuck, or
+ *         SENSE_BAD_ARG for a guarded part.
  */
 sense_err_t sense_bus_write16(sense_bus_t *b, uint8_t addr, uint8_t reg,
                               uint16_t value);

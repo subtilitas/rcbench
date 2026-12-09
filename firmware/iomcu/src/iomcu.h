@@ -1754,6 +1754,9 @@ static inline void sense_build(sense_cmd_t *cmd)
      * probe; none on a board without them (board_fix_crit()). */
     board_fix_crit(outbind_roles(IOMCU_BOARD_ID), cmd->limit_ma,
                    cmd->parts.i3221.crit_ma);
+    /* And the ones another master sets up (board 4's rail controller):
+     * read at their shunt and bus registers only, never written. */
+    cmd->parts.i3221.ro = board_fix_ina_ro(outbind_roles(IOMCU_BOARD_ID));
     cmd->run_gen  = s_run_gen;
     cmd->edge_set = s_edge_set && s_edge_gen == s_sense.cap_gen;
     cmd->edge_us  = s_edge_us;
