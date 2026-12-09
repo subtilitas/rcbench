@@ -31,6 +31,9 @@ static const char *const k_text[NSS_T_COUNT][2] = {
     [NSS_T_WAIT]        = { "WAITING FOR THE IOMCU", "WARTE AUF DEN IOMCU" },
     [NSS_T_LOST_AREA]   = { "IOMCU LOST: NO READINGS", "IOMCU VERLOREN: KEINE WERTE" },
     [NSS_T_PWR_OFF]     = { "PWR OFF", "PORT AUS" },
+    [NSS_T_PWR_OFF_SHORT] = { "OFF", "AUS" },
+    [NSS_T_PROG]        = { "PROGRAMMING PORT", "PROGRAMMIERPORT" },
+    [NSS_T_SKIPPED]     = { "SKIPPED", "FEHLEN" },
     [NSS_T_RX_LOST]     = { "RX LOST", "RX WEG" },
     [NSS_T_RESET_PEAKS] = { "RESET PEAKS", "SPITZENWERTE ZURÜCKSETZEN" },
     [NSS_T_PASS]        = { "PASS-THROUGH", "PASS-THROUGH" },
@@ -70,6 +73,7 @@ void nss_trace_reset_peaks(nss_trace_t *t)
     for (unsigned k = 0; k < NSB_OUTS; ++k) {
         t->peak[k] = 0;
     }
+    t->skipped = 0u;
 }
 
 /**
@@ -92,8 +96,26 @@ bool nss_trace_take(nss_trace_t *t, const node_srv_view_t *v)
     if (t->seen && win == t->win) {
         return false;
     }
+    /* Windows the poll did not read between two that it did: counted, and
+     * the trace holds this sample across them, so it keeps its 10s. */
+    unsigned fill = 1u;
+    if (t->seen) {
+        const uint16_t gap = (uint16_t)(win - t->win);
+        fill = gap > NSS_TRACE_N ? NSS_TRACE_N : gap;
+        t->skipped += gap > 1u ? (uint32_t)(gap - 1u) : 0u;
+    }
     t->seen = true;
     t->win = win;
+    for (unsigned f = 1u; f < fill; ++f) {
+        for (unsigned k = 0; k < NSB_OUTS; ++k) {
+            const bool cur = (sx(v, k, LINK_SX_E_FLAGS) & LINK_SX_E_CURRENT) != 0u;
+            t->ma[k][t->head] = cur ? (int16_t)sx(v, k, LINK_SX_E_MEAN_MA) : 0;
+        }
+        t->head = (uint16_t)((t->head + 1u) % NSS_TRACE_N);
+        if (t->count < NSS_TRACE_N) {
+            ++t->count;
+        }
+    }
     for (unsigned k = 0; k < NSB_OUTS; ++k) {
         const bool cur = (sx(v, k, LINK_SX_E_FLAGS) & LINK_SX_E_CURRENT) != 0u;
         const int16_t mean = cur ? (int16_t)sx(v, k, LINK_SX_E_MEAN_MA) : 0;
@@ -213,26 +235,30 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     m->lang = m->link == NSS_LINK_LINKED && lang == RCNODE_LANG_DE ? RCNODE_LANG_DE
                                                                    : RCNODE_LANG_EN;
     m->pill = pill_of(v);
-    m->data = v->pol.iomcu_lost ? NSS_DATA_LOST : !v->linked ? NSS_DATA_WAIT : NSS_DATA_OK;
+    m->data = v->pol.iomcu_lost ? NSS_DATA_LOST
+              : !v->linked || (v->read_rows & v->need_rows) != v->need_rows ? NSS_DATA_WAIT
+                                                                           : NSS_DATA_OK;
     m->board = (uint8_t)v->board;
+    m->skipped = t->skipped;
     if (m->data != NSS_DATA_OK) {
         return;
     }
     nsb_out_t outs[NSB_OUTS];
-    nsb_outputs(v->board, v->outputs, v->chan_cfg, outs);
+    nsb_outputs(v->board, v->outputs, v->chan_cfg, nsb_cfg_read(v->read_rows), outs);
     const bool b3 = v->board == NODE_SRV_IOMCU_BOARD;
+    const uint16_t progs = nsb_prog_outputs(v->board, v->prog);
     for (unsigned k = 0; k < NSB_OUTS; ++k) {
-        uint8_t src;
+        /* The IOmcu's rule (active_ports()): PASS-THROUGH, a bound slot, or
+         * a programming port with a function. */
         const bool bound = outs[k].driver != (uint8_t)LINK_DRIVER_NONE;
-        if (b3) {
-            const uint16_t s = v->pass[LINK_PA_SOURCE(k)];
-            if (s == (uint16_t)LINK_PA_SRC_OFF) {
-                continue;
-            }
-            src = s == (uint16_t)LINK_PA_SRC_PASS ? NSS_SRC_PASS
-                  : bound && outs[k].throttle ? NSS_SRC_THROTTLE : NSS_SRC_BENCH;
+        const bool pass = b3 && v->pass[LINK_PA_SOURCE(k)] == (uint16_t)LINK_PA_SRC_PASS;
+        uint8_t src;
+        if (pass) {
+            src = NSS_SRC_PASS;
         } else if (bound) {
             src = outs[k].throttle ? NSS_SRC_THROTTLE : NSS_SRC_BENCH;
+        } else if ((progs & (1u << k)) != 0u) {
+            src = NSS_SRC_PROG;
         } else {
             continue;
         }

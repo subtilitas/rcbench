@@ -477,6 +477,7 @@ rcbench_suite(node_srv_touch)
 foreach(suite node_srv_view node_srv_touch)
     target_sources(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_view.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_draw.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_touch.c")

@@ -29,27 +29,41 @@ The graph is 144px high with 0 to 3 active outputs, 123px with 4 to 6 and
 
 ![One active output: one tile of 312px](img/node-srv-1.png)
 
-An output is active on board 3 while its SOURCE on PASS is not OFF; on
-board 4, which has no PASS page, while a slot of OUTPUTS drives its pin.
-An inactive output has no tile and no trace; the tiles close up. The trace
-is the sense window's mean current, a sample every 50ms window, 200
-samples. The peak is the highest window maximum since the last reset.
+An output is active by the IOmcu's own rule for the rail: its SOURCE on
+PASS is PASS-THROUGH (board 3 only), a slot of OUTPUTS or OUTPUTS_HI is
+bound to its pin, or a programming port of PROG with a function other
+than NONE is on its pin (`S3 PG`, a programming session or the port's
+pulse). SOURCE BENCH, every channel's at the IOmcu's start, is not active
+by itself. An inactive output has no tile and no trace; the tiles close
+up.
+
+The trace is the sense window's mean current, 200 samples. The node reads
+WIN_A and WIN_B 50ms after its last read of them, so a 50ms window of the
+IOmcu can pass unread: the trace holds the next sample for
+it, its maximum is not in the peak, and the channel view counts these
+windows beside PEAK (`PEAK (3 SKIPPED)`) until the next reset. The peak is
+the highest window maximum read since the last reset.
 
 ![6 active outputs, ARMED, S6's port without power](img/node-srv-6.png)
 
 A port whose PORT_ON bit is clear shows `PWR OFF` in amber in place of its
-voltage. A PASS-THROUGH output whose receiver input is lost shows
+voltage, `OFF` where the label leaves no room for it (`S3 BD1200` on a
+102px tile). A PASS-THROUGH output whose receiver input is lost shows
 `RX LOST` in place of its pulse. A throttle (a DShot or bidirectional
-DShot slot, or a slot whose first channel's ROLE is the throttle) has no
-trace: its label carries the protocol (`S3 D600`, `BD300`, `PPM`, `PWM`),
+DShot slot, or, once CHAN_CFG has been read, a slot whose first channel's
+ROLE is the throttle) has no
+trace: its label carries the protocol (`S3 D600`, `BD300`, `D1200`, `PPM`,
+`PWM`),
 the pulse's place the THROTTLE in force (`42%`) and the current's place
 the speed from BENCH (`12340rpm`, `--rpm` without one).
 
 ![9 active outputs, ARMED, S3 a DShot600 throttle, S2's receiver lost](img/node-srv-9.png)
 
 With no active output the tile area reads `NO ACTIVE OUTPUT` in amber.
-Before the IOmcu is taken it reads `WAITING FOR THE IOMCU`; while the IOmcu
-is lost, `IOMCU LOST: NO READINGS`, whatever the pages last held.
+Before the IOmcu is taken, and after each IDENTITY taken until every page
+the screen reads has been read again, it reads `WAITING FOR THE IOMCU`;
+the pages read before that IDENTITY are cleared. While the IOmcu is lost
+it reads `IOMCU LOST: NO READINGS`, whatever the pages last held.
 
 ![No active output](img/node-srv-none.png)
 
@@ -58,8 +72,8 @@ is lost, `IOMCU LOST: NO READINGS`, whatever the pages last held.
 ![The channel view of S2](img/node-srv-chan.png)
 
 A tap on a tile opens the channel view of that output: its name and GPIO
-(`S2 GP18`), its source (`PASS-THROUGH` in cyan, `BENCH` or the throttle's
-protocol in amber), and in two columns pulse in and pulse out, the input's
+(`S2 GP18`), its source (`PASS-THROUGH` in cyan, `BENCH`,
+`PROGRAMMING PORT` or the throttle's protocol in amber), and in two columns pulse in and pulse out, the input's
 frame rate and the frames missed since PASS_STAT's last reset, current
 and peak, voltage and port power. A throttle shows THROTTLE in place of
 pulse out and SPEED in place of current. Board 3 measures both pulses;
@@ -91,9 +105,9 @@ The rows from PASS on in the table of
 screen: PASS and PASS_STAT on board 3, CHANNELS and CHANNELS_HI on board
 4 (it has no PASS page; board 3 needs no commanded pulse), BENCH while an
 output is bound as a throttle, OUTPUTS and CHAN_CFG with their HI halves
-every 1000ms on both. On board 3 they add about 220 link frames a second
-(PASS 160, BENCH 65 while a throttle is bound, PASS_STAT 16, OUTPUTS and
-CHAN_CFG 32): at 17 bytes a frame at most and 10 bits a byte, about 4% of
+and PROG every 1000ms on both. On board 3 they add about 220 link frames a
+second (PASS 160, BENCH 65 while a throttle is bound, PASS_STAT 16, OUTPUTS
+and CHAN_CFG 32, PROG 1): at 17 bytes a frame at most and 10 bits a byte, about 4% of
 the 1Mbaud line.
 
 ## Frames and language

@@ -57,6 +57,9 @@ SOURCES = [
     "firmware/node/main/node_setup_view.c",
     "firmware/node/main/node_scan.c",
     "firmware/node/main/node_srv_bind.c",
+    "firmware/node/main/node_srv_poll.c",
+    "shared/link/link_uart.c",
+    "shared/link/link_crc.c",
     "firmware/node/main/node_srv_view.c",
     "firmware/node/main/node_srv_draw.c",
     "protocols/rcnode/rcnode.c",
@@ -81,6 +84,7 @@ INCLUDES = [
     "shared/ledstrip/include",
     "shared/link/include",
     "shared/outputs/include",
+    "shared/mstime/include",
 ]
 
 # The scenes, in render_node.c's order: name -> what it shows.
@@ -107,7 +111,7 @@ SCENES = {
     "srv-3": "the servo node with 3 active, S2 PASS-THROUGH",
     "srv-6": "6 active, ARMED, S6's port without power",
     "srv-9": "9 active, ARMED, S3 a DShot600 throttle, S2's receiver lost",
-    "srv-none": "no active output, the rail off",
+    "srv-none": "the IOmcu's start state, nothing bound: no active output",
     "srv-chan": "the channel view of S2, PASS-THROUGH",
     "srv-hold": "a hold of 1.2s: the bar at 60%, RESET PEAKS",
 }

@@ -46,8 +46,11 @@ typedef struct {
     uint16_t bench[LINK_BN_COUNT];          /**< BENCH while a throttle is bound */
     uint16_t outputs[LINK_OS_ALL];          /**< OUTPUTS and OUTPUTS_HI */
     uint16_t chan_cfg[LINK_CC_ALL];         /**< CHAN_CFG and CHAN_CFG_HI */
+    uint16_t prog[LINK_PG_REGS];            /**< PROG: the programming ports' pins and functions */
     uint16_t board;                         /**< IDENTITY's board, 0 before it */
     uint16_t throttle;                      /**< THROTTLE as CONTROL last wrote it */
+    uint32_t read_rows;                     /**< bit r: poll row r read since the last IDENTITY taken */
+    uint32_t need_rows;                     /**< the rows the screen waits for after it */
     uint32_t exchanges;                     /**< requests answered, wrapping */
     uint32_t unanswered;                    /**< requests that ended unanswered */
     uint32_t nacks;                         /**< answers that were refusals */
@@ -56,6 +59,31 @@ typedef struct {
     uint32_t run_pulses;                    /**< RUN pulses sent */
     uint32_t beats;                         /**< heartbeat edges sent */
 } node_srv_view_t;
+
+/** @brief What the console's line and the role's STATUS take of the view:
+ *         a few words instead of a copy of it on a small stack. */
+typedef struct {
+    node_srv_panel_t panel;      /**< the panel as the band shows it */
+    node_srv_arm_t   arm;        /**< the switch to ARMED */
+    bool     iomcu_lost;         /**< no answer for NODE_SRV_IOMCU_MS */
+    bool     linked;             /**< IDENTITY taken */
+    bool     beat;               /**< the heartbeat edges */
+    uint16_t faults;             /**< STATUS FAULTS */
+    uint16_t id_major;           /**< IDENTITY's protocol major */
+    uint16_t id_minor;           /**< its minor */
+    uint16_t id_board;           /**< its board */
+    uint16_t power[6];           /**< POWER registers 0 to 5 */
+    uint16_t sp_flags;           /**< SUPPLY FLAGS */
+    uint16_t sp_mv;              /**< SUPPLY V_MV */
+    uint16_t sp_ma;              /**< SUPPLY I_MA */
+    uint32_t exchanges;          /**< as the view's */
+    uint32_t unanswered;         /**< as the view's */
+    uint32_t nacks;              /**< as the view's */
+    uint32_t refused;            /**< as the view's */
+    uint32_t preempted;          /**< as the view's */
+    uint32_t run_pulses;         /**< as the view's */
+    uint32_t beats;              /**< as the view's */
+} node_srv_sum_t;
 
 /* ------------------------------------------------------------ the panel */
 
@@ -93,6 +121,12 @@ void node_srv_link_start(void);
  * @param out Receives it.
  */
 void node_srv_link_view(node_srv_view_t *out);
+
+/**
+ * @brief The view's summary.
+ * @param out Receives it.
+ */
+void node_srv_link_sum(node_srv_sum_t *out);
 
 /**
  * @brief The console's keep-alive source: while on, `srv` takes a KEEPALIVE

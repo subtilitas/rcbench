@@ -307,7 +307,8 @@ static void tile_texts(const nss_chan_t *ch, uint8_t lang, tile_t *t)
 {
     memset(t, 0, sizeof *t);
     const char *src = ch->src == NSS_SRC_PASS ? "PT"
-                      : ch->src == NSS_SRC_BENCH ? "BN" : ch->proto;
+                      : ch->src == NSS_SRC_BENCH ? "BN"
+                      : ch->src == NSS_SRC_PROG ? "PG" : ch->proto;
     (void)snprintf(t->label, sizeof t->label, "S%u %s", (unsigned)ch->k + 1u, src);
     if (ch->pwr_off) {
         (void)snprintf(t->volt, sizeof t->volt, "%s", nss_text(NSS_T_PWR_OFF, lang));
@@ -358,8 +359,12 @@ static void draw_tile(gfx_canvas_t *c, gfx_rect_t r, const nss_chan_t *ch,
     gfx_draw_rect(c, x, y, r.w, r.h, col);
     gfx_fill_rect(c, x, y, 4, r.h, col);
     const int ty = y + (big ? 3 : 2);
-    (void)gfx_text(c, x + 9, ty, t.label, &gfx_font_6x12, C_DIM, 1);
-    (void)text_r(c, right, ty, t.volt, &gfx_font_6x12, ch->pwr_off ? C_AMBER : C_DIM);
+    const int lw = gfx_text(c, x + 9, ty, t.label, &gfx_font_6x12, C_DIM, 1);
+    const char *volt = t.volt;
+    if (ch->pwr_off && right - gfx_text_width(&gfx_font_6x12, volt, 1) < x + 9 + lw + 4) {
+        volt = nss_text(NSS_T_PWR_OFF_SHORT, lang);   /* "S3 BD1200" leaves no room */
+    }
+    (void)text_r(c, right, ty, volt, &gfx_font_6x12, ch->pwr_off ? C_AMBER : C_DIM);
     const gfx_color_t amp_col = ch->src == NSS_SRC_THROTTLE ? C_TEXT : col;
     const gfx_color_t pulse_col = ch->rx_lost ? C_AMBER : C_TEXT;
     if (big) {
@@ -394,6 +399,7 @@ static uint32_t tiles_sum(const nss_model_t *m)
     uint32_t h = fnv(2166136261u, &m->data, 1u);
     h = fnv(h, &m->lang, 1u);
     h = fnv(h, &m->n, 1u);
+    h = fnv(h, &m->skipped, sizeof m->skipped);
     for (unsigned i = 0; i < m->n; ++i) {
         tile_t t;
         tile_texts(&m->ch[i], m->lang, &t);
@@ -475,7 +481,8 @@ static void draw_chan(gfx_canvas_t *c, const nss_model_t *m, const nss_chan_t *c
     }
     (void)gfx_text(c, 10, NSS_BAND_H + 7, name, &gfx_font_12x24, C_TEXT, 1);
     const char *src = ch->src == NSS_SRC_PASS ? nss_text(NSS_T_PASS, L)
-                      : ch->src == NSS_SRC_BENCH ? nss_text(NSS_T_BENCH, L) : ch->proto;
+                      : ch->src == NSS_SRC_BENCH ? nss_text(NSS_T_BENCH, L)
+                      : ch->src == NSS_SRC_PROG ? nss_text(NSS_T_PROG, L) : ch->proto;
     (void)text_r(c, NSS_W - 8, NSS_BAND_H + 11, src, &gfx_font_8x16,
                  ch->src == NSS_SRC_PASS ? C_CYAN : C_AMBER);
     tile_t t;
@@ -510,7 +517,15 @@ static void draw_chan(gfx_canvas_t *c, const nss_model_t *m, const nss_chan_t *c
     y += 40;
     cell(c, x0, y, nss_text(thr ? NSS_T_SPEED : NSS_T_CURRENT, L), t.amps,
          thr ? C_TEXT : col);
-    cell(c, x1, y, nss_text(NSS_T_PEAK, L), thr ? "--" : pk, C_TEXT);
+    char pk_label[32];
+    if (m->skipped > 0u && !thr) {
+        (void)snprintf(pk_label, sizeof pk_label, "%s (%lu %s)", nss_text(NSS_T_PEAK, L),
+                       (unsigned long)(m->skipped > 9999u ? 9999u : m->skipped),
+                       nss_text(NSS_T_SKIPPED, L));
+    } else {
+        (void)snprintf(pk_label, sizeof pk_label, "%s", nss_text(NSS_T_PEAK, L));
+    }
+    cell(c, x1, y, pk_label, thr ? "--" : pk, C_TEXT);
     y += 40;
     cell(c, x0, y, nss_text(NSS_T_VOLTAGE, L), volt, C_TEXT);
     cell(c, x1, y, nss_text(NSS_T_PORT, L),

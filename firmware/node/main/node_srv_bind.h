@@ -9,8 +9,12 @@
  * 18, ... 32 (rsn_pins.h); board 4 (the rsn9 carrier's RP2354B) from GPIO
  * 20, 16, 18, 24, 22, 26, 28, 30, 32 (rsn9_pins.h).  A slot of OUTPUTS or
  * OUTPUTS_HI whose PIN is output k's GPIO drives output k.  A slot is a
- * throttle when its driver is DShot or bidirectional DShot, or when its
- * first channel's ROLE on CHAN_CFG is the throttle.
+ * throttle when its driver is DShot or bidirectional DShot, or, once
+ * CHAN_CFG and CHAN_CFG_HI have been read, when its first channel's ROLE
+ * is the throttle (CHAN_CFG reads 0, the throttle's ROLE, before it is
+ * read).  A programming port of PROG whose PIN is output k's GPIO and
+ * whose FUNC is not NONE drives output k too: the IOmcu's own rule for an
+ * active port (active_ports() of iomcu_rsn.c, rsn9_glue_active()).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -44,15 +48,32 @@ typedef struct {
 uint8_t nsb_pin(uint16_t board, unsigned k);
 
 /**
+ * @brief Whether CHAN_CFG and CHAN_CFG_HI have been read.
+ * @param read_rows node_srv_view_t's read_rows.
+ * @return true when both were.
+ */
+bool nsb_cfg_read(uint32_t read_rows);
+
+/**
  * @brief Each output's slot.  The first slot, in slot order, whose PIN is
  *        the output's GPIO and whose driver is not NONE takes it.
  * @param board    IDENTITY's board.
  * @param outputs  OUTPUTS then OUTPUTS_HI, LINK_OS_ALL registers.
  * @param chan_cfg CHAN_CFG then CHAN_CFG_HI, LINK_CC_ALL registers.
+ * @param cfg_read CHAN_CFG has been read: a ROLE counts.
  * @param out      Receives NSB_OUTS entries.
  */
 void nsb_outputs(uint16_t board, const uint16_t *outputs,
-                 const uint16_t *chan_cfg, nsb_out_t *out);
+                 const uint16_t *chan_cfg, bool cfg_read, nsb_out_t *out);
+
+/**
+ * @brief The outputs a programming port drives: its PIN an output's GPIO,
+ *        its FUNC not NONE (a programming session or the port's pulse).
+ * @param board IDENTITY's board.
+ * @param prog  PROG, LINK_PG_REGS registers.
+ * @return Bit k for output k.
+ */
+uint16_t nsb_prog_outputs(uint16_t board, const uint16_t *prog);
 
 /**
  * @brief The throttles among the outputs.
@@ -63,7 +84,8 @@ uint16_t nsb_throttles(const nsb_out_t *out);
 
 /**
  * @brief A throttle's protocol as a tile writes it: "D150", "D300",
- *        "D600" for DShot, "BD300" and the like for bidirectional DShot,
+ *        "D600", "D1200" for DShot, "BD300", "BD1200" and the like for
+ *        bidirectional DShot (RATE_HZ as written, 0 to 65535),
  *        "PPM", "PWM".
  * @param o   The output.
  * @param buf Receives the text.

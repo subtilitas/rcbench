@@ -20,6 +20,7 @@
 #include "link_pages.h"
 #include "node_srv_bind.h"
 #include "node_srv_draw.h"
+#include "node_srv_poll.h"
 #include "node_srv_view.h"
 #include "rcnode.h"
 
@@ -27,8 +28,10 @@
 static gfx_color_t s_fb[NSS_W * NSS_H];
 
 /**
- * @brief A view of board 3, taken and answering, SAFE, every port on, the
- *        first @p n outputs BENCH with a window each.
+ * @brief A view of board 3 as the IOmcu starts it (every SOURCE BENCH),
+ *        taken and answering, every page read, SAFE, every port on, slot k
+ *        bound as a servo PWM to output k for the first @p n outputs,
+ *        each with a window.
  * @param v Receives it.
  * @param n Active outputs, 0 to 9.
  */
@@ -45,8 +48,23 @@ static void board3(node_srv_view_t *v, unsigned n)
     v->supply[LINK_SP_V_MV] = 6000u;
     v->win_a[LINK_SX_FLAGS] = LINK_SX_HAVE;
     v->win_a[LINK_SX_WINDOW] = 1u;
+    v->need_rows = node_srv_screen_rows(3u);
+    v->read_rows = v->need_rows;
+    v->prog[LINK_PG_COUNT] = 4u;
+    for (unsigned q = 0; q < 4u; ++q) {
+        v->prog[LINK_PG_REG(q, LINK_PG_PIN)] = LINK_PG_PIN_NONE;
+        v->prog[LINK_PG_FUNC(q)] = LINK_PG_FN_NONE;
+    }
+    for (unsigned k = 0; k < 9u; ++k) {
+        v->pass[LINK_PA_SOURCE(k)] = LINK_PA_SRC_BENCH;   /* the IOmcu's start */
+        v->chan_cfg[k * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_SURFACE;
+    }
     for (unsigned k = 0; k < n; ++k) {
-        v->pass[LINK_PA_SOURCE(k)] = LINK_PA_SRC_BENCH;
+        uint16_t *r = &v->outputs[k * LINK_OS_STRIDE];
+        r[LINK_OS_DRIVER] = LINK_DRIVER_PWM;
+        r[LINK_OS_PIN] = (uint16_t)(16u + 2u * k);
+        r[LINK_OS_RANGE] = LINK_OS_RANGE_OF(k, 1u);
+        r[LINK_OS_RATE_HZ] = 50u;
         v->pass[LINK_PA_OUT_US(k)] = (uint16_t)(1400u + 10u * k);
         uint16_t *page = k < 6u ? v->win_a : v->win_b;
         const unsigned e = k % 6u;
@@ -168,7 +186,7 @@ TEST_CASE(only_active_channels_have_a_tile)
     nss_model_t m;
     nss_trace_init(&t);
     board3(&v, 9u);
-    v.pass[LINK_PA_SOURCE(1)] = LINK_PA_SRC_OFF;
+    v.outputs[1u * LINK_OS_STRIDE + LINK_OS_DRIVER] = LINK_DRIVER_NONE;   /* S2 unbound */
     v.pass[LINK_PA_SOURCE(4)] = LINK_PA_SRC_PASS;
     memset(&m, 0, sizeof m);
     m.view = -1;
@@ -176,7 +194,7 @@ TEST_CASE(only_active_channels_have_a_tile)
     CHECK_EQ(m.data, NSS_DATA_OK);
     CHECK_EQ(m.n, 8u);
     CHECK_EQ(m.ch[0].k, 0u);
-    CHECK_EQ(m.ch[1].k, 2u);         /* S2 is OFF: the tiles close up */
+    CHECK_EQ(m.ch[1].k, 2u);         /* S2 is not bound: the tiles close up */
     CHECK_EQ(m.ch[3].k, 4u);
     CHECK_EQ(m.ch[3].src, NSS_SRC_PASS);
     CHECK_EQ(m.ch[0].src, NSS_SRC_BENCH);
@@ -223,7 +241,8 @@ TEST_CASE(a_throttle_shows_its_protocol_throttle_and_speed)
     nss_model_t m = { .view = -1 };
     nss_trace_init(&t);
     board3(&v, 3u);
-    bind(&v, 0u, LINK_DRIVER_DSHOT, 20u, 0u, 600u);          /* S3 */
+    bind(&v, 2u, LINK_DRIVER_DSHOT, 20u, 2u, 600u);          /* S3 */
+    v.outputs[0u * LINK_OS_STRIDE + LINK_OS_DRIVER] = LINK_DRIVER_NONE;
     bind(&v, 9u, LINK_DRIVER_DSHOT_BIDIR, 16u, 1u, 300u);    /* S1, a HI slot */
     v.throttle = 4200u;
     v.bench[LINK_BN_FLAGS] = LINK_BN_RPM_OK;
@@ -248,17 +267,105 @@ TEST_CASE(a_throttle_shows_its_protocol_throttle_and_speed)
     memset(v.outputs, 0, sizeof v.outputs);
     bind(&v, 1u, LINK_DRIVER_PWM, 22u, 5u, 50u);            /* S4 */
     v.chan_cfg[5u * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_THROTTLE;
-    nsb_outputs(3u, v.outputs, v.chan_cfg, o);
+    nsb_outputs(3u, v.outputs, v.chan_cfg, true, o);
     CHECK(o[3].throttle);
     CHECK_EQ(nsb_throttles(o), 1u << 3);
+    /* Before CHAN_CFG is read its zeros are no ROLE: no throttle. */
+    nsb_outputs(3u, v.outputs, v.chan_cfg, false, o);
+    CHECK(!o[3].throttle);
+    CHECK(!nsb_cfg_read(1u << NODE_SRV_ROW_CHAN_CFG));
+    CHECK(nsb_cfg_read((1u << NODE_SRV_ROW_CHAN_CFG) | (1u << NODE_SRV_ROW_CHAN_CFG_HI)));
     v.chan_cfg[5u * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_SURFACE;
-    nsb_outputs(3u, v.outputs, v.chan_cfg, o);
+    nsb_outputs(3u, v.outputs, v.chan_cfg, true, o);
     CHECK(!o[3].throttle);
     CHECK_EQ(nsb_throttles(o), 0u);
     char b[8];
     CHECK_EQ(nsb_proto(&o[3], b, sizeof b), 3u);
     CHECK_STR_EQ(b, "PWM");
     CHECK_EQ(nsb_proto(&o[0], b, sizeof b), 0u);
+    /* Every DShot rate as written, 1200 included. */
+    static const struct { uint8_t drv; uint16_t rate; const char *want; } k_p[] = {
+        { LINK_DRIVER_DSHOT, 150u, "D150" },   { LINK_DRIVER_DSHOT, 300u, "D300" },
+        { LINK_DRIVER_DSHOT, 600u, "D600" },   { LINK_DRIVER_DSHOT, 1200u, "D1200" },
+        { LINK_DRIVER_DSHOT_BIDIR, 150u, "BD150" },
+        { LINK_DRIVER_DSHOT_BIDIR, 600u, "BD600" },
+        { LINK_DRIVER_DSHOT_BIDIR, 1200u, "BD1200" },
+        { LINK_DRIVER_DSHOT_BIDIR, 65535u, "BD65535" },
+        { LINK_DRIVER_PPM, 50u, "PPM" },
+    };
+    for (size_t i = 0; i < sizeof k_p / sizeof k_p[0]; ++i) {
+        const nsb_out_t q = { k_p[i].drv, 0u, k_p[i].rate, true };
+        char pb[8];
+        CHECK(nsb_proto(&q, pb, sizeof pb) > 0u);
+        CHECK_STR_EQ(pb, k_p[i].want);
+    }
+}
+
+TEST_CASE(the_iomcus_start_state_shows_no_active_output)
+{
+    node_srv_view_t v;
+    nss_trace_t t;
+    nss_model_t m = { .view = -1 };
+    nss_trace_init(&t);
+    board3(&v, 0u);                  /* every SOURCE BENCH, nothing bound */
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK_EQ(m.data, NSS_DATA_OK);
+    CHECK_EQ(m.n, 0u);
+    /* A programming port with a function on S3's pin: active. */
+    v.prog[LINK_PG_REG(1, LINK_PG_PIN)] = 20u;
+    v.prog[LINK_PG_FUNC(1)] = LINK_PG_FN_SERVO_PWM;
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK_EQ(m.n, 1u);
+    CHECK_EQ(m.ch[0].k, 2u);
+    CHECK_EQ(m.ch[0].src, NSS_SRC_PROG);
+    CHECK_EQ(nsb_prog_outputs(3u, v.prog), 1u << 2);
+    /* FUNC NONE, or a pin off the outputs: not. */
+    v.prog[LINK_PG_FUNC(1)] = LINK_PG_FN_NONE;
+    CHECK_EQ(nsb_prog_outputs(3u, v.prog), 0u);
+    v.prog[LINK_PG_FUNC(1)] = LINK_PG_FN_DSHOT600;
+    v.prog[LINK_PG_REG(1, LINK_PG_PIN)] = 17u;              /* IN1 */
+    CHECK_EQ(nsb_prog_outputs(3u, v.prog), 0u);
+    v.prog[LINK_PG_REG(1, LINK_PG_PIN)] = 32u;
+    v.prog[LINK_PG_COUNT] = 9u;                             /* past the page */
+    CHECK_EQ(nsb_prog_outputs(3u, v.prog), 1u << 8);
+    /* PASS-THROUGH alone is active. */
+    v.prog[LINK_PG_FUNC(1)] = LINK_PG_FN_NONE;
+    v.pass[LINK_PA_SOURCE(6)] = LINK_PA_SRC_PASS;
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK_EQ(m.n, 1u);
+    CHECK_EQ(m.ch[0].k, 6u);
+}
+
+TEST_CASE(nothing_is_drawn_until_every_page_is_read_after_an_identity)
+{
+    node_srv_view_t v;
+    nss_trace_t t;
+    nss_model_t m = { .view = -1 };
+    nss_trace_init(&t);
+    board3(&v, 3u);
+    v.throttle = 5000u;
+    node_srv_view_forget(&v, node_srv_screen_rows(3u));
+    CHECK_EQ(v.outputs[LINK_OS_DRIVER], 0u);
+    CHECK_EQ(v.power[LINK_PW_PORT_ON], 0u);
+    CHECK_EQ(v.read_rows, 0u);
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK_EQ(m.data, NSS_DATA_WAIT);
+    CHECK_EQ(m.n, 0u);
+    /* Every row but one read: still waiting. */
+    const uint32_t need = node_srv_screen_rows(3u);
+    CHECK((need & (1u << NODE_SRV_ROW_PASS)) != 0u);
+    CHECK((need & (1u << NODE_SRV_ROW_PROG)) != 0u);
+    CHECK((need & (1u << NODE_SRV_ROW_BENCH)) == 0u);
+    CHECK((need & (1u << NODE_SRV_ROW_CONTROL)) == 0u);
+    CHECK((node_srv_screen_rows(4u) & (1u << NODE_SRV_ROW_CHANNELS)) != 0u);
+    CHECK((node_srv_screen_rows(4u) & (1u << NODE_SRV_ROW_PASS)) == 0u);
+    v.read_rows = need & ~(1u << NODE_SRV_ROW_CHAN_CFG_HI);
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK_EQ(m.data, NSS_DATA_WAIT);
+    v.read_rows = need;
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK_EQ(m.data, NSS_DATA_OK);
+    CHECK_EQ(m.n, 0u);               /* the pages read 0: nothing bound */
 }
 
 TEST_CASE(board_4_takes_its_active_channels_from_the_slots)
@@ -356,7 +463,7 @@ TEST_CASE(the_channel_view_falls_back_when_its_output_goes_off)
     board3(&v, 3u);
     nss_build(&m, &v, &t, RCNODE_LANG_EN);
     CHECK_EQ(m.view, 2);
-    v.pass[LINK_PA_SOURCE(2)] = LINK_PA_SRC_OFF;
+    v.outputs[2u * LINK_OS_STRIDE + LINK_OS_DRIVER] = LINK_DRIVER_NONE;
     nss_build(&m, &v, &t, RCNODE_LANG_EN);
     CHECK_EQ(m.view, -1);
 }
@@ -493,7 +600,7 @@ TEST_CASE(every_string_fits_for_0_to_9_active_in_both_languages)
                 v.pass[LINK_PA_LOST] = 0x0002u;
             }
             if (n >= 3u) {
-                bind(&v, 0u, LINK_DRIVER_DSHOT_BIDIR, 20u, 0u, 600u);
+                bind(&v, 2u, LINK_DRIVER_DSHOT_BIDIR, 20u, 2u, 600u);
                 v.throttle = 10000u;
                 v.bench[LINK_BN_FLAGS] = LINK_BN_RPM_OK;
                 v.bench[LINK_BN_RPM] = 65535u;
@@ -524,6 +631,84 @@ TEST_CASE(every_string_fits_for_0_to_9_active_in_both_languages)
         nss_build(&m, &v, &t, lang == 1 ? RCNODE_LANG_DE : RCNODE_LANG_EN);
         check_fit(&m, &t);
     }
+}
+
+TEST_CASE(a_throttle_tile_without_port_power_fits_for_every_protocol)
+{
+    static const struct { uint8_t drv; uint16_t rate; } k_p[] = {
+        { LINK_DRIVER_DSHOT, 150u }, { LINK_DRIVER_DSHOT, 300u },
+        { LINK_DRIVER_DSHOT, 600u }, { LINK_DRIVER_DSHOT, 1200u },
+        { LINK_DRIVER_DSHOT_BIDIR, 150u }, { LINK_DRIVER_DSHOT_BIDIR, 300u },
+        { LINK_DRIVER_DSHOT_BIDIR, 600u }, { LINK_DRIVER_DSHOT_BIDIR, 1200u },
+        { LINK_DRIVER_PPM, 50u }, { LINK_DRIVER_PWM, 490u },
+    };
+    node_srv_view_t v;
+    nss_trace_t t;
+    nss_trace_init(&t);
+    for (int lang = 0; lang <= 1; ++lang) {
+        for (unsigned n = 3u; n <= 9u; n += 6u) {
+            for (size_t i = 0; i < sizeof k_p / sizeof k_p[0]; ++i) {
+                nss_model_t m = { .view = -1 };
+                board3(&v, n);
+                /* Every output a throttle on this protocol, every port held
+                 * off (a throttle's port gets no power). */
+                for (unsigned k = 0; k < n; ++k) {
+                    bind(&v, k, k_p[i].drv, 16u + 2u * k, k, k_p[i].rate);
+                    v.chan_cfg[k * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_THROTTLE;
+                }
+                v.power[LINK_PW_PORT_ON] = 0u;
+                v.throttle = 10000u;
+                v.bench[LINK_BN_FLAGS] = LINK_BN_RPM_OK;
+                v.bench[LINK_BN_RPM] = 65535u;
+                nss_build(&m, &v, &t, lang == 1 ? RCNODE_LANG_DE : RCNODE_LANG_EN);
+                CHECK_EQ(m.n, n);
+                CHECK_EQ(m.ch[n - 1u].src, NSS_SRC_THROTTLE);
+                CHECK(m.ch[0].pwr_off);
+                check_fit(&m, &t);
+            }
+        }
+    }
+}
+
+TEST_CASE(windows_the_poll_skipped_are_counted_and_held)
+{
+    node_srv_view_t v;
+    nss_trace_t t;
+    nss_trace_init(&t);
+    board3(&v, 1u);
+    v.win_a[LINK_SX_WINDOW] = 10u;
+    CHECK(nss_trace_take(&t, &v));
+    v.win_a[LINK_SX_WINDOW] = 11u;
+    CHECK(nss_trace_take(&t, &v));
+    CHECK_EQ(t.skipped, 0u);
+    CHECK_EQ(t.count, 2u);
+    /* 3 windows not read: 12, 13 and 14. */
+    v.win_a[LINK_SX_WINDOW] = 15u;
+    v.win_a[LINK_SX_E(0, LINK_SX_E_MEAN_MA)] = 700u;
+    CHECK(nss_trace_take(&t, &v));
+    CHECK_EQ(t.skipped, 3u);
+    CHECK_EQ(t.count, 6u);
+    CHECK_EQ(nss_trace_at(&t, 0u, 2u), 700);
+    CHECK_EQ(nss_trace_at(&t, 0u, 5u), 700);
+    /* Across the number's wrap. */
+    v.win_a[LINK_SX_WINDOW] = 0xFFFFu;
+    nss_trace_init(&t);
+    CHECK(nss_trace_take(&t, &v));
+    v.win_a[LINK_SX_WINDOW] = 1u;
+    CHECK(nss_trace_take(&t, &v));
+    CHECK_EQ(t.skipped, 1u);
+    /* A long gap fills the ring at most once. */
+    v.win_a[LINK_SX_WINDOW] = 5000u;
+    CHECK(nss_trace_take(&t, &v));
+    CHECK_EQ(t.count, NSS_TRACE_N);
+    nss_trace_reset_peaks(&t);
+    CHECK_EQ(t.skipped, 0u);
+    /* The channel view counts them beside PEAK. */
+    nss_model_t m = { .view = 0 };
+    t.skipped = 12u;
+    nss_build(&m, &v, &t, RCNODE_LANG_DE);
+    CHECK_EQ(m.skipped, 12u);
+    check_fit(&m, &t);
 }
 
 TEST_CASE(a_render_draws_only_the_part_that_changed)
@@ -562,6 +747,8 @@ int main(void)
     RUN(the_scale_grows_with_the_largest_current);
     RUN(the_formats_have_no_space_before_the_unit);
     RUN(only_active_channels_have_a_tile);
+    RUN(the_iomcus_start_state_shows_no_active_output);
+    RUN(nothing_is_drawn_until_every_page_is_read_after_an_identity);
     RUN(a_port_without_power_shows_pwr_off);
     RUN(a_throttle_shows_its_protocol_throttle_and_speed);
     RUN(board_4_takes_its_active_channels_from_the_slots);
@@ -569,6 +756,8 @@ int main(void)
     RUN(the_channel_view_falls_back_when_its_output_goes_off);
     RUN(a_trace_takes_each_window_once_and_peaks_reset);
     RUN(every_string_fits_for_0_to_9_active_in_both_languages);
+    RUN(a_throttle_tile_without_port_power_fits_for_every_protocol);
+    RUN(windows_the_poll_skipped_are_counted_and_held);
     RUN(a_render_draws_only_the_part_that_changed);
     return test_summary("node_srv_view");
 }

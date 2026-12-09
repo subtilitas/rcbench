@@ -638,6 +638,7 @@ abgelehnter Frame an ihrem 0x00.
 | BENCH lesen, 13 Register | 50ms, solange ein Ausgang als Gas gebunden ist |
 | PASS_STAT lesen, 29 Register | 500ms, Board 3 |
 | OUTPUTS, OUTPUTS_HI, CHAN_CFG und CHAN_CFG_HI lesen, je 32 Register | 1000ms |
+| PROG lesen, 28 Register | 1000ms |
 
 ### Der Bildschirm des Servoknotens
 

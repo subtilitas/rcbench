@@ -25,12 +25,19 @@
  * | NODE_SRV_ROW_OUTPUTS_HI | read OUTPUTS_HI, 32 registers | 1000ms |
  * | NODE_SRV_ROW_CHAN_CFG | read CHAN_CFG, 32 registers | 1000ms |
  * | NODE_SRV_ROW_CHAN_CFG_HI | read CHAN_CFG_HI, 32 registers | 1000ms |
+ * | NODE_SRV_ROW_PROG | read PROG, 28 registers | 1000ms |
  *
  * The rows from PASS on feed the node's screen (node_srv_view.h).  The
  * conditional rows (PASS, CHANNELS, CHANNELS_HI, BENCH, PASS_STAT) start
  * switched off; the link switches each on for the board IDENTITY names
  * and for the bindings OUTPUTS shows (node_srv_poll_set()).  A row
  * switched off is never due.
+ *
+ * After each IDENTITY taken every row is due again
+ * (node_srv_poll_restart()) and the view forgets what it read before
+ * (node_srv_view_forget()): the screen draws the board only once each of
+ * its rows (node_srv_screen_rows()) has been answered again, with DATA or
+ * with a NACK for a page the board does not have (the page then reads 0).
  *
  * Every row is due at the start.  A row is due again one period after it
  * was last taken, so a stalled link catches up with one exchange per row,
@@ -46,6 +53,7 @@
 #include <stdint.h>
 
 #include "link_uart.h"
+#include "node_srv.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -68,6 +76,7 @@ typedef enum {
     NODE_SRV_ROW_OUTPUTS_HI,  /**< read OUTPUTS_HI */
     NODE_SRV_ROW_CHAN_CFG,    /**< read CHAN_CFG */
     NODE_SRV_ROW_CHAN_CFG_HI, /**< read CHAN_CFG_HI */
+    NODE_SRV_ROW_PROG,        /**< read PROG */
     NODE_SRV_ROWS,            /**< the count */
     NODE_SRV_ROW_NONE = -1,   /**< nothing due */
 } node_srv_row_t;
@@ -145,6 +154,31 @@ void node_srv_poll_taken(node_srv_poll_t *p, node_srv_row_t row,
  * @param row The row; NODE_SRV_ROW_NONE does nothing.
  */
 void node_srv_poll_now(node_srv_poll_t *p, node_srv_row_t row);
+
+/**
+ * @brief Every row due now, switched on or off as it was: after a new
+ *        IDENTITY.
+ * @param p The schedule.
+ */
+void node_srv_poll_restart(node_srv_poll_t *p);
+
+/**
+ * @brief The rows the screen needs read before it draws a board: every
+ *        row switched on at the start and the board's conditional rows,
+ *        BENCH and CONTROL left out.
+ * @param hardware IDENTITY's board.
+ * @return A mask of 1 << row.
+ */
+uint32_t node_srv_screen_rows(uint16_t hardware);
+
+/**
+ * @brief Forget the pages read before a new IDENTITY: every page the poll
+ *        fills reads 0, no row is read, and @p need is what the screen
+ *        waits for.
+ * @param v    The view.
+ * @param need node_srv_screen_rows() of the board, 0 for none taken.
+ */
+void node_srv_view_forget(node_srv_view_t *v, uint32_t need);
 
 /** @brief POWER's period on board 4 from protocol 4.44, ms: F8's pause
  *         request reaches the display within it and one exchange, inside

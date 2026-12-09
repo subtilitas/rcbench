@@ -76,8 +76,8 @@ static void srv_control(const rcnode_ctl_t *c)
 /** @brief The role's status fields.  @param s The status. */
 static void srv_status(rcnode_status_t *s)
 {
-    node_srv_view_t v;
-    node_srv_link_view(&v);
+    node_srv_sum_t v;
+    node_srv_link_sum(&v);
     if (v.linked) {
         s->flags |= RCNODE_ST_SENSOR;
     }
@@ -98,14 +98,14 @@ static void srv_info(rcnode_info_t *i)
  */
 static void srv_line(char *buf, size_t n)
 {
-    node_srv_view_t v;
-    node_srv_link_view(&v);
+    node_srv_sum_t v;
+    node_srv_link_sum(&v);
     snprintf(buf, n, "iomcu %s, panel %s, %s, beat %s, faults 0x%04X, "
              "answered %lu, unanswered %lu, refused %lu",
-             v.pol.iomcu_lost ? "LOST" : v.linked ? "up" : "none",
-             panel_word(v.pol.panel), arm_word(v.pol.arm),
+             v.iomcu_lost ? "LOST" : v.linked ? "up" : "none",
+             panel_word(v.panel), arm_word(v.arm),
              v.beat ? "on" : "off",
-             (unsigned)v.status[LINK_ST_FAULTS], (unsigned long)v.exchanges,
+             (unsigned)v.faults, (unsigned long)v.exchanges,
              (unsigned long)v.unanswered, (unsigned long)v.refused);
 }
 
@@ -163,16 +163,14 @@ static int cmd_srv(int argc, char **argv)
         printf("srv | srv ka on | srv ka off | srv stop\n");
         return 1;
     }
-    node_srv_view_t v;
-    node_srv_link_view(&v);
+    node_srv_sum_t v;
+    node_srv_link_sum(&v);
     char line[200];
     srv_line(line, sizeof line);
     printf("%s\n", line);
     printf("identity %u.%u board %u, console ka %s, nacks %lu, preempted %lu, "
            "run pulses %lu, edges %lu\n",
-           (unsigned)v.identity[LINK_ID_PROTOCOL_MAJOR],
-           (unsigned)v.identity[LINK_ID_PROTOCOL_MINOR],
-           (unsigned)v.identity[LINK_ID_HARDWARE],
+           (unsigned)v.id_major, (unsigned)v.id_minor, (unsigned)v.id_board,
            node_srv_link_console_ka_on() ? "on" : "off", (unsigned long)v.nacks,
            (unsigned long)v.preempted, (unsigned long)v.run_pulses,
            (unsigned long)v.beats);
@@ -180,8 +178,8 @@ static int cmd_srv(int argc, char **argv)
            "supply flags 0x%04X %umV %umA\n",
            (unsigned)v.power[LINK_PW_RAIL], (unsigned)v.power[LINK_PW_FITTED],
            (unsigned)v.power[LINK_PW_PORT_ON], (unsigned)v.power[LINK_PW_PORT_WANT],
-           (unsigned)v.power[LINK_PW_TRIPPED], (unsigned)v.supply[LINK_SP_FLAGS],
-           (unsigned)v.supply[LINK_SP_V_MV], (unsigned)v.supply[LINK_SP_I_MA]);
+           (unsigned)v.power[LINK_PW_TRIPPED], (unsigned)v.sp_flags,
+           (unsigned)v.sp_mv, (unsigned)v.sp_ma);
     return 0;
 }
 

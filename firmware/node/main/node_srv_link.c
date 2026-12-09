@@ -172,6 +172,32 @@ void node_srv_link_view(node_srv_view_t *out)
     taskEXIT_CRITICAL(&s_view_mux);
 }
 
+void node_srv_link_sum(node_srv_sum_t *out)
+{
+    taskENTER_CRITICAL(&s_view_mux);
+    out->panel = s_view.pol.panel;
+    out->arm = s_view.pol.arm;
+    out->iomcu_lost = s_view.pol.iomcu_lost;
+    out->linked = s_view.linked;
+    out->beat = s_view.beat;
+    out->faults = s_view.status[LINK_ST_FAULTS];
+    out->id_major = s_view.identity[LINK_ID_PROTOCOL_MAJOR];
+    out->id_minor = s_view.identity[LINK_ID_PROTOCOL_MINOR];
+    out->id_board = s_view.identity[LINK_ID_HARDWARE];
+    memcpy(out->power, s_view.power, sizeof out->power);
+    out->sp_flags = s_view.supply[LINK_SP_FLAGS];
+    out->sp_mv = s_view.supply[LINK_SP_V_MV];
+    out->sp_ma = s_view.supply[LINK_SP_I_MA];
+    out->exchanges = s_view.exchanges;
+    out->unanswered = s_view.unanswered;
+    out->nacks = s_view.nacks;
+    out->refused = s_view.refused;
+    out->preempted = s_view.preempted;
+    out->run_pulses = s_view.run_pulses;
+    out->beats = s_view.beats;
+    taskEXIT_CRITICAL(&s_view_mux);
+}
+
 /**
  * @brief Log the events the policy collected.
  * @param ev NODE_SRV_EV_* bits.
@@ -468,7 +494,8 @@ static void apply_rows(void)
 {
     nsb_out_t outs[NSB_OUTS];
     taskENTER_CRITICAL(&s_view_mux);
-    nsb_outputs(s_board, s_view.outputs, s_view.chan_cfg, outs);
+    nsb_outputs(s_board, s_view.outputs, s_view.chan_cfg,
+                nsb_cfg_read(s_view.read_rows), outs);
     taskEXIT_CRITICAL(&s_view_mux);
     const uint32_t want = node_srv_poll_wanted(s_board, nsb_throttles(outs) != 0u);
     for (unsigned k = 0; k < (unsigned)NODE_SRV_ROWS; ++k) {
@@ -495,7 +522,6 @@ static void do_identity(void)
     s_minor = minor;
     s_power_fast = node_srv_power_count(s_board, s_minor) == LINK_PW_COUNT_RSN9;
     s_host.numbered = minor >= LINK_MINOR_REPEAT;
-    apply_rows();
     ESP_LOGI(NODE_TAG, "srv: IOmcu protocol %u.%u, firmware %u.%u.%u, board %u: %s",
              (unsigned)reply.regs[LINK_ID_PROTOCOL_MAJOR], (unsigned)minor,
              (unsigned)reply.regs[LINK_ID_FIRMWARE_MAJOR],
@@ -503,10 +529,16 @@ static void do_identity(void)
              (unsigned)reply.regs[LINK_ID_FIRMWARE_PATCH],
              (unsigned)reply.regs[LINK_ID_HARDWARE],
              ok ? "taken" : "refused: board 3 at protocol 4.41 or later only");
+    /* A new IDENTITY: what was read before it is not drawn, and every row
+     * is read again before the screen shows the board. */
+    const uint32_t need = ok ? node_srv_screen_rows(s_board) : 0u;
     taskENTER_CRITICAL(&s_view_mux);
     memcpy(s_view.identity, reply.regs, (size_t)LINK_ID_COUNT * sizeof(uint16_t));
+    node_srv_view_forget(&s_view, need);
     s_view.board = ok ? s_board : 0u;
     taskEXIT_CRITICAL(&s_view_mux);
+    node_srv_poll_restart(&s_poll);
+    apply_rows();
     if (!ok) {
         /* Asked again after a pause, not in a tight loop; the task pumps
          * on through it. */
@@ -572,8 +604,15 @@ static void do_read(node_srv_row_t row)
     const uint8_t count = (row == NODE_SRV_ROW_POWER)
                               ? node_srv_power_count(s_board, s_minor) : d->count;
     link_msg_t reply;
-    if (!link_read_split(&s_host, &k_port, d->page, 0u, count, &reply)
-        || reply.op != LINK_OP_DATA) {
+    if (!link_read_split(&s_host, &k_port, d->page, 0u, count, &reply)) {
+        return;
+    }
+    if (reply.op != LINK_OP_DATA) {
+        /* Refused: the board has no such page.  It stays 0 in the view and
+         * counts as read, so the screen does not wait for it. */
+        taskENTER_CRITICAL(&s_view_mux);
+        s_view.read_rows |= 1u << (unsigned)row;
+        taskEXIT_CRITICAL(&s_view_mux);
         return;
     }
     uint16_t *dst = NULL;
@@ -630,12 +669,17 @@ static void do_read(node_srv_row_t row)
         dst = &s_view.chan_cfg[row == NODE_SRV_ROW_CHAN_CFG ? 0u : LINK_CC_COUNT];
         cap = LINK_CC_COUNT;
         break;
+    case NODE_SRV_ROW_PROG:
+        dst = s_view.prog;
+        cap = LINK_PG_REGS;
+        break;
     default:
         return;
     }
     const size_t n = reply.count < cap ? reply.count : cap;
     taskENTER_CRITICAL(&s_view_mux);
     memcpy(dst, reply.regs, n * sizeof(uint16_t));
+    s_view.read_rows |= 1u << (unsigned)row;
     taskEXIT_CRITICAL(&s_view_mux);
     if (row >= NODE_SRV_ROW_OUTPUTS) {
         apply_rows();   /* a throttle bound or unbound: BENCH */

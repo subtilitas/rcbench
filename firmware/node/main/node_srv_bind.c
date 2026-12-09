@@ -10,6 +10,7 @@
 
 #include "link_pages.h"
 #include "node_srv_policy.h"
+#include "node_srv_poll.h"
 #include "rsn9_pins.h"
 #include "rsn_pins.h"
 
@@ -29,8 +30,46 @@ uint8_t nsb_pin(uint16_t board, unsigned k)
     return 0xFFu;
 }
 
+bool nsb_cfg_read(uint32_t read_rows)
+{
+    const uint32_t both = (1u << NODE_SRV_ROW_CHAN_CFG) | (1u << NODE_SRV_ROW_CHAN_CFG_HI);
+    return (read_rows & both) == both;
+}
+
+/**
+ * @brief The output a GPIO is on a board.
+ * @param board The board.  @param pin The GPIO.
+ * @return 0 to 8, -1 for none.
+ */
+static int out_of(uint16_t board, unsigned pin)
+{
+    for (unsigned k = 0; k < NSB_OUTS; ++k) {
+        if (nsb_pin(board, k) == pin) {
+            return (int)k;
+        }
+    }
+    return -1;
+}
+
+uint16_t nsb_prog_outputs(uint16_t board, const uint16_t *prog)
+{
+    uint16_t m = 0u;
+    unsigned ports = prog[LINK_PG_COUNT];
+    if (ports > LINK_PG_PORTS_MAX) {
+        ports = LINK_PG_PORTS_MAX;
+    }
+    for (unsigned q = 0; q < ports; ++q) {
+        const uint16_t pin = prog[LINK_PG_REG(q, LINK_PG_PIN)];
+        const int k = pin != LINK_PG_PIN_NONE ? out_of(board, pin) : -1;
+        if (k >= 0 && prog[LINK_PG_FUNC(q)] != (uint16_t)LINK_PG_FN_NONE) {
+            m |= (uint16_t)(1u << (unsigned)k);
+        }
+    }
+    return m;
+}
+
 void nsb_outputs(uint16_t board, const uint16_t *outputs,
-                 const uint16_t *chan_cfg, nsb_out_t *out)
+                 const uint16_t *chan_cfg, bool cfg_read, nsb_out_t *out)
 {
     for (unsigned k = 0; k < NSB_OUTS; ++k) {
         out[k] = (nsb_out_t){ (uint8_t)LINK_DRIVER_NONE, 0u, 0u, false };
@@ -53,7 +92,8 @@ void nsb_outputs(uint16_t board, const uint16_t *outputs,
             out[k].channel = (uint8_t)ch;
             out[k].rate = r[LINK_OS_RATE_HZ];
             out[k].throttle = dshot
-                || chan_cfg[ch * LINK_CC_STRIDE + LINK_CC_ROLE] == LINK_CC_ROLE_THROTTLE;
+                || (cfg_read
+                    && chan_cfg[ch * LINK_CC_STRIDE + LINK_CC_ROLE] == LINK_CC_ROLE_THROTTLE);
             break;
         }
     }
@@ -78,10 +118,10 @@ size_t nsb_proto(const nsb_out_t *o, char *buf, size_t n)
     int len = 0;
     switch (o->driver) {
     case LINK_DRIVER_DSHOT:
-        len = snprintf(buf, n, "D%u", (unsigned)(o->rate % 1000u));
+        len = snprintf(buf, n, "D%u", (unsigned)o->rate);
         break;
     case LINK_DRIVER_DSHOT_BIDIR:
-        len = snprintf(buf, n, "BD%u", (unsigned)(o->rate % 1000u));
+        len = snprintf(buf, n, "BD%u", (unsigned)o->rate);
         break;
     case LINK_DRIVER_PPM:
         len = snprintf(buf, n, "PPM");

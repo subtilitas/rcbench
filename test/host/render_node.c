@@ -33,6 +33,7 @@
 #include "node_setup.h"
 #include "node_setup_view.h"
 #include "node_srv_draw.h"
+#include "node_srv_poll.h"
 #include "node_srv_view.h"
 #include "node_store.h"
 #include "node_view.h"
@@ -256,9 +257,11 @@ static int graph_scene(const char *scene, uint8_t lang, bool linked)
 }
 
 /**
- * @brief A servo node's view of board 3: linked, the rail on at 6.00V from
- *        the PD mini, the first @p n outputs active, S2 PASS-THROUGH, the
- *        rest BENCH, each with a window of its own.
+ * @brief A servo node's view of board 3 from the IOmcu's start state
+ *        (every SOURCE BENCH): linked, every page read, the rail on at
+ *        6.00V from the PD mini, the first @p n outputs active, S2
+ *        PASS-THROUGH, the rest bound as servo PWM slots, each with a
+ *        window of its own.
  * @param v Receives it.
  * @param n Active outputs.
  */
@@ -277,8 +280,27 @@ static void srv_view(node_srv_view_t *v, unsigned n)
     v->supply[LINK_SP_FLAGS] = LINK_SP_ONLINE | LINK_SP_ON;
     v->supply[LINK_SP_V_MV] = 6000u;
     v->win_a[LINK_SX_FLAGS] = LINK_SX_HAVE;
+    v->need_rows = node_srv_screen_rows(3u);
+    v->read_rows = v->need_rows;
+    v->prog[LINK_PG_COUNT] = 4u;
+    for (unsigned q = 0; q < 4u; ++q) {
+        v->prog[LINK_PG_REG(q, LINK_PG_PIN)] = LINK_PG_PIN_NONE;
+        v->prog[LINK_PG_FUNC(q)] = LINK_PG_FN_NONE;
+    }
+    for (unsigned k = 0; k < 9u; ++k) {
+        v->pass[LINK_PA_SOURCE(k)] = LINK_PA_SRC_BENCH;   /* the IOmcu's start */
+        v->chan_cfg[k * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_SURFACE;
+    }
     for (unsigned k = 0; k < n; ++k) {
-        v->pass[LINK_PA_SOURCE(k)] = k == 1u ? LINK_PA_SRC_PASS : LINK_PA_SRC_BENCH;
+        if (k == 1u) {
+            v->pass[LINK_PA_SOURCE(k)] = LINK_PA_SRC_PASS;
+        } else {
+            uint16_t *r = &v->outputs[k * LINK_OS_STRIDE];
+            r[LINK_OS_DRIVER] = LINK_DRIVER_PWM;
+            r[LINK_OS_PIN] = (uint16_t)(16u + 2u * k);
+            r[LINK_OS_RANGE] = LINK_OS_RANGE_OF(k, 1u);
+            r[LINK_OS_RATE_HZ] = 50u;
+        }
         v->pass[LINK_PA_OUT_US(k)] = k_us[k];
         v->pass[LINK_PA_IN_US(k)] = k == 1u ? k_us[k] : 0u;
         v->pass_stat[LINK_PT_PERIOD0 + k] = k == 1u ? 20000u : 0u;
@@ -359,10 +381,9 @@ static int srv_scene(const char *scene, uint8_t lang)
          * receiver lost. */
         v.pol.arm = NODE_SRV_ARMED;
         v.status[LINK_ST_STATE] = LINK_STATE_ARMED;
-        v.outputs[LINK_OS_DRIVER] = LINK_DRIVER_DSHOT;
-        v.outputs[LINK_OS_PIN] = 20u;
-        v.outputs[LINK_OS_RANGE] = LINK_OS_RANGE_OF(0u, 1u);
-        v.outputs[LINK_OS_RATE_HZ] = 600u;
+        uint16_t *r = &v.outputs[2u * LINK_OS_STRIDE];
+        r[LINK_OS_DRIVER] = LINK_DRIVER_DSHOT;
+        r[LINK_OS_RATE_HZ] = 600u;
         v.throttle = 4200u;
         v.bench[LINK_BN_FLAGS] = LINK_BN_RPM_OK;
         v.bench[LINK_BN_RPM] = 12340u;

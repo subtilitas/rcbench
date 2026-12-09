@@ -229,6 +229,22 @@ TEST_CASE(each_board_wants_its_own_screen_rows)
     CHECK_EQ(b3 | b4 | node_srv_poll_wanted(0u, true), NODE_SRV_ROWS_COND);
 }
 
+TEST_CASE(a_new_identity_makes_every_row_due_again_as_switched)
+{
+    node_srv_poll_t p;
+    node_srv_poll_init(&p);
+    node_srv_row_t first;
+    node_srv_poll_set(&p, NODE_SRV_ROW_PASS, true);
+    (void)take_all(&p, 0u, false, &first);
+    CHECK_EQ(node_srv_poll_next(&p, 10u, false), NODE_SRV_ROW_NONE);
+    node_srv_poll_restart(&p);
+    CHECK_EQ(take_all(&p, 10u, false, &first), rows_on() + 1u);
+    CHECK_EQ(first, NODE_SRV_ROW_CONTROL);
+    CHECK(p.off[NODE_SRV_ROW_BENCH]);
+    CHECK_EQ(node_srv_rows[NODE_SRV_ROW_PROG].page, LINK_PAGE_PROG);
+    CHECK_EQ(node_srv_rows[NODE_SRV_ROW_PROG].count, LINK_PG_REGS);
+}
+
 /* ------------------------------------------------------- the receiver */
 
 /**
@@ -373,6 +389,7 @@ int main(void)
     RUN(the_screen_rows_read_whole_pages_at_their_periods);
     RUN(a_row_switched_off_is_never_due_and_comes_back_as_taken);
     RUN(each_board_wants_its_own_screen_rows);
+    RUN(a_new_identity_makes_every_row_due_again_as_switched);
     RUN(the_first_answer_after_the_start_is_taken);
     RUN(noise_before_the_first_answer_is_dropped_and_counted);
     RUN(board_4_reads_thirteen_power_registers_from_4_44);

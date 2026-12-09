@@ -22,8 +22,12 @@
  * 149) and 80px with 7 to 9 (y 26 to 106).  Two tiles in a row are 154 and
  * 155px wide: the 0.5px of the mock-up go to the second.
  *
- * Active: on board 3 the channel's SOURCE on PASS is not OFF; on board 4,
- * which has no PASS page, a slot of OUTPUTS drives the output.  Only active
+ * Active, as the IOmcu decides it for the rail (active_ports() of
+ * iomcu_rsn.c, rsn9_glue_active()): PASS-THROUGH on PASS (board 3), a slot
+ * of OUTPUTS bound to the output's pin, or a programming port of PROG with
+ * a function on it (`S3 PG`).  SOURCE BENCH, every channel's at the
+ * IOmcu's start, is not active by itself.  Nothing is drawn until every
+ * page the screen reads has been read since the last IDENTITY.  Only active
  * channels have a tile and a trace; the tiles close up.  A port whose
  * PORT_ON bit is clear shows `PWR OFF` in place of its voltage.  A throttle
  * (node_srv_bind.h) has no trace; its tile's label carries the protocol
@@ -93,6 +97,7 @@ typedef enum {
     NSS_SRC_PASS = 0, /**< PASS-THROUGH: the receiver's pulse, board 3 */
     NSS_SRC_BENCH,    /**< BENCH: the bank's output */
     NSS_SRC_THROTTLE, /**< a throttle of the bank */
+    NSS_SRC_PROG,     /**< a programming port's pin: a session or its pulse */
 } nss_src_t;
 
 /** @brief The band's word for the link. */
@@ -152,6 +157,7 @@ typedef struct {
     bool       top_ok;     /**< the rail's voltage is known */
     uint16_t   top_mv;     /**< it: board 3 the PD mini's, board 4 RAIL_V */
     int32_t    top_ma;     /**< the active channels' current together, mA */
+    uint32_t   skipped;    /**< sense windows not read since the last peak reset */
     int8_t     view;       /**< -1 the overview, else the output (0 to 8) of the
                                 channel view; nss_build() sets -1 when that
                                 output is no longer active */
@@ -166,6 +172,7 @@ typedef struct {
     bool     seen;                      /**< a window number was taken */
     uint16_t win;                       /**< the last window number taken */
     int32_t  peak[NSB_OUTS];            /**< each output's highest, mA */
+    uint32_t skipped;                   /**< windows not read since the last peak reset */
 } nss_trace_t;
 
 /**
@@ -177,7 +184,10 @@ void nss_trace_init(nss_trace_t *t);
 /**
  * @brief Take the sense windows of @p v when their number moved: each
  *        output's mean current into its ring, its highest into its peak.
- *        A window without current samples counts 0.
+ *        A window without current samples counts 0.  The windows between
+ *        the last number taken and this one were not read: they count in
+ *        skipped, their peaks are not seen, and the ring holds this sample
+ *        for each of them.
  * @param t The traces.
  * @param v The node's view.
  * @return true when a sample was taken.
@@ -289,6 +299,9 @@ typedef enum {
     NSS_T_WAIT,         /**< WAITING FOR IOMCU */
     NSS_T_LOST_AREA,    /**< IOMCU LOST: NO READINGS */
     NSS_T_PWR_OFF,      /**< PWR OFF */
+    NSS_T_PWR_OFF_SHORT, /**< OFF: PWR OFF where the label leaves no room */
+    NSS_T_PROG,         /**< PROGRAMMING PORT */
+    NSS_T_SKIPPED,      /**< SKIPPED: windows the poll did not read */
     NSS_T_RX_LOST,      /**< RX LOST */
     NSS_T_RESET_PEAKS,  /**< RESET PEAKS */
     NSS_T_PASS,         /**< PASS-THROUGH */

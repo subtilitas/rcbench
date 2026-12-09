@@ -611,6 +611,7 @@ first frame is taken, and noise ends as one refused frame at its 0x00.
 | read BENCH, 13 registers | 50ms while an output is bound as a throttle |
 | read PASS_STAT, 29 registers | 500ms, board 3 |
 | read OUTPUTS, OUTPUTS_HI, CHAN_CFG and CHAN_CFG_HI, 32 registers each | 1000ms |
+| read PROG, 28 registers | 1000ms |
 
 ### The servo node's screen
 

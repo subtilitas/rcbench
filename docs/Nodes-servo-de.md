@@ -30,30 +30,42 @@ und mit 7 bis 9 80px. Die Kacheln enden 4px über dem unteren Rand.
 
 ![Ein aktiver Ausgang: eine Kachel von 312px](img/de/node-srv-1.png)
 
-Ein Ausgang ist auf Board 3 aktiv, solange seine SOURCE auf PASS nicht OFF
-ist; auf Board 4, das keine PASS-Seite hat, solange ein Slot von OUTPUTS
-seinen Pin treibt. Ein inaktiver Ausgang hat keine Kachel und keine Kurve;
-die Kacheln rücken zusammen. Die Kurve ist der mittlere Strom des
-Messfensters, ein Wert je 50ms-Fenster, 200 Werte. Die Spitze ist das
-höchste Fenstermaximum seit dem letzten Rücksetzen.
+Ein Ausgang ist nach der eigenen Regel des IOmcu für die Schiene aktiv:
+seine SOURCE auf PASS ist PASS-THROUGH (nur Board 3), ein Slot von OUTPUTS
+oder OUTPUTS_HI ist an seinen Pin gebunden, oder ein Programmierport von
+PROG mit einer Funktion außer NONE liegt auf seinem Pin (`S3 PG`, eine
+Programmiersitzung oder der Puls des Ports). SOURCE BENCH, beim Start des
+IOmcu die jedes Kanals, ist für sich nicht aktiv. Ein inaktiver Ausgang
+hat keine Kachel und keine Kurve; die Kacheln rücken zusammen.
+
+Die Kurve ist der mittlere Strom des Messfensters, 200 Werte. Der Knoten
+liest WIN_A und WIN_B 50ms nach seinem letzten Lesen, daher bleibt ab und
+zu ein 50ms-Fenster des IOmcu ungelesen: die Kurve hält dafür den nächsten
+Wert, sein Maximum fehlt in der Spitze, und die Kanalansicht zählt diese
+Fenster neben SPITZE (`SPITZE (3 FEHLEN)`) bis zum nächsten Rücksetzen.
+Die Spitze ist das höchste gelesene Fenstermaximum seit dem letzten
+Rücksetzen.
 
 ![6 aktive Ausgänge, ARMED, der Port von S6 ohne Versorgung](img/de/node-srv-6.png)
 
 Ein Port, dessen PORT_ON-Bit gelöscht ist, zeigt statt seiner Spannung
-`PORT AUS` in Bernstein. Ein PASS-THROUGH-Ausgang, dessen Empfängereingang
+`PORT AUS` in Bernstein, `AUS`, wo die Beschriftung keinen Platz dafür
+lässt (`S3 BD1200` auf einer Kachel von 102px). Ein PASS-THROUGH-Ausgang, dessen Empfängereingang
 verloren ist, zeigt statt seines Pulses `RX WEG`. Ein Gas (ein DShot- oder
-bidirektionaler DShot-Slot oder ein Slot, dessen erster Kanal die ROLE
-Gas hat) hat keine Kurve: seine Beschriftung trägt das Protokoll
-(`S3 D600`, `BD300`, `PPM`, `PWM`), der Platz des Pulses das geltende
+bidirektionaler DShot-Slot oder, sobald CHAN_CFG gelesen ist, ein Slot,
+dessen erster Kanal die ROLE Gas hat) hat keine Kurve: seine Beschriftung trägt das Protokoll
+(`S3 D600`, `BD300`, `D1200`, `PPM`, `PWM`), der Platz des Pulses das geltende
 THROTTLE (`42%`) und der Platz des Stroms die Drehzahl aus BENCH
 (`12340rpm`, `--rpm` ohne eine).
 
 ![9 aktive Ausgänge, ARMED, S3 ein DShot600-Gas, der Empfänger von S2 verloren](img/de/node-srv-9.png)
 
 Ohne aktiven Ausgang zeigt der Kachelbereich `KEIN AKTIVER AUSGANG` in
-Bernstein. Bevor der IOmcu angenommen ist, zeigt er `WARTE AUF DEN IOMCU`;
-solange der IOmcu verloren ist, `IOMCU VERLOREN: KEINE WERTE`, was immer
-die Seiten zuletzt hielten.
+Bernstein. Bevor der IOmcu angenommen ist, und nach jeder angenommenen
+IDENTITY, bis jede Seite des Bildschirms wieder gelesen ist, zeigt er
+`WARTE AUF DEN IOMCU`; die vor dieser IDENTITY gelesenen Seiten sind
+gelöscht. Solange der IOmcu verloren ist, zeigt er
+`IOMCU VERLOREN: KEINE WERTE`, was immer die Seiten zuletzt hielten.
 
 ![Kein aktiver Ausgang](img/de/node-srv-none.png)
 
@@ -62,8 +74,8 @@ die Seiten zuletzt hielten.
 ![Die Kanalansicht von S2](img/de/node-srv-chan.png)
 
 Ein Tipp auf eine Kachel öffnet die Kanalansicht dieses Ausgangs: Name und
-GPIO (`S2 GP18`), seine Quelle (`PASS-THROUGH` in Cyan, `BENCH` oder das
-Protokoll des Gases in Bernstein) und in zwei Spalten Puls ein und Puls
+GPIO (`S2 GP18`), seine Quelle (`PASS-THROUGH` in Cyan, `BENCH`,
+`PROGRAMMIERPORT` oder das Protokoll des Gases in Bernstein) und in zwei Spalten Puls ein und Puls
 aus, die Pulsrate des Eingangs und die seit dem letzten Rücksetzen von
 PASS_STAT verpassten Frames, Strom und Spitze, Spannung und
 Port-Versorgung. Ein Gas zeigt GAS statt Puls aus und DREHZAHL statt
@@ -96,9 +108,10 @@ Die Zeilen ab PASS in der Tabelle von
 speisen den Bildschirm: PASS und PASS_STAT auf Board 3, CHANNELS und
 CHANNELS_HI auf Board 4 (es hat keine PASS-Seite; Board 3 braucht keinen
 befohlenen Puls), BENCH, solange ein Ausgang als Gas gebunden ist,
-OUTPUTS und CHAN_CFG mit ihren HI-Hälften alle 1000ms auf beiden. Auf
-Board 3 kommen etwa 220 Link-Frames je Sekunde hinzu (PASS 160, BENCH 65,
-solange ein Gas gebunden ist, PASS_STAT 16, OUTPUTS und CHAN_CFG 32): bei
+OUTPUTS und CHAN_CFG mit ihren HI-Hälften und PROG alle 1000ms auf
+beiden. Auf Board 3 kommen etwa 220 Link-Frames je Sekunde hinzu (PASS
+160, BENCH 65, solange ein Gas gebunden ist, PASS_STAT 16, OUTPUTS und
+CHAN_CFG 32, PROG 1): bei
 höchstens 17 Bytes je Frame und 10 Bit je Byte etwa 4% der Leitung mit
 1MBaud.
 
