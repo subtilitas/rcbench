@@ -326,6 +326,13 @@ ein Schreiben in den Speicher des Servos läuft (`supply_page.h`):
   classic-Versuch, der wiederholt werden kann. Die Prüfstandskonsole
   markiert einen Schritt mit `more`
   ([Die Prüfstandskonsole](BenchConsole-de.md)).
+- Ein Schreiben von ESC wire und ein Schreiben von YGE halten das OFF
+  genauso zurück. Ein YGE-Schreiben läuft vom ersten Frame bis zum Ende
+  seines Lesens danach (`yge_port_writing()`); ein STOP, ABORT oder ein
+  Fehler bricht es trotzdem sofort ab
+  ([Was jedes Ereignis tut](LinkYge-de.md#was-jedes-ereignis-tut)).
+  Die Versorgung einer Sitzung von ESC wire oder YGE ist auf jeder Platine
+  der PD mini, nie PROG_SUPPLY.
 - Ein verlorener Heartbeat oder ein stiller Link wird nicht zurückgehalten:
   sofort aus, nach einem Frame auf der Leitung, höchstens 12ms.
 
@@ -379,7 +386,12 @@ Spannung der Sitzung liest, höchstens 150mV darüber, und jedes stehende
 OFF (RAIL 0, das gelöschte Bit in PORT_WANT, das OFF der Page SUPPLY, ein
 Auslösen, ein ausgebliebener Heartbeat) beendet dieses Warten. CONNECT
 wird abgelehnt, solange die
-BEC-Prüfung 500mV oder mehr an irgendeinem Port findet
+BEC-Prüfung 500mV oder mehr an irgendeinem Port findet, und ein
+POWER-Schreiben des Panels, das einen Port mit gesetztem Bit in BEC
+einschalten würde, wird mit BAD_VALUE abgelehnt. Der Ausgang, den eine
+Sitzung von ESC wire oder YGE als ihr Ziel hält, ist für diese Regeln kein
+Throttle, solange sie ihn hält; jeder andere Throttle-Ausgang behält die
+Sperre
 ([Link, Programmieren an der gemeinsamen Schiene](Link-de.md#programmieren-an-der-gemeinsamen-schiene)).
 
 Auf dem rsn9-Carrier (Board 4) läuft das Servo der Sitzung am Wandler des

@@ -31,7 +31,10 @@
  * an OUTPUTS slot or a programming port with a function is bound to its
  * output's pin, or its PASS SOURCE is PASS-THROUGH.  Without the port
  * switches no write activates another channel while a session is open
- * (rsn_lock(), rail_bind.h).
+ * (rsn_lock(), rail_bind.h).  An ESC wire or YGE target the session holds
+ * is no throttle to the session's rules, the page's writes or the
+ * per-pass hold (prog_rail_throttle()); every other throttle output is.  A
+ * write of any of the four sessions holds the panel's OFF of its output.
  *
  * On the other boards (IOMCU_BOARD_RSN 0) each function does nothing: no
  * pin is touched, no fault is set and nothing is refused.
@@ -172,15 +175,22 @@ static uint16_t rail_mv(void)
                ? s_supply.regs[LINK_SP_V_MV] : 0u;
 }
 
+static int session_port(void);
+
 /**
  * @brief The ports whose output is a throttle: an OUTPUTS slot's or a
- *        programming port's (power_throttle()).
+ *        programming port's (power_throttle()), without the target an ESC
+ *        wire or YGE session holds while it holds it (prog_rail_throttle()).
  *
  * @return Bit k for port k.
  */
 static uint16_t throttles(void)
 {
-    return power_throttle(&s_outputs, &s_prog, outbind_roles(IOMCU_BOARD_ID));
+    const bool esc_held = esc_port_supply_hold(&s_esc)
+                          || yge_port_supply_hold(&s_yge);
+    return prog_rail_throttle(power_throttle(&s_outputs, &s_prog,
+                                             outbind_roles(IOMCU_BOARD_ID)),
+                              session_port(), esc_held);
 }
 
 uint16_t rsn_pass(uint32_t now)
@@ -306,8 +316,7 @@ static int session_port(void)
 
 void rsn_throttle_hold(void)
 {
-    (void)rail_bind_hold(&s_power, &s_outputs, &s_prog,
-                         outbind_roles(IOMCU_BOARD_ID));
+    (void)power_hold(&s_power, throttles());
     drive();
 }
 
@@ -346,7 +355,9 @@ void rsn_prog_tell(void)
 {
     const bool held = ports_hold_supply() || esc_port_supply_hold(&s_esc)
                       || yge_port_supply_hold(&s_yge);
-    const bool writing = ports_writing() || esc_port_writing(&s_esc);
+    const bool writing = supply_page_session_writes(ports_writing(),
+                                                    esc_port_writing(&s_esc),
+                                                    yge_port_writing(&s_yge));
     prog_rail_port(&s_rail, session_port());
     /* A pending ON is judged against the rules as they stand now. */
     prog_rail_ctx_t c;

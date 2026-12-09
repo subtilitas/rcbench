@@ -449,10 +449,27 @@ void supply_page_port_frame(supply_page_t *p, bool frame_out,
  * (SUPPLY_PAGE_OFF_WAIT_MS) follows it as for any OFF.
  *
  * @param p       The page state. Nothing is done when NULL.
- * @param writing true while a port's write to the servo's memory runs
- *                (kst_port_writing(), hitec_port_writing()).
+ * @param writing true while a session's write runs
+ *                (supply_page_session_writes()).
  */
 void supply_page_port_writes(supply_page_t *p, bool writing);
+
+/**
+ * @brief Whether a programming session writes to its device's memory now:
+ *        the write the panel's OFF of the supply the session holds waits
+ *        for (supply_page_port_writes(), prog_rail_tell()).
+ *
+ * A KST or Hitec port's write to the servo's memory, an ESC wire write and
+ * a YGE write count alike.
+ *
+ * @param ports A KST or Hitec port writes (kst_port_writing(),
+ *              hitec_port_writing()); false where a supply of their own
+ *              (PROG_SUPPLY) feeds those ports.
+ * @param esc   The ESC_WIRE page writes (esc_port_writing()).
+ * @param yge   The YGE_PROG page writes (yge_port_writing()).
+ * @return      true while any of them writes.
+ */
+bool supply_page_session_writes(bool ports, bool esc, bool yge);
 
 /**
  * @brief Whether the panel's OFF waits for a port's write now.

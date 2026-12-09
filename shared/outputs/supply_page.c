@@ -662,6 +662,11 @@ void supply_page_port_writes(supply_page_t *p, bool writing)
     }
 }
 
+bool supply_page_session_writes(bool ports, bool esc, bool yge)
+{
+    return ports || esc || yge;
+}
+
 bool supply_page_off_held(const supply_page_t *p)
 {
     return p != NULL && p->off_held;

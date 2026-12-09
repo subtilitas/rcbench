@@ -415,6 +415,11 @@ void prog_rail_tell(prog_rail_t *r, power_page_t *pg, supply_page_t *sp,
     }
 }
 
+uint16_t prog_rail_throttle(uint16_t throttle, int k, bool esc_held)
+{
+    return esc_held ? (uint16_t)(throttle & (uint16_t)~bit_of(k)) : throttle;
+}
+
 void prog_rail_off(prog_rail_t *r)
 {
     if (r == NULL) {

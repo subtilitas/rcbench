@@ -127,6 +127,21 @@ history is in git.
 
 ### Fixed
 
+- A YGE write holds the panel's OFF of the session's supply as a KST,
+  Hitec or ESC wire write does: on boards 1 and 2 (MAIN BENCH) and on
+  board 3 the SUPPLY page's OUTPUT 0 waits for the write's end, 10000ms
+  at most, and on board 3 so do POWER's `RAIL` 0 and the cleared
+  `PORT_WANT` bit of the session's output. The ESC keeps its supply
+  through the write.
+- On board 3 (remote servo node) an ESC wire or YGE ENTER with switched
+  power on a throttle output reaches `READY`: the output the session holds
+  as its target is no throttle to the rail's rules, the POWER page's
+  writes and the per-pass throttle hold while it is held. Every other
+  throttle output keeps the interlock.
+- On board 3 the panel's POWER write that would switch on a port whose
+  `BEC` bit is set (a new `PORT_WANT` bit with `RAIL` 1, or `RAIL` 1 with
+  the bit kept; without the switches `RAIL` 1 with any `BEC` bit) is
+  refused with BAD_VALUE.
 - MORE > COMPARE in LOGS lists a run log renamed on a computer or in FILES
   (`MYTEST.CSV`) in the choice list of every kind. Two renamed files, or a
   renamed one and an original, compare; a renamed file of another kind is

@@ -6,7 +6,12 @@
  * session's supply view and request go through prog_rail_view() and
  * prog_rail_set(), the panel's POWER writes through prog_rail_write().
  *
- * For test_prog_rail.c, test_prog_rail_kst.c and test_prog_rail_hitec.c.
+ * The throttle outputs power_throttle() names are g_throttle, and whether
+ * an ESC wire or YGE session holds its target g_esc_held: rig_ctx() puts
+ * them into g_rctx as iomcu_rsn.c's rail_ctx() does (prog_rail_throttle()).
+ *
+ * For test_prog_rail.c, test_prog_rail_kst.c, test_prog_rail_hitec.c,
+ * test_prog_rail_esc.c and test_prog_rail_yge.c.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -38,8 +43,25 @@ static uint32_t        g_rnow;      /* the rail's clock, ms */
 static bool            g_pd_by_hand;
 /* The module's output reading taken every pass, unless a case stalls it. */
 static bool            g_pd_no_samples;
+/* The throttle outputs power_throttle() names, and whether an ESC wire or
+ * YGE session holds the session's output. */
+static uint16_t        g_throttle;
+static bool            g_esc_held;
 
 /* ------------------------------------------------------------- the pages */
+
+/* iomcu_rsn.c's throttles(): the throttle outputs the session's rules, the
+ * page's writes and the per-pass hold judge. */
+static inline uint16_t rig_throttles(void)
+{
+    return prog_rail_throttle(g_throttle, (int)g_rail.port, g_esc_held);
+}
+
+/* iomcu_rsn.c's rail_ctx(): the throttles into the context. */
+static inline void rig_ctx(void)
+{
+    g_rctx.power.throttle = rig_throttles();
+}
 
 static inline uint16_t pw_reg(unsigned i)
 {
@@ -141,6 +163,8 @@ static inline void rig_start(bool switches, int k, bool pd_on)
 
     g_pd_by_hand = false;
     g_pd_no_samples = false;
+    g_throttle = 0u;
+    g_esc_held = false;
     power_init(&g_pw, switches, true);
     prog_rail_init(&g_rail);
     prog_rail_port(&g_rail, k);
