@@ -105,6 +105,38 @@ bool nsp_drop(nsp_t *s, node_srv_pw_why_t why)
     return true;
 }
 
+bool nsp_rail_busy(const nsp_t *s)
+{
+    return s->waiting || (s->on_what & NODE_SRV_PW_RAIL) != 0u;
+}
+
+void nsp_pump(nsp_t *s, node_srv_pol_t *p, uint32_t now)
+{
+    if (nsp_busy(s)) {
+        const node_srv_pw_why_t why = node_srv_pol_power_on(p, now);
+        if (why != NODE_SRV_PW_OK) {
+            (void)nsp_drop(s, why);
+        }
+    }
+    if (s->off_what != 0u) {
+        node_srv_pol_pw_off(p);
+    } else {
+        node_srv_pol_pw_off_done(p);
+    }
+}
+
+bool nsp_watch(nsp_t *s, bool rail_reads_on)
+{
+    if (!s->sup_mine || nsp_rail_busy(s) || rail_reads_on
+        || (s->off_what & NODE_SRV_PW_SUPPLY) != 0u) {
+        return false;
+    }
+    /* RAIL cleared by the IOmcu (a trip) or anyone but the screen: the PD
+     * mini the node switched on for it goes off too. */
+    s->off_what |= NODE_SRV_PW_SUPPLY;
+    return true;
+}
+
 void nsp_all_off_done(nsp_t *s)
 {
     s->off_what = 0u;
@@ -117,7 +149,8 @@ bool nsp_do_off(nsp_t *s, const nsp_ops_t *ops, uint16_t *power)
     uint8_t nack = 0u;
     if ((s->off_what & NODE_SRV_PW_RAIL) != 0u) {
         const uint16_t zero = 0u;
-        if (ops->write(ops->ctx, LINK_PAGE_POWER, LINK_PW_RAIL, 1u, &zero, false, &nack)) {
+        if (ops->write(ops->ctx, LINK_PAGE_POWER, LINK_PW_RAIL, 1u, &zero, NODE_SRV_X_PW_OFF, false,
+                       &nack)) {
             s->off_what &= (uint16_t)~NODE_SRV_PW_RAIL;
             power[LINK_PW_RAIL] = 0u;
         }
@@ -125,15 +158,16 @@ bool nsp_do_off(nsp_t *s, const nsp_ops_t *ops, uint16_t *power)
     const uint16_t ports = (uint16_t)(s->off_what & LINK_PW_PORT_ALL);
     if (ports != 0u && !ops->yield(ops->ctx)) {
         /* From PORT_WANT as the IOmcu holds it now: a copy may carry a bit
-         * cleared since.  Unread, every port goes off. */
+         * cleared since.  Unread, nothing is written and the OFF stays
+         * owed: read and written again at the next pass, and a silence of
+         * 1000ms makes the all-off writes owed, PORT_WANT 0 among them. */
         uint16_t regs[LINK_PW_PORT_WANT + 1u];
-        uint16_t want = 0u;
-        if (ops->read(ops->ctx, LINK_PAGE_POWER, (uint8_t)(LINK_PW_PORT_WANT + 1u), regs)) {
-            want = (uint16_t)(regs[LINK_PW_PORT_WANT] & ~ports);
-        }
-        if (!ops->yield(ops->ctx)
-            && ops->write(ops->ctx, LINK_PAGE_POWER, LINK_PW_PORT_WANT, 1u, &want, false,
-                          &nack)) {
+        const bool got = ops->read(ops->ctx, LINK_PAGE_POWER,
+                                   (uint8_t)(LINK_PW_PORT_WANT + 1u), regs, NODE_SRV_X_PW_READ);
+        const uint16_t want = got ? (uint16_t)(regs[LINK_PW_PORT_WANT] & ~ports) : 0u;
+        if (got && !ops->yield(ops->ctx)
+            && ops->write(ops->ctx, LINK_PAGE_POWER, LINK_PW_PORT_WANT, 1u, &want,
+                          NODE_SRV_X_PW_OFF, true, &nack)) {
             s->off_what &= (uint16_t)~ports;
             power[LINK_PW_PORT_WANT] = want;
         }
@@ -142,7 +176,8 @@ bool nsp_do_off(nsp_t *s, const nsp_ops_t *ops, uint16_t *power)
         && (s->off_what & NODE_SRV_PW_RAIL) == 0u) {
         /* After RAIL 0, as the all-off writes. */
         const uint16_t zero = 0u;
-        if (ops->write(ops->ctx, LINK_PAGE_SUPPLY, LINK_SP_OUTPUT, 1u, &zero, false, &nack)) {
+        if (ops->write(ops->ctx, LINK_PAGE_SUPPLY, LINK_SP_OUTPUT, 1u, &zero, NODE_SRV_X_PW_OFF,
+                       false, &nack)) {
             s->off_what &= (uint16_t)~NODE_SRV_PW_SUPPLY;
             s->sup_mine = false;
         }
@@ -204,7 +239,7 @@ static void reread_power(const nsp_t *s, const nsp_ops_t *ops, uint16_t *power)
 {
     uint16_t regs[LINK_PW_COUNT_RSN9];
     const uint8_t n = s->pw_count > LINK_PW_COUNT_RSN9 ? LINK_PW_COUNT_RSN9 : s->pw_count;
-    if (n > 0u && ops->read(ops->ctx, LINK_PAGE_POWER, n, regs)) {
+    if (n > 0u && ops->read(ops->ctx, LINK_PAGE_POWER, n, regs, NODE_SRV_X_PW_READ)) {
         memcpy(power, regs, (size_t)n * sizeof regs[0]);
     }
 }
@@ -218,7 +253,8 @@ static void rail_on(nsp_t *s, const nsp_ops_t *ops, uint16_t *power)
 {
     const uint16_t one = 1u;
     uint8_t nack = 0u;
-    if (!ops->write(ops->ctx, LINK_PAGE_POWER, LINK_PW_RAIL, 1u, &one, true, &nack)) {
+    if (!ops->write(ops->ctx, LINK_PAGE_POWER, LINK_PW_RAIL, 1u, &one, NODE_SRV_X_POWER, true,
+                    &nack)) {
         const node_srv_pw_why_t why = ops->gate(ops->ctx);
         s->off_what |= NODE_SRV_PW_RAIL;    /* it may have been taken */
         owe_supply_off(s);
@@ -245,7 +281,7 @@ static void rail_on(nsp_t *s, const nsp_ops_t *ops, uint16_t *power)
 static void supply_on(nsp_t *s, const nsp_ops_t *ops, uint16_t *supply, uint32_t now)
 {
     const uint16_t what = (uint16_t)(NODE_SRV_PW_RAIL | NODE_SRV_PW_SUPPLY);
-    if (!ops->read(ops->ctx, LINK_PAGE_SUPPLY, LINK_SP_COUNT, supply)) {
+    if (!ops->read(ops->ctx, LINK_PAGE_SUPPLY, LINK_SP_COUNT, supply, NODE_SRV_X_POWER)) {
         end(s, NODE_SRV_PWR_NO_ANSWER, 0u, 0u, what);
         return;
     }
@@ -262,7 +298,8 @@ static void supply_on(nsp_t *s, const nsp_ops_t *ops, uint16_t *supply, uint32_t
         /* OUTPUT with its set points in one frame, as the page takes an ON. */
         const uint16_t on[3] = { 1u, supply[LINK_SP_SET_MV], supply[LINK_SP_SET_MA] };
         uint8_t nack = 0u;
-        if (!ops->write(ops->ctx, LINK_PAGE_SUPPLY, LINK_SP_OUTPUT, 3u, on, true, &nack)) {
+        if (!ops->write(ops->ctx, LINK_PAGE_SUPPLY, LINK_SP_OUTPUT, 3u, on, NODE_SRV_X_POWER, true,
+                        &nack)) {
             s->sup_mine = true;     /* it may have been taken */
             owe_supply_off(s);
             const node_srv_pw_why_t why = ops->gate(ops->ctx);
@@ -313,12 +350,14 @@ void nsp_do_on(nsp_t *s, const nsp_ops_t *ops, uint16_t *power, uint16_t *supply
     /* A port: only its bit added to PORT_WANT as the IOmcu holds it now. */
     uint16_t regs[LINK_PW_PORT_WANT + 1u];
     uint8_t nack = 0u;
-    if (!ops->read(ops->ctx, LINK_PAGE_POWER, (uint8_t)(LINK_PW_PORT_WANT + 1u), regs)) {
+    if (!ops->read(ops->ctx, LINK_PAGE_POWER, (uint8_t)(LINK_PW_PORT_WANT + 1u), regs,
+                   NODE_SRV_X_POWER)) {
         end(s, NODE_SRV_PWR_NO_ANSWER, 0u, 0u, what);
         return;
     }
     const uint16_t want = (uint16_t)(regs[LINK_PW_PORT_WANT] | what);
-    if (!ops->write(ops->ctx, LINK_PAGE_POWER, LINK_PW_PORT_WANT, 1u, &want, true, &nack)) {
+    if (!ops->write(ops->ctx, LINK_PAGE_POWER, LINK_PW_PORT_WANT, 1u, &want, NODE_SRV_X_POWER,
+                    true, &nack)) {
         const node_srv_pw_why_t now_why = ops->gate(ops->ctx);
         end(s, now_why != NODE_SRV_PW_OK ? NODE_SRV_PWR_REFUSED : NODE_SRV_PWR_NO_ANSWER,
             (uint8_t)now_why, 0u, what);

@@ -198,7 +198,9 @@ typedef struct {
     uint8_t    hold_on;    /**< nss_hold_t of the press running */
     int8_t     hold_k;     /**< the output of the press's PORT hold, -1 none */
     uint8_t    rail;       /**< nsr_state_t */
-    bool       rail_asked; /**< RAIL reads 1: the RAIL button switches it off */
+    bool       rail_asked; /**< RAIL reads 1, the screen's RAIL ON is under way, or board 3's
+                                PD mini the screen switched on is on: the RAIL button
+                                switches it off */
     bool       rail_mv_ok; /**< rail_mv is known */
     uint16_t   rail_mv;    /**< board 4 RAIL_V, board 3 the PD mini's output, mV */
     bool       vin_ok;     /**< vin_mv is known */

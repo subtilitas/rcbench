@@ -303,6 +303,7 @@ typedef enum {
     NODE_SRV_X_CONTROL,  /**< CONTROL's ARM and THROTTLE at the poll */
     NODE_SRV_X_POWER,    /**< the screen's ON: RAIL 1, a new PORT_WANT bit, SUPPLY OUTPUT 1 */
     NODE_SRV_X_PW_OFF,   /**< the screen's OFF: RAIL 0, PORT_WANT, SUPPLY OUTPUT 0 */
+    NODE_SRV_X_PW_READ,  /**< a read of the screen's switch outside an ON: as NODE_SRV_X_PW_OFF */
 } node_srv_x_t;
 
 /**
@@ -320,7 +321,7 @@ typedef enum {
  * | CONTROL with a non-zero ARM | the policy's ARM differs from that value |
  * | CONTROL with a non-zero THROTTLE | the policy's THROTTLE is 0 |
  * | the screen's ON | a latch, the STOP flag, the IOmcu lost or not taken, an OFF from the screen owed |
- * | the screen's OFF | the all-off writes are owed, or CONTROL is owed now: they go first, and the all-off writes include RAIL 0, PORT_WANT 0 and SUPPLY OUTPUT 0 |
+ * | the screen's OFF and its reads | the all-off writes are owed, or CONTROL is owed now: they go first, and the all-off writes include RAIL 0, PORT_WANT 0 and SUPPLY OUTPUT 0 |
  * | a read | CONTROL is owed now (node_srv_out_t's ctl_now), or an OFF from the screen |
  *
  * CONTROL is owed now while the policy wants ARM 0 or THROTTLE 0 and the

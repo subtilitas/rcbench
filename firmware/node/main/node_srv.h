@@ -69,6 +69,8 @@ typedef struct {
     uint8_t  pw_result;                     /**< node_srv_pwr_t of the last */
     uint8_t  pw_why;                        /**< its node_srv_pw_why_t */
     uint8_t  pw_nack;                       /**< its LINK_NACK_* */
+    bool     pw_rail_busy;                  /**< a RAIL ON under way (nsp_rail_busy()) */
+    bool     pw_sup_mine;                   /**< board 3: the node switched the PD mini on */
     uint16_t pw_what;                       /**< its target: NODE_SRV_PW_RAIL or a port's bit;
                                                  with NODE_SRV_PW_SUPPLY when the PD mini's step ended it */
     uint32_t read_rows;                     /**< bit r: poll row r read since the last IDENTITY taken */

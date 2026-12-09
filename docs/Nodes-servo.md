@@ -114,7 +114,7 @@ The rail strip shows the servo rail as the POWER page reports it:
 | State | Board 3 | Board 4 (protocol 4.44 and later) | Colour |
 | --- | --- | --- | --- |
 | `RAIL OFF` | RAIL 0, TRIPPED 0 | STATE 0 (OFF) | grey |
-| `RAIL STARTING` | none | STATE 1 to 7 or 9 (the start's steps, HOLD) | amber |
+| `RAIL STARTING` | the screen's RAIL ON under way (the PD mini's step and wait) | STATE 1 to 7 or 9 (the start's steps, HOLD) | amber |
 | `RAIL ON <V>` | RAIL 1, the PD mini's output voltage | STATE 8 (RUN), RAIL_V | green |
 | `RAIL FAULT` | a TRIPPED bit set | STATE 10 (FAULT) | red |
 
@@ -131,8 +131,9 @@ too.
 
 ![Board 4, the rail stopped: PORT NOT FOUND S9](img/node-srv-rail-fault.png)
 
-The RAIL button reads `HOLD 2s: RAIL ON` while RAIL is 0 and `RAIL OFF`
-while it is 1. The channel view repeats the RAIL button at x 6, y 204,
+The RAIL button reads `RAIL OFF` while RAIL is 1, while the screen's RAIL
+ON is under way, and on board 3 while the PD mini the screen switched on
+is on; otherwise `HOLD 2s: RAIL ON`. The channel view repeats the RAIL button at x 6, y 204,
 150x32, and beside it at x 164 the port's button: `HOLD 2s: PORT ON`,
 `PORT OFF`, or `NO PORT SWITCH` (no FITTED bit, board 3 or a board 4
 without the switch), which does nothing. An ON acts after a completed 2s
@@ -149,15 +150,17 @@ or a new IDENTITY) ends the press running: its hold does not fire.
 | RAIL ON | RAIL 1 | 1: SUPPLY read; OUTPUT 1 with the page's SET_MV and SET_MA in one frame, refused on the node when the page is not enabled, the PD mini silent, or a set point is 0; skipped when the PD mini is on already. 2: wait until SUPPLY reads ON within -300mV and +150mV of SET_MV on 2 samples at least 100ms apart, 2500ms at most. 3: RAIL 1 |
 | RAIL OFF | RAIL 0 | RAIL 0, then SUPPLY OUTPUT 0 when the screen switched the PD mini on |
 | PORT ON | PORT_WANT read, then written with the port's bit added | the same |
-| PORT OFF | PORT_WANT read, then written without the port's bit; PORT_WANT 0 when the read goes unanswered | the same |
+| PORT OFF | PORT_WANT read, then written without the port's bit; when the read or the write goes unanswered, both again at the next pass | the same |
 
 On board 3 a RAIL ON that fails after the PD mini step (refused,
 unanswered, the wait run out, a STOP, a loss, a RAIL OFF) switches the PD
 mini off again when the screen switched it on, and an unanswered RAIL 1
 is followed by RAIL 0. A PD mini the panel switched on stays on for the
 screen's RAIL OFF; the all-off writes of a STOP or a loss switch it off
-whatever switched it on. While the node waits for the PD mini the RAIL
-button still reads `HOLD 2s: RAIL ON`; a second hold then does nothing.
+whatever switched it on. When RAIL reads 0 while the PD mini the screen
+switched on is on and no RAIL ON is under way (a trip, a clear by the
+IOmcu), the node writes SUPPLY OUTPUT 0 by itself. A second hold while a
+RAIL ON is under way does nothing.
 
 Every ON write goes out once and is not repeated. An ON is refused on the
 node while the panel is not LINKED (STANDALONE, PANEL LOST, no KEEPALIVE
@@ -199,10 +202,14 @@ shows the refusal. A refusal replaces the band's title for 3s:
 
 A PORT_WANT write starts from PORT_WANT read from the IOmcu directly before
 it, never from the screen's copy, which can be 100ms old: an ON adds only
-the held port's bit, an OFF clears only its own. Current limitation: a
-change of PORT_WANT by the IOmcu itself between that read and the write,
-one exchange of about 1ms, is written over; a bit the IOmcu cleared in
-that time is set again. An OFF goes before every read, is repeated until
+the held port's bit, an OFF clears only its own. Every PORT_WANT write
+goes out once, without the link's retry. Current limitation: whatever
+changes PORT_WANT on the IOmcu between that read's answer and the write's
+arrival is written over. A bit the IOmcu cleared in that time is set
+again, and on board 4 a programming session's port bit, which PORT_WANT
+reads set while the session holds the port, is written back and taken as
+a new bit if the session ends in that time. The window is one exchange
+long; its length on the ES3C28P is not measured. An OFF goes before every read, is repeated until
 the IOmcu answers, and gives way between its writes to the all-off writes
 and CONTROL, which switch off RAIL, PORT_WANT and SUPPLY themselves. It
 does not stop the bench and does not change SAFE or ARMED. A STOP, a lost

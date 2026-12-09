@@ -6,7 +6,7 @@
  *
  * | Board | OFF | STARTING | ON | FAULT |
  * | --- | --- | --- | --- | --- |
- * | 3 | RAIL 0, TRIPPED 0 | never | RAIL 1 | RAIL 0, TRIPPED set |
+ * | 3 | RAIL 0, TRIPPED 0 | the screen's RAIL ON under way (pw_rail_busy) | RAIL 1 | RAIL 0, TRIPPED set |
  * | 4 (4.44 or later) | STATE OFF | every other STATE | STATE RUN | STATE FAULT |
  *
  * Why: on board 4 REASON by name (link_pw_reason_name()), with the port

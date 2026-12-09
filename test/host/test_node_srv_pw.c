@@ -18,6 +18,7 @@
 
 #include "link_pages.h"
 #include "node_srv.h"
+#include "node_srv_policy.h"
 #include "node_srv_pw.h"
 
 /** @brief One write the fake took. */
@@ -26,7 +27,8 @@ typedef struct {
     uint8_t  off;
     uint8_t  n;
     uint16_t v0;
-    bool     on;
+    bool     on;     /**< an ON's kind */
+    bool     once;   /**< sent without the retry */
 } wr_t;
 
 /** @brief The fake IOmcu. */
@@ -46,24 +48,46 @@ typedef struct {
     node_srv_pw_why_t gate;             /**< the gate */
     bool     yield;                     /**< the all-off writes owed */
     uint16_t reason_on_nack;            /**< REASON the IOmcu sets with a NACK */
+    node_srv_pol_t *pol;                /**< when set: each exchange asks node_srv_pol_keep() first, as the link's */
+    node_srv_out_t out;                 /**< the last step for it */
+    unsigned given_up;                  /**< exchanges keep() gave up */
 } fake_t;
 
 static fake_t F;
 
 static nsp_t *off_into;   /**< a RAIL OFF posted here during the next write */
 
+/**
+ * @brief What the link does before it sends: node_srv_pol_keep() for the
+ *        exchange's kind, when a policy is attached.
+ * @param kind The kind.
+ * @return true to send.
+ */
+static bool f_keep(node_srv_x_t kind)
+{
+    if (F.pol != NULL && !node_srv_pol_keep(F.pol, &F.out, kind, 0u, 0u)) {
+        ++F.given_up;
+        return false;
+    }
+    return true;
+}
+
 static bool f_write(void *ctx, uint8_t page, uint8_t off, uint8_t n, const uint16_t *regs,
-                    bool on, uint8_t *nack)
+                    node_srv_x_t kind, bool once, uint8_t *nack)
 {
     (void)ctx;
     *nack = 0u;
+    if (!f_keep(kind)) {
+        return false;
+    }
+    const bool on = kind == NODE_SRV_X_POWER;
     if (off_into != NULL) {
         /* The pump inside the exchange takes a RAIL OFF. */
         nsp_post_off(off_into, NODE_SRV_PW_RAIL);
         off_into = NULL;
     }
     if (F.nw < 16u) {
-        F.w[F.nw++] = (wr_t){ page, off, n, regs[0], on };
+        F.w[F.nw++] = (wr_t){ page, off, n, regs[0], on, once };
     }
     if (F.mute && page == F.mute_page && off == F.mute_off) {
         return false;
@@ -81,10 +105,10 @@ static bool f_write(void *ctx, uint8_t page, uint8_t off, uint8_t n, const uint1
     return true;
 }
 
-static bool f_read(void *ctx, uint8_t page, uint8_t n, uint16_t *out)
+static bool f_read(void *ctx, uint8_t page, uint8_t n, uint16_t *out, node_srv_x_t kind)
 {
     (void)ctx;
-    if (F.mute_reads) {
+    if (!f_keep(kind) || F.mute_reads) {
         return false;
     }
     ++F.reads;
@@ -392,11 +416,18 @@ TEST_CASE(port_want_is_read_before_each_write)
     CHECK(nsp_do_off(&s, &k_ops, pw));
     CHECK_EQ(F.power[LINK_PW_PORT_WANT], 0x0010u);
     CHECK(!F.w[1].on);
-    /* Unread: every port off, never a bit set. */
+    /* Unread: nothing written, the OFF stays owed and goes at the next
+     * pass. */
     F.mute_reads = true;
     nsp_post_off(&s, 1u << 4);
+    const unsigned before = F.nw;
+    CHECK(!nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.nw, before);
+    CHECK_EQ(s.off_what, 1u << 4);
+    F.mute_reads = false;
     CHECK(nsp_do_off(&s, &k_ops, pw));
     CHECK_EQ(F.power[LINK_PW_PORT_WANT], 0u);
+    F.mute_reads = true;
     /* An ON whose read goes unanswered sends nothing. */
     const unsigned nw = F.nw;
     nsp_post_on(&s, 1u << 2, NODE_SRV_PW_OK);
@@ -465,6 +496,118 @@ TEST_CASE(a_rail_off_during_the_pd_minis_write_ends_the_on)
     CHECK_EQ(F.power[LINK_PW_RAIL], 0u);
 }
 
+/**
+ * @brief A policy with a panel linked, the IOmcu of board 3 taken and the
+ *        all-off writes answered, attached to the fake as the link's.
+ * @param p Receives it.
+ */
+static void with_policy(node_srv_pol_t *p)
+{
+    node_srv_pol_init(p, 0u);
+    node_srv_pol_ble(p, 0u, true);
+    node_srv_pol_keepalive(p, 0u, false);
+    node_srv_pol_answer(p, 0u);
+    CHECK(node_srv_pol_identity(p, 4u, 41u, 3u));
+    node_srv_pol_off_done(p, p->off_gen);
+    node_srv_pol_step(p, 0u, &F.out);
+    F.pol = p;
+}
+
+TEST_CASE(a_port_off_through_the_policy_clears_only_its_own_bit)
+{
+    nsp_t s;
+    node_srv_pol_t p;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    board3(&s);
+    nsp_board(&s, 4u, 13u);
+    with_policy(&p);
+    F.power[LINK_PW_PORT_WANT] = 0x0013u;      /* S1, S2, S5 on */
+    nsp_post_off(&s, 1u << 1);
+    nsp_pump(&s, &p, 0u);                      /* as the link's pump */
+    CHECK(p.pw_off);                           /* every poll read gives way */
+    CHECK(nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.given_up, 0u);
+    CHECK_EQ(F.power[LINK_PW_PORT_WANT], 0x0011u);
+    nsp_pump(&s, &p, 0u);
+    CHECK(!p.pw_off);
+    /* A STOP's all-off writes owed: the OFF's read and write give way. */
+    nsp_post_off(&s, 1u << 0);
+    node_srv_pol_stop(&p, 1u);
+    node_srv_pol_step(&p, 1u, &F.out);
+    nsp_pump(&s, &p, 1u);
+    CHECK(!nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.power[LINK_PW_PORT_WANT], 0x0011u);
+}
+
+TEST_CASE(an_on_through_the_policy_goes_once_and_an_off_ends_it)
+{
+    nsp_t s;
+    node_srv_pol_t p;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    uint16_t sp[LINK_SP_COUNT] = { 0 };
+    board3(&s);
+    nsp_board(&s, 4u, 13u);
+    with_policy(&p);
+    F.gate = NODE_SRV_PW_OK;
+    F.power[LINK_PW_PORT_WANT] = 0x0001u;
+    nsp_post_on(&s, 1u << 3, NODE_SRV_PW_OK);
+    nsp_pump(&s, &p, 0u);
+    nsp_do_on(&s, &k_ops, pw, sp, 0u);
+    CHECK_EQ(F.power[LINK_PW_PORT_WANT], 0x0009u);
+    CHECK(F.w[0].once);
+    /* Every PORT_WANT write goes once; RAIL 0 and OUTPUT 0 may repeat. */
+    nsp_post_off(&s, (uint16_t)(NODE_SRV_PW_RAIL | (1u << 3)));
+    nsp_pump(&s, &p, 0u);
+    CHECK(nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.w[1].off, LINK_PW_RAIL);
+    CHECK(!F.w[1].once);
+    CHECK_EQ(F.w[2].off, LINK_PW_PORT_WANT);
+    CHECK(F.w[2].once);
+    /* An OFF owed: the ON's read is given up before it goes. */
+    nsp_post_on(&s, 1u << 5, NODE_SRV_PW_OK);
+    node_srv_pol_pw_off(&p);
+    const unsigned nw = F.nw;
+    nsp_do_on(&s, &k_ops, pw, sp, 0u);
+    CHECK_EQ(F.nw, nw);
+    CHECK(F.given_up > 0u);
+}
+
+TEST_CASE(the_pump_drops_an_on_when_the_gate_closes)
+{
+    nsp_t s;
+    node_srv_pol_t p;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    uint16_t sp[LINK_SP_COUNT] = { 0 };
+    board3(&s);
+    with_policy(&p);
+    nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
+    nsp_do_on(&s, &k_ops, pw, sp, 0u);         /* the PD mini on, waiting */
+    CHECK(nsp_rail_busy(&s));
+    nsp_pump(&s, &p, 10u);
+    CHECK(nsp_rail_busy(&s));
+    node_srv_pol_stop(&p, 20u);
+    node_srv_pol_step(&p, 20u, &F.out);
+    nsp_pump(&s, &p, 20u);
+    CHECK(!nsp_rail_busy(&s));
+    CHECK_EQ(s.end.why, NODE_SRV_PW_STOP);
+    CHECK(p.pw_off);                           /* OUTPUT 0 owed */
+}
+
+TEST_CASE(rail_cleared_by_the_iomcu_switches_the_nodes_pd_mini_off)
+{
+    nsp_t s;
+    board3(&s);
+    CHECK(!nsp_watch(&s, false));              /* not the node's */
+    s.sup_mine = true;
+    CHECK(!nsp_watch(&s, true));               /* RAIL reads 1 */
+    s.waiting = true;
+    CHECK(!nsp_watch(&s, false));              /* the ON under way */
+    s.waiting = false;
+    CHECK(nsp_watch(&s, false));               /* a trip cleared RAIL */
+    CHECK_EQ(s.off_what, NODE_SRV_PW_SUPPLY);
+    CHECK(!nsp_watch(&s, false));              /* once */
+}
+
 TEST_CASE(one_on_at_a_time_and_none_against_its_own_off)
 {
     nsp_t s;
@@ -495,6 +638,10 @@ int main(void)
     RUN(a_refused_write_reads_power_again_for_the_reason);
     RUN(the_screens_off_gives_way_between_its_writes);
     RUN(a_rail_off_during_the_pd_minis_write_ends_the_on);
+    RUN(a_port_off_through_the_policy_clears_only_its_own_bit);
+    RUN(an_on_through_the_policy_goes_once_and_an_off_ends_it);
+    RUN(the_pump_drops_an_on_when_the_gate_closes);
+    RUN(rail_cleared_by_the_iomcu_switches_the_nodes_pd_mini_off);
     RUN(one_on_at_a_time_and_none_against_its_own_off);
     return test_summary("node_srv_pw");
 }

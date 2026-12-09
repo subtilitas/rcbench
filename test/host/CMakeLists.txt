@@ -495,10 +495,12 @@ target_sources(test_node_srv_power PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_rail.c")
 target_include_directories(test_node_srv_power PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
-# The screen's switch as a sequence over a fake IOmcu (node_srv_pw.c).
+# The screen's switch as a sequence over a fake IOmcu (node_srv_pw.c), with
+# the real policy's keep() and gate (node_srv_policy.c) where a case attaches it.
 rcbench_suite(node_srv_pw)
 target_sources(test_node_srv_pw PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_pw.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_pw.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
 target_include_directories(test_node_srv_pw PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 rcbench_suite(link_pw_names)

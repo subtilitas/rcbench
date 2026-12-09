@@ -249,7 +249,12 @@ static void rail_of(nss_model_t *m, const node_srv_view_t *v)
 {
     const bool sp_on = (v->supply[LINK_SP_FLAGS] & LINK_SP_ONLINE) != 0u;
     m->rail = nsr_state(v);
-    m->rail_asked = v->power[LINK_PW_RAIL] != 0u;
+    /* RAIL OFF is offered while RAIL reads 1, while the screen's RAIL ON
+     * is under way, and while the PD mini the screen switched on is on. */
+    m->rail_asked = v->power[LINK_PW_RAIL] != 0u || v->pw_rail_busy
+                    || (v->pw_sup_mine
+                        && (v->supply[LINK_SP_OUTPUT] != 0u
+                            || (v->supply[LINK_SP_FLAGS] & LINK_SP_ON) != 0u));
     m->on_ok = m->link == NSS_LINK_LINKED;
     (void)nsr_why(v, m->rail_why, sizeof m->rail_why);
     if (nsr_rsn9(v)) {
@@ -262,7 +267,7 @@ static void rail_of(nss_model_t *m, const node_srv_view_t *v)
         m->rail_mv = v->supply[LINK_SP_V_MV];
         m->vin_ok = sp_on;
         m->vin_mv = v->supply[LINK_SP_VIN_MV];
-        if (m->rail_why[0] == '\0' && m->rail_asked
+        if (m->rail_why[0] == '\0' && v->power[LINK_PW_RAIL] != 0u
             && (v->supply[LINK_SP_FLAGS] & LINK_SP_ON) == 0u) {
             (void)snprintf(m->rail_why, sizeof m->rail_why, "%s",
                            nss_text(NSS_T_PD_OFF, m->lang));

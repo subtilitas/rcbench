@@ -32,6 +32,9 @@ uint8_t nsr_state(const node_srv_view_t *v)
     if (v->power[LINK_PW_RAIL] != 0u) {
         return NSR_ON;
     }
+    if (v->pw_rail_busy) {
+        return NSR_STARTING;    /* the screen's RAIL ON: the PD mini first */
+    }
     return v->power[LINK_PW_TRIPPED] != 0u ? NSR_FAULT : NSR_OFF;
 }
 

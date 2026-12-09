@@ -1679,7 +1679,8 @@ IOmcu: board 3's RAIL ON through the PD mini, its set points, the wait in
 band and its 2500ms, RAIL 1 refused or unanswered switching the PD mini
 off, a PD mini the panel switched on left on, PORT_WANT read before each
 write, POWER read again after a refusal, the OFF giving way, drops by a
-STOP, a loss or an OFF) and `test_link_pw_names` (every REASON 0 to 26 and
+STOP, a loss or an OFF, the reads and writes through the real policy's
+keep(), PORT_WANT writes sent once, the PD mini off when RAIL is cleared) and `test_link_pw_names` (every REASON 0 to 26 and
 an unknown value, the TRIPPED words, a small buffer).
 
 ### The round node's faces

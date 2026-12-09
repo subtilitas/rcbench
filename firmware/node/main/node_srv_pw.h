@@ -49,18 +49,24 @@ extern "C" {
 /** @brief The time between the first and the last sample in band, ms. */
 #define NSP_SETTLE_MS 100u
 
-/** @brief The exchanges the sequence uses; each returns whether answered. */
+/**
+ * @brief The exchanges the sequence uses; each returns whether answered.
+ *        The sequence names each exchange's kind for node_srv_pol_keep():
+ *        NODE_SRV_X_POWER for an ON's reads and writes, NODE_SRV_X_PW_OFF
+ *        for an OFF's writes, NODE_SRV_X_PW_READ for its other reads.
+ */
 typedef struct {
     void *ctx; /**< for the functions */
     /**
-     * @brief Write registers.  @p on: an ON, sent once and given up by
-     *        node_srv_pol_keep(NODE_SRV_X_POWER); else an OFF.
+     * @brief Write registers as @p kind; @p once: sent once, the link's
+     *        retry cancelled (every ON, and every PORT_WANT write, whose
+     *        value is only right at the moment it was read).
      * @return true when answered; *nack 0 for an ACK, else LINK_NACK_*.
      */
     bool (*write)(void *ctx, uint8_t page, uint8_t off, uint8_t n,
-                  const uint16_t *regs, bool on, uint8_t *nack);
-    /** @brief Read registers 0 to n - 1 of a page; true with DATA. */
-    bool (*read)(void *ctx, uint8_t page, uint8_t n, uint16_t *out);
+                  const uint16_t *regs, node_srv_x_t kind, bool once, uint8_t *nack);
+    /** @brief Read registers 0 to n - 1 of a page as @p kind; true with DATA. */
+    bool (*read)(void *ctx, uint8_t page, uint8_t n, uint16_t *out, node_srv_x_t kind);
     /** @brief The ON gate now: node_srv_pol_power_on(). */
     node_srv_pw_why_t (*gate)(void *ctx);
     /** @brief Whether the all-off writes or CONTROL are owed now. */
@@ -155,6 +161,32 @@ bool nsp_drop(nsp_t *s, node_srv_pw_why_t why);
  * @return true when one is.
  */
 bool nsp_busy(const nsp_t *s);
+
+/**
+ * @brief Whether a RAIL ON is under way: waiting to go out or waiting for
+ *        the PD mini.  The screen offers RAIL OFF meanwhile.
+ * @param s The state.
+ * @return true when one is.
+ */
+bool nsp_rail_busy(const nsp_t *s);
+
+/**
+ * @brief The pump's part, after the policy's step: an ON waiting or
+ *        waiting for the PD mini is dropped when the gate closes, and the
+ *        policy's pw_off follows the OFFs owed.
+ * @param s The state.  @param p The policy.  @param now The clock.
+ */
+void nsp_pump(nsp_t *s, node_srv_pol_t *p, uint32_t now);
+
+/**
+ * @brief Board 3: the PD mini the node switched on goes off when RAIL
+ *        reads 0 outside a RAIL ON under way (a trip, a clear by the
+ *        IOmcu): error means all outputs off.
+ * @param s The state.
+ * @param rail_reads_on RAIL as POWER was last read.
+ * @return true when SUPPLY OUTPUT 0 became owed.
+ */
+bool nsp_watch(nsp_t *s, bool rail_reads_on);
 
 /**
  * @brief The all-off writes answered: RAIL 0, PORT_WANT 0 and SUPPLY

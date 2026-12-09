@@ -345,7 +345,7 @@ bool node_srv_pol_keep(const node_srv_pol_t *p, const node_srv_out_t *out,
          * the OFF goes next. */
         return pw_gate(p) == NODE_SRV_PW_OK && !p->pw_off;
     }
-    if (kind == NODE_SRV_X_PW_OFF) {
+    if (kind == NODE_SRV_X_PW_OFF || kind == NODE_SRV_X_PW_READ) {
         return !out->ctl_now;
     }
     if (kind == NODE_SRV_X_CONTROL) {

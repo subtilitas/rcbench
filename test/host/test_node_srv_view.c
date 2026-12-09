@@ -852,6 +852,26 @@ TEST_CASE(board_3s_rail_shows_its_pd_mini_and_trip_words)
     CHECK_EQ(m.rail, NSR_FAULT);
     CHECK_STR_EQ(m.rail_why, "OVERCURRENT S5");
     check_fit(&m, &t);
+    /* The screen's RAIL ON under way: STARTING, and RAIL OFF offered. */
+    v.power[LINK_PW_TRIPPED] = 0u;
+    v.supply[LINK_SP_FLAGS] = LINK_SP_ONLINE;
+    v.pw_rail_busy = true;
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK_EQ(m.rail, NSR_STARTING);
+    CHECK(m.rail_asked);
+    CHECK_STR_EQ(m.rail_why, "");              /* no PD MINI OFF while starting */
+    check_fit(&m, &t);
+    /* The PD mini the screen switched on, RAIL cleared by the IOmcu: OFF. */
+    v.pw_rail_busy = false;
+    v.pw_sup_mine = true;
+    v.supply[LINK_SP_OUTPUT] = 1u;
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK_EQ(m.rail, NSR_OFF);
+    CHECK(m.rail_asked);
+    v.supply[LINK_SP_OUTPUT] = 0u;
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK(!m.rail_asked);
+    v.pw_sup_mine = false;
     /* Without a panel the ON buttons are grey; the node refuses them. */
     v.pol.panel = NODE_SRV_STANDALONE;
     nss_build(&m, &v, &t, RCNODE_LANG_EN);

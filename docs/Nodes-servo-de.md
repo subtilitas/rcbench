@@ -120,7 +120,7 @@ Die Schienenleiste zeigt die Servoschiene, wie die Seite POWER sie meldet:
 | Zustand | Board 3 | Board 4 (ab Protokoll 4.44) | Farbe |
 | --- | --- | --- | --- |
 | `SCHIENE AUS` | RAIL 0, TRIPPED 0 | STATE 0 (OFF) | grau |
-| `SCHIENE STARTET` | keiner | STATE 1 bis 7 oder 9 (die Schritte des Starts, HOLD) | Bernstein |
+| `SCHIENE STARTET` | das SCHIENE EIN des Bildschirms läuft (Schritt und Warten des PD mini) | STATE 1 bis 7 oder 9 (die Schritte des Starts, HOLD) | Bernstein |
 | `SCHIENE EIN <V>` | RAIL 1, die Ausgangsspannung des PD mini | STATE 8 (RUN), RAIL_V | grün |
 | `SCHIENE FEHLER` | ein Bit in TRIPPED gesetzt | STATE 10 (FAULT) | rot |
 
@@ -137,8 +137,9 @@ die auch die Konsole der rsn9-Firmware nutzt; sie bleiben englisch.
 
 ![Board 4, die Schiene gestoppt: PORT NOT FOUND S9](img/de/node-srv-rail-fault.png)
 
-Die Taste SCHIENE zeigt `2s: SCHIENE EIN`, solange RAIL 0 ist, und
-`SCHIENE AUS`, solange es 1 ist. Die Kanalansicht wiederholt die Taste
+Die Taste SCHIENE zeigt `SCHIENE AUS`, solange RAIL 1 ist, solange das
+SCHIENE EIN des Bildschirms läuft und auf Board 3, solange der PD mini,
+den der Bildschirm eingeschaltet hat, ein ist; sonst `2s: SCHIENE EIN`. Die Kanalansicht wiederholt die Taste
 SCHIENE bei x 6, y 204, 150x32, und daneben bei x 164 die Taste des Ports:
 `2s: PORT EIN`, `PORT AUS` oder `KEIN PORTSCHALTER` (kein FITTED-Bit,
 Board 3 oder ein Board 4 ohne den Schalter), die nichts tut. Ein EIN wirkt
@@ -156,7 +157,7 @@ neue IDENTITY) beendet den laufenden Druck: sein Halten löst nicht aus.
 | SCHIENE EIN | RAIL 1 | 1: SUPPLY lesen; OUTPUT 1 mit SET_MV und SET_MA der Seite in einem Frame, vom Knoten abgelehnt, wenn die Seite nicht aktiv ist, der PD mini schweigt oder ein Sollwert 0 ist; übersprungen, wenn der PD mini schon ein ist. 2: warten, bis SUPPLY auf 2 Messwerten mindestens 100ms auseinander ON innerhalb von -300mV und +150mV um SET_MV meldet, höchstens 2500ms. 3: RAIL 1 |
 | SCHIENE AUS | RAIL 0 | RAIL 0, danach SUPPLY OUTPUT 0, wenn der Bildschirm den PD mini eingeschaltet hat |
 | PORT EIN | PORT_WANT lesen, dann mit dem Bit des Ports geschrieben | ebenso |
-| PORT AUS | PORT_WANT lesen, dann ohne das Bit des Ports geschrieben; PORT_WANT 0, wenn das Lesen unbeantwortet bleibt | ebenso |
+| PORT AUS | PORT_WANT lesen, dann ohne das Bit des Ports geschrieben; bleibt das Lesen oder das Schreiben unbeantwortet, beides erneut beim nächsten Durchgang | ebenso |
 
 Auf Board 3 schaltet ein SCHIENE EIN, das nach dem Schritt des PD mini
 scheitert (abgelehnt, unbeantwortet, Wartezeit abgelaufen, ein STOP, ein
@@ -164,9 +165,11 @@ Verlust, ein SCHIENE AUS), den PD mini wieder aus, wenn der Bildschirm ihn
 eingeschaltet hat, und auf ein unbeantwortetes RAIL 1 folgt RAIL 0. Ein
 PD mini, den das Panel eingeschaltet hat, bleibt beim SCHIENE AUS des
 Bildschirms ein; die Alles-aus-Schreibvorgänge eines STOP oder eines
-Verlusts schalten ihn aus, gleich wer ihn eingeschaltet hat. Solange der
-Knoten auf den PD mini wartet, zeigt die Taste weiter `2s: SCHIENE EIN`;
-ein zweites Halten tut dann nichts.
+Verlusts schalten ihn aus, gleich wer ihn eingeschaltet hat. Liest RAIL 0,
+während der PD mini, den der Bildschirm eingeschaltet hat, ein ist und
+kein SCHIENE EIN läuft (eine Auslösung, ein Löschen durch den IOmcu),
+schreibt der Knoten von sich aus SUPPLY OUTPUT 0. Ein zweites Halten,
+während ein SCHIENE EIN läuft, tut nichts.
 
 Jedes EIN geht einmal hinaus und wird nicht wiederholt. Ein EIN lehnt der
 Knoten ab, solange das Panel nicht VERBUNDEN ist (STANDALONE, PANEL WEG,
@@ -211,10 +214,15 @@ die Ablehnung zeigt. Eine Ablehnung ersetzt 3s lang den Titel im Band:
 Ein Schreiben von PORT_WANT geht von PORT_WANT aus, wie es unmittelbar
 davor vom IOmcu gelesen wird, nie von der Kopie des Bildschirms, die 100ms
 alt sein kann: ein EIN fügt nur das Bit des gehaltenen Ports hinzu, ein
-AUS löscht nur sein eigenes. Derzeitige Einschränkung: eine Änderung von
-PORT_WANT durch den IOmcu selbst zwischen diesem Lesen und dem Schreiben,
-ein Austausch von etwa 1ms, wird überschrieben; ein Bit, das der IOmcu in
-dieser Zeit gelöscht hat, wird wieder gesetzt. Ein AUS geht vor jedem
+AUS löscht nur sein eigenes. Jedes Schreiben von PORT_WANT geht einmal
+hinaus, ohne die Wiederholung der Verbindung. Derzeitige Einschränkung:
+was PORT_WANT auf dem IOmcu zwischen der Antwort auf dieses Lesen und dem
+Eintreffen des Schreibens ändert, wird überschrieben. Ein Bit, das der
+IOmcu in dieser Zeit gelöscht hat, wird wieder gesetzt, und auf Board 4
+wird das Port-Bit einer Programmiersitzung, das PORT_WANT gesetzt liest,
+solange die Sitzung den Port hält, zurückgeschrieben und als neues Bit
+genommen, wenn die Sitzung in dieser Zeit endet. Das Fenster ist einen
+Austausch lang; seine Länge auf dem ES3C28P ist nicht gemessen. Ein AUS geht vor jedem
 Lesen, wird wiederholt, bis der IOmcu antwortet, und lässt zwischen seinen
 Schreibvorgängen den Alles-aus-Schreibvorgängen und CONTROL den Vortritt,
 die RAIL, PORT_WANT und SUPPLY selbst ausschalten. Es stoppt den
