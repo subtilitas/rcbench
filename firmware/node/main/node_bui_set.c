@@ -435,7 +435,8 @@ void nb_pad_step(nb_t *s, int n)
         } else if (n < 0 && v > RCNODE_SHUNT_MIN_UOHM) {
             v -= shunt_step(v - 1u);
         }
-        v = v > RCNODE_SHUNT_MAX_UOHM ? RCNODE_SHUNT_MAX_UOHM : v;
+        v = v < RCNODE_SHUNT_MIN_UOHM ? RCNODE_SHUNT_MIN_UOHM
+            : v > RCNODE_SHUNT_MAX_UOHM ? RCNODE_SHUNT_MAX_UOHM : v;
     } else {
         v = naf_len_turn((uint16_t)(v > NAF_LEN_MAX ? NAF_LEN_MAX : v), n);
     }

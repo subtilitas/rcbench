@@ -14,6 +14,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <stdio.h>
 #include <stdlib.h>
 
 #include "greatest.h"
@@ -646,6 +647,74 @@ TEST_CASE(only_boot_and_home_turn)
     g_bs_geo = NUI_GEO_ROUND;
 }
 
+/** @brief The C6-1.47's NAME field shows the whole name, the cursor's
+ *  character in brackets, at every length and every cursor place, and no
+ *  text is cut. */
+TEST_CASE(c6_name_shows_every_length_and_cursor)
+{
+    static bs_t b;
+    static nui_page_t p;
+    static gfx_color_t fb[172 * 320];
+    const char *full = "F5B-PACK_XT90-AB";   /* 16, RCNODE_UNAME_MAX */
+    g_bs_geo = NUI_GEO_PORT;
+    for (size_t len = 0u; len <= RCNODE_UNAME_MAX; ++len) {
+        for (size_t cur = 0u; cur <= len && cur < RCNODE_UNAME_MAX; ++cur) {
+            bs_start(&b, RCNODE_ROLE_POWER, RCNODE_LANG_EN);
+            bs_setup(&b);
+            bs_row(&b, NRF_ROW_NAME);
+            memcpy(b.s.buf, full, len);
+            b.s.buf[len] = '\0';
+            b.s.cur = (uint8_t)cur;
+            bs_page(&b, &p);
+            char want[RCNODE_UNAME_MAX + 4u];
+            snprintf(want, sizeof want, "%.*s[%c]%s", (int)cur, full,
+                     cur < len ? full[cur] : '_',
+                     cur < len ? b.s.buf + cur + 1u : "");
+            const nui_item_t *f = NULL;
+            for (unsigned i = 0u; i < p.n; ++i) {
+                if (p.it[i].kind == NUI_K_FIELD) {
+                    f = &p.it[i];
+                }
+            }
+            if (f == NULL || strcmp(f->text, want) != 0) {
+                T_FAIL("len %u cur %u: \"%s\", want \"%s\"",
+                       (unsigned)len, (unsigned)cur,
+                       f != NULL ? f->text : "(none)", want);
+            }
+            gfx_canvas_t c;
+            gfx_canvas_init(&c, fb, 172, 320, 0);
+            (void)nui_clipped();
+            nui_draw(&p, &c, 0u);
+            CHECK_EQ(nui_clipped(), 0u);
+        }
+    }
+    g_bs_geo = NUI_GEO_ROUND;
+}
+
+/** @brief SHUNT's - never goes under 50uΩ, its + never over 10,000uΩ. */
+TEST_CASE(c6_shunt_stays_in_its_range_at_both_ends)
+{
+    static bs_t b;
+    g_bs_geo = NUI_GEO_PORT;
+    bs_start(&b, RCNODE_ROLE_POWER, RCNODE_LANG_EN);
+    bs_setup(&b);
+    bs_row(&b, NRF_ROW_SHUNT);
+    for (unsigned v = 50u; v <= 55u; ++v) {
+        snprintf(b.s.buf, sizeof b.s.buf, "%u", v);
+        (void)bs_tap(&b, NB_A_MINUS);
+        CHECK_STR_EQ(b.s.buf, "50");
+    }
+    CHECK_EQ(b.s.scr, NB_PAD);
+    snprintf(b.s.buf, sizeof b.s.buf, "%u", 9990u);
+    (void)bs_tap(&b, NB_A_PLUS);
+    CHECK_STR_EQ(b.s.buf, "10000");
+    (void)bs_tap(&b, NB_A_PLUS);
+    CHECK_STR_EQ(b.s.buf, "10000");
+    (void)bs_tap(&b, NB_A_MINUS);
+    CHECK_STR_EQ(b.s.buf, "9900");
+    g_bs_geo = NUI_GEO_ROUND;
+}
+
 int main(void)
 {
     RUN(boot_goes_home_at_10s_or_with_a_link);
@@ -664,5 +733,7 @@ int main(void)
     RUN(c6_steppers_step_inside_the_range);
     RUN(c6_name_takes_cursor_and_characters);
     RUN(only_boot_and_home_turn);
+    RUN(c6_name_shows_every_length_and_cursor);
+    RUN(c6_shunt_stays_in_its_range_at_both_ends);
     return test_summary("node_bui_nav");
 }

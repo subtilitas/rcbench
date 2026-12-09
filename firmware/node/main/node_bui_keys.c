@@ -207,14 +207,15 @@ static void c6_name(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     nui_item_t *it = c6_field(p, nb_row_name(lang, s->row));
     /* The character under the cursor in brackets; past the end "[_]". */
     const size_t len = strlen(s->buf);
+    /* The name, 2 brackets and a '_' past its end: 16 + 3 and the NUL. */
     char t[RCNODE_UNAME_MAX + 4u];
     size_t o = 0u;
-    for (size_t i = 0u; i <= len && o + 4u < sizeof t; ++i) {
-        if (i == s->cur) {
+    for (size_t i = 0u; i <= len && i <= RCNODE_UNAME_MAX; ++i) {
+        if (i == s->cur && o + 3u < sizeof t) {
             t[o++] = '[';
             t[o++] = i < len ? s->buf[i] : '_';
             t[o++] = ']';
-        } else if (i < len) {
+        } else if (i < len && o + 1u < sizeof t) {
             t[o++] = s->buf[i];
         }
     }

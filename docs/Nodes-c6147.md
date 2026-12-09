@@ -164,9 +164,8 @@ CALIBRATE's steps on this board: SCREEN UP, SCREEN DOWN, USB-C UP, USB-C
 DOWN, RIGHT EDGE UP (node +Y down), LEFT EDGE UP (node +Y up). The edges
 are named as the screen reads, USB-C at the top; the 1.85, read with
 USB-C at the bottom, names the same two steps LEFT EDGE UP and RIGHT EDGE
-UP (`NC_CAL_EDGE_SWAP` in the board header). Turned to landscape, the
-two steps name the top and the bottom edge ([Orientation](#orientation)).
-The console's
+UP (`NC_CAL_EDGE_SWAP` in the board header). CALIBRATE always draws
+upright, so these names hold in every ORIENTATION. The console's
 `ang cal face 3` reads `right edge up (+Y down)`, `ang cal face 2`
 `left edge up (+Y up)`.
 
@@ -190,7 +189,7 @@ edge (`test_node_bui`, English and German, upright and turned).
 | 10 to 29 | the band: the screen's name across the glass; no target |
 | 32 to 47 | the state line: the link, its bars, the battery |
 | 52 to 221 | the body: 2 rows of 70px at a pitch of 74px, 2 × 2 tiles, or the reading cards |
-| 226 to 295 | the strip: BACK first where the screen goes back, 2 buttons of 69px |
+| 226 to 295 | the strip: BACK first where the screen goes back, 2 buttons of 70px |
 
 BACK is the strip's first button with the panel's word (`BACK`, `ZURÜCK`):
 the round node's tag is too narrow on the 172px glass. Where a screen has
@@ -255,8 +254,6 @@ drops the spaces at either end.
 | ![DIM AFTER](img/c6node-setup-dim.png) | DIM AFTER's popup list |
 | ![SETUP while linked](img/c6node-setup-panel.png) | SETUP tapped while linked |
 | ![The switch-off's warning](img/c6node-off-warn.png) | the BOOT key held 5s |
-| ![ON USB](img/c6node-on-usb.png) | OFF on USB: the board stays powered |
-| ![SWITCHING OFF](img/c6node-switching-off.png) | the latch released |
 | ![The update](img/c6node-update-ask.png) | a firmware update: the BOOT key held 1s accepts |
 | ![The update under way](img/c6node-update-send.png) | the transfer at 42% |
 
@@ -285,12 +282,6 @@ controller's 240 columns hold the 172 visible ones from column 34; in
 landscape they are the frame's rows, and the 34 goes to the row window.
 The touch's points turn with the picture (`nui_turn_point()`).
 
-CALIBRATE names the steps by the screen as it reads. Turned, the long
-edges are the top and the bottom one: step 5 (node +Y down) reads TOP
-EDGE UP with USB-C at the left and BOTTOM EDGE UP with USB-C at the
-right, step 6 the other. Each step asks for the same pose of the board
-in every orientation.
-
 Turned, the boot screen, the ANGLE home and the popups draw at 320 x 172:
 the band's row holds the name at the left and the state line at the
 right (rows 6 to 23), the two cards stand side by side (rows 26 to 85),
@@ -309,13 +300,11 @@ screen turns back while they are open and turns again on the home.
 | ![ZERO SET, landscape](img/c6land-zero-set.png) | the 2s after a ZERO |
 | ![ZERO refused, landscape](img/c6land-zero-panel.png) | ZERO tapped while linked |
 | ![BATTERY LOW, landscape](img/c6land-battery-low.png) | the cell at 3.48V |
-| ![The boot screen, landscape](img/c6land-boot.png) | the boot screen turned |
+| ![The boot screen, landscape](img/c6land-boot.png) | the ANGLE role's boot screen turned |
 | ![The update, landscape](img/c6land-update-ask.png) | a firmware update offered |
 | ![The switch-off's warning, landscape](img/c6land-off-warn.png) | the BOOT key held 5s |
-| ![SWITCH OFF?, landscape](img/c6land-off-ask.png) | released from 5s |
+| ![SWITCH OFF?, landscape](img/c6land-off-ask.png) | released from 5s, in the ANGLE role |
 | ![BATTERY EMPTY, landscape](img/c6land-battery-empty.png) | under 3.30V: 2s, then deep sleep |
-| ![ON USB, landscape](img/c6land-on-usb.png) | OFF on USB |
-| ![SWITCHING OFF, landscape](img/c6land-switching-off.png) | the latch released |
 | ![The update under way, landscape](img/c6land-update-send.png) | the transfer at 42% |
 
 `python3 tools/render_rnode.py --board c6147l` writes the landscape screens,

@@ -172,8 +172,8 @@ UNTEN, USB-C OBEN, USB-C UNTEN, RECHTE KANTE OBEN (Knoten +Y unten), LINKE
 KANTE OBEN (Knoten +Y oben). Die Kanten heißen, wie das Display steht,
 USB-C oben; der 1.85, mit USB-C unten gelesen, nennt dieselben zwei
 Schritte LINKE KANTE OBEN und RECHTE KANTE OBEN (`NC_CAL_EDGE_SWAP` im
-Board-Header). Ins Querformat gedreht nennen die zwei Schritte die obere
-und die untere Kante ([Ausrichtung](#ausrichtung)). Die Konsole zeigt bei `ang cal face 3`
+Board-Header). KALIBRIEREN zeichnet immer aufrecht, also gelten diese
+Namen in jeder AUSRICHTUNG. Die Konsole zeigt bei `ang cal face 3`
 `right edge up (+Y down)`, bei `ang cal face 2` `left edge up (+Y up)`.
 
 Der NVS-Eintrag der Kalibrierung trägt Version 2: Offsets und Skalen im
@@ -197,7 +197,7 @@ des Rands (`test_node_bui`, Englisch und Deutsch, aufrecht und gedreht).
 | 10 bis 29 | das Band: der Name des Bildschirms über das Glas; kein Ziel |
 | 32 bis 47 | die Statuszeile: die Verbindung, ihre Balken, die Batterie |
 | 52 bis 221 | der Körper: 2 Zeilen von 70px im Abstand von 74px, 2 × 2 Kacheln oder die Messwert-Karten |
-| 226 bis 295 | die Leiste: ZURÜCK zuerst, wo der Bildschirm zurückgeht, 2 Schaltflächen von 69px |
+| 226 bis 295 | die Leiste: ZURÜCK zuerst, wo der Bildschirm zurückgeht, 2 Schaltflächen von 70px |
 
 ZURÜCK ist die erste Schaltfläche der Leiste mit dem Wort des Panels
 (`ZURÜCK`): der Tag des runden Knotens ist auf dem 172px-Glas zu
@@ -264,8 +264,6 @@ Leerzeichen an beiden Enden.
 | ![DIMMEN NACH](img/de/c6node-setup-dim.png) | die Popup-Liste von DIMMEN NACH |
 | ![SETUP mit Verbindung](img/de/c6node-setup-panel.png) | SETUP mit Verbindung getippt |
 | ![Die Warnung des Ausschaltens](img/de/c6node-off-warn.png) | die BOOT-Taste 5s gehalten |
-| ![AN USB](img/de/c6node-on-usb.png) | AUS an USB: das Board bleibt versorgt |
-| ![SCHALTET AUS](img/de/c6node-switching-off.png) | die Selbsthaltung gelöst |
 | ![Das Update](img/de/c6node-update-ask.png) | ein Firmware-Update: die BOOT-Taste 1s gehalten nimmt es an |
 | ![Das laufende Update](img/de/c6node-update-send.png) | die Übertragung bei 42% |
 
@@ -295,12 +293,6 @@ ab Spalte 34; im Querformat sind sie die Zeilen des Bildes, und die 34
 geht ins Zeilenfenster. Die Touch-Punkte drehen sich mit dem Bild
 (`nui_turn_point()`).
 
-KALIBRIEREN nennt die Schritte, wie das Display steht. Gedreht sind die
-langen Kanten die obere und die untere: Schritt 5 (Knoten +Y unten) heißt
-OBERE KANTE OBEN bei USB-C links und UNTERE KANTE OBEN bei USB-C rechts,
-Schritt 6 umgekehrt. Jeder Schritt verlangt in jeder Ausrichtung dieselbe
-Lage des Boards.
-
 Gedreht zeichnen Startbildschirm, ANGLE-Startseite und Popups in 320 x
 172: die Zeile des Bands hält links den Namen und rechts die Statuszeile
 (Zeilen 6 bis 23), die zwei Karten stehen nebeneinander (Zeilen 26 bis
@@ -320,13 +312,11 @@ sind, und dreht wieder auf der Startseite.
 | ![NULLPUNKT GESETZT, quer](img/de/c6land-zero-set.png) | die 2s nach einem NULLPUNKT |
 | ![NULLPUNKT abgelehnt, quer](img/de/c6land-zero-panel.png) | NULLPUNKT mit Verbindung getippt |
 | ![AKKU SCHWACH, quer](img/de/c6land-battery-low.png) | die Zelle bei 3,48V |
-| ![Der Startbildschirm, quer](img/de/c6land-boot.png) | der Startbildschirm gedreht |
+| ![Der Startbildschirm, quer](img/de/c6land-boot.png) | der Startbildschirm der Rolle ANGLE gedreht |
 | ![Das Update, quer](img/de/c6land-update-ask.png) | ein angebotenes Firmware-Update |
 | ![Die Warnung des Ausschaltens, quer](img/de/c6land-off-warn.png) | die BOOT-Taste 5s gehalten |
-| ![AUSSCHALTEN?, quer](img/de/c6land-off-ask.png) | ab 5s losgelassen |
+| ![AUSSCHALTEN?, quer](img/de/c6land-off-ask.png) | ab 5s losgelassen, in der Rolle ANGLE |
 | ![AKKU LEER, quer](img/de/c6land-battery-empty.png) | unter 3,30V: 2s, dann Deep Sleep |
-| ![AN USB, quer](img/de/c6land-on-usb.png) | AUS an USB |
-| ![SCHALTET AUS, quer](img/de/c6land-switching-off.png) | die Selbsthaltung gelöst |
 | ![Das laufende Update, quer](img/de/c6land-update-send.png) | die Übertragung bei 42% |
 
 `python3 tools/render_rnode.py --board c6147l` schreibt die Bildschirme im

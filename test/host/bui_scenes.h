@@ -1,8 +1,9 @@
 /*
  * The round node's bench-style screens in fixed states
  * (firmware/node/main/node_bui*.c), reached through the taps a user gives
- * where a tap reaches them: the scenes render_rnode.c draws into
- * docs/img/rnode-*.png and test_node_bui checks on the glass.
+ * where a tap reaches them: the scenes render_bnode.c draws into
+ * docs/img/rnode-*.png, c6node-*.png and c6land-*.png and test_node_bui
+ * checks on the glass.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -48,6 +49,9 @@ static uint8_t g_bs_geo = NUI_GEO_ROUND;
  */
 static void bs_start(bs_t *b, uint8_t role, uint8_t lang)
 {
+    if (g_bs_geo == NUI_GEO_LAND) {
+        role = RCNODE_ROLE_ANGLE;   /* the POWER role never turns */
+    }
     nst_vals_t v;
     memset(b, 0, sizeof *b);
     memset(&v, 0, sizeof v);
@@ -232,7 +236,8 @@ static const char *const k_bs_names[] = {
 /**
  * @brief Whether a scene is drawn on a frame: the round glass and the
  *        C6-1.47 upright draw every scene but the keyboard's pages and a
- *        typed value out of range (the C6-1.47 steps, it does not type);
+ *        typed value out of range (the C6-1.47 steps, it does not type),
+ *        and ON USB and SWITCHING OFF, which the C6-1.47 sleeps through;
  *        the C6-1.47 turned draws the ANGLE home, the boot screen and the
  *        popups only.
  * @param name the scene
@@ -242,15 +247,18 @@ static const char *const k_bs_names[] = {
 static inline bool bs_on_frame(const char *name, uint8_t geo)
 {
     static const char *const k_land[] = {
-        "boot", "angle", "zero-", "battery-", "off-", "on-usb",
-        "switching-off", "update-",
+        "boot", "angle", "zero-", "battery-", "off-", "update-",
     };
     if (geo == NUI_GEO_ROUND) {
         return true;
     }
     if (geo == NUI_GEO_PORT) {
+        /* The C6-1.47 sleeps in the latch's OFF step: no ON USB, no
+         * SWITCHING OFF. */
         return strcmp(name, "setup-name-digits") != 0
-               && strcmp(name, "setup-shunt-refused") != 0;
+               && strcmp(name, "setup-shunt-refused") != 0
+               && strcmp(name, "on-usb") != 0
+               && strcmp(name, "switching-off") != 0;
     }
     for (size_t i = 0u; i < sizeof k_land / sizeof k_land[0]; ++i) {
         if (strncmp(name, k_land[i], strlen(k_land[i])) == 0) {

@@ -147,13 +147,14 @@ LANGS = {"en": ".", "de": "de"}
 # The scenes the C6-1.47 shows in the POWER role only: its landscape frame
 # is the ANGLE role's.
 # The C6-1.47 upright draws every scene but the keyboard's pages and a
-# typed value out of range: it steps values, it does not type them
-# (bui_scenes.h, bs_on_frame()).
-PORT_SKIP = {"setup-name-digits", "setup-shunt-refused"}
+# typed value out of range (it steps values, it does not type them), and
+# ON USB and SWITCHING OFF, which it sleeps through (bui_scenes.h,
+# bs_on_frame()).
+PORT_SKIP = {"setup-name-digits", "setup-shunt-refused", "on-usb",
+             "switching-off"}
 
 # The C6-1.47 turned draws the boot screen, the ANGLE home and the popups.
-LAND_PREFIXES = ("boot", "angle", "zero-", "battery-", "off-", "on-usb",
-                 "switching-off", "update-")
+LAND_PREFIXES = ("boot", "angle", "zero-", "battery-", "off-", "update-")
 
 # board -> (image prefix, the renderer's frame, its scenes).
 BOARDS = {

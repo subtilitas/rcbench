@@ -3,8 +3,9 @@
  * (firmware/node/main/node_bui*.c): every scene the docs show, in English
  * and German, lies inside the safe circle (radius 174 about the middle,
  * 6px inside the glass's edge); every target is 56px (7.3mm) or more in
- * both directions, the panel's 7.2mm or more; no two targets overlap;
- * every text fits its item; no page runs out of items.
+ * both directions, the panel's 7.2mm or more; no two targets overlap and
+ * nothing lies under a target; every text fits its item; no page runs out
+ * of items.  The same on the C6-1.47's frames, upright and turned.
  *
  * The failures this is about: a German word that runs out of its button;
  * a row or a key cut by the round edge; a button too small to hit on a
@@ -46,6 +47,17 @@ static void check_page(const nui_page_t *p, const char *name, uint8_t lang)
                    it->r.w, it->r.h);
         }
         if (it->act == 0u) {
+            /* Nothing drawn under a target: a text there is hidden by the
+             * button or reads as its label. */
+            for (unsigned k = 0u; k < p->n; ++k) {
+                gfx_rect_t o;
+                if (p->it[k].act != 0u
+                    && gfx_rect_intersect(it->r, p->it[k].r, &o) && o.w > 0
+                    && o.h > 0) {
+                    T_FAIL("%s/%u: \"%s\" (kind %u) under target \"%s\"",
+                           name, lang, it->text, it->kind, p->it[k].text);
+                }
+            }
             continue;
         }
         if (it->r.w < f->tap || it->r.h < f->tap) {

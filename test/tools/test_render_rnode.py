@@ -139,11 +139,15 @@ def test_every_scene_has_its_two_committed_images():
 
 
 def test_the_landscape_board_draws_the_home_boot_and_popups_only():
-    """The turned frame shows the ANGLE home, the boot screen and the
-    popups; no SETUP screen, no POWER home."""
+    """The turned frame shows the home, boot and popups only.
+
+    No SETUP screen, no POWER home, nothing the C6-1.47 sleeps through.
+    """
     _, frame, scenes = rt.BOARDS["c6147l"]
     assert frame == "land"
     assert "angle" in scenes and "off-ask" in scenes and "boot" in scenes
     assert not any(n.startswith("setup-") for n in scenes)
     assert "meter" not in scenes and "cal-step" not in scenes
     assert "setup-name-digits" not in rt.BOARDS["c6147"][2]
+    assert "on-usb" not in rt.BOARDS["c6147"][2]
+    assert "switching-off" not in scenes

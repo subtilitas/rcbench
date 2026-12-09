@@ -1688,7 +1688,7 @@ for SHUNT and LENGTH, `<` `>` `-` `+` for NAME; turned to 320 x 172, the
 boot screen, the ANGLE home and the popups. `test_node_bui` holds every
 screen on both of its frames, `test_node_bui_nav` its BACK, steppers, NAME
 and turns. `render_rnode.py --check` holds 46 committed screens of the
-1.85, 44 of the C6-1.47 upright and 16 turned per language. The images
+1.85, 42 of the C6-1.47 upright and 14 turned per language. The images
 build. One mutex serializes drawing with the boot face drawn
 before it, touches reach the latch as activity, and the strip gets its
 all-off frame before the latch is released.
@@ -3133,7 +3133,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1492 committed screenshots to the current render, 746 in English and the same 746 in German, and `render_ui.py --fit` fails on a string that
+1484 committed screenshots to the current render, 742 in English and the same 742 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.

@@ -23,9 +23,13 @@
 /** @brief A reading card's height and the gap under it, px. @{ */
 #define CARD_H   50
 #define CARD_GAP 3 /**< under it */
+#define CARD_H_C6 48 /**< the C6-1.47 upright's: the line under the three
+                          clears the strip */
 /** @} */
 /** @brief A text line's height, px: 8x16. */
 #define LINE_H 16
+/** @brief The C6-1.47 upright's SWITCH OFF?: KEEP ON's top, px. */
+#define PORT_ASK_Y 96
 /** @brief A boot row's line on the C6-1.47, px. */
 #define BOOT_ROW_H 14
 /** @brief A popup's rim, px. */
@@ -232,6 +236,7 @@ static void page_power(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     static const dial_text_id_t k_lab[NV_Q_N] = { DIAL_L_VOLT, DIAL_L_CURR,
                                                   DIAL_L_PWR };
     const nui_frame_t *f = nui_frame(p->geo);
+    const int card_h = p->geo == NUI_GEO_PORT ? CARD_H_C6 : CARD_H;
     const uint8_t lang = l->lang;
     char t[NUI_TXT];
     nb_title(s, l, t, sizeof t);
@@ -240,15 +245,15 @@ static void page_power(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     const int64_t full[NV_Q_N] = { vfs, l->fs_ma,
                                    (int64_t)l->fs_ma * vfs / 1000 };
     for (int q = 0; q < NV_Q_N; ++q) {
-        const int y = f->body_y + q * (CARD_H + CARD_GAP);
+        const int y = f->body_y + q * (card_h + CARD_GAP);
         int x0 = 0;
         int x1 = 0;
-        if (!nui_span(f, y, y + CARD_H, &x0, &x1)) {
+        if (!nui_span(f, y, y + card_h, &x0, &x1)) {
             continue;
         }
         nui_item_t *it = nui_add(p, NUI_K_HERO,
                                  gfx_rect_make(x0 + 2, y, x1 - x0 - 4,
-                                               CARD_H), 0u);
+                                               card_h), 0u);
         nui_copy(it->text, sizeof it->text, nb_tx(lang, k_lab[q]));
         it->ink = k_ink[q];
         it->font = NUI_FONT_N32;
@@ -296,7 +301,7 @@ static void page_power(const nb_t *s, const nb_live_t *l, nui_page_t *p)
         note = line;
         ink = UI_C_TEXT_DIM;
     }
-    nui_line(p, f->body_y + 3 * (CARD_H + CARD_GAP), LINE_H, note,
+    nui_line(p, f->body_y + 3 * (card_h + CARD_GAP), LINE_H, note,
              NUI_FONT_8, ink);
     const nui_btn_t b[2] = {
         { nb_tx(lang, DIAL_N_MAXMIN), NB_A_PEAKS, 0u, 0u },
@@ -650,12 +655,13 @@ void nb_page_power(const nb_t *s, const nb_live_t *l,
         /* Turned, the 172 rows hold the question, the seconds, the
          * buttons and the hint from the title down. */
         const bool land = p->geo == NUI_GEO_LAND;
-        const int qy = land ? 28 : mid - 92;
+        const int qy = land ? 28 : p->geo == NUI_GEO_PORT ? 40 : mid - 92;
         nui_line(p, qy, land ? 22 : 28, nb_tx(lang, DIAL_SWOFF_ASK),
                  land ? NUI_FONT_12 : NUI_FONT_16, UI_C_WARN);
         snprintf(secs, sizeof secs, nb_tx(lang, DIAL_UPD_SECS),
                  (unsigned)o->secs);
-        nui_line(p, land ? 50 : mid - 58, land ? 14 : LINE_H, secs,
+        nui_line(p, land ? 50 : p->geo == NUI_GEO_PORT ? 72 : mid - 58,
+                 land ? 14 : LINE_H, secs,
                  land ? NUI_FONT_6 : NUI_FONT_8, UI_C_TEXT_DIM);
         const nui_btn_t b[2] = {
             { nb_tx(lang, DIAL_SWOFF_KEEP_ON), NB_A_KEEP, 0u,
@@ -663,8 +669,18 @@ void nb_page_power(const nb_t *s, const nb_live_t *l,
             { nb_tx(lang, DIAL_SWOFF_OFF), NB_A_OFF, UI_C_DANGER,
               o->focus_off ? NUI_F_ON : 0u },
         };
+        if (p->geo == NUI_GEO_PORT) {
+            /* 142px between the rims hold one 70px button a row: KEEP ON,
+             * OFF under it, the hint under both. */
+            nui_buttons(p, PORT_ASK_Y, &b[0], 1u);
+            nui_buttons(p, PORT_ASK_Y + f->pitch, &b[1], 1u);
+            nui_line(p, PORT_ASK_Y + f->pitch + f->tap + 6, 28,
+                     nb_tx(lang, DIAL_N_KEY_SELECTS), NUI_FONT_6,
+                     UI_C_TEXT_FAINT);
+            return;
+        }
         nui_buttons(p, land ? 66 : mid - 24, b, 2u);
-        nui_line(p, land ? 138 : mid + 44, pop_h(p, 14),
+        nui_line(p, land ? 138 : mid + 44, 14,
                  nb_tx(lang, DIAL_N_KEY_SELECTS), NUI_FONT_6, UI_C_TEXT_FAINT);
         return;
     }
