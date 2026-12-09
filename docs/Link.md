@@ -1893,11 +1893,59 @@ hold, with these differences:
 - The controller's own failures trip the page with `TRIPPED` bit 12
   (`LINK_PW_TRIP_RAIL`), and a critical alert with bit 9 and the port's
   bit as well: `RAIL` 0, the bench SAFE with the arm latch set.
-- `BEC` reads 0 and no SENSE window is judged for it: the INA3221s'
-  set-up is the controller's. SENSE reads their shunt and bus registers
-  only, and the rail controller's transactions on I2C0 go through core 1's
-  queue ahead of SENSE's
+- The INA3221s' set-up is the controller's. SENSE reads their shunt and
+  bus registers only, and the rail controller's transactions on I2C0 go
+  through core 1's queue ahead of SENSE's
   ([Parts another master sets up](LinkSensors.md#parts-another-master-sets-up)).
+- `BEC` is the controller's BEC check, not SENSE windows: every 50ms
+  outside a start and its tests, each port whose PORT_EN has been low for
+  20ms is read on its switched side (the INA3221 bus voltage, 8mV a
+  step). 500mV or more sets its bit, a lower reading clears it, a silent
+  part keeps it; a port on keeps its last bit. The controller switches a
+  port on only with its bit clear and a reading taken since its PORT_EN
+  last went low, whatever it is asked, so every port waits 20ms to 70ms
+  after an OFF before it can come on again. A start, its tests and the
+  port check clear every port's reading, so the first switch-on in RUN
+  waits for one as well. A port whose read fails is not switched on. In
+  RUN each INA3221 is read at least once a round, on its first channel
+  when none of its ports is due, so a part with every port on is checked
+  too. An INA3221 that fails 10 read rounds in a row (500ms), counted
+  from the rail's entry into RUN, stops the rail with `REASON` `INA LOST` (26): every port off and
+  `RAIL` 0, a trip like any other fault in RUN. A write that adds a
+  `PORT_WANT` bit whose `BEC` bit is set, or `RAIL` 1 with the bit kept,
+  is refused with BAD_VALUE. A write taken before the first reading after
+  an OFF is not refused; the port stays off if that reading is 500mV or
+  more. CONNECT, ESC wire's OPEN and a session's ON are refused as on
+  board 3, with one exception. After a session's own OFF of the output it
+  holds (its switch seen open), the session's next ON of that output
+  waits instead of being refused: the output is switched on only after a
+  reading taken since that OFF is under 500mV. The ON then runs the usual
+  wait from that reading. Without such a reading within 3000ms of the
+  OFF, the ON is refused, `REASON` reads `PORT STILL LIVE` (25), and the
+  output stays off. `BEC` always shows the bit as read.
+  A target whose input capacitance holds its port at 500mV or more for
+  more than 3000ms after the session's OFF ends the session's power
+  cycle this way: KST and Hitec report the supply not on in time, ESC
+  wire and YGE end ENTER with the result SUPPLY. The ON of every session
+  comes after its own minimum OFF time (KST 1000ms, Hitec the staged OFF
+  time, ESC wire and YGE 250ms plus 50ms), and each session gives its
+  supply 3000ms from its ON to read on. A Hitec OFF time under 100ms
+  with a charge that needs nearly 3000ms to fall can end the cycle with
+  the supply not on in time. A source on a port at the first start after the
+  IOmcu starts fails the port check with `PORT SHORT`.
+- Once the port check has found switches, `FITTED` and the page's own
+  mask are the ports it found. A write that adds a `PORT_WANT` bit for
+  another port is refused with BAD_VALUE, and so are CONNECT, ESC wire's
+  OPEN and a session's ON on it. `REASON` reads `PORT NOT FOUND` (24)
+  after a refused OPEN or ON. A refused CONNECT shows on the KST or Hitec
+  page and leaves `REASON` as it is. A session's claimed `PORT_WANT` bit
+  is not judged as a panel's new bit.
+  A session's wait that ends refused leaves the controller's or the port
+  check's reason in `REASON`.
+- A programming session's supply is the rail through its output's switch
+  ([Programming on board 4's rail](#programming-on-board-4s-rail)): while
+  a session holds its output, a `RAIL_MV` write that changes the set point
+  is refused with BUSY, and `PORT_WANT` bit k reads set as on board 3.
 
 | Register | Name | Meaning |
 | --- | --- | --- |
@@ -1944,11 +1992,6 @@ with F7 step 1 before any port.
 | 4.44 | board 4, 4.44 | 13 registers every 10ms; F8 runs |
 | 4.44 | board 4, 4.43 or older | 6 registers; the IOmcu's image holds RAIL_EN low |
 | 4.43 or older | board 4, 4.44 | 6 registers every 100ms; the pause request is not read, so F8 fails with F8 HEARTBEAT at the first start and holds the controller until the IOmcu restarts |
-
-Current limitations:
-
-- Programming sessions (KST, Hitec, ESC wire, YGE) do not switch the
-  converter: their supply is SUPPLY's, as on boards 1 and 2.
 
 `test/host/test_rsn9_rail.c` holds the controller and the port check to
 these rules on a model of the board, `test/host/test_rsn9_rail_test.c`
@@ -2143,6 +2186,76 @@ voltage for every port.
 without the switches; `test_prog_rail_off.c` puts each OFF against a
 waiting ON; `test_rail_bind.c` puts each activating write before, during
 and after a session, and a throttle bind against a powered port.
+
+#### Programming on board 4's rail
+
+On board 4 a KST, Hitec, ESC wire or YGE session's supply is the rail
+controller's converter through the output's switch
+(`shared/rsn9/rsn9_prog.c`, `firmware/iomcu/src/iomcu_rsn9.c`). The
+session's output is found as on board 3. Every rule of
+[Programming on the common rail](#programming-on-the-common-rail) holds
+with the converter in the PD mini's place:
+
+| Board 3 | Board 4 |
+| --- | --- |
+| the PD mini's set point | `RAIL_MV`, the converter's set point; the session's voltage is clamped to 800mV .. 8400mV, and the controller clamps REF to 063Fh (F13) |
+| the PD mini on, `RAIL` 1 | `RAIL` 1: the controller runs |
+| port k's switch | `PORT_WANT` bit k, which drives the controller's port enable |
+| fresh samples of the PD mini's output (`SAMPLES`) | the controller's RAIL readings, one each 1ms step |
+| a sample in the band: the PD mini online, read on, its set point asked and read back | the controller in RUN, its set point asked and written to REF (read back, F13), RAIL from 300mV under to 150mV over the voltage |
+| the PD mini switched off after a wait that moved it | `RAIL` 0 |
+| the session's current limit | not applied: the converter's IOUT_LIMIT and the port's INA3221 critical limit (4.0A) stand; the session's view reports 4000mA |
+| the PD mini's input voltage (the 1.0V headroom rule) | not reported: the buck-boost converter needs no headroom |
+
+- A session's ON from `RAIL` 0 sets `RAIL` 1 with every other port off:
+  the controller runs its start, on the first start after the IOmcu
+  starts with every start-up test (F7 step 1, F8, F9a, F9b, the port
+  check), and the output comes on only once RAIL reads the voltage for
+  100ms in RUN. On the board model of `test/host/rsn9_fake.h` that is
+  616ms from the ON for a first start and 128ms for a later one; not
+  measured on hardware. The wait ends refused at 2500ms, as on board 3,
+  under the sessions' own 3000ms supply timeouts.
+- The ON is also refused while the controller cannot start: no port
+  switches, a failed start-up test that holds it, a bench console test
+  run, a failure that no `RAIL` 0 has cleared. `REASON` then keeps the
+  controller's reason, as for a refused `RAIL` 1. The session's supply
+  reads latched before it asks, so ESC wire and YGE refuse ENTER with
+  `SUPPLY_OFF`.
+- The SUPPLY page's OUTPUT 0 that the session holds is the panel's OFF of
+  the session's output: it waits for a running write as `PORT_WANT`
+  without bit k does, and the session's ON stands refused until it lets
+  go.
+- During F8 the controller pauses the heartbeat itself: a waiting ON is
+  judged with the heartbeat taken as live, as the page is. When F8 ends
+  without it, the page and the session go off.
+- In the F8 of a start that the holding session's own ON began, the
+  session's page (KST, Hitec, ESC wire, YGE) is stepped with the heartbeat
+  taken as live and without the heartbeat's stop edge, so ENTER outlives
+  the 300ms pause. The link failsafe stops it at once, as always. A STOP
+  or a heartbeat lost in that F8 cannot be told from the pause on the
+  IOmcu, so it reaches the session when F8 ends: at most 800ms after the
+  pause began (the 300ms pause and up to 500ms for the heartbeat to
+  return), else the controller fails NO HEARTBEAT and the page goes off.
+  The rail is under 1.0V for that whole F8 (the gate blocks it), so
+  nothing is powered in that window. A heartbeat lost outside that F8
+  stops the session at once.
+- An ESC wire or YGE target output that the session holds is no throttle
+  to the session's rules or to the per-pass throttle hold: the session
+  holds its generator. Every other throttle output keeps both.
+- The panel's `RAIL` 0 during a session's write reaches the controller
+  when the write hold ends (10000ms after the OFF at most): the converter
+  and the session's output stay on until then, every other port goes off
+  at once.
+- A failure while the session's rail runs trips the page as any
+  controller failure does: every port off, the bench SAFE, and no ON of
+  that session until it lets go and the panel's `RAIL` 1 clears
+  `TRIPPED`. The write hold does not defer it: `INA LOST` during a write
+  ends the write, since a silent INA3221 has lost its port's overcurrent
+  stop. The servo may need the write repeated.
+
+`test/host/test_rsn9_prog.c` holds these rules on the controller and the
+board model; `test_rsn9_prog_esc.c` and `test_rsn9_prog_yge.c` run an
+ESC wire and a YGE session on them.
 
 #### The PASS and PASS_STAT pages
 

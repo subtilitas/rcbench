@@ -998,8 +998,19 @@ int main(void)
          * Then the programming ports that render a pulse, from this pass
          * on: none that is out of PWM.
          */
+#if IOMCU_BOARD_RSN9
+        /* Board 4: the F8 pause of a rail start the holding session's ON
+         * began is no loss of the heartbeat to that session; the link
+         * failsafe and a disarm still stop it (iomcu_rsn9.c). */
+        bool port_safe = false;
+        bool port_stop = false;
+        rsn9_ctl_port_gate(safety_gate_supply_ok(&s_beat, &s_dev),
+                           s_dev.failsafe, gate.off,
+                           s_kst_armed && !arm_now, &port_safe, &port_stop);
+#else
         const bool port_safe = safety_gate_supply_ok(&s_beat, &s_dev);
         const bool port_stop = gate.off || (s_kst_armed && !arm_now);
+#endif
         kst_port_step(&s_kst, port_safe, port_stop, now);
         /* The HITEC port the same way: a stop cuts its transaction and
          * keeps the port with the pin released. */

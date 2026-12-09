@@ -347,6 +347,22 @@ lost heartbeat) ends that wait. CONNECT is refused while
 the BEC check finds 500mV or more on any port
 ([Link, Programming on the common rail](Link.md#programming-on-the-common-rail)).
 
+On the rsn9 carrier (board 4) the session's servo runs from the rail
+controller's converter through its output's switch, under the same rules
+with the converter's set point as the session's voltage. A session's ON
+from `RAIL` 0 starts the rail with the controller's start-up tests before
+any port, and is refused while the controller cannot start (no port
+switches, a failed start-up test, a console test run), with the reason
+in POWER's `REASON`. The SUPPLY page's OFF the session holds is the
+panel's OFF of the session's output. No port is switched on without a
+reading under 500mV taken since its switch last opened. After the
+session's own OFF, its next ON waits for that reading, 3000ms at most,
+and is then refused with `REASON` PORT STILL LIVE. An INA3221 that stops
+answering for 500ms in RUN stops the rail with `REASON` INA LOST, also
+during a write: the part's overcurrent stop is gone, and the servo may
+need the write repeated
+([Link, Programming on board 4's rail](Link.md#programming-on-board-4s-rail)).
+
 #### The carrier's programming-port 5V
 
 On the [rbmod carrier](Carrier.md#power) the programming ports run from

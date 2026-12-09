@@ -2064,11 +2064,70 @@ bis 5 oben gelten, mit diesen Unterschieden:
 - Die eigenen Fehler des Controllers lösen die Page mit Bit 12 von
   TRIPPED aus (`LINK_PW_TRIP_RAIL`), ein Critical-Alarm dazu mit Bit 9 und
   dem Bit des Ports: RAIL 0, der Prüfstand SAFE mit gesetztem Arm-Latch.
-- `BEC` liest 0, und kein SENSE-Fenster wird dafür beurteilt: die
-  Einrichtung der INA3221 gehört dem Controller. SENSE liest nur ihre
+- Die Einrichtung der INA3221 gehört dem Controller. SENSE liest nur ihre
   Shunt- und Busregister, und die Transaktionen des Rail-Controllers auf
   I2C0 gehen durch die Warteschlange von Kern 1 vor denen von SENSE
   ([Bauteile, die ein anderer Master einrichtet](LinkSensors-de.md#bauteile-die-ein-anderer-master-einrichtet)).
+- `BEC` ist die BEC-Prüfung des Controllers, keine SENSE-Fenster: alle
+  50ms außerhalb eines Starts und seiner Tests wird jeder Port, dessen
+  PORT_EN seit 20ms low ist, an seiner geschalteten Seite gelesen (die
+  Busspannung des INA3221, 8mV je Schritt). Ab 500mV wird sein Bit
+  gesetzt, ein niedrigerer Messwert löscht es, ein stummer Baustein lässt
+  es; ein eingeschalteter Port behält sein letztes Bit. Der Controller
+  schaltet einen Port nur mit gelöschtem Bit und einem Messwert ein, der
+  genommen wurde, seit sein PORT_EN zuletzt low ging, was auch verlangt
+  wird; jeder Port wartet also nach einem OFF 20ms bis 70ms, bevor er
+  wieder angehen kann. Ein Start, seine Tests und die Port-Prüfung löschen
+  den Messwert jedes Ports, also wartet auch das erste Einschalten in RUN
+  auf einen. Ein Port, dessen Lesung fehlschlägt, wird nicht
+  eingeschaltet. In RUN wird jeder INA3221 mindestens einmal je Runde
+  gelesen, an seinem ersten Kanal, wenn keiner seiner Ports fällig ist,
+  also wird auch ein Baustein mit allen Ports an geprüft. Ein INA3221,
+  der 10 Leserunden hintereinander (500ms) fehlschlägt, gezählt ab dem
+  Eintritt der Schiene in RUN, stoppt die Schiene mit `REASON`
+  `INA LOST` (26): jeder Port aus und RAIL 0, ein Auslösen wie jeder
+  andere Fehler in RUN. Ein Schreiben, das ein Bit in PORT_WANT hinzufügt,
+  dessen Bit in `BEC` gesetzt ist, oder RAIL 1 mit dem Bit, wird mit
+  BAD_VALUE abgewiesen. Ein Schreiben vor dem ersten Messwert nach einem
+  OFF wird nicht abgewiesen; der Port bleibt aus, wenn dieser Messwert
+  500mV oder mehr ist. CONNECT, OPEN von ESC wire und das ON einer Sitzung
+  werden wie auf Board 3 abgewiesen, mit einer Ausnahme. Nach dem eigenen
+  OFF einer Sitzung für den Ausgang, den sie hält (sein Schalter offen
+  gesehen), wartet das nächste ON der Sitzung für diesen Ausgang, statt
+  abgewiesen zu werden: der Ausgang wird erst eingeschaltet, wenn ein seit
+  diesem OFF genommener Messwert unter 500mV liegt. Das ON läuft dann ab
+  diesem Messwert durch das übliche Warten. Ohne einen solchen Messwert
+  binnen 3000ms nach dem OFF wird das ON abgewiesen, `REASON` liest
+  `PORT STILL LIVE` (25), und der Ausgang bleibt aus. `BEC` zeigt das Bit
+  immer, wie gelesen.
+  Ein Ziel, dessen Eingangskapazität seinen Port nach dem OFF der Sitzung
+  länger als 3000ms auf 500mV oder mehr hält, beendet den Power-Cycle der
+  Sitzung so: KST und Hitec melden die Versorgung nicht rechtzeitig an,
+  ESC wire und YGE beenden ENTER mit dem Ergebnis SUPPLY. Das ON jeder
+  Sitzung kommt nach ihrer eigenen Mindestzeit aus (KST 1000ms, Hitec die
+  bereitgestellte OFF-Zeit, ESC wire und YGE 250ms plus 50ms), und jede
+  Sitzung gibt ihrer Versorgung 3000ms ab ihrem ON, um an gelesen zu
+  werden. Eine Hitec-OFF-Zeit unter 100ms mit einer Ladung, die fast
+  3000ms zum Fallen braucht, kann den Zyklus mit nicht rechtzeitig
+  angegangener Versorgung beenden. Eine Quelle an einem Port beim ersten
+  Start nach dem Start des IOmcu lässt die Port-Prüfung mit `PORT SHORT`
+  scheitern.
+- Hat die Port-Prüfung Schalter gefunden, sind `FITTED` und die eigene
+  Maske der Page die gefundenen Ports. Ein Schreiben, das ein Bit in
+  PORT_WANT für einen anderen Port hinzufügt, wird mit BAD_VALUE
+  abgewiesen, ebenso CONNECT, OPEN von ESC wire und das ON einer Sitzung
+  an ihm. `REASON` liest `PORT NOT FOUND` (24) nach einem abgewiesenen
+  OPEN oder ON. Ein abgewiesenes CONNECT zeigt sich auf der Page KST oder
+  Hitec und lässt `REASON`, wie es ist. Das beanspruchte Bit einer Sitzung
+  in PORT_WANT wird nicht als neues Bit des Panels beurteilt. Ein
+  Warten einer Sitzung, das abgewiesen endet, lässt den Grund des
+  Controllers oder der Port-Prüfung in `REASON`.
+- Die Versorgung einer Programmiersitzung ist die Schiene über den
+  Schalter ihres Ausgangs
+  ([Programmieren an der Schiene von Board 4](#programmieren-an-der-schiene-von-board-4)):
+  solange eine Sitzung ihren Ausgang hält, wird ein Schreiben von
+  `RAIL_MV`, das den Sollwert ändert, mit BUSY abgewiesen, und Bit k von
+  PORT_WANT liest gesetzt wie auf Board 3.
 
 | Register | Name | Bedeutung |
 | --- | --- | --- |
@@ -2117,11 +2176,6 @@ und startet alle 100ms neu, mit F7 Schritt 1 vor jedem Port.
 | 4.44 | Board 4, 4.44 | 13 Register alle 10ms; F8 läuft |
 | 4.44 | Board 4, 4.43 oder älter | 6 Register; das Image des IOmcu hält RAIL_EN low |
 | 4.43 oder älter | Board 4, 4.44 | 6 Register alle 100ms; die Pausen-Anfrage wird nicht gelesen, F8 scheitert also beim ersten Start mit F8 HEARTBEAT und hält den Controller bis zum Neustart des IOmcu |
-
-Aktuelle Einschränkungen:
-
-- Programmier-Sessions (KST, Hitec, ESC-Leitung, YGE) schalten den Wandler
-  nicht: ihre Versorgung ist die von SUPPLY, wie auf Board 1 und 2.
 
 `test/host/test_rsn9_rail.c` hält den Controller und die Port-Prüfung an
 einem Modell des Boards an diese Regeln, `test/host/test_rsn9_rail_test.c`
@@ -2338,6 +2392,82 @@ ohne die Schalter darauf laufen; `test_prog_rail_off.c` stellt jedes OFF
 gegen ein wartendes ON; `test_rail_bind.c` stellt jedes aktivierende
 Schreiben vor, während und nach einer Sitzung, und ein Binden als Throttle
 gegen einen versorgten Port.
+
+#### Programmieren an der Schiene von Board 4
+
+Auf Board 4 ist die Versorgung einer Sitzung von KST, Hitec, ESC wire oder
+YGE der Wandler des Schienen-Controllers über den Schalter des Ausgangs
+(`shared/rsn9/rsn9_prog.c`, `firmware/iomcu/src/iomcu_rsn9.c`). Der
+Ausgang der Sitzung wird wie auf Board 3 bestimmt. Jede Regel von
+[Programmieren an der gemeinsamen Schiene](#programmieren-an-der-gemeinsamen-schiene)
+gilt, mit dem Wandler an der Stelle des PD mini:
+
+| Board 3 | Board 4 |
+| --- | --- |
+| der Sollwert des PD mini | `RAIL_MV`, der Sollwert des Wandlers; die Spannung der Sitzung wird auf 800mV .. 8400mV begrenzt, und der Controller begrenzt REF auf 063Fh (F13) |
+| der PD mini an, RAIL 1 | RAIL 1: der Controller läuft |
+| der Schalter von Port k | Bit k von PORT_WANT, das die Port-Freigabe des Controllers treibt |
+| frische Messwerte am Ausgang des PD mini (`SAMPLES`) | die RAIL-Messwerte des Controllers, einer je Schritt von 1ms |
+| ein Messwert im Band: der PD mini online, an gelesen, sein Sollwert verlangt und zurückgelesen | der Controller in RUN, sein Sollwert verlangt und in REF geschrieben (zurückgelesen, F13), RAIL von 300mV unter bis 150mV über der Spannung |
+| der PD mini nach einem Warten, das ihn bewegt hat, aus | RAIL 0 |
+| die Stromgrenze der Sitzung | nicht angewandt: IOUT_LIMIT des Wandlers und die Critical-Grenze des INA3221 des Ports (4,0A) gelten; die Sicht der Sitzung meldet 4000mA |
+| die Eingangsspannung des PD mini (die Regel von 1,0V Abstand) | nicht gemeldet: der Buck-Boost-Wandler braucht keinen Abstand |
+
+- Ein ON der Sitzung aus RAIL 0 setzt RAIL 1 mit jedem anderen Port aus:
+  der Controller führt seinen Start aus, beim ersten Start nach dem Start
+  des IOmcu mit jedem Starttest (F7 Schritt 1, F8, F9a, F9b, die
+  Port-Prüfung), und der Ausgang geht erst an, wenn RAIL die Spannung
+  100ms lang in RUN liest. Am Board-Modell von `test/host/rsn9_fake.h`
+  sind das 616ms ab dem ON bei einem ersten Start und 128ms bei einem
+  späteren; auf der Hardware nicht gemessen. Das Warten endet bei 2500ms
+  abgewiesen, wie auf Board 3, unter den eigenen Versorgungs-Timeouts der
+  Sitzungen von 3000ms.
+- Das ON wird auch abgewiesen, solange der Controller nicht starten kann:
+  keine Portschalter, ein fehlgeschlagener Starttest, der ihn hält, ein
+  Testlauf der Prüfstandskonsole, ein Fehler, den noch kein RAIL 0
+  gelöscht hat. `REASON` hält dann den Grund des Controllers, wie bei
+  einem abgewiesenen RAIL 1. Die Versorgung der Sitzung liest schon vor
+  dem Verlangen gesperrt, ESC wire und YGE weisen ENTER also mit
+  `SUPPLY_OFF` ab.
+- OUTPUT 0 der Page SUPPLY, die die Sitzung hält, ist das OFF des Panels
+  für den Ausgang der Sitzung: es wartet auf ein laufendes Schreiben wie
+  PORT_WANT ohne Bit k, und das ON der Sitzung bleibt abgewiesen, bis sie
+  loslässt.
+- In F8 pausiert der Controller den Heartbeat selbst: ein wartendes ON
+  wird mit dem Heartbeat als lebend beurteilt, wie die Page. Endet F8 ohne
+  ihn, gehen die Page und die Sitzung aus.
+- In F8 eines Starts, den das eigene ON der haltenden Sitzung begonnen
+  hat, wird die Page der Sitzung (KST, Hitec, ESC wire, YGE) mit dem
+  Heartbeat als lebend und ohne die Stopp-Flanke des Heartbeats
+  geschrittet, ENTER überdauert also die Pause von 300ms. Der Failsafe
+  des Links stoppt sie sofort, wie immer. Ein STOP oder ein Heartbeat,
+  der in diesem F8 ausbleibt, ist auf dem IOmcu nicht von der Pause zu
+  unterscheiden und erreicht die Sitzung, wenn F8 endet: höchstens 800ms
+  nach Beginn der Pause (die 300ms Pause und bis zu 500ms, bis der
+  Heartbeat zurückkommt), sonst scheitert der Controller mit NO HEARTBEAT
+  und die Page geht aus. Die Schiene ist in diesem ganzen F8 unter 1,0V
+  (das Gate sperrt sie), in diesem Fenster ist also nichts versorgt. Ein
+  Heartbeat, der außerhalb dieses F8 ausbleibt, stoppt die Sitzung
+  sofort.
+- Ein Zielausgang von ESC wire oder YGE, den die Sitzung hält, ist für die
+  Regeln der Sitzung und das Halten der Throttles in jedem Durchlauf kein
+  Throttle: die Sitzung hält seinen Generator. Jeder andere
+  Throttle-Ausgang behält beides.
+- Das RAIL 0 des Panels während eines Schreibens der Sitzung erreicht den
+  Controller, wenn das Halten für das Schreiben endet (höchstens 10000ms
+  nach dem OFF): Wandler und Ausgang der Sitzung bleiben bis dahin an,
+  jeder andere Port geht sofort aus.
+- Ein Fehler, während die Schiene der Sitzung läuft, löst die Page aus wie
+  jeder Fehler des Controllers: jeder Port aus, der Prüfstand SAFE, und
+  kein ON dieser Sitzung, bis sie loslässt und das RAIL 1 des Panels
+  TRIPPED löscht. Der Write-Hold schiebt ihn nicht auf: `INA LOST`
+  während eines Schreibens beendet das Schreiben, denn ein stummer
+  INA3221 hat den Überstrom-Stopp seines Ports verloren. Das Servo
+  braucht das Schreiben unter Umständen noch einmal.
+
+`test/host/test_rsn9_prog.c` hält diese Regeln am Controller und am
+Board-Modell; `test_rsn9_prog_esc.c` und `test_rsn9_prog_yge.c` lassen
+eine Sitzung von ESC wire und von YGE darauf laufen.
 
 #### Die Pages PASS und PASS_STAT
 
