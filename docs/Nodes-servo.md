@@ -225,7 +225,11 @@ it reads IDENTITY again before any POWER write. An IOmcu that restarts
 into an image older than 4.45 within the 1000ms the node calls a loss
 answers `PORT_SET` or `PORT_CLR` with BAD_RANGE: the node stops using
 both, reads IDENTITY again before its next POWER write, and a port OFF
-refused this way goes out as PORT_WANT 0, every port off.
+refused this way goes out as PORT_WANT 0, every port off. The BAD_RANGE
+counts as a loss for the screen: a RAIL ON under way is dropped, a PD
+mini the screen switched on stays the screen's and is switched off
+(SUPPLY OUTPUT 0) after the new IDENTITY, and the PD mini's wait judges
+no SUPPLY that is not read since.
 
 An OFF goes before every read, is repeated until the IOmcu acknowledges
 it, and gives way between its writes to the all-off writes and CONTROL,

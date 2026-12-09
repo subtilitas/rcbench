@@ -773,6 +773,76 @@ TEST_CASE(a_port_off_that_yields_once_sends_nothing_of_the_older_way)
     CHECK_EQ(F.w[0].off, LINK_PW_PORT_CLR);
 }
 
+TEST_CASE(a_bad_range_during_the_pd_minis_wait_keeps_it_owned_and_owed_off)
+{
+    /* Board 3, 4.45: RAIL ON waits for the PD mini the node switched on,
+     * then a port's PORT_CLR meets BAD_RANGE (an unseen restart). */
+    nsp_t s;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    uint16_t sp[LINK_SP_COUNT] = { 0 };
+    board3(&s);
+    nsp_board(&s, 3u, 6u, LINK_MINOR_PORT_BITS);
+    nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
+    nsp_do_on(&s, &k_ops, pw, sp, 1000u);
+    CHECK(s.waiting);
+    CHECK(s.sup_mine);
+    F.nack = LINK_NACK_BAD_RANGE;
+    F.nack_page = LINK_PAGE_POWER;
+    F.nack_off = LINK_PW_PORT_CLR;
+    nsp_post_off(&s, 1u << 1);
+    (void)nsp_do_off(&s, &k_ops, pw);
+    CHECK(!s.waiting);                         /* the ON dropped, as at a loss */
+    CHECK(!nsp_busy(&s));
+    CHECK(s.sup_mine);                         /* still the node's */
+    CHECK((s.off_what & NODE_SRV_PW_SUPPLY) != 0u);
+    /* The new IDENTITY zeroes the view's SUPPLY: no wait judges it. */
+    memset(sp, 0, sizeof sp);
+    CHECK(!nsp_wait_step(&s, &k_ops, pw, sp, 1100u));
+    CHECK(s.sup_mine);
+    /* IDENTITY 4.44: OUTPUT 0 goes out, and only its ACK ends the
+     * ownership. */
+    F.nack = 0u;
+    nsp_board(&s, 3u, 6u, 44u);
+    F.mute = true;
+    F.mute_page = LINK_PAGE_SUPPLY;
+    F.mute_off = LINK_SP_OUTPUT;
+    CHECK(!nsp_do_off(&s, &k_ops, pw));
+    CHECK(s.sup_mine);
+    F.mute = false;
+    CHECK(nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.supply[LINK_SP_OUTPUT], 0u);
+    CHECK(!s.sup_mine);
+}
+
+TEST_CASE(the_wait_judges_no_supply_unread_since_a_forget)
+{
+    nsp_t s;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    uint16_t sp[LINK_SP_COUNT] = { 0 };
+    board3(&s);
+    nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
+    nsp_do_on(&s, &k_ops, pw, sp, 1000u);
+    CHECK(s.waiting);
+    nsp_forget(&s);
+    memset(sp, 0, sizeof sp);                  /* OUTPUT 0 in the copy: unread */
+    CHECK(!nsp_wait_step(&s, &k_ops, pw, sp, 3499u));
+    CHECK(s.waiting);
+    CHECK(s.sup_mine);
+    /* Read again: judged. */
+    nsp_supply_taken(&s);
+    memcpy(sp, F.supply, sizeof sp);
+    CHECK(!nsp_wait_step(&s, &k_ops, pw, sp, 3499u));
+    CHECK(s.waiting);
+    /* Unread to the end: the time-out, the PD mini owed off and kept. */
+    nsp_forget(&s);
+    memset(sp, 0, sizeof sp);
+    CHECK(!nsp_wait_step(&s, &k_ops, pw, sp, 3500u));
+    CHECK(!s.waiting);
+    CHECK_EQ(s.end.result, NODE_SRV_PWR_TIMEOUT);
+    CHECK(s.sup_mine);
+    CHECK((s.off_what & NODE_SRV_PW_SUPPLY) != 0u);
+}
+
 TEST_CASE(an_on_through_the_policy_goes_once_and_an_off_ends_it)
 {
     nsp_t s;
@@ -933,5 +1003,7 @@ int main(void)
     RUN(a_bad_range_to_port_set_asks_identity_before_the_next_write);
     RUN(no_power_write_after_a_loss_until_the_next_identity);
     RUN(a_port_off_that_yields_once_sends_nothing_of_the_older_way);
+    RUN(a_bad_range_during_the_pd_minis_wait_keeps_it_owned_and_owed_off);
+    RUN(the_wait_judges_no_supply_unread_since_a_forget);
     return test_summary("node_srv_pw");
 }

@@ -90,6 +90,12 @@ void nsp_post_on(nsp_t *s, uint16_t what, node_srv_pw_why_t why)
 void nsp_forget(nsp_t *s)
 {
     s->known = false;
+    s->sup_seen = false;
+}
+
+void nsp_supply_taken(nsp_t *s)
+{
+    s->sup_seen = true;
 }
 
 bool nsp_busy(const nsp_t *s)
@@ -213,8 +219,11 @@ static void ports_zero(nsp_t *s, const nsp_ops_t *ops, uint16_t *power)
 static void bad_range(nsp_t *s, uint8_t nack)
 {
     if (nack == LINK_NACK_BAD_RANGE) {
+        /* An unseen restart: as a loss, a RAIL ON under way is dropped and
+         * the PD mini the node switched on is owed off, still owned. */
+        (void)nsp_drop(s, NODE_SRV_PW_NO_IOMCU);
+        nsp_forget(s);
         s->port_bits = false;
-        s->known = false;
     }
 }
 
@@ -299,6 +308,9 @@ bool nsp_do_off(nsp_t *s, const nsp_ops_t *ops, uint16_t *power)
         }
         if (s->all_off) {
             return false;
+        }
+        if (!s->known) {
+            return s->off_what == 0u;   /* the rest after IDENTITY */
         }
     }
     if ((s->off_what & NODE_SRV_PW_SUPPLY) != 0u && (s->off_what & NODE_SRV_PW_RAIL) == 0u) {
@@ -419,6 +431,7 @@ static void supply_on(nsp_t *s, const nsp_ops_t *ops, uint16_t *supply, uint32_t
         end(s, NODE_SRV_PWR_NO_ANSWER, 0u, 0u, what);
         return;
     }
+    s->sup_seen = true;
     switch (nsp_sup(supply)) {
     case NSP_SUP_NONE:
         end(s, NODE_SRV_PWR_REFUSED, NODE_SRV_PW_NO_SUPPLY, 0u, what);
@@ -539,6 +552,17 @@ bool nsp_wait_step(nsp_t *s, const nsp_ops_t *ops, uint16_t *power,
         return false;
     }
     const uint16_t what = (uint16_t)(NODE_SRV_PW_RAIL | NODE_SRV_PW_SUPPLY);
+    if (!s->sup_seen) {
+        /* SUPPLY unread since a forget: the copy decides nothing, only the
+         * wait's time runs out. */
+        if ((uint32_t)(now - s->w.t0) < NSP_WAIT_MS) {
+            return false;
+        }
+        s->waiting = false;
+        owe_supply_off(s);
+        end(s, NODE_SRV_PWR_TIMEOUT, 0u, 0u, what);
+        return false;
+    }
     switch (nsp_wait(&s->w, supply, now)) {
     case NSP_W_READY:
         s->waiting = false;

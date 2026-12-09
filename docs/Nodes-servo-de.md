@@ -242,6 +242,11 @@ in ein Image älter als 4.45 neu startet, beantwortet `PORT_SET` oder
 `PORT_CLR` mit BAD_RANGE: der Knoten sendet beide nicht wieder, liest
 IDENTITY erneut vor seinem nächsten Schreiben von POWER, und ein so
 abgelehntes AUS eines Ports geht als PORT_WANT 0 hinaus, alle Ports aus.
+Das BAD_RANGE gilt dem Bildschirm als Verlust: ein laufendes SCHIENE EIN
+fällt weg, ein PD mini, den der Bildschirm eingeschaltet hat, bleibt
+seiner und wird nach der neuen IDENTITY ausgeschaltet (SUPPLY OUTPUT 0),
+und das Warten auf den PD mini beurteilt kein SUPPLY, das seitdem nicht
+gelesen ist.
 
 Ein AUS geht vor jedem Lesen, wird wiederholt, bis der IOmcu es
 bestätigt, und lässt zwischen seinen Schreibvorgängen den

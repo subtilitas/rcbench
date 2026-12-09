@@ -864,6 +864,9 @@ static void do_read(node_srv_row_t row)
     memcpy(dst, reply.regs, n * sizeof(uint16_t));
     s_view.read_rows |= 1u << (unsigned)row;
     taskEXIT_CRITICAL(&s_view_mux);
+    if (row == NODE_SRV_ROW_SUPPLY) {
+        nsp_supply_taken(&s_pw);    /* the PD mini's wait may judge it */
+    }
     if (row >= NODE_SRV_ROW_OUTPUTS) {
         apply_rows();   /* a throttle bound or unbound: BENCH */
     }
