@@ -6,6 +6,12 @@
 # provides the pins and buses, the host suite a model of the board.
 set(SRCS rsn9_parts.c rsn9_rail.c)
 
-add_library(rcbench_rsn9 STATIC ${SRCS})
-target_include_directories(rcbench_rsn9 PUBLIC include)
-target_link_libraries(rcbench_rsn9 PUBLIC rcbench_tps55285 PRIVATE rcbench_mstime)
+if(ESP_PLATFORM)
+    # The panel scans shared/ for components and compiles none of this:
+    # the header alone, no sources, no requirement on protocols/tps55285.
+    idf_component_register(INCLUDE_DIRS include)
+else()
+    add_library(rcbench_rsn9 STATIC ${SRCS})
+    target_include_directories(rcbench_rsn9 PUBLIC include)
+    target_link_libraries(rcbench_rsn9 PUBLIC rcbench_tps55285 PRIVATE rcbench_mstime)
+endif()

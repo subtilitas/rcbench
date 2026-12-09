@@ -216,7 +216,7 @@ static void start(rsn9_rail_t *r, uint32_t now)
     }
     (void)rsn9_pd_read(hw, &r->contract);
     for (uint8_t part = 0u; part < RSN9_INA_PARTS; ++part) {
-        if (rsn9_ina_setup(hw, part, &r->crit_ma[part * 3u]) != RSN9_OK) {
+        if (rsn9_ina_setup(hw, part, &r->crit_ma[(size_t)part * 3u]) != RSN9_OK) {
             fail(r, RSN9_R_INA_SETUP, false);
             return;
         }
