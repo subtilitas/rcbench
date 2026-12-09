@@ -18,8 +18,10 @@ history is in git.
   (`S2 GP18`, pulse in and out, frame rate, missed frames, current, peak,
   voltage, port power), a tap on its band returns, a 2s hold resets the
   peaks. English, German after a linked panel's LANG. The node reads PASS
-  and PASS_STAT from board 3, CHANNELS from board 4, OUTPUTS and CHAN_CFG
-  every 1000ms and BENCH while a throttle is bound
+  and PASS_STAT from board 3, CHANNELS from board 4, OUTPUTS, CHAN_CFG and
+  PROG every 1000ms and BENCH while a throttle is bound; an output is
+  active as the IOmcu rules it for the rail, and nothing is drawn after an
+  IDENTITY until every page is read again
   ([The servo node's screen](docs/Nodes-servo.md)).
 - Link protocol 4.44: board 4, the rsn9 carrier, serves POWER (0x43) with
   13 registers and drives its servo rail through the rail controller of
