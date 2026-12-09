@@ -7,7 +7,10 @@
  * controller drops port k's enable.
  *
  * Under test: ENTER from RAIL 0 starting the rail through every start-up
- * test, port k on only at the staged voltage, the ESC answering; CLOSE
+ * test (F8's 300ms heartbeat pause included, with the page stepped on the
+ * heartbeat as the firmware's monitor sees it), the target's throttle
+ * output not refusing the ON while the session holds it, port k on only
+ * at the staged voltage, the ESC answering; CLOSE
  * switching port k off with the rail left as it is; a STOP switching port
  * k off in its pass; ENTER refused before anything is switched on a board
  * without port switches (the view's latched OFF), and an ON the
@@ -36,6 +39,7 @@ static bool b4_supply_set(void *ctx, bool on, uint16_t mv, uint16_t ma)
     (void)ctx;
     (void)ma;                   /* not applied on board 4 */
     g_asks++;
+    g_esc_held = esc_port_supply_hold(&g_p);
     return rail_set(on, mv);
 }
 
@@ -47,15 +51,28 @@ static void up(void)
     g_p.hw.supply_set = b4_supply_set;
     rig_start(K);
     g_f.ina[0].ma[0] = 10;      /* a load on port 1: F9b runs */
+    /* The target's output is a throttle: slot 2 renders a THROTTLE
+     * channel (esc_port_slot_pin() takes no other), power_throttle()
+     * names it whether or not the session holds the slot. */
+    g_throttle = K_BIT;
     g_k_was = false;
     g_asks = 0;
 }
 
-/* 1ms: two passes of the page, the session's hold told, the board's ms. */
+/* 1ms as main.c runs it on board 4: the page's step with port_safe and
+ * port_stop from the heartbeat as the firmware sees it (rig_port_gate()),
+ * or a STOP when @p stop, then the session's hold told and the board's ms.
+ * @p safe false forces the link failsafe. */
 static void both(bool safe, bool stop)
 {
-    pass_as(safe, stop);
-    pass_as(safe, stop);
+    bool p_safe = true;
+    bool p_stop = false;
+    rig_port_gate(!safe, &p_safe, &p_stop);
+    g_rctx.power.beat_alive = fake_hb(&g_f)
+                              || rsn9_power_own_pause(g_c.state);
+    pass_as(p_safe, p_stop || stop);
+    pass_as(p_safe, p_stop || stop);
+    g_esc_held = esc_port_supply_hold(&g_p);
     rail_tell(esc_port_supply_hold(&g_p), esc_port_writing(&g_p));
     rig_pass();
     const bool k = (ports_driven() & K_BIT) != 0u;
@@ -160,11 +177,57 @@ TEST_CASE(an_on_the_controller_refuses_ends_enter_with_supply)
     CHECK(!flag(LINK_EW_F_SUPPLY));
 }
 
+TEST_CASE(a_failsafe_in_f8_and_a_lost_heartbeat_after_it_still_stop)
+{
+    up();
+    open_target(2u);
+    (void)cmd(LINK_ESC_OP_ENTER);
+    unsigned t = 0u;
+    while (ctl().state != RSN9_ST_F8 && t < 5000u) {
+        both(true, false);
+        ++t;
+    }
+    CHECK_EQ(ctl().state, RSN9_ST_F8);
+    both(false, false);                 /* the link failsafe: not masked */
+    CHECK(!flag(LINK_EW_F_SUPPLY));
+    CHECK(esc_port_state(&g_p) != LINK_ESC_POWER_ON);
+    /* A heartbeat lost on a running rail, outside F8, ends the session. */
+    up();
+    open_target(2u);
+    (void)enter_b4();
+    CHECK_EQ(esc_port_state(&g_p), LINK_ESC_READY);
+    g_f.display_on = false;
+    for (unsigned i = 0u; i < 400u; ++i) {
+        both(true, false);
+    }
+    CHECK(!flag(LINK_EW_F_IN_MODE));
+    CHECK(!flag(LINK_EW_F_SUPPLY));
+}
+
+TEST_CASE(another_throttle_output_still_refuses_the_on)
+{
+    up();
+    g_throttle = K_BIT | 0x0001u;
+    CHECK(panel_on(0x0001u) == false);  /* the panel's own: refused */
+    g_rctx.power.throttle = 0u;
+    open_target(2u);
+    g_esc_held = esc_port_supply_hold(&g_p);
+    CHECK_EQ(rig_throttles(), 0x0001u);
+    /* Not the target: a throttle on S1 is held off each pass. */
+    g_throttle = K_BIT;
+    CHECK(panel_on(0x0001u));
+    g_throttle = K_BIT | 0x0001u;
+    rig_pass();
+    CHECK_EQ(ports_on() & 0x0001u, 0u);
+}
+
 int main(void)
 {
     RUN(enter_starts_the_rail_and_powers_port_k);
     RUN(a_stop_switches_port_k_off_in_its_pass);
     RUN(enter_is_refused_before_anything_on_a_board_without_switches);
     RUN(an_on_the_controller_refuses_ends_enter_with_supply);
+    RUN(a_failsafe_in_f8_and_a_lost_heartbeat_after_it_still_stop);
+    RUN(another_throttle_output_still_refuses_the_on);
     return test_summary("rsn9_prog_esc");
 }

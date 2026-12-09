@@ -47,6 +47,12 @@ static uint16_t        g_trips;     /* TRIPPED bits the passes raised */
 static uint16_t        g_k_ons;     /* port k's rising edges in the board */
 /* A case stalls the RAIL readings: the steps count none. */
 static bool            g_no_samples;
+/* The throttle outputs power_throttle() names, and whether an ESC wire
+ * or YGE session holds its target: iomcu_rsn9.c's throttles(). */
+static uint16_t        g_throttle;
+static bool            g_esc_held;
+/* The session's ON started the rail, and that start runs: s_started. */
+static bool            g_started;
 
 /* A RAIL reading this far over the rail, mV: a case moves the reading out
  * of the session's band without blocking the gate tests. */
@@ -119,11 +125,42 @@ static inline uint16_t ports_driven(void)
     return ctl().ports;
 }
 
-/* The panel's POWER write of one register, through the session's rules. */
+/* The throttles the session's rules judge: iomcu_rsn9.c's throttles(). */
+static inline uint16_t rig_throttles(void)
+{
+    return rsn9_prog_throttle(g_throttle, g_rail.port, g_esc_held);
+}
+
+/* The panel's POWER write of one register, as iomcu_rsn9.c's
+ * power_page_wr() applies it: a RAIL 0 first through the session's rules,
+ * the controller's OFF unless a write holds the rail (ctl_off()), then the
+ * page's registers through the session's rules, then drive(). */
 static inline uint8_t pw_write(unsigned r, uint16_t v, uint32_t now)
 {
-    const uint8_t nack = prog_rail_write(&g_rail, &g_pw, (uint8_t)r, 1u, &v,
-                                         &g_rctx, now);
+    if (g_throttle != 0u) {
+        g_rctx.power.throttle = rig_throttles();
+    }
+    rsn9_status_t st;
+    rsn9_rail_status(&g_c, &st);
+    rsn9_power_plan_t plan;
+    rsn9_power_plan((uint8_t)r, 1u, &v, &st, power_rail(&g_pw), &plan);
+    if (plan.off_first) {
+        static const uint16_t k_off = 0u;
+        (void)prog_rail_write(&g_rail, &g_pw, LINK_PW_RAIL, 1u, &k_off,
+                              &g_rctx, now);
+        if (rsn9_prog_off_now(&g_pw)) {
+            rsn9_rail_request(&g_c, false, g_set_mv);
+        }
+    }
+    uint8_t nack = plan.nack;
+    if (nack == 0u && plan.page_n != 0u
+        && rsn9_prog_bec_refuses(&g_pw, (uint8_t)r, plan.page_n, &v)) {
+        nack = (uint8_t)LINK_NACK_BAD_VALUE;
+    }
+    if (nack == 0u && plan.page_n != 0u) {
+        nack = prog_rail_write(&g_rail, &g_pw, (uint8_t)r, plan.page_n, &v,
+                               &g_rctx, now);
+    }
     drive();
     return nack;
 }
@@ -136,9 +173,16 @@ static inline void rail_view(supply_port_view_t *out)
 
 static inline bool rail_set_why(bool on, uint16_t mv, rsn9_reason_t *why)
 {
+    if (g_throttle != 0u) {
+        g_rctx.power.throttle = rig_throttles();
+    }
     rsn9_prog_io_t o = io();
+    const bool driven = power_rail_driven(&g_pw);
     const bool taken = rsn9_prog_set(&g_rail, &o, on, mv, &g_rctx, g_f.now,
                                      why);
+    if (rsn9_prog_started(driven, taken, on, &g_pw)) {
+        g_started = true;
+    }
     drive();
     return taken;
 }
@@ -159,6 +203,24 @@ static inline void rail_tell(bool held, bool writing)
     rsn9_prog_io_t o = io();
     rsn9_prog_tell(&g_rail, &o, held, writing, &g_rctx, g_f.now);
     drive();
+    g_started = rsn9_prog_start_runs(g_started, held,
+                                     power_rail_driven(&g_pw), g_c.state);
+}
+
+/* main.c's port_safe and port_stop on board 4 for a heartbeat as the
+ * firmware sees it (fake_hb(), the monitor's 150ms window) and the link
+ * failsafe: the F8 pause of a start the holding session's ON began is no
+ * loss to that session; a fall of the heartbeat outside it is a stop. */
+static bool g_hb_was = true;
+static inline void rig_port_gate(bool failsafe, bool *safe, bool *stop)
+{
+    const bool hb = fake_hb(&g_f);
+    const bool own = rsn9_prog_own_pause(g_started, g_rail.held, g_c.state)
+                     && !failsafe;
+    const bool off_edge = (g_hb_was && !hb) || failsafe;
+    *safe = own || (hb && !failsafe);
+    *stop = off_edge && !own;
+    g_hb_was = hb;
 }
 
 /* One millisecond: the board, the controller's step and its trip, the
@@ -173,6 +235,7 @@ static inline void rig_pass(void)
         ++g_samples;
     }
     const rsn9_status_t st = ctl();
+    g_pw.bec = st.bec;          /* rsn_pass(): the controller's BEC check */
     const uint16_t trip = rsn9_power_trip(was, &st, g_req_on);
     if (st.state == RSN9_ST_FAULT && was != RSN9_ST_FAULT) {
         g_kept = st.reason;
@@ -182,6 +245,10 @@ static inline void rig_pass(void)
         power_trip(&g_pw, trip);
         prog_rail_off(&g_rail);
     }
+    if (g_throttle != 0u) {
+        g_rctx.power.throttle = rig_throttles();
+    }
+    (void)power_hold(&g_pw, rig_throttles());   /* rsn_pass() */
     drive();
     rail_tell(g_rail.held, g_rail.writing);
     if (g_rail.port >= 0) {
@@ -265,4 +332,8 @@ static inline void rig_start(int k)
     g_trips = 0u;
     g_k_ons = 0u;
     g_no_samples = false;
+    g_throttle = 0u;
+    g_esc_held = false;
+    g_started = false;
+    g_hb_was = true;
 }

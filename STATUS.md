@@ -1911,7 +1911,14 @@ to 150mV over the voltage (one reading, or 100ms of them when the set
 point moved); the ON is refused while the controller cannot start, with
 its reason in `REASON`. Board 3's other rules hold as they are. The
 session's current limit is not applied: IOUT_LIMIT and the port's 4.0A
-critical limit stand. `test_rsn9_prog` holds the rules on the controller
+critical limit stand. In the F8 of a start the session's own ON began, its
+page is stepped with the heartbeat taken as live (failsafe, STOP and a
+disarm still stop it); an ESC wire or YGE target the session holds is no
+throttle to its rules; the panel's `RAIL` 0 during a session's write
+reaches the controller when the write hold ends. The controller's BEC
+check reads each port off for 20ms every 50ms; a port at 500mV or more is
+never switched on, and CONNECT, OPEN, a session's ON and the panel's ON
+of that port are refused. `test_rsn9_prog` holds the rules on the controller
 and the board model, `test_rsn9_prog_esc` and `test_rsn9_prog_yge` run an
 ESC wire and a YGE session on them. Not measured on hardware: the time
 from a session's ON to its output on (616ms for a first start on the

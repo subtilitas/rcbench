@@ -5,7 +5,8 @@
  *        and iomcu_rsn9.h.
  *
  * The page keeps board 3's rules for registers 0 to 5 (power_page.h): RAIL
- * and PORT_WANT as the panel writes them, the throttle hold of rail_bind.h,
+ * and PORT_WANT as the panel writes them, the throttle hold of rail_bind.h
+ * (without an ESC wire or YGE target a session holds),
  * and power_off() for a lost heartbeat, the link failsafe and a STOP.  What
  * the page decides drives the rail controller (shared/rsn9/rsn9_rail.h) in
  * place of the pins: RAIL as rsn9_rail_request() at RAIL_MV, each port of
@@ -35,7 +36,13 @@
  * last asked for.  A refusal by the controller is kept for REASON as a
  * refused RAIL 1 is.  During F8 a pending ON is judged with the
  * heartbeat taken as live, as the page is; when F8 ends without it, the
- * session's ON stands refused with the page's OFF.
+ * session's ON stands refused with the page's OFF.  In the F8 of a start
+ * the holding session's own ON began, its port step takes the heartbeat
+ * as live too (rsn9_ctl_session_pause()); STOP and the link failsafe are
+ * judged as they are.  An ESC wire or YGE target the session holds is no
+ * throttle to the session's rules or the per-pass hold.  A panel's RAIL 0
+ * during a session's write reaches the controller when the write hold
+ * ends.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -82,6 +89,10 @@ static int s_asked_k = PROG_RAIL_NO_PORT;
 /** @brief The controller's steps, each with a RAIL reading: the session's
  *         fresh samples. */
 static uint16_t s_samples;
+/** @brief The session's ON started the rail, and that start runs. */
+static bool s_started;
+
+static int session_port(void);
 
 /**
  * @brief The controller's report.
@@ -100,7 +111,13 @@ static void status(rsn9_status_t *st)
  */
 static uint16_t throttles(void)
 {
-    return power_throttle(&s_outputs, &s_prog, outbind_roles(IOMCU_BOARD_ID));
+    /* An ESC wire or YGE target the session holds is not judged a
+     * throttle: the session holds its generator. */
+    return rsn9_prog_throttle(power_throttle(&s_outputs, &s_prog,
+                                             outbind_roles(IOMCU_BOARD_ID)),
+                              session_port(),
+                              esc_port_supply_hold(&s_esc)
+                                  || yge_port_supply_hold(&s_yge));
 }
 
 /**
@@ -206,6 +223,7 @@ uint16_t rsn_pass(uint32_t now)
         ++s_samples;
         rsn9_status_t st;
         status(&st);
+        s_power.bec = st.bec;   /* the controller's BEC check */
         trip = rsn9_power_trip(was, &st, s_req_on);
         if (st.state == RSN9_ST_FAULT && was != RSN9_ST_FAULT) {
             s_kept = st.reason;
@@ -230,8 +248,7 @@ uint16_t rsn_pass(uint32_t now)
 
 void rsn_throttle_hold(void)
 {
-    (void)rail_bind_hold(&s_power, &s_outputs, &s_prog,
-                         outbind_roles(IOMCU_BOARD_ID));
+    (void)power_hold(&s_power, throttles());
     drive();
 }
 
@@ -355,9 +372,13 @@ int rsn_prog_set(bool on, uint16_t mv, uint16_t ma)
     rsn9_prog_io_t io;
     prog_io(&io);
     const uint16_t was = s_prog_rail.dropped;
+    const bool driven = power_rail_driven(&s_power);
     rsn9_reason_t why = RSN9_R_NONE;
     const bool taken = rsn9_prog_set(&s_prog_rail, &io, on, mv, &c, s_now_ms,
                                      &why);
+    if (rsn9_prog_started(driven, taken, on, &s_power)) {
+        s_started = true;
+    }
     if (why != RSN9_R_NONE) {
         s_kept = why;           /* REASON, as for a refused RAIL 1 */
     }
@@ -379,6 +400,14 @@ void rsn_prog_tell(void)
     prog_io(&io);
     rsn9_prog_tell(&s_prog_rail, &io, held, writing, &c, s_now_ms);
     drive();
+    s_started = rsn9_prog_start_runs(s_started, held,
+                                     power_rail_driven(&s_power),
+                                     s_rail9.state);
+}
+
+bool rsn9_ctl_session_pause(void)
+{
+    return rsn9_prog_own_pause(s_started, s_prog_rail.held, s_rail9.state);
 }
 
 /**
@@ -468,7 +497,11 @@ uint8_t power_page_wr(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
         static const uint16_t k_off = 0u;
         (void)prog_rail_write(&s_prog_rail, &s_power, LINK_PW_RAIL, 1u,
                               &k_off, &c, s_now_ms);
-        ctl_off();
+        /* Not while a session's write holds the rail: the OFF reaches the
+         * controller when the hold ends (drive()). */
+        if (rsn9_prog_off_now(&s_power)) {
+            ctl_off();
+        }
     }
     uint8_t nack = plan.nack;
     if (nack == (uint8_t)LINK_NACK_BAD_VALUE && off == LINK_PW_RAIL && in[0] == 1u
@@ -479,6 +512,11 @@ uint8_t power_page_wr(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
     if (nack == 0u && plan.set_mv && plan.mv != s_set_mv && s_prog_rail.held
         && s_prog_rail.port != PROG_RAIL_NO_PORT) {
         nack = (uint8_t)LINK_NACK_BUSY;
+    }
+    /* No port with a source of its own (BEC) is switched on. */
+    if (nack == 0u && plan.page_n != 0u
+        && rsn9_prog_bec_refuses(&s_power, off, plan.page_n, in)) {
+        nack = (uint8_t)LINK_NACK_BAD_VALUE;
     }
     if (nack == 0u && plan.page_n != 0u) {
         nack = prog_rail_write(&s_prog_rail, &s_power, off, plan.page_n, in,

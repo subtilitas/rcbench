@@ -299,3 +299,52 @@ void rsn9_prog_tell(prog_rail_t *r, rsn9_prog_io_t *io, bool held,
         pending_step(r, io, ctx, now);
     }
 }
+
+bool rsn9_prog_started(bool was, bool taken, bool on, const power_page_t *pg)
+{
+    return !was && taken && on && power_rail_driven(pg);
+}
+
+bool rsn9_prog_start_runs(bool started, bool held, bool driven,
+                          rsn9_state_t s)
+{
+    return started && held && driven && s != RSN9_ST_RUN
+           && s != RSN9_ST_FAULT;
+}
+
+bool rsn9_prog_own_pause(bool started, bool held, rsn9_state_t s)
+{
+    return started && held && rsn9_power_own_pause(s);
+}
+
+uint16_t rsn9_prog_throttle(uint16_t throttle, int k, bool esc_held)
+{
+    return esc_held ? (uint16_t)(throttle & (uint16_t)~bit_of(k)) : throttle;
+}
+
+bool rsn9_prog_off_now(const power_page_t *pg)
+{
+    return !power_rail_driven(pg);
+}
+
+bool rsn9_prog_bec_refuses(const power_page_t *pg, uint8_t off, uint8_t n,
+                           const uint16_t *in)
+{
+    if (pg == NULL || in == NULL) {
+        return false;
+    }
+    bool rail = pg->rail;
+    uint16_t want = pg->want;
+    for (unsigned i = 0u; i < n; ++i) {
+        const unsigned reg = (unsigned)off + i;
+        if (reg == (unsigned)LINK_PW_RAIL) {
+            rail = in[i] == 1u;
+        } else if (reg == (unsigned)LINK_PW_PORT_WANT) {
+            want = in[i];
+        }
+    }
+    const uint16_t powered = !rail ? 0u
+                             : (pg->fitted != 0u) ? (uint16_t)(want & pg->fitted)
+                                                  : (uint16_t)LINK_PW_PORT_ALL;
+    return (powered & (uint16_t)~power_port_on(pg) & pg->bec) != 0u;
+}

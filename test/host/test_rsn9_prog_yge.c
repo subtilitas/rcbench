@@ -7,7 +7,9 @@
  * and starts from cold when it gets it.
  *
  * Under test: ENTER from RAIL 0 starting the rail through every start-up
- * test, port k on at the staged voltage, the ESC taken over and its table
+ * test (F8's heartbeat pause with the page stepped on the heartbeat as the
+ * firmware's monitor sees it, the ESC's throttle output held by the
+ * session not refusing the ON), port k on at the staged voltage, the ESC taken over and its table
  * read; a lost heartbeat (rsn_off(): the page and the session off)
  * switching port k off in its pass and the next ENTER refused until the
  * session lets go; a session at another voltage than the panel's ports
@@ -38,6 +40,7 @@ static bool b4_supply_set(void *ctx, bool on, uint16_t mv, uint16_t ma)
     } else {
         g.offs++;
     }
+    g_esc_held = yge_port_supply_hold(&g_p);
     const bool taken = rail_set(on, mv);
     rail_view(&g.v);
     esc_follow_power();
@@ -52,12 +55,22 @@ static void up(void)
     g_p.hw.supply_set = b4_supply_set;
     rig_start(K);
     g_f.ina[0].ma[0] = 10;      /* a load on port 1: F9b runs */
+    g_throttle = K_BIT;         /* the ESC's output is a throttle */
 }
 
-/* 1ms: the page's pass, the session's hold told, the board's ms. */
+/* 1ms as main.c runs it on board 4: the page's step with port_safe and
+ * port_stop from the heartbeat as the firmware sees it (rig_port_gate()),
+ * the session's hold told, the board's ms.  @p safe false forces the link
+ * failsafe, @p stop a STOP. */
 static void both(bool safe, bool stop)
 {
-    pass_as(safe, stop);
+    bool p_safe = true;
+    bool p_stop = false;
+    rig_port_gate(!safe, &p_safe, &p_stop);
+    g_rctx.power.beat_alive = fake_hb(&g_f)
+                              || rsn9_power_own_pause(g_c.state);
+    pass_as(p_safe, p_stop || stop);
+    g_esc_held = yge_port_supply_hold(&g_p);
     rail_tell(yge_port_supply_hold(&g_p), false);
     rig_pass();
     rail_view(&g.v);

@@ -643,7 +643,9 @@ static void drive_ports(rsn9_rail_t *r)
     for (uint8_t k = 0u; k < RSN9_PORTS; ++k) {
         const uint16_t bit = (uint16_t)(1u << k);
         /* The port check's result wins over SW_FITTED. */
-        const bool want = (r->port_req & r->found & bit) != 0u;
+        /* A port with a source of its own (the BEC check) stays off. */
+        const bool want = (r->port_req & r->found & bit & (uint16_t)~r->bec)
+                          != 0u;
         const bool on = (r->port_on & bit) != 0u;
         if (want && !on && r->rail_mv >= RSN9_PORT_MIN_MV) {
             r->hw->port_en(r->hw->ctx, k, true);
@@ -734,11 +736,49 @@ void rsn9_rail_init(rsn9_rail_t *r, const rsn9_hw_t *hw)
     r->set_mv = RSN9_TEST_MV;
     r->run_mv = 0u;
     r->crit_port = 0xFFu;
-    for (unsigned k = 0; k < RSN9_PORTS; ++k)
+    r->next_bec = hw->now_ms(hw->ctx);
+    for (unsigned k = 0; k < RSN9_PORTS; ++k) {
         r->crit_ma[k] = RSN9_CRIT_MA;
+        r->off_since[k] = r->next_bec;
+    }
     r->port_fault = 0xFFu;
     (void)hw->rail_en(hw->ctx, false);
     ports_off(r);
+}
+
+/**
+ * @brief The BEC check (rsn9_rail.h): each port off and settled read on its
+ *        switched side every RSN9_BEC_MS, outside a start and its tests.
+ * @param r   controller
+ * @param now time
+ */
+static void bec_check(rsn9_rail_t *r, uint32_t now)
+{
+    const bool quiet = r->state == RSN9_ST_OFF || r->state == RSN9_ST_RUN
+                       || r->state == RSN9_ST_HOLD || r->state == RSN9_ST_FAULT;
+    for (uint8_t k = 0u; k < RSN9_PORTS; ++k) {
+        const uint16_t bit = (uint16_t)(1u << k);
+        /* A test toggles EN itself; a port that just went off discharges. */
+        if (!quiet || (r->port_on & bit) != 0u
+            || (r->bec_seen_on & bit) != 0u)
+            r->off_since[k] = now;
+    }
+    r->bec_seen_on = r->port_on;
+    if (!quiet || !mstime_reached(now, r->next_bec))
+        return;
+    r->next_bec = now + RSN9_BEC_MS;
+    for (uint8_t k = 0u; k < RSN9_PORTS; ++k) {
+        const uint16_t bit = (uint16_t)(1u << k);
+        uint16_t mv = 0u;
+        if ((r->port_on & bit) != 0u
+            || !mstime_elapsed(now, r->off_since[k], RSN9_BEC_SETTLE_MS)
+            || rsn9_ina_bus_mv(r->hw, k, &mv) != RSN9_OK)
+            continue;
+        if (mv >= RSN9_BEC_MV)
+            r->bec |= bit;
+        else
+            r->bec &= (uint16_t)~bit;
+    }
 }
 
 void rsn9_rail_step(rsn9_rail_t *r, uint32_t now)
@@ -746,6 +786,7 @@ void rsn9_rail_step(rsn9_rail_t *r, uint32_t now)
     const rsn9_hw_t *hw = r->hw;
     r->vin_mv = hw->vin_mv(hw->ctx);
     r->rail_mv = hw->rail_mv(hw->ctx);
+    bec_check(r, now);
     if (r->state == RSN9_ST_FAULT)
         return;
     /* F13: above 9.0V the clamp takes the converter's current limit. */
@@ -893,6 +934,7 @@ void rsn9_rail_status(const rsn9_rail_t *r, rsn9_status_t *st)
     st->f9b_fall_ms = r->f9b_fall_ms;
     st->f9a_mv = r->f9a_mv;
     st->latched = r->latched;
+    st->bec = r->bec;
 }
 
 const char *rsn9_reason_name(rsn9_reason_t why)

@@ -170,6 +170,86 @@ bool rsn9_prog_set(prog_rail_t *r, rsn9_prog_io_t *io, bool on, uint16_t mv,
 void rsn9_prog_tell(prog_rail_t *r, rsn9_prog_io_t *io, bool held,
                     bool writing, const prog_rail_ctx_t *ctx, uint32_t now);
 
+/**
+ * @brief Whether a session's request started the rail: the page drove no
+ *        rail before it and drives one after a taken ON.
+ *
+ * @param was   power_rail_driven() before the request.
+ * @param taken rsn9_prog_set() took the request.
+ * @param on    The request was an ON.
+ * @param pg    The POWER page after it.
+ * @return      true then; false for a NULL page.
+ */
+bool rsn9_prog_started(bool was, bool taken, bool on, const power_page_t *pg);
+
+/**
+ * @brief Whether a rail start a session's ON began is still under way:
+ *        the session holds its output, the page drives the rail, and the
+ *        controller has not reached RUN or FAULT yet.
+ *
+ * @param started The session's ON started the rail (rsn9_prog_started()).
+ * @param held    A session holds its output's supply.
+ * @param driven  power_rail_driven() of the POWER page.
+ * @param s       The controller's state.
+ * @return        true then; the caller clears its flag on false.
+ */
+bool rsn9_prog_start_runs(bool started, bool held, bool driven,
+                          rsn9_state_t s);
+
+/**
+ * @brief Whether a lost heartbeat is the controller's own F8 pause inside
+ *        the start that the holding session's ON began.  Only then may the
+ *        session's port step take the heartbeat as live; STOP, the link
+ *        failsafe, a trip and a heartbeat lost outside that F8 are judged
+ *        as they are.
+ *
+ * @param started The session's ON started the rail, still under way
+ *                (rsn9_prog_start_runs()).
+ * @param held    A session holds its output's supply.
+ * @param s       The controller's state.
+ * @return        true in F8 of that start.
+ */
+bool rsn9_prog_own_pause(bool started, bool held, rsn9_state_t s);
+
+/**
+ * @brief The throttle outputs a session's rules and the per-pass hold
+ *        judge: every one, except the output an ESC wire or YGE session
+ *        holds as its target.  The session holds the target's generator,
+ *        so no throttle pulse reaches it while it is held.
+ *
+ * @param throttle  power_throttle(): bit k for a throttle output k.
+ * @param k         The session's output, or PROG_RAIL_NO_PORT.
+ * @param esc_held  An ESC wire or YGE session holds output @p k.
+ * @return          @p throttle without bit k while held.
+ */
+uint16_t rsn9_prog_throttle(uint16_t throttle, int k, bool esc_held);
+
+/**
+ * @brief Whether the panel's OFF of the rail reaches the controller now:
+ *        not while a session's write holds the rail driven
+ *        (power_page_t.held_on).  A held OFF reaches it when the hold ends,
+ *        SUPPLY_PAGE_WRITE_WAIT_MS after the OFF at most, as the page
+ *        stops driving the rail.
+ *
+ * @param pg The POWER page after the OFF was taken.
+ * @return   true when the controller is to be told the OFF now.
+ */
+bool rsn9_prog_off_now(const power_page_t *pg);
+
+/**
+ * @brief Whether a panel's POWER write would switch on a port whose BEC
+ *        bit is set (power_page_t.bec, board 4's BEC check): a new
+ *        PORT_WANT bit, or RAIL 1 with the bit kept.
+ *
+ * @param pg  The POWER page before the write.
+ * @param off First register.
+ * @param n   Registers of 0 to 5.
+ * @param in  The values.
+ * @return    true when refused; false for a NULL argument.
+ */
+bool rsn9_prog_bec_refuses(const power_page_t *pg, uint8_t off, uint8_t n,
+                           const uint16_t *in);
+
 #ifdef __cplusplus
 }
 #endif

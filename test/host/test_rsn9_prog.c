@@ -198,10 +198,10 @@ TEST_CASE(a_failed_start_up_test_refuses_every_later_on)
     /* The session lets go and comes back: the failure still refuses. */
     rail_tell(false, false);
     hold(false);
-    CHECK_EQ(pw_write(LINK_PW_RAIL, 1u, g_f.now), 0u);  /* clears TRIPPED */
-    CHECK_EQ(pw_write(LINK_PW_RAIL, 0u, g_f.now), 0u);
-    rail_tell(false, false);
-    hold(false);
+    /* The panel's RAIL 1 is refused as well (rsn9_power_refusal()), so
+     * TRIPPED stands; with it cleared the controller's reason refuses. */
+    CHECK_EQ(pw_write(LINK_PW_RAIL, 1u, g_f.now), (uint8_t)LINK_NACK_BAD_VALUE);
+    g_pw.tripped = 0u;
     CHECK(!rail_set_why(true, RAIL_MV, &why));
     CHECK_EQ(why, ctl().reason);
     CHECK(why != RSN9_R_NONE);
@@ -603,6 +603,44 @@ TEST_CASE(the_panels_supply_off_waits_for_a_write)
     off_waits_for_the_write(true);
 }
 
+TEST_CASE(a_panels_rail_0_during_a_write_keeps_the_converter_until_it_ends)
+{
+    rig_start(K);
+    CHECK(panel_on(0x0003u));
+    hold(true);
+    CHECK(rail_on(RAIL_MV));
+    /* The panel's RAIL 0 as power_page_wr() applies it, ctl_off() included. */
+    CHECK_EQ(pw_write(LINK_PW_RAIL, 0u, g_f.now), 0u);
+    CHECK_EQ(pw_reg(LINK_PW_RAIL), 0u);
+    CHECK(g_rail.sticky);
+    rig_run(50u);
+    CHECK_EQ(ctl().state, RSN9_ST_RUN);         /* the write keeps it */
+    CHECK_EQ(ports_driven(), K_BIT);            /* the others off at once */
+    CHECK(ctl().rail_mv + PROG_RAIL_UNDER_MV >= RAIL_MV);
+    g_rail.writing = false;                     /* the write ends */
+    rig_pass();
+    CHECK_EQ(ports_driven(), 0u);
+    CHECK(!power_rail_driven(&g_pw));
+    rig_pass();
+    CHECK_EQ(ctl().state, RSN9_ST_OFF);
+    CHECK(!rail_set(true, RAIL_MV));
+}
+
+TEST_CASE(a_panels_rail_0_during_a_write_ends_at_10000ms)
+{
+    rig_start(K);
+    hold(true);
+    CHECK(rail_on(RAIL_MV));
+    CHECK_EQ(pw_write(LINK_PW_RAIL, 0u, g_f.now), 0u);
+    rig_run(SUPPLY_PAGE_WRITE_WAIT_MS - 2u);
+    CHECK_EQ(ctl().state, RSN9_ST_RUN);
+    CHECK_EQ(ports_driven(), K_BIT);
+    rig_run(3u);
+    CHECK_EQ(ports_driven(), 0u);
+    rig_pass();
+    CHECK_EQ(ctl().state, RSN9_ST_OFF);
+}
+
 TEST_CASE(a_held_off_ends_at_10000ms)
 {
     rig_start(K);
@@ -763,6 +801,70 @@ TEST_CASE(tell_without_a_context_leaves_the_wait)
     CHECK(g_rail.pending);
 }
 
+TEST_CASE(a_source_on_a_disabled_port_refuses_connect_and_on_and_never_closes)
+{
+    rig_start(K);
+    CHECK(panel_on(0x0001u));
+    rig_run(RSN9_BEC_MS);
+    CHECK_EQ(pw_reg(LINK_PW_BEC), 0u);
+    /* An ESC's BEC on S5, its switch off: 9V on the port's side. */
+    g_f.port_force[K] = 9000.0;
+    g_f.port_ever[K] = false;           /* the start's port check toggled it */
+    rig_run(RSN9_BEC_MS + 1u);
+    CHECK_EQ(pw_reg(LINK_PW_BEC), K_BIT);
+    CHECK_EQ(ctl().state, RSN9_ST_RUN);
+    /* CONNECT and ESC wire's OPEN refused. */
+    const int k_of[1] = { K };
+    CHECK_EQ(prog_rail_connect_mask(&g_pw, k_of, 1u, 0u, &g_rctx), 0x01u);
+    CHECK(!prog_rail_open_ok(&g_pw, K, 0u, &g_rctx));
+    /* The session's ON refused, nothing switched. */
+    hold(false);
+    rsn9_prog_io_t o = io();
+    CHECK_EQ(rsn9_prog_judge(&g_rail, &o, &g_rctx, NULL), PROG_RAIL_BEC);
+    CHECK(!rail_set(true, RAIL_MV));
+    rail_tell(false, false);
+    /* The panel's own ON of the port refused. */
+    CHECK_EQ(pw_write(LINK_PW_PORT_WANT, 0x0001u | K_BIT, g_f.now),
+             (uint8_t)LINK_NACK_BAD_VALUE);
+    /* The controller does not close it, asked directly. */
+    rsn9_rail_port_enable(&g_c, (uint8_t)K, true);
+    rig_run(500u);
+    CHECK(!g_f.port_ever[K]);
+    CHECK_EQ(ports_driven(), 0x0001u);
+    CHECK(ctl().rail_mv <= RAIL_MV + PROG_RAIL_OVER_MV);
+    /* The source gone: the bit clears at the next read, the port may come. */
+    rsn9_rail_port_enable(&g_c, (uint8_t)K, false);
+    g_f.port_force[K] = 0.0;
+    rig_run(RSN9_BEC_MS + 5u);
+    CHECK_EQ(pw_reg(LINK_PW_BEC), 0u);
+    hold(false);
+    CHECK(rail_on(RAIL_MV));
+    rig_pass();
+    CHECK(g_f.port_ever[K]);
+}
+
+TEST_CASE(the_bec_check_sets_at_500mv_not_490mv_and_skips_ports_on)
+{
+    rig_start(K);
+    g_f.port_force[2] = 490.0;
+    rig_run(RSN9_BEC_MS + 1u);
+    CHECK_EQ(ctl().bec, 0u);
+    g_f.port_force[2] = 508.0;          /* the next 8mV step over 500mV */
+    rig_run(RSN9_BEC_MS + 1u);
+    CHECK_EQ(ctl().bec, 0x0004u);
+    /* A port on reads the rail: not read, its bit kept clear. */
+    g_f.port_force[2] = 0.0;
+    rig_run(RSN9_BEC_MS + 1u);
+    CHECK(panel_on(0x0001u));
+    rig_run(3u * RSN9_BEC_MS);
+    CHECK_EQ(ctl().bec, 0u);
+    /* Switched off, the port is read only after its discharge. */
+    CHECK_EQ(pw_write(LINK_PW_PORT_WANT, 0u, g_f.now), 0u);
+    g_f.port_tau_ms = 30.0;             /* a slow fall: still over 0.5V */
+    rig_run(RSN9_BEC_SETTLE_MS - 2u);
+    CHECK_EQ(ctl().bec, 0u);
+}
+
 int main(void)
 {
     RUN(the_view_is_the_converter_through_the_ports_switch);
@@ -785,6 +887,8 @@ int main(void)
     RUN(the_panel_cannot_switch_the_sessions_port_on);
     RUN(the_panels_power_off_waits_for_a_write);
     RUN(the_panels_supply_off_waits_for_a_write);
+    RUN(a_panels_rail_0_during_a_write_keeps_the_converter_until_it_ends);
+    RUN(a_panels_rail_0_during_a_write_ends_at_10000ms);
     RUN(a_held_off_ends_at_10000ms);
     RUN(an_off_without_a_write_is_at_once);
     RUN(a_lost_heartbeat_is_not_held);
@@ -794,5 +898,7 @@ int main(void)
     RUN(a_flash_window_drops_port_k_and_the_rail_comes_back);
     RUN(connect_and_esc_wire_open_follow_the_shared_rules);
     RUN(tell_without_a_context_leaves_the_wait);
+    RUN(a_source_on_a_disabled_port_refuses_connect_and_on_and_never_closes);
+    RUN(the_bec_check_sets_at_500mv_not_490mv_and_skips_ports_on);
     return test_summary("rsn9_prog");
 }

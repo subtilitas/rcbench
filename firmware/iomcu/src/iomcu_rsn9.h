@@ -56,6 +56,16 @@ uint8_t rsn9_ctl_test(uint8_t tests);
  */
 bool rsn9_ctl_busy(void);
 
+/**
+ * @brief Whether the heartbeat is lost to the controller's own F8 pause in
+ *        the rail start the holding programming session's ON began
+ *        (rsn9_prog_own_pause()): the session's port step takes the
+ *        heartbeat as live then.
+ *
+ * @return true then.
+ */
+bool rsn9_ctl_session_pause(void);
+
 #endif /* IOMCU_BOARD_RSN9 */
 
 #endif /* RCBENCH_IOMCU_RSN9_H */

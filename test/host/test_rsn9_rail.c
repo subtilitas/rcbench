@@ -707,7 +707,15 @@ TEST_CASE(a_board_without_port_switches_never_enables_the_rail)
     start(6000u);
     check_never_enabled();
     check_stopped(RSN9_R_NO_SWITCHES);
-    CHECK_EQ(F.nev, 0u); /* no bus access, no gate test, no pause */
+    /* No write, no converter access, no gate test, no pause: the only
+     * bus traffic is the BEC check's bus-voltage reads. */
+    for (unsigned i = 0; i < F.nev; ++i) {
+        const ev_t *e = &F.ev[i];
+        CHECK_EQ(e->kind, EV_RD);
+        CHECK_EQ(e->bus, RSN9_BUS_I2C0);
+        CHECK(e->addr >= RSN9_ADDR_INA && e->addr <= RSN9_ADDR_INA + 2u);
+        CHECK(e->reg == 0x02u || e->reg == 0x04u || e->reg == 0x06u);
+    }
     CHECK_EQ(F.pauses, 0u);
     CHECK(!status().sw_fitted);
     /* Off and on again: still refused. */

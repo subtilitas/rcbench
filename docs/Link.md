@@ -1893,8 +1893,16 @@ hold, with these differences:
 - The controller's own failures trip the page with `TRIPPED` bit 12
   (`LINK_PW_TRIP_RAIL`), and a critical alert with bit 9 and the port's
   bit as well: `RAIL` 0, the bench SAFE with the arm latch set.
-- `BEC` reads 0 and no SENSE window is judged: the board's INA3221s are
-  the controller's, not SENSE's.
+- `BEC` is the controller's BEC check, not SENSE windows: every 50ms
+  outside a start and its tests, each port whose PORT_EN has been low for
+  20ms is read on its switched side (the INA3221 bus voltage, 8mV a
+  step). 500mV or more sets its bit, a lower reading clears it, a silent
+  part keeps it; a port on keeps its last bit. A port with its bit set is
+  never switched on: a write that adds its `PORT_WANT` bit, or `RAIL` 1
+  with the bit kept, is refused with BAD_VALUE, and the controller does
+  not enable it whatever it is asked. CONNECT, ESC wire's OPEN and a
+  session's ON are refused as on board 3. A source on a port at the first
+  start after the IOmcu starts fails the port check with `PORT SHORT`.
 - A programming session's supply is the rail through its output's switch
   ([Programming on board 4's rail](#programming-on-board-4s-rail)): while
   a session holds its output, a `RAIL_MV` write that changes the set point
@@ -2187,6 +2195,18 @@ with the converter in the PD mini's place:
 - During F8 the controller pauses the heartbeat itself: a waiting ON is
   judged with the heartbeat taken as live, as the page is. When F8 ends
   without it, the page and the session go off.
+- In the F8 of a start that the holding session's own ON began, the
+  session's page (KST, Hitec, ESC wire, YGE) is stepped with the heartbeat
+  taken as live and without the heartbeat's stop edge, so ENTER outlives
+  the 300ms pause. The link failsafe, STOP and a disarm stop it as
+  always, and a heartbeat lost outside that F8 does too.
+- An ESC wire or YGE target output that the session holds is no throttle
+  to the session's rules or to the per-pass throttle hold: the session
+  holds its generator. Every other throttle output keeps both.
+- The panel's `RAIL` 0 during a session's write reaches the controller
+  when the write hold ends (10000ms after the OFF at most): the converter
+  and the session's output stay on until then, every other port goes off
+  at once.
 - A failure while the session's rail runs trips the page as any
   controller failure does: every port off, the bench SAFE, and no ON of
   that session until it lets go and the panel's `RAIL` 1 clears

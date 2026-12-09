@@ -2064,8 +2064,18 @@ bis 5 oben gelten, mit diesen Unterschieden:
 - Die eigenen Fehler des Controllers lösen die Page mit Bit 12 von
   TRIPPED aus (`LINK_PW_TRIP_RAIL`), ein Critical-Alarm dazu mit Bit 9 und
   dem Bit des Ports: RAIL 0, der Prüfstand SAFE mit gesetztem Arm-Latch.
-- `BEC` liest 0, und kein SENSE-Fenster wird beurteilt: die INA3221 des
-  Boards gehören dem Controller, nicht SENSE.
+- `BEC` ist die BEC-Prüfung des Controllers, keine SENSE-Fenster: alle
+  50ms außerhalb eines Starts und seiner Tests wird jeder Port, dessen
+  PORT_EN seit 20ms low ist, an seiner geschalteten Seite gelesen (die
+  Busspannung des INA3221, 8mV je Schritt). Ab 500mV wird sein Bit
+  gesetzt, ein niedrigerer Messwert löscht es, ein stummer Baustein lässt
+  es; ein eingeschalteter Port behält sein letztes Bit. Ein Port mit
+  gesetztem Bit wird nie eingeschaltet: ein Schreiben, das sein Bit in
+  PORT_WANT hinzufügt, oder RAIL 1 mit dem Bit, wird mit BAD_VALUE
+  abgewiesen, und der Controller gibt ihn nicht frei, was auch verlangt
+  wird. CONNECT, OPEN von ESC wire und das ON einer Sitzung werden wie auf
+  Board 3 abgewiesen. Eine Quelle an einem Port beim ersten Start nach
+  dem Start des IOmcu lässt die Port-Prüfung mit `PORT SHORT` scheitern.
 - Die Versorgung einer Programmiersitzung ist die Schiene über den
   Schalter ihres Ausgangs
   ([Programmieren an der Schiene von Board 4](#programmieren-an-der-schiene-von-board-4)):
@@ -2386,6 +2396,20 @@ gilt, mit dem Wandler an der Stelle des PD mini:
 - In F8 pausiert der Controller den Heartbeat selbst: ein wartendes ON
   wird mit dem Heartbeat als lebend beurteilt, wie die Page. Endet F8 ohne
   ihn, gehen die Page und die Sitzung aus.
+- In F8 eines Starts, den das eigene ON der haltenden Sitzung begonnen
+  hat, wird die Page der Sitzung (KST, Hitec, ESC wire, YGE) mit dem
+  Heartbeat als lebend und ohne die Stopp-Flanke des Heartbeats
+  geschrittet, ENTER überdauert also die Pause von 300ms. Der Failsafe
+  des Links, STOP und ein Disarm stoppen sie wie immer, ein Heartbeat,
+  der außerhalb dieses F8 ausbleibt, ebenso.
+- Ein Zielausgang von ESC wire oder YGE, den die Sitzung hält, ist für die
+  Regeln der Sitzung und das Halten der Throttles in jedem Durchlauf kein
+  Throttle: die Sitzung hält seinen Generator. Jeder andere
+  Throttle-Ausgang behält beides.
+- Das RAIL 0 des Panels während eines Schreibens der Sitzung erreicht den
+  Controller, wenn das Halten für das Schreiben endet (höchstens 10000ms
+  nach dem OFF): Wandler und Ausgang der Sitzung bleiben bis dahin an,
+  jeder andere Port geht sofort aus.
 - Ein Fehler, während die Schiene der Sitzung läuft, löst die Page aus wie
   jeder Fehler des Controllers: jeder Port aus, der Prüfstand SAFE, und
   kein ON dieser Sitzung, bis sie loslässt und das RAIL 1 des Panels
