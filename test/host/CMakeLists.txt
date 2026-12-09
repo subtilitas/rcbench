@@ -338,6 +338,10 @@ rcbench_suite(node_bui_nav)
 target_sources(test_node_bui_nav PRIVATE ${NODE_BUI_SRCS})
 target_include_directories(test_node_bui_nav PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+rcbench_suite(node_bui_redraw)
+target_sources(test_node_bui_redraw PRIVATE ${NODE_BUI_SRCS})
+target_include_directories(test_node_bui_redraw PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # A video's frames of a RUDDER AUTO run, on the rig of the run's suites.
 # Not a test: tools/video's generator of auto-rudder runs it.
 add_executable(video_rauto video_rauto.c)

@@ -18,6 +18,7 @@ alike and applies only NODE SIGN.
 | Item | Value |
 | --- | --- |
 | frames | every 20ms, 50Hz; stale 300ms after the last |
+| the node's own screen | the angle and the travel redrawn with every frame, 50Hz; NO SENSOR 100ms after the last frame |
 | angle | about X and about Y, -180.00 to 179.99°, 0.01° steps |
 | q | 1.00g with the axis level; under 0.50g the node flags the axis STEEP and reads no angle about it |
 | calibration | 6 positions on the node's own screen; without it the offset is up to 100mg and the scale up to 6% off |

@@ -334,6 +334,14 @@ Jede Berührung zählt als Aktivität für Dimmen und AUTO-AUS der
 Selbsthaltung; solange ein Popup der Selbsthaltung steht, zählen nur sein
 AUS und AN LASSEN.
 
+Der Anzeige-Task läuft alle 20ms. Eine neue Seite wird ganz gezeichnet und
+gesendet: 110.080 Byte auf dem SPI-Bus (Serial Peripheral Interface) bei
+40MHz (5MB/s), etwa 22ms. Sonst gehen nur die Kästen, deren Inhalt sich
+geändert hat, jeder zuerst ganz gezeichnet. Die Messwerte der
+ANGLE-Startseite ändern sich mit jedem Winkel-Frame, 50-mal pro Sekunde:
+aufrecht die zwei Karten und die Scharnier-Zeile, höchstens 45.696 Byte,
+9,1ms auf dem Bus; gedreht 39.336 Byte, 7,9ms.
+
 ## Bauen und Flashen
 
 ```bash

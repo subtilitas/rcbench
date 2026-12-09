@@ -321,6 +321,13 @@ is mirrored (`axs5106_map()`). Every touch counts as activity for the
 latch's dimming and AUTO OFF; while a power popup stands only its OFF and
 KEEP ON count.
 
+The display task runs every 20ms. A new page is drawn and sent whole:
+110,080 bytes on the SPI (serial peripheral interface) bus at 40MHz
+(5MB/s), about 22ms. Otherwise only the boxes whose content changed go,
+each drawn whole first. The ANGLE home's readings change with every angle
+frame, 50 times a second: upright the two cards and the hinge line,
+45,696 bytes at most, 9.1ms on the bus; turned 39,336 bytes, 7.9ms.
+
 ## Building and flashing
 
 ```bash

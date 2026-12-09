@@ -632,3 +632,98 @@ void nui_draw(const nui_page_t *p, gfx_canvas_t *c, uint16_t down)
         }
     }
 }
+
+/**
+ * @brief Whether two items are drawn alike.
+ * @param a an item
+ * @param b another
+ * @return true when every field that draws is equal
+ */
+static bool same_item(const nui_item_t *a, const nui_item_t *b)
+{
+    return memcmp(a, b, sizeof *a) == 0;
+}
+
+/**
+ * @brief Add a rectangle to the dirty ones, joined with any it overlaps.
+ * @param out the rectangles
+ * @param n   their count
+ * @param r   the new one
+ * @return the new count; NUI_DIRTY_MAX + 1 when it does not fit
+ */
+static unsigned add_dirty(gfx_rect_t *out, unsigned n, gfx_rect_t r)
+{
+    for (unsigned i = 0u; i < n; ++i) {
+        gfx_rect_t o;
+        if (gfx_rect_intersect(out[i], r, &o) && o.w > 0 && o.h > 0) {
+            const int x0 = out[i].x < r.x ? out[i].x : r.x;
+            const int y0 = out[i].y < r.y ? out[i].y : r.y;
+            const int x1 = out[i].x + out[i].w > r.x + r.w
+                           ? out[i].x + out[i].w : r.x + r.w;
+            const int y1 = out[i].y + out[i].h > r.y + r.h
+                           ? out[i].y + out[i].h : r.y + r.h;
+            const gfx_rect_t u = gfx_rect_make(x0, y0, x1 - x0, y1 - y0);
+            /* The join may now overlap another: take it out and add the
+             * join again. */
+            out[i] = out[n - 1u];
+            return add_dirty(out, n - 1u, u);
+        }
+    }
+    if (n >= NUI_DIRTY_MAX) {
+        return NUI_DIRTY_MAX + 1u;
+    }
+    out[n] = r;
+    return n + 1u;
+}
+
+unsigned nui_dirty(const nui_page_t *was, uint16_t was_down,
+                   const nui_page_t *now, uint16_t now_down,
+                   gfx_rect_t out[NUI_DIRTY_MAX])
+{
+    if (was == NULL || now == NULL || was->geo != now->geo
+        || was->n != now->n || was->inset != now->inset) {
+        return NUI_DIRTY_FULL;
+    }
+    const nui_frame_t *f = nui_frame(now->geo);
+    unsigned n = 0u;
+    for (unsigned i = 0u; i < now->n; ++i) {
+        const nui_item_t *a = &was->it[i];
+        const nui_item_t *b = &now->it[i];
+        if (a->kind != b->kind || memcmp(&a->r, &b->r, sizeof a->r) != 0) {
+            return NUI_DIRTY_FULL;   /* an item moved: a new layout */
+        }
+        const bool pressed = b->act != 0u
+                             && (b->act == was_down) != (b->act == now_down);
+        if (same_item(a, b) && !pressed) {
+            continue;
+        }
+        if (b->kind == NUI_K_RIM) {
+            return NUI_DIRTY_FULL;   /* drawn along the whole outline */
+        }
+        gfx_rect_t r = gfx_rect_make(b->r.x - NUI_DIRTY_PAD,
+                                     b->r.y - NUI_DIRTY_PAD,
+                                     b->r.w + 2 * NUI_DIRTY_PAD,
+                                     b->r.h + 2 * NUI_DIRTY_PAD);
+        if (!gfx_rect_intersect(r, gfx_rect_make(0, 0, f->w, f->h), &r)) {
+            continue;
+        }
+        n = add_dirty(out, n, r);
+        if (n > NUI_DIRTY_MAX) {
+            return NUI_DIRTY_FULL;
+        }
+    }
+    return n;
+}
+
+void nui_draw_rect(const nui_page_t *p, gfx_canvas_t *c, uint16_t down,
+                   gfx_rect_t r)
+{
+    if (p == NULL || c == NULL) {
+        return;
+    }
+    const gfx_rect_t keep = c->clip;
+    if (gfx_clip_intersect(c, r)) {
+        nui_draw(p, c, down);
+    }
+    c->clip = keep;
+}

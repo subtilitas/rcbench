@@ -64,10 +64,15 @@ Eine Liste zeigt nie eine angeschnittene Zeile; ein Rollbalken neben den
 Zeilen zeigt, wo die gezeigten Zeilen stehen. Kein Bedienelement des
 Knotens schaltet Strom oder eine Spannung ein, also ist keines ein Halten.
 
-Eine Seite, deren Inhalt oder deren Ziel unter dem Finger sich geändert
-hat, wird ganz gezeichnet und ganz gesendet: 259.200 Byte auf dem QSPI-Bus
-(Quad Serial Peripheral Interface) bei 40MHz, etwa 13ms. Die Messwerte
-ändern sich höchstens 5-mal pro Sekunde. Der CST816 sitzt an seinem
+Der Anzeige-Task läuft alle 20ms. Eine neue Seite oder eine, deren
+Elemente sich verschoben haben, wird ganz gezeichnet und ganz gesendet:
+259.200 Byte auf dem QSPI-Bus (Quad Serial Peripheral Interface) bei
+40MHz (20MB/s), etwa 13ms. Sonst werden nur die Kästen, deren Inhalt sich
+geändert hat, ins Bild gezeichnet und gesendet, jeder ganz, bevor er geht
+(`nui_dirty()`). Die Messwerte der ANGLE-Startseite ändern sich mit jedem
+Winkel-Frame, 50-mal pro Sekunde: die Karten AUSSCHLAG und HINTERKANTE und
+die Scharnier-Zeile, höchstens 85.680 Byte, 4,3ms auf dem Bus. Die
+Messwerte der POWER-Startseite ändern sich 5-mal pro Sekunde. Der CST816 sitzt an seinem
 eigenen I2C-Bus (IO1 SDA, IO3 SCL) an 0x15, wird alle 20ms gelesen, und
 sein Auto-Sleep wird beim Start abgeschaltet. Jede Berührung zählt als
 Aktivität für das Dimmen und AUTO-AUS der Selbsthaltung.

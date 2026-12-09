@@ -164,6 +164,12 @@ history is in git.
   round faces' scenes and state (`node_rmeter.c`, most of `node_rface.c`
   and `node_aface.c`) are gone. The images in `docs/img/c6node-*.png`
   and `docs/img/c6land-*.png`.
+- The touch nodes' screens send only the boxes that changed
+  (`nui_dirty()`, `nui_draw_rect()`), and the ANGLE home redraws its
+  readings with every angle frame, 50 times a second: at most 85,680 bytes
+  (4.3ms on the 1.85's QSPI bus at 40MHz) and 45,696 bytes (9.1ms on the
+  C6-1.47's SPI bus at 40MHz) per 20ms tick. A new screen is still drawn
+  and sent whole.
 
 ### Fixed
 

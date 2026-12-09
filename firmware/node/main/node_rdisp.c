@@ -33,13 +33,17 @@
  *
  * `disp` runs every 20ms: one touch read on the touch controller's own
  * I2C bus (IO1 SDA, IO3 SCL, 400kHz), the finger's step against the page
- * on screen, the screens' step, and a frame of the values every 200ms.  A
- * page that changed, or whose target under the finger changed, is drawn
- * whole into the frame of 360 x 360 pixels in PSRAM (pseudo-static RAM)
- * that node_ws185.c set up, and sent whole: 259,200 bytes, about 13ms on
- * the QSPI (quad serial peripheral interface) bus at 40MHz.  The boot
- * screen's bar moves in steps of 100ms, the readings change at most 5
- * times a second.
+ * on screen, the screens' step, and a frame of the power values every
+ * 200ms.  A new page, or one whose items moved, is drawn whole into the
+ * frame of 360 x 360 pixels in PSRAM (pseudo-static RAM) that node_ws185.c
+ * set up, and sent whole: 259,200 bytes, about 13ms on the QSPI (quad
+ * serial peripheral interface) bus at 40MHz, 20MB/s.  Otherwise only the
+ * boxes whose content changed are drawn into the frame and sent, each
+ * whole before it goes (nui_dirty(), nui_draw_rect()): the ANGLE home's
+ * readings with every angle frame, every 20ms, at most 85,680 bytes or
+ * 4.3ms on the bus (45,696 bytes or 9.1ms on the C6-1.47's SPI bus at
+ * 40MHz, 5MB/s); the POWER home's every 200ms; the boot screen's bar in
+ * steps of 100ms.
  *
  * The CST816's coordinates are taken as the display's, 0 to 359 on each
  * axis, unturned; that they match the glass has not run on hardware.
@@ -497,8 +501,10 @@ static bool update_of(dial_face_view_t *v)
 }
 
 /**
- * @brief Build the page and send it when it, or the target drawn pressed,
- *        changed.
+ * @brief Build the page and send what changed: the boxes whose content
+ *        differs (nui_dirty()), or the whole frame when the layout moved
+ *        or the last frame did not all go.  On the ANGLE home the readings
+ *        change with every frame of the angle role, every 20ms.
  * @param now    the clock
  * @param linked a panel is linked
  */
@@ -517,18 +523,34 @@ static void show(uint32_t now, bool linked)
         nb_page(&s_nrf, &l, now, &s_next);
     }
     const uint16_t down = nui_touch_pressed(&s_touch, &s_next);
-    if (s_drawn && down == s_down
-        && memcmp(&s_next, &s_shown, sizeof s_next) == 0) {
-        return;
+    gfx_rect_t dirty[NUI_DIRTY_MAX];
+    const unsigned k = s_drawn ? nui_dirty(&s_shown, s_down, &s_next, down,
+                                           dirty)
+                               : NUI_DIRTY_FULL;
+    if (k == 0u) {
+        return;   /* nothing new: no sample, no tap, no step */
     }
     s_shown = s_next;
     s_down = down;
     node_board_lcd_take();
     atomic_store(&s_owns, true);
-    nui_draw(&s_shown, &s_canvas, down);
-    /* A frame that did not all go is drawn and sent again next step. */
-    s_drawn = nc_lcd_flush_rect(s_canvas.pixels, 0, 0, s_canvas.width,
-                                s_canvas.height);
+    if (k == NUI_DIRTY_FULL) {
+        nui_draw(&s_shown, &s_canvas, down);
+        /* A frame that did not all go is drawn and sent again next step. */
+        s_drawn = nc_lcd_flush_rect(s_canvas.pixels, 0, 0, s_canvas.width,
+                                    s_canvas.height);
+    } else {
+        /* Only the boxes that changed: each drawn whole into the frame,
+         * then sent, so no box goes out half drawn. */
+        bool ok = true;
+        for (unsigned i = 0u; i < k; ++i) {
+            nui_draw_rect(&s_shown, &s_canvas, down, dirty[i]);
+            ok = ok && nc_lcd_flush_rect(s_canvas.pixels, dirty[i].x,
+                                         dirty[i].y, dirty[i].w,
+                                         dirty[i].h);
+        }
+        s_drawn = ok;
+    }
     node_board_lcd_give();
 }
 
