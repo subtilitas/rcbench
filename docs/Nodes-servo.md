@@ -149,8 +149,8 @@ or a new IDENTITY) ends the press running: its hold does not fire.
 | --- | --- | --- |
 | RAIL ON | RAIL 1 | 1: SUPPLY read; OUTPUT 1 with the page's SET_MV and SET_MA in one frame, refused on the node when the page is not enabled, the PD mini silent, or a set point is 0; skipped when the PD mini is on already. 2: wait until SUPPLY reads ON within -300mV and +150mV of SET_MV on 2 samples at least 100ms apart, 2500ms at most. 3: RAIL 1 |
 | RAIL OFF | RAIL 0 | RAIL 0, then SUPPLY OUTPUT 0 when the screen switched the PD mini on |
-| PORT ON | PORT_WANT read, then written with the port's bit added | the same |
-| PORT OFF | PORT_WANT read, then written without the port's bit; when the read or the write goes unanswered, both again at the next pass | the same |
+| PORT ON | IOmcu 4.45 or later: `PORT_SET` with the port's bit; older: PORT_WANT read, then written with the bit added | the same |
+| PORT OFF | 4.45 or later: `PORT_CLR` with the port's bit, repeated until answered; older: PORT_WANT read, then written without the bit, both again at the next pass when either goes unanswered | the same |
 
 On board 3 a RAIL ON that fails after the PD mini step (refused,
 unanswered, the wait run out, a STOP, a loss, a RAIL OFF) switches the PD
@@ -200,16 +200,18 @@ shows the refusal. A refusal replaces the band's title for 3s:
 
 ![A RAIL ON refused: no heartbeat](img/node-srv-refused.png)
 
-A PORT_WANT write starts from PORT_WANT read from the IOmcu directly before
-it, never from the screen's copy, which can be 100ms old: an ON adds only
-the held port's bit, an OFF clears only its own. Every PORT_WANT write
-goes out once, without the link's retry. Current limitation: whatever
-changes PORT_WANT on the IOmcu between that read's answer and the write's
-arrival is written over. A bit the IOmcu cleared in that time is set
-again, and on board 4 a programming session's port bit, which PORT_WANT
-reads set while the session holds the port, is written back and taken as
-a new bit if the session ends in that time. The window is one exchange
-long; its length on the ES3C28P is not measured. An OFF goes before every read, is repeated until
+On an IOmcu of 4.45 or later the IOmcu adds and clears the port's bit
+itself (`PORT_SET`, `PORT_CLR`): nothing is read first, and a bit another
+writer changed is never written over. On an older IOmcu the node reads
+PORT_WANT directly before each write, never using the screen's copy,
+which can be 100ms old, and every PORT_WANT write goes out once, without
+the link's retry. Current limitation with an IOmcu older than 4.45:
+whatever changes PORT_WANT on the IOmcu between that read's answer and
+the write's arrival is written over. A bit the IOmcu cleared in that time
+is set again, and on board 4 a programming session's port bit, which
+PORT_WANT reads set while the session holds the port, is written back and
+taken as a new bit if the session ends in that time. The window is one
+exchange long; its length on the ES3C28P is not measured. An OFF goes before every read, is repeated until
 the IOmcu answers, and gives way between its writes to the all-off writes
 and CONTROL, which switch off RAIL, PORT_WANT and SUPPLY themselves. It
 does not stop the bench and does not change SAFE or ARMED. A STOP, a lost

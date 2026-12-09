@@ -19,10 +19,11 @@ void nsp_init(nsp_t *s)
     memset(s, 0, sizeof *s);
 }
 
-void nsp_board(nsp_t *s, uint16_t board, uint8_t pw_count)
+void nsp_board(nsp_t *s, uint16_t board, uint8_t pw_count, uint16_t minor)
 {
     s->board = board;
     s->pw_count = pw_count;
+    s->port_bits = minor >= LINK_MINOR_PORT_BITS;
 }
 
 /**
@@ -156,7 +157,15 @@ bool nsp_do_off(nsp_t *s, const nsp_ops_t *ops, uint16_t *power)
         }
     }
     const uint16_t ports = (uint16_t)(s->off_what & LINK_PW_PORT_ALL);
-    if (ports != 0u && !ops->yield(ops->ctx)) {
+    if (ports != 0u && s->port_bits && !ops->yield(ops->ctx)) {
+        /* PORT_CLR: the IOmcu clears the bits itself, nothing read first;
+         * the same bits again are harmless, so the link may repeat it. */
+        if (ops->write(ops->ctx, LINK_PAGE_POWER, LINK_PW_PORT_CLR, 1u, &ports,
+                       NODE_SRV_X_PW_OFF, false, &nack)) {
+            s->off_what &= (uint16_t)~ports;
+            power[LINK_PW_PORT_WANT] &= (uint16_t)~ports;
+        }
+    } else if (ports != 0u && !ops->yield(ops->ctx)) {
         /* From PORT_WANT as the IOmcu holds it now: a copy may carry a bit
          * cleared since.  Unread, nothing is written and the OFF stays
          * owed: read and written again at the next pass, and a silence of
@@ -347,9 +356,27 @@ void nsp_do_on(nsp_t *s, const nsp_ops_t *ops, uint16_t *power, uint16_t *supply
         }
         return;
     }
-    /* A port: only its bit added to PORT_WANT as the IOmcu holds it now. */
-    uint16_t regs[LINK_PW_PORT_WANT + 1u];
     uint8_t nack = 0u;
+    if (s->port_bits) {
+        /* PORT_SET: the IOmcu adds the bit itself, judged as a new bit. */
+        if (!ops->write(ops->ctx, LINK_PAGE_POWER, LINK_PW_PORT_SET, 1u, &what,
+                        NODE_SRV_X_POWER, true, &nack)) {
+            const node_srv_pw_why_t now_why = ops->gate(ops->ctx);
+            end(s, now_why != NODE_SRV_PW_OK ? NODE_SRV_PWR_REFUSED : NODE_SRV_PWR_NO_ANSWER,
+                (uint8_t)now_why, 0u, what);
+            return;
+        }
+        if (nack != 0u) {
+            reread_power(s, ops, power);
+            end(s, NODE_SRV_PWR_NACK, 0u, nack, what);
+            return;
+        }
+        power[LINK_PW_PORT_WANT] |= what;
+        end(s, NODE_SRV_PWR_TAKEN, 0u, 0u, what);
+        return;
+    }
+    /* An older IOmcu: only the bit added to PORT_WANT as it holds it now. */
+    uint16_t regs[LINK_PW_PORT_WANT + 1u];
     if (!ops->read(ops->ctx, LINK_PAGE_POWER, (uint8_t)(LINK_PW_PORT_WANT + 1u), regs,
                    NODE_SRV_X_POWER)) {
         end(s, NODE_SRV_PWR_NO_ANSWER, 0u, 0u, what);

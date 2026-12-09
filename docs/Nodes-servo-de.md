@@ -156,8 +156,8 @@ neue IDENTITY) beendet den laufenden Druck: sein Halten löst nicht aus.
 | --- | --- | --- |
 | SCHIENE EIN | RAIL 1 | 1: SUPPLY lesen; OUTPUT 1 mit SET_MV und SET_MA der Seite in einem Frame, vom Knoten abgelehnt, wenn die Seite nicht aktiv ist, der PD mini schweigt oder ein Sollwert 0 ist; übersprungen, wenn der PD mini schon ein ist. 2: warten, bis SUPPLY auf 2 Messwerten mindestens 100ms auseinander ON innerhalb von -300mV und +150mV um SET_MV meldet, höchstens 2500ms. 3: RAIL 1 |
 | SCHIENE AUS | RAIL 0 | RAIL 0, danach SUPPLY OUTPUT 0, wenn der Bildschirm den PD mini eingeschaltet hat |
-| PORT EIN | PORT_WANT lesen, dann mit dem Bit des Ports geschrieben | ebenso |
-| PORT AUS | PORT_WANT lesen, dann ohne das Bit des Ports geschrieben; bleibt das Lesen oder das Schreiben unbeantwortet, beides erneut beim nächsten Durchgang | ebenso |
+| PORT EIN | IOmcu ab 4.45: `PORT_SET` mit dem Bit des Ports; älter: PORT_WANT lesen, dann mit dem Bit geschrieben | ebenso |
+| PORT AUS | ab 4.45: `PORT_CLR` mit dem Bit des Ports, wiederholt bis zur Antwort; älter: PORT_WANT lesen, dann ohne das Bit geschrieben, beides erneut beim nächsten Durchgang, wenn eines unbeantwortet bleibt | ebenso |
 
 Auf Board 3 schaltet ein SCHIENE EIN, das nach dem Schritt des PD mini
 scheitert (abgelehnt, unbeantwortet, Wartezeit abgelaufen, ein STOP, ein
@@ -211,12 +211,14 @@ die Ablehnung zeigt. Eine Ablehnung ersetzt 3s lang den Titel im Band:
 
 ![Ein abgelehntes SCHIENE EIN: kein Heartbeat](img/de/node-srv-refused.png)
 
-Ein Schreiben von PORT_WANT geht von PORT_WANT aus, wie es unmittelbar
-davor vom IOmcu gelesen wird, nie von der Kopie des Bildschirms, die 100ms
-alt sein kann: ein EIN fügt nur das Bit des gehaltenen Ports hinzu, ein
-AUS löscht nur sein eigenes. Jedes Schreiben von PORT_WANT geht einmal
-hinaus, ohne die Wiederholung der Verbindung. Derzeitige Einschränkung:
-was PORT_WANT auf dem IOmcu zwischen der Antwort auf dieses Lesen und dem
+Bei einem IOmcu ab 4.45 setzt und löscht der IOmcu das Bit des Ports
+selbst (`PORT_SET`, `PORT_CLR`): nichts wird vorher gelesen, und ein Bit,
+das ein anderer Schreiber geändert hat, wird nie überschrieben. Bei einem
+älteren IOmcu liest der Knoten PORT_WANT unmittelbar vor jedem Schreiben,
+nie aus der Kopie des Bildschirms, die 100ms alt sein kann, und jedes
+Schreiben von PORT_WANT geht einmal hinaus, ohne die Wiederholung der
+Verbindung. Derzeitige Einschränkung mit einem IOmcu älter als 4.45: was
+PORT_WANT auf dem IOmcu zwischen der Antwort auf dieses Lesen und dem
 Eintreffen des Schreibens ändert, wird überschrieben. Ein Bit, das der
 IOmcu in dieser Zeit gelöscht hat, wird wieder gesetzt, und auf Board 4
 wird das Port-Bit einer Programmiersitzung, das PORT_WANT gesetzt liest,

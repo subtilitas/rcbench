@@ -698,7 +698,7 @@ static void do_identity(void)
     s_board = reply.regs[LINK_ID_HARDWARE];
     s_minor = minor;
     s_power_fast = node_srv_power_count(s_board, s_minor) == LINK_PW_COUNT_RSN9;
-    nsp_board(&s_pw, s_board, node_srv_power_count(s_board, s_minor));
+    nsp_board(&s_pw, s_board, node_srv_power_count(s_board, s_minor), s_minor);
     s_host.numbered = minor >= LINK_MINOR_REPEAT;
     ESP_LOGI(NODE_TAG, "srv: IOmcu protocol %u.%u, firmware %u.%u.%u, board %u: %s",
              (unsigned)reply.regs[LINK_ID_PROTOCOL_MAJOR], (unsigned)minor,

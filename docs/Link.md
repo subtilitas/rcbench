@@ -137,7 +137,7 @@ started, which is a different diagnosis from a bus with no errors.
 ## Protocol
 
 The protocol uses pages of up to 32 sixteen-bit registers, read and written in windows. The
-IOmcu transmits only in answer to a request. Protocol version 4.44. The
+IOmcu transmits only in answer to a request. Protocol version 4.45. The
 major version is register 0 of page 0. The major version changes when a register
 changes meaning or a page is renumbered. The minor version changes when a page or
 register is added at the end, where an older panel can ignore it.
@@ -272,7 +272,10 @@ The normal images and an older IOmcu refuse both with BAD_PAGE
 ([The logic analyser pages](#the-logic-analyser-pages)). From 4.44 board 4
 serves POWER (0x43) with registers 6 to 12, its rail controller's set
 point and report; the servo node reads them from a board 4 at 4.44 or
-later ([POWER on board 4](#power-on-board-4)).
+later ([POWER on board 4](#power-on-board-4)). From 4.45 boards 3 and 4
+take POWER's write-only `PORT_SET` (13) and `PORT_CLR` (14), which add and
+clear `PORT_WANT` bits in one step; the servo node uses them on an IOmcu
+of 4.45 or later ([The POWER page](#the-power-page)).
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.
 
@@ -1182,7 +1185,7 @@ per 5s offer.
 | 0x40 | BIND_OUT_HI | read, write | an OUTPUTS_HI page prepared and not in force (since 4.41), as BIND_OUT |
 | 0x41 | PASS | read, write | the remote servo node's pass-through and its pulse capture (since 4.41, board 3 only; boards 1 and 2 refuse it with BAD_PAGE): registers 0 to 8 `SOURCE` of channel k (0 OFF, 1 PASS-THROUGH, 2 BENCH), 9 to 17 `IN_US`, input k's last pulse in µs, 18 to 26 `OUT_US`, output k's last pulse as captured, 27 `LOST` (bit k: input k lost), 28 `WINDOW`, 29 `FLAGS`, 30 `GLITCH` (bit k: a glitch on input k). Registers 0 to 8 take writes; the rest refuse them with READ_ONLY. [The PASS and PASS_STAT pages](#the-pass-and-pass_stat-pages) has the rules |
 | 0x42 | PASS_STAT | read, write | the capture's counts (since 4.41, board 3 only): registers 0 to 8 `PERIOD`, input k's frame period in µs, 9 to 17 `MISSED`, 18 to 26 `FRAMES`, 27 `RESET`, 28 `GLITCHES`. Register 27 takes writes; the rest refuse them with READ_ONLY |
-| 0x43 | POWER | read, write | the servo rail's master switch and the 9 port switches of the remote servo node (since 4.41, boards 3 and 4; boards 1 and 2 refuse it with BAD_PAGE): register 0 `RAIL` (0 or 1), 1 `FITTED` (bit k a switch on port k; 0 without the switches), 2 `PORT_ON` (bit k port k on as driven), 3 `PORT_WANT` (bit k the panel asks for port k), 4 `TRIPPED` (bits 0 to 8 channel k's critical alert flag, bit 9 CRIT_N low, bit 10 a switch in thermal shutdown, bit 11 a SENSE_LIMIT trip), 5 `BEC` (bit k port k read 500mV or more at the last BEC check). Registers 0 and 3 take writes; the rest refuse them with READ_ONLY. Board 4 from 4.44: 6 `RAIL_MV`, 7 `STATE`, 8 `REASON`, 9 `VIN_MV`, 10 `RAIL_V_MV`, 11 `HB_PAUSE`, 12 `CHECK`; register 6 takes writes ([POWER on board 4](#power-on-board-4)). [The POWER page](#the-power-page) has the rules |
+| 0x43 | POWER | read, write | the servo rail's master switch and the 9 port switches of the remote servo node (since 4.41, boards 3 and 4; boards 1 and 2 refuse it with BAD_PAGE): register 0 `RAIL` (0 or 1), 1 `FITTED` (bit k a switch on port k; 0 without the switches), 2 `PORT_ON` (bit k port k on as driven), 3 `PORT_WANT` (bit k the panel asks for port k), 4 `TRIPPED` (bits 0 to 8 channel k's critical alert flag, bit 9 CRIT_N low, bit 10 a switch in thermal shutdown, bit 11 a SENSE_LIMIT trip), 5 `BEC` (bit k port k read 500mV or more at the last BEC check). Registers 0 and 3 take writes; the rest refuse them with READ_ONLY. Board 4 from 4.44: 6 `RAIL_MV`, 7 `STATE`, 8 `REASON`, 9 `VIN_MV`, 10 `RAIL_V_MV`, 11 `HB_PAUSE`, 12 `CHECK`; register 6 takes writes ([POWER on board 4](#power-on-board-4)). Boards 3 and 4 from 4.45: 13 `PORT_SET` and 14 `PORT_CLR`, write only, read 0; board 3 reads 0 at 6 to 12 and refuses writes there with BAD_RANGE. [The POWER page](#the-power-page) has the rules |
 | 0x44 | `YGE_PROG` | read, write | programming for YGE ESCs over the ESC's telemetry wire on a programming port (since 4.42): state, line, result, the read copy's identity, operations ([Programming for YGE ESCs](LinkYge.md)) |
 | 0x45 | `YGE_DATA` | read, write | 32 values of the read copy, the draft or the last table received, the block `YGE_PROG` names (since 4.42) |
 | 0x46 | `LA_CTL` | read, write | the bench logic analyser (since 4.43): 22 registers of state, the last command's SEQ and refusal, the capture's format, span, mask, rate, count, trigger, length, CRC-32, blocks, number and flags; a command in registers 0 to 3 and a request staged in 4 to 19 ([The logic analyser pages](#the-logic-analyser-pages)) |
@@ -1842,6 +1845,20 @@ holds its critical alert.
   judged: refused for another register, it returns the refusal with the
   rail off and `PORT_WANT` as it was. `RAIL` 0 keeps `PORT_WANT`. A taken
   `RAIL` 1 clears `TRIPPED`.
+- `PORT_SET` and `PORT_CLR` (4.45, boards 3 and 4) change `PORT_WANT` bit
+  by bit, so a writer does not read it first. Each is written alone, one
+  register, or the write is refused with BAD_RANGE; a bit past port 9 is
+  refused with BAD_VALUE. Both read 0. `PORT_SET` is taken as a write of
+  `PORT_WANT` as it reads (a session's claimed bit included) with its bits
+  added: every new bit meets the rules above and those of
+  [Programming on the common rail](#programming-on-the-common-rail) and
+  [POWER on board 4](#power-on-board-4), and a refusal of one refuses the
+  whole write with the same code. `PORT_CLR` is always taken: the bits
+  clear, a session's claimed bit cleared is the panel's OFF of that output,
+  and a port held on for a session's write stays on until the write ends,
+  as for any OFF. A `PORT_SET` with bits counts as a write that drives for
+  the chip gate; `PORT_CLR` never does. `RAIL` 0 still switches every port
+  off.
 - A port that is on when its output becomes a throttle goes off in the
   write that makes it one (OUTPUTS, BIND, CHAN_CFG, PROG or PASS), before the
   next main-loop pass renders a frame: with the switches its `PORT_WANT`
@@ -1999,6 +2016,8 @@ with F7 step 1 before any port.
 | 4.44 | board 4, 4.44 | 13 registers every 10ms; F8 runs |
 | 4.44 | board 4, 4.43 or older | 6 registers; the IOmcu's image holds RAIL_EN low |
 | 4.43 or older | board 4, 4.44 | 6 registers every 100ms; the pause request is not read, so F8 fails with F8 HEARTBEAT at the first start and holds the controller until the IOmcu restarts |
+| 4.45 | board 3 or 4, 4.45 | the screen switches a port with `PORT_SET` and `PORT_CLR` |
+| 4.45 | board 3 or 4, 4.44 or older | the screen reads `PORT_WANT` and writes it back with the port's bit changed |
 
 `test/host/test_rsn9_rail.c` holds the controller and the port check to
 these rules on a model of the board, `test/host/test_rsn9_rail_test.c`

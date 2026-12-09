@@ -14,14 +14,16 @@
  * | --- | --- |
  * | RAIL, board 4 | RAIL 1 |
  * | RAIL, board 3 | 1: SUPPLY read; OUTPUT 1 with the page's SET_MV and SET_MA, refused when the page is off or a set point is 0, skipped when the PD mini is on already; 2: wait until SUPPLY reads ON within -300mV and +150mV of SET_MV on 2 samples 100ms apart, NSP_WAIT_MS at most; 3: RAIL 1 |
- * | a port | PORT_WANT read, then PORT_WANT with the port's bit added |
+ * | a port, IOmcu 4.45 or later | PORT_SET with the port's bit |
+ * | a port, older IOmcu | PORT_WANT read, then PORT_WANT with the port's bit added |
  *
  * A step that fails after the node switched the PD mini on (a refusal, no
  * answer, the gate closed, the wait run out, an OFF) owes SUPPLY OUTPUT 0;
  * a RAIL 1 that goes unanswered owes RAIL 0 as well.
  *
- * An OFF acts at once: RAIL 0, PORT_WANT read and written without the
- * port's bits (0 when the read goes unanswered), then SUPPLY OUTPUT 0 when
+ * An OFF acts at once: RAIL 0; the ports' bits by PORT_CLR (4.45 or later)
+ * or by PORT_WANT read and written without them (nothing written while
+ * the read goes unanswered); then SUPPLY OUTPUT 0 when
  * the node switched the PD mini on (sup_mine).  A PD mini the panel
  * switched on stays on for the screen's RAIL OFF; the all-off writes of a
  * STOP or a loss switch it off whatever switched it on.  Each OFF write is
@@ -111,6 +113,7 @@ typedef struct {
 typedef struct {
     uint16_t   board;     /**< IDENTITY's board */
     uint8_t    pw_count;  /**< POWER's registers on this board */
+    bool       port_bits; /**< the IOmcu takes PORT_SET and PORT_CLR (4.45) */
     uint16_t   off_what;  /**< OFFs owed: NODE_SRV_PW_RAIL, NODE_SRV_PW_SUPPLY, port bits */
     uint16_t   on_what;   /**< the ON waiting to go out; 0 none */
     bool       waiting;   /**< board 3's RAIL ON waits for the PD mini */
@@ -128,8 +131,11 @@ void nsp_init(nsp_t *s);
 /**
  * @brief The board and its POWER register count, at each IDENTITY taken.
  * @param s The state.  @param board 3 or 4.  @param pw_count 6 or 13.
+ * @param minor IDENTITY's protocol minor: from LINK_MINOR_PORT_BITS a port
+ *              is switched with PORT_SET and PORT_CLR, before it by a read
+ *              of PORT_WANT and a write of it.
  */
-void nsp_board(nsp_t *s, uint16_t board, uint8_t pw_count);
+void nsp_board(nsp_t *s, uint16_t board, uint8_t pw_count, uint16_t minor);
 
 /**
  * @brief An OFF on the press: owed; an ON of the same target waiting or

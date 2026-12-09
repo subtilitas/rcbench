@@ -8,6 +8,13 @@ history is in git.
 
 ### Added
 
+- Link protocol 4.45: POWER (0x43) on boards 3 and 4 takes the
+  write-only `PORT_SET` (13) and `PORT_CLR` (14). `PORT_SET` adds port
+  bits, judged as new `PORT_WANT` bits and taken or refused as a whole;
+  `PORT_CLR` clears them and is always taken, a session's claimed bit
+  cleared as the panel's OFF. The servo node's screen switches a port with
+  them on an IOmcu of 4.45 or later and reads and writes `PORT_WANT` on an
+  older one ([The POWER page](docs/Link.md#the-power-page)).
 - The servo node's screen on the ES3C28P (boards 3 and 4): the band with
   `REMOTE SERVO`, the link and SAFE, `ARMED` in red or `FAILSAFE`; each
   active output's current over 10s; a tile per active output with pulse

@@ -196,15 +196,16 @@ static const link_page_t k_pages[] = {
     { LINK_PAGE_YGE_PROG,  LINK_YP_COUNT,  yge_read,       yge_write },
     { LINK_PAGE_YGE_DATA,  LINK_YD_COUNT,  yge_data_read,  yge_data_write },
 #if IOMCU_BOARD_RSN
-    /* The servo rail's master and port switches (iomcu_rsn.c). */
-    { LINK_PAGE_POWER,     LINK_PW_COUNT,  power_page_rd,  power_page_wr },
+    /* The servo rail's master and port switches (iomcu_rsn.c): registers
+     * 0 to 5, 6 to 12 reading 0, and PORT_SET and PORT_CLR. */
+    { LINK_PAGE_POWER,     LINK_PW_COUNT_BITS, power_page_rd, power_page_wr },
     /* The pass-through and its capture (iomcu_pass.c). */
     { LINK_PAGE_PASS,      LINK_PA_COUNT,  thru_read,      thru_write },
     { LINK_PAGE_PASS_STAT, LINK_PT_COUNT,  thru_stat_read, thru_stat_write },
 #elif IOMCU_BOARD_RSN9
     /* The rsn9 carrier's rail controller behind the same page, with its
-     * registers 6 to 12 (iomcu_rsn9.c). */
-    { LINK_PAGE_POWER, LINK_PW_COUNT_RSN9, power_page_rd, power_page_wr },
+     * registers 6 to 12, PORT_SET and PORT_CLR (iomcu_rsn9.c). */
+    { LINK_PAGE_POWER, LINK_PW_COUNT_BITS, power_page_rd, power_page_wr },
 #endif
     { LINK_PAGE_UPDATE_CTL,  LINK_UPD_COUNT,      update_hw_ctl_read,
       update_hw_ctl_write },

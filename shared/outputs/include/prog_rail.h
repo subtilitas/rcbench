@@ -285,6 +285,62 @@ bool prog_rail_set(prog_rail_t *r, power_page_t *pg, supply_page_t *sp,
                    const prog_rail_ctx_t *ctx, uint32_t now);
 
 /**
+ * @brief Whether a POWER write is one of PORT_SET or PORT_CLR (4.45).
+ *
+ * @param off  First register.
+ * @param n    Registers.
+ * @param in   The values.
+ * @param bits Receives the bits.
+ * @param set  Receives true for PORT_SET.
+ * @return     -1 for another write; 0 for PORT_SET or PORT_CLR alone;
+ *             LINK_NACK_BAD_RANGE for a write that reaches register 13 or
+ *             14 with others, LINK_NACK_BAD_VALUE for a bit past port 9.
+ */
+int prog_rail_bits(uint8_t off, uint8_t n, const uint16_t *in, uint16_t *bits,
+                   bool *set);
+
+/**
+ * @brief PORT_WANT as the page reads it: the panel's bits and, with the
+ *        switches, the session's claimed bit.
+ *
+ * @param r  The state.
+ * @param pg The POWER page.
+ * @return   The bits.
+ */
+uint16_t prog_rail_shown(const prog_rail_t *r, const power_page_t *pg);
+
+/**
+ * @brief PORT_CLR: the bits cleared, always taken.  Clearing the session's
+ *        claimed bit is the panel's OFF of its output, as a PORT_WANT
+ *        write without it; a port held on for a write stays on.
+ *
+ * @param r    The state.
+ * @param pg   The POWER page.
+ * @param bits The bits.
+ * @param now  The clock, ms: an OFF held for a write counts from here.
+ */
+void prog_rail_clear(prog_rail_t *r, power_page_t *pg, uint16_t bits,
+                     uint32_t now);
+
+/**
+ * @brief Board 3's POWER write: PORT_SET as prog_rail_write() of PORT_WANT
+ *        as shown with the bits added, PORT_CLR as prog_rail_clear(),
+ *        anything else as prog_rail_write().
+ *
+ * @param r    The state.
+ * @param pg   The POWER page.
+ * @param off  First register.
+ * @param n    Registers.
+ * @param in   The values.
+ * @param ctx  What the write is judged against.
+ * @param now  The clock, ms.
+ * @return     0 or a LINK_NACK_* code.
+ */
+uint8_t prog_rail_page_write(prog_rail_t *r, power_page_t *pg, uint8_t off,
+                             uint8_t n, const uint16_t *in,
+                             const prog_rail_ctx_t *ctx, uint32_t now);
+
+/**
  * @brief The panel's POWER write with the session's rules (power_write()).
  *
  * @param r    The state.

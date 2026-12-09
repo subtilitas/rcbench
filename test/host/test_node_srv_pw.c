@@ -97,6 +97,14 @@ static bool f_write(void *ctx, uint8_t page, uint8_t off, uint8_t n, const uint1
         F.power[LINK_PW_REASON] = F.reason_on_nack;
         return true;
     }
+    if (page == LINK_PAGE_POWER && off == LINK_PW_PORT_SET) {
+        F.power[LINK_PW_PORT_WANT] |= regs[0];     /* the IOmcu adds them */
+        return true;
+    }
+    if (page == LINK_PAGE_POWER && off == LINK_PW_PORT_CLR) {
+        F.power[LINK_PW_PORT_WANT] &= (uint16_t)~regs[0];
+        return true;
+    }
     uint16_t *dst = page == LINK_PAGE_POWER ? F.power : F.supply;
     memcpy(&dst[off], regs, (size_t)n * sizeof regs[0]);
     if (page == LINK_PAGE_SUPPLY && off == LINK_SP_OUTPUT && regs[0] == 0u) {
@@ -140,7 +148,7 @@ static void board3(nsp_t *s)
     F.supply[LINK_SP_SET_MV] = 6000u;
     F.supply[LINK_SP_SET_MA] = 2000u;
     nsp_init(s);
-    nsp_board(s, 3u, 6u);
+    nsp_board(s, 3u, 6u, 44u);
 }
 
 /** @brief The PD mini reads @p mv as a new sample, on. */
@@ -402,7 +410,7 @@ TEST_CASE(port_want_is_read_before_each_write)
     uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
     uint16_t sp[LINK_SP_COUNT] = { 0 };
     board3(&s);
-    nsp_board(&s, 4u, 13u);
+    nsp_board(&s, 4u, 13u, 44u);
     pw[LINK_PW_PORT_WANT] = 0x0007u;           /* the screen's copy: stale */
     F.power[LINK_PW_PORT_WANT] = 0x0001u;      /* the IOmcu cleared S2, S3 */
     nsp_post_on(&s, 1u << 4, NODE_SRV_PW_OK);
@@ -442,7 +450,7 @@ TEST_CASE(a_refused_write_reads_power_again_for_the_reason)
     uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
     uint16_t sp[LINK_SP_COUNT] = { 0 };
     board3(&s);
-    nsp_board(&s, 4u, 13u);
+    nsp_board(&s, 4u, 13u, 44u);
     F.nack = LINK_NACK_BAD_VALUE;
     F.nack_page = LINK_PAGE_POWER;
     F.nack_off = LINK_PW_RAIL;
@@ -519,7 +527,7 @@ TEST_CASE(a_port_off_through_the_policy_clears_only_its_own_bit)
     node_srv_pol_t p;
     uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
     board3(&s);
-    nsp_board(&s, 4u, 13u);
+    nsp_board(&s, 4u, 13u, 44u);
     with_policy(&p);
     F.power[LINK_PW_PORT_WANT] = 0x0013u;      /* S1, S2, S5 on */
     nsp_post_off(&s, 1u << 1);
@@ -546,7 +554,7 @@ TEST_CASE(an_on_through_the_policy_goes_once_and_an_off_ends_it)
     uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
     uint16_t sp[LINK_SP_COUNT] = { 0 };
     board3(&s);
-    nsp_board(&s, 4u, 13u);
+    nsp_board(&s, 4u, 13u, 44u);
     with_policy(&p);
     F.gate = NODE_SRV_PW_OK;
     F.power[LINK_PW_PORT_WANT] = 0x0001u;
@@ -608,6 +616,54 @@ TEST_CASE(rail_cleared_by_the_iomcu_switches_the_nodes_pd_mini_off)
     CHECK(!nsp_watch(&s, false));              /* once */
 }
 
+TEST_CASE(an_iomcu_of_4_45_switches_a_port_by_port_set_and_port_clr)
+{
+    nsp_t s;
+    node_srv_pol_t p;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    uint16_t sp[LINK_SP_COUNT] = { 0 };
+    for (uint16_t board = 3u; board <= 4u; ++board) {
+        board3(&s);
+        nsp_board(&s, board, board == 3u ? 6u : 13u, LINK_MINOR_PORT_BITS);
+        with_policy(&p);
+        F.power[LINK_PW_PORT_WANT] = 0x0013u;
+        pw[LINK_PW_PORT_WANT] = 0x01FFu;       /* a stale copy: never written */
+        nsp_post_on(&s, 1u << 3, NODE_SRV_PW_OK);
+        nsp_pump(&s, &p, 0u);
+        nsp_do_on(&s, &k_ops, pw, sp, 0u);
+        CHECK_EQ(F.reads, 0u);                 /* nothing read first */
+        CHECK_EQ(F.nw, 1u);
+        CHECK_EQ(F.w[0].off, LINK_PW_PORT_SET);
+        CHECK_EQ(F.w[0].v0, 1u << 3);
+        CHECK(F.w[0].on);
+        CHECK(F.w[0].once);
+        CHECK_EQ(F.power[LINK_PW_PORT_WANT], 0x001Bu);
+        CHECK_EQ(s.end.result, NODE_SRV_PWR_TAKEN);
+        /* The OFF through the policy: PORT_CLR alone. */
+        nsp_post_off(&s, 1u << 1);
+        nsp_pump(&s, &p, 0u);
+        CHECK(nsp_do_off(&s, &k_ops, pw));
+        CHECK_EQ(F.reads, 0u);
+        CHECK_EQ(F.w[1].off, LINK_PW_PORT_CLR);
+        CHECK_EQ(F.w[1].v0, 1u << 1);
+        CHECK(!F.w[1].on);
+        CHECK_EQ(F.power[LINK_PW_PORT_WANT], 0x0019u);
+        CHECK_EQ(F.given_up, 0u);
+        /* A refused set: POWER read again for the screen. */
+        F.nack = LINK_NACK_BAD_VALUE;
+        F.nack_page = LINK_PAGE_POWER;
+        F.nack_off = LINK_PW_PORT_SET;
+        nsp_pump(&s, &p, 0u);                  /* the OFF done: pw_off clear */
+        CHECK(!p.pw_off);
+        nsp_post_on(&s, 1u << 6, NODE_SRV_PW_OK);
+        nsp_do_on(&s, &k_ops, pw, sp, 0u);
+        CHECK_EQ(s.end.result, NODE_SRV_PWR_NACK);
+        CHECK(F.reads > 0u);
+        F.nack = 0u;
+        F.pol = NULL;
+    }
+}
+
 TEST_CASE(one_on_at_a_time_and_none_against_its_own_off)
 {
     nsp_t s;
@@ -642,6 +698,7 @@ int main(void)
     RUN(an_on_through_the_policy_goes_once_and_an_off_ends_it);
     RUN(the_pump_drops_an_on_when_the_gate_closes);
     RUN(rail_cleared_by_the_iomcu_switches_the_nodes_pd_mini_off);
+    RUN(an_iomcu_of_4_45_switches_a_port_by_port_set_and_port_clr);
     RUN(one_on_at_a_time_and_none_against_its_own_off);
     return test_summary("node_srv_pw");
 }
