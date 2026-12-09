@@ -103,9 +103,18 @@ TEST_CASE(renamed_files_are_listed_and_compared)
     open_panel();
     REQUIRE(choose(1, "Test B.csv"));
     REQUIRE(choose(2, "LIMIT002.CSV"));
+    /* Row 3's list: not the reference, not a file in another row, not a
+     * report-like or non-CSV file, not a file named as another kind. */
+    tap(LV_CMP_ROW_CX, LV_CMP_ROW_CY(3));
+    draw();
+    CHECK(log_compare_pick_count() > 1);
     CHECK_EQ(pick_index("MYTEST.CSV"), -1);
+    CHECK_EQ(pick_index("Test B.csv"), -1);
+    CHECK_EQ(pick_index("LIMIT002.CSV"), -1);
     CHECK_EQ(pick_index("notes.TXT"), -1);
     CHECK_EQ(pick_index("SUPPL010.CSV"), -1);
+    CHECK(pick_index("LIMIT003.CSV") >= 0);
+    tap_pick(0);
     done();
     CHECK_EQ(log_compare_files(), 3);
     /* An original reference with a renamed partner. */
@@ -136,6 +145,9 @@ TEST_CASE(renamed_files_are_listed_and_compared)
     CHECK(pick_index("BENCH001.CSV") >= 0);
     CHECK_EQ(pick_index("LIMIT002.CSV"), -1);
     CHECK(pick_index("MYTEST.CSV") >= 0);
+    CHECK_EQ(pick_index("SUPPLY dry.CSV"), -1);
+    CHECK_EQ(pick_index("notes.TXT"), -1);
+    tap_pick(0);
     done();
 }
 

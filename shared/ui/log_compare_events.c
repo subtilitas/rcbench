@@ -21,15 +21,15 @@
 
 /**
  * @brief Whether @p name is a CSV file that no name of the bench's own
- *        runs describes: a run log renamed by the operator.  Its kind is
- *        known only by its header, which load() reads.
+ *        runs describes (not PREFIXnnn, not a report): a run log renamed
+ *        by the operator.  Its kind is known only by its header, which
+ *        load() reads.
  * @param name  The file's name.
- * @return true when the viewer opens it and no preset knows its name.
+ * @return true when the viewer opens it and it is not named as a run.
  */
 static bool renamed_csv(const char *name)
 {
-    return log_select_lists(name) && log_name_parse(name, NULL, NULL) < 0
-           && log_preset_by_name(name) == LOG_PRESET_NONE;
+    return log_select_lists(name) && log_name_parse(name, NULL, NULL) < 0;
 }
 
 /**
