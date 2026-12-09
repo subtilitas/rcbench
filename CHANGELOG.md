@@ -6,6 +6,124 @@ history is in git.
 
 ## Unreleased
 
+## 0.24.0-rc4 - 2026-12-09
+
+0.24.0-rc4 is the fourth release candidate of 0.24.0. A release
+candidate is a testing release whatever its minor number: GitHub
+publishes it as a pre-release and does not mark it as latest, and
+RELEASES: STABLE never offers it. It runs on the ESP32-P4 panel, as
+0.24.0-rc3 does; an ESP32-S3 panel stays on the 0.22 line and is not
+offered it.
+
+SETUP > IOMCU installs the bench logic analyser image on boards 1 and 2,
+arms a capture and saves it to the card as a sigrok session file. Board
+4, the rsn9 carrier, joins as an IOmcu with its servo rail controller,
+SENSE on I2C0 and programming sessions on its rail. The servo node's
+screen shows the active outputs and switches the servo rail and each
+port's power, with `PORT_SET` and `PORT_CLR` of link protocol 4.45. The
+round node and the C6-1.47 node show the panel's menu style, and their
+ANGLE home redraws the angle readings with every angle frame, 50 times a
+second. The C6-1.47 node turns to landscape by ORIENTATION. LOGS compares
+renamed run logs and opens a CSV file of a folder made in FILES. A YGE
+write holds the session's supply as the other programming sessions do.
+
+The panel image with both IOmcu images and both logic analyser images is
+4,982,640 bytes, 3,143,824 bytes (38.7%) under its slot of 8,126,464.
+The link protocol is 4.45 (0.24.0-rc3: 4.42), the C6 radio's esp_hosted
+stays 2.13.0. The assets are `rcbench-panel-p4-v0.24.0-rc4.zip`,
+`rcbench-panel-p4-v0.24.0-rc4.bin`, `rcbench-iomcu-v0.24.0-rc4.zip`,
+`rcbench-iomcu-rbmod-v0.24.0-rc4.zip` (each IOmcu archive also holds the
+board's logic analyser image), `rcbench-c6-2.13.0.bin`,
+`rcbench-c6-merged-2.13.0.bin`, `rcbench-node-pwr-0.24.0-rc4.bin`,
+`rcbench-node-pwr-merged-0.24.0-rc4.bin`,
+`rcbench-node-bal-0.24.0-rc4.bin`, `rcbench-node-bal-merged-0.24.0-rc4.bin`,
+`rcbench-node-display-0.24.0-rc4.bin`,
+`rcbench-node-display-merged-0.24.0-rc4.bin`,
+`rcbench-node-c6147-0.24.0-rc4.bin`,
+`rcbench-node-c6147-merged-0.24.0-rc4.bin`,
+`rcbench-node-ws185-0.24.0-rc4.bin`,
+`rcbench-node-ws185-merged-0.24.0-rc4.bin`,
+`rcbench-node-srv-merged-0.24.0-rc4.bin`, `rcbench-dial-0.24.0-rc4.bin`,
+`rcbench-dial-merged-0.24.0-rc4.bin`, `rcbench-dial-k518-0.24.0-rc4.bin`,
+`rcbench-dial-k518-merged-0.24.0-rc4.bin`, a `.sig` beside each of these
+18 `.bin` files, the printer files' bundle
+`rcbench-printers-v0.24.0-rc4.txt` with its `.sig`, and `SHA256SUMS`,
+which lists the ZIP archives, the `.bin` files and the bundle and no
+signature. After the publish, `release.yml` starts `pages.yml` on `main`,
+which copies the merged images and their signatures to the web flasher.
+
+A bench on 0.23.18 or older set to RELEASES: TESTING is not offered
+0.24.0-rc4. Its check refuses the whole release list while a tag of the
+form `-rcN` is among the 5 newest releases and shows `Unexpected response
+from GitHub.` and `The version text has an invalid format.`. Load
+0.24.0-rc4 on such a bench once by hand: `rcbench-panel-p4-v0.24.0-rc4.bin`
+and its `.sig` uploaded on the Wi-Fi page, or the
+[web flasher](flasher/README.md) over USB. A bench on 0.24.0-rc1 to
+0.24.0-rc3 set to TESTING is offered 0.24.0-rc4. With RELEASES: STABLE
+the check reads `releases/latest`, which names 0.22.1, and offers nothing.
+At link-up the panel offers to update the IOmcu over CAN (Controller
+Area Network) when the IOmcu runs a different build.
+
+The IOmcu, the nodes and the Dial report MAJOR.MINOR.PATCH without the
+rc: a Dial or node on 0.24.0-rc1 to 0.24.0-rc3 reports 0.24.0, the
+version of this release's images, and UPDATES marks its step current.
+HOLD 2s TO REINSTALL on SINGLE UPDATES sends this release's image.
+UPDATES has no row for a node in the ANGLE role: a 1.85 or C6-1.47 node
+takes this release's image, with the menu style and the 50Hz angle
+readings, after NODE ROLE switches it to POWER, from the POWER NODE row's
+HOLD 2s TO REINSTALL, or from the [web flasher](flasher/README.md). A
+C6-1.47 node on 0.24.0-rc2 or older then refuses its saved calibration
+(record version 1, in the chip's axes) and shows `NOT CALIBRATED` until
+CALIBRATE runs again; a C6-1.47 on 0.24.0-rc3 and the 1.85 keep theirs.
+A node that keeps its role, a pack on the power node's XT60 or a
+firmware update running, refuses ROLE on its console only: the panel's
+entries stay as they are and the band shows no refusal. The C6 image of
+this release holds 6 links under the same esp_hosted 2.13.0 as
+0.24.0-rc2's; a C6 on the 5-link image of 0.24.0-rc1 gets it with HOLD
+2s TO REINSTALL THE C6 RADIO. To set up a new bench, load both boards
+over USB as [First run, §1](docs/FirstRun.md#1-flash-both-boards)
+describes, or with the [web flasher](flasher/README.md).
+
+The 1.85 node's screens change for its users: taps on targets of 56px or
+more replace the touch zones, detents and holds, and ZERO is a tap. The
+C6-1.47 node's screens change the same way, with targets of 70px or more
+in place of the side thirds' detents and PRESS and HOLD; SETUP and
+CALIBRATE draw upright in landscape, NAME has no DEL (a character at its
+end becomes a SPACE, which OK drops), and CALIBRATE's BACK ends CALIBRATE rather
+than stepping back.
+
+The servo node takes no update from a panel; the release carries its
+merged image only, for the web flasher. The IOmcu images of board 3
+(`rcbench-iomcu-rsn`) and board 4 (`rcbench-iomcu-rsn9`) are no release
+assets: they are built from the tree as
+[Building](docs/Building.md) describes. Load the servo node and its
+board 3 or 4 IOmcu from the same tree together: the node switches a port
+with `PORT_SET` and `PORT_CLR` on an IOmcu of 4.45 or later. Against an
+older IOmcu it reads `PORT_WANT` and writes it back, and whatever changes
+`PORT_WANT` between the read's answer and the write's arrival is written
+over: a bit the IOmcu cleared is set again, and on board 4 a programming
+session's bit is taken as a new bit if the session ends in that window.
+The window is one exchange long; its length on the ES3C28P is not
+measured ([The rail](docs/Nodes-servo.md#the-rail)).
+
+Board 4, the rsn9 carrier, needs its bring-up before use: the console
+image's steps in [The rsn9 carrier's
+bring-up](docs/BenchConsole.md#the-rsn9-carriers-bring-up), from the
+measured ADC_AVDD to the start-up tests F7, F8, F9a, F9b and the port
+check. Not measured on hardware: the ADC_AVDD, taken as 3.31V, so the
+8.0V cutoff falls between 7.64V and 8.27V of VIN until `rsn9 adc avdd`
+sets the measured value (until the next restart); whether the INA3221
+compares a negative Critical limit as a signed value (SBOS576C does not
+state it; F9b reads `skipped` with no port over 2mA); the TPS55285's
+time from enable to its first acknowledge and every threshold and time of
+the rail controller; and a session's time from its ON to its output on
+(616ms for a first start and 128ms for a later one, on the model). A
+programming session on board 4 applies no current limit of its own:
+IOUT_LIMIT and the port's 4.0A critical limit stand.
+
+The entries below cover the 23 pull requests merged since v0.24.0-rc3:
+#1109 to #1117 and #1119 to #1132.
+
 ### Added
 
 - Link protocol 4.45: POWER (0x43) on boards 3 and 4 takes the
@@ -54,6 +172,27 @@ history is in git.
   `RAIL`, which does nothing. The REASON names and TRIPPED words live in
   `shared/link/link_pw_names.c`, shared with the rsn9 console
   ([The rail](docs/Nodes-servo.md#the-rail)).
+- Board 4, the rsn9 carrier (RP2354B, 2MB flash), as `IOMCU_BOARD=rsn9`:
+  the image `rcbench-iomcu-rsn9` with slots of 1,012KiB, the link on UART0
+  (TX GPIO 2, RX GPIO 3) at 1Mbaud, the heartbeat on GPIO 37, and S1 to S9
+  and IN1 to IN9 in the catalogue, the pad being the printed channel. The
+  VIN and RAIL sampler converts one pair every 100µs and takes RAIL_EN low
+  on VIN under 8.0V or RAIL over 9.0V; RAIL_EN goes low before every flash
+  window and goes high only on an A4 chip with the watchdog running. The
+  servo node takes an IOmcu of board 3 or 4. No logic analyser image is
+  built for it ([The rsn9 carrier](docs/Link.md#the-rsn9-carrier)).
+- `shared/rsn9`, the rsn9 carrier's servo rail controller: the TPS55285
+  at 0x75 (every write read back, REF at most 063Fh, 8.40V, in one I2C
+  write), the HUSB238 at 0x08 and three INA3221s at 0x40 to 0x42 (4.0A
+  critical limit a port). IOUT_LIMIT is 6.35A from a pack and
+  (contract − 3.9W) × 0.90 / 8.40V from a USB-C source. A start runs the
+  gate tests F7, F8, F9a and F9b at 5.0V with every port off; RUN reads
+  the converter's registers 00h to 06h back every 100ms and stops on VIN
+  under 8.0V, RAIL over 9.0V, a mismatch, CRIT_N low, a lost heartbeat or
+  SCP, OVP or TSD. After a dropped RAIL_EN the controller holds every port
+  off and tries a new enable every 100ms. `test_rsn9_parts` and
+  `test_rsn9_rail` run it against a model of the board with the
+  single-part faults of the safety chain.
 - Link protocol 4.44: board 4, the rsn9 carrier, serves POWER (0x43) with
   13 registers and drives its servo rail through the rail controller of
   `shared/rsn9`: `RAIL_MV` (800 to 8400mV), the controller's `STATE` and
@@ -72,6 +211,16 @@ history is in git.
   most 2,500us. SENSE reads the INA3221s' shunt and bus registers only and
   writes nothing to them; their set-up is the rail controller's
   ([Parts another master sets up](docs/LinkSensors.md#parts-another-master-sets-up)).
+- KST, Hitec, ESC wire and YGE sessions on board 4: the output's supply is
+  the rail controller's converter through the output's port switch, at
+  `RAIL_MV` (800 to 8400mV). An ON from `RAIL` 0 starts the rail with its
+  start-up tests before any port, and is refused while the controller
+  cannot start, with its reason in `REASON`. The controller reads each
+  idle port's switched side every 50ms: a port at 500mV or more (a BEC)
+  and a port the port check found no switch on (`PORT NOT FOUND`, 24) are
+  refused for CONNECT, OPEN and an ON. The session's current limit is not
+  applied; IOUT_LIMIT and the port's 4.0A critical limit stand
+  ([POWER on board 4](docs/Link.md#power-on-board-4)).
 - The I2C pin pair rule takes any SDA and SCL of one I2C block, (GPIO / 2)
   mod 2, an even SDA and an odd SCL, GPIO 0 to 47: the SENSE page, the
   I2C queue driver and the TPS55285 target driver. GPIO 16 and 17 stays
@@ -85,19 +234,17 @@ history is in git.
 - The C6-1.47 node's ANGLE SETUP offers ORIENTATION: PORTRAIT (the
   default), USB-C LEFT or USB-C RIGHT. Landscape turns the screen to
   320 x 172 through the JD9853's MADCTL (0x60, 0xA0), the window's
-  34-column offset moved to the rows, and turns the touch's points and
-  zones with it. The ANGLE face lays out in columns with its ring as a bar
-  along the top edge; CALIBRATE, SETUP, the update and the power messages
-  lay out landscape as well. CALIBRATE names the long edges TOP EDGE UP
-  and BOTTOM EDGE UP while turned. The value is kept in NVS ("node",
+  34-column offset moved to the rows, and turns the touch's points with
+  it. The boot screen, the ANGLE home and the popups turn; SETUP and
+  CALIBRATE draw upright. The value is kept in NVS ("node",
   "turn"); a stored value out of range reads as PORTRAIT. The POWER role
   and the 1.85 stay in portrait. The landscape faces are in
   `docs/img/c6land-*.png` ([Orientation](docs/Nodes-c6147.md#orientation)).
 - SETUP > IOMCU, an eighth tile: a 2s hold installs the logic analyser
   image for the board the IOmcu reports, through the IOmcu update, and a
   2s hold puts the normal image back. The panel carries
-  `rcbench-iomcu-la` and `rcbench-iomcu-rbmod-la`, 65,380B each; the
-  panel image is 4,976,848B, 3,149,616B under its 8,126,464B slot. Under
+  `rcbench-iomcu-la` and `rcbench-iomcu-rbmod-la`, 65,404B each; the
+  panel image is 4,982,640B, 3,143,824B under its 8,126,464B slot. Under
   the logic analyser image the poll reads LA_CTL in place of the bench
   page, MOTOR & ESC, SERVO, OUTPUTS, SUPPLY and the instruments stay shut
   with a notice, and the band's mode chip reads `LA`. IOMCU arms one pin
@@ -141,7 +288,7 @@ history is in git.
   and no output, programming port, supply, sensor bus or phase tap. Its
   capture buffer is 408KiB: 83,558 edge events, or 835,584 raw samples of
   1 to 4 pins (384KiB in the console build). IDENTITY reports
-  `LINK_CAP_LA_IMAGE` (bit 10) alone. The image's `.bin` is 65,380B. The
+  `LINK_CAP_LA_IMAGE` (bit 10) alone. The image's `.bin` is 65,404B. The
   normal images hold no LA code
   ([The LA image](docs/LogicAnalyser.md#the-la-image)).
 - The LA's driver (`protocols/la/rp2350/la_cap.c`) loads its PIO
@@ -170,6 +317,11 @@ history is in git.
   session of `la_hw.c` (`la_page_run.c`), and a capture reads DONE once
   its CRC-32 is known
   ([The logic analyser pages](docs/Link.md#the-logic-analyser-pages)).
+- The Android app's privacy policy, `privacy/index.html`, in English and
+  German, published by `pages.yml` at `/rcbench/privacy/`.
+  `tools/check_privacy_page.py` refuses a script, a stylesheet, an image,
+  a form, an event handler and any link other than the page's anchors,
+  the contact address and the GitHub privacy statement.
 
 ### Changed
 
