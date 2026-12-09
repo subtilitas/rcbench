@@ -563,14 +563,90 @@ TEST_CASE(a_converter_fault_stops_and_a_current_limit_does_not)
     check_stopped(RSN9_R_CONV_FAULT);
 }
 
-TEST_CASE(a_converter_reset_while_running_is_a_gate_block)
+TEST_CASE(a_converter_reset_while_running_holds_and_restarts)
 {
     setup();
+    rsn9_rail_port_enable(&R, 2u, true);
     start(6000u);
     tps55285_target_set_en(&F.tps, false);
     tps55285_target_set_en(&F.tps, true);
     fake_run(&F, &R, RSN9_CHECK_MS, 1u);
-    check_stopped(RSN9_R_GATE_BLOCK);
+    CHECK_EQ(status().state, RSN9_ST_HOLD);
+    CHECK_EQ(status().reason, RSN9_R_GATE_BLOCK);
+    CHECK(!F.rail_en && !F.port[2]);
+    fake_run(&F, &R, 300u, 1u);
+    CHECK_EQ(status().state, RSN9_ST_RUN);
+    CHECK_EQ(status().restarts, 1u);
+    CHECK(F.port[2]);
+}
+
+TEST_CASE(rail_en_dropped_by_the_firmware_holds_until_the_cut_clears)
+{
+    setup();
+    rsn9_rail_port_enable(&R, 2u, true);
+    start(6000u);
+    const unsigned from = F.nev;
+    F.cut = true; /* a flash write: RAIL_EN low outside the machine */
+    fake_run(&F, &R, 150u, 1u);
+    CHECK_EQ(status().state, RSN9_ST_HOLD);
+    CHECK(!F.port[2]);
+    CHECK(F.rail < 1000.0);
+    /* Refused enables while the cut stands: still HOLD, no failure. */
+    fake_run(&F, &R, 1000u, 1u);
+    CHECK_EQ(status().state, RSN9_ST_HOLD);
+    CHECK(status().restarts >= 5u);
+    CHECK_EQ(fake_find(&F, from, EV_PORT, 0u, 2u, -1, 1), -1);
+    F.cut = false;
+    const unsigned clear = F.nev;
+    fake_run(&F, &R, 400u, 1u);
+    CHECK_EQ(status().state, RSN9_ST_RUN);
+    CHECK(F.port[2]);
+    /* F7 step 1 ran before the port: the converter set up twice, first at
+     * 5.0V (REF 0397h), with RAIL_EN low between the two. */
+    unsigned setups = 0u;
+    for (unsigned i = clear; i < F.nev; ++i)
+        if (F.ev[i].kind == EV_WR && F.ev[i].bus == 1u && F.ev[i].reg == 0x02u)
+            ++setups;
+    CHECK_EQ(setups, 2u);
+    const int test_ref = fake_find(&F, clear, EV_WR, 1u, 0x75u, 0x00, 0x97);
+    const int port = fake_find(&F, clear, EV_PORT, 0u, 2u, -1, 1);
+    CHECK(test_ref >= 0 && port > test_ref);
+    CHECK(fake_find(&F, (unsigned)test_ref, EV_RAIL_EN, 0u, 0u, -1, 0) < port);
+}
+
+TEST_CASE(rail_en_dropped_with_the_rail_requested_off_stays_off)
+{
+    setup();
+    start(6000u);
+    F.cut = true;
+    fake_run(&F, &R, 150u, 1u);
+    CHECK_EQ(status().state, RSN9_ST_HOLD);
+    rsn9_rail_request(&R, false, 6000u);
+    CHECK_EQ(status().state, RSN9_ST_OFF);
+    F.cut = false;
+    const unsigned from = F.nev;
+    fake_run(&F, &R, 500u, 1u);
+    CHECK_EQ(fake_find(&F, from, EV_RAIL_EN, 0u, 0u, -1, 1), -1);
+}
+
+TEST_CASE(a_refused_enable_at_the_first_start_is_no_ack)
+{
+    setup();
+    F.cut = true;
+    start(6000u);
+    check_stopped(RSN9_R_NO_ACK);
+    CHECK_EQ(status().restarts, 0u);
+}
+
+TEST_CASE(vin_low_during_hold_stops_the_rail)
+{
+    setup();
+    start(6000u);
+    F.cut = true;
+    fake_run(&F, &R, 150u, 1u);
+    F.vin = 7000u;
+    fake_run(&F, &R, 2u, 1u);
+    check_stopped(RSN9_R_VIN_LOW);
 }
 
 TEST_CASE(ports_switch_only_in_run_and_from_2v7)
@@ -667,7 +743,11 @@ int main(void)
     RUN(a_lost_heartbeat_stops_the_rail);
     RUN(a_critical_alert_names_its_port);
     RUN(a_converter_fault_stops_and_a_current_limit_does_not);
-    RUN(a_converter_reset_while_running_is_a_gate_block);
+    RUN(a_converter_reset_while_running_holds_and_restarts);
+    RUN(rail_en_dropped_by_the_firmware_holds_until_the_cut_clears);
+    RUN(rail_en_dropped_with_the_rail_requested_off_stays_off);
+    RUN(a_refused_enable_at_the_first_start_is_no_ack);
+    RUN(vin_low_during_hold_stops_the_rail);
     RUN(ports_switch_only_in_run_and_from_2v7);
     RUN(off_clears_a_failure_that_is_not_a_gate_test);
     RUN(a_port_limit_is_written_at_the_next_start);

@@ -1865,7 +1865,11 @@ again from the acknowledge poll. In RUN it switches a port only with the
 rail at 2.7V or more, selects FPWM only with no USB-C source attached and
 VIN from 8.0V to 21.0V (HUSB238 read every 500ms), reads 00h to 06h back
 every 100ms, and stops on VIN under 8.0V, RAIL over 9.0V, CRIT_N low, the
-heartbeat lost, a converter reset, or STATUS SCP, OVP or TSD. REF never
+heartbeat lost, or STATUS SCP, OVP or TSD. A converter that stops
+answering or reads back reset while RAIL_EN is commanded high (the
+firmware drops RAIL_EN before a flash write and on a latched F1 or F13
+cut) puts the machine in HOLD: every port off, a new enable every 100ms
+while the rail stays requested on, F7 step 1 again before any port. REF never
 exceeds 063Fh (8.40V). IOUT_LIMIT is 6.35A from a pack and
 (contract − 3.9W) × 0.90 / 8.40V from a USB-C source. Every failure sets
 RAIL_EN and every PORT_EN low with a reason code; a gate-test failure holds

@@ -18,6 +18,15 @@
  * this module.  The machine checks VIN_SENSE at each step as well and
  * stops at VIN under 8.0V.
  *
+ * The firmware drops RAIL_EN on its own before a flash write and on a
+ * latched F1 or F13 cut.  The machine sees that as a converter that
+ * stops answering or reads back reset while RAIL_EN is commanded high.
+ * With the rail still requested on, it switches every port off, holds
+ * (state HOLD, reason GATE_BLOCK) and tries a new enable every 100ms; the
+ * start runs F7 step 1 again before any port.  An enable the hardware
+ * layer refuses shows as a silent converter: from HOLD a new attempt, at
+ * a first start the failure NO_ACK.
+ *
  * Every failure sets RAIL_EN low, every PORT_EN low and a reason code.
  * A failure of a start-up gate test (F7, F8, F9) holds until
  * rsn9_rail_init(); any other failure holds until the rail is requested
@@ -39,48 +48,24 @@ extern "C" {
 /** @brief The board's pins and buses, as the firmware's hardware layer
  *         provides them.  Every member is required. */
 typedef struct rsn9_hw {
-    void *ctx;
-    /* I2C: 0 on success, negative on NACK/timeout. bus 0 = I2C0, 1 = I2C1. */
+    void *ctx; /**< handed to every call */
+    /** @brief I2C write: 0 on success, negative on NACK or timeout; bus 0
+     *         is I2C0, 1 is I2C1. */
     int  (*i2c_wr)(void *ctx, uint8_t bus, uint8_t addr, const uint8_t *buf, size_t n);
+    /** @brief I2C register read: 0 on success, negative on NACK or
+     *         timeout. */
     int  (*i2c_rd)(void *ctx, uint8_t bus, uint8_t addr, uint8_t reg, uint8_t *buf, size_t n);
-    uint16_t (*vin_mv)(void *ctx);      /* latest VIN from the ADC sampler, mV */
-    uint16_t (*rail_mv)(void *ctx);     /* latest RAIL, mV */
-    void (*rail_en)(void *ctx, bool on);           /* GPIO35 */
-    void (*port_en)(void *ctx, uint8_t k, bool on); /* k 0..8, PORT_EN table */
-    bool (*crit_n)(void *ctx);          /* GPIO6, true = high = no critical alert */
-    bool (*tps_int_n)(void *ctx);       /* GPIO36, true = no converter fault */
-    bool (*sw_fitted)(void *ctx);       /* GPIO47 low = switches fitted -> returns true */
-    bool (*hb_running)(void *ctx);      /* heartbeat edges seen on GPIO37 recently */
-    void (*hb_pause_req)(void *ctx, uint16_t ms); /* F8: ask the display to pause IO21 */
-    uint32_t (*now_ms)(void *ctx);
+    uint16_t (*vin_mv)(void *ctx);      /**< latest VIN from the ADC sampler, mV */
+    uint16_t (*rail_mv)(void *ctx);     /**< latest RAIL, mV */
+    void (*rail_en)(void *ctx, bool on);           /**< GPIO35 */
+    void (*port_en)(void *ctx, uint8_t k, bool on); /**< k 0..8, PORT_EN table */
+    bool (*crit_n)(void *ctx);          /**< GPIO6, true = high = no critical alert */
+    bool (*tps_int_n)(void *ctx);       /**< GPIO36, true = no converter fault */
+    bool (*sw_fitted)(void *ctx);       /**< GPIO47 low = switches fitted: true */
+    bool (*hb_running)(void *ctx);      /**< heartbeat edges seen on GPIO37 recently */
+    void (*hb_pause_req)(void *ctx, uint16_t ms); /**< F8: ask the display to pause IO21 */
+    uint32_t (*now_ms)(void *ctx);      /**< the clock, ms */
 } rsn9_hw_t;
-
-/** @var rsn9_hw::ctx
- *  @brief Passed as the first argument of every member. */
-/** @var rsn9_hw::i2c_wr
- *  @brief Write @c n bytes, the register address first; 0 on success. */
-/** @var rsn9_hw::i2c_rd
- *  @brief Write the register address, read @c n bytes; 0 on success. */
-/** @var rsn9_hw::vin_mv
- *  @brief VIN_SENSE (GPIO42, ADC2) scaled to VIN, mV. */
-/** @var rsn9_hw::rail_mv
- *  @brief RAIL_SENSE (GPIO46, ADC6) scaled to RAIL, mV. */
-/** @var rsn9_hw::rail_en
- *  @brief Drive RAIL_EN (GPIO35). */
-/** @var rsn9_hw::port_en
- *  @brief Drive PORT_EN of port k, 0..8. */
-/** @var rsn9_hw::crit_n
- *  @brief CRIT_N (GPIO6): true while no INA3221 holds a Critical alert. */
-/** @var rsn9_hw::tps_int_n
- *  @brief TPS_INT_N (GPIO36): true while the converter shows no fault. */
-/** @var rsn9_hw::sw_fitted
- *  @brief SW_FITTED (GPIO47) low: true when the port switches are fitted. */
-/** @var rsn9_hw::hb_running
- *  @brief Heartbeat edges seen on GPIO37 within the firmware's window. */
-/** @var rsn9_hw::hb_pause_req
- *  @brief F8: ask the display to pause its heartbeat output for @c ms. */
-/** @var rsn9_hw::now_ms
- *  @brief The millisecond clock. */
 
 /** @name Buses and addresses (integration notes 12.5)
  *  @{ */
@@ -129,6 +114,7 @@ typedef struct rsn9_hw {
 #define RSN9_CRIT_CLEAR_MS   10u /**< F9b: CRIT_N high again after the limit returns */
 #define RSN9_CHECK_MS       100u /**< F13: register read-back period */
 #define RSN9_PD_POLL_MS     500u /**< F6: HUSB238 poll period while running */
+#define RSN9_RETRY_MS       100u /**< HOLD: period of a new enable attempt */
 /** @} */
 
 /** @name Driver results
@@ -150,6 +136,7 @@ typedef enum {
     RSN9_ST_F9A,      /**< F9a: OE = 0, DISCHG = 0, waiting 50ms */
     RSN9_ST_F9B,      /**< F9b: a Critical limit under its reading */
     RSN9_ST_RUN,      /**< rail at its set point, ports by request */
+    RSN9_ST_HOLD,     /**< RAIL_EN dropped outside the machine: ports off, retrying */
     RSN9_ST_FAULT,    /**< RAIL_EN low, reason held */
 } rsn9_state_t;
 
@@ -161,7 +148,8 @@ typedef enum {
     RSN9_R_F7_STEP0,      /**< F7 step 0: 0x75 answers with RAIL_EN low */
     RSN9_R_NO_HEARTBEAT,  /**< the heartbeat is not running */
     RSN9_R_CRIT,          /**< CRIT_N low: an INA3221 critical alert */
-    RSN9_R_NO_ACK,        /**< F11: 0x75 silent 10ms after RAIL_EN high */
+    RSN9_R_NO_ACK,        /**< F11: 0x75 silent 10ms after RAIL_EN high, also
+                               when the hardware layer refused RAIL_EN */
     RSN9_R_CONV_WRITE,    /**< a converter register read back other than written */
     RSN9_R_REF_MISMATCH,  /**< F13: REF read back other than written */
     RSN9_R_RAIL_HIGH,     /**< F13: RAIL above 9.0V */
@@ -174,7 +162,8 @@ typedef enum {
     RSN9_R_F9B_DISCHARGE, /**< F9b: 0x75 silent, rail falls too slowly */
     RSN9_R_INA_CLEAR,     /**< F9b: CRIT_N stays low after the limit returns */
     RSN9_R_CONV_FAULT,    /**< TPS55285 STATUS: short circuit, overvoltage or thermal */
-    RSN9_R_GATE_BLOCK,    /**< converter reset while running, cause not seen */
+    RSN9_R_GATE_BLOCK,    /**< converter reset or silent while RAIL_EN was
+                               commanded high: the machine holds and retries */
     RSN9_R_COUNT          /**< number of reasons */
 } rsn9_reason_t;
 
@@ -201,6 +190,7 @@ typedef struct {
     uint8_t         conv_status; /**< last TPS55285 STATUS (07h) */
     uint8_t         crit_port; /**< port of the last critical alert, 0xFF for none */
     bool            sw_fitted; /**< SW_FITTED: the port switches are fitted */
+    uint16_t        restarts;  /**< starts from HOLD since init; saturates */
 } rsn9_status_t;
 
 /** @brief The controller.  Fields are private; read rsn9_rail_status(). */
@@ -228,6 +218,8 @@ typedef struct {
     uint16_t      rail_mv;     /**< RAIL at the last step */
     uint8_t       conv_status; /**< last STATUS */
     uint8_t       crit_port;   /**< port of the last critical alert */
+    bool          recovering;  /**< this start comes from HOLD */
+    uint16_t      restarts;    /**< starts from HOLD since init */
 } rsn9_rail_t;
 
 /* ------------------------------------------------------------- drivers */

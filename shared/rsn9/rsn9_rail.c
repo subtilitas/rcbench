@@ -58,6 +58,13 @@ static void fail(rsn9_rail_t *r, rsn9_reason_t why, bool latch)
 {
     ports_off(r);
     r->hw->rail_en(r->hw->ctx, false);
+    if (why == RSN9_R_GATE_BLOCK && r->want_on && !r->latched) {
+        /* RAIL_EN dropped outside the machine: hold and retry. */
+        r->state = RSN9_ST_HOLD;
+        r->reason = why;
+        r->t0 = r->hw->now_ms(r->hw->ctx);
+        return;
+    }
     r->state = RSN9_ST_FAULT;
     r->reason = why;
     r->latched = r->latched || latch;
@@ -200,6 +207,7 @@ static void start(rsn9_rail_t *r, uint32_t now)
     const rsn9_hw_t *hw = r->hw;
     r->reason = RSN9_R_NONE;
     r->crit_port = 0xFFu;
+    r->recovering = false;
     (void)rsn9_pd_read(hw, &r->contract);
     for (uint8_t part = 0u; part < RSN9_INA_PARTS; ++part) {
         if (rsn9_ina_setup(hw, part, &r->crit_ma[part * 3u]) != RSN9_OK) {
@@ -282,7 +290,7 @@ static void step_ack(rsn9_rail_t *r, uint32_t now)
         return;
     if (!rsn9_tps_answers(r->hw)) {
         if (mstime_elapsed(now, r->t0, RSN9_ACK_MS))
-            fail(r, RSN9_R_NO_ACK, false);
+            fail(r, r->recovering ? RSN9_R_GATE_BLOCK : RSN9_R_NO_ACK, false);
         return;
     }
     const bool final = r->tests == 0u;
@@ -327,6 +335,7 @@ static void step_ramp(rsn9_rail_t *r, uint32_t now)
         return;
     }
     r->state = RSN9_ST_RUN;
+    r->recovering = false;
     r->next_check = now + RSN9_CHECK_MS;
     r->next_pd = now + RSN9_PD_POLL_MS;
 }
@@ -407,6 +416,22 @@ static void step_f9b(rsn9_rail_t *r, uint32_t now)
     } else if (mstime_elapsed(now, r->t0, RSN9_CRIT_CLEAR_MS)) {
         fail(r, RSN9_R_INA_CLEAR, true);
     }
+}
+
+/**
+ * @brief HOLD: every 100ms a new enable, with F7 step 1 before any port.
+ * @param r   controller
+ * @param now time
+ */
+static void step_hold(rsn9_rail_t *r, uint32_t now)
+{
+    if (!mstime_elapsed(now, r->t0, RSN9_RETRY_MS))
+        return;
+    r->tests |= T_F7;
+    r->recovering = true;
+    if (r->restarts < UINT16_MAX)
+        r->restarts++;
+    allow(r, now);
 }
 
 /** @brief Ports to the request: on only with RAIL at 2.7V or more. */
@@ -537,6 +562,9 @@ void rsn9_rail_step(rsn9_rail_t *r, uint32_t now)
     case RSN9_ST_F9B:
         step_f9b(r, now);
         break;
+    case RSN9_ST_HOLD:
+        step_hold(r, now);
+        break;
     default:
         step_run(r, now);
         break;
@@ -595,6 +623,7 @@ void rsn9_rail_status(const rsn9_rail_t *r, rsn9_status_t *st)
     st->conv_status = r->conv_status;
     st->crit_port = r->crit_port;
     st->sw_fitted = r->hw->sw_fitted(r->hw->ctx);
+    st->restarts = r->restarts;
 }
 
 const char *rsn9_reason_name(rsn9_reason_t why)

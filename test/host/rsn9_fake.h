@@ -24,7 +24,9 @@
  * gate-drain short, the discharge open or shorted, the monostable stuck
  * high, U403's CRIT_N input ignored, CRIT_N held low, a part absent, an
  * INA3221 that drops limit writes, a REF byte that changes after a write,
- * and a rail pushed from outside.
+ * a rail pushed from outside, and RAIL_EN held low by the firmware's
+ * hardware layer (a flash write or a latched cut), which also refuses a
+ * new enable.
  *
  * Each I2C transaction, RAIL_EN edge, PORT_EN change and heartbeat pause
  * goes into a trace, for the order of F11.
@@ -88,6 +90,7 @@ typedef struct {
     uint32_t  gate_stuck_from; /**< 0 = never; else from this time on */
     bool      q402_gd, dis_open, dis_short, mono_stuck, crit_ignored,
               crit_line_low, tps_dead, husb_present, ref_drift;
+    bool      cut;  /**< the hardware layer holds RAIL_EN low (flash write, latched cut) */
     uint8_t   husb[2];
     fina_t    ina[3];
     tps55285_target_t tps;
@@ -123,7 +126,7 @@ static inline bool fake_gate(const fake_t *f)
 {
     if (f->gate_stuck_from != 0u && f->now >= f->gate_stuck_from)
         return true;
-    return f->rail_en && fake_hb_q(f) && (fake_crit_n(f) || f->crit_ignored);
+    return f->rail_en && !f->cut && fake_hb_q(f) && (fake_crit_n(f) || f->crit_ignored);
 }
 
 /** Converter enable: the gate's EN_UVLO and VIN over the UVLO on level. */
