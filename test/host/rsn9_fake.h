@@ -29,7 +29,8 @@
  * gate-drain short, the discharge open or shorted, the monostable stuck
  * high, U403's CRIT_N input ignored, CRIT_N held low, a part absent, an
  * INA3221 that drops limit writes, a REF byte that changes after a write,
- * a rail pushed from outside, RAIL_EN held low by the firmware's
+ * a rail pushed from outside, a source on a port's side (an ESC's BEC),
+ * RAIL_EN held low by the firmware's
  * hardware layer (a flash write or a latched cut), which also refuses a
  * new enable, and a port switch missing or shorted.
  *
@@ -108,6 +109,9 @@ typedef struct {
     bool      sw_short[RSN9_PORTS];   /**< the port's switch conducts always */
     double    port_v[RSN9_PORTS];     /**< the port's switched side, mV */
     double    port_tau_ms;            /**< the port's fall with EN low */
+    double    port_force[RSN9_PORTS]; /**< a source on the port's side (an
+                                           ESC's BEC), mV; 0 none */
+    bool      port_ever[RSN9_PORTS];  /**< the port's EN has been high */
     unsigned  refused;                /**< enables the hardware layer refused */
     int       drop_reg; /**< a converter register that keeps its value on a write; -1 none */
     ev_t      ev[FAKE_EVS];
@@ -218,6 +222,13 @@ static inline void fake_tick(fake_t *f)
         } else {
             *v *= exp(-1.0 / f->port_tau_ms);
         }
+        if (*v < f->port_force[k])
+            *v = f->port_force[k];
+        /* A closed switch joins the source to the rail. */
+        if (f->port[k] && f->sw_present[k] && f->rail < f->port_force[k])
+            f->rail = f->port_force[k];
+        if (f->port[k])
+            f->port_ever[k] = true;
     }
 }
 

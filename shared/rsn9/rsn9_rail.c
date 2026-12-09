@@ -42,11 +42,25 @@
 /** @brief STATUS flags that stop the rail; OCP alone is the limit acting. */
 #define STATUS_STOP (TPS55285_STATUS_SCP | TPS55285_STATUS_OVP | TPS55285_STATUS_TSD)
 
+/**
+ * @brief Ports just switched off: read anew before any switch-on, their
+ *        settle time counted from the next step.
+ * @param r    controller
+ * @param bits the ports
+ */
+static void port_opened(rsn9_rail_t *r, uint16_t bits)
+{
+    r->opened |= bits;
+    r->bec_read &= (uint16_t)~bits;
+    r->bec_seen_on |= bits;
+}
+
 /** @brief All ports off (port_en), regardless of what the controller believes. */
 static void ports_off(rsn9_rail_t *r)
 {
     for (uint8_t k = 0u; k < RSN9_PORTS; ++k)
         r->hw->port_en(r->hw->ctx, k, false);
+    port_opened(r, r->port_on);
     r->port_on = 0u;
 }
 
@@ -405,6 +419,8 @@ static void step_ramp(rsn9_rail_t *r, uint32_t now)
         return;
     }
     r->state = RSN9_ST_RUN;
+    for (unsigned p = 0; p < RSN9_INA_PARTS; ++p)
+        r->ina_miss[p] = 0u;    /* counted in RUN only, from its start */
     r->recovering = false;
     r->next_check = now + RSN9_CHECK_MS;
     r->next_pd = now + RSN9_PD_POLL_MS;
@@ -644,13 +660,18 @@ static void drive_ports(rsn9_rail_t *r)
         const uint16_t bit = (uint16_t)(1u << k);
         /* The port check's result wins over SW_FITTED. */
         const bool want = (r->port_req & r->found & bit) != 0u;
+        /* A port with a source of its own (the BEC check), or not read
+         * since its EN last went low, is not switched on. */
+        const bool may = (r->bec_read & (uint16_t)~r->bec & bit) != 0u;
         const bool on = (r->port_on & bit) != 0u;
-        if (want && !on && r->rail_mv >= RSN9_PORT_MIN_MV) {
+        if (want && may && !on && r->rail_mv >= RSN9_PORT_MIN_MV) {
             r->hw->port_en(r->hw->ctx, k, true);
             r->port_on |= bit;
+            r->bec_seen_on |= bit;      /* seen on even if off by the next step */
         } else if (!want && on) {
             r->hw->port_en(r->hw->ctx, k, false);
             r->port_on &= (uint16_t)~bit;
+            port_opened(r, bit);
         }
     }
 }
@@ -734,11 +755,109 @@ void rsn9_rail_init(rsn9_rail_t *r, const rsn9_hw_t *hw)
     r->set_mv = RSN9_TEST_MV;
     r->run_mv = 0u;
     r->crit_port = 0xFFu;
-    for (unsigned k = 0; k < RSN9_PORTS; ++k)
+    r->next_bec = hw->now_ms(hw->ctx);
+    for (unsigned k = 0; k < RSN9_PORTS; ++k) {
         r->crit_ma[k] = RSN9_CRIT_MA;
+        r->off_since[k] = r->next_bec;
+    }
     r->port_fault = 0xFFu;
     (void)hw->rail_en(hw->ctx, false);
     ports_off(r);
+}
+
+static void ina_count(rsn9_rail_t *r, uint8_t miss, uint8_t hit);
+
+/**
+ * @brief The BEC check (rsn9_rail.h): each port off and settled read on its
+ *        switched side every RSN9_BEC_MS, outside a start and its tests.
+ * @param r   controller
+ * @param now time
+ */
+static void bec_check(rsn9_rail_t *r, uint32_t now)
+{
+    const bool quiet = r->state == RSN9_ST_OFF || r->state == RSN9_ST_RUN
+                       || r->state == RSN9_ST_HOLD || r->state == RSN9_ST_FAULT;
+    for (uint8_t k = 0u; k < RSN9_PORTS; ++k) {
+        const uint16_t bit = (uint16_t)(1u << k);
+        /* A test toggles EN itself; a port that just went off discharges. */
+        if (!quiet || (r->port_on & bit) != 0u
+            || (r->bec_seen_on & bit) != 0u)
+            r->off_since[k] = now;
+        /* A port on, or on at the last step, is read anew once off. */
+        if ((r->port_on & bit) != 0u || (r->bec_seen_on & bit) != 0u)
+            r->bec_read &= (uint16_t)~bit;
+    }
+    r->bec_seen_on = r->port_on;
+    if (!quiet) {
+        /* A start, its tests and the port check drive EN themselves. */
+        r->bec_read = 0u;
+        return;
+    }
+    if (!mstime_reached(now, r->next_bec))
+        return;
+    r->next_bec = now + RSN9_BEC_MS;
+    uint8_t miss = 0u;
+    uint8_t hit = 0u;
+    for (uint8_t k = 0u; k < RSN9_PORTS; ++k) {
+        const uint16_t bit = (uint16_t)(1u << k);
+        const uint8_t part = (uint8_t)(1u << (k / 3u));
+        uint16_t mv = 0u;
+        if ((r->port_on & bit) != 0u
+            || !mstime_elapsed(now, r->off_since[k], RSN9_BEC_SETTLE_MS))
+            continue;
+        if (rsn9_ina_bus_mv(r->hw, k, &mv) != RSN9_OK) {
+            /* Unread: not switched on on an old reading. */
+            r->bec_read &= (uint16_t)~bit;
+            miss |= part;
+            continue;
+        }
+        hit |= part;
+        r->bec_read |= bit;
+        if (mv >= RSN9_BEC_MV)
+            r->bec |= bit;
+        else
+            r->bec &= (uint16_t)~bit;
+    }
+    if (r->state != RSN9_ST_RUN)
+        return;
+    /* In RUN every part answers once a round: a part with no port due is
+     * read on its first channel, the reading itself unused.  A dead part
+     * has lost its critical alert (CRIT_N) as well. */
+    for (uint8_t p = 0u; p < RSN9_INA_PARTS; ++p) {
+        const uint8_t bit = (uint8_t)(1u << p);
+        uint16_t mv = 0u;
+        if (((miss | hit) & bit) != 0u)
+            continue;
+        if (rsn9_ina_bus_mv(r->hw, (uint8_t)(p * 3u), &mv) != RSN9_OK)
+            miss |= bit;
+        else
+            hit |= bit;
+    }
+    ina_count(r, miss, (uint8_t)(hit & (uint8_t)~miss));
+}
+
+/**
+ * @brief The failed read rounds of each INA3221 in RUN counted (cleared on
+ *        entering RUN); RSN9_INA_LOST_N in a row fail the rail.
+ * @param r    controller
+ * @param miss bit p, part p failed a read this round
+ * @param hit  bit p, part p answered every read this round
+ */
+static void ina_count(rsn9_rail_t *r, uint8_t miss, uint8_t hit)
+{
+    for (uint8_t p = 0u; p < RSN9_INA_PARTS; ++p) {
+        const uint8_t bit = (uint8_t)(1u << p);
+        if ((miss & bit) != 0u) {
+            if (r->ina_miss[p] < UINT8_MAX)
+                r->ina_miss[p]++;
+        } else if ((hit & bit) != 0u) {
+            r->ina_miss[p] = 0u;
+        }
+        if (r->ina_miss[p] >= RSN9_INA_LOST_N) {
+            fail(r, RSN9_R_INA_LOST, false);
+            return;
+        }
+    }
 }
 
 void rsn9_rail_step(rsn9_rail_t *r, uint32_t now)
@@ -746,6 +865,7 @@ void rsn9_rail_step(rsn9_rail_t *r, uint32_t now)
     const rsn9_hw_t *hw = r->hw;
     r->vin_mv = hw->vin_mv(hw->ctx);
     r->rail_mv = hw->rail_mv(hw->ctx);
+    bec_check(r, now);
     if (r->state == RSN9_ST_FAULT)
         return;
     /* F13: above 9.0V the clamp takes the converter's current limit. */
@@ -847,8 +967,17 @@ void rsn9_rail_port_enable(rsn9_rail_t *r, uint8_t k, bool on)
         return;
     }
     r->port_req &= (uint16_t)~bit;
+    if ((r->port_on & bit) != 0u)
+        port_opened(r, bit);
     r->port_on &= (uint16_t)~bit;
     r->hw->port_en(r->hw->ctx, k, false);
+}
+
+uint16_t rsn9_rail_take_opened(rsn9_rail_t *r)
+{
+    const uint16_t o = r->opened;
+    r->opened = 0u;
+    return o;
 }
 
 void rsn9_rail_set_crit(rsn9_rail_t *r, uint8_t k, uint16_t ma)
@@ -865,6 +994,7 @@ void rsn9_rail_status(const rsn9_rail_t *r, rsn9_status_t *st)
     st->vin_mv = r->vin_mv;
     st->rail_mv = r->rail_mv;
     st->set_mv = r->set_mv;
+    st->run_mv = r->run_mv;
     st->ilim_ma = r->ilim_ma;
     st->ports = r->port_on;
     st->fpwm = (r->img[TPS55285_REG_MODE] & TPS55285_MODE_FPWM) != 0u
@@ -892,6 +1022,8 @@ void rsn9_rail_status(const rsn9_rail_t *r, rsn9_status_t *st)
     st->f9b_fall_ms = r->f9b_fall_ms;
     st->f9a_mv = r->f9a_mv;
     st->latched = r->latched;
+    st->bec = r->bec;
+    st->bec_read = r->bec_read;
 }
 
 const char *rsn9_reason_name(rsn9_reason_t why)
@@ -903,6 +1035,7 @@ const char *rsn9_reason_name(rsn9_reason_t why)
         "F7 DISCHARGE", "F8 HEARTBEAT", "F9A LOAD",      "F9B GATE",
         "F9B DISCHARGE", "INA CLEAR",   "CONV FAULT",    "GATE BLOCK",
         "PORT SWITCHES NOT FITTED", "EN REFUSED", "PORT SHORT", "TEST RUNNING",
+        "PORT NOT FOUND", "PORT STILL LIVE", "INA LOST",
     };
     return (unsigned)why < RSN9_R_COUNT ? k_names[why] : "?";
 }

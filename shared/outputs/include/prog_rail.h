@@ -72,6 +72,10 @@
  * that OFF whatever the rest of it is answered.  A lost heartbeat, the
  * link failsafe and a trip are not held (power_off(), prog_rail_off()).
  *
+ * Board 4 keeps this state and every rule that reads only the POWER page,
+ * with the rail controller's converter in the PD mini's place
+ * (shared/rsn9/include/rsn9_prog.h).
+ *
  * Pure logic, host-tested in test_prog_rail, test_prog_rail_kst and
  * test_prog_rail_hitec.
  *
@@ -123,6 +127,8 @@ typedef enum {
     PROG_RAIL_THROTTLE,      /**< the port's output is a throttle          */
     PROG_RAIL_BEC,           /**< the BEC check found a port at 0.5V       */
     PROG_RAIL_OTHERS,        /**< no switches and another channel active   */
+    PROG_RAIL_CONTROLLER,    /**< board 4 only: the rail controller cannot
+                                  start (rsn9_prog.h)                      */
 } prog_rail_refusal_t;
 
 /** @brief What a session is judged against, besides the pages. */
