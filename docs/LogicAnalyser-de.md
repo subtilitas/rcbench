@@ -63,12 +63,11 @@ im Konsolen-Build auch CONSOLE:
 Das Panel installiert das LA-Image über die Update-Pages des IOmcu wie
 jedes IOmcu-Image
 ([Firmware-Update über den Link](Link-de.md#firmware-update-über-den-link)),
-und kehrt auf demselben Weg zum normalen Image zurück. Der Teil des
-Panels ist geplant und nicht gebaut: SETUP > IOMCU bekommt die Zeile
-LOGIC ANALYSER, ein Halten von 2s installiert das LA-Image, ein Halten von
-2s kehrt zurück, und solange das LA-Image läuft, bietet das Panel keinen
-Ausgangs-Screen an. Das Panel soll beide LA-Images, je 65.380B, so
-einbetten wie die normalen. Das Release enthält das LA-Image noch nicht.
+und kehrt auf demselben Weg zum normalen Image zurück. Es bettet beide
+LA-Images, je 65.380B, so ein wie die normalen, und das Release baut sie
+in das Panel-Image ein. SETUP > IOMCU enthält die 2s-Holds, die wechseln,
+und solange das LA-Image läuft, bietet das Panel keinen Ausgangs-Screen
+an ([Das Panel](#das-panel)).
 
 ## Die Anfrage und ihre Prüfung
 
@@ -449,7 +448,7 @@ Code: `shared/la_sr/include/la_sr.h`. Tests: `test/host/test_la_sr.c`,
 ## Das Panel
 
 Das Panel enthält die LA-Images beider Boards, `rcbench-iomcu-la` und
-`rcbench-iomcu-rbmod-la`, je 65 788B, neben den normalen. SETUP > IOMCU
+`rcbench-iomcu-rbmod-la`, je 65.380B, neben den normalen. SETUP > IOMCU
 wechselt über das IOmcu-Update zwischen ihnen und startet, stoppt und
 speichert einen Capture
 ([IOMCU](https://github.com/subtilitas/rcbench/blob/main/help/content/de/setup.md#iomcu)).
@@ -475,7 +474,7 @@ AUF KARTE SPEICHERN, oder `la get` auf der Konsole eines Panels mit
 
 1. Der Control-Task holt ihn ins PSRAM (pseudo-static RAM), 15ms je
    Durchlauf (`shared/la_sr/la_get.c`). Fällt die Verbindung, wartet der
-   Abruf; er setzt am letzten guten Block fort. Ein Warten über 15 000ms
+   Abruf; er setzt am letzten guten Block fort. Ein Warten über 15.000ms
    oder ein 9. Verlust beendet ihn. ARM beendet ihn.
 2. Der Task `lasave` schreibt `BENCH/LA/LAnnn.SR` und `BENCH/LA/LAnnn.TXT`
    (`shared/la_sr/la_save.c`), komprimiert mit `tdefl` aus dem miniz des

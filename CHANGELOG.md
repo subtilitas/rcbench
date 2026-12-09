@@ -22,8 +22,8 @@ history is in git.
 - SETUP > IOMCU, an eighth tile: a 2s hold installs the logic analyser
   image for the board the IOmcu reports, through the IOmcu update, and a
   2s hold puts the normal image back. The panel carries
-  `rcbench-iomcu-la` and `rcbench-iomcu-rbmod-la`, 65,788B each; the
-  panel image is 4,977,744B, 3,148,720B under its 8,126,464B slot. Under
+  `rcbench-iomcu-la` and `rcbench-iomcu-rbmod-la`, 65,380B each; the
+  panel image is 4,976,848B, 3,149,616B under its 8,126,464B slot. Under
   the logic analyser image the poll reads LA_CTL in place of the bench
   page, MOTOR & ESC, SERVO, OUTPUTS, SUPPLY and the instruments stay shut
   with a notice, and the band's mode chip reads `LA`. IOMCU arms one pin

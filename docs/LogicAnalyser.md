@@ -57,12 +57,11 @@ in the console build CONSOLE:
 
 The panel installs the LA image through the IOmcu update pages like any
 IOmcu image ([Firmware update over the link](Link.md#firmware-update-over-the-link)),
-and goes back to the normal image the same way. The panel's part is
-planned and not built: SETUP > IOMCU gets the row LOGIC ANALYSER, a 2s
-hold installs the LA image, a 2s hold goes back, and while the LA image
-runs the panel offers no output screen. The panel is to embed both LA
-images, 65,380B each, as it embeds the normal ones. The release does not
-carry the LA image yet.
+and goes back to the normal image the same way. It embeds both LA
+images, 65,380B each, as it embeds the normal ones, and the release
+builds them into the panel image. SETUP > IOMCU holds the 2s holds that
+switch, and while the LA image runs the panel offers no output screen
+([The panel](#the-panel)).
 
 ## The request and its check
 
@@ -422,7 +421,7 @@ Code: `shared/la_sr/include/la_sr.h`. Tests: `test/host/test_la_sr.c`,
 ## The panel
 
 The panel carries the LA images of both boards, `rcbench-iomcu-la` and
-`rcbench-iomcu-rbmod-la`, 65,788B each, beside the normal ones. SETUP >
+`rcbench-iomcu-rbmod-la`, 65,380B each, beside the normal ones. SETUP >
 IOMCU switches between them through the IOmcu update, and starts, stops
 and saves a capture
 ([IOMCU](https://github.com/subtilitas/rcbench/blob/main/help/content/en/setup.md#iomcu)).
