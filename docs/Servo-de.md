@@ -678,7 +678,7 @@ sind:
 RCBENCH SERVO-ENDLAGEN-BERICHT
 Ergebnis:        BESTANDEN
 Prüfling:        SERVO
-Firmware:        rcbench 0.24.0-rc3
+Firmware:        rcbench 0.24.0-rc4
 Modus:           Suche, dann LEFT ANGLE und RIGHT ANGLE programmiert
 Ausgang:         PROG-PORT 1 GPIO 13, 50Hz
 Pulsbereich:     Mitte 1500us, 1000-2000us
@@ -755,7 +755,7 @@ seiner ersten Suche:
 
 ```text
 row;search;side;pulse (us);current (A);voltage (V);angle (deg);state;free (A);threshold (A);end point (us);info
-1;1;LOW;1500;0.120;6.00;;BASE;0.120;;;dut=SERVO&note=greased&date=2026-11-24T10:31&fw=0.24.0-rc3&servo=DIGITAL&meter=INA3221 0x41 CH2
+1;1;LOW;1500;0.120;6.00;;BASE;0.120;;;dut=SERVO&note=greased&date=2026-11-24T10:31&fw=0.24.0-rc4&servo=DIGITAL&meter=INA3221 0x41 CH2
 2;1;LOW;1490;0.119;6.00;;BASE;0.120;;;
 3;1;LOW;1480;0.120;6.00;;BASE;0.120;;;
 4;1;LOW;1470;0.121;6.00;;FREE;0.120;0.270;;
@@ -2525,7 +2525,7 @@ LOGS liest Dateien mit 9 und mit 13 Spalten gleich:
 
 ```text
 step;side (us);write;value;measured (deg);goal (deg);measured (mm);goal (mm);within;kind;pulse (us);current (A);info
-1;1000;0;;30.00;27.50;50.00;46.17;0;STEP;1000;;dut=AILERON L&date=2026-11-24T10:31&fw=0.24.0-rc3&servo=DIGITAL&angle=IMU X+
+1;1000;0;;30.00;27.50;50.00;46.17;0;STEP;1000;;dut=AILERON L&date=2026-11-24T10:31&fw=0.24.0-rc4&servo=DIGITAL&angle=IMU X+
 7;1000;V;;27.60;27.50;46.33;46.17;1;VERIFY;1000;;
 10;1500;S;150;0.00;;;;;SEARCH;1500;0.150;
 ```
