@@ -2045,9 +2045,15 @@ bis 5 oben gelten, mit diesen Unterschieden:
 - RAIL 1 braucht vorher keine Antwort der INA3221: der Controller
   schreibt die Critical-Grenzen (4,0A je Port) bei jedem Start und scheitert
   ohne sie mit INA SETUP. RAIL 1 wird mit BAD_VALUE abgewiesen ohne
-  Portschalter (SW_FITTED high, oder die Port-Prüfung fand keinen) und
-  solange ein fehlgeschlagener Starttest den Controller hält; `REASON` sagt
+  Portschalter (SW_FITTED high, oder die Port-Prüfung fand keinen),
+  solange ein fehlgeschlagener Starttest den Controller hält, und während
+  ein Testlauf der Prüfstandskonsole läuft (TEST RUNNING); `REASON` sagt
   dann warum.
+- Ein Schreiben, das mit RAIL 0 beginnt, schaltet die Schiene zuerst ab,
+  auch wenn ein späteres Register das Schreiben abweist (READ_ONLY für die
+  Register 7 bis 12, BAD_VALUE für `RAIL_MV`). Dieses Abschalten, ein
+  verlorener Heartbeat, der Failsafe des Links und ein STOP beenden auch
+  einen Testlauf der Prüfstandskonsole mit abgeschalteter Schiene.
 - `FITTED` ist 0x1FF mit SW_FITTED low und 0 mit SW_FITTED high, bis die
   Port-Prüfung gelaufen ist, danach die Ports, die sie fand. `PORT_ON` sind
   die Ports, die der Controller treibt: ein Port geht in RUN an, mit RAIL

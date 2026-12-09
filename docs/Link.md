@@ -1877,8 +1877,13 @@ hold, with these differences:
 - `RAIL` 1 needs no INA3221 answer first: the controller writes the
   critical limits (4.0A a port) at each start and fails INA SETUP without
   them. `RAIL` 1 is refused with BAD_VALUE without port switches
-  (SW_FITTED high, or none found by the port check) and while a failed
-  start-up test holds the controller; `REASON` then says why.
+  (SW_FITTED high, or none found by the port check), while a failed
+  start-up test holds the controller, and while a bench console test run
+  is under way (`TEST RUNNING`); `REASON` then says why.
+- A write that starts with `RAIL` 0 switches the rail off first, also when
+  a later register refuses the write (READ_ONLY for registers 7 to 12,
+  BAD_VALUE for `RAIL_MV`). That OFF, a lost heartbeat, the link failsafe
+  and a STOP also end a bench console test run with the rail off.
 - `FITTED` is 0x1FF with SW_FITTED low and 0 with it high until the port
   check has run, then the ports it found. `PORT_ON` is the ports the
   controller drives: a port comes on in RUN with RAIL at 2.7V or more.

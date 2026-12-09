@@ -1016,15 +1016,52 @@ TEST_CASE(test_refused_unless_off)
     CHECK_EQ(status().state, RSN9_ST_RUN);
 }
 
-TEST_CASE(test_a_request_ends_a_test_run)
+TEST_CASE(test_a_rail_request_during_a_test_run_is_ignored)
 {
+    /* Codex on 9de5920: RAIL 1 during `rsn9 test ports` promoted the run to
+     * RUN without F7 to F9 and marked the rail tested. */
     setup();
-    CHECK(rsn9_rail_test(&R, RSN9_TEST_F7));
+    CHECK(rsn9_rail_test(&R, RSN9_TEST_PORTS));
     fake_run(&F, &R, 5u, 1u);
     rsn9_rail_request(&R, true, 6000u);
     fake_run(&F, &R, 1500u, 1u);
-    CHECK_EQ(status().state, RSN9_ST_RUN);
+    rsn9_status_t s = status();
+    CHECK_EQ(s.state, RSN9_ST_OFF);
+    CHECK(!s.tested);
+    CHECK_EQ(s.tests_run, RSN9_TEST_PORTS);
+    CHECK(!F.rail_en);
+    CHECK_EQ(F.pauses, 0u);
+    /* The next start is a first start: every test runs. */
+    start(6000u);
+    s = status();
+    CHECK_EQ(s.state, RSN9_ST_RUN);
+    CHECK_EQ(s.tests_run, RSN9_TEST_ALL);
+    CHECK(s.tested);
+    CHECK_EQ(F.pauses, 1u);
+}
+
+TEST_CASE(test_an_off_request_ends_a_test_run_with_every_port_off)
+{
+    /* Codex on 9de5920: an OFF during `rsn9 test ports` must stop the run
+     * before it switches more ports. */
+    setup();
+    CHECK(rsn9_rail_test(&R, RSN9_TEST_PORTS));
+    bool port_seen = false;
+    for (unsigned i = 0; i < 1500u && !port_seen; ++i) {
+        fake_run(&F, &R, 1u, 1u);
+        port_seen = F.port[0];
+    }
+    CHECK(port_seen);
+    const unsigned from = F.nev;
+    rsn9_rail_request(&R, false, 5000u);
+    CHECK(!F.port[0]);
+    CHECK(!F.rail_en);
+    fake_run(&F, &R, 500u, 1u);
+    CHECK_EQ(status().state, RSN9_ST_OFF);
     CHECK(!status().test_only);
+    for (uint8_t k = 0; k < RSN9_PORTS; ++k)
+        CHECK_EQ(fake_find(&F, from, EV_PORT, 0u, k, -1, 1), -1);
+    CHECK_EQ(fake_find(&F, from, EV_RAIL_EN, 0u, 0u, -1, 1), -1);
 }
 
 TEST_CASE(reasons_have_names)
@@ -1035,6 +1072,7 @@ TEST_CASE(reasons_have_names)
     CHECK_STR_EQ(rsn9_reason_name(RSN9_R_NO_SWITCHES), "PORT SWITCHES NOT FITTED");
     CHECK_STR_EQ(rsn9_reason_name(RSN9_R_EN_REFUSED), "EN REFUSED");
     CHECK_STR_EQ(rsn9_reason_name(RSN9_R_PORT_SHORT), "PORT SHORT");
+    CHECK_STR_EQ(rsn9_reason_name(RSN9_R_TEST_RUNNING), "TEST RUNNING");
     CHECK_STR_EQ(rsn9_reason_name(RSN9_R_COUNT), "?");
 }
 
@@ -1109,7 +1147,8 @@ int main(void)
     RUN(test_ports_alone_reports_the_switches);
     RUN(test_a_failed_test_run_leaves_no_request);
     RUN(test_refused_unless_off);
-    RUN(test_a_request_ends_a_test_run);
+    RUN(test_a_rail_request_during_a_test_run_is_ignored);
+    RUN(test_an_off_request_ends_a_test_run_with_every_port_off);
     RUN(reasons_have_names);
     return test_summary("rsn9_rail");
 }

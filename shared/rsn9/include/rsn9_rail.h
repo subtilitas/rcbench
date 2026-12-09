@@ -211,6 +211,7 @@ typedef enum {
                                check found none: the rail never starts */
     RSN9_R_EN_REFUSED,    /**< the hardware layer refused RAIL_EN high */
     RSN9_R_PORT_SHORT,    /**< port check: a port powered with its EN low */
+    RSN9_R_TEST_RUNNING,  /**< RAIL 1 refused: a rsn9_rail_test() run is under way */
     RSN9_R_COUNT          /**< number of reasons */
 } rsn9_reason_t;
 
@@ -298,6 +299,7 @@ typedef struct {
     uint16_t      f8_fall_ms;  /**< F8 fall time */
     uint16_t      f9b_fall_ms; /**< F9b fall time */
     uint16_t      f9a_mv;      /**< F9a reading */
+    bool          full;        /**< this start runs every test (T_ALL) */
 } rsn9_rail_t;
 
 /* ------------------------------------------------------------- drivers */
@@ -448,7 +450,10 @@ void rsn9_rail_step(rsn9_rail_t *r, uint32_t now);
 
 /**
  * @brief Request the rail on at a set point, or off.  Off stops the rail
- *        at once and clears a failure that is not a gate-test failure.
+ *        at once, ends a rsn9_rail_test() run, and clears a failure that
+ *        is not a gate-test failure.  On is ignored while a
+ *        rsn9_rail_test() run is under way: the run ends with the rail
+ *        off, and the next start runs its own tests.
  * @param r  controller
  * @param on true for on
  * @param mv set point, mV; clamped to 0.80V .. 8.40V

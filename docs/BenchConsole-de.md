@@ -475,8 +475,10 @@ Heartbeat, also das Display mit der Servoknoten-Firmware, ein Chip der
 Stepping A4, die Portschalter und kein Gas-Ausgang auf dem Port. Ein
 abgewiesenes Schreiben gibt `nack POWER` mit dem Grund aus. `test` nimmt
 dieselben Regeln und dazu die Bank SAFE und RAIL 0; eine Abweisung gibt
-`rsn9 test refused` aus. Ein fehlgeschlagener Gate-Test hält den Controller
-bis zum Neustart des IOmcu.
+`rsn9 test refused` aus. `rsn9 rail off`, ein verlorener Heartbeat und ein
+STOP beenden einen Testlauf mit abgeschalteter Schiene; `rsn9 rail <V>`
+wird abgewiesen, solange einer läuft. Ein fehlgeschlagener Gate-Test hält
+den Controller bis zum Neustart des IOmcu.
 
 Die Schritte, in dieser Reihenfolge, ohne angeschlossenes Servo und mit
 einem Labornetzteil an VIN (J302) mit 12,0V und 1A Strombegrenzung:

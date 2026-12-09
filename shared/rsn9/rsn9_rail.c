@@ -250,6 +250,8 @@ static void start(rsn9_rail_t *r, uint32_t now)
     }
     if (!r->test_only)
         r->tests = r->tested ? T_F7 : T_ALL;
+    /* Only a start that runs every test can make the rail tested. */
+    r->full = !r->test_only && r->tests == T_ALL;
     r->tests_run = 0u;
     allow(r, now);
 }
@@ -393,7 +395,7 @@ static void step_ramp(rsn9_rail_t *r, uint32_t now)
         r->state = RSN9_ST_OFF;
         return;
     }
-    r->tested = true;
+    r->tested = r->tested || r->full;
     if (r->run_mv != r->set_mv) {
         /* After the tests the converter still holds the test voltage. */
         const int rc = retarget(r);
@@ -793,6 +795,8 @@ void rsn9_rail_step(rsn9_rail_t *r, uint32_t now)
 
 void rsn9_rail_request(rsn9_rail_t *r, bool on, uint16_t mv)
 {
+    if (on && r->test_only)
+        return;     /* a test run is not a start: its rail stays a test's */
     if (mv > RSN9_SET_MAX_MV)
         mv = RSN9_SET_MAX_MV;
     r->set_mv = mv < RSN9_SET_MIN_MV ? (uint16_t)RSN9_SET_MIN_MV : mv;
@@ -884,7 +888,7 @@ const char *rsn9_reason_name(rsn9_reason_t why)
         "REF MISMATCH", "RAIL HIGH",    "RAIL NOT UP",   "F7 GATE",
         "F7 DISCHARGE", "F8 HEARTBEAT", "F9A LOAD",      "F9B GATE",
         "F9B DISCHARGE", "INA CLEAR",   "CONV FAULT",    "GATE BLOCK",
-        "PORT SWITCHES NOT FITTED", "EN REFUSED", "PORT SHORT",
+        "PORT SWITCHES NOT FITTED", "EN REFUSED", "PORT SHORT", "TEST RUNNING",
     };
     return (unsigned)why < RSN9_R_COUNT ? k_names[why] : "?";
 }

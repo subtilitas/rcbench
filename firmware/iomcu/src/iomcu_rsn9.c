@@ -111,6 +111,33 @@ static void drive(void)
     s_req_ports = ports;
 }
 
+/**
+ * @brief What a POWER write is judged against.
+ *
+ * @return The heartbeat, the limits and the throttle ports.
+ */
+static power_ctx_t page_ctx(void)
+{
+    const power_ctx_t c = {
+        .beat_alive  = safety_gate_supply_ok(&s_beat, &s_dev),
+        .limits_held = true,   /* the controller writes them at each start */
+        .throttle    = throttles(),
+    };
+    return c;
+}
+
+/**
+ * @brief A console test run under way ends with the rail off: an OFF
+ *        from the page, a lost heartbeat, the link failsafe or a STOP
+ *        acts on it as on a running rail.
+ */
+static void end_test(void)
+{
+    if (s_rail9.test_only) {
+        rsn9_rail_request(&s_rail9, false, s_set_mv);
+    }
+}
+
 void rsn_pins_off(void) {}
 
 void rsn_boot(iomcu_state_t *s)
@@ -144,6 +171,7 @@ void rsn_off(void)
         return;
     }
     power_off(&s_power);
+    end_test();
     drive();
     rsn9_off();
 }
@@ -166,6 +194,7 @@ uint16_t rsn_pass(uint32_t now)
         s_off_owed = false;
         if (!safety_gate_supply_ok(&s_beat, &s_dev)) {
             power_off(&s_power);
+            end_test();
         }
     }
     if (trip != 0u) {
@@ -233,39 +262,27 @@ void power_page_rd(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
 uint8_t power_page_wr(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
 {
     (void)ctx;
-    const unsigned end = (unsigned)off + n;
-    if (n == 0u || end > LINK_PW_COUNT_RSN9) {
-        return (uint8_t)LINK_NACK_BAD_RANGE;
+    rsn9_status_t st;
+    status(&st);
+    rsn9_power_plan_t plan;
+    rsn9_power_plan(off, n, in, &st, power_rail(&s_power), &plan);
+    const power_ctx_t c = page_ctx();
+    if (plan.off_first) {
+        /* RAIL 0 first, whatever the rest of the write is answered. */
+        static const uint16_t k_off = 0u;
+        (void)power_write(&s_power, LINK_PW_RAIL, 1u, &k_off, &c);
+        end_test();
     }
-    if (end > LINK_PW_RAIL_MV + 1u) {
-        return (uint8_t)LINK_NACK_READ_ONLY;
+    uint8_t nack = plan.nack;
+    if (nack == (uint8_t)LINK_NACK_BAD_VALUE && off == LINK_PW_RAIL && in[0] == 1u
+        && !power_rail(&s_power) && rsn9_power_refusal(&st) != RSN9_R_NONE) {
+        s_kept = rsn9_power_refusal(&st);
     }
-    const bool has_mv = end == LINK_PW_RAIL_MV + 1u;
-    if (has_mv && !rsn9_power_mv_ok(in[LINK_PW_RAIL_MV - off])) {
-        return (uint8_t)LINK_NACK_BAD_VALUE;
+    if (nack == 0u && plan.page_n != 0u) {
+        nack = power_write(&s_power, off, plan.page_n, in, &c);
     }
-    if (off <= LINK_PW_RAIL && end > LINK_PW_RAIL && in[LINK_PW_RAIL - off] == 1u
-        && !power_rail(&s_power)) {
-        rsn9_status_t st;
-        status(&st);
-        const rsn9_reason_t no = rsn9_power_refusal(&st);
-        if (no != RSN9_R_NONE) {
-            s_kept = no;
-            return (uint8_t)LINK_NACK_BAD_VALUE;
-        }
-    }
-    uint8_t nack = 0u;
-    if (off < LINK_PW_COUNT) {
-        const power_ctx_t c = {
-            .beat_alive  = safety_gate_supply_ok(&s_beat, &s_dev),
-            .limits_held = true,   /* the controller writes them at each start */
-            .throttle    = throttles(),
-        };
-        const uint8_t m = (uint8_t)((end > LINK_PW_COUNT ? LINK_PW_COUNT : end) - off);
-        nack = power_write(&s_power, off, m, in, &c);
-    }
-    if (nack == 0u && has_mv) {
-        s_set_mv = in[LINK_PW_RAIL_MV - off];
+    if (nack == 0u && plan.set_mv) {
+        s_set_mv = plan.mv;
     }
     drive();
     return nack;

@@ -447,8 +447,10 @@ cmake --build firmware/iomcu/build-rsn9-console
 the display runs the servo node firmware, a chip of the A4 stepping, the
 port switches, and no throttle output on the port. A refused write prints
 `nack POWER` with the reason. `test` takes the same rules and also the
-bank SAFE and `RAIL` 0; a refusal prints `rsn9 test refused`. A gate test
-that fails holds the controller until the IOmcu restarts.
+bank SAFE and `RAIL` 0; a refusal prints `rsn9 test refused`. `rsn9 rail off`, a lost heartbeat
+and a STOP end a test run with the rail off; `rsn9 rail <V>` is refused
+while one runs. A gate test that fails holds the controller until the
+IOmcu restarts.
 
 The steps, in order, with no servo connected and a bench supply on VIN
 (J302) of 12.0V, current limit 1A:

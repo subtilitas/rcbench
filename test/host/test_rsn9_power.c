@@ -173,6 +173,78 @@ TEST_CASE(only_f8_pauses_the_heartbeat_itself)
     CHECK(!rsn9_power_own_pause(RSN9_ST_RUN));
 }
 
+/* -------------------------------------- a write's plan (Codex, 9de5920) */
+
+TEST_CASE(rail_0_first_holds_when_a_read_only_register_refuses)
+{
+    const rsn9_status_t s = running();
+    const uint16_t in[8] = { 0u, 0u, 0u, 0u, 0u, 0u, 5000u, 0u };
+    rsn9_power_plan_t p;
+    rsn9_power_plan(0u, 8u, in, &s, true, &p);
+    CHECK(p.off_first);
+    CHECK_EQ(p.nack, LINK_NACK_READ_ONLY);
+    CHECK(!p.set_mv);
+}
+
+TEST_CASE(rail_0_first_holds_when_rail_mv_is_refused)
+{
+    const rsn9_status_t s = running();
+    const uint16_t in[7] = { 0u, 0u, 0u, 0u, 0u, 0u, 9000u };
+    rsn9_power_plan_t p;
+    rsn9_power_plan(0u, 7u, in, &s, true, &p);
+    CHECK(p.off_first);
+    CHECK_EQ(p.nack, LINK_NACK_BAD_VALUE);
+    CHECK(!p.set_mv);
+}
+
+TEST_CASE(the_all_off_write_is_off_first_and_taken)
+{
+    rsn9_status_t s = running();
+    s.state = RSN9_ST_PORTS;
+    s.test_only = true;     /* a console test run under way */
+    const uint16_t in[1] = { 0u };
+    rsn9_power_plan_t p;
+    rsn9_power_plan(0u, 1u, in, &s, false, &p);
+    CHECK(p.off_first);
+    CHECK_EQ(p.nack, 0u);
+    CHECK_EQ(p.page_n, 1u);
+}
+
+TEST_CASE(rail_1_is_refused_during_a_test_run)
+{
+    rsn9_status_t s = running();
+    s.state = RSN9_ST_PORTS;
+    s.test_only = true;
+    CHECK_EQ(rsn9_power_refusal(&s), RSN9_R_TEST_RUNNING);
+    const uint16_t in[1] = { 1u };
+    rsn9_power_plan_t p;
+    rsn9_power_plan(0u, 1u, in, &s, false, &p);
+    CHECK(!p.off_first);
+    CHECK_EQ(p.nack, LINK_NACK_BAD_VALUE);
+}
+
+TEST_CASE(a_good_write_reaches_the_page_and_the_set_point)
+{
+    const rsn9_status_t s = running();
+    const uint16_t in[7] = { 1u, 0u, 0u, 0x003u, 0u, 0u, 6000u };
+    rsn9_power_plan_t p;
+    rsn9_power_plan(0u, 7u, in, &s, false, &p);
+    CHECK(!p.off_first);
+    CHECK_EQ(p.nack, 0u);
+    CHECK_EQ(p.page_n, 6u);
+    CHECK(p.set_mv);
+    CHECK_EQ(p.mv, 6000u);
+    rsn9_power_plan(6u, 1u, &in[6], &s, false, &p);
+    CHECK_EQ(p.page_n, 0u);
+    CHECK(p.set_mv);
+    rsn9_power_plan(3u, 1u, &in[3], &s, true, &p);
+    CHECK(!p.off_first);
+    CHECK_EQ(p.page_n, 1u);
+    rsn9_power_plan(0u, 14u, in, &s, true, &p);
+    CHECK(!p.off_first);
+    CHECK_EQ(p.nack, LINK_NACK_BAD_RANGE);
+}
+
 int main(void)
 {
     RUN(registers_six_to_twelve_carry_the_report);
@@ -186,5 +258,10 @@ int main(void)
     RUN(rail_mv_takes_0v80_to_8v40);
     RUN(no_flash_window_inside_a_start_or_hold);
     RUN(only_f8_pauses_the_heartbeat_itself);
+    RUN(rail_0_first_holds_when_a_read_only_register_refuses);
+    RUN(rail_0_first_holds_when_rail_mv_is_refused);
+    RUN(the_all_off_write_is_off_first_and_taken);
+    RUN(rail_1_is_refused_during_a_test_run);
+    RUN(a_good_write_reaches_the_page_and_the_set_point);
     return test_summary("rsn9_power");
 }

@@ -51,7 +51,42 @@ rsn9_reason_t rsn9_power_refusal(const rsn9_status_t *st)
         return RSN9_R_NO_SWITCHES;
     if (st->latched)
         return st->reason;
+    if (st->test_only)
+        return RSN9_R_TEST_RUNNING;
     return RSN9_R_NONE;
+}
+
+void rsn9_power_plan(uint8_t off, uint8_t n, const uint16_t *in,
+                     const rsn9_status_t *st, bool on, rsn9_power_plan_t *p)
+{
+    const unsigned end = (unsigned)off + n;
+    *p = (rsn9_power_plan_t){0};
+    if (n == 0u || end > LINK_PW_COUNT_RSN9) {
+        p->nack = (uint8_t)LINK_NACK_BAD_RANGE;
+        return;
+    }
+    p->off_first = off == LINK_PW_RAIL && in[0] == 0u;
+    if (end > LINK_PW_RAIL_MV + 1u) {
+        p->nack = (uint8_t)LINK_NACK_READ_ONLY;
+        return;
+    }
+    p->set_mv = end == LINK_PW_RAIL_MV + 1u;
+    if (p->set_mv) {
+        p->mv = in[LINK_PW_RAIL_MV - off];
+        if (!rsn9_power_mv_ok(p->mv)) {
+            p->nack = (uint8_t)LINK_NACK_BAD_VALUE;
+            p->set_mv = false;
+            return;
+        }
+    }
+    if (off == LINK_PW_RAIL && in[0] == 1u && !on
+        && rsn9_power_refusal(st) != RSN9_R_NONE) {
+        p->nack = (uint8_t)LINK_NACK_BAD_VALUE;
+        p->set_mv = false;
+        return;
+    }
+    if (off < LINK_PW_COUNT)
+        p->page_n = (uint8_t)((end > LINK_PW_COUNT ? LINK_PW_COUNT : end) - off);
 }
 
 uint16_t rsn9_power_trip(rsn9_state_t was, const rsn9_status_t *st,

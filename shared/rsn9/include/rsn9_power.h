@@ -48,12 +48,41 @@ uint16_t rsn9_power_fitted(const rsn9_status_t *st);
 
 /**
  * @brief Whether RAIL 1 is refused, and why: no port switches (SW_FITTED
- *        high, or the port check found none), or a failed start-up test
- *        that holds the controller.
+ *        high, or the port check found none), a failed start-up test
+ *        that holds the controller, or a console test run under way
+ *        (RSN9_R_TEST_RUNNING).
  * @param st the controller's report
  * @return RSN9_R_NONE when RAIL 1 may be taken
  */
 rsn9_reason_t rsn9_power_refusal(const rsn9_status_t *st);
+
+/** @brief How the IOmcu applies a POWER write on board 4
+ *         (rsn9_power_plan()). */
+typedef struct {
+    bool     off_first; /**< RAIL 0 leads the write: the rail goes off and a
+                             console test run ends, whatever the answer */
+    uint8_t  nack;      /**< 0, or the refusal returned after off_first */
+    uint8_t  page_n;    /**< registers of 0 to 5 for power_write(), from off */
+    bool     set_mv;    /**< RAIL_MV is written: take mv when power_write()
+                             takes the rest */
+    uint16_t mv;        /**< the RAIL_MV written */
+} rsn9_power_plan_t;
+
+/**
+ * @brief Judge a POWER write on board 4 before anything is applied.  A
+ *        write that starts with RAIL 0 is off first, as power_write()
+ *        promises: the OFF holds even when another register refuses the
+ *        write (READ_ONLY for registers 7 to 12, BAD_VALUE for RAIL_MV out
+ *        of range or a refused RAIL 1, BAD_RANGE past the page).
+ * @param off first register
+ * @param n   registers
+ * @param in  values
+ * @param st  the controller's report
+ * @param on  RAIL as the page holds it
+ * @param p   receives the plan
+ */
+void rsn9_power_plan(uint8_t off, uint8_t n, const uint16_t *in,
+                     const rsn9_status_t *st, bool on, rsn9_power_plan_t *p);
 
 /**
  * @brief TRIPPED bits for a step of the controller: a FAULT entered while
