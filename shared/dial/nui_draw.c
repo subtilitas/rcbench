@@ -644,36 +644,58 @@ static bool same_item(const nui_item_t *a, const nui_item_t *b)
     return memcmp(a, b, sizeof *a) == 0;
 }
 
+/** @brief The rectangle around two.  @param a one @param b the other
+ *  @return the smallest rectangle holding both */
+static gfx_rect_t rect_join(gfx_rect_t a, gfx_rect_t b)
+{
+    const int x0 = a.x < b.x ? a.x : b.x;
+    const int y0 = a.y < b.y ? a.y : b.y;
+    const int x1 = a.x + a.w > b.x + b.w ? a.x + a.w : b.x + b.w;
+    const int y1 = a.y + a.h > b.y + b.h ? a.y + a.h : b.y + b.h;
+    return gfx_rect_make(x0, y0, x1 - x0, y1 - y0);
+}
+
+/** @brief A rectangle's pixels.  @param r it @return w x h */
+static long rect_px(gfx_rect_t r)
+{
+    return (long)r.w * (long)r.h;
+}
+
 /**
- * @brief Add a rectangle to the dirty ones, joined with any it overlaps.
+ * @brief Add a rectangle to the dirty ones.  It is joined with one whose
+ *        joined rectangle holds no more pixels than the two apart, so a
+ *        join never sends more; else it stands alone, overlap and all,
+ *        each drawn whole.  With all NUI_DIRTY_MAX taken it joins the one
+ *        whose join grows least.
  * @param out the rectangles
  * @param n   their count
  * @param r   the new one
- * @return the new count; NUI_DIRTY_MAX + 1 when it does not fit
+ * @return the new count, at most NUI_DIRTY_MAX
  */
 static unsigned add_dirty(gfx_rect_t *out, unsigned n, gfx_rect_t r)
 {
+    unsigned best = 0u;
+    long grow = -1;
     for (unsigned i = 0u; i < n; ++i) {
-        gfx_rect_t o;
-        if (gfx_rect_intersect(out[i], r, &o) && o.w > 0 && o.h > 0) {
-            const int x0 = out[i].x < r.x ? out[i].x : r.x;
-            const int y0 = out[i].y < r.y ? out[i].y : r.y;
-            const int x1 = out[i].x + out[i].w > r.x + r.w
-                           ? out[i].x + out[i].w : r.x + r.w;
-            const int y1 = out[i].y + out[i].h > r.y + r.h
-                           ? out[i].y + out[i].h : r.y + r.h;
-            const gfx_rect_t u = gfx_rect_make(x0, y0, x1 - x0, y1 - y0);
-            /* The join may now overlap another: take it out and add the
-             * join again. */
-            out[i] = out[n - 1u];
-            return add_dirty(out, n - 1u, u);
+        const gfx_rect_t u = rect_join(out[i], r);
+        const long g = rect_px(u) - rect_px(out[i]) - rect_px(r);
+        if (g <= 0 || (n >= NUI_DIRTY_MAX && (grow < 0 || g < grow))) {
+            best = i;
+            grow = g;
+            if (g <= 0) {
+                break;
+            }
         }
     }
-    if (n >= NUI_DIRTY_MAX) {
-        return NUI_DIRTY_MAX + 1u;
+    if (grow < 0 && n < NUI_DIRTY_MAX) {
+        out[n] = r;
+        return n + 1u;
     }
-    out[n] = r;
-    return n + 1u;
+    /* The join may now cover another cheaply: take it out and add the
+     * join again. */
+    const gfx_rect_t u = rect_join(out[best], r);
+    out[best] = out[n - 1u];
+    return add_dirty(out, n - 1u, u);
 }
 
 unsigned nui_dirty(const nui_page_t *was, uint16_t was_down,
@@ -708,11 +730,32 @@ unsigned nui_dirty(const nui_page_t *was, uint16_t was_down,
             continue;
         }
         n = add_dirty(out, n, r);
-        if (n > NUI_DIRTY_MAX) {
-            return NUI_DIRTY_FULL;
-        }
     }
     return n;
+}
+
+unsigned nui_dirty_tick(const nui_page_t *was, uint16_t was_down,
+                        const nui_page_t *now, uint16_t now_down,
+                        bool press_went, gfx_rect_t out[NUI_DIRTY_MAX],
+                        uint8_t *part)
+{
+    uint8_t dummy = NUI_PART_ALL;
+    uint8_t *pt = part != NULL ? part : &dummy;
+    *pt = NUI_PART_ALL;
+    const unsigned k = nui_dirty(was, was_down, now, now_down, out);
+    if (k == 0u || k == NUI_DIRTY_FULL || was_down == now_down) {
+        return k;
+    }
+    gfx_rect_t r[NUI_DIRTY_MAX];
+    if (nui_dirty(was, was_down, now, was_down, r) == 0u) {
+        return k;   /* the press alone */
+    }
+    if (press_went) {
+        *pt = NUI_PART_CONTENT;
+        return nui_dirty(was, was_down, now, was_down, out);
+    }
+    *pt = NUI_PART_PRESS;
+    return nui_dirty(was, was_down, was, now_down, out);
 }
 
 void nui_draw_rect(const nui_page_t *p, gfx_canvas_t *c, uint16_t down,

@@ -321,12 +321,17 @@ is mirrored (`axs5106_map()`). Every touch counts as activity for the
 latch's dimming and AUTO OFF; while a power popup stands only its OFF and
 KEEP ON count.
 
-The display task runs every 20ms. A new page is drawn and sent whole:
-110,080 bytes on the SPI (serial peripheral interface) bus at 40MHz
-(5MB/s), about 22ms. Otherwise only the boxes whose content changed go,
-each drawn whole first. The ANGLE home's readings change with every angle
-frame, 50 times a second: upright the two cards and the hinge line,
-45,696 bytes at most, 9.1ms on the bus; turned 39,336 bytes, 7.9ms.
+The display task runs every 20ms. A new page, or a page whose items
+moved, came or went (a new hinge band adds or drops a line), is drawn and
+sent whole: 110,080 bytes on the SPI (serial peripheral interface) bus at
+40MHz (5MB/s), about 22ms. Otherwise only the boxes whose content changed
+go, each drawn whole first. The ANGLE home's readings change with every
+angle frame, 50 times a second: upright the two cards and the hinge line,
+its q new with every frame in the STEEP band, 53,584 bytes at most,
+10.7ms on the bus; turned 50,832 bytes, 10.2ms. A pressed look that
+changes in the same 20ms as the readings goes alone, the readings 20ms
+later, so no 20ms sends both. The hinge band holds 0.01g past its
+threshold ([The round node's screens](Nodes-round.md)).
 
 ## Building and flashing
 

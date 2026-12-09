@@ -339,8 +339,8 @@ gfx_color_t nui_color(uint8_t id);
 void nui_turn_point(uint8_t turn, int w, int h, int px, int py, int *x,
                     int *y);
 
-/** @brief The most rectangles nui_dirty() hands out; more is a full
- *  redraw. */
+/** @brief The most rectangles nui_dirty() hands out; past it the
+ *  cheapest join takes a slot. */
 #define NUI_DIRTY_MAX 6u
 /** @brief nui_dirty()'s answer when the whole page is drawn again. */
 #define NUI_DIRTY_FULL 0xFFu
@@ -351,7 +351,8 @@ void nui_turn_point(uint8_t turn, int w, int h, int px, int py, int *x,
 /**
  * @brief What of the frame changes from one page to the next: nothing,
  *        the rectangles of the items that differ (grown by NUI_DIRTY_PAD,
- *        overlapping ones joined), or the whole page when its items moved,
+ *        two joined where the join holds no more pixels than the two
+ *        apart), or the whole page when its items moved,
  *        came or went.  A target whose pressed look changes counts as an
  *        item that differs.
  * @param was      the page the frame shows; NULL: the whole page
@@ -364,6 +365,33 @@ void nui_turn_point(uint8_t turn, int w, int h, int px, int py, int *x,
 unsigned nui_dirty(const nui_page_t *was, uint16_t was_down,
                    const nui_page_t *now, uint16_t now_down,
                    gfx_rect_t out[NUI_DIRTY_MAX]);
+
+/** @brief What nui_dirty_tick() hands out.  @{ */
+#define NUI_PART_ALL     0u /**< the next page, its pressed look */
+#define NUI_PART_PRESS   1u /**< the page shown, the next pressed look */
+#define NUI_PART_CONTENT 2u /**< the next page, the pressed look shown */
+/** @} */
+
+/**
+ * @brief One tick's share of nui_dirty(): where a pressed look and the
+ *        page's content both change, only one of them goes this tick, the
+ *        press first and the content on the next, so no tick sends both.
+ *        After a tick that sent the press alone, the content goes alone,
+ *        so a finger that moves every tick does not hold the content back.
+ * @param was        the page the frame shows; NULL: the whole page
+ * @param was_down   the target drawn pressed on it, 0 none
+ * @param now        the page to show
+ * @param now_down   the target to draw pressed, 0 none
+ * @param press_went the last tick sent NUI_PART_PRESS
+ * @param out        receives up to NUI_DIRTY_MAX rectangles
+ * @param part       receives NUI_PART_*: which page to draw them from
+ *                   and with which pressed look; NULL ignores it
+ * @return their count, 0 for none, or NUI_DIRTY_FULL
+ */
+unsigned nui_dirty_tick(const nui_page_t *was, uint16_t was_down,
+                        const nui_page_t *now, uint16_t now_down,
+                        bool press_went, gfx_rect_t out[NUI_DIRTY_MAX],
+                        uint8_t *part);
 
 /**
  * @brief Draw a page inside one rectangle only: the background and every

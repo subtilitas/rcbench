@@ -334,13 +334,19 @@ Jede Berührung zählt als Aktivität für Dimmen und AUTO-AUS der
 Selbsthaltung; solange ein Popup der Selbsthaltung steht, zählen nur sein
 AUS und AN LASSEN.
 
-Der Anzeige-Task läuft alle 20ms. Eine neue Seite wird ganz gezeichnet und
-gesendet: 110.080 Byte auf dem SPI-Bus (Serial Peripheral Interface) bei
-40MHz (5MB/s), etwa 22ms. Sonst gehen nur die Kästen, deren Inhalt sich
-geändert hat, jeder zuerst ganz gezeichnet. Die Messwerte der
-ANGLE-Startseite ändern sich mit jedem Winkel-Frame, 50-mal pro Sekunde:
-aufrecht die zwei Karten und die Scharnier-Zeile, höchstens 45.696 Byte,
-9,1ms auf dem Bus; gedreht 39.336 Byte, 7,9ms.
+Der Anzeige-Task läuft alle 20ms. Eine neue Seite oder eine, deren
+Elemente sich verschoben haben, hinzugekommen oder weggefallen sind (ein
+neuer Scharnier-Bereich fügt eine Zeile hinzu oder nimmt eine weg), wird
+ganz gezeichnet und gesendet: 110.080 Byte auf dem SPI-Bus (Serial
+Peripheral Interface) bei 40MHz (5MB/s), etwa 22ms. Sonst gehen nur die
+Kästen, deren Inhalt sich geändert hat, jeder zuerst ganz gezeichnet. Die
+Messwerte der ANGLE-Startseite ändern sich mit jedem Winkel-Frame, 50-mal
+pro Sekunde: aufrecht die zwei Karten und die Scharnier-Zeile, deren q
+sich im Bereich STEIL mit jedem Frame ändert, höchstens 53.584 Byte,
+10,7ms auf dem Bus; gedreht 50.832 Byte, 10,2ms. Ein gedrücktes Aussehen,
+das sich in denselben 20ms wie die Messwerte ändert, geht allein, die
+Messwerte 20ms später, so senden keine 20ms beides. Der Scharnier-Bereich
+hält 0,01g über seine Schwelle hinaus ([Die Bildschirme des runden Knotens](Nodes-round-de.md)).
 
 ## Bauen und Flashen
 

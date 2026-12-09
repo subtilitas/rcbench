@@ -34,16 +34,20 @@
  * `disp` runs every 20ms: one touch read on the touch controller's own
  * I2C bus (IO1 SDA, IO3 SCL, 400kHz), the finger's step against the page
  * on screen, the screens' step, and a frame of the power values every
- * 200ms.  A new page, or one whose items moved, is drawn whole into the
- * frame of 360 x 360 pixels in PSRAM (pseudo-static RAM) that node_ws185.c
- * set up, and sent whole: 259,200 bytes, about 13ms on the QSPI (quad
- * serial peripheral interface) bus at 40MHz, 20MB/s.  Otherwise only the
- * boxes whose content changed are drawn into the frame and sent, each
- * whole before it goes (nui_dirty(), nui_draw_rect()): the ANGLE home's
- * readings with every angle frame, every 20ms, at most 85,680 bytes or
- * 4.3ms on the bus (45,696 bytes or 9.1ms on the C6-1.47's SPI bus at
- * 40MHz, 5MB/s); the POWER home's every 200ms; the boot screen's bar in
- * steps of 100ms.
+ * 200ms.  A new page, or one whose items moved, came or went (a new
+ * hinge band, nb_hinge()), is drawn whole into the frame of 360 x 360
+ * pixels in PSRAM (pseudo-static RAM) that node_ws185.c set up, and sent
+ * whole: 259,200 bytes, about 13ms on the QSPI (quad serial peripheral
+ * interface) bus at 40MHz, 20MB/s.  Otherwise only the boxes whose content
+ * changed are drawn into the frame and sent, each whole before it goes
+ * (nui_dirty_tick(), nui_draw_rect()): the ANGLE home's readings with every
+ * angle frame, every 20ms, at most 97,352 bytes or 4.9ms on the bus with
+ * the hinge's q new in the STEEP band (53,584 bytes or 10.7ms upright and
+ * 50,832 bytes or 10.2ms turned on the C6-1.47's SPI bus at 40MHz, 5MB/s;
+ * arithmetic from test_node_bui_redraw, not measured); the POWER home's
+ * every 200ms; the boot screen's bar in steps of 100ms.  A pressed look
+ * that changes in the same step as the readings goes alone and the
+ * readings on the next step, so no step sends both.
  *
  * The CST816's coordinates are taken as the display's, 0 to 359 on each
  * axis, unturned; that they match the glass has not run on hardware.
@@ -165,6 +169,8 @@ static nui_page_t     s_shown;        /**< the page the frame shows */
 static nui_page_t     s_next;         /**< the page built this step */
 static bool           s_drawn;        /**< s_shown is in the frame */
 static uint16_t       s_down;         /**< the target drawn pressed */
+static bool           s_press_went;   /**< the last step sent a pressed
+                                           look alone (nui_dirty_tick()) */
 static nui_touch_t    s_touch;        /**< the finger's gesture */
 static face_t         s_nrf;          /**< the faces' state */
 static gfx_canvas_t   s_canvas;       /**< the canvas over the frame */
@@ -521,21 +527,31 @@ static void show(uint32_t now, bool linked)
         nb_page_update(s_nrf.geo, l.lang, &v, &s_next);
     } else {
         nb_page(&s_nrf, &l, now, &s_next);
+        nb_hinge(&s_nrf, &l);   /* the band shown holds across 0.87g */
     }
     const uint16_t down = nui_touch_pressed(&s_touch, &s_next);
     gfx_rect_t dirty[NUI_DIRTY_MAX];
-    const unsigned k = s_drawn ? nui_dirty(&s_shown, s_down, &s_next, down,
-                                           dirty)
+    uint8_t part = NUI_PART_ALL;
+    const unsigned k = s_drawn ? nui_dirty_tick(&s_shown, s_down, &s_next,
+                                                down, s_press_went, dirty,
+                                                &part)
                                : NUI_DIRTY_FULL;
     if (k == 0u) {
         return;   /* nothing new: no sample, no tap, no step */
     }
-    s_shown = s_next;
-    s_down = down;
+    /* A press and a new sample in one step: the press goes now, the
+     * sample on the next step, so one step never sends both. */
+    s_press_went = part == NUI_PART_PRESS;
+    if (part != NUI_PART_PRESS) {
+        s_shown = s_next;
+    }
+    if (part != NUI_PART_CONTENT) {
+        s_down = down;
+    }
     node_board_lcd_take();
     atomic_store(&s_owns, true);
     if (k == NUI_DIRTY_FULL) {
-        nui_draw(&s_shown, &s_canvas, down);
+        nui_draw(&s_shown, &s_canvas, s_down);
         /* A frame that did not all go is drawn and sent again next step. */
         s_drawn = nc_lcd_flush_rect(s_canvas.pixels, 0, 0, s_canvas.width,
                                     s_canvas.height);
@@ -544,7 +560,7 @@ static void show(uint32_t now, bool linked)
          * then sent, so no box goes out half drawn. */
         bool ok = true;
         for (unsigned i = 0u; i < k; ++i) {
-            nui_draw_rect(&s_shown, &s_canvas, down, dirty[i]);
+            nui_draw_rect(&s_shown, &s_canvas, s_down, dirty[i]);
             ok = ok && nc_lcd_flush_rect(s_canvas.pixels, dirty[i].x,
                                          dirty[i].y, dirty[i].w,
                                          dirty[i].h);

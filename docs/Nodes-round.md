@@ -62,13 +62,16 @@ scroll bar beside the rows shows where the rows shown sit. No control of
 the node switches power or a voltage on, so no control is a hold.
 
 The display task runs every 20ms. A new page, or a page whose items
-moved, is drawn whole and sent whole: 259,200 bytes on the QSPI (quad
-serial peripheral interface) bus at 40MHz (20MB/s), about 13ms. Otherwise
-only the boxes whose content changed are drawn into the frame and sent,
-each box whole before it goes (`nui_dirty()`). The ANGLE home's readings
-change with every angle frame, 50 times a second: the DEFLECTION and
-TRAILING EDGE cards and the hinge line, 85,680 bytes at most, 4.3ms on
-the bus. The POWER home's readings change 5 times a second. The CST816 sits on its own I2C bus (IO1 SDA, IO3
+moved, came or went (a new hinge band adds or drops a line), is drawn
+whole and sent whole: 259,200 bytes on the QSPI (quad serial peripheral
+interface) bus at 40MHz (20MB/s), about 13ms. Otherwise only the boxes
+whose content changed are drawn into the frame and sent, each box whole
+before it goes (`nui_dirty()`). The ANGLE home's readings change with
+every angle frame, 50 times a second: the DEFLECTION and TRAILING EDGE
+cards and the hinge line, its q new with every frame in the STEEP band,
+97,352 bytes at most, 4.9ms on the bus. A pressed look that changes in
+the same 20ms as the readings goes alone, the readings 20ms later
+(`nui_dirty_tick()`), so no 20ms sends both. The POWER home's readings change 5 times a second. The CST816 sits on its own I2C bus (IO1 SDA, IO3
 SCL) at 0x15, is read every 20ms, and its auto sleep is switched off at
 the start. Every touch counts as activity for the latch's dimming and
 AUTO OFF.
@@ -121,6 +124,10 @@ Under the cards stand up to three state lines:
 | 0.50g to 0.87g | `HINGE STEEP 0.62g` in amber; `LAY THE HINGE LEVEL` once calibrated |
 | under 0.50g | `HINGE TOO STEEP 0.31g` and `LAY THE HINGE LEVEL` in red, the cards dimmed |
 | no frame in the last 100ms | dashes, no bar, `NO SENSOR` |
+
+A band changes only 0.01g past its threshold: OK goes under 0.86g and
+comes back at 0.88g; TOO STEEP comes under 0.49g and goes at 0.51g. A q
+that wanders across 0.87g or 0.50g keeps the band on show.
 
 `NOT CALIBRATED` stands in amber while no calibration is applied,
 `BATTERY LOW 3.48V` in amber with the cell under 3.50V.

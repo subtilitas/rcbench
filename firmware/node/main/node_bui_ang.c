@@ -34,17 +34,36 @@
 
 /** @brief The hinge's state. */
 typedef enum {
-    HINGE_OK = 0,   /**< q 0.87g or more */
+    HINGE_OK = 0,   /**< q 0.87g or more (hinge_of()) */
     HINGE_STEEP,    /**< q 0.50g to 0.87g */
     HINGE_TOO,      /**< q under 0.50g */
 } hinge_t;
 
-/** @brief The hinge's state of a reading.  @param q the axis's quality, g
- *  @return hinge_t */
-static uint8_t hinge_of(float q)
+/** @brief How far q passes a threshold before the band changes, g. */
+#define NB_HINGE_HYST 0.01f
+
+/**
+ * @brief The hinge's band of a reading, from the band on show: OK leaves
+ *        under 0.86g and comes back from 0.88g; TOO STEEP comes under
+ *        0.49g and leaves from 0.51g.
+ * @param was the band on show, hinge_t
+ * @param q   the axis's quality, g
+ * @return hinge_t
+ */
+static uint8_t hinge_of(uint8_t was, float q)
 {
-    return q >= NAF_Q_OK ? HINGE_OK : q >= NAF_Q_STEEP ? HINGE_STEEP
-                                                       : HINGE_TOO;
+    const float ok = was == HINGE_OK ? NAF_Q_OK - NB_HINGE_HYST
+                                     : NAF_Q_OK + NB_HINGE_HYST;
+    const float steep = was == HINGE_TOO ? NAF_Q_STEEP + NB_HINGE_HYST
+                                         : NAF_Q_STEEP - NB_HINGE_HYST;
+    return q >= ok ? HINGE_OK : q >= steep ? HINGE_STEEP : HINGE_TOO;
+}
+
+void nb_hinge(nb_t *s, const nb_live_t *l)
+{
+    if (s != NULL && l != NULL && l->ang.have) {
+        s->hinge = hinge_of(s->hinge, l->ang.q);
+    }
 }
 
 /** @brief A signed angle with one decimal: "+12.4", "-23.0", "0.0".
@@ -109,7 +128,7 @@ static unsigned state_lines(const nb_t *s, const nb_live_t *l,
         nui_copy(lines[n], NUI_TXT, nb_tx(lang, DIAL_N_NO_SENSOR));
         inks[n++] = UI_C_WARN;
     } else {
-        const uint8_t h = hinge_of(a->q);
+        const uint8_t h = hinge_of(s->hinge, a->q);
         if (h == HINGE_OK) {
             nui_copy(lines[n], NUI_TXT, nb_tx(lang, DIAL_N_HINGE_OK));
             inks[n++] = UI_C_OK;
@@ -158,7 +177,7 @@ void nb_page_angle(const nb_t *s, const nb_live_t *l, uint32_t now,
     nui_state_t st;
     nb_state_of(l, &word, &st);
     nui_band(p, title, NULL, 0u, &st);
-    const bool too = a->have && hinge_of(a->q) == HINGE_TOO;
+    const bool too = a->have && hinge_of(s->hinge, a->q) == HINGE_TOO;
     /* Landscape: the two cards side by side, one state line under them. */
     const bool land = p->geo == NUI_GEO_LAND;
     const bool c6 = p->geo == NUI_GEO_PORT;

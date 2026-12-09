@@ -166,10 +166,16 @@ history is in git.
   and `docs/img/c6land-*.png`.
 - The touch nodes' screens send only the boxes that changed
   (`nui_dirty()`, `nui_draw_rect()`), and the ANGLE home redraws its
-  readings with every angle frame, 50 times a second: at most 85,680 bytes
-  (4.3ms on the 1.85's QSPI bus at 40MHz) and 45,696 bytes (9.1ms on the
-  C6-1.47's SPI bus at 40MHz) per 20ms tick. A new screen is still drawn
-  and sent whole.
+  readings with every angle frame, 50 times a second: at most 97,352 bytes
+  (4.9ms on the 1.85's QSPI bus at 40MHz), 53,584 bytes upright and
+  50,832 bytes turned (10.7ms and 10.2ms on the C6-1.47's SPI bus at
+  40MHz) per 20ms tick. A pressed look and new readings in the same tick
+  go in two ticks, the press first (`nui_dirty_tick()`). A new screen, or
+  one whose items came or went, is drawn and sent whole.
+- The ANGLE home's hinge band changes only 0.01g past its threshold: OK
+  goes under 0.86g and comes back at 0.88g, TOO STEEP comes under 0.49g
+  and goes at 0.51g. A q that wanders across 0.87g or 0.50g keeps the
+  band, its lines and the partial redraw.
 
 ### Fixed
 

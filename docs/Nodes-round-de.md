@@ -65,13 +65,18 @@ Zeilen zeigt, wo die gezeigten Zeilen stehen. Kein Bedienelement des
 Knotens schaltet Strom oder eine Spannung ein, also ist keines ein Halten.
 
 Der Anzeige-Task läuft alle 20ms. Eine neue Seite oder eine, deren
-Elemente sich verschoben haben, wird ganz gezeichnet und ganz gesendet:
-259.200 Byte auf dem QSPI-Bus (Quad Serial Peripheral Interface) bei
-40MHz (20MB/s), etwa 13ms. Sonst werden nur die Kästen, deren Inhalt sich
-geändert hat, ins Bild gezeichnet und gesendet, jeder ganz, bevor er geht
-(`nui_dirty()`). Die Messwerte der ANGLE-Startseite ändern sich mit jedem
-Winkel-Frame, 50-mal pro Sekunde: die Karten AUSSCHLAG und HINTERKANTE und
-die Scharnier-Zeile, höchstens 85.680 Byte, 4,3ms auf dem Bus. Die
+Elemente sich verschoben haben, hinzugekommen oder weggefallen sind (ein
+neuer Scharnier-Bereich fügt eine Zeile hinzu oder nimmt eine weg), wird
+ganz gezeichnet und ganz gesendet: 259.200 Byte auf dem QSPI-Bus (Quad
+Serial Peripheral Interface) bei 40MHz (20MB/s), etwa 13ms. Sonst werden
+nur die Kästen, deren Inhalt sich geändert hat, ins Bild gezeichnet und
+gesendet, jeder ganz, bevor er geht (`nui_dirty()`). Die Messwerte der
+ANGLE-Startseite ändern sich mit jedem Winkel-Frame, 50-mal pro Sekunde:
+die Karten AUSSCHLAG und HINTERKANTE und die Scharnier-Zeile, deren q sich
+im Bereich STEIL mit jedem Frame ändert, höchstens 97.352 Byte, 4,9ms auf
+dem Bus. Ein gedrücktes Aussehen, das sich in denselben 20ms wie die
+Messwerte ändert, geht allein, die Messwerte 20ms später
+(`nui_dirty_tick()`), so senden keine 20ms beides. Die
 Messwerte der POWER-Startseite ändern sich 5-mal pro Sekunde. Der CST816 sitzt an seinem
 eigenen I2C-Bus (IO1 SDA, IO3 SCL) an 0x15, wird alle 20ms gelesen, und
 sein Auto-Sleep wird beim Start abgeschaltet. Jede Berührung zählt als
@@ -126,6 +131,11 @@ Unter den Karten stehen bis zu drei Statuszeilen:
 | 0,50g bis 0,87g | `SCHARNIER STEIL 0.62g` in Bernstein; nach der Kalibrierung `SCHARNIER WAAGERECHT` |
 | unter 0,50g | `SCHARNIER ZU STEIL 0.31g` und `SCHARNIER WAAGERECHT` in Rot, die Karten gedimmt |
 | kein Frame in den letzten 100ms | Striche, kein Balken, `KEIN SENSOR` |
+
+Ein Bereich wechselt erst 0,01g hinter seiner Schwelle: OK endet unter
+0,86g und kommt ab 0,88g zurück; ZU STEIL beginnt unter 0,49g und endet
+ab 0,51g. Ein q, das um 0,87g oder 0,50g pendelt, behält den gezeigten
+Bereich.
 
 `NICHT KALIBRIERT` steht in Bernstein, solange keine Kalibrierung gilt,
 `AKKU SCHWACH 3.48V` in Bernstein bei einer Zelle unter 3,50V.

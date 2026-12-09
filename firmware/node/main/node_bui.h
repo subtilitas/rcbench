@@ -191,6 +191,8 @@ typedef struct {
     naf_cal_t  cal;        /**< CALIBRATE's progress */
     uint8_t    note;       /**< nb_note_t standing */
     uint32_t   note_ms;    /**< when it came; it stands NAF_MSG_MS */
+    uint8_t    hinge;      /**< the ANGLE home's hinge band on show,
+                                0 OK (nb_hinge()) */
 } nb_t;
 
 /**
@@ -214,6 +216,16 @@ void nb_init(nb_t *s, const nst_vals_t *vals, uint8_t role, uint8_t offered,
  * @param on the screen turns
  */
 void nb_turns(nb_t *s, bool on);
+
+/**
+ * @brief Keep the hinge's band the ANGLE home shows: a band changes only
+ *        when the quality q passes its threshold by NB_HINGE_HYST, so a
+ *        q that wanders across 0.87g or 0.50g holds the band.  Call it
+ *        after each page built from the same readings (nb_page()).
+ * @param s the state; NULL does nothing
+ * @param l the readings; no sensor keeps the band
+ */
+void nb_hinge(nb_t *s, const nb_live_t *l);
 
 /**
  * @brief The frame the screens are built for, where the board's screen
