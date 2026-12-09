@@ -2403,7 +2403,13 @@ die Spannung der Schiene für jeden Port.
   diese Ausnahme endete also jedes geschaltete ENTER mit dem Ergebnis
   SUPPLY. Ab dem Durchlauf, in dem die Sitzung loslässt, ist der
   Ausgang wieder ein Throttle. Jeder andere Throttle-Ausgang behält die
-  Regeln.
+  Regeln. Das Ziel ist das der Sitzung selbst: der Pin des Ziels von ESC
+  wire ab OPEN, bis die Page wieder frei ist (STOPPING und `NOT_BACK`
+  eingeschlossen, solange die Leitung keinen Pin hält), oder der Pin des
+  Ports, den YGE_PROG hält. Ein Pin, den eine andere Page derweil
+  erfragt, etwa der eines abgelehnten KST-ENTER, verschiebt weder die
+  Ausnahme noch den Ausgang der Sitzung. Board 4 findet den Ausgang der
+  Sitzung auf dieselbe Weise.
 
 `test/host/test_prog_rail.c` hält die Regeln; `test_prog_rail_kst.c` und
 `test_prog_rail_hitec.c` lassen eine KST- und eine Hitec-Sitzung mit und

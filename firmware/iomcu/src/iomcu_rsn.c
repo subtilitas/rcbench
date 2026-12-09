@@ -175,12 +175,29 @@ static uint16_t rail_mv(void)
                ? s_supply.regs[LINK_SP_V_MV] : 0u;
 }
 
-static int session_port(void);
+/**
+ * @brief The pin of the programming port YGE_PROG holds.
+ *
+ * @return The GPIO, or PROG_PORT_NO_PIN with none held.
+ */
+static uint8_t yge_pin(void)
+{
+    const uint8_t q = (uint8_t)(yge_port_quiet_mask(&s_yge)
+                                & ((1u << IOMCU_PROG_PORTS) - 1u));
+    for (uint8_t i = 0u; i < IOMCU_PROG_PORTS; ++i) {
+        if ((q & (1u << i)) != 0u) {
+            return prog_port_pin(&s_prog, i);
+        }
+    }
+    return (uint8_t)PROG_PORT_NO_PIN;
+}
 
 /**
  * @brief The ports whose output is a throttle: an OUTPUTS slot's or a
  *        programming port's (power_throttle()), without the target an ESC
  *        wire or YGE session holds while it holds it (prog_rail_throttle()).
+ *        The target is the session's own (prog_rail_target()), never a pin
+ *        another page asked for.
  *
  * @return Bit k for port k.
  */
@@ -188,9 +205,11 @@ static uint16_t throttles(void)
 {
     const bool esc_held = esc_port_supply_hold(&s_esc)
                           || yge_port_supply_hold(&s_yge);
+    const int k = prog_rail_target(outbind_roles(IOMCU_BOARD_ID), yge_pin(),
+                                   esc_port_target_pins(&s_esc));
     return prog_rail_throttle(power_throttle(&s_outputs, &s_prog,
                                              outbind_roles(IOMCU_BOARD_ID)),
-                              session_port(), esc_held);
+                              k, esc_held);
 }
 
 uint16_t rsn_pass(uint32_t now)
@@ -287,8 +306,9 @@ static void rail_ctx(prog_rail_ctx_t *c)
 
 /**
  * @brief The session's output: its programming port's pin while KST,
- *        HITEC or YGE_PROG holds one, the ESC wire line's pin while it has one, else
- *        the pin last asked for.
+ *        HITEC or YGE_PROG holds one, the ESC wire target's pin while the
+ *        ESC_WIRE page is held (STOPPING and NOT_BACK included), else the
+ *        pin last asked for.
  *
  * @return The output, or PROG_RAIL_NO_PORT.
  */
@@ -305,13 +325,10 @@ static int session_port(void)
                                              : PROG_RAIL_NO_PORT;
         }
     }
-    const uint64_t esc = esc_port_pins(&s_esc);
-    for (unsigned pin = 0u; pin < 64u; ++pin) {
-        if ((esc & ((uint64_t)1u << pin)) != 0u) {
-            return out_of(pin);
-        }
-    }
-    return s_asked_k;
+    const int t = prog_rail_target(outbind_roles(IOMCU_BOARD_ID),
+                                   (uint8_t)PROG_PORT_NO_PIN,
+                                   esc_port_target_pins(&s_esc));
+    return (t != PROG_RAIL_NO_PORT) ? t : s_asked_k;
 }
 
 void rsn_throttle_hold(void)

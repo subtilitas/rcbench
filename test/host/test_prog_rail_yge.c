@@ -28,8 +28,11 @@
 static void tell(void)
 {
     const bool held = yge_port_supply_hold(&g_p);
+    g_yge_pin = (yge_port_quiet_mask(&g_p) & 1u) != 0u ? g.pin[0]
+                                                      : (uint8_t)PROG_PORT_NO_PIN;
     const bool writing = supply_page_session_writes(false, false,
                                                     yge_port_writing(&g_p));
+    prog_rail_port(&g_rail, rig_session_port());    /* rsn_prog_tell() */
     g_esc_held = held;
     supply_page_hold(&g_sp, held);
     supply_page_port_writes(&g_sp, writing);
@@ -68,6 +71,7 @@ static void up(void)
     g_p.hw.supply = b3_supply;
     g_p.hw.supply_set = b3_supply_set;
     rig_start(true, K, false);
+    g.pin[0] = (uint8_t)RSN_PIN_OUT(K);        /* port 0 on S5 */
     CHECK_EQ(pw_write(LINK_PW_RAIL, 1u, 0u), 0u);
     CHECK_EQ(pw_write(LINK_PW_PORT_WANT, 0x0003u, 0u), 0u);
     g_throttle = K_BIT;

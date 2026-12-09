@@ -137,7 +137,10 @@ history is in git.
   power on a throttle output reaches `READY`: the output the session holds
   as its target is no throttle to the rail's rules, the POWER page's
   writes and the per-pass throttle hold while it is held. Every other
-  throttle output keeps the interlock.
+  throttle output keeps the interlock. The target is the session's own
+  pin, also in STOPPING and `NOT_BACK`: on boards 3 and 4 a pin another
+  page asks for meanwhile, such as a refused KST ENTER's, does not become
+  the session's output.
 - On board 3 the panel's POWER write that would switch on a port whose
   `BEC` bit is set (a new `PORT_WANT` bit with `RAIL` 1, or `RAIL` 1 with
   the bit kept; without the switches `RAIL` 1 with any `BEC` bit) is

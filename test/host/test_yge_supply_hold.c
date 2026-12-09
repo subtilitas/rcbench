@@ -11,7 +11,9 @@
  * at once and keeps the PD mini on until the write ends, the write
  * completing with its value in the ESC; the PD mini off in the pass after
  * it; an OFF with the session READY and no write reaching the PD mini in
- * its pass.
+ * its pass; a STOP, a firmware update's hold (main.c passes it to the page
+ * as a stop) and a lost heartbeat during a held write each switching the
+ * PD mini off in their own pass.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -50,19 +52,25 @@ static void up(void)
     rig_start(true, PROG_RAIL_NO_PORT, false);
 }
 
-/* 1ms as main.c runs it on boards 1 and 2: the page's step, then
+/* 1ms as main.c runs it on boards 1 and 2: the page's step with
+ * port_safe and port_stop (a STOP or update_hw_holds_arm()), then
  * ports_tell_supply() and supply_pass(): the hold and the write told, the
- * page's step and the module. */
-static void both(void)
+ * page's step with the heartbeat and the module. */
+static void both_as(bool beat, bool stop)
 {
-    pass();
+    pass_as(beat, stop);
     supply_page_hold(&g_sp, yge_port_supply_hold(&g_p));
     supply_page_port_writes(&g_sp,
                             supply_page_session_writes(false, false,
                                                        yge_port_writing(&g_p)));
-    sp_pass(true);
+    sp_pass(beat);
     supply_page_port_view(&g_sp, &g.v);
     esc_follow_power();
+}
+
+static void both(void)
+{
+    both_as(true, false);
 }
 
 static void run_while_b1(link_yge_state_t st, unsigned ms)
@@ -128,9 +136,37 @@ TEST_CASE(the_panels_supply_off_without_a_write_is_at_once)
     CHECK(!supply_page_off_held(&g_sp));
 }
 
+/* The cuts that are not held: a STOP, a firmware update's hold, and a lost
+ * heartbeat. */
+typedef enum { CUT_STOP = 0, CUT_UPDATE, CUT_BEAT, CUT_KINDS } cut_kind_t;
+
+TEST_CASE(a_stop_or_a_lost_heartbeat_ends_a_held_off_in_its_pass)
+{
+    for (unsigned kind = 0u; kind < (unsigned)CUT_KINDS; ++kind) {
+        ready_read();
+        draft_of(21u, 13u);
+        (void)write_table(g_draft);
+        for (int i = 0; i < 20000 && !yge_port_writing(&g_p); ++i) {
+            both();
+        }
+        CHECK(yge_port_writing(&g_p));
+        sp_panel_off();
+        both();
+        CHECK(supply_page_off_held(&g_sp));
+        CHECK(pd_wants_on());
+        /* STOP and the update's hold both reach the page as port_stop. */
+        both_as(kind != (unsigned)CUT_BEAT, kind != (unsigned)CUT_BEAT);
+        CHECK(!pd_wants_on());
+        CHECK(!supply_page_off_held(&g_sp));
+        CHECK(!yge_port_writing(&g_p));
+        CHECK(flag(LINK_YP_F_STOPPED));
+    }
+}
+
 int main(void)
 {
     RUN(the_panels_supply_off_waits_for_a_yge_write);
     RUN(the_panels_supply_off_without_a_write_is_at_once);
+    RUN(a_stop_or_a_lost_heartbeat_ends_a_held_off_in_its_pass);
     return test_summary("yge_supply_hold");
 }

@@ -116,13 +116,14 @@ uint16_t rsn9_glue_active(const outputs_t *o, const prog_port_t *pp,
 
 /**
  * @brief The session's output: the first programming port a KST, HITEC or
- *        YGE_PROG session holds, by its pin; else the ESC wire line's pin;
- *        else the pin a page last asked for.
+ *        YGE_PROG session holds, by its pin; else the ESC wire target's
+ *        pin; else the pin a page last asked for.
  *
  * @param pp       The programming ports.
  * @param ports    How many.
  * @param quiet    Bit q: a session holds programming port q.
- * @param esc_pins The ESC wire line's pins (esc_port_pins()).
+ * @param esc_pins The ESC wire target's pin while the page is held
+ *                 (esc_port_target_pins(); STOPPING and NOT_BACK too).
  * @param asked_k  The output last asked for (rsn9_glue_out_of()).
  * @param roles    The board's roles.
  * @return         0 to 8, or PROG_RAIL_NO_PORT.

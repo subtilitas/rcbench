@@ -10,9 +10,10 @@
  * a chip before A4, the critical limits, a throttle port, a BEC found, and
  * without the switches another active channel) with nothing switched;
  * CONNECT's rules alone; the panel's write that would switch on a port
- * whose BEC bit is set refused, with and without the switches; another voltage than the rail's switching every
- * other port off with the switches and keeping them off (a new PORT_WANT
- * bit refused) until the session lets go, the same voltage leaving them
+ * whose BEC bit is set refused, with and without the switches; another
+ * voltage than the rail's switching every other port off with the
+ * switches and keeping them off (a new PORT_WANT bit refused) until the
+ * session lets go, the same voltage leaving them
  * on; the PD mini set off and on again only while port k is off, a raise
  * under a powered port refused; an ON from RAIL 0 leaving the other ports
  * off; the panel's write that would switch the session's port on refused,

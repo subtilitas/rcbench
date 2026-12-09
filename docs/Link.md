@@ -2195,7 +2195,12 @@ voltage for every port.
   THROTTLE slot only), so without this exception every switched ENTER
   would end with result `SUPPLY`. From the pass in which the session
   lets go, the output is a throttle again. Every other throttle output
-  keeps the rules.
+  keeps the rules. The target is the session's own: the ESC wire target's
+  pin from OPEN until the page is free again (STOPPING and `NOT_BACK`
+  included, while the line holds no pin), or the pin of the port YGE_PROG
+  holds. A pin another page asks for meanwhile, such as a refused KST
+  ENTER's, moves neither the exclusion nor the session's output. Board 4
+  finds the session's output the same way.
 
 `test/host/test_prog_rail.c` holds the rules; `test_prog_rail_kst.c` and
 `test_prog_rail_hitec.c` run a KST and a Hitec session on them with and

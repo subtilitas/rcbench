@@ -15,12 +15,17 @@
  * k off in its pass; ENTER refused before anything is switched on a board
  * without port switches (the view's latched OFF), and an ON the
  * controller refuses after a failed start-up test ending ENTER with
- * RESULT SUPPLY and the controller's reason kept.
+ * RESULT SUPPLY and the controller's reason kept; the session's output
+ * (iomcu_rsn9.c's session_port() over rsn9_glue_session_port()) the
+ * target's in STOPPING and in NOT_BACK, when the line holds no pin, with
+ * a refused KST ENTER's pin on S2 last asked, and S2 a throttle still.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "esc_port_rig.h"
 #include "rsn9_prog_rig.h"
+
+#include "out_bind.h"
 
 #define K     4          /* the target's port, S5 */
 #define K_BIT 0x0010u
@@ -298,6 +303,46 @@ TEST_CASE(a_battery_plugged_into_the_target_mid_session_refuses_the_on)
     CHECK_EQ(pw_reg(LINK_PW_BEC), K_BIT);
 }
 
+/* iomcu_rsn9.c's session_port() with no programming port held and S2's
+ * output last asked for: a KST ENTER on S2 refused after asking its pin. */
+static int session_port_s2_asked(void)
+{
+    return rsn9_glue_session_port(NULL, 0u, 0u, esc_port_target_pins(&g_p),
+                                  1, outbind_roles((uint16_t)OUTBIND_BOARD_RSN9));
+}
+
+TEST_CASE(the_targets_output_stands_in_stopping_and_not_back)
+{
+    const outbind_roles_t *r = outbind_roles((uint16_t)OUTBIND_BOARD_RSN9);
+    /* STOPPING: the line holds no pin yet. */
+    up();
+    g.pin[0][2] = r->out[K];
+    g_throttle = K_BIT | 0x0002u;
+    stage_defaults(2u);
+    (void)stage();
+    pass();
+    (void)cmd(LINK_ESC_OP_OPEN);
+    CHECK_EQ(esc_port_state(&g_p), LINK_ESC_STOPPING);
+    CHECK_EQ(esc_port_pins(&g_p), 0u);
+    CHECK_EQ(session_port_s2_asked(), K);
+    prog_rail_port(&g_rail, session_port_s2_asked());
+    g_esc_held = esc_port_supply_hold(&g_p);
+    CHECK_EQ(rig_throttles(), 0x0002u);
+    /* NOT_BACK: the line let the pin go, the output did not take it. */
+    up();
+    g.pin[0][2] = r->out[K];
+    g_throttle = K_BIT | 0x0002u;
+    open_target(2u);
+    g.give_refused = true;
+    CHECK_EQ(cmd(LINK_ESC_OP_CLOSE), 0u);
+    CHECK_EQ(esc_port_state(&g_p), LINK_ESC_NOT_BACK);
+    CHECK_EQ(esc_port_pins(&g_p), 0u);
+    CHECK_EQ(session_port_s2_asked(), K);
+    prog_rail_port(&g_rail, session_port_s2_asked());
+    g_esc_held = esc_port_supply_hold(&g_p);
+    CHECK_EQ(rig_throttles(), 0x0002u);
+}
+
 int main(void)
 {
     RUN(enter_starts_the_rail_and_powers_port_k);
@@ -309,5 +354,6 @@ int main(void)
     RUN(enters_on_waits_for_the_targets_own_charge_to_fall);
     RUN(a_charge_held_past_3000ms_ends_enter_with_supply);
     RUN(a_battery_plugged_into_the_target_mid_session_refuses_the_on);
+    RUN(the_targets_output_stands_in_stopping_and_not_back);
     return test_summary("rsn9_prog_esc");
 }
