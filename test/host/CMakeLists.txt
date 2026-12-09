@@ -655,6 +655,26 @@ target_include_directories(test_sense_i2c PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/sense_i2c_stub"
     "${IOMCU_SRC}"
     "${PROTOCOLS}/i2c_txq/rp2350")
+# Board 4's shared sensor bus: the same source built with SENSE_I2C_SHARED,
+# the rail controller's transactions through core 1's queue.
+rcbench_suite(sense_i2c_share)
+target_sources(test_sense_i2c_share PRIVATE "${IOMCU_SRC}/sense_i2c.c"
+               "${CMAKE_CURRENT_SOURCE_DIR}/i2c_txq_model.c")
+target_include_directories(test_sense_i2c_share PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/sense_i2c_stub"
+    "${IOMCU_SRC}"
+    "${PROTOCOLS}/i2c_txq/rp2350")
+target_compile_definitions(test_sense_i2c_share PRIVATE SENSE_I2C_SHARED=1)
+# The I2C pin pair rule: the link's, the queue driver's and the TPS55285
+# target driver's against the RP2350's GPIO function table, and every
+# board's pairs.
+rcbench_suite(i2c_pair)
+target_include_directories(test_i2c_pair PRIVATE
+    "${PROTOCOLS}/i2c_txq/rp2350"
+    "${PROTOCOLS}/tps55285/rp2350")
+# SENSE on parts another master sets up: written never, read at shunt
+# and bus only (board 4's INA3221s).
+rcbench_suite(sense_ro)
 # The panel's SD card mount, built from its firmware source over the
 # ESP-IDF calls of storage_stub/, so test_storage holds what a mount tried
 # again with no card sets up and logs.

@@ -12,8 +12,10 @@
  * PORT_ON with a switch as rsn9_rail_port_enable().  Registers 6 to 12 and
  * the trips are rsn9_power.h's.
  *
- * The controller steps once a millisecond from rsn_pass(), on core 0, with
- * every I2C transaction its own (iomcu_rsn9_hw.c).  A failure while the
+ * The controller steps once a millisecond from rsn_pass(), on core 0.  Its
+ * transactions on I2C1 (the TPS55285) are core 0's own; the ones on I2C0
+ * (the INA3221s, the HUSB238) go through core 1's sensor queue ahead of
+ * SENSE's, waited for at most 2,500us (iomcu_rsn9_hw.c, sense_i2c.h).  A failure while the
  * page asks for the rail trips the page (LINK_PW_TRIP_RAIL): the bench goes
  * SAFE with every output off, and REASON keeps the cause until the next
  * RAIL 1 is taken.
@@ -43,8 +45,14 @@
 #include "iomcu_rsn9_hw.h"
 #include "power_page.h"
 #include "rail_bind.h"
+#include "rsn9_pins.h"
 #include "rsn9_power.h"
 #include "rsn9_rail.h"
+
+_Static_assert(RSN9_INA_COUNT == RSN9_INA_PARTS,
+               "rsn9_pins.h and rsn9_rail.h count the INA3221s alike");
+_Static_assert(RSN9_SHUNT_DMOHM * 100u == RSN9_SHUNT_UOHM,
+               "SENSE's port shunt is the rail controller's");
 
 /** @brief The POWER page's registers 0 to 5. */
 static power_page_t s_power;

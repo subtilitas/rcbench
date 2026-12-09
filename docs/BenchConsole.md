@@ -433,7 +433,7 @@ cmake --build firmware/iomcu/build-rsn9-console
 | Line | Does |
 | --- | --- |
 | `rsn9 status` | the controller's state and last failure, VIN, RAIL, RAIL_EN, the cut, the heartbeat, CRIT_N, TPS_INT_N, the PD contract, IOUT_LIMIT, the port check and the last measured times |
-| `rsn9 scan` | probes 0x08 to 0x77 on I2C0 and I2C1 with a one-byte read and names each address that answers; an expected address that is silent is marked |
+| `rsn9 scan` | probes 0x08 to 0x77: on I2C1 with a one-byte read, on I2C0 with a one-byte write of register pointer 00h through core 1's sensor queue (a read without a pointer would read the INA3221 register the rail controller last named, and a read of Mask/Enable clears its flags); names each address that answers; an expected address that is silent is marked |
 | `rsn9 adc` | VIN_SENSE and RAIL_SENSE as counts and in mV, the ADC_AVDD in use and the cutoff counts of 8.0V and 9.0V |
 | `rsn9 adc avdd <mV>` | sets the measured ADC_AVDD, 3160 to 3420mV, until the next restart: VIN, RAIL and both cutoffs are worked out for it |
 | `rsn9 rail <V>` | POWER: `PORT_WANT` 0, `RAIL_MV`, then `RAIL` 1; 0.8 to 8.4, for example `rsn9 rail 5.0` |

@@ -460,7 +460,7 @@ cmake --build firmware/iomcu/build-rsn9-console
 | Zeile | Tut |
 | --- | --- |
 | `rsn9 status` | Zustand und letzter Fehler des Controllers, VIN, RAIL, RAIL_EN, der Schnitt, der Heartbeat, CRIT_N, TPS_INT_N, der PD-Vertrag, IOUT_LIMIT, die Port-Prüfung und die zuletzt gemessenen Zeiten |
-| `rsn9 scan` | fragt 0x08 bis 0x77 auf I2C0 und I2C1 mit einem Lesen von einem Byte ab und nennt jede Adresse, die antwortet; eine erwartete Adresse, die schweigt, wird markiert |
+| `rsn9 scan` | fragt 0x08 bis 0x77 ab: auf I2C1 mit einem Lesen von einem Byte, auf I2C0 mit einem Schreiben des Registerzeigers 00h durch die Sensor-Warteschlange von Kern 1 (ein Lesen ohne Zeiger läse das INA3221-Register, das der Rail-Controller zuletzt genannt hat, und ein Lesen von Mask/Enable löscht dessen Flags); nennt jede Adresse, die antwortet; eine erwartete Adresse, die schweigt, wird markiert |
 | `rsn9 adc` | VIN_SENSE und RAIL_SENSE als Wert und in mV, das verwendete ADC_AVDD und die Schwellwerte von 8,0V und 9,0V |
 | `rsn9 adc avdd <mV>` | setzt das gemessene ADC_AVDD, 3160 bis 3420mV, bis zum nächsten Neustart: VIN, RAIL und beide Schwellen werden dafür gerechnet |
 | `rsn9 rail <V>` | POWER: `PORT_WANT` 0, `RAIL_MV`, dann RAIL 1; 0.8 bis 8.4, zum Beispiel `rsn9 rail 5.0` |

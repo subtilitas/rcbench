@@ -84,6 +84,12 @@
      | (1ull << 24) | (1ull << 26) | (1ull << 28) | (1ull << 30)        \
      | (1ull << 32))
 
+/** @brief The INA3221s on I2C0, 0x40 to 0x42: ports 1 to 3, 4 to 6, 7 to
+ *         9, CH1 to CH3 each. */
+#define RSN9_INA_COUNT     3u
+/** @brief Each port's shunt, 0.1mΩ: 20mΩ (RSN9_SHUNT_UOHM, rsn9_rail.h). */
+#define RSN9_SHUNT_DMOHM   200u
+
 /** @brief The GPIOs of the RP2354B: 0 to 47. */
 #define RSN9_GPIOS         48u
 

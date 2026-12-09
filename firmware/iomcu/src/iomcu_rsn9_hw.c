@@ -21,12 +21,22 @@
  * in one.  rsn9_window() runs before each and takes RAIL_EN low while the
  * rail is on (RSN9_CUT_WINDOW).
  *
- * The I2C buses.  I2C0 (SDA GPIO 4, SCL GPIO 1) and I2C1 (SDA GPIO 34,
- * SCL GPIO 39) at 400kHz, driven from core 0 with the SDK's blocking calls
- * bounded by a timeout: 1,000us plus 50us a byte.  A timeout resets the
- * block.  I2C1 has no pull-ups while the converter is shut down (its
- * pull-ups hang on the converter's own supply), so every transaction on it
- * then ends in a NACK or a timeout.
+ * The I2C buses.  I2C0 (SDA GPIO 4, SCL GPIO 1) is the sensor bus as well:
+ * core 1's I2C queue owns it (sense_i2c.h), and every transaction the rail
+ * controller makes on bus 0 -- the INA3221s at 0x40 to 0x42, the HUSB238
+ * at 0x08 -- goes through that queue ahead of SENSE's
+ * (sense_i2c_outside()), waited for at most SENSE_I2C_OUT_WAIT_US,
+ * 2,500us; a wait that ends without a result, or any result but OK, is a
+ * NACK to the controller.  I2C1 (SDA GPIO 34, SCL GPIO 39, the TPS55285
+ * at 0x75) stays core 0's, at 400kHz with the SDK's blocking calls bounded
+ * by a timeout: 1,000us plus 50us a byte.  A timeout resets the block.
+ * I2C1 has no pull-ups while the converter is shut down (its pull-ups hang
+ * on the converter's own supply), so every transaction on it then ends in
+ * a NACK or a timeout.
+ *
+ * Neither F1 nor F13 depends on I2C0: the sampler's cut above takes
+ * RAIL_EN low from the ADC interrupt, and the controller's REF readback of
+ * F13 is on I2C1.
  *
  * The heartbeat pause of F8.  hb_pause_req() counts the request and keeps
  * the pause; the POWER page carries both in HB_PAUSE (rsn9_pause_reg()),
@@ -57,8 +67,10 @@
 #include "iomcu.h"
 #include "iomcu_rsn_pio.h"
 #include "link_pages.h"
+#include "i2c_txq.h"
 #include "rsn9_pins.h"
 #include "rsn9_power.h"
+#include "sense_i2c.h"
 
 _Static_assert(RSN9_FCS_RW_MASK
                    == (ADC_FCS_THRESH_BITS | ADC_FCS_DREQ_EN_BITS
@@ -257,7 +269,7 @@ void rsn9_boot(uint16_t *identity)
     identity[LINK_ID_ROM_VER]  = rom;
     /* Every PIO block at GPIO base 16, before any program is loaded. */
     place_boot();
-    (void)i2c_init(i2c0, RSN9_I2C_HZ);
+    /* I2C0 is core 1's (sense_i2c_pin()); only I2C1 is set up here. */
     (void)i2c_init(i2c1, RSN9_I2C_HZ);
     adc_start();
     printf("rcbench-iomcu: rsn9, RP2350 revision %u, boot ROM %u: %s; port "
@@ -374,14 +386,33 @@ void rsn9_pass(uint32_t now, uint32_t last_rx_ms)
 /* ------------------------------------------------------- the I2C buses */
 
 /**
- * @brief The block of bus @p bus.
+ * @brief The block of bus @p bus driven from core 0.
  *
- * @param bus  0 for I2C0, 1 for I2C1.
- * @return     The block; NULL for another bus.
+ * @param bus  1 for I2C1.
+ * @return     The block; NULL for another bus (I2C0 is core 1's).
  */
 static i2c_inst_t *bus_of(uint8_t bus)
 {
-    return (bus == 0u) ? i2c0 : (bus == 1u) ? i2c1 : NULL;
+    return (bus == 1u) ? i2c1 : NULL;
+}
+
+/**
+ * @brief One transaction on I2C0 through core 1's queue, as the
+ *        interface's answer.
+ *
+ * @param addr  7-bit address.
+ * @param wr    The bytes written.
+ * @param wr_n  Their count.
+ * @param rd    Receives the bytes read.
+ * @param rd_n  Their count.
+ * @return      0 on I2C_TXQ_OK; -1 on any other result, a wait that ended
+ *              without one, or no bus.
+ */
+static int i2c0_xfer(uint8_t addr, const uint8_t *wr, size_t wr_n,
+                     uint8_t *rd, size_t rd_n)
+{
+    return (sense_i2c_outside(addr, wr, wr_n, rd, rd_n, SENSE_I2C_OUT_WAIT_US)
+            == (int)I2C_TXQ_OK) ? 0 : -1;
 }
 
 /**
@@ -415,6 +446,9 @@ static int hw_i2c_wr(void *ctx, uint8_t bus, uint8_t addr, const uint8_t *buf,
                      size_t n)
 {
     (void)ctx;
+    if (bus == 0u) {
+        return (buf == NULL || n == 0u) ? -1 : i2c0_xfer(addr, buf, n, NULL, 0u);
+    }
     i2c_inst_t *b = bus_of(bus);
     if (b == NULL || buf == NULL || n == 0u) {
         return -1;
@@ -439,6 +473,9 @@ static int hw_i2c_rd(void *ctx, uint8_t bus, uint8_t addr, uint8_t reg,
                      uint8_t *buf, size_t n)
 {
     (void)ctx;
+    if (bus == 0u) {
+        return (buf == NULL || n == 0u) ? -1 : i2c0_xfer(addr, &reg, 1u, buf, n);
+    }
     i2c_inst_t *b = bus_of(bus);
     if (b == NULL || buf == NULL || n == 0u) {
         return -1;
@@ -609,6 +646,19 @@ void rsn9_adc_raw(uint16_t *vin, uint16_t *rail)
 
 int rsn9_i2c_probe(uint8_t bus, uint8_t addr)
 {
+    if (bus == 0u) {
+        /* A pointer write of 00h: a read without a pointer would read the
+         * INA3221 register the controller last named, and a read of
+         * Mask/Enable clears its flags. */
+        static const uint8_t k_ptr = 0x00u;
+        const int rc = sense_i2c_outside(addr, &k_ptr, 1u, NULL, 0u,
+                                         SENSE_I2C_OUT_WAIT_US);
+        if (rc == (int)I2C_TXQ_OK || rc == (int)I2C_TXQ_NACK_DATA) {
+            return RSN9_PROBE_ACK;
+        }
+        return (rc == (int)I2C_TXQ_NACK_ADDR) ? RSN9_PROBE_NACK
+                                              : RSN9_PROBE_TIMEOUT;
+    }
     i2c_inst_t *b = bus_of(bus);
     if (b == NULL) {
         return RSN9_PROBE_NACK;

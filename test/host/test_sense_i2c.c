@@ -31,6 +31,7 @@
 
 uint64_t fake_us;
 uint32_t fake_park_us;
+void (*fake_tight_hook)(void);
 
 #define SDA  16u
 #define SCL  17u

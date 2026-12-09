@@ -201,7 +201,10 @@ TEST_CASE(the_bus_is_refused_on_pins_that_are_not_one_blocks_pair)
     CHECK_EQ(bus(1u, 17u, 16u, 400u, 0u), LINK_NACK_BAD_VALUE); /* swapped */
     CHECK_EQ(bus(1u, 16u, 16u, 400u, 0u), LINK_NACK_BAD_VALUE);
     CHECK_EQ(bus(1u, 64u, 65u, 400u, 0u), LINK_NACK_BAD_VALUE); /* no bank */
-    CHECK_EQ(bus(1u, 62u, 63u, 400u, 0u), 0u);                  /* its end */
+    CHECK_EQ(bus(1u, 62u, 63u, 400u, 0u), LINK_NACK_BAD_VALUE); /* no I2C */
+    CHECK_EQ(bus(1u, 46u, 47u, 400u, 0u), 0u);                  /* its end */
+    CHECK_EQ(bus(1u, 18u, 17u, 400u, 0u), LINK_NACK_BAD_VALUE); /* 2 blocks */
+    CHECK_EQ(bus(1u, 16u, 21u, 400u, 0u), 0u);      /* I2C0, not adjacent */
     CHECK_EQ(bus(0u, 16u, 17u, 400u, 0u), 0u);
     /* I2C0's pairs at mod 4 = 0 and I2C1's at mod 4 = 2 both serve. */
     CHECK_EQ(bus(1u, 16u, 17u, 400u, 0u), 0u);
@@ -260,8 +263,11 @@ TEST_CASE(pins_written_as_not_set_are_taken_with_nothing_enabled)
     CHECK_EQ(i3221(0x41u, 500u, 0x01u, 0u), 0u);
     /* And they enable nothing. */
     CHECK_EQ(bus(1u, 0u, 0u, 400u, 0u), LINK_NACK_BAD_VALUE);
-    CHECK_EQ(bus(1u, 0u, 17u, 400u, 0u), LINK_NACK_BAD_VALUE);
+    CHECK_EQ(bus(1u, 0u, 19u, 400u, 0u), LINK_NACK_BAD_VALUE);
     CHECK_EQ(bus(1u, 16u, 0u, 400u, 0u), LINK_NACK_BAD_VALUE);
+    /* GPIO 0 with an SCL of its block is a pair, and serves. */
+    CHECK_EQ(bus(1u, 0u, 17u, 400u, 0u), 0u);
+    CHECK_EQ(bus(0u, 16u, 17u, 400u, 0u), 0u);
     CHECK_EQ(bus(0u, 16u, 17u, 400u, 0u), 0u);
     CHECK_EQ(bus(1u, 0u, 1u, 400u, 0u), 0u);        /* GP0/GP1 is a pair */
 }
@@ -291,19 +297,23 @@ TEST_CASE(a_saved_set_up_with_no_blocks_pair_leaves_the_defaults)
     CHECK_EQ(reg(LINK_SN_I3221_SHUNT_DMOHM), 999u);
 }
 
-/* The rule itself, at its edges. */
-TEST_CASE(one_blocks_pair_is_an_even_sda_and_the_gpio_after_it)
+/* The rule itself, at its edges: an even SDA, an odd SCL, one block
+ * ((n / 2) mod 2), GPIO 0 to 47; test_i2c_pair holds the drivers to it. */
+TEST_CASE(one_blocks_pair_is_an_even_sda_and_an_odd_scl_of_its_block)
 {
     for (unsigned sda = 0u; sda < 64u; ++sda) {
         for (unsigned scl = 0u; scl < 64u; ++scl) {
-            const bool pair = (sda % 4u == 0u || sda % 4u == 2u)
-                              && scl == sda + 1u;
+            const bool pair = sda < 48u && scl < 48u
+                              && (sda % 4u == 0u || sda % 4u == 2u)
+                              && (scl % 4u == sda % 4u + 1u);
             if (link_sn_pins_pair(sda, scl) != pair) {
                 T_FAIL("GP%u/GP%u", sda, scl);
             }
         }
     }
     CHECK(link_sn_pins_pair(0u, 1u));
+    CHECK(link_sn_pins_pair(4u, 1u));           /* board 4's I2C0 */
+    CHECK(!link_sn_pins_pair(2u, 1u));          /* I2C1 SDA, I2C0 SCL */
     CHECK(!link_sn_pins_pair(1u, 2u));
     CHECK(!link_sn_pins_pair(0u, 0u));
     CHECK(!link_sn_pins_pair(65535u, 0u));      /* no wrap to GP0 */
@@ -1743,7 +1753,7 @@ int main(void)
     RUN(a_pair_that_is_no_blocks_is_refused_with_nothing_enabled);
     RUN(pins_written_as_not_set_are_taken_with_nothing_enabled);
     RUN(a_saved_set_up_with_no_blocks_pair_leaves_the_defaults);
-    RUN(one_blocks_pair_is_an_even_sda_and_the_gpio_after_it);
+    RUN(one_blocks_pair_is_an_even_sda_and_an_odd_scl_of_its_block);
     RUN(the_bus_is_refused_on_pins_something_else_holds);
     RUN(every_value_is_held_to_its_range);
     RUN(two_parts_enabled_answer_at_two_addresses);

@@ -1902,6 +1902,19 @@ converter's time from enable to its first acknowledge (reported as
 `ack_ms`), and whether the INA3221 compares a negative Critical limit as a
 signed value (SBOS576C does not state it).
 
+On the rsn9 board I2C0 (SDA GPIO 4, SCL GPIO 1) is the rail controller's
+bus and SENSE's at once. Core 1's I2C queue owns the block; the
+controller's transactions on bus 0 go through it ahead of SENSE's,
+waited for at most 2,500us, and a wait without a result is a NACK
+(`firmware/iomcu/src/sense_i2c.h`). SENSE reads the three INA3221s'
+shunt and bus registers only and writes nothing to them; the J826
+module's INA228 is SENSE's. The SENSE pages show the 9 port currents and
+the J826 module as on board 3. The I2C pin pair rule takes any SDA and
+SCL of one I2C block (`link_sn_pins_pair()`). `test_sense_ro`,
+`test_sense_i2c_share` and `test_i2c_pair` hold these rules. Not
+measured on hardware: core 1's time to reach its next serve point, and
+the shared bus's waits.
+
 ### Other receiver buses
 
 Not started.
@@ -2497,7 +2510,7 @@ The host suite is 824 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_upd_screen`, `test_upd_settings`, `test_upd_single`, `test_upd_c6`, `test_wa_text`, `test_wa_walk`, `test_wa_send`, `test_wa_zip`, `test_la_sr`, `test_la_fmt_sr`, `test_la_fetch`, `test_iomcu_screen`,
 `test_wa_page`, `test_wa_page_de`, `test_wa_hl`, `test_wa_edit`, `test_wa_mdns`,
 `test_wa_guard`, `test_wa_kept`, `test_wa_cookie`, `test_wa_api`, `test_wa_api_file`,
-`test_wa_api_write`, `test_sense_i2c`, `test_storage`, `test_storage_swap`, `test_text_buf`,
+`test_wa_api_write`, `test_sense_i2c`, `test_sense_i2c_share`, `test_i2c_pair`, `test_sense_ro`, `test_storage`, `test_storage_swap`, `test_text_buf`,
 `test_text_hl`, `test_text_hl_limrun`, `test_i2c_txq`, `test_i2c_txq_calls`,
 `test_i2c_txq_wire`, `test_sense_txq`, `test_sense_txq_svc`, `test_fm_name`, `test_png_enc`,
 `test_shot_file`, `test_shot`, `test_shot_popup`, `test_screen_dim`, `test_wall_clock`, `test_mstime`, `test_witmotion`, `test_scan_line`, `test_gm861`, `test_scan_port`, `test_scan_wire`, `test_scanner_codes`, `test_scanner_pane`, `test_about_screen`, `test_tps55285_codec`, `test_tps55285_target`, `test_tps55285_i2c`, `test_mcp4728`, `test_rpbb_mod`, `test_rpbb_loop`, `test_rpbb_setpoint`, `test_rpbb_plant`, `test_rpbb_fault`, `test_rpbb_ads`, `test_rpbb_hwseq`, `test_rpbb_scale`, `test_rpbb_outsw`, `test_rpbb_limits`, `test_rpbb_map`, `test_rpbb_ctl`, `test_rpbb_sup`, `test_rpbb_e2e`, `test_rpbb_dis`, `test_rpbb_pins`,

@@ -19,6 +19,17 @@ history is in git.
   and drives IO21 and IO14 at PAD_DRIVER 3. The rsn9 console image enables the
   watchdog and carries `rsn9 status`, `scan`, `adc`, `rail`, `port` and
   `test` ([The rsn9 carrier's bring-up](docs/BenchConsole.md#the-rsn9-carriers-bring-up)).
+- Board 4, the rsn9 carrier, runs SENSE on I2C0 (SDA GPIO 4, SCL GPIO 1):
+  the SENSE pages show the 9 port currents from the three INA3221s and the
+  J826 module's INA228, as on board 3. The rail controller's transactions
+  on I2C0 go through core 1's I2C queue ahead of SENSE's, waited for at
+  most 2,500us. SENSE reads the INA3221s' shunt and bus registers only and
+  writes nothing to them; their set-up is the rail controller's
+  ([Parts another master sets up](docs/LinkSensors.md#parts-another-master-sets-up)).
+- The I2C pin pair rule takes any SDA and SCL of one I2C block, (GPIO / 2)
+  mod 2, an even SDA and an odd SCL, GPIO 0 to 47: the SENSE page, the
+  I2C queue driver and the TPS55285 target driver. GPIO 16 and 17 stays
+  the default.
 - `hardware/mechanical/models/parts/extra_2m.step`: an aerobatic model
   aircraft of the Extra 300 type, 2000mm span and 1981mm long, with its
   control surfaces on their hinge lines, 5 servos, arms, horns, pushrods
