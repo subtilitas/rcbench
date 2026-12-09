@@ -61,15 +61,66 @@ void nss_touch_map(int tx, int ty, int *sx, int *sy)
     *sy = y < 0 ? 0 : (y >= NSS_H ? NSS_H - 1 : y);
 }
 
+/**
+ * @brief The channel of the channel view.
+ * @param m The model.
+ * @return It; NULL in the overview.
+ */
+static const nss_chan_t *viewed(const nss_model_t *m)
+{
+    for (unsigned i = 0; i < m->n; ++i) {
+        if ((int)m->ch[i].k == m->view) {
+            return &m->ch[i];
+        }
+    }
+    return NULL;
+}
+
+uint8_t nss_hold_on(const nss_model_t *m, int x, int y)
+{
+    const nss_chan_t *c = viewed(m);
+    if (nss_in_zone(nss_rail_rect(c != NULL), x, y)) {
+        return m->rail_asked ? NSS_HOLD_NONE : NSS_HOLD_RAIL;
+    }
+    if (c != NULL && nss_in_zone(nss_port_rect(), x, y)) {
+        return c->sw && !c->want ? NSS_HOLD_PORT : NSS_HOLD_NONE;
+    }
+    return NSS_HOLD_PEAKS;
+}
+
 nss_act_t nss_act(const nss_model_t *m, nss_ev_t ev, int x, int y, int *k)
 {
-    if (ev == NSS_EV_HOLD) {
-        return NSS_ACT_RESET_PEAKS;
-    }
-    if (ev != NSS_EV_TAP) {
+    const nss_chan_t *c = viewed(m);
+    const bool on_rail = nss_in_zone(nss_rail_rect(c != NULL), x, y);
+    const bool on_port = c != NULL && nss_in_zone(nss_port_rect(), x, y);
+    if (ev == NSS_EV_PRESS) {
+        /* An OFF acts on the press. */
+        if (on_rail && m->rail_asked) {
+            return NSS_ACT_RAIL_OFF;
+        }
+        if (on_port && c->sw && c->want) {
+            *k = c->k;
+            return NSS_ACT_PORT_OFF;
+        }
         return NSS_ACT_NONE;
     }
-    if (m->view >= 0) {
+    if (ev == NSS_EV_HOLD) {
+        switch (nss_hold_on(m, x, y)) {
+        case NSS_HOLD_RAIL:
+            return NSS_ACT_RAIL_ON;
+        case NSS_HOLD_PORT:
+            *k = c->k;
+            return NSS_ACT_PORT_ON;
+        case NSS_HOLD_PEAKS:
+            return NSS_ACT_RESET_PEAKS;
+        default:
+            return NSS_ACT_NONE;
+        }
+    }
+    if (ev != NSS_EV_TAP || on_rail || on_port) {
+        return NSS_ACT_NONE;
+    }
+    if (c != NULL) {
         return y >= 0 && y < NSS_BAND_H ? NSS_ACT_BACK : NSS_ACT_NONE;
     }
     const int i = nss_hit_tile(m->n, x, y);

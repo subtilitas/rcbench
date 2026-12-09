@@ -23,9 +23,21 @@
  * says; the rows a board does not serve, and BENCH without a throttle
  * bound, stay switched off (apply_rows()).
  *
+ * The screen's switch (node_srv_post_power()): an OFF (RAIL 0, PORT_WANT
+ * with the port's bit cleared) is owed from the pump that takes it and
+ * written as an all-off kind, never given up, repeated until answered;
+ * every read gives way to it.  An ON (RAIL 1, PORT_WANT with the bit set)
+ * is judged by node_srv_pol_power_on() when the pump takes it and again
+ * before and while it is sent (NODE_SRV_X_POWER); it is sent once, and
+ * its end goes into the view for the screen.  A PORT_WANT write starts
+ * from PORT_WANT read directly before it, never from the view's copy, so only
+ * the held port's bit is ever added.  Each write is followed by a read of
+ * POWER.
+ *
  * Order of work in each pass of the task: the pump; the all-off writes
- * while owed; IDENTITY after a link-up; CLEAR and the arming frame when
- * due; then the poll's next row.  An exchange in flight when the all-off
+ * while owed; CONTROL when owed now; the screen's OFF while owed;
+ * IDENTITY after a link-up; CLEAR and the arming frame when due; the
+ * screen's ON; then the poll's next row.  An exchange in flight when the all-off
  * writes become owed is given up at the next pump, so they follow a STOP
  * within one pump (1ms) and one exchange's wire time.
  *
@@ -75,7 +87,7 @@ typedef struct {
 } srv_ev_t;
 
 /** @brief srv_ev_t's kinds. */
-enum { EV_KA = 1, EV_ARM, EV_SAFE, EV_THROTTLE };
+enum { EV_KA = 1, EV_ARM, EV_SAFE, EV_THROTTLE, EV_PW_ON, EV_PW_OFF };
 
 static QueueHandle_t   s_evq;                       /**< srv_ev_t */
 static atomic_bool     s_stop_req;                  /**< a STOP waits for the pump */
@@ -102,6 +114,8 @@ static uint16_t        s_board;      /**< IDENTITY's board */
 static uint16_t        s_minor;      /**< IDENTITY's protocol minor */
 static node_srv_pause_t s_pause;     /**< F8's heartbeat pause */
 static bool            s_power_fast; /**< POWER read every NODE_SRV_POWER_FAST_MS: board 4 */
+static uint16_t        s_off_what;   /**< the screen's OFFs owed: NODE_SRV_PW_RAIL, port bits */
+static uint16_t        s_on_what;    /**< the screen's ON waiting; 0 none */
 /** @brief The pause before IDENTITY is asked again after a refusal, ms. */
 #define SRV_IDENT_RETRY_MS 500u
 
@@ -153,6 +167,32 @@ void node_srv_post_safe(void)
 void node_srv_post_throttle(uint16_t value)
 {
     post(EV_THROTTLE, value);
+}
+
+void node_srv_post_power(bool on, uint16_t what)
+{
+    const uint16_t w = (uint16_t)(what & (NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
+    if (w != 0u) {
+        post(on ? EV_PW_ON : EV_PW_OFF, w);
+    }
+}
+
+/**
+ * @brief Put how the screen's ON ended into the view.
+ * @param result node_srv_pwr_t.
+ * @param why    node_srv_pw_why_t for NODE_SRV_PWR_REFUSED.
+ * @param nack   LINK_NACK_* for NODE_SRV_PWR_NACK.
+ * @param what   Its target.
+ */
+static void pw_end(uint8_t result, uint8_t why, uint8_t nack, uint16_t what)
+{
+    taskENTER_CRITICAL(&s_view_mux);
+    s_view.pw_result = result;
+    s_view.pw_why = why;
+    s_view.pw_nack = nack;
+    s_view.pw_what = what;
+    ++s_view.pw_seq;
+    taskEXIT_CRITICAL(&s_view_mux);
 }
 
 void node_srv_link_console_ka(bool on)
@@ -251,6 +291,25 @@ static void pump(void)
         case EV_THROTTLE:
             node_srv_pol_throttle(&s_pol, ev.ms, ev.value);
             break;
+        case EV_PW_OFF:
+            /* An OFF on the press: owed at once, every read gives way. */
+            s_off_what |= ev.value;
+            node_srv_pol_pw_off(&s_pol);
+            if ((ev.value & s_on_what) != 0u) {
+                s_on_what = 0u;    /* an ON still waiting is dropped */
+            }
+            break;
+        case EV_PW_ON: {
+            const node_srv_pw_why_t why = node_srv_pol_power_on(&s_pol, now);
+            ESP_LOGI(NODE_TAG, "srv: screen ON 0x%04X %s (%d)", (unsigned)ev.value,
+                     why == NODE_SRV_PW_OK ? "taken" : "refused", (int)why);
+            if (why != NODE_SRV_PW_OK) {
+                pw_end(NODE_SRV_PWR_REFUSED, (uint8_t)why, 0u, ev.value);
+            } else {
+                s_on_what = ev.value;
+            }
+            break;
+        }
         default:
             break;
         }
@@ -482,7 +541,128 @@ static void do_off(void)
     s_xkind = NODE_SRV_X_READ;
     if (all) {
         node_srv_pol_off_done(&s_pol, gen);
+        /* RAIL 0 and PORT_WANT 0 went out: the screen's OFFs with them. */
+        s_off_what = 0u;
+        node_srv_pol_pw_off_done(&s_pol);
+        taskENTER_CRITICAL(&s_view_mux);
+        s_view.power[LINK_PW_RAIL] = 0u;
+        s_view.power[LINK_PW_PORT_WANT] = 0u;
+        taskEXIT_CRITICAL(&s_view_mux);
     }
+}
+
+/**
+ * @brief One POWER register write of the screen.
+ * @param reg  LINK_PW_RAIL or LINK_PW_PORT_WANT.
+ * @param val  Its value.
+ * @param nack Receives the NACK's reason, 0 for none.
+ * @return true when answered (an ACK or a NACK).
+ */
+static bool pw_write(uint8_t reg, uint16_t val, uint8_t *nack)
+{
+    link_msg_t reply;
+    *nack = 0u;
+    if (!link_write_acked(&s_host, &k_port, LINK_PAGE_POWER, reg, 1u, &val, &reply)) {
+        return false;
+    }
+    if (reply.op == LINK_OP_NACK) {
+        *nack = (uint8_t)(reply.regs[0] != 0u ? reply.regs[0] : 0xFFu);
+    } else {
+        taskENTER_CRITICAL(&s_view_mux);
+        s_view.power[reg] = val;
+        taskEXIT_CRITICAL(&s_view_mux);
+    }
+    return true;
+}
+
+/**
+ * @brief PORT_WANT as the IOmcu holds it now, read directly before a write of
+ *        it: a copy in the view up to a poll period old may still carry a
+ *        bit the IOmcu has cleared since, and writing it back would set it
+ *        again without a hold.
+ * @param want Receives it.
+ * @return true when read.
+ */
+static bool pw_want_now(uint16_t *want)
+{
+    link_msg_t reply;
+    if (!link_read_split(&s_host, &k_port, LINK_PAGE_POWER, 0u,
+                         (uint8_t)(LINK_PW_PORT_WANT + 1u), &reply)
+        || reply.op != LINK_OP_DATA || reply.count <= LINK_PW_PORT_WANT) {
+        return false;
+    }
+    *want = reply.regs[LINK_PW_PORT_WANT];
+    taskENTER_CRITICAL(&s_view_mux);
+    s_view.power[LINK_PW_PORT_WANT] = *want;
+    taskEXIT_CRITICAL(&s_view_mux);
+    return true;
+}
+
+/**
+ * @brief The screen's OFFs owed: RAIL 0, then PORT_WANT without the ports'
+ *        bits.  An all-off kind: never given up.  What is answered is no
+ *        longer owed; the rest goes again at the next pass.
+ */
+static void do_pw_off(void)
+{
+    s_xkind = NODE_SRV_X_OFF;
+    uint8_t nack = 0u;
+    if ((s_off_what & NODE_SRV_PW_RAIL) != 0u && pw_write(LINK_PW_RAIL, 0u, &nack)) {
+        s_off_what &= (uint16_t)~NODE_SRV_PW_RAIL;
+    }
+    const uint16_t ports = (uint16_t)(s_off_what & LINK_PW_PORT_ALL);
+    if (ports != 0u) {
+        /* Without a fresh PORT_WANT every port goes off: never a bit set. */
+        uint16_t want = 0u;
+        if (pw_want_now(&want)) {
+            want = (uint16_t)(want & ~ports);
+        }
+        if (pw_write(LINK_PW_PORT_WANT, want, &nack)) {
+            s_off_what &= (uint16_t)~ports;
+        }
+    }
+    s_xkind = NODE_SRV_X_READ;
+    if (s_off_what == 0u) {
+        node_srv_pol_pw_off_done(&s_pol);
+    }
+    node_srv_poll_now(&s_poll, NODE_SRV_ROW_POWER);
+}
+
+/**
+ * @brief The screen's ON, after its hold: judged again, then RAIL 1 or
+ *        PORT_WANT with the port's bit added, once.  Given up on its way
+ *        when node_srv_pol_keep() refuses NODE_SRV_X_POWER.
+ */
+static void do_pw_on(void)
+{
+    const uint16_t what = s_on_what;
+    s_on_what = 0u;
+    const node_srv_pw_why_t why = node_srv_pol_power_on(&s_pol, now_ms());
+    if (why != NODE_SRV_PW_OK) {
+        pw_end(NODE_SRV_PWR_REFUSED, (uint8_t)why, 0u, what);
+        return;
+    }
+    uint8_t nack = 0u;
+    bool answered;
+    s_xkind = NODE_SRV_X_POWER;
+    if ((what & NODE_SRV_PW_RAIL) != 0u) {
+        answered = pw_write(LINK_PW_RAIL, 1u, &nack);
+    } else {
+        /* Only the held port's bit is added to PORT_WANT as read now. */
+        uint16_t want = 0u;
+        answered = pw_want_now(&want)
+                   && node_srv_pol_keep(&s_pol, &s_out, NODE_SRV_X_POWER, 0u, 0u)
+                   && pw_write(LINK_PW_PORT_WANT, (uint16_t)(want | what), &nack);
+    }
+    s_xkind = NODE_SRV_X_READ;
+    if (!answered) {
+        const node_srv_pw_why_t now_why = node_srv_pol_power_on(&s_pol, now_ms());
+        pw_end(now_why != NODE_SRV_PW_OK ? NODE_SRV_PWR_REFUSED : NODE_SRV_PWR_NO_ANSWER,
+               (uint8_t)now_why, 0u, what);
+    } else {
+        pw_end(nack != 0u ? NODE_SRV_PWR_NACK : NODE_SRV_PWR_TAKEN, 0u, nack, what);
+    }
+    node_srv_poll_now(&s_poll, NODE_SRV_ROW_POWER);
 }
 
 /**
@@ -706,6 +886,10 @@ static void srv_task(void *arg)
             do_control();
             continue;
         }
+        if (s_pol.pw_off) {
+            do_pw_off();
+            continue;
+        }
         if (!s_pol.identity_ok) {
             if (!s_ident_wait
                 || mstime_elapsed(now_ms(), s_ident_ms, SRV_IDENT_RETRY_MS)) {
@@ -718,6 +902,10 @@ static void srv_task(void *arg)
         }
         if (s_out.arm_write) {
             do_arm();
+            continue;
+        }
+        if (s_on_what != 0u) {
+            do_pw_on();
             continue;
         }
         const uint32_t now = now_ms();

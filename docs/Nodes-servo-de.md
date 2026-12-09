@@ -7,10 +7,12 @@ zeigt die Ausgänge des IOmcu, den er abfragt, auf seinem
 320x240-Touchscreen: Board 3, der Core2350B, oder Board 4, der RP2354B des
 rsn9-Trägers. Der Bildschirm liest die Seiten aus
 [Die Verbindung zum Core2350B](Nodes-de.md#die-verbindung-zum-core2350b)
-und schreibt nichts zum IOmcu. Der Code ist
-`firmware/node/main/node_srv_view.c` (Modell, Aufteilung, Texte),
-`node_srv_draw.c` (Zeichnen), `node_srv_touch.c` (Berührung) und
-`node_srv_disp.c` (die Task `sdisp`); die ersten drei laufen in der
+und schreibt nur eine Registerseite: POWER, um die Servoschiene und die
+Versorgung jedes Ports zu schalten ([Die Schiene](#die-schiene)). Der Code
+ist `firmware/node/main/node_srv_view.c` (Modell, Aufteilung, Texte),
+`node_srv_draw.c` (Zeichnen), `node_srv_rail.c` (Zustand, Gründe und
+Ablehnungen der Schiene), `node_srv_touch.c` (Berührung) und
+`node_srv_disp.c` (die Task `sdisp`); alle außer der letzten laufen in der
 Host-Testsuite und in `tools/render_node.py`, das die Bilder dieser Seite
 zeichnet.
 
@@ -21,7 +23,8 @@ zeichnet.
 | Teil | Feld | Inhalt |
 | --- | --- | --- |
 | Band | y 0 bis 22 | `REMOTE SERVO`; der Verbindungspunkt und `VERBUNDEN`, `STANDALONE`, `PANEL WEG`, `STOP` oder `IOMCU WEG` ab x 180; die Zustandspille bei x 256, 60x14: `SAFE`, `ARMED` in Rot, `FAILSAFE` in Bernstein |
-| Graph | x 4, 312 breit, von y 26 bis 4px über den Kacheln | der Strom jedes aktiven Ausgangs über 10s, eine Farbe je Ausgang; das Skalenende 1A, 2A, 3A, 5A, 10A, 20A oder 30A, das erste ab dem größten Wert; oben rechts die Spannung der Schiene (Board 3 der Ausgang des PD mini, Board 4 RAIL_V) und der Strom der aktiven Ausgänge zusammen |
+| Graph | x 4, 312 breit, von y 26 bis 4px über den Kacheln | der Strom jedes aktiven Ausgangs über 10s, eine Farbe je Ausgang, unterhalb von y 34; das Skalenende 1A, 2A, 3A, 5A, 10A, 20A oder 30A, das erste ab dem größten Wert |
+| Schienenleiste | oben im Graphen, y 28 bis 52 | die Taste SCHIENE bei x 6, 104x24; ab x 116 der Zustand der Schiene und ihre Spannung, darunter der Grund oder VIN; rechts der Strom der aktiven Ausgänge zusammen ([Die Schiene](#die-schiene)) |
 | Kacheln, 1 bis 3 aktiv | eine Reihe, 62px hoch, 312px, 154px und 155px oder 102px breit | `S<k> PT` (PASS-THROUGH) oder `S<k> BN` (BENCH), die Spannung, der Ausgangspuls, der Strom, `PK` und die Spitze |
 | Kacheln, 4 bis 9 aktiv | 3 je Reihe, 40px hoch, 102px breit, 3px Abstand | Beschriftung, Spannung, Ausgangspuls, Strom |
 
@@ -91,7 +94,9 @@ der Bildschirm zur Übersicht zurück.
 | --- | --- |
 | ein Tipp auf eine Kachel | öffnet ihre Kanalansicht |
 | ein Tipp auf das Band der Kanalansicht | zurück zur Übersicht |
-| 2s Halten irgendwo | setzt die Spitze jedes Ausgangs einmal zurück, noch während des Haltens; ab 300ms zeigt das Band `SPITZENWERTE ZURÜCKSETZEN` über einem wachsenden Balken |
+| 2s Halten außerhalb der Tasten | setzt die Spitze jedes Ausgangs einmal zurück, noch während des Haltens; ab 300ms zeigt das Band `SPITZENWERTE ZURÜCKSETZEN` über einem wachsenden Balken |
+| ein Druck auf `SCHIENE AUS` oder `PORT AUS` | schaltet die Schiene oder den Port beim Druck aus |
+| 2s Halten auf `2s: SCHIENE EIN` oder `2s: PORT EIN` | schaltet sie ein, wenn das Halten auslöst; der Balken der Taste wächst ab 300ms |
 
 ![1,2s gehalten: der Balken bei 60%](img/de/node-srv-hold.png)
 
@@ -100,6 +105,86 @@ IO15 SCL, 400kHz). Ein Druck beginnt mit dem ersten Lesen, das einen
 Finger sieht, und endet 60ms nach dem letzten, das einen sah; ein Druck,
 der vor dem Halten endet, ist ein Tipp. Das Halten löst beim ersten Lesen
 2000ms oder mehr nach Druckbeginn aus, während der Finger liegt, einmal.
+Das Berührfeld einer Taste reicht 4px über ihre Ränder, nicht ins Band.
+Der Controller meldet einen Punkt: ein zweiter Finger auf dem Glas wird
+nicht gesehen, und der Druck des ersten Fingers läuft weiter.
+
+## Die Schiene
+
+![Board 4, ARMED, die Schiene ein bei 5,02V](img/de/node-srv-rail-on.png)
+
+Die Schienenleiste zeigt die Servoschiene, wie die Seite POWER sie meldet:
+
+| Zustand | Board 3 | Board 4 (ab Protokoll 4.44) | Farbe |
+| --- | --- | --- | --- |
+| `SCHIENE AUS` | RAIL 0, TRIPPED 0 | STATE 0 (OFF) | grau |
+| `SCHIENE STARTET` | keiner | STATE 1 bis 7 oder 9 (die Schritte des Starts, HOLD) | Bernstein |
+| `SCHIENE EIN <V>` | RAIL 1, die Ausgangsspannung des PD mini | STATE 8 (RUN), RAIL_V | grün |
+| `SCHIENE FEHLER` | ein Bit in TRIPPED gesetzt | STATE 10 (FAULT) | rot |
+
+Unter dem Zustand schreibt die Leiste den Grund: auf Board 4 REASON mit
+Namen (`PORT NOT FOUND`, `PORT STILL LIVE`, `INA LOST` und die 23 übrigen),
+mit dem Port, wo die Seite ihn nennt: `CRIT S3` aus dem CF-Bit in TRIPPED,
+`PORT NOT FOUND S9` aus PORT_WANT gegen die gefundenen Bits der
+Portprüfung. Auf Board 3 die Wörter von TRIPPED: `OVERCURRENT S<k>`,
+`CRIT ALERT`, `SWITCH THERMAL`, `SENSE LIMIT`, `RAIL STOPPED`, durch Kommas
+getrennt. RAIL 1 bei ausgeschaltetem Ausgang des PD mini schreibt
+`PD MINI AUS`: der Bildschirm schaltet die Schiene, nicht den PD mini. Ohne
+Grund zeigt die Zeile VIN (Board 3 den Eingang des PD mini, Board 4
+VIN_MV). Die Namen stammen aus `shared/link/link_pw_names.c`, der Tabelle,
+die auch die Konsole der rsn9-Firmware nutzt; sie bleiben englisch.
+
+![Board 4, die Schiene gestoppt: PORT NOT FOUND S9](img/de/node-srv-rail-fault.png)
+
+Die Taste SCHIENE zeigt `2s: SCHIENE EIN`, solange RAIL 0 ist, und
+`SCHIENE AUS`, solange es 1 ist. EIN schreibt POWER RAIL 1 nach
+vollständigem 2s-Halten, nie beim Druck; AUS schreibt RAIL 0 beim Druck.
+Die Kanalansicht wiederholt die Taste SCHIENE bei x 6, y 204, 150x32, und
+daneben bei x 164 die Taste des Ports: `2s: PORT EIN` setzt nach 2s Halten
+das PORT_WANT-Bit des Ausgangs, `PORT AUS` löscht es beim Druck,
+`KEIN PORTSCHALTER` (kein FITTED-Bit, Board 3 oder ein Board 4 ohne den
+Schalter) tut nichts.
+
+![Die Kanalansicht von S2 auf Board 4, sein Port aus, 1,2s gehalten](img/de/node-srv-port.png)
+
+Ein EIN lehnt der Knoten ab, bevor es gesendet wird, solange das Panel
+nicht VERBUNDEN ist (STANDALONE, PANEL WEG, 300ms kein KEEPALIVE), ein STOP
+gilt, der IOmcu verloren oder als anderes Board angenommen ist oder die
+Alles-aus-Schreibvorgänge ausstehen; ohne verbundenes Panel sind die
+EIN-Tasten grau. Ein schon wartendes EIN fällt unter denselben
+Bedingungen weg. Der IOmcu lehnt RAIL 1 und ein neues PORT_WANT-Bit ohne
+den Heartbeat des Panels ab (NOT_ARMED), RAIL 1 auf Board 3, bevor die
+kritischen Grenzen gesetzt sind (BUSY), RAIL 1 auf Board 4 mit gesetztem
+REASON (BAD_VALUE) und das Bit eines Ports an einem Gas oder einem BEC
+(BAD_VALUE). Eine Ablehnung ersetzt 3s lang den Titel im Band:
+
+| Ablehnung | Band |
+| --- | --- |
+| kein verbundenes Panel | `ABGELEHNT: KEIN PANEL` |
+| STOP gilt | `ABGELEHNT: STOP AKTIV` |
+| IOmcu verloren oder anderes Board | `ABGELEHNT: KEIN IOMCU` |
+| Alles-aus-Schreibvorgänge ausstehend | `ABGELEHNT: AUSGÄNGE GEHEN AUS` |
+| NOT_ARMED | `ABGELEHNT: KEIN HEARTBEAT` |
+| BUSY, Board 3 RAIL | `ABGELEHNT: LIMITS NICHT GESETZT` |
+| BUSY, sonst | `ABGELEHNT: IOMCU BESCHÄFTIGT` |
+| BAD_VALUE, Board 4 RAIL | `ABGELEHNT: ` und der Name von REASON |
+| BAD_VALUE, ein Port | `ABGELEHNT: GAS ODER BEC AN S<k>` |
+| BAD_VALUE, Board 3 RAIL, oder BAD_PAGE | `ABGELEHNT: NICHT AUF DIESEM BOARD` |
+| keine Antwort | `ABGELEHNT: KEINE ANTWORT` |
+
+![Ein abgelehntes SCHIENE EIN: kein Heartbeat](img/de/node-srv-refused.png)
+
+Ein Schreiben von PORT_WANT geht von PORT_WANT aus, wie es unmittelbar
+davor vom IOmcu gelesen wird, nie von der Kopie des Bildschirms, die 100ms
+alt sein kann: ein EIN fügt nur das Bit des gehaltenen Ports hinzu, ein
+AUS löscht nur sein eigenes, und ein AUS, dessen Lesen unbeantwortet
+bleibt, schreibt PORT_WANT 0. Ein AUS geht vor jedem Lesen und wird
+geschrieben, bis der IOmcu antwortet;
+es stoppt den Prüfstand nicht und ändert SAFE oder ARMED nicht. Ein STOP,
+ein verlorenes Panel und ein verlorener IOmcu schalten die Schiene über
+die Alles-aus-Schreibvorgänge des Knotens aus
+([Der Servoknoten](Nodes-de.md#der-servoknoten)), was immer der
+Bildschirm zeigt.
 
 ## Die gelesenen Seiten
 

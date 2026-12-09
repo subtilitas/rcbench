@@ -101,11 +101,13 @@ static const gfx_font_t *fit(const char *s, int w, const gfx_font_t *a,
  */
 static uint32_t band_sum(const nss_model_t *m)
 {
-    const uint16_t bar = (uint16_t)((uint32_t)NSS_W * m->hold_pm / 1000u);
+    const uint16_t bar = m->hold_on == NSS_HOLD_PEAKS
+        ? (uint16_t)((uint32_t)NSS_W * m->hold_pm / 1000u) : 0u;
     uint32_t h = 2166136261u;
     h = fnv(h, &m->lang, 1u);
     h = fnv(h, &m->link, 1u);
     h = fnv(h, &m->pill, 1u);
+    h = fnv_s(h, m->note);
     return fnv(h, &bar, sizeof bar);
 }
 
@@ -116,7 +118,12 @@ static uint32_t band_sum(const nss_model_t *m)
 static void draw_band(gfx_canvas_t *c, const nss_model_t *m)
 {
     gfx_fill_rect(c, 0, 0, NSS_W, NSS_BAND_H, C_BAND);
-    if (m->hold_pm > 0u) {
+    if (m->note[0] != '\0') {
+        const gfx_font_t *f = fit(m->note, NSS_PILL_X - 2 * NSS_TITLE_X, &gfx_font_8x16,
+                                  &gfx_font_6x12, &gfx_font_6x12);
+        gfx_text_in(c, gfx_rect_make(NSS_TITLE_X, 1, NSS_PILL_X - 2 * NSS_TITLE_X, 19),
+                    m->note, f, C_AMBER, 1, GFX_ALIGN_LEFT);
+    } else if (m->hold_pm > 0u && m->hold_on == NSS_HOLD_PEAKS) {
         const char *t = nss_text(NSS_T_RESET_PEAKS, m->lang);
         const gfx_font_t *f = fit(t, NSS_PILL_X - 2 * NSS_TITLE_X, &gfx_font_8x16,
                                   &gfx_font_6x12, &gfx_font_6x12);
@@ -164,19 +171,90 @@ static bool traced(const nss_model_t *m, unsigned i)
     return m->ch[i].src != NSS_SRC_THROTTLE;
 }
 
+/** @brief The rail strip's texts. */
+typedef struct {
+    char state[32];  /**< "RAIL ON 5.02V" */
+    char why[40];    /**< the reason or the trip words, else "VIN 15.02V" */
+    char amps[16];   /**< the active outputs' current together */
+    bool why_red;    /**< the why is a failure's */
+} strip_t;
+
 /**
- * @brief The graph's top line: the rail's voltage and the total current.
- * @param m The model.  @param buf Receives it.  @param n Its size.
+ * @brief The rail strip's texts.
+ * @param m The model.  @param s Receives them.
  */
-static void top_line(const nss_model_t *m, char *buf, size_t n)
+static void strip_texts(const nss_model_t *m, strip_t *s)
 {
-    char v[12] = "--";
-    char a[12];
-    if (m->top_ok) {
-        (void)nss_fmt_v(m->top_mv, v, sizeof v);
+    static const uint8_t k_state[] = { NSS_T_R_OFF, NSS_T_R_STARTING, NSS_T_R_ON,
+                                       NSS_T_R_FAULT };
+    memset(s, 0, sizeof *s);
+    const uint8_t r = m->rail <= 3u ? m->rail : 0u;
+    char v[12] = "";
+    if (r == 2u && m->rail_mv_ok) {
+        v[0] = ' ';
+        (void)nss_fmt_v(m->rail_mv, v + 1, sizeof v - 1u);
     }
-    (void)nss_fmt_a(m->top_ma, a, sizeof a);
-    (void)snprintf(buf, n, "%s %s", v, a);
+    (void)snprintf(s->state, sizeof s->state, "%s%s", nss_text(k_state[r], m->lang), v);
+    if (m->rail_why[0] != '\0') {
+        (void)snprintf(s->why, sizeof s->why, "%s", m->rail_why);
+        s->why_red = r == 3u;
+    } else if (m->vin_ok) {
+        char vin[12];
+        (void)nss_fmt_v(m->vin_mv, vin, sizeof vin);
+        (void)snprintf(s->why, sizeof s->why, "VIN %s", vin);
+    }
+    (void)nss_fmt_a(m->top_ma, s->amps, sizeof s->amps);
+}
+
+/** @brief A button's look. */
+typedef enum {
+    BTN_ON = 0,  /**< an ON: a 2s hold, amber */
+    BTN_ON_DIM,  /**< an ON the node will refuse: grey */
+    BTN_OFF,     /**< an OFF on the press: red */
+    BTN_NONE,    /**< no action: grey on the card */
+} btn_t;
+
+/**
+ * @brief Draw a button.
+ * @param c The canvas.  @param r Its box.  @param t Its text.
+ * @param look btn_t.  @param pm Its hold's progress, per mille.
+ */
+static void draw_button(gfx_canvas_t *c, gfx_rect_t r, const char *t, int look,
+                        uint16_t pm)
+{
+    const gfx_color_t face = look == BTN_OFF ? C_RED : C_CARD;
+    const gfx_color_t edge = look == BTN_OFF ? C_RED : look == BTN_ON ? C_AMBER : C_EDGE;
+    const gfx_color_t ink = look == BTN_OFF ? C_TEXT : look == BTN_ON ? C_AMBER : C_DIM;
+    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, 4, face);
+    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, 4, edge);
+    const gfx_font_t *f = fit(t, r.w - 6, &gfx_font_8x16, &gfx_font_6x12, &gfx_font_6x12);
+    gfx_text_in(c, gfx_rect_make(r.x + 2, r.y, r.w - 4, r.h - 3), t, f, ink, 1,
+                GFX_ALIGN_CENTER);
+    if (pm > 0u) {
+        gfx_fill_rect(c, r.x + 2, r.y + r.h - 4, (int)((uint32_t)(r.w - 4) * pm / 1000u), 3,
+                      C_AMBER);
+    }
+}
+
+/**
+ * @brief The RAIL button's text and look.
+ * @param m The model.  @param look Receives btn_t.
+ * @return The text.
+ */
+static const char *rail_button(const nss_model_t *m, int *look)
+{
+    *look = m->rail_asked ? BTN_OFF : m->on_ok ? BTN_ON : BTN_ON_DIM;
+    return nss_text(m->rail_asked ? NSS_T_RAIL_OFF : NSS_T_RAIL_ON, m->lang);
+}
+
+/**
+ * @brief A button's hold progress: the model's while its press holds to it.
+ * @param m The model.  @param on nss_hold_t of the button.
+ * @return Per mille.
+ */
+static uint16_t button_pm(const nss_model_t *m, uint8_t on)
+{
+    return m->hold_on == on ? m->hold_pm : 0u;
 }
 
 /**
@@ -206,9 +284,14 @@ static int32_t largest(const nss_model_t *m, const nss_trace_t *t)
  */
 static uint32_t graph_sum(const nss_model_t *m, const nss_trace_t *t)
 {
-    char top[32];
-    top_line(m, top, sizeof top);
-    uint32_t h = fnv_s(2166136261u, top);
+    strip_t st;
+    strip_texts(m, &st);
+    int look;
+    uint32_t h = fnv(2166136261u, &st, sizeof st);
+    h = fnv_s(h, rail_button(m, &look));
+    h = fnv(h, &look, sizeof look);
+    const uint16_t pm = button_pm(m, NSS_HOLD_RAIL);
+    h = fnv(h, &pm, sizeof pm);
     h = fnv(h, &m->n, 1u);
     for (unsigned i = 0; i < m->n; ++i) {
         h = fnv(h, &m->ch[i].k, 1u);
@@ -263,9 +346,19 @@ static void draw_graph(gfx_canvas_t *c, const nss_model_t *m, const nss_trace_t 
         gfx_hline(c, NSS_PLOT_X, y, NSS_PLOT_R - NSS_PLOT_X, C_GRID);
         (void)text_r(c, NSS_PLOT_X - 3, y - 6, lab, &gfx_font_6x12, C_DIM);
     }
-    char top_t[32];
-    top_line(m, top_t, sizeof top_t);
-    (void)text_r(c, g.x + g.w - 4, g.y + 3, top_t, &gfx_font_6x12, C_TEXT);
+    strip_t st;
+    strip_texts(m, &st);
+    int look;
+    const char *bt = rail_button(m, &look);
+    draw_button(c, nss_rail_rect(false), bt, look, button_pm(m, NSS_HOLD_RAIL));
+    static const gfx_color_t k_col[] = { C_DIM, C_AMBER, C_GREEN, C_RED };
+    const int ax = text_r(c, g.x + g.w - 4, g.y + 3, st.amps, &gfx_font_6x12, C_TEXT);
+    gfx_text_in(c, gfx_rect_make(NSS_STRIP_X, g.y + 2, ax - 4 - NSS_STRIP_X, 12), st.state,
+                &gfx_font_6x12, k_col[m->rail <= 3u ? m->rail : 0u], 1, GFX_ALIGN_LEFT);
+    gfx_text_in(c, gfx_rect_make(NSS_STRIP_X, g.y + 14, g.x + g.w - 4 - NSS_STRIP_X, 12),
+                st.why, &gfx_font_6x12, st.why_red ? C_RED : m->rail_why[0] != '\0' ? C_AMBER
+                                                                         : C_DIM,
+                1, GFX_ALIGN_LEFT);
     const int span = NSS_PLOT_R - 1 - NSS_PLOT_X;
     for (unsigned i = 0; i < m->n; ++i) {
         if (!traced(m, i)) {
@@ -507,14 +600,14 @@ static void draw_chan(gfx_canvas_t *c, const nss_model_t *m, const nss_chan_t *c
     const bool thr = ch->src == NSS_SRC_THROTTLE;
     const int x0 = 10;
     const int x1 = 164;
-    int y = 62;
+    int y = NSS_CV_ROW_Y;
     cell(c, x0, y, nss_text(NSS_T_PULSE_IN, L), ch->src == NSS_SRC_PASS ? in : "--", C_TEXT);
     cell(c, x1, y, nss_text(thr ? NSS_T_THROTTLE : NSS_T_PULSE_OUT, L), t.pulse,
          ch->rx_lost ? C_AMBER : C_TEXT);
-    y += 40;
+    y += NSS_CV_PITCH;
     cell(c, x0, y, nss_text(NSS_T_FRAME_RATE, L), rate, C_TEXT);
     cell(c, x1, y, nss_text(NSS_T_MISSED, L), missed, C_TEXT);
-    y += 40;
+    y += NSS_CV_PITCH;
     cell(c, x0, y, nss_text(thr ? NSS_T_SPEED : NSS_T_CURRENT, L), t.amps,
          thr ? C_TEXT : col);
     char pk_label[32];
@@ -526,11 +619,16 @@ static void draw_chan(gfx_canvas_t *c, const nss_model_t *m, const nss_chan_t *c
         (void)snprintf(pk_label, sizeof pk_label, "%s", nss_text(NSS_T_PEAK, L));
     }
     cell(c, x1, y, pk_label, thr ? "--" : pk, C_TEXT);
-    y += 40;
+    y += NSS_CV_PITCH;
     cell(c, x0, y, nss_text(NSS_T_VOLTAGE, L), volt, C_TEXT);
     cell(c, x1, y, nss_text(NSS_T_PORT, L),
          nss_text(ch->pwr_off ? NSS_T_OFF : NSS_T_ON, L), ch->pwr_off ? C_AMBER : C_GREEN);
-    (void)gfx_text(c, x0, NSS_H - 14, nss_text(NSS_T_BACK, L), &gfx_font_6x12, C_DIM, 1);
+    int look;
+    const char *bt = rail_button(m, &look);
+    draw_button(c, nss_rail_rect(true), bt, look, button_pm(m, NSS_HOLD_RAIL));
+    const int port = !ch->sw ? NSS_T_NO_SWITCH : ch->want ? NSS_T_PORT_OFF : NSS_T_PORT_ON;
+    look = !ch->sw ? BTN_NONE : ch->want ? BTN_OFF : m->on_ok ? BTN_ON : BTN_ON_DIM;
+    draw_button(c, nss_port_rect(), nss_text(port, L), look, button_pm(m, NSS_HOLD_PORT));
 }
 
 /* ------------------------------------------------------------------ render */
@@ -552,7 +650,12 @@ int nss_render(nss_view_t *v, gfx_canvas_t *c, const nss_model_t *m,
         ++parts;
     }
     if (ch != NULL) {
-        const uint32_t s = tiles_sum(m) ^ (uint32_t)view;
+        int look;
+        uint32_t s = fnv_s(tiles_sum(m) ^ (uint32_t)view, rail_button(m, &look));
+        s = fnv(s, &look, sizeof look);
+        s = fnv(s, &m->on_ok, sizeof m->on_ok);
+        const uint16_t pm[2] = { button_pm(m, NSS_HOLD_RAIL), button_pm(m, NSS_HOLD_PORT) };
+        s = fnv(s, pm, sizeof pm);
         if (whole || s != v->tiles) {
             draw_chan(c, m, ch);
             v->tiles = s;

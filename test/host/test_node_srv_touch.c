@@ -123,10 +123,136 @@ TEST_CASE(a_tap_opens_its_tile_and_the_band_brings_the_overview_back)
     /* The hold anywhere resets the peaks, on either screen. */
     CHECK_EQ(nss_act(&m, NSS_EV_HOLD, 100, 60, &k), NSS_ACT_RESET_PEAKS);
     m.view = 8;
-    CHECK_EQ(nss_act(&m, NSS_EV_HOLD, 100, 200, &k), NSS_ACT_RESET_PEAKS);
+    CHECK_EQ(nss_act(&m, NSS_EV_HOLD, 100, 150, &k), NSS_ACT_RESET_PEAKS);
     CHECK_EQ(nss_act(&m, NSS_EV_TAP, 100, NSS_BAND_H - 1, &k), NSS_ACT_BACK);
     CHECK_EQ(nss_act(&m, NSS_EV_TAP, 100, NSS_BAND_H, &k), NSS_ACT_NONE);
     CHECK_EQ(nss_act(&m, NSS_EV_NONE, 100, 5, &k), NSS_ACT_NONE);
+}
+
+/**
+ * @brief A model of 3 active outputs, the rail off, a panel linked, S2
+ *        with a port switch.
+ * @param m Receives it.
+ */
+static void rail_model(nss_model_t *m)
+{
+    memset(m, 0, sizeof *m);
+    m->view = -1;
+    m->n = 3u;
+    m->on_ok = true;
+    for (unsigned i = 0; i < m->n; ++i) {
+        m->ch[i].k = (uint8_t)i;
+    }
+    m->ch[1].sw = true;
+}
+
+/**
+ * @brief Run a press at a point from @p t0, read every 20ms up to @p last,
+ *        and collect the actions.
+ * @param m The model.  @param x The point.  @param y The point.
+ * @param t0 The press's start.  @param last The last read.
+ * @param acts Receives each read's action, @p cap at most.
+ * @param cap Its room.
+ * @return The reads that acted.
+ */
+static unsigned press_at(const nss_model_t *m, int x, int y, uint32_t t0, uint32_t last,
+                         nss_act_t *acts, unsigned cap)
+{
+    nss_touch_t t;
+    nss_touch_init(&t);
+    unsigned n = 0u;
+    for (uint32_t ms = 0u;; ms += 20u) {
+        if (ms > last) {
+            ms = last;
+        }
+        int k = -1;
+        const nss_ev_t ev = nss_touch_step(&t, true, x, y, t0 + ms);
+        const nss_act_t a = nss_act(m, ev, t.x, t.y, &k);
+        if (a != NSS_ACT_NONE && n < cap) {
+            acts[n++] = a;
+        }
+        if (ms == last) {
+            break;
+        }
+    }
+    return n;
+}
+
+TEST_CASE(rail_on_needs_the_full_2s_hold_on_its_button)
+{
+    nss_model_t m;
+    rail_model(&m);
+    const gfx_rect_t r = nss_rail_rect(false);
+    nss_act_t a[4];
+    /* 1999ms on the button: nothing at all. */
+    CHECK_EQ(press_at(&m, r.x + 10, r.y + 10, 500u, 1999u, a, 4u), 0u);
+    /* 2000ms: RAIL ON once. */
+    CHECK_EQ(press_at(&m, r.x + 10, r.y + 10, 500u, 2000u, a, 4u), 1u);
+    CHECK_EQ(a[0], NSS_ACT_RAIL_ON);
+    CHECK_EQ(press_at(&m, r.x + 10, r.y + 10, 500u, 6000u, a, 4u), 1u);
+    /* The zone reaches 4px past the button, not into the band. */
+    CHECK_EQ(nss_hold_on(&m, r.x - 4, r.y), NSS_HOLD_RAIL);
+    CHECK_EQ(nss_hold_on(&m, r.x - 5, r.y), NSS_HOLD_PEAKS);
+    CHECK_EQ(nss_hold_on(&m, r.x + 10, NSS_BAND_H - 1), NSS_HOLD_PEAKS);
+    /* A tap on it does nothing, and opens no tile. */
+    int k = -1;
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, r.x + 10, r.y + 10, &k), NSS_ACT_NONE);
+    /* The hold elsewhere resets the peaks. */
+    CHECK_EQ(press_at(&m, 200, 100, 0u, 2000u, a, 4u), 1u);
+    CHECK_EQ(a[0], NSS_ACT_RESET_PEAKS);
+}
+
+TEST_CASE(rail_off_acts_on_the_press_and_the_hold_after_it_does_nothing)
+{
+    nss_model_t m;
+    rail_model(&m);
+    m.rail_asked = true;
+    const gfx_rect_t r = nss_rail_rect(false);
+    nss_act_t a[4];
+    CHECK_EQ(press_at(&m, r.x + 50, r.y + 12, 0u, 0u, a, 4u), 1u);
+    CHECK_EQ(a[0], NSS_ACT_RAIL_OFF);
+    /* Held on: no second action, no peaks reset, no RAIL ON. */
+    CHECK_EQ(press_at(&m, r.x + 50, r.y + 12, 0u, 5000u, a, 4u), 1u);
+    CHECK_EQ(a[0], NSS_ACT_RAIL_OFF);
+    CHECK_EQ(nss_hold_on(&m, r.x + 50, r.y + 12), NSS_HOLD_NONE);
+    /* The channel view's RAIL button does the same. */
+    m.view = 0;
+    const gfx_rect_t rc = nss_rail_rect(true);
+    CHECK_EQ(press_at(&m, rc.x + 5, rc.y + 5, 0u, 0u, a, 4u), 1u);
+    CHECK_EQ(a[0], NSS_ACT_RAIL_OFF);
+    /* A press elsewhere switches nothing off. */
+    m.view = -1;
+    CHECK_EQ(press_at(&m, 200, 100, 0u, 0u, a, 4u), 0u);
+}
+
+TEST_CASE(a_port_switches_on_with_its_hold_and_off_on_its_press)
+{
+    nss_model_t m;
+    rail_model(&m);
+    m.view = 1;
+    const gfx_rect_t p = nss_port_rect();
+    nss_act_t a[4];
+    int k = -1;
+    CHECK_EQ(press_at(&m, p.x + 5, p.y + 5, 0u, 1999u, a, 4u), 0u);
+    nss_touch_t t;
+    nss_touch_init(&t);
+    (void)nss_touch_step(&t, true, p.x + 5, p.y + 5, 0u);
+    CHECK_EQ(nss_touch_step(&t, true, p.x + 5, p.y + 5, 2000u), NSS_EV_HOLD);
+    CHECK_EQ(nss_act(&m, NSS_EV_HOLD, t.x, t.y, &k), NSS_ACT_PORT_ON);
+    CHECK_EQ(k, 1);
+    m.ch[1].want = true;
+    k = -1;
+    CHECK_EQ(nss_act(&m, NSS_EV_PRESS, p.x + 5, p.y + 5, &k), NSS_ACT_PORT_OFF);
+    CHECK_EQ(k, 1);
+    CHECK_EQ(nss_act(&m, NSS_EV_HOLD, p.x + 5, p.y + 5, &k), NSS_ACT_NONE);
+    /* No port switch: the button does nothing either way. */
+    m.view = 0;
+    CHECK_EQ(nss_act(&m, NSS_EV_PRESS, p.x + 5, p.y + 5, &k), NSS_ACT_NONE);
+    CHECK_EQ(nss_act(&m, NSS_EV_HOLD, p.x + 5, p.y + 5, &k), NSS_ACT_NONE);
+    CHECK_EQ(nss_hold_on(&m, p.x + 5, p.y + 5), NSS_HOLD_NONE);
+    /* The overview has no PORT button: a hold there resets the peaks. */
+    m.view = -1;
+    CHECK_EQ(nss_act(&m, NSS_EV_HOLD, p.x + 5, p.y + 5, &k), NSS_ACT_RESET_PEAKS);
 }
 
 TEST_CASE(the_controller_maps_onto_the_landscape_screen)
@@ -152,6 +278,9 @@ int main(void)
     RUN(the_bar_fills_from_300ms_and_ends_with_the_hold);
     RUN(a_hold_across_the_clock_wrap_fires_on_time);
     RUN(a_tap_opens_its_tile_and_the_band_brings_the_overview_back);
+    RUN(rail_on_needs_the_full_2s_hold_on_its_button);
+    RUN(rail_off_acts_on_the_press_and_the_hold_after_it_does_nothing);
+    RUN(a_port_switches_on_with_its_hold_and_off_on_its_press);
     RUN(the_controller_maps_onto_the_landscape_screen);
     return test_summary("node_srv_touch");
 }

@@ -480,11 +480,22 @@ foreach(suite node_srv_view node_srv_touch)
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_view.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_draw.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_rail.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_touch.c")
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/outputs/include")
 endforeach()
+# The servo node's screen switching the rail: the policy's gate and the
+# OFF owed (node_srv_policy.c) and the rail's state, reasons and refusals
+# (node_srv_rail.c); the POWER page's names (shared/link/link_pw_names.c).
+rcbench_suite(node_srv_power)
+target_sources(test_node_srv_power PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_rail.c")
+target_include_directories(test_node_srv_power PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+rcbench_suite(link_pw_names)
 # The node's own settings (node_store.c), its I2C scan (node_scan.c), and
 # the display node's boot splash and SETUP (node_setup.c,
 # node_setup_view.c), from the node's own folder.

@@ -23,6 +23,17 @@ history is in git.
   active as the IOmcu rules it for the rail, and nothing is drawn after an
   IDENTITY until every page is read again
   ([The servo node's screen](docs/Nodes-servo.md)).
+- The servo node's screen switches the servo rail and each port's power
+  through POWER: `HOLD 2s: RAIL ON` and `HOLD 2s: PORT ON` write RAIL 1 or
+  a new PORT_WANT bit after a completed 2s hold, only with a linked panel,
+  no STOP, the IOmcu taken and the all-off writes answered; `RAIL OFF` and
+  `PORT OFF` act on the press, before every read. The rail strip shows
+  `RAIL OFF`, `RAIL STARTING`, `RAIL ON 5.02V` or `RAIL FAULT` with board
+  4's REASON by name and port (`PORT NOT FOUND S9`) or board 3's TRIPPED
+  words, and VIN. A refusal shows its reason in the band for 3s
+  (`REFUSED: NO HEARTBEAT`). The REASON names and TRIPPED words live in
+  `shared/link/link_pw_names.c`, shared with the rsn9 console
+  ([The rail](docs/Nodes-servo.md#the-rail)).
 - Link protocol 4.44: board 4, the rsn9 carrier, serves POWER (0x43) with
   13 registers and drives its servo rail through the rail controller of
   `shared/rsn9`: `RAIL_MV` (800 to 8400mV), the controller's `STATE` and

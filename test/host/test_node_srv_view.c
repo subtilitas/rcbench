@@ -12,6 +12,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <stdio.h>
 #include <string.h>
 
 #include "greatest.h"
@@ -21,6 +22,7 @@
 #include "node_srv_bind.h"
 #include "node_srv_draw.h"
 #include "node_srv_poll.h"
+#include "node_srv_rail.h"
 #include "node_srv_view.h"
 #include "rcnode.h"
 
@@ -711,6 +713,100 @@ TEST_CASE(windows_the_poll_skipped_are_counted_and_held)
     check_fit(&m, &t);
 }
 
+TEST_CASE(the_rail_strip_buttons_and_notes_fit_in_both_languages)
+{
+    node_srv_view_t v;
+    nss_trace_t t;
+    nss_trace_init(&t);
+    for (int lang = 0; lang <= 1; ++lang) {
+        const uint8_t L = lang == 1 ? RCNODE_LANG_DE : RCNODE_LANG_EN;
+        for (unsigned n = 1; n <= 9u; n += 4u) {
+            nss_model_t m = { .view = -1 };
+            board3(&v, n);
+            v.board = 4u;
+            v.identity[LINK_ID_HARDWARE] = 4u;
+            v.identity[LINK_ID_PROTOCOL_MINOR] = LINK_MINOR_RSN9_RAIL;
+            /* The longest reason with a port, the rail on at its top. */
+            v.power[LINK_PW_STATE] = LINK_PW_STATE_FAULT;
+            v.power[LINK_PW_REASON] = 20u;    /* PORT SWITCHES NOT FITTED */
+            v.power[LINK_PW_RAIL_V_MV] = 8400u;
+            v.power[LINK_PW_VIN_MV] = 20000u;
+            v.power[LINK_PW_FITTED] = LINK_PW_PORT_ALL;
+            for (unsigned k = 0; k < n; ++k) {
+                bind(&v, k, LINK_DRIVER_PWM, nsb_pin(4u, k), k, 50u);
+            }
+            v.pw_result = NODE_SRV_PWR_NACK;
+            v.pw_nack = LINK_NACK_BAD_VALUE;
+            v.pw_what = NODE_SRV_PW_RAIL;
+            nss_build(&m, &v, &t, L);
+            CHECK_EQ(m.n, n);
+            CHECK_EQ(m.rail, NSR_FAULT);
+            CHECK_STR_EQ(m.rail_why, "PORT SWITCHES NOT FITTED");
+            (void)nsr_note_text(&v, m.lang, m.note, sizeof m.note);
+            check_fit(&m, &t);
+            v.power[LINK_PW_STATE] = LINK_PW_STATE_RUN;
+            v.power[LINK_PW_REASON] = 0u;
+            v.power[LINK_PW_RAIL] = 1u;
+            v.power[LINK_PW_PORT_WANT] = 0x0001u;
+            nss_build(&m, &v, &t, L);
+            CHECK_EQ(m.rail, NSR_ON);
+            CHECK(m.rail_asked);
+            CHECK(m.vin_ok);
+            m.hold_on = NSS_HOLD_RAIL;
+            m.hold_pm = 500u;
+            check_fit(&m, &t);
+            /* The channel views: PORT OFF on S1, HOLD 2s: PORT ON on the
+             * rest, NO PORT SWITCH without one. */
+            for (unsigned i = 0; i < n; ++i) {
+                m.view = (int8_t)m.ch[i].k;
+                m.hold_on = NSS_HOLD_PORT;
+                check_fit(&m, &t);
+            }
+            v.power[LINK_PW_FITTED] = 0u;
+            nss_build(&m, &v, &t, L);
+            CHECK(!m.ch[0].sw);
+            check_fit(&m, &t);
+        }
+    }
+}
+
+TEST_CASE(board_3s_rail_shows_its_pd_mini_and_trip_words)
+{
+    node_srv_view_t v;
+    nss_trace_t t;
+    nss_model_t m = { .view = -1 };
+    nss_trace_init(&t);
+    board3(&v, 2u);
+    v.power[LINK_PW_RAIL] = 1u;
+    v.supply[LINK_SP_VIN_MV] = 15000u;
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK_EQ(m.rail, NSR_ON);
+    CHECK_STR_EQ(m.rail_why, "PD MINI OFF");   /* RAIL 1 with the PD mini off */
+    CHECK(m.rail_mv_ok);
+    CHECK_EQ(m.rail_mv, 6000u);
+    CHECK_EQ(m.vin_mv, 15000u);
+    CHECK(m.on_ok);
+    v.supply[LINK_SP_FLAGS] = LINK_SP_ONLINE | LINK_SP_ON;
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK_STR_EQ(m.rail_why, "");
+    v.power[LINK_PW_RAIL] = 0u;
+    v.power[LINK_PW_TRIPPED] = LINK_PW_TRIP_CF(4);
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK_EQ(m.rail, NSR_FAULT);
+    CHECK_STR_EQ(m.rail_why, "OVERCURRENT S5");
+    check_fit(&m, &t);
+    /* Without a panel the ON buttons are grey; the node refuses them. */
+    v.pol.panel = NODE_SRV_STANDALONE;
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK(!m.on_ok);
+    /* The model keeps the note and the hold's target across a build. */
+    m.hold_on = NSS_HOLD_RAIL;
+    (void)snprintf(m.note, sizeof m.note, "REFUSED: NO PANEL");
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK_EQ(m.hold_on, NSS_HOLD_RAIL);
+    CHECK_STR_EQ(m.note, "REFUSED: NO PANEL");
+}
+
 TEST_CASE(a_render_draws_only_the_part_that_changed)
 {
     node_srv_view_t v;
@@ -758,6 +854,8 @@ int main(void)
     RUN(every_string_fits_for_0_to_9_active_in_both_languages);
     RUN(a_throttle_tile_without_port_power_fits_for_every_protocol);
     RUN(windows_the_poll_skipped_are_counted_and_held);
+    RUN(the_rail_strip_buttons_and_notes_fit_in_both_languages);
+    RUN(board_3s_rail_shows_its_pd_mini_and_trip_words);
     RUN(a_render_draws_only_the_part_that_changed);
     return test_summary("node_srv_view");
 }

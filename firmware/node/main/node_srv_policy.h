@@ -35,6 +35,13 @@
  * then writes CLEAR (0x5AFE) and the frame that arms.  A line not trusted
  * NODE_SRV_ARM_WAIT_MS (300ms) after the ARM gives the switch up.
  *
+ * The node's screen switches the servo rail and the port switches
+ * (node_srv_view.h): an ON (RAIL 1, a new PORT_WANT bit) only after its
+ * 2s hold and only while node_srv_pol_power_on() takes it, which asks what
+ * the heartbeat asks: a linked panel without a latch or the STOP flag, the
+ * IOmcu taken, the all-off writes answered.  An OFF from the screen is
+ * owed at once (node_srv_pol_pw_off()) and every read gives way to it.
+ *
  * Every time is a 32-bit ms clock; every comparison holds across its wrap.
  *
  * SPDX-License-Identifier: MIT
@@ -97,6 +104,15 @@ typedef enum {
     NODE_SRV_ARM_BUSY,     /**< a switch to ARMED waits, or other roles are armed */
 } node_srv_arm_why_t;
 
+/** @brief Why the screen's ON is refused; NODE_SRV_PW_OK takes it. */
+typedef enum {
+    NODE_SRV_PW_OK = 0,      /**< taken */
+    NODE_SRV_PW_NO_PANEL,    /**< STANDALONE, PANEL LOST, no BLE link or no KEEPALIVE within NODE_SRV_KA_MS */
+    NODE_SRV_PW_STOP,        /**< a STOP latched, or the last KEEPALIVE carries the STOP flag */
+    NODE_SRV_PW_NO_IOMCU,    /**< the IOmcu lost or not taken */
+    NODE_SRV_PW_OFF_OWED,    /**< the all-off writes have not all been answered */
+} node_srv_pw_why_t;
+
 /** @brief Events for the panel (SRV_EVENT), collected until taken. @{ */
 #define NODE_SRV_EV_STOP        0x01u /**< a STOP taken */
 #define NODE_SRV_EV_KA_LOST     0x02u /**< KEEPALIVE older than NODE_SRV_KA_MS */
@@ -131,6 +147,7 @@ typedef struct {
     uint16_t force_arm;       /**< the ARM the Core2350B may hold: the last one acknowledged, or a higher one sent since */
     uint16_t force_thr;       /**< the THROTTLE it may hold, as force_arm */
     uint8_t  events;          /**< NODE_SRV_EV_*, not yet taken */
+    bool     pw_off;          /**< an OFF from the screen is owed */
 } node_srv_pol_t;
 
 /** @brief What the caller does after node_srv_pol_step(). */
@@ -282,6 +299,7 @@ typedef enum {
     NODE_SRV_X_OFF,      /**< one of the all-off writes */
     NODE_SRV_X_ARMING,   /**< CLEAR or the arming frame */
     NODE_SRV_X_CONTROL,  /**< CONTROL's ARM and THROTTLE at the poll */
+    NODE_SRV_X_POWER,    /**< the screen's ON: RAIL 1 or a new PORT_WANT bit */
 } node_srv_x_t;
 
 /**
@@ -298,14 +316,16 @@ typedef enum {
  * | CLEAR or the arming frame | the switch to ARMED is no longer at its writes (SAFE, STOP, a loss, the 300ms) |
  * | CONTROL with a non-zero ARM | the policy's ARM differs from that value |
  * | CONTROL with a non-zero THROTTLE | the policy's THROTTLE is 0 |
- * | a read | CONTROL is owed now (node_srv_out_t's ctl_now) |
+ * | the screen's ON | a latch, the STOP flag, the IOmcu lost or not taken |
+ * | a read | CONTROL is owed now (node_srv_out_t's ctl_now), or an OFF from the screen |
  *
  * CONTROL is owed now while the policy wants ARM 0 or THROTTLE 0 and the
  * Core2350B may hold a non-zero one: derived at every step from force_arm
  * and force_thr, so a SAFE, a STOP, a loss and a throttle's 150ms each make
- * it owed without a flag of their own.  The node writes RAIL, PORT_WANT and
- * SUPPLY OUTPUT only as 0, in the all-off writes, which every other
- * exchange gives way to.
+ * it owed without a flag of their own.  The node writes SUPPLY OUTPUT only
+ * as 0, in the all-off writes, which every other exchange gives way to;
+ * RAIL and PORT_WANT also as the screen's OFF (an all-off kind, never
+ * given up) and its ON (NODE_SRV_X_POWER).
  *
  * @param p    The state.
  * @param out  The last node_srv_pol_step().
@@ -324,6 +344,28 @@ bool node_srv_pol_keep(const node_srv_pol_t *p, const node_srv_out_t *out,
  * @param out    Receives what to do.
  */
 void node_srv_pol_step(node_srv_pol_t *p, uint32_t now_ms, node_srv_out_t *out);
+
+/**
+ * @brief Whether the screen's ON may be sent now: RAIL 1 or a new
+ *        PORT_WANT bit, after its 2s hold.
+ * @param p      The state.
+ * @param now_ms The clock.
+ * @return NODE_SRV_PW_OK, or why not.
+ */
+node_srv_pw_why_t node_srv_pol_power_on(const node_srv_pol_t *p, uint32_t now_ms);
+
+/**
+ * @brief An OFF from the screen (RAIL 0, PORT_WANT bits cleared) is owed:
+ *        every read is given up for it until node_srv_pol_pw_off_done().
+ * @param p The state.
+ */
+void node_srv_pol_pw_off(node_srv_pol_t *p);
+
+/**
+ * @brief The screen's OFF was answered.
+ * @param p The state.
+ */
+void node_srv_pol_pw_off_done(node_srv_pol_t *p);
 
 /**
  * @brief Take the events collected since the last call.

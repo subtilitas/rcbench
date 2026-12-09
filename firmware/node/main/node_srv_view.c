@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "link_pages.h"
+#include "node_srv_rail.h"
 #include "rcnode.h"
 
 _Static_assert(NSB_OUTS <= 2u * LINK_SX_PER_PAGE,
@@ -50,7 +51,16 @@ static const char *const k_text[NSS_T_COUNT][2] = {
     [NSS_T_OFF]         = { "OFF", "AUS" },
     [NSS_T_THROTTLE]    = { "THROTTLE", "GAS" },
     [NSS_T_SPEED]       = { "SPEED", "DREHZAHL" },
-    [NSS_T_BACK]        = { "TAP THE BAND: BACK", "TIPP AUF DAS BAND: ZURÜCK" },
+    [NSS_T_RAIL_ON]     = { "HOLD 2s: RAIL ON", "2s: SCHIENE EIN" },
+    [NSS_T_RAIL_OFF]    = { "RAIL OFF", "SCHIENE AUS" },
+    [NSS_T_PORT_ON]     = { "HOLD 2s: PORT ON", "2s: PORT EIN" },
+    [NSS_T_PORT_OFF]    = { "PORT OFF", "PORT AUS" },
+    [NSS_T_NO_SWITCH]   = { "NO PORT SWITCH", "KEIN PORTSCHALTER" },
+    [NSS_T_R_OFF]       = { "RAIL OFF", "SCHIENE AUS" },
+    [NSS_T_R_STARTING]  = { "RAIL STARTING", "SCHIENE STARTET" },
+    [NSS_T_R_ON]        = { "RAIL ON", "SCHIENE EIN" },
+    [NSS_T_R_FAULT]     = { "RAIL FAULT", "SCHIENE FEHLER" },
+    [NSS_T_PD_OFF]      = { "PD MINI OFF", "PD MINI AUS" },
 };
 
 const char *nss_text(int id, uint8_t lang)
@@ -199,6 +209,8 @@ static void chan_of(nss_chan_t *c, const node_srv_view_t *v,
     c->src = src;
     c->gpio = nsb_pin(v->board, k);
     c->pwr_off = (v->power[LINK_PW_PORT_ON] & bit) == 0u;
+    c->sw = (v->power[LINK_PW_FITTED] & bit) != 0u;
+    c->want = (v->power[LINK_PW_PORT_WANT] & bit) != 0u;
     c->rx_lost = src == NSS_SRC_PASS && (v->pass[LINK_PA_LOST] & bit) != 0u;
     c->have_i = (fl & LINK_SX_E_CURRENT) != 0u;
     c->have_v = (fl & LINK_SX_E_VOLTAGE) != 0u;
@@ -223,14 +235,49 @@ static void chan_of(nss_chan_t *c, const node_srv_view_t *v,
     }
 }
 
+/**
+ * @brief The rail's part of the model.
+ * @param m The model.
+ * @param v The view.
+ */
+static void rail_of(nss_model_t *m, const node_srv_view_t *v)
+{
+    const bool sp_on = (v->supply[LINK_SP_FLAGS] & LINK_SP_ONLINE) != 0u;
+    m->rail = nsr_state(v);
+    m->rail_asked = v->power[LINK_PW_RAIL] != 0u;
+    m->on_ok = m->link == NSS_LINK_LINKED;
+    (void)nsr_why(v, m->rail_why, sizeof m->rail_why);
+    if (nsr_rsn9(v)) {
+        m->rail_mv_ok = true;
+        m->rail_mv = v->power[LINK_PW_RAIL_V_MV];
+        m->vin_ok = true;
+        m->vin_mv = v->power[LINK_PW_VIN_MV];
+    } else if (v->board == NODE_SRV_IOMCU_BOARD) {
+        m->rail_mv_ok = sp_on;
+        m->rail_mv = v->supply[LINK_SP_V_MV];
+        m->vin_ok = sp_on;
+        m->vin_mv = v->supply[LINK_SP_VIN_MV];
+        if (m->rail_why[0] == '\0' && m->rail_asked
+            && (v->supply[LINK_SP_FLAGS] & LINK_SP_ON) == 0u) {
+            (void)snprintf(m->rail_why, sizeof m->rail_why, "%s",
+                           nss_text(NSS_T_PD_OFF, m->lang));
+        }
+    }
+}
+
 void nss_build(nss_model_t *m, const node_srv_view_t *v,
                const nss_trace_t *t, uint8_t lang)
 {
     const int8_t view = m->view;
     const uint16_t hold = m->hold_pm;
+    const uint8_t hold_on = m->hold_on;
+    char note[sizeof m->note];
+    memcpy(note, m->note, sizeof note);
     memset(m, 0, sizeof *m);
     m->view = -1;
     m->hold_pm = hold;
+    m->hold_on = hold_on;
+    memcpy(m->note, note, sizeof note);
     m->link = link_of(v);
     m->lang = m->link == NSS_LINK_LINKED && lang == RCNODE_LANG_DE ? RCNODE_LANG_DE
                                                                    : RCNODE_LANG_EN;
@@ -243,6 +290,7 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     if (m->data != NSS_DATA_OK) {
         return;
     }
+    rail_of(m, v);
     nsb_out_t outs[NSB_OUTS];
     nsb_outputs(v->board, v->outputs, v->chan_cfg, nsb_cfg_read(v->read_rows), outs);
     const bool b3 = v->board == NODE_SRV_IOMCU_BOARD;
@@ -336,6 +384,23 @@ int nss_hit_tile(unsigned n, int x, int y)
         }
     }
     return -1;
+}
+
+gfx_rect_t nss_rail_rect(bool chan)
+{
+    return chan ? gfx_rect_make(NSS_CV_RAIL_X, NSS_CV_BTN_Y, NSS_CV_BTN_W, NSS_CV_BTN_H)
+                : gfx_rect_make(NSS_RAIL_X, NSS_RAIL_Y, NSS_RAIL_W, NSS_RAIL_H);
+}
+
+gfx_rect_t nss_port_rect(void)
+{
+    return gfx_rect_make(NSS_CV_PORT_X, NSS_CV_BTN_Y, NSS_CV_BTN_W, NSS_CV_BTN_H);
+}
+
+bool nss_in_zone(gfx_rect_t r, int x, int y)
+{
+    return y >= NSS_BAND_H && x >= r.x - NSS_ZONE_PAD && x < r.x + r.w + NSS_ZONE_PAD
+           && y >= r.y - NSS_ZONE_PAD && y < r.y + r.h + NSS_ZONE_PAD;
 }
 
 int32_t nss_scale_ma(int32_t ma)
