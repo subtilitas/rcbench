@@ -139,17 +139,33 @@ static void label_in(gfx_canvas_t *c, gfx_rect_t box, const char *s,
         text_in(c, box, s, max, ink, GFX_ALIGN_CENTER);
         return;
     }
-    const char *sp = strrchr(s, ' ');
-    if (sp == NULL) {
+    /* The break that leaves the longer line shortest: at a space, or
+     * after a hyphen. */
+    size_t at = 0u;
+    size_t best = 0u;
+    const size_t n = strlen(s);
+    for (size_t i = 1u; i + 1u < n; ++i) {
+        if (s[i] != ' ' && s[i] != '-') {
+            continue;
+        }
+        const size_t la = s[i] == '-' ? i + 1u : i;
+        const size_t lb = n - i - 1u;
+        const size_t m = la > lb ? la : lb;
+        if (at == 0u || m < best) {
+            at = i;
+            best = m;
+        }
+    }
+    if (at == 0u) {
         text_in(c, box, s, max, ink, GFX_ALIGN_CENTER);
         return;
     }
     char a[NUI_TXT];
-    const size_t k = (size_t)(sp - s) < sizeof a ? (size_t)(sp - s)
-                                                 : sizeof a - 1u;
+    size_t k = s[at] == '-' ? at + 1u : at;
+    k = k < sizeof a ? k : sizeof a - 1u;
     memcpy(a, s, k);
     a[k] = '\0';
-    const char *b = sp + 1;
+    const char *b = s + at + 1;
     const int lh = box.h / 2;
     uint8_t f = nui_fit(gfx_text_cells(a) > gfx_text_cells(b) ? a : b,
                         box.w, lh, max > NUI_FONT_10 ? NUI_FONT_10 : max);
@@ -205,12 +221,14 @@ static void draw_tag(gfx_canvas_t *c, const nui_item_t *it, bool down)
     gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 0, CHAMFER, 0, CHAMFER,
                              fill);
     const gfx_color_t ink = col(UI_C_TEXT_ON_LIGHT);
-    int x = r.x + PAD;
+    /* A title without BACK keeps 4px off its ends. */
+    const int pad = (it->flags & NUI_F_BACK) != 0u ? PAD : 4;
+    int x = r.x + pad;
     if ((it->flags & NUI_F_BACK) != 0u) {
         chevron_left(c, x, r.y + r.h / 2, 16, ink);
         x += 14;
     }
-    text_in(c, gfx_rect_make(x, r.y, r.x + r.w - PAD - x, r.h), it->text,
+    text_in(c, gfx_rect_make(x, r.y, r.x + r.w - pad - x, r.h), it->text,
             it->font, ink, (it->flags & NUI_F_BACK) != 0u ? GFX_ALIGN_LEFT
                                                          : GFX_ALIGN_CENTER);
 }
@@ -244,7 +262,7 @@ static void draw_button(gfx_canvas_t *c, const nui_item_t *it, bool down)
     if (it->ink != UI_C_TEXT && !off) {
         ink = col(it->ink);
     }
-    label_in(c, gfx_rect_make(r.x + 4, r.y + 2, r.w - 8, r.h - 4), it->text,
+    label_in(c, gfx_rect_make(r.x + 2, r.y + 2, r.w - 4, r.h - 4), it->text,
              it->font, ink, (it->flags & NUI_F_NOWRAP) == 0u);
 }
 
@@ -292,10 +310,19 @@ static void draw_row(gfx_canvas_t *c, const nui_item_t *it, bool down)
             break;
         }
     }
-    const int lh = r.h / 2;
-    text_in(c, gfx_rect_make(r.x + PAD, r.y + 2, w, lh - 2), it->text,
-            NUI_FONT_8, lab, GFX_ALIGN_LEFT);
-    text_in(c, gfx_rect_make(r.x + PAD, r.y + lh, w, lh - 2), it->val,
+    /* A name too wide for one line in a row of 56px or more takes two
+     * lines over the value. */
+    const bool two = r.h >= 56
+                     && gfx_text_width(nui_font(NUI_FONT_6), it->text, 1) > w;
+    const int lh = two ? r.h * 2 / 3 : r.h / 2;
+    if (two) {
+        label_in(c, gfx_rect_make(r.x + PAD, r.y + 2, w, lh - 2), it->text,
+                 NUI_FONT_8, lab, true);
+    } else {
+        text_in(c, gfx_rect_make(r.x + PAD, r.y + 2, w, lh - 2), it->text,
+                NUI_FONT_8, lab, GFX_ALIGN_LEFT);
+    }
+    text_in(c, gfx_rect_make(r.x + PAD, r.y + lh, w, r.h - lh - 2), it->val,
             NUI_FONT_8, val, GFX_ALIGN_RIGHT);
 }
 

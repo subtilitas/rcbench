@@ -26,7 +26,7 @@
 #define DEFL_H 66
 #define EDGE_H 50 /**< TRAILING EDGE */
 #define CARD_GAP 4 /**< under a card */
-#define LAND_CARD_H 52 /**< landscape: both cards, side by side, no
+#define LAND_CARD_H 60 /**< landscape: both cards, side by side, no
                            line under the label */
 #define C6_DEFL_H 70 /**< the C6-1.47 upright: DEFLECTION */
 #define C6_EDGE_H 56 /**< and TRAILING EDGE */
@@ -224,8 +224,10 @@ void nb_page_angle(const nb_t *s, const nb_live_t *l, uint32_t now,
     char lines[3][NUI_TXT];
     uint8_t inks[3];
     const unsigned n = state_lines(s, l, lines, inks);
-    for (unsigned i = 0u; i < n && y + LINE_H <= f->strip_y; ++i) {
-        nui_line(p, y, LINE_H, lines[i], NUI_FONT_8, inks[i]);
+    /* Turned, one line of 6x12 fits between the cards and the strip. */
+    const int lh = land ? 12 : LINE_H;
+    for (unsigned i = 0u; i < n && y + lh <= f->strip_y; ++i) {
+        nui_line(p, y, lh, lines[i], land ? NUI_FONT_6 : NUI_FONT_8, inks[i]);
         y += LINE_P;
     }
     const nui_btn_t b[2] = {

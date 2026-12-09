@@ -318,6 +318,27 @@ unsigned nui_clipped(void);
  */
 gfx_color_t nui_color(uint8_t id);
 
+/** @brief A turned screen: where the long side of a portrait glass is.
+ *  The values are NST_TURN_*'s. @{ */
+#define NUI_TURN_NONE  0u /**< upright */
+#define NUI_TURN_LEFT  1u /**< landscape, USB-C at the left */
+#define NUI_TURN_RIGHT 2u /**< landscape, USB-C at the right */
+/** @} */
+
+/**
+ * @brief A touch point on the upright glass in the frame of a turned
+ *        screen.
+ * @param turn NUI_TURN_*
+ * @param w    the upright glass's width, px
+ * @param h    the upright glass's height, px
+ * @param px   the upright column
+ * @param py   the upright row
+ * @param x    receives the turned frame's column; NULL skips it
+ * @param y    receives the turned frame's row; NULL skips it
+ */
+void nui_turn_point(uint8_t turn, int w, int h, int px, int py, int *x,
+                    int *y);
+
 /* ------------------------------------------------------------ builders */
 
 /**

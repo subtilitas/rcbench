@@ -149,9 +149,8 @@ static void page_boot(const nb_t *s, const nb_live_t *l, uint32_t now,
      * each, 16px apart, under the mark. */
     const int y0 = land ? f->tag_y + mh + 2 : f->state_y + 6;
     const int pitch = port ? 2 * BOOT_ROW_H + 4 : land ? BOOT_ROW_H : 20;
-    int y = y0;
     for (int i = 0; i < 4; ++i) {
-        y = y0 + i * pitch;
+        const int y = y0 + i * pitch;
         int x0 = 0;
         int x1 = 0;
         if (!nui_span(f, y, y + (port ? 2 * BOOT_ROW_H : LINE_H), &x0, &x1)) {
@@ -173,8 +172,8 @@ static void page_boot(const nb_t *s, const nb_live_t *l, uint32_t now,
         it->ink = i == 2 ? UI_C_ACCENT : UI_C_TEXT;
         it->flags = NUI_F_LEFT;
     }
-    const int bar_y = land ? y0 + 4 * pitch + 1 : y0 + 4 * pitch + 8 - 20
-                                                       + (port ? 0 : 20);
+    const int bar_y = land ? y0 + 4 * pitch + 1
+                      : port ? y0 + 4 * pitch + 2 : y0 + 4 * pitch + 8;
     uint8_t ink = UI_C_WARN;
     const char *note = note_text(s, lang, &ink);
     const uint32_t gone = now - s->t_start;
@@ -355,7 +354,8 @@ static void page_peaks(const nb_live_t *l, nui_page_t *p)
             it->flags = NUI_F_RIGHT;
         }
     }
-    const nui_btn_t b = { nb_tx(lang, DIAL_N_RESET_PEAKS), NB_A_RESET, 0u,
+    const nui_btn_t b = { nb_tx(lang, p->geo == NUI_GEO_ROUND ? DIAL_N_RESET_PEAKS
+                                                 : DIAL_N_RESET_SHORT), NB_A_RESET, 0u,
                           0u };
     nui_strip(p, &b, 1u);
 }
@@ -394,7 +394,11 @@ static void page_hub(const nb_t *s, const nb_live_t *l, nui_page_t *p)
                                                    y, tw, th),
                                      (uint16_t)(NB_A_TILE + t));
             nui_copy(it->text, sizeof it->text, name);
-            nui_copy(it->sub, sizeof it->sub, line);
+            /* The C6-1.47's tiles are 80px wide: the name alone, but
+             * CALIBRATE's state. */
+            if (p->geo == NUI_GEO_ROUND) {
+                nui_copy(it->sub, sizeof it->sub, line);
+            }
             it->font = f->font;
             if (t == NB_T_CAL) {
                 naf_value(lang, 'c', l->ang.cal ? 1u : 0u, it->sub,
@@ -480,8 +484,8 @@ static void page_scan(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     }
     nui_line(p, f->state_y, LINE_H, head, NUI_FONT_8, UI_C_TEXT_DIM);
     for (unsigned i = 0u; i < n; ++i) {
-        nrf_scan_line(&(nrf_t){ .parts = s->parts, .n_parts = s->n_parts },
-                      &s->scan, nscan_at(&s->scan, i, false), lines[i],
+        nrf_scan_line(s->parts, s->n_parts, &s->scan,
+                      nscan_at(&s->scan, i, false), lines[i],
                       sizeof lines[i]);
         rows[i] = (nui_row_t){ lines[i], NULL, 0u, 0u };
     }
@@ -489,6 +493,14 @@ static void page_scan(const nb_t *s, const nb_live_t *l, nui_page_t *p)
                    NUI_K_ROW);
     const nui_btn_t b = { ns_text(lang, NS_TX_AGAIN), NB_A_AGAIN, 0u, 0u };
     nui_strip(p, &b, 1u);
+}
+
+/** @brief A popup line's height: on the C6-1.47 upright two lines, so a
+ *  long text wraps.  @param p the page @param h the round glass's
+ *  @return px */
+static int pop_h(const nui_page_t *p, int h)
+{
+    return p->geo == NUI_GEO_PORT ? 28 : h;
 }
 
 /** @brief UNSAVED CHANGES: what differs, STAY, DISCARD, SAVE.  @param s
@@ -501,21 +513,26 @@ static void page_leave(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     it->ink = UI_C_WARN;
     it->v = RIM_W;
     p->inset = RIM_W + 2;
-    nui_line(p, f->tag_y + 14, 24, nb_tx(lang, DIAL_N_UNSAVED), NUI_FONT_10,
-             UI_C_WARN);
+    const bool port = p->geo == NUI_GEO_PORT;
+    nui_line(p, f->tag_y + 14, pop_h(p, 24), nb_tx(lang, DIAL_N_UNSAVED),
+             NUI_FONT_10, UI_C_WARN);
     uint8_t rows[NRF_ROW_N];
     unsigned n = nb_changed(s, rows);
     int y = f->tag_y + 46;
+    const int lh = pop_h(p, LINE_H);
+    /* The C6-1.47 upright holds 2 of the 3 buttons in a row: they stand
+     * in the strip and the row above it. */
+    const int by = port ? f->strip_y : f->body_y2 - f->tap;
+    const int text_end = port ? by - f->pitch - 4 : f->body_y2 - f->tap - 4;
     if (s->role_edit != s->role) {
         char b[NUI_TXT * 2];
         snprintf(b, sizeof b, "%s: %s > %s", nb_tx(lang, DIAL_N_ROLE),
                  nb_role_word(lang, s->role), nb_role_word(lang,
                                                            s->role_edit));
-        nui_line(p, y, LINE_H, b, NUI_FONT_8, UI_C_TEXT);
-        y += LINE_H + 4;
+        nui_line(p, y, lh, b, NUI_FONT_8, UI_C_TEXT);
+        y += lh + 4;
     }
-    for (unsigned i = 0u; i < n && y + LINE_H <= f->body_y2 - f->tap - 4;
-         ++i) {
+    for (unsigned i = 0u; i < n && y + lh <= text_end; ++i) {
         if (rows[i] == NRF_ROW_ROLE) {
             continue;
         }
@@ -526,15 +543,15 @@ static void page_leave(const nb_t *s, const nb_live_t *l, nui_page_t *p)
         nb_row_value(s, lang, rows[i], now, sizeof now);
         snprintf(b, sizeof b, "%s: %s > %s", nb_row_name(lang, rows[i]), was,
                  now);
-        nui_line(p, y, LINE_H, b, NUI_FONT_8, UI_C_TEXT);
-        y += LINE_H + 4;
+        nui_line(p, y, lh, b, NUI_FONT_8, UI_C_TEXT);
+        y += lh + 4;
     }
     const nui_btn_t b[3] = {
         { nb_tx(lang, DIAL_N_STAY), NB_A_STAY, 0u, 0u },
         { nb_tx(lang, DIAL_N_DISCARD), NB_A_DISCARD, 0u, 0u },
         { ns_text(lang, NS_TX_SAVE), NB_A_SAVE, UI_C_OK, 0u },
     };
-    nui_buttons(p, f->body_y2 - f->tap, b, 3u);
+    nui_buttons(p, by, b, 3u);
 }
 
 void nb_page(const nb_t *s, const nb_live_t *l, uint32_t now_ms,
@@ -623,33 +640,39 @@ void nb_page_power(const nb_t *s, const nb_live_t *l,
         popup(p, lit ? UI_C_DANGER : UI_C_EDGE, t);
         nui_line(p, mid - 50, 48, nb_tx(lang, DIAL_SWOFF_RELEASE),
                  NUI_FONT_12, lit ? UI_C_DANGER : UI_C_TEXT_DIM);
-        nui_line(p, mid + 16, LINE_H, nb_tx(lang, DIAL_SWOFF_HOLD_ON),
+        nui_line(p, mid + 16, pop_h(p, LINE_H), nb_tx(lang, DIAL_SWOFF_HOLD_ON),
                  NUI_FONT_8, UI_C_TEXT_DIM);
         return;
     }
     if (o->msg == NCORE_LM_ASK) {
         char secs[NUI_TXT];
         popup(p, UI_C_WARN, t);
-        nui_line(p, mid - 92, 28, nb_tx(lang, DIAL_SWOFF_ASK), NUI_FONT_16,
-                 UI_C_WARN);
+        /* Turned, the 172 rows hold the question, the seconds, the
+         * buttons and the hint from the title down. */
+        const bool land = p->geo == NUI_GEO_LAND;
+        const int qy = land ? 28 : mid - 92;
+        nui_line(p, qy, land ? 22 : 28, nb_tx(lang, DIAL_SWOFF_ASK),
+                 land ? NUI_FONT_12 : NUI_FONT_16, UI_C_WARN);
         snprintf(secs, sizeof secs, nb_tx(lang, DIAL_UPD_SECS),
                  (unsigned)o->secs);
-        nui_line(p, mid - 58, LINE_H, secs, NUI_FONT_8, UI_C_TEXT_DIM);
+        nui_line(p, land ? 50 : mid - 58, land ? 14 : LINE_H, secs,
+                 land ? NUI_FONT_6 : NUI_FONT_8, UI_C_TEXT_DIM);
         const nui_btn_t b[2] = {
             { nb_tx(lang, DIAL_SWOFF_KEEP_ON), NB_A_KEEP, 0u,
               o->focus_off ? 0u : NUI_F_ON },
             { nb_tx(lang, DIAL_SWOFF_OFF), NB_A_OFF, UI_C_DANGER,
               o->focus_off ? NUI_F_ON : 0u },
         };
-        nui_buttons(p, mid - 24, b, 2u);
-        nui_line(p, mid + 44, 14, nb_tx(lang, DIAL_N_KEY_SELECTS), NUI_FONT_6,
-                 UI_C_TEXT_FAINT);
+        nui_buttons(p, land ? 66 : mid - 24, b, 2u);
+        nui_line(p, land ? 138 : mid + 44, pop_h(p, 14),
+                 nb_tx(lang, DIAL_N_KEY_SELECTS), NUI_FONT_6, UI_C_TEXT_FAINT);
         return;
     }
     if (o->msg == NCORE_LM_EMPTY) {
         char v[16];
         popup(p, UI_C_DANGER, t);
-        nui_line(p, mid - 60, 28, nb_tx(lang, DIAL_N_BATT_EMPTY), NUI_FONT_16,
+        nui_line(p, p->geo == NUI_GEO_LAND ? mid - 54 : mid - 60, 28,
+                 nb_tx(lang, DIAL_N_BATT_EMPTY), NUI_FONT_16,
                  UI_C_DANGER);
         snprintf(v, sizeof v, "%u.%02uV", (unsigned)(l->batt_mv / 1000u),
                  (unsigned)(l->batt_mv % 1000u / 10u));
@@ -664,10 +687,10 @@ void nb_page_power(const nb_t *s, const nb_live_t *l,
         popup(p, UI_C_WARN, t);
         nui_line(p, mid - 50, 28, nb_tx(lang, DIAL_N_ON_USB), NUI_FONT_16,
                  UI_C_WARN);
-        nui_line(p, mid - 10, LINE_H, nb_tx(lang, DIAL_N_UNPLUG), NUI_FONT_8,
-                 UI_C_TEXT);
-        nui_line(p, mid + 16, 14, nb_tx(lang, DIAL_N_LINK_ENDED), NUI_FONT_6,
-                 UI_C_TEXT_DIM);
+        nui_line(p, mid - 10, pop_h(p, LINE_H), nb_tx(lang, DIAL_N_UNPLUG),
+                 NUI_FONT_8, UI_C_TEXT);
+        nui_line(p, mid + (p->geo == NUI_GEO_PORT ? 22 : 16), 14,
+                 nb_tx(lang, DIAL_N_LINK_ENDED), NUI_FONT_6, UI_C_TEXT_DIM);
         return;
     }
     popup(p, UI_C_EDGE, t);

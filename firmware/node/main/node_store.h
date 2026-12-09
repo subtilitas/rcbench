@@ -77,7 +77,7 @@ typedef enum {
 /** @} */
 
 /** @brief TURN: how the screen reads, the display turned by 90° with its
- *  USB-C end at the left or at the right (dkr_face.h's DKR_TURN_*).
+ *  USB-C end at the left or at the right (nui.h's NUI_TURN_*).
  *  Another stored value reads as NST_TURN_NONE. @{ */
 #define NST_TURN_NONE  0u  /**< portrait, USB-C at the top; the default */
 #define NST_TURN_LEFT  1u  /**< landscape, USB-C at the left */

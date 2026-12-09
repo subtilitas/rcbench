@@ -44,11 +44,31 @@ static const nui_frame_t k_frames[NUI_GEO_N] = {
         .geo = NUI_GEO_LAND, .w = 320, .h = 172, .px_per_mm10 = 97,
         .tap = 70, .drag = 12, .radius = 53, .inset = 3, .corner = 56,
         .tag_y = 6, .tag_w = 0, .tag_h = 18, .back_strip = true,
-        .state_y = 6, .body_y = 26, .body_y2 = 94, .pitch = 74,
-        .strip_y = 98, .gap = 4,
+        .state_y = 6, .body_y = 26, .body_y2 = 95, .pitch = 74,
+        .strip_y = 99, .gap = 4,
         .font = NUI_FONT_8,
     },
 };
+
+void nui_turn_point(uint8_t turn, int w, int h, int px, int py, int *x,
+                    int *y)
+{
+    int tx = px;
+    int ty = py;
+    if (turn == NUI_TURN_LEFT) {
+        tx = py;
+        ty = w - 1 - px;
+    } else if (turn == NUI_TURN_RIGHT) {
+        tx = h - 1 - py;
+        ty = px;
+    }
+    if (x != NULL) {
+        *x = tx;
+    }
+    if (y != NULL) {
+        *y = ty;
+    }
+}
 
 const nui_frame_t *nui_frame(uint8_t geo)
 {

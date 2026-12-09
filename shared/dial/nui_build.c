@@ -69,12 +69,21 @@ void nui_band(nui_page_t *p, const char *title, const char *back,
             }
             st = NULL;
         }
+        /* A title wider than the band at 6x12 drops its first words:
+         * "INA228-MESSBEREICH" reads "MESSBEREICH". */
+        const gfx_font_t *small = nui_font(NUI_FONT_6);
+        while (gfx_text_width(small, t, 1) > x1 - x0 - 8) {
+            const char *sp = strpbrk(t, " -");
+            if (sp == NULL || sp[1] == '\0') {
+                break;
+            }
+            t = sp + 1;
+        }
         nui_item_t *it = nui_add(p, NUI_K_TAG,
                                  gfx_rect_make(x0, f->tag_y, x1 - x0,
                                                f->tag_h), 0u);
         nui_copy(it->text, sizeof it->text, t);
-        it->font = nui_fit(t, x1 - x0 - 2 * TAG_PAD, f->tag_h - 4,
-                           NUI_FONT_16);
+        it->font = nui_fit(t, x1 - x0 - 8, f->tag_h, NUI_FONT_16);
         p->back = back != NULL ? act : 0u;
         nui_copy(p->back_word, sizeof p->back_word,
                  back != NULL ? back : "");

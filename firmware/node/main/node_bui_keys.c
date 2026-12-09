@@ -137,8 +137,8 @@ static void keyboard(const nb_t *s, const nb_live_t *l, nui_page_t *p)
 
 /** @brief The C6-1.47's rows: the field, two rows of keys, the hint;
  *  the strip is the frame's. @{ */
-#define C6_FIELD_Y 24
-#define C6_FIELD_H 40
+#define C6_FIELD_Y 24  /**< the field's top */
+#define C6_FIELD_H 40  /**< the field's height */
 #define C6_KEY_Y   72  /**< the first row of keys */
 #define C6_KEY_P   76  /**< the rows' pitch */
 #define C6_HINT_Y  204 /**< under the stepper's one row */

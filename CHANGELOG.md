@@ -139,6 +139,16 @@ history is in git.
   The power latch takes a tapped OFF or KEEP ON (`ncore_latch_in_t`'s
   `pick`). The screens are in `firmware/node/main/node_bui*.c` and the
   parts in `shared/dial/nui*.c`; the images in `docs/img/rnode-*.png`.
+- The C6-1.47 node (Waveshare ESP32-C6-Touch-LCD-1.47) shows the same
+  screens on its 172 x 320 frame: every target 70px (7.2mm) or more, the
+  band's name across the glass and BACK as the strip's first button,
+  `-` and `+` with hold-repeat for SHUNT and LENGTH, `<` `>` `-` `+` for
+  NAME. ORIENTATION turns the boot screen, the ANGLE home and the popups
+  to 320 x 172; SETUP and CALIBRATE draw upright. The touch zones, the
+  rectangle's faces (`dkr_draw.c`, `dkr_land.c`, `dial_rtouch.c`) and the
+  round faces' scenes and state (`node_rmeter.c`, most of `node_rface.c`
+  and `node_aface.c`) are gone. The images in `docs/img/c6node-*.png`
+  and `docs/img/c6land-*.png`.
 
 ### Fixed
 

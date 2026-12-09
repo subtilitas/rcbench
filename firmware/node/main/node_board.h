@@ -17,8 +17,8 @@
  *   (node_ws185.c brings the board up).
  * - Waveshare ESP32-C6-Touch-LCD-1.47 (CONFIG_RCNODE_BOARD_C6147,
  *   nc_board_c6147.h): the 172 x 320 node in its angle or its power role
- *   (node_c6147.c brings the board up), with the 1.85's faces drawn for
- *   the rectangle (dkr_face.h).
+ *   (node_c6147.c brings the board up), with the 1.85's screens drawn for
+ *   the rectangle (nui.h).
  *
  * SPDX-License-Identifier: MIT
  */
