@@ -125,6 +125,21 @@ history is in git.
   its CRC-32 is known
   ([The logic analyser pages](docs/Link.md#the-logic-analyser-pages)).
 
+### Changed
+
+- The round node (Waveshare ESP32-S3-Touch-LCD-1.85) shows the panel's
+  menu style: a band with the tag and the link and battery, reading cards
+  on the POWER and ANGLE homes, MAX/MIN with RESET PEAKS, a SETUP hub of
+  4 tiles per role, lists with the value at the right, popup lists, the
+  panel's keypad and a 3-page keyboard, CALIBRATE's step screens with BACK
+  and NEXT, UNSAVED CHANGES, and the power latch's messages as popups with
+  OFF and KEEP ON. Every target is 56px (7.3mm) or more, every text and
+  target inside radius 174. Taps act on the target under the finger; the
+  touch zones, detents and holds are gone from the 1.85. ZERO is a tap.
+  The power latch takes a tapped OFF or KEEP ON (`ncore_latch_in_t`'s
+  `pick`). The screens are in `firmware/node/main/node_bui*.c` and the
+  parts in `shared/dial/nui*.c`; the images in `docs/img/rnode-*.png`.
+
 ### Fixed
 
 - A YGE write holds the panel's OFF of the session's supply as a KST,

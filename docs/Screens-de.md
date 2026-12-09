@@ -7970,7 +7970,7 @@ eigene LÄNGE zurück. Ein Knoten von vor LÄNGE lehnt sie ab (ATT-Fehler
 PWR-Taste 10s gehalten wird, bittet darum, vergessen zu werden
 (`RCNODE_ST_UNBIND` in seinem STATUS): das Panel löst ihn wie beim eigenen
 Lösen, Gebundener Knoten zeigt `KEINS`, und die gelöste Bindung wird
-gespeichert ([Die Gesichter des runden Knotens](Nodes-round-de.md#die-meldungen-der-selbsthaltung)).
+gespeichert ([Die Bildschirme des runden Knotens](Nodes-round-de.md#die-popups-der-selbsthaltung)).
 
 Der Bluetooth-Host des Panels und das C6-Funkmodul halten 6 Verbindungen
 (`CONFIG_BT_NIMBLE_MAX_CONNECTIONS=6`, `CONFIG_BT_LE_MAX_CONNECTIONS=6`):

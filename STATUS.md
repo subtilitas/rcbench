@@ -1657,25 +1657,26 @@ the ES3C28P; the link host and the framing under them are the suites of
 
 ### The round node's faces
 
-The faces of both roles on the Waveshare ESP32-S3-Touch-LCD-1.85
-(`firmware/node/main/node_rface.c`, `node_aface.c`, `node_rdisp.c`,
-[docs/Nodes-round.md](docs/Nodes-round.md)): boot face, METER, EXTREMES,
-the ANGLE face with the trailing edge's travel from LENGTH, the hinge's
-state and ZERO with its hold ring, the node's own SETUP (the ANGLE role's
-with NODE AXIS, LENGTH, ARC SCALE, AUTO OFF, DIM AFTER and CALIBRATE), the
-6-step CALIBRATE, the update face, the latch's messages, the CST816 as
-touch zones, the TMP1075s and the LED strip on IO44. `test_node_rface` and
-`test_node_aface` hold every face's strings inside radius 150 and every
-reading inside its cell in English and German, the boot face's 10s, SETUP
-only without a link, the choices, the shunt's steps and range, the name's
-characters, the scan's board parts, the angle ring's direction and its half
-turn at ARC SCALE, LENGTH's rule and CALIBRATE's steps;
-`render_rnode.py --check` holds 58 committed faces. The image builds; the
-faces, the touch zones and the strip have not run on hardware. The screen
-is the round GUI's in both roles, the latch's messages over every face; one
-mutex serializes it with the boot face drawn before it, touches reach the
-latch as activity, and the strip gets its all-off frame before the latch is
-released.
+The screens of both roles on the Waveshare ESP32-S3-Touch-LCD-1.85
+(`firmware/node/main/node_bui*.c`, `node_rdisp.c`, the parts in
+`shared/dial/nui*.c`, [docs/Nodes-round.md](docs/Nodes-round.md)) are
+the panel's menu style: the band with the tag and the link and battery,
+the boot screen, the POWER home's three reading cards with MAX/MIN and
+RESET PEAKS, the ANGLE home with DEFLECTION and TRAILING EDGE cards and
+ZERO as a tap, the SETUP hub of 4 tiles per role with lists, popup lists,
+the keypad and a 3-page keyboard, UNSAVED CHANGES, CALIBRATE's step
+screens with BACK and NEXT, the update and the latch's messages as popups
+with OFF and KEEP ON taps. `test_nui` holds the parts on every board's
+frame (targets of 7.2mm or more, the safe shape, the gesture: tap on
+release, 10px drag, repeat); `test_node_bui` holds every screen in English
+and German inside radius 174, every target 56px or more, no overlap, no
+cut text; `test_node_bui_nav` every path through the screens, the taps on
+ZERO and RESET PEAKS, the keypad's ranges, the keyboard, SAVE, CALIBRATE's
+steps and the power popup's answers. `render_rnode.py --check` holds 46
+committed screens of the 1.85 and 51 faces of the C6-1.47 per language.
+The image builds. One mutex serializes drawing with the boot face drawn
+before it, touches reach the latch as activity, and the strip gets its
+all-off frame before the latch is released.
 
 ### The angle node
 
@@ -2437,7 +2438,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 834 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 837 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2567,7 +2568,7 @@ The host suite is 834 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
 `test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_axs5106`, `test_nc_board_c6147`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_tca9554`, `test_ncore_latch`, `test_node_ang_policy`, `test_ang_node`, `test_wireless_ang`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_rface`, `test_node_aface`, `test_node_aturn`,
+`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_axs5106`, `test_nc_board_c6147`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_tca9554`, `test_ncore_latch`, `test_node_ang_policy`, `test_ang_node`, `test_wireless_ang`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_rface`, `test_node_aface`, `test_node_aturn`, `test_nui`, `test_node_bui`, `test_node_bui_nav`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_narrow`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
@@ -3117,7 +3118,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1426 committed screenshots to the current render, 713 in English and the same 713 in German, and `render_ui.py --fit` fails on a string that
+1460 committed screenshots to the current render, 730 in English and the same 730 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.

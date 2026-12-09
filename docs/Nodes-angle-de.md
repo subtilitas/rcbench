@@ -3,7 +3,7 @@
 <sub>[English](Nodes-angle.md) · **Deutsch**</sub>
 
 Der Winkelknoten ist ein Waveshare ESP32-S3-Touch-LCD-1.85
-([Die Gesichter des runden Knotens](Nodes-round-de.md)) oder ein Waveshare
+([Die Bildschirme des runden Knotens](Nodes-round-de.md)) oder ein Waveshare
 ESP32-C6-Touch-LCD-1.47 ([Der C6-1.47-Knoten](Nodes-c6147-de.md)) in der
 Rolle ANGLE (Rolle 4), flach an ein Ruder geklemmt. Sein
 Beschleunigungssensor QMI8658 misst die Schwerkraft im Bezugssystem der

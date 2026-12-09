@@ -18,7 +18,8 @@
  *   choice OFF / KEEP ON (NCORE_LM_ASK); held 10,000ms, the unbind
  *   (ncore_latch_out_t's unbind, once) and no choice.  On a
  *   board that reads its touch (ncore_latch_cfg_t's touch) the choice
- *   opens on KEEP ON and a touch zone's detent moves the focus; without
+ *   opens on KEEP ON, a touch zone's detent moves the focus, and a tapped
+ *   OFF or KEEP ON (ncore_latch_in_t's pick) answers it; without
  *   touch it opens on OFF, a key press takes OFF, and 10,000ms without a
  *   press, or a hold of 1,000ms, take KEEP ON.
  * - The cell (ncore_policy.h, NCORE_BAT_*): under 3.50V low; under 3.30V
@@ -100,6 +101,13 @@ typedef struct {
     bool     touch;        /**< the board reads its touch zones */
 } ncore_latch_cfg_t;
 
+/** @brief A tapped answer of the choice OFF / KEEP ON
+ *         (ncore_latch_in_t's pick). @{ */
+#define NCORE_PICK_NONE 0u /**< none */
+#define NCORE_PICK_OFF  1u /**< OFF tapped */
+#define NCORE_PICK_KEEP 2u /**< KEEP ON tapped */
+/** @} */
+
 /** @brief What the step sees. */
 typedef struct {
     uint32_t now_ms;   /**< the node's ms clock; wraps are handled */
@@ -114,6 +122,9 @@ typedef struct {
     uint16_t bat_mv;   /**< the cell, mV, or NCORE_BAT_ERR */
     bool     off;      /**< switch off now: the panel's OFF or the
                             console's off */
+    uint8_t  pick;     /**< NCORE_PICK_*: an answer of the choice tapped
+                            on the screen, taken as a key press on that
+                            focus; nothing outside the choice */
 } ncore_latch_in_t;
 
 /** @brief What the caller does after a step. */

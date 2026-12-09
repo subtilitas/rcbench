@@ -31,7 +31,9 @@ if(CONFIG_RCNODE_BOARD_WS185 OR CONFIG_RCNODE_BOARD_C6147)
     # the C6-1.47's), the power (the key, dimming, AUTO OFF, cutoff), and
     # the angle role beside the power role.
     if(CONFIG_RCNODE_BOARD_WS185)
-        list(APPEND SRCS node_ws185.c)
+        # The 1.85's screens in the bench's menu style (node_bui.h).
+        list(APPEND SRCS node_ws185.c node_bui.c node_bui_set.c
+                         node_bui_page.c node_bui_ang.c node_bui_keys.c)
     else()
         list(APPEND SRCS node_c6147.c)
     endif()

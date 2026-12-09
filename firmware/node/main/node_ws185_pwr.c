@@ -25,7 +25,9 @@
  *
  * The touch zones' reads come from `disp` (node_ws185_touch()): a touch
  * counts as activity for dimming and AUTO OFF, the choice OFF / KEEP ON
- * opens on KEEP ON and a side tap moves its focus (ncore_latch.h).  The
+ * opens on KEEP ON and a side tap moves its focus or, on the 1.85's
+ * bench-style screens, a tap on OFF or KEEP ON answers it
+ * (node_ws185_pick(), ncore_latch.h).  The
  * LED strip on IO44 gets its all-off frame (node_strip_off(), at most
  * about 80ms) before the latch is released, so a strip on a 5V that stays
  * does not stay lit.
@@ -82,6 +84,7 @@ static atomic_uint s_bat = NCORE_BAT_ERR; /**< the last reading, BAT_NEW */
 static atomic_bool s_off;                 /**< an OFF waits */
 static atomic_bool s_touch;               /**< a touch since the last step */
 static atomic_int  s_turns;               /**< detents since the last step */
+static atomic_uint s_pick;                /**< NCORE_PICK_* tapped */
 static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED; /**< guards below */
 static ncore_latch_cfg_t s_cfg;           /**< the values */
 static ncore_latch_out_t s_out;           /**< the last step's output */
@@ -101,6 +104,11 @@ void node_ws185_touch(bool down, int32_t turns)
     if (turns != 0) {
         atomic_fetch_add(&s_turns, (int)turns);
     }
+}
+
+void node_ws185_pick(bool off)
+{
+    atomic_store(&s_pick, off ? NCORE_PICK_OFF : NCORE_PICK_KEEP);
 }
 
 void node_ws185_off(void)
@@ -189,6 +197,7 @@ static void latch_task(void *arg)
             .bat_new = (bat & BAT_NEW) != 0u,
             .bat_mv = (uint16_t)(bat & 0xFFFFu),
             .off = atomic_exchange(&s_off, false),
+            .pick = (uint8_t)atomic_exchange(&s_pick, NCORE_PICK_NONE),
         };
         ncore_latch_out_t out;
         taskENTER_CRITICAL(&s_mux);

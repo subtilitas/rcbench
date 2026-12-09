@@ -88,6 +88,16 @@ unsigned dial_button_step(dial_button_t *b, bool down, int32_t turns,
                           uint32_t now);
 
 /**
+ * @brief A tap on the choice's OFF or KEEP ON on a touch screen: the
+ *        choice ends with that answer, as a press on its focus does.
+ * @param b   the state
+ * @param off OFF was tapped; false: KEEP ON
+ * @param now the time, ms
+ * @return DIAL_BTN_OFF or DIAL_BTN_KEEP; 0 outside the choice
+ */
+unsigned dial_button_pick(dial_button_t *b, bool off, uint32_t now);
+
+/**
  * @brief The update's offer took the screen and the screen button: the
  *        warning or the choice ends without an answer, and the press under
  *        way, or one that starts while this is called, goes nowhere until

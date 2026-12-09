@@ -1,0 +1,472 @@
+/*
+ * The round node's bench-style screens' navigation
+ * (firmware/node/main/node_bui*.c): every tap goes through a target the
+ * page on screen shows.  Home to SETUP to every tile, every row, its popup
+ * list, keypad or keyboard and back; SAVE and the leave with UNSAVED
+ * CHANGES; the idle and the link that end SETUP; CALIBRATE's steps; ZERO
+ * and RESET PEAKS; the scroll's clamps.
+ *
+ * The failures this is about: a screen without a way back; a value taken
+ * on CANCEL; a SAVE that stores nothing or leaves the copy dirty; a leave
+ * that drops changes without asking; CALIBRATE going on before a face is
+ * taken; a list scrolled past its end; a target the state machine acts on
+ * that the page does not show.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "greatest.h"
+
+#include "bui_scenes.h"
+#include "node_bui_int.h"
+
+/** @brief The page on screen. */
+static nui_page_t s_p;
+
+/**
+ * @brief A tap through the page: the target must show and take taps.
+ * @param b   the scene
+ * @param act the target's action
+ * @return what the caller does
+ */
+static nrf_act_t tap_on(bs_t *b, uint16_t act)
+{
+    nb_page(&b->s, &b->l, b->now, &s_p);
+    const nui_item_t *it = nui_find(&s_p, act);
+    if (it == NULL) {
+        T_FAIL("screen %u shows no target 0x%x", b->s.scr, act);
+        return NRF_ACT_NONE;
+    }
+    if ((it->flags & NUI_F_OFF) != 0u) {
+        T_FAIL("screen %u: target 0x%x takes no tap", b->s.scr, act);
+    }
+    return bs_tap(b, act);
+}
+
+/** @brief Whether the page on screen shows a target dim.  @param b the
+ *  scene @param act the target @return true when it shows, dim */
+static bool shows_off(bs_t *b, uint16_t act)
+{
+    nb_page(&b->s, &b->l, b->now, &s_p);
+    const nui_item_t *it = nui_find(&s_p, act);
+    return it != NULL && (it->flags & NUI_F_OFF) != 0u;
+}
+
+/** @brief The boot screen goes home at 10s or with a link; SETUP opens
+ *  from it without a link. */
+TEST_CASE(boot_goes_home_at_10s_or_with_a_link)
+{
+    static bs_t b;
+    bs_start(&b, RCNODE_ROLE_POWER, RCNODE_LANG_EN);
+    CHECK_EQ(nb_tick(&b.s, NB_BOOT_MS - 1u, false), NRF_ACT_NONE);
+    CHECK_EQ(b.s.scr, NB_BOOT);
+    (void)nb_tick(&b.s, NB_BOOT_MS, false);
+    CHECK_EQ(b.s.scr, NB_HOME);
+    bs_start(&b, RCNODE_ROLE_ANGLE, RCNODE_LANG_EN);
+    (void)nb_tick(&b.s, 500u, true);
+    CHECK_EQ(b.s.scr, NB_HOME);
+    bs_start(&b, RCNODE_ROLE_POWER, RCNODE_LANG_EN);
+    b.l.linked = false;
+    (void)tap_on(&b, NB_A_SETUP);
+    CHECK_EQ(b.s.scr, NB_HUB);
+    CHECK(nb_in_setup(&b.s));
+    /* A role without a home keeps the boot screen. */
+    bs_start(&b, RCNODE_ROLE_BALANCE, RCNODE_LANG_EN);
+    (void)nb_tick(&b.s, NB_BOOT_MS * 2u, false);
+    CHECK_EQ(b.s.scr, NB_BOOT);
+}
+
+/** @brief While a panel is linked SETUP is dim; a tap on it opens nothing
+ *  and shows SETUP ON THE PANEL for 2s. */
+TEST_CASE(setup_is_dim_while_linked)
+{
+    static bs_t b;
+    bs_start(&b, RCNODE_ROLE_POWER, RCNODE_LANG_EN);
+    bs_home(&b);
+    CHECK(shows_off(&b, NB_A_SETUP));
+    b.now += 100u;
+    CHECK_EQ(nb_tap(&b.s, NB_A_SETUP, true, b.now, true), NRF_ACT_NONE);
+    CHECK_EQ(b.s.scr, NB_HOME);
+    CHECK_EQ(b.s.note, NB_N_SETUP_PANEL);
+    (void)nb_tick(&b.s, b.now + NAF_MSG_MS - 1u, true);
+    CHECK_EQ(b.s.note, NB_N_SETUP_PANEL);
+    (void)nb_tick(&b.s, b.now + NAF_MSG_MS, true);
+    CHECK_EQ(b.s.note, NB_N_NONE);
+}
+
+/**
+ * @brief Walk every tile, every row and back, in a role.
+ * @param role RCNODE_ROLE_*
+ */
+static void walk_role(uint8_t role)
+{
+    static bs_t b;
+    bs_start(&b, role, RCNODE_LANG_EN);
+    nb_turns(&b.s, true);
+    bs_setup(&b);
+    uint8_t tiles[NB_T_N];
+    const unsigned nt = nb_tiles(&b.s, tiles);
+    CHECK_EQ(nt, 4);
+    for (unsigned t = 0u; t < nt; ++t) {
+        const nrf_act_t a = tap_on(&b, (uint16_t)(NB_A_TILE + tiles[t]));
+        if (tiles[t] == NB_T_SCAN) {
+            CHECK_EQ(a, NRF_ACT_SCAN);
+            CHECK_EQ(b.s.scr, NB_SCAN);
+            CHECK_EQ(tap_on(&b, NB_A_AGAIN), NRF_ACT_SCAN);
+            (void)tap_on(&b, NB_A_BACK);
+            CHECK_EQ(b.s.scr, NB_HUB);
+            continue;
+        }
+        if (tiles[t] == NB_T_CAL) {
+            CHECK_EQ(a, NRF_ACT_CAL);
+            CHECK_EQ(tap_on(&b, NB_A_BACK), NRF_ACT_CAL_END);
+            CHECK_EQ(b.s.scr, NB_HUB);
+            continue;
+        }
+        CHECK_EQ(b.s.scr, NB_LIST);
+        uint8_t rows[NB_ROWS];
+        const unsigned nr = nb_tile_rows(&b.s, tiles[t], rows);
+        CHECK(nr >= 1u);
+        for (unsigned r = 0u; r < nr; ++r) {
+            /* The row may be below the rows shown: scroll to it. */
+            nb_scroll(&b.s, (int32_t)r - (int32_t)b.s.top, b.now);
+            (void)tap_on(&b, (uint16_t)(NB_A_ROW + r));
+            const uint8_t k = nb_row_kind(rows[r]);
+            CHECK_EQ(b.s.scr, k == NB_RK_PICK ? NB_PICK
+                              : k == NB_RK_PAD ? NB_PAD : NB_KEYS);
+            (void)tap_on(&b, NB_A_CANCEL);
+            CHECK_EQ(b.s.scr, NB_LIST);
+            if (k == NB_RK_PICK) {
+                /* A popup's tag goes back as CANCEL does. */
+                (void)tap_on(&b, (uint16_t)(NB_A_ROW + r));
+                (void)tap_on(&b, NB_A_BACK);
+                CHECK_EQ(b.s.scr, NB_LIST);
+            }
+        }
+        (void)tap_on(&b, NB_A_BACK);
+        CHECK_EQ(b.s.scr, NB_HUB);
+    }
+    CHECK(!nb_dirty(&b.s));
+    CHECK_EQ(tap_on(&b, NB_A_BACK), NRF_ACT_LEAVE);
+    CHECK_EQ(b.s.scr, NB_HOME);
+}
+
+/** @brief Every path home -> SETUP -> tile -> row -> back, in both roles. */
+TEST_CASE(every_setting_opens_and_goes_back)
+{
+    walk_role(RCNODE_ROLE_POWER);
+    walk_role(RCNODE_ROLE_ANGLE);
+}
+
+/** @brief A popup's choice is taken, CANCEL keeps the value before, the
+ *  value in the accent is SETUP's copy. */
+TEST_CASE(a_popup_takes_its_choice_and_cancel_keeps)
+{
+    static bs_t b;
+    bs_start(&b, RCNODE_ROLE_POWER, RCNODE_LANG_EN);
+    bs_setup(&b);
+    bs_row(&b, NRF_ROW_LIGHT);
+    CHECK_EQ(b.s.scr, NB_PICK);
+    nb_page(&b.s, &b.l, b.now, &s_p);
+    const nui_item_t *on = nui_find(&s_p, NB_A_OPT + 0u);
+    CHECK(on != NULL && (on->flags & NUI_F_ON) != 0u);
+    (void)tap_on(&b, NB_A_OPT + 2u);
+    CHECK_EQ(b.s.edit.light, NST_LIGHT_TEMP);
+    CHECK_EQ(b.s.vals.light, NST_LIGHT_OFF);
+    CHECK(nb_dirty(&b.s));
+    (void)tap_on(&b, NB_A_ROW + 0u);
+    (void)tap_on(&b, NB_A_CANCEL);
+    CHECK_EQ(b.s.edit.light, NST_LIGHT_TEMP);
+    /* INA228 ADDRESS: 17 choices; the list scrolls to 0x4F. */
+    (void)tap_on(&b, NB_A_BACK);
+    bs_row(&b, NRF_ROW_ADDR);
+    nb_scroll(&b.s, 100, b.now);
+    (void)tap_on(&b, NB_A_OPT + 16u);
+    CHECK_EQ(b.s.edit.i228, 0x4Fu);
+    /* Scrolled back past the start: the first row. */
+    (void)tap_on(&b, NB_A_ROW + 0u);
+    nb_scroll(&b.s, -100, b.now);
+    CHECK_EQ(b.s.ptop, 0);
+    (void)tap_on(&b, NB_A_OPT + 0u);
+    CHECK_EQ(b.s.edit.i228, RCNODE_I228_AUTO);
+}
+
+/** @brief The keypad takes SHUNT inside 50 to 10,000µΩ and LENGTH 0 or 10
+ *  to 500mm, refuses the rest in amber, types 5 digits at most. */
+TEST_CASE(the_keypad_takes_a_value_in_range)
+{
+    static bs_t b;
+    bs_start(&b, RCNODE_ROLE_POWER, RCNODE_LANG_EN);
+    bs_setup(&b);
+    bs_row(&b, NRF_ROW_SHUNT);
+    CHECK_EQ(b.s.scr, NB_PAD);
+    bs_type(&b, "1234567");
+    CHECK(strcmp(b.s.buf, "12345") == 0);
+    (void)tap_on(&b, NB_A_OK);
+    CHECK(b.s.bad);
+    CHECK_EQ(b.s.scr, NB_PAD);
+    CHECK_EQ(b.s.edit.shunt, 125u);
+    (void)tap_on(&b, NB_A_DEL);
+    CHECK(strcmp(b.s.buf, "1234") == 0);
+    CHECK(!b.s.bad);
+    (void)tap_on(&b, NB_A_CLR);
+    bs_type(&b, "49");
+    (void)tap_on(&b, NB_A_OK);
+    CHECK(b.s.bad);
+    (void)tap_on(&b, NB_A_CLR);
+    bs_type(&b, "500");
+    (void)tap_on(&b, NB_A_OK);
+    CHECK_EQ(b.s.scr, NB_LIST);
+    CHECK_EQ(b.s.edit.shunt, 500u);
+    /* LENGTH: 0 and 500 taken, 5 refused. */
+    bs_start(&b, RCNODE_ROLE_ANGLE, RCNODE_LANG_EN);
+    bs_setup(&b);
+    const uint16_t lens[3] = { 0u, 500u, 5u };
+    const char *typed[3] = { "0", "500", "5" };
+    for (int i = 0; i < 3; ++i) {
+        bs_row(&b, NRF_ROW_LEN);
+        bs_type(&b, typed[i]);
+        (void)tap_on(&b, NB_A_OK);
+        if (i < 2) {
+            CHECK_EQ(b.s.aedit.len_mm, lens[i]);
+            CHECK_EQ(b.s.scr, NB_LIST);
+        } else {
+            CHECK(b.s.bad);
+            (void)tap_on(&b, NB_A_CANCEL);
+            CHECK_EQ(b.s.aedit.len_mm, 500u);
+        }
+        (void)tap_on(&b, NB_A_BACK);
+    }
+}
+
+/** @brief The keyboard types 16 characters at most, pages through its
+ *  three pages, drops spaces at either end, takes an empty NAME as none. */
+TEST_CASE(the_keyboard_types_a_name)
+{
+    static bs_t b;
+    bs_start(&b, RCNODE_ROLE_POWER, RCNODE_LANG_EN);
+    bs_setup(&b);
+    bs_row(&b, NRF_ROW_NAME);
+    CHECK_EQ(b.s.scr, NB_KEYS);
+    (void)tap_on(&b, NB_A_CHAR + 'A');
+    (void)tap_on(&b, NB_A_PAGE);
+    CHECK_EQ(b.s.kpage, 1);
+    (void)tap_on(&b, NB_A_CHAR + 'Z');
+    (void)tap_on(&b, NB_A_PAGE);
+    (void)tap_on(&b, NB_A_CHAR + ' ');
+    (void)tap_on(&b, NB_A_CHAR + '9');
+    (void)tap_on(&b, NB_A_PAGE);
+    CHECK_EQ(b.s.kpage, 0);
+    CHECK(strcmp(b.s.buf, "AZ 9") == 0);
+    bs_type(&b, "BCDEFGHIJKLMNOP");
+    CHECK_EQ(strlen(b.s.buf), 16);
+    (void)tap_on(&b, NB_A_DEL);
+    CHECK_EQ(strlen(b.s.buf), 15);
+    while (b.s.buf[0] != '\0') {
+        (void)tap_on(&b, NB_A_DEL);
+    }
+    bs_type(&b, "  XT90  ");
+    (void)tap_on(&b, NB_A_OK);
+    CHECK_EQ(b.s.scr, NB_LIST);
+    CHECK(strcmp(b.s.edit.name, "XT90") == 0);
+    (void)tap_on(&b, NB_A_ROW + 1u);
+    CHECK(strcmp(b.s.buf, "XT90") == 0);
+    for (int i = 0; i < 4; ++i) {
+        (void)tap_on(&b, NB_A_DEL);
+    }
+    (void)tap_on(&b, NB_A_OK);
+    CHECK_EQ(b.s.edit.name[0], '\0');
+    /* CANCEL keeps the name before. */
+    (void)tap_on(&b, NB_A_ROW + 1u);
+    bs_type(&b, "Q");
+    (void)tap_on(&b, NB_A_CANCEL);
+    CHECK_EQ(b.s.edit.name[0], '\0');
+}
+
+/** @brief SAVE stores the copy, then reads SAVED and takes no tap; a new
+ *  ROLE goes with it for the restart. */
+TEST_CASE(save_stores_and_reads_saved)
+{
+    static bs_t b;
+    bs_start(&b, RCNODE_ROLE_POWER, RCNODE_LANG_EN);
+    bs_setup(&b);
+    CHECK(shows_off(&b, NB_A_SAVE));
+    bs_row(&b, NRF_ROW_ROLE);
+    (void)tap_on(&b, NB_A_OPT + 1u);
+    CHECK_EQ(b.s.role_edit, RCNODE_ROLE_ANGLE);
+    (void)tap_on(&b, NB_A_BACK);
+    bs_row(&b, NRF_ROW_RANGE);
+    (void)tap_on(&b, NB_A_BACK);   /* the popup: nothing taken */
+    CHECK_EQ(b.s.edit.range, RCNODE_RANGE_AUTO);
+    (void)tap_on(&b, NB_A_ROW + 2u);
+    (void)tap_on(&b, NB_A_OPT + 2u);
+    CHECK(!shows_off(&b, NB_A_SAVE));
+    CHECK_EQ(tap_on(&b, NB_A_SAVE), NRF_ACT_SAVE);
+    CHECK_EQ(b.s.vals.range, RCNODE_RANGE_COARSE);
+    CHECK_EQ(b.s.scr, NB_LIST);
+    CHECK_EQ(b.s.note, NB_N_SAVED);
+    /* The role differs until the node restarts in it. */
+    CHECK(nb_dirty(&b.s));
+    b.s.role = RCNODE_ROLE_ANGLE;
+    CHECK(!nb_dirty(&b.s));
+    CHECK(shows_off(&b, NB_A_SAVE));
+}
+
+/** @brief BACK from the hub with changes asks: STAY keeps SETUP, DISCARD
+ *  leaves without storing, SAVE stores and leaves. */
+TEST_CASE(leaving_with_changes_asks)
+{
+    static bs_t b;
+    for (int k = 0; k < 3; ++k) {
+        bs_start(&b, RCNODE_ROLE_ANGLE, RCNODE_LANG_EN);
+        bs_setup(&b);
+        bs_row(&b, NRF_ROW_ARC);
+        nb_scroll(&b.s, -10, b.now);
+        (void)tap_on(&b, NB_A_OPT + 0u);
+        (void)tap_on(&b, NB_A_BACK);
+        CHECK_EQ(tap_on(&b, NB_A_BACK), NRF_ACT_NONE);
+        CHECK_EQ(b.s.scr, NB_LEAVE);
+        if (k == 0) {
+            CHECK_EQ(tap_on(&b, NB_A_STAY), NRF_ACT_NONE);
+            CHECK_EQ(b.s.scr, NB_HUB);
+            CHECK_EQ(b.s.aedit.arc_deg, 10u);
+        } else if (k == 1) {
+            CHECK_EQ(tap_on(&b, NB_A_DISCARD), NRF_ACT_LEAVE);
+            CHECK_EQ(b.s.scr, NB_HOME);
+            CHECK_EQ(b.s.aset.arc_deg, NAF_ARC_DEFAULT);
+        } else {
+            CHECK_EQ(tap_on(&b, NB_A_SAVE), NRF_ACT_SAVE);
+            CHECK_EQ(b.s.scr, NB_HOME);
+            CHECK_EQ(b.s.aset.arc_deg, 10u);
+        }
+    }
+}
+
+/** @brief 60s without a tap or a link leave SETUP without storing;
+ *  CALIBRATE waits; values the panel writes reach the home, not SETUP. */
+TEST_CASE(idle_and_link_leave_setup)
+{
+    static bs_t b;
+    bs_start(&b, RCNODE_ROLE_POWER, RCNODE_LANG_EN);
+    bs_setup(&b);
+    CHECK_EQ(nb_tick(&b.s, b.now + NB_IDLE_MS - 1u, false), NRF_ACT_NONE);
+    CHECK_EQ(nb_tick(&b.s, b.now + NB_IDLE_MS, false), NRF_ACT_LEAVE);
+    CHECK_EQ(b.s.scr, NB_HOME);
+    bs_setup(&b);
+    CHECK_EQ(nb_tick(&b.s, b.now + 20u, true), NRF_ACT_LEAVE);
+    bs_start(&b, RCNODE_ROLE_ANGLE, RCNODE_LANG_EN);
+    bs_setup(&b);
+    (void)tap_on(&b, NB_A_TILE + NB_T_CAL);
+    CHECK_EQ(nb_tick(&b.s, b.now + 5u * NB_IDLE_MS, false), NRF_ACT_NONE);
+    CHECK_EQ(b.s.scr, NB_CAL);
+    nst_vals_t v = b.s.vals;
+    strcpy(v.name, "PANEL");
+    nb_vals(&b.s, &v);
+    CHECK(strcmp(b.s.vals.name, "PANEL") != 0);
+    (void)tap_on(&b, NB_A_BACK);
+    (void)tap_on(&b, NB_A_BACK);
+    nb_vals(&b.s, &v);
+    CHECK(strcmp(b.s.vals.name, "PANEL") == 0);
+}
+
+/** @brief CALIBRATE: NEXT only on a face taken, BACK gathers the face
+ *  before, the sixth asks for the solve, the result goes back to the hub;
+ *  REFUSED offers AGAIN. */
+TEST_CASE(calibrate_steps_on_and_back)
+{
+    static bs_t b;
+    bs_start(&b, RCNODE_ROLE_ANGLE, RCNODE_LANG_EN);
+    bs_setup(&b);
+    CHECK_EQ(tap_on(&b, NB_A_TILE + NB_T_CAL), NRF_ACT_CAL);
+    CHECK_EQ(b.s.cal.step, 0);
+    CHECK(shows_off(&b, NB_A_NEXT));
+    CHECK(shows_off(&b, NB_A_PREV));
+    CHECK_EQ(nb_tap(&b.s, NB_A_NEXT, false, b.now, false), NRF_ACT_NONE);
+    for (unsigned k = 0u; k + 1u < NAF_CAL_STEPS; ++k) {
+        nb_cal_taken(&b.s, true);
+        CHECK_EQ(tap_on(&b, NB_A_NEXT), NRF_ACT_CAL);
+        CHECK_EQ(b.s.cal.step, k + 1u);
+        CHECK(!b.s.cal.taken);
+    }
+    CHECK_EQ(tap_on(&b, NB_A_PREV), NRF_ACT_CAL);
+    CHECK_EQ(b.s.cal.step, NAF_CAL_STEPS - 2u);
+    nb_cal_taken(&b.s, true);
+    CHECK_EQ(tap_on(&b, NB_A_NEXT), NRF_ACT_CAL);
+    nb_cal_taken(&b.s, true);
+    CHECK_EQ(tap_on(&b, NB_A_NEXT), NRF_ACT_CAL_SOLVE);
+    nb_cal_done(&b.s, false, NULL, false);
+    CHECK(b.s.cal.done);
+    CHECK_EQ(tap_on(&b, NB_A_AGAIN), NRF_ACT_CAL);
+    CHECK_EQ(b.s.cal.step, 0);
+    CHECK(!b.s.cal.done);
+    nb_cal_done(&b.s, true, NULL, true);
+    CHECK(b.s.cal.ok && b.s.cal.saved);
+    CHECK_EQ(tap_on(&b, NB_A_DONE), NRF_ACT_NONE);
+    CHECK_EQ(b.s.scr, NB_HUB);
+    /* A start the console refuses goes back to the hub. */
+    (void)tap_on(&b, NB_A_TILE + NB_T_CAL);
+    nb_cal_abort(&b.s);
+    CHECK_EQ(b.s.scr, NB_HUB);
+}
+
+/** @brief ZERO asks for the zero; its answer stands 2s.  MAX/MIN's RESET
+ *  PEAKS asks for the reset; the tag goes home.  No target holds: a tap
+ *  acts once. */
+TEST_CASE(zero_and_reset_are_taps)
+{
+    static bs_t b;
+    bs_start(&b, RCNODE_ROLE_ANGLE, RCNODE_LANG_EN);
+    b.l.linked = false;
+    bs_home(&b);
+    CHECK_EQ(tap_on(&b, NB_A_ZERO), NRF_ACT_ZERO);
+    nb_zero_done(&b.s, NAF_ZERO_TAKEN, b.now);
+    CHECK_EQ(b.s.note, NB_N_ZERO_SET);
+    (void)nb_tick(&b.s, b.now + NAF_MSG_MS, false);
+    CHECK_EQ(b.s.note, NB_N_NONE);
+    nb_page(&b.s, &b.l, b.now, &s_p);
+    for (unsigned i = 0u; i < s_p.n; ++i) {
+        CHECK((s_p.it[i].flags & NUI_F_REPEAT) == 0u);
+    }
+    bs_start(&b, RCNODE_ROLE_POWER, RCNODE_LANG_EN);
+    bs_home(&b);
+    CHECK_EQ(tap_on(&b, NB_A_PEAKS), NRF_ACT_NONE);
+    CHECK_EQ(b.s.scr, NB_PEAKS);
+    CHECK_EQ(tap_on(&b, NB_A_RESET), NRF_ACT_RESET);
+    CHECK_EQ(tap_on(&b, NB_A_BACK), NRF_ACT_NONE);
+    CHECK_EQ(b.s.scr, NB_HOME);
+    /* The POWER home has no ZERO. */
+    CHECK_EQ(nb_tap(&b.s, NB_A_ZERO, false, b.now, true), NRF_ACT_NONE);
+}
+
+/** @brief The power popup's OFF and KEEP ON are targets; the focused one
+ *  is framed. */
+TEST_CASE(the_power_popup_offers_off_and_keep_on)
+{
+    static bs_t b;
+    CHECK_EQ(bs_scene("off-ask", RCNODE_LANG_EN, &b), 0);
+    bs_page(&b, &s_p);
+    const nui_item_t *keep = nui_find(&s_p, NB_A_KEEP);
+    const nui_item_t *off = nui_find(&s_p, NB_A_OFF);
+    CHECK(keep != NULL && off != NULL);
+    CHECK((keep->flags & NUI_F_ON) != 0u);
+    CHECK((off->flags & NUI_F_ON) == 0u);
+    b.o.focus_off = true;
+    bs_page(&b, &s_p);
+    CHECK((nui_find(&s_p, NB_A_OFF)->flags & NUI_F_ON) != 0u);
+}
+
+int main(void)
+{
+    RUN(boot_goes_home_at_10s_or_with_a_link);
+    RUN(setup_is_dim_while_linked);
+    RUN(every_setting_opens_and_goes_back);
+    RUN(a_popup_takes_its_choice_and_cancel_keeps);
+    RUN(the_keypad_takes_a_value_in_range);
+    RUN(the_keyboard_types_a_name);
+    RUN(save_stores_and_reads_saved);
+    RUN(leaving_with_changes_asks);
+    RUN(idle_and_link_leave_setup);
+    RUN(calibrate_steps_on_and_back);
+    RUN(zero_and_reset_are_taps);
+    RUN(the_power_popup_offers_off_and_keep_on);
+    return test_summary("node_bui_nav");
+}
