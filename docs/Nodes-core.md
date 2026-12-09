@@ -10,7 +10,7 @@ role rules. A board adds a header and a driver to it; a node or the Dial
 adds its protocol and its faces. This page holds what the core contains,
 which board uses what, and how a node picks its role. The nodes' own pages
 are [The sensor nodes](Nodes.md), [The nodes' own settings](Nodes-setup.md),
-[The round node's faces](Nodes-round.md), [The C6-1.47 node](Nodes-c6147.md)
+[The round node's screens](Nodes-round.md), [The C6-1.47 node](Nodes-c6147.md)
 and [The M5Stack Dial](Dial.md).
 
 Waveshare, LCDWIKI, M5Stack and Guition are names of their owners.
@@ -128,7 +128,7 @@ from 5,000ms: the choice OFF or KEEP ON; held 10,000ms: unbind), the
 dimming to 30% (`NCORE_LATCH_DIM_PCT`) after 30s (`NCORE_DIM_S_DEFAULT`),
 the auto off after 10min (`NCORE_AUTO_OFF_MIN_DEFAULT`) without link, touch,
 key or console hold, and the cutoff's BATTERY EMPTY message for 2,000ms
-before the release. Its faces are [The round node's faces](Nodes-round.md#the-power-messages).
+before the release. Its popups are [The round node's screens](Nodes-round.md#the-power-popups).
 
 ### Store and console
 

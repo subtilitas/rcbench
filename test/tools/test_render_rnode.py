@@ -1,4 +1,4 @@
-"""render_rnode.py: the committed round node faces against the current render.
+"""render_rnode.py: the committed node screens against the current render.
 
 One scene is rendered into a scratch folder with the renderer built once:
 --check passes on the image the tool wrote and fails on one changed pixel,
@@ -27,15 +27,16 @@ def renderer(tmp_path_factory):
         skip_or_fail("cc is not on PATH")
     if importlib.util.find_spec("PIL") is None:
         skip_or_fail("Pillow is not installed")
-    return rt.build(tmp_path_factory.mktemp("render_rnode"))
+    return rt.build(tmp_path_factory.mktemp("render_rnode"), rt.SOURCES_185,
+                    "render_bnode")
 
 
 @pytest.fixture
 def images(renderer, tmp_path, monkeypatch, capsys):
     """A scratch image folder holding the English render of one scene."""
-    monkeypatch.setattr(rt, "build", lambda tmp: renderer)
-    assert run(monkeypatch, NAME, "--lang", "en", "--dir",
-               str(tmp_path)) == 0
+    monkeypatch.setattr(rt, "build", lambda tmp, sources, name: renderer)
+    assert run(monkeypatch, NAME, "--lang", "en", "--board", "ws185",
+               "--dir", str(tmp_path)) == 0
     assert f"wrote {tmp_path / PNG}" in capsys.readouterr().out
     return tmp_path
 
@@ -48,8 +49,8 @@ def run(monkeypatch, *args):
 
 def check(monkeypatch, images):
     """Run --check on the one image of the scratch folder."""
-    return run(monkeypatch, NAME, "--lang", "en", "--dir", str(images),
-               "--check")
+    return run(monkeypatch, NAME, "--lang", "en", "--board", "ws185",
+               "--dir", str(images), "--check")
 
 
 def test_a_written_image_passes_the_check(images, monkeypatch, capsys):
@@ -101,14 +102,14 @@ def test_a_missing_image_fails(images, monkeypatch, capsys):
 
 def test_the_german_image_goes_into_the_de_folder(images, monkeypatch):
     """German renders are written under de/."""
-    assert run(monkeypatch, NAME, "--lang", "de", "--dir",
-               str(images)) == 0
+    assert run(monkeypatch, NAME, "--lang", "de", "--board", "ws185",
+               "--dir", str(images)) == 0
     assert (images / "de" / PNG).is_file()
 
 
 def test_an_unknown_name_stops_the_tool(renderer, monkeypatch):
     """A name that is no scene is refused before anything is drawn."""
-    monkeypatch.setattr(rt, "build", lambda tmp: renderer)
+    monkeypatch.setattr(rt, "build", lambda tmp, sources, name: renderer)
     with pytest.raises(SystemExit) as stop:
         run(monkeypatch, "no-such-scene", "--check")
     assert "unknown" in str(stop.value)
@@ -117,7 +118,7 @@ def test_an_unknown_name_stops_the_tool(renderer, monkeypatch):
 def test_an_output_file_takes_one_scene_and_one_language(
         renderer, monkeypatch, tmp_path):
     """--output needs one language and one board; with both it writes."""
-    monkeypatch.setattr(rt, "build", lambda tmp: renderer)
+    monkeypatch.setattr(rt, "build", lambda tmp, sources, name: renderer)
     with pytest.raises(SystemExit):
         run(monkeypatch, NAME, "--board", "ws185", "-o",
             str(tmp_path / "x.png"))
@@ -130,8 +131,8 @@ def test_an_output_file_takes_one_scene_and_one_language(
 
 def test_every_scene_has_its_two_committed_images():
     """docs/img holds each board's scenes in English and in German."""
-    for prefix, _, skip in rt.BOARDS.values():
-        for name in rt.SCENES:
+    for prefix, _, skip, scenes in rt.BOARDS.values():
+        for name in scenes:
             if name in skip:
                 continue
             for sub in rt.LANGS.values():
@@ -141,8 +142,8 @@ def test_every_scene_has_its_two_committed_images():
 
 def test_the_landscape_board_draws_the_angle_role_only():
     """The turned frame shows no POWER role face and every ANGLE one."""
-    _, args, skip = rt.BOARDS["c6147l"]
+    _, args, skip, _ = rt.BOARDS["c6147l"]
     assert args == ["c6147", "left"]
     assert rt.POWER_ONLY <= skip
     assert "angle" not in skip and "angle-turn" not in skip
-    assert "angle-turn" in rt.BOARDS["ws185"][2]
+    assert "angle-turn" not in rt.BOARDS["ws185"][3]

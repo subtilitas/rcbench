@@ -1,27 +1,28 @@
 #!/usr/bin/env python3
-"""Render the touch nodes' faces on the host and save them as PNG images.
+"""Render the touch nodes' screens on the host and save them as PNG images.
 
-The faces are built by firmware/node/main/node_rface.c, the code the node
-firmware of the Waveshare ESP32-S3-Touch-LCD-1.85 and of the Waveshare
-ESP32-C6-Touch-LCD-1.47 runs, from the fixed states in
-test/host/render_rnode.c.  The 1.85's are drawn by dk518_render_scene() at
-360 x 360, the C6-1.47's by dkr_render_scene() at 172 x 320 and, turned to
-landscape with USB-C at the left (ORIENTATION, the ANGLE role only), at
-320 x 172 (shared/dial).  A PNG (Portable Network Graphics) image is
-written for each face as the node's frame holds it: English into
+The Waveshare ESP32-S3-Touch-LCD-1.85's screens are the bench-style pages
+of firmware/node/main/node_bui*.c from the fixed states in
+test/host/bui_scenes.h (test/host/render_bnode.c), drawn by nui_draw() at
+360 x 360.  The Waveshare ESP32-C6-Touch-LCD-1.47's faces are built by
+firmware/node/main/node_rface.c from the fixed states in
+test/host/render_rnode.c and drawn by dkr_render_scene() at 172 x 320 and,
+turned to landscape with USB-C at the left (ORIENTATION, the ANGLE role
+only), at 320 x 172 (shared/dial).  A PNG (Portable Network Graphics) image
+is written for each screen as the node's frame holds it: English into
 docs/img/rnode-<scene>.png, docs/img/c6node-<scene>.png and
 docs/img/c6land-<scene>.png, German into docs/img/de/.
 
     python3 tools/render_rnode.py                 # every face, every board
-    python3 tools/render_rnode.py meter -o /tmp/m.png --lang de
+    python3 tools/render_rnode.py meter -o /tmp/m.png --lang de --board ws185
     python3 tools/render_rnode.py --board c6147 angle
     python3 tools/render_rnode.py --board c6147l angle   # landscape
     python3 tools/render_rnode.py --check         # the committed images match
 
 --check compares pixels, not encoded bytes, and fails on any difference.
-That every string fits the glass (inside radius 150 on the 1.85, inside
-the rounded text area on the C6-1.47) is test_node_rface's and
-test_node_aface's, in the host suite.
+That every string and every target fits the glass (inside radius 174 on
+the 1.85, inside the rounded text area on the C6-1.47) is test_node_bui's,
+test_node_rface's and test_node_aface's, in the host suite.
 
 SPDX-License-Identifier: MIT
 """
@@ -74,8 +75,24 @@ SOURCES = [
             for p in (REPO / "shared" / "gfx").glob("*.c")),
 ]
 
+# The 1.85's bench-style screens: the pages and the parts they are built
+# from, with what they read.
+SOURCES_185 = [
+    "test/host/render_bnode.c",
+    "firmware/node/main/node_bui.c",
+    "firmware/node/main/node_bui_set.c",
+    "firmware/node/main/node_bui_page.c",
+    "firmware/node/main/node_bui_ang.c",
+    "firmware/node/main/node_bui_keys.c",
+    "shared/dial/nui_frame.c",
+    "shared/dial/nui_draw.c",
+    "shared/dial/nui_build.c",
+    *(s for s in SOURCES if s != "test/host/render_rnode.c"),
+]
+
 INCLUDES = [
     "firmware/node/main",
+    "test/host",
     "shared/dial/include",
     "shared/gfx/include",
     "shared/ui/include",
@@ -122,6 +139,57 @@ SCENES = {
     "on-usb": "OFF on USB: UNPLUG TO SWITCH OFF",
 }
 
+# The 1.85's bench-style screens, in bui_scenes.h's order: name -> what it
+# shows.
+SCENES_185 = {
+    "boot": "the boot screen 3s in: board, role, BLE name, firmware, SETUP",
+    "meter": "the POWER home in a run on a 6S pack, linked",
+    "no-sensor": "the POWER home without a window from the INA228, on USB",
+    "extremes": "MAX/MIN: the run's highest and lowest, RESET PEAKS",
+    "angle": "the ANGLE home linked, +12.4 deg, LENGTH 60mm from the panel",
+    "angle-local": "the ANGLE home without a link, -23.0 deg",
+    "angle-steep": "about Y, HINGE STEEP 0.62g, NOT CALIBRATED",
+    "angle-too-steep": "HINGE TOO STEEP 0.31g, the number dimmed",
+    "angle-no-length": "no LENGTH: SET LENGTH FOR mm",
+    "zero-set": "ZERO SET: this screen only, not saved",
+    "zero-panel": "ZERO refused while linked: ZERO ON THE PANEL",
+    "battery-low": "the cell at 3.48V: BATTERY LOW",
+    "setup-hub": "SETUP's hub in the POWER role, nothing to save",
+    "setup-hub-dirty": "the hub with changes: SAVE in green",
+    "setup-angle-hub": "SETUP's hub in the ANGLE role",
+    "setup-node": "NODE's list: ROLE, NAME",
+    "setup-sensor": "SENSOR's list: INA228 ADDRESS, SHUNT, INA228 RANGE",
+    "setup-light": "LIGHT's list",
+    "setup-mount": "MOUNT's list: NODE AXIS, LENGTH, ARC SCALE",
+    "setup-screen": "SCREEN's list: DIM AFTER, AUTO OFF",
+    "setup-role": "ROLE's popup list",
+    "setup-addr": "INA228 ADDRESS's popup list on 0x45",
+    "setup-range": "INA228 RANGE's popup list",
+    "setup-light-pick": "LIGHT's popup list",
+    "setup-axis": "NODE AXIS's popup list",
+    "setup-arc": "ARC SCALE's popup list",
+    "setup-dim": "DIM AFTER's popup list",
+    "setup-shunt": "SHUNT's keypad at 125uOhm",
+    "setup-shunt-refused": "SHUNT's keypad: 20uOhm refused, the range amber",
+    "setup-length": "LENGTH's keypad at 55mm",
+    "setup-name": "NAME's keyboard, 4 characters in",
+    "setup-name-digits": "NAME's keyboard on its digits page",
+    "setup-scan": "I2C SCAN of the board's bus, its own parts named",
+    "setup-leave": "UNSAVED CHANGES: STAY, DISCARD, SAVE",
+    "setup-panel": "SETUP tapped while linked: SETUP ON THE PANEL",
+    "cal-step": "CALIBRATE step 3 of 6, held still 1.2s of 2s",
+    "cal-taken": "CALIBRATE step 3 taken: NEXT lights",
+    "cal-result": "CALIBRATE's result: |g| per face, ACCEPTED",
+    "cal-refused": "CALIBRATE refused: AGAIN, DONE",
+    "off-warn": "the PWR key held 5s: release to switch off",
+    "off-ask": "SWITCH OFF?: KEEP ON framed, OFF",
+    "battery-empty": "the cell under 3.30V: BATTERY EMPTY",
+    "on-usb": "OFF on USB: UNPLUG TO SWITCH OFF",
+    "switching-off": "the latch released: SWITCHING OFF",
+    "update-ask": "an update offered: the BOOT key held accepts",
+    "update-send": "an update under way at 42%",
+}
+
 LANGS = {"en": ".", "de": "de"}
 
 # The scenes the C6-1.47 shows in the POWER role only: its landscape frame
@@ -130,29 +198,31 @@ POWER_ONLY = {"boot", "meter", "no-sensor", "extremes", "setup-list",
               "setup-role", "setup-addr", "setup-shunt", "setup-name",
               "setup-scan"}
 
-# The boards: the images' prefix, the renderer's last arguments, and the
+# The boards: the images' prefix, the renderer's last arguments, the
 # scenes the board never shows (the C6-1.47 has no latch: its off is deep
 # sleep, so no ON USB message; only its screen turns, so only it has
-# ORIENTATION and the landscape boot face).
+# ORIENTATION and the landscape boot face), and its scenes.
 BOARDS = {
-    "ws185": ("rnode", [], {"cal-edge", "angle-turn", "angle-boot"}),
-    "c6147": ("c6node", ["c6147"], {"on-usb", "angle-boot"}),
-    "c6147l": ("c6land", ["c6147", "left"], {"on-usb"} | POWER_ONLY),
+    "ws185": ("rnode", [], set(), SCENES_185),
+    "c6147": ("c6node", ["c6147"], {"on-usb", "angle-boot"}, SCENES),
+    "c6147l": ("c6land", ["c6147", "left"], {"on-usb"} | POWER_ONLY, SCENES),
 }
 
 
-def build(tmp: pathlib.Path) -> pathlib.Path:
-    """Build the faces' renderer.
+def build(tmp: pathlib.Path, sources: list[str], name: str) -> pathlib.Path:
+    """Build a renderer.
 
     Args:
         tmp: The folder the program goes into.
+        sources: Its sources.
+        name: The program's name.
 
     Returns:
         The program's path.
     """
-    exe = tmp / "render_rnode"
+    exe = tmp / name
     cmd = ["cc", "-O2", "-g", *STRICT, *FP_FLAGS, "-o", str(exe)]
-    cmd += [str(REPO / s) for s in SOURCES]
+    cmd += [str(REPO / s) for s in sources]
     for inc in INCLUDES:
         cmd += ["-I", str(REPO / inc)]
     cmd += ["-lm"]
@@ -221,7 +291,7 @@ def main() -> int:
     """
     ap = argparse.ArgumentParser()
     ap.add_argument("scenes", nargs="*",
-                    help=f"subset of {', '.join(SCENES)} (default: all)")
+                    help="subset of the board's scenes (default: all)")
     ap.add_argument("-o", "--output", type=pathlib.Path,
                     help="write a single scene here instead of docs/img/")
     ap.add_argument("--dir", type=pathlib.Path,
@@ -244,14 +314,13 @@ def main() -> int:
     except ImportError:
         sys.exit("Pillow is required: pip install pillow")
 
-    wanted = args.scenes or list(SCENES)
-    for name in wanted:
-        if name not in SCENES:
-            sys.exit(f"unknown scene {name!r}; expected one of "
-                     f"{', '.join(SCENES)}")
     langs = list(LANGS) if args.lang == "all" else [args.lang]
     boards = list(BOARDS) if args.board == "all" else [args.board]
-    if args.output and (len(wanted) != 1 or len(langs) != 1
+    known = set(SCENES) | set(SCENES_185)
+    for name in args.scenes:
+        if name not in known:
+            sys.exit(f"unknown scene {name!r}")
+    if args.output and (len(args.scenes) != 1 or len(langs) != 1
                         or len(boards) != 1):
         sys.exit("--output takes exactly one scene, one --lang and one "
                  "--board")
@@ -259,9 +328,15 @@ def main() -> int:
     failed = False
     with tempfile.TemporaryDirectory() as td:
         tmp = pathlib.Path(td)
-        exe = build(tmp)
+        exes = {
+            "ws185": build(tmp, SOURCES_185, "render_bnode"),
+            "c6": build(tmp, SOURCES, "render_rnode"),
+        }
         for board in boards:
-            prefix, _, skip = BOARDS[board]
+            prefix, _, skip, scenes = BOARDS[board]
+            exe = exes["ws185" if board == "ws185" else "c6"]
+            wanted = [n for n in (args.scenes or list(scenes))
+                      if n in scenes]
             for lang in langs:
                 for name in wanted:
                     if name in skip:

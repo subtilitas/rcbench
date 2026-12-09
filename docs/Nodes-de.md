@@ -52,7 +52,7 @@ enthält den Hinweis des Projekts.
 | die Seite des Panels für die eigenen Einstellungen des Knotens, in der Host-Suite getestet | `shared/ui/node_cfg_link.c` |
 | Display und Touch des Anzeigeknotens | `firmware/nodecore/lcd/nc_lcd.c` und `ili9341.c` (über `firmware/node/main/node_lcd.c`), `firmware/node/main/node_disp.c` |
 | der Code, den die Knoten und das Dial teilen: Boards, Display, Touch, Zelle und Latch, Speicher, BLE-Basis, Rollenregeln | [Der Node-Kern](Nodes-core-de.md): `firmware/nodecore`, `shared/ncore` |
-| Gesichter, SETUP und Winkelrolle des runden Knotens und des C6-1.47-Knotens | [Die Gesichter des runden Knotens](Nodes-round-de.md), [Der C6-1.47-Knoten](Nodes-c6147-de.md) |
+| Gesichter, SETUP und Winkelrolle des runden Knotens und des C6-1.47-Knotens | [Die Bildschirme des runden Knotens](Nodes-round-de.md), [Der C6-1.47-Knoten](Nodes-c6147-de.md) |
 | die Konsole | `firmware/node/main/node_console.c` |
 | die Servo-Rolle: die UART-Verbindung zum Core2350B, die Pumpe, `srv` auf der Konsole | `firmware/node/main/node_srv_link.c`, `firmware/node/main/node_srv.c` |
 | die Sicherheitsentscheidungen und die Abfrage des Servoknotens, unter der Host-Testsuite | `firmware/node/main/node_srv_policy.c`, `firmware/node/main/node_srv_poll.c` |
@@ -724,7 +724,7 @@ Rolle ANGLE, gewählt im eigenen SETUP des Knotens oder mit `role pwr` und
 
 | Knoten | Chip | Release-Dateien | Seite |
 | --- | --- | --- | --- |
-| runder Knoten (ESP32-S3-Touch-LCD-1.85) | ESP32-S3, 16MB Flash | `rcbench-node-ws185-merged-<version>.bin` für USB, `rcbench-node-ws185-<version>.bin` für das Update über Bluetooth LE | [Die Gesichter des runden Knotens](Nodes-round-de.md) |
+| runder Knoten (ESP32-S3-Touch-LCD-1.85) | ESP32-S3, 16MB Flash | `rcbench-node-ws185-merged-<version>.bin` für USB, `rcbench-node-ws185-<version>.bin` für das Update über Bluetooth LE | [Die Bildschirme des runden Knotens](Nodes-round-de.md) |
 | C6-1.47-Knoten | ESP32-C6, 8MB Flash | `rcbench-node-c6147-merged-<version>.bin`, `rcbench-node-c6147-<version>.bin` | [Der C6-1.47-Knoten](Nodes-c6147-de.md) |
 
 Jede Datei hat eine `.sig`-Datei. Die Zeile LEISTUNGSKNOTEN von UPDATES

@@ -12,7 +12,7 @@ fügt sein Protokoll und seine Gesichter hinzu. Diese Seite enthält, was der
 Kern umfasst, welches Board was nutzt und wie ein Knoten seine Rolle
 wählt. Die Seiten der Knoten selbst sind [Die Sensorknoten](Nodes-de.md),
 [Die eigenen Einstellungen der Knoten](Nodes-setup-de.md),
-[Die Gesichter des runden Knotens](Nodes-round-de.md),
+[Die Bildschirme des runden Knotens](Nodes-round-de.md),
 [Der C6-1.47-Knoten](Nodes-c6147-de.md) und
 [Das M5Stack Dial](Dial-de.md).
 
@@ -141,7 +141,7 @@ gehalten: die Warnung; ab 5.000ms losgelassen: die Wahl OFF oder KEEP ON;
 automatische Abschaltung nach 10min (`NCORE_AUTO_OFF_MIN_DEFAULT`) ohne
 Verbindung, Touch, Taste oder Konsolen-Halt und die Meldung BATTERY EMPTY
 der Abschaltung für 2.000ms vor dem Lösen. Seine Gesichter sind
-[Die Gesichter des runden Knotens](Nodes-round-de.md#die-meldungen-der-selbsthaltung).
+[Die Bildschirme des runden Knotens](Nodes-round-de.md#die-popups-der-selbsthaltung).
 
 ### Speicher und Konsole
 

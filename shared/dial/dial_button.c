@@ -108,6 +108,19 @@ unsigned dial_button_step(dial_button_t *b, bool down, int32_t turns,
     return act;
 }
 
+unsigned dial_button_pick(dial_button_t *b, bool off, uint32_t now)
+{
+    if (b->stage != DIAL_OFF_ASK) {
+        return 0u;
+    }
+    b->stage = DIAL_OFF_NONE;
+    b->focus_off = false;
+    b->idle_ms = now;
+    /* A press of the key under way answers nothing more. */
+    b->own = b->down;
+    return off ? DIAL_BTN_OFF : DIAL_BTN_KEEP;
+}
+
 void dial_button_yield(dial_button_t *b, bool down, uint32_t now)
 {
     b->stage = DIAL_OFF_NONE;

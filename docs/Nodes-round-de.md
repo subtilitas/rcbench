@@ -1,4 +1,4 @@
-# Die Gesichter des runden Knotens
+# Die Bildschirme des runden Knotens
 
 <sub>[English](Nodes-round.md) · **Deutsch**</sub>
 
@@ -13,202 +13,262 @@ Rolle POWER liest er den INA228 an Stecker J7 (Pin 1 SCL IO10, Pin 2 SDA
 IO11, Pin 3 3,3V, Pin 4 GND) und bedient das Panel wie der
 Leistungsknoten ([Die Sensorknoten](Nodes-de.md)). In der Rolle ANGLE
 liest er den Ausschlag eines Ruders aus seinem QMI8658 und sendet ihn als
-Winkelknoten an das Panel. Diese Seite beschreibt seine Gesichter in
-beiden Rollen, seine Touch-Zonen, sein eigenes SETUP und das KALIBRIEREN
-in 6 Schritten. Eine Meldung der Selbsthaltung (Warnung und Auswahl des
-Ausschaltens, AKKU LEER, AN USB) geht in beiden Rollen vor.
+Winkelknoten an das Panel. Diese Seite beschreibt seine Bildschirme in
+beiden Rollen, sein SETUP, das KALIBRIEREN in 6 Schritten und die Popups
+der Selbsthaltung. Die Bildschirme sind aus den Teilen des Panels gebaut
+([Bildschirme](Screens-de.md)): das Band mit seinem Tag, der SETUP-Hub aus
+Kacheln, Listen mit dem Wert rechts, Popup-Listen, das Ziffernfeld und die
+Tastatur, Schaltflächen und Messwert-Karten.
 
 | Teil | Wo |
 | --- | --- |
-| Zustand und Szenen der Gesichter: Start, METER, EXTREMES, ANGLE, SETUP, KALIBRIEREN, Update, unter der Host-Suite | `firmware/node/main/node_rface.c` |
-| die ANGLE-Gesichter, die Gesichter von KALIBRIEREN und die Meldungen der Selbsthaltung, unter der Host-Suite | `firmware/node/main/node_aface.c` |
+| Band, Schaltflächen, Zeilen, Kacheln, Popup-Listen, Tasten, Karten und die Geste des Fingers auf dem Rahmen eines Boards, unter der Host-Suite | `shared/dial/nui_frame.c`, `nui_draw.c`, `nui_build.c` |
+| Zustand und Tipps der Bildschirme, unter der Host-Suite | `firmware/node/main/node_bui.c` |
+| Kacheln, Zeilen, Werte und Auswahlen des SETUP | `firmware/node/main/node_bui_set.c` |
+| der Startbildschirm, die POWER-Startseite, MAX/MIN, der Hub, die Listen, die Popups | `firmware/node/main/node_bui_page.c` |
+| die ANGLE-Startseite und KALIBRIEREN | `firmware/node/main/node_bui_ang.c` |
+| Ziffernfeld und Tastatur | `firmware/node/main/node_bui_keys.c` |
 | die Winkelrolle: Messwerte, NULLPUNKT, LÄNGE, die Einstellungen, die Kalibrierung | `firmware/node/main/node_ang.c` |
-| der Anzeige-Task: die Touch-Zonen, die Werte, das Bild | `firmware/node/main/node_rdisp.c` |
-| die Touch-Zonen, unter der Host-Suite | `shared/dial/dial_rtouch.c` |
-| das Zeichnen bei 360 × 360, unter der Host-Suite | `shared/dial/dk518_draw.c` |
+| der Anzeige-Task: der Touch, die Werte, das Bild | `firmware/node/main/node_rdisp.c` |
 | das Hochfahren des Boards, das Bild, die PWR-Taste | `firmware/node/main/node_ws185.c` |
-| die eingecheckten Gesichter | `tools/render_rnode.py`, `docs/img/de/rnode-*.png` |
+| die eingecheckten Bildschirme | `tools/render_rnode.py`, `docs/img/de/rnode-*.png` |
 
-## Gesichter
+## Das Glas
 
-Die Gesichter sind die runde Oberfläche des Dials
-(`dk518_render_scene()`), gebaut aus den eigenen Messwerten des Knotens.
-Jeder Text liegt innerhalb von Radius 150 um die Mitte, jeder Messwert in
-seiner Zelle (`test_node_rface`, Englisch und Deutsch). Jedes Gesicht außer
-dem Update trägt den Titel (der NAME des Knotens, sonst die Rolle und die
-letzten 4 Zeichen des BLE-Namens, `LEISTUNG-3A10`), die Pille `PANEL` mit
-verbundenem Panel und sonst `LOKAL`, die Balken aus dem RSSI der
-Verbindung (Empfangsfeldstärke: 4 Balken ab -60dBm, 3 ab -70dBm, 2 ab
--80dBm, sonst 1) und die Batterie: die Ladung der Zelle von 3,30V (0%) bis
-4,20V (100%), oder `USB` bei einer Lesung unter 1,00V.
+Das Glas misst 47,0mm für 360 Pixel: 7,66px/mm. Das kleinste Ziel des
+Panels ist 48px bei 6,67px/mm, 7,2mm (`UI_TAP_MIN`). Am runden Knoten ist
+jedes Ziel (eine Schaltfläche, eine Zeile, eine Kachel, eine Taste) in
+beiden Richtungen 56px (7,3mm) oder größer. Jeder Text und jedes Ziel liegt
+innerhalb des sicheren Kreises, Radius 174 um die Mitte, 6px (0,8mm)
+innerhalb des Glasrands (`test_node_bui`, Englisch und Deutsch, jeder
+Bildschirm). Die Zeilen des Bildschirms:
 
-| Gesicht | Inhalt |
+| Zeilen | Teil |
 | --- | --- |
-| ![Das Startgesicht](img/de/rnode-boot.png) | 10s nach dem Start: Board, Rolle, BLE-Name, Firmware, die Restzeit als Ring in Schritten von 100ms; `DRÜCKEN: SETUP` solange kein Panel verbunden ist. Eine Verbindung oder das Ende der 10s führt zu METER, in der Rolle ANGLE zum ANGLE-Gesicht |
-| ![METER](img/de/rnode-meter.png) | SPANN., STROM, LEIST. (die Mittel der letzten 200ms), VERBR. in mAh und ENERGIE in Wh (die Summen des Laufs aus CHARGE und ENERGY des INA228, gezählt ab dem Start des Laufs bei 5A für 100ms), TEMP (der heißeste TMP1075). Ringe: der Strom gegen den Vollausschlag des INA228 (163,84mV oder 40,96mV über dem Shunt), gegen den Uhrzeigersinn bei negativem Strom; die Spannung gegen die erste Pack-Lesung von 1,00V oder mehr × 1,25; die Leistung gegen ihr Produkt |
-| ![METER ohne Sensor](img/de/rnode-no-sensor.png) | kein Fenster vom INA228 in den letzten 200ms: Striche und `KEIN SENSOR` |
-| ![EXTREMES](img/de/rnode-extremes.png) | Spannung, Strom und Leistung, höchster (MAX) und tiefster (MIN) Wert. Ein DRÜCKEN setzt die sechs und mAh und Wh des Laufs zurück |
-| ![Das Update](img/de/rnode-update-ask.png) | ein Firmware-Update über Bluetooth LE: die BOOT-Taste (IO0) 1s gehalten nimmt es innerhalb von 30s an; ohne Halten ist es abgelehnt |
+| 22 bis 77 | der Tag: der Name des Bildschirms, ein Winkel nach links, wo er zurückgeht; höchstens 145px breit |
+| 80 bis 95 | die Statuszeile: die Verbindung, ihre Balken, die Batterie |
+| 100 bis 273 | der Körper: 3 Zeilen von 56px im Abstand von 59px, 2 × 2 Kacheln oder die Messwert-Karten |
+| 278 bis 333 | die Leiste: 1 Schaltfläche von 162px oder 2 von 78px |
 
-Ein Gesicht, dessen Inhalt sich geändert hat, wird ganz gezeichnet und ganz
-gesendet: 259.200 Byte auf dem QSPI-Bus (Quad Serial Peripheral Interface)
-bei 40MHz, etwa 13ms. METER ändert sich höchstens 5-mal pro Sekunde.
+Die Statuszeile zeigt einen grünen Punkt und `PANEL`, solange ein Panel
+verbunden ist, sonst einen grauen Punkt und `LOKAL`; die Balken aus dem
+RSSI der Verbindung (Empfangsfeldstärke: 4 Balken ab -60dBm, 3 ab -70dBm,
+2 ab -80dBm, sonst 1); die Batterie von 3,30V (0%) bis 4,20V (100%) in
+Grün, unter 3,50V in Bernstein, oder `USB` bei einer Lesung unter 1,00V.
 
-## Das ANGLE-Gesicht
+Ein Tipp wirkt, wenn der Finger auf dem Ziel abhebt, auf dem er aufsetzte;
+ein Finger, der von seinem Ziel gleitet, tippt nichts. Eine Bewegung von
+mehr als 10px (1,3mm; am Panel 8px) ist ein Ziehen: auf einer Liste
+blättert es in ganzen Zeilen, eine Zeile je 59px Weg, und tippt nichts.
+Eine Liste zeigt nie eine angeschnittene Zeile; ein Rollbalken neben den
+Zeilen zeigt, wo die gezeigten Zeilen stehen. Kein Bedienelement des
+Knotens schaltet Strom oder eine Spannung ein, also ist keines ein Halten.
 
-Das ANGLE-Gesicht zeigt den Ausschlag, den die Anzeige des Knotens liest,
+Eine Seite, deren Inhalt oder deren Ziel unter dem Finger sich geändert
+hat, wird ganz gezeichnet und ganz gesendet: 259.200 Byte auf dem QSPI-Bus
+(Quad Serial Peripheral Interface) bei 40MHz, etwa 13ms. Die Messwerte
+ändern sich höchstens 5-mal pro Sekunde. Der CST816 sitzt an seinem
+eigenen I2C-Bus (IO1 SDA, IO3 SCL) an 0x15, wird alle 20ms gelesen, und
+sein Auto-Sleep wird beim Start abgeschaltet. Jede Berührung zählt als
+Aktivität für das Dimmen und AUTO-AUS der Selbsthaltung.
+
+## Startbildschirm
+
+| Bildschirm | Zeigt |
+| --- | --- |
+| ![Der Startbildschirm](img/de/rnode-boot.png) | 10s nach dem Start: die Wortmarke, BOARD, ROLLE, BLE-Name, FIRMWARE, einen Balken der Restzeit in Schritten von 100ms und SETUP, solange kein Panel verbunden ist. Eine Verbindung oder das Ende der 10s führt zur Startseite der Rolle. In einer Rolle ohne Startseite bleibt der Startbildschirm |
+
+## Die POWER-Startseite
+
+Drei Messwert-Karten wie bei MOTOR & ESC am Panel: SPANN., STROM und
+LEIST., die Mittel der letzten 200ms, jede mit ihrem Farbstrich, der
+tiefsten Spannung (`min`) oder dem höchsten Strom und der höchsten
+Leistung (`max`) unter der Beschriftung und einem Balken: der Strom gegen
+den Vollausschlag des INA228 (163,84mV oder 40,96mV über dem Shunt), die
+Spannung gegen die erste Pack-Lesung von 1,00V oder mehr × 1,25, die
+Leistung gegen ihr Produkt. Unter den Karten stehen mAh und Wh des Laufs
+(CHARGE und ENERGY des INA228, gezählt ab dem Start des Laufs bei 5A für
+100ms) und der heißeste TMP1075. Die Leiste hält MAX/MIN und SETUP.
+
+| Bildschirm | Zeigt |
+| --- | --- |
+| ![Die POWER-Startseite](img/de/rnode-meter.png) | ein Lauf an einem 6S-Pack, verbunden: SETUP gedimmt |
+| ![Kein Sensor](img/de/rnode-no-sensor.png) | kein Fenster vom INA228 in den letzten 200ms: Striche und `KEIN SENSOR` in Bernstein, an USB |
+| ![MAX/MIN](img/de/rnode-extremes.png) | höchste (MAX) und tiefste (MIN) Spannung, Strom und Leistung; SPITZENWERTE ZURÜCKSETZEN setzt die sechs und mAh und Wh des Laufs zurück |
+
+## Die ANGLE-Startseite
+
+Die Karte AUSSCHLAG zeigt den Winkel, den die Anzeige des Knotens liest,
 mit einer Nachkommastelle und Vorzeichen, gegen den eigenen Nullpunkt des
-Knotens, wenn einer gesetzt ist. Darunter der Weg der Hinterkante,
-LÄNGE x sin(Winkel), in mm, wie in der RUDER-Anzeige des Panels. Ring 0
-läuft von 12 Uhr, im Uhrzeigersinn bei positivem und gegen den
-Uhrzeigersinn bei negativem Winkel: eine halbe Umdrehung bei BOGENSKALA
-(Vorgabe 45°) und nicht weiter. Der Titel trägt die Knotenachse, `X` oder
-`Y`.
+Knotens, wenn einer gesetzt ist; darunter die BOGENSKALA und ein Balken
+aus der Mitte, der bei BOGENSKALA (Vorgabe 45°) den Rand der Karte
+erreicht, nach rechts bei positivem Winkel. Die Karte HINTERKANTE zeigt
+den Weg der Hinterkante, LÄNGE x sin(Winkel), in mm, wie die RUDER-Anzeige
+des Panels, und darunter die LÄNGE in Kraft. Der Tag trägt den Titel des
+Knotens und seine Achse, `X` oder `Y`.
 
 | LÄNGE in Kraft | Woher sie kommt |
 | --- | --- |
 | die RUDER-LÄNGE des Panels, 10 bis 500mm | solange ein Panel verbunden ist und eine gesendet hat (`RCNODE_OP_LENGTH`); nie im Knoten gespeichert |
 | die eigene LÄNGE des Knotens, 0 oder 10 bis 500mm | ohne Verbindung, oder solange das verbundene Panel keine hat (seine LÄNGE unter 10mm) |
-| keine (0) | `LÄNGE FÜR mm EINGEBEN` statt des Wegs; der zweite Hinweis zeigt mit Verbindung `SETUP > LÄNGE` |
+| keine (0) | Striche und `LÄNGE FÜR mm EINGEBEN` in Bernstein |
 
-| Die Güte q des Scharniers um die Knotenachse | Gesicht |
+Unter den Karten stehen bis zu drei Statuszeilen:
+
+| Die Güte q des Scharniers um die Knotenachse | Zeilen |
 | --- | --- |
 | 0,87g oder mehr | `SCHARNIER OK` in Grün |
-| 0,50g bis 0,87g | `SCHARNIER STEIL 0.62g` in Bernstein, nach der Kalibrierung `SCHARNIER WAAGERECHT` in Bernstein |
-| unter 0,50g | `SCHARNIER ZU STEIL 0.31g` in Rot, die Zahl gedimmt, der Ring rot, `SCHARNIER WAAGERECHT` |
-| kein Frame in den letzten 100ms | `--`, kein Bogen, `KEIN SENSOR` |
+| 0,50g bis 0,87g | `SCHARNIER STEIL 0.62g` in Bernstein; nach der Kalibrierung `SCHARNIER WAAGERECHT` |
+| unter 0,50g | `SCHARNIER ZU STEIL 0.31g` und `SCHARNIER WAAGERECHT` in Rot, die Karten gedimmt |
+| kein Frame in den letzten 100ms | Striche, kein Balken, `KEIN SENSOR` |
 
-`NICHT KALIBRIERT` steht in Bernstein, solange keine Kalibrierung gilt. Die
-Zelle unter 3,50V fügt `AKKU SCHWACH 3.48V` in Bernstein unter der Zeile
-eines steilen Scharniers an. Der zweite Hinweis zeigt mit Verbindung
-`LÄNGE 60mm` und ohne Verbindung `HALTEN: NULLPUNKT`.
+`NICHT KALIBRIERT` steht in Bernstein, solange keine Kalibrierung gilt,
+`AKKU SCHWACH 3.48V` in Bernstein bei einer Zelle unter 3,50V.
 
-NULLPUNKT: die Mitte 1.000ms gehalten setzt die Anzeige des Knotens auf
-null, nur im RAM; die Frames auf der Verbindung behalten die gemessenen
-Winkel. Der Fortschritt eines Haltens zeigt sich ab 200ms als zweiter Ring
-innerhalb des Winkelrings, der sich über die 1.000ms füllt, mit
-`ZUM NULLEN HALTEN` und der gehaltenen Zeit; jedes Halten am runden
-Knoten, auch in SETUP und KALIBRIEREN, zeigt denselben Ring.
-`NULLPUNKT GESETZT`, `NUR DIESE ANZEIGE` und `NICHT GESPEICHERT` stehen
-danach 2s. Solange ein Panel verbunden ist, hält das Panel den Nullpunkt:
-das Halten zeigt 2s `NULLPUNKT AM PANEL` in Bernstein, und ein NULLPUNKT
-des Panels setzt den Nullpunkt der Anzeige sofort. Ein DRÜCKEN auf dem
-ANGLE-Gesicht öffnet SETUP, solange kein Panel verbunden ist.
+NULLPUNKT setzt die Anzeige des Knotens auf null, nur im RAM; die Frames
+auf der Verbindung behalten die gemessenen Winkel. `NULLPUNKT GESETZT`,
+`NUR DIESE ANZEIGE` und `NICHT GESPEICHERT` stehen 2s in den Statuszeilen.
+Solange ein Panel verbunden ist, hält das Panel den Nullpunkt: NULLPUNKT
+und SETUP sind gedimmt, ein Tipp auf NULLPUNKT zeigt 2s `NULLPUNKT AM
+PANEL`, ein Tipp auf SETUP `SETUP AM PANEL`, und ein NULLPUNKT des Panels
+setzt den Nullpunkt der Anzeige sofort.
 
-| Gesicht | Zeigt |
+| Bildschirm | Zeigt |
 | --- | --- |
-| ![ANGLE, verbunden](img/de/rnode-angle.png) | +12,4° mit LÄNGE 60mm vom Panel: +12,9mm, der Ring im Uhrzeigersinn |
-| ![ANGLE ohne Verbindung](img/de/rnode-angle-local.png) | -23,0°, -23,4mm, der Ring gegen den Uhrzeigersinn, `LOKAL`, `HALTEN: NULLPUNKT` |
+| ![ANGLE, verbunden](img/de/rnode-angle.png) | +12,4° mit LÄNGE 60mm vom Panel: +12,9mm |
+| ![ANGLE ohne Verbindung](img/de/rnode-angle-local.png) | -23,0°, -23,4mm, der Balken links der Mitte, `LOKAL` |
 | ![Ein steiles Scharnier](img/de/rnode-angle-steep.png) | um Y, q 0,62g, nicht kalibriert |
-| ![Ein zu steiles Scharnier](img/de/rnode-angle-too-steep.png) | q 0,31g: die Zahl gedimmt, der Ring rot |
+| ![Ein zu steiles Scharnier](img/de/rnode-angle-too-steep.png) | q 0,31g: die Karten gedimmt |
 | ![Keine LÄNGE](img/de/rnode-angle-no-length.png) | keine LÄNGE an beiden Enden |
-| ![NULLPUNKT gehalten](img/de/rnode-zero-hold.png) | die Mitte 600ms gehalten: der zweite Ring bei 0,6 Umdrehungen |
 | ![NULLPUNKT GESETZT](img/de/rnode-zero-set.png) | die 2s nach einem NULLPUNKT |
-| ![NULLPUNKT abgelehnt](img/de/rnode-zero-panel.png) | ein Halten mit Verbindung |
+| ![NULLPUNKT abgelehnt](img/de/rnode-zero-panel.png) | NULLPUNKT mit Verbindung getippt |
 | ![AKKU SCHWACH](img/de/rnode-battery-low.png) | die Zelle bei 3,48V: die Batterie bei 20% in Bernstein |
 
-## Die Meldungen der Selbsthaltung
+## SETUP
 
-Die Meldungen der Selbsthaltung nehmen in beiden Rollen den Bildschirm
-über jedem Gesicht ein, auch über dem Update. Die PWR-Taste 5s gehalten
-warnt; ab 5s losgelassen fragt sie AUS / AN LASSEN; weiter bis 10s
-gehalten löst sie die Bindung: der Knoten sendet STATUS mit
-`RCNODE_ST_UNBIND`, das verbundene Panel vergisst den Knoten wie bei
-seinem eigenen Lösen, und der Knoten beendet die Verbindung 300ms später
-und wirbt wieder. Ein Panel, das diesen STATUS verpasst, verbindet den
-Knoten nach dem Ende wieder.
+SETUP öffnet sich von der Startseite oder vom Startbildschirm, solange
+kein Panel verbunden ist; ein Tipp auf das gedimmte SETUP zeigt 2s `SETUP
+AM PANEL`. Solange SETUP offen ist, wirbt der Knoten nicht. SETUP ist ein
+Hub aus Kacheln; eine Kachel öffnet eine Liste ihrer Einstellungen mit dem
+Wert rechts; ein Tipp auf eine Zeile öffnet ihre Popup-Liste, ihr
+Ziffernfeld oder ihre Tastatur. Der Tag geht zurück: eine Popup-Liste zu
+ihrer Liste, eine Liste zum Hub, der Hub zur Startseite. Ziffernfeld und
+Tastatur haben keinen Tag: ABBRUCH geht zurück zur Liste.
 
-| Gesicht | Zeigt |
-| --- | --- |
-| ![Die Warnung des Ausschaltens](img/de/rnode-off-warn.png) | die PWR-Taste 5s gehalten: das Gesicht blinkt rot, 500ms an und 500ms dunkel |
-| ![AUS oder AN LASSEN](img/de/rnode-off-ask.png) | ab 5s losgelassen: die fokussierte Wahl in Klammern, AN LASSEN nach 10s |
-| ![AKKU LEER](img/de/rnode-battery-empty.png) | unter 3,30V drei Lesungen hintereinander: 2s, dann wird die Selbsthaltung losgelassen |
-| ![AN USB](img/de/rnode-on-usb.png) | AUS an USB: das Board bleibt versorgt |
+| Rolle | Kachel | Zeilen |
+| --- | --- | --- |
+| beide | NODE | ROLLE: LEISTUNG oder WINKEL; NAME |
+| POWER | SENSOR | INA228-ADRESSE: AUTO oder 0x40 bis 0x4F; SHUNT: 50 bis 10.000uΩ; INA228-MESSBEREICH: AUTO, FINE oder COARSE |
+| POWER | LICHT | LICHT: AUS, LEISTUNG oder TEMPERATUR, der LED-Streifen an IO44 (Stecker J9 Pin 1), wie beim Anzeigeknoten ([Der LED-Streifen](Nodes-setup-de.md#der-led-streifen)) |
+| POWER | I2C-SCAN | die antwortenden Adressen von 0x08 bis 0x77: TCA9554 (0x20), PCF85063 (0x51) und QMI8658 (0x6B) des Boards mit Namen, INA228 und TMP1075 an ihren ID-Registern; ERNEUT scannt noch einmal |
+| ANGLE | MONTAGE | KNOTENACHSE: X (die Linie von der USB-C-Buchse zum gegenüberliegenden Rand) oder Y (quer dazu); LÄNGE: 0 (keine) oder 10 bis 500mm, die eigene des Knotens, ohne Verbindung benutzt; BOGENSKALA: 10, 20, 30, 45, 60 oder 90°, der Winkel, der den Balken füllt |
+| ANGLE | ANZEIGE | DIMMEN NACH: AUS, 10, 30 oder 60s ohne Berührung oder Taste, dann 30% Hintergrundlicht; AUTO-AUS: AUS, 5, 10 oder 30min ohne Verbindung, Berührung oder Taste |
+| ANGLE | KALIBRIEREN | die Kalibrierung in 6 Schritten (unten); die Kachel zeigt `KALIBRIERT` in Grün oder `NICHT KALIBRIERT` in Bernstein |
 
-## Touch-Zonen
+Eine Popup-Liste zeigt eine Zeile je Wert, den Wert, den das SETUP hält, im
+Akzent; ein Tipp übernimmt einen Wert, ABBRECHEN behält den vorigen. Die 17
+Werte der INA228-ADRESSE und die 6 der BOGENSKALA blättern. Das
+Ziffernfeld hat die Tasten des Panels: 7 8 9 DEL, 4 5 6 CLR, 1 2 3
+ABBRUCH, 0 OK; es tippt bis zu 5 Ziffern; OK lehnt einen Wert außerhalb
+des unter den Tasten gezeigten Bereichs ab und zeigt den Bereich in
+Bernstein. Die Tastatur hat die Tasten des Panels in 3 Seiten zu 14
+Zeichen: A bis N; O bis Z, `-` und `_`; 0 bis 9, `.` und LEER. Die
+Seitentaste nennt die nächste Seite (`OPQ`, `123`, `ABC`); DEL, ABBRUCH und
+OK stehen auf jeder Seite. NAME nimmt höchstens 16 Zeichen; OK entfernt
+die Leerzeichen an beiden Enden; ein leerer NAME ist kein Name.
 
-Das Glas ist in drei Spalten geteilt, dort wo eine Berührung beginnt: das
-linke Drittel (x unter 120) ist eine Raste gegen den Uhrzeigersinn, das
-rechte Drittel (x über 240) eine Raste im Uhrzeigersinn, die Mitte ein
-DRÜCKEN beim Loslassen, 1.000ms gehalten ein HALTEN. Eine Seite 500ms
-gehalten wiederholt alle 150ms eine Raste. Eine Berührung, die mehr als
-30px wandert, gibt nichts. Auf METER und EXTREMES wechselt eine Raste
-zwischen beiden. Der CST816 sitzt an einem eigenen I2C-Bus (IO1 SDA, IO3
-SCL) auf 0x15, wird alle 20ms gelesen, und sein automatischer Schlaf wird
-beim Start abgeschaltet. Das Ausschalten mit der PWR-Taste und die
-Abschaltung bei leerer Zelle gehören der Selbsthaltung
-(`shared/ncore/ncore_latch.c`). Jede Berührung zählt für ihr Dimmen und
-AUTO OFF als Aktivität; solange ihre Auswahl AUS / AN LASSEN steht,
-bewegt ein Tippen auf eine Seite den Fokus und die Gesichter nehmen keine
-Berührung an. Der LED-Streifen bekommt sein Bild mit allem aus, bevor die
-Selbsthaltung losgelassen wird.
-
-## SETUP am runden Knoten
-
-| Zeile | Werte |
-| --- | --- |
-| ROLLE | LEISTUNG (POWER) oder WINKEL (ANGLE); SPEICHERN startet den Knoten in einer neuen Rolle neu |
-| NAME | ein Zeichen nach dem anderen: eine Raste geht durch ENDE, A bis Z, 0 bis 9, `-`, `_`, `.` und LEER; ein DRÜCKEN behält das Zeichen, ein DRÜCKEN auf ENDE beendet den Namen; höchstens 16 Zeichen; Leerzeichen an beiden Enden fallen weg |
-| INA228-ADRESSE | AUTO oder 0x40 bis 0x4F |
-| SHUNT | 50 bis 10.000µΩ; der Schritt einer Raste ist 5µΩ unter 200µΩ, 10µΩ unter 1.000µΩ, 50µΩ unter 5.000µΩ, 100µΩ darüber |
-| INA228-MESSBEREICH | AUTO, FINE oder COARSE |
-| LICHT | AUS, LEISTUNG oder TEMPERATUR: der LED-Streifen an IO44 (Stecker J9 Pin 1), wie beim Anzeigeknoten ([Der LED-Streifen](Nodes-setup-de.md#der-led-streifen)) |
-| I2C-SCAN | die antwortenden Adressen von 0x08 bis 0x77; die eigenen Teile des Boards TCA9554 (0x20), PCF85063 (0x51) und QMI8658 (0x6B) mit Namen, INA228 und TMP1075 an ihren ID-Registern |
-| KNOTENACHSE | ANGLE: X (die Linie von der USB-C-Buchse zum gegenüberliegenden Rand) oder Y (quer dazu): die Richtung des Scharniers auf dem Board |
-| LÄNGE | ANGLE: 0 (keine) oder 10 bis 500mm, eine Raste 1mm bis 100mm und 5mm darüber; die eigene des Knotens, ohne Verbindung genutzt |
-| BOGENSKALA | ANGLE: 10, 20, 30, 45, 60 oder 90°: der Winkel, der eine halbe Umdrehung des Rings füllt |
-| AUTO-AUS | ANGLE: AUS, 5, 10 oder 30min ohne Verbindung, Berührung oder Taste |
-| DIMMEN NACH | ANGLE: AUS, 10, 30 oder 60s ohne Berührung oder Taste, dann 30% Hintergrundlicht |
-| AUSRICHTUNG | ANGLE, nur beim C6-1.47: HOCHFORMAT, USB-C LINKS oder USB-C RECHTS ([Ausrichtung](Nodes-c6147-de.md#ausrichtung)); der 1.85 hat diese Zeile nicht |
-| KALIBRIEREN | ANGLE: die Kalibrierung in 6 Schritten (unten); der Wert zeigt `KALIBRIERT` oder `NICHT KALIBRIERT` |
-| SPEICHERN | speichert die Werte, löscht höchste und tiefste Werte und den Lauf, geht zu METER, in der Rolle ANGLE zum ANGLE-Gesicht |
-
-SETUP öffnet mit einem DRÜCKEN auf dem Startgesicht, solange kein Panel
-verbunden ist. Eine Raste bewegt den Fokus; der Wert der fokussierten
-Zeile steht unter der Liste. Ein DRÜCKEN öffnet die Zeile; ein HALTEN
-verlässt SETUP ohne Speichern. In einer Auswahlliste nimmt ein DRÜCKEN den
-fokussierten Wert und ein HALTEN behält den vorigen. Solange SETUP offen
-ist, wirbt der Knoten nicht; 60s ohne Berührung verlassen es, außer in
-KALIBRIEREN. Das SETUP der Rolle POWER hält ROLLE, NAME, INA228-ADRESSE,
-SHUNT, INA228-MESSBEREICH, LICHT, I2C-SCAN und SPEICHERN; das der Rolle
-ANGLE ROLLE, NAME, KNOTENACHSE, LÄNGE, BOGENSKALA, AUTO-AUS, DIMMEN NACH,
-KALIBRIEREN und SPEICHERN. KNOTENACHSE, LÄNGE und BOGENSKALA liegen im
-NVS-Namensraum "ang" (Schlüssel "axis", "len", "arc"), AUTO-AUS und
+SPEICHERN auf dem Hub und auf jeder Liste speichert die Werte, die
+abweichen, löscht höchste und tiefste Werte und den Lauf und bleibt: es
+ist grün, solange ein Wert abweicht, sonst `GESPEICHERT` und gedimmt. Eine
+neue ROLLE startet den Knoten in ihr neu. Der Tag auf dem Hub mit
+abweichenden Werten öffnet UNGESPEICHERTE ÄNDERUNGEN: jede Zeile als
+`Name: gespeichert > jetzt`, und BLEIBEN (zurück zum Hub), VERWERFEN (zur
+Startseite, die vorigen Werte) und SPEICHERN (speichern, dann zur
+Startseite). 60s ohne Berührung oder eine Verbindung verlassen SETUP ohne
+zu speichern; KALIBRIEREN wartet. KNOTENACHSE, LÄNGE und BOGENSKALA liegen
+im NVS-Namensraum "ang" (Schlüssel "axis", "len", "arc"), AUTO-AUS und
 DIMMEN NACH in "latch" ("autooff", "dim").
 
-| Gesicht | Zeigt |
+| Bildschirm | Zeigt |
 | --- | --- |
-| ![Die Liste von SETUP](img/de/rnode-setup-list.png) | die Liste auf SHUNT mit seinem Wert |
-| ![ROLLE](img/de/rnode-setup-role.png) | die Auswahl von ROLLE |
-| ![INA228-ADRESSE](img/de/rnode-setup-addr.png) | die Auswahl von INA228-ADRESSE auf 0x45 |
-| ![SHUNT](img/de/rnode-setup-shunt.png) | SHUNT bei 125µΩ: Bereich, Schritt, der Wert davor |
-| ![NAME](img/de/rnode-setup-name.png) | NAME 4 Zeichen in `F5B-PACK` |
-| ![I2C-SCAN](img/de/rnode-setup-scan.png) | I2C-SCAN des Busses des Boards mit einem MATEK-INA228-Board und einem TMP1075 |
-| ![Das ANGLE-SETUP](img/de/rnode-angle-setup.png) | die Liste der Rolle ANGLE auf LÄNGE mit ihrem Wert |
-| ![LÄNGE](img/de/rnode-angle-length.png) | LÄNGE bei 55mm, 60mm davor |
+| ![Der Hub](img/de/rnode-setup-hub.png) | der Hub der Rolle POWER, nichts zu speichern |
+| ![Der Hub mit einer Änderung](img/de/rnode-setup-hub-dirty.png) | SPEICHERN in Grün |
+| ![Der ANGLE-Hub](img/de/rnode-setup-angle-hub.png) | der Hub der Rolle ANGLE |
+| ![NODE](img/de/rnode-setup-node.png) | ROLLE und NAME |
+| ![SENSOR](img/de/rnode-setup-sensor.png) | INA228-ADRESSE, SHUNT, INA228-MESSBEREICH |
+| ![LICHT](img/de/rnode-setup-light.png) | LICHT |
+| ![MONTAGE](img/de/rnode-setup-mount.png) | KNOTENACHSE, LÄNGE, BOGENSKALA |
+| ![ANZEIGE](img/de/rnode-setup-screen.png) | DIMMEN NACH, AUTO-AUS |
+| ![ROLLE](img/de/rnode-setup-role.png) | die Popup-Liste der ROLLE |
+| ![INA228-ADRESSE](img/de/rnode-setup-addr.png) | die Popup-Liste der INA228-ADRESSE auf 0x45, geblättert |
+| ![INA228-MESSBEREICH](img/de/rnode-setup-range.png) | die Popup-Liste des INA228-MESSBEREICHS |
+| ![Die Werte von LICHT](img/de/rnode-setup-light-pick.png) | die Popup-Liste von LICHT |
+| ![KNOTENACHSE](img/de/rnode-setup-axis.png) | die Popup-Liste der KNOTENACHSE |
+| ![BOGENSKALA](img/de/rnode-setup-arc.png) | die Popup-Liste der BOGENSKALA auf 45° |
+| ![DIMMEN NACH](img/de/rnode-setup-dim.png) | die Popup-Liste von DIMMEN NACH |
+| ![SHUNT](img/de/rnode-setup-shunt.png) | das Ziffernfeld des SHUNT bei 125uΩ |
+| ![SHUNT abgelehnt](img/de/rnode-setup-shunt-refused.png) | 20uΩ abgelehnt: der Bereich in Bernstein |
+| ![LÄNGE](img/de/rnode-setup-length.png) | das Ziffernfeld der LÄNGE bei 55mm |
+| ![NAME](img/de/rnode-setup-name.png) | die Tastatur des NAME, 4 Zeichen getippt |
+| ![Die Ziffern des NAME](img/de/rnode-setup-name-digits.png) | die dritte Seite der Tastatur |
+| ![I2C-SCAN](img/de/rnode-setup-scan.png) | I2C-SCAN des Board-Busses mit einem MATEK-INA228-Board und einem TMP1075 |
+| ![UNGESPEICHERTE ÄNDERUNGEN](img/de/rnode-setup-leave.png) | zwei Änderungen, BLEIBEN, VERWERFEN, SPEICHERN |
+| ![SETUP mit Verbindung](img/de/rnode-setup-panel.png) | SETUP mit Verbindung getippt |
 
 ## KALIBRIEREN
 
-Versatz (bis 100mg) und Skala (bis 6%) des Accelerometers nimmt eine
-Kalibrierung in 6 Lagen heraus. Jeder Schritt verlangt eine Seite des
-Boards nach oben, 2s still gehalten mit einer Streuung unter 5mg:
-DISPLAY OBEN, DISPLAY UNTEN, USB-C OBEN, USB-C UNTEN, LINKE KANTE OBEN,
-RECHTE KANTE OBEN. Ein Ring füllt sich über die 2s, die gemessene Streuung
-steht darunter, und 6 Randstriche zeigen den Schritt. Eine Bewegung
-beginnt den Schritt neu. Eine erfasste Seite zeigt das |g| ihres Mittels
-und die nächste Seite; ein DRÜCKEN geht weiter. Nach der sechsten löst der
-Knoten Versatz und Skala je Achse und lehnt ein Ergebnis ab, dessen
-kalibriertes |g| einer Seite um mehr als 2% von 1,000g abweicht. Eine
-übernommene Kalibrierung gilt sofort und liegt im NVS (Namensraum "ang",
-Schlüssel "cal"); bis dahin tragen die Frames `RCNODE_ANF_UNCAL`. Ein
-HALTEN beendet KALIBRIEREN in jedem Schritt und behält die Kalibrierung
-davor.
+Offset (bis 100mg) und Skala (bis 6%) des Beschleunigungssensors werden
+mit einer Kalibrierung in 6 Lagen herausgerechnet. Jeder Schritt verlangt
+eine Seite des Boards nach oben, 2s still gehalten mit einer Streuung
+unter 5mg: DISPLAY OBEN, DISPLAY UNTEN, USB-C OBEN, USB-C UNTEN, LINKE
+KANTE OBEN, RECHTE KANTE OBEN. Ein Schritt-Bildschirm zeigt `SCHRITT 3 /
+6`, sechs Punkte (grün die erfassten Seiten, im Akzent der Schritt), die
+Seite, die nach oben gehört, einen Balken der 2s Stillhalten und die
+Streuung der gehaltenen Zeit. Eine Bewegung beginnt den Schritt neu. Eine erfasste
+Seite zeigt das |g| ihres Mittels, den Balken in Grün und die nächste
+Seite, und WEITER leuchtet; ZURÜCK erfasst die vorige Seite neu. WEITER
+nach der sechsten löst Offset und Skala je Achse und lehnt ein Ergebnis
+ab, dessen kalibriertes |g| einer Seite mehr als 2% von 1,000g abweicht.
+Eine übernommene Kalibrierung gilt sofort und bleibt im NVS (Namensraum
+"ang", Schlüssel "cal"); die Frames tragen `RCNODE_ANF_UNCAL`, bis eine
+gilt. Der Tag beendet KALIBRIEREN bei jedem Schritt und behält die
+Kalibrierung davor. Das Ergebnis zeigt |g| jeder Seite, `ÜBERNOMMEN` und
+`GESPEICHERT` mit FERTIG, oder `ABGELEHNT` und `NEU KALIBRIEREN` mit
+ERNEUT und FERTIG.
 
-| Gesicht | Zeigt |
+| Bildschirm | Zeigt |
 | --- | --- |
 | ![Ein Schritt läuft](img/de/rnode-cal-step.png) | Schritt 3, USB-C OBEN, 1,2s von 2s still gehalten |
-| ![Ein Schritt erfasst](img/de/rnode-cal-taken.png) | die Seite erfasst: ihr \|g\| und die nächste Seite |
+| ![Ein Schritt erfasst](img/de/rnode-cal-taken.png) | die Seite erfasst: ihr \|g\|, die nächste Seite, WEITER |
 | ![Das Ergebnis](img/de/rnode-cal-result.png) | \|g\| jeder Seite kalibriert, ÜBERNOMMEN, GESPEICHERT |
+| ![Abgelehnt](img/de/rnode-cal-refused.png) | ABGELEHNT: ERNEUT oder FERTIG |
+
+## Die Popups der Selbsthaltung
+
+Die Meldungen der Selbsthaltung erscheinen in beiden Rollen als Popups über
+jedem Bildschirm, auch über dem Update: ein Ring entlang des Glases in der
+Farbe der Meldung und der Titel des Knotens oben. Die PWR-Taste 5s
+gehalten warnt; ab 5s losgelassen fragt sie AUSSCHALTEN?; bis 10s
+weitergehalten löst sie die Bindung: der Knoten sendet STATUS mit
+`RCNODE_ST_UNBIND`, das verbundene Panel vergisst den Knoten wie bei
+seinem eigenen Lösen, und der Knoten beendet die Verbindung 300ms später
+und wirbt wieder. Ein Panel, das diesen STATUS verpasst, verbindet den
+Knoten nach dem Ende wieder. In AUSSCHALTEN? schaltet ein Tipp auf AUS den
+Knoten aus wie das AUS der Taste, ein Tipp auf AN LASSEN lässt ihn an; die
+Taste nimmt die umrahmte Antwort (AN LASSEN, wenn das Popup aufgeht), und
+10s ohne Antwort nehmen AN LASSEN. Solange ein Popup steht, zählt kein
+anderer Tipp. Der LED-Streifen bekommt sein Aus-Bild, bevor die
+Selbsthaltung gelöst wird.
+
+| Bildschirm | Zeigt |
+| --- | --- |
+| ![Die Warnung des Ausschaltens](img/de/rnode-off-warn.png) | die PWR-Taste 5s gehalten: Ring und Text blinken rot, 500ms an und 500ms dunkel |
+| ![AUSSCHALTEN?](img/de/rnode-off-ask.png) | ab 5s losgelassen: AN LASSEN umrahmt, die Sekunden bis zum Ende |
+| ![AKKU LEER](img/de/rnode-battery-empty.png) | unter 3,30V bei drei Lesungen in Folge: 2s, dann wird die Selbsthaltung gelöst |
+| ![AN USB](img/de/rnode-on-usb.png) | AUS an USB: das Board bleibt versorgt |
+| ![SCHALTET AUS](img/de/rnode-switching-off.png) | die Selbsthaltung gelöst |
+| ![Das Update](img/de/rnode-update-ask.png) | ein Firmware-Update über Bluetooth LE: die BOOT-Taste (IO0) 1s gehalten nimmt es innerhalb von 30s an; ohne Halten ist es abgelehnt |
+| ![Das laufende Update](img/de/rnode-update-send.png) | die Übertragung bei 42% |
 
 ## Flashen über USB
 
@@ -226,12 +286,9 @@ Bluetooth LE nennt.
 
 ## Aktuelle Einschränkungen
 
-- Die Gesichter, die Touch-Zonen, die Farben, die Ausrichtung des CST816
-  zum Glas und die Zeit eines ganzen Bildes auf dem QSPI-Bus sind noch
-  nicht auf Hardware gelaufen.
-- Ein NAME von 16 Zeichen zeigt seine ersten 15 im Titel; auf dem
-  ANGLE-Gesicht seine ersten 13 neben der Achse.
 - Ein Panel, das den STATUS des Lösens verpasst, verbindet den Knoten nach
   dem Ende der Verbindung wieder.
 - Das Datum der Kalibrierung ist die Laufzeit des Knotens in Sekunden: die
   RTC (Echtzeituhr) PCF85063 wird nicht gelesen.
+- Die Tastatur zeigt 14 ihrer 40 Zeichen auf einmal: der Kreis fasst 18
+  Tasten von 7,3mm.

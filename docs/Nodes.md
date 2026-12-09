@@ -49,7 +49,7 @@ the project's notice.
 | the panel's side of the node's own settings, under the host suite | `shared/ui/node_cfg_link.c` |
 | the display node's display and touch | `firmware/nodecore/lcd/nc_lcd.c` and `ili9341.c` (through `firmware/node/main/node_lcd.c`), `firmware/node/main/node_disp.c` |
 | the code the nodes and the Dial share: boards, display, touch, cell and latch, store, BLE base, role rules | [The node core](Nodes-core.md): `firmware/nodecore`, `shared/ncore` |
-| the round node's and the C6-1.47 node's faces, SETUP and angle role | [The round node's faces](Nodes-round.md), [The C6-1.47 node](Nodes-c6147.md) |
+| the round node's and the C6-1.47 node's faces, SETUP and angle role | [The round node's screens](Nodes-round.md), [The C6-1.47 node](Nodes-c6147.md) |
 | the console | `firmware/node/main/node_console.c` |
 | the servo role: the UART link to the Core2350B, the pump, the console's `srv` | `firmware/node/main/node_srv_link.c`, `firmware/node/main/node_srv.c` |
 | the servo node's safety decisions and its poll, under the host suite | `firmware/node/main/node_srv_policy.c`, `firmware/node/main/node_srv_poll.c` |
@@ -693,7 +693,7 @@ role or the servo role.
 
 | Node | Chip | Release files | Page |
 | --- | --- | --- | --- |
-| round node (ESP32-S3-Touch-LCD-1.85) | ESP32-S3, 16MB flash | `rcbench-node-ws185-merged-<version>.bin` for USB, `rcbench-node-ws185-<version>.bin` for the update over Bluetooth LE | [The round node's faces](Nodes-round.md) |
+| round node (ESP32-S3-Touch-LCD-1.85) | ESP32-S3, 16MB flash | `rcbench-node-ws185-merged-<version>.bin` for USB, `rcbench-node-ws185-<version>.bin` for the update over Bluetooth LE | [The round node's screens](Nodes-round.md) |
 | C6-1.47 node | ESP32-C6, 8MB flash | `rcbench-node-c6147-merged-<version>.bin`, `rcbench-node-c6147-<version>.bin` | [The C6-1.47 node](Nodes-c6147.md) |
 
 Each file has a `.sig` file. POWER NODE's row of UPDATES picks the

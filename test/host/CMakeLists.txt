@@ -333,6 +333,31 @@ target_sources(test_node_aface PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c")
 target_include_directories(test_node_aface PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The bench-style components of the touch nodes (shared/dial/nui*.c).
+rcbench_suite(nui)
+# The round node's bench-style screens (firmware/node/main/node_bui*.c) on
+# the glass and their navigation, with the scenes the docs show
+# (bui_scenes.h).
+set(NODE_BUI_SRCS
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_bui.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_bui_set.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_bui_page.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_bui_ang.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_bui_keys.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_rface.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_rmeter.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_aface.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_setup.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_scan.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c")
+rcbench_suite(node_bui)
+target_sources(test_node_bui PRIVATE ${NODE_BUI_SRCS})
+target_include_directories(test_node_bui PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+rcbench_suite(node_bui_nav)
+target_sources(test_node_bui_nav PRIVATE ${NODE_BUI_SRCS})
+target_include_directories(test_node_bui_nav PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # The C6-1.47 node's ORIENTATION row and its turned CALIBRATE names.
 rcbench_suite(node_aturn)
 target_sources(test_node_aturn PRIVATE

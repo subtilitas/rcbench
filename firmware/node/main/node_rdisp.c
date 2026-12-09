@@ -1,12 +1,14 @@
 /**
  * @file node_rdisp.c
  * @brief The touch-face boards' screen and touch: the `disp` task that
- *        reads the touch controller as touch zones (dial_rtouch.h), keeps
- *        the values (node_vmodel.h) and the run's totals (node_graph.h),
- *        and draws the face the faces' state picks (node_rface.h): on the
- *        Waveshare ESP32-S3-Touch-LCD-1.85 with dk518_render_scene() at
- *        360 x 360, on the Waveshare ESP32-C6-Touch-LCD-1.47 with
- *        dkr_render_scene() at 172 x 320.
+ *        reads the touch controller, keeps the values (node_vmodel.h) and
+ *        the run's totals (node_graph.h), and draws the screen the
+ *        screens' state picks: on the Waveshare ESP32-S3-Touch-LCD-1.85
+ *        the bench-style pages (node_bui.h) with nui_draw() at 360 x 360,
+ *        their targets found under the finger (nui_touch_step()); on the
+ *        Waveshare ESP32-C6-Touch-LCD-1.47 the round GUI's faces
+ *        (node_rface.h) with dkr_render_scene() at 172 x 320, read as
+ *        touch zones (dial_rtouch.h).
  *
  * The C6-1.47 differs from the 1.85 described below in its parts: the
  * AXS5106L at 0x63 on the board's one I2C bus (node_board_i2c(), GPIO18
@@ -30,36 +32,36 @@
  * its inputs from the same model through node_disp_light().
  *
  * `disp` runs every 20ms: one touch read on the touch controller's own
- * I2C bus (IO1 SDA, IO3 SCL, 400kHz), the touch zones' step, the faces'
- * step, and a frame of the values every 200ms.  A face whose scene
- * changed is drawn whole into the frame of 360 x 360 pixels in PSRAM
- * (pseudo-static RAM) that node_ws185.c set up, and sent whole: 259,200
- * bytes, about 13ms on the QSPI (quad serial peripheral interface) bus at
- * 40MHz.  The boot face's ring moves in steps of 100ms, METER changes at
- * most 5 times a second.
+ * I2C bus (IO1 SDA, IO3 SCL, 400kHz), the finger's step against the page
+ * on screen, the screens' step, and a frame of the values every 200ms.  A
+ * page that changed, or whose target under the finger changed, is drawn
+ * whole into the frame of 360 x 360 pixels in PSRAM (pseudo-static RAM)
+ * that node_ws185.c set up, and sent whole: 259,200 bytes, about 13ms on
+ * the QSPI (quad serial peripheral interface) bus at 40MHz.  The boot
+ * screen's bar moves in steps of 100ms, the readings change at most 5
+ * times a second.
  *
  * The CST816's coordinates are taken as the display's, 0 to 359 on each
  * axis, unturned; that they match the glass has not run on hardware.
  * Its auto sleep is switched off at the start (register 0xFE = 1), so a
  * poll always finds it awake.  Its interrupt line (IO4) is not used.
  *
- * The faces' texts are the linked panel's language, else the last
+ * The screens' texts are the linked panel's language, else the last
  * panel's (node_set_lang()).  While SETUP is open, advertising is held
  * off (node_ble_hold_adv()), so no panel links.  SAVE stores the values
  * (node_set_setup_save()), clears the highest and lowest and the run, and
  * a new ROLE restarts the node in it (node_role_set()).  A firmware
  * update over Bluetooth LE takes the screen while it runs: the BOOT key
- * (IO0) held 1s accepts it (devota.h).  The screen is the round GUI's in
- * both roles: the ANGLE face and its SETUP and CALIBRATE in the angle role
- * (node_ang.c's readings, settings, ZERO and calibration), and a power
- * message of the latch over every face, the update's included
- * (nrf_scene_power()).  Every touch read goes to the latch as activity
- * (node_ws185_touch()); while a power message stands the touch moves the
- * switch-off's focus only.  Drawing and flushing hold the display's mutex
- * (node_board_lcd_take()).  A frame whose flush fails is drawn and sent
- * again on the next step.  The values in force are read every step, so a
- * NAME, an axis or a LENGTH the panel or the console wrote reaches the
- * face.
+ * (IO0) held 1s accepts it (devota.h).  A power message of the latch
+ * shows over every screen, the update's included (nb_page_power(); the
+ * C6-1.47's nrf_scene_power()).  Every touch read goes to the latch as
+ * activity (node_ws185_touch()); while a power message stands, a tap on
+ * its OFF or KEEP ON answers the choice (node_ws185_pick()) and no other
+ * tap counts; on the C6-1.47 the touch zones move the choice's focus.
+ * Drawing and flushing hold the display's mutex (node_board_lcd_take()).
+ * A frame whose flush fails is drawn and sent again on the next step.  The
+ * values in force are read every step, so a NAME, an axis or a LENGTH the
+ * panel or the console wrote reaches the screen.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -77,11 +79,13 @@
 #include "freertos/task.h"
 
 #include "devota.h"
-#include "dial_rtouch.h"
-#include "dk518_face.h"
 #if CONFIG_RCNODE_BOARD_C6147
 #include "axs5106.h"
+#include "dial_rtouch.h"
+#include "dk518_face.h"
 #include "dkr_face.h"
+#else
+#include "node_bui.h"
 #endif
 #include "nc_lcd.h"
 #include "nc_touch.h"
@@ -116,13 +120,7 @@ _Static_assert(NST_TURN_NONE == DKR_TURN_NONE && NST_TURN_LEFT == DKR_TURN_LEFT
                && NST_TURN_RIGHT == DKR_TURN_RIGHT && NST_TURN_N == DKR_TURN_N,
                "the stored TURN is the renderer's");
 #else
-/** @brief The renderer of the 1.85's round glass. @{ */
-typedef dk518_render_t rend_t;
-#define REND_INIT  dk518_render_init  /**< clear it */
-#define REND_SCENE dk518_render_scene /**< draw a scene */
-#define REND_DRAWN DK518_DRAWN        /**< drawn in full */
-/** @} */
-/** @brief The board's line on the boot face. */
+/** @brief The board's line on the boot screen. */
 #define BOARD_LINE "WAVESHARE 1.85"
 /** @brief The CST816's auto-sleep register; 1 keeps it awake. */
 #define TP_REG_NO_SLEEP 0xFEu
@@ -153,10 +151,40 @@ static ina228_cal_t s_cal;            /**< the calibration in force */
 static bool         s_have_cal;       /**< s_cal holds */
 static atomic_int   s_lang;           /**< RCNODE_LANG_* from the last LANG */
 
-static nrf_t          s_nrf;          /**< the faces' state */
-static rend_t        s_rend;         /**< what the frame shows */
-static gfx_canvas_t   s_canvas;       /**< the canvas over the frame */
+#if CONFIG_RCNODE_BOARD_C6147
+/** @brief The faces' state and its calls. @{ */
+typedef nrf_t face_t;
+#define face_cal_done  nrf_cal_done   /**< CALIBRATE's result */
+#define face_zero_done nrf_zero_done  /**< ZERO's answer */
+#define face_scan_done nrf_scan_done  /**< I2C SCAN's answers */
+#define face_vals      nrf_vals       /**< the values in force */
+#define face_aset      nrf_aset       /**< the ANGLE settings in force */
+#define face_cal_taken nrf_cal_taken  /**< a CALIBRATE face taken */
+#define face_tick      nrf_tick       /**< time passes */
+#define face_in_setup  nrf_in_setup   /**< SETUP is open */
+/** @} */
+static rend_t         s_rend;         /**< what the frame shows */
 static dial_rtouch_t  s_rt;           /**< the touch zones */
+#else
+/** @brief The screens' state and its calls. @{ */
+typedef nb_t face_t;
+#define face_cal_done  nb_cal_done    /**< CALIBRATE's result */
+#define face_zero_done nb_zero_done   /**< ZERO's answer */
+#define face_scan_done nb_scan_done   /**< I2C SCAN's answers */
+#define face_vals      nb_vals        /**< the values in force */
+#define face_aset      nb_aset        /**< the ANGLE settings in force */
+#define face_cal_taken nb_cal_taken   /**< a CALIBRATE face taken */
+#define face_tick      nb_tick        /**< time passes */
+#define face_in_setup  nb_in_setup    /**< SETUP is open */
+/** @} */
+static nui_page_t     s_shown;        /**< the page the frame shows */
+static nui_page_t     s_next;         /**< the page built this step */
+static bool           s_drawn;        /**< s_shown is in the frame */
+static uint16_t       s_down;         /**< the target drawn pressed */
+static nui_touch_t    s_touch;        /**< the finger's gesture */
+#endif
+static face_t         s_nrf;          /**< the faces' state */
+static gfx_canvas_t   s_canvas;       /**< the canvas over the frame */
 static nv_frame_t     s_frame;        /**< the last frame's values */
 static int32_t        s_vref;         /**< the first pack reading, mV */
 static bool           s_adv_held;     /**< SETUP holds advertising off */
@@ -366,7 +394,7 @@ static void cal_solve(void)
     uint16_t g[NAF_CAL_STEPS];
     bool saved = false;
     const bool ok = node_ang_cal_solve(g, &saved);
-    nrf_cal_done(&s_nrf, ok, g, saved);
+    face_cal_done(&s_nrf, ok, g, saved);
     node_ang_cal_end();
 }
 
@@ -379,13 +407,17 @@ static void act_on(nrf_act_t act, uint32_t now)
 {
     switch (act) {
     case NRF_ACT_ZERO:
-        nrf_zero_done(&s_nrf, node_ang_zero_local(), now);
+        face_zero_done(&s_nrf, node_ang_zero_local(), now);
         break;
     case NRF_ACT_CAL:
         if (!node_ang_cal_begin(s_nrf.cal.step)) {
             ESP_LOGW(TAG, "CALIBRATE: the console's ang cal face gathers; "
                           "CALIBRATE ended");
+#if CONFIG_RCNODE_BOARD_C6147
             (void)nrf_hold(&s_nrf, now);   /* leaves CALIBRATE */
+#else
+            nb_cal_abort(&s_nrf);
+#endif
         }
         break;
     case NRF_ACT_CAL_SOLVE:
@@ -397,7 +429,7 @@ static void act_on(nrf_act_t act, uint32_t now)
     case NRF_ACT_SCAN: {
         nscan_t r;
         node_pwr_scan(&r);
-        nrf_scan_done(&s_nrf, &r);
+        face_scan_done(&s_nrf, &r);
         ESP_LOGI(TAG, "I2C scan: %u addresses answer", (unsigned)r.n);
         break;
     }
@@ -463,7 +495,11 @@ static void live_of(nrf_live_t *l, bool linked, uint32_t now)
     l->version = esp_app_get_description()->version;
     l->board = BOARD_LINE;
     (void)node_ang_view(&l->ang);
+#if CONFIG_RCNODE_BOARD_C6147
     l->hold_ms = dial_rtouch_held_ms(&s_rt, now);
+#else
+    (void)now;
+#endif
 }
 
 /**
@@ -488,6 +524,7 @@ static bool update_of(dial_face_view_t *v)
     return true;
 }
 
+#if CONFIG_RCNODE_BOARD_C6147
 /**
  * @brief Build the face and send it when it changed.
  * @param now    the clock
@@ -517,7 +554,75 @@ static void show(uint32_t now, bool linked)
     }
     node_board_lcd_give();
 }
+#else
+/**
+ * @brief Build the page and send it when it, or the target drawn pressed,
+ *        changed.
+ * @param now    the clock
+ * @param linked a panel is linked
+ */
+static void show(uint32_t now, bool linked)
+{
+    nb_live_t l;
+    dial_face_view_t v;
+    ncore_latch_out_t p;
+    live_of(&l, linked, now);
+    node_ws185_pwr_view(&p);
+    if (p.msg != NCORE_LM_NONE) {
+        nb_page_power(&s_nrf, &l, &p, now, &s_next);   /* first, always */
+    } else if (update_of(&v)) {
+        nb_page_update(s_nrf.geo, l.lang, &v, &s_next);
+    } else {
+        nb_page(&s_nrf, &l, now, &s_next);
+    }
+    const uint16_t down = nui_touch_pressed(&s_touch, &s_next);
+    if (s_drawn && down == s_down
+        && memcmp(&s_next, &s_shown, sizeof s_next) == 0) {
+        return;
+    }
+    s_shown = s_next;
+    s_down = down;
+    node_board_lcd_take();
+    atomic_store(&s_owns, true);
+    nui_draw(&s_shown, &s_canvas, down);
+    /* A frame that did not all go is drawn and sent again next step. */
+    s_drawn = nc_lcd_flush_rect(s_canvas.pixels, 0, 0, s_canvas.width,
+                                s_canvas.height);
+    node_board_lcd_give();
+}
+#endif
 
+/**
+ * @brief The values and the ANGLE settings in force, and CALIBRATE's
+ *        face, into the faces' state.
+ */
+static void values_step(void)
+{
+    nst_vals_t vals;
+    node_set_vals(&vals);   /* a NAME or shunt the panel wrote */
+    face_vals(&s_nrf, &vals);
+#if CONFIG_RCNODE_BOARD_C6147
+    turn_to(vals.turn);     /* an ORIENTATION SETUP saved */
+#endif
+    if (s_ang) {
+        naf_set_t a;
+        node_ang_set_get(&a);   /* an axis the console wrote */
+        face_aset(&s_nrf, &a);
+        face_cal_taken(&s_nrf, node_ang_cal_poll());
+    }
+}
+
+/** @brief Advertising held off while SETUP is open. */
+static void adv_step(void)
+{
+    const bool in = face_in_setup(&s_nrf);
+    if (in != s_adv_held) {
+        s_adv_held = in;
+        node_ble_hold_adv(in);
+    }
+}
+
+#if CONFIG_RCNODE_BOARD_C6147
 /**
  * @brief One step of the touch zones and the faces.
  * @param now    the clock
@@ -535,18 +640,7 @@ static void input_step(uint32_t now, bool linked)
         ev = 0u;        /* the switch-off's choice takes the touch */
         turns = 0;
     }
-    nst_vals_t vals;
-    node_set_vals(&vals);   /* a NAME or shunt the panel wrote */
-    nrf_vals(&s_nrf, &vals);
-#if CONFIG_RCNODE_BOARD_C6147
-    turn_to(vals.turn);     /* an ORIENTATION SETUP saved */
-#endif
-    if (s_ang) {
-        naf_set_t a;
-        node_ang_set_get(&a);   /* an axis the console wrote */
-        nrf_aset(&s_nrf, &a);
-        nrf_cal_taken(&s_nrf, node_ang_cal_poll());
-    }
+    values_step();
     act_on(nrf_tick(&s_nrf, now, linked), now);
     if (turns != 0) {
         nrf_turn(&s_nrf, turns, now);
@@ -557,12 +651,42 @@ static void input_step(uint32_t now, bool linked)
     if ((ev & DIAL_RT_HOLD) != 0u) {
         act_on(nrf_hold(&s_nrf, now), now);
     }
-    const bool in = nrf_in_setup(&s_nrf);
-    if (in != s_adv_held) {
-        s_adv_held = in;
-        node_ble_hold_adv(in);
-    }
+    adv_step();
 }
+#else
+/**
+ * @brief One step of the finger and the screens: a tap on the page on
+ *        screen, a drag of a list's rows; while a power popup stands only
+ *        its OFF and KEEP ON.
+ * @param now    the clock
+ * @param linked a panel is linked
+ */
+static void input_step(uint32_t now, bool linked)
+{
+    int x = 0;
+    int y = 0;
+    nui_ev_t ev;
+    const bool down = touch_read(&x, &y);
+    nui_touch_step(&s_touch, &s_shown, down, x, y, now, &ev);
+    node_ws185_touch(down, 0);   /* activity */
+    if (node_board_power_msg()) {
+        if (ev.tap == NB_A_OFF || ev.tap == NB_A_KEEP) {
+            node_ws185_pick(ev.tap == NB_A_OFF);
+        }
+        ev.tap = 0u;
+        ev.rows = 0;
+    }
+    values_step();
+    act_on(nb_tick(&s_nrf, now, linked), now);
+    if (ev.rows != 0) {
+        nb_scroll(&s_nrf, ev.rows, now);
+    }
+    if (ev.tap != 0u) {
+        act_on(nb_tap(&s_nrf, ev.tap, ev.tap_off, now, linked), now);
+    }
+    adv_step();
+}
+#endif
 
 /**
  * @brief `disp`: the faces' start, then the touch and the frames.
@@ -578,20 +702,29 @@ static void disp_task(void *arg)
         return;
     }
     gfx_canvas_init(&s_canvas, fb, NC_LCD_W, NC_LCD_H, 0);
+#if CONFIG_RCNODE_BOARD_C6147
     (void)REND_INIT(&s_rend);
     (void)dial_rtouch_init(&s_rt, NC_LCD_W);
+#else
+    nui_touch_init(&s_touch);
+#endif
     nst_vals_t v;
     node_set_vals(&v);
     const ncore_role_image_t *img = node_image(NODE_BOARD_ID,
                                                NODE_IMAGE_KIND);
     uint32_t now = (uint32_t)(node_us() / 1000u);
+#if CONFIG_RCNODE_BOARD_C6147
     nrf_init(&s_nrf, &v, node_role->role, img != NULL ? img->offered : 0u,
              k_parts, sizeof k_parts / sizeof k_parts[0], now);
+#else
+    nb_init(&s_nrf, &v, node_role->role, img != NULL ? img->offered : 0u,
+            k_parts, sizeof k_parts / sizeof k_parts[0], NUI_GEO_ROUND, now);
+#endif
     s_ang = node_role->role == RCNODE_ROLE_ANGLE;
     if (s_ang) {
         naf_set_t a;
         node_ang_set_get(&a);
-        nrf_aset(&s_nrf, &a);
+        face_aset(&s_nrf, &a);
     }
 #if CONFIG_RCNODE_BOARD_C6147
     nrf_turns(&s_nrf, true);

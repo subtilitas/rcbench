@@ -7349,7 +7349,7 @@ refuses it (ATT error 0x13) and gets no more on that link. A node whose
 PWR key is held 10s asks to be forgotten (`RCNODE_ST_UNBIND` in its
 STATUS): the panel unbinds it as Bound node's own unbind does, Bound node
 reads `NONE`, and the cleared bind is saved
-([The round node's faces](Nodes-round.md#the-power-messages)).
+([The round node's screens](Nodes-round.md#the-power-popups)).
 
 The panel's Bluetooth host and the C6 radio hold 6 links
 (`CONFIG_BT_NIMBLE_MAX_CONNECTIONS=6`, `CONFIG_BT_LE_MAX_CONNECTIONS=6`):
