@@ -1,4 +1,4 @@
-"""render_rnode.py: the committed round node screens against the current render.
+"""render_rnode.py: the committed node screens against the current render.
 
 One scene is rendered into a scratch folder with the renderer built once:
 --check passes on the image the tool wrote and fails on one changed pixel,

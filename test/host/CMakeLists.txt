@@ -463,6 +463,22 @@ foreach(suite node_srv_policy node_srv_poll)
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 endforeach()
+# The servo node's screen: the bindings, the model, traces, layout and
+# texts, the drawing (node_srv_bind.c, node_srv_view.c, node_srv_draw.c),
+# and its touch (node_srv_touch.c).
+rcbench_suite(node_srv_view)
+rcbench_suite(node_srv_touch)
+foreach(suite node_srv_view node_srv_touch)
+    target_sources(test_${suite} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_view.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_draw.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_touch.c")
+    target_include_directories(test_${suite} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/outputs/include")
+endforeach()
 # The node's own settings (node_store.c), its I2C scan (node_scan.c), and
 # the display node's boot splash and SETUP (node_setup.c,
 # node_setup_view.c), from the node's own folder.

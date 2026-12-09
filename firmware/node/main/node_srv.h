@@ -40,6 +40,18 @@ typedef struct {
     uint16_t supply[LINK_SP_COUNT];         /**< SUPPLY */
     uint16_t win_a[LINK_MAX_REGS];          /**< SENSE_WIN_A */
     uint16_t win_b[LINK_MAX_REGS];          /**< SENSE_WIN_B */
+    uint16_t pass[LINK_PA_COUNT];           /**< PASS: board 3 */
+    uint16_t pass_stat[LINK_PT_COUNT];      /**< PASS_STAT: board 3 */
+    uint16_t channels[LINK_CH_ALL];         /**< CHANNELS and CHANNELS_HI: board 4 */
+    uint16_t bench[LINK_BN_COUNT];          /**< BENCH while a throttle is bound */
+    uint16_t outputs[LINK_OS_ALL];          /**< OUTPUTS and OUTPUTS_HI */
+    uint16_t chan_cfg[LINK_CC_ALL];         /**< CHAN_CFG and CHAN_CFG_HI */
+    uint16_t prog[LINK_PG_REGS];            /**< PROG: the programming ports' pins and functions */
+    uint16_t board;                         /**< IDENTITY's board, 0 before it */
+    uint16_t throttle;                      /**< THROTTLE as CONTROL last wrote it */
+    uint32_t read_rows;                     /**< bit r: poll row r read since the last IDENTITY taken */
+    uint32_t need_rows;                     /**< the rows the screen waits for after it */
+    uint16_t id_gen;                        /**< counts the IDENTITYs taken: node_srv_view_forget() */
     uint32_t exchanges;                     /**< requests answered, wrapping */
     uint32_t unanswered;                    /**< requests that ended unanswered */
     uint32_t nacks;                         /**< answers that were refusals */
@@ -48,6 +60,31 @@ typedef struct {
     uint32_t run_pulses;                    /**< RUN pulses sent */
     uint32_t beats;                         /**< heartbeat edges sent */
 } node_srv_view_t;
+
+/** @brief What the console's line and the role's STATUS take of the view:
+ *         a few words instead of a copy of it on a small stack. */
+typedef struct {
+    node_srv_panel_t panel;      /**< the panel as the band shows it */
+    node_srv_arm_t   arm;        /**< the switch to ARMED */
+    bool     iomcu_lost;         /**< no answer for NODE_SRV_IOMCU_MS */
+    bool     linked;             /**< IDENTITY taken */
+    bool     beat;               /**< the heartbeat edges */
+    uint16_t faults;             /**< STATUS FAULTS */
+    uint16_t id_major;           /**< IDENTITY's protocol major */
+    uint16_t id_minor;           /**< its minor */
+    uint16_t id_board;           /**< its board */
+    uint16_t power[6];           /**< POWER registers 0 to 5 */
+    uint16_t sp_flags;           /**< SUPPLY FLAGS */
+    uint16_t sp_mv;              /**< SUPPLY V_MV */
+    uint16_t sp_ma;              /**< SUPPLY I_MA */
+    uint32_t exchanges;          /**< as the view's */
+    uint32_t unanswered;         /**< as the view's */
+    uint32_t nacks;              /**< as the view's */
+    uint32_t refused;            /**< as the view's */
+    uint32_t preempted;          /**< as the view's */
+    uint32_t run_pulses;         /**< as the view's */
+    uint32_t beats;              /**< as the view's */
+} node_srv_sum_t;
 
 /* ------------------------------------------------------------ the panel */
 
@@ -87,6 +124,12 @@ void node_srv_link_start(void);
 void node_srv_link_view(node_srv_view_t *out);
 
 /**
+ * @brief The view's summary.
+ * @param out Receives it.
+ */
+void node_srv_link_sum(node_srv_sum_t *out);
+
+/**
  * @brief The console's keep-alive source: while on, `srv` takes a KEEPALIVE
  *        every 50ms and a link as from a connected panel; off is a
  *        disconnect.  For the bench without a panel; it arms nothing.
@@ -113,6 +156,18 @@ void node_srv_hb_run_pulse(void);
 
 /** @brief Register the console's `srv` command. */
 void node_srv_console_register(void);
+
+/* ----------------------------------------------------------- the screen */
+
+/** @brief Start the `sdisp` task: the display, the touch and the frames
+ *         of the servo screen (node_srv_disp.c). */
+void node_srv_disp_start(void);
+
+/**
+ * @brief The panel's LANG: the screen's language while a panel is linked.
+ * @param lang RCNODE_LANG_*; another value is English.
+ */
+void node_srv_disp_lang(uint8_t lang);
 
 #ifdef __cplusplus
 }
