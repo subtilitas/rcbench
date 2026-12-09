@@ -37,6 +37,9 @@ static const nscan_part_t k_bs_parts[] = {
     { 0x20u, "TCA9554" }, { 0x51u, "PCF85063" }, { 0x6Bu, "QMI8658" },
 };
 
+/** @brief The frame the scenes are built for: NUI_GEO_*. */
+static uint8_t g_bs_geo = NUI_GEO_ROUND;
+
 /**
  * @brief A node started at 0ms in a role: shunt 125µΩ, AUTO, no name.
  * @param b    the scene
@@ -53,7 +56,7 @@ static void bs_start(bs_t *b, uint8_t role, uint8_t lang)
             (uint8_t)(NCORE_ROLE_BIT(RCNODE_ROLE_POWER)
                       | NCORE_ROLE_BIT(RCNODE_ROLE_ANGLE)),
             k_bs_parts, sizeof k_bs_parts / sizeof k_bs_parts[0],
-            NUI_GEO_ROUND, 0u);
+            g_bs_geo, 0u);
     nb_live_t *l = &b->l;
     l->lang = lang;
     l->linked = true;
@@ -63,7 +66,8 @@ static void bs_start(bs_t *b, uint8_t role, uint8_t lang)
     l->ble_name = role == RCNODE_ROLE_ANGLE ? "rcbench-ang-3A10"
                                             : "rcbench-pwr-3A10";
     l->version = "0.24.0";
-    l->board = "WAVESHARE 1.85";
+    l->board = g_bs_geo == NUI_GEO_ROUND ? "WAVESHARE 1.85"
+                                         : "WAVESHARE C6 1.47";
     b->now = 3000u;
 }
 
