@@ -53,6 +53,10 @@ rsn9_reason_t rsn9_power_refusal(const rsn9_status_t *st)
         return st->reason;
     if (st->test_only)
         return RSN9_R_TEST_RUNNING;
+    /* A failure not cleared by an OFF yet (a console test's): RAIL 1 could
+     * not start the controller, so it is refused, not taken in silence. */
+    if (st->state == RSN9_ST_FAULT)
+        return st->reason;
     return RSN9_R_NONE;
 }
 

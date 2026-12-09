@@ -243,6 +243,27 @@ TEST_CASE(test_a_repeated_run_that_fails_early_shows_no_old_pass)
     CHECK_EQ(s.f7_fall_ms, 0u);
 }
 
+TEST_CASE(test_a_failed_run_needs_an_off_before_a_start)
+{
+    /* Codex on 60be25b: after a run failed at INA SETUP, ON alone leaves
+     * the controller in FAULT (so POWER refuses RAIL 1); the OFF clears
+     * it and the next ON starts. */
+    setup();
+    F.ina[2].present = false;
+    test_run(RSN9_TEST_F7);
+    CHECK_EQ(status().state, RSN9_ST_FAULT);
+    CHECK_EQ(status().reason, RSN9_R_INA_SETUP);
+    CHECK(!status().latched);
+    F.ina[2].present = true;
+    rsn9_rail_request(&R, true, 6000u);
+    fake_run(&F, &R, 200u, 1u);
+    CHECK_EQ(status().state, RSN9_ST_FAULT);
+    rsn9_rail_request(&R, false, 6000u);
+    CHECK_EQ(status().state, RSN9_ST_OFF);
+    start(6000u);
+    CHECK_EQ(status().state, RSN9_ST_RUN);
+}
+
 int main(void)
 {
     RUN(test_f7_alone_reports_its_fall_and_stops);
@@ -256,5 +277,6 @@ int main(void)
     RUN(test_a_recheck_cancelled_before_a_port_keeps_the_switches);
     RUN(test_a_recheck_cancelled_part_way_keeps_the_whole_bitmap);
     RUN(test_a_repeated_run_that_fails_early_shows_no_old_pass);
+    RUN(test_a_failed_run_needs_an_off_before_a_start);
     return test_summary("rsn9_rail_test");
 }

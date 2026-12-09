@@ -2047,13 +2047,16 @@ bis 5 oben gelten, mit diesen Unterschieden:
   ohne sie mit INA SETUP. RAIL 1 wird mit BAD_VALUE abgewiesen ohne
   Portschalter (SW_FITTED high, oder die Port-Prüfung fand keinen),
   solange ein fehlgeschlagener Starttest den Controller hält, und während
-  ein Testlauf der Prüfstandskonsole läuft (TEST RUNNING); `REASON` sagt
-  dann warum.
+  ein Testlauf der Prüfstandskonsole läuft (TEST RUNNING), und solange ein
+  Fehler steht, den noch kein RAIL 0 gelöscht hat (der eines
+  fehlgeschlagenen Konsolentests); `REASON` sagt dann warum.
 - Ein Schreiben, das mit RAIL 0 beginnt, schaltet die Schiene zuerst ab,
   auch wenn ein späteres Register das Schreiben abweist (READ_ONLY für die
-  Register 7 bis 12, BAD_VALUE für `RAIL_MV`). Dieses Abschalten, ein
-  verlorener Heartbeat, der Failsafe des Links und ein STOP beenden auch
-  einen Testlauf der Prüfstandskonsole mit abgeschalteter Schiene.
+  Register 7 bis 12, BAD_VALUE für `RAIL_MV`). Dieses Abschalten erreicht
+  den Controller auch, wenn RAIL schon 0 liest: mit einem verlorenen
+  Heartbeat, dem Failsafe des Links und einem STOP beendet es einen
+  Testlauf der Prüfstandskonsole mit abgeschalteter Schiene und löscht
+  einen Fehler, der nicht hält.
 - `FITTED` ist 0x1FF mit SW_FITTED low und 0 mit SW_FITTED high, bis die
   Port-Prüfung gelaufen ist, danach die Ports, die sie fand. `PORT_ON` sind
   die Ports, die der Controller treibt: ein Port geht in RUN an, mit RAIL
