@@ -118,14 +118,8 @@ static inline void drive(void)
 static inline rsn9_prog_io_t io(void)
 {
     rsn9_prog_io_t o;
-    o.pg = &g_pw;
-    o.sp = &g_sp;
-    o.set_mv = &g_set_mv;
-    rsn9_rail_status(&g_c, &o.st);
-    o.samples = g_n.samples;
-    const uint16_t dis = (g_n.dis_k >= 0) ? (uint16_t)(1u << g_n.dis_k) : 0u;
-    o.settling = g_n.dis_live ? 0u : dis;
-    o.live = g_n.dis_live ? dis : 0u;
+    const rsn9_glue_in_t in = rig_now();
+    rsn9_glue_io(&g_n, &in, &o);
     return o;
 }
 
@@ -230,10 +224,10 @@ static inline void rig_pass(void)
                        && ((ports_driven() >> (unsigned)g_rail.port) & 1u);
     fake_tick(&g_f);
     const rsn9_glue_in_t in = rig_now();
-    g_trips |= rsn9_glue_pass(&g_n, &in, g_f.now);
     if (g_no_samples) {
-        --g_n.samples;          /* that step took no RAIL reading */
+        --g_n.samples;          /* the step's reading is not counted */
     }
+    g_trips |= rsn9_glue_pass(&g_n, &in, g_f.now);
     rail_tell_now();
     /* main.c's ports_exclusive(): CONNECT's mask every pass. */
     (void)rsn9_glue_refused(&g_n, g_rctx.active, g_conn_k, 2u, 0u);

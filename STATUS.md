@@ -1918,7 +1918,9 @@ rail under 1.0V meanwhile); an ESC wire or YGE target the session holds is no
 throttle to its rules; the panel's `RAIL` 0 during a session's write
 reaches the controller when the write hold ends. The controller's BEC
 check reads each port off for 20ms every 50ms; a port is switched on only
-with a reading under 500mV taken since its EN last went low, and CONNECT,
+with a reading under 500mV taken since its EN last went low (a start
+clears every reading; a silent INA3221 keeps its ports off and stops a
+running rail after 10 rounds with `REASON` INA LOST), and CONNECT,
 OPEN, a session's ON and the panel's ON of a port at 500mV or more are
 refused. After a session's own OFF of its output, the session's next ON
 waits for such a reading, 3000ms after the OFF at most, and is then

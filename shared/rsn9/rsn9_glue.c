@@ -192,8 +192,7 @@ bool rsn9_glue_off(rsn9_glue_t *g)
 static void discharge_step(rsn9_glue_t *g, const rsn9_glue_in_t *in,
                            const rsn9_status_t *st, uint32_t now)
 {
-    const uint16_t was = g->ports_was;
-    g->ports_was = st->ports;
+    const uint16_t opened = rsn9_rail_take_opened(&g->ctl);
     if (!in->held || (g->dis_k >= 0 && in->k != g->dis_k)) {
         /* Without a session the controller's own rule stands: no switch
          * on before a reading under RSN9_BEC_MV since its EN went low. */
@@ -201,7 +200,7 @@ static void discharge_step(rsn9_glue_t *g, const rsn9_glue_in_t *in,
         g->dis_live = false;
     }
     const uint16_t bit = bit_of(in->k);
-    if (in->held && bit != 0u && (was & bit) != 0u
+    if (in->held && bit != 0u && (opened & bit) != 0u
         && (st->ports & bit) == 0u) {
         g->dis_k = in->k;
         g->dis_t0 = now;
@@ -276,15 +275,8 @@ void rsn9_glue_throttle_hold(rsn9_glue_t *g, const rsn9_glue_in_t *in)
     rsn9_glue_drive(g);
 }
 
-/**
- * @brief Board 4's side of the session, read now.
- *
- * @param g  The state.
- * @param in What the firmware read.
- * @param io Takes it.
- */
-static void prog_io(rsn9_glue_t *g, const rsn9_glue_in_t *in,
-                    rsn9_prog_io_t *io)
+void rsn9_glue_io(rsn9_glue_t *g, const rsn9_glue_in_t *in,
+                  rsn9_prog_io_t *io)
 {
     io->pg      = &g->pg;
     io->sp      = in->sp;
@@ -301,7 +293,7 @@ void rsn9_glue_view(rsn9_glue_t *g, const rsn9_glue_in_t *in,
                     supply_port_view_t *out)
 {
     rsn9_prog_io_t io;
-    prog_io(g, in, &io);
+    rsn9_glue_io(g, in, &io);
     prog_rail_port(&g->rail, in->k);
     rsn9_prog_view(&g->rail, &io, out);
 }
@@ -313,7 +305,7 @@ bool rsn9_glue_set(rsn9_glue_t *g, const rsn9_glue_in_t *in, bool on,
     rsn9_glue_ctx(g, in, false, &c);
     prog_rail_port(&g->rail, in->k);
     rsn9_prog_io_t io;
-    prog_io(g, in, &io);
+    rsn9_glue_io(g, in, &io);
     const uint16_t was = g->rail.dropped;
     const bool driven = power_rail_driven(&g->pg);
     rsn9_reason_t why = RSN9_R_NONE;
@@ -337,7 +329,7 @@ void rsn9_glue_tell(rsn9_glue_t *g, const rsn9_glue_in_t *in, uint32_t now)
     prog_rail_ctx_t c;
     rsn9_glue_ctx(g, in, true, &c);
     rsn9_prog_io_t io;
-    prog_io(g, in, &io);
+    rsn9_glue_io(g, in, &io);
     const bool waited = g->rail.pending;
     rsn9_prog_tell(&g->rail, &io, in->held, in->writing, &c, now);
     if (waited && !g->rail.pending
@@ -345,7 +337,7 @@ void rsn9_glue_tell(rsn9_glue_t *g, const rsn9_glue_in_t *in, uint32_t now)
         /* The wait ended refused: REASON says why when the controller or
          * the port check refuses. */
         rsn9_reason_t why = RSN9_R_NONE;
-        prog_io(g, in, &io);
+        rsn9_glue_io(g, in, &io);
         (void)rsn9_prog_judge(&g->rail, &io, &c, &why);
         if (why != RSN9_R_NONE) {
             g->kept = why;

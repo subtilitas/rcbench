@@ -321,7 +321,8 @@ TEST_CASE(port_k_waits_for_run_when_the_panel_starts_the_rail)
         if ((ports_on() & K_BIT) != 0u) {
             seen_k = true;
             CHECK_EQ(ctl().state, RSN9_ST_RUN);
-            /* The page has it; the controller drives it at its next step. */
+            /* The page has it; the controller drives it once the BEC
+             * check has read it in RUN, 20ms to 70ms after the start. */
             CHECK_EQ(ports_driven() & K_BIT, 0u);
             rail_view(&v);
             CHECK(v.asked_on);
@@ -330,8 +331,13 @@ TEST_CASE(port_k_waits_for_run_when_the_panel_starts_the_rail)
         }
     }
     CHECK(seen_k);
-    rig_pass();
+    unsigned waited = 0u;
+    while (waited < 100u && (ports_driven() & K_BIT) == 0u) {
+        rig_pass();
+        ++waited;
+    }
     CHECK((ports_driven() & K_BIT) != 0u);
+    CHECK(waited <= RSN9_BEC_SETTLE_MS + RSN9_BEC_MS);
     rail_view(&v);
     CHECK(v.on);
 }

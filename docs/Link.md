@@ -1900,7 +1900,12 @@ hold, with these differences:
   part keeps it; a port on keeps its last bit. The controller switches a
   port on only with its bit clear and a reading taken since its PORT_EN
   last went low, whatever it is asked, so every port waits 20ms to 70ms
-  after an OFF before it can come on again. A write that adds a
+  after an OFF before it can come on again. A start, its tests and the
+  port check clear every port's reading, so the first switch-on in RUN
+  waits for one as well. A port whose read fails is not switched on. An
+  INA3221 that fails 10 read rounds in a row (500ms) while the rail runs
+  stops the rail with `REASON` `INA LOST` (26): every port off and
+  `RAIL` 0, a trip like any other fault in RUN. A write that adds a
   `PORT_WANT` bit whose `BEC` bit is set, or `RAIL` 1 with the bit kept,
   is refused with BAD_VALUE. A write taken before the first reading after
   an OFF is not refused; the port stays off if that reading is 500mV or

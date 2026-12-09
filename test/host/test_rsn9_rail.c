@@ -953,6 +953,81 @@ TEST_CASE(reasons_have_names)
     CHECK_STR_EQ(rsn9_reason_name(RSN9_R_COUNT), "?");
 }
 
+/* ------------------------------------------------- BEC check freshness */
+
+TEST_CASE(a_source_plugged_in_after_the_port_check_is_read_before_run_closes)
+{
+    setup();
+    F.port_tau_ms = 1.0;
+    fake_run(&F, &R, 100u, 1u);         /* OFF: every port read clear */
+    CHECK((status().bec_read & 0x010u) != 0u);
+    rsn9_rail_port_enable(&R, 4u, true);
+    rsn9_rail_request(&R, true, 6000u);
+    /* The port check past port 4's off reading, then the source. */
+    for (unsigned i = 0u; i < 3000u
+         && !(R.state == RSN9_ST_PORTS && R.port_k > 4u); ++i)
+        fake_run(&F, &R, 1u, 1u);
+    CHECK(R.state == RSN9_ST_PORTS && R.port_k > 4u);
+    F.port_force[4] = 5000.0;
+    F.port_ever[4] = false;
+    fake_run(&F, &R, 1500u, 1u);
+    CHECK_EQ(status().state, RSN9_ST_RUN);
+    CHECK(!F.port_ever[4]);
+    CHECK_EQ(status().bec & 0x010u, 0x010u);
+}
+
+TEST_CASE(a_port_on_for_one_step_is_read_anew_before_it_closes_again)
+{
+    setup();
+    F.port_tau_ms = 1.0;
+    start(6000u);
+    CHECK_EQ(status().state, RSN9_ST_RUN);
+    fake_run(&F, &R, 100u, 1u);
+    (void)rsn9_rail_take_opened(&R);
+    rsn9_rail_port_enable(&R, 4u, true);
+    fake_run(&F, &R, 1u, 1u);           /* closed in this step */
+    CHECK(F.port[4]);
+    rsn9_rail_port_enable(&R, 4u, false);   /* open before the next */
+    CHECK_EQ(rsn9_rail_take_opened(&R), 0x010u);
+    CHECK_EQ(rsn9_rail_take_opened(&R), 0u);
+    F.port_force[4] = 5000.0;           /* plugged in at once */
+    F.port_ever[4] = false;
+    rsn9_rail_port_enable(&R, 4u, true);
+    fake_run(&F, &R, 500u, 1u);
+    CHECK(!F.port_ever[4]);
+    CHECK_EQ(status().bec & 0x010u, 0x010u);
+}
+
+TEST_CASE(a_silent_ina3221_keeps_its_ports_off_and_stops_the_rail)
+{
+    setup();
+    F.port_tau_ms = 1.0;
+    start(6000u);
+    CHECK_EQ(status().state, RSN9_ST_RUN);
+    fake_run(&F, &R, 100u, 1u);
+    CHECK((status().bec_read & 0x010u) != 0u);
+    /* Silent for 400ms: no port of it switched on, the rail runs on. */
+    F.ina[1].present = false;
+    fake_run(&F, &R, RSN9_BEC_MS + 10u, 1u);
+    CHECK_EQ(status().bec_read & 0x038u, 0u);
+    rsn9_rail_port_enable(&R, 4u, true);
+    fake_run(&F, &R, 300u, 1u);
+    CHECK(!F.port[4]);
+    CHECK_EQ(status().state, RSN9_ST_RUN);
+    F.ina[1].present = true;
+    fake_run(&F, &R, 100u, 1u);
+    CHECK(F.port[4]);
+    rsn9_rail_port_enable(&R, 4u, false);
+    /* Silent for RSN9_INA_LOST_N rounds: all off, INA LOST. */
+    rsn9_rail_port_enable(&R, 0u, true);
+    fake_run(&F, &R, 100u, 1u);
+    CHECK(F.port[0]);
+    F.ina[1].present = false;
+    fake_run(&F, &R, RSN9_INA_LOST_N * RSN9_BEC_MS + RSN9_BEC_MS, 1u);
+    check_stopped(RSN9_R_INA_LOST);
+    CHECK_STR_EQ(rsn9_reason_name(RSN9_R_INA_LOST), "INA LOST");
+}
+
 int main(void)
 {
     RUN(a_pack_start_runs_every_test_and_reaches_the_set_point);
@@ -1013,6 +1088,9 @@ int main(void)
     RUN(a_converter_register_that_does_not_take_its_value_stops_the_start);
     RUN(ports_the_check_finds_every_switch_after_f9_at_5v0);
     RUN(ports_a_missing_switch_is_reported_and_never_switched);
+    RUN(a_source_plugged_in_after_the_port_check_is_read_before_run_closes);
+    RUN(a_port_on_for_one_step_is_read_anew_before_it_closes_again);
+    RUN(a_silent_ina3221_keeps_its_ports_off_and_stops_the_rail);
     RUN(ports_a_switch_conducting_with_en_low_stops_the_start);
     RUN(ports_a_switch_that_stays_on_after_en_low_stops_the_start);
     RUN(ports_a_slow_fall_after_en_low_counts_as_off);

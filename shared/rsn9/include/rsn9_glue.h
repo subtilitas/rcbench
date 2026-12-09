@@ -33,6 +33,7 @@
 #include "prog_port.h"
 #include "prog_rail.h"
 #include "rsn9_rail.h"
+#include "rsn9_prog.h"
 #include "supply_page.h"
 
 #ifdef __cplusplus
@@ -61,7 +62,6 @@ typedef struct {
     uint32_t      dis_t0;    /**< when its switch opened, ms             */
     bool          dis_live;  /**< the wait ended without a settled reading
                                   under RSN9_BEC_MV: ONs refused           */
-    uint16_t      ports_was; /**< the switches closed at the last step   */
 } rsn9_glue_t;
 
 /** @brief After a session's own OFF of its port, a settled reading under
@@ -130,6 +130,18 @@ uint16_t rsn9_glue_active(const outputs_t *o, const prog_port_t *pp,
 int rsn9_glue_session_port(const prog_port_t *pp, uint8_t ports,
                            uint8_t quiet, uint64_t esc_pins, int asked_k,
                            const outbind_roles_t *roles);
+
+/**
+ * @brief Board 4's side of a session as the session's rules read it: the
+ *        page, the controller's report, and the discharge wait of the
+ *        session's own port (rsn9_prog_io_t settling and live).
+ *
+ * @param g  The state.
+ * @param in What the firmware read.
+ * @param io Takes it.
+ */
+void rsn9_glue_io(rsn9_glue_t *g, const rsn9_glue_in_t *in,
+                  rsn9_prog_io_t *io);
 
 /**
  * @brief The output of each programming port's pin.

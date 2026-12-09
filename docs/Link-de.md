@@ -2073,7 +2073,13 @@ bis 5 oben gelten, mit diesen Unterschieden:
   schaltet einen Port nur mit gelöschtem Bit und einem Messwert ein, der
   genommen wurde, seit sein PORT_EN zuletzt low ging, was auch verlangt
   wird; jeder Port wartet also nach einem OFF 20ms bis 70ms, bevor er
-  wieder angehen kann. Ein Schreiben, das ein Bit in PORT_WANT hinzufügt,
+  wieder angehen kann. Ein Start, seine Tests und die Port-Prüfung löschen
+  den Messwert jedes Ports, also wartet auch das erste Einschalten in RUN
+  auf einen. Ein Port, dessen Lesung fehlschlägt, wird nicht
+  eingeschaltet. Ein INA3221, der 10 Leserunden hintereinander (500ms)
+  fehlschlägt, während die Schiene läuft, stoppt die Schiene mit `REASON`
+  `INA LOST` (26): jeder Port aus und RAIL 0, ein Auslösen wie jeder
+  andere Fehler in RUN. Ein Schreiben, das ein Bit in PORT_WANT hinzufügt,
   dessen Bit in `BEC` gesetzt ist, oder RAIL 1 mit dem Bit, wird mit
   BAD_VALUE abgewiesen. Ein Schreiben vor dem ersten Messwert nach einem
   OFF wird nicht abgewiesen; der Port bleibt aus, wenn dieser Messwert

@@ -35,6 +35,11 @@
  * taken since its EN last went low (bec_read): an ESC's BEC or another
  * source on it would feed the rail and the other ports, and a reading
  * from before the port was last on says nothing of what is on it now.
+ * Outside OFF, RUN, HOLD and FAULT (a start, its tests, the port check)
+ * bec_read is cleared for every port, so RUN waits for one settled reading
+ * (20ms to 70ms).  A failed read clears the port's bec_read; an INA3221
+ * that fails RSN9_INA_LOST_N rounds in a row in RUN fails the rail with
+ * INA_LOST.
  *
  * A board without port switches (SW_FITTED high) never starts the rail:
  * every request is refused with NO_SWITCHES before any bus access or
@@ -161,6 +166,9 @@ typedef struct rsn9_hw {
 /** @brief BEC check: a port is read this long after its EN went low or a
  *  start-up test touched it, past its switch's output discharge. */
 #define RSN9_BEC_SETTLE_MS   20u
+/** @brief BEC check: an INA3221 that fails this many reads in a row, one
+ *         each RSN9_BEC_MS (500ms), stops a running rail (INA_LOST). */
+#define RSN9_INA_LOST_N      10u
 /** @brief Port check: a PORT_EN change to the reading.  TPS22810 rise up
  *  to 1.54ms at 9V, then one INA3221 cycle of 6 x 140µs. */
 #define RSN9_PORT_SETTLE_MS   4u
@@ -233,6 +241,9 @@ typedef enum {
     RSN9_R_PORT_LIVE,     /**< a session's ON refused: its port read no
                                settled RSN9_BEC_MV or less within
                                3000ms of the session's own OFF */
+    RSN9_R_INA_LOST,      /**< the BEC check: an INA3221 failed
+                               RSN9_INA_LOST_N reads in a row while the
+                               rail ran */
     RSN9_R_COUNT          /**< number of reasons */
 } rsn9_reason_t;
 
@@ -332,6 +343,10 @@ typedef struct {
     bool          full;        /**< this start runs every test (T_ALL) */
     uint16_t      bec;         /**< BEC check: ports read RSN9_BEC_MV or more */
     uint16_t      bec_read;    /**< BEC check: ports read since EN low */
+    uint16_t      opened;      /**< ports switched off since the last
+                                    rsn9_rail_take_opened() */
+    uint8_t       ina_miss[RSN9_INA_PARTS]; /**< BEC check: failed read
+                                    rounds in a row, per INA3221 */
     uint16_t      bec_seen_on; /**< ports driven high at the last step */
     uint32_t      next_bec;    /**< BEC check due */
     uint32_t      off_since[RSN9_PORTS]; /**< when each port was last off
@@ -514,6 +529,14 @@ bool rsn9_rail_test(rsn9_rail_t *r, uint8_t tests);
  * @param on true for on
  */
 void rsn9_rail_port_enable(rsn9_rail_t *r, uint8_t k, bool on);
+
+/**
+ * @brief The ports the controller switched off since the last call, by
+ *        any path, and none from here.
+ * @param r controller
+ * @return  bit k for port k
+ */
+uint16_t rsn9_rail_take_opened(rsn9_rail_t *r);
 
 /**
  * @brief Set the Critical limit of one port; written at the next start.
