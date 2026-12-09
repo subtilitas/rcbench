@@ -477,8 +477,10 @@ abgewiesenes Schreiben gibt `nack POWER` mit dem Grund aus. `test` nimmt
 dieselben Regeln und dazu die Bank SAFE und RAIL 0; eine Abweisung gibt
 `rsn9 test refused` aus. `rsn9 rail off`, ein verlorener Heartbeat und ein
 STOP beenden einen Testlauf mit abgeschalteter Schiene; `rsn9 rail <V>`
-wird abgewiesen, solange einer läuft. Ein fehlgeschlagener Gate-Test hält
-den Controller bis zum Neustart des IOmcu.
+wird abgewiesen, solange einer läuft. Nach einem Test, der ohne Halten
+fehlschlägt, wird `rsn9 rail <V>` mit dem Grund des Fehlers abgewiesen, bis
+`rsn9 rail off` ihn löscht. Ein fehlgeschlagener Gate-Test hält den
+Controller bis zum Neustart des IOmcu.
 
 Die Schritte, in dieser Reihenfolge, ohne angeschlossenes Servo und mit
 einem Labornetzteil an VIN (J302) mit 12,0V und 1A Strombegrenzung:

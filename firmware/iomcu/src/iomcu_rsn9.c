@@ -127,15 +127,15 @@ static power_ctx_t page_ctx(void)
 }
 
 /**
- * @brief A console test run under way ends with the rail off: an OFF
- *        from the page, a lost heartbeat, the link failsafe or a STOP
- *        acts on it as on a running rail.
+ * @brief An explicit OFF reaches the controller whatever the page holds:
+ *        an OFF from the page (a write starting with RAIL 0), a lost
+ *        heartbeat, the link failsafe or a STOP.  It ends a console test
+ *        run with the rail off and clears a failure that does not hold,
+ *        also when RAIL already read 0 (drive() passes on changes only).
  */
-static void end_test(void)
+static void ctl_off(void)
 {
-    if (s_rail9.test_only) {
-        rsn9_rail_request(&s_rail9, false, s_set_mv);
-    }
+    rsn9_rail_request(&s_rail9, false, s_set_mv);
 }
 
 void rsn_pins_off(void) {}
@@ -171,7 +171,7 @@ void rsn_off(void)
         return;
     }
     power_off(&s_power);
-    end_test();
+    ctl_off();
     drive();
     rsn9_off();
 }
@@ -194,7 +194,7 @@ uint16_t rsn_pass(uint32_t now)
         s_off_owed = false;
         if (!safety_gate_supply_ok(&s_beat, &s_dev)) {
             power_off(&s_power);
-            end_test();
+            ctl_off();
         }
     }
     if (trip != 0u) {
@@ -271,7 +271,7 @@ uint8_t power_page_wr(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
         /* RAIL 0 first, whatever the rest of the write is answered. */
         static const uint16_t k_off = 0u;
         (void)power_write(&s_power, LINK_PW_RAIL, 1u, &k_off, &c);
-        end_test();
+        ctl_off();
     }
     uint8_t nack = plan.nack;
     if (nack == (uint8_t)LINK_NACK_BAD_VALUE && off == LINK_PW_RAIL && in[0] == 1u
@@ -313,12 +313,13 @@ uint8_t rsn9_ctl_test(uint8_t tests)
     if (s_outputs.armed || s_req_on || power_rail(&s_power)) {
         return (uint8_t)LINK_NACK_BUSY;
     }
+    if (st.state == RSN9_ST_FAULT && !st.latched) {
+        /* A failure that does not hold clears as RAIL 0 clears it. */
+        ctl_off();
+        status(&st);
+    }
     if (rsn9_power_refusal(&st) != RSN9_R_NONE) {
         return (uint8_t)LINK_NACK_BAD_VALUE;
-    }
-    if (st.state == RSN9_ST_FAULT) {
-        /* A failure that does not hold clears as RAIL 0 clears it. */
-        rsn9_rail_request(&s_rail9, false, s_set_mv);
     }
     return rsn9_rail_test(&s_rail9, tests) ? 0u : (uint8_t)LINK_NACK_BUSY;
 }

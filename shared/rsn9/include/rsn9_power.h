@@ -49,8 +49,9 @@ uint16_t rsn9_power_fitted(const rsn9_status_t *st);
 /**
  * @brief Whether RAIL 1 is refused, and why: no port switches (SW_FITTED
  *        high, or the port check found none), a failed start-up test
- *        that holds the controller, or a console test run under way
- *        (RSN9_R_TEST_RUNNING).
+ *        that holds the controller, a console test run under way
+ *        (RSN9_R_TEST_RUNNING), or a failure no OFF has cleared yet
+ *        (the controller in FAULT: its reason).
  * @param st the controller's report
  * @return RSN9_R_NONE when RAIL 1 may be taken
  */
@@ -59,8 +60,10 @@ rsn9_reason_t rsn9_power_refusal(const rsn9_status_t *st);
 /** @brief How the IOmcu applies a POWER write on board 4
  *         (rsn9_power_plan()). */
 typedef struct {
-    bool     off_first; /**< RAIL 0 leads the write: the rail goes off and a
-                             console test run ends, whatever the answer */
+    bool     off_first; /**< RAIL 0 leads the write: the rail goes off and the
+                             OFF reaches the controller (a test run ends, a
+                             failure that does not hold clears), whatever
+                             the answer */
     uint8_t  nack;      /**< 0, or the refusal returned after off_first */
     uint8_t  page_n;    /**< registers of 0 to 5 for power_write(), from off */
     bool     set_mv;    /**< RAIL_MV is written: take mv when power_write()

@@ -100,8 +100,12 @@ TEST_CASE(rail_1_is_refused_without_switches_and_while_latched)
     s.reason = RSN9_R_F7_GATE;
     s.latched = true;
     CHECK_EQ(rsn9_power_refusal(&s), RSN9_R_F7_GATE);
-    /* A failure that is not latched clears with RAIL 0, then RAIL 1. */
+    /* A failure that is not latched needs RAIL 0 first, then RAIL 1 is
+     * taken: refused while the controller still reads FAULT. */
     s.latched = false;
+    CHECK_EQ(rsn9_power_refusal(&s), RSN9_R_F7_GATE);
+    s.state = RSN9_ST_OFF;
+    s.reason = RSN9_R_NONE;
     CHECK_EQ(rsn9_power_refusal(&s), RSN9_R_NONE);
 }
 
@@ -245,6 +249,26 @@ TEST_CASE(a_good_write_reaches_the_page_and_the_set_point)
     CHECK_EQ(p.nack, LINK_NACK_BAD_RANGE);
 }
 
+TEST_CASE(rail_1_is_refused_while_a_failure_stands)
+{
+    /* Codex on 60be25b: a console test failed at INA SETUP (not held);
+     * RAIL 1 was acknowledged while the controller stayed in FAULT. */
+    rsn9_status_t s = running();
+    s.state = RSN9_ST_FAULT;
+    s.reason = RSN9_R_INA_SETUP;
+    s.latched = false;
+    CHECK_EQ(rsn9_power_refusal(&s), RSN9_R_INA_SETUP);
+    const uint16_t on[1] = { 1u };
+    rsn9_power_plan_t p;
+    rsn9_power_plan(0u, 1u, on, &s, false, &p);
+    CHECK_EQ(p.nack, LINK_NACK_BAD_VALUE);
+    /* The OFF that clears it is off first. */
+    const uint16_t off[1] = { 0u };
+    rsn9_power_plan(0u, 1u, off, &s, false, &p);
+    CHECK(p.off_first);
+    CHECK_EQ(p.nack, 0u);
+}
+
 int main(void)
 {
     RUN(registers_six_to_twelve_carry_the_report);
@@ -263,5 +287,6 @@ int main(void)
     RUN(the_all_off_write_is_off_first_and_taken);
     RUN(rail_1_is_refused_during_a_test_run);
     RUN(a_good_write_reaches_the_page_and_the_set_point);
+    RUN(rail_1_is_refused_while_a_failure_stands);
     return test_summary("rsn9_power");
 }

@@ -1878,12 +1878,15 @@ hold, with these differences:
   critical limits (4.0A a port) at each start and fails INA SETUP without
   them. `RAIL` 1 is refused with BAD_VALUE without port switches
   (SW_FITTED high, or none found by the port check), while a failed
-  start-up test holds the controller, and while a bench console test run
-  is under way (`TEST RUNNING`); `REASON` then says why.
+  start-up test holds the controller, while a bench console test run is
+  under way (`TEST RUNNING`), and while a failure that no `RAIL` 0 has
+  cleared yet stands (a failed console test's); `REASON` then says why.
 - A write that starts with `RAIL` 0 switches the rail off first, also when
   a later register refuses the write (READ_ONLY for registers 7 to 12,
-  BAD_VALUE for `RAIL_MV`). That OFF, a lost heartbeat, the link failsafe
-  and a STOP also end a bench console test run with the rail off.
+  BAD_VALUE for `RAIL_MV`). That OFF reaches the controller also when
+  `RAIL` already reads 0: with a lost heartbeat, the link failsafe and a
+  STOP it ends a bench console test run with the rail off and clears a
+  failure that does not hold.
 - `FITTED` is 0x1FF with SW_FITTED low and 0 with it high until the port
   check has run, then the ports it found. `PORT_ON` is the ports the
   controller drives: a port comes on in RUN with RAIL at 2.7V or more.

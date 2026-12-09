@@ -449,8 +449,9 @@ port switches, and no throttle output on the port. A refused write prints
 `nack POWER` with the reason. `test` takes the same rules and also the
 bank SAFE and `RAIL` 0; a refusal prints `rsn9 test refused`. `rsn9 rail off`, a lost heartbeat
 and a STOP end a test run with the rail off; `rsn9 rail <V>` is refused
-while one runs. A gate test that fails holds the controller until the
-IOmcu restarts.
+while one runs. After a test that fails without holding, `rsn9 rail <V>`
+is refused with the failure's reason until `rsn9 rail off` clears it. A
+gate test that fails holds the controller until the IOmcu restarts.
 
 The steps, in order, with no servo connected and a bench supply on VIN
 (J302) of 12.0V, current limit 1A:
