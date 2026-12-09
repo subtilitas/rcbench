@@ -1897,23 +1897,38 @@ hold, with these differences:
   outside a start and its tests, each port whose PORT_EN has been low for
   20ms is read on its switched side (the INA3221 bus voltage, 8mV a
   step). 500mV or more sets its bit, a lower reading clears it, a silent
-  part keeps it; a port on keeps its last bit. A port with its bit set is
-  never switched on: a write that adds its `PORT_WANT` bit, or `RAIL` 1
-  with the bit kept, is refused with BAD_VALUE, and the controller does
-  not enable it whatever it is asked. CONNECT, ESC wire's OPEN and a
-  session's ON are refused as on board 3. After a session's own OFF of
-  its powered output, that output's bit is not counted while the target's
-  own charge falls: until a reading is under 500mV, a reading rises by
-  100mV or more over the one before (a source plugged in), the output
-  comes on again, the session lets go, or 3000ms pass, whichever is
-  first. From then on the bit counts, and `BEC` shows it, also while the
-  session holds the output. A source on a port at the first start after the
+  part keeps it; a port on keeps its last bit. The controller switches a
+  port on only with its bit clear and a reading taken since its PORT_EN
+  last went low, whatever it is asked, so every port waits 20ms to 70ms
+  after an OFF before it can come on again. A write that adds a
+  `PORT_WANT` bit whose `BEC` bit is set, or `RAIL` 1 with the bit kept,
+  is refused with BAD_VALUE. A write taken before the first reading after
+  an OFF is not refused; the port stays off if that reading is 500mV or
+  more. CONNECT, ESC wire's OPEN and a session's ON are refused as on
+  board 3, with one exception. After a session's own OFF of the output it
+  holds (its switch seen open), the session's next ON of that output
+  waits instead of being refused: the output is switched on only after a
+  reading taken since that OFF is under 500mV. The ON then runs the usual
+  wait from that reading. Without such a reading within 3000ms of the
+  OFF, the ON is refused, `REASON` reads `PORT STILL LIVE` (25), and the
+  output stays off. `BEC` always shows the bit as read.
+  A target whose input capacitance holds its port at 500mV or more for
+  more than 3000ms after the session's OFF ends the session's power
+  cycle this way: KST and Hitec report the supply not on in time, ESC
+  wire and YGE end ENTER with the result SUPPLY. The ON of every session
+  comes after its own minimum OFF time (KST 1000ms, Hitec the staged OFF
+  time, ESC wire and YGE 250ms plus 50ms), and each session gives its
+  supply 3000ms from its ON to read on. A Hitec OFF time under 100ms
+  with a charge that needs nearly 3000ms to fall can end the cycle with
+  the supply not on in time. A source on a port at the first start after the
   IOmcu starts fails the port check with `PORT SHORT`.
 - Once the port check has found switches, `FITTED` and the page's own
   mask are the ports it found. A write that adds a `PORT_WANT` bit for
   another port is refused with BAD_VALUE, and so are CONNECT, ESC wire's
-  OPEN and a session's ON on it; `REASON` reads `PORT NOT FOUND` (24). A
-  session's claimed `PORT_WANT` bit is not judged as a panel's new bit.
+  OPEN and a session's ON on it. `REASON` reads `PORT NOT FOUND` (24)
+  after a refused OPEN or ON. A refused CONNECT shows on the KST or Hitec
+  page and leaves `REASON` as it is. A session's claimed `PORT_WANT` bit
+  is not judged as a panel's new bit.
   A session's wait that ends refused leaves the controller's or the port
   check's reason in `REASON`.
 - A programming session's supply is the rail through its output's switch

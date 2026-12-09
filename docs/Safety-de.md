@@ -389,7 +389,11 @@ Sitzung aus RAIL 0 startet die Schiene mit den Starttests des Controllers
 vor jedem Port und wird abgewiesen, solange der Controller nicht starten
 kann (keine Portschalter, ein fehlgeschlagener Starttest, ein Testlauf der
 Konsole), mit dem Grund in `REASON` von POWER. Das OFF der Page SUPPLY,
-das die Sitzung hält, ist das OFF des Panels für den Ausgang der Sitzung
+das die Sitzung hält, ist das OFF des Panels für den Ausgang der Sitzung.
+Kein Port wird ohne einen Messwert unter 500mV eingeschaltet, der genommen
+wurde, seit sein Schalter zuletzt öffnete. Nach dem eigenen OFF der
+Sitzung wartet ihr nächstes ON auf diesen Messwert, höchstens 3000ms, und
+wird dann mit `REASON` PORT STILL LIVE abgewiesen
 ([Link, Programmieren an der Schiene von Board 4](Link-de.md#programmieren-an-der-schiene-von-board-4)).
 
 #### Die 5V der Programmierports auf dem Carrier

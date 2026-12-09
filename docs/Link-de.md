@@ -2069,26 +2069,44 @@ bis 5 oben gelten, mit diesen Unterschieden:
   PORT_EN seit 20ms low ist, an seiner geschalteten Seite gelesen (die
   Busspannung des INA3221, 8mV je Schritt). Ab 500mV wird sein Bit
   gesetzt, ein niedrigerer Messwert löscht es, ein stummer Baustein lässt
-  es; ein eingeschalteter Port behält sein letztes Bit. Ein Port mit
-  gesetztem Bit wird nie eingeschaltet: ein Schreiben, das sein Bit in
-  PORT_WANT hinzufügt, oder RAIL 1 mit dem Bit, wird mit BAD_VALUE
-  abgewiesen, und der Controller gibt ihn nicht frei, was auch verlangt
-  wird. CONNECT, OPEN von ESC wire und das ON einer Sitzung werden wie auf
-  Board 3 abgewiesen. Nach dem eigenen OFF einer Sitzung für ihren
-  versorgten Ausgang zählt dessen Bit nicht, solange die eigene Ladung des
-  Ziels fällt: bis ein Messwert unter 500mV liegt, ein Messwert um 100mV
-  oder mehr über den vorigen steigt (eine Quelle eingesteckt), der Ausgang
-  wieder angeht, die Sitzung loslässt oder 3000ms vergehen, was zuerst
-  kommt. Ab dann zählt das Bit, und `BEC` zeigt es, auch solange die
-  Sitzung den Ausgang hält. Eine Quelle an einem Port beim ersten
+  es; ein eingeschalteter Port behält sein letztes Bit. Der Controller
+  schaltet einen Port nur mit gelöschtem Bit und einem Messwert ein, der
+  genommen wurde, seit sein PORT_EN zuletzt low ging, was auch verlangt
+  wird; jeder Port wartet also nach einem OFF 20ms bis 70ms, bevor er
+  wieder angehen kann. Ein Schreiben, das ein Bit in PORT_WANT hinzufügt,
+  dessen Bit in `BEC` gesetzt ist, oder RAIL 1 mit dem Bit, wird mit
+  BAD_VALUE abgewiesen. Ein Schreiben vor dem ersten Messwert nach einem
+  OFF wird nicht abgewiesen; der Port bleibt aus, wenn dieser Messwert
+  500mV oder mehr ist. CONNECT, OPEN von ESC wire und das ON einer Sitzung
+  werden wie auf Board 3 abgewiesen, mit einer Ausnahme. Nach dem eigenen
+  OFF einer Sitzung für den Ausgang, den sie hält (sein Schalter offen
+  gesehen), wartet das nächste ON der Sitzung für diesen Ausgang, statt
+  abgewiesen zu werden: der Ausgang wird erst eingeschaltet, wenn ein seit
+  diesem OFF genommener Messwert unter 500mV liegt. Das ON läuft dann ab
+  diesem Messwert durch das übliche Warten. Ohne einen solchen Messwert
+  binnen 3000ms nach dem OFF wird das ON abgewiesen, `REASON` liest
+  `PORT STILL LIVE` (25), und der Ausgang bleibt aus. `BEC` zeigt das Bit
+  immer, wie gelesen.
+  Ein Ziel, dessen Eingangskapazität seinen Port nach dem OFF der Sitzung
+  länger als 3000ms auf 500mV oder mehr hält, beendet den Power-Cycle der
+  Sitzung so: KST und Hitec melden die Versorgung nicht rechtzeitig an,
+  ESC wire und YGE beenden ENTER mit dem Ergebnis SUPPLY. Das ON jeder
+  Sitzung kommt nach ihrer eigenen Mindestzeit aus (KST 1000ms, Hitec die
+  bereitgestellte OFF-Zeit, ESC wire und YGE 250ms plus 50ms), und jede
+  Sitzung gibt ihrer Versorgung 3000ms ab ihrem ON, um an gelesen zu
+  werden. Eine Hitec-OFF-Zeit unter 100ms mit einer Ladung, die fast
+  3000ms zum Fallen braucht, kann den Zyklus mit nicht rechtzeitig
+  angegangener Versorgung beenden. Eine Quelle an einem Port beim ersten
   Start nach dem Start des IOmcu lässt die Port-Prüfung mit `PORT SHORT`
   scheitern.
 - Hat die Port-Prüfung Schalter gefunden, sind `FITTED` und die eigene
   Maske der Page die gefundenen Ports. Ein Schreiben, das ein Bit in
   PORT_WANT für einen anderen Port hinzufügt, wird mit BAD_VALUE
   abgewiesen, ebenso CONNECT, OPEN von ESC wire und das ON einer Sitzung
-  an ihm; `REASON` liest `PORT NOT FOUND` (24). Das beanspruchte Bit einer
-  Sitzung in PORT_WANT wird nicht als neues Bit des Panels beurteilt. Ein
+  an ihm. `REASON` liest `PORT NOT FOUND` (24) nach einem abgewiesenen
+  OPEN oder ON. Ein abgewiesenes CONNECT zeigt sich auf der Page KST oder
+  Hitec und lässt `REASON`, wie es ist. Das beanspruchte Bit einer Sitzung
+  in PORT_WANT wird nicht als neues Bit des Panels beurteilt. Ein
   Warten einer Sitzung, das abgewiesen endet, lässt den Grund des
   Controllers oder der Port-Prüfung in `REASON`.
 - Die Versorgung einer Programmiersitzung ist die Schiene über den

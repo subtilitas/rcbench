@@ -225,17 +225,16 @@ TEST_CASE(another_throttle_output_still_refuses_the_on)
     CHECK_EQ(ports_on() & 0x0001u, 0u);
 }
 
-TEST_CASE(the_targets_own_charge_is_no_bec_while_the_session_holds_it)
+TEST_CASE(enters_on_waits_for_the_targets_own_charge_to_fall)
 {
     up();
     g_throttle = 0u;                    /* the panel powers the ESC first */
     CHECK(panel_on(K_BIT));
-    g_f.port_tau_ms = 2000.0;           /* the ESC's input capacitance */
+    g_f.port_tau_ms = 400.0;            /* the ESC's input capacitance */
     rig_run(50u);
     open_target(2u);
-    /* ENTER's OFF leaves the ESC's charge on port k for its 250ms and
-     * more: the BEC check reads it, the session's own port is not judged
-     * by it. */
+    /* ENTER's OFF leaves the ESC's charge on port k: the BEC check reads
+     * it, and ENTER's ON waits until a reading falls under 500mV. */
     bool seen = false;
     (void)cmd(LINK_ESC_OP_ENTER);
     for (unsigned t = 0u; entering() && t < 20000u; ++t) {
@@ -246,16 +245,27 @@ TEST_CASE(the_targets_own_charge_is_no_bec_while_the_session_holds_it)
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_READY);
     CHECK(flag(LINK_EW_F_SUPPLY));
     CHECK_EQ(ports_driven(), K_BIT);
-    /* Let go: the port is judged again, the charge first, then nothing. */
-    CHECK_EQ(cmd(LINK_ESC_OP_CLOSE), 0u);
-    for (unsigned i = 0u; i < 200u; ++i) {
-        both(true, false);
-    }
-    CHECK_EQ(pw_reg(LINK_PW_BEC), K_BIT);
-    for (unsigned i = 0u; i < 8000u; ++i) {
-        both(true, false);
-    }
     CHECK_EQ(pw_reg(LINK_PW_BEC), 0u);
+}
+
+TEST_CASE(a_charge_held_past_3000ms_ends_enter_with_supply)
+{
+    up();
+    g_throttle = 0u;
+    CHECK(panel_on(K_BIT));
+    g_f.port_tau_ms = 60000.0;          /* a charge that barely falls */
+    rig_run(50u);
+    open_target(2u);
+    g_f.port_ever[K] = false;
+    (void)cmd(LINK_ESC_OP_ENTER);
+    for (unsigned t = 0u; entering() && t < 20000u; ++t) {
+        both(true, false);
+    }
+    CHECK_EQ(result(), LINK_ESC_RESULT_SUPPLY);
+    CHECK(!flag(LINK_EW_F_SUPPLY));
+    CHECK(!g_f.port_ever[K]);
+    CHECK_EQ(pw_reg(LINK_PW_REASON), (unsigned)RSN9_R_PORT_LIVE);
+    CHECK_EQ(pw_reg(LINK_PW_BEC), K_BIT);
 }
 
 TEST_CASE(a_battery_plugged_into_the_target_mid_session_refuses_the_on)
@@ -296,7 +306,8 @@ int main(void)
     RUN(an_on_the_controller_refuses_ends_enter_with_supply);
     RUN(a_failsafe_in_f8_and_a_lost_heartbeat_after_it_still_stop);
     RUN(another_throttle_output_still_refuses_the_on);
-    RUN(the_targets_own_charge_is_no_bec_while_the_session_holds_it);
+    RUN(enters_on_waits_for_the_targets_own_charge_to_fall);
+    RUN(a_charge_held_past_3000ms_ends_enter_with_supply);
     RUN(a_battery_plugged_into_the_target_mid_session_refuses_the_on);
     return test_summary("rsn9_prog_esc");
 }

@@ -11,10 +11,12 @@
  * PORT_ON with a switch, only changes passed on.  A controller failure
  * while the page asks for the rail trips the page.  Once the port check
  * has found switches, FITTED is the ports it found.  The controller's BEC
- * check feeds the page's BEC bits, except the bit of the port a session
- * holds after its own OFF of it, until the reading falls under
- * RSN9_BEC_MV once, rises by RSN9_GLUE_RISE_MV, the port comes on again,
- * the session lets go or RSN9_GLUE_EXEMPT_MS pass.  A programming session's supply is the
+ * check feeds the page's BEC bits as it reads them.  After a session's
+ * own OFF of the port it holds (the switch seen open), the session's next
+ * ON of it waits until a reading settled after that OFF is under
+ * RSN9_BEC_MV, then runs the usual wait; without one within
+ * RSN9_GLUE_DISCHARGE_MS of the OFF it is refused with REASON PORT STILL
+ * LIVE.  A programming session's supply is the
  * converter through its output's switch (rsn9_prog.h).
  *
  * SPDX-License-Identifier: MIT
@@ -53,21 +55,19 @@ typedef struct {
                                   that start runs                        */
     uint32_t      step_ms;   /**< the controller's last step, ms         */
     bool          chip_refused; /**< a chip before A4: no rail          */
-    int           ex_k;      /**< the port whose BEC bit is exempt after the
-                                  session's own OFF, or PROG_RAIL_NO_PORT */
-    uint32_t      ex_t0;     /**< when that OFF was taken, ms            */
-    uint16_t      ex_mv;     /**< the last reading in the exemption, mV;
-                                  0xFFFF before the first                */
-    uint8_t       ex_n;      /**< the port's reading count at the last look */
+    int           dis_k;     /**< the port waiting for its discharge
+                                  after the session's own OFF, or
+                                  PROG_RAIL_NO_PORT                       */
+    uint32_t      dis_t0;    /**< when its switch opened, ms             */
+    bool          dis_live;  /**< the wait ended without a settled reading
+                                  under RSN9_BEC_MV: ONs refused           */
+    uint16_t      ports_was; /**< the switches closed at the last step   */
 } rsn9_glue_t;
 
-/** @brief The BEC exemption of a session's own port ends this long after
- *         the session's OFF of it, ms: an ESC's input capacitance on the
- *         board model falls under RSN9_BEC_MV well within it. */
-#define RSN9_GLUE_EXEMPT_MS 3000u
-/** @brief A reading this much over the one before ends the exemption: the
- *         port's charge only falls; a rise is a source, mV. */
-#define RSN9_GLUE_RISE_MV    100u
+/** @brief After a session's own OFF of its port, a settled reading under
+ *         RSN9_BEC_MV must come within this long of the switch opening, ms;
+ *         else the session's ON is refused (REASON PORT STILL LIVE). */
+#define RSN9_GLUE_DISCHARGE_MS 3000u
 
 /** @brief What the firmware reads for one call, around the session. */
 typedef struct {

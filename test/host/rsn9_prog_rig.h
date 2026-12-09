@@ -52,6 +52,9 @@ static bool            g_failsafe;
 /* The session pages as read_in() reads them: KST or Hitec, ESC wire and
  * YGE, each its hold and its write (rsn9_glue_hold()). */
 static bool            g_prog_hold, g_esc_hold, g_yge_hold;
+/* The outputs of the two programming ports, as rsn9_glue_k_of() builds
+ * them; rig_pass() asks the CONNECT mask over them every pass. */
+static int             g_conn_k[2] = { PROG_RAIL_NO_PORT, PROG_RAIL_NO_PORT };
 static bool            g_prog_wr, g_esc_wr, g_yge_wr;
 
 /* The glue's parts, by the names the cases use. */
@@ -120,6 +123,9 @@ static inline rsn9_prog_io_t io(void)
     o.set_mv = &g_set_mv;
     rsn9_rail_status(&g_c, &o.st);
     o.samples = g_n.samples;
+    const uint16_t dis = (g_n.dis_k >= 0) ? (uint16_t)(1u << g_n.dis_k) : 0u;
+    o.settling = g_n.dis_live ? 0u : dis;
+    o.live = g_n.dis_live ? dis : 0u;
     return o;
 }
 
@@ -229,6 +235,8 @@ static inline void rig_pass(void)
         --g_n.samples;          /* that step took no RAIL reading */
     }
     rail_tell_now();
+    /* main.c's ports_exclusive(): CONNECT's mask every pass. */
+    (void)rsn9_glue_refused(&g_n, g_rctx.active, g_conn_k, 2u, 0u);
     if (g_rail.port >= 0) {
         const bool k_now = (ports_driven() >> (unsigned)g_rail.port) & 1u;
         if (k_now && !k_was) {
@@ -328,4 +336,6 @@ static inline void rig_start(int k)
     g_fs_was = false;
     g_prog_hold = g_esc_hold = g_yge_hold = false;
     g_prog_wr = g_esc_wr = g_yge_wr = false;
+    g_conn_k[0] = k;
+    g_conn_k[1] = PROG_RAIL_NO_PORT;
 }

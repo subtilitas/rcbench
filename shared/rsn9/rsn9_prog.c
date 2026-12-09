@@ -57,7 +57,20 @@ prog_rail_refusal_t rsn9_prog_judge(const prog_rail_t *r,
     if (!io_ok(io)) {
         return PROG_RAIL_PORT;
     }
-    const prog_rail_refusal_t j = prog_rail_judge(r, io->pg, io->sp, ctx);
+    const uint16_t bit = (r != NULL) ? bit_of(r->port) : 0u;
+    if ((io->live & bit) != 0u) {
+        if (why != NULL) {
+            *why = RSN9_R_PORT_LIVE;
+        }
+        return PROG_RAIL_CONTROLLER;
+    }
+    /* While port k waits for its discharge, its BEC bit is the target's
+     * own charge or a source: the wait decides (rsn9_glue_t). */
+    power_page_t pg = *io->pg;
+    if ((io->settling & bit) != 0u) {
+        pg.bec = (uint16_t)(pg.bec & (uint16_t)~bit);
+    }
+    const prog_rail_refusal_t j = prog_rail_judge(r, &pg, io->sp, ctx);
     if (j != PROG_RAIL_OK) {
         return j;
     }
@@ -104,7 +117,8 @@ void rsn9_prog_view(const prog_rail_t *r, const rsn9_prog_io_t *io,
     out->set_ma   = (uint16_t)RSN9_CRIT_MA;
     out->vin_mv   = 0u;
     out->latched  = pd.latched || r->sticky || io->pg->tripped != 0u
-                    || rsn9_power_refusal(&io->st) != RSN9_R_NONE;
+                    || rsn9_power_refusal(&io->st) != RSN9_R_NONE
+                    || (io->live & bit) != 0u;
     out->max_mv   = (uint16_t)RSN9_SET_MAX_MV;
 }
 
@@ -156,6 +170,11 @@ static void pending_step(prog_rail_t *r, rsn9_prog_io_t *io,
      * below. */
     if (rsn9_prog_judge(r, io, ctx, NULL) != PROG_RAIL_OK) {
         r->pending = false;
+        return;
+    }
+    if ((io->settling & bit_of(r->port)) != 0u) {
+        /* Port k waits for its discharge; the wait restarts this one when
+         * it ends (rsn9_glue_t), and refuses the ON when it fails. */
         return;
     }
     const uint16_t n = io->samples;

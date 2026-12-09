@@ -31,9 +31,10 @@
  * whose EN has been low for RSN9_BEC_SETTLE_MS is read on its switched
  * side (INA3221 bus voltage).  RSN9_BEC_MV or more sets its bit in bec, a
  * lower reading clears it, a silent part keeps it; a port on keeps its
- * last bit, and a port switched on clears it (the rail feeds it then).
- * A port with its bit set is never switched on: an ESC's BEC or another
- * source on it would feed the rail and the other ports.
+ * last bit.  A port is switched on only with its bit clear and a reading
+ * taken since its EN last went low (bec_read): an ESC's BEC or another
+ * source on it would feed the rail and the other ports, and a reading
+ * from before the port was last on says nothing of what is on it now.
  *
  * A board without port switches (SW_FITTED high) never starts the rail:
  * every request is refused with NO_SWITCHES before any bus access or
@@ -229,6 +230,9 @@ typedef enum {
     RSN9_R_TEST_RUNNING,  /**< RAIL 1 refused: a rsn9_rail_test() run is under way */
     RSN9_R_PORT_MISSING,  /**< a port the port check found no switch on was
                                asked on (POWER write or a session) */
+    RSN9_R_PORT_LIVE,     /**< a session's ON refused: its port read no
+                               settled RSN9_BEC_MV or less within
+                               3000ms of the session's own OFF */
     RSN9_R_COUNT          /**< number of reasons */
 } rsn9_reason_t;
 
@@ -277,10 +281,8 @@ typedef struct {
     uint16_t        bec;         /**< BEC check: bit k, port k read
                                       RSN9_BEC_MV or more on its switched
                                       side while off */
-    uint16_t        bec_mv[RSN9_PORTS]; /**< BEC check: each port's last
-                                             reading while off, mV */
-    uint8_t         bec_n[RSN9_PORTS]; /**< BEC check: each port's readings
-                                            taken, modulo 256 */
+    uint16_t        bec_read;    /**< BEC check: bit k, port k read since
+                                      its EN last went low */
 } rsn9_status_t;
 
 /** @brief The controller.  Fields are private; read rsn9_rail_status(). */
@@ -329,9 +331,7 @@ typedef struct {
     uint16_t      f9a_mv;      /**< F9a reading */
     bool          full;        /**< this start runs every test (T_ALL) */
     uint16_t      bec;         /**< BEC check: ports read RSN9_BEC_MV or more */
-    uint16_t      bec_exempt;  /**< ports whose BEC bit does not keep them off */
-    uint16_t      bec_mv[RSN9_PORTS]; /**< BEC check: last readings, mV */
-    uint8_t       bec_n[RSN9_PORTS]; /**< BEC check: readings per port */
+    uint16_t      bec_read;    /**< BEC check: ports read since EN low */
     uint16_t      bec_seen_on; /**< ports driven high at the last step */
     uint32_t      next_bec;    /**< BEC check due */
     uint32_t      off_since[RSN9_PORTS]; /**< when each port was last off
@@ -514,15 +514,6 @@ bool rsn9_rail_test(rsn9_rail_t *r, uint8_t tests);
  * @param on true for on
  */
 void rsn9_rail_port_enable(rsn9_rail_t *r, uint8_t k, bool on);
-
-/**
- * @brief The ports whose BEC bit does not keep them off: a port a
- *        programming session holds, whose own target holds a charge after
- *        the session's power cycle.  The bits are still read and reported.
- * @param r     controller
- * @param ports bit k for port k; 0 for none
- */
-void rsn9_rail_bec_exempt(rsn9_rail_t *r, uint16_t ports);
 
 /**
  * @brief Set the Critical limit of one port; written at the next start.

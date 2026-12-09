@@ -308,6 +308,7 @@ TEST_CASE(port_k_waits_for_run_when_the_panel_starts_the_rail)
     supply_port_view_t v;
 
     rig_start(K);
+    rig_run(100u);              /* the BEC check reads every port once */
     CHECK_EQ(pw_write(LINK_PW_RAIL, 1u, g_f.now), 0u);
     hold(false);
     /* The rail asked at the voltage already: one fresh sample, but only
@@ -894,61 +895,134 @@ TEST_CASE(a_port_the_check_found_no_switch_on_is_refused_with_a_reason)
     CHECK(rail_on(RAIL_MV));
 }
 
-/* Port k on for a session, then the session's own OFF of it. */
-static void own_off(double tau_ms)
+/* Port k on for a session at @p mv, then the session's own OFF of it,
+ * its target's capacitance falling with τ @p tau_ms. */
+static void own_off(uint16_t mv, double tau_ms)
 {
     rig_start(K);
     CHECK(panel_on(0x0001u));
     hold(false);
-    CHECK(rail_on(RAIL_MV));
+    CHECK(rail_on(mv));
     rig_run(20u);
-    g_f.port_tau_ms = tau_ms;           /* the target's capacitance */
+    g_f.port_tau_ms = tau_ms;
     CHECK(rail_set(false, 0u));
     g_f.port_ever[K] = false;
+    g_kept = RSN9_R_NONE;
 }
 
-TEST_CASE(a_target_bringing_its_own_supply_after_the_off_refuses_the_on)
+/* The session's ON @p after ms after its OFF, and the passes to 4000ms
+ * after the OFF: true when the switch closed. */
+static bool on_after(unsigned after, uint16_t mv)
 {
-    /* The charge fell away: the exemption ends; then the supply. */
-    own_off(1.0);
-    rig_run(3u * RSN9_BEC_MS);
-    CHECK_EQ(g_n.ex_k, PROG_RAIL_NO_PORT);
-    g_f.port_force[K] = 6000.0;
-    rig_run(2u * RSN9_BEC_MS);
+    rig_run(after);
+    if (!rail_set(true, mv)) {
+        return false;
+    }
+    rig_run(4000u - after);
+    return g_f.port_ever[K];
+}
+
+TEST_CASE(a_flat_source_after_the_off_is_never_switched_onto)
+{
+    /* 5V from the target after a 7.4V session: no reading falls. */
+    own_off(7400u, 1.0);
+    g_f.port_force[K] = 5000.0;
+    CHECK(!on_after(250u, 7400u));
+    CHECK(!g_rail.pending);
+    CHECK_EQ(g_kept, RSN9_R_PORT_LIVE);
+    CHECK_EQ(pw_reg(LINK_PW_REASON), (unsigned)RSN9_R_PORT_LIVE);
     CHECK_EQ(pw_reg(LINK_PW_BEC), K_BIT);
-    CHECK(!rail_set(true, RAIL_MV));
-    rig_run(500u);
-    CHECK(!g_f.port_ever[K]);
-    /* Its supply arriving while the charge still holds: a rise ends it. */
-    own_off(2000.0);
-    rig_run(2u * RSN9_BEC_MS);
-    CHECK_EQ(g_n.ex_k, K);
-    CHECK_EQ(pw_reg(LINK_PW_BEC), 0u);          /* the charge, exempt */
-    g_f.port_force[K] = 6000.0;
-    rig_run(2u * RSN9_BEC_MS);
-    CHECK_EQ(g_n.ex_k, PROG_RAIL_NO_PORT);
-    CHECK_EQ(pw_reg(LINK_PW_BEC), K_BIT);
-    CHECK(!rail_set(true, RAIL_MV));
+    CHECK_STR_EQ(rsn9_reason_name(RSN9_R_PORT_LIVE), "PORT STILL LIVE");
+    supply_port_view_t v;
+    rail_view(&v);
+    CHECK(v.latched);
+    /* The next ON as well; the panel's after the session lets go too. */
+    CHECK(!rail_set(true, 7400u));
+    rail_tell(false, false);
+    CHECK_EQ(pw_write(LINK_PW_PORT_WANT, (uint16_t)(g_pw.want | K_BIT),
+                      g_f.now), (unsigned)LINK_NACK_BAD_VALUE);
     rig_run(500u);
     CHECK(!g_f.port_ever[K]);
 }
 
-TEST_CASE(the_exemption_ends_at_3000ms)
+TEST_CASE(a_source_equal_to_the_charge_is_never_switched_onto)
 {
-    own_off(60000.0);                   /* a charge that barely falls */
-    rig_run(RSN9_GLUE_EXEMPT_MS - 10u);
-    CHECK_EQ(g_n.ex_k, K);
+    own_off(7400u, 1.0);
+    g_f.port_force[K] = 7400.0;
+    CHECK(!on_after(250u, 7400u));
+    CHECK_EQ(g_kept, RSN9_R_PORT_LIVE);
+}
+
+TEST_CASE(a_source_plugged_in_during_the_off_is_never_switched_onto)
+{
+    own_off(7400u, 400.0);              /* the charge falls */
+    rig_run(100u);
+    g_f.port_force[K] = 5000.0;         /* the battery, mid-fall */
+    CHECK(!on_after(150u, 7400u));
+    CHECK_EQ(g_kept, RSN9_R_PORT_LIVE);
+}
+
+TEST_CASE(a_charge_falling_in_200ms_lets_the_on_through)
+{
+    own_off(7400u, 70.0);               /* 7.4V to 0.5V in 190ms */
+    rig_run(50u);
+    const unsigned t = rail_on_within(7400u, 3000u);
+    CHECK(t >= 140u);                   /* not before the reading */
+    CHECK(t < 400u);
+    CHECK_EQ(g_kept, RSN9_R_NONE);
     CHECK_EQ(pw_reg(LINK_PW_BEC), 0u);
-    rig_run(RSN9_BEC_MS + 20u);
-    CHECK_EQ(g_n.ex_k, PROG_RAIL_NO_PORT);
+}
+
+TEST_CASE(a_charge_slower_than_3000ms_refuses_the_on_with_a_reason)
+{
+    own_off(5000u, 60000.0);
+    CHECK(rail_set(true, 5000u));       /* the ON waits */
+    CHECK(g_rail.pending);
+    rig_run(RSN9_GLUE_DISCHARGE_MS - 20u);
+    CHECK(g_rail.pending);
+    CHECK(!g_f.port_ever[K]);
+    rig_run(40u);
+    CHECK(!g_rail.pending);
+    CHECK_EQ(g_kept, RSN9_R_PORT_LIVE);
+    CHECK_EQ(g_pw.want & K_BIT, 0u);
+    /* The charge falls at last: nothing switches it on for the session. */
+    g_f.port_v[K] = 0.0;
+    g_f.port_tau_ms = 1.0;
+    rig_run(500u);
+    CHECK(!g_f.port_ever[K]);
+}
+
+TEST_CASE(the_panels_on_right_after_the_release_finds_the_source)
+{
+    own_off(7400u, 1.0);
+    g_f.port_force[K] = 5000.0;
+    rail_tell(false, false);            /* the session lets go at once */
+    /* The panel's ON before any reading since the OFF: taken, but the
+     * switch waits for a reading, which finds the source. */
+    CHECK_EQ(pw_write(LINK_PW_PORT_WANT, (uint16_t)(g_pw.want | K_BIT),
+                      g_f.now), 0u);
+    rig_run(500u);
+    CHECK(!g_f.port_ever[K]);
     CHECK_EQ(pw_reg(LINK_PW_BEC), K_BIT);
-    CHECK(!rail_set(true, RAIL_MV));
-    /* Within it the session's ON is taken: the charge is its target's. */
-    own_off(2000.0);
-    rig_run(300u);
-    CHECK_EQ(g_n.ex_k, K);
-    CHECK(rail_on(RAIL_MV));
-    CHECK_EQ(g_n.ex_k, PROG_RAIL_NO_PORT);      /* on again: ended */
+    /* Asked anew, it is refused. */
+    CHECK_EQ(pw_write(LINK_PW_PORT_WANT, (uint16_t)(g_pw.want & ~K_BIT),
+                      g_f.now), 0u);
+    CHECK_EQ(pw_write(LINK_PW_PORT_WANT, (uint16_t)(g_pw.want | K_BIT),
+                      g_f.now), (unsigned)LINK_NACK_BAD_VALUE);
+    rig_run(500u);
+    CHECK(!g_f.port_ever[K]);
+}
+
+TEST_CASE(the_connect_mask_every_pass_keeps_a_refused_rail_1s_reason)
+{
+    rig_start(8);
+    g_f.sw_present[8] = false;
+    CHECK(panel_on(0x0001u));           /* the port check: S9 unfound */
+    CHECK_EQ(g_pw.fitted, 0x00FFu);
+    g_n.kept = RSN9_R_GATE_BLOCK;       /* a refused RAIL 1's reason */
+    rig_run(200u);                      /* the mask over S9, each pass */
+    CHECK_EQ(g_kept, RSN9_R_GATE_BLOCK);
+    CHECK_EQ(pw_reg(LINK_PW_REASON), (unsigned)RSN9_R_GATE_BLOCK);
 }
 
 TEST_CASE(a_session_on_an_unfound_port_cannot_start_and_does_not_block_the_panel)
@@ -981,8 +1055,9 @@ TEST_CASE(a_session_on_an_unfound_port_cannot_start_and_does_not_block_the_panel
     const int k_of[2] = { 8, 1 };
     g_n.kept = RSN9_R_NONE;
     CHECK_EQ(rsn9_glue_refused(&g_n, 0u, k_of, 2u, 0u), 0x01u);
-    CHECK_EQ(g_kept, RSN9_R_PORT_MISSING);
+    CHECK_EQ(g_kept, RSN9_R_NONE);      /* a mask, every pass */
     CHECK(!rsn9_glue_esc_open_ok(&g_n, 0u, 8, 0u));
+    CHECK_EQ(g_kept, RSN9_R_PORT_MISSING);
     CHECK(rsn9_glue_esc_open_ok(&g_n, 0u, 1, 0u));
 }
 
@@ -1022,8 +1097,13 @@ int main(void)
     RUN(a_source_on_a_disabled_port_refuses_connect_and_on_and_never_closes);
     RUN(the_bec_check_sets_at_500mv_not_490mv_and_skips_ports_on);
     RUN(a_port_the_check_found_no_switch_on_is_refused_with_a_reason);
-    RUN(a_target_bringing_its_own_supply_after_the_off_refuses_the_on);
-    RUN(the_exemption_ends_at_3000ms);
+    RUN(a_flat_source_after_the_off_is_never_switched_onto);
+    RUN(a_source_equal_to_the_charge_is_never_switched_onto);
+    RUN(a_source_plugged_in_during_the_off_is_never_switched_onto);
+    RUN(a_charge_falling_in_200ms_lets_the_on_through);
+    RUN(a_charge_slower_than_3000ms_refuses_the_on_with_a_reason);
+    RUN(the_panels_on_right_after_the_release_finds_the_source);
+    RUN(the_connect_mask_every_pass_keeps_a_refused_rail_1s_reason);
     RUN(a_session_on_an_unfound_port_cannot_start_and_does_not_block_the_panel);
     return test_summary("rsn9_prog");
 }

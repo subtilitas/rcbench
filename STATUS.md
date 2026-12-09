@@ -1917,11 +1917,12 @@ once; a STOP in that F8 reaches it when F8 ends, at most 800ms, with the
 rail under 1.0V meanwhile); an ESC wire or YGE target the session holds is no
 throttle to its rules; the panel's `RAIL` 0 during a session's write
 reaches the controller when the write hold ends. The controller's BEC
-check reads each port off for 20ms every 50ms; a port at 500mV or more is
-never switched on, and CONNECT, OPEN, a session's ON and the panel's ON
-of that port are refused; after a session's own OFF of its output that
-bit is not counted while the target's charge falls (until under 500mV, a
-100mV rise, the output on again, the session letting go, or 3000ms).
+check reads each port off for 20ms every 50ms; a port is switched on only
+with a reading under 500mV taken since its EN last went low, and CONNECT,
+OPEN, a session's ON and the panel's ON of a port at 500mV or more are
+refused. After a session's own OFF of its output, the session's next ON
+waits for such a reading, 3000ms after the OFF at most, and is then
+refused with `REASON` PORT STILL LIVE.
 After the port check, a port it found no switch on is refused for
 CONNECT, OPEN, a session's ON and the panel's ON, with `REASON` PORT NOT
 FOUND. The board-4 decisions are in

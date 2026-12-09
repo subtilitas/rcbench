@@ -85,6 +85,13 @@ typedef struct {
     rsn9_status_t        st;      /**< the controller's report             */
     uint16_t             samples; /**< RAIL readings the controller has
                                        taken, modulo 65536                */
+    uint16_t             settling; /**< bit k while port k waits after the
+                                       session's own OFF for a settled
+                                       reading under RSN9_BEC_MV: an ON
+                                       waits and is not refused for BEC */
+    uint16_t             live;    /**< bit k when that wait ended without
+                                       one: the ON is refused, REASON
+                                       PORT STILL LIVE                    */
 } rsn9_prog_io_t;
 
 /**
