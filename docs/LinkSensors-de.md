@@ -150,7 +150,7 @@ Rail-Controllers darauf gehen durch diese Warteschlange vor denen von SENSE
   die ein Bauteil streckt.
 - Kern 0 wartet höchstens 2.500µs. Ein Warten, das ohne Ergebnis endet, und
   jedes Ergebnis außer OK ist für den Rail-Controller ein NACK.
-- Eine Transaktion, auf die Kern 0 nicht mehr wartet, wird nie gesendet,
+- Eine Transaktion, deren Warten Kern 0 beendet hat, wird nie gesendet,
   wenn Kern 1 sie noch nicht übernommen hat. Hat Kern 1 sie übernommen,
   läuft sie zu Ende und das Ergebnis wird verworfen; ein Schreiben kann dann
   sein Bauteil erreicht haben.
