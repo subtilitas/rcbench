@@ -50,6 +50,7 @@ typedef struct {
     node_srv_pw_why_t gate;             /**< the gate */
     bool     yield;                     /**< the all-off writes owed */
     unsigned yield_n;                   /**< the next this many yields return true */
+    bool     yield_after_read;          /**< yield turns true with the next read answered */
     uint16_t reason_on_nack;            /**< REASON the IOmcu sets with a NACK */
     node_srv_pol_t *pol;                /**< when set: each exchange asks node_srv_pol_keep() first, as the link's */
     node_srv_out_t out;                 /**< the last step for it */
@@ -128,6 +129,9 @@ static bool f_read(void *ctx, uint8_t page, uint8_t n, uint16_t *out, node_srv_x
     }
     ++F.reads;
     memcpy(out, page == LINK_PAGE_POWER ? F.power : F.supply, (size_t)n * sizeof out[0]);
+    if (F.yield_after_read) {
+        F.yield = true;     /* a STOP taken while the read was answered */
+    }
     return true;
 }
 
@@ -614,6 +618,7 @@ TEST_CASE(a_refused_off_without_a_safer_write_owes_the_all_off_writes)
         uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
         board3(&s);
         with_policy(&p);
+        p.arm = NODE_SRV_ARMED;                /* armed: the refusal ends it */
         s.sup_mine = true;
         F.power[LINK_PW_RAIL] = 1u;
         F.power[LINK_PW_PORT_WANT] = 0x0004u;
@@ -657,9 +662,11 @@ TEST_CASE(an_off_that_yields_after_its_read_writes_nothing)
     board3(&s);
     F.power[LINK_PW_PORT_WANT] = 0x0003u;
     nsp_post_off(&s, 1u << 0);
-    F.yield = true;
+    F.yield_after_read = true;
     CHECK(!nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.reads, 1u);                     /* read, then the all-off writes first */
     CHECK_EQ(F.nw, 0u);
+    CHECK_EQ(F.power[LINK_PW_PORT_WANT], 0x0003u);
     CHECK_EQ(s.off_what, 1u << 0);
 }
 
