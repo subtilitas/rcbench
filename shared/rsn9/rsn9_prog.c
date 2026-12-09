@@ -61,6 +61,13 @@ prog_rail_refusal_t rsn9_prog_judge(const prog_rail_t *r,
     if (j != PROG_RAIL_OK) {
         return j;
     }
+    /* A port the port check found no switch on is never powered. */
+    if (io->pg->fitted != 0u && (io->pg->fitted & bit_of(r->port)) == 0u) {
+        if (why != NULL) {
+            *why = RSN9_R_PORT_MISSING;
+        }
+        return PROG_RAIL_CONTROLLER;
+    }
     const rsn9_reason_t w = rsn9_power_refusal(&io->st);
     if (w != RSN9_R_NONE) {
         if (why != NULL) {

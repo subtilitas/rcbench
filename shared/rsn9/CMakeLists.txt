@@ -7,7 +7,7 @@
 # shared/outputs' prog_rail and POWER page).
 # Pure C behind rsn9_hw_t (include/rsn9_rail.h): the IOmcu's rsn9 image
 # provides the pins and buses, the host suite a model of the board.
-set(SRCS rsn9_parts.c rsn9_power.c rsn9_prog.c rsn9_rail.c)
+set(SRCS rsn9_glue.c rsn9_parts.c rsn9_power.c rsn9_prog.c rsn9_rail.c)
 
 if(ESP_PLATFORM)
     # The panel scans shared/ for components and compiles none of this:

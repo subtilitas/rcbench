@@ -468,6 +468,7 @@ TRACKED = [
     "protocols/tps55285/tps55285_codec.c",
     "protocols/tps55285/tps55285_target.c",
     "protocols/tps55285/tps55285_i2c.c",
+    "shared/rsn9/rsn9_glue.c",
     "shared/rsn9/rsn9_parts.c",
     "shared/rsn9/rsn9_power.c",
     "shared/rsn9/rsn9_prog.c",

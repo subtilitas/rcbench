@@ -2074,8 +2074,17 @@ bis 5 oben gelten, mit diesen Unterschieden:
   PORT_WANT hinzufügt, oder RAIL 1 mit dem Bit, wird mit BAD_VALUE
   abgewiesen, und der Controller gibt ihn nicht frei, was auch verlangt
   wird. CONNECT, OPEN von ESC wire und das ON einer Sitzung werden wie auf
-  Board 3 abgewiesen. Eine Quelle an einem Port beim ersten Start nach
-  dem Start des IOmcu lässt die Port-Prüfung mit `PORT SHORT` scheitern.
+  Board 3 abgewiesen. Der Ausgang, den eine Programmiersitzung hält, wird
+  nicht beurteilt, solange die Sitzung ihn hält: ihr eigenes Ziel behält
+  nach dem Power-Cycle der Sitzung eine Ladung. Er wird wieder beurteilt,
+  sobald die Sitzung loslässt. Eine Quelle an einem Port beim ersten
+  Start nach dem Start des IOmcu lässt die Port-Prüfung mit `PORT SHORT`
+  scheitern.
+- Hat die Port-Prüfung Schalter gefunden, sind `FITTED` und die eigene
+  Maske der Page die gefundenen Ports. Ein Schreiben, das ein Bit in
+  PORT_WANT für einen anderen Port hinzufügt, wird mit BAD_VALUE
+  abgewiesen, ebenso das ON einer Sitzung an ihm; `REASON` liest
+  `PORT NOT FOUND` (24).
 - Die Versorgung einer Programmiersitzung ist die Schiene über den
   Schalter ihres Ausgangs
   ([Programmieren an der Schiene von Board 4](#programmieren-an-der-schiene-von-board-4)):
@@ -2400,8 +2409,15 @@ gilt, mit dem Wandler an der Stelle des PD mini:
   hat, wird die Page der Sitzung (KST, Hitec, ESC wire, YGE) mit dem
   Heartbeat als lebend und ohne die Stopp-Flanke des Heartbeats
   geschrittet, ENTER überdauert also die Pause von 300ms. Der Failsafe
-  des Links, STOP und ein Disarm stoppen sie wie immer, ein Heartbeat,
-  der außerhalb dieses F8 ausbleibt, ebenso.
+  des Links stoppt sie sofort, wie immer. Ein STOP oder ein Heartbeat,
+  der in diesem F8 ausbleibt, ist auf dem IOmcu nicht von der Pause zu
+  unterscheiden und erreicht die Sitzung, wenn F8 endet: höchstens 800ms
+  nach Beginn der Pause (die 300ms Pause und bis zu 500ms, bis der
+  Heartbeat zurückkommt), sonst scheitert der Controller mit NO HEARTBEAT
+  und die Page geht aus. Die Schiene ist in diesem ganzen F8 unter 1,0V
+  (das Gate sperrt sie), in diesem Fenster ist also nichts versorgt. Ein
+  Heartbeat, der außerhalb dieses F8 ausbleibt, stoppt die Sitzung
+  sofort.
 - Ein Zielausgang von ESC wire oder YGE, den die Sitzung hält, ist für die
   Regeln der Sitzung und das Halten der Throttles in jedem Durchlauf kein
   Throttle: die Sitzung hält seinen Generator. Jeder andere

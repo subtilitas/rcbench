@@ -226,6 +226,8 @@ typedef enum {
     RSN9_R_EN_REFUSED,    /**< the hardware layer refused RAIL_EN high */
     RSN9_R_PORT_SHORT,    /**< port check: a port powered with its EN low */
     RSN9_R_TEST_RUNNING,  /**< RAIL 1 refused: a rsn9_rail_test() run is under way */
+    RSN9_R_PORT_MISSING,  /**< a port the port check found no switch on was
+                               asked on (POWER write or a session) */
     RSN9_R_COUNT          /**< number of reasons */
 } rsn9_reason_t;
 
@@ -322,6 +324,7 @@ typedef struct {
     uint16_t      f9a_mv;      /**< F9a reading */
     bool          full;        /**< this start runs every test (T_ALL) */
     uint16_t      bec;         /**< BEC check: ports read RSN9_BEC_MV or more */
+    uint16_t      bec_exempt;  /**< ports whose BEC bit does not keep them off */
     uint16_t      bec_seen_on; /**< ports driven high at the last step */
     uint32_t      next_bec;    /**< BEC check due */
     uint32_t      off_since[RSN9_PORTS]; /**< when each port was last off
@@ -504,6 +507,15 @@ bool rsn9_rail_test(rsn9_rail_t *r, uint8_t tests);
  * @param on true for on
  */
 void rsn9_rail_port_enable(rsn9_rail_t *r, uint8_t k, bool on);
+
+/**
+ * @brief The ports whose BEC bit does not keep them off: a port a
+ *        programming session holds, whose own target holds a charge after
+ *        the session's power cycle.  The bits are still read and reported.
+ * @param r     controller
+ * @param ports bit k for port k; 0 for none
+ */
+void rsn9_rail_bec_exempt(rsn9_rail_t *r, uint16_t ports);
 
 /**
  * @brief Set the Critical limit of one port; written at the next start.

@@ -1901,8 +1901,15 @@ hold, with these differences:
   never switched on: a write that adds its `PORT_WANT` bit, or `RAIL` 1
   with the bit kept, is refused with BAD_VALUE, and the controller does
   not enable it whatever it is asked. CONNECT, ESC wire's OPEN and a
-  session's ON are refused as on board 3. A source on a port at the first
-  start after the IOmcu starts fails the port check with `PORT SHORT`.
+  session's ON are refused as on board 3. The output a programming
+  session holds is not judged while the session holds it: its own target
+  keeps a charge after the session's power cycle. It is judged again once
+  the session lets go. A source on a port at the first start after the
+  IOmcu starts fails the port check with `PORT SHORT`.
+- Once the port check has found switches, `FITTED` and the page's own
+  mask are the ports it found. A write that adds a `PORT_WANT` bit for
+  another port is refused with BAD_VALUE, and so is a session's ON on it;
+  `REASON` reads `PORT NOT FOUND` (24).
 - A programming session's supply is the rail through its output's switch
   ([Programming on board 4's rail](#programming-on-board-4s-rail)): while
   a session holds its output, a `RAIL_MV` write that changes the set point
@@ -2198,8 +2205,14 @@ with the converter in the PD mini's place:
 - In the F8 of a start that the holding session's own ON began, the
   session's page (KST, Hitec, ESC wire, YGE) is stepped with the heartbeat
   taken as live and without the heartbeat's stop edge, so ENTER outlives
-  the 300ms pause. The link failsafe, STOP and a disarm stop it as
-  always, and a heartbeat lost outside that F8 does too.
+  the 300ms pause. The link failsafe stops it at once, as always. A STOP
+  or a heartbeat lost in that F8 cannot be told from the pause on the
+  IOmcu, so it reaches the session when F8 ends: at most 800ms after the
+  pause began (the 300ms pause and up to 500ms for the heartbeat to
+  return), else the controller fails NO HEARTBEAT and the page goes off.
+  The rail is under 1.0V for that whole F8 (the gate blocks it), so
+  nothing is powered in that window. A heartbeat lost outside that F8
+  stops the session at once.
 - An ESC wire or YGE target output that the session holds is no throttle
   to the session's rules or to the per-pass throttle hold: the session
   holds its generator. Every other throttle output keeps both.

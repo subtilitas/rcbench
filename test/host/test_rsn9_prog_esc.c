@@ -68,8 +68,6 @@ static void both(bool safe, bool stop)
     bool p_safe = true;
     bool p_stop = false;
     rig_port_gate(!safe, &p_safe, &p_stop);
-    g_rctx.power.beat_alive = fake_hb(&g_f)
-                              || rsn9_power_own_pause(g_c.state);
     pass_as(p_safe, p_stop || stop);
     pass_as(p_safe, p_stop || stop);
     g_esc_held = esc_port_supply_hold(&g_p);
@@ -221,6 +219,39 @@ TEST_CASE(another_throttle_output_still_refuses_the_on)
     CHECK_EQ(ports_on() & 0x0001u, 0u);
 }
 
+TEST_CASE(the_targets_own_charge_is_no_bec_while_the_session_holds_it)
+{
+    up();
+    g_throttle = 0u;                    /* the panel powers the ESC first */
+    CHECK(panel_on(K_BIT));
+    g_f.port_tau_ms = 2000.0;           /* the ESC's input capacitance */
+    rig_run(50u);
+    open_target(2u);
+    /* ENTER's OFF leaves the ESC's charge on port k for its 250ms and
+     * more: the BEC check reads it, the session's own port is not judged
+     * by it. */
+    bool seen = false;
+    (void)cmd(LINK_ESC_OP_ENTER);
+    for (unsigned t = 0u; entering() && t < 20000u; ++t) {
+        both(true, false);
+        seen = seen || (ctl().bec & K_BIT) != 0u;
+    }
+    CHECK(seen);
+    CHECK_EQ(esc_port_state(&g_p), LINK_ESC_READY);
+    CHECK(flag(LINK_EW_F_SUPPLY));
+    CHECK_EQ(ports_driven(), K_BIT);
+    /* Let go: the port is judged again, the charge first, then nothing. */
+    CHECK_EQ(cmd(LINK_ESC_OP_CLOSE), 0u);
+    for (unsigned i = 0u; i < 200u; ++i) {
+        both(true, false);
+    }
+    CHECK_EQ(pw_reg(LINK_PW_BEC), K_BIT);
+    for (unsigned i = 0u; i < 8000u; ++i) {
+        both(true, false);
+    }
+    CHECK_EQ(pw_reg(LINK_PW_BEC), 0u);
+}
+
 int main(void)
 {
     RUN(enter_starts_the_rail_and_powers_port_k);
@@ -229,5 +260,6 @@ int main(void)
     RUN(an_on_the_controller_refuses_ends_enter_with_supply);
     RUN(a_failsafe_in_f8_and_a_lost_heartbeat_after_it_still_stop);
     RUN(another_throttle_output_still_refuses_the_on);
+    RUN(the_targets_own_charge_is_no_bec_while_the_session_holds_it);
     return test_summary("rsn9_prog_esc");
 }

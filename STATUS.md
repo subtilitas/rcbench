@@ -1912,13 +1912,18 @@ point moved); the ON is refused while the controller cannot start, with
 its reason in `REASON`. Board 3's other rules hold as they are. The
 session's current limit is not applied: IOUT_LIMIT and the port's 4.0A
 critical limit stand. In the F8 of a start the session's own ON began, its
-page is stepped with the heartbeat taken as live (failsafe, STOP and a
-disarm still stop it); an ESC wire or YGE target the session holds is no
+page is stepped with the heartbeat taken as live (the failsafe stops it at
+once; a STOP in that F8 reaches it when F8 ends, at most 800ms, with the
+rail under 1.0V meanwhile); an ESC wire or YGE target the session holds is no
 throttle to its rules; the panel's `RAIL` 0 during a session's write
 reaches the controller when the write hold ends. The controller's BEC
 check reads each port off for 20ms every 50ms; a port at 500mV or more is
 never switched on, and CONNECT, OPEN, a session's ON and the panel's ON
-of that port are refused. `test_rsn9_prog` holds the rules on the controller
+of that port are refused; the output a session holds is judged again once
+it lets go. After the port check, a port it found no switch on is refused
+with `REASON` PORT NOT FOUND. The board-4 decisions are in
+`shared/rsn9/rsn9_glue.c` (`test_rsn9_glue`); `iomcu_rsn9.c` only reads
+and drives. `test_rsn9_prog` holds the rules on the controller
 and the board model, `test_rsn9_prog_esc` and `test_rsn9_prog_yge` run an
 ESC wire and a YGE session on them. Not measured on hardware: the time
 from a session's ON to its output on (616ms for a first start on the
@@ -2413,7 +2418,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 827 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 828 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2480,7 +2485,7 @@ The host suite is 827 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_sense_parts`, `test_sense_map`, `test_sense_limit`, `test_sense_svc`,
 `test_sense_trace_feed`, `test_sense_trace`, `test_sense_trace_next`,
 `test_sense_trace_setup`, `test_sense_trace_lines`, `test_tone`, `test_edge_ring`,
-`test_tone_svc`, `test_tone_page`, `test_tone_pio`, `test_pass_decode`, `test_pass_ring`, `test_pass_pio`, `test_pass_page`, `test_la_cfg`, `test_la_trig`, `test_la_pio`, `test_la_console`, `test_la_page`, `test_la_page_run`, `test_la_xfer`, `test_rsn9_parts`, `test_rsn9_rail`, `test_rsn9_rail_test`, `test_rsn9_power`, `test_rsn9_prog`, `test_rsn9_prog_esc`, `test_rsn9_prog_yge`, `test_tone_link`, `test_endpoints_link`,
+`test_tone_svc`, `test_tone_page`, `test_tone_pio`, `test_pass_decode`, `test_pass_ring`, `test_pass_pio`, `test_pass_page`, `test_la_cfg`, `test_la_trig`, `test_la_pio`, `test_la_console`, `test_la_page`, `test_la_page_run`, `test_la_xfer`, `test_rsn9_parts`, `test_rsn9_rail`, `test_rsn9_rail_test`, `test_rsn9_power`, `test_rsn9_prog`, `test_rsn9_prog_esc`, `test_rsn9_prog_yge`, `test_rsn9_glue`, `test_tone_link`, `test_endpoints_link`,
 `test_hitec_rx_link`, `test_knob`, `test_panel_i2c`, `test_bind_link`, `test_out16`, `test_servo_link`,
 `test_servo_link_restart`, `test_logview`, `test_logview_preset`, `test_logview_graph`, `test_logview_compare`, `test_logview_compare_more`, `test_logview_compare_refuse`, `test_logview_cuts`, `test_logview_table`, `test_logview_time`, `test_logview_pulse`, `test_logview_report`, `test_graph_key`, `test_logview_plot`,
 `test_logview_rank`, `test_logview_pages`, `test_logview_tabs`, `test_logview_delete`,

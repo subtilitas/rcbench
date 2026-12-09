@@ -97,7 +97,8 @@ TEST_CASE(an_off_cycles_port_k_only)
     rail_view(&v);
     CHECK(!v.asked_on);
     CHECK(v.off);
-    CHECK_EQ(pw_reg(LINK_PW_PORT_WANT), 0x0003u);
+    CHECK_EQ(g_pw.want, 0x0003u);
+    CHECK_EQ(pw_reg(LINK_PW_PORT_WANT), 0x0003u | K_BIT);  /* claimed */
     /* An OFF is taken without a heartbeat and without a port. */
     CHECK(rail_on(RAIL_MV));
     g_rctx.power.beat_alive = false;
@@ -215,7 +216,7 @@ TEST_CASE(an_on_from_rail_0_starts_the_rail_with_every_start_up_test)
     CHECK(rail_set(true, 6000u));
     /* RAIL 1 with no port: the controller starts, port k waits. */
     CHECK(power_rail(&g_pw));
-    CHECK_EQ(pw_reg(LINK_PW_PORT_WANT), 0u);
+    CHECK_EQ(g_pw.want, 0u);
     CHECK(g_rail.pending);
     CHECK(g_rail.moved);
     CHECK_EQ(g_set_mv, 6000u);
@@ -681,10 +682,7 @@ TEST_CASE(a_lost_heartbeat_is_not_held)
     CHECK(panel_on(0x0003u));
     hold(true);
     CHECK(rail_on(RAIL_MV));
-    /* rsn_off(): power_off() and prog_rail_off(). */
-    power_off(&g_pw);
-    prog_rail_off(&g_rail);
-    drive();
+    CHECK(rig_off());                   /* rsn_off() */
     CHECK_EQ(ports_driven(), 0u);
     rig_pass();
     CHECK_EQ(ctl().state, RSN9_ST_OFF);
@@ -865,6 +863,37 @@ TEST_CASE(the_bec_check_sets_at_500mv_not_490mv_and_skips_ports_on)
     CHECK_EQ(ctl().bec, 0u);
 }
 
+TEST_CASE(a_port_the_check_found_no_switch_on_is_refused_with_a_reason)
+{
+    rsn9_reason_t why = RSN9_R_NONE;
+    rig_start(K);
+    g_f.sw_present[K] = false;          /* S5's switch missing */
+    CHECK(panel_on(0x0001u));
+    CHECK(ctl().ports_checked);
+    CHECK_EQ(ctl().ports_found, 0x01FFu & ~K_BIT);
+    CHECK_EQ(pw_reg(LINK_PW_FITTED), 0x01FFu & ~K_BIT);
+    CHECK_EQ(g_pw.fitted, 0x01FFu & ~K_BIT);
+    /* The session's ON: refused before anything waits, REASON says why. */
+    hold(false);
+    CHECK(!rail_set_why(true, RAIL_MV, &why));
+    CHECK_EQ(why, RSN9_R_PORT_MISSING);
+    CHECK_EQ(g_kept, RSN9_R_PORT_MISSING);
+    CHECK(!g_rail.pending);
+    CHECK_EQ(pw_reg(LINK_PW_REASON), (unsigned)RSN9_R_PORT_MISSING);
+    rail_tell(false, false);
+    /* The panel's own ON of the port as well. */
+    CHECK_EQ(pw_write(LINK_PW_PORT_WANT, 0x0001u | K_BIT, g_f.now),
+             (uint8_t)LINK_NACK_BAD_VALUE);
+    CHECK_EQ(g_pw.want, 0x0001u);
+    CHECK_EQ(g_kept, RSN9_R_PORT_MISSING);
+    CHECK_STR_EQ(rsn9_reason_name(RSN9_R_PORT_MISSING), "PORT NOT FOUND");
+    CHECK_EQ((unsigned)RSN9_R_PORT_MISSING, 24u);   /* REASON 24 */
+    /* Another port is taken. */
+    prog_rail_port(&g_rail, 2);
+    hold(false);
+    CHECK(rail_on(RAIL_MV));
+}
+
 int main(void)
 {
     RUN(the_view_is_the_converter_through_the_ports_switch);
@@ -900,5 +929,6 @@ int main(void)
     RUN(tell_without_a_context_leaves_the_wait);
     RUN(a_source_on_a_disabled_port_refuses_connect_and_on_and_never_closes);
     RUN(the_bec_check_sets_at_500mv_not_490mv_and_skips_ports_on);
+    RUN(a_port_the_check_found_no_switch_on_is_refused_with_a_reason);
     return test_summary("rsn9_prog");
 }

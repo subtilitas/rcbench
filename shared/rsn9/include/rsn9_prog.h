@@ -199,9 +199,11 @@ bool rsn9_prog_start_runs(bool started, bool held, bool driven,
 /**
  * @brief Whether a lost heartbeat is the controller's own F8 pause inside
  *        the start that the holding session's ON began.  Only then may the
- *        session's port step take the heartbeat as live; STOP, the link
+ *        session's port step take the heartbeat as live.  The link
  *        failsafe, a trip and a heartbeat lost outside that F8 are judged
- *        as they are.
+ *        as they are; a STOP inside it cannot be told from the pause and
+ *        reaches the session when F8 ends (at most 800ms, the rail under
+ *        1.0V meanwhile).
  *
  * @param started The session's ON started the rail, still under way
  *                (rsn9_prog_start_runs()).

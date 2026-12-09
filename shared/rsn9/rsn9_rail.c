@@ -644,7 +644,8 @@ static void drive_ports(rsn9_rail_t *r)
         const uint16_t bit = (uint16_t)(1u << k);
         /* The port check's result wins over SW_FITTED. */
         /* A port with a source of its own (the BEC check) stays off. */
-        const bool want = (r->port_req & r->found & bit & (uint16_t)~r->bec)
+        const bool want = (r->port_req & r->found & bit
+                           & (uint16_t)~(r->bec & (uint16_t)~r->bec_exempt))
                           != 0u;
         const bool on = (r->port_on & bit) != 0u;
         if (want && !on && r->rail_mv >= RSN9_PORT_MIN_MV) {
@@ -892,6 +893,11 @@ void rsn9_rail_port_enable(rsn9_rail_t *r, uint8_t k, bool on)
     r->hw->port_en(r->hw->ctx, k, false);
 }
 
+void rsn9_rail_bec_exempt(rsn9_rail_t *r, uint16_t ports)
+{
+    r->bec_exempt = ports;
+}
+
 void rsn9_rail_set_crit(rsn9_rail_t *r, uint8_t k, uint16_t ma)
 {
     if (k < RSN9_PORTS)
@@ -946,6 +952,7 @@ const char *rsn9_reason_name(rsn9_reason_t why)
         "F7 DISCHARGE", "F8 HEARTBEAT", "F9A LOAD",      "F9B GATE",
         "F9B DISCHARGE", "INA CLEAR",   "CONV FAULT",    "GATE BLOCK",
         "PORT SWITCHES NOT FITTED", "EN REFUSED", "PORT SHORT", "TEST RUNNING",
+        "PORT NOT FOUND",
     };
     return (unsigned)why < RSN9_R_COUNT ? k_names[why] : "?";
 }
