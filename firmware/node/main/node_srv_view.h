@@ -200,7 +200,8 @@ typedef struct {
     uint8_t    rail;       /**< nsr_state_t */
     bool       rail_asked; /**< RAIL reads 1, the screen's RAIL ON is under way, or board 3's
                                 PD mini the screen switched on is on: the RAIL button
-                                switches it off */
+                                switches it off.  While data is not NSS_DATA_OK also when
+                                POWER is unread; else the button has no action */
     bool       rail_mv_ok; /**< rail_mv is known */
     uint16_t   rail_mv;    /**< board 4 RAIL_V, board 3 the PD mini's output, mV */
     bool       vin_ok;     /**< vin_mv is known */
@@ -412,6 +413,7 @@ typedef enum {
     NSS_T_R_ON,         /**< RAIL ON */
     NSS_T_R_FAULT,      /**< RAIL FAULT */
     NSS_T_PD_OFF,       /**< PD MINI OFF */
+    NSS_T_RAIL,         /**< RAIL: the button with no action */
     NSS_T_COUNT,        /**< the count */
 } nss_text_t;
 

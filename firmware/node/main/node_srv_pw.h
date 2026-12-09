@@ -21,13 +21,19 @@
  * a RAIL 1 that goes unanswered owes RAIL 0 as well.
  *
  * An OFF acts at once: RAIL 0, PORT_WANT read and written without the
- * port's bits (0 when the read goes unanswered), then SUPPLY OUTPUT 0 when
- * the node switched the PD mini on (sup_mine).  A PD mini the panel
- * switched on stays on for the screen's RAIL OFF; the all-off writes of a
- * STOP or a loss switch it off whatever switched it on.  Each OFF write is
- * repeated until answered and gives way to the all-off writes and CONTROL
- * (nsp_ops_t's yield), which write RAIL 0, PORT_WANT 0 and SUPPLY OUTPUT 0
- * themselves (nsp_all_off_done()).
+ * port's bits (nothing written while the read goes unanswered), then
+ * SUPPLY OUTPUT 0 when the node switched the PD mini on (sup_mine).  A PD
+ * mini the panel switched on stays on for the screen's RAIL OFF; the
+ * all-off writes of a STOP or a loss switch it off whatever switched it
+ * on.  Each OFF write is repeated until answered and gives way to the
+ * all-off writes and CONTROL (nsp_ops_t's yield), which write RAIL 0,
+ * PORT_WANT 0 and SUPPLY OUTPUT 0 themselves (nsp_all_off_done()).
+ *
+ * Only an ACK ends an OFF.  A refused port OFF goes the safe way at once:
+ * PORT_WANT 0, every port off (NODE_SRV_PWR_PORTS_OFF).  A refused
+ * PORT_WANT 0, RAIL 0 or SUPPLY OUTPUT 0 has no safer write after it: the
+ * all-off writes become owed (node_srv_pol_off_refused(),
+ * NODE_SRV_PWR_ALL_OFF), and they take a refusal as an answer.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -115,6 +121,9 @@ typedef struct {
     uint16_t   on_what;   /**< the ON waiting to go out; 0 none */
     bool       waiting;   /**< board 3's RAIL ON waits for the PD mini */
     bool       sup_mine;  /**< the node switched the PD mini on */
+    bool       zero_owed; /**< a port's OFF refused: PORT_WANT 0 owed in its place */
+    bool       all_off;   /**< an OFF refused with no safer write after it: the all-off writes owed */
+    bool       all_off_post; /**< all_off not yet given to the policy (nsp_pump()) */
     nsp_wait_t w;         /**< the wait */
     nsp_end_t  end;       /**< the last ON's end */
 } nsp_t;
@@ -172,8 +181,9 @@ bool nsp_rail_busy(const nsp_t *s);
 
 /**
  * @brief The pump's part, after the policy's step: an ON waiting or
- *        waiting for the PD mini is dropped when the gate closes, and the
- *        policy's pw_off follows the OFFs owed.
+ *        waiting for the PD mini is dropped when the gate closes, an OFF
+ *        refused without a safer write makes the all-off writes owed, and
+ *        the policy's pw_off follows the OFFs owed.
  * @param s The state.  @param p The policy.  @param now The clock.
  */
 void nsp_pump(nsp_t *s, node_srv_pol_t *p, uint32_t now);
@@ -198,7 +208,8 @@ void nsp_all_off_done(nsp_t *s);
 
 /**
  * @brief The OFFs owed, in order, each repeated at the next call until
- *        answered; stops between its writes when ops->yield().
+ *        acknowledged; stops between its writes when ops->yield().  A
+ *        refusal goes on as the file's head describes.
  * @param s The state.  @param ops The exchanges.
  * @param power Receives PORT_WANT when read or written, as POWER's copy.
  * @return true when nothing is owed any more.

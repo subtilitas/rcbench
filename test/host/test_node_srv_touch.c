@@ -230,6 +230,26 @@ TEST_CASE(rail_off_acts_on_the_press_and_the_hold_after_it_does_nothing)
     CHECK_EQ(press_at(&m, 200, 100, 0u, 0u, a, 4u), 0u);
 }
 
+TEST_CASE(the_rail_button_offers_no_on_while_the_data_is_not_ok)
+{
+    static const uint8_t k_data[] = { NSS_DATA_WAIT, NSS_DATA_LOST };
+    for (size_t i = 0; i < sizeof k_data / sizeof k_data[0]; ++i) {
+        nss_model_t m;
+        rail_model(&m);
+        m.data = k_data[i];
+        m.on_ok = false;
+        const gfx_rect_t r = nss_rail_rect(false);
+        nss_act_t a[4];
+        /* RAIL reads 0: the button does nothing, the hold is no RAIL ON. */
+        CHECK_EQ(nss_hold_on(&m, r.x + 10, r.y + 10), NSS_HOLD_NONE);
+        CHECK_EQ(press_at(&m, r.x + 10, r.y + 10, 0u, 3000u, a, 4u), 0u);
+        /* RAIL on or unread: RAIL OFF on the press, and nothing after it. */
+        m.rail_asked = true;
+        CHECK_EQ(press_at(&m, r.x + 10, r.y + 10, 0u, 3000u, a, 4u), 1u);
+        CHECK_EQ(a[0], NSS_ACT_RAIL_OFF);
+    }
+}
+
 TEST_CASE(a_port_switches_on_with_its_hold_and_off_on_its_press)
 {
     nss_model_t m;
@@ -373,6 +393,7 @@ int main(void)
     RUN(a_tap_opens_its_tile_and_the_band_brings_the_overview_back);
     RUN(rail_on_needs_the_full_2s_hold_on_its_button);
     RUN(rail_off_acts_on_the_press_and_the_hold_after_it_does_nothing);
+    RUN(the_rail_button_offers_no_on_while_the_data_is_not_ok);
     RUN(a_port_switches_on_with_its_hold_and_off_on_its_press);
     RUN(a_hold_does_what_its_press_was_for_when_the_model_changes);
     RUN(a_cancelled_press_neither_holds_nor_taps);

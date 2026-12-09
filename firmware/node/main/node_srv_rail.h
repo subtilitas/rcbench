@@ -88,6 +88,8 @@ typedef enum {
     NSR_N_SUP_REFUSED,   /**< PD MINI REFUSED ON: SUPPLY's BAD_VALUE */
     NSR_N_SUP_TIMEOUT,   /**< PD MINI NOT AT the set voltage: the wait ran out */
     NSR_N_SUP_OFF,       /**< PD MINI WENT OFF: during the wait */
+    NSR_N_PORTS_OFF,     /**< S<k> OFF REFUSED: PORTS OFF: PORT_WANT 0 in its place */
+    NSR_N_ALL_OFF,       /**< OFF REFUSED: ALL OFF: the all-off writes in its place */
     NSR_N_COUNT,         /**< the count */
 } nsr_note_t;
 
@@ -100,7 +102,8 @@ int nsr_note(const node_srv_view_t *v);
 
 /**
  * @brief The text of a refused ON: "REFUSED: NO HEARTBEAT",
- *        "ABGELEHNT: KEIN PANEL", "REFUSED: PORT SWITCHES NOT FITTED".
+ *        "ABGELEHNT: KEIN PANEL", "REFUSED: PORT SWITCHES NOT FITTED"; of a
+ *        refused OFF: "S3 OFF REFUSED: PORTS OFF", "OFF REFUSED: ALL OFF".
  * @param v    The view: the refusal's target, board 4's REASON.
  * @param lang RCNODE_LANG_*.
  * @param buf  Receives the text; "" when the ON was taken.

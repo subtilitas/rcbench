@@ -18,6 +18,7 @@
  * | a tap on the channel view's band | back to the overview |
  * | the press on `RAIL OFF` (RAIL reads 1) | RAIL 0, at once |
  * | a hold of 2s on `HOLD 2s: RAIL ON` | RAIL 1, once |
+ * | `RAIL` (the pages wait after an IDENTITY or the IOmcu is lost, RAIL reads 0) | nothing |
  * | the press on `PORT OFF` (the port's PORT_WANT bit set) | that bit cleared, at once |
  * | a hold of 2s on `HOLD 2s: PORT ON` (a port switch fitted) | that bit set, once |
  * | a hold of 2s anywhere else | resets every channel's peak, once |

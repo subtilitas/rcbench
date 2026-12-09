@@ -129,6 +129,10 @@ int nsr_note(const node_srv_view_t *v)
         return NSR_N_SUP_TIMEOUT;
     case NODE_SRV_PWR_SUPPLY_OFF:
         return NSR_N_SUP_OFF;
+    case NODE_SRV_PWR_PORTS_OFF:
+        return NSR_N_PORTS_OFF;
+    case NODE_SRV_PWR_ALL_OFF:
+        return NSR_N_ALL_OFF;
     default:
         return -1;
     }
@@ -154,6 +158,8 @@ static const char *const k_note[NSR_N_COUNT][2] = {
     [NSR_N_SUP_REFUSED]  = { "PD MINI REFUSED ON", "PD MINI LEHNT EIN AB" },
     [NSR_N_SUP_TIMEOUT]  = { "PD MINI NOT AT", "PD MINI NICHT BEI" },
     [NSR_N_SUP_OFF]      = { "PD MINI WENT OFF", "PD MINI GING AUS" },
+    [NSR_N_PORTS_OFF]    = { "OFF REFUSED: PORTS OFF", "AUS ABGELEHNT: PORTS AUS" },
+    [NSR_N_ALL_OFF]      = { "OFF REFUSED: ALL OFF", "AUS ABGELEHNT: ALLES AUS" },
 };
 
 size_t nsr_note_text(const node_srv_view_t *v, uint8_t lang, char *buf, size_t n)
@@ -176,6 +182,12 @@ size_t nsr_note_text(const node_srv_view_t *v, uint8_t lang, char *buf, size_t n
         const unsigned mv = v->supply[LINK_SP_SET_MV];
         len = snprintf(buf, n, "%s: %s %u.%02uV", head, k_note[note][de ? 1 : 0], mv / 1000u,
                        (mv % 1000u) / 10u);
+    } else if (note == NSR_N_PORTS_OFF) {
+        /* The port first: its OFF was refused, every port went off. */
+        const int k = lowest((uint16_t)(v->pw_what & LINK_PW_PORT_ALL));
+        len = snprintf(buf, n, "S%d %s", k + 1, k_note[note][de ? 1 : 0]);
+    } else if (note == NSR_N_ALL_OFF) {
+        len = snprintf(buf, n, "%s", k_note[note][de ? 1 : 0]);
     } else if (note == NSR_N_PORT) {
         const int k = lowest((uint16_t)(v->pw_what & LINK_PW_PORT_ALL));
         len = snprintf(buf, n, "%s: %s S%d", head, k_note[note][de ? 1 : 0], k + 1);

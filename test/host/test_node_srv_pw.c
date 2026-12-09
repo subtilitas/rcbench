@@ -8,7 +8,7 @@
  * voltage, a PD mini left on after its RAIL ON failed, a PD mini the panel
  * switched on switched off by the screen's RAIL OFF, a PORT_WANT written
  * from a stale copy, an ON that outlives a STOP, a loss or an OFF, and an
- * OFF that holds the all-off writes back.
+ * OFF that holds the all-off writes back, and a refused OFF taken as done.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -41,6 +41,8 @@ typedef struct {
     uint8_t  nack_page;                 /**< a write to this page and register is refused */
     uint8_t  nack_off;
     uint8_t  nack;                      /**< with this; 0 none */
+    bool     nack_set_only;             /**< only a write of a non-zero value is refused */
+    bool     mute_zero;                 /**< a write of PORT_WANT 0 goes unanswered */
     uint8_t  mute_page;                 /**< a write to this page and register goes unanswered */
     uint8_t  mute_off;
     bool     mute;
@@ -92,7 +94,11 @@ static bool f_write(void *ctx, uint8_t page, uint8_t off, uint8_t n, const uint1
     if (F.mute && page == F.mute_page && off == F.mute_off) {
         return false;
     }
-    if (F.nack != 0u && page == F.nack_page && off == F.nack_off) {
+    if (F.mute_zero && page == LINK_PAGE_POWER && off == LINK_PW_PORT_WANT && regs[0] == 0u) {
+        return false;
+    }
+    if (F.nack != 0u && page == F.nack_page && off == F.nack_off
+        && (!F.nack_set_only || regs[0] != 0u)) {
         *nack = F.nack;
         F.power[LINK_PW_REASON] = F.reason_on_nack;
         return true;
@@ -539,6 +545,111 @@ TEST_CASE(a_port_off_through_the_policy_clears_only_its_own_bit)
     CHECK_EQ(F.power[LINK_PW_PORT_WANT], 0x0011u);
 }
 
+TEST_CASE(a_refused_port_off_switches_every_port_off_at_once)
+{
+    nsp_t s;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    board3(&s);
+    nsp_board(&s, 4u, 13u);
+    /* The IOmcu refuses any PORT_WANT with a bit set: a bit written back
+     * is judged as new (an older IOmcu's read-then-write). */
+    F.power[LINK_PW_PORT_WANT] = 0x0013u;
+    pw[LINK_PW_PORT_WANT] = 0x0013u;
+    F.nack = LINK_NACK_BAD_VALUE;
+    F.nack_page = LINK_PAGE_POWER;
+    F.nack_off = LINK_PW_PORT_WANT;
+    F.nack_set_only = true;
+    nsp_post_off(&s, 1u << 1);
+    CHECK(nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.nw, 2u);
+    CHECK_EQ(F.w[0].v0, 0x0011u);              /* refused */
+    CHECK_EQ(F.w[1].off, LINK_PW_PORT_WANT);
+    CHECK_EQ(F.w[1].v0, 0u);                   /* every port off, at once */
+    CHECK(!F.w[1].once);                       /* 0 again is harmless: repeated */
+    CHECK_EQ(F.power[LINK_PW_PORT_WANT], 0u);
+    CHECK_EQ(pw[LINK_PW_PORT_WANT], 0u);
+    CHECK_EQ(s.off_what, 0u);
+    CHECK_EQ(s.end.result, NODE_SRV_PWR_PORTS_OFF);
+    CHECK_EQ(s.end.nack, LINK_NACK_BAD_VALUE);
+    CHECK_EQ(s.end.what, 1u << 1);
+    /* PORT_WANT 0 unanswered: owed, and written again alone, nothing read. */
+    F.power[LINK_PW_PORT_WANT] = 0x0013u;
+    F.mute_zero = true;
+    nsp_post_off(&s, 1u << 0);
+    CHECK(!nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(s.off_what, 1u << 0);
+    CHECK_EQ(F.power[LINK_PW_PORT_WANT], 0x0013u);
+    F.mute_zero = false;
+    const unsigned reads = F.reads;
+    const unsigned nw = F.nw;
+    CHECK(nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.reads, reads);
+    CHECK_EQ(F.nw, nw + 1u);
+    CHECK_EQ(F.power[LINK_PW_PORT_WANT], 0u);
+}
+
+TEST_CASE(a_refused_off_without_a_safer_write_owes_the_all_off_writes)
+{
+    static const struct { uint8_t page, off; uint16_t what; } k_c[] = {
+        { LINK_PAGE_POWER, LINK_PW_PORT_WANT, 1u << 2 },  /* PORT_WANT 0 refused too */
+        { LINK_PAGE_POWER, LINK_PW_RAIL, NODE_SRV_PW_RAIL },
+        { LINK_PAGE_SUPPLY, LINK_SP_OUTPUT, NODE_SRV_PW_RAIL },
+    };
+    for (size_t i = 0; i < sizeof k_c / sizeof k_c[0]; ++i) {
+        nsp_t s;
+        node_srv_pol_t p;
+        uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+        board3(&s);
+        with_policy(&p);
+        s.sup_mine = true;
+        F.power[LINK_PW_RAIL] = 1u;
+        F.power[LINK_PW_PORT_WANT] = 0x0004u;
+        pw[LINK_PW_RAIL] = 1u;
+        F.nack = LINK_NACK_BUSY;
+        F.nack_page = k_c[i].page;
+        F.nack_off = k_c[i].off;
+        nsp_post_off(&s, k_c[i].what);
+        nsp_pump(&s, &p, 0u);
+        CHECK(!nsp_do_off(&s, &k_ops, pw));
+        CHECK(s.off_what != 0u);               /* not taken as done */
+        CHECK_EQ(s.end.result, NODE_SRV_PWR_ALL_OFF);
+        CHECK_EQ(s.end.nack, LINK_NACK_BUSY);
+        if (k_c[i].off == LINK_PW_RAIL) {
+            CHECK_EQ(pw[LINK_PW_RAIL], 1u);    /* the copy shows what the IOmcu holds */
+        }
+        /* The pump hands it to the policy once: SAFE, the all-off writes. */
+        CHECK(!p.off_owed);
+        const uint8_t gen = p.off_gen;
+        nsp_pump(&s, &p, 0u);
+        CHECK(p.off_owed);
+        CHECK_EQ(p.arm, NODE_SRV_SAFE);
+        nsp_pump(&s, &p, 0u);
+        CHECK_EQ(p.off_gen, (uint8_t)(gen + 1u));
+        /* Until they are out, the OFF writes nothing more. */
+        F.pol = NULL;
+        const unsigned nw = F.nw;
+        CHECK(!nsp_do_off(&s, &k_ops, pw));
+        CHECK_EQ(F.nw, nw);
+        nsp_all_off_done(&s);
+        CHECK_EQ(s.off_what, 0u);
+        CHECK(!s.all_off);
+        CHECK(!s.zero_owed);
+    }
+}
+
+TEST_CASE(an_off_that_yields_after_its_read_writes_nothing)
+{
+    nsp_t s;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    board3(&s);
+    F.power[LINK_PW_PORT_WANT] = 0x0003u;
+    nsp_post_off(&s, 1u << 0);
+    F.yield = true;
+    CHECK(!nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.nw, 0u);
+    CHECK_EQ(s.off_what, 1u << 0);
+}
+
 TEST_CASE(an_on_through_the_policy_goes_once_and_an_off_ends_it)
 {
     nsp_t s;
@@ -643,5 +754,8 @@ int main(void)
     RUN(the_pump_drops_an_on_when_the_gate_closes);
     RUN(rail_cleared_by_the_iomcu_switches_the_nodes_pd_mini_off);
     RUN(one_on_at_a_time_and_none_against_its_own_off);
+    RUN(a_refused_port_off_switches_every_port_off_at_once);
+    RUN(a_refused_off_without_a_safer_write_owes_the_all_off_writes);
+    RUN(an_off_that_yields_after_its_read_writes_nothing);
     return test_summary("node_srv_pw");
 }

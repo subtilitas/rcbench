@@ -133,7 +133,10 @@ too.
 
 The RAIL button reads `RAIL OFF` while RAIL is 1, while the screen's RAIL
 ON is under way, and on board 3 while the PD mini the screen switched on
-is on; otherwise `HOLD 2s: RAIL ON`. The channel view repeats the RAIL button at x 6, y 204,
+is on; otherwise `HOLD 2s: RAIL ON`. While the pages wait after an
+IDENTITY or the IOmcu is lost, the button offers no ON: it reads
+`RAIL OFF` while POWER reads RAIL 1, a RAIL ON is under way, or POWER is
+not yet read, and otherwise `RAIL`, which does nothing. The channel view repeats the RAIL button at x 6, y 204,
 150x32, and beside it at x 164 the port's button: `HOLD 2s: PORT ON`,
 `PORT OFF`, or `NO PORT SWITCH` (no FITTED bit, board 3 or a board 4
 without the switch), which does nothing. An ON acts after a completed 2s
@@ -150,7 +153,7 @@ or a new IDENTITY) ends the press running: its hold does not fire.
 | RAIL ON | RAIL 1 | 1: SUPPLY read; OUTPUT 1 with the page's SET_MV and SET_MA in one frame, refused on the node when the page is not enabled, the PD mini silent, or a set point is 0; skipped when the PD mini is on already. 2: wait until SUPPLY reads ON within -300mV and +150mV of SET_MV on 2 samples at least 100ms apart, 2500ms at most. 3: RAIL 1 |
 | RAIL OFF | RAIL 0 | RAIL 0, then SUPPLY OUTPUT 0 when the screen switched the PD mini on |
 | PORT ON | PORT_WANT read, then written with the port's bit added | the same |
-| PORT OFF | PORT_WANT read, then written without the port's bit; when the read or the write goes unanswered, both again at the next pass | the same |
+| PORT OFF | PORT_WANT read, then written without the port's bit; when the read or the write goes unanswered, both again at the next pass; refused: PORT_WANT 0, every port off | the same |
 
 On board 3 a RAIL ON that fails after the PD mini step (refused,
 unanswered, the wait run out, a STOP, a loss, a RAIL OFF) switches the PD
@@ -197,6 +200,8 @@ shows the refusal. A refusal replaces the band's title for 3s:
 | BAD_VALUE, a port | `REFUSED: THROTTLE OR BEC ON S<k>` |
 | BAD_PAGE or another NACK | `REFUSED: NOT ON THIS BOARD` |
 | no answer | `REFUSED: NO ANSWER` |
+| a port's OFF refused, PORT_WANT 0 written in its place | `S<k> OFF REFUSED: PORTS OFF` |
+| PORT_WANT 0, RAIL 0 or SUPPLY OUTPUT 0 refused: the all-off writes | `OFF REFUSED: ALL OFF` |
 
 ![A RAIL ON refused: no heartbeat](img/node-srv-refused.png)
 
@@ -209,10 +214,18 @@ arrival is written over. A bit the IOmcu cleared in that time is set
 again, and on board 4 a programming session's port bit, which PORT_WANT
 reads set while the session holds the port, is written back and taken as
 a new bit if the session ends in that time. The window is one exchange
-long; its length on the ES3C28P is not measured. An OFF goes before every read, is repeated until
-the IOmcu answers, and gives way between its writes to the all-off writes
-and CONTROL, which switch off RAIL, PORT_WANT and SUPPLY themselves. It
-does not stop the bench and does not change SAFE or ARMED. A STOP, a lost
+long; its length on the ES3C28P is not measured. A bit written back in an
+OFF's write can make the IOmcu refuse that write as a new bit; the OFF is
+then not lost, but switches every port off (PORT_WANT 0).
+
+An OFF goes before every read, is repeated until the IOmcu acknowledges
+it, and gives way between its writes to the all-off writes and CONTROL,
+which switch off RAIL, PORT_WANT and SUPPLY themselves. A refused port
+OFF is followed at once by PORT_WANT 0, every port off. A refused
+PORT_WANT 0, RAIL 0 or SUPPLY OUTPUT 0 has no safer write after it: the
+node switches to SAFE and owes the all-off writes, which take a refusal
+as an answer. Otherwise an OFF does not stop the bench and does not
+change SAFE or ARMED. A STOP, a lost
 panel and a lost IOmcu switch the rail off through the node's all-off
 writes ([The servo node](Nodes.md#the-servo-node)), whatever the screen
 shows.

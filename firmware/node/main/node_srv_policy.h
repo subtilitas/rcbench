@@ -295,6 +295,14 @@ void node_srv_pol_arm_done(node_srv_pol_t *p, uint32_t now_ms, bool taken);
  */
 void node_srv_pol_refused(node_srv_pol_t *p);
 
+/**
+ * @brief The IOmcu refused an OFF of the screen that has no safer write
+ *        after it (RAIL 0, PORT_WANT 0, SUPPLY OUTPUT 0): SAFE and the
+ *        all-off writes, which take a refusal as an answer.
+ * @param p The state.
+ */
+void node_srv_pol_off_refused(node_srv_pol_t *p);
+
 /** @brief What an exchange with the IOmcu writes, for node_srv_pol_keep(). */
 typedef enum {
     NODE_SRV_X_READ = 0, /**< a read: writes nothing */

@@ -237,6 +237,12 @@ void node_srv_pol_refused(node_srv_pol_t *p)
     }
 }
 
+void node_srv_pol_off_refused(node_srv_pol_t *p)
+{
+    disarm(p);
+    owe_off(p);
+}
+
 void node_srv_pol_step(node_srv_pol_t *p, uint32_t now_ms, node_srv_out_t *out)
 {
     memset(out, 0, sizeof *out);

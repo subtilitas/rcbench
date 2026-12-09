@@ -35,7 +35,7 @@ extern "C" {
  *         switched by the node for a RAIL ON. */
 #define NODE_SRV_PW_SUPPLY 0x4000u
 
-/** @brief How the screen's last ON ended. */
+/** @brief How the screen's last ON ended, or how a refused OFF went on. */
 typedef enum {
     NODE_SRV_PWR_TAKEN = 0,  /**< acknowledged */
     NODE_SRV_PWR_REFUSED,    /**< refused by the node (pw_why) */
@@ -43,6 +43,8 @@ typedef enum {
     NODE_SRV_PWR_NO_ANSWER,  /**< unanswered, or given up on its way */
     NODE_SRV_PWR_TIMEOUT,    /**< board 3: the PD mini not at its voltage in NSP_WAIT_MS */
     NODE_SRV_PWR_SUPPLY_OFF, /**< board 3: the PD mini went off while the ON waited */
+    NODE_SRV_PWR_PORTS_OFF,  /**< a port's OFF refused (pw_nack): PORT_WANT 0, every port off */
+    NODE_SRV_PWR_ALL_OFF,    /**< an OFF refused with no safer write after it: the all-off writes */
 } node_srv_pwr_t;
 
 /** @brief The node's view of the IOmcu: the pages as last read. */
