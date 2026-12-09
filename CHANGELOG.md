@@ -15,10 +15,16 @@ history is in git.
   start-up tests' `CHECK`. The first rail start runs F7, F8, F9a, F9b and a
   port-switch check at 5.0V; a controller failure trips POWER (`TRIPPED`
   bit 12) and makes the bench SAFE. The servo node reads the 13 registers
-  from a board 4 every 10ms, pauses IO21 on the request (500ms at most) and drives
-  IO21 and IO14 at PAD_DRIVER 3. The rsn9 console image enables the
+  from a board 4 every 10ms, pauses IO21 on the request (500ms at most)
+  and drives IO21 and IO14 at PAD_DRIVER 3. The rsn9 console image enables the
   watchdog and carries `rsn9 status`, `scan`, `adc`, `rail`, `port` and
   `test` ([The rsn9 carrier's bring-up](docs/BenchConsole.md#the-rsn9-carriers-bring-up)).
+- `hardware/mechanical/models/parts/extra_2m.step`: an aerobatic model
+  aircraft of the Extra 300 type, 2000mm span and 1981mm long, with its
+  control surfaces on their hinge lines, 5 servos, arms, horns, pushrods
+  and pull-pull cables, a 12S electric drive and the landing gear; 315
+  solids. Renders `renders/parts/extra_2m.png` and 9 views
+  `extra_2m_{top,side,front,iso,inside,aileron,elevator,rudder,deflected}.png`.
 - The C6-1.47 node's ANGLE SETUP offers ORIENTATION: PORTRAIT (the
   default), USB-C LEFT or USB-C RIGHT. Landscape turns the screen to
   320 x 172 through the JD9853's MADCTL (0x60, 0xA0), the window's
