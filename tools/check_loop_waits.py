@@ -90,6 +90,11 @@ ALLOWED = (
      "rcbench-iomcu: no CAN", "the boot line, before the main loop"),
     ("firmware/iomcu/src/iomcu_rsn.c", "rsn_boot", "print",
      "rcbench-iomcu: RP2350 revision", "the boot line, before the main loop"),
+    ("firmware/iomcu/src/iomcu_rsn9_hw.c", "rsn9_boot", "print",
+     "rcbench-iomcu: rsn9, RP2350", "the boot line, before the main loop"),
+    ("firmware/iomcu/src/iomcu_rsn9_hw.c", "adc_restart", "wait", None,
+     "the ADC's stop after a filled FIFO, in its interrupt: the conversion "
+     "under way ends, 96 cycles of 48MHz, 2us"),
     ("firmware/iomcu/src/iomcu_can.c", "can_drain", "clock", None,
      "the firmware update's restart only, with arming held: at most 7 "
      "batches of CAN_TXQ_STUCK_US (35,000us)"),

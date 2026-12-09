@@ -484,6 +484,8 @@ late task passes.
 
 The monostable is on no board. On the bring-up bench the edges reach the
 IOmcu's GPIO 3 by a direct wire from the panel's heartbeat pin, which is what lets that bench switch to ARMED.
+On the rsn9 carrier the display's heartbeat reaches the IOmcu's GPIO 37
+through 22kΩ ([Link: The rsn9 carrier](Link.md#the-rsn9-carrier)).
 
 The monostable is retriggered by the panel's edges and removes the outputs
 when they stop. What it adds over the direct wire is that it does this without

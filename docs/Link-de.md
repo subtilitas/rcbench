@@ -1830,6 +1830,7 @@ fest im Image.
 | 1 | RP2350-CAN-Modul, von Hand verdrahtet | `rcbench-iomcu.*` | am Panel gewählt |
 | 2 | rbmod-Carrier: dasselbe Modul auf einer Trägerplatine | `rcbench-iomcu-rbmod.*` | verlötet; jede Rolle auf einem Pin |
 | 3 | entfernter Servoknoten: ein Waveshare Core2350B (RP2350B) auf seiner Trägerplatine | `rcbench-iomcu-rsn.*` | verlötet; jede Rolle auf einem Pin ([Der entfernte Servoknoten](#der-entfernte-servoknoten)) |
+| 4 | rsn9-Carrier: ein RP2354B, verlötet auf der Trägerplatine des entfernten Servoknotens | `rcbench-iomcu-rsn9.*` | verlötet; jede Rolle auf einem Pin ([Der rsn9-Carrier](#der-rsn9-carrier)) |
 
 Die Pins und Stecker des rbmod-Carriers stehen in [Der rbmod-Carrier](Carrier-de.md)
 (`shared/outputs/out_board_rbmod.c`).
@@ -2337,6 +2338,95 @@ Zähler des Decoders sofort als neue Null; 0 wird genommen und tut nichts;
 den Decoder, `test/host/test_pass_ring.c` den Ring und sein Überrunden und
 `test/host/test_pass_pio.c` beide PIO-Programme in einem Modell der State
 Machine, durchgehend bis in den Decoder.
+
+### Der rsn9-Carrier
+
+Board 4 ist der rsn9-Carrier: ein RP2354B (der RP2350B-Die mit 2MB
+W25Q16JV-Flash im QFN-80-Gehäuse, kein PSRAM), verlötet auf der
+Trägerplatine des entfernten Servoknotens, Image `rcbench-iomcu-rsn9.*`
+(CMake `IOMCU_BOARD=rsn9`, Board-Header
+`firmware/iomcu/boards/rcbench_rsn9.h`, Partitionstabelle
+`firmware/iomcu/partitions-rsn9.json`). Die Pins stehen in
+`shared/outputs/include/rsn9_pins.h`, der Katalog in
+`shared/outputs/out_board_rsn9.c`; die Quelle sind die
+rsn9-Integrationsnotizen, Abschnitt 10.1, Regeln F1 bis F13.
+
+| Signal | GPIO | Im Katalog |
+|---|---|---|
+| S1 bis S9, die Servoausgänge | 20, 16, 18, 24, 22, 26, 28, 30, 32 (PWM-Slices 2, 0, 1, 4, 3, 5, 6, 7, 8, Kanal A) | frei, Pad 1 bis 9 |
+| IN1 bis IN9, die Empfängereingänge | ein GPIO über jedem Ausgang | reserviert, Pad 1 bis 9 |
+| I2C0 SCL, SDA: INA3221 0x40 bis 0x42, HUSB238 0x08, J826 | 1, 4 | nicht gelistet |
+| UART0 TX, RX zum ES3C28P (UART-Aux-Funktion) | 2, 3 | nicht gelistet |
+| PORT_EN1 bis PORT_EN9 | 5, 7, 8, 9, 10, 11, 12, 13, 14 | nicht gelistet |
+| CRIT_N | 6 | nicht gelistet |
+| LED_STATUS, aktiv high | 15 | nicht gelistet |
+| I2C1 SDA, SCL: TPS55285 0x75 | 34, 39 | nicht gelistet |
+| RAIL_EN | 35 | nicht gelistet |
+| TPS_INT_N | 36 | nicht gelistet |
+| HB_MCU, HEARTBEAT über 22kΩ | 37 | nicht gelistet |
+| VIN_SENSE (ADC-Eingang 2), RAIL_SENSE (ADC-Eingang 6) | 42, 46 | nicht gelistet |
+| SW_FITTED, low mit bestückten Port-Schaltern | 47 | nicht gelistet |
+| nicht verbunden | 0, 38, 40, 41, 43, 44, 45 | nicht gelistet |
+
+- CATALOGUE listet die 18 Servoausgänge und Empfängereingänge. Das Pad ist
+  die Kanalnummer, die neben beiden Steckerleisten gedruckt ist; S3 und
+  IN3 sind also beide Pad 3. Jeder nicht gelistete Pin ist reserviert.
+  SHAPE, ARTWORK und PADS lesen 0.
+- OUTPUTS und BIND_OUT: ein Slot mit Treiber sitzt auf S1 bis S9. PROG:
+  der PIN eines Ports ist einer von S1 bis S9 oder `LINK_PG_PIN_NONE`.
+- SENSE, SUPPLY und TONE halten keinen Pin (`OUTBIND_NO_GPIO`): SDA von
+  I2C0 auf GPIO 4 und SCL auf GPIO 1 sind kein Paar von
+  `link_sn_pins_pair()`, und die INA3221, der HUSB238 und der TPS55285
+  gehören zur Schiene. Das Schreiben eines Pins wird mit BAD_VALUE
+  abgelehnt.
+- Die PIO-Blöcke laufen auf GPIO-Basis 16 wie auf Board 3, und ein Ausgang
+  auf PIO kommt in PIO1 oder PIO2 (`shared/outputs/rsn_pio.h`).
+- Der Link läuft auf UART0 mit 1Mbaud, TX GPIO 2 und RX GPIO 3, über die
+  UART-Aux-Funktion. Der Heartbeat ist GPIO 37.
+- Das Stepping des Chips wird wie auf Board 3 beurteilt: vor A4 wird nichts
+  getrieben, und STATUS trägt das Fehlerbit.
+
+Das Image setzt die Pads in der ersten Anweisung von `main()`
+(`firmware/iomcu/src/iomcu_rsn9_hw.c`):
+
+| Regel | Pads |
+|---|---|
+| F2 | GPIO 42 und 46 analog: keine Pulls, Eingangspuffer aus |
+| F3 | Pull-down von CRIT_N an. Pull-down von GPIO 37 an, solange UART0 still ist (noch kein Frame, oder 200ms keiner), aus, solange der Link läuft |
+| F4 | keine Pulls auf GPIO 1, 4, 34, 39 und 36 |
+| F5 | 12mA auf GPIO 1, 4, 34 und 39 |
+| F12 | 12mA auf S1 bis S9 |
+| sonst | RAIL_EN und PORT_EN1 bis 9 Ausgänge, low; SW_FITTED ein Eingang mit Pull-up; die nicht verbundenen Pins Eingänge mit Pull-down |
+
+Der VIN- und RAIL-Sampler (F1). Der ADC wandelt VIN_SENSE und RAIL_SENSE
+im Round Robin mit 20.000 Wandlungen pro Sekunde, ein Paar alle 100µs.
+Sein FIFO-Interrupt liest jedes Paar, mit höchster Priorität auf Core 0.
+VIN = Wert × 3,31V / 4096 × 37,7 / 4,7 und RAIL = Wert × 3,31V / 4096 ×
+133 / 33. Ein VIN unter 8,0V (Wert unter 1235) oder ein RAIL über 9,0V
+(Wert über 2763, F13) bei laufender Schiene nimmt RAIL_EN im Interrupt auf
+low und hält den Schnitt, bis die Freigabe der Schiene auf low gesetzt
+wird. Von der Wandlung bis RAIL_EN low: höchstens 200µs plus der Eintritt
+in den Interrupt. Vor jedem Flash-Fenster, das Interrupts bis zu 42ms
+sperrt, geht RAIL_EN bei laufender Schiene auf low.
+
+Die Freigabe der Schiene nimmt RAIL_EN nur auf high mit einem A4-Chip,
+laufendem Sampler, aktivem Watchdog (F10), keinem gehaltenen Schnitt, VIN
+ab 8,0V und RAIL bis 9,0V. Das Image hält RAIL_EN low: in ihm läuft kein
+Schienen-Controller. Der Build mit Prüfstandskonsole aktiviert den Watchdog
+nie, seine Freigabe nimmt RAIL_EN also nie auf high.
+
+Aktuelle Einschränkungen:
+
+- Die Werte nehmen ADC_AVDD als 3,31V, den typischen Wert von 3,16V bis
+  3,42V. Mit ADC_AVDD an diesen Enden liegt die 8,0V-Schwelle zwischen
+  7,64V und 8,27V VIN; die 1%-Widerstände des Teilers kommen mit ±1,5%
+  dazu. Nicht an der Hardware gemessen.
+- Die Pause von HEARTBEAT durch die Display-Firmware (F8) hat keine
+  Nachricht auf dem Link: die Anfrage bleibt im IOmcu und geht nirgendwohin.
+
+`test/host/test_board_fix_rsn9.c` hält den Eintrag des Boards, den
+Katalog, die Slices, die Tabelle der Port-Freigaben, die Pins der Pages,
+die Werte der Schwellen und die Regel des Heartbeat-Pull-downs.
 
 ### Abgelehnte Frames
 

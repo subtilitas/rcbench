@@ -22,6 +22,8 @@
 /** @brief The board the node takes is board 3's number in out_bind.h. */
 _Static_assert(NODE_SRV_IOMCU_BOARD == (unsigned)OUTBIND_BOARD_RSN,
                "the node takes board 3");
+_Static_assert(NODE_SRV_IOMCU_BOARD_RSN9 == (unsigned)OUTBIND_BOARD_RSN9,
+               "and board 4");
 
 /** @brief A start that wraps the clock 1000ms in. */
 #define T_WRAP (0xFFFFFFFFu - 999u)
@@ -150,6 +152,9 @@ TEST_CASE(the_beat_starts_on_a_keepalive_with_the_iomcu_answering)
     CHECK(!step(&p, 3u).beat);           /* board 1 */
     CHECK(!node_srv_pol_identity(&p, 5u, 41u, 3u));
     CHECK(!step(&p, 4u).beat);           /* major 5 */
+    CHECK(!node_srv_pol_identity(&p, 4u, 41u, 5u));
+    CHECK(!step(&p, 4u).beat);           /* board 5 */
+    CHECK(node_srv_pol_identity(&p, 4u, 41u, 4u));   /* the rsn9 carrier */
     CHECK(node_srv_pol_identity(&p, 4u, 42u, 3u));
     CHECK(step(&p, 5u).beat);
     CHECK_EQ(p.panel, NODE_SRV_LINKED);

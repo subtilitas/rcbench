@@ -1,0 +1,550 @@
+/**
+ * @file
+ * @brief The rsn9 carrier's hardware layer (IOMCU_BOARD=rsn9); see
+ *        iomcu_rsn9_hw.h.
+ *
+ * The sampler (F1).  The ADC converts VIN_SENSE (input 2) and RAIL_SENSE
+ * (input 6) in round robin, free-running at 48MHz / 2400 = 20,000
+ * conversions a second: one pair every 100us.  Its FIFO raises ADC_IRQ_FIFO
+ * at 2 entries, and the handler, at the highest priority on core 0, reads
+ * each pair, keeps it, and judges it (rsn9_cut_of()).  A VIN under 8.0V or
+ * a RAIL over 9.0V while the rail is on takes RAIL_EN low in the handler
+ * itself and latches the cut, whatever the rail controller does.  From the
+ * conversion to RAIL_EN low: at most 2 pairs, 200us, plus the handler's
+ * entry; under the 0.5ms of F1.  A filled FIFO (a flash window holds every
+ * interrupt off) loses the pairing of the two inputs: the handler stops
+ * the ADC, empties the FIFO and starts again on input 2.
+ *
+ * Flash windows.  The output store's and the update's windows run with
+ * interrupts off for up to 42ms (loop_watch.h), so the sampler cannot cut
+ * in one.  rsn9_window() runs before each and takes RAIL_EN low while the
+ * rail is on (RSN9_CUT_WINDOW).
+ *
+ * The I2C buses.  I2C0 (SDA GPIO 4, SCL GPIO 1) and I2C1 (SDA GPIO 34,
+ * SCL GPIO 39) at 400kHz, driven from core 0 with the SDK's blocking calls
+ * bounded by a timeout: 1,000us plus 50us a byte.  A timeout resets the
+ * block.  I2C1 has no pull-ups while the converter is shut down (its
+ * pull-ups hang on the converter's own supply), so every transaction on it
+ * then ends in a NACK or a timeout.
+ *
+ * On a chip before A4 (chip_gate_ok()) nothing is driven: RAIL_EN and every
+ * PORT_EN stay low, the link refuses every write that drives, and STATUS
+ * carries the chip's fault bit.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "iomcu_rsn9_hw.h"
+
+#if defined(IOMCU_BOARD_RSN9) && IOMCU_BOARD_RSN9
+
+#include <stdio.h>
+
+#include "hardware/adc.h"
+#include "hardware/gpio.h"
+#include "hardware/i2c.h"
+#include "hardware/irq.h"
+#include "hardware/structs/watchdog.h"
+#include "hardware/sync.h"
+#include "pico/stdlib.h"
+
+#include "chip_gate.h"
+#include "iomcu.h"
+#include "iomcu_rsn_pio.h"
+#include "link_pages.h"
+#include "rsn9_pins.h"
+
+/** @brief ADC clock divider: 48MHz / (2399 + 1) = 20,000 conversions/s. */
+#define RSN9_ADC_CLKDIV    2399.0f
+/** @brief FIFO entries that raise the interrupt: one pair. */
+#define RSN9_ADC_THRESH    2u
+/** @brief I2C clock, Hz: fast mode, the INA3221's limit. */
+#define RSN9_I2C_HZ        400000u
+/** @brief A transaction's timeout, us: this plus RSN9_I2C_BYTE_US a byte. */
+#define RSN9_I2C_BASE_US   1000u
+/** @brief A transaction's timeout per byte, us. */
+#define RSN9_I2C_BYTE_US   50u
+/** @brief LED half period on an A4 chip, ms. */
+#define RSN9_LED_OK_MS      500u
+/** @brief LED half period on a refused chip, ms. */
+#define RSN9_LED_REFUSED_MS 100u
+
+/** @brief The latest VIN_SENSE count. */
+static volatile uint16_t s_vin_raw;
+/** @brief The latest RAIL_SENSE count. */
+static volatile uint16_t s_rail_raw;
+/** @brief Pairs taken since the start. */
+static volatile uint32_t s_pairs;
+/** @brief Restarts of the sampler after a filled FIFO. */
+static volatile uint32_t s_resyncs;
+/** @brief The rail enable was taken high and not taken low since. */
+static volatile bool s_rail_on;
+/** @brief The cut latched (RSN9_CUT_*), until the enable is set false. */
+static volatile uint8_t s_cut;
+/** @brief The sampler runs. */
+static bool s_adc_up;
+/** @brief The chip is of the A4 stepping or later. */
+static bool s_chip_ok;
+/** @brief STATUS's fault bit for the chip (chip_gate_fault()). */
+static uint16_t s_chip_fault;
+/** @brief When the display was last asked to pause HEARTBEAT, ms (F8). */
+static uint32_t s_pause_at_ms;
+/** @brief How long it was asked to pause, ms; 0 when never. */
+static uint16_t s_pause_ms;
+
+/* ------------------------------------------------------------ the pads */
+
+/**
+ * @brief One pin a plain output, driven low.
+ *
+ * @param pin  The GPIO.
+ */
+static void out_low(unsigned pin)
+{
+    gpio_init(pin);
+    gpio_put(pin, false);
+    gpio_set_dir(pin, GPIO_OUT);
+}
+
+/**
+ * @brief One pin a plain input with the pulls given.
+ *
+ * @param pin   The GPIO.
+ * @param up    Pull-up on.
+ * @param down  Pull-down on.
+ */
+static void in_pulls(unsigned pin, bool up, bool down)
+{
+    gpio_init(pin);
+    gpio_set_dir(pin, GPIO_IN);
+    gpio_set_pulls(pin, up, down);
+}
+
+/**
+ * @brief One I2C pin: the block's function, no pulls (F4), 12mA (F5).
+ *
+ * @param pin  The GPIO.
+ */
+static void i2c_pin(unsigned pin)
+{
+    gpio_set_pulls(pin, false, false);
+    gpio_set_drive_strength(pin, GPIO_DRIVE_STRENGTH_12MA);
+    gpio_set_function(pin, GPIO_FUNC_I2C);
+}
+
+void rsn9_pins_off(void)
+{
+    out_low(RSN9_PIN_RAIL_EN);
+    gpio_pull_down(RSN9_PIN_RAIL_EN);   /* as in reset, beside R408 */
+    for (unsigned k = 0; k < RSN9_OUT_COUNT; ++k) {
+        out_low(rsn9_port_en_pin(k));
+    }
+    out_low(RSN9_PIN_LED);
+    in_pulls(RSN9_PIN_CRIT_N, false, true);         /* F3 */
+    in_pulls(RSN9_PIN_HEARTBEAT, false, true);      /* F3, until a frame */
+    in_pulls(RSN9_PIN_TPS_INT_N, false, false);     /* F4 */
+    in_pulls(RSN9_PIN_SW_FITTED, true, false);
+    for (unsigned g = 0; g < RSN9_GPIOS; ++g) {
+        if ((RSN9_NC_MASK & (1ull << g)) != 0u) {
+            in_pulls(g, false, true);
+        }
+    }
+    /* F12: the servo outputs' edges for DShot; every driver keeps it. */
+    for (unsigned k = 0; k < RSN9_OUT_COUNT; ++k) {
+        gpio_set_drive_strength(rsn9_out_pin(k), GPIO_DRIVE_STRENGTH_12MA);
+    }
+    /* F2: analogue, no pulls, no input buffer. */
+    adc_gpio_init(RSN9_PIN_VIN_SENSE);
+    adc_gpio_init(RSN9_PIN_RAIL_SENSE);
+    i2c_pin(RSN9_PIN_I2C0_SDA);
+    i2c_pin(RSN9_PIN_I2C0_SCL);
+    i2c_pin(RSN9_PIN_I2C1_SDA);
+    i2c_pin(RSN9_PIN_I2C1_SCL);
+}
+
+/* --------------------------------------------------------- the sampler */
+
+/**
+ * @brief The ADC stopped, its FIFO emptied and its flags cleared, then
+ *        started again on VIN_SENSE: the pairing restored.
+ */
+static void adc_restart(void)
+{
+    adc_run(false);
+    while ((adc_hw->cs & ADC_CS_READY_BITS) == 0u) {
+        tight_loop_contents();          /* one conversion, 2us at most */
+    }
+    adc_fifo_drain();
+    adc_hw->fcs = ADC_FCS_OVER_BITS | ADC_FCS_UNDER_BITS;   /* write 1 */
+    adc_select_input(RSN9_ADC_VIN);
+    adc_run(true);
+}
+
+/**
+ * @brief ADC_IRQ_FIFO: each pair kept and judged; a cut takes RAIL_EN low
+ *        here, independent of the rail controller (F1, F13).
+ */
+static void adc_isr(void)
+{
+    if ((adc_hw->fcs & (ADC_FCS_OVER_BITS | ADC_FCS_UNDER_BITS)) != 0u) {
+        adc_restart();
+        s_resyncs = s_resyncs + 1u;
+        return;
+    }
+    while (adc_fifo_get_level() >= RSN9_ADC_THRESH) {
+        const uint16_t vin  = adc_fifo_get();
+        const uint16_t rail = adc_fifo_get();
+        s_vin_raw  = vin;
+        s_rail_raw = rail;
+        s_pairs    = s_pairs + 1u;
+        const uint8_t cut = rsn9_cut_of(vin, rail);
+        if (cut != RSN9_CUT_NONE && s_rail_on) {
+            gpio_put(RSN9_PIN_RAIL_EN, false);
+            s_rail_on = false;
+            s_cut     = (uint8_t)(s_cut | cut);
+        }
+    }
+}
+
+/**
+ * @brief The ADC in round robin on inputs 2 and 6, its FIFO interrupt at
+ *        one pair, at the highest priority.
+ */
+static void adc_start(void)
+{
+    adc_init();
+    adc_set_clkdiv(RSN9_ADC_CLKDIV);
+    adc_set_round_robin((1u << RSN9_ADC_VIN) | (1u << RSN9_ADC_RAIL));
+    adc_select_input(RSN9_ADC_VIN);
+    adc_fifo_setup(true, false, RSN9_ADC_THRESH, false, false);
+    irq_set_exclusive_handler(ADC_IRQ_FIFO, adc_isr);
+    irq_set_priority(ADC_IRQ_FIFO, PICO_HIGHEST_IRQ_PRIORITY);
+    adc_irq_set_enabled(true);
+    irq_set_enabled(ADC_IRQ_FIFO, true);
+    adc_run(true);
+    s_adc_up = true;
+}
+
+/* -------------------------------------------------------------- the boot */
+
+void rsn9_boot(uint16_t *identity)
+{
+    const uint8_t rev = rp2350_chip_version();
+    const uint8_t rom = rp2350_rom_version();
+    s_chip_ok    = chip_gate_ok(rev, rom);
+    s_chip_fault = chip_gate_fault(rev, rom);
+    identity[LINK_ID_CHIP_REV] = rev;
+    identity[LINK_ID_ROM_VER]  = rom;
+    /* Every PIO block at GPIO base 16, before any program is loaded. */
+    place_boot();
+    (void)i2c_init(i2c0, RSN9_I2C_HZ);
+    (void)i2c_init(i2c1, RSN9_I2C_HZ);
+    adc_start();
+    printf("rcbench-iomcu: rsn9, RP2350 revision %u, boot ROM %u: %s; port "
+           "switches %s; RAIL_EN held low\n", (unsigned)rev, (unsigned)rom,
+           s_chip_ok ? "A4 or later" : "BEFORE A4, NOTHING IS DRIVEN",
+           gpio_get(RSN9_PIN_SW_FITTED) ? "not fitted" : "fitted");
+}
+
+bool rsn9_chip_refused(void)
+{
+    return !s_chip_ok;
+}
+
+void rsn9_link(link_dev_t *d)
+{
+    link_dev_refuse_drive(d, !s_chip_ok);
+}
+
+uint16_t rsn9_faults(void)
+{
+    return s_chip_fault;
+}
+
+/* ------------------------------------------------------ the rail enable */
+
+/**
+ * @brief The watchdog runs (F10): a hung core resets the chip, and the
+ *        reset returns GPIO 35 to an input with its pull-down.
+ *
+ * @return true while the watchdog is enabled.
+ */
+static bool watchdog_on(void)
+{
+    return (watchdog_hw->ctrl & WATCHDOG_CTRL_ENABLE_BITS) != 0u;
+}
+
+/**
+ * @brief RAIL_EN, under the rules of the header.
+ *
+ * @param ctx  Not used.
+ * @param on   Ask for high; false takes it low and clears the latched cut.
+ */
+static void hw_rail_en(void *ctx, bool on)
+{
+    (void)ctx;
+    const uint32_t irq = save_and_disable_interrupts();
+    if (!on) {
+        gpio_put(RSN9_PIN_RAIL_EN, false);
+        s_rail_on = false;
+        s_cut     = RSN9_CUT_NONE;
+    } else if (s_chip_ok && s_adc_up && s_pairs != 0u && watchdog_on()
+               && s_cut == RSN9_CUT_NONE
+               && rsn9_cut_of(s_vin_raw, s_rail_raw) == RSN9_CUT_NONE) {
+        s_rail_on = true;
+        gpio_put(RSN9_PIN_RAIL_EN, true);
+    }
+    restore_interrupts(irq);
+}
+
+/**
+ * @brief PORT_EN of port @p k; never on a refused chip.
+ *
+ * @param ctx  Not used.
+ * @param k    Port 0 to 8.
+ * @param on   High or low.
+ */
+static void hw_port_en(void *ctx, uint8_t k, bool on)
+{
+    (void)ctx;
+    if (k < RSN9_OUT_COUNT) {
+        gpio_put(rsn9_port_en_pin(k), on && s_chip_ok);
+    }
+}
+
+void rsn9_off(void)
+{
+    hw_rail_en(NULL, false);
+    for (uint8_t k = 0; k < RSN9_OUT_COUNT; ++k) {
+        hw_port_en(NULL, k, false);
+    }
+}
+
+void rsn9_window(void)
+{
+    const uint32_t irq = save_and_disable_interrupts();
+    if (s_rail_on) {
+        gpio_put(RSN9_PIN_RAIL_EN, false);
+        s_rail_on = false;
+        s_cut     = (uint8_t)(s_cut | RSN9_CUT_WINDOW);
+    }
+    restore_interrupts(irq);
+}
+
+uint8_t rsn9_cut(void)
+{
+    return s_cut;
+}
+
+void rsn9_pass(uint32_t now, uint32_t last_rx_ms)
+{
+    const bool down = rsn9_hb_pull_down(last_rx_ms != 0u,
+                                        (uint32_t)(now - last_rx_ms));
+    gpio_set_pulls(RSN9_PIN_HEARTBEAT, false, down);
+    const uint32_t half = s_chip_ok ? RSN9_LED_OK_MS : RSN9_LED_REFUSED_MS;
+    gpio_put(RSN9_PIN_LED, ((now / half) & 1u) != 0u);
+}
+
+/* ------------------------------------------------------- the I2C buses */
+
+/**
+ * @brief The block of bus @p bus.
+ *
+ * @param bus  0 for I2C0, 1 for I2C1.
+ * @return     The block; NULL for another bus.
+ */
+static i2c_inst_t *bus_of(uint8_t bus)
+{
+    return (bus == 0u) ? i2c0 : (bus == 1u) ? i2c1 : NULL;
+}
+
+/**
+ * @brief The SDK's answer as the interface's: 0 on success, negative
+ *        otherwise; a timeout resets the block.
+ *
+ * @param b     The block.
+ * @param rc    The SDK's count or error.
+ * @param want  The count asked for.
+ * @return      0 or -1.
+ */
+static int i2c_result(i2c_inst_t *b, int rc, size_t want)
+{
+    if (rc == PICO_ERROR_TIMEOUT) {
+        (void)i2c_init(b, RSN9_I2C_HZ);
+    }
+    return (rc >= 0 && (size_t)rc == want) ? 0 : -1;
+}
+
+/**
+ * @brief Write @p n bytes to @p addr on @p bus.
+ *
+ * @param ctx   Not used.
+ * @param bus   0 or 1.
+ * @param addr  7-bit address.
+ * @param buf   The bytes.
+ * @param n     Their count, 1 or more.
+ * @return      0 on success, -1 on a NACK, a timeout or a bad argument.
+ */
+static int hw_i2c_wr(void *ctx, uint8_t bus, uint8_t addr, const uint8_t *buf,
+                     size_t n)
+{
+    (void)ctx;
+    i2c_inst_t *b = bus_of(bus);
+    if (b == NULL || buf == NULL || n == 0u) {
+        return -1;
+    }
+    const uint32_t t = RSN9_I2C_BASE_US + RSN9_I2C_BYTE_US * (uint32_t)n;
+    return i2c_result(b, i2c_write_timeout_us(b, addr, buf, n, false, t), n);
+}
+
+/**
+ * @brief Read @p n bytes from register @p reg of @p addr on @p bus: the
+ *        pointer written, a repeated START, the read.
+ *
+ * @param ctx   Not used.
+ * @param bus   0 or 1.
+ * @param addr  7-bit address.
+ * @param reg   Register pointer.
+ * @param buf   Takes the bytes.
+ * @param n     Their count, 1 or more.
+ * @return      0 on success, -1 on a NACK, a timeout or a bad argument.
+ */
+static int hw_i2c_rd(void *ctx, uint8_t bus, uint8_t addr, uint8_t reg,
+                     uint8_t *buf, size_t n)
+{
+    (void)ctx;
+    i2c_inst_t *b = bus_of(bus);
+    if (b == NULL || buf == NULL || n == 0u) {
+        return -1;
+    }
+    const uint32_t t0 = RSN9_I2C_BASE_US + RSN9_I2C_BYTE_US;
+    if (i2c_result(b, i2c_write_timeout_us(b, addr, &reg, 1u, true, t0), 1u)
+        != 0) {
+        return -1;
+    }
+    const uint32_t t = RSN9_I2C_BASE_US + RSN9_I2C_BYTE_US * (uint32_t)n;
+    return i2c_result(b, i2c_read_timeout_us(b, addr, buf, n, false, t), n);
+}
+
+/* ------------------------------------------------- the rest of the view */
+
+/**
+ * @brief VIN from the latest pair.
+ *
+ * @param ctx  Not used.
+ * @return     mV; 0 before the first pair.
+ */
+static uint16_t hw_vin_mv(void *ctx)
+{
+    (void)ctx;
+    return (s_pairs != 0u) ? rsn9_vin_mv(s_vin_raw) : 0u;
+}
+
+/**
+ * @brief RAIL from the latest pair.
+ *
+ * @param ctx  Not used.
+ * @return     mV; 0 before the first pair.
+ */
+static uint16_t hw_rail_mv(void *ctx)
+{
+    (void)ctx;
+    return (s_pairs != 0u) ? rsn9_rail_mv(s_rail_raw) : 0u;
+}
+
+/**
+ * @brief CRIT_N's level.
+ *
+ * @param ctx  Not used.
+ * @return     true while high: no critical alert.
+ */
+static bool hw_crit_n(void *ctx)
+{
+    (void)ctx;
+    return gpio_get(RSN9_PIN_CRIT_N);
+}
+
+/**
+ * @brief TPS_INT_N's level.
+ *
+ * @param ctx  Not used.
+ * @return     true while high: no converter fault.
+ */
+static bool hw_tps_int_n(void *ctx)
+{
+    (void)ctx;
+    return gpio_get(RSN9_PIN_TPS_INT_N);
+}
+
+/**
+ * @brief The SW_FITTED strap.
+ *
+ * @param ctx  Not used.
+ * @return     true when the port switches are fitted (the strap low).
+ */
+static bool hw_sw_fitted(void *ctx)
+{
+    (void)ctx;
+    return !gpio_get(RSN9_PIN_SW_FITTED);
+}
+
+/**
+ * @brief Whether the heartbeat monitor holds the line alive.
+ *
+ * @param ctx  Not used.
+ * @return     true while edges arrive within the monitor's window.
+ */
+static bool hw_hb_running(void *ctx)
+{
+    (void)ctx;
+    return s_beat.alive;
+}
+
+/**
+ * @brief F8's request kept for the link to carry to the display; the
+ *        message on the link is not defined yet.
+ *
+ * @param ctx  Not used.
+ * @param ms   The pause asked for, ms.
+ */
+static void hw_hb_pause_req(void *ctx, uint16_t ms)
+{
+    (void)ctx;
+    s_pause_at_ms = (uint32_t)to_ms_since_boot(get_absolute_time());
+    s_pause_ms    = ms;
+}
+
+/**
+ * @brief The clock, ms since the start.
+ *
+ * @param ctx  Not used.
+ * @return     ms.
+ */
+static uint32_t hw_now_ms(void *ctx)
+{
+    (void)ctx;
+    return (uint32_t)to_ms_since_boot(get_absolute_time());
+}
+
+/** @brief The board as the rail controller sees it. */
+static const rsn9_hw_t k_hw = {
+    .ctx          = NULL,
+    .i2c_wr       = hw_i2c_wr,
+    .i2c_rd       = hw_i2c_rd,
+    .vin_mv       = hw_vin_mv,
+    .rail_mv      = hw_rail_mv,
+    .rail_en      = hw_rail_en,
+    .port_en      = hw_port_en,
+    .crit_n       = hw_crit_n,
+    .tps_int_n    = hw_tps_int_n,
+    .sw_fitted    = hw_sw_fitted,
+    .hb_running   = hw_hb_running,
+    .hb_pause_req = hw_hb_pause_req,
+    .now_ms       = hw_now_ms,
+};
+
+const rsn9_hw_t *rsn9_hw(void)
+{
+    return &k_hw;
+}
+
+#endif /* IOMCU_BOARD_RSN9 */

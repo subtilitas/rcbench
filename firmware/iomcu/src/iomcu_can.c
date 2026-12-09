@@ -59,13 +59,13 @@ bool s_beat_level;
 
 void heartbeat_init(void)
 {
-    gpio_init(IOMCU_HEARTBEAT_PIN);
-    gpio_set_dir(IOMCU_HEARTBEAT_PIN, GPIO_IN);
+    gpio_init(IOMCU_BEAT_PIN);
+    gpio_set_dir(IOMCU_BEAT_PIN, GPIO_IN);
     /* Pulled down, so an unplugged or unpowered panel reads as a line that is
      * not edging rather than as one held high. */
-    gpio_pull_down(IOMCU_HEARTBEAT_PIN);
+    gpio_pull_down(IOMCU_BEAT_PIN);
     heartbeat_mon_init(&s_beat);
-    s_beat_level = gpio_get(IOMCU_HEARTBEAT_PIN);
+    s_beat_level = gpio_get(IOMCU_BEAT_PIN);
 }
 
 

@@ -599,7 +599,7 @@ first frame is taken, and noise ends as one refused frame at its 0x00.
 
 | Exchange | Every |
 | --- | --- |
-| IDENTITY: board 3, protocol 4.41 or later | after each link-up; another board or an older protocol is refused |
+| IDENTITY: board 3 or 4, protocol 4.41 or later | after each link-up; another board or an older protocol is refused |
 | write CONTROL: ARM and THROTTLE | 50ms |
 | read STATUS, 10 registers | 500ms; 50ms while a fault bit is set or an ARM waits |
 | read POWER, 6 registers | 100ms |

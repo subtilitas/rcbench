@@ -527,6 +527,8 @@ Durchläufe ab.
 Das Monoflop ist auf keiner Platine. Auf dem Bring-up-Prüfstand erreichen die
 Flanken über eine direkte Leitung vom Heartbeat-Pin des Panels den GPIO 3 des IOmcu, weshalb
 dieser Prüfstand auf ARMED schalten kann.
+Auf dem rsn9-Carrier erreicht der Heartbeat des Displays am IOmcu GPIO 37
+über 22kΩ ([Link: Der rsn9-Carrier](Link-de.md#der-rsn9-carrier)).
 
 Das Monoflop wird von den Flanken des Panels nachgetriggert und nimmt die
 Ausgänge weg, wenn diese ausbleiben. Was es gegenüber der direkten Leitung
