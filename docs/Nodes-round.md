@@ -46,7 +46,7 @@ circle, radius 174 about the middle, 6px (0.8mm) inside the glass's edge
 | 22 to 77 | the tag: the screen's name, a left chevron where it goes back; 145px wide at most |
 | 80 to 95 | the state line: the link, its bars, the battery |
 | 100 to 273 | the body: 3 rows of 56px at a pitch of 59px, 2 × 2 tiles, or the reading cards |
-| 278 to 333 | the strip: 1 button of 145px or 2 of 70px |
+| 278 to 333 | the strip: 1 button of 162px or 2 of 78px |
 
 The state line shows a green dot and `PANEL` while a panel is linked, a
 grey dot and `LOCAL` otherwise; the link bars from the link's RSSI
@@ -145,8 +145,9 @@ SETUP opens from the home or the boot screen while no panel is linked; a
 tap on the dim SETUP shows `SETUP ON THE PANEL` for 2s. While SETUP is
 open, the node does not advertise. SETUP is a hub of tiles; a tile opens a
 list of its settings with the value at the right; a tap on a row opens
-its popup list, its keypad or its keyboard. The tag goes back: a popup or
-a keypad to its list, a list to the hub, the hub home.
+its popup list, its keypad or its keyboard. The tag goes back: a popup
+list to its list, a list to the hub, the hub home. The keypad and the
+keyboard have no tag: CANCEL goes back to the list.
 
 | Role | Tile | Rows |
 | --- | --- | --- |

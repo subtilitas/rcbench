@@ -307,7 +307,7 @@ static void tap_typing(nb_t *s, uint16_t act)
         } else {
             s->bad = true;
         }
-    } else if (act == NB_A_CANCEL || act == NB_A_BACK) {
+    } else if (act == NB_A_CANCEL) {
         s->scr = NB_LIST;
     }
 }

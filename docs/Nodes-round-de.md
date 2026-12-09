@@ -48,7 +48,7 @@ Bildschirm). Die Zeilen des Bildschirms:
 | 22 bis 77 | der Tag: der Name des Bildschirms, ein Winkel nach links, wo er zurückgeht; höchstens 145px breit |
 | 80 bis 95 | die Statuszeile: die Verbindung, ihre Balken, die Batterie |
 | 100 bis 273 | der Körper: 3 Zeilen von 56px im Abstand von 59px, 2 × 2 Kacheln oder die Messwert-Karten |
-| 278 bis 333 | die Leiste: 1 Schaltfläche von 145px oder 2 von 70px |
+| 278 bis 333 | die Leiste: 1 Schaltfläche von 162px oder 2 von 78px |
 
 Die Statuszeile zeigt einen grünen Punkt und `PANEL`, solange ein Panel
 verbunden ist, sonst einen grauen Punkt und `LOKAL`; die Balken aus dem
@@ -151,8 +151,9 @@ kein Panel verbunden ist; ein Tipp auf das gedimmte SETUP zeigt 2s `SETUP
 AM PANEL`. Solange SETUP offen ist, wirbt der Knoten nicht. SETUP ist ein
 Hub aus Kacheln; eine Kachel öffnet eine Liste ihrer Einstellungen mit dem
 Wert rechts; ein Tipp auf eine Zeile öffnet ihre Popup-Liste, ihr
-Ziffernfeld oder ihre Tastatur. Der Tag geht zurück: ein Popup oder ein
-Ziffernfeld zu seiner Liste, eine Liste zum Hub, der Hub zur Startseite.
+Ziffernfeld oder ihre Tastatur. Der Tag geht zurück: eine Popup-Liste zu
+ihrer Liste, eine Liste zum Hub, der Hub zur Startseite. Ziffernfeld und
+Tastatur haben keinen Tag: ABBRUCH geht zurück zur Liste.
 
 | Rolle | Kachel | Zeilen |
 | --- | --- | --- |
