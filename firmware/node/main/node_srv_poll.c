@@ -90,6 +90,7 @@ void node_srv_view_forget(node_srv_view_t *v, uint32_t need)
     memset(v->prog, 0, sizeof v->prog);
     v->read_rows = 0u;
     v->need_rows = need;
+    ++v->id_gen;
 }
 
 uint32_t node_srv_poll_wanted(uint16_t hardware, bool throttle)

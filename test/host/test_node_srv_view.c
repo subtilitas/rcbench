@@ -321,6 +321,13 @@ TEST_CASE(the_iomcus_start_state_shows_no_active_output)
     CHECK_EQ(m.ch[0].k, 2u);
     CHECK_EQ(m.ch[0].src, NSS_SRC_PROG);
     CHECK_EQ(nsb_prog_outputs(3u, v.prog), 1u << 2);
+    /* Refused (blocked by another port): PIN and FUNC stay, no pin held. */
+    v.prog[LINK_PG_FLAGS] = LINK_PG_F_REFUSED(1);
+    CHECK_EQ(nsb_prog_outputs(3u, v.prog), 0u);
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK_EQ(m.n, 0u);
+    v.prog[LINK_PG_FLAGS] = LINK_PG_F_BOUND(1);
+    CHECK_EQ(nsb_prog_outputs(3u, v.prog), 1u << 2);
     /* FUNC NONE, or a pin off the outputs: not. */
     v.prog[LINK_PG_FUNC(1)] = LINK_PG_FN_NONE;
     CHECK_EQ(nsb_prog_outputs(3u, v.prog), 0u);
@@ -705,6 +712,17 @@ TEST_CASE(windows_the_poll_skipped_are_counted_and_held)
     CHECK_EQ(t.count, NSS_TRACE_N);
     nss_trace_reset_peaks(&t);
     CHECK_EQ(t.skipped, 0u);
+    /* A new IDENTITY: the restarted IOmcu counts from 1 again, no gap. */
+    v.win_a[LINK_SX_WINDOW] = 6000u;
+    CHECK(nss_trace_take(&t, &v));
+    node_srv_view_forget(&v, 0u);
+    board3(&v, 1u);                  /* the pages read again */
+    v.id_gen = 1u;
+    v.win_a[LINK_SX_WINDOW] = 2u;
+    CHECK(nss_trace_take(&t, &v));
+    CHECK_EQ(t.skipped, 0u);
+    CHECK_EQ(t.count, 1u);
+    CHECK_EQ(t.peak[0], 300);
     /* The channel view counts them beside PEAK. */
     nss_model_t m = { .view = 0 };
     t.skipped = 12u;

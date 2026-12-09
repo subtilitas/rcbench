@@ -34,8 +34,8 @@ The graph is 144px high with 0 to 3 active outputs, 123px with 4 to 6 and
 An output is active by the IOmcu's own rule for the rail: its SOURCE on
 PASS is PASS-THROUGH (board 3 only), a slot of OUTPUTS or OUTPUTS_HI is
 bound to its pin, or a programming port of PROG with a function other
-than NONE is on its pin (`S3 PG`, a programming session or the port's
-pulse). SOURCE BENCH, every channel's at the IOmcu's start, is not active
+than NONE holds its pin (`S3 PG`, a programming session or the port's
+pulse; a port refused in FLAGS holds none). SOURCE BENCH, every channel's at the IOmcu's start, is not active
 by itself. An inactive output has no tile and no trace; the tiles close
 up.
 
@@ -44,7 +44,8 @@ WIN_A and WIN_B 50ms after its last read of them, so a 50ms window of the
 IOmcu can pass unread: the trace holds the next sample for
 it, its maximum is not in the peak, and the channel view counts these
 windows beside PEAK (`PEAK (3 SKIPPED)`) until the next reset. The peak is
-the highest window maximum read since the last reset.
+the highest window maximum read since the last reset. After a new IDENTITY the
+trace and the peaks start again empty.
 
 ![6 active outputs, ARMED, S6's port without power](img/node-srv-6.png)
 

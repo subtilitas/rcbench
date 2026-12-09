@@ -36,8 +36,9 @@ und mit 7 bis 9 80px. Die Kacheln enden 4px über dem unteren Rand.
 Ein Ausgang ist nach der eigenen Regel des IOmcu für die Schiene aktiv:
 seine SOURCE auf PASS ist PASS-THROUGH (nur Board 3), ein Slot von OUTPUTS
 oder OUTPUTS_HI ist an seinen Pin gebunden, oder ein Programmierport von
-PROG mit einer Funktion außer NONE liegt auf seinem Pin (`S3 PG`, eine
-Programmiersitzung oder der Puls des Ports). SOURCE BENCH, beim Start des
+PROG mit einer Funktion außer NONE hält seinen Pin (`S3 PG`, eine
+Programmiersitzung oder der Puls des Ports; ein in FLAGS abgelehnter Port
+hält keinen). SOURCE BENCH, beim Start des
 IOmcu die jedes Kanals, ist für sich nicht aktiv. Ein inaktiver Ausgang
 hat keine Kachel und keine Kurve; die Kacheln rücken zusammen.
 
@@ -47,7 +48,8 @@ zu ein 50ms-Fenster des IOmcu ungelesen: die Kurve hält dafür den nächsten
 Wert, sein Maximum fehlt in der Spitze, und die Kanalansicht zählt diese
 Fenster neben SPITZE (`SPITZE (3 FEHLEN)`) bis zum nächsten Rücksetzen.
 Die Spitze ist das höchste gelesene Fenstermaximum seit dem letzten
-Rücksetzen.
+Rücksetzen. Nach einer neuen IDENTITY beginnen Kurve und Spitzen
+leer.
 
 ![6 aktive Ausgänge, ARMED, der Port von S6 ohne Versorgung](img/de/node-srv-6.png)
 
