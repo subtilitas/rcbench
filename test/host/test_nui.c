@@ -322,6 +322,51 @@ TEST_CASE(hit_finds_the_topmost_target)
     CHECK(nui_find(&p, 9) == NULL);
 }
 
+/** @brief A turned screen's touch point: the upright glass's corners land
+ *  where the turn puts them, every point once, and the two turns are each
+ *  other's half turn. */
+TEST_CASE(a_turn_maps_every_touch_point_once)
+{
+    enum { W = 172, H = 320 };
+    int x = -1;
+    int y = -1;
+    /* USB-C at the left: the upright top-left corner (the USB-C end, its
+     * left edge) is the landscape's bottom-left; at the right it is the
+     * top-right. */
+    nui_turn_point(NUI_TURN_LEFT, W, H, 0, 0, &x, &y);
+    CHECK(x == 0 && y == W - 1);
+    nui_turn_point(NUI_TURN_RIGHT, W, H, 0, 0, &x, &y);
+    CHECK(x == H - 1 && y == 0);
+    nui_turn_point(NUI_TURN_NONE, W, H, 5, 7, &x, &y);
+    CHECK(x == 5 && y == 7);
+    nui_turn_point(3u, W, H, 5, 7, &x, &y);   /* another reads upright */
+    CHECK(x == 5 && y == 7);
+    nui_turn_point(NUI_TURN_LEFT, W, H, 5, 7, NULL, NULL);
+    static uint8_t hit[W * H];
+    for (unsigned t = NUI_TURN_LEFT; t <= NUI_TURN_RIGHT; ++t) {
+        memset(hit, 0, sizeof hit);
+        int bad = 0;
+        for (int py = 0; py < H; ++py) {
+            for (int px = 0; px < W; ++px) {
+                nui_turn_point((uint8_t)t, W, H, px, py, &x, &y);
+                if (x < 0 || x >= H || y < 0 || y >= W
+                    || hit[y * H + x]++ != 0u) {
+                    ++bad;
+                }
+                int x2 = 0;
+                int y2 = 0;
+                nui_turn_point(t == NUI_TURN_LEFT ? NUI_TURN_RIGHT
+                                                  : NUI_TURN_LEFT,
+                               W, H, px, py, &x2, &y2);
+                if (x2 != H - 1 - x || y2 != W - 1 - y) {
+                    ++bad;
+                }
+            }
+        }
+        CHECK_EQ(bad, 0);
+    }
+}
+
 int main(void)
 {
     RUN(targets_are_7_2mm_or_more_on_every_glass);
@@ -335,5 +380,6 @@ int main(void)
     RUN(a_drag_scrolls_whole_rows_and_taps_nothing);
     RUN(a_repeat_key_acts_on_the_press_and_repeats);
     RUN(hit_finds_the_topmost_target);
+    RUN(a_turn_maps_every_touch_point_once);
     return test_summary("nui");
 }

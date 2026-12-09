@@ -185,6 +185,28 @@ history is in git.
   The power latch takes a tapped OFF or KEEP ON (`ncore_latch_in_t`'s
   `pick`). The screens are in `firmware/node/main/node_bui*.c` and the
   parts in `shared/dial/nui*.c`; the images in `docs/img/rnode-*.png`.
+- The C6-1.47 node (Waveshare ESP32-C6-Touch-LCD-1.47) shows the same
+  screens on its 172 x 320 frame: every target 70px (7.2mm) or more, the
+  band's name across the glass and BACK as the strip's first button,
+  `-` and `+` with hold-repeat for SHUNT and LENGTH, `<` `>` `-` `+` for
+  NAME. ORIENTATION turns the boot screen, the ANGLE home and the popups
+  to 320 x 172; SETUP and CALIBRATE draw upright. The touch zones, the
+  rectangle's faces (`dkr_draw.c`, `dkr_land.c`, `dial_rtouch.c`) and the
+  round faces' scenes and state (`node_rmeter.c`, most of `node_rface.c`
+  and `node_aface.c`) are gone. The images in `docs/img/c6node-*.png`
+  and `docs/img/c6land-*.png`.
+- The touch nodes' screens send only the boxes that changed
+  (`nui_dirty()`, `nui_draw_rect()`), and the ANGLE home redraws its
+  readings with every angle frame, 50 times a second: at most 97,352 bytes
+  (4.9ms on the 1.85's QSPI bus at 40MHz), 53,584 bytes upright and
+  50,832 bytes turned (10.7ms and 10.2ms on the C6-1.47's SPI bus at
+  40MHz) per 20ms tick. A pressed look and new readings in the same tick
+  go in two ticks, the press first (`nui_dirty_tick()`). A new screen, or
+  one whose items came or went, is drawn and sent whole.
+- The ANGLE home's hinge band changes only 0.01g past its threshold: OK
+  goes under 0.86g and comes back at 0.88g, TOO STEEP comes under 0.49g
+  and goes at 0.51g. A q that wanders across 0.87g or 0.50g keeps the
+  band, its lines and the partial redraw.
 
 ### Fixed
 

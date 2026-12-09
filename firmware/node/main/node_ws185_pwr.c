@@ -23,10 +23,9 @@
  * still running 500ms later, logs it, shows ON USB: UNPLUG TO SWITCH OFF
  * and blanks after 5s; a key press restarts the node.
  *
- * The touch zones' reads come from `disp` (node_ws185_touch()): a touch
- * counts as activity for dimming and AUTO OFF, the choice OFF / KEEP ON
- * opens on KEEP ON and a side tap moves its focus or, on the 1.85's
- * bench-style screens, a tap on OFF or KEEP ON answers it
+ * The touch reads come from `disp` (node_ws185_touch()): a touch counts
+ * as activity for dimming and AUTO OFF, the choice OFF / KEEP ON opens on
+ * KEEP ON, and a tap on OFF or KEEP ON answers it
  * (node_ws185_pick(), ncore_latch.h).  The
  * LED strip on IO44 gets its all-off frame (node_strip_off(), at most
  * about 80ms) before the latch is released, so a strip on a 5V that stays

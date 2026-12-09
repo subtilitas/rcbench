@@ -365,12 +365,11 @@ jobs:
       - name: The committed display node screens match the current render
         run: python3 tools/render_node.py --check
 
-      # The round node's screens are built by the code the node runs
+      # The touch nodes' screens are built by the code the nodes run
       # (firmware/node/main/node_bui*.c) from the fixed states of
-      # test/host/bui_scenes.h and drawn by shared/dial/nui_draw.c; every
-      # text's fit inside radius 174 is test_node_bui's.  The C6-1.47's
-      # faces come from node_rface.c and test/host/render_rnode.c; their
-      # fit is test_node_rface's.
+      # test/host/bui_scenes.h and drawn by shared/dial/nui_draw.c, on the
+      # 1.85's round glass and the C6-1.47's frames; every text's fit is
+      # test_node_bui's.
       - name: The committed round node screens match the current render
         run: python3 tools/render_rnode.py --check
 
@@ -536,13 +535,13 @@ jobs:
       # render_screen.c, render_files.c, render_hitec.c, render_esc_wire.c,
       # render_yge.c, render_help.c, render_shot.c, render_rudder.c,
       # render_imu.c, render_scanner.c, render_about.c, render_printer.c,
-      # render_dial.c, render_node.c, render_rnode.c, render_bnode.c,
-      # render_upd_wiz.c, render_outputs.c, render_servo_label.c,
-      # render_iomcu.c and bench_frame.c are built by tools/render_ui.py,
-      # tools/render_dial.py, tools/render_node.py, tools/render_rnode.py and
-      # tools/frame_cost.py, not by CMake, so they have no compile command
-      # here; the four render tools build the first twenty with -Werror,
-      # cppcheck reads all twenty-one.
+      # render_dial.c, render_node.c, render_bnode.c, render_upd_wiz.c,
+      # render_outputs.c, render_servo_label.c, render_iomcu.c and
+      # bench_frame.c are built by tools/render_ui.py, tools/render_dial.py,
+      # tools/render_node.py, tools/render_rnode.py and tools/frame_cost.py,
+      # not by CMake, so they have no compile command here; the four render
+      # tools build the first nineteen with -Werror, cppcheck reads all
+      # twenty.
       # Configuration and the reason for each disabled check are in
       # .clang-tidy and test/host/.clang-tidy.  Every file runs on every
       # run; no result is kept between runs.
@@ -566,7 +565,6 @@ jobs:
                         -e 'test/host/render_printer.c' \
                         -e 'test/host/render_dial.c' \
                         -e 'test/host/render_node.c' \
-                        -e 'test/host/render_rnode.c' \
                         -e 'test/host/render_bnode.c' \
                         -e 'test/host/render_upd_wiz.c' \
                         -e 'test/host/render_outputs.c' \

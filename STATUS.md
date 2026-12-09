@@ -1700,9 +1700,15 @@ release, 10px drag, repeat); `test_node_bui` holds every screen in English
 and German inside radius 174, every target 56px or more, no overlap, no
 cut text; `test_node_bui_nav` every path through the screens, the taps on
 ZERO and RESET PEAKS, the keypad's ranges, the keyboard, SAVE, CALIBRATE's
-steps and the power popup's answers. `render_rnode.py --check` holds 46
-committed screens of the 1.85 and 51 faces of the C6-1.47 per language.
-The image builds. One mutex serializes drawing with the boot face drawn
+steps and the power popup's answers. The Waveshare ESP32-C6-Touch-LCD-1.47
+shows the same screens on its 172 x 320 frame ([docs/Nodes-c6147.md](docs/Nodes-c6147.md)):
+targets of 70px (7.2mm), BACK as the strip's first button, `-` and `+`
+for SHUNT and LENGTH, `<` `>` `-` `+` for NAME; turned to 320 x 172, the
+boot screen, the ANGLE home and the popups. `test_node_bui` holds every
+screen on both of its frames, `test_node_bui_nav` its BACK, steppers, NAME
+and turns. `render_rnode.py --check` holds 46 committed screens of the
+1.85, 42 of the C6-1.47 upright and 14 turned per language. The images
+build. One mutex serializes drawing with the boot face drawn
 before it, touches reach the latch as activity, and the strip gets its
 all-off frame before the latch is released.
 
@@ -2470,7 +2476,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 844 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 841 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2591,8 +2597,8 @@ The host suite is 844 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_pnode_meter`, `test_pnode_ctl`, `test_pnode_shunt`, `test_pnode_cfg`, `test_wireless_pnode`, `test_wireless_pnode_cfg`, `test_pnode_bind`,
 `test_settings_panes`, `test_bal_ctl`, `test_bal_cfg`, `test_node_balance`, `test_wireless_bal`, `test_bal_bind`, `test_rnode_ctl`, `test_wl_search`,
 `test_motor_balance`,
-`test_dial_face`, `test_dial_fit`, `test_dial_button`, `test_dk518_boot`, `test_dk518_face`, `test_dkr_face`,
-`test_dk518_scene`, `test_dial_rtouch`,
+`test_dial_face`, `test_dial_fit`, `test_dial_button`, `test_dk518_boot`, `test_dk518_face`,
+`test_dk518_scene`,
 `test_imu`, `test_imu_filter`, `test_imu_angles`,
 `test_imu_sensor`, `test_imu_ctl`, `test_imu_groups`, `test_wireless_imu`, `test_imu_pane`, `test_servo_rauto`,
 `test_servo_rauto_guard`, `test_servo_rauto_filter`, `test_servo_rauto_effect`,
@@ -2600,7 +2606,7 @@ The host suite is 844 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
 `test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_srv_view`, `test_node_srv_touch`, `test_node_srv_power`, `test_node_srv_pw`, `test_link_pw_names`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_axs5106`, `test_nc_board_c6147`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_tca9554`, `test_ncore_latch`, `test_node_ang_policy`, `test_ang_node`, `test_wireless_ang`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_rface`, `test_node_aface`, `test_node_aturn`, `test_nui`, `test_node_bui`, `test_node_bui_nav`,
+`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_srv_view`, `test_node_srv_touch`, `test_node_srv_power`, `test_node_srv_pw`, `test_link_pw_names`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_axs5106`, `test_nc_board_c6147`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_tca9554`, `test_ncore_latch`, `test_node_ang_policy`, `test_ang_node`, `test_wireless_ang`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_aface`, `test_nui`, `test_node_bui`, `test_node_bui_nav`, `test_node_bui_redraw`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_narrow`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
@@ -3150,7 +3156,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1482 committed screenshots to the current render, 741 in English and the same 741 in German, and `render_ui.py --fit` fails on a string that
+1492 committed screenshots to the current render, 746 in English and the same 746 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.
@@ -3719,9 +3725,6 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/dial/dial_button.c` | 90 | 90 | 100.0% |
 | `shared/dial/dk518_boot.c` | 42 | 42 | 100.0% |
 | `shared/dial/dk518_draw.c` | 412 | 399 | 96.8% |
-| `shared/dial/dkr_draw.c` | 510 | 462 | 90.6% |
-| `shared/dial/dkr_land.c` | 173 | 162 | 93.6% |
-| `shared/dial/dial_rtouch.c` | 74 | 74 | 100.0% |
 | `shared/dial/nui_frame.c` | 149 | 142 | 95.3% |
 | `shared/dial/nui_draw.c` | 351 | 329 | 93.7% |
 | `shared/dial/nui_build.c` | 189 | 179 | 94.7% |
