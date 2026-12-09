@@ -25,7 +25,7 @@ rcbench/
     artwork/              Cache des Panels für Platinenzeichnungen
     bench/                bench_state · Telemetriesimulator · Log-Writer · Drehknopf-Decoder
     outputs/              Kanäle · Treibertabelle · Arming, Slew und Staleness
-    rsn9/                 die Servoschiene des rsn9-Carriers: die Schnittstelle des Boards zum Schienen-Controller (rsn9_rail.h)
+    rsn9/                 die Servoschiene des rsn9-Carriers: die Schnittstelle des Boards (rsn9_rail.h), Treiber für TPS55285, HUSB238 und INA3221 und die Zustandsmaschine für Start, Test und Stopp
     safety/               Heartbeat-Generator (Panel) und -Monitor (IOmcu) · Reset-Ursache des IOmcu · Schleifen-Watchdog des IOmcu
     servo/                Endlagen- und Abgleichsuche · Servomodell
     can/                  Bit Timing für beide Controller · MCP2515-Register · Echo-Selbsttest · Sendewarteschlange
@@ -118,10 +118,9 @@ als INTERFACE-Bibliothek `rcbench_<modul>_rp2350`. Includes sind flach:
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | ja | ja | ja |
 | `escwire` · `openyge` · `la` | ja | ja | ja |
 | `witmotion` · `la_sr` | ja | | ja |
-| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` | | | ja |
+| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` · `rsn9` | | | ja |
 | `ncore` | | | ja |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | ja | | ja |
-| `rsn9` | | | |
 
 ## Toolchains
 

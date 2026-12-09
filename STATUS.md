@@ -1847,6 +1847,48 @@ Not measured: the delay input to output on the Core2350B, the 2-cycle
 input delay the model assumes, the stamp's lag behind the push, and the
 load of the decode on core 0. The panel's side is not part of this row.
 
+### rsn9 servo rail controller
+
+`shared/rsn9` starts, tests, watches and stops the rsn9 board's servo
+rail by the rules F1, F6 to F9, F11 and F13 of the rsn9 integration notes,
+section 10.1. Every pin and bus goes through `rsn9_hw_t`; the IOmcu's rsn9
+image does not call it yet. A start reads the HUSB238 contract at 0x08,
+sets the three INA3221 Critical limits (4.0A a port) and clears their
+latched alerts, checks that 0x75 is silent with RAIL_EN low (F7 step 0),
+sets RAIL_EN with VIN at 8.0V or more, the heartbeat running and CRIT_N
+high, polls 0x75 for 10ms and writes IOUT_LIMIT, VOUT_FS, REF, VOUT_SR,
+CDC and MODE (OE 0, then OE 1), each read back. At 5.0V with every port
+off it runs F7 step 1 at every start, and F8 (300ms heartbeat pause),
+F9a (OE 0, DISCHG 0 for 50ms) and F9b at the first start after init.
+F9b sets port 1's Critical limit to 0008h (2mA); a port with no reading
+over 2mA never alerts, so F9b is then skipped and reported, not failed (a
+negative limit, `RSN9_F9B_NEGATIVE`, is a build option, default off); after each gate block it writes the converter
+again from the acknowledge poll. In RUN it switches a port only with the
+rail at 2.7V or more, selects FPWM only with no USB-C source attached and
+VIN from 8.0V to 21.0V (HUSB238 read every 500ms), reads 00h to 06h back
+every 100ms and before every converter write, rewrites IOUT_LIMIT when
+the polled contract changes, and stops on VIN under 8.0V, RAIL over 9.0V, CRIT_N low, the
+heartbeat lost, or STATUS SCP, OVP or TSD. A converter that stops
+answering or reads back reset while RAIL_EN is commanded high (the
+firmware drops RAIL_EN before a flash write and on a latched F1 or F13
+cut) puts the machine in HOLD: every port off, a new enable every 100ms
+while the rail stays requested on, F7 step 1 again before any port. REF never
+exceeds 063Fh (8.40V); both bytes go in one I2C write, so the converter
+never takes a new low byte beside the old high byte. IOUT_LIMIT is 6.35A from a pack and
+(contract − 3.9W) × 0.90 / 8.40V from a USB-C source. A board without port
+switches (SW_FITTED high) never starts the rail: every request is refused
+with NO_SWITCHES before any bus access or gate test. Every failure sets
+RAIL_EN and every PORT_EN low with a reason code; a gate-test failure holds
+until init. `test_rsn9_parts` holds the drivers, `test_rsn9_rail` the
+machine against a model of the board with the single-part faults of the
+safety chain (gate stuck high, Q402 gate-drain short, discharge open or
+shorted, monostable stuck high, CRIT_N input ignored).
+
+Not measured on hardware: every threshold and time of the machine, the
+converter's time from enable to its first acknowledge (reported as
+`ack_ms`), and whether the INA3221 compares a negative Critical limit as a
+signed value (SBOS576C does not state it).
+
 ### Other receiver buses
 
 Not started.
@@ -2297,10 +2339,9 @@ rcbench/
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | yes | yes | yes |
 | `escwire` · `openyge` · `la` | yes | yes | yes |
 | `witmotion` · `la_sr` | yes | | yes |
-| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` | | | yes |
+| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` · `rsn9` | | | yes |
 | `ncore` | | | yes |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |
-| `rsn9` | | | |
 
 Each module carries one `CMakeLists.txt` that registers an IDF component under
 `ESP_PLATFORM` and a static library otherwise. The panel sets
@@ -2335,7 +2376,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 820 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 822 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2402,7 +2443,7 @@ The host suite is 820 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_sense_parts`, `test_sense_map`, `test_sense_limit`, `test_sense_svc`,
 `test_sense_trace_feed`, `test_sense_trace`, `test_sense_trace_next`,
 `test_sense_trace_setup`, `test_sense_trace_lines`, `test_tone`, `test_edge_ring`,
-`test_tone_svc`, `test_tone_page`, `test_tone_pio`, `test_pass_decode`, `test_pass_ring`, `test_pass_pio`, `test_pass_page`, `test_la_cfg`, `test_la_trig`, `test_la_pio`, `test_la_console`, `test_la_page`, `test_la_page_run`, `test_la_xfer`, `test_tone_link`, `test_endpoints_link`,
+`test_tone_svc`, `test_tone_page`, `test_tone_pio`, `test_pass_decode`, `test_pass_ring`, `test_pass_pio`, `test_pass_page`, `test_la_cfg`, `test_la_trig`, `test_la_pio`, `test_la_console`, `test_la_page`, `test_la_page_run`, `test_la_xfer`, `test_rsn9_parts`, `test_rsn9_rail`, `test_tone_link`, `test_endpoints_link`,
 `test_hitec_rx_link`, `test_knob`, `test_panel_i2c`, `test_bind_link`, `test_out16`, `test_servo_link`,
 `test_servo_link_restart`, `test_logview`, `test_logview_preset`, `test_logview_graph`, `test_logview_compare`, `test_logview_compare_more`, `test_logview_compare_refuse`, `test_logview_cuts`, `test_logview_table`, `test_logview_time`, `test_logview_pulse`, `test_logview_report`, `test_graph_key`, `test_logview_plot`,
 `test_logview_rank`, `test_logview_pages`, `test_logview_tabs`, `test_logview_delete`,
@@ -3435,6 +3476,8 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `protocols/tps55285/tps55285_codec.c` | 178 | 178 | 100.0% |
 | `protocols/tps55285/tps55285_target.c` | 129 | 129 | 100.0% |
 | `protocols/tps55285/tps55285_i2c.c` | 53 | 53 | 100.0% |
+| `shared/rsn9/rsn9_parts.c` | 134 | 128 | 95.5% |
+| `shared/rsn9/rsn9_rail.c` | 415 | 399 | 96.1% |
 | `protocols/mcp4728/mcp4728.c` | 53 | 53 | 100.0% |
 | `shared/logfile/servo_store.c` | 267 | 265 | 99.2% |
 | `shared/outputs/kst_port.c` | 665 | 664 | 99.8% |
@@ -3651,7 +3694,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **131484** | **128382** | **97.6%** |
+| **total** | **132033** | **128909** | **97.6%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->

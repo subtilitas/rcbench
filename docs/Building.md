@@ -25,7 +25,7 @@ rcbench/
     artwork/              the panel's cache of board drawings
     bench/                bench_state · telemetry simulator · log writer · rotary knob decode
     outputs/              channels · driver table · the ARMED state, slew and staleness
-    rsn9/                 the rsn9 carrier's servo rail: the board's interface to the rail controller (rsn9_rail.h)
+    rsn9/                 the rsn9 carrier's servo rail: the board's interface (rsn9_rail.h), TPS55285, HUSB238 and INA3221 drivers and the start, test and stop machine
     safety/               heartbeat generator (panel) and monitor (IOmcu) · IOmcu reset cause · IOmcu loop watchdog
     servo/                limit and synchronisation searches · servo model
     can/                  bit timing for both controllers · MCP2515 registers · echo self-test · transmit queue
@@ -118,10 +118,9 @@ in a pico-sdk build only. Includes are flat: `#include "gfx.h"`.
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | yes | yes | yes |
 | `escwire` · `openyge` · `la` | yes | yes | yes |
 | `witmotion` · `la_sr` | yes | | yes |
-| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` | | | yes |
+| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` · `rsn9` | | | yes |
 | `ncore` | | | yes |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |
-| `rsn9` | | | |
 
 ## Toolchains
 
