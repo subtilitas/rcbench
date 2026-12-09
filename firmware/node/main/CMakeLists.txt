@@ -15,9 +15,13 @@ set(REQS rcnode vibe ina228 adxl345 devota gfx bt nvs_flash esp_adc esp_timer co
 # images the balance role beside it, chosen at the start (node_role.c).
 if(CONFIG_RCNODE_ROLE_SERVO)
     # The remote servo node's ES3C28P: the link to its Core2350B, the
-    # policy, the poll and the safety pins (node_srv.h).
+    # policy, the poll and the safety pins (node_srv.h), and its screen:
+    # the bindings, the model and layout, the drawing, the touch and the
+    # display task (node_srv_view.h).
     list(APPEND SRCS node_srv.c node_srv_link.c node_srv_hb.c
-                     node_srv_policy.c node_srv_poll.c)
+                     node_srv_policy.c node_srv_poll.c node_srv_bind.c
+                     node_srv_view.c node_srv_draw.c node_srv_touch.c
+                     node_srv_disp.c)
 else()
     list(APPEND SRCS node_pwr.c node_pwr_sens.c)
     if(CONFIG_RCNODE_BOARD_C6_ZERO)
@@ -58,6 +62,10 @@ endif()
 idf_component_register(SRCS ${SRCS}
                        INCLUDE_DIRS "."
                        PRIV_REQUIRES ${REQS})
+# The servo outputs' GPIOs of boards 3 and 4 (rsn_pins.h, rsn9_pins.h):
+# headers alone, nothing of shared/outputs is compiled here.
+target_include_directories(${COMPONENT_LIB} PRIVATE
+                           "${CMAKE_CURRENT_LIST_DIR}/../../../shared/outputs/include")
 # Stricter than ESP-IDF's default.  -Wconversion on every file but
 # node_ble.c: NimBLE's os_mbuf.h trips it in an inline function each file
 # that includes it compiles.
