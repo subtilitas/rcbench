@@ -57,6 +57,7 @@ static void bs_start(bs_t *b, uint8_t role, uint8_t lang)
                       | NCORE_ROLE_BIT(RCNODE_ROLE_ANGLE)),
             k_bs_parts, sizeof k_bs_parts / sizeof k_bs_parts[0],
             g_bs_geo, 0u);
+    nb_turns(&b->s, g_bs_geo != NUI_GEO_ROUND);
     nb_live_t *l = &b->l;
     l->lang = lang;
     l->linked = true;
@@ -173,6 +174,17 @@ static void bs_row(bs_t *b, uint8_t row)
  */
 static void bs_type(bs_t *b, const char *t)
 {
+    if (b->s.geo != NUI_GEO_ROUND) {
+        /* The C6-1.47 has no keys to type with: the text is set, the
+         * cursor after it, as - + < > leave it. */
+        size_t len = strlen(t);
+        len = len > RCNODE_UNAME_MAX ? RCNODE_UNAME_MAX : len;
+        memcpy(b->s.buf, t, len);
+        b->s.buf[len] = '\0';
+        b->s.cur = (uint8_t)(len < RCNODE_UNAME_MAX ? len
+                                                     : RCNODE_UNAME_MAX - 1u);
+        return;
+    }
     for (; *t != '\0'; ++t) {
         (void)bs_tap(b, (uint16_t)(NB_A_CHAR + (uint8_t)*t));
     }
@@ -216,6 +228,37 @@ static const char *const k_bs_names[] = {
 
 /** @brief The scenes' count. */
 #define BS_N (sizeof k_bs_names / sizeof k_bs_names[0])
+
+/**
+ * @brief Whether a scene is drawn on a frame: the round glass and the
+ *        C6-1.47 upright draw every scene but the keyboard's pages and a
+ *        typed value out of range (the C6-1.47 steps, it does not type);
+ *        the C6-1.47 turned draws the ANGLE home, the boot screen and the
+ *        popups only.
+ * @param name the scene
+ * @param geo  nui_geo_t
+ * @return true when it is drawn
+ */
+static inline bool bs_on_frame(const char *name, uint8_t geo)
+{
+    static const char *const k_land[] = {
+        "boot", "angle", "zero-", "battery-", "off-", "on-usb",
+        "switching-off", "update-",
+    };
+    if (geo == NUI_GEO_ROUND) {
+        return true;
+    }
+    if (geo == NUI_GEO_PORT) {
+        return strcmp(name, "setup-name-digits") != 0
+               && strcmp(name, "setup-shunt-refused") != 0;
+    }
+    for (size_t i = 0u; i < sizeof k_land / sizeof k_land[0]; ++i) {
+        if (strncmp(name, k_land[i], strlen(k_land[i])) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
 
 /**
  * @brief The power popups' scenes.

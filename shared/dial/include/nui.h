@@ -68,7 +68,13 @@ typedef struct {
                            edge; 0 round */
     int16_t corner;   /**< rectangle: the glass's corner radius; 0 round */
     int16_t tag_y;    /**< the tag's top */
-    int16_t tag_w;    /**< the tag's widest */
+    int16_t tag_w;    /**< the tag's widest; 0: the band's title takes
+                           the span at its rows */
+    int16_t tag_h;    /**< the tag's height: tap where it is BACK's
+                           target, the title's line where BACK is in the
+                           strip */
+    bool    back_strip; /**< BACK is the strip's first button, not the
+                             tag */
     int16_t state_y;  /**< the state line's top (16px) */
     int16_t body_y;   /**< the body's top */
     int16_t body_y2;  /**< one past the body's last row */
@@ -154,6 +160,9 @@ typedef struct {
     int16_t    pitch;      /**< a drag's row: the list's pitch, 0 none */
     uint8_t    inset;      /**< px the builders keep further off the
                                 outline: a popup's rim */
+    uint16_t   back;       /**< back_strip frames: BACK's action the band
+                                took, for nui_strip(); 0 none */
+    char       back_word[NUI_TXT]; /**< BACK's word on the strip */
     nui_item_t it[NUI_ITEMS]; /**< the items, drawn in order */
     nui_item_t spare;      /**< what nui_add() hands out when full */
 } nui_page_t;
@@ -312,28 +321,35 @@ gfx_color_t nui_color(uint8_t id);
 /* ------------------------------------------------------------ builders */
 
 /**
- * @brief The band: the tag at the frame's top and the state line.
+ * @brief The band: the tag at the frame's top and the state line.  On a
+ *        frame with back_strip the tag is the title alone, no target, and
+ *        BACK waits for nui_strip(), which puts it first.
  * @param p     the page
  * @param title the tag's text
- * @param back  the tag goes back: a chevron, the action @p act
- * @param act   the tag's action when it goes back
+ * @param back  BACK's word: the tag goes back (a chevron on the round
+ *              glass), the action @p act; NULL: it does not
+ * @param act   the action of BACK
  * @param st    the state line; NULL none
  */
-void nui_band(nui_page_t *p, const char *title, bool back, uint16_t act,
-              const nui_state_t *st);
+void nui_band(nui_page_t *p, const char *title, const char *back,
+              uint16_t act, const nui_state_t *st);
 
 /**
- * @brief The strip: up to 3 buttons side by side at the frame's strip.
+ * @brief The strip: buttons side by side at the frame's strip, BACK first
+ *        where the band left it for the strip; the buttons that do not fit
+ *        the strip's width at the frame's tap go into rows above it.
  * @param p the page
- * @param b the buttons
- * @param n their count, 1 to 3
+ * @param b the buttons; NULL with @p n 0 for BACK alone
+ * @param n their count, 0 to 3
  */
 void nui_strip(nui_page_t *p, const nui_btn_t *b, unsigned n);
 
 /**
- * @brief Buttons side by side across the span over rows y to y + tap - 1.
+ * @brief Buttons side by side across the span over rows y to y + tap - 1;
+ *        where they would be narrower than tap, as many as fit in that
+ *        row and the rest in rows above it, a pitch apart.
  * @param p the page
- * @param y their top
+ * @param y the lowest row's top
  * @param b the buttons
  * @param n their count, 1 to 4
  */

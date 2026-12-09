@@ -130,6 +130,10 @@ typedef enum {
 #define NB_A_DISCARD  17u /**< UNSAVED CHANGES: DISCARD */
 #define NB_A_OFF      18u /**< the power popup's OFF */
 #define NB_A_KEEP     19u /**< the power popup's KEEP ON */
+#define NB_A_MINUS    20u /**< the C6-1.47's -: value or character down */
+#define NB_A_PLUS     21u /**< the C6-1.47's +: value or character up */
+#define NB_A_LEFT     22u /**< the C6-1.47's <: NAME's cursor left */
+#define NB_A_RIGHT    23u /**< the C6-1.47's >: NAME's cursor right */
 #define NB_A_TILE     0x100u /**< + nb_tile_t */
 #define NB_A_ROW      0x200u /**< + the row's index */
 #define NB_A_OPT      0x300u /**< + the choice's index */
@@ -177,6 +181,8 @@ typedef struct {
     uint8_t    ptop;       /**< the popup's first choice shown */
     char       buf[RCNODE_UNAME_MAX + 1u]; /**< keypad's or keyboard's text */
     uint8_t    kpage;      /**< the keyboard's page */
+    uint8_t    cur;        /**< the C6-1.47's NAME cursor, 0 to
+                                RCNODE_UNAME_MAX - 1 */
     bool       bad;        /**< the keypad's OK was refused */
     nscan_t    scan;       /**< the last scan */
     uint8_t    stop;       /**< I2C SCAN's first row shown */
@@ -208,6 +214,23 @@ void nb_init(nb_t *s, const nst_vals_t *vals, uint8_t role, uint8_t offered,
  * @param on the screen turns
  */
 void nb_turns(nb_t *s, bool on);
+
+/**
+ * @brief The frame the screens are built for, where the board's screen
+ *        turns (the C6-1.47: NUI_GEO_PORT or NUI_GEO_LAND).
+ * @param s   the state; NULL does nothing
+ * @param geo nui_geo_t
+ */
+void nb_frame(nb_t *s, uint8_t geo);
+
+/**
+ * @brief Whether the screen on show is drawn turned when ORIENTATION
+ *        turns the screen: the boot screen and the home.  SETUP, its
+ *        lists, popups and keys and CALIBRATE draw unturned.
+ * @param s the state
+ * @return true when it turns
+ */
+bool nb_turnable(const nb_t *s);
 
 /**
  * @brief The values in force as the store holds them now; while SETUP is

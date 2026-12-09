@@ -392,22 +392,39 @@ static void draw_hero(gfx_canvas_t *c, const nui_item_t *it)
     const gfx_color_t ink = col(it->ink);
     const int bar_h = it->v2 != 0 ? 8 : 0;
     gfx_fill_rect(c, r.x + PAD, r.y + 8, 3, 12, ink);
-    const int lw = r.w * 2 / 5;
-    text_in(c, gfx_rect_make(r.x + PAD + 7, r.y + 6, lw - PAD - 7, 16),
-            it->text, NUI_FONT_8, col(UI_C_TEXT), GFX_ALIGN_LEFT);
-    text_in(c, gfx_rect_make(r.x + PAD, r.y + r.h - bar_h - 15, lw - PAD, 12),
-            it->sub, NUI_FONT_6, col(UI_C_TEXT_DIM), GFX_ALIGN_LEFT);
+    /* A card whose label or line does not fit its left two fifths stacks:
+     * the label and the line on the top row, the number under them across
+     * the card. */
+    const int lw0 = r.w * 2 / 5;
+    const bool stack =
+        gfx_text_width(nui_font(NUI_FONT_8), it->text, 1) > lw0 - PAD - 7
+        || gfx_text_width(nui_font(NUI_FONT_6), it->sub, 1) > lw0 - PAD;
+    const int lw = stack ? r.w : lw0;
+    const int top = stack ? (it->sub[0] != '\0' ? 32 : 18) : 0;
+    if (stack) {
+        text_in(c, gfx_rect_make(r.x + PAD + 7, r.y + 4, r.w - 2 * PAD - 7,
+                                 14),
+                it->text, NUI_FONT_8, col(UI_C_TEXT), GFX_ALIGN_LEFT);
+        text_in(c, gfx_rect_make(r.x + PAD, r.y + 18, r.w - 2 * PAD, 12),
+                it->sub, NUI_FONT_6, col(UI_C_TEXT_DIM), GFX_ALIGN_LEFT);
+    } else {
+        text_in(c, gfx_rect_make(r.x + PAD + 7, r.y + 6, lw - PAD - 7, 16),
+                it->text, NUI_FONT_8, col(UI_C_TEXT), GFX_ALIGN_LEFT);
+        text_in(c, gfx_rect_make(r.x + PAD, r.y + r.h - bar_h - 15,
+                                 lw - PAD, 12),
+                it->sub, NUI_FONT_6, col(UI_C_TEXT_DIM), GFX_ALIGN_LEFT);
+    }
     /* The number right, its unit after it at the number's foot. */
     const gfx_font_t *uf = nui_font(it->sfont);
     const int uw = it->unit[0] != '\0' ? gfx_text_width(uf, it->unit, 1) + 3
                                        : 0;
-    const int nx = r.x + lw;
+    const int nx = stack ? r.x + PAD : r.x + lw;
     const int nw = r.x + r.w - PAD - uw - nx;
-    const int nh = r.h - bar_h - 4;
+    const int nh = r.h - bar_h - 4 - top;
     const uint8_t nf = nui_fit(it->val, nw, nh, it->font);
     const gfx_font_t *g = nui_font(nf);
     const int th = gfx_text_height(g, 1);
-    const int ny = r.y + 2 + (nh - th) / 2;
+    const int ny = r.y + top + 2 + (nh - th) / 2;
     put(c, gfx_rect_make(nx, ny, nw, th), it->val, g, ink, 1,
                 GFX_ALIGN_RIGHT);
     if (uw > 0) {

@@ -177,6 +177,24 @@ bool nb_pad_take(nb_t *s);
 bool nb_name_take(nb_t *s);
 
 /**
+ * @brief The C6-1.47's - and + on the stepper: SHUNT by the step of the
+ *        value (5, 10, 50, 100µΩ), LENGTH by naf_len_turn(), inside the
+ *        range; the number in s->buf.
+ * @param s the state
+ * @param n -1 or +1
+ */
+void nb_pad_step(nb_t *s, int n);
+
+/**
+ * @brief The C6-1.47's - and + on NAME: the character at the cursor
+ *        through the keyboard's characters (nb_kpage()'s pages in order),
+ *        wrapping; at the end of the name a new character.
+ * @param s the state
+ * @param n -1 or +1
+ */
+void nb_name_step(nb_t *s, int n);
+
+/**
  * @brief The keyboard's characters on a page, in its rows' order.
  * @param page 0 to NB_KPAGES - 1
  * @return NB_KPAGE_KEYS characters or fewer, NUL ended

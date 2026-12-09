@@ -13,6 +13,8 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <stdio.h>
+
 #include "greatest.h"
 
 #include "bui_scenes.h"
@@ -66,26 +68,47 @@ static void check_page(const nui_page_t *p, const char *name, uint8_t lang)
     const unsigned cut = nui_clipped();
     if (cut != 0u) {
         T_FAIL("%s/%u: %u texts cut", name, lang, cut);
+        /* Name them: each item drawn alone. */
+        for (unsigned i = 0u; i < p->n; ++i) {
+            static nui_page_t one;
+            one = *p;
+            one.n = 1u;
+            one.it[0] = p->it[i];
+            (void)nui_clipped();
+            nui_draw(&one, &c, 0u);
+            if (nui_clipped() != 0u) {
+                printf("      cut: kind %u \"%s\" / \"%s\" / \"%s\" %dx%d\n",
+                       p->it[i].kind, p->it[i].text, p->it[i].sub,
+                       p->it[i].val, p->it[i].r.w, p->it[i].r.h);
+            }
+        }
     }
 }
 
-/** @brief Every scene in both languages: inside, large enough, apart,
- *  fitting. */
-TEST_CASE(every_scene_fits_the_round_glass_in_both_languages)
+/** @brief Every scene in both languages on every frame it is drawn on:
+ *  inside, large enough, apart, fitting. */
+TEST_CASE(every_scene_fits_every_glass_in_both_languages)
 {
-    for (uint8_t lang = 0u; lang < 2u; ++lang) {
-        for (size_t i = 0u; i < BS_N; ++i) {
-            static bs_t b;
-            static nui_page_t p;
-            if (bs_scene(k_bs_names[i], lang, &b) != 0) {
-                T_FAIL("%s: unknown scene", k_bs_names[i]);
-                continue;
+    for (unsigned g = 0u; g < (unsigned)NUI_GEO_N; ++g) {
+        g_bs_geo = (uint8_t)g;
+        for (uint8_t lang = 0u; lang < 2u; ++lang) {
+            for (size_t i = 0u; i < BS_N; ++i) {
+                static bs_t b;
+                static nui_page_t p;
+                if (!bs_on_frame(k_bs_names[i], g_bs_geo)) {
+                    continue;
+                }
+                if (bs_scene(k_bs_names[i], lang, &b) != 0) {
+                    T_FAIL("%s: unknown scene", k_bs_names[i]);
+                    continue;
+                }
+                (void)nui_clipped();
+                bs_page(&b, &p);
+                check_page(&p, k_bs_names[i], (uint8_t)(lang + 10u * g));
             }
-            (void)nui_clipped();
-            bs_page(&b, &p);
-            check_page(&p, k_bs_names[i], lang);
         }
     }
+    g_bs_geo = NUI_GEO_ROUND;
 }
 
 /** @brief Every popup list of every row, scrolled to every place, and the
@@ -189,7 +212,7 @@ TEST_CASE(the_language_switch_reaches_the_pages)
 
 int main(void)
 {
-    RUN(every_scene_fits_the_round_glass_in_both_languages);
+    RUN(every_scene_fits_every_glass_in_both_languages);
     RUN(every_popup_place_and_keyboard_page_fits);
     RUN(the_keys_reach_every_character);
     RUN(the_language_switch_reaches_the_pages);

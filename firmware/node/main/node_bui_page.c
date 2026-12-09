@@ -26,6 +26,8 @@
 /** @} */
 /** @brief A text line's height, px: 8x16. */
 #define LINE_H 16
+/** @brief A boot row's line on the C6-1.47, px. */
+#define BOOT_ROW_H 14
 /** @brief A popup's rim, px. */
 #define RIM_W 4
 
@@ -37,7 +39,8 @@ static void band(nui_page_t *p, const nb_live_t *l, const char *title,
     const char *word;
     nui_state_t st;
     nb_state_of(l, &word, &st);
-    nui_band(p, title, back, NB_A_BACK, &st);
+    nui_band(p, title, back ? nb_tx(l->lang, DIAL_N_BACK) : NULL, NB_A_BACK,
+             &st);
 }
 
 /**
@@ -119,12 +122,19 @@ static void page_boot(const nb_t *s, const nb_live_t *l, uint32_t now,
 {
     const nui_frame_t *f = nui_frame(p->geo);
     const uint8_t lang = l->lang;
+    const bool port = p->geo == NUI_GEO_PORT;
+    const bool land = p->geo == NUI_GEO_LAND;
     const char *mark = "rcbench";
-    const uint8_t mf = nui_fit(mark, f->tag_w - 16, f->tap - 8, NUI_FONT_20);
+    int sx0 = 0;
+    int sx1 = 0;
+    (void)nui_span(f, f->tag_y, f->tag_y + f->tag_h + 4, &sx0, &sx1);
+    const int room = f->tag_w > 0 ? f->tag_w : sx1 - sx0;
+    const int mh = f->back_strip ? f->tag_h + 4 : f->tap;
+    const uint8_t mf = nui_fit(mark, room - 16, mh - 4, NUI_FONT_20);
     const int mw = gfx_text_width(nui_font(mf), mark, 1) + 24;
     nui_item_t *it = nui_add(p, NUI_K_MARK,
-                             gfx_rect_make((f->w - mw) / 2, f->tag_y, mw,
-                                           f->tap), 0u);
+                             gfx_rect_make((f->w - mw) / 2, f->tag_y, mw, mh),
+                             0u);
     nui_copy(it->text, sizeof it->text, mark);
     it->font = mf;
     char ver[NUI_TXT];
@@ -135,48 +145,79 @@ static void page_boot(const nb_t *s, const nb_live_t *l, uint32_t now,
         { "BLE", l->ble_name != NULL ? l->ble_name : "" },
         { nb_tx(lang, DIAL_N_FIRMWARE), ver },
     };
+    /* The C6-1.47 upright: each value under its label; turned: one row
+     * each, 16px apart, under the mark. */
+    const int y0 = land ? f->tag_y + mh + 2 : f->state_y + 6;
+    const int pitch = port ? 2 * BOOT_ROW_H + 4 : land ? BOOT_ROW_H : 20;
+    int y = y0;
     for (int i = 0; i < 4; ++i) {
-        const int y = f->state_y + 6 + i * 20;
+        y = y0 + i * pitch;
         int x0 = 0;
         int x1 = 0;
-        if (!nui_span(f, y, y + LINE_H, &x0, &x1)) {
+        if (!nui_span(f, y, y + (port ? 2 * BOOT_ROW_H : LINE_H), &x0, &x1)) {
             continue;
         }
-        x0 += 12;
-        x1 -= 12;
-        const int lw = (x1 - x0) * 2 / 5;
-        it = nui_add(p, NUI_K_TEXT, gfx_rect_make(x0, y, lw, LINE_H), 0u);
+        x0 += port ? 6 : 12;
+        x1 -= port ? 6 : 12;
+        const int lw = port ? x1 - x0 : (x1 - x0) * 2 / 5;
+        const int h = land || port ? BOOT_ROW_H : LINE_H;
+        it = nui_add(p, NUI_K_TEXT, gfx_rect_make(x0, y, lw, h), 0u);
         nui_copy(it->text, sizeof it->text, rows[i][0]);
         it->ink = UI_C_TEXT_DIM;
         it->flags = NUI_F_LEFT;
-        it = nui_add(p, NUI_K_TEXT, gfx_rect_make(x0 + lw, y, x1 - x0 - lw,
-                                                  LINE_H), 0u);
+        it = port ? nui_add(p, NUI_K_TEXT,
+                            gfx_rect_make(x0, y + BOOT_ROW_H, x1 - x0, h), 0u)
+                  : nui_add(p, NUI_K_TEXT,
+                            gfx_rect_make(x0 + lw, y, x1 - x0 - lw, h), 0u);
         nui_copy(it->text, sizeof it->text, rows[i][1]);
         it->ink = i == 2 ? UI_C_ACCENT : UI_C_TEXT;
         it->flags = NUI_F_LEFT;
     }
+    const int bar_y = land ? y0 + 4 * pitch + 1 : y0 + 4 * pitch + 8 - 20
+                                                       + (port ? 0 : 20);
+    uint8_t ink = UI_C_WARN;
+    const char *note = note_text(s, lang, &ink);
     const uint32_t gone = now - s->t_start;
     if (s->scr == NB_BOOT && gone < NB_BOOT_MS && !l->linked
-        && (s->role == RCNODE_ROLE_POWER || s->role == RCNODE_ROLE_ANGLE)) {
+        && (s->role == RCNODE_ROLE_POWER || s->role == RCNODE_ROLE_ANGLE)
+        && !(land && note != NULL)) {
         /* The time left in steps of 100ms: the bar moves 10 times a
          * second, not at every draw. */
         const uint32_t left = (NB_BOOT_MS - gone + 99u) / 100u * 100u;
-        const int y = f->state_y + 6 + 4 * 20 + 8;
         int x0 = 0;
         int x1 = 0;
-        if (nui_span(f, y, y + 6, &x0, &x1)) {
+        if (nui_span(f, bar_y, bar_y + 6, &x0, &x1)) {
+            const int in = land ? 60 : port ? 16 : 40;
             it = nui_add(p, NUI_K_BAR,
-                         gfx_rect_make(x0 + 40, y, x1 - x0 - 80, 6), 0u);
+                         gfx_rect_make(x0 + in, bar_y, x1 - x0 - 2 * in, 6),
+                         0u);
             it->v = permille(left, NB_BOOT_MS);
             it->ink = UI_C_ACCENT;
         }
     }
-    uint8_t ink = UI_C_WARN;
-    const char *note = note_text(s, lang, &ink);
-    nui_line(p, f->body_y2 - 2 * LINE_H - 6, LINE_H, "JuWi made", NUI_FONT_6,
-             UI_C_TEXT_FAINT);
-    if (note != NULL) {
-        nui_line(p, f->body_y2 - LINE_H, LINE_H, note, NUI_FONT_8, ink);
+    if (land) {
+        /* No row under the bar: the maker beside the mark, a notice in
+         * the bar's place. */
+        int x0 = 0;
+        int x1 = 0;
+        if (nui_span(f, f->tag_y, f->tag_y + mh, &x0, &x1)) {
+            it = nui_add(p, NUI_K_TEXT,
+                         gfx_rect_make((f->w + mw) / 2 + 4, f->tag_y,
+                                       x1 - 4 - (f->w + mw) / 2 - 4, mh), 0u);
+            nui_copy(it->text, sizeof it->text, "JuWi made");
+            it->font = NUI_FONT_6;
+            it->ink = UI_C_TEXT_FAINT;
+            it->flags = NUI_F_RIGHT;
+        }
+        if (note != NULL) {
+            nui_line(p, bar_y - 4, 14, note, NUI_FONT_6, ink);
+        }
+    } else {
+        nui_line(p, f->body_y2 - 2 * LINE_H - 6, LINE_H, "JuWi made",
+                 NUI_FONT_6, UI_C_TEXT_FAINT);
+        if (note != NULL) {
+            nui_line(p, f->body_y2 - LINE_H, LINE_H, note, NUI_FONT_8, ink);
+        }
     }
     nui_btn_t b = { ns_text(lang, NS_TX_SETUP), NB_A_SETUP, 0u,
                     l->linked ? NUI_F_OFF : 0u };
@@ -425,7 +466,8 @@ static void page_scan(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     enum { MAX_ROWS = 24 };
     const nui_frame_t *f = nui_frame(p->geo);
     const uint8_t lang = l->lang;
-    nui_band(p, ns_text(lang, NS_TX_SCAN), true, NB_A_BACK, NULL);
+    nui_band(p, ns_text(lang, NS_TX_SCAN), nb_tx(lang, DIAL_N_BACK),
+             NB_A_BACK, NULL);
     char lines[MAX_ROWS][24];
     nui_row_t rows[MAX_ROWS];
     unsigned n = s->scan.n > MAX_ROWS ? MAX_ROWS : s->scan.n;

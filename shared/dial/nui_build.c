@@ -51,36 +51,65 @@ static void span_in(const nui_page_t *p, int y, int h, int in, int *x0,
     }
 }
 
-void nui_band(nui_page_t *p, const char *title, bool back, uint16_t act,
-              const nui_state_t *st)
+void nui_band(nui_page_t *p, const char *title, const char *back,
+              uint16_t act, const nui_state_t *st)
 {
     const nui_frame_t *f = nui_frame(p->geo);
     const char *t = title != NULL ? title : "";
-    const int room = f->tag_w - 2 * TAG_PAD - (back ? TAG_CHEV : 0);
-    const uint8_t font = nui_fit(t, room, f->tap - 8, NUI_FONT_16);
-    int w = gfx_text_width(nui_font(font), t, 1) + 2 * TAG_PAD
-            + (back ? TAG_CHEV : 0);
-    w = w < f->tap ? f->tap : w > f->tag_w ? f->tag_w : w;
-    nui_item_t *it = nui_add(p, NUI_K_TAG,
-                             gfx_rect_make((f->w - w) / 2, f->tag_y, w,
-                                           f->tap), back ? act : 0u);
-    nui_copy(it->text, sizeof it->text, t);
-    it->font = NUI_FONT_16;
-    it->flags = back ? NUI_F_BACK : 0u;
+    if (f->back_strip) {
+        int x0 = 0;
+        int x1 = 0;
+        span_in(p, f->tag_y, f->tag_h, 2, &x0, &x1);
+        if (st != NULL && f->state_y == f->tag_y) {
+            /* The state line shares the row: the title left of it. */
+            const unsigned first = p->n;
+            nui_state(p, f->state_y, st);
+            for (unsigned i = first; i < p->n; ++i) {
+                x1 = p->it[i].r.x - 8 < x1 ? p->it[i].r.x - 8 : x1;
+            }
+            st = NULL;
+        }
+        nui_item_t *it = nui_add(p, NUI_K_TAG,
+                                 gfx_rect_make(x0, f->tag_y, x1 - x0,
+                                               f->tag_h), 0u);
+        nui_copy(it->text, sizeof it->text, t);
+        it->font = nui_fit(t, x1 - x0 - 2 * TAG_PAD, f->tag_h - 4,
+                           NUI_FONT_16);
+        p->back = back != NULL ? act : 0u;
+        nui_copy(p->back_word, sizeof p->back_word,
+                 back != NULL ? back : "");
+    } else {
+        const bool bk = back != NULL;
+        const int room = f->tag_w - 2 * TAG_PAD - (bk ? TAG_CHEV : 0);
+        const uint8_t font = nui_fit(t, room, f->tap - 8, NUI_FONT_16);
+        int w = gfx_text_width(nui_font(font), t, 1) + 2 * TAG_PAD
+                + (bk ? TAG_CHEV : 0);
+        w = w < f->tap ? f->tap : w > f->tag_w ? f->tag_w : w;
+        nui_item_t *it = nui_add(p, NUI_K_TAG,
+                                 gfx_rect_make((f->w - w) / 2, f->tag_y, w,
+                                               f->tap), bk ? act : 0u);
+        nui_copy(it->text, sizeof it->text, t);
+        it->font = NUI_FONT_16;
+        it->flags = bk ? NUI_F_BACK : 0u;
+    }
     if (st != NULL) {
         nui_state(p, f->state_y, st);
     }
 }
 
-void nui_buttons(nui_page_t *p, int y, const nui_btn_t *b, unsigned n)
+/**
+ * @brief Buttons side by side in one row.
+ * @param p  the page
+ * @param y  the row's top
+ * @param b  the buttons
+ * @param n  their count
+ * @param x0 the row's first column
+ * @param x1 one past its last
+ */
+static void button_row(nui_page_t *p, int y, const nui_btn_t *b, unsigned n,
+                       int x0, int x1)
 {
     const nui_frame_t *f = nui_frame(p->geo);
-    if (b == NULL || n == 0u) {
-        return;
-    }
-    int x0 = 0;
-    int x1 = 0;
-    span_in(p, y, f->tap, 1, &x0, &x1);
     const int w = (x1 - x0 - (int)(n - 1u) * f->gap) / (int)n;
     for (unsigned i = 0u; i < n; ++i) {
         const int x = x0 + (int)i * (w + f->gap);
@@ -93,9 +122,38 @@ void nui_buttons(nui_page_t *p, int y, const nui_btn_t *b, unsigned n)
     }
 }
 
+void nui_buttons(nui_page_t *p, int y, const nui_btn_t *b, unsigned n)
+{
+    const nui_frame_t *f = nui_frame(p->geo);
+    if (b == NULL || n == 0u) {
+        return;
+    }
+    unsigned done = 0u;
+    while (done < n) {
+        int x0 = 0;
+        int x1 = 0;
+        span_in(p, y, f->tap, 1, &x0, &x1);
+        int k = (x1 - x0 + f->gap) / (f->tap + f->gap);
+        k = k < 1 ? 1 : k;
+        unsigned m = n - done;
+        m = m > (unsigned)k ? (unsigned)k : m;
+        button_row(p, y, &b[done], m, x0, x1);
+        done += m;
+        y -= f->pitch;
+    }
+}
+
 void nui_strip(nui_page_t *p, const nui_btn_t *b, unsigned n)
 {
-    nui_buttons(p, nui_frame(p->geo)->strip_y, b, n > 3u ? 3u : n);
+    nui_btn_t all[4];
+    unsigned k = 0u;
+    if (p->back != 0u) {
+        all[k++] = (nui_btn_t){ p->back_word, p->back, 0u, 0u };
+    }
+    for (unsigned i = 0u; b != NULL && i < n && i < 3u; ++i) {
+        all[k++] = b[i];
+    }
+    nui_buttons(p, nui_frame(p->geo)->strip_y, all, k);
 }
 
 unsigned nui_rows_fit(const nui_frame_t *f, int y0, int y1)
@@ -193,6 +251,13 @@ void nui_state(nui_page_t *p, int y, const nui_state_t *st)
     const int tw = st->batt_pct >= 0 ? 22 + 5 + 4 * 6 : 3 * 8;
     const int total = ww + (bw > 0 ? STATE_GAP + bw : 0) + STATE_GAP + tw;
     int x = (f->w - total) / 2;
+    if (f->state_y == f->tag_y) {
+        /* On the band's row (landscape): at the row's right end. */
+        int x0 = 0;
+        int x1 = 0;
+        span_in(p, y, STATE_H, 4, &x0, &x1);
+        x = x1 - total;
+    }
     nui_item_t *it = nui_add(p, NUI_K_STATE, gfx_rect_make(x, y, ww, STATE_H),
                              0u);
     nui_copy(it->text, sizeof it->text, word);
