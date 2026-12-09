@@ -38,7 +38,8 @@
  * at a time: EN high, 4ms later a reading over 80% of RAIL is a fitted
  * switch, under it a missing or open one; EN low, 4ms later under 0.5V
  * or still falling (under 90% of the on reading) is off, else
- * PORT_SHORT.  The ports found are the only ones the controller switches
+ * PORT_SHORT.  The ports found by the last check that ran to its end are
+ * the only ones the controller switches
  * on, whatever SW_FITTED says; a difference from SW_FITTED is reported.
  * No switch found is NO_SWITCHES: the rail never starts until init.
  *
@@ -289,7 +290,8 @@ typedef struct {
     uint16_t      restarts;    /**< starts from HOLD since init */
     uint8_t       port_k;      /**< port check: the port under test */
     bool          ports_checked; /**< the port check has run to its end */
-    uint16_t      found;       /**< port check: switches found */
+    uint16_t      found;       /**< switches found by the last finished port check */
+    uint16_t      probe;       /**< switches found so far by the check under way */
     uint8_t       port_fault;  /**< port of a PORT_SHORT */
     uint16_t      port_on_mv[RSN9_PORTS];  /**< port check readings, EN high */
     uint16_t      port_off_mv[RSN9_PORTS]; /**< port check readings, EN low */

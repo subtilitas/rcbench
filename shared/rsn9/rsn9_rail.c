@@ -226,6 +226,7 @@ static void start(rsn9_rail_t *r, uint32_t now)
     r->reason = RSN9_R_NONE;
     r->crit_port = 0xFFu;
     r->recovering = false;
+    r->tests_run = 0u;      /* this start's passes only */
     /* Without port switches the rail would reach the servos directly; a
      * port check that found none counts as none. */
     if (!hw->sw_fitted(hw->ctx) || (r->ports_checked && r->found == 0u)) {
@@ -252,7 +253,6 @@ static void start(rsn9_rail_t *r, uint32_t now)
         r->tests = r->tested ? T_F7 : T_ALL;
     /* Only a start that runs every test can make the rail tested. */
     r->full = !r->test_only && r->tests == T_ALL;
-    r->tests_run = 0u;
     allow(r, now);
 }
 
@@ -547,7 +547,7 @@ static void ports_all_off(rsn9_rail_t *r, uint32_t now)
             return;
         }
     }
-    r->found = 0u;
+    r->probe = 0u;      /* found keeps the last finished check until this one ends */
     r->port_k = 0u;
     r->phase = 1u;
     r->t0 = now;
@@ -562,6 +562,7 @@ static void ports_all_off(rsn9_rail_t *r, uint32_t now)
  */
 static void ports_done(rsn9_rail_t *r, uint32_t now)
 {
+    r->found = r->probe;
     r->ports_checked = true;
     if (r->found == 0u) {
         fail(r, RSN9_R_NO_SWITCHES, true);
@@ -596,7 +597,7 @@ static void step_ports(rsn9_rail_t *r, uint32_t now)
     if (r->phase == 1u) {
         r->port_on_mv[k] = mv;
         if ((uint32_t)mv * 100u > (uint32_t)r->rail_mv * RSN9_PORT_ON_PCT)
-            r->found |= bit;
+            r->probe |= bit;
         r->hw->port_en(r->hw->ctx, k, false);
         r->phase = 2u;
         r->t0 = now;
@@ -820,6 +821,19 @@ bool rsn9_rail_test(rsn9_rail_t *r, uint8_t tests)
     r->want_on = true;
     r->test_only = true;
     r->tests = (uint8_t)(tests & T_ALL);
+    /* This run's results only: a failure or a cancel shows none of the
+     * last run's passes or readings. */
+    r->tests_run = 0u;
+    r->f7_fall_ms = 0u;
+    r->f8_fall_ms = 0u;
+    r->f9b_fall_ms = 0u;
+    r->f9a_mv = 0u;
+    r->f9b_skipped = false;
+    r->port_fault = 0xFFu;
+    for (unsigned k = 0; k < RSN9_PORTS; ++k) {
+        r->port_on_mv[k] = 0u;
+        r->port_off_mv[k] = 0u;
+    }
     return true;
 }
 

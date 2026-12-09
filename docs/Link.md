@@ -1948,7 +1948,8 @@ Current limitations:
   reach the SENSE pages.
 
 `test/host/test_rsn9_rail.c` holds the controller and the port check to
-these rules on a model of the board, `test/host/test_rsn9_power.c` the
+these rules on a model of the board, `test/host/test_rsn9_rail_test.c`
+the console test runs, `test/host/test_rsn9_power.c` the
 registers, the trip and the refusals, and `test/host/test_node_srv_poll.c`
 the servo node's pause and poll.
 

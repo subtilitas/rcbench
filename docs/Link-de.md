@@ -2121,7 +2121,8 @@ Aktuelle Einschränkungen:
   erreichen die SENSE-Pages nicht.
 
 `test/host/test_rsn9_rail.c` hält den Controller und die Port-Prüfung an
-einem Modell des Boards an diese Regeln, `test/host/test_rsn9_power.c` die
+einem Modell des Boards an diese Regeln, `test/host/test_rsn9_rail_test.c`
+die Testläufe der Konsole, `test/host/test_rsn9_power.c` die
 Register, das Auslösen und die Abweisungen, und
 `test/host/test_node_srv_poll.c` die Pause und die Abfrage des
 Servoknotens.
