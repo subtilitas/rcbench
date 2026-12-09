@@ -3,13 +3,16 @@
  * rsn9_pins.h, board_fix.c): its entry, its catalogue, its roles, and the
  * arithmetic the IOmcu image runs on its pins.
  *
- * Under test: the board's entry and identity; the 18 catalogue entries,
- * each on its printed channel number, the outputs free and the inputs
- * reserved and named, the reserved mask handing out S1 to S9 only; each
+ * Under test: the board's entry and identity; the 20 catalogue entries,
+ * each channel on its printed number, the outputs free and the inputs
+ * reserved and named, the sensor bus free on its J826 pin numbers, the
+ * reserved mask handing out S1 to S9 and the sensor bus only; each
  * output on a PWM slice of its own, its input one GPIO above it, every PIO
  * pin in GPIO 16 to 47; the port enable table (GPIO 6 skipped); a driven
- * slot taken on each output and refused on the pins either side; SENSE,
- * SUPPLY and TONE holding no pin; a programming port taking any output and
+ * slot taken on each output and refused on the pins either side; SENSE on
+ * I2C0 (GPIO 4 and 1) and nothing else, SUPPLY and TONE holding no pin;
+ * the three INA3221s fitted, watching S1 to S9, read only, the map with
+ * them taken and any other refused; a programming port taking any output and
  * no input; the VIN and RAIL counts against the dividers, with the 8.0V
  * cutoff (F1) and the 9.0V ceiling (F13) on their exact counts; the
  * heartbeat pull-down's rule (F3).
@@ -24,6 +27,7 @@
 #include "link_pages.h"
 #include "out_bind.h"
 #include "out_pwm_map.h"
+#include "out_store_rec.h"
 #include "rsn9_pins.h"
 
 #define RSN9 ((uint16_t)OUTBIND_BOARD_RSN9)
@@ -48,7 +52,7 @@ TEST_CASE(board_4_is_the_rsn9_carrier_with_its_outputs)
     CHECK(strcmp(bd->name, "RSN9") == 0);
     CHECK(bd->fixed);
     CHECK(bd->roles == r);
-    CHECK_EQ(bd->count, 18u);
+    CHECK_EQ(bd->count, 20u);
     CHECK(bd->shape == NULL);
     CHECK(bd->pads == NULL);
     CHECK_EQ(outbind_out_count(r), 9u);
@@ -63,8 +67,9 @@ TEST_CASE(board_4_is_the_rsn9_carrier_with_its_outputs)
     CHECK_EQ(rsn9_out_pin(9u), 0xFFu);
     CHECK_EQ(rsn9_in_pin(9u), 0xFFu);
     CHECK_EQ(r->conn_count, 9u);
-    CHECK_EQ(r->sda, OUTBIND_NO_GPIO);
-    CHECK_EQ(r->scl, OUTBIND_NO_GPIO);
+    CHECK_EQ(r->sda, RSN9_PIN_I2C0_SDA);
+    CHECK_EQ(r->scl, RSN9_PIN_I2C0_SCL);
+    CHECK(link_sn_pins_pair(r->sda, r->scl));
     CHECK_EQ(r->pd_tx, OUTBIND_NO_GPIO);
     CHECK_EQ(r->pd_rx, OUTBIND_NO_GPIO);
     CHECK_EQ(r->tap, OUTBIND_NO_GPIO);
@@ -73,7 +78,16 @@ TEST_CASE(board_4_is_the_rsn9_carrier_with_its_outputs)
     CHECK(r->prog_on_outs);
     CHECK(r->prog_dshot);
     CHECK(r->no_encoder);
-    CHECK(!r->ina.on);
+    CHECK(r->ina.on);
+    CHECK(r->ina.ro);
+    CHECK_EQ(r->ina.part, 0u);
+    CHECK_EQ(r->ina.parts, 3u);
+    CHECK_EQ(r->ina.shunt_dmohm, 200u);
+    CHECK_EQ(r->ina.crit_ma, 0u);
+    for (unsigned k = 0; k < RSN9_OUT_COUNT; ++k) {
+        CHECK_EQ(r->ina.watch[k], (uint8_t)LINK_SM_WATCH_OUT(k));
+        CHECK_EQ(r->ina.feeds[k], BIT(rsn9_out_pin(k)));
+    }
     CHECK_EQ(r->supply_max_mv, 8400u);
     /* Board 3 keeps its own entry. */
     CHECK(outbind_board(OUTBIND_BOARD_RSN) != bd);
@@ -106,10 +120,22 @@ TEST_CASE(the_catalogue_is_the_channels_on_their_numbers)
         CHECK_EQ(LINK_CAT_PAD(regs[o]), k + 1u);
     }
     CHECK_EQ(outs, RSN9_OUT_MASK);
-    CHECK_EQ(LINK_CAT_PAD(regs[18]), 0u);       /* past the 18: no pin */
-    /* The mask hands out S1 to S9 and nothing else. */
+    CHECK_EQ(LINK_CAT_PAD(regs[20]), 0u);       /* past the 20: no pin */
+    /* The sensor bus: free, on its J826 pin numbers. */
+    const uint8_t scl = outbind_index_of(RSN9, RSN9_PIN_I2C0_SCL);
+    const uint8_t sda = outbind_index_of(RSN9, RSN9_PIN_I2C0_SDA);
+    if (scl >= bd->count || sda >= bd->count) {
+        T_FAIL("the sensor bus is not listed");
+    } else {
+        CHECK(!bd->pins[scl].reserved);
+        CHECK(!bd->pins[sda].reserved);
+        CHECK_EQ(bd->pins[scl].pad, 2u);
+        CHECK_EQ(bd->pins[sda].pad, 3u);
+    }
+    /* The mask hands out S1 to S9 and the sensor bus, nothing else. */
     const uint64_t mask = outbind_reserved_mask(RSN9);
-    CHECK_EQ(~mask, RSN9_OUT_MASK);
+    CHECK_EQ(~mask, RSN9_OUT_MASK | BIT(RSN9_PIN_I2C0_SDA)
+                        | BIT(RSN9_PIN_I2C0_SCL));
     CHECK((mask & BIT(RSN9_PIN_HEARTBEAT)) != 0u);
     CHECK((mask & BIT(RSN9_PIN_RAIL_EN)) != 0u);
     CHECK((mask & BIT(RSN9_PIN_UART_TX)) != 0u);
@@ -189,14 +215,55 @@ TEST_CASE(a_driven_slot_sits_on_one_of_the_nine_outputs)
     }
 }
 
-TEST_CASE(sense_supply_and_tone_hold_no_pin)
+TEST_CASE(sense_is_on_i2c0_and_supply_and_tone_hold_no_pin)
 {
-    CHECK(one(LINK_PAGE_SENSE, LINK_SN_SDA_PIN, OUTBIND_NO_GPIO));
-    CHECK(!one(LINK_PAGE_SENSE, LINK_SN_SDA_PIN, RSN9_PIN_I2C0_SDA));
-    CHECK(!one(LINK_PAGE_SENSE, LINK_SN_SCL_PIN, RSN9_PIN_I2C0_SCL));
+    CHECK(one(LINK_PAGE_SENSE, LINK_SN_SDA_PIN, RSN9_PIN_I2C0_SDA));
+    CHECK(one(LINK_PAGE_SENSE, LINK_SN_SCL_PIN, RSN9_PIN_I2C0_SCL));
+    CHECK(!one(LINK_PAGE_SENSE, LINK_SN_SDA_PIN, 16u));
+    CHECK(!one(LINK_PAGE_SENSE, LINK_SN_SCL_PIN, 5u));
+    CHECK(!one(LINK_PAGE_SENSE, LINK_SN_SDA_PIN, OUTBIND_NO_GPIO));
     CHECK(!one(LINK_PAGE_SUPPLY, LINK_SP_TX_PIN, 34u));
     CHECK(!one(LINK_PAGE_SENSE, LINK_SN_ENABLE, LINK_SN_EN_AS5600));
     CHECK(!one(LINK_PAGE_TONE, LINK_TN_ENABLE, 0u));
+}
+
+/* The three port monitors: fitted and watching S1 to S9 whatever a kept
+ * record says, read only, no critical limit of SENSE's. */
+TEST_CASE(the_ina3221s_are_fitted_read_only_and_watch_the_ports)
+{
+    const outbind_roles_t *r = roles();
+    out_store_t cfg;
+    out_store_cfg_defaults(&cfg);
+    cfg.sense[LINK_SN_SDA_PIN] = 16u;
+    cfg.sense[LINK_SN_SCL_PIN] = 17u;
+    board_fix_store(r, &cfg);
+    CHECK_EQ(cfg.sense[LINK_SN_SDA_PIN], 4u);
+    CHECK_EQ(cfg.sense[LINK_SN_SCL_PIN], 1u);
+    CHECK_EQ(cfg.sense_map_set, 1u);
+    CHECK_EQ(cfg.sense_map[LINK_SM_ENABLE] & 0x0Fu, 0x07u);
+    CHECK(board_fix_map_ok(r, cfg.sense_map));
+    for (unsigned c = 0; c < 9u; ++c) {
+        CHECK_EQ(cfg.sense_map[LINK_SM_SHUNT(c)], 200u);
+        CHECK_EQ(cfg.sense_map[LINK_SM_WATCH(c)], (uint16_t)LINK_SM_WATCH_OUT(c));
+        CHECK_EQ(cfg.sense_limit[c], 0u);
+    }
+    /* A part dropped, a watch or a shunt changed: refused. */
+    uint16_t m[LINK_SM_KEPT];
+    memcpy(m, cfg.sense_map, sizeof(m));
+    m[LINK_SM_ENABLE] = 0x03u;
+    CHECK(!board_fix_map_ok(r, m));
+    memcpy(m, cfg.sense_map, sizeof(m));
+    m[LINK_SM_SHUNT(4)] = 1000u;
+    CHECK(!board_fix_map_ok(r, m));
+    CHECK_EQ(board_fix_ina_ro(r), 0x07u);
+    uint16_t crit[LINK_SM_CHANNELS];
+    uint16_t lim[LINK_SM_CHANNELS];
+    memset(lim, 0, sizeof(lim));
+    lim[0] = 1000u;
+    board_fix_crit(r, lim, crit);
+    for (unsigned c = 0; c < LINK_SM_CHANNELS; ++c) {
+        CHECK_EQ(crit[c], 0u);
+    }
 }
 
 TEST_CASE(a_programming_port_takes_any_output_and_no_input)
@@ -311,7 +378,8 @@ int main(void)
     RUN(each_output_has_its_slice_and_its_input_one_above);
     RUN(the_port_enables_skip_crit_n);
     RUN(a_driven_slot_sits_on_one_of_the_nine_outputs);
-    RUN(sense_supply_and_tone_hold_no_pin);
+    RUN(sense_is_on_i2c0_and_supply_and_tone_hold_no_pin);
+    RUN(the_ina3221s_are_fitted_read_only_and_watch_the_ports);
     RUN(a_programming_port_takes_any_output_and_no_input);
     RUN(vin_and_rail_follow_their_dividers);
     RUN(the_cutoff_counts_sit_on_8v_and_9v);

@@ -272,8 +272,12 @@ void                i2c_txq_block_hold(i2c_txq_block_t *b, bool on);
 void                i2c_txq_block_poll(i2c_txq_block_t *b);
 ```
 
-- SDA is an even GPIO and SCL the next one. The block is I2C0 or I2C1 by
-  (SDA / 2) mod 2, its interrupt I2C0_IRQ (36) or I2C1_IRQ (37). The open
+- SDA is an even GPIO and SCL an odd one of the same block, both below
+  `NUM_BANK0_GPIOS` (`i2c_txq_block_pair()`). The RP2350's GPIO function
+  table gives GPIO n the I2C function of block (n / 2) mod 2, SDA for an
+  even n and SCL for an odd one: GPIO 16 and 17, or GPIO 4 and 1, are pairs
+  on I2C0. The block is I2C0 or I2C1 by (SDA / 2) mod 2, its interrupt
+  I2C0_IRQ (36) or I2C1_IRQ (37). The open
   is refused with `I2C_TXQ_BLOCK_ERR_BUSY` when the block is open or its
   interrupt has a handler.
 - The pads' pulls are off while the bus is open: the bus needs external

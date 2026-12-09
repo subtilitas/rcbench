@@ -237,8 +237,10 @@ static void scan(sense_svc_t *v, uint64_t now)
     uint16_t answered = 0u;      /* asked and answered, yes or no */
     for (unsigned k = 0; k < SENSE_SCAN_COUNT && !s->bus.stuck; ++k) {
         const uint16_t bit = (uint16_t)(1u << k);
-        if ((online & bit) != 0u) {
-            continue;
+        if ((online & bit) != 0u
+            || !sense_bus_may_ask(&s->bus,
+                                  (uint8_t)(SENSE_SCAN_FIRST + k))) {
+            continue;   /* online, or another master's part: not asked */
         }
         const sense_err_t e = v->io.ask(v->io.sched.ctx,
                                         (uint8_t)(SENSE_SCAN_FIRST + k));
@@ -252,9 +254,12 @@ static void scan(sense_svc_t *v, uint64_t now)
             }
         }
     }
-    /* An address without an answer keeps its last one. */
-    v->present = (uint16_t)((found & answered)
-                            | (v->present & (uint16_t)~answered) | online);
+    /* An address without an answer keeps its last one; a read-only
+     * part's is its online state. */
+    const uint16_t ro = (uint16_t)(s->bus.ro_mask & ~online);
+    v->present = (uint16_t)(((found & answered)
+                             | (v->present & (uint16_t)~answered) | online)
+                            & (uint16_t)~ro);
 }
 
 /**

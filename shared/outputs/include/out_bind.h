@@ -202,6 +202,11 @@ typedef struct {
     /** @brief The SENSE_LIMIT each channel starts at when a kept record
      *         holds none on any of the board's channels, mA; 0: none. */
     uint16_t limit_ma;
+    /** @brief Another master on the bus owns the parts' set-up (the rsn9
+     *         carrier's rail controller): SENSE reads their shunt and bus
+     *         registers only and writes nothing to them
+     *         (board_fix_ina_ro()). */
+    bool     ro;
 } outbind_ina_t;
 
 /**

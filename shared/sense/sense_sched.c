@@ -215,7 +215,11 @@ static void init_part(sense_sched_t *s, unsigned a)
     if (s->i3221_setup[a] != INA3221_SETUP_OK) {
         return;
     }
-    ina3221_set_crit(&s->i3221[a], &m->crit_ma[SENSE_CH(a, 1u)]);
+    if ((m->ro & (1u << a)) != 0u) {
+        ina3221_read_only(&s->i3221[a]);
+    } else {
+        ina3221_set_crit(&s->i3221[a], &m->crit_ma[SENSE_CH(a, 1u)]);
+    }
     for (unsigned ch = 1u; ch <= INA3221_CHANNELS; ++ch) {
         const unsigned c = SENSE_CH(a, ch);
         const uint32_t r = s->i3221[a].shunt_uohm[ch - 1u];
@@ -250,6 +254,9 @@ void sense_sched_init(sense_sched_t *s, const sense_sched_io_t *io,
     s->io  = *io;
     s->cfg = *cfg;
     sense_bus_init(&s->bus, &io->i2c);
+    /* Another master's parts: written never, read at shunt and bus only. */
+    sense_bus_read_only(&s->bus, (uint16_t)(cfg->i3221.ro & 0x0Fu),
+                        (uint8_t)INA3221_RO_FIRST, (uint8_t)INA3221_RO_LAST);
     /* A part left zeroed is SENSE_PART_UNSET: never probed, never read. */
     if (cfg->ina228_en) {
         s->i228_setup = ina228_init(&s->i228, &s->bus, cfg->ina228_addr,

@@ -14,8 +14,9 @@
 
 #include "out_bind.h"
 
-/** @brief Entries in outbind_rsn9_pins: S1 to S9 and IN1 to IN9. */
-#define OUTBIND_RSN9_PIN_COUNT 18u
+/** @brief Entries in outbind_rsn9_pins: the sensor bus's SCL and SDA, S1
+ *         to S9 and IN1 to IN9. */
+#define OUTBIND_RSN9_PIN_COUNT 20u
 
 /** @brief The carrier's catalogue, in GPIO order. */
 extern const outbind_pin_t outbind_rsn9_pins[OUTBIND_RSN9_PIN_COUNT];

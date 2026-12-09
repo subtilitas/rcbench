@@ -67,9 +67,41 @@ static bool may_send(const sense_bus_t *b)
     return !b->stuck || b->trial;
 }
 
+/**
+ * @brief Whether @p addr is one of the read-only parts' addresses
+ *        (sense_bus_read_only()).
+ *
+ * @param b     The bus.
+ * @param addr  I2C address.
+ * @return true for an address the guard holds.
+ */
+static bool guarded(const sense_bus_t *b, uint8_t addr)
+{
+    return addr >= SENSE_RO_ADDR_FIRST
+           && addr < SENSE_RO_ADDR_FIRST + 16u
+           && (b->ro_mask & (1u << (addr - SENSE_RO_ADDR_FIRST))) != 0u;
+}
+
+void sense_bus_read_only(sense_bus_t *b, uint16_t mask, uint8_t first,
+                         uint8_t last)
+{
+    b->ro_mask  = mask;
+    b->ro_first = first;
+    b->ro_last  = last;
+}
+
+bool sense_bus_may_ask(const sense_bus_t *b, uint8_t addr)
+{
+    return !guarded(b, addr);
+}
+
 sense_err_t sense_bus_read(sense_bus_t *b, uint8_t addr, uint8_t reg,
                            uint8_t *buf, size_t n)
 {
+    if (guarded(b, addr) && (reg < b->ro_first || reg > b->ro_last)) {
+        ++b->ro_refused;
+        return SENSE_BAD_ARG;     /* not a register the guard lets through */
+    }
     if (!may_send(b)) {
         return SENSE_STUCK;
     }
@@ -79,6 +111,10 @@ sense_err_t sense_bus_read(sense_bus_t *b, uint8_t addr, uint8_t reg,
 sense_err_t sense_bus_write16(sense_bus_t *b, uint8_t addr, uint8_t reg,
                               uint16_t value)
 {
+    if (guarded(b, addr)) {
+        ++b->ro_refused;
+        return SENSE_BAD_ARG;     /* another master's part: never written */
+    }
     if (!may_send(b)) {
         return SENSE_STUCK;
     }

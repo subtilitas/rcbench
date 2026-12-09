@@ -121,6 +121,17 @@ bool board_fix_write_ok(const outbind_roles_t *r, uint8_t page, uint8_t off,
                         uint8_t n, const uint16_t *in);
 
 /**
+ * @brief The board's INA3221s whose set-up another master owns
+ *        (roles.ina.ro): SENSE reads their shunt and bus registers and
+ *        writes nothing to them (sense_i3221_cfg_t.ro).
+ *
+ * @param r  The board's roles, or NULL.
+ * @return   Bit a for the part at 0x40 + a; 0 without roles, without
+ *           INA3221s or with roles.ina.ro false.
+ */
+uint8_t board_fix_ina_ro(const outbind_roles_t *r);
+
+/**
  * @brief Each channel's critical alert limit: roles.ina.crit_ma, or the
  *        channel's SENSE_LIMIT where that is lower and not 0.
  *

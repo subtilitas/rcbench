@@ -16,8 +16,10 @@
  * lowest priority, and the two pins.  No DMA (direct memory access)
  * channel, no PIO (programmable input/output) state machine.
  *
- * Pins.  SDA is an even GPIO (general-purpose input/output), SCL the next
- * one.  The pads' pull-ups and pull-downs are off: the bus has its own
+ * Pins.  SDA and SCL are one block's pair (tps55285_i2c_rp2350_pair()):
+ * SDA an even GPIO (general-purpose input/output), SCL an odd one, both
+ * of block (n / 2) mod 2 in the RP2350's GPIO function table, both at
+ * most GPIO47.  The pads' pull-ups and pull-downs are off: the bus has its own
  * pull-ups.  Close leaves both pads inputs with the pull-down on, as at
  * reset.
  *
@@ -72,17 +74,32 @@ extern "C" {
 /** @brief Result of tps55285_i2c_rp2350_open(). */
 typedef enum {
     TPS55285_I2C_OK = 0,      /**< the block answers at the address */
-    TPS55285_I2C_E_PINS,      /**< SDA not even, SCL not SDA + 1, or above GPIO47 */
+    TPS55285_I2C_E_PINS,      /**< not one block's pair (tps55285_i2c_rp2350_pair()), or above GPIO47 */
     TPS55285_I2C_E_ADDR,      /**< address above 7Fh or reserved (00h to 07h, 78h to 7Fh) */
     TPS55285_I2C_E_BUSY,      /**< the block is already open */
     TPS55285_I2C_E_MODEL,     /**< no model given */
 } tps55285_i2c_err_t;
 
 /**
+ * @brief The block of SDA @p sda and SCL @p scl: SDA even, SCL odd, both
+ *        at most GPIO47 and both of block (n / 2) mod 2.
+ * @param sda SDA GPIO
+ * @param scl SCL GPIO
+ * @return 0 for I2C0, 1 for I2C1, -1 when the two are no pair
+ */
+static inline int tps55285_i2c_rp2350_pair(unsigned sda, unsigned scl)
+{
+    if (sda > 47u || scl > 47u || (sda & 1u) != 0u || (scl & 1u) != 1u
+        || ((sda >> 1) & 1u) != ((scl >> 1) & 1u))
+        return -1;
+    return (int)((sda >> 1) & 1u);
+}
+
+/**
  * @brief Answer at @p addr on the I2C block of @p sda and @p scl, feeding
  *        @p model.
  * @param sda   SDA GPIO, even
- * @param scl   SCL GPIO, sda + 1
+ * @param scl   SCL GPIO, odd, on the block of @p sda
  * @param addr  7-bit target address
  * @param model the model the bus events go to; the caller initialises it
  *              and keeps it for as long as the block is open

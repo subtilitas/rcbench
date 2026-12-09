@@ -146,6 +146,21 @@ ALLOWED = (
      "spin_lock_blocking", _LOCK),
     ("firmware/iomcu/src/sense_core1.c", "sense_core1_snapshot", "block",
      "spin_lock_blocking", _LOCK),
+    ("firmware/iomcu/src/sense_i2c.c", "out_end", "block",
+     "spin_lock_blocking", _CORE1),
+    ("firmware/iomcu/src/sense_i2c.c", "sense_i2c_serve", "block",
+     "spin_lock_blocking", _CORE1),
+    ("firmware/iomcu/src/sense_i2c.c", "sense_i2c_close", "clock", None,
+     _CORE1),
+    ("firmware/iomcu/src/sense_i2c.c", "sense_i2c_outside", "block",
+     "spin_lock_blocking", _LOCK),
+    ("firmware/iomcu/src/sense_i2c.c", "sense_i2c_outside", "wait", None,
+     "board 4 only: the rail controller's I2C0 transaction through core "
+     "1's queue, SENSE_I2C_OUT_WAIT_US (2,500us) at most, 330us in the "
+     "common case; on I2C1 the controller waits in the SDK's calls up to "
+     "1,050us a transaction (iomcu_rsn9_hw.c)"),
+    ("firmware/iomcu/src/sense_i2c.c", "sense_i2c_outside", "clock", None,
+     "as its wait above"),
     ("firmware/iomcu/src/tone_core1.c", "tone_core1_order", "block",
      "spin_lock_blocking", _LOCK),
     ("firmware/iomcu/src/tone_core1.c", "tone_core1_quiesce", "block",

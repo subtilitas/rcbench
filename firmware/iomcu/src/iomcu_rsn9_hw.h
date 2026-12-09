@@ -149,8 +149,12 @@ void rsn9_adc_raw(uint16_t *vin, uint16_t *rail);
 /** @} */
 
 /**
- * @brief Whether an address acknowledges: a one-byte read, 1,050us at
- *        most.  A timeout resets the block.
+ * @brief Whether an address acknowledges.  I2C1: a one-byte read, 1,050us
+ *        at most; a timeout resets the block.  I2C0: a one-byte write of
+ *        register pointer 00h through core 1's queue (sense_i2c_outside()),
+ *        2,500us at most; a lost line, a timeout, a wait that ended
+ *        without a result and a bus core 1 has not opened all answer
+ *        RSN9_PROBE_TIMEOUT.
  *
  * @param bus   0 for I2C0, 1 for I2C1.
  * @param addr  7-bit address.

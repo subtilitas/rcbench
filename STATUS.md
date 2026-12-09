@@ -1902,6 +1902,19 @@ converter's time from enable to its first acknowledge (reported as
 `ack_ms`), and whether the INA3221 compares a negative Critical limit as a
 signed value (SBOS576C does not state it).
 
+On the rsn9 board I2C0 (SDA GPIO 4, SCL GPIO 1) is the rail controller's
+bus and SENSE's at once. Core 1's I2C queue owns the block; the
+controller's transactions on bus 0 go through it ahead of SENSE's,
+waited for at most 2,500us, and a wait without a result is a NACK
+(`firmware/iomcu/src/sense_i2c.h`). SENSE reads the three INA3221s'
+shunt and bus registers only and writes nothing to them; the J826
+module's INA228 is SENSE's. The SENSE pages show the 9 port currents and
+the J826 module as on board 3. The I2C pin pair rule takes any SDA and
+SCL of one I2C block (`link_sn_pins_pair()`). `test_sense_ro`,
+`test_sense_i2c_share` and `test_i2c_pair` hold these rules. Not
+measured on hardware: core 1's time to reach its next serve point, and
+the shared bus's waits.
+
 ### Other receiver buses
 
 Not started.
@@ -2374,7 +2387,7 @@ CI (continuous integration) runs the workflows below on GitHub Actions.
 | --- | --- | --- |
 | `ci.yml` | push to `main`, the label `ci` added to a pull request, tag `v*`, manual | on Ubuntu 26.04: the host suite in five parallel jobs, joined by the job the branch ruleset requires; the same suite under ASan (AddressSanitizer) and UBSan (UndefinedBehaviorSanitizer); coverage `--check`; the Codecov upload in a job of its own that no required check needs, which fails when the upload fails; the font, screenshot, fit, translated-format, docs, mutation-run figure and wiki-link checks; `check_protocols.py --check`; `pio_budget.py --check`, the PIO and DMA budget of every board; clang-tidy 22.1.8 and cppcheck 2.17.1 over `shared/`, the cores under `protocols/` and `test/host/`, cppcheck's warning, performance and portability classes over `firmware/` and the pin drivers under `protocols/`, and ruff with its docstring (D) rules; the pytest cases of the tools (`test/tools/`); `tools/doc_check.py --check`, the Doxygen comments of the C sources against `tools/doc_check_baseline.txt`, which on a pull request also fails on any warning in a C file the pull request adds or on a line it changes, on a C file it changes that has no `@file` block with a `@brief`, and on a comment block without `@brief` it adds or edits; on a pull request `tools/mutate.py` on the changed lines of `shared/` and of the cores under `protocols/`, which reports survivors and does not fail on one; the panel build on ESP-IDF (Espressif Internet-of-Things Development Framework) v6.1 for the ESP32-P4, with the check of the generated sdkconfig against `sdkconfig.defaults`, of the image against its update slot, of the embedded IOmcu image, of the touch injector and of exFAT, and a second build without the injector; the pico-sdk build of the IOmcu with `pinmap_check.py` and the stack check of its two cores, a second build with `-DSENSE_TRACE=ON`, with the same stack check, that fails when the default image holds a trace symbol, and a third with `-DIOMCU_CONSOLE=ON`, with the same stack check, that fails when the default image holds a console symbol; firmware artifacts including a merged panel image for offset 0 |
 | `docs.yml` | push to `main` touching `docs/`, manual | waits for the CI run on the same commit (`tools/ci_gate.py`, at most 5400s) and publishes `docs/` to the GitHub wiki when it passed |
-| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (8610 mutants in 113 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 699 mutants of `shared/safety` run every week and about 1,869 of the 7911 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
+| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (8619 mutants in 113 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 699 mutants of `shared/safety` run every week and about 1,869 of the 7920 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
 | `release.yml` | tag `v*`, manual for a tag | waits for the CI run on the tagged commit and, when it passed, builds both images, packages them with checksums, creates a release, a pre-release for a release candidate or an odd minor number (`tools/release_kind.py`); beside that, without holding the release back, runs the configurator data check (`configurator/core/tools/check-annotate.sh --warn-only`) and shows each warning, such as a release tag newer than the configurator data, as an annotation and in the run summary |
 | `dial.yml` | called by `ci.yml` and `release.yml` | the M5Stack Dial's image on ESP-IDF v6.1 for the ESP32-S3 and its test build with `RCBENCH_DIAL_HOOKS=ON`; the generated sdkconfig against `sdkconfig.defaults`, both images against their update slot, no hook in the released image; artifact `dial` |
 | `rpbb.yml` | called by `ci.yml` | the rpbb converter firmware on pico-sdk 2.3.0 for the RP2354B, with every function of its GPIO map checked against the SDK's `io_bank0.h` at compile time; artifact `rpbb` |
@@ -2390,7 +2403,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 824 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 827 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2497,7 +2510,7 @@ The host suite is 824 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_upd_screen`, `test_upd_settings`, `test_upd_single`, `test_upd_c6`, `test_wa_text`, `test_wa_walk`, `test_wa_send`, `test_wa_zip`, `test_la_sr`, `test_la_fmt_sr`, `test_la_fetch`, `test_iomcu_screen`,
 `test_wa_page`, `test_wa_page_de`, `test_wa_hl`, `test_wa_edit`, `test_wa_mdns`,
 `test_wa_guard`, `test_wa_kept`, `test_wa_cookie`, `test_wa_api`, `test_wa_api_file`,
-`test_wa_api_write`, `test_sense_i2c`, `test_storage`, `test_storage_swap`, `test_text_buf`,
+`test_wa_api_write`, `test_sense_i2c`, `test_sense_i2c_share`, `test_i2c_pair`, `test_sense_ro`, `test_storage`, `test_storage_swap`, `test_text_buf`,
 `test_text_hl`, `test_text_hl_limrun`, `test_i2c_txq`, `test_i2c_txq_calls`,
 `test_i2c_txq_wire`, `test_sense_txq`, `test_sense_txq_svc`, `test_fm_name`, `test_png_enc`,
 `test_shot_file`, `test_shot`, `test_shot_popup`, `test_screen_dim`, `test_wall_clock`, `test_mstime`, `test_witmotion`, `test_scan_line`, `test_gm861`, `test_scan_port`, `test_scan_wire`, `test_scanner_codes`, `test_scanner_pane`, `test_about_screen`, `test_tps55285_codec`, `test_tps55285_target`, `test_tps55285_i2c`, `test_mcp4728`, `test_rpbb_mod`, `test_rpbb_loop`, `test_rpbb_setpoint`, `test_rpbb_plant`, `test_rpbb_fault`, `test_rpbb_ads`, `test_rpbb_hwseq`, `test_rpbb_scale`, `test_rpbb_outsw`, `test_rpbb_limits`, `test_rpbb_map`, `test_rpbb_ctl`, `test_rpbb_sup`, `test_rpbb_e2e`, `test_rpbb_dis`, `test_rpbb_pins`,
@@ -3566,7 +3579,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/outputs/outputs_pages.c` | 342 | 332 | 97.1% |
 | `shared/outputs/out_bind.c` | 569 | 556 | 97.7% |
 | `shared/outputs/out_bind_take.c` | 100 | 99 | 99.0% |
-| `shared/outputs/board_fix.c` | 152 | 152 | 100.0% |
+| `shared/outputs/board_fix.c` | 159 | 159 | 100.0% |
 | `shared/outputs/chip_gate.c` | 5 | 5 | 100.0% |
 | `shared/outputs/power_page.c` | 259 | 256 | 98.8% |
 | `shared/outputs/prog_rail.c` | 230 | 222 | 96.5% |
@@ -3584,7 +3597,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/outputs/bind_link.c` | 114 | 113 | 99.1% |
 | `shared/outputs/servo_cmd.c` | 22 | 22 | 100.0% |
 | `shared/outputs/servo_link.c` | 563 | 530 | 94.1% |
-| `shared/outputs/sense_page.c` | 514 | 514 | 100.0% |
+| `shared/outputs/sense_page.c` | 514 | 513 | 99.8% |
 | `shared/outputs/sense_map.c` | 198 | 197 | 99.5% |
 | `shared/outputs/sense_limit.c` | 36 | 36 | 100.0% |
 | `shared/outputs/tone_page.c` | 257 | 257 | 100.0% |
@@ -3645,14 +3658,14 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/bench/imu.c` | 172 | 172 | 100.0% |
 | `shared/bench/hinge.c` | 52 | 52 | 100.0% |
 | `shared/bench/acc_cal.c` | 86 | 86 | 100.0% |
-| `shared/sense/sense_bus.c` | 133 | 132 | 99.2% |
+| `shared/sense/sense_bus.c` | 149 | 148 | 99.3% |
 | `shared/sense/ina228.c` | 200 | 200 | 100.0% |
-| `shared/sense/ina3221.c` | 173 | 173 | 100.0% |
+| `shared/sense/ina3221.c` | 190 | 187 | 98.4% |
 | `shared/sense/as5600.c` | 78 | 78 | 100.0% |
-| `shared/sense/sense_sched.c` | 399 | 399 | 100.0% |
+| `shared/sense/sense_sched.c` | 402 | 402 | 100.0% |
 | `shared/sense/sense_sched_cap.c` | 129 | 129 | 100.0% |
 | `shared/sense/sense_i3221_cfg.c` | 12 | 12 | 100.0% |
-| `shared/sense/sense_svc.c` | 202 | 202 | 100.0% |
+| `shared/sense/sense_svc.c` | 206 | 206 | 100.0% |
 | `shared/sense/sense_trace_feed.c` | 122 | 122 | 100.0% |
 | `shared/sense/sense_trace.c` | 530 | 530 | 100.0% |
 | `shared/sense/sense_txq.c` | 102 | 102 | 100.0% |
@@ -3709,7 +3722,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **132256** | **129130** | **97.6%** |
+| **total** | **132303** | **129173** | **97.6%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->

@@ -151,8 +151,10 @@ TPS55285.
 ## RP2350 pin driver
 
 `tps55285_i2c_rp2350_open(sda, scl, addr, model)` runs the I2C block of
-the pin pair (I2C0 for GPIO16/17, I2C1 for GPIO18/19 and every pair whose
-(SDA / 2) mod 2 matches) in target mode at `addr`. Two calls with pin
+the pin pair in target mode at `addr`. A pair is an even SDA GPIO and an
+odd SCL GPIO, both at most GPIO47, of the same block (GPIO number / 2)
+mod 2 (`tps55285_i2c_rp2350_pair()`): I2C0 for GPIO16/17 or GPIO4/1, I2C1
+for GPIO18/19 or GPIO2/7. Two calls with pin
 pairs of the two blocks, wired to one bus, answer two addresses, as two
 TPS55285 at 75h and 74h. A block holds one address and has no address
 mask. The interrupt runs at the lowest priority; it reads the receive
