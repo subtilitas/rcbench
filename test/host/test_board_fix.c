@@ -51,7 +51,7 @@ TEST_CASE(the_carrier_is_a_board_with_its_role_pins)
     /* The module wired by hand has no roles. */
     CHECK(outbind_roles(OUTBIND_BOARD_PICO_HEADER) == NULL);
     CHECK(outbind_roles(OUTBIND_BOARD_UNKNOWN) == NULL);
-    CHECK(outbind_roles(4u) == NULL);
+    CHECK(outbind_roles(5u) == NULL);   /* past the last board */
 
     /* The owner's map, PROGP03 on GP15 on every carrier. */
     static const uint8_t k_out[4]  = { 2u, 4u, 5u, 1u };

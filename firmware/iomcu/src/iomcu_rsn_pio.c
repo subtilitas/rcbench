@@ -1,7 +1,7 @@
 /**
  * @file
- * @brief The remote servo node's PIO placement on the SDK (board 3); see
- *        iomcu_rsn_pio.h.  The rules are shared/outputs/rsn_pio.c's,
+ * @brief The remote servo node's PIO placement on the SDK (boards 3 and
+ *        4); see iomcu_rsn_pio.h.  The rules are shared/outputs/rsn_pio.c's,
  *        host-tested in test_rsn_pio.
  *
  * SPDX-License-Identifier: MIT
@@ -13,7 +13,7 @@
 #include "iomcu.h"
 #include "pd_uart.h"
 
-#if IOMCU_BOARD_RSN
+#if IOMCU_BOARD_RSN || IOMCU_BOARD_RSN9
 
 /** @brief The placement's records. */
 static rsn_pio_t s_place;
@@ -107,7 +107,7 @@ void place_gone(uint8_t pin) { (void)pin; }
 
 void place_line_gone(void) {}
 
-#endif /* IOMCU_BOARD_RSN */
+#endif /* IOMCU_BOARD_RSN || IOMCU_BOARD_RSN9 */
 
 bool pd_open(void)
 {

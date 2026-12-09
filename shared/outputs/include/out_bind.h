@@ -66,6 +66,9 @@ typedef enum {
     /** @brief The remote servo node: a Waveshare Core2350B (RP2350B) on its
      *         carrier, soldered pins (out_board_rsn.c). */
     OUTBIND_BOARD_RSN = 3,
+    /** @brief The rsn9 carrier: an RP2354B soldered on the remote servo
+     *         node's carrier, soldered pins (out_board_rsn9.c). */
+    OUTBIND_BOARD_RSN9 = 4,
 } outbind_board_id_t;
 
 /** @brief The most pins any board in this build brings out: the remote

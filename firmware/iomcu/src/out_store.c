@@ -40,9 +40,13 @@
  *
  * Not PICO_FLASH_SIZE_BYTES.  The build's default board file is a
  * pimoroni_pico_plus2_rp2350 and claims sixteen megabytes, while the module
- * has four; the partition table is written for the four.
+ * has four; the partition table is written for the four.  The rsn9 image
+ * sets IOMCU_FLASH_BYTES to the RP2354B's two (partitions-rsn9.json).
  */
-#define STORE_FLASH_BYTES (4u * 1024u * 1024u)
+#ifndef IOMCU_FLASH_BYTES
+#define IOMCU_FLASH_BYTES (4u * 1024u * 1024u)
+#endif
+#define STORE_FLASH_BYTES IOMCU_FLASH_BYTES /**< the flash the table is for */
 #define STORE_SECTORS     OUT_STORE_SECTORS /**< sectors of the store */
 #define STORE_SLOT_BYTES  OUT_STORE_SLOT_BYTES /**< bytes of one slot: 512 */
 /** @brief Slots in one sector. */

@@ -62,6 +62,7 @@
 #include "outputs.h"
 #include "pass_stats.h"
 #include "outputs_hw.h"
+#include "iomcu_rsn9_hw.h"
 #include "pdmini.h"
 #include "prog_port.h"
 #include "safety_gate.h"
@@ -1532,6 +1533,9 @@ static inline void status_gate(iomcu_state_t *s)
     faults |= loop_watch_fault(&s_loop_watch);
     /* The node's chip stepping and its POWER trips (iomcu_rsn.c). */
     faults |= rsn_faults();
+#if IOMCU_BOARD_RSN9
+    faults |= rsn9_faults();   /* the rsn9 carrier's stepping */
+#endif
     s->status[LINK_ST_FAULTS] = faults;
 }
 
@@ -1561,7 +1565,7 @@ static inline uint16_t bound_slots(void)
  */
 static inline bool heartbeat_edge(void)
 {
-    const bool level = gpio_get(IOMCU_HEARTBEAT_PIN);
+    const bool level = gpio_get(IOMCU_BEAT_PIN);
     if (level == s_beat_level) {
         return false;
     }

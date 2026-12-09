@@ -167,7 +167,8 @@ bool node_srv_pol_identity(node_srv_pol_t *p, uint16_t major, uint16_t minor,
 {
     p->identity_ok = major == NODE_SRV_PROTO_MAJOR
                      && minor >= NODE_SRV_PROTO_MINOR
-                     && hardware == NODE_SRV_IOMCU_BOARD;
+                     && (hardware == NODE_SRV_IOMCU_BOARD
+                         || hardware == NODE_SRV_IOMCU_BOARD_RSN9);
     if (!p->identity_ok && p->arm != NODE_SRV_SAFE) {
         disarm(p);
         owe_off(p);

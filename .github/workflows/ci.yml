@@ -1318,6 +1318,24 @@ jobs:
                     firmware/iomcu/build-rsn/rcbench-iomcu-rsn-install.uf2
           python3 tools/stack_check.py --iomcu firmware/iomcu/build-rsn
 
+      # The rsn9 carrier's image (IOMCU_BOARD=rsn9): an RP2354B on its own
+      # board header with 2MB flash (partitions-rsn9.json), the link on
+      # UART0 at GPIO 2 and 3, and the VIN and RAIL sampler.  RAIL_EN stays
+      # low in this image.  Its stacks are checked as the others are, and
+      # the sampler's handler is in it.
+      - name: The rsn9 carrier's image
+        env:
+          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+        run: |
+          cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9 -G Ninja \
+            -DIOMCU_BOARD=rsn9
+          cmake --build firmware/iomcu/build-rsn9 -j"$(nproc)"
+          sha256sum firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.uf2 \
+                    firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-install.uf2
+          arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
+            | grep -q ' adc_isr$'
+          python3 tools/stack_check.py --iomcu firmware/iomcu/build-rsn9
+
       # The logic analyser image (docs/LogicAnalyser.md#the-la-image): the
       # builds of boards 1 and 2 make rcbench-iomcu-la beside the normal
       # image.  Core 0's stack is checked in each; the normal images must
@@ -1334,7 +1352,8 @@ jobs:
           for elf in firmware/iomcu/build/rcbench-iomcu.elf \
                      firmware/iomcu/build-console/rcbench-iomcu.elf \
                      firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.elf \
-                     firmware/iomcu/build-rsn/rcbench-iomcu-rsn.elf; do
+                     firmware/iomcu/build-rsn/rcbench-iomcu-rsn.elf \
+                     firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf; do
             if arm-none-eabi-nm "$elf" | grep -E ' (la_run_|la_cap_|la_hw_|la_page_|lap_)'; then
               echo "::error::$elf holds logic analyser code"
               exit 1
@@ -1394,6 +1413,17 @@ jobs:
             firmware/iomcu/build-rsn/rcbench-iomcu-rsn-pt.uf2
             firmware/iomcu/build-rsn/rcbench-iomcu-rsn.bin
             firmware/iomcu/build-rsn/rcbench-iomcu-rsn.elf
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: iomcu-rsn9
+          path: |
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.uf2
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-install.uf2
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-pt.uf2
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.bin
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf
           if-no-files-found: error
 
   # The rpbb converter firmware for its RP2354B (rpbb.yml).

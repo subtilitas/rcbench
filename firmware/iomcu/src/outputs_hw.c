@@ -26,7 +26,8 @@
 #include "out_pwm.h"
 #include "out_render.h"
 #include "port_park.h"
-#if defined(IOMCU_BOARD_RSN) && IOMCU_BOARD_RSN
+#if (defined(IOMCU_BOARD_RSN) && IOMCU_BOARD_RSN) \
+    || (defined(IOMCU_BOARD_RSN9) && IOMCU_BOARD_RSN9)
 #include "iomcu_rsn_pio.h"
 #endif
 #include "ppm.h"
@@ -62,8 +63,9 @@ static bool bind_driver(const out_slot_t *s)
 
 bool out_render_hw_bind(const out_slot_t *s)
 {
-#if defined(IOMCU_BOARD_RSN) && IOMCU_BOARD_RSN
-    /* Board 3: an output on PIO goes into PIO1 or PIO2, never into the
+#if (defined(IOMCU_BOARD_RSN) && IOMCU_BOARD_RSN) \
+    || (defined(IOMCU_BOARD_RSN9) && IOMCU_BOARD_RSN9)
+    /* Boards 3 and 4: an output on PIO goes into PIO1 or PIO2, never into the
      * fixed load's PIO0 or a session line's block (iomcu_rsn_pio.h). */
     if (s->driver == OUT_DRIVER_DSHOT || s->driver == OUT_DRIVER_DSHOT_BIDIR
         || s->driver == OUT_DRIVER_PPM) {
@@ -91,7 +93,8 @@ void out_render_hw_release(const out_slot_t *s)
     case OUT_DRIVER_COUNT:
     default:                                                break;
     }
-#if defined(IOMCU_BOARD_RSN) && IOMCU_BOARD_RSN
+#if (defined(IOMCU_BOARD_RSN) && IOMCU_BOARD_RSN) \
+    || (defined(IOMCU_BOARD_RSN9) && IOMCU_BOARD_RSN9)
     place_gone(s->pin);
 #endif
 }
