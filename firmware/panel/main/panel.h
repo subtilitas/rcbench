@@ -533,6 +533,24 @@ bool panel_update_busy(void);
 bool panel_cu_busy(void);
 
 /**
+ * @brief Whether this panel carries an IOmcu image for @p board.  Any task.
+ * @param board The board, LINK_ID_HARDWARE.
+ * @param la    The logic analyser image (true) or the normal one.
+ * @return true when the build carries it (panel_update.c)
+ */
+bool panel_cu_carries(uint16_t board, bool la);
+
+/**
+ * @brief Ask the control task to switch the IOmcu to its logic analyser
+ *        image or back to its normal one: SETUP > IOMCU's holds.  The
+ *        control task refuses it with an alert while the link is down, the
+ *        bench is ARMED or an arm waits, the image is not carried, or the
+ *        radio is on or the panel installs.  Render task.
+ * @param la The logic analyser image (true) or the normal one.
+ */
+void panel_cu_switch(bool la);
+
+/**
  * @brief Whether the panel's own download or install runs.  Render task.
  * @return true from its hold until it has failed (panel_update.c)
  */

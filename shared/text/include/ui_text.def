@@ -200,6 +200,9 @@ UI_TEXT(BH_NO_LINK, 0,
 UI_TEXT(BH_MODE_BENCH, 0,
     "The IOmcu is responding. The screens control its outputs and show its data. If it stops responding, the mode changes to SIM.",
     "Der IOmcu antwortet. Die Seiten steuern seine Ausgänge und zeigen seine Daten. Antwortet er nicht mehr, wechselt der Modus zu SIM.")
+UI_TEXT(BH_MODE_LA, 0,
+    "The IOmcu runs its logic analyser image. It drives no output. MOTOR & ESC, SERVO, OUTPUTS, SUPPLY and the instruments stay shut. IOMCU on SETUP records a capture, saves it to the card and switches back to the normal image.",
+    "Der IOmcu läuft mit seinem Logic-Analyser-Image. Er treibt keinen Ausgang. MOTOR & ESC, SERVO, OUTPUTS, SUPPLY und die Instrumente bleiben zu. IOMCU unter SETUP zeichnet einen Capture auf, speichert ihn auf der Karte und schaltet zurück zum normalen Image.")
 UI_TEXT(BH_MODE_SIM, 0,
     "No IOmcu is responding. The panel simulates the values; they are not measurements. ARM does not activate any output. When an IOmcu responds, the mode changes to BENCH and any simulated ARMED state resets to SAFE.",
     "Kein IOmcu antwortet. Das Panel simuliert die Werte. Es sind keine Messwerte. ARM aktiviert keinen Ausgang. Sobald ein IOmcu antwortet, wechselt der Modus zu BENCH. Ein in der Simulation gesetztes ARMED wird auf SAFE zurückgesetzt.")
@@ -1897,6 +1900,164 @@ UI_TEXT(SET_HUB_WIFI, 0,
 UI_TEXT(SET_HUB_UPDATES, 0,
     "RELEASES ON GITHUB",
     "VERSIONEN AUF GITHUB")
+UI_TEXT(SET_HUB_IOMCU, 0,
+    "LOGIC ANALYSER IMAGE",
+    "LOGIC-ANALYSER-IMAGE")
+/* IOMCU (iomcu_screen.c): the image, the switch and the logic analyser's
+ * capture.  ARM, STOP, EDGE and RAW 1MHz are written where they are
+ * drawn.  A state goes into STATE's "%s" in the body face, 37 cells; an
+ * end into END's, 40 cells; a reason into NOT SAVED's in the label face,
+ * 58 cells; the install's reasons wrap on 2 rows of 51 cells of the label
+ * face. */
+UI_TEXT(IOM_HEAD, 0,
+    "LOGIC ANALYSER",
+    "LOGIC ANALYSER")
+UI_TEXT(IOM_IMG_NORMAL, 0,
+    "IOmcu runs its normal image",
+    "IOmcu läuft mit dem normalen Image")
+UI_TEXT(IOM_IMG_LA, 0,
+    "IOmcu runs the logic analyser image",
+    "IOmcu läuft mit dem Logic-Analyser-Image")
+UI_TEXT(IOM_IMG_NONE, 46,
+    "No IOmcu is responding.",
+    "Kein IOmcu antwortet.")
+UI_TEXT(IOM_ABOUT, 0,
+    "The logic analyser image records one pin of the IOmcu while a vendor programmer talks to a servo or an ESC. It drives no pin and switches no supply. Connect signal and GND only. MOTOR & ESC, SERVO, OUTPUTS, SUPPLY and the instruments stay shut while it runs.",
+    "Das Logic-Analyser-Image zeichnet einen Pin des IOmcu auf, während der Programmer eines Herstellers mit einem Servo oder ESC spricht. Es treibt keinen Pin und schaltet keine Versorgung. Nur Signal und GND anschließen. MOTOR & ESC, SERVO, OUTPUTS, SUPPLY und die Instrumente bleiben zu, solange es läuft.")
+UI_TEXT(IOM_STATE, 0,
+    "STATE: %s",
+    "ZUSTAND: %s")
+UI_TEXT(IOM_ST_IDLE, 37,
+    "NO CAPTURE",
+    "KEIN CAPTURE")
+UI_TEXT(IOM_ST_WAIT, 37,
+    "WAITING FOR THE TRIGGER",
+    "WARTET AUF DEN TRIGGER")
+UI_TEXT(IOM_ST_RUN, 37,
+    "RECORDING",
+    "ZEICHNET AUF")
+UI_TEXT(IOM_ST_DONE, 37,
+    "CAPTURE HELD",
+    "CAPTURE GEHALTEN")
+UI_TEXT(IOM_EVENTS, 0,
+    "EVENTS: %lu",
+    "EREIGNISSE: %lu")
+UI_TEXT(IOM_SAMPLES, 0,
+    "SAMPLES: %lu",
+    "SAMPLES: %lu")
+UI_TEXT(IOM_TRIG_NONE, 0,
+    "TRIGGER: NONE",
+    "TRIGGER: KEINER")
+UI_TEXT(IOM_TRIG_EVENT, 0,
+    "TRIGGER: EVENT %lu",
+    "TRIGGER: EREIGNIS %lu")
+UI_TEXT(IOM_TRIG_SAMPLE, 0,
+    "TRIGGER: SAMPLE %lu",
+    "TRIGGER: SAMPLE %lu")
+UI_TEXT(IOM_END, 0,
+    "END: %s",
+    "ENDE: %s")
+UI_TEXT(IOM_END_FULL, 40,
+    "BUFFER FULL",
+    "PUFFER VOLL")
+UI_TEXT(IOM_END_TIMEOUT, 40,
+    "TIMEOUT",
+    "TIMEOUT")
+UI_TEXT(IOM_END_PIN, 40,
+    "PIN DRIVEN BY ANOTHER",
+    "PIN VON ANDEREM GETRIEBEN")
+UI_TEXT(IOM_SAVE_FETCH, 0,
+    "FETCHING BLOCK %lu OF %lu",
+    "HOLE BLOCK %lu VON %lu")
+UI_TEXT(IOM_SAVE_WAIT, 0,
+    "CONNECTION LOST: THE FETCH WAITS",
+    "VERBINDUNG WEG: DER ABRUF WARTET")
+UI_TEXT(IOM_SAVE_WRITE, 0,
+    "WRITING TO THE CARD",
+    "SCHREIBE AUF DIE KARTE")
+UI_TEXT(IOM_SAVE_DONE, 0,
+    "SAVED: BENCH/LA/LA%03u.SR AND .TXT",
+    "GESPEICHERT: BENCH/LA/LA%03u.SR UND .TXT")
+UI_TEXT(IOM_SAVE_FAILED, 0,
+    "NOT SAVED: %s",
+    "NICHT GESPEICHERT: %s")
+UI_TEXT(IOM_WHY_NO_CARD, 58,
+    "NO CARD",
+    "KEINE KARTE")
+UI_TEXT(IOM_WHY_FULL, 58,
+    "CARD OR BENCH/LA FULL",
+    "KARTE ODER BENCH/LA VOLL")
+UI_TEXT(IOM_WHY_CARD, 58,
+    "CARD WRITE FAILED",
+    "SCHREIBEN AUF DIE KARTE FEHLGESCHLAGEN")
+UI_TEXT(IOM_WHY_LINK, 58,
+    "CONNECTION STAYED LOST",
+    "VERBINDUNG BLIEB WEG")
+UI_TEXT(IOM_WHY_FETCH, 58,
+    "CAPTURE CHANGED OR CRC WRONG",
+    "CAPTURE GEÄNDERT ODER CRC FALSCH")
+UI_TEXT(IOM_WHY_MEMORY, 58,
+    "NO MEMORY ON THE PANEL",
+    "KEIN SPEICHER AUF DEM PANEL")
+UI_TEXT(IOM_WHY_STOPPED, 58,
+    "ENDED BY ARM",
+    "DURCH ARM BEENDET")
+UI_TEXT(IOM_WHY_NOTHING, 58,
+    "NO CAPTURE HELD",
+    "KEIN CAPTURE GEHALTEN")
+UI_TEXT(IOM_WHY_SWITCHING, 102,
+    "An IOmcu update runs.",
+    "Ein IOmcu-Update läuft.")
+UI_TEXT(IOM_WHY_NOT_CARRIED, 102,
+    "This panel carries no logic analyser image for this board.",
+    "Dieses Panel enthält kein Logic-Analyser-Image für dieses Board.")
+UI_TEXT(IOM_WHY_ARMED, 102,
+    "The bench is ARMED. Switch to SAFE first.",
+    "Der Prüfstand ist ARMED. Erst auf SAFE schalten.")
+UI_TEXT(IOM_INSTALL, 0,
+    "HOLD 2s: INSTALL LOGIC ANALYSER",
+    "2s HALTEN: LOGIC ANALYSER INSTALLIEREN")
+UI_TEXT(IOM_NORMAL, 0,
+    "HOLD 2s: BACK TO NORMAL IMAGE",
+    "2s HALTEN: ZURÜCK ZUM NORMALEN IMAGE")
+UI_TEXT(IOM_PIN, 0,
+    "GPIO %u",
+    "GPIO %u")
+UI_TEXT(IOM_PIN_NONE, 0,
+    "NO PIN",
+    "KEIN PIN")
+UI_TEXT(IOM_SAVE, 0,
+    "SAVE TO CARD",
+    "AUF KARTE SPEICHERN")
+/* The notice of a screen the logic analyser image keeps shut, in the
+ * alert band. */
+UI_TEXT(IOM_SHUT, 94,
+    "IOmcu runs the logic analyser image. IOMCU on SETUP switches it back.",
+    "IOmcu läuft mit dem Logic-Analyser-Image. IOMCU unter SETUP schaltet zurück.")
+UI_TEXT(HOLD_HINT_LA_INSTALL, 94,
+    "Hold 2s to install the logic analyser image on the IOmcu.",
+    "Halte 2s, um das Logic-Analyser-Image auf den IOmcu zu installieren.")
+UI_TEXT(HOLD_HINT_LA_NORMAL, 94,
+    "Hold 2s to put the normal image back on the IOmcu.",
+    "Halte 2s, um das normale Image wieder auf den IOmcu zu bringen.")
+UI_TEXT(ALERT_LA_ON, 94,
+    "IOmcu runs the logic analyser image.",
+    "IOmcu läuft mit dem Logic-Analyser-Image.")
+UI_TEXT(ALERT_LA_OFF, 94,
+    "IOmcu runs its normal image again.",
+    "IOmcu läuft wieder mit dem normalen Image.")
+UI_TEXT(ALERT_LA_NO_LINK, 94,
+    "IOmcu image not switched: no IOmcu is responding.",
+    "IOmcu-Image nicht gewechselt: kein IOmcu antwortet.")
+UI_TEXT(ALERT_LA_ARMED, 94,
+    "IOmcu image not switched: the bench is ARMED.",
+    "IOmcu-Image nicht gewechselt: der Prüfstand ist ARMED.")
+UI_TEXT(ALERT_LA_NO_IMAGE, 94,
+    "IOmcu image not switched: this panel carries none for the board.",
+    "IOmcu-Image nicht gewechselt: dieses Panel enthält keines für das Board.")
+UI_TEXT(ALERT_LA_BUSY, 94,
+    "IOmcu image not switched: the radio is on or the panel installs.",
+    "IOmcu-Image nicht gewechselt: Funk an oder das Panel installiert.")
 UI_TEXT(SET_HUB_SENSORS, 0,
     "CURRENT, ANGLE, PHASE TAP",
     "STROM, WINKEL, PHASENABGRIFF")
@@ -2138,6 +2299,9 @@ UI_TEXT(HG_SET_WIFI, 0,
 UI_TEXT(HG_SET_UPDATES, 0,
     "Looks for a newer panel firmware on GitHub and installs it.",
     "Sucht auf GitHub eine neuere Firmware für das Panel und installiert sie.")
+UI_TEXT(HG_SET_IOMCU, 0,
+    "Switches the IOmcu to its logic analyser image and back; records and saves a capture.",
+    "Wechselt den IOmcu zum Logic-Analyser-Image und zurück; zeichnet einen Capture auf.")
 UI_TEXT(HG_SET_LAYOUT, 0,
     "The carrier's connectors and the soldered pin of each, and what each one drives now.",
     "Die Stecker des Trägers, der verlötete Pin jedes Steckers und was er gerade ansteuert.")

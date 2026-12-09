@@ -117,8 +117,8 @@ in a pico-sdk build only. Includes are flat: `#include "gfx.h"`.
 | `ppm` · `i2c_txq` | | yes | yes |
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | yes | yes | yes |
 | `escwire` · `openyge` · `la` | yes | yes | yes |
-| `witmotion` | yes | | yes |
-| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` · `la_sr` | | | yes |
+| `witmotion` · `la_sr` | yes | | yes |
+| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` | | | yes |
 | `ncore` | | | yes |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |
 | `rsn9` | | | |

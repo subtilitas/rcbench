@@ -40,6 +40,7 @@ SOURCES = [
     "shared/ui/scan_flow.c",
     "shared/ui/scanner_pane.c",
     "shared/ui/scanner_code.c",
+    "shared/ui/iomcu_screen.c",
     "shared/ui/about_screen.c",
     "shared/ui/about_draw.c",
     "shared/ui/about_gen.c",

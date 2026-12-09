@@ -91,6 +91,10 @@ typedef enum {
      * versions, the designer, the licences, the trademark notice and the
      * third-party components with their notice texts. */
     SCREEN_ABOUT,
+    /* IOMCU, from SETUP's tile of that name (iomcu_screen.h): the IOmcu's
+     * image, the switch to the logic analyser image and back, and the
+     * logic analyser's capture while that image runs. */
+    SCREEN_IOMCU,
     SCREEN_COUNT
 } ui_screen_id_t;
 

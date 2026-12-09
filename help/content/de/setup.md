@@ -21,9 +21,10 @@ SETUP enthält die prüfstandsweiten Paneleinstellungen in den Kategorien PANEL,
 | WI-FI | `NETZWERK, DATEIEN, UPLOAD` | [WLAN](wifi.md): Funkverbindung für Kartendateien und Firmware-Images im Browser. |
 | WIRELESS | `IMU, DIAL, KNOTEN, DRUCKER` | [Wireless](setup-wireless.md): die IMU mit Suche, Bindung, aktuellen Winkeln, NULLPUNKT und dem 2s-Hold der Kalibrierung, das M5Stack Dial, der Leistungsknoten mit INA228-Quelle, der Auswuchtknoten mit seiner Testmasse und der Etikettendrucker. |
 | UPDATES | `VERSIONEN AUF GITHUB` | [Updates](updates.md): Suche nach neuerer Panel-Firmware und Update-Erinnerung. |
+| IOMCU | `LOGIC-ANALYSER-IMAGE` | [IOMCU](#iomcu): das Logic-Analyser-Image des IOmcu, ein Capture und seine Sicherung auf die Karte. |
 | LAYOUT | `STECKER UND PINS` | [Layout](layout.md): nur auf dem rbmod-Carrier mit fest verlöteten Pins. |
 
-2 Plätze bleiben frei; auf dem Carrier belegt LAYOUT den ersten. Wie bei den Listen steht unten rechts die Speichertaste. Sie zeigt ungespeicherte Änderungen aus allen Kategorien an:
+1 Platz bleibt frei; auf dem Carrier belegt ihn LAYOUT. Wie bei den Listen steht unten rechts die Speichertaste. Sie zeigt ungespeicherte Änderungen aus allen Kategorien an:
 
 ![Die Kacheln mit einem ungespeicherten Wert](view:setup-hub-dirty)
 
@@ -33,7 +34,7 @@ Das Home-Feld oben links führt jeweils eine Ebene zurück:
 |---|---|
 | Kategorieliste | Kacheln; die Listenposition bleibt erhalten. |
 | Kacheln | Menü; bei ungespeicherten Werten erscheint zuerst eine [Warnung](#mit-ungespeicherten-werten-verlassen). |
-| OUTPUTS, WI-FI, UPDATES | Kacheln. Wurde OUTPUTS über ZIEL auf MOTOR & ESC oder SERVO geöffnet, führt es dorthin zurück; WI-FI kehrt entsprechend zu LOGS oder UPDATES zurück. Offene Listen oder Tastaturen schließen zuerst. |
+| OUTPUTS, WI-FI, UPDATES, IOMCU | Kacheln. Wurde OUTPUTS über ZIEL auf MOTOR & ESC oder SERVO geöffnet, führt es dorthin zurück; WI-FI kehrt entsprechend zu LOGS oder UPDATES zurück. Offene Listen oder Tastaturen schließen zuerst. |
 
 ## Einen Wert ändern
 
@@ -201,7 +202,7 @@ Bei einem unzulässigen Ordner bleibt die Tastatur offen und die Einstellung unv
 | über 2 Ordner | `A/B/C`; `A/B` wird genommen | `Höchstens 2 Ordnerebenen` |
 | ein Zeichen außer A-Z, 0-9, `_` und `-` | `MY LOGS` | `Nur A-Z, 0-9, _ und -` |
 | ein Gerätename von Windows: CON, PRN, AUX, NUL, COM1 bis COM9, LPT1 bis LPT9 | `AUX/LOGS` | `Reservierter Name` |
-| `BENCH/ESC`, `BENCH/KST`, `BENCH/HITEC`, `BENCH/ESCW`, `BENCH/YGE`, `BENCH/BALANCE` oder `BENCH/SETUP`, die eigenen Dateien des Prüfstands | `BENCH/KST`; `BENCH/KSTX` wird genommen | `Für Prüfstand-Dateien reserviert` |
+| `BENCH/ESC`, `BENCH/KST`, `BENCH/HITEC`, `BENCH/ESCW`, `BENCH/YGE`, `BENCH/BALANCE`, `BENCH/SETUP` oder `BENCH/LA`, die eigenen Dateien des Prüfstands | `BENCH/KST`; `BENCH/KSTX` wird genommen | `Für Prüfstand-Dateien reserviert` |
 
 Die letzten beiden Zeilen, Einstellungen sichern und Einstellungen laden, legen die Einstellungen des Panels auf die Karte und laden sie zurück. Siehe [Sicherung der Einstellungen](setup-backup.md).
 
@@ -212,6 +213,26 @@ SENSORS listet Sensorbus, INA228, vier INA3221, AS5600 und Phasenabgriff des IOm
 ## WIRELESS
 
 WIRELESS listet die Bluetooth-LE-Geräte des Panels, die IMU und das M5Stack Dial. Jedes hat einen Eintrag in der linken Liste. Siehe [Wireless](setup-wireless.md).
+
+## IOMCU
+
+![IOMCU mit dem normalen Image](view:iomcu)
+
+IOMCU wechselt den IOmcu zwischen seinem normalen Image und seinem Logic-Analyser-Image und führt unter dem Logic-Analyser-Image einen Capture aus. Das Panel enthält beide Images für das Modul und für den rbmod-Carrier. Das Logic-Analyser-Image zeichnet einen Pin auf, während der Programmer eines Herstellers mit einem Servo oder ESC spricht. Es treibt keinen Pin und schaltet keine Versorgung: nur Signal und GND anschließen.
+
+- **2s HALTEN: LOGIC ANALYSER INSTALLIEREN** installiert über das IOmcu-Update das Logic-Analyser-Image für das Board, das der IOmcu meldet. Nach dem Neustart folgt der Hinweis `IOmcu läuft mit dem Logic-Analyser-Image.` Abgelehnt mit einem Hinweis, solange kein IOmcu antwortet, der Prüfstand ARMED ist, der Funk an ist oder das Panel installiert, und wenn das Panel kein Logic-Analyser-Image für das Board enthält.
+- Solange das Logic-Analyser-Image läuft, zeigt der Modus-Chip im Band `LA`. MOTOR & ESC, SERVO, OUTPUTS, SUPPLY und die Instrumente bleiben zu; ein Tippen darauf zeigt einen Hinweis. Ist eine dieser Seiten offen, wenn das Image startet, wechselt die Anzeige zu IOMCU.
+
+![IOMCU mit dem Logic-Analyser-Image, ein Capture gespeichert](view:iomcu-la)
+
+- **`-` und `+`** gehen die freien Pins des Boards in GPIO-Reihenfolge durch.
+- **EDGE** oder **RAW 1MHz**: der Modus des Captures.
+- **ARM** (Tippen) startet einen Capture auf dem Pin: Trigger auf der ersten Flanke, 10% davor behalten, kein Pull, 10 000ms Timeout. Ein laufender Abruf endet zuerst. Weitere Einstellungen: `la arm` auf der Konsole.
+- **STOP** wirkt beim Drücken und beendet den Capture; seine Daten bleiben.
+- **AUF KARTE SPEICHERN** holt den gehaltenen Capture ins Panel und schreibt `BENCH/LA/LAnnn.SR`, eine sigrok-Session-Datei, und `LAnnn.TXT`, die Begleitdatei. Die Zeile unter den Zählern folgt dem Abruf: `HOLE BLOCK k VON n`, `VERBINDUNG WEG: DER ABRUF WARTET`, `SCHREIBE AUF DIE KARTE`, dann `GESPEICHERT` oder `NICHT GESPEICHERT` mit dem Grund. Nach einer verlorenen Verbindung setzt der Abruf dort fort, wo er stand; ein Abruf, der über 15s wartet oder die Verbindung ein 9. Mal verliert, endet.
+- **2s HALTEN: ZURÜCK ZUM NORMALEN IMAGE** bringt das normale Image zurück. Der Hinweis `IOmcu läuft wieder mit dem normalen Image.` folgt.
+
+Dateien, Zeilen der Begleitdatei und die Konsole: [Logic Analyser](https://github.com/subtilitas/rcbench/blob/main/docs/LogicAnalyser-de.md#das-panel).
 
 ## Verwandte Seiten
 

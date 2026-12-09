@@ -27,6 +27,7 @@
 #include "outputs_screen.h"
 #include "outputs_pages.h"
 #include "panel.h"
+#include "panel_la.h"
 #include "panel_pnode.h"
 #include "prog_link.h"
 #include "sense_link.h"
@@ -458,6 +459,21 @@ static void link_came_up(const link_msg_t *reply)
      * none until this one's status page is read. */
     s_bring.have_refused = false;
     s_bring.dev_refused  = 0u;
+    /*
+     * The logic analyser image (LINK_CAP_LA_IMAGE) serves IDENTITY,
+     * STATUS, CONTROL, the update's pages and its own two: nothing below
+     * is asked of it, and the poll reads LA_CTL in place of the bench page
+     * (panel_la.h).  Whether it runs the image this panel carries is
+     * checked as for any IOmcu.
+     */
+    atomic_store(&s_capabilities,
+                 (unsigned)reply->regs[LINK_ID_CAPABILITIES]);
+    if ((reply->regs[LINK_ID_CAPABILITIES] & (uint16_t)LINK_CAP_LA_IMAGE)
+        != 0u) {
+        panel_la_came_up(reply);
+        cu_link_up(reply);
+        return;
+    }
     /* The SERVO screen's link: the rate reset, the sweep's state. */
     servo_link_came_up(reply->regs[LINK_ID_PROTOCOL_MINOR]);
 
@@ -669,7 +685,7 @@ bool poll_far_end(bool *link_up, bench_state_t *bench,
         if (s_link_quiet) {
             /* Nothing is asked. */
         } else if (*link_up) {
-            answered = poll_bench(bench);
+            answered = panel_la_image() ? panel_la_poll() : poll_bench(bench);
         } else {
             answered = probe_identity(&reply);
         }
@@ -791,7 +807,7 @@ bool poll_far_end(bool *link_up, bench_state_t *bench,
          * talk to and says nothing about the bench: bench still holds
          * whatever it held, which at boot is zeros.
          */
-        new_sample = *link_up && answered;
+        new_sample = *link_up && answered && !panel_la_image();
         *link_up = answered;
         if (!answered) {
             s_link_is_up = false;
@@ -817,7 +833,7 @@ bool poll_far_end(bool *link_up, bench_state_t *bench,
              * until the next link-up edge -- which on a link that stays up
              * never comes.  Once it is known this costs nothing.
              */
-            if (!servo_link_binding_known()) {
+            if (!servo_link_binding_known() && !panel_la_image()) {
                 read_outputs_binding();
             }
         }

@@ -80,6 +80,8 @@ SOURCES = [
     "test/host/render_imu.c",
     # The QR scanner: SETUP > SENSORS > SCANNER handed a view, SETUP CODE.
     "test/host/render_scanner.c",
+    # IOMCU: the panel's view of the IOmcu handed in.
+    "test/host/render_iomcu.c",
     # ABOUT: the IOmcu's version named, the column scrolled.
     "test/host/render_about.c",
     # The label printer: SETUP > WIRELESS > PRINTER handed a view, SEARCH.
@@ -813,6 +815,10 @@ SCREENS = {
                                  "scan-code", "dark"),
     # ABOUT from PANEL's About rcbench: its top, scrolled 8 rows to the
     # licences and the trademark notice, and its end.
+    # IOMCU: the normal image with the install's hold, and the logic
+    # analyser image with a capture held and saved.
+    "iomcu": ("iomcu.png", "iomcu", "dark"),
+    "iomcu-la": ("iomcu-la.png", "iomcu", "dark"),
     "setup-about": ("setup-about.png", "about", "dark"),
     "setup-about-licences": ("setup-about-licences.png", "about", "dark"),
     "setup-about-end": ("setup-about-end.png", "about", "dark"),
@@ -1339,6 +1345,15 @@ FIT_ONLY = {
     # The mode chip of a build with RCBENCH_TOUCH_INJECTOR, an injector
     # attached.
     "band-inject":      (None, "overview", "dark"),
+    # The mode chip of the IOmcu on its logic analyser image.
+    "band-la":          (None, "overview", "dark"),
+    # IOMCU's other states: a raw capture waiting while a save fetches,
+    # recording while the fetch waits, no capture while the files are
+    # written, and a save that found no card.
+    "iomcu-la-wait":    (None, "iomcu", "dark"),
+    "iomcu-la-run":     (None, "iomcu", "dark"),
+    "iomcu-la-idle":    (None, "iomcu", "dark"),
+    "iomcu-la-failed":  (None, "iomcu", "dark"),
     "band-armed-servo": (None, "overview", "dark"),
     "band-armed-all":   (None, "overview", "dark"),
     "band-armed-sim":   (None, "overview", "sim"),
