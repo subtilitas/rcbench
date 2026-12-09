@@ -2076,8 +2076,11 @@ bis 5 oben gelten, mit diesen Unterschieden:
   wieder angehen kann. Ein Start, seine Tests und die Port-Prüfung löschen
   den Messwert jedes Ports, also wartet auch das erste Einschalten in RUN
   auf einen. Ein Port, dessen Lesung fehlschlägt, wird nicht
-  eingeschaltet. Ein INA3221, der 10 Leserunden hintereinander (500ms)
-  fehlschlägt, während die Schiene läuft, stoppt die Schiene mit `REASON`
+  eingeschaltet. In RUN wird jeder INA3221 mindestens einmal je Runde
+  gelesen, an seinem ersten Kanal, wenn keiner seiner Ports fällig ist,
+  also wird auch ein Baustein mit allen Ports an geprüft. Ein INA3221,
+  der 10 Leserunden hintereinander (500ms) fehlschlägt, gezählt ab dem
+  Eintritt der Schiene in RUN, stoppt die Schiene mit `REASON`
   `INA LOST` (26): jeder Port aus und RAIL 0, ein Auslösen wie jeder
   andere Fehler in RUN. Ein Schreiben, das ein Bit in PORT_WANT hinzufügt,
   dessen Bit in `BEC` gesetzt ist, oder RAIL 1 mit dem Bit, wird mit
@@ -2459,7 +2462,10 @@ gilt, mit dem Wandler an der Stelle des PD mini:
 - Ein Fehler, während die Schiene der Sitzung läuft, löst die Page aus wie
   jeder Fehler des Controllers: jeder Port aus, der Prüfstand SAFE, und
   kein ON dieser Sitzung, bis sie loslässt und das RAIL 1 des Panels
-  TRIPPED löscht.
+  TRIPPED löscht. Der Write-Hold schiebt ihn nicht auf: `INA LOST`
+  während eines Schreibens beendet das Schreiben, denn ein stummer
+  INA3221 hat den Überstrom-Stopp seines Ports verloren. Das Servo
+  braucht das Schreiben unter Umständen noch einmal.
 
 `test/host/test_rsn9_prog.c` hält diese Regeln am Controller und am
 Board-Modell; `test_rsn9_prog_esc.c` und `test_rsn9_prog_yge.c` lassen

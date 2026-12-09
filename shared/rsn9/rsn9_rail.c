@@ -419,6 +419,8 @@ static void step_ramp(rsn9_rail_t *r, uint32_t now)
         return;
     }
     r->state = RSN9_ST_RUN;
+    for (unsigned p = 0; p < RSN9_INA_PARTS; ++p)
+        r->ina_miss[p] = 0u;    /* counted in RUN only, from its start */
     r->recovering = false;
     r->next_check = now + RSN9_CHECK_MS;
     r->next_pd = now + RSN9_PD_POLL_MS;
@@ -816,12 +818,27 @@ static void bec_check(rsn9_rail_t *r, uint32_t now)
         else
             r->bec &= (uint16_t)~bit;
     }
+    if (r->state != RSN9_ST_RUN)
+        return;
+    /* In RUN every part answers once a round: a part with no port due is
+     * read on its first channel, the reading itself unused.  A dead part
+     * has lost its critical alert (CRIT_N) as well. */
+    for (uint8_t p = 0u; p < RSN9_INA_PARTS; ++p) {
+        const uint8_t bit = (uint8_t)(1u << p);
+        uint16_t mv = 0u;
+        if (((miss | hit) & bit) != 0u)
+            continue;
+        if (rsn9_ina_bus_mv(r->hw, (uint8_t)(p * 3u), &mv) != RSN9_OK)
+            miss |= bit;
+        else
+            hit |= bit;
+    }
     ina_count(r, miss, (uint8_t)(hit & (uint8_t)~miss));
 }
 
 /**
- * @brief The failed read rounds of each INA3221 counted; RSN9_INA_LOST_N
- *        in a row in RUN fail the rail.
+ * @brief The failed read rounds of each INA3221 in RUN counted (cleared on
+ *        entering RUN); RSN9_INA_LOST_N in a row fail the rail.
  * @param r    controller
  * @param miss bit p, part p failed a read this round
  * @param hit  bit p, part p answered every read this round
@@ -836,7 +853,7 @@ static void ina_count(rsn9_rail_t *r, uint8_t miss, uint8_t hit)
         } else if ((hit & bit) != 0u) {
             r->ina_miss[p] = 0u;
         }
-        if (r->state == RSN9_ST_RUN && r->ina_miss[p] >= RSN9_INA_LOST_N) {
+        if (r->ina_miss[p] >= RSN9_INA_LOST_N) {
             fail(r, RSN9_R_INA_LOST, false);
             return;
         }

@@ -1902,9 +1902,11 @@ hold, with these differences:
   last went low, whatever it is asked, so every port waits 20ms to 70ms
   after an OFF before it can come on again. A start, its tests and the
   port check clear every port's reading, so the first switch-on in RUN
-  waits for one as well. A port whose read fails is not switched on. An
-  INA3221 that fails 10 read rounds in a row (500ms) while the rail runs
-  stops the rail with `REASON` `INA LOST` (26): every port off and
+  waits for one as well. A port whose read fails is not switched on. In
+  RUN each INA3221 is read at least once a round, on its first channel
+  when none of its ports is due, so a part with every port on is checked
+  too. An INA3221 that fails 10 read rounds in a row (500ms), counted
+  from the rail's entry into RUN, stops the rail with `REASON` `INA LOST` (26): every port off and
   `RAIL` 0, a trip like any other fault in RUN. A write that adds a
   `PORT_WANT` bit whose `BEC` bit is set, or `RAIL` 1 with the bit kept,
   is refused with BAD_VALUE. A write taken before the first reading after
@@ -2249,7 +2251,9 @@ with the converter in the PD mini's place:
 - A failure while the session's rail runs trips the page as any
   controller failure does: every port off, the bench SAFE, and no ON of
   that session until it lets go and the panel's `RAIL` 1 clears
-  `TRIPPED`.
+  `TRIPPED`. The write hold does not defer it: `INA LOST` during a write
+  ends the write, since a silent INA3221 has lost its port's overcurrent
+  stop. The servo may need the write repeated.
 
 `test/host/test_rsn9_prog.c` holds these rules on the controller and the
 board model; `test_rsn9_prog_esc.c` and `test_rsn9_prog_yge.c` run an

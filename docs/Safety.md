@@ -357,7 +357,10 @@ in POWER's `REASON`. The SUPPLY page's OFF the session holds is the
 panel's OFF of the session's output. No port is switched on without a
 reading under 500mV taken since its switch last opened. After the
 session's own OFF, its next ON waits for that reading, 3000ms at most,
-and is then refused with `REASON` PORT STILL LIVE
+and is then refused with `REASON` PORT STILL LIVE. An INA3221 that stops
+answering for 500ms in RUN stops the rail with `REASON` INA LOST, also
+during a write: the part's overcurrent stop is gone, and the servo may
+need the write repeated
 ([Link, Programming on board 4's rail](Link.md#programming-on-board-4s-rail)).
 
 #### The carrier's programming-port 5V

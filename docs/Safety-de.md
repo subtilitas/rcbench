@@ -393,7 +393,10 @@ das die Sitzung hält, ist das OFF des Panels für den Ausgang der Sitzung.
 Kein Port wird ohne einen Messwert unter 500mV eingeschaltet, der genommen
 wurde, seit sein Schalter zuletzt öffnete. Nach dem eigenen OFF der
 Sitzung wartet ihr nächstes ON auf diesen Messwert, höchstens 3000ms, und
-wird dann mit `REASON` PORT STILL LIVE abgewiesen
+wird dann mit `REASON` PORT STILL LIVE abgewiesen. Ein INA3221, der in
+RUN 500ms lang nicht antwortet, stoppt die Schiene mit `REASON` INA LOST,
+auch während eines Schreibens: der Überstrom-Stopp des Bausteins fehlt,
+und das Servo braucht das Schreiben unter Umständen noch einmal
 ([Link, Programmieren an der Schiene von Board 4](Link-de.md#programmieren-an-der-schiene-von-board-4)).
 
 #### Die 5V der Programmierports auf dem Carrier

@@ -37,9 +37,10 @@
  * from before the port was last on says nothing of what is on it now.
  * Outside OFF, RUN, HOLD and FAULT (a start, its tests, the port check)
  * bec_read is cleared for every port, so RUN waits for one settled reading
- * (20ms to 70ms).  A failed read clears the port's bec_read; an INA3221
- * that fails RSN9_INA_LOST_N rounds in a row in RUN fails the rail with
- * INA_LOST.
+ * (20ms to 70ms).  A failed read clears the port's bec_read.  In RUN each
+ * INA3221 is read at least once a round (its first channel when no port
+ * of it is due); one that fails RSN9_INA_LOST_N rounds in a row, counted
+ * from the entry into RUN, fails the rail with INA_LOST.
  *
  * A board without port switches (SW_FITTED high) never starts the rail:
  * every request is refused with NO_SWITCHES before any bus access or
@@ -346,7 +347,7 @@ typedef struct {
     uint16_t      opened;      /**< ports switched off since the last
                                     rsn9_rail_take_opened() */
     uint8_t       ina_miss[RSN9_INA_PARTS]; /**< BEC check: failed read
-                                    rounds in a row, per INA3221 */
+                                    rounds in a row in RUN, per INA3221 */
     uint16_t      bec_seen_on; /**< ports driven high at the last step */
     uint32_t      next_bec;    /**< BEC check due */
     uint32_t      off_since[RSN9_PORTS]; /**< when each port was last off
