@@ -584,7 +584,8 @@ with role byte 3. The board is always on: no sleep, no timer wake.
 
 The pin orders come from the ES3C28P schematic; on a delivered board they
 are not known. IO21 and IO14 are driven low from the role's start. The
-servo role runs no power-node screen.
+servo role runs its own screen
+([The servo node's screen](#the-servo-nodes-screen)), not the power node's.
 
 ### The link to the Core2350B
 
@@ -605,6 +606,18 @@ first frame is taken, and noise ends as one refused frame at its 0x00.
 | read POWER, 6 registers | 100ms |
 | read SUPPLY, 18 registers | 100ms |
 | read SENSE_WIN_A and SENSE_WIN_B, 32 registers each | 50ms |
+| read PASS, 31 registers | 50ms, board 3 |
+| read CHANNELS and CHANNELS_HI, 8 registers each | 50ms, board 4 |
+| read BENCH, 13 registers | 50ms while an output is bound as a throttle |
+| read PASS_STAT, 29 registers | 500ms, board 3 |
+| read OUTPUTS, OUTPUTS_HI, CHAN_CFG and CHAN_CFG_HI, 32 registers each | 1000ms |
+| read PROG, 28 registers | 1000ms |
+
+### The servo node's screen
+
+The ES3C28P's 320x240 screen shows the outputs, currents and states of
+the IOmcu the node polls, 0 to 9 active outputs, and a channel view per
+output: [The servo node's screen](Nodes-servo.md).
 
 ### Safety on the servo node
 

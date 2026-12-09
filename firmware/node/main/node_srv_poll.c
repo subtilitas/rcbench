@@ -6,6 +6,8 @@
  */
 #include "node_srv_poll.h"
 
+#include <string.h>
+
 #include "link_pages.h"
 #include "mstime.h"
 #include "node_srv_policy.h"
@@ -17,6 +19,16 @@ const node_srv_row_def_t node_srv_rows[NODE_SRV_ROWS] = {
     [NODE_SRV_ROW_SUPPLY]  = { LINK_PAGE_SUPPLY, LINK_SP_COUNT, 100u, 0u },
     [NODE_SRV_ROW_WIN_A]   = { LINK_PAGE_SENSE_WIN_A, LINK_MAX_REGS, 50u, 0u },
     [NODE_SRV_ROW_WIN_B]   = { LINK_PAGE_SENSE_WIN_B, LINK_MAX_REGS, 50u, 0u },
+    [NODE_SRV_ROW_PASS]    = { LINK_PAGE_PASS, LINK_PA_COUNT, 50u, 0u },
+    [NODE_SRV_ROW_CHANNELS]    = { LINK_PAGE_CHANNELS, LINK_CH_COUNT, 50u, 0u },
+    [NODE_SRV_ROW_CHANNELS_HI] = { LINK_PAGE_CHANNELS_HI, LINK_CH_COUNT, 50u, 0u },
+    [NODE_SRV_ROW_BENCH]   = { LINK_PAGE_BENCH, LINK_BN_COUNT, 50u, 0u },
+    [NODE_SRV_ROW_PASS_STAT] = { LINK_PAGE_PASS_STAT, LINK_PT_COUNT, 500u, 0u },
+    [NODE_SRV_ROW_OUTPUTS]   = { LINK_PAGE_OUTPUTS, LINK_OS_COUNT, 1000u, 0u },
+    [NODE_SRV_ROW_OUTPUTS_HI] = { LINK_PAGE_OUTPUTS_HI, LINK_OS_COUNT, 1000u, 0u },
+    [NODE_SRV_ROW_CHAN_CFG]  = { LINK_PAGE_CHAN_CFG, LINK_CC_COUNT, 1000u, 0u },
+    [NODE_SRV_ROW_CHAN_CFG_HI] = { LINK_PAGE_CHAN_CFG_HI, LINK_CC_COUNT, 1000u, 0u },
+    [NODE_SRV_ROW_PROG]      = { LINK_PAGE_PROG, LINK_PG_REGS, 1000u, 0u },
 };
 
 /**
@@ -36,7 +48,63 @@ void node_srv_poll_init(node_srv_poll_t *p)
     for (unsigned k = 0; k < (unsigned)NODE_SRV_ROWS; ++k) {
         p->last_ms[k] = 0u;
         p->taken[k] = false;
+        p->off[k] = (NODE_SRV_ROWS_COND & (1u << k)) != 0u;
     }
+}
+
+void node_srv_poll_set(node_srv_poll_t *p, node_srv_row_t row, bool on)
+{
+    if (row >= 0 && row < NODE_SRV_ROWS) {
+        p->off[row] = !on;
+    }
+}
+
+void node_srv_poll_restart(node_srv_poll_t *p)
+{
+    for (unsigned k = 0; k < (unsigned)NODE_SRV_ROWS; ++k) {
+        p->taken[k] = false;
+    }
+}
+
+uint32_t node_srv_screen_rows(uint16_t hardware)
+{
+    const uint32_t all = (1u << (unsigned)NODE_SRV_ROWS) - 1u;
+    const uint32_t always = all & ~(uint32_t)NODE_SRV_ROWS_COND
+                            & ~(1u << NODE_SRV_ROW_CONTROL);
+    return always | (node_srv_poll_wanted(hardware, false) & ~(1u << NODE_SRV_ROW_BENCH));
+}
+
+void node_srv_view_forget(node_srv_view_t *v, uint32_t need)
+{
+    memset(v->status, 0, sizeof v->status);
+    memset(v->power, 0, sizeof v->power);
+    memset(v->supply, 0, sizeof v->supply);
+    memset(v->win_a, 0, sizeof v->win_a);
+    memset(v->win_b, 0, sizeof v->win_b);
+    memset(v->pass, 0, sizeof v->pass);
+    memset(v->pass_stat, 0, sizeof v->pass_stat);
+    memset(v->channels, 0, sizeof v->channels);
+    memset(v->bench, 0, sizeof v->bench);
+    memset(v->outputs, 0, sizeof v->outputs);
+    memset(v->chan_cfg, 0, sizeof v->chan_cfg);
+    memset(v->prog, 0, sizeof v->prog);
+    v->read_rows = 0u;
+    v->need_rows = need;
+    ++v->id_gen;
+}
+
+uint32_t node_srv_poll_wanted(uint16_t hardware, bool throttle)
+{
+    uint32_t m = 0u;
+    if (hardware == NODE_SRV_IOMCU_BOARD) {
+        m |= (1u << NODE_SRV_ROW_PASS) | (1u << NODE_SRV_ROW_PASS_STAT);
+    } else if (hardware == NODE_SRV_IOMCU_BOARD_RSN9) {
+        m |= (1u << NODE_SRV_ROW_CHANNELS) | (1u << NODE_SRV_ROW_CHANNELS_HI);
+    }
+    if (throttle) {
+        m |= 1u << NODE_SRV_ROW_BENCH;
+    }
+    return m;
 }
 
 node_srv_row_t node_srv_poll_next(const node_srv_poll_t *p, uint32_t now_ms,
@@ -44,6 +112,9 @@ node_srv_row_t node_srv_poll_next(const node_srv_poll_t *p, uint32_t now_ms,
 {
     for (unsigned k = 0; k < (unsigned)NODE_SRV_ROWS; ++k) {
         const node_srv_row_t row = (node_srv_row_t)k;
+        if (p->off[k]) {
+            continue;
+        }
         if (!p->taken[k]
             || mstime_elapsed(now_ms, p->last_ms[k], period_of(row, fast))) {
             return row;
