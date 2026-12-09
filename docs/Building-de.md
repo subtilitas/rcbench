@@ -30,6 +30,7 @@ rcbench/
     can/                  Bit Timing für beide Controller · MCP2515-Register · Echo-Selbsttest · Sendewarteschlange
     esc/                  ESC-Programmierprofile, ihr JSON-Leser und die Registry
     sense/                Treiber für die Strommonitore INA228 und INA3221
+    rsn9/                 die Servoschiene der rsn9-Platine: Treiber für TPS55285, HUSB238 und INA3221 und die Zustandsmaschine für Start, Test und Stopp
     fwupdate/             Prüfung des Panel-Firmware-Images · Upload-Puffer · Installer · Update-Slots und BUY des IOmcu
     devupd/               das Update der Funkgeräte auf dem Panel: die Übertragung und ihr Bluetooth-LE-Client
     prnfiles/             das Paket der Druckerdateien eines Release: sein strenger Leser und die Kartendateien, die es schreibt
@@ -117,7 +118,7 @@ als INTERFACE-Bibliothek `rcbench_<modul>_rp2350`. Includes sind flach:
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | ja | ja | ja |
 | `escwire` · `openyge` · `la` | ja | ja | ja |
 | `witmotion` | ja | | ja |
-| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` · `la_sr` | | | ja |
+| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` · `la_sr` · `rsn9` | | | ja |
 | `ncore` | | | ja |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | ja | | ja |
 

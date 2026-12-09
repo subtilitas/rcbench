@@ -1,0 +1,676 @@
+/*
+ * The rsn9 servo rail state machine (shared/rsn9/rsn9_rail.c) against a
+ * model of the board (rsn9_fake.h): the rules F1, F6 to F9, F11 and F13
+ * of the rsn9 integration notes 10.1.
+ *
+ * Each rule has a case that fails when the rule is taken out of the
+ * machine: a start from a VIN under 8.0V, FPWM with a USB source, a
+ * gate path or discharge fault that a start does not find, the heartbeat
+ * or CRIT_N path not tested, the start order changed, a set point above
+ * 8.40V or a register that changed under the controller left running.
+ * Board faults are the single-part faults of the safety chain (12.7).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "greatest.h"
+
+#include "rsn9_fake.h"
+
+static fake_t F;
+static rsn9_rail_t R;
+
+static void setup(void)
+{
+    fake_init(&F);
+    rsn9_rail_init(&R, &F.hw);
+}
+
+static rsn9_status_t status(void)
+{
+    rsn9_status_t s;
+    rsn9_rail_status(&R, &s);
+    return s;
+}
+
+/** Request the rail at @p mv and run 1.5s of board time, 1ms steps. */
+static void start(uint16_t mv)
+{
+    rsn9_rail_request(&R, true, mv);
+    fake_run(&F, &R, 1500u, 1u);
+}
+
+/** The rail stopped for @p why: RAIL_EN low, every port off. */
+static void check_stopped(rsn9_reason_t why)
+{
+    const rsn9_status_t s = status();
+    CHECK_EQ(s.state, RSN9_ST_FAULT);
+    CHECK_EQ(s.reason, why);
+    CHECK(!F.rail_en);
+    for (unsigned k = 0; k < RSN9_PORTS; ++k)
+        CHECK(!F.port[k]);
+    CHECK_EQ(s.ports, 0u);
+}
+
+/** RAIL_EN never went high. */
+static void check_never_enabled(void)
+{
+    CHECK_EQ(fake_find(&F, 0u, EV_RAIL_EN, 0u, 0u, -1, 1), -1);
+}
+
+/* ------------------------------------------------------- whole start */
+
+TEST_CASE(a_pack_start_runs_every_test_and_reaches_the_set_point)
+{
+    setup();
+    rsn9_rail_port_enable(&R, 0u, true);
+    rsn9_rail_port_enable(&R, 8u, true);
+    start(6000u);
+    const rsn9_status_t s = status();
+    CHECK_EQ(s.state, RSN9_ST_RUN);
+    CHECK_EQ(s.reason, RSN9_R_NONE);
+    CHECK(s.tested);
+    CHECK(F.rail_en);
+    CHECK_NEAR(F.rail, 6000.0, 30.0);
+    CHECK(F.port[0] && F.port[8] && !F.port[4]);
+    CHECK_EQ(s.ports, 0x101u);
+    CHECK_EQ(F.pauses, 1u);
+    CHECK_EQ(F.pause_ms, 300u);
+    CHECK(s.sw_fitted);
+    /* The F9b limit is back at 4.0A and no flag is left. */
+    CHECK_EQ(F.ina[0].crit[0], 0x3E80u);
+    CHECK(fake_crit_n(&F));
+}
+
+TEST_CASE(a_start_stepped_every_10ms_reaches_run_as_well)
+{
+    setup();
+    rsn9_rail_request(&R, true, 8400u);
+    fake_run(&F, &R, 1500u, 10u);
+    CHECK_EQ(status().state, RSN9_ST_RUN);
+    CHECK_NEAR(F.rail, 8401.0, 30.0);
+}
+
+/* --------------------------------------------------------------- F11 */
+
+TEST_CASE(f11_the_start_follows_the_order_of_the_rule)
+{
+    setup();
+    rsn9_rail_port_enable(&R, 2u, true);
+    start(6000u);
+    const int pd = fake_find(&F, 0u, EV_RD, 0u, 0x08u, 0x00, -1);
+    const int ina_cfg = fake_find(&F, 0u, EV_WR, 0u, 0x42u, 0x00, 0x7007);
+    const int ina_me = fake_find(&F, 0u, EV_RD, 0u, 0x42u, 0x0F, -1);
+    const int step0 = fake_find(&F, 0u, EV_RD, 1u, 0x75u, -1, -1);
+    const int en = fake_find(&F, 0u, EV_RAIL_EN, 0u, 0u, -1, 1);
+    CHECK(pd >= 0 && pd < ina_cfg && ina_cfg < ina_me && ina_me < step0);
+    CHECK(!F.ev[step0].ack);
+    CHECK(step0 < en);
+    /* After the acknowledge: IOUT_LIMIT, VOUT_FS, REF, VOUT_SR, CDC, MODE OE 0,
+     * STATUS read, MODE OE 1. */
+    const int ack = fake_find(&F, (unsigned)en, EV_RD, 1u, 0x75u, 0x06, -1);
+    CHECK(F.ev[ack].ack);
+    static const uint8_t k_order[8] = {0x02u, 0x04u, 0x00u, 0x01u,
+                                       0x03u, 0x05u, 0x06u, 0x06u};
+    int at[8];
+    int from = ack;
+    for (unsigned i = 0; i < 8u; ++i) {
+        at[i] = fake_find(&F, (unsigned)from + 1u, EV_WR, 1u, 0x75u, -1, -1);
+        CHECK(at[i] > 0);
+        if (at[i] < 0)
+            return;
+        CHECK_EQ(F.ev[at[i]].reg, k_order[i]);
+        from = at[i];
+    }
+    CHECK_EQ(F.ev[at[1]].val, 0x01u);
+    CHECK_EQ(F.ev[at[4]].val, 0x01u);
+    CHECK_EQ(F.ev[at[5]].val, 0xF0u);
+    CHECK_EQ(F.ev[at[6]].val, 0x30u);
+    const int st = fake_find(&F, (unsigned)at[6], EV_RD, 1u, 0x75u, 0x07, -1);
+    const int oe1 = at[7];
+    CHECK(st > at[6] && st < oe1);
+    CHECK_EQ(F.ev[oe1].val & 0x80u, 0x80u);
+    /* No port before the last gate test is done. */
+    const int port = fake_find(&F, 0u, EV_PORT, 0u, 2u, -1, 1);
+    const int pause = fake_find(&F, 0u, EV_PAUSE, 0u, 0u, -1, -1);
+    const int f9b = fake_find(&F, 0u, EV_WR, 0u, 0x40u, 0x07, 0xFFC0);
+    CHECK(pause > oe1 && f9b > pause && port > f9b);
+}
+
+TEST_CASE(f11_every_gate_block_repeats_the_converter_set_up)
+{
+    setup();
+    start(6000u);
+    /* The first enable, and once after each of F7, F8 and F9b. */
+    CHECK_EQ(fake_count(&F, EV_WR, 1u, 0x75u, 0x02, -1), 4u);
+    CHECK_EQ(fake_count(&F, EV_WR, 1u, 0x75u, 0x04, 0x01), 4u);
+}
+
+TEST_CASE(f11_no_rail_enable_without_the_heartbeat)
+{
+    setup();
+    F.display_on = false;
+    F.now += 1000u;
+    start(6000u);
+    check_never_enabled();
+    check_stopped(RSN9_R_NO_HEARTBEAT);
+}
+
+TEST_CASE(f11_no_rail_enable_with_crit_n_low)
+{
+    setup();
+    F.crit_line_low = true;
+    start(6000u);
+    check_never_enabled();
+    check_stopped(RSN9_R_CRIT);
+}
+
+TEST_CASE(f11_no_rail_enable_until_every_ina3221_holds_its_limits)
+{
+    setup();
+    F.ina[2].drop_crit = true;
+    start(6000u);
+    check_never_enabled();
+    check_stopped(RSN9_R_INA_SETUP);
+    setup();
+    F.ina[1].present = false;
+    start(6000u);
+    check_never_enabled();
+    check_stopped(RSN9_R_INA_SETUP);
+}
+
+TEST_CASE(f11_a_silent_converter_stops_after_10ms)
+{
+    setup();
+    F.tps_dead = true;
+    rsn9_rail_request(&R, true, 6000u);
+    fake_run(&F, &R, 9u, 1u);
+    CHECK_EQ(status().state, RSN9_ST_ACK);
+    CHECK(F.rail_en);
+    fake_run(&F, &R, 3u, 1u);
+    check_stopped(RSN9_R_NO_ACK);
+}
+
+TEST_CASE(f11_iout_limit_follows_the_source)
+{
+    setup();
+    start(6000u);
+    CHECK_EQ(tps55285_target_reg(&F.tps, 0x02u), 0xFFu); /* pack: 6.35A */
+    CHECK_EQ(status().ilim_ma, 6350u);
+    setup();
+    fake_usb(&F, 4u, 10u); /* 15V 3.0A: 4.403A -> code 88 */
+    F.vin = 15000u;
+    start(6000u);
+    CHECK_EQ(tps55285_target_reg(&F.tps, 0x02u), 0x80u | 88u);
+    setup();
+    F.husb_present = false; /* 3A x 12V: 3.439A -> code 68 */
+    F.vin = 12000u;
+    start(6000u);
+    CHECK_EQ(tps55285_target_reg(&F.tps, 0x02u), 0x80u | 68u);
+    CHECK(!status().contract.read_ok);
+}
+
+/* ---------------------------------------------------------------- F1 */
+
+TEST_CASE(f1_no_start_under_8v0)
+{
+    setup();
+    F.vin = 7999u;
+    start(6000u);
+    check_never_enabled();
+    check_stopped(RSN9_R_VIN_LOW);
+    CHECK_EQ(fake_find(&F, 0u, EV_RD, 1u, 0x75u, -1, -1), -1);
+}
+
+TEST_CASE(f1_vin_read_again_as_rail_en_goes_high)
+{
+    setup();
+    /* The step's own reading passes; the one before RAIL_EN does not. */
+    F.vin_late = 7999u;
+    F.vin_reads_left = 1u;
+    start(6000u);
+    check_never_enabled();
+    check_stopped(RSN9_R_VIN_LOW);
+}
+
+TEST_CASE(f1_vin_under_8v0_stops_a_running_rail_at_the_next_step)
+{
+    setup();
+    rsn9_rail_port_enable(&R, 1u, true);
+    start(6000u);
+    CHECK(F.rail_en && F.port[1]);
+    F.vin = 7999u;
+    fake_run(&F, &R, 1u, 1u);
+    check_stopped(RSN9_R_VIN_LOW);
+}
+
+TEST_CASE(f1_vin_under_8v0_during_a_gate_test_stops_the_start)
+{
+    setup();
+    rsn9_rail_request(&R, true, 6000u);
+    fake_run(&F, &R, 100u, 1u); /* inside F8 */
+    CHECK_EQ(status().state, RSN9_ST_F8);
+    F.vin = 7500u;
+    fake_run(&F, &R, 1u, 1u);
+    check_stopped(RSN9_R_VIN_LOW);
+}
+
+/* ---------------------------------------------------------------- F6 */
+
+TEST_CASE(f6_fpwm_with_a_pack)
+{
+    setup();
+    start(6000u);
+    CHECK(status().fpwm);
+    CHECK_EQ(tps55285_target_reg(&F.tps, 0x06u), 0xB2u);
+}
+
+TEST_CASE(f6_pfm_with_a_usb_source)
+{
+    setup();
+    fake_usb(&F, 6u, 10u);
+    F.vin = 20000u;
+    start(6000u);
+    CHECK_EQ(status().state, RSN9_ST_RUN);
+    CHECK(!status().fpwm);
+    CHECK_EQ(tps55285_target_reg(&F.tps, 0x06u), 0xB0u);
+}
+
+TEST_CASE(f6_pfm_without_a_readable_husb238)
+{
+    setup();
+    F.husb_present = false;
+    start(6000u);
+    CHECK_EQ(tps55285_target_reg(&F.tps, 0x06u), 0xB0u);
+}
+
+TEST_CASE(f6_pfm_above_the_pack_range)
+{
+    setup();
+    F.vin = 22000u;
+    start(6000u);
+    CHECK_EQ(tps55285_target_reg(&F.tps, 0x06u), 0xB0u);
+}
+
+TEST_CASE(f6_a_usb_source_attached_while_running_returns_to_pfm)
+{
+    setup();
+    start(6000u);
+    CHECK_EQ(tps55285_target_reg(&F.tps, 0x06u), 0xB2u);
+    fake_usb(&F, 6u, 10u);
+    fake_run(&F, &R, RSN9_PD_POLL_MS + 1u, 1u);
+    CHECK_EQ(tps55285_target_reg(&F.tps, 0x06u), 0xB0u);
+    CHECK_EQ(status().state, RSN9_ST_RUN);
+    /* Detached again: FPWM returns at the next poll. */
+    F.husb[1] = 0u;
+    fake_run(&F, &R, RSN9_PD_POLL_MS + 1u, 1u);
+    CHECK_EQ(tps55285_target_reg(&F.tps, 0x06u), 0xB2u);
+}
+
+TEST_CASE(f6_vin_leaving_the_pack_range_returns_to_pfm_at_once)
+{
+    setup();
+    start(6000u);
+    F.vin = 21500u;
+    fake_run(&F, &R, 1u, 1u);
+    CHECK_EQ(tps55285_target_reg(&F.tps, 0x06u), 0xB0u);
+}
+
+/* ---------------------------------------------------------------- F7 */
+
+TEST_CASE(f7_step0_a_converter_answering_with_rail_en_low_is_held)
+{
+    setup();
+    F.q402_gd = true;
+    start(6000u);
+    check_never_enabled();
+    check_stopped(RSN9_R_F7_STEP0);
+    /* Held until init: off and on again does not start. */
+    rsn9_rail_request(&R, false, 6000u);
+    start(6000u);
+    check_stopped(RSN9_R_F7_STEP0);
+    check_never_enabled();
+}
+
+TEST_CASE(f7_step1_a_gate_stuck_high_is_found)
+{
+    setup();
+    F.gate_stuck_from = F.now + 3u; /* after step 0 */
+    start(6000u);
+    check_stopped(RSN9_R_F7_GATE);
+    CHECK(F.rail > 4000.0);
+    CHECK(!status().tested);
+}
+
+TEST_CASE(f7_step1_an_open_discharge_is_found)
+{
+    setup();
+    F.dis_open = true;
+    start(6000u);
+    check_stopped(RSN9_R_F7_DISCHARGE);
+    CHECK_EQ(F.pauses, 0u);
+}
+
+TEST_CASE(f7_step1_runs_again_at_every_later_start)
+{
+    setup();
+    start(6000u);
+    CHECK(status().tested);
+    rsn9_rail_request(&R, false, 6000u);
+    fake_run(&F, &R, 200u, 1u);
+    F.dis_open = true;
+    start(6000u);
+    check_stopped(RSN9_R_F7_DISCHARGE);
+    /* A later start does not repeat F8. */
+    CHECK_EQ(F.pauses, 1u);
+}
+
+TEST_CASE(f7_a_later_start_without_fault_runs_f7_only)
+{
+    setup();
+    start(6000u);
+    rsn9_rail_request(&R, false, 6000u);
+    fake_run(&F, &R, 200u, 1u);
+    const unsigned from = F.nev;
+    start(6000u);
+    CHECK_EQ(status().state, RSN9_ST_RUN);
+    CHECK_EQ(F.pauses, 1u);
+    /* Enable, F7 block, enable again. */
+    const int on1 = fake_find(&F, from, EV_RAIL_EN, 0u, 0u, -1, 1);
+    const int off = fake_find(&F, (unsigned)on1, EV_RAIL_EN, 0u, 0u, -1, 0);
+    const int on2 = fake_find(&F, (unsigned)off, EV_RAIL_EN, 0u, 0u, -1, 1);
+    CHECK(on1 >= 0 && off > on1 && on2 > off);
+    CHECK_EQ(fake_find(&F, from, EV_WR, 0u, 0x40u, 0x07, 0xFFC0), -1);
+}
+
+/* ---------------------------------------------------------------- F8 */
+
+TEST_CASE(f8_a_monostable_stuck_high_is_found)
+{
+    setup();
+    F.mono_stuck = true;
+    start(6000u);
+    check_stopped(RSN9_R_F8_HEARTBEAT);
+    CHECK_EQ(F.pauses, 1u);
+}
+
+TEST_CASE(f8_passes_at_the_longest_monostable_pulse)
+{
+    setup();
+    F.tw = 211u;
+    start(6000u);
+    CHECK_EQ(status().state, RSN9_ST_RUN);
+}
+
+TEST_CASE(f8_a_heartbeat_that_does_not_return_stops_the_start)
+{
+    setup();
+    rsn9_rail_request(&R, true, 6000u);
+    fake_run(&F, &R, 100u, 1u);
+    CHECK_EQ(status().state, RSN9_ST_F8);
+    F.display_on = false;
+    fake_run(&F, &R, 1000u, 1u);
+    check_stopped(RSN9_R_NO_HEARTBEAT);
+}
+
+/* ---------------------------------------------------------------- F9 */
+
+TEST_CASE(f9a_a_shorted_discharge_is_found)
+{
+    setup();
+    F.dis_short = true;
+    start(6000u);
+    check_stopped(RSN9_R_F9A_LOAD);
+}
+
+TEST_CASE(f9a_writes_oe_0_and_dischg_0_then_oe_1)
+{
+    setup();
+    start(6000u);
+    const int off = fake_find(&F, 0u, EV_WR, 1u, 0x75u, 0x06, 0x20);
+    CHECK(off >= 0);
+    const int back = fake_find(&F, (unsigned)off, EV_WR, 1u, 0x75u, 0x06, 0xB0);
+    CHECK(back > off);
+    CHECK(F.ev[back].t - F.ev[off].t >= RSN9_F9A_MS);
+}
+
+TEST_CASE(f9b_a_crit_n_input_that_does_not_block_is_found)
+{
+    setup();
+    F.crit_ignored = true;
+    start(6000u);
+    check_stopped(RSN9_R_F9B_GATE);
+}
+
+/** Run until the machine is in @p st, at most 1.5s. */
+static void run_until(rsn9_state_t st)
+{
+    for (unsigned i = 0; i < 1500u && status().state != st; ++i)
+        fake_run(&F, &R, 1u, 1u);
+    CHECK_EQ(status().state, st);
+}
+
+TEST_CASE(f9b_an_alert_that_does_not_clear_is_found)
+{
+    setup();
+    rsn9_rail_request(&R, true, 6000u);
+    run_until(RSN9_ST_F9B);
+    F.ina[0].ma[0] = 4500; /* port 1 over its limit once it returns */
+    fake_run(&F, &R, 100u, 1u);
+    check_stopped(RSN9_R_INA_CLEAR);
+    rsn9_rail_request(&R, false, 6000u);
+    CHECK_EQ(status().state, RSN9_ST_FAULT);
+}
+
+TEST_CASE(f9b_a_limit_that_does_not_return_stops_the_start)
+{
+    setup();
+    rsn9_rail_request(&R, true, 6000u);
+    run_until(RSN9_ST_F9B);
+    F.ina[0].drop_crit = true;
+    fake_run(&F, &R, 100u, 1u);
+    check_stopped(RSN9_R_INA_SETUP);
+}
+
+/* --------------------------------------------------------------- F13 */
+
+TEST_CASE(f13_a_set_point_above_8v40_writes_063fh)
+{
+    setup();
+    start(12000u);
+    CHECK_EQ(status().set_mv, 8400u);
+    CHECK_EQ(tps55285_target_reg(&F.tps, 0x00u), 0x3Fu);
+    CHECK_EQ(tps55285_target_reg(&F.tps, 0x01u), 0x06u);
+    rsn9_rail_request(&R, true, 9500u);
+    fake_run(&F, &R, 10u, 1u);
+    CHECK_EQ(tps55285_target_reg(&F.tps, 0x01u), 0x06u);
+    CHECK(F.rail < 8500.0);
+}
+
+TEST_CASE(f13_a_changed_ref_stops_the_rail_within_100ms)
+{
+    setup();
+    rsn9_rail_port_enable(&R, 3u, true);
+    start(6000u);
+    F.tps.reg[1] = 0x07u;
+    fake_run(&F, &R, RSN9_CHECK_MS, 1u);
+    check_stopped(RSN9_R_REF_MISMATCH);
+}
+
+TEST_CASE(f13_a_ref_write_that_does_not_read_back_stops_the_start)
+{
+    setup();
+    F.ref_drift = true;
+    start(6000u);
+    check_stopped(RSN9_R_REF_MISMATCH);
+}
+
+TEST_CASE(f13_rail_above_9v0_stops_the_rail)
+{
+    setup();
+    start(8400u);
+    F.rail_force = 9100.0;
+    fake_run(&F, &R, 2u, 1u);
+    check_stopped(RSN9_R_RAIL_HIGH);
+}
+
+TEST_CASE(f13_a_set_point_change_while_running_is_read_back)
+{
+    setup();
+    start(6000u);
+    rsn9_rail_request(&R, true, 7400u);
+    fake_run(&F, &R, 20u, 1u);
+    CHECK_EQ(status().state, RSN9_ST_RUN);
+    CHECK_NEAR(F.rail, 7400.0, 30.0);
+    F.ref_drift = true;
+    rsn9_rail_request(&R, true, 5000u);
+    fake_run(&F, &R, 2u, 1u);
+    check_stopped(RSN9_R_REF_MISMATCH);
+}
+
+/* ------------------------------------------------------ while running */
+
+TEST_CASE(a_lost_heartbeat_stops_the_rail)
+{
+    setup();
+    rsn9_rail_port_enable(&R, 0u, true);
+    start(6000u);
+    F.display_on = false;
+    fake_run(&F, &R, 400u, 1u);
+    check_stopped(RSN9_R_NO_HEARTBEAT);
+}
+
+TEST_CASE(a_critical_alert_names_its_port)
+{
+    setup();
+    rsn9_rail_port_enable(&R, 4u, true);
+    start(6000u);
+    F.ina[1].ma[1] = 4500;
+    fake_run(&F, &R, 2u, 1u);
+    check_stopped(RSN9_R_CRIT);
+    CHECK_EQ(status().crit_port, 4u);
+}
+
+TEST_CASE(a_converter_fault_stops_and_a_current_limit_does_not)
+{
+    setup();
+    start(6000u);
+    tps55285_target_set_faults(&F.tps, TPS55285_STATUS_OCP);
+    fake_run(&F, &R, 2u, 1u);
+    CHECK_EQ(status().state, RSN9_ST_RUN);
+    CHECK_EQ(status().conv_status & 0x40u, 0x40u);
+    tps55285_target_set_faults(&F.tps, TPS55285_STATUS_SCP);
+    fake_run(&F, &R, 2u, 1u);
+    check_stopped(RSN9_R_CONV_FAULT);
+}
+
+TEST_CASE(a_converter_reset_while_running_is_a_gate_block)
+{
+    setup();
+    start(6000u);
+    tps55285_target_set_en(&F.tps, false);
+    tps55285_target_set_en(&F.tps, true);
+    fake_run(&F, &R, RSN9_CHECK_MS, 1u);
+    check_stopped(RSN9_R_GATE_BLOCK);
+}
+
+TEST_CASE(ports_switch_only_in_run_and_from_2v7)
+{
+    setup();
+    rsn9_rail_port_enable(&R, 5u, true);
+    start(2500u);
+    CHECK_EQ(status().state, RSN9_ST_RUN);
+    CHECK(!F.port[5]);
+    rsn9_rail_request(&R, true, 3000u);
+    fake_run(&F, &R, 5u, 1u);
+    CHECK(F.port[5]);
+    rsn9_rail_port_enable(&R, 5u, false);
+    CHECK(!F.port[5]);
+    rsn9_rail_port_enable(&R, 9u, true);
+    CHECK_EQ(R.port_req, 0u);
+}
+
+TEST_CASE(off_clears_a_failure_that_is_not_a_gate_test)
+{
+    setup();
+    F.vin = 7000u;
+    start(6000u);
+    check_stopped(RSN9_R_VIN_LOW);
+    rsn9_rail_request(&R, true, 6000u);
+    fake_run(&F, &R, 10u, 1u);
+    CHECK_EQ(status().state, RSN9_ST_FAULT);
+    rsn9_rail_request(&R, false, 6000u);
+    CHECK_EQ(status().state, RSN9_ST_OFF);
+    CHECK_EQ(status().reason, RSN9_R_NONE);
+    F.vin = 16800u;
+    start(6000u);
+    CHECK_EQ(status().state, RSN9_ST_RUN);
+}
+
+TEST_CASE(a_port_limit_is_written_at_the_next_start)
+{
+    setup();
+    rsn9_rail_set_crit(&R, 7u, 2000u);
+    rsn9_rail_set_crit(&R, 6u, 0u);
+    rsn9_rail_set_crit(&R, 12u, 1u);
+    start(6000u);
+    CHECK_EQ(F.ina[2].crit[1], 0x1F40u);
+    CHECK_EQ(F.ina[2].crit[0], 0x3E80u);
+}
+
+TEST_CASE(reasons_have_names)
+{
+    CHECK_STR_EQ(rsn9_reason_name(RSN9_R_NONE), "NONE");
+    CHECK_STR_EQ(rsn9_reason_name(RSN9_R_GATE_BLOCK), "GATE BLOCK");
+    CHECK_STR_EQ(rsn9_reason_name(RSN9_R_F9B_DISCHARGE), "F9B DISCHARGE");
+    CHECK_STR_EQ(rsn9_reason_name(RSN9_R_COUNT), "?");
+}
+
+int main(void)
+{
+    RUN(a_pack_start_runs_every_test_and_reaches_the_set_point);
+    RUN(a_start_stepped_every_10ms_reaches_run_as_well);
+    RUN(f11_the_start_follows_the_order_of_the_rule);
+    RUN(f11_every_gate_block_repeats_the_converter_set_up);
+    RUN(f11_no_rail_enable_without_the_heartbeat);
+    RUN(f11_no_rail_enable_with_crit_n_low);
+    RUN(f11_no_rail_enable_until_every_ina3221_holds_its_limits);
+    RUN(f11_a_silent_converter_stops_after_10ms);
+    RUN(f11_iout_limit_follows_the_source);
+    RUN(f1_no_start_under_8v0);
+    RUN(f1_vin_read_again_as_rail_en_goes_high);
+    RUN(f1_vin_under_8v0_stops_a_running_rail_at_the_next_step);
+    RUN(f1_vin_under_8v0_during_a_gate_test_stops_the_start);
+    RUN(f6_fpwm_with_a_pack);
+    RUN(f6_pfm_with_a_usb_source);
+    RUN(f6_pfm_without_a_readable_husb238);
+    RUN(f6_pfm_above_the_pack_range);
+    RUN(f6_a_usb_source_attached_while_running_returns_to_pfm);
+    RUN(f6_vin_leaving_the_pack_range_returns_to_pfm_at_once);
+    RUN(f7_step0_a_converter_answering_with_rail_en_low_is_held);
+    RUN(f7_step1_a_gate_stuck_high_is_found);
+    RUN(f7_step1_an_open_discharge_is_found);
+    RUN(f7_step1_runs_again_at_every_later_start);
+    RUN(f7_a_later_start_without_fault_runs_f7_only);
+    RUN(f8_a_monostable_stuck_high_is_found);
+    RUN(f8_passes_at_the_longest_monostable_pulse);
+    RUN(f8_a_heartbeat_that_does_not_return_stops_the_start);
+    RUN(f9a_a_shorted_discharge_is_found);
+    RUN(f9a_writes_oe_0_and_dischg_0_then_oe_1);
+    RUN(f9b_a_crit_n_input_that_does_not_block_is_found);
+    RUN(f9b_an_alert_that_does_not_clear_is_found);
+    RUN(f9b_a_limit_that_does_not_return_stops_the_start);
+    RUN(f13_a_set_point_above_8v40_writes_063fh);
+    RUN(f13_a_changed_ref_stops_the_rail_within_100ms);
+    RUN(f13_a_ref_write_that_does_not_read_back_stops_the_start);
+    RUN(f13_rail_above_9v0_stops_the_rail);
+    RUN(f13_a_set_point_change_while_running_is_read_back);
+    RUN(a_lost_heartbeat_stops_the_rail);
+    RUN(a_critical_alert_names_its_port);
+    RUN(a_converter_fault_stops_and_a_current_limit_does_not);
+    RUN(a_converter_reset_while_running_is_a_gate_block);
+    RUN(ports_switch_only_in_run_and_from_2v7);
+    RUN(off_clears_a_failure_that_is_not_a_gate_test);
+    RUN(a_port_limit_is_written_at_the_next_start);
+    RUN(reasons_have_names);
+    return test_summary("rsn9_rail");
+}
