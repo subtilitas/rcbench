@@ -8,6 +8,19 @@ history is in git.
 
 ### Added
 
+- The servo node's screen on the ES3C28P (boards 3 and 4): the band with
+  `REMOTE SERVO`, the link and SAFE, `ARMED` in red or `FAILSAFE`; each
+  active output's current over 10s; a tile per active output with pulse
+  out, voltage or `PWR OFF`, current and peak, 1 to 3 tiles in one row of
+  62px and 4 to 9 in rows of 3 at 40px; a throttle's tile with its
+  protocol, THROTTLE and speed (`S3 D600`, `42%`, `12340rpm`);
+  `NO ACTIVE OUTPUT` in amber. A tap on a tile opens the channel view
+  (`S2 GP18`, pulse in and out, frame rate, missed frames, current, peak,
+  voltage, port power), a tap on its band returns, a 2s hold resets the
+  peaks. English, German after a linked panel's LANG. The node reads PASS
+  and PASS_STAT from board 3, CHANNELS from board 4, OUTPUTS and CHAN_CFG
+  every 1000ms and BENCH while a throttle is bound
+  ([The servo node's screen](docs/Nodes-servo.md)).
 - Link protocol 4.44: board 4, the rsn9 carrier, serves POWER (0x43) with
   13 registers and drives its servo rail through the rail controller of
   `shared/rsn9`: `RAIL_MV` (800 to 8400mV), the controller's `STATE` and

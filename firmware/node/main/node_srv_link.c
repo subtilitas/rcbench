@@ -18,6 +18,11 @@
  * NODE_SRV_POWER_FAST_MS from such a board, and the pump holds IO21 low for the pause asked, 500ms at most, once per new
  * request (node_srv_pause_take()).
  *
+ * The screen's pages (PASS, PASS_STAT, CHANNELS, BENCH, OUTPUTS, CHAN_CFG
+ * and their HI halves) are read into the view as node_srv_poll.h's table
+ * says; the rows a board does not serve, and BENCH without a throttle
+ * bound, stay switched off (apply_rows()).
+ *
  * Order of work in each pass of the task: the pump; the all-off writes
  * while owed; IDENTITY after a link-up; CLEAR and the arming frame when
  * due; then the poll's next row.  An exchange in flight when the all-off
@@ -28,6 +33,7 @@
  */
 #include "node.h"
 #include "node_srv.h"
+#include "node_srv_bind.h"
 #include "node_srv_poll.h"
 
 #include <stdatomic.h>
@@ -442,11 +448,33 @@ static void do_off(void)
                                     k_writes[k].count, k_zero, &all);
         if (k == 0u && ack) {
             node_srv_pol_ctl_done(&s_pol, 0u, 0u);
+            taskENTER_CRITICAL(&s_view_mux);
+            s_view.throttle = 0u;
+            taskEXIT_CRITICAL(&s_view_mux);
         }
     }
     s_xkind = NODE_SRV_X_READ;
     if (all) {
         node_srv_pol_off_done(&s_pol, gen);
+    }
+}
+
+/**
+ * @brief Switch the conditional rows of the poll for the board and the
+ *        bindings in the view: PASS and PASS_STAT on board 3, CHANNELS on
+ *        board 4, BENCH while an output is bound as a throttle.
+ */
+static void apply_rows(void)
+{
+    nsb_out_t outs[NSB_OUTS];
+    taskENTER_CRITICAL(&s_view_mux);
+    nsb_outputs(s_board, s_view.outputs, s_view.chan_cfg, outs);
+    taskEXIT_CRITICAL(&s_view_mux);
+    const uint32_t want = node_srv_poll_wanted(s_board, nsb_throttles(outs) != 0u);
+    for (unsigned k = 0; k < (unsigned)NODE_SRV_ROWS; ++k) {
+        if ((NODE_SRV_ROWS_COND & (1u << k)) != 0u) {
+            node_srv_poll_set(&s_poll, (node_srv_row_t)k, (want & (1u << k)) != 0u);
+        }
     }
 }
 
@@ -467,6 +495,7 @@ static void do_identity(void)
     s_minor = minor;
     s_power_fast = node_srv_power_count(s_board, s_minor) == LINK_PW_COUNT_RSN9;
     s_host.numbered = minor >= LINK_MINOR_REPEAT;
+    apply_rows();
     ESP_LOGI(NODE_TAG, "srv: IOmcu protocol %u.%u, firmware %u.%u.%u, board %u: %s",
              (unsigned)reply.regs[LINK_ID_PROTOCOL_MAJOR], (unsigned)minor,
              (unsigned)reply.regs[LINK_ID_FIRMWARE_MAJOR],
@@ -476,6 +505,7 @@ static void do_identity(void)
              ok ? "taken" : "refused: board 3 at protocol 4.41 or later only");
     taskENTER_CRITICAL(&s_view_mux);
     memcpy(s_view.identity, reply.regs, (size_t)LINK_ID_COUNT * sizeof(uint16_t));
+    s_view.board = ok ? s_board : 0u;
     taskEXIT_CRITICAL(&s_view_mux);
     if (!ok) {
         /* Asked again after a pause, not in a tight loop; the task pumps
@@ -524,6 +554,9 @@ static void do_control(void)
     s_xthr = 0u;
     if (ack) {
         node_srv_pol_ctl_done(&s_pol, regs[0], regs[1]);
+        taskENTER_CRITICAL(&s_view_mux);
+        s_view.throttle = regs[1];
+        taskEXIT_CRITICAL(&s_view_mux);
     } else if (answered && regs[0] != 0u) {
         node_srv_pol_refused(&s_pol);
     }
@@ -570,6 +603,33 @@ static void do_read(node_srv_row_t row)
         dst = s_view.win_b;
         cap = LINK_MAX_REGS;
         break;
+    case NODE_SRV_ROW_PASS:
+        dst = s_view.pass;
+        cap = LINK_PA_COUNT;
+        break;
+    case NODE_SRV_ROW_PASS_STAT:
+        dst = s_view.pass_stat;
+        cap = LINK_PT_COUNT;
+        break;
+    case NODE_SRV_ROW_CHANNELS:
+    case NODE_SRV_ROW_CHANNELS_HI:
+        dst = &s_view.channels[row == NODE_SRV_ROW_CHANNELS ? 0u : LINK_CH_COUNT];
+        cap = LINK_CH_COUNT;
+        break;
+    case NODE_SRV_ROW_BENCH:
+        dst = s_view.bench;
+        cap = LINK_BN_COUNT;
+        break;
+    case NODE_SRV_ROW_OUTPUTS:
+    case NODE_SRV_ROW_OUTPUTS_HI:
+        dst = &s_view.outputs[row == NODE_SRV_ROW_OUTPUTS ? 0u : LINK_OS_COUNT];
+        cap = LINK_OS_COUNT;
+        break;
+    case NODE_SRV_ROW_CHAN_CFG:
+    case NODE_SRV_ROW_CHAN_CFG_HI:
+        dst = &s_view.chan_cfg[row == NODE_SRV_ROW_CHAN_CFG ? 0u : LINK_CC_COUNT];
+        cap = LINK_CC_COUNT;
+        break;
     default:
         return;
     }
@@ -577,6 +637,9 @@ static void do_read(node_srv_row_t row)
     taskENTER_CRITICAL(&s_view_mux);
     memcpy(dst, reply.regs, n * sizeof(uint16_t));
     taskEXIT_CRITICAL(&s_view_mux);
+    if (row >= NODE_SRV_ROW_OUTPUTS) {
+        apply_rows();   /* a throttle bound or unbound: BENCH */
+    }
 }
 
 /**

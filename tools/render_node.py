@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Render the display node's screen on the host and save it as PNG images.
+"""Render the display node's and the servo node's screens on the host as PNG.
 
 The screen is drawn by firmware/node/main/node_view.c (the values
 screen, over the model of node_vmodel.c), node_gview.c (the graph
 screen) and node_setup_view.c (the boot splash and SETUP), the code the
-display node's firmware runs, from the fixed models in
+display node's firmware runs, and by node_srv_draw.c (the servo node's
+screen, over node_srv_view.c), from the fixed models in
 test/host/render_node.c; the graph scenes replay the F5B
 run of test/host/f5b_replay.c.  A PNG (Portable Network Graphics) image is
 written for each scene, 320 x 240 as the node's frame holds it: English
@@ -18,7 +19,8 @@ SETUP) into docs/img/de/node-<scene>.png.
 
 --check compares pixels, not encoded bytes, and fails on any difference.
 That every string fits where it is drawn is test_node_view's,
-test_node_gview's and test_node_setup's, in the host suite.
+test_node_gview's, test_node_setup's and test_node_srv_view's, in the host
+suite.
 
 SPDX-License-Identifier: MIT
 """
@@ -54,6 +56,9 @@ SOURCES = [
     "firmware/node/main/node_setup.c",
     "firmware/node/main/node_setup_view.c",
     "firmware/node/main/node_scan.c",
+    "firmware/node/main/node_srv_bind.c",
+    "firmware/node/main/node_srv_view.c",
+    "firmware/node/main/node_srv_draw.c",
     "protocols/rcnode/rcnode.c",
     "protocols/rcnode/rcnode_cfg.c",
     "protocols/rcnode/rcnode_ang.c",
@@ -74,6 +79,8 @@ INCLUDES = [
     "protocols/rcnode/include",
     "shared/sense/include",
     "shared/ledstrip/include",
+    "shared/link/include",
+    "shared/outputs/include",
 ]
 
 # The scenes, in render_node.c's order: name -> what it shows.
@@ -96,6 +103,13 @@ SCENES = {
     "graph-temps": "the graph screen with 7 TMP1075 readings and one lost",
     "graph-light": "LIGHT POWER 1.0s into the F5B run: the chip's colour",
     "graph-light-temp": "LIGHT TEMPERATURE at 71C: the chip orange",
+    "srv-1": "the servo node with S1 active: one tile of 312px",
+    "srv-3": "the servo node with 3 active, S2 PASS-THROUGH",
+    "srv-6": "6 active, ARMED, S6's port without power",
+    "srv-9": "9 active, ARMED, S3 a DShot600 throttle, S2's receiver lost",
+    "srv-none": "no active output, the rail off",
+    "srv-chan": "the channel view of S2, PASS-THROUGH",
+    "srv-hold": "a hold of 1.2s: the bar at 60%, RESET PEAKS",
 }
 
 LANGS = {"en": ".", "de": "de"}

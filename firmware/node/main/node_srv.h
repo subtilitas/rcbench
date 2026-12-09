@@ -40,6 +40,14 @@ typedef struct {
     uint16_t supply[LINK_SP_COUNT];         /**< SUPPLY */
     uint16_t win_a[LINK_MAX_REGS];          /**< SENSE_WIN_A */
     uint16_t win_b[LINK_MAX_REGS];          /**< SENSE_WIN_B */
+    uint16_t pass[LINK_PA_COUNT];           /**< PASS: board 3 */
+    uint16_t pass_stat[LINK_PT_COUNT];      /**< PASS_STAT: board 3 */
+    uint16_t channels[LINK_CH_ALL];         /**< CHANNELS and CHANNELS_HI: board 4 */
+    uint16_t bench[LINK_BN_COUNT];          /**< BENCH while a throttle is bound */
+    uint16_t outputs[LINK_OS_ALL];          /**< OUTPUTS and OUTPUTS_HI */
+    uint16_t chan_cfg[LINK_CC_ALL];         /**< CHAN_CFG and CHAN_CFG_HI */
+    uint16_t board;                         /**< IDENTITY's board, 0 before it */
+    uint16_t throttle;                      /**< THROTTLE as CONTROL last wrote it */
     uint32_t exchanges;                     /**< requests answered, wrapping */
     uint32_t unanswered;                    /**< requests that ended unanswered */
     uint32_t nacks;                         /**< answers that were refusals */
@@ -113,6 +121,18 @@ void node_srv_hb_run_pulse(void);
 
 /** @brief Register the console's `srv` command. */
 void node_srv_console_register(void);
+
+/* ----------------------------------------------------------- the screen */
+
+/** @brief Start the `sdisp` task: the display, the touch and the frames
+ *         of the servo screen (node_srv_disp.c). */
+void node_srv_disp_start(void);
+
+/**
+ * @brief The panel's LANG: the screen's language while a panel is linked.
+ * @param lang RCNODE_LANG_*; another value is English.
+ */
+void node_srv_disp_lang(uint8_t lang);
 
 #ifdef __cplusplus
 }

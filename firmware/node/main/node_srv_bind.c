@@ -1,0 +1,116 @@
+/**
+ * @file node_srv_bind.c
+ * @brief The servo node's reading of the bank's bindings (node_srv_bind.h).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "node_srv_bind.h"
+
+#include <stdio.h>
+
+#include "link_pages.h"
+#include "node_srv_policy.h"
+#include "rsn9_pins.h"
+#include "rsn_pins.h"
+
+_Static_assert(NSB_OUTS == RSN9_OUT_COUNT, "board 4 has 9 servo outputs");
+
+uint8_t nsb_pin(uint16_t board, unsigned k)
+{
+    if (k >= NSB_OUTS) {
+        return 0xFFu;
+    }
+    if (board == NODE_SRV_IOMCU_BOARD) {
+        return (uint8_t)RSN_PIN_OUT(k);
+    }
+    if (board == NODE_SRV_IOMCU_BOARD_RSN9) {
+        return rsn9_out_pin(k);
+    }
+    return 0xFFu;
+}
+
+void nsb_outputs(uint16_t board, const uint16_t *outputs,
+                 const uint16_t *chan_cfg, nsb_out_t *out)
+{
+    for (unsigned k = 0; k < NSB_OUTS; ++k) {
+        out[k] = (nsb_out_t){ (uint8_t)LINK_DRIVER_NONE, 0u, 0u, false };
+        const uint8_t pin = nsb_pin(board, k);
+        if (pin == 0xFFu) {
+            continue;
+        }
+        for (unsigned s = 0; s < LINK_OUT_SLOTS_ALL; ++s) {
+            const uint16_t *r = &outputs[(size_t)s * LINK_OS_STRIDE];
+            const uint16_t drv = r[LINK_OS_DRIVER];
+            if (drv == (uint16_t)LINK_DRIVER_NONE || drv > (uint16_t)LINK_DRIVER_DSHOT_BIDIR
+                || r[LINK_OS_PIN] != pin) {
+                continue;
+            }
+            const uint8_t first = LINK_OS_FIRST(r[LINK_OS_RANGE]);
+            const unsigned ch = first < LINK_OUT_CHANNELS_ALL ? first : 0u;
+            const bool dshot = drv == (uint16_t)LINK_DRIVER_DSHOT
+                               || drv == (uint16_t)LINK_DRIVER_DSHOT_BIDIR;
+            out[k].driver = (uint8_t)drv;
+            out[k].channel = (uint8_t)ch;
+            out[k].rate = r[LINK_OS_RATE_HZ];
+            out[k].throttle = dshot
+                || chan_cfg[ch * LINK_CC_STRIDE + LINK_CC_ROLE] == LINK_CC_ROLE_THROTTLE;
+            break;
+        }
+    }
+}
+
+uint16_t nsb_throttles(const nsb_out_t *out)
+{
+    uint16_t m = 0u;
+    for (unsigned k = 0; k < NSB_OUTS; ++k) {
+        if (out[k].driver != (uint8_t)LINK_DRIVER_NONE && out[k].throttle) {
+            m |= (uint16_t)(1u << k);
+        }
+    }
+    return m;
+}
+
+size_t nsb_proto(const nsb_out_t *o, char *buf, size_t n)
+{
+    if (buf == NULL || n < 8u) {
+        return 0u;
+    }
+    int len = 0;
+    switch (o->driver) {
+    case LINK_DRIVER_DSHOT:
+        len = snprintf(buf, n, "D%u", (unsigned)(o->rate % 1000u));
+        break;
+    case LINK_DRIVER_DSHOT_BIDIR:
+        len = snprintf(buf, n, "BD%u", (unsigned)(o->rate % 1000u));
+        break;
+    case LINK_DRIVER_PPM:
+        len = snprintf(buf, n, "PPM");
+        break;
+    case LINK_DRIVER_PWM:
+        len = snprintf(buf, n, "PWM");
+        break;
+    default:
+        buf[0] = '\0';
+        return 0u;
+    }
+    return len > 0 && (size_t)len < n ? (size_t)len : 0u;
+}
+
+uint16_t nsb_pulse_us(const nsb_out_t *o, const uint16_t *channels,
+                      const uint16_t *chan_cfg)
+{
+    if (o->driver != (uint8_t)LINK_DRIVER_PWM || o->channel >= LINK_OUT_CHANNELS_ALL) {
+        return 0u;
+    }
+    const uint16_t *cc = &chan_cfg[(size_t)o->channel * LINK_CC_STRIDE];
+    const uint32_t lo = cc[LINK_CC_MIN_US];
+    const uint32_t hi = cc[LINK_CC_MAX_US];
+    uint32_t cmd = channels[o->channel];
+    if (cmd > LINK_CH_SPAN) {
+        cmd = LINK_CH_SPAN;
+    }
+    if (hi < lo) {
+        return (uint16_t)lo;
+    }
+    return (uint16_t)(lo + (hi - lo) * cmd / LINK_CH_SPAN);
+}

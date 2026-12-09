@@ -608,8 +608,9 @@ kein Schlaf, kein Weckzeitgeber.
 
 Die Pin-Reihenfolgen stammen aus dem Schaltplan des ES3C28P; an einem
 gelieferten Board sind sie nicht bekannt. IO21 und IO14 liegen ab dem
-Start der Rolle auf low. Die Servo-Rolle zeigt keinen Bildschirm des
-Leistungsknotens.
+Start der Rolle auf low. Die Servo-Rolle zeigt ihren eigenen Bildschirm
+([Der Bildschirm des Servoknotens](#der-bildschirm-des-servoknotens)),
+nicht den des Leistungsknotens.
 
 ### Die Verbindung zum Core2350B
 
@@ -632,6 +633,17 @@ abgelehnter Frame an ihrem 0x00.
 | POWER lesen, 6 Register | 100ms |
 | SUPPLY lesen, 18 Register | 100ms |
 | SENSE_WIN_A und SENSE_WIN_B lesen, je 32 Register | 50ms |
+| PASS lesen, 31 Register | 50ms, Board 3 |
+| CHANNELS und CHANNELS_HI lesen, je 8 Register | 50ms, Board 4 |
+| BENCH lesen, 13 Register | 50ms, solange ein Ausgang als Gas gebunden ist |
+| PASS_STAT lesen, 29 Register | 500ms, Board 3 |
+| OUTPUTS, OUTPUTS_HI, CHAN_CFG und CHAN_CFG_HI lesen, je 32 Register | 1000ms |
+
+### Der Bildschirm des Servoknotens
+
+Der 320x240-Bildschirm des ES3C28P zeigt Ausgänge, Ströme und Zustände
+des IOmcu, den der Knoten abfragt, 0 bis 9 aktive Ausgänge, und eine
+Kanalansicht je Ausgang: [Der Bildschirm des Servoknotens](Nodes-servo-de.md).
 
 ### Sicherheit am Servoknoten
 

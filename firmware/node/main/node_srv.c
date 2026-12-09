@@ -4,8 +4,9 @@
  *        node_role_t, its part of the console line and the console's `srv`
  *        command.
  *
- * The role starts the safety pins (node_srv_hb.c) and the link to the
- * Core2350B (node_srv_link.c).  The board is always on: no sleep, no timer
+ * The role starts the safety pins (node_srv_hb.c), the link to the
+ * Core2350B (node_srv_link.c) and the screen (node_srv_disp.c).  Of the
+ * panel's control ops it takes LANG, the screen's language.  The board is always on: no sleep, no timer
  * wake.  Its STATUS sets RCNODE_ST_SENSOR while the IOmcu of board 3
  * answers.
  *
@@ -57,12 +58,17 @@ static void srv_start(void)
 {
     node_srv_hb_init();
     node_srv_link_start();
+    node_srv_disp_start();
 }
 
-/** @brief No control op of the power or balance roles is the servo's.
- *  @param c The write. */
+/** @brief LANG for the screen; no other control op of the power or balance
+ *  roles is the servo's.  @param c The write. */
 static void srv_control(const rcnode_ctl_t *c)
 {
+    if (c->op == RCNODE_OP_LANG) {
+        node_srv_disp_lang(c->lang);
+        return;
+    }
     ESP_LOGW(NODE_TAG, "srv: control op 0x%02X is not the servo role's",
              (unsigned)c->op);
 }

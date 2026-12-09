@@ -17,6 +17,15 @@ const node_srv_row_def_t node_srv_rows[NODE_SRV_ROWS] = {
     [NODE_SRV_ROW_SUPPLY]  = { LINK_PAGE_SUPPLY, LINK_SP_COUNT, 100u, 0u },
     [NODE_SRV_ROW_WIN_A]   = { LINK_PAGE_SENSE_WIN_A, LINK_MAX_REGS, 50u, 0u },
     [NODE_SRV_ROW_WIN_B]   = { LINK_PAGE_SENSE_WIN_B, LINK_MAX_REGS, 50u, 0u },
+    [NODE_SRV_ROW_PASS]    = { LINK_PAGE_PASS, LINK_PA_COUNT, 50u, 0u },
+    [NODE_SRV_ROW_CHANNELS]    = { LINK_PAGE_CHANNELS, LINK_CH_COUNT, 50u, 0u },
+    [NODE_SRV_ROW_CHANNELS_HI] = { LINK_PAGE_CHANNELS_HI, LINK_CH_COUNT, 50u, 0u },
+    [NODE_SRV_ROW_BENCH]   = { LINK_PAGE_BENCH, LINK_BN_COUNT, 50u, 0u },
+    [NODE_SRV_ROW_PASS_STAT] = { LINK_PAGE_PASS_STAT, LINK_PT_COUNT, 500u, 0u },
+    [NODE_SRV_ROW_OUTPUTS]   = { LINK_PAGE_OUTPUTS, LINK_OS_COUNT, 1000u, 0u },
+    [NODE_SRV_ROW_OUTPUTS_HI] = { LINK_PAGE_OUTPUTS_HI, LINK_OS_COUNT, 1000u, 0u },
+    [NODE_SRV_ROW_CHAN_CFG]  = { LINK_PAGE_CHAN_CFG, LINK_CC_COUNT, 1000u, 0u },
+    [NODE_SRV_ROW_CHAN_CFG_HI] = { LINK_PAGE_CHAN_CFG_HI, LINK_CC_COUNT, 1000u, 0u },
 };
 
 /**
@@ -36,7 +45,29 @@ void node_srv_poll_init(node_srv_poll_t *p)
     for (unsigned k = 0; k < (unsigned)NODE_SRV_ROWS; ++k) {
         p->last_ms[k] = 0u;
         p->taken[k] = false;
+        p->off[k] = (NODE_SRV_ROWS_COND & (1u << k)) != 0u;
     }
+}
+
+void node_srv_poll_set(node_srv_poll_t *p, node_srv_row_t row, bool on)
+{
+    if (row >= 0 && row < NODE_SRV_ROWS) {
+        p->off[row] = !on;
+    }
+}
+
+uint32_t node_srv_poll_wanted(uint16_t hardware, bool throttle)
+{
+    uint32_t m = 0u;
+    if (hardware == NODE_SRV_IOMCU_BOARD) {
+        m |= (1u << NODE_SRV_ROW_PASS) | (1u << NODE_SRV_ROW_PASS_STAT);
+    } else if (hardware == NODE_SRV_IOMCU_BOARD_RSN9) {
+        m |= (1u << NODE_SRV_ROW_CHANNELS) | (1u << NODE_SRV_ROW_CHANNELS_HI);
+    }
+    if (throttle) {
+        m |= 1u << NODE_SRV_ROW_BENCH;
+    }
+    return m;
 }
 
 node_srv_row_t node_srv_poll_next(const node_srv_poll_t *p, uint32_t now_ms,
@@ -44,6 +75,9 @@ node_srv_row_t node_srv_poll_next(const node_srv_poll_t *p, uint32_t now_ms,
 {
     for (unsigned k = 0; k < (unsigned)NODE_SRV_ROWS; ++k) {
         const node_srv_row_t row = (node_srv_row_t)k;
+        if (p->off[k]) {
+            continue;
+        }
         if (!p->taken[k]
             || mstime_elapsed(now_ms, p->last_ms[k], period_of(row, fast))) {
             return row;
