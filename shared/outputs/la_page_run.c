@@ -20,27 +20,6 @@ _Static_assert((int)LA_END_NONE == (int)LINK_LA_END_NONE
                "LA_CTL's END is the session's la_end_t");
 
 /**
- * @brief Count a capture the session started since the last look.
- *
- * @param a  The adapter.
- */
-static void note_gen(la_page_run_t *a)
-{
-    const la_run_t *r = a->run;
-    if (r->state == LA_IDLE) {
-        return;
-    }
-    if (!a->seen || r->t0 != a->t0) {
-        a->seen = true;
-        a->t0 = r->t0;
-        ++a->gen;
-        if (a->gen == 0u) {
-            a->gen = 1u;   /* 0 means no capture yet */
-        }
-    }
-}
-
-/**
  * @brief The layout of the session's stream.
  *
  * @param s  Its figures.
@@ -60,16 +39,18 @@ static link_la_format_t format_of(const la_status_t *s)
  * @param ctx  The adapter.
  * @param out  The source's state.
  */
+/* la_src_t's member takes a non-const void *ctx; this one only reads the
+ * adapter (the session it names is not const). */
+// cppcheck-suppress constParameterCallback
 static void src_status(void *ctx, la_src_status_t *out)
 {
-    la_page_run_t *a = (la_page_run_t *)ctx;
+    const la_page_run_t *a = (const la_page_run_t *)ctx;
     la_status_t s;
 
-    note_gen(a);
     la_run_status(a->run, &s);
     memset(out, 0, sizeof(*out));
     out->trig = LINK_LA_NO_TRIG;
-    out->gen = a->gen;
+    out->gen = s.gen;
     if (s.state == LA_IDLE) {
         out->state = LINK_LA_IDLE;
         return;
@@ -128,15 +109,17 @@ static uint32_t src_read(void *ctx, uint32_t off, uint8_t *dst, uint32_t n)
  * @param gpio  The GPIO it names, out.
  * @return      The link_la_ref_t.
  */
+/* la_src_t's member takes a non-const void *ctx; this one only reads the
+ * adapter (the session it names is not const). */
+// cppcheck-suppress constParameterCallback
 static link_la_ref_t src_arm(void *ctx, const la_req_t *req, la_err_t *err,
                              uint8_t *gpio)
 {
-    la_page_run_t *a = (la_page_run_t *)ctx;
+    const la_page_run_t *a = (const la_page_run_t *)ctx;
     la_run_t *r = a->run;
 
     switch (la_run_arm(r, req, NULL, 0u)) {
     case LA_ARM_OK:
-        note_gen(a);
         return LINK_LA_REF_NONE;
     case LA_ARM_RUNNING:
         return LINK_LA_REF_RUNNING;
