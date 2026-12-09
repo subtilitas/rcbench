@@ -60,6 +60,9 @@ extern "C" {
 /** @brief The IOmcu board the node takes: 3, the remote servo node's
  *         Core2350B (OUTBIND_BOARD_RSN in shared/outputs/out_bind.h). */
 #define NODE_SRV_IOMCU_BOARD 3u
+/** @brief The other IOmcu board the node takes: 4, the rsn9 carrier's
+ *         RP2354B (OUTBIND_BOARD_RSN9). */
+#define NODE_SRV_IOMCU_BOARD_RSN9 4u
 /** @brief The lowest protocol the node takes: 4.41, the first with board
  *         3's pages. @{ */
 #define NODE_SRV_PROTO_MAJOR 4u   /**< the major, exactly */

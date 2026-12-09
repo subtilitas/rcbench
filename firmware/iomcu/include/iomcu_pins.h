@@ -24,6 +24,7 @@
 #define RCBENCH_IOMCU_PINS_H
 
 #include "out_bind.h"
+#include "rsn9_pins.h"
 
 /**
  * @brief Which board this image is built for.
@@ -37,10 +38,14 @@
  * heartbeat pins below are the same on both.  rsn builds the remote servo
  * node's Core2350B (IOMCU_BOARD_RSN=1, shared/outputs/out_board_rsn.c and
  * rsn_pins.h): its heartbeat is GPIO 3 as well, and it has no CAN
- * controller.  A further board appends an entry to k_boards in
+ * controller.  rsn9 builds the rsn9 carrier's RP2354B (IOMCU_BOARD_RSN9=1,
+ * shared/outputs/out_board_rsn9.c and rsn9_pins.h): no CAN controller,
+ * heartbeat on GPIO 37.  A further board appends an entry to k_boards in
  * shared/outputs/out_bind.c and a value here.
  */
-#if defined(IOMCU_BOARD_RSN) && IOMCU_BOARD_RSN
+#if defined(IOMCU_BOARD_RSN9) && IOMCU_BOARD_RSN9
+#define IOMCU_BOARD_ID  ((uint16_t)OUTBIND_BOARD_RSN9)
+#elif defined(IOMCU_BOARD_RSN) && IOMCU_BOARD_RSN
 #define IOMCU_BOARD_ID  ((uint16_t)OUTBIND_BOARD_RSN)
 #elif defined(IOMCU_BOARD_RBMOD) && IOMCU_BOARD_RBMOD
 #define IOMCU_BOARD_ID  ((uint16_t)OUTBIND_BOARD_RBMOD)
@@ -51,12 +56,14 @@
 /**
  * @brief Whether the board carries the XL2515 CAN controller: 1 on the
  *        RP2350-CAN module and the rbmod carrier, 0 on the remote servo
- *        node, whose GPIO 8 to 12 are port switch enables.
+ *        node and the rsn9 carrier, whose GPIO 8 to 12 are port switch
+ *        enables.
  *
  * Without it can_start() leaves the controller's pins alone and the link
  * has no transport in this image.
  */
-#if defined(IOMCU_BOARD_RSN) && IOMCU_BOARD_RSN
+#if (defined(IOMCU_BOARD_RSN) && IOMCU_BOARD_RSN) \
+    || (defined(IOMCU_BOARD_RSN9) && IOMCU_BOARD_RSN9)
 #define IOMCU_HAS_CAN 0
 #else
 #define IOMCU_HAS_CAN 1
@@ -68,9 +75,21 @@
  * (docs/Safety.md).
  *
  * An input here: the IOmcu gates its own outputs from it and checks the
- * period in firmware, because noise can fake a heartbeat.
+ * period in firmware, because noise can fake a heartbeat.  GPIO 3 on
+ * boards 1 to 3; the rsn9 carrier's is GPIO 37 (HB_MCU), its GPIO 3 being
+ * the link's UART0 RX (IOMCU_BEAT_PIN).
  */
 #define IOMCU_HEARTBEAT_PIN  3
+
+/**
+ * @brief The heartbeat's pin of the board this image is for: IOMCU_HEARTBEAT_PIN,
+ *        or RSN9_PIN_HEARTBEAT on the rsn9 carrier.
+ */
+#if defined(IOMCU_BOARD_RSN9) && IOMCU_BOARD_RSN9
+#define IOMCU_BEAT_PIN       RSN9_PIN_HEARTBEAT
+#else
+#define IOMCU_BEAT_PIN       IOMCU_HEARTBEAT_PIN
+#endif
 
 /**
  * @brief The CAN controller: the module's XL2515 (MCP2515-compatible) behind
@@ -123,6 +142,9 @@
      | (1ull << IOMCU_CAN_PIN_MISO)             \
      | (1ull << IOMCU_CAN_PIN_CS)               \
      | (1ull << IOMCU_CAN_PIN_INT))
+#elif defined(IOMCU_BOARD_RSN9) && IOMCU_BOARD_RSN9
+/* The rsn9 carrier: every GPIO but S1 to S9 (rsn9_pins.h). */
+#define IOMCU_RESERVED_PINS (~RSN9_OUT_MASK)
 #else
 /* The remote servo node: the heartbeat, the UART to the ES3C28P, the rail
  * and port switch enables, the strap, the critical alert, the LED and the

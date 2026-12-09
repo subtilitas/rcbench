@@ -626,7 +626,7 @@ abgelehnter Frame an ihrem 0x00.
 
 | Austausch | Alle |
 | --- | --- |
-| IDENTITY: Board 3, Protokoll 4.41 oder später | nach jedem Verbindungsaufbau; ein anderes Board oder ein älteres Protokoll wird abgelehnt |
+| IDENTITY: Board 3 oder 4, Protokoll 4.41 oder später | nach jedem Verbindungsaufbau; ein anderes Board oder ein älteres Protokoll wird abgelehnt |
 | CONTROL schreiben: ARM und THROTTLE | 50ms |
 | STATUS lesen, 10 Register | 500ms; 50ms, solange ein Fehlerbit gesetzt ist oder ein ARM wartet |
 | POWER lesen, 6 Register | 100ms |

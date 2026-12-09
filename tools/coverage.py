@@ -725,6 +725,8 @@ DATA_ONLY = {
     "shared/outputs/out_board_rbmod.c",
     # The remote servo node's pin catalogue and role table.
     "shared/outputs/out_board_rsn.c",
+    # The rsn9 carrier's pin catalogue and role table.
+    "shared/outputs/out_board_rsn9.c",
     # The Wi-Fi page's file manager as C strings, by tools/gen_web_blob.py.
     "shared/webaccess/wa_web_blob.c",
     # The settings' schema, one row per setting.

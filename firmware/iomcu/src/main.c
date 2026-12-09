@@ -32,6 +32,7 @@
 
 #include "iomcu_link.h"
 #include "iomcu_pins.h"
+#include "iomcu_rsn9_hw.h"
 #include "bench_state.h"
 #include "board_fix.h"
 #include "dshot.h"
@@ -415,6 +416,27 @@ static void loop_watch_feed_window(void)
     }
 }
 
+#if IOMCU_BOARD_RSN9
+/** @brief A chip before A4 binds no output (iomcu_rsn9_hw.c). */
+#define board_chip_refused() rsn9_chip_refused()
+#else
+/** @brief A chip before A4 binds no output (iomcu_rsn.c). */
+#define board_chip_refused() rsn_chip_refused()
+#endif
+
+#if IOMCU_BOARD_RSN9
+/**
+ * @brief Before a flash window on the rsn9 carrier: RAIL_EN low while the
+ *        rail is on, since no interrupt runs in the window
+ *        (rsn9_window()), then the watchdog's feed.
+ */
+static void rsn9_feed_window(void)
+{
+    rsn9_window();
+    loop_watch_feed_window();
+}
+#endif
+
 /**
  * @brief Before the update's restart: the queued frames out (the
  *        transport's drain, can_drain() on CAN), and the watchdog's mark taken back, so the start
@@ -439,6 +461,10 @@ int main(void)
     /* The remote servo node's rail and port switches off, first of all
      * (iomcu_rsn.c); nothing on the other boards. */
     rsn_pins_off();
+#if IOMCU_BOARD_RSN9
+    /* The rsn9 carrier's pads by its rules, RAIL_EN and PORT_EN low. */
+    rsn9_pins_off();
+#endif
     /*
      * The programming ports' 5V off before anything else, on a board that
      * switches it (the rbmod carrier's GP21).  The PROG_SUPPLY page drives
@@ -451,7 +477,11 @@ int main(void)
      * the loop's watchdog goes to STATUS as LINK_FAULT_WATCHDOG.  The bench
      * console build never enables that watchdog. */
     loop_watch_init(&s_loop_watch, IOMCU_CONSOLE != 0, reset_start());
+#if IOMCU_BOARD_RSN9
+    out_store_before_window(rsn9_feed_window);
+#else
     out_store_before_window(loop_watch_feed_window);
+#endif
 
     s_state.identity[LINK_ID_PROTOCOL_MAJOR] = LINK_PROTOCOL_MAJOR;
     s_state.identity[LINK_ID_PROTOCOL_MINOR] = LINK_PROTOCOL_MINOR;
@@ -487,6 +517,10 @@ int main(void)
     /* The remote servo node reads its chip's stepping here, before any
      * output is restored: on a chip before A4 nothing is bound below. */
     rsn_boot(&s_state);
+#if IOMCU_BOARD_RSN9
+    /* The rsn9 carrier's stepping, I2C blocks and VIN and RAIL sampler. */
+    rsn9_boot(s_state.identity);
+#endif
     /* And its pass-through, before any slot: MIRROR and CAPTURE take PIO0
      * at GPIO base 16 while the block is empty (iomcu_pass.c). */
     thru_boot((uint32_t)to_ms_since_boot(get_absolute_time()));
@@ -530,7 +564,7 @@ int main(void)
     }
     const bool have_ifaces = have_saved || roles != NULL;
     /* A refused chip binds no output: every pad stays in its reset state. */
-    if (have_saved && !rsn_chip_refused()) {
+    if (have_saved && !board_chip_refused()) {
         memcpy(s_state.slots, saved.slots, sizeof(saved.slots));
         memcpy(&s_state.slots[LINK_OS_COUNT], saved.slots_hi,
                sizeof(saved.slots_hi));
@@ -736,6 +770,9 @@ int main(void)
     link_dev_init(&s_dev, k_pages, count_of(k_pages), &s_state, now0);
     /* On a refused chip whatever could drive a pin is refused. */
     rsn_link(&s_dev);
+#if IOMCU_BOARD_RSN9
+    rsn9_link(&s_dev);
+#endif
 #if IOMCU_CONSOLE
     /* The bench console on the same pages, through link_dev_apply(): it
      * does not feed the link's silence watchdog. */
@@ -904,12 +941,19 @@ int main(void)
             link_dev_latch_arm(&s_dev);
             outputs_off();
         }
+#if IOMCU_BOARD_RSN9
+        /* The LED, and the heartbeat pin's pull-down by the link (F3). */
+        rsn9_pass(now, s_last_rx_ms);
+#endif
         const safety_gate_t gate =
             safety_gate_step(&s_beat, heartbeat_edge(), &s_dev,
                              s_state.control, now);
         if (gate.off) {
             outputs_off();   /* fires on the edge only */
             rsn_off();       /* the node's rail and ports with them */
+#if IOMCU_BOARD_RSN9
+            rsn9_off();
+#endif
         }
 
         /*
