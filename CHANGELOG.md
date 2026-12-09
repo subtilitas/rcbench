@@ -127,6 +127,11 @@ history is in git.
 
 ### Fixed
 
+- MORE > COMPARE in LOGS lists a run log renamed on a computer or in FILES
+  (`MYTEST.CSV`) in the choice list of every kind. Two renamed files, or a
+  renamed one and an original, compare; a renamed file of another kind is
+  listed and refused by its header with `holds another kind of run`. A file
+  named as another kind stays unlisted.
 - OPEN in FILES on a CSV file in a folder made with NEW, such as
   `Meine Logs` or `USER/LOGS/Sommer`, opens it in LOGS, read from that
   folder on the USER tab: a run file the bench wrote in the plot, any other

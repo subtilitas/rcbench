@@ -4501,9 +4501,14 @@ Zeilen von 56px, 7 auf einmal, durch Ziehen verschoben:
 - die Dateien der Seite, deren Name die Art der Referenz nennt (LIMITnnn,
   RUDDRnnn, ATESTnnn, SERVOnnn oder BENCHnnn, MOTORnnn oder ESCnnn,
   SUPPLnnn oder BENCHnnn; ein BENCHnnn von Firmware 0.21.0 und älter ist
-  ein SERVO- oder ein SUPPLY-Lauf, was sein Kopf beim Laden unterscheidet),
-  neueste zuerst, jede mit ihrem Datum; die Referenz und eine Datei einer
-  anderen Zeile stehen nicht darin;
+  ein SERVO- oder ein SUPPLY-Lauf, was sein Kopf beim Laden unterscheidet)
+  und die CSV-Dateien, deren Name keine Art kennt (ein Lauf, der am Computer
+  oder in FILES umbenannt wurde, etwa `MYTEST.CSV`; sein Kopf entscheidet
+  beim Laden, und eine Datei einer anderen Art wird abgelehnt),
+  neueste zuerst, jede mit ihrem Datum; die nummerierten Dateien stehen vor
+  den umbenannten, die in Namensreihenfolge folgen; eine Datei, deren Name
+  eine andere Art nennt, die Referenz und eine Datei einer anderen Zeile
+  stehen nicht darin;
 - ÄLTERE DATEIEN, wenn eine Seite folgt.
 
 Die Seite ist die der Dateiliste: 48 Einträge des Ordners, Berichte und

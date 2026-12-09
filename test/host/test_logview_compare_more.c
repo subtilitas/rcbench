@@ -2,7 +2,8 @@
  * @file test_logview_compare_more.c
  * @brief LOGS' comparison beside the bench's other views: set voltages
  *        compared in whole millivolts; a BENCH-named supply run listed;
- *        one cursor, the knob and the readout under the plot; TABLE taking
+ *        renamed run logs listed beside the originals; one cursor, the knob
+ *        and the readout under the plot; TABLE taking
  *        the knob first and showing the compared files' figures; no EVENT
  *        line over a comparison; a compared file's unreadable cells named;
  *        a press held across GRAPH | TABLE cancelled.
@@ -83,6 +84,71 @@ TEST_CASE(a_bench_named_supply_run_is_listed_and_compared)
     REQUIRE(choose(1, "BENCH001.CSV"));
     done();
     CHECK_EQ(log_compare_files(), 2);
+}
+
+/* A run log renamed on a computer has no name a kind knows; its header
+ * does.  A renamed file is the reference or a partner beside renamed and
+ * original ones; a renamed file of another kind is listed and refused by
+ * its header; a file named as another kind is not listed. */
+TEST_CASE(renamed_files_are_listed_and_compared)
+{
+    char msg[160];
+    make_card();
+    card_add("MYTEST.CSV", g_a);
+    card_add("Test B.csv", g_b);
+    card_add("SUPPLY dry.CSV", g_suppl_a);
+    card_add("notes.TXT", "x");
+    /* Renamed with renamed, then with an original. */
+    open_name("MYTEST.CSV");
+    open_panel();
+    REQUIRE(choose(1, "Test B.csv"));
+    REQUIRE(choose(2, "LIMIT002.CSV"));
+    /* Row 3's list: not the reference, not a file in another row, not a
+     * report-like or non-CSV file, not a file named as another kind. */
+    tap(LV_CMP_ROW_CX, LV_CMP_ROW_CY(3));
+    draw();
+    CHECK(log_compare_pick_count() > 1);
+    CHECK_EQ(pick_index("MYTEST.CSV"), -1);
+    CHECK_EQ(pick_index("Test B.csv"), -1);
+    CHECK_EQ(pick_index("LIMIT002.CSV"), -1);
+    CHECK_EQ(pick_index("notes.TXT"), -1);
+    CHECK_EQ(pick_index("SUPPL010.CSV"), -1);
+    CHECK(pick_index("LIMIT003.CSV") >= 0);
+    tap_pick(0);
+    done();
+    CHECK_EQ(log_compare_files(), 3);
+    /* An original reference with a renamed partner. */
+    open_name("LIMIT001.CSV");
+    open_panel();
+    REQUIRE(choose(1, "MYTEST.CSV"));
+    REQUIRE(choose(2, "Test B.csv"));
+    done();
+    CHECK_EQ(log_compare_files(), 3);
+    /* A renamed file of another kind is listed; its header refuses it. */
+    open_name("LIMIT001.CSV");
+    open_panel();
+    tap(LV_CMP_ROW_CX, LV_CMP_ROW_CY(1));
+    draw();
+    CHECK_EQ(pick_index("SUPPL010.CSV"), -1);
+    const int r = pick_index("SUPPLY dry.CSV");
+    REQUIRE(r >= 0);
+    tap_pick(r);
+    CHECK_STR_EQ(log_compare_name(1), "");
+    CHECK_STR_EQ(log_compare_message(msg, sizeof(msg)),
+                 "SUPPLY dry.CSV holds another kind of run.");
+    /* The same from a renamed supply run: LIMIT files stay unlisted. */
+    open_name("SUPPLY dry.CSV");
+    open_panel();
+    tap(LV_CMP_ROW_CX, LV_CMP_ROW_CY(1));
+    draw();
+    CHECK(pick_index("SUPPL010.CSV") >= 0);
+    CHECK(pick_index("BENCH001.CSV") >= 0);
+    CHECK_EQ(pick_index("LIMIT002.CSV"), -1);
+    CHECK(pick_index("MYTEST.CSV") >= 0);
+    CHECK_EQ(pick_index("SUPPLY dry.CSV"), -1);
+    CHECK_EQ(pick_index("notes.TXT"), -1);
+    tap_pick(0);
+    done();
 }
 
 /* A comparison has one cursor on the reference's rows and the whole range:
@@ -171,6 +237,7 @@ int main(void)
 {
     RUN(set_voltages_0v1_apart_are_not_marked);
     RUN(a_bench_named_supply_run_is_listed_and_compared);
+    RUN(renamed_files_are_listed_and_compared);
     RUN(a_comparison_has_one_cursor_the_knob_moves);
     RUN(the_knob_scrolls_table_before_the_comparison);
     RUN(a_comparison_draws_no_event_lines);
