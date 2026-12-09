@@ -73,6 +73,7 @@ measured.
 | CONTROL: ARM, THROTTLE, MOTOR_POLES, CLEAR | yes | answered from the copy: ARM arms once, CLEAR lifts the failsafe once |
 | a write that stops: ARM 0, SUPPLY OFF, PROG_SUPPLY OFF | yes | as any write. The stop at the panel does not wait for it: the heartbeat stops in the pass of the STOP, whatever the link waits for |
 | a step of a programming port: KST, HITEC, ESC_WIRE, ESC_DATA, YGE_PROG, YGE_DATA | yes | answered from the copy; the servo or ESC (electronic speed controller) gets the step once |
+| LA_CTL's command and LA_DATA's block number | yes | answered from the copy; a command sent again with the same SEQ is acknowledged and not done again |
 | UPDATE_CTL and UPDATE_DATA at the check after a link-up: HASH_RUNNING, BUY, ABORT | yes | answered from the copy |
 | the update itself, BEGIN to FINISH | no | the update takes the link down first and runs unnumbered; a COMMIT sent again is harmless ([The transfer](#the-transfer)) |
 | ACTIVATE | no | the IOmcu restarts 20ms after its answer, and a repeat could reach the new image as a command of its own |
@@ -136,7 +137,7 @@ started, which is a different diagnosis from a bus with no errors.
 ## Protocol
 
 The protocol uses pages of up to 32 sixteen-bit registers, read and written in windows. The
-IOmcu transmits only in answer to a request. Protocol version 4.42. The
+IOmcu transmits only in answer to a request. Protocol version 4.43. The
 major version is register 0 of page 0. The major version changes when a register
 changes meaning or a page is renumbered. The minor version changes when a page or
 register is added at the end, where an older panel can ignore it.
@@ -264,7 +265,11 @@ only ([Slots and channels 9 to 16](#slots-and-channels-9-to-16)). From
 4.42 YGE_PROG (0x44) and YGE_DATA (0x45) program a YGE ESC over its
 telemetry wire on a programming port, and the IOmcu reports `LINK_CAP_YGE`;
 an older IOmcu refuses both with BAD_PAGE
-([Programming for YGE ESCs](LinkYge.md)).
+([Programming for YGE ESCs](LinkYge.md)). From 4.43 the logic analyser
+image, which reports `LINK_CAP_LA_IMAGE`, serves LA_CTL (0x46) and LA_DATA
+(0x47): they control the bench logic analyser (LA) and carry its capture.
+The normal images and an older IOmcu refuse both with BAD_PAGE
+([The logic analyser pages](#the-logic-analyser-pages)).
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.
 
@@ -1177,6 +1182,8 @@ per 5s offer.
 | 0x43 | POWER | read, write | the servo rail's master switch and the 9 port switches of the remote servo node (since 4.41, board 3 only; boards 1 and 2 refuse it with BAD_PAGE): register 0 `RAIL` (0 or 1), 1 `FITTED` (bit k a switch on port k; 0 without the switches), 2 `PORT_ON` (bit k port k on as driven), 3 `PORT_WANT` (bit k the panel asks for port k), 4 `TRIPPED` (bits 0 to 8 channel k's critical alert flag, bit 9 CRIT_N low, bit 10 a switch in thermal shutdown, bit 11 a SENSE_LIMIT trip), 5 `BEC` (bit k port k read 500mV or more at the last BEC check). Registers 0 and 3 take writes; the rest refuse them with READ_ONLY. [The POWER page](#the-power-page) has the rules |
 | 0x44 | `YGE_PROG` | read, write | programming for YGE ESCs over the ESC's telemetry wire on a programming port (since 4.42): state, line, result, the read copy's identity, operations ([Programming for YGE ESCs](LinkYge.md)) |
 | 0x45 | `YGE_DATA` | read, write | 32 values of the read copy, the draft or the last table received, the block `YGE_PROG` names (since 4.42) |
+| 0x46 | `LA_CTL` | read, write | the bench logic analyser (since 4.43): 22 registers of state, the last command's SEQ and refusal, the capture's format, span, mask, rate, count, trigger, length, CRC-32, blocks, number and flags; a command in registers 0 to 3 and a request staged in 4 to 19 ([The logic analyser pages](#the-logic-analyser-pages)) |
+| 0x47 | `LA_DATA` | read, write | the capture held, 62 bytes a block: register 0 the block, written to name it, registers 1 to 31 its bytes (since 4.43) |
 | 0xE0 | `CONSOLE` | read, write | exists only in debug console builds (`IOMCU_CONSOLE`); no released image has it: [The bench console](BenchConsole.md#over-the-link-with-no-usb-on-the-iomcu) |
 | 0xF0 | UPDATE_CTL | read, write | the IOmcu's own firmware update (since 4.22; frozen across majors): 32 registers. Version, state, error, slot, slot sectors, next block, image size, then the command in register 8 with up to 3 arguments, and a SHA-256 digest in registers 16 to 31. A write that is not a command is refused with READ_ONLY. [Firmware update over the link](#firmware-update-over-the-link) has the rules. Nothing is kept |
 | 0xF1 | UPDATE_DATA | read, write | the 64 bytes of the block in hand, low byte first in each register (since 4.22; frozen across majors): 32 registers. FINISH takes the expected SHA-256 from registers 0 to 15. Nothing is kept |
@@ -1547,6 +1554,117 @@ either half, a link lost at every transaction of a fetch, a kept drawing
 under the same board ID with another hash, and a board the panel's build
 does not know. `test/tools/test_gen_board_drawing.py` holds the generator to
 the same rules.
+
+### The logic analyser pages
+
+From 4.43 the LA image (`rcbench-iomcu-la`, IDENTITY's capabilities
+`LINK_CAP_LA_IMAGE` alone) serves LA_CTL (0x46) and LA_DATA (0x47). They
+start a capture of the bench logic analyser (LA), report it, and carry it
+to the panel ([The bench logic analyser](LogicAnalyser.md#the-la-image)).
+The normal images have no LA code and refuse both pages with BAD_PAGE, as
+any page they do not serve. The pages hold no capture. A capture source
+does, behind the interface `la_src_t` in
+`shared/outputs/include/la_page.h`; in the LA image that is the session
+of `firmware/iomcu/src/la_hw.c` (`shared/outputs/la_page_run.c`). Pages
+without a source read `IDLE`, clear `FLAGS` bit 0 and refuse ARM with
+`NO_SOURCE`. The rules in code are `shared/outputs/la_page.c`; the
+panel's side is `shared/outputs/la_xfer.c`.
+
+LA_CTL, read. A 32-bit value takes two registers, the low word first.
+
+| Register | Name | Meaning |
+| --- | --- | --- |
+| 0 | `STATE` | 0 `IDLE` nothing held or running, 1 `WAIT` running and waiting for the trigger, 2 `RUN` the trigger fired, 3 `DONE` a capture ended and is held |
+| 1 | `SEQ` | the SEQ of the last command taken |
+| 2 | `REF` | why the last command started nothing: 0 it started or had nothing to do, 1 `ARMED`, 2 `UPDATE`, 3 `NO_SOURCE`, 4 `RUNNING`, 5 `STAGED`, 6 `RANGE`, 7 `CONFIG`, 8 `NO_ROOM` |
+| 3 | `CFG` | low byte the configuration check's refusal of the last ARM (`la_err_t`), high byte the GPIO it names, 0xFF none |
+| 4 | `END` | why the capture held ended: 1 the buffer filled, 2 STOP, 3 the bank switched to ARMED, 4 the timeout, 5 a pin found driving |
+| 5 | `FORMAT` | the layout LA_DATA serves: 1 edge (5 bytes an event), 2 wide edge (8 bytes), 3 raw at 4 bits a sample, 4 raw at 1 byte |
+| 6 | `SPAN` | low byte the GPIO of state bit 0, high byte the span's width |
+| 7, 8 | `MASK` | the selected pins' bits in a state |
+| 9, 10 | `RATE` | raw mode the sample rate, edge mode the stamp clock, Hz |
+| 11, 12 | `COUNT` | events or samples held |
+| 13, 14 | `TRIG` | the event or sample of the trigger; 0xFFFFFFFF none |
+| 15, 16 | `BYTES` | the capture's length, bytes |
+| 17, 18 | `CRC` | CRC-32 over the bytes, as ZIP takes it (`link_crc32()`) |
+| 19 | `BLOCKS` | blocks of 62 bytes |
+| 20 | `GEN` | the capture's number: 1 more for every capture started, modulo 65536 |
+| 21 | `FLAGS` | bit 0 a capture source, bit 1 the capture dropped a state, bit 2 a selected pin is one the bench holds |
+
+`FORMAT`, `SPAN`, `MASK` and `RATE` describe the capture from its start.
+`END`, `COUNT`, `BYTES`, `CRC` and `BLOCKS` read 0 until it is held. The
+layouts are those of `protocols/la/include/la_fmt.h`, with event or sample
+0 at byte 0 and a capacity of `COUNT`.
+
+LA_CTL, write. Registers 0 to 3 are one frame, a command: the operation (1
+ARM, 2 STOP, 3 CLEAR), its SEQ, for ARM `link_kst_crc()` of registers 4 to
+19, and 0. A window that starts inside the frame or holds part of it is
+refused with BAD_RANGE. Registers 4 to 19 stage the request of an ARM:
+
+| Register | Staged |
+| --- | --- |
+| 4, 5 | the GPIOs of pins 0 to 3, a byte each, pin 0 in register 4's low byte; 0xFF none, and no pin after a 0xFF |
+| 6 | low byte the mode (0 edge, 1 raw), high byte the pull (0 none, 1 up, 2 down) |
+| 7, 8 | the raw sample rate asked for, Hz |
+| 9 | low byte the trigger (0 none, 1 first edge, 2 level, 3 UART pattern), high byte its GPIO |
+| 10 | low byte the level, high byte the share before the trigger, percent |
+| 11, 12 | the timeout, ms |
+| 13, 14 | the UART trigger's baud rate |
+| 15 | bytes of the pattern, 0 to 8 |
+| 16 to 19 | the pattern, 2 bytes a register, the first in the low byte |
+
+A command whose SEQ is `SEQ` + 1 modulo 65536 is taken. The same SEQ with
+the same operation is a repeat: acknowledged and not done again, so a
+lost acknowledgement never arms twice. Any other SEQ, an unknown
+operation or a register 3 other than 0 is refused with BAD_VALUE. A
+command taken that starts nothing is acknowledged, and `REF` says why.
+
+| Command | Rule |
+| --- | --- |
+| ARM | refused while the bank is ARMED or asked to arm (`ARMED`; in the LA image a non-zero ARM written to CONTROL since the last pass), while a firmware update session or an image on trial holds the IOmcu (`UPDATE`), without a source, while a capture runs (`RUNNING`), when register 2 is not the CRC of the staged registers (`STAGED`), for staged registers that cannot be a request (`RANGE`), when the configuration check refuses it (`CONFIG`, `CFG` names the refusal) and when no PIO block, state machine or DMA channel is free (`NO_ROOM`). Taken, it drops the capture held and names block 0 |
+| STOP | ends a capture that waits or runs; the data is kept and `END` reads 2. With nothing running it does nothing |
+| CLEAR | drops the capture held; refused while one runs (`RUNNING`) |
+
+An ARM ends a capture that waits or runs in the pass that takes it, and
+the data is kept: `END` reads 3. In the LA image CONTROL refuses every
+non-zero ARM with NOT_ARMED, and that ARM still ends the capture. The LA
+drives no pin, so the link's failsafe leaves a capture running.
+A capture that ended reads `RUN` until its CRC-32 covers the data (the
+session computes it in slices of 512 bytes a pass), then `DONE`.
+
+LA_DATA. A write of register 0 names the block; registers 1 to 31 refuse
+writes with READ_ONLY. The block number is refused with BUSY while no
+capture is held and with BAD_VALUE at or past `BLOCKS`. A read gives the
+block number and its 62 bytes, the low byte of a register first; the bytes
+past the capture read 0. While no capture is held register 0 reads 0xFFFF
+and the rest 0. The longest capture the pages carry is 65,535 blocks,
+4,063,170 bytes; a longer one reads `BLOCKS` 0 and is not served.
+
+The panel fetches a capture as it fetches the board drawing: it names a
+block, reads the page in a READ and a READ_HELD, and places the block only
+when register 0 is the block it named. A transaction not answered, or a
+block with another number, is asked for again, up to 4 times in a row;
+after that the fetch stops and carries on from the last good block when
+the link is back. At the end the panel reads LA_CTL again and refuses a
+capture whose `GEN`, `BYTES` or `CRC` changed. A capture that does not
+match its CRC is fetched once more from block 0 and then refused. A block
+takes 3 exchanges; the fetch's rate on the bench is not measured.
+
+| Panel | IOmcu | Behaviour |
+| --- | --- | --- |
+| 4.43 | 4.43 | as above |
+| 4.43 | 4.43, normal image | the IOmcu refuses both pages with BAD_PAGE; the panel sends them to an IOmcu that reports `LINK_CAP_LA_IMAGE` only |
+| 4.43 | 4.42 or older | the IOmcu refuses both pages with BAD_PAGE |
+| 4.42 or older | 4.43, LA image | the panel never reads or writes the pages; it sees an IOmcu with no output |
+
+`test_la_page` holds the pages to these rules against a source in memory,
+and `test_la_page_run` against the LA's session (`protocols/la/la_run.c`)
+on a model of the pins and the engine.
+`test_la_xfer` fetches a capture of 17 blocks through the link's own code
+(`link_host`, `link_port`, the CAN frames, `link_dev`) with the request or
+the reply of each exchange lost in turn, with frames lost at random, with a
+link that stays lost, with a block changed on the way, with a CRC that
+does not match, and with the capture replaced or cleared during the fetch.
 
 ### Boards with soldered pins
 

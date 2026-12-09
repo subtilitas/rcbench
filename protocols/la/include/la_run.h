@@ -238,6 +238,10 @@ typedef struct {
     uint32_t   crc_off;      /**< bytes it covers */
     bool       crc_ok;       /**< it covers the whole stream */
     uint8_t    news;         /**< LA_NEWS_* bits */
+    uint16_t   gen;          /**< captures started, counted at each
+                                  successful la_run_arm(), modulo 65536
+                                  with 0 skipped; kept by la_run_arm() and
+                                  la_run_clear() */
 } la_run_t;
 
 /** @brief The session as a link page or a console line shows it. */
@@ -269,6 +273,7 @@ typedef struct {
     uint32_t       overflow;    /**< laps of the engine's ring */
     uint16_t       offs;        /**< STOP and failsafe edges seen */
     bool           crc_ok;      /**< @c crc covers the stream */
+    uint16_t       gen;         /**< captures started (la_run_t::gen) */
     uint32_t       crc;         /**< CRC-32 (IEEE 802.3) of the stream */
 } la_status_t;
 

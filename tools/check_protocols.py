@@ -484,6 +484,22 @@ ASSERTED = {
             "OUT_DSHOT_MAX_PINS >= OUT_MAX_SLOTS + LINK_PG_PORTS_MAX",
         ),
     },
+    "la": {
+        # LA_CTL stages the request's 4 pins and 8 pattern bytes.
+        "shared/outputs/la_page.c": (
+            "LA_MAX_PINS == 4u",
+            "LA_PATTERN_MAX == 8u",
+        ),
+        # LA_CTL's END is the session's la_end_t.
+        "shared/outputs/la_page_run.c": (
+            "(int)LA_END_NONE == (int)LINK_LA_END_NONE "
+            "&& (int)LA_END_FULL == (int)LINK_LA_END_FULL "
+            "&& (int)LA_END_STOP == (int)LINK_LA_END_STOP "
+            "&& (int)LA_END_ARMED == (int)LINK_LA_END_ARMED "
+            "&& (int)LA_END_TIMEOUT == (int)LINK_LA_END_TIMEOUT "
+            "&& (int)LA_END_PIN == (int)LINK_LA_END_PIN",
+        ),
+    },
     "kst": {
         "shared/bench/kst_link.c": (
             "KST_REG_COUNT == 2u * LINK_KS_IMAGE_REGS",

@@ -70,6 +70,26 @@ uint16_t link_crc(uint16_t crc, const void *data, size_t len);
  */
 uint32_t link_fnv1a32(uint32_t hash, const void *data, size_t len);
 
+/**
+ * @brief The published check value: link_crc32(0, "123456789", 9).
+ */
+#define LINK_CRC32_CHECK 0xCBF43926uL
+
+/**
+ * @brief CRC-32 as ZIP and IEEE 802.3 take it: polynomial 0x04C11DB7
+ * reflected (0xEDB88320), seed and final XOR 0xFFFFFFFF.
+ *
+ * The check of a logic analyser capture (LINK_LC_CRC_LO/HI), on the IOmcu
+ * and on the panel, and the CRC a ZIP entry of the same bytes carries.
+ * Continued from @p crc: 0 to start, or the value a previous call returned.
+ *
+ * @param crc The CRC so far, 0 to start.
+ * @param data The bytes to fold in.
+ * @param len Number of bytes in data.
+ * @return The CRC after the bytes.
+ */
+uint32_t link_crc32(uint32_t crc, const void *data, size_t len);
+
 #ifdef __cplusplus
 }
 #endif

@@ -17,6 +17,10 @@
  * logic analyser.  The link's failsafe leaves the capture running and is
  * counted (`offs`).
  *
+ * LA_CTL and LA_DATA (iomcu_la.h) start, stop and clear a capture and carry
+ * it to the panel; LA_CTL refuses ARM while CONTROL's ARM was asked and
+ * during an update.
+ *
  * The loop's watchdog (loop_watch.h) runs as in the normal image.
  *
  * SPDX-License-Identifier: MIT
@@ -31,6 +35,7 @@
 #include "iomcu.h"
 
 #include "iomcu_link.h"
+#include "iomcu_la.h"
 #include "iomcu_pins.h"
 #include "la_hw.h"
 #include "link_control.h"
@@ -141,6 +146,25 @@ static uint8_t ctl_write(void *ctx, uint8_t off, uint8_t n,
     return nack;
 }
 
+/**
+ * @brief Writes LA_CTL: ARM is refused while an ARM was asked on CONTROL
+ *        since the last pass, in this batch of frames included, and while
+ *        an update session or an image on trial holds the IOmcu.
+ * @param ctx unused
+ * @param off the first register
+ * @param n   registers
+ * @param in  their values
+ * @return 0, or a link_nack_t
+ */
+static uint8_t lactl_write(void *ctx, uint8_t off, uint8_t n,
+                           const uint16_t *in)
+{
+    (void)ctx;
+    const la_gate_t g = { .armed = s_arm_ask,
+                          .update = update_hw_holds_arm() };
+    return lap_ctl_write(off, n, in, &g);
+}
+
 /** @brief The pages this image serves. */
 static const link_page_t k_pages[] = {
     { LINK_PAGE_IDENTITY, LINK_ID_ALL,   ident_read, NULL },
@@ -150,6 +174,8 @@ static const link_page_t k_pages[] = {
       update_hw_ctl_write },
     { LINK_PAGE_UPDATE_DATA, LINK_UPD_DATA_COUNT, update_hw_data_read,
       update_hw_data_write },
+    { LINK_PAGE_LA_CTL,  LINK_LC_COUNT, lap_ctl_read,  lactl_write },
+    { LINK_PAGE_LA_DATA, LINK_LD_COUNT, lap_data_read, lap_data_write },
 #if IOMCU_CONSOLE
     /* The console's bytes over the link; debug builds only. */
     { LINK_PAGE_CONSOLE, LINK_CN_PAGE_REGS, console_hw_page_read,
@@ -272,6 +298,7 @@ int main(void)
     s_regs.identity[LINK_ID_CAPABILITIES]   = (uint16_t)LINK_CAP_LA_IMAGE;
 
     la_hw_init();
+    lap_init();
     const uint32_t now0 = (uint32_t)to_ms_since_boot(get_absolute_time());
     update_hw_init(flash_busy, restart_prepare);
     link_dev_init(&s_dev, k_pages, count_of(k_pages), NULL, now0);

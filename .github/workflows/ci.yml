@@ -1321,13 +1321,14 @@ jobs:
                      firmware/iomcu/build-console/rcbench-iomcu-la.elf \
                      firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.elf; do
             arm-none-eabi-nm "$elf" | grep -q la_run_pass
+            arm-none-eabi-nm "$elf" | grep -q la_page_ctl_write
             python3 tools/stack_check.py --iomcu "$elf"
           done
           for elf in firmware/iomcu/build/rcbench-iomcu.elf \
                      firmware/iomcu/build-console/rcbench-iomcu.elf \
                      firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.elf \
                      firmware/iomcu/build-rsn/rcbench-iomcu-rsn.elf; do
-            if arm-none-eabi-nm "$elf" | grep -E ' (la_run_|la_cap_|la_hw_)'; then
+            if arm-none-eabi-nm "$elf" | grep -E ' (la_run_|la_cap_|la_hw_|la_page_|lap_)'; then
               echo "::error::$elf holds logic analyser code"
               exit 1
             fi

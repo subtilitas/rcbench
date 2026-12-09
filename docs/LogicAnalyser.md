@@ -30,9 +30,9 @@ an input. Its RAM goes to the capture buffer: 408KiB.
 
 | Board | Image | `.bin` | Buffer | RAM free (heap aside) |
 |---|---|---|---|---|
-| 1, RP2350-CAN module | `rcbench-iomcu-la` | 62,356B | 408KiB (417,792B) | 11,292B |
-| 2, rbmod carrier | `rcbench-iomcu-rbmod-la` | 62,356B | 408KiB (417,792B) | 11,292B |
-| 1, console build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 82,420B | 384KiB (393,216B) | 11,592B |
+| 1, RP2350-CAN module | `rcbench-iomcu-la` | 65,380B | 408KiB (417,792B) | 11,216B |
+| 2, rbmod carrier | `rcbench-iomcu-rbmod-la` | 65,380B | 408KiB (417,792B) | 11,216B |
+| 1, console build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 85,452B | 384KiB (393,216B) | 11,516B |
 | 3, remote servo node | none | | | |
 
 The sizes are those of ARM GNU Toolchain 14.2 with pico-sdk 2.3.0. The
@@ -41,8 +41,9 @@ LA image beside the normal one, with the same board, link, flash layout
 and version. Board 3 has no LA image: its normal image's pass-through
 capture holds the pins an LA would watch there.
 
-On the link the LA image answers IDENTITY, STATUS, CONTROL and the two
-update pages, and in the console build CONSOLE:
+On the link the LA image answers IDENTITY, STATUS, CONTROL, the two
+update pages, LA_CTL and LA_DATA ([The link pages](#the-link-pages)), and
+in the console build CONSOLE:
 
 - IDENTITY: the capabilities bitmap is `LINK_CAP_LA_IMAGE` (bit 10)
   alone. The board register names the board as the normal image does,
@@ -59,7 +60,7 @@ and goes back to the normal image the same way. The panel's part is
 planned and not built: SETUP > IOMCU gets the row LOGIC ANALYSER, a 2s
 hold installs the LA image, a 2s hold goes back, and while the LA image
 runs the panel offers no output screen. The panel is to embed both LA
-images, 62,356B each, as it embeds the normal ones. The release does not
+images, 65,380B each, as it embeds the normal ones. The release does not
 carry the LA image yet.
 
 ## The request and its check
@@ -234,6 +235,34 @@ DMA channels: one state machine, its program of 8 or 9 words, and 1 or 2
 channels. `tools/pio_budget.py` holds each mode to that: in its model
 the program lands in PIO2 (9 or 8 of 32 words, 1 state machine) with 1
 or 2 of the 16 DMA channels.
+
+## The link pages
+
+From link protocol 4.43 the LA image serves two pages for the LA
+([The logic analyser pages](Link.md#the-logic-analyser-pages)). The
+normal images do not have them and refuse both with BAD_PAGE.
+
+| Page | Does |
+|---|---|
+| LA_CTL (0x46) | the capture's state, format, span, rate, count, trigger, length, CRC-32 and number; ARM, STOP and CLEAR as a numbered command, ARM with the request staged beside it |
+| LA_DATA (0x47) | the capture held, 62B a block: a 408KiB capture is 6,739 blocks |
+
+- ARM is refused while CONTROL's ARM is non-zero and during an update
+  session or a trial image.
+- A non-zero ARM on CONTROL ends a capture at once. The data up to that
+  point is kept, and the end reason reads ARMED.
+- STOP ends a capture and keeps its data. CLEAR drops it. The data stays
+  in the IOmcu's RAM until the next ARM, a CLEAR or a restart.
+- The panel fetches a capture a block at a time and checks it against its
+  CRC-32 (`shared/outputs/la_xfer.c`). A lost transaction is asked for
+  again; a lost link resumes from the last good block.
+
+The pages talk to the capture through `la_src_t`
+(`shared/outputs/include/la_page.h`): its state, a read of the capture's
+bytes at an offset, and arm, stop and clear. In the LA image
+`firmware/iomcu/src/iomcu_la.c` connects them to the session that
+`la_hw.c` runs. The upload's rate is not measured; the estimate is 15.5
+to 45kB/s, 9.3 to 27s for 408KiB.
 
 ## The capture on the IOmcu
 

@@ -81,6 +81,8 @@ typedef enum {
     LINK_PAGE_POWER       = 0x43, /**< the servo rail's switches, board 3 (4.41) */
     LINK_PAGE_YGE_PROG    = 0x44, /**< programming for YGE ESCs (4.42)      */
     LINK_PAGE_YGE_DATA    = 0x45, /**< its table, as blocks (4.42)          */
+    LINK_PAGE_LA_CTL      = 0x46, /**< the logic analyser's state (4.43)    */
+    LINK_PAGE_LA_DATA     = 0x47, /**< its capture, as blocks (4.43)        */
     /* Frozen: the same numbers, layout and meaning under every major. */
     LINK_PAGE_UPDATE_CTL  = 0xF0, /**< the IOmcu's own firmware update */
     LINK_PAGE_UPDATE_DATA = 0xF1, /**< and the 64 bytes of the block in hand */
@@ -187,7 +189,10 @@ typedef enum {
  * and 8 from a 4.41 IOmcu only.  From 4.42 YGE_PROG and YGE_DATA (0x44,
  * 0x45, link_pages_yge.h) program a YGE ESC over its telemetry wire on a
  * programming port, and IDENTITY reports LINK_CAP_YGE; an older IOmcu
- * refuses both with LINK_NACK_BAD_PAGE.
+ * refuses both with LINK_NACK_BAD_PAGE.  From 4.43 LA_CTL and LA_DATA
+ * (0x46, 0x47, link_pages_la.h) control the bench logic analyser and carry
+ * its capture in the LA image (LINK_CAP_LA_IMAGE); the normal images and an
+ * older IOmcu refuse both with LINK_NACK_BAD_PAGE.
  * An IOmcu never asks the panel's minor; a page an older panel does not
  * know is a page it never writes.
  *
@@ -200,9 +205,9 @@ typedef enum {
  * major change; it is a new page.
  */
 #define LINK_PROTOCOL_MAJOR 4u
-/** @brief The minor this build speaks: 42, programming for YGE ESCs
- *         (LINK_MINOR_YGE). */
-#define LINK_PROTOCOL_MINOR 42u
+/** @brief The minor this build speaks: 43, the logic analyser's pages
+ *         (LINK_MINOR_LA). */
+#define LINK_PROTOCOL_MINOR 43u
 
 /** @brief The first minor that serves BIND_CFG, BIND_OUT and BIND. */
 #define LINK_MINOR_BIND 10u
@@ -795,6 +800,7 @@ enum {
 #include "link_pages_pass.h"
 #include "link_pages_power.h"
 #include "link_pages_yge.h"
+#include "link_pages_la.h"
 
 /* --- the TONE page (protocol 4.8): the beeps of an ESC (electronic speed
  *     controller), heard on one motor phase.  One GPIO reads the phase
