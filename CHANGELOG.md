@@ -8,6 +8,12 @@ history is in git.
 
 ### Added
 
+- `hardware/mechanical/models/parts/extra_2m.step`: an aerobatic model
+  aircraft of the Extra 300 type, 2000mm span and 1981mm long, with its
+  control surfaces on their hinge lines, 5 servos, arms, horns, pushrods
+  and pull-pull cables, a 12S electric drive and the landing gear; 315
+  solids. Renders `renders/parts/extra_2m.png` and 9 views
+  `extra_2m_{top,side,front,iso,inside,aileron,elevator,rudder,deflected}.png`.
 - The C6-1.47 node's ANGLE SETUP offers ORIENTATION: PORTRAIT (the
   default), USB-C LEFT or USB-C RIGHT. Landscape turns the screen to
   320 x 172 through the JD9853's MADCTL (0x60, 0xA0), the window's
