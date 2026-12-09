@@ -205,9 +205,9 @@ typedef enum {
  * major change; it is a new page.
  */
 #define LINK_PROTOCOL_MAJOR 4u
-/** @brief The minor this build speaks: 43, the logic analyser's pages
- *         (LINK_MINOR_LA). */
-#define LINK_PROTOCOL_MINOR 43u
+/** @brief The minor this build speaks: 44, board 4's POWER registers
+ *         (LINK_MINOR_RSN9_RAIL). */
+#define LINK_PROTOCOL_MINOR 44u
 
 /** @brief The first minor that serves BIND_CFG, BIND_OUT and BIND. */
 #define LINK_MINOR_BIND 10u

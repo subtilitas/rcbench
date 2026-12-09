@@ -633,13 +633,15 @@ TEST_CASE(rail_en_dropped_with_the_rail_requested_off_stays_off)
     CHECK_EQ(fake_find(&F, from, EV_RAIL_EN, 0u, 0u, -1, 1), -1);
 }
 
-TEST_CASE(a_refused_enable_at_the_first_start_is_no_ack)
+TEST_CASE(a_refused_enable_at_the_first_start_is_en_refused)
 {
     setup();
     F.cut = true;
     start(6000u);
-    check_stopped(RSN9_R_NO_ACK);
+    check_stopped(RSN9_R_EN_REFUSED);
     CHECK_EQ(status().restarts, 0u);
+    CHECK_EQ(F.refused, 1u);
+    check_never_enabled();
 }
 
 TEST_CASE(vin_low_during_hold_stops_the_rail)
@@ -814,12 +816,225 @@ TEST_CASE(a_converter_register_that_does_not_take_its_value_stops_the_start)
     check_stopped(RSN9_R_CONV_WRITE);
 }
 
+/* ------------------------------------------------- port-switch check */
+
+/** Index of the first PORT_EN high of port @p k after @p from; -1 for none. */
+static int port_on_at(unsigned from, uint8_t k)
+{
+    return fake_find(&F, from, EV_PORT, 0u, k, -1, 1);
+}
+
+TEST_CASE(ports_the_check_finds_every_switch_after_f9_at_5v0)
+{
+    setup();
+    start(6000u);
+    const rsn9_status_t s = status();
+    CHECK_EQ(s.state, RSN9_ST_RUN);
+    CHECK(s.ports_checked);
+    CHECK_EQ(s.ports_found, 0x1FFu);
+    CHECK(!s.sw_mismatch);
+    CHECK_EQ(s.tests_run, RSN9_TEST_ALL);
+    for (unsigned k = 0; k < RSN9_PORTS; ++k) {
+        CHECK(s.port_on_mv[k] > 4000u);
+        CHECK(s.port_off_mv[k] < 500u);
+    }
+    /* After F9b's limit returned, before the set point: every port once,
+     * in order, at 5.0V. */
+    const int f9b_back = fake_find(&F, 0u, EV_WR, 0u, 0x40u, 0x07, 0x3E80);
+    const int p0 = port_on_at((unsigned)f9b_back, 0u);
+    CHECK(f9b_back >= 0 && p0 > f9b_back);
+    int prev = p0;
+    for (uint8_t k = 1u; k < RSN9_PORTS; ++k) {
+        const int at = port_on_at((unsigned)prev, k);
+        CHECK(at > prev);
+        prev = at;
+    }
+}
+
+TEST_CASE(ports_a_missing_switch_is_reported_and_never_switched)
+{
+    setup();
+    F.sw_present[3] = false;
+    rsn9_rail_port_enable(&R, 3u, true);
+    rsn9_rail_port_enable(&R, 4u, true);
+    start(6000u);
+    const rsn9_status_t s = status();
+    CHECK_EQ(s.state, RSN9_ST_RUN);
+    CHECK_EQ(s.ports_found, 0x1F7u);
+    CHECK(s.sw_mismatch);
+    CHECK(s.port_on_mv[3] < 500u);
+    /* The measurement wins: port 4 runs, port 3 stays off. */
+    CHECK(F.port[4]);
+    CHECK(!F.port[3]);
+    CHECK_EQ(s.ports, 0x010u);
+}
+
+TEST_CASE(ports_a_switch_conducting_with_en_low_stops_the_start)
+{
+    setup();
+    F.sw_short[5] = true;
+    start(6000u);
+    check_stopped(RSN9_R_PORT_SHORT);
+    CHECK_EQ(status().port_fault, 5u);
+    CHECK(!status().ports_checked);
+    /* Held: a new request does not start the rail. */
+    rsn9_rail_request(&R, false, 6000u);
+    start(6000u);
+    CHECK_EQ(status().state, RSN9_ST_FAULT);
+    CHECK_EQ(status().reason, RSN9_R_PORT_SHORT);
+}
+
+TEST_CASE(ports_a_switch_that_stays_on_after_en_low_stops_the_start)
+{
+    setup();
+    F.port_tau_ms = 1.0e9; /* no fall at all after EN low */
+    start(6000u);
+    check_stopped(RSN9_R_PORT_SHORT);
+    CHECK_EQ(status().port_fault, 0u);
+}
+
+TEST_CASE(ports_a_slow_fall_after_en_low_counts_as_off)
+{
+    setup();
+    F.port_tau_ms = 30.0; /* a servo's capacitance on the port */
+    start(6000u);
+    const rsn9_status_t s = status();
+    CHECK_EQ(s.state, RSN9_ST_RUN);
+    CHECK_EQ(s.ports_found, 0x1FFu);
+    CHECK(s.port_off_mv[0] > 500u);
+}
+
+TEST_CASE(ports_no_switch_found_refuses_the_rail)
+{
+    setup();
+    for (unsigned k = 0; k < RSN9_PORTS; ++k)
+        F.sw_present[k] = false;
+    start(6000u);
+    check_stopped(RSN9_R_NO_SWITCHES);
+    CHECK(status().ports_checked);
+    CHECK_EQ(status().ports_found, 0u);
+    rsn9_rail_request(&R, false, 6000u);
+    const unsigned from = F.nev;
+    start(6000u);
+    CHECK_EQ(status().reason, RSN9_R_NO_SWITCHES);
+    CHECK_EQ(fake_find(&F, from, EV_RAIL_EN, 0u, 0u, -1, 1), -1);
+}
+
+TEST_CASE(ports_the_check_runs_on_the_first_start_only)
+{
+    setup();
+    start(6000u);
+    rsn9_rail_request(&R, false, 6000u);
+    fake_run(&F, &R, 100u, 1u);
+    const unsigned from = F.nev;
+    start(6000u);
+    CHECK_EQ(status().state, RSN9_ST_RUN);
+    CHECK_EQ(fake_find(&F, from, EV_PORT, 0u, 0u, -1, 1), -1);
+    CHECK_EQ(status().tests_run, RSN9_TEST_F7);
+}
+
+/* -------------------------------------------------------- test runs */
+
+/** Run the tests @p t to their end, 1ms steps. */
+static void test_run(uint8_t t)
+{
+    CHECK(rsn9_rail_test(&R, t));
+    fake_run(&F, &R, 1500u, 1u);
+}
+
+TEST_CASE(test_f7_alone_reports_its_fall_and_stops)
+{
+    setup();
+    test_run(RSN9_TEST_F7);
+    const rsn9_status_t s = status();
+    CHECK_EQ(s.state, RSN9_ST_OFF);
+    CHECK_EQ(s.reason, RSN9_R_NONE);
+    CHECK_EQ(s.tests_run, RSN9_TEST_F7);
+    CHECK(!s.test_only);
+    CHECK(s.f7_fall_ms >= 5u && s.f7_fall_ms <= 20u);
+    CHECK(!F.rail_en);
+    CHECK(F.rail < 1000.0);
+    CHECK_EQ(F.pauses, 0u);
+    /* A test run is not the first start: the next start runs every test. */
+    CHECK(!s.tested);
+    start(6000u);
+    CHECK_EQ(F.pauses, 1u);
+    CHECK_EQ(status().tests_run, RSN9_TEST_ALL);
+}
+
+TEST_CASE(test_f8_alone_reports_its_fall)
+{
+    setup();
+    test_run(RSN9_TEST_F8);
+    const rsn9_status_t s = status();
+    CHECK_EQ(s.state, RSN9_ST_OFF);
+    CHECK_EQ(s.tests_run, RSN9_TEST_F8);
+    CHECK(s.f8_fall_ms > 20u && s.f8_fall_ms <= RSN9_F8_FALL_MS);
+    CHECK_EQ(F.pauses, 1u);
+}
+
+TEST_CASE(test_f9a_and_f9b_report_their_readings)
+{
+    setup();
+    test_run(RSN9_TEST_F9A | RSN9_TEST_F9B);
+    const rsn9_status_t s = status();
+    CHECK_EQ(s.state, RSN9_ST_OFF);
+    CHECK_EQ(s.tests_run, RSN9_TEST_F9A | RSN9_TEST_F9B);
+    CHECK(s.f9a_mv >= 4500u);
+    CHECK(s.f9b_fall_ms > 0u && s.f9b_fall_ms <= RSN9_GATE_TEST_MS);
+}
+
+TEST_CASE(test_ports_alone_reports_the_switches)
+{
+    setup();
+    F.sw_present[8] = false;
+    test_run(RSN9_TEST_PORTS);
+    const rsn9_status_t s = status();
+    CHECK_EQ(s.state, RSN9_ST_OFF);
+    CHECK_EQ(s.tests_run, RSN9_TEST_PORTS);
+    CHECK_EQ(s.ports_found, 0x0FFu);
+    CHECK(s.sw_mismatch);
+    for (unsigned k = 0; k < RSN9_PORTS; ++k)
+        CHECK(!F.port[k]);
+}
+
+TEST_CASE(test_a_failed_test_run_leaves_no_request)
+{
+    setup();
+    F.dis_open = true;
+    test_run(RSN9_TEST_F7);
+    check_stopped(RSN9_R_F7_DISCHARGE);
+    CHECK(!status().test_only);
+    CHECK(status().f7_fall_ms == 0u);
+}
+
+TEST_CASE(test_refused_unless_off)
+{
+    setup();
+    start(6000u);
+    CHECK(!rsn9_rail_test(&R, RSN9_TEST_F7));
+    CHECK_EQ(status().state, RSN9_ST_RUN);
+}
+
+TEST_CASE(test_a_request_ends_a_test_run)
+{
+    setup();
+    CHECK(rsn9_rail_test(&R, RSN9_TEST_F7));
+    fake_run(&F, &R, 5u, 1u);
+    rsn9_rail_request(&R, true, 6000u);
+    fake_run(&F, &R, 1500u, 1u);
+    CHECK_EQ(status().state, RSN9_ST_RUN);
+    CHECK(!status().test_only);
+}
+
 TEST_CASE(reasons_have_names)
 {
     CHECK_STR_EQ(rsn9_reason_name(RSN9_R_NONE), "NONE");
     CHECK_STR_EQ(rsn9_reason_name(RSN9_R_GATE_BLOCK), "GATE BLOCK");
     CHECK_STR_EQ(rsn9_reason_name(RSN9_R_F9B_DISCHARGE), "F9B DISCHARGE");
     CHECK_STR_EQ(rsn9_reason_name(RSN9_R_NO_SWITCHES), "PORT SWITCHES NOT FITTED");
+    CHECK_STR_EQ(rsn9_reason_name(RSN9_R_EN_REFUSED), "EN REFUSED");
+    CHECK_STR_EQ(rsn9_reason_name(RSN9_R_PORT_SHORT), "PORT SHORT");
     CHECK_STR_EQ(rsn9_reason_name(RSN9_R_COUNT), "?");
 }
 
@@ -868,7 +1083,7 @@ int main(void)
     RUN(a_converter_reset_while_running_holds_and_restarts);
     RUN(rail_en_dropped_by_the_firmware_holds_until_the_cut_clears);
     RUN(rail_en_dropped_with_the_rail_requested_off_stays_off);
-    RUN(a_refused_enable_at_the_first_start_is_no_ack);
+    RUN(a_refused_enable_at_the_first_start_is_en_refused);
     RUN(vin_low_during_hold_stops_the_rail);
     RUN(ports_switch_only_in_run_and_from_2v7);
     RUN(off_clears_a_failure_that_is_not_a_gate_test);
@@ -881,6 +1096,20 @@ int main(void)
     RUN(a_reset_converter_is_not_enabled_by_a_mode_change);
     RUN(ref_never_passes_063fh_across_the_high_byte);
     RUN(a_converter_register_that_does_not_take_its_value_stops_the_start);
+    RUN(ports_the_check_finds_every_switch_after_f9_at_5v0);
+    RUN(ports_a_missing_switch_is_reported_and_never_switched);
+    RUN(ports_a_switch_conducting_with_en_low_stops_the_start);
+    RUN(ports_a_switch_that_stays_on_after_en_low_stops_the_start);
+    RUN(ports_a_slow_fall_after_en_low_counts_as_off);
+    RUN(ports_no_switch_found_refuses_the_rail);
+    RUN(ports_the_check_runs_on_the_first_start_only);
+    RUN(test_f7_alone_reports_its_fall_and_stops);
+    RUN(test_f8_alone_reports_its_fall);
+    RUN(test_f9a_and_f9b_report_their_readings);
+    RUN(test_ports_alone_reports_the_switches);
+    RUN(test_a_failed_test_run_leaves_no_request);
+    RUN(test_refused_unless_off);
+    RUN(test_a_request_ends_a_test_run);
     RUN(reasons_have_names);
     return test_summary("rsn9_rail");
 }

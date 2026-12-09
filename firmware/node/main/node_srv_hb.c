@@ -44,6 +44,10 @@ void node_srv_hb_init(void)
         .pull_down_en = GPIO_PULLDOWN_DISABLE,
     };
     (void)gpio_config(&out);
+    /* PAD_DRIVER 3: VOH 2.64V or more into the carrier's loads (rsn9
+     * integration notes 10.2, ESP32-S3 data sheet table 5-4). */
+    (void)gpio_set_drive_capability(NODE_PIN_SRV_HB, GPIO_DRIVE_CAP_3);
+    (void)gpio_set_drive_capability(NODE_PIN_SRV_RUN, GPIO_DRIVE_CAP_3);
     (void)gpio_set_level(NODE_PIN_SRV_HB, 0);
     (void)gpio_set_level(NODE_PIN_SRV_RUN, 0);
     const esp_timer_create_args_t t = {

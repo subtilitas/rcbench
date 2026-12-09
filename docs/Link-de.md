@@ -152,7 +152,7 @@ gestartet — das ist eine andere Diagnose als ein Bus ohne Fehler.
 
 Das Protokoll verwendet Pages mit bis zu 32 Registern zu je sechzehn Bit.
 Gelesen und geschrieben wird in Registerfenstern. Der IOmcu sendet nur als Antwort auf eine Anfrage.
-Protokollversion 4.43. Die Major-Version ist Register 0 der Page 0. Die Major
+Protokollversion 4.44. Die Major-Version ist Register 0 der Page 0. Die Major
 ändert sich, wenn ein Register seine Bedeutung wechselt oder eine Page
 umnummeriert wird; die Minor, wenn eine Page oder ein Register am Ende
 hinzukommt, was ein älteres Panel ignorieren kann.
@@ -295,7 +295,10 @@ Logic-Analyser-Image, das `LINK_CAP_LA_IMAGE` meldet, LA_CTL (0x46) und
 LA_DATA (0x47): Sie steuern den Logic Analyser (LA) des Prüfstands und
 tragen seinen Capture. Die normalen Images und ein älterer IOmcu lehnen
 beide mit BAD_PAGE ab
-([Die Pages des Logic Analysers](#die-pages-des-logic-analysers)).
+([Die Pages des Logic Analysers](#die-pages-des-logic-analysers)). Ab 4.44
+liefert Board 4 POWER (0x43) mit den Registern 6 bis 12, Sollwert und
+Bericht seines Schienen-Controllers; der Servoknoten liest sie von einem
+Board 4 ab 4.44 ([POWER auf Board 4](#power-auf-board-4)).
 Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt
 keine Page, die es nicht kennt.
 
@@ -1293,7 +1296,7 @@ den eine Page als anderweitig gehalten ablehnt, eines je Angebot alle 5s.
 | 0x40 | BIND_OUT_HI | lesen, schreiben | eine OUTPUTS_HI-Page, vorbereitet und nicht in Kraft (seit 4.41), wie BIND_OUT |
 | 0x41 | PASS | lesen, schreiben | die Durchleitung des entfernten Servoknotens und ihre Pulsmessung (seit 4.41, nur Board 3; Board 1 und 2 lehnen sie mit BAD_PAGE ab): Register 0 bis 8 `SOURCE` von Kanal k (0 OFF, 1 PASS-THROUGH, 2 BENCH), 9 bis 17 `IN_US`, der letzte Puls an Eingang k in µs, 18 bis 26 `OUT_US`, der letzte Puls an Ausgang k wie gemessen, 27 `LOST` (Bit k: Eingang k verloren), 28 `WINDOW`, 29 `FLAGS`, 30 `GLITCH` (Bit k: ein Glitch an Eingang k). Register 0 bis 8 nehmen Schreiben; die übrigen lehnen es mit READ_ONLY ab. [Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat) nennt die Regeln |
 | 0x42 | PASS_STAT | lesen, schreiben | die Zähler der Messung (seit 4.41, nur Board 3): Register 0 bis 8 `PERIOD`, die Rahmenperiode von Eingang k in µs, 9 bis 17 `MISSED`, 18 bis 26 `FRAMES`, 27 RESET, 28 `GLITCHES`. Register 27 nimmt Schreiben; die übrigen lehnen es mit READ_ONLY ab |
-| 0x43 | POWER | lesen, schreiben | der Hauptschalter der Servoschiene und die 9 Portschalter des entfernten Servoknotens (seit 4.41, nur Board 3; Board 1 und 2 lehnen sie mit BAD_PAGE ab): Register 0 RAIL (0 oder 1), 1 FITTED (Bit k ein Schalter an Port k; 0 ohne die Schalter), 2 PORT_ON (Bit k Port k an, wie getrieben), 3 PORT_WANT (Bit k das Panel verlangt Port k), 4 TRIPPED (Bits 0 bis 8 das Critical-Alert-Flag von Kanal k, Bit 9 CRIT_N low, Bit 10 ein Schalter in thermischer Abschaltung, Bit 11 ein Auslösen von SENSE_LIMIT), 5 BEC (Bit k Port k las bei der letzten BEC-Prüfung 500mV oder mehr). Register 0 und 3 nehmen Schreiben; die übrigen lehnen es mit READ_ONLY ab. [Die Page POWER](#die-page-power) nennt die Regeln |
+| 0x43 | POWER | lesen, schreiben | der Hauptschalter der Servoschiene und die 9 Portschalter des entfernten Servoknotens (seit 4.41, Board 3 und 4; Board 1 und 2 lehnen sie mit BAD_PAGE ab): Register 0 RAIL (0 oder 1), 1 FITTED (Bit k ein Schalter an Port k; 0 ohne die Schalter), 2 PORT_ON (Bit k Port k an, wie getrieben), 3 PORT_WANT (Bit k das Panel verlangt Port k), 4 TRIPPED (Bits 0 bis 8 das Critical-Alert-Flag von Kanal k, Bit 9 CRIT_N low, Bit 10 ein Schalter in thermischer Abschaltung, Bit 11 ein Auslösen von SENSE_LIMIT), 5 BEC (Bit k Port k las bei der letzten BEC-Prüfung 500mV oder mehr). Register 0 und 3 nehmen Schreiben; die übrigen lehnen es mit READ_ONLY ab. Board 4 ab 4.44: 6 `RAIL_MV`, 7 `STATE`, 8 `REASON`, 9 `VIN_MV`, 10 `RAIL_V_MV`, 11 `HB_PAUSE`, 12 CHECK; Register 6 nimmt Schreiben ([POWER auf Board 4](#power-auf-board-4)). [Die Page POWER](#die-page-power) nennt die Regeln |
 | 0x44 | `YGE_PROG` | lesen, schreiben | Programmierung für YGE-ESCs über das Telemetriekabel des ESC an einem Programmierport (seit 4.42): Zustand, Leitung, Ergebnis, die Identität der gelesenen Kopie, Operationen ([Programmierung für YGE-ESCs](LinkYge-de.md)) |
 | 0x45 | `YGE_DATA` | lesen, schreiben | 32 Werte der gelesenen Kopie, des Entwurfs oder der zuletzt empfangenen Tabelle, der Block, den `YGE_PROG` nennt (seit 4.42) |
 | 0x46 | `LA_CTL` | lesen, schreiben | der Logic Analyser des Prüfstands (seit 4.43): 22 Register mit Zustand, SEQ und Ablehnung des letzten Befehls, Format, Span, Maske, Rate, Anzahl, Trigger, Länge, CRC-32, Blöcke, Nummer und Flags des Captures; ein Befehl in den Registern 0 bis 3 und eine Anfrage, bereitgelegt in 4 bis 19 ([Die Pages des Logic Analysers](#die-pages-des-logic-analysers)) |
@@ -1805,7 +1808,7 @@ die Rate des Abrufs am Prüfstand ist nicht gemessen.
 
 | Panel | IOmcu | Verhalten |
 | --- | --- | --- |
-| 4.43 | 4.43 | wie oben |
+| 4.43 oder neuer | 4.43 oder neuer | wie oben |
 | 4.43 | 4.43, normales Image | der IOmcu lehnt beide Pages mit BAD_PAGE ab; das Panel sendet sie nur an einen IOmcu, der `LINK_CAP_LA_IMAGE` meldet |
 | 4.43 | 4.42 oder älter | der IOmcu lehnt beide Pages mit BAD_PAGE ab |
 | 4.42 oder älter | 4.43, LA-Image | das Panel liest und schreibt die Pages nie; es sieht einen IOmcu ohne Ausgang |
@@ -2030,6 +2033,92 @@ Alert hält.
   geschlossene SENSE-Fenster das Bit von Port k in BEC bei 500mV oder mehr
   und löscht es darunter. Ein Port ohne Messung behält sein Bit; mit der
   Schiene oder einem Port an behält BEC die letzte Prüfung.
+
+#### POWER auf Board 4
+
+Auf Board 4, dem rsn9-Carrier, treibt die Page einen Schienen-Controller
+statt der Pins (`firmware/iomcu/src/iomcu_rsn9.c`,
+`shared/rsn9/rsn9_rail.h`): RAIL verlangt von ihm die Schiene bei
+`RAIL_MV`, jedes Bit von `PORT_ON` diesen Port. Die Regeln der Register 0
+bis 5 oben gelten, mit diesen Unterschieden:
+
+- RAIL 1 braucht vorher keine Antwort der INA3221: der Controller
+  schreibt die Critical-Grenzen (4,0A je Port) bei jedem Start und scheitert
+  ohne sie mit INA SETUP. RAIL 1 wird mit BAD_VALUE abgewiesen ohne
+  Portschalter (SW_FITTED high, oder die Port-Prüfung fand keinen) und
+  solange ein fehlgeschlagener Starttest den Controller hält; `REASON` sagt
+  dann warum.
+- `FITTED` ist 0x1FF mit SW_FITTED low und 0 mit SW_FITTED high, bis die
+  Port-Prüfung gelaufen ist, danach die Ports, die sie fand. `PORT_ON` sind
+  die Ports, die der Controller treibt: ein Port geht in RUN an, mit RAIL
+  ab 2,7V.
+- Die eigenen Fehler des Controllers lösen die Page mit Bit 12 von
+  TRIPPED aus (`LINK_PW_TRIP_RAIL`), ein Critical-Alarm dazu mit Bit 9 und
+  dem Bit des Ports: RAIL 0, der Prüfstand SAFE mit gesetztem Arm-Latch.
+- `BEC` liest 0, und kein SENSE-Fenster wird beurteilt: die INA3221 des
+  Boards gehören dem Controller, nicht SENSE.
+
+| Register | Name | Bedeutung |
+| --- | --- | --- |
+| 6 | `RAIL_MV` | der Sollwert, 800 bis 8400mV, 5000 beim Start; ein anderer Wert wird mit BAD_VALUE abgewiesen. Bei laufender Schiene geht der Wandler sofort auf ihn |
+| 7 | `STATE` | 0 OFF, 1 ACK, 2 RAMP, 3 F7, 4 F8, 5 F9A, 6 F9B, 7 PORTS, 8 RUN, 9 HOLD, 10 FAULT |
+| 8 | `REASON` | der letzte Fehler (`rsn9_reason_t`, `rsn9_reason_name()`), gehalten bis zum nächsten angenommenen RAIL 1 |
+| 9 | `VIN_MV` | VIN, mV |
+| 10 | `RAIL_V_MV` | RAIL, wie gemessen, mV |
+| 11 | `HB_PAUSE` | die Heartbeat-Pause von F8: Bits 15 bis 12 zählen die Anfragen, Bits 11 bis 0 die Pause, ms (300) |
+| 12 | CHECK | Bits 8 bis 0 die Ports, deren Schalter die Port-Prüfung fand; Bit 9 die Prüfung ist gelaufen; Bit 10 die gefundenen Ports weichen von SW_FITTED ab; Bit 11 jeder Starttest bestanden seit dem Start des IOmcu |
+
+Der erste Start nach dem Start des IOmcu führt bei 5,0V und vor jedem Port
+F7 Schritt 1, F8, F9a, F9b und die Port-Prüfung aus; jeder spätere Start
+nur F7 Schritt 1. Ein fehlgeschlagener Gate-Test oder eine
+fehlgeschlagene Port-Prüfung hält den Controller bis zum Neustart des
+IOmcu.
+
+Die Port-Prüfung liest die Busspannung des INA3221 jedes Ports, die
+geschaltete Seite des Ports. Mit allen PORT_EN low liest jeder Port unter
+0,5V; ein Port ab 0,5V ist ein Schalter, der bei EN low leitet
+(`PORT SHORT`). Dann ein Port nach dem anderen: EN high, 4ms später ist
+ein Messwert über 80% von RAIL ein Schalter, darunter ein fehlender oder
+offener; EN low, 4ms später ist unter 0,5V oder unter 90% des Messwerts
+bei EN high (noch fallend) aus, sonst `PORT SHORT`. Nur die gefundenen
+Ports werden eingeschaltet, was SW_FITTED auch sagt.
+
+F8 braucht das Display: der Controller verlangt über `HB_PAUSE` eine
+Pause von 300ms, und der Servoknoten liest POWER von einem Board 4 alle
+10ms, hält HEARTBEAT für die Pause low, höchstens 500ms, einmal je neuem Zählerstand, und treibt
+ihn danach wieder. Die Schiene muss in 251ms nach der Anfrage unter 1,0V
+sein: die 211ms des Monoflops, 20ms Abfall und 20ms für den Link. Solange
+der Controller in F8 ist, löscht ein verlorener Heartbeat RAIL nicht;
+der Controller scheitert mit NO HEARTBEAT, wenn er nicht in 800ms
+zurückkommt. Die Ausgänge der Bank gehen beim Verlust aus wie auf jedem
+Board, ein armierter Prüfstand geht also beim ersten Start der Schiene
+nach einem Neustart auf SAFE.
+
+Während der Controller startet, testet oder wiederholt, öffnet sich kein
+Flash-Fenster: ein Fenster nimmt RAIL_EN auf low, und ein Test läse das
+als seine eigene Sperre. Ein Fenster bei laufender Schiene nimmt RAIL_EN
+auf low (oben); der Controller schaltet alle Ports aus, hält (`STATE` 9)
+und startet alle 100ms neu, mit F7 Schritt 1 vor jedem Port.
+
+| Servoknoten | IOmcu | POWER |
+| --- | --- | --- |
+| 4.44 | Board 4, 4.44 | 13 Register alle 10ms; F8 läuft |
+| 4.44 | Board 4, 4.43 oder älter | 6 Register; das Image des IOmcu hält RAIL_EN low |
+| 4.43 oder älter | Board 4, 4.44 | 6 Register alle 100ms; die Pausen-Anfrage wird nicht gelesen, F8 scheitert also beim ersten Start mit F8 HEARTBEAT und hält den Controller bis zum Neustart des IOmcu |
+
+Aktuelle Einschränkungen:
+
+- Programmier-Sessions (KST, Hitec, ESC-Leitung, YGE) schalten den Wandler
+  nicht: ihre Versorgung ist die von SUPPLY, wie auf Board 1 und 2.
+- SENSE öffnet I2C0 nicht (SDA GPIO 4, SCL GPIO 1 ist kein Paar von
+  `link_sn_pins_pair()`): das J826-Modul und die Ströme der Ports
+  erreichen die SENSE-Pages nicht.
+
+`test/host/test_rsn9_rail.c` hält den Controller und die Port-Prüfung an
+einem Modell des Boards an diese Regeln, `test/host/test_rsn9_power.c` die
+Register, das Auslösen und die Abweisungen, und
+`test/host/test_node_srv_poll.c` die Pause und die Abfrage des
+Servoknotens.
 
 #### Throttle-Ausgänge auf Board 3
 
@@ -2411,18 +2500,19 @@ sperrt, geht RAIL_EN bei laufender Schiene auf low.
 
 Die Freigabe der Schiene nimmt RAIL_EN nur auf high mit einem A4-Chip,
 laufendem Sampler, aktivem Watchdog (F10), keinem gehaltenen Schnitt, VIN
-ab 8,0V und RAIL bis 9,0V. Das Image hält RAIL_EN low: in ihm läuft kein
-Schienen-Controller. Der Build mit Prüfstandskonsole aktiviert den Watchdog
-nie, seine Freigabe nimmt RAIL_EN also nie auf high.
+ab 8,0V und RAIL bis 9,0V, und meldet, ob sie es tat. Der
+Schienen-Controller läuft über POWER ([POWER auf Board 4](#power-auf-board-4)).
+Der Build mit Prüfstandskonsole dieses Boards aktiviert den Watchdog wie
+das freigegebene Image.
 
 Aktuelle Einschränkungen:
 
 - Die Werte nehmen ADC_AVDD als 3,31V, den typischen Wert von 3,16V bis
   3,42V. Mit ADC_AVDD an diesen Enden liegt die 8,0V-Schwelle zwischen
   7,64V und 8,27V VIN; die 1%-Widerstände des Teilers kommen mit ±1,5%
-  dazu. Nicht an der Hardware gemessen.
-- Die Pause von HEARTBEAT durch die Display-Firmware (F8) hat keine
-  Nachricht auf dem Link: die Anfrage bleibt im IOmcu und geht nirgendwohin.
+  dazu. Nicht an der Hardware gemessen. `rsn9 adc avdd` der
+  Prüfstandskonsole setzt das gemessene ADC_AVDD bis zum nächsten Neustart
+  ([Die Inbetriebnahme des rsn9-Carriers](BenchConsole-de.md#die-inbetriebnahme-des-rsn9-carriers)).
 
 `test/host/test_board_fix_rsn9.c` hält den Eintrag des Boards, den
 Katalog, die Slices, die Tabelle der Port-Freigaben, die Pins der Pages,

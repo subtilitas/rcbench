@@ -36,7 +36,7 @@ typedef struct {
     bool     linked;                        /**< IDENTITY taken since the last loss */
     uint16_t identity[LINK_ID_ALL];         /**< IDENTITY */
     uint16_t status[LINK_ST_COUNT];         /**< STATUS */
-    uint16_t power[LINK_PW_COUNT];          /**< POWER */
+    uint16_t power[LINK_PW_COUNT_RSN9];     /**< POWER; registers 6 to 12 from board 4 */
     uint16_t supply[LINK_SP_COUNT];         /**< SUPPLY */
     uint16_t win_a[LINK_MAX_REGS];          /**< SENSE_WIN_A */
     uint16_t win_b[LINK_MAX_REGS];          /**< SENSE_WIN_B */

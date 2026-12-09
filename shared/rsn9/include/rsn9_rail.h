@@ -23,13 +23,27 @@
  * stops answering or reads back reset while RAIL_EN is commanded high.
  * With the rail still requested on, it switches every port off, holds
  * (state HOLD, reason GATE_BLOCK) and tries a new enable every 100ms; the
- * start runs F7 step 1 again before any port.  An enable the hardware
- * layer refuses shows as a silent converter: from HOLD a new attempt, at
- * a first start the failure NO_ACK.
+ * start runs F7 step 1 again before any port.  The hardware layer
+ * answers each enable: a refused one is the failure EN_REFUSED at a first
+ * start, and from HOLD the next attempt 100ms later.
  *
  * A board without port switches (SW_FITTED high) never starts the rail:
  * every request is refused with NO_SWITCHES before any bus access or
  * gate test.
+ *
+ * The port-switch check (state PORTS) runs after F7 to F9 at 5.0V on the
+ * first start after init.  The INA3221 bus voltage of each channel is the
+ * switched side of its port.  With every PORT_EN low each port reads under
+ * 0.5V, else the switch conducts with EN low (PORT_SHORT).  Then one port
+ * at a time: EN high, 4ms later a reading over 80% of RAIL is a fitted
+ * switch, under it a missing or open one; EN low, 4ms later under 0.5V
+ * or still falling (under 90% of the on reading) is off, else
+ * PORT_SHORT.  The ports found are the only ones the controller switches
+ * on, whatever SW_FITTED says; a difference from SW_FITTED is reported.
+ * No switch found is NO_SWITCHES: the rail never starts until init.
+ *
+ * rsn9_rail_test() runs a chosen set of the start-up tests at 5.0V and
+ * stops the rail after them: the bring-up console's checks.
  *
  * Every failure sets RAIL_EN low, every PORT_EN low and a reason code.
  * A failure of a start-up gate test (F7, F8, F9) holds until
@@ -61,7 +75,9 @@ typedef struct rsn9_hw {
     int  (*i2c_rd)(void *ctx, uint8_t bus, uint8_t addr, uint8_t reg, uint8_t *buf, size_t n);
     uint16_t (*vin_mv)(void *ctx);      /**< latest VIN from the ADC sampler, mV */
     uint16_t (*rail_mv)(void *ctx);     /**< latest RAIL, mV */
-    void (*rail_en)(void *ctx, bool on);           /**< GPIO35 */
+    /** @brief RAIL_EN (GPIO35).  Low is always taken; true when high was
+     *         taken, false when the hardware layer refused it. */
+    bool (*rail_en)(void *ctx, bool on);
     void (*port_en)(void *ctx, uint8_t k, bool on); /**< k 0..8, PORT_EN table */
     bool (*crit_n)(void *ctx);          /**< GPIO6, true = high = no critical alert */
     bool (*tps_int_n)(void *ctx);       /**< GPIO36, true = no converter fault */
@@ -97,6 +113,8 @@ typedef struct rsn9_hw {
 #define RSN9_TEST_MV         5000u /**< set point of the gate tests */
 #define RSN9_RAIL_OFF_MV     1000u /**< F7 to F9: "rail off" is under 1.0V */
 #define RSN9_PORT_MIN_MV     2700u /**< ports switch only with RAIL at 2.7V or more */
+#define RSN9_PORT_LOW_MV      500u /**< port check: a port under 0.5V is off */
+#define RSN9_PORT_ON_PCT       80u /**< port check: a port over 80% of RAIL is on */
 #define RSN9_CRIT_MA         4000u /**< default INA3221 critical limit per port */
 #define RSN9_SHUNT_UOHM     20000u /**< port shunt, 20mΩ */
 #define RSN9_ILIM_PACK_MA    6350u /**< IOUT_LIMIT from a pack */
@@ -127,6 +145,19 @@ typedef struct rsn9_hw {
 #define RSN9_CHECK_MS       100u /**< F13: register read-back period */
 #define RSN9_PD_POLL_MS     500u /**< F6: HUSB238 poll period while running */
 #define RSN9_RETRY_MS       100u /**< HOLD: period of a new enable attempt */
+/** @brief Port check: a PORT_EN change to the reading.  TPS22810 rise up
+ *  to 1.54ms at 9V, then one INA3221 cycle of 6 x 140µs. */
+#define RSN9_PORT_SETTLE_MS   4u
+/** @} */
+
+/** @name Start-up tests, rsn9_rail_test() and rsn9_status_t.tests_run
+ *  @{ */
+#define RSN9_TEST_F7    0x01u /**< F7 step 1 */
+#define RSN9_TEST_F8    0x02u /**< F8 */
+#define RSN9_TEST_F9A   0x04u /**< F9a */
+#define RSN9_TEST_F9B   0x08u /**< F9b */
+#define RSN9_TEST_PORTS 0x10u /**< the port-switch check */
+#define RSN9_TEST_ALL   0x1Fu /**< every test: the first start after init */
 /** @} */
 
 /** @name Driver results
@@ -147,6 +178,7 @@ typedef enum {
     RSN9_ST_F8,       /**< F8: heartbeat paused */
     RSN9_ST_F9A,      /**< F9a: OE = 0, DISCHG = 0, waiting 50ms */
     RSN9_ST_F9B,      /**< F9b: a Critical limit under its reading */
+    RSN9_ST_PORTS,    /**< the port-switch check, one port at a time */
     RSN9_ST_RUN,      /**< rail at its set point, ports by request */
     RSN9_ST_HOLD,     /**< RAIL_EN dropped outside the machine: ports off, retrying */
     RSN9_ST_FAULT,    /**< RAIL_EN low, reason held */
@@ -160,8 +192,7 @@ typedef enum {
     RSN9_R_F7_STEP0,      /**< F7 step 0: 0x75 answers with RAIL_EN low */
     RSN9_R_NO_HEARTBEAT,  /**< the heartbeat is not running */
     RSN9_R_CRIT,          /**< CRIT_N low: an INA3221 critical alert */
-    RSN9_R_NO_ACK,        /**< F11: 0x75 silent 10ms after RAIL_EN high, also
-                               when the hardware layer refused RAIL_EN */
+    RSN9_R_NO_ACK,        /**< F11: 0x75 silent 10ms after RAIL_EN high */
     RSN9_R_CONV_WRITE,    /**< a converter register read back other than written */
     RSN9_R_REF_MISMATCH,  /**< F13: REF read back other than written */
     RSN9_R_RAIL_HIGH,     /**< F13: RAIL above 9.0V */
@@ -176,7 +207,10 @@ typedef enum {
     RSN9_R_CONV_FAULT,    /**< TPS55285 STATUS: short circuit, overvoltage or thermal */
     RSN9_R_GATE_BLOCK,    /**< converter reset or silent while RAIL_EN was
                                commanded high: the machine holds and retries */
-    RSN9_R_NO_SWITCHES,   /**< SW_FITTED reads no port switches: the rail never starts */
+    RSN9_R_NO_SWITCHES,   /**< SW_FITTED reads no port switches, or the port
+                               check found none: the rail never starts */
+    RSN9_R_EN_REFUSED,    /**< the hardware layer refused RAIL_EN high */
+    RSN9_R_PORT_SHORT,    /**< port check: a port powered with its EN low */
     RSN9_R_COUNT          /**< number of reasons */
 } rsn9_reason_t;
 
@@ -206,6 +240,19 @@ typedef struct {
     uint8_t         crit_port; /**< port of the last critical alert, 0xFF for none */
     bool            sw_fitted; /**< SW_FITTED: the port switches are fitted */
     uint16_t        restarts;  /**< starts from HOLD since init; saturates */
+    bool            ports_checked; /**< the port check has run to its end */
+    uint16_t        ports_found; /**< bit k: port k's switch passed the check */
+    bool            sw_mismatch; /**< ports_found differs from what SW_FITTED says */
+    uint8_t         port_fault;  /**< port of a PORT_SHORT, 0xFF for none */
+    uint16_t        port_on_mv[RSN9_PORTS];  /**< port check: reading with EN high */
+    uint16_t        port_off_mv[RSN9_PORTS]; /**< port check: reading after EN low */
+    uint8_t         tests_run;   /**< RSN9_TEST_* passed in the last start or test run */
+    bool            test_only;   /**< a rsn9_rail_test() run is under way */
+    uint16_t        f7_fall_ms;  /**< F7 step 1: RAIL_EN low to RAIL under 1.0V; 0 not seen */
+    uint16_t        f8_fall_ms;  /**< F8: pause request to RAIL under 1.0V; 0 not seen */
+    uint16_t        f9b_fall_ms; /**< F9b: Critical limit set to RAIL under 1.0V; 0 not seen */
+    uint16_t        f9a_mv;      /**< F9a: RAIL at the end of the 50ms hold */
+    bool            latched;     /**< a start-up test failed: held until init */
 } rsn9_status_t;
 
 /** @brief The controller.  Fields are private; read rsn9_rail_status(). */
@@ -239,6 +286,18 @@ typedef struct {
     uint16_t      ack_ms;      /**< last enable-to-ACK time */
     bool          ack_timed;   /**< ACK state entered by RAIL_EN set high */
     uint16_t      restarts;    /**< starts from HOLD since init */
+    uint8_t       port_k;      /**< port check: the port under test */
+    bool          ports_checked; /**< the port check has run to its end */
+    uint16_t      found;       /**< port check: switches found */
+    uint8_t       port_fault;  /**< port of a PORT_SHORT */
+    uint16_t      port_on_mv[RSN9_PORTS];  /**< port check readings, EN high */
+    uint16_t      port_off_mv[RSN9_PORTS]; /**< port check readings, EN low */
+    uint8_t       tests_run;   /**< tests passed in this start */
+    bool          test_only;   /**< rsn9_rail_test(): stop after the tests */
+    uint16_t      f7_fall_ms;  /**< F7 fall time */
+    uint16_t      f8_fall_ms;  /**< F8 fall time */
+    uint16_t      f9b_fall_ms; /**< F9b fall time */
+    uint16_t      f9a_mv;      /**< F9a reading */
 } rsn9_rail_t;
 
 /* ------------------------------------------------------------- drivers */
@@ -354,6 +413,16 @@ int rsn9_ina_setup(const rsn9_hw_t *hw, uint8_t part, const uint16_t ma[3]);
 int rsn9_ina_set_crit(const rsn9_hw_t *hw, uint8_t port, int32_t ma);
 
 /**
+ * @brief Read the bus voltage of a port's INA3221 channel: the switched
+ *        side of the port (8mV a step, bits 15-3).
+ * @param hw   board
+ * @param port 0..8
+ * @param mv   out, mV
+ * @return RSN9_OK or RSN9_E_NACK
+ */
+int rsn9_ina_bus_mv(const rsn9_hw_t *hw, uint8_t port, uint16_t *mv);
+
+/**
  * @brief Read Mask/Enable of every part, which clears a latched alert,
  *        and name the first port whose Critical flag was set.
  * @param hw board
@@ -385,6 +454,16 @@ void rsn9_rail_step(rsn9_rail_t *r, uint32_t now);
  * @param mv set point, mV; clamped to 0.80V .. 8.40V
  */
 void rsn9_rail_request(rsn9_rail_t *r, bool on, uint16_t mv);
+
+/**
+ * @brief Run the start-up tests of @p tests at 5.0V, then stop the rail:
+ *        RAIL_EN low, every port off, state OFF, tests_run set.  A failure
+ *        stops as in a start.  The bring-up console's checks.
+ * @param r     controller
+ * @param tests RSN9_TEST_* bits; 0 runs the start (F11) without a test
+ * @return false, nothing started, unless the state is OFF
+ */
+bool rsn9_rail_test(rsn9_rail_t *r, uint8_t tests);
 
 /**
  * @brief Request port k on or off.  A port is driven only in RUN with

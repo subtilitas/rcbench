@@ -192,6 +192,66 @@ static inline uint16_t rsn9_rail_mv(uint16_t raw)
                       / ((uint64_t)RSN9_ADC_COUNTS * RSN9_RAIL_DIV_DEN));
 }
 
+/** @brief The lowest ADC_AVDD a bring-up calibration takes, mV. */
+#define RSN9_ADC_AVDD_MIN_MV 3160u
+/** @brief The highest ADC_AVDD a bring-up calibration takes, mV. */
+#define RSN9_ADC_AVDD_MAX_MV 3420u
+
+/**
+ * @brief VIN from a VIN_SENSE count at a measured ADC_AVDD.
+ *
+ * @param raw      12-bit count.
+ * @param avdd_mv  ADC_AVDD, mV.
+ * @return         mV.
+ */
+static inline uint16_t rsn9_vin_mv_at(uint16_t raw, uint16_t avdd_mv)
+{
+    return (uint16_t)(((uint64_t)(raw & 0x0FFFu) * avdd_mv * RSN9_VIN_DIV_NUM)
+                      / ((uint64_t)RSN9_ADC_COUNTS * RSN9_VIN_DIV_DEN));
+}
+
+/**
+ * @brief RAIL from a RAIL_SENSE count at a measured ADC_AVDD.
+ *
+ * @param raw      12-bit count.
+ * @param avdd_mv  ADC_AVDD, mV.
+ * @return         mV.
+ */
+static inline uint16_t rsn9_rail_mv_at(uint16_t raw, uint16_t avdd_mv)
+{
+    return (uint16_t)(((uint64_t)(raw & 0x0FFFu) * avdd_mv * RSN9_RAIL_DIV_NUM)
+                      / ((uint64_t)RSN9_ADC_COUNTS * RSN9_RAIL_DIV_DEN));
+}
+
+/**
+ * @brief The lowest VIN_SENSE count that reads 8.0V or more at a measured
+ *        ADC_AVDD: RSN9_VIN_OK_RAW at RSN9_ADC_AVDD_MV.
+ *
+ * @param avdd_mv  ADC_AVDD, mV; 0 counts as RSN9_ADC_AVDD_MV.
+ * @return         The count.
+ */
+static inline uint16_t rsn9_vin_ok_raw_at(uint16_t avdd_mv)
+{
+    const uint64_t a = (avdd_mv == 0u) ? RSN9_ADC_AVDD_MV : avdd_mv;
+    return (uint16_t)(((uint64_t)RSN9_VIN_CUT_MV * RSN9_ADC_COUNTS * RSN9_VIN_DIV_DEN
+                       + a * RSN9_VIN_DIV_NUM - 1u)
+                      / (a * RSN9_VIN_DIV_NUM));
+}
+
+/**
+ * @brief The highest RAIL_SENSE count that reads 9.0V or less at a
+ *        measured ADC_AVDD: RSN9_RAIL_MAX_RAW at RSN9_ADC_AVDD_MV.
+ *
+ * @param avdd_mv  ADC_AVDD, mV; 0 counts as RSN9_ADC_AVDD_MV.
+ * @return         The count.
+ */
+static inline uint16_t rsn9_rail_max_raw_at(uint16_t avdd_mv)
+{
+    const uint64_t a = (avdd_mv == 0u) ? RSN9_ADC_AVDD_MV : avdd_mv;
+    return (uint16_t)(((uint64_t)RSN9_RAIL_CUT_MV * RSN9_ADC_COUNTS * RSN9_RAIL_DIV_DEN)
+                      / (a * RSN9_RAIL_DIV_NUM));
+}
+
 /** @brief Why the sampler took RAIL_EN low on its own. @{ */
 #define RSN9_CUT_NONE      0u /**< no cut                                  */
 #define RSN9_CUT_VIN_LOW   1u /**< F1: VIN under 8.0V                      */
@@ -213,6 +273,30 @@ static inline uint8_t rsn9_cut_of(uint16_t vin_raw, uint16_t rail_raw)
         cut |= RSN9_CUT_VIN_LOW;
     }
     if ((rail_raw & 0x0FFFu) > RSN9_RAIL_MAX_RAW) {
+        cut |= RSN9_CUT_RAIL_HIGH;
+    }
+    return cut;
+}
+
+/**
+ * @brief The sampler's judgement of one pair against counts worked out
+ *        for a measured ADC_AVDD (rsn9_vin_ok_raw_at(),
+ *        rsn9_rail_max_raw_at()).
+ *
+ * @param vin_raw   VIN_SENSE count.
+ * @param rail_raw  RAIL_SENSE count.
+ * @param vin_ok    The lowest VIN_SENSE count of 8.0V.
+ * @param rail_max  The highest RAIL_SENSE count of 9.0V.
+ * @return          RSN9_CUT_* bits; RSN9_CUT_NONE when the rail may run.
+ */
+static inline uint8_t rsn9_cut_at(uint16_t vin_raw, uint16_t rail_raw,
+                                  uint16_t vin_ok, uint16_t rail_max)
+{
+    uint8_t cut = RSN9_CUT_NONE;
+    if ((vin_raw & 0x0FFFu) < vin_ok) {
+        cut |= RSN9_CUT_VIN_LOW;
+    }
+    if ((rail_raw & 0x0FFFu) > rail_max) {
         cut |= RSN9_CUT_RAIL_HIGH;
     }
     return cut;

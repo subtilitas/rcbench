@@ -97,6 +97,53 @@ void node_srv_poll_taken(node_srv_poll_t *p, node_srv_row_t row,
  */
 void node_srv_poll_now(node_srv_poll_t *p, node_srv_row_t row);
 
+/** @brief POWER's period on board 4 from protocol 4.44, ms: F8's pause
+ *         request reaches the display within it and one exchange, inside
+ *         the 20ms F8 allows the link. */
+#define NODE_SRV_POWER_FAST_MS 10u
+
+/**
+ * @brief The POWER registers to read: 13 from board 4 at protocol 4.44 or
+ *        later (LINK_PW_COUNT_RSN9), else 6.
+ * @param hardware IDENTITY's board.
+ * @param minor    IDENTITY's protocol minor.
+ * @return The count.
+ */
+uint8_t node_srv_power_count(uint16_t hardware, uint16_t minor);
+
+/** @brief The F8 heartbeat pause as the display keeps it. */
+typedef struct {
+    bool     seen;  /**< a HB_PAUSE has been read since the start */
+    uint8_t  seq;   /**< its sequence */
+    bool     on;    /**< a pause runs */
+    uint32_t until; /**< when it ends, ms */
+} node_srv_pause_t;
+
+/**
+ * @brief No pause, no request seen.
+ * @param p The state.
+ */
+void node_srv_pause_init(node_srv_pause_t *p);
+
+/**
+ * @brief A HB_PAUSE read: a new sequence with a pause over 0 starts a pause
+ *        of that length, LINK_PW_PAUSE_MAX_MS at most, from @p now_ms.  The
+ *        first read after the start only takes the sequence, so a request
+ *        made before the display read the page is not acted on.
+ * @param p      The state.
+ * @param reg    HB_PAUSE.
+ * @param now_ms The clock.
+ */
+void node_srv_pause_take(node_srv_pause_t *p, uint16_t reg, uint32_t now_ms);
+
+/**
+ * @brief Whether the heartbeat is paused now; a pause past its end ends.
+ * @param p      The state.
+ * @param now_ms The clock.
+ * @return true while paused.
+ */
+bool node_srv_pause_on(node_srv_pause_t *p, uint32_t now_ms);
+
 /**
  * @brief Start the node's UART receiver as after a 0x00, as
  *        link_uart_ring_init() starts the Core2350B's: on a line idle at

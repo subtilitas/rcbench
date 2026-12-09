@@ -21,6 +21,7 @@
 #else
 #include "ewline_console.h"
 #include "oyline_console.h"
+#include "rsn9_console.h"
 #endif
 
 /**
@@ -54,6 +55,11 @@ static bool console_ext_line(void *ctx, char **tok, unsigned n)
 #if IOMCU_LA_IMAGE
     return la_hw_line(ctx, tok, n);
 #else
+#if IOMCU_BOARD_RSN9
+    if (rsn9_console_line(ctx, tok, n)) {
+        return true;
+    }
+#endif
     return ewline_console_line(ctx, tok, n) || oyline_console_line(ctx, tok, n);
 #endif
 }
@@ -63,6 +69,9 @@ void console_hw_init(const link_dev_t *dev)
     page_console_init(&s_console, dev);
     page_console_set_ext(&s_console, console_ext_line, NULL);
     console_tunnel_init(&s_tunnel, &s_console, (uint16_t)get_rand_32());
+#if !IOMCU_LA_IMAGE && IOMCU_BOARD_RSN9
+    rsn9_console_init(dev);
+#endif
 }
 
 void console_hw_pass(void)
@@ -80,6 +89,9 @@ void console_hw_pass(void)
 #else
     ewline_console_pass();
     oyline_console_pass();
+#if IOMCU_BOARD_RSN9
+    rsn9_console_pass();
+#endif
 #endif
     /* Room as the transmit buffer has it now: a write of no more than that
      * returns without waiting for the host.  The room filled, a line cut

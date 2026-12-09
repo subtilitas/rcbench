@@ -8,7 +8,8 @@
  * running and CRIT_N high, acknowledge poll of 0x75, converter registers
  * with OE 0, then OE 1.  The converter first holds 5.0V for the gate
  * tests: F7 step 1 at every start, and the first start after init also
- * F8, F9a and F9b.  Each test that blocks the gate resets the converter;
+ * F8, F9a, F9b and the port-switch check.  Each test that blocks the gate
+ * resets the converter;
  * the machine then continues from the acknowledge poll.  After the last
  * test the converter takes the requested set point and the machine
  * enters RUN, where it switches the ports and watches F1, F6 and F13.
@@ -20,13 +21,14 @@
 #include "mstime.h"
 #include "tps55285.h"
 
-/** @name Gate tests still to run in a start
+/** @name Gate tests still to run in a start: rsn9_rail.h's RSN9_TEST_*
  *  @{ */
-#define T_F7  0x01u /**< F7 step 1 */
-#define T_F8  0x02u /**< F8 */
-#define T_F9A 0x04u /**< F9a */
-#define T_F9B 0x08u /**< F9b */
-#define T_ALL 0x0Fu /**< the full set of the first start */
+#define T_F7    RSN9_TEST_F7    /**< F7 step 1 */
+#define T_F8    RSN9_TEST_F8    /**< F8 */
+#define T_F9A   RSN9_TEST_F9A   /**< F9a */
+#define T_F9B   RSN9_TEST_F9B   /**< F9b */
+#define T_PORTS RSN9_TEST_PORTS /**< the port-switch check */
+#define T_ALL   RSN9_TEST_ALL   /**< the full set of the first start */
 /** @} */
 
 /** @brief MODE written with OE 0: hiccup, DISCHG, 400kHz, PFM (SLVSI72A 7.3.7). */
@@ -57,7 +59,7 @@ static void ports_off(rsn9_rail_t *r)
 static void fail(rsn9_rail_t *r, rsn9_reason_t why, bool latch)
 {
     ports_off(r);
-    r->hw->rail_en(r->hw->ctx, false);
+    (void)r->hw->rail_en(r->hw->ctx, false);
     if (why == RSN9_R_GATE_BLOCK && r->want_on && !r->latched) {
         /* RAIL_EN dropped outside the machine: hold and retry. */
         r->state = RSN9_ST_HOLD;
@@ -68,6 +70,11 @@ static void fail(rsn9_rail_t *r, rsn9_reason_t why, bool latch)
     r->state = RSN9_ST_FAULT;
     r->reason = why;
     r->latched = r->latched || latch;
+    if (r->test_only) {
+        /* A failed test run leaves no request behind. */
+        r->test_only = false;
+        r->want_on = false;
+    }
 }
 
 /** @brief Fail with CRIT and the port whose flag was set; reading clears it. */
@@ -117,7 +124,17 @@ static void allow(rsn9_rail_t *r, uint32_t now)
 {
     if (!gate_inputs_ok(r))
         return;
-    r->hw->rail_en(r->hw->ctx, true);
+    if (!r->hw->rail_en(r->hw->ctx, true)) {
+        if (r->recovering) {
+            /* From HOLD: the next attempt in 100ms. */
+            r->state = RSN9_ST_HOLD;
+            r->reason = RSN9_R_GATE_BLOCK;
+            r->t0 = now;
+        } else {
+            fail(r, RSN9_R_EN_REFUSED, false);
+        }
+        return;
+    }
     r->state = RSN9_ST_ACK;
     r->t0 = now;
     r->ack_timed = true;
@@ -209,8 +226,9 @@ static void start(rsn9_rail_t *r, uint32_t now)
     r->reason = RSN9_R_NONE;
     r->crit_port = 0xFFu;
     r->recovering = false;
-    /* Without port switches the rail would reach the servos directly. */
-    if (!hw->sw_fitted(hw->ctx)) {
+    /* Without port switches the rail would reach the servos directly; a
+     * port check that found none counts as none. */
+    if (!hw->sw_fitted(hw->ctx) || (r->ports_checked && r->found == 0u)) {
         fail(r, RSN9_R_NO_SWITCHES, false);
         return;
     }
@@ -230,7 +248,9 @@ static void start(rsn9_rail_t *r, uint32_t now)
         fail(r, RSN9_R_F7_STEP0, true);
         return;
     }
-    r->tests = r->tested ? T_F7 : T_ALL;
+    if (!r->test_only)
+        r->tests = r->tested ? T_F7 : T_ALL;
+    r->tests_run = 0u;
     allow(r, now);
 }
 
@@ -245,10 +265,12 @@ static void begin_test(rsn9_rail_t *r, uint32_t now)
     r->t0 = now;
     r->phase = 0u;
     if ((r->tests & T_F7) != 0u) {
-        hw->rail_en(hw->ctx, false);
+        (void)hw->rail_en(hw->ctx, false);
+        r->f7_fall_ms = 0u;
         r->state = RSN9_ST_F7;
     } else if ((r->tests & T_F8) != 0u) {
         hw->hb_pause_req(hw->ctx, RSN9_HB_PAUSE_MS);
+        r->f8_fall_ms = 0u;
         r->state = RSN9_ST_F8;
     } else if ((r->tests & T_F9A) != 0u) {
         const uint8_t mode = (uint8_t)(r->img[TPS55285_REG_MODE]
@@ -259,14 +281,40 @@ static void begin_test(rsn9_rail_t *r, uint32_t now)
             return;
         }
         r->state = RSN9_ST_F9A;
-    } else {
+    } else if ((r->tests & T_F9B) != 0u) {
         r->crit_seen = false;
+        r->f9b_fall_ms = 0u;
         if (rsn9_ina_set_crit(hw, 0u, RSN9_F9B_LIMIT_MA) != RSN9_OK) {
             fail(r, RSN9_R_INA_SETUP, false);
             return;
         }
         r->state = RSN9_ST_F9B;
+    } else {
+        /* Every PORT_EN is low already; the first reading after 4ms. */
+        r->port_fault = 0xFFu;
+        r->state = RSN9_ST_PORTS;
     }
+}
+
+/**
+ * @brief Note the time from the test's start to RAIL under 1.0V, once.
+ * @param r   controller
+ * @param now time
+ * @param ms  the field to fill; 0 until RAIL is seen under 1.0V
+ */
+static void note_fall(const rsn9_rail_t *r, uint32_t now, uint16_t *ms)
+{
+    if (*ms == 0u && r->rail_mv < RSN9_RAIL_OFF_MV) {
+        const uint32_t d = now - r->t0;
+        *ms = d == 0u ? 1u : (uint16_t)(d > 0xFFFFu ? 0xFFFFu : d);
+    }
+}
+
+/** @brief A test passed: its bit off, on to the next. */
+static void passed(rsn9_rail_t *r, uint8_t test)
+{
+    r->tests &= (uint8_t)~test;
+    r->tests_run |= test;
 }
 
 /**
@@ -336,8 +384,18 @@ static void step_ramp(rsn9_rail_t *r, uint32_t now)
         begin_test(r, now);
         return;
     }
+    if (r->test_only) {
+        /* The test run is over: the rail off, nothing kept. */
+        ports_off(r);
+        (void)r->hw->rail_en(r->hw->ctx, false);
+        r->test_only = false;
+        r->want_on = false;
+        r->state = RSN9_ST_OFF;
+        return;
+    }
+    r->tested = true;
     if (r->run_mv != r->set_mv) {
-        /* After F9a the converter still holds the test voltage. */
+        /* After the tests the converter still holds the test voltage. */
         const int rc = retarget(r);
         if (rc != RSN9_OK)
             fail(r, conv_reason(rc), false);
@@ -353,11 +411,12 @@ static void step_ramp(rsn9_rail_t *r, uint32_t now)
 /** @brief F7 step 1: 20ms after RAIL_EN low. */
 static void step_f7(rsn9_rail_t *r, uint32_t now)
 {
+    note_fall(r, now, &r->f7_fall_ms);
     if (!mstime_elapsed(now, r->t0, RSN9_GATE_TEST_MS))
         return;
     if (!judge_block(r, RSN9_R_F7_GATE, RSN9_R_F7_DISCHARGE))
         return;
-    r->tests &= (uint8_t)~T_F7;
+    passed(r, T_F7);
     allow(r, now);
 }
 
@@ -366,6 +425,7 @@ static void step_f8(rsn9_rail_t *r, uint32_t now)
 {
     const rsn9_hw_t *hw = r->hw;
     if (r->phase == 0u) {
+        note_fall(r, now, &r->f8_fall_ms);
         if (r->rail_mv < RSN9_RAIL_OFF_MV)
             r->phase = 1u;
         else if (mstime_elapsed(now, r->t0, RSN9_F8_FALL_MS))
@@ -373,7 +433,7 @@ static void step_f8(rsn9_rail_t *r, uint32_t now)
         return;
     }
     if (mstime_elapsed(now, r->t0, RSN9_HB_PAUSE_MS) && hw->hb_running(hw->ctx)) {
-        r->tests &= (uint8_t)~T_F8;
+        passed(r, T_F8);
         r->state = RSN9_ST_ACK;
         r->t0 = now;
     } else if (mstime_elapsed(now, r->t0, RSN9_HB_PAUSE_MS + RSN9_HB_RESUME_MS)) {
@@ -386,6 +446,7 @@ static void step_f9a(rsn9_rail_t *r, uint32_t now)
 {
     if (!mstime_elapsed(now, r->t0, RSN9_F9A_MS))
         return;
+    r->f9a_mv = r->rail_mv;
     if ((uint32_t)r->rail_mv * 10u < (uint32_t)r->run_mv * 9u) {
         fail(r, RSN9_R_F9A_LOAD, true);
         return;
@@ -395,7 +456,7 @@ static void step_f9a(rsn9_rail_t *r, uint32_t now)
         fail(r, conv_reason(rc), false);
         return;
     }
-    r->tests &= (uint8_t)~T_F9A;
+    passed(r, T_F9A);
     r->state = RSN9_ST_RAMP;
     r->t0 = now;
 }
@@ -407,6 +468,7 @@ static void step_f9b(rsn9_rail_t *r, uint32_t now)
     if (r->phase == 0u) {
         if (!hw->crit_n(hw->ctx))
             r->crit_seen = true;
+        note_fall(r, now, &r->f9b_fall_ms);
         if (!mstime_elapsed(now, r->t0, RSN9_GATE_TEST_MS))
             return;
         if (!r->crit_seen) {
@@ -419,7 +481,6 @@ static void step_f9b(rsn9_rail_t *r, uint32_t now)
             (void)rsn9_ina_take_alert(hw);
             r->f9b_skipped = true;
             r->tests &= (uint8_t)~T_F9B;
-            r->tested = true;
             r->state = RSN9_ST_RAMP;
             r->t0 = now;
             return;
@@ -436,14 +497,125 @@ static void step_f9b(rsn9_rail_t *r, uint32_t now)
         return;
     }
     if (hw->crit_n(hw->ctx)) {
-        r->tests &= (uint8_t)~T_F9B;
-        r->tested = true;
+        passed(r, T_F9B);
         r->f9b_skipped = false;
         r->state = RSN9_ST_ACK;
         r->t0 = now;
     } else if (mstime_elapsed(now, r->t0, RSN9_CRIT_CLEAR_MS)) {
         fail(r, RSN9_R_INA_CLEAR, true);
     }
+}
+
+/**
+ * @brief Read one port's switched side.
+ * @param r  controller
+ * @param k  port
+ * @param mv out
+ * @return true on a reading; on a silent INA3221 the machine has failed
+ */
+static bool port_read(rsn9_rail_t *r, uint8_t k, uint16_t *mv)
+{
+    if (rsn9_ina_bus_mv(r->hw, k, mv) != RSN9_OK) {
+        fail(r, RSN9_R_INA_SETUP, false);
+        return false;
+    }
+    return true;
+}
+
+/** @brief Fail the port check for port @p k: powered with its EN low. */
+static void port_short(rsn9_rail_t *r, uint8_t k)
+{
+    r->port_fault = k;
+    fail(r, RSN9_R_PORT_SHORT, true);
+}
+
+/**
+ * @brief Phase 0 of the port check: every port off reads under 0.5V.
+ * @param r   controller
+ * @param now time
+ */
+static void ports_all_off(rsn9_rail_t *r, uint32_t now)
+{
+    for (uint8_t k = 0u; k < RSN9_PORTS; ++k) {
+        uint16_t mv = 0u;
+        if (!port_read(r, k, &mv))
+            return;
+        if (mv >= RSN9_PORT_LOW_MV) {
+            port_short(r, k);
+            return;
+        }
+    }
+    r->found = 0u;
+    r->port_k = 0u;
+    r->phase = 1u;
+    r->t0 = now;
+    r->hw->port_en(r->hw->ctx, 0u, true);
+}
+
+/**
+ * @brief The port check's end: the ports found, then on to the next test
+ *        or the set point; none found is NO_SWITCHES.
+ * @param r   controller
+ * @param now time
+ */
+static void ports_done(rsn9_rail_t *r, uint32_t now)
+{
+    r->ports_checked = true;
+    if (r->found == 0u) {
+        fail(r, RSN9_R_NO_SWITCHES, true);
+        return;
+    }
+    passed(r, T_PORTS);
+    r->state = RSN9_ST_RAMP;
+    r->t0 = now;
+}
+
+/**
+ * @brief The port-switch check: every port off, then one port at a time
+ *        on and off again (rsn9_rail.h).
+ * @param r   controller
+ * @param now time
+ */
+static void step_ports(rsn9_rail_t *r, uint32_t now)
+{
+    if (!gate_held(r))
+        return;
+    const uint8_t k = r->port_k;
+    if (!mstime_elapsed(now, r->t0, RSN9_PORT_SETTLE_MS))
+        return;
+    if (r->phase == 0u) {
+        ports_all_off(r, now);
+        return;
+    }
+    uint16_t mv = 0u;
+    if (!port_read(r, k, &mv))
+        return;
+    const uint16_t bit = (uint16_t)(1u << k);
+    if (r->phase == 1u) {
+        r->port_on_mv[k] = mv;
+        if ((uint32_t)mv * 100u > (uint32_t)r->rail_mv * RSN9_PORT_ON_PCT)
+            r->found |= bit;
+        r->hw->port_en(r->hw->ctx, k, false);
+        r->phase = 2u;
+        r->t0 = now;
+        return;
+    }
+    r->port_off_mv[k] = mv;
+    /* Off, or still falling: a switch without a load discharges slowly. */
+    const bool off = mv < RSN9_PORT_LOW_MV
+                     || (uint32_t)mv * 10u < (uint32_t)r->port_on_mv[k] * 9u;
+    if (!off) {
+        port_short(r, k);
+        return;
+    }
+    if (k + 1u >= RSN9_PORTS) {
+        ports_done(r, now);
+        return;
+    }
+    r->port_k = (uint8_t)(k + 1u);
+    r->phase = 1u;
+    r->t0 = now;
+    r->hw->port_en(r->hw->ctx, r->port_k, true);
 }
 
 /**
@@ -467,7 +639,8 @@ static void drive_ports(rsn9_rail_t *r)
 {
     for (uint8_t k = 0u; k < RSN9_PORTS; ++k) {
         const uint16_t bit = (uint16_t)(1u << k);
-        const bool want = (r->port_req & bit) != 0u;
+        /* The port check's result wins over SW_FITTED. */
+        const bool want = (r->port_req & r->found & bit) != 0u;
         const bool on = (r->port_on & bit) != 0u;
         if (want && !on && r->rail_mv >= RSN9_PORT_MIN_MV) {
             r->hw->port_en(r->hw->ctx, k, true);
@@ -560,7 +733,8 @@ void rsn9_rail_init(rsn9_rail_t *r, const rsn9_hw_t *hw)
     r->crit_port = 0xFFu;
     for (unsigned k = 0; k < RSN9_PORTS; ++k)
         r->crit_ma[k] = RSN9_CRIT_MA;
-    hw->rail_en(hw->ctx, false);
+    r->port_fault = 0xFFu;
+    (void)hw->rail_en(hw->ctx, false);
     ports_off(r);
 }
 
@@ -605,6 +779,9 @@ void rsn9_rail_step(rsn9_rail_t *r, uint32_t now)
     case RSN9_ST_F9B:
         step_f9b(r, now);
         break;
+    case RSN9_ST_PORTS:
+        step_ports(r, now);
+        break;
     case RSN9_ST_HOLD:
         step_hold(r, now);
         break;
@@ -620,14 +797,26 @@ void rsn9_rail_request(rsn9_rail_t *r, bool on, uint16_t mv)
         mv = RSN9_SET_MAX_MV;
     r->set_mv = mv < RSN9_SET_MIN_MV ? (uint16_t)RSN9_SET_MIN_MV : mv;
     r->want_on = on;
+    r->test_only = false;
     if (on)
         return;
     ports_off(r);
-    r->hw->rail_en(r->hw->ctx, false);
+    (void)r->hw->rail_en(r->hw->ctx, false);
     if (r->latched)
         return;
     r->state = RSN9_ST_OFF;
     r->reason = RSN9_R_NONE;
+}
+
+bool rsn9_rail_test(rsn9_rail_t *r, uint8_t tests)
+{
+    if (r->state != RSN9_ST_OFF)
+        return false;
+    r->set_mv = RSN9_TEST_MV;
+    r->want_on = true;
+    r->test_only = true;
+    r->tests = (uint8_t)(tests & T_ALL);
+    return true;
 }
 
 void rsn9_rail_port_enable(rsn9_rail_t *r, uint8_t k, bool on)
@@ -669,6 +858,22 @@ void rsn9_rail_status(const rsn9_rail_t *r, rsn9_status_t *st)
     st->restarts = r->restarts;
     st->f9b_skipped = r->f9b_skipped;
     st->ack_ms = r->ack_ms;
+    st->ports_checked = r->ports_checked;
+    st->ports_found = r->found;
+    st->sw_mismatch = r->ports_checked && st->sw_fitted
+                      && r->found != (uint16_t)((1u << RSN9_PORTS) - 1u);
+    st->port_fault = r->port_fault;
+    for (unsigned k = 0; k < RSN9_PORTS; ++k) {
+        st->port_on_mv[k] = r->port_on_mv[k];
+        st->port_off_mv[k] = r->port_off_mv[k];
+    }
+    st->tests_run = r->tests_run;
+    st->test_only = r->test_only;
+    st->f7_fall_ms = r->f7_fall_ms;
+    st->f8_fall_ms = r->f8_fall_ms;
+    st->f9b_fall_ms = r->f9b_fall_ms;
+    st->f9a_mv = r->f9a_mv;
+    st->latched = r->latched;
 }
 
 const char *rsn9_reason_name(rsn9_reason_t why)
@@ -679,7 +884,7 @@ const char *rsn9_reason_name(rsn9_reason_t why)
         "REF MISMATCH", "RAIL HIGH",    "RAIL NOT UP",   "F7 GATE",
         "F7 DISCHARGE", "F8 HEARTBEAT", "F9A LOAD",      "F9B GATE",
         "F9B DISCHARGE", "INA CLEAR",   "CONV FAULT",    "GATE BLOCK",
-        "PORT SWITCHES NOT FITTED",
+        "PORT SWITCHES NOT FITTED", "EN REFUSED", "PORT SHORT",
     };
     return (unsigned)why < RSN9_R_COUNT ? k_names[why] : "?";
 }

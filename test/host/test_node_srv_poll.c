@@ -241,6 +241,54 @@ TEST_CASE(noise_before_the_first_answer_is_dropped_and_counted)
     CHECK_EQ(feed(&rx, wire + sizeof noise, n, &refused, &f), 1u);
 }
 
+/* ------------------------------------------- board 4: POWER and F8 */
+
+TEST_CASE(board_4_reads_thirteen_power_registers_from_4_44)
+{
+    CHECK_EQ(node_srv_power_count(4u, LINK_MINOR_RSN9_RAIL), LINK_PW_COUNT_RSN9);
+    CHECK_EQ(node_srv_power_count(4u, LINK_MINOR_RSN9_RAIL - 1u), LINK_PW_COUNT);
+    CHECK_EQ(node_srv_power_count(3u, LINK_PROTOCOL_MINOR), LINK_PW_COUNT);
+}
+
+TEST_CASE(a_new_pause_request_pauses_once_for_its_time)
+{
+    node_srv_pause_t p;
+    node_srv_pause_init(&p);
+    /* The first read takes the sequence only. */
+    node_srv_pause_take(&p, 0x112Cu, 1000u);
+    CHECK(!node_srv_pause_on(&p, 1000u));
+    node_srv_pause_take(&p, 0x212Cu, 2000u);
+    CHECK(node_srv_pause_on(&p, 2000u));
+    CHECK(node_srv_pause_on(&p, 2299u));
+    /* The same request read again does not pause again. */
+    node_srv_pause_take(&p, 0x212Cu, 2100u);
+    CHECK(!node_srv_pause_on(&p, 2300u));
+    node_srv_pause_take(&p, 0x212Cu, 2400u);
+    CHECK(!node_srv_pause_on(&p, 2400u));
+}
+
+TEST_CASE(a_pause_is_capped_at_500ms_and_zero_is_none)
+{
+    node_srv_pause_t p;
+    node_srv_pause_init(&p);
+    node_srv_pause_take(&p, 0x0000u, 0u);
+    node_srv_pause_take(&p, 0x1FFFu, 100u);
+    CHECK(node_srv_pause_on(&p, 599u));
+    CHECK(!node_srv_pause_on(&p, 600u));
+    node_srv_pause_take(&p, 0x2000u, 700u);
+    CHECK(!node_srv_pause_on(&p, 700u));
+}
+
+TEST_CASE(a_pause_ends_across_the_clock_wrap)
+{
+    node_srv_pause_t p;
+    node_srv_pause_init(&p);
+    node_srv_pause_take(&p, 0x0000u, 0xFFFFFF00u);
+    node_srv_pause_take(&p, 0x112Cu, 0xFFFFFF00u);
+    CHECK(node_srv_pause_on(&p, 0x00000010u));
+    CHECK(!node_srv_pause_on(&p, 0x0000002Cu));
+}
+
 int main(void)
 {
     RUN(the_table_reads_whole_pages_at_their_periods);
@@ -252,5 +300,9 @@ int main(void)
     RUN(now_makes_a_row_due_at_once_and_ignores_none);
     RUN(the_first_answer_after_the_start_is_taken);
     RUN(noise_before_the_first_answer_is_dropped_and_counted);
+    RUN(board_4_reads_thirteen_power_registers_from_4_44);
+    RUN(a_new_pause_request_pauses_once_for_its_time);
+    RUN(a_pause_is_capped_at_500ms_and_zero_is_none);
+    RUN(a_pause_ends_across_the_clock_wrap);
     return test_summary("node_srv_poll");
 }
