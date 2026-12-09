@@ -448,6 +448,24 @@ uint8_t rsn9_glue_page_wr(rsn9_glue_t *g, const rsn9_glue_in_t *in,
                           uint8_t off, uint8_t n, const uint16_t *v,
                           uint32_t now)
 {
+    uint16_t bits = 0u;
+    bool set = false;
+    const int b = prog_rail_bits(off, n, v, &bits, &set);
+    if (b > 0) {
+        return (uint8_t)b;
+    }
+    if (b == 0 && !set) {
+        /* PORT_CLR: always taken, a claimed bit the panel's OFF. */
+        prog_rail_clear(&g->rail, &g->pg, bits, now);
+        rsn9_glue_drive(g);
+        return 0u;
+    }
+    if (b == 0) {
+        /* PORT_SET: the PORT_WANT write of the page as it reads with the
+         * bits added, through every rule below. */
+        const uint16_t want = (uint16_t)(prog_rail_shown(&g->rail, &g->pg) | bits);
+        return rsn9_glue_page_wr(g, in, (uint8_t)LINK_PW_PORT_WANT, 1u, &want, now);
+    }
     rsn9_status_t st;
     rsn9_rail_status(&g->ctl, &st);
     rsn9_power_plan_t plan;

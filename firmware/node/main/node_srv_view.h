@@ -13,7 +13,7 @@
  * | Part | Box | Content |
  * | --- | --- | --- |
  * | band | 0, 0, 320, 22 | `REMOTE SERVO`; the link dot at x 180 and its word from x 187; the state pill at x 256, 60 x 14 |
- * | graph | 4, 26, 312, to 4px above the tiles | each active channel's current over 10s; the rail's voltage and the total current top right |
+ * | graph | 4, 26, 312, to 4px above the tiles | the rail strip on top (RAIL button, the rail's state, why, VIN, the total current), under it each active channel's current over 10s |
  * | tiles, 1 to 3 active | one row, 62px high, (312 - 3(n - 1)) / n wide: 312, 154 or 155, 102 | label, voltage, pulse out, current, PK |
  * | tiles, 4 to 9 active | 3 a row, 40px high, 102px wide, 3px gaps | label, voltage, pulse out, current |
  *
@@ -39,6 +39,14 @@
  * The channel view, a tap on a tile: the band, then the output's name and
  * GPIO (`S3 GP20`), its source, and pulse in, pulse out, frame rate,
  * missed frames, current, peak, voltage and port power.
+ *
+ * The rail (node_srv_rail.h): the RAIL button at the graph's top left, in
+ * the overview and in the channel view, and the channel view's PORT
+ * button for an output with a port switch (FITTED).  An ON is a 2s hold
+ * on its button (`HOLD 2s: RAIL ON`, `HOLD 2s: PORT ON`); an OFF acts on
+ * the press (`RAIL OFF`, `PORT OFF`).  The node judges and sends it
+ * (node_srv_post_power()); a refused ON shows in the band for
+ * NSS_NOTE_MS.
  *
  * Board 3 measures each output's pulse (PASS OUT_US); board 4 shows the
  * pulse its PWM slot is commanded to while ARMED (nsb_pulse_us()) and
@@ -83,7 +91,20 @@ extern "C" {
 #define NSS_TILE_SMALL  40  /**< with 4 to 9 */
 #define NSS_PLOT_X      32  /**< the traces' first column */
 #define NSS_PLOT_R     308  /**< the column after their last */
-#define NSS_PLOT_TOP    16  /**< the traces' top under the graph's top */
+#define NSS_PLOT_TOP    34  /**< the traces' top under the graph's top */
+#define NSS_STRIP_X    116  /**< the rail strip's texts' left edge */
+#define NSS_RAIL_X       6  /**< the RAIL button's left edge in the overview */
+#define NSS_RAIL_Y      28  /**< its top */
+#define NSS_RAIL_W     104  /**< its width */
+#define NSS_RAIL_H      24  /**< its height */
+#define NSS_CV_ROW_Y    58  /**< the channel view's first row */
+#define NSS_CV_PITCH    36  /**< its rows' pitch */
+#define NSS_CV_BTN_Y   204  /**< the channel view's buttons' top */
+#define NSS_CV_BTN_H    32  /**< their height */
+#define NSS_CV_BTN_W   150  /**< their width */
+#define NSS_CV_RAIL_X    6  /**< its RAIL button's left edge */
+#define NSS_CV_PORT_X  164  /**< its PORT button's left edge */
+#define NSS_ZONE_PAD     4  /**< a button's touch zone past its edges */
 #define NSS_PLOT_FOOT    6  /**< their foot over the graph's foot */
 /** @} */
 
@@ -91,6 +112,16 @@ extern "C" {
 #define NSS_TRACE_N 200u
 /** @brief A frame of the screen, ms: 10 a second. */
 #define NSS_FRAME_MS 100u
+/** @brief How long a refused ON shows in the band, ms. */
+#define NSS_NOTE_MS 3000u
+
+/** @brief What a press that runs into a hold does at 2s. */
+typedef enum {
+    NSS_HOLD_PEAKS = 0, /**< resets the peaks: the band's bar */
+    NSS_HOLD_RAIL,      /**< RAIL 1: the RAIL button's bar */
+    NSS_HOLD_PORT,      /**< the port's PORT_WANT bit: the PORT button's bar */
+    NSS_HOLD_NONE,      /**< nothing: an OFF button, or one that cannot act */
+} nss_hold_t;
 
 /** @brief What drives an active channel. */
 typedef enum {
@@ -140,6 +171,8 @@ typedef struct {
     uint16_t period_us;  /**< the input's frame period, µs; 0 not known */
     uint16_t missed;     /**< frames missed since PASS_STAT's reset */
     char     proto[8];   /**< a throttle's protocol, `D600` */
+    bool     sw;         /**< a port switch (FITTED): the PORT button acts */
+    bool     want;       /**< its PORT_WANT bit */
     uint8_t  thr_pct;    /**< a throttle's THROTTLE, 0 to 100% */
     bool     rpm_ok;     /**< BENCH has a speed */
     uint32_t rpm;        /**< it */
@@ -162,6 +195,21 @@ typedef struct {
                                 channel view; nss_build() sets -1 when that
                                 output is no longer active */
     uint16_t   hold_pm;    /**< the hold's progress, per mille */
+    uint8_t    hold_on;    /**< nss_hold_t of the press running */
+    int8_t     hold_k;     /**< the output of the press's PORT hold, -1 none */
+    uint8_t    rail;       /**< nsr_state_t */
+    bool       rail_asked; /**< RAIL reads 1, the screen's RAIL ON is under way, or board 3's
+                                PD mini the screen switched on is on: the RAIL button
+                                switches it off.  While data is not NSS_DATA_OK also when
+                                POWER is unread; else the button has no action */
+    bool       rail_mv_ok; /**< rail_mv is known */
+    uint16_t   rail_mv;    /**< board 4 RAIL_V, board 3 the PD mini's output, mV */
+    bool       vin_ok;     /**< vin_mv is known */
+    uint16_t   vin_mv;     /**< board 4 VIN, board 3 the PD mini's input, mV */
+    bool       on_ok;      /**< a panel linked and the IOmcu taken: the ON
+                                buttons are lit (the node still judges) */
+    char       rail_why[32]; /**< why off or failed (nsr_why()), or `PD MINI OFF` */
+    char       note[48];   /**< a refused ON (nsr_note_text()); "" none */
 } nss_model_t;
 
 /** @brief The traces and the peaks, fed from the sense windows. */
@@ -213,8 +261,18 @@ void nss_trace_reset_peaks(nss_trace_t *t);
 int32_t nss_trace_at(const nss_trace_t *t, unsigned k, unsigned i);
 
 /**
+ * @brief The link's state as one number: the panel, the IOmcu lost, taken,
+ *        the STOP flag and the IDENTITYs taken.  A press running when it
+ *        changes is ended (nss_touch_cancel()), so a hold that spans a
+ *        loss or a new link never completes.
+ * @param v The view.
+ * @return The key.
+ */
+uint32_t nss_link_key(const node_srv_view_t *v);
+
+/**
  * @brief Build the model from the node's view.
- * @param m     Receives the model; view and hold_pm are kept.
+ * @param m     Receives the model; view, hold_pm, hold_on, hold_k and note are kept.
  * @param v     The node's view.
  * @param t     The traces and peaks.
  * @param lang  RCNODE_LANG_*, taken while a panel is linked.
@@ -253,6 +311,30 @@ gfx_rect_t nss_tiles_rect(unsigned n);
  * @return The tile's index, -1 for none.
  */
 int nss_hit_tile(unsigned n, int x, int y);
+
+/**
+ * @brief The RAIL button's box: the overview's at the graph's top left,
+ *        the channel view's at its foot.
+ * @param chan The channel view.
+ * @return The box.
+ */
+gfx_rect_t nss_rail_rect(bool chan);
+
+/**
+ * @brief The channel view's PORT button's box.
+ * @return The box.
+ */
+gfx_rect_t nss_port_rect(void);
+
+/**
+ * @brief Whether a point is in a button's touch zone: its box and
+ *        NSS_ZONE_PAD around it, below the band.
+ * @param r The button's box.
+ * @param x Screen px.
+ * @param y Screen px.
+ * @return true inside.
+ */
+bool nss_in_zone(gfx_rect_t r, int x, int y);
 
 /**
  * @brief The graph's top for the largest current it shows: the first of
@@ -321,7 +403,17 @@ typedef enum {
     NSS_T_OFF,          /**< OFF */
     NSS_T_THROTTLE,     /**< THROTTLE */
     NSS_T_SPEED,        /**< SPEED */
-    NSS_T_BACK,         /**< TAP THE BAND: BACK */
+    NSS_T_RAIL_ON,      /**< HOLD 2s: RAIL ON */
+    NSS_T_RAIL_OFF,     /**< RAIL OFF */
+    NSS_T_PORT_ON,      /**< HOLD 2s: PORT ON */
+    NSS_T_PORT_OFF,     /**< PORT OFF */
+    NSS_T_NO_SWITCH,    /**< NO PORT SWITCH */
+    NSS_T_R_OFF,        /**< RAIL OFF, the state */
+    NSS_T_R_STARTING,   /**< RAIL STARTING */
+    NSS_T_R_ON,         /**< RAIL ON */
+    NSS_T_R_FAULT,      /**< RAIL FAULT */
+    NSS_T_PD_OFF,       /**< PD MINI OFF */
+    NSS_T_RAIL,         /**< RAIL: the button with no action */
     NSS_T_COUNT,        /**< the count */
 } nss_text_t;
 

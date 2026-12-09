@@ -535,6 +535,7 @@ TRACKED = [
     "shared/link/link_control.c",
     "shared/link/console_relay.c",
     "shared/link/link_port.c",
+    "shared/link/link_pw_names.c",
     "shared/link/link_sha256.c",
     "shared/link/link_update_image.c",
     "shared/link/link_update_dev.c",

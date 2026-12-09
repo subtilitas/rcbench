@@ -486,6 +486,13 @@ The steps, in order, with no servo connected and a bench supply on VIN
     tests, RAIL within 10% of 5000mV. With the rail running `rsn9 scan` finds 0x75 on I2C1.
 12. `rsn9 port 1 on`, a servo on port 1, `rsn9 port 1 off`, and so on for
     each port, then `rsn9 rail off`.
+13. The display switches the rail as well, with the panel linked to the
+    servo node: a 2s hold on `HOLD 2s: RAIL ON` writes `RAIL` 1 at the
+    `RAIL_MV` in force (5000 after a restart), and the rail strip reads
+    `RAIL ON 5.00V`; a press on `RAIL OFF` writes `RAIL` 0. Each port's
+    channel view switches its `PORT_WANT` bit the same way. A refusal
+    shows in the display's band for 3s
+    ([The servo node's screen](Nodes-servo.md#the-rail)).
 
 Then the checks of the integration notes' list of figures not known,
 with a scope and a meter:

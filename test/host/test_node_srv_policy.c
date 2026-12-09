@@ -819,6 +819,25 @@ TEST_CASE(nothing_is_owed_while_nothing_non_zero_can_be_in_force)
     CHECK(node_srv_pol_keep(&p, &o, NODE_SRV_X_READ, 0u, 0u));
 }
 
+TEST_CASE(a_refused_screen_off_disarms_and_owes_the_all_off_writes)
+{
+    node_srv_pol_t p;
+    node_srv_out_t o;
+    const uint32_t t = armed_at(&p, 1000u, 0x0001u);
+    const uint8_t gen = p.off_gen;
+    node_srv_pol_off_refused(&p);
+    CHECK_EQ(p.arm, NODE_SRV_SAFE);
+    CHECK(p.off_owed);
+    CHECK_EQ(p.off_gen, (uint8_t)(gen + 1u));
+    node_srv_pol_step(&p, t, &o);
+    CHECK(o.off);
+    CHECK_EQ(o.arm, 0u);
+    /* A refusal is the all-off writes' answer: done with this generation. */
+    node_srv_pol_off_done(&p, o.off_gen);
+    node_srv_pol_step(&p, t, &o);
+    CHECK(!o.off);
+}
+
 int main(void)
 {
     RUN(standalone_drives_nothing_for_a_minute);
@@ -857,5 +876,6 @@ int main(void)
     RUN(a_throttle_expiring_during_each_read_gives_it_up_at_150ms_not_149ms);
     RUN(a_throttle_sent_and_unanswered_counts_as_in_force);
     RUN(nothing_is_owed_while_nothing_non_zero_can_be_in_force);
+    RUN(a_refused_screen_off_disarms_and_owes_the_all_off_writes);
     return test_summary("node_srv_policy");
 }

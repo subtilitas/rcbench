@@ -454,8 +454,9 @@ uint8_t power_page_wr(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
     (void)ctx;
     prog_rail_ctx_t c;
     rail_ctx(&c);
-    const uint8_t nack = prog_rail_write(&s_rail, &s_power, off, n, in, &c,
-                                         s_now_ms);
+    /* PORT_SET and PORT_CLR (4.45) as well as RAIL and PORT_WANT. */
+    const uint8_t nack = prog_rail_page_write(&s_rail, &s_power, off, n, in, &c,
+                                              s_now_ms);
     drive();
     return nack;
 }

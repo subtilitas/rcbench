@@ -237,6 +237,12 @@ void node_srv_pol_refused(node_srv_pol_t *p)
     }
 }
 
+void node_srv_pol_off_refused(node_srv_pol_t *p)
+{
+    disarm(p);
+    owe_off(p);
+}
+
 void node_srv_pol_step(node_srv_pol_t *p, uint32_t now_ms, node_srv_out_t *out)
 {
     memset(out, 0, sizeof *out);
@@ -286,6 +292,48 @@ void node_srv_pol_step(node_srv_pol_t *p, uint32_t now_ms, node_srv_out_t *out)
     out->status_fast = p->faults != 0u || p->arm == NODE_SRV_ARM_WAIT;
 }
 
+/**
+ * @brief The screen's ON gate without the KEEPALIVE's age, which
+ *        node_srv_pol_step() turns into the PANEL LOST latch.
+ * @param p The state.
+ * @return NODE_SRV_PW_OK, or why not.
+ */
+static node_srv_pw_why_t pw_gate(const node_srv_pol_t *p)
+{
+    if (p->panel == NODE_SRV_STOPPED || p->ka_stop) {
+        return NODE_SRV_PW_STOP;
+    }
+    if (p->panel != NODE_SRV_LINKED || !p->ble || !p->ka_seen) {
+        return NODE_SRV_PW_NO_PANEL;
+    }
+    if (!p->answered || p->iomcu_lost || !p->identity_ok) {
+        return NODE_SRV_PW_NO_IOMCU;
+    }
+    return p->off_owed ? NODE_SRV_PW_OFF_OWED : NODE_SRV_PW_OK;
+}
+
+node_srv_pw_why_t node_srv_pol_power_on(const node_srv_pol_t *p, uint32_t now_ms)
+{
+    const node_srv_pw_why_t why = pw_gate(p);
+    if (why == NODE_SRV_PW_OK && mstime_elapsed(now_ms, p->ka_ms, NODE_SRV_KA_MS)) {
+        return NODE_SRV_PW_NO_PANEL;
+    }
+    if (why == NODE_SRV_PW_OK && mstime_elapsed(now_ms, p->answer_ms, NODE_SRV_IOMCU_MS)) {
+        return NODE_SRV_PW_NO_IOMCU;
+    }
+    return why;
+}
+
+void node_srv_pol_pw_off(node_srv_pol_t *p)
+{
+    p->pw_off = true;
+}
+
+void node_srv_pol_pw_off_done(node_srv_pol_t *p)
+{
+    p->pw_off = false;
+}
+
 bool node_srv_pol_keep(const node_srv_pol_t *p, const node_srv_out_t *out,
                        node_srv_x_t kind, uint16_t arm, uint16_t throttle)
 {
@@ -298,6 +346,14 @@ bool node_srv_pol_keep(const node_srv_pol_t *p, const node_srv_out_t *out,
     if (kind == NODE_SRV_X_ARMING) {
         return p->arm == NODE_SRV_ARM_WRITE;
     }
+    if (kind == NODE_SRV_X_POWER) {
+        /* An OFF from the screen pressed while an ON is on its way ends it:
+         * the OFF goes next. */
+        return pw_gate(p) == NODE_SRV_PW_OK && !p->pw_off;
+    }
+    if (kind == NODE_SRV_X_PW_OFF || kind == NODE_SRV_X_PW_READ) {
+        return !out->ctl_now;
+    }
     if (kind == NODE_SRV_X_CONTROL) {
         /* A write that asks for more than the policy wants now ends: a
          * non-zero ARM other than the one wanted, a non-zero THROTTLE once
@@ -305,9 +361,9 @@ bool node_srv_pol_keep(const node_srv_pol_t *p, const node_srv_out_t *out,
         return (arm == 0u || arm == out->arm)
                && (throttle == 0u || out->throttle != 0u);
     }
-    /* A read waits for nothing the bench needs: CONTROL owed now goes
-     * first. */
-    return !out->ctl_now;
+    /* A read waits for nothing the bench needs: CONTROL owed now and the
+     * screen's OFF go first. */
+    return !out->ctl_now && !p->pw_off;
 }
 
 uint8_t node_srv_pol_events(node_srv_pol_t *p)

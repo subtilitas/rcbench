@@ -152,7 +152,7 @@ gestartet — das ist eine andere Diagnose als ein Bus ohne Fehler.
 
 Das Protokoll verwendet Pages mit bis zu 32 Registern zu je sechzehn Bit.
 Gelesen und geschrieben wird in Registerfenstern. Der IOmcu sendet nur als Antwort auf eine Anfrage.
-Protokollversion 4.44. Die Major-Version ist Register 0 der Page 0. Die Major
+Protokollversion 4.45. Die Major-Version ist Register 0 der Page 0. Die Major
 ändert sich, wenn ein Register seine Bedeutung wechselt oder eine Page
 umnummeriert wird; die Minor, wenn eine Page oder ein Register am Ende
 hinzukommt, was ein älteres Panel ignorieren kann.
@@ -298,7 +298,11 @@ beide mit BAD_PAGE ab
 ([Die Pages des Logic Analysers](#die-pages-des-logic-analysers)). Ab 4.44
 liefert Board 4 POWER (0x43) mit den Registern 6 bis 12, Sollwert und
 Bericht seines Schienen-Controllers; der Servoknoten liest sie von einem
-Board 4 ab 4.44 ([POWER auf Board 4](#power-auf-board-4)).
+Board 4 ab 4.44 ([POWER auf Board 4](#power-auf-board-4)). Ab 4.45
+nehmen Board 3 und 4 die nur schreibbaren Register `PORT_SET` (13) und
+`PORT_CLR` (14) von POWER, die Bits von PORT_WANT in einem Schritt setzen
+und löschen; der Servoknoten nutzt sie bei einem IOmcu ab 4.45
+([Die Page POWER](#die-page-power)).
 Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt
 keine Page, die es nicht kennt.
 
@@ -1296,7 +1300,7 @@ den eine Page als anderweitig gehalten ablehnt, eines je Angebot alle 5s.
 | 0x40 | BIND_OUT_HI | lesen, schreiben | eine OUTPUTS_HI-Page, vorbereitet und nicht in Kraft (seit 4.41), wie BIND_OUT |
 | 0x41 | PASS | lesen, schreiben | die Durchleitung des entfernten Servoknotens und ihre Pulsmessung (seit 4.41, nur Board 3; Board 1 und 2 lehnen sie mit BAD_PAGE ab): Register 0 bis 8 `SOURCE` von Kanal k (0 OFF, 1 PASS-THROUGH, 2 BENCH), 9 bis 17 `IN_US`, der letzte Puls an Eingang k in µs, 18 bis 26 `OUT_US`, der letzte Puls an Ausgang k wie gemessen, 27 `LOST` (Bit k: Eingang k verloren), 28 `WINDOW`, 29 `FLAGS`, 30 `GLITCH` (Bit k: ein Glitch an Eingang k). Register 0 bis 8 nehmen Schreiben; die übrigen lehnen es mit READ_ONLY ab. [Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat) nennt die Regeln |
 | 0x42 | PASS_STAT | lesen, schreiben | die Zähler der Messung (seit 4.41, nur Board 3): Register 0 bis 8 `PERIOD`, die Rahmenperiode von Eingang k in µs, 9 bis 17 `MISSED`, 18 bis 26 `FRAMES`, 27 RESET, 28 `GLITCHES`. Register 27 nimmt Schreiben; die übrigen lehnen es mit READ_ONLY ab |
-| 0x43 | POWER | lesen, schreiben | der Hauptschalter der Servoschiene und die 9 Portschalter des entfernten Servoknotens (seit 4.41, Board 3 und 4; Board 1 und 2 lehnen sie mit BAD_PAGE ab): Register 0 RAIL (0 oder 1), 1 FITTED (Bit k ein Schalter an Port k; 0 ohne die Schalter), 2 PORT_ON (Bit k Port k an, wie getrieben), 3 PORT_WANT (Bit k das Panel verlangt Port k), 4 TRIPPED (Bits 0 bis 8 das Critical-Alert-Flag von Kanal k, Bit 9 CRIT_N low, Bit 10 ein Schalter in thermischer Abschaltung, Bit 11 ein Auslösen von SENSE_LIMIT), 5 BEC (Bit k Port k las bei der letzten BEC-Prüfung 500mV oder mehr). Register 0 und 3 nehmen Schreiben; die übrigen lehnen es mit READ_ONLY ab. Board 4 ab 4.44: 6 `RAIL_MV`, 7 `STATE`, 8 `REASON`, 9 `VIN_MV`, 10 `RAIL_V_MV`, 11 `HB_PAUSE`, 12 CHECK; Register 6 nimmt Schreiben ([POWER auf Board 4](#power-auf-board-4)). [Die Page POWER](#die-page-power) nennt die Regeln |
+| 0x43 | POWER | lesen, schreiben | der Hauptschalter der Servoschiene und die 9 Portschalter des entfernten Servoknotens (seit 4.41, Board 3 und 4; Board 1 und 2 lehnen sie mit BAD_PAGE ab): Register 0 RAIL (0 oder 1), 1 FITTED (Bit k ein Schalter an Port k; 0 ohne die Schalter), 2 PORT_ON (Bit k Port k an, wie getrieben), 3 PORT_WANT (Bit k das Panel verlangt Port k), 4 TRIPPED (Bits 0 bis 8 das Critical-Alert-Flag von Kanal k, Bit 9 CRIT_N low, Bit 10 ein Schalter in thermischer Abschaltung, Bit 11 ein Auslösen von SENSE_LIMIT), 5 BEC (Bit k Port k las bei der letzten BEC-Prüfung 500mV oder mehr). Register 0 und 3 nehmen Schreiben; die übrigen lehnen es mit READ_ONLY ab. Board 4 ab 4.44: 6 `RAIL_MV`, 7 `STATE`, 8 `REASON`, 9 `VIN_MV`, 10 `RAIL_V_MV`, 11 `HB_PAUSE`, 12 CHECK; Register 6 nimmt Schreiben ([POWER auf Board 4](#power-auf-board-4)). Board 3 und 4 ab 4.45: 13 `PORT_SET` und 14 `PORT_CLR`, nur schreiben, lesen sich 0; Board 3 liest 0 bei 6 bis 12 und lehnt Schreiben dort mit BAD_RANGE ab. [Die Page POWER](#die-page-power) nennt die Regeln |
 | 0x44 | `YGE_PROG` | lesen, schreiben | Programmierung für YGE-ESCs über das Telemetriekabel des ESC an einem Programmierport (seit 4.42): Zustand, Leitung, Ergebnis, die Identität der gelesenen Kopie, Operationen ([Programmierung für YGE-ESCs](LinkYge-de.md)) |
 | 0x45 | `YGE_DATA` | lesen, schreiben | 32 Werte der gelesenen Kopie, des Entwurfs oder der zuletzt empfangenen Tabelle, der Block, den `YGE_PROG` nennt (seit 4.42) |
 | 0x46 | `LA_CTL` | lesen, schreiben | der Logic Analyser des Prüfstands (seit 4.43): 22 Register mit Zustand, SEQ und Ablehnung des letzten Befehls, Format, Span, Maske, Rate, Anzahl, Trigger, Länge, CRC-32, Blöcke, Nummer und Flags des Captures; ein Befehl in den Registern 0 bis 3 und eine Anfrage, bereitgelegt in 4 bis 19 ([Die Pages des Logic Analysers](#die-pages-des-logic-analysers)) |
@@ -2009,6 +2013,22 @@ Alert hält.
   abgelehnt, meldet es die Ablehnung mit ausgeschalteter Schiene und
   unverändertem PORT_WANT. RAIL 0 behält PORT_WANT. Ein genommenes RAIL 1
   löscht TRIPPED.
+- `PORT_SET` und `PORT_CLR` (4.45, Board 3 und 4) ändern PORT_WANT Bit für
+  Bit, sodass ein Schreiber es nicht vorher liest. Jedes wird allein
+  geschrieben, ein Register, sonst wird das Schreiben mit BAD_RANGE
+  abgelehnt; ein Bit jenseits von Port 9 mit BAD_VALUE. Beide lesen sich 0.
+  `PORT_SET` wird genommen wie ein Schreiben von PORT_WANT, wie es sich
+  liest (das beanspruchte Bit einer Sitzung eingeschlossen), mit seinen
+  Bits hinzugefügt: jedes neue Bit trifft die Regeln oben und die von
+  [Programmieren an der gemeinsamen Schiene](#programmieren-an-der-gemeinsamen-schiene)
+  und [POWER auf Board 4](#power-auf-board-4), und die Ablehnung eines
+  Bits lehnt das ganze Schreiben mit demselben Code ab. `PORT_CLR` wird
+  immer genommen: die Bits werden gelöscht, das gelöschte beanspruchte Bit
+  einer Sitzung ist das AUS des Panels für diesen Ausgang, und ein Port,
+  der für das Schreiben einer Sitzung an gehalten wird, bleibt bis zu
+  dessen Ende an, wie bei jedem AUS. Ein `PORT_SET` mit Bits zählt für das
+  Chip-Gate als treibendes Schreiben; `PORT_CLR` nie. RAIL 0 schaltet
+  weiter jeden Port aus.
 - Ein Port, der an ist, wenn sein Ausgang ein Throttle wird, geht in dem
   Schreiben aus, das ihn dazu macht (OUTPUTS, BIND, CHAN_CFG, PROG oder PASS),
   bevor der nächste Durchlauf der Hauptschleife einen Frame ausgibt: mit den
@@ -2185,6 +2205,8 @@ und startet alle 100ms neu, mit F7 Schritt 1 vor jedem Port.
 | 4.44 | Board 4, 4.44 | 13 Register alle 10ms; F8 läuft |
 | 4.44 | Board 4, 4.43 oder älter | 6 Register; das Image des IOmcu hält RAIL_EN low |
 | 4.43 oder älter | Board 4, 4.44 | 6 Register alle 100ms; die Pausen-Anfrage wird nicht gelesen, F8 scheitert also beim ersten Start mit F8 HEARTBEAT und hält den Controller bis zum Neustart des IOmcu |
+| 4.45 | Board 3 oder 4, 4.45 | der Bildschirm schaltet einen Port mit `PORT_SET` und `PORT_CLR` |
+| 4.45 | Board 3 oder 4, 4.44 oder älter | der Bildschirm liest PORT_WANT und schreibt es mit geändertem Bit des Ports zurück |
 
 `test/host/test_rsn9_rail.c` hält den Controller und die Port-Prüfung an
 einem Modell des Boards an diese Regeln, `test/host/test_rsn9_rail_test.c`

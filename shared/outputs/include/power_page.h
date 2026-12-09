@@ -192,6 +192,16 @@ uint8_t power_write(power_page_t *p, uint8_t off, uint8_t n,
                     const uint16_t *in, const power_ctx_t *ctx);
 
 /**
+ * @brief Clear PORT_WANT bits, always taken, as a write of PORT_WANT
+ *        without them takes them: a port held on for a session's write
+ *        stays on (held_on).
+ *
+ * @param p    The state.
+ * @param bits The bits to clear.
+ */
+void power_clear(power_page_t *p, uint16_t bits);
+
+/**
  * @brief The page's registers.
  *
  * @param p    The state.
