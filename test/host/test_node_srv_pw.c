@@ -663,6 +663,109 @@ TEST_CASE(an_off_that_yields_after_its_read_writes_nothing)
     CHECK_EQ(s.off_what, 1u << 0);
 }
 
+TEST_CASE(a_bad_range_to_port_clr_switches_every_port_off_and_asks_identity)
+{
+    /* An IOmcu restarted into an image older than 4.45 inside the 1000ms
+     * the node calls a loss: no PORT_CLR there. */
+    nsp_t s;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    uint16_t sp[LINK_SP_COUNT] = { 0 };
+    board3(&s);
+    nsp_board(&s, 4u, 13u, LINK_MINOR_PORT_BITS);
+    F.power[LINK_PW_PORT_WANT] = 0x0006u;
+    F.nack = LINK_NACK_BAD_RANGE;
+    F.nack_page = LINK_PAGE_POWER;
+    F.nack_off = LINK_PW_PORT_CLR;
+    nsp_post_off(&s, 1u << 2);
+    CHECK(nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.nw, 2u);
+    CHECK_EQ(F.w[0].off, LINK_PW_PORT_CLR);
+    CHECK_EQ(F.w[1].off, LINK_PW_PORT_WANT);   /* the safe way, at once */
+    CHECK_EQ(F.w[1].v0, 0u);
+    CHECK_EQ(F.power[LINK_PW_PORT_WANT], 0u);
+    CHECK_EQ(s.end.result, NODE_SRV_PWR_PORTS_OFF);
+    CHECK(!s.port_bits);
+    CHECK(!s.known);
+    /* Nothing more is written until the next IDENTITY. */
+    nsp_post_on(&s, 1u << 3, NODE_SRV_PW_OK);
+    nsp_post_off(&s, 1u << 4);
+    nsp_do_on(&s, &k_ops, pw, sp, 0u);
+    CHECK(!nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.nw, 2u);
+    CHECK_EQ(F.reads, 0u);
+    CHECK_EQ(s.on_what, 1u << 3);              /* waits for it */
+    /* IDENTITY reads 4.44: PORT_WANT read, then written. */
+    nsp_board(&s, 4u, 13u, 44u);
+    CHECK(nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.reads, 1u);
+    CHECK_EQ(F.w[2].off, LINK_PW_PORT_WANT);
+    nsp_do_on(&s, &k_ops, pw, sp, 0u);
+    CHECK_EQ(F.w[3].off, LINK_PW_PORT_WANT);
+    CHECK_EQ(F.power[LINK_PW_PORT_WANT], 1u << 3);
+}
+
+TEST_CASE(a_bad_range_to_port_set_asks_identity_before_the_next_write)
+{
+    nsp_t s;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    uint16_t sp[LINK_SP_COUNT] = { 0 };
+    board3(&s);
+    nsp_board(&s, 4u, 13u, LINK_MINOR_PORT_BITS);
+    F.nack = LINK_NACK_BAD_RANGE;
+    F.nack_page = LINK_PAGE_POWER;
+    F.nack_off = LINK_PW_PORT_SET;
+    nsp_post_on(&s, 1u << 0, NODE_SRV_PW_OK);
+    nsp_do_on(&s, &k_ops, pw, sp, 0u);
+    CHECK_EQ(s.end.result, NODE_SRV_PWR_NACK);
+    CHECK_EQ(s.end.nack, LINK_NACK_BAD_RANGE);
+    CHECK_EQ(F.reads, 0u);                     /* no POWER read by a stale minor */
+    CHECK(!s.port_bits);
+    CHECK(!s.known);
+    nsp_post_off(&s, NODE_SRV_PW_RAIL);
+    CHECK(!nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.nw, 1u);
+    nsp_board(&s, 4u, 13u, 44u);
+    CHECK(nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.w[1].off, LINK_PW_RAIL);
+}
+
+TEST_CASE(no_power_write_after_a_loss_until_the_next_identity)
+{
+    nsp_t s;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    board3(&s);
+    nsp_board(&s, 4u, 13u, LINK_MINOR_PORT_BITS);
+    F.power[LINK_PW_PORT_WANT] = 0x0003u;
+    nsp_forget(&s);                            /* the IOmcu lost */
+    nsp_post_off(&s, 1u << 0);
+    CHECK(!nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.nw, 0u);
+    CHECK_EQ(F.reads, 0u);
+    /* It returns with 4.44: by its rules, not 4.45's. */
+    nsp_board(&s, 4u, 13u, 44u);
+    CHECK(nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.reads, 1u);
+    CHECK_EQ(F.w[0].off, LINK_PW_PORT_WANT);
+    CHECK_EQ(F.power[LINK_PW_PORT_WANT], 0x0002u);
+}
+
+TEST_CASE(a_port_off_that_yields_once_sends_nothing_of_the_older_way)
+{
+    nsp_t s;
+    uint16_t pw[LINK_PW_COUNT_RSN9] = { 0 };
+    board3(&s);
+    nsp_board(&s, 4u, 13u, LINK_MINOR_PORT_BITS);
+    F.power[LINK_PW_PORT_WANT] = 0x0003u;
+    nsp_post_off(&s, 1u << 0);
+    F.yield_n = 1u;
+    CHECK(!nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.nw, 0u);
+    CHECK_EQ(F.reads, 0u);
+    CHECK(nsp_do_off(&s, &k_ops, pw));
+    CHECK_EQ(F.nw, 1u);
+    CHECK_EQ(F.w[0].off, LINK_PW_PORT_CLR);
+}
+
 TEST_CASE(an_on_through_the_policy_goes_once_and_an_off_ends_it)
 {
     nsp_t s;
@@ -819,5 +922,9 @@ int main(void)
     RUN(a_refused_port_off_switches_every_port_off_at_once);
     RUN(a_refused_off_without_a_safer_write_owes_the_all_off_writes);
     RUN(an_off_that_yields_after_its_read_writes_nothing);
+    RUN(a_bad_range_to_port_clr_switches_every_port_off_and_asks_identity);
+    RUN(a_bad_range_to_port_set_asks_identity_before_the_next_write);
+    RUN(no_power_write_after_a_loss_until_the_next_identity);
+    RUN(a_port_off_that_yields_once_sends_nothing_of_the_older_way);
     return test_summary("node_srv_pw");
 }

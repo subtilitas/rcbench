@@ -37,6 +37,13 @@
  * all-off writes become owed (node_srv_pol_off_refused(),
  * NODE_SRV_PWR_ALL_OFF), and they take a refusal as an answer.
  *
+ * Every write follows the IDENTITY it was chosen by: after a loss
+ * (nsp_forget()) and after a BAD_RANGE to PORT_SET or PORT_CLR (an IOmcu
+ * restarted into an image older than 4.45) nothing is written until
+ * nsp_board() takes the next IDENTITY.  The BAD_RANGE also ends the use of
+ * PORT_SET and PORT_CLR at once; a port OFF it refused goes on as PORT_WANT
+ * 0, which every IOmcu takes.
+ *
  * SPDX-License-Identifier: MIT
  */
 #pragma once
@@ -119,6 +126,7 @@ typedef struct {
 typedef struct {
     uint16_t   board;     /**< IDENTITY's board */
     uint8_t    pw_count;  /**< POWER's registers on this board */
+    bool       known;     /**< board and minor from the IDENTITY in force: writes allowed */
     bool       port_bits; /**< the IOmcu takes PORT_SET and PORT_CLR (4.45) */
     uint16_t   off_what;  /**< OFFs owed: NODE_SRV_PW_RAIL, NODE_SRV_PW_SUPPLY, port bits */
     uint16_t   on_what;   /**< the ON waiting to go out; 0 none */
@@ -145,6 +153,13 @@ void nsp_init(nsp_t *s);
  *              of PORT_WANT and a write of it.
  */
 void nsp_board(nsp_t *s, uint16_t board, uint8_t pw_count, uint16_t minor);
+
+/**
+ * @brief The IOmcu lost: board and minor are unknown until the next
+ *        IDENTITY (nsp_board()); nothing is written meanwhile.
+ * @param s The state.
+ */
+void nsp_forget(nsp_t *s);
 
 /**
  * @brief An OFF on the press: owed; an ON of the same target waiting or

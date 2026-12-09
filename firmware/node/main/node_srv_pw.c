@@ -21,6 +21,7 @@ void nsp_init(nsp_t *s)
 
 void nsp_board(nsp_t *s, uint16_t board, uint8_t pw_count, uint16_t minor)
 {
+    s->known = true;
     s->board = board;
     s->pw_count = pw_count;
     s->port_bits = minor >= LINK_MINOR_PORT_BITS;
@@ -84,6 +85,11 @@ void nsp_post_on(nsp_t *s, uint16_t what, node_srv_pw_why_t why)
         return;
     }
     s->on_what = what;
+}
+
+void nsp_forget(nsp_t *s)
+{
+    s->known = false;
 }
 
 bool nsp_busy(const nsp_t *s)
@@ -198,6 +204,21 @@ static void ports_zero(nsp_t *s, const nsp_ops_t *ops, uint16_t *power)
 }
 
 /**
+ * @brief A BAD_RANGE to PORT_SET or PORT_CLR: the IOmcu has no such
+ *        register, so it runs an image older than 4.45 (it restarted
+ *        within the 1000ms the node calls a loss).  Neither goes out again,
+ *        and nothing is written until the next IDENTITY (nsp_board()).
+ * @param s The state.  @param nack The refusal.
+ */
+static void bad_range(nsp_t *s, uint8_t nack)
+{
+    if (nack == LINK_NACK_BAD_RANGE) {
+        s->port_bits = false;
+        s->known = false;
+    }
+}
+
+/**
  * @brief The ports' own OFF: PORT_CLR with their bits (4.45 or later), or
  *        PORT_WANT as the IOmcu holds it now, without their bits.  A copy may carry a bit cleared since.  Unread,
  *        nothing is written and the OFF stays owed: read and written again
@@ -219,6 +240,7 @@ static void ports_off(nsp_t *s, const nsp_ops_t *ops, uint16_t *power, uint16_t 
             return;
         }
         if (nack != 0u) {
+            bad_range(s, nack);
             owe_zero(s, nack, ports);
             return;
         }
@@ -246,8 +268,8 @@ static void ports_off(nsp_t *s, const nsp_ops_t *ops, uint16_t *power, uint16_t 
 
 bool nsp_do_off(nsp_t *s, const nsp_ops_t *ops, uint16_t *power)
 {
-    if (s->all_off) {
-        return false;   /* the all-off writes do it */
+    if (s->all_off || !s->known) {
+        return false;   /* the all-off writes do it, or IDENTITY first */
     }
     uint8_t nack = 0u;
     const uint16_t zero = 0u;
@@ -442,10 +464,10 @@ void nsp_do_on(nsp_t *s, const nsp_ops_t *ops, uint16_t *power, uint16_t *supply
                uint32_t now)
 {
     const uint16_t what = s->on_what;
-    s->on_what = 0u;
-    if (what == 0u) {
-        return;
+    if (what == 0u || !s->known) {
+        return;     /* IDENTITY first: the ON waits for it, or the gate drops it */
     }
+    s->on_what = 0u;
     const node_srv_pw_why_t why = ops->gate(ops->ctx);
     if (why != NODE_SRV_PW_OK) {
         end(s, NODE_SRV_PWR_REFUSED, (uint8_t)why, 0u, what);
@@ -470,7 +492,10 @@ void nsp_do_on(nsp_t *s, const nsp_ops_t *ops, uint16_t *power, uint16_t *supply
             return;
         }
         if (nack != 0u) {
-            reread_power(s, ops, power);
+            bad_range(s, nack);
+            if (s->known) {
+                reread_power(s, ops, power);
+            }
             end(s, NODE_SRV_PWR_NACK, 0u, nack, what);
             return;
         }

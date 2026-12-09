@@ -333,9 +333,11 @@ static void pump(void)
     nsp_pump(&s_pw, &s_pol, now);
     pw_sync();
     if (s_pol.iomcu_lost && !was_lost) {
-        /* A returning IOmcu is asked for its IDENTITY first. */
+        /* A returning IOmcu is asked for its IDENTITY first, before any
+         * POWER write too: it may run another image. */
         s_host.numbered = false;
         s_host.held_reads = false;
+        nsp_forget(&s_pw);
     }
     uint32_t pulses = 0u;
     if (s_out.run_pulse) {
@@ -686,9 +688,12 @@ static void apply_rows(void)
 static void do_identity(void)
 {
     link_msg_t reply;
-    if (!link_read_window(&s_host, &k_port, LINK_PAGE_IDENTITY, 0u,
-                          (uint8_t)LINK_ID_COUNT, &reply)
-        || reply.op != LINK_OP_DATA) {
+    /* With the screen's OFF owed, as its read: a poll read gives way to it. */
+    s_xkind = s_pol.pw_off ? NODE_SRV_X_PW_READ : NODE_SRV_X_READ;
+    const bool got = link_read_window(&s_host, &k_port, LINK_PAGE_IDENTITY, 0u,
+                                      (uint8_t)LINK_ID_COUNT, &reply);
+    s_xkind = NODE_SRV_X_READ;
+    if (!got || reply.op != LINK_OP_DATA) {
         return;
     }
     const uint16_t minor = reply.regs[LINK_ID_PROTOCOL_MINOR];
@@ -884,11 +889,13 @@ static void srv_task(void *arg)
             do_control();
             continue;
         }
-        if (s_pol.pw_off) {
+        if (s_pol.pw_off && s_pw.known) {
             (void)pw_run(0);
             continue;
         }
-        if (!s_pol.identity_ok) {
+        if (!s_pol.identity_ok || !s_pw.known) {
+            /* IDENTITY after a link-up, and before the next POWER write
+             * once PORT_SET or PORT_CLR met BAD_RANGE. */
             if (!s_ident_wait
                 || mstime_elapsed(now_ms(), s_ident_ms, SRV_IDENT_RETRY_MS)) {
                 s_ident_wait = false;

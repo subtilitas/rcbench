@@ -235,6 +235,14 @@ Schreiben eines AUS zurückgeschriebenes Bit kann der IOmcu als neues Bit
 ablehnen; das AUS geht dann nicht verloren, sondern schaltet alle Ports
 aus (PORT_WANT 0).
 
+Der Knoten schreibt POWER nur nach der geltenden IDENTITY. Nach einem
+verlorenen IOmcu liest er IDENTITY erneut vor jedem Schreiben von POWER.
+Ein IOmcu, der innerhalb der 1000ms, die der Knoten einen Verlust nennt,
+in ein Image älter als 4.45 neu startet, beantwortet `PORT_SET` oder
+`PORT_CLR` mit BAD_RANGE: der Knoten verwendet beide nicht mehr, liest
+IDENTITY erneut vor seinem nächsten Schreiben von POWER, und ein so
+abgelehntes AUS eines Ports geht als PORT_WANT 0 hinaus, alle Ports aus.
+
 Ein AUS geht vor jedem Lesen, wird wiederholt, bis der IOmcu es
 bestätigt, und lässt zwischen seinen Schreibvorgängen den
 Alles-aus-Schreibvorgängen und CONTROL den Vortritt, die RAIL, PORT_WANT

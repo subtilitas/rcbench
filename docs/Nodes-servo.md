@@ -220,6 +220,13 @@ exchange long; its length on the ES3C28P is not measured. A bit written
 back in an OFF's write can make the IOmcu refuse that write as a new bit;
 the OFF is then not lost, but switches every port off (PORT_WANT 0).
 
+The node writes POWER only by the IDENTITY in force. After a lost IOmcu
+it reads IDENTITY again before any POWER write. An IOmcu that restarts
+into an image older than 4.45 within the 1000ms the node calls a loss
+answers `PORT_SET` or `PORT_CLR` with BAD_RANGE: the node stops using
+both, reads IDENTITY again before its next POWER write, and a port OFF
+refused this way goes out as PORT_WANT 0, every port off.
+
 An OFF goes before every read, is repeated until the IOmcu acknowledges
 it, and gives way between its writes to the all-off writes and CONTROL,
 which switch off RAIL, PORT_WANT and SUPPLY themselves. A refused port

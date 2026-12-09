@@ -14,7 +14,10 @@ history is in git.
   `PORT_CLR` clears them and is always taken, a session's claimed bit
   cleared as the panel's OFF. The servo node's screen switches a port with
   them on an IOmcu of 4.45 or later and reads and writes `PORT_WANT` on an
-  older one ([The POWER page](docs/Link.md#the-power-page)).
+  older one ([The POWER page](docs/Link.md#the-power-page)). It writes
+  POWER only by the IDENTITY in force: after a lost IOmcu, and after a
+  BAD_RANGE to `PORT_SET` or `PORT_CLR`, it reads IDENTITY again first;
+  a port OFF refused with BAD_RANGE goes out as `PORT_WANT` 0.
 - The servo node's screen on the ES3C28P (boards 3 and 4): the band with
   `REMOTE SERVO`, the link and SAFE, `ARMED` in red or `FAILSAFE`; each
   active output's current over 10s; a tile per active output with pulse
