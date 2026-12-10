@@ -115,6 +115,16 @@ static const kv_key_t k_keys[] = {
 #define KEYS (sizeof k_keys / sizeof k_keys[0])
 
 /**
+ * @brief Whether a character ends the line: its terminating 0, a CR or an LF.
+ * @param c The character.
+ * @return true then.
+ */
+static bool at_end(char c)
+{
+    return c == '\0' || c == '\r' || c == '\n';
+}
+
+/**
  * @brief A number of digits up to the next space or the end.
  * @param p   The digits; advanced past them.
  * @param hex Hexadecimal, else decimal.
@@ -126,7 +136,7 @@ static bool number(const char **p, bool hex, uint32_t max, uint32_t *out)
 {
     uint32_t v = 0u;
     unsigned digits = 0u;
-    for (const char *s = *p; *s != ' ' && *s != '\0'; ++s) {
+    for (const char *s = *p; *s != ' ' && !at_end(*s); ++s) {
         unsigned d;
         if (*s >= '0' && *s <= '9') {
             d = (unsigned)(*s - '0');
@@ -156,7 +166,7 @@ static bool number(const char **p, bool hex, uint32_t max, uint32_t *out)
  */
 static bool state_of(const char **p, uint32_t *out)
 {
-    const size_t len = strcspn(*p, " ");
+    const size_t len = strcspn(*p, " \r\n");
     for (unsigned s = 0; s < STATES; ++s) {
         if (strlen(k_states[s]) == len && strncmp(*p, k_states[s], len) == 0) {
             *out = s;
@@ -208,15 +218,9 @@ bool rsn9_kv_parse(const char *line, rsn9_kv_t *out)
         || strncmp(line, k_head, sizeof k_head - 1u) != 0) {
         return false;
     }
-    /* The line without a CR or LF at its end. */
-    char buf[RSN9_KV_BUF];
-    size_t len = strcspn(line, "\r\n");
-    if (len >= sizeof buf) {
-        return false;
-    }
-    memcpy(buf, line, len);
-    buf[len] = '\0';
-    const char *p = buf + (sizeof k_head - 1u);
+    /* Read in place up to the first CR, LF or 0: no length limit, so pairs
+     * a later firmware adds after rst do not refuse the line. */
+    const char *p = line + (sizeof k_head - 1u);
     rsn9_kv_t kv;
     memset(&kv, 0, sizeof kv);
     for (unsigned i = 0; i < KEYS; ++i) {
@@ -231,7 +235,7 @@ bool rsn9_kv_parse(const char *line, rsn9_kv_t *out)
                             ? state_of(&p, &v)
                             : number(&p, k_keys[i].kind == KV_HEX,
                                      k_keys[i].max, &v);
-        if (!ok || (*p != ' ' && *p != '\0')) {
+        if (!ok || (*p != ' ' && !at_end(*p))) {
             return false;
         }
         put(&kv, i, v);

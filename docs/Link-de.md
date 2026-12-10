@@ -2731,7 +2731,9 @@ rsn9 kv v=1 state=RUN reason=0 kept=0 latch=0 ask=1 set_mv=5000 vin_mv=12000 rai
 
 Die Keys kommen in dieser Reihenfolge, ein Leerzeichen zwischen den
 Paaren. Werte sind dezimal; `cut`, `on`, `want`, `fit`, `bec` und `trip`
-sind hexadezimal ohne Präfix. Die längste Zeile hat 197 Byte mit ihrem LF.
+sind hexadezimal ohne Präfix. Die längste Zeile hat 196 Zeichen, 198 Byte
+mit dem CR LF, mit dem der USB-Port sie beendet (197 mit dem LF der
+Konsole).
 
 | Key | Wert |
 |---|---|
@@ -2758,9 +2760,10 @@ sind hexadezimal ohne Präfix. Die längste Zeile hat 197 Byte mit ihrem LF.
 | `chk` | 1: die Port-Prüfung ist zu Ende gelaufen |
 | `rst` | Starts aus HOLD seit dem Start des IOmcu |
 
-Ein Leser nimmt nur ganze Zeilen, mit LF beendet: `rsn9_kv_parse()` lehnt
-eine andere Version, einen fehlenden oder verschobenen Key und einen Wert
-außerhalb des Bereichs ab und übergeht Paare nach `rst`. Eine Zeile, die
+Ein Leser nimmt nur ganze Zeilen, mit LF beendet: `rsn9_kv_parse()` liest
+bis zum ersten CR, LF oder 0, lehnt eine andere Version, einen fehlenden
+oder verschobenen Key und einen Wert außerhalb des Bereichs ab und übergeht
+Paare nach `rst`, gleich wie lang. Eine Zeile, die
 innerhalb der Ziffern von `rst` abgeschnitten ist, wird nicht als
 abgeschnitten erkannt. `test/host/test_rsn9_kv.c` hält den Hin- und
 Rückweg der Zeile, ihre Länge und den 500ms-Takt.
