@@ -67,7 +67,7 @@ overview-focus               1,062     133 KiB
 servo                        2,410     301 KiB
 servo-grip                     589      74 KiB
 servo-current                1,980     248 KiB
-servo-rudder                 4,101     513 KiB
+servo-rudder                 4,615     577 KiB
 servo-test                       0       0 KiB
 servo-kst                        0       0 KiB
 servo-hitec                      0       0 KiB
@@ -256,7 +256,7 @@ increased drawing work in the model; it does not detect a missed display deadlin
 | `servo` | 2,900 | a growing arm and grip drawing |
 | `servo-grip` | 1,000 | a breath that repaints more than its box |
 | `servo-current` | 4,000 | a changed digit of the current that repaints the whole card |
-| `servo-rudder` | 4,600 | a new angle on RUDDER that repaints more than the readout, the state lines and the flap's two boxes |
+| `servo-rudder` | 4,800 | a new angle on RUDDER that repaints more than the readout, the state lines and the flap's two boxes |
 | `servo-test` | 1,000 | a moving arm or a new reading that repaints the TEST page |
 | `servo-kst`, `servo-hitec`, `wifi-idle`, `imu`, `imu-hold`, `balance-node` | 1,000 | a PD mini reading the state line does not show that repaints the session, an idle second inside the minute shown that repaints WI-FI, a reading or the hold's fill that repaints SETUP > WIRELESS > IMU whole, or a balance node's report that repaints BALANCE whole |
 | `motor-stick` | 2,000 | a growing steady frame of ESC STICK, 1,713 fills in the table above |

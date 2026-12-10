@@ -415,15 +415,19 @@ jobs:
       # the CURRENT row's value, the line and the plot beside the grip, each
       # clipped; 4,000 catches a changed digit that repaints the card.
       # A new angle on RUDDER repaints the readout, the state lines and the
-      # side view's flap in the boxes of its old and new place; 4,600
-      # catches one that repaints the side view or the card whole.
+      # side view's flap in the boxes of its old and new place; 4,800
+      # catches one that repaints the side view or the card whole.  The
+      # mode's fills move by some 350 with where the linker puts data the
+      # frame does not touch: a build of the same frame with the same
+      # instructions and the same reads and writes gave 4,251 and 4,602,
+      # every difference a D1 write miss of gfx_fill_rect.
       # TEST shows neither the arm nor the angle; 1,000 catches a moving
       # arm or a new reading that repaints the page.
       - name: The servo card is drawn, and its grip is only breathed on
         run: python3 tools/frame_cost.py servo --max-lines 2900
              && python3 tools/frame_cost.py servo-grip --max-lines 1000
              && python3 tools/frame_cost.py servo-current --max-lines 4000
-             && python3 tools/frame_cost.py servo-rudder --max-lines 4600
+             && python3 tools/frame_cost.py servo-rudder --max-lines 4800
              && python3 tools/frame_cost.py servo-test --max-lines 1000
 
       # A reading costs at most 700 fills; 1,000 catches a whole page (16,000+).
