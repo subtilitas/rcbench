@@ -27,6 +27,42 @@ export const IOMCU_SLOTS: readonly EraseRange[] = [
 ];
 
 /**
+ * The image slots of the rsn9 carrier's 2MB table, a copy of the partitions
+ * of `firmware/iomcu/partitions-rsn9.json` that take an image family; a unit
+ * test holds the copy equal to the file.
+ */
+export const RSN9_SLOTS: readonly EraseRange[] = [
+  { offset: 0x2000, size: 1012 * 1024 },
+  { offset: 1020 * 1024, size: 1012 * 1024 },
+];
+
+/** The flash of the RP2350 boards: 4MB on the module, the rbmod carrier and the Core2350B. */
+export const FLASH_4MB = 4 * 1024 * 1024;
+/** The RP2354B's flash in the package, on the rsn9 carrier: 2MB. */
+export const FLASH_2MB = 2 * 1024 * 1024;
+/** The most the RP2350's flash window addresses: 16MB. */
+export const FLASH_MAX = FLASH_END - FLASH_BASE;
+
+/**
+ * Refuses a write or an erase that ends past the board's flash. A QSPI
+ * address past the end of a smaller part wraps to its start, so an erase
+ * past 2MB on the rsn9 would erase sector 0 and slot A.
+ */
+function holdToFlash(writes: readonly Region[], erases: readonly EraseRange[], flashBytes: number): void {
+  const mb = (n: number): string => `${n / (1024 * 1024)}MB`;
+  for (const w of writes) {
+    if (w.addr + w.data.length > FLASH_BASE + flashBytes) {
+      throw new PicobootError('plan', `the image writes 0x${(w.addr - FLASH_BASE).toString(16)}+0x${w.data.length.toString(16)}, past the board's ${mb(flashBytes)} flash`);
+    }
+  }
+  for (const e of erases) {
+    if (e.offset + e.size > flashBytes) {
+      throw new PicobootError('plan', `erase range 0x${e.offset.toString(16)}+0x${e.size.toString(16)} ends past the board's ${mb(flashBytes)} flash`);
+    }
+  }
+}
+
+/**
  * The slots an install image leaves as they are, as the release manifest
  * names them (`tools/flash_manifest.py` `erase_ranges`): every slot that
  * holds none of the written sectors. Empty when the image writes into no
@@ -86,19 +122,22 @@ export function shiftRegions(regions: readonly Region[], offset: number): Region
   return regions.map((r) => ({ addr: r.addr + offset, data: r.data }));
 }
 
-/** A plan that writes a raw binary at the flash start. */
-export function planBin(bytes: Uint8Array): FlashPlan {
+/** A plan that writes a raw binary at the flash start, refused past the board's flash. */
+export function planBin(bytes: Uint8Array, flashBytes: number = FLASH_MAX): FlashPlan {
   if (bytes.length === 0) throw new PicobootError('plan', 'the file is empty');
   if (FLASH_BASE + bytes.length > FLASH_END) throw new PicobootError('plan', 'the file exceeds 16MB');
-  return { writes: sectorAlign([{ addr: FLASH_BASE, data: bytes }]), erases: [] };
+  const writes = sectorAlign([{ addr: FLASH_BASE, data: bytes }]);
+  holdToFlash(writes, [], flashBytes);
+  return { writes, erases: [] };
 }
 
 /**
  * A plan for a UF2 image. Blocks of the absolute family go where they say.
  * Blocks of another family go into the partition the boot ROM names for the
  * family, as a drag-and-drop would place them; `target` is that answer.
+ * Every write and erase ends inside `flashBytes`, the board's flash.
  */
-export function planUf2(img: Uf2Image, target: TargetPartition | 'refused' | null, erases: readonly EraseRange[] = []): FlashPlan {
+export function planUf2(img: Uf2Image, target: TargetPartition | 'refused' | null, erases: readonly EraseRange[] = [], flashBytes: number = FLASH_MAX): FlashPlan {
   let regions = img.regions;
   if (img.family !== FAMILY.ABSOLUTE) {
     if (target === 'refused') throw new PicobootError('partition', `the device takes no ${familyName(img.family)} image`);
@@ -115,7 +154,9 @@ export function planUf2(img: Uf2Image, target: TargetPartition | 'refused' | nul
       throw new PicobootError('plan', `erase range 0x${e.offset.toString(16)}+0x${e.size.toString(16)} is not sector aligned`);
     }
   }
-  return { writes: sectorAlign(regions), erases: [...erases] };
+  const writes = sectorAlign(regions);
+  holdToFlash(writes, erases, flashBytes);
+  return { writes, erases: [...erases] };
 }
 
 export type Rp2350Step = 'exclusive' | 'partition' | 'erase' | 'write' | 'verify' | 'reboot';

@@ -8,6 +8,16 @@ history is in git.
 
 ### Added
 
+- Releases carry the rsn9 carrier's IOmcu image as
+  `rcbench-iomcu-rsn9-vX.Y.Z.zip`, signed like the others. The web flasher
+  lists it in Install the IOmcu as "IOmcu on the rsn9 carrier (RP2354B,
+  2MB)"; its install erases slot B of the 2MB table, 1020KiB to 2032KiB.
+- `tools/flash_manifest.py` takes each RP2350 board's partition table and
+  flash size (4MB, 2MB on the rsn9 carrier) and fails on an install image
+  that writes past the flash or a table with a partition past it. The web
+  flasher refuses any write or erase past the board's flash before it
+  sends a command; on a 2MB part an address past the end wraps to the
+  flash start.
 - The rsn9 IOmcu image prints a status line on its USB port every 500ms
   while a USB host has the port open: `rsn9 kv v=1 state=... reason=...`
   with 21 key=value pairs (controller state and failures, VIN, RAIL,

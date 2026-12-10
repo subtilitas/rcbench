@@ -349,6 +349,17 @@ jobs:
             -DIOMCU_BOARD=rbmod
           cmake --build firmware/iomcu/build-rbmod -j"$(nproc)"
 
+      # The rsn9 carrier's image: board 4, an RP2354B with 2MB flash in the
+      # package (partitions-rsn9.json).  No logic analyser image is built
+      # for it.  Its archive is the web flasher's iomcu-rsn9 row.
+      - name: Build the rsn9 carrier's image
+        env:
+          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+        run: |
+          cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9 -G Ninja \
+            -DIOMCU_BOARD=rsn9
+          cmake --build firmware/iomcu/build-rsn9 -j"$(nproc)"
+
       - uses: actions/upload-artifact@v7
         with:
           name: iomcu
@@ -375,6 +386,17 @@ jobs:
             firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.uf2
             firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.bin
             firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.elf
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: iomcu-rsn9
+          path: |
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.uf2
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-install.uf2
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-pt.uf2
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.bin
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf
           if-no-files-found: error
 
   # The configurator anchors its data to one release tag, and a tag alone
@@ -513,6 +535,10 @@ jobs:
           # its name.
           (cd artifacts/iomcu-rbmod \
              && zip -r "../../dist/rcbench-iomcu-rbmod-$TAG.zip" .)
+          # The rsn9 carrier's IOmcu image, likewise: 2MB flash and its own
+          # partition table.
+          (cd artifacts/iomcu-rsn9 \
+             && zip -r "../../dist/rcbench-iomcu-rsn9-$TAG.zip" .)
           # And the panel's application on its own: the file the panel's
           # Wi-Fi page takes for an update (WI-FI).
           # The panel archive carries the licence and the notice of the

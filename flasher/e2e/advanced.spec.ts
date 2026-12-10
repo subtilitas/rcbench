@@ -37,7 +37,7 @@ async function backToBoard(page: Page): Promise<void> {
   await expectStep(page, 'board');
 }
 
-test('the Advanced switch adds "Write a file of my own" with all 13 boards, and the source and the checkbox on Check; off resets them', async ({ page }) => {
+test('the Advanced switch adds "Write a file of my own" with all 14 boards, and the source and the checkbox on Check; off resets them', async ({ page }) => {
   await setup(page, { esp: { chipId: 18 } });
   await expect(page.locator('[data-task="file"]')).toHaveCount(0);
   await expect(page.locator('#adv')).not.toBeChecked();
@@ -45,7 +45,7 @@ test('the Advanced switch adds "Write a file of my own" with all 13 boards, and 
   await expect(page.locator('#log-box')).toHaveAttribute('open', '');
   await page.locator('[data-task="file"]').click();
   await expectStep(page, 'board');
-  await expect(page.locator('[data-board]')).toHaveCount(13);
+  await expect(page.locator('[data-board]')).toHaveCount(14);
   await expect(page.locator('[data-board="core2350b"]')).toBeEnabled();
   await page.locator('#cancel').click();
   await expectStep(page, 'task');
@@ -278,6 +278,28 @@ test('Core2350B: absent in simple mode; in Advanced a local UF2 file only, writt
   expect(fake.image).toBe(sha(payload));
   expect(fake.slotB).toBe(true);
   expect(fake.store).toBe(0x5a);
+});
+
+test('rsn9: a local install UF2 erases the 2MB table\'s slot B (0xff000+0xfd000) and nothing at or past 2MB', async ({ page }) => {
+  await setup(page, { bootsel: true });
+  await advancedOn(page);
+  await walk(page, 'iomcu', 'iomcu-rsn9');
+  await connectPico(page);
+  await expect(page.locator('input[name="src"][value="file"]')).toBeChecked();
+  await pickFile(page, '#file', 'rsn9.uf2', IMAGES.iomcu);
+  await expect(page.locator('#image')).toContainText('0xff000+0xfd000');
+  await expect(page.locator('#image')).not.toContainText('0x1ff000');
+  await writeAndWait(page);
+  const fake = await page.evaluate(() => {
+    const f = (window as unknown as { __fake: Fake }).__fake;
+    return {
+      slotB: f.rpFlash.subarray(0xff000, 0xff000 + 0xfd000).every((x) => x === 0xff),
+      past: f.rpFlash[0x1ff000],
+    };
+  });
+  expect(fake.slotB).toBe(true);
+  // 0x1ff000 is slot B of the 4MB table: on the rsn9 it is past slot B and stays.
+  expect(fake.past).toBe(0x5a);
 });
 
 test('simple mode points to Advanced when the release list fails; Advanced writes a local file then', async ({ page }) => {

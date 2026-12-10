@@ -534,6 +534,9 @@ A und B mit je 1012KiB und den 8KiB-Speicher, innerhalb der 2MB. Seine
 Dateien heißen `rcbench-iomcu-rsn9-install.uf2`, `rcbench-iomcu-rsn9.uf2`,
 `rcbench-iomcu-rsn9-pt.uf2`, `rcbench-iomcu-rsn9.bin` und
 `rcbench-iomcu-rsn9.elf`. Für ihn wird kein Logikanalysator-Image gebaut.
+Ein Release trägt die fünf Dateien als `rcbench-iomcu-rsn9-vX.Y.Z.zip`,
+signiert wie die anderen, und der Web-Flasher schreibt sein
+Installations-Image ([flasher/README.md](../flasher/README.md)).
 
 `PICO_BOARD` steht standardmäßig auf `pimoroni_pico_plus2_rp2350`. Das für die
 Inbetriebnahme verwendete Modul ist ein Waveshare RP2350-CAN (RP2350A, 4MB

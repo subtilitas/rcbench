@@ -92,7 +92,7 @@ async function loadFile(file: File): Promise<void> {
       let erase: Img['erase'] = [];
       if (b.chip === 'rp2350' && format === 'uf2') {
         const uf2 = parseUf2(bytes);
-        if (uf2.family === FAMILY.ABSOLUTE) erase = otherSlots(planUf2(uf2, null).writes);
+        if (uf2.family === FAMILY.ABSOLUTE && b.flash) erase = otherSlots(planUf2(uf2, null).writes, b.flash.slots);
       }
       st.image = { bytes, name: file.name, tag: null, sha256: sha, format, entry: null, erase, sig };
     }

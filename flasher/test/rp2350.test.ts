@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CMD, IF_CMD_STATUS, IF_RESET, Picoboot, PicobootError } from '../src/picoboot.ts';
 import type { UsbDeviceLike } from '../src/picoboot.ts';
-import { CHUNK, IOMCU_SLOTS, StepError, otherSlots, planBin, planUf2, runPlan, sectorAlign } from '../src/rp2350.ts';
+import { CHUNK, FLASH_2MB, FLASH_4MB, IOMCU_SLOTS, RSN9_SLOTS, StepError, otherSlots, planBin, planUf2, runPlan, sectorAlign } from '../src/rp2350.ts';
 import { readFileSync } from 'node:fs';
 import { FAMILY, parseUf2 } from '../src/uf2.ts';
 import { makeUf2 } from './fixtures.ts';
@@ -185,6 +185,39 @@ test('the IOmcu slots are the image partitions of firmware/iomcu/partitions.json
     .filter((p) => (p.families ?? []).some((f) => f !== 'data'))
     .map((p) => ({ offset: kib(p.start), size: kib(p.size) }));
   assert.deepEqual(slots, IOMCU_SLOTS);
+});
+
+test('the rsn9 slots are the image partitions of firmware/iomcu/partitions-rsn9.json', () => {
+  const table = JSON.parse(readFileSync(new URL('../../firmware/iomcu/partitions-rsn9.json', import.meta.url), 'utf8')) as {
+    partitions: { start: string; size: string; families?: string[] }[];
+  };
+  const kib = (v: string): number => Number(/^(\d+)K$/.exec(v)![1]) * 1024;
+  const slots = table.partitions
+    .filter((p) => (p.families ?? []).some((f) => f !== 'data'))
+    .map((p) => ({ offset: kib(p.start), size: kib(p.size) }));
+  assert.deepEqual(slots, RSN9_SLOTS);
+  for (const p of table.partitions) assert.ok(kib(p.start) + kib(p.size) <= FLASH_2MB);
+});
+
+test('an rsn9 install into slot A erases the rsn9 slot B, 1020K + 1012K, inside 2MB', () => {
+  const uf2 = parseUf2(makeUf2(0x10002000, 40, FAMILY.ABSOLUTE, true));
+  const erase = otherSlots(planUf2(uf2, null).writes, RSN9_SLOTS);
+  assert.deepEqual(erase, [{ offset: 1020 * 1024, size: 1012 * 1024 }]);
+  const plan = planUf2(uf2, null, erase, FLASH_2MB);
+  assert.deepEqual(plan.erases, erase);
+});
+
+test('a write or an erase past the board\'s flash is refused: the 4MB slot B on the 2MB rsn9 wraps to the flash start', () => {
+  const uf2 = parseUf2(makeUf2(0x10002000, 40, FAMILY.ABSOLUTE, true));
+  assert.throws(() => planUf2(uf2, null, [IOMCU_SLOTS[1]!], FLASH_2MB), /ends past the board's 2MB flash/);
+  assert.doesNotThrow(() => planUf2(uf2, null, [IOMCU_SLOTS[1]!], FLASH_4MB));
+  assert.throws(() => planUf2(uf2, null, [{ offset: FLASH_2MB, size: 4096 }], FLASH_2MB), /past the board's 2MB flash/);
+  const high = parseUf2(makeUf2(0x10000000 + FLASH_2MB, 2, FAMILY.ABSOLUTE, true));
+  assert.throws(() => planUf2(high, null, [], FLASH_2MB), /writes 0x200000\+0x1000, past the board's 2MB flash/);
+  const last = parseUf2(makeUf2(0x10000000 + FLASH_2MB - 512, 2, FAMILY.ABSOLUTE, true));
+  assert.doesNotThrow(() => planUf2(last, null, [], FLASH_2MB));
+  assert.throws(() => planBin(new Uint8Array(FLASH_2MB + 1), FLASH_2MB), /past the board's 2MB flash/);
+  assert.doesNotThrow(() => planBin(new Uint8Array(FLASH_2MB), FLASH_2MB));
 });
 
 test('a local install UF2 into slot A erases slot B, one into B erases A, one into no slot erases nothing', () => {

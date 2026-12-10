@@ -14,7 +14,7 @@ const RELEASES = readIndex(json('index.json'));
 const MANIFESTS = new Map<string, Manifest>(RELEASES.map((r) => [r.tag, readManifest(json(`${r.tag}.manifest.json`), r.tag)]));
 
 // Boards of the page that no release of the fixture carries.
-const LATER = ['dial-k518', 'node-srv', 'node-ws185', 'node-c6147'];
+const LATER = ['dial-k518', 'node-srv', 'node-ws185', 'node-c6147', 'iomcu-rsn9'];
 
 const only = (tags: string[]): ReleaseEntry[] => RELEASES.filter((r) => tags.includes(r.tag));
 const simple = (visit: string | null) => ({ visit, chosen: null, advanced: false });
@@ -39,7 +39,7 @@ test('one release for the visit: the panel image\'s default, written to every bo
   assert.equal(releaseFor('core2350b', RELEASES, MANIFESTS, simple(visit)), null);
 });
 
-test('the K518, the servo node, the 1.85 and the C6-1.47 have no release in the 2026-11-23 data; a release that carries them is theirs', () => {
+test('the K518, the servo node, the 1.85, the C6-1.47 and the rsn9 IOmcu have no release in the 2026-11-23 data; a release that carries them is theirs', () => {
   const visit = visitRelease(RELEASES, MANIFESTS);
   for (const id of LATER) {
     assert.deepEqual(releasesFor(id, RELEASES, MANIFESTS), [], id);
@@ -47,7 +47,7 @@ test('the K518, the servo node, the 1.85 and the C6-1.47 have no release in the 
   }
   const m = MANIFESTS.get('v0.23.16')!;
   const dial = m.images.find((i) => i.board === 'dial')!;
-  const extra = LATER.map((board) => ({ ...dial, board, chip: board === 'node-c6147' ? 'esp32c6' as const : dial.chip, file: `rcbench-${board}-merged-0.23.16.bin` }));
+  const extra = LATER.map((board) => ({ ...dial, board, chip: board === 'node-c6147' ? 'esp32c6' as const : board === 'iomcu-rsn9' ? 'rp2350' as const : dial.chip, file: `rcbench-${board}-merged-0.23.16.bin` }));
   const withThem = new Map(MANIFESTS);
   withThem.set('v0.23.16', { ...m, images: [...m.images, ...extra] });
   for (const id of LATER) {
