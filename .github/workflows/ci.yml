@@ -1325,9 +1325,11 @@ jobs:
 
       # The rsn9 carrier's image (IOMCU_BOARD=rsn9): an RP2354B on its own
       # board header with 2MB flash (partitions-rsn9.json), the link on
-      # UART0 at GPIO 2 and 3, and the VIN and RAIL sampler.  RAIL_EN stays
-      # low in this image.  Its stacks are checked as the others are, and
-      # the sampler's handler is in it.
+      # UART0 at GPIO 2 and 3, the VIN and RAIL sampler and the rail
+      # controller.  RAIL_EN goes high only on an A4 chip with the loop
+      # watchdog running (F10), at a request of the POWER page.  Its stacks
+      # are checked as the others are, and the sampler's handler and the
+      # USB status line (rsn9_kv.h) are in it.
       - name: The rsn9 carrier's image
         env:
           PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
@@ -1339,12 +1341,17 @@ jobs:
                     firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-install.uf2
           arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
             | grep -q ' adc_isr$'
+          arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
+            | grep -q ' rsn9_kv_format$'
           python3 tools/stack_check.py --iomcu firmware/iomcu/build-rsn9
 
       # The rsn9 carrier's bring-up console (docs/BenchConsole.md, "The rsn9
-      # carrier's bring-up"): not released, built so its words keep
-      # building, with its stacks checked.  The released rsn9 image must
-      # hold none of them.
+      # carrier's bring-up"), released as rcbench-iomcu-rsn9-console-<tag>.zip
+      # beside the rsn9 image.  It must hold its words; the rsn9 release
+      # image must hold no console word.  That the rsn9 images enable the
+      # loop watchdog (rule F10: RAIL_EN goes high only with it running) is
+      # a _Static_assert in main.c, so the build above fails without it.
+      # Its stacks are checked as the others are.
       - name: The rsn9 console image
         env:
           PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
@@ -1352,8 +1359,14 @@ jobs:
           cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9-console -G Ninja \
             -DIOMCU_BOARD=rsn9 -DIOMCU_CONSOLE=ON
           cmake --build firmware/iomcu/build-rsn9-console -j"$(nproc)"
-          arm-none-eabi-nm firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9.elf \
-            | grep -q rsn9_console_line
+          sha256sum firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.uf2 \
+                    firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console-install.uf2
+          arm-none-eabi-nm \
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.elf \
+            | grep -q ' rsn9_console_line$'
+          # The check below passes on a missing file, so the file is
+          # required first.
+          test -f firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf
           if arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
               | grep -E 'rsn9_console|page_console'; then
             echo "::error::the rsn9 image holds console code"

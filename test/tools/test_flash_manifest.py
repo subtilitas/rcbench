@@ -65,14 +65,22 @@ def block(addr, no, count, family, flags):
 
 S3_BOARDS = ("dial-k518", "node-srv", "node-ws185")
 
+ROOT = pathlib.Path(fm.__file__).resolve().parent.parent
+RSN9_PARTITIONS = json.loads(
+    (ROOT / "firmware/iomcu/partitions-rsn9.json").read_text())
+
 
 def write_release(root, tag, *, panel=True, dial=True, sums=True,
                   dial_chip=9, panel_member="rcbench-panel-merged.bin",
-                  s3=False, s3_chip=9, s3_app=False):
+                  s3=False, s3_chip=9, s3_app=False, rsn9=False,
+                  rsn9_table=None, rsn9_install=None, rsn9_console=False):
     """Write the assets of one release into root/<tag>/.
 
     `s3` adds the merged images of the K518, the servo node and the 1.85
-    round node, each with a signature beside it.
+    round node, each with a signature beside it.  `rsn9` adds the rsn9
+    carrier's archive and its partition table (`rsn9_table`, the 2MB
+    table of the tree by default); `rsn9_install` replaces its install
+    image.  `rsn9_console` adds the rsn9 console image's archive.
     """
     folder = root / tag
     folder.mkdir(parents=True)
@@ -90,6 +98,21 @@ def write_release(root, tag, *, panel=True, dial=True, sums=True,
                        uf2(0x10000000, 1) + uf2(0x10002000, 8, e10=False))
             z.writestr(f"rcbench-{board}.uf2", uf2(0x10000000, 8, ARM_S))
         assets[f"rcbench-{board}-{tag}.zip"] = None
+    if rsn9:
+        with zipfile.ZipFile(folder / f"rcbench-iomcu-rsn9-{tag}.zip",
+                             "w") as z:
+            z.writestr("rcbench-iomcu-rsn9-install.uf2", rsn9_install or (
+                uf2(0x10000000, 1) + uf2(0x10002000, 8, e10=False)))
+            z.writestr("rcbench-iomcu-rsn9.uf2", uf2(0x10000000, 8, ARM_S))
+        (folder / "iomcu-rsn9-partitions.json").write_text(
+            json.dumps(rsn9_table or RSN9_PARTITIONS))
+    if rsn9_console:
+        with zipfile.ZipFile(
+                folder / f"rcbench-iomcu-rsn9-console-{tag}.zip", "w") as z:
+            z.writestr("rcbench-iomcu-rsn9-console-install.uf2",
+                       uf2(0x10000000, 1) + uf2(0x10002000, 4, e10=False))
+            z.writestr("rcbench-iomcu-rsn9-console.uf2",
+                       uf2(0x10000000, 4, ARM_S))
     if dial:
         (folder / f"rcbench-dial-merged-{ver}.bin").write_bytes(
             esp_image(dial_chip))
@@ -384,6 +407,127 @@ def test_partition_sizes_and_the_ranges_to_erase():
         {"offset": 0x1FF000, "size": 0x1FD000}]
     assert fm.erase_ranges(PARTITIONS, {0x1FF000}) == [
         {"offset": 0x2000, "size": 0x1FD000}]
+
+
+def test_the_rsn9_carrier_is_a_row_with_its_own_slot_b(tmp_path):
+    """The rsn9 install erases slot B of the 2MB table: 1020K + 1012K."""
+    rel = tmp_path / "rel"
+    write_release(rel, "v0.24.0", rsn9=True)
+    out = tmp_path / "fw"
+    fm.build(rel, listing("v0.24.0"), out)
+    m = json.loads((out / "v0.24.0" / "manifest.json").read_text())
+    boards = {i["board"]: i for i in m["images"]}
+    assert list(boards) == ["panel", "iomcu", "iomcu-rbmod", "iomcu-rsn9",
+                            "dial", "node-pwr", "c6"]
+    row = boards["iomcu-rsn9"]
+    assert row["chip"] == "rp2350" and row["format"] == "uf2"
+    assert row["file"] == "rcbench-iomcu-rsn9-install-v0.24.0.uf2"
+    assert row["erase"] == [{"offset": 1020 * 1024, "size": 1012 * 1024}]
+    for e in row["erase"]:
+        assert e["offset"] + e["size"] <= 2 * 1048576
+    # The module keeps the 4MB table's slot B.
+    assert boards["iomcu"]["erase"] == [
+        {"offset": 2044 * 1024, "size": 2036 * 1024}]
+
+
+def test_the_rsn9_console_image_is_a_row_on_the_rsn9_table(tmp_path):
+    """The console image erases the same slot B; the asset is optional."""
+    rel = tmp_path / "rel"
+    write_release(rel, "v0.24.0", rsn9=True, rsn9_console=True)
+    out = tmp_path / "fw"
+    fm.build(rel, listing("v0.24.0"), out)
+    m = json.loads((out / "v0.24.0" / "manifest.json").read_text())
+    boards = {i["board"]: i for i in m["images"]}
+    assert list(boards)[:5] == ["panel", "iomcu", "iomcu-rbmod",
+                                "iomcu-rsn9", "iomcu-rsn9-console"]
+    row = boards["iomcu-rsn9-console"]
+    assert row["file"] == "rcbench-iomcu-rsn9-console-install-v0.24.0.uf2"
+    assert row["chip"] == "rp2350" and row["format"] == "uf2"
+    assert row["erase"] == [{"offset": 1020 * 1024, "size": 1012 * 1024}]
+    # Without the asset the row is left out, the rsn9 row stays.
+    rel2 = tmp_path / "rel2"
+    write_release(rel2, "v0.24.0", rsn9=True)
+    fm.build(rel2, listing("v0.24.0"), tmp_path / "fw2")
+    m = json.loads((tmp_path / "fw2" / "v0.24.0" / "manifest.json")
+                   .read_text())
+    names = [i["board"] for i in m["images"]]
+    assert "iomcu-rsn9" in names and "iomcu-rsn9-console" not in names
+
+
+def test_the_4mb_table_on_the_rsn9_console_image_fails(tmp_path):
+    """The console image is held to the 2MB flash as the rsn9 image is."""
+    rel = tmp_path / "rel"
+    folder = write_release(rel, "v0.24.0", rsn9_console=True)
+    (folder / "iomcu-rsn9-partitions.json").write_text(
+        json.dumps(PARTITIONS))
+    with pytest.raises(fm.BuildError, match="past the 2048K flash"):
+        fm.build(rel, listing("v0.24.0"), tmp_path / "fw")
+
+
+def test_the_4mb_table_on_the_rsn9_image_fails(tmp_path):
+    """Slot B of the 4MB table starts inside 2MB and runs past its end."""
+    rel = tmp_path / "rel"
+    write_release(rel, "v0.24.0", rsn9=True, rsn9_table=PARTITIONS)
+    with pytest.raises(fm.BuildError, match="past the 2048K flash"):
+        fm.build(rel, listing("v0.24.0"), tmp_path / "fw")
+
+
+def test_an_rsn9_image_that_writes_past_2mb_fails(tmp_path):
+    """A sector at 2MB or above wraps to the flash start on the part."""
+    rel = tmp_path / "rel"
+    write_release(rel, "v0.24.0", rsn9=True, rsn9_install=(
+        uf2(0x10000000, 1) + uf2(0x10200000, 2, e10=False)))
+    with pytest.raises(fm.BuildError, match="sector at 0x200000, past"):
+        fm.build(rel, listing("v0.24.0"), tmp_path / "fw")
+    # The last sector below 2MB is taken.
+    rel2 = tmp_path / "rel2"
+    write_release(rel2, "v0.24.0", rsn9=True, rsn9_install=(
+        uf2(0x10000000, 1) + uf2(0x101FFF00, 1, e10=False)))
+    fm.build(rel2, listing("v0.24.0"), tmp_path / "fw2")
+
+
+def test_an_rsn9_image_without_its_table_fails(tmp_path):
+    """Without the 2MB table the entry would name no slot B to erase."""
+    rel = tmp_path / "rel"
+    folder = write_release(rel, "v0.24.0", rsn9=True)
+    (folder / "iomcu-rsn9-partitions.json").unlink()
+    with pytest.raises(fm.BuildError, match="needs iomcu-rsn9-partitions"):
+        fm.build(rel, listing("v0.24.0"), tmp_path / "fw")
+    # The module's table stays optional: releases before it have none.
+    rel2 = tmp_path / "rel2"
+    folder = write_release(rel2, "v0.24.0")
+    (folder / "iomcu-partitions.json").unlink()
+    fm.build(rel2, listing("v0.24.0"), tmp_path / "fw2")
+
+
+def test_a_release_without_the_rsn9_asset_leaves_the_row_out(tmp_path):
+    """Releases before the rsn9 image list the boards they have."""
+    rel = tmp_path / "rel"
+    write_release(rel, "v0.24.0")
+    fm.build(rel, listing("v0.24.0"), tmp_path / "fw")
+    m = json.loads((tmp_path / "fw" / "v0.24.0" / "manifest.json")
+                   .read_text())
+    assert "iomcu-rsn9" not in [i["board"] for i in m["images"]]
+
+
+def test_every_rp2350_row_has_a_flash_size_and_its_table_fits():
+    """Each RP2350 board names its table and flash; the tree's tables fit."""
+    rows = [r[0] for r in fm.IMAGES if r[1] == "rp2350"]
+    assert set(rows) == set(fm.RP2350_FLASH)
+    files = {"iomcu-partitions.json": "partitions.json",
+             "iomcu-rsn9-partitions.json": "partitions-rsn9.json"}
+    for board, (name, flash, _need) in fm.RP2350_FLASH.items():
+        table = json.loads((ROOT / "firmware/iomcu" / files[name])
+                           .read_text())
+        fm.check_flash(table, set(), flash, board)
+        ends = [fm.size_bytes(p["start"]) + fm.size_bytes(p["size"])
+                for p in table["partitions"]]
+        assert flash - 8192 <= max(ends) <= flash, board
+    assert fm.RP2350_FLASH["iomcu-rsn9"][1] == 2 * 1048576
+    with pytest.raises(fm.BuildError, match="partition B ends at 4080K"):
+        fm.check_flash(PARTITIONS, set(), 2 * 1048576, "x.uf2")
+    with pytest.raises(fm.BuildError, match="ends past the 2048K flash"):
+        fm.erase_ranges(PARTITIONS, {0}, 2 * 1048576)
 
 
 def test_the_command_line_prints_the_tags_and_the_sizes(tmp_path):

@@ -24,7 +24,7 @@ export interface Task {
  */
 export const TASKS: readonly Task[] = [
   { id: 'panel', boards: ['panel'], advancedOnly: false, prepare: false },
-  { id: 'iomcu', boards: ['iomcu', 'iomcu-rbmod', 'core2350b'], advancedOnly: false, prepare: false },
+  { id: 'iomcu', boards: ['iomcu', 'iomcu-rbmod', 'iomcu-rsn9', 'iomcu-rsn9-console', 'core2350b'], advancedOnly: false, prepare: false },
   { id: 'wireless', boards: ['node-display', 'node-srv', 'node-ws185', 'dial', 'dial-k518', 'node-pwr', 'node-bal', 'node-c6147'], advancedOnly: false, prepare: false },
   { id: 'c6', boards: ['c6'], advancedOnly: false, prepare: true },
   { id: 'file', boards: BOARDS.map((b) => b.id), advancedOnly: true, prepare: false },
@@ -40,12 +40,14 @@ export function tasksFor(advanced: boolean): Task[] {
 
 /**
  * The boards a task offers. A planned board, such as the Core2350B, shows
- * in Advanced only, where it takes a local file only (`sourcesFor`).
+ * in Advanced only, where it takes a local file only (`sourcesFor`). An
+ * Advanced-only board, the rsn9 console image, shows in Advanced only and
+ * takes its release image there.
  */
 export function boardsFor(task: TaskId, advanced: boolean): Board[] {
   const x = taskById(task);
   if (!x || (x.advancedOnly && !advanced)) return [];
-  return x.boards.map((id) => boardById(id)!).filter((b) => advanced || !b.planned);
+  return x.boards.map((id) => boardById(id)!).filter((b) => advanced || (!b.planned && !b.advancedOnly));
 }
 
 /** True when the task offers one board only, so the wizard skips the board step. */
@@ -58,7 +60,7 @@ export type Source = 'release' | 'file';
  * Advanced adds the local file; a planned board takes the local file only.
  */
 export function sourcesFor(board: Board, advanced: boolean): Source[] {
-  if (!advanced) return board.planned ? [] : ['release'];
+  if (!advanced) return board.planned || board.advancedOnly ? [] : ['release'];
   return board.planned ? ['file'] : ['release', 'file'];
 }
 

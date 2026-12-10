@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOARDS, chipFromEspName, chipMatches, checkImage, espImageInfo } from '../src/boards.ts';
 import { FAMILY } from '../src/uf2.ts';
+import { IOMCU_SLOTS, RSN9_SLOTS } from '../src/rp2350.ts';
 import { makeEspImage, makeUf2 } from './fixtures.ts';
 
 test('every board of the page has a chip, and the planned Core2350B is the one board without a release', () => {
@@ -22,9 +23,31 @@ test('the K518, the servo node and the 1.85 round node are ESP32-S3 boards of th
     assert.equal(b?.planned, undefined, id);
   }
   assert.deepEqual(BOARDS.map((b) => b.id), [
-    'panel', 'iomcu', 'iomcu-rbmod', 'core2350b', 'node-display', 'node-srv', 'node-ws185',
+    'panel', 'iomcu', 'iomcu-rbmod', 'iomcu-rsn9', 'iomcu-rsn9-console', 'core2350b', 'node-display', 'node-srv', 'node-ws185',
     'dial', 'dial-k518', 'node-pwr', 'node-bal', 'node-c6147', 'c6',
   ]);
+});
+
+test('every RP2350 board names its flash: 4MB with the IOmcu slots, 2MB with the rsn9 slots on the rsn9 carrier', () => {
+  for (const b of BOARDS) {
+    if (b.chip !== 'rp2350') { assert.equal(b.flash, undefined, b.id); continue; }
+    assert.ok(b.flash, b.id);
+    for (const s of b.flash.slots) assert.ok(s.offset + s.size <= b.flash.bytes, b.id);
+  }
+  const rsn9 = BOARDS.find((b) => b.id === 'iomcu-rsn9');
+  assert.equal(rsn9?.group, 'iomcu');
+  assert.equal(rsn9?.planned, undefined);
+  assert.equal(rsn9?.flash?.bytes, 2 * 1024 * 1024);
+  assert.deepEqual(rsn9?.flash?.slots, RSN9_SLOTS);
+  const con = BOARDS.find((b) => b.id === 'iomcu-rsn9-console');
+  assert.equal(con?.advancedOnly, true);
+  assert.equal(con?.planned, undefined);
+  assert.deepEqual(con?.flash, rsn9?.flash);
+  assert.deepEqual(BOARDS.filter((b) => b.advancedOnly).map((b) => b.id), ['iomcu-rsn9-console']);
+  for (const id of ['iomcu', 'iomcu-rbmod', 'core2350b']) {
+    assert.equal(BOARDS.find((b) => b.id === id)?.flash?.bytes, 4 * 1024 * 1024, id);
+    assert.deepEqual(BOARDS.find((b) => b.id === id)?.flash?.slots, IOMCU_SLOTS, id);
+  }
 });
 
 test('the C6-1.47 node is an ESP32-C6 board of the wireless group, with an image in a release', () => {

@@ -14,12 +14,13 @@ release, "Keep settings" off and the Core2350B (see "Advanced mode").
 | Task | Boards | Chip, link | Steps |
 | --- | --- | --- | --- |
 | Install or update the panel | panel | ESP32-P4, Web Serial | Task, Connect, Check, Write, Done |
-| Install the IOmcu | IOmcu on the Waveshare RP2350-CAN, IOmcu on the rbmod carrier | RP2350, WebUSB | Task, Board, Connect, Check, Write, Done |
+| Install the IOmcu | IOmcu on the Waveshare RP2350-CAN, IOmcu on the rbmod carrier, IOmcu on the rsn9 carrier | RP2350, WebUSB | Task, Board, Connect, Check, Write, Done |
 | Set up a wireless device | display node, servo node, 1.85 round node, M5Stack Dial, Dial on the K518, power node, balance node, C6-1.47 node | ESP32-S3, ESP32-C6, Web Serial | Task, Board, Connect, Check, Write, Done |
 | Repair the panel's C6 radio | C6 radio over header H4 and a USB-to-UART adapter | ESP32-C6, Web Serial | Task, Prepare, Connect, Check, Write, Done |
-| Write a file of my own (Advanced only) | all 13 boards, the local file preselected | each board's chip and link | Task, Board, Connect, Check, Write, Done |
+| Write a file of my own (Advanced only) | all 15 boards, the local file preselected | each board's chip and link | Task, Board, Connect, Check, Write, Done |
 
-In Advanced the IOmcu task also lists the Core2350B.
+In Advanced the IOmcu task also lists the rsn9 carrier's console image and
+the Core2350B.
 
 Below the tasks the page says that a running bench updates the IOmcu, the
 C6 radio, the Dial and the nodes from the panel, and that this page is for
@@ -150,7 +151,7 @@ What each chip tells:
   (releases before v0.23.13) gives "cannot tell" on the power or balance
   node, and "another device: Power node or Balance node" on the C6 radio.
 - RP2350: not read. The IOmcu images of the RP2350-CAN module, the rbmod
-  carrier and the Core2350B all carry the program name `rcbench-iomcu`
+  carrier, the rsn9 carrier and the Core2350B all carry the program name `rcbench-iomcu`
   (pico-sdk's `bi_program_name` from the CMake target), so the binary info
   tells no board from another; Check shows "cannot tell" without a read.
 
@@ -166,7 +167,8 @@ open.
 
 | Advanced adds | Where |
 | --- | --- |
-| "Write a file of my own": all 9 boards, the local file preselected | Task, Board |
+| "Write a file of my own": all 15 boards, the local file preselected | Task, Board |
+| The rsn9 carrier's console image, release image or local file: any host on its USB port writes every link page ([Safety](../docs/Safety.md#the-rsn9-console-image)) | Board of the IOmcu task and of "Write a file of my own" |
 | The Core2350B, local file only | Board of the IOmcu task and of "Write a file of my own" |
 | A board no release carries, with the local file preselected | Board |
 | Release select: every release whose manifest carries the board, newest first, with kind and date | Check |
@@ -187,7 +189,10 @@ bytes), so slot B (0x1FF000, 2,084,864 bytes) is erased and the boot ROM
 starts the written image. A file that writes into neither slot erases
 nothing. The slots are a copy of `firmware/iomcu/partitions.json`, which the
 module, the rbmod carrier and the Core2350B share; a unit test holds the
-copy equal. A board change drops the local file and its .sig file. A later
+copy equal. On the rsn9 carrier the slots are those of
+`firmware/iomcu/partitions-rsn9.json`: slot A at 0x2000 and slot B at
+0xFF000, 1,036,288 bytes each, inside its 2MB. A board change drops the
+local file and its .sig file. A later
 .sig file wins over one whose check still runs.
 
 ### Release of the visit
@@ -224,6 +229,8 @@ same site (see "How releases reach the page").
 | Panel, Waveshare ESP32-P4 7-inch board | ESP32-P4 | Web Serial | `rcbench-panel-merged.bin` from `rcbench-panel-p4-<tag>.zip` | 0x0 |
 | IOmcu, Waveshare RP2350-CAN | RP2350 | WebUSB | `rcbench-iomcu-install.uf2` from `rcbench-iomcu-<tag>.zip` | its UF2 (USB Flashing Format) addresses |
 | IOmcu, rbmod carrier | RP2350 | WebUSB | `rcbench-iomcu-rbmod-install.uf2` from `rcbench-iomcu-rbmod-<tag>.zip` | its UF2 addresses |
+| IOmcu, rsn9 carrier (RP2354B, 2MB flash) | RP2350 | WebUSB | `rcbench-iomcu-rsn9-install.uf2` from `rcbench-iomcu-rsn9-<tag>.zip` | its UF2 addresses, inside 2MB |
+| rsn9 carrier, console image (Advanced only) | RP2350 | WebUSB | `rcbench-iomcu-rsn9-console-install.uf2` from `rcbench-iomcu-rsn9-console-<tag>.zip` | its UF2 addresses, inside 2MB |
 | Remote servo node, Waveshare Core2350B | RP2350B | WebUSB | not in a release yet; a local file in Advanced only | its UF2 addresses, or 0x10000000 for a `.bin` |
 | Display node, ES3C28P | ESP32-S3 | Web Serial | `rcbench-node-display-merged-<version>.bin` | 0x0 |
 | Servo node, ES3C28P | ESP32-S3 | Web Serial | `rcbench-node-srv-merged-<version>.bin` | 0x0 |
@@ -431,7 +438,7 @@ itself (`src/picoboot.ts`):
 
 The release image is the install image: the partition table at 0x0 and the
 image in slot A. Its manifest entry names slot B, 2044KiB to 4080KiB, as a
-range to erase. Between two valid slots the boot ROM starts the higher
+range to erase; on the rsn9 carrier 1020KiB to 2032KiB. Between two valid slots the boot ROM starts the higher
 version; with slot B blank, the written release is the one that starts,
 also when it is older than the one before. The output store at 4080KiB and
 the store of an older layout at 0x3FE000 are not touched.
@@ -486,6 +493,40 @@ flash/fw/<tag>/<image>.sig        their release signatures, where the release ha
 An image entry: `board`, `chip`, `file`, `size` in bytes, `sha256`, `offset`
 (always 0), `format` (`bin` or `uf2`) and for an IOmcu `erase`, a list of
 `{offset, size}` in bytes from the flash start.
+
+Each RP2350 board has its own partition table and flash size
+(`RP2350_FLASH` in `tools/flash_manifest.py`): the module and the rbmod
+carrier `firmware/iomcu/partitions.json` on 4MB, the rsn9 carrier and
+its console image `firmware/iomcu/partitions-rsn9.json` on 2MB. The build fails when an
+install image writes a sector past its board's flash, or the board's table
+has a partition past it: the 4MB table on the rsn9 image fails. The page
+holds every write and erase to the board's flash once more before it sends
+a command (`planUf2`, `planBin` in `src/rp2350.ts`). On a 2MB part a QSPI
+(quad serial peripheral interface) address past the end wraps to the start,
+so an erase past 2MB would erase the partition table and slot A. A local
+UF2 whose partition table reaches past the chosen board's flash (the 4MB
+table, up to 4088KiB, on the rsn9) is refused when it is picked
+(`tableEnd`: the PICOBIN block's PARTITION_TABLE item in the image's first
+4096 bytes, laid out as picotool's `bintool/metadata.h` reads it).
+
+The page also checks the chip on the cable, after EXCLUSIVE_ACCESS and
+EXIT_XIP and before the first erase (`probeFlash`, `flashMismatch`; step
+"Flash size"):
+
+1. GET_INFO SYS with CHIP_INFO and FLASH_DEV_INFO. A CS0 size in
+   FLASH_DEVINFO other than 16MB comes from OTP (one-time programmable
+   memory) and is the part's size.
+   16MB is also what the boot ROM uses when OTP holds no FLASH_DEVINFO, so
+   it tells nothing.
+2. Else picotool's probe: READ of 512 bytes at 0x10000000 and at
+   0x10200000. A 2MB part wraps, so the two match there; they differ on a
+   larger part. When the first two 256-byte pages are equal (a blank or
+   uniform start) the probe tells nothing.
+
+A plan stops with nothing erased or written when the flash seen is smaller
+than the chosen board's (a 4MB board on the rsn9's RP2354B), or when the
+rsn9 is chosen and the flash seen is larger than 2MB. The log names the
+size seen and how.
 
 The workflow runs on a push to `main` and on a manual run on `main`.
 `release.yml` starts that manual run once it publishes a release (job
@@ -613,6 +654,13 @@ the system setting.
 - The page looks for the partition table up to 0xF000 only. An image with
   the table above 0xF000 gets the refusal "no partition table" and a full
   write only.
+- The flash size check tells nothing on a part with no FLASH_DEVINFO in
+  OTP and a blank or uniform first 512 bytes. A 4MB board's plan then runs
+  on a blank RP2354B: its erase of slot B wraps over the blank flash and
+  writes the 4MB table and another board's image. Whether an RP2354B comes
+  with FLASH_DEVINFO programmed in OTP is not known. package_id of GET_INFO
+  SYS is not used: it reads wrong on the A2 stepping (picotool reads
+  NUM_GPIOS from OTP there instead).
 - The RP2350 boot ROM's limit for the length of one PICOBOOT transfer is not
   known; the page sends 64KiB, which picotool exceeds for an image above
   6.4MB.

@@ -4,7 +4,9 @@
 
 Die Prüfstandskonsole liest und schreibt die Link-Pages des IOmcu über
 Kommandozeilen. Sie ist nur in Debug-Builds verfügbar, nicht in
-veröffentlichten Images. Baue den IOmcu mit der Option `IOMCU_CONSOLE`,
+veröffentlichten Images, außer dem Konsolen-Image des rsn9-Carriers, das
+ein Release als eigenes Asset trägt
+([unten](#die-inbetriebnahme-des-rsn9-carriers)). Baue den IOmcu mit der Option `IOMCU_CONSOLE`,
 um seine serielle USB-Schnittstelle (Universal Serial Bus) dafür zu
 nutzen. Eine daran angeschlossene Station kann auf KST, SUPPLY, PROG,
 HITEC und die übrigen Pages aus [Der Link](Link-de.md) zugreifen, auch
@@ -457,9 +459,25 @@ cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9-console \
 cmake --build firmware/iomcu/build-rsn9-console
 ```
 
+Die Dateien des Builds heißen `rcbench-iomcu-rsn9-console-install.uf2`,
+`rcbench-iomcu-rsn9-console.uf2`, `rcbench-iomcu-rsn9-console-pt.uf2`,
+`rcbench-iomcu-rsn9-console.bin` und `rcbench-iomcu-rsn9-console.elf`. Ein
+Release trägt sie als `rcbench-iomcu-rsn9-console-vX.Y.Z.zip`, signiert wie
+die anderen Images; der Web-Flasher bietet das Installations-Image nur im
+Advanced-Modus an. Es ist das einzige veröffentlichte Konsolen-Image: Jeder
+Host am USB-Port des Carriers schreibt darüber jede Link-Page, CONTROL und
+ARM eingeschlossen, ohne Bestätigung auf dem Carrier
+([Sicherheit: Das rsn9-Konsolen-Image](Safety-de.md#das-rsn9-konsolen-image)).
+CI prüft, dass das Konsolen-Image seine Befehle enthält und das
+rsn9-Release-Image kein Konsolenwort; ein `_Static_assert` in `main.c` lässt
+einen rsn9-Build scheitern, der den Schleifen-Watchdog aus ließe, und die
+Freigabe der Schiene liest WATCHDOG_CTRL_ENABLE, bevor sie RAIL_EN auf high
+nimmt.
+
 | Zeile | Tut |
 | --- | --- |
 | `rsn9 status` | Zustand und letzter Fehler des Controllers, VIN, RAIL, RAIL_EN, der Schnitt, der Heartbeat, CRIT_N, TPS_INT_N, der PD-Vertrag, IOUT_LIMIT, die Port-Prüfung und die zuletzt gemessenen Zeiten |
+| `rsn9 status kv` | dasselbe als eine Zeile aus key=value-Paaren, höchstens 197 Byte mit ihrem LF, wie sie das freigegebene Image alle 500ms schreibt ([Die USB-Statuszeile](Link-de.md#die-usb-statuszeile)) |
 | `rsn9 scan` | fragt 0x08 bis 0x77 ab: auf I2C1 mit einem Lesen von einem Byte, auf I2C0 mit einem Schreiben des Registerzeigers 00h durch die Sensor-Warteschlange von Kern 1 (ein Lesen ohne Zeiger läse das INA3221-Register, das der Rail-Controller zuletzt genannt hat, und ein Lesen von Mask/Enable löscht dessen Flags); nennt jede Adresse, die antwortet; eine erwartete Adresse, die schweigt, wird markiert |
 | `rsn9 adc` | VIN_SENSE und RAIL_SENSE als Wert und in mV, das verwendete ADC_AVDD und die Schwellwerte von 8,0V und 9,0V |
 | `rsn9 adc avdd <mV>` | setzt das gemessene ADC_AVDD, 3160 bis 3420mV, bis zum nächsten Neustart: VIN, RAIL und beide Schwellen werden dafür gerechnet |
@@ -538,8 +556,10 @@ Integrationsnotizen, mit Oszilloskop und Messgerät:
 
 ## Über den Link, ohne USB am IOmcu
 
-Diese Funktion ist nur in Debug-Builds enthalten. Sie fehlt in den
-veröffentlichten Images beider Seiten.
+Diese Funktion ist nur in Debug-Builds enthalten. Kein veröffentlichtes
+Panel-Image enthält die Weiterleitung. Von den IOmcu-Images wird nur das
+rsn9-Konsolen-Image veröffentlicht; seine CONSOLE-Page (0xE0) antwortet auf
+seinem Link zum Display wie in jedem Konsolen-Image.
 
 Ein mit `RCBENCH_PANEL_CONSOLE` gebautes Panel leitet seine seriellen
 Ports UART0 und USB-Serial-JTAG an einen mit `IOMCU_CONSOLE` gebauten

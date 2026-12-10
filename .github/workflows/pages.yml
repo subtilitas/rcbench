@@ -782,6 +782,11 @@ jobs:
             git show "$tag:firmware/iomcu/partitions.json" \
               > "$dir/iomcu-partitions.json" 2>/dev/null \
               || rm -f "$dir/iomcu-partitions.json"
+            # The rsn9 carrier's 2MB table, for its own entry; a release
+            # before it has none, and no rsn9 image either.
+            git show "$tag:firmware/iomcu/partitions-rsn9.json" \
+              > "$dir/iomcu-rsn9-partitions.json" 2>/dev/null \
+              || rm -f "$dir/iomcu-rsn9-partitions.json"
           done < "$RUNNER_TEMP/tags.txt"
 
       - name: Write the manifests

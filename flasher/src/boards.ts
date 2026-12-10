@@ -2,6 +2,8 @@
 // to a board and a detected chip to an image.
 
 import { isUf2, parseUf2, RP2350_FAMILIES, familyName, startsWithUf2Magic } from './uf2.ts';
+import { FLASH_2MB, FLASH_4MB, IOMCU_SLOTS, RSN9_SLOTS } from './rp2350.ts';
+import type { EraseRange } from './rp2350.ts';
 
 export type Chip = 'esp32p4' | 'esp32s3' | 'esp32c6' | 'rp2350';
 export type Link = 'serial' | 'picoboot';
@@ -12,14 +14,23 @@ export interface Board {
   group: 'panel' | 'iomcu' | 'wireless';
   /** True for a board no release carries an image for. */
   planned?: boolean;
+  /** True for a board that shows in Advanced only, with a release image all the same. */
+  advancedOnly?: boolean;
+  /** An RP2350 board's flash: its size in bytes and the image slots of its partition table. */
+  flash?: { bytes: number; slots: readonly EraseRange[] };
 }
+
+const IOMCU_FLASH = { bytes: FLASH_4MB, slots: IOMCU_SLOTS };
+const RSN9_FLASH = { bytes: FLASH_2MB, slots: RSN9_SLOTS };
 
 /** Board ids as the manifest builder (tools/flash_manifest.py) writes them. */
 export const BOARDS: readonly Board[] = [
   { id: 'panel', chip: 'esp32p4', group: 'panel' },
-  { id: 'iomcu', chip: 'rp2350', group: 'iomcu' },
-  { id: 'iomcu-rbmod', chip: 'rp2350', group: 'iomcu' },
-  { id: 'core2350b', chip: 'rp2350', group: 'iomcu', planned: true },
+  { id: 'iomcu', chip: 'rp2350', group: 'iomcu', flash: IOMCU_FLASH },
+  { id: 'iomcu-rbmod', chip: 'rp2350', group: 'iomcu', flash: IOMCU_FLASH },
+  { id: 'iomcu-rsn9', chip: 'rp2350', group: 'iomcu', flash: RSN9_FLASH },
+  { id: 'iomcu-rsn9-console', chip: 'rp2350', group: 'iomcu', advancedOnly: true, flash: RSN9_FLASH },
+  { id: 'core2350b', chip: 'rp2350', group: 'iomcu', planned: true, flash: IOMCU_FLASH },
   { id: 'node-display', chip: 'esp32s3', group: 'wireless' },
   { id: 'node-srv', chip: 'esp32s3', group: 'wireless' },
   { id: 'node-ws185', chip: 'esp32s3', group: 'wireless' },
