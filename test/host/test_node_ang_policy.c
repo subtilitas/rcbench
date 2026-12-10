@@ -119,19 +119,17 @@ TEST_CASE(a_frame_refuses_what_the_packet_cannot_carry)
     CHECK_EQ(nang_temp(NAN), 0);
 }
 
-TEST_CASE(the_fifo_read_tries_05h_then_0Dh_then_the_registers)
+TEST_CASE(the_fifo_read_tries_05h_then_the_registers_never_0Dh)
 {
     nang_rd_t r;
     nang_rd_init(&r);
     CHECK_EQ(nang_rd_cmd(&r), 0x05u);
     for (unsigned k = 1u; k < NANG_RD_TRIES; ++k) {
         CHECK(!nang_rd_result(&r, false));
+        CHECK_EQ(nang_rd_cmd(&r), 0x05u);
     }
-    CHECK(nang_rd_result(&r, false));        /* the 5th miss: 0Dh */
-    CHECK_EQ(nang_rd_cmd(&r), 0x0Du);
-    for (unsigned k = 1u; k < NANG_RD_TRIES; ++k) {
-        CHECK(!nang_rd_result(&r, false));
-    }
+    /* The 5th miss: the registers.  0Dh configures the pedometer on the
+     * QMI8658A (Rev A Table 28) and is never sent. */
     CHECK(nang_rd_result(&r, false));
     CHECK_EQ(r.mode, NANG_RD_REGS);
     CHECK_EQ(nang_rd_cmd(&r), 0u);
@@ -153,11 +151,11 @@ TEST_CASE(the_first_command_that_answers_stays)
     CHECK_EQ(nang_rd_cmd(&r), 0x05u);
 
     nang_rd_init(&r);
-    for (unsigned k = 0u; k < NANG_RD_TRIES; ++k) {
+    for (unsigned k = 0u; k < 3u * NANG_RD_TRIES; ++k) {
         (void)nang_rd_result(&r, false);
+        CHECK(nang_rd_cmd(&r) != 0x0Du);
     }
-    CHECK(nang_rd_result(&r, true));         /* 0Dh answers */
-    CHECK_EQ(nang_rd_cmd(&r), 0x0Du);
+    CHECK_EQ(nang_rd_cmd(&r), 0u);
 }
 
 TEST_CASE(the_sensor_state_follows_its_id_and_its_reads)
@@ -931,7 +929,7 @@ int main(void)
     RUN(a_frame_always_says_no_yaw_and_flags_what_holds);
     RUN(a_steep_axis_is_flagged);
     RUN(a_frame_refuses_what_the_packet_cannot_carry);
-    RUN(the_fifo_read_tries_05h_then_0Dh_then_the_registers);
+    RUN(the_fifo_read_tries_05h_then_the_registers_never_0Dh);
     RUN(the_first_command_that_answers_stays);
     RUN(the_sensor_state_follows_its_id_and_its_reads);
     RUN(the_calibration_record_round_trips);

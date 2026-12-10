@@ -28,9 +28,14 @@ history is in git.
   samples. The read now takes the count first, reads 2 x count bytes in
   whole samples, and resets the FIFO (CTRL9 04h) on a count that is not
   whole samples. A batch feeds CALIBRATE only with every sample's |g| at
-  0.5g to 1.5g and one dominant axis; the console line counts the others
+  0.5g to 1.5g and one dominant axis, the axis held or a new one 3 batches
+  in a row agree on; the console line counts the others
   (`cal drops`) and the FIFO resets. `ang raw` prints the next 20 batches:
-  the count registers, the bytes read and each sample in mg.
+  the count registers, the bytes read and each sample in mg. The read
+  no longer falls back to CTRL9 0Dh, which configures the pedometer on
+  the QMI8658A: after 5 reads without CmdDone it takes the registers. A
+  CmdDone still set from a late command is acknowledged before the next
+  command.
 
 ## 0.24.0-rc4 - 2026-12-09
 

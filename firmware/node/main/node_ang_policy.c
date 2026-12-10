@@ -105,7 +105,6 @@ uint8_t nang_rd_cmd(const nang_rd_t *r)
 {
     switch (r->mode) {
     case NANG_RD_FIFO_05: return QMI8658_CMD_REQ_FIFO;
-    case NANG_RD_FIFO_0D: return 0x0Du;
     default:              return 0u;
     }
 }
@@ -127,7 +126,7 @@ bool nang_rd_result(nang_rd_t *r, bool done)
         return false;
     }
     r->misses = 0u;
-    r->mode = r->mode == NANG_RD_FIFO_05 ? NANG_RD_FIFO_0D : NANG_RD_REGS;
+    r->mode = NANG_RD_REGS;
     return true;
 }
 

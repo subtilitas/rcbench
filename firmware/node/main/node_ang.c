@@ -19,17 +19,17 @@
  * 00h as the acknowledgement; whole 6-byte samples from FIFO_DATA;
  * FIFO_CTRL back to rd_mode 0), about 5 samples at 250Hz.  A count that
  * is not whole samples resets the FIFO (CTRL9 04h) and the frame takes
- * one register read.  The command is 05h first; nang_rd_result() moves
- * to 0Dh and then to one register read a frame when CmdDone does not
- * come, and the console log names the command that answers ("FIFO read:
- * CTRL9 0x05 answers"): the C datasheet gives both; the A datasheet names
- * 0Dh CTRL_CMD_CONFIGURE_PEDOMETER.  The first FIFO count is logged once
- * as well.  A frame whose FIFO read fails takes one
+ * one register read.  The command is 05h; nang_rd_result() moves to one
+ * register read a frame when CmdDone does not come in 5 reads, and the
+ * console log names the way that answers ("FIFO read: CTRL9 0x05
+ * answers").  0Dh is CTRL_CMD_CONFIGURE_PEDOMETER on the QMI8658A and is
+ * never sent.  The first FIFO count is logged once as well.  A frame whose FIFO read fails takes one
  * register read instead.  The samples' mean, calibrated, gives both
  * angles (hinge_frame()); the frame goes on STREAM.  A batch feeds a
  * calibration's face only when qmi8658_batch_check() passes it (every
- * sample's |g| 0.5g to 1.5g, one dominant axis in the batch and as the
- * batch before); the console line counts the others ("cal drops").
+ * sample's |g| 0.5g to 1.5g, one dominant axis in the batch and the one
+ * held, a new one after 3 batches in a row); the console line counts the
+ * others ("cal drops").
  * `ang raw` prints the next 20 batches as read.  Each sample is
  * turned from the chip's axes into the node frame first (the board
  * header's NC_IMU_AXIS_*, node_ang_policy.h): the identity on the 1.85, a
@@ -146,7 +146,7 @@ static i2c_master_dev_handle_t s_imu;  /**< the QMI8658 */
 static qmi8658_acc_cfg_t s_acfg;       /**< its set-up */
 static nang_rd_t   s_rd;               /**< which FIFO read answers */
 static bool        s_count_logged;     /**< the first count is logged */
-static int8_t      s_dom;              /**< the last batch's dominant axis */
+static qmi8658_axis_t s_dom;           /**< the dominant axis held */
 
 /** @brief The frame's read, for `ang raw`; the `ang` task's own. */
 static struct {
@@ -309,6 +309,8 @@ static uint8_t setup(void)
         }
     }
     nang_rd_init(&s_rd);
+    qmi8658_axis_init(&s_dom);
+    s_count_logged = false;
     ESP_LOGI(TAG, "QMI8658 at 0x%02X: ±2g, 250Hz, 9.1Hz low-pass, FIFO",
              (unsigned)NC_IMU_ADDR);
     return RCNODE_SENSOR_ONLINE;
@@ -338,31 +340,45 @@ static void log_rd(uint8_t cmd)
 {
     if (s_rd.settled) {
         ESP_LOGI(TAG, "FIFO read: CTRL9 0x%02X answers", (unsigned)cmd);
-    } else if (s_rd.mode == NANG_RD_FIFO_0D) {
-        ESP_LOGW(TAG, "FIFO read: no CmdDone for CTRL9 0x05 in %u reads,"
-                 " trying 0x0D", NANG_RD_TRIES);
     } else {
-        ESP_LOGW(TAG, "FIFO read: no CmdDone for 0x05 or 0x0D: the"
-                 " registers once a frame");
+        ESP_LOGW(TAG, "FIFO read: no CmdDone for CTRL9 0x05 in %u reads:"
+                 " the registers once a frame", NANG_RD_TRIES);
     }
 }
 
 /**
- * @brief One CTRL9 command (Rev A Section 5.10.1): the write, CmdDone in
- *        STATUSINT bit 7 polled for 2ms, CTRL9 = 00h as the
- *        acknowledgement.
+ * @brief Is CmdDone (STATUSINT bit 7) set?
+ * @return true when the read answered and the bit is set
+ */
+static bool cmd_done(void)
+{
+    uint8_t si = 0u;
+    return rd(QMI8658_STATUSINT, &si, 1u)
+           && (si & QMI8658_STATUSINT_CMDDONE) != 0u;
+}
+
+/**
+ * @brief One CTRL9 command (Rev A Section 5.10.1).  A CmdDone still set
+ *        from a command before (one that came after its 2ms) is
+ *        acknowledged first, so this command's CmdDone is its own; then
+ *        the write, CmdDone in STATUSINT bit 7 polled for 2ms, CTRL9 =
+ *        00h as the acknowledgement.
  * @param cmd the command
  * @return true when CmdDone came
  */
 static bool ctrl9(uint8_t cmd)
 {
+    if (cmd_done()) {
+        (void)wr(QMI8658_CTRL9, 0x00u);   /* a late CmdDone's ack */
+        if (cmd_done()) {
+            return false;   /* it stays: this command's would not show */
+        }
+    }
     bool done = false;
     if (wr(QMI8658_CTRL9, cmd)) {
         for (unsigned k = 0u; k < DONE_POLLS && !done; ++k) {
             esp_rom_delay_us(DONE_POLL_US);
-            uint8_t si = 0u;
-            done = rd(QMI8658_STATUSINT, &si, 1u)
-                   && (si & QMI8658_STATUSINT_CMDDONE) != 0u;
+            done = cmd_done();
         }
     }
     if (done) {
@@ -725,8 +741,7 @@ static void ang_line(char *buf, size_t n)
         return;
     }
     const char *way = s_rd.mode == NANG_RD_REGS ? "registers"
-                      : s_rd.mode == NANG_RD_FIFO_0D ? "FIFO 0x0D"
-                                                     : "FIFO 0x05";
+                                                : "FIFO 0x05";
     (void)snprintf(buf, n, "X %.2fdeg q%.3fg, Y %.2fdeg q%.3fg, axis %c, "
                    "n %u, %s, zero %s, read %s, %.1fC, FIFO resets %lu, "
                    "cal drops %lu",

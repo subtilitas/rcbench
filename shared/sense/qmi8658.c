@@ -165,8 +165,49 @@ int8_t qmi8658_dominant(const qmi8658_raw3_t *s)
     return (int8_t)(v[a] < 0 ? -(a + 1) : a + 1);
 }
 
+void qmi8658_axis_init(qmi8658_axis_t *t)
+{
+    if (t != NULL) {
+        t->axis = 0;
+        t->cand = 0;
+        t->agree = 0u;
+    }
+}
+
+/**
+ * @brief A batch whose samples agree on @p dom against the axis held.
+ *
+ * @param t   The axis held.
+ * @param dom The batch's dominant axis.
+ * @return QMI8658_BATCH_OK on the axis held, a first axis or the
+ *         QMI8658_AXIS_SETTLE-th batch in a row on a new one;
+ *         QMI8658_BATCH_AXIS before that.
+ */
+static qmi8658_batch_t axis_step(qmi8658_axis_t *t, int8_t dom)
+{
+    if (t->axis == 0 || t->axis == dom) {
+        t->axis = dom;
+        t->cand = 0;
+        t->agree = 0u;
+        return QMI8658_BATCH_OK;
+    }
+    if (t->cand == dom) {
+        ++t->agree;
+    } else {
+        t->cand = dom;
+        t->agree = 1u;
+    }
+    if (t->agree < QMI8658_AXIS_SETTLE) {
+        return QMI8658_BATCH_AXIS;
+    }
+    t->axis = dom;   /* turned to another face: it holds */
+    t->cand = 0;
+    t->agree = 0u;
+    return QMI8658_BATCH_OK;
+}
+
 qmi8658_batch_t qmi8658_batch_check(const qmi8658_raw3_t *s, size_t n,
-                                    qmi8658_afs_t fs, int8_t *prev)
+                                    qmi8658_afs_t fs, qmi8658_axis_t *t)
 {
     if (s == NULL || n == 0u) {
         return QMI8658_BATCH_EMPTY;
@@ -176,29 +217,23 @@ qmi8658_batch_t qmi8658_batch_check(const qmi8658_raw3_t *s, size_t n,
     const int64_t lo = lsb * lsb;
     const int64_t hi = 9 * lsb * lsb;
     const int8_t dom = qmi8658_dominant(&s[0]);
-    qmi8658_batch_t r = QMI8658_BATCH_OK;
     for (size_t k = 0u; k < n; ++k) {
         const int64_t x = s[k].x;
         const int64_t y = s[k].y;
         const int64_t z = s[k].z;
         const int64_t m4 = 4 * (x * x + y * y + z * z);
         if (m4 < lo || m4 > hi) {
-            r = QMI8658_BATCH_MAG;
-            break;
+            return QMI8658_BATCH_MAG;   /* names no axis: t stays */
         }
         if (qmi8658_dominant(&s[k]) != dom) {
-            r = QMI8658_BATCH_AXIS;
-            break;
+            if (t != NULL) {
+                t->cand = 0;   /* no new axis to count */
+                t->agree = 0u;
+            }
+            return QMI8658_BATCH_AXIS;
         }
     }
-    if (r == QMI8658_BATCH_OK && prev != NULL && *prev != 0
-        && *prev != dom) {
-        r = QMI8658_BATCH_AXIS;
-    }
-    if (prev != NULL && r != QMI8658_BATCH_MAG) {
-        *prev = dom;   /* a batch of bad magnitudes names no axis */
-    }
-    return r;
+    return t != NULL ? axis_step(t, dom) : QMI8658_BATCH_OK;
 }
 
 void qmi8658_acc_g(const qmi8658_raw3_t *s, qmi8658_afs_t fs, float g[3])

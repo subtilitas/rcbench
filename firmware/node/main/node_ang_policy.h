@@ -13,11 +13,12 @@
  * panel holds the zero then ("ZERO ON THE PANEL").  The zero lives in RAM
  * only, and the angles on the link stay the calibrated raw angles.
  *
- * The FIFO read (shared/sense/qmi8658.h): the datasheet names the CTRL9
- * command 05h in Table 33 and Section 5.9.5, and 0Dh in Section 8.1.  The
- * node tries 05h; after NANG_RD_TRIES reads without CmdDone it tries 0Dh,
- * then reads the acceleration registers once a frame (one sample, no
- * FIFO).  The first command that answers stays; the node logs which.
+ * The FIFO read (shared/sense/qmi8658.h): CTRL9 command 05h
+ * (CTRL_CMD_REQ_FIFO, QMI8658A Rev A Table 28).  After NANG_RD_TRIES reads
+ * without CmdDone the node reads the acceleration registers once a frame
+ * (one sample, no FIFO).  0Dh, which the C datasheet's Section 8.1 names,
+ * is CTRL_CMD_CONFIGURE_PEDOMETER in the A datasheet's Table 28 and is
+ * never sent.  05h answering once keeps the FIFO; the node logs it.
  *
  * The node frame: every sample is turned from the QMI8658's axes into the
  * node frame first (nang_axes_apply(), the board header's NC_IMU_AXIS_*),
@@ -133,13 +134,12 @@ bool nang_frame(const hinge_t *h, const nang_frame_in_t *in,
 
 /* ------------------------------------------------------- the FIFO read */
 
-/** @brief Reads without CmdDone before the next way is tried. */
+/** @brief Reads without CmdDone before the registers are taken. */
 #define NANG_RD_TRIES 5u
 
 /** @brief How the node reads the accelerometer. */
 typedef enum {
     NANG_RD_FIFO_05 = 0,  /**< FIFO, CTRL9 command 05h */
-    NANG_RD_FIFO_0D,      /**< FIFO, CTRL9 command 0Dh */
     NANG_RD_REGS,         /**< the acceleration registers, once a frame */
 } nang_rd_mode_t;
 
@@ -156,7 +156,7 @@ void nang_rd_init(nang_rd_t *r);
 /**
  * @brief The CTRL9 command to send.
  * @param r the state
- * @return 05h or 0Dh; 0 when the node reads the registers
+ * @return 05h; 0 when the node reads the registers
  */
 uint8_t nang_rd_cmd(const nang_rd_t *r);
 

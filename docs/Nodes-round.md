@@ -256,10 +256,12 @@ DONE, or `REFUSED` and `CALIBRATE AGAIN` with AGAIN and DONE.
 
 A batch of samples (one 20ms frame) feeds a step only when the |g| of
 every sample lies within 0.5g to 1.5g and every sample has the same
-dominant axis and sign as the batch's first and as the batch before. A sample read off
-its 6-byte frame turns the axes (2 or 4 bytes in) or pairs one axis's
-high byte with the next one's low byte (1 or 3 bytes in); either fails
-this on a still node. The console line counts the batches held back
+dominant axis and sign as the batch's first and as the axis held. A new
+dominant axis is held once 3 batches in a row agree on it (60ms), as on
+a turn to the next face. A sample read 1 or 3 bytes into its 6-byte
+frame pairs one axis's high byte with the next one's low byte: on a still
+node its |g| leaves the band. A read 2 or 4 bytes in turns the axes: its
+first 2 batches are held back, a third in a row passes as a turn does. The console line counts the batches held back
 (`cal drops`) and the FIFO resets (`FIFO resets`, a byte count that is not
 whole samples). `ang raw` prints the next 20 batches as read
 ([The bench console](BenchConsole.md#the-angle-nodes-raw-samples-ang-raw)).

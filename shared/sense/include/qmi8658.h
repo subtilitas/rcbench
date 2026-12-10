@@ -38,7 +38,8 @@
  * read FIFO_DATA for the counted bytes, then write FIFO_CTRL with
  * FIFO_rd_mode 0.  CTRL9 = 04h (CTRL_CMD_RST_FIFO, Section 5.10.6.2)
  * empties the FIFO.  Section 8.1 of the C sheet names the command 0Dh;
- * Table 33 and Section 5.9.5 give 05h, and this code takes 05h.  With the
+ * Table 33 and Section 5.9.5 give 05h, and this code takes 05h: on the
+ * QMI8658A 0Dh is CTRL_CMD_CONFIGURE_PEDOMETER (Rev A Table 28).  With the
  * accelerometer alone enabled one sample is 6 bytes: AX_L AX_H AY_L AY_H
  * AZ_L AZ_H (Section 8.1).
  *
@@ -183,8 +184,8 @@ typedef enum {
     QMI8658_BATCH_OK = 0,  /**< whole accelerometer samples, it seems */
     QMI8658_BATCH_EMPTY,   /**< no samples */
     QMI8658_BATCH_MAG,     /**< a sample's |g| outside 0.5g to 1.5g */
-    QMI8658_BATCH_AXIS,    /**< the dominant axis differs in the batch or
-                                from the batch before */
+    QMI8658_BATCH_AXIS,    /**< the dominant axis differs in the batch,
+                                or from the axis held and not yet settled */
 } qmi8658_batch_t;
 
 /** @brief One accelerometer sample as the part gives it, in LSB. */
@@ -319,23 +320,43 @@ size_t qmi8658_fifo_read_len(uint16_t bytes, size_t room);
  */
 int8_t qmi8658_dominant(const qmi8658_raw3_t *s);
 
+/** @brief Batches in a row on a new dominant axis before it holds. */
+#define QMI8658_AXIS_SETTLE 3u
+
+/** @brief The dominant axis qmi8658_batch_check() holds. */
+typedef struct {
+    int8_t  axis;   /**< the axis held, qmi8658_dominant(); 0 for none */
+    int8_t  cand;   /**< a new axis batches agree on; 0 for none */
+    uint8_t agree;  /**< batches in a row on @c cand */
+} qmi8658_axis_t;
+
 /**
- * @brief The guard on one batch before it feeds a calibration: every
- * sample's |g| in 0.5g to 1.5g, and every sample's dominant axis
- * (qmi8658_dominant()) the batch's first sample's and the batch before's.
- * A sample read 2 or 4 bytes into its frame turns the axes; one read 1 or
- * 3 bytes in pairs a high byte with a neighbour's low byte; both fail
- * here on a still part.
+ * @brief No axis held.
  *
- * @param s    The samples.
- * @param n    Their number.
- * @param fs   Their full scale.
- * @param prev The batch before's dominant axis, 0 for none; receives this
- *             batch's unless the magnitudes failed.  May be NULL.
+ * @param t The state; NULL does nothing.
+ */
+void qmi8658_axis_init(qmi8658_axis_t *t);
+
+/**
+ * @brief The guard on one batch before it feeds a calibration.  It fails
+ * a batch with a sample's |g| outside 0.5g to 1.5g, a batch whose samples
+ * differ in their dominant axis (qmi8658_dominant()), and a batch on
+ * another dominant axis than the one held until QMI8658_AXIS_SETTLE
+ * batches in a row agree on the new one (the node turned to another
+ * face).  On a still part this catches a read 1 or 3 bytes into a sample
+ * (a high byte paired with the next axis's low byte: |g| leaves the band)
+ * and the first 2 batches read 2 or 4 bytes in (the axes turned); a
+ * turned read that lasts passes from its third batch on, as a real turn
+ * does.
+ *
+ * @param s  The samples.
+ * @param n  Their number.
+ * @param fs Their full scale.
+ * @param t  The axis held, updated; NULL checks the batch alone.
  * @return The verdict.
  */
 qmi8658_batch_t qmi8658_batch_check(const qmi8658_raw3_t *s, size_t n,
-                                    qmi8658_afs_t fs, int8_t *prev);
+                                    qmi8658_afs_t fs, qmi8658_axis_t *t);
 
 /**
  * @brief Whole accelerometer-only samples in a FIFO read (Section 8.1):

@@ -266,7 +266,8 @@ TEST_CASE(the_count_taken_as_bytes_misframes_the_next_read_and_the_guard_drops_i
     f.len = 0u;
     uint8_t buf[96];
     qmi8658_raw3_t s[16];
-    int8_t prev = 0;
+    qmi8658_axis_t prev;
+    qmi8658_axis_init(&prev);
     unsigned dropped = 0u;
     unsigned misframed = 0u;
     /* The read before the fix: the 10-bit count as bytes.  5 samples a
@@ -294,7 +295,7 @@ TEST_CASE(the_count_taken_as_bytes_misframes_the_next_read_and_the_guard_drops_i
 
     /* The read after the fix: 2 x words, whole samples only. */
     f.len = 0u;
-    prev = 0;
+    qmi8658_axis_init(&prev);
     for (unsigned frame = 0u; frame < 12u; ++frame) {
         fifo_push_still(&f, 4u + frame % 3u, frame * 5u);
         const qmi8658_fifo_status_t st = fifo_count(&f);
@@ -320,7 +321,8 @@ TEST_CASE(a_full_fifo_read_in_two_parts_stays_on_the_sample_frame)
     fifo_push_still(&f, 16u, 3u);   /* 96 bytes, a 40-byte buffer */
     uint8_t buf[40];
     qmi8658_raw3_t s[16];
-    int8_t prev = 0;
+    qmi8658_axis_t prev;
+    qmi8658_axis_init(&prev);
     while (f.len > 0u) {
         const size_t n = qmi8658_fifo_read_len(fifo_count(&f).bytes,
                                                sizeof buf);
@@ -342,28 +344,39 @@ TEST_CASE(the_guard_drops_turned_split_and_gyro_samples)
                        16384);
     }
     qmi8658_raw3_t s[16];
-    int8_t prev = 0;
+    qmi8658_axis_t prev;
+    qmi8658_axis_init(&prev);
     /* Whole samples: Z up, passed; the batch's axis is kept. */
     size_t got = qmi8658_fifo_parse_acc(b, 30u, s, 16u);
     CHECK_EQ(qmi8658_batch_check(s, got, QMI8658_AFS_2G, &prev),
              QMI8658_BATCH_OK);
-    CHECK_EQ(prev, 3);
-    /* 2 bytes in: Z reads as Y; 4 bytes in: Z reads as X.  |g| is 1g. */
+    CHECK_EQ(prev.axis, 3);
+    /* 2 bytes in: Z reads as Y; 4 bytes in: Z reads as X.  |g| is 1g.
+     * The axis held stays Z. */
     got = qmi8658_fifo_parse_acc(b + 2, 30u, s, 16u);
     CHECK_EQ(qmi8658_dominant(&s[0]), 2);
     CHECK_EQ(qmi8658_batch_check(s, got, QMI8658_AFS_2G, &prev),
              QMI8658_BATCH_AXIS);
-    CHECK_EQ(prev, 2);
+    CHECK_EQ(prev.axis, 3);
     got = qmi8658_fifo_parse_acc(b + 4, 30u, s, 16u);
     CHECK_EQ(qmi8658_dominant(&s[0]), 1);
     CHECK_EQ(qmi8658_batch_check(s, got, QMI8658_AFS_2G, &prev),
              QMI8658_BATCH_AXIS);
+    CHECK_EQ(prev.axis, 3);
+    /* Alternating 2 and 4 bytes in never agree 3 times: all held back. */
+    for (int k = 0; k < 6; ++k) {
+        got = qmi8658_fifo_parse_acc(b + ((k & 1) ? 4 : 2), 30u, s, 16u);
+        CHECK_EQ(qmi8658_batch_check(s, got, QMI8658_AFS_2G, &prev),
+                 QMI8658_BATCH_AXIS);
+    }
+    CHECK_EQ(prev.axis, 3);
     /* 3 bytes in: high bytes paired with low bytes; |g| leaves the band. */
-    prev = 3;
+    qmi8658_axis_init(&prev);
+    prev.axis = 3;
     got = qmi8658_fifo_parse_acc(b + 3, 30u, s, 16u);
     CHECK_EQ(qmi8658_batch_check(s, got, QMI8658_AFS_2G, &prev),
              QMI8658_BATCH_MAG);
-    CHECK_EQ(prev, 3);   /* a batch of bad magnitudes names no axis */
+    CHECK_EQ(prev.axis, 3);   /* bad magnitudes name no axis */
     /* A gyroscope frame at rest (about 0) among the samples. */
     s[0] = (qmi8658_raw3_t){0, 0, 16384};
     s[1] = (qmi8658_raw3_t){3, -2, 1};
@@ -372,7 +385,7 @@ TEST_CASE(the_guard_drops_turned_split_and_gyro_samples)
     /* The band's edges: 0.5g and 1.5g pass, just outside fails. */
     s[0] = (qmi8658_raw3_t){8192, 0, 0};
     s[1] = (qmi8658_raw3_t){24576, 0, 0};
-    prev = 0;
+    qmi8658_axis_init(&prev);
     CHECK_EQ(qmi8658_batch_check(s, 2u, QMI8658_AFS_2G, &prev),
              QMI8658_BATCH_OK);
     s[1] = (qmi8658_raw3_t){24577, 0, 0};
@@ -383,14 +396,14 @@ TEST_CASE(the_guard_drops_turned_split_and_gyro_samples)
              QMI8658_BATCH_MAG);
     /* At ±16g 1g is 2048 LSB. */
     s[0] = (qmi8658_raw3_t){0, -2048, 0};
-    prev = 0;
+    qmi8658_axis_init(&prev);
     CHECK_EQ(qmi8658_batch_check(s, 1u, QMI8658_AFS_16G, &prev),
              QMI8658_BATCH_OK);
-    CHECK_EQ(prev, -2);
+    CHECK_EQ(prev.axis, -2);
     /* The sign counts: Z up then Z down in one batch. */
     s[0] = (qmi8658_raw3_t){0, 0, 16384};
     s[1] = (qmi8658_raw3_t){0, 0, -16384};
-    prev = 0;
+    qmi8658_axis_init(&prev);
     CHECK_EQ(qmi8658_batch_check(s, 2u, QMI8658_AFS_2G, &prev),
              QMI8658_BATCH_AXIS);
     CHECK_EQ(qmi8658_batch_check(s, 0u, QMI8658_AFS_2G, &prev),
@@ -400,6 +413,58 @@ TEST_CASE(the_guard_drops_turned_split_and_gyro_samples)
     CHECK_EQ(qmi8658_dominant(NULL), 0);
     s[0] = (qmi8658_raw3_t){100, -100, 0};   /* a tie: the lower axis */
     CHECK_EQ(qmi8658_dominant(&s[0]), 1);
+}
+
+TEST_CASE(a_steady_turned_read_is_held_back_for_2_batches_a_real_turn_settles)
+{
+    uint8_t b[96];
+    size_t n = 0u;
+    for (int k = 0; k < 8; ++k) {
+        n = put_sample(b, n, (int16_t)(3 * k), (int16_t)(-2 * k), 16384);
+    }
+    qmi8658_raw3_t s[16];
+    qmi8658_axis_t t;
+    qmi8658_axis_init(&t);
+    size_t got = qmi8658_fifo_parse_acc(b, 30u, s, 16u);
+    CHECK_EQ(qmi8658_batch_check(s, got, QMI8658_AFS_2G, &t),
+             QMI8658_BATCH_OK);
+    /* A steady 2-byte offset: batches 1 and 2 held back, the 3rd in a row
+     * on Y settles, as a turn to the Y face does. */
+    got = qmi8658_fifo_parse_acc(b + 2, 30u, s, 16u);
+    for (unsigned k = 1u; k < QMI8658_AXIS_SETTLE; ++k) {
+        CHECK_EQ(qmi8658_batch_check(s, got, QMI8658_AFS_2G, &t),
+                 QMI8658_BATCH_AXIS);
+        CHECK_EQ(t.axis, 3);
+        CHECK_EQ(t.agree, k);
+    }
+    CHECK_EQ(qmi8658_batch_check(s, got, QMI8658_AFS_2G, &t),
+             QMI8658_BATCH_OK);
+    CHECK_EQ(t.axis, 2);
+    CHECK_EQ(t.agree, 0u);
+    /* One stray batch on the old axis, then the new again: the count
+     * starts over, the axis held stays. */
+    got = qmi8658_fifo_parse_acc(b, 30u, s, 16u);
+    CHECK_EQ(qmi8658_batch_check(s, got, QMI8658_AFS_2G, &t),
+             QMI8658_BATCH_AXIS);
+    got = qmi8658_fifo_parse_acc(b + 2, 30u, s, 16u);
+    CHECK_EQ(qmi8658_batch_check(s, got, QMI8658_AFS_2G, &t),
+             QMI8658_BATCH_OK);
+    CHECK_EQ(t.agree, 0u);
+    /* A batch mixed in itself breaks a new axis's run. */
+    got = qmi8658_fifo_parse_acc(b, 30u, s, 16u);
+    CHECK_EQ(qmi8658_batch_check(s, got, QMI8658_AFS_2G, &t),
+             QMI8658_BATCH_AXIS);
+    CHECK_EQ(t.agree, 1u);
+    s[1] = (qmi8658_raw3_t){16384, 0, 0};
+    CHECK_EQ(qmi8658_batch_check(s, got, QMI8658_AFS_2G, &t),
+             QMI8658_BATCH_AXIS);
+    CHECK_EQ(t.agree, 0u);
+    CHECK_EQ(t.axis, 2);
+    /* NULL state: the batch alone. */
+    got = qmi8658_fifo_parse_acc(b + 4, 30u, s, 16u);
+    CHECK_EQ(qmi8658_batch_check(s, got, QMI8658_AFS_2G, NULL),
+             QMI8658_BATCH_OK);
+    qmi8658_axis_init(NULL);
 }
 
 TEST_CASE(samples_scale_to_g_by_range_and_temperature_to_degrees)
@@ -435,6 +500,7 @@ int main(void)
     RUN(the_count_taken_as_bytes_misframes_the_next_read_and_the_guard_drops_it);
     RUN(a_full_fifo_read_in_two_parts_stays_on_the_sample_frame);
     RUN(the_guard_drops_turned_split_and_gyro_samples);
+    RUN(a_steady_turned_read_is_held_back_for_2_batches_a_real_turn_settles);
     RUN(a_sample_at_either_rail_is_clipped);
     RUN(samples_scale_to_g_by_range_and_temperature_to_degrees);
     return test_summary("qmi8658");
