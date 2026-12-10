@@ -433,6 +433,7 @@ cmake --build firmware/iomcu/build-rsn9-console
 | Line | Does |
 | --- | --- |
 | `rsn9 status` | the controller's state and last failure, VIN, RAIL, RAIL_EN, the cut, the heartbeat, CRIT_N, TPS_INT_N, the PD contract, IOUT_LIMIT, the port check and the last measured times |
+| `rsn9 status kv` | the same as one line of key=value pairs, at most 197 bytes, as the release image prints it every 500ms ([The USB status line](Link.md#the-usb-status-line)) |
 | `rsn9 scan` | probes 0x08 to 0x77: on I2C1 with a one-byte read, on I2C0 with a one-byte write of register pointer 00h through core 1's sensor queue (a read without a pointer would read the INA3221 register the rail controller last named, and a read of Mask/Enable clears its flags); names each address that answers; an expected address that is silent is marked |
 | `rsn9 adc` | VIN_SENSE and RAIL_SENSE as counts and in mV, the ADC_AVDD in use and the cutoff counts of 8.0V and 9.0V |
 | `rsn9 adc avdd <mV>` | sets the measured ADC_AVDD, 3160 to 3420mV, until the next restart: VIN, RAIL and both cutoffs are worked out for it |

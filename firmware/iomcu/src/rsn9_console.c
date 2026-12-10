@@ -15,6 +15,7 @@
 #include "iomcu_rsn9_hw.h"
 #include "link_pages.h"
 #include "page_console.h"
+#include "rsn9_kv.h"
 #include "rsn9_pins.h"
 #include "rsn9_rail.h"
 
@@ -37,12 +38,6 @@ static const struct {
     { "ports", RSN9_TEST_PORTS }, { "all", RSN9_TEST_ALL },
 };
 
-/** @brief The names of the controller's states, by rsn9_state_t. */
-static const char *const k_states[] = {
-    "OFF", "ACK", "RAMP", "F7", "F8", "F9A", "F9B", "PORTS", "RUN", "HOLD",
-    "FAULT",
-};
-
 /** @brief The names of the link's refusals, by LINK_NACK_*. */
 static const char *const k_nacks[] = {
     "OK", "BAD_PAGE", "BAD_RANGE", "READ_ONLY", "BAD_VALUE", "NOT_ARMED",
@@ -56,7 +51,7 @@ static const char *const k_nacks[] = {
  */
 static const char *state_name(rsn9_state_t s)
 {
-    return (unsigned)s < sizeof k_states / sizeof k_states[0] ? k_states[s] : "?";
+    return rsn9_kv_state_name((unsigned)s);
 }
 
 /**
@@ -388,6 +383,16 @@ static void cmd_status(void)
                    (unsigned)st.f9a_mv, (unsigned)rsn9_pause_reg());
 }
 
+/** @brief `rsn9 status kv`: the status line (rsn9_kv.h), as the release
+ *         image prints it every 500ms. */
+static void cmd_status_kv(void)
+{
+    static char line[RSN9_KV_BUF];
+    if (rsn9_ctl_kv(line, sizeof line) > 0u) {
+        console_hw_say("%s", line);
+    }
+}
+
 /**
  * @brief The result of one test of a finished run.
  * @param st   the report
@@ -480,6 +485,8 @@ bool rsn9_console_line(void *ctx, char **tok, unsigned n)
     const char *sub = n >= 2u ? tok[1] : "";
     if (strcmp(sub, "status") == 0 && n == 2u) {
         cmd_status();
+    } else if (strcmp(sub, "status") == 0 && n == 3u && strcmp(tok[2], "kv") == 0) {
+        cmd_status_kv();
     } else if (strcmp(sub, "scan") == 0 && n == 2u) {
         cmd_scan();
     } else if (strcmp(sub, "adc") == 0) {
@@ -491,7 +498,7 @@ bool rsn9_console_line(void *ctx, char **tok, unsigned n)
     } else if (strcmp(sub, "test") == 0) {
         cmd_test(tok, n);
     } else {
-        console_hw_say("rsn9 status | scan | adc [avdd <mV>] | rail <V>|off | "
+        console_hw_say("rsn9 status [kv] | scan | adc [avdd <mV>] | rail <V>|off | "
                        "port <1-9> on|off | test f7|f8|f9a|f9b|ports|all");
     }
     return true;

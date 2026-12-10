@@ -8,6 +8,13 @@ history is in git.
 
 ### Added
 
+- The rsn9 IOmcu image prints a status line on its USB port every 500ms
+  while a USB host has the port open: `rsn9 kv v=1 state=... reason=...`
+  with 21 key=value pairs (controller state and failures, VIN, RAIL,
+  RAIL_EN, the ports' POWER bits, heartbeat, CRIT_N, TPS_INT_N), at most
+  197 bytes. The line is written only when the USB transmit buffer has
+  room for it and is dropped otherwise; the image still reads nothing from
+  USB. The console image prints the same line on `rsn9 status kv`.
 - MOTOR & ESC > BALANCE (WUCHTEN) guides a balance step by step. A step
   line over the pane names the one next action from the node's reading
   and the runs: bind a node, step 1 (blades, rotor, the motor at one

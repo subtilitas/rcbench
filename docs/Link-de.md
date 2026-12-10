@@ -2709,6 +2709,62 @@ Aktuelle Einschränkungen:
 Katalog, die Slices, die Tabelle der Port-Freigaben, die Pins der Pages,
 die Werte der Schwellen und die Regel des Heartbeat-Pull-downs.
 
+#### Die USB-Statuszeile
+
+Das rsn9-Image schreibt eine Statuszeile aus key=value-Paaren auf seinen
+USB-Port (`shared/rsn9/rsn9_kv.h`, `firmware/iomcu/src/iomcu_report.c`),
+für ein Programm wie die Android-App:
+
+- alle 500ms, solange ein USB-Host den Port offen hat
+  (`stdio_usb_connected()`), und sofort, wenn er ihn öffnet;
+- nur, wenn der USB-Sendepuffer (2048 Byte) im selben Durchlauf Platz für
+  die ganze Zeile hat. Eine Zeile ohne Platz entfällt; das Schreiben wartet nie auf
+  einen Host, der nicht liest;
+- nur Ausgabe: das Image liest nichts von USB.
+
+Das Konsolen-Image schreibt dieselbe Zeile auf `rsn9 status kv`
+([Die Inbetriebnahme des rsn9-Carriers](BenchConsole-de.md#die-inbetriebnahme-des-rsn9-carriers)).
+
+```text
+rsn9 kv v=1 state=RUN reason=0 kept=0 latch=0 ask=1 set_mv=5000 vin_mv=12000 rail_mv=4990 en=1 cut=0 on=1 want=1 fit=1FF bec=0 trip=0 hb=1 crit=1 tint=1 swf=1 chk=1 rst=0
+```
+
+Die Keys kommen in dieser Reihenfolge, ein Leerzeichen zwischen den
+Paaren. Werte sind dezimal; `cut`, `on`, `want`, `fit`, `bec` und `trip`
+sind hexadezimal ohne Präfix. Die längste Zeile hat 197 Byte mit ihrem LF.
+
+| Key | Wert |
+|---|---|
+| `v` | die Version der Zeile, 1 |
+| `state` | der Zustand des Controllers: OFF, ACK, RAMP, F7, F8, F9A, F9B, PORTS, RUN, HOLD, FAULT |
+| `reason` | der letzte Fehler des Controllers, nummeriert wie POWER `REASON` (0 keiner, 1 bis 26) |
+| `kept` | der Fehler, den `REASON` bis zum nächsten angenommenen RAIL 1 hält |
+| `latch` | 1: ein Starttest ist fehlgeschlagen; gehalten bis zum Neustart des IOmcu |
+| `ask` | 1: die POWER-Page fordert die Schiene an |
+| `set_mv` | der Sollwert, mV |
+| `vin_mv` | VIN, mV |
+| `rail_mv` | RAIL gemessen, mV |
+| `en` | Pegel von RAIL_EN, 1 high |
+| `cut` | die gehaltenen Schnitte des Samplers |
+| `on` | POWER `PORT_ON`: Bit k ist Port k+1 |
+| `want` | POWER `PORT_WANT` |
+| `fit` | POWER `FITTED` |
+| `bec` | POWER `BEC` |
+| `trip` | POWER TRIPPED |
+| `hb` | 1: der Heartbeat des Displays läuft |
+| `crit` | Pegel von CRIT_N, 1 high (kein kritischer Alarm) |
+| `tint` | Pegel von TPS_INT_N, 1 high (kein Wandlerfehler) |
+| `swf` | 1: SW_FITTED liest die Port-Schalter bestückt |
+| `chk` | 1: die Port-Prüfung ist zu Ende gelaufen |
+| `rst` | Starts aus HOLD seit dem Start des IOmcu |
+
+Ein Leser nimmt nur ganze Zeilen, mit LF beendet: `rsn9_kv_parse()` lehnt
+eine andere Version, einen fehlenden oder verschobenen Key und einen Wert
+außerhalb des Bereichs ab und übergeht Paare nach `rst`. Eine Zeile, die
+innerhalb der Ziffern von `rst` abgeschnitten ist, wird nicht als
+abgeschnitten erkannt. `test/host/test_rsn9_kv.c` hält den Hin- und
+Rückweg der Zeile, ihre Länge und den 500ms-Takt.
+
 ### Abgelehnte Frames
 
 Ab 4.21 zählt der IOmcu die CAN-Frames, die er empfängt und nicht

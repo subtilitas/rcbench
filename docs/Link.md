@@ -2476,6 +2476,61 @@ Current limitations:
 the slices, the port enable table, the pages' pins, the counts of the
 cutoffs and the heartbeat pull-down's rule.
 
+#### The USB status line
+
+The rsn9 image prints one status line of key=value pairs on its USB port
+(`shared/rsn9/rsn9_kv.h`, `firmware/iomcu/src/iomcu_report.c`), for a
+program such as the Android app to read:
+
+- every 500ms while a USB host has the port open (`stdio_usb_connected()`),
+  and at once when it opens the port;
+- only when the USB transmit buffer (2048 bytes) has room for the whole
+  line in that pass. A line without room is dropped, so the write never waits for
+  a host that does not read;
+- output only: the image reads nothing from USB.
+
+The console image prints the same line on `rsn9 status kv`
+([The rsn9 carrier's bring-up](BenchConsole.md#the-rsn9-carriers-bring-up)).
+
+```text
+rsn9 kv v=1 state=RUN reason=0 kept=0 latch=0 ask=1 set_mv=5000 vin_mv=12000 rail_mv=4990 en=1 cut=0 on=1 want=1 fit=1FF bec=0 trip=0 hb=1 crit=1 tint=1 swf=1 chk=1 rst=0
+```
+
+The keys come in this order, one space between pairs. Values are
+decimal; `cut`, `on`, `want`, `fit`, `bec` and `trip` are hexadecimal
+without a prefix. The longest line is 197 bytes with its LF.
+
+| Key | Value |
+|---|---|
+| `v` | the line's version, 1 |
+| `state` | the controller's state: OFF, ACK, RAMP, F7, F8, F9A, F9B, PORTS, RUN, HOLD, FAULT |
+| `reason` | the controller's last failure, as POWER `REASON` numbers it (0 none, 1 to 26) |
+| `kept` | the failure `REASON` keeps until the next `RAIL` 1 is taken |
+| `latch` | 1: a start-up test failed; held until the IOmcu restarts |
+| `ask` | 1: the POWER page asks for the rail |
+| `set_mv` | the set point, mV |
+| `vin_mv` | VIN, mV |
+| `rail_mv` | RAIL as measured, mV |
+| `en` | RAIL_EN's level, 1 high |
+| `cut` | the sampler's latched cuts |
+| `on` | POWER `PORT_ON`: bit k is port k+1 |
+| `want` | POWER `PORT_WANT` |
+| `fit` | POWER `FITTED` |
+| `bec` | POWER `BEC` |
+| `trip` | POWER `TRIPPED` |
+| `hb` | 1: the display's heartbeat runs |
+| `crit` | CRIT_N's level, 1 high (no critical alert) |
+| `tint` | TPS_INT_N's level, 1 high (no converter fault) |
+| `swf` | 1: SW_FITTED reads the port switches fitted |
+| `chk` | 1: the port check has run to its end |
+| `rst` | starts from HOLD since the IOmcu started |
+
+A reader takes whole lines only, ended by LF: `rsn9_kv_parse()` refuses
+another version, a missing or misplaced key and a value out of range, and
+ignores pairs after `rst`. A line cut inside the digits of `rst` is not
+seen as cut. `test/host/test_rsn9_kv.c` holds the line's round trip, its
+length and the 500ms pace.
+
 ### Refused frames
 
 From 4.21 the IOmcu counts the CAN frames it receives and refuses to

@@ -1325,9 +1325,11 @@ jobs:
 
       # The rsn9 carrier's image (IOMCU_BOARD=rsn9): an RP2354B on its own
       # board header with 2MB flash (partitions-rsn9.json), the link on
-      # UART0 at GPIO 2 and 3, and the VIN and RAIL sampler.  RAIL_EN stays
-      # low in this image.  Its stacks are checked as the others are, and
-      # the sampler's handler is in it.
+      # UART0 at GPIO 2 and 3, the VIN and RAIL sampler and the rail
+      # controller.  RAIL_EN goes high only on an A4 chip with the loop
+      # watchdog running (F10), at a request of the POWER page.  Its stacks
+      # are checked as the others are, and the sampler's handler and the
+      # USB status line (rsn9_kv.h) are in it.
       - name: The rsn9 carrier's image
         env:
           PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
@@ -1339,6 +1341,8 @@ jobs:
                     firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-install.uf2
           arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
             | grep -q ' adc_isr$'
+          arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
+            | grep -q ' rsn9_kv_format$'
           python3 tools/stack_check.py --iomcu firmware/iomcu/build-rsn9
 
       # The rsn9 carrier's bring-up console (docs/BenchConsole.md, "The rsn9

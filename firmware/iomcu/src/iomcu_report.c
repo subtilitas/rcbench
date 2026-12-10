@@ -10,6 +10,9 @@
  * only with REPORT_LINE_MAX bytes of room in the transport, so no line
  * waits for the host.  This file holds the snapshot and the transport.
  *
+ * The rsn9 release image adds its status line (rsn9_kv.h) every 500ms
+ * while a USB host has the port open, under the same room check.
+ *
  * See iomcu.h.
  *
  * SPDX-License-Identifier: MIT
@@ -44,6 +47,10 @@
 #include "update_hw.h"
 #if IOMCU_CONSOLE
 #include "console_hw.h"
+#endif
+#if IOMCU_BOARD_RSN9 && !IOMCU_CONSOLE
+#include "iomcu_rsn9.h"
+#include "rsn9_kv.h"
 #endif
 
 /**
@@ -393,9 +400,42 @@ static const report_io_t k_report_io = {
  */
 static report_steps_t s_report;
 
+#if IOMCU_BOARD_RSN9 && !IOMCU_CONSOLE
+/** @brief The status line's pace. */
+static rsn9_kv_tick_t s_kv_tick;
+/** @brief The status line, off the stack. */
+static char s_kv_line[RSN9_KV_BUF];
+
+/**
+ * @brief The rsn9 release image's status line (rsn9_kv.h): every 500ms
+ * while a USB host has the port open, written only when the transmit
+ * buffer has room for the whole line and its "\r\n" now.  A line without
+ * room is dropped, not held: the write never waits for the host.  Output
+ * only; the release image reads nothing from USB.
+ *
+ * @param now  The pass's clock in ms.
+ */
+static void kv_pass(uint32_t now)
+{
+    if (!rsn9_kv_tick(&s_kv_tick, now, io_host(NULL))) {
+        return;
+    }
+    const size_t n = rsn9_ctl_kv(s_kv_line, sizeof s_kv_line - 1u);
+    if (n == 0u || io_room(NULL) < n + 2u) {
+        return;
+    }
+    s_kv_line[n] = '\n';
+    s_kv_line[n + 1u] = '\0';
+    io_put(NULL, s_kv_line, n + 1u);
+}
+#endif
+
 void can_report(uint32_t now)
 {
     const uint32_t t0 = time_us_32();
     (void)report_steps_pass(&s_report, &k_report_io, now);
+#if IOMCU_BOARD_RSN9 && !IOMCU_CONSOLE
+    kv_pass(now);
+#endif
     pass_stats_section(&s_pass, PASS_SEC_REPORT, t0, time_us_32());
 }

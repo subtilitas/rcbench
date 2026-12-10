@@ -10,6 +10,7 @@
 #define RCBENCH_IOMCU_RSN9_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #if defined(IOMCU_BOARD_RSN9) && IOMCU_BOARD_RSN9
@@ -55,6 +56,18 @@ uint8_t rsn9_ctl_test(uint8_t tests);
  * @return true then.
  */
 bool rsn9_ctl_busy(void);
+
+/**
+ * @brief The status line (rsn9_kv.h) as it reads now: the controller's
+ *        report, POWER registers 0 to 12, RAIL_EN, the cuts, the
+ *        heartbeat, CRIT_N and TPS_INT_N.  Reads pins and memory only, no
+ *        bus.
+ *
+ * @param buf Receives the line without its LF; RSN9_KV_BUF bytes.
+ * @param cap Its size.
+ * @return    The length; 0 when it does not fit.
+ */
+size_t rsn9_ctl_kv(char *buf, size_t cap);
 
 /**
  * @brief main.c's port_safe and port_stop for the session pages
