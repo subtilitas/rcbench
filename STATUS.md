@@ -2487,7 +2487,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 841 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 843 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2607,7 +2607,7 @@ The host suite is 841 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_dial_nav_hold`, `test_dial_bind`, `test_wireless_pane`,
 `test_pnode_meter`, `test_pnode_ctl`, `test_pnode_shunt`, `test_pnode_cfg`, `test_wireless_pnode`, `test_wireless_pnode_cfg`, `test_pnode_bind`,
 `test_settings_panes`, `test_bal_ctl`, `test_bal_cfg`, `test_node_balance`, `test_wireless_bal`, `test_bal_bind`, `test_rnode_ctl`, `test_wl_search`,
-`test_motor_balance`,
+`test_motor_balance`, `test_motor_balance_keys`, `test_mbal_guide`,
 `test_dial_face`, `test_dial_fit`, `test_dial_button`, `test_dk518_boot`, `test_dk518_face`,
 `test_dk518_scene`,
 `test_imu`, `test_imu_filter`, `test_imu_angles`,
@@ -3167,7 +3167,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1496 committed screenshots to the current render, 748 in English and the same 748 in German, and `render_ui.py --fit` fails on a string that
+1510 committed screenshots to the current render, 755 in English and the same 755 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.
@@ -3236,13 +3236,13 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/ui_value_ask.c` | 8 | 8 | 100.0% |
 | `shared/ui/splash_screen.c` | 72 | 69 | 95.8% |
 | `shared/ui/overview_screen.c` | 161 | 157 | 97.5% |
-| `shared/ui/motor_screen.c` | 326 | 318 | 97.5% |
-| `shared/ui/motor_events.c` | 219 | 215 | 98.2% |
-| `shared/ui/motor_draw.c` | 397 | 388 | 97.7% |
+| `shared/ui/motor_screen.c` | 338 | 330 | 97.6% |
+| `shared/ui/motor_events.c` | 234 | 230 | 98.3% |
+| `shared/ui/motor_draw.c` | 417 | 408 | 97.8% |
 | `shared/ui/motor_workbench.c` | 172 | 166 | 96.5% |
-| `shared/ui/motor_settings_page.c` | 88 | 88 | 100.0% |
+| `shared/ui/motor_settings_page.c` | 88 | 87 | 98.9% |
 | `shared/ui/motor_program_page.c` | 198 | 187 | 94.4% |
-| `shared/ui/motor_logname.c` | 226 | 218 | 96.5% |
+| `shared/ui/motor_logname.c` | 226 | 217 | 96.0% |
 | `shared/ui/motor_guide.c` | 74 | 72 | 97.3% |
 | `shared/ui/supply_screen.c` | 598 | 585 | 97.8% |
 | `shared/ui/supply_events.c` | 344 | 343 | 99.7% |
@@ -3318,7 +3318,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/hitec_panel_run.c` | 107 | 107 | 100.0% |
 | `shared/ui/hitec_panel_move.c` | 172 | 170 | 98.8% |
 | `shared/ui/analyser_screen.c` | 287 | 286 | 99.7% |
-| `shared/ui/balance_screen.c` | 465 | 463 | 99.6% |
+| `shared/ui/balance_screen.c` | 482 | 480 | 99.6% |
 | `shared/ui/battery_screen.c` | 226 | 221 | 97.8% |
 | `shared/ui/esc_stick_pages.c` | 117 | 112 | 95.7% |
 | `shared/ui/esc_stick_panel.c` | 601 | 581 | 96.7% |
@@ -3427,12 +3427,13 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/settings_panes.c` | 43 | 43 | 100.0% |
 | `shared/ui/bal_ctl.c` | 221 | 214 | 96.8% |
 | `shared/ui/nb_core.c` | 261 | 252 | 96.5% |
-| `shared/ui/node_balance.c` | 153 | 150 | 98.0% |
+| `shared/ui/node_balance.c` | 160 | 157 | 98.1% |
 | `shared/ui/wireless_bal.c` | 148 | 136 | 91.9% |
 | `shared/ui/ang_node.c` | 295 | 291 | 98.6% |
 | `shared/ui/wireless_ang.c` | 215 | 193 | 89.8% |
 | `shared/ui/wireless_printer.c` | 275 | 265 | 96.4% |
-| `shared/ui/motor_balance.c` | 236 | 233 | 98.7% |
+| `shared/ui/motor_balance.c` | 350 | 344 | 98.3% |
+| `shared/ui/mbal_guide.c` | 188 | 185 | 98.4% |
 | `shared/ui/sbk_ctl.c` | 290 | 264 | 91.0% |
 | `shared/ui/sbk_screen.c` | 160 | 146 | 91.2% |
 | `shared/ui/sbk_draw.c` | 155 | 132 | 85.2% |
@@ -3812,7 +3813,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **133131** | **130010** | **97.7%** |
+| **total** | **133504** | **130375** | **97.7%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->

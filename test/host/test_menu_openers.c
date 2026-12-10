@@ -9,12 +9,17 @@
  * entry to OUTPUTS on SERVO PWM, and the READY row SERVO's refusal on an
  * ARMED bench.  Each one's way back by the home tag, its refusal while the
  * target refuses, a busy target, what a later entry by a tile finds, LOGS' and
- * FILES' SETTINGS to SD CARD, and the rule that no text names a path.
+ * FILES' SETTINGS to SD CARD, MOTOR & ESC > BALANCE's BALANCE NODE to
+ * WIRELESS, and the rule that no text names a path.
  *
  * SPDX-License-Identifier: MIT
  */
 
+#include "balance_screen.h"
 #include "logview_spots.h"
+#include "motor_balance.h"
+#include "motor_spots.h"
+#include "node_balance.h"
 #include "nav_rig.h"
 #include "sensors_pane.h"
 #include "servo_angle_pick.h"
@@ -25,6 +30,7 @@
 #include "upd_screen.h"
 #include "wifi_screen.h"
 #include "wifi_spots.h"
+#include "wireless_pane.h"
 
 /* Panel coordinates of the controls, from the suites' spots. */
 #define CAPS_TEST  SV_CAPS_X, (UI_BAND_H + SV_CAPS_TEST_Y)
@@ -806,6 +812,36 @@ TEST_CASE(the_way_back_from_a_failed_upload_is_what_opened_wifi)
     }
 }
 
+/* MOTOR & ESC > BALANCE without a node: BALANCE NODE opens WIRELESS on the
+ * balance node's entry, the home tag returns to MOTOR & ESC; ARMED it
+ * stays and the band says why. */
+TEST_CASE(balance_node_opens_its_entry_and_the_tag_returns_to_motor)
+{
+    start();
+    node_balance_reset();
+    ui_router_goto(SCREEN_MOTOR);
+    tap(MO_BAL_TAB_X, UI_BAND_H + MO_PANE_Y);
+    const gfx_rect_t a = { MO_BAL_X, MO_BAL_Y, MO_BAL_W, MO_BAL_H };
+    const gfx_rect_t k = mbal_key_rect(MBAL_KEY_BIND, a);
+    CHECK(k.w > 0);
+    motor_screen_set_armed(true);
+    ui_router_set_alert(NULL);
+    tap(k.x + k.w / 2, UI_BAND_H + k.y + k.h / 2);
+    CHECK_EQ(ui_router_current(), SCREEN_MOTOR);
+    CHECK(ui_router_alert() != NULL);
+    if (ui_router_alert() != NULL) {
+        CHECK_STR_EQ(ui_router_alert(), TR(MB_BIND_ARMED));
+    }
+    motor_screen_set_armed(false);
+    ui_router_set_alert(NULL);
+    tap(k.x + k.w / 2, UI_BAND_H + k.y + k.h / 2);
+    CHECK_EQ(ui_router_current(), SCREEN_SETUP);
+    CHECK_EQ(settings_screen_category(), (int)SET_CAT_WIRELESS);
+    CHECK_EQ(wireless_pane_selected(), WL_ENTRY_BAL);
+    tap_home();
+    CHECK_EQ(ui_router_current(), SCREEN_MOTOR);
+}
+
 /* ------------------------------------------------------------- the text rule */
 
 /*
@@ -894,6 +930,7 @@ int main(void)
     RUN(logs_and_files_settings_open_sd_card_and_the_tag_returns);
     RUN(wifi_has_no_strip_and_its_rows_start_under_the_band);
     RUN(the_way_back_from_a_failed_upload_is_what_opened_wifi);
+    RUN(balance_node_opens_its_entry_and_the_tag_returns_to_motor);
     RUN(no_text_names_a_path_but_the_listed_ones);
     RUN(every_tile_line_names_content_and_no_count);
     return test_summary("menu_openers");

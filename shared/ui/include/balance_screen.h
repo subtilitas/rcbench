@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include <stdbool.h>
+
 #include "ui_keypad.h"
 #include "ui_screen.h"
 
@@ -21,6 +23,12 @@ typedef enum {
 /** @brief The kinds of rotor the screen balances. */
 typedef enum { ROTOR_PROP = 0, ROTOR_EDF, ROTOR_COUNT } balance_rotor_t;
 
+/** @brief The blade count's range. @{ */
+#define BALANCE_BLADES_MIN 2 /**< the fewest blades */
+#define BALANCE_BLADES_MAX 12 /**< the most blades: the balance node's
+                                  BLADES takes 1 to 12 (RCNODE_BLADES_MAX) */
+/** @} */
+
 /** Drop the cached chrome, so the next frame repaints it. */
 void balance_invalidate(void);
 
@@ -32,7 +40,7 @@ void balance_invalidate(void);
 const ui_screen_t *balance_screen(void);
 
 /**
- * @brief How many blades the rotor has, 2 to 6.
+ * @brief How many blades the rotor has, 2 to 12.
  *
  * @return the blades
  */
@@ -43,6 +51,21 @@ int  balance_screen_blades(void);
  * @return the rotor
  */
 int  balance_screen_rotor(void);
+
+/**
+ * @brief Set the blade count from another screen (MOTOR & ESC > BALANCE):
+ *        the one count BALANCE shows, held to 2 to 12.
+ * @param blades The count.
+ * @return true when the count changed.
+ */
+bool balance_screen_set_blades(int blades);
+
+/**
+ * @brief Set the rotor from another screen (MOTOR & ESC > BALANCE).
+ * @param rotor balance_rotor_t; another value changes nothing.
+ * @return true when the rotor changed.
+ */
+bool balance_screen_set_rotor(int rotor);
 
 /**
  * @brief The keypad a tap on the blade count opens over both cards, for

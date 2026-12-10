@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "settings.h"
+#include "ui_screen.h"
 #include "ui_text.h"
 
 /* nb_core.h and bal_ctl.h name one stale limit. */
@@ -176,6 +177,18 @@ void node_balance_context(const nb_context_t *c)
                          || c->blades != s_nb.blades
                          || c->rotor != s_nb.rotor;
     if (s_nb.ctx_init && changed) {
+        /* The band says so when BLADES or the rotor emptied runs taken:
+         * from the clear itself, so a "+" and a "-" in one frame say
+         * nothing. */
+        bool held = false;
+        for (unsigned i = 0; i < NB_SLOTS; ++i) {
+            held = held || s_nb.ses.cap[i].state != NB_CAP_EMPTY;
+        }
+        if (held && c->blades != s_nb.blades) {
+            ui_router_set_alert(TR(MB_CLEARED_BLADES));
+        } else if (held && c->rotor != s_nb.rotor) {
+            ui_router_set_alert(TR(MB_CLEARED_ROTOR));
+        }
         nb_clear(&s_nb.ses);
     }
     /* Three runs need the two blades 180 degrees apart. */

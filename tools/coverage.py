@@ -311,6 +311,7 @@ TRACKED = [
     "shared/ui/wireless_ang.c",
     "shared/ui/wireless_printer.c",
     "shared/ui/motor_balance.c",
+    "shared/ui/mbal_guide.c",
     "shared/ui/sbk_ctl.c",
     "shared/ui/sbk_screen.c",
     "shared/ui/sbk_draw.c",

@@ -16,14 +16,14 @@ Blatt liefert einen Impuls pro Blatt statt eines Impulses pro Umdrehung.
 
 ![Der Rotor und wohin die Masse kommt](img/de/balance.png)
 
-Stelle die Blattzahl (2 bis 6) und den Rotortyp ein. Die Seite rechnet den
+Stelle die Blattzahl (2 bis 12) und den Rotortyp ein. Die Seite rechnet den
 gemessenen Winkel zusätzlich in eine Blattangabe um („zwischen Blatt zwei und
 drei“).
 
 `-` und `+` ändern die Blattzahl sofort beim Aufsetzen des Fingers. Ein
 Tipp auf die Zahl öffnet das Tastenfeld über beiden Karten: 1008 x 428px,
 mit Tasten von 242 x 72px und einer Unterkante 4px über dem Alarmband. OK
-übernimmt Werte von 2 bis 6. Bei jeder anderen Zahl bleibt das Tastenfeld
+übernimmt Werte von 2 bis 12. Bei jeder anderen Zahl bleibt das Tastenfeld
 offen und zeigt den gültigen Bereich in der Warnfarbe. ABBRECHEN, OK ohne
 Eingabe, das Home-Feld und ein Reiter schließen es ohne Änderung.
 
@@ -40,6 +40,15 @@ Bei einem Impeller wird die Korrektur als Winkel auf der Nabe angegeben, weil
 eine Blattspitze im Kanal nicht erreichbar ist:
 
 ![Ein fünfblättriger Impeller](img/de/balance-edf.png)
+
+Ab 7 Blättern sind die Blätter schmaler gezeichnet (16px an der Wurzel,
+10px an der Spitze statt 24px und 16px), so bleiben auch 12 in der Mitte
+getrennt:
+
+![Ein Impeller mit 11 Blättern](img/de/balance-edf11.png)
+
+Blattzahl und Rotortyp werden nicht gespeichert: Nach jedem Einschalten
+beginnt das Panel mit 2 Blättern und einem Propeller.
 
 ## Sensorplatzierung am Prüfstand
 
@@ -123,20 +132,25 @@ ARMED ist kein Fehler, und seine Tasten gehen auch bei ARMED.
    binden ihn und behalten ihn über einen Neustart. Knotenakku zeigt die
    Zelle aus den
    STATUS-Paketen, die der Knoten neben seinen Berichten sendet.
-2. Blattzahl und Rotorart auf BALANCE einstellen. Das Panel schreibt die
-   Blattzahl an den Knoten (BLADES).
+2. Blattzahl und Rotorart auf BALANCE oder auf MOTOR & ESC > WUCHTEN
+   einstellen; beide Bildschirme zeigen dieselbe Zahl und denselben Rotor.
+   Das Panel schreibt die Blattzahl an den Knoten (BLADES, am Knoten 1 bis
+   12).
 3. Testmasse (0.01g bis 20.00g, Vorgabe 0.50g) auf die Masse setzen, die
    für die Testläufe aufgeklebt wird. Eine nach den Läufen geänderte
    Testmasse löst die Läufe mit der neuen Masse neu und schreibt eine neue
    CSV-Zeile.
-4. Auf MOTOR & ESC > WUCHTEN 2 LÄUFE (braucht die Indexmarke) oder 4 LÄUFE
-   wählen. Den Motor mit festem Gas laufen lassen. REFERENZ drücken: das
+4. Auf MOTOR & ESC > WUCHTEN nennt die Schrittzeile die nächste Handlung,
+   und die zu drückende Taste ist grün
+   ([Bildschirme](Screens-de.md#wuchten-die-läufe-des-auswuchtknotens)).
+   2 LÄUFE (braucht die Indexmarke) oder 4 LÄUFE wählen. Den Motor mit festem Gas laufen lassen. REFERENZ drücken: das
    Panel mittelt die nächsten 8 Berichte, 2s. Anhalten, die Testmasse auf
    Linie mit Blatt 1 aufkleben, mit gleichem Gas laufen lassen und TEST 0°
    drücken. Bei 4 LÄUFE für die letzten zwei Läufe die Masse auf 120° und
    240° ab Blatt 1 setzen, gegen die Drehrichtung.
-5. Das Feld zeigt `HINZU 0.35g  WO zwischen 1 und 2` und schreibt eine
-   Zeile in `BENCH/BALANCE/BALANCE.CSV`. Die Zeile darunter sagt, was aus
+5. Die Schrittzeile zeigt
+   `FERTIG: TESTMASSE AB, 0.35g HINZU ZWISCHEN 1 UND 2`, und das Panel
+   schreibt eine Zeile in `BENCH/BALANCE/BALANCE.CSV`. Die Zeile darunter sagt, was aus
    der Zeile wurde: `Zeile wartet auf die Karte`, `Geschrieben:
    BENCH/BALANCE/BALANCE.CSV` oder `NICHT geschrieben: keine Karte/Fehler`;
    `SCHWACH 12% Wirkung: geschrieben` trägt dasselbe bei einem schwachen

@@ -959,8 +959,8 @@ Grenze. So verdeckt ein Alarm keine Taste.
 Auf SERVO sind Tastenfeldtasten 145 x 88px und Tastaturtasten 55 x 72px
 groß; auf SUPPLY sind Tastenfeldtasten 145 x 76px groß. Die Suchtastatur
 von ESC STICK verwendet 59 x 57px, das Tastenfeld unter OPTIONEN auf
-MOTOR & ESC 145 x 89px und das Tastenfeld der Blattzahl auf BALANCE
-242 x 72px.
+MOTOR & ESC 145 x 89px und das Tastenfeld der Blattzahl auf BALANCE und
+auf MOTOR & ESC > WUCHTEN 242 x 72px.
 
 ## Die Fußleiste und die Optionsliste
 
@@ -1639,49 +1639,100 @@ LOGS gruppiert `out`, `port` und `supply` unter INA3221.
 ![WUCHTEN mit beiden Läufen der Zwei-Lauf-Methode](img/de/motor-balance.png)
 
 WUCHTEN nimmt die Läufe einer Auswuchtung mit dem Auswuchtknoten auf
-([Auswuchten](Balance-de.md#messen-mit-dem-auswuchtknoten)). Das Feld
-unter den Registerkarten misst 600 x 150px:
+([Auswuchten](Balance-de.md#messen-mit-dem-auswuchtknoten)) und nennt die
+eine Handlung, die als Nächstes kommt. Das Feld unter den Registerkarten
+misst 600 x 150px, von oben nach unten:
 
-- Die Live-Zeile: Betrag und Winkel der 1x-Komponente, Drehzahl und
-  Gütewort des Knotens, rechts die Testmasse (Testmasse, SETUP > WIRELESS).
-  Bei Auswuchtknoten AUS oder ohne gebundenen Knoten steht dort
-  `KEIN AUSWUCHTKNOTEN: IN WIRELESS BINDEN`; ein Bericht, der älter als
-  1000ms ist, oder ein gebundener Knoten ohne Verbindung zeigt `--`.
-- Für jeden Lauf eine fingerhohe Taste: REFERENZ und TEST 0° bei 2 LÄUFE,
-  REFERENZ, TEST 0°, TEST 120° und TEST 240° bei 4 LÄUFE, OHNE, STREIFEN A
-  und STREIFEN B bei 3 LÄUFE. Ein Druck nimmt
-  die nächsten 8 Berichte auf, 2s, während die anderen Tasten warten. Unter
-  jeder Taste ihr Lauf: `LÄUFT n/8`, der Mittelwert (`0.42g 265°` bei zwei
-  Läufen, der Betrag bei vier) oder der Grund des Abbruchs: `KEIN BERICHT`
-  (1000ms ohne Bericht), `SENSORFEHLER`, `ÜBERSTEUERT`,
-  `DREHZAHLBEREICH`, `INDEXFEHLER`, `MODUS GEÄNDERT` (ein Bericht, den der
-  Knoten als unbrauchbar kennzeichnet,
+- Die Schrittzeile, 20px: die nächste Handlung in 10 x 20, in 8 x 16, wenn
+  die Zeile breiter als 600px ist. Grün für den nächsten Schritt, Amber für
+  das, was die Auswuchtung aufhält, Cyan für ihr Ende. Die Taste, die sie
+  nennt, ist grün.
+- Die Live-Zeile, 16px in 8 x 16: Betrag und Winkel der 1x-Komponente,
+  Drehzahl und Gütewort des Knotens, rechts die Testmasse (Testmasse,
+  SETUP > WIRELESS). Ein Bericht, der älter als 1000ms ist, oder ein
+  gebundener Knoten ohne Verbindung zeigt `--`. Sind alle Läufe
+  aufgenommen, steht dort die Zeile unter der Korrektur.
+- Für jeden Lauf eine fingerhohe Taste, unter ihrer Beschriftung der
+  Zustand des Laufs: REFERENZ und TEST 0° bei 2 LÄUFE, REFERENZ, TEST 0°,
+  TEST 120° und TEST 240° bei 4 LÄUFE, OHNE, STREIFEN A und STREIFEN B bei
+  3 LÄUFE. Ein Druck nimmt die nächsten 8 Berichte auf, 2s, während die
+  anderen Tasten warten. Der Zustand: `LÄUFT n/8`, der Mittelwert
+  (`0.42g 265°` bei zwei Läufen, der Betrag bei vier) oder der Grund des
+  Abbruchs: `KEIN BERICHT` (1000ms ohne Bericht), `SENSORFEHLER`,
+  `ÜBERSTEUERT`, `DREHZAHLBEREICH`, `INDEXFEHLER`, `MODUS GEÄNDERT` (ein
+  Bericht, den der Knoten als unbrauchbar kennzeichnet,
   [Auswuchten](Balance-de.md#messen-mit-dem-auswuchtknoten)),
   `DREHZAHL NÖTIG` (keine Drehzahl geschrieben, und zwei Spitzen sind die
-  Harmonische der jeweils anderen), `KEINE UMDREHUNG`, `KEIN INDEX` (zwei Läufe
-  brauchen den Index), `DREHZAHL GEÄNDERT` (mehr als 5% vom ersten
+  Harmonische der jeweils anderen), `KEINE UMDREHUNG`, `KEIN INDEX` (zwei
+  Läufe brauchen den Index), `DREHZAHL GEÄNDERT` (mehr als 5% vom ersten
   Bericht des Laufs) oder, unter einem Testlauf, `ANDERE DREHZAHL` (seine
-  mittlere Drehzahl mehr als 5% von der der Referenz).
-- 2 LÄUFE, 3 LÄUFE (nur bei BLÄTTER 2,
-  [Auswuchten](Balance-de.md#drei-läufe-ohne-index)), 4 LÄUFE und LÖSCHEN,
-  in der Schrift 8 x 16. Ein Wechsel der Methode löscht die Läufe,
-  ebenso BLÄTTER, PROPELLER oder EDF, Auswuchtknoten AUS oder EIN, ein
-  anderer gebundener Knoten und ein Neustart des Knotens
-  ([Auswuchten](Balance-de.md#messen-mit-dem-auswuchtknoten)).
-- Sind alle Läufe aufgenommen: `HINZU 0.35g  WO zwischen 1 und 2` (beim
-  EDF `Nabe, 265°`), neu gelöst, wenn sich die Testmasse ändert, darunter,
-  was aus der CSV-Zeile wurde (`Zeile wartet auf die Karte`,
-  `Geschrieben: BENCH/BALANCE/BALANCE.CSV`,
-  `NICHT geschrieben: keine Karte/Fehler`), oder das Wort des Lösers:
-  `SCHWACH` mit der Wirkung der Testmasse in % und dem Verbleib der Zeile
-  (`SCHWACH 12% Wirkung: geschrieben`), `OHNE WIRKUNG`, `WIDERSPRÜCHLICH`,
-  `KEIN ERGEBNIS`. Bei 3 LÄUFE: `HINZU 1.23g BLATT B (2.5x)` und darunter
-  `+/-0.12x; 45mg quer bleiben`, oder `UNTER ZIEL`, `STREIFEN ZU LEICHT`,
-  `LÄUFE PASSEN NICHT`.
+  mittlere Drehzahl mehr als 5% von der der Referenz). Bei Auswuchtknoten
+  AUS oder ohne gebundenen Knoten nimmt AUSWUCHTKNOTEN diese Reihe ein,
+  600 x 48px: bei SAFE öffnet es SETUP > WIRELESS auf dem Eintrag
+  AUSWUCHTKNOTEN, und das Home-Feld dort führt zurück zu MOTOR & ESC. Bei
+  ARMED ist es grau, öffnet nichts, und das Band zeigt
+  `ERST AUF SAFE SCHALTEN: AUSWUCHTKNOTEN ÖFFNET SETUP NUR BEI SAFE`.
+- Die untere Reihe, Tasten 48px hoch in 8 x 16: 2 LÄUFE, 3 LÄUFE (nur bei
+  BLÄTTER 2, [Auswuchten](Balance-de.md#drei-läufe-ohne-index)), 4 LÄUFE
+  und LÖSCHEN, je 60px; `-` (48px), die Blattzahl (`2 BLÄTTER`, 88px) und
+  `+` (48px); PROPELLER (84px) und EDF (50px). Blattzahl und Rotor sind die
+  von BALANCE: eine Änderung auf einem der beiden Bildschirme zeigt der
+  andere. `-` und `+` stellen beim Aufsetzen 2 bis 12 ein. Ein Tipp auf die
+  Zahl öffnet bei SAFE ihr Tastenfeld, das von BALANCE (1008 x 428px ab
+  Körper-y 64, Tasten 242 x 72px); bei ARMED zeigt das Band
+  `FÜR DIE EINGABE DER BLÄTTER AUF SAFE SCHALTEN; - UND + GEHEN BEI ARMED`.
+  Das Tastenfeld deckt DISARM ab, daher schließt es ein Wechsel auf ARMED;
+  ABBRECHEN und das Home-Feld schließen es ohne Änderung.
+
+Ein Wechsel der Methode löscht die Läufe, ebenso BLÄTTER, PROPELLER oder
+EDF, Auswuchtknoten AUS oder EIN, ein anderer gebundener Knoten und ein
+Neustart des Knotens
+([Auswuchten](Balance-de.md#messen-mit-dem-auswuchtknoten)). Eine Änderung
+von BLÄTTER oder des Rotors, auf diesem Feld oder auf BALANCE, die
+aufgenommene Läufe leert, sagt das Band an: `BLÄTTER GEÄNDERT: DIE LÄUFE SIND GELÖSCHT` oder
+`PROPELLER ODER EDF GEÄNDERT: DIE LÄUFE SIND GELÖSCHT`.
+
+Die Schrittzeile, das Erste, was zutrifft, bei einer Testmasse von 0.50g:
+
+| Zustand | Schrittzeile | Grüne Taste |
+| --- | --- | --- |
+| alle Läufe aufgenommen, eine Korrektur | `FERTIG: TESTMASSE AB, 0.35g HINZU ZWISCHEN 2 UND 1` (beim EDF `... 0.35g HINZU AUF DER NABE BEI 265°`); 3 LÄUFE: `FERTIG: STREIFEN AB, 1.23g HINZU AUF BLATT B (2.5x)` | keine |
+| alle Läufe aufgenommen, 3 LÄUFE bei höchstens 0.03g | `FERTIG: UNTER ZIEL, NICHTS HINZUFÜGEN` | keine |
+| alle Läufe aufgenommen, keine Korrektur | `OHNE WIRKUNG: SCHWERERE TESTMASSE, LÖSCHEN UND NEU BEGINNEN`, `LÄUFE PASSEN ZU KEINEM ROTOR: LÖSCHEN UND NEU MESSEN`, `STREIFEN ZU LEICHT: SCHWERERER STREIFEN, LÖSCHEN, NEU BEGINNEN`, `LÄUFE PASSEN NICHT: LÖSCHEN UND NEU MESSEN`, `KEIN ERGEBNIS: LÖSCHEN UND LÄUFE NEU MESSEN` | LÖSCHEN |
+| Auswuchtknoten AUS oder kein Knoten gebunden | `KEIN AUSWUCHTKNOTEN: AUSWUCHTKNOTEN DRÜCKEN, EINSCHALTEN, SUCHEN, BINDEN` | AUSWUCHTKNOTEN |
+| ein Lauf mittelt | `GAS RUHIG HALTEN: TEST 0° MISST 3/8` | keine |
+| gebunden, kein frischer Bericht | `KEIN BERICHT VOM KNOTEN: ZELLE PRÜFEN, IN REICHWEITE HALTEN` | keine |
+| der nächste Lauf brach ab | sein Grund und seine Taste noch einmal, etwa `ANDERE DREHZAHL: GAS WIE BEI REFERENZ, TEST 0° NOCHMAL DRÜCKEN`; `KEIN INDEX: INDEXSENSOR AUF DIE MARKE RICHTEN ODER 4 LÄUFE WÄHLEN` | die Taste des Laufs; 4 LÄUFE bei `KEIN INDEX` |
+| 2 LÄUFE mit Berichten ohne Index | `KEIN INDEX IN DEN BERICHTEN: 2 LÄUFE BRAUCHEN DIE MARKE, 4 LÄUFE WÄHLEN` | 4 LÄUFE |
+| nichts aufgenommen, keine Umdrehung gezählt | `1 BLÄTTER UND PROPELLER ODER EDF WÄHLEN, MOTOR MIT FESTEM GAS STARTEN` | keine |
+| die Referenz (Schritt 2) | `2 GAS RUHIG HALTEN, REFERENZ DRÜCKEN` (`OHNE` bei 3 LÄUFE) | REFERENZ |
+| der Test bei 0° (Schritt 3) | `3 STOP, 0.50g AUF BLATT 1 KLEBEN, GLEICHES GAS, TEST 0° DRÜCKEN`; EDF: `... AUF DIE NABE BEI BLATT 1 ...`; 3 LÄUFE: `3 STOP, STREIFEN AUF EIN BLATT (= A), GLEICHES GAS, STREIFEN A DRÜCKEN` | TEST 0° |
+| die Tests bei 120° und 240° (Schritte 4 und 5) | `4 STOP, MASSE AUF 120° AB BLATT 1, GLEICHES GAS, TEST 120° DRÜCKEN`; EDF: `4 STOP, NABENMASSE AUF 120° ...`; 3 LÄUFE: `4 STOP, STREIFEN AUF BLATT B, GLEICHES GAS, STREIFEN B DRÜCKEN` | dieser Test |
+
+Läufe, die ein Entbinden behielt, behalten ihre Korrektur in der
+Schrittzeile. Die übrigen Abbruchgründe lauten
+`KEIN BERICHT: KNOTEN IN REICHWEITE HALTEN`,
+`KEINE UMDREHUNG: MOTOR LAUFEN LASSEN`,
+`DREHZAHL GEÄNDERT: GAS RUHIG HALTEN`,
+`SENSORFEHLER: SENSORKABEL PRÜFEN`,
+`ÜBERSTEUERT: VIBRATION ZU HOCH, WENIGER GAS`,
+`DREHZAHLBEREICH: DREHZAHL DES ESC PRÜFEN`,
+`INDEXFEHLER: MARKE UND SENSOR PRÜFEN`,
+`DREHZAHL NÖTIG: DREHZAHL VOM ESC GEBEN` und `MODUS GEÄNDERT: 2s WARTEN`,
+jeweils gefolgt von `, <Taste> NOCHMAL DRÜCKEN`.
+
+| Kein Knoten | Schritt 1 |
+| --- | --- |
+| ![WUCHTEN ohne Knoten](img/de/motor-balance-nonode.png) | ![Schritt 1, der Rotor steht](img/de/motor-balance-step1.png) |
+| **Referenz aufgenommen** | **Ein Test abgelehnt** |
+| ![Schritt 3 nach der Referenz](img/de/motor-balance-ref.png) | ![ANDERE DREHZAHL auf TEST 0°](img/de/motor-balance-abort.png) |
+| **Vier Läufe an einem EDF mit 11 Blättern** | **Das Tastenfeld der Blattzahl** |
+| ![Schritt 4 an einem EDF](img/de/motor-balance-edf.png) | ![Das Tastenfeld über dem Körper](img/de/motor-balance-keypad.png) |
 
 Die Tasten wirken beim Drücken und steuern keinen Ausgang, daher gehen sie
-auch bei ARMED. Ohne frischen Bericht nimmt eine Lauftaste nichts auf, und
-das Band zeigt `KEIN FRISCHER BERICHT VOM AUSWUCHTKNOTEN: NICHTS GEMESSEN`.
+auch bei ARMED; AUSWUCHTKNOTEN und das Tastenfeld der Blattzahl brauchen
+SAFE. Ohne frischen Bericht nimmt eine Lauftaste nichts auf, und das Band
+zeigt `KEIN FRISCHER BERICHT VOM AUSWUCHTKNOTEN: NICHTS GEMESSEN`.
 
 ### LOG UMBENENNEN
 

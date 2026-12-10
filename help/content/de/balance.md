@@ -17,7 +17,7 @@ Ein Wuchtergebnis besteht aus einem Betrag und einem Winkel. Auf der rechten Kar
 | Bedienelement oder Zeile | Funktion |
 |---|---|
 | PROPELLER, EDF | wählt den Rotortyp; EDF bezeichnet einen Impeller (Electric Ducted Fan) |
-| BLÄTTER, `-`, `+` | legt die Blattzahl von 2 bis 6 fest; tippe auf die Zahl, um das Tastenfeld zu öffnen |
+| BLÄTTER, `-`, `+` | legt die Blattzahl von 2 bis 12 fest; tippe auf die Zahl, um das Tastenfeld zu öffnen |
 | VIBRATION | die Vibration, in g |
 | WINKEL | der Winkel der schweren Stelle, in ° |
 | HINZUFÜGEN | die hinzuzufügende Masse, in g |
@@ -31,7 +31,7 @@ Bei einem Impeller ist die Korrektur ein Winkel auf der Nabe, `Nabe, 265°`, wei
 
 ![Das Tastenfeld der Blattzahl, 5 getippt](view:balance-keypad)
 
-Das Tastenfeld bedeckt beide Karten. OK übernimmt eine Blattzahl von 2 bis 6. Bei anderen Werten bleibt das Tastenfeld offen und zeigt den erlaubten Bereich in der Warnfarbe. ABBRECHEN, das Home-Feld oder ein Reiter schließt es, ohne die Blattzahl zu ändern.
+Das Tastenfeld bedeckt beide Karten. OK übernimmt eine Blattzahl von 2 bis 12. Bei anderen Werten bleibt das Tastenfeld offen und zeigt den erlaubten Bereich in der Warnfarbe. ABBRECHEN, das Home-Feld oder ein Reiter schließt es, ohne die Blattzahl zu ändern.
 
 Ohne Indexpuls benötigt das Wuchten vier Läufe: eine Referenzmessung und je einen Lauf mit einer Testmasse bei 0, 120 und 240°. Ein Indexpuls reduziert die Zahl der Läufe auf zwei.
 

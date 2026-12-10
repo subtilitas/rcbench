@@ -6,6 +6,28 @@ history is in git.
 
 ## Unreleased
 
+### Added
+
+- MOTOR & ESC > BALANCE (WUCHTEN) guides a balance step by step. A step
+  line over the pane names the one next action from the node's reading
+  and the runs: bind a node, step 1 (blades, rotor, the motor at one
+  throttle), the baseline, each trial with where the mass goes (on the
+  hub for an EDF), and at the end
+  `DONE: REMOVE THE TRIAL, ADD 0.35g BETWEEN 2 AND 1`. A failed run turns it into its reason and the key to
+  press again (`NOT BASELINE RPM: THROTTLE AS FOR BASELINE, PRESS TRIAL
+  0° AGAIN`); 2 RUNS on reports without the index points at 4 RUNS. The
+  key it names is drawn green.
+- The blade count (`-`, the count, `+`) and PROPELLER and EDF on MOTOR &
+  ESC > BALANCE, the same state as the BALANCE tile. A tap on the count
+  opens BALANCE's keypad on a SAFE bench. A change with a run taken clears
+  the runs, as on BALANCE, and the band says so.
+- BALANCE NODE on MOTOR & ESC > BALANCE while no node is on and bound: it
+  opens SETUP > WIRELESS on the balance node's entry on a SAFE bench, and
+  the home tag returns to MOTOR & ESC.
+- The blade count takes 2 to 12 on BALANCE and MOTOR & ESC > BALANCE
+  (2 to 6 before), the balance node's BLADES range 1 to 12. From 7 blades
+  on the rotor drawing draws narrower blades. 3 RUNS still needs 2 blades.
+
 ### Fixed
 
 - CALIBRATE on the round node and the C6-1.47 node takes a face from a

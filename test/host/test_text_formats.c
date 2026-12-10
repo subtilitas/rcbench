@@ -57,9 +57,32 @@ static const format_args_t k_args[] = {
     { TX_NODE_ROLE_TAKEN,     { "WWWWWWWWWWWWWWWW" } },
     { TX_NODE_ROLE_SENT,      { "WWWWWWWWWWWWWWWW" } },
     { TX_NODE_ROLE_MOVED,     { "WWWWWWWWWWWWWWWW" } },
-    /* Three runs (motor_balance.c): up to 99.99g, blade A or B, up to
-     * 99.9 strips. */
-    { TX_MB_RESULT3,          { "99", "99", "B", "99", "9" } },
+    /* The balance step line (mbal_guide.c): step 1 to 5, a key's label
+     * of 10 cells (STREIFEN B, TRIAL 240°), a trial mass up to 20.00g, a
+     * trial at 240°, a blade count of 12; the correction up to 99.99g,
+     * between blades 12 and 11 or at 359° on the hub, blade A or B, 99.9 strips. */
+    { TX_MB_BLADES,           { "12" } },
+    { TX_MBG_TAKE_BASE,       { "5", "WWWWWWWWWW" } },
+    { TX_MBG_TAKE_TRIAL0,     { "5", "20", "00", "WWWWWWWWWW" } },
+    { TX_MBG_TAKE_TRIAL0_EDF, { "5", "20", "00", "WWWWWWWWWW" } },
+    { TX_MBG_TAKE_TRIALN,     { "5", "240", "WWWWWWWWWW" } },
+    { TX_MBG_TAKE_TRIALN_EDF, { "5", "240", "WWWWWWWWWW" } },
+    { TX_MBG_TAKE_STRIP_A,    { "5", "WWWWWWWWWW" } },
+    { TX_MBG_TAKE_STRIP_B,    { "5", "WWWWWWWWWW" } },
+    { TX_MBG_TAKING,          { "WWWWWWWWWW", "8", "8" } },
+    { TX_MBG_RE_STALE,        { "WWWWWWWWWW" } },
+    { TX_MBG_RE_NO_REV,       { "WWWWWWWWWW" } },
+    { TX_MBG_RE_RPM,          { "WWWWWWWWWW" } },
+    { TX_MBG_RE_RPM_BASE,     { "WWWWWWWWWW", "WWWWWWWWWW" } },
+    { TX_MBG_RE_SENSOR,       { "WWWWWWWWWW" } },
+    { TX_MBG_RE_CLIPPED,      { "WWWWWWWWWW" } },
+    { TX_MBG_RE_RPM_RANGE,    { "WWWWWWWWWW" } },
+    { TX_MBG_RE_INDEX,        { "WWWWWWWWWW" } },
+    { TX_MBG_RE_RPM_NEEDED,   { "WWWWWWWWWW" } },
+    { TX_MBG_RE_RESTART,      { "WWWWWWWWWW" } },
+    { TX_MBG_DONE,            { "99", "99", "12", "11" } },
+    { TX_MBG_DONE_HUB,        { "99", "99", "359" } },
+    { TX_MBG_DONE3,           { "99", "99", "B", "99", "9" } },
     /* The printer files' driver list (wireless_printer_drv.c): a name of
      * 23 characters, a version up to 65535, a code up to E32, a line up
      * to 256, an id cut to 10 characters, a name to 10, in
