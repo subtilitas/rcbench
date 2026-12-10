@@ -797,6 +797,41 @@ poll after it, and then only if that poll is refused again. Host-tested in
 `test_endpoints_link` and `test_arming`. The panel's control task, which
 reads the state and shows the alert, is not in the coverage figure.
 
+## The rsn9 console image
+
+A release carries the rsn9 carrier's console image as an asset of its own,
+`rcbench-iomcu-rsn9-console-vX.Y.Z.zip`
+([The bench console](BenchConsole.md#the-rsn9-carriers-bring-up)). It adds
+one writer to the bench: any host on the carrier's USB port (J301) writes
+every link page, CONTROL and ARM included, and switches the servo rail
+with `rsn9 rail <V>` and `rsn9 port <k> on`. The carrier asks no
+confirmation: a terminal on a PC sends a line as typed.
+
+Every page rule stays in force for that writer, as for the display's
+link:
+
+- the display's live heartbeat: without it RAIL 1 and every port ON are
+  refused, and a lost heartbeat switches the rail off;
+- a chip of the A4 stepping;
+- SW_FITTED or the switches the port check found;
+- the BEC check: a port with 500mV or more on its switched side is not
+  switched on;
+- the stop paths: STOP, the link failsafe and the arm latch;
+- the loop watchdog (rule F10): RAIL_EN goes high only with it running.
+
+The rsn9 release image, `rcbench-iomcu-rsn9-vX.Y.Z.zip`, reads nothing from
+USB: it only prints its report and its status line
+([Link: The USB status line](Link.md#the-usb-status-line)). CI fails when
+the release image holds a console word, or when the console image lacks
+its words or the watchdog's start.
+
+Current limitations:
+
+- A program on the USB port, a remote debug session included, sends a
+  switching line with no confirmation by the carrier. Load the console
+  image only on a carrier whose servos are clear of anything they could
+  hit.
+
 ## Deliberate behaviours
 
 - STOP latches. The bench stays SAFE, and refuses ARM and every ON, until

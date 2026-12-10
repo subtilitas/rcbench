@@ -360,6 +360,26 @@ jobs:
             -DIOMCU_BOARD=rsn9
           cmake --build firmware/iomcu/build-rsn9 -j"$(nproc)"
 
+      # The rsn9 carrier's console image, an asset of its own
+      # (docs/BenchConsole.md, "The rsn9 carrier's bring-up"): every link
+      # page from the USB port, with the page's rules and the watchdog.
+      # CI checks it holds its words and the watchdog's start.
+      - name: Build the rsn9 carrier's console image
+        env:
+          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+        run: |
+          cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9-console -G Ninja \
+            -DIOMCU_BOARD=rsn9 -DIOMCU_CONSOLE=ON
+          cmake --build firmware/iomcu/build-rsn9-console -j"$(nproc)"
+          arm-none-eabi-nm \
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.elf \
+            | grep -q ' rsn9_console_line$'
+          if arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
+              | grep -E 'rsn9_console|page_console'; then
+            echo "::error::the rsn9 image holds console code"
+            exit 1
+          fi
+
       - uses: actions/upload-artifact@v7
         with:
           name: iomcu
@@ -397,6 +417,17 @@ jobs:
             firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-pt.uf2
             firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.bin
             firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: iomcu-rsn9-console
+          path: |
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.uf2
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console-install.uf2
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console-pt.uf2
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.bin
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.elf
           if-no-files-found: error
 
   # The configurator anchors its data to one release tag, and a tag alone
@@ -539,6 +570,10 @@ jobs:
           # partition table.
           (cd artifacts/iomcu-rsn9 \
              && zip -r "../../dist/rcbench-iomcu-rsn9-$TAG.zip" .)
+          # The rsn9 console image: any USB host writes every link page
+          # through it (docs/Safety.md, "The rsn9 console image").
+          (cd artifacts/iomcu-rsn9-console \
+             && zip -r "../../dist/rcbench-iomcu-rsn9-console-$TAG.zip" .)
           # And the panel's application on its own: the file the panel's
           # Wi-Fi page takes for an update (WI-FI).
           # The panel archive carries the licence and the notice of the

@@ -17,9 +17,10 @@ release, "Keep settings" off and the Core2350B (see "Advanced mode").
 | Install the IOmcu | IOmcu on the Waveshare RP2350-CAN, IOmcu on the rbmod carrier, IOmcu on the rsn9 carrier | RP2350, WebUSB | Task, Board, Connect, Check, Write, Done |
 | Set up a wireless device | display node, servo node, 1.85 round node, M5Stack Dial, Dial on the K518, power node, balance node, C6-1.47 node | ESP32-S3, ESP32-C6, Web Serial | Task, Board, Connect, Check, Write, Done |
 | Repair the panel's C6 radio | C6 radio over header H4 and a USB-to-UART adapter | ESP32-C6, Web Serial | Task, Prepare, Connect, Check, Write, Done |
-| Write a file of my own (Advanced only) | all 14 boards, the local file preselected | each board's chip and link | Task, Board, Connect, Check, Write, Done |
+| Write a file of my own (Advanced only) | all 15 boards, the local file preselected | each board's chip and link | Task, Board, Connect, Check, Write, Done |
 
-In Advanced the IOmcu task also lists the Core2350B.
+In Advanced the IOmcu task also lists the rsn9 carrier's console image and
+the Core2350B.
 
 Below the tasks the page says that a running bench updates the IOmcu, the
 C6 radio, the Dial and the nodes from the panel, and that this page is for
@@ -166,7 +167,8 @@ open.
 
 | Advanced adds | Where |
 | --- | --- |
-| "Write a file of my own": all 14 boards, the local file preselected | Task, Board |
+| "Write a file of my own": all 15 boards, the local file preselected | Task, Board |
+| The rsn9 carrier's console image, release image or local file: any host on its USB port writes every link page ([Safety](../docs/Safety.md#the-rsn9-console-image)) | Board of the IOmcu task and of "Write a file of my own" |
 | The Core2350B, local file only | Board of the IOmcu task and of "Write a file of my own" |
 | A board no release carries, with the local file preselected | Board |
 | Release select: every release whose manifest carries the board, newest first, with kind and date | Check |
@@ -228,6 +230,7 @@ same site (see "How releases reach the page").
 | IOmcu, Waveshare RP2350-CAN | RP2350 | WebUSB | `rcbench-iomcu-install.uf2` from `rcbench-iomcu-<tag>.zip` | its UF2 (USB Flashing Format) addresses |
 | IOmcu, rbmod carrier | RP2350 | WebUSB | `rcbench-iomcu-rbmod-install.uf2` from `rcbench-iomcu-rbmod-<tag>.zip` | its UF2 addresses |
 | IOmcu, rsn9 carrier (RP2354B, 2MB flash) | RP2350 | WebUSB | `rcbench-iomcu-rsn9-install.uf2` from `rcbench-iomcu-rsn9-<tag>.zip` | its UF2 addresses, inside 2MB |
+| rsn9 carrier, console image (Advanced only) | RP2350 | WebUSB | `rcbench-iomcu-rsn9-console-install.uf2` from `rcbench-iomcu-rsn9-console-<tag>.zip` | its UF2 addresses, inside 2MB |
 | Remote servo node, Waveshare Core2350B | RP2350B | WebUSB | not in a release yet; a local file in Advanced only | its UF2 addresses, or 0x10000000 for a `.bin` |
 | Display node, ES3C28P | ESP32-S3 | Web Serial | `rcbench-node-display-merged-<version>.bin` | 0x0 |
 | Servo node, ES3C28P | ESP32-S3 | Web Serial | `rcbench-node-srv-merged-<version>.bin` | 0x0 |
@@ -493,8 +496,8 @@ An image entry: `board`, `chip`, `file`, `size` in bytes, `sha256`, `offset`
 
 Each RP2350 board has its own partition table and flash size
 (`RP2350_FLASH` in `tools/flash_manifest.py`): the module and the rbmod
-carrier `firmware/iomcu/partitions.json` on 4MB, the rsn9 carrier
-`firmware/iomcu/partitions-rsn9.json` on 2MB. The build fails when an
+carrier `firmware/iomcu/partitions.json` on 4MB, the rsn9 carrier and
+its console image `firmware/iomcu/partitions-rsn9.json` on 2MB. The build fails when an
 install image writes a sector past its board's flash, or the board's table
 has a partition past it: the 4MB table on the rsn9 image fails. The page
 holds every write and erase to the board's flash once more before it sends

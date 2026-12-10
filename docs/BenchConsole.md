@@ -3,7 +3,9 @@
 <sub>**English** · [Deutsch](BenchConsole-de.md)</sub>
 
 The bench console reads and writes the IOmcu's link pages from command
-lines. It is available only in debug builds, not in released images. Build
+lines. It is available only in debug builds, not in released images,
+except the rsn9 carrier's console image, which a release carries as an
+asset of its own ([below](#the-rsn9-carriers-bring-up)). Build
 the IOmcu with `IOMCU_CONSOLE` to use its USB (Universal Serial Bus) serial
 port. A station connected to that port can access the KST, SUPPLY, PROG,
 HITEC and other pages described in [The link](Link.md), including pages
@@ -430,6 +432,18 @@ cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9-console \
 cmake --build firmware/iomcu/build-rsn9-console
 ```
 
+The build's files are named `rcbench-iomcu-rsn9-console-install.uf2`,
+`rcbench-iomcu-rsn9-console.uf2`, `rcbench-iomcu-rsn9-console-pt.uf2`,
+`rcbench-iomcu-rsn9-console.bin` and `rcbench-iomcu-rsn9-console.elf`. A
+release carries them as `rcbench-iomcu-rsn9-console-vX.Y.Z.zip`, signed
+like the other images; the web flasher offers the install image in
+Advanced only. This is the one released console image: any host on the
+carrier's USB port writes every link page through it, CONTROL and ARM
+included, with no confirmation on the carrier
+([Safety: The rsn9 console image](Safety.md#the-rsn9-console-image)). CI
+holds the console image to its words and the loop watchdog's start, and
+the rsn9 release image to no console word.
+
 | Line | Does |
 | --- | --- |
 | `rsn9 status` | the controller's state and last failure, VIN, RAIL, RAIL_EN, the cut, the heartbeat, CRIT_N, TPS_INT_N, the PD contract, IOUT_LIMIT, the port check and the last measured times |
@@ -508,7 +522,9 @@ with a scope and a meter:
 
 ## Over the link, with no USB on the IOmcu
 
-Debug builds only. No released image of either end holds any of this.
+Debug builds only. No released panel image holds the relay. Of the IOmcu
+images, only the rsn9 console image is released; its CONSOLE page (0xE0)
+answers on its link to the display as on any console image.
 
 A panel built with `RCBENCH_PANEL_CONSOLE` relays its UART0 and
 USB-Serial-JTAG serial ports to an IOmcu built with `IOMCU_CONSOLE`. It uses

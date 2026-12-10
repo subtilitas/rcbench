@@ -1346,9 +1346,11 @@ jobs:
           python3 tools/stack_check.py --iomcu firmware/iomcu/build-rsn9
 
       # The rsn9 carrier's bring-up console (docs/BenchConsole.md, "The rsn9
-      # carrier's bring-up"): not released, built so its words keep
-      # building, with its stacks checked.  The released rsn9 image must
-      # hold none of them.
+      # carrier's bring-up"), released as rcbench-iomcu-rsn9-console-<tag>.zip
+      # beside the rsn9 image.  It must hold its words and the loop
+      # watchdog's start (rule F10: RAIL_EN goes high only with the
+      # watchdog running); the rsn9 release image must hold no console
+      # word.  Its stacks are checked as the others are.
       - name: The rsn9 console image
         env:
           PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
@@ -1356,8 +1358,16 @@ jobs:
           cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9-console -G Ninja \
             -DIOMCU_BOARD=rsn9 -DIOMCU_CONSOLE=ON
           cmake --build firmware/iomcu/build-rsn9-console -j"$(nproc)"
-          arm-none-eabi-nm firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9.elf \
-            | grep -q rsn9_console_line
+          sha256sum firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.uf2 \
+                    firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console-install.uf2
+          nm_console=$(arm-none-eabi-nm \
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.elf)
+          for sym in rsn9_console_line watchdog_enable; do
+            if ! grep -q " $sym\$" <<< "$nm_console"; then
+              echo "::error::the rsn9 console image lacks $sym"
+              exit 1
+            fi
+          done
           if arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
               | grep -E 'rsn9_console|page_console'; then
             echo "::error::the rsn9 image holds console code"

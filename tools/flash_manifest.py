@@ -23,6 +23,10 @@ Format) addresses:
     iomcu-rsn9    rcbench-iomcu-rsn9-install.uf2 from
                   rcbench-iomcu-rsn9-<tag>.zip, RP2354B (RP2350 with 2MB
                   flash in the package)
+    iomcu-rsn9-console
+                  rcbench-iomcu-rsn9-console-install.uf2 from
+                  rcbench-iomcu-rsn9-console-<tag>.zip, the rsn9 carrier's
+                  console image, on the same table
     node-display  rcbench-node-display-merged-<version>.bin, ESP32-S3
     node-srv      rcbench-node-srv-merged-<version>.bin, ESP32-S3
     node-ws185    rcbench-node-ws185-merged-<version>.bin, ESP32-S3
@@ -111,6 +115,9 @@ IMAGES = (
     ("iomcu-rsn9", "rp2350", "rcbench-iomcu-rsn9-{tag}.zip",
      "rcbench-iomcu-rsn9-install.uf2",
      "rcbench-iomcu-rsn9-install-{tag}.uf2", False),
+    ("iomcu-rsn9-console", "rp2350", "rcbench-iomcu-rsn9-console-{tag}.zip",
+     "rcbench-iomcu-rsn9-console-install.uf2",
+     "rcbench-iomcu-rsn9-console-install-{tag}.uf2", False),
     ("node-display", "esp32s3", "rcbench-node-display-merged-[0-9]*.bin",
      None, None, False),
     ("node-srv", "esp32s3", "rcbench-node-srv-merged-[0-9]*.bin",
@@ -137,6 +144,7 @@ RP2350_FLASH = {
     "iomcu": ("iomcu-partitions.json", 4 * 1048576),
     "iomcu-rbmod": ("iomcu-partitions.json", 4 * 1048576),
     "iomcu-rsn9": ("iomcu-rsn9-partitions.json", 2 * 1048576),
+    "iomcu-rsn9-console": ("iomcu-rsn9-partitions.json", 2 * 1048576),
 }
 
 SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")

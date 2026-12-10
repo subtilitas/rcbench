@@ -8,6 +8,14 @@ history is in git.
 
 ### Added
 
+- Releases carry the rsn9 carrier's console image as
+  `rcbench-iomcu-rsn9-console-vX.Y.Z.zip`, signed like the others; its
+  build's files are named `rcbench-iomcu-rsn9-console.*`. The web flasher
+  offers it in Advanced only. Any host on the carrier's USB port writes
+  every link page through it, under the page's rules and with the loop
+  watchdog running; docs/Safety.md describes the added writer. CI checks
+  that the console image holds its words and the watchdog's start and the
+  rsn9 release image holds no console word.
 - Releases carry the rsn9 carrier's IOmcu image as
   `rcbench-iomcu-rsn9-vX.Y.Z.zip`, signed like the others. The web flasher
   lists it in Install the IOmcu as "IOmcu on the rsn9 carrier (RP2354B,

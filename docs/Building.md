@@ -518,7 +518,10 @@ of 1012KiB each and the 8KiB store, inside the 2MB. Its files are named
 `rcbench-iomcu-rsn9.elf`. No logic analyser image is built for it. A
 release carries the five files as `rcbench-iomcu-rsn9-vX.Y.Z.zip`, signed
 like the others, and the web flasher writes its install image
-([flasher/README.md](../flasher/README.md)).
+([flasher/README.md](../flasher/README.md)). With `-DIOMCU_CONSOLE=ON` the
+files are named `rcbench-iomcu-rsn9-console.*`, and a release carries them
+as `rcbench-iomcu-rsn9-console-vX.Y.Z.zip`
+([The bench console](BenchConsole.md#the-rsn9-carriers-bring-up)).
 
 `PICO_BOARD` defaults to `pimoroni_pico_plus2_rp2350`. The module used for
 bring-up is a Waveshare RP2350-CAN (RP2350A, 4MB flash), which has no board

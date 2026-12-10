@@ -870,6 +870,43 @@ Poll erneut abgelehnt wird. Auf dem Host getestet in `test_endpoints_link`
 und `test_arming`. Die Control-Task des Panels, die den Zustand liest und
 den Hinweis zeigt, ist nicht in der Coverage-Zahl.
 
+## Das rsn9-Konsolen-Image
+
+Ein Release trägt das Konsolen-Image des rsn9-Carriers als eigenes Asset,
+`rcbench-iomcu-rsn9-console-vX.Y.Z.zip`
+([Die Prüfstandskonsole](BenchConsole-de.md#die-inbetriebnahme-des-rsn9-carriers)).
+Es fügt dem Prüfstand einen Schreiber hinzu: Jeder Host am USB-Port des
+Carriers (J301) schreibt jede Link-Page, CONTROL und ARM eingeschlossen,
+und schaltet die Servoschiene mit `rsn9 rail <V>` und `rsn9 port <k> on`.
+Der Carrier fragt nicht nach: Ein Terminal auf einem PC sendet eine Zeile
+so, wie sie getippt ist.
+
+Jede Regel der Page gilt auch für diesen Schreiber, wie für den Link des
+Displays:
+
+- der lebende Heartbeat des Displays: ohne ihn werden RAIL 1 und jedes
+  Port-ON abgelehnt, und ein verlorener Heartbeat schaltet die Schiene ab;
+- ein Chip des Steppings A4;
+- SW_FITTED oder die Schalter, die die Port-Prüfung fand;
+- die BEC-Prüfung: Ein Port mit 500mV oder mehr auf seiner geschalteten
+  Seite wird nicht eingeschaltet;
+- die Stoppwege: STOP, der Link-Failsafe und das Arm-Latch;
+- der Schleifen-Watchdog (Regel F10): RAIL_EN geht nur bei laufendem
+  Watchdog auf high.
+
+Das rsn9-Release-Image, `rcbench-iomcu-rsn9-vX.Y.Z.zip`, liest nichts von
+USB: Es schreibt nur seinen Bericht und seine Statuszeile
+([Link: Die USB-Statuszeile](Link-de.md#die-usb-statuszeile)). CI schlägt
+fehl, wenn das Release-Image ein Konsolenwort enthält oder dem
+Konsolen-Image seine Befehle oder der Start des Watchdogs fehlen.
+
+Aktuelle Einschränkungen:
+
+- Ein Programm am USB-Port, eine Remote-Debug-Sitzung eingeschlossen,
+  sendet eine Schaltzeile ohne Bestätigung durch den Carrier. Lade das
+  Konsolen-Image nur auf einen Carrier, dessen Servos frei von allem sind,
+  was sie treffen könnten.
+
 ## Verhaltensweisen, die Absicht sind
 
 - STOP rastet ein wie ein Not-Aus: der Prüfstand bleibt SAFE, bis STOP 2s

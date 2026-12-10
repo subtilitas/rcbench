@@ -4,7 +4,9 @@
 
 Die Prüfstandskonsole liest und schreibt die Link-Pages des IOmcu über
 Kommandozeilen. Sie ist nur in Debug-Builds verfügbar, nicht in
-veröffentlichten Images. Baue den IOmcu mit der Option `IOMCU_CONSOLE`,
+veröffentlichten Images, außer dem Konsolen-Image des rsn9-Carriers, das
+ein Release als eigenes Asset trägt
+([unten](#die-inbetriebnahme-des-rsn9-carriers)). Baue den IOmcu mit der Option `IOMCU_CONSOLE`,
 um seine serielle USB-Schnittstelle (Universal Serial Bus) dafür zu
 nutzen. Eine daran angeschlossene Station kann auf KST, SUPPLY, PROG,
 HITEC und die übrigen Pages aus [Der Link](Link-de.md) zugreifen, auch
@@ -457,6 +459,18 @@ cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9-console \
 cmake --build firmware/iomcu/build-rsn9-console
 ```
 
+Die Dateien des Builds heißen `rcbench-iomcu-rsn9-console-install.uf2`,
+`rcbench-iomcu-rsn9-console.uf2`, `rcbench-iomcu-rsn9-console-pt.uf2`,
+`rcbench-iomcu-rsn9-console.bin` und `rcbench-iomcu-rsn9-console.elf`. Ein
+Release trägt sie als `rcbench-iomcu-rsn9-console-vX.Y.Z.zip`, signiert wie
+die anderen Images; der Web-Flasher bietet das Installations-Image nur im
+Advanced-Modus an. Es ist das einzige veröffentlichte Konsolen-Image: Jeder
+Host am USB-Port des Carriers schreibt darüber jede Link-Page, CONTROL und
+ARM eingeschlossen, ohne Bestätigung auf dem Carrier
+([Sicherheit: Das rsn9-Konsolen-Image](Safety-de.md#das-rsn9-konsolen-image)).
+CI prüft, dass das Konsolen-Image seine Befehle und den Start des
+Schleifen-Watchdogs enthält und das rsn9-Release-Image kein Konsolenwort.
+
 | Zeile | Tut |
 | --- | --- |
 | `rsn9 status` | Zustand und letzter Fehler des Controllers, VIN, RAIL, RAIL_EN, der Schnitt, der Heartbeat, CRIT_N, TPS_INT_N, der PD-Vertrag, IOUT_LIMIT, die Port-Prüfung und die zuletzt gemessenen Zeiten |
@@ -539,8 +553,10 @@ Integrationsnotizen, mit Oszilloskop und Messgerät:
 
 ## Über den Link, ohne USB am IOmcu
 
-Diese Funktion ist nur in Debug-Builds enthalten. Sie fehlt in den
-veröffentlichten Images beider Seiten.
+Diese Funktion ist nur in Debug-Builds enthalten. Kein veröffentlichtes
+Panel-Image enthält die Weiterleitung. Von den IOmcu-Images wird nur das
+rsn9-Konsolen-Image veröffentlicht; seine CONSOLE-Page (0xE0) antwortet auf
+seinem Link zum Display wie in jedem Konsolen-Image.
 
 Ein mit `RCBENCH_PANEL_CONSOLE` gebautes Panel leitet seine seriellen
 Ports UART0 und USB-Serial-JTAG an einen mit `IOMCU_CONSOLE` gebauten

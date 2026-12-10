@@ -266,7 +266,9 @@ endif()
 # A bench build that reads command lines on the USB console and reads and
 # writes link pages through the page handlers the link uses
 # (shared/outputs/page_console.h, docs/BenchConsole.md).  Off in every
-# image that is released: with it off the image holds no console code.
+# image that is released, except the rsn9 console image, which a release
+# carries as an asset of its own: with it off the image holds no console
+# code.
 # The trace build reads the same console, so the two are not built
 # together.
 option(IOMCU_CONSOLE "Read and write link pages from the USB console" OFF)
@@ -279,6 +281,14 @@ if(IOMCU_CONSOLE)
                                          src/oyline_console.c src/rsn9_console.c)
     target_link_libraries(rcbench-iomcu pico_rand)
     target_compile_definitions(rcbench-iomcu PRIVATE IOMCU_CONSOLE=1)
+    # The rsn9 console image is released beside the rsn9 image (its own
+    # asset, docs/BenchConsole.md), so its files carry a name of their own:
+    # rcbench-iomcu-rsn9-console.*.  Every other console image keeps its
+    # board's name and is not released.
+    if(IOMCU_BOARD STREQUAL "rsn9")
+        set(iomcu_out rcbench-iomcu-rsn9-console)
+        set_target_properties(rcbench-iomcu PROPERTIES OUTPUT_NAME ${iomcu_out})
+    endif()
 else()
     target_compile_definitions(rcbench-iomcu PRIVATE IOMCU_CONSOLE=0)
 endif()
