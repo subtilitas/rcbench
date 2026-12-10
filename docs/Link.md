@@ -2498,7 +2498,8 @@ rsn9 kv v=1 state=RUN reason=0 kept=0 latch=0 ask=1 set_mv=5000 vin_mv=12000 rai
 
 The keys come in this order, one space between pairs. Values are
 decimal; `cut`, `on`, `want`, `fit`, `bec` and `trip` are hexadecimal
-without a prefix. The longest line is 197 bytes with its LF.
+without a prefix. The longest line is 196 characters, 198 bytes with the
+CR LF the USB port ends it with (197 with the console's LF).
 
 | Key | Value |
 |---|---|
@@ -2525,9 +2526,10 @@ without a prefix. The longest line is 197 bytes with its LF.
 | `chk` | 1: the port check has run to its end |
 | `rst` | starts from HOLD since the IOmcu started |
 
-A reader takes whole lines only, ended by LF: `rsn9_kv_parse()` refuses
-another version, a missing or misplaced key and a value out of range, and
-ignores pairs after `rst`. A line cut inside the digits of `rst` is not
+A reader takes whole lines only, ended by LF: `rsn9_kv_parse()` reads up
+to the first CR, LF or 0, refuses another version, a missing or misplaced
+key and a value out of range, and ignores pairs after `rst`, of any
+length. A line cut inside the digits of `rst` is not
 seen as cut. `test/host/test_rsn9_kv.c` holds the line's round trip, its
 length and the 500ms pace.
 

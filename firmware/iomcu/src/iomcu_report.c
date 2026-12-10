@@ -72,7 +72,12 @@
  *
  * The report at its widest, REPORT_BYTES_MAX (1,639 bytes) and one "\r" a
  * line, fits whole: a host that read the last report finds room for every
- * line of this one, one line a pass.
+ * line of this one, one line a pass.  On the rsn9 release image the
+ * status line (rsn9_kv.h, at most 198 bytes every 500ms) takes room as
+ * well: the report (1,639 bytes and its CRs) and 6 x 198 = 1,188 bytes of
+ * status lines in 3s pass the 2,048 bytes of the buffer.  A report line
+ * then waits a pass or more for room, and a status line without room is
+ * dropped.  Neither holds the main loop.
  */
 #define IOMCU_USB_TX_BUFFER_BYTES 2048u
 

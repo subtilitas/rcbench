@@ -217,11 +217,25 @@ TEST_CASE(another_version_a_cut_line_and_bad_values_are_refused)
     CHECK(!rsn9_kv_parse(NULL, &out));
     CHECK(!rsn9_kv_parse(good, NULL));
 
-    /* A line longer than any version 1 line is refused. */
-    char longer[RSN9_KV_BUF + 8];
+    /* Later pairs of any length are taken, a broken one after rst too. */
+    char longer[RSN9_KV_BUF + 600];
     memcpy(longer, good, n);
-    memset(longer + n, ' ', sizeof longer - n - 1u);
-    longer[sizeof longer - 1u] = '\0';
+    size_t at = n;
+    while (at + 6u < sizeof longer) {
+        memcpy(longer + at, " ab=12", 6u);
+        at += 6u;
+    }
+    longer[at] = '\0';
+    rsn9_kv_t back;
+    CHECK(rsn9_kv_parse(longer, &back));
+    CHECK_EQ(memcmp(&a, &back, sizeof a), 0);
+    /* Text after the line's LF is not read. */
+    memcpy(longer, good, n);
+    memcpy(longer + n, "\nrsn9 kv v=2", 13u);
+    CHECK(rsn9_kv_parse(longer, &back));
+    /* A CR inside the line ends it there: a cut line. */
+    memcpy(longer, good, n + 1u);
+    longer[20] = '\r';
     CHECK(!rsn9_kv_parse(longer, &out));
 }
 

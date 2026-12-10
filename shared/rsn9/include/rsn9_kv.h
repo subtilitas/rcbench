@@ -37,9 +37,11 @@
  * | chk | 1: the port check has run to its end |
  * | rst | starts from HOLD since the IOmcu started |
  *
- * The longest line is 197 bytes with its LF (line feed), so it fits the
- * bench console's line of 200 bytes (PAGE_CONSOLE_OUT_LINE) whole.  A
- * reader ignores pairs after `rst`; a later version that changes a key's
+ * The longest line is 196 characters: 197 bytes with the console's LF
+ * (line feed), so it fits the bench console's line of 200 bytes
+ * (PAGE_CONSOLE_OUT_LINE) whole, and 198 bytes with the CR LF of the USB
+ * port.  rsn9_kv_parse() reads up to the first CR, LF or 0 with no length
+ * limit and ignores pairs after `rst`; a later version that changes a key's
  * meaning or order carries another `v`.  A line cut anywhere before the
  * first digit of `rst` is refused; a cut inside `rst`'s digits is not
  * seen, so a reader takes whole lines only (ended by LF).
