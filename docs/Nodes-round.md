@@ -228,12 +228,18 @@ a bar of the 2s held still and the spread so far.
 
 Still means: the means of the step's 40ms blocks (2 frames, about 10
 samples at 250Hz) lie within 8mg of each other on every axis. A single
-raw sample does not decide it. On a still table the QMI8658's raw samples
-spread 3 to 15mg in 2s (150 to 200µg/√Hz, the 9.1Hz low-pass filter in or
-out), their 40ms means under 6mg (host suite, 800 simulated faces). Hand
-tremor of 4 to 12Hz keeps 66% to 97% of its amplitude in a 40ms mean: a
-20mg tremor spreads the means past 26mg. A single sample up to about 60mg
-off moves its block's mean under 6mg and is taken into the face. A step
+raw sample does not decide it: at the datasheet's 200µg/√Hz with the
+9.1Hz low-pass filter on, the raw samples of 2s spread about 5mg, more
+on a noisier part. The host suite simulates the filter on with white
+noise before it of 2.24mg rms (the datasheet) and 3mg rms: every face of
+200 taken at the first try; 5mg rms: 199; 6mg: 182; 8mg: 25. The part's
+real noise is not measured. Hand tremor of 4 to 12Hz keeps 66% to 97% of
+its amplitude in a 40ms mean: a 20mg tremor spreads the means past 26mg.
+A single sample up to about 60mg off moves its block's mean under 6mg
+and is taken into the face. At the take the step's last block joins the
+check once it holds half a block's samples, so a knock in the last 40ms
+begins the step again; a shorter last block waits for the next batch. A
+step
 also begins again when no sample comes for 100ms (5 frames). For 1s after
 a begin-again the line under the bar shows why in amber: `MOVED 11mg`
 (the means' spread that began it again) or `NO SAMPLES`; the bar shows

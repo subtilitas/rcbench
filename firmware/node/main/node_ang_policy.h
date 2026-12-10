@@ -31,7 +31,9 @@
  * QMI8658's raw samples on a still table spread about as far as that
  * limit.  A single outlier shifts its block's mean by a tenth of its
  * size: one under about 60mg is taken into the mean, a knock that leaves
- * a block 8mg off begins the face again.
+ * a block 8mg off begins the face again.  At the take the block under
+ * way joins the check once it holds half a block's samples, so no
+ * sample of the mean escapes it; there one outlier weighs a fifth.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -304,10 +306,13 @@ bool nang_cal_unpack(const uint8_t in[NANG_CAL_LEN], bool chip_is_node,
  *         to 97% of its amplitude in it. */
 #define NANG_BLOCK_MS 40u
 /** @brief A face is still while its blocks' means lie within this per
- *         axis, g.  The node's own limit: raw QMI8658 samples at 250Hz
- *         spread 3 to 15mg on a still table (150 to 200ug/sqrt(Hz), the
- *         low-pass filter in or out), their 40ms means 2 to 5mg.
- *         ACC_CAL_STILL_G stays the BWT901CL's. */
+ *         axis, g.  The node's own limit; ACC_CAL_STILL_G stays the
+ *         BWT901CL's.  Simulated with the 9.1Hz filter on (host suite, 200
+ *         faces each): white noise of 2.24mg rms before the filter (the
+ *         datasheet's 200ug/sqrt(Hz)) takes every face first time, as do
+ *         3mg; 5mg takes 199, 6mg 182 and 8mg 25 first time.  The raw
+ *         samples' 5mg of the old rule took 149 at 2.24mg and none from
+ *         3mg.  The part's real noise is not measured. */
 #define NANG_STILL_G 0.008f
 /** @brief How long the reason of a begin-again shows, ms. */
 #define NANG_WHY_MS 1000u
@@ -372,8 +377,11 @@ void nang_cal_add(nang_cal_t *k, const float g[3], uint32_t now);
 /**
  * @brief The face under way after its samples: taken once its samples span
  *        NANG_FACE_MS without a gap, number NANG_FACE_MIN or more, the last
- *        within NANG_FACE_GAP_MS of @p now, and the means of its finished
- *        NANG_BLOCK_MS blocks lie within NANG_STILL_G per axis; begun
+ *        within NANG_FACE_GAP_MS of @p now, and the means of its
+ *        NANG_BLOCK_MS blocks lie within NANG_STILL_G per axis.  At the
+ *        take the block under way joins them once it holds half a
+ *        finished block's samples on average; a shorter one waits for
+ *        the next batch.  Begun
  *        again at @p now when they spread that far or the samples
  *        stopped, the reason kept (nang_cal_why()).
  * @param k   the gathering

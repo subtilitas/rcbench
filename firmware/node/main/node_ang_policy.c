@@ -426,19 +426,38 @@ void nang_cal_add(nang_cal_t *k, const float g[3], uint32_t now)
     k->t_last = now;
 }
 
-float nang_cal_spread(const nang_cal_t *k)
+/**
+ * @brief The block means' spread, the block under way's mean with them
+ *        when @p open.
+ * @param k    the gathering
+ * @param open the block under way joins
+ * @return g; 0 before 2 means
+ */
+static float spread_of(const nang_cal_t *k, bool open)
 {
+    const unsigned n = (unsigned)k->blocks + (open ? 1u : 0u);
     float s = 0.0f;
-    if (k->blocks < 2u) {
+    if (n < 2u) {
         return s;
     }
     for (int a = 0; a < 3; ++a) {
-        const float d = k->m_max[a] - k->m_min[a];
-        if (d > s) {
-            s = d;
+        float lo = k->m_min[a];
+        float hi = k->m_max[a];
+        if (open) {
+            const float m = k->b_sum[a] / (float)k->b_n;
+            lo = m < lo ? m : lo;
+            hi = m > hi ? m : hi;
+        }
+        if (hi - lo > s) {
+            s = hi - lo;
         }
     }
     return s;
+}
+
+float nang_cal_spread(const nang_cal_t *k)
+{
+    return spread_of(k, false);
 }
 
 nang_face_res_t nang_cal_take(nang_cal_t *k, uint32_t now)
@@ -458,6 +477,19 @@ nang_face_res_t nang_cal_take(nang_cal_t *k, uint32_t now)
     if (!k->started || (int32_t)(now - k->t0) < (int32_t)NANG_FACE_MS
         || k->cur.n < NANG_FACE_MIN || !acc_cal_face_mean(&k->cur, mean)) {
         return NANG_FACE_BUSY;
+    }
+    /* Every sample of the mean lies in a block the stillness sees: the
+     * block under way joins once it holds half a finished block's
+     * samples on average; a shorter one waits for the next batch. */
+    if (k->b_n > 0u) {
+        const uint32_t closed = k->cur.n - k->b_n;
+        if (2u * (uint32_t)k->b_n * (uint32_t)k->blocks < closed) {
+            return NANG_FACE_BUSY;
+        }
+        if (spread_of(k, true) >= NANG_STILL_G) {
+            again(k, NANG_FACE_SHAKY, now);
+            return NANG_FACE_SHAKY;
+        }
     }
     memcpy(k->mean[k->face], mean, sizeof mean);
     k->have = (uint8_t)(k->have | (1u << (unsigned)k->face));

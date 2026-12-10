@@ -242,13 +242,20 @@ einen Balken der 2s Stillhalten und die Streuung der gehaltenen Zeit.
 
 Still heißt: Die Mittel der 40ms-Blöcke des Schritts (2 Frames, etwa 10
 Messwerte bei 250Hz) liegen auf jeder Achse höchstens 8mg auseinander. Ein
-einzelner Rohwert entscheidet das nicht. Auf einem ruhigen Tisch streuen
-die Rohwerte des QMI8658 in 2s um 3 bis 15mg (150 bis 200µg/√Hz, der
-9,1Hz-Tiefpass an oder aus), ihre 40ms-Mittel unter 6mg (Host-Suite, 800
-simulierte Seiten). Handzittern von 4 bis 12Hz behält in einem 40ms-Mittel
-66% bis 97% seiner Amplitude: 20mg Zittern streut die Mittel über 26mg.
-Ein einzelner Messwert bis etwa 60mg daneben verschiebt das Mittel seines
-Blocks um unter 6mg und geht in die Seite ein. Ein Schritt beginnt auch
+einzelner Rohwert entscheidet das nicht: bei den 200µg/√Hz des
+Datenblatts mit eingeschaltetem 9,1Hz-Tiefpass streuen die Rohwerte von
+2s um etwa 5mg, bei einem stärker rauschenden Bauteil mehr. Die
+Host-Suite simuliert den Tiefpass mit weißem Rauschen davor von 2,24mg
+rms (Datenblatt) und 3mg rms: jede von 200 Seiten beim ersten Versuch
+erfasst; 5mg rms: 199; 6mg: 182; 8mg: 25. Das echte Rauschen des Bauteils
+ist nicht gemessen. Handzittern von 4 bis 12Hz behält in einem
+40ms-Mittel 66% bis 97% seiner Amplitude: 20mg Zittern streut die Mittel
+über 26mg. Ein einzelner Messwert bis etwa 60mg daneben verschiebt das
+Mittel seines Blocks um unter 6mg und geht in die Seite ein. Beim
+Erfassen kommt der letzte Block des Schritts in die Prüfung, sobald er
+die Hälfte der Messwerte eines Blocks hält; ein Stoß in den letzten 40ms
+beginnt den Schritt also neu, ein kürzerer letzter Block wartet auf den
+nächsten Stapel. Ein Schritt beginnt auch
 neu, wenn 100ms (5 Frames) kein Messwert kommt. 1s nach einem Neubeginn
 zeigt die Zeile unter dem Balken in Bernstein den Grund: `BEWEGT 11mg` (die
 Streuung der Mittel, die ihn auslöste) oder `KEINE MESSWERTE`; der Balken

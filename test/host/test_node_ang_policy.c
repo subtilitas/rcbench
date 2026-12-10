@@ -281,17 +281,20 @@ TEST_CASE(a_face_that_moved_begins_again)
     CHECK_EQ(nang_cal_why(&k, 400u + NANG_WHY_MS, NULL), NANG_FACE_NONE);
     feed(&k, g, 501u, 0.001f, t, 4u);                  /* 400 to 2400ms */
     CHECK_EQ(nang_cal_take(&k, 2399u), NANG_FACE_BUSY);  /* from 400ms */
-    CHECK_EQ(nang_cal_take(&k, 2400u), NANG_FACE_TAKEN);
-    CHECK_EQ(nang_cal_why(&k, 2400u, NULL), NANG_FACE_NONE);  /* no face */
+    /* 2400ms opened a block of 1 sample: it waits for more. */
+    CHECK_EQ(nang_cal_take(&k, 2400u), NANG_FACE_BUSY);
+    feed(&k, g, 9u, 0.001f, 2404u, 4u);                /* to 2436ms */
+    CHECK_EQ(nang_cal_take(&k, 2436u), NANG_FACE_TAKEN);
+    CHECK_EQ(nang_cal_why(&k, 2436u, NULL), NANG_FACE_NONE);  /* no face */
     /* A tilt under NANG_STILL_G: still. */
     CHECK(nang_cal_begin(&k, ACC_CAL_X_DN, 5000u));
     CHECK_EQ(nang_cal_why(&k, 5000u, NULL), NANG_FACE_NONE);
     const float dn[3] = { -1.0f, 0.0f, 0.0f };
     const float dn7[3] = { -1.0f, 0.007f, 0.0f };
     t = feed(&k, dn, 250u, 0.0f, 5000u, 4u);
-    (void)feed(&k, dn7, 251u, 0.0f, t, 4u);             /* to 7000ms */
+    (void)feed(&k, dn7, 260u, 0.0f, t, 4u);             /* to 7036ms */
     CHECK_NEAR(nang_cal_spread(&k), 0.007f, 1e-4f);
-    CHECK_EQ(nang_cal_take(&k, 7000u), NANG_FACE_TAKEN);
+    CHECK_EQ(nang_cal_take(&k, 7036u), NANG_FACE_TAKEN);
 }
 
 /* ------------------------------------------------ a simulated QMI8658 */
@@ -347,6 +350,10 @@ typedef struct {
     float     wander_g;    /* a slow sway's amplitude, g */
     uint32_t  n;           /* samples made */
 } sim_t;
+
+/** The share of white noise's rms the filter passes: sqrt(a / (2 - a))
+ *  for its coefficient a = 0.2045. */
+#define SIM_LPF_RMS 0.3375f
 
 static void sim_init(sim_t *m, uint32_t seed, float noise_g, bool lpf)
 {
@@ -468,6 +475,60 @@ TEST_CASE(a_node_lying_still_takes_every_face_in_2_0_to_2_2s)
     CHECK(raw_least >= ACC_CAL_STILL_G);   /* the old rule never took one */
 }
 
+TEST_CASE(a_noisier_part_with_its_filter_on)
+{
+    /* The node runs the 9.1Hz filter.  At the datasheet's 200ug/sqrt(Hz)
+     * (2.24mg rms of white noise before the filter, 0.76mg after) the old
+     * rule took about 3 faces in 4.  A part 1.34 to 3.6 times noisier (3 to 8mg
+     * rms before the filter) reproduces the report: the old rule takes
+     * no face.  The 40ms means take every face at 3mg first time, most at
+     * 5 and 6mg and every one within 10s; at 8mg few first time: the
+     * limit of NANG_STILL_G. */
+    static const struct {
+        float    noise_g;   /* white noise's rms before the filter */
+        unsigned first_min; /* of 200, taken without a begin-again */
+        unsigned old_max;   /* of 200, the old rule took at most */
+        bool     all;       /* every face taken within 10s */
+    } k_case[] = { { 0.00224f, 200u, 200u, true },
+                   { 0.003f, 200u, 0u, true },
+                   { 0.005f, 195u, 0u, true },
+                   { 0.006f, 170u, 0u, true },
+                   { 0.008f, 15u, 0u, false } };
+    for (size_t c = 0u; c < sizeof k_case / sizeof k_case[0]; ++c) {
+        unsigned first = 0u;
+        unsigned old_rule = 0u;
+        uint32_t slowest = 0u;
+        for (uint32_t seed = 1u; seed <= 200u; ++seed) {
+            sim_t m;
+            sim_init(&m, seed, k_case[c].noise_g, true);
+            unsigned shaky = 0u;
+            float mean[3];
+            float raw = 0.0f;
+            const uint32_t ms = sim_face(&m, 10000u, &shaky, mean, &raw);
+            CHECK(!k_case[c].all || ms >= NANG_FACE_MS);
+            first += shaky == 0u ? 1u : 0u;
+            slowest = ms > slowest ? ms : slowest;
+            /* The old rule: every raw sample of the 2s within 5mg. */
+            sim_init(&m, seed, k_case[c].noise_g, true);
+            acc_cal_face_t f;
+            acc_cal_face_reset(&f);
+            for (unsigned i = 0u; i < 500u; ++i) {
+                float g[3];
+                sim_sample(&m, g);
+                acc_cal_face_add(&f, g);
+            }
+            old_rule += acc_cal_face_spread(&f) < ACC_CAL_STILL_G ? 1u : 0u;
+        }
+        printf("      filter on, %.1fmg rms before it (%.2fmg after): %u of 200"
+               " taken first time, all by %ums; old rule %u of 200\n",
+               (double)k_case[c].noise_g * 1000.0,
+               (double)(k_case[c].noise_g * SIM_LPF_RMS) * 1000.0, first,
+               (unsigned)slowest, old_rule);
+        CHECK(first >= k_case[c].first_min);
+        CHECK(old_rule <= k_case[c].old_max);
+    }
+}
+
 TEST_CASE(a_hand_held_node_never_takes_a_face)
 {
     /* Tremor 4 to 12Hz at 20mg, and a slow sway of 10mg at 0.7Hz, both
@@ -496,6 +557,70 @@ TEST_CASE(a_hand_held_node_never_takes_a_face)
         CHECK_EQ(sim_face(&m, 10000u, &shaky, mean, &raw), 0u);
         CHECK(shaky > 0u);
     }
+}
+
+TEST_CASE(a_knock_in_the_last_batches_begins_again)
+{
+    /* Batches of 5 every 20ms from 0ms; the take 7ms after each.  A knock
+     * on the last batch before the 2s, or the one before it, or both, is
+     * seen before the face is taken: its block counts at take time. */
+    static const float k_knock[] = { 0.1f, 0.3f, 0.5f, 1.0f };
+    static const unsigned k_which[] = { 1u, 2u, 3u };   /* bits: f 100, 99 */
+    const float g[3] = { 0.0f, 0.0f, 1.0f };
+    for (size_t c = 0u; c < sizeof k_knock / sizeof k_knock[0]; ++c) {
+        for (size_t w = 0u; w < sizeof k_which / sizeof k_which[0]; ++w) {
+            nang_cal_t k;
+            nang_cal_init(&k);
+            CHECK(nang_cal_begin(&k, ACC_CAL_Z_UP, 0u));
+            nang_face_res_t last = NANG_FACE_BUSY;
+            for (uint32_t f = 0u; f <= 100u && last == NANG_FACE_BUSY;
+                 ++f) {
+                const bool hit = (f == 100u && (k_which[w] & 1u) != 0u)
+                                 || (f == 99u && (k_which[w] & 2u) != 0u);
+                for (unsigned i = 0u; i < 5u; ++i) {
+                    float s[3] = { g[0], g[1], g[2] };
+                    s[2] += hit ? k_knock[c] : 0.0f;
+                    nang_cal_add(&k, s, f * 20u);
+                }
+                last = nang_cal_take(&k, f * 20u + 7u);
+            }
+            CHECK_EQ(last, NANG_FACE_SHAKY);
+            CHECK_EQ(k.have, 0u);
+        }
+    }
+    /* Still throughout: taken at 2007ms, the last block's 5 samples
+     * counted. */
+    nang_cal_t k;
+    nang_cal_init(&k);
+    CHECK(nang_cal_begin(&k, ACC_CAL_Z_UP, 0u));
+    nang_face_res_t last = NANG_FACE_BUSY;
+    uint32_t f = 0u;
+    for (; f <= 100u && last == NANG_FACE_BUSY; ++f) {
+        for (unsigned i = 0u; i < 5u; ++i) {
+            nang_cal_add(&k, g, f * 20u);
+        }
+        last = nang_cal_take(&k, f * 20u + 7u);
+    }
+    CHECK_EQ(last, NANG_FACE_TAKEN);
+    CHECK_EQ(f, 101u);
+}
+
+TEST_CASE(a_block_too_short_to_count_waits_for_the_next_batch)
+{
+    /* Blocks of 10; past 2s the block under way holds 1 sample, under
+     * half of 10: the take waits, and the next batch's take sees it. */
+    nang_cal_t k;
+    nang_cal_init(&k);
+    CHECK(nang_cal_begin(&k, ACC_CAL_Z_UP, 0u));
+    const float g[3] = { 0.0f, 0.0f, 1.0f };
+    const float knock[3] = { 0.0f, 0.0f, 1.5f };
+    uint32_t t = feed(&k, g, 500u, 0.0f, 0u, 4u);      /* 0 to 1996ms */
+    nang_cal_add(&k, knock, t);                        /* 2000ms, alone */
+    CHECK_EQ(nang_cal_take(&k, 2001u), NANG_FACE_BUSY);
+    for (unsigned i = 0u; i < 4u; ++i) {
+        nang_cal_add(&k, knock, 2020u);
+    }
+    CHECK_EQ(nang_cal_take(&k, 2021u), NANG_FACE_SHAKY);
 }
 
 TEST_CASE(a_single_outlier_is_absorbed_and_a_knock_begins_again)
@@ -814,8 +939,11 @@ int main(void)
     RUN(a_face_is_taken_after_2s_held_still);
     RUN(a_face_that_moved_begins_again);
     RUN(a_node_lying_still_takes_every_face_in_2_0_to_2_2s);
+    RUN(a_noisier_part_with_its_filter_on);
     RUN(a_hand_held_node_never_takes_a_face);
     RUN(a_single_outlier_is_absorbed_and_a_knock_begins_again);
+    RUN(a_knock_in_the_last_batches_begins_again);
+    RUN(a_block_too_short_to_count_waits_for_the_next_batch);
     RUN(a_face_needs_samples_through_the_whole_2s);
     RUN(a_stale_frame_is_no_frame);
     RUN(a_face_is_taken_across_the_ms_clocks_wrap);

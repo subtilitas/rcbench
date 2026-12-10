@@ -1738,10 +1738,15 @@ its axis, no calibration left in use after a refusal, a face's mean and
 its 5mg spread over 2s at 250Hz). The angle node's faces
 (`test_node_ang_policy`): 800 simulated still faces of QMI8658 noise
 (1.68 to 3.0mg rms raw, the 9.1Hz filter in or out, FIFO batches every
-20ms) each taken 2027ms after the begin, their 40ms means within 6.0mg
-against the node's 8mg; hand tremor of 20mg at 4 to 12Hz and a 10mg sway
-at 0.7Hz never taken in 10s; one sample 40mg off taken, 200mg off begun
-again; a 100ms gap begun again, its reason shown 1s.
+20ms) each taken 2027 to 2047ms after the begin, their 40ms means within
+6.0mg against the node's 8mg; with the filter on, 200 faces each, white
+noise before it of 2.24 and 3mg rms taken at the first try every time,
+5mg 199, 6mg 182, 8mg 25, where the old raw 5mg rule took 149 at 2.24mg
+and none from 3mg; hand tremor of 20mg at 4 to 12Hz and a 10mg sway at
+0.7Hz never taken in 10s; one sample 40mg off taken, 200mg off begun
+again; knocks of 0.1 to 1.0g on either of the last 2 batches begun
+again; a last block under half a block's samples waits for the next
+batch; a 100ms gap begun again, its reason shown 1s.
 
 Built and host-tested, has not run on hardware: ANGLE SOURCE NODE. Each
 frame of the bound angle node goes into an IMU model of the node's own
