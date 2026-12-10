@@ -273,6 +273,19 @@ Kalibrierung davor. Das Ergebnis zeigt |g| jeder Seite, `ÜBERNOMMEN` und
 `GESPEICHERT` mit FERTIG, oder `ABGELEHNT` und `NEU KALIBRIEREN` mit
 ERNEUT und FERTIG.
 
+Ein Stapel Messwerte (ein 20ms-Frame) geht nur in einen Schritt ein, wenn
+das |g| jedes Messwerts zwischen 0,5g und 1,5g liegt und jeder Messwert
+dieselbe stärkste Achse mit demselben Vorzeichen hat wie der erste des
+Stapels und wie der Stapel davor. Ein Messwert, der neben seinem
+6-Byte-Rahmen gelesen wird, vertauscht die Achsen (2 oder 4 Byte
+versetzt) oder setzt das hohe Byte einer Achse mit dem niedrigen der
+nächsten zusammen (1 oder 3 Byte versetzt); beides fällt bei einem still
+liegenden Knoten hier durch. Die Konsolenzeile zählt die zurückgehaltenen
+Stapel (`cal drops`) und die FIFO-Resets (`FIFO resets`, eine Byte-Zahl,
+die keine ganzen Messwerte ergibt). `ang raw` gibt die nächsten 20 Stapel
+so aus, wie sie gelesen wurden
+([Die Bench-Konsole](BenchConsole-de.md#die-rohwerte-des-winkelknotens-ang-raw)).
+
 | Bildschirm | Zeigt |
 | --- | --- |
 | ![Ein Schritt läuft](img/de/rnode-cal-step.png) | Schritt 3, USB-C OBEN, 1,2s von 2s still gehalten |

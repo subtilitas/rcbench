@@ -19,6 +19,18 @@ history is in git.
   and a knock in the last 40ms still begin it again. For 1s after a begin-again the step shows
   `MOVED 11mg` (`BEWEGT`) or `NO SAMPLES` (`KEINE MESSWERTE`) in amber.
   The console's `ang cal face N` prints the 40ms means' spread.
+- The angle role reads the QMI8658's FIFO in whole 6-byte samples. The
+  node took FIFO_SMPL_CNT as bytes; the QMI8658A datasheet (Rev A,
+  Section 8.4) counts words of 2 bytes. Each read took half the FIFO and
+  left 3 bytes of a sample behind, so the next read paired one axis's high
+  byte with the next one's low byte. A still node then showed `MOVED`
+  spreads of 500mg to 1000mg in CALIBRATE, and the angles took the same
+  samples. The read now takes the count first, reads 2 x count bytes in
+  whole samples, and resets the FIFO (CTRL9 04h) on a count that is not
+  whole samples. A batch feeds CALIBRATE only with every sample's |g| at
+  0.5g to 1.5g and one dominant axis; the console line counts the others
+  (`cal drops`) and the FIFO resets. `ang raw` prints the next 20 batches:
+  the count registers, the bytes read and each sample in mg.
 
 ## 0.24.0-rc4 - 2026-12-09
 

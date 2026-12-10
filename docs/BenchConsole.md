@@ -668,6 +668,28 @@ partially typed USB line. When both a USB host and a panel are connected,
 output follows the slower reader. A USB host that leaves the port open
 but stops reading also holds back output.
 
+## The angle node's raw samples: `ang raw`
+
+The node firmware in the ANGLE role (`firmware/node/main/node_ang.c`)
+answers `ang raw` on its USB serial console. It prints the next 20
+batches, one 20ms frame each, as read from the QMI8658: FIFO_SMPL_CNT as
+words and bytes (2 bytes a word), FIFO_STATUS, the bytes read from
+FIFO_DATA, each sample in mg in the chip's axes, and the guard's verdict
+(`ok`, `|g| out`, `axis`, `empty`). A batch that came from the
+acceleration registers says `registers`; a count that was not whole
+samples says `FIFO reset`. The last line counts the FIFO resets and the
+batches kept from CALIBRATE since the start. The 20 batches take 400ms;
+after 2s the command prints what it has.
+
+```text
+ang raw
+batch 0: count 15 words (30 bytes), status 0x10, read 30 bytes, 5 samples, ok
+  -3 4 1001 mg
+  -2 3 1000 mg
+  ...
+20 of 20 batches; FIFO resets 0, batches kept from CALIBRATE 0
+```
+
 ## Limits
 
 - The console reads nothing while the IOmcu writes flash: a line typed then

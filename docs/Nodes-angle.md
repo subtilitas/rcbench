@@ -22,6 +22,7 @@ alike and applies only NODE SIGN.
 | angle | about X and about Y, -180.00 to 179.99°, 0.01° steps |
 | q | 1.00g with the axis level; under 0.50g the node flags the axis STEEP and reads no angle about it |
 | calibration | 6 positions on the node's own screen, each held still 2s: the means of its 40ms blocks within 8mg per axis ([CALIBRATE](Nodes-round.md#calibrate)); without it the offset is up to 100mg and the scale up to 6% off |
+| samples | the QMI8658's FIFO, whole 6-byte samples only: the count register is in words of 2 bytes; a count that is not whole samples resets the FIFO; `ang raw` on the node's console prints the next 20 batches ([The bench console](BenchConsole.md#the-angle-nodes-raw-samples-ang-raw)) |
 | noise | 0.034° rms at q 1.00g, 0.069° at 0.50g (arithmetic from the datasheet, not measured) |
 | a surface moving | the angle is wrong while it moves (r x α and r x ω² add to g) and right once it stops; the size is not measured |
 
