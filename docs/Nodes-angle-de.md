@@ -22,7 +22,8 @@ Boards gleich und wendet nur das Knoten-Vorzeichen an.
 | die eigene Anzeige des Knotens | Winkel und Weg mit jedem Frame neu gezeichnet, 50Hz; KEIN SENSOR 100ms nach dem letzten Frame; der Scharnier-Bereich (OK, STEIL, ZU STEIL bei 0,87g und 0,50g) wechselt erst 0,01g hinter seiner Schwelle, so behält ein q, das um eine pendelt, seinen Bereich und seine Zeilen |
 | Winkel | um X und um Y, -180,00 bis 179,99°, Schritte von 0,01° |
 | q | 1,00g bei waagerechter Achse; unter 0,50g markiert der Knoten die Achse als STEIL und liest um sie keinen Winkel |
-| Kalibrierung | 6 Lagen auf dem eigenen Bildschirm des Knotens; ohne sie liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben |
+| Kalibrierung | 6 Lagen auf dem eigenen Bildschirm des Knotens, jede 2s still gehalten: die Mittel ihrer 40ms-Blöcke je Achse höchstens 8mg auseinander ([KALIBRIEREN](Nodes-round-de.md#kalibrieren)); ohne sie liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben |
+| Messwerte | der FIFO des QMI8658, nur ganze 6-Byte-Messwerte: das Zählregister zählt Wörter zu 2 Byte; eine Zahl, die keine ganzen Messwerte ergibt, setzt den FIFO zurück; `ang raw` auf der Konsole des Knotens gibt die nächsten 20 Stapel aus ([Die Bench-Konsole](BenchConsole-de.md#die-rohwerte-des-winkelknotens-ang-raw)) |
 | Rauschen | 0,034° rms bei q 1,00g, 0,069° bei 0,50g (gerechnet aus dem Datenblatt, nicht gemessen) |
 | eine bewegte Fläche | der Winkel ist falsch, solange sie sich bewegt (r x α und r x ω² addieren sich zu g), und richtig, sobald sie steht; die Größe ist nicht gemessen |
 

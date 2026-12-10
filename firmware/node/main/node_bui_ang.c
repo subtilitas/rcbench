@@ -362,11 +362,18 @@ void nb_page_cal(const nb_t *s, const nb_live_t *l, nui_page_t *p)
                  c->step + 1u < NAF_CAL_STEPS
                      ? nb_tx(lang, naf_cal_name(c->step + 1u))
                      : nb_tx(lang, DIAL_N_RESULT));
+    } else if (a->cal_why == NAF_WHY_MOVED) {
+        snprintf(b, sizeof b, nb_tx(lang, DIAL_N_MOVED),
+                 (unsigned)a->cal_why_mg);
+    } else if (a->cal_why == NAF_WHY_GAP) {
+        snprintf(b, sizeof b, "%s", nb_tx(lang, DIAL_N_NO_SAMPLES));
     } else {
         snprintf(b, sizeof b, nb_tx(lang, DIAL_N_SPREAD),
                  (unsigned)a->cal_spread_mg);
     }
-    nui_line(p, y, LINE_H, b, NUI_FONT_8, UI_C_TEXT_DIM);
+    nui_line(p, y, LINE_H, b, NUI_FONT_8,
+             !c->taken && a->cal_why != NAF_WHY_NONE ? UI_C_WARN
+                                                     : UI_C_TEXT_DIM);
     const nui_btn_t bt[2] = {
         { nb_tx(lang, DIAL_N_BACK), NB_A_PREV, 0u,
           c->step == 0u ? NUI_F_OFF : 0u },

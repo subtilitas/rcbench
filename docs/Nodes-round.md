@@ -221,11 +221,30 @@ OFF and DIM AFTER in "latch" ("autooff", "dim").
 
 The accelerometer's offset (up to 100mg) and scale (up to 6%) are taken
 out by a 6-position calibration. Each step asks for one face of the board
-up, held still for 2s with a spread under 5mg: SCREEN UP, SCREEN DOWN,
-USB-C UP, USB-C DOWN, LEFT EDGE UP, RIGHT EDGE UP. A step screen shows
-`STEP 3 / 6`, six dots (green for the faces taken, the accent for the
-step), the face to put up, a bar of the 2s held still and the spread so
-far. A move begins the step again. A face taken shows the |g| of its
+up, held still for 2s: SCREEN UP, SCREEN DOWN, USB-C UP, USB-C DOWN,
+LEFT EDGE UP, RIGHT EDGE UP. A step screen shows `STEP 3 / 6`, six dots
+(green for the faces taken, the accent for the step), the face to put up,
+a bar of the 2s held still and the spread so far.
+
+Still means: the means of the step's 40ms blocks (2 frames, about 10
+samples at 250Hz) lie within 8mg of each other on every axis. A single
+raw sample does not decide it: at the datasheet's 200µg/√Hz with the
+9.1Hz low-pass filter on, the raw samples of 2s spread about 5mg, more
+on a noisier part. The host suite simulates the filter on with white
+noise before it of 2.24mg rms (the datasheet) and 3mg rms: every face of
+200 taken at the first try; 5mg rms: 199; 6mg: 182; 8mg: 25. The part's
+real noise is not measured. Hand tremor of 4 to 12Hz keeps 66% to 97% of
+its amplitude in a 40ms mean: a 20mg tremor spreads the means past 26mg.
+A single sample up to about 60mg off moves its block's mean under 6mg
+and is taken into the face. At the take the step's last block joins the
+check once it holds half a block's samples, so a knock in the last 40ms
+begins the step again; a shorter last block waits for the next batch. A
+step
+also begins again when no sample comes for 100ms (5 frames). For 1s after
+a begin-again the line under the bar shows why in amber: `MOVED 11mg`
+(the means' spread that began it again) or `NO SAMPLES`; the bar shows
+the new window from 0. A face lying still is taken 2.0s after its first
+sample, plus up to one 20ms screen tick. A face taken shows the |g| of its
 mean, the bar in green and the next face, and NEXT lights; BACK gathers
 the face before again. NEXT after the sixth solves offset and scale per
 axis and refuses a result whose calibrated |g| of a face is off 1.000g by
@@ -235,9 +254,22 @@ one is. The tag ends CALIBRATE at any step and keeps the calibration
 before. The result shows |g| of each face, `ACCEPTED` and `SAVED` with
 DONE, or `REFUSED` and `CALIBRATE AGAIN` with AGAIN and DONE.
 
+A batch of samples (one 20ms frame) feeds a step only when the |g| of
+every sample lies within 0.5g to 1.5g and every sample has the same
+dominant axis and sign as the batch's first and as the axis held. A new
+dominant axis is held once 3 batches in a row agree on it (60ms), as on
+a turn to the next face. A sample read 1 or 3 bytes into its 6-byte
+frame pairs one axis's high byte with the next one's low byte: on a still
+node its |g| leaves the band. A read 2 or 4 bytes in turns the axes: its
+first 2 batches are held back, a third in a row passes as a turn does. The console line counts the batches held back
+(`cal drops`) and the FIFO resets (`FIFO resets`, a byte count that is not
+whole samples). `ang raw` prints the next 20 batches as read
+([The bench console](BenchConsole.md#the-angle-nodes-raw-samples-ang-raw)).
+
 | Screen | Shows |
 | --- | --- |
 | ![A step under way](img/rnode-cal-step.png) | step 3, USB-C UP, held still 1.2s of 2s |
+| ![A step begun again](img/rnode-cal-moved.png) | step 3 begun again 0.3s ago: `MOVED 11mg` in amber |
 | ![A step taken](img/rnode-cal-taken.png) | the face taken: its \|g\|, the next face, NEXT |
 | ![The result](img/rnode-cal-result.png) | \|g\| of each face calibrated, ACCEPTED, SAVED |
 | ![Refused](img/rnode-cal-refused.png) | REFUSED: AGAIN or DONE |

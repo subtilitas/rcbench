@@ -9,6 +9,8 @@
 
 #include "qmi8658.h"
 
+#include <stdlib.h>
+
 void qmi8658_acc_cfg_default(qmi8658_acc_cfg_t *cfg)
 {
     if (cfg == NULL) {
@@ -87,8 +89,19 @@ qmi8658_fifo_status_t qmi8658_fifo_status(uint8_t status, uint8_t cnt_lsb)
     s.wtm = (status & QMI8658_FIFO_WTM) != 0u;
     s.overflow = (status & QMI8658_FIFO_OVFLOW) != 0u;
     s.not_empty = (status & QMI8658_FIFO_NOT_EMPTY) != 0u;
-    s.bytes = (uint16_t)((((unsigned)status & 0x3u) << 8) | cnt_lsb);
+    /* Rev A Section 8.4: the 10-bit count is in words of 2 bytes. */
+    s.words = (uint16_t)((((unsigned)status & 0x3u) << 8) | cnt_lsb);
+    s.bytes = (uint16_t)(s.words * 2u);
     return s;
+}
+
+size_t qmi8658_fifo_read_len(uint16_t bytes, size_t room)
+{
+    if (bytes % QMI8658_ACC_FRAME != 0u) {
+        return 0u;   /* not whole samples: the framing is in doubt */
+    }
+    const size_t n = bytes < room ? bytes : room;
+    return n - n % QMI8658_ACC_FRAME;
 }
 
 /**
@@ -135,6 +148,92 @@ static bool at_rail(int16_t v)
 bool qmi8658_clipped(const qmi8658_raw3_t *s)
 {
     return s != NULL && (at_rail(s->x) || at_rail(s->y) || at_rail(s->z));
+}
+
+int8_t qmi8658_dominant(const qmi8658_raw3_t *s)
+{
+    if (s == NULL) {
+        return 0;
+    }
+    const int32_t v[3] = { s->x, s->y, s->z };
+    int a = 0;
+    for (int k = 1; k < 3; ++k) {
+        if (labs((long)v[k]) > labs((long)v[a])) {
+            a = k;
+        }
+    }
+    return (int8_t)(v[a] < 0 ? -(a + 1) : a + 1);
+}
+
+void qmi8658_axis_init(qmi8658_axis_t *t)
+{
+    if (t != NULL) {
+        t->axis = 0;
+        t->cand = 0;
+        t->agree = 0u;
+    }
+}
+
+/**
+ * @brief A batch whose samples agree on @p dom against the axis held.
+ *
+ * @param t   The axis held.
+ * @param dom The batch's dominant axis.
+ * @return QMI8658_BATCH_OK on the axis held, a first axis or the
+ *         QMI8658_AXIS_SETTLE-th batch in a row on a new one;
+ *         QMI8658_BATCH_AXIS before that.
+ */
+static qmi8658_batch_t axis_step(qmi8658_axis_t *t, int8_t dom)
+{
+    if (t->axis == 0 || t->axis == dom) {
+        t->axis = dom;
+        t->cand = 0;
+        t->agree = 0u;
+        return QMI8658_BATCH_OK;
+    }
+    if (t->cand == dom) {
+        ++t->agree;
+    } else {
+        t->cand = dom;
+        t->agree = 1u;
+    }
+    if (t->agree < QMI8658_AXIS_SETTLE) {
+        return QMI8658_BATCH_AXIS;
+    }
+    t->axis = dom;   /* turned to another face: it holds */
+    t->cand = 0;
+    t->agree = 0u;
+    return QMI8658_BATCH_OK;
+}
+
+qmi8658_batch_t qmi8658_batch_check(const qmi8658_raw3_t *s, size_t n,
+                                    qmi8658_afs_t fs, qmi8658_axis_t *t)
+{
+    if (s == NULL || n == 0u) {
+        return QMI8658_BATCH_EMPTY;
+    }
+    const int64_t lsb = qmi8658_lsb_per_g(fs);
+    /* |g| in 0.5g to 1.5g: (2|g|)^2 against 1 and 9 in (LSB/g)^2. */
+    const int64_t lo = lsb * lsb;
+    const int64_t hi = 9 * lsb * lsb;
+    const int8_t dom = qmi8658_dominant(&s[0]);
+    for (size_t k = 0u; k < n; ++k) {
+        const int64_t x = s[k].x;
+        const int64_t y = s[k].y;
+        const int64_t z = s[k].z;
+        const int64_t m4 = 4 * (x * x + y * y + z * z);
+        if (m4 < lo || m4 > hi) {
+            return QMI8658_BATCH_MAG;   /* names no axis: t stays */
+        }
+        if (qmi8658_dominant(&s[k]) != dom) {
+            if (t != NULL) {
+                t->cand = 0;   /* no new axis to count */
+                t->agree = 0u;
+            }
+            return QMI8658_BATCH_AXIS;
+        }
+    }
+    return t != NULL ? axis_step(t, dom) : QMI8658_BATCH_OK;
 }
 
 void qmi8658_acc_g(const qmi8658_raw3_t *s, qmi8658_afs_t fs, float g[3])

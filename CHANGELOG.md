@@ -6,6 +6,37 @@ history is in git.
 
 ## Unreleased
 
+### Fixed
+
+- CALIBRATE on the round node and the C6-1.47 node takes a face from a
+  node lying still. A step judged stillness on every raw sample against
+  5mg; the QMI8658's raw samples at 250Hz spread about 5mg in 2s at the
+  datasheet's noise with the 9.1Hz filter on and more on a noisier part,
+  so the step began again before it reached 2s. A step now compares the
+  means of its 40ms blocks against 8mg per axis (`NANG_STILL_G`), the
+  last block included at the take; the BWT901CL's 5mg stays. A still face
+  is taken 2.0s after its first sample; hand tremor of 20mg at 4 to 12Hz
+  and a knock in the last 40ms still begin it again. For 1s after a begin-again the step shows
+  `MOVED 11mg` (`BEWEGT`) or `NO SAMPLES` (`KEINE MESSWERTE`) in amber.
+  The console's `ang cal face N` prints the 40ms means' spread.
+- The angle role reads the QMI8658's FIFO in whole 6-byte samples. The
+  node took FIFO_SMPL_CNT as bytes; the QMI8658A datasheet (Rev A,
+  Section 8.4) counts words of 2 bytes. Each read took half the FIFO and
+  left 3 bytes of a sample behind, so the next read paired one axis's high
+  byte with the next one's low byte. A still node then showed `MOVED`
+  spreads of 500mg to 1000mg in CALIBRATE, and the angles took the same
+  samples. The read now takes the count first, reads 2 x count bytes in
+  whole samples, and resets the FIFO (CTRL9 04h) on a count that is not
+  whole samples. A batch feeds CALIBRATE only with every sample's |g| at
+  0.5g to 1.5g and one dominant axis, the axis held or a new one 3 batches
+  in a row agree on; the console line counts the others
+  (`cal drops`) and the FIFO resets. `ang raw` prints the next 20 batches:
+  the count registers, the bytes read and each sample in mg. The read
+  no longer falls back to CTRL9 0Dh, which configures the pedometer on
+  the QMI8658A: after 5 reads without CmdDone it takes the registers. A
+  CmdDone still set from a late command is acknowledged before the next
+  command.
+
 ## 0.24.0-rc4 - 2026-12-09
 
 0.24.0-rc4 is the fourth release candidate of 0.24.0. A release

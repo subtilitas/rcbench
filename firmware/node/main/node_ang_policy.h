@@ -13,17 +13,28 @@
  * panel holds the zero then ("ZERO ON THE PANEL").  The zero lives in RAM
  * only, and the angles on the link stay the calibrated raw angles.
  *
- * The FIFO read (shared/sense/qmi8658.h): the datasheet names the CTRL9
- * command 05h in Table 33 and Section 5.9.5, and 0Dh in Section 8.1.  The
- * node tries 05h; after NANG_RD_TRIES reads without CmdDone it tries 0Dh,
- * then reads the acceleration registers once a frame (one sample, no
- * FIFO).  The first command that answers stays; the node logs which.
+ * The FIFO read (shared/sense/qmi8658.h): CTRL9 command 05h
+ * (CTRL_CMD_REQ_FIFO, QMI8658A Rev A Table 28).  After NANG_RD_TRIES reads
+ * without CmdDone the node reads the acceleration registers once a frame
+ * (one sample, no FIFO).  0Dh, which the C datasheet's Section 8.1 names,
+ * is CTRL_CMD_CONFIGURE_PEDOMETER in the A datasheet's Table 28 and is
+ * never sent.  05h answering once keeps the FIFO; the node logs it.
  *
  * The node frame: every sample is turned from the QMI8658's axes into the
  * node frame first (nang_axes_apply(), the board header's NC_IMU_AXIS_*),
  * so the calibration, the angles and the calibration faces' names see
  * one frame on every board: X from the board's middle away from USB-C,
  * Z out of the back (away from the screen), Y = Z x X.
+ *
+ * A calibration face (nang_cal_add(), nang_cal_take()) is taken from 2s
+ * of samples held still.  Still means: the means of its 40ms blocks lie
+ * within 8mg per axis.  A single raw sample does not decide it: the
+ * QMI8658's raw samples on a still table spread about as far as that
+ * limit.  A single outlier shifts its block's mean by a tenth of its
+ * size: one under about 60mg is taken into the mean, a knock that leaves
+ * a block 8mg off begins the face again.  At the take the block under
+ * way joins the check once it holds half a block's samples, so no
+ * sample of the mean escapes it; there one outlier weighs a fifth.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -123,13 +134,12 @@ bool nang_frame(const hinge_t *h, const nang_frame_in_t *in,
 
 /* ------------------------------------------------------- the FIFO read */
 
-/** @brief Reads without CmdDone before the next way is tried. */
+/** @brief Reads without CmdDone before the registers are taken. */
 #define NANG_RD_TRIES 5u
 
 /** @brief How the node reads the accelerometer. */
 typedef enum {
     NANG_RD_FIFO_05 = 0,  /**< FIFO, CTRL9 command 05h */
-    NANG_RD_FIFO_0D,      /**< FIFO, CTRL9 command 0Dh */
     NANG_RD_REGS,         /**< the acceleration registers, once a frame */
 } nang_rd_mode_t;
 
@@ -146,7 +156,7 @@ void nang_rd_init(nang_rd_t *r);
 /**
  * @brief The CTRL9 command to send.
  * @param r the state
- * @return 05h or 0Dh; 0 when the node reads the registers
+ * @return 05h; 0 when the node reads the registers
  */
 uint8_t nang_rd_cmd(const nang_rd_t *r);
 
@@ -285,18 +295,48 @@ bool nang_cal_unpack(const uint8_t in[NANG_CAL_LEN], bool chip_is_node,
 /** @brief How long a face is held still, ms. */
 #define NANG_FACE_MS 2000u
 /** @brief The longest gap between two samples of a face, ms: a longer one
- *         begins the face again. */
+ *         begins the face again.  5 frames of RCNODE_ANG_MS; a FIFO
+ *         batch's samples share one time. */
 #define NANG_FACE_GAP_MS 100u
 /** @brief The fewest samples a face is taken from: one per 40ms. */
 #define NANG_FACE_MIN 50u
+/** @brief A block's length, ms: the stillness compares the means of
+ *         blocks this long, 2 frames of about 5 samples at 250Hz.  Its
+ *         mean cancels a shake at 25Hz; hand tremor (4 to 12Hz) keeps 66%
+ *         to 97% of its amplitude in it. */
+#define NANG_BLOCK_MS 40u
+/** @brief A face is still while its blocks' means lie within this per
+ *         axis, g.  The node's own limit; ACC_CAL_STILL_G stays the
+ *         BWT901CL's.  Simulated with the 9.1Hz filter on (host suite, 200
+ *         faces each): white noise of 2.24mg rms before the filter (the
+ *         datasheet's 200ug/sqrt(Hz)) takes every face first time, as do
+ *         3mg; 5mg takes 199, 6mg 182 and 8mg 25 first time.  The raw
+ *         samples' 5mg of the old rule took 149 at 2.24mg and none from
+ *         3mg.  The part's real noise is not measured. */
+#define NANG_STILL_G 0.008f
+/** @brief How long the reason of a begin-again shows, ms. */
+#define NANG_WHY_MS 1000u
 
 /** @brief The 6 faces' gathering. */
 typedef struct {
-    acc_cal_face_t cur;                    /**< the face under way */
+    acc_cal_face_t cur;                    /**< the face under way: every
+                                                sample, for its mean */
     float          mean[ACC_CAL_FACES][3]; /**< each face's mean, g */
+    float          b_sum[3];               /**< the block under way: sums */
+    float          m_min[3];               /**< the blocks' means: least */
+    float          m_max[3];               /**< the blocks' means: most */
+    uint16_t       b_n;                    /**< the block's samples */
+    uint16_t       blocks;                 /**< blocks finished */
+    uint32_t       b_t0;                   /**< the block's first sample */
     uint8_t        have;                   /**< bit per face taken */
     int8_t         face;                   /**< the face under way, -1 none */
     bool           started;                /**< a sample came since t0 */
+    uint8_t        why;                    /**< the last begin-again:
+                                                NANG_FACE_SHAKY or
+                                                NANG_FACE_GAP, else
+                                                NANG_FACE_NONE */
+    uint16_t       why_mg;                 /**< its spread, mg */
+    uint32_t       why_ms;                 /**< its time, ms */
     uint32_t       t0;                     /**< when the window began, ms */
     uint32_t       t_last;                 /**< the last sample, ms */
 } nang_cal_t;
@@ -305,7 +345,8 @@ typedef struct {
 typedef enum {
     NANG_FACE_TAKEN = 0,  /**< still for 2s: its mean is kept */
     NANG_FACE_BUSY,       /**< not 2s yet */
-    NANG_FACE_SHAKY,      /**< the spread reached 5mg: begun again */
+    NANG_FACE_SHAKY,      /**< the blocks' means spread NANG_STILL_G or
+                               more: begun again */
     NANG_FACE_GAP,        /**< no sample for NANG_FACE_GAP_MS: begun
                                again */
     NANG_FACE_NONE,       /**< no face under way */
@@ -336,14 +377,37 @@ void nang_cal_add(nang_cal_t *k, const float g[3], uint32_t now);
 /**
  * @brief The face under way after its samples: taken once its samples span
  *        NANG_FACE_MS without a gap, number NANG_FACE_MIN or more, the last
- *        within NANG_FACE_GAP_MS of @p now, and spread under
- *        ACC_CAL_STILL_G; begun again at @p now when the spread reached
- *        it or the samples stopped.
+ *        within NANG_FACE_GAP_MS of @p now, and the means of its
+ *        NANG_BLOCK_MS blocks lie within NANG_STILL_G per axis.  At the
+ *        take the block under way joins them once it holds half a
+ *        finished block's samples on average; a shorter one waits for
+ *        the next batch.  Begun
+ *        again at @p now when they spread that far or the samples
+ *        stopped, the reason kept (nang_cal_why()).
  * @param k   the gathering
  * @param now the time, ms
  * @return NANG_FACE_*
  */
 nang_face_res_t nang_cal_take(nang_cal_t *k, uint32_t now);
+
+/**
+ * @brief The face's stillness so far: the most any axis's finished block
+ *        means lie apart.
+ * @param k the gathering
+ * @return g; 0 before 2 blocks
+ */
+float nang_cal_spread(const nang_cal_t *k);
+
+/**
+ * @brief Why the face under way began again, for NANG_WHY_MS after it.
+ * @param k   the gathering
+ * @param now the time, ms
+ * @param mg  receives the spread that began it again, mg (may be NULL)
+ * @return NANG_FACE_SHAKY or NANG_FACE_GAP; NANG_FACE_NONE without a
+ *         face under way, a begin-again or after NANG_WHY_MS
+ */
+nang_face_res_t nang_cal_why(const nang_cal_t *k, uint32_t now,
+                             uint16_t *mg);
 
 /**
  * @brief Solve once all 6 faces are taken (acc_cal_solve()).

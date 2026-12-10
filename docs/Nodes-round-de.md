@@ -234,12 +234,34 @@ DIMMEN NACH in "latch" ("autooff", "dim").
 
 Offset (bis 100mg) und Skala (bis 6%) des Beschleunigungssensors werden
 mit einer Kalibrierung in 6 Lagen herausgerechnet. Jeder Schritt verlangt
-eine Seite des Boards nach oben, 2s still gehalten mit einer Streuung
-unter 5mg: DISPLAY OBEN, DISPLAY UNTEN, USB-C OBEN, USB-C UNTEN, LINKE
-KANTE OBEN, RECHTE KANTE OBEN. Ein Schritt-Bildschirm zeigt `SCHRITT 3 /
-6`, sechs Punkte (grün die erfassten Seiten, im Akzent der Schritt), die
-Seite, die nach oben gehört, einen Balken der 2s Stillhalten und die
-Streuung der gehaltenen Zeit. Eine Bewegung beginnt den Schritt neu. Eine erfasste
+eine Seite des Boards nach oben, 2s still gehalten: DISPLAY OBEN, DISPLAY
+UNTEN, USB-C OBEN, USB-C UNTEN, LINKE KANTE OBEN, RECHTE KANTE OBEN. Ein
+Schritt-Bildschirm zeigt `SCHRITT 3 / 6`, sechs Punkte (grün die
+erfassten Seiten, im Akzent der Schritt), die Seite, die nach oben gehört,
+einen Balken der 2s Stillhalten und die Streuung der gehaltenen Zeit.
+
+Still heißt: Die Mittel der 40ms-Blöcke des Schritts (2 Frames, etwa 10
+Messwerte bei 250Hz) liegen auf jeder Achse höchstens 8mg auseinander. Ein
+einzelner Rohwert entscheidet das nicht: bei den 200µg/√Hz des
+Datenblatts mit eingeschaltetem 9,1Hz-Tiefpass streuen die Rohwerte von
+2s um etwa 5mg, bei einem stärker rauschenden Bauteil mehr. Die
+Host-Suite simuliert den Tiefpass mit weißem Rauschen davor von 2,24mg
+rms (Datenblatt) und 3mg rms: jede von 200 Seiten beim ersten Versuch
+erfasst; 5mg rms: 199; 6mg: 182; 8mg: 25. Das echte Rauschen des Bauteils
+ist nicht gemessen. Handzittern von 4 bis 12Hz behält in einem
+40ms-Mittel 66% bis 97% seiner Amplitude: 20mg Zittern streut die Mittel
+über 26mg. Ein einzelner Messwert bis etwa 60mg daneben verschiebt das
+Mittel seines Blocks um unter 6mg und geht in die Seite ein. Beim
+Erfassen kommt der letzte Block des Schritts in die Prüfung, sobald er
+die Hälfte der Messwerte eines Blocks hält; ein Stoß in den letzten 40ms
+beginnt den Schritt also neu, ein kürzerer letzter Block wartet auf den
+nächsten Stapel. Ein Schritt beginnt auch
+neu, wenn 100ms (5 Frames) kein Messwert kommt. 1s nach einem Neubeginn
+zeigt die Zeile unter dem Balken in Bernstein den Grund: `BEWEGT 11mg` (die
+Streuung der Mittel, die ihn auslöste) oder `KEINE MESSWERTE`; der Balken
+zeigt das neue Fenster ab 0. Eine still liegende Seite wird 2,0s nach
+ihrem ersten Messwert erfasst, dazu bis zu ein 20ms-Takt des Bildschirms.
+Eine erfasste
 Seite zeigt das |g| ihres Mittels, den Balken in Grün und die nächste
 Seite, und WEITER leuchtet; ZURÜCK erfasst die vorige Seite neu. WEITER
 nach der sechsten löst Offset und Skala je Achse und lehnt ein Ergebnis
@@ -251,9 +273,26 @@ Kalibrierung davor. Das Ergebnis zeigt |g| jeder Seite, `ÜBERNOMMEN` und
 `GESPEICHERT` mit FERTIG, oder `ABGELEHNT` und `NEU KALIBRIEREN` mit
 ERNEUT und FERTIG.
 
+Ein Stapel Messwerte (ein 20ms-Frame) geht nur in einen Schritt ein, wenn
+das |g| jedes Messwerts zwischen 0,5g und 1,5g liegt und jeder Messwert
+dieselbe stärkste Achse mit demselben Vorzeichen hat wie der erste des
+Stapels und wie die gehaltene Achse. Eine neue stärkste Achse gilt, wenn
+3 Stapel in Folge (60ms) sie zeigen, wie beim Drehen auf die nächste
+Seite. Ein Messwert, der 1 oder 3 Byte versetzt in seinem 6-Byte-Rahmen
+gelesen wird, setzt das hohe Byte einer Achse mit dem niedrigen der
+nächsten zusammen: bei einem still liegenden Knoten verlässt sein |g| das
+Band. Ein Lesen 2 oder 4 Byte versetzt vertauscht die Achsen: seine
+ersten 2 Stapel werden zurückgehalten, ein dritter in Folge geht durch
+wie eine Drehung. Die Konsolenzeile zählt die zurückgehaltenen
+Stapel (`cal drops`) und die FIFO-Resets (`FIFO resets`, eine Byte-Zahl,
+die keine ganzen Messwerte ergibt). `ang raw` gibt die nächsten 20 Stapel
+so aus, wie sie gelesen wurden
+([Die Bench-Konsole](BenchConsole-de.md#die-rohwerte-des-winkelknotens-ang-raw)).
+
 | Bildschirm | Zeigt |
 | --- | --- |
 | ![Ein Schritt läuft](img/de/rnode-cal-step.png) | Schritt 3, USB-C OBEN, 1,2s von 2s still gehalten |
+| ![Ein Schritt neu begonnen](img/de/rnode-cal-moved.png) | Schritt 3 vor 0,3s neu begonnen: `BEWEGT 11mg` in Bernstein |
 | ![Ein Schritt erfasst](img/de/rnode-cal-taken.png) | die Seite erfasst: ihr \|g\|, die nächste Seite, WEITER |
 | ![Das Ergebnis](img/de/rnode-cal-result.png) | \|g\| jeder Seite kalibriert, ÜBERNOMMEN, GESPEICHERT |
 | ![Abgelehnt](img/de/rnode-cal-refused.png) | ABGELEHNT: ERNEUT oder FERTIG |

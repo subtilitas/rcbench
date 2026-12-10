@@ -14,16 +14,23 @@
  * does not answer, answers another ID or refuses a write is tried again
  * every 1s.
  *
- * Every 20ms: the FIFO read (CTRL9 command, CmdDone in STATUSINT bit 7,
- * CTRL9 = 00h as the acknowledgement, FIFO_SMPL_CNT and FIFO_STATUS, the
- * bytes from FIFO_DATA, FIFO_CTRL back to rd_mode 0), about 5 samples at
- * 250Hz.  The command is 05h first; nang_rd_result() moves to 0Dh and
- * then to one register read a frame when CmdDone does not come, and the
- * console log names the command that answers ("FIFO read: CTRL9 0x05
- * answers"): the datasheet gives both.  The first FIFO read's byte count
- * is logged once as well.  A frame whose FIFO read fails takes one
+ * Every 20ms: the FIFO read (FIFO_SMPL_CNT and FIFO_STATUS, a count in
+ * words of 2 bytes; the CTRL9 command, CmdDone in STATUSINT bit 7, CTRL9 =
+ * 00h as the acknowledgement; whole 6-byte samples from FIFO_DATA;
+ * FIFO_CTRL back to rd_mode 0), about 5 samples at 250Hz.  A count that
+ * is not whole samples resets the FIFO (CTRL9 04h) and the frame takes
+ * one register read.  The command is 05h; nang_rd_result() moves to one
+ * register read a frame when CmdDone does not come in 5 reads, and the
+ * console log names the way that answers ("FIFO read: CTRL9 0x05
+ * answers").  0Dh is CTRL_CMD_CONFIGURE_PEDOMETER on the QMI8658A and is
+ * never sent.  The first FIFO count is logged once as well.  A frame whose FIFO read fails takes one
  * register read instead.  The samples' mean, calibrated, gives both
- * angles (hinge_frame()); the frame goes on STREAM.  Each sample is
+ * angles (hinge_frame()); the frame goes on STREAM.  A batch feeds a
+ * calibration's face only when qmi8658_batch_check() passes it (every
+ * sample's |g| 0.5g to 1.5g, one dominant axis in the batch and the one
+ * held, a new one after 3 batches in a row); the console line counts the
+ * others ("cal drops").
+ * `ang raw` prints the next 20 batches as read.  Each sample is
  * turned from the chip's axes into the node frame first (the board
  * header's NC_IMU_AXIS_*, node_ang_policy.h): the identity on the 1.85, a
  * 90° turn about Z on the C6-1.47.  The board's NC_ANG_SIGN then sets the
@@ -111,6 +118,10 @@ static const int k_axes[3] = { NC_IMU_AXIS_X, NC_IMU_AXIS_Y,
 #define TEMP_FRAMES 50u
 /** @brief The most samples one FIFO read takes: the FIFO's 16. */
 #define FIFO_MAX 16u
+/** @brief The batches `ang raw` prints. */
+#define RAW_BATCHES 20u
+/** @brief `ang raw`'s wait for them: 20 frames of 20ms and room, ms. */
+#define RAW_WAIT_MS 2000u
 /** @brief The task's stack, bytes. */
 #define TASK_STACK 4096u
 /** @brief The console's face gathering: polls 200ms apart, 10s at most.
@@ -135,6 +146,28 @@ static i2c_master_dev_handle_t s_imu;  /**< the QMI8658 */
 static qmi8658_acc_cfg_t s_acfg;       /**< its set-up */
 static nang_rd_t   s_rd;               /**< which FIFO read answers */
 static bool        s_count_logged;     /**< the first count is logged */
+static qmi8658_axis_t s_dom;           /**< the dominant axis held */
+
+/** @brief The frame's read, for `ang raw`; the `ang` task's own. */
+static struct {
+    uint8_t  cnt;     /**< FIFO_SMPL_CNT */
+    uint8_t  status;  /**< FIFO_STATUS */
+    uint16_t bytes;   /**< bytes read from FIFO_DATA */
+    bool     reset;   /**< the count was not whole samples: FIFO reset */
+    bool     regs;    /**< the sample came from the registers */
+} s_batch;
+
+/** @brief One batch as `ang raw` prints it. */
+typedef struct {
+    uint8_t  cnt;      /**< FIFO_SMPL_CNT */
+    uint8_t  status;   /**< FIFO_STATUS */
+    uint16_t bytes;    /**< bytes read from FIFO_DATA */
+    bool     reset;    /**< the FIFO was reset */
+    bool     regs;     /**< a register read */
+    uint8_t  verdict;  /**< qmi8658_batch_t */
+    uint8_t  n;        /**< samples */
+    qmi8658_raw3_t s[FIFO_MAX]; /**< the samples */
+} raw_rec_t;
 
 /** @brief Guards everything below: the `ang` task writes, the `node`
  *         task, the console and the face read. */
@@ -166,6 +199,13 @@ static bool        s_cal_gui;
 static bool        s_cal_con;  /**< the console's `ang cal face` */
 /** @} */
 static uint16_t    s_cal_mg;    /**< its mean's |g|, mg */
+static uint32_t    s_cal_drops; /**< batches kept from a gathering by
+                                     qmi8658_batch_check() */
+static uint32_t    s_fifo_resets; /**< FIFO resets for a count that was
+                                       not whole samples */
+static raw_rec_t   s_raw[RAW_BATCHES]; /**< `ang raw`'s batches */
+static uint8_t     s_raw_have;  /**< batches in s_raw */
+static bool        s_raw_on;    /**< `ang raw` gathers */
 
 /* ------------------------------------------------------------- the bus */
 
@@ -269,6 +309,8 @@ static uint8_t setup(void)
         }
     }
     nang_rd_init(&s_rd);
+    qmi8658_axis_init(&s_dom);
+    s_count_logged = false;
     ESP_LOGI(TAG, "QMI8658 at 0x%02X: ±2g, 250Hz, 9.1Hz low-pass, FIFO",
              (unsigned)NC_IMU_ADDR);
     return RCNODE_SENSOR_ONLINE;
@@ -298,57 +340,128 @@ static void log_rd(uint8_t cmd)
 {
     if (s_rd.settled) {
         ESP_LOGI(TAG, "FIFO read: CTRL9 0x%02X answers", (unsigned)cmd);
-    } else if (s_rd.mode == NANG_RD_FIFO_0D) {
-        ESP_LOGW(TAG, "FIFO read: no CmdDone for CTRL9 0x05 in %u reads,"
-                 " trying 0x0D", NANG_RD_TRIES);
     } else {
-        ESP_LOGW(TAG, "FIFO read: no CmdDone for 0x05 or 0x0D: the"
-                 " registers once a frame");
+        ESP_LOGW(TAG, "FIFO read: no CmdDone for CTRL9 0x05 in %u reads:"
+                 " the registers once a frame", NANG_RD_TRIES);
     }
 }
 
 /**
- * @brief The FIFO's samples, through the CTRL9 command in force.
- * @param s   receives them
- * @param max room in @p s
- * @return the samples; 0 when the read failed or CmdDone did not come
+ * @brief Is CmdDone (STATUSINT bit 7) set?
+ * @return true when the read answered and the bit is set
  */
-static size_t read_fifo(qmi8658_raw3_t *s, size_t max)
+static bool cmd_done(void)
 {
-    const uint8_t cmd = nang_rd_cmd(&s_rd);
+    uint8_t si = 0u;
+    return rd(QMI8658_STATUSINT, &si, 1u)
+           && (si & QMI8658_STATUSINT_CMDDONE) != 0u;
+}
+
+/**
+ * @brief One CTRL9 command (Rev A Section 5.10.1).  A CmdDone still set
+ *        from a command before (one that came after its 2ms) is
+ *        acknowledged first, so this command's CmdDone is its own; then
+ *        the write, CmdDone in STATUSINT bit 7 polled for 2ms, CTRL9 =
+ *        00h as the acknowledgement.
+ * @param cmd the command
+ * @return true when CmdDone came
+ */
+static bool ctrl9(uint8_t cmd)
+{
+    if (cmd_done()) {
+        (void)wr(QMI8658_CTRL9, 0x00u);   /* a late CmdDone's ack */
+        if (cmd_done()) {
+            return false;   /* it stays: this command's would not show */
+        }
+    }
     bool done = false;
     if (wr(QMI8658_CTRL9, cmd)) {
         for (unsigned k = 0u; k < DONE_POLLS && !done; ++k) {
             esp_rom_delay_us(DONE_POLL_US);
-            uint8_t si = 0u;
-            done = rd(QMI8658_STATUSINT, &si, 1u)
-                   && (si & QMI8658_STATUSINT_CMDDONE) != 0u;
+            done = cmd_done();
         }
     }
+    if (done) {
+        (void)wr(QMI8658_CTRL9, 0x00u);   /* the acknowledgement */
+    }
+    return done;
+}
+
+/**
+ * @brief The FIFO's samples (Rev A Section 8.8): the count first, the
+ *        CTRL9 command in force, whole samples from FIFO_DATA, FIFO_CTRL
+ *        back to rd_mode 0.  A count that is not whole samples empties
+ *        the FIFO (CTRL_CMD_RST_FIFO) and gives none.
+ * @param s   receives them
+ * @param max room in @p s
+ * @return the samples; 0 when the FIFO is empty, the count is in doubt,
+ *         a read failed or CmdDone did not come
+ */
+static size_t read_fifo(qmi8658_raw3_t *s, size_t max)
+{
+    uint8_t c[2];
+    if (!rd(QMI8658_FIFO_SMPL_CNT, c, sizeof c)) {
+        return 0u;
+    }
+    const qmi8658_fifo_status_t fs = qmi8658_fifo_status(c[1], c[0]);
+    s_batch.cnt = c[0];
+    s_batch.status = c[1];
+    if (!s_count_logged) {
+        s_count_logged = true;
+        ESP_LOGI(TAG, "FIFO read: %u words counted, status 0x%02X",
+                 (unsigned)fs.words, (unsigned)c[1]);
+    }
+    uint8_t b[FIFO_MAX * QMI8658_ACC_FRAME];
+    const size_t room = max * QMI8658_ACC_FRAME < sizeof b
+                        ? max * QMI8658_ACC_FRAME : sizeof b;
+    const size_t bytes = qmi8658_fifo_read_len(fs.bytes, room);
+    if (bytes == 0u) {
+        if (fs.bytes != 0u) {   /* not whole samples: start clean */
+            s_batch.reset = true;
+            ++s_fifo_resets;
+            (void)ctrl9(QMI8658_CMD_RST_FIFO);
+            (void)wr(QMI8658_FIFO_CTRL,
+                     qmi8658_fifo_ctrl(s_acfg.fifo_size,
+                                       QMI8658_FIFO_STREAM));
+        }
+        return 0u;
+    }
+    const uint8_t cmd = nang_rd_cmd(&s_rd);
+    const bool done = ctrl9(cmd);
     if (nang_rd_result(&s_rd, done)) {
         log_rd(cmd);
     }
     size_t got = 0u;
-    uint8_t c[2];
-    if (done) {
-        (void)wr(QMI8658_CTRL9, 0x00u);   /* the acknowledgement */
-    }
-    if (done && rd(QMI8658_FIFO_SMPL_CNT, c, sizeof c)) {
-        const qmi8658_fifo_status_t fs = qmi8658_fifo_status(c[1], c[0]);
-        uint8_t b[FIFO_MAX * QMI8658_ACC_FRAME];
-        const size_t bytes = fs.bytes < sizeof b ? fs.bytes : sizeof b;
-        if (!s_count_logged) {
-            s_count_logged = true;
-            ESP_LOGI(TAG, "FIFO read: %u bytes counted, status 0x%02X",
-                     (unsigned)fs.bytes, (unsigned)c[1]);
-        }
-        if (bytes > 0u && rd(QMI8658_FIFO_DATA, b, bytes)) {
-            got = qmi8658_fifo_parse_acc(b, bytes, s, max);
-        }
+    if (done && rd(QMI8658_FIFO_DATA, b, bytes)) {
+        s_batch.bytes = (uint16_t)bytes;
+        got = qmi8658_fifo_parse_acc(b, bytes, s, max);
     }
     (void)wr(QMI8658_FIFO_CTRL,
              qmi8658_fifo_ctrl(s_acfg.fifo_size, QMI8658_FIFO_STREAM));
     return got;
+}
+
+/**
+ * @brief Keep one batch for `ang raw` while it asks.
+ * @param raw the samples
+ * @param n   their number
+ * @param v   the guard's verdict
+ */
+static void raw_keep(const qmi8658_raw3_t *raw, size_t n, qmi8658_batch_t v)
+{
+    taskENTER_CRITICAL(&s_mux);
+    if (s_raw_have < RAW_BATCHES && s_raw_on) {
+        raw_rec_t *r = &s_raw[s_raw_have++];
+        r->cnt = s_batch.cnt;
+        r->status = s_batch.status;
+        r->bytes = s_batch.bytes;
+        r->reset = s_batch.reset;
+        r->regs = s_batch.regs;
+        r->verdict = (uint8_t)v;
+        r->n = (uint8_t)n;
+        memcpy(r->s, raw, n * sizeof raw[0]);
+    }
+    taskEXIT_CRITICAL(&s_mux);
 }
 
 /**
@@ -374,10 +487,15 @@ static void keep(const hinge_t *h, size_t n)
 static void frame(uint32_t count)
 {
     qmi8658_raw3_t raw[FIFO_MAX];
+    memset(&s_batch, 0, sizeof s_batch);
     size_t n = s_rd.mode == NANG_RD_REGS ? 0u : read_fifo(raw, FIFO_MAX);
     if (n == 0u) {
         n = read_regs(raw);
+        s_batch.regs = n > 0u;
     }
+    const qmi8658_batch_t verdict = qmi8658_batch_check(raw, n, s_acfg.fs,
+                                                        &s_dom);
+    raw_keep(raw, n, verdict);
     const uint64_t now_us = node_us();
     const uint32_t t_us = (uint32_t)now_us;           /* the packet's field */
     const uint32_t t_ms = (uint32_t)(now_us / 1000u); /* the node's ms clock */
@@ -394,8 +512,12 @@ static void frame(uint32_t count)
     }
     taskENTER_CRITICAL(&s_mux);
     s_sensor = nang_sensor_frame(s_sensor, &s_fails, n > 0u);
-    for (size_t k = 0u; k < n; ++k) {
-        nang_cal_add(&s_gather, g[k], t_ms);
+    if (verdict == QMI8658_BATCH_OK) {
+        for (size_t k = 0u; k < n; ++k) {
+            nang_cal_add(&s_gather, g[k], t_ms);
+        }
+    } else if (n > 0u && s_gather.face >= 0) {
+        ++s_cal_drops;   /* not whole accelerometer samples, it seems */
     }
     const acc_cal_t cal = s_cal;
     const bool zeroed = s_zero.set;
@@ -612,20 +734,22 @@ static void ang_line(char *buf, size_t n)
     const bool zero = s_zero.set;
     const uint8_t cnt = s_n;
     const uint8_t st = s_sensor;
+    const uint32_t drops = s_cal_drops;
     taskEXIT_CRITICAL(&s_mux);
     if (!have) {
         (void)snprintf(buf, n, "no frame; sensor %u", (unsigned)st);
         return;
     }
     const char *way = s_rd.mode == NANG_RD_REGS ? "registers"
-                      : s_rd.mode == NANG_RD_FIFO_0D ? "FIFO 0x0D"
-                                                     : "FIFO 0x05";
+                                                : "FIFO 0x05";
     (void)snprintf(buf, n, "X %.2fdeg q%.3fg, Y %.2fdeg q%.3fg, axis %c, "
-                   "n %u, %s, zero %s, read %s, %.1fC",
+                   "n %u, %s, zero %s, read %s, %.1fC, FIFO resets %lu, "
+                   "cal drops %lu",
                    (double)h.ang_x, (double)h.qx, (double)h.ang_y,
                    (double)h.qy, s_axis == HINGE_AXIS_Y ? 'Y' : 'X',
                    (unsigned)cnt, cal ? "calibrated" : "UNCAL",
-                   zero ? "set" : "none", way, (double)s_temp);
+                   zero ? "set" : "none", way, (double)s_temp,
+                   (unsigned long)s_fifo_resets, (unsigned long)drops);
 }
 
 /** @brief Nothing holds the node in the role.  @return false. */
@@ -714,10 +838,13 @@ bool node_ang_view(naf_live_t *v)
     if (s_gather.face >= 0 && s_gather.started) {
         const uint32_t t = now - s_gather.t0;
         v->cal_ms = (uint16_t)(t < NAF_CAL_MS ? t : NAF_CAL_MS);
-        const float mg = acc_cal_face_spread(&s_gather.cur) * 1000.0f;
-        v->cal_spread_mg = (uint16_t)(mg < 0.0f ? 0.0f
-                                      : mg > 65535.0f ? 65535.0f : mg);
+        const float mg = nang_cal_spread(&s_gather) * 1000.0f + 0.5f;
+        v->cal_spread_mg = (uint16_t)(mg > 65535.0f ? 65535.0f : mg);
     }
+    const nang_face_res_t why = nang_cal_why(&s_gather, now, &v->cal_why_mg);
+    v->cal_why = (uint8_t)(why == NANG_FACE_SHAKY ? NAF_WHY_MOVED
+                           : why == NANG_FACE_GAP ? NAF_WHY_GAP
+                                                  : NAF_WHY_NONE);
     v->cal_mg = s_cal_mg;
     taskEXIT_CRITICAL(&s_mux);
     return true;
@@ -816,7 +943,7 @@ bool node_ang_cal_poll(void)
 
 bool node_ang_cal_solve(uint16_t g_mg[NAF_CAL_STEPS], bool *saved)
 {
-    static nang_cal_t k;   /* 100 bytes off the caller's stack */
+    static nang_cal_t k;   /* off the caller's stack */
     taskENTER_CRITICAL(&s_mux);
     k = s_gather;
     taskEXIT_CRITICAL(&s_mux);
@@ -941,7 +1068,7 @@ static int cmd_cal_face(int face)
         const uint32_t now = (uint32_t)(node_us() / 1000u);
         float m[3];
         taskENTER_CRITICAL(&s_mux);
-        const float spread = acc_cal_face_spread(&s_gather.cur);
+        const float spread = nang_cal_spread(&s_gather);
         const nang_face_res_t r = nang_cal_take(&s_gather, now);
         memcpy(m, s_gather.mean[face], sizeof m);
         if (r == NANG_FACE_TAKEN) {
@@ -954,7 +1081,8 @@ static int cmd_cal_face(int face)
             return 0;
         }
         if (r == NANG_FACE_SHAKY) {
-            printf("moved (spread %.1fmg): again\n", (double)spread * 1000.0);
+            printf("moved (40ms means spread %.1fmg): again\n",
+                   (double)spread * 1000.0);
         } else if (r == NANG_FACE_GAP) {
             printf("no samples for 100ms: again\n");
         }
@@ -971,7 +1099,7 @@ static int cmd_cal_face(int face)
  *  @return 0 when kept */
 static int cmd_cal_solve(void)
 {
-    static nang_cal_t k;   /* 100 bytes off the console's stack */
+    static nang_cal_t k;   /* off the console's stack */
     taskENTER_CRITICAL(&s_mux);
     const bool gui = s_cal_gui;
     k = s_gather;
@@ -1005,6 +1133,59 @@ static int cmd_cal_solve(void)
     return kept ? 0 : 1;
 }
 
+/**
+ * @brief `ang raw`: the next RAW_BATCHES batches as read: FIFO_SMPL_CNT,
+ *        FIFO_STATUS, the bytes from FIFO_DATA, each sample in mg (the
+ *        chip's axes), the guard's verdict.
+ * @return 0 when all came
+ */
+static int cmd_raw(void)
+{
+    static raw_rec_t r[RAW_BATCHES];   /* off the console's stack */
+    static const char *const k_verdict[] = { "ok", "empty", "|g| out",
+                                             "axis" };
+    taskENTER_CRITICAL(&s_mux);
+    s_raw_have = 0u;
+    s_raw_on = true;
+    taskEXIT_CRITICAL(&s_mux);
+    uint8_t have = 0u;
+    for (unsigned ms = 0u; ms < RAW_WAIT_MS && have < RAW_BATCHES;
+         ms += 20u) {
+        vTaskDelay(pdMS_TO_TICKS(20));
+        taskENTER_CRITICAL(&s_mux);
+        have = s_raw_have;
+        taskEXIT_CRITICAL(&s_mux);
+    }
+    taskENTER_CRITICAL(&s_mux);
+    s_raw_on = false;
+    have = s_raw_have;
+    memcpy(r, s_raw, sizeof r);
+    const uint32_t drops = s_cal_drops;
+    taskEXIT_CRITICAL(&s_mux);
+    const int32_t lsb = qmi8658_lsb_per_g(s_acfg.fs);
+    for (uint8_t b = 0u; b < have; ++b) {
+        const qmi8658_fifo_status_t fs = qmi8658_fifo_status(r[b].status,
+                                                             r[b].cnt);
+        printf("batch %u: count %u words (%u bytes), status 0x%02X, "
+               "read %u bytes%s, %u samples, %s\n", (unsigned)b,
+               (unsigned)fs.words, (unsigned)fs.bytes,
+               (unsigned)r[b].status, (unsigned)r[b].bytes,
+               r[b].reset ? ", FIFO reset" : r[b].regs ? ", registers" : "",
+               (unsigned)r[b].n,
+               r[b].verdict < 4u ? k_verdict[r[b].verdict] : "?");
+        for (uint8_t k = 0u; k < r[b].n; ++k) {
+            printf("  %ld %ld %ld mg\n",
+                   (long)r[b].s[k].x * 1000L / (long)lsb,
+                   (long)r[b].s[k].y * 1000L / (long)lsb,
+                   (long)r[b].s[k].z * 1000L / (long)lsb);
+        }
+    }
+    printf("%u of %u batches; FIFO resets %lu, batches kept from "
+           "CALIBRATE %lu\n", (unsigned)have, RAW_BATCHES,
+           (unsigned long)s_fifo_resets, (unsigned long)drops);
+    return have == RAW_BATCHES ? 0 : 1;
+}
+
 /** @brief `ang cal clear`: no calibration, none kept.  @return 0 when
  *  the record is gone */
 static int cmd_cal_clear(void)
@@ -1034,6 +1215,9 @@ static int cmd_ang(int argc, char **argv)
     if (argc >= 2 && strcmp(argv[1], "zero") == 0) {
         return cmd_zero(argc >= 3 && strcmp(argv[2], "clear") == 0);
     }
+    if (argc == 2 && strcmp(argv[1], "raw") == 0) {
+        return cmd_raw();
+    }
     if (argc == 3 && strcmp(argv[1], "axis") == 0) {
         return cmd_axis(argv[2]);
     }
@@ -1048,8 +1232,8 @@ static int cmd_ang(int argc, char **argv)
     }
     char line[200];
     ang_line(line, sizeof line);
-    printf("%s\nang zero [clear] | ang axis x|y | ang cal face 0..5 | "
-           "ang cal solve | ang cal clear\n", line);
+    printf("%s\nang zero [clear] | ang axis x|y | ang raw | "
+           "ang cal face 0..5 | ang cal solve | ang cal clear\n", line);
     return 0;
 }
 
@@ -1057,7 +1241,8 @@ void node_ang_console_register(void)
 {
     static const esp_console_cmd_t cmd = {
         .command = "ang",
-        .help = "The angle role: zero, axis, the 6-face calibration",
+        .help = "The angle role: zero, axis, raw samples, the 6-face "
+                "calibration",
         .func = cmd_ang,
     };
     nc_console_add(&cmd, 1u);

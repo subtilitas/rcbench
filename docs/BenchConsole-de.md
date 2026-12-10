@@ -692,6 +692,29 @@ angeschlossen, bestimmt der langsamere Leser das Ausgabetempo. Ein
 USB-Host, der den Port offen lässt, aber das Lesen einstellt, hält die
 Ausgabe ebenfalls auf.
 
+## Die Rohwerte des Winkelknotens: `ang raw`
+
+Die Knoten-Firmware in der Rolle ANGLE (`firmware/node/main/node_ang.c`)
+beantwortet `ang raw` auf ihrer seriellen USB-Konsole. Sie gibt die
+nächsten 20 Stapel aus, je einen 20ms-Frame, so wie sie aus dem QMI8658
+gelesen wurden: FIFO_SMPL_CNT in Wörtern und Bytes (2 Byte je Wort),
+FIFO_STATUS, die aus FIFO_DATA gelesenen Bytes, jeden Messwert in mg in
+den Achsen des Chips und das Urteil der Prüfung (`ok`, `|g| out`, `axis`,
+`empty`). Ein Stapel aus den Beschleunigungsregistern zeigt `registers`;
+eine Zahl, die keine ganzen Messwerte ergab, zeigt `FIFO reset`. Die
+letzte Zeile zählt die FIFO-Resets und die von KALIBRIEREN
+zurückgehaltenen Stapel seit dem Start. Die 20 Stapel dauern 400ms; nach
+2s gibt der Befehl aus, was er hat.
+
+```text
+ang raw
+batch 0: count 15 words (30 bytes), status 0x10, read 30 bytes, 5 samples, ok
+  -3 4 1001 mg
+  -2 3 1000 mg
+  ...
+20 of 20 batches; FIFO resets 0, batches kept from CALIBRATE 0
+```
+
 ## Grenzen
 
 - Die Konsole liest nichts, solange der IOmcu Flash schreibt: eine dann

@@ -105,7 +105,6 @@ uint8_t nang_rd_cmd(const nang_rd_t *r)
 {
     switch (r->mode) {
     case NANG_RD_FIFO_05: return QMI8658_CMD_REQ_FIFO;
-    case NANG_RD_FIFO_0D: return 0x0Du;
     default:              return 0u;
     }
 }
@@ -127,7 +126,7 @@ bool nang_rd_result(nang_rd_t *r, bool done)
         return false;
     }
     r->misses = 0u;
-    r->mode = r->mode == NANG_RD_FIFO_05 ? NANG_RD_FIFO_0D : NANG_RD_REGS;
+    r->mode = NANG_RD_REGS;
     return true;
 }
 
@@ -315,7 +314,27 @@ void nang_cal_init(nang_cal_t *k)
 {
     memset(k, 0, sizeof *k);
     k->face = -1;
+    k->why = (uint8_t)NANG_FACE_NONE;
     acc_cal_face_reset(&k->cur);
+}
+
+/**
+ * @brief Begin the face's window again at @p now: no samples, no blocks.
+ * @param k   the gathering
+ * @param now the time, ms
+ */
+static void restart(nang_cal_t *k, uint32_t now)
+{
+    acc_cal_face_reset(&k->cur);
+    memset(k->b_sum, 0, sizeof k->b_sum);
+    memset(k->m_min, 0, sizeof k->m_min);
+    memset(k->m_max, 0, sizeof k->m_max);
+    k->b_n = 0u;
+    k->blocks = 0u;
+    k->b_t0 = now;
+    k->started = false;
+    k->t0 = now;
+    k->t_last = now;
 }
 
 bool nang_cal_begin(nang_cal_t *k, int face, uint32_t now)
@@ -323,25 +342,26 @@ bool nang_cal_begin(nang_cal_t *k, int face, uint32_t now)
     if (face < 0 || face >= ACC_CAL_FACES) {
         return false;
     }
-    acc_cal_face_reset(&k->cur);
+    restart(k, now);
     k->face = (int8_t)face;
-    k->started = false;
-    k->t0 = now;
-    k->t_last = now;
+    k->why = (uint8_t)NANG_FACE_NONE;
+    k->why_mg = 0u;
     return true;
 }
 
 /**
- * @brief Begin the face's window again at @p now.
+ * @brief Begin again at @p now and keep the reason.
  * @param k   the gathering
+ * @param r   NANG_FACE_SHAKY or NANG_FACE_GAP
  * @param now the time, ms
  */
-static void restart(nang_cal_t *k, uint32_t now)
+static void again(nang_cal_t *k, nang_face_res_t r, uint32_t now)
 {
-    acc_cal_face_reset(&k->cur);
-    k->started = false;
-    k->t0 = now;
-    k->t_last = now;
+    const float mg = nang_cal_spread(k) * 1000.0f + 0.5f;
+    k->why = (uint8_t)r;
+    k->why_mg = (uint16_t)(mg > 65535.0f ? 65535.0f : mg);
+    k->why_ms = now;
+    restart(k, now);
 }
 
 /**
@@ -356,20 +376,87 @@ static bool gap(uint32_t then, uint32_t now)
     return (int32_t)(now - then) > (int32_t)NANG_FACE_GAP_MS;
 }
 
+/**
+ * @brief Close the block under way: its mean into the blocks' range.
+ * @param k the gathering
+ */
+static void close_block(nang_cal_t *k)
+{
+    for (int a = 0; a < 3; ++a) {
+        const float m = k->b_sum[a] / (float)k->b_n;
+        if (k->blocks == 0u || m < k->m_min[a]) {
+            k->m_min[a] = m;
+        }
+        if (k->blocks == 0u || m > k->m_max[a]) {
+            k->m_max[a] = m;
+        }
+        k->b_sum[a] = 0.0f;
+    }
+    k->b_n = 0u;
+    if (k->blocks < UINT16_MAX) {
+        k->blocks++;
+    }
+}
+
 void nang_cal_add(nang_cal_t *k, const float g[3], uint32_t now)
 {
     if (k->face < 0) {
         return;
     }
     if (k->started && gap(k->t_last, now)) {
-        restart(k, now);
+        again(k, NANG_FACE_GAP, now);
     }
     if (!k->started) {
         k->started = true;
         k->t0 = now;
+        k->b_t0 = now;
+    }
+    if (k->b_n > 0u && (int32_t)(now - k->b_t0) >= (int32_t)NANG_BLOCK_MS) {
+        close_block(k);
+        k->b_t0 = now;
     }
     acc_cal_face_add(&k->cur, g);
+    for (int a = 0; a < 3; ++a) {
+        k->b_sum[a] += g[a];
+    }
+    if (k->b_n < UINT16_MAX) {
+        k->b_n++;
+    }
     k->t_last = now;
+}
+
+/**
+ * @brief The block means' spread, the block under way's mean with them
+ *        when @p open.
+ * @param k    the gathering
+ * @param open the block under way joins
+ * @return g; 0 before 2 means
+ */
+static float spread_of(const nang_cal_t *k, bool open)
+{
+    const unsigned n = (unsigned)k->blocks + (open ? 1u : 0u);
+    float s = 0.0f;
+    if (n < 2u) {
+        return s;
+    }
+    for (int a = 0; a < 3; ++a) {
+        float lo = k->m_min[a];
+        float hi = k->m_max[a];
+        if (open) {
+            const float m = k->b_sum[a] / (float)k->b_n;
+            lo = m < lo ? m : lo;
+            hi = m > hi ? m : hi;
+        }
+        if (hi - lo > s) {
+            s = hi - lo;
+        }
+    }
+    return s;
+}
+
+float nang_cal_spread(const nang_cal_t *k)
+{
+    return spread_of(k, false);
 }
 
 nang_face_res_t nang_cal_take(nang_cal_t *k, uint32_t now)
@@ -378,11 +465,11 @@ nang_face_res_t nang_cal_take(nang_cal_t *k, uint32_t now)
         return NANG_FACE_NONE;
     }
     if (gap(k->t_last, now)) {
-        restart(k, now);
+        again(k, NANG_FACE_GAP, now);
         return NANG_FACE_GAP;
     }
-    if (acc_cal_face_spread(&k->cur) >= ACC_CAL_STILL_G) {
-        restart(k, now);
+    if (nang_cal_spread(k) >= NANG_STILL_G) {
+        again(k, NANG_FACE_SHAKY, now);
         return NANG_FACE_SHAKY;
     }
     float mean[3];
@@ -390,10 +477,37 @@ nang_face_res_t nang_cal_take(nang_cal_t *k, uint32_t now)
         || k->cur.n < NANG_FACE_MIN || !acc_cal_face_mean(&k->cur, mean)) {
         return NANG_FACE_BUSY;
     }
+    /* Every sample of the mean lies in a block the stillness sees: the
+     * block under way joins once it holds half a finished block's
+     * samples on average; a shorter one waits for the next batch. */
+    if (k->b_n > 0u) {
+        const uint32_t closed = k->cur.n - k->b_n;
+        if (2u * (uint32_t)k->b_n * (uint32_t)k->blocks < closed) {
+            return NANG_FACE_BUSY;
+        }
+        if (spread_of(k, true) >= NANG_STILL_G) {
+            again(k, NANG_FACE_SHAKY, now);
+            return NANG_FACE_SHAKY;
+        }
+    }
     memcpy(k->mean[k->face], mean, sizeof mean);
     k->have = (uint8_t)(k->have | (1u << (unsigned)k->face));
     k->face = -1;
     return NANG_FACE_TAKEN;
+}
+
+nang_face_res_t nang_cal_why(const nang_cal_t *k, uint32_t now,
+                             uint16_t *mg)
+{
+    const nang_face_res_t r = (nang_face_res_t)k->why;
+    if (k->face < 0 || (r != NANG_FACE_SHAKY && r != NANG_FACE_GAP)
+        || (int32_t)(now - k->why_ms) >= (int32_t)NANG_WHY_MS) {
+        return NANG_FACE_NONE;
+    }
+    if (mg != NULL) {
+        *mg = k->why_mg;
+    }
+    return r;
 }
 
 bool nang_frame_fresh(bool have, uint32_t frame_ms, uint32_t now)
