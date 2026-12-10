@@ -656,6 +656,9 @@ TEST_CASE(the_lists_save_takes_setups_pending_changes)
     home_tag();
     CHECK(!motor_screen_settings_shown());
 
+    /* SETUP by its tile, from the menu: MOTOR & ESC opens SETUP only by
+     * BALANCE's BALANCE NODE, whose home tag returns to it. */
+    ui_router_goto(SCREEN_OVERVIEW);
     ui_router_goto(SCREEN_SETUP);
     home_tag();
     CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);

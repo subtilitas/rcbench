@@ -17,7 +17,7 @@ A balance result consists of a magnitude and an angle. Use the right card to sel
 | Control or row | Function |
 |---|---|
 | PROPELLER, EDF | selects the rotor type; EDF means electric ducted fan |
-| BLADES, `-`, `+` | sets the blade count from 2 to 6; tap the count to open the keypad |
+| BLADES, `-`, `+` | sets the blade count from 2 to 12; tap the count to open the keypad |
 | VIBRATION | vibration, in g |
 | ANGLE | angle of the heavy spot, in ° |
 | ADD | mass to add, in g |
@@ -31,7 +31,7 @@ For a ducted fan the correction is an angle on the hub, `hub, 265°`, because a 
 
 ![The blade count's keypad, 5 typed](view:balance-keypad)
 
-The keypad covers both cards. OK accepts counts from 2 to 6. Any other count leaves the keypad open and shows the allowed range in the warning colour. CANCEL, the home tag or a tab closes it without changing the count.
+The keypad covers both cards. OK accepts counts from 2 to 12. Any other count leaves the keypad open and shows the allowed range in the warning colour. CANCEL, the home tag or a tab closes it without changing the count.
 
 Without an index pulse, balancing requires four runs: a baseline, followed by runs with a trial mass at 0, 120 and 240°. An index pulse reduces the number of runs to two.
 

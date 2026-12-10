@@ -888,8 +888,8 @@ A keypad or a keyboard whose area reaches further paints its whole area
 and stops its keys there, so an alert covers no key. On SERVO the keypads'
 keys are then 145 x 88px and the keyboards' 55 x 72px; on SUPPLY the
 keypad's are 145 x 76px; on the ESC STICK search keyboard 59 x 57px; on
-MOTOR & ESC's OPTIONS the keypad's are 145 x 89px; on BALANCE the blade
-count's keypad's are 242 x 72px.
+MOTOR & ESC's OPTIONS the keypad's are 145 x 89px; on BALANCE and on
+MOTOR & ESC > BALANCE the blade count's keypad's are 242 x 72px.
 
 ## The footer and the settings list
 
@@ -1513,44 +1513,92 @@ whole run. LOGS groups `out`, `port` and `supply` columns under INA3221.
 ![BALANCE with both runs of the two-run method taken](img/motor-balance.png)
 
 BALANCE takes the runs of a balance with the balance node
-([Balancing](Balance.md#measuring-with-the-balance-node)). The pane under
-the tabs is 600 x 150px:
+([Balancing](Balance.md#measuring-with-the-balance-node)) and names the one
+action that comes next. The pane under the tabs is 600 x 150px, top down:
 
-- The live line: the node's 1x magnitude, angle, rpm and quality word, and
-  the trial mass at the right (Trial mass, SETUP > WIRELESS). With
-  Balance node OFF or no node bound it reads `NO BALANCE NODE: BIND ONE IN
-  WIRELESS`; a report older than 1000ms, or a bound node whose link is
-  down, reads `--`.
-- A TAKE key a finger tall for each run: BASELINE and TRIAL 0° with 2 RUNS,
-  BASELINE, TRIAL 0°, TRIAL 120° and TRIAL 240° with 4 RUNS, BARE, STRIP ON
-  A and STRIP ON B with 3 RUNS. A press takes
-  the next 8 reports, 2s, while the other keys wait. Under each key its
-  run: `TAKING n/8`, the mean (`0.42g 265°` with two runs, the magnitude
-  with four), or why it failed: `NO REPORT` (1000ms without one),
-  `SENSOR FAULT`, `CLIPPED`, `RPM RANGE`, `INDEX FAULT`, `MODE CHANGED`
-  (a report the node marks unusable, [Balancing](Balance.md#measuring-with-the-balance-node)),
-  `RPM NEEDED` (no rpm written and two peaks are each other's harmonic),
+- The step line, 20px: the next action in 10 x 20, or in 8 x 16 when the
+  line is wider than 600px. Green for the next step, amber for what stops
+  the balance, cyan for its end. The key it names is drawn green.
+- The live line, 16px in 8 x 16: the node's 1x magnitude, angle, rpm and
+  quality word, and the trial mass at the right (Trial mass, SETUP >
+  WIRELESS). A report older than 1000ms, or a bound node whose link is
+  down, reads `--`. Once every run is taken the line under the correction
+  stands there instead.
+- A TAKE key a finger tall for each run, with the run's state inside under
+  its label: BASELINE and TRIAL 0° with 2 RUNS, BASELINE, TRIAL 0°,
+  TRIAL 120° and TRIAL 240° with 4 RUNS, BARE, STRIP ON A and STRIP ON B
+  with 3 RUNS. A press takes the next 8 reports, 2s, while the other keys
+  wait. The state: `TAKING n/8`, the mean (`0.42g 265°` with two runs, the
+  magnitude with four), or why it failed: `NO REPORT` (1000ms without
+  one), `SENSOR FAULT`, `CLIPPED`, `RPM RANGE`, `INDEX FAULT`,
+  `MODE CHANGED` (a report the node marks unusable,
+  [Balancing](Balance.md#measuring-with-the-balance-node)), `RPM NEEDED`
+  (no rpm written and two peaks are each other's harmonic),
   `NO REVOLUTION`, `NO INDEX` (two runs need the index), `RPM MOVED`
   (more than 5% from the run's first report) or, under a trial,
   `NOT BASELINE RPM` (its mean rpm more than 5% from the baseline's).
-- 2 RUNS, 3 RUNS (BLADES 2 only,
+  While Balance node is OFF or no node is bound, BALANCE NODE takes this
+  row, 600 x 48px: on a SAFE bench it opens SETUP > WIRELESS on the
+  BALANCE NODE entry, and the home tag there returns to MOTOR & ESC.
+  ARMED it opens nothing and the band reads
+  `SWITCH TO SAFE FIRST: BALANCE NODE OPENS SETUP ONLY ON A SAFE BENCH`.
+- The lower row, keys 48px tall in 8 x 16: 2 RUNS, 3 RUNS (BLADES 2 only,
   [Balancing](Balance.md#three-runs-without-an-index)), 4 RUNS and CLEAR,
-  in the 8 x 16 face. A method change clears the runs, and so do
-  BLADES, PROPELLER or EDF, Balance node OFF or ON, another node bound and
-  a node restart ([Balancing](Balance.md#measuring-with-the-balance-node)).
-- Once every run is taken: `ADD 0.35g  WHERE between 1 and 2` (on an EDF,
-  `hub, 265°`), solved again when the trial mass changes, and under it
-  what became of the CSV row (`Row waiting for the card`,
-  `Row written: BENCH/BALANCE/BALANCE.CSV`,
-  `Row NOT written: no card or write failed`), or the solver's word:
-  `WEAK` with the trial's effect in % and the row's fate
-  (`WEAK 12% effect: row written`), `NO EFFECT`, `INCONSISTENT`,
-  `NO RESULT`. With 3 RUNS: `ADD 1.23g ON BLADE B (2.5x)` and under it
-  `+/-0.12x; 45mg across blades stays`, or `BELOW TARGET`,
-  `STRIP TOO LIGHT`, `RUNS DISAGREE`.
+  60px each; `-` (48px), the blade count (`2 BLADES`, 88px) and `+`
+  (48px); PROPELLER (84px) and EDF (50px). The blade count and the rotor
+  are BALANCE's: a change on either screen shows on the other. `-` and `+`
+  step 2 to 12 on the press. A tap on the count opens its keypad, the one
+  BALANCE uses (1008 x 428px from body y 64, keys 242 x 72px), on a SAFE
+  bench; ARMED the band reads
+  `SWITCH TO SAFE TO TYPE THE BLADE COUNT; - AND + WORK WHILE ARMED`. The
+  keypad covers DISARM, so a switch to ARMED while it is open closes it;
+  CANCEL and the home tag close it with nothing changed.
 
-The keys act on the press and drive no output, so they work while ARMED.
-TAKE without a fresh report takes nothing and the band reads
+A method change clears the runs, and so do BLADES, PROPELLER or EDF,
+Balance node OFF or ON, another node bound and a node restart
+([Balancing](Balance.md#measuring-with-the-balance-node)). A change of
+BLADES or the rotor on this pane with a run taken says so on the band:
+`BLADES CHANGED: THE RUNS ARE CLEARED` or
+`PROPELLER OR EDF CHANGED: THE RUNS ARE CLEARED`.
+
+The step line, first that holds, with the trial mass at 0.50g:
+
+| State | Step line | Green key |
+| --- | --- | --- |
+| every run taken, a correction | `DONE: REMOVE THE TRIAL, ADD 0.35g between 2 and 1` (on an EDF `hub, 265°`); 3 RUNS: `DONE: REMOVE THE STRIP, ADD 1.23g ON BLADE B (2.5x)` | none |
+| every run taken, 3 RUNS at or under 0.03g | `DONE: BELOW TARGET, NOTHING TO ADD` | none |
+| every run taken, no correction | `NO EFFECT: HEAVIER TRIAL MASS, CLEAR AND START AGAIN`, `RUNS FIT NO ROTOR: CLEAR AND TAKE THEM AGAIN`, `STRIP TOO LIGHT: HEAVIER STRIP, CLEAR AND START AGAIN`, `RUNS DISAGREE: CLEAR AND TAKE THEM AGAIN`, `NO RESULT: CLEAR AND TAKE THE RUNS AGAIN` | CLEAR |
+| Balance node OFF or no node bound | `NO BALANCE NODE: PRESS BALANCE NODE, SWITCH IT ON, SCAN, BIND` | BALANCE NODE |
+| a run averaging | `HOLD THE THROTTLE STEADY: TAKING TRIAL 0° 3/8` | none |
+| bound, no fresh report | `NO REPORT FROM THE NODE: CHECK ITS CELL, KEEP IT IN REACH` | none |
+| the next run failed | its reason and its key again, e.g. `NOT BASELINE RPM: THROTTLE AS FOR BASELINE, PRESS TRIAL 0° AGAIN`; `NO INDEX: AIM THE INDEX SENSOR AT THE MARK OR PICK 4 RUNS` | that run's key; 4 RUNS for `NO INDEX` |
+| 2 RUNS on reports without the index | `NO INDEX IN THE REPORTS: 2 RUNS NEED THE MARK, PICK 4 RUNS` | 4 RUNS |
+| nothing taken, no revolution counted | `1 SET BLADES AND PROPELLER OR EDF, RUN THE MOTOR AT ONE THROTTLE` | none |
+| the baseline (step 2) | `2 HOLD THE THROTTLE STEADY, PRESS BASELINE` (`BARE` with 3 RUNS) | BASELINE |
+| the trial at 0° (step 3) | `3 STOP, TAPE 0.50g ON BLADE 1, SAME THROTTLE, PRESS TRIAL 0°`; EDF: `... ON THE HUB AT BLADE 1 ...`; 3 RUNS: `3 STOP, STRIP ON EITHER BLADE (= A), SAME THROTTLE, PRESS STRIP ON A` | TRIAL 0° |
+| the trials at 120° and 240° (steps 4 and 5) | `4 STOP, MASS TO 120° FROM BLADE 1, SAME THROTTLE, PRESS TRIAL 120°`; EDF: `4 STOP, HUB MASS TO 120° ...`; 3 RUNS: `4 STOP, SAME STRIP TO BLADE B, SAME THROTTLE, PRESS STRIP ON B` | that trial |
+
+Runs an unbind kept keep their correction on the step line. The other
+abort reasons read `NO REPORT: KEEP THE NODE IN REACH`,
+`NO REVOLUTION: RUN THE MOTOR`, `RPM MOVED: HOLD THE THROTTLE STEADY`,
+`SENSOR FAULT: CHECK THE SENSOR'S WIRES`,
+`CLIPPED: VIBRATION TOO HIGH, LESS THROTTLE`,
+`RPM RANGE: CHECK THE ESC'S RPM`,
+`INDEX FAULT: CHECK THE MARK AND ITS SENSOR`,
+`RPM NEEDED: GIVE THE RPM FROM THE ESC` and `MODE CHANGED: WAIT 2s`,
+each followed by `, PRESS <key> AGAIN`.
+
+| No node | Step 1 |
+| --- | --- |
+| ![BALANCE without a node](img/motor-balance-nonode.png) | ![Step 1, the rotor still](img/motor-balance-step1.png) |
+| **Baseline taken** | **A trial refused** |
+| ![Step 3 after the baseline](img/motor-balance-ref.png) | ![NOT BASELINE RPM on TRIAL 0°](img/motor-balance-abort.png) |
+| **Four runs on an 11-blade EDF** | **The blade count's keypad** |
+| ![Step 4 on an EDF](img/motor-balance-edf.png) | ![The keypad over the body](img/motor-balance-keypad.png) |
+
+The keys act on the press and drive no output, so they work while ARMED;
+BALANCE NODE and the count's keypad need SAFE. TAKE without a fresh report
+takes nothing and the band reads
 `NO FRESH REPORT FROM THE BALANCE NODE: NOTHING TAKEN`.
 
 ### RENAME LOG

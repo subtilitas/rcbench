@@ -9,7 +9,7 @@
  * blade and an angle wrong by a blade spacing.  Neither error is visible on
  * screen, so the screen carries the placement diagrams.
  *
- * The blade count takes 2 to 6 from its "-" and "+" keys, which step on the
+ * The blade count takes 2 to 12 from its "-" and "+" keys, which step on the
  * press, or from the keypad a tap on the count opens over both cards.  A
  * tab tapped while the keypad is open closes it, the count as it was.
  *
@@ -125,9 +125,9 @@ _Static_assert(RULE_Y0 + 5 * RULE_PITCH + RULE_L2 + 16 <= TEXT_FLOOR,
 /** @brief The keypad's height, px: 428. */
 #define KP_H    (UI_ALERT_Y - UI_BAND_H - 4 - KP_Y)
 /** @brief The fewest blades the count takes. */
-#define BLADES_MIN 2
+#define BLADES_MIN BALANCE_BLADES_MIN
 /** @brief The most blades the count takes. */
-#define BLADES_MAX 6
+#define BLADES_MAX BALANCE_BLADES_MAX
 
 /* The rig, drawn side on: a post, an arm, a motor, and the disc it turns. */
 #define BASE_Y   356  /**< the rig's bench top, y px */
@@ -165,7 +165,7 @@ _Static_assert(DISC_CY - DISC_R - 38 - 10 >= CARD_Y + 6,
 
 static struct {
     ui_tabs_t tabs;              /**< BALANCE, TEST RIG, AIRCRAFT */
-    int   blades;                /**< 2 to 6                      */
+    int   blades;                /**< 2 to 12                     */
     int   rotor;                 /**< propeller or ducted fan     */
     gfx_rect_t rotor_btn[ROTOR_COUNT]; /**< PROPELLER and EDF        */
     gfx_rect_t blade_dn;         /**< the count's "-"             */
@@ -241,6 +241,31 @@ static void reset(void)
 int  balance_screen_blades(void) { return s.blades; }
 int  balance_screen_rotor(void)  { return s.rotor; }
 
+bool balance_screen_set_blades(int blades)
+{
+    if (blades < BLADES_MIN) {
+        blades = BLADES_MIN;
+    } else if (blades > BLADES_MAX) {
+        blades = BLADES_MAX;
+    }
+    if (blades == s.blades) {
+        return false;
+    }
+    s.blades = blades;
+    ++s.rev;
+    return true;
+}
+
+bool balance_screen_set_rotor(int rotor)
+{
+    if (rotor < 0 || rotor >= ROTOR_COUNT || rotor == s.rotor) {
+        return false;
+    }
+    s.rotor = rotor;
+    ++s.rev;
+    return true;
+}
+
 const ui_keypad_t *balance_screen_keypad(void) { return &s.kp; }
 
 gfx_rect_t balance_screen_blades_rect(void)
@@ -262,7 +287,7 @@ static void kp_follow(void)
 
 /**
  * @brief One event while the keypad is open: it takes them all.  OK sets
- *        the count; the keypad holds it to 2 to 6.
+ *        the count; the keypad holds it to 2 to 12.
  * @param evt The event.
  */
 static void kp_event(const touch_event_t *evt)
@@ -326,7 +351,7 @@ static bool node_correction(vibe_solution_t *out)
  *        without a node.
  *
  * The model's 265 degrees lies between two blades at every count from 2
- * to 6, so the between-blades wording is exercised.
+ * to 12, so the between-blades wording is exercised.
  *
  * @param ang Receives the angle, degrees from the index mark.
  * @return false when a node is linked and has no correction: nothing is
@@ -749,8 +774,10 @@ static void draw_measure(gfx_canvas_t *c)
         disc_at(a, HUB_R - 4, &rx, &ry);
         disc_at(a, (DISC_R + HUB_R) / 2, &mx2, &my2);
         disc_at(a, DISC_R - 6, &tx, &ty);
-        gfx_capsule_aa(c, rx, ry, mx2, my2, 24, skin);
-        gfx_capsule_aa(c, mx2, my2, tx, ty, 16, skin);
+        /* Narrower from 7 blades on, so 12 stay apart at mid-span. */
+        const bool many = s.blades > 6;
+        gfx_capsule_aa(c, rx, ry, mx2, my2, many ? 16 : 24, skin);
+        gfx_capsule_aa(c, mx2, my2, tx, ty, many ? 10 : 16, skin);
         /* Numbered from the index mark, which is what makes an angle into an
          * instruction rather than a reading. */
         char n[16];
@@ -841,7 +868,7 @@ static void where_text(float ang, char *out, size_t n)
     } else {
         int lo, hi;
         balance_nearest_blades(ang, s.blades, &lo, &hi);
-        /* Bounded so the compiler can see it: both are 1..6, but the
+        /* Bounded so the compiler can see it: both are 1..12, but the
          * format is not told so. */
         snprintf(out, n, TR(BAL_BETWEEN), lo & 0xFF, hi & 0xFF);
     }
@@ -1023,7 +1050,7 @@ static void draw_readings(gfx_canvas_t *c)
     ui_button_font(c, s.blade_dn, "-", ui_theme_color(UI_C_PANEL_HI),
                    false, s.blades > 2, BL_FONT_LABEL);
     ui_button_font(c, s.blade_up, "+", ui_theme_color(UI_C_PANEL_HI),
-                   false, s.blades < 6, BL_FONT_LABEL);
+                   false, s.blades < BLADES_MAX, BL_FONT_LABEL);
 
     gfx_hline(c, x, READ_Y - 8, w, ui_theme_color(UI_C_EDGE));
 

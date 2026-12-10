@@ -296,6 +296,7 @@ SOURCES = [
     "shared/ui/ang_node.c",
     "shared/ui/wireless_ang.c",
     "shared/ui/motor_balance.c",
+    "shared/ui/mbal_guide.c",
     # The label printer: SETUP > WIRELESS > PRINTER, and the requests and
     # the view the screens share with the blec task's controller.
     "shared/ui/wireless_printer.c",

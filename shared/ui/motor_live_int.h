@@ -220,6 +220,11 @@ typedef struct {
     uint32_t      drawn_list[2];
     /** @brief Whether each frame buffer last drew the SETTINGS list */
     bool          drawn_list_shown[2];
+    /** @brief The blade count's keypad's revision each frame buffer last
+     *         drew (motor_balance.h) */
+    uint32_t      drawn_kp[2];
+    /** @brief Whether each frame buffer last drew that keypad */
+    bool          drawn_kp_shown[2];
     bool          target_locked;        /**< whether the TARGET row was drawn locked */
     /* PROGRAM's session as each framebuffer last had it: whether it was
      * shown, its revision, and the output strip's text (a signature). */

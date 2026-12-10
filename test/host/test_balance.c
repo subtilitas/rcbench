@@ -191,10 +191,10 @@ TEST_CASE(the_diagram_stays_in_its_card)
 }
 
 /*
- * The blade stepper clamps to 2..6: pressing past either end is a no-op, not
- * a wrap.
+ * The blade stepper clamps to 2..12: pressing past either end is a no-op,
+ * not a wrap.
  */
-TEST_CASE(the_blade_count_clamps_two_to_six)
+TEST_CASE(the_blade_count_clamps_two_to_twelve)
 {
     fresh();
     CHECK_EQ(balance_screen_blades(), 2);
@@ -202,13 +202,13 @@ TEST_CASE(the_blade_count_clamps_two_to_six)
     tap(BLADE_DN_X, BLADE_Y);                 /* already at the floor */
     CHECK_EQ(balance_screen_blades(), 2);
 
-    for (int i = 0; i < 4; ++i) { tap(BLADE_UP_X, BLADE_Y); }
-    CHECK_EQ(balance_screen_blades(), 6);
+    for (int i = 0; i < 10; ++i) { tap(BLADE_UP_X, BLADE_Y); }
+    CHECK_EQ(balance_screen_blades(), 12);
     tap(BLADE_UP_X, BLADE_Y);                 /* past the ceiling */
-    CHECK_EQ(balance_screen_blades(), 6);
+    CHECK_EQ(balance_screen_blades(), 12);
 
     tap(BLADE_DN_X, BLADE_Y);
-    CHECK_EQ(balance_screen_blades(), 5);
+    CHECK_EQ(balance_screen_blades(), 11);
 }
 
 /* ------------------------------------------------ the blade count keypad */
@@ -243,7 +243,7 @@ TEST_CASE(a_tap_on_the_blade_count_opens_its_keypad)
     CHECK(k->open);
     CHECK_STR_EQ(k->title, TR(BAL_BLADES));
     CHECK_NEAR(k->min, 2.0f, 1e-6f);
-    CHECK_NEAR(k->max, 6.0f, 1e-6f);
+    CHECK_NEAR(k->max, 12.0f, 1e-6f);
     CHECK_EQ(k->decimals, 0);
     CHECK_NEAR(k->value, 3.0f, 1e-6f);
     CHECK(k->area.y + k->area.h <= UI_BODY_H - UI_ALERT_H);
@@ -260,20 +260,27 @@ TEST_CASE(a_tap_on_the_blade_count_opens_its_keypad)
              ui_theme_color(UI_C_ACCENT));
 }
 
-TEST_CASE(the_blade_keypad_takes_two_to_six_and_refuses_the_rest)
+TEST_CASE(the_blade_keypad_takes_two_to_twelve_and_refuses_the_rest)
 {
     fresh();
     tap_count();
-    kp_key(UI_KEY_6);
+    kp_key(UI_KEY_1);
+    kp_key(UI_KEY_1);
     kp_key(UI_KEY_OK);
     CHECK(!balance_screen_keypad()->open);
-    CHECK_EQ(balance_screen_blades(), 6);
+    CHECK_EQ(balance_screen_blades(), 11);
+    tap_count();
+    kp_key(UI_KEY_1);
+    kp_key(UI_KEY_2);
+    kp_key(UI_KEY_OK);
+    CHECK_EQ(balance_screen_blades(), 12);
     tap_count();
     kp_key(UI_KEY_2);
     kp_key(UI_KEY_OK);
     CHECK_EQ(balance_screen_blades(), 2);
     tap_count();
-    kp_key(UI_KEY_7);                         /* above the maximum */
+    kp_key(UI_KEY_1);                         /* above the maximum */
+    kp_key(UI_KEY_3);
     kp_key(UI_KEY_OK);
     CHECK(balance_screen_keypad()->open);
     CHECK(balance_screen_keypad()->refused);
@@ -441,6 +448,13 @@ TEST_CASE(an_angle_names_the_blades_it_falls_between)
     balance_nearest_blades(359.0f, 4, &lo, &hi);
     CHECK_EQ(lo, 4);
     CHECK_EQ(hi, 1);
+    /* And at 11 and 12 blades, two digits each. */
+    balance_nearest_blades(359.0f, 11, &lo, &hi);
+    CHECK_EQ(lo, 11);
+    CHECK_EQ(hi, 1);
+    balance_nearest_blades(305.0f, 12, &lo, &hi);   /* 300 to 330 */
+    CHECK_EQ(lo, 11);
+    CHECK_EQ(hi, 12);
 
     /* Right at the index mark is between the first blade and the second. */
     balance_nearest_blades(0.0f, 5, &lo, &hi);
@@ -591,7 +605,7 @@ TEST_CASE(both_rotor_types_draw_on_the_measure_pane)
 }
 
 /*
- * Every blade count from 2 to 6 draws a rotor.  The blade loop is
+ * Every blade count from 2 to 12 draws a rotor.  The blade loop is
  * count-driven, so running the whole range exercises the placement
  * arithmetic.
  */
@@ -599,7 +613,7 @@ TEST_CASE(every_blade_count_draws)
 {
     fresh();
     int last = 0;
-    for (int b = 2; b <= 6; ++b) {
+    for (int b = 2; b <= 12; ++b) {
         while (balance_screen_blades() < b) { tap(BLADE_UP_X, BLADE_Y); }
         scr->render(&cv, 0);
         const int ink = lit();
@@ -615,7 +629,7 @@ int main(void)
     RUN(the_readings_carry_the_modelled_mark);
     RUN(both_panes_draw_and_differ);
     RUN(the_diagram_stays_in_its_card);
-    RUN(the_blade_count_clamps_two_to_six);
+    RUN(the_blade_count_clamps_two_to_twelve);
     RUN(the_rotor_toggles);
     RUN(an_angle_names_the_blades_it_falls_between);
     RUN(a_negative_angle_does_not_index_before_the_first_blade);
@@ -625,7 +639,7 @@ int main(void)
     RUN(both_rotor_types_draw_on_the_measure_pane);
     RUN(every_blade_count_draws);
     RUN(a_tap_on_the_blade_count_opens_its_keypad);
-    RUN(the_blade_keypad_takes_two_to_six_and_refuses_the_rest);
+    RUN(the_blade_keypad_takes_two_to_twelve_and_refuses_the_rest);
     RUN(a_typed_count_is_the_count_the_steps_reach);
     RUN(the_blade_keypad_cancels_and_covers_what_is_under_it);
     RUN(stop_over_the_blade_keypad_sets_nothing);

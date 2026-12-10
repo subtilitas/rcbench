@@ -626,6 +626,36 @@ static void render_session(gfx_canvas_t *c, unsigned bit, int buf,
 
 static void render_body(gfx_canvas_t *c, unsigned bit, int buf);
 
+/**
+ * @brief BALANCE's blade count keypad over the body (motor_balance.h);
+ *        closing it repaints the screen whole.
+ * @param c The canvas.  @param buf The frame buffer, 0 or 1.
+ * @return true while it is open: nothing else is drawn.
+ */
+static bool render_kp_over(gfx_canvas_t *c, int buf)
+{
+    const bool open = mbal_kp_shown();
+    if (open != s.drawn_kp_shown[buf]) {
+        s.drawn_kp_shown[buf] = open;
+        s.drawn_kp[buf] = UINT32_MAX;
+        if (!open) {
+            motor_invalidate();
+            ++s.ctrl_rev;
+            ++s.arm_rev;
+        }
+    }
+    if (!open) {
+        return false;
+    }
+    if (s.drawn_kp[buf] != mbal_kp_revision()) {
+        s.drawn_kp[buf] = mbal_kp_revision();
+        gfx_fill_rect(c, 0, 0, UI_PANEL_W, UI_BODY_H,
+                      ui_theme_color(UI_C_BG));
+        mbal_kp_render(c);
+    }
+    return true;
+}
+
 /*
  * The session's way and the body's are two functions: the body's frame,
  * 416 bytes on the panel, is not on the stack under a session's page
@@ -640,6 +670,10 @@ void mo_render(gfx_canvas_t *c, int buffer_index)
     /* RENAME LOG's keyboard covers the body; closing it repaints the
      * screen whole. */
     if (mln_render_over(c, buf)) {
+        return;
+    }
+    /* BALANCE's blade count keypad covers the body the same way. */
+    if (render_kp_over(c, buf)) {
         return;
     }
 

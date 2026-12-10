@@ -66,6 +66,7 @@
 #include "hitec_panel.h"
 #include "hitec_rx_link.h"
 #include "balance_screen.h"
+#include "motor_balance.h"
 #include "node_balance.h"
 #include "battery_screen.h"
 #include "analyser_screen.h"
@@ -3588,6 +3589,7 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
          * views are of a SAFE bench after a run, but the one ARMED. */
         if (strcmp(view, "motor-held") == 0
             || strcmp(view, "motor-logname") == 0
+            || strcmp(view, "motor-balance-keypad") == 0
             || strncmp(view, "motor-settings", 14) == 0 || stopped) {
             motor_screen_set_armed(false);
         }
@@ -4398,6 +4400,84 @@ static void pose_node_balance(void)
 }
 
 /**
+ * @brief A balance node's report into the panel's instance, @p n times.
+ * @param r The report; its sequence and clock advance.
+ * @param n How many.
+ */
+static void bal_feed(rcnode_bal_report_t *r, unsigned n)
+{
+    for (unsigned k = 0; k < n; ++k) {
+        ++r->hdr.seq;
+        r->hdr.t_node += 250000u;
+        node_balance_feed(true, r, 10u);
+    }
+}
+
+/**
+ * @brief MOTOR & ESC > BALANCE's steps, each view one state of the step
+ *        line: no node; a node bound, the motor still (step 1); the
+ *        baseline taken, the motor stopped for the trial mass (step 3);
+ *        the trial refused for its rpm; four runs on an 11-blade EDF with
+ *        two taken (step 4); the blade count's keypad over the body on a
+ *        SAFE bench.  "motor-balance" itself is every run taken.
+ * @param view The golden's name.
+ */
+static void pose_motor_balance(const char *view)
+{
+    if (strcmp(view, "motor-balance") == 0) {
+        pose_node_balance();
+        return;
+    }
+    node_balance_reset();
+    if (strcmp(view, "motor-balance-nonode") == 0) {
+        return;
+    }
+    rcnode_bal_report_t r;
+    memset(&r, 0, sizeof r);
+    r.hdr.type = RCNODE_T_BAL_REPORT;
+    r.flags = RCNODE_BF_DC_OK;                  /* the rotor still */
+    if (strcmp(view, "motor-balance-step1") == 0
+        || strcmp(view, "motor-balance-keypad") == 0) {
+        bal_feed(&r, 1u);
+        return;
+    }
+    const bool edf = strcmp(view, "motor-balance-edf") == 0;
+    if (edf) {
+        (void)balance_screen_set_blades(11);
+        (void)balance_screen_set_rotor(ROTOR_EDF);
+        nb_set_method(node_balance_session(), NB_FOUR_RUNS);
+    }
+    r.flags = RCNODE_BF_VALID | RCNODE_BF_INDEX_SEEN | RCNODE_BF_INDEX_STEADY
+              | RCNODE_BF_DC_OK | RCNODE_BF_BLADE_OK | RCNODE_BF_QUALITY;
+    r.quality = 94u;
+    r.revs = 33u;
+    r.rpm = 8000u;
+    r.mag_1x = 420u;
+    r.phase_1x = 2650u;
+    const int runs = edf ? 2 : 1;
+    for (int run = 0; run < runs; ++run) {
+        bal_feed(&r, 1u);
+        (void)nb_take(node_balance_session(), (uint8_t)run, true);
+        bal_feed(&r, NB_CAP_REPORTS);
+        r.mag_1x = 300u;
+        r.phase_1x = 1960u;
+    }
+    if (strcmp(view, "motor-balance-abort") == 0) {
+        /* The trial at 8600rpm, 7.5% over the baseline's. */
+        r.rpm = 8600u;
+        bal_feed(&r, 1u);
+        (void)nb_take(node_balance_session(), 1u, true);
+        bal_feed(&r, NB_CAP_REPORTS);
+        return;
+    }
+    /* Stopped to move the mass: no revolution counted. */
+    r.flags = RCNODE_BF_DC_OK;
+    r.rpm = 0u;
+    r.mag_1x = 0u;
+    bal_feed(&r, 1u);
+}
+
+/**
  * @brief BALANCE and the ANALYSER: the cells and the received frames.
  * @param id   The screen of the shot.
  * @param view The golden's name.
@@ -4423,6 +4503,13 @@ static void pose_analyser_views(ui_screen_id_t id, const char *view)
              * are not reachable. */
             tap(BL_EDF_X, UI_BAND_H + BL_ROTOR_Y);
             for (int i = 0; i < 3; ++i) {
+                tap(BL_UP_X, UI_BAND_H + BL_BLADES_Y);
+            }
+        } else if (strcmp(view, "balance-edf11") == 0) {
+            /* An 11-blade ducted fan: two-digit blade numbers round the
+             * duct. */
+            tap(BL_EDF_X, UI_BAND_H + BL_ROTOR_Y);
+            for (int i = 0; i < 9; ++i) {
                 tap(BL_UP_X, UI_BAND_H + BL_BLADES_Y);
             }
         }
@@ -5198,9 +5285,16 @@ static void pose_shown_views(const char *view)
     if (strcmp(view, "motor-table") == 0) {
         tap(18 + 150, UI_BAND_H + 82 + 20);             /* TABLE */
     }
-    if (strcmp(view, "motor-balance") == 0) {
-        pose_node_balance();
+    if (strncmp(view, "motor-balance", 13) == 0) {
+        pose_motor_balance(view);
         tap(MO_BAL_TAB_X, UI_BAND_H + MO_PANE_Y);       /* BALANCE */
+        if (strcmp(view, "motor-balance-keypad") == 0) {
+            /* The blade count tapped on a SAFE bench, 3 typed. */
+            const gfx_rect_t a = { MO_BAL_X, MO_BAL_Y, MO_BAL_W, MO_BAL_H };
+            const gfx_rect_t k = mbal_key_rect(MBAL_KEY_BL_VAL, a);
+            tap(k.x + k.w / 2, UI_BAND_H + k.y + k.h / 2);
+            kp_type(mbal_keypad(), "3");
+        }
     }
     /* MOTOR & ESC's SETTINGS list: the footer's SETTINGS; the keypad of
      * Capacity, the second setting; scrolled to its end with a change not
@@ -5868,6 +5962,7 @@ int main(int argc, char **argv)
                     && (strcmp(view, "motor-live") != 0 || s_live_armed)
                     && strcmp(view, "motor-held") != 0
                     && strcmp(view, "motor-logname") != 0
+                    && strcmp(view, "motor-balance-keypad") != 0
                     && strcmp(view, "motor-graph") != 0
                     && strcmp(view, "motor-idle") != 0
                     && strcmp(view, "motor-port") != 0

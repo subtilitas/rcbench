@@ -235,6 +235,7 @@ set(SRCS
     wireless_printer.c
     wireless_printer_drv.c
     motor_balance.c
+    mbal_guide.c
     files_draw.c
     files_events.c
     files_text.c

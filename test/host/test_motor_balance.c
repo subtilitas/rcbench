@@ -123,7 +123,13 @@ TEST_CASE(the_balance_tab_draws_its_pane_without_a_node)
         CHECK(r.x >= k_area.x && r.x + r.w <= k_area.x + k_area.w);
         CHECK(r.y >= k_area.y && r.y + r.h <= k_area.y + k_area.h);
     }
-    /* Two runs: two TAKE keys. */
+    /* No node: BALANCE NODE in the TAKE keys' row, across the pane. */
+    CHECK_EQ(mbal_key_rect(MBAL_KEY_TAKE0, k_area).w, 0);
+    CHECK_EQ(mbal_key_rect(MBAL_KEY_BIND, k_area).w, k_area.w);
+    /* A node bound, two runs: two TAKE keys. */
+    node_balance_feed(true, NULL, 0u);
+    CHECK_EQ(mbal_key_rect(MBAL_KEY_BIND, k_area).w, 0);
+    CHECK(mbal_key_rect(MBAL_KEY_TAKE1, k_area).w > 0);
     CHECK_EQ(mbal_key_rect(MBAL_KEY_TAKE2, k_area).w, 0);
     CHECK_EQ(mbal_key_rect(99, k_area).w, 0);
     /* And back to PLOT is PLOT again. */
@@ -168,6 +174,7 @@ TEST_CASE(take_keys_capture_both_runs_and_the_result_draws)
 TEST_CASE(four_runs_show_four_take_keys)
 {
     fresh_tab();
+    node_balance_feed(true, NULL, 0u);          /* bound, no report yet */
     tap_key(MBAL_KEY_FOUR);
     CHECK_EQ(node_balance_session()->method, NB_FOUR_RUNS);
     for (int k = MBAL_KEY_TAKE0; k <= MBAL_KEY_TAKE3; ++k) {
@@ -191,6 +198,7 @@ TEST_CASE(four_runs_show_four_take_keys)
 TEST_CASE(take_without_a_fresh_report_says_so_on_the_band)
 {
     fresh_tab();
+    node_balance_feed(true, NULL, 0u);          /* bound, no report yet */
     ui_router_set_alert(NULL);
     tap_key(MBAL_KEY_TAKE0);
     CHECK_EQ(node_balance_session()->cap[0].state, NB_CAP_EMPTY);
@@ -583,6 +591,7 @@ TEST_CASE(the_live_line_shows_a_word_without_a_figure)
 TEST_CASE(three_runs_take_bare_and_strip_on_each_blade)
 {
     fresh_tab();
+    node_balance_feed(true, NULL, 0u);          /* bound, no report yet */
     const float mag4[4] = { 0.30f, 0.49f, 0.15f, 0.2f };
     const float deg4[4] = { 0 };
     set_runs(NB_FOUR_RUNS, mag4, deg4, false);
@@ -688,11 +697,11 @@ TEST_CASE(three_runs_in_counts_name_counts_not_mg)
     /* In counts there is no target: the ratio is the same as in g. */
     CHECK_NEAR(t.ratio, 1.36, 0.01);
     scr->render(&cv, 0);
-    /* The hint's line alone: right of the lower keys, under the result
-     * (motor_balance.c: x 266, y 98 + 28, 16px). */
+    /* The hint's line alone: under the step line, left of the trial
+     * mass (motor_balance.c: y 22, 16px, 480px wide). */
     int d = 0;
-    for (int y = k_area.y + 126; y < k_area.y + 142; ++y) {
-        for (int x = k_area.x + 266; x < k_area.x + k_area.w; ++x) {
+    for (int y = k_area.y + 22; y < k_area.y + 38; ++y) {
+        for (int x = k_area.x; x < k_area.x + k_area.w - 120; ++x) {
             d += in_g[(size_t)y * W + x] != fb[(size_t)y * W + x];
         }
     }

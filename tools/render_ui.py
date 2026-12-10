@@ -185,6 +185,16 @@ SCREENS = {
     # The BALANCE pane with a balance node linked, both runs of the
     # two-run method taken and the correction solved.
     "motor-balance": ("motor-balance.png", "motor", "dark"),
+    # Its step line: no node bound; a node, the rotor still (step 1); the
+    # baseline taken, stopped for the trial mass (step 3); the trial
+    # refused for its rpm; four runs on an 11-blade EDF (step 4); the blade
+    # count's keypad on a SAFE bench.
+    "motor-balance-nonode": ("motor-balance-nonode.png", "motor", "dark"),
+    "motor-balance-step1": ("motor-balance-step1.png", "motor", "dark"),
+    "motor-balance-ref": ("motor-balance-ref.png", "motor", "dark"),
+    "motor-balance-abort": ("motor-balance-abort.png", "motor", "dark"),
+    "motor-balance-edf": ("motor-balance-edf.png", "motor", "dark"),
+    "motor-balance-keypad": ("motor-balance-keypad.png", "motor", "dark"),
     # An IOmcu that has refused link frames: the count after the
     # error count in the header strip, with the link up.
     "motor-refused": ("motor-refused.png", "motor", "dark"),
@@ -925,6 +935,8 @@ SCREENS = {
     "balance-rig": ("balance-rig.png", "balance", "dark"),
     "balance-aircraft": ("balance-aircraft.png", "balance", "dark"),
     "balance-edf": ("balance-edf.png", "balance", "dark"),
+    # An 11-blade ducted fan, the count's two-digit numbers round the duct.
+    "balance-edf11": ("balance-edf11.png", "balance", "dark"),
     # A balance node linked: its readings, and ADD and WHERE from the runs
     # taken on MOTOR & ESC.
     "balance-node": ("balance-node.png", "balance", "dark"),

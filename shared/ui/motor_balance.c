@@ -2,66 +2,122 @@
  * @file motor_balance.c
  * @brief MOTOR & ESC > BALANCE.  See motor_balance.h.
  *
- * Inside the pane, top down: the live line (20px) with the trial mass at
- * its right; the TAKE keys, a finger tall, across the pane; each run's
- * state under its key (16px); then 2 RUNS, 3 RUNS, 4 RUNS and CLEAR, a
- * finger tall in the 8 x 16 face, with the correction and a line under it
- * at their right.
+ * Inside the pane, top down: the step line (20px) that names the next
+ * action (mbal_guide.h), in the 10 x 20 face when it fits, else in 8 x 16;
+ * the live line (16px), or once every run is taken the line under the
+ * correction, with the trial mass at its right; the TAKE keys, a finger
+ * tall, across the pane, each with its run's state inside under its
+ * label; then 2 RUNS, 3 RUNS, 4 RUNS, CLEAR, the blade count with "-" and
+ * "+", PROPELLER and EDF, a finger tall in the 8 x 16 face.  The key the
+ * step line names is drawn in the OK colour.
  *
- * Three runs (BLADES 2 only): BARE, STRIP ON A, STRIP ON B; the result
- * names the blade, the mass in g and in strips, and under it the part of
- * the unbalance across the blades that a blade mass does not reach, or
- * why there is no correction.
+ * Three runs (BLADES 2 only): BARE, STRIP ON A, STRIP ON B; the step line
+ * names the blade and the mass in g and in strips, and the line under it
+ * the part of the unbalance across the blades that a blade mass does not
+ * reach, or why there is no correction.
  *
  * SPDX-License-Identifier: MIT
  */
 
 #include "motor_balance.h"
 
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "balance_screen.h"
+#include "mbal_guide.h"
 #include "node_balance.h"
 #include "settings.h"
+#include "settings_screen.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
+#include "wireless_pane.h"
 
 /** @brief The faces: 10 x 20 for keys and lines, 8 x 16 for the states. */
 #define MB_FONT  (&gfx_font_10x20)
 #define MB_FINE  UI_FONT_FINE      /**< 8 x 16 */
 
 /** @brief The rows, from the pane's top, px. @{ */
-#define MB_LIVE_Y  0                      /**< the live line */
-#define MB_TAKE_Y  24                     /**< the TAKE keys */
+#define MB_STEP_Y  0                      /**< the step line, 20px */
+#define MB_LIVE_Y  22                     /**< the live line, 16px */
+#define MB_TAKE_Y  42                     /**< the TAKE keys */
 #define MB_KEY_H   UI_TAP_MIN             /**< every key: 48px */
-#define MB_CAP_Y   (MB_TAKE_Y + MB_KEY_H + 4)  /**< the runs' states: 76 */
-#define MB_LOW_Y   (MB_CAP_Y + 16 + 6)    /**< the lower keys: 98 */
+#define MB_LOW_Y   (MB_TAKE_Y + MB_KEY_H + 8)  /**< the lower keys: 98 */
 #define MB_PANE_H  (MB_LOW_Y + MB_KEY_H)  /**< the pane's height: 146 */
 /** @} */
 /** @brief The columns, px. @{ */
 #define MB_GAP     8                      /**< between two TAKE keys */
 #define MB_LOW_W   60                     /**< 2 RUNS, 3 RUNS, 4 RUNS, CLEAR */
 #define MB_LOW_GAP 6                      /**< between two of them */
-#define MB_RES_X   (4 * MB_LOW_W + 3 * MB_LOW_GAP + 8) /**< the result: 266 */
+#define MB_TRIAL_W 120                    /**< the trial mass, right */
 /** @} */
 _Static_assert(MB_KEY_H >= UI_TAP_MIN, "every key is a finger tall");
+_Static_assert(MB_PANE_H <= 150, "the pane fits its 150px");
+
+/** @brief A lower key's place: x from the pane's left and width, px. */
+typedef struct {
+    int16_t x; /**< from the pane's left */
+    int16_t w; /**< width */
+} mb_low_t;
+
+/** @brief The lower row's keys after CLEAR, MBAL_KEY_BL_DN on. */
+static const mb_low_t k_low[] = {
+    { 264, 48 },   /* MBAL_KEY_BL_DN */
+    { 316, 88 },   /* MBAL_KEY_BL_VAL: 12 BLÄTTER */
+    { 408, 48 },   /* MBAL_KEY_BL_UP */
+    { 462, 84 },   /* MBAL_KEY_PROP */
+    { 550, 50 },   /* MBAL_KEY_EDF */
+};
+_Static_assert(sizeof k_low / sizeof k_low[0]
+               == MBAL_KEY_BIND - MBAL_KEY_BL_DN, "one entry per key");
+
+/*
+ * The blade count's keypad: BALANCE's, over the body from y 64 to 4px
+ * above the alert band, 1008 x 428px.
+ */
+#define MB_KP_Y  64                                       /**< its top */
+#define MB_KP_H  (UI_ALERT_Y - UI_BAND_H - 4 - MB_KP_Y)  /**< 428px */
 
 /** @brief The pane's state: what each frame buffer drew. */
 static struct {
     uint32_t drawn[2];  /**< node_balance_rev() + keys last painted */
     uint32_t keys;      /**< the keys' own revision */
     bool     drawn_any[2]; /**< drawn holds a paint */
-} s_mb; /**< the pane's state */
+    int      next;      /**< the key the step line names, -1 none */
+    bool     value_down;   /**< a press came down on the blade count */
+    uint8_t  value_id;     /**< its contact */
+    ui_keypad_t kp;     /**< the blade count's keypad */
+} s_mb = { .next = -1, .kp = { .pressed = -1 } }; /**< the pane's state */
 
 void mbal_forget(void)
 {
     s_mb.drawn_any[0] = false;
     s_mb.drawn_any[1] = false;
+}
+
+/**
+ * @brief BALANCE NODE stands in the TAKE keys' row: no node on and bound,
+ *        and the runs not all taken (an unbind keeps them and their
+ *        correction).
+ * @return Whether it does.
+ */
+static bool bind_shown(void)
+{
+    if (node_balance_live()->live != NB_LIVE_SIMULATED) {
+        return false;
+    }
+    const nb_session_t *ses = node_balance_session();
+    for (unsigned i = 0; i < nb_slots(ses->method); ++i) {
+        if (ses->cap[i].state != NB_CAP_DONE) {
+            return true;
+        }
+    }
+    return false;
 }
 
 gfx_rect_t mbal_key_rect(int key, gfx_rect_t a)
@@ -74,7 +130,17 @@ gfx_rect_t mbal_key_rect(int key, gfx_rect_t a)
         const int w = (a.w - (slots - 1) * MB_GAP) / slots;
         r.y = (int16_t)(a.y + MB_TAKE_Y);
         r.x = (int16_t)(a.x + i * (w + MB_GAP));
-        r.w = (int16_t)(i < slots ? w : 0);
+        r.w = (int16_t)(i < slots && !bind_shown() ? w : 0);
+        return r;
+    }
+    if (key == MBAL_KEY_BIND) {
+        r.y = (int16_t)(a.y + MB_TAKE_Y);
+        r.w = (int16_t)(bind_shown() ? a.w : 0);
+        return r;
+    }
+    if (key >= MBAL_KEY_BL_DN && key < MBAL_KEY_BIND) {
+        r.x = (int16_t)(a.x + k_low[key - MBAL_KEY_BL_DN].x);
+        r.w = k_low[key - MBAL_KEY_BL_DN].w;
         return r;
     }
     switch (key) {
@@ -162,17 +228,107 @@ static void cap_text(const nb_cap_t *c, bool two, char *out, size_t n)
 }
 
 /**
- * @brief The live line: the node's reading, or why there is none, and the
- *        trial mass at the right.
- * @param c The canvas.  @param a The pane.
+ * @brief The runs' solution and its status for the step line.
+ * @param ses The runs.  @param sol Receives two and four runs' solution.
+ * @param three Receives three runs'.  @param status Receives its status.
+ * @return Whether the runs have one.
  */
-static void draw_live(gfx_canvas_t *c, gfx_rect_t a)
+static bool solution(const nb_session_t *ses, vibe_solution_t *sol,
+                     vibe_three_t *three, uint8_t *status)
+{
+    bool ok;
+    if (ses->method == NB_THREE_RUNS) {
+        ok = node_balance_result3(three, NULL);
+        *status = ok ? (uint8_t)three->status : 0u;
+    } else {
+        ok = node_balance_result(sol, NULL);
+        *status = ok ? (uint8_t)sol->status : 0u;
+    }
+    return ok;
+}
+
+/**
+ * @brief The line under the correction: where its CSV row is, the
+ *        solver's word, or with three runs the part across the blades.
+ * @param ses The runs.  @param sol Two and four runs' solution.
+ * @param three Three runs'.  @param out The text.  @param n Its size.
+ */
+static void result_hint(const nb_session_t *ses, const vibe_solution_t *sol,
+                        const vibe_three_t *three, char *out, size_t n)
+{
+    if (ses->method == NB_THREE_RUNS) {
+        switch (three->status) {
+        case VIBE_THREE_OK: {
+            unsigned sg, scg;
+            grams(three->ratio_se, &sg, &scg);
+            /* The part across in the runs' unit: mg, or ADC counts from a
+             * node without its scale (RCNODE_BF_COUNTS).  The mass and
+             * the ratio are in g and strips either way. */
+            const bool counts = ses->cap[0].counts;
+            const unsigned across = (unsigned)(three->a_perp
+                                               * (counts ? 1.0f : 1000.0f)
+                                               + 0.5f);
+            snprintf(out, n, counts ? TR(MB_ST3_OK_COUNTS) : TR(MB_ST3_OK),
+                     sg, scg, across);
+            break;
+        }
+        case VIBE_THREE_BELOW_TARGET:
+            snprintf(out, n, "%s", TR(MB_ST3_BELOW));
+            break;
+        case VIBE_THREE_WEAK:
+            snprintf(out, n, "%s", TR(MB_ST3_WEAK));
+            break;
+        case VIBE_THREE_INCONSISTENT:
+            snprintf(out, n, "%s", TR(MB_ST3_INCONSISTENT));
+            break;
+        case VIBE_THREE_BAD_INPUT:
+        default:
+            snprintf(out, n, "%s", TR(MB_ST_BAD));
+            break;
+        }
+        return;
+    }
+    const nb_csv_t csv = node_balance_csv_state();
+    switch (sol->status) {
+    case VIBE_SOLVE_OK:
+        snprintf(out, n, "%s", csv == NB_CSV_WRITTEN  ? TR(MB_SAVED)
+                               : csv == NB_CSV_FAILED ? TR(MB_NOT_SAVED)
+                                                      : TR(MB_SAVING));
+        break;
+    case VIBE_SOLVE_WEAK:
+        snprintf(out, n, TR(MB_ST_WEAK),
+                 (unsigned)(sol->effect * 100.0f + 0.5f),
+                 csv == NB_CSV_WRITTEN  ? TR(MB_ROW_OK)
+                 : csv == NB_CSV_FAILED ? TR(MB_ROW_FAIL)
+                                        : TR(MB_ROW_WAIT));
+        break;
+    case VIBE_SOLVE_NO_EFFECT:
+        snprintf(out, n, "%s", TR(MB_ST_NO_EFFECT));
+        break;
+    case VIBE_SOLVE_INCONSISTENT:
+        snprintf(out, n, "%s", TR(MB_ST_INCONSISTENT));
+        break;
+    case VIBE_SOLVE_BAD_INPUT:
+    default:
+        snprintf(out, n, "%s", TR(MB_ST_BAD));
+        break;
+    }
+}
+
+/**
+ * @brief The live line: the node's reading, or once every run is taken
+ *        the line under the correction; the trial mass at the right.
+ * @param c The canvas.  @param a The pane.  @param hint The line under
+ *        the correction, NULL while the runs are not all taken.
+ */
+static void draw_live(gfx_canvas_t *c, gfx_rect_t a, const char *hint)
 {
     const nb_reading_t *r = node_balance_live();
     char line[96];
-    if (r->live == NB_LIVE_SIMULATED) {
-        snprintf(line, sizeof(line), "%s", TR(MB_NO_NODE));
-    } else {
+    line[0] = '\0';
+    if (hint != NULL) {
+        snprintf(line, sizeof(line), "%s", hint);
+    } else if (r->live != NB_LIVE_SIMULATED) {
         char mag[24], deg[16], rpm[16];
         (void)nb_fmt_mag(r, mag, sizeof(mag));
         (void)nb_fmt_deg(r, deg, sizeof(deg));
@@ -187,150 +343,166 @@ static void draw_live(gfx_canvas_t *c, gfx_rect_t a)
         }
     }
     gfx_text_in(c, (gfx_rect_t){ a.x, (int16_t)(a.y + MB_LIVE_Y),
-                                 (int16_t)(a.w - 130), 20 },
-                line, MB_FONT,
-                r->live == NB_LIVE_FRESH ? ui_theme_color(UI_C_TEXT)
-                                         : ui_theme_color(UI_C_TEXT_DIM),
+                                 (int16_t)(a.w - MB_TRIAL_W), 16 },
+                line, MB_FINE,
+                hint == NULL && r->live == NB_LIVE_FRESH
+                    ? ui_theme_color(UI_C_TEXT)
+                    : ui_theme_color(UI_C_TEXT_DIM),
                 1, GFX_ALIGN_LEFT);
     unsigned g, cg;
     grams(settings_get(SET_BAL_TRIAL), &g, &cg);
     snprintf(line, sizeof(line), TR(MB_TRIAL), g, cg);
-    gfx_text_in(c, (gfx_rect_t){ (int16_t)(a.x + a.w - 130),
-                                 (int16_t)(a.y + MB_LIVE_Y), 130, 20 },
-                line, MB_FONT, ui_theme_color(UI_C_TEXT_DIM), 1,
+    gfx_text_in(c, (gfx_rect_t){ (int16_t)(a.x + a.w - MB_TRIAL_W),
+                                 (int16_t)(a.y + MB_LIVE_Y), MB_TRIAL_W,
+                                 16 },
+                line, MB_FINE, ui_theme_color(UI_C_TEXT_DIM), 1,
                 GFX_ALIGN_RIGHT);
 }
 
 /**
- * @brief The correction and the line under it, right of the lower keys.
- * @param c The canvas.  @param a The pane.  @param two Two runs.
+ * @brief The step line's colour: the warning colour for what stops the
+ *        balance, the accent for its end, the OK colour for a next step.
+ * @param kind mbg_kind_t.
+ * @return The colour.
  */
-static void draw_result(gfx_canvas_t *c, gfx_rect_t a, bool two)
+static gfx_color_t step_color(uint8_t kind)
 {
-    const gfx_rect_t res = { (int16_t)(a.x + MB_RES_X),
-                             (int16_t)(a.y + MB_LOW_Y + 2),
-                             (int16_t)(a.w - MB_RES_X), 20 };
-    const gfx_rect_t sub = { res.x, (int16_t)(res.y + 26), res.w, 16 };
-    char line[64], hint[64];
-    vibe_solution_t sol;
-    snprintf(hint, sizeof(hint), "%s", two ? TR(MB_HINT_TWO)
-                                           : TR(MB_HINT_FOUR));
-    line[0] = '\0';
-    if (node_balance_result(&sol, NULL)) {
-        const bool corr = sol.status == VIBE_SOLVE_OK
-                          || sol.status == VIBE_SOLVE_WEAK;
-        if (corr) {
-            char where[32];
-            const int deg = (int)(sol.deg + 0.5f) % 360;
-            if (balance_screen_rotor() == ROTOR_EDF) {
-                snprintf(where, sizeof(where), TR(BAL_HUB), deg & 0x1FF);
-            } else {
-                int lo, hi;
-                balance_nearest_blades(sol.deg, balance_screen_blades(),
-                                       &lo, &hi);
-                snprintf(where, sizeof(where), TR(BAL_BETWEEN), lo & 0xFF,
-                         hi & 0xFF);
-            }
-            unsigned g, cg;
-            grams(sol.mass, &g, &cg);
-            snprintf(line, sizeof(line), TR(MB_RESULT), g, cg, where);
-        } else {
-            snprintf(line, sizeof(line), "%s", TR(MB_RESULT_NONE));
-        }
-        const nb_csv_t csv = node_balance_csv_state();
-        switch (sol.status) {
-        case VIBE_SOLVE_OK:
-            snprintf(hint, sizeof(hint), "%s",
-                     csv == NB_CSV_WRITTEN  ? TR(MB_SAVED)
-                     : csv == NB_CSV_FAILED ? TR(MB_NOT_SAVED)
-                                            : TR(MB_SAVING));
-            break;
-        case VIBE_SOLVE_WEAK:
-            snprintf(hint, sizeof(hint), TR(MB_ST_WEAK),
-                     (unsigned)(sol.effect * 100.0f + 0.5f),
-                     csv == NB_CSV_WRITTEN  ? TR(MB_ROW_OK)
-                     : csv == NB_CSV_FAILED ? TR(MB_ROW_FAIL)
-                                            : TR(MB_ROW_WAIT));
-            break;
-        case VIBE_SOLVE_NO_EFFECT:
-            snprintf(hint, sizeof(hint), "%s", TR(MB_ST_NO_EFFECT));
-            break;
-        case VIBE_SOLVE_INCONSISTENT:
-            snprintf(hint, sizeof(hint), "%s", TR(MB_ST_INCONSISTENT));
-            break;
-        case VIBE_SOLVE_BAD_INPUT:
-        default:
-            snprintf(hint, sizeof(hint), "%s", TR(MB_ST_BAD));
-            break;
-        }
+    switch (kind) {
+    case MBG_NO_NODE:
+    case MBG_NO_REPORT:
+    case MBG_NEED_INDEX:
+    case MBG_RETRY:
+    case MBG_REDO:
+        return ui_theme_color(UI_C_WARN);
+    case MBG_DONE:
+    case MBG_NOTHING:
+        return ui_theme_color(UI_C_ACCENT);
+    default:
+        return ui_theme_color(UI_C_OK);
     }
-    gfx_text_in(c, res, line, MB_FONT, ui_theme_color(UI_C_ACCENT), 1,
-                GFX_ALIGN_LEFT);
-    gfx_text_in(c, sub, hint, MB_FINE, ui_theme_color(UI_C_TEXT_DIM), 1,
+}
+
+/**
+ * @brief The step line, in 10 x 20 when it fits the pane, else 8 x 16;
+ *        and the key it names into s_mb.next.
+ * @param c The canvas.  @param a The pane.  @param ses The runs.
+ * @param hint Receives the line under the correction, "" while there is
+ *        none.  @param hn Its size.
+ */
+static void draw_step(gfx_canvas_t *c, gfx_rect_t a, const nb_session_t *ses,
+                      char *hint, size_t hn)
+{
+    vibe_solution_t sol;
+    vibe_three_t three;
+    memset(&sol, 0, sizeof sol);
+    memset(&three, 0, sizeof three);
+    uint8_t status = 0u;
+    const bool solved = solution(ses, &sol, &three, &status);
+    const mbg_step_t st = mbg_derive(node_balance_live(), ses, solved,
+                                     status);
+    s_mb.next = st.key;
+    hint[0] = '\0';
+    if (solved && (st.kind == MBG_DONE || st.kind == MBG_NOTHING
+                   || st.kind == MBG_REDO)) {
+        result_hint(ses, &sol, &three, hint, hn);
+    }
+    const mbg_fmt_t f = {
+        .method = ses->method,
+        .rotor = balance_screen_rotor(),
+        .blades = balance_screen_blades(),
+        .trial_g = settings_get(SET_BAL_TRIAL),
+        .taken = (st.slot >= 0 && st.slot < (int)NB_SLOTS)
+                     ? ses->cap[st.slot].n : 0u,
+        .sol = solved ? &sol : NULL,
+        .three = solved ? &three : NULL,
+    };
+    char line[128];
+    (void)mbg_text(&st, &f, line, sizeof(line));
+    const bool big = gfx_text_width(MB_FONT, line, 1) <= a.w;
+    gfx_text_in(c, (gfx_rect_t){ a.x, (int16_t)(a.y + MB_STEP_Y), a.w, 20 },
+                line, big ? MB_FONT : MB_FINE, step_color(st.kind), 1,
                 GFX_ALIGN_LEFT);
 }
 
 /**
- * @brief Three runs' correction and the line under it: the blade, the mass
- *        in g and in strips, the part across the blades; or why none.
- * @param c The canvas.  @param a The pane.
+ * @brief A TAKE key: its label over its run's state, both inside it.
+ * @param c The canvas.  @param k The key.  @param ses The runs.
+ * @param i The run.  @param fresh A fresh report is there.
  */
-static void draw_result3(gfx_canvas_t *c, gfx_rect_t a)
+static void draw_take(gfx_canvas_t *c, gfx_rect_t k, const nb_session_t *ses,
+                      int i, bool fresh)
 {
-    const gfx_rect_t res = { (int16_t)(a.x + MB_RES_X),
-                             (int16_t)(a.y + MB_LOW_Y + 2),
-                             (int16_t)(a.w - MB_RES_X), 20 };
-    const gfx_rect_t sub = { res.x, (int16_t)(res.y + 26), res.w, 16 };
-    char line[64], hint[64];
-    snprintf(line, sizeof(line), "%s", TR(MB_RESULT_NONE));
-    snprintf(hint, sizeof(hint), "%s", TR(MB_HINT_THREE));
-    vibe_three_t t;
-    if (node_balance_result3(&t, NULL)) {
-        switch (t.status) {
-        case VIBE_THREE_OK: {
-            unsigned g, cg;
-            grams(t.mass, &g, &cg);
-            const unsigned x10 = (unsigned)(t.ratio * 10.0f + 0.5f);
-            snprintf(line, sizeof(line), TR(MB_RESULT3), g, cg,
-                     t.blade == VIBE_THREE_BLADE_B ? "B" : "A", x10 / 10u,
-                     x10 % 10u);
-            unsigned sg, scg;
-            grams(t.ratio_se, &sg, &scg);
-            /* The part across in the runs' unit: mg, or ADC counts from a
-             * node without its scale (RCNODE_BF_COUNTS).  The mass and
-             * the ratio are in g and strips either way. */
-            const bool counts = node_balance_session()->cap[0].counts;
-            const unsigned across = (unsigned)(t.a_perp * (counts ? 1.0f : 1000.0f)
-                                               + 0.5f);
-            snprintf(hint, sizeof(hint), counts ? TR(MB_ST3_OK_COUNTS) : TR(MB_ST3_OK),
-                     sg, scg, across);
-            break;
-        }
-        case VIBE_THREE_BELOW_TARGET:
-            snprintf(hint, sizeof(hint), "%s", TR(MB_ST3_BELOW));
-            break;
-        case VIBE_THREE_WEAK:
-            snprintf(hint, sizeof(hint), "%s", TR(MB_ST3_WEAK));
-            break;
-        case VIBE_THREE_INCONSISTENT:
-            snprintf(hint, sizeof(hint), "%s", TR(MB_ST3_INCONSISTENT));
-            break;
-        case VIBE_THREE_BAD_INPUT:
-        default:
-            snprintf(hint, sizeof(hint), "%s", TR(MB_ST_BAD));
-            break;
-        }
+    const nb_cap_t *cap = &ses->cap[i];
+    const bool taking = cap->state == NB_CAP_TAKING;
+    const bool live = fresh && (ses->taking < 0 || taking);
+    gfx_color_t fill = taking ? ui_theme_color(UI_C_ACCENT)
+                              : ui_theme_color(UI_C_PANEL_HI);
+    if (live && !taking && s_mb.next == MBAL_KEY_TAKE0 + i) {
+        fill = ui_theme_color(UI_C_OK);
     }
-    gfx_text_in(c, res, line, MB_FONT, ui_theme_color(UI_C_ACCENT), 1,
-                GFX_ALIGN_LEFT);
-    gfx_text_in(c, sub, hint, MB_FINE, ui_theme_color(UI_C_TEXT_DIM), 1,
-                GFX_ALIGN_LEFT);
+    ui_button_font(c, k, NULL, fill, false, live, MB_FONT);
+    const gfx_color_t ink = !live ? ui_theme_color(UI_C_TEXT_FAINT)
+                            : ui_is_light(fill)
+                                ? ui_theme_color(UI_C_TEXT_ON_LIGHT)
+                                : ui_theme_color(UI_C_TEXT);
+    char label[24];
+    (void)mbg_slot_label(ses->method, i, label, sizeof(label));
+    gfx_text_in(c, (gfx_rect_t){ k.x, (int16_t)(k.y + 4), k.w, 20 }, label,
+                MB_FONT, ink, 1, GFX_ALIGN_CENTER);
+    char st[32];
+    cap_text(cap, ses->method == NB_TWO_RUNS, st, sizeof(st));
+    gfx_text_in(c, (gfx_rect_t){ k.x, (int16_t)(k.y + 27), k.w, 16 }, st,
+                MB_FINE,
+                cap->state == NB_CAP_FAILED && !ui_is_light(fill)
+                    ? ui_theme_color(UI_C_WARN) : ink,
+                1, GFX_ALIGN_CENTER);
 }
 
-/** @brief The TAKE keys' labels of three runs, by run. */
-static const ui_text_id_t k_slot3[3] = {
-    TX_MB_SLOT_BARE, TX_MB_SLOT_STRIP_A, TX_MB_SLOT_STRIP_B,
-};
+/**
+ * @brief A key of the lower row, or BALANCE NODE, in the 8 x 16 face: the OK colour when the step line
+ *        names it, else @p fill.
+ * @param c The canvas.  @param a The pane.  @param key mbal_key_t.
+ * @param label Its label.  @param fill Its colour.  @param live It takes
+ *        a press.
+ */
+static void low_key(gfx_canvas_t *c, gfx_rect_t a, int key, const char *label,
+                    gfx_color_t fill, bool live)
+{
+    if (live && s_mb.next == key) {
+        fill = ui_theme_color(UI_C_OK);
+    }
+    ui_button_font(c, mbal_key_rect(key, a), label, fill, false, live,
+                   MB_FINE);
+}
+
+/**
+ * @brief The method keys, CLEAR, the blade count and the rotor.
+ * @param c The canvas.  @param a The pane.  @param ses The runs.
+ */
+static void draw_low(gfx_canvas_t *c, gfx_rect_t a, const nb_session_t *ses)
+{
+    const gfx_color_t hi = ui_theme_color(UI_C_PANEL_HI);
+    const gfx_color_t on = ui_theme_color(UI_C_ACCENT);
+    const bool idle = ses->taking < 0;
+    const int blades = balance_screen_blades();
+    low_key(c, a, MBAL_KEY_TWO, TR(MB_TWO),
+            ses->method == NB_TWO_RUNS ? on : hi, idle);
+    low_key(c, a, MBAL_KEY_THREE, TR(MB_THREE),
+            ses->method == NB_THREE_RUNS ? on : hi, idle && blades == 2);
+    low_key(c, a, MBAL_KEY_FOUR, TR(MB_FOUR),
+            ses->method == NB_FOUR_RUNS ? on : hi, idle);
+    low_key(c, a, MBAL_KEY_CLEAR, TR(MB_CLEAR), hi, true);
+    low_key(c, a, MBAL_KEY_BL_DN, "-", hi, blades > BALANCE_BLADES_MIN);
+    char count[24];
+    snprintf(count, sizeof(count), TR(MB_BLADES), blades & 0xFF);
+    low_key(c, a, MBAL_KEY_BL_VAL, count, ui_theme_color(UI_C_PANEL_SUNK),
+            true);
+    low_key(c, a, MBAL_KEY_BL_UP, "+", hi, blades < BALANCE_BLADES_MAX);
+    const int rotor = balance_screen_rotor();
+    low_key(c, a, MBAL_KEY_PROP, "PROPELLER", rotor == ROTOR_PROP ? on : hi,
+            true);
+    low_key(c, a, MBAL_KEY_EDF, "EDF", rotor == ROTOR_EDF ? on : hi, true);
+}
 
 void mbal_render(gfx_canvas_t *c, int buf, gfx_rect_t a, gfx_color_t fill)
 {
@@ -344,61 +516,152 @@ void mbal_render(gfx_canvas_t *c, int buf, gfx_rect_t a, gfx_color_t fill)
     gfx_fill_rect(c, a.x, a.y, a.w, a.h, fill);
 
     const nb_session_t *ses = node_balance_session();
-    const bool two = ses->method == NB_TWO_RUNS;
-    const bool three = ses->method == NB_THREE_RUNS;
     const bool fresh = node_balance_live()->live == NB_LIVE_FRESH;
-    draw_live(c, a);
-    for (int i = 0; i < (int)nb_slots(ses->method); ++i) {
-        const gfx_rect_t k = mbal_key_rect(MBAL_KEY_TAKE0 + i, a);
-        char label[24];
-        if (three) {
-            snprintf(label, sizeof(label), "%s", ui_tr(k_slot3[i]));
-        } else if (i == 0) {
-            snprintf(label, sizeof(label), "%s", TR(MB_SLOT_BASE));
-        } else {
-            snprintf(label, sizeof(label), TR(MB_SLOT_TRIAL), (i - 1) * 120);
-        }
-        const nb_cap_t *cap = &ses->cap[i];
-        const bool taking = cap->state == NB_CAP_TAKING;
-        ui_button_font(c, k, label,
-                       taking ? ui_theme_color(UI_C_ACCENT)
-                              : ui_theme_color(UI_C_PANEL_HI),
-                       false, fresh && (ses->taking < 0 || taking), MB_FONT);
-        char st[32];
-        cap_text(cap, two, st, sizeof(st));
-        gfx_text_in(c, (gfx_rect_t){ k.x, (int16_t)(a.y + MB_CAP_Y), k.w,
-                                     16 },
-                    st, MB_FINE,
-                    cap->state == NB_CAP_FAILED ? ui_theme_color(UI_C_WARN)
-                                                : ui_theme_color(UI_C_TEXT),
-                    1, GFX_ALIGN_CENTER);
-    }
-    const bool four = ses->method == NB_FOUR_RUNS;
-    ui_button_font(c, mbal_key_rect(MBAL_KEY_TWO, a), TR(MB_TWO),
-                   two ? ui_theme_color(UI_C_ACCENT)
-                       : ui_theme_color(UI_C_PANEL_HI),
-                   false, ses->taking < 0, MB_FINE);
-    ui_button_font(c, mbal_key_rect(MBAL_KEY_THREE, a), TR(MB_THREE),
-                   three ? ui_theme_color(UI_C_ACCENT)
-                         : ui_theme_color(UI_C_PANEL_HI),
-                   false, ses->taking < 0 && balance_screen_blades() == 2,
-                   MB_FINE);
-    ui_button_font(c, mbal_key_rect(MBAL_KEY_FOUR, a), TR(MB_FOUR),
-                   four ? ui_theme_color(UI_C_ACCENT)
-                        : ui_theme_color(UI_C_PANEL_HI),
-                   false, ses->taking < 0, MB_FINE);
-    ui_button_font(c, mbal_key_rect(MBAL_KEY_CLEAR, a), TR(MB_CLEAR),
-                   ui_theme_color(UI_C_PANEL_HI), false, true, MB_FINE);
-    if (three) {
-        draw_result3(c, a);
+    char hint[64];
+    draw_step(c, a, ses, hint, sizeof(hint));
+    draw_live(c, a, hint[0] != '\0' ? hint : NULL);
+    if (bind_shown()) {
+        low_key(c, a, MBAL_KEY_BIND, TR(BNODE_ENTRY),
+                ui_theme_color(UI_C_PANEL_HI), true);
     } else {
-        draw_result(c, a, two);
+        for (int i = 0; i < (int)nb_slots(ses->method); ++i) {
+            draw_take(c, mbal_key_rect(MBAL_KEY_TAKE0 + i, a), ses, i,
+                      fresh);
+        }
+    }
+    draw_low(c, a, ses);
+}
+
+int mbal_next_key(void)
+{
+    vibe_solution_t sol;
+    vibe_three_t three;
+    uint8_t status = 0u;
+    const nb_session_t *ses = node_balance_session();
+    const bool solved = solution(ses, &sol, &three, &status);
+    return mbg_derive(node_balance_live(), ses, solved, status).key;
+}
+
+/**
+ * @brief Whether any run is taken, failed or under way.
+ * @param ses The runs.
+ * @return true when a change of the rotor clears something.
+ */
+static bool runs_held(const nb_session_t *ses)
+{
+    for (unsigned i = 0; i < NB_SLOTS; ++i) {
+        if (ses->cap[i].state != NB_CAP_EMPTY) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * @brief The blade count set from the pane: the band says the runs clear.
+ * @param blades The new count.
+ */
+static void set_blades(int blades)
+{
+    const bool held = runs_held(node_balance_session());
+    if (balance_screen_set_blades(blades) && held) {
+        ui_router_set_alert(TR(MB_CLEARED_BLADES));
     }
 }
 
-bool mbal_event(const touch_event_t *evt, gfx_rect_t a)
+/**
+ * @brief The release of a press on the blade count: a tap opens the
+ *        keypad while SAFE, else the band says why.
+ * @param evt The event.  @param a The pane.  @param safe The bench is SAFE.
+ * @return true when the event was the count's.
+ */
+static bool value_release(const touch_event_t *evt, gfx_rect_t a, bool safe)
 {
-    if (evt == NULL || evt->type != TOUCH_EVENT_DOWN) {
+    if (!s_mb.value_down || evt->point.id != s_mb.value_id) {
+        return false;
+    }
+    if (evt->type != TOUCH_EVENT_UP) {
+        return true;
+    }
+    s_mb.value_down = false;
+    if (!touch_event_is_tap_up(evt)
+        || !gfx_rect_contains(mbal_key_rect(MBAL_KEY_BL_VAL, a),
+                              evt->point.x, evt->point.y)) {
+        return true;
+    }
+    if (!safe) {
+        ui_router_set_alert(TR(MB_KP_ARMED));
+        return true;
+    }
+    ui_keypad_open(&s_mb.kp,
+                   (gfx_rect_t){ UI_MARGIN, MB_KP_Y,
+                                 (int16_t)(UI_PANEL_W - 2 * UI_MARGIN),
+                                 MB_KP_H },
+                   TR(BAL_BLADES), "", (float)balance_screen_blades(),
+                   (float)BALANCE_BLADES_MIN, (float)BALANCE_BLADES_MAX, 0);
+    return true;
+}
+
+/**
+ * @brief A press on a key of the pane.
+ * @param key mbal_key_t.  @param ses The runs.  @param id The contact.
+ * @param safe The bench is SAFE: BALANCE NODE leaves the screen.
+ */
+static void press(int key, nb_session_t *ses, uint8_t id, bool safe)
+{
+    const int blades = balance_screen_blades();
+    if (key <= MBAL_KEY_TAKE3) {
+        const bool fresh = node_balance_live()->live == NB_LIVE_FRESH;
+        if (nb_take(ses, (uint8_t)key, fresh) == NB_TAKE_NO_DATA) {
+            ui_router_set_alert(TR(MB_NO_DATA));
+        }
+    } else if (key == MBAL_KEY_CLEAR) {
+        nb_clear(ses);
+    } else if (key == MBAL_KEY_BIND) {
+        if (!safe) {
+            ui_router_set_alert(TR(MB_BIND_ARMED));
+            return;
+        }
+        /* SETUP's home tag comes back here (ui_router_parent()). */
+        ui_router_goto(SCREEN_SETUP);
+        settings_screen_open_on(SET_CAT_WIRELESS, WL_ENTRY_BAL);
+    } else if (key == MBAL_KEY_BL_DN) {
+        set_blades(blades - 1);    /* clamped, as on BALANCE */
+    } else if (key == MBAL_KEY_BL_UP) {
+        set_blades(blades + 1);
+    } else if (key == MBAL_KEY_BL_VAL) {
+        s_mb.value_down = true;
+        s_mb.value_id = id;
+    } else if (key == MBAL_KEY_PROP || key == MBAL_KEY_EDF) {
+        const bool held = runs_held(ses);
+        if (balance_screen_set_rotor(key == MBAL_KEY_PROP ? ROTOR_PROP
+                                                          : ROTOR_EDF)
+            && held) {
+            ui_router_set_alert(TR(MB_CLEARED_ROTOR));
+        }
+    } else if (ses->taking < 0) {
+        if (key == MBAL_KEY_THREE) {
+            /* Three runs need the two blades 180 degrees apart. */
+            if (blades == 2) {
+                nb_set_method(ses, NB_THREE_RUNS);
+            }
+        } else {
+            nb_set_method(ses, key == MBAL_KEY_TWO ? NB_TWO_RUNS
+                                                   : NB_FOUR_RUNS);
+        }
+    }
+}
+
+bool mbal_event(const touch_event_t *evt, gfx_rect_t a, bool safe)
+{
+    if (evt == NULL) {
+        return false;
+    }
+    if (evt->type != TOUCH_EVENT_DOWN) {
+        if (value_release(evt, a, safe)) {
+            ++s_mb.keys;
+            return true;
+        }
         return false;
     }
     nb_session_t *ses = node_balance_session();
@@ -413,23 +676,57 @@ bool mbal_event(const touch_event_t *evt, gfx_rect_t a)
     if (key < 0) {
         return false;
     }
-    if (key <= MBAL_KEY_TAKE3) {
-        const bool fresh = node_balance_live()->live == NB_LIVE_FRESH;
-        if (nb_take(ses, (uint8_t)key, fresh) == NB_TAKE_NO_DATA) {
-            ui_router_set_alert(TR(MB_NO_DATA));
-        }
-    } else if (key == MBAL_KEY_CLEAR) {
-        nb_clear(ses);
-    } else if (ses->taking < 0) {
-        if (key == MBAL_KEY_THREE) {
-            /* Three runs need the two blades 180 degrees apart. */
-            if (balance_screen_blades() == 2) {
-                nb_set_method(ses, NB_THREE_RUNS);
-            }
-        } else {
-            nb_set_method(ses, key == MBAL_KEY_TWO ? NB_TWO_RUNS : NB_FOUR_RUNS);
-        }
-    }
+    press(key, ses, evt->point.id, safe);
     ++s_mb.keys;
     return true;
+}
+
+bool mbal_kp_shown(void)
+{
+    return s_mb.kp.open;
+}
+
+void mbal_kp_event(const touch_event_t *evt)
+{
+    if (evt == NULL || !s_mb.kp.open) {
+        return;
+    }
+    float v = 0.0f;
+    if (ui_keypad_event(&s_mb.kp, evt, &v) == UI_KEYPAD_OK) {
+        set_blades((int)lrintf(v));
+        ++s_mb.keys;
+    }
+}
+
+void mbal_kp_close(void)
+{
+    s_mb.value_down = false;
+    if (s_mb.kp.open) {
+        ui_keypad_close(&s_mb.kp);
+    }
+}
+
+void mbal_kp_cancel(void)
+{
+    s_mb.value_down = false;
+    if (s_mb.kp.open) {
+        ui_keypad_cancel_press(&s_mb.kp);
+    }
+}
+
+uint32_t mbal_kp_revision(void)
+{
+    return s_mb.kp.revision;
+}
+
+void mbal_kp_render(gfx_canvas_t *c)
+{
+    if (s_mb.kp.open) {
+        ui_keypad_render(&s_mb.kp, c);
+    }
+}
+
+const ui_keypad_t *mbal_keypad(void)
+{
+    return &s_mb.kp;
 }

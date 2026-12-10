@@ -96,6 +96,8 @@ void motor_invalidate(void)
     s.drawn_page[1]  = UINT32_MAX;
     s.drawn_list[0]  = UINT32_MAX;
     s.drawn_list[1]  = UINT32_MAX;
+    s.drawn_kp[0]    = UINT32_MAX;
+    s.drawn_kp[1]    = UINT32_MAX;
     s.drawn_sess[0]  = UINT32_MAX;
     s.drawn_sess[1]  = UINT32_MAX;
     s.drawn_ostrip[0] = UINT32_MAX;
@@ -135,6 +137,7 @@ static void reset(void)
     msp_reset();
     mpp_reset();
     mln_reset();
+    mbal_kp_close();
     ui_plot_init(&s.plot, mo_series, S_COUNT,
                  (float)PLOT_W / SAMPLE_HZ);
     /* A screen that has just reset has no run behind it and no bench in
@@ -547,6 +550,7 @@ void motor_screen_knob(float span_fraction)
      */
     if (span_fraction == 0.0f || s.slider.dragging || s.knob_finger
         || mwb_task() != UI_WB_LIVE || msp_shown() || mln_shown()
+        || mbal_kp_shown()
         || (s.pending.kind != MOTOR_CMD_NONE
             && s.pending.kind != MOTOR_CMD_THROTTLE)) {
         return;
@@ -573,7 +577,8 @@ void motor_screen_knob(float span_fraction)
 
 bool motor_screen_knob_shown(void)
 {
-    return mwb_task() == UI_WB_LIVE && !msp_shown() && !mln_shown();
+    return mwb_task() == UI_WB_LIVE && !msp_shown() && !mln_shown()
+           && !mbal_kp_shown();
 }
 
 void motor_screen_plot_scales(float *volt, float *curr, float *rpm)
@@ -658,6 +663,7 @@ static void leave(void)
     mpp_leave();
     mwb_cancel();
     mln_close();
+    mbal_kp_close();
     ++s.ctrl_rev;
     ++s.arm_rev;
 }
@@ -687,6 +693,10 @@ static bool back(void)
 {
     if (mln_shown()) {
         mln_close();            /* the keyboard first: nothing renamed */
+        return true;
+    }
+    if (mbal_kp_shown()) {
+        mbal_kp_close();        /* CANCEL: the count as it was */
         return true;
     }
     if (!msp_back() && !mpp_back()) {
@@ -745,6 +755,7 @@ static void cancel(void)
     msp_cancel();
     mpp_cancel();
     mln_cancel();
+    mbal_kp_cancel();
     s.pressed    = 0;
     s.have_press = false;
     ++s.ctrl_rev;
@@ -760,7 +771,8 @@ static void cancel(void)
  */
 static bool covered(void)
 {
-    return msp_shown() || mpp_shown() != NULL || mln_shown();
+    return msp_shown() || mpp_shown() != NULL || mln_shown()
+           || mbal_kp_shown();
 }
 
 /** @brief The screen's callbacks. */
