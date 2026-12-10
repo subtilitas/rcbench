@@ -503,7 +503,30 @@ has a partition past it: the 4MB table on the rsn9 image fails. The page
 holds every write and erase to the board's flash once more before it sends
 a command (`planUf2`, `planBin` in `src/rp2350.ts`). On a 2MB part a QSPI
 (quad serial peripheral interface) address past the end wraps to the start,
-so an erase past 2MB would erase the partition table and slot A.
+so an erase past 2MB would erase the partition table and slot A. A local
+UF2 whose partition table reaches past the chosen board's flash (the 4MB
+table, up to 4088KiB, on the rsn9) is refused when it is picked
+(`tableEnd`: the PICOBIN block's PARTITION_TABLE item in the image's first
+4096 bytes, laid out as picotool's `bintool/metadata.h` reads it).
+
+The page also checks the chip on the cable, after EXCLUSIVE_ACCESS and
+EXIT_XIP and before the first erase (`probeFlash`, `flashMismatch`; step
+"Flash size"):
+
+1. GET_INFO SYS with CHIP_INFO and FLASH_DEV_INFO. A CS0 size in
+   FLASH_DEVINFO other than 16MB comes from OTP (one-time programmable
+   memory) and is the part's size.
+   16MB is also what the boot ROM uses when OTP holds no FLASH_DEVINFO, so
+   it tells nothing.
+2. Else picotool's probe: READ of 512 bytes at 0x10000000 and at
+   0x10200000. A 2MB part wraps, so the two match there; they differ on a
+   larger part. When the first two 256-byte pages are equal (a blank or
+   uniform start) the probe tells nothing.
+
+A plan stops with nothing erased or written when the flash seen is smaller
+than the chosen board's (a 4MB board on the rsn9's RP2354B), or when the
+rsn9 is chosen and the flash seen is larger than 2MB. The log names the
+size seen and how.
 
 The workflow runs on a push to `main` and on a manual run on `main`.
 `release.yml` starts that manual run once it publishes a release (job
@@ -631,6 +654,13 @@ the system setting.
 - The page looks for the partition table up to 0xF000 only. An image with
   the table above 0xF000 gets the refusal "no partition table" and a full
   write only.
+- The flash size check tells nothing on a part with no FLASH_DEVINFO in
+  OTP and a blank or uniform first 512 bytes. A 4MB board's plan then runs
+  on a blank RP2354B: its erase of slot B wraps over the blank flash and
+  writes the 4MB table and another board's image. Whether an RP2354B comes
+  with FLASH_DEVINFO programmed in OTP is not known. package_id of GET_INFO
+  SYS is not used: it reads wrong on the A2 stepping (picotool reads
+  NUM_GPIOS from OTP there instead).
 - The RP2350 boot ROM's limit for the length of one PICOBOOT transfer is not
   known; the page sends 64KiB, which picotool exceeds for an image above
   6.4MB.

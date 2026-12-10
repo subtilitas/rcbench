@@ -50,6 +50,10 @@ export const FLASH_MAX = FLASH_END - FLASH_BASE;
  */
 function holdToFlash(writes: readonly Region[], erases: readonly EraseRange[], flashBytes: number): void {
   const mb = (n: number): string => `${n / (1024 * 1024)}MB`;
+  const pt = tableEnd(writes);
+  if (pt !== null && pt > flashBytes) {
+    throw new PicobootError('plan', `the image's partition table reaches 0x${pt.toString(16)}, past the board's ${mb(flashBytes)} flash`);
+  }
   for (const w of writes) {
     if (w.addr + w.data.length > FLASH_BASE + flashBytes) {
       throw new PicobootError('plan', `the image writes 0x${(w.addr - FLASH_BASE).toString(16)}+0x${w.data.length.toString(16)}, past the board's ${mb(flashBytes)} flash`);
@@ -75,6 +79,107 @@ export function otherSlots(writes: readonly Region[], slots: readonly EraseRange
   });
   if (!slots.some(hit)) return [];
   return slots.filter((s) => !hit(s)).map((s) => ({ ...s }));
+}
+
+/**
+ * The end of the partition table an image writes, bytes from the flash start:
+ * the last sector of its last partition. Reads the PICOBIN block with a
+ * PARTITION_TABLE item (type 0x0A) in the image's first 4096 bytes, as
+ * picotool's `bintool/metadata.h` lays it out. Null without one.
+ */
+export function tableEnd(writes: readonly Region[]): number | null {
+  const first = writes.find((w) => w.addr <= FLASH_BASE && w.addr + w.data.length > FLASH_BASE);
+  if (!first) return null;
+  const base = FLASH_BASE - first.addr;
+  const len = Math.min(4096, first.data.length - base);
+  const v = new DataView(first.data.buffer, first.data.byteOffset + base, len);
+  const at = (i: number): number | null => (i * 4 + 4 <= len ? v.getUint32(i * 4, true) : null);
+  for (let s = 0; s * 4 + 4 <= len; s++) {
+    if (at(s) !== 0xffffded3) continue;
+    let i = s + 1;
+    for (let guard = 0; guard < 64; guard++) {
+      const head = at(i);
+      if (head === null) break;
+      const type = head & 0xff;
+      const size = type & 0x80 ? (head >>> 8) & 0xffff : (head >>> 8) & 0xff;
+      if (type === 0xff || size === 0) break;
+      if (type === 0x0a) {
+        const count = (head >>> 24) & 0x0f;
+        let j = i + 2;
+        let end = 0;
+        for (let p = 0; p < count; p++) {
+          const loc = at(j);
+          const flags = at(j + 1);
+          if (loc === null || flags === null) return null;
+          end = Math.max(end, (((loc >>> 13) & 0x1fff) + 1) * FLASH_SECTOR);
+          j += 2;
+          if (flags & 0x1) j += 2;
+          j += (flags & 0x180) >>> 7;
+          if (flags & 0x1000) {
+            const w = at(j);
+            if (w === null) return null;
+            j += 1 + Math.floor((w & 0xff) / 4);
+          }
+        }
+        return end;
+      }
+      i += size;
+    }
+  }
+  return null;
+}
+
+/** The flash the chip on the cable shows, as `probeFlash` finds it. */
+export interface FlashSeen {
+  /** Bytes, or null when the chip does not tell. */
+  bytes: number | null;
+  /** 'devinfo': the boot ROM's FLASH_DEVINFO from OTP; 'mirror': the first 512 bytes repeat at 2MB; 'over2mb': they do not; 'unknown'. */
+  how: 'devinfo' | 'mirror' | 'over2mb' | 'unknown';
+}
+
+/**
+ * Finds the size of the flash on the cable before a write. First the boot
+ * ROM's FLASH_DEVINFO (GET_INFO SYS): a CS0 size other than 16MB comes from
+ * OTP and is the part's. 16MB is also the boot ROM's value when OTP holds
+ * none, so it tells nothing. Then picotool's probe: a QSPI address past
+ * the end of a 2MB part wraps, so the first 512 bytes read again at 2MB
+ * there and differ on a larger part. A blank or uniform start (both 256-byte
+ * pages equal) tells nothing.
+ */
+export async function probeFlash(pb: Picoboot): Promise<FlashSeen> {
+  try {
+    const info = await pb.sysInfo();
+    const cs0 = info.flashDevInfo === null ? 0 : (info.flashDevInfo >>> 8) & 0xf;
+    if (cs0 > 0 && cs0 < 12) return { bytes: 4096 << cs0, how: 'devinfo' };
+  } catch {
+    // An answer the page cannot read: the probe below decides.
+  }
+  try {
+    const head = await pb.read(FLASH_BASE, 512);
+    if (firstDiff(head.subarray(0, 256), head.subarray(256, 512)) < 0) return { bytes: null, how: 'unknown' };
+    const at2 = await pb.read(FLASH_BASE + FLASH_2MB, 512);
+    return firstDiff(head, at2) < 0 ? { bytes: FLASH_2MB, how: 'mirror' } : { bytes: null, how: 'over2mb' };
+  } catch {
+    return { bytes: null, how: 'unknown' };
+  }
+}
+
+/**
+ * Whether a plan for a board with `boardBytes` of flash may run on the chip
+ * seen: refused when the chip's flash is smaller (an erase or write past its
+ * end wraps to the flash start), and for a 2MB board on a chip with more
+ * than 2MB (the rsn9 image on another board). Null when the plan may run.
+ */
+export function flashMismatch(boardBytes: number, seen: FlashSeen): string | null {
+  const mb = (n: number): string => `${n / (1024 * 1024)}MB`;
+  if (seen.bytes !== null && seen.bytes < boardBytes) {
+    return `the chip on the cable has ${mb(seen.bytes)} of flash (${seen.how === 'devinfo' ? 'FLASH_DEVINFO' : 'its start repeats at 2MB'}), the chosen board ${mb(boardBytes)}: choose the board on the cable`;
+  }
+  const over = seen.how === 'over2mb' || (seen.bytes !== null && seen.bytes > FLASH_2MB);
+  if (boardBytes <= FLASH_2MB && over) {
+    return `the chip on the cable has more than 2MB of flash, the chosen board ${mb(boardBytes)}: choose the board on the cable`;
+  }
+  return null;
 }
 
 /** What the page sends: sector-aligned regions and extra ranges to erase. */
@@ -159,7 +264,7 @@ export function planUf2(img: Uf2Image, target: TargetPartition | 'refused' | nul
   return { writes, erases: [...erases] };
 }
 
-export type Rp2350Step = 'exclusive' | 'partition' | 'erase' | 'write' | 'verify' | 'reboot';
+export type Rp2350Step = 'exclusive' | 'flash' | 'partition' | 'erase' | 'write' | 'verify' | 'reboot';
 
 export interface Progress {
   step: Rp2350Step;
@@ -196,11 +301,21 @@ const firstDiff = (a: Uint8Array, b: Uint8Array): number => {
  * write each region, read every region and every extra range back, reboot.
  * The progress callback counts bytes per step.
  */
-export async function runPlan(pb: Picoboot, plan: FlashPlan, onProgress: (p: Progress) => void): Promise<void> {
+export async function runPlan(pb: Picoboot, plan: FlashPlan, onProgress: (p: Progress) => void,
+  check?: { flashBytes: number; log?: (line: string) => void }): Promise<void> {
   await inStep('exclusive', async () => {
     await pb.exclusive();
     await pb.exitXip();
   });
+  if (check) {
+    // Before the first erase: the chip on the cable, not only the board chosen.
+    await inStep('flash', async () => {
+      const seen = await probeFlash(pb);
+      check.log?.(`flash on the cable: ${seen.bytes !== null ? `${seen.bytes} bytes` : seen.how === 'over2mb' ? 'more than 2MB' : 'not known'} (${seen.how})`);
+      const why = flashMismatch(check.flashBytes, seen);
+      if (why) throw new PicobootError('plan', why);
+    });
+  }
   const writeBytes = regionBytes(plan.writes);
   const eraseBytes = plan.erases.reduce((n, e) => n + e.size, 0);
   await inStep('erase', async () => {

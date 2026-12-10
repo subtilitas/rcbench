@@ -290,7 +290,8 @@ export function failNote(e: unknown): Note {
     : step === 'bootsel' ? 'try_bootsel'
       : step === 'verify' ? 'try_verify'
         : step === 'reset' || step === 'reboot' ? 'try_reset'
-          : step === 'exclusive' || step === 'partition' ? 'try_rom' : 'try_transfer';
+          : step === 'flash' ? 'try_board'
+            : step === 'exclusive' || step === 'partition' ? 'try_rom' : 'try_transfer';
   const cause = e instanceof StepError ? e.cause : e;
   return { kind: 'bad', text: tr('failed', { step: stepName, x: errText(cause) }), hint: tr(hintKey) };
 }
@@ -452,7 +453,7 @@ export async function write(): Promise<void> {
         plan = planBin(img.bytes, flashBytes);
       }
       try {
-        await runPlan(conn.pb, plan, (p) => show(p.step, p.done, p.total));
+        await runPlan(conn.pb, plan, (p) => show(p.step, p.done, p.total), { flashBytes, log });
       } catch (e) {
         if (!(e instanceof StepError && e.step === 'reboot')) throw e;
         log(errText(e));

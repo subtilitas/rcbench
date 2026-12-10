@@ -22,15 +22,20 @@ history is in git.
   2MB)"; its install erases slot B of the 2MB table, 1020KiB to 2032KiB.
 - `tools/flash_manifest.py` takes each RP2350 board's partition table and
   flash size (4MB, 2MB on the rsn9 carrier) and fails on an install image
-  that writes past the flash or a table with a partition past it. The web
-  flasher refuses any write or erase past the board's flash before it
-  sends a command; on a 2MB part an address past the end wraps to the
-  flash start.
+  that writes past the flash, a table with a partition past it, or an rsn9
+  image without its table. The web flasher refuses a write, an erase or a
+  partition table past the chosen board's flash before it sends a command.
+  Before the first erase it reads the flash on the cable: FLASH_DEVINFO
+  from OTP, else whether the flash's first 512 bytes repeat at 2MB. It
+  stops a 4MB board's plan on a 2MB part and the rsn9 image on a part with
+  more than 2MB when it sees them; a blank flash with no FLASH_DEVINFO in
+  OTP tells nothing (docs/Safety.md). On a 2MB part an address past the end
+  wraps to the flash start.
 - The rsn9 IOmcu image prints a status line on its USB port every 500ms
   while a USB host has the port open: `rsn9 kv v=1 state=... reason=...`
   with 21 key=value pairs (controller state and failures, VIN, RAIL,
   RAIL_EN, the ports' POWER bits, heartbeat, CRIT_N, TPS_INT_N), at most
-  197 bytes. The line is written only when the USB transmit buffer has
+  196 characters (198 bytes with CR LF). The line is written only when the USB transmit buffer has
   room for it and is dropped otherwise; the image still reads nothing from
   USB. The console image prints the same line on `rsn9 status kv`.
 - MOTOR & ESC > BALANCE (WUCHTEN) guides a balance step by step. A step

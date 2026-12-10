@@ -907,6 +907,29 @@ Aktuelle Einschränkungen:
   Konsolen-Image nur auf einen Carrier, dessen Servos frei von allem sind,
   was sie treffen könnten.
 
+## Der Web-Flasher und der Flash des IOmcu
+
+Der RP2354B des rsn9-Carriers hat 2MB Flash, die übrigen IOmcu-Boards 4MB.
+Auf einem 2MB-Teil beginnt eine Adresse über 2MB wieder am Anfang des
+Flashs. Die Installation eines 4MB-Boards (sie löscht Slot B, 2044KiB bis
+4080KiB) würde dort die Partitionstabelle und Slot A löschen und dann das
+Image eines anderen Boards mit dessen Pinbelegung schreiben. Der Web-Flasher
+hält jedes Schreiben und Löschen im Flash des gewählten Boards, lehnt eine
+lokale Datei ab, deren Partitionstabelle darüber hinausreicht, und liest vor
+dem ersten Löschen den Flash am Kabel: FLASH_DEVINFO aus dem OTP
+(einmal programmierbarer Speicher), sonst ob
+sich die ersten 512 Byte bei 2MB wiederholen
+([flasher/README.md](../flasher/README.md)). Passt es nicht, endet das
+Schreiben, ohne dass etwas gelöscht ist.
+
+Aktuelle Einschränkungen:
+
+- Auf einem Teil ohne FLASH_DEVINFO im OTP und mit leerem oder
+  gleichförmigem Anfang kann der Flasher 2MB nicht von 4MB unterscheiden
+  und schreibt das Image des gewählten Boards. Ob ein RP2354B mit
+  FLASH_DEVINFO im OTP ausgeliefert wird, ist nicht bekannt.
+- USB FLASH der Android-App macht diese Prüfung nicht.
+
 ## Verhaltensweisen, die Absicht sind
 
 - STOP rastet ein wie ein Not-Aus: der Prüfstand bleibt SAFE, bis STOP 2s

@@ -29,8 +29,14 @@
 //                          connects: a partition table, otadata, an
 //                          application head (e2e/helpers.ts `installed`).
 //   espReadFail: true      the ESP flasher stub refuses every flash read.
-//   rpCorrupt: true        the RP2350 boot ROM returns every read with its
-//                          first byte inverted: the read back fails.
+//   rpCorrupt: true        the RP2350 boot ROM returns every read of more
+//                          than 512 bytes with its first byte inverted: the
+//                          read back fails, the size probe does not.
+//   rpSize2MB: true        the RP2350 is an RP2354 with 2MB: addresses past
+//                          2MB wrap, and its first 512 bytes hold a pattern.
+//   rpDevinfo: n           FLASH_DEVINFO in GET_INFO SYS; 0x0C00 (16MB, the
+//                          boot ROM's value without OTP) by default.
+//   rpPackage: n           package_id in GET_INFO SYS; 0 (QFN80) by default.
 //   rpDelayMs: n           the RP2350 boot ROM answers each command n ms late,
 //                          for a write that lasts long enough to act during it.
 //
@@ -47,6 +53,9 @@
   const state = { espFlash: new Uint8Array(1 << 22).fill(0xff), rpFlash: new Uint8Array(1 << 22).fill(0x5a),
     espOps: [], espWrites: [], espMd5: [], espReads: [], espBauds: [], rpCmds: [], bootsel: !!cfg.bootsel, touched: 0 };
   window.__fake = state;
+  // rpSize2MB: the RP2350 is an RP2354 with 2MB, whose addresses past 2MB wrap;
+  // its start holds a pattern, so the page's probe can see the wrap.
+  if (cfg.rpSize2MB) for (let i = 0; i < 512; i++) state.rpFlash[i] = (i & 0xff) ^ (i >= 256 ? 0xa5 : 0);
   for (const [off, bytes] of (cfg.esp && cfg.esp.installed) || []) state.espFlash.set(bytes, off);
   state.flashHash = async (kind, start, length) => {
     const f = kind === 'esp' ? state.espFlash : state.rpFlash;
@@ -226,7 +235,7 @@
     let pending = null;
     let lastStatus = 0;
     const ok = (x) => new Promise((res) => setTimeout(() => res(x), cfg.rpDelayMs || 0));
-    const offset = (a) => a - FLASH;
+    const offset = (a) => (cfg.rpSize2MB ? (a - FLASH) % 0x200000 : a - FLASH);
     const inRange = (a, n) => a >= FLASH && a + n <= FLASH + state.rpFlash.length;
     const dev = {
       vendorId: 0x2e8a, productId: 0x000f, productName: 'RP2350 Boot', opened: false,
@@ -251,7 +260,7 @@
         const d = new Uint8Array(data.buffer || data, data.byteOffset || 0, data.byteLength);
         if (pending && pending.phase === 'data') {
           const { addr } = pending;
-          for (let i = 0; i < d.length; i++) state.rpFlash[offset(addr) + i] &= d[i];
+          for (let i = 0; i < d.length; i++) state.rpFlash[offset(addr + i)] &= d[i];
           pending.phase = 'ack';
           return ok({ status: 'ok', bytesWritten: d.length });
         }
@@ -268,13 +277,21 @@
           return ok({ status: 'stall', bytesWritten: 0 });
         }
         if (id === 0x03) {
-          state.rpFlash.fill(0xff, offset(a0), offset(a0) + a1);
+          for (let i = 0; i < a1; i++) state.rpFlash[offset(a0 + i)] = 0xff;
           pending = { phase: 'ack' };
         } else if (id === 0x05) pending = { phase: 'data', addr: a0 };
         else if (id === 0x84) {
-          const data = state.rpFlash.slice(offset(a0), offset(a0) + a1);
-          if (cfg.rpCorrupt) data[0] ^= 0xff;
+          const data = new Uint8Array(a1);
+          for (let i = 0; i < a1; i++) data[i] = state.rpFlash[offset(a0 + i)];
+          if (cfg.rpCorrupt && a1 > 512) data[0] ^= 0xff; // the read-back, not the size probe
           pending = { phase: 'in', data };
+        }
+        else if (id === 0x8b && d[16] === 1) {
+          // GET_INFO SYS: count, flags CHIP_INFO | FLASH_DEV_INFO, package_id
+          // and the device ID, FLASH_DEVINFO (rpDevinfo, else OTP-less 16MB).
+          const b = new Uint8Array(len);
+          b.set([...le(5), ...le(0x9), ...le(cfg.rpPackage || 0), ...le(0), ...le(0), ...le(cfg.rpDevinfo ?? 0x0c00)], 0);
+          pending = { phase: 'in', data: b };
         }
         else if (id === 0x8b) {
           const b = new Uint8Array(len);

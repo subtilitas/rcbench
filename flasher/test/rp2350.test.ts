@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CMD, IF_CMD_STATUS, IF_RESET, Picoboot, PicobootError } from '../src/picoboot.ts';
+import { CMD, IF_CMD_STATUS, IF_RESET, Picoboot, PicobootError, decodeSysInfo } from '../src/picoboot.ts';
 import type { UsbDeviceLike } from '../src/picoboot.ts';
-import { CHUNK, FLASH_2MB, FLASH_4MB, IOMCU_SLOTS, RSN9_SLOTS, StepError, otherSlots, planBin, planUf2, runPlan, sectorAlign } from '../src/rp2350.ts';
+import { CHUNK, FLASH_2MB, FLASH_4MB, IOMCU_SLOTS, RSN9_SLOTS, StepError, flashMismatch, otherSlots, planBin, planUf2, probeFlash, runPlan, sectorAlign, tableEnd } from '../src/rp2350.ts';
 import { readFileSync } from 'node:fs';
 import { FAMILY, parseUf2 } from '../src/uf2.ts';
 import { makeUf2 } from './fixtures.ts';
@@ -227,4 +227,93 @@ test('a local install UF2 into slot A erases slot B, one into B erases A, one in
   assert.deepEqual(otherSlots(at(b!.offset + b!.size - 4096)), [a]);
   assert.deepEqual(otherSlots(at(b!.offset + b!.size)), []);
   assert.deepEqual(otherSlots(planUf2(parseUf2(makeUf2(0x10002000, 40, FAMILY.ABSOLUTE, true)), null).writes), [b]);
+});
+
+/** A PICOBIN block with a PARTITION_TABLE item, as picotool's bintool/metadata.h lays it out: partitions [first, last] sectors, the second with an id and a name. */
+function ptBlock(parts: [number, number][]): Uint8Array {
+  const items: number[] = [];
+  parts.forEach(([first, last], i) => {
+    const flags = i === 1 ? 0x1 | 0x1000 : 0;
+    items.push(first | (last << 13), flags);
+    if (flags & 0x1) items.push(0x1234, 0x5678);
+    if (flags & 0x1000) items.push(0x43424103); // name "ABC": its length byte 3, then the bytes, in one word
+  });
+  const size = 2 + items.length;
+  const words = [0xffffded3, 0x0a | (size << 8) | (parts.length << 24), 0xfc0000, ...items, 0xff | (size << 8), 0, 0xab123579];
+  const out = new Uint8Array(4096).fill(0xff);
+  const v = new DataView(out.buffer);
+  words.forEach((w, i) => v.setUint32(16 + i * 4, w >>> 0, true));
+  return out;
+}
+
+test('the partition table\'s end is read from the image: the 4MB table reaches 4088KiB, the rsn9 table 2040KiB', () => {
+  const four = ptBlock([[2, 510], [511, 1019], [1020, 1021]]);
+  const two = ptBlock([[2, 254], [255, 507], [508, 509]]);
+  assert.equal(tableEnd([{ addr: 0x10000000, data: four }]), 1022 * 4096);
+  assert.equal(tableEnd([{ addr: 0x10000000, data: two }]), 510 * 4096);
+  assert.equal(tableEnd([{ addr: 0x10002000, data: four }]), null);
+  assert.equal(tableEnd([{ addr: 0x10000000, data: new Uint8Array(4096) }]), null);
+  const uf2 = { family: FAMILY.ABSOLUTE, regions: [{ addr: 0x10000000, data: four }] } as unknown as ReturnType<typeof parseUf2>;
+  assert.throws(() => planUf2(uf2, null, [], FLASH_2MB), /partition table reaches 0x3fe000, past the board's 2MB flash/);
+  assert.doesNotThrow(() => planUf2(uf2, null, [], FLASH_4MB));
+});
+
+test('GET_INFO SYS is read in flag order: package_id and FLASH_DEVINFO', () => {
+  const b = new Uint8Array(32);
+  const v = new DataView(b.buffer);
+  [5, 0x9, 1, 0xaa, 0xbb, 0x0900].forEach((w, i) => v.setUint32(i * 4, w, true));
+  assert.deepEqual(decodeSysInfo(b), { packageId: 1, flashDevInfo: 0x0900 });
+  [2, 0x8, 0x0c00].forEach((w, i) => v.setUint32(i * 4, w, true));
+  assert.deepEqual(decodeSysInfo(b), { packageId: null, flashDevInfo: 0x0c00 });
+  assert.throws(() => decodeSysInfo(new Uint8Array(4)), /too short/);
+});
+
+/** A 2MB part: addresses wrap at 2MB; FLASH_DEVINFO as given. */
+class Fake2MB extends FakeFlash {
+  devinfo = 0x0c00;
+  readonly size: number;
+  constructor(size = 2 * 1024 * 1024) { super(); this.size = size; for (let i = 0; i < 512; i++) this.flash[i] = (i & 0xff) ^ (i >= 256 ? 0xa5 : 0); }
+  async sysInfo(): Promise<{ packageId: number | null; flashDevInfo: number | null }> { return { packageId: 0, flashDevInfo: this.devinfo }; }
+  override async read(addr: number, size: number): Promise<Uint8Array> {
+    const out = new Uint8Array(size);
+    for (let i = 0; i < size; i++) out[i] = this.flash[(addr - 0x10000000 + i) % this.size]!;
+    return out;
+  }
+}
+
+test('the flash on the cable: FLASH_DEVINFO from OTP first, then the start repeating at 2MB; 16MB and a blank start tell nothing', async () => {
+  const two = new Fake2MB();
+  assert.deepEqual(await probeFlash(asPb(two)), { bytes: FLASH_2MB, how: 'mirror' });
+  const four = new Fake2MB(4 * 1024 * 1024);
+  assert.deepEqual(await probeFlash(asPb(four)), { bytes: null, how: 'over2mb' });
+  const blank = new FakeFlash() as FakeFlash & { sysInfo?: unknown };
+  blank.sysInfo = async () => ({ packageId: 0, flashDevInfo: 0x0c00 });
+  assert.deepEqual(await probeFlash(asPb(blank as FakeFlash)), { bytes: null, how: 'unknown' });
+  const otp = new Fake2MB(4 * 1024 * 1024);
+  otp.devinfo = 0x0900;
+  assert.deepEqual(await probeFlash(asPb(otp)), { bytes: FLASH_2MB, how: 'devinfo' });
+  assert.match(flashMismatch(FLASH_4MB, { bytes: FLASH_2MB, how: 'mirror' })!, /2MB of flash .* chosen board 4MB/);
+  assert.match(flashMismatch(FLASH_2MB, { bytes: null, how: 'over2mb' })!, /more than 2MB/);
+  assert.match(flashMismatch(FLASH_2MB, { bytes: 8 * 1024 * 1024, how: 'devinfo' })!, /more than 2MB/);
+  assert.equal(flashMismatch(FLASH_2MB, { bytes: FLASH_2MB, how: 'mirror' }), null);
+  assert.equal(flashMismatch(FLASH_4MB, { bytes: null, how: 'over2mb' }), null);
+  assert.equal(flashMismatch(FLASH_4MB, { bytes: null, how: 'unknown' }), null);
+  assert.equal(flashMismatch(FLASH_2MB, { bytes: null, how: 'unknown' }), null);
+});
+
+test('a 4MB plan on a 2MB part stops before the first erase: nothing erased or written', async () => {
+  const f = new Fake2MB();
+  const before = f.flash.slice();
+  const uf2 = parseUf2(makeUf2(0x10002000, 40, FAMILY.ABSOLUTE, true));
+  const plan = planUf2(uf2, null, [IOMCU_SLOTS[1]!], FLASH_4MB);
+  const lines: string[] = [];
+  await assert.rejects(runPlan(asPb(f), plan, () => undefined, { flashBytes: FLASH_4MB, log: (l) => lines.push(l) }),
+    (e: unknown) => e instanceof StepError && e.step === 'flash' && /choose the board on the cable/.test(e.message));
+  assert.deepEqual(f.calls, ['exclusive', 'exit-xip']);
+  assert.deepEqual(f.flash, before);
+  assert.match(lines[0]!, /2097152 bytes \(mirror\)/);
+  // The rsn9 plan on the same part runs.
+  const ok = planUf2(uf2, null, [RSN9_SLOTS[1]!], FLASH_2MB);
+  await runPlan(asPb(f), ok, () => undefined, { flashBytes: FLASH_2MB });
+  assert.ok(f.calls.includes('reboot'));
 });

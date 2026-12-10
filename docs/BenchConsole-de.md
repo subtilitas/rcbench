@@ -474,7 +474,7 @@ Schleifen-Watchdogs enthält und das rsn9-Release-Image kein Konsolenwort.
 | Zeile | Tut |
 | --- | --- |
 | `rsn9 status` | Zustand und letzter Fehler des Controllers, VIN, RAIL, RAIL_EN, der Schnitt, der Heartbeat, CRIT_N, TPS_INT_N, der PD-Vertrag, IOUT_LIMIT, die Port-Prüfung und die zuletzt gemessenen Zeiten |
-| `rsn9 status kv` | dasselbe als eine Zeile aus key=value-Paaren, höchstens 197 Byte, wie sie das freigegebene Image alle 500ms schreibt ([Die USB-Statuszeile](Link-de.md#die-usb-statuszeile)) |
+| `rsn9 status kv` | dasselbe als eine Zeile aus key=value-Paaren, höchstens 197 Byte mit ihrem LF, wie sie das freigegebene Image alle 500ms schreibt ([Die USB-Statuszeile](Link-de.md#die-usb-statuszeile)) |
 | `rsn9 scan` | fragt 0x08 bis 0x77 ab: auf I2C1 mit einem Lesen von einem Byte, auf I2C0 mit einem Schreiben des Registerzeigers 00h durch die Sensor-Warteschlange von Kern 1 (ein Lesen ohne Zeiger läse das INA3221-Register, das der Rail-Controller zuletzt genannt hat, und ein Lesen von Mask/Enable löscht dessen Flags); nennt jede Adresse, die antwortet; eine erwartete Adresse, die schweigt, wird markiert |
 | `rsn9 adc` | VIN_SENSE und RAIL_SENSE als Wert und in mV, das verwendete ADC_AVDD und die Schwellwerte von 8,0V und 9,0V |
 | `rsn9 adc avdd <mV>` | setzt das gemessene ADC_AVDD, 3160 bis 3420mV, bis zum nächsten Neustart: VIN, RAIL und beide Schwellen werden dafür gerechnet |

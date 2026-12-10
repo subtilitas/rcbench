@@ -314,6 +314,7 @@ const S = {
   ],
   step_connect: ['Connect', 'Verbinden'],
   step_exclusive: ['Exclusive access', 'Exklusiver Zugriff'],
+  step_flash: ['Flash size', 'Flash-Größe'],
   step_partition: ['Partition', 'Partition'],
   step_erase: ['Erase', 'Löschen'],
   step_write: ['Write', 'Schreiben'],
@@ -348,6 +349,10 @@ const S = {
   try_reset: [
     'The image is written and verified. Press RESET on the board, or unplug it and plug it in.',
     'Das Image ist geschrieben und geprüft. Drücke RESET am Board oder zieh es ab und steck es wieder ein.',
+  ],
+  try_board: [
+    'Try: choose the board that is on the cable. Nothing was erased or written.',
+    'Versuche: Wähle das Board, das am Kabel hängt. Nichts wurde gelöscht oder geschrieben.',
   ],
   try_rom: [
     'Try: unplug the board, enter BOOTSEL again and connect.',
