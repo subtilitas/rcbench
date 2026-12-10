@@ -462,7 +462,7 @@ static void event(const touch_event_t *evt)
             return;
         }
     }
-    /* Two to six.  Clamped, like every other stepper on this bench. */
+    /* Two to twelve.  Clamped, like every other stepper on this bench. */
     if (gfx_rect_contains(s.blade_dn, px, py)) {
         if (s.blades > BLADES_MIN) { --s.blades; ++s.rev; }
     } else if (gfx_rect_contains(s.blade_up, px, py)) {

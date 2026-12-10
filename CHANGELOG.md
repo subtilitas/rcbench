@@ -12,8 +12,8 @@ history is in git.
   line over the pane names the one next action from the node's reading
   and the runs: bind a node, step 1 (blades, rotor, the motor at one
   throttle), the baseline, each trial with where the mass goes (on the
-  hub for an EDF), and at the end `DONE: REMOVE THE TRIAL, ADD 0.35g
-  between 2 and 1`. A failed run turns it into its reason and the key to
+  hub for an EDF), and at the end
+  `DONE: REMOVE THE TRIAL, ADD 0.35g BETWEEN 2 AND 1`. A failed run turns it into its reason and the key to
   press again (`NOT BASELINE RPM: THROTTLE AS FOR BASELINE, PRESS TRIAL
   0° AGAIN`); 2 RUNS on reports without the index points at 4 RUNS. The
   key it names is drawn green.

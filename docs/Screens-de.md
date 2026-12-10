@@ -1670,7 +1670,7 @@ misst 600 x 150px, von oben nach unten:
   AUS oder ohne gebundenen Knoten nimmt AUSWUCHTKNOTEN diese Reihe ein,
   600 x 48px: bei SAFE öffnet es SETUP > WIRELESS auf dem Eintrag
   AUSWUCHTKNOTEN, und das Home-Feld dort führt zurück zu MOTOR & ESC. Bei
-  ARMED öffnet es nichts, und das Band zeigt
+  ARMED ist es grau, öffnet nichts, und das Band zeigt
   `ERST AUF SAFE SCHALTEN: AUSWUCHTKNOTEN ÖFFNET SETUP NUR BEI SAFE`.
 - Die untere Reihe, Tasten 48px hoch in 8 x 16: 2 LÄUFE, 3 LÄUFE (nur bei
   BLÄTTER 2, [Auswuchten](Balance-de.md#drei-läufe-ohne-index)), 4 LÄUFE
@@ -1688,15 +1688,15 @@ Ein Wechsel der Methode löscht die Läufe, ebenso BLÄTTER, PROPELLER oder
 EDF, Auswuchtknoten AUS oder EIN, ein anderer gebundener Knoten und ein
 Neustart des Knotens
 ([Auswuchten](Balance-de.md#messen-mit-dem-auswuchtknoten)). Eine Änderung
-von BLÄTTER oder des Rotors auf diesem Feld bei aufgenommenen Läufen sagt
-das Band an: `BLÄTTER GEÄNDERT: DIE LÄUFE SIND GELÖSCHT` oder
+von BLÄTTER oder des Rotors, auf diesem Feld oder auf BALANCE, die
+aufgenommene Läufe leert, sagt das Band an: `BLÄTTER GEÄNDERT: DIE LÄUFE SIND GELÖSCHT` oder
 `PROPELLER ODER EDF GEÄNDERT: DIE LÄUFE SIND GELÖSCHT`.
 
 Die Schrittzeile, das Erste, was zutrifft, bei einer Testmasse von 0.50g:
 
 | Zustand | Schrittzeile | Grüne Taste |
 | --- | --- | --- |
-| alle Läufe aufgenommen, eine Korrektur | `FERTIG: TESTMASSE AB, 0.35g HINZU zwischen 2 und 1` (beim EDF `Nabe, 265°`); 3 LÄUFE: `FERTIG: STREIFEN AB, 1.23g HINZU AUF BLATT B (2.5x)` | keine |
+| alle Läufe aufgenommen, eine Korrektur | `FERTIG: TESTMASSE AB, 0.35g HINZU ZWISCHEN 2 UND 1` (beim EDF `... 0.35g HINZU AUF DER NABE BEI 265°`); 3 LÄUFE: `FERTIG: STREIFEN AB, 1.23g HINZU AUF BLATT B (2.5x)` | keine |
 | alle Läufe aufgenommen, 3 LÄUFE bei höchstens 0.03g | `FERTIG: UNTER ZIEL, NICHTS HINZUFÜGEN` | keine |
 | alle Läufe aufgenommen, keine Korrektur | `OHNE WIRKUNG: SCHWERERE TESTMASSE, LÖSCHEN UND NEU BEGINNEN`, `LÄUFE PASSEN ZU KEINEM ROTOR: LÖSCHEN UND NEU MESSEN`, `STREIFEN ZU LEICHT: SCHWERERER STREIFEN, LÖSCHEN, NEU BEGINNEN`, `LÄUFE PASSEN NICHT: LÖSCHEN UND NEU MESSEN`, `KEIN ERGEBNIS: LÖSCHEN UND LÄUFE NEU MESSEN` | LÖSCHEN |
 | Auswuchtknoten AUS oder kein Knoten gebunden | `KEIN AUSWUCHTKNOTEN: AUSWUCHTKNOTEN DRÜCKEN, EINSCHALTEN, SUCHEN, BINDEN` | AUSWUCHTKNOTEN |

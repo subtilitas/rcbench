@@ -68,8 +68,9 @@ mbg_step_t mbg_derive(const nb_reading_t *r, const nb_session_t *s,
             break;
         }
     }
-    /* Runs an unbind kept keep their correction. */
-    if (next < 0 && s->taking < 0) {
+    /* Runs an unbind kept keep their correction.  A capture under way is
+     * a run not yet DONE, so every run done means none runs. */
+    if (next < 0) {
         return finished(s->method, solved, status);
     }
     if (r == NULL || r->live == NB_LIVE_SIMULATED) {
@@ -84,10 +85,6 @@ mbg_step_t mbg_derive(const nb_reading_t *r, const nb_session_t *s,
             st.step = (uint8_t)(2 + i);
             return st;
         }
-    }
-    if (next < 0) {
-        /* Every run taken while a capture is marked out of range. */
-        return finished(s->method, solved, status);
     }
     if (r->live != NB_LIVE_FRESH) {
         return plain(MBG_NO_REPORT);
@@ -196,18 +193,16 @@ static void end_text(const mbg_step_t *st, const mbg_fmt_t *f, char *out,
                  f->three->blade == VIBE_THREE_BLADE_B ? "B" : "A",
                  x10 / 10u, x10 % 10u);
     } else if (st->kind == MBG_DONE && !three && f->sol != NULL) {
-        char where[32];
         const int deg = (int)(f->sol->deg + 0.5f) % 360;
+        grams(f->sol->mass, &g, &cg);
         if (f->rotor == ROTOR_EDF) {
-            snprintf(where, sizeof(where), TR(BAL_HUB), deg & 0x1FF);
+            snprintf(out, n, TR(MBG_DONE_HUB), g, cg, deg & 0x1FF);
         } else {
             int lo, hi;
             nb_nearest_blades(f->sol->deg, f->blades, &lo, &hi);
-            snprintf(where, sizeof(where), TR(BAL_BETWEEN), lo & 0xFF,
-                     hi & 0xFF);
+            /* Bounded so the compiler can see it: both are 1..12. */
+            snprintf(out, n, TR(MBG_DONE), g, cg, lo & 0xFF, hi & 0xFF);
         }
-        grams(f->sol->mass, &g, &cg);
-        snprintf(out, n, TR(MBG_DONE), g, cg, where);
     } else if (st->why == VIBE_SOLVE_NO_EFFECT && !three) {
         snprintf(out, n, "%s", TR(MBG_REDO_NO_EFFECT));
     } else if (st->why == VIBE_SOLVE_INCONSISTENT && !three) {

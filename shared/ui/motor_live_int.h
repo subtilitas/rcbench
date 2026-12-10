@@ -310,6 +310,15 @@ bool mo_bench_safe(void);
  * @return true when the endpoints are free
  */
 bool mo_endpoints_free(void);
+
+/**
+ * @brief Close what covers DISARM once the bench is not SAFE: the SETTINGS
+ *        list, RENAME LOG's keyboard and BALANCE's blade count keypad.
+ *        Called where the arm is reported (motor_screen_set_armed()), at
+ *        the top of mo_event() and each tick, so a press on DISARM in the
+ *        frame of an arm from elsewhere reaches DISARM.
+ */
+void mo_close_covers(void);
 /**
  * @brief Returns whether the TARGET row takes no press: the bench is not SAFE,
  *        ARM is held or the servo programmer holds its port.

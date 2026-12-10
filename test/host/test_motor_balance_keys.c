@@ -15,6 +15,8 @@
  * - the_keypad_closes_on_cancel_back_and_arm
  * - the_next_key_is_drawn_in_the_ok_colour
  * - three_runs_need_two_blades
+ * - an_arm_from_elsewhere_leaves_disarm_free_in_its_frame
+ * - balance_node_is_grey_while_armed
  *
  * SPDX-License-Identifier: MIT
  */
@@ -25,6 +27,7 @@
 #include "instruments_spots.h"
 #include "motor_balance.h"
 #include "node_balance.h"
+#include "ui_widgets.h"
 
 /** @brief BALANCE's pane, in screen coordinates. */
 static const gfx_rect_t k_area = { MO_BAL_X, MO_BAL_Y, MO_BAL_W, MO_BAL_H };
@@ -157,26 +160,42 @@ TEST_CASE(a_change_with_runs_taken_says_they_clear)
     node_balance_feed(true, &r, 10u);
     tap_key(MBAL_KEY_TAKE0);
     CHECK_EQ(node_balance_session()->cap[0].state, NB_CAP_TAKING);
+    /* "+" and "-" in one frame: the count the runs were taken with, no
+     * clear and no word. */
     tap_key(MBAL_KEY_BL_UP);
+    tap_key(MBAL_KEY_BL_DN);
+    ctx.blades = balance_screen_blades();
+    node_balance_context(&ctx);
+    CHECK_EQ(node_balance_session()->cap[0].state, NB_CAP_TAKING);
+    CHECK(ui_router_alert() == NULL);
+    /* "+": the panel's frame passes the count on, the runs clear and the
+     * band says so. */
+    tap_key(MBAL_KEY_BL_UP);
+    CHECK(ui_router_alert() == NULL);
+    ctx.blades = balance_screen_blades();
+    node_balance_context(&ctx);
+    CHECK_EQ(node_balance_session()->cap[0].state, NB_CAP_EMPTY);
     CHECK(ui_router_alert() != NULL);
     if (ui_router_alert() != NULL) {
         CHECK_STR_EQ(ui_router_alert(), TR(MB_CLEARED_BLADES));
     }
-    /* The panel's frame passes the count on and the runs clear. */
-    ctx.blades = balance_screen_blades();
-    node_balance_context(&ctx);
-    CHECK_EQ(node_balance_session()->cap[0].state, NB_CAP_EMPTY);
     /* The rotor the same way. */
     ui_router_set_alert(NULL);
     tap_key(MBAL_KEY_TAKE0);
     tap_key(MBAL_KEY_EDF);
+    ctx.rotor = balance_screen_rotor();
+    node_balance_context(&ctx);
+    CHECK_EQ(node_balance_session()->cap[0].state, NB_CAP_EMPTY);
     CHECK(ui_router_alert() != NULL);
     if (ui_router_alert() != NULL) {
         CHECK_STR_EQ(ui_router_alert(), TR(MB_CLEARED_ROTOR));
     }
+    /* Nothing taken: a change says nothing. */
+    ui_router_set_alert(NULL);
+    tap_key(MBAL_KEY_PROP);
     ctx.rotor = balance_screen_rotor();
     node_balance_context(&ctx);
-    CHECK_EQ(node_balance_session()->cap[0].state, NB_CAP_EMPTY);
+    CHECK(ui_router_alert() == NULL);
     ui_router_set_alert(NULL);
     (void)balance_screen_set_rotor(ROTOR_PROP);
     node_balance_reset();
@@ -319,6 +338,61 @@ TEST_CASE(three_runs_need_two_blades)
     node_balance_reset();
 }
 
+/** @brief A DOWN on DISARM right after an arm reported from elsewhere,
+ *         before any tick: DISARM is posted.  @return It was. */
+static bool disarm_in_the_arms_frame(void)
+{
+    motor_cmd_t c;
+    while (motor_screen_poll_cmd(&c)) { }
+    motor_screen_set_armed(true);               /* web, app or Dial */
+    ev(ARM_X, ARM_Y, TOUCH_EVENT_DOWN, 2);
+    ev(ARM_X, ARM_Y, TOUCH_EVENT_UP, 2);
+    bool disarm = false;
+    while (motor_screen_poll_cmd(&c)) {
+        disarm = disarm || c.kind == MOTOR_CMD_DISARM;
+    }
+    motor_screen_set_armed(false);
+    return disarm;
+}
+
+/* An arm from elsewhere closes every cover of DISARM at once: the blade
+ * count's keypad, the SETTINGS list and RENAME LOG's keyboard. */
+TEST_CASE(an_arm_from_elsewhere_leaves_disarm_free_in_its_frame)
+{
+    fresh_tab();
+    tap_key(MBAL_KEY_BL_VAL);
+    CHECK(mbal_kp_shown());
+    CHECK(disarm_in_the_arms_frame());
+    CHECK(!mbal_kp_shown());
+
+    fresh_tab();
+    tap(MO_SETTINGS_X, MO_SETTINGS_Y);
+    CHECK(motor_screen_settings_shown());
+    CHECK(disarm_in_the_arms_frame());
+    CHECK(!motor_screen_settings_shown());
+
+    fresh_tab();
+    motor_screen_set_last_log("MOTOR042.CSV", true, false);
+    scr->tick(TICK_S);
+    tap(MO_LOGBTN_X, MO_TAB_Y);
+    CHECK(motor_screen_logname_shown());
+    CHECK(disarm_in_the_arms_frame());
+    CHECK(!motor_screen_logname_shown());
+}
+
+/* ARMED, BALANCE NODE is drawn as a key that takes no press, not green. */
+TEST_CASE(balance_node_is_grey_while_armed)
+{
+    fresh_tab();
+    scr->render(&cv, 0);
+    const gfx_rect_t b = mbal_key_rect(MBAL_KEY_BIND, k_area);
+    CHECK_EQ(fb[(size_t)(b.y + 4) * W + b.x + 8], ui_theme_color(UI_C_OK));
+    motor_screen_set_armed(true);
+    scr->render(&cv, 0);
+    CHECK_EQ(fb[(size_t)(b.y + 4) * W + b.x + 8], ui_button_off_fill());
+    motor_screen_set_armed(false);
+}
+
 int main(void)
 {
     RUN(the_new_keys_sit_in_the_pane_apart);
@@ -330,6 +404,8 @@ int main(void)
     RUN(the_keypad_closes_on_cancel_back_and_arm);
     RUN(the_next_key_is_drawn_in_the_ok_colour);
     RUN(three_runs_need_two_blades);
+    RUN(an_arm_from_elsewhere_leaves_disarm_free_in_its_frame);
+    RUN(balance_node_is_grey_while_armed);
     free(fb);
     return test_summary("motor_balance_keys");
 }

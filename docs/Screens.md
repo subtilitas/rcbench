@@ -1540,7 +1540,7 @@ action that comes next. The pane under the tabs is 600 x 150px, top down:
   While Balance node is OFF or no node is bound, BALANCE NODE takes this
   row, 600 x 48px: on a SAFE bench it opens SETUP > WIRELESS on the
   BALANCE NODE entry, and the home tag there returns to MOTOR & ESC.
-  ARMED it opens nothing and the band reads
+  ARMED it is drawn grey, opens nothing and the band reads
   `SWITCH TO SAFE FIRST: BALANCE NODE OPENS SETUP ONLY ON A SAFE BENCH`.
 - The lower row, keys 48px tall in 8 x 16: 2 RUNS, 3 RUNS (BLADES 2 only,
   [Balancing](Balance.md#three-runs-without-an-index)), 4 RUNS and CLEAR,
@@ -1557,7 +1557,8 @@ action that comes next. The pane under the tabs is 600 x 150px, top down:
 A method change clears the runs, and so do BLADES, PROPELLER or EDF,
 Balance node OFF or ON, another node bound and a node restart
 ([Balancing](Balance.md#measuring-with-the-balance-node)). A change of
-BLADES or the rotor on this pane with a run taken says so on the band:
+BLADES or the rotor, on this pane or on BALANCE, that empties runs
+taken says so on the band:
 `BLADES CHANGED: THE RUNS ARE CLEARED` or
 `PROPELLER OR EDF CHANGED: THE RUNS ARE CLEARED`.
 
@@ -1565,7 +1566,7 @@ The step line, first that holds, with the trial mass at 0.50g:
 
 | State | Step line | Green key |
 | --- | --- | --- |
-| every run taken, a correction | `DONE: REMOVE THE TRIAL, ADD 0.35g between 2 and 1` (on an EDF `hub, 265°`); 3 RUNS: `DONE: REMOVE THE STRIP, ADD 1.23g ON BLADE B (2.5x)` | none |
+| every run taken, a correction | `DONE: REMOVE THE TRIAL, ADD 0.35g BETWEEN 2 AND 1` (on an EDF `... ADD 0.35g ON THE HUB AT 265°`); 3 RUNS: `DONE: REMOVE THE STRIP, ADD 1.23g ON BLADE B (2.5x)` | none |
 | every run taken, 3 RUNS at or under 0.03g | `DONE: BELOW TARGET, NOTHING TO ADD` | none |
 | every run taken, no correction | `NO EFFECT: HEAVIER TRIAL MASS, CLEAR AND START AGAIN`, `RUNS FIT NO ROTOR: CLEAR AND TAKE THEM AGAIN`, `STRIP TOO LIGHT: HEAVIER STRIP, CLEAR AND START AGAIN`, `RUNS DISAGREE: CLEAR AND TAKE THEM AGAIN`, `NO RESULT: CLEAR AND TAKE THE RUNS AGAIN` | CLEAR |
 | Balance node OFF or no node bound | `NO BALANCE NODE: PRESS BALANCE NODE, SWITCH IT ON, SCAN, BIND` | BALANCE NODE |

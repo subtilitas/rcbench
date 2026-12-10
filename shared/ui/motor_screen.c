@@ -422,6 +422,7 @@ void motor_screen_set_armed(bool armed)
         ++s.arm_rev;
         ++s.ctrl_rev;
     }
+    mo_close_covers();
 }
 
 /*

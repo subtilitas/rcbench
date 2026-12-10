@@ -504,10 +504,13 @@ static void draw_low(gfx_canvas_t *c, gfx_rect_t a, const nb_session_t *ses)
     low_key(c, a, MBAL_KEY_EDF, "EDF", rotor == ROTOR_EDF ? on : hi, true);
 }
 
-void mbal_render(gfx_canvas_t *c, int buf, gfx_rect_t a, gfx_color_t fill)
+void mbal_render(gfx_canvas_t *c, int buf, gfx_rect_t a, gfx_color_t fill,
+                 bool safe)
 {
     buf &= 1;
-    const uint32_t rev = node_balance_rev() + s_mb.keys;
+    /* SAFE in the top bit: an arm repaints BALANCE NODE greyed. */
+    const uint32_t rev = ((node_balance_rev() + s_mb.keys) & 0x7FFFFFFFu)
+                         | (safe ? 0x80000000u : 0u);
     if (s_mb.drawn_any[buf] && s_mb.drawn[buf] == rev) {
         return;
     }
@@ -522,7 +525,7 @@ void mbal_render(gfx_canvas_t *c, int buf, gfx_rect_t a, gfx_color_t fill)
     draw_live(c, a, hint[0] != '\0' ? hint : NULL);
     if (bind_shown()) {
         low_key(c, a, MBAL_KEY_BIND, TR(BNODE_ENTRY),
-                ui_theme_color(UI_C_PANEL_HI), true);
+                ui_theme_color(UI_C_PANEL_HI), safe);
     } else {
         for (int i = 0; i < (int)nb_slots(ses->method); ++i) {
             draw_take(c, mbal_key_rect(MBAL_KEY_TAKE0 + i, a), ses, i,
@@ -543,30 +546,13 @@ int mbal_next_key(void)
 }
 
 /**
- * @brief Whether any run is taken, failed or under way.
- * @param ses The runs.
- * @return true when a change of the rotor clears something.
- */
-static bool runs_held(const nb_session_t *ses)
-{
-    for (unsigned i = 0; i < NB_SLOTS; ++i) {
-        if (ses->cap[i].state != NB_CAP_EMPTY) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/**
- * @brief The blade count set from the pane: the band says the runs clear.
+ * @brief The blade count set from the pane.  The runs clear in
+ *        node_balance_context(), which says so on the band.
  * @param blades The new count.
  */
 static void set_blades(int blades)
 {
-    const bool held = runs_held(node_balance_session());
-    if (balance_screen_set_blades(blades) && held) {
-        ui_router_set_alert(TR(MB_CLEARED_BLADES));
-    }
+    (void)balance_screen_set_blades(blades);
 }
 
 /**
@@ -633,12 +619,8 @@ static void press(int key, nb_session_t *ses, uint8_t id, bool safe)
         s_mb.value_down = true;
         s_mb.value_id = id;
     } else if (key == MBAL_KEY_PROP || key == MBAL_KEY_EDF) {
-        const bool held = runs_held(ses);
-        if (balance_screen_set_rotor(key == MBAL_KEY_PROP ? ROTOR_PROP
-                                                          : ROTOR_EDF)
-            && held) {
-            ui_router_set_alert(TR(MB_CLEARED_ROTOR));
-        }
+        (void)balance_screen_set_rotor(key == MBAL_KEY_PROP ? ROTOR_PROP
+                                                            : ROTOR_EDF);
     } else if (ses->taking < 0) {
         if (key == MBAL_KEY_THREE) {
             /* Three runs need the two blades 180 degrees apart. */

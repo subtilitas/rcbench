@@ -85,7 +85,9 @@ typedef struct {
  *        node restarted, or BLADES or the rotor change.  An unbind keeps
  *        them until a node other than the last one is bound; a dropped
  *        link and a reconnect of the same node keep them.  The first call
- *        after node_balance_reset() only records.
+ *        after node_balance_reset() only records.  When BLADES or the
+ *        rotor empty runs that were taken, the band says so
+ *        (MB_CLEARED_BLADES, MB_CLEARED_ROTOR).
  * @param c The context; NULL is ignored.
  */
 void node_balance_context(const nb_context_t *c);

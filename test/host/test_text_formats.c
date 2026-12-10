@@ -60,7 +60,7 @@ static const format_args_t k_args[] = {
     /* The balance step line (mbal_guide.c): step 1 to 5, a key's label
      * of 10 cells (STREIFEN B, TRIAL 240°), a trial mass up to 20.00g, a
      * trial at 240°, a blade count of 12; the correction up to 99.99g,
-     * WHERE of 18 cells (zwischen 12 und 11), blade A or B, 99.9 strips. */
+     * between blades 12 and 11 or at 359° on the hub, blade A or B, 99.9 strips. */
     { TX_MB_BLADES,           { "12" } },
     { TX_MBG_TAKE_BASE,       { "5", "WWWWWWWWWW" } },
     { TX_MBG_TAKE_TRIAL0,     { "5", "20", "00", "WWWWWWWWWW" } },
@@ -80,7 +80,8 @@ static const format_args_t k_args[] = {
     { TX_MBG_RE_INDEX,        { "WWWWWWWWWW" } },
     { TX_MBG_RE_RPM_NEEDED,   { "WWWWWWWWWW" } },
     { TX_MBG_RE_RESTART,      { "WWWWWWWWWW" } },
-    { TX_MBG_DONE,            { "99", "99", "WWWWWWWWWWWWWWWWWW" } },
+    { TX_MBG_DONE,            { "99", "99", "12", "11" } },
+    { TX_MBG_DONE_HUB,        { "99", "99", "359" } },
     { TX_MBG_DONE3,           { "99", "99", "B", "99", "9" } },
     /* The printer files' driver list (wireless_printer_drv.c): a name of
      * 23 characters, a version up to 65535, a code up to E32, a line up

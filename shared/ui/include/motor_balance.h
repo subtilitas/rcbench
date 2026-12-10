@@ -75,15 +75,18 @@ gfx_rect_t mbal_key_rect(int key, gfx_rect_t area);
  * @param buf  The frame buffer, 0 or 1.
  * @param area The pane.
  * @param fill The card's colour, the pane is cleared to.
+ * @param safe The bench is SAFE with ARM not held: BALANCE NODE takes a
+ *             press, else it is drawn as one that takes none.
  */
-void mbal_render(gfx_canvas_t *c, int buf, gfx_rect_t area, gfx_color_t fill);
+void mbal_render(gfx_canvas_t *c, int buf, gfx_rect_t area, gfx_color_t fill,
+                 bool safe);
 
 /**
  * @brief One touch event on the pane: a press on a key acts; a tap on the
  *        blade count opens its keypad while @p safe, else the band says
  *        why.  A change of the blade count or the rotor clears the runs
- *        (node_balance_context()), and the band says so when any was
- *        taken.
+ *        in node_balance_context(), which says so on the band when any
+ *        was taken.
  * @param evt  The event, NULL does nothing.
  * @param area The pane.
  * @param safe The bench is SAFE with ARM not held (mo_endpoints_free()).
@@ -102,7 +105,7 @@ bool mbal_kp_shown(void);
 
 /**
  * @brief One event while the keypad is open: it takes them all.  OK sets
- *        the count, 2 to 6.
+ *        the count, 2 to 12.
  * @param evt The event, NULL does nothing.
  */
 void mbal_kp_event(const touch_event_t *evt);

@@ -404,14 +404,14 @@ TEST_CASE(every_solver_status_ends_the_line)
     mbg_fmt_t f = { .method = NB_TWO_RUNS, .rotor = ROTOR_PROP, .blades = 2,
                     .trial_g = 0.5f, .sol = &sol };
     CHECK_STR_EQ(mbg_text(&ok, &f, out, sizeof out),
-                 "DONE: REMOVE THE TRIAL, ADD 0.35g between 2 and 1");
+                 "DONE: REMOVE THE TRIAL, ADD 0.35g BETWEEN 2 AND 1");
     f.blades = 3;
     CHECK_STR_EQ(mbg_text(&ok, &f, out, sizeof out),
-                 "DONE: REMOVE THE TRIAL, ADD 0.35g between 3 and 1");
+                 "DONE: REMOVE THE TRIAL, ADD 0.35g BETWEEN 3 AND 1");
     /* 12 blades, 30° apart: 265° lies between blades 9 and 10. */
     f.blades = 12;
     CHECK_STR_EQ(mbg_text(&ok, &f, out, sizeof out),
-                 "DONE: REMOVE THE TRIAL, ADD 0.35g between 9 and 10");
+                 "DONE: REMOVE THE TRIAL, ADD 0.35g BETWEEN 9 AND 10");
 }
 
 TEST_CASE(an_edf_puts_the_trial_on_the_hub)
@@ -438,7 +438,7 @@ TEST_CASE(an_edf_puts_the_trial_on_the_hub)
     const mbg_fmt_t f = { .method = NB_FOUR_RUNS, .rotor = ROTOR_EDF,
                           .blades = 5, .trial_g = 0.5f, .sol = &sol };
     CHECK_STR_EQ(mbg_text(&st, &f, out, sizeof out),
-                 "DONE: REMOVE THE TRIAL, ADD 0.35g hub, 265°");
+                 "DONE: REMOVE THE TRIAL, ADD 0.35g ON THE HUB AT 265°");
     /* A NULL step or rest writes nothing. */
     CHECK_STR_EQ(mbg_text(NULL, &f, out, sizeof out), "");
     CHECK_STR_EQ(mbg_text(&st, NULL, out, sizeof out), "");

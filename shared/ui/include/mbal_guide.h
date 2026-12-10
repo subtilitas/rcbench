@@ -83,7 +83,7 @@ mbg_step_t mbg_derive(const nb_reading_t *r, const nb_session_t *s,
 typedef struct {
     uint8_t               method;  /**< nb_method_t */
     int                   rotor;   /**< balance_rotor_t */
-    int                   blades;  /**< 2 to 6 */
+    int                   blades;  /**< 2 to 12 */
     float                 trial_g; /**< the trial mass or the strip, g */
     uint8_t               taken;   /**< MBG_TAKING: reports averaged */
     const vibe_solution_t *sol;    /**< MBG_DONE, two and four runs */

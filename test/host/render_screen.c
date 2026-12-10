@@ -3590,6 +3590,7 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
         if (strcmp(view, "motor-held") == 0
             || strcmp(view, "motor-logname") == 0
             || strcmp(view, "motor-balance-keypad") == 0
+            || strcmp(view, "motor-balance-nonode") == 0
             || strncmp(view, "motor-settings", 14) == 0 || stopped) {
             motor_screen_set_armed(false);
         }
@@ -4415,7 +4416,8 @@ static void bal_feed(rcnode_bal_report_t *r, unsigned n)
 
 /**
  * @brief MOTOR & ESC > BALANCE's steps, each view one state of the step
- *        line: no node; a node bound, the motor still (step 1); the
+ *        line: no node on a SAFE bench, BALANCE NODE green; a node bound,
+ *        the motor still (step 1); the
  *        baseline taken, the motor stopped for the trial mass (step 3);
  *        the trial refused for its rpm; four runs on an 11-blade EDF with
  *        two taken (step 4); the blade count's keypad over the body on a
@@ -5963,6 +5965,7 @@ int main(int argc, char **argv)
                     && strcmp(view, "motor-held") != 0
                     && strcmp(view, "motor-logname") != 0
                     && strcmp(view, "motor-balance-keypad") != 0
+                    && strcmp(view, "motor-balance-nonode") != 0
                     && strcmp(view, "motor-graph") != 0
                     && strcmp(view, "motor-idle") != 0
                     && strcmp(view, "motor-port") != 0

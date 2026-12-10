@@ -135,7 +135,7 @@ ARMED is no error, and its keys work while ARMED.
    at the same throttle and press TRIAL 0°. With 4 RUNS, move the mass to
    120° and 240° from blade 1, against the direction of rotation, for the
    last two runs.
-5. The step line shows `DONE: REMOVE THE TRIAL, ADD 0.35g between 1 and 2`
+5. The step line shows `DONE: REMOVE THE TRIAL, ADD 0.35g BETWEEN 1 AND 2`
    and the panel writes a row to
    `BENCH/BALANCE/BALANCE.CSV`. The line under it says what became of the
    row: `Row waiting for the card`, `Row written: BENCH/BALANCE/BALANCE.CSV`

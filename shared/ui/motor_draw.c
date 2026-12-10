@@ -843,7 +843,8 @@ static void render_body(gfx_canvas_t *c, unsigned bit, int buf)
         }
     } else if (s.tabs.selected == MOTOR_PANE_BAL) {
         /* The balance node's runs, on their own revision. */
-        mbal_render(c, buf, mo_bal_area(), ui_theme_color(UI_C_PANEL));
+        mbal_render(c, buf, mo_bal_area(), ui_theme_color(UI_C_PANEL),
+                    mo_endpoints_free());
     } else if (data_moved) {
         /* From the legend's line down: PLOT | TABLE and the rate over
          * it are drawn on their own counters. */

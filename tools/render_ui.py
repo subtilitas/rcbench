@@ -185,10 +185,10 @@ SCREENS = {
     # The BALANCE pane with a balance node linked, both runs of the
     # two-run method taken and the correction solved.
     "motor-balance": ("motor-balance.png", "motor", "dark"),
-    # Its step line: no node bound; a node, the rotor still (step 1); the
-    # baseline taken, stopped for the trial mass (step 3); the trial
-    # refused for its rpm; four runs on an 11-blade EDF (step 4); the blade
-    # count's keypad on a SAFE bench.
+    # Its step line: no node bound on a SAFE bench; a node, the rotor
+    # still (step 1); the baseline taken, stopped for the trial mass
+    # (step 3); the trial refused for its rpm; four runs on an 11-blade
+    # EDF (step 4); the blade count's keypad on a SAFE bench.
     "motor-balance-nonode": ("motor-balance-nonode.png", "motor", "dark"),
     "motor-balance-step1": ("motor-balance-step1.png", "motor", "dark"),
     "motor-balance-ref": ("motor-balance-ref.png", "motor", "dark"),
