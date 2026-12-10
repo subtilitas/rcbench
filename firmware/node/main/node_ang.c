@@ -714,10 +714,13 @@ bool node_ang_view(naf_live_t *v)
     if (s_gather.face >= 0 && s_gather.started) {
         const uint32_t t = now - s_gather.t0;
         v->cal_ms = (uint16_t)(t < NAF_CAL_MS ? t : NAF_CAL_MS);
-        const float mg = acc_cal_face_spread(&s_gather.cur) * 1000.0f;
-        v->cal_spread_mg = (uint16_t)(mg < 0.0f ? 0.0f
-                                      : mg > 65535.0f ? 65535.0f : mg);
+        const float mg = nang_cal_spread(&s_gather) * 1000.0f + 0.5f;
+        v->cal_spread_mg = (uint16_t)(mg > 65535.0f ? 65535.0f : mg);
     }
+    const nang_face_res_t why = nang_cal_why(&s_gather, now, &v->cal_why_mg);
+    v->cal_why = (uint8_t)(why == NANG_FACE_SHAKY ? NAF_WHY_MOVED
+                           : why == NANG_FACE_GAP ? NAF_WHY_GAP
+                                                  : NAF_WHY_NONE);
     v->cal_mg = s_cal_mg;
     taskEXIT_CRITICAL(&s_mux);
     return true;
@@ -816,7 +819,7 @@ bool node_ang_cal_poll(void)
 
 bool node_ang_cal_solve(uint16_t g_mg[NAF_CAL_STEPS], bool *saved)
 {
-    static nang_cal_t k;   /* 100 bytes off the caller's stack */
+    static nang_cal_t k;   /* off the caller's stack */
     taskENTER_CRITICAL(&s_mux);
     k = s_gather;
     taskEXIT_CRITICAL(&s_mux);
@@ -941,7 +944,7 @@ static int cmd_cal_face(int face)
         const uint32_t now = (uint32_t)(node_us() / 1000u);
         float m[3];
         taskENTER_CRITICAL(&s_mux);
-        const float spread = acc_cal_face_spread(&s_gather.cur);
+        const float spread = nang_cal_spread(&s_gather);
         const nang_face_res_t r = nang_cal_take(&s_gather, now);
         memcpy(m, s_gather.mean[face], sizeof m);
         if (r == NANG_FACE_TAKEN) {
@@ -954,7 +957,8 @@ static int cmd_cal_face(int face)
             return 0;
         }
         if (r == NANG_FACE_SHAKY) {
-            printf("moved (spread %.1fmg): again\n", (double)spread * 1000.0);
+            printf("moved (40ms means spread %.1fmg): again\n",
+                   (double)spread * 1000.0);
         } else if (r == NANG_FACE_GAP) {
             printf("no samples for 100ms: again\n");
         }
@@ -971,7 +975,7 @@ static int cmd_cal_face(int face)
  *  @return 0 when kept */
 static int cmd_cal_solve(void)
 {
-    static nang_cal_t k;   /* 100 bytes off the console's stack */
+    static nang_cal_t k;   /* off the console's stack */
     taskENTER_CRITICAL(&s_mux);
     const bool gui = s_cal_gui;
     k = s_gather;

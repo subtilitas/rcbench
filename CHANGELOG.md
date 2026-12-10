@@ -6,6 +6,19 @@ history is in git.
 
 ## Unreleased
 
+### Fixed
+
+- CALIBRATE on the round node and the C6-1.47 node takes a face from a
+  node lying still. A step judged stillness on every raw sample against
+  5mg; the QMI8658's raw samples at 250Hz spread 3 to 15mg on a still
+  table, so the step began again within tens of milliseconds and never
+  reached 2s. A step now compares the means of its 40ms blocks against
+  8mg per axis (`NANG_STILL_G`); the BWT901CL's 5mg stays. A still face is
+  taken 2.0s after its first sample; hand tremor of 20mg at 4 to 12Hz
+  still begins it again. For 1s after a begin-again the step shows
+  `MOVED 11mg` (`BEWEGT`) or `NO SAMPLES` (`KEINE MESSWERTE`) in amber.
+  The console's `ang cal face N` prints the 40ms means' spread.
+
 ## 0.24.0-rc4 - 2026-12-09
 
 0.24.0-rc4 is the fourth release candidate of 0.24.0. A release

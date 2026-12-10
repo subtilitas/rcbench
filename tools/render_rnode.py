@@ -130,6 +130,7 @@ SCENES = {
     "setup-leave": "UNSAVED CHANGES: STAY, DISCARD, SAVE",
     "setup-panel": "SETUP tapped while linked: SETUP ON THE PANEL",
     "cal-step": "CALIBRATE step 3 of 6, held still 1.2s of 2s",
+    "cal-moved": "CALIBRATE begun again 0.3s ago: MOVED 11mg in amber",
     "cal-taken": "CALIBRATE step 3 taken: NEXT lights",
     "cal-result": "CALIBRATE's result: |g| per face, ACCEPTED",
     "cal-refused": "CALIBRATE refused: AGAIN, DONE",

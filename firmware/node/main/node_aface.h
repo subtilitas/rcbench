@@ -81,6 +81,13 @@ typedef enum {
     NAF_ZERO_NO_FRAME,  /**< refused: no fresh frame */
 } naf_zero_t;
 
+/** @brief Why CALIBRATE's face began again, shown 1s. */
+typedef enum {
+    NAF_WHY_NONE = 0,  /**< no begin-again to show */
+    NAF_WHY_MOVED,     /**< the node moved: cal_why_mg names how far */
+    NAF_WHY_GAP,       /**< no samples for 100ms */
+} naf_why_t;
+
 /** @brief The ANGLE role's readings for the faces. */
 typedef struct {
     bool     online;        /**< the QMI8658 is online */
@@ -93,7 +100,12 @@ typedef struct {
                                  once it sent one, else the node's own; 0
                                  none */
     uint16_t cal_ms;        /**< CALIBRATE: the face held still so far */
-    uint16_t cal_spread_mg; /**< CALIBRATE: its spread so far, mg */
+    uint16_t cal_spread_mg; /**< CALIBRATE: its 40ms means' spread so
+                                 far, mg */
+    uint8_t  cal_why;       /**< CALIBRATE: naf_why_t of the last
+                                 begin-again, for 1s */
+    uint16_t cal_why_mg;    /**< CALIBRATE: the spread that began it
+                                 again, mg */
     uint16_t cal_mg;        /**< CALIBRATE: the face taken, its |g|, mg */
 } naf_live_t;
 

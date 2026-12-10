@@ -234,12 +234,27 @@ DIMMEN NACH in "latch" ("autooff", "dim").
 
 Offset (bis 100mg) und Skala (bis 6%) des Beschleunigungssensors werden
 mit einer Kalibrierung in 6 Lagen herausgerechnet. Jeder Schritt verlangt
-eine Seite des Boards nach oben, 2s still gehalten mit einer Streuung
-unter 5mg: DISPLAY OBEN, DISPLAY UNTEN, USB-C OBEN, USB-C UNTEN, LINKE
-KANTE OBEN, RECHTE KANTE OBEN. Ein Schritt-Bildschirm zeigt `SCHRITT 3 /
-6`, sechs Punkte (grün die erfassten Seiten, im Akzent der Schritt), die
-Seite, die nach oben gehört, einen Balken der 2s Stillhalten und die
-Streuung der gehaltenen Zeit. Eine Bewegung beginnt den Schritt neu. Eine erfasste
+eine Seite des Boards nach oben, 2s still gehalten: DISPLAY OBEN, DISPLAY
+UNTEN, USB-C OBEN, USB-C UNTEN, LINKE KANTE OBEN, RECHTE KANTE OBEN. Ein
+Schritt-Bildschirm zeigt `SCHRITT 3 / 6`, sechs Punkte (grün die
+erfassten Seiten, im Akzent der Schritt), die Seite, die nach oben gehört,
+einen Balken der 2s Stillhalten und die Streuung der gehaltenen Zeit.
+
+Still heißt: Die Mittel der 40ms-Blöcke des Schritts (2 Frames, etwa 10
+Messwerte bei 250Hz) liegen auf jeder Achse höchstens 8mg auseinander. Ein
+einzelner Rohwert entscheidet das nicht. Auf einem ruhigen Tisch streuen
+die Rohwerte des QMI8658 in 2s um 3 bis 15mg (150 bis 200µg/√Hz, der
+9,1Hz-Tiefpass an oder aus), ihre 40ms-Mittel unter 6mg (Host-Suite, 800
+simulierte Seiten). Handzittern von 4 bis 12Hz behält in einem 40ms-Mittel
+66% bis 97% seiner Amplitude: 20mg Zittern streut die Mittel über 26mg.
+Ein einzelner Messwert bis etwa 60mg daneben verschiebt das Mittel seines
+Blocks um unter 6mg und geht in die Seite ein. Ein Schritt beginnt auch
+neu, wenn 100ms (5 Frames) kein Messwert kommt. 1s nach einem Neubeginn
+zeigt die Zeile unter dem Balken in Bernstein den Grund: `BEWEGT 11mg` (die
+Streuung der Mittel, die ihn auslöste) oder `KEINE MESSWERTE`; der Balken
+zeigt das neue Fenster ab 0. Eine still liegende Seite wird 2,0s nach
+ihrem ersten Messwert erfasst, dazu bis zu ein 20ms-Takt des Bildschirms.
+Eine erfasste
 Seite zeigt das |g| ihres Mittels, den Balken in Grün und die nächste
 Seite, und WEITER leuchtet; ZURÜCK erfasst die vorige Seite neu. WEITER
 nach der sechsten löst Offset und Skala je Achse und lehnt ein Ergebnis
@@ -254,6 +269,7 @@ ERNEUT und FERTIG.
 | Bildschirm | Zeigt |
 | --- | --- |
 | ![Ein Schritt läuft](img/de/rnode-cal-step.png) | Schritt 3, USB-C OBEN, 1,2s von 2s still gehalten |
+| ![Ein Schritt neu begonnen](img/de/rnode-cal-moved.png) | Schritt 3 vor 0,3s neu begonnen: `BEWEGT 11mg` in Bernstein |
 | ![Ein Schritt erfasst](img/de/rnode-cal-taken.png) | die Seite erfasst: ihr \|g\|, die nächste Seite, WEITER |
 | ![Das Ergebnis](img/de/rnode-cal-result.png) | \|g\| jeder Seite kalibriert, ÜBERNOMMEN, GESPEICHERT |
 | ![Abgelehnt](img/de/rnode-cal-refused.png) | ABGELEHNT: ERNEUT oder FERTIG |

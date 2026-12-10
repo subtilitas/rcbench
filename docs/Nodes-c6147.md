@@ -169,6 +169,11 @@ upright, so these names hold in every ORIENTATION. The console's
 `ang cal face 3` reads `right edge up (+Y down)`, `ang cal face 2`
 `left edge up (+Y up)`.
 
+A step's stillness is the 1.85's
+([CALIBRATE](Nodes-round.md#calibrate)): the means of its 40ms blocks lie
+within 8mg on every axis, a gap over 100ms begins it again, and for 1s
+after a begin-again the step shows `MOVED 11mg` or `NO SAMPLES` in amber.
+
 The calibration's NVS record carries version 2: offsets and scales in the
 node frame. A version 1 record holds them in the chip's axes. This board
 does not apply one: the ANGLE home shows `NOT CALIBRATED` and the frames
@@ -239,6 +244,7 @@ drops the spaces at either end.
 | ![I2C SCAN](img/c6node-setup-scan.png) | I2C SCAN: the board's AXS5106L and QMI8658 by name |
 | ![UNSAVED CHANGES](img/c6node-setup-leave.png) | two changes; STAY in the strip, DISCARD and SAVE above it |
 | ![CALIBRATE](img/c6node-cal-step.png) | step 3, USB-C UP, held still 1.2s of 2s; BACK and NEXT |
+| ![CALIBRATE begun again](img/c6node-cal-moved.png) | step 3 begun again 0.3s ago: `MOVED 11mg` in amber |
 | ![CALIBRATE's result](img/c6node-cal-result.png) | \|g\| of each face, ACCEPTED, SAVED |
 | ![SWITCH OFF?](img/c6node-off-ask.png) | released from 5s: KEEP ON framed |
 | ![BATTERY EMPTY](img/c6node-battery-empty.png) | under 3.30V three readings in a row: 2s, then deep sleep |

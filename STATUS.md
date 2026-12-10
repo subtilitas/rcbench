@@ -1706,8 +1706,8 @@ targets of 70px (7.2mm), BACK as the strip's first button, `-` and `+`
 for SHUNT and LENGTH, `<` `>` `-` `+` for NAME; turned to 320 x 172, the
 boot screen, the ANGLE home and the popups. `test_node_bui` holds every
 screen on both of its frames, `test_node_bui_nav` its BACK, steppers, NAME
-and turns. `render_rnode.py --check` holds 46 committed screens of the
-1.85, 42 of the C6-1.47 upright and 14 turned per language. The images
+and turns. `render_rnode.py --check` holds 47 committed screens of the
+1.85, 43 of the C6-1.47 upright and 14 turned per language. The images
 build. One mutex serializes drawing with the boot face drawn
 before it, touches reach the latch as activity, and the strip gets its
 all-off frame before the latch is released.
@@ -1735,7 +1735,13 @@ with a calibrated |g| of 1.0188g accepted and 1.0212g refused on each of
 the 6 faces, a face on the wrong side or under 0.70g refused by its
 index, an offset over 0.25g or a scale outside 0.85 to 1.15 refused by
 its axis, no calibration left in use after a refusal, a face's mean and
-its 5mg spread over 2s at 250Hz).
+its 5mg spread over 2s at 250Hz). The angle node's faces
+(`test_node_ang_policy`): 800 simulated still faces of QMI8658 noise
+(1.68 to 3.0mg rms raw, the 9.1Hz filter in or out, FIFO batches every
+20ms) each taken 2027ms after the begin, their 40ms means within 6.0mg
+against the node's 8mg; hand tremor of 20mg at 4 to 12Hz and a 10mg sway
+at 0.7Hz never taken in 10s; one sample 40mg off taken, 200mg off begun
+again; a 100ms gap begun again, its reason shown 1s.
 
 Built and host-tested, has not run on hardware: ANGLE SOURCE NODE. Each
 frame of the bound angle node goes into an IMU model of the node's own
@@ -3156,7 +3162,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1492 committed screenshots to the current render, 746 in English and the same 746 in German, and `render_ui.py --fit` fails on a string that
+1496 committed screenshots to the current render, 748 in English and the same 748 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.

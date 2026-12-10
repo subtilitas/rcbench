@@ -225,7 +225,8 @@ static const char *const k_bs_names[] = {
     "setup-range", "setup-light-pick", "setup-axis", "setup-arc",
     "setup-dim", "setup-shunt", "setup-shunt-refused", "setup-length",
     "setup-name", "setup-name-digits", "setup-scan", "setup-leave",
-    "setup-panel", "cal-step", "cal-taken", "cal-result", "cal-refused",
+    "setup-panel", "cal-step", "cal-moved", "cal-taken", "cal-result",
+    "cal-refused",
     "off-warn", "off-ask", "battery-empty", "on-usb", "switching-off",
     "update-ask", "update-send",
 };
@@ -401,7 +402,12 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
         b->l.ang.cal_ms = 1200u;
         b->l.ang.cal_spread_mg = 3u;
         b->s.cal.step = 2u;
-        if (strcmp(name, "cal-taken") == 0) {
+        if (strcmp(name, "cal-moved") == 0) {
+            b->l.ang.cal_ms = 300u;
+            b->l.ang.cal_spread_mg = 0u;
+            b->l.ang.cal_why = NAF_WHY_MOVED;
+            b->l.ang.cal_why_mg = 11u;
+        } else if (strcmp(name, "cal-taken") == 0) {
             nb_cal_taken(&b->s, true);
             b->l.ang.cal_mg = 1002u;
         } else if (strcmp(name, "cal-result") == 0

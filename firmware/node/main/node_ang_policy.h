@@ -25,6 +25,14 @@
  * one frame on every board: X from the board's middle away from USB-C,
  * Z out of the back (away from the screen), Y = Z x X.
  *
+ * A calibration face (nang_cal_add(), nang_cal_take()) is taken from 2s
+ * of samples held still.  Still means: the means of its 40ms blocks lie
+ * within 8mg per axis.  A single raw sample does not decide it: the
+ * QMI8658's raw samples on a still table spread about as far as that
+ * limit.  A single outlier shifts its block's mean by a tenth of its
+ * size: one under about 60mg is taken into the mean, a knock that leaves
+ * a block 8mg off begins the face again.
+ *
  * SPDX-License-Identifier: MIT
  */
 #pragma once
@@ -285,18 +293,45 @@ bool nang_cal_unpack(const uint8_t in[NANG_CAL_LEN], bool chip_is_node,
 /** @brief How long a face is held still, ms. */
 #define NANG_FACE_MS 2000u
 /** @brief The longest gap between two samples of a face, ms: a longer one
- *         begins the face again. */
+ *         begins the face again.  5 frames of RCNODE_ANG_MS; a FIFO
+ *         batch's samples share one time. */
 #define NANG_FACE_GAP_MS 100u
 /** @brief The fewest samples a face is taken from: one per 40ms. */
 #define NANG_FACE_MIN 50u
+/** @brief A block's length, ms: the stillness compares the means of
+ *         blocks this long, 2 frames of about 5 samples at 250Hz.  Its
+ *         mean cancels a shake at 25Hz; hand tremor (4 to 12Hz) keeps 66%
+ *         to 97% of its amplitude in it. */
+#define NANG_BLOCK_MS 40u
+/** @brief A face is still while its blocks' means lie within this per
+ *         axis, g.  The node's own limit: raw QMI8658 samples at 250Hz
+ *         spread 3 to 15mg on a still table (150 to 200ug/sqrt(Hz), the
+ *         low-pass filter in or out), their 40ms means 2 to 5mg.
+ *         ACC_CAL_STILL_G stays the BWT901CL's. */
+#define NANG_STILL_G 0.008f
+/** @brief How long the reason of a begin-again shows, ms. */
+#define NANG_WHY_MS 1000u
 
 /** @brief The 6 faces' gathering. */
 typedef struct {
-    acc_cal_face_t cur;                    /**< the face under way */
+    acc_cal_face_t cur;                    /**< the face under way: every
+                                                sample, for its mean */
     float          mean[ACC_CAL_FACES][3]; /**< each face's mean, g */
+    float          b_sum[3];               /**< the block under way: sums */
+    float          m_min[3];               /**< the blocks' means: least */
+    float          m_max[3];               /**< the blocks' means: most */
+    uint16_t       b_n;                    /**< the block's samples */
+    uint16_t       blocks;                 /**< blocks finished */
+    uint32_t       b_t0;                   /**< the block's first sample */
     uint8_t        have;                   /**< bit per face taken */
     int8_t         face;                   /**< the face under way, -1 none */
     bool           started;                /**< a sample came since t0 */
+    uint8_t        why;                    /**< the last begin-again:
+                                                NANG_FACE_SHAKY or
+                                                NANG_FACE_GAP, else
+                                                NANG_FACE_NONE */
+    uint16_t       why_mg;                 /**< its spread, mg */
+    uint32_t       why_ms;                 /**< its time, ms */
     uint32_t       t0;                     /**< when the window began, ms */
     uint32_t       t_last;                 /**< the last sample, ms */
 } nang_cal_t;
@@ -305,7 +340,8 @@ typedef struct {
 typedef enum {
     NANG_FACE_TAKEN = 0,  /**< still for 2s: its mean is kept */
     NANG_FACE_BUSY,       /**< not 2s yet */
-    NANG_FACE_SHAKY,      /**< the spread reached 5mg: begun again */
+    NANG_FACE_SHAKY,      /**< the blocks' means spread NANG_STILL_G or
+                               more: begun again */
     NANG_FACE_GAP,        /**< no sample for NANG_FACE_GAP_MS: begun
                                again */
     NANG_FACE_NONE,       /**< no face under way */
@@ -336,14 +372,34 @@ void nang_cal_add(nang_cal_t *k, const float g[3], uint32_t now);
 /**
  * @brief The face under way after its samples: taken once its samples span
  *        NANG_FACE_MS without a gap, number NANG_FACE_MIN or more, the last
- *        within NANG_FACE_GAP_MS of @p now, and spread under
- *        ACC_CAL_STILL_G; begun again at @p now when the spread reached
- *        it or the samples stopped.
+ *        within NANG_FACE_GAP_MS of @p now, and the means of its finished
+ *        NANG_BLOCK_MS blocks lie within NANG_STILL_G per axis; begun
+ *        again at @p now when they spread that far or the samples
+ *        stopped, the reason kept (nang_cal_why()).
  * @param k   the gathering
  * @param now the time, ms
  * @return NANG_FACE_*
  */
 nang_face_res_t nang_cal_take(nang_cal_t *k, uint32_t now);
+
+/**
+ * @brief The face's stillness so far: the most any axis's finished block
+ *        means lie apart.
+ * @param k the gathering
+ * @return g; 0 before 2 blocks
+ */
+float nang_cal_spread(const nang_cal_t *k);
+
+/**
+ * @brief Why the face under way began again, for NANG_WHY_MS after it.
+ * @param k   the gathering
+ * @param now the time, ms
+ * @param mg  receives the spread that began it again, mg (may be NULL)
+ * @return NANG_FACE_SHAKY or NANG_FACE_GAP; NANG_FACE_NONE without a
+ *         face under way, a begin-again or after NANG_WHY_MS
+ */
+nang_face_res_t nang_cal_why(const nang_cal_t *k, uint32_t now,
+                             uint16_t *mg);
 
 /**
  * @brief Solve once all 6 faces are taken (acc_cal_solve()).

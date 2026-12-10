@@ -176,6 +176,12 @@ Board-Header). KALIBRIEREN zeichnet immer aufrecht, also gelten diese
 Namen in jeder AUSRICHTUNG. Die Konsole zeigt bei `ang cal face 3`
 `right edge up (+Y down)`, bei `ang cal face 2` `left edge up (+Y up)`.
 
+Das Stillhalten eines Schritts ist das des 1.85
+([KALIBRIEREN](Nodes-round-de.md#kalibrieren)): Die Mittel seiner
+40ms-Blöcke liegen auf jeder Achse höchstens 8mg auseinander, eine Lücke
+über 100ms beginnt ihn neu, und 1s nach einem Neubeginn zeigt der Schritt
+`BEWEGT 11mg` oder `KEINE MESSWERTE` in Bernstein.
+
 Der NVS-Eintrag der Kalibrierung trägt Version 2: Offsets und Skalen im
 Knotensystem. Ein Eintrag der Version 1 hält sie in den Achsen des Chips.
 Dieses Board wendet ihn nicht an: die ANGLE-Startseite zeigt
@@ -249,6 +255,7 @@ Leerzeichen an beiden Enden.
 | ![I2C-SCAN](img/de/c6node-setup-scan.png) | I2C-SCAN: AXS5106L und QMI8658 des Boards mit Namen |
 | ![UNGESPEICHERTE ÄNDERUNGEN](img/de/c6node-setup-leave.png) | zwei Änderungen; BLEIBEN in der Leiste, VERWERFEN und SPEICHERN darüber |
 | ![KALIBRIEREN](img/de/c6node-cal-step.png) | Schritt 3, USB-C OBEN, 1,2s von 2s still gehalten; ZURÜCK und WEITER |
+| ![KALIBRIEREN neu begonnen](img/de/c6node-cal-moved.png) | Schritt 3 vor 0,3s neu begonnen: `BEWEGT 11mg` in Bernstein |
 | ![Das Ergebnis](img/de/c6node-cal-result.png) | \|g\| jeder Seite, ÜBERNOMMEN, GESPEICHERT |
 | ![AUSSCHALTEN?](img/de/c6node-off-ask.png) | ab 5s losgelassen: AN LASSEN umrahmt |
 | ![AKKU LEER](img/de/c6node-battery-empty.png) | unter 3,30V bei drei Lesungen in Folge: 2s, dann Deep Sleep |

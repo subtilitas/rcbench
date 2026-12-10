@@ -221,11 +221,24 @@ OFF and DIM AFTER in "latch" ("autooff", "dim").
 
 The accelerometer's offset (up to 100mg) and scale (up to 6%) are taken
 out by a 6-position calibration. Each step asks for one face of the board
-up, held still for 2s with a spread under 5mg: SCREEN UP, SCREEN DOWN,
-USB-C UP, USB-C DOWN, LEFT EDGE UP, RIGHT EDGE UP. A step screen shows
-`STEP 3 / 6`, six dots (green for the faces taken, the accent for the
-step), the face to put up, a bar of the 2s held still and the spread so
-far. A move begins the step again. A face taken shows the |g| of its
+up, held still for 2s: SCREEN UP, SCREEN DOWN, USB-C UP, USB-C DOWN,
+LEFT EDGE UP, RIGHT EDGE UP. A step screen shows `STEP 3 / 6`, six dots
+(green for the faces taken, the accent for the step), the face to put up,
+a bar of the 2s held still and the spread so far.
+
+Still means: the means of the step's 40ms blocks (2 frames, about 10
+samples at 250Hz) lie within 8mg of each other on every axis. A single
+raw sample does not decide it. On a still table the QMI8658's raw samples
+spread 3 to 15mg in 2s (150 to 200µg/√Hz, the 9.1Hz low-pass filter in or
+out), their 40ms means under 6mg (host suite, 800 simulated faces). Hand
+tremor of 4 to 12Hz keeps 66% to 97% of its amplitude in a 40ms mean: a
+20mg tremor spreads the means past 26mg. A single sample up to about 60mg
+off moves its block's mean under 6mg and is taken into the face. A step
+also begins again when no sample comes for 100ms (5 frames). For 1s after
+a begin-again the line under the bar shows why in amber: `MOVED 11mg`
+(the means' spread that began it again) or `NO SAMPLES`; the bar shows
+the new window from 0. A face lying still is taken 2.0s after its first
+sample, plus up to one 20ms screen tick. A face taken shows the |g| of its
 mean, the bar in green and the next face, and NEXT lights; BACK gathers
 the face before again. NEXT after the sixth solves offset and scale per
 axis and refuses a result whose calibrated |g| of a face is off 1.000g by
@@ -238,6 +251,7 @@ DONE, or `REFUSED` and `CALIBRATE AGAIN` with AGAIN and DONE.
 | Screen | Shows |
 | --- | --- |
 | ![A step under way](img/rnode-cal-step.png) | step 3, USB-C UP, held still 1.2s of 2s |
+| ![A step begun again](img/rnode-cal-moved.png) | step 3 begun again 0.3s ago: `MOVED 11mg` in amber |
 | ![A step taken](img/rnode-cal-taken.png) | the face taken: its \|g\|, the next face, NEXT |
 | ![The result](img/rnode-cal-result.png) | \|g\| of each face calibrated, ACCEPTED, SAVED |
 | ![Refused](img/rnode-cal-refused.png) | REFUSED: AGAIN or DONE |
