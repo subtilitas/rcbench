@@ -797,6 +797,26 @@ poll after it, and then only if that poll is refused again. Host-tested in
 `test_endpoints_link` and `test_arming`. The panel's control task, which
 reads the state and shows the alert, is not in the coverage figure.
 
+## The web flasher and the IOmcu's flash
+
+The rsn9 carrier's RP2354B has 2MB of flash; the other IOmcu boards have
+4MB. On a 2MB part an address past 2MB wraps to the flash start, so a 4MB
+board's install (it erases slot B, 2044KiB to 4080KiB) would erase the
+partition table and slot A and then write another board's image with its
+pin map. The web flasher holds every write and erase to the chosen board's
+flash, refuses a local file whose partition table reaches past it, and
+before the first erase reads the flash on the cable: FLASH_DEVINFO from
+OTP (one-time programmable memory), else whether the first 512 bytes repeat at 2MB
+([flasher/README.md](../flasher/README.md)). A mismatch stops the write
+with nothing erased.
+
+Current limitations:
+
+- On a part with no FLASH_DEVINFO in OTP and a blank or uniform start, the
+  flasher cannot tell 2MB from 4MB and writes the chosen board's image.
+  Whether an RP2354B comes with FLASH_DEVINFO in OTP is not known.
+- The Android app's USB FLASH does not make this check.
+
 ## Deliberate behaviours
 
 - STOP latches. The bench stays SAFE, and refuses ARM and every ON, until

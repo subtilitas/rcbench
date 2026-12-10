@@ -445,6 +445,20 @@ def test_an_rsn9_image_that_writes_past_2mb_fails(tmp_path):
     fm.build(rel2, listing("v0.24.0"), tmp_path / "fw2")
 
 
+def test_an_rsn9_image_without_its_table_fails(tmp_path):
+    """Without the 2MB table the entry would name no slot B to erase."""
+    rel = tmp_path / "rel"
+    folder = write_release(rel, "v0.24.0", rsn9=True)
+    (folder / "iomcu-rsn9-partitions.json").unlink()
+    with pytest.raises(fm.BuildError, match="needs iomcu-rsn9-partitions"):
+        fm.build(rel, listing("v0.24.0"), tmp_path / "fw")
+    # The module's table stays optional: releases before it have none.
+    rel2 = tmp_path / "rel2"
+    folder = write_release(rel2, "v0.24.0")
+    (folder / "iomcu-partitions.json").unlink()
+    fm.build(rel2, listing("v0.24.0"), tmp_path / "fw2")
+
+
 def test_a_release_without_the_rsn9_asset_leaves_the_row_out(tmp_path):
     """Releases before the rsn9 image list the boards they have."""
     rel = tmp_path / "rel"
@@ -461,7 +475,7 @@ def test_every_rp2350_row_has_a_flash_size_and_its_table_fits():
     assert set(rows) == set(fm.RP2350_FLASH)
     files = {"iomcu-partitions.json": "partitions.json",
              "iomcu-rsn9-partitions.json": "partitions-rsn9.json"}
-    for board, (name, flash) in fm.RP2350_FLASH.items():
+    for board, (name, flash, _need) in fm.RP2350_FLASH.items():
         table = json.loads((ROOT / "firmware/iomcu" / files[name])
                            .read_text())
         fm.check_flash(table, set(), flash, board)

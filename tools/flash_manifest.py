@@ -129,14 +129,17 @@ IMAGES = (
     ("c6", "esp32c6", "rcbench-c6-merged-[0-9]*.bin", None, None, False),
 )
 
-# Each RP2350 board: the file of its partition table in a release folder
-# and the size of its flash in bytes.  The module and the rbmod carrier
-# share firmware/iomcu/partitions.json on 4MB; the rsn9 carrier's RP2354B
-# has 2MB in the package and firmware/iomcu/partitions-rsn9.json.
+# Each RP2350 board: the file of its partition table in a release folder,
+# the size of its flash in bytes, and whether a release with the board's
+# image must have the table.  The module and the rbmod carrier share
+# firmware/iomcu/partitions.json on 4MB; releases before that table give
+# none, and their entry names no range to erase.  The rsn9 carrier's
+# RP2354B has 2MB in the package and firmware/iomcu/partitions-rsn9.json,
+# which every release with its image has: without it the build fails.
 RP2350_FLASH = {
-    "iomcu": ("iomcu-partitions.json", 4 * 1048576),
-    "iomcu-rbmod": ("iomcu-partitions.json", 4 * 1048576),
-    "iomcu-rsn9": ("iomcu-rsn9-partitions.json", 2 * 1048576),
+    "iomcu": ("iomcu-partitions.json", 4 * 1048576, False),
+    "iomcu-rbmod": ("iomcu-partitions.json", 4 * 1048576, False),
+    "iomcu-rsn9": ("iomcu-rsn9-partitions.json", 2 * 1048576, True),
 }
 
 SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
@@ -425,8 +428,10 @@ def build_release(folder: pathlib.Path, entry: dict,
             written = uf2_sectors(data, name)
             if board not in RP2350_FLASH:
                 raise BuildError(f"{name}: no flash size for {board}")
-            pt_name, flash = RP2350_FLASH[board]
+            pt_name, flash, need_table = RP2350_FLASH[board]
             pt = folder / pt_name
+            if need_table and not pt.exists():
+                raise BuildError(f"{tag}: {name} needs {pt_name}")
             table = json.loads(pt.read_text()) if pt.exists() else None
             check_flash(table, written, flash, name)
             if table is not None:

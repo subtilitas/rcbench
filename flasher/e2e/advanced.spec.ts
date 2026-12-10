@@ -302,6 +302,43 @@ test('rsn9: a local install UF2 erases the 2MB table\'s slot B (0xff000+0xfd000)
   expect(fake.past).toBe(0x5a);
 });
 
+test('an RP2354 with 2MB on the cable and the RP2350-CAN chosen: the write stops before the first erase, the flash untouched', async ({ page }) => {
+  await setup(page, { bootsel: true, rpSize2MB: true });
+  await walk(page, 'iomcu', 'iomcu');
+  await connectPico(page);
+  await page.locator('#write').click();
+  await expect(page.locator('#result.bad')).toContainText(label(page, 'Flash size', 'Flash-Größe'));
+  await expect(page.locator('#result.bad')).toContainText(label(page, 'choose the board that is on the cable', 'Wähle das Board, das am Kabel hängt'));
+  const fake = await page.evaluate(() => {
+    const f = (window as unknown as { __fake: Fake }).__fake;
+    return { cmds: [...new Set(f.rpCmds)], head: Array.from(f.rpFlash.subarray(0, 512)) };
+  });
+  expect(fake.cmds).not.toContain(0x03);
+  expect(fake.cmds).not.toContain(0x05);
+  expect(fake.head).toEqual(Array.from({ length: 512 }, (_, i) => (i & 0xff) ^ (i >= 256 ? 0xa5 : 0)));
+});
+
+test('an RP2354 with 2MB on the cable and the rsn9 carrier chosen: the local install writes', async ({ page }) => {
+  await setup(page, { bootsel: true, rpSize2MB: true });
+  await advancedOn(page);
+  await walk(page, 'iomcu', 'iomcu-rsn9');
+  await connectPico(page);
+  await expect(page.locator('input[name="src"][value="file"]')).toBeChecked();
+  await pickFile(page, '#file', 'rsn9.uf2', IMAGES.iomcu);
+  await expect(page.locator('#image')).toContainText('0xff000+0xfd000');
+  await writeAndWait(page);
+});
+
+test('a 2MB devinfo in OTP and the RP2350-CAN chosen: refused by FLASH_DEVINFO alone, a blank start or not', async ({ page }) => {
+  await setup(page, { bootsel: true, rpDevinfo: 0x0900 });
+  await walk(page, 'iomcu', 'iomcu');
+  await connectPico(page);
+  await page.locator('#write').click();
+  await expect(page.locator('#result.bad')).toContainText('FLASH_DEVINFO');
+  const cmds = await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.rpCmds);
+  expect(cmds).not.toContain(0x03);
+});
+
 test('simple mode points to Advanced when the release list fails; Advanced writes a local file then', async ({ page }) => {
   await setup(page, { esp: { chipId: 18 } }, { missing: ['index.json'] });
   await walk(page, 'panel');
