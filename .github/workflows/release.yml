@@ -363,7 +363,8 @@ jobs:
       # The rsn9 carrier's console image, an asset of its own
       # (docs/BenchConsole.md, "The rsn9 carrier's bring-up"): every link
       # page from the USB port, with the page's rules and the watchdog.
-      # CI checks it holds its words and the watchdog's start.
+      # CI checks it holds its words; main.c's _Static_assert holds that
+      # it enables the loop watchdog.
       - name: Build the rsn9 carrier's console image
         env:
           PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
@@ -374,6 +375,7 @@ jobs:
           arm-none-eabi-nm \
             firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.elf \
             | grep -q ' rsn9_console_line$'
+          test -f firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf
           if arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
               | grep -E 'rsn9_console|page_console'; then
             echo "::error::the rsn9 image holds console code"

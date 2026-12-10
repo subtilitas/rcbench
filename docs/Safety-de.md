@@ -875,14 +875,20 @@ den Hinweis zeigt, ist nicht in der Coverage-Zahl.
 Ein Release trägt das Konsolen-Image des rsn9-Carriers als eigenes Asset,
 `rcbench-iomcu-rsn9-console-vX.Y.Z.zip`
 ([Die Prüfstandskonsole](BenchConsole-de.md#die-inbetriebnahme-des-rsn9-carriers)).
-Es fügt dem Prüfstand einen Schreiber hinzu: Jeder Host am USB-Port des
-Carriers (J301) schreibt jede Link-Page, CONTROL und ARM eingeschlossen,
-und schaltet die Servoschiene mit `rsn9 rail <V>` und `rsn9 port <k> on`.
+Es fügt dem Prüfstand zwei Wege zum Schreiben hinzu:
+
+- Jeder Host am USB-Port des Carriers (J301) schreibt jede Link-Page,
+  CONTROL und ARM eingeschlossen, und schaltet die Servoschiene mit
+  `rsn9 rail <V>` und `rsn9 port <k> on`;
+- das Display, der Master am Link des Carriers, sendet dieselben Zeilen
+  über die CONSOLE-Page (0xE0), wie bei jedem Konsolen-Image. Die
+  Servoknoten-Firmware sendet keine.
+
 Der Carrier fragt nicht nach: Ein Terminal auf einem PC sendet eine Zeile
 so, wie sie getippt ist.
 
-Jede Regel der Page gilt auch für diesen Schreiber, wie für den Link des
-Displays:
+Jede Regel der Page gilt für beide, wie für die eigenen Page-Schreibzugriffe
+des Displays:
 
 - der lebende Heartbeat des Displays: ohne ihn werden RAIL 1 und jedes
   Port-ON abgelehnt, und ein verlorener Heartbeat schaltet die Schiene ab;
@@ -891,14 +897,19 @@ Displays:
 - die BEC-Prüfung: Ein Port mit 500mV oder mehr auf seiner geschalteten
   Seite wird nicht eingeschaltet;
 - die Stoppwege: STOP, der Link-Failsafe und das Arm-Latch;
-- der Schleifen-Watchdog (Regel F10): RAIL_EN geht nur bei laufendem
-  Watchdog auf high.
+- der Schleifen-Watchdog (Regel F10): Die Freigabe der Schiene in
+  `firmware/iomcu/src/iomcu_rsn9_hw.c` liest WATCHDOG_CTRL_ENABLE und nimmt
+  RAIL_EN nur bei gesetztem Bit auf high.
 
 Das rsn9-Release-Image, `rcbench-iomcu-rsn9-vX.Y.Z.zip`, liest nichts von
 USB: Es schreibt nur seinen Bericht und seine Statuszeile
 ([Link: Die USB-Statuszeile](Link-de.md#die-usb-statuszeile)). CI schlägt
 fehl, wenn das Release-Image ein Konsolenwort enthält oder dem
-Konsolen-Image seine Befehle oder der Start des Watchdogs fehlen.
+Konsolen-Image seine Befehle fehlen. Ein `_Static_assert` in
+`firmware/iomcu/src/main.c` lässt einen rsn9-Build, das Konsolen-Image
+eingeschlossen, scheitern, der `loop_watch_init()` das „Watchdog aus“ der
+Prüfstandskonsole übergäbe (`LOOP_WATCH_CONSOLE_OFF()`,
+`test/host/test_loop_watch.c`).
 
 Aktuelle Einschränkungen:
 

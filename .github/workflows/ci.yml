@@ -1347,10 +1347,11 @@ jobs:
 
       # The rsn9 carrier's bring-up console (docs/BenchConsole.md, "The rsn9
       # carrier's bring-up"), released as rcbench-iomcu-rsn9-console-<tag>.zip
-      # beside the rsn9 image.  It must hold its words and the loop
-      # watchdog's start (rule F10: RAIL_EN goes high only with the
-      # watchdog running); the rsn9 release image must hold no console
-      # word.  Its stacks are checked as the others are.
+      # beside the rsn9 image.  It must hold its words; the rsn9 release
+      # image must hold no console word.  That the rsn9 images enable the
+      # loop watchdog (rule F10: RAIL_EN goes high only with it running) is
+      # a _Static_assert in main.c, so the build above fails without it.
+      # Its stacks are checked as the others are.
       - name: The rsn9 console image
         env:
           PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
@@ -1360,14 +1361,12 @@ jobs:
           cmake --build firmware/iomcu/build-rsn9-console -j"$(nproc)"
           sha256sum firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.uf2 \
                     firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console-install.uf2
-          nm_console=$(arm-none-eabi-nm \
-            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.elf)
-          for sym in rsn9_console_line watchdog_enable; do
-            if ! grep -q " $sym\$" <<< "$nm_console"; then
-              echo "::error::the rsn9 console image lacks $sym"
-              exit 1
-            fi
-          done
+          arm-none-eabi-nm \
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.elf \
+            | grep -q ' rsn9_console_line$'
+          # The check below passes on a missing file, so the file is
+          # required first.
+          test -f firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf
           if arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
               | grep -E 'rsn9_console|page_console'; then
             echo "::error::the rsn9 image holds console code"

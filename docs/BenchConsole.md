@@ -441,8 +441,10 @@ Advanced only. This is the one released console image: any host on the
 carrier's USB port writes every link page through it, CONTROL and ARM
 included, with no confirmation on the carrier
 ([Safety: The rsn9 console image](Safety.md#the-rsn9-console-image)). CI
-holds the console image to its words and the loop watchdog's start, and
-the rsn9 release image to no console word.
+holds the console image to its words and the rsn9 release image to no
+console word; a `_Static_assert` in `main.c` fails an rsn9 build that
+would leave the loop watchdog off, and the rail enable reads
+WATCHDOG_CTRL_ENABLE before it takes RAIL_EN high.
 
 | Line | Does |
 | --- | --- |

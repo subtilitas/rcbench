@@ -468,8 +468,11 @@ Advanced-Modus an. Es ist das einzige veröffentlichte Konsolen-Image: Jeder
 Host am USB-Port des Carriers schreibt darüber jede Link-Page, CONTROL und
 ARM eingeschlossen, ohne Bestätigung auf dem Carrier
 ([Sicherheit: Das rsn9-Konsolen-Image](Safety-de.md#das-rsn9-konsolen-image)).
-CI prüft, dass das Konsolen-Image seine Befehle und den Start des
-Schleifen-Watchdogs enthält und das rsn9-Release-Image kein Konsolenwort.
+CI prüft, dass das Konsolen-Image seine Befehle enthält und das
+rsn9-Release-Image kein Konsolenwort; ein `_Static_assert` in `main.c` lässt
+einen rsn9-Build scheitern, der den Schleifen-Watchdog aus ließe, und die
+Freigabe der Schiene liest WATCHDOG_CTRL_ENABLE, bevor sie RAIL_EN auf high
+nimmt.
 
 | Zeile | Tut |
 | --- | --- |

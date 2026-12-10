@@ -13,9 +13,11 @@ history is in git.
   build's files are named `rcbench-iomcu-rsn9-console.*`. The web flasher
   offers it in Advanced only. Any host on the carrier's USB port writes
   every link page through it, under the page's rules and with the loop
-  watchdog running; docs/Safety.md describes the added writer. CI checks
-  that the console image holds its words and the watchdog's start and the
-  rsn9 release image holds no console word.
+  watchdog running; its CONSOLE page (0xE0) also takes lines over its link
+  to the display. docs/Safety.md describes both. CI checks that the console
+  image holds its words and the rsn9 release image no console word; a
+  `_Static_assert` in main.c fails an rsn9 build that would leave the loop
+  watchdog off.
 - Releases carry the rsn9 carrier's IOmcu image as
   `rcbench-iomcu-rsn9-vX.Y.Z.zip`, signed like the others. The web flasher
   lists it in Install the IOmcu as "IOmcu on the rsn9 carrier (RP2354B,

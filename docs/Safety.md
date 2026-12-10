@@ -802,13 +802,19 @@ reads the state and shows the alert, is not in the coverage figure.
 A release carries the rsn9 carrier's console image as an asset of its own,
 `rcbench-iomcu-rsn9-console-vX.Y.Z.zip`
 ([The bench console](BenchConsole.md#the-rsn9-carriers-bring-up)). It adds
-one writer to the bench: any host on the carrier's USB port (J301) writes
-every link page, CONTROL and ARM included, and switches the servo rail
-with `rsn9 rail <V>` and `rsn9 port <k> on`. The carrier asks no
-confirmation: a terminal on a PC sends a line as typed.
+two ways to write the bench:
 
-Every page rule stays in force for that writer, as for the display's
-link:
+- any host on the carrier's USB port (J301) writes every link page,
+  CONTROL and ARM included, and switches the servo rail with
+  `rsn9 rail <V>` and `rsn9 port <k> on`;
+- the display, the master on the carrier's link, sends the same lines
+  through the CONSOLE page (0xE0), as on every console image. The servo
+  node firmware sends none.
+
+The carrier asks no confirmation: a terminal on a PC sends a line as typed.
+
+Every page rule stays in force for both, as for the display's own page
+writes:
 
 - the display's live heartbeat: without it RAIL 1 and every port ON are
   refused, and a lost heartbeat switches the rail off;
@@ -817,13 +823,18 @@ link:
 - the BEC check: a port with 500mV or more on its switched side is not
   switched on;
 - the stop paths: STOP, the link failsafe and the arm latch;
-- the loop watchdog (rule F10): RAIL_EN goes high only with it running.
+- the loop watchdog (rule F10): the rail enable in
+  `firmware/iomcu/src/iomcu_rsn9_hw.c` reads WATCHDOG_CTRL_ENABLE and takes
+  RAIL_EN high only with it set.
 
 The rsn9 release image, `rcbench-iomcu-rsn9-vX.Y.Z.zip`, reads nothing from
 USB: it only prints its report and its status line
 ([Link: The USB status line](Link.md#the-usb-status-line)). CI fails when
-the release image holds a console word, or when the console image lacks
-its words or the watchdog's start.
+the release image holds a console word or the console image lacks its
+words. A `_Static_assert` in `firmware/iomcu/src/main.c` fails an rsn9
+build, the console image included, that would pass the bench console's
+"watchdog off" to `loop_watch_init()`
+(`LOOP_WATCH_CONSOLE_OFF()`, `test/host/test_loop_watch.c`).
 
 Current limitations:
 
