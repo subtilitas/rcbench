@@ -113,6 +113,13 @@ uint32_t        s_now_ms;
 pass_stats_t    s_pass;
 loop_watch_t    s_loop_watch;
 
+#if IOMCU_BOARD_RSN9
+/* Rule F10: the rsn9 images, the released console image included, run the
+ * loop watchdog; without it iomcu_rsn9_hw.c never takes RAIL_EN high. */
+_Static_assert(!LOOP_WATCH_CONSOLE_OFF(IOMCU_CONSOLE != 0, IOMCU_BOARD_RSN9 != 0),
+               "the rsn9 images enable the loop watchdog");
+#endif
+
 /* The figures loop_watch.h sums into the longest time between two feeds
  * are the firmware's. */
 _Static_assert(LOOP_WATCH_LOCKOUT_US == OUT_STORE_LOCKOUT_MS * 1000u,
@@ -488,7 +495,9 @@ int main(void)
      * the loop's watchdog goes to STATUS as LINK_FAULT_WATCHDOG.  The bench
      * console build never enables that watchdog, except on the rsn9
      * carrier, whose RAIL_EN goes high only with it running (F10). */
-    loop_watch_init(&s_loop_watch, IOMCU_CONSOLE != 0 && IOMCU_BOARD_RSN9 == 0,
+    loop_watch_init(&s_loop_watch,
+                    LOOP_WATCH_CONSOLE_OFF(IOMCU_CONSOLE != 0,
+                                           IOMCU_BOARD_RSN9 != 0),
                     reset_start());
 #if IOMCU_BOARD_RSN9
     out_store_before_window(rsn9_feed_window);

@@ -36,6 +36,10 @@ export const IF_CMD_STATUS = 0x42;
 export const EXCLUSIVE = 1;
 export const GET_INFO_SYS = 1;
 export const GET_INFO_UF2_TARGET_PARTITION = 3;
+/** GET_INFO SYS flags (`boot/bootrom_constants.h`): 3 words package_id, device_id lo, hi. */
+export const SYS_INFO_CHIP_INFO = 0x0001;
+/** GET_INFO SYS flags: 1 word, the boot ROM's FLASH_DEVINFO (the OTP row, or 16MB on CS0 when OTP has none). */
+export const SYS_INFO_FLASH_DEV_INFO = 0x0008;
 export const REBOOT2_TYPE_NORMAL = 0x0;
 /** Partition index GET_INFO returns for "no partition: absolute addresses". */
 export const NO_PARTITION_INDEX = 0xff;
@@ -115,6 +119,35 @@ export function decodeLocation(word: number): { start: number; end: number } {
   const first = word & 0x1fff;
   const last = (word >>> 13) & 0x1fff;
   return { start: first * FLASH_SECTOR, end: (last + 1) * FLASH_SECTOR };
+}
+
+/** What GET_INFO SYS answers with SYS_INFO_CHIP_INFO and SYS_INFO_FLASH_DEV_INFO. */
+export interface SysInfo {
+  /** package_id: nonzero for QFN60 (RP2350A); not reliable on the A2 stepping. Null when not answered. */
+  packageId: number | null;
+  /** FLASH_DEVINFO as the boot ROM uses it; null when not answered. */
+  flashDevInfo: number | null;
+}
+
+/**
+ * Reads the answer of GET_INFO SYS: word count, the flags it answers, then
+ * the items in flag order (picotool's `info` reads it the same way).
+ */
+export function decodeSysInfo(bytes: Uint8Array): SysInfo {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  if (bytes.length < 8) throw new RangeError('GET_INFO answer too short');
+  const count = v.getUint32(0, true);
+  const included = v.getUint32(4, true);
+  const words = Math.min(count, bytes.length / 4 - 1);
+  let i = 2;
+  const word = (): number | null => (i <= words && i * 4 + 4 <= bytes.length ? v.getUint32(4 * i++, true) : null);
+  let packageId: number | null = null;
+  let flashDevInfo: number | null = null;
+  if (included & SYS_INFO_CHIP_INFO) { packageId = word(); word(); word(); }
+  if (included & 0x0002) word();
+  if (included & 0x0004) word();
+  if (included & SYS_INFO_FLASH_DEV_INFO) flashDevInfo = word();
+  return { packageId, flashDevInfo };
 }
 
 export interface TargetPartition {
@@ -256,6 +289,11 @@ export class Picoboot {
   async targetPartition(family: number): Promise<TargetPartition | 'refused'> {
     const r = await this.command('get info', CMD.GET_INFO, argsGetInfo(GET_INFO_UF2_TARGET_PARTITION, [family]), undefined, 256);
     return decodeTargetPartition(r);
+  }
+
+  async sysInfo(): Promise<SysInfo> {
+    const r = await this.command('get info', CMD.GET_INFO, argsGetInfo(GET_INFO_SYS, [SYS_INFO_CHIP_INFO | SYS_INFO_FLASH_DEV_INFO]), undefined, 256);
+    return decodeSysInfo(r);
   }
 
   /**

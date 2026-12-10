@@ -101,6 +101,7 @@ test('a pasted hash with adv=1 opens Advanced; the Core2350B is reachable there 
   await page.goto('./#t=iomcu&b=core2350b&s=connect');
   await page.reload();
   await expectStep(page, 'board');
-  await expect(page.locator('[data-board]')).toHaveCount(2);
+  await expect(page.locator('[data-board]')).toHaveCount(3);
+  await expect(page.locator('[data-board="iomcu-rsn9"]')).toHaveCount(1);
   await expect(page.locator('[data-board="core2350b"]')).toHaveCount(0);
 });

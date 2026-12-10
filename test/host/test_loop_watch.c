@@ -70,6 +70,27 @@ TEST_CASE(the_console_build_never_enables_the_watchdog)
     CHECK(!loop_watch_handover(&w));
 }
 
+TEST_CASE(only_the_console_build_of_another_board_than_the_rsn9_stays_off)
+{
+    /* console, rsn9, the watchdog stays off; the last row is the released
+     * rsn9 console image, whose watchdog runs (rule F10). */
+    static struct {
+        bool console;
+        bool rsn9;
+        bool off;
+    } rows[] = {
+        { false, false, false }, { true, false, true },
+        { false, true, false },  { true, true, false },
+    };
+    for (size_t i = 0; i < sizeof rows / sizeof rows[0]; ++i) {
+        const bool off = LOOP_WATCH_CONSOLE_OFF(rows[i].console, rows[i].rsn9);
+        CHECK_EQ(off, rows[i].off);
+        loop_watch_init(&w, off, RESET_CAUSE_POR);
+        CHECK_EQ(loop_watch_pass(&w, false),
+                 off ? LOOP_WATCH_NONE : LOOP_WATCH_ENABLE);
+    }
+}
+
 TEST_CASE(a_missing_watch_does_nothing)
 {
     loop_watch_init(NULL, false, RESET_CAUSE_LOOP_WATCHDOG);
@@ -398,6 +419,7 @@ int main(void)
     RUN(the_first_pass_enables_and_every_later_pass_feeds);
     RUN(an_image_on_trial_leaves_the_watchdog_alone_until_its_buy);
     RUN(the_console_build_never_enables_the_watchdog);
+    RUN(only_the_console_build_of_another_board_than_the_rsn9_stays_off);
     RUN(a_missing_watch_does_nothing);
     RUN(only_a_loop_watchdog_restart_sets_the_fault_bit);
     RUN(a_stored_window_over_clear_takes_the_bit_away);

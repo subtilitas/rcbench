@@ -109,6 +109,8 @@ not read ([below](#the-sd-card-of-0210-and-older)).
 | --- | --- | --- |
 | `rcbench-iomcu-vX.Y.Z.zip` | `rcbench-iomcu-install.uf2`, `rcbench-iomcu.uf2`, `rcbench-iomcu-pt.uf2`, `rcbench-iomcu.bin`, `rcbench-iomcu.elf` | the IOmcu's USB load: `rcbench-iomcu-install.uf2` |
 | `rcbench-iomcu-rbmod-vX.Y.Z.zip` | the same five files, named `rcbench-iomcu-rbmod-*` | the IOmcu on the rbmod carrier ([Link: Boards with soldered pins](Link.md#boards-with-soldered-pins)): `rcbench-iomcu-rbmod-install.uf2` |
+| `rcbench-iomcu-rsn9-vX.Y.Z.zip` | the same five files, named `rcbench-iomcu-rsn9-*`, for 2MB flash | the RP2354B on the rsn9 carrier ([Link: The rsn9 carrier](Link.md#the-rsn9-carrier)): `rcbench-iomcu-rsn9-install.uf2` over the carrier's USB-C socket J301; BOOTSEL is SW202, RUN is SW201 |
+| `rcbench-iomcu-rsn9-console-vX.Y.Z.zip` | the same five files, named `rcbench-iomcu-rsn9-console-*` | the rsn9 carrier's console image ([The bench console](BenchConsole.md#the-rsn9-carriers-bring-up)): every link page from the USB port, with no confirmation ([Safety](Safety.md#the-rsn9-console-image)) |
 | `rcbench-panel-p4-vX.Y.Z.zip` | `flash_args`, `bootloader/bootloader.bin`, `partition_table/partition-table.bin`, `ota_data_initial.bin`, `rcbench-panel.bin`, `rcbench-panel-merged.bin`, `rcbench-panel.elf`, `NOTICE`, `LICENSE` | the panel's USB flash |
 | `rcbench-panel-p4-vX.Y.Z.bin` | the panel's application alone, with the two IOmcu images it offers over CAN | an update over Wi-Fi; not for USB |
 | `SHA256SUMS` | the SHA-256 (Secure Hash Algorithm) of the four files above | the check in step 1 |

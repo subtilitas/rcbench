@@ -8,6 +8,38 @@ history is in git.
 
 ### Added
 
+- Releases carry the rsn9 carrier's console image as
+  `rcbench-iomcu-rsn9-console-vX.Y.Z.zip`, signed like the others; its
+  build's files are named `rcbench-iomcu-rsn9-console.*`. The web flasher
+  offers it in Advanced only. Any host on the carrier's USB port writes
+  every link page through it, under the page's rules and with the loop
+  watchdog running; its CONSOLE page (0xE0) also takes lines over its link
+  to the display. docs/Safety.md describes both. CI checks that the console
+  image holds its words and the rsn9 release image no console word; a
+  `_Static_assert` in main.c fails an rsn9 build that would leave the loop
+  watchdog off.
+- Releases carry the rsn9 carrier's IOmcu image as
+  `rcbench-iomcu-rsn9-vX.Y.Z.zip`, signed like the others. The web flasher
+  lists it in Install the IOmcu as "IOmcu on the rsn9 carrier (RP2354B,
+  2MB)"; its install erases slot B of the 2MB table, 1020KiB to 2032KiB.
+- `tools/flash_manifest.py` takes each RP2350 board's partition table and
+  flash size (4MB, 2MB on the rsn9 carrier) and fails on an install image
+  that writes past the flash, a table with a partition past it, or an rsn9
+  image without its table. The web flasher refuses a write, an erase or a
+  partition table past the chosen board's flash before it sends a command.
+  Before the first erase it reads the flash on the cable: FLASH_DEVINFO
+  from OTP, else whether the flash's first 512 bytes repeat at 2MB. It
+  stops a 4MB board's plan on a 2MB part and the rsn9 image on a part with
+  more than 2MB when it sees them; a blank flash with no FLASH_DEVINFO in
+  OTP tells nothing (docs/Safety.md). On a 2MB part an address past the end
+  wraps to the flash start.
+- The rsn9 IOmcu image prints a status line on its USB port every 500ms
+  while a USB host has the port open: `rsn9 kv v=1 state=... reason=...`
+  with 21 key=value pairs (controller state and failures, VIN, RAIL,
+  RAIL_EN, the ports' POWER bits, heartbeat, CRIT_N, TPS_INT_N), at most
+  196 characters (198 bytes with CR LF). The line is written only when the USB transmit buffer has
+  room for it and is dropped otherwise; the image still reads nothing from
+  USB. The console image prints the same line on `rsn9 status kv`.
 - MOTOR & ESC > BALANCE (WUCHTEN) guides a balance step by step. A step
   line over the pane names the one next action from the node's reading
   and the runs: bind a node, step 1 (blades, rotor, the motor at one

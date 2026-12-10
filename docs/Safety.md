@@ -797,6 +797,72 @@ poll after it, and then only if that poll is refused again. Host-tested in
 `test_endpoints_link` and `test_arming`. The panel's control task, which
 reads the state and shows the alert, is not in the coverage figure.
 
+## The rsn9 console image
+
+A release carries the rsn9 carrier's console image as an asset of its own,
+`rcbench-iomcu-rsn9-console-vX.Y.Z.zip`
+([The bench console](BenchConsole.md#the-rsn9-carriers-bring-up)). It adds
+two ways to write the bench:
+
+- any host on the carrier's USB port (J301) writes every link page,
+  CONTROL and ARM included, and switches the servo rail with
+  `rsn9 rail <V>` and `rsn9 port <k> on`;
+- the display, the master on the carrier's link, sends the same lines
+  through the CONSOLE page (0xE0), as on every console image. The servo
+  node firmware sends none.
+
+The carrier asks no confirmation: a terminal on a PC sends a line as typed.
+
+Every page rule stays in force for both, as for the display's own page
+writes:
+
+- the display's live heartbeat: without it RAIL 1 and every port ON are
+  refused, and a lost heartbeat switches the rail off;
+- a chip of the A4 stepping;
+- SW_FITTED or the switches the port check found;
+- the BEC check: a port with 500mV or more on its switched side is not
+  switched on;
+- the stop paths: STOP, the link failsafe and the arm latch;
+- the loop watchdog (rule F10): the rail enable in
+  `firmware/iomcu/src/iomcu_rsn9_hw.c` reads WATCHDOG_CTRL_ENABLE and takes
+  RAIL_EN high only with it set.
+
+The rsn9 release image, `rcbench-iomcu-rsn9-vX.Y.Z.zip`, reads nothing from
+USB: it only prints its report and its status line
+([Link: The USB status line](Link.md#the-usb-status-line)). CI fails when
+the release image holds a console word or the console image lacks its
+words. A `_Static_assert` in `firmware/iomcu/src/main.c` fails an rsn9
+build, the console image included, that would pass the bench console's
+"watchdog off" to `loop_watch_init()`
+(`LOOP_WATCH_CONSOLE_OFF()`, `test/host/test_loop_watch.c`).
+
+Current limitations:
+
+- A program on the USB port, a remote debug session included, sends a
+  switching line with no confirmation by the carrier. Load the console
+  image only on a carrier whose servos are clear of anything they could
+  hit.
+
+## The web flasher and the IOmcu's flash
+
+The rsn9 carrier's RP2354B has 2MB of flash; the other IOmcu boards have
+4MB. On a 2MB part an address past 2MB wraps to the flash start, so a 4MB
+board's install (it erases slot B, 2044KiB to 4080KiB) would erase the
+partition table and slot A and then write another board's image with its
+pin map. The web flasher holds every write and erase to the chosen board's
+flash, refuses a local file whose partition table reaches past it, and
+before the first erase reads the flash on the cable: FLASH_DEVINFO from
+OTP (one-time programmable memory), else whether the first 512 bytes repeat at 2MB
+([flasher/README.md](../flasher/README.md)). A mismatch stops the write
+with nothing erased.
+
+Current limitations:
+
+- On a part with no FLASH_DEVINFO in OTP and a blank or uniform start, the
+  flasher cannot tell 2MB from 4MB and writes the chosen board's image.
+  Whether an RP2354B comes with FLASH_DEVINFO in OTP is not known.
+- The Android app's USB FLASH does not make this check.
+
 ## Deliberate behaviours
 
 - STOP latches. The bench stays SAFE, and refuses ARM and every ON, until
