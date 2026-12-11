@@ -321,9 +321,12 @@ den letzten 300ms, mit gehaltenem STOP, ohne IOmcu oder solange die
 Aus-Schreibvorgänge ausstehen. Das Ende des EIN eines Centrals zeigt das
 Band des Knotens wie das des Bildschirms (`REFUSED: NO PANEL` und die
 anderen). SRV_POWER schaltet nicht scharf: auf Board 4 braucht RAIL 1
-den Heartbeat, der nur auf einer angenommenen Verbindung läuft. Solange
-`srv ka on` der Konsole steht, das jede Verbindung annimmt, wird das EIN
-eines Centrals abgelehnt (`ABGELEHNT: KEIN PANEL`).
+den Heartbeat, der nur auf einer angenommenen Verbindung läuft. Das EIN
+eines Centrals braucht ein auf der ARM-Karte gehaltenes ARM auf der
+Verbindung dieses Centrals. `srv ka on` der Konsole nimmt die Verbindung
+für den Heartbeat und den Bildschirm an, nie für das EIN eines Centrals,
+solange es steht und danach; die Annahme durch die Karte endet mit der
+Verbindung des Centrals (`ABGELEHNT: KEIN PANEL`).
 
 Nach SRV_PWREP sendet der Knoten `RCNODE_T_SRV_PW`, 24 Bytes, neben jedem
 Frame, alle 100ms, bis die Verbindung endet. Das seq von STREAM zählt

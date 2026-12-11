@@ -21,8 +21,9 @@ history is in git.
   KEEPALIVE gap of the last full second in ms. An ON that arrives while
   another ON is under way, the screen's or a central's, ends refused with
   why 7, ON UNDER WAY (the screen's band `REFUSED: ON UNDER WAY`), so the
-  asker reads its end. A central's ON is refused while the console's `srv
-  ka on` stands, which accepts any link without the card.
+  asker reads its end. A central's ON needs an ARM held on the node's card on
+  its own link; the console's `srv ka on` never stands in for it, while it
+  stands or after, and the card's acceptance ends with the central's link.
 
 - The rsn9 carrier (board 4) passes the receiver inputs IN1 to IN9 through
   to the servo outputs S1 to S9, as board 3 does: link protocol 4.46

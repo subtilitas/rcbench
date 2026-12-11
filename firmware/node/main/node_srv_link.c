@@ -439,8 +439,9 @@ static void pump(void)
              * screen) is judged as the screen's. */
             node_srv_pw_why_t why = node_srv_pol_power_on(&s_pol, now);
             if (ev.kind == EV_PW_ON_BLE) {
-                /* The console's source accepts every link: no card. */
-                why = node_srv_ble_on_why(why, atomic_load(&s_console_ka));
+                /* Only the card accepts a central: the console's source
+                 * never does, while it stands or after. */
+                why = node_srv_ble_on_why(why, s_pol.card);
             }
             ESP_LOGI(NODE_TAG, "srv: %s ON 0x%04X %s (%d)",
                      ev.kind == EV_PW_ON ? "screen" : "central", (unsigned)ev.value,
@@ -466,6 +467,9 @@ static void pump(void)
         /* Both belong to one link: the next central asks again. */
         atomic_store(&s_pw_rep, false);
         node_srv_ka_gap_reset(&s_ka_gap);
+        /* The console's source keeps the policy's link up: the card's
+         * acceptance of the central ends with the central's link. */
+        node_srv_pol_card_lost(&s_pol);
     }
     node_srv_ka_gap_step(&s_ka_gap, now);
     if (console_ka) {

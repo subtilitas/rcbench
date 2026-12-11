@@ -80,14 +80,15 @@ void node_srv_ka_gap_reset(node_srv_ka_gap_t *g);
 
 /**
  * @brief The gate of a central's ON (SRV_POWER) on top of the screen's:
- *        while the console's keep-alive source stands, the policy takes
- *        any link as accepted, so a central's ON is refused (NO PANEL):
- *        only an ARM held on the node's card accepts a central.
- * @param why        node_srv_pol_power_on()'s answer.
- * @param console_ka The console's `srv ka on` stands.
+ *        only an ARM held on the node's card for this BLE link accepts a
+ *        central (node_srv_pol_t's card).  The console's `srv ka on`
+ *        accepts the link for the heartbeat and the screen, never for a
+ *        central's ON, while it stands and after it ends.
+ * @param why  node_srv_pol_power_on()'s answer.
+ * @param card The BLE link took an ARM held on the card.
  * @return why, or NODE_SRV_PW_NO_PANEL in its place.
  */
-node_srv_pw_why_t node_srv_ble_on_why(node_srv_pw_why_t why, bool console_ka);
+node_srv_pw_why_t node_srv_ble_on_why(node_srv_pw_why_t why, bool card);
 
 /**
  * @brief The view as RCNODE_T_SRV_PW carries it.

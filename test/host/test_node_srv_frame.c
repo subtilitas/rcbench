@@ -414,19 +414,17 @@ TEST_CASE(board_4_before_4_44_has_no_controller_registers)
     CHECK_EQ(r.check, 0x0BFFu);
 }
 
-TEST_CASE(a_central_s_on_is_refused_while_the_console_source_stands)
+TEST_CASE(a_central_s_on_needs_the_card)
 {
-    /* `srv ka on` accepts the link without a card: a central linked then
-     * must not switch on through it. */
-    CHECK_EQ(node_srv_ble_on_why(NODE_SRV_PW_OK, true), NODE_SRV_PW_NO_PANEL);
-    CHECK_EQ(node_srv_ble_on_why(NODE_SRV_PW_OK, false), NODE_SRV_PW_OK);
+    CHECK_EQ(node_srv_ble_on_why(NODE_SRV_PW_OK, false), NODE_SRV_PW_NO_PANEL);
+    CHECK_EQ(node_srv_ble_on_why(NODE_SRV_PW_OK, true), NODE_SRV_PW_OK);
     CHECK_EQ(node_srv_ble_on_why(NODE_SRV_PW_STOP, true), NODE_SRV_PW_STOP);
     CHECK_EQ(node_srv_ble_on_why(NODE_SRV_PW_OFF_OWED, false), NODE_SRV_PW_OFF_OWED);
 }
 
 int main(void)
 {
-    RUN(a_central_s_on_is_refused_while_the_console_source_stands);
+    RUN(a_central_s_on_needs_the_card);
     RUN(board_4_before_4_44_has_no_controller_registers);
     RUN(srv_power_posts_on_and_off_with_its_target_and_pwrep_its_flag);
     RUN(a_sink_without_the_rail_posts_takes_neither_rail_write);

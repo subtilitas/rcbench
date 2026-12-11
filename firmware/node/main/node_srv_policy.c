@@ -82,7 +82,12 @@ void node_srv_pol_stop(node_srv_pol_t *p, uint32_t now_ms)
 
 void node_srv_pol_accept(node_srv_pol_t *p)
 {
-    p->accepted = true;
+    p->accepted = true;     /* the link, never the card: p->card stays */
+}
+
+void node_srv_pol_card_lost(node_srv_pol_t *p)
+{
+    p->card = false;
 }
 
 void node_srv_pol_keepalive(node_srv_pol_t *p, uint32_t now_ms, bool stop)
@@ -108,6 +113,7 @@ void node_srv_pol_ble(node_srv_pol_t *p, uint32_t now_ms, bool up)
          * and the next central is a stranger until its ARM is held. */
         p->ka_seen = false;
         p->accepted = false;
+        p->card = false;
     }
     p->ble = up;
 }
@@ -149,6 +155,7 @@ node_srv_arm_why_t node_srv_pol_arm(node_srv_pol_t *p, uint32_t now_ms,
     }
     p->panel = NODE_SRV_LINKED;
     p->accepted = true;
+    p->card = true;         /* only the card's hold calls this */
     p->arm = NODE_SRV_ARM_WAIT;
     p->arm_ms = now_ms;
     p->roles = roles;

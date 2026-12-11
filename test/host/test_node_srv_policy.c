@@ -16,6 +16,7 @@
 
 #include "heartbeat.h"
 #include "link_pages.h"
+#include "node_srv_frame.h"
 #include "node_srv_policy.h"
 #include "out_bind.h"
 
@@ -874,8 +875,39 @@ TEST_CASE(a_refused_screen_off_disarms_and_owes_the_all_off_writes)
     CHECK(!o.off);
 }
 
+TEST_CASE(console_acceptance_never_grants_a_central_s_on)
+{
+    /* `srv ka on` with a BLE central linked, then off: the policy keeps
+     * the link accepted, the card never held: a central's ON refused. */
+    node_srv_pol_t p;
+    linked_at(&p, 1000u);               /* console source accepts */
+    CHECK(p.accepted);
+    CHECK(!p.card);
+    node_srv_pol_keepalive(&p, 1010u, false);
+    CHECK_EQ(node_srv_pol_power_on(&p, 1020u), NODE_SRV_PW_OK);   /* the screen's */
+    CHECK_EQ(node_srv_ble_on_why(node_srv_pol_power_on(&p, 1020u), p.card),
+             NODE_SRV_PW_NO_PANEL);
+    /* The ARM held on the card accepts the central. */
+    CHECK_EQ(node_srv_pol_arm(&p, 1030u, LINK_ARM_ALL), NODE_SRV_ARM_OK);
+    CHECK(p.card);
+    node_srv_pol_keepalive(&p, 1040u, false);
+    CHECK_EQ(node_srv_ble_on_why(node_srv_pol_power_on(&p, 1050u), p.card),
+             NODE_SRV_PW_OK);
+    /* The central's link drops while the console's source holds the
+     * policy's link up: refused again. */
+    node_srv_pol_card_lost(&p);
+    CHECK_EQ(node_srv_ble_on_why(node_srv_pol_power_on(&p, 1060u), p.card),
+             NODE_SRV_PW_NO_PANEL);
+    /* A link down without the source ends both. */
+    CHECK(node_srv_pol_arm(&p, 1070u, LINK_ARM_ALL) != NODE_SRV_ARM_ROLES);
+    node_srv_pol_ble(&p, 1080u, false);
+    CHECK(!p.card);
+    CHECK(!p.accepted);
+}
+
 int main(void)
 {
+    RUN(console_acceptance_never_grants_a_central_s_on);
     RUN(standalone_drives_nothing_for_a_minute);
     RUN(the_all_off_writes_are_owed_from_the_start);
     RUN(a_stop_in_standalone_latches_and_owes_the_all_off_writes);

@@ -227,7 +227,7 @@ void node_srv_frame_fill_pw(const node_srv_view_t *v, uint16_t ka_gap,
     }
 }
 
-node_srv_pw_why_t node_srv_ble_on_why(node_srv_pw_why_t why, bool console_ka)
+node_srv_pw_why_t node_srv_ble_on_why(node_srv_pw_why_t why, bool card)
 {
-    return (why == NODE_SRV_PW_OK && console_ka) ? NODE_SRV_PW_NO_PANEL : why;
+    return (why == NODE_SRV_PW_OK && !card) ? NODE_SRV_PW_NO_PANEL : why;
 }

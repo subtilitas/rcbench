@@ -300,8 +300,11 @@ KEEPALIVE in the last 300ms, with a STOP latched, without the IOmcu, or
 while the all-off writes are owed. The end of a central's ON shows on the
 node's band as the screen's does (`REFUSED: NO PANEL` and the others).
 SRV_POWER arms nothing: on board 4 RAIL 1 needs the heartbeat, which runs
-only on an accepted link. While the console's `srv ka on` stands, which
-accepts any link, a central's ON is refused (`REFUSED: NO PANEL`).
+only on an accepted link. A central's ON needs an ARM held on the node's
+card on that central's own link. The console's `srv ka on` accepts the
+link for the heartbeat and the screen, never for a central's ON, while it
+stands and after it ends; the card's acceptance ends with the central's
+link (`REFUSED: NO PANEL`).
 
 After SRV_PWREP the node sends `RCNODE_T_SRV_PW`, 24 bytes, beside each
 frame, every 100ms, until the link ends. The STREAM's seq counts both
