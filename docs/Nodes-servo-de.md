@@ -360,14 +360,24 @@ Jeder Write geht mit Antwort, einer nach dem anderen. Beim
 Verbindungsintervall des Panels von 30 bis 50ms braucht ein Write ein bis
 zwei Intervalle, ein STOP erreicht den Knoten hinter einem laufenden
 KEEPALIVE also etwa 100ms nach dem Druck; auf Hardware ist das nicht
-gemessen. Was auch immer die Writes anhält, die eigene Grenze des Knotens
+gemessen. Ein Write, der 50ms oder länger braucht, macht bei jedem
+Abschluss ein KEEPALIVE wieder fällig; ein offenes ARM oder LANG geht
+dann zuerst, solange das letzte KEEPALIVE jünger als 150ms ist und das
+STOP-Flag trug, das das Panel jetzt will. Bei Writes von 60 oder 100ms
+gehen beide also binnen 300ms, und KEEPALIVEs erreichen den Knoten
+weniger als 300ms auseinander. Was auch immer die Writes anhält, die eigene Grenze des Knotens
 von 300ms für das Alter des KEEPALIVE beendet den Heartbeat und schreibt
 die Aus-Schreibvorgänge
 ([Sicherheit am Servoknoten](Nodes-de.md#sicherheit-am-servoknoten)). Ein
 Knoten, der einen Ausgang ein zeigte (ARMED oder das Schalten dorthin,
 RAIL 1 oder das laufende RAIL ON des Bildschirms, ein Port ein) und dessen
 Verbindung endet oder dessen Frames 500ms ausbleiben, ist ein Fehler des
-Panels: SAFE und alle Ausgänge aus, wie bei jedem Fehler.
+Panels: SAFE und alle Ausgänge aus, wie bei jedem Fehler. Er setzt
+außerdem den STOP des Panels, was auch immer der eigene Prüfstand treibt
+(`error_sites_remote()`): ein SRV_STOP geht, und jedes KEEPALIVE trägt
+das STOP-Flag, bis der STOP gelöst ist; ein Knoten, dessen Frames
+ausbleiben, während seine Writes noch ankommen, schaltet so seine
+Ausgänge aus.
 
 Der Control-Task gibt dem Client bei jedem Durchlauf seinen Zustand
 (`srv_faults_follow()` in `panel_supply.c`): die Zeit des Durchlaufs, das

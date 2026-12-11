@@ -423,8 +423,9 @@ static error_watch_t s_srv_watch;
  *        pass itself (its keep-alive's liveness), the stop latch or a dead
  *        touch, and the stops and errors counted, each a STOP to the node
  *        (panel_srv.h).  Each loss of a node with an output live is an
- *        error: SAFE and every output off, the band's alert and its
- *        console line.  Control task only.
+ *        error: the panel's STOP latched whatever the local bench drives
+ *        (error_sites_remote()), SAFE and every output off, the band's
+ *        alert and its console line.  Control task only.
  */
 static __attribute__((noinline)) void srv_faults_follow(void)
 {
@@ -437,7 +438,18 @@ static __attribute__((noinline)) void srv_faults_follow(void)
     if (count == s_srv_watch.seen) {
         return;
     }
-    error_act(error_sites_follow(&s_srv_watch, count, &b), LOG_SITE_NODE);
+    const error_remote_t r = error_sites_remote(&s_srv_watch, count, &b);
+    /* The node's outputs are not the local bench's: the panel's STOP
+     * latches for every such error, also on a SAFE bench with nothing
+     * local to switch off, so the next KEEPALIVE carries STOP and a
+     * SRV_STOP goes first (arming_stop_count()). */
+    if (r.stop) {
+        arming_stop(&s_arm);
+    }
+    if (r.log) {
+        log_event_here(LOG_EVT_ERROR, LOG_SITE_NODE);
+    }
+    error_act(r.act, LOG_SITE_NODE);
     control_alert(TR(ALERT_SRV_LOST));
 }
 

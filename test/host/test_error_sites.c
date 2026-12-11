@@ -1219,9 +1219,38 @@ TEST_CASE(the_operators_endings_leave_the_bench_armed)
     CHECK(arming_link_needed(&g.a, g.bank_armed));
 }
 
+TEST_CASE(a_remote_output_s_error_stops_the_panel_on_a_safe_bench)
+{
+    /* SAFE, the supply off, no SUPPLY or PROG_SUPPLY page: the local act
+     * has no step, and the panel's STOP still latches once per change. */
+    const error_bench_t b = { false, false, false, false, false, 0u, false };
+    error_watch_t w;
+    memset(&w, 0, sizeof w);
+    error_remote_t r = error_sites_remote(&w, 1u, &b);
+    error_step_t steps[ERROR_STEPS_MAX];
+    CHECK_EQ(error_act_steps(&r.act, steps), 0u);
+    CHECK(r.stop);
+    CHECK(r.log);
+    CHECK_EQ(w.seen, 1u);
+    r = error_sites_remote(&w, 1u, &b);
+    CHECK(!r.stop);
+    CHECK(!r.log);
+    /* ARMED: the local act as error_sites_follow()'s, and the STOP. */
+    const error_bench_t armed = { true, false, false, false, false, 0u, false };
+    r = error_sites_remote(&w, 2u, &armed);
+    CHECK(r.stop);
+    CHECK(r.act.disarm);
+    CHECK(!r.log);
+    /* Nothing for NULL. */
+    CHECK(!error_sites_remote(NULL, 3u, &b).stop);
+    CHECK(!error_sites_remote(&w, 3u, NULL).stop);
+    CHECK_EQ(w.seen, 2u);
+}
+
 int main(void)
 {
     RUN(every_site_against_every_bench);
+    RUN(a_remote_output_s_error_stops_the_panel_on_a_safe_bench);
     RUN(the_iomcu_defers_from_4_31_with_the_supply_page);
     RUN(a_cut_judges_the_bench_with_the_output_off);
     RUN(a_reading_is_judged_with_the_output_on);

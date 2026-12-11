@@ -335,13 +335,20 @@ that the panel sends no write and takes no frame.
 Each write goes with response, one at a time. At the panel's connection
 interval of 30 to 50ms a write takes one to two intervals, so a STOP
 reaches the node within about 100ms of the press behind a KEEPALIVE in
-flight; this is not measured on hardware. Whatever stops the writes, the
+flight; this is not measured on hardware. A write that takes 50ms or more
+makes a KEEPALIVE due again at each completion; an ARM or LANG owed then
+goes first while the last KEEPALIVE is younger than 150ms and carried the
+STOP flag the panel now wants, so with writes of 60 or 100ms both go
+within 300ms and KEEPALIVEs reach the node less than 300ms apart. Whatever stops the writes, the
 node's own 300ms limit on the KEEPALIVE's age ends the heartbeat and
 writes the all-off writes ([Safety on the servo node](Nodes.md#safety-on-the-servo-node)).
 A node that showed an output live (ARMED or a switch to it, RAIL 1 or the
 screen's RAIL ON under way, a port on) and whose link ends or whose frames
 stop for 500ms is an error of the panel: SAFE and every output off, as
-every error.
+every error. It latches the panel's STOP as well, whatever the local bench
+drives (`error_sites_remote()`): a SRV_STOP goes, and every KEEPALIVE
+carries the STOP flag until the STOP is reset, so a node whose frames
+stopped while its writes still arrive switches its outputs off.
 
 The control task hands the client its state every pass
 (`srv_faults_follow()` in `panel_supply.c`): the pass's time, the STOP
