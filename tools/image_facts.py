@@ -14,7 +14,11 @@ Facts and where they come from:
 
 - project, chip: the application image's header and esp_app_desc_t
   (tools/c6_image.py image_info()).
-- kind: the DEVOTA_ROLE record after the descriptor, 0 without one.
+- kind: the DEVOTA_ROLE record after the descriptor (magic, kind, protocol
+  version), null without one.  Every image carries the record; kind 0 is
+  the servo node's, which takes no update over Bluetooth LE.  An image
+  without the record fails --check whatever its baseline holds, and
+  --update refuses it.
 - partitions: the build's partition_table/partition-table.bin, each entry
   as label, type, subtype, offset and size.
 - commands: every esp_console_cmd_t table in the ELF's symbol table, read
@@ -31,9 +35,9 @@ Usage:
     image_facts.py --update NAME=BUILD [NAME=BUILD ...]
 
 NAME is a key of the baseline: node-pwr, node-bal, node-display, node-srv,
-dial, dial-hooks, dial-k518.  --check exits 1 on the first image whose
-facts differ and prints each difference; --update rewrites the entries of
-the images named and keeps the others.
+node-ws185, node-c6147, dial, dial-hooks, dial-k518.  --check exits 1 on
+the first image whose facts differ and prints each difference; --update
+rewrites the entries of the images named and keeps the others.
 
 SPDX-License-Identifier: MIT
 """
@@ -194,7 +198,8 @@ def facts(build: Path) -> dict:
         build: the idf.py build directory.
 
     Returns:
-        The facts, as tools/image_facts.json holds them.
+        The facts, as tools/image_facts.json holds them; "kind" is None
+        for an image without a role record.
 
     Raises:
         FactsError: a file the facts come from is missing.
@@ -211,10 +216,11 @@ def facts(build: Path) -> dict:
             raise FactsError(f"{build}: no {p.name}")
     data = app.read_bytes()
     chip, _, project, _ = c6_image.image_info(data)
-    kind = 0
+    kind = None
     if len(data) >= c6_image.ROLE_OFFSET + 8:
-        magic, got, _ = struct.unpack_from("<IBB", data, c6_image.ROLE_OFFSET)
-        if magic == c6_image.ROLE_MAGIC:
+        magic, got, proto = struct.unpack_from("<IBB", data,
+                                               c6_image.ROLE_OFFSET)
+        if magic == c6_image.ROLE_MAGIC and proto == c6_image.ROLE_PROTO:
             kind = got
     elf = stack_elf.Elf(elf_path)
     blob = _blob(elf)
@@ -226,6 +232,23 @@ def facts(build: Path) -> dict:
         "commands": console_commands(elf),
         "present": sorted(k for k, v in PROBES.items() if v in blob),
     }
+
+
+def missing_role(name: str, got: dict) -> list[str]:
+    """The line for an image without the role record.
+
+    Args:
+        name: the image's key.
+        got: the facts read.
+
+    Returns:
+        One line when the record is absent, else none.
+    """
+    if got.get("kind") is None:
+        return [f"{name}: no role record at byte {c6_image.ROLE_OFFSET} "
+                "(DEVOTA_ROLE): readers cannot tell the image from another "
+                "node image"]
+    return []
 
 
 def diff(name: str, want: dict, got: dict) -> list[str]:
@@ -278,7 +301,10 @@ def main(argv: list[str]) -> int:
                     if BASELINE.is_file() else {})
             if argv[0] == "--update":
                 for n, p in pairs:
-                    base[n] = facts(p)
+                    got = facts(p)
+                    if missing_role(n, got):
+                        raise FactsError(missing_role(n, got)[0])
+                    base[n] = got
                 BASELINE.write_text(json.dumps(base, indent=2,
                                                sort_keys=True) + "\n")
                 print(f"wrote {len(pairs)} image(s) to {BASELINE.name}")
@@ -288,7 +314,8 @@ def main(argv: list[str]) -> int:
                 if n not in base:
                     bad.append(f"{n}: not in {BASELINE.name}")
                     continue
-                bad += diff(n, base[n], facts(p))
+                got = facts(p)
+                bad += missing_role(n, got) + diff(n, base[n], got)
             for line in bad:
                 print(line)
             if bad:

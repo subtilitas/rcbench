@@ -127,7 +127,7 @@ repository's sources:
 | panel | ESP32-P4 | `rcbench-panel` | none | `firmware/panel/CMakeLists.txt` |
 | M5Stack Dial (`dial`) | ESP32-S3 | `rcbench-dial` | 1 | `firmware/dial` |
 | display node (`node-display`) | ESP32-S3 | `rcbench-node` | 4 | `firmware/node`, `sdkconfig.s3_es3c28p` |
-| servo node (`node-srv`) | ESP32-S3 | `rcbench-node` | 0 (a record that names no update kind) | `firmware/node`, `sdkconfig.servo` |
+| servo node (`node-srv`) | ESP32-S3 | `rcbench-node` | 0 (a record that names no update kind; images of v0.24.0-rc5 and earlier have no record and read as `node-display`) | `firmware/node`, `sdkconfig.servo` |
 | 1.85 round node (`node-ws185`) | ESP32-S3 | `rcbench-node` | 6 | `firmware/node`, `sdkconfig.ws185` |
 | Dial on the K518 (`dial-k518`) | ESP32-S3 | `rcbench-dial` | 5 | `firmware/dial`, `sdkconfig.k518` |
 | node-pwr | ESP32-C6 | `rcbench-node` | 2 | `firmware/node` |

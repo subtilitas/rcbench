@@ -74,6 +74,22 @@ history is in git.
 - CALIBRATE takes no face while the angle node warms up: the face begins
   again and the step screen shows `WARMING UP` and the rate.
 
+### Fixed
+
+- The servo node's application image carries its role record (kind 0) at
+  byte 288, as the display node's carries kind 4. The linker script places
+  `.rodata_custom_desc` without KEEP, and the servo image takes no update
+  over Bluetooth LE, so no live code read `devota_role` and
+  `--gc-sections` dropped the record. `firmware/devota` now links with
+  `-u devota_role`: every image of the component keeps its record, and an
+  image without `DEVOTA_ROLE()` fails to link. `tools/image_facts.py`
+  reads a missing record as no kind and fails `--check` on it, `--update`
+  refuses it, and `node-ws185` and `node-c6147` join its baseline;
+  `tools/c6_image.py device` knows `node-srv`, and `node.yml` runs it on
+  all six node images. A servo node image of v0.24.0-rc5 or earlier has
+  no record and reads as the display node in the web flasher and the
+  Android app.
+
 ## 0.24.0-rc5 - 2026-12-11
 
 0.24.0-rc5 is the fifth release candidate of 0.24.0. A release
