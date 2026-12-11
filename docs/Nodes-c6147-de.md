@@ -241,6 +241,10 @@ Leerzeichen an beiden Enden.
 | ![Keine LÄNGE](img/de/c6node-angle-no-length.png) | keine LÄNGE an beiden Enden |
 | ![NULLPUNKT GESETZT](img/de/c6node-zero-set.png) | die 2s nach einem NULLPUNKT |
 | ![NULLPUNKT abgelehnt](img/de/c6node-zero-panel.png) | NULLPUNKT mit Verbindung getippt |
+| ![FERNKALIBRIERUNG](img/de/c6node-angle-remote.png) | eine Zentrale kalibriert ([Einstellungen und KALIBRIEREN von einer Zentrale](Nodes-angle-de.md#einstellungen-und-kalibrieren-von-einer-zentrale)) |
+| ![Ein Schritt beim Aufwärmen](img/de/c6node-cal-warming.png) | KALIBRIEREN Schritt 3, während sich der Knoten aufwärmt |
+| ![AUFWÄRMEN](img/de/c6node-angle-warming.png) | nach dem Einschalten: die Temperatur steigt um 0.4°C/min ([Das Aufwärmen](Nodes-angle-de.md#das-aufwärmen)) |
+| ![NULLPUNKT beim Aufwärmen abgelehnt](img/de/c6node-zero-warming.png) | NULLPUNKT getippt, während der Knoten sich aufwärmt |
 | ![AKKU SCHWACH](img/de/c6node-battery-low.png) | die Zelle bei 3,48V |
 | ![Der Hub](img/de/c6node-setup-hub.png) | der Hub der Rolle POWER |
 | ![Der ANGLE-Hub](img/de/c6node-setup-angle-hub.png) | der Hub der Rolle ANGLE |
@@ -318,6 +322,9 @@ sind, und dreht wieder auf der Startseite.
 | ![Keine LÄNGE, quer](img/de/c6land-angle-no-length.png) | keine LÄNGE an beiden Enden |
 | ![NULLPUNKT GESETZT, quer](img/de/c6land-zero-set.png) | die 2s nach einem NULLPUNKT |
 | ![NULLPUNKT abgelehnt, quer](img/de/c6land-zero-panel.png) | NULLPUNKT mit Verbindung getippt |
+| ![FERNKALIBRIERUNG, quer](img/de/c6land-angle-remote.png) | eine Zentrale kalibriert |
+| ![AUFWÄRMEN, quer](img/de/c6land-angle-warming.png) | nach dem Einschalten: AUFWÄRMEN +0.4°C/min |
+| ![NULLPUNKT beim Aufwärmen abgelehnt, quer](img/de/c6land-zero-warming.png) | NULLPUNKT getippt, während der Knoten sich aufwärmt |
 | ![AKKU SCHWACH, quer](img/de/c6land-battery-low.png) | die Zelle bei 3,48V |
 | ![Der Startbildschirm, quer](img/de/c6land-boot.png) | der Startbildschirm der Rolle ANGLE gedreht |
 | ![Das Update, quer](img/de/c6land-update-ask.png) | ein angebotenes Firmware-Update |
@@ -340,6 +347,26 @@ läuft im Bild von rechts nach links und wird gespiegelt (`axs5106_map()`).
 Jede Berührung zählt als Aktivität für Dimmen und AUTO-AUS der
 Selbsthaltung; solange ein Popup der Selbsthaltung steht, zählen nur sein
 AUS und AN LASSEN.
+
+NULLPUNKT und SETUP sind auf der ANGLE-Startseite verborgen, aufrecht und
+gedreht. 5s Halten (`NB_HOLD_MS`) irgendwo auf dem Glas zeigt sie; die
+Leiste zeigt `5s HALTEN: TASTEN`, und ein Balken darunter füllt sich über
+die 5s. Loslassen vor 5s bricht das Halten ab und zeigt nichts. Das Halten
+drückt nichts, auch wo bei seinem Ende eine Taste steht. Die Tasten bleiben
+5s (`NB_BTN_MS`) nach der letzten Berührung stehen, und jede Berührung
+startet die 5s neu; danach verschwinden sie wieder. Eine Berührung auf
+einem anderen Bildschirm zählt ebenso: zurück aus SETUP stehen die Tasten
+5s. Ein Popup der Selbsthaltung oder der Update-Bildschirm über der
+Startseite nimmt seine Berührungen selbst: dort läuft kein Halten, und
+sein erster Tipp erreicht AUS oder AN LASSEN. Der runde 1.85 zeigt sie auf einen Tipp
+([Die ANGLE-Startseite](Nodes-round-de.md#die-angle-startseite)).
+
+| Bildschirm | Zeigt |
+| --- | --- |
+| ![NULLPUNKT und SETUP verborgen](img/de/c6node-angle-hidden.png) | 5s nach der letzten Berührung |
+| ![Das Halten nach 2,4s](img/de/c6node-angle-hold.png) | 2,4s in das Halten von 5s |
+| ![Gedreht, verborgen](img/de/c6land-angle-hidden.png) | gedreht, verborgen |
+| ![Gedreht, das Halten](img/de/c6land-angle-hold.png) | gedreht, 2,4s in das Halten |
 
 Der Anzeige-Task läuft alle 20ms. Eine neue Seite oder eine, deren
 Elemente sich verschoben haben, hinzugekommen oder weggefallen sind (ein

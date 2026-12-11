@@ -168,6 +168,7 @@ static const rdy_tag_t k_tags[] = {
     TAG_UI(RA_NODE_STEEP, RDY_TAG_HINGE),
     TAG_UI(RA_NODE_UNCAL, RDY_TAG_NODE_UNCAL),
     TAG_UI(RA_NODE_BAT, RDY_TAG_NODE_BAT),
+    TAG_UI(RA_NODE_WARM, RDY_TAG_NODE_WARM),
     TAG_UI(RA_NO_ANGLE, RDY_TAG_NO_READING),
     TAG_UI(RA_NO_ZERO, RDY_TAG_NO_ZERO),
     /* The formatted ones: PULSE MIN and MAX short of a Hitec model's

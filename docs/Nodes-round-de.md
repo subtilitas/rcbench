@@ -140,6 +140,18 @@ Bereich.
 `NICHT KALIBRIERT` steht in Bernstein, solange keine Kalibrierung gilt,
 `AKKU SCHWACH 3.48V` in Bernstein bei einer Zelle unter 3,50V.
 
+`FERNKALIBRIERUNG` steht als erste Zeile in der Akzentfarbe, solange eine
+Zentrale über die Verbindung kalibriert
+([Einstellungen und KALIBRIEREN von einer Zentrale](Nodes-angle-de.md#einstellungen-und-kalibrieren-von-einer-zentrale)).
+`AUFWÄRMEN +0.4°C/min` steht danach in Bernstein, solange sich
+der Knoten nach dem Einschalten aufwärmt
+([Das Aufwärmen](Nodes-angle-de.md#das-aufwärmen)): die Chiptemperatur des
+QMI8658 ändert sich noch um mehr als 0.2°C/min, und der Offset des
+Beschleunigungssensors wandert mit. Die Rate fehlt, solange weniger als
+10 Temperaturwerte vorliegen. ZERO wartet auf das Aufwärmen: Tippen auf
+NULLPUNKT zeigt 2s lang `NULLEN NACH AUFWÄRMEN` und die Rate und setzt
+keinen Nullpunkt.
+
 NULLPUNKT setzt die Anzeige des Knotens auf null, nur im RAM; die Frames
 auf der Verbindung behalten die gemessenen Winkel. `NULLPUNKT GESETZT`,
 `NUR DIESE ANZEIGE` und `NICHT GESPEICHERT` stehen 2s in den Statuszeilen.
@@ -147,6 +159,19 @@ Solange ein Panel verbunden ist, hält das Panel den Nullpunkt: NULLPUNKT
 und SETUP sind gedimmt, ein Tipp auf NULLPUNKT zeigt 2s `NULLPUNKT AM
 PANEL`, ein Tipp auf SETUP `SETUP AM PANEL`, und ein NULLPUNKT des Panels
 setzt den Nullpunkt der Anzeige sofort.
+
+NULLPUNKT und SETUP sind auf der ANGLE-Startseite verborgen. Ein Tipp
+irgendwo auf das Glas zeigt sie; dieser Tipp drückt nichts, auch wo dann
+eine Taste steht. Sie bleiben 5s (`NB_BTN_MS`) nach der letzten Berührung
+stehen, und jede Berührung startet die 5s neu. Solange sie verborgen sind,
+zeigt die Leiste `TIPPEN: TASTEN`. Der C6-1.47 zeigt sie stattdessen nach
+5s Halten ([Der C6-1.47-Knoten](Nodes-c6147-de.md#touch)). Eine Berührung
+auf einem anderen Bildschirm zählt ebenso: zurück aus SETUP stehen die
+Tasten 5s. Ein Popup der Selbsthaltung oder der Update-Bildschirm über der
+Startseite nimmt seine Berührungen selbst: sein erster Tipp erreicht AUS
+oder AN LASSEN. Beide Platinen mit der ANGLE-Rolle haben Touch; ohne Antwort
+des Touch-Controllers erscheinen die Tasten nie, und `ang zero` und
+`ang cal` an der Konsole bleiben.
 
 | Bildschirm | Zeigt |
 | --- | --- |
@@ -157,6 +182,10 @@ setzt den Nullpunkt der Anzeige sofort.
 | ![Keine LÄNGE](img/de/rnode-angle-no-length.png) | keine LÄNGE an beiden Enden |
 | ![NULLPUNKT GESETZT](img/de/rnode-zero-set.png) | die 2s nach einem NULLPUNKT |
 | ![NULLPUNKT abgelehnt](img/de/rnode-zero-panel.png) | NULLPUNKT mit Verbindung getippt |
+| ![NULLPUNKT und SETUP verborgen](img/de/rnode-angle-hidden.png) | 5s nach der letzten Berührung: ein Tipp zeigt sie |
+| ![FERNKALIBRIERUNG](img/de/rnode-angle-remote.png) | eine Zentrale kalibriert |
+| ![AUFWÄRMEN](img/de/rnode-angle-warming.png) | nach dem Einschalten: die Temperatur steigt um 0.4°C/min |
+| ![NULLPUNKT beim Aufwärmen abgelehnt](img/de/rnode-zero-warming.png) | NULLPUNKT getippt, während der Knoten sich aufwärmt |
 | ![AKKU SCHWACH](img/de/rnode-battery-low.png) | die Zelle bei 3,48V: die Batterie bei 20% in Bernstein |
 
 ## SETUP
@@ -259,7 +288,10 @@ nächsten Stapel. Ein Schritt beginnt auch
 neu, wenn 100ms (5 Frames) kein Messwert kommt. 1s nach einem Neubeginn
 zeigt die Zeile unter dem Balken in Bernstein den Grund: `BEWEGT 11mg` (die
 Streuung der Mittel, die ihn auslöste) oder `KEINE MESSWERTE`; der Balken
-zeigt das neue Fenster ab 0. Eine still liegende Seite wird 2,0s nach
+zeigt das neue Fenster ab 0. Während sich der Knoten aufwärmt
+([Das Aufwärmen](Nodes-angle-de.md#das-aufwärmen)) beginnt der Schritt alle
+20ms neu, und die Zeile zeigt `AUFWÄRMEN +0.4°C/min` in Bernstein: keine
+Seite wird aus einem wandernden Offset erfasst. Eine still liegende Seite wird 2,0s nach
 ihrem ersten Messwert erfasst, dazu bis zu ein 20ms-Takt des Bildschirms.
 Eine erfasste
 Seite zeigt das |g| ihres Mittels, den Balken in Grün und die nächste
@@ -293,6 +325,7 @@ so aus, wie sie gelesen wurden
 | --- | --- |
 | ![Ein Schritt läuft](img/de/rnode-cal-step.png) | Schritt 3, USB-C OBEN, 1,2s von 2s still gehalten |
 | ![Ein Schritt neu begonnen](img/de/rnode-cal-moved.png) | Schritt 3 vor 0,3s neu begonnen: `BEWEGT 11mg` in Bernstein |
+| ![Ein Schritt beim Aufwärmen](img/de/rnode-cal-warming.png) | Schritt 3, während sich der Knoten aufwärmt: keine Seite wird erfasst |
 | ![Ein Schritt erfasst](img/de/rnode-cal-taken.png) | die Seite erfasst: ihr \|g\|, die nächste Seite, WEITER |
 | ![Das Ergebnis](img/de/rnode-cal-result.png) | \|g\| jeder Seite kalibriert, ÜBERNOMMEN, GESPEICHERT |
 | ![Abgelehnt](img/de/rnode-cal-refused.png) | ABGELEHNT: ERNEUT oder FERTIG |

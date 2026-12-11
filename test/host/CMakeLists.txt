@@ -292,6 +292,13 @@ target_sources(test_node_ang_policy PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ang_policy.c")
 target_include_directories(test_node_ang_policy PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The angle node's remote CALIBRATE (RCNODE_OP_CAL, RCNODE_T_ANG_SET).
+rcbench_suite(node_ang_rcal)
+target_sources(test_node_ang_rcal PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ang_policy.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ang_rcal.c")
+target_include_directories(test_node_ang_rcal PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # The round GUI for nodes: scenes a node builds drawn at 360 x 360.
 rcbench_suite(dk518_scene)
 # The power node's values' model alone, without the 320 x 240 drawing.
