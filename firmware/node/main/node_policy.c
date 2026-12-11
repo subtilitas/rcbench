@@ -57,3 +57,22 @@ uint16_t node_bat_flags(uint16_t bat_mv)
     default:              return 0u;
     }
 }
+
+/* ------------------------------------------------- the links' boundary */
+
+void node_linkgen_init(node_linkgen_t *g, uint32_t gen)
+{
+    g->gen = gen;
+}
+
+bool node_linkgen_end_due(node_linkgen_t *g, bool have, uint32_t cmd_gen,
+                          uint32_t host_gen)
+{
+    const uint32_t target = have ? cmd_gen : host_gen;
+    /* Wrap-safe: a generation ahead of the one applied. */
+    if ((int32_t)(target - g->gen) <= 0) {
+        return false;
+    }
+    g->gen = target;
+    return true;
+}

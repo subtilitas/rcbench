@@ -482,6 +482,14 @@ void node_pwr_scan(nscan_t *out);
  */
 void node_control_post(const rcnode_ctl_t *c);
 
+/**
+ * @brief The link ended, from the host task: the link's generation counts
+ *        on.  The `node` task runs the link's end behind every write the
+ *        link queued and before the first write of the next link
+ *        (node_linkgen_end_due()).
+ */
+void node_link_end_post(void);
+
 /* ------------------------------------------------------------ battery */
 
 /** @brief Set up the ADC (analogue-to-digital converter) on the divider's

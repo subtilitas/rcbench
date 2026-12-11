@@ -6,6 +6,40 @@ history is in git.
 
 ## Unreleased
 
+### Added
+
+- The angle node judges its warm-up after power-up from the QMI8658's die
+  temperature, read once a second: WARMING while the least-squares rate
+  over the last 120s is above 0.2°C/min, rising or falling, for 10min at
+  most at a stretch. Its screen shows `WARMING UP +0.4°C/min` in amber;
+  its own ZERO and the panel's `RCNODE_OP_ZERO` are refused with
+  `ZERO AFTER WARM-UP`. The frame carries `RCNODE_ANF_WARMING` (0x0040)
+  and the rate in byte 18 (0.1°C/min), an additive change of protocol 1.
+  The panel's SETUP > WIRELESS > ANGLE NODE shows a WARM-UP row, locks
+  ZERO with `NODE WARMING UP`, and a ZERO write owed from before waits for
+  a frame of the current link without the flag; a ZERO the node refused
+  after acknowledging the write shows as `RCNODE_ANF_ZERO_REFUSED`
+  (0x0080) and is owed again;
+  runs on ANGLE SOURCE NODE show `NODE WARMING UP` in amber on the READY
+  row ANGLE and are not refused. The console's `ang` line names the state
+  and the rate.
+
+- A central sets the angle node's NODE AXIS, ARC SCALE and own LENGTH and
+  runs its 6-face CALIBRATE over the link: operations AXIS (0x0F), ARC
+  (0x10), OWNLEN (0x11) and CAL (0x12: STATUS, START, FACE, SOLVE,
+  CANCEL), with the 32-byte report `RCNODE_T_ANG_SET` (0x41) on STREAM.
+  The node's screen shows `REMOTE CALIBRATION` during a session. An
+  additive change of protocol 1.
+
+### Changed
+
+- The angle node's home hides ZERO and SETUP. On the round 1.85 a tap
+  anywhere shows them; on the C6-1.47 a 5s hold does, with a bar of its
+  progress, and a release before 5s cancels it. The touch that shows them
+  presses nothing. They hide 5s after the last touch.
+- CALIBRATE takes no face while the angle node warms up: the face begins
+  again and the step screen shows `WARMING UP` and the rate.
+
 ## 0.24.0-rc5 - 2026-12-11
 
 0.24.0-rc5 is the fifth release candidate of 0.24.0. A release

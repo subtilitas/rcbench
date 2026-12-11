@@ -480,6 +480,33 @@ TEST_CASE(zero_takes_the_angles_now_and_writes_zero_once)
     CHECK_EQ(v.ang_x, 1600);
 }
 
+TEST_CASE(zero_is_refused_while_the_node_warms_up_and_an_owed_one_waits)
+{
+    rig_t g;
+    rig_up(&g);
+    run(&g, ANG_CTL_MS);                /* the CONFIG ask's pause */
+    frame(&g, 1500, -300, 9900u, 9900u, RCNODE_ANF_WARMING);
+    CHECK(!ang_node_zero(&g.c, g.now));
+    CHECK(!g.c.zeroed);
+    ang_view_t v;
+    ang_node_view(&g.c, g.now, &v);
+    CHECK(v.fresh);
+    CHECK((v.flags & RCNODE_ANF_WARMING) != 0u);
+    run(&g, 1000u);
+    CHECK_EQ(zero_writes(&g), 0u);
+    /* Warmed up: ZERO is taken.  Then the node warms up again before the
+     * write went: the write waits for a frame without the flag. */
+    frame(&g, 1500, -300, 9900u, 9900u, 0u);
+    CHECK(ang_node_zero(&g.c, g.now));
+    frame(&g, 1500, -300, 9900u, 9900u, RCNODE_ANF_WARMING);
+    run(&g, 1000u);
+    CHECK_EQ(zero_writes(&g), 0u);
+    CHECK(g.c.zeroed);                  /* the panel's zero stands */
+    frame(&g, 1500, -300, 9900u, 9900u, 0u);
+    run(&g, 5u);
+    CHECK_EQ(zero_writes(&g), 1u);
+}
+
 TEST_CASE(a_zero_write_that_timed_out_goes_again_three_times_at_most)
 {
     rig_t g;
@@ -589,6 +616,9 @@ TEST_CASE(a_zero_waits_for_the_link_and_goes_with_a_bind)
     CHECK(g.c.zeroed);                  /* the same node */
     run(&g, 5000u);
     CHECK(g.c.linked);
+    CHECK_EQ(zero_writes(&g), 0u);      /* no frame of this link yet */
+    frame(&g, 4000, 0, 10000u, 10000u, 0u);
+    run(&g, 5u);
     CHECK_EQ(zero_writes(&g), 1u);
     /* OFF forgets it, as an unbind and a new address do. */
     config(&g, false, AR_ADDR);
@@ -626,7 +656,80 @@ TEST_CASE(a_zero_in_flight_when_the_link_drops_goes_on_the_next_link)
     CHECK(g.c.zeroed);
     run(&g, 5000u);
     CHECK(g.c.linked);
+    /* The frame kept from the link before releases nothing: the first
+     * frame of this link does. */
+    CHECK_EQ(zero_writes(&g), 0u);
+    frame(&g, 2500, 0, 10000u, 10000u, 0u);
+    run(&g, 5u);
     CHECK_EQ(zero_writes(&g), 1u);
+}
+
+static unsigned len_writes(const rig_t *g, uint16_t *out, unsigned max);
+
+/* The node restarts while a ZERO is owed: the panel's last frame (warm)
+ * stays, the new link's frames say WARMING.  The ZERO waits for the
+ * first frame of the new link without the flag; LENGTH goes meanwhile. */
+TEST_CASE(an_owed_zero_waits_for_a_warm_frame_of_the_new_link)
+{
+    rig_t g;
+    uint16_t v[8] = { 0u };
+    rig_up(&g);
+    run(&g, ANG_CTL_MS);
+    frame(&g, 2500, 0, 10000u, 10000u, 0u);
+    g.drop_on_zero = true;
+    CHECK(ang_node_zero(&g.c, g.now));
+    run(&g, 5u);
+    CHECK(!g.c.linked);
+    run(&g, 5000u);                     /* back: INFO taken, no frame */
+    CHECK(g.c.linked);
+    CHECK(g.c.zero_due);
+    CHECK_EQ(zero_writes(&g), 0u);
+    frame(&g, 2600, 0, 10000u, 10000u, RCNODE_ANF_WARMING);
+    g.len_mm = 80u;
+    config(&g, true, AR_ADDR);
+    run(&g, 2000u);
+    CHECK_EQ(zero_writes(&g), 0u);
+    CHECK_EQ(len_writes(&g, v, 8u), 1u);
+    frame(&g, 2600, 0, 10000u, 10000u, 0u);
+    run(&g, 5u);
+    CHECK_EQ(zero_writes(&g), 1u);
+}
+
+/* The node took the write and refused it after its acknowledgement: its
+ * frames newly carry ZERO_REFUSED, the ZERO is owed again and waits for
+ * the warm-up; a flag that stays owes nothing more. */
+TEST_CASE(a_zero_the_node_refused_after_its_ack_is_owed_again)
+{
+    rig_t g;
+    rig_up(&g);
+    run(&g, ANG_CTL_MS);
+    frame(&g, 1500, 0, 10000u, 10000u, 0u);
+    CHECK(ang_node_zero(&g.c, g.now));
+    run(&g, 5u);
+    CHECK_EQ(zero_writes(&g), 1u);
+    CHECK(!g.c.zero_due);
+    const uint16_t refused = RCNODE_ANF_ZERO_REFUSED | RCNODE_ANF_WARMING;
+    frame(&g, 1500, 0, 10000u, 10000u, refused);
+    CHECK(g.c.zero_due);
+    run(&g, 1000u);
+    frame(&g, 1500, 0, 10000u, 10000u, refused);
+    run(&g, 1000u);
+    CHECK_EQ(zero_writes(&g), 1u);      /* held by the warm-up */
+    frame(&g, 1500, 0, 10000u, 10000u, RCNODE_ANF_ZERO_REFUSED);
+    run(&g, 5u);
+    CHECK_EQ(zero_writes(&g), 2u);
+    /* The flag stays until the node's next frame: no third write. */
+    frame(&g, 1500, 0, 10000u, 10000u, RCNODE_ANF_ZERO_REFUSED);
+    run(&g, 1000u);
+    CHECK_EQ(zero_writes(&g), 2u);
+    frame(&g, 1500, 0, 10000u, 10000u, 0u);
+    run(&g, 1000u);
+    CHECK_EQ(zero_writes(&g), 2u);
+    /* Without a panel zero a refusal owes nothing. */
+    CHECK(ang_node_unzero(&g.c));
+    frame(&g, 1500, 0, 10000u, 10000u, RCNODE_ANF_ZERO_REFUSED);
+    run(&g, 1000u);
+    CHECK_EQ(zero_writes(&g), 2u);
 }
 
 TEST_CASE(the_angle_from_the_zero_wraps_at_180)
@@ -825,6 +928,35 @@ TEST_CASE(the_panels_length_goes_once_a_link_and_again_on_a_change)
     CHECK(g.w_ms[1] - g.w_ms[0] >= ANG_CTL_MS);
 }
 
+TEST_CASE(a_zero_held_by_the_warm_up_lets_length_go)
+{
+    rig_t g;
+    uint16_t v[8] = { 0u };
+    rig_up(&g);
+    run(&g, ANG_CTL_MS);                /* the CONFIG ask's pause */
+    frame(&g, 1500, -300, 9900u, 9900u, 0u);
+    CHECK(ang_node_zero(&g.c, g.now));
+    frame(&g, 1500, -300, 9900u, 9900u, RCNODE_ANF_WARMING);
+    g.len_mm = 60u;
+    config(&g, true, AR_ADDR);
+    run(&g, 1000u);
+    CHECK_EQ(zero_writes(&g), 0u);      /* owed, held back */
+    CHECK(g.c.zero_due);
+    CHECK_EQ(len_writes(&g, v, 8u), 1u);
+    CHECK_EQ(v[0], 60u);
+    g.len_mm = 120u;
+    config(&g, true, AR_ADDR);
+    run(&g, 1000u);
+    CHECK_EQ(len_writes(&g, v, 8u), 2u);
+    /* Warmed up: the ZERO goes, once. */
+    frame(&g, 1500, -300, 9900u, 9900u, 0u);
+    run(&g, 1000u);
+    CHECK_EQ(zero_writes(&g), 1u);
+    CHECK(!g.c.zero_due);
+    run(&g, 1000u);
+    CHECK_EQ(zero_writes(&g), 1u);
+}
+
 TEST_CASE(a_node_built_before_length_refuses_it_once_a_link)
 {
     rig_t g;
@@ -907,17 +1039,21 @@ int main(void)
     RUN(a_frame_older_than_300ms_is_stale);
     RUN(info_of_another_role_protocol_or_board_takes_no_frame);
     RUN(zero_takes_the_angles_now_and_writes_zero_once);
+    RUN(zero_is_refused_while_the_node_warms_up_and_an_owed_one_waits);
     RUN(a_zero_write_that_timed_out_goes_again_three_times_at_most);
     RUN(a_node_that_refuses_zero_gets_it_once_and_keeps_the_panel_zero);
     RUN(clear_zero_drops_a_zero_write_still_owed);
     RUN(a_zero_waits_for_the_link_and_goes_with_a_bind);
     RUN(a_zero_in_flight_when_the_link_drops_goes_on_the_next_link);
+    RUN(an_owed_zero_waits_for_a_warm_frame_of_the_new_link);
+    RUN(a_zero_the_node_refused_after_its_ack_is_owed_again);
     RUN(the_angle_from_the_zero_wraps_at_180);
     RUN(status_carries_the_cell_and_flags_reach_the_view);
     RUN(a_scan_lists_angle_nodes_and_is_refused_while_armed);
     RUN(writes_keep_250ms_apart_and_none_goes_before_info);
     RUN(off_ends_the_link_and_hides_the_frame);
     RUN(the_panels_length_goes_once_a_link_and_again_on_a_change);
+    RUN(a_zero_held_by_the_warm_up_lets_length_go);
     RUN(a_node_built_before_length_refuses_it_once_a_link);
     RUN(a_config_with_length_is_the_nodes_settings_too);
     RUN(the_nodes_unbind_flag_forgets_the_node);
