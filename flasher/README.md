@@ -127,7 +127,7 @@ repository's sources:
 | panel | ESP32-P4 | `rcbench-panel` | none | `firmware/panel/CMakeLists.txt` |
 | M5Stack Dial (`dial`) | ESP32-S3 | `rcbench-dial` | 1 | `firmware/dial` |
 | display node (`node-display`) | ESP32-S3 | `rcbench-node` | 4 | `firmware/node`, `sdkconfig.s3_es3c28p` |
-| servo node (`node-srv`) | ESP32-S3 | `rcbench-node` | 0 (a record that names no update kind; images of v0.24.0-rc5 and earlier have no record and read as `node-display`) | `firmware/node`, `sdkconfig.servo` |
+| servo node (`node-srv`) | ESP32-S3 | `rcbench-node` | 0 (a record that names no update kind) | `firmware/node`, `sdkconfig.servo` |
 | 1.85 round node (`node-ws185`) | ESP32-S3 | `rcbench-node` | 6 | `firmware/node`, `sdkconfig.ws185` |
 | Dial on the K518 (`dial-k518`) | ESP32-S3 | `rcbench-dial` | 5 | `firmware/dial`, `sdkconfig.k518` |
 | node-pwr | ESP32-C6 | `rcbench-node` | 2 | `firmware/node` |
@@ -138,9 +138,10 @@ repository's sources:
 What each chip tells:
 
 - ESP32-P4: the panel firmware or not.
-- ESP32-S3: Dial and node apart by project. The K518, the servo node and
-  the 1.85 round node carry a role record from their first build, so a head
-  without one is none of them. The Dial (kind 1) and the K518 (5) are told
+- ESP32-S3: Dial and node apart by project. The K518 and the 1.85 round
+  node carry a role record from their first build, so a head without one is
+  neither of them. A servo node image of v0.24.0-rc5 or earlier has no
+  record and reads as the display node; later servo images carry kind 0. The Dial (kind 1) and the K518 (5) are told
   apart by the record. The display node (4), the servo node (0) and the
   round node (6) are told apart by the record only; a display node of a
   release before v0.23.13 has none.
