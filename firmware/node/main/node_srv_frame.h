@@ -14,6 +14,8 @@
  * | RCNODE_OP_SRV_STOP | node_srv_post_stop() |
  * | RCNODE_OP_SRV_ARM | node_srv_post_arm(value, the central's address): the ARM card on the node's screen, armed only by its 2s hold (node_srv_ask.h) |
  * | RCNODE_OP_SRV_SAFE | node_srv_post_safe() |
+ * | RCNODE_OP_SRV_PWREP | RCNODE_T_SRV_PW on this link from now on |
+ * | RCNODE_OP_SRV_POWER | node_srv_post_power(): an ON judged as the screen's ON, an OFF owed at once |
  *
  * The GATT callback hands them over at once, beside the node task's
  * queue: a STOP never waits behind another operation.
@@ -39,7 +41,52 @@ typedef struct {
     void (*stop)(void);           /**< node_srv_post_stop() */
     void (*arm)(uint16_t roles, const uint8_t addr[6]); /**< node_srv_post_arm() */
     void (*safe)(void);           /**< node_srv_post_safe() */
+    void (*pwrep)(void);          /**< RCNODE_T_SRV_PW on this link from now on */
+    void (*power)(bool on, uint16_t what); /**< node_srv_post_power() */
 } node_srv_sink_t;
+
+/** @brief The longest time between two KEEPALIVEs in the last full second
+ *         (RCNODE_T_SRV_PW's ka_gap_ms). */
+typedef struct {
+    uint32_t last_ms;  /**< the last KEEPALIVE taken */
+    uint32_t win_ms;   /**< the running second's start */
+    uint32_t max_ms;   /**< the running second's longest gap */
+    uint16_t shown;    /**< the last full second's, saturated at 65535 */
+    bool     have;     /**< a KEEPALIVE taken since the last reset */
+    bool     started;  /**< win_ms is set */
+} node_srv_ka_gap_t;
+
+/**
+ * @brief A KEEPALIVE taken.
+ * @param g  The tracker; NULL does nothing.
+ * @param ms Its time, ms.
+ */
+void node_srv_ka_gap_take(node_srv_ka_gap_t *g, uint32_t ms);
+
+/**
+ * @brief The clock: each full second the running longest gap becomes the
+ *        one shown and starts again at 0.
+ * @param g   The tracker; NULL does nothing.
+ * @param now The clock, ms.
+ */
+void node_srv_ka_gap_step(node_srv_ka_gap_t *g, uint32_t now);
+
+/**
+ * @brief The link ended: no gap reaches back over it, and the shown one
+ *        is 0.
+ * @param g The tracker; NULL does nothing.
+ */
+void node_srv_ka_gap_reset(node_srv_ka_gap_t *g);
+
+/**
+ * @brief The view as RCNODE_T_SRV_PW carries it.
+ * @param v      The view; NULL gives a packet of zeros, state
+ *               RCNODE_SPS_NONE.
+ * @param ka_gap The KEEPALIVE gap, ms (node_srv_ka_gap_t's shown).
+ * @param out    Receives the packet but its header; NULL does nothing.
+ */
+void node_srv_frame_fill_pw(const node_srv_view_t *v, uint16_t ka_gap,
+                            rcnode_srv_pw_t *out);
 
 /**
  * @brief One decoded control write of the panel.
@@ -47,8 +94,9 @@ typedef struct {
  * @param addr The writing central's address, for the ARM card; NULL gives
  *             zeros.
  * @param sink Where it goes; NULL takes nothing.
- * @return true for the four servo operations, posted; false for every
- *         other one, which goes the node task's way (LANG).
+ * @return true for the six servo operations, posted (SRV_PWREP and
+ *         SRV_POWER only to a sink that has them); false for every other
+ *         one, which goes the node task's way (LANG).
  */
 bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
                             const node_srv_sink_t *sink);

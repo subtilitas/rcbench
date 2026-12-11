@@ -63,6 +63,7 @@ server on its own Bluetooth stack. The caller moves the bytes.
 | 0x32 | `RCNODE_T_CONFIG` | STREAM | 30 bytes; 32 bytes with LENGTH | after CONFIG on the link, at once and after each change |
 | 0x40 | `RCNODE_T_ANG` | STREAM | 20 bytes | every 20ms |
 | 0x50 | `RCNODE_T_SRV` | STREAM | 26 bytes | every 100ms |
+| 0x51 | `RCNODE_T_SRV_PW` | STREAM | 24 bytes | every 100ms after SRV_PWREP on the link |
 
 The byte tables of each packet are in `include/rcnode.h`, beside its
 struct.
@@ -243,6 +244,18 @@ types only.
   past 3 and an arm field past 4; the decoder
   ignores byte 25.
 
+- **Servo rail packet.** `RCNODE_T_SRV_PW` (0x51), 24 bytes, needs an ATT
+  MTU of 27 or more; the node sends it beside each servo frame once the
+  central wrote SRV_PWREP on the link: the count of ON ends and refused
+  OFFs (`seq_end`), the last one's result (`RCNODE_SPW_*`, 0 to 7), the
+  node's reason to refuse (`RCNODE_SPY_*`, 0 to 6), the IOmcu's NACK code
+  and the target, POWER's PORT_WANT and BEC, the rail's set point in mV
+  (board 4 RAIL_MV, board 3 SUPPLY SET_MV), board 4's STATE (0 to 10,
+  0xFF `RCNODE_SPS_NONE` on board 3 and before IDENTITY), REASON and
+  CHECK, and the longest KEEPALIVE gap of the last full second in ms. The
+  encoder and the decoder refuse a result past 7, a why past 6 and a
+  state past 10 but 0xFF.
+
 ### Control
 
 | Byte 0 | Operation | Bytes | Value | Roles |
@@ -269,6 +282,8 @@ types only.
 | 0x14 | SRV_STOP | 1 | | servo |
 | 0x15 | SRV_ARM | 3 | 16 bits, not 0: the IOmcu's ARM value | servo |
 | 0x16 | SRV_SAFE | 1 | | servo |
+| 0x17 | SRV_PWREP | 1 | | servo |
+| 0x18 | SRV_POWER | 4 | byte 1: 1 ON or 0 OFF; bytes 2 and 3, 16 bits: `RCNODE_SPT_RAIL` (0x8000) or exactly one bit of `RCNODE_SPT_PORTS` (0x01FF, bit k port k); every other value refused | servo |
 
 The angle role takes RUN, OFF, CONFIG, NAME, ROLE, ZERO, LENGTH, AXIS,
 ARC, OWNLEN and CAL; it
@@ -290,7 +305,8 @@ when the link ends or a LENGTH of 0 comes. The panel writes it only while
 its own LENGTH is set, and 0 once after its LENGTH was cleared. A node
 built before LENGTH refuses it by its operation (ATT error 0x13).
 
-The servo role takes LANG, SRV_KA, SRV_STOP, SRV_ARM and SRV_SAFE. SRV_KA
+The servo role takes LANG, SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE,
+SRV_PWREP and SRV_POWER. SRV_KA
 is the panel's keep-alive: the node edges its
 heartbeat wire while one without `RCNODE_KA_STOP` is younger than 300ms,
 the link stands and the link is accepted. A SRV_KA with `RCNODE_KA_STOP`,
@@ -300,9 +316,14 @@ nothing by itself: it opens the node's ARM card, and only a 2s hold on the
 node's screen hands it to the policy, which then accepts the link
 (`firmware/node/main/node_srv_ask.h`). The frame's arm field reads 4,
 `RCNODE_SRV_ARM_ASK`, while the card waits. SRV_SAFE writes ARM 0 without
-a latch. The node's policy is `firmware/node/main/node_srv_policy.h`. A
-node built before these four refuses them by their operation (ATT error
-0x13), and a central built before them never links a servo node.
+a latch. SRV_POWER switches the rail or one port: an OFF is taken on any
+link, an ON only on an accepted one and under the rules of the node's own
+screen; the central sends it after a 2s hold on its own screen. SRV_PWREP
+starts the rail packet on the link. The node's policy is
+`firmware/node/main/node_srv_policy.h`. A node built before these refuses
+them by their operation (ATT error 0x13), and a central built before them
+never links a servo node; a node built before SRV_PWREP and SRV_POWER
+refuses both the same way.
 
 **Remote CALIBRATE.** AXIS, ARC, OWNLEN and CAL let a central do what the
 node's screen and console do. A value out of range is refused by the

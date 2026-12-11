@@ -27,6 +27,32 @@ _Static_assert(((NODE_SRV_EV_STOP | NODE_SRV_EV_KA_LOST | NODE_SRV_EV_BLE_LOST
                  | NODE_SRV_EV_ARMED) & RCNODE_SEV_ASK_END) == 0,
                "the card's event is none of the policy's");
 
+_Static_assert(NODE_SRV_PW_RAIL == RCNODE_SPT_RAIL
+               && LINK_PW_PORT_ALL == RCNODE_SPT_PORTS,
+               "SRV_POWER's targets are the screen's");
+_Static_assert((int)NODE_SRV_PWR_TAKEN == (int)RCNODE_SPW_TAKEN
+               && (int)NODE_SRV_PWR_REFUSED == (int)RCNODE_SPW_REFUSED
+               && (int)NODE_SRV_PWR_NACK == (int)RCNODE_SPW_NACK
+               && (int)NODE_SRV_PWR_NO_ANSWER == (int)RCNODE_SPW_NO_ANSWER
+               && (int)NODE_SRV_PWR_TIMEOUT == (int)RCNODE_SPW_TIMEOUT
+               && (int)NODE_SRV_PWR_SUPPLY_OFF == (int)RCNODE_SPW_SUPPLY_OFF
+               && (int)NODE_SRV_PWR_PORTS_OFF == (int)RCNODE_SPW_PORTS_OFF
+               && (int)NODE_SRV_PWR_ALL_OFF == (int)RCNODE_SPW_ALL_OFF,
+               "the rail packet's result is the switch's");
+_Static_assert((int)NODE_SRV_PW_OK == (int)RCNODE_SPY_OK
+               && (int)NODE_SRV_PW_NO_PANEL == (int)RCNODE_SPY_NO_PANEL
+               && (int)NODE_SRV_PW_STOP == (int)RCNODE_SPY_STOP
+               && (int)NODE_SRV_PW_NO_IOMCU == (int)RCNODE_SPY_NO_IOMCU
+               && (int)NODE_SRV_PW_OFF_OWED == (int)RCNODE_SPY_OFF_OWED
+               && (int)NODE_SRV_PW_NO_SUPPLY == (int)RCNODE_SPY_NO_SUPPLY
+               && (int)NODE_SRV_PW_SUPPLY_UNSET == (int)RCNODE_SPY_SUPPLY_UNSET,
+               "the rail packet's why is the policy's");
+_Static_assert(LINK_PW_STATE_FAULT == RCNODE_SPS_MAX,
+               "the rail packet's last state is board 4's FAULT");
+
+/** @brief The KEEPALIVE gap's window, ms. */
+#define KA_GAP_WIN_MS 1000u
+
 bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
                             const node_srv_sink_t *sink)
 {
@@ -46,6 +72,18 @@ bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
         return true;
     case RCNODE_OP_SRV_SAFE:
         sink->safe();
+        return true;
+    case RCNODE_OP_SRV_PWREP:
+        if (sink->pwrep == NULL) {
+            return false;
+        }
+        sink->pwrep();
+        return true;
+    case RCNODE_OP_SRV_POWER:
+        if (sink->power == NULL) {
+            return false;
+        }
+        sink->power(c->pw_on != 0u, c->pw_what);
         return true;
     default:
         return false;
@@ -104,4 +142,83 @@ void node_srv_frame_fill(const node_srv_view_t *v, uint8_t events,
         out->vin_mv = v->supply[LINK_SP_VIN_MV];
     }
     out->events = events;
+}
+
+void node_srv_ka_gap_take(node_srv_ka_gap_t *g, uint32_t ms)
+{
+    if (g == NULL) {
+        return;
+    }
+    if (g->have) {
+        const uint32_t gap = ms - g->last_ms;
+        if (gap > g->max_ms) {
+            g->max_ms = gap;
+        }
+    }
+    g->last_ms = ms;
+    g->have = true;
+}
+
+void node_srv_ka_gap_step(node_srv_ka_gap_t *g, uint32_t now)
+{
+    if (g == NULL) {
+        return;
+    }
+    if (!g->started) {
+        g->win_ms = now;
+        g->started = true;
+        return;
+    }
+    if (now - g->win_ms < KA_GAP_WIN_MS) {
+        return;
+    }
+    g->shown = (uint16_t)(g->max_ms > UINT16_MAX ? UINT16_MAX : g->max_ms);
+    g->max_ms = 0u;
+    g->win_ms = now;
+}
+
+void node_srv_ka_gap_reset(node_srv_ka_gap_t *g)
+{
+    if (g == NULL) {
+        return;
+    }
+    g->have = false;
+    g->max_ms = 0u;
+    g->shown = 0u;
+}
+
+void node_srv_frame_fill_pw(const node_srv_view_t *v, uint16_t ka_gap,
+                            rcnode_srv_pw_t *out)
+{
+    if (out == NULL) {
+        return;
+    }
+    const rcnode_hdr_t hdr = out->hdr;
+    memset(out, 0, sizeof *out);
+    out->hdr = hdr;
+    out->state = RCNODE_SPS_NONE;
+    if (v == NULL) {
+        return;
+    }
+    out->ka_gap_ms = ka_gap;
+    /* The view's fields read 0 before the first end. */
+    out->seq_end = v->pw_seq;
+    out->result = v->pw_result;
+    out->why = v->pw_why;
+    out->nack = v->pw_result == NODE_SRV_PWR_NACK ? v->pw_nack : 0u;
+    out->what = v->pw_what;
+    if (!v->linked) {
+        return;
+    }
+    out->want = v->power[LINK_PW_PORT_WANT];
+    out->bec = v->power[LINK_PW_BEC];
+    if (v->board == NODE_SRV_IOMCU_BOARD_RSN9) {
+        out->set_mv = v->power[LINK_PW_RAIL_MV];
+        out->state = v->power[LINK_PW_STATE] <= RCNODE_SPS_MAX
+                     ? (uint8_t)v->power[LINK_PW_STATE] : RCNODE_SPS_NONE;
+        out->reason = (uint8_t)v->power[LINK_PW_REASON];
+        out->check = v->power[LINK_PW_CHECK];
+    } else if (v->board == NODE_SRV_IOMCU_BOARD) {
+        out->set_mv = v->supply[LINK_SP_SET_MV];
+    }
 }

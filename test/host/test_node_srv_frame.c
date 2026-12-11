@@ -1,17 +1,21 @@
 /*
  * The servo node's side of protocols/rcnode (firmware/node/main/
  * node_srv_frame.c): the panel's writes into the `srv` task's posts, and
- * the view into RCNODE_T_SRV.
+ * the view into RCNODE_T_SRV and RCNODE_T_SRV_PW, and the KEEPALIVE gap.
  *
  * The failures this is about: a KEEPALIVE with STOP posted as one without,
  * a STOP that goes the node task's queue, LANG taken as a servo write, a
  * board 3's rail read from board 4's registers or the other way, and a
- * page from before IDENTITY sent as the IOmcu's.
+ * page from before IDENTITY sent as the IOmcu's, a central's ON posted as
+ * an OFF or the other way, SRV_POWER taken by a sink without the post, a
+ * rail packet with board 4's STATE on board 3, and a KEEPALIVE gap that
+ * reaches back over a link's end.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "greatest.h"
 
+#include "link_pw_names.h"
 #include "node_srv_frame.h"
 
 #include <string.h>
@@ -25,6 +29,10 @@ static struct {
     uint16_t roles;    /**< the last ARM's value */
     uint8_t  addr[6];  /**< the last ARM's central */
     int      safe;     /**< SAFEs */
+    int      pwrep;    /**< SRV_PWREPs */
+    int      pw_on;    /**< SRV_POWER ONs */
+    int      pw_off;   /**< SRV_POWER OFFs */
+    uint16_t pw_what;  /**< the last SRV_POWER's target */
 } s_rec;
 
 static void rec_ka(bool stop)
@@ -40,11 +48,22 @@ static void rec_arm(uint16_t roles, const uint8_t addr[6])
     memcpy(s_rec.addr, addr, sizeof s_rec.addr);
 }
 static void rec_safe(void) { ++s_rec.safe; }
+static void rec_pwrep(void) { ++s_rec.pwrep; }
+static void rec_power(bool on, uint16_t what)
+{
+    s_rec.pw_on += on ? 1 : 0;
+    s_rec.pw_off += on ? 0 : 1;
+    s_rec.pw_what = what;
+}
 
 /** A central's address. */
 static const uint8_t k_addr[6] = { 1, 2, 3, 4, 5, 6 };
 
-static const node_srv_sink_t k_rec = { rec_ka, rec_stop, rec_arm, rec_safe };
+static const node_srv_sink_t k_rec = { rec_ka, rec_stop, rec_arm, rec_safe,
+                                       rec_pwrep, rec_power };
+/** A sink of the four panel posts only. */
+static const node_srv_sink_t k_rec4 = { rec_ka, rec_stop, rec_arm, rec_safe,
+                                        NULL, NULL };
 
 /** A write of @p op with its value. */
 static rcnode_ctl_t ctl(uint8_t op, uint8_t ka, uint16_t arm)
@@ -219,8 +238,159 @@ TEST_CASE(an_open_card_reads_arm_ask_and_acceptance_is_a_flag)
     CHECK(f.flags & RCNODE_SF_ACCEPTED);
 }
 
+TEST_CASE(srv_power_posts_on_and_off_with_its_target_and_pwrep_its_flag)
+{
+    memset(&s_rec, 0, sizeof s_rec);
+    rcnode_ctl_t c = ctl(RCNODE_OP_SRV_POWER, 0u, 0u);
+    c.pw_on = 1u;
+    c.pw_what = RCNODE_SPT_RAIL;
+    CHECK(node_srv_frame_control(&c, k_addr, &k_rec));
+    CHECK_EQ(s_rec.pw_on, 1);
+    CHECK_EQ(s_rec.pw_off, 0);
+    CHECK_EQ(s_rec.pw_what, NODE_SRV_PW_RAIL);
+    c.pw_on = 0u;
+    c.pw_what = 0x0100u;            /* S9 */
+    CHECK(node_srv_frame_control(&c, k_addr, &k_rec));
+    CHECK_EQ(s_rec.pw_on, 1);
+    CHECK_EQ(s_rec.pw_off, 1);
+    CHECK_EQ(s_rec.pw_what, 0x0100u);
+    c = ctl(RCNODE_OP_SRV_PWREP, 0u, 0u);
+    CHECK(node_srv_frame_control(&c, k_addr, &k_rec));
+    CHECK_EQ(s_rec.pwrep, 1);
+    CHECK_EQ(s_rec.ka + s_rec.stop + s_rec.arm + s_rec.safe, 0);
+}
+
+TEST_CASE(a_sink_without_the_rail_posts_takes_neither_rail_write)
+{
+    memset(&s_rec, 0, sizeof s_rec);
+    rcnode_ctl_t c = ctl(RCNODE_OP_SRV_POWER, 0u, 0u);
+    c.pw_on = 1u;
+    c.pw_what = RCNODE_SPT_RAIL;
+    CHECK(!node_srv_frame_control(&c, k_addr, &k_rec4));
+    c = ctl(RCNODE_OP_SRV_PWREP, 0u, 0u);
+    CHECK(!node_srv_frame_control(&c, k_addr, &k_rec4));
+    CHECK_EQ(s_rec.pw_on + s_rec.pw_off + s_rec.pwrep, 0);
+}
+
+TEST_CASE(the_rail_packet_reads_board_4s_controller_and_board_3s_supply)
+{
+    node_srv_view_t v;
+    rcnode_srv_pw_t r;
+    memset(&r, 0, sizeof r);
+    r.hdr.seq = 7u;
+    view(&v, 4u);
+    v.power[LINK_PW_PORT_WANT] = 0x0007u;
+    v.power[LINK_PW_BEC] = 0x0010u;
+    v.power[LINK_PW_RAIL_MV] = 6000u;
+    v.power[LINK_PW_STATE] = LINK_PW_STATE_RUN;
+    v.power[LINK_PW_REASON] = LINK_PW_REASON_PORT_MISSING;
+    v.power[LINK_PW_CHECK] = 0x0BFFu;
+    v.supply[LINK_SP_SET_MV] = 7400u;
+    v.pw_seq = 3u;
+    v.pw_result = NODE_SRV_PWR_NACK;
+    v.pw_why = NODE_SRV_PW_OK;
+    v.pw_nack = 5u;
+    v.pw_what = NODE_SRV_PW_RAIL;
+    node_srv_frame_fill_pw(&v, 61u, &r);
+    CHECK_EQ(r.hdr.seq, 7u);    /* the caller's header stays */
+    CHECK_EQ(r.seq_end, 3u);
+    CHECK_EQ(r.result, RCNODE_SPW_NACK);
+    CHECK_EQ(r.nack, 5u);
+    CHECK_EQ(r.what, RCNODE_SPT_RAIL);
+    CHECK_EQ(r.want, 0x0007u);
+    CHECK_EQ(r.bec, 0x0010u);
+    CHECK_EQ(r.set_mv, 6000u);
+    CHECK_EQ(r.state, LINK_PW_STATE_RUN);
+    CHECK_EQ(r.reason, LINK_PW_REASON_PORT_MISSING);
+    CHECK_EQ(r.check, 0x0BFFu);
+    CHECK_EQ(r.ka_gap_ms, 61u);
+    /* Board 3: SUPPLY's set point, no controller. */
+    view(&v, 3u);
+    v.power[LINK_PW_STATE] = LINK_PW_STATE_RUN;
+    v.supply[LINK_SP_SET_MV] = 7400u;
+    node_srv_frame_fill_pw(&v, 0u, &r);
+    CHECK_EQ(r.set_mv, 7400u);
+    CHECK_EQ(r.state, RCNODE_SPS_NONE);
+    CHECK_EQ(r.reason, 0u);
+    CHECK_EQ(r.check, 0u);
+    /* A NACK code goes only with a NACK. */
+    v.pw_result = NODE_SRV_PWR_REFUSED;
+    v.pw_why = NODE_SRV_PW_NO_PANEL;
+    v.pw_nack = 5u;
+    node_srv_frame_fill_pw(&v, 0u, &r);
+    CHECK_EQ(r.nack, 0u);
+    CHECK_EQ(r.why, RCNODE_SPY_NO_PANEL);
+    uint8_t b[RCNODE_SRV_PW_LEN];
+    CHECK_EQ(rcnode_enc_srv_pw(&r, b, sizeof b), RCNODE_SRV_PW_LEN);
+}
+
+TEST_CASE(the_rail_packet_holds_nothing_of_the_iomcu_before_its_identity)
+{
+    node_srv_view_t v;
+    view(&v, 4u);
+    v.linked = false;
+    v.power[LINK_PW_PORT_WANT] = 0x0007u;
+    v.power[LINK_PW_STATE] = LINK_PW_STATE_RUN;
+    v.pw_seq = 1u;
+    v.pw_result = NODE_SRV_PWR_REFUSED;
+    v.pw_why = NODE_SRV_PW_NO_IOMCU;
+    rcnode_srv_pw_t r;
+    memset(&r, 0, sizeof r);
+    node_srv_frame_fill_pw(&v, 0u, &r);
+    CHECK_EQ(r.want, 0u);
+    CHECK_EQ(r.state, RCNODE_SPS_NONE);
+    CHECK_EQ(r.set_mv, 0u);
+    CHECK_EQ(r.why, RCNODE_SPY_NO_IOMCU);   /* the node's own end stays */
+    /* A STATE past FAULT is no state. */
+    v.linked = true;
+    v.power[LINK_PW_STATE] = 11u;
+    node_srv_frame_fill_pw(&v, 0u, &r);
+    CHECK_EQ(r.state, RCNODE_SPS_NONE);
+    node_srv_frame_fill_pw(NULL, 9u, &r);
+    CHECK_EQ(r.state, RCNODE_SPS_NONE);
+    CHECK_EQ(r.ka_gap_ms, 0u);
+    node_srv_frame_fill_pw(&v, 0u, NULL);
+}
+
+TEST_CASE(the_ka_gap_is_the_longest_of_the_last_full_second)
+{
+    node_srv_ka_gap_t g;
+    memset(&g, 0, sizeof g);
+    node_srv_ka_gap_step(&g, 1000u);
+    node_srv_ka_gap_take(&g, 1000u);
+    node_srv_ka_gap_take(&g, 1050u);
+    node_srv_ka_gap_take(&g, 1170u);   /* 120ms */
+    node_srv_ka_gap_take(&g, 1220u);
+    node_srv_ka_gap_step(&g, 1999u);
+    CHECK_EQ(g.shown, 0u);            /* the second is not full */
+    node_srv_ka_gap_step(&g, 2000u);
+    CHECK_EQ(g.shown, 120u);
+    node_srv_ka_gap_take(&g, 2050u);   /* 830ms after 1220 */
+    node_srv_ka_gap_step(&g, 3000u);
+    CHECK_EQ(g.shown, 830u);
+    /* A link's end: the next KEEPALIVE starts afresh. */
+    node_srv_ka_gap_reset(&g);
+    CHECK_EQ(g.shown, 0u);
+    node_srv_ka_gap_take(&g, 9000u);
+    node_srv_ka_gap_take(&g, 9050u);
+    node_srv_ka_gap_step(&g, 9100u);
+    CHECK_EQ(g.shown, 50u);
+    /* Saturated at 65535ms. */
+    node_srv_ka_gap_take(&g, 9100u + 70000u);
+    node_srv_ka_gap_step(&g, 9100u + 70000u);
+    CHECK_EQ(g.shown, 65535u);
+    node_srv_ka_gap_take(NULL, 0u);
+    node_srv_ka_gap_step(NULL, 0u);
+    node_srv_ka_gap_reset(NULL);
+}
+
 int main(void)
 {
+    RUN(srv_power_posts_on_and_off_with_its_target_and_pwrep_its_flag);
+    RUN(a_sink_without_the_rail_posts_takes_neither_rail_write);
+    RUN(the_rail_packet_reads_board_4s_controller_and_board_3s_supply);
+    RUN(the_rail_packet_holds_nothing_of_the_iomcu_before_its_identity);
+    RUN(the_ka_gap_is_the_longest_of_the_last_full_second);
     RUN(each_servo_write_goes_to_its_post);
     RUN(lang_and_null_are_not_servo_writes);
     RUN(an_open_card_reads_arm_ask_and_acceptance_is_a_flag);
