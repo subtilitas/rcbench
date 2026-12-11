@@ -253,6 +253,7 @@ endforeach()
 # apiece: the frozen wire bytes of the sensor nodes and of the Dial.
 rcbench_suite(rcnode_golden)
 rcbench_suite(rcnode_ang)
+rcbench_suite(rcnode_srv)
 # The angle node on the panel: its controller on the rcnode central and
 # its SETUP > WIRELESS entry.
 rcbench_suite(ang_node)
@@ -474,6 +475,21 @@ foreach(suite node_srv_policy node_srv_poll)
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 endforeach()
+# The servo node's side of protocols/rcnode: the panel's writes into its
+# posts and the view into RCNODE_T_SRV (node_srv_frame.c).
+rcbench_suite(node_srv_frame)
+target_sources(test_node_srv_frame PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c")
+target_include_directories(test_node_srv_frame PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The servo node's ARM card: an ARM over Bluetooth LE arms only after the
+# 2s hold on the node's screen (node_srv_ask.c, with the policy).
+rcbench_suite(node_srv_ask)
+target_sources(test_node_srv_ask PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ask.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
+target_include_directories(test_node_srv_ask PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # The servo node's screen: the bindings, the model, traces, layout and
 # texts, the drawing (node_srv_bind.c, node_srv_view.c, node_srv_draw.c),
 # and its touch (node_srv_touch.c).

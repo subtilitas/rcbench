@@ -1,0 +1,231 @@
+/*
+ * The servo node's side of protocols/rcnode (firmware/node/main/
+ * node_srv_frame.c): the panel's writes into the `srv` task's posts, and
+ * the view into RCNODE_T_SRV.
+ *
+ * The failures this is about: a KEEPALIVE with STOP posted as one without,
+ * a STOP that goes the node task's queue, LANG taken as a servo write, a
+ * board 3's rail read from board 4's registers or the other way, and a
+ * page from before IDENTITY sent as the IOmcu's.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "greatest.h"
+
+#include "node_srv_frame.h"
+
+#include <string.h>
+
+/** What the recorder took. */
+static struct {
+    int      ka;       /**< KEEPALIVEs */
+    int      ka_stop;  /**< of them with STOP */
+    int      stop;     /**< STOPs */
+    int      arm;      /**< ARMs */
+    uint16_t roles;    /**< the last ARM's value */
+    uint8_t  addr[6];  /**< the last ARM's central */
+    int      safe;     /**< SAFEs */
+} s_rec;
+
+static void rec_ka(bool stop)
+{
+    ++s_rec.ka;
+    s_rec.ka_stop += stop ? 1 : 0;
+}
+static void rec_stop(void) { ++s_rec.stop; }
+static void rec_arm(uint16_t roles, const uint8_t addr[6])
+{
+    ++s_rec.arm;
+    s_rec.roles = roles;
+    memcpy(s_rec.addr, addr, sizeof s_rec.addr);
+}
+static void rec_safe(void) { ++s_rec.safe; }
+
+/** A central's address. */
+static const uint8_t k_addr[6] = { 1, 2, 3, 4, 5, 6 };
+
+static const node_srv_sink_t k_rec = { rec_ka, rec_stop, rec_arm, rec_safe };
+
+/** A write of @p op with its value. */
+static rcnode_ctl_t ctl(uint8_t op, uint8_t ka, uint16_t arm)
+{
+    rcnode_ctl_t c;
+    memset(&c, 0, sizeof c);
+    c.op = op;
+    c.ka = ka;
+    c.arm = arm;
+    return c;
+}
+
+TEST_CASE(each_servo_write_goes_to_its_post)
+{
+    memset(&s_rec, 0, sizeof s_rec);
+    rcnode_ctl_t c = ctl(RCNODE_OP_SRV_KA, 0u, 0u);
+    CHECK(node_srv_frame_control(&c, k_addr, &k_rec));
+    CHECK_EQ(s_rec.ka, 1);
+    CHECK_EQ(s_rec.ka_stop, 0);
+    c = ctl(RCNODE_OP_SRV_KA, RCNODE_KA_STOP, 0u);
+    CHECK(node_srv_frame_control(&c, k_addr, &k_rec));
+    CHECK_EQ(s_rec.ka, 2);
+    CHECK_EQ(s_rec.ka_stop, 1);
+    c = ctl(RCNODE_OP_SRV_STOP, 0u, 0u);
+    CHECK(node_srv_frame_control(&c, k_addr, &k_rec));
+    CHECK_EQ(s_rec.stop, 1);
+    c = ctl(RCNODE_OP_SRV_ARM, 0u, 0xFFFFu);
+    CHECK(node_srv_frame_control(&c, k_addr, &k_rec));
+    CHECK_EQ(s_rec.arm, 1);
+    CHECK_EQ(s_rec.roles, 0xFFFFu);
+    CHECK_EQ(memcmp(s_rec.addr, k_addr, 6), 0);
+    /* No address: zeros, never a stale one. */
+    CHECK(node_srv_frame_control(&c, NULL, &k_rec));
+    static const uint8_t zero[6];
+    CHECK_EQ(memcmp(s_rec.addr, zero, 6), 0);
+    c = ctl(RCNODE_OP_SRV_SAFE, 0u, 0u);
+    CHECK(node_srv_frame_control(&c, k_addr, &k_rec));
+    CHECK_EQ(s_rec.safe, 1);
+}
+
+TEST_CASE(lang_and_null_are_not_servo_writes)
+{
+    memset(&s_rec, 0, sizeof s_rec);
+    rcnode_ctl_t c = ctl(RCNODE_OP_LANG, 0u, 0u);
+    CHECK(!node_srv_frame_control(&c, k_addr, &k_rec));
+    CHECK(!node_srv_frame_control(NULL, k_addr, &k_rec));
+    c = ctl(RCNODE_OP_SRV_STOP, 0u, 0u);
+    CHECK(!node_srv_frame_control(&c, k_addr, NULL));
+    CHECK_EQ(s_rec.stop + s_rec.ka + s_rec.arm + s_rec.safe, 0);
+}
+
+/** A view of a linked, beating node whose IOmcu is board @p board. */
+static void view(node_srv_view_t *v, uint16_t board)
+{
+    memset(v, 0, sizeof *v);
+    v->pol.panel = NODE_SRV_LINKED;
+    v->pol.arm = NODE_SRV_ARMED;
+    v->beat = true;
+    v->linked = true;
+    v->board = board;
+    v->identity[LINK_ID_PROTOCOL_MINOR] = 47u;
+    v->status[LINK_ST_FAULTS] = 0x0004u;
+    v->power[LINK_PW_RAIL] = 1u;
+    v->power[LINK_PW_FITTED] = 0x01FFu;
+    v->power[LINK_PW_PORT_ON] = 0x0003u;
+    v->power[LINK_PW_TRIPPED] = 0u;
+    v->power[LINK_PW_RAIL_V_MV] = 6000u;
+    v->power[LINK_PW_VIN_MV] = 15000u;
+    v->supply[LINK_SP_V_MV] = 7400u;
+    v->supply[LINK_SP_VIN_MV] = 20000u;
+}
+
+TEST_CASE(board_4_reads_its_rail_from_power_and_board_3_from_supply)
+{
+    node_srv_view_t v;
+    rcnode_srv_t f;
+    memset(&f, 0, sizeof f);
+    f.hdr.seq = 9u;
+    view(&v, 4u);
+    node_srv_frame_fill(&v, NODE_SRV_EV_ARMED, &f);
+    CHECK_EQ(f.hdr.seq, 9u);    /* the caller's header stays */
+    CHECK_EQ(f.panel, RCNODE_SRV_LINKED);
+    CHECK_EQ(f.arm, RCNODE_SRV_ARMED);
+    CHECK_EQ(f.flags, RCNODE_SF_BEAT | RCNODE_SF_IOMCU | RCNODE_SF_RAIL);
+    CHECK_EQ(f.board, 4u);
+    CHECK_EQ(f.minor, 47u);
+    CHECK_EQ(f.faults, 0x0004u);
+    CHECK_EQ(f.fitted, 0x01FFu);
+    CHECK_EQ(f.port_on, 0x0003u);
+    CHECK_EQ(f.rail_mv, 6000u);
+    CHECK_EQ(f.vin_mv, 15000u);
+    CHECK_EQ(f.events, RCNODE_SEV_ARMED);
+
+    view(&v, 3u);
+    node_srv_frame_fill(&v, 0u, &f);
+    CHECK_EQ(f.board, 3u);
+    CHECK_EQ(f.rail_mv, 7400u);
+    CHECK_EQ(f.vin_mv, 20000u);
+}
+
+TEST_CASE(nothing_of_the_iomcu_before_its_identity)
+{
+    node_srv_view_t v;
+    view(&v, 4u);
+    v.linked = false;
+    v.pol.iomcu_lost = true;
+    v.pol.ka_stop = true;
+    v.pol.panel = NODE_SRV_STOPPED;
+    v.pol.arm = NODE_SRV_SAFE;
+    v.beat = false;
+    v.pw_rail_busy = true;
+    rcnode_srv_t f;
+    memset(&f, 0, sizeof f);
+    node_srv_frame_fill(&v, NODE_SRV_EV_STOP | NODE_SRV_EV_IOMCU_LOST, &f);
+    CHECK_EQ(f.panel, RCNODE_SRV_STOPPED);
+    CHECK_EQ(f.arm, RCNODE_SRV_SAFE);
+    CHECK_EQ(f.flags, RCNODE_SF_IOMCU_LOST | RCNODE_SF_KA_STOP
+                      | RCNODE_SF_RAIL_BUSY);
+    CHECK_EQ(f.board, 0u);
+    CHECK_EQ(f.minor, 0u);
+    CHECK_EQ(f.faults, 0u);
+    CHECK_EQ(f.fitted, 0u);
+    CHECK_EQ(f.port_on, 0u);
+    CHECK_EQ(f.rail_mv, 0u);
+    CHECK_EQ(f.vin_mv, 0u);
+    CHECK_EQ(f.events, RCNODE_SEV_STOP | RCNODE_SEV_IOMCU_LOST);
+    uint8_t b[RCNODE_SRV_LEN];
+    CHECK_EQ(rcnode_enc_srv(&f, b, sizeof b), RCNODE_SRV_LEN);
+}
+
+TEST_CASE(every_policy_state_encodes)
+{
+    node_srv_view_t v;
+    rcnode_srv_t f;
+    uint8_t b[RCNODE_SRV_LEN];
+    for (int p = NODE_SRV_STANDALONE; p <= NODE_SRV_STOPPED; ++p) {
+        for (int a = NODE_SRV_SAFE; a <= NODE_SRV_ARMED; ++a) {
+            view(&v, 3u);
+            v.pol.panel = (node_srv_panel_t)p;
+            v.pol.arm = (node_srv_arm_t)a;
+            memset(&f, 0, sizeof f);
+            node_srv_frame_fill(&v, 0u, &f);
+            CHECK_EQ(rcnode_enc_srv(&f, b, sizeof b), RCNODE_SRV_LEN);
+            CHECK_EQ(f.panel, (uint8_t)p);
+            CHECK_EQ(f.arm, (uint8_t)a);
+        }
+    }
+    node_srv_frame_fill(NULL, 0x3Fu, &f);
+    CHECK_EQ(f.panel, 0u);
+    CHECK_EQ(f.events, 0u);
+    node_srv_frame_fill(&v, 0u, NULL);
+}
+
+TEST_CASE(an_open_card_reads_arm_ask_and_acceptance_is_a_flag)
+{
+    node_srv_view_t v;
+    view(&v, 4u);
+    v.pol.arm = NODE_SRV_SAFE;
+    v.pol.accepted = false;
+    v.ask.open = true;
+    rcnode_srv_t f;
+    memset(&f, 0, sizeof f);
+    node_srv_frame_fill(&v, RCNODE_SEV_ASK_END, &f);
+    CHECK_EQ(f.arm, RCNODE_SRV_ARM_ASK);
+    CHECK_EQ(f.flags & RCNODE_SF_ACCEPTED, 0u);
+    CHECK_EQ(f.events, RCNODE_SEV_ASK_END);
+    /* A switch to ARMED under way reads as itself, the card aside. */
+    v.pol.arm = NODE_SRV_ARM_WAIT;
+    v.pol.accepted = true;
+    node_srv_frame_fill(&v, 0u, &f);
+    CHECK_EQ(f.arm, RCNODE_SRV_ARM_WAIT);
+    CHECK(f.flags & RCNODE_SF_ACCEPTED);
+}
+
+int main(void)
+{
+    RUN(each_servo_write_goes_to_its_post);
+    RUN(lang_and_null_are_not_servo_writes);
+    RUN(an_open_card_reads_arm_ask_and_acceptance_is_a_flag);
+    RUN(board_4_reads_its_rail_from_power_and_board_3_from_supply);
+    RUN(nothing_of_the_iomcu_before_its_identity);
+    RUN(every_policy_state_encodes);
+    return test_summary("node_srv_frame");
+}
