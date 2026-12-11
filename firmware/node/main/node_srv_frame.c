@@ -212,7 +212,10 @@ void node_srv_frame_fill_pw(const node_srv_view_t *v, uint16_t ka_gap,
     }
     out->want = v->power[LINK_PW_PORT_WANT];
     out->bec = v->power[LINK_PW_BEC];
-    if (v->board == NODE_SRV_IOMCU_BOARD_RSN9) {
+    if (v->board == NODE_SRV_IOMCU_BOARD_RSN9
+        && v->identity[LINK_ID_PROTOCOL_MINOR] >= LINK_MINOR_RSN9_RAIL) {
+        /* Registers 6 to 12 exist from 4.44 on; before, they are never
+         * read and stay unread here: set_mv 0, state RCNODE_SPS_NONE. */
         out->set_mv = v->power[LINK_PW_RAIL_MV];
         out->state = v->power[LINK_PW_STATE] <= RCNODE_SPS_MAX
                      ? (uint8_t)v->power[LINK_PW_STATE] : RCNODE_SPS_NONE;

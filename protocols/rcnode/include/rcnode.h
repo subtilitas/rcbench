@@ -863,8 +863,9 @@ typedef struct {
  * port's bit, with 0x4000 added when board 3's PD mini step ended it.
  * want and bec are POWER's PORT_WANT and BEC.  set_mv is board 4's
  * RAIL_MV, board 3's SUPPLY SET_MV.  state, reason and check are board 4's
- * STATE, REASON and CHECK; on board 3 state is RCNODE_SPS_NONE and
- * reason and check are 0.  Every IOmcu field is 0, and state
+ * STATE, REASON and CHECK; on board 3, and on board 4 before protocol
+ * 4.44 (no registers 6 to 12), state is RCNODE_SPS_NONE and reason and
+ * check are 0, and board 4's set_mv is 0 (unread).  Every IOmcu field is 0, and state
  * RCNODE_SPS_NONE, until the IOmcu's IDENTITY is taken.  ka_gap_ms is the
  * longest time between two KEEPALIVEs the node took in the last full
  * second, 0 without two, 65535 at most.  The decoder refuses a result,

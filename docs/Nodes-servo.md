@@ -309,8 +309,8 @@ packets.
 | seq_end | counts the ONs that ended and the OFFs refused, the screen's and a central's alike; wraps at 256 |
 | result, why, nack, what | the last of them: TAKEN 0, REFUSED 1 (why), NACK 2 (the IOmcu's NACK code), NO ANSWER 3, TIMEOUT 4, SUPPLY OFF 5, PORTS OFF 6, ALL OFF 7; why NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4, NO PD MINI 5, PD MINI NOT SET 6; what 0x8000 the rail or a port's bit, 0x4000 added when board 3's PD mini step ended it |
 | want, bec | POWER PORT_WANT and BEC, bit k port k |
-| set_mv | board 4: POWER RAIL_MV; board 3: SUPPLY SET_MV |
-| state, reason, check | board 4: POWER STATE (0 to 10), REASON and CHECK; board 3: state 0xFF, reason and check 0 |
+| set_mv | board 4 from protocol 4.44: POWER RAIL_MV; board 3: SUPPLY SET_MV; 0 unread |
+| state, reason, check | board 4 from protocol 4.44: POWER STATE (0 to 10), REASON and CHECK; board 3 and board 4 before 4.44 (no registers 6 to 12): state 0xFF, reason and check 0 |
 | ka_gap_ms | the longest time between two KEEPALIVEs in the last full second, 0 without two, 65535 at most |
 
 The IOmcu's fields read 0, and state 0xFF, until IDENTITY is taken. The

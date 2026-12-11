@@ -286,6 +286,7 @@ TEST_CASE(the_rail_packet_reads_board_4s_controller_and_board_3s_supply)
     v.power[LINK_PW_REASON] = LINK_PW_REASON_PORT_MISSING;
     v.power[LINK_PW_CHECK] = 0x0BFFu;
     v.supply[LINK_SP_SET_MV] = 7400u;
+    v.identity[LINK_ID_PROTOCOL_MINOR] = LINK_MINOR_RSN9_RAIL;
     v.pw_seq = 3u;
     v.pw_result = NODE_SRV_PWR_NACK;
     v.pw_why = NODE_SRV_PW_OK;
@@ -384,8 +385,38 @@ TEST_CASE(the_ka_gap_is_the_longest_of_the_last_full_second)
     node_srv_ka_gap_reset(NULL);
 }
 
+TEST_CASE(board_4_before_4_44_has_no_controller_registers)
+{
+    node_srv_view_t v;
+    rcnode_srv_pw_t r;
+    memset(&r, 0, sizeof r);
+    view(&v, 4u);
+    /* 4.43: POWER read as 6 registers; whatever 6 to 12 hold is no
+     * reading, and STATE 0 must not read as OFF. */
+    v.identity[LINK_ID_PROTOCOL_MINOR] = LINK_MINOR_RSN9_RAIL - 1u;
+    v.power[LINK_PW_PORT_WANT] = 0x0003u;
+    v.power[LINK_PW_RAIL_MV] = 6000u;
+    v.power[LINK_PW_STATE] = LINK_PW_STATE_OFF;
+    v.power[LINK_PW_REASON] = 4u;
+    v.power[LINK_PW_CHECK] = 0x0BFFu;
+    node_srv_frame_fill_pw(&v, 0u, &r);
+    CHECK_EQ(r.state, RCNODE_SPS_NONE);
+    CHECK_EQ(r.set_mv, 0u);
+    CHECK_EQ(r.reason, 0u);
+    CHECK_EQ(r.check, 0u);
+    CHECK_EQ(r.want, 0x0003u);   /* registers 0 to 5 stand */
+    /* 4.44: the controller's own values. */
+    v.identity[LINK_ID_PROTOCOL_MINOR] = LINK_MINOR_RSN9_RAIL;
+    node_srv_frame_fill_pw(&v, 0u, &r);
+    CHECK_EQ(r.state, LINK_PW_STATE_OFF);
+    CHECK_EQ(r.set_mv, 6000u);
+    CHECK_EQ(r.reason, 4u);
+    CHECK_EQ(r.check, 0x0BFFu);
+}
+
 int main(void)
 {
+    RUN(board_4_before_4_44_has_no_controller_registers);
     RUN(srv_power_posts_on_and_off_with_its_target_and_pwrep_its_flag);
     RUN(a_sink_without_the_rail_posts_takes_neither_rail_write);
     RUN(the_rail_packet_reads_board_4s_controller_and_board_3s_supply);
