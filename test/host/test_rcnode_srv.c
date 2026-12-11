@@ -155,7 +155,7 @@ TEST_CASE(keepalive_is_two_bytes_with_the_stop_flag_alone)
     c.op = RCNODE_OP_SRV_KA;
     uint8_t b[RCNODE_CTL_MAX];
     CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 2u);
-    CHECK_EQ(b[0], 0x0Fu);
+    CHECK_EQ(b[0], 0x13u);
     CHECK_EQ(b[1], 0x00u);
     c.ka = RCNODE_KA_STOP;
     CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 2u);
@@ -181,14 +181,14 @@ TEST_CASE(stop_and_safe_are_one_byte_and_arm_three)
     uint8_t b[RCNODE_CTL_MAX];
     c.op = RCNODE_OP_SRV_STOP;
     CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 1u);
-    CHECK_EQ(b[0], 0x10u);
+    CHECK_EQ(b[0], 0x14u);
     c.op = RCNODE_OP_SRV_SAFE;
     CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 1u);
-    CHECK_EQ(b[0], 0x12u);
+    CHECK_EQ(b[0], 0x16u);
     c.op = RCNODE_OP_SRV_ARM;
     c.arm = 0xFFFFu;
     CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 3u);
-    CHECK_EQ(b[0], 0x11u);
+    CHECK_EQ(b[0], 0x15u);
     CHECK_EQ(b[1], 0xFFu);
     CHECK_EQ(b[2], 0xFFu);
     rcnode_ctl_t d;

@@ -253,11 +253,11 @@ STOP never waits behind another write (`node_srv_frame.c`).
 
 | Write | Bytes | Node does |
 | --- | --- | --- |
-| SRV_KA (0x0F), flags 0 | 2 | a KEEPALIVE: LINKED from STANDALONE, the heartbeat edges while the IOmcu answers |
+| SRV_KA (0x13), flags 0 | 2 | a KEEPALIVE: LINKED from STANDALONE, the heartbeat edges while the IOmcu answers |
 | SRV_KA, `RCNODE_KA_STOP` (0x01) | 2 | a KEEPALIVE that latches STOP: no edge, the all-off writes |
-| SRV_STOP (0x10) | 1 | STOP, latched |
-| SRV_ARM (0x11) | 3 | ARM with the 16-bit value, under [Safety on the servo node](Nodes.md#safety-on-the-servo-node); ends a latch |
-| SRV_SAFE (0x12) | 1 | ARM 0 written at once, no latch |
+| SRV_STOP (0x14) | 1 | STOP, latched |
+| SRV_ARM (0x15) | 3 | ARM with the 16-bit value, under [Safety on the servo node](Nodes.md#safety-on-the-servo-node); ends a latch |
+| SRV_SAFE (0x16) | 1 | ARM 0 written at once, no latch |
 | LANG (0x06) | 2 | the screen's language, through the node task |
 
 The node takes no other write: ATT error 0x13.

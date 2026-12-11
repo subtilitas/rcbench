@@ -273,11 +273,11 @@ Knoten-Tasks, damit ein STOP nie hinter einem anderen Write wartet
 
 | Write | Bytes | Der Knoten tut |
 | --- | --- | --- |
-| SRV_KA (0x0F), Flags 0 | 2 | ein KEEPALIVE: LINKED aus STANDALONE, der Heartbeat läuft, solange der IOmcu antwortet |
+| SRV_KA (0x13), Flags 0 | 2 | ein KEEPALIVE: LINKED aus STANDALONE, der Heartbeat läuft, solange der IOmcu antwortet |
 | SRV_KA, `RCNODE_KA_STOP` (0x01) | 2 | ein KEEPALIVE, das STOP hält: keine Flanke, die Aus-Schreibvorgänge |
-| SRV_STOP (0x10) | 1 | STOP, gehalten |
-| SRV_ARM (0x11) | 3 | ARM mit dem 16-Bit-Wert, nach [Sicherheit am Servoknoten](Nodes-de.md#sicherheit-am-servoknoten); beendet ein Halten |
-| SRV_SAFE (0x12) | 1 | ARM 0 sofort geschrieben, kein Halten |
+| SRV_STOP (0x14) | 1 | STOP, gehalten |
+| SRV_ARM (0x15) | 3 | ARM mit dem 16-Bit-Wert, nach [Sicherheit am Servoknoten](Nodes-de.md#sicherheit-am-servoknoten); beendet ein Halten |
+| SRV_SAFE (0x16) | 1 | ARM 0 sofort geschrieben, kein Halten |
 | LANG (0x06) | 2 | die Sprache des Bildschirms, über den Knoten-Task |
 
 Einen anderen Write nimmt der Knoten nicht an: ATT-Fehler 0x13.

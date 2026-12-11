@@ -218,10 +218,10 @@ types only.
 | 0x0C | ROLE | 2 | `RCNODE_ROLE_POWER` (1), `RCNODE_ROLE_BALANCE` (2) or `RCNODE_ROLE_ANGLE` (4): the role the node keeps and restarts in | power, balance, angle |
 | 0x0D | ZERO | 1 | | angle |
 | 0x0E | LENGTH | 3 | 16 bits, 0 or 10 to 500: the control surface's length from the hinge line to the trailing edge in mm (`RCNODE_LEN_MIN_MM`, `RCNODE_LEN_MAX_MM`, `rcnode_len_ok()`); 0 is none | angle |
-| 0x0F | SRV_KA | 2 | flags: `RCNODE_KA_STOP` (0x01), the panel stands stopped; every other bit refused | servo |
-| 0x10 | SRV_STOP | 1 | | servo |
-| 0x11 | SRV_ARM | 3 | 16 bits, not 0: the IOmcu's ARM value | servo |
-| 0x12 | SRV_SAFE | 1 | | servo |
+| 0x13 | SRV_KA | 2 | flags: `RCNODE_KA_STOP` (0x01), the panel stands stopped; every other bit refused | servo |
+| 0x14 | SRV_STOP | 1 | | servo |
+| 0x15 | SRV_ARM | 3 | 16 bits, not 0: the IOmcu's ARM value | servo |
+| 0x16 | SRV_SAFE | 1 | | servo |
 
 The angle role takes RUN, OFF, CONFIG, NAME, ROLE, ZERO and LENGTH; it
 has no deep sleep and refuses SLEEP. ZERO makes the node's own screen read

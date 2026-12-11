@@ -398,10 +398,10 @@ typedef struct {
 #define RCNODE_OP_RANGE  0x0Bu  /**< 2 bytes: op, RCNODE_RANGE_*; power only: the INA228's range choice */
 #define RCNODE_OP_ROLE   0x0Cu  /**< 2 bytes: op, RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE or RCNODE_ROLE_ANGLE: the node's role, kept; the node restarts in it (power, balance and angle nodes) */
 #define RCNODE_OP_ZERO   0x0Du  /**< 1 byte: the node's screen reads 0 at the angle of the write; angle only; the angles on the link stay as measured */
-#define RCNODE_OP_SRV_KA   0x0Fu  /**< 2 bytes: op, RCNODE_KA_* flags; servo only: the panel's keep-alive */
-#define RCNODE_OP_SRV_STOP 0x10u  /**< 1 byte: STOP; servo only: latched, every output off */
-#define RCNODE_OP_SRV_ARM  0x11u  /**< 3 bytes: op, the IOmcu's ARM value (16 bits, not 0); servo only: after the panel's 2s hold */
-#define RCNODE_OP_SRV_SAFE 0x12u  /**< 1 byte: SAFE (ARM 0); servo only */
+#define RCNODE_OP_SRV_KA   0x13u  /**< 2 bytes: op, RCNODE_KA_* flags; servo only: the panel's keep-alive */
+#define RCNODE_OP_SRV_STOP 0x14u  /**< 1 byte: STOP; servo only: latched, every output off */
+#define RCNODE_OP_SRV_ARM  0x15u  /**< 3 bytes: op, the IOmcu's ARM value (16 bits, not 0); servo only: after the panel's 2s hold */
+#define RCNODE_OP_SRV_SAFE 0x16u  /**< 1 byte: SAFE (ARM 0); servo only */
 #define RCNODE_OP_LENGTH 0x0Eu  /**< 3 bytes: op, the panel's LENGTH in mm (16 bits), 0 or RCNODE_LEN_MIN_MM to RCNODE_LEN_MAX_MM; angle only: the node shows the trailing edge's travel with it while linked, 0 gives it its own LENGTH back, and RCNODE_T_CONFIG carries LENGTH on this link from then on */
 /** @} */
 

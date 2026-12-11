@@ -8,9 +8,9 @@ history is in git.
 
 ### Added
 
-- `protocols/rcnode`: the servo node's control writes SRV_KA (0x0F, 2
-  bytes, flag `RCNODE_KA_STOP`), SRV_STOP (0x10), SRV_ARM (0x11, 3 bytes,
-  the ARM value) and SRV_SAFE (0x12), and its state frame `RCNODE_T_SRV`
+- `protocols/rcnode`: the servo node's control writes SRV_KA (0x13, 2
+  bytes, flag `RCNODE_KA_STOP`), SRV_STOP (0x14), SRV_ARM (0x15, 3 bytes,
+  the ARM value) and SRV_SAFE (0x16), and its state frame `RCNODE_T_SRV`
   (0x50, 26 bytes, every 100ms on STREAM): the node's view of the panel,
   the switch to ARMED, the heartbeat, the IOmcu's board, protocol minor
   and faults, POWER's RAIL, TRIPPED, FITTED and PORT_ON, the rail and
