@@ -363,6 +363,9 @@ void node_ble_status(rcnode_status_t *s);
 /** @brief Whether a central is connected.  @return true when one is. */
 bool node_ble_linked(void);
 
+/** @brief Whether the node advertises now.  @return true while it does. */
+bool node_ble_advertising(void);
+
 /** @brief Whether STREAM notifications are on.  @return true when they are. */
 bool node_ble_subscribed(void);
 
@@ -530,6 +533,19 @@ void node_console_start(void);
 
 /** @brief The node's µs clock, 64 bits.  @return µs since the start. */
 uint64_t node_us(void);
+
+#if NODE_BOARD_LED
+/* ------------------------------------------------------ the status LED */
+
+/** @brief Start `led`: the board's status LED shows the link and an
+ *         update's BOOT key window (node_led.c, ncore_led.h). */
+void node_led_start(void);
+
+/** @brief The LED dark, `led` ended and its data line held low through
+ *         deep sleep; before a sleep, an off or a restart.  At most about
+ *         120ms. */
+void node_led_off(void);
+#endif
 
 #if NODE_BOARD_DISPLAY
 /* ---------------------------------------------------------- the display */
