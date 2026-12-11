@@ -225,6 +225,11 @@ const nb_reading_t *node_balance_live(void)
     return &s_nb.live;
 }
 
+bool node_balance_source(void)
+{
+    return s_nb.live.live != NB_LIVE_SIMULATED;
+}
+
 nb_session_t *node_balance_session(void)
 {
     nb_once();

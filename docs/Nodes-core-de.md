@@ -80,6 +80,7 @@ hält den Header des C6-1.47 an dessen Schaltplan fest.
 | Speicher und Konsole | `store/nc_nvs.c`, `store/nc_console.c` | `shared/ncore/ncore_store.c` | `test_ncore_store`, `test_node_store` |
 | Bluetooth LE | `ble/nc_ble.c` | keine | `test_rcnode_golden`, `test_dialknob_golden` halten die Bytes fest, die er als Advertising sendet |
 | Rolle | keine | `shared/ncore/ncore_role.c` | `test_ncore_role` |
+| Status-LED | keine; die WS2812 des C6-Zero steuert `firmware/node/main/node_led.c` | `shared/ncore/ncore_led.c` | `test_ncore_led` |
 
 ### Display
 
@@ -234,7 +235,7 @@ die nur die Servo-Verdrahtung des ES3C28P ausgelegt ist.
 
 | Was | Wo |
 | --- | --- |
-| die Hälfte in reinem C | `test_ncore_policy`, `test_ncore_latch`, `test_ncore_store`, `test_ncore_role` (es baut auch `node_roles.c`) |
+| die Hälfte in reinem C | `test_ncore_policy`, `test_ncore_latch`, `test_ncore_led`, `test_ncore_store`, `test_ncore_role` (es baut auch `node_roles.c`) |
 | die Wire-Bytes jedes rcnode-Pakets, INFO und Advertising je Rolle und Board | `test_rcnode_golden` |
 | die Wire-Bytes jedes Dial-Pakets, seiner INFO und Advertising | `test_dialknob_golden` |
 | die Fakten jedes Images: Projekt, Chip, Update-Art, Partitionen, Konsolenbefehle, NVS-Schlüssel, UUIDs, Namensmuster | `tools/image_facts.py` gegen `tools/image_facts.json`; die Baseline hält `node-pwr`, `node-bal`, `node-display`, `node-srv`, `dial`, `dial-hooks` und `dial-k518` und hat keinen Eintrag für die Images des 1.85- und des C6-1.47-Knotens |

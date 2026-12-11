@@ -13,6 +13,7 @@
 #include "ui_help.h"
 #include "ui_icons.h"
 #include "link_pages.h"
+#include "node_balance.h"
 #include "settings.h"
 #include "ui_text.h"
 #include "ui_theme.h"
@@ -127,6 +128,8 @@ static const tile_t k_instruments[] = {
       LINK_CAP_CELLS, false },
     { SCREEN_BALANCE,    "BALANCE",     TX_OV_BALANCE,       ui_icon_balance,
       TX_HG_OV_BALANCE,
+      /* VIBRATION: the balance node counts as the sensor
+       * (node_balance_source()) */
       LINK_CAP_VIBRATION, false },
 };
 
@@ -201,6 +204,8 @@ static struct {
     bool     supply_real;
     /** @brief node_pack_source() as the tiles were last drawn */
     bool     pack_node;
+    /** @brief node_balance_source() as the tiles were last drawn */
+    bool     bal_node;
 } s;  /**< The screen's state. */
 
 /**
@@ -272,10 +277,15 @@ static bool mark_rect(int i, gfx_rect_t *out)
     }
     /* Two states.  MODELLED: the hardware is not fitted, so the values are
      * modelled.  No mark: the hardware is fitted.  The pack's volts and
-     * amps come from the IOmcu's INA228 or from the power node. */
+     * amps come from the IOmcu's INA228 or from the power node; the
+     * balance readings from the IOmcu's vibration sensor or from the
+     * balance node. */
     uint16_t have = ui_router_status()->capabilities;
     if (node_pack_source()) {
         have |= (uint16_t)LINK_CAP_PACK_SENSE;
+    }
+    if (node_balance_source()) {
+        have |= (uint16_t)LINK_CAP_VIBRATION;
     }
     const bool modelled = t->model_only
                           && !(t->id == SCREEN_SUPPLY && s.supply_real);
@@ -349,6 +359,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
     }
     s.drawn_mask |= bit;
     s.pack_node = node_pack_source();
+    s.bal_node = node_balance_source();
 
     gfx_clear(c, ui_theme_color(UI_C_BG));
 
@@ -375,13 +386,15 @@ static void render(gfx_canvas_t *c, int buffer_index)
 
 /**
  * @brief Draws the tiles again when SETUP's power node values move the
- *        MOTOR & ESC mark: a bind kept by the frame while the menu is up.
+ *        MOTOR & ESC mark or the balance node moves the BALANCE mark: a
+ *        bind kept by the frame while the menu is up.
  * @param dt_s The frame's time, s; not used.
  */
 static void tick(float dt_s)
 {
     (void)dt_s;
-    if (node_pack_source() != s.pack_node) {
+    if (node_pack_source() != s.pack_node
+        || node_balance_source() != s.bal_node) {
         overview_invalidate();
     }
 }

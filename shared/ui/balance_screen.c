@@ -197,7 +197,7 @@ void balance_invalidate(void)
 /** @brief Whether a balance node is on and bound: the readings are its own. */
 static bool node_live(void)
 {
-    return node_balance_live()->live != NB_LIVE_SIMULATED;
+    return node_balance_source();
 }
 
 /**

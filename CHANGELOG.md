@@ -31,6 +31,13 @@ history is in git.
   screen: a BAD_PAGE marks the page missing and never reads as zero
   figures, and any other refusal of a read is asked again at the row's
   period.
+- The power node and the balance node on the Waveshare ESP32-C6-Zero show
+  the link on the board's WS2812 (GPIO8), each channel at 8 of 255: blue
+  100ms every 2,000ms while the node advertises with no central, green for
+  1,000ms once a central connects, then off; white 100ms every 500ms while
+  a firmware update waits for the BOOT key. Before a sleep, an off or a
+  restart the LED goes dark and GPIO8 is held low through deep sleep. The
+  other node boards have no status LED a GPIO drives.
 
 - `protocols/rcnode`: the servo node's control writes SRV_KA (0x13, 2
   bytes, flag `RCNODE_KA_STOP`), SRV_STOP (0x14), SRV_ARM (0x15, 3 bytes,
@@ -284,6 +291,12 @@ was closed.
   on the rotor drawing draws narrower blades. 3 RUNS still needs 2 blades.
 
 ### Fixed
+
+- The overview's BALANCE tile carries SIMULATED exactly when the BALANCE
+  screen does: Balance node OFF or no node bound. With the node ON and
+  bound the mark is off, also while its link is down, and the tile is drawn
+  again when the node comes or goes. Before, the tile asked only for the
+  IOmcu's vibration capability and showed SIMULATED beside live readings.
 
 - The web flasher keeps a local file it was given while the board check
   after CONNECT on an RP2350 board redraws Check: the file input stays the

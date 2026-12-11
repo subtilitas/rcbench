@@ -5,10 +5,11 @@
 #   power.cmake  the battery, latch, sleep and cutoff policy
 #   store.cmake  the settings records and their rules
 #   role.cmake   the role table
+#   led.cmake    the status LED
 # The component is "ncore": ESP-IDF names a component after its folder,
 # and firmware/nodecore is the other half.
 set(NCORE_SRCS)
-foreach(part power store role)
+foreach(part power store role led)
     include("${CMAKE_CURRENT_LIST_DIR}/${part}.cmake")
 endforeach()
 

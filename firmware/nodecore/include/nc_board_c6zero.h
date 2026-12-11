@@ -37,3 +37,14 @@
 #define NC_PIN_BAT 3
 /** @brief The divider: BAT to 200kΩ to the pin, the pin to 200kΩ to GND. */
 #define NC_BAT_DIVIDER 2
+
+/** @brief The status LED: the board's WS2812 RGB LED, its data input on
+ *         GPIO8 (firmware/node, node_led.c).  The board feeds the LED with
+ *         no switch a GPIO controls, so it draws its own idle current
+ *         whether lit or not, asleep or awake.  GPIO8 is a strapping pin:
+ *         with GPIO9 high at reset (the BOOT key up) its level does not
+ *         change the boot mode. */
+#define NC_PIN_LED 8
+/** @brief 1: the LED takes its bytes green, red, blue, the WS2812's
+ *         order; 0: red, green, blue. */
+#define NC_LED_GRB 1

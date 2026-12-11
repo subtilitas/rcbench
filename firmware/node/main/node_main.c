@@ -161,9 +161,10 @@ static void deep_sleep(bool timer)
 }
 
 /**
- * @brief Leave: the display node's LED strip dark, the link ends, the
- *        sensor to its lowest current, then deep sleep.  Does not return,
- *        except on the touch-face boards, whose off is node_ws185_off().
+ * @brief Leave: the display node's LED strip and the C6-Zero's LED dark,
+ *        the link ends, the sensor to its lowest current, then deep
+ *        sleep.  Does not return, except on the touch-face boards, whose
+ *        off is node_ws185_off().
  *
  * @param act NODE_SLEEP or NODE_OFF.
  * @param low_reads The policy's low battery readings in a row, kept for the
@@ -185,6 +186,9 @@ static void go_down(node_act_t act, uint8_t low_reads)
                      : "sleep: the RESET key starts the node");
 #if NODE_BOARD_DISPLAY
     node_strip_off();   /* a lit strip keeps its frame while its 5V stays */
+#endif
+#if NODE_BOARD_LED
+    node_led_off();     /* the WS2812 keeps its colour while powered */
 #endif
     node_ble_stop();
     vTaskDelay(pdMS_TO_TICKS(STOP_MS));
@@ -419,6 +423,9 @@ void app_main(void)
     node_strip_start();
 #endif
     node_ble_start(node_role->role);
+#if NODE_BOARD_LED
+    node_led_start();
+#endif
     node_console_start();
     node_loop();
 }
