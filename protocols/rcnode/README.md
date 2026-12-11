@@ -285,9 +285,11 @@ operation (ATT error 0x13). The rest is answered in the settings packet
    calibrated, state 4. Refused: state 5, result and bad say why; the
    calibration before stays.
 4. CAL CANCEL, or the link's end, ends the session; the calibration in
-   force stays. The node queues each write it acknowledges and its link's
-   end behind them: a write acknowledged before the link dropped applies,
-   then the link's end undoes what belongs to the link (a session, the
+   force stays. The node queues each write it acknowledges with its link's
+   generation and runs a link's end behind that link's writes and before
+   the first write of the next link, whatever the queue's fill: a write
+   acknowledged before the link dropped applies, then the link's end
+   undoes what belongs to the link (a session, the
    panel's LENGTH, the settings report, CONFIG on STREAM). No write of an
    ended link applies after its end.
 

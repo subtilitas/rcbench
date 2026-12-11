@@ -239,8 +239,9 @@ static void on_sync(void)
  * @brief The link ended (nc_ble_proto_t's disconnected): STREAM off at
  *        once; the link's CONFIG requests, the panel's LENGTH and the
  *        angle role's link state end in the `node` task, behind the
- *        writes the link sent (node_link_end_post()), so no write of an
- *        ended link applies after its end.
+ *        writes the link sent and before the next link's
+ *        (node_link_end_post(), node_linkgen_end_due()), so no write of
+ *        an ended link applies after its end.
  * @param reason unused
  */
 static void on_disconnect(int reason)

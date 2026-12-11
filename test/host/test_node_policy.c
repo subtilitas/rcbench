@@ -211,6 +211,39 @@ TEST_CASE(an_update_holds_the_node_and_only_an_empty_cell_switches_it_off)
     CHECK_EQ(node_policy_step(&p, &in), NODE_SLEEP);
 }
 
+/* The links' boundary in the node task (node_linkgen_end_due()), the
+ * failure this is about: a queue that was full at a link's end, then a new
+ * link's CAL START or LENGTH processed before the old link's end, which
+ * then cancelled the new session. */
+TEST_CASE(a_links_end_runs_between_its_writes_and_the_next_links)
+{
+    node_linkgen_t g;
+    node_linkgen_init(&g, 7u);
+    /* Link 7's writes, link 7 up: no end. */
+    CHECK(!node_linkgen_end_due(&g, true, 7u, 7u));
+    CHECK(!node_linkgen_end_due(&g, false, 0u, 7u));
+    /* Link 7 ends while its writes still wait: they apply first. */
+    CHECK(!node_linkgen_end_due(&g, true, 7u, 8u));
+    CHECK(!node_linkgen_end_due(&g, true, 7u, 8u));
+    /* Link 8's first write comes before the queue was ever empty: the end
+     * of link 7 runs before it, once. */
+    CHECK(node_linkgen_end_due(&g, true, 8u, 8u));
+    CHECK(!node_linkgen_end_due(&g, true, 8u, 8u));
+    CHECK(!node_linkgen_end_due(&g, false, 0u, 8u));
+    /* Link 8 ends with the queue empty: the end runs at the next idle step. */
+    CHECK(node_linkgen_end_due(&g, false, 0u, 9u));
+    CHECK(!node_linkgen_end_due(&g, false, 0u, 9u));
+    /* Two links end while the queue held link 9's writes, and link 11's
+     * first write follows: one end, then the write. */
+    CHECK(!node_linkgen_end_due(&g, true, 9u, 11u));
+    CHECK(node_linkgen_end_due(&g, true, 11u, 11u));
+    CHECK_EQ(g.gen, 11u);
+    /* The counter wraps. */
+    node_linkgen_init(&g, 0xFFFFFFFFu);
+    CHECK(node_linkgen_end_due(&g, false, 0u, 0u));
+    CHECK(!node_linkgen_end_due(&g, true, 0u, 0u));
+}
+
 int main(void)
 {
     RUN(an_idle_node_sleeps_after_120s_and_not_a_ms_before);
@@ -224,5 +257,6 @@ int main(void)
     RUN(a_failed_battery_read_neither_counts_nor_clears_and_says_so);
     RUN(the_divider_doubles_the_pin_and_clamps);
     RUN(the_battery_words_change_at_1v_and_3_5v);
+    RUN(a_links_end_runs_between_its_writes_and_the_next_links);
     return test_summary("node_policy");
 }

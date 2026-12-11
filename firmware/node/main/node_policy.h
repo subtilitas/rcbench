@@ -137,6 +137,43 @@ uint16_t node_bat_mv(uint32_t pin_mv);
  */
 uint16_t node_bat_flags(uint16_t bat_mv);
 
+/* ------------------------------------------------- the links' boundary */
+
+/**
+ * @brief The `node` task's side of the links' boundary.  The host task
+ *        stamps each CONTROL write it queues with the link's generation,
+ *        and counts one generation on at each link's end; the queue holds
+ *        writes only, so no end is ever lost to a full queue.  The `node`
+ *        task runs the end of the link before the first write of a newer
+ *        generation, and with the queue empty once the host's generation
+ *        passed the one applied.  Every write a link's central had
+ *        acknowledged applies before that link's end, and none after it.
+ */
+typedef struct {
+    uint32_t gen;  /**< the generation the node's state belongs to */
+} node_linkgen_t;
+
+/**
+ * @brief The start: generation @p gen.
+ * @param g   the boundary
+ * @param gen the host's generation now
+ */
+void node_linkgen_init(node_linkgen_t *g, uint32_t gen);
+
+/**
+ * @brief Whether a link's end runs now, before a write of generation
+ *        @p cmd_gen, or with the queue empty while the host is at
+ *        @p host_gen.  Ends that passed together run once: the link's end
+ *        is the same whichever links ended.
+ * @param g        the boundary; moved to the generation it returns for
+ * @param have     a write was taken from the queue
+ * @param cmd_gen  its generation (ignored without one)
+ * @param host_gen the host's generation now
+ * @return true when the caller runs the link's end first
+ */
+bool node_linkgen_end_due(node_linkgen_t *g, bool have, uint32_t cmd_gen,
+                          uint32_t host_gen);
+
 #ifdef __cplusplus
 }
 #endif
