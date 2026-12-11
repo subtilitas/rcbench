@@ -171,7 +171,8 @@ types only.
   and `_STEEP_Y` for a quality under 0.50g, `_CLIP` for a sample at the
   accelerometer's full scale, `_ZEROED` while the node's screen shows its
   own zero, `_WARMING` (0x0040) while the node warms up after power-up and
-  refuses ZERO), the samples in the frame (1 to 32, `RCNODE_ANG_N_MAX`),
+  refuses ZERO, `_ZERO_REFUSED` (0x0080) from a panel ZERO the node took
+  and refused until it takes one, clear at each new link), the samples in the frame (1 to 32, `RCNODE_ANG_N_MAX`),
   the die temperature (int8, °C), the temperature's rate (int8, 0.1°C/min
   steps, byte 18; 0 without a rate) and 1 byte 0. `t_node` is the frame's last
   sample. The angles are calibrated and never zeroed: a ZERO changes the
@@ -206,8 +207,14 @@ The angle role takes RUN, OFF, CONFIG, NAME, ROLE, ZERO and LENGTH; it
 has no deep sleep and refuses SLEEP. ZERO makes the node's own screen read
 0 at the angle it measures at the write; the frames keep the measured
 angles, so the panel's zero stays the panel's. While the node warms up
-(`RCNODE_ANF_WARMING`) it takes the write and sets no zero; the panel
-writes no ZERO then. A node built before ZERO
+(`RCNODE_ANF_WARMING`) it takes the write, sets no zero and sets
+`RCNODE_ANF_ZERO_REFUSED` in its frames until a ZERO is taken or the link
+ends. The write's acknowledgement only says the node queued it. A central
+writes an owed ZERO only after a frame of the current link that carries
+no `_WARMING`, never on a frame kept from a link before (the node may have
+restarted). It owes the ZERO again when a frame newly carries
+`_ZERO_REFUSED`: clear in the frame before on the link, or the link's
+first frame. A node built before ZERO
 refuses it by its operation (ATT error 0x13). LENGTH is the panel's: the
 node shows the trailing edge's travel, LENGTH x sin(angle), with it while
 the link stands, never stores it, and goes back to its own LENGTH setting

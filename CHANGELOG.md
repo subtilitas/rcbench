@@ -16,7 +16,10 @@ history is in git.
   `ZERO AFTER WARM-UP`. The frame carries `RCNODE_ANF_WARMING` (0x0040)
   and the rate in byte 18 (0.1°C/min), an additive change of protocol 1.
   The panel's SETUP > WIRELESS > ANGLE NODE shows a WARM-UP row, locks
-  ZERO with `NODE WARMING UP`, and a ZERO write owed from before waits;
+  ZERO with `NODE WARMING UP`, and a ZERO write owed from before waits for
+  a frame of the current link without the flag; a ZERO the node refused
+  after acknowledging the write shows as `RCNODE_ANF_ZERO_REFUSED`
+  (0x0080) and is owed again;
   runs on ANGLE SOURCE NODE show `NODE WARMING UP` in amber on the READY
   row ANGLE and are not refused. The console's `ang` line names the state
   and the rate.
