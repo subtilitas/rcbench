@@ -1124,11 +1124,20 @@ static int cmd_raw(void)
     return have == RAW_BATCHES ? 0 : 1;
 }
 
-/** @brief `ang cal clear`: no calibration, none kept.  @return 0 when
+/** @brief `ang cal clear`: no calibration, none kept; refused while
+ *  CALIBRATE runs on the screen or from a central.  @return 0 when
  *  the record is gone */
 static int cmd_cal_clear(void)
 {
     taskENTER_CRITICAL(&s_mux);
+    const bool gui = s_cal_gui;
+    const bool rem = s_rcal.active;
+    if (gui || rem) {
+        taskEXIT_CRITICAL(&s_mux);
+        printf("CALIBRATE runs %s: end it there first\n",
+               gui ? "on the screen" : "from the central");
+        return 1;
+    }
     acc_cal_identity(&s_cal);
     nang_cal_init(&s_gather);
     taskEXIT_CRITICAL(&s_mux);
