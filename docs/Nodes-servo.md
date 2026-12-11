@@ -300,7 +300,7 @@ the policy's checks follow as before.
 | the link ends, or no KEEPALIVE for 300ms | the card closes |
 | STOP, or a KEEPALIVE with the STOP flag | the card closes; the STOP latches as always |
 | SAFE from the panel | the card closes |
-| another ARM | the card takes its value and address, and its 10s start again |
+| another ARM | the same roles from the same central: its 10s start again, a hold in progress stands; other roles or another central: a new card, a hold in progress confirms nothing |
 | the press on `RAIL OFF` (while the rail is on) | RAIL 0 at once; the card stays |
 
 A hold confirms only the card it started on: a card that closed and opened

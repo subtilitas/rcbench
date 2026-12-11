@@ -19,17 +19,21 @@ void nsa_init(nsa_t *a)
 void nsa_request(nsa_t *a, uint16_t roles, const uint8_t addr[6],
                  uint32_t now_ms)
 {
-    if (!a->open) {
+    uint8_t who[6] = {0};
+    if (addr != NULL) {
+        memcpy(who, addr, sizeof who);
+    }
+    /* A request for other roles or from another central is a new card:
+     * a hold begun on the old one never confirms it. */
+    const bool same = a->open && a->roles == roles
+                      && memcmp(a->addr, who, sizeof who) == 0;
+    if (!same) {
         a->open = true;
         a->seq = (uint8_t)(a->seq + 1u);
         a->last = NSA_END_NONE;
     }
     a->roles = roles;
-    if (addr != NULL) {
-        memcpy(a->addr, addr, sizeof a->addr);
-    } else {
-        memset(a->addr, 0, sizeof a->addr);
-    }
+    memcpy(a->addr, who, sizeof a->addr);
     a->t_open = now_ms;
 }
 
