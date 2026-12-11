@@ -115,6 +115,12 @@
 
 /** @brief No display. */
 #define NODE_BOARD_DISPLAY 0
+/** @brief The status LED (node_led.c): the WS2812 on GPIO8
+ *         (nc_board_c6zero.h). @{ */
+#define NODE_BOARD_LED 1
+#define NODE_PIN_LED   NC_PIN_LED  /**< its data input */
+#define NODE_LED_GRB   NC_LED_GRB  /**< 1: bytes green, red, blue */
+/** @} */
 
 #elif CONFIG_RCNODE_BOARD_WS185
 
@@ -132,4 +138,11 @@
 /** @brief The LED strip's data: header pin 22, GPIO7 (nc_board_c6147.h). */
 #define NODE_PIN_STRIP NC_PIN_STRIP
 
+#endif
+
+#ifndef NODE_BOARD_LED
+/** @brief No status LED the node drives: the pin tables of the ES3C28P
+ *         and the 1.85 name none, and the C6-1.47's two red LEDs are wired
+ *         to its supply and its charger (nc_board_*.h). */
+#define NODE_BOARD_LED 0
 #endif

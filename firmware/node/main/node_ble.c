@@ -401,6 +401,11 @@ bool node_ble_linked(void)
     return nc_ble_conn() != NC_BLE_CONN_NONE;
 }
 
+bool node_ble_advertising(void)
+{
+    return ble_gap_adv_active() != 0;
+}
+
 bool node_ble_subscribed(void)
 {
     return atomic_load(&s_stream_sub);
