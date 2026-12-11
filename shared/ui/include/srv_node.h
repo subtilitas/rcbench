@@ -55,6 +55,7 @@
 
 #include "bleuart.h"
 #include "imu_ble.h"
+#include "link_pages.h"
 #include "rcnode.h"
 #include "rnode_ctl.h"
 
@@ -74,8 +75,8 @@ extern "C" {
                                 RCNODE_SRV_MS */
 /** @} */
 
-/** @brief The ARM value the panel sends: LINK_ARM_ALL. */
-#define SRV_ARM_ALL 0xFFFFu
+/** @brief The ARM value the panel sends: LINK_ARM_ALL, every role. */
+#define SRV_ARM_ALL LINK_ARM_ALL
 
 /** @brief What SETUP sets: SET_SNODE_EN, the bound node and the language. */
 typedef struct {

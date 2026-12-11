@@ -230,7 +230,8 @@ bool srv_node_frame_live(const rcnode_srv_t *f)
     if (f == NULL) {
         return false;
     }
-    return f->arm != RCNODE_SRV_SAFE
+    /* ARM ASK is SAFE: the node's card waits, nothing is armed. */
+    return (f->arm != RCNODE_SRV_SAFE && f->arm != RCNODE_SRV_ARM_ASK)
            || (f->flags & (RCNODE_SF_RAIL | RCNODE_SF_RAIL_BUSY)) != 0u
            || (f->port_on & 0x01FFu) != 0u;
 }

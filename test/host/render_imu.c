@@ -334,7 +334,7 @@ static void pose_srv(bool live)
     s.alive = true;
     s.ka_flowing = true;
     s.f.panel = RCNODE_SRV_LINKED;
-    s.f.flags = RCNODE_SF_BEAT | RCNODE_SF_IOMCU;
+    s.f.flags = RCNODE_SF_BEAT | RCNODE_SF_IOMCU | RCNODE_SF_ACCEPTED;
     s.f.board = 4u;
     s.f.minor = 47u;
     s.f.fitted = 0x01FFu;

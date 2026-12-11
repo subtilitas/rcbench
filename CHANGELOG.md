@@ -43,8 +43,11 @@ history is in git.
   node latches PANEL LOST after 300ms. The entry shows the node's link
   and heartbeat, its IOmcu (board 3 or 4, protocol), SAFE or ARMED, the
   rail and its voltage, the input, the ports on and the faults; ARM NODE
-  is a 2s hold, SAFE NODE a tap. The left list's word shows ARMED, RAIL
-  ON and PORTS ON first. A servo node lost with an output on is an error
+  is a 2s hold that writes `LINK_ARM_ALL` and opens the node's ARM card,
+  SAFE NODE a tap. While the card waits the page reads `CONFIRM ON NODE`
+  and the band asks for the 2s hold on the node's screen; a card closed
+  without it shows on the band. The left list's word shows ARMED,
+  CONFIRM ON THE SERVO NODE, RAIL ON and PORTS ON first. A servo node lost with an output on is an error
   of the panel: SAFE and every output off. The Bluetooth LE hub holds 8
   clients (`BLEU_HUB_CLIENTS`, 1,240 bytes); the servo node is owner 7.
   Images `setup-wireless-srv` and `setup-wireless-srv-arm` in English and

@@ -252,17 +252,17 @@ Der Servoknoten ist die Anzeigeplatine des abgesetzten Servoknotens, ein ES3C28P
 | Servoknoten | EIN, AUS | AUS | Bluetooth LE und die Verbindung zum gebundenen Knoten; AUS beendet sie, und der Knoten hält PANEL LOST |
 | Knoten suchen | `SUCHEN` | | Tippen öffnet [Search](#search) und sucht 10s nach Servoknoten in Reichweite, `rcbench-srv-XXXX`; abgelehnt bei ARMED oder solange der Knoten einen Ausgang ein hat |
 | Gebundener Knoten | `KEINS` oder der Name des Knotens | `KEINS` | Tippen öffnet [Search](#search) mit der Liste der letzten Suche. RESET behält den gebundenen Knoten |
-| Knotenverbindung | `LINKED, HB EIN`, `PANEL LOST, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Knotens auf das Panel und ob seine Heartbeat-Leitung läuft |
+| Knotenverbindung | `LINKED, HB EIN`, `LINKED, ERST ARM`, `PANEL LOST, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Knotens auf das Panel und ob seine Heartbeat-Leitung läuft; `LINKED, ERST ARM`: der Knoten nimmt die Verbindung erst mit einem auf seinem Bildschirm gehaltenen ARM an |
 | IOmcu-Board | `4 RSN9 4.47`, `3 CORE2350B 4.45`, `KEINER`, `IOMCU VERLOREN`, `--` | | das Board hinter dem Knoten und sein Link-Protokoll |
-| Knotenzustand | `SAFE`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | das Schalten des Knotens auf ARMED |
+| Knotenzustand | `SAFE`, `AM KNOTEN HALTEN`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | das Schalten des Knotens auf ARMED; `AM KNOTEN HALTEN`, solange die ARM-Karte des Knotens wartet |
 | Schiene | `AUS`, `SCHIENE STARTET`, `EIN 6.02V`, `AUSGELÖST 0x1000` | | die Servoschiene und ihre Spannung |
 | Eingang | `14.95V`, `--` | | die Spannung, die die Schiene speist |
 | Ports ein | `S1 S3`, `KEINE` | | die eingeschalteten Ports |
 | Fehler | `KEINE`, `0x0004` | | die Fehler des IOmcu |
-| Knoten scharf | | | 2s halten: der Knoten schaltet seinen IOmcu scharf, das beendet STOP oder PANEL LOST am Knoten. Gesperrt ohne Zustand vom Knoten und solange am Panel ein STOP gehalten ist |
+| Knoten scharf | | | 2s halten: der Knoten zeigt seine ARM-Karte; 2s Halten auf dem Bildschirm des Knotens binnen 10s schaltet seinen IOmcu scharf, das beendet STOP oder PANEL LOST am Knoten. Das Band liest `AM SERVOKNOTEN BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`. Gesperrt ohne Zustand vom Knoten und solange am Panel ein STOP gehalten ist |
 | Knoten sicher | | | Tippen: der Knoten auf SAFE |
 
-`--`: 500ms kein Zustand vom Knoten. Das Wort des Eintrags nennt zuerst, was ein ist: `ARMED` in Rot, `SCHIENE EIN` und `PORTS EIN` in Gelb, dann `LINKED`, `STANDALONE`, `PANEL LOST` oder `STOP`. Ein Knoten, der verloren geht, während ein Ausgang ein war, ist ein Fehler: der Prüfstand geht auf SAFE, alle Ausgänge aus, `SERVOKNOTEN MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE AUS`. Nach einem STOP läuft der Heartbeat des Knotens erst nach dem Halten von Knoten scharf wieder; Knoten sicher lässt ihn danach bei SAFE.
+`--`: 500ms kein Zustand vom Knoten. Das Wort des Eintrags nennt zuerst, was ein ist: `ARMED` in Rot, `AM SERVOKNOTEN BESTÄTIGEN`, `SCHIENE EIN` und `PORTS EIN` in Gelb, dann `LINKED`, `STANDALONE`, `PANEL LOST` oder `STOP`. Ein Knoten, der verloren geht, während ein Ausgang ein war, ist ein Fehler: der Prüfstand geht auf SAFE, alle Ausgänge aus, `SERVOKNOTEN MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE AUS`. Der Knoten nimmt die Verbindung des Panels erst mit einem auf seinem eigenen Bildschirm gehaltenen ARM an; nach einem STOP läuft der Heartbeat des Knotens erst nach dem Halten von Knoten scharf und dem Halten am Knoten wieder; Knoten sicher lässt ihn danach bei SAFE.
 
 ## Der Etikettendrucker
 

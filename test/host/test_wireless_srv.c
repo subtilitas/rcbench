@@ -32,7 +32,7 @@ static srv_view_t linked(void)
     v.alive = true;
     v.f.panel = RCNODE_SRV_LINKED;
     v.f.arm = RCNODE_SRV_SAFE;
-    v.f.flags = RCNODE_SF_BEAT | RCNODE_SF_IOMCU;
+    v.f.flags = RCNODE_SF_BEAT | RCNODE_SF_IOMCU | RCNODE_SF_ACCEPTED;
     v.f.board = 4u;
     v.f.minor = 47u;
     v.f.fitted = 0x01FFu;
@@ -254,6 +254,49 @@ TEST_CASE(an_arm_refused_says_why_on_the_band)
     CHECK(wireless_srv_view()->arm_refused == 2u);
 }
 
+TEST_CASE(the_node_s_arm_card_reads_confirm_on_the_node)
+{
+    fresh_hub();
+    settings_set(SET_SNODE_EN, 1.0f);
+    srv_view_t v = linked();
+    v.f.flags = RCNODE_SF_IOMCU;   /* linked, not yet accepted */
+    wireless_pane_set_srv(&v);
+    char buf[64];
+    gfx_color_t ink;
+    value(&wireless_srv_link_row, buf, sizeof buf);
+    CHECK_STR_EQ(buf, TR(SNODE_LINK_FIRST));
+    value(&wireless_srv_arm_row, buf, sizeof buf);
+    CHECK_STR_EQ(buf, TR(SNODE_ARM_HOLD));
+    /* The ARM sent: the node's card waits for its hold. */
+    ui_router_set_alert(NULL);
+    v.f.arm = RCNODE_SRV_ARM_ASK;
+    wireless_pane_set_srv(&v);
+    CHECK_STR_EQ(ui_router_alert(), TR(SNODE_ASK_ALERT));
+    value(&wireless_srv_state_row, buf, sizeof buf);
+    CHECK_STR_EQ(buf, TR(SNODE_ASK_ROW));
+    value(&wireless_srv_arm_row, buf, sizeof buf);
+    CHECK_STR_EQ(buf, TR(SNODE_ASK_ROW));
+    CHECK_STR_EQ(wireless_pane_srv_word(&v, buf, sizeof buf, &ink), TR(SNODE_ASK));
+    CHECK(ink == UI_WARN);
+    /* ARM ASK is SAFE: no output live, so its loss is no error. */
+    CHECK(!srv_node_frame_live(&v.f));
+    /* Closed without the hold: the band says so. */
+    v.f.arm = RCNODE_SRV_SAFE;
+    wireless_pane_set_srv(&v);
+    CHECK_STR_EQ(ui_router_alert(), TR(SNODE_ASK_ENDED));
+    /* Held on the node: the switch to ARMED, no such note. */
+    ui_router_set_alert(NULL);
+    v.f.arm = RCNODE_SRV_ARM_ASK;
+    wireless_pane_set_srv(&v);
+    v.f.arm = RCNODE_SRV_ARM_WAIT;
+    v.f.flags = RCNODE_SF_IOMCU | RCNODE_SF_BEAT | RCNODE_SF_ACCEPTED;
+    ui_router_set_alert(NULL);
+    wireless_pane_set_srv(&v);
+    CHECK(ui_router_alert() == NULL || ui_router_alert()[0] == '\0');
+    value(&wireless_srv_link_row, buf, sizeof buf);
+    CHECK_STR_EQ(buf, "LINKED, HB ON");
+}
+
 TEST_CASE(reset_keeps_the_bind)
 {
     fresh_hub();
@@ -273,6 +316,7 @@ int main(void)
     RUN(every_state_word_fits_25_cells);
     RUN(arm_is_a_hold_and_safe_a_tap);
     RUN(an_arm_refused_says_why_on_the_band);
+    RUN(the_node_s_arm_card_reads_confirm_on_the_node);
     RUN(reset_keeps_the_bind);
     return test_summary("wireless_srv");
 }

@@ -462,7 +462,9 @@ TEST_CASE(arm_needs_a_current_frame_a_live_panel_and_no_stop)
     CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 1u);
     for (unsigned i = 0u; i < g.nw; ++i) {
         if (g.w[i].op == RCNODE_OP_SRV_ARM) {
-            CHECK_EQ(g.w[i].arm, SRV_ARM_ALL);
+            /* LINK_ARM_ALL, the one value the node's policy takes for
+             * every role; 0xFFFF would be refused as ROLES. */
+            CHECK_EQ(g.w[i].arm, 0x0001u);
         }
     }
     /* A frame 500ms old is no node to arm. */

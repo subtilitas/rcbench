@@ -7428,19 +7428,20 @@ every port ON ([The panel and the servo node](Nodes-servo.md#the-panel-and-the-s
 | Servo node | ON, OFF | OFF | the link to the bound node; OFF ends it, and the node latches PANEL LOST 300ms after the last KEEPALIVE |
 | Scan for node | `SCAN`, `SCANNING`, `FOUND n`, `NONE FOUND`, `STOPPED BY ARM` | | a tap opens SEARCH ([WIRELESS: SEARCH](#wireless-search)) and scans 10s for nodes that advertise the servo role (role 3); refused while the bench is ARMED or the node shows an output live |
 | Bound node | the bound node's name, else its address, else `NONE` | `NONE` | a tap opens SEARCH on the last scan's list, without a scan |
-| Node link | `LINKED, HB ON`, `STANDALONE, HB OFF`, `PANEL LOST, HB OFF`, `STOP, HB OFF`, `--` | | the node's view of the panel and whether its heartbeat wire edges |
+| Node link | `LINKED, HB ON`, `LINKED, ARM FIRST`, `STANDALONE, HB OFF`, `PANEL LOST, HB OFF`, `STOP, HB OFF`, `--` | | the node's view of the panel and whether its heartbeat wire edges; `LINKED, ARM FIRST`: the node takes the link only with an ARM held on its screen |
 | IOmcu board | `4 RSN9 4.47`, `3 CORE2350B 4.45`, `NONE`, `IOMCU LOST`, `--` | | the IOmcu behind the node: board 4 (the rsn9 carrier) or 3 (the Core2350B), and its link protocol; `NONE` before its IDENTITY, `IOMCU LOST` after 1000ms without an answer |
-| Node state | `SAFE`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | the switch to ARMED as the node runs it |
+| Node state | `SAFE`, `CONFIRM ON NODE`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | the switch to ARMED as the node runs it; `CONFIRM ON NODE` while the node's ARM card waits for its 2s hold |
 | Rail | `OFF`, `RAIL STARTING`, `ON 6.02V`, `TRIPPED 0x1000` | | the servo rail as POWER reads it, with the rail voltage (board 4 RAIL_V_MV, board 3 the PD mini's output); TRIPPED with POWER's TRIPPED register |
 | Input | `14.95V`, `--` | | the voltage that feeds the rail: board 4 VIN, board 3 the PD mini's input |
 | Ports on | `S1 S3`, `NONE` | | the ports POWER reads on, S1 to S9 |
 | Faults | `NONE`, `0x0004` | | the IOmcu's STATUS FAULTS |
-| Arm node | | | a 2s hold writes ARM to the node, which arms its IOmcu under its own rules and ends a STOP or PANEL LOST latch with it; locked with `NO STATE FROM THE NODE YET` without a frame in the last 500ms and with `STOP LATCHED ON THE PANEL` while the panel's STOP stands |
+| Arm node | `HOLD 2s: ARM`, `CONFIRM ON NODE` | | a 2s hold writes ARM to the node, which opens its ARM card ([The ARM card](Nodes-servo.md#the-arm-card)); a 2s hold on the node's screen within 10s arms its IOmcu under the node's rules and ends a STOP or PANEL LOST latch with it. The band reads `CONFIRM ON THE SERVO NODE: HOLD 2s ON ITS SCREEN WITHIN 10s`, and `ARM NOT CONFIRMED ON THE SERVO NODE: IT STAYS SAFE` when the card closes without its hold; locked with `NO STATE FROM THE NODE YET` without a frame in the last 500ms and with `STOP LATCHED ON THE PANEL` while the panel's STOP stands |
 | Safe node | | | a tap writes SAFE: ARM 0 at once, no latch |
 
 Every live row reads `--` without a frame in the last 500ms. The entry's
 word on the left list names what is live first: `ARMED` (or `ARM WAIT`,
-`ARM WRITE`) in red, then `RAIL ON` and `PORTS ON` in amber, then the
+`ARM WRITE`) in red, then `CONFIRM ON THE SERVO NODE`, `RAIL ON` and
+`PORTS ON` in amber, then the
 node's view of the panel: `LINKED` in green, `STANDALONE`, `PANEL LOST`
 and `STOP` in amber. The node's own words stay English, as on its
 screen.

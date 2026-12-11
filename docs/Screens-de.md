@@ -8054,20 +8054,20 @@ Port-EIN ab
 | Servoknoten | EIN, AUS | AUS | die Verbindung zum gebundenen Knoten; AUS beendet sie, und der Knoten hält PANEL LOST 300ms nach dem letzten KEEPALIVE |
 | Knoten suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s nach Knoten, die die Servorolle (Rolle 3) senden; abgelehnt bei ARMED oder solange der Knoten einen Ausgang ein zeigt |
 | Gebundener Knoten | der Name des gebundenen Knotens, sonst seine Adresse, sonst `KEINS` | `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
-| Knotenverbindung | `LINKED, HB EIN`, `STANDALONE, HB AUS`, `PANEL LOST, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Knotens auf das Panel und ob seine Heartbeat-Leitung läuft |
+| Knotenverbindung | `LINKED, HB EIN`, `LINKED, ERST ARM`, `STANDALONE, HB AUS`, `PANEL LOST, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Knotens auf das Panel und ob seine Heartbeat-Leitung läuft; `LINKED, ERST ARM`: der Knoten nimmt die Verbindung erst mit einem auf seinem Bildschirm gehaltenen ARM an |
 | IOmcu-Board | `4 RSN9 4.47`, `3 CORE2350B 4.45`, `KEINER`, `IOMCU VERLOREN`, `--` | | der IOmcu hinter dem Knoten: Board 4 (der rsn9-Träger) oder 3 (der Core2350B), und sein Link-Protokoll; `KEINER` vor seiner IDENTITY, `IOMCU VERLOREN` nach 1000ms ohne Antwort |
-| Knotenzustand | `SAFE`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | das Schalten auf ARMED, wie der Knoten es führt |
+| Knotenzustand | `SAFE`, `AM KNOTEN HALTEN`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | das Schalten auf ARMED, wie der Knoten es führt; `AM KNOTEN HALTEN`, solange die ARM-Karte des Knotens auf ihr 2s-Halten wartet |
 | Schiene | `AUS`, `SCHIENE STARTET`, `EIN 6.02V`, `AUSGELÖST 0x1000` | | die Servoschiene laut POWER, mit ihrer Spannung (Board 4 RAIL_V_MV, Board 3 der Ausgang des PD mini); AUSGELÖST mit dem Register TRIPPED von POWER |
 | Eingang | `14.95V`, `--` | | die Spannung, die die Schiene speist: Board 4 VIN, Board 3 der Eingang des PD mini |
 | Ports ein | `S1 S3`, `KEINE` | | die Ports, die POWER als ein liest, S1 bis S9 |
 | Fehler | `KEINE`, `0x0004` | | STATUS FAULTS des IOmcu |
-| Knoten scharf | | | 2s Halten schreibt ARM an den Knoten, der seinen IOmcu nach seinen eigenen Regeln scharf schaltet und damit ein gehaltenes STOP oder PANEL LOST beendet; gesperrt mit `NOCH KEIN ZUSTAND VOM KNOTEN` ohne Frame in den letzten 500ms und mit `STOPP AM PANEL GEHALTEN`, solange der STOP des Panels steht |
+| Knoten scharf | `2s HALTEN: ARM`, `AM KNOTEN HALTEN` | | 2s Halten schreibt ARM an den Knoten, der seine ARM-Karte öffnet ([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)); 2s Halten auf dem Bildschirm des Knotens binnen 10s schaltet seinen IOmcu nach den Regeln des Knotens scharf und beendet damit ein gehaltenes STOP oder PANEL LOST. Das Band liest `AM SERVOKNOTEN BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`, und `ARM AM SERVOKNOTEN NICHT BESTÄTIGT: ER BLEIBT SAFE`, wenn die Karte ohne Halten schließt; gesperrt mit `NOCH KEIN ZUSTAND VOM KNOTEN` ohne Frame in den letzten 500ms und mit `STOPP AM PANEL GEHALTEN`, solange der STOP des Panels steht |
 | Knoten sicher | | | Tippen schreibt SAFE: ARM 0 sofort, kein Halten |
 
 Jede Live-Zeile liest `--` ohne Frame in den letzten 500ms. Das Wort des
 Eintrags in der linken Liste nennt zuerst, was ein ist: `ARMED` (oder
-`ARM WAIT`, `ARM WRITE`) in Rot, dann `SCHIENE EIN` und `PORTS EIN` in
-Gelb, dann die Sicht des Knotens auf das Panel: `LINKED` in Grün,
+`ARM WAIT`, `ARM WRITE`) in Rot, dann `AM SERVOKNOTEN BESTÄTIGEN`,
+`SCHIENE EIN` und `PORTS EIN` in Gelb, dann die Sicht des Knotens auf das Panel: `LINKED` in Grün,
 `STANDALONE`, `PANEL LOST` und `STOP` in Gelb. Die eigenen Wörter des
 Knotens bleiben englisch, wie auf seinem Bildschirm.
 

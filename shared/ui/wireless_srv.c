@@ -170,6 +170,12 @@ static void link_value(char *out, size_t n)
         snprintf(out, n, "--");
         return;
     }
+    if (s_srv.f.panel == RCNODE_SRV_LINKED
+        && (s_srv.f.flags & RCNODE_SF_ACCEPTED) == 0u) {
+        /* The node takes the panel's link only with an ARM held on it. */
+        snprintf(out, n, "%s", TR(SNODE_LINK_FIRST));
+        return;
+    }
     snprintf(out, n, TR(SNODE_LINK_FMT), panel_word(s_srv.f.panel),
              (s_srv.f.flags & RCNODE_SF_BEAT) != 0u ? TR(SNODE_BEAT_ON)
                                                      : TR(SNODE_BEAT_OFF));
@@ -192,10 +198,14 @@ static void iomcu_value(char *out, size_t n)
     }
 }
 
-/** @brief NODE STATE: SAFE, ARM WAIT, ARM WRITE or ARMED.
+/** @brief NODE STATE: SAFE, CONFIRM ON NODE (the node's ARM card), ARM WAIT, ARM WRITE or ARMED.
  *  @param out The text. @param n Its size. */
 static void state_value(char *out, size_t n)
 {
+    if (s_srv.fresh && s_srv.f.arm == RCNODE_SRV_ARM_ASK) {
+        snprintf(out, n, "%s", TR(SNODE_ASK_ROW));
+        return;
+    }
     snprintf(out, n, "%s", s_srv.fresh ? arm_word(s_srv.f.arm) : "--");
 }
 
@@ -333,7 +343,8 @@ static const char *arm_locked(void)
 /** @brief ARM NODE's button.  @param out The text. @param n Its size. */
 static void arm_value(char *out, size_t n)
 {
-    snprintf(out, n, "%s", TR(SNODE_ARM_HOLD));
+    snprintf(out, n, "%s", s_srv.fresh && s_srv.f.arm == RCNODE_SRV_ARM_ASK
+                               ? TR(SNODE_ASK_ROW) : TR(SNODE_ARM_HOLD));
 }
 
 /** @brief ARM NODE's 2s hold reached: queued for the controller. */
@@ -406,6 +417,10 @@ bool wireless_srv_owns(setting_id_t id)
  */
 static gfx_color_t live_word(const srv_view_t *v, char *buf, size_t n)
 {
+    if (v->f.arm == RCNODE_SRV_ARM_ASK) {
+        snprintf(buf, n, "%s", TR(SNODE_ASK));
+        return UI_WARN;
+    }
     if (v->f.arm != RCNODE_SRV_SAFE) {
         snprintf(buf, n, "%s", arm_word(v->f.arm));
         return UI_DANGER;
@@ -527,6 +542,10 @@ void wireless_pane_set_srv(const srv_view_t *v)
     }
     const rnode_view_t was = s_srv.rv;
     const bool arm_no = v != NULL && next.arm_refused != s_srv.arm_refused;
+    /* The node's ARM card: opened, or closed without its hold. */
+    const bool was_ask = s_srv.fresh && s_srv.f.arm == RCNODE_SRV_ARM_ASK;
+    const bool is_ask = next.fresh && next.f.arm == RCNODE_SRV_ARM_ASK;
+    const bool ask_end = v != NULL && was_ask && next.fresh && next.f.arm == RCNODE_SRV_SAFE;
     s_srv = next;
     settings_screen_invalidate();
     wln_alerts(&s_f, &was, v != NULL, NULL, s_srv.info_proto != 0u);
@@ -534,5 +553,9 @@ void wireless_pane_set_srv(const srv_view_t *v)
         ui_router_set_alert(next.arm_why == SRV_ARM_STOPPED
                                 ? TR(SNODE_ARM_STOPPED)
                                 : TR(SNODE_ARM_NO_NODE));
+    } else if (is_ask && !was_ask) {
+        ui_router_set_alert(TR(SNODE_ASK_ALERT));
+    } else if (ask_end) {
+        ui_router_set_alert(TR(SNODE_ASK_ENDED));
     }
 }

@@ -328,7 +328,7 @@ that the panel sends no write and takes no frame.
 | SRV_KA with `RCNODE_KA_STOP` | the control task passed within 100ms and the panel's STOP is latched or touch is dead | every 50ms |
 | no SRV_KA | the control task has not passed for 100ms, the panel restarts, Servo node OFF, the link down | the node latches PANEL LOST 300ms after the last KEEPALIVE |
 | SRV_STOP | each new stop of the panel (`arming_stop_count()`) and each error it acts on | the first write to go; it waits only for a write in flight, and goes again when that write fails |
-| SRV_ARM, value 0xFFFF | ARM NODE's 2s hold, with a frame of the last 500ms, the control task passing and no STOP latched or owed | after STOP, SAFE and the KEEPALIVE due |
+| SRV_ARM, value `LINK_ARM_ALL` (0x0001) | ARM NODE's 2s hold, with a frame of the last 500ms, the control task passing and no STOP latched or owed; it opens the node's ARM card | after STOP, SAFE and the KEEPALIVE due |
 | SRV_SAFE | SAFE NODE's tap | after a STOP owed, before the KEEPALIVE |
 | LANG | once a link after INFO, and on each change of the panel's language | last |
 
@@ -345,10 +345,20 @@ every error.
 
 The control task hands the client its state every pass
 (`srv_faults_follow()` in `panel_supply.c`): the pass's time, the STOP
-latch or a dead touch, and the stops and errors counted. The node's STOP
-and PANEL LOST latches end only with an ARM the node takes, so after any
-stop the node's heartbeat edges again only after ARM NODE's hold; SAFE NODE
-then leaves it linked, beating and SAFE.
+latch or a dead touch, and the stops and errors counted.
+
+ARM NODE arms nothing by itself: the node opens its ARM card
+([The ARM card](#the-arm-card)), and the page reads `CONFIRM ON NODE`
+while the node's frame reads `ARM ASK`. The band reads
+`CONFIRM ON THE SERVO NODE: HOLD 2s ON ITS SCREEN WITHIN 10s` when the
+card opens and `ARM NOT CONFIRMED ON THE SERVO NODE: IT STAYS SAFE` when
+it closes without its hold. The node takes the panel's link only with an
+ARM held on its card: until then NODE LINK reads `LINKED, ARM FIRST` and
+the heartbeat stays low. The node's STOP and PANEL LOST latches end only
+with such an ARM as well, so after any stop the node's heartbeat edges
+again only after ARM NODE's hold and the hold on the node; SAFE NODE then
+leaves it linked, beating and SAFE. ARM ASK is SAFE: a node lost while its
+card waits is no error of the panel.
 
 ## The pages it reads
 

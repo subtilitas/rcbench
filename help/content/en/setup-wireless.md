@@ -252,17 +252,17 @@ The servo node is the remote servo node's display board, an ES3C28P beside its I
 | Servo node | ON, OFF | OFF | Bluetooth LE and the link to the bound node; OFF ends the link, and the node latches PANEL LOST |
 | Scan for node | `SCAN` | | a tap opens [Search](#search) and scans 10s for the servo nodes in range, `rcbench-srv-XXXX`; refused while ARMED or while the node has an output on |
 | Bound node | `NONE` or the node's name | `NONE` | a tap opens [Search](#search) on the last scan's list. RESET keeps the bound node |
-| Node link | `LINKED, HB ON`, `PANEL LOST, HB OFF`, `STOP, HB OFF`, `--` | | the node's view of the panel and whether its heartbeat wire edges |
+| Node link | `LINKED, HB ON`, `LINKED, ARM FIRST`, `PANEL LOST, HB OFF`, `STOP, HB OFF`, `--` | | the node's view of the panel and whether its heartbeat wire edges; `LINKED, ARM FIRST`: the node takes the link only with an ARM held on its screen |
 | IOmcu board | `4 RSN9 4.47`, `3 CORE2350B 4.45`, `NONE`, `IOMCU LOST`, `--` | | the board behind the node and its link protocol |
-| Node state | `SAFE`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | the node's switch to ARMED |
+| Node state | `SAFE`, `CONFIRM ON NODE`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | the node's switch to ARMED; `CONFIRM ON NODE` while the node's ARM card waits |
 | Rail | `OFF`, `RAIL STARTING`, `ON 6.02V`, `TRIPPED 0x1000` | | the servo rail and its voltage |
 | Input | `14.95V`, `--` | | the voltage that feeds the rail |
 | Ports on | `S1 S3`, `NONE` | | the ports switched on |
 | Faults | `NONE`, `0x0004` | | the IOmcu's faults |
-| Arm node | | | hold 2s: the node arms its IOmcu, which ends a STOP or PANEL LOST on the node. Locked without a state from the node and while a STOP is latched on the panel |
+| Arm node | | | hold 2s: the node shows its ARM card; a 2s hold on the node's screen within 10s arms its IOmcu, which ends a STOP or PANEL LOST on the node. The band reads `CONFIRM ON THE SERVO NODE: HOLD 2s ON ITS SCREEN WITHIN 10s`. Locked without a state from the node and while a STOP is latched on the panel |
 | Safe node | | | a tap: the node to SAFE |
 
-`--`: no state from the node for 500ms. The entry's word names what is on first: `ARMED` in red, `RAIL ON` and `PORTS ON` in amber, then `LINKED`, `STANDALONE`, `PANEL LOST` or `STOP`. A node lost while an output was on is an error: the bench goes to SAFE, every output off, `SERVO NODE LOST WITH AN OUTPUT ON: SWITCHED TO SAFE, ALL OUTPUTS OFF`. After a STOP the node's heartbeat runs again only after Arm node's hold; Safe node then leaves it SAFE.
+`--`: no state from the node for 500ms. The entry's word names what is on first: `ARMED` in red, `CONFIRM ON THE SERVO NODE`, `RAIL ON` and `PORTS ON` in amber, then `LINKED`, `STANDALONE`, `PANEL LOST` or `STOP`. A node lost while an output was on is an error: the bench goes to SAFE, every output off, `SERVO NODE LOST WITH AN OUTPUT ON: SWITCHED TO SAFE, ALL OUTPUTS OFF`. The node takes the panel's link only with an ARM held on its own screen; after a STOP the node's heartbeat runs again only after Arm node's hold and the hold on the node; Safe node then leaves it SAFE.
 
 ## The label printer
 
