@@ -284,7 +284,7 @@ static void srv_view(node_srv_view_t *v, unsigned n)
     v->supply[LINK_SP_V_MV] = 6000u;
     v->supply[LINK_SP_VIN_MV] = 15020u;
     v->win_a[LINK_SX_FLAGS] = LINK_SX_HAVE;
-    v->need_rows = node_srv_screen_rows(3u);
+    v->need_rows = node_srv_screen_rows(3u, 41u);
     v->read_rows = v->need_rows;
     v->prog[LINK_PG_COUNT] = 4u;
     for (unsigned q = 0; q < 4u; ++q) {

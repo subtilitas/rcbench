@@ -217,16 +217,25 @@ TEST_CASE(a_row_switched_off_is_never_due_and_comes_back_as_taken)
 
 TEST_CASE(each_board_wants_its_own_screen_rows)
 {
-    const uint32_t b3 = node_srv_poll_wanted(3u, false);
+    const uint16_t old = (uint16_t)(LINK_MINOR_RSN9_PASS - 1u);
+    const uint32_t b3 = node_srv_poll_wanted(3u, 41u, false);
     CHECK_EQ(b3, (1u << NODE_SRV_ROW_PASS) | (1u << NODE_SRV_ROW_PASS_STAT));
-    const uint32_t b4 = node_srv_poll_wanted(4u, false);
+    const uint32_t b4 = node_srv_poll_wanted(4u, old, false);
     CHECK_EQ(b4, (1u << NODE_SRV_ROW_CHANNELS) | (1u << NODE_SRV_ROW_CHANNELS_HI));
-    CHECK_EQ(node_srv_poll_wanted(4u, true), b4 | (1u << NODE_SRV_ROW_BENCH));
-    CHECK_EQ(node_srv_poll_wanted(3u, true), b3 | (1u << NODE_SRV_ROW_BENCH));
-    CHECK_EQ(node_srv_poll_wanted(1u, false), 0u);
-    CHECK_EQ(node_srv_poll_wanted(0u, true), 1u << NODE_SRV_ROW_BENCH);
+    CHECK_EQ(node_srv_poll_wanted(4u, old, true), b4 | (1u << NODE_SRV_ROW_BENCH));
+    CHECK_EQ(node_srv_poll_wanted(3u, 41u, true), b3 | (1u << NODE_SRV_ROW_BENCH));
+    /* Board 4 from 4.46 serves PASS: it reads PASS as board 3 does. */
+    CHECK_EQ(node_srv_poll_wanted(4u, LINK_MINOR_RSN9_PASS, false), b3);
+    CHECK_EQ(node_srv_poll_wanted(4u, LINK_MINOR_RSN9_PASS, true),
+             b3 | (1u << NODE_SRV_ROW_BENCH));
+    CHECK(!node_srv_has_pass(4u, old));
+    CHECK(node_srv_has_pass(4u, LINK_MINOR_RSN9_PASS));
+    CHECK(node_srv_has_pass(3u, 41u));
+    CHECK(!node_srv_has_pass(1u, LINK_PROTOCOL_MINOR));
+    CHECK_EQ(node_srv_poll_wanted(1u, LINK_PROTOCOL_MINOR, false), 0u);
+    CHECK_EQ(node_srv_poll_wanted(0u, 0u, true), 1u << NODE_SRV_ROW_BENCH);
     /* Every conditional row is one some board wants. */
-    CHECK_EQ(b3 | b4 | node_srv_poll_wanted(0u, true), NODE_SRV_ROWS_COND);
+    CHECK_EQ(b3 | b4 | node_srv_poll_wanted(0u, 0u, true), NODE_SRV_ROWS_COND);
 }
 
 TEST_CASE(a_new_identity_makes_every_row_due_again_as_switched)

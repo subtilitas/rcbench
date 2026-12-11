@@ -23,7 +23,8 @@
  * 155px wide: the 0.5px of the mock-up go to the second.
  *
  * Active, as the IOmcu decides it for the rail (active_ports() of
- * iomcu_rsn.c, rsn9_glue_active()): PASS-THROUGH on PASS (board 3), a slot
+ * iomcu_rsn.c, rsn9_glue_active()): PASS-THROUGH on PASS (board 3, board
+ * 4 from protocol 4.46), a slot
  * of OUTPUTS bound to the output's pin, or a programming port of PROG with
  * a function on it (`S3 PG`).  SOURCE BENCH, every channel's at the
  * IOmcu's start, is not active by itself.  Nothing is drawn until every
@@ -48,9 +49,10 @@
  * (node_srv_post_power()); a refused ON shows in the band for
  * NSS_NOTE_MS.
  *
- * Board 3 measures each output's pulse (PASS OUT_US); board 4 shows the
- * pulse its PWM slot is commanded to while ARMED (nsb_pulse_us()) and
- * nothing for pulse in, frame rate and missed frames.
+ * Board 3, and board 4 from protocol 4.46, measure each output's pulse
+ * (PASS OUT_US); board 4 before 4.46 shows the pulse its PWM slot is
+ * commanded to while ARMED (nsb_pulse_us()) and nothing for pulse in,
+ * frame rate and missed frames.
  *
  * Texts are English unless a linked panel wrote LANG German.  SAFE,
  * ARMED, FAILSAFE, STANDALONE, PASS-THROUGH and BENCH stay English.
@@ -125,7 +127,7 @@ typedef enum {
 
 /** @brief What drives an active channel. */
 typedef enum {
-    NSS_SRC_PASS = 0, /**< PASS-THROUGH: the receiver's pulse, board 3 */
+    NSS_SRC_PASS = 0, /**< PASS-THROUGH: the receiver's pulse, boards 3 and 4 */
     NSS_SRC_BENCH,    /**< BENCH: the bank's output */
     NSS_SRC_THROTTLE, /**< a throttle of the bank */
     NSS_SRC_PROG,     /**< a programming port's pin: a session or its pulse */
@@ -185,6 +187,8 @@ typedef struct {
     uint8_t    pill;       /**< nss_pill_t */
     uint8_t    data;       /**< nss_data_t */
     uint8_t    board;      /**< IDENTITY's board, 0 none */
+    bool       measured;   /**< the IOmcu serves PASS (node_srv_has_pass()):
+                                the pulses are measured */
     uint8_t    n;          /**< active channels */
     nss_chan_t ch[NSB_OUTS]; /**< them, S1 first */
     bool       top_ok;     /**< the rail's voltage is known */

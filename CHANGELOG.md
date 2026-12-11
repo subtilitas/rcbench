@@ -6,6 +6,27 @@ history is in git.
 
 ## Unreleased
 
+### Added
+
+- The rsn9 carrier (board 4) passes the receiver inputs IN1 to IN9 through
+  to the servo outputs S1 to S9, as board 3 does: link protocol 4.46
+  serves PASS (0x41) and PASS_STAT (0x42) on board 4 with board 3's
+  rules, SOURCE OFF, PASS-THROUGH or BENCH per channel, a PASS-THROUGH
+  output MIRROR's only while ARMED for its channel's role and driven low
+  on SAFE, a STOP, the failsafe, a lost heartbeat and every error. Board
+  4's S1 is GPIO 20 and IN1 GPIO 21: each channel sits on the capture pair
+  of its own output (`pass_page_outs()`), and a board table that is no
+  permutation of the 9 pairs leaves PASS-THROUGH refused. PIO0 holds
+  MIRROR and CAPTURE (6 words, 2 state machines), the fixed DMA channels
+  are 3 as on board 3, and `tools/pio_budget.py` holds board 4 to board
+  3's output and session table. The rsn9 console image has no
+  pass-through: with the 64KiB capture ring it overflows SRAM by 28,048
+  bytes.
+- The servo node reads PASS and PASS_STAT from a board 4 at 4.46 or later:
+  its `S<k> PT` tiles, RX LOST, and the measured pulse in, pulse out,
+  frame rate and missed frames, as on board 3. A board 4 before 4.46 keeps
+  the commanded pulse from CHANNELS.
+
 ## 0.24.0-rc5 - 2026-12-11
 
 0.24.0-rc5 is the fifth release candidate of 0.24.0. A release

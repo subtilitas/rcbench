@@ -633,10 +633,10 @@ abgelehnter Frame an ihrem 0x00.
 | POWER lesen, 6 Register | 100ms |
 | SUPPLY lesen, 18 Register | 100ms |
 | SENSE_WIN_A und SENSE_WIN_B lesen, je 32 Register | 50ms |
-| PASS lesen, 31 Register | 50ms, Board 3 |
-| CHANNELS und CHANNELS_HI lesen, je 8 Register | 50ms, Board 4 |
+| PASS lesen, 31 Register | 50ms, Board 3, Board 4 ab 4.46 |
+| CHANNELS und CHANNELS_HI lesen, je 8 Register | 50ms, Board 4 vor 4.46 |
 | BENCH lesen, 13 Register | 50ms, solange ein Ausgang als Gas gebunden ist |
-| PASS_STAT lesen, 29 Register | 500ms, Board 3 |
+| PASS_STAT lesen, 29 Register | 500ms, Board 3, Board 4 ab 4.46 |
 | OUTPUTS, OUTPUTS_HI, CHAN_CFG und CHAN_CFG_HI lesen, je 32 Register | 1000ms |
 | PROG lesen, 28 Register | 1000ms |
 | POWER schreiben: RAIL oder PORT_WANT, auf Board 3 auch SUPPLY OUTPUT, vom Bildschirm | ein EIN nach 2s Halten, einmal gesendet; ein AUS beim Druck, vor jedem Lesen und wiederholt bis zur Antwort; danach POWER und SUPPLY neu gelesen |

@@ -4,10 +4,13 @@
  *        with their microsecond stamps, turned into pulse widths, frame
  *        periods, missed frames, glitches and lost signals.
  *
- * The capture (rp2350/pass.pio) samples 18 pins, GPIO 16 to GPIO 33 of the
- * remote servo node, and pushes the whole state on every change.  Bit b of
- * a state is GPIO 16 + b: an even bit is output channel b / 2, an odd bit
- * input channel (b - 1) / 2.  Every pin is decoded by the same rules:
+ * The capture (rp2350/pass.pio) samples 18 pins, GPIO 16 to GPIO 33, and
+ * pushes the whole state on every change.  Bit b of a state is GPIO 16 + b.
+ * The pins come in 9 pairs: pair j is output GPIO 16 + 2j (bit 2j) and
+ * its input GPIO 17 + 2j (bit 2j + 1).  A board numbers its channels in
+ * its own order and maps each to its pair by the output's GPIO
+ * (pass_pair_of_pin()): on board 3 channel k is pair k, on board 4 S1 is
+ * GPIO 20, pair 2.  Every pin is decoded by the same rules:
  *
  *   pulse width   fall stamp less rise stamp, 1us resolution.
  *   glitch        a high under PASS_PULSE_MIN_US (400us) or over
@@ -47,16 +50,35 @@
 extern "C" {
 #endif
 
-/** @brief Channels: 9 inputs, 9 outputs. */
+/** @brief Channels and pairs: 9 inputs, 9 outputs. */
 #define PASS_CHANNELS      9u
 /** @brief Pins the capture samples, GPIO 16 to GPIO 33. */
 #define PASS_PINS          18u
 /** @brief The bits of a state that are pins. */
 #define PASS_PIN_MASK      0x3FFFFu
-/** @brief The state bit of input channel @p k (0 to 8). */
-#define PASS_IN_BIT(k)     (2u * (unsigned)(k) + 1u)
-/** @brief The state bit of output channel @p k (0 to 8). */
-#define PASS_OUT_BIT(k)    (2u * (unsigned)(k))
+/** @brief The first pin the capture samples: pair 0's output. */
+#define PASS_PIN0          16u
+/** @brief The state bit of pair @p j's input (0 to 8). */
+#define PASS_IN_BIT(j)     (2u * (unsigned)(j) + 1u)
+/** @brief The state bit of pair @p j's output (0 to 8). */
+#define PASS_OUT_BIT(j)    (2u * (unsigned)(j))
+/** @brief No pair: pass_pair_of_pin() of a GPIO that is no pair's output. */
+#define PASS_NO_PAIR       0xFFu
+
+/**
+ * @brief The pair whose output is GPIO @p pin.
+ *
+ * @param pin  A GPIO.
+ * @return     0 to 8 for GPIO 16 to GPIO 32 even; PASS_NO_PAIR otherwise.
+ */
+static inline uint8_t pass_pair_of_pin(unsigned pin)
+{
+    if (pin < PASS_PIN0 || pin > PASS_PIN0 + 2u * (PASS_CHANNELS - 1u)
+        || ((pin - PASS_PIN0) & 1u) != 0u) {
+        return PASS_NO_PAIR;
+    }
+    return (uint8_t)((pin - PASS_PIN0) / 2u);
+}
 
 /** @brief The shortest high taken as a pulse, us. */
 #define PASS_PULSE_MIN_US  400u

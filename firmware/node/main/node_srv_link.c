@@ -666,8 +666,9 @@ static bool pw_run(int part)
 
 /**
  * @brief Switch the conditional rows of the poll for the board and the
- *        bindings in the view: PASS and PASS_STAT on board 3, CHANNELS on
- *        board 4, BENCH while an output is bound as a throttle.
+ *        bindings in the view: PASS and PASS_STAT on board 3 and on board
+ *        4 from 4.46, CHANNELS on board 4 before it, BENCH while an output
+ *        is bound as a throttle.
  */
 static void apply_rows(void)
 {
@@ -676,7 +677,8 @@ static void apply_rows(void)
     nsb_outputs(s_board, s_view.outputs, s_view.chan_cfg,
                 nsb_cfg_read(s_view.read_rows), outs);
     taskEXIT_CRITICAL(&s_view_mux);
-    const uint32_t want = node_srv_poll_wanted(s_board, nsb_throttles(outs) != 0u);
+    const uint32_t want = node_srv_poll_wanted(s_board, s_minor,
+                                               nsb_throttles(outs) != 0u);
     for (unsigned k = 0; k < (unsigned)NODE_SRV_ROWS; ++k) {
         if ((NODE_SRV_ROWS_COND & (1u << k)) != 0u) {
             node_srv_poll_set(&s_poll, (node_srv_row_t)k, (want & (1u << k)) != 0u);
@@ -714,7 +716,7 @@ static void do_identity(void)
              ok ? "taken" : "refused: board 3 at protocol 4.41 or later only");
     /* A new IDENTITY: what was read before it is not drawn, and every row
      * is read again before the screen shows the board. */
-    const uint32_t need = ok ? node_srv_screen_rows(s_board) : 0u;
+    const uint32_t need = ok ? node_srv_screen_rows(s_board, s_minor) : 0u;
     taskENTER_CRITICAL(&s_view_mux);
     memcpy(s_view.identity, reply.regs, (size_t)LINK_ID_COUNT * sizeof(uint16_t));
     node_srv_view_forget(&s_view, need);

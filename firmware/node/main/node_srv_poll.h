@@ -16,11 +16,11 @@
  * | NODE_SRV_ROW_SUPPLY | read SUPPLY, 18 registers | 100ms |
  * | NODE_SRV_ROW_WIN_A | read SENSE_WIN_A, 32 registers | 50ms |
  * | NODE_SRV_ROW_WIN_B | read SENSE_WIN_B, 32 registers | 50ms |
- * | NODE_SRV_ROW_PASS | read PASS, 31 registers | 50ms; board 3 only |
- * | NODE_SRV_ROW_CHANNELS | read CHANNELS, 8 registers | 50ms; board 4 only |
- * | NODE_SRV_ROW_CHANNELS_HI | read CHANNELS_HI, 8 registers | 50ms; board 4 only |
+ * | NODE_SRV_ROW_PASS | read PASS, 31 registers | 50ms; board 3, board 4 from 4.46 |
+ * | NODE_SRV_ROW_CHANNELS | read CHANNELS, 8 registers | 50ms; board 4 before 4.46 |
+ * | NODE_SRV_ROW_CHANNELS_HI | read CHANNELS_HI, 8 registers | 50ms; board 4 before 4.46 |
  * | NODE_SRV_ROW_BENCH | read BENCH, 13 registers | 50ms while an output is bound as a throttle |
- * | NODE_SRV_ROW_PASS_STAT | read PASS_STAT, 29 registers | 500ms; board 3 only |
+ * | NODE_SRV_ROW_PASS_STAT | read PASS_STAT, 29 registers | 500ms; board 3, board 4 from 4.46 |
  * | NODE_SRV_ROW_OUTPUTS | read OUTPUTS, 32 registers | 1000ms |
  * | NODE_SRV_ROW_OUTPUTS_HI | read OUTPUTS_HI, 32 registers | 1000ms |
  * | NODE_SRV_ROW_CHAN_CFG | read CHAN_CFG, 32 registers | 1000ms |
@@ -67,11 +67,11 @@ typedef enum {
     NODE_SRV_ROW_SUPPLY,      /**< read SUPPLY */
     NODE_SRV_ROW_WIN_A,       /**< read SENSE_WIN_A */
     NODE_SRV_ROW_WIN_B,       /**< read SENSE_WIN_B */
-    NODE_SRV_ROW_PASS,        /**< read PASS: board 3 */
-    NODE_SRV_ROW_CHANNELS,    /**< read CHANNELS: board 4 */
-    NODE_SRV_ROW_CHANNELS_HI, /**< read CHANNELS_HI: board 4 */
+    NODE_SRV_ROW_PASS,        /**< read PASS: node_srv_has_pass() */
+    NODE_SRV_ROW_CHANNELS,    /**< read CHANNELS: board 4 without PASS */
+    NODE_SRV_ROW_CHANNELS_HI, /**< read CHANNELS_HI: board 4 without PASS */
     NODE_SRV_ROW_BENCH,       /**< read BENCH: a throttle bound */
-    NODE_SRV_ROW_PASS_STAT,   /**< read PASS_STAT: board 3 */
+    NODE_SRV_ROW_PASS_STAT,   /**< read PASS_STAT: node_srv_has_pass() */
     NODE_SRV_ROW_OUTPUTS,     /**< read OUTPUTS */
     NODE_SRV_ROW_OUTPUTS_HI,  /**< read OUTPUTS_HI */
     NODE_SRV_ROW_CHAN_CFG,    /**< read CHAN_CFG */
@@ -121,13 +121,24 @@ void node_srv_poll_init(node_srv_poll_t *p);
 void node_srv_poll_set(node_srv_poll_t *p, node_srv_row_t row, bool on);
 
 /**
+ * @brief Whether the IOmcu serves PASS and PASS_STAT: board 3, and board
+ *        4 from protocol 4.46 (LINK_MINOR_RSN9_PASS).
+ * @param hardware IDENTITY's board.
+ * @param minor    IDENTITY's protocol minor.
+ * @return true when it does.
+ */
+bool node_srv_has_pass(uint16_t hardware, uint16_t minor);
+
+/**
  * @brief The conditional rows a board and its bindings want.
- * @param hardware IDENTITY's board: 3 reads PASS and PASS_STAT, 4 reads
- *                 CHANNELS and CHANNELS_HI.
+ * @param hardware IDENTITY's board: with PASS (node_srv_has_pass()) PASS
+ *                 and PASS_STAT, board 4 without it CHANNELS and
+ *                 CHANNELS_HI.
+ * @param minor    IDENTITY's protocol minor.
  * @param throttle An output is bound as a throttle: BENCH.
  * @return A mask of 1 << row, within NODE_SRV_ROWS_COND.
  */
-uint32_t node_srv_poll_wanted(uint16_t hardware, bool throttle);
+uint32_t node_srv_poll_wanted(uint16_t hardware, uint16_t minor, bool throttle);
 
 /**
  * @brief The row due first.
@@ -167,9 +178,10 @@ void node_srv_poll_restart(node_srv_poll_t *p);
  *        row switched on at the start and the board's conditional rows,
  *        BENCH and CONTROL left out.
  * @param hardware IDENTITY's board.
+ * @param minor    IDENTITY's protocol minor.
  * @return A mask of 1 << row.
  */
-uint32_t node_srv_screen_rows(uint16_t hardware);
+uint32_t node_srv_screen_rows(uint16_t hardware, uint16_t minor);
 
 /**
  * @brief Forget the pages read before a new IDENTITY: every page the poll

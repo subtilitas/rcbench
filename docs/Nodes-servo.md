@@ -32,7 +32,7 @@ The graph is 144px high with 0 to 3 active outputs, 123px with 4 to 6 and
 ![One active output: one tile of 312px](img/node-srv-1.png)
 
 An output is active by the IOmcu's own rule for the rail: its SOURCE on
-PASS is PASS-THROUGH (board 3 only), a slot of OUTPUTS or OUTPUTS_HI is
+PASS is PASS-THROUGH (board 3, and board 4 from protocol 4.46), a slot of OUTPUTS or OUTPUTS_HI is
 bound to its pin, or a programming port of PROG with a function other
 than NONE holds its pin (`S3 PG`, a programming session or the port's
 pulse; a port refused in FLAGS holds none). SOURCE BENCH, every channel's at the IOmcu's start, is not active
@@ -79,10 +79,11 @@ A tap on a tile opens the channel view of that output: its name and GPIO
 `PROGRAMMING PORT` or the throttle's protocol in amber), and in two columns pulse in and pulse out, the input's
 frame rate and the frames missed since PASS_STAT's last reset, current
 and peak, voltage and port power. A throttle shows THROTTLE in place of
-pulse out and SPEED in place of current. Board 3 measures both pulses;
-board 4 shows the pulse its PWM slot is commanded to while ARMED
-(CHAN_CFG's MIN_US plus the command's share of MAX_US - MIN_US) and `--`
-for pulse in, frame rate and missed frames. An output that goes inactive
+pulse out and SPEED in place of current. Board 3, and board 4 from
+protocol 4.46, measure both pulses; board 4 before 4.46 shows the pulse
+its PWM slot is commanded to while ARMED (CHAN_CFG's MIN_US plus the
+command's share of MAX_US - MIN_US) and `--` for pulse in, frame rate and
+missed frames. An output that goes inactive
 while its view is open returns the screen to the overview.
 
 ## Touch
@@ -247,10 +248,11 @@ shows.
 
 The rows from PASS on in the table of
 [The link to the Core2350B](Nodes.md#the-link-to-the-core2350b) feed the
-screen: PASS and PASS_STAT on board 3, CHANNELS and CHANNELS_HI on board
-4 (it has no PASS page; board 3 needs no commanded pulse), BENCH while an
+screen: PASS and PASS_STAT on board 3 and on board 4 from 4.46, CHANNELS
+and CHANNELS_HI on board 4 before 4.46 (it has no PASS page there; with
+PASS the screen needs no commanded pulse), BENCH while an
 output is bound as a throttle, OUTPUTS and CHAN_CFG with their HI halves
-and PROG every 1000ms on both. On board 3 they add about 220 link frames a
+and PROG every 1000ms on both. With PASS they add about 220 link frames a
 second (PASS 160, BENCH 65 while a throttle is bound, PASS_STAT 16, OUTPUTS
 and CHAN_CFG 32, PROG 1): at 17 bytes a frame at most and 10 bits a byte, about 4% of
 the 1Mbaud line.

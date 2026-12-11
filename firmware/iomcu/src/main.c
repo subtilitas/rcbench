@@ -213,6 +213,12 @@ static const link_page_t k_pages[] = {
     /* The rsn9 carrier's rail controller behind the same page, with its
      * registers 6 to 12, PORT_SET and PORT_CLR (iomcu_rsn9.c). */
     { LINK_PAGE_POWER, LINK_PW_COUNT_BITS, power_page_rd, power_page_wr },
+#if IOMCU_PASS
+    /* The pass-through and its capture, as on board 3 (iomcu_pass.c); not
+     * in the console image. */
+    { LINK_PAGE_PASS,      LINK_PA_COUNT,  thru_read,      thru_write },
+    { LINK_PAGE_PASS_STAT, LINK_PT_COUNT,  thru_stat_read, thru_stat_write },
+#endif
 #endif
     { LINK_PAGE_UPDATE_CTL,  LINK_UPD_COUNT,      update_hw_ctl_read,
       update_hw_ctl_write },
