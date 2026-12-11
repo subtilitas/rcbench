@@ -240,7 +240,7 @@ types only.
 | 0x0F | AXIS | 2 | 0 X, 1 Y: NODE AXIS, kept in NVS | angle |
 | 0x10 | ARC | 2 | 10, 20, 30, 45, 60 or 90 (`rcnode_arc_ok()`): ARC SCALE in °, kept | angle |
 | 0x11 | OWNLEN | 3 | 16 bits, 0 or 10 to 500: the node's own LENGTH in mm, kept; the LENGTH a linked panel writes (0x0E) still takes its place while the link stands | angle |
-| 0x12 | CAL | 3 | byte 1 the command: 0 STATUS (a settings packet now, nothing changes), 1 START (a new session: every face forgotten), 2 FACE (gather the face in byte 2, 0 to 5), 3 SOLVE (solve the 6 faces; kept in NVS when accepted), 4 CANCEL (end the session; the calibration before stays); byte 2 the face for FACE, 0 for the others | angle |
+| 0x12 | CAL | 3 | byte 1 the command: 0 STATUS (a settings packet at once, nothing changes), 1 START (a new session: every face forgotten), 2 FACE (gather the face in byte 2, 0 to 5), 3 SOLVE (solve the 6 faces; kept in NVS when accepted), 4 CANCEL (end the session; the calibration before stays); byte 2 the face for FACE, 0 for the others | angle |
 
 The angle role takes RUN, OFF, CONFIG, NAME, ROLE, ZERO, LENGTH, AXIS,
 ARC, OWNLEN and CAL; it

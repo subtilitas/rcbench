@@ -172,6 +172,7 @@ buttons never show, and the console's `ang zero` and `ang cal` remain.
 | ![ZERO SET](img/rnode-zero-set.png) | the 2s after a ZERO |
 | ![ZERO refused](img/rnode-zero-panel.png) | ZERO tapped while linked |
 | ![ZERO and SETUP hidden](img/rnode-angle-hidden.png) | 5s after the last touch: a tap shows them |
+| ![REMOTE CALIBRATION](img/rnode-angle-remote.png) | a central runs CALIBRATE |
 | ![WARMING UP](img/rnode-angle-warming.png) | after power-up: the temperature rises 0.4°C/min |
 | ![ZERO refused while warming](img/rnode-zero-warming.png) | ZERO tapped while the node warms up |
 | ![BATTERY LOW](img/rnode-battery-low.png) | the cell at 3.48V: the battery at 20% in amber |
@@ -305,6 +306,7 @@ whole samples). `ang raw` prints the next 20 batches as read
 | --- | --- |
 | ![A step under way](img/rnode-cal-step.png) | step 3, USB-C UP, held still 1.2s of 2s |
 | ![A step begun again](img/rnode-cal-moved.png) | step 3 begun again 0.3s ago: `MOVED 11mg` in amber |
+| ![A step while warming up](img/rnode-cal-warming.png) | step 3 while the node warms up: no face is taken |
 | ![A step taken](img/rnode-cal-taken.png) | the face taken: its \|g\|, the next face, NEXT |
 | ![The result](img/rnode-cal-result.png) | \|g\| of each face calibrated, ACCEPTED, SAVED |
 | ![Refused](img/rnode-cal-refused.png) | REFUSED: AGAIN or DONE |
