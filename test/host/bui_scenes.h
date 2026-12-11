@@ -393,11 +393,11 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
                    || strcmp(name, "angle-hold") == 0) {
             /* 5s after the last touch; the C6-1.47 2.4s into its hold. */
             b->now += NB_BTN_MS;
-            (void)nb_touch(&b->s, false, b->now);
+            (void)nb_touch(&b->s, false, false, b->now);
             if (strcmp(name, "angle-hold") == 0) {
-                (void)nb_touch(&b->s, true, b->now);
+                (void)nb_touch(&b->s, true, false, b->now);
                 b->now += 2400u;
-                (void)nb_touch(&b->s, true, b->now);
+                (void)nb_touch(&b->s, true, false, b->now);
             }
         } else if (strcmp(name, "angle-warming") == 0
                    || strcmp(name, "zero-warming") == 0) {

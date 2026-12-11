@@ -164,7 +164,9 @@ stehen, und jede Berührung startet die 5s neu. Solange sie verborgen sind,
 zeigt die Leiste `TIPPEN: TASTEN`. Der C6-1.47 zeigt sie stattdessen nach
 5s Halten ([Der C6-1.47-Knoten](Nodes-c6147-de.md#touch)). Eine Berührung
 auf einem anderen Bildschirm zählt ebenso: zurück aus SETUP stehen die
-Tasten 5s. Beide Platinen mit der ANGLE-Rolle haben Touch; ohne Antwort
+Tasten 5s. Ein Popup der Selbsthaltung oder der Update-Bildschirm über der
+Startseite nimmt seine Berührungen selbst: sein erster Tipp erreicht AUS
+oder AN LASSEN. Beide Platinen mit der ANGLE-Rolle haben Touch; ohne Antwort
 des Touch-Controllers erscheinen die Tasten nie, und `ang zero` und
 `ang cal` an der Konsole bleiben.
 

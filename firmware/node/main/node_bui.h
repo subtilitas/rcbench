@@ -308,14 +308,18 @@ nrf_act_t nb_tap(nb_t *s, uint16_t act, bool off, uint32_t now_ms,
  *        shows nothing.  Shown, each read with a finger down keeps them
  *        NB_BTN_MS more; with none they hide NB_BTN_MS after the last.  A
  *        touch on another screen counts as a touch: home shows them
- *        NB_BTN_MS after it.
- * @param s      the state; NULL gives false
- * @param down   a finger is on the glass
- * @param now_ms the clock
+ *        NB_BTN_MS after it.  While another page covers the home (a
+ *        power popup, the update's screen) a touch is that page's: it
+ *        shows nothing, a hold under way ends, and the touch counts as one
+ *        on another screen.
+ * @param s       the state; NULL gives false
+ * @param down    a finger is on the glass
+ * @param covered another page is drawn over the home
+ * @param now_ms  the clock
  * @return true while the gesture under way is the one that showed them,
  *         or a hold: the caller drops its tap
  */
-bool nb_touch(nb_t *s, bool down, uint32_t now_ms);
+bool nb_touch(nb_t *s, bool down, bool covered, uint32_t now_ms);
 
 /**
  * @brief Whether the ANGLE home shows ZERO and SETUP.

@@ -153,7 +153,9 @@ They stay 5s (`NB_BTN_MS`) after the last touch, and each touch restarts
 the 5s. While they are hidden the strip reads `TAP: BUTTONS`. The C6-1.47
 shows them after a 5s hold instead
 ([The C6-1.47 node](Nodes-c6147.md#touch)). A touch on another screen
-counts as well: back from SETUP the buttons stand 5s. Both boards with the
+counts as well: back from SETUP the buttons stand 5s. A power popup or
+the update screen over the home takes its own touches: its first tap
+reaches OFF or KEEP ON. Both boards with the
 ANGLE role have touch; without an answer from the touch controller the
 buttons never show, and the console's `ang zero` and `ang cal` remain.
 
