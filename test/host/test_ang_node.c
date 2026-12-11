@@ -852,6 +852,35 @@ TEST_CASE(the_panels_length_goes_once_a_link_and_again_on_a_change)
     CHECK(g.w_ms[1] - g.w_ms[0] >= ANG_CTL_MS);
 }
 
+TEST_CASE(a_zero_held_by_the_warm_up_lets_length_go)
+{
+    rig_t g;
+    uint16_t v[8] = { 0u };
+    rig_up(&g);
+    run(&g, ANG_CTL_MS);                /* the CONFIG ask's pause */
+    frame(&g, 1500, -300, 9900u, 9900u, 0u);
+    CHECK(ang_node_zero(&g.c, g.now));
+    frame(&g, 1500, -300, 9900u, 9900u, RCNODE_ANF_WARMING);
+    g.len_mm = 60u;
+    config(&g, true, AR_ADDR);
+    run(&g, 1000u);
+    CHECK_EQ(zero_writes(&g), 0u);      /* owed, held back */
+    CHECK(g.c.zero_due);
+    CHECK_EQ(len_writes(&g, v, 8u), 1u);
+    CHECK_EQ(v[0], 60u);
+    g.len_mm = 120u;
+    config(&g, true, AR_ADDR);
+    run(&g, 1000u);
+    CHECK_EQ(len_writes(&g, v, 8u), 2u);
+    /* Warmed up: the ZERO goes, once. */
+    frame(&g, 1500, -300, 9900u, 9900u, 0u);
+    run(&g, 1000u);
+    CHECK_EQ(zero_writes(&g), 1u);
+    CHECK(!g.c.zero_due);
+    run(&g, 1000u);
+    CHECK_EQ(zero_writes(&g), 1u);
+}
+
 TEST_CASE(a_node_built_before_length_refuses_it_once_a_link)
 {
     rig_t g;
@@ -946,6 +975,7 @@ int main(void)
     RUN(writes_keep_250ms_apart_and_none_goes_before_info);
     RUN(off_ends_the_link_and_hides_the_frame);
     RUN(the_panels_length_goes_once_a_link_and_again_on_a_change);
+    RUN(a_zero_held_by_the_warm_up_lets_length_go);
     RUN(a_node_built_before_length_refuses_it_once_a_link);
     RUN(a_config_with_length_is_the_nodes_settings_too);
     RUN(the_nodes_unbind_flag_forgets_the_node);

@@ -318,6 +318,28 @@ static bool paced(const ang_node_t *c, uint32_t now_ms)
 }
 
 /**
+ * @brief Whether the last frame says the node warms up
+ *        (RCNODE_ANF_WARMING): it refuses ZERO then.
+ * @param c The controller.
+ * @return true while it does.
+ */
+static bool node_warming(const ang_node_t *c)
+{
+    return c->have_frame && (c->frame.flags & RCNODE_ANF_WARMING) != 0u;
+}
+
+/**
+ * @brief Whether an owed ZERO goes first: the other writes wait behind
+ *        it.  A ZERO the warm-up holds back stays owed and lets them go.
+ * @param c The controller.
+ * @return true while a ZERO is owed and the node is not warming up.
+ */
+static bool zero_first(const ang_node_t *c)
+{
+    return c->zero_due && !node_warming(c);
+}
+
+/**
  * @brief The ZERO owed, when the link takes a write and the node is not
  *        warming up.
  * @param c      The controller.
@@ -327,9 +349,7 @@ static bool paced(const ang_node_t *c, uint32_t now_ms)
 static bool write_due(ang_node_t *c, uint32_t now_ms)
 {
     /* A node warming up refuses ZERO: the write waits for its warm-up. */
-    const bool warming = c->have_frame
-                         && (c->frame.flags & RCNODE_ANF_WARMING) != 0u;
-    if (!c->zero_due || !c->info_ok || c->wr_op != 0u || warming
+    if (!c->zero_due || !c->info_ok || c->wr_op != 0u || node_warming(c)
         || !bleu_can_send(&c->b) || !paced(c, now_ms)) {
         return false;
     }
@@ -361,7 +381,7 @@ static bool length_due(ang_node_t *c, uint32_t now_ms)
                       && !(mm == RCNODE_LEN_NONE
                            && c->len_sent == ANG_LEN_UNSENT);
     if (!owed || c->len_none || !c->info_ok || c->wr_op != 0u
-        || c->zero_due || !bleu_can_send(&c->b) || !paced(c, now_ms)) {
+        || zero_first(c) || !bleu_can_send(&c->b) || !paced(c, now_ms)) {
         return false;
     }
     rcnode_ctl_t w;
@@ -402,7 +422,7 @@ bool ang_node_step(ang_node_t *c, uint32_t now_ms, bool armed,
     }
     /* The node's own settings after the ZERO, ANG_CTL_MS from it. */
     if (ncl_send(&c->nc, &c->b,
-                 c->info_ok && c->wr_op == 0u && !c->zero_due
+                 c->info_ok && c->wr_op == 0u && !zero_first(c)
                      && paced(c, now_ms),
                  armed, now_ms)) {
         c->wr_any = true;
