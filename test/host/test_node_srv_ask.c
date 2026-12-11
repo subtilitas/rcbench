@@ -248,6 +248,32 @@ TEST_CASE(a_hold_confirms_only_the_card_it_started_on)
     CHECK_EQ(node_srv_ask_confirm(&a, &p, a.seq, 3000u), NODE_SRV_ARM_OK);
 }
 
+TEST_CASE(a_changed_request_needs_a_new_hold)
+{
+    node_srv_pol_t p;
+    nsa_t a;
+    linked_at(&p, &a, 0u);
+    nsa_request(&a, LINK_ARM_ALL, k_addr, 0u);
+    const uint8_t first = a.seq;
+    /* The same request again renews the card, the hold stands. */
+    nsa_request(&a, LINK_ARM_ALL, k_addr, 500u);
+    CHECK_EQ(a.seq, first);
+    /* Other roles: a new card, the hold begun on the first confirms
+     * nothing. */
+    nsa_request(&a, 0x0002u, k_addr, 1000u);
+    CHECK(a.seq != first);
+    CHECK_EQ(run(&p, &a, 1000u, 3000u), NSA_END_NONE);
+    CHECK_EQ(node_srv_ask_confirm(&a, &p, first, 3000u), NODE_SRV_ARM_NO_PANEL);
+    CHECK_EQ(p.arm, NODE_SRV_SAFE);
+    /* Another central: a new card again. */
+    static const uint8_t other[6] = { 0x20, 0x5B, 0x4F, 0x3B, 0x01, 0x5D };
+    const uint8_t second = a.seq;
+    nsa_request(&a, 0x0002u, other, 3000u);
+    CHECK(a.seq != second);
+    CHECK_EQ(node_srv_ask_confirm(&a, &p, second, 3000u), NODE_SRV_ARM_NO_PANEL);
+    CHECK_EQ(p.arm, NODE_SRV_SAFE);
+}
+
 TEST_CASE(a_refused_arm_after_the_hold_leaves_the_node_safe)
 {
     node_srv_pol_t p;
@@ -274,6 +300,7 @@ int main(void)
     RUN(a_link_loss_or_a_silent_keepalive_closes_the_card);
     RUN(a_stop_during_the_hold_closes_the_card_and_arms_nothing);
     RUN(a_hold_confirms_only_the_card_it_started_on);
+    RUN(a_changed_request_needs_a_new_hold);
     RUN(a_refused_arm_after_the_hold_leaves_the_node_safe);
     return test_summary("node_srv_ask");
 }

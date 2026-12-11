@@ -321,7 +321,7 @@ weiter; deren Prüfungen folgen wie zuvor.
 | die Verbindung endet, oder 300ms kein KEEPALIVE | die Karte schließt |
 | STOP, oder ein KEEPALIVE mit STOP-Flag | die Karte schließt; der STOP hält wie immer |
 | SAFE vom Panel | die Karte schließt |
-| ein weiteres ARM | die Karte übernimmt Wert und Adresse, ihre 10s beginnen neu |
+| ein weiteres ARM | dieselben Rollen vom selben Central: ihre 10s beginnen neu, ein laufendes Halten bleibt; andere Rollen oder ein anderes Central: eine neue Karte, ein laufendes Halten bestätigt nichts |
 | der Druck auf `SCHIENE AUS` (Schiene ein) | RAIL 0 sofort; die Karte bleibt |
 
 Ein Halten bestätigt nur die Karte, auf der es begann: eine Karte, die
