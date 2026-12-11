@@ -363,7 +363,7 @@ KEEPALIVE also etwa 100ms nach dem Druck; auf Hardware ist das nicht
 gemessen. Ein Write, der 50ms oder länger braucht, macht bei jedem
 Abschluss ein KEEPALIVE wieder fällig; ein offenes ARM oder LANG geht
 dann zuerst, solange das letzte KEEPALIVE jünger als 150ms ist und das
-STOP-Flag trug, das das Panel jetzt will. Bei Writes von 60 oder 100ms
+STOP-Flag trug, das das Panel will. Bei Writes von 60 oder 100ms
 gehen beide also binnen 300ms, und KEEPALIVEs erreichen den Knoten
 weniger als 300ms auseinander. Was auch immer die Writes anhält, die eigene Grenze des Knotens
 von 300ms für das Alter des KEEPALIVE beendet den Heartbeat und schreibt

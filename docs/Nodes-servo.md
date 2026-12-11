@@ -338,7 +338,7 @@ reaches the node within about 100ms of the press behind a KEEPALIVE in
 flight; this is not measured on hardware. A write that takes 50ms or more
 makes a KEEPALIVE due again at each completion; an ARM or LANG owed then
 goes first while the last KEEPALIVE is younger than 150ms and carried the
-STOP flag the panel now wants, so with writes of 60 or 100ms both go
+STOP flag the panel wants, so with writes of 60 or 100ms both go
 within 300ms and KEEPALIVEs reach the node less than 300ms apart. Whatever stops the writes, the
 node's own 300ms limit on the KEEPALIVE's age ends the heartbeat and
 writes the all-off writes ([Safety on the servo node](Nodes.md#safety-on-the-servo-node)).
