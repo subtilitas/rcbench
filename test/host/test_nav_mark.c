@@ -15,6 +15,8 @@
  * - the_power_node_counts_only_on_and_bound_with_source_node
  * - the_wired_ina228_fits_motor_and_esc_as_before
  * - a_bind_kept_while_the_menu_is_up_takes_the_mark_off
+ * - the_balance_node_fits_the_balance_tile
+ * - a_balance_node_change_repaints_the_tile
  * - demo_mode_is_off_by_default_and_the_mark_is_drawn
  * - demo_mode_hides_the_mark_and_keeps_the_sim_chip
  * - demo_mode_switched_back_off_draws_the_mark_on_the_next_frame
@@ -24,6 +26,8 @@
  */
 
 #include "nav_rig.h"
+
+#include "node_balance.h"
 
 /* ------------------------------------------------------- the simulation mark */
 
@@ -539,6 +543,79 @@ TEST_CASE(a_bind_kept_while_the_menu_is_up_takes_the_mark_off)
     CHECK_EQ(sunk_pixels(), marked);
 }
 
+/* ------------------------------------------------- BALANCE and the balance node */
+
+/** @brief The BALANCE tile's slot: row 2, column 3. */
+#define SLOT_BALANCE 6
+
+/** @brief A steady node report: valid, the index seen. */
+static rcnode_bal_report_t bal_report(void)
+{
+    rcnode_bal_report_t r;
+    memset(&r, 0, sizeof r);
+    r.hdr.type = RCNODE_T_BAL_REPORT;
+    r.flags = RCNODE_BF_VALID | RCNODE_BF_INDEX_SEEN | RCNODE_BF_DC_OK;
+    r.rpm = 8000u;
+    return r;
+}
+
+/* The IOmcu reports no vibration sensor.  The tile carries the mark exactly
+ * when the BALANCE screen shows SIMULATED: Balance node OFF or none bound.
+ * ON and bound takes it off, the link up or dropped. */
+TEST_CASE(the_balance_node_fits_the_balance_tile)
+{
+    pnode_rig((uint16_t)(LINK_CAP_ESC_DRIVE | LINK_CAP_SERVO_PWM));
+    node_balance_feed(false, NULL, 0u);                 /* OFF */
+    CHECK_EQ(node_balance_live()->live, NB_LIVE_SIMULATED);
+    CHECK(overview_screen_tile_marked(SLOT_BALANCE));
+
+    node_balance_feed(true, NULL, 0u);                  /* bound, no report */
+    CHECK(!overview_screen_tile_marked(SLOT_BALANCE));
+
+    rcnode_bal_report_t r = bal_report();
+    ++r.hdr.seq;
+    node_balance_feed(true, &r, 10u);                   /* link up */
+    CHECK_EQ(node_balance_live()->live, NB_LIVE_FRESH);
+    CHECK(!overview_screen_tile_marked(SLOT_BALANCE));
+
+    node_balance_feed(true, NULL, 0u);                  /* link lost */
+    CHECK_EQ(node_balance_live()->live, NB_LIVE_STALE);
+    CHECK(!overview_screen_tile_marked(SLOT_BALANCE));
+
+    node_balance_feed(false, NULL, 0u);                 /* OFF again */
+    CHECK(overview_screen_tile_marked(SLOT_BALANCE));
+    /* The other tiles do not follow the balance node. */
+    CHECK(overview_screen_tile_marked(4));              /* RECEIVER */
+    CHECK(!overview_screen_tile_marked(1));
+
+    /* The IOmcu's own vibration sensor fits it whatever the node says. */
+    pnode_rig((uint16_t)LINK_CAP_VIBRATION);
+    CHECK(!overview_screen_tile_marked(SLOT_BALANCE));
+}
+
+/* The next frame draws the tile again when the node comes or goes. */
+TEST_CASE(a_balance_node_change_repaints_the_tile)
+{
+    pnode_rig((uint16_t)LINK_CAP_ESC_DRIVE);
+    node_balance_feed(false, NULL, 0u);
+    ui_router_render(&cv, 0);
+    const int marked = sunk_pixels();
+
+    node_balance_feed(true, NULL, 0u);
+    ui_router_tick(0.016f);
+    ui_router_render(&cv, 0);
+    const int bound = sunk_pixels();
+    if (bound >= marked) {
+        T_FAIL("the node left the BALANCE mark drawn: %d then %d",
+               marked, bound);
+    }
+
+    node_balance_feed(false, NULL, 0u);
+    ui_router_tick(0.016f);
+    ui_router_render(&cv, 0);
+    CHECK_EQ(sunk_pixels(), marked);
+}
+
 /* ---------------------------------------------------------------- demo mode */
 
 #define BUF_PX ((size_t)W * H)
@@ -835,6 +912,8 @@ int main(void)
     RUN(the_power_node_counts_only_on_and_bound_with_source_node);
     RUN(the_wired_ina228_fits_motor_and_esc_as_before);
     RUN(a_bind_kept_while_the_menu_is_up_takes_the_mark_off);
+    RUN(the_balance_node_fits_the_balance_tile);
+    RUN(a_balance_node_change_repaints_the_tile);
     RUN(demo_mode_is_off_by_default_and_the_mark_is_drawn);
     RUN(demo_mode_hides_the_mark_and_keeps_the_sim_chip);
     RUN(demo_mode_switched_back_off_draws_the_mark_on_the_next_frame);

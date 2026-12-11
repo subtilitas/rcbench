@@ -235,6 +235,12 @@ was closed.
 
 ### Fixed
 
+- The overview's BALANCE tile carries SIMULATED exactly when the BALANCE
+  screen does: Balance node OFF or no node bound. With the node ON and
+  bound the mark is off, also while its link is down, and the tile is drawn
+  again when the node comes or goes. Before, the tile asked only for the
+  IOmcu's vibration capability and showed SIMULATED beside live readings.
+
 - The web flasher keeps a local file it was given while the board check
   after CONNECT on an RP2350 board redraws Check: the file input stays the
   same element across the redraw. Before, a file picked in the dialog

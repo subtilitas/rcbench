@@ -105,6 +105,18 @@ void node_balance_feed(bool present, const rcnode_bal_report_t *r,
 /** @brief The reading the screens show. @return Never NULL. */
 const nb_reading_t *node_balance_live(void);
 
+/**
+ * @brief Whether the readings are the node's: Balance node ON and a node
+ *        bound, whether or not its link is up now.
+ *
+ * False only while the screens show the model and SIMULATED: the BALANCE
+ * screen, MOTOR & ESC > BALANCE and the overview's BALANCE tile all take
+ * this word.
+ *
+ * @return true when the node is the configured source.
+ */
+bool node_balance_source(void);
+
 /** @brief The captures. @return Never NULL. */
 nb_session_t *node_balance_session(void);
 
