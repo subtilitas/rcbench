@@ -137,7 +137,7 @@ started, which is a different diagnosis from a bus with no errors.
 ## Protocol
 
 The protocol uses pages of up to 32 sixteen-bit registers, read and written in windows. The
-IOmcu transmits only in answer to a request. Protocol version 4.45. The
+IOmcu transmits only in answer to a request. Protocol version 4.46. The
 major version is register 0 of page 0. The major version changes when a register
 changes meaning or a page is renumbered. The minor version changes when a page or
 register is added at the end, where an older panel can ignore it.
@@ -275,7 +275,10 @@ point and report; the servo node reads them from a board 4 at 4.44 or
 later ([POWER on board 4](#power-on-board-4)). From 4.45 boards 3 and 4
 take POWER's write-only `PORT_SET` (13) and `PORT_CLR` (14), which add and
 clear `PORT_WANT` bits in one step; the servo node uses them on an IOmcu
-of 4.45 or later ([The POWER page](#the-power-page)).
+of 4.45 or later ([The POWER page](#the-power-page)). From 4.46 board 4
+serves PASS (0x41) and PASS_STAT (0x42) as board 3 does; the servo node
+reads them from a board 4 at 4.46 or later
+([The PASS and PASS_STAT pages](#the-pass-and-pass_stat-pages)).
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.
 
@@ -1183,8 +1186,8 @@ per 5s offer.
 | 0x3E | OUTPUTS_HI | read, write | slots 9 to 16, as OUTPUTS (since 4.41): four registers a slot. The two pages are judged as one bank: a pin or a channel two slots name is refused whichever page holds them |
 | 0x3F | BIND_CFG_HI | read, write | a CHAN_CFG_HI page prepared and not in force (since 4.41), as BIND_CFG |
 | 0x40 | BIND_OUT_HI | read, write | an OUTPUTS_HI page prepared and not in force (since 4.41), as BIND_OUT |
-| 0x41 | PASS | read, write | the remote servo node's pass-through and its pulse capture (since 4.41, board 3 only; boards 1 and 2 refuse it with BAD_PAGE): registers 0 to 8 `SOURCE` of channel k (0 OFF, 1 PASS-THROUGH, 2 BENCH), 9 to 17 `IN_US`, input k's last pulse in µs, 18 to 26 `OUT_US`, output k's last pulse as captured, 27 `LOST` (bit k: input k lost), 28 `WINDOW`, 29 `FLAGS`, 30 `GLITCH` (bit k: a glitch on input k). Registers 0 to 8 take writes; the rest refuse them with READ_ONLY. [The PASS and PASS_STAT pages](#the-pass-and-pass_stat-pages) has the rules |
-| 0x42 | PASS_STAT | read, write | the capture's counts (since 4.41, board 3 only): registers 0 to 8 `PERIOD`, input k's frame period in µs, 9 to 17 `MISSED`, 18 to 26 `FRAMES`, 27 `RESET`, 28 `GLITCHES`. Register 27 takes writes; the rest refuse them with READ_ONLY |
+| 0x41 | PASS | read, write | the remote servo node's pass-through and its pulse capture (board 3 since 4.41, board 4 since 4.46; boards 1 and 2, board 4 before 4.46 and the rsn9 console image refuse it with BAD_PAGE): registers 0 to 8 `SOURCE` of channel k (0 OFF, 1 PASS-THROUGH, 2 BENCH), 9 to 17 `IN_US`, input k's last pulse in µs, 18 to 26 `OUT_US`, output k's last pulse as captured, 27 `LOST` (bit k: input k lost), 28 `WINDOW`, 29 `FLAGS`, 30 `GLITCH` (bit k: a glitch on input k). Registers 0 to 8 take writes; the rest refuse them with READ_ONLY. [The PASS and PASS_STAT pages](#the-pass-and-pass_stat-pages) has the rules |
+| 0x42 | PASS_STAT | read, write | the capture's counts (board 3 since 4.41, board 4 since 4.46): registers 0 to 8 `PERIOD`, input k's frame period in µs, 9 to 17 `MISSED`, 18 to 26 `FRAMES`, 27 `RESET`, 28 `GLITCHES`. Register 27 takes writes; the rest refuse them with READ_ONLY |
 | 0x43 | POWER | read, write | the servo rail's master switch and the 9 port switches of the remote servo node (since 4.41, boards 3 and 4; boards 1 and 2 refuse it with BAD_PAGE): register 0 `RAIL` (0 or 1), 1 `FITTED` (bit k a switch on port k; 0 without the switches), 2 `PORT_ON` (bit k port k on as driven), 3 `PORT_WANT` (bit k the panel asks for port k), 4 `TRIPPED` (bits 0 to 8 channel k's critical alert flag, bit 9 CRIT_N low, bit 10 a switch in thermal shutdown, bit 11 a SENSE_LIMIT trip), 5 `BEC` (bit k port k read 500mV or more at the last BEC check). Registers 0 and 3 take writes; the rest refuse them with READ_ONLY. Board 4 from 4.44: 6 `RAIL_MV`, 7 `STATE`, 8 `REASON`, 9 `VIN_MV`, 10 `RAIL_V_MV`, 11 `HB_PAUSE`, 12 `CHECK`; register 6 takes writes ([POWER on board 4](#power-on-board-4)). Boards 3 and 4 from 4.45: 13 `PORT_SET` and 14 `PORT_CLR`, write only, read 0; board 3 reads 0 at 6 to 12 and refuses writes there with BAD_RANGE. [The POWER page](#the-power-page) has the rules |
 | 0x44 | `YGE_PROG` | read, write | programming for YGE ESCs over the ESC's telemetry wire on a programming port (since 4.42): state, line, result, the read copy's identity, operations ([Programming for YGE ESCs](LinkYge.md)) |
 | 0x45 | `YGE_DATA` | read, write | 32 values of the read copy, the draft or the last table received, the block `YGE_PROG` names (since 4.42) |
@@ -2300,7 +2303,22 @@ ESC wire and a YGE session on them.
 PASS (0x41) sets each of the node's 9 channels' output source and reports
 the pulses the capture measures; PASS_STAT (0x42) holds the counts
 (`shared/outputs/pass_page.c`, the decoder in `protocols/passthru`).
-Channel k's input is GPIO 17 + 2k, its output GPIO 16 + 2k.
+Board 3 serves them from 4.41, board 4 from 4.46. Channel k is servo
+output S(k + 1) and its receiver input IN(k + 1). The capture's pins come
+in 9 pairs, an output on GPIO 16 + 2j and its input on GPIO 17 + 2j; each
+board puts every channel on one pair, in its own order:
+
+| Board | S1 to S9, output GPIO | IN1 to IN9, input GPIO |
+| --- | --- | --- |
+| 3, the Core2350B | 16, 18, 20, 22, 24, 26, 28, 30, 32 | 17, 19, 21, 23, 25, 27, 29, 31, 33 |
+| 4, the rsn9 carrier | 20, 16, 18, 24, 22, 26, 28, 30, 32 | 21, 17, 19, 25, 23, 27, 29, 31, 33 |
+
+On board 4 the receiver inputs reach the RP2354B through the carrier's
+buffers. The order is the board's OUTBIND table (`out[]` of
+`shared/outputs/out_board_rsn.c` and `out_board_rsn9.c`); a table whose
+pins are no permutation of the 9 pairs leaves PASS-THROUGH refused and
+`FLAGS` bit 3 set (`pass_page_outs()`). Every rule below holds on both
+boards alike.
 
 Two PIO (programmable input/output) programs run in PIO0 from boot,
 before any output slot binds. MIRROR copies each input to its output
@@ -2380,7 +2398,8 @@ the decoder's counts as the new zero at once; 0 is taken and does
 nothing; above 1 is refused with BAD_VALUE. `PERIOD` is no count and stays.
 
 `test/host/test_pass_page.c` holds the pages,
-`test/host/test_pass_decode.c` the decoder, `test/host/test_pass_ring.c`
+`test/host/test_pass_page_rsn9.c` board 4's channel order, its figures
+and pads, `test/host/test_pass_decode.c` the decoder, `test/host/test_pass_ring.c`
 the ring and its lap, and `test/host/test_pass_pio.c` both PIO programs in
 a model of the state machine, end to end into the decoder.
 
@@ -2429,7 +2448,22 @@ notes, section 10.1, rules F1 to F13.
   TPS55285 belong to the rail. A write of a pin is refused with
   BAD_VALUE.
 - The PIO blocks run at GPIO base 16, as on board 3, and an output on PIO
-  goes into PIO1 or PIO2 (`shared/outputs/rsn_pio.h`).
+  goes into PIO1 or PIO2 (`shared/outputs/rsn_pio.h`). PIO0 holds MIRROR
+  and CAPTURE alone, 6 of its 32 words and 2 of its 4 state machines: no
+  PD mini UART. Its 2 free state machines take nothing, as every bind of
+  an output or a line claims them first. The fixed DMA channels are
+  board 3's 3 (CAPTURE 2, the UART link's receive 1); the VIN and RAIL
+  sampler reads the ADC FIFO from its interrupt and takes none. The
+  outputs, sessions and PPM limit of
+  [Throttle outputs on board 3](#throttle-outputs-on-board-3) hold
+  unchanged; `tools/pio_budget.py --board 4` holds them.
+- PASS and PASS_STAT (4.46): the pass-through of board 3 on the pairs of
+  [The PASS and PASS_STAT pages](#the-pass-and-pass_stat-pages), its 64KiB
+  ring in SRAM. The image runs from SRAM: from the end of its data to the
+  core stacks 16,380 bytes stay free for the heap (board 3: 16,948). The
+  rsn9 console image leaves the pass-through out: with the console's code
+  the ring overflows SRAM by 28,048 bytes, and that image refuses PASS
+  and PASS_STAT with BAD_PAGE.
 - The link runs on UART0 at 1Mbaud, TX GPIO 2 and RX GPIO 3, through the
   UART aux function. The heartbeat is GPIO 37.
 - The chip's stepping is judged as on board 3: before A4 nothing is driven,

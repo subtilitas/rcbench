@@ -24,7 +24,7 @@
  *                of board 3 (iomcu_link.h)
  * iomcu_rsn.c    the remote servo node only (IOMCU_BOARD=rsn): the chip's
  *                stepping, the POWER page and the rail and port switches
- * iomcu_pass.c   the remote servo node only: PASS, PASS_STAT, the
+ * iomcu_pass.c   boards 3 and 4 only: PASS, PASS_STAT, the
  *                pass-through's capture and its pads
  *
  * The helpers at the end are `static inline`, so the main loop and each
@@ -1438,8 +1438,22 @@ uint8_t power_page_wr(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
 
 /* iomcu_pass.c */
 /**
- * @brief MIRROR and CAPTURE started in PIO0 on an A4 chip of board 3, and
- *        the PASS and PASS_STAT pages at BENCH: before any slot binds.
+ * @brief The pass-through is in this image: boards 3 and 4, except the
+ *        rsn9 console image.  Its 64KiB capture ring and the console do not
+ *        fit the RP2354B's 520KB of SRAM together (the image runs from
+ *        SRAM, copy_to_ram); that image serves no PASS or PASS_STAT page.
+ */
+#if (defined(IOMCU_BOARD_RSN) && IOMCU_BOARD_RSN)                        \
+    || (defined(IOMCU_BOARD_RSN9) && IOMCU_BOARD_RSN9                     \
+        && !(defined(IOMCU_CONSOLE) && IOMCU_CONSOLE))
+#define IOMCU_PASS 1
+#else
+#define IOMCU_PASS 0
+#endif
+/**
+ * @brief MIRROR and CAPTURE started in PIO0 on an A4 chip of board 3 or
+ *        4, and the PASS and PASS_STAT pages at BENCH in the board's
+ *        channel order: before any slot binds.
  *
  * @param now_ms  The first window's start.
  */

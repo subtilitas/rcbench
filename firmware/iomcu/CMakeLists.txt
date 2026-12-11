@@ -63,7 +63,8 @@ add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/openyge" openyge)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/pdmini"  pdmini)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/phase_tap" phase_tap)
 # The remote servo node's pass-through: the decoder and the ring reader,
-# and on board 3 the PIO programs and their driver (src/iomcu_pass.c).
+# and on boards 3 and 4 the PIO programs and their driver
+# (src/iomcu_pass.c).
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/passthru" passthru)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/kst"     kst)
 # The Hitec wire's core and pin driver, which the HITEC page runs
@@ -102,7 +103,8 @@ add_executable(rcbench-iomcu
     # The remote servo node's stepping check, POWER page and switches; on
     # the other boards its functions do nothing.
     src/iomcu_rsn.c
-    # Its pass-through: the PASS and PASS_STAT pages and the capture.
+    # The pass-through of boards 3 and 4: the PASS and PASS_STAT pages and
+    # the capture.
     src/iomcu_pass.c
     src/iomcu_report.c
     src/xl2515.c
@@ -173,12 +175,15 @@ else()
 endif()
 set_target_properties(rcbench-iomcu PROPERTIES OUTPUT_NAME ${iomcu_out})
 
-# Board 3's pass-through on the chip: MIRROR and CAPTURE in PIO0 and the
-# 64KiB ring of their two DMA channels, in the rsn image only.  The
+# The pass-through of boards 3 and 4 on the chip: MIRROR and CAPTURE in
+# PIO0 and the 64KiB ring of their two DMA channels, in the rsn and rsn9
+# images only; the rsn9 console image leaves it out, as its RAM does not
+# hold the ring beside the console (IOMCU_PASS, src/iomcu.h).  The
 # programs as pioasm assembles them must be the ones the host suite runs
 # (test/host/test_pass_pio.c, fixtures/pass_mirror_words.txt and
 # fixtures/pass_capture_words.txt).
-if(IOMCU_BOARD STREQUAL "rsn")
+if(IOMCU_BOARD STREQUAL "rsn"
+   OR (IOMCU_BOARD STREQUAL "rsn9" AND NOT IOMCU_CONSOLE))
     target_link_libraries(rcbench-iomcu rcbench_passthru_rp2350)
     foreach(prog pass_mirror pass_capture)
         add_custom_command(TARGET rcbench-iomcu PRE_LINK

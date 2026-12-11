@@ -3,8 +3,9 @@
 ; block's GPIO base at 16 (pass_cap.h).
 ;
 ; pass_mirror copies each receiver input to its servo output.  IN base is
-; GPIO 17, OUT base GPIO 16, both 17 pins: `mov pins, pins` puts input k
-; (GPIO 17 + 2k) on output k (GPIO 16 + 2k) every cycle, 6.7ns at 150MHz.
+; GPIO 17, OUT base GPIO 16, both 17 pins: `mov pins, pins` puts pair j's
+; input (GPIO 17 + 2j) on its output (GPIO 16 + 2j) every cycle, 6.7ns at
+; 150MHz.
 ; An odd bit lands on an input pin: its pindir is input and its pad's
 ; function is not PIO0, so nothing drives it.  An output pad whose function
 ; is not PIO0 (a PWM slice, or a DShot or PPM slot in PIO1 or PIO2) ignores

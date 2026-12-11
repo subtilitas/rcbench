@@ -8,6 +8,7 @@
 
 #include <string.h>
 
+#include "link_msg.h"
 #include "link_pages.h"
 #include "mstime.h"
 #include "node_srv_policy.h"
@@ -66,12 +67,13 @@ void node_srv_poll_restart(node_srv_poll_t *p)
     }
 }
 
-uint32_t node_srv_screen_rows(uint16_t hardware)
+uint32_t node_srv_screen_rows(uint16_t hardware, uint16_t minor, uint32_t absent)
 {
     const uint32_t all = (1u << (unsigned)NODE_SRV_ROWS) - 1u;
     const uint32_t always = all & ~(uint32_t)NODE_SRV_ROWS_COND
                             & ~(1u << NODE_SRV_ROW_CONTROL);
-    return always | (node_srv_poll_wanted(hardware, false) & ~(1u << NODE_SRV_ROW_BENCH));
+    return always
+           | (node_srv_poll_wanted(hardware, minor, absent, false) & ~(1u << NODE_SRV_ROW_BENCH));
 }
 
 void node_srv_view_forget(node_srv_view_t *v, uint32_t need)
@@ -89,14 +91,41 @@ void node_srv_view_forget(node_srv_view_t *v, uint32_t need)
     memset(v->chan_cfg, 0, sizeof v->chan_cfg);
     memset(v->prog, 0, sizeof v->prog);
     v->read_rows = 0u;
+    v->absent_rows = 0u;
     v->need_rows = need;
     ++v->id_gen;
 }
 
-uint32_t node_srv_poll_wanted(uint16_t hardware, bool throttle)
+bool node_srv_has_pass(uint16_t hardware, uint16_t minor, uint32_t absent)
+{
+    if ((absent & NODE_SRV_ROWS_PASS) != 0u) {
+        return false;
+    }
+    return hardware == NODE_SRV_IOMCU_BOARD
+           || (hardware == NODE_SRV_IOMCU_BOARD_RSN9 && minor >= LINK_MINOR_RSN9_PASS);
+}
+
+bool node_srv_view_pass(const node_srv_view_t *v)
+{
+    return node_srv_has_pass(v->board, v->identity[LINK_ID_PROTOCOL_MINOR], v->absent_rows);
+}
+
+node_srv_read_t node_srv_read_verdict(uint8_t op, uint16_t reason, uint8_t count)
+{
+    if (op == (uint8_t)LINK_OP_DATA && count > 0u) {
+        return NODE_SRV_READ_DATA;
+    }
+    if (op == (uint8_t)LINK_OP_NACK && reason == (uint16_t)LINK_NACK_BAD_PAGE) {
+        return NODE_SRV_READ_ABSENT;
+    }
+    return NODE_SRV_READ_AGAIN;
+}
+
+uint32_t node_srv_poll_wanted(uint16_t hardware, uint16_t minor, uint32_t absent,
+                              bool throttle)
 {
     uint32_t m = 0u;
-    if (hardware == NODE_SRV_IOMCU_BOARD) {
+    if (node_srv_has_pass(hardware, minor, absent)) {
         m |= (1u << NODE_SRV_ROW_PASS) | (1u << NODE_SRV_ROW_PASS_STAT);
     } else if (hardware == NODE_SRV_IOMCU_BOARD_RSN9) {
         m |= (1u << NODE_SRV_ROW_CHANNELS) | (1u << NODE_SRV_ROW_CHANNELS_HI);

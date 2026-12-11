@@ -1,11 +1,16 @@
 /**
  * @file
- * @brief The PASS and PASS_STAT pages (0x41, 0x42, protocol 4.41) of the
- *        remote servo node's IOmcu (board 3): each channel's source, the
- *        capture's figures in windows of 50ms, and the counts.
+ * @brief The PASS and PASS_STAT pages (0x41, 0x42) of the remote servo
+ *        node's IOmcu: board 3 from protocol 4.41, board 4 from 4.46.  Each
+ *        channel's source, the capture's figures in windows of 50ms, and
+ *        the counts.
  *
  * The registers are in link_pages_pass.h, the decoder in
- * protocols/passthru.  The rules:
+ * protocols/passthru.  Channel k is the board's output k (OUTBIND roles
+ * .out[k]) and its receiver input, the GPIO above it; the capture's pair
+ * of that output holds both (pass_pair_of_pin()).  pass_page_init() takes
+ * board 3's order, channel k on pair k; pass_page_outs() sets another
+ * board's.  The rules:
  *
  *   - SOURCE takes OFF, PASS-THROUGH or BENCH (0 to 2; above:
  *     LINK_NACK_BAD_VALUE).  A write that changes a SOURCE while the bank
@@ -75,6 +80,7 @@ typedef struct {
     uint16_t window;                     /**< the last window closed */
     uint16_t acc;                        /**< LINK_PA_F_* of the open window */
     bool     capture;                    /**< the capture and MIRROR run */
+    uint8_t  pair[LINK_PA_CHANNELS];     /**< channel k's capture pair */
 } pass_page_t;
 
 /**
@@ -85,6 +91,38 @@ typedef struct {
  * @param now_ms   The first window's start.
  */
 void pass_page_init(pass_page_t *p, bool capture, uint32_t now_ms);
+
+/**
+ * @brief The board's channel order: channel k on the pair of output pin
+ *        @p out[k].  Called after pass_page_init(), before any write.
+ *
+ * Each pin must be a pair's output (GPIO 16 to GPIO 32 even) and no two
+ * alike.  Otherwise the pages keep board 3's order and run as without a
+ * capture: PASS-THROUGH is refused, FLAGS reads LINK_PA_F_NO_CAPTURE.
+ *
+ * @param p    The pages.
+ * @param out  Output k's GPIO for each channel k.
+ * @return     true when taken.
+ */
+bool pass_page_outs(pass_page_t *p, const uint8_t out[LINK_PA_CHANNELS]);
+
+/**
+ * @brief Channel @p k's capture pair.
+ *
+ * @param p  The pages.
+ * @param k  Channel 0 to 8.
+ * @return   0 to 8; PASS_NO_PAIR past channel 8.
+ */
+uint8_t pass_page_pair(const pass_page_t *p, unsigned k);
+
+/**
+ * @brief Channel @p k's output GPIO: PASS_PIN0 + 2 x its pair.
+ *
+ * @param p  The pages.
+ * @param k  Channel 0 to 8.
+ * @return   The GPIO; 0xFF past channel 8.
+ */
+uint8_t pass_page_out_pin(const pass_page_t *p, unsigned k);
 
 /**
  * @brief A write to PASS.
@@ -206,17 +244,20 @@ uint16_t pass_page_force_off(pass_page_t *p, uint16_t mask, uint16_t busy);
  *        a prebound SERVO PWM port included), or a pin of @p other.  A
  *        SOURCE change on such a channel is refused with BUSY.
  *
+ * @param p      The pages, for each channel's output pin.
  * @param o      The bank; NULL for none.
  * @param pp     The programming ports; NULL for none.
  * @param other  One bit per GPIO held elsewhere: the supply, the sensor
  *               bus, the phase tap, the ESC wire.
- * @return       Bit k for channel k, whose output is RSN_PIN_OUT(k).
+ * @return       Bit k for channel k, whose output is
+ *               pass_page_out_pin(p, k).
  */
-uint16_t pass_page_busy(const outputs_t *o, const prog_port_t *pp,
-                        uint64_t other);
+uint16_t pass_page_busy(const pass_page_t *p, const outputs_t *o,
+                        const prog_port_t *pp, uint64_t other);
 
-/** @brief Sets output k's pad: MIRROR's (PIO0) when @p mirror, else SIO
- *         driven low.  Must be idempotent: it is called every pass. */
+/** @brief Sets channel k's output pad: MIRROR's (PIO0) when @p mirror,
+ *         else SIO driven low.  Must be idempotent: it is called every
+ *         pass. */
 typedef void (*pass_pad_fn)(void *ctx, unsigned k, bool mirror);
 
 /**

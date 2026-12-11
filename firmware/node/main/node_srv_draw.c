@@ -598,7 +598,7 @@ static void draw_chan(gfx_canvas_t *c, const nss_model_t *m, const nss_chan_t *c
         (void)snprintf(rate, sizeof rate, "%uHz",
                        (unsigned)((1000000u + ch->period_us / 2u) / ch->period_us));
     }
-    if (m->board == NODE_SRV_IOMCU_BOARD) {
+    if (m->measured) {
         (void)snprintf(missed, sizeof missed, "%u", (unsigned)ch->missed);
     }
     (void)nss_fmt_a(ch->peak_ma, pk, sizeof pk);
