@@ -195,6 +195,12 @@ was closed.
 
 ### Fixed
 
+- The web flasher keeps a local file it was given while the board check
+  after CONNECT on an RP2350 board redraws Check: the file input stays the
+  same element across the redraw. Before, a file picked in the dialog
+  during that redraw went to an input no longer on the page and was
+  ignored.
+
 - CALIBRATE on the round node and the C6-1.47 node takes a face from a
   node lying still. A step judged stillness on every raw sample against
   5mg; the QMI8658's raw samples at 250Hz spread about 5mg in 2s at the
