@@ -85,6 +85,11 @@ static const nss_chan_t *viewed(const nss_model_t *m)
 
 uint8_t nss_hold_on(const nss_model_t *m, int x, int y)
 {
+    if (m->ask) {
+        /* The card covers the rest: only its RAIL OFF holds to nothing. */
+        return m->rail_asked && nss_in_zone(nss_ask_rail_rect(), x, y) ? NSS_HOLD_NONE
+                                                                      : NSS_HOLD_ASK;
+    }
     const nss_chan_t *c = viewed(m);
     if (nss_in_zone(nss_rail_rect(c != NULL), x, y)) {
         /* No ON while the data waits or is lost: RAIL OFF, or nothing. */
@@ -101,10 +106,33 @@ void nss_press_capture(nss_model_t *m, int x, int y)
     const nss_chan_t *c = viewed(m);
     m->hold_on = nss_hold_on(m, x, y);
     m->hold_k = (int8_t)(m->hold_on == NSS_HOLD_PORT && c != NULL ? (int)c->k : -1);
+    m->hold_seq = m->ask_seq;
+}
+
+/**
+ * @brief An event while the ARM card shows.
+ * @param m The model.  @param ev The event.
+ * @param x Where the press started.  @param y Where.
+ * @return The action.
+ */
+static nss_act_t ask_act(const nss_model_t *m, nss_ev_t ev, int x, int y)
+{
+    if (ev == NSS_EV_PRESS) {
+        return m->rail_asked && nss_in_zone(nss_ask_rail_rect(), x, y) ? NSS_ACT_RAIL_OFF
+                                                                       : NSS_ACT_NONE;
+    }
+    if (m->hold_on != NSS_HOLD_ASK) {
+        return NSS_ACT_NONE;
+    }
+    return ev == NSS_EV_HOLD ? NSS_ACT_ASK_ARM
+           : ev == NSS_EV_TAP ? NSS_ACT_ASK_CANCEL : NSS_ACT_NONE;
 }
 
 nss_act_t nss_act(const nss_model_t *m, nss_ev_t ev, int x, int y, int *k)
 {
+    if (m->ask) {
+        return ask_act(m, ev, x, y);
+    }
     const nss_chan_t *c = viewed(m);
     const bool on_rail = nss_in_zone(nss_rail_rect(c != NULL), x, y);
     const bool on_port = c != NULL && nss_in_zone(nss_port_rect(), x, y);

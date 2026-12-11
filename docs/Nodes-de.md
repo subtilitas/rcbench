@@ -668,7 +668,7 @@ nächsten Pumpe hinaus.
 | Ereignis | Der Servoknoten |
 | --- | --- |
 | kein KEEPALIVE seit dem Start (STANDALONE) | keine Heartbeat-Flanke; ARM 0; jedes ARM abgelehnt |
-| ein KEEPALIVE ohne STOP-Flag, der Core2350B antwortet als Board 3 | alle 20ms eine Flanke auf IO21 |
+| ein KEEPALIVE ohne STOP-Flag auf einer angenommenen Verbindung, der Core2350B antwortet als Board 3 | alle 20ms eine Flanke auf IO21 |
 | 300ms kein KEEPALIVE | PANEL LOST: die Flanken enden, die Aus-Schreibvorgänge; gehalten, bis ein ARM angenommen wird |
 | eine Bluetooth-LE-Trennung | dasselbe sofort |
 | STOP oder ein KEEPALIVE mit STOP-Flag | dasselbe sofort, gehalten als STOP |
@@ -677,7 +677,8 @@ nächsten Pumpe hinaus.
 | 3000ms keine Antwort | IO14 für 10ms high, einmal je Stille: der Core2350B startet neu, mit gesetztem Arm-Latch |
 | der Core2350B lehnt das ARM von CONTROL im Zustand ARMED ab | SAFE, die Aus-Schreibvorgänge |
 
-Ein ARM wird angenommen mit einer Bluetooth-LE-Verbindung, einem KEEPALIVE
+Ein ARM wird nach dem 2s-Halten auf der ARM-Karte des Knotens
+([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)) angenommen mit einer Verbindung, einem KEEPALIVE
 in den letzten 300ms ohne STOP-Flag, einem Core2350B, der als Board 3
 antwortet, und beantworteten Aus-Schreibvorgängen. Das Schalten auf ARMED
 folgt dem des Panels
@@ -687,6 +688,8 @@ die Flanken setzen wieder ein, der Knoten wartet 100ms, liest dann alle
 (0x5AFE) und danach ARM. Eine Leitung, der 300ms nach dem ARM noch nicht
 vertraut wird, beendet das Schalten: SAFE.
 
+Die Writes des Panels und den Zustands-Frame des Knotens beschreibt
+[Die Verbindung zum Panel](Nodes-servo-de.md#die-verbindung-zum-panel).
 
 
 Der Knoten sendet sein Advertising als `rcbench-pwr-XXXX` oder `rcbench-bal-XXXX`, die letzten zwei
@@ -698,9 +701,9 @@ von 247 an und keine eigenen Verbindungsparameter.
 
 | Characteristic | Eigenschaften | Inhalt |
 | --- | --- | --- |
-| STREAM | NOTIFY | Leistung: Fenster alle 20ms, Akkumulatoren und Extremwerte alle 500ms; Auswuchten: ein Bericht alle 250ms; beide: das STATUS-Paket alle 1000ms |
+| STREAM | NOTIFY | Leistung: Fenster alle 20ms, Akkumulatoren und Extremwerte alle 500ms; Auswuchten: ein Bericht alle 250ms; Winkel: ein Frame alle 20ms; Servo: sein Zustand alle 100ms; jede Rolle: das STATUS-Paket alle 1000ms |
 | STATUS | READ, NOTIFY | Akku, Flags, Firmwareversion, Zähler, alle 1000ms |
-| CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN mit einem Tag von 1 bis 255, SLEEP, OFF; LANG (0 Englisch, 1 Deutsch) und SHUNT (50 bis 10.000µΩ) am Leistungsknoten; BLADES (1 bis 12) und RPM am Auswuchtknoten |
+| CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN mit einem Tag von 1 bis 255, SLEEP, OFF; LANG (0 Englisch, 1 Deutsch) und SHUNT (50 bis 10.000µΩ) am Leistungsknoten; BLADES (1 bis 12) und RPM am Auswuchtknoten; SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE und LANG am Servoknoten |
 | INFO | READ | Protokoll, Rolle, Board, Adresse; die gefundene Adresse des INA228 (0 keine), ADCRANGE und Shunt (0 am Auswuchtknoten) |
 
 Ein Write, den die Rolle nicht annimmt oder der eine andere Länge hat,
@@ -1200,11 +1203,9 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
   Anzeigeknotens geänderten Shunt bei seiner nächsten Verbindung
   ([Nodes-setup](Nodes-setup-de.md#aktuelle-einschränkungen)).
 
-- Der Servoknoten hat in `protocols/rcnode` noch keine eigenen Pakete und
-  keine eigenen Steuerbefehle: KEEPALIVE, STOP, ARM, SAFE und THROTTLE
-  kommen nur von der Konsole (`srv ka`, `srv stop`), und das Panel listet
-  keinen Servoknoten. Er hat keinen eigenen Bildschirm und aktualisiert
-  das Image des Core2350B nicht.
+- Noch kein Panel verbindet einen Servoknoten: sein KEEPALIVE kommt von
+  `srv ka`. Er nimmt kein THROTTLE über Bluetooth LE an und aktualisiert
+  den Core2350B nicht.
 
 - Das Panel verbindet sich mit dem Leistungsknoten und mit dem
   Auswuchtknoten (SETUP > WIRELESS,

@@ -638,7 +638,7 @@ answer is given up then, so ARM 0 after a SAFE and THROTTLE 0 after the
 | Event | Servo node does |
 | --- | --- |
 | no KEEPALIVE since the start (STANDALONE) | no heartbeat edge; ARM 0; every ARM refused |
-| a KEEPALIVE without the STOP flag, the Core2350B answering as board 3 | an edge on IO21 every 20ms |
+| a KEEPALIVE without the STOP flag on an accepted link, the Core2350B answering as board 3 | an edge on IO21 every 20ms |
 | no KEEPALIVE for 300ms | PANEL LOST: edges stop, the all-off writes; latched until an ARM is taken |
 | a Bluetooth LE disconnect | the same at once |
 | STOP, or a KEEPALIVE with the STOP flag | the same at once, latched as STOP |
@@ -647,13 +647,17 @@ answer is given up then, so ARM 0 after a SAFE and THROTTLE 0 after the
 | no answer for 3000ms | IO14 high for 10ms, once each silence: the Core2350B restarts with its arm latch set |
 | the Core2350B refuses CONTROL's ARM while ARMED | SAFE, the all-off writes |
 
-An ARM is taken with a Bluetooth LE link, a KEEPALIVE in the last 300ms
+An ARM, after the 2s hold on the node's ARM card
+([The ARM card](Nodes-servo.md#the-arm-card)), is taken with a link, a KEEPALIVE in the last 300ms
 without the STOP flag, the Core2350B answering as board 3, and the all-off
 writes answered. The switch to ARMED follows the panel's
 ([The first switch to ARMED after a stop](Safety.md#the-first-switch-to-armed-after-a-stop)):
 the edges resume, the node waits 100ms, then reads STATUS every 50ms until
 the heartbeat fault reads clear, and writes CLEAR (0x5AFE) and then ARM.
 A line not trusted 300ms after the ARM gives the switch up: SAFE.
+
+The panel's writes and the node's state frame are in
+[The panel's link](Nodes-servo.md#the-panels-link).
 
 
 The node advertises as `rcbench-pwr-XXXX` or `rcbench-bal-XXXX`, the last two bytes of its address
@@ -666,9 +670,9 @@ its own.
 
 | Characteristic | Properties | Content |
 | --- | --- | --- |
-| STREAM | NOTIFY | power: windows every 20ms, accumulators and run extremes every 500ms; balance: a report every 250ms; both: the STATUS packet every 1000ms |
+| STREAM | NOTIFY | power: windows every 20ms, accumulators and run extremes every 500ms; balance: a report every 250ms; angle: a frame every 20ms; servo: its state every 100ms; every role: the STATUS packet every 1000ms |
 | STATUS | READ, NOTIFY | battery, flags, firmware version, counters, every 1000ms |
-| CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN with a tag of 1 to 255, SLEEP, OFF; LANG (0 English, 1 German) and SHUNT (50 to 10,000µΩ) on the power node; BLADES (1 to 12) and RPM on the balance node |
+| CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN with a tag of 1 to 255, SLEEP, OFF; LANG (0 English, 1 German) and SHUNT (50 to 10,000µΩ) on the power node; BLADES (1 to 12) and RPM on the balance node; SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE and LANG on the servo node |
 | INFO | READ | protocol, role, board, address; the INA228's address found (0 none), ADCRANGE and shunt (0 on the balance node) |
 
 A write the role does not take, or of another length, is refused with ATT
@@ -1137,11 +1141,8 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
   node's SETUP at its next link
   ([Nodes-setup](Nodes-setup.md#current-limitations)).
 
-- The servo node has no panel packets and no control ops of its own yet in
-  `protocols/rcnode`: its KEEPALIVE, STOP, ARM, SAFE and THROTTLE come
-  from the console (`srv ka`, `srv stop`) only, and the panel lists no
-  servo node. It has no screen of its own and does not update the
-  Core2350B's image.
+- No panel links a servo node yet: its KEEPALIVE comes from `srv ka`. It
+  takes no THROTTLE over Bluetooth LE and does not update the Core2350B.
 
 - The panel connects to the power node and to the balance node (SETUP >
   WIRELESS, [Balancing](Balance.md#measuring-with-the-balance-node)).

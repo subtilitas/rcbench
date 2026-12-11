@@ -639,14 +639,95 @@ static void draw_chan(gfx_canvas_t *c, const nss_model_t *m, const nss_chan_t *c
     draw_button(c, nss_port_rect(), nss_text(port, L), look, button_pm(m, NSS_HOLD_PORT));
 }
 
+/* --------------------------------------------------------------- ARM card */
+
+/**
+ * @brief The ARM card's line of what it arms.
+ * @param roles The ARM value.
+ * @return nss_text_t.
+ */
+static int ask_what(uint16_t roles)
+{
+    if (roles == LINK_ARM_ALL) {
+        return NSS_T_ASK_ALL;
+    }
+    if (roles == LINK_ARM_ROLES) {
+        return NSS_T_ASK_BOTH;
+    }
+    return roles == LINK_ARM_THROTTLE ? NSS_T_ASK_THR : NSS_T_ASK_SURF;
+}
+
+/**
+ * @brief The ARM card's hash.
+ * @param m The model.
+ * @return The hash.
+ */
+static uint32_t ask_sum(const nss_model_t *m)
+{
+    const uint16_t pm = m->hold_on == NSS_HOLD_ASK ? m->hold_pm : 0u;
+    uint32_t h = 2166136261u;
+    h = fnv(h, &m->lang, 1u);
+    h = fnv(h, &m->ask_seq, 1u);
+    h = fnv(h, &m->ask_roles, sizeof m->ask_roles);
+    h = fnv(h, m->ask_addr, sizeof m->ask_addr);
+    h = fnv(h, &m->ask_left_s, 1u);
+    h = fnv(h, &m->rail_asked, sizeof m->rail_asked);
+    return fnv(h, &pm, sizeof pm);
+}
+
+/**
+ * @brief Draw the ARM card under the band.
+ * @param c The canvas.  @param m The model.
+ */
+static void draw_ask(gfx_canvas_t *c, const nss_model_t *m)
+{
+    const uint8_t L = m->lang;
+    const gfx_rect_t r = gfx_rect_make(NSS_GX, NSS_GY, NSS_GW, NSS_H - NSS_GY - NSS_FOOT);
+    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, 6, C_CARD);
+    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, 6, C_RED);
+    const char *title = nss_text(NSS_T_ASK_TITLE, L);
+    gfx_text_in(c, gfx_rect_make(r.x, r.y + 8, r.w, 20), title, &gfx_font_8x16, C_RED, 1,
+                GFX_ALIGN_CENTER);
+    char from[40];
+    const uint8_t *a = m->ask_addr;
+    (void)snprintf(from, sizeof from, "%s %02X:%02X:%02X:%02X:%02X:%02X",
+                   nss_text(NSS_T_ASK_FROM, L), a[5], a[4], a[3], a[2], a[1], a[0]);
+    gfx_text_in(c, gfx_rect_make(r.x, r.y + 36, r.w, 14), from, &gfx_font_6x12, C_DIM, 1,
+                GFX_ALIGN_CENTER);
+    const char *what = nss_text(ask_what(m->ask_roles), L);
+    const gfx_font_t *f = fit(what, r.w - 12, &gfx_font_8x16, &gfx_font_6x12, &gfx_font_6x12);
+    gfx_text_in(c, gfx_rect_make(r.x + 6, r.y + 58, r.w - 12, 20), what, f, C_TEXT, 1,
+                GFX_ALIGN_CENTER);
+    const gfx_rect_t b = nss_ask_hold_rect();
+    const uint16_t pm = m->hold_on == NSS_HOLD_ASK ? m->hold_pm : 0u;
+    gfx_fill_round_rect(c, b.x, b.y, b.w, b.h, 6, C_BG);
+    gfx_draw_round_rect(c, b.x, b.y, b.w, b.h, 6, C_AMBER);
+    gfx_text_in(c, gfx_rect_make(b.x, b.y, b.w, b.h - 6), nss_text(NSS_T_ASK_HOLD, L),
+                &gfx_font_8x16, C_AMBER, 1, GFX_ALIGN_CENTER);
+    if (pm > 0u) {
+        gfx_fill_rect(c, b.x + 3, b.y + b.h - 7, (int)((uint32_t)(b.w - 6) * pm / 1000u), 4,
+                      C_AMBER);
+    }
+    char foot[40];
+    (void)snprintf(foot, sizeof foot, "%s  %us", nss_text(NSS_T_ASK_CANCEL, L),
+                   (unsigned)m->ask_left_s);
+    gfx_text_in(c, gfx_rect_make(r.x, 182, r.w, 14), foot, &gfx_font_6x12, C_DIM, 1,
+                GFX_ALIGN_CENTER);
+    if (m->rail_asked) {
+        /* The card covers the overview's RAIL OFF: it stays at hand. */
+        draw_button(c, nss_ask_rail_rect(), nss_text(NSS_T_RAIL_OFF, L), BTN_OFF, 0u);
+    }
+}
+
 /* ------------------------------------------------------------------ render */
 
 int nss_render(nss_view_t *v, gfx_canvas_t *c, const nss_model_t *m,
                const nss_trace_t *t)
 {
-    const nss_chan_t *ch = viewed(m);
-    const int8_t view = ch != NULL ? m->view : (int8_t)-1;
-    const bool whole = !v->drawn || view != v->view || (view < 0 && m->n != v->n);
+    const nss_chan_t *ch = m->ask ? NULL : viewed(m);
+    /* -2: the ARM card, which covers the overview and the channel view. */
+    const int8_t view = m->ask ? (int8_t)-2 : ch != NULL ? m->view : (int8_t)-1;
+    const bool whole = !v->drawn || view != v->view || (view == -1 && m->n != v->n);
     if (whole) {
         gfx_fill_rect(c, 0, 0, NSS_W, NSS_H, C_BG);
     }
@@ -657,7 +738,14 @@ int nss_render(nss_view_t *v, gfx_canvas_t *c, const nss_model_t *m,
         v->band = b;
         ++parts;
     }
-    if (ch != NULL) {
+    if (m->ask) {
+        const uint32_t s = ask_sum(m);
+        if (whole || s != v->tiles) {
+            draw_ask(c, m);
+            v->tiles = s;
+            ++parts;
+        }
+    } else if (ch != NULL) {
         int look;
         uint32_t s = fnv_s(tiles_sum(m) ^ (uint32_t)view, rail_button(m, &look));
         s = fnv(s, &look, sizeof look);

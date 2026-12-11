@@ -657,6 +657,24 @@ ASSERTED = {
             "<= (uint64_t)INA228_FS_MA_LIMIT "
             "* (RCNODE_FS_NARROW_NV / RCNODE_FS_WANT_MA + 1u)",
         ),
+        # The servo frame's panel and arm fields and its events are the
+        # node's policy's values (node_srv_policy.h).
+        "firmware/node/main/node_srv_frame.c": (
+            "(int)NODE_SRV_LINKED == (int)RCNODE_SRV_LINKED"
+            " && (int)NODE_SRV_PANEL_LOST == (int)RCNODE_SRV_LOST"
+            " && (int)NODE_SRV_STOPPED == (int)RCNODE_SRV_STOPPED",
+            "(int)NODE_SRV_ARM_WAIT == (int)RCNODE_SRV_ARM_WAIT"
+            " && (int)NODE_SRV_ARMED == (int)RCNODE_SRV_ARMED",
+            "NODE_SRV_EV_STOP == RCNODE_SEV_STOP"
+            " && NODE_SRV_EV_KA_LOST == RCNODE_SEV_KA_LOST"
+            " && NODE_SRV_EV_BLE_LOST == RCNODE_SEV_BLE_LOST"
+            " && NODE_SRV_EV_IOMCU_LOST == RCNODE_SEV_IOMCU_LOST"
+            " && NODE_SRV_EV_ARM_FAILED == RCNODE_SEV_ARM_FAILED"
+            " && NODE_SRV_EV_ARMED == RCNODE_SEV_ARMED",
+            "((NODE_SRV_EV_STOP | NODE_SRV_EV_KA_LOST | NODE_SRV_EV_BLE_LOST"
+            " | NODE_SRV_EV_IOMCU_LOST | NODE_SRV_EV_ARM_FAILED"
+            " | NODE_SRV_EV_ARMED) & RCNODE_SEV_ASK_END) == 0",
+        ),
         # The balance report's flags are shared/vibe's, bit for bit.
         "firmware/node/main/node_bal.c": (
             "RCNODE_BF_VALID == VIBE_F_VALID",

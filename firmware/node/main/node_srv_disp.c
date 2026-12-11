@@ -17,6 +17,11 @@
  * 400kHz; the servo role has no INA228.  Its read is the node core's
  * (nc_touch.h), polled; the interrupt line is not used.
  *
+ * An ARM from a central opens the ARM card (node_srv_ask.h): the screen
+ * posts its 2s hold (node_srv_post_ask_hold()) or a press that ended
+ * before it (node_srv_post_ask_release()), each with the card's number,
+ * and arms nothing itself.
+ *
  * The screen resets only what is its own, the traces' peaks, and writes
  * nothing to the IOmcu itself: its RAIL and PORT buttons go to `srv`
  * (node_srv_post_power()), an OFF on the press, an ON on the 2s hold's
@@ -77,6 +82,7 @@ static gfx_color_t     *s_fb;      /**< the frame */
 static gfx_canvas_t     s_canvas;  /**< the canvas over it */
 static gfx_damage_t     s_damage;  /**< what the drawing wrote */
 static uint32_t         s_link_key; /**< nss_link_key() last seen */
+static uint16_t         s_ask_key; /**< the ARM card's open bit and seq last seen */
 static uint8_t          s_pw_seq;  /**< the view's pw_seq the screen took */
 static uint32_t         s_note_ms; /**< when the shown note came */
 
@@ -223,6 +229,14 @@ static bool act(nss_ev_t ev)
         ESP_LOGI(TAG, "hold: PORT S%d ON", k + 1);
         node_srv_post_power(true, (uint16_t)(1u << (unsigned)k));
         return true;
+    case NSS_ACT_ASK_ARM:
+        ESP_LOGI(TAG, "hold: ARM card %u", (unsigned)s_model.hold_seq);
+        node_srv_post_ask_hold(s_model.hold_seq);
+        return true;
+    case NSS_ACT_ASK_CANCEL:
+        ESP_LOGI(TAG, "release: ARM card %u closed", (unsigned)s_model.hold_seq);
+        node_srv_post_ask_release(s_model.hold_seq);
+        return true;
     default:
         return false;
     }
@@ -254,6 +268,7 @@ static void sdisp_task(void *arg)
     node_srv_link_view(&s_v);
     s_pw_seq = s_v.pw_seq;
     s_link_key = nss_link_key(&s_v);
+    s_ask_key = (uint16_t)((s_v.ask.open ? 0x100u : 0u) | s_v.ask.seq);
     show();
     nc_lcd_backlight(100u);
     if (!touch_init()) {
@@ -272,10 +287,12 @@ static void sdisp_task(void *arg)
         node_srv_link_view(&s_v);
         (void)nss_trace_take(&s_trace, &s_v);
         const uint32_t key = nss_link_key(&s_v);
-        if (key != s_link_key) {
-            /* A loss, a STOP, a new link: a hold running across it never
-             * completes. */
+        const uint16_t ask_key = (uint16_t)((s_v.ask.open ? 0x100u : 0u) | s_v.ask.seq);
+        if (key != s_link_key || ask_key != s_ask_key) {
+            /* A loss, a STOP, a new link, the ARM card opening or closing:
+             * a hold running across it never completes. */
             s_link_key = key;
+            s_ask_key = ask_key;
             nss_touch_cancel(&s_touch);
             s_model.hold_on = NSS_HOLD_NONE;
             s_model.hold_k = -1;
