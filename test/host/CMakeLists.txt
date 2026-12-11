@@ -257,6 +257,9 @@ rcbench_suite(rcnode_srv)
 # The angle node on the panel: its controller on the rcnode central and
 # its SETUP > WIRELESS entry.
 rcbench_suite(ang_node)
+# The servo node on the panel: its controller on the rcnode central.
+rcbench_suite(srv_node)
+rcbench_suite(wireless_srv)
 rcbench_suite(wireless_ang)
 # ANGLE SOURCE NODE: the node's IMU model, its handout to the servo runs.
 rcbench_suite(ang_source)
@@ -744,7 +747,7 @@ foreach(suite settings settings_screen settings_gesture settings_pins_hub settin
               settings_leave settings_folders settings_file settings_backup sbk_screen settings_sensors settings_rows settings_grid
               wall_clock wireless_imu imu_pane wireless_pane wireless_pnode wireless_pnode_cfg wireless_bal dial_nav
               dial_bind pnode_bind bal_bind wl_search wireless_printer
-              wireless_printer_drv wireless_ang wireless_role)
+              wireless_printer_drv wireless_ang wireless_srv wireless_role)
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/iomcu/include")
 endforeach()

@@ -439,12 +439,12 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 
 | Task | Einstieg | Stack (Bytes) | Tiefste Kette (Bytes) | Reserve unter der Marge (Bytes) |
 | --- | --- | ---: | ---: | ---: |
-| `main` | `main_task`, ruft `app_main` und betreibt die UI | 8 192 | 5 584 | 1 568 |
+| `main` | `main_task`, ruft `app_main` und betreibt die UI | 8 192 | 5 632 | 1 520 |
 | `control` | `control_task` | 6 144 | 3 664 | 1 440 |
 | `runlog` | `log_task` | 6 656 | 4 144 | 1 472 |
 | `knob` | `knob_task`, der Leser des Drehknopfs | 3 072 | 1 168 | 864 |
 | `scan` | `scan_task`, UART1 des QR-Scanners und sein GM861-Ablauf (`panel_scan.c`) | 3 072 | 1 296 | 736 |
-| `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und beider Sensorknoten aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsknotens in `panel_pnode.c`, die des Auswuchtknotens in `panel_bal.c`, die des Winkelknotens in `panel_ang.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1 664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4 096 | 1 840 | 1 216 |
+| `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und beider Sensorknoten aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsknotens in `panel_pnode.c`, die des Auswuchtknotens in `panel_bal.c`, die des Winkelknotens in `panel_ang.c`, die des Servoknotens in `panel_srv.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1 664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4 096 | 1 840 | 1 216 |
 | `blestart` | `ble_start_task`, die Verbindung zum C6, seine Controller-Anfragen, der Start des Hosts und das Warten auf seinen Sync, dann weg (`panel_ble.c`) | 4 096 | 1 200 | 1 856 |
 | `nimble_host` | `ble_host_task`, der Host von NimBLE: HCI (Host Controller Interface) zum C6 und zurück, die Berichte des Scans, die Antworten der Verbindung und von GATT (`panel_ble.c`) | 4 096 | 1 936 | 1 120 |
 | `touch` | `touch_task`, der GT911-Leser (`components/gt911`) | 4 096 | 1 392 | 1 664 |
@@ -802,7 +802,7 @@ I (…) ble: host started; internal RAM <n>B free before, <n>B after; PSRAM <n>B
 Sein interner RAM: der Stack von `nimble_host` mit 4 096 Bytes auf Dauer,
 der Stack von `blestart` mit 4 096 Bytes, bis der Start vorbei ist, und in
 .bss die Event-Queue mit 64 x 64 = 4 096 Bytes, die 8 aufgehobenen
-DISCONNECTs mit 512 Bytes und der Hub der Clients (`bleu_hub_t`) mit 1 216
+DISCONNECTs mit 512 Bytes und der Hub der Clients (`bleu_hub_t`) mit 1 240
 Bytes. esp_hosted belegt je HCI-Paket einen Puffer; diese sind nicht
 gezählt. Die Pools und Puffer von NimBLE liegen im PSRAM
 (`CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL`); sie wachsen mit

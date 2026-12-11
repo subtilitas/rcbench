@@ -56,6 +56,7 @@ static const struct {
     { "help-setup-wireless-pnode", "setup-wireless-pnode" },
     { "help-setup-wireless-bal", "setup-wireless-bal" },
     { "help-setup-wireless-ang", "setup-wireless-ang" },
+    { "help-setup-wireless-srv", "setup-wireless-srv" },
     { "help-setup-wireless-printer", "printer-idle" },
     { "help-setup-wireless-search", "setup-wireless-search" },
     { "help-outputs", "outputs" },

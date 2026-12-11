@@ -406,7 +406,7 @@ ASSERTED = {
             "BLE_HS_HCI_ERR(BLE_ERR_MEM_CAPACITY) == BLEU_STATUS_MEM_CAP",
         ),
         "firmware/panel/main/panel_blec.c": (
-            "PANEL_BLEC_ANG < BLEU_HUB_CLIENTS",
+            "PANEL_BLEC_SRV < BLEU_HUB_CLIENTS",
         ),
         "firmware/panel/main/panel_devupd.c": (
             "PANEL_BLEC_UPD < BLEU_OWNER_MAX",
@@ -461,6 +461,13 @@ ASSERTED = {
             "RCNODE_ANG_LEN <= BLEU_EVT_DATA",
             "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
             "ANG_BLE_OWNER < BLEU_OWNER_MAX",
+        ),
+        "shared/ui/srv_node.c": (
+            "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
+            "RCNODE_STATUS_LEN <= BLEU_EVT_DATA",
+            "RCNODE_SRV_LEN <= BLEU_EVT_DATA",
+            "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
+            "SRV_BLE_OWNER < BLEU_OWNER_MAX",
         ),
         # The printer's central: its owner in a token, a command in one
         # long write, an address in the view's printer field.
@@ -624,6 +631,13 @@ ASSERTED = {
             "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
             "RCNODE_STATUS_LEN <= BLEU_EVT_DATA",
             "RCNODE_ANG_LEN <= BLEU_EVT_DATA",
+            "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
+        ),
+        # The servo node's client alike, with its 26-byte frame.
+        "shared/ui/srv_node.c": (
+            "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
+            "RCNODE_STATUS_LEN <= BLEU_EVT_DATA",
+            "RCNODE_SRV_LEN <= BLEU_EVT_DATA",
             "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
         ),
         # The power node's shunt fits INFO's and SHUNT's 16 bits, the

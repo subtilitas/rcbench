@@ -687,7 +687,9 @@ die Flanken setzen wieder ein, der Knoten wartet 100ms, liest dann alle
 vertraut wird, beendet das Schalten: SAFE.
 
 Die Writes des Panels und den Zustands-Frame des Knotens beschreibt
-[Die Verbindung zum Panel](Nodes-servo-de.md#die-verbindung-zum-panel).
+[Die Verbindung zum Panel](Nodes-servo-de.md#die-verbindung-zum-panel), den
+Client des Panels
+[Das Panel und der Servoknoten](Nodes-servo-de.md#das-panel-und-der-servoknoten).
 
 
 Der Knoten sendet sein Advertising als `rcbench-pwr-XXXX` oder `rcbench-bal-XXXX`, die letzten zwei
@@ -1200,9 +1202,10 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
   Anzeigeknotens geänderten Shunt bei seiner nächsten Verbindung
   ([Nodes-setup](Nodes-setup-de.md#aktuelle-einschränkungen)).
 
-- Noch kein Panel verbindet einen Servoknoten: sein KEEPALIVE kommt von
-  `srv ka`. Er nimmt kein THROTTLE über Bluetooth LE an und aktualisiert
-  den Core2350B nicht.
+- Der Servoknoten nimmt kein THROTTLE über Bluetooth LE an und
+  aktualisiert den Core2350B nicht. Das Panel hält 6 Verbindungen: mit
+  IMU, Dial, Leistungs-, Auswucht- und Winkelknoten belegt er die Reserve
+  von Etikettendrucker und Geräte-Update.
 
 - Das Panel verbindet sich mit dem Leistungsknoten und mit dem
   Auswuchtknoten (SETUP > WIRELESS,

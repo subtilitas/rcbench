@@ -670,4 +670,12 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
     [SET_NOD_PREC] = {
         "nod_prec", "°",
         SET_CAT_WIRELESS, SET_TYPE_FLOAT, 0.05f, 1.0f, 0.05f, 0.1f, NULL, 0 },
+    /*
+     * The servo node (srv_node.h, docs/Nodes.md): ON starts Bluetooth LE
+     * and connects the bound node, SET_TEXT_SNODE_ADDR; the panel's
+     * KEEPALIVE lets its heartbeat wire edge.
+     */
+    [SET_SNODE_EN] = {
+        "snd_en", "",
+        SET_CAT_WIRELESS, SET_TYPE_BOOL, 0, 1, 1, 0, NULL, 0 },
 };

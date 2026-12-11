@@ -7248,8 +7248,8 @@ WIRELESS holds the panel's Bluetooth LE devices in a split view of
 SENSORS' kind: 6 entries on the left, IMU, DIAL, BALANCE NODE, PRINTER,
 ANGLE NODE and POWER NODE, each with its name and its state, and the
 selected entry's rows on the right. The first IMU ON, Dial ON, Power node
-ON, Balance node ON or Angle node ON starts Bluetooth LE until the panel
-restarts.
+ON, Balance node ON, Angle node ON or Servo node ON starts Bluetooth LE
+until the panel restarts.
 
 | Entry | State while on | Rows |
 | --- | --- | --- |
@@ -7258,6 +7258,7 @@ restarts.
 | BALANCE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `CONNECTED, NO REPORT`, `REPORTING` | 1 while off; 5 while on |
 | PRINTER | `NOT BOUND`, the bound printer's name while idle, `SCANNING`, `LINK UP`, a request's phase or its result ([WIRELESS: the label printer](#wireless-the-label-printer)) | 8 |
 | ANGLE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO ANGLE NODE`, `CONNECTED, NO ANGLE`, `SENDING ANGLES` ([WIRELESS: the angle node](#wireless-the-angle-node)) | 1 while off; 16 while on |
+| SERVO NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO SERVO NODE`, `CONNECTED, NO STATE`, `ARMED`, `RAIL ON`, `PORTS ON`, `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` ([WIRELESS: the servo node](#wireless-the-servo-node)) | 1 while off; 12 while on |
 | POWER NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `NOT A POWER NODE`, `CONNECTED, NO READING`, `OTHER PROTOCOL n`, `INA228 SET-UP REFUSED`, `NO INA228 ON THE NODE`, `CONNECTED`, `NO READING FOR 300ms`, `NODE LOST` ([WIRELESS: the power node](#wireless-the-power-node)) | 2 while off: Power node and INA228 SOURCE; 5 while on |
 
 ![WIRELESS on the DIAL entry](img/setup-wireless-dial.png)
@@ -7410,6 +7411,52 @@ backoff. The panel does not update its C6 on its own, and the C6 reports
 esp_hosted's version alike for 5 and 6 links, so UPDATES' step 3 does not
 ask for it: HOLD 2s TO REINSTALL THE C6 RADIO on SINGLE UPDATES installs the
 6-link image.
+
+### WIRELESS: the servo node
+
+![WIRELESS on the SERVO NODE entry: board 4, ARMED, the rail on](img/setup-wireless-srv.png)
+
+The SERVO NODE entry connects the servo node, the remote servo node's
+ES3C28P beside its IOmcu ([The servo node](Nodes.md#the-servo-node)). The
+panel's keep-alive over this link is what lets the node's heartbeat wire
+edge: without a linked panel the node's IOmcu refuses ARM, RAIL 1 and
+every port ON ([The panel and the servo node](Nodes-servo.md#the-panel-and-the-servo-node)).
+
+| Row | Values | Default | What it does |
+| --- | --- | --- | --- |
+| Servo node | ON, OFF | OFF | the link to the bound node; OFF ends it, and the node latches PANEL LOST 300ms after the last KEEPALIVE |
+| Scan for node | `SCAN`, `SCANNING`, `FOUND n`, `NONE FOUND`, `STOPPED BY ARM` | | a tap opens SEARCH ([WIRELESS: SEARCH](#wireless-search)) and scans 10s for nodes that advertise the servo role (role 3); refused while the bench is ARMED or the node shows an output live |
+| Bound node | the bound node's name, else its address, else `NONE` | `NONE` | a tap opens SEARCH on the last scan's list, without a scan |
+| Node link | `LINKED, HB ON`, `STANDALONE, HB OFF`, `PANEL LOST, HB OFF`, `STOP, HB OFF`, `--` | | the node's view of the panel and whether its heartbeat wire edges |
+| IOmcu board | `4 RSN9 4.47`, `3 CORE2350B 4.45`, `NONE`, `IOMCU LOST`, `--` | | the IOmcu behind the node: board 4 (the rsn9 carrier) or 3 (the Core2350B), and its link protocol; `NONE` before its IDENTITY, `IOMCU LOST` after 1000ms without an answer |
+| Node state | `SAFE`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | the switch to ARMED as the node runs it |
+| Rail | `OFF`, `RAIL STARTING`, `ON 6.02V`, `TRIPPED 0x1000` | | the servo rail as POWER reads it, with the rail voltage (board 4 RAIL_V_MV, board 3 the PD mini's output); TRIPPED with POWER's TRIPPED register |
+| Input | `14.95V`, `--` | | the voltage that feeds the rail: board 4 VIN, board 3 the PD mini's input |
+| Ports on | `S1 S3`, `NONE` | | the ports POWER reads on, S1 to S9 |
+| Faults | `NONE`, `0x0004` | | the IOmcu's STATUS FAULTS |
+| Arm node | | | a 2s hold writes ARM to the node, which arms its IOmcu under its own rules and ends a STOP or PANEL LOST latch with it; locked with `NO STATE FROM THE NODE YET` without a frame in the last 500ms and with `STOP LATCHED ON THE PANEL` while the panel's STOP stands |
+| Safe node | | | a tap writes SAFE: ARM 0 at once, no latch |
+
+Every live row reads `--` without a frame in the last 500ms. The entry's
+word on the left list names what is live first: `ARMED` (or `ARM WAIT`,
+`ARM WRITE`) in red, then `RAIL ON` and `PORTS ON` in amber, then the
+node's view of the panel: `LINKED` in green, `STANDALONE`, `PANEL LOST`
+and `STOP` in amber. The node's own words stay English, as on its
+screen.
+
+![The same node SAFE, dragged to ARM NODE and SAFE NODE](img/setup-wireless-srv-arm.png)
+
+An ARM refused on the panel says why on the band: `NO SERVO NODE ARM WHILE
+A STOP IS LATCHED: RESET THE STOP FIRST`, or `NO SERVO NODE ARM: NO
+CURRENT STATE FROM THE NODE`. A node lost while it showed an output live
+(ARMED or a switch to it, the rail on or starting, a port on) is an error
+of the panel: SAFE, every output off, and the band reads `SERVO NODE LOST
+WITH AN OUTPUT ON: SWITCHED TO SAFE, ALL OUTPUTS OFF`; the run's log
+names it at the site `NODE`. RESET SERVO NODE sets Servo node back to
+OFF; the bound node stays. A node whose INFO names another role or
+protocol reads `ROLE r, PROTOCOL p`, one that names the servo role on
+another board than the ES3C28P (board 2) reads `BOARD b: NO SERVO NODE`,
+and neither gets a KEEPALIVE.
 
 ### WIRELESS: the label printer
 

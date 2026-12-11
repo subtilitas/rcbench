@@ -28,8 +28,8 @@
  * them; SCAN FOR NODE and BOUND NODE open SEARCH as the Dial's rows do,
  * with NODE_BIND_SCANNING and NODE_BIND_GONE; its state is the panel's
  * (wireless_pane_set_pnode(), wireless_pnode.c).  BALANCE NODE, PRINTER
- * and ANGLE NODE are wireless_bal.h's, wireless_printer.h's and
- * wireless_ang.h's.
+ * ANGLE NODE and SERVO NODE are wireless_bal.h's, wireless_printer.h's,
+ * wireless_ang.h's and wireless_srv.h's.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -62,6 +62,9 @@ enum {
     WL_ENTRY_ANG,     /**< enable, scan, bind, name, angles X and Y,
                            battery, calibration, zero, clear zero
                            (wireless_ang.h) */
+    WL_ENTRY_SRV,     /**< enable, scan, bind, the node's link, IOmcu,
+                           state, rail, input, ports, faults, ARM, SAFE
+                           (wireless_srv.h) */
     WL_ENTRY_PNODE,   /**< enable, INA228 source, scan, bind, name,
                            battery, INA228, address, shunt: last,
                            where its guide badge finds room under the long

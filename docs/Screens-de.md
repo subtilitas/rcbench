@@ -7863,8 +7863,8 @@ WIRELESS enthält die Bluetooth-LE-Geräte des Panels in einer geteilten
 Ansicht wie SENSORS: links 6 Einträge, IMU, DIAL, AUSWUCHTKNOTEN,
 DRUCKER, WINKELKNOTEN und LEISTUNGSKNOTEN, jeder mit Namen und Zustand,
 rechts die Zeilen des gewählten Eintrags. Das erste IMU EIN, Dial EIN,
-Leistungsknoten EIN, Auswuchtknoten EIN oder Winkelknoten EIN startet
-Bluetooth LE bis zum Neustart des Panels.
+Leistungsknoten EIN, Auswuchtknoten EIN, Winkelknoten EIN oder
+Servoknoten EIN startet Bluetooth LE bis zum Neustart des Panels.
 
 | Eintrag | Zustand im Betrieb | Zeilen |
 | --- | --- | --- |
@@ -7873,6 +7873,7 @@ Bluetooth LE bis zum Neustart des Panels.
 | AUSWUCHTKNOTEN | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `KEIN KNOTEN GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN KNOTEN`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `VERBUNDEN, KEIN BERICHT`, `BERICHTET` | 1 bei AUS; 5 bei EIN |
 | DRUCKER | `NICHT GEBUNDEN`, im Leerlauf der Name des gebundenen Druckers, `SUCHE LÄUFT`, `VERBUNDEN`, die Phase einer Anfrage oder ihr Ergebnis ([WIRELESS: der Etikettendrucker](#wireless-der-etikettendrucker)) | 8 |
 | WINKELKNOTEN | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `KEIN KNOTEN GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN KNOTEN`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN WINKEL`, `VERBUNDEN, KEIN WINKEL`, `SENDET WINKEL` ([WIRELESS: der Winkelknoten](#wireless-der-winkelknoten)) | 1 bei AUS; 16 bei EIN |
+| SERVOKNOTEN | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `KEIN KNOTEN GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN KNOTEN`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN SERVO`, `VERBUNDEN, KEIN ZUSTAND`, `ARMED`, `SCHIENE EIN`, `PORTS EIN`, `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` ([WIRELESS: der Servoknoten](#wireless-der-servoknoten)) | 1 bei AUS; 12 bei EIN |
 | LEISTUNGSKNOTEN | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `KEIN KNOTEN GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `KEIN LEISTUNGSKNOTEN`, `VERBUNDEN, KEIN MESSWERT`, `ANDERES PROTOKOLL n`, `INA228-SETUP ABGELEHNT`, `KEIN INA228 AM KNOTEN`, `VERBUNDEN`, `300ms KEIN MESSWERT`, `KNOTEN VERLOREN` ([WIRELESS: der Leistungsknoten](#wireless-der-leistungsknoten)) | 2 bei AUS: Leistungsknoten und INA228-QUELLE; 5 bei EIN |
 
 ![WIRELESS auf dem DIAL-Eintrag](img/de/setup-wireless-dial.png)
@@ -8034,6 +8035,56 @@ nicht selbst, und der C6 meldet für 5 und 6 Verbindungen dieselbe
 esp_hosted-Version, also fragt Schritt 3 von UPDATES nicht danach:
 2s HALTEN: C6-FUNK NEU INSTALLIEREN auf EINZELNE UPDATES installiert das
 Image mit 6 Verbindungen.
+
+### WIRELESS: der Servoknoten
+
+![WIRELESS beim Eintrag SERVOKNOTEN: Board 4, ARMED, die Schiene ein](img/de/setup-wireless-srv.png)
+
+Der Eintrag SERVOKNOTEN verbindet den Servoknoten, das ES3C28P des
+abgesetzten Servoknotens neben seinem IOmcu
+([Der Servoknoten](Nodes-de.md#der-servoknoten)). Das KEEPALIVE des
+Panels über diese Verbindung lässt die Heartbeat-Leitung des Knotens
+laufen: ohne verbundenes Panel lehnt sein IOmcu ARM, RAIL 1 und jedes
+Port-EIN ab
+([Das Panel und der Servoknoten](Nodes-servo-de.md#das-panel-und-der-servoknoten)).
+
+| Zeile | Werte | Vorgabe | Wirkung |
+| --- | --- | --- | --- |
+| Servoknoten | EIN, AUS | AUS | die Verbindung zum gebundenen Knoten; AUS beendet sie, und der Knoten hält PANEL LOST 300ms nach dem letzten KEEPALIVE |
+| Knoten suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s nach Knoten, die die Servorolle (Rolle 3) senden; abgelehnt bei ARMED oder solange der Knoten einen Ausgang ein zeigt |
+| Gebundener Knoten | der Name des gebundenen Knotens, sonst seine Adresse, sonst `KEINS` | `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
+| Knotenverbindung | `LINKED, HB EIN`, `STANDALONE, HB AUS`, `PANEL LOST, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Knotens auf das Panel und ob seine Heartbeat-Leitung läuft |
+| IOmcu-Board | `4 RSN9 4.47`, `3 CORE2350B 4.45`, `KEINER`, `IOMCU VERLOREN`, `--` | | der IOmcu hinter dem Knoten: Board 4 (der rsn9-Träger) oder 3 (der Core2350B), und sein Link-Protokoll; `KEINER` vor seiner IDENTITY, `IOMCU VERLOREN` nach 1000ms ohne Antwort |
+| Knotenzustand | `SAFE`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | das Schalten auf ARMED, wie der Knoten es führt |
+| Schiene | `AUS`, `SCHIENE STARTET`, `EIN 6.02V`, `AUSGELÖST 0x1000` | | die Servoschiene laut POWER, mit ihrer Spannung (Board 4 RAIL_V_MV, Board 3 der Ausgang des PD mini); AUSGELÖST mit dem Register TRIPPED von POWER |
+| Eingang | `14.95V`, `--` | | die Spannung, die die Schiene speist: Board 4 VIN, Board 3 der Eingang des PD mini |
+| Ports ein | `S1 S3`, `KEINE` | | die Ports, die POWER als ein liest, S1 bis S9 |
+| Fehler | `KEINE`, `0x0004` | | STATUS FAULTS des IOmcu |
+| Knoten scharf | | | 2s Halten schreibt ARM an den Knoten, der seinen IOmcu nach seinen eigenen Regeln scharf schaltet und damit ein gehaltenes STOP oder PANEL LOST beendet; gesperrt mit `NOCH KEIN ZUSTAND VOM KNOTEN` ohne Frame in den letzten 500ms und mit `STOPP AM PANEL GEHALTEN`, solange der STOP des Panels steht |
+| Knoten sicher | | | Tippen schreibt SAFE: ARM 0 sofort, kein Halten |
+
+Jede Live-Zeile liest `--` ohne Frame in den letzten 500ms. Das Wort des
+Eintrags in der linken Liste nennt zuerst, was ein ist: `ARMED` (oder
+`ARM WAIT`, `ARM WRITE`) in Rot, dann `SCHIENE EIN` und `PORTS EIN` in
+Gelb, dann die Sicht des Knotens auf das Panel: `LINKED` in Grün,
+`STANDALONE`, `PANEL LOST` und `STOP` in Gelb. Die eigenen Wörter des
+Knotens bleiben englisch, wie auf seinem Bildschirm.
+
+![Derselbe Knoten bei SAFE, gezogen bis KNOTEN SCHARF und KNOTEN SICHER](img/de/setup-wireless-srv-arm.png)
+
+Ein am Panel abgelehntes ARM sagt im Band warum: `KEIN ARM DES
+SERVOKNOTENS BEI GEHALTENEM STOPP: ERST DEN STOPP LÖSEN` oder `KEIN ARM
+DES SERVOKNOTENS: KEIN AKTUELLER ZUSTAND VOM KNOTEN`. Ein Knoten, der
+verloren geht, während er einen Ausgang ein zeigte (ARMED oder das
+Schalten dorthin, die Schiene ein oder im Start, ein Port ein), ist ein
+Fehler des Panels: SAFE, alle Ausgänge aus, und das Band liest
+`SERVOKNOTEN MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE
+AUS`; das Log des Laufs nennt ihn an der Stelle `NODE`. RESET SERVOKNOTEN
+setzt Servoknoten auf AUS zurück; der gebundene Knoten bleibt. Ein Knoten,
+dessen INFO eine andere Rolle oder ein anderes Protokoll nennt, liest
+`ROLLE r, PROTOKOLL p`, einer, der die Servorolle auf einer anderen
+Platine als dem ES3C28P (Platine 2) nennt, `PLATINE b: KEIN SERVO`, und
+keiner von beiden bekommt ein KEEPALIVE.
 
 ### WIRELESS: der Etikettendrucker
 

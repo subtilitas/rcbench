@@ -30,6 +30,11 @@
  * the node not calibrated, its cell at 3.87V.  setup-wireless-ang-zero: the
  * same, the list dragged to its end, CALIBRATION, ZERO and CLEAR ZERO in
  * view.
+ * setup-wireless-srv: WIRELESS on the SERVO NODE entry, the node on and
+ * linked, board 4 (the rsn9 carrier) at protocol 4.47, ARMED, the
+ * heartbeat on, the rail on at 6.02V from 14.95V, S1 and S3 on.
+ * setup-wireless-srv-arm: the same node SAFE with the rail off, the list
+ * dragged to its end, ARM NODE and SAFE NODE in view.
  * setup-wireless-search: SEARCH from BOUND NODE of the power node, two
  * nodes found, the first bound and connected.  setup-wireless-search-bind:
  * the same with the second node tapped, the bind question open.
@@ -54,6 +59,7 @@
 #include "wireless_ang.h"
 #include "wireless_bal.h"
 #include "wireless_pane.h"
+#include "wireless_srv.h"
 #include "wl_search.h"
 
 bool render_imu_view(const char *view)
@@ -304,6 +310,48 @@ static void pose_ang(void)
 }
 
 /**
+ * @brief WIRELESS on the SERVO NODE entry: a linked node on board 4 at
+ *        protocol 4.47, the heartbeat on; with @p live ARMED, the rail on at
+ *        6.02V and S1 and S3 on, else SAFE with the rail off.
+ * @param live The outputs live.
+ */
+static void pose_srv(bool live)
+{
+    srv_view_t s;
+    memset(&s, 0, sizeof(s));
+    s.link = SRV_LINK_UP;
+    s.scan_done = true;
+    s.found_n = 1u;
+    snprintf(s.found[0].addr, sizeof(s.found[0].addr), "7C:DF:A1:12:5B:20 P");
+    snprintf(s.found[0].name, sizeof(s.found[0].name), "rcbench-srv-5B20");
+    s.found[0].rssi = -61;
+    snprintf(s.bound_addr, sizeof(s.bound_addr), "%s", s.found[0].addr);
+    snprintf(s.bound_name, sizeof(s.bound_name), "%s", s.found[0].name);
+    s.info_role = RCNODE_ROLE_SERVO;
+    s.info_proto = RCNODE_PROTO;
+    s.info_board = RCNODE_BOARD_ES3C28P;
+    s.fresh = true;
+    s.alive = true;
+    s.ka_flowing = true;
+    s.f.panel = RCNODE_SRV_LINKED;
+    s.f.flags = RCNODE_SF_BEAT | RCNODE_SF_IOMCU;
+    s.f.board = 4u;
+    s.f.minor = 47u;
+    s.f.fitted = 0x01FFu;
+    s.f.vin_mv = 14950u;
+    if (live) {
+        s.f.arm = RCNODE_SRV_ARMED;
+        s.f.flags |= RCNODE_SF_RAIL;
+        s.f.rail_mv = 6020u;
+        s.f.port_on = 0x0005u;
+    }
+    s.live = live;
+    settings_set(SET_SNODE_EN, 1.0f);
+    wireless_pane_set_srv(&s);
+    settings_screen_open_on(SET_CAT_WIRELESS, WL_ENTRY_SRV);
+}
+
+/**
  * @brief SEARCH from BOUND NODE of the power node: two nodes found, the
  *        first bound and connected; with @p ask the second tapped.
  * @param ask Open the bind question on the second node.
@@ -383,6 +431,15 @@ void render_imu_pose(const char *view)
     }
     if (strcmp(view, "setup-wireless-bal") == 0) {
         pose_bal();
+        return;
+    }
+    if (strcmp(view, "setup-wireless-srv") == 0) {
+        pose_srv(true);
+        return;
+    }
+    if (strcmp(view, "setup-wireless-srv-arm") == 0) {
+        pose_srv(false);
+        drag_list_up();
         return;
     }
     if (strcmp(view, "setup-wireless-ang") == 0

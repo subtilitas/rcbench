@@ -6,11 +6,11 @@ order: 62
 
 # Wireless
 
-WIRELESS on [SETUP](setup.md) holds the panel's Bluetooth LE (Low Energy) devices: the WitMotion BWT901CL IMU (inertial measurement unit), the M5Stack Dial, a wireless knob, the power node, an INA228 on the ESC's XT60, the balance node, the label printer, a Supvan T50M Pro, and the angle node. All reach the panel through the board's ESP32-C6. The first IMU ON, Dial ON, Power node ON, Balance node ON or Angle node ON starts Bluetooth LE until the panel restarts. Settings are retained and saved like other SETUP values.
+WIRELESS on [SETUP](setup.md) holds the panel's Bluetooth LE (Low Energy) devices: the WitMotion BWT901CL IMU (inertial measurement unit), the M5Stack Dial, a wireless knob, the power node, an INA228 on the ESC's XT60, the balance node, the label printer, a Supvan T50M Pro, the angle node and the servo node. All reach the panel through the board's ESP32-C6. The first IMU ON, Dial ON, Power node ON, Balance node ON, Angle node ON or Servo node ON starts Bluetooth LE until the panel restarts. Settings are retained and saved like other SETUP values.
 
 ## The left list
 
-The 220px left list has 6 entries: IMU, DIAL, BALANCE NODE, PRINTER, ANGLE NODE and POWER NODE. Each shows its name and its state. Tap an entry to display its settings in the 754px right pane. The list works as on [Sensors](setup-sensors.md#the-left-list): an entry that is off shows its enable row alone and the state `OFF`, each entry keeps its scroll position, and RESET names the entry, `RESET DIAL`.
+The 220px left list has 7 entries: IMU, DIAL, BALANCE NODE, PRINTER, ANGLE NODE, SERVO NODE and POWER NODE. Each shows its name and its state. Tap an entry to display its settings in the 754px right pane. The list works as on [Sensors](setup-sensors.md#the-left-list): an entry that is off shows its enable row alone and the state `OFF`, each entry keeps its scroll position, and RESET names the entry, `RESET DIAL`.
 
 ## The IMU
 
@@ -239,6 +239,30 @@ The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 or a Waveshare ESP32-C6-To
 The panel holds 6 Bluetooth LE links: the IMU, the Dial, the three nodes and 1 spare for the label printer or a device update. A C6 radio image built for 5 links refuses the sixth: a print then ends at once with `NO FREE RADIO CONNECTION`. The panel does not update its C6 on its own; HOLD 2s TO REINSTALL THE C6 RADIO on [Single updates](updates.md#single-updates) installs the 6-link image.
 
 `OFF`, `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `SCANNING` and `CONNECTING` read as for the Dial.
+
+## The servo node
+
+![WIRELESS on the SERVO NODE entry: board 4, ARMED, the rail on](view:setup-wireless-srv)
+![The same node SAFE, at Arm node and Safe node](view:setup-wireless-srv-arm)
+
+The servo node is the remote servo node's display board, an ES3C28P beside its IOmcu (board 3, the Core2350B, or board 4, the rsn9 carrier). The panel sends it a keep-alive every 50ms while the panel runs and no STOP is latched; that keep-alive is the node's heartbeat wire. Without it the node's IOmcu refuses ARM, the rail and every port. The node drops its heartbeat 300ms after the last keep-alive, and a STOP on the panel reaches it at once: the node latches STOP and switches every output off.
+
+| Setting | Range | Default | What it does |
+|---|---|---|---|
+| Servo node | ON, OFF | OFF | Bluetooth LE and the link to the bound node; OFF ends the link, and the node latches PANEL LOST |
+| Scan for node | `SCAN` | | a tap opens [Search](#search) and scans 10s for the servo nodes in range, `rcbench-srv-XXXX`; refused while ARMED or while the node has an output on |
+| Bound node | `NONE` or the node's name | `NONE` | a tap opens [Search](#search) on the last scan's list. RESET keeps the bound node |
+| Node link | `LINKED, HB ON`, `PANEL LOST, HB OFF`, `STOP, HB OFF`, `--` | | the node's view of the panel and whether its heartbeat wire edges |
+| IOmcu board | `4 RSN9 4.47`, `3 CORE2350B 4.45`, `NONE`, `IOMCU LOST`, `--` | | the board behind the node and its link protocol |
+| Node state | `SAFE`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | the node's switch to ARMED |
+| Rail | `OFF`, `RAIL STARTING`, `ON 6.02V`, `TRIPPED 0x1000` | | the servo rail and its voltage |
+| Input | `14.95V`, `--` | | the voltage that feeds the rail |
+| Ports on | `S1 S3`, `NONE` | | the ports switched on |
+| Faults | `NONE`, `0x0004` | | the IOmcu's faults |
+| Arm node | | | hold 2s: the node arms its IOmcu, which ends a STOP or PANEL LOST on the node. Locked without a state from the node and while a STOP is latched on the panel |
+| Safe node | | | a tap: the node to SAFE |
+
+`--`: no state from the node for 500ms. The entry's word names what is on first: `ARMED` in red, `RAIL ON` and `PORTS ON` in amber, then `LINKED`, `STANDALONE`, `PANEL LOST` or `STOP`. A node lost while an output was on is an error: the bench goes to SAFE, every output off, `SERVO NODE LOST WITH AN OUTPUT ON: SWITCHED TO SAFE, ALL OUTPUTS OFF`. After a STOP the node's heartbeat runs again only after Arm node's hold; Safe node then leaves it SAFE.
 
 ## The label printer
 

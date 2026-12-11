@@ -24,6 +24,21 @@ history is in git.
   and a STOP latches without waiting behind the node task's queue. The
   node sends `RCNODE_T_SRV` every 100ms (`node_srv_frame.c`, host suite
   `test_node_srv_frame`).
+- Panel: SETUP > WIRELESS > SERVO NODE binds and links the servo node
+  (`shared/ui/srv_node.c`, `wireless_srv.c`, `panel_srv.c`; settings
+  `snd_en`, `snd_ble`, `snd_name`). The panel sends a KEEPALIVE every
+  50ms while its control task passed within 100ms, with the STOP flag
+  while its STOP is latched or touch is dead; a SRV_STOP for each new stop
+  and each error goes before every other write. Without a KEEPALIVE the
+  node latches PANEL LOST after 300ms. The entry shows the node's link
+  and heartbeat, its IOmcu (board 3 or 4, protocol), SAFE or ARMED, the
+  rail and its voltage, the input, the ports on and the faults; ARM NODE
+  is a 2s hold, SAFE NODE a tap. The left list's word shows ARMED, RAIL
+  ON and PORTS ON first. A servo node lost with an output on is an error
+  of the panel: SAFE and every output off. The Bluetooth LE hub holds 8
+  clients (`BLEU_HUB_CLIENTS`, 1,240 bytes); the servo node is owner 7.
+  Images `setup-wireless-srv` and `setup-wireless-srv-arm` in English and
+  German.
 
 ## 0.24.0-rc5 - 2026-12-11
 

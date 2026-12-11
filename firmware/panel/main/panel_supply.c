@@ -23,6 +23,7 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "panel_ang.h"
+#include "panel_srv.h"
 #include "panel_bal.h"
 #include "panel_imu.h"
 #include "panel_dial.h"
@@ -242,6 +243,10 @@ static error_bench_t error_bench(void)
     return b;
 }
 
+/** @brief Errors acted on (error_act() with a step), counted; control
+ *         task only.  The servo node takes each new one as a STOP. */
+static uint32_t s_errors_acted;
+
 /**
  * @brief What an error asks (error_sites.h), done from here as the steps
  *        error_act_steps() lists, in their order.
@@ -266,6 +271,7 @@ static void error_act(error_act_t a, log_site_t site)
     const uint8_t n = error_act_steps(&a, steps);
     if (n > 0u) {
         log_event_here(LOG_EVT_ERROR, site);
+        ++s_errors_acted;   /* the servo node takes it as a STOP */
     }
     for (uint8_t i = 0u; i < n; ++i) {
         switch (steps[i]) {
@@ -405,6 +411,34 @@ static __attribute__((noinline)) void pnode_faults_follow(void)
     }
     error_act(error_sites_follow(&s_pnode_watch, count, &b), LOG_SITE_NODE);
     control_alert(TR(ALERT_PNODE_LOST));
+}
+
+/** @brief The servo node's losses with an output live
+ *         (panel_srv_errors()), each taken as an error once; control task
+ *         only. */
+static error_watch_t s_srv_watch;
+
+/**
+ * @brief The panel's state to the servo node's client, every pass: the
+ *        pass itself (its keep-alive's liveness), the stop latch or a dead
+ *        touch, and the stops and errors counted, each a STOP to the node
+ *        (panel_srv.h).  Each loss of a node with an output live is an
+ *        error: SAFE and every output off, the band's alert and its
+ *        console line.  Control task only.
+ */
+static __attribute__((noinline)) void srv_faults_follow(void)
+{
+    const error_bench_t b = error_bench();
+    const uint32_t now = now_ms();
+    panel_srv_panel(b.live,
+                    arming_stopped(&s_arm) || arming_touch_dead(&s_arm, now),
+                    arming_stop_count(&s_arm) + s_errors_acted);
+    const uint32_t count = panel_srv_errors();
+    if (count == s_srv_watch.seen) {
+        return;
+    }
+    error_act(error_sites_follow(&s_srv_watch, count, &b), LOG_SITE_NODE);
+    control_alert(TR(ALERT_SRV_LOST));
 }
 
 /** @brief The operator's limits as the render side last stored them. */
@@ -811,6 +845,7 @@ void supply_pump(void)
     prog_faults_follow();
     dial_faults_follow();
     pnode_faults_follow();
+    srv_faults_follow();
     supply_service();
 
     const uint32_t since = (uint32_t)(now_ms() - s_supply_step_ms);

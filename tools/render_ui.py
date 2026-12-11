@@ -1104,6 +1104,13 @@ SCREENS = {
     "setup-wireless-ang": ("setup-wireless-ang.png", "setup", "dark"),
     "setup-wireless-ang-zero": ("setup-wireless-ang-zero.png", "setup",
                                 "dark"),
+    # SETUP > WIRELESS on the SERVO NODE entry: the node linked on board 4
+    # at protocol 4.47, ARMED, the heartbeat on, the rail on at 6.02V from
+    # 14.95V, S1 and S3 on; and the node SAFE, the list dragged to its end,
+    # ARM NODE and SAFE NODE in view.
+    "setup-wireless-srv": ("setup-wireless-srv.png", "setup", "dark"),
+    "setup-wireless-srv-arm": ("setup-wireless-srv-arm.png", "setup",
+                               "dark"),
     # SEARCH, opened by BOUND NODE of the power node: two nodes found, the
     # first bound; the second tapped, its bind question open; and opened
     # by SCAN FOR DIAL, the scan 7s from its end.
@@ -1231,6 +1238,7 @@ FIT_ONLY = {
     "help-setup-wireless-pnode": (None, "setup", "dark"),
     "help-setup-wireless-bal": (None, "setup", "dark"),
     "help-setup-wireless-ang": (None, "setup", "dark"),
+    "help-setup-wireless-srv": (None, "setup", "dark"),
     "help-setup-wireless-printer": (None, "setup", "dark"),
     "help-setup-wireless-search": (None, "setup", "dark"),
     "help-setup-wireless-search-2": (None, "setup", "dark"),

@@ -57,6 +57,14 @@ static const format_args_t k_args[] = {
     { TX_NODE_ROLE_TAKEN,     { "WWWWWWWWWWWWWWWW" } },
     { TX_NODE_ROLE_SENT,      { "WWWWWWWWWWWWWWWW" } },
     { TX_NODE_ROLE_MOVED,     { "WWWWWWWWWWWWWWWW" } },
+    /* SERVO NODE (wireless_srv.c): board 3 or 4, CORE2350B or RSN9, a
+     * protocol minor of 2 digits; the node's panel word, PANEL LOST the
+     * widest, and HB ON or HB OFF; a rail voltage of 5 cells, 8.40V;
+     * TRIPPED's register in 4 hex digits. */
+    { TX_SNODE_IOMCU_FMT,     { "3", "CORE2350B", "99" } },
+    { TX_SNODE_LINK_FMT,      { "PANEL LOST", "HB OFF" } },
+    { TX_SNODE_RAIL_ON,       { "88.40V" } },
+    { TX_SNODE_RAIL_TRIPPED,  { "FFFF" } },
     /* The balance step line (mbal_guide.c): step 1 to 5, a key's label
      * of 10 cells (STREIFEN B, TRIAL 240°), a trial mass up to 20.00g, a
      * trial at 240°, a blade count of 12; the correction up to 99.99g,

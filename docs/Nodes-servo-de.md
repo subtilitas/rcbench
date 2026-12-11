@@ -301,6 +301,47 @@ die Warteschlange verwirft, verwirft seine Ereignisse mit; die
 Zustandsfelder des nächsten Frames stehen für sie. Die ATT-MTU (Maximum
 Transmission Unit) muss 29 oder mehr sein; der Knoten fragt 247 an.
 
+## Das Panel und der Servoknoten
+
+Der Client des Panels (`shared/ui/srv_node.c`,
+`firmware/panel/main/panel_srv.c`) läuft im Task `blec` als Owner 7 des
+Bluetooth-LE-Hubs, alle 5ms. SETUP > WIRELESS > SERVOKNOTEN bindet und
+zeigt den Knoten
+([WIRELESS: der Servoknoten](Screens-de.md#wireless-der-servoknoten)). INFO
+muss Protokoll 1, die Servorolle (3) und das ES3C28P (Platine 2) nennen;
+vorher sendet das Panel keinen Write und nimmt keinen Frame.
+
+| Was | Wann | Zeit |
+| --- | --- | --- |
+| SRV_KA, Flags 0 | der Control-Task lief in den letzten 100ms und kein STOP ist gehalten | alle 50ms |
+| SRV_KA mit `RCNODE_KA_STOP` | der Control-Task lief in den letzten 100ms und der STOP des Panels ist gehalten oder die Berührung tot | alle 50ms |
+| kein SRV_KA | der Control-Task lief 100ms nicht, das Panel startet neu, Servoknoten AUS, die Verbindung getrennt | der Knoten hält PANEL LOST 300ms nach dem letzten KEEPALIVE |
+| SRV_STOP | jeder neue Stopp des Panels (`arming_stop_count()`) und jeder Fehler, auf den es reagiert | der erste Write; er wartet nur auf einen laufenden Write und geht erneut, wenn dieser scheitert |
+| SRV_ARM, Wert 0xFFFF | 2s Halten von KNOTEN SCHARF, mit einem Frame der letzten 500ms, laufendem Control-Task und keinem gehaltenen oder offenen STOP | nach STOP, SAFE und dem fälligen KEEPALIVE |
+| SRV_SAFE | Tippen auf KNOTEN SICHER | nach einem offenen STOP, vor dem KEEPALIVE |
+| LANG | einmal je Verbindung nach INFO und bei jedem Wechsel der Sprache des Panels | zuletzt |
+
+Jeder Write geht mit Antwort, einer nach dem anderen. Beim
+Verbindungsintervall des Panels von 30 bis 50ms braucht ein Write ein bis
+zwei Intervalle, ein STOP erreicht den Knoten hinter einem laufenden
+KEEPALIVE also etwa 100ms nach dem Druck; auf Hardware ist das nicht
+gemessen. Was auch immer die Writes anhält, die eigene Grenze des Knotens
+von 300ms für das Alter des KEEPALIVE beendet den Heartbeat und schreibt
+die Aus-Schreibvorgänge
+([Sicherheit am Servoknoten](Nodes-de.md#sicherheit-am-servoknoten)). Ein
+Knoten, der einen Ausgang ein zeigte (ARMED oder das Schalten dorthin,
+RAIL 1 oder das laufende RAIL ON des Bildschirms, ein Port ein) und dessen
+Verbindung endet oder dessen Frames 500ms ausbleiben, ist ein Fehler des
+Panels: SAFE und alle Ausgänge aus, wie bei jedem Fehler.
+
+Der Control-Task gibt dem Client bei jedem Durchlauf seinen Zustand
+(`srv_faults_follow()` in `panel_supply.c`): die Zeit des Durchlaufs, das
+STOP-Halten oder eine tote Berührung, und die gezählten Stopps und Fehler.
+Das Halten STOP und PANEL LOST des Knotens endet nur mit einem ARM, das der
+Knoten annimmt; nach jedem Stopp läuft der Heartbeat des Knotens also erst
+nach dem Halten von KNOTEN SCHARF wieder; KNOTEN SICHER lässt ihn danach
+verbunden, mit Heartbeat und SAFE.
+
 ## Die gelesenen Seiten
 
 Die Zeilen ab PASS in der Tabelle von

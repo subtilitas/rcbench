@@ -12,6 +12,7 @@
 
 #include "sensors_rows.h"
 #include "wireless_ang.h"
+#include "wireless_srv.h"
 #include "wireless_bal.h"
 #include "wireless_printer.h"
 #include "settings_screen.h"
@@ -259,6 +260,9 @@ int wireless_pane_entry_of(setting_id_t id)
     if (wireless_ang_owns(id)) {
         return WL_ENTRY_ANG;
     }
+    if (wireless_srv_owns(id)) {
+        return WL_ENTRY_SRV;
+    }
     return -1;
 }
 
@@ -341,6 +345,8 @@ int wireless_pane_rows(int entry, wl_row_t *out, int max)
         n = wireless_printer_rows(out, max);
     } else if (entry == WL_ENTRY_ANG) {
         n = wireless_ang_rows(out, max);
+    } else if (entry == WL_ENTRY_SRV) {
+        n = wireless_srv_rows(out, max);
     }
     return n;
 }
@@ -363,6 +369,8 @@ const char *wireless_pane_name(int entry, char *buf, size_t n)
         snprintf(buf, n, "%s", TR(PRN_ENTRY));
     } else if (entry == WL_ENTRY_ANG) {
         snprintf(buf, n, "%s", TR(ANODE_ENTRY));
+    } else if (entry == WL_ENTRY_SRV) {
+        snprintf(buf, n, "%s", TR(SNODE_ENTRY));
     }
     return buf;
 }
@@ -463,6 +471,8 @@ const char *wireless_pane_state(int entry, char *buf, size_t n,
         (void)wireless_printer_state(buf, n, ink);
     } else if (entry == WL_ENTRY_ANG) {
         (void)wireless_ang_state(buf, n, ink);
+    } else if (entry == WL_ENTRY_SRV) {
+        (void)wireless_srv_state(buf, n, ink);
     }
     return buf;
 }
@@ -481,6 +491,8 @@ void wireless_pane_reset(int entry)
         wireless_bal_reset();
     } else if (entry == WL_ENTRY_ANG) {
         wireless_ang_reset();
+    } else if (entry == WL_ENTRY_SRV) {
+        wireless_srv_reset();
     }
 }
 
