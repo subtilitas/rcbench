@@ -367,6 +367,7 @@ static void again(nang_cal_t *k, nang_face_res_t r, uint32_t now)
     k->why = (uint8_t)r;
     k->why_mg = (uint16_t)(mg > 65535.0f ? 65535.0f : mg);
     k->why_ms = now;
+    ++k->agains;
     restart(k, now);
 }
 
@@ -511,6 +512,7 @@ nang_face_res_t nang_cal_step(nang_cal_t *k, uint32_t now, bool warming)
         k->why = (uint8_t)NANG_FACE_WARMING;
         k->why_mg = 0u;
         k->why_ms = now;
+        ++k->agains;
         restart(k, now);
         return NANG_FACE_WARMING;
     }

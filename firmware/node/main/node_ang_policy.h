@@ -349,6 +349,10 @@ typedef struct {
                                                 NANG_FACE_NONE */
     uint16_t       why_mg;                 /**< its spread, mg */
     uint32_t       why_ms;                 /**< its time, ms */
+    uint16_t       agains;                 /**< begin-agains counted,
+                                                wraps: one that
+                                                nang_cal_add() found as
+                                                well as the step's */
     uint32_t       t0;                     /**< when the window began, ms */
     uint32_t       t_last;                 /**< the last sample, ms */
 } nang_cal_t;

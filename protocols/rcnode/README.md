@@ -278,7 +278,11 @@ operation (ATT error 0x13). The rest is answered in the settings packet
    calibrated, state 4. Refused: state 5, result and bad say why; the
    calibration before stays.
 4. CAL CANCEL, or the link's end, ends the session; the calibration in
-   force stays.
+   force stays. The node queues each write it acknowledges and its link's
+   end behind them: a write acknowledged before the link dropped applies,
+   then the link's end undoes what belongs to the link (a session, the
+   panel's LENGTH, the settings report, CONFIG on STREAM). No write of an
+   ended link applies after its end.
 
 **Unbind.** The flag `RCNODE_ST_UNBIND` (0x0080) in STATUS says the
 node's PWR key was held 10s: the central forgets the node, as its own

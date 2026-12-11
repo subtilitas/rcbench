@@ -72,6 +72,7 @@ uint8_t nrc_face(nrc_t *r, nang_cal_t *k, uint8_t face, uint32_t now,
     }
     r->face = face;
     r->why_mg = 0u;
+    r->agains = k->agains;
     r->state = RCNODE_ACS_GATHER;
     k->have = (uint8_t)(k->have & ~(1u << face));
     r->dg[face] = (int8_t)RCNODE_DG_NONE;
@@ -85,7 +86,11 @@ bool nrc_step(nrc_t *r, nang_cal_t *k, uint32_t now, bool warming)
     }
     const uint8_t was_why = r->why;
     const uint16_t was_mg = r->why_mg;
-    const nang_face_res_t res = nang_cal_step(k, now, warming);
+    nang_face_res_t res = nang_cal_step(k, now, warming);
+    if (res != NANG_FACE_TAKEN && k->agains != r->agains) {
+        res = (nang_face_res_t)k->why;   /* the newest begin-again */
+    }
+    r->agains = k->agains;
     switch (res) {
     case NANG_FACE_TAKEN: {
         const float *m = k->mean[r->face];

@@ -236,18 +236,18 @@ static void on_sync(void)
 }
 
 /**
- * @brief The link ended (nc_ble_proto_t's disconnected): STREAM off, the
- *        link's CONFIG requests end.
+ * @brief The link ended (nc_ble_proto_t's disconnected): STREAM off at
+ *        once; the link's CONFIG requests, the panel's LENGTH and the
+ *        angle role's link state end in the `node` task, behind the
+ *        writes the link sent (node_link_end_post()), so no write of an
+ *        ended link applies after its end.
  * @param reason unused
  */
 static void on_disconnect(int reason)
 {
     (void)reason;
     atomic_store(&s_stream_sub, false);
-    node_set_link_end();
-#if NODE_HAS_ANG
-    node_ang_link_end();
-#endif
+    node_link_end_post();
 }
 
 /**

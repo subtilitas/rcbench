@@ -256,6 +256,50 @@ TEST_CASE(dg_is_held_to_a_byte)
     CHECK_EQ(r.dg[1], -127);
 }
 
+/* Samples stop for 120ms and come back before a step: nang_cal_add()
+ * begins the face again, and the session names NO SAMPLES all the same. */
+TEST_CASE(a_gap_found_by_the_samples_is_named)
+{
+    nrc_t r;
+    nang_cal_t k;
+    nrc_init(&r);
+    nang_cal_init(&k);
+    (void)nrc_start(&r, &k, false);
+    (void)nrc_face(&r, &k, 0u, 0u, false, true);
+    const float g[3] = { 1.0f, 0.0f, 0.0f };
+    nang_cal_add(&k, g, 0u);
+    for (uint32_t t = 20u; t <= 100u; t += 20u) {
+        CHECK(!nrc_step(&r, &k, t, false));
+    }
+    nang_cal_add(&k, g, 120u);           /* the gap: begun again here */
+    CHECK(nrc_step(&r, &k, 120u, false));
+    CHECK_EQ(r.why, RCNODE_ACW_NO_SAMPLES);
+    CHECK_EQ(r.state, RCNODE_ACS_GATHER);
+    /* The screen's CALIBRATE reads the same reason (nang_cal_why()). */
+    CHECK_EQ(nang_cal_why(&k, 120u, NULL), NANG_FACE_GAP);
+    /* No new begin-again: the reason stays, nothing changes. */
+    nang_cal_add(&k, g, 140u);
+    CHECK(!nrc_step(&r, &k, 140u, false));
+    CHECK_EQ(r.why, RCNODE_ACW_NO_SAMPLES);
+}
+
+/* The node task applies a START its queue held when the link ended, then
+ * the link's end queued behind it (node_link_end_post()): the session ends
+ * and the screen's CALIBRATE may gather again. */
+TEST_CASE(a_start_queued_before_the_links_end_is_ended_by_it)
+{
+    nrc_t r;
+    nang_cal_t k;
+    nrc_init(&r);
+    nang_cal_init(&k);
+    CHECK_EQ(nrc_start(&r, &k, false), RCNODE_ACW_NONE);    /* queued */
+    CHECK_EQ(nrc_face(&r, &k, 3u, 0u, false, true), RCNODE_ACW_NONE);
+    nrc_cancel(&r, &k);                                      /* link end */
+    CHECK(!r.active);
+    CHECK_EQ(k.face, -1);
+    CHECK(nang_cal_begin(&k, 0, 0u));   /* the screen's step 1 */
+}
+
 int main(void)
 {
     RUN(a_session_takes_six_faces_and_solves);
@@ -265,5 +309,7 @@ int main(void)
     RUN(commands_are_refused_with_their_reason);
     RUN(cancel_mid_face_drops_it_and_keeps_the_calibration);
     RUN(dg_is_held_to_a_byte);
+    RUN(a_gap_found_by_the_samples_is_named);
+    RUN(a_start_queued_before_the_links_end_is_ended_by_it);
     return test_summary("node_ang_rcal");
 }

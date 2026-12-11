@@ -482,6 +482,19 @@ void node_pwr_scan(nscan_t *out);
  */
 void node_control_post(const rcnode_ctl_t *c);
 
+/** @brief The queue's own operation, never on the wire (rcnode_dec_ctl()
+ *         refuses it): the link ended.  It goes behind the writes the
+ *         link's central sent, so each write the node acknowledged applies
+ *         first and the link's end then undoes what belongs to the link. */
+#define NODE_OP_LINK_END 0xFFu
+
+/**
+ * @brief The link ended, from the host task: its end queued behind the
+ *        link's writes (NODE_OP_LINK_END); with the queue full, asked once
+ *        the queue is empty.
+ */
+void node_link_end_post(void);
+
 /* ------------------------------------------------------------ battery */
 
 /** @brief Set up the ADC (analogue-to-digital converter) on the divider's

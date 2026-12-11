@@ -67,6 +67,8 @@ RTC_DATA_ATTR static uint8_t s_low_reads;
 
 static QueueHandle_t s_ctlq;           /**< rcnode_ctl_t */
 static atomic_bool   s_stay;           /**< the console's hold */
+static atomic_bool   s_end_ask;        /**< a link's end the full queue did
+                                            not take */
 static atomic_int    s_ask = NODE_RUN; /**< the console's sleep or off */
 static portMUX_TYPE  s_last_mux = portMUX_INITIALIZER_UNLOCKED;  /**< guards s_last */
 static rcnode_status_t s_last;         /**< the status as last published */
@@ -117,6 +119,26 @@ void node_control_post(const rcnode_ctl_t *c)
     if (s_ctlq != NULL) {
         (void)xQueueSend(s_ctlq, c, 0);
     }
+}
+
+void node_link_end_post(void)
+{
+    rcnode_ctl_t c;
+    memset(&c, 0, sizeof c);
+    c.op = NODE_OP_LINK_END;
+    if (s_ctlq == NULL || xQueueSend(s_ctlq, &c, 0) != pdTRUE) {
+        atomic_store(&s_end_ask, true);
+    }
+}
+
+/** @brief The link's end in the `node` task: the link's CONFIG requests,
+ *         the panel's LENGTH and the angle role's link state end. */
+static void link_end(void)
+{
+    node_set_link_end();
+#if NODE_HAS_ANG
+    node_ang_link_end();
+#endif
 }
 
 /**
@@ -270,7 +292,9 @@ static void node_loop(void)
         rcnode_ctl_t c;
         if (xQueueReceive(s_ctlq, &c, wait) == pdTRUE) {
             const bool down = c.op == RCNODE_OP_SLEEP || c.op == RCNODE_OP_OFF;
-            if (down && devota_active()) {
+            if (c.op == NODE_OP_LINK_END) {
+                link_end();
+            } else if (down && devota_active()) {
                 /* A firmware update's transfer or install runs. */
                 ESP_LOGW(NODE_TAG, "%s refused: a firmware update runs",
                          c.op == RCNODE_OP_OFF ? "OFF" : "SLEEP");
@@ -295,6 +319,9 @@ static void node_loop(void)
                 node_role->control(&c);
             }
             continue;
+        }
+        if (atomic_exchange(&s_end_ask, false)) {
+            link_end();   /* the queue was full at the link's end */
         }
         if (atomic_exchange(&s_unbind_ask, false)) {
             unbind_now();

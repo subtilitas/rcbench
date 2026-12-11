@@ -41,6 +41,7 @@ typedef struct {
     uint8_t  bad;      /**< its face or axis at fault, 0xFF none */
     bool     saved;    /**< the last accepted solve is kept in NVS */
     int8_t   dg[RCNODE_FACES]; /**< each face's |g| - 1000mg */
+    uint16_t agains;   /**< the gathering's begin-agains taken in */
 } nrc_t;
 
 /** @brief The node's settings and state the report carries. */
@@ -80,6 +81,8 @@ uint8_t nrc_face(nrc_t *r, nang_cal_t *k, uint8_t face, uint32_t now,
 
 /**
  * @brief The face under way after the samples so far (nang_cal_step()).
+ *        A begin-again nang_cal_add() found among the samples counts as
+ *        the step's own: its reason is taken in.
  * @param r       the session
  * @param k       the gathering
  * @param now     the time, ms
