@@ -39,6 +39,13 @@
  * its rows (node_srv_screen_rows()) has been answered again, with DATA or
  * with a NACK for a page the board does not have (the page then reads 0).
  *
+ * A read answered DATA goes into the view.  A read answered NACK
+ * BAD_PAGE is the board without the page: the row counts as read and
+ * joins absent_rows until the next IDENTITY, and its page stays 0, never
+ * taken as data; PASS or PASS_STAT absent switches the poll to CHANNELS
+ * and CHANNELS_HI, as on a board 4 before 4.46.  Any other answer is
+ * taken neither as data nor as read (node_srv_read_verdict()).
+ *
  * Every row is due at the start.  A row is due again one period after it
  * was last taken, so a stalled link catches up with one exchange per row,
  * not a burst.  A row with a fast period is due one fast period after it
@@ -120,14 +127,27 @@ void node_srv_poll_init(node_srv_poll_t *p);
  */
 void node_srv_poll_set(node_srv_poll_t *p, node_srv_row_t row, bool on);
 
+/** @brief The rows of PASS and PASS_STAT. */
+#define NODE_SRV_ROWS_PASS ((1u << NODE_SRV_ROW_PASS) | (1u << NODE_SRV_ROW_PASS_STAT))
+
 /**
  * @brief Whether the IOmcu serves PASS and PASS_STAT: board 3, and board
- *        4 from protocol 4.46 (LINK_MINOR_RSN9_PASS).
+ *        4 from protocol 4.46 (LINK_MINOR_RSN9_PASS), unless either page
+ *        answered BAD_PAGE on this link (the rsn9 console image speaks
+ *        4.46 and has no pass-through).
  * @param hardware IDENTITY's board.
  * @param minor    IDENTITY's protocol minor.
+ * @param absent   node_srv_view_t's absent_rows.
  * @return true when it does.
  */
-bool node_srv_has_pass(uint16_t hardware, uint16_t minor);
+bool node_srv_has_pass(uint16_t hardware, uint16_t minor, uint32_t absent);
+
+/**
+ * @brief node_srv_has_pass() of a view.
+ * @param v The view.
+ * @return true when the view's IOmcu serves PASS.
+ */
+bool node_srv_view_pass(const node_srv_view_t *v);
 
 /**
  * @brief The conditional rows a board and its bindings want.
@@ -135,10 +155,30 @@ bool node_srv_has_pass(uint16_t hardware, uint16_t minor);
  *                 and PASS_STAT, board 4 without it CHANNELS and
  *                 CHANNELS_HI.
  * @param minor    IDENTITY's protocol minor.
+ * @param absent   The rows whose page answered BAD_PAGE on this link.
  * @param throttle An output is bound as a throttle: BENCH.
  * @return A mask of 1 << row, within NODE_SRV_ROWS_COND.
  */
-uint32_t node_srv_poll_wanted(uint16_t hardware, uint16_t minor, bool throttle);
+uint32_t node_srv_poll_wanted(uint16_t hardware, uint16_t minor, uint32_t absent,
+                              bool throttle);
+
+/** @brief What a read's answer is to the view. */
+typedef enum {
+    NODE_SRV_READ_DATA = 0, /**< DATA with registers: taken into the view */
+    NODE_SRV_READ_ABSENT,   /**< NACK BAD_PAGE: the board has no such page;
+                                 counted as read, never as data */
+    NODE_SRV_READ_AGAIN,    /**< any other answer: not taken, not read; the
+                                 row is asked again at its next period */
+} node_srv_read_t;
+
+/**
+ * @brief How a read's answer goes into the view.
+ * @param op     The answer's link_op_t.
+ * @param reason regs[0], the NACK's link_nack_t.
+ * @param count  The registers it carries.
+ * @return node_srv_read_t.
+ */
+node_srv_read_t node_srv_read_verdict(uint8_t op, uint16_t reason, uint8_t count);
 
 /**
  * @brief The row due first.
@@ -179,9 +219,10 @@ void node_srv_poll_restart(node_srv_poll_t *p);
  *        BENCH and CONTROL left out.
  * @param hardware IDENTITY's board.
  * @param minor    IDENTITY's protocol minor.
+ * @param absent   The rows whose page answered BAD_PAGE on this link.
  * @return A mask of 1 << row.
  */
-uint32_t node_srv_screen_rows(uint16_t hardware, uint16_t minor);
+uint32_t node_srv_screen_rows(uint16_t hardware, uint16_t minor, uint32_t absent);
 
 /**
  * @brief Forget the pages read before a new IDENTITY: every page the poll

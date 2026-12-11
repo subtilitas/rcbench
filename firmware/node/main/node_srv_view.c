@@ -210,7 +210,7 @@ static void chan_of(nss_chan_t *c, const node_srv_view_t *v,
 {
     memset(c, 0, sizeof *c);
     const uint16_t bit = (uint16_t)(1u << k);
-    const bool pass = node_srv_has_pass(v->board, v->identity[LINK_ID_PROTOCOL_MINOR]);
+    const bool pass = node_srv_view_pass(v);
     const uint16_t fl = sx(v, k, LINK_SX_E_FLAGS);
     c->k = (uint8_t)k;
     c->src = src;
@@ -307,7 +307,7 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
               : !v->linked || (v->read_rows & v->need_rows) != v->need_rows ? NSS_DATA_WAIT
                                                                            : NSS_DATA_OK;
     m->board = (uint8_t)v->board;
-    m->measured = node_srv_has_pass(v->board, v->identity[LINK_ID_PROTOCOL_MINOR]);
+    m->measured = node_srv_view_pass(v);
     m->skipped = t->skipped;
     if (m->data != NSS_DATA_OK) {
         /* No ON while the pages wait or the IOmcu is lost; RAIL OFF while
@@ -320,7 +320,7 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     nsb_out_t outs[NSB_OUTS];
     nsb_outputs(v->board, v->outputs, v->chan_cfg, nsb_cfg_read(v->read_rows), outs);
     const bool b3 = v->board == NODE_SRV_IOMCU_BOARD;
-    const bool has_pass = node_srv_has_pass(v->board, v->identity[LINK_ID_PROTOCOL_MINOR]);
+    const bool has_pass = node_srv_view_pass(v);
     const uint16_t progs = nsb_prog_outputs(v->board, v->prog);
     for (unsigned k = 0; k < NSB_OUTS; ++k) {
         /* The IOmcu's rule (active_ports()): PASS-THROUGH, a bound slot, or

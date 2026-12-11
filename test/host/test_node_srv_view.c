@@ -50,7 +50,7 @@ static void board3(node_srv_view_t *v, unsigned n)
     v->supply[LINK_SP_V_MV] = 6000u;
     v->win_a[LINK_SX_FLAGS] = LINK_SX_HAVE;
     v->win_a[LINK_SX_WINDOW] = 1u;
-    v->need_rows = node_srv_screen_rows(3u, 41u);
+    v->need_rows = node_srv_screen_rows(3u, 41u, 0u);
     v->read_rows = v->need_rows;
     v->prog[LINK_PG_COUNT] = 4u;
     for (unsigned q = 0; q < 4u; ++q) {
@@ -353,7 +353,7 @@ TEST_CASE(nothing_is_drawn_until_every_page_is_read_after_an_identity)
     nss_trace_init(&t);
     board3(&v, 3u);
     v.throttle = 5000u;
-    node_srv_view_forget(&v, node_srv_screen_rows(3u, 41u));
+    node_srv_view_forget(&v, node_srv_screen_rows(3u, 41u, 0u));
     CHECK_EQ(v.outputs[LINK_OS_DRIVER], 0u);
     CHECK_EQ(v.power[LINK_PW_PORT_ON], 0u);
     CHECK_EQ(v.read_rows, 0u);
@@ -361,13 +361,13 @@ TEST_CASE(nothing_is_drawn_until_every_page_is_read_after_an_identity)
     CHECK_EQ(m.data, NSS_DATA_WAIT);
     CHECK_EQ(m.n, 0u);
     /* Every row but one read: still waiting. */
-    const uint32_t need = node_srv_screen_rows(3u, 41u);
+    const uint32_t need = node_srv_screen_rows(3u, 41u, 0u);
     CHECK((need & (1u << NODE_SRV_ROW_PASS)) != 0u);
     CHECK((need & (1u << NODE_SRV_ROW_PROG)) != 0u);
     CHECK((need & (1u << NODE_SRV_ROW_BENCH)) == 0u);
     CHECK((need & (1u << NODE_SRV_ROW_CONTROL)) == 0u);
-    CHECK((node_srv_screen_rows(4u, LINK_MINOR_RSN9_RAIL) & (1u << NODE_SRV_ROW_CHANNELS)) != 0u);
-    CHECK((node_srv_screen_rows(4u, LINK_MINOR_RSN9_RAIL) & (1u << NODE_SRV_ROW_PASS)) == 0u);
+    CHECK((node_srv_screen_rows(4u, LINK_MINOR_RSN9_RAIL, 0u) & (1u << NODE_SRV_ROW_CHANNELS)) != 0u);
+    CHECK((node_srv_screen_rows(4u, LINK_MINOR_RSN9_RAIL, 0u) & (1u << NODE_SRV_ROW_PASS)) == 0u);
     v.read_rows = need & ~(1u << NODE_SRV_ROW_CHAN_CFG_HI);
     nss_build(&m, &v, &t, RCNODE_LANG_EN);
     CHECK_EQ(m.data, NSS_DATA_WAIT);
@@ -385,7 +385,7 @@ TEST_CASE(while_the_pages_wait_the_rail_button_offers_rail_off_or_nothing)
     nss_trace_init(&t);
     board3(&v, 3u);
     v.power[LINK_PW_RAIL] = 1u;
-    node_srv_view_forget(&v, node_srv_screen_rows(3u, 41u));
+    node_srv_view_forget(&v, node_srv_screen_rows(3u, 41u, 0u));
     /* After an IDENTITY, POWER unread: RAIL OFF. */
     nss_build(&m, &v, &t, RCNODE_LANG_EN);
     CHECK_EQ(m.data, NSS_DATA_WAIT);
@@ -459,7 +459,7 @@ TEST_CASE(board_4_from_4_46_passes_through_and_measures)
     v.identity[LINK_ID_HARDWARE] = 4u;
     v.identity[LINK_ID_PROTOCOL_MINOR] = LINK_MINOR_RSN9_PASS;
     v.power[LINK_PW_RAIL_V_MV] = 5020u;
-    v.need_rows = node_srv_screen_rows(4u, LINK_MINOR_RSN9_PASS);
+    v.need_rows = node_srv_screen_rows(4u, LINK_MINOR_RSN9_PASS, 0u);
     v.read_rows = v.need_rows;
     CHECK((v.need_rows & (1u << NODE_SRV_ROW_PASS)) != 0u);
     CHECK((v.need_rows & (1u << NODE_SRV_ROW_PASS_STAT)) != 0u);
@@ -488,6 +488,31 @@ TEST_CASE(board_4_from_4_46_passes_through_and_measures)
     CHECK_EQ(m.ch[1].k, 7u);
     CHECK_EQ(m.ch[1].src, NSS_SRC_BENCH);
     CHECK_EQ(m.ch[1].out_us, 1500u);
+    /* The rsn9 console image: 4.46, PASS answered BAD_PAGE.  The page
+     * reads 0 and is no data: no PT tile, no measured pulse. */
+    v.absent_rows = 1u << NODE_SRV_ROW_PASS;
+    memset(v.pass, 0, sizeof v.pass);
+    v.pass[LINK_PA_SOURCE(0)] = LINK_PA_SRC_PASS;   /* even if it read so */
+    v.need_rows = node_srv_screen_rows(4u, LINK_MINOR_RSN9_PASS, v.absent_rows);
+    CHECK((v.need_rows & (1u << NODE_SRV_ROW_CHANNELS)) != 0u);
+    CHECK((v.need_rows & (1u << NODE_SRV_ROW_PASS)) == 0u);
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK_EQ(m.data, NSS_DATA_WAIT);          /* CHANNELS not read yet */
+    v.read_rows |= v.need_rows;
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK(!m.measured);
+    CHECK_EQ(m.n, 1u);
+    CHECK_EQ(m.ch[0].k, 7u);
+    CHECK_EQ(m.ch[0].out_us, 0u);             /* SAFE: no commanded pulse */
+    v.channels[0] = 500u;
+    v.chan_cfg[0u * LINK_CC_STRIDE + LINK_CC_MIN_US] = 1000u;
+    v.chan_cfg[0u * LINK_CC_STRIDE + LINK_CC_MAX_US] = 2000u;
+    v.pol.arm = NODE_SRV_ARMED;
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK_EQ(m.ch[0].out_us, 1500u);          /* the commanded pulse */
+    v.pol.arm = 0;
+    v.absent_rows = 0u;
+    v.pass[LINK_PA_SOURCE(0)] = LINK_PA_SRC_BENCH;
     /* The same pages from a board 4 before 4.46: SOURCE means nothing. */
     v.identity[LINK_ID_PROTOCOL_MINOR] = LINK_MINOR_RSN9_RAIL;
     nss_build(&m, &v, &t, RCNODE_LANG_EN);

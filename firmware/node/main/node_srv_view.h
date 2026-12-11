@@ -187,7 +187,7 @@ typedef struct {
     uint8_t    pill;       /**< nss_pill_t */
     uint8_t    data;       /**< nss_data_t */
     uint8_t    board;      /**< IDENTITY's board, 0 none */
-    bool       measured;   /**< the IOmcu serves PASS (node_srv_has_pass()):
+    bool       measured;   /**< the IOmcu serves PASS (node_srv_view_pass()):
                                 the pulses are measured */
     uint8_t    n;          /**< active channels */
     nss_chan_t ch[NSB_OUTS]; /**< them, S1 first */

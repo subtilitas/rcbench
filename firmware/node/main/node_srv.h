@@ -58,9 +58,9 @@ typedef struct {
     uint16_t supply[LINK_SP_COUNT];         /**< SUPPLY */
     uint16_t win_a[LINK_MAX_REGS];          /**< SENSE_WIN_A */
     uint16_t win_b[LINK_MAX_REGS];          /**< SENSE_WIN_B */
-    uint16_t pass[LINK_PA_COUNT];           /**< PASS: board 3 */
-    uint16_t pass_stat[LINK_PT_COUNT];      /**< PASS_STAT: board 3 */
-    uint16_t channels[LINK_CH_ALL];         /**< CHANNELS and CHANNELS_HI: board 4 */
+    uint16_t pass[LINK_PA_COUNT];           /**< PASS: node_srv_view_pass() */
+    uint16_t pass_stat[LINK_PT_COUNT];      /**< PASS_STAT: node_srv_view_pass() */
+    uint16_t channels[LINK_CH_ALL];         /**< CHANNELS and CHANNELS_HI: board 4 without PASS */
     uint16_t bench[LINK_BN_COUNT];          /**< BENCH while a throttle is bound */
     uint16_t outputs[LINK_OS_ALL];          /**< OUTPUTS and OUTPUTS_HI */
     uint16_t chan_cfg[LINK_CC_ALL];         /**< CHAN_CFG and CHAN_CFG_HI */
@@ -77,6 +77,8 @@ typedef struct {
                                                  with NODE_SRV_PW_SUPPLY when the PD mini's step ended it */
     uint32_t read_rows;                     /**< bit r: poll row r read since the last IDENTITY taken */
     uint32_t need_rows;                     /**< the rows the screen waits for after it */
+    uint32_t absent_rows;                   /**< bit r: row r's page answered BAD_PAGE since
+                                                 the last IDENTITY taken; never data */
     uint16_t id_gen;                        /**< counts the IDENTITYs taken: node_srv_view_forget() */
     uint32_t exchanges;                     /**< requests answered, wrapping */
     uint32_t unanswered;                    /**< requests that ended unanswered */

@@ -277,6 +277,16 @@ CHAN_CFG 32, PROG 1): bei
 höchstens 17 Bytes je Frame und 10 Bit je Byte etwa 4% der Leitung mit
 1MBaud.
 
+Nur eine Antwort DATA geht in den Bildschirm. Ein Lesen, das NACK
+BAD_PAGE beantwortet, ist eine Page, die der IOmcu nicht hat: die Zeile
+zählt als gelesen, ihre Page liest sich 0 und wird nie als Messwert
+gezeigt, und die Zeile bleibt bis zur nächsten IDENTITY fehlend. Fehlen
+PASS oder PASS_STAT auf einem Board 4 mit 4.46, wie das
+rsn9-Konsolen-Image antwortet, wechselt der Bildschirm zu CHANNELS und
+CHANNELS_HI und dem befohlenen Puls, wie auf einem Board 4 vor 4.46. Jede
+andere Antwort auf ein Lesen wird nicht genommen, und die Zeile wird zu
+ihrer Periode erneut gelesen.
+
 ## Bilder und Sprache
 
 Ein Bild wird alle 100ms gezeichnet und sofort nach einem Tipp oder einer

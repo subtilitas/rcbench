@@ -257,6 +257,15 @@ second (PASS 160, BENCH 65 while a throttle is bound, PASS_STAT 16, OUTPUTS
 and CHAN_CFG 32, PROG 1): at 17 bytes a frame at most and 10 bits a byte, about 4% of
 the 1Mbaud line.
 
+Only a DATA answer goes into the screen. A read answered NACK BAD_PAGE
+is a page the IOmcu does not have: the row counts as read, its page
+reads 0 and is never shown as a figure, and the row stays missing until
+the next IDENTITY. PASS or PASS_STAT missing on a board 4 of 4.46, as
+the rsn9 console image answers, takes the screen to CHANNELS and
+CHANNELS_HI and the commanded pulse, as on a board 4 before 4.46. Any
+other answer to a read is not taken and the row is read again at its
+period.
+
 ## Frames and language
 
 A frame is drawn every 100ms, and at once after a tap or a change of the

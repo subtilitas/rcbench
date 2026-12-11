@@ -25,7 +25,12 @@ history is in git.
 - The servo node reads PASS and PASS_STAT from a board 4 at 4.46 or later:
   its `S<k> PT` tiles, RX LOST, and the measured pulse in, pulse out,
   frame rate and missed frames, as on board 3. A board 4 before 4.46 keeps
-  the commanded pulse from CHANNELS.
+  the commanded pulse from CHANNELS, and so does a board 4 whose PASS or
+  PASS_STAT answers BAD_PAGE (the rsn9 console image), remembered until
+  the next IDENTITY. The servo node takes only a DATA answer into its
+  screen: a BAD_PAGE marks the page missing and never reads as zero
+  figures, and any other refusal of a read is asked again at the row's
+  period.
 
 ## 0.24.0-rc5 - 2026-12-11
 

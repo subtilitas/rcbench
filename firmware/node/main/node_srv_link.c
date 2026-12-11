@@ -677,7 +677,7 @@ static void apply_rows(void)
     nsb_outputs(s_board, s_view.outputs, s_view.chan_cfg,
                 nsb_cfg_read(s_view.read_rows), outs);
     taskEXIT_CRITICAL(&s_view_mux);
-    const uint32_t want = node_srv_poll_wanted(s_board, s_minor,
+    const uint32_t want = node_srv_poll_wanted(s_board, s_minor, s_view.absent_rows,
                                                nsb_throttles(outs) != 0u);
     for (unsigned k = 0; k < (unsigned)NODE_SRV_ROWS; ++k) {
         if ((NODE_SRV_ROWS_COND & (1u << k)) != 0u) {
@@ -716,7 +716,7 @@ static void do_identity(void)
              ok ? "taken" : "refused: board 3 at protocol 4.41 or later only");
     /* A new IDENTITY: what was read before it is not drawn, and every row
      * is read again before the screen shows the board. */
-    const uint32_t need = ok ? node_srv_screen_rows(s_board, s_minor) : 0u;
+    const uint32_t need = ok ? node_srv_screen_rows(s_board, s_minor, 0u) : 0u;
     taskENTER_CRITICAL(&s_view_mux);
     memcpy(s_view.identity, reply.regs, (size_t)LINK_ID_COUNT * sizeof(uint16_t));
     node_srv_view_forget(&s_view, need);
@@ -792,12 +792,23 @@ static void do_read(node_srv_row_t row)
     if (!link_read_split(&s_host, &k_port, d->page, 0u, count, &reply)) {
         return;
     }
-    if (reply.op != LINK_OP_DATA) {
-        /* Refused: the board has no such page.  It stays 0 in the view and
-         * counts as read, so the screen does not wait for it. */
+    const node_srv_read_t verdict =
+        node_srv_read_verdict(reply.op, reply.regs[0], reply.count);
+    if (verdict == NODE_SRV_READ_AGAIN) {
+        /* Not data and not a missing page: asked again at its period. */
+        return;
+    }
+    if (verdict == NODE_SRV_READ_ABSENT) {
+        /* The board has no such page: it stays 0 in the view, is never
+         * data, and counts as read so the screen does not wait for it.
+         * PASS or PASS_STAT absent (the rsn9 console image) switches the
+         * poll and the screen to CHANNELS for this link. */
         taskENTER_CRITICAL(&s_view_mux);
+        s_view.absent_rows |= 1u << (unsigned)row;
         s_view.read_rows |= 1u << (unsigned)row;
+        s_view.need_rows = node_srv_screen_rows(s_board, s_minor, s_view.absent_rows);
         taskEXIT_CRITICAL(&s_view_mux);
+        apply_rows();
         return;
     }
     uint16_t *dst = NULL;
