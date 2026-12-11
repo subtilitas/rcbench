@@ -15,7 +15,7 @@
  * the F5B replay of f5b_replay.c on a 125µΩ shunt; the LIGHT chip from
  * node_light.c, LIGHT OFF but in the graph-light scenes); srv-1, srv-3,
  * srv-6, srv-9, srv-none, srv-chan, srv-hold, srv-rail-on, srv-rail-fault,
- * srv-refused, srv-port (the servo node's screen, node_srv_draw.c, over
+ * srv-refused, srv-port, srv-ask (the servo node's screen, node_srv_draw.c, over
  * board 3's or board 4's pages as fixed below).
  * English is the node without a link; German is the node linked to a
  * panel set to German, or on the splash and SETUP the last panel's
@@ -276,6 +276,7 @@ static void srv_view(node_srv_view_t *v, unsigned n)
     v->linked = true;
     v->board = 3u;
     v->pol.panel = NODE_SRV_LINKED;
+    v->pol.accepted = true;
     v->identity[LINK_ID_HARDWARE] = 3u;
     v->identity[LINK_ID_PROTOCOL_MINOR] = 41u;
     v->power[LINK_PW_RAIL] = 1u;
@@ -382,7 +383,7 @@ static void srv_board4(node_srv_view_t *v, unsigned n)
 /**
  * @brief Draw a servo node scene into the frame.
  * @param scene srv-1, srv-3, srv-6, srv-9, srv-none, srv-chan, srv-hold,
- *              srv-rail-on, srv-rail-fault, srv-refused, srv-port.
+ *              srv-rail-on, srv-rail-fault, srv-refused, srv-port, srv-ask.
  * @param lang  RCNODE_LANG_*.
  * @return 0, or 1 for an unknown scene.
  */
@@ -405,14 +406,15 @@ static int srv_scene(const char *scene, uint8_t lang)
     } else if (strcmp(scene, "srv-none") == 0) {
         n = 0u;
     } else if (strcmp(scene, "srv-rail-on") == 0 || strcmp(scene, "srv-rail-fault") == 0
-               || strcmp(scene, "srv-refused") == 0 || strcmp(scene, "srv-port") == 0) {
+               || strcmp(scene, "srv-refused") == 0 || strcmp(scene, "srv-port") == 0
+               || strcmp(scene, "srv-ask") == 0) {
         n = 4u;
     } else {
         return 1;
     }
     srv_view(&v, n);
     if (strncmp(scene, "srv-rail", 8) == 0 || strcmp(scene, "srv-port") == 0
-        || strcmp(scene, "srv-refused") == 0) {
+        || strcmp(scene, "srv-refused") == 0 || strcmp(scene, "srv-ask") == 0) {
         srv_board4(&v, n);
     }
     if (strcmp(scene, "srv-6") == 0) {
@@ -463,6 +465,18 @@ static int srv_scene(const char *scene, uint8_t lang)
         v.pw_what = NODE_SRV_PW_RAIL;
         m.lang = lang == RCNODE_LANG_DE ? RCNODE_LANG_DE : RCNODE_LANG_EN;
         (void)nsr_note_text(&v, m.lang, m.note, sizeof m.note);
+    } else if (strcmp(scene, "srv-ask") == 0) {
+        /* The panel's ARM: the card, 1.2s into its hold, 8s left, the rail
+         * on, so RAIL OFF stays at hand. */
+        static const uint8_t k_panel[6] = { 0x20, 0x5B, 0x4F, 0x3B, 0x01, 0x5C };
+        v.power[LINK_PW_RAIL] = 1u;
+        v.ask.open = true;
+        v.ask.seq = 1u;
+        v.ask.roles = LINK_ARM_ALL;
+        memcpy(v.ask.addr, k_panel, sizeof v.ask.addr);
+        v.ask_left_s = 8u;
+        m.hold_on = NSS_HOLD_ASK;
+        m.hold_pm = 600u;
     } else if (strcmp(scene, "srv-port") == 0) {
         /* The channel view of S2 with the rail on and S2's port off,
          * 1.2s into its hold. */

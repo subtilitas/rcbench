@@ -67,6 +67,7 @@ SOURCES = [
     "protocols/rcnode/rcnode.c",
     "protocols/rcnode/rcnode_cfg.c",
     "protocols/rcnode/rcnode_ang.c",
+    "protocols/rcnode/rcnode_srv.c",
     "shared/sense/ina228.c",
     "shared/sense/sense_bus.c",
     "shared/sense/tmp1075.c",
@@ -120,6 +121,8 @@ SCENES = {
     "srv-rail-fault": "board 4, the rail stopped: PORT NOT FOUND S9",
     "srv-refused": "board 4, a RAIL ON refused: no heartbeat",
     "srv-port": "board 4's view of S2, its port off, 1.2s into its hold",
+    "srv-ask": ("board 4, the panel's ARM: the ARM card 1.2s into its "
+                "hold, RAIL OFF at hand"),
 }
 
 LANGS = {"en": ".", "de": "de"}

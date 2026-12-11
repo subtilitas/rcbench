@@ -23,7 +23,9 @@
 #include <stdint.h>
 
 #include "link_pages.h"
+#include "node_srv_ask.h"
 #include "node_srv_policy.h"
+#include "rcnode.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -50,6 +52,8 @@ typedef enum {
 /** @brief The node's view of the IOmcu: the pages as last read. */
 typedef struct {
     node_srv_pol_t pol;                     /**< the policy's state */
+    nsa_t    ask;                           /**< the ARM card (node_srv_ask.h) */
+    uint8_t  ask_left_s;                    /**< its seconds left, 0 when closed */
     bool     beat;                          /**< the heartbeat edges */
     bool     linked;                        /**< IDENTITY taken since the last loss */
     uint16_t identity[LINK_ID_ALL];         /**< IDENTITY */
@@ -124,10 +128,24 @@ void node_srv_post_keepalive(bool stop);
 void node_srv_post_stop(void);
 
 /**
- * @brief An ARM, after the panel's 2s hold.
+ * @brief An ARM from a central: opens the ARM card on the screen; only its
+ *        2s hold (node_srv_post_ask_hold()) hands it to the policy.
  * @param roles LINK_ARM_ALL, or LINK_ARM_THROTTLE and LINK_ARM_SURFACE.
+ * @param addr  The central's address, least significant byte first.
  */
-void node_srv_post_arm(uint16_t roles);
+void node_srv_post_arm(uint16_t roles, const uint8_t addr[6]);
+
+/**
+ * @brief The 2s hold on the ARM card numbered seq.
+ * @param seq nsa_t's seq as the screen drew it.
+ */
+void node_srv_post_ask_hold(uint8_t seq);
+
+/**
+ * @brief A press on the ARM card numbered seq ended before its 2s.
+ * @param seq nsa_t's seq as the screen drew it.
+ */
+void node_srv_post_ask_release(uint8_t seq);
 
 /** @brief SAFE (DISARM). */
 void node_srv_post_safe(void);
@@ -189,6 +207,17 @@ void node_srv_hb_set(bool level);
 
 /** @brief Hold RUN low for NODE_SRV_RUN_PULSE_MS: IO14 high, then low. */
 void node_srv_hb_run_pulse(void);
+
+/**
+ * @brief A control write of the panel, from the GATT callback: KEEPALIVE,
+ *        STOP, ARM and SAFE posted to `srv` at once.
+ * @param c    The decoded write.
+ * @param addr The writing central's address, for the ARM card; NULL gives
+ *             zeros.
+ * @return true when it was one of those four; false leaves it to the
+ *         node task (LANG).
+ */
+bool node_srv_ble_control(const rcnode_ctl_t *c, const uint8_t addr[6]);
 
 /** @brief Register the console's `srv` command. */
 void node_srv_console_register(void);

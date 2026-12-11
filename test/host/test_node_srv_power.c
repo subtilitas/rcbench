@@ -24,7 +24,7 @@
 #include "rcnode.h"
 
 /**
- * @brief A policy with a panel linked at @p t0, the IOmcu of board 3 taken
+ * @brief A policy with a panel linked and accepted at @p t0, the IOmcu of board 3 taken
  *        and the all-off writes answered.
  * @param p Receives it.  @param t0 The clock.
  */
@@ -32,6 +32,7 @@ static void linked(node_srv_pol_t *p, uint32_t t0)
 {
     node_srv_pol_init(p, t0);
     node_srv_pol_ble(p, t0, true);
+    node_srv_pol_accept(p);
     node_srv_pol_keepalive(p, t0, false);
     node_srv_pol_answer(p, t0);
     CHECK(node_srv_pol_identity(p, 4u, 41u, 3u));
@@ -65,6 +66,10 @@ TEST_CASE(an_on_needs_a_linked_panel_and_the_iomcu)
     /* A Bluetooth LE disconnect. */
     linked(&p, 0u);
     node_srv_pol_ble(&p, 10u, false);
+    CHECK_EQ(node_srv_pol_power_on(&p, 10u), NODE_SRV_PW_NO_PANEL);
+    /* A link not accepted: its KEEPALIVEs switch nothing on. */
+    linked(&p, 0u);
+    p.accepted = false;
     CHECK_EQ(node_srv_pol_power_on(&p, 10u), NODE_SRV_PW_NO_PANEL);
 }
 
