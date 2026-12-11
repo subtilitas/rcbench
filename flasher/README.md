@@ -138,9 +138,10 @@ repository's sources:
 What each chip tells:
 
 - ESP32-P4: the panel firmware or not.
-- ESP32-S3: Dial and node apart by project. The K518, the servo node and
-  the 1.85 round node carry a role record from their first build, so a head
-  without one is none of them. The Dial (kind 1) and the K518 (5) are told
+- ESP32-S3: Dial and node apart by project. The K518 and the 1.85 round
+  node carry a role record from their first build, so a head without one is
+  neither of them. A servo node image of v0.24.0-rc5 or earlier has no
+  record and reads as the display node; later servo images carry kind 0. The Dial (kind 1) and the K518 (5) are told
   apart by the record. The display node (4), the servo node (0) and the
   round node (6) are told apart by the record only; a display node of a
   release before v0.23.13 has none.
