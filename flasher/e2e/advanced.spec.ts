@@ -302,6 +302,23 @@ test('rsn9: a local install UF2 erases the 2MB table\'s slot B (0xff000+0xfd000)
   expect(fake.past).toBe(0x5a);
 });
 
+test('a local file picked in the input that was on screen before the board check rendered Check again: the pick lands', async ({ page }) => {
+  await setup(page, { bootsel: true });
+  // The board check's code is held: its two renders of Check come after the file dialog opened.
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((res) => { release = res; });
+  await page.route('**/rcbench/flash/assets/installed_read-*.js', async (route) => { await held; await route.fallback(); });
+  await advancedOn(page);
+  await walk(page, 'iomcu', 'iomcu-rsn9');
+  await connectPico(page);
+  const input = await page.locator('#file').elementHandle();
+  release();
+  await expect(page.locator('#installed')).toHaveAttribute('data-verdict', 'unknown');
+  await input!.setInputFiles({ name: 'rsn9.uf2', mimeType: 'application/octet-stream', buffer: Buffer.from(IMAGES.iomcu) });
+  await expect(page.locator('#image')).toContainText('rsn9.uf2');
+  await expect(page.locator('#image')).toContainText('0xff000+0xfd000');
+});
+
 test('an RP2354 with 2MB on the cable and the RP2350-CAN chosen: the write stops before the first erase, the flash untouched', async ({ page }) => {
   await setup(page, { bootsel: true, rpSize2MB: true });
   await walk(page, 'iomcu', 'iomcu');
