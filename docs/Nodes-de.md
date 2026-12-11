@@ -36,6 +36,7 @@ enthält den Hinweis des Projekts.
 | die Pakete, die UUIDs (Universally Unique Identifier), die Steuer-Writes, das Advertising, die 20ms-Fenster | `protocols/rcnode`, kein Pin-Treiber |
 | Start, der Schritt einmal je Sekunde, Schlafen und Aufwachen | `firmware/node/main/node_main.c` |
 | die Entscheidungen zu Akku und Schlaf, in der Host-Suite getestet | `firmware/node/main/node_policy.c` |
+| die Status-LED des C6-Zero: die Regeln in der Host-Suite getestet, die WS2812 am RMT | `shared/ncore/ncore_led.c`, `firmware/node/main/node_led.c` |
 | der GATT-Server (Generic Attribute Profile) und das Advertising auf NimBLE | `firmware/node/main/node_ble.c` auf dem Peripheral des Node-Kerns, `firmware/nodecore/ble/nc_ble.c` |
 | die Rolle Leistung: der INA228, die Fenster, die Akkumulatoren | `firmware/node/main/node_pwr.c` |
 | die Suche der Adresse des INA228 und die Shunt-Einstellung der Rolle Leistung, in der Host-Suite getestet | `firmware/node/main/node_pwr_sens.c` |
@@ -970,8 +971,9 @@ dem Schreiben.
    von 1.572.864 Bytes (0x180000) und die Version. Ein Leistungsknoten lehnt
    ein Auswucht-Image ab und umgekehrt. Noch wird nichts gelöscht.
 3. Der Knoten wartet 30s auf seine BOOT-Taste (GPIO9; IO0 am
-   Anzeigeknoten), 1s gehalten. Der C6-Knoten zeigt nichts; die WS2812 wird nicht angesteuert, und das Central
-   sagt dem Benutzer, BOOT zu drücken. Kein Halten in 30s lehnt ab. Eine
+   Anzeigeknoten), 1s gehalten; die LED des C6-Zero blinkt dabei weiß
+   ([Status-LED](Nodes-led-de.md)). Das Central sagt dem Benutzer, BOOT zu
+   drücken. Kein Halten in 30s lehnt ab. Eine
    Taste, die beim Öffnen des Fensters schon gedrückt ist, zählt erst nach
    dem Loslassen.
 4. Gehalten: Der Knoten nimmt die ersten 296 Bytes des Images und prüft,
@@ -1229,7 +1231,8 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
   Puffer des Treibers verliert ihn und mindestens 80ms an Samples
   (`errors`, `resets` in STATUS).
 - Der Auswuchtknoten versorgt seinen ADXL im Schlaf weiter aus 3V3: 350µA.
-- Die WS2812 wird nicht angesteuert. Ihr Ruhestrom ist nicht gemessen.
+- Der Ruhestrom der WS2812 des C6-Zero, wach und im Schlaf, ist nicht
+  gemessen ([Status-LED](Nodes-led-de.md)).
 - Die Rate des Updates über Bluetooth LE und ein Rollback sind nicht
   gemessen.
 - Ein Knoten prüft Art, Chip und Segmente eines Images, nicht seine
