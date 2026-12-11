@@ -21,6 +21,13 @@ history is in git.
   row ANGLE and are not refused. The console's `ang` line names the state
   and the rate.
 
+### Changed
+
+- The angle node's home hides ZERO and SETUP. On the round 1.85 a tap
+  anywhere shows them; on the C6-1.47 a 5s hold does, with a bar of its
+  progress, and a release before 5s cancels it. The touch that shows them
+  presses nothing. They hide 5s after the last touch.
+
 ## 0.24.0-rc5 - 2026-12-11
 
 0.24.0-rc5 is the fifth release candidate of 0.24.0. A release

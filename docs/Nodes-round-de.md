@@ -157,6 +157,17 @@ und SETUP sind gedimmt, ein Tipp auf NULLPUNKT zeigt 2s `NULLPUNKT AM
 PANEL`, ein Tipp auf SETUP `SETUP AM PANEL`, und ein NULLPUNKT des Panels
 setzt den Nullpunkt der Anzeige sofort.
 
+NULLPUNKT und SETUP sind auf der ANGLE-Startseite verborgen. Ein Tipp
+irgendwo auf das Glas zeigt sie; dieser Tipp drückt nichts, auch wo dann
+eine Taste steht. Sie bleiben 5s (`NB_BTN_MS`) nach der letzten Berührung
+stehen, und jede Berührung startet die 5s neu. Solange sie verborgen sind,
+zeigt die Leiste `TIPPEN: TASTEN`. Der C6-1.47 zeigt sie stattdessen nach
+5s Halten ([Der C6-1.47-Knoten](Nodes-c6147-de.md#touch)). Eine Berührung
+auf einem anderen Bildschirm zählt ebenso: zurück aus SETUP stehen die
+Tasten 5s. Beide Platinen mit der ANGLE-Rolle haben Touch; ohne Antwort
+des Touch-Controllers erscheinen die Tasten nie, und `ang zero` und
+`ang cal` an der Konsole bleiben.
+
 | Bildschirm | Zeigt |
 | --- | --- |
 | ![ANGLE, verbunden](img/de/rnode-angle.png) | +12,4° mit LÄNGE 60mm vom Panel: +12,9mm |
@@ -166,6 +177,7 @@ setzt den Nullpunkt der Anzeige sofort.
 | ![Keine LÄNGE](img/de/rnode-angle-no-length.png) | keine LÄNGE an beiden Enden |
 | ![NULLPUNKT GESETZT](img/de/rnode-zero-set.png) | die 2s nach einem NULLPUNKT |
 | ![NULLPUNKT abgelehnt](img/de/rnode-zero-panel.png) | NULLPUNKT mit Verbindung getippt |
+| ![NULLPUNKT und SETUP verborgen](img/de/rnode-angle-hidden.png) | 5s nach der letzten Berührung: ein Tipp zeigt sie |
 | ![AUFWÄRMEN](img/de/rnode-angle-warming.png) | nach dem Einschalten: die Temperatur steigt um 0.4°C/min |
 | ![NULLPUNKT beim Aufwärmen abgelehnt](img/de/rnode-zero-warming.png) | NULLPUNKT getippt, während der Knoten sich aufwärmt |
 | ![AKKU SCHWACH](img/de/rnode-battery-low.png) | die Zelle bei 3,48V: die Batterie bei 20% in Bernstein |

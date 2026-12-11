@@ -191,10 +191,38 @@ static unsigned state_lines(const nb_t *s, const nb_live_t *l,
     return n;
 }
 
+/**
+ * @brief Where ZERO and SETUP hide: the round 1.85's TAP: BUTTONS, or the
+ *        C6-1.47's HOLD 5s: BUTTONS over a bar of the hold so far.
+ * @param s   the state
+ * @param l   the readings
+ * @param now the clock
+ * @param p   the page
+ */
+static void btns_hint(const nb_t *s, const nb_live_t *l, uint32_t now,
+                      nui_page_t *p)
+{
+    const nui_frame_t *f = nui_frame(p->geo);
+    const bool hold = p->geo != NUI_GEO_ROUND;
+    const int y = f->strip_y + (f->tap - LINE_H) / 2;
+    nui_line(p, hold ? y - 6 : y, LINE_H,
+             nb_tx(l->lang, hold ? DIAL_N_HOLD_BUTTONS : DIAL_N_TAP_BUTTONS),
+             NUI_FONT_8, UI_C_TEXT_FAINT);
+    int x0 = 0;
+    int x1 = 0;
+    const uint16_t pm = nb_hold_pm(s, now);
+    if (hold && pm > 0u && nui_span(f, y + 14, y + 20, &x0, &x1)) {
+        nui_item_t *it = nui_add(p, NUI_K_BAR,
+                                 gfx_rect_make(x0 + 16, y + 14,
+                                               x1 - x0 - 32, 6), 0u);
+        it->v = (int16_t)pm;
+        it->ink = UI_C_ACCENT;
+    }
+}
+
 void nb_page_angle(const nb_t *s, const nb_live_t *l, uint32_t now,
                    nui_page_t *p)
 {
-    (void)now;
     const nui_frame_t *f = nui_frame(p->geo);
     const uint8_t lang = l->lang;
     const naf_live_t *a = &l->ang;
@@ -278,6 +306,10 @@ void nb_page_angle(const nb_t *s, const nb_live_t *l, uint32_t now,
     for (unsigned i = 0u; i < n && y + lh <= f->strip_y; ++i) {
         nui_line(p, y, lh, lines[i], land ? NUI_FONT_6 : NUI_FONT_8, inks[i]);
         y += LINE_P;
+    }
+    if (!nb_btns_shown(s, now)) {
+        btns_hint(s, l, now, p);
+        return;
     }
     const nui_btn_t b[2] = {
         { nb_tx(lang, DIAL_N_ZERO), NB_A_ZERO, 0u,

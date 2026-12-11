@@ -345,6 +345,24 @@ Jede Berührung zählt als Aktivität für Dimmen und AUTO-AUS der
 Selbsthaltung; solange ein Popup der Selbsthaltung steht, zählen nur sein
 AUS und AN LASSEN.
 
+NULLPUNKT und SETUP sind auf der ANGLE-Startseite verborgen, aufrecht und
+gedreht. 5s Halten (`NB_HOLD_MS`) irgendwo auf dem Glas zeigt sie; die
+Leiste zeigt `5s HALTEN: TASTEN`, und ein Balken darunter füllt sich über
+die 5s. Loslassen vor 5s bricht das Halten ab und zeigt nichts. Das Halten
+drückt nichts, auch wo bei seinem Ende eine Taste steht. Die Tasten bleiben
+5s (`NB_BTN_MS`) nach der letzten Berührung stehen, und jede Berührung
+startet die 5s neu; danach verschwinden sie wieder. Eine Berührung auf
+einem anderen Bildschirm zählt ebenso: zurück aus SETUP stehen die Tasten
+5s. Der runde 1.85 zeigt sie auf einen Tipp
+([Die ANGLE-Startseite](Nodes-round-de.md#die-angle-startseite)).
+
+| Bildschirm | Zeigt |
+| --- | --- |
+| ![NULLPUNKT und SETUP verborgen](img/de/c6node-angle-hidden.png) | 5s nach der letzten Berührung |
+| ![Das Halten nach 2,4s](img/de/c6node-angle-hold.png) | 2,4s in das Halten von 5s |
+| ![Gedreht, verborgen](img/de/c6land-angle-hidden.png) | gedreht, verborgen |
+| ![Gedreht, das Halten](img/de/c6land-angle-hold.png) | gedreht, 2,4s in das Halten |
+
 Der Anzeige-Task läuft alle 20ms. Eine neue Seite oder eine, deren
 Elemente sich verschoben haben, hinzugekommen oder weggefallen sind (ein
 neuer Scharnier-Bereich fügt eine Zeile hinzu oder nimmt eine weg), wird

@@ -104,6 +104,8 @@ SCENES = {
     "angle-too-steep": "HINGE TOO STEEP 0.31g, the number dimmed",
     "angle-no-length": "no LENGTH: SET LENGTH FOR mm",
     "angle-warming": "WARMING UP +0.4C/min in amber after power-up",
+    "angle-hidden": "ZERO and SETUP hidden, 5s after the last touch",
+    "angle-hold": "the C6-1.47 2.4s into the 5s hold that shows them",
     "zero-set": "ZERO SET: this screen only, not saved",
     "zero-panel": "ZERO refused while linked: ZERO ON THE PANEL",
     "zero-warming": "ZERO refused while warming: ZERO AFTER WARM-UP",
@@ -156,12 +158,15 @@ LANGS = {"en": ".", "de": "de"}
 PORT_SKIP = {"setup-name-digits", "setup-shunt-refused", "on-usb",
              "switching-off"}
 
+# The round 1.85 shows ZERO and SETUP on a tap: it has no hold scene.
+ROUND_SKIP = {"angle-hold"}
+
 # The C6-1.47 turned draws the boot screen, the ANGLE home and the popups.
 LAND_PREFIXES = ("boot", "angle", "zero-", "battery-", "off-", "update-")
 
 # board -> (image prefix, the renderer's frame, its scenes).
 BOARDS = {
-    "ws185": ("rnode", "round", list(SCENES)),
+    "ws185": ("rnode", "round", [n for n in SCENES if n not in ROUND_SKIP]),
     "c6147": ("c6node", "port", [n for n in SCENES if n not in PORT_SKIP]),
     "c6147l": ("c6land", "land",
                [n for n in SCENES if n.startswith(LAND_PREFIXES)]),

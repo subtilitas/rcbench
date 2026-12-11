@@ -336,6 +336,23 @@ is mirrored (`axs5106_map()`). Every touch counts as activity for the
 latch's dimming and AUTO OFF; while a power popup stands only its OFF and
 KEEP ON count.
 
+ZERO and SETUP are hidden on the ANGLE home, upright and turned. A hold of
+5s (`NB_HOLD_MS`) anywhere on the glass shows them; the strip reads
+`HOLD 5s: BUTTONS`, and a bar under it fills over the 5s. A release before
+5s cancels the hold and shows nothing. The hold presses nothing, even
+where a button stands when it ends. The buttons stay 5s (`NB_BTN_MS`)
+after the last touch, and each touch restarts the 5s; then they hide
+again. A touch on another screen counts as well: back from SETUP the
+buttons stand 5s. The round 1.85 shows them on a tap
+([The ANGLE home](Nodes-round.md#the-angle-home)).
+
+| Screen | Shows |
+| --- | --- |
+| ![ZERO and SETUP hidden](img/c6node-angle-hidden.png) | 5s after the last touch |
+| ![The hold, 2.4s in](img/c6node-angle-hold.png) | 2.4s into the 5s hold |
+| ![Turned, hidden](img/c6land-angle-hidden.png) | turned, hidden |
+| ![Turned, the hold](img/c6land-angle-hold.png) | turned, 2.4s into the hold |
+
 The display task runs every 20ms. A new page, or a page whose items
 moved, came or went (a new hinge band adds or drops a line), is drawn and
 sent whole: 110,080 bytes on the SPI (serial peripheral interface) bus at

@@ -147,6 +147,16 @@ ZERO and SETUP are dim, a tap on ZERO shows `ZERO ON THE PANEL` for 2s, a
 tap on SETUP `SETUP ON THE PANEL`, and a panel's ZERO sets the node's
 screen zero at once.
 
+ZERO and SETUP are hidden on the ANGLE home. A tap anywhere on the glass
+shows them; that tap presses nothing, even where a button then stands.
+They stay 5s (`NB_BTN_MS`) after the last touch, and each touch restarts
+the 5s. While they are hidden the strip reads `TAP: BUTTONS`. The C6-1.47
+shows them after a 5s hold instead
+([The C6-1.47 node](Nodes-c6147.md#touch)). A touch on another screen
+counts as well: back from SETUP the buttons stand 5s. Both boards with the
+ANGLE role have touch; without an answer from the touch controller the
+buttons never show, and the console's `ang zero` and `ang cal` remain.
+
 | Screen | Shows |
 | --- | --- |
 | ![ANGLE, linked](img/rnode-angle.png) | +12.4° with LENGTH 60mm from the panel: +12.9mm |
@@ -156,6 +166,7 @@ screen zero at once.
 | ![No LENGTH](img/rnode-angle-no-length.png) | no LENGTH on either end |
 | ![ZERO SET](img/rnode-zero-set.png) | the 2s after a ZERO |
 | ![ZERO refused](img/rnode-zero-panel.png) | ZERO tapped while linked |
+| ![ZERO and SETUP hidden](img/rnode-angle-hidden.png) | 5s after the last touch: a tap shows them |
 | ![WARMING UP](img/rnode-angle-warming.png) | after power-up: the temperature rises 0.4°C/min |
 | ![ZERO refused while warming](img/rnode-zero-warming.png) | ZERO tapped while the node warms up |
 | ![BATTERY LOW](img/rnode-battery-low.png) | the cell at 3.48V: the battery at 20% in amber |

@@ -615,6 +615,11 @@ static void input_step(uint32_t now, bool linked)
     const bool down = touch_read(&x, &y);
     nui_touch_step(&s_touch, &s_shown, down, x, y, now, &ev);
     node_ws185_touch(down, 0);   /* activity */
+    /* The ANGLE home's hidden ZERO and SETUP: the touch that shows them,
+     * or a hold, presses nothing. */
+    if (nb_touch(&s_nrf, down, now)) {
+        ev.tap = 0u;
+    }
     if (node_board_power_msg()) {
         if (ev.tap == NB_A_OFF || ev.tap == NB_A_KEEP) {
             node_ws185_pick(ev.tap == NB_A_OFF);

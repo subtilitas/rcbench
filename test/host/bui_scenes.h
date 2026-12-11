@@ -123,6 +123,9 @@ static void bs_home(bs_t *b)
 {
     b->now = NB_BOOT_MS;
     (void)nb_tick(&b->s, b->now, false);
+    /* The ANGLE home's ZERO and SETUP as after a touch (nb_touch()). */
+    b->s.btn_on = true;
+    b->s.btn_until = b->now + NB_BTN_MS;
 }
 
 /** @brief A tap.  @param b the scene @param act the target's action
@@ -219,6 +222,7 @@ static void bs_mark(nscan_t *r, uint8_t a, bool ina, bool tmp)
 static const char *const k_bs_names[] = {
     "boot", "meter", "no-sensor", "extremes", "angle", "angle-local",
     "angle-steep", "angle-too-steep", "angle-no-length", "angle-warming",
+    "angle-hidden", "angle-hold",
     "zero-set", "zero-panel", "zero-warming", "battery-low", "setup-hub", "setup-hub-dirty",
     "setup-angle-hub", "setup-node", "setup-sensor", "setup-light",
     "setup-mount", "setup-screen", "setup-role", "setup-addr",
@@ -251,7 +255,7 @@ static inline bool bs_on_frame(const char *name, uint8_t geo)
         "boot", "angle", "zero-", "battery-", "off-", "update-",
     };
     if (geo == NUI_GEO_ROUND) {
-        return true;
+        return strcmp(name, "angle-hold") != 0;   /* a tap shows them */
     }
     if (geo == NUI_GEO_PORT) {
         /* The C6-1.47 sleeps in the latch's OFF step: no ON USB, no
@@ -385,6 +389,16 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
             nb_zero_done(&b->s, NAF_ZERO_TAKEN, b->now);
         } else if (strcmp(name, "zero-panel") == 0) {
             nb_zero_done(&b->s, NAF_ZERO_LINKED, b->now);
+        } else if (strcmp(name, "angle-hidden") == 0
+                   || strcmp(name, "angle-hold") == 0) {
+            /* 5s after the last touch; the C6-1.47 2.4s into its hold. */
+            b->now += NB_BTN_MS;
+            (void)nb_touch(&b->s, false, b->now);
+            if (strcmp(name, "angle-hold") == 0) {
+                (void)nb_touch(&b->s, true, b->now);
+                b->now += 2400u;
+                (void)nb_touch(&b->s, true, b->now);
+            }
         } else if (strcmp(name, "angle-warming") == 0
                    || strcmp(name, "zero-warming") == 0) {
             l->linked = false;

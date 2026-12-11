@@ -715,10 +715,115 @@ TEST_CASE(c6_shunt_stays_in_its_range_at_both_ends)
     g_bs_geo = NUI_GEO_ROUND;
 }
 
+/** @brief The ANGLE home hides ZERO and SETUP: on the round 1.85 a touch
+ *  shows them and presses nothing; they stand 5s after the last touch. */
+TEST_CASE(a_tap_shows_the_round_angle_homes_buttons_for_5s)
+{
+    static bs_t b;
+    bs_start(&b, RCNODE_ROLE_ANGLE, RCNODE_LANG_EN);
+    b.l.linked = false;
+    bs_home(&b);
+    b.s.btn_on = false;                   /* hidden, as at the start */
+    nb_page(&b.s, &b.l, b.now, &s_p);
+    CHECK(nui_find(&s_p, NB_A_ZERO) == NULL);
+    CHECK(nui_find(&s_p, NB_A_SETUP) == NULL);
+    /* The touch that shows them: its tap goes nowhere. */
+    CHECK(nb_touch(&b.s, true, b.now));
+    CHECK(nb_btns_shown(&b.s, b.now));
+    b.now += 80u;
+    CHECK(nb_touch(&b.s, false, b.now));  /* the release: dropped */
+    CHECK(!nb_touch(&b.s, false, b.now + 20u));
+    nb_page(&b.s, &b.l, b.now, &s_p);
+    CHECK(nui_find(&s_p, NB_A_ZERO) != NULL);
+    CHECK(nui_find(&s_p, NB_A_SETUP) != NULL);
+    /* A touch while shown is a tap as ever and restarts the 5s. */
+    b.now += 3000u;
+    CHECK(!nb_touch(&b.s, true, b.now));
+    CHECK(!nb_touch(&b.s, false, b.now + 50u));
+    CHECK(nb_btns_shown(&b.s, b.now + 50u + NB_BTN_MS - 1u));
+    (void)nb_touch(&b.s, false, b.now + 50u + NB_BTN_MS);
+    CHECK(!nb_btns_shown(&b.s, b.now + 50u + NB_BTN_MS));
+    CHECK_EQ(nb_hold_pm(&b.s, b.now), 0u);
+    CHECK(!nb_touch(NULL, true, 0u));
+    CHECK(!nb_btns_shown(NULL, 0u));
+}
+
+/** @brief The C6-1.47 shows them after a 5s hold with its progress; a
+ *  release before shows nothing; the hold presses nothing. */
+TEST_CASE(a_5s_hold_shows_the_c6147_angle_homes_buttons)
+{
+    static bs_t b;
+    bs_start(&b, RCNODE_ROLE_ANGLE, RCNODE_LANG_EN);
+    nb_frame(&b.s, NUI_GEO_PORT);
+    b.l.linked = false;
+    bs_home(&b);
+    b.s.btn_on = false;
+    CHECK(nb_touch(&b.s, true, b.now));
+    CHECK(!nb_btns_shown(&b.s, b.now));
+    CHECK(nb_touch(&b.s, true, b.now + 2500u));
+    CHECK_EQ(nb_hold_pm(&b.s, b.now + 2500u), 500u);
+    nb_page(&b.s, &b.l, b.now + 2500u, &s_p);
+    CHECK(nui_find(&s_p, NB_A_ZERO) == NULL);
+    /* Let go at 4.9s: nothing shows. */
+    CHECK(nb_touch(&b.s, false, b.now + NB_HOLD_MS - 100u));
+    CHECK(!nb_btns_shown(&b.s, b.now + NB_HOLD_MS));
+    CHECK_EQ(nb_hold_pm(&b.s, b.now + NB_HOLD_MS), 0u);
+    /* Held 5s: shown, and its release presses nothing. */
+    b.now += 10000u;
+    CHECK(nb_touch(&b.s, true, b.now));
+    CHECK(nb_touch(&b.s, true, b.now + NB_HOLD_MS - 1u));
+    CHECK(!nb_btns_shown(&b.s, b.now + NB_HOLD_MS - 1u));
+    CHECK(nb_touch(&b.s, true, b.now + NB_HOLD_MS));
+    CHECK(nb_btns_shown(&b.s, b.now + NB_HOLD_MS));
+    CHECK(nb_touch(&b.s, false, b.now + NB_HOLD_MS + 20u));
+    b.now += NB_HOLD_MS + 20u;
+    nb_page(&b.s, &b.l, b.now, &s_p);
+    CHECK(nui_find(&s_p, NB_A_ZERO) != NULL);
+    /* 5s after the last touch they hide; a short tap then shows nothing. */
+    (void)nb_touch(&b.s, false, b.now + NB_BTN_MS);
+    CHECK(!nb_btns_shown(&b.s, b.now + NB_BTN_MS));
+    b.now += NB_BTN_MS + 100u;
+    CHECK(nb_touch(&b.s, true, b.now));
+    CHECK(nb_touch(&b.s, false, b.now + 100u));
+    CHECK(!nb_btns_shown(&b.s, b.now + 100u));
+    /* The landscape frame holds as well. */
+    nb_frame(&b.s, NUI_GEO_LAND);
+    b.now += 1000u;
+    CHECK(nb_touch(&b.s, true, b.now));
+    CHECK(!nb_btns_shown(&b.s, b.now + 100u));
+}
+
+/** @brief Another screen's touch counts: home shows them 5s after it. */
+TEST_CASE(a_touch_in_setup_leaves_home_with_its_buttons)
+{
+    static bs_t b;
+    bs_start(&b, RCNODE_ROLE_ANGLE, RCNODE_LANG_EN);
+    b.l.linked = false;
+    bs_home(&b);
+    (void)tap_on(&b, NB_A_SETUP);
+    CHECK_EQ(b.s.scr, NB_HUB);
+    b.s.btn_on = false;
+    CHECK(!nb_touch(&b.s, true, b.now));
+    CHECK(!nb_touch(&b.s, false, b.now + 50u));
+    (void)bs_tap(&b, NB_A_BACK);
+    CHECK_EQ(b.s.scr, NB_HOME);
+    CHECK(nb_btns_shown(&b.s, b.now));
+    /* The POWER home keeps its buttons: nothing hides there. */
+    bs_start(&b, RCNODE_ROLE_POWER, RCNODE_LANG_EN);
+    bs_home(&b);
+    b.s.btn_on = false;
+    CHECK(!nb_touch(&b.s, true, b.now));
+    nb_page(&b.s, &b.l, b.now, &s_p);
+    CHECK(nui_find(&s_p, NB_A_SETUP) != NULL);
+}
+
 int main(void)
 {
     RUN(boot_goes_home_at_10s_or_with_a_link);
     RUN(setup_is_dim_while_linked);
+    RUN(a_tap_shows_the_round_angle_homes_buttons_for_5s);
+    RUN(a_5s_hold_shows_the_c6147_angle_homes_buttons);
+    RUN(a_touch_in_setup_leaves_home_with_its_buttons);
     RUN(every_setting_opens_and_goes_back);
     RUN(a_popup_takes_its_choice_and_cancel_keeps);
     RUN(the_keypad_takes_a_value_in_range);

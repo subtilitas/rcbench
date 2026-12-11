@@ -118,6 +118,74 @@ nrf_act_t nb_tick(nb_t *s, uint32_t now_ms, bool linked)
     return NRF_ACT_NONE;
 }
 
+/** @brief ZERO and SETUP from now on, for NB_BTN_MS.  @param s the state
+ *  @param now the clock */
+static void btns_show(nb_t *s, uint32_t now)
+{
+    s->btn_on = true;
+    s->btn_until = now + NB_BTN_MS;
+}
+
+bool nb_touch(nb_t *s, bool down, uint32_t now_ms)
+{
+    if (s == NULL) {
+        return false;
+    }
+    const bool edge = down && !s->t_down;
+    const bool lift = !down && s->t_down;   /* the touch's last moment */
+    s->t_down = down;
+    if (s->scr != NB_HOME || s->role != RCNODE_ROLE_ANGLE) {
+        s->holding = false;
+        s->eat = false;
+        if (down || lift) {
+            btns_show(s, now_ms);   /* home shows them 5s after it */
+        }
+        return false;
+    }
+    if (s->btn_on) {
+        if (down || lift) {
+            s->btn_until = now_ms + NB_BTN_MS;
+        } else if ((int32_t)(now_ms - s->btn_until) >= 0) {
+            s->btn_on = false;
+        }
+    } else if (edge && s->geo == NUI_GEO_ROUND) {
+        btns_show(s, now_ms);
+        s->eat = true;
+    } else if (edge) {
+        s->holding = true;
+        s->hold_t0 = now_ms;
+        s->eat = true;
+    }
+    if (s->holding) {
+        if (!down) {
+            s->holding = false;   /* let go early: nothing shows */
+        } else if (now_ms - s->hold_t0 >= NB_HOLD_MS) {
+            s->holding = false;
+            btns_show(s, now_ms);
+        }
+    }
+    const bool eat = s->eat;
+    if (!down) {
+        s->eat = false;
+    }
+    return eat;
+}
+
+bool nb_btns_shown(const nb_t *s, uint32_t now_ms)
+{
+    return s != NULL && s->btn_on
+           && ((int32_t)(now_ms - s->btn_until) < 0 || s->t_down);
+}
+
+uint16_t nb_hold_pm(const nb_t *s, uint32_t now_ms)
+{
+    if (s == NULL || !s->holding) {
+        return 0u;
+    }
+    const uint32_t t = now_ms - s->hold_t0;
+    return (uint16_t)(t >= NB_HOLD_MS ? 1000u : t * 1000u / NB_HOLD_MS);
+}
+
 bool nb_dirty(const nb_t *s)
 {
     uint8_t rows[NRF_ROW_N];

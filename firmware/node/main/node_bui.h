@@ -20,6 +20,10 @@
  * cards VOLT, CURR and PWR, the run's mAh and Wh and the hottest TMP1075,
  * with MAX/MIN and SETUP; ANGLE's DEFLECTION and TRAILING EDGE cards, the
  * hinge's state, with ZERO and SETUP.  Another role keeps the boot screen.
+ * The ANGLE home hides ZERO and SETUP (nb_touch()): on the round 1.85 a
+ * tap anywhere shows them, on the C6-1.47 a hold of NB_HOLD_MS (5s) with
+ * a bar of its progress; they stand NB_BTN_MS (5s) after the last touch.
+ * The touch that shows them presses nothing.
  * MAX/MIN shows the highest and lowest voltage, current and power and
  * RESET PEAKS (NRF_ACT_RESET).  ZERO asks for the screen's zero
  * (NRF_ACT_ZERO); nb_zero_done() hands its answer back as a notice of
@@ -79,6 +83,9 @@ extern "C" {
 /** @brief Timing, ms. @{ */
 #define NB_BOOT_MS 10000u  /**< the boot screen, then home */
 #define NB_IDLE_MS 60000u  /**< SETUP without a tap, then left */
+#define NB_BTN_MS  5000u   /**< the ANGLE home's ZERO and SETUP stand this
+                                long after the last touch */
+#define NB_HOLD_MS 5000u   /**< the C6-1.47's hold that shows them */
 /** @} */
 
 /** @brief The screens. */
@@ -194,6 +201,15 @@ typedef struct {
     uint32_t   note_ms;    /**< when it came; it stands NAF_MSG_MS */
     uint8_t    hinge;      /**< the ANGLE home's hinge band on show,
                                 0 OK (nb_hinge()) */
+    bool       btn_on;     /**< the ANGLE home shows ZERO and SETUP */
+    uint32_t   btn_until;  /**< until then, ms: NB_BTN_MS after the last
+                                touch */
+    bool       t_down;     /**< a finger was on the glass at the last
+                                nb_touch() */
+    bool       holding;    /**< the C6-1.47's hold that shows them runs */
+    uint32_t   hold_t0;    /**< when it began, ms */
+    bool       eat;        /**< the gesture under way showed them: its
+                                tap goes nowhere */
 } nb_t;
 
 /**
@@ -283,6 +299,39 @@ nrf_act_t nb_tick(nb_t *s, uint32_t now_ms, bool linked);
  */
 nrf_act_t nb_tap(nb_t *s, uint16_t act, bool off, uint32_t now_ms,
                  bool linked);
+
+/**
+ * @brief One read of the glass, before its tap goes to nb_tap(): the
+ *        ANGLE home's ZERO and SETUP.  Hidden, a finger's touch shows them
+ *        on the round 1.85 (NUI_GEO_ROUND); on the C6-1.47 (NUI_GEO_PORT,
+ *        NUI_GEO_LAND) a hold of NB_HOLD_MS does, a release before it
+ *        shows nothing.  Shown, each read with a finger down keeps them
+ *        NB_BTN_MS more; with none they hide NB_BTN_MS after the last.  A
+ *        touch on another screen counts as a touch: home shows them
+ *        NB_BTN_MS after it.
+ * @param s      the state; NULL gives false
+ * @param down   a finger is on the glass
+ * @param now_ms the clock
+ * @return true while the gesture under way is the one that showed them,
+ *         or a hold: the caller drops its tap
+ */
+bool nb_touch(nb_t *s, bool down, uint32_t now_ms);
+
+/**
+ * @brief Whether the ANGLE home shows ZERO and SETUP.
+ * @param s      the state
+ * @param now_ms the clock
+ * @return true while they stand
+ */
+bool nb_btns_shown(const nb_t *s, uint32_t now_ms);
+
+/**
+ * @brief The C6-1.47's hold that shows them, so far.
+ * @param s      the state
+ * @param now_ms the clock
+ * @return permille of NB_HOLD_MS; 0 without a hold
+ */
+uint16_t nb_hold_pm(const nb_t *s, uint32_t now_ms);
 
 /**
  * @brief A drag of whole rows on the screen's list.
