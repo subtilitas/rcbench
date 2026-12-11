@@ -656,8 +656,8 @@ the edges resume, the node waits 100ms, then reads STATUS every 50ms until
 the heartbeat fault reads clear, and writes CLEAR (0x5AFE) and then ARM.
 A line not trusted 300ms after the ARM gives the switch up: SAFE.
 
-The panel's writes and the node's state frame are in
-[The panel's link](Nodes-servo.md#the-panels-link).
+Its link to the panel: [The panel's link](Nodes-servo.md#the-panels-link),
+[The panel and the servo node](Nodes-servo.md#the-panel-and-the-servo-node).
 
 
 The node advertises as `rcbench-pwr-XXXX` or `rcbench-bal-XXXX`, the last two bytes of its address
@@ -1141,8 +1141,8 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
   node's SETUP at its next link
   ([Nodes-setup](Nodes-setup.md#current-limitations)).
 
-- No panel links a servo node yet: its KEEPALIVE comes from `srv ka`. It
-  takes no THROTTLE over Bluetooth LE and does not update the Core2350B.
+- The servo node takes no THROTTLE over Bluetooth LE and does not update
+  the Core2350B.
 
 - The panel connects to the power node and to the balance node (SETUP >
   WIRELESS, [Balancing](Balance.md#measuring-with-the-balance-node)).

@@ -7865,8 +7865,8 @@ WIRELESS enthält die Bluetooth-LE-Geräte des Panels in einer geteilten
 Ansicht wie SENSORS: links 6 Einträge, IMU, DIAL, AUSWUCHTKNOTEN,
 DRUCKER, WINKELKNOTEN und LEISTUNGSKNOTEN, jeder mit Namen und Zustand,
 rechts die Zeilen des gewählten Eintrags. Das erste IMU EIN, Dial EIN,
-Leistungsknoten EIN, Auswuchtknoten EIN oder Winkelknoten EIN startet
-Bluetooth LE bis zum Neustart des Panels.
+Leistungsknoten EIN, Auswuchtknoten EIN, Winkelknoten EIN oder
+Servoknoten EIN startet Bluetooth LE bis zum Neustart des Panels.
 
 | Eintrag | Zustand im Betrieb | Zeilen |
 | --- | --- | --- |
@@ -7875,6 +7875,7 @@ Bluetooth LE bis zum Neustart des Panels.
 | AUSWUCHTKNOTEN | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `KEIN KNOTEN GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN KNOTEN`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `VERBUNDEN, KEIN BERICHT`, `BERICHTET` | 1 bei AUS; 5 bei EIN |
 | DRUCKER | `NICHT GEBUNDEN`, im Leerlauf der Name des gebundenen Druckers, `SUCHE LÄUFT`, `VERBUNDEN`, die Phase einer Anfrage oder ihr Ergebnis ([WIRELESS: der Etikettendrucker](#wireless-der-etikettendrucker)) | 8 |
 | WINKELKNOTEN | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `KEIN KNOTEN GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN KNOTEN`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN WINKEL`, `VERBUNDEN, KEIN WINKEL`, `SENDET WINKEL` ([WIRELESS: der Winkelknoten](#wireless-der-winkelknoten)) | 1 bei AUS; 17 bei EIN |
+| SERVOKNOTEN | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `KEIN KNOTEN GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN KNOTEN`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN SERVO`, `VERBUNDEN, KEIN ZUSTAND`, `ARMED`, `SCHIENE EIN`, `PORTS EIN`, `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` ([WIRELESS: der Servoknoten](#wireless-der-servoknoten)) | 1 bei AUS; 12 bei EIN |
 | LEISTUNGSKNOTEN | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `KEIN KNOTEN GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `KEIN LEISTUNGSKNOTEN`, `VERBUNDEN, KEIN MESSWERT`, `ANDERES PROTOKOLL n`, `INA228-SETUP ABGELEHNT`, `KEIN INA228 AM KNOTEN`, `VERBUNDEN`, `300ms KEIN MESSWERT`, `KNOTEN VERLOREN` ([WIRELESS: der Leistungsknoten](#wireless-der-leistungsknoten)) | 2 bei AUS: Leistungsknoten und INA228-QUELLE; 5 bei EIN |
 
 ![WIRELESS auf dem DIAL-Eintrag](img/de/setup-wireless-dial.png)
@@ -8026,17 +8027,68 @@ PWR-Taste 10s gehalten wird, bittet darum, vergessen zu werden
 Lösen, Gebundener Knoten zeigt `KEINS`, und die gelöste Bindung wird
 gespeichert ([Die Bildschirme des runden Knotens](Nodes-round-de.md#die-popups-der-selbsthaltung)).
 
-Der Bluetooth-Host des Panels und das C6-Funkmodul halten 6 Verbindungen
-(`CONFIG_BT_NIMBLE_MAX_CONNECTIONS=6`, `CONFIG_BT_LE_MAX_CONNECTIONS=6`):
-IMU, Dial, Leistungs-, Auswucht- und Winkelknoten und 1 freie für den
-Etikettendrucker oder ein Geräte-Update. Ein C6-Funk-Image für 5
-Verbindungen lehnt die sechste ab (HCI 0x09): eine Druckanfrage endet dann
-sofort mit `KEINE FREIE FUNKVERBINDUNG`, und der Verbindungsaufbau eines
-Knotens wird nach seinem Backoff wiederholt. Das Panel aktualisiert seinen C6
-nicht selbst, und der C6 meldet für 5 und 6 Verbindungen dieselbe
-esp_hosted-Version, also fragt Schritt 3 von UPDATES nicht danach:
-2s HALTEN: C6-FUNK NEU INSTALLIEREN auf EINZELNE UPDATES installiert das
-Image mit 6 Verbindungen.
+Der Bluetooth-Host des Panels und das C6-Funkmodul halten 8 Verbindungen
+(`CONFIG_BT_NIMBLE_MAX_CONNECTIONS=8`, `CONFIG_BT_LE_MAX_CONNECTIONS=8`),
+eine je Client: IMU, Dial, Leistungs-, Auswucht-, Winkel- und
+Servoknoten, Etikettendrucker und ein Geräte-Update. Ein C6-Funk-Image
+für weniger Verbindungen (5 oder 6, aus früheren Releases) lehnt den
+Verbindungsaufbau über seine Zahl hinaus ab (HCI 0x09): eine Druckanfrage
+endet dann sofort mit `KEINE FREIE FUNKVERBINDUNG`, und der
+Verbindungsaufbau eines Knotens wird nach seinem Backoff wiederholt. Das
+Panel aktualisiert seinen C6 nicht selbst, und der C6 meldet für 5, 6 und
+8 Verbindungen dieselbe esp_hosted-Version, also fragt Schritt 3 von
+UPDATES nicht danach: 2s HALTEN: C6-FUNK NEU INSTALLIEREN auf EINZELNE
+UPDATES installiert das Image mit 8 Verbindungen.
+
+### WIRELESS: der Servoknoten
+
+![WIRELESS beim Eintrag SERVOKNOTEN: Board 4, ARMED, die Schiene ein](img/de/setup-wireless-srv.png)
+
+Der Eintrag SERVOKNOTEN verbindet den Servoknoten, das ES3C28P des
+abgesetzten Servoknotens neben seinem IOmcu
+([Der Servoknoten](Nodes-de.md#der-servoknoten)). Das KEEPALIVE des
+Panels über diese Verbindung lässt die Heartbeat-Leitung des Knotens
+laufen: ohne verbundenes Panel lehnt sein IOmcu ARM, RAIL 1 und jedes
+Port-EIN ab
+([Das Panel und der Servoknoten](Nodes-servo-de.md#das-panel-und-der-servoknoten)).
+
+| Zeile | Werte | Vorgabe | Wirkung |
+| --- | --- | --- | --- |
+| Servoknoten | EIN, AUS | AUS | die Verbindung zum gebundenen Knoten; AUS beendet sie, und der Knoten hält PANEL LOST 300ms nach dem letzten KEEPALIVE |
+| Knoten suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s nach Knoten, die die Servorolle (Rolle 3) senden; abgelehnt bei ARMED oder solange der Knoten einen Ausgang ein zeigt |
+| Gebundener Knoten | der Name des gebundenen Knotens, sonst seine Adresse, sonst `KEINS` | `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
+| Knotenverbindung | `LINKED, HB EIN`, `LINKED, ERST ARM`, `STANDALONE, HB AUS`, `PANEL LOST, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Knotens auf das Panel und ob seine Heartbeat-Leitung läuft; `LINKED, ERST ARM`: der Knoten nimmt die Verbindung erst mit einem auf seinem Bildschirm gehaltenen ARM an |
+| IOmcu-Board | `4 RSN9 4.47`, `3 CORE2350B 4.45`, `KEINER`, `IOMCU VERLOREN`, `--` | | der IOmcu hinter dem Knoten: Board 4 (der rsn9-Träger) oder 3 (der Core2350B), und sein Link-Protokoll; `KEINER` vor seiner IDENTITY, `IOMCU VERLOREN` nach 1000ms ohne Antwort |
+| Knotenzustand | `SAFE`, `AM KNOTEN HALTEN`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | das Schalten auf ARMED, wie der Knoten es führt; `AM KNOTEN HALTEN`, solange die ARM-Karte des Knotens auf ihr 2s-Halten wartet |
+| Schiene | `AUS`, `SCHIENE STARTET`, `EIN 6.02V`, `AUSGELÖST 0x1000` | | die Servoschiene laut POWER, mit ihrer Spannung (Board 4 RAIL_V_MV, Board 3 der Ausgang des PD mini); AUSGELÖST mit dem Register TRIPPED von POWER |
+| Eingang | `14.95V`, `--` | | die Spannung, die die Schiene speist: Board 4 VIN, Board 3 der Eingang des PD mini |
+| Ports ein | `S1 S3`, `KEINE` | | die Ports, die POWER als ein liest, S1 bis S9 |
+| Fehler | `KEINE`, `0x0004` | | STATUS FAULTS des IOmcu |
+| Knoten scharf | `2s HALTEN: ARM`, `AM KNOTEN HALTEN` | | 2s Halten schreibt ARM an den Knoten, der seine ARM-Karte öffnet ([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)); 2s Halten auf dem Bildschirm des Knotens binnen 10s schaltet seinen IOmcu nach den Regeln des Knotens scharf und beendet damit ein gehaltenes STOP oder PANEL LOST. Das Band liest `AM SERVOKNOTEN BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`, und `ARM AM SERVOKNOTEN NICHT BESTÄTIGT: ER BLEIBT SAFE`, wenn die Karte ohne Halten schließt; gesperrt mit `NOCH KEIN ZUSTAND VOM KNOTEN` ohne Frame in den letzten 500ms und mit `STOPP AM PANEL GEHALTEN`, solange der STOP des Panels steht |
+| Knoten sicher | | | Tippen schreibt SAFE: ARM 0 sofort, kein Halten |
+
+Jede Live-Zeile liest `--` ohne Frame in den letzten 500ms. Das Wort des
+Eintrags in der linken Liste nennt zuerst, was ein ist: `ARMED` (oder
+`ARM WAIT`, `ARM WRITE`) in Rot, dann `AM SERVOKNOTEN BESTÄTIGEN`,
+`SCHIENE EIN` und `PORTS EIN` in Gelb, dann die Sicht des Knotens auf das Panel: `LINKED` in Grün,
+`STANDALONE`, `PANEL LOST` und `STOP` in Gelb. Die eigenen Wörter des
+Knotens bleiben englisch, wie auf seinem Bildschirm.
+
+![Derselbe Knoten bei SAFE, gezogen bis KNOTEN SCHARF und KNOTEN SICHER](img/de/setup-wireless-srv-arm.png)
+
+Ein am Panel abgelehntes ARM sagt im Band warum: `KEIN ARM DES
+SERVOKNOTENS BEI GEHALTENEM STOPP: ERST DEN STOPP LÖSEN` oder `KEIN ARM
+DES SERVOKNOTENS: KEIN AKTUELLER ZUSTAND VOM KNOTEN`. Ein Knoten, der
+verloren geht, während er einen Ausgang ein zeigte (ARMED oder das
+Schalten dorthin, die Schiene ein oder im Start, ein Port ein), ist ein
+Fehler des Panels: SAFE, alle Ausgänge aus, und das Band liest
+`SERVOKNOTEN MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE
+AUS`; das Log des Laufs nennt ihn an der Stelle `NODE`. RESET SERVOKNOTEN
+setzt Servoknoten auf AUS zurück; der gebundene Knoten bleibt. Ein Knoten,
+dessen INFO eine andere Rolle oder ein anderes Protokoll nennt, liest
+`ROLLE r, PROTOKOLL p`, einer, der die Servorolle auf einer anderen
+Platine als dem ES3C28P (Platine 2) nennt, `PLATINE b: KEIN SERVO`, und
+keiner von beiden bekommt ein KEEPALIVE.
 
 ### WIRELESS: der Etikettendrucker
 
@@ -8133,7 +8185,7 @@ Anfrage, die mit einem Fehler endet, zeigt seinen Text im Band:
 | `KEINE DRUCKERDATEI` | `prn_drv` nennt eine ID, zu der keine Druckerdatei lädt; keine Verbindung |
 | `DATEIFEHLER` | der Auftrag der Druckerdatei brach eine Regel der Engine: ein Wert zu groß für seine Kodierung, ein Bereich außerhalb seines Rahmens oder die Grenze von 120s je Auftrag |
 | `DRUCKER NICHT GEFUNDEN` | 10s nach der Anfrage keine Verbindung: der Drucker ist aus oder außer Reichweite |
-| `KEINE FREIE FUNKVERBINDUNG` | das C6-Funkmodul lehnte den Verbindungsaufbau mit HCI 0x09 oder 0x07 ab: alle seine Verbindungen sind belegt, so bei einem C6-Image für 5 Verbindungen, während 5 Geräte verbunden sind; endet sofort, ohne die 10s zu warten |
+| `KEINE FREIE FUNKVERBINDUNG` | das C6-Funkmodul lehnte den Verbindungsaufbau mit HCI 0x09 oder 0x07 ab: alle seine Verbindungen sind belegt, so bei einem C6-Image für 6 Verbindungen, während 6 Geräte verbunden sind; endet sofort, ohne die 10s zu warten |
 | `BLUETOOTH NICHT BEREIT` | Bluetooth LE kam nicht hoch |
 | `KEIN ETIKETTENDRUCKER` | dem gebundenen Gerät fehlt der Dienst des Druckers |
 | `DRUCKER-MTU ZU KLEIN` | die MTU der Verbindung liegt unter `mtu_min` der Druckerdatei: 131 Byte beim T50M Pro |

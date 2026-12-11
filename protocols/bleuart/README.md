@@ -359,8 +359,8 @@ case only. Types other than public and random have no letter.
 
 ## The hub
 
-`bleuart_hub.h` runs up to 7 machines (`BLEU_HUB_CLIENTS`) on one host
-stack. Each machine gets its owner, 0 to 5, with `bleu_setup()`, and the
+`bleuart_hub.h` runs up to 8 machines (`BLEU_HUB_CLIENTS`) on one host
+stack. Each machine gets its owner, 0 to 7, with `bleu_setup()`, and the
 hub a client of that owner with `bleu_hub_add()`. The caller hands each
 event of the host stack to `bleu_hub_event()`, then each event
 `bleu_hub_next_event()` gives to that owner's machine. It hands each

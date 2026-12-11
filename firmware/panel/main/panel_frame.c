@@ -36,6 +36,7 @@
 #include "panel_la.h"
 #include "balance_screen.h"
 #include "panel_ang.h"
+#include "panel_srv.h"
 #include "panel_bal.h"
 #include "panel_devimg.h"
 #include "panel_devupd.h"
@@ -742,6 +743,8 @@ void panel_frame_loop(void)
                             rpm_ok ? (uint32_t)(bench.rpm + 0.5f) : 0u);
             /* The angle node: its view and commands. */
             panel_ang_frame(armed || arm_wanted_now);
+            /* The servo node: its view and commands. */
+            panel_srv_frame(armed || arm_wanted_now);
         }
 
         if (splash_screen_done() && ui_router_current() == SCREEN_SPLASH) {

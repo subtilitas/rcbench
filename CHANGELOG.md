@@ -65,6 +65,31 @@ history is in git.
   accepted the KEEPALIVE raises no heartbeat and the screen refuses every
   ON. Image `node-srv-ask` in English and German; SECURITY.md states what
   a central in range can and cannot do.
+- Panel: SETUP > WIRELESS > SERVO NODE binds and links the servo node
+  (`shared/ui/srv_node.c`, `wireless_srv.c`, `panel_srv.c`; settings
+  `snd_en`, `snd_ble`, `snd_name`). The panel sends a KEEPALIVE every
+  50ms while its control task passed within 100ms, with the STOP flag
+  while its STOP is latched or touch is dead; a SRV_STOP for each new stop
+  and each error goes before every other write. Without a KEEPALIVE the
+  node latches PANEL LOST after 300ms. The entry shows the node's link
+  and heartbeat, its IOmcu (board 3 or 4, protocol), SAFE or ARMED, the
+  rail and its voltage, the input, the ports on and the faults; ARM NODE
+  is a 2s hold that writes `LINK_ARM_ALL` and opens the node's ARM card,
+  SAFE NODE a tap. While the card waits the page reads `CONFIRM ON NODE`
+  and the band asks for the 2s hold on the node's screen; a card closed
+  without it shows on the band. The left list's word shows ARMED,
+  CONFIRM ON THE SERVO NODE, RAIL ON and PORTS ON first. A servo node lost with an output on is an error
+  of the panel: SAFE and every output off. The Bluetooth LE hub holds 8
+  clients (`BLEU_HUB_CLIENTS`, 1,240 bytes); the servo node is owner 7.
+  The panel's NimBLE host and the C6 radio image hold 8 links
+  (`CONFIG_BT_NIMBLE_MAX_CONNECTIONS=8`, `CONFIG_BT_LE_MAX_CONNECTIONS=8`,
+  `CONFIG_BT_NIMBLE_GATT_MAX_PROCS=16`), one for each client of the hub;
+  the static internal RAM of both builds is the same as at 6 (panel
+  315,752 bytes left, C6 250,173 bytes left); the C6's controller takes
+  about 1kB more of its heap per link at its start. A C6 image from an
+  earlier release keeps 5 or 6 until HOLD 2s TO REINSTALL THE C6 RADIO.
+  Images `setup-wireless-srv` and `setup-wireless-srv-arm` in English and
+  German.
 - The angle node judges its warm-up after power-up from the QMI8658's die
   temperature, read once a second: WARMING while the least-squares rate
   over the last 120s is above 0.2°C/min, rising or falling, for 10min at

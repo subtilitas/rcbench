@@ -1,0 +1,298 @@
+/**
+ * @file panel_srv.c
+ * @brief The servo node on the panel (panel_srv.h).
+ *
+ * The `blec` task runs it every 5ms beside the other clients: the queue's
+ * values and commands, the control task's state and the Bluetooth state to
+ * the controller (panel_srv_blec_poll()), the events the hub routes to it
+ * (panel_srv_blec_event()), every action it hands out
+ * (panel_srv_blec_step()), then the view is published
+ * (panel_srv_blec_publish()).  The first SERVO NODE ON starts Bluetooth
+ * (panel_ble_start()), as the other clients' do.  The node's screen takes
+ * the panel's language (LANG).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "panel_srv.h"
+
+#include <stdatomic.h>
+#include <string.h>
+
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
+#include "freertos/task.h"
+
+#include "panel.h"
+#include "panel_ble.h"
+#include "panel_blec.h"
+#include "panel_rnode.h"
+#include "srv_node.h"
+#include "ui_text.h"
+#include "wireless_node.h"
+#include "wireless_srv.h"
+
+/** @brief The console lines' tag. */
+static const char *TAG = "srv";
+
+/** @brief Values and commands the queue holds. */
+#define SRV_Q_LEN 8
+/** @brief The console's counters line while linked, every this many ms. */
+#define SRV_LOG_MS 5000u
+
+_Static_assert(PANEL_BLEC_SRV == SRV_BLE_OWNER,
+               "the node's machine hands out the owner the hub added");
+
+/** @brief What the frame task posts: SETUP's values or a command. */
+typedef struct {
+    bool      is_cfg; /**< cfg holds SETUP's values, else cmd */
+    srv_cfg_t cfg;    /**< SETUP's values */
+    srv_cmd_t cmd;    /**< SETUP's command */
+} srv_msg_t;
+
+/** @brief What the `blec` task publishes for the frame task. */
+typedef struct {
+    srv_view_t v;        /**< SETUP's view */
+    uint32_t   bind_seq; /**< binds that ended, counted */
+} srv_pub_t;
+
+static QueueHandle_t s_q;        /**< the frame task's values and commands */
+static portMUX_TYPE  s_mux = portMUX_INITIALIZER_UNLOCKED; /**< guards s_pub */
+static srv_pub_t     s_pub;      /**< written by `blec`, read by the frame */
+static srv_node_t    s_ctl;      /**< the controller, `blec`'s own */
+static srv_pub_t     s_pub_next; /**< `blec`'s publication before it goes */
+static srv_pub_t     s_seen;     /**< the frame task's copy of s_pub */
+static srv_link_t    s_was = SRV_LINK_OFF; /**< the link as last logged */
+static uint32_t      s_kept_seq; /**< the binds the frame task kept */
+static atomic_bool   s_live;     /**< ARMED or an arm waiting */
+static atomic_bool   s_stopped;  /**< a STOP latched or touch dead */
+static atomic_uint   s_stop_seq; /**< stops and errors, counted */
+static atomic_uint   s_pass_ms;  /**< the control task's last pass */
+static atomic_bool   s_passed;   /**< a pass came since the start */
+static atomic_uint   s_errors;   /**< the controller's errors, published */
+
+/**
+ * @brief SETUP's values as the controller takes them.
+ * @param out Receives them.
+ */
+static void cfg_from_settings(srv_cfg_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    out->en = settings_get_bool(SET_SNODE_EN);
+    strncpy(out->addr, settings_text(SET_TEXT_SNODE_ADDR),
+            sizeof(out->addr) - 1u);
+    strncpy(out->name, settings_text(SET_TEXT_SNODE_NAME),
+            sizeof(out->name) - 1u);
+    out->bind_seq = s_kept_seq;
+    out->lang = ui_text_language() == UI_LANG_DE ? RCNODE_LANG_DE
+                                                 : RCNODE_LANG_EN;
+}
+
+/** @brief SETUP's values to the task; dropped while its queue is full. */
+static void post_cfg(void)
+{
+    if (s_q == NULL) {
+        return;
+    }
+    srv_msg_t m = { .is_cfg = true };
+    cfg_from_settings(&m.cfg);
+    if (xQueueSend(s_q, &m, 0) != pdTRUE) {
+        ESP_LOGW(TAG, "queue full: settings not handed over");
+    }
+}
+
+/**
+ * @brief One command of SETUP, with its console line.
+ * @param cmd The command.
+ * @param now The clock.
+ */
+static void run_command(const srv_cmd_t *cmd, uint32_t now)
+{
+    if (cmd->kind == SRV_CMD_SCAN) {
+        const srv_scan_t r = srv_node_scan(
+            &s_ctl, atomic_load(&s_live) || s_ctl.live, now);
+        panel_rnode_log_scan(TAG, (rnode_scan_t)r, s_ctl.refused);
+    } else if (cmd->kind == SRV_CMD_BIND) {
+        const bool ok = srv_node_bind(&s_ctl, cmd->arg, now);
+        panel_rnode_log_bind(TAG, &s_ctl.core, cmd->arg, ok, s_ctl.cfg.addr,
+                             s_ctl.cfg.name);
+    } else if (cmd->kind == SRV_CMD_UNBIND) {
+        char was[sizeof(s_ctl.cfg.addr)];
+        memcpy(was, s_ctl.cfg.addr, sizeof(was));
+        panel_rnode_log_unbind(TAG, srv_node_unbind(&s_ctl, now), was);
+    } else if (cmd->kind == SRV_CMD_ARM) {
+        const srv_arm_t r = srv_node_arm(&s_ctl, now);
+        if (r == SRV_ARM_OK) {
+            ESP_LOGI(TAG, "ARM to the node");
+        } else {
+            ESP_LOGW(TAG, "ARM refused: %s",
+                     r == SRV_ARM_STOPPED ? "the panel stands stopped"
+                     : r == SRV_ARM_DEAD ? "the control task does not pass"
+                                         : "no current frame of the node");
+        }
+    } else if (cmd->kind == SRV_CMD_SAFE) {
+        ESP_LOGI(TAG, "SAFE to the node%s",
+                 srv_node_safe(&s_ctl) ? "" : ": no node linked");
+    }
+}
+
+void panel_srv_blec_poll(uint32_t now)
+{
+    if (s_q == NULL) {
+        return;
+    }
+    srv_msg_t m;
+    while (xQueueReceive(s_q, &m, 0) == pdTRUE) {
+        if (m.is_cfg) {
+            if (m.cfg.en && panel_ble_state() == PANEL_BLE_OFF) {
+                ESP_LOGI(TAG, "servo node ON: starting Bluetooth LE");
+                panel_ble_start();
+            }
+            srv_node_config(&s_ctl, &m.cfg, now);
+        } else {
+            run_command(&m.cmd, now);
+        }
+    }
+    /* Alive: a pass of the control task within SRV_ALIVE_MS.  The clock
+     * is read after the pass's time, so the age is never below 0. */
+    const uint32_t pass = (uint32_t)atomic_load(&s_pass_ms);
+    const bool alive = atomic_load(&s_passed)
+                       && (uint32_t)(now_ms() - pass) < SRV_ALIVE_MS;
+    srv_node_panel(&s_ctl, alive, atomic_load(&s_stopped),
+                   (uint32_t)atomic_load(&s_stop_seq));
+    srv_node_radio(&s_ctl, panel_rnode_radio(), now);
+}
+
+void panel_srv_blec_event(const bleu_evt_t *e, uint32_t now)
+{
+    if (s_q != NULL) {
+        srv_node_event(&s_ctl, e, now);
+    }
+}
+
+bool panel_srv_blec_step(uint32_t now, bleu_act_t *out)
+{
+    if (s_q == NULL) {
+        return false;
+    }
+    /* The language the node's screen shows its texts in (LANG). */
+    srv_node_lang(&s_ctl, ui_text_language() == UI_LANG_DE ? RCNODE_LANG_DE
+                                                           : RCNODE_LANG_EN);
+    /* No scan while the bench or the node has an output live: a scan holds
+     * the host stack's one connect for up to 12s. */
+    return srv_node_step(&s_ctl, now, atomic_load(&s_live) || s_ctl.live,
+                         out);
+}
+
+/**
+ * @brief The console's counters line, every 5s while linked.
+ * @param now The clock.
+ */
+static void log_counters(uint32_t now)
+{
+    static uint32_t at, frames, kas;
+    if (now - at < SRV_LOG_MS) {
+        return;
+    }
+    if (s_ctl.linked) {
+        ESP_LOGI(TAG, "%u frames in %ums, lost %u, bad %u, %u KEEPALIVEs "
+                      "(%u with STOP), %u STOPs, %u ARMs, %u SAFEs, "
+                      "%u writes failed, errors %u",
+                 (unsigned)(s_ctl.frames - frames), (unsigned)(now - at),
+                 (unsigned)s_ctl.lost, (unsigned)s_ctl.bad,
+                 (unsigned)(s_ctl.kas - kas), (unsigned)s_ctl.ka_stops,
+                 (unsigned)s_ctl.stops, (unsigned)s_ctl.arms,
+                 (unsigned)s_ctl.safes, (unsigned)s_ctl.wr_failed,
+                 (unsigned)s_ctl.errors);
+    }
+    at = now;
+    frames = s_ctl.frames;
+    kas = s_ctl.kas;
+}
+
+void panel_srv_blec_publish(uint32_t now)
+{
+    if (s_q == NULL) {
+        return;
+    }
+    srv_node_view(&s_ctl, now, &s_pub_next.v);
+    const srv_link_t link = (srv_link_t)s_pub_next.v.link;
+    if (link != s_was) {
+        ESP_LOGI(TAG, "link %d -> %d, error %d code 0x%X, role %u "
+                      "protocol %u board %u",
+                 (int)s_was, (int)link, (int)s_ctl.b.err,
+                 (unsigned)s_ctl.b.err_status, (unsigned)s_ctl.info_role,
+                 (unsigned)s_ctl.info_proto, (unsigned)s_ctl.info_board);
+        s_was = link;
+    }
+    log_counters(now);
+    s_pub_next.bind_seq = s_ctl.bind_seq;
+    atomic_store(&s_errors, srv_node_errors(&s_ctl));
+    taskENTER_CRITICAL(&s_mux);
+    s_pub = s_pub_next;
+    taskEXIT_CRITICAL(&s_mux);
+}
+
+void panel_srv_start(void)
+{
+    srv_node_init(&s_ctl);
+    s_q = xQueueCreate(SRV_Q_LEN, sizeof(srv_msg_t));
+    if (s_q == NULL) {
+        ESP_LOGE(TAG, "queue not created; servo node off");
+        return;
+    }
+    post_cfg();
+}
+
+void panel_srv_settings_changed(setting_id_t id)
+{
+    if (id == SET_SNODE_EN) {
+        post_cfg();
+    }
+}
+
+void panel_srv_text_changed(setting_text_id_t id)
+{
+    if (id == SET_TEXT_SNODE_ADDR || id == SET_TEXT_SNODE_NAME) {
+        post_cfg();
+    }
+}
+
+void panel_srv_frame(bool armed)
+{
+    if (s_q == NULL) {
+        return;
+    }
+    taskENTER_CRITICAL(&s_mux);
+    s_seen = s_pub;
+    taskEXIT_CRITICAL(&s_mux);
+    wireless_pane_set_srv(&s_seen.v);
+    /* A bind that ended is kept in SETUP, with a save asked, so the node
+     * is the bound one after a restart. */
+    panel_rnode_keep(&s_seen.v.rv, s_seen.bind_seq, &s_kept_seq, armed,
+                     SET_TEXT_SNODE_ADDR, SET_TEXT_SNODE_NAME);
+    srv_msg_t m = { .is_cfg = false };
+    while (wireless_pane_take_srv(&m.cmd)) {
+        if (!panel_rnode_pass(&m.cmd, armed, s_seen.v.link,
+                              TX_BNODE_SCAN_ARMED, TX_BNODE_SCAN_OFF)) {
+            continue;
+        }
+        if (xQueueSend(s_q, &m, 0) != pdTRUE) {
+            ESP_LOGW(TAG, "queue full: command %d dropped", (int)m.cmd.kind);
+        }
+    }
+}
+
+void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq)
+{
+    atomic_store(&s_live, live);
+    atomic_store(&s_stopped, stopped);
+    atomic_store(&s_stop_seq, stop_seq);
+    atomic_store(&s_pass_ms, now_ms());
+    atomic_store(&s_passed, true);
+}
+
+uint32_t panel_srv_errors(void)
+{
+    return (uint32_t)atomic_load(&s_errors);
+}

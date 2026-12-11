@@ -314,6 +314,60 @@ node LINKED, but the heartbeat stays low and the screen refuses every ON.
 A disconnect ends the acceptance. [SECURITY.md](../SECURITY.md) states what
 an unknown central in range can and cannot do.
 
+## The panel and the servo node
+
+The panel's client (`shared/ui/srv_node.c`, `firmware/panel/main/panel_srv.c`)
+runs in the `blec` task as owner 7 of the Bluetooth LE hub, every 5ms. SETUP
+> WIRELESS > SERVO NODE binds and shows the node
+([WIRELESS: the servo node](Screens.md#wireless-the-servo-node)). INFO has
+to name protocol 1, the servo role (3) and the ES3C28P (board 2); before
+that the panel sends no write and takes no frame.
+
+| What | When | Timing |
+| --- | --- | --- |
+| SRV_KA, flags 0 | the control task passed within the last 100ms and no STOP is latched | every 50ms |
+| SRV_KA with `RCNODE_KA_STOP` | the control task passed within 100ms and the panel's STOP is latched or touch is dead | every 50ms |
+| no SRV_KA | the control task has not passed for 100ms, the panel restarts, Servo node OFF, the link down | the node latches PANEL LOST 300ms after the last KEEPALIVE |
+| SRV_STOP | each new stop of the panel (`arming_stop_count()`) and each error it acts on | the first write to go; it waits only for a write in flight, and goes again when that write fails |
+| SRV_ARM, value `LINK_ARM_ALL` (0x0001) | ARM NODE's 2s hold, with a frame of the last 500ms, the control task passing and no STOP latched or owed; it opens the node's ARM card | after STOP, SAFE and the KEEPALIVE due |
+| SRV_SAFE | SAFE NODE's tap | after a STOP owed, before the KEEPALIVE |
+| LANG | once a link after INFO, and on each change of the panel's language | last |
+
+Each write goes with response, one at a time. At the panel's connection
+interval of 30 to 50ms a write takes one to two intervals, so a STOP
+reaches the node within about 100ms of the press behind a KEEPALIVE in
+flight; this is not measured on hardware. A write that takes 50ms or more
+makes a KEEPALIVE due again at each completion; an ARM or LANG owed then
+goes first while the last KEEPALIVE is younger than 150ms and carried the
+STOP flag the panel wants, so with writes of 60 or 100ms both go
+within 300ms and KEEPALIVEs reach the node less than 300ms apart. Whatever stops the writes, the
+node's own 300ms limit on the KEEPALIVE's age ends the heartbeat and
+writes the all-off writes ([Safety on the servo node](Nodes.md#safety-on-the-servo-node)).
+A node that showed an output live (ARMED or a switch to it, RAIL 1 or the
+screen's RAIL ON under way, a port on) and whose link ends or whose frames
+stop for 500ms is an error of the panel: SAFE and every output off, as
+every error. It latches the panel's STOP as well, whatever the local bench
+drives (`error_sites_remote()`): a SRV_STOP goes, and every KEEPALIVE
+carries the STOP flag until the STOP is reset, so a node whose frames
+stopped while its writes still arrive switches its outputs off.
+
+The control task hands the client its state every pass
+(`srv_faults_follow()` in `panel_supply.c`): the pass's time, the STOP
+latch or a dead touch, and the stops and errors counted.
+
+ARM NODE arms nothing by itself: the node opens its ARM card
+([The ARM card](#the-arm-card)), and the page reads `CONFIRM ON NODE`
+while the node's frame reads `ARM ASK`. The band reads
+`CONFIRM ON THE SERVO NODE: HOLD 2s ON ITS SCREEN WITHIN 10s` when the
+card opens and `ARM NOT CONFIRMED ON THE SERVO NODE: IT STAYS SAFE` when
+it closes without its hold. The node takes the panel's link only with an
+ARM held on its card: until then NODE LINK reads `LINKED, ARM FIRST` and
+the heartbeat stays low. The node's STOP and PANEL LOST latches end only
+with such an ARM as well, so after any stop the node's heartbeat edges
+again only after ARM NODE's hold and the hold on the node; SAFE NODE then
+leaves it linked, beating and SAFE. ARM ASK is SAFE: a node lost while its
+card waits is no error of the panel.
+
 ## The pages it reads
 
 The rows from PASS on in the table of

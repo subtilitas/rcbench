@@ -42,6 +42,8 @@ static const char *const k_text_notes[SETTING_TEXT_COUNT] = {
     [SET_TEXT_PRN_ROLL]     = "Bound label printer: the roll picked, WxH mm",
     [SET_TEXT_ANODE_ADDR]   = "Bound angle node: BLE address and its type",
     [SET_TEXT_ANODE_NAME]   = "Bound angle node: name",
+    [SET_TEXT_SNODE_ADDR]   = "Bound servo node: BLE address and its type",
+    [SET_TEXT_SNODE_NAME]   = "Bound servo node: name",
 };
 
 /* ================================================================ writing */

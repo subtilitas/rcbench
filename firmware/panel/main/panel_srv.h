@@ -1,0 +1,90 @@
+/**
+ * @file panel_srv.h
+ * @brief The servo node on the panel: the client of the `blec` task that
+ *        runs srv_node.h over Bluetooth LE, the control task's liveness and
+ *        stops for its keep-alive, and the frame task's glue to SETUP >
+ *        WIRELESS > SERVO NODE.
+ *
+ * The control task hands in, every pass (panel_srv_panel()): the time of
+ * the pass, whether a STOP is latched or touch is dead, and its stops and
+ * errors counted.  The `blec` task sends the node a KEEPALIVE only while
+ * that pass is younger than SRV_ALIVE_MS (100ms), with the STOP flag while
+ * the panel stands stopped, and a STOP for each new stop or error.  A
+ * servo node lost with an output live is an error of the panel
+ * (panel_srv_errors()).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "bleuart.h"
+#include "settings.h"
+
+/**
+ * @brief Set up the controller and its queue and hand it SETUP's values;
+ *        before panel_blec_start().
+ */
+void panel_srv_start(void);
+
+/**
+ * @brief `blec` task: SETUP's values and commands, the panel's state and
+ *        the Bluetooth state to the controller.
+ * @param now The clock.
+ */
+void panel_srv_blec_poll(uint32_t now);
+
+/**
+ * @brief `blec` task: one event the hub routed to the node's client.
+ * @param e   The event.
+ * @param now The clock.
+ */
+void panel_srv_blec_event(const bleu_evt_t *e, uint32_t now);
+
+/**
+ * @brief `blec` task: the client's next action.
+ * @param now The clock.
+ * @param out Receives it.
+ * @return true when @p out holds one.
+ */
+bool panel_srv_blec_step(uint32_t now, bleu_act_t *out);
+
+/**
+ * @brief `blec` task: the view published for the frame task.
+ * @param now The clock.
+ */
+void panel_srv_blec_publish(uint32_t now);
+
+/**
+ * @brief A setting changed: SERVO NODE ON or the language to the task.
+ * @param id The setting.
+ */
+void panel_srv_settings_changed(setting_id_t id);
+
+/**
+ * @brief A string setting changed: the bound node to the task.
+ * @param id The setting.
+ */
+void panel_srv_text_changed(setting_text_id_t id);
+
+/**
+ * @brief Frame task: the view to SETUP and SETUP's commands to the task.
+ * @param armed The bench is ARMED, or a switch to ARMED waits.
+ */
+void panel_srv_frame(bool armed);
+
+/**
+ * @brief Control task, every pass: the panel's state for the keep-alive.
+ * @param live     The bench is ARMED, or a switch to ARMED waits: no scan.
+ * @param stopped  A STOP is latched or touch is dead.
+ * @param stop_seq Stops applied and errors acted on, counted.
+ */
+void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq);
+
+/**
+ * @brief Control task: a servo node lost with an output live, counted.
+ * @return The count; each new one is an error.
+ */
+uint32_t panel_srv_errors(void);

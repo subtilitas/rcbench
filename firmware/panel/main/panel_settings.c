@@ -29,6 +29,7 @@
 #include "freertos/FreeRTOS.h"
 #include "panel.h"
 #include "panel_ang.h"
+#include "panel_srv.h"
 #include "panel_bal.h"
 #include "panel_dial.h"
 #include "panel_pnode.h"
@@ -175,6 +176,7 @@ void settings_text_changed(setting_text_id_t id)
     panel_pnode_text_changed(id);
     panel_bal_text_changed(id);
     panel_ang_text_changed(id);
+    panel_srv_text_changed(id);
     panel_print_text_changed(id);
 }
 
@@ -309,6 +311,8 @@ void settings_changed(setting_id_t id)
         /* LENGTH to the angle node; AXIS, SIGN and FILTER: ANGLE SOURCE
          * NODE's angle. */
         panel_ang_settings_changed(id);
+    } else if (id == SET_SNODE_EN) {
+        panel_srv_settings_changed(id);
     } else if (id == SET_SCANNER_ENABLE || id == SET_SCANNER_MODE) {
         panel_scan_settings_changed(id);
     } else if (settings_sensors_row(id)) {

@@ -2335,6 +2335,9 @@ UI_TEXT(HG_SET_ENTRY_BAL, 0,
 UI_TEXT(HG_SET_ENTRY_ANG, 0,
     "The angle node, a control surface's angle from its accelerometer over Bluetooth LE. A tap shows its rows on the right.",
     "Der Winkelknoten, Ruderwinkel aus seinem Beschleunigungssensor über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
+UI_TEXT(HG_SET_ENTRY_SRV, 0,
+    "The servo node, the remote servo node's display board beside its IOmcu, over Bluetooth LE. A tap shows its rows on the right.",
+    "Der Servoknoten, die Anzeigeplatine des abgesetzten Servoknotens neben seinem IOmcu, über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
 UI_TEXT(HG_SET_ENTRY_PRINTER, 0,
     "The label printer, a Supvan T50M Pro over Bluetooth LE. A tap shows its rows on the right.",
     "Der Etikettendrucker, ein Supvan T50M Pro über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
@@ -15061,6 +15064,9 @@ UI_TEXT(PNODE_SHUNT_REFUSED, 94,
 UI_TEXT(PNODE_LOST_SAFE, 94,
     "POWER NODE LOST",
     "LEISTUNGSKNOTEN VERLOREN")
+UI_TEXT(ALERT_SRV_LOST, 94,
+    "SERVO NODE LOST WITH AN OUTPUT ON: SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "SERVOKNOTEN MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE AUS")
 UI_TEXT(ALERT_PNODE_LOST, 94,
     "POWER NODE READINGS LOST WHILE ARMED: SWITCHED TO SAFE, ALL OUTPUTS OFF",
     "MESSWERTE DES LEISTUNGSKNOTENS BEI ARMED VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
@@ -15427,6 +15433,149 @@ UI_TEXT(ANODE_ZERO_PANEL, 18,
 UI_TEXT(ANODE_LOCK_NO_ANGLE, 43,
     "NO ANGLE FROM THE NODE YET",
     "NOCH KEIN WINKEL VOM KNOTEN")
+/* --- the servo node (srv_node.c, wireless_srv.c, panel_srv.c) ---------- */
+/* SETUP > WIRELESS: the SERVO NODE entry's setting, its state words (25
+ * cells of 8 x 16), its rows, their help lines and locks, and the band's
+ * refusals and alert.  The node's own words (LINKED, STANDALONE, PANEL
+ * LOST, STOP, SAFE, ARMED) stay English, as on its screen. */
+UI_SETTING_LABEL(SET_SNODE_EN,
+    "Servo node",
+    "Servoknoten")
+UI_SETTING_HELP(SET_SNODE_EN,
+    "Remote servo node: heartbeat, rail, ports",
+    "Abgesetzter Servoknoten: Heartbeat, Schiene")
+UI_TEXT(SNODE_ENTRY, 16,
+    "SERVO NODE",
+    "SERVOKNOTEN")
+UI_TEXT(SNODE_ST_BOARD, 25,
+    "BOARD %u: NO SERVO NODE",
+    "PLATINE %u: KEIN SERVO")
+UI_TEXT(SNODE_ST_QUIET, 25,
+    "CONNECTED, NO STATE",
+    "VERBUNDEN, KEIN ZUSTAND")
+UI_TEXT(SNODE_ST_RAIL_ON, 25,
+    "RAIL ON",
+    "SCHIENE EIN")
+UI_TEXT(SNODE_ST_PORTS_ON, 25,
+    "PORTS ON",
+    "PORTS EIN")
+UI_TEXT(SNODE_ROW_SCAN_HELP, 43,
+    "Opens SEARCH, scans 10s for servo nodes",
+    "Öffnet SEARCH, sucht 10s nach Servoknoten")
+UI_TEXT(SNODE_ROW_LINK, 31,
+    "Node link",
+    "Knotenverbindung")
+UI_TEXT(SNODE_ROW_LINK_HELP, 43,
+    "The node's view of the panel, its heartbeat",
+    "Sicht des Knotens aufs Panel, Heartbeat")
+UI_TEXT(SNODE_LINK_FMT, 18,
+    "%s, %s",
+    "%s, %s")
+UI_TEXT(SNODE_BEAT_ON, 6,
+    "HB ON",
+    "HB EIN")
+UI_TEXT(SNODE_BEAT_OFF, 6,
+    "HB OFF",
+    "HB AUS")
+UI_TEXT(SNODE_ROW_IOMCU, 31,
+    "IOmcu board",
+    "IOmcu-Board")
+UI_TEXT(SNODE_ROW_IOMCU_HELP, 43,
+    "Board 3 Core2350B or board 4 rsn9, protocol",
+    "Board 3 Core2350B, Board 4 rsn9, Protokoll")
+UI_TEXT(SNODE_IOMCU_FMT, 18,
+    "%u %s 4.%u",
+    "%u %s 4.%u")
+UI_TEXT(SNODE_IOMCU_LOST, 18,
+    "IOMCU LOST",
+    "IOMCU VERLOREN")
+UI_TEXT(SNODE_IOMCU_NONE, 18,
+    "NONE",
+    "KEINER")
+UI_TEXT(SNODE_ROW_STATE, 31,
+    "Node state",
+    "Knotenzustand")
+UI_TEXT(SNODE_ROW_STATE_HELP, 43,
+    "SAFE or ARMED, as the IOmcu took it",
+    "SAFE oder ARMED, wie der IOmcu es annahm")
+UI_TEXT(SNODE_ROW_RAIL, 31,
+    "Rail",
+    "Schiene")
+UI_TEXT(SNODE_ROW_RAIL_HELP, 43,
+    "The servo rail as POWER reads it",
+    "Die Servoschiene laut POWER")
+UI_TEXT(SNODE_RAIL_ON, 18,
+    "ON %s",
+    "EIN %s")
+UI_TEXT(SNODE_RAIL_STARTING, 18,
+    "RAIL STARTING",
+    "SCHIENE STARTET")
+UI_TEXT(SNODE_RAIL_TRIPPED, 18,
+    "TRIPPED 0x%04X",
+    "AUSGELÖST 0x%04X")
+UI_TEXT(SNODE_ROW_VIN, 31,
+    "Input",
+    "Eingang")
+UI_TEXT(SNODE_ROW_VIN_HELP, 43,
+    "The voltage that feeds the rail",
+    "Die Spannung, die die Schiene speist")
+UI_TEXT(SNODE_ROW_PORTS, 31,
+    "Ports on",
+    "Ports ein")
+UI_TEXT(SNODE_ROW_PORTS_HELP, 43,
+    "The IOmcu's ports switched on, S1 to S9",
+    "Eingeschaltete Ports des IOmcu, S1 bis S9")
+UI_TEXT(SNODE_PORTS_NONE, 18,
+    "NONE",
+    "KEINE")
+UI_TEXT(SNODE_ROW_FAULTS, 31,
+    "Faults",
+    "Fehler")
+UI_TEXT(SNODE_ROW_FAULTS_HELP, 43,
+    "The IOmcu's STATUS FAULTS",
+    "STATUS FAULTS des IOmcu")
+UI_TEXT(SNODE_ROW_ARM, 31,
+    "Arm node",
+    "Knoten scharf")
+UI_TEXT(SNODE_ROW_ARM_HELP, 43,
+    "Hold 2s: ARMED; ends a STOP or PANEL LOST",
+    "2s halten: ARMED; beendet STOP, PANEL LOST")
+UI_TEXT(SNODE_ARM_HOLD, 0,
+    "HOLD 2s: ARM",
+    "2s HALTEN: ARM")
+UI_TEXT(SNODE_ROW_SAFE, 31,
+    "Safe node",
+    "Knoten sicher")
+UI_TEXT(SNODE_ROW_SAFE_HELP, 43,
+    "Tap: the node to SAFE, ARM 0",
+    "Tippen: Knoten auf SAFE, ARM 0")
+UI_TEXT(SNODE_LOCK_NO_STATE, 43,
+    "NO STATE FROM THE NODE YET",
+    "NOCH KEIN ZUSTAND VOM KNOTEN")
+UI_TEXT(SNODE_LOCK_STOPPED, 43,
+    "STOP LATCHED ON THE PANEL",
+    "STOPP AM PANEL GEHALTEN")
+UI_TEXT(SNODE_ASK, 25,
+    "CONFIRM ON THE SERVO NODE",
+    "AM SERVOKNOTEN BESTÄTIGEN")
+UI_TEXT(SNODE_ASK_ROW, 18,
+    "CONFIRM ON NODE",
+    "AM KNOTEN HALTEN")
+UI_TEXT(SNODE_LINK_FIRST, 18,
+    "LINKED, ARM FIRST",
+    "LINKED, ERST ARM")
+UI_TEXT(SNODE_ASK_ALERT, 94,
+    "CONFIRM ON THE SERVO NODE: HOLD 2s ON ITS SCREEN WITHIN 10s",
+    "AM SERVOKNOTEN BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s")
+UI_TEXT(SNODE_ASK_ENDED, 94,
+    "ARM NOT CONFIRMED ON THE SERVO NODE: IT STAYS SAFE",
+    "ARM AM SERVOKNOTEN NICHT BESTÄTIGT: ER BLEIBT SAFE")
+UI_TEXT(SNODE_ARM_STOPPED, 94,
+    "NO SERVO NODE ARM WHILE A STOP IS LATCHED: RESET THE STOP FIRST",
+    "KEIN ARM DES SERVOKNOTENS BEI GEHALTENEM STOPP: ERST DEN STOPP LÖSEN")
+UI_TEXT(SNODE_ARM_NO_NODE, 94,
+    "NO SERVO NODE ARM: NO CURRENT STATE FROM THE NODE",
+    "KEIN ARM DES SERVOKNOTENS: KEIN AKTUELLER ZUSTAND VOM KNOTEN")
 UI_TEXT(ANODE_LOCK_WARMING, 43,
     "NODE WARMING UP",
     "KNOTEN WÄRMT AUF")

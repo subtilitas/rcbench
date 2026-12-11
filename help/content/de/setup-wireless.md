@@ -6,11 +6,11 @@ order: 62
 
 # Wireless
 
-WIRELESS auf [SETUP](setup.md) enthält die Bluetooth-LE-Geräte (Low Energy) des Panels: die IMU (Inertial Measurement Unit) WitMotion BWT901CL, das M5Stack Dial, einen Drehknopf ohne Kabel, den Leistungsknoten, einen INA228 am XT60 des ESC, den Auswuchtknoten, den Etikettendrucker, einen Supvan T50M Pro, und den Winkelknoten. Alle erreichen das Panel über den ESP32-C6 des Boards. Das erste IMU EIN, Dial EIN, Leistungsknoten EIN, Auswuchtknoten EIN oder Winkelknoten EIN startet Bluetooth LE bis zum Neustart des Panels. Die Einstellungen gelten und werden gespeichert wie andere SETUP-Werte.
+WIRELESS auf [SETUP](setup.md) enthält die Bluetooth-LE-Geräte (Low Energy) des Panels: die IMU (Inertial Measurement Unit) WitMotion BWT901CL, das M5Stack Dial, einen Drehknopf ohne Kabel, den Leistungsknoten, einen INA228 am XT60 des ESC, den Auswuchtknoten, den Etikettendrucker, einen Supvan T50M Pro, den Winkelknoten und den Servoknoten. Alle erreichen das Panel über den ESP32-C6 des Boards. Das erste IMU EIN, Dial EIN, Leistungsknoten EIN, Auswuchtknoten EIN, Winkelknoten EIN oder Servoknoten EIN startet Bluetooth LE bis zum Neustart des Panels. Die Einstellungen gelten und werden gespeichert wie andere SETUP-Werte.
 
 ## Die linke Liste
 
-Die linke, 220px breite Liste hat 6 Einträge: IMU, DIAL, AUSWUCHTKNOTEN, DRUCKER, WINKELKNOTEN und LEISTUNGSKNOTEN. Jeder zeigt seinen Namen und seinen Zustand. Tippe auf einen Eintrag, um seine Einstellungen im 754px breiten rechten Bereich zu sehen. Die Liste funktioniert wie unter [Sensoren](setup-sensors.md#die-linke-liste): ein ausgeschalteter Eintrag zeigt nur seine Einschaltzeile und den Zustand `AUS`, jeder Eintrag behält seine Scrollposition, und die Rücksetztaste nennt den Eintrag, `DIAL ZURÜCKSETZEN`.
+Die linke, 220px breite Liste hat 7 Einträge: IMU, DIAL, AUSWUCHTKNOTEN, DRUCKER, WINKELKNOTEN, SERVOKNOTEN und LEISTUNGSKNOTEN. Jeder zeigt seinen Namen und seinen Zustand. Tippe auf einen Eintrag, um seine Einstellungen im 754px breiten rechten Bereich zu sehen. Die Liste funktioniert wie unter [Sensoren](setup-sensors.md#die-linke-liste): ein ausgeschalteter Eintrag zeigt nur seine Einschaltzeile und den Zustand `AUS`, jeder Eintrag behält seine Scrollposition, und die Rücksetztaste nennt den Eintrag, `DIAL ZURÜCKSETZEN`.
 
 ## Die IMU
 
@@ -236,9 +236,33 @@ Der Winkelknoten ist ein Waveshare ESP32-S3-Touch-LCD-1.85 oder ein Waveshare ES
 | `VERBUNDEN, KEIN WINKEL` | 300ms kein Winkel-Frame |
 | `SENDET WINKEL` | ein Winkel-Frame in den letzten 300ms |
 
-Das Panel hält 6 Bluetooth-LE-Verbindungen: IMU, Dial, die drei Knoten und 1 freie für den Etikettendrucker oder ein Geräte-Update. Ein C6-Funk-Image für 5 Verbindungen lehnt die sechste ab: ein Druck endet dann sofort mit `KEINE FREIE FUNKVERBINDUNG`. Das Panel aktualisiert seinen C6 nicht selbst; 2s HALTEN: C6-FUNK NEU INSTALLIEREN auf [Einzelne Updates](updates.md#einzelne-updates) installiert das Image mit 6 Verbindungen.
+Das Panel hält 8 Bluetooth-LE-Verbindungen, eine je Gerät: IMU, Dial, die vier Knoten, den Etikettendrucker und ein Geräte-Update. Ein C6-Funk-Image aus einem früheren Release hält 5 oder 6 und lehnt den Verbindungsaufbau darüber hinaus ab: ein Druck endet dann sofort mit `KEINE FREIE FUNKVERBINDUNG`. Das Panel aktualisiert seinen C6 nicht selbst; 2s HALTEN: C6-FUNK NEU INSTALLIEREN auf [Einzelne Updates](updates.md#einzelne-updates) installiert das Image mit 8 Verbindungen.
 
 `AUS`, `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `SUCHE LÄUFT` und `VERBINDE` lesen sich wie beim Dial.
+
+## Der Servoknoten
+
+![WIRELESS beim Eintrag SERVOKNOTEN: Board 4, ARMED, die Schiene ein](view:setup-wireless-srv)
+![Derselbe Knoten bei SAFE, bei Knoten scharf und Knoten sicher](view:setup-wireless-srv-arm)
+
+Der Servoknoten ist die Anzeigeplatine des abgesetzten Servoknotens, ein ES3C28P neben seinem IOmcu (Board 3, der Core2350B, oder Board 4, der rsn9-Träger). Das Panel sendet ihm alle 50ms ein Keep-alive, solange das Panel läuft und kein STOP gehalten ist; dieses Keep-alive ist die Heartbeat-Leitung des Knotens. Ohne es lehnt der IOmcu des Knotens ARM, die Schiene und jeden Port ab. Der Knoten beendet seinen Heartbeat 300ms nach dem letzten Keep-alive, und ein STOP am Panel erreicht ihn sofort: der Knoten hält STOP und schaltet alle Ausgänge aus.
+
+| Einstellung | Bereich | Vorgabe | Wirkung |
+|---|---|---|---|
+| Servoknoten | EIN, AUS | AUS | Bluetooth LE und die Verbindung zum gebundenen Knoten; AUS beendet sie, und der Knoten hält PANEL LOST |
+| Knoten suchen | `SUCHEN` | | Tippen öffnet [Search](#search) und sucht 10s nach Servoknoten in Reichweite, `rcbench-srv-XXXX`; abgelehnt bei ARMED oder solange der Knoten einen Ausgang ein hat |
+| Gebundener Knoten | `KEINS` oder der Name des Knotens | `KEINS` | Tippen öffnet [Search](#search) mit der Liste der letzten Suche. RESET behält den gebundenen Knoten |
+| Knotenverbindung | `LINKED, HB EIN`, `LINKED, ERST ARM`, `PANEL LOST, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Knotens auf das Panel und ob seine Heartbeat-Leitung läuft; `LINKED, ERST ARM`: der Knoten nimmt die Verbindung erst mit einem auf seinem Bildschirm gehaltenen ARM an |
+| IOmcu-Board | `4 RSN9 4.47`, `3 CORE2350B 4.45`, `KEINER`, `IOMCU VERLOREN`, `--` | | das Board hinter dem Knoten und sein Link-Protokoll |
+| Knotenzustand | `SAFE`, `AM KNOTEN HALTEN`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | das Schalten des Knotens auf ARMED; `AM KNOTEN HALTEN`, solange die ARM-Karte des Knotens wartet |
+| Schiene | `AUS`, `SCHIENE STARTET`, `EIN 6.02V`, `AUSGELÖST 0x1000` | | die Servoschiene und ihre Spannung |
+| Eingang | `14.95V`, `--` | | die Spannung, die die Schiene speist |
+| Ports ein | `S1 S3`, `KEINE` | | die eingeschalteten Ports |
+| Fehler | `KEINE`, `0x0004` | | die Fehler des IOmcu |
+| Knoten scharf | | | 2s halten: der Knoten zeigt seine ARM-Karte; 2s Halten auf dem Bildschirm des Knotens binnen 10s schaltet seinen IOmcu scharf, das beendet STOP oder PANEL LOST am Knoten. Das Band liest `AM SERVOKNOTEN BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`. Gesperrt ohne Zustand vom Knoten und solange am Panel ein STOP gehalten ist |
+| Knoten sicher | | | Tippen: der Knoten auf SAFE |
+
+`--`: 500ms kein Zustand vom Knoten. Das Wort des Eintrags nennt zuerst, was ein ist: `ARMED` in Rot, `AM SERVOKNOTEN BESTÄTIGEN`, `SCHIENE EIN` und `PORTS EIN` in Gelb, dann `LINKED`, `STANDALONE`, `PANEL LOST` oder `STOP`. Ein Knoten, der verloren geht, während ein Ausgang ein war, ist ein Fehler: der Prüfstand geht auf SAFE, alle Ausgänge aus, `SERVOKNOTEN MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE AUS`. Der Knoten nimmt die Verbindung des Panels erst mit einem auf seinem eigenen Bildschirm gehaltenen ARM an; nach einem STOP läuft der Heartbeat des Knotens erst nach dem Halten von Knoten scharf und dem Halten am Knoten wieder; Knoten sicher lässt ihn danach bei SAFE.
 
 ## Der Etikettendrucker
 

@@ -256,6 +256,8 @@ typedef enum {
     SET_NOD_FILTER,
     SET_NOD_SETTLE,
     SET_NOD_PREC,
+    /* --- the servo node (SETUP > WIRELESS > SERVO NODE, srv_node.h) ---- */
+    SET_SNODE_EN,
 
     SETTING_COUNT
 } setting_id_t;
@@ -327,6 +329,10 @@ typedef enum {
                                   its type; key nod_ble                   */
     SET_TEXT_ANODE_NAME,     /**< its name, "rcbench-ang-3A10"; key
                                   nod_name                                */
+    SET_TEXT_SNODE_ADDR,     /**< the bound servo node's BLE address and
+                                  its type; key snd_ble                   */
+    SET_TEXT_SNODE_NAME,     /**< its name, "rcbench-srv-3A10"; key
+                                  snd_name                                */
     SETTING_TEXT_COUNT
 } setting_text_id_t;
 

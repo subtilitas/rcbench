@@ -149,6 +149,33 @@ error_act_t error_sites_stop(const error_bench_t *b);
 error_act_t error_sites_follow(error_watch_t *watch, uint32_t count,
                                const error_bench_t *b);
 
+/** @brief What the control task does for an error of a remote output. */
+typedef struct {
+    error_act_t act;   /**< the local act, as error_sites_follow()'s     */
+    bool        stop;  /**< the panel's STOP (arming_stop()): latched for
+                            every new error, whatever the local bench
+                            drives, so the remote node's KEEPALIVE carries
+                            STOP and a SRV_STOP goes                       */
+    bool        log;   /**< log the error here: the act has no step, so
+                            error_act() logs nothing                       */
+} error_remote_t;
+
+/**
+ * @brief One look at a counter of errors of an output the panel does not
+ *        drive itself (the servo node's, srv_node_errors()).  The local
+ *        act is error_sites_follow()'s; on top, every new error latches
+ *        the panel's STOP, also on a SAFE bench with no supply page,
+ *        where the local act has no step: every error switches every
+ *        output off, the remote ones included.
+ *
+ * @param watch The counter's watch; nothing to do for NULL.
+ * @param count The counter now.
+ * @param b     The bench; nothing to do for NULL.
+ * @return The act; nothing to do when @p count has not changed.
+ */
+error_remote_t error_sites_remote(error_watch_t *watch, uint32_t count,
+                                  const error_bench_t *b);
+
 /**
  * @brief Whether an error leaves the supply to a programming port: the
  *        output on or asked on, a port holding it, the PD mini in use, and

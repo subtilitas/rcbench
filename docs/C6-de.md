@@ -430,7 +430,7 @@ BLE-Host, NimBLE. esp_hosted überträgt die HCI-Pakete (Host Controller
 Interface) zwischen beiden als VHCI (virtuelles HCI) über die SDIO-Verbindung
 des Wi-Fi, Schnittstelle `ESP_HCI_IF`: keine zusätzlichen Pins.
 `firmware/panel/sdkconfig.defaults` enthält die Konfiguration unter
-"Bluetooth LE through the ESP32-C6": Central und Observer, 6 Verbindungen,
+"Bluetooth LE through the ESP32-C6": Central und Observer, 8 Verbindungen,
 kein Security Manager, keine Funktionen von Bluetooth 5.0, der Speicher von
 NimBLE im PSRAM, sein Host-Task auf Kern 0.
 

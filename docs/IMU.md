@@ -152,10 +152,10 @@ A drop of the link (reason in the console line) reconnects after 1,000ms.
 A connection parameter update the sensor asks for is accepted and logged.
 The characteristics ACA3 and 6DAA are never written.
 
-The IMU's link is one of up to 6 on the panel's BLE host: the host and the
-C6 image hold 6 connections each (`CONFIG_BT_NIMBLE_MAX_CONNECTIONS`,
-`CONFIG_BT_LE_MAX_CONNECTIONS`), for the IMU, the Dial, 3 sensor nodes and
-1 spare. The IMU is the one client of this release. Its tokens carry owner
+The IMU's link is one of up to 8 on the panel's BLE host: the host and the
+C6 image hold 8 connections each (`CONFIG_BT_NIMBLE_MAX_CONNECTIONS`,
+`CONFIG_BT_LE_MAX_CONNECTIONS`), for the IMU, the Dial, 4 sensor nodes,
+the label printer and a device update. The IMU is the one client of this release. Its tokens carry owner
 0. The hub runs one scan or one connect at a time across the clients:
 
 | The IMU asks | While another client | The hub |
@@ -445,6 +445,6 @@ sends the C6's controller init and enable requests again
 | a run's angle | the automatic test judges in AS5600 counts: 360 / 4096 = 0.088° a count; RUDDER, AUTO, the LIMIT RUN and MEASURED take the degrees as read, shown to 0.01° |
 | a link drop | whether the sensor's module buffers or discards the bytes it cannot send is not known; the panel reconnects after 1,000ms while IMU is ON |
 | Wi-Fi beside BLE | the C6 time-shares its radio; the effect on either is not measured |
-| links on the host | 6 (IMU, Dial, 3 sensor nodes, 1 spare); a C6 image built before `CONFIG_BT_LE_MAX_CONNECTIONS=6` holds 5, one before `=5` holds 3; the IMU beside other links is not measured |
+| links on the host | 8 (IMU, Dial, 4 sensor nodes, label printer, device update); a C6 image built before `CONFIG_BT_LE_MAX_CONNECTIONS=8` holds 6, one before `=6` holds 5, one before `=5` holds 3; the IMU beside other links is not measured |
 | writes | whether a write on 8841 reaches the sensor is not measured |
 | the reading's age | stale after 300ms |

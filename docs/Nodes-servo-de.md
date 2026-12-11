@@ -337,6 +337,68 @@ Heartbeat bleibt aus und der Bildschirm lehnt jedes EIN ab. Eine Trennung
 beendet das Annehmen. [SECURITY.md](../SECURITY.md) nennt, was ein
 unbekanntes Central in Reichweite kann und was nicht.
 
+## Das Panel und der Servoknoten
+
+Der Client des Panels (`shared/ui/srv_node.c`,
+`firmware/panel/main/panel_srv.c`) läuft im Task `blec` als Owner 7 des
+Bluetooth-LE-Hubs, alle 5ms. SETUP > WIRELESS > SERVOKNOTEN bindet und
+zeigt den Knoten
+([WIRELESS: der Servoknoten](Screens-de.md#wireless-der-servoknoten)). INFO
+muss Protokoll 1, die Servorolle (3) und das ES3C28P (Platine 2) nennen;
+vorher sendet das Panel keinen Write und nimmt keinen Frame.
+
+| Was | Wann | Zeit |
+| --- | --- | --- |
+| SRV_KA, Flags 0 | der Control-Task lief in den letzten 100ms und kein STOP ist gehalten | alle 50ms |
+| SRV_KA mit `RCNODE_KA_STOP` | der Control-Task lief in den letzten 100ms und der STOP des Panels ist gehalten oder die Berührung tot | alle 50ms |
+| kein SRV_KA | der Control-Task lief 100ms nicht, das Panel startet neu, Servoknoten AUS, die Verbindung getrennt | der Knoten hält PANEL LOST 300ms nach dem letzten KEEPALIVE |
+| SRV_STOP | jeder neue Stopp des Panels (`arming_stop_count()`) und jeder Fehler, auf den es reagiert | der erste Write; er wartet nur auf einen laufenden Write und geht erneut, wenn dieser scheitert |
+| SRV_ARM, Wert `LINK_ARM_ALL` (0x0001) | 2s Halten von KNOTEN SCHARF, mit einem Frame der letzten 500ms, laufendem Control-Task und keinem gehaltenen oder offenen STOP; öffnet die ARM-Karte des Knotens | nach STOP, SAFE und dem fälligen KEEPALIVE |
+| SRV_SAFE | Tippen auf KNOTEN SICHER | nach einem offenen STOP, vor dem KEEPALIVE |
+| LANG | einmal je Verbindung nach INFO und bei jedem Wechsel der Sprache des Panels | zuletzt |
+
+Jeder Write geht mit Antwort, einer nach dem anderen. Beim
+Verbindungsintervall des Panels von 30 bis 50ms braucht ein Write ein bis
+zwei Intervalle, ein STOP erreicht den Knoten hinter einem laufenden
+KEEPALIVE also etwa 100ms nach dem Druck; auf Hardware ist das nicht
+gemessen. Ein Write, der 50ms oder länger braucht, macht bei jedem
+Abschluss ein KEEPALIVE wieder fällig; ein offenes ARM oder LANG geht
+dann zuerst, solange das letzte KEEPALIVE jünger als 150ms ist und das
+STOP-Flag trug, das das Panel will. Bei Writes von 60 oder 100ms
+gehen beide also binnen 300ms, und KEEPALIVEs erreichen den Knoten
+weniger als 300ms auseinander. Was auch immer die Writes anhält, die eigene Grenze des Knotens
+von 300ms für das Alter des KEEPALIVE beendet den Heartbeat und schreibt
+die Aus-Schreibvorgänge
+([Sicherheit am Servoknoten](Nodes-de.md#sicherheit-am-servoknoten)). Ein
+Knoten, der einen Ausgang ein zeigte (ARMED oder das Schalten dorthin,
+RAIL 1 oder das laufende RAIL ON des Bildschirms, ein Port ein) und dessen
+Verbindung endet oder dessen Frames 500ms ausbleiben, ist ein Fehler des
+Panels: SAFE und alle Ausgänge aus, wie bei jedem Fehler. Er setzt
+außerdem den STOP des Panels, was auch immer der eigene Prüfstand treibt
+(`error_sites_remote()`): ein SRV_STOP geht, und jedes KEEPALIVE trägt
+das STOP-Flag, bis der STOP gelöst ist; ein Knoten, dessen Frames
+ausbleiben, während seine Writes noch ankommen, schaltet so seine
+Ausgänge aus.
+
+Der Control-Task gibt dem Client bei jedem Durchlauf seinen Zustand
+(`srv_faults_follow()` in `panel_supply.c`): die Zeit des Durchlaufs, das
+STOP-Halten oder eine tote Berührung, und die gezählten Stopps und Fehler.
+
+KNOTEN SCHARF schaltet allein nichts scharf: der Knoten öffnet seine
+ARM-Karte ([Die ARM-Karte](#die-arm-karte)), und die Seite liest
+`AM KNOTEN HALTEN`, solange der Frame des Knotens `ARM ASK` liest. Das
+Band liest `AM SERVOKNOTEN BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN,
+BINNEN 10s`, wenn die Karte öffnet, und `ARM AM SERVOKNOTEN NICHT
+BESTÄTIGT: ER BLEIBT SAFE`, wenn sie ohne Halten schließt. Der Knoten
+nimmt die Verbindung des Panels erst mit einem auf seiner Karte
+gehaltenen ARM an: bis dahin liest KNOTENVERBINDUNG `LINKED, ERST ARM`,
+und der Heartbeat bleibt aus. Auch das Halten STOP und PANEL LOST des
+Knotens endet nur mit einem solchen ARM; nach jedem Stopp läuft der
+Heartbeat des Knotens also erst nach dem Halten von KNOTEN SCHARF und dem
+Halten am Knoten wieder; KNOTEN SICHER lässt ihn danach verbunden, mit
+Heartbeat und SAFE. ARM ASK ist SAFE: ein Knoten, der verloren geht,
+während seine Karte wartet, ist kein Fehler des Panels.
+
 ## Die gelesenen Seiten
 
 Die Zeilen ab PASS in der Tabelle von
