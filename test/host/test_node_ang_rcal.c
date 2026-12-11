@@ -148,7 +148,7 @@ TEST_CASE(a_move_no_samples_and_the_warm_up_begin_the_face_again)
     nrc_report(&r, &k, &k_node, t, &p);
     CHECK(p.held_ms == 0u);
     /* Still again: taken 2s on. */
-    t = hold(&r, &k, RCNODE_FACE_XP, t + 20u, 3000u, 1.0f);
+    (void)hold(&r, &k, RCNODE_FACE_XP, t + 20u, 3000u, 1.0f);
     CHECK_EQ(r.state, RCNODE_ACS_TAKEN);
     CHECK_EQ(r.why, RCNODE_ACW_NONE);
 }
