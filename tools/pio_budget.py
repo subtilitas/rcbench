@@ -61,6 +61,17 @@ The boards:
   because MIRROR is a state machine of its own and uses no ring.  The
   ring use during each session is reported apart and not counted against
   the guarantee.
+- board 4, the rsn9 carrier's RP2354B: board 3's fixed load less the PD
+  mini UART (board 4 has none), so PIO0 holds MIRROR and CAPTURE alone,
+  6 words and 2 state machines, beside the UART link's 1 DMA channel and
+  CAPTURE's 2.  Its 2 free state machines are fenced (the report counts
+  them used): rsn_pio_begin() claims them before every bind of an output
+  or a line, so nothing else goes into PIO0, as on board 3.  Its outputs,
+  sessions and placement are board 3's
+  (shared/outputs/rsn_pio.h serves both): the same table, the same rules
+  and the same sweep.  The VIN and RAIL sampler reads the ADC FIFO from
+  its interrupt and takes no DMA channel; the rail's I2C transactions take
+  none either.
 
 The tool fails when a mix that a board's table allows does not fit, and
 when a mix the table refuses fits: the table is then wrong the other way.
@@ -393,6 +404,9 @@ def load_programs(root: pathlib.Path = ROOT) -> dict[str, Program]:
 
 # -------------------------------------------------------------------- model
 
+#: What a fenced state machine holds in the model: claimed, no program.
+FENCE = "(fence)"
+
 @dataclasses.dataclass
 class Chip:
     """The PIO blocks and DMA channels as the uses so far leave them.
@@ -522,7 +536,8 @@ class Use:
         label: What it is, for the report.
         steps: ("sm", program) loads through the SDK's search, ("pair",
             transmitter, receiver) through claim_pair(), ("fixed", program,
-            block) into that block only.
+            block) into that block only, ("fence", block) claims every
+            free state machine of that block and loads nothing.
         dma: DMA channels it claims.
         ref: The code it is read from, or the fact it stands for.
     """
@@ -557,6 +572,12 @@ def apply(chip: Chip, use: Use, progs: dict[str, Program]) -> Chip | None:
             ok = any(_add(nxt, b, ps[0]) for b in reversed(range(NUM_PIOS)))
         elif step[0] == "pair":
             ok = _pair(nxt, ps[0], ps[1])
+        elif step[0] == "fence":
+            sms = nxt.sms[step[1]]
+            for i, name in enumerate(sms):
+                if name is None:
+                    sms[i] = FENCE
+            ok = True
         else:
             ok = _add(nxt, step[2], ps[0])
         if not ok:
@@ -794,6 +815,12 @@ RSN_PD_UART = Use("PD mini UART", (("fixed", "pd_uart_tx", 0),
                   "pinned to PIO0 at boot")
 RSN_LINK_RX = Use("UART link receive", (), 1,
                   "UART0 RX into a 1KiB ring by 1 DMA channel")
+#: Board 4's PIO0 after MIRROR and CAPTURE: 2 state machines free, which
+#: no output or line may take.  place_begin() claims them before every
+#: bind of an output or a line (rsn_pio_begin(), the fence) and lets them
+#: go after it, so for every later use PIO0 is full.
+RSN9_FENCE = Use("PIO0 fence", (("fence", 0),), 0,
+                 "shared/outputs/rsn_pio.h: PIO0 holds the fixed load only")
 
 #: PPM slots board 3 allows: 3 fixed DMA channels and 2 a PPM slot stay
 #: within 16.
@@ -921,7 +948,7 @@ def session_spare(board: Board, session: Use,
     """Plain DShot slots the model fits in a session line's own block.
 
     Args:
-        board: Board 3.
+        board: Board 3 or 4.
         session: The session.
         progs: Its programs.
 
@@ -987,16 +1014,37 @@ BOARD_RSN = Board(
     mixes=_rsn_mixes(),
     sweep=True)
 
-BOARDS = (BOARD_RP2350_CAN, BOARD_RBMOD, BOARD_RSN)
+
+
+def _rsn9_mixes() -> tuple[Mix, ...]:
+    """Board 4's table: board 3's, its boot row without the PD mini UART.
+
+    Returns:
+        The mixes.
+    """
+    rows = list(_rsn_mixes())
+    rows[0] = Mix("boot only", (), True,
+                  "PIO0: 6 words, 2 state machines and 2 fenced; no PD "
+                  "mini UART")
+    return tuple(rows)
+
+
+BOARD_RSN9 = Board(
+    4, "rsn9 carrier", (16, 33),
+    boot=(RSN_MIRROR, RSN_CAPTURE, RSN_LINK_RX, RSN9_FENCE),
+    mixes=_rsn9_mixes(),
+    sweep=True)
+
+BOARDS = (BOARD_RP2350_CAN, BOARD_RBMOD, BOARD_RSN, BOARD_RSN9)
 
 
 # ---------------------------------------------------------------- the sweep
 
-#: The capture ring of board 3: 64KiB of 8-byte events.
+#: The capture ring of boards 3 and 4: 64KiB of 8-byte events.
 RING_EVENTS = 64 * 1024 // 8
 #: The longest flash window, in ms (docs/Safety.md).
 FLASH_WINDOW_MS = 42
-#: Receiver inputs of board 3, each captured.
+#: Receiver inputs of boards 3 and 4, each captured.
 RSN_INPUTS = 9
 #: The fastest servo frame rate the capture is sized for, Hz.
 PWM_HZ = 560
@@ -1326,10 +1374,10 @@ def _walk(chip: Chip, seq: str, ok: bool, limit: int, visit,
 
 def sweep(board: Board, progs: dict[str, Program], rates: Rates,
           traffic: dict[str, Traffic] | None = None) -> Sweep:
-    """Runs every slot order with every session on board 3.
+    """Runs every slot order with every session on board 3 or 4.
 
     Args:
-        board: Board 3.
+        board: Board 3 or 4.
         progs: Its programs.
         rates: Capture events a second of one output of each kind.
         traffic: Each session's edges on its pin; none counted without.

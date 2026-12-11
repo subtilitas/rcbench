@@ -322,10 +322,10 @@ def test_every_board_passes_with_the_real_sources(brd, progs):
 
 
 def test_main_passes_on_the_tree(capsys):
-    """The tool exits 0 and prints the three boards."""
+    """The tool exits 0 and prints the four boards."""
     assert pb.main([]) == 0
     out = capsys.readouterr().out
-    assert all(f"Board {n}," in out for n in (1, 2, 3))
+    assert all(f"Board {n}," in out for n in (1, 2, 3, 4))
     assert pb.main(["--check"]) == 0
     assert capsys.readouterr().out == ""
 
@@ -350,6 +350,25 @@ def test_board_3_boot_fills_pio0(progs):
     assert out.fits
     assert (out.chip.words(0), out.chip.sms_used(0)) == (18, 4)
     assert out.chip.dma == 3
+
+
+def test_board_4_boot_leaves_pio0_two_machines(progs):
+    """PIO0 of board 4: 6 words, 2 machines and 2 fenced; 3 DMA channels.
+
+    MIRROR 1 and CAPTURE 5, no PD mini UART; the sweep allows what board 3's
+    allows.
+    """
+    bp = pb.board_programs(pb.BOARD_RSN9, progs)
+    out = pb.run(pb.BOARD_RSN9, (), bp)
+    assert out.fits
+    assert out.chip.words(0) == 6
+    assert out.chip.sms[0].count(pb.FENCE) == 2
+    assert out.chip.dma == 3
+    assert pb.BOARD_RSN9.base() == 16
+    sw = pb.sweep(pb.BOARD_RSN9, bp, ZERO)
+    assert sw.failures == []
+    assert sw.allowed == pb.sweep(pb.BOARD_RSN, pb.board_programs(
+        pb.BOARD_RSN, progs), ZERO).allowed
 
 
 def test_a_planned_program_in_a_file_is_taken_from_the_file(progs):

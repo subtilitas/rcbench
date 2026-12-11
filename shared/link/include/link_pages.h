@@ -76,8 +76,8 @@ typedef enum {
     LINK_PAGE_OUTPUTS_HI  = 0x3E, /**< OUTPUTS for slots 9 to 16 (4.41)     */
     LINK_PAGE_BIND_CFG_HI = 0x3F, /**< CHAN_CFG_HI prepared (4.41)          */
     LINK_PAGE_BIND_OUT_HI = 0x40, /**< OUTPUTS_HI prepared (4.41)           */
-    LINK_PAGE_PASS        = 0x41, /**< pass-through and its capture, board 3 (4.41) */
-    LINK_PAGE_PASS_STAT   = 0x42, /**< the capture's counts, board 3 (4.41) */
+    LINK_PAGE_PASS        = 0x41, /**< pass-through and its capture, board 3 (4.41), board 4 (4.46) */
+    LINK_PAGE_PASS_STAT   = 0x42, /**< the capture's counts, board 3 (4.41), board 4 (4.46) */
     LINK_PAGE_POWER       = 0x43, /**< the servo rail's switches, board 3 (4.41) */
     LINK_PAGE_YGE_PROG    = 0x44, /**< programming for YGE ESCs (4.42)      */
     LINK_PAGE_YGE_DATA    = 0x45, /**< its table, as blocks (4.42)          */
@@ -205,9 +205,9 @@ typedef enum {
  * major change; it is a new page.
  */
 #define LINK_PROTOCOL_MAJOR 4u
-/** @brief The minor this build speaks: 45, POWER's PORT_SET and PORT_CLR
- *         (LINK_MINOR_PORT_BITS). */
-#define LINK_PROTOCOL_MINOR 45u
+/** @brief The minor this build speaks: 46, PASS and PASS_STAT on board 4
+ *         (LINK_MINOR_RSN9_PASS). */
+#define LINK_PROTOCOL_MINOR 46u
 
 /** @brief The first minor that serves BIND_CFG, BIND_OUT and BIND. */
 #define LINK_MINOR_BIND 10u

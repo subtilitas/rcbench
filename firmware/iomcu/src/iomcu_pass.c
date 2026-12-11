@@ -1,13 +1,20 @@
 /**
  * @file
- * @brief The remote servo node's pass-through (IOMCU_BOARD=rsn): the PASS
- *        and PASS_STAT pages, the capture's ring drained into the decoder
- *        every main-loop pass, and each output pad routed.
+ * @brief The remote servo node's pass-through (IOMCU_BOARD=rsn, board 3,
+ *        and IOMCU_BOARD=rsn9, board 4): the PASS and PASS_STAT pages, the
+ *        capture's ring drained into the decoder every main-loop pass, and
+ *        each output pad routed.
  *
  * The rules are host-tested: pass_page.h for the pages and the routing,
  * protocols/passthru for the decoder and the ring, pass.pio in the host PIO
  * model.  This file reads the clock, the bank and the ports into them and
  * routes the pads they name.
+ *
+ * Both boards put output k and its receiver input on one of the capture's
+ * pairs, GPIO 16 + 2j and 17 + 2j: board 3 channel k on pair k, board 4 in
+ * the order of its servo header (S1 on GPIO 20, pair 2).  The channel
+ * order is the board's OUTBIND roles .out[], handed to pass_page_outs();
+ * the pads and the decoder's bits go by the pair.
  *
  * Order at boot: thru_boot() runs before any output slot is restored, so
  * MIRROR and CAPTURE take PIO0 at GPIO base 16 while it is empty.  On a
@@ -20,8 +27,8 @@
  * every error leave it driven low from the pass that sees them.  OFF is
  * low always.  BENCH is not touched here.
  *
- * On the other boards (IOMCU_BOARD_RSN 0) the pages are not in the page
- * table and each function does nothing.
+ * On boards 1 and 2, and in the rsn9 console image (IOMCU_PASS, iomcu.h),
+ * the pages are not in the page table and each function does nothing.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -30,9 +37,8 @@
 #include "iomcu.h"
 
 #include "pass_page.h"
-#include "rsn_pins.h"
 
-#if IOMCU_BOARD_RSN
+#if IOMCU_PASS
 
 #include "iomcu_rsn_pio.h"
 #include "pass_cap.h"
@@ -50,13 +56,16 @@ void thru_boot(uint32_t now_ms)
      * the GPIO base 16 that place_boot() set and pass_cap_start() sets
      * again. */
     bool cap = false;
-    if (!rsn_chip_refused() && place_begin(RSN_PIO_FIXED, RSN_PIN_OUT(0))) {
+    if (!rsn_chip_refused() && place_begin(RSN_PIO_FIXED, PASS_CAP_PIN0)) {
         cap = pass_cap_start();
         place_end(cap);
     }
     pass_dec_init(&s_thru_dec, time_us_32());
     pass_ring_init(&s_thru_ring);
     pass_page_init(&s_thru, cap, now_ms);
+    /* The board's channel order; a table that is no permutation of the
+     * pairs leaves PASS-THROUGH refused (pass_page_outs()). */
+    (void)pass_page_outs(&s_thru, outbind_roles(IOMCU_BOARD_ID)->out);
 }
 
 /**
@@ -68,7 +77,7 @@ void thru_boot(uint32_t now_ms)
  */
 static uint16_t busy(void)
 {
-    return pass_page_busy(&s_outputs, &s_prog,
+    return pass_page_busy(&s_thru, &s_outputs, &s_prog,
                           tone_taken() | tone_page_pins(&s_tone)
                           | esc_port_pins(&s_esc));
 }
@@ -87,10 +96,9 @@ static uint32_t bidir_bits(void)
         if (s->driver != OUT_DRIVER_DSHOT_BIDIR) {
             continue;
         }
-        for (unsigned k = 0; k < PASS_CHANNELS; ++k) {
-            if (s->pin == RSN_PIN_OUT(k)) {
-                m |= 1u << PASS_OUT_BIT(k);
-            }
+        const uint8_t j = pass_pair_of_pin(s->pin);
+        if (j != PASS_NO_PAIR) {
+            m |= 1u << PASS_OUT_BIT(j);
         }
     }
     return m;
@@ -110,7 +118,7 @@ static bool armed(void)
 }
 
 /**
- * @brief pass_cap_route() as a pass_pad_fn.
+ * @brief pass_cap_route() on the channel's pair, as a pass_pad_fn.
  *
  * @param ctx     Not used.
  * @param k       The channel.
@@ -119,7 +127,7 @@ static bool armed(void)
 static void pad(void *ctx, unsigned k, bool mirror)
 {
     (void)ctx;
-    pass_cap_route(k, mirror);
+    pass_cap_route(pass_page_pair(&s_thru, k), mirror);
 }
 
 /**
@@ -170,7 +178,7 @@ uint64_t thru_pins(void)
     uint64_t m = 0u;
     for (unsigned k = 0; k < PASS_CHANNELS; ++k) {
         if ((held & (1u << k)) != 0u) {
-            m |= (uint64_t)1u << RSN_PIN_OUT(k);
+            m |= (uint64_t)1u << pass_page_out_pin(&s_thru, k);
         }
     }
     return m;
@@ -237,7 +245,7 @@ uint8_t thru_stat_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
     return pass_stat_write(&s_thru, off, n, in, &s_thru_dec);
 }
 
-#else /* the other boards: no pass-through */
+#else /* boards 1 and 2 and the rsn9 console image: no pass-through */
 
 void thru_boot(uint32_t now_ms) { (void)now_ms; }
 
@@ -249,4 +257,4 @@ uint16_t thru_active(void) { return 0u; }
 
 void thru_drop(uint16_t mask) { (void)mask; }
 
-#endif /* IOMCU_BOARD_RSN */
+#endif /* IOMCU_PASS */

@@ -1,12 +1,15 @@
 /**
  * @file link_pages_pass.h
- * @brief The PASS and PASS_STAT pages (0x41, 0x42, protocol 4.41): the
- *        remote servo node's pass-through and its pulse capture (board 3).
+ * @brief The PASS and PASS_STAT pages (0x41, 0x42): the remote servo
+ *        node's pass-through and its pulse capture, board 3 from protocol
+ *        4.41 and board 4 from 4.46 (LINK_MINOR_RSN9_PASS).
  *
  * Included by link_pages.h.  The rules in code are shared/outputs/
  * pass_page.h, the decoder protocols/passthru; docs/Link.md describes the
- * pages.  Only board 3 serves them: an IOmcu of board 1 or 2 refuses them
- * with LINK_NACK_BAD_PAGE.
+ * pages.  Boards 3 and 4 serve them: an IOmcu of board 1 or 2, or of board
+ * 4 before 4.46, refuses them with LINK_NACK_BAD_PAGE.  Channel k is the
+ * board's servo output k + 1 and its receiver input: on board 3 S1 and
+ * IN1 on GPIO 16 and 17, on board 4 S1 and IN1 on GPIO 20 and 21.
  *
  * PASS:
  *
@@ -37,6 +40,9 @@
 
 /** @brief The channels of the pages: inputs and outputs 1 to 9. */
 #define LINK_PA_CHANNELS 9u
+
+/** @brief The first minor with PASS and PASS_STAT on board 4. */
+#define LINK_MINOR_RSN9_PASS 46u
 
 /** @brief Registers of the PASS page. */
 enum {

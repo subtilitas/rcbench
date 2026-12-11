@@ -3,7 +3,7 @@
 This module passes up to 9 receiver signals through to 9 servo outputs on
 an RP2350B and measures every pulse on both sides: width, frame period,
 missed frames, glitches and lost signals. It is the remote servo node's
-pass-through (board 3 of rcbench).
+pass-through (boards 3 and 4 of rcbench).
 
 The module has two parts.
 
@@ -22,8 +22,12 @@ The module has two parts.
 
 ## Constraints
 
-- Pins are fixed: output k on GPIO 16 + 2k, input k on GPIO 17 + 2k,
-  k = 0 to 8. The part is an RP2350B: the pins pass GPIO 31.
+- Pins are fixed in 9 pairs: pair j's output on GPIO 16 + 2j, its input
+  on GPIO 17 + 2j, j = 0 to 8. MIRROR copies each pair's input to its
+  output. Which channel a pair is belongs to the board: board 3 puts
+  channel k on pair k, board 4 S1 to S9 on pairs 2, 0, 1, 4, 3, 5, 6, 7, 8
+  (`pass_pair_of_pin()` takes a pair from its output's GPIO). The part is
+  an RP2350B or RP2354B: the pins pass GPIO 31.
 - Both programs run in PIO0 at GPIO base 16: 2 state machines and 6 of the
   block's 32 words. `pass_cap_start()` sets the base, so PIO0 holds no
   program before it.
@@ -31,7 +35,7 @@ The module has two parts.
   pad 2 to 3 cycles after it reaches the input pin (13.3 to 20ns: the
   input synchroniser and one sample), before the carrier's buffers.
 - An output pad carries MIRROR's copy only while its function is PIO0
-  (`pass_cap_route()`). A pad driven by a PWM slice or another PIO block
+  (`pass_cap_route()`, by pair). A pad driven by a PWM slice or another PIO block
   ignores MIRROR.
 - CAPTURE samples every 2 cycles (13.3ns). A change takes 5 cycles to push;
   a pin that moves again within them is seen at the next sample. The RX
@@ -60,6 +64,7 @@ void         pass_dec_skip(pass_dec_t *d, uint32_t mask, uint32_t now_us);
 void         pass_dec_event(pass_dec_t *d, uint32_t state, uint32_t stamp_us);
 void         pass_dec_now(pass_dec_t *d, uint32_t now_us);
 void         pass_dec_restart(pass_dec_t *d, uint32_t level, uint32_t now_us);
+uint8_t      pass_pair_of_pin(unsigned pin);   /* static inline */
 void         pass_ring_init(pass_ring_t *r);
 pass_drain_t pass_ring_drain(pass_ring_t *r, const volatile uint32_t *states,
                              const volatile uint32_t *stamps, uint32_t head,
@@ -75,7 +80,7 @@ const volatile uint32_t *pass_cap_states(void);
 const volatile uint32_t *pass_cap_stamps(void);
 uint32_t                 pass_cap_head(void);
 bool                     pass_cap_stalled(void);
-void                     pass_cap_route(unsigned k, bool mirror);
+void                     pass_cap_route(unsigned j, bool mirror);
 ```
 
 One pass:
@@ -86,7 +91,7 @@ uint32_t now  = time_us_32();
 pass_drain_t r = pass_ring_drain(&ring, pass_cap_states(),
                                  pass_cap_stamps(), head, now, &dec);
 bool stalled = pass_cap_stalled();
-/* dec.pin[PASS_IN_BIT(k)].width_us is input k's last pulse */
+/* dec.pin[PASS_IN_BIT(j)].width_us is pair j's input's last pulse */
 ```
 
 ## Use in another pico-sdk project

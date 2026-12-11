@@ -218,7 +218,7 @@ static void chan_of(nss_chan_t *c, const node_srv_view_t *v,
 {
     memset(c, 0, sizeof *c);
     const uint16_t bit = (uint16_t)(1u << k);
-    const bool b3 = v->board == NODE_SRV_IOMCU_BOARD;
+    const bool pass = node_srv_view_pass(v);
     const uint16_t fl = sx(v, k, LINK_SX_E_FLAGS);
     c->k = (uint8_t)k;
     c->src = src;
@@ -232,7 +232,7 @@ static void chan_of(nss_chan_t *c, const node_srv_view_t *v,
     c->ma = c->have_i ? (int16_t)sx(v, k, LINK_SX_E_MEAN_MA) : 0;
     c->mv = c->have_v ? sx(v, k, LINK_SX_E_MEAN_MV) : 0u;
     c->peak_ma = t->peak[k];
-    if (b3) {
+    if (pass) {
         c->out_us = v->pass[LINK_PA_OUT_US(k)];
         c->in_us = v->pass[LINK_PA_IN_US(k)];
         c->period_us = v->pass_stat[LINK_PT_PERIOD0 + k];
@@ -322,6 +322,7 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
               : !v->linked || (v->read_rows & v->need_rows) != v->need_rows ? NSS_DATA_WAIT
                                                                            : NSS_DATA_OK;
     m->board = (uint8_t)v->board;
+    m->measured = node_srv_view_pass(v);
     m->skipped = t->skipped;
     if (m->data != NSS_DATA_OK) {
         /* No ON while the pages wait or the IOmcu is lost; RAIL OFF while
@@ -334,12 +335,14 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     nsb_out_t outs[NSB_OUTS];
     nsb_outputs(v->board, v->outputs, v->chan_cfg, nsb_cfg_read(v->read_rows), outs);
     const bool b3 = v->board == NODE_SRV_IOMCU_BOARD;
+    const bool has_pass = node_srv_view_pass(v);
     const uint16_t progs = nsb_prog_outputs(v->board, v->prog);
     for (unsigned k = 0; k < NSB_OUTS; ++k) {
         /* The IOmcu's rule (active_ports()): PASS-THROUGH, a bound slot, or
          * a programming port with a function. */
         const bool bound = outs[k].driver != (uint8_t)LINK_DRIVER_NONE;
-        const bool pass = b3 && v->pass[LINK_PA_SOURCE(k)] == (uint16_t)LINK_PA_SRC_PASS;
+        const bool pass = has_pass
+                          && v->pass[LINK_PA_SOURCE(k)] == (uint16_t)LINK_PA_SRC_PASS;
         uint8_t src;
         if (pass) {
             src = NSS_SRC_PASS;
