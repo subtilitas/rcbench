@@ -730,6 +730,7 @@ typedef struct {
 #define RCNODE_SRV_ARM_WAIT  1u  /**< an ARM taken; the heartbeat not yet trusted */
 #define RCNODE_SRV_ARM_WRITE 2u  /**< CLEAR and the arming frame on their way */
 #define RCNODE_SRV_ARMED     3u  /**< the IOmcu took the arming frame */
+#define RCNODE_SRV_ARM_ASK   4u  /**< SAFE; an ARM waits for the 2s hold on the node's screen */
 /** @} */
 
 /** @brief RCNODE_T_SRV flags. @{ */
@@ -739,6 +740,7 @@ typedef struct {
 #define RCNODE_SF_RAIL_BUSY  0x0008u  /**< the node's screen switches the rail on */
 #define RCNODE_SF_KA_STOP    0x0010u  /**< the last KEEPALIVE carried RCNODE_KA_STOP */
 #define RCNODE_SF_RAIL       0x0020u  /**< POWER's RAIL reads 1 */
+#define RCNODE_SF_ACCEPTED   0x0040u  /**< this link took an ARM held on the node, or the console's source stands */
 /** @} */
 
 /** @brief RCNODE_T_SRV events, each collected until the frame that carries
@@ -749,6 +751,7 @@ typedef struct {
 #define RCNODE_SEV_IOMCU_LOST 0x08u  /**< no answer from the IOmcu for 1000ms */
 #define RCNODE_SEV_ARM_FAILED 0x10u  /**< a switch to ARMED given up or refused */
 #define RCNODE_SEV_ARMED      0x20u  /**< the IOmcu took the arming frame */
+#define RCNODE_SEV_ASK_END    0x40u  /**< an ARM's card on the node closed without the hold */
 /** @} */
 
 /**
@@ -782,7 +785,7 @@ typedef struct {
 typedef struct {
     rcnode_hdr_t hdr;     /**< seq: the STREAM's */
     uint8_t      panel;   /**< RCNODE_SRV_STANDALONE to RCNODE_SRV_STOPPED */
-    uint8_t      arm;     /**< RCNODE_SRV_SAFE to RCNODE_SRV_ARMED */
+    uint8_t      arm;     /**< RCNODE_SRV_SAFE to RCNODE_SRV_ARM_ASK */
     uint16_t     flags;   /**< RCNODE_SF_* */
     uint8_t      board;   /**< the IOmcu's board: 3 or 4; 0 none */
     uint8_t      minor;   /**< its link protocol minor (major 4) */

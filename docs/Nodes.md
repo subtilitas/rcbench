@@ -637,7 +637,7 @@ answer is given up then, so ARM 0 after a SAFE and THROTTLE 0 after the
 | Event | Servo node does |
 | --- | --- |
 | no KEEPALIVE since the start (STANDALONE) | no heartbeat edge; ARM 0; every ARM refused |
-| a KEEPALIVE without the STOP flag, the Core2350B answering as board 3 | an edge on IO21 every 20ms |
+| a KEEPALIVE without the STOP flag on an accepted link, the Core2350B answering as board 3 | an edge on IO21 every 20ms |
 | no KEEPALIVE for 300ms | PANEL LOST: edges stop, the all-off writes; latched until an ARM is taken |
 | a Bluetooth LE disconnect | the same at once |
 | STOP, or a KEEPALIVE with the STOP flag | the same at once, latched as STOP |
@@ -646,7 +646,8 @@ answer is given up then, so ARM 0 after a SAFE and THROTTLE 0 after the
 | no answer for 3000ms | IO14 high for 10ms, once each silence: the Core2350B restarts with its arm latch set |
 | the Core2350B refuses CONTROL's ARM while ARMED | SAFE, the all-off writes |
 
-An ARM is taken with a Bluetooth LE link, a KEEPALIVE in the last 300ms
+An ARM, after the 2s hold on the node's ARM card
+([The ARM card](Nodes-servo.md#the-arm-card)), is taken with a link, a KEEPALIVE in the last 300ms
 without the STOP flag, the Core2350B answering as board 3, and the all-off
 writes answered. The switch to ARMED follows the panel's
 ([The first switch to ARMED after a stop](Safety.md#the-first-switch-to-armed-after-a-stop)):

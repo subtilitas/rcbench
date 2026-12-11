@@ -482,6 +482,14 @@ target_sources(test_node_srv_frame PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c")
 target_include_directories(test_node_srv_frame PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The servo node's ARM card: an ARM over Bluetooth LE arms only after the
+# 2s hold on the node's screen (node_srv_ask.c, with the policy).
+rcbench_suite(node_srv_ask)
+target_sources(test_node_srv_ask PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ask.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
+target_include_directories(test_node_srv_ask PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # The servo node's screen: the bindings, the model, traces, layout and
 # texts, the drawing (node_srv_bind.c, node_srv_view.c, node_srv_draw.c),
 # and its touch (node_srv_touch.c).

@@ -121,7 +121,9 @@ TEST_CASE(a_panel_or_arm_state_past_the_last_is_refused)
     f.panel = RCNODE_SRV_STOPPED + 1u;
     CHECK_EQ(rcnode_enc_srv(&f, b, sizeof b), 0u);
     f.panel = RCNODE_SRV_LINKED;
-    f.arm = RCNODE_SRV_ARMED + 1u;
+    f.arm = RCNODE_SRV_ARM_ASK;
+    CHECK_EQ(rcnode_enc_srv(&f, b, sizeof b), RCNODE_SRV_LEN);
+    f.arm = RCNODE_SRV_ARM_ASK + 1u;
     CHECK_EQ(rcnode_enc_srv(&f, b, sizeof b), 0u);
 
     f = frame();
@@ -133,6 +135,8 @@ TEST_CASE(a_panel_or_arm_state_past_the_last_is_refused)
     CHECK_EQ(p.hdr.type, 0xA5u);        /* left as it was */
     b[6] = 1u;
     b[7] = 4u;
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);   /* ARM_ASK */
+    b[7] = 5u;
     CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_ERR_RANGE);
 }
 

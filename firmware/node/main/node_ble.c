@@ -135,8 +135,12 @@ static int chr_access(uint16_t conn, uint16_t attr,
         }
 #if CONFIG_RCNODE_ROLE_SERVO
         /* The panel's KEEPALIVE, STOP, ARM and SAFE to `srv` at once:
-         * none waits behind the node task's queue. */
-        if (node_srv_ble_control(&c)) {
+         * none waits behind the node task's queue.  An ARM carries the
+         * central's address to the node's ARM card. */
+        struct ble_gap_conn_desc desc;
+        const bool known = c.op == RCNODE_OP_SRV_ARM
+                           && ble_gap_conn_find(conn, &desc) == 0;
+        if (node_srv_ble_control(&c, known ? desc.peer_id_addr.val : NULL)) {
             return 0;
         }
 #endif

@@ -20,10 +20,20 @@ history is in git.
   servo node. RCNODE_PROTO stays 1: a node built before refuses the
   writes by their operation (ATT error 0x13).
 - Servo node: the four writes go from the GATT callback to the `srv`
-  task at once, so a KEEPALIVE from the panel edges the heartbeat wire
-  and a STOP latches without waiting behind the node task's queue. The
-  node sends `RCNODE_T_SRV` every 100ms (`node_srv_frame.c`, host suite
-  `test_node_srv_frame`).
+  task at once, so a STOP latches without waiting behind the node task's
+  queue. The node sends `RCNODE_T_SRV` every 100ms (`node_srv_frame.c`,
+  host suite `test_node_srv_frame`).
+- Servo node: an SRV_ARM arms nothing by itself. It opens the ARM card on
+  the node's screen with the central's address and what it arms; a 2s
+  hold on the card arms, a press that ends before, 10s, the link's end,
+  STOP and SAFE close it (`node_srv_ask.c`, host suite
+  `test_node_srv_ask`). The frame's arm field reads 4 (`ARM ASK`) while
+  the card waits, flag 0x0040 marks an accepted link, event 0x40 a card
+  closed without its hold. A link is accepted once an ARM held on the
+  card is taken on it, or by the console's `srv ka on`; on a link not
+  accepted the KEEPALIVE raises no heartbeat and the screen refuses every
+  ON. Image `node-srv-ask` in English and German; SECURITY.md states what
+  a central in range can and cannot do.
 - The angle node judges its warm-up after power-up from the QMI8658's die
   temperature, read once a second: WARMING while the least-squares rate
   over the last 120s is above 0.2°C/min, rising or falling, for 10min at

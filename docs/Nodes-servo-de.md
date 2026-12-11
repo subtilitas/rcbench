@@ -273,11 +273,11 @@ Knoten-Tasks, damit ein STOP nie hinter einem anderen Write wartet
 
 | Write | Bytes | Der Knoten tut |
 | --- | --- | --- |
-| SRV_KA (0x13), Flags 0 | 2 | ein KEEPALIVE: LINKED aus STANDALONE, der Heartbeat läuft, solange der IOmcu antwortet |
+| SRV_KA (0x13), Flags 0 | 2 | ein KEEPALIVE: LINKED aus STANDALONE; der Heartbeat läuft, solange der IOmcu antwortet und die Verbindung angenommen ist |
 | SRV_KA, `RCNODE_KA_STOP` (0x01) | 2 | ein KEEPALIVE, das STOP hält: keine Flanke, die Aus-Schreibvorgänge |
 | SRV_STOP (0x14) | 1 | STOP, gehalten |
-| SRV_ARM (0x15) | 3 | ARM mit dem 16-Bit-Wert, nach [Sicherheit am Servoknoten](Nodes-de.md#sicherheit-am-servoknoten); beendet ein Halten |
-| SRV_SAFE (0x16) | 1 | ARM 0 sofort geschrieben, kein Halten |
+| SRV_ARM (0x15) | 3 | öffnet die ARM-Karte mit dem 16-Bit-Wert; nur ihr 2s-Halten am Knoten schaltet scharf ([Die ARM-Karte](#die-arm-karte)) |
+| SRV_SAFE (0x16) | 1 | ARM 0 sofort geschrieben, kein Halten; schließt die ARM-Karte |
 | LANG (0x06) | 2 | die Sprache des Bildschirms, über den Knoten-Task |
 
 Einen anderen Write nimmt der Knoten nicht an: ATT-Fehler 0x13.
@@ -288,18 +288,53 @@ Alle 100ms sendet der Knoten seinen Zustand auf STREAM als
 | Feld | Inhalt |
 | --- | --- |
 | panel | `STANDALONE` 0, `LINKED` 1, `PANEL LOST` 2, `STOP` 3 |
-| arm | `SAFE` 0, `ARM WAIT` 1, `ARM WRITE` 2, `ARMED` 3 |
-| flags | der Heartbeat läuft; IDENTITY angenommen; der IOmcu verloren; das RAIL ON des Bildschirms läuft; das letzte KEEPALIVE trug STOP; RAIL liest 1 |
+| arm | `SAFE` 0, `ARM WAIT` 1, `ARM WRITE` 2, `ARMED` 3, `ARM ASK` 4: SAFE mit offener ARM-Karte |
+| flags | der Heartbeat läuft; IDENTITY angenommen; der IOmcu verloren; das RAIL ON des Bildschirms läuft; das letzte KEEPALIVE trug STOP; RAIL liest 1; die Verbindung angenommen |
 | board, minor | Board (3 oder 4) und Protokoll-Minor aus IDENTITY; 0 vor IDENTITY |
 | faults | STATUS FAULTS |
 | tripped, fitted, port_on | POWER TRIPPED, FITTED und PORT_ON, Bit k Port k |
 | rail_mv, vin_mv | Board 4: POWER RAIL_V_MV und VIN_MV; Board 3: SUPPLY V_MV und VIN_MV, der PD mini, der die Schiene speist; 0 ungelesen |
-| events | seit dem letzten Frame: STOP angenommen, KEEPALIVE verloren, Verbindung verloren, IOmcu verloren, ARM gescheitert, ARMED |
+| events | seit dem letzten Frame: STOP angenommen, KEEPALIVE verloren, Verbindung verloren, IOmcu verloren, ARM gescheitert, ARMED, die ARM-Karte ohne Halten geschlossen |
 
 Die Felder des IOmcu lesen 0, bis IDENTITY angenommen ist. Ein Frame, den
 die Warteschlange verwirft, verwirft seine Ereignisse mit; die
 Zustandsfelder des nächsten Frames stehen für sie. Die ATT-MTU (Maximum
 Transmission Unit) muss 29 oder mehr sein; der Knoten fragt 247 an.
+
+### Die ARM-Karte
+
+![Die ARM-Karte, 1,2s gehalten, die Schiene ein](img/de/node-srv-ask.png)
+
+Ein ARM über Bluetooth LE schaltet allein nichts scharf
+(`node_srv_ask.c`). Es öffnet die ARM-Karte über den ganzen Bildschirm
+unter dem Band: `ARM-ANFRAGE`, die Adresse des schreibenden Centrals, was
+es scharf schaltet (`ALLE AUSGÄNGE SCHARF` für `LINK_ARM_ALL`, 0x0001),
+`2s HALTEN: ARM` mit dem Balken des Haltens und die verbleibenden
+Sekunden. 2s Halten irgendwo auf der Karte gibt das ARM an die Regeln
+weiter; deren Prüfungen folgen wie zuvor.
+
+| Ereignis, während die Karte steht | Ergebnis |
+| --- | --- |
+| 2s Halten | die Karte schließt; das ARM geht an die Regeln, die beim Annehmen die Verbindung annehmen |
+| ein Druck, der vor 2s endet | die Karte schließt |
+| 10s ohne Halten | die Karte schließt |
+| die Verbindung endet, oder 300ms kein KEEPALIVE | die Karte schließt |
+| STOP, oder ein KEEPALIVE mit STOP-Flag | die Karte schließt; der STOP hält wie immer |
+| SAFE vom Panel | die Karte schließt |
+| ein weiteres ARM | die Karte übernimmt Wert und Adresse, ihre 10s beginnen neu |
+| der Druck auf `SCHIENE AUS` (Schiene ein) | RAIL 0 sofort; die Karte bleibt |
+
+Ein Halten bestätigt nur die Karte, auf der es begann: eine Karte, die
+während des Drucks schloss und neu öffnete, schaltet nichts scharf. Der
+Frame liest `ARM ASK`, solange die Karte steht, und ein Schließen ohne
+Halten sendet das Ereignis der ARM-Karte.
+
+Eine Verbindung ist angenommen, sobald auf ihr ein auf der Karte
+gehaltenes ARM angenommen ist, oder solange `srv ka on` an der Konsole
+steht. Bis dahin machen ihre KEEPALIVEs den Knoten LINKED, aber der
+Heartbeat bleibt aus und der Bildschirm lehnt jedes EIN ab. Eine Trennung
+beendet das Annehmen. [SECURITY.md](../SECURITY.md) nennt, was ein
+unbekanntes Central in Reichweite kann und was nicht.
 
 ## Die gelesenen Seiten
 

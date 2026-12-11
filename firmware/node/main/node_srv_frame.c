@@ -22,9 +22,15 @@ _Static_assert(NODE_SRV_EV_STOP == RCNODE_SEV_STOP
                && NODE_SRV_EV_ARM_FAILED == RCNODE_SEV_ARM_FAILED
                && NODE_SRV_EV_ARMED == RCNODE_SEV_ARMED,
                "the frame's events are the policy's");
+_Static_assert(((NODE_SRV_EV_STOP | NODE_SRV_EV_KA_LOST | NODE_SRV_EV_BLE_LOST
+                 | NODE_SRV_EV_IOMCU_LOST | NODE_SRV_EV_ARM_FAILED
+                 | NODE_SRV_EV_ARMED) & RCNODE_SEV_ASK_END) == 0,
+               "the card's event is none of the policy's");
 
-bool node_srv_frame_control(const rcnode_ctl_t *c, const node_srv_sink_t *sink)
+bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
+                            const node_srv_sink_t *sink)
 {
+    static const uint8_t k_none[6];
     if (c == NULL || sink == NULL) {
         return false;
     }
@@ -36,7 +42,7 @@ bool node_srv_frame_control(const rcnode_ctl_t *c, const node_srv_sink_t *sink)
         sink->stop();
         return true;
     case RCNODE_OP_SRV_ARM:
-        sink->arm(c->arm);
+        sink->arm(c->arm, addr != NULL ? addr : k_none);
         return true;
     case RCNODE_OP_SRV_SAFE:
         sink->safe();
@@ -71,12 +77,16 @@ void node_srv_frame_fill(const node_srv_view_t *v, uint8_t events,
     }
     out->panel = (uint8_t)v->pol.panel;
     out->arm = (uint8_t)v->pol.arm;
+    if (v->pol.arm == NODE_SRV_SAFE && v->ask.open) {
+        out->arm = RCNODE_SRV_ARM_ASK;
+    }
     uint16_t f = 0u;
     f |= v->beat ? RCNODE_SF_BEAT : 0u;
     f |= v->linked ? RCNODE_SF_IOMCU : 0u;
     f |= v->pol.iomcu_lost ? RCNODE_SF_IOMCU_LOST : 0u;
     f |= v->pw_rail_busy ? RCNODE_SF_RAIL_BUSY : 0u;
     f |= v->pol.ka_stop ? RCNODE_SF_KA_STOP : 0u;
+    f |= v->pol.accepted ? RCNODE_SF_ACCEPTED : 0u;
     const bool id = v->linked;
     f |= (id && v->power[LINK_PW_RAIL] != 0u) ? RCNODE_SF_RAIL : 0u;
     out->flags = f;

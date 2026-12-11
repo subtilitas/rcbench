@@ -671,6 +671,9 @@ ASSERTED = {
             " && NODE_SRV_EV_IOMCU_LOST == RCNODE_SEV_IOMCU_LOST"
             " && NODE_SRV_EV_ARM_FAILED == RCNODE_SEV_ARM_FAILED"
             " && NODE_SRV_EV_ARMED == RCNODE_SEV_ARMED",
+            "((NODE_SRV_EV_STOP | NODE_SRV_EV_KA_LOST | NODE_SRV_EV_BLE_LOST"
+            " | NODE_SRV_EV_IOMCU_LOST | NODE_SRV_EV_ARM_FAILED"
+            " | NODE_SRV_EV_ARMED) & RCNODE_SEV_ASK_END) == 0",
         ),
         # The balance report's flags are shared/vibe's, bit for bit.
         "firmware/node/main/node_bal.c": (

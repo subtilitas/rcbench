@@ -70,9 +70,9 @@ static const node_srv_sink_t k_sink = {
     .safe = node_srv_post_safe,
 };
 
-bool node_srv_ble_control(const rcnode_ctl_t *c)
+bool node_srv_ble_control(const rcnode_ctl_t *c, const uint8_t addr[6])
 {
-    return node_srv_frame_control(c, &k_sink);
+    return node_srv_frame_control(c, addr, &k_sink);
 }
 
 /** @brief LANG for the screen; no other control op of the power or balance

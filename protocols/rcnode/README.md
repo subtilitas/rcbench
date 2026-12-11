@@ -226,18 +226,21 @@ types only.
 - **Servo frame.** The servo node's state every 100ms
   (`RCNODE_SRV_MS`): the node's view of the panel (`RCNODE_SRV_STANDALONE`
   0, `_LINKED` 1, `_LOST` 2, `_STOPPED` 3), the switch to ARMED
-  (`RCNODE_SRV_SAFE` 0, `_ARM_WAIT` 1, `_ARM_WRITE` 2, `_ARMED` 3), 16
+  (`RCNODE_SRV_SAFE` 0, `_ARM_WAIT` 1, `_ARM_WRITE` 2, `_ARMED` 3,
+  `_ARM_ASK` 4 SAFE with the ARM card open), 16
   bits of flags (`RCNODE_SF_BEAT` the heartbeat wire edges, `_IOMCU` the
   IOmcu's IDENTITY taken, `_IOMCU_LOST` no answer for 1000ms, `_RAIL_BUSY`
   the node's screen switches the rail on, `_KA_STOP` the last KEEPALIVE
-  carried STOP, `_RAIL` POWER's RAIL reads 1), the IOmcu's board (3 or 4,
+  carried STOP, `_RAIL` POWER's RAIL reads 1, `_ACCEPTED` the link took
+  an ARM held on the node), the IOmcu's board (3 or 4,
   0 before IDENTITY) and protocol minor, its STATUS FAULTS, POWER's
   TRIPPED, FITTED and PORT_ON (bit k port k), the rail and the input in mV
   (board 4: POWER RAIL_V_MV and VIN_MV; board 3: SUPPLY V_MV and VIN_MV,
   the PD mini that feeds its rail; 0 unread), the events since the last
   frame (`RCNODE_SEV_*`: STOP taken, KEEPALIVE lost, link lost, IOmcu
-  lost, ARM failed, ARMED) and 1 byte 0. The encoder and the decoder
-  refuse a panel field past 3 and an arm field past 3; the decoder
+  lost, ARM failed, ARMED, `_ASK_END` the ARM card closed without its
+  hold) and 1 byte 0. The encoder and the decoder refuse a panel field
+  past 3 and an arm field past 4; the decoder
   ignores byte 25.
 
 ### Control
@@ -289,14 +292,18 @@ built before LENGTH refuses it by its operation (ATT error 0x13).
 
 The servo role takes LANG, SRV_KA, SRV_STOP, SRV_ARM and SRV_SAFE. SRV_KA
 is the panel's keep-alive: the node edges its
-heartbeat wire while one without `RCNODE_KA_STOP` is younger than 300ms
-and the link stands. A SRV_KA with `RCNODE_KA_STOP`, a SRV_STOP, a
-KEEPALIVE 300ms old and the link's end each latch the node: no edge, every
-output off, until an ARM the node takes. SRV_ARM follows the panel's 2s
-hold, SRV_SAFE writes ARM 0 without a latch. The node's policy is
-`firmware/node/main/node_srv_policy.h`. A node built before these four
-refuses them by their operation (ATT error 0x13), and a central built
-before them never links a servo node.
+heartbeat wire while one without `RCNODE_KA_STOP` is younger than 300ms,
+the link stands and the link is accepted. A SRV_KA with `RCNODE_KA_STOP`,
+a SRV_STOP, a KEEPALIVE 300ms old and the link's end each latch the node:
+no edge, every output off, until an ARM the node takes. SRV_ARM arms
+nothing by itself: it opens the node's ARM card, and only a 2s hold on the
+node's screen hands it to the policy, which then accepts the link
+(`firmware/node/main/node_srv_ask.h`). The frame's arm field reads 4,
+`RCNODE_SRV_ARM_ASK`, while the card waits. SRV_SAFE writes ARM 0 without
+a latch. The node's policy is `firmware/node/main/node_srv_policy.h`. A
+node built before these four refuses them by their operation (ATT error
+0x13), and a central built before them never links a servo node.
+
 **Remote CALIBRATE.** AXIS, ARC, OWNLEN and CAL let a central do what the
 node's screen and console do. A value out of range is refused by the
 decoder (ATT error). A node built before them refuses each by its

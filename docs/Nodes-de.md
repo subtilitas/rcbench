@@ -667,7 +667,7 @@ nächsten Pumpe hinaus.
 | Ereignis | Der Servoknoten |
 | --- | --- |
 | kein KEEPALIVE seit dem Start (STANDALONE) | keine Heartbeat-Flanke; ARM 0; jedes ARM abgelehnt |
-| ein KEEPALIVE ohne STOP-Flag, der Core2350B antwortet als Board 3 | alle 20ms eine Flanke auf IO21 |
+| ein KEEPALIVE ohne STOP-Flag auf einer angenommenen Verbindung, der Core2350B antwortet als Board 3 | alle 20ms eine Flanke auf IO21 |
 | 300ms kein KEEPALIVE | PANEL LOST: die Flanken enden, die Aus-Schreibvorgänge; gehalten, bis ein ARM angenommen wird |
 | eine Bluetooth-LE-Trennung | dasselbe sofort |
 | STOP oder ein KEEPALIVE mit STOP-Flag | dasselbe sofort, gehalten als STOP |
@@ -676,7 +676,8 @@ nächsten Pumpe hinaus.
 | 3000ms keine Antwort | IO14 für 10ms high, einmal je Stille: der Core2350B startet neu, mit gesetztem Arm-Latch |
 | der Core2350B lehnt das ARM von CONTROL im Zustand ARMED ab | SAFE, die Aus-Schreibvorgänge |
 
-Ein ARM wird angenommen mit einer Bluetooth-LE-Verbindung, einem KEEPALIVE
+Ein ARM wird nach dem 2s-Halten auf der ARM-Karte des Knotens
+([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)) angenommen mit einer Verbindung, einem KEEPALIVE
 in den letzten 300ms ohne STOP-Flag, einem Core2350B, der als Board 3
 antwortet, und beantworteten Aus-Schreibvorgängen. Das Schalten auf ARMED
 folgt dem des Panels
