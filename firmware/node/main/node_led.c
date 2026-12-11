@@ -45,6 +45,7 @@
 #include "driver/gpio.h"
 #include "driver/rmt_tx.h"
 #include "esp_log.h"
+#include "esp_rom_sys.h"
 #include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -70,6 +71,10 @@
 /** @} */
 /** @brief How long node_led_off() waits for a step to end, ms. */
 #define OFF_LOCK_MS 100
+/** @brief The WS2812 reset: a low of 280µs or more ends a frame;
+ *  300µs keep the all-off frame apart from a lit one sent just
+ *  before. */
+#define RESET_US 300u
 
 /** @brief The log's tag. */
 static const char *TAG = "led";
@@ -201,6 +206,12 @@ void node_led_off(void)
         }
         return;   /* ran before: the line is held low already */
     }
+    /* The last frame may have ended just now: the reset low first, so
+     * the all-off frame is a frame of its own, not the lit one's tail. */
+    if (s_ch != NULL) {
+        (void)rmt_tx_wait_all_done(s_ch, WAIT_MS);
+    }
+    esp_rom_delay_us(RESET_US);
     const bool dark = hw_send(NCORE_LED_OFF) && s_ch != NULL
                       && rmt_tx_wait_all_done(s_ch, WAIT_MS) == ESP_OK;
     if (s_ch != NULL) {
