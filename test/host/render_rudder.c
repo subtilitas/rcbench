@@ -26,7 +26,7 @@
  * of the same last bytes among them, in two columns of entries on two
  * lines, servo-rudder-angle-scan with a scan under way, and
  * servo-rudder-rbmod and servo-rudder-angle-rbmod are servo-rudder and
- * servo-rudder-angle on the carrier's PROG PORT 1, for tools/video.
+ * servo-rudder-angle on the carrier's PROG PORT 1, for the storyboard videos.
  * servo-rudder-angle-none with the AS5600 off in SETUP and a scan that
  * found none.
  *
