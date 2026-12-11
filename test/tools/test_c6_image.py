@@ -458,3 +458,23 @@ def test_a_wrong_call_prints_the_usage():
     """A wrong call prints the usage."""
     assert c6.main([]) == 2
     assert c6.main(["build", "x"]) == 2
+
+
+def test_the_servo_node_image_needs_its_record_of_kind_0():
+    """The servo node's record names kind 0; no record is refused."""
+    srv = image(chip=c6.CHIP_ESP32S3, version="0.23.12",
+                project="rcbench-node", kind=0)
+    assert "node-srv 0.23.12" in c6.check_device(
+        "node-srv", srv, "0.23.12", 4096)
+    # The record the servo build lost: nothing after the descriptor.
+    bare = image(chip=c6.CHIP_ESP32S3, version="0.23.12",
+                 project="rcbench-node")
+    with pytest.raises(c6.C6Error, match="no role"):
+        c6.check_device("node-srv", bare, "0.23.12", 4096)
+    # The display node's image is not the servo node's, nor the reverse.
+    disp = image(chip=c6.CHIP_ESP32S3, version="0.23.12",
+                 project="rcbench-node", kind=4)
+    with pytest.raises(c6.C6Error, match="role is kind 4"):
+        c6.check_device("node-srv", disp, "0.23.12", 4096)
+    with pytest.raises(c6.C6Error, match="role is kind 0"):
+        c6.check_device("node-display", srv, "0.23.12", 4096)

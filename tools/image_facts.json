@@ -250,6 +250,73 @@
     ],
     "project": "rcbench-node"
   },
+  "node-c6147": {
+    "chip": "esp32c6",
+    "commands": [
+      "ang",
+      "off",
+      "power",
+      "role",
+      "sleep",
+      "status",
+      "stay",
+      "strip"
+    ],
+    "kind": 7,
+    "partitions": [
+      [
+        "nvs",
+        1,
+        2,
+        36864,
+        24576
+      ],
+      [
+        "otadata",
+        1,
+        0,
+        61440,
+        8192
+      ],
+      [
+        "phy_init",
+        1,
+        1,
+        69632,
+        4096
+      ],
+      [
+        "ota_0",
+        0,
+        16,
+        131072,
+        1572864
+      ],
+      [
+        "ota_1",
+        0,
+        17,
+        1703936,
+        1572864
+      ]
+    ],
+    "present": [
+      "name:rcbench-",
+      "nvs:node",
+      "nvs:node/i228",
+      "nvs:node/lang",
+      "nvs:node/light",
+      "nvs:node/name",
+      "nvs:node/range",
+      "nvs:node/role",
+      "nvs:node/screen",
+      "nvs:node/shunt_agr",
+      "nvs:pwr",
+      "nvs:pwr/shunt_uohm",
+      "uuid:rcnode-base"
+    ],
+    "project": "rcbench-node"
+  },
   "node-display": {
     "chip": "esp32s3",
     "commands": [
@@ -429,6 +496,74 @@
     ],
     "present": [
       "name:rcbench-",
+      "nvs:node",
+      "nvs:node/i228",
+      "nvs:node/lang",
+      "nvs:node/light",
+      "nvs:node/name",
+      "nvs:node/range",
+      "nvs:node/role",
+      "nvs:node/screen",
+      "nvs:node/shunt_agr",
+      "nvs:pwr",
+      "nvs:pwr/shunt_uohm",
+      "uuid:rcnode-base"
+    ],
+    "project": "rcbench-node"
+  },
+  "node-ws185": {
+    "chip": "esp32s3",
+    "commands": [
+      "ang",
+      "off",
+      "power",
+      "role",
+      "sleep",
+      "status",
+      "stay",
+      "strip"
+    ],
+    "kind": 6,
+    "partitions": [
+      [
+        "nvs",
+        1,
+        2,
+        36864,
+        24576
+      ],
+      [
+        "otadata",
+        1,
+        0,
+        61440,
+        8192
+      ],
+      [
+        "phy_init",
+        1,
+        1,
+        69632,
+        4096
+      ],
+      [
+        "ota_0",
+        0,
+        16,
+        131072,
+        1572864
+      ],
+      [
+        "ota_1",
+        0,
+        17,
+        1703936,
+        1572864
+      ]
+    ],
+    "present": [
+      "name:rcbench-",
+      "nvs:dial/panel",
       "nvs:node",
       "nvs:node/i228",
       "nvs:node/lang",
