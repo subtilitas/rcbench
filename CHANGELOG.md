@@ -164,6 +164,15 @@ was closed.
   196 characters (198 bytes with CR LF). The line is written only when the USB transmit buffer has
   room for it and is dropped otherwise; the image still reads nothing from
   USB. The console image prints the same line on `rsn9 status kv`.
+- `hardware/mechanical/models/casing/rcbench_case_body.step` and `.stl`:
+  the bench enclosure's body without the XT60 connector and its 2
+  contacts, one solid of 122.08cm3, 171.3 x 109.2 x 36.8mm, from Onshape's
+  export `rcbench_case.step`, which stays as delivered. The STEP is plain
+  AP214 and opens in Fusion 360 and other CAD; the STL is binary,
+  403830 triangles, 20.2MB, meshed with a chordal deviation of 0.005mm and
+  an angular deflection of 0.1rad. Its render is
+  `renders/casing/rcbench_case_body.png`
+  ([Mechanical parts](hardware/mechanical/README.md)).
 - MOTOR & ESC > BALANCE (WUCHTEN) guides a balance step by step. A step
   line over the pane names the one next action from the node's reading
   and the runs: bind a node, step 1 (blades, rotor, the motor at one

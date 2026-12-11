@@ -19,6 +19,23 @@ import type { Drop, Move, Wiz } from './wizard.ts';
 
 let shown = '';
 
+/**
+ * Sets the step body. A file input that the new body carries unchanged
+ * (same markup, enabled before and after) stays the same element: a file
+ * dialog open across a render, such as the board check's two renders after
+ * CONNECT, then delivers its pick to an input on the page, not to a
+ * detached one whose change event never reaches the page's listener.
+ */
+function setStepBody(html: string): void {
+  const body = $('step-body');
+  const kept = [...body.querySelectorAll<HTMLInputElement>('input[type="file"][id]:not(:disabled)')].map((el) => [el, el.outerHTML] as const);
+  body.innerHTML = html;
+  for (const [old, markup] of kept) {
+    const now = body.querySelector<HTMLInputElement>(`input[type="file"]#${old.id}`);
+    if (now && now.outerHTML === markup) now.replaceWith(old);
+  }
+}
+
 function render(): void {
   const focus = document.activeElement?.id;
   document.documentElement.lang = st.lang;
@@ -33,7 +50,7 @@ function render(): void {
   $('notice').hidden = !none;
   $('step').dataset.step = st.wiz.step;
   $('step-title').textContent = stepTitle();
-  $('step-body').innerHTML = renderStep();
+  setStepBody(renderStep());
   $('log-sum').textContent = tr('log');
   $('log').textContent = st.log.join('\n');
   $('foot').innerHTML = renderFooter();

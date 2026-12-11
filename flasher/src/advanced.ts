@@ -146,6 +146,10 @@ export function onChange(el: HTMLInputElement): void {
   if (el.name === 'src') setSource(el.value === 'file' ? 'file' : 'release');
   else if (el.id === 'tag') pickRelease(el.value);
   else if (el.id === 'keep') { st.keep = keepFor(st.wiz.advanced, el.checked); ui.render(); }
-  else if (el.id === 'file' && el.files?.[0]) void loadFile(el.files[0]);
-  else if (el.id === 'sigfile' && el.files?.[0]) void loadSigFile(el.files[0]);
+  else if ((el.id === 'file' || el.id === 'sigfile') && el.files?.[0]) {
+    const file = el.files[0];
+    // Emptied at once: the same file picked again, rebuilt on disk, is a change again.
+    el.value = '';
+    void (el.id === 'file' ? loadFile(file) : loadSigFile(file));
+  }
 }
