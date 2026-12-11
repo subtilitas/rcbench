@@ -37,6 +37,12 @@
  *   nothing more on that link.  CLEAR ZERO forgets the panel's zero and a
  *   write still owed; the node's screen keeps its own.  A bind, a new address, an
  *   unbind and OFF forget it too: it belongs to one node.
+ * - Warm-up: while the last fresh frame carries RCNODE_ANF_WARMING the
+ *   node's die temperature still moves more than 0.2°C/min after its
+ *   power-up.  ZERO is refused then (the caller shows why, the panel's
+ *   zero stays as it was), and a ZERO write owed from before waits until
+ *   a frame without the flag comes.  Frames and angles flow as ever: a
+ *   run on ANGLE SOURCE NODE is not refused.
  * - LENGTH (RCNODE_OP_LENGTH): the panel's RUDDER LENGTH, 10 to 500mm, goes
  *   to the node once on each link after INFO and again on each change, so
  *   the node's screen shows the trailing edge's travel with it; a LENGTH
@@ -174,6 +180,7 @@ typedef struct {
     uint16_t qx;          /**< gravity in the Y-Z plane, 0.0001g */
     uint16_t qy;          /**< gravity in the X-Z plane, 0.0001g */
     uint16_t flags;       /**< the frame's RCNODE_ANF_* */
+    int8_t   warm;        /**< the frame's temperature rate, 0.1°C/min */
     bool     zeroed;      /**< the panel's zero is set */
     bool     zero_none;   /**< the linked node refused ZERO: its screen
                                takes no zero, the panel's stands alone */
@@ -302,8 +309,8 @@ bool ang_node_step(ang_node_t *c, uint32_t now_ms, bool armed,
  *        this link nothing is owed, and zero_refused counts it.
  * @param c      The controller.
  * @param now_ms The clock.
- * @return false, and nothing changes, without a frame within ANG_STALE_MS
- *         or for NULL.
+ * @return false, and nothing changes, without a frame within ANG_STALE_MS,
+ *         while that frame carries RCNODE_ANF_WARMING, or for NULL.
  */
 bool ang_node_zero(ang_node_t *c, uint32_t now_ms);
 

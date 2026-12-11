@@ -318,14 +318,18 @@ static bool paced(const ang_node_t *c, uint32_t now_ms)
 }
 
 /**
- * @brief The ZERO owed, when the link takes a write.
+ * @brief The ZERO owed, when the link takes a write and the node is not
+ *        warming up.
  * @param c      The controller.
  * @param now_ms The clock.
  * @return true when it was handed to the central.
  */
 static bool write_due(ang_node_t *c, uint32_t now_ms)
 {
-    if (!c->zero_due || !c->info_ok || c->wr_op != 0u
+    /* A node warming up refuses ZERO: the write waits for its warm-up. */
+    const bool warming = c->have_frame
+                         && (c->frame.flags & RCNODE_ANF_WARMING) != 0u;
+    if (!c->zero_due || !c->info_ok || c->wr_op != 0u || warming
         || !bleu_can_send(&c->b) || !paced(c, now_ms)) {
         return false;
     }
@@ -427,7 +431,8 @@ static bool fresh(const ang_node_t *c, uint32_t now_ms)
 
 bool ang_node_zero(ang_node_t *c, uint32_t now_ms)
 {
-    if (c == NULL || !fresh(c, now_ms)) {
+    if (c == NULL || !fresh(c, now_ms)
+        || (c->frame.flags & RCNODE_ANF_WARMING) != 0u) {
         return false;
     }
     c->zeroed = true;
@@ -524,6 +529,7 @@ void ang_node_view(const ang_node_t *c, uint32_t now_ms, ang_view_t *out)
         out->qx = c->frame.qx;
         out->qy = c->frame.qy;
         out->flags = c->frame.flags;
+        out->warm = c->frame.warm;
     }
 }
 

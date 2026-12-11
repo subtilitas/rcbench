@@ -218,8 +218,8 @@ static void bs_mark(nscan_t *r, uint8_t a, bool ina, bool tmp)
 /** @brief The scenes, in the order the images are written. */
 static const char *const k_bs_names[] = {
     "boot", "meter", "no-sensor", "extremes", "angle", "angle-local",
-    "angle-steep", "angle-too-steep", "angle-no-length", "zero-set",
-    "zero-panel", "battery-low", "setup-hub", "setup-hub-dirty",
+    "angle-steep", "angle-too-steep", "angle-no-length", "angle-warming",
+    "zero-set", "zero-panel", "zero-warming", "battery-low", "setup-hub", "setup-hub-dirty",
     "setup-angle-hub", "setup-node", "setup-sensor", "setup-light",
     "setup-mount", "setup-screen", "setup-role", "setup-addr",
     "setup-range", "setup-light-pick", "setup-axis", "setup-arc",
@@ -385,6 +385,15 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
             nb_zero_done(&b->s, NAF_ZERO_TAKEN, b->now);
         } else if (strcmp(name, "zero-panel") == 0) {
             nb_zero_done(&b->s, NAF_ZERO_LINKED, b->now);
+        } else if (strcmp(name, "angle-warming") == 0
+                   || strcmp(name, "zero-warming") == 0) {
+            l->linked = false;
+            l->ang.warming = true;
+            l->ang.warm_rated = true;
+            l->ang.warm = 4;
+            if (name[0] == 'z') {
+                nb_zero_done(&b->s, NAF_ZERO_WARMING, b->now);
+            }
         } else if (strcmp(name, "battery-low") == 0) {
             l->batt_mv = 3480u;
         }

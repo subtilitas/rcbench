@@ -519,7 +519,12 @@ static bool live_zero_take(void)
         return imu_view_zero();
     }
     if (enc_src() == SERVO_ANGLE_NODE) {
-        /* The node's ZERO: the panel's, and RCNODE_OP_ZERO to the node. */
+        /* The node's ZERO: the panel's, and RCNODE_OP_ZERO to the node.
+         * Refused while the node warms up, and the band says why. */
+        if (wireless_ang_warming()) {
+            ui_router_set_alert(TR(ANODE_LOCK_WARMING));
+            return false;
+        }
         return wireless_ang_zero();
     }
     if (!drive_enc_center_take()) {

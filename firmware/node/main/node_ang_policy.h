@@ -1,14 +1,16 @@
 /**
  * @file node_ang_policy.h
  * @brief The angle role's decisions that need no hardware (node_ang.c):
- *        the screen zero and its refusal while linked, the frame's flags,
+ *        the screen zero and its refusal while linked, the warm-up after
+ *        power-up, the frame's flags,
  *        which FIFO read the QMI8658 answers, the sensor's state, the
  *        calibration's record in NVS and the gathering of its 6 faces.
  *        Pure C, under the host suite
  *        (test_node_ang_policy).
  *
  * ZERO (PLAN B.4): the panel's ZERO (RCNODE_OP_ZERO) sets the node's
- * screen zero at the angle of the write, linked or not.  The node's own
+ * screen zero at the angle of the write, linked or not.  Both ZEROs wait
+ * for the warm-up (nang_warm_blocks()): refused, never queued.  The node's own
  * ZERO (its face, its console) is refused while a panel is linked: the
  * panel holds the zero then ("ZERO ON THE PANEL").  The zero lives in RAM
  * only, and the angles on the link stay the calibrated raw angles.
@@ -66,28 +68,34 @@ typedef enum {
     NANG_ZERO_LINKED,     /**< refused: a panel is linked and holds the
                                zero (ZERO ON THE PANEL) */
     NANG_ZERO_NO_FRAME,   /**< refused: no frame to take it from */
+    NANG_ZERO_WARMING,    /**< refused: the node warms up
+                               (nang_warm_blocks()) */
 } nang_zero_res_t;
 
 /** @brief No zero.  @param z the zero */
 void nang_zero_init(nang_zero_t *z);
 
 /**
- * @brief The node's own ZERO: its face or its console.
- * @param z      the zero
- * @param linked a panel is linked
- * @param h      the last frame; NULL for none
+ * @brief The node's own ZERO: its face or its console.  Refused while
+ *        linked first, then without a frame, then while warming.
+ * @param z       the zero
+ * @param linked  a panel is linked
+ * @param h       the last frame; NULL for none
+ * @param warming the warm-up blocks ZERO (nang_warm_blocks())
  * @return NANG_ZERO_TAKEN, or why not
  */
 nang_zero_res_t nang_zero_local(nang_zero_t *z, bool linked,
-                                const hinge_t *h);
+                                const hinge_t *h, bool warming);
 
 /**
  * @brief The panel's ZERO (RCNODE_OP_ZERO).
- * @param z the zero
- * @param h the last frame; NULL for none
- * @return NANG_ZERO_TAKEN or NANG_ZERO_NO_FRAME
+ * @param z       the zero
+ * @param h       the last frame; NULL for none
+ * @param warming the warm-up blocks ZERO (nang_warm_blocks())
+ * @return NANG_ZERO_TAKEN, NANG_ZERO_NO_FRAME or NANG_ZERO_WARMING
  */
-nang_zero_res_t nang_zero_panel(nang_zero_t *z, const hinge_t *h);
+nang_zero_res_t nang_zero_panel(nang_zero_t *z, const hinge_t *h,
+                                bool warming);
 
 /**
  * @brief The angle the node's screen shows: against the zero when one is
@@ -110,6 +118,9 @@ typedef struct {
     bool     cal;     /**< a calibration is applied */
     bool     zeroed;  /**< the screen zero is set */
     float    temp_c;  /**< the die temperature, °C */
+    bool     warming; /**< the warm-up blocks ZERO (nang_warm_blocks()) */
+    int8_t   warm;    /**< the temperature's rate, 0.1°C/min; 0 none
+                           (nang_warm_rate()) */
 } nang_frame_in_t;
 
 /**
@@ -120,9 +131,10 @@ typedef struct {
 int8_t nang_temp(float c);
 
 /**
- * @brief One RCNODE_T_ANG frame: both angles and qualities, and the
- *        flags (RCNODE_ANF_NO_YAW always; UNCAL, STEEP_X, STEEP_Y, CLIP,
- *        ZEROED as they hold).
+ * @brief One RCNODE_T_ANG frame: both angles and qualities, the
+ *        temperature and its rate, and the flags (RCNODE_ANF_NO_YAW
+ *        always; UNCAL, STEEP_X, STEEP_Y, CLIP, ZEROED, WARMING as they
+ *        hold).
  * @param h   the frame's result (hinge_frame())
  * @param in  the rest
  * @param out receives the frame
@@ -421,6 +433,103 @@ nang_face_res_t nang_cal_why(const nang_cal_t *k, uint32_t now,
  */
 acc_cal_err_t nang_cal_solve(const nang_cal_t *k, acc_cal_t *out,
                              float gmag[ACC_CAL_FACES], int *bad);
+
+/* ----------------------------------------------------------- the warm-up */
+
+/** @brief The warm-up's window: the rate is the least-squares slope of the
+ *         1s temperature samples of the last NANG_WARM_WIN_S, s.  At 120s
+ *         one step of 0.25°C in the window reads 0.19°C/min at most
+ *         (1.5 x step / window), under the threshold, so the step size of
+ *         a coarse reading alone never holds WARMING; 60s would read
+ *         0.375°C/min.  White noise of 0.07°C rms (a 0.25°C step's
+ *         quantisation) reads 0.011°C/min rms.  The slope is the rate at
+ *         the window's middle, 60s back: while the warm-up slows it reads
+ *         high, and STABLE comes late rather than early. */
+#define NANG_WARM_WIN_S 120u
+/** @brief The fewest valid samples in the window for a verdict: half of
+ *         it.  Fewer, and the state stays. */
+#define NANG_WARM_MIN_N 60u
+/** @brief The fewest valid samples for a rate to show, 10s of them. */
+#define NANG_WARM_RATE_N 10u
+/** @brief WARMING ends at this rate or under, 0.01°C/min (0.2°C/min, the
+ *         owner's figure of 2026-12-11). */
+#define NANG_WARM_STABLE_C100 20
+/** @brief STABLE turns to WARMING again above this rate, 0.01°C/min
+ *         (0.3°C/min): 0.1°C/min of hysteresis. */
+#define NANG_WARM_AGAIN_C100 30
+/** @brief The longest stretch the warm-up blocks ZERO, s: 10min.  The
+ *         owner's node moved 0.5° in its first 3min; the cap is 3 times
+ *         that and more.  A temperature that keeps moving, or none, gives
+ *         CAPPED after it. */
+#define NANG_WARM_CAP_S 600u
+/** @brief The die temperature's step, 1/256°C (QMI8658A Table 21). */
+#define NANG_WARM_LSB_PER_C 256
+
+/** @brief The warm-up's state. */
+typedef enum {
+    NANG_WARM_UNKNOWN = 0,  /**< no temperature since the start: ZERO
+                                 waits, up to NANG_WARM_CAP_S */
+    NANG_WARM_WARMING,      /**< the window is not full yet, or the rate
+                                 is over the threshold: ZERO waits */
+    NANG_WARM_STABLE,       /**< the rate is under the threshold */
+    NANG_WARM_CAPPED,       /**< NANG_WARM_CAP_S passed without STABLE:
+                                 ZERO is taken; STABLE follows once the
+                                 rate falls under the threshold */
+} nang_warm_state_t;
+
+/** @brief The warm-up: a ring of one temperature a second. */
+typedef struct {
+    int16_t  lsb[NANG_WARM_WIN_S];   /**< each second's temperature,
+                                          1/256°C */
+    uint32_t sec[NANG_WARM_WIN_S];   /**< its second since the start */
+    bool     ok[NANG_WARM_WIN_S];    /**< the slot holds a reading */
+    uint8_t  state;                  /**< nang_warm_state_t */
+    bool     seen;                   /**< a reading came since the start */
+    uint32_t first_s;                /**< the first reading's second */
+    uint32_t since_s;                /**< when the blocking stretch began */
+    uint32_t now_s;                  /**< the last sample's second */
+} nang_warm_t;
+
+/**
+ * @brief The start: UNKNOWN, its stretch from @p now_s.
+ * @param w     the warm-up
+ * @param now_s the time since the start, s
+ */
+void nang_warm_init(nang_warm_t *w, uint32_t now_s);
+
+/**
+ * @brief One temperature read: kept in its second's slot (a second read
+ *        within it replaces it), then the state follows.  A read that
+ *        failed (NAN, an infinity) leaves the slot empty and moves the
+ *        clock alone.
+ * @param w     the warm-up
+ * @param now_s the time since the start, s; not before the last
+ * @param c     the die temperature, °C; NAN when the read failed
+ */
+void nang_warm_add(nang_warm_t *w, uint32_t now_s, float c);
+
+/**
+ * @brief The state.
+ * @param w the warm-up
+ * @return nang_warm_state_t
+ */
+nang_warm_state_t nang_warm_state(const nang_warm_t *w);
+
+/**
+ * @brief Whether the warm-up refuses ZERO: UNKNOWN and WARMING.
+ * @param w the warm-up
+ * @return true while it does
+ */
+bool nang_warm_blocks(const nang_warm_t *w);
+
+/**
+ * @brief The temperature's rate over the window, least squares.
+ * @param w   the warm-up
+ * @param c10 receives it, 0.1°C/min, rounded half away from zero and
+ *            held to -127 to 127 (the frame's byte); may be NULL
+ * @return false with fewer than NANG_WARM_RATE_N readings in the window
+ */
+bool nang_warm_rate(const nang_warm_t *w, int8_t *c10);
 
 /* ------------------------------------------------------ the last frame */
 

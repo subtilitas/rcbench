@@ -170,15 +170,18 @@ types only.
   (`RCNODE_ANF_NO_YAW` always, `_UNCAL` without a calibration, `_STEEP_X`
   and `_STEEP_Y` for a quality under 0.50g, `_CLIP` for a sample at the
   accelerometer's full scale, `_ZEROED` while the node's screen shows its
-  own zero), the samples in the frame (1 to 32, `RCNODE_ANG_N_MAX`), the
-  die temperature (int8, °C) and 2 bytes 0. `t_node` is the frame's last
+  own zero, `_WARMING` (0x0040) while the node warms up after power-up and
+  refuses ZERO), the samples in the frame (1 to 32, `RCNODE_ANG_N_MAX`),
+  the die temperature (int8, °C), the temperature's rate (int8, 0.1°C/min
+  steps, byte 18; 0 without a rate) and 1 byte 0. `t_node` is the frame's last
   sample. The angles are calibrated and never zeroed: a ZERO changes the
   node's screen only. The node's maths (shared/bench/hinge.h) writes the
   steps with `hinge_cdeg()` and `hinge_q_steps()`; the panel reads them
   with `rcnode_ang_deg()` and `rcnode_ang_g()`. The encoder and the
   decoder refuse an angle out of range and a sample count of 0 or over 32;
-  the decoder ignores bytes 18-19 and keeps flag bits that are not
-  defined.
+  the decoder ignores byte 19 and keeps flag bits that are not defined.
+  `_WARMING` and the rate are additive: a node built before them sends 0
+  in byte 18 and no flag, a central built before them ignores both.
 
 ### Control
 
@@ -202,7 +205,9 @@ types only.
 The angle role takes RUN, OFF, CONFIG, NAME, ROLE, ZERO and LENGTH; it
 has no deep sleep and refuses SLEEP. ZERO makes the node's own screen read
 0 at the angle it measures at the write; the frames keep the measured
-angles, so the panel's zero stays the panel's. A node built before ZERO
+angles, so the panel's zero stays the panel's. While the node warms up
+(`RCNODE_ANF_WARMING`) it takes the write and sets no zero; the panel
+writes no ZERO then. A node built before ZERO
 refuses it by its operation (ATT error 0x13). LENGTH is the panel's: the
 node shows the trailing edge's travel, LENGTH x sin(angle), with it while
 the link stands, never stores it, and goes back to its own LENGTH setting

@@ -79,6 +79,7 @@ typedef enum {
     NAF_ZERO_TAKEN = 0, /**< the screen zero is set */
     NAF_ZERO_LINKED,    /**< refused: the panel holds the zero */
     NAF_ZERO_NO_FRAME,  /**< refused: no fresh frame */
+    NAF_ZERO_WARMING,   /**< refused: the node warms up */
 } naf_zero_t;
 
 /** @brief Why CALIBRATE's face began again, shown 1s. */
@@ -96,6 +97,9 @@ typedef struct {
     float    q;             /**< the node axis's quality, g */
     bool     cal;           /**< a calibration is applied */
     bool     zeroed;        /**< the screen zero is set */
+    bool     warming;       /**< the warm-up refuses ZERO: WARMING UP */
+    bool     warm_rated;    /**< warm holds */
+    int8_t   warm;          /**< the temperature's rate, 0.1°C/min */
     uint16_t len_mm;        /**< LENGTH in force, mm: the linked panel's
                                  once it sent one, else the node's own; 0
                                  none */

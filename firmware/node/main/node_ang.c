@@ -36,7 +36,9 @@
  * 90° turn about Z on the C6-1.47.  The board's NC_ANG_SIGN then sets the
  * angles' sign for its mount (-1 on the C6-1.47 in its clip) before
  * ZERO, STREAM and the face.  The die temperature
- * is read once a second.
+ * is read once a second and feeds the warm-up (nang_warm_add()): while it
+ * blocks, the frames carry RCNODE_ANF_WARMING and the rate, the face shows
+ * WARMING UP and both ZEROs are refused.
  *
  * The calibration (acc_cal.h), NODE AXIS, LENGTH and ARC SCALE live in
  * NVS namespace "ang", keys "cal" (node_ang_policy.h's record of
@@ -77,7 +79,8 @@ _Static_assert(NAF_AXIS_X == (unsigned)HINGE_AXIS_X
                "the faces' axes are the maths' axes");
 _Static_assert((int)NAF_ZERO_TAKEN == (int)NANG_ZERO_TAKEN
                && (int)NAF_ZERO_LINKED == (int)NANG_ZERO_LINKED
-               && (int)NAF_ZERO_NO_FRAME == (int)NANG_ZERO_NO_FRAME,
+               && (int)NAF_ZERO_NO_FRAME == (int)NANG_ZERO_NO_FRAME
+               && (int)NAF_ZERO_WARMING == (int)NANG_ZERO_WARMING,
                "the faces' ZERO answers are the policy's");
 
 _Static_assert(NANG_AXES_DET(NC_IMU_AXIS_X, NC_IMU_AXIS_Y, NC_IMU_AXIS_Z)
@@ -184,6 +187,7 @@ static float       s_temp = NAN; /**< the die temperature, °C */
 static bool        s_halt;      /**< the off asks the `ang` task to stop */
 static bool        s_halted;    /**< the `ang` task stopped off the bus */
 static nang_zero_t s_zero;      /**< the screen zero */
+static nang_warm_t s_warm;      /**< the warm-up after power-up */
 static acc_cal_t   s_cal;       /**< the calibration in force */
 static uint8_t     s_axis = HINGE_AXIS_X; /**< NODE AXIS */
 static nang_cal_t  s_gather;    /**< the calibration's faces */
@@ -500,8 +504,15 @@ static void frame(uint32_t count)
     const uint32_t t_us = (uint32_t)now_us;           /* the packet's field */
     const uint32_t t_ms = (uint32_t)(now_us / 1000u); /* the node's ms clock */
     uint8_t t[2];
-    if (count % TEMP_FRAMES == 0u && rd(QMI8658_TEMP_L, t, sizeof t)) {
-        s_temp = qmi8658_temp_c(t[0], t[1]);
+    if (count % TEMP_FRAMES == 0u) {
+        const float c = rd(QMI8658_TEMP_L, t, sizeof t)
+                            ? qmi8658_temp_c(t[0], t[1]) : NAN;
+        if (isfinite(c)) {
+            s_temp = c;
+        }
+        taskENTER_CRITICAL(&s_mux);
+        nang_warm_add(&s_warm, (uint32_t)(now_us / 1000000u), c);
+        taskEXIT_CRITICAL(&s_mux);
     }
     float g[FIFO_MAX][3];
     bool clip = false;
@@ -521,6 +532,9 @@ static void frame(uint32_t count)
     }
     const acc_cal_t cal = s_cal;
     const bool zeroed = s_zero.set;
+    const bool warming = nang_warm_blocks(&s_warm);
+    int8_t warm = 0;
+    (void)nang_warm_rate(&s_warm, &warm);
     taskEXIT_CRITICAL(&s_mux);
     hinge_t h;
     if (n == 0u || !hinge_frame((const float (*)[3])g, n, &cal, &h)) {
@@ -530,6 +544,7 @@ static void frame(uint32_t count)
     const nang_frame_in_t in = {
         .seq = node_ble_stream_seq(), .t_us = t_us, .n = (uint8_t)n,
         .clip = clip, .cal = cal.valid, .zeroed = zeroed, .temp_c = s_temp,
+        .warming = warming, .warm = warm,
     };
     rcnode_ang_t a;
     uint8_t b[RCNODE_ANG_LEN];
@@ -660,6 +675,7 @@ static void ang_start(void)
 {
     qmi8658_acc_cfg_default(&s_acfg);
     nang_zero_init(&s_zero);
+    nang_warm_init(&s_warm, (uint32_t)(node_us() / 1000000u));
     nang_cal_init(&s_gather);
     nang_rd_init(&s_rd);
     load();
@@ -688,11 +704,13 @@ static void ang_control(const rcnode_ctl_t *c)
         return;
     }
     taskENTER_CRITICAL(&s_mux);
-    const nang_zero_res_t r = nang_zero_panel(&s_zero, fresh());
+    const nang_zero_res_t r = nang_zero_panel(&s_zero, fresh(),
+                                              nang_warm_blocks(&s_warm));
     taskEXIT_CRITICAL(&s_mux);
     ESP_LOGI(TAG, "ZERO from the panel: %s",
              r == NANG_ZERO_TAKEN ? "the screen reads 0.0"
-                                  : "refused, no frame in 100ms");
+             : r == NANG_ZERO_WARMING ? "refused, WARMING UP"
+                                      : "refused, no frame in 100ms");
 }
 
 /**
@@ -735,20 +753,32 @@ static void ang_line(char *buf, size_t n)
     const uint8_t cnt = s_n;
     const uint8_t st = s_sensor;
     const uint32_t drops = s_cal_drops;
+    const nang_warm_state_t ws = nang_warm_state(&s_warm);
+    int8_t rate = 0;
+    const bool rated = nang_warm_rate(&s_warm, &rate);
     taskEXIT_CRITICAL(&s_mux);
     if (!have) {
         (void)snprintf(buf, n, "no frame; sensor %u", (unsigned)st);
         return;
     }
+    static const char *const k_warm[] = { "unknown", "WARMING", "stable",
+                                          "capped" };
+    char wr[16] = "--";
+    if (rated) {
+        const int a = rate < 0 ? -rate : rate;
+        (void)snprintf(wr, sizeof wr, "%s%d.%dC/min", rate < 0 ? "-" : "",
+                       a / 10, a % 10);
+    }
     const char *way = s_rd.mode == NANG_RD_REGS ? "registers"
                                                 : "FIFO 0x05";
     (void)snprintf(buf, n, "X %.2fdeg q%.3fg, Y %.2fdeg q%.3fg, axis %c, "
-                   "n %u, %s, zero %s, read %s, %.1fC, FIFO resets %lu, "
-                   "cal drops %lu",
+                   "n %u, %s, zero %s, read %s, %.1fC, warm-up %s %s, "
+                   "FIFO resets %lu, cal drops %lu",
                    (double)h.ang_x, (double)h.qx, (double)h.ang_y,
                    (double)h.qy, s_axis == HINGE_AXIS_Y ? 'Y' : 'X',
                    (unsigned)cnt, cal ? "calibrated" : "UNCAL",
                    zero ? "set" : "none", way, (double)s_temp,
+                   (unsigned)ws < 4u ? k_warm[ws] : "?", wr,
                    (unsigned long)s_fifo_resets, (unsigned long)drops);
 }
 
@@ -834,6 +864,8 @@ bool node_ang_view(naf_live_t *v)
     v->cal = s_cal.valid;
     v->online = s_sensor == RCNODE_SENSOR_ONLINE;
     v->zeroed = s_zero.set;
+    v->warming = nang_warm_blocks(&s_warm);
+    v->warm_rated = nang_warm_rate(&s_warm, &v->warm);
     v->len_mm = s_plen_set ? s_plen : s_len;
     if (s_gather.face >= 0 && s_gather.started) {
         const uint32_t t = now - s_gather.t0;
@@ -854,12 +886,14 @@ naf_zero_t node_ang_zero_local(void)
 {
     const bool linked = node_ble_linked();
     taskENTER_CRITICAL(&s_mux);
-    const nang_zero_res_t r = nang_zero_local(&s_zero, linked, fresh());
+    const nang_zero_res_t r = nang_zero_local(&s_zero, linked, fresh(),
+                                              nang_warm_blocks(&s_warm));
     taskEXIT_CRITICAL(&s_mux);
     ESP_LOGI(TAG, "ZERO from the face: %s",
              r == NANG_ZERO_TAKEN ? "the screen reads 0.0"
              : r == NANG_ZERO_LINKED ? "refused, ZERO ON THE PANEL"
-                                     : "refused, no frame in 100ms");
+             : r == NANG_ZERO_WARMING ? "refused, WARMING UP"
+                                      : "refused, no frame in 100ms");
     return (naf_zero_t)r;
 }
 
@@ -988,7 +1022,8 @@ void node_ang_cal_end(void)
 }
 
 /**
- * @brief `ang zero`: the node's own ZERO, refused while linked;
+ * @brief `ang zero`: the node's own ZERO, refused while linked or
+ *        warming;
  *        `ang zero clear`.
  * @param clear clear it
  * @return 0 when taken, 1 when refused
@@ -1001,13 +1036,15 @@ static int cmd_zero(bool clear)
     if (clear) {
         nang_zero_init(&s_zero);
     } else {
-        r = nang_zero_local(&s_zero, linked, fresh());
+        r = nang_zero_local(&s_zero, linked, fresh(),
+                            nang_warm_blocks(&s_warm));
     }
     taskEXIT_CRITICAL(&s_mux);
     printf("%s\n", clear ? "zero cleared"
                    : r == NANG_ZERO_TAKEN ? "zero set: the screen reads 0.0"
                    : r == NANG_ZERO_LINKED ? "refused: ZERO ON THE PANEL"
-                                           : "refused: no frame in 100ms");
+                   : r == NANG_ZERO_WARMING ? "refused: WARMING UP"
+                                            : "refused: no frame in 100ms");
     return r == NANG_ZERO_TAKEN ? 0 : 1;
 }
 

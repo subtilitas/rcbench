@@ -74,7 +74,7 @@ size_t rcnode_enc_ang(const rcnode_ang_t *p, uint8_t *out, size_t cap)
     put16(out + 14, p->flags);
     out[16] = p->n;
     out[17] = (uint8_t)p->temp;
-    out[18] = 0u;
+    out[18] = (uint8_t)p->warm;
     out[19] = 0u;
     return RCNODE_ANG_LEN;
 }
@@ -92,6 +92,7 @@ rcnode_err_t rcnode_ang_body(const uint8_t *b, rcnode_ang_t *a)
     a->flags = get16(b + 14);
     a->n = b[16];
     a->temp = (int8_t)(b[17] <= 0x7Fu ? (int32_t)b[17] : (int32_t)b[17] - 256);
+    a->warm = (int8_t)(b[18] <= 0x7Fu ? (int32_t)b[18] : (int32_t)b[18] - 256);
     return ang_ok(a) ? RCNODE_OK : RCNODE_ERR_RANGE;
 }
 

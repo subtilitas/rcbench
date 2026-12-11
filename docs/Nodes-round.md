@@ -132,6 +132,14 @@ that wanders across 0.87g or 0.50g keeps the band on show.
 `NOT CALIBRATED` stands in amber while no calibration is applied,
 `BATTERY LOW 3.48V` in amber with the cell under 3.50V.
 
+`WARMING UP +0.4°C/min` stands first, in amber, while the node warms up
+after power-up ([The warm-up](Nodes-angle.md#the-warm-up)): the
+QMI8658's die temperature still moves more than 0.2°C/min, and the
+accelerometer's offset moves with it. The rate is left out while fewer
+than 10 temperature readings are in hand. ZERO waits for the warm-up: a
+tap on ZERO shows `ZERO AFTER WARM-UP` and the rate for 2s and sets no
+zero.
+
 ZERO zeroes the node's screen, in RAM only; the frames on the link keep
 the measured angles. `ZERO SET`, `THIS SCREEN ONLY` and `NOT SAVED` stand
 2s in the state lines. While a panel is linked the panel holds the zero:
@@ -148,6 +156,8 @@ screen zero at once.
 | ![No LENGTH](img/rnode-angle-no-length.png) | no LENGTH on either end |
 | ![ZERO SET](img/rnode-zero-set.png) | the 2s after a ZERO |
 | ![ZERO refused](img/rnode-zero-panel.png) | ZERO tapped while linked |
+| ![WARMING UP](img/rnode-angle-warming.png) | after power-up: the temperature rises 0.4°C/min |
+| ![ZERO refused while warming](img/rnode-zero-warming.png) | ZERO tapped while the node warms up |
 | ![BATTERY LOW](img/rnode-battery-low.png) | the cell at 3.48V: the battery at 20% in amber |
 
 ## SETUP

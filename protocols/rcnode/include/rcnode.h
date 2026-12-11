@@ -528,6 +528,7 @@ typedef struct {
 #define RCNODE_ANF_STEEP_Y 0x0008u  /**< qy under 0.50g: the angle about Y is refused */
 #define RCNODE_ANF_CLIP    0x0010u  /**< a sample of the frame at the accelerometer's full scale */
 #define RCNODE_ANF_ZEROED  0x0020u  /**< the node's screen shows the angle against its own zero */
+#define RCNODE_ANF_WARMING 0x0040u  /**< the node warms up: the die temperature moves more than 0.2°C/min, or it has no temperature yet; ZERO waits */
 /** @} */
 
 /** @brief Limits of RCNODE_T_ANG's fields. @{ */
@@ -550,7 +551,8 @@ typedef struct {
  * | 14-15 | flags  |
  * | 16    | n      |
  * | 17    | temp   |
- * | 18-19 | 0      |
+ * | 18    | warm   |
+ * | 19    | 0      |
  *
  * t_node is the time of the frame's last sample.  The angles are the
  * calibrated angles of gravity about the board's X and Y axes (atan2 of
@@ -558,9 +560,11 @@ typedef struct {
  * positive a right-hand turn about the axis.  A screen zero
  * (RCNODE_OP_ZERO) does not change them.  qx and qy are gravity in the
  * plane each angle is read in, 0.0001g steps: 1g with the axis level,
- * less as it tilts.  The encoder and the decoder refuse an angle outside
+ * less as it tilts.  warm is the die temperature's rate of change,
+ * 0.1°C/min steps, signed, 0 while the node has no rate (a node built
+ * before it sends 0).  The encoder and the decoder refuse an angle outside
  * -18000 to 17999 and a sample count of 0 or over RCNODE_ANG_N_MAX; the
- * decoder ignores bytes 18-19.
+ * decoder ignores byte 19.
  */
 typedef struct {
     rcnode_hdr_t hdr;    /**< seq: the STREAM's */
@@ -571,6 +575,7 @@ typedef struct {
     uint16_t     flags;  /**< RCNODE_ANF_* */
     uint8_t      n;      /**< samples in the frame, 1 to RCNODE_ANG_N_MAX */
     int8_t       temp;   /**< the accelerometer's die temperature, °C */
+    int8_t       warm;   /**< its rate, 0.1°C/min; 0 none */
 } rcnode_ang_t;
 
 /** @brief What rcnode_shunt_sync() tells the central to do. */

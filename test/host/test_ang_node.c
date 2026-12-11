@@ -480,6 +480,33 @@ TEST_CASE(zero_takes_the_angles_now_and_writes_zero_once)
     CHECK_EQ(v.ang_x, 1600);
 }
 
+TEST_CASE(zero_is_refused_while_the_node_warms_up_and_an_owed_one_waits)
+{
+    rig_t g;
+    rig_up(&g);
+    run(&g, ANG_CTL_MS);                /* the CONFIG ask's pause */
+    frame(&g, 1500, -300, 9900u, 9900u, RCNODE_ANF_WARMING);
+    CHECK(!ang_node_zero(&g.c, g.now));
+    CHECK(!g.c.zeroed);
+    ang_view_t v;
+    ang_node_view(&g.c, g.now, &v);
+    CHECK(v.fresh);
+    CHECK((v.flags & RCNODE_ANF_WARMING) != 0u);
+    run(&g, 1000u);
+    CHECK_EQ(zero_writes(&g), 0u);
+    /* Warmed up: ZERO is taken.  Then the node warms up again before the
+     * write went: the write waits for a frame without the flag. */
+    frame(&g, 1500, -300, 9900u, 9900u, 0u);
+    CHECK(ang_node_zero(&g.c, g.now));
+    frame(&g, 1500, -300, 9900u, 9900u, RCNODE_ANF_WARMING);
+    run(&g, 1000u);
+    CHECK_EQ(zero_writes(&g), 0u);
+    CHECK(g.c.zeroed);                  /* the panel's zero stands */
+    frame(&g, 1500, -300, 9900u, 9900u, 0u);
+    run(&g, 5u);
+    CHECK_EQ(zero_writes(&g), 1u);
+}
+
 TEST_CASE(a_zero_write_that_timed_out_goes_again_three_times_at_most)
 {
     rig_t g;
@@ -907,6 +934,7 @@ int main(void)
     RUN(a_frame_older_than_300ms_is_stale);
     RUN(info_of_another_role_protocol_or_board_takes_no_frame);
     RUN(zero_takes_the_angles_now_and_writes_zero_once);
+    RUN(zero_is_refused_while_the_node_warms_up_and_an_owed_one_waits);
     RUN(a_zero_write_that_timed_out_goes_again_three_times_at_most);
     RUN(a_node_that_refuses_zero_gets_it_once_and_keeps_the_panel_zero);
     RUN(clear_zero_drops_a_zero_write_still_owed);

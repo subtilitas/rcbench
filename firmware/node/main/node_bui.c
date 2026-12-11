@@ -467,7 +467,8 @@ void nb_zero_done(nb_t *s, naf_zero_t res, uint32_t now_ms)
         return;
     }
     notice(s, res == NAF_ZERO_TAKEN ? NB_N_ZERO_SET
-              : res == NAF_ZERO_LINKED ? NB_N_ZERO_PANEL : NB_N_ZERO_NONE,
+              : res == NAF_ZERO_LINKED ? NB_N_ZERO_PANEL
+              : res == NAF_ZERO_WARMING ? NB_N_ZERO_WARM : NB_N_ZERO_NONE,
            now_ms);
 }
 

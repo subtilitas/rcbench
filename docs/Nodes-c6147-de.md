@@ -241,6 +241,8 @@ Leerzeichen an beiden Enden.
 | ![Keine LÄNGE](img/de/c6node-angle-no-length.png) | keine LÄNGE an beiden Enden |
 | ![NULLPUNKT GESETZT](img/de/c6node-zero-set.png) | die 2s nach einem NULLPUNKT |
 | ![NULLPUNKT abgelehnt](img/de/c6node-zero-panel.png) | NULLPUNKT mit Verbindung getippt |
+| ![AUFWÄRMEN](img/de/c6node-angle-warming.png) | nach dem Einschalten: die Temperatur steigt um 0.4°C/min ([Das Aufwärmen](Nodes-angle-de.md#das-aufwärmen)) |
+| ![NULLPUNKT beim Aufwärmen abgelehnt](img/de/c6node-zero-warming.png) | NULLPUNKT getippt, während der Knoten sich aufwärmt |
 | ![AKKU SCHWACH](img/de/c6node-battery-low.png) | die Zelle bei 3,48V |
 | ![Der Hub](img/de/c6node-setup-hub.png) | der Hub der Rolle POWER |
 | ![Der ANGLE-Hub](img/de/c6node-setup-angle-hub.png) | der Hub der Rolle ANGLE |
@@ -318,6 +320,8 @@ sind, und dreht wieder auf der Startseite.
 | ![Keine LÄNGE, quer](img/de/c6land-angle-no-length.png) | keine LÄNGE an beiden Enden |
 | ![NULLPUNKT GESETZT, quer](img/de/c6land-zero-set.png) | die 2s nach einem NULLPUNKT |
 | ![NULLPUNKT abgelehnt, quer](img/de/c6land-zero-panel.png) | NULLPUNKT mit Verbindung getippt |
+| ![AUFWÄRMEN, quer](img/de/c6land-angle-warming.png) | nach dem Einschalten: AUFWÄRMEN +0.4°C/min |
+| ![NULLPUNKT beim Aufwärmen abgelehnt, quer](img/de/c6land-zero-warming.png) | NULLPUNKT getippt, während der Knoten sich aufwärmt |
 | ![AKKU SCHWACH, quer](img/de/c6land-battery-low.png) | die Zelle bei 3,48V |
 | ![Der Startbildschirm, quer](img/de/c6land-boot.png) | der Startbildschirm der Rolle ANGLE gedreht |
 | ![Das Update, quer](img/de/c6land-update-ask.png) | ein angebotenes Firmware-Update |

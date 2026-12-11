@@ -587,12 +587,35 @@ TEST_CASE(an_angle_frame_keeps_its_bytes)
     };
     const rcnode_ang_t v = {
         {RCNODE_T_ANG, 11u, 12u}, -1234, 4500, 8660u, 9962u,
-        RCNODE_ANF_NO_YAW | RCNODE_ANF_UNCAL | RCNODE_ANF_STEEP_Y, 5u, 31,
+        RCNODE_ANF_NO_YAW | RCNODE_ANF_UNCAL | RCNODE_ANF_STEEP_Y, 5u, 31, 0,
     };
     uint8_t got[RCNODE_PKT_MAX + 8u];
     CHECK_EQ(rcnode_enc_ang(&v, got, sizeof got), sizeof want);
     CHECK(same_bytes(got, want, sizeof want));
     CHECK(decodes_back(want, sizeof want));
+}
+
+/* The warm-up's addition: RCNODE_ANF_WARMING (0x0040) in the flags and
+ * the rate in byte 18, -0.4°C/min here; a panel of an earlier release
+ * ignores both. */
+TEST_CASE(a_warming_angle_frame_keeps_its_bytes)
+{
+    static const uint8_t want[20] = {
+        0x40, 0x0B, 0x0C, 0x00, 0x00, 0x00, 0x2E, 0xFB, 0x94, 0x11,
+        0xD4, 0x21, 0xEA, 0x26, 0x41, 0x00, 0x05, 0x1F, 0xFC, 0x00,
+    };
+    const rcnode_ang_t v = {
+        {RCNODE_T_ANG, 11u, 12u}, -1234, 4500, 8660u, 9962u,
+        RCNODE_ANF_NO_YAW | RCNODE_ANF_WARMING, 5u, 31, -4,
+    };
+    uint8_t got[RCNODE_PKT_MAX + 8u];
+    CHECK_EQ(rcnode_enc_ang(&v, got, sizeof got), sizeof want);
+    CHECK(same_bytes(got, want, sizeof want));
+    CHECK(decodes_back(want, sizeof want));
+    rcnode_pkt_t p;
+    CHECK_EQ(rcnode_decode(want, sizeof want, &p), RCNODE_OK);
+    CHECK_EQ(p.u.ang.warm, -4);
+    CHECK((p.u.ang.flags & RCNODE_ANF_WARMING) != 0u);
 }
 
 TEST_CASE(the_ws185_angle_info_keeps_its_bytes)
@@ -726,6 +749,7 @@ int main(void)
     RUN(the_servo_advertising_keeps_its_bytes);
     RUN(the_power_scan_response_keeps_its_bytes);
     RUN(an_angle_frame_keeps_its_bytes);
+    RUN(a_warming_angle_frame_keeps_its_bytes);
     RUN(the_ws185_angle_info_keeps_its_bytes);
     RUN(the_c6147_angle_info_keeps_its_bytes);
     RUN(the_zero_write_keeps_its_bytes);

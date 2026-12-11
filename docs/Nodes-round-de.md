@@ -140,6 +140,15 @@ Bereich.
 `NICHT KALIBRIERT` steht in Bernstein, solange keine Kalibrierung gilt,
 `AKKU SCHWACH 3.48V` in Bernstein bei einer Zelle unter 3,50V.
 
+`AUFWÄRMEN +0.4°C/min` steht als erste Zeile in Bernstein, solange sich
+der Knoten nach dem Einschalten aufwärmt
+([Das Aufwärmen](Nodes-angle-de.md#das-aufwärmen)): die Chiptemperatur des
+QMI8658 ändert sich noch um mehr als 0.2°C/min, und der Offset des
+Beschleunigungssensors wandert mit. Die Rate fehlt, solange weniger als
+10 Temperaturwerte vorliegen. ZERO wartet auf das Aufwärmen: Tippen auf
+NULLPUNKT zeigt 2s lang `NULLEN NACH AUFWÄRMEN` und die Rate und setzt
+keinen Nullpunkt.
+
 NULLPUNKT setzt die Anzeige des Knotens auf null, nur im RAM; die Frames
 auf der Verbindung behalten die gemessenen Winkel. `NULLPUNKT GESETZT`,
 `NUR DIESE ANZEIGE` und `NICHT GESPEICHERT` stehen 2s in den Statuszeilen.
@@ -157,6 +166,8 @@ setzt den Nullpunkt der Anzeige sofort.
 | ![Keine LÄNGE](img/de/rnode-angle-no-length.png) | keine LÄNGE an beiden Enden |
 | ![NULLPUNKT GESETZT](img/de/rnode-zero-set.png) | die 2s nach einem NULLPUNKT |
 | ![NULLPUNKT abgelehnt](img/de/rnode-zero-panel.png) | NULLPUNKT mit Verbindung getippt |
+| ![AUFWÄRMEN](img/de/rnode-angle-warming.png) | nach dem Einschalten: die Temperatur steigt um 0.4°C/min |
+| ![NULLPUNKT beim Aufwärmen abgelehnt](img/de/rnode-zero-warming.png) | NULLPUNKT getippt, während der Knoten sich aufwärmt |
 | ![AKKU SCHWACH](img/de/rnode-battery-low.png) | die Zelle bei 3,48V: die Batterie bei 20% in Bernstein |
 
 ## SETUP

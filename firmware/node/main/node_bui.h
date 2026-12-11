@@ -148,6 +148,7 @@ typedef enum {
     NB_N_ZERO_NONE,   /**< ZERO refused: no fresh frame, NO SENSOR */
     NB_N_SETUP_PANEL, /**< SETUP ON THE PANEL */
     NB_N_SAVED,       /**< SAVED */
+    NB_N_ZERO_WARM,   /**< ZERO refused: ZERO AFTER WARM-UP */
 } nb_note_t;
 
 /** @brief The keyboard's pages: A to N; O to Z, "-" and "_"; 0 to 9, "."

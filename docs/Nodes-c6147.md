@@ -235,6 +235,8 @@ drops the spaces at either end.
 | ![No LENGTH](img/c6node-angle-no-length.png) | no LENGTH on either end |
 | ![ZERO SET](img/c6node-zero-set.png) | the 2s after a ZERO |
 | ![ZERO refused](img/c6node-zero-panel.png) | ZERO tapped while linked |
+| ![WARMING UP](img/c6node-angle-warming.png) | after power-up: the temperature rises 0.4°C/min ([The warm-up](Nodes-angle.md#the-warm-up)) |
+| ![ZERO refused while warming](img/c6node-zero-warming.png) | ZERO tapped while the node warms up |
 | ![BATTERY LOW](img/c6node-battery-low.png) | the cell at 3.48V |
 | ![The hub](img/c6node-setup-hub.png) | the POWER role's hub |
 | ![The ANGLE hub](img/c6node-setup-angle-hub.png) | the ANGLE role's hub |
@@ -310,6 +312,8 @@ screen turns back while they are open and turns again on the home.
 | ![No LENGTH, landscape](img/c6land-angle-no-length.png) | no LENGTH on either end |
 | ![ZERO SET, landscape](img/c6land-zero-set.png) | the 2s after a ZERO |
 | ![ZERO refused, landscape](img/c6land-zero-panel.png) | ZERO tapped while linked |
+| ![WARMING UP, landscape](img/c6land-angle-warming.png) | after power-up: WARMING UP +0.4°C/min |
+| ![ZERO refused while warming, landscape](img/c6land-zero-warming.png) | ZERO tapped while the node warms up |
 | ![BATTERY LOW, landscape](img/c6land-battery-low.png) | the cell at 3.48V |
 | ![The boot screen, landscape](img/c6land-boot.png) | the ANGLE role's boot screen turned |
 | ![The update, landscape](img/c6land-update-ask.png) | a firmware update offered |

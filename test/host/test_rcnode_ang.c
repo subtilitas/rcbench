@@ -150,19 +150,20 @@ TEST_CASE(a_frame_holds_1_to_32_samples)
     CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_ERR_RANGE);
 }
 
-TEST_CASE(the_decoder_keeps_unknown_flags_and_ignores_bytes_18_and_19)
+TEST_CASE(the_decoder_keeps_unknown_flags_and_ignores_byte_19)
 {
     rcnode_ang_t a = frame();
     a.flags = 0xFFFFu;
     a.temp = 127;
     uint8_t b[RCNODE_ANG_LEN];
     CHECK_EQ(rcnode_enc_ang(&a, b, sizeof b), (size_t)RCNODE_ANG_LEN);
-    b[18] = 0xA5u;
+    b[18] = 0xA5u;   /* the rate: -9.1°C/min */
     b[19] = 0x5Au;
     rcnode_pkt_t p;
     CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
     CHECK_EQ(p.u.ang.flags, 0xFFFFu);
     CHECK_EQ(p.u.ang.temp, 127);
+    CHECK_EQ(p.u.ang.warm, -91);
     a.temp = -128;
     CHECK_EQ(rcnode_enc_ang(&a, b, sizeof b), (size_t)RCNODE_ANG_LEN);
     CHECK_EQ(b[17], 0x80u);
@@ -458,7 +459,7 @@ int main(void)
     RUN(the_frame_is_20_bytes_and_fits_the_default_mtu);
     RUN(angles_take_minus_180_00_to_179_99_and_refuse_past);
     RUN(a_frame_holds_1_to_32_samples);
-    RUN(the_decoder_keeps_unknown_flags_and_ignores_bytes_18_and_19);
+    RUN(the_decoder_keeps_unknown_flags_and_ignores_byte_19);
     RUN(the_hinge_maths_steps_come_back_at_the_panels_scale);
     RUN(zero_is_one_byte_and_reaches_the_angle_role_only);
     RUN(the_angle_role_takes_its_writes_and_not_the_others);
