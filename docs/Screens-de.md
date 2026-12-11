@@ -843,8 +843,9 @@ SIMULIERT markiert eine Kachel, wenn der Prüfstand die Datenquelle der
 Seite nicht meldet: Entweder fehlt die Fähigkeit im IOmcu, oder der Sensor
 ist unter SETUP > SENSORS ausgeschaltet. Für MOTOR & ESC zählt auch der
 Leistungsknoten als Sensor des Akkus (SETUP > WIRELESS,
-[Knoten](Nodes-de.md#das-panel)). Die Seite öffnet sich trotzdem und
-verwendet ihr Modell.
+[Knoten](Nodes-de.md#das-panel)). Für BALANCE zählt der Balance-Knoten
+als Vibrationssensor. Die Seite öffnet sich trotzdem und verwendet ihr
+Modell.
 
 Die Markierung beschreibt die Seite insgesamt, nicht jeden einzelnen
 Messwert. RECEIVER und BATTERY tragen sie und zeigen keine Werte. SERVO
@@ -857,7 +858,8 @@ aktiviert ist. Jede Seite nennt die Quelle ihrer Messwerte.
 | MOTOR & ESC | der IOmcu ESCs ansteuert und entweder eine INA228-Konfiguration hat, die unter SETUP, SENSORS eingeschaltet ist, oder der Leistungsknoten die Quelle des Akkus ist: Leistungsknoten EIN, INA228-Quelle NODE und ein Knoten gebunden |
 | SERVO | der IOmcu Servo-PWM-Ausgänge ansteuert |
 | SUPPLY | der PD mini im Abschnitt PD MINI der SUPPLY-Optionen eingeschaltet ist, unabhängig davon, was der IOmcu meldet; sonst rechnet das Panel mit seinem eigenen Netzteilmodell |
-| RECEIVER, BATTERY, BALANCE | in diesem Release nie: kein IOmcu meldet diese Fähigkeiten |
+| BALANCE | der IOmcu Vibrationsmessung meldet, oder Balance-Knoten EIN ist und ein Knoten gebunden ([Balance](Balance-de.md)), ob seine Verbindung steht oder abgerissen ist: die Kachel trägt die Marke genau dann, wenn die Seite BALANCE SIMULIERT zeigt |
+| RECEIVER, BATTERY | in diesem Release nie: kein IOmcu meldet diese Fähigkeiten |
 
 Der IOmcu meldet seine Capability-Bits beim Start. Antwortet kein IOmcu,
 tragen MOTOR & ESC und SERVO ebenfalls die Markierung.

@@ -782,8 +782,9 @@ with 8px clearance at each side:
 SIMULATED marks a tile when the bench does not report the screen's data
 source: either the IOmcu lacks the capability or the sensor is disabled
 under SETUP > SENSORS. For MOTOR & ESC the power node counts as the pack's
-sensor as well (SETUP > WIRELESS, [Nodes](Nodes.md#the-panel)). The
-screen still opens and uses its model.
+sensor as well (SETUP > WIRELESS, [Nodes](Nodes.md#the-panel)). For
+BALANCE the balance node counts as the vibration sensor. The screen still
+opens and uses its model.
 
 The mark describes the screen as a whole, not each displayed value.
 RECEIVER and BATTERY carry the mark and show no values. SERVO can appear
@@ -796,7 +797,8 @@ source of its readings.
 | MOTOR & ESC | the IOmcu drives ESCs, and either holds an INA228 set-up enabled on SETUP, SENSORS or the power node is the pack's source: Power node ON, INA228 source NODE and a node bound |
 | SERVO | the IOmcu drives servo PWM outputs |
 | SUPPLY | the PD mini is enabled in SUPPLY's PD mini settings whatever the IOmcu reports; otherwise the panel runs its own model of a supply |
-| RECEIVER, BATTERY, BALANCE | never in this release: no IOmcu reports these capabilities |
+| BALANCE | the IOmcu reports vibration sensing, or Balance node is ON and a node is bound (SETUP > WIRELESS, [Balance](Balance.md)), whether its link is up or dropped: the tile carries the mark exactly when the BALANCE screen shows SIMULATED |
+| RECEIVER, BATTERY | never in this release: no IOmcu reports these capabilities |
 
 The capability bits come from the IOmcu at bring-up. With no IOmcu
 answering, MOTOR & ESC and SERVO carry the mark too.
