@@ -235,6 +235,10 @@ drops the spaces at either end.
 | ![No LENGTH](img/c6node-angle-no-length.png) | no LENGTH on either end |
 | ![ZERO SET](img/c6node-zero-set.png) | the 2s after a ZERO |
 | ![ZERO refused](img/c6node-zero-panel.png) | ZERO tapped while linked |
+| ![REMOTE CALIBRATION](img/c6node-angle-remote.png) | a central runs CALIBRATE ([Settings and CALIBRATE from a central](Nodes-angle.md#settings-and-calibrate-from-a-central)) |
+| ![A step while warming up](img/c6node-cal-warming.png) | CALIBRATE step 3 while the node warms up |
+| ![WARMING UP](img/c6node-angle-warming.png) | after power-up: the temperature rises 0.4°C/min ([The warm-up](Nodes-angle.md#the-warm-up)) |
+| ![ZERO refused while warming](img/c6node-zero-warming.png) | ZERO tapped while the node warms up |
 | ![BATTERY LOW](img/c6node-battery-low.png) | the cell at 3.48V |
 | ![The hub](img/c6node-setup-hub.png) | the POWER role's hub |
 | ![The ANGLE hub](img/c6node-setup-angle-hub.png) | the ANGLE role's hub |
@@ -310,6 +314,9 @@ screen turns back while they are open and turns again on the home.
 | ![No LENGTH, landscape](img/c6land-angle-no-length.png) | no LENGTH on either end |
 | ![ZERO SET, landscape](img/c6land-zero-set.png) | the 2s after a ZERO |
 | ![ZERO refused, landscape](img/c6land-zero-panel.png) | ZERO tapped while linked |
+| ![REMOTE CALIBRATION, landscape](img/c6land-angle-remote.png) | a central runs CALIBRATE |
+| ![WARMING UP, landscape](img/c6land-angle-warming.png) | after power-up: WARMING UP +0.4°C/min |
+| ![ZERO refused while warming, landscape](img/c6land-zero-warming.png) | ZERO tapped while the node warms up |
 | ![BATTERY LOW, landscape](img/c6land-battery-low.png) | the cell at 3.48V |
 | ![The boot screen, landscape](img/c6land-boot.png) | the ANGLE role's boot screen turned |
 | ![The update, landscape](img/c6land-update-ask.png) | a firmware update offered |
@@ -331,6 +338,25 @@ written, a stop, 6 bytes read; its x runs right to left on the frame and
 is mirrored (`axs5106_map()`). Every touch counts as activity for the
 latch's dimming and AUTO OFF; while a power popup stands only its OFF and
 KEEP ON count.
+
+ZERO and SETUP are hidden on the ANGLE home, upright and turned. A hold of
+5s (`NB_HOLD_MS`) anywhere on the glass shows them; the strip reads
+`HOLD 5s: BUTTONS`, and a bar under it fills over the 5s. A release before
+5s cancels the hold and shows nothing. The hold presses nothing, even
+where a button stands when it ends. The buttons stay 5s (`NB_BTN_MS`)
+after the last touch, and each touch restarts the 5s; then they hide
+again. A touch on another screen counts as well: back from SETUP the
+buttons stand 5s. A power popup or the update screen over the home takes
+its own touches: no hold runs there, and its first tap reaches OFF or
+KEEP ON. The round 1.85 shows them on a tap
+([The ANGLE home](Nodes-round.md#the-angle-home)).
+
+| Screen | Shows |
+| --- | --- |
+| ![ZERO and SETUP hidden](img/c6node-angle-hidden.png) | 5s after the last touch |
+| ![The hold, 2.4s in](img/c6node-angle-hold.png) | 2.4s into the 5s hold |
+| ![Turned, hidden](img/c6land-angle-hidden.png) | turned, hidden |
+| ![Turned, the hold](img/c6land-angle-hold.png) | turned, 2.4s into the hold |
 
 The display task runs every 20ms. A new page, or a page whose items
 moved, came or went (a new hinge band adds or drops a line), is drawn and

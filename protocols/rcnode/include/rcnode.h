@@ -60,6 +60,7 @@ extern "C" {
 #define RCNODE_T_INFO       0x31u  /**< INFO, both roles */
 #define RCNODE_T_CONFIG     0x32u  /**< STREAM, both roles: the node's own settings, after RCNODE_OP_CONFIG */
 #define RCNODE_T_ANG        0x40u  /**< STREAM, angle: one 20ms frame */
+#define RCNODE_T_ANG_SET    0x41u  /**< STREAM, angle: its settings and the remote CALIBRATE's state, after RCNODE_OP_AXIS, _ARC, _OWNLEN or _CAL */
 /** @} */
 
 /** @brief Packet lengths in bytes, header included. @{ */
@@ -73,6 +74,7 @@ extern "C" {
 #define RCNODE_CONFIG_LEN    30u  /**< RCNODE_T_CONFIG: needs an ATT MTU of 33 or more */
 #define RCNODE_CONFIG_LEN2   32u  /**< RCNODE_T_CONFIG with LENGTH in bytes 30-31, after RCNODE_OP_LENGTH: an ATT MTU of 35 or more */
 #define RCNODE_ANG_LEN       20u  /**< RCNODE_T_ANG */
+#define RCNODE_ANG_SET_LEN   32u  /**< RCNODE_T_ANG_SET: an ATT MTU of 35 or more */
 #define RCNODE_PKT_MAX       32u   /**< the longest packet: RCNODE_CONFIG_LEN2 */
 /** @} */
 
@@ -82,6 +84,7 @@ extern "C" {
 #define RCNODE_BAL_MS         250u  /**< RCNODE_T_BAL_REPORT */
 #define RCNODE_STATUS_MS     1000u  /**< RCNODE_T_STATUS notified */
 #define RCNODE_ANG_MS          20u  /**< RCNODE_T_ANG */
+#define RCNODE_ANG_SET_MS     200u  /**< RCNODE_T_ANG_SET while a face is gathered */
 /** @} */
 
 /** @brief Units. @{ */
@@ -395,7 +398,37 @@ typedef struct {
 #define RCNODE_OP_RANGE  0x0Bu  /**< 2 bytes: op, RCNODE_RANGE_*; power only: the INA228's range choice */
 #define RCNODE_OP_ROLE   0x0Cu  /**< 2 bytes: op, RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE or RCNODE_ROLE_ANGLE: the node's role, kept; the node restarts in it (power, balance and angle nodes) */
 #define RCNODE_OP_ZERO   0x0Du  /**< 1 byte: the node's screen reads 0 at the angle of the write; angle only; the angles on the link stay as measured */
+#define RCNODE_OP_AXIS   0x0Fu  /**< 2 bytes: op, RCNODE_AXIS_X or RCNODE_AXIS_Y; angle only: NODE AXIS, kept */
+#define RCNODE_OP_ARC    0x10u  /**< 2 bytes: op, ARC SCALE in ° (10, 20, 30, 45, 60 or 90, rcnode_arc_ok()); angle only, kept */
+#define RCNODE_OP_OWNLEN 0x11u  /**< 3 bytes: op, the node's own LENGTH in mm (16 bits), 0 or RCNODE_LEN_MIN_MM to RCNODE_LEN_MAX_MM; angle only, kept */
+#define RCNODE_OP_CAL    0x12u  /**< 3 bytes: op, RCNODE_CAL_*, the face (0 to 5) for RCNODE_CAL_FACE, else 0; angle only: the remote CALIBRATE */
 #define RCNODE_OP_LENGTH 0x0Eu  /**< 3 bytes: op, the panel's LENGTH in mm (16 bits), 0 or RCNODE_LEN_MIN_MM to RCNODE_LEN_MAX_MM; angle only: the node shows the trailing edge's travel with it while linked, 0 gives it its own LENGTH back, and RCNODE_T_CONFIG carries LENGTH on this link from then on */
+/** @} */
+
+/** @brief RCNODE_OP_AXIS's values: the hinge along the board's X or Y.
+ *  @{ */
+#define RCNODE_AXIS_X 0u  /**< X */
+#define RCNODE_AXIS_Y 1u  /**< Y */
+/** @} */
+
+/** @brief RCNODE_OP_CAL's commands, byte 1. @{ */
+#define RCNODE_CAL_STATUS 0u  /**< RCNODE_T_ANG_SET now; changes nothing */
+#define RCNODE_CAL_START  1u  /**< a new session: every face forgotten */
+#define RCNODE_CAL_FACE   2u  /**< gather face byte 2 (RCNODE_FACE_*) */
+#define RCNODE_CAL_SOLVE  3u  /**< solve the 6 faces; kept in NVS when accepted */
+#define RCNODE_CAL_CANCEL 4u  /**< end the session; the calibration before stays */
+/** @} */
+
+/** @brief The calibration's faces, RCNODE_CAL_FACE's byte 2 and the order
+ *         of RCNODE_T_ANG_SET's dg: the node frame's axis that points up.
+ *  @{ */
+#define RCNODE_FACE_XP 0u  /**< +X up: USB-C down */
+#define RCNODE_FACE_XN 1u  /**< -X up: USB-C up */
+#define RCNODE_FACE_YP 2u  /**< +Y up */
+#define RCNODE_FACE_YN 3u  /**< -Y up */
+#define RCNODE_FACE_ZP 4u  /**< +Z up: screen down */
+#define RCNODE_FACE_ZN 5u  /**< -Z up: screen up */
+#define RCNODE_FACES   6u  /**< the count */
 /** @} */
 
 /** @brief RCNODE_OP_LANG's values: the panel's language. @{ */
@@ -460,7 +493,11 @@ typedef struct {
     uint8_t  i228;    /**< RCNODE_OP_I228: RCNODE_I228_AUTO or RCNODE_I228_MIN to RCNODE_I228_MAX */
     uint8_t  range;   /**< RCNODE_OP_RANGE: RCNODE_RANGE_* */
     uint8_t  role;    /**< RCNODE_OP_ROLE: RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE or RCNODE_ROLE_ANGLE */
-    uint16_t len_mm;  /**< RCNODE_OP_LENGTH: LENGTH, mm (rcnode_len_ok()) */
+    uint16_t len_mm;  /**< RCNODE_OP_LENGTH and RCNODE_OP_OWNLEN: LENGTH, mm (rcnode_len_ok()) */
+    uint8_t  axis;    /**< RCNODE_OP_AXIS: RCNODE_AXIS_* */
+    uint8_t  arc_deg; /**< RCNODE_OP_ARC: ARC SCALE, ° (rcnode_arc_ok()) */
+    uint8_t  cal_cmd; /**< RCNODE_OP_CAL: RCNODE_CAL_* */
+    uint8_t  cal_face;/**< RCNODE_OP_CAL with RCNODE_CAL_FACE: RCNODE_FACE_*; else 0 */
 } rcnode_ctl_t;
 
 /** @brief RCNODE_T_CONFIG flags. @{ */
@@ -528,7 +565,95 @@ typedef struct {
 #define RCNODE_ANF_STEEP_Y 0x0008u  /**< qy under 0.50g: the angle about Y is refused */
 #define RCNODE_ANF_CLIP    0x0010u  /**< a sample of the frame at the accelerometer's full scale */
 #define RCNODE_ANF_ZEROED  0x0020u  /**< the node's screen shows the angle against its own zero */
+#define RCNODE_ANF_ZERO_REFUSED 0x0080u  /**< the node refused the last RCNODE_OP_ZERO after it took the write (warming up, or no frame); clear once it takes one and at each new link */
+#define RCNODE_ANF_WARMING 0x0040u  /**< the node warms up: the die temperature moves more than 0.2°C/min, or it has no temperature yet; ZERO waits */
 /** @} */
+
+/** @brief RCNODE_T_ANG_SET's session state, byte 10. @{ */
+#define RCNODE_ACS_IDLE    0u  /**< no remote session */
+#define RCNODE_ACS_READY   1u  /**< a session, no face under way */
+#define RCNODE_ACS_GATHER  2u  /**< a face is gathered: held_ms and spread_mg run */
+#define RCNODE_ACS_TAKEN   3u  /**< the face named in byte 11 is taken */
+#define RCNODE_ACS_SOLVED  4u  /**< the solve was accepted and is in force */
+#define RCNODE_ACS_REFUSED 5u  /**< the solve was refused: result and bad say why */
+/** @} */
+
+/** @brief RCNODE_T_ANG_SET's why, byte 13: the face's last begin-again or
+ *         the last refused command. @{ */
+#define RCNODE_ACW_NONE        0u  /**< none */
+#define RCNODE_ACW_MOVED       1u  /**< the face began again: its 40ms means spread 8mg or more (why_mg) */
+#define RCNODE_ACW_NO_SAMPLES  2u  /**< the face began again: no sample for 100ms */
+#define RCNODE_ACW_WARMING     3u  /**< refused or begun again: the node warms up (RCNODE_ANF_WARMING) */
+#define RCNODE_ACW_BUSY        4u  /**< START refused: the node's screen or console runs CALIBRATE */
+#define RCNODE_ACW_NO_SESSION  5u  /**< FACE or SOLVE refused: no session (START first) */
+#define RCNODE_ACW_NO_SENSOR   6u  /**< FACE refused: the accelerometer is not online */
+/** @} */
+
+/** @brief RCNODE_T_ANG_SET's flags, byte 22. @{ */
+#define RCNODE_ASF_SAVED   0x01u  /**< the last accepted solve is kept in NVS */
+#define RCNODE_ASF_CAL     0x02u  /**< a calibration is in force */
+#define RCNODE_ASF_SESSION 0x04u  /**< a remote session runs: the node's screen shows REMOTE CALIBRATION */
+#define RCNODE_ASF_WARMING 0x08u  /**< the node warms up */
+/** @} */
+
+/** @brief RCNODE_T_ANG_SET's dg byte without a value. */
+#define RCNODE_DG_NONE (-128)
+
+/**
+ * @brief The angle node's settings and the remote CALIBRATE's state,
+ *        RCNODE_T_ANG_SET, 32 bytes, on STREAM.
+ *
+ * | Byte  | Field     |
+ * |-------|-----------|
+ * | 0-5   | header    |
+ * | 6     | axis      |
+ * | 7     | arc_deg   |
+ * | 8-9   | len_mm    |
+ * | 10    | state     |
+ * | 11    | face      |
+ * | 12    | have      |
+ * | 13    | why       |
+ * | 14-15 | held_ms   |
+ * | 16-17 | spread_mg |
+ * | 18-19 | why_mg    |
+ * | 20    | result    |
+ * | 21    | bad       |
+ * | 22    | flags     |
+ * | 23    | 0         |
+ * | 24-29 | dg[6]     |
+ * | 30-31 | 0         |
+ *
+ * A node sends it only after a central wrote RCNODE_OP_AXIS, _ARC, _OWNLEN
+ * or _CAL on the link: at once, after each change of a field but held_ms
+ * and spread_mg, and every RCNODE_ANG_SET_MS while a face is gathered.
+ * t_node is the packet's time, µs.  face is the face under way or the
+ * last one begun (RCNODE_FACE_*), 0xFF none; have holds bit k for face k
+ * taken.  held_ms is how long the face under way has held still, 0 to
+ * 2000; spread_mg the spread of its 40ms means so far; why_mg the spread
+ * that began it again (RCNODE_ACW_MOVED).  result is the solve's
+ * acc_cal_err_t (0 accepted), bad the face or the axis at fault, 0xFF
+ * none.  dg[k] is face k's |g| less 1000mg, int8, held to -127 to 127:
+ * as taken (uncalibrated) during the session, calibrated after an
+ * accepted solve; RCNODE_DG_NONE for a face not taken.  The decoder
+ * ignores bytes 23 and 30-31.
+ */
+typedef struct {
+    rcnode_hdr_t hdr;        /**< seq: the STREAM's */
+    uint8_t      axis;       /**< NODE AXIS, RCNODE_AXIS_* */
+    uint8_t      arc_deg;    /**< ARC SCALE, ° */
+    uint16_t     len_mm;     /**< the node's own LENGTH, mm, 0 none */
+    uint8_t      state;      /**< RCNODE_ACS_* */
+    uint8_t      face;       /**< RCNODE_FACE_*, 0xFF none */
+    uint8_t      have;       /**< bit k: face k taken */
+    uint8_t      why;        /**< RCNODE_ACW_* */
+    uint16_t     held_ms;    /**< the face under way held still, ms */
+    uint16_t     spread_mg;  /**< its 40ms means' spread so far, mg */
+    uint16_t     why_mg;     /**< the spread that began it again, mg */
+    uint8_t      result;     /**< the solve's acc_cal_err_t, 0 accepted */
+    uint8_t      bad;        /**< the face or axis at fault, 0xFF none */
+    uint8_t      flags;      /**< RCNODE_ASF_* */
+    int8_t       dg[RCNODE_FACES]; /**< each face's |g| - 1000mg */
+} rcnode_ang_set_t;
 
 /** @brief Limits of RCNODE_T_ANG's fields. @{ */
 #define RCNODE_ANG_CDEG_MIN (-18000)  /**< -180.00° */
@@ -550,7 +675,8 @@ typedef struct {
  * | 14-15 | flags  |
  * | 16    | n      |
  * | 17    | temp   |
- * | 18-19 | 0      |
+ * | 18    | warm   |
+ * | 19    | 0      |
  *
  * t_node is the time of the frame's last sample.  The angles are the
  * calibrated angles of gravity about the board's X and Y axes (atan2 of
@@ -558,9 +684,11 @@ typedef struct {
  * positive a right-hand turn about the axis.  A screen zero
  * (RCNODE_OP_ZERO) does not change them.  qx and qy are gravity in the
  * plane each angle is read in, 0.0001g steps: 1g with the axis level,
- * less as it tilts.  The encoder and the decoder refuse an angle outside
+ * less as it tilts.  warm is the die temperature's rate of change,
+ * 0.1°C/min steps, signed, 0 while the node has no rate (a node built
+ * before it sends 0).  The encoder and the decoder refuse an angle outside
  * -18000 to 17999 and a sample count of 0 or over RCNODE_ANG_N_MAX; the
- * decoder ignores bytes 18-19.
+ * decoder ignores byte 19.
  */
 typedef struct {
     rcnode_hdr_t hdr;    /**< seq: the STREAM's */
@@ -571,6 +699,7 @@ typedef struct {
     uint16_t     flags;  /**< RCNODE_ANF_* */
     uint8_t      n;      /**< samples in the frame, 1 to RCNODE_ANG_N_MAX */
     int8_t       temp;   /**< the accelerometer's die temperature, °C */
+    int8_t       warm;   /**< its rate, 0.1°C/min; 0 none */
 } rcnode_ang_t;
 
 /** @brief What rcnode_shunt_sync() tells the central to do. */
@@ -593,6 +722,7 @@ typedef struct {
         rcnode_info_t       info;    /**< RCNODE_T_INFO */
         rcnode_config_t     config;  /**< RCNODE_T_CONFIG */
         rcnode_ang_t        ang;     /**< RCNODE_T_ANG */
+        rcnode_ang_set_t    ang_set; /**< RCNODE_T_ANG_SET */
     } u;  /**< the decoded packet, its own hdr included */
 } rcnode_pkt_t;
 
@@ -822,6 +952,28 @@ uint8_t rcnode_adcrange_for(uint8_t choice, uint32_t shunt_uohm);
  *         RCNODE_ANG_N_MAX.
  */
 size_t rcnode_enc_ang(const rcnode_ang_t *p, uint8_t *out, size_t cap);
+
+/**
+ * @brief Encode RCNODE_T_ANG_SET.
+ *
+ * @param p The packet; hdr.type is ignored.
+ * @param out The destination.
+ * @param cap Its size.
+ * @return RCNODE_ANG_SET_LEN, or 0 for a NULL argument, a short buffer,
+ *         an axis other than RCNODE_AXIS_*, an ARC SCALE rcnode_arc_ok()
+ *         refuses, a LENGTH rcnode_len_ok() refuses, a state past
+ *         RCNODE_ACS_REFUSED, a face past 5 but 0xFF, or held_ms over 2000.
+ */
+size_t rcnode_enc_ang_set(const rcnode_ang_set_t *p, uint8_t *out,
+                          size_t cap);
+
+/**
+ * @brief Whether an ARC SCALE is one of the node's choices.
+ *
+ * @param deg The scale, °.
+ * @return true for 10, 20, 30, 45, 60 and 90.
+ */
+bool rcnode_arc_ok(uint8_t deg);
 
 /**
  * @brief An angle field in degrees.

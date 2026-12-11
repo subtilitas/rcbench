@@ -167,6 +167,17 @@ TEST_CASE(live_zero_on_the_node_asks_the_nodes_zero)
     wireless_pane_set_ang(&v);
     CHECK_EQ(drow(LZ_ZERO).st, (uint8_t)RDY_OK);
     CHECK_STR_EQ(drow(LZ_ZERO).value, TR(RDY_SET));
+    /* The node warms up: ZERO asks nothing and the band says why. */
+    v.flags = RCNODE_ANF_WARMING;
+    wireless_pane_set_ang(&v);
+    ra_ms(20u);
+    ev(SV_RDY_X, SV_DRV_ROW_Y(LZ_ZERO), TOUCH_EVENT_DOWN, 2);
+    ev(SV_RDY_X, SV_DRV_ROW_Y(LZ_ZERO), TOUCH_EVENT_UP, 2);
+    ra_ms(20u);
+    CHECK(!wireless_pane_take_ang(&c));
+    CHECK(ui_router_alert() != NULL
+          && strstr(ui_router_alert(), TR(ANODE_LOCK_WARMING)) != NULL);
+    v.flags = 0u;
     /* No current angle: nothing asked. */
     v.fresh = false;
     wireless_pane_set_ang(&v);

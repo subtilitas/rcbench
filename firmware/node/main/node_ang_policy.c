@@ -19,10 +19,14 @@ void nang_zero_init(nang_zero_t *z)
     memset(z, 0, sizeof *z);
 }
 
-nang_zero_res_t nang_zero_panel(nang_zero_t *z, const hinge_t *h)
+nang_zero_res_t nang_zero_panel(nang_zero_t *z, const hinge_t *h,
+                                bool warming)
 {
     if (h == NULL) {
         return NANG_ZERO_NO_FRAME;
+    }
+    if (warming) {
+        return NANG_ZERO_WARMING;
     }
     z->zero[0] = h->ang_x;
     z->zero[1] = h->ang_y;
@@ -31,12 +35,12 @@ nang_zero_res_t nang_zero_panel(nang_zero_t *z, const hinge_t *h)
 }
 
 nang_zero_res_t nang_zero_local(nang_zero_t *z, bool linked,
-                                const hinge_t *h)
+                                const hinge_t *h, bool warming)
 {
     if (linked) {
         return NANG_ZERO_LINKED;
     }
-    return nang_zero_panel(z, h);
+    return nang_zero_panel(z, h, warming);
 }
 
 float nang_shown(const nang_zero_t *z, const hinge_t *h, hinge_axis_t axis)
@@ -87,9 +91,12 @@ bool nang_frame(const hinge_t *h, const nang_frame_in_t *in,
     f |= h->steep_y ? RCNODE_ANF_STEEP_Y : 0u;
     f |= in->clip ? RCNODE_ANF_CLIP : 0u;
     f |= in->zeroed ? RCNODE_ANF_ZEROED : 0u;
+    f |= in->warming ? RCNODE_ANF_WARMING : 0u;
+    f |= in->zero_refused ? RCNODE_ANF_ZERO_REFUSED : 0u;
     out->flags = f;
     out->n = in->n;
     out->temp = nang_temp(in->temp_c);
+    out->warm = in->warm;
     return true;
 }
 
@@ -361,6 +368,7 @@ static void again(nang_cal_t *k, nang_face_res_t r, uint32_t now)
     k->why = (uint8_t)r;
     k->why_mg = (uint16_t)(mg > 65535.0f ? 65535.0f : mg);
     k->why_ms = now;
+    ++k->agains;
     restart(k, now);
 }
 
@@ -496,11 +504,29 @@ nang_face_res_t nang_cal_take(nang_cal_t *k, uint32_t now)
     return NANG_FACE_TAKEN;
 }
 
+nang_face_res_t nang_cal_step(nang_cal_t *k, uint32_t now, bool warming)
+{
+    if (k->face < 0) {
+        return NANG_FACE_NONE;
+    }
+    if (warming) {
+        k->why = (uint8_t)NANG_FACE_WARMING;
+        k->why_mg = 0u;
+        k->why_ms = now;
+        ++k->agains;
+        restart(k, now);
+        return NANG_FACE_WARMING;
+    }
+    return nang_cal_take(k, now);
+}
+
 nang_face_res_t nang_cal_why(const nang_cal_t *k, uint32_t now,
                              uint16_t *mg)
 {
     const nang_face_res_t r = (nang_face_res_t)k->why;
-    if (k->face < 0 || (r != NANG_FACE_SHAKY && r != NANG_FACE_GAP)
+    if (k->face < 0
+        || (r != NANG_FACE_SHAKY && r != NANG_FACE_GAP
+            && r != NANG_FACE_WARMING)
         || (int32_t)(now - k->why_ms) >= (int32_t)NANG_WHY_MS) {
         return NANG_FACE_NONE;
     }
@@ -527,4 +553,158 @@ acc_cal_err_t nang_cal_solve(const nang_cal_t *k, acc_cal_t *out,
         }
     }
     return acc_cal_solve(k->mean, out, gmag, bad);
+}
+
+/* ----------------------------------------------------------- the warm-up */
+
+void nang_warm_init(nang_warm_t *w, uint32_t now_s)
+{
+    memset(w, 0, sizeof *w);
+    w->state = NANG_WARM_UNKNOWN;
+    w->since_s = now_s;
+    w->now_s = now_s;
+}
+
+/** @brief The window's least-squares sums, times relative to its start. */
+typedef struct {
+    int64_t n;    /**< readings */
+    int64_t st;   /**< sum of t, s */
+    int64_t stt;  /**< sum of t^2 */
+    int64_t sy;   /**< sum of the readings, 1/256°C */
+    int64_t sty;  /**< sum of t x reading */
+} warm_sums_t;
+
+/**
+ * @brief The sums over the readings of the last NANG_WARM_WIN_S.
+ * @param w the warm-up
+ * @param o receives them
+ */
+static void warm_sums(const nang_warm_t *w, warm_sums_t *o)
+{
+    memset(o, 0, sizeof *o);
+    const uint32_t lo = w->now_s >= NANG_WARM_WIN_S - 1u
+                            ? w->now_s - (NANG_WARM_WIN_S - 1u) : 0u;
+    for (unsigned i = 0u; i < NANG_WARM_WIN_S; ++i) {
+        if (!w->ok[i] || w->sec[i] < lo || w->sec[i] > w->now_s) {
+            continue;
+        }
+        const int64_t t = (int64_t)(w->sec[i] - lo);
+        const int64_t y = w->lsb[i];
+        o->n += 1;
+        o->st += t;
+        o->stt += t * t;
+        o->sy += y;
+        o->sty += t * y;
+    }
+}
+
+/**
+ * @brief The slope as a fraction: num / den in 1/256°C per s.
+ * @param m   the sums
+ * @param num receives the numerator
+ * @param den receives the denominator, above 0 when it returns true
+ * @return false with fewer than 2 readings or all in one second
+ */
+static bool warm_slope(const warm_sums_t *m, int64_t *num, int64_t *den)
+{
+    *num = m->n * m->sty - m->st * m->sy;
+    *den = m->n * m->stt - m->st * m->st;
+    return m->n >= 2 && *den > 0;
+}
+
+/**
+ * @brief Whether |num / den| (1/256°C per s) is over a rate in 0.01°C/min:
+ *        |num| x 60 x 100 > den x 256 x c100, exact in integers.
+ * @param num  the slope's numerator
+ * @param den  its denominator, above 0
+ * @param c100 the rate, 0.01°C/min
+ * @return true when the slope is steeper
+ */
+static bool warm_over(int64_t num, int64_t den, int32_t c100)
+{
+    const int64_t a = num < 0 ? -num : num;
+    return a * 60 * 100 > den * NANG_WARM_LSB_PER_C * (int64_t)c100;
+}
+
+void nang_warm_add(nang_warm_t *w, uint32_t now_s, float c)
+{
+    if (now_s < w->now_s) {
+        now_s = w->now_s;   /* the clock never runs back */
+    }
+    w->now_s = now_s;
+    const unsigned i = now_s % NANG_WARM_WIN_S;
+    w->sec[i] = now_s;
+    w->ok[i] = false;
+    if (isfinite(c)) {
+        const float v = roundf(c * (float)NANG_WARM_LSB_PER_C);
+        w->lsb[i] = (int16_t)(v > 32767.0f ? 32767.0f
+                              : v < -32768.0f ? -32768.0f : v);
+        w->ok[i] = true;
+        if (!w->seen) {
+            w->seen = true;
+            w->first_s = now_s;
+        }
+    }
+    warm_sums_t m;
+    warm_sums(w, &m);
+    int64_t num = 0;
+    int64_t den = 0;
+    /* A verdict needs the window full since the first reading and half of
+     * it read. */
+    const bool full = w->seen && now_s - w->first_s >= NANG_WARM_WIN_S - 1u
+                      && m.n >= (int64_t)NANG_WARM_MIN_N
+                      && warm_slope(&m, &num, &den);
+    switch ((nang_warm_state_t)w->state) {
+    case NANG_WARM_UNKNOWN:
+        if (w->seen) {
+            w->state = NANG_WARM_WARMING;   /* the stretch goes on */
+        }
+        break;
+    case NANG_WARM_WARMING:
+    case NANG_WARM_CAPPED:
+        if (full && !warm_over(num, den, NANG_WARM_STABLE_C100)) {
+            w->state = NANG_WARM_STABLE;
+        }
+        break;
+    case NANG_WARM_STABLE:
+    default:
+        if (full && warm_over(num, den, NANG_WARM_AGAIN_C100)) {
+            w->state = NANG_WARM_WARMING;
+            w->since_s = now_s;
+        }
+        break;
+    }
+    if (nang_warm_blocks(w) && now_s - w->since_s >= NANG_WARM_CAP_S) {
+        w->state = NANG_WARM_CAPPED;
+    }
+}
+
+nang_warm_state_t nang_warm_state(const nang_warm_t *w)
+{
+    return (nang_warm_state_t)w->state;
+}
+
+bool nang_warm_blocks(const nang_warm_t *w)
+{
+    return w->state == NANG_WARM_UNKNOWN || w->state == NANG_WARM_WARMING;
+}
+
+bool nang_warm_rate(const nang_warm_t *w, int8_t *c10)
+{
+    warm_sums_t m;
+    warm_sums(w, &m);
+    int64_t num = 0;
+    int64_t den = 0;
+    if (m.n < (int64_t)NANG_WARM_RATE_N || !warm_slope(&m, &num, &den)) {
+        return false;
+    }
+    if (c10 != NULL) {
+        /* 0.1°C/min = num x 60 x 10 / (den x 256), half away from 0. */
+        const int64_t q = den * NANG_WARM_LSB_PER_C;
+        const int64_t a = num < 0 ? -num : num;
+        int64_t r = (a * 600 + q / 2) / q;
+        r = r > 127 ? 127 : r;
+        *c10 = (int8_t)(num < 0 ? -r : r);
+    }
+    return true;
 }

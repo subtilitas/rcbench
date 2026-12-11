@@ -132,12 +132,35 @@ that wanders across 0.87g or 0.50g keeps the band on show.
 `NOT CALIBRATED` stands in amber while no calibration is applied,
 `BATTERY LOW 3.48V` in amber with the cell under 3.50V.
 
+`REMOTE CALIBRATION` stands first, in the accent colour, while a central
+runs CALIBRATE over the link
+([Settings and CALIBRATE from a central](Nodes-angle.md#settings-and-calibrate-from-a-central)).
+`WARMING UP +0.4°C/min` stands next, in amber, while the node warms up
+after power-up ([The warm-up](Nodes-angle.md#the-warm-up)): the
+QMI8658's die temperature still moves more than 0.2°C/min, and the
+accelerometer's offset moves with it. The rate is left out while fewer
+than 10 temperature readings are in hand. ZERO waits for the warm-up: a
+tap on ZERO shows `ZERO AFTER WARM-UP` and the rate for 2s and sets no
+zero.
+
 ZERO zeroes the node's screen, in RAM only; the frames on the link keep
 the measured angles. `ZERO SET`, `THIS SCREEN ONLY` and `NOT SAVED` stand
 2s in the state lines. While a panel is linked the panel holds the zero:
 ZERO and SETUP are dim, a tap on ZERO shows `ZERO ON THE PANEL` for 2s, a
 tap on SETUP `SETUP ON THE PANEL`, and a panel's ZERO sets the node's
 screen zero at once.
+
+ZERO and SETUP are hidden on the ANGLE home. A tap anywhere on the glass
+shows them; that tap presses nothing, even where a button then stands.
+They stay 5s (`NB_BTN_MS`) after the last touch, and each touch restarts
+the 5s. While they are hidden the strip reads `TAP: BUTTONS`. The C6-1.47
+shows them after a 5s hold instead
+([The C6-1.47 node](Nodes-c6147.md#touch)). A touch on another screen
+counts as well: back from SETUP the buttons stand 5s. A power popup or
+the update screen over the home takes its own touches: its first tap
+reaches OFF or KEEP ON. Both boards with the
+ANGLE role have touch; without an answer from the touch controller the
+buttons never show, and the console's `ang zero` and `ang cal` remain.
 
 | Screen | Shows |
 | --- | --- |
@@ -148,6 +171,10 @@ screen zero at once.
 | ![No LENGTH](img/rnode-angle-no-length.png) | no LENGTH on either end |
 | ![ZERO SET](img/rnode-zero-set.png) | the 2s after a ZERO |
 | ![ZERO refused](img/rnode-zero-panel.png) | ZERO tapped while linked |
+| ![ZERO and SETUP hidden](img/rnode-angle-hidden.png) | 5s after the last touch: a tap shows them |
+| ![REMOTE CALIBRATION](img/rnode-angle-remote.png) | a central runs CALIBRATE |
+| ![WARMING UP](img/rnode-angle-warming.png) | after power-up: the temperature rises 0.4°C/min |
+| ![ZERO refused while warming](img/rnode-zero-warming.png) | ZERO tapped while the node warms up |
 | ![BATTERY LOW](img/rnode-battery-low.png) | the cell at 3.48V: the battery at 20% in amber |
 
 ## SETUP
@@ -243,7 +270,10 @@ step
 also begins again when no sample comes for 100ms (5 frames). For 1s after
 a begin-again the line under the bar shows why in amber: `MOVED 11mg`
 (the means' spread that began it again) or `NO SAMPLES`; the bar shows
-the new window from 0. A face lying still is taken 2.0s after its first
+the new window from 0. While the node warms up
+([The warm-up](Nodes-angle.md#the-warm-up)) the step begins again every
+20ms and the line reads `WARMING UP +0.4°C/min` in amber: no face is taken
+from a drifting offset. A face lying still is taken 2.0s after its first
 sample, plus up to one 20ms screen tick. A face taken shows the |g| of its
 mean, the bar in green and the next face, and NEXT lights; BACK gathers
 the face before again. NEXT after the sixth solves offset and scale per
@@ -276,6 +306,7 @@ whole samples). `ang raw` prints the next 20 batches as read
 | --- | --- |
 | ![A step under way](img/rnode-cal-step.png) | step 3, USB-C UP, held still 1.2s of 2s |
 | ![A step begun again](img/rnode-cal-moved.png) | step 3 begun again 0.3s ago: `MOVED 11mg` in amber |
+| ![A step while warming up](img/rnode-cal-warming.png) | step 3 while the node warms up: no face is taken |
 | ![A step taken](img/rnode-cal-taken.png) | the face taken: its \|g\|, the next face, NEXT |
 | ![The result](img/rnode-cal-result.png) | \|g\| of each face calibrated, ACCEPTED, SAVED |
 | ![Refused](img/rnode-cal-refused.png) | REFUSED: AGAIN or DONE |

@@ -103,8 +103,13 @@ SCENES = {
     "angle-steep": "about Y, HINGE STEEP 0.62g, NOT CALIBRATED",
     "angle-too-steep": "HINGE TOO STEEP 0.31g, the number dimmed",
     "angle-no-length": "no LENGTH: SET LENGTH FOR mm",
+    "angle-warming": "WARMING UP +0.4C/min in amber after power-up",
+    "angle-hidden": "ZERO and SETUP hidden, 5s after the last touch",
+    "angle-hold": "the C6-1.47 2.4s into the 5s hold that shows them",
+    "angle-remote": "a central runs CALIBRATE: REMOTE CALIBRATION",
     "zero-set": "ZERO SET: this screen only, not saved",
     "zero-panel": "ZERO refused while linked: ZERO ON THE PANEL",
+    "zero-warming": "ZERO refused while warming: ZERO AFTER WARM-UP",
     "battery-low": "the cell at 3.48V: BATTERY LOW",
     "setup-hub": "SETUP's hub in the POWER role, nothing to save",
     "setup-hub-dirty": "the hub with changes: SAVE in green",
@@ -131,6 +136,7 @@ SCENES = {
     "setup-panel": "SETUP tapped while linked: SETUP ON THE PANEL",
     "cal-step": "CALIBRATE step 3 of 6, held still 1.2s of 2s",
     "cal-moved": "CALIBRATE begun again 0.3s ago: MOVED 11mg in amber",
+    "cal-warming": "step 3 while the node warms up: WARMING UP +0.3C/min",
     "cal-taken": "CALIBRATE step 3 taken: NEXT lights",
     "cal-result": "CALIBRATE's result: |g| per face, ACCEPTED",
     "cal-refused": "CALIBRATE refused: AGAIN, DONE",
@@ -154,12 +160,15 @@ LANGS = {"en": ".", "de": "de"}
 PORT_SKIP = {"setup-name-digits", "setup-shunt-refused", "on-usb",
              "switching-off"}
 
+# The round 1.85 shows ZERO and SETUP on a tap: it has no hold scene.
+ROUND_SKIP = {"angle-hold"}
+
 # The C6-1.47 turned draws the boot screen, the ANGLE home and the popups.
 LAND_PREFIXES = ("boot", "angle", "zero-", "battery-", "off-", "update-")
 
 # board -> (image prefix, the renderer's frame, its scenes).
 BOARDS = {
-    "ws185": ("rnode", "round", list(SCENES)),
+    "ws185": ("rnode", "round", [n for n in SCENES if n not in ROUND_SKIP]),
     "c6147": ("c6node", "port", [n for n in SCENES if n not in PORT_SKIP]),
     "c6147l": ("c6land", "land",
                [n for n in SCENES if n.startswith(LAND_PREFIXES)]),

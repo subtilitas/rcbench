@@ -36,15 +36,15 @@ TEST_CASE(the_nodes_own_zero_is_refused_while_linked)
     nang_zero_t z;
     nang_zero_init(&z);
     const hinge_t h = about_x(12.0f);
-    CHECK_EQ(nang_zero_local(&z, true, &h), NANG_ZERO_LINKED);
+    CHECK_EQ(nang_zero_local(&z, true, &h, false), NANG_ZERO_LINKED);
     CHECK(!z.set);
     CHECK_NEAR(nang_shown(&z, &h, HINGE_AXIS_X), 12.0f, 0.01f);
-    CHECK_EQ(nang_zero_local(&z, false, &h), NANG_ZERO_TAKEN);
+    CHECK_EQ(nang_zero_local(&z, false, &h, false), NANG_ZERO_TAKEN);
     CHECK(z.set);
     CHECK_NEAR(nang_shown(&z, &h, HINGE_AXIS_X), 0.0f, 0.01f);
     const hinge_t h2 = about_x(20.0f);
     CHECK_NEAR(nang_shown(&z, &h2, HINGE_AXIS_X), 8.0f, 0.01f);
-    CHECK_EQ(nang_zero_local(&z, false, NULL), NANG_ZERO_NO_FRAME);
+    CHECK_EQ(nang_zero_local(&z, false, NULL, false), NANG_ZERO_NO_FRAME);
 }
 
 TEST_CASE(the_panels_zero_is_taken_linked_or_not)
@@ -52,16 +52,16 @@ TEST_CASE(the_panels_zero_is_taken_linked_or_not)
     nang_zero_t z;
     nang_zero_init(&z);
     const hinge_t h = about_x(-170.0f);
-    CHECK_EQ(nang_zero_panel(&z, &h), NANG_ZERO_TAKEN);
+    CHECK_EQ(nang_zero_panel(&z, &h, false), NANG_ZERO_TAKEN);
     const hinge_t h2 = about_x(175.0f);   /* across the wrap */
     CHECK_NEAR(nang_shown(&z, &h2, HINGE_AXIS_X), -15.0f, 0.01f);
-    CHECK_EQ(nang_zero_panel(&z, NULL), NANG_ZERO_NO_FRAME);
+    CHECK_EQ(nang_zero_panel(&z, NULL, false), NANG_ZERO_NO_FRAME);
 }
 
 TEST_CASE(a_frame_always_says_no_yaw_and_flags_what_holds)
 {
     const hinge_t h = about_x(30.0f);
-    nang_frame_in_t in = { 7u, 123456u, 5u, false, false, false, 31.6f };
+    nang_frame_in_t in = { 7u, 123456u, 5u, false, false, false, 31.6f, false, 0, false };
     rcnode_ang_t a;
     CHECK(nang_frame(&h, &in, &a));
     CHECK_EQ(a.hdr.type, RCNODE_T_ANG);
@@ -89,7 +89,7 @@ TEST_CASE(a_steep_axis_is_flagged)
                          cosf(70.0f * 3.14159265f / 180.0f) };
     hinge_t h;
     hinge_from_g(g, &h);
-    nang_frame_in_t in = { 0u, 0u, 5u, false, true, false, 20.0f };
+    nang_frame_in_t in = { 0u, 0u, 5u, false, true, false, 20.0f, false, 0, false };
     rcnode_ang_t a;
     CHECK(nang_frame(&h, &in, &a));
     CHECK((a.flags & RCNODE_ANF_STEEP_X) != 0u);
@@ -104,7 +104,7 @@ TEST_CASE(a_steep_axis_is_flagged)
 TEST_CASE(a_frame_refuses_what_the_packet_cannot_carry)
 {
     hinge_t h = about_x(10.0f);
-    nang_frame_in_t in = { 0u, 0u, 0u, false, true, false, 20.0f };
+    nang_frame_in_t in = { 0u, 0u, 0u, false, true, false, 20.0f, false, 0, false };
     rcnode_ang_t a;
     CHECK(!nang_frame(&h, &in, &a));         /* no sample */
     in.n = RCNODE_ANG_N_MAX + 1u;
@@ -922,10 +922,250 @@ TEST_CASE(a_calibration_in_the_chip_axes_holds_only_where_they_are_the_nodes)
     CHECK(!nang_cal_unpack(b, true, &d, NULL, NULL));   /* a later layout */
 }
 
+/* ------------------------------------------------------------ the warm-up */
+
+TEST_CASE(both_zeros_are_refused_while_warming)
+{
+    nang_zero_t z;
+    nang_zero_init(&z);
+    const hinge_t h = about_x(5.0f);
+    CHECK_EQ(nang_zero_local(&z, false, &h, true), NANG_ZERO_WARMING);
+    CHECK_EQ(nang_zero_panel(&z, &h, true), NANG_ZERO_WARMING);
+    CHECK(!z.set);
+    /* Linked first, then no frame, then the warm-up. */
+    CHECK_EQ(nang_zero_local(&z, true, &h, true), NANG_ZERO_LINKED);
+    CHECK_EQ(nang_zero_local(&z, false, NULL, true), NANG_ZERO_NO_FRAME);
+    CHECK_EQ(nang_zero_panel(&z, NULL, true), NANG_ZERO_NO_FRAME);
+    CHECK_EQ(nang_zero_panel(&z, &h, false), NANG_ZERO_TAKEN);
+}
+
+TEST_CASE(a_warming_frame_carries_the_flag_and_the_rate)
+{
+    const hinge_t h = about_x(3.0f);
+    nang_frame_in_t in = { .n = 5u, .cal = true, .temp_c = 31.0f,
+                           .warming = true, .warm = -4 };
+    rcnode_ang_t a;
+    CHECK(nang_frame(&h, &in, &a));
+    CHECK((a.flags & RCNODE_ANF_WARMING) != 0u);
+    CHECK_EQ(a.warm, -4);
+    CHECK_EQ(a.flags & RCNODE_ANF_ZERO_REFUSED, 0u);
+    in.zero_refused = true;
+    CHECK(nang_frame(&h, &in, &a));
+    CHECK((a.flags & RCNODE_ANF_ZERO_REFUSED) != 0u);
+    in.zero_refused = false;
+    in.warming = false;
+    in.warm = 0;
+    CHECK(nang_frame(&h, &in, &a));
+    CHECK_EQ(a.flags & RCNODE_ANF_WARMING, 0u);
+    CHECK_EQ(a.warm, 0);
+}
+
+/** Feed @p c at seconds @p from to @p to, inclusive. */
+static void warm_feed(nang_warm_t *w, uint32_t from, uint32_t to, float c)
+{
+    for (uint32_t t = from; t <= to; ++t) {
+        nang_warm_add(w, t, c);
+    }
+}
+
+TEST_CASE(a_steady_temperature_is_stable_once_the_window_is_full)
+{
+    nang_warm_t w;
+    nang_warm_init(&w, 0u);
+    CHECK_EQ(nang_warm_state(&w), NANG_WARM_UNKNOWN);
+    CHECK(nang_warm_blocks(&w));
+    CHECK(!nang_warm_rate(&w, NULL));
+    warm_feed(&w, 0u, NANG_WARM_WIN_S - 2u, 30.0f);
+    CHECK_EQ(nang_warm_state(&w), NANG_WARM_WARMING);   /* 119 readings */
+    int8_t r = 99;
+    CHECK(nang_warm_rate(&w, &r));
+    CHECK_EQ(r, 0);
+    nang_warm_add(&w, NANG_WARM_WIN_S - 1u, 30.0f);
+    CHECK_EQ(nang_warm_state(&w), NANG_WARM_STABLE);
+    CHECK(!nang_warm_blocks(&w));
+}
+
+/**
+ * The window's readings at seconds 21 to 119, a slope of exactly
+ * 64/75 LSB/s (0.2°C/min) when @p d is 121: y = t, the first raised and
+ * the last lowered by @p d, so the slope is 1 - 98d/80850 LSB/s.  The
+ * other seconds read nothing; at 140 the window (21 to 140) is full.
+ */
+static nang_warm_state_t warm_at_limit(int d, int sign, uint32_t until)
+{
+    nang_warm_t w;
+    nang_warm_init(&w, 0u);
+    warm_feed(&w, 0u, 20u, NAN);
+    for (int t = 0; t <= 98; ++t) {
+        int y = t + (t == 0 ? d : t == 98 ? -d : 0);
+        nang_warm_add(&w, 21u + (uint32_t)t,
+                      20.0f + (float)(sign * y) / 256.0f);
+    }
+    warm_feed(&w, 120u, until, NAN);
+    return nang_warm_state(&w);
+}
+
+TEST_CASE(exactly_0_2_per_minute_is_stable_and_steeper_warms)
+{
+    CHECK_EQ(warm_at_limit(121, 1, 140u), NANG_WARM_STABLE);
+    CHECK_EQ(warm_at_limit(121, -1, 140u), NANG_WARM_STABLE);
+    CHECK_EQ(warm_at_limit(120, 1, 140u), NANG_WARM_WARMING);
+    CHECK_EQ(warm_at_limit(120, -1, 140u), NANG_WARM_WARMING);
+    /* A second short of a full window since the first reading. */
+    CHECK_EQ(warm_at_limit(121, 1, 139u), NANG_WARM_WARMING);
+}
+
+TEST_CASE(a_falling_temperature_warms_as_a_rising_one)
+{
+    nang_warm_t w;
+    nang_warm_init(&w, 0u);
+    for (uint32_t t = 0u; t < 300u; ++t) {
+        nang_warm_add(&w, t, 40.0f - 0.5f * (float)t / 60.0f);
+    }
+    CHECK_EQ(nang_warm_state(&w), NANG_WARM_WARMING);
+    int8_t r = 0;
+    CHECK(nang_warm_rate(&w, &r));
+    CHECK_EQ(r, -5);
+    for (uint32_t t = 300u; t < 300u + NANG_WARM_WIN_S; ++t) {
+        nang_warm_add(&w, t, 37.5f);
+    }
+    CHECK_EQ(nang_warm_state(&w), NANG_WARM_STABLE);
+}
+
+TEST_CASE(one_coarse_step_and_noise_do_not_hold_warming)
+{
+    /* One 0.25°C step in the middle of the window reads 0.1875°C/min. */
+    nang_warm_t w;
+    nang_warm_init(&w, 0u);
+    warm_feed(&w, 0u, 59u, 30.0f);
+    warm_feed(&w, 60u, 119u, 30.25f);
+    CHECK_EQ(nang_warm_state(&w), NANG_WARM_STABLE);
+    int8_t r = 0;
+    CHECK(nang_warm_rate(&w, &r));
+    CHECK_EQ(r, 2);
+    /* Readings in 0.25°C steps, 0.25°C either side at random. */
+    nang_warm_init(&w, 0u);
+    uint32_t lcg = 12345u;
+    for (uint32_t t = 0u; t < 600u; ++t) {
+        lcg = lcg * 1103515245u + 12345u;
+        const int k = (int)((lcg >> 16) % 3u) - 1;
+        nang_warm_add(&w, t, 30.0f + 0.25f * (float)k);
+        if (t >= NANG_WARM_WIN_S - 1u) {
+            CHECK_EQ(nang_warm_state(&w), NANG_WARM_STABLE);
+        }
+    }
+}
+
+TEST_CASE(stable_warms_again_only_past_0_3_per_minute)
+{
+    nang_warm_t w;
+    nang_warm_init(&w, 0u);
+    warm_feed(&w, 0u, 119u, 30.0f);
+    CHECK_EQ(nang_warm_state(&w), NANG_WARM_STABLE);
+    /* 1 LSB/s is 0.234°C/min: over 0.2, under 0.3. */
+    int y = 30 * 256;
+    for (uint32_t t = 120u; t < 400u; ++t) {
+        nang_warm_add(&w, t, (float)(++y) / 256.0f);
+    }
+    CHECK_EQ(nang_warm_state(&w), NANG_WARM_STABLE);
+    /* 2 LSB/s is 0.469°C/min. */
+    uint32_t t = 400u;
+    for (; nang_warm_state(&w) == NANG_WARM_STABLE && t < 600u; ++t) {
+        y += 2;
+        nang_warm_add(&w, t, (float)y / 256.0f);
+    }
+    CHECK_EQ(nang_warm_state(&w), NANG_WARM_WARMING);
+    CHECK(t < 520u);
+    /* The new stretch has its own cap from where it began. */
+    const uint32_t began = t - 1u;
+    for (; t < began + NANG_WARM_CAP_S; ++t) {
+        y += 2;
+        nang_warm_add(&w, t, (float)y / 256.0f);
+        CHECK(nang_warm_blocks(&w));
+    }
+    nang_warm_add(&w, t, (float)(y + 2) / 256.0f);
+    CHECK_EQ(nang_warm_state(&w), NANG_WARM_CAPPED);
+}
+
+TEST_CASE(gaps_up_to_half_the_window_still_give_a_verdict)
+{
+    nang_warm_t w;
+    nang_warm_init(&w, 0u);
+    for (uint32_t t = 0u; t < NANG_WARM_WIN_S; ++t) {
+        nang_warm_add(&w, t, (t % 2u) == 0u ? 30.0f : NAN);
+    }
+    CHECK_EQ(nang_warm_state(&w), NANG_WARM_STABLE);   /* 60 of 120 */
+    nang_warm_init(&w, 0u);
+    for (uint32_t t = 0u; t < 300u; ++t) {
+        nang_warm_add(&w, t, (t % 3u) == 0u ? 30.0f : NAN);
+    }
+    CHECK_EQ(nang_warm_state(&w), NANG_WARM_WARMING);   /* 40 of 120 */
+    /* A failed read in a second already read empties the slot. */
+    nang_warm_init(&w, 0u);
+    nang_warm_add(&w, 0u, 30.0f);
+    nang_warm_add(&w, 0u, INFINITY);
+    CHECK(!nang_warm_rate(&w, NULL));
+}
+
+TEST_CASE(the_warm_up_never_blocks_past_its_cap)
+{
+    /* No temperature at all: UNKNOWN up to the cap. */
+    nang_warm_t w;
+    nang_warm_init(&w, 0u);
+    warm_feed(&w, 0u, NANG_WARM_CAP_S - 1u, NAN);
+    CHECK_EQ(nang_warm_state(&w), NANG_WARM_UNKNOWN);
+    CHECK(nang_warm_blocks(&w));
+    nang_warm_add(&w, NANG_WARM_CAP_S, NAN);
+    CHECK_EQ(nang_warm_state(&w), NANG_WARM_CAPPED);
+    CHECK(!nang_warm_blocks(&w));
+    /* A temperature that keeps rising at 1°C/min. */
+    nang_warm_init(&w, 0u);
+    for (uint32_t t = 0u; t < NANG_WARM_CAP_S; ++t) {
+        nang_warm_add(&w, t, 25.0f + (float)t / 60.0f);
+    }
+    CHECK_EQ(nang_warm_state(&w), NANG_WARM_WARMING);
+    nang_warm_add(&w, NANG_WARM_CAP_S, 35.0f);
+    CHECK_EQ(nang_warm_state(&w), NANG_WARM_CAPPED);
+    /* It settles: STABLE once a window reads under 0.2°C/min. */
+    warm_feed(&w, NANG_WARM_CAP_S + 1u, NANG_WARM_CAP_S + 200u, 35.0f);
+    CHECK_EQ(nang_warm_state(&w), NANG_WARM_STABLE);
+    /* A clock that runs back is held. */
+    nang_warm_add(&w, 5u, 35.0f);
+    CHECK_EQ(w.now_s, NANG_WARM_CAP_S + 200u);
+}
+
+TEST_CASE(the_rate_is_held_to_the_frames_byte)
+{
+    nang_warm_t w;
+    nang_warm_init(&w, 0u);
+    for (uint32_t t = 0u; t < 60u; ++t) {
+        nang_warm_add(&w, t, 20.0f + 20.0f * (float)t / 60.0f); /* 20°C/min */
+    }
+    int8_t r = 0;
+    CHECK(nang_warm_rate(&w, &r));
+    CHECK_EQ(r, 127);
+    nang_warm_init(&w, 0u);
+    for (uint32_t t = 0u; t < 60u; ++t) {
+        nang_warm_add(&w, t, 60.0f - 20.0f * (float)t / 60.0f);
+    }
+    CHECK(nang_warm_rate(&w, &r));
+    CHECK_EQ(r, -127);
+}
+
 int main(void)
 {
     RUN(the_nodes_own_zero_is_refused_while_linked);
     RUN(the_panels_zero_is_taken_linked_or_not);
+    RUN(both_zeros_are_refused_while_warming);
+    RUN(a_warming_frame_carries_the_flag_and_the_rate);
+    RUN(a_steady_temperature_is_stable_once_the_window_is_full);
+    RUN(exactly_0_2_per_minute_is_stable_and_steeper_warms);
+    RUN(a_falling_temperature_warms_as_a_rising_one);
+    RUN(one_coarse_step_and_noise_do_not_hold_warming);
+    RUN(stable_warms_again_only_past_0_3_per_minute);
+    RUN(gaps_up_to_half_the_window_still_give_a_verdict);
+    RUN(the_warm_up_never_blocks_past_its_cap);
+    RUN(the_rate_is_held_to_the_frames_byte);
     RUN(a_frame_always_says_no_yaw_and_flags_what_holds);
     RUN(a_steep_axis_is_flagged);
     RUN(a_frame_refuses_what_the_packet_cannot_carry);
