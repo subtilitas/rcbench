@@ -132,7 +132,10 @@ that wanders across 0.87g or 0.50g keeps the band on show.
 `NOT CALIBRATED` stands in amber while no calibration is applied,
 `BATTERY LOW 3.48V` in amber with the cell under 3.50V.
 
-`WARMING UP +0.4°C/min` stands first, in amber, while the node warms up
+`REMOTE CALIBRATION` stands first, in the accent colour, while a central
+runs CALIBRATE over the link
+([Settings and CALIBRATE from a central](Nodes-angle.md#settings-and-calibrate-from-a-central)).
+`WARMING UP +0.4°C/min` stands next, in amber, while the node warms up
 after power-up ([The warm-up](Nodes-angle.md#the-warm-up)): the
 QMI8658's die temperature still moves more than 0.2°C/min, and the
 accelerometer's offset moves with it. The rate is left out while fewer
@@ -264,7 +267,10 @@ step
 also begins again when no sample comes for 100ms (5 frames). For 1s after
 a begin-again the line under the bar shows why in amber: `MOVED 11mg`
 (the means' spread that began it again) or `NO SAMPLES`; the bar shows
-the new window from 0. A face lying still is taken 2.0s after its first
+the new window from 0. While the node warms up
+([The warm-up](Nodes-angle.md#the-warm-up)) the step begins again every
+20ms and the line reads `WARMING UP +0.4°C/min` in amber: no face is taken
+from a drifting offset. A face lying still is taken 2.0s after its first
 sample, plus up to one 20ms screen tick. A face taken shows the |g| of its
 mean, the bar in green and the next face, and NEXT lights; BACK gathers
 the face before again. NEXT after the sixth solves offset and scale per

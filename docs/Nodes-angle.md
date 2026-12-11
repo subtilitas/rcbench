@@ -46,6 +46,26 @@ fusion filter, so NODE SETTLING TIME defaults to 0.5s against the IMU's
 gap within 10s; both are errors that switch every output off. The node's
 link is not authenticated (`SECURITY.md`).
 
+## Settings and CALIBRATE from a central
+
+A central, the Android app first, sets NODE AXIS, ARC SCALE and the
+node's own LENGTH and runs the 6-face CALIBRATE over the link. It uses
+the operations AXIS (0x0F), ARC (0x10), OWNLEN (0x11) and CAL (0x12),
+and the report `RCNODE_T_ANG_SET` (0x41, 32 bytes) on STREAM. The byte
+layouts and the session's steps are in
+[protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md).
+
+| Item | Value |
+| --- | --- |
+| settings | kept in NVS as the node's SETUP keeps them; the node's screen shows them at once |
+| a face | the screen's rule: 2s held still, the 40ms means within 8mg per axis; begun again on a move, on 100ms without samples, and while the node warms up |
+| one at a time | the node's screen, its console and the central gather alone; START is refused while another gathers, and the screen's CALIBRATE and `ang cal` are refused during a session |
+| the node's screen | `REMOTE CALIBRATION` in its state lines during a session |
+| the report | at once after each of these writes, on each change, every 200ms while a face is gathered |
+| the link's end | cancels the session; the calibration in force stays |
+
+The panel does not use these operations yet.
+
 ## The warm-up
 
 The node takes its angle from the accelerometer alone, and the
@@ -57,6 +77,7 @@ QMI8658A Table 21) and judges the warm-up from it
 | Item | Value |
 | --- | --- |
 | rate | the least-squares slope of the readings of the last 120s, 1 reading a second |
+| CALIBRATE | a face is not taken while the node warms up: it begins again, on the screen (`WARMING UP` under the bar) and from a central (why 3) |
 | WARMING | from power-up until a full 120s window since the first reading, with 60 readings or more in it, reads 0.2°C/min or less, rising or falling |
 | STABLE | 0.2°C/min or less; WARMING again only above 0.3°C/min |
 | no temperature | UNKNOWN: treated as WARMING |

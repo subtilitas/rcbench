@@ -362,6 +362,8 @@ typedef enum {
     NANG_FACE_GAP,        /**< no sample for NANG_FACE_GAP_MS: begun
                                again */
     NANG_FACE_NONE,       /**< no face under way */
+    NANG_FACE_WARMING,    /**< the node warms up: begun again
+                               (nang_cal_step()) */
 } nang_face_res_t;
 
 /** @brief Nothing gathered.  @param k the gathering */
@@ -403,6 +405,19 @@ void nang_cal_add(nang_cal_t *k, const float g[3], uint32_t now);
 nang_face_res_t nang_cal_take(nang_cal_t *k, uint32_t now);
 
 /**
+ * @brief One step of the face under way, as the node's screen and the
+ *        remote CALIBRATE both take it: while the node warms up
+ *        (nang_warm_blocks()) the face begins again at @p now and keeps
+ *        NANG_FACE_WARMING as its reason, so no sample of the warm-up
+ *        joins a face; else nang_cal_take().
+ * @param k       the gathering
+ * @param now     the time, ms
+ * @param warming the warm-up blocks
+ * @return NANG_FACE_*
+ */
+nang_face_res_t nang_cal_step(nang_cal_t *k, uint32_t now, bool warming);
+
+/**
  * @brief The face's stillness so far: the most any axis's finished block
  *        means lie apart.
  * @param k the gathering
@@ -415,8 +430,9 @@ float nang_cal_spread(const nang_cal_t *k);
  * @param k   the gathering
  * @param now the time, ms
  * @param mg  receives the spread that began it again, mg (may be NULL)
- * @return NANG_FACE_SHAKY or NANG_FACE_GAP; NANG_FACE_NONE without a
- *         face under way, a begin-again or after NANG_WHY_MS
+ * @return NANG_FACE_SHAKY, NANG_FACE_GAP or NANG_FACE_WARMING;
+ *         NANG_FACE_NONE without a face under way, a begin-again or after
+ *         NANG_WHY_MS
  */
 nang_face_res_t nang_cal_why(const nang_cal_t *k, uint32_t now,
                              uint16_t *mg);

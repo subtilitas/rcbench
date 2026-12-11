@@ -140,7 +140,10 @@ Bereich.
 `NICHT KALIBRIERT` steht in Bernstein, solange keine Kalibrierung gilt,
 `AKKU SCHWACH 3.48V` in Bernstein bei einer Zelle unter 3,50V.
 
-`AUFWÄRMEN +0.4°C/min` steht als erste Zeile in Bernstein, solange sich
+`FERNKALIBRIERUNG` steht als erste Zeile in der Akzentfarbe, solange eine
+Zentrale über die Verbindung kalibriert
+([Einstellungen und KALIBRIEREN von einer Zentrale](Nodes-angle-de.md#einstellungen-und-kalibrieren-von-einer-zentrale)).
+`AUFWÄRMEN +0.4°C/min` steht danach in Bernstein, solange sich
 der Knoten nach dem Einschalten aufwärmt
 ([Das Aufwärmen](Nodes-angle-de.md#das-aufwärmen)): die Chiptemperatur des
 QMI8658 ändert sich noch um mehr als 0.2°C/min, und der Offset des
@@ -282,7 +285,10 @@ nächsten Stapel. Ein Schritt beginnt auch
 neu, wenn 100ms (5 Frames) kein Messwert kommt. 1s nach einem Neubeginn
 zeigt die Zeile unter dem Balken in Bernstein den Grund: `BEWEGT 11mg` (die
 Streuung der Mittel, die ihn auslöste) oder `KEINE MESSWERTE`; der Balken
-zeigt das neue Fenster ab 0. Eine still liegende Seite wird 2,0s nach
+zeigt das neue Fenster ab 0. Während sich der Knoten aufwärmt
+([Das Aufwärmen](Nodes-angle-de.md#das-aufwärmen)) beginnt der Schritt alle
+20ms neu, und die Zeile zeigt `AUFWÄRMEN +0.4°C/min` in Bernstein: keine
+Seite wird aus einem wandernden Offset erfasst. Eine still liegende Seite wird 2,0s nach
 ihrem ersten Messwert erfasst, dazu bis zu ein 20ms-Takt des Bildschirms.
 Eine erfasste
 Seite zeigt das |g| ihres Mittels, den Balken in Grün und die nächste

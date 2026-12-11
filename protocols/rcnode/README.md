@@ -183,6 +183,42 @@ types only.
   `_WARMING` and the rate are additive: a node built before them sends 0
   in byte 18 and no flag, a central built before them ignores both.
 
+- **Angle settings.** `RCNODE_T_ANG_SET` (0x41), 32 bytes, needs an ATT
+  MTU of 35 or more. The angle node sends it only after a central wrote
+  AXIS, ARC, OWNLEN or CAL on the link: at once, after each change of a
+  field other than `held_ms` and `spread_mg`, and every 200ms
+  (`RCNODE_ANG_SET_MS`) while a face is gathered, until the link ends.
+  A central that never writes these operations never receives one.
+
+  | Byte | Field | Value |
+  | --- | --- | --- |
+  | 0 | type | 0x41 |
+  | 1 | seq | STREAM's sequence number |
+  | 2-5 | t_node | the packet's time, µs, uint32 |
+  | 6 | axis | NODE AXIS: 0 X, 1 Y |
+  | 7 | arc_deg | ARC SCALE in °: 10, 20, 30, 45, 60 or 90 |
+  | 8-9 | len_mm | the node's own LENGTH in mm, uint16: 0 or 10 to 500 |
+  | 10 | state | 0 IDLE (no session), 1 READY, 2 GATHER (a face is gathered), 3 TAKEN (the face in byte 11 is taken), 4 SOLVED (accepted, in force), 5 REFUSED (the solve was refused) |
+  | 11 | face | the face being gathered or the last one begun, 0 to 5; 0xFF none |
+  | 12 | have | bit k set: face k taken in this session |
+  | 13 | why | 0 none, 1 MOVED (the face began again: its 40ms means spread 8mg or more, why_mg), 2 NO SAMPLES (no sample for 100ms: begun again), 3 WARMING (FACE refused, or the face began again: the node warms up), 4 BUSY (START refused: the node's screen or console runs CALIBRATE), 5 NO SESSION (FACE or SOLVE without START), 6 NO SENSOR (FACE refused: the accelerometer is not online) |
+  | 14-15 | held_ms | how long the face under way has held still, 0 to 2000ms |
+  | 16-17 | spread_mg | the spread of its 40ms means so far, mg |
+  | 18-19 | why_mg | the spread that began the face again, mg |
+  | 20 | result | the last solve's `acc_cal_err_t`: 0 accepted |
+  | 21 | bad | the face (0 to 5) or the axis at fault in a refused solve, the first face missing for result 1; 0xFF none |
+  | 22 | flags | 0x01 SAVED (the accepted solve is kept in NVS), 0x02 CAL (a calibration is in force), 0x04 SESSION (a remote session runs), 0x08 WARMING |
+  | 23 | 0 | ignored by the decoder |
+  | 24-29 | dg[6] | face k's \|g\| less 1000mg, int8, held to -127 to 127: as taken (uncalibrated) during the session, calibrated after an accepted solve; -128 (0x80) for a face not taken |
+  | 30-31 | 0 | ignored by the decoder |
+
+  Faces, the operation's byte 2 and the index of dg, name the node frame's
+  axis that points up: 0 +X up (USB-C down), 1 -X up (USB-C up), 2 +Y up,
+  3 -Y up, 4 +Z up (screen down), 5 -Z up (screen up). The encoder and the
+  decoder refuse an axis over 1, an ARC SCALE outside the 6 values, a
+  LENGTH `rcnode_len_ok()` refuses, a state over 5, a face over 5 but
+  0xFF, and held_ms over 2000.
+
 ### Control
 
 | Byte 0 | Operation | Bytes | Value | Roles |
@@ -201,8 +237,13 @@ types only.
 | 0x0C | ROLE | 2 | `RCNODE_ROLE_POWER` (1), `RCNODE_ROLE_BALANCE` (2) or `RCNODE_ROLE_ANGLE` (4): the role the node keeps and restarts in | power, balance, angle |
 | 0x0D | ZERO | 1 | | angle |
 | 0x0E | LENGTH | 3 | 16 bits, 0 or 10 to 500: the control surface's length from the hinge line to the trailing edge in mm (`RCNODE_LEN_MIN_MM`, `RCNODE_LEN_MAX_MM`, `rcnode_len_ok()`); 0 is none | angle |
+| 0x0F | AXIS | 2 | 0 X, 1 Y: NODE AXIS, kept in NVS | angle |
+| 0x10 | ARC | 2 | 10, 20, 30, 45, 60 or 90 (`rcnode_arc_ok()`): ARC SCALE in °, kept | angle |
+| 0x11 | OWNLEN | 3 | 16 bits, 0 or 10 to 500: the node's own LENGTH in mm, kept; the LENGTH a linked panel writes (0x0E) still takes its place while the link stands | angle |
+| 0x12 | CAL | 3 | byte 1 the command: 0 STATUS (a settings packet now, nothing changes), 1 START (a new session: every face forgotten), 2 FACE (gather the face in byte 2, 0 to 5), 3 SOLVE (solve the 6 faces; kept in NVS when accepted), 4 CANCEL (end the session; the calibration before stays); byte 2 the face for FACE, 0 for the others | angle |
 
-The angle role takes RUN, OFF, CONFIG, NAME, ROLE, ZERO and LENGTH; it
+The angle role takes RUN, OFF, CONFIG, NAME, ROLE, ZERO, LENGTH, AXIS,
+ARC, OWNLEN and CAL; it
 has no deep sleep and refuses SLEEP. ZERO makes the node's own screen read
 0 at the angle it measures at the write; the frames keep the measured
 angles, so the panel's zero stays the panel's. While the node warms up
@@ -214,6 +255,30 @@ the link stands, never stores it, and goes back to its own LENGTH setting
 when the link ends or a LENGTH of 0 comes. The panel writes it only while
 its own LENGTH is set, and 0 once after its LENGTH was cleared. A node
 built before LENGTH refuses it by its operation (ATT error 0x13).
+
+**Remote CALIBRATE.** AXIS, ARC, OWNLEN and CAL let a central do what the
+node's screen and console do. A value out of range is refused by the
+decoder (ATT error). A node built before them refuses each by its
+operation (ATT error 0x13). The rest is answered in the settings packet
+(why, result). They are additive: `RCNODE_PROTO` stays 1. A session runs:
+
+1. CAL START. Refused with why 4 BUSY while the node's own CALIBRATE or
+   the console's `ang cal face` gathers. Otherwise the session owns the
+   gathering; the node's screen shows `REMOTE CALIBRATION`, and its own
+   CALIBRATE and the console's `ang cal` are refused.
+2. CAL FACE k for each of the 6 faces, the board held still in that pose.
+   A face is taken after 2000ms with its 40ms means within 8mg per axis,
+   50 samples or more, the same rule as the screen's
+   (`nang_cal_step()`). It begins again on a move (why 1, why_mg), on
+   100ms without samples (why 2) and while the node warms up (why 3).
+   state 3 TAKEN and its bit in have report it. A FACE while one gathers
+   drops that one. A FACE refused (why 3, 5 or 6) leaves the face under
+   way.
+3. CAL SOLVE. Accepted: in force at once, kept in NVS (flag SAVED), dg
+   calibrated, state 4. Refused: state 5, result and bad say why; the
+   calibration before stays.
+4. CAL CANCEL, or the link's end, ends the session; the calibration in
+   force stays.
 
 **Unbind.** The flag `RCNODE_ST_UNBIND` (0x0080) in STATUS says the
 node's PWR key was held 10s: the central forgets the node, as its own

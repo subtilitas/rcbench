@@ -50,6 +50,26 @@ Ein Lauf, der den Knoten liest, endet nach 300ms ohne Frame mit
 abschalten. Die Verbindung des Knotens ist nicht authentifiziert
 (`SECURITY.md`).
 
+## Einstellungen und KALIBRIEREN von einer Zentrale
+
+Eine Zentrale, zuerst die Android-App, setzt NODE AXIS, ARC SCALE und die
+eigene LÄNGE des Knotens und führt das KALIBRIEREN mit 6 Lagen über die
+Verbindung aus. Sie nutzt dazu die Operationen AXIS (0x0F), ARC (0x10),
+OWNLEN (0x11) und CAL (0x12) und den Bericht `RCNODE_T_ANG_SET` (0x41,
+32 Byte) auf STREAM. Die Byte-Belegung und die Schritte der Sitzung stehen
+in [protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md).
+
+| Punkt | Wert |
+| --- | --- |
+| Einstellungen | im NVS gespeichert wie im SETUP des Knotens; der Bildschirm des Knotens zeigt sie sofort |
+| eine Lage | die Regel des Bildschirms: 2s still gehalten, die Mittel der 40ms-Blöcke innerhalb 8mg je Achse; neu begonnen bei einer Bewegung, bei 100ms ohne Messwerte und während der Knoten sich aufwärmt |
+| eins zur Zeit | Bildschirm, Konsole und Zentrale sammeln allein; START wird abgelehnt, solange ein anderer sammelt, und KALIBRIEREN am Bildschirm sowie `ang cal` werden während einer Sitzung abgelehnt |
+| der Bildschirm des Knotens | `FERNKALIBRIERUNG` in seinen Statuszeilen während einer Sitzung |
+| der Bericht | sofort nach jedem dieser Schreibvorgänge, bei jeder Änderung, alle 200ms, solange eine Lage gesammelt wird |
+| das Ende der Verbindung | bricht die Sitzung ab; die geltende Kalibrierung bleibt |
+
+Das Panel nutzt diese Operationen noch nicht.
+
 ## Das Aufwärmen
 
 Der Knoten nimmt seinen Winkel allein aus dem Beschleunigungssensor, und
@@ -61,6 +81,7 @@ Aufwärmen (`nang_warm_add()` in `firmware/node/main/node_ang_policy.c`):
 | Punkt | Wert |
 | --- | --- |
 | Rate | die Steigung nach kleinsten Quadraten über die Werte der letzten 120s, 1 Wert pro Sekunde |
+| KALIBRIEREN | eine Lage wird nicht genommen, während sich der Knoten aufwärmt: sie beginnt neu, am Bildschirm (`AUFWÄRMEN` unter dem Balken) und von einer Zentrale (why 3) |
 | WARMING | vom Einschalten, bis ein volles Fenster von 120s seit dem ersten Wert, mit 60 Werten oder mehr darin, 0.2°C/min oder weniger zeigt, steigend oder fallend |
 | STABLE | 0.2°C/min oder weniger; erst über 0.3°C/min wieder WARMING |
 | keine Temperatur | UNKNOWN: zählt wie WARMING |

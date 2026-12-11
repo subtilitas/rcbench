@@ -87,6 +87,7 @@ typedef enum {
     NAF_WHY_NONE = 0,  /**< no begin-again to show */
     NAF_WHY_MOVED,     /**< the node moved: cal_why_mg names how far */
     NAF_WHY_GAP,       /**< no samples for 100ms */
+    NAF_WHY_WARMING,   /**< the node warms up: no face is taken */
 } naf_why_t;
 
 /** @brief The ANGLE role's readings for the faces. */
@@ -98,6 +99,8 @@ typedef struct {
     bool     cal;           /**< a calibration is applied */
     bool     zeroed;        /**< the screen zero is set */
     bool     warming;       /**< the warm-up refuses ZERO: WARMING UP */
+    bool     remote_cal;    /**< a central runs CALIBRATE
+                                 (RCNODE_OP_CAL) */
     bool     warm_rated;    /**< warm holds */
     int8_t   warm;          /**< the temperature's rate, 0.1°C/min */
     uint16_t len_mm;        /**< LENGTH in force, mm: the linked panel's

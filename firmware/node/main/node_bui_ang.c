@@ -150,6 +150,10 @@ static unsigned state_lines(const nb_t *s, const nb_live_t *l,
     default:
         break;
     }
+    if (a->remote_cal) {
+        nui_copy(lines[n], NUI_TXT, nb_tx(lang, DIAL_N_REMOTE_CAL));
+        inks[n++] = UI_C_ACCENT;
+    }
     if (a->warming) {
         warm_line(lang, a, lines[n], NUI_TXT);
         inks[n++] = UI_C_WARN;
@@ -169,7 +173,7 @@ static unsigned state_lines(const nb_t *s, const nb_live_t *l,
                      (double)a->q);
             inks[n++] = h == HINGE_STEEP ? UI_C_WARN : UI_C_DANGER;
         }
-        if (h != HINGE_OK && (a->cal || h == HINGE_TOO)) {
+        if (h != HINGE_OK && (a->cal || h == HINGE_TOO) && n < 3u) {
             nui_copy(lines[n], NUI_TXT, nb_tx(lang, DIAL_N_HINGE_LEVEL));
             inks[n++] = h == HINGE_STEEP ? UI_C_WARN : UI_C_DANGER;
         }
@@ -429,6 +433,8 @@ void nb_page_cal(const nb_t *s, const nb_live_t *l, nui_page_t *p)
                  (unsigned)a->cal_why_mg);
     } else if (a->cal_why == NAF_WHY_GAP) {
         snprintf(b, sizeof b, "%s", nb_tx(lang, DIAL_N_NO_SAMPLES));
+    } else if (a->cal_why == NAF_WHY_WARMING) {
+        warm_line(lang, a, b, sizeof b);
     } else {
         snprintf(b, sizeof b, nb_tx(lang, DIAL_N_SPREAD),
                  (unsigned)a->cal_spread_mg);

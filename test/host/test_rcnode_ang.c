@@ -453,6 +453,105 @@ TEST_CASE(the_unbind_flag_is_a_status_bit_of_its_own)
     CHECK_EQ(p.u.status.flags, RCNODE_ST_UNBIND);
 }
 
+TEST_CASE(the_angle_settings_writes_refuse_values_out_of_range)
+{
+    uint8_t b[4];
+    rcnode_ctl_t c;
+    rcnode_ctl_t v;
+    memset(&v, 0, sizeof v);
+    v.op = RCNODE_OP_AXIS;
+    v.axis = 2u;
+    CHECK_EQ(rcnode_enc_ctl(&v, b, sizeof b), 0u);
+    const uint8_t axis2[2] = { RCNODE_OP_AXIS, 2u };
+    CHECK_EQ(rcnode_dec_ctl(axis2, 2u, &c), RCNODE_ERR_RANGE);
+    static const uint8_t k_arc[] = { 10u, 20u, 30u, 45u, 60u, 90u };
+    for (unsigned d = 0u; d < 256u; ++d) {
+        bool want = false;
+        for (size_t i = 0u; i < sizeof k_arc; ++i) {
+            want = want || k_arc[i] == d;
+        }
+        CHECK_EQ(rcnode_arc_ok((uint8_t)d), want);
+        const uint8_t w[2] = { RCNODE_OP_ARC, (uint8_t)d };
+        CHECK_EQ(rcnode_dec_ctl(w, 2u, &c),
+                 want ? RCNODE_OK : RCNODE_ERR_RANGE);
+    }
+    const uint8_t len9[3] = { RCNODE_OP_OWNLEN, 9u, 0u };
+    const uint8_t len501[3] = { RCNODE_OP_OWNLEN, 0xF5u, 0x01u };
+    const uint8_t len0[3] = { RCNODE_OP_OWNLEN, 0u, 0u };
+    const uint8_t len500[3] = { RCNODE_OP_OWNLEN, 0xF4u, 0x01u };
+    CHECK_EQ(rcnode_dec_ctl(len9, 3u, &c), RCNODE_ERR_RANGE);
+    CHECK_EQ(rcnode_dec_ctl(len501, 3u, &c), RCNODE_ERR_RANGE);
+    CHECK_EQ(rcnode_dec_ctl(len0, 3u, &c), RCNODE_OK);
+    CHECK_EQ(rcnode_dec_ctl(len500, 3u, &c), RCNODE_OK);
+    CHECK_EQ(c.len_mm, 500u);
+    /* CAL: a command past CANCEL, a face past 5, an argument without FACE,
+     * and a wrong length. */
+    const uint8_t cal5[3] = { RCNODE_OP_CAL, 5u, 0u };
+    const uint8_t face6[3] = { RCNODE_OP_CAL, RCNODE_CAL_FACE, 6u };
+    const uint8_t arg1[3] = { RCNODE_OP_CAL, RCNODE_CAL_START, 1u };
+    const uint8_t short2[2] = { RCNODE_OP_CAL, RCNODE_CAL_START };
+    CHECK_EQ(rcnode_dec_ctl(cal5, 3u, &c), RCNODE_ERR_RANGE);
+    CHECK_EQ(rcnode_dec_ctl(face6, 3u, &c), RCNODE_ERR_RANGE);
+    CHECK_EQ(rcnode_dec_ctl(arg1, 3u, &c), RCNODE_ERR_RANGE);
+    CHECK_EQ(rcnode_dec_ctl(short2, 2u, &c), RCNODE_ERR_LEN);
+    const uint8_t face5[3] = { RCNODE_OP_CAL, RCNODE_CAL_FACE, 5u };
+    CHECK_EQ(rcnode_dec_ctl(face5, 3u, &c), RCNODE_OK);
+    CHECK_EQ(c.cal_cmd, RCNODE_CAL_FACE);
+    CHECK_EQ(c.cal_face, 5u);
+}
+
+TEST_CASE(only_the_angle_role_takes_the_settings_and_calibrate)
+{
+    static const uint8_t k_ops[] = { RCNODE_OP_AXIS, RCNODE_OP_ARC,
+                                     RCNODE_OP_OWNLEN, RCNODE_OP_CAL };
+    for (size_t i = 0u; i < sizeof k_ops; ++i) {
+        CHECK(rcnode_ctl_for_role(RCNODE_ROLE_ANGLE, k_ops[i]));
+        CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_POWER, k_ops[i]));
+        CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_BALANCE, k_ops[i]));
+    }
+}
+
+TEST_CASE(the_settings_packet_refuses_what_the_node_never_sends)
+{
+    rcnode_ang_set_t a;
+    memset(&a, 0, sizeof a);
+    a.arc_deg = 45u;
+    a.face = 0xFFu;
+    a.bad = 0xFFu;
+    uint8_t b[RCNODE_ANG_SET_LEN];
+    CHECK_EQ(rcnode_enc_ang_set(&a, b, sizeof b), (size_t)RCNODE_ANG_SET_LEN);
+    CHECK_EQ(rcnode_len(RCNODE_T_ANG_SET), (size_t)RCNODE_ANG_SET_LEN);
+    CHECK_EQ(rcnode_enc_ang_set(&a, b, sizeof b - 1u), 0u);
+    rcnode_pkt_t p;
+    CHECK_EQ(rcnode_decode(b, sizeof b - 1u, &p), RCNODE_ERR_LEN);
+    b[23] = 0x5Au;   /* ignored */
+    b[31] = 0xA5u;
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
+    rcnode_ang_set_t bad = a;
+    bad.axis = 2u;
+    CHECK_EQ(rcnode_enc_ang_set(&bad, b, sizeof b), 0u);
+    bad = a;
+    bad.arc_deg = 40u;
+    CHECK_EQ(rcnode_enc_ang_set(&bad, b, sizeof b), 0u);
+    bad = a;
+    bad.state = RCNODE_ACS_REFUSED + 1u;
+    CHECK_EQ(rcnode_enc_ang_set(&bad, b, sizeof b), 0u);
+    bad = a;
+    bad.face = 6u;
+    CHECK_EQ(rcnode_enc_ang_set(&bad, b, sizeof b), 0u);
+    bad = a;
+    bad.held_ms = 2001u;
+    CHECK_EQ(rcnode_enc_ang_set(&bad, b, sizeof b), 0u);
+    bad = a;
+    bad.len_mm = 9u;
+    CHECK_EQ(rcnode_enc_ang_set(&bad, b, sizeof b), 0u);
+    CHECK_EQ(rcnode_enc_ang_set(NULL, b, sizeof b), 0u);
+    /* Bytes the encoder refuses do not decode. */
+    CHECK_EQ(rcnode_enc_ang_set(&a, b, sizeof b), (size_t)RCNODE_ANG_SET_LEN);
+    b[11] = 6u;
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_ERR_RANGE);
+}
+
 int main(void)
 {
     RUN(an_angle_frame_has_its_bytes_and_comes_back);
@@ -460,6 +559,9 @@ int main(void)
     RUN(angles_take_minus_180_00_to_179_99_and_refuse_past);
     RUN(a_frame_holds_1_to_32_samples);
     RUN(the_decoder_keeps_unknown_flags_and_ignores_byte_19);
+    RUN(the_angle_settings_writes_refuse_values_out_of_range);
+    RUN(only_the_angle_role_takes_the_settings_and_calibrate);
+    RUN(the_settings_packet_refuses_what_the_node_never_sends);
     RUN(the_hinge_maths_steps_come_back_at_the_panels_scale);
     RUN(zero_is_one_byte_and_reaches_the_angle_role_only);
     RUN(the_angle_role_takes_its_writes_and_not_the_others);

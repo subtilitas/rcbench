@@ -51,6 +51,14 @@
  * LENGTH: the linked panel's (RCNODE_OP_LENGTH) is in force from its
  * write to the link's end, kept in RAM only; otherwise the node's own.
  *
+ * A central sets NODE AXIS, ARC SCALE and the node's own LENGTH
+ * (RCNODE_OP_AXIS, _ARC, _OWNLEN, kept in NVS as SETUP keeps them) and
+ * runs CALIBRATE (RCNODE_OP_CAL, node_ang_rcal.h).  The first of these
+ * writes on a link turns RCNODE_T_ANG_SET on: at once, on each change and
+ * every 200ms while a face is gathered, until the link ends.  The link's
+ * end cancels a remote session.  One of the node's screen, its console and
+ * the central gathers at a time.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include "node.h"
@@ -72,6 +80,7 @@
 #include "nc_console.h"
 #include "nc_nvs.h"
 #include "node_ang_policy.h"
+#include "node_ang_rcal.h"
 #include "qmi8658.h"
 
 _Static_assert(NAF_AXIS_X == (unsigned)HINGE_AXIS_X
@@ -82,6 +91,12 @@ _Static_assert((int)NAF_ZERO_TAKEN == (int)NANG_ZERO_TAKEN
                && (int)NAF_ZERO_NO_FRAME == (int)NANG_ZERO_NO_FRAME
                && (int)NAF_ZERO_WARMING == (int)NANG_ZERO_WARMING,
                "the faces' ZERO answers are the policy's");
+
+_Static_assert(RCNODE_AXIS_X == NAF_AXIS_X && RCNODE_AXIS_Y == NAF_AXIS_Y,
+               "the link's axes are the faces' axes");
+_Static_assert(RCNODE_FACE_XP == (unsigned)ACC_CAL_X_UP
+               && RCNODE_FACE_ZN == (unsigned)ACC_CAL_Z_DN,
+               "the link's faces are the calibration's");
 
 _Static_assert(NANG_AXES_DET(NC_IMU_AXIS_X, NC_IMU_AXIS_Y, NC_IMU_AXIS_Z)
                == 1, "the board's IMU axis map is a proper rotation");
@@ -188,6 +203,9 @@ static bool        s_halt;      /**< the off asks the `ang` task to stop */
 static bool        s_halted;    /**< the `ang` task stopped off the bus */
 static nang_zero_t s_zero;      /**< the screen zero */
 static nang_warm_t s_warm;      /**< the warm-up after power-up */
+static nrc_t       s_rcal;      /**< the remote CALIBRATE */
+static bool        s_rep_on;    /**< RCNODE_T_ANG_SET goes on this link */
+static bool        s_rep_due;   /**< one is owed now */
 static acc_cal_t   s_cal;       /**< the calibration in force */
 static uint8_t     s_axis = HINGE_AXIS_X; /**< NODE AXIS */
 static nang_cal_t  s_gather;    /**< the calibration's faces */
@@ -485,6 +503,44 @@ static void keep(const hinge_t *h, size_t n)
 }
 
 /**
+ * @brief The remote CALIBRATE after a frame: the face under way, and
+ *        RCNODE_T_ANG_SET when one is owed or every 10 frames (200ms) while
+ *        a face is gathered.
+ * @param count frames so far
+ * @param t_ms  the node's ms clock
+ */
+static void rcal_step(uint32_t count, uint32_t t_ms)
+{
+    rcnode_ang_set_t p;
+    taskENTER_CRITICAL(&s_mux);
+    const bool warming = nang_warm_blocks(&s_warm);
+    const bool changed = nrc_step(&s_rcal, &s_gather, t_ms, warming);
+    const bool gather = s_rcal.state == RCNODE_ACS_GATHER;
+    const bool send = s_rep_on
+                      && (s_rep_due || changed
+                          || (gather && count % (RCNODE_ANG_SET_MS
+                                                 / RCNODE_ANG_MS) == 0u));
+    if (send) {
+        const nrc_node_t nd = {
+            .axis = s_axis, .arc_deg = s_arc, .len_mm = s_len,
+            .cal = s_cal.valid, .warming = warming,
+        };
+        nrc_report(&s_rcal, &s_gather, &nd, t_ms, &p);
+        s_rep_due = false;
+    }
+    taskEXIT_CRITICAL(&s_mux);
+    if (!send) {
+        return;
+    }
+    p.hdr.seq = node_ble_stream_seq();
+    p.hdr.t_node = (uint32_t)node_us();
+    uint8_t b[RCNODE_ANG_SET_LEN];
+    if (rcnode_enc_ang_set(&p, b, sizeof b) != 0u) {
+        node_ble_stream(b, sizeof b);
+    }
+}
+
+/**
  * @brief One frame: the window's samples, the angles, the packet.
  * @param count frames so far, for the temperature's read
  */
@@ -552,6 +608,7 @@ static void frame(uint32_t count)
         node_ble_stream(b, sizeof b);
     }
     keep(&h, n);
+    rcal_step(count, t_ms);
 }
 
 /**
@@ -677,6 +734,7 @@ static void ang_start(void)
     nang_zero_init(&s_zero);
     nang_warm_init(&s_warm, (uint32_t)(node_us() / 1000000u));
     nang_cal_init(&s_gather);
+    nrc_init(&s_rcal);
     nang_rd_init(&s_rd);
     load();
     naf_cal_edges(NC_CAL_EDGE_SWAP != 0);
@@ -686,12 +744,100 @@ static void ang_start(void)
 }
 
 /**
+ * @brief Keep a solved calibration: in force at once, in NVS as the
+ *        record of NANG_CAL_LEN bytes.  The screen's, the console's and
+ *        the central's CALIBRATE all end here.
+ * @param c the calibration, accepted
+ * @return true when NVS kept it
+ */
+static bool cal_keep(const acc_cal_t *c)
+{
+    uint8_t b[NANG_CAL_LEN];
+    const uint32_t when = (uint32_t)(node_us() / 1000000u);
+    const bool saved = nang_cal_pack(c, when, NANG_CAL_RUNTIME, b)
+                       && ncore_save(&nc_nvs, &k_rec_cal, b, sizeof b);
+    taskENTER_CRITICAL(&s_mux);
+    s_cal = *c;
+    taskEXIT_CRITICAL(&s_mux);
+    ESP_LOGI(TAG, "CALIBRATE accepted: offset %.4f %.4f %.4f g, scale %.4f "
+             "%.4f %.4f%s", (double)c->off[0], (double)c->off[1],
+             (double)c->off[2], (double)c->scale[0], (double)c->scale[1],
+             (double)c->scale[2], saved ? ", kept" : ", not kept");
+    return saved;
+}
+
+/**
+ * @brief A central's NODE AXIS, ARC SCALE, own LENGTH or CALIBRATE
+ *        command; each turns RCNODE_T_ANG_SET on for the link and owes
+ *        one now.
+ * @param c the write, its value in range (rcnode_dec_ctl())
+ */
+static void rcal_control(const rcnode_ctl_t *c)
+{
+    if (c->op != RCNODE_OP_CAL) {
+        naf_set_t st;
+        node_ang_set_get(&st);
+        st.axis = c->op == RCNODE_OP_AXIS ? c->axis : st.axis;
+        st.arc_deg = c->op == RCNODE_OP_ARC ? c->arc_deg : st.arc_deg;
+        st.len_mm = c->op == RCNODE_OP_OWNLEN ? c->len_mm : st.len_mm;
+        (void)node_ang_set_save(&st);
+    } else {
+        const uint32_t now = (uint32_t)(node_us() / 1000u);
+        acc_cal_t cal;
+        acc_cal_err_t e = ACC_CAL_E_ARG;
+        uint8_t why = RCNODE_ACW_NONE;
+        taskENTER_CRITICAL(&s_mux);
+        const bool warming = nang_warm_blocks(&s_warm);
+        const bool online = s_sensor == RCNODE_SENSOR_ONLINE;
+        switch (c->cal_cmd) {
+        case RCNODE_CAL_START:
+            why = nrc_start(&s_rcal, &s_gather, s_cal_gui || s_cal_con);
+            break;
+        case RCNODE_CAL_FACE:
+            why = nrc_face(&s_rcal, &s_gather, c->cal_face, now, warming,
+                           online);
+            break;
+        case RCNODE_CAL_SOLVE:
+            e = nrc_solve(&s_rcal, &s_gather, &cal);
+            break;
+        case RCNODE_CAL_CANCEL:
+            nrc_cancel(&s_rcal, &s_gather);
+            break;
+        default:   /* RCNODE_CAL_STATUS */
+            break;
+        }
+        taskEXIT_CRITICAL(&s_mux);
+        if (c->cal_cmd == RCNODE_CAL_SOLVE && e == ACC_CAL_OK) {
+            const bool saved = cal_keep(&cal);
+            taskENTER_CRITICAL(&s_mux);
+            nrc_saved(&s_rcal, saved);
+            taskEXIT_CRITICAL(&s_mux);
+        }
+        ESP_LOGI(TAG, "CALIBRATE from the central: command %u%s%u",
+                 (unsigned)c->cal_cmd, why != RCNODE_ACW_NONE
+                 ? ", refused, why " : ", solve ", (unsigned)(why != 0u
+                                                              ? why : e));
+    }
+    taskENTER_CRITICAL(&s_mux);
+    s_rep_on = true;
+    s_rep_due = true;
+    taskEXIT_CRITICAL(&s_mux);
+}
+
+/**
  * @brief The role's control writes: ZERO sets the screen zero, LENGTH is
- *        the panel's while linked, RUN is taken and changes nothing.
+ *        the panel's while linked, AXIS, ARC, OWNLEN and CAL are the
+ *        central's settings and CALIBRATE, RUN is taken and changes
+ *        nothing.
  * @param c The write.
  */
 static void ang_control(const rcnode_ctl_t *c)
 {
+    if (c->op == RCNODE_OP_AXIS || c->op == RCNODE_OP_ARC
+        || c->op == RCNODE_OP_OWNLEN || c->op == RCNODE_OP_CAL) {
+        rcal_control(c);
+        return;
+    }
     if (c->op == RCNODE_OP_LENGTH) {
         taskENTER_CRITICAL(&s_mux);
         s_plen = c->len_mm;
@@ -865,6 +1011,7 @@ bool node_ang_view(naf_live_t *v)
     v->online = s_sensor == RCNODE_SENSOR_ONLINE;
     v->zeroed = s_zero.set;
     v->warming = nang_warm_blocks(&s_warm);
+    v->remote_cal = s_rcal.active;
     v->warm_rated = nang_warm_rate(&s_warm, &v->warm);
     v->len_mm = s_plen_set ? s_plen : s_len;
     if (s_gather.face >= 0 && s_gather.started) {
@@ -876,7 +1023,8 @@ bool node_ang_view(naf_live_t *v)
     const nang_face_res_t why = nang_cal_why(&s_gather, now, &v->cal_why_mg);
     v->cal_why = (uint8_t)(why == NANG_FACE_SHAKY ? NAF_WHY_MOVED
                            : why == NANG_FACE_GAP ? NAF_WHY_GAP
-                                                  : NAF_WHY_NONE);
+                           : why == NANG_FACE_WARMING ? NAF_WHY_WARMING
+                                                      : NAF_WHY_NONE);
     v->cal_mg = s_cal_mg;
     taskEXIT_CRITICAL(&s_mux);
     return true;
@@ -936,6 +1084,9 @@ void node_ang_link_end(void)
 {
     taskENTER_CRITICAL(&s_mux);
     s_plen_set = false;
+    nrc_cancel(&s_rcal, &s_gather);   /* a remote session ends with it */
+    s_rep_on = false;
+    s_rep_due = false;
     taskEXIT_CRITICAL(&s_mux);
 }
 
@@ -944,7 +1095,8 @@ bool node_ang_cal_begin(unsigned step)
     const int face = naf_cal_face(step);
     const uint32_t now = (uint32_t)(node_us() / 1000u);
     taskENTER_CRITICAL(&s_mux);
-    const bool ok = !s_cal_con && (step == 0u || s_cal_gui);
+    const bool ok = !s_cal_con && !s_rcal.active
+                    && (step == 0u || s_cal_gui);
     if (ok) {
         if (step == 0u) {
             nang_cal_init(&s_gather);
@@ -964,7 +1116,8 @@ bool node_ang_cal_poll(void)
     taskENTER_CRITICAL(&s_mux);
     const int face = s_gather.face;
     if (s_cal_gui && !s_cal_taken && face >= 0
-        && nang_cal_take(&s_gather, now) == NANG_FACE_TAKEN) {
+        && nang_cal_step(&s_gather, now, nang_warm_blocks(&s_warm))
+               == NANG_FACE_TAKEN) {
         const float *m = s_gather.mean[face];
         const float g = sqrtf(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]);
         s_cal_mg = (uint16_t)(g * 1000.0f + 0.5f);
@@ -996,17 +1149,7 @@ bool node_ang_cal_solve(uint16_t g_mg[NAF_CAL_STEPS], bool *saved)
         const float g = gmag[naf_cal_face(i)] * 1000.0f + 0.5f;
         g_mg[i] = (uint16_t)(g < 0.0f ? 0.0f : g > 65535.0f ? 65535.0f : g);
     }
-    uint8_t b[NANG_CAL_LEN];
-    const uint32_t when = (uint32_t)(node_us() / 1000000u);
-    *saved = nang_cal_pack(&c, when, NANG_CAL_RUNTIME, b)
-             && ncore_save(&nc_nvs, &k_rec_cal, b, sizeof b);
-    taskENTER_CRITICAL(&s_mux);
-    s_cal = c;
-    taskEXIT_CRITICAL(&s_mux);
-    ESP_LOGI(TAG, "CALIBRATE accepted: offset %.4f %.4f %.4f g, scale %.4f "
-             "%.4f %.4f%s", (double)c.off[0], (double)c.off[1],
-             (double)c.off[2], (double)c.scale[0], (double)c.scale[1],
-             (double)c.scale[2], *saved ? ", kept" : ", not kept");
+    *saved = cal_keep(&c);
     return true;
 }
 
@@ -1087,12 +1230,15 @@ static int cmd_cal_face(int face)
     };
     taskENTER_CRITICAL(&s_mux);
     const bool gui = s_cal_gui;
-    const bool ok = !gui && nang_cal_begin(&s_gather, face,
-                                           (uint32_t)(node_us() / 1000u));
+    const bool rem = s_rcal.active;
+    const bool ok = !gui && !rem
+                    && nang_cal_begin(&s_gather, face,
+                                      (uint32_t)(node_us() / 1000u));
     s_cal_con = ok;
     taskEXIT_CRITICAL(&s_mux);
-    if (gui) {
-        printf("CALIBRATE runs on the screen: end it there first\n");
+    if (gui || rem) {
+        printf("CALIBRATE runs %s: end it there first\n",
+               gui ? "on the screen" : "from the central");
         return 1;
     }
     if (!ok) {
@@ -1139,10 +1285,12 @@ static int cmd_cal_solve(void)
     static nang_cal_t k;   /* off the console's stack */
     taskENTER_CRITICAL(&s_mux);
     const bool gui = s_cal_gui;
+    const bool rem = s_rcal.active;
     k = s_gather;
     taskEXIT_CRITICAL(&s_mux);
-    if (gui) {
-        printf("CALIBRATE runs on the screen: end it there first\n");
+    if (gui || rem) {
+        printf("CALIBRATE runs %s: end it there first\n",
+               gui ? "on the screen" : "from the central");
         return 1;
     }
     acc_cal_t c;
@@ -1153,13 +1301,7 @@ static int cmd_cal_solve(void)
         printf("refused (%d), face or axis %d\n", (int)e, bad);
         return 1;
     }
-    uint8_t b[NANG_CAL_LEN];
-    const uint32_t when = (uint32_t)(node_us() / 1000000u);
-    const bool kept = nang_cal_pack(&c, when, NANG_CAL_RUNTIME, b)
-                      && ncore_save(&nc_nvs, &k_rec_cal, b, sizeof b);
-    taskENTER_CRITICAL(&s_mux);
-    s_cal = c;
-    taskEXIT_CRITICAL(&s_mux);
+    const bool kept = cal_keep(&c);
     for (int f = 0; f < ACC_CAL_FACES; ++f) {
         printf("face %d |g| %.4f\n", f, (double)gmag[f]);
     }

@@ -21,12 +21,21 @@ history is in git.
   row ANGLE and are not refused. The console's `ang` line names the state
   and the rate.
 
+- A central sets the angle node's NODE AXIS, ARC SCALE and own LENGTH and
+  runs its 6-face CALIBRATE over the link: operations AXIS (0x0F), ARC
+  (0x10), OWNLEN (0x11) and CAL (0x12: STATUS, START, FACE, SOLVE,
+  CANCEL), with the 32-byte report `RCNODE_T_ANG_SET` (0x41) on STREAM.
+  The node's screen shows `REMOTE CALIBRATION` during a session. An
+  additive change of protocol 1.
+
 ### Changed
 
 - The angle node's home hides ZERO and SETUP. On the round 1.85 a tap
   anywhere shows them; on the C6-1.47 a 5s hold does, with a bar of its
   progress, and a release before 5s cancels it. The touch that shows them
   presses nothing. They hide 5s after the last touch.
+- CALIBRATE takes no face while the angle node warms up: the face begins
+  again and the step screen shows `WARMING UP` and the rate.
 
 ## 0.24.0-rc5 - 2026-12-11
 

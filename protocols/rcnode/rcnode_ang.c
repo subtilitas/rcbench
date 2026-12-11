@@ -1,13 +1,16 @@
 /**
  * @file
- * @brief The angle node's frame, RCNODE_T_ANG: encode, decode and the
- *        field units.  See rcnode.h for the layout.
+ * @brief The angle node's frame, RCNODE_T_ANG, and its settings and
+ *        remote CALIBRATE, RCNODE_T_ANG_SET: encode, decode and the field
+ *        units.  See rcnode.h for the layouts.
  *
  * SPDX-License-Identifier: MIT
  */
 
 #include "rcnode.h"
 #include "rcnode_int.h"
+
+#include <string.h>
 
 /**
  * @brief Write a 16-bit value, little-endian.
@@ -104,4 +107,82 @@ float rcnode_ang_deg(int16_t cdeg)
 float rcnode_ang_g(uint16_t steps)
 {
     return (float)steps / 10000.0f;
+}
+
+bool rcnode_arc_ok(uint8_t deg)
+{
+    return deg == 10u || deg == 20u || deg == 30u || deg == 45u
+           || deg == 60u || deg == 90u;
+}
+
+/**
+ * @brief Whether an RCNODE_T_ANG_SET's fields are in range.
+ *
+ * @param a The packet.
+ * @return true when the encoder takes it.
+ */
+static bool ang_set_ok(const rcnode_ang_set_t *a)
+{
+    return a->axis <= RCNODE_AXIS_Y && rcnode_arc_ok(a->arc_deg)
+           && rcnode_len_ok(a->len_mm) && a->state <= RCNODE_ACS_REFUSED
+           && (a->face < RCNODE_FACES || a->face == 0xFFu)
+           && a->held_ms <= 2000u;
+}
+
+size_t rcnode_enc_ang_set(const rcnode_ang_set_t *p, uint8_t *out,
+                          size_t cap)
+{
+    if (p == NULL || out == NULL || cap < RCNODE_ANG_SET_LEN
+        || !ang_set_ok(p)) {
+        return 0u;
+    }
+    memset(out, 0, RCNODE_ANG_SET_LEN);
+    out[0] = RCNODE_T_ANG_SET;
+    out[1] = p->hdr.seq;
+    for (unsigned i = 0; i < 4u; ++i) {
+        out[2u + i] = (uint8_t)((p->hdr.t_node >> (8u * i)) & 0xFFu);
+    }
+    out[6] = p->axis;
+    out[7] = p->arc_deg;
+    put16(out + 8, p->len_mm);
+    out[10] = p->state;
+    out[11] = p->face;
+    out[12] = p->have;
+    out[13] = p->why;
+    put16(out + 14, p->held_ms);
+    put16(out + 16, p->spread_mg);
+    put16(out + 18, p->why_mg);
+    out[20] = p->result;
+    out[21] = p->bad;
+    out[22] = p->flags;
+    for (unsigned k = 0; k < RCNODE_FACES; ++k) {
+        out[24u + k] = (uint8_t)p->dg[k];
+    }
+    return RCNODE_ANG_SET_LEN;
+}
+
+rcnode_err_t rcnode_ang_set_body(const uint8_t *b, rcnode_ang_set_t *a)
+{
+    a->hdr.type = b[0];
+    a->hdr.seq = b[1];
+    a->hdr.t_node = (uint32_t)b[2] | ((uint32_t)b[3] << 8)
+                    | ((uint32_t)b[4] << 16) | ((uint32_t)b[5] << 24);
+    a->axis = b[6];
+    a->arc_deg = b[7];
+    a->len_mm = get16(b + 8);
+    a->state = b[10];
+    a->face = b[11];
+    a->have = b[12];
+    a->why = b[13];
+    a->held_ms = get16(b + 14);
+    a->spread_mg = get16(b + 16);
+    a->why_mg = get16(b + 18);
+    a->result = b[20];
+    a->bad = b[21];
+    a->flags = b[22];
+    for (unsigned k = 0; k < RCNODE_FACES; ++k) {
+        a->dg[k] = (int8_t)(b[24u + k] <= 0x7Fu ? (int32_t)b[24u + k]
+                                                 : (int32_t)b[24u + k] - 256);
+    }
+    return ang_set_ok(a) ? RCNODE_OK : RCNODE_ERR_RANGE;
 }

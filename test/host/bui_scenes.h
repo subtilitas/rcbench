@@ -222,14 +222,15 @@ static void bs_mark(nscan_t *r, uint8_t a, bool ina, bool tmp)
 static const char *const k_bs_names[] = {
     "boot", "meter", "no-sensor", "extremes", "angle", "angle-local",
     "angle-steep", "angle-too-steep", "angle-no-length", "angle-warming",
-    "angle-hidden", "angle-hold",
+    "angle-hidden", "angle-hold", "angle-remote",
     "zero-set", "zero-panel", "zero-warming", "battery-low", "setup-hub", "setup-hub-dirty",
     "setup-angle-hub", "setup-node", "setup-sensor", "setup-light",
     "setup-mount", "setup-screen", "setup-role", "setup-addr",
     "setup-range", "setup-light-pick", "setup-axis", "setup-arc",
     "setup-dim", "setup-shunt", "setup-shunt-refused", "setup-length",
     "setup-name", "setup-name-digits", "setup-scan", "setup-leave",
-    "setup-panel", "cal-step", "cal-moved", "cal-taken", "cal-result",
+    "setup-panel", "cal-step", "cal-moved", "cal-warming", "cal-taken",
+    "cal-result",
     "cal-refused",
     "off-warn", "off-ask", "battery-empty", "on-usb", "switching-off",
     "update-ask", "update-send",
@@ -399,6 +400,8 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
                 b->now += 2400u;
                 (void)nb_touch(&b->s, true, b->now);
             }
+        } else if (strcmp(name, "angle-remote") == 0) {
+            l->ang.remote_cal = true;   /* linked: a central calibrates */
         } else if (strcmp(name, "angle-warming") == 0
                    || strcmp(name, "zero-warming") == 0) {
             l->linked = false;
@@ -430,6 +433,13 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
             b->l.ang.cal_spread_mg = 0u;
             b->l.ang.cal_why = NAF_WHY_MOVED;
             b->l.ang.cal_why_mg = 11u;
+        } else if (strcmp(name, "cal-warming") == 0) {
+            b->l.ang.cal_ms = 0u;
+            b->l.ang.cal_spread_mg = 0u;
+            b->l.ang.cal_why = NAF_WHY_WARMING;
+            b->l.ang.warming = true;
+            b->l.ang.warm_rated = true;
+            b->l.ang.warm = 3;
         } else if (strcmp(name, "cal-taken") == 0) {
             nb_cal_taken(&b->s, true);
             b->l.ang.cal_mg = 1002u;

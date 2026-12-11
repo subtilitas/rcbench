@@ -502,11 +502,28 @@ nang_face_res_t nang_cal_take(nang_cal_t *k, uint32_t now)
     return NANG_FACE_TAKEN;
 }
 
+nang_face_res_t nang_cal_step(nang_cal_t *k, uint32_t now, bool warming)
+{
+    if (k->face < 0) {
+        return NANG_FACE_NONE;
+    }
+    if (warming) {
+        k->why = (uint8_t)NANG_FACE_WARMING;
+        k->why_mg = 0u;
+        k->why_ms = now;
+        restart(k, now);
+        return NANG_FACE_WARMING;
+    }
+    return nang_cal_take(k, now);
+}
+
 nang_face_res_t nang_cal_why(const nang_cal_t *k, uint32_t now,
                              uint16_t *mg)
 {
     const nang_face_res_t r = (nang_face_res_t)k->why;
-    if (k->face < 0 || (r != NANG_FACE_SHAKY && r != NANG_FACE_GAP)
+    if (k->face < 0
+        || (r != NANG_FACE_SHAKY && r != NANG_FACE_GAP
+            && r != NANG_FACE_WARMING)
         || (int32_t)(now - k->why_ms) >= (int32_t)NANG_WHY_MS) {
         return NANG_FACE_NONE;
     }

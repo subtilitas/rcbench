@@ -39,7 +39,8 @@ if(CONFIG_RCNODE_BOARD_WS185 OR CONFIG_RCNODE_BOARD_C6147)
     else()
         list(APPEND SRCS node_c6147.c)
     endif()
-    list(APPEND SRCS node_ws185_pwr.c node_ang.c node_ang_policy.c)
+    list(APPEND SRCS node_ws185_pwr.c node_ang.c node_ang_policy.c
+        node_ang_rcal.c)
     # The screens in the bench's menu style (node_bui.h) with the rows,
     # readings and angle settings they share (node_rface.c, node_aface.c),
     # the values' model and the run's totals, the TMP1075s and the LED
