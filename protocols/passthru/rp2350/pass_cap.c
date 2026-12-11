@@ -36,10 +36,10 @@ static bool s_running;        /**< pass_cap_start() succeeded */
 static uint s_sm_cap;         /**< CAPTURE's state machine in PIO0 */
 static int  s_dma_b = -1;     /**< the stamp channel */
 
-/** @brief The GPIO of output @p k. */
-#define OUT_PIN(k) (PASS_CAP_PIN0 + 2u * (unsigned)(k))
-/** @brief The GPIO of input @p k. */
-#define IN_PIN(k)  (PASS_CAP_PIN0 + 1u + 2u * (unsigned)(k))
+/** @brief The GPIO of pair @p j's output. */
+#define OUT_PIN(j) (PASS_CAP_PIN0 + 2u * (unsigned)(j))
+/** @brief The GPIO of pair @p j's input. */
+#define IN_PIN(j)  (PASS_CAP_PIN0 + 1u + 2u * (unsigned)(j))
 /** @brief Every output pin, GPIO 16 to GPIO 32 even, as a 64-bit mask. */
 #define OUT_MASK64 (0x15555ull << PASS_CAP_PIN0)
 /** @brief GPIO 16 to GPIO 32, MIRROR's out pins, as a 64-bit mask. */
@@ -143,10 +143,10 @@ bool pass_cap_start(void)
     }
     s_sm_cap = (uint)sm_c;
     s_dma_b  = dma_b;
-    for (unsigned k = 0; k < PASS_CHANNELS; ++k) {
-        gpio_init(IN_PIN(k));
-        gpio_set_dir(IN_PIN(k), GPIO_IN);
-        gpio_pull_down(IN_PIN(k));
+    for (unsigned j = 0; j < PASS_CHANNELS; ++j) {
+        gpio_init(IN_PIN(j));
+        gpio_set_dir(IN_PIN(j), GPIO_IN);
+        gpio_pull_down(IN_PIN(j));
     }
     /* A cleared ring: the reader's first check expects 0 and 0 in the last
      * slot (pass_ring.h). */
@@ -201,12 +201,12 @@ bool pass_cap_stalled(void)
     return true;
 }
 
-void pass_cap_route(unsigned k, bool mirror)
+void pass_cap_route(unsigned j, bool mirror)
 {
-    if (k >= PASS_CHANNELS) {
+    if (j >= PASS_CHANNELS) {
         return;
     }
-    const uint pin = OUT_PIN(k);
+    const uint pin = OUT_PIN(j);
     if (mirror && s_running) {
         gpio_set_function(pin, GPIO_FUNC_PIO0);
         return;

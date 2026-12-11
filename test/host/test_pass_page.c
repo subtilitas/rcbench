@@ -420,23 +420,23 @@ TEST_CASE(a_programming_ports_pin_is_busy_for_every_source_change)
     prog_port_t pg;
     outputs_init(&o, 0u);
     prog_port_init(&pg, 4u);
+    pass_page_init(&p, true, 0u);
     pg.regs[LINK_PG_FUNC(0u)] = (uint16_t)LINK_PG_FN_SERVO_PWM;
     /* A SERVO PWM port prebound on S3 (GPIO 20). */
     const uint16_t pin = (uint16_t)RSN_PIN_OUT(2);
     CHECK_EQ(prog_port_write(&pg, (uint8_t)LINK_PG_REG(0u, LINK_PG_PIN), 1u,
                              &pin, &o, 0u, false, 0u), 0u);
-    CHECK_EQ(pass_page_busy(&o, &pg, 0u), 1u << 2);
+    CHECK_EQ(pass_page_busy(&p, &o, &pg, 0u), 1u << 2);
     /* A slot on S5 and a pin held elsewhere on S9. */
     const out_slot_t pwm = { .driver = OUT_DRIVER_PWM, .first_channel = 0,
                              .channels = 1, .pin = (uint8_t)RSN_PIN_OUT(4),
                              .rate_hz = 50 };
     CHECK(outputs_configure(&o, 0, &pwm));
-    CHECK_EQ(pass_page_busy(&o, &pg, (uint64_t)1u << RSN_PIN_OUT(8)),
+    CHECK_EQ(pass_page_busy(&p, &o, &pg, (uint64_t)1u << RSN_PIN_OUT(8)),
              (1u << 2) | (1u << 4) | (1u << 8));
-    CHECK_EQ(pass_page_busy(NULL, NULL, 0u), 0u);
+    CHECK_EQ(pass_page_busy(&p, NULL, NULL, 0u), 0u);
     /* OFF and PASS-THROUGH on the port's pin: BUSY, SOURCE stays BENCH. */
-    pass_page_init(&p, true, 0u);
-    const pass_ctx_t c = { false, pass_page_busy(&o, &pg, 0u), 0u };
+    const pass_ctx_t c = { false, pass_page_busy(&p, &o, &pg, 0u), 0u };
     CHECK_EQ(src(2, LINK_PA_SRC_OFF, &c), LINK_NACK_BUSY);
     CHECK_EQ(src(2, LINK_PA_SRC_PASS, &c), LINK_NACK_BUSY);
     CHECK_EQ(reg(LINK_PA_SOURCE(2)), LINK_PA_SRC_BENCH);
@@ -445,7 +445,7 @@ TEST_CASE(a_programming_ports_pin_is_busy_for_every_source_change)
     const uint16_t none = (uint16_t)LINK_PG_PIN_NONE;
     CHECK_EQ(prog_port_write(&pg, (uint8_t)LINK_PG_REG(0u, LINK_PG_PIN), 1u,
                              &none, &o, 0u, false, 0u), 0u);
-    const pass_ctx_t c2 = { false, pass_page_busy(&o, &pg, 0u), 0u };
+    const pass_ctx_t c2 = { false, pass_page_busy(&p, &o, &pg, 0u), 0u };
     CHECK_EQ(src(2, LINK_PA_SRC_OFF, &c2), 0u);
 }
 

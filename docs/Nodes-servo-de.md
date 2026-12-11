@@ -34,7 +34,7 @@ und mit 7 bis 9 80px. Die Kacheln enden 4px über dem unteren Rand.
 ![Ein aktiver Ausgang: eine Kachel von 312px](img/de/node-srv-1.png)
 
 Ein Ausgang ist nach der eigenen Regel des IOmcu für die Schiene aktiv:
-seine SOURCE auf PASS ist PASS-THROUGH (nur Board 3), ein Slot von OUTPUTS
+seine SOURCE auf PASS ist PASS-THROUGH (Board 3, und Board 4 ab Protokoll 4.46), ein Slot von OUTPUTS
 oder OUTPUTS_HI ist an seinen Pin gebunden, oder ein Programmierport von
 PROG mit einer Funktion außer NONE hält seinen Pin (`S3 PG`, eine
 Programmiersitzung oder der Puls des Ports; ein in FLAGS abgelehnter Port
@@ -84,8 +84,9 @@ GPIO (`S2 GP18`), seine Quelle (`PASS-THROUGH` in Cyan, `BENCH`,
 aus, die Pulsrate des Eingangs und die seit dem letzten Rücksetzen von
 PASS_STAT verpassten Frames, Strom und Spitze, Spannung und
 Port-Versorgung. Ein Gas zeigt GAS statt Puls aus und DREHZAHL statt
-Strom. Board 3 misst beide Pulse; Board 4 zeigt im Zustand ARMED den Puls,
-auf den sein PWM-Slot gesetzt ist (MIN_US von CHAN_CFG plus der Anteil des
+Strom. Board 3, und Board 4 ab Protokoll 4.46, messen beide Pulse; Board
+4 vor 4.46 zeigt im Zustand ARMED den Puls, auf den sein PWM-Slot gesetzt
+ist (MIN_US von CHAN_CFG plus der Anteil des
 Befehls an MAX_US - MIN_US), und `--` für Puls ein, Pulsrate und verpasste
 Frames. Wird ein Ausgang inaktiv, während seine Ansicht offen ist, kehrt
 der Bildschirm zur Übersicht zurück.
@@ -402,15 +403,25 @@ während seine Karte wartet, ist kein Fehler des Panels.
 
 Die Zeilen ab PASS in der Tabelle von
 [Die Verbindung zum Core2350B](Nodes-de.md#die-verbindung-zum-core2350b)
-speisen den Bildschirm: PASS und PASS_STAT auf Board 3, CHANNELS und
-CHANNELS_HI auf Board 4 (es hat keine PASS-Seite; Board 3 braucht keinen
-befohlenen Puls), BENCH, solange ein Ausgang als Gas gebunden ist,
+speisen den Bildschirm: PASS und PASS_STAT auf Board 3 und auf Board 4 ab
+4.46, CHANNELS und CHANNELS_HI auf Board 4 vor 4.46 (es hat dort keine
+PASS-Seite; mit PASS braucht der Bildschirm keinen befohlenen Puls), BENCH, solange ein Ausgang als Gas gebunden ist,
 OUTPUTS und CHAN_CFG mit ihren HI-Hälften und PROG alle 1000ms auf
-beiden. Auf Board 3 kommen etwa 220 Link-Frames je Sekunde hinzu (PASS
+beiden. Mit PASS kommen etwa 220 Link-Frames je Sekunde hinzu (PASS
 160, BENCH 65, solange ein Gas gebunden ist, PASS_STAT 16, OUTPUTS und
 CHAN_CFG 32, PROG 1): bei
 höchstens 17 Bytes je Frame und 10 Bit je Byte etwa 4% der Leitung mit
 1MBaud.
+
+Nur eine Antwort DATA geht in den Bildschirm. Ein Lesen, das NACK
+BAD_PAGE beantwortet, ist eine Page, die der IOmcu nicht hat: die Zeile
+zählt als gelesen, ihre Page liest sich 0 und wird nie als Messwert
+gezeigt, und die Zeile bleibt bis zur nächsten IDENTITY fehlend. Fehlen
+PASS oder PASS_STAT auf einem Board 4 mit 4.46, wie das
+rsn9-Konsolen-Image antwortet, wechselt der Bildschirm zu CHANNELS und
+CHANNELS_HI und dem befohlenen Puls, wie auf einem Board 4 vor 4.46. Jede
+andere Antwort auf ein Lesen wird nicht genommen, und die Zeile wird zu
+ihrer Periode erneut gelesen.
 
 ## Bilder und Sprache
 

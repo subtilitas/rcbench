@@ -8,6 +8,29 @@ history is in git.
 
 ### Added
 
+- The rsn9 carrier (board 4) passes the receiver inputs IN1 to IN9 through
+  to the servo outputs S1 to S9, as board 3 does: link protocol 4.46
+  serves PASS (0x41) and PASS_STAT (0x42) on board 4 with board 3's
+  rules, SOURCE OFF, PASS-THROUGH or BENCH per channel, a PASS-THROUGH
+  output MIRROR's only while ARMED for its channel's role and driven low
+  on SAFE, a STOP, the failsafe, a lost heartbeat and every error. Board
+  4's S1 is GPIO 20 and IN1 GPIO 21: each channel sits on the capture pair
+  of its own output (`pass_page_outs()`), and a board table that is no
+  permutation of the 9 pairs leaves PASS-THROUGH refused. PIO0 holds
+  MIRROR and CAPTURE (6 words, 2 state machines), the fixed DMA channels
+  are 3 as on board 3, and `tools/pio_budget.py` holds board 4 to board
+  3's output and session table. The rsn9 console image has no
+  pass-through: with the 64KiB capture ring it overflows SRAM by 28,048
+  bytes.
+- The servo node reads PASS and PASS_STAT from a board 4 at 4.46 or later:
+  its `S<k> PT` tiles, RX LOST, and the measured pulse in, pulse out,
+  frame rate and missed frames, as on board 3. A board 4 before 4.46 keeps
+  the commanded pulse from CHANNELS, and so does a board 4 whose PASS or
+  PASS_STAT answers BAD_PAGE (the rsn9 console image), remembered until
+  the next IDENTITY. The servo node takes only a DATA answer into its
+  screen: a BAD_PAGE marks the page missing and never reads as zero
+  figures, and any other refusal of a read is asked again at the row's
+  period.
 - The power node and the balance node on the Waveshare ESP32-C6-Zero show
   the link on the board's WS2812 (GPIO8), each channel at 8 of 255: blue
   100ms every 2,000ms while the node advertises with no central, green for

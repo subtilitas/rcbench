@@ -152,7 +152,7 @@ gestartet — das ist eine andere Diagnose als ein Bus ohne Fehler.
 
 Das Protokoll verwendet Pages mit bis zu 32 Registern zu je sechzehn Bit.
 Gelesen und geschrieben wird in Registerfenstern. Der IOmcu sendet nur als Antwort auf eine Anfrage.
-Protokollversion 4.45. Die Major-Version ist Register 0 der Page 0. Die Major
+Protokollversion 4.46. Die Major-Version ist Register 0 der Page 0. Die Major
 ändert sich, wenn ein Register seine Bedeutung wechselt oder eine Page
 umnummeriert wird; die Minor, wenn eine Page oder ein Register am Ende
 hinzukommt, was ein älteres Panel ignorieren kann.
@@ -302,7 +302,9 @@ Board 4 ab 4.44 ([POWER auf Board 4](#power-auf-board-4)). Ab 4.45
 nehmen Board 3 und 4 die nur schreibbaren Register `PORT_SET` (13) und
 `PORT_CLR` (14) von POWER, die Bits von PORT_WANT in einem Schritt setzen
 und löschen; der Servoknoten nutzt sie bei einem IOmcu ab 4.45
-([Die Page POWER](#die-page-power)).
+([Die Page POWER](#die-page-power)). Ab 4.46 liefert Board 4 PASS (0x41)
+und PASS_STAT (0x42) wie Board 3; der Servoknoten liest sie von einem
+Board 4 ab 4.46 ([Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat)).
 Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt
 keine Page, die es nicht kennt.
 
@@ -1298,8 +1300,8 @@ den eine Page als anderweitig gehalten ablehnt, eines je Angebot alle 5s.
 | 0x3E | OUTPUTS_HI | lesen, schreiben | die Slots 9 bis 16, wie OUTPUTS (seit 4.41): vier Register je Slot. Beide Pages werden als eine Bank beurteilt: ein Pin oder ein Kanal, den zwei Slots nennen, wird abgelehnt, gleich auf welcher Page sie stehen |
 | 0x3F | BIND_CFG_HI | lesen, schreiben | eine CHAN_CFG_HI-Page, vorbereitet und nicht in Kraft (seit 4.41), wie BIND_CFG |
 | 0x40 | BIND_OUT_HI | lesen, schreiben | eine OUTPUTS_HI-Page, vorbereitet und nicht in Kraft (seit 4.41), wie BIND_OUT |
-| 0x41 | PASS | lesen, schreiben | die Durchleitung des entfernten Servoknotens und ihre Pulsmessung (seit 4.41, nur Board 3; Board 1 und 2 lehnen sie mit BAD_PAGE ab): Register 0 bis 8 `SOURCE` von Kanal k (0 OFF, 1 PASS-THROUGH, 2 BENCH), 9 bis 17 `IN_US`, der letzte Puls an Eingang k in µs, 18 bis 26 `OUT_US`, der letzte Puls an Ausgang k wie gemessen, 27 `LOST` (Bit k: Eingang k verloren), 28 `WINDOW`, 29 `FLAGS`, 30 `GLITCH` (Bit k: ein Glitch an Eingang k). Register 0 bis 8 nehmen Schreiben; die übrigen lehnen es mit READ_ONLY ab. [Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat) nennt die Regeln |
-| 0x42 | PASS_STAT | lesen, schreiben | die Zähler der Messung (seit 4.41, nur Board 3): Register 0 bis 8 `PERIOD`, die Rahmenperiode von Eingang k in µs, 9 bis 17 `MISSED`, 18 bis 26 `FRAMES`, 27 RESET, 28 `GLITCHES`. Register 27 nimmt Schreiben; die übrigen lehnen es mit READ_ONLY ab |
+| 0x41 | PASS | lesen, schreiben | die Durchleitung des entfernten Servoknotens und ihre Pulsmessung (Board 3 seit 4.41, Board 4 seit 4.46; Board 1 und 2, Board 4 vor 4.46 und das rsn9-Konsolen-Image lehnen sie mit BAD_PAGE ab): Register 0 bis 8 `SOURCE` von Kanal k (0 OFF, 1 PASS-THROUGH, 2 BENCH), 9 bis 17 `IN_US`, der letzte Puls an Eingang k in µs, 18 bis 26 `OUT_US`, der letzte Puls an Ausgang k wie gemessen, 27 `LOST` (Bit k: Eingang k verloren), 28 `WINDOW`, 29 `FLAGS`, 30 `GLITCH` (Bit k: ein Glitch an Eingang k). Register 0 bis 8 nehmen Schreiben; die übrigen lehnen es mit READ_ONLY ab. [Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat) nennt die Regeln |
+| 0x42 | PASS_STAT | lesen, schreiben | die Zähler der Messung (Board 3 seit 4.41, Board 4 seit 4.46): Register 0 bis 8 `PERIOD`, die Rahmenperiode von Eingang k in µs, 9 bis 17 `MISSED`, 18 bis 26 `FRAMES`, 27 RESET, 28 `GLITCHES`. Register 27 nimmt Schreiben; die übrigen lehnen es mit READ_ONLY ab |
 | 0x43 | POWER | lesen, schreiben | der Hauptschalter der Servoschiene und die 9 Portschalter des entfernten Servoknotens (seit 4.41, Board 3 und 4; Board 1 und 2 lehnen sie mit BAD_PAGE ab): Register 0 RAIL (0 oder 1), 1 FITTED (Bit k ein Schalter an Port k; 0 ohne die Schalter), 2 PORT_ON (Bit k Port k an, wie getrieben), 3 PORT_WANT (Bit k das Panel verlangt Port k), 4 TRIPPED (Bits 0 bis 8 das Critical-Alert-Flag von Kanal k, Bit 9 CRIT_N low, Bit 10 ein Schalter in thermischer Abschaltung, Bit 11 ein Auslösen von SENSE_LIMIT), 5 BEC (Bit k Port k las bei der letzten BEC-Prüfung 500mV oder mehr). Register 0 und 3 nehmen Schreiben; die übrigen lehnen es mit READ_ONLY ab. Board 4 ab 4.44: 6 `RAIL_MV`, 7 `STATE`, 8 `REASON`, 9 `VIN_MV`, 10 `RAIL_V_MV`, 11 `HB_PAUSE`, 12 CHECK; Register 6 nimmt Schreiben ([POWER auf Board 4](#power-auf-board-4)). Board 3 und 4 ab 4.45: 13 `PORT_SET` und 14 `PORT_CLR`, nur schreiben, lesen sich 0; Board 3 liest 0 bei 6 bis 12 und lehnt Schreiben dort mit BAD_RANGE ab. [Die Page POWER](#die-page-power) nennt die Regeln |
 | 0x44 | `YGE_PROG` | lesen, schreiben | Programmierung für YGE-ESCs über das Telemetriekabel des ESC an einem Programmierport (seit 4.42): Zustand, Leitung, Ergebnis, die Identität der gelesenen Kopie, Operationen ([Programmierung für YGE-ESCs](LinkYge-de.md)) |
 | 0x45 | `YGE_DATA` | lesen, schreiben | 32 Werte der gelesenen Kopie, des Entwurfs oder der zuletzt empfangenen Tabelle, der Block, den `YGE_PROG` nennt (seit 4.42) |
@@ -2519,7 +2521,23 @@ eine Sitzung von ESC wire und von YGE darauf laufen.
 PASS (0x41) setzt die Quelle des Ausgangs jedes der 9 Kanäle des Knotens
 und meldet die Pulse, die die Messung sieht; PASS_STAT (0x42) hält die
 Zähler (`shared/outputs/pass_page.c`, der Decoder in `protocols/passthru`).
-Der Eingang von Kanal k ist GPIO 17 + 2k, sein Ausgang GPIO 16 + 2k.
+Board 3 liefert sie ab 4.41, Board 4 ab 4.46. Kanal k ist der
+Servoausgang S(k + 1) mit seinem Empfängereingang IN(k + 1). Die Pins der
+Messung kommen in 9 Paaren, ein Ausgang auf GPIO 16 + 2j und sein Eingang
+auf GPIO 17 + 2j; jedes Board legt jeden Kanal auf ein Paar, in seiner
+eigenen Reihenfolge:
+
+| Board | S1 bis S9, Ausgangs-GPIO | IN1 bis IN9, Eingangs-GPIO |
+| --- | --- | --- |
+| 3, der Core2350B | 16, 18, 20, 22, 24, 26, 28, 30, 32 | 17, 19, 21, 23, 25, 27, 29, 31, 33 |
+| 4, der rsn9-Carrier | 20, 16, 18, 24, 22, 26, 28, 30, 32 | 21, 17, 19, 25, 23, 27, 29, 31, 33 |
+
+Auf Board 4 erreichen die Empfängereingänge den RP2354B über die Puffer
+des Carriers. Die Reihenfolge ist die OUTBIND-Tabelle des Boards (`out[]`
+in `shared/outputs/out_board_rsn.c` und `out_board_rsn9.c`); eine
+Tabelle, deren Pins keine Permutation der 9 Paare sind, lässt
+PASS-THROUGH abgelehnt und setzt `FLAGS` Bit 3 (`pass_page_outs()`). Jede
+Regel unten gilt auf beiden Boards gleich.
 
 Zwei PIO-Programme (programmable input/output) laufen ab dem Start in
 PIO0, bevor ein Ausgangsslot bindet. MIRROR kopiert jeden Eingang in jedem
@@ -2608,8 +2626,9 @@ PASS_STAT: `MISSED` sättigt bei 65535, `FRAMES` zählt modulo 65536, und
 Zähler des Decoders sofort als neue Null; 0 wird genommen und tut nichts;
 über 1 wird mit BAD_VALUE abgelehnt. `PERIOD` ist kein Zähler und bleibt.
 
-`test/host/test_pass_page.c` hält die Pages, `test/host/test_pass_decode.c`
-den Decoder, `test/host/test_pass_ring.c` den Ring und sein Überrunden und
+`test/host/test_pass_page.c` hält die Pages,
+`test/host/test_pass_page_rsn9.c` die Kanalreihenfolge von Board 4, seine
+Messwerte und Pads, `test/host/test_pass_decode.c` den Decoder, `test/host/test_pass_ring.c` den Ring und sein Überrunden und
 `test/host/test_pass_pio.c` beide PIO-Programme in einem Modell der State
 Machine, durchgehend bis in den Decoder.
 
@@ -2660,7 +2679,23 @@ rsn9-Integrationsnotizen, Abschnitt 10.1, Regeln F1 bis F13.
   der TPS55285 gehören zur Schiene. Das Schreiben eines Pins wird mit
   BAD_VALUE abgelehnt.
 - Die PIO-Blöcke laufen auf GPIO-Basis 16 wie auf Board 3, und ein Ausgang
-  auf PIO kommt in PIO1 oder PIO2 (`shared/outputs/rsn_pio.h`).
+  auf PIO kommt in PIO1 oder PIO2 (`shared/outputs/rsn_pio.h`). PIO0 hält
+  nur MIRROR und CAPTURE, 6 seiner 32 Worte und 2 seiner 4 State
+  Machines: kein PD-mini-UART. Seine 2 freien State Machines nehmen
+  nichts auf, da jedes Binden eines Ausgangs oder einer Leitung sie zuerst
+  belegt. Die festen DMA-Kanäle sind die 3 von Board 3 (CAPTURE 2, der
+  Empfang des UART-Links 1); der VIN- und RAIL-Sampler liest den
+  ADC-FIFO aus seinem Interrupt und belegt keinen. Ausgänge, Sitzungen
+  und die PPM-Grenze aus
+  [Throttle-Ausgänge auf Board 3](#throttle-ausgänge-auf-board-3) gelten
+  unverändert; `tools/pio_budget.py --board 4` prüft sie.
+- PASS und PASS_STAT (4.46): die Durchleitung von Board 3 auf den Paaren
+  aus [Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat), ihr
+  Ring von 64KiB im SRAM. Das Image läuft aus dem SRAM: vom Ende seiner
+  Daten bis zu den Stacks der Kerne bleiben 16.380 Byte für den Heap frei
+  (Board 3: 16.948). Das rsn9-Konsolen-Image lässt die Durchleitung weg:
+  mit dem Code der Konsole überläuft der Ring den SRAM um 28.048 Byte,
+  und dieses Image lehnt PASS und PASS_STAT mit BAD_PAGE ab.
 - Der Link läuft auf UART0 mit 1Mbaud, TX GPIO 2 und RX GPIO 3, über die
   UART-Aux-Funktion. Der Heartbeat ist GPIO 37.
 - Das Stepping des Chips wird wie auf Board 3 beurteilt: vor A4 wird nichts
