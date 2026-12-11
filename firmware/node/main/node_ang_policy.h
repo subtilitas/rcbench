@@ -121,6 +121,8 @@ typedef struct {
     bool     warming; /**< the warm-up blocks ZERO (nang_warm_blocks()) */
     int8_t   warm;    /**< the temperature's rate, 0.1°C/min; 0 none
                            (nang_warm_rate()) */
+    bool     zero_refused; /**< the last panel ZERO was refused on this
+                                link */
 } nang_frame_in_t;
 
 /**
@@ -133,8 +135,8 @@ int8_t nang_temp(float c);
 /**
  * @brief One RCNODE_T_ANG frame: both angles and qualities, the
  *        temperature and its rate, and the flags (RCNODE_ANF_NO_YAW
- *        always; UNCAL, STEEP_X, STEEP_Y, CLIP, ZEROED, WARMING as they
- *        hold).
+ *        always; UNCAL, STEEP_X, STEEP_Y, CLIP, ZEROED, WARMING,
+ *        ZERO_REFUSED as they hold).
  * @param h   the frame's result (hinge_frame())
  * @param in  the rest
  * @param out receives the frame

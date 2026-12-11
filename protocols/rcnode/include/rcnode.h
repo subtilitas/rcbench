@@ -528,6 +528,7 @@ typedef struct {
 #define RCNODE_ANF_STEEP_Y 0x0008u  /**< qy under 0.50g: the angle about Y is refused */
 #define RCNODE_ANF_CLIP    0x0010u  /**< a sample of the frame at the accelerometer's full scale */
 #define RCNODE_ANF_ZEROED  0x0020u  /**< the node's screen shows the angle against its own zero */
+#define RCNODE_ANF_ZERO_REFUSED 0x0080u  /**< the node refused the last RCNODE_OP_ZERO after it took the write (warming up, or no frame); clear once it takes one and at each new link */
 #define RCNODE_ANF_WARMING 0x0040u  /**< the node warms up: the die temperature moves more than 0.2°C/min, or it has no temperature yet; ZERO waits */
 /** @} */
 

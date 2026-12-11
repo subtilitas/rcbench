@@ -49,6 +49,8 @@ static void link_reset(rnode_ctl_t *r, bool up)
     ang_node_t *c = of(r);
     c->zero_due = c->zero_due || (c->zeroed && c->wr_op == RCNODE_OP_ZERO);
     c->zero_none = false;   /* the node may come back on new firmware */
+    c->link_frame = false;  /* the node may have restarted: warm again */
+    c->zref_was = false;
     c->info_read = false;
     c->info_ok = false;
     c->info_role = 0u;
@@ -258,6 +260,15 @@ static void take_stream(ang_node_t *c, const uint8_t *data, size_t len,
     c->frame = p.u.ang;
     c->frame_ms = now_ms;
     c->have_frame = true;
+    c->link_frame = true;
+    /* A ZERO the node refused after it acknowledged the write: owed
+     * again, once per refusal. */
+    const bool zref = (p.u.ang.flags & RCNODE_ANF_ZERO_REFUSED) != 0u;
+    if (zref && !c->zref_was && c->zeroed && !c->zero_none) {
+        c->zero_due = true;
+        c->zero_tries = 0u;
+    }
+    c->zref_was = zref;
     ++c->frames;
     feed_model(c, now_ms);
 }
@@ -318,14 +329,15 @@ static bool paced(const ang_node_t *c, uint32_t now_ms)
 }
 
 /**
- * @brief Whether the last frame says the node warms up
- *        (RCNODE_ANF_WARMING): it refuses ZERO then.
+ * @brief Whether the node may warm up: no frame came on this link yet, or
+ *        the newest one carries RCNODE_ANF_WARMING.  It refuses ZERO
+ *        then.
  * @param c The controller.
- * @return true while it does.
+ * @return true while it may.
  */
 static bool node_warming(const ang_node_t *c)
 {
-    return c->have_frame && (c->frame.flags & RCNODE_ANF_WARMING) != 0u;
+    return !c->link_frame || (c->frame.flags & RCNODE_ANF_WARMING) != 0u;
 }
 
 /**
@@ -452,7 +464,7 @@ static bool fresh(const ang_node_t *c, uint32_t now_ms)
 bool ang_node_zero(ang_node_t *c, uint32_t now_ms)
 {
     if (c == NULL || !fresh(c, now_ms)
-        || (c->frame.flags & RCNODE_ANF_WARMING) != 0u) {
+        || node_warming(c)) {
         return false;
     }
     c->zeroed = true;

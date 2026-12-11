@@ -92,6 +92,7 @@ bool nang_frame(const hinge_t *h, const nang_frame_in_t *in,
     f |= in->clip ? RCNODE_ANF_CLIP : 0u;
     f |= in->zeroed ? RCNODE_ANF_ZEROED : 0u;
     f |= in->warming ? RCNODE_ANF_WARMING : 0u;
+    f |= in->zero_refused ? RCNODE_ANF_ZERO_REFUSED : 0u;
     out->flags = f;
     out->n = in->n;
     out->temp = nang_temp(in->temp_c);
