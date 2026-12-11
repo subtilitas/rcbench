@@ -295,6 +295,13 @@ target_sources(test_node_ang_policy PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ang_policy.c")
 target_include_directories(test_node_ang_policy PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The angle node's remote CALIBRATE (RCNODE_OP_CAL, RCNODE_T_ANG_SET).
+rcbench_suite(node_ang_rcal)
+target_sources(test_node_ang_rcal PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ang_policy.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ang_rcal.c")
+target_include_directories(test_node_ang_rcal PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # The round GUI for nodes: scenes a node builds drawn at 360 x 360.
 rcbench_suite(dk518_scene)
 # The power node's values' model alone, without the 320 x 240 drawing.
@@ -477,6 +484,14 @@ rcbench_suite(node_srv_frame)
 target_sources(test_node_srv_frame PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c")
 target_include_directories(test_node_srv_frame PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The servo node's ARM card: an ARM over Bluetooth LE arms only after the
+# 2s hold on the node's screen (node_srv_ask.c, with the policy).
+rcbench_suite(node_srv_ask)
+target_sources(test_node_srv_ask PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ask.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
+target_include_directories(test_node_srv_ask PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # The servo node's screen: the bindings, the model, traces, layout and
 # texts, the drawing (node_srv_bind.c, node_srv_view.c, node_srv_draw.c),

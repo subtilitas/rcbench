@@ -80,6 +80,11 @@ void node_srv_pol_stop(node_srv_pol_t *p, uint32_t now_ms)
     latch(p, NODE_SRV_STOPPED, NODE_SRV_EV_STOP);
 }
 
+void node_srv_pol_accept(node_srv_pol_t *p)
+{
+    p->accepted = true;
+}
+
 void node_srv_pol_keepalive(node_srv_pol_t *p, uint32_t now_ms, bool stop)
 {
     p->ka_seen = true;
@@ -99,8 +104,10 @@ void node_srv_pol_ble(node_srv_pol_t *p, uint32_t now_ms, bool up)
         latch(p, NODE_SRV_PANEL_LOST, NODE_SRV_EV_BLE_LOST);
     }
     if (!up) {
-        /* A KEEPALIVE from before the disconnect proves nothing after it. */
+        /* A KEEPALIVE from before the disconnect proves nothing after it,
+         * and the next central is a stranger until its ARM is held. */
         p->ka_seen = false;
+        p->accepted = false;
     }
     p->ble = up;
 }
@@ -141,6 +148,7 @@ node_srv_arm_why_t node_srv_pol_arm(node_srv_pol_t *p, uint32_t now_ms,
         return NODE_SRV_ARM_OFF_OWED;
     }
     p->panel = NODE_SRV_LINKED;
+    p->accepted = true;
     p->arm = NODE_SRV_ARM_WAIT;
     p->arm_ms = now_ms;
     p->roles = roles;
@@ -266,8 +274,8 @@ void node_srv_pol_step(node_srv_pol_t *p, uint32_t now_ms, node_srv_out_t *out)
         disarm(p);
         p->events |= NODE_SRV_EV_ARM_FAILED;
     }
-    out->beat = p->panel == NODE_SRV_LINKED && p->ble && p->ka_seen
-                && !p->ka_stop && p->answered && !p->iomcu_lost
+    out->beat = p->panel == NODE_SRV_LINKED && p->ble && p->accepted
+                && p->ka_seen && !p->ka_stop && p->answered && !p->iomcu_lost
                 && p->identity_ok;
     if (!out->beat && p->arm != NODE_SRV_SAFE) {
         /* Every path that ends the beat disarms on its own; this holds the
@@ -303,7 +311,7 @@ static node_srv_pw_why_t pw_gate(const node_srv_pol_t *p)
     if (p->panel == NODE_SRV_STOPPED || p->ka_stop) {
         return NODE_SRV_PW_STOP;
     }
-    if (p->panel != NODE_SRV_LINKED || !p->ble || !p->ka_seen) {
+    if (p->panel != NODE_SRV_LINKED || !p->ble || !p->accepted || !p->ka_seen) {
         return NODE_SRV_PW_NO_PANEL;
     }
     if (!p->answered || p->iomcu_lost || !p->identity_ok) {

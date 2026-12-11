@@ -135,8 +135,12 @@ static int chr_access(uint16_t conn, uint16_t attr,
         }
 #if CONFIG_RCNODE_ROLE_SERVO
         /* The panel's KEEPALIVE, STOP, ARM and SAFE to `srv` at once:
-         * none waits behind the node task's queue. */
-        if (node_srv_ble_control(&c)) {
+         * none waits behind the node task's queue.  An ARM carries the
+         * central's address to the node's ARM card. */
+        struct ble_gap_conn_desc desc;
+        const bool known = c.op == RCNODE_OP_SRV_ARM
+                           && ble_gap_conn_find(conn, &desc) == 0;
+        if (node_srv_ble_control(&c, known ? desc.peer_id_addr.val : NULL)) {
             return 0;
         }
 #endif
@@ -246,18 +250,19 @@ static void on_sync(void)
 }
 
 /**
- * @brief The link ended (nc_ble_proto_t's disconnected): STREAM off, the
- *        link's CONFIG requests end.
+ * @brief The link ended (nc_ble_proto_t's disconnected): STREAM off at
+ *        once; the link's CONFIG requests, the panel's LENGTH and the
+ *        angle role's link state end in the `node` task, behind the
+ *        writes the link sent and before the next link's
+ *        (node_link_end_post(), node_linkgen_end_due()), so no write of
+ *        an ended link applies after its end.
  * @param reason unused
  */
 static void on_disconnect(int reason)
 {
     (void)reason;
     atomic_store(&s_stream_sub, false);
-    node_set_link_end();
-#if NODE_HAS_ANG
-    node_ang_link_end();
-#endif
+    node_link_end_post();
 }
 
 /**

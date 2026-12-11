@@ -82,13 +82,15 @@
 
 /** @brief An operation from the panel. */
 typedef struct {
-    uint8_t  kind;  /**< EV_* */
-    uint16_t value; /**< the KEEPALIVE's STOP flag, the ARM's roles or the THROTTLE */
-    uint32_t ms;    /**< when it was posted */
+    uint8_t  kind;    /**< EV_* */
+    uint16_t value;   /**< the KEEPALIVE's STOP flag, the ARM's roles, the THROTTLE or the card's seq */
+    uint32_t ms;      /**< when it was posted */
+    uint8_t  addr[6]; /**< EV_ARM: the central's address */
 } srv_ev_t;
 
 /** @brief srv_ev_t's kinds. */
-enum { EV_KA = 1, EV_ARM, EV_SAFE, EV_THROTTLE, EV_PW_ON };
+enum { EV_KA = 1, EV_ARM, EV_SAFE, EV_THROTTLE, EV_PW_ON, EV_ASK_HOLD,
+       EV_ASK_RELEASE };
 
 static QueueHandle_t   s_evq;                       /**< srv_ev_t */
 static atomic_bool     s_stop_req;                  /**< a STOP waits for the pump */
@@ -98,6 +100,7 @@ static node_srv_view_t s_view;                      /**< the published view */
 
 /* The `srv` task's alone. */
 static node_srv_pol_t  s_pol;        /**< the policy */
+static nsa_t           s_ask;        /**< the ARM card */
 static node_srv_out_t  s_out;        /**< its last step */
 static node_srv_poll_t s_poll;       /**< the schedule */
 static link_host_t     s_host;       /**< the link host */
@@ -134,16 +137,34 @@ static uint32_t now_ms(void)
  * @brief Queue an operation for the pump.
  * @param kind  EV_*.
  * @param value Its value.
+ * @param addr  EV_ARM: the central's address; NULL gives zeros.
  */
-static void post(uint8_t kind, uint16_t value)
+static void post_addr(uint8_t kind, uint16_t value, const uint8_t addr[6])
 {
     if (s_evq == NULL) {
         return;
     }
-    const srv_ev_t ev = { kind, value, now_ms() };
+    srv_ev_t ev;
+    memset(&ev, 0, sizeof ev);
+    ev.kind = kind;
+    ev.value = value;
+    ev.ms = now_ms();
+    if (kind == EV_ARM && addr != NULL) {
+        memcpy(ev.addr, addr, sizeof ev.addr);
+    }
     if (xQueueSend(s_evq, &ev, 0) != pdTRUE) {
         ESP_LOGW(NODE_TAG, "srv: operation %u dropped, queue full", (unsigned)kind);
     }
+}
+
+/**
+ * @brief Post an operation without an address.
+ * @param kind  EV_*.
+ * @param value Its value.
+ */
+static void post(uint8_t kind, uint16_t value)
+{
+    post_addr(kind, value, NULL);
 }
 
 void node_srv_post_keepalive(bool stop)
@@ -159,9 +180,19 @@ void node_srv_post_stop(void)
     atomic_store(&s_stop_req, true);
 }
 
-void node_srv_post_arm(uint16_t roles)
+void node_srv_post_arm(uint16_t roles, const uint8_t addr[6])
 {
-    post(EV_ARM, roles);
+    post_addr(EV_ARM, roles, addr);
+}
+
+void node_srv_post_ask_hold(uint8_t seq)
+{
+    post(EV_ASK_HOLD, seq);
+}
+
+void node_srv_post_ask_release(uint8_t seq)
+{
+    post(EV_ASK_RELEASE, seq);
 }
 
 void node_srv_post_safe(void)
@@ -302,6 +333,22 @@ static void frame_step(uint32_t now)
 }
 
 /**
+ * @brief Log an ARM card that closed without its hold.
+ * @param closed The card closed.
+ * @param why    The reason, for the log.
+ * @return RCNODE_SEV_ASK_END when it closed, else 0.
+ */
+static uint8_t ask_closed(bool closed, const char *why)
+{
+    if (!closed) {
+        return 0u;
+    }
+    ESP_LOGI(NODE_TAG, "srv: card %u closed without the hold: %s",
+             (unsigned)s_ask.seq, why);
+    return RCNODE_SEV_ASK_END;
+}
+
+/**
  * @brief The pump: the panel's operations into the policy, its step, the
  *        heartbeat and the RUN pulse.  Runs at least every 2ms while the
  *        task runs, inside exchanges as well.
@@ -309,8 +356,10 @@ static void frame_step(uint32_t now)
 static void pump(void)
 {
     uint32_t now = now_ms();
+    uint8_t ask_end = 0u;
     if (atomic_exchange(&s_stop_req, false)) {
         node_srv_pol_stop(&s_pol, now);
+        ask_end |= ask_closed(nsa_close(&s_ask, NSA_END_STOP), "STOP");
     }
     /* An OFF on the press: owed at once, every read gives way. */
     const unsigned off = atomic_exchange(&s_pw_off_req, 0u);
@@ -323,14 +372,33 @@ static void pump(void)
         case EV_KA:
             node_srv_pol_keepalive(&s_pol, ev.ms, ev.value != 0u);
             break;
-        case EV_ARM: {
-            const node_srv_arm_why_t why = node_srv_pol_arm(&s_pol, now, ev.value);
-            ESP_LOGI(NODE_TAG, "srv: ARM 0x%04X %s (%d)", (unsigned)ev.value,
+        case EV_ARM:
+            /* Arms nothing: the card waits for the 2s hold on the glass. */
+            nsa_request(&s_ask, ev.value, ev.addr, now);
+            ESP_LOGI(NODE_TAG, "srv: ARM 0x%04X from %02X:%02X:%02X:%02X:%02X:%02X:"
+                     " card %u waits for the hold", (unsigned)ev.value,
+                     ev.addr[5], ev.addr[4], ev.addr[3], ev.addr[2], ev.addr[1],
+                     ev.addr[0], (unsigned)s_ask.seq);
+            break;
+        case EV_ASK_HOLD: {
+            const node_srv_arm_why_t why =
+                node_srv_ask_confirm(&s_ask, &s_pol, (uint8_t)ev.value, now);
+            ESP_LOGI(NODE_TAG, "srv: card %u held: ARM 0x%04X %s (%d)",
+                     (unsigned)ev.value, (unsigned)s_ask.roles,
                      why == NODE_SRV_ARM_OK ? "taken" : "refused", (int)why);
+            if (why != NODE_SRV_ARM_OK) {
+                ask_end |= RCNODE_SEV_ASK_END | RCNODE_SEV_ARM_FAILED;
+            }
             break;
         }
+        case EV_ASK_RELEASE:
+            if (s_ask.seq == (uint8_t)ev.value) {
+                ask_end |= ask_closed(nsa_close(&s_ask, NSA_END_RELEASED), "released");
+            }
+            break;
         case EV_SAFE:
             node_srv_pol_safe(&s_pol);
+            ask_end |= ask_closed(nsa_close(&s_ask, NSA_END_SAFE), "SAFE");
             break;
         case EV_THROTTLE:
             node_srv_pol_throttle(&s_pol, ev.ms, ev.value);
@@ -355,8 +423,18 @@ static void pump(void)
         node_srv_pol_keepalive(&s_pol, now, false);
     }
     node_srv_pol_ble(&s_pol, now, node_ble_linked() || console_ka);
+    if (console_ka) {
+        /* Typed on the node's own USB port: a person at the node. */
+        node_srv_pol_accept(&s_pol);
+    }
     const bool was_lost = s_pol.iomcu_lost;
     node_srv_pol_step(&s_pol, now, &s_out);
+    {
+        const nsa_end_t e = nsa_step(&s_ask, &s_pol, now);
+        ask_end |= ask_closed(e != NSA_END_NONE,
+                              e == NSA_END_TIMEOUT ? "10s" :
+                              e == NSA_END_STOP ? "STOP flag" : "link");
+    }
     /* An ON waiting, or waiting for the PD mini, ends with the gate; the
      * OFFs owed hold the reads back. */
     nsp_pump(&s_pw, &s_pol, now);
@@ -385,9 +463,11 @@ static void pump(void)
     }
     const uint8_t taken = node_srv_pol_events(&s_pol);
     log_events(taken);
-    s_frame_ev |= taken;
+    s_frame_ev |= taken | ask_end;
     taskENTER_CRITICAL(&s_view_mux);
     s_view.pol = s_pol;
+    s_view.ask = s_ask;
+    s_view.ask_left_s = (uint8_t)nsa_left_s(&s_ask, now);
     s_view.beat = s_out.beat;
     s_view.linked = s_pol.identity_ok;
     s_view.run_pulses += pulses;
@@ -981,6 +1061,7 @@ void node_srv_link_start(void)
 {
     const uint32_t now = now_ms();
     node_srv_pol_init(&s_pol, now);
+    nsa_init(&s_ask);
     node_srv_poll_init(&s_poll);
     nsp_init(&s_pw);
     link_host_init(&s_host, now);

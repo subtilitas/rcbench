@@ -85,10 +85,18 @@ void wireless_pane_set_ang(const ang_view_t *v);
 const ang_view_t *wireless_ang_view(void);
 
 /**
+ * @brief Whether the node warms up: its current frame carries
+ *        RCNODE_ANF_WARMING.  ZERO is refused then.
+ * @return true while it does; false without a current frame.
+ */
+bool wireless_ang_warming(void);
+
+/**
  * @brief ZERO asked of the controller, as the entry's ZERO row asks it:
  *        the node's angles now as 0°, RCNODE_OP_ZERO to the node.
- * @return false, and nothing asked, without a current angle or with the
- *         command queue full.
+ * @return false, and nothing asked, without a current angle, while the
+ *         node warms up (wireless_ang_warming()) or with the command
+ *         queue full.
  */
 bool wireless_ang_zero(void);
 
@@ -133,7 +141,11 @@ extern const ui_setlist_custom_t wireless_ang_y_row;
 extern const ui_setlist_custom_t wireless_ang_bat_row;
 /** @brief CALIBRATION: CALIBRATED or NOT CALIBRATED (RCNODE_ANF_UNCAL). */
 extern const ui_setlist_custom_t wireless_ang_cal_row;
-/** @brief ZERO: a tap takes the angles now as 0°. */
+/** @brief WARM-UP: WAIT and the temperature's rate while the node warms
+ *         up (RCNODE_ANF_WARMING), DONE after. */
+extern const ui_setlist_custom_t wireless_ang_warm_row;
+/** @brief ZERO: a tap takes the angles now as 0°; locked while the node
+ *         warms up. */
 extern const ui_setlist_custom_t wireless_ang_zero_row;
 /** @brief CLEAR ZERO: a tap forgets the panel's zero. */
 extern const ui_setlist_custom_t wireless_ang_unzero_row;

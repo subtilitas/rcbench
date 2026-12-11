@@ -20,10 +20,20 @@ history is in git.
   servo node. RCNODE_PROTO stays 1: a node built before refuses the
   writes by their operation (ATT error 0x13).
 - Servo node: the four writes go from the GATT callback to the `srv`
-  task at once, so a KEEPALIVE from the panel edges the heartbeat wire
-  and a STOP latches without waiting behind the node task's queue. The
-  node sends `RCNODE_T_SRV` every 100ms (`node_srv_frame.c`, host suite
-  `test_node_srv_frame`).
+  task at once, so a STOP latches without waiting behind the node task's
+  queue. The node sends `RCNODE_T_SRV` every 100ms (`node_srv_frame.c`,
+  host suite `test_node_srv_frame`).
+- Servo node: an SRV_ARM arms nothing by itself. It opens the ARM card on
+  the node's screen with the central's address and what it arms; a 2s
+  hold on the card arms, a press that ends before, 10s, the link's end,
+  STOP and SAFE close it (`node_srv_ask.c`, host suite
+  `test_node_srv_ask`). The frame's arm field reads 4 (`ARM ASK`) while
+  the card waits, flag 0x0040 marks an accepted link, event 0x40 a card
+  closed without its hold. A link is accepted once an ARM held on the
+  card is taken on it, or by the console's `srv ka on`; on a link not
+  accepted the KEEPALIVE raises no heartbeat and the screen refuses every
+  ON. Image `node-srv-ask` in English and German; SECURITY.md states what
+  a central in range can and cannot do.
 - Panel: SETUP > WIRELESS > SERVO NODE binds and links the servo node
   (`shared/ui/srv_node.c`, `wireless_srv.c`, `panel_srv.c`; settings
   `snd_en`, `snd_ble`, `snd_name`). The panel sends a KEEPALIVE every
@@ -39,6 +49,37 @@ history is in git.
   clients (`BLEU_HUB_CLIENTS`, 1,240 bytes); the servo node is owner 7.
   Images `setup-wireless-srv` and `setup-wireless-srv-arm` in English and
   German.
+- The angle node judges its warm-up after power-up from the QMI8658's die
+  temperature, read once a second: WARMING while the least-squares rate
+  over the last 120s is above 0.2°C/min, rising or falling, for 10min at
+  most at a stretch. Its screen shows `WARMING UP +0.4°C/min` in amber;
+  its own ZERO and the panel's `RCNODE_OP_ZERO` are refused with
+  `ZERO AFTER WARM-UP`. The frame carries `RCNODE_ANF_WARMING` (0x0040)
+  and the rate in byte 18 (0.1°C/min), an additive change of protocol 1.
+  The panel's SETUP > WIRELESS > ANGLE NODE shows a WARM-UP row, locks
+  ZERO with `NODE WARMING UP`, and a ZERO write owed from before waits for
+  a frame of the current link without the flag; a ZERO the node refused
+  after acknowledging the write shows as `RCNODE_ANF_ZERO_REFUSED`
+  (0x0080) and is owed again;
+  runs on ANGLE SOURCE NODE show `NODE WARMING UP` in amber on the READY
+  row ANGLE and are not refused. The console's `ang` line names the state
+  and the rate.
+
+- A central sets the angle node's NODE AXIS, ARC SCALE and own LENGTH and
+  runs its 6-face CALIBRATE over the link: operations AXIS (0x0F), ARC
+  (0x10), OWNLEN (0x11) and CAL (0x12: STATUS, START, FACE, SOLVE,
+  CANCEL), with the 32-byte report `RCNODE_T_ANG_SET` (0x41) on STREAM.
+  The node's screen shows `REMOTE CALIBRATION` during a session. An
+  additive change of protocol 1.
+
+### Changed
+
+- The angle node's home hides ZERO and SETUP. On the round 1.85 a tap
+  anywhere shows them; on the C6-1.47 a 5s hold does, with a bar of its
+  progress, and a release before 5s cancels it. The touch that shows them
+  presses nothing. They hide 5s after the last touch.
+- CALIBRATE takes no face while the angle node warms up: the face begins
+  again and the step screen shows `WARMING UP` and the rate.
 
 ## 0.24.0-rc5 - 2026-12-11
 

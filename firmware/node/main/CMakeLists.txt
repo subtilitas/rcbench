@@ -21,7 +21,7 @@ if(CONFIG_RCNODE_ROLE_SERVO)
     list(APPEND SRCS node_srv.c node_srv_link.c node_srv_hb.c
                      node_srv_policy.c node_srv_poll.c node_srv_bind.c
                      node_srv_view.c node_srv_draw.c node_srv_touch.c node_srv_rail.c node_srv_pw.c
-                     node_srv_disp.c node_srv_frame.c)
+                     node_srv_disp.c node_srv_frame.c node_srv_ask.c)
 else()
     list(APPEND SRCS node_pwr.c node_pwr_sens.c)
     if(CONFIG_RCNODE_BOARD_C6_ZERO)
@@ -39,7 +39,8 @@ if(CONFIG_RCNODE_BOARD_WS185 OR CONFIG_RCNODE_BOARD_C6147)
     else()
         list(APPEND SRCS node_c6147.c)
     endif()
-    list(APPEND SRCS node_ws185_pwr.c node_ang.c node_ang_policy.c)
+    list(APPEND SRCS node_ws185_pwr.c node_ang.c node_ang_bus.c
+        node_ang_policy.c node_ang_rcal.c)
     # The screens in the bench's menu style (node_bui.h) with the rows,
     # readings and angle settings they share (node_rface.c, node_aface.c),
     # the values' model and the run's totals, the TMP1075s and the LED

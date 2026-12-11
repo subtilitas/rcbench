@@ -158,7 +158,9 @@ static void run_command(const ang_cmd_t *cmd, uint32_t now)
             ESP_LOGI(TAG, "zero at %d %d (0.01 deg)", (int)s_ctl.zero_x,
                      (int)s_ctl.zero_y);
         } else {
-            ESP_LOGW(TAG, "ZERO refused: no current angle");
+            ESP_LOGW(TAG, "ZERO refused: %s",
+                     (s_ctl.frame.flags & RCNODE_ANF_WARMING) != 0u
+                         ? "the node warms up" : "no current angle");
         }
     } else if (cmd->kind == ANG_CMD_UNZERO) {
         ESP_LOGI(TAG, "%s", ang_node_unzero(&s_ctl) ? "zero cleared"

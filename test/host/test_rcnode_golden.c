@@ -61,6 +61,7 @@ static size_t encode_any(const rcnode_pkt_t *p, uint8_t *out, size_t cap)
     case RCNODE_T_INFO:       return rcnode_enc_info(&p->u.info, out, cap);
     case RCNODE_T_CONFIG:     return rcnode_enc_config(&p->u.config, out, cap);
     case RCNODE_T_ANG:        return rcnode_enc_ang(&p->u.ang, out, cap);
+    case RCNODE_T_ANG_SET:    return rcnode_enc_ang_set(&p->u.ang_set, out, cap);
     default:                  return 0u;
     }
 }
@@ -587,10 +588,90 @@ TEST_CASE(an_angle_frame_keeps_its_bytes)
     };
     const rcnode_ang_t v = {
         {RCNODE_T_ANG, 11u, 12u}, -1234, 4500, 8660u, 9962u,
-        RCNODE_ANF_NO_YAW | RCNODE_ANF_UNCAL | RCNODE_ANF_STEEP_Y, 5u, 31,
+        RCNODE_ANF_NO_YAW | RCNODE_ANF_UNCAL | RCNODE_ANF_STEEP_Y, 5u, 31, 0,
     };
     uint8_t got[RCNODE_PKT_MAX + 8u];
     CHECK_EQ(rcnode_enc_ang(&v, got, sizeof got), sizeof want);
+    CHECK(same_bytes(got, want, sizeof want));
+    CHECK(decodes_back(want, sizeof want));
+}
+
+/* The warm-up's addition: RCNODE_ANF_WARMING (0x0040) in the flags and
+ * the rate in byte 18, -0.4°C/min here; a panel of an earlier release
+ * ignores both. */
+TEST_CASE(a_warming_angle_frame_keeps_its_bytes)
+{
+    static const uint8_t want[20] = {
+        0x40, 0x0B, 0x0C, 0x00, 0x00, 0x00, 0x2E, 0xFB, 0x94, 0x11,
+        0xD4, 0x21, 0xEA, 0x26, 0x41, 0x00, 0x05, 0x1F, 0xFC, 0x00,
+    };
+    const rcnode_ang_t v = {
+        {RCNODE_T_ANG, 11u, 12u}, -1234, 4500, 8660u, 9962u,
+        RCNODE_ANF_NO_YAW | RCNODE_ANF_WARMING, 5u, 31, -4,
+    };
+    uint8_t got[RCNODE_PKT_MAX + 8u];
+    CHECK_EQ(rcnode_enc_ang(&v, got, sizeof got), sizeof want);
+    CHECK(same_bytes(got, want, sizeof want));
+    CHECK(decodes_back(want, sizeof want));
+    rcnode_pkt_t p;
+    CHECK_EQ(rcnode_decode(want, sizeof want, &p), RCNODE_OK);
+    CHECK_EQ(p.u.ang.warm, -4);
+    CHECK((p.u.ang.flags & RCNODE_ANF_WARMING) != 0u);
+}
+
+/* The remote settings and CALIBRATE of the angle node: additive
+ * operations 0x0F to 0x12 and the packet RCNODE_T_ANG_SET (0x41). */
+TEST_CASE(the_angle_settings_writes_keep_their_bytes)
+{
+    static const uint8_t axis[2] = { 0x0F, 0x01 };
+    static const uint8_t arc[2] = { 0x10, 0x2D };
+    static const uint8_t len[3] = { 0x11, 0x78, 0x00 };
+    const rcnode_ctl_t a = {.op = RCNODE_OP_AXIS, .axis = RCNODE_AXIS_Y};
+    const rcnode_ctl_t r = {.op = RCNODE_OP_ARC, .arc_deg = 45u};
+    const rcnode_ctl_t l = {.op = RCNODE_OP_OWNLEN, .len_mm = 120u};
+    CHECK(ctl_golden(&a, axis, sizeof axis));
+    CHECK(ctl_golden(&r, arc, sizeof arc));
+    CHECK(ctl_golden(&l, len, sizeof len));
+}
+
+TEST_CASE(the_calibrate_writes_keep_their_bytes)
+{
+    static const uint8_t st[3] = { 0x12, 0x00, 0x00 };
+    static const uint8_t go[3] = { 0x12, 0x01, 0x00 };
+    static const uint8_t face[3] = { 0x12, 0x02, 0x05 };
+    static const uint8_t solve[3] = { 0x12, 0x03, 0x00 };
+    static const uint8_t cancel[3] = { 0x12, 0x04, 0x00 };
+    rcnode_ctl_t v = {.op = RCNODE_OP_CAL, .cal_cmd = RCNODE_CAL_STATUS};
+    CHECK(ctl_golden(&v, st, sizeof st));
+    v.cal_cmd = RCNODE_CAL_START;
+    CHECK(ctl_golden(&v, go, sizeof go));
+    v.cal_cmd = RCNODE_CAL_FACE;
+    v.cal_face = RCNODE_FACE_ZN;
+    CHECK(ctl_golden(&v, face, sizeof face));
+    v.cal_face = 0u;
+    v.cal_cmd = RCNODE_CAL_SOLVE;
+    CHECK(ctl_golden(&v, solve, sizeof solve));
+    v.cal_cmd = RCNODE_CAL_CANCEL;
+    CHECK(ctl_golden(&v, cancel, sizeof cancel));
+}
+
+TEST_CASE(an_angle_settings_packet_keeps_its_bytes)
+{
+    static const uint8_t want[32] = {
+        0x41, 0x07, 0x40, 0x42, 0x0F, 0x00, 0x01, 0x2D, 0x78, 0x00,
+        0x02, 0x03, 0x07, 0x01, 0xE8, 0x03, 0x04, 0x00, 0x0B, 0x00,
+        0x00, 0xFF, 0x0E, 0x00, 0x14, 0xEC, 0x02, 0x80, 0x80, 0x80,
+        0x00, 0x00,
+    };
+    const rcnode_ang_set_t v = {
+        {RCNODE_T_ANG_SET, 7u, 1000000u}, RCNODE_AXIS_Y, 45u, 120u,
+        RCNODE_ACS_GATHER, RCNODE_FACE_YN, 0x07u, RCNODE_ACW_MOVED,
+        1000u, 4u, 11u, 0u, 0xFFu,
+        RCNODE_ASF_CAL | RCNODE_ASF_SESSION | RCNODE_ASF_WARMING,
+        { 20, -20, 2, RCNODE_DG_NONE, RCNODE_DG_NONE, RCNODE_DG_NONE },
+    };
+    uint8_t got[RCNODE_PKT_MAX + 8u];
+    CHECK_EQ(rcnode_enc_ang_set(&v, got, sizeof got), sizeof want);
     CHECK(same_bytes(got, want, sizeof want));
     CHECK(decodes_back(want, sizeof want));
 }
@@ -726,6 +807,10 @@ int main(void)
     RUN(the_servo_advertising_keeps_its_bytes);
     RUN(the_power_scan_response_keeps_its_bytes);
     RUN(an_angle_frame_keeps_its_bytes);
+    RUN(a_warming_angle_frame_keeps_its_bytes);
+    RUN(the_angle_settings_writes_keep_their_bytes);
+    RUN(the_calibrate_writes_keep_their_bytes);
+    RUN(an_angle_settings_packet_keeps_its_bytes);
     RUN(the_ws185_angle_info_keeps_its_bytes);
     RUN(the_c6147_angle_info_keeps_its_bytes);
     RUN(the_zero_write_keeps_its_bytes);

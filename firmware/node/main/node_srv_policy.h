@@ -13,7 +13,8 @@
  * | Event | Result |
  * | --- | --- |
  * | no panel since the start (STANDALONE) | no heartbeat, ARM 0, every ARM refused |
- * | KEEPALIVE without the STOP flag, the IOmcu answering | heartbeat edges |
+ * | KEEPALIVE without the STOP flag, the IOmcu answering, the link accepted | heartbeat edges |
+ * | KEEPALIVE on a link not accepted | LINKED, no heartbeat, every screen ON refused |
  * | no KEEPALIVE for NODE_SRV_KA_MS (300ms) | latched PANEL LOST: no heartbeat, ARM 0, the all-off writes |
  * | BLE disconnect | the same at once |
  * | STOP op or a KEEPALIVE with the STOP flag | the same at once, latched as STOP |
@@ -25,8 +26,13 @@
  * PORT_WANT 0 on POWER, and OUTPUT 0 on SUPPLY.  They are owed from the
  * start, so the first exchanges after every link-up are these.
  *
- * A latch (PANEL LOST or STOP) ends only with an ARM the node takes: the
- * panel's 2s ARM hold.  While it stands the heartbeat stays withheld.
+ * A link is accepted once an ARM is taken on it (node_srv_pol_arm(), after
+ * the 2s hold on the node's ARM card, node_srv_ask.h), or by the console's
+ * source (node_srv_pol_accept()); a disconnect ends the acceptance.  The
+ * heartbeat and the screen's ON need an accepted link: a central that
+ * only sends KEEPALIVEs raises neither.  A latch (PANEL LOST or STOP)
+ * ends only with an ARM the node takes.  While it stands the heartbeat
+ * stays withheld.
  *
  * The switch to ARMED follows the panel's (docs/Safety.md, "The first switch
  * to ARMED after a stop"): the heartbeat resumes, the IOmcu needs
@@ -107,7 +113,7 @@ typedef enum {
 /** @brief Why the screen's ON is refused; NODE_SRV_PW_OK takes it. */
 typedef enum {
     NODE_SRV_PW_OK = 0,      /**< taken */
-    NODE_SRV_PW_NO_PANEL,    /**< STANDALONE, PANEL LOST, no BLE link or no KEEPALIVE within NODE_SRV_KA_MS */
+    NODE_SRV_PW_NO_PANEL,    /**< STANDALONE, PANEL LOST, no BLE link, a link not accepted or no KEEPALIVE within NODE_SRV_KA_MS */
     NODE_SRV_PW_STOP,        /**< a STOP latched, or the last KEEPALIVE carries the STOP flag */
     NODE_SRV_PW_NO_IOMCU,    /**< the IOmcu lost or not taken */
     NODE_SRV_PW_OFF_OWED,    /**< the all-off writes have not all been answered */
@@ -130,6 +136,7 @@ typedef struct {
     node_srv_arm_t   arm;     /**< the switch to ARMED */
     uint16_t roles;           /**< the ARM value asked for or in force */
     bool     ble;             /**< a BLE central is connected */
+    bool     accepted;        /**< this link took an ARM (the node's 2s hold), or the console's source stands */
     bool     ka_seen;         /**< a KEEPALIVE since the last latch or start */
     bool     ka_stop;         /**< the last KEEPALIVE carried the STOP flag */
     uint32_t ka_ms;           /**< when the last KEEPALIVE came */
@@ -184,6 +191,13 @@ void node_srv_pol_init(node_srv_pol_t *p, uint32_t now_ms);
 void node_srv_pol_keepalive(node_srv_pol_t *p, uint32_t now_ms, bool stop);
 
 /**
+ * @brief Accept the link without an ARM: the console's `srv ka on`, typed
+ *        on the node's USB port.  Ends with the next disconnect.
+ * @param p The state.
+ */
+void node_srv_pol_accept(node_srv_pol_t *p);
+
+/**
  * @brief STOP: SAFE, the all-off writes, no heartbeat, latched until an ARM
  *        is taken.  Taken in every state, STANDALONE included.
  * @param p      The state.
@@ -208,8 +222,10 @@ void node_srv_pol_ble(node_srv_pol_t *p, uint32_t now_ms, bool up);
 void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value);
 
 /**
- * @brief The panel's ARM: checks the preconditions and, when they hold,
- *        ends a latch and starts the switch to ARMED.
+ * @brief An ARM confirmed by the 2s hold on the node's ARM card
+ *        (node_srv_ask_confirm()): checks the preconditions and, when they
+ *        hold, accepts the link, ends a latch and starts the switch to
+ *        ARMED.
  * @param p      The state.
  * @param now_ms The clock.
  * @param roles  The ARM value: LINK_ARM_ALL or LINK_ARM_THROTTLE and

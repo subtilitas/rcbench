@@ -43,6 +43,7 @@ static void linked_at(node_srv_pol_t *p, uint32_t t0)
     node_srv_pol_step(p, t0, &o);
     node_srv_pol_off_done(p, o.off_gen);
     node_srv_pol_ble(p, t0, true);
+    node_srv_pol_accept(p);
     node_srv_pol_keepalive(p, t0, false);
     (void)node_srv_pol_events(p);
 }
@@ -156,8 +157,43 @@ TEST_CASE(the_beat_starts_on_a_keepalive_with_the_iomcu_answering)
     CHECK(!step(&p, 4u).beat);           /* board 5 */
     CHECK(node_srv_pol_identity(&p, 4u, 41u, 4u));   /* the rsn9 carrier */
     CHECK(node_srv_pol_identity(&p, 4u, 42u, 3u));
-    CHECK(step(&p, 5u).beat);
+    CHECK(!step(&p, 5u).beat);           /* the link not accepted */
     CHECK_EQ(p.panel, NODE_SRV_LINKED);
+    node_srv_pol_accept(&p);
+    CHECK(step(&p, 5u).beat);
+}
+
+TEST_CASE(a_keepalive_alone_raises_no_beat_and_no_screen_on)
+{
+    node_srv_pol_t p;
+    node_srv_out_t o;
+    node_srv_pol_init(&p, 0u);
+    node_srv_pol_answer(&p, 0u);
+    CHECK(node_srv_pol_identity(&p, 4u, 41u, 3u));
+    node_srv_pol_step(&p, 0u, &o);
+    node_srv_pol_off_done(&p, o.off_gen);
+    node_srv_pol_ble(&p, 0u, true);
+    for (uint32_t t = 0u; t <= 2000u; t += 50u) {
+        node_srv_pol_keepalive(&p, t, false);
+        node_srv_pol_answer(&p, t);
+        CHECK(!step(&p, t).beat);
+        CHECK_EQ(node_srv_pol_power_on(&p, t), NODE_SRV_PW_NO_PANEL);
+    }
+    CHECK_EQ(p.panel, NODE_SRV_LINKED);
+    /* An ARM taken accepts the link: the beat runs, SAFE keeps it. */
+    CHECK_EQ(node_srv_pol_arm(&p, 2000u, LINK_ARM_ALL), NODE_SRV_ARM_OK);
+    CHECK(step(&p, 2000u).beat);
+    node_srv_pol_safe(&p);
+    CHECK(step(&p, 2001u).beat);
+    CHECK_EQ(node_srv_pol_power_on(&p, 2001u), NODE_SRV_PW_OK);
+    /* A disconnect ends the acceptance: the next central's KEEPALIVEs
+     * raise nothing, the latch aside. */
+    node_srv_pol_ble(&p, 2010u, false);
+    node_srv_pol_ble(&p, 2020u, true);
+    node_srv_pol_keepalive(&p, 2020u, false);
+    node_srv_pol_answer(&p, 2020u);
+    CHECK(!p.accepted);
+    CHECK(!step(&p, 2020u).beat);
 }
 
 /** @brief T_ka at 299 and 300ms from @p t0. */
@@ -844,6 +880,7 @@ int main(void)
     RUN(the_all_off_writes_are_owed_from_the_start);
     RUN(a_stop_in_standalone_latches_and_owes_the_all_off_writes);
     RUN(the_beat_starts_on_a_keepalive_with_the_iomcu_answering);
+    RUN(a_keepalive_alone_raises_no_beat_and_no_screen_on);
     RUN(the_keepalive_ages_out_at_300ms_and_not_at_299ms);
     RUN(the_keepalive_age_holds_across_the_wrap);
     RUN(a_keepalive_lost_while_armed_disarms_and_latches);

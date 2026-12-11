@@ -383,9 +383,79 @@ TEST_CASE(the_controller_maps_onto_the_landscape_screen)
     CHECK_EQ(y, NSS_H - 1);
 }
 
+TEST_CASE(the_arm_card_arms_only_after_a_full_2s_hold)
+{
+    nss_model_t m;
+    rail_model(&m);
+    m.ask = true;
+    m.ask_seq = 7u;
+    nss_act_t a[4];
+    /* Anywhere on the card, the RAIL button's place and a tile's too. */
+    const gfx_rect_t r = nss_rail_rect(false);
+    const int pts[][2] = { { 160, 140 }, { r.x + 10, r.y + 10 }, { 300, 220 } };
+    for (unsigned i = 0u; i < 3u; ++i) {
+        CHECK_EQ(press_at(&m, pts[i][0], pts[i][1], 0u, 1999u, a, 4u), 0u);
+        CHECK_EQ(press_at(&m, pts[i][0], pts[i][1], 0u, 2000u, a, 4u), 1u);
+        CHECK_EQ(a[0], NSS_ACT_ASK_ARM);
+        CHECK_EQ(press_at(&m, pts[i][0], pts[i][1], 0u, 6000u, a, 4u), 1u);
+    }
+    /* The press captures the card it started on. */
+    nss_press_capture(&m, 160, 140);
+    CHECK_EQ(m.hold_on, NSS_HOLD_ASK);
+    CHECK_EQ(m.hold_seq, 7u);
+}
+
+TEST_CASE(a_release_on_the_arm_card_cancels_it_and_taps_nothing_under_it)
+{
+    nss_model_t m;
+    rail_model(&m);
+    m.ask = true;
+    nss_touch_t t;
+    nss_touch_init(&t);
+    int k = -1;
+    CHECK_EQ(nss_touch_step(&t, true, 160, 140, 0u), NSS_EV_PRESS);
+    nss_press_capture(&m, t.x, t.y);
+    CHECK_EQ(nss_act(&m, NSS_EV_PRESS, t.x, t.y, &k), NSS_ACT_NONE);
+    nss_ev_t ev = NSS_EV_NONE;
+    for (uint32_t ms = 20u; ms <= 1980u && ev == NSS_EV_NONE; ms += 20u) {
+        ev = nss_touch_step(&t, true, 160, 140, ms);
+    }
+    CHECK_EQ(ev, NSS_EV_NONE);
+    for (uint32_t ms = 2000u; ev == NSS_EV_NONE && ms < 2200u; ms += 20u) {
+        ev = nss_touch_step(&t, false, 0, 0, ms);
+    }
+    CHECK_EQ(ev, NSS_EV_TAP);
+    CHECK_EQ(nss_act(&m, ev, t.x, t.y, &k), NSS_ACT_ASK_CANCEL);
+    /* A tile's tap under the card opens nothing; the card closes. */
+    const gfx_rect_t tile = nss_tile_rect(m.n, 0u);
+    nss_press_capture(&m, tile.x + 5, tile.y + 5);
+    CHECK_EQ(nss_act(&m, NSS_EV_TAP, tile.x + 5, tile.y + 5, &k), NSS_ACT_ASK_CANCEL);
+}
+
+TEST_CASE(rail_off_on_the_arm_card_acts_on_the_press_and_holds_to_nothing)
+{
+    nss_model_t m;
+    rail_model(&m);
+    m.ask = true;
+    m.rail_asked = true;
+    const gfx_rect_t r = nss_ask_rail_rect();
+    nss_act_t a[4];
+    CHECK_EQ(press_at(&m, r.x + 10, r.y + 10, 0u, 0u, a, 4u), 1u);
+    CHECK_EQ(a[0], NSS_ACT_RAIL_OFF);
+    CHECK_EQ(press_at(&m, r.x + 10, r.y + 10, 0u, 5000u, a, 4u), 1u);
+    CHECK_EQ(a[0], NSS_ACT_RAIL_OFF);
+    /* Without the rail asked for, its place is the card's like the rest. */
+    m.rail_asked = false;
+    CHECK_EQ(press_at(&m, r.x + 10, r.y + 10, 0u, 2000u, a, 4u), 1u);
+    CHECK_EQ(a[0], NSS_ACT_ASK_ARM);
+}
+
 int main(void)
 {
     RUN(the_hold_fires_at_2000ms_and_not_at_1999ms);
+    RUN(the_arm_card_arms_only_after_a_full_2s_hold);
+    RUN(a_release_on_the_arm_card_cancels_it_and_taps_nothing_under_it);
+    RUN(rail_off_on_the_arm_card_acts_on_the_press_and_holds_to_nothing);
     RUN(a_release_at_1999ms_is_a_tap_and_never_a_hold);
     RUN(the_press_comes_on_the_first_read_and_a_gap_under_60ms_keeps_it);
     RUN(the_bar_fills_from_300ms_and_ends_with_the_hold);

@@ -177,6 +177,7 @@ size_t rcnode_len(uint8_t type)
         { RCNODE_T_CONFIG,     RCNODE_CONFIG_LEN },
         { RCNODE_T_ANG,        RCNODE_ANG_LEN },
         { RCNODE_T_SRV,        RCNODE_SRV_LEN },
+        { RCNODE_T_ANG_SET,    RCNODE_ANG_SET_LEN },
     };
     for (size_t k = 0; k < sizeof k_len / sizeof k_len[0]; ++k) {
         if (k_len[k].type == type) {
@@ -439,6 +440,8 @@ static rcnode_err_t decode_body(const uint8_t *b, rcnode_pkt_t *p)
         return rcnode_ang_body(b, &p->u.ang);
     case RCNODE_T_SRV:
         return rcnode_srv_body(b, &p->u.srv);
+    case RCNODE_T_ANG_SET:
+        return rcnode_ang_set_body(b, &p->u.ang_set);
     default: {   /* RCNODE_T_INFO: the only other type with a length */
         rcnode_info_t *i = &p->u.info;
         get_hdr(b, &i->hdr);
@@ -507,6 +510,10 @@ static size_t ctl_len(uint8_t op)
     case RCNODE_OP_ZERO:
     case RCNODE_OP_SRV_STOP:
     case RCNODE_OP_SRV_SAFE: return 1u;
+    case RCNODE_OP_AXIS:
+    case RCNODE_OP_ARC:    return 2u;
+    case RCNODE_OP_OWNLEN:
+    case RCNODE_OP_CAL:    return 3u;
     case RCNODE_OP_RUN:
     case RCNODE_OP_BLADES:
     case RCNODE_OP_LANG:
@@ -561,7 +568,7 @@ static bool ctl_in_range(const rcnode_ctl_t *c)
         return c->role == RCNODE_ROLE_POWER || c->role == RCNODE_ROLE_BALANCE
                || c->role == RCNODE_ROLE_ANGLE;
     }
-    if (c->op == RCNODE_OP_LENGTH) {
+    if (c->op == RCNODE_OP_LENGTH || c->op == RCNODE_OP_OWNLEN) {
         return rcnode_len_ok(c->len_mm);
     }
     if (c->op == RCNODE_OP_SRV_KA) {
@@ -569,6 +576,17 @@ static bool ctl_in_range(const rcnode_ctl_t *c)
     }
     if (c->op == RCNODE_OP_SRV_ARM) {
         return c->arm != 0u;
+    }
+    if (c->op == RCNODE_OP_AXIS) {
+        return c->axis <= RCNODE_AXIS_Y;
+    }
+    if (c->op == RCNODE_OP_ARC) {
+        return rcnode_arc_ok(c->arc_deg);
+    }
+    if (c->op == RCNODE_OP_CAL) {
+        return c->cal_cmd <= RCNODE_CAL_CANCEL
+               && (c->cal_cmd == RCNODE_CAL_FACE ? c->cal_face < RCNODE_FACES
+                                                 : c->cal_face == 0u);
     }
     return true;
 }
@@ -601,12 +619,19 @@ size_t rcnode_enc_ctl(const rcnode_ctl_t *c, uint8_t *out, size_t cap)
         out[1] = c->range;
     } else if (c->op == RCNODE_OP_ROLE) {
         out[1] = c->role;
-    } else if (c->op == RCNODE_OP_LENGTH) {
+    } else if (c->op == RCNODE_OP_LENGTH || c->op == RCNODE_OP_OWNLEN) {
         put16(out + 1, c->len_mm);
     } else if (c->op == RCNODE_OP_SRV_KA) {
         out[1] = c->ka;
     } else if (c->op == RCNODE_OP_SRV_ARM) {
         put16(out + 1, c->arm);
+    } else if (c->op == RCNODE_OP_AXIS) {
+        out[1] = c->axis;
+    } else if (c->op == RCNODE_OP_ARC) {
+        out[1] = c->arc_deg;
+    } else if (c->op == RCNODE_OP_CAL) {
+        out[1] = c->cal_cmd;
+        out[2] = c->cal_face;
     }
     return n;
 }
@@ -647,12 +672,19 @@ rcnode_err_t rcnode_dec_ctl(const uint8_t *b, size_t n, rcnode_ctl_t *out)
         c.range = b[1];
     } else if (c.op == RCNODE_OP_ROLE) {
         c.role = b[1];
-    } else if (c.op == RCNODE_OP_LENGTH) {
+    } else if (c.op == RCNODE_OP_LENGTH || c.op == RCNODE_OP_OWNLEN) {
         c.len_mm = get16(b + 1);
     } else if (c.op == RCNODE_OP_SRV_KA) {
         c.ka = b[1];
     } else if (c.op == RCNODE_OP_SRV_ARM) {
         c.arm = get16(b + 1);
+    } else if (c.op == RCNODE_OP_AXIS) {
+        c.axis = b[1];
+    } else if (c.op == RCNODE_OP_ARC) {
+        c.arc_deg = b[1];
+    } else if (c.op == RCNODE_OP_CAL) {
+        c.cal_cmd = b[1];
+        c.cal_face = b[2];
     }
     if (!ctl_in_range(&c)) {
         return RCNODE_ERR_RANGE;
@@ -672,7 +704,9 @@ bool rcnode_ctl_for_role(uint8_t role, uint8_t op)
         return op == RCNODE_OP_RUN || op == RCNODE_OP_OFF
                || op == RCNODE_OP_CONFIG || op == RCNODE_OP_NAME
                || op == RCNODE_OP_ROLE || op == RCNODE_OP_ZERO
-               || op == RCNODE_OP_LENGTH;
+               || op == RCNODE_OP_LENGTH || op == RCNODE_OP_AXIS
+               || op == RCNODE_OP_ARC || op == RCNODE_OP_OWNLEN
+               || op == RCNODE_OP_CAL;
     }
     if (role != RCNODE_ROLE_POWER && role != RCNODE_ROLE_BALANCE) {
         return false;

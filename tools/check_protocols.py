@@ -591,6 +591,16 @@ ASSERTED = {
         ),
     },
     "rcnode": {
+        # The link's axes and faces are the angle node's own (node_aface.h,
+        # acc_cal.h): AXIS and CAL FACE pass straight through.
+        "firmware/node/main/node_ang.c": (
+            "RCNODE_AXIS_X == NAF_AXIS_X && RCNODE_AXIS_Y == NAF_AXIS_Y",
+            "RCNODE_FACE_XP == (unsigned)ACC_CAL_X_UP"
+            " && RCNODE_FACE_ZN == (unsigned)ACC_CAL_Z_DN",
+        ),
+        "firmware/node/main/node_ang_rcal.c": (
+            "ACC_CAL_FACES == RCNODE_FACES",
+        ),
         # The node's battery thresholds are the node core's (ncore_policy.h).
         "firmware/node/main/node_policy.c": (
             "RCNODE_BAT_OFF_MV == NCORE_BAT_OFF_MV",
@@ -675,6 +685,9 @@ ASSERTED = {
             " && NODE_SRV_EV_IOMCU_LOST == RCNODE_SEV_IOMCU_LOST"
             " && NODE_SRV_EV_ARM_FAILED == RCNODE_SEV_ARM_FAILED"
             " && NODE_SRV_EV_ARMED == RCNODE_SEV_ARMED",
+            "((NODE_SRV_EV_STOP | NODE_SRV_EV_KA_LOST | NODE_SRV_EV_BLE_LOST"
+            " | NODE_SRV_EV_IOMCU_LOST | NODE_SRV_EV_ARM_FAILED"
+            " | NODE_SRV_EV_ARMED) & RCNODE_SEV_ASK_END) == 0",
         ),
         # The balance report's flags are shared/vibe's, bit for bit.
         "firmware/node/main/node_bal.c": (

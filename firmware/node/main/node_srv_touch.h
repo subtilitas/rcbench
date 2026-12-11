@@ -22,6 +22,9 @@
  * | the press on `PORT OFF` (the port's PORT_WANT bit set) | that bit cleared, at once |
  * | a hold of 2s on `HOLD 2s: PORT ON` (a port switch fitted) | that bit set, once |
  * | a hold of 2s anywhere else | resets every channel's peak, once |
+ * | the ARM card: a hold of 2s anywhere on it but RAIL OFF | the card's ARM, once (NSS_ACT_ASK_ARM) |
+ * | the ARM card: a press that ends before 2s | the card closes (NSS_ACT_ASK_CANCEL) |
+ * | the ARM card: the press on RAIL OFF | RAIL 0, at once; the card stays |
  *
  * What a hold does is decided where its press started (nss_hold_on()): a
  * press on an OFF button or on `NO PORT SWITCH` holds to nothing.  A
@@ -77,6 +80,8 @@ typedef enum {
     NSS_ACT_RAIL_OFF,     /**< RAIL 0, on the press */
     NSS_ACT_PORT_ON,      /**< the port's PORT_WANT bit set, after the hold */
     NSS_ACT_PORT_OFF,     /**< the port's PORT_WANT bit cleared, on the press */
+    NSS_ACT_ASK_ARM,      /**< the ARM card's 2s hold: node_srv_post_ask_hold(hold_seq) */
+    NSS_ACT_ASK_CANCEL,   /**< a press on the ARM card that ended before 2s */
 } nss_act_t;
 
 /**

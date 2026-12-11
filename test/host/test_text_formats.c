@@ -52,6 +52,9 @@ typedef struct {
 /* A pin is GPIO 0 to 47, a PROG PORT 1 to 9, a file an 8.3 name of 12
  * cells, an output's role name 7 cells (outputs_role_name()'s buffer). */
 static const format_args_t k_args[] = {
+    /* The angle node's warm-up rate (wireless_ang.c): -12.7 to +12.7,
+     * 0.1°C/min steps. */
+    { TX_ANODE_WARM_RATE,     { "-12.7" } },
     /* NODE ROLE (wireless_node.c): an entry's name, LEISTUNGSKNOTEN of 15
      * cells the widest, PNODE_ENTRY's field of 16. */
     { TX_NODE_ROLE_TAKEN,     { "WWWWWWWWWWWWWWWW" } },

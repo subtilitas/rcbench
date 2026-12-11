@@ -40,7 +40,7 @@ static uint16_t get16(const uint8_t *b)
  */
 static bool srv_ok(const rcnode_srv_t *s)
 {
-    return s->panel <= RCNODE_SRV_STOPPED && s->arm <= RCNODE_SRV_ARMED;
+    return s->panel <= RCNODE_SRV_STOPPED && s->arm <= RCNODE_SRV_ARM_ASK;
 }
 
 size_t rcnode_enc_srv(const rcnode_srv_t *p, uint8_t *out, size_t cap)
