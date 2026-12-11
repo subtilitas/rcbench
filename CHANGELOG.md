@@ -132,6 +132,12 @@ was closed.
 
 ### Added
 
+- Calibration plates for the angle nodes,
+  `hardware/mechanical/models/casing/lcd185_cal_plate` and
+  `c6lcd147_cal_plate` (STEP and STL, renders in `renders/casing/`): 6
+  recesses hold the node with its case and clip in the 6 positions of
+  CALIBRATE, in the steps' order, each engraved with the step's number
+  and the name the screen shows. Printed in PETG without support.
 - Releases carry the rsn9 carrier's console image as
   `rcbench-iomcu-rsn9-console-vX.Y.Z.zip`, signed like the others; its
   build's files are named `rcbench-iomcu-rsn9-console.*`. The web flasher

@@ -254,6 +254,12 @@ one is. The tag ends CALIBRATE at any step and keeps the calibration
 before. The result shows |g| of each face, `ACCEPTED` and `SAVED` with
 DONE, or `REFUSED` and `CALIBRATE AGAIN` with AGAIN and DONE.
 
+A printed plate holds the node, case and clip, in each of the 6
+positions: `lcd185_cal_plate` (`hardware/mechanical/models/casing/`),
+6 recesses numbered in the steps' order and engraved with the steps'
+names. The node lies in its recess for the 2s and is lifted out to tap
+NEXT, except in recess 1, where the glass stands over the plate.
+
 A batch of samples (one 20ms frame) feeds a step only when the |g| of
 every sample lies within 0.5g to 1.5g and every sample has the same
 dominant axis and sign as the batch's first and as the axis held. A new
