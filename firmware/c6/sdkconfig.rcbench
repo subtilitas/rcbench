@@ -3,8 +3,11 @@
 # copied project's sdkconfig.defaults.esp32c6, and check fails an image
 # whose sdkconfig lacks a line of it.
 #
-# 6 BLE (Bluetooth Low Energy) connections, the panel's host's count
-# (firmware/panel/sdkconfig.defaults): the IMU, the Dial, 3 sensor nodes
-# and 1 spare.  esp_hosted's default is 3; each connection takes about
-# 1kB of the C6's DRAM (ESP-IDF's Kconfig help).
-CONFIG_BT_LE_MAX_CONNECTIONS=6
+# 8 BLE (Bluetooth Low Energy) connections, the panel's host's count
+# (firmware/panel/sdkconfig.defaults): the IMU, the Dial, the power,
+# balance, angle and servo nodes, the label printer and a device update,
+# one for each client of the panel's hub.  esp_hosted's default is 3; each
+# connection takes about 1kB of the C6's DRAM from its heap at the
+# controller's start (ESP-IDF's Kconfig help); the static DIRAM of the
+# build is 201,939 bytes with 6 and with 8, 250,173 bytes left.
+CONFIG_BT_LE_MAX_CONNECTIONS=8

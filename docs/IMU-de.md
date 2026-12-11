@@ -165,10 +165,10 @@ Verbindung (Grund in der Konsolenzeile) verbindet sich das Panel nach
 verlangt, wird angenommen und protokolliert. Die Characteristics ACA3 und
 6DAA werden nie beschrieben.
 
-Die Verbindung der IMU ist eine von bis zu 6 am BLE-Host des Panels: Host
-und C6-Image halten je 6 Verbindungen (`CONFIG_BT_NIMBLE_MAX_CONNECTIONS`,
-`CONFIG_BT_LE_MAX_CONNECTIONS`), für die IMU, den Dial, 3 Sensorknoten und
-1 Reserve. Die IMU ist der einzige Client dieses Releases. Ihre Tokens
+Die Verbindung der IMU ist eine von bis zu 8 am BLE-Host des Panels: Host
+und C6-Image halten je 8 Verbindungen (`CONFIG_BT_NIMBLE_MAX_CONNECTIONS`,
+`CONFIG_BT_LE_MAX_CONNECTIONS`), für die IMU, den Dial, 4 Sensorknoten,
+den Etikettendrucker und ein Geräte-Update. Die IMU ist der einzige Client dieses Releases. Ihre Tokens
 tragen Owner 0. Der Hub lässt über alle Clients einen Scan oder einen
 Verbindungsaufbau zur Zeit laufen:
 
@@ -487,6 +487,6 @@ Controller-Init- und Enable-Anfragen des C6 erneut
 | der Winkel eines Laufs | der automatische Test urteilt in AS5600-Zählerständen: 360 / 4096 = 0,088° je Zähler; RUDER, AUTO, der LIMIT RUN und GEMESSEN nehmen die Grad, wie sie kommen, angezeigt auf 0,01° |
 | ein Verbindungsabbruch | ob das Funkmodul des Sensors Bytes, die es nicht senden kann, puffert oder verwirft, ist nicht bekannt; das Panel verbindet sich bei IMU EIN nach 1 000ms neu |
 | WLAN neben BLE | der C6 teilt seinen Funk zeitlich; die Wirkung auf beide ist nicht gemessen |
-| Verbindungen am Host | 6 (IMU, Dial, 3 Sensorknoten, 1 Reserve); ein C6-Image, gebaut vor `CONFIG_BT_LE_MAX_CONNECTIONS=6`, hält 5, eines vor `=5` hält 3; die IMU neben anderen Verbindungen ist nicht gemessen |
+| Verbindungen am Host | 8 (IMU, Dial, 4 Sensorknoten, Etikettendrucker, Geräte-Update); ein C6-Image, gebaut vor `CONFIG_BT_LE_MAX_CONNECTIONS=8`, hält 6, eines vor `=6` hält 5, eines vor `=5` hält 3; die IMU neben anderen Verbindungen ist nicht gemessen |
 | Schreiben | ob ein Schreiben auf 8841 den Sensor erreicht, ist nicht gemessen |
 | das Alter des Messwerts | veraltet nach 300ms |

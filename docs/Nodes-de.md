@@ -1204,9 +1204,7 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
   ([Nodes-setup](Nodes-setup-de.md#aktuelle-einschränkungen)).
 
 - Der Servoknoten nimmt kein THROTTLE über Bluetooth LE an und
-  aktualisiert den Core2350B nicht. Das Panel hält 6 Verbindungen: mit
-  IMU, Dial, Leistungs-, Auswucht- und Winkelknoten belegt er die Reserve
-  von Etikettendrucker und Geräte-Update.
+  aktualisiert den Core2350B nicht.
 
 - Das Panel verbindet sich mit dem Leistungsknoten und mit dem
   Auswuchtknoten (SETUP > WIRELESS,

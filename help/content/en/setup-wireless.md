@@ -236,7 +236,7 @@ The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 or a Waveshare ESP32-C6-To
 | `CONNECTED, NO ANGLE` | no angle frame for 300ms |
 | `SENDING ANGLES` | an angle frame within the last 300ms |
 
-The panel holds 6 Bluetooth LE links: the IMU, the Dial, the three nodes and 1 spare for the label printer or a device update. A C6 radio image built for 5 links refuses the sixth: a print then ends at once with `NO FREE RADIO CONNECTION`. The panel does not update its C6 on its own; HOLD 2s TO REINSTALL THE C6 RADIO on [Single updates](updates.md#single-updates) installs the 6-link image.
+The panel holds 8 Bluetooth LE links, one for each device: the IMU, the Dial, the four nodes, the label printer and a device update. A C6 radio image from an earlier release holds 5 or 6 and refuses the connect past that: a print then ends at once with `NO FREE RADIO CONNECTION`. The panel does not update its C6 on its own; HOLD 2s TO REINSTALL THE C6 RADIO on [Single updates](updates.md#single-updates) installs the 8-link image.
 
 `OFF`, `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `SCANNING` and `CONNECTING` read as for the Dial.
 

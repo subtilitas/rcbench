@@ -50,6 +50,13 @@ history is in git.
   CONFIRM ON THE SERVO NODE, RAIL ON and PORTS ON first. A servo node lost with an output on is an error
   of the panel: SAFE and every output off. The Bluetooth LE hub holds 8
   clients (`BLEU_HUB_CLIENTS`, 1,240 bytes); the servo node is owner 7.
+  The panel's NimBLE host and the C6 radio image hold 8 links
+  (`CONFIG_BT_NIMBLE_MAX_CONNECTIONS=8`, `CONFIG_BT_LE_MAX_CONNECTIONS=8`,
+  `CONFIG_BT_NIMBLE_GATT_MAX_PROCS=16`), one for each client of the hub;
+  the static internal RAM of both builds is the same as at 6 (panel
+  315,752 bytes left, C6 250,173 bytes left); the C6's controller takes
+  about 1kB more of its heap per link at its start. A C6 image from an
+  earlier release keeps 5 or 6 until HOLD 2s TO REINSTALL THE C6 RADIO.
   Images `setup-wireless-srv` and `setup-wireless-srv-arm` in English and
   German.
 - The angle node judges its warm-up after power-up from the QMI8658's die

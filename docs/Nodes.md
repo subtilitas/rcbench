@@ -1142,7 +1142,7 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
   ([Nodes-setup](Nodes-setup.md#current-limitations)).
 
 - The servo node takes no THROTTLE over Bluetooth LE and does not update
-  the Core2350B. With 5 other links up it takes the panel's 6th, the spare.
+  the Core2350B.
 
 - The panel connects to the power node and to the balance node (SETUP >
   WIRELESS, [Balancing](Balance.md#measuring-with-the-balance-node)).
