@@ -168,7 +168,7 @@ test('panel: "Keep settings" off writes the whole image and erases the NVS bytes
 
 for (const [board, next, not] of [
   ['dial', ['Next: the Dial shows NOT BOUND', 'Weiter: Das Dial zeigt NOT BOUND'], ['keeps its settings', 'behält seine Einstellungen']],
-  ['node-display', ['a node bound before stays bound', 'Ein schon gebundener Knoten bleibt gebunden'], ['', '']],
+  ['node-display', ['a node bound before stays bound', 'Ein schon gebundenes Modul bleibt gebunden'], ['', '']],
 ] as const) {
   test(`${board}: "Keep settings" off erases the NVS, and Done names the next step for an erased board`, async ({ page }) => {
     await setup(page, { esp: { chipId: 9 } });

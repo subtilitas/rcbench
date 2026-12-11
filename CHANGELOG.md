@@ -115,6 +115,12 @@ history is in git.
 
 ### Changed
 
+- German UI, docs, web help, web flasher and privacy notice say Modul for
+  node: Leistungsmodul, Auswuchtmodul, Winkelmodul, Servomodul,
+  Anzeigemodul, MODUL SUCHEN, Modulakku, the WIRELESS tile
+  `IMU, DIAL, MODULE, DRUCKER`. The German wiki anchors follow the
+  headings (`#das-winkelmodul-als-winkelquelle`,
+  `#wireless-das-leistungsmodul`). English text keeps node.
 - The angle node's home hides ZERO and SETUP. On the round 1.85 a tap
   anywhere shows them; on the C6-1.47 a 5s hold does, with a bar of its
   progress, and a release before 5s cancels it. The touch that shows them
