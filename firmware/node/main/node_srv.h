@@ -24,6 +24,7 @@
 
 #include "link_pages.h"
 #include "node_srv_policy.h"
+#include "rcnode.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -189,6 +190,15 @@ void node_srv_hb_set(bool level);
 
 /** @brief Hold RUN low for NODE_SRV_RUN_PULSE_MS: IO14 high, then low. */
 void node_srv_hb_run_pulse(void);
+
+/**
+ * @brief A control write of the panel, from the GATT callback: KEEPALIVE,
+ *        STOP, ARM and SAFE posted to `srv` at once.
+ * @param c The decoded write.
+ * @return true when it was one of those four; false leaves it to the
+ *         node task (LANG).
+ */
+bool node_srv_ble_control(const rcnode_ctl_t *c);
 
 /** @brief Register the console's `srv` command. */
 void node_srv_console_register(void);

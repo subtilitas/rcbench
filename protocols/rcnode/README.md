@@ -5,14 +5,15 @@ sensor nodes: the power node, an ESP32-C6 that reads an INA228 on the
 ESC's (electronic speed controller's) XT60 power path, and the balance
 node, an ESP32-C6 with a vibration sensor and an index sensor, and the
 angle node, a Waveshare ESP32-S3-Touch-LCD-1.85 or ESP32-C6-Touch-LCD-1.47
-that reads a control surface's deflection from its accelerometer. A node sends finished
-readings. The node firmware (`firmware/node`) encodes the
+that reads a control surface's deflection from its accelerometer, and the
+servo node, the remote servo node's ES3C28P beside its IOmcu. A node sends
+finished readings. The node firmware (`firmware/node`) encodes the
 packets, the panel decodes them, and the host suite holds both to one
 layout.
 
 | Part | Files | Depends on |
 |---|---|---|
-| Core | `rcnode.c`, `rcnode_win.c`, `rcnode_adv.c`, `rcnode_cfg.c`, `rcnode_ang.c`, `rcnode_int.h`, `include/rcnode.h` | C11 standard headers |
+| Core | `rcnode.c`, `rcnode_win.c`, `rcnode_adv.c`, `rcnode_cfg.c`, `rcnode_ang.c`, `rcnode_srv.c`, `rcnode_int.h`, `include/rcnode.h` | C11 standard headers |
 | RP2350 pin driver | none | |
 
 The module has no pin driver. A node is a GATT (generic attribute profile)
@@ -33,8 +34,9 @@ server on its own Bluetooth stack. The caller moves the bytes.
   that are not defined.
 - All packets are 20 bytes or fewer, which fits the default ATT (attribute
   protocol) MTU (maximum transmission unit) of 23, except the balance
-  report: 24 bytes, which needs an MTU of 27 or more, and CONFIG: 30 bytes
-  (`RCNODE_PKT_MAX`), which needs 33 or more. The node and the panel ask
+  report: 24 bytes, which needs an MTU of 27 or more, the servo frame: 26
+  bytes, which needs 29 or more, and CONFIG: 30 bytes, 32 with LENGTH
+  (`RCNODE_PKT_MAX`), which needs 33 or 35 or more. The node and the panel ask
   for an MTU of 247.
 - The service and characteristic UUIDs (universally unique identifiers)
   share the base `72636265-6E63-6800-XXXX-000000000000`. The first 7 bytes
@@ -43,7 +45,7 @@ server on its own Bluetooth stack. The caller moves the bytes.
 | XXXX | Characteristic | Properties | Content |
 |---|---|---|---|
 | 0100 | the node service | | |
-| 0101 | STREAM | NOTIFY | power: windows, accumulators, run extremes; balance: reports; both: `RCNODE_T_STATUS` |
+| 0101 | STREAM | NOTIFY | power: windows, accumulators, run extremes; balance: reports; angle: frames; servo: the servo frame; every role: `RCNODE_T_STATUS` |
 | 0102 | STATUS | READ, NOTIFY | `RCNODE_T_STATUS`, notified every 1000ms |
 | 0103 | CONTROL | WRITE, WRITE WITHOUT RESPONSE | 1 to 17 bytes (`RCNODE_CTL_MAX`), below |
 | 0104 | INFO | READ | `RCNODE_T_INFO` |
@@ -60,6 +62,7 @@ server on its own Bluetooth stack. The caller moves the bytes.
 | 0x31 | `RCNODE_T_INFO` | INFO | 20 bytes | on a read |
 | 0x32 | `RCNODE_T_CONFIG` | STREAM | 30 bytes; 32 bytes with LENGTH | after CONFIG on the link, at once and after each change |
 | 0x40 | `RCNODE_T_ANG` | STREAM | 20 bytes | every 20ms |
+| 0x50 | `RCNODE_T_SRV` | STREAM | 26 bytes | every 100ms |
 
 The byte tables of each packet are in `include/rcnode.h`, beside its
 struct.
@@ -180,6 +183,23 @@ types only.
   the decoder ignores bytes 18-19 and keeps flag bits that are not
   defined.
 
+- **Servo frame.** The servo node's state every 100ms
+  (`RCNODE_SRV_MS`): the node's view of the panel (`RCNODE_SRV_STANDALONE`
+  0, `_LINKED` 1, `_LOST` 2, `_STOPPED` 3), the switch to ARMED
+  (`RCNODE_SRV_SAFE` 0, `_ARM_WAIT` 1, `_ARM_WRITE` 2, `_ARMED` 3), 16
+  bits of flags (`RCNODE_SF_BEAT` the heartbeat wire edges, `_IOMCU` the
+  IOmcu's IDENTITY taken, `_IOMCU_LOST` no answer for 1000ms, `_RAIL_BUSY`
+  the node's screen switches the rail on, `_KA_STOP` the last KEEPALIVE
+  carried STOP, `_RAIL` POWER's RAIL reads 1), the IOmcu's board (3 or 4,
+  0 before IDENTITY) and protocol minor, its STATUS FAULTS, POWER's
+  TRIPPED, FITTED and PORT_ON (bit k port k), the rail and the input in mV
+  (board 4: POWER RAIL_V_MV and VIN_MV; board 3: SUPPLY V_MV and VIN_MV,
+  the PD mini that feeds its rail; 0 unread), the events since the last
+  frame (`RCNODE_SEV_*`: STOP taken, KEEPALIVE lost, link lost, IOmcu
+  lost, ARM failed, ARMED) and 1 byte 0. The encoder and the decoder
+  refuse a panel field past 3 and an arm field past 3; the decoder
+  ignores byte 25.
+
 ### Control
 
 | Byte 0 | Operation | Bytes | Value | Roles |
@@ -198,6 +218,10 @@ types only.
 | 0x0C | ROLE | 2 | `RCNODE_ROLE_POWER` (1), `RCNODE_ROLE_BALANCE` (2) or `RCNODE_ROLE_ANGLE` (4): the role the node keeps and restarts in | power, balance, angle |
 | 0x0D | ZERO | 1 | | angle |
 | 0x0E | LENGTH | 3 | 16 bits, 0 or 10 to 500: the control surface's length from the hinge line to the trailing edge in mm (`RCNODE_LEN_MIN_MM`, `RCNODE_LEN_MAX_MM`, `rcnode_len_ok()`); 0 is none | angle |
+| 0x0F | SRV_KA | 2 | flags: `RCNODE_KA_STOP` (0x01), the panel stands stopped; every other bit refused | servo |
+| 0x10 | SRV_STOP | 1 | | servo |
+| 0x11 | SRV_ARM | 3 | 16 bits, not 0: the IOmcu's ARM value | servo |
+| 0x12 | SRV_SAFE | 1 | | servo |
 
 The angle role takes RUN, OFF, CONFIG, NAME, ROLE, ZERO and LENGTH; it
 has no deep sleep and refuses SLEEP. ZERO makes the node's own screen read
@@ -209,6 +233,17 @@ the link stands, never stores it, and goes back to its own LENGTH setting
 when the link ends or a LENGTH of 0 comes. The panel writes it only while
 its own LENGTH is set, and 0 once after its LENGTH was cleared. A node
 built before LENGTH refuses it by its operation (ATT error 0x13).
+
+The servo role takes LANG, SRV_KA, SRV_STOP, SRV_ARM and SRV_SAFE. SRV_KA
+is the panel's keep-alive: the node edges its
+heartbeat wire while one without `RCNODE_KA_STOP` is younger than 300ms
+and the link stands. A SRV_KA with `RCNODE_KA_STOP`, a SRV_STOP, a
+KEEPALIVE 300ms old and the link's end each latch the node: no edge, every
+output off, until an ARM the node takes. SRV_ARM follows the panel's 2s
+hold, SRV_SAFE writes ARM 0 without a latch. The node's policy is
+`firmware/node/main/node_srv_policy.h`. A node built before these four
+refuses them by their operation (ATT error 0x13), and a central built
+before them never links a servo node.
 
 **Unbind.** The flag `RCNODE_ST_UNBIND` (0x0080) in STATUS says the
 node's PWR key was held 10s: the central forgets the node, as its own
@@ -281,8 +316,9 @@ unknown age is the oldest, and equal ages or two unknown go to the node.
   prefix names, 0 for another name.
 - Role 3 (`RCNODE_ROLE_SERVO`), the remote servo node's ES3C28P, has its
   name and its advertising. `rcnode_adv_match()`, `rcnode_adv_maker_role()`
-  and `rcnode_name_role()` give role 0 for it, and no packet or control op
-  of this module is the servo role's.
+  and `rcnode_name_role()` give role 3 for it, so the panel's scan for
+  servo nodes lists it by its manufacturer data and the scans for the
+  other roles count it as hidden.
 - Role 4 (`RCNODE_ROLE_ANGLE`) has its name and its advertising as well.
   `rcnode_adv_match()`, `rcnode_adv_maker_role()` and `rcnode_name_role()`
   give role 4 for it, so the panel's scan for angle nodes lists it by its
@@ -319,6 +355,7 @@ size_t       rcnode_enc_bal_report(const rcnode_bal_report_t *p, uint8_t *out, s
 size_t       rcnode_enc_status(const rcnode_status_t *p, uint8_t *out, size_t cap);
 size_t       rcnode_enc_info(const rcnode_info_t *p, uint8_t *out, size_t cap);
 size_t       rcnode_enc_ang(const rcnode_ang_t *p, uint8_t *out, size_t cap);
+size_t       rcnode_enc_srv(const rcnode_srv_t *p, uint8_t *out, size_t cap);
 float        rcnode_ang_deg(int16_t cdeg);
 float        rcnode_ang_g(uint16_t steps);
 rcnode_err_t rcnode_decode(const uint8_t *b, size_t n, rcnode_pkt_t *out);

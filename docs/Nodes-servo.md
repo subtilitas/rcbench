@@ -243,6 +243,44 @@ panel and a lost IOmcu switch the rail off through the node's all-off
 writes ([The servo node](Nodes.md#the-servo-node)), whatever the screen
 shows.
 
+## The panel's link
+
+The panel reaches the servo node through the node service of
+`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Four control
+writes are the servo role's; the GATT (generic attribute profile) callback
+hands them to the `srv` task at once, beside the node task's queue, so a
+STOP never waits behind another write (`node_srv_frame.c`).
+
+| Write | Bytes | Node does |
+| --- | --- | --- |
+| SRV_KA (0x0F), flags 0 | 2 | a KEEPALIVE: LINKED from STANDALONE, the heartbeat edges while the IOmcu answers |
+| SRV_KA, `RCNODE_KA_STOP` (0x01) | 2 | a KEEPALIVE that latches STOP: no edge, the all-off writes |
+| SRV_STOP (0x10) | 1 | STOP, latched |
+| SRV_ARM (0x11) | 3 | ARM with the 16-bit value, under [Safety on the servo node](Nodes.md#safety-on-the-servo-node); ends a latch |
+| SRV_SAFE (0x12) | 1 | ARM 0 written at once, no latch |
+| LANG (0x06) | 2 | the screen's language, through the node task |
+
+The node takes no other write: ATT error 0x13.
+
+Every 100ms the node sends its state on STREAM as `RCNODE_T_SRV`, 26 bytes,
+beside STATUS every 1000ms:
+
+| Field | Content |
+| --- | --- |
+| panel | `STANDALONE` 0, `LINKED` 1, `PANEL LOST` 2, `STOP` 3 |
+| arm | `SAFE` 0, `ARM WAIT` 1, `ARM WRITE` 2, `ARMED` 3 |
+| flags | the heartbeat edges; IDENTITY taken; the IOmcu lost; the screen's RAIL ON under way; the last KEEPALIVE carried STOP; RAIL reads 1 |
+| board, minor | IDENTITY's board (3 or 4) and protocol minor; 0 before IDENTITY |
+| faults | STATUS FAULTS |
+| tripped, fitted, port_on | POWER TRIPPED, FITTED and PORT_ON, bit k port k |
+| rail_mv, vin_mv | board 4: POWER RAIL_V_MV and VIN_MV; board 3: SUPPLY V_MV and VIN_MV, the PD mini that feeds the rail; 0 unread |
+| events | since the last frame: STOP taken, KEEPALIVE lost, link lost, IOmcu lost, ARM failed, ARMED |
+
+The IOmcu's fields read 0 until IDENTITY is taken. A frame the queue drops
+drops its events with it; the state fields of the next frame stand for
+them. The ATT MTU (maximum transmission unit) has to be 29 or more; the
+node asks for 247.
+
 ## The pages it reads
 
 The rows from PASS on in the table of

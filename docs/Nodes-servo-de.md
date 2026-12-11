@@ -262,6 +262,45 @@ Alles-aus-Schreibvorgänge des Knotens aus
 ([Der Servoknoten](Nodes-de.md#der-servoknoten)), was immer der
 Bildschirm zeigt.
 
+## Die Verbindung zum Panel
+
+Das Panel erreicht den Servoknoten über den Knotendienst von
+`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Vier
+Steuer-Writes gehören der Servorolle; der GATT-Callback (Generic Attribute
+Profile) gibt sie sofort an den Task `srv`, neben der Warteschlange des
+Knoten-Tasks, damit ein STOP nie hinter einem anderen Write wartet
+(`node_srv_frame.c`).
+
+| Write | Bytes | Der Knoten tut |
+| --- | --- | --- |
+| SRV_KA (0x0F), Flags 0 | 2 | ein KEEPALIVE: LINKED aus STANDALONE, der Heartbeat läuft, solange der IOmcu antwortet |
+| SRV_KA, `RCNODE_KA_STOP` (0x01) | 2 | ein KEEPALIVE, das STOP hält: keine Flanke, die Aus-Schreibvorgänge |
+| SRV_STOP (0x10) | 1 | STOP, gehalten |
+| SRV_ARM (0x11) | 3 | ARM mit dem 16-Bit-Wert, nach [Sicherheit am Servoknoten](Nodes-de.md#sicherheit-am-servoknoten); beendet ein Halten |
+| SRV_SAFE (0x12) | 1 | ARM 0 sofort geschrieben, kein Halten |
+| LANG (0x06) | 2 | die Sprache des Bildschirms, über den Knoten-Task |
+
+Einen anderen Write nimmt der Knoten nicht an: ATT-Fehler 0x13.
+
+Alle 100ms sendet der Knoten seinen Zustand auf STREAM als
+`RCNODE_T_SRV`, 26 Bytes, neben STATUS alle 1000ms:
+
+| Feld | Inhalt |
+| --- | --- |
+| panel | `STANDALONE` 0, `LINKED` 1, `PANEL LOST` 2, `STOP` 3 |
+| arm | `SAFE` 0, `ARM WAIT` 1, `ARM WRITE` 2, `ARMED` 3 |
+| flags | der Heartbeat läuft; IDENTITY angenommen; der IOmcu verloren; das RAIL ON des Bildschirms läuft; das letzte KEEPALIVE trug STOP; RAIL liest 1 |
+| board, minor | Board (3 oder 4) und Protokoll-Minor aus IDENTITY; 0 vor IDENTITY |
+| faults | STATUS FAULTS |
+| tripped, fitted, port_on | POWER TRIPPED, FITTED und PORT_ON, Bit k Port k |
+| rail_mv, vin_mv | Board 4: POWER RAIL_V_MV und VIN_MV; Board 3: SUPPLY V_MV und VIN_MV, der PD mini, der die Schiene speist; 0 ungelesen |
+| events | seit dem letzten Frame: STOP angenommen, KEEPALIVE verloren, Verbindung verloren, IOmcu verloren, ARM gescheitert, ARMED |
+
+Die Felder des IOmcu lesen 0, bis IDENTITY angenommen ist. Ein Frame, den
+die Warteschlange verwirft, verwirft seine Ereignisse mit; die
+Zustandsfelder des nächsten Frames stehen für sie. Die ATT-MTU (Maximum
+Transmission Unit) muss 29 oder mehr sein; der Knoten fragt 247 an.
+
 ## Die gelesenen Seiten
 
 Die Zeilen ab PASS in der Tabelle von

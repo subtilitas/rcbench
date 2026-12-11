@@ -26,6 +26,17 @@ extern "C" {
  */
 rcnode_err_t rcnode_ang_body(const uint8_t *b, rcnode_ang_t *a);
 
+/**
+ * @brief Decode the body of an RCNODE_T_SRV whose type and length are
+ *        checked.
+ *
+ * @param b The RCNODE_SRV_LEN bytes.
+ * @param s Receives the frame, its header included.
+ * @return RCNODE_OK, or RCNODE_ERR_RANGE for a panel or arm field past its
+ *         last value.
+ */
+rcnode_err_t rcnode_srv_body(const uint8_t *b, rcnode_srv_t *s);
+
 #ifdef __cplusplus
 }
 #endif

@@ -859,13 +859,13 @@ TEST_CASE(the_advertising_has_its_bytes_and_matches_its_role)
     CHECK(rcnode_adv_match(ad, 29, &role));
     CHECK_EQ(role, RCNODE_ROLE_BALANCE);
 
-    /* The servo node advertises its role byte 3. */
+    /* The servo node advertises its role byte 3, and a scan reads it. */
     CHECK_EQ(rcnode_adv_build(RCNODE_ROLE_SERVO, addr, ad, sizeof ad), 29);
     CHECK_EQ(ad[28], RCNODE_ROLE_SERVO);
     CHECK(rcnode_adv_match(ad, 29, &role));
-    CHECK_EQ(role, 0);
-    CHECK_EQ(rcnode_adv_maker_role(ad, 29), 0);
-    CHECK_EQ(rcnode_name_role("rcbench-srv-3456"), 0);
+    CHECK_EQ(role, RCNODE_ROLE_SERVO);
+    CHECK_EQ(rcnode_adv_maker_role(ad, 29), RCNODE_ROLE_SERVO);
+    CHECK_EQ(rcnode_name_role("rcbench-srv-3456"), RCNODE_ROLE_SERVO);
     CHECK_EQ(rcnode_adv_build(5u, addr, ad, sizeof ad), 0);
 
     /* the service UUID alone, as a report cut after it, matches with no

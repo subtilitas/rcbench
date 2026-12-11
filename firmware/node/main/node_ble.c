@@ -33,6 +33,9 @@
 #include "freertos/task.h"
 #include "host/ble_hs.h"
 #include "nc_ble.h"
+#if CONFIG_RCNODE_ROLE_SERVO
+#include "node_srv.h"
+#endif
 
 /** @brief The image's update kind, which an update over Bluetooth LE
  *         checks (node_board.h): kind 0 is no device's, so the servo node
@@ -130,6 +133,13 @@ static int chr_access(uint16_t conn, uint16_t attr,
         if (e != RCNODE_OK || !rcnode_ctl_for_role(s_role, c.op)) {
             return BLE_ATT_ERR_VALUE_NOT_ALLOWED;
         }
+#if CONFIG_RCNODE_ROLE_SERVO
+        /* The panel's KEEPALIVE, STOP, ARM and SAFE to `srv` at once:
+         * none waits behind the node task's queue. */
+        if (node_srv_ble_control(&c)) {
+            return 0;
+        }
+#endif
         node_control_post(&c);
         return 0;
     }

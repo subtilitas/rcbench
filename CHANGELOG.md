@@ -6,6 +6,25 @@ history is in git.
 
 ## Unreleased
 
+### Added
+
+- `protocols/rcnode`: the servo node's control writes SRV_KA (0x0F, 2
+  bytes, flag `RCNODE_KA_STOP`), SRV_STOP (0x10), SRV_ARM (0x11, 3 bytes,
+  the ARM value) and SRV_SAFE (0x12), and its state frame `RCNODE_T_SRV`
+  (0x50, 26 bytes, every 100ms on STREAM): the node's view of the panel,
+  the switch to ARMED, the heartbeat, the IOmcu's board, protocol minor
+  and faults, POWER's RAIL, TRIPPED, FITTED and PORT_ON, the rail and
+  input voltages and the events since the last frame. The servo role
+  takes these four and LANG. `rcnode_adv_match()`,
+  `rcnode_adv_maker_role()` and `rcnode_name_role()` give role 3 for a
+  servo node. RCNODE_PROTO stays 1: a node built before refuses the
+  writes by their operation (ATT error 0x13).
+- Servo node: the four writes go from the GATT callback to the `srv`
+  task at once, so a KEEPALIVE from the panel edges the heartbeat wire
+  and a STOP latches without waiting behind the node task's queue. The
+  node sends `RCNODE_T_SRV` every 100ms (`node_srv_frame.c`, host suite
+  `test_node_srv_frame`).
+
 ## 0.24.0-rc5 - 2026-12-11
 
 0.24.0-rc5 is the fifth release candidate of 0.24.0. A release

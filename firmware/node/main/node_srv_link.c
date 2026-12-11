@@ -45,6 +45,7 @@
 #include "node.h"
 #include "node_srv.h"
 #include "node_srv_bind.h"
+#include "node_srv_frame.h"
 #include "node_srv_poll.h"
 #include "node_srv_pw.h"
 
@@ -118,6 +119,8 @@ static nsp_t           s_pw;         /**< the screen's switch (node_srv_pw.h) */
 static uint8_t         s_pw_seq;     /**< s_pw's end.seq last put into the view */
 static atomic_uint     s_pw_off_req; /**< the screen's OFFs posted: NODE_SRV_PW_RAIL, port bits */
 static bool            s_noretry;    /**< the exchange is sent once: an ON */
+static uint8_t         s_frame_ev;   /**< NODE_SRV_EV_* since the last RCNODE_T_SRV */
+static uint32_t        s_frame_ms;   /**< when the last RCNODE_T_SRV went */
 /** @brief The pause before IDENTITY is asked again after a refusal, ms. */
 #define SRV_IDENT_RETRY_MS 500u
 
@@ -273,6 +276,32 @@ static void log_events(uint8_t ev)
 }
 
 /**
+ * @brief The node's state to the panel: one RCNODE_T_SRV on STREAM every
+ *        RCNODE_SRV_MS (100ms), with the events collected since the last.
+ *        Only this task writes s_view, so it reads it without the lock.
+ * @param now The clock.
+ */
+static void frame_step(uint32_t now)
+{
+    if (!mstime_elapsed(now, s_frame_ms, RCNODE_SRV_MS)) {
+        return;
+    }
+    s_frame_ms = now;
+    rcnode_srv_t f;
+    memset(&f, 0, sizeof f);
+    f.hdr.seq = node_ble_stream_seq();
+    f.hdr.t_node = (uint32_t)node_us();
+    node_srv_frame_fill(&s_view, s_frame_ev, &f);
+    uint8_t b[RCNODE_SRV_LEN];
+    if (rcnode_enc_srv(&f, b, sizeof b) == sizeof b) {
+        node_ble_stream(b, sizeof b);
+        /* An event dropped with the frame (no subscriber, a full queue)
+         * is gone: the panel reads the state, the events only name it. */
+        s_frame_ev = 0u;
+    }
+}
+
+/**
  * @brief The pump: the panel's operations into the policy, its step, the
  *        heartbeat and the RUN pulse.  Runs at least every 2ms while the
  *        task runs, inside exchanges as well.
@@ -354,7 +383,9 @@ static void pump(void)
         node_srv_hb_set(level);
         beats = 1u;
     }
-    log_events(node_srv_pol_events(&s_pol));
+    const uint8_t taken = node_srv_pol_events(&s_pol);
+    log_events(taken);
+    s_frame_ev |= taken;
     taskENTER_CRITICAL(&s_view_mux);
     s_view.pol = s_pol;
     s_view.beat = s_out.beat;
@@ -363,6 +394,7 @@ static void pump(void)
     s_view.beats += beats;
     s_view.refused = s_refused;
     taskEXIT_CRITICAL(&s_view_mux);
+    frame_step(now);
 }
 
 /**

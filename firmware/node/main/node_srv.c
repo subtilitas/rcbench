@@ -22,6 +22,7 @@
  */
 #include "node.h"
 #include "node_srv.h"
+#include "node_srv_frame.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -59,6 +60,19 @@ static void srv_start(void)
     node_srv_hb_init();
     node_srv_link_start();
     node_srv_disp_start();
+}
+
+/** @brief Where the panel's servo operations go. */
+static const node_srv_sink_t k_sink = {
+    .keepalive = node_srv_post_keepalive,
+    .stop = node_srv_post_stop,
+    .arm = node_srv_post_arm,
+    .safe = node_srv_post_safe,
+};
+
+bool node_srv_ble_control(const rcnode_ctl_t *c)
+{
+    return node_srv_frame_control(c, &k_sink);
 }
 
 /** @brief LANG for the screen; no other control op of the power or balance
