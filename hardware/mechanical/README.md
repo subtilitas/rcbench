@@ -73,6 +73,7 @@ bounding box, x by y by z.
 | `lcd185_clip.step`, `lcd185_clip.stl` | clip for the case on control surfaces 2 to 6mm thick: upper plate with 2 pyramids 4 x 4 x 1.6mm and an M3 countersink, loop 8.4mm inside, tongue with lead-in; strip 2.4mm, 30mm wide; 7.9cm3; prints on its side | 59.6 x 30.0 x 14.8 |
 | `lcd185_light_pipe.step`, `lcd185_light_pipe.stl` | light pipe for the LED CHG or PWR of the case `lcd185_case`: shank 1.8mm, collar 2.6 x 0.6mm; print 2 in clear PETG, standing on the collar | 2.6 x 2.6 x 1.7 |
 | `rcbench_case.step` | bench enclosure, the owner's Onshape export: assembly `rcbench_case` of 4 solids in 2 levels, 989610 bytes; each solid is valid by OpenCASCADE's check | 172.0 x 109.8 x 37.0 |
+| `rcbench_case_body.step`, `rcbench_case_body.stl` | bench enclosure body without the XT60 connector and its 2 contacts, from `rcbench_case.step`: one valid solid of 122.08cm3 in the export's frame. The STEP is plain AP214 with no assembly levels and the export's grey (sRGB 165, 165, 165), 2137835 bytes, and opens in Fusion 360 and other CAD. The STL is binary for printing, 403830 triangles, 20.2MB, meshed with a chordal deviation of 0.005mm and an angular deflection of 0.1rad (absolute) | 171.3 x 109.2 x 36.8 |
 
 ## Parts and assemblies (`models/parts/`)
 

@@ -64,6 +64,7 @@
 #include "iomcu_rsn9_hw.h"
 #include "rail_bind.h"
 #include "rsn9_glue.h"
+#include "rsn9_kv.h"
 #include "rsn9_pins.h"
 #include "rsn9_power.h"
 #include "rsn9_rail.h"
@@ -299,6 +300,28 @@ uint8_t rsn9_ctl_test(uint8_t tests)
 bool rsn9_ctl_busy(void)
 {
     return rsn9_power_busy(s_g.ctl.state);
+}
+
+size_t rsn9_ctl_kv(char *buf, size_t cap)
+{
+    rsn9_status_t st;
+    rsn9_rail_status(&s_g.ctl, &st);
+    uint16_t pw[RSN9_KV_POWER_REGS];
+    rsn9_glue_page_rd(&s_g, rsn9_pause_reg(), 0u, (uint8_t)RSN9_KV_POWER_REGS,
+                      pw);
+    const rsn9_hw_t *hw = rsn9_hw();
+    const rsn9_kv_hw_t pins = {
+        .kept      = s_g.kept,
+        .asked     = s_g.req_on,
+        .rail_en   = rsn9_rail_en_level(),
+        .cut       = rsn9_cut(),
+        .hb        = hw->hb_running(hw->ctx),
+        .crit_n    = hw->crit_n(hw->ctx),
+        .tps_int_n = hw->tps_int_n(hw->ctx),
+    };
+    rsn9_kv_t kv;
+    rsn9_kv_fill(&st, pw, &pins, &kv);
+    return rsn9_kv_format(&kv, buf, cap);
 }
 
 #endif /* IOMCU_BOARD_RSN9 */

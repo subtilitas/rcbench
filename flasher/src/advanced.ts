@@ -92,7 +92,11 @@ async function loadFile(file: File): Promise<void> {
       let erase: Img['erase'] = [];
       if (b.chip === 'rp2350' && format === 'uf2') {
         const uf2 = parseUf2(bytes);
-        if (uf2.family === FAMILY.ABSOLUTE) erase = otherSlots(planUf2(uf2, null).writes);
+        if (uf2.family === FAMILY.ABSOLUTE && b.flash) {
+          // Refused here, before WRITE: a write or a partition table past the board's flash.
+          erase = otherSlots(planUf2(uf2, null, [], b.flash.bytes).writes, b.flash.slots);
+          planUf2(uf2, null, erase, b.flash.bytes);
+        }
       }
       st.image = { bytes, name: file.name, tag: null, sha256: sha, format, entry: null, erase, sig };
     }
@@ -142,6 +146,10 @@ export function onChange(el: HTMLInputElement): void {
   if (el.name === 'src') setSource(el.value === 'file' ? 'file' : 'release');
   else if (el.id === 'tag') pickRelease(el.value);
   else if (el.id === 'keep') { st.keep = keepFor(st.wiz.advanced, el.checked); ui.render(); }
-  else if (el.id === 'file' && el.files?.[0]) void loadFile(el.files[0]);
-  else if (el.id === 'sigfile' && el.files?.[0]) void loadSigFile(el.files[0]);
+  else if ((el.id === 'file' || el.id === 'sigfile') && el.files?.[0]) {
+    const file = el.files[0];
+    // Emptied at once: the same file picked again, rebuilt on disk, is a change again.
+    el.value = '';
+    void (el.id === 'file' ? loadFile(file) : loadSigFile(file));
+  }
 }

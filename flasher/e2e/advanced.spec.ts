@@ -37,7 +37,7 @@ async function backToBoard(page: Page): Promise<void> {
   await expectStep(page, 'board');
 }
 
-test('the Advanced switch adds "Write a file of my own" with all 13 boards, and the source and the checkbox on Check; off resets them', async ({ page }) => {
+test('the Advanced switch adds "Write a file of my own" with all 15 boards, and the source and the checkbox on Check; off resets them', async ({ page }) => {
   await setup(page, { esp: { chipId: 18 } });
   await expect(page.locator('[data-task="file"]')).toHaveCount(0);
   await expect(page.locator('#adv')).not.toBeChecked();
@@ -45,7 +45,7 @@ test('the Advanced switch adds "Write a file of my own" with all 13 boards, and 
   await expect(page.locator('#log-box')).toHaveAttribute('open', '');
   await page.locator('[data-task="file"]').click();
   await expectStep(page, 'board');
-  await expect(page.locator('[data-board]')).toHaveCount(13);
+  await expect(page.locator('[data-board]')).toHaveCount(15);
   await expect(page.locator('[data-board="core2350b"]')).toBeEnabled();
   await page.locator('#cancel').click();
   await expectStep(page, 'task');
@@ -278,6 +278,82 @@ test('Core2350B: absent in simple mode; in Advanced a local UF2 file only, writt
   expect(fake.image).toBe(sha(payload));
   expect(fake.slotB).toBe(true);
   expect(fake.store).toBe(0x5a);
+});
+
+test('rsn9: a local install UF2 erases the 2MB table\'s slot B (0xff000+0xfd000) and nothing at or past 2MB', async ({ page }) => {
+  await setup(page, { bootsel: true });
+  await advancedOn(page);
+  await walk(page, 'iomcu', 'iomcu-rsn9');
+  await connectPico(page);
+  await expect(page.locator('input[name="src"][value="file"]')).toBeChecked();
+  await pickFile(page, '#file', 'rsn9.uf2', IMAGES.iomcu);
+  await expect(page.locator('#image')).toContainText('0xff000+0xfd000');
+  await expect(page.locator('#image')).not.toContainText('0x1ff000');
+  await writeAndWait(page);
+  const fake = await page.evaluate(() => {
+    const f = (window as unknown as { __fake: Fake }).__fake;
+    return {
+      slotB: f.rpFlash.subarray(0xff000, 0xff000 + 0xfd000).every((x) => x === 0xff),
+      past: f.rpFlash[0x1ff000],
+    };
+  });
+  expect(fake.slotB).toBe(true);
+  // 0x1ff000 is slot B of the 4MB table: on the rsn9 it is past slot B and stays.
+  expect(fake.past).toBe(0x5a);
+});
+
+test('a local file picked in the input that was on screen before the board check rendered Check again: the pick lands', async ({ page }) => {
+  await setup(page, { bootsel: true });
+  // The board check's code is held: its two renders of Check come after the file dialog opened.
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((res) => { release = res; });
+  await page.route('**/rcbench/flash/assets/installed_read-*.js', async (route) => { await held; await route.fallback(); });
+  await advancedOn(page);
+  await walk(page, 'iomcu', 'iomcu-rsn9');
+  await connectPico(page);
+  const input = await page.locator('#file').elementHandle();
+  release();
+  await expect(page.locator('#installed')).toHaveAttribute('data-verdict', 'unknown');
+  await input!.setInputFiles({ name: 'rsn9.uf2', mimeType: 'application/octet-stream', buffer: Buffer.from(IMAGES.iomcu) });
+  await expect(page.locator('#image')).toContainText('rsn9.uf2');
+  await expect(page.locator('#image')).toContainText('0xff000+0xfd000');
+});
+
+test('an RP2354 with 2MB on the cable and the RP2350-CAN chosen: the write stops before the first erase, the flash untouched', async ({ page }) => {
+  await setup(page, { bootsel: true, rpSize2MB: true });
+  await walk(page, 'iomcu', 'iomcu');
+  await connectPico(page);
+  await page.locator('#write').click();
+  await expect(page.locator('#result.bad')).toContainText(label(page, 'Flash size', 'Flash-Größe'));
+  await expect(page.locator('#result.bad')).toContainText(label(page, 'choose the board that is on the cable', 'Wähle das Board, das am Kabel hängt'));
+  const fake = await page.evaluate(() => {
+    const f = (window as unknown as { __fake: Fake }).__fake;
+    return { cmds: [...new Set(f.rpCmds)], head: Array.from(f.rpFlash.subarray(0, 512)) };
+  });
+  expect(fake.cmds).not.toContain(0x03);
+  expect(fake.cmds).not.toContain(0x05);
+  expect(fake.head).toEqual(Array.from({ length: 512 }, (_, i) => (i & 0xff) ^ (i >= 256 ? 0xa5 : 0)));
+});
+
+test('an RP2354 with 2MB on the cable and the rsn9 carrier chosen: the local install writes', async ({ page }) => {
+  await setup(page, { bootsel: true, rpSize2MB: true });
+  await advancedOn(page);
+  await walk(page, 'iomcu', 'iomcu-rsn9');
+  await connectPico(page);
+  await expect(page.locator('input[name="src"][value="file"]')).toBeChecked();
+  await pickFile(page, '#file', 'rsn9.uf2', IMAGES.iomcu);
+  await expect(page.locator('#image')).toContainText('0xff000+0xfd000');
+  await writeAndWait(page);
+});
+
+test('a 2MB devinfo in OTP and the RP2350-CAN chosen: refused by FLASH_DEVINFO alone, a blank start or not', async ({ page }) => {
+  await setup(page, { bootsel: true, rpDevinfo: 0x0900 });
+  await walk(page, 'iomcu', 'iomcu');
+  await connectPico(page);
+  await page.locator('#write').click();
+  await expect(page.locator('#result.bad')).toContainText('FLASH_DEVINFO');
+  const cmds = await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.rpCmds);
+  expect(cmds).not.toContain(0x03);
 });
 
 test('simple mode points to Advanced when the release list fails; Advanced writes a local file then', async ({ page }) => {

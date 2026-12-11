@@ -15,7 +15,7 @@ test('simple mode lists four tasks with the C6 radio repair last; Advanced adds 
 test('every board of BOARDS that a release carries is in exactly one simple task', () => {
   for (const b of BOARDS) {
     const holders = tasksFor(false).filter((x) => boardsFor(x.id, false).some((y) => y.id === b.id));
-    assert.equal(holders.length, b.planned ? 0 : 1, b.id);
+    assert.equal(holders.length, b.planned || b.advancedOnly ? 0 : 1, b.id);
   }
 });
 
@@ -27,13 +27,23 @@ test('every board a task names is in BOARDS, and every board of BOARDS is in a t
 
 test('the boards of each task, simple and Advanced', () => {
   assert.deepEqual(ids(boardsFor('panel', false)), ['panel']);
-  assert.deepEqual(ids(boardsFor('iomcu', false)), ['iomcu', 'iomcu-rbmod']);
+  assert.deepEqual(ids(boardsFor('iomcu', false)), ['iomcu', 'iomcu-rbmod', 'iomcu-rsn9']);
   assert.deepEqual(ids(boardsFor('wireless', false)), ['node-display', 'node-srv', 'node-ws185', 'dial', 'dial-k518', 'node-pwr', 'node-bal', 'node-c6147']);
   assert.deepEqual(ids(boardsFor('c6', false)), ['c6']);
   assert.deepEqual(ids(boardsFor('file', false)), []);
-  assert.deepEqual(ids(boardsFor('iomcu', true)), ['iomcu', 'iomcu-rbmod', 'core2350b']);
+  assert.deepEqual(ids(boardsFor('iomcu', true)), ['iomcu', 'iomcu-rbmod', 'iomcu-rsn9', 'iomcu-rsn9-console', 'core2350b']);
   assert.deepEqual(ids(boardsFor('file', true)), ids(BOARDS));
-  assert.equal(boardsFor('file', true).length, 13);
+  assert.equal(boardsFor('file', true).length, 15);
+});
+
+test('the rsn9 console image shows in Advanced only and takes its release image or a local file there', () => {
+  for (const x of TASKS) assert.ok(!ids(boardsFor(x.id, false)).includes('iomcu-rsn9-console'), x.id);
+  assert.ok(ids(boardsFor('iomcu', true)).includes('iomcu-rsn9-console'));
+  assert.ok(ids(boardsFor('file', true)).includes('iomcu-rsn9-console'));
+  assert.deepEqual(sourcesFor(board('iomcu-rsn9-console'), false), []);
+  assert.deepEqual(sourcesFor(board('iomcu-rsn9-console'), true), ['release', 'file']);
+  assert.equal(sourceFor(board('iomcu-rsn9-console'), true, 'release'), 'release');
+  assert.equal(sourceFor(board('iomcu-rsn9-console'), false, 'release'), null);
 });
 
 test('the Core2350B shows in Advanced only and takes a local file only', () => {
@@ -48,7 +58,7 @@ test('the Core2350B shows in Advanced only and takes a local file only', () => {
 });
 
 test('simple mode writes release images only with "Keep settings" on; Advanced offers both and the visitor\'s choice', () => {
-  for (const b of BOARDS.filter((x) => !x.planned)) {
+  for (const b of BOARDS.filter((x) => !x.planned && !x.advancedOnly)) {
     assert.deepEqual(sourcesFor(b, false), ['release'], b.id);
     assert.equal(sourceFor(b, false, 'file'), 'release', b.id);
     assert.deepEqual(sourcesFor(b, true), ['release', 'file'], b.id);

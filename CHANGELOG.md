@@ -6,6 +6,130 @@ history is in git.
 
 ## Unreleased
 
+## 0.24.0-rc5 - 2026-12-11
+
+0.24.0-rc5 is the fifth release candidate of 0.24.0. A release
+candidate is a testing release whatever its minor number: GitHub
+publishes it as a pre-release and does not mark it as latest, and
+RELEASES: STABLE never offers it. It runs on the ESP32-P4 panel, as
+0.24.0-rc4 does; an ESP32-S3 panel stays on the 0.22 line and is not
+offered it.
+
+Since 0.24.0-rc4, CALIBRATE on the round node and the C6-1.47 node takes
+a face from a node lying still: the QMI8658's FIFO is read in whole
+samples and stillness is judged on the means of 40ms blocks. MOTOR & ESC
+> BALANCE (WUCHTEN) guides a balance step by step, and the blade count
+takes 2 to 12. The rsn9 carrier's IOmcu image prints a status line on
+its USB port every 500ms. Releases carry the rsn9 carrier's IOmcu image
+and its console image as assets, and the web flasher lists both, with a
+check of each RP2350 board's flash size before it erases.
+
+The panel image with both IOmcu images and both logic analyser images is
+4,990,688 bytes, 3,135,776 bytes (38.6%) under its slot of 8,126,464.
+The link protocol stays 4.45, the C6 radio's esp_hosted stays 2.13.0.
+The assets are `rcbench-panel-p4-v0.24.0-rc5.zip`,
+`rcbench-panel-p4-v0.24.0-rc5.bin`, `rcbench-iomcu-v0.24.0-rc5.zip`,
+`rcbench-iomcu-rbmod-v0.24.0-rc5.zip` (each IOmcu archive also holds the
+board's logic analyser image), `rcbench-iomcu-rsn9-v0.24.0-rc5.zip`,
+`rcbench-iomcu-rsn9-console-v0.24.0-rc5.zip`, `rcbench-c6-2.13.0.bin`,
+`rcbench-c6-merged-2.13.0.bin`, `rcbench-node-pwr-0.24.0-rc5.bin`,
+`rcbench-node-pwr-merged-0.24.0-rc5.bin`,
+`rcbench-node-bal-0.24.0-rc5.bin`, `rcbench-node-bal-merged-0.24.0-rc5.bin`,
+`rcbench-node-display-0.24.0-rc5.bin`,
+`rcbench-node-display-merged-0.24.0-rc5.bin`,
+`rcbench-node-c6147-0.24.0-rc5.bin`,
+`rcbench-node-c6147-merged-0.24.0-rc5.bin`,
+`rcbench-node-ws185-0.24.0-rc5.bin`,
+`rcbench-node-ws185-merged-0.24.0-rc5.bin`,
+`rcbench-node-srv-merged-0.24.0-rc5.bin`, `rcbench-dial-0.24.0-rc5.bin`,
+`rcbench-dial-merged-0.24.0-rc5.bin`, `rcbench-dial-k518-0.24.0-rc5.bin`,
+`rcbench-dial-k518-merged-0.24.0-rc5.bin`, a `.sig` beside each of these
+18 `.bin` files, the printer files' bundle
+`rcbench-printers-v0.24.0-rc5.txt` with its `.sig`, and `SHA256SUMS`,
+which lists the ZIP archives, the `.bin` files and the bundle and no
+signature. Each ZIP archive holds the `.sig` of every image in it. After
+the publish, `release.yml` starts `pages.yml` on `main`, which copies the
+merged images and their signatures to the web flasher.
+
+The two rsn9 archives are new assets, as 0.24.0-rc4 shipped neither.
+`rcbench-iomcu-rsn9-v0.24.0-rc5.zip` holds the carrier's IOmcu image,
+which the web flasher lists in Install the IOmcu as "IOmcu on the rsn9
+carrier (RP2354B, 2MB)". `rcbench-iomcu-rsn9-console-v0.24.0-rc5.zip`
+holds the console image: any host on the carrier's USB port writes every
+link page through it, and the web flasher offers it in Advanced only.
+A panel's update installs neither.
+
+A bench on 0.23.18 or older set to RELEASES: TESTING is not offered
+0.24.0-rc5. Its check refuses the whole release list while a tag of the
+form `-rcN` is among the 5 newest releases and shows `Unexpected response
+from GitHub.` and `The version text has an invalid format.`. Load
+0.24.0-rc5 on such a bench once by hand: `rcbench-panel-p4-v0.24.0-rc5.bin`
+and its `.sig` uploaded on the Wi-Fi page, or the
+[web flasher](flasher/README.md) over USB. A bench on 0.24.0-rc1 to
+0.24.0-rc4 set to TESTING is offered 0.24.0-rc5. With RELEASES: STABLE
+the check reads `releases/latest`, which names 0.22.1, and offers nothing.
+At link-up the panel offers to update the IOmcu over CAN (Controller
+Area Network) when the IOmcu runs a different build.
+
+The IOmcu, the nodes and the Dial report MAJOR.MINOR.PATCH without the
+rc: a Dial or node on 0.24.0-rc1 to 0.24.0-rc4 reports 0.24.0, the
+version of this release's images, and UPDATES marks its step current.
+HOLD 2s TO REINSTALL on SINGLE UPDATES sends this release's image.
+UPDATES has no row for a node in the ANGLE role: a 1.85 or C6-1.47 node
+takes this release's image, with the calibration fix, after NODE ROLE
+switches it to POWER, from the POWER NODE row's HOLD 2s TO REINSTALL, or
+from the [web flasher](flasher/README.md). A C6-1.47 node on 0.24.0-rc2
+or older then refuses its saved calibration (record version 1, in the
+chip's axes) and shows `NOT CALIBRATED` until CALIBRATE runs again; a
+C6-1.47 on 0.24.0-rc3 or later and the 1.85 keep theirs. A node that
+keeps its role, a pack on the power node's XT60 or a firmware update
+running, refuses ROLE on its console only: the panel's entries stay as
+they are and the band shows no refusal. The C6 image of this release
+holds 6 links under the same esp_hosted 2.13.0 as 0.24.0-rc2's; a C6 on
+the 5-link image of 0.24.0-rc1 gets it with HOLD 2s TO REINSTALL THE C6
+RADIO. To set up a new bench, load both boards over USB as [First run,
+§1](docs/FirstRun.md#1-flash-both-boards) describes, or with the
+[web flasher](flasher/README.md).
+
+The servo node takes no update from a panel; the release carries its
+merged image only, for the web flasher. The IOmcu image of board 3
+(`rcbench-iomcu-rsn`) is no release asset: it is built from the tree as
+[Building](docs/Building.md) describes. Load the servo node and its
+board 3 or 4 IOmcu from the same tree or release together: the node
+switches a port with `PORT_SET` and `PORT_CLR` on an IOmcu of 4.45 or
+later. Against an older IOmcu it reads `PORT_WANT` and writes it back,
+and whatever changes `PORT_WANT` between the read's answer and the
+write's arrival is written over: a bit the IOmcu cleared is set again,
+and on board 4 a programming session's bit is taken as a new bit if the
+session ends in that window. The window is one exchange long; its length
+on the ES3C28P is not measured ([The rail](docs/Nodes-servo.md#the-rail)).
+
+Board 4, the rsn9 carrier, needs its bring-up before use: the console
+image's steps in [The rsn9 carrier's
+bring-up](docs/BenchConsole.md#the-rsn9-carriers-bring-up), from the
+measured ADC_AVDD to the start-up tests F7, F8, F9a, F9b and the port
+check. Not measured on hardware: the ADC_AVDD, taken as 3.31V, so the
+8.0V cutoff falls between 7.64V and 8.27V of VIN until `rsn9 adc avdd`
+sets the measured value (until the next restart); whether the INA3221
+compares a negative Critical limit as a signed value (SBOS576C does not
+state it; F9b reads `skipped` with no port over 2mA); the TPS55285's
+time from enable to its first acknowledge and every threshold and time of
+the rail controller; and a session's time from its ON to its output on
+(616ms for a first start and 128ms for a later one, on the model). A
+programming session on board 4 applies no current limit of its own:
+IOUT_LIMIT and the port's 4.0A critical limit stand.
+
+The web flasher's flash size check tells nothing on a part with no
+FLASH_DEVINFO in OTP (one-time programmable memory) and a blank or
+uniform first 512 bytes: on a blank RP2354B the plan of a 4MB board runs,
+and its erase of slot B wraps over the 2MB flash. Whether an RP2354B
+comes with FLASH_DEVINFO in OTP is not known. The Android app's USB FLASH
+makes no flash size check and has no row for the rsn9 images yet.
+
+The entries below cover the pull requests merged since v0.24.0-rc4:
+#1134, #1135, #1136 and #1138. #1138 carries the commits of #1137, which
+was closed.
+
 ### Added
 
 - Calibration plates for the angle nodes,
@@ -14,6 +138,47 @@ history is in git.
   recesses hold the node with its case and clip in the 6 positions of
   CALIBRATE, in the steps' order, each engraved with the step's number
   and the name the screen shows. Printed in PETG without support.
+- Releases carry the rsn9 carrier's console image as
+  `rcbench-iomcu-rsn9-console-vX.Y.Z.zip`, signed like the others; its
+  build's files are named `rcbench-iomcu-rsn9-console.*`. The web flasher
+  offers it in Advanced only. Any host on the carrier's USB port writes
+  every link page through it, under the page's rules and with the loop
+  watchdog running; its CONSOLE page (0xE0) also takes lines over its link
+  to the display. docs/Safety.md describes both. CI checks that the console
+  image holds its words and the rsn9 release image no console word; a
+  `_Static_assert` in main.c fails an rsn9 build that would leave the loop
+  watchdog off.
+- Releases carry the rsn9 carrier's IOmcu image as
+  `rcbench-iomcu-rsn9-vX.Y.Z.zip`, signed like the others. The web flasher
+  lists it in Install the IOmcu as "IOmcu on the rsn9 carrier (RP2354B,
+  2MB)"; its install erases slot B of the 2MB table, 1020KiB to 2032KiB.
+- `tools/flash_manifest.py` takes each RP2350 board's partition table and
+  flash size (4MB, 2MB on the rsn9 carrier) and fails on an install image
+  that writes past the flash, a table with a partition past it, or an rsn9
+  image without its table. The web flasher refuses a write, an erase or a
+  partition table past the chosen board's flash before it sends a command.
+  Before the first erase it reads the flash on the cable: FLASH_DEVINFO
+  from OTP, else whether the flash's first 512 bytes repeat at 2MB. It
+  stops a 4MB board's plan on a 2MB part and the rsn9 image on a part with
+  more than 2MB when it sees them; a blank flash with no FLASH_DEVINFO in
+  OTP tells nothing (docs/Safety.md). On a 2MB part an address past the end
+  wraps to the flash start.
+- The rsn9 IOmcu image prints a status line on its USB port every 500ms
+  while a USB host has the port open: `rsn9 kv v=1 state=... reason=...`
+  with 21 key=value pairs (controller state and failures, VIN, RAIL,
+  RAIL_EN, the ports' POWER bits, heartbeat, CRIT_N, TPS_INT_N), at most
+  196 characters (198 bytes with CR LF). The line is written only when the USB transmit buffer has
+  room for it and is dropped otherwise; the image still reads nothing from
+  USB. The console image prints the same line on `rsn9 status kv`.
+- `hardware/mechanical/models/casing/rcbench_case_body.step` and `.stl`:
+  the bench enclosure's body without the XT60 connector and its 2
+  contacts, one solid of 122.08cm3, 171.3 x 109.2 x 36.8mm, from Onshape's
+  export `rcbench_case.step`, which stays as delivered. The STEP is plain
+  AP214 and opens in Fusion 360 and other CAD; the STL is binary,
+  403830 triangles, 20.2MB, meshed with a chordal deviation of 0.005mm and
+  an angular deflection of 0.1rad. Its render is
+  `renders/casing/rcbench_case_body.png`
+  ([Mechanical parts](hardware/mechanical/README.md)).
 - MOTOR & ESC > BALANCE (WUCHTEN) guides a balance step by step. A step
   line over the pane names the one next action from the node's reading
   and the runs: bind a node, step 1 (blades, rotor, the motor at one
@@ -35,6 +200,12 @@ history is in git.
   on the rotor drawing draws narrower blades. 3 RUNS still needs 2 blades.
 
 ### Fixed
+
+- The web flasher keeps a local file it was given while the board check
+  after CONNECT on an RP2350 board redraws Check: the file input stays the
+  same element across the redraw. Before, a file picked in the dialog
+  during that redraw went to an input no longer on the page and was
+  ignored.
 
 - CALIBRATE on the round node and the C6-1.47 node takes a face from a
   node lying still. A step judged stillness on every raw sample against

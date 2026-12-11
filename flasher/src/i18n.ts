@@ -58,6 +58,14 @@ const S = {
     'Die Zeichnung nennt die Signale von H4; die Reihenfolge der Pins steht im Bestückungsdruck des Boards. Die gestrichelte Linie verbindet IO9 mit GND.',
   ],
   cn_panel: ['Use either USB-C port on the panel board.', 'Verwende eine der beiden USB-C-Buchsen am Panel-Board.'],
+  'cn_iomcu-rsn9-console': [
+    'Use the USB-C socket J301 on the carrier; its 5V feeds the carrier\'s logic, and the servo rail stays off under 8.0V VIN. A carrier without rcbench firmware: hold BOOTSEL (SW202), press and release RUN (SW201), release BOOTSEL.',
+    'Verwende die USB-C-Buchse J301 am Träger; ihre 5V versorgen die Logik des Trägers, und die Servoschiene bleibt unter 8,0V VIN aus. Ein Träger ohne rcbench-Firmware: Halte BOOTSEL (SW202), drücke und lass RUN (SW201) los, lass BOOTSEL los.',
+  ],
+  'cn_iomcu-rsn9': [
+    'Use the USB-C socket J301 on the carrier; its 5V feeds the carrier\'s logic, and the servo rail stays off under 8.0V VIN. A carrier without rcbench firmware: hold BOOTSEL (SW202), press and release RUN (SW201), release BOOTSEL.',
+    'Verwende die USB-C-Buchse J301 am Träger; ihre 5V versorgen die Logik des Trägers, und die Servoschiene bleibt unter 8,0V VIN aus. Ein Träger ohne rcbench-Firmware: Halte BOOTSEL (SW202), drücke und lass RUN (SW201) los, lass BOOTSEL los.',
+  ],
   cn_dial: [
     'A Dial without rcbench firmware: hold the Stamp button (GPIO0) while you plug in the cable.',
     'Ein Dial ohne rcbench-Firmware: Halte die Stamp-Taste (GPIO0), während du das Kabel einsteckst.',
@@ -105,6 +113,14 @@ const S = {
   'nx_iomcu-rbmod': [
     'Next: power the panel and the IOmcu as the configurator\'s wiring shows. SETUP > OUTPUTS on the panel shows the grid of the rbmod carrier.',
     'Weiter: Versorge Panel und IOmcu, wie die Verdrahtung im Konfigurator zeigt. SETUP > OUTPUTS auf dem Panel zeigt das Raster des rbmod-Trägers.',
+  ],
+  'nx_iomcu-rsn9-console': [
+    'Next: open the carrier\'s USB serial port in a terminal; rsn9 status prints the rail controller\'s state. Any program on that port writes every link page, ARM included, under the page\'s rules: keep the servos clear of anything they could hit.',
+    'Weiter: Öffne den USB-Serial-Port des Trägers in einem Terminal; rsn9 status zeigt den Zustand des Schienen-Controllers. Jedes Programm an diesem Port schreibt jede Link-Page, ARM eingeschlossen, unter den Regeln der Page: Halte die Servos frei von allem, was sie treffen könnten.',
+  ],
+  'nx_iomcu-rsn9': [
+    'Next: plug in the servo node\'s display (ES3C28P with the servo node firmware). Its rail strip shows the rail\'s state and VIN.',
+    'Weiter: Stecke das Display des Servoknotens an (ES3C28P mit der Servoknoten-Firmware). Seine Schienenleiste zeigt den Zustand der Schiene und VIN.',
   ],
   nx_dial: [
     'Next: the Dial shows NOT BOUND and its name, DIAL- and 4 hex digits. Bind it on the panel: SETUP > WIRELESS > DIAL.',
@@ -165,6 +181,8 @@ const S = {
   b_panel: ['Panel: Waveshare ESP32-P4 7-inch board', 'Panel: Waveshare-ESP32-P4-Board, 7 Zoll'],
   b_iomcu: ['IOmcu on the Waveshare RP2350-CAN', 'IOmcu auf dem Waveshare RP2350-CAN'],
   'b_iomcu-rbmod': ['IOmcu on the rbmod carrier', 'IOmcu auf dem rbmod-Träger'],
+  'b_iomcu-rsn9': ['IOmcu on the rsn9 carrier (RP2354B, 2MB)', 'IOmcu auf dem rsn9-Träger (RP2354B, 2MB)'],
+  'b_iomcu-rsn9-console': ['rsn9 carrier, console image: link pages from USB', 'rsn9-Träger, Konsolen-Image: Link-Pages über USB'],
   b_core2350b: ['Remote servo node: Waveshare Core2350B (RP2350B)', 'Servo-Fernknoten: Waveshare Core2350B (RP2350B)'],
   'b_node-display': ['Display node: ES3C28P', 'Anzeigeknoten: ES3C28P'],
   'b_node-srv': ['Servo node: ES3C28P', 'Servoknoten: ES3C28P'],
@@ -296,6 +314,7 @@ const S = {
   ],
   step_connect: ['Connect', 'Verbinden'],
   step_exclusive: ['Exclusive access', 'Exklusiver Zugriff'],
+  step_flash: ['Flash size', 'Flash-Größe'],
   step_partition: ['Partition', 'Partition'],
   step_erase: ['Erase', 'Löschen'],
   step_write: ['Write', 'Schreiben'],
@@ -330,6 +349,10 @@ const S = {
   try_reset: [
     'The image is written and verified. Press RESET on the board, or unplug it and plug it in.',
     'Das Image ist geschrieben und geprüft. Drücke RESET am Board oder zieh es ab und steck es wieder ein.',
+  ],
+  try_board: [
+    'Try: choose the board that is on the cable. Nothing was erased or written.',
+    'Versuche: Wähle das Board, das am Kabel hängt. Nichts wurde gelöscht oder geschrieben.',
   ],
   try_rom: [
     'Try: unplug the board, enter BOOTSEL again and connect.',

@@ -5,6 +5,7 @@
  *        bring-up"):
  *
  *   `rsn9 status`                the controller, the pins and the cut
+ *   `rsn9 status kv`             the same as one key=value line (rsn9_kv.h)
  *   `rsn9 scan`                  both I2C buses, the expected addresses marked
  *   `rsn9 adc [avdd MV]`         VIN and RAIL raw and in mV; ADC_AVDD set
  *   `rsn9 rail V|off`            the rail at a set point through POWER

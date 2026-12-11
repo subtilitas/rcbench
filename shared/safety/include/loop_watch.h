@@ -167,6 +167,19 @@ typedef enum {
     LOOP_WATCH_FEED,     /**< reload the watchdog                          */
 } loop_watch_act_t;
 
+/**
+ * @brief loop_watch_init()'s console argument for a build: the bench
+ *        console build never enables the watchdog, except on the rsn9
+ *        carrier, whose rail enable takes RAIL_EN high only with the
+ *        watchdog running (rule F10; iomcu_rsn9_hw.c reads
+ *        WATCHDOG_CTRL_ENABLE before it raises RAIL_EN).
+ *
+ * @param console The build is the bench console's (IOMCU_CONSOLE=ON).
+ * @param rsn9    The build is the rsn9 carrier's (IOMCU_BOARD=rsn9).
+ * @return        Nonzero when the watchdog stays off.
+ */
+#define LOOP_WATCH_CONSOLE_OFF(console, rsn9) ((console) && !(rsn9))
+
 /** @brief The watch's state; loop_watch_init() fills it. */
 typedef struct {
     bool console;   /**< the bench console build: never enabled           */

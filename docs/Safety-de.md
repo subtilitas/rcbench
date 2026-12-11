@@ -870,6 +870,77 @@ Poll erneut abgelehnt wird. Auf dem Host getestet in `test_endpoints_link`
 und `test_arming`. Die Control-Task des Panels, die den Zustand liest und
 den Hinweis zeigt, ist nicht in der Coverage-Zahl.
 
+## Das rsn9-Konsolen-Image
+
+Ein Release trägt das Konsolen-Image des rsn9-Carriers als eigenes Asset,
+`rcbench-iomcu-rsn9-console-vX.Y.Z.zip`
+([Die Prüfstandskonsole](BenchConsole-de.md#die-inbetriebnahme-des-rsn9-carriers)).
+Es fügt dem Prüfstand zwei Wege zum Schreiben hinzu:
+
+- Jeder Host am USB-Port des Carriers (J301) schreibt jede Link-Page,
+  CONTROL und ARM eingeschlossen, und schaltet die Servoschiene mit
+  `rsn9 rail <V>` und `rsn9 port <k> on`;
+- das Display, der Master am Link des Carriers, sendet dieselben Zeilen
+  über die CONSOLE-Page (0xE0), wie bei jedem Konsolen-Image. Die
+  Servoknoten-Firmware sendet keine.
+
+Der Carrier fragt nicht nach: Ein Terminal auf einem PC sendet eine Zeile
+so, wie sie getippt ist.
+
+Jede Regel der Page gilt für beide, wie für die eigenen Page-Schreibzugriffe
+des Displays:
+
+- der lebende Heartbeat des Displays: ohne ihn werden RAIL 1 und jedes
+  Port-ON abgelehnt, und ein verlorener Heartbeat schaltet die Schiene ab;
+- ein Chip des Steppings A4;
+- SW_FITTED oder die Schalter, die die Port-Prüfung fand;
+- die BEC-Prüfung: Ein Port mit 500mV oder mehr auf seiner geschalteten
+  Seite wird nicht eingeschaltet;
+- die Stoppwege: STOP, der Link-Failsafe und das Arm-Latch;
+- der Schleifen-Watchdog (Regel F10): Die Freigabe der Schiene in
+  `firmware/iomcu/src/iomcu_rsn9_hw.c` liest WATCHDOG_CTRL_ENABLE und nimmt
+  RAIL_EN nur bei gesetztem Bit auf high.
+
+Das rsn9-Release-Image, `rcbench-iomcu-rsn9-vX.Y.Z.zip`, liest nichts von
+USB: Es schreibt nur seinen Bericht und seine Statuszeile
+([Link: Die USB-Statuszeile](Link-de.md#die-usb-statuszeile)). CI schlägt
+fehl, wenn das Release-Image ein Konsolenwort enthält oder dem
+Konsolen-Image seine Befehle fehlen. Ein `_Static_assert` in
+`firmware/iomcu/src/main.c` lässt einen rsn9-Build, das Konsolen-Image
+eingeschlossen, scheitern, der `loop_watch_init()` das „Watchdog aus“ der
+Prüfstandskonsole übergäbe (`LOOP_WATCH_CONSOLE_OFF()`,
+`test/host/test_loop_watch.c`).
+
+Aktuelle Einschränkungen:
+
+- Ein Programm am USB-Port, eine Remote-Debug-Sitzung eingeschlossen,
+  sendet eine Schaltzeile ohne Bestätigung durch den Carrier. Lade das
+  Konsolen-Image nur auf einen Carrier, dessen Servos frei von allem sind,
+  was sie treffen könnten.
+
+## Der Web-Flasher und der Flash des IOmcu
+
+Der RP2354B des rsn9-Carriers hat 2MB Flash, die übrigen IOmcu-Boards 4MB.
+Auf einem 2MB-Teil beginnt eine Adresse über 2MB wieder am Anfang des
+Flashs. Die Installation eines 4MB-Boards (sie löscht Slot B, 2044KiB bis
+4080KiB) würde dort die Partitionstabelle und Slot A löschen und dann das
+Image eines anderen Boards mit dessen Pinbelegung schreiben. Der Web-Flasher
+hält jedes Schreiben und Löschen im Flash des gewählten Boards, lehnt eine
+lokale Datei ab, deren Partitionstabelle darüber hinausreicht, und liest vor
+dem ersten Löschen den Flash am Kabel: FLASH_DEVINFO aus dem OTP
+(einmal programmierbarer Speicher), sonst ob
+sich die ersten 512 Byte bei 2MB wiederholen
+([flasher/README.md](../flasher/README.md)). Passt es nicht, endet das
+Schreiben, ohne dass etwas gelöscht ist.
+
+Aktuelle Einschränkungen:
+
+- Auf einem Teil ohne FLASH_DEVINFO im OTP und mit leerem oder
+  gleichförmigem Anfang kann der Flasher 2MB nicht von 4MB unterscheiden
+  und schreibt das Image des gewählten Boards. Ob ein RP2354B mit
+  FLASH_DEVINFO im OTP ausgeliefert wird, ist nicht bekannt.
+- USB FLASH der Android-App macht diese Prüfung nicht.
+
 ## Verhaltensweisen, die Absicht sind
 
 - STOP rastet ein wie ein Not-Aus: der Prüfstand bleibt SAFE, bis STOP 2s

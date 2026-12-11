@@ -3,7 +3,9 @@
 <sub>**English** · [Deutsch](BenchConsole-de.md)</sub>
 
 The bench console reads and writes the IOmcu's link pages from command
-lines. It is available only in debug builds, not in released images. Build
+lines. It is available only in debug builds, not in released images,
+except the rsn9 carrier's console image, which a release carries as an
+asset of its own ([below](#the-rsn9-carriers-bring-up)). Build
 the IOmcu with `IOMCU_CONSOLE` to use its USB (Universal Serial Bus) serial
 port. A station connected to that port can access the KST, SUPPLY, PROG,
 HITEC and other pages described in [The link](Link.md), including pages
@@ -430,9 +432,24 @@ cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9-console \
 cmake --build firmware/iomcu/build-rsn9-console
 ```
 
+The build's files are named `rcbench-iomcu-rsn9-console-install.uf2`,
+`rcbench-iomcu-rsn9-console.uf2`, `rcbench-iomcu-rsn9-console-pt.uf2`,
+`rcbench-iomcu-rsn9-console.bin` and `rcbench-iomcu-rsn9-console.elf`. A
+release carries them as `rcbench-iomcu-rsn9-console-vX.Y.Z.zip`, signed
+like the other images; the web flasher offers the install image in
+Advanced only. This is the one released console image: any host on the
+carrier's USB port writes every link page through it, CONTROL and ARM
+included, with no confirmation on the carrier
+([Safety: The rsn9 console image](Safety.md#the-rsn9-console-image)). CI
+holds the console image to its words and the rsn9 release image to no
+console word; a `_Static_assert` in `main.c` fails an rsn9 build that
+would leave the loop watchdog off, and the rail enable reads
+WATCHDOG_CTRL_ENABLE before it takes RAIL_EN high.
+
 | Line | Does |
 | --- | --- |
 | `rsn9 status` | the controller's state and last failure, VIN, RAIL, RAIL_EN, the cut, the heartbeat, CRIT_N, TPS_INT_N, the PD contract, IOUT_LIMIT, the port check and the last measured times |
+| `rsn9 status kv` | the same as one line of key=value pairs, at most 197 bytes with its LF, as the release image prints it every 500ms ([The USB status line](Link.md#the-usb-status-line)) |
 | `rsn9 scan` | probes 0x08 to 0x77: on I2C1 with a one-byte read, on I2C0 with a one-byte write of register pointer 00h through core 1's sensor queue (a read without a pointer would read the INA3221 register the rail controller last named, and a read of Mask/Enable clears its flags); names each address that answers; an expected address that is silent is marked |
 | `rsn9 adc` | VIN_SENSE and RAIL_SENSE as counts and in mV, the ADC_AVDD in use and the cutoff counts of 8.0V and 9.0V |
 | `rsn9 adc avdd <mV>` | sets the measured ADC_AVDD, 3160 to 3420mV, until the next restart: VIN, RAIL and both cutoffs are worked out for it |
@@ -507,7 +524,9 @@ with a scope and a meter:
 
 ## Over the link, with no USB on the IOmcu
 
-Debug builds only. No released image of either end holds any of this.
+Debug builds only. No released panel image holds the relay. Of the IOmcu
+images, only the rsn9 console image is released; its CONSOLE page (0xE0)
+answers on its link to the display as on any console image.
 
 A panel built with `RCBENCH_PANEL_CONSOLE` relays its UART0 and
 USB-Serial-JTAG serial ports to an IOmcu built with `IOMCU_CONSOLE`. It uses
