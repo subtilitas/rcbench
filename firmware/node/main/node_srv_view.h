@@ -54,6 +54,12 @@
  * commanded to while ARMED (nsb_pulse_us()) and nothing for pulse in,
  * frame rate and missed frames.
  *
+ * The ARM card: an ARM from a central (node_srv_ask.h) covers the screen
+ * under the band with `ARM REQUEST`, the central's address, what it arms,
+ * `HOLD 2s: ARM` with the hold's bar, and the seconds left.  A 2s hold
+ * anywhere on it arms; a press that ends before closes it; nothing under
+ * it takes a touch while it shows.
+ *
  * Texts are English unless a linked panel wrote LANG German.  SAFE,
  * ARMED, FAILSAFE, STANDALONE, PASS-THROUGH and BENCH stay English.
  *
@@ -123,6 +129,7 @@ typedef enum {
     NSS_HOLD_RAIL,      /**< RAIL 1: the RAIL button's bar */
     NSS_HOLD_PORT,      /**< the port's PORT_WANT bit: the PORT button's bar */
     NSS_HOLD_NONE,      /**< nothing: an OFF button, or one that cannot act */
+    NSS_HOLD_ASK,       /**< the ARM card's ARM: its bar */
 } nss_hold_t;
 
 /** @brief What drives an active channel. */
@@ -201,6 +208,7 @@ typedef struct {
     uint16_t   hold_pm;    /**< the hold's progress, per mille */
     uint8_t    hold_on;    /**< nss_hold_t of the press running */
     int8_t     hold_k;     /**< the output of the press's PORT hold, -1 none */
+    uint8_t    hold_seq;   /**< the ARM card the press's NSS_HOLD_ASK started on */
     uint8_t    rail;       /**< nsr_state_t */
     bool       rail_asked; /**< RAIL reads 1, the screen's RAIL ON is under way, or board 3's
                                 PD mini the screen switched on is on: the RAIL button
@@ -214,6 +222,11 @@ typedef struct {
                                 buttons are lit (the node still judges) */
     char       rail_why[32]; /**< why off or failed (nsr_why()), or `PD MINI OFF` */
     char       note[48];   /**< a refused ON (nsr_note_text()); "" none */
+    bool       ask;        /**< the ARM card covers the screen under the band */
+    uint8_t    ask_seq;    /**< its number, for the hold's post */
+    uint16_t   ask_roles;  /**< the ARM value it asks for */
+    uint8_t    ask_addr[6]; /**< the asking central, least significant byte first */
+    uint8_t    ask_left_s; /**< its seconds left */
 } nss_model_t;
 
 /** @brief The traces and the peaks, fed from the sense windows. */
@@ -276,7 +289,7 @@ uint32_t nss_link_key(const node_srv_view_t *v);
 
 /**
  * @brief Build the model from the node's view.
- * @param m     Receives the model; view, hold_pm, hold_on, hold_k and note are kept.
+ * @param m     Receives the model; view, hold_pm, hold_on, hold_k, hold_seq and note are kept.
  * @param v     The node's view.
  * @param t     The traces and peaks.
  * @param lang  RCNODE_LANG_*, taken while a panel is linked.
@@ -329,6 +342,20 @@ gfx_rect_t nss_rail_rect(bool chan);
  * @return The box.
  */
 gfx_rect_t nss_port_rect(void);
+
+/**
+ * @brief The ARM card's HOLD 2s: ARM box, which draws the hold's bar; the
+ *        hold counts anywhere on the card but RAIL OFF.
+ * @return The box.
+ */
+gfx_rect_t nss_ask_hold_rect(void);
+
+/**
+ * @brief The ARM card's RAIL OFF button, drawn while the rail is asked
+ *        for (rail_asked): the card covers the overview's.
+ * @return The box.
+ */
+gfx_rect_t nss_ask_rail_rect(void);
 
 /**
  * @brief Whether a point is in a button's touch zone: its box and
@@ -418,6 +445,14 @@ typedef enum {
     NSS_T_R_FAULT,      /**< RAIL FAULT */
     NSS_T_PD_OFF,       /**< PD MINI OFF */
     NSS_T_RAIL,         /**< RAIL: the button with no action */
+    NSS_T_ASK_TITLE,    /**< ARM REQUEST */
+    NSS_T_ASK_FROM,     /**< FROM */
+    NSS_T_ASK_ALL,      /**< ARMS EVERY OUTPUT */
+    NSS_T_ASK_THR,      /**< ARMS THE MOTOR OUTPUTS */
+    NSS_T_ASK_SURF,     /**< ARMS THE SERVO OUTPUTS AND PORTS */
+    NSS_T_ASK_BOTH,     /**< ARMS MOTOR AND SERVO OUTPUTS */
+    NSS_T_ASK_HOLD,     /**< HOLD 2s: ARM */
+    NSS_T_ASK_CANCEL,   /**< LET GO: CANCEL */
     NSS_T_COUNT,        /**< the count */
 } nss_text_t;
 

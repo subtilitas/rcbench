@@ -22,7 +22,7 @@
 /** @brief The name's prefix and its length. @{ */
 #define NAME_PREFIX     "rcbench-"  /**< what every node name starts with */
 #define NAME_PREFIX_LEN 8u  /**< its length */
-#define NAME_ROLE_LEN   4u     /**< "pwr-", "bal-" or "ang-" */
+#define NAME_ROLE_LEN   4u     /**< "pwr-", "bal-", "srv-" or "ang-" */
 /** @} */
 
 /** @brief The manufacturer data after the company: 'r', 'c', protocol, role. */
@@ -136,6 +136,9 @@ static uint8_t name_role(const uint8_t *s, size_t n)
     if (memcmp(r, "ang-", NAME_ROLE_LEN) == 0) {
         return RCNODE_ROLE_ANGLE;
     }
+    if (memcmp(r, "srv-", NAME_ROLE_LEN) == 0) {
+        return RCNODE_ROLE_SERVO;
+    }
     return 0u;
 }
 
@@ -196,7 +199,7 @@ static bool adv_walk(const uint8_t *ad, size_t len, adv_seen_t *out)
             && d[0] == (RCNODE_COMPANY & 0xFFu) && d[1] == (RCNODE_COMPANY >> 8)
             && d[2] == 'r' && d[3] == 'c'
             && (d[5] == RCNODE_ROLE_POWER || d[5] == RCNODE_ROLE_BALANCE
-                || d[5] == RCNODE_ROLE_ANGLE)) {
+                || d[5] == RCNODE_ROLE_SERVO || d[5] == RCNODE_ROLE_ANGLE)) {
             out->maker = d[5];
         } else if (t == AD_NAME_FULL || t == AD_NAME_SHORT) {
             out->name = name_role(d, n);

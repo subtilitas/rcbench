@@ -63,6 +63,14 @@ static const char *const k_text[NSS_T_COUNT][2] = {
     [NSS_T_R_FAULT]     = { "RAIL FAULT", "SCHIENE FEHLER" },
     [NSS_T_PD_OFF]      = { "PD MINI OFF", "PD MINI AUS" },
     [NSS_T_RAIL]        = { "RAIL", "SCHIENE" },
+    [NSS_T_ASK_TITLE]   = { "ARM REQUEST", "ARM-ANFRAGE" },
+    [NSS_T_ASK_FROM]    = { "FROM", "VON" },
+    [NSS_T_ASK_ALL]     = { "ARMS EVERY OUTPUT", "ALLE AUSGÄNGE SCHARF" },
+    [NSS_T_ASK_THR]     = { "ARMS THE MOTOR OUTPUTS", "MOTORAUSGÄNGE SCHARF" },
+    [NSS_T_ASK_SURF]    = { "ARMS THE SERVO OUTPUTS", "SERVOAUSGÄNGE SCHARF" },
+    [NSS_T_ASK_BOTH]    = { "ARMS MOTOR AND SERVO OUTPUTS", "MOTOR- UND SERVOAUSGÄNGE SCHARF" },
+    [NSS_T_ASK_HOLD]    = { "HOLD 2s: ARM", "2s HALTEN: ARM" },
+    [NSS_T_ASK_CANCEL]  = { "LET GO: CANCEL", "LOSLASSEN: ABBRUCH" },
 };
 
 const char *nss_text(int id, uint8_t lang)
@@ -257,7 +265,7 @@ static void rail_of(nss_model_t *m, const node_srv_view_t *v)
                     || (v->pw_sup_mine
                         && (v->supply[LINK_SP_OUTPUT] != 0u
                             || (v->supply[LINK_SP_FLAGS] & LINK_SP_ON) != 0u));
-    m->on_ok = m->link == NSS_LINK_LINKED;
+    m->on_ok = m->link == NSS_LINK_LINKED && v->pol.accepted;
     (void)nsr_why(v, m->rail_why, sizeof m->rail_why);
     if (nsr_rsn9(v)) {
         m->rail_mv_ok = true;
@@ -291,6 +299,7 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     const uint16_t hold = m->hold_pm;
     const uint8_t hold_on = m->hold_on;
     const int8_t hold_k = m->hold_k;
+    const uint8_t hold_seq = m->hold_seq;
     char note[sizeof m->note];
     memcpy(note, m->note, sizeof note);
     memset(m, 0, sizeof *m);
@@ -298,11 +307,17 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     m->hold_pm = hold;
     m->hold_on = hold_on;
     m->hold_k = hold_k;
+    m->hold_seq = hold_seq;
     memcpy(m->note, note, sizeof note);
     m->link = link_of(v);
     m->lang = m->link == NSS_LINK_LINKED && lang == RCNODE_LANG_DE ? RCNODE_LANG_DE
                                                                    : RCNODE_LANG_EN;
     m->pill = pill_of(v);
+    m->ask = v->ask.open;
+    m->ask_seq = v->ask.seq;
+    m->ask_roles = v->ask.roles;
+    memcpy(m->ask_addr, v->ask.addr, sizeof m->ask_addr);
+    m->ask_left_s = v->ask_left_s;
     m->data = v->pol.iomcu_lost ? NSS_DATA_LOST
               : !v->linked || (v->read_rows & v->need_rows) != v->need_rows ? NSS_DATA_WAIT
                                                                            : NSS_DATA_OK;
@@ -423,6 +438,16 @@ gfx_rect_t nss_rail_rect(bool chan)
 gfx_rect_t nss_port_rect(void)
 {
     return gfx_rect_make(NSS_CV_PORT_X, NSS_CV_BTN_Y, NSS_CV_BTN_W, NSS_CV_BTN_H);
+}
+
+gfx_rect_t nss_ask_hold_rect(void)
+{
+    return gfx_rect_make(20, 118, 280, 56);
+}
+
+gfx_rect_t nss_ask_rail_rect(void)
+{
+    return gfx_rect_make(100, 202, 120, 28);
 }
 
 bool nss_in_zone(gfx_rect_t r, int x, int y)

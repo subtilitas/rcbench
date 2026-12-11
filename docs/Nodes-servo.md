@@ -244,6 +244,76 @@ panel and a lost IOmcu switch the rail off through the node's all-off
 writes ([The servo node](Nodes.md#the-servo-node)), whatever the screen
 shows.
 
+## The panel's link
+
+The panel reaches the servo node through the node service of
+`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Four control
+writes are the servo role's; the GATT (generic attribute profile) callback
+hands them to the `srv` task at once, beside the node task's queue, so a
+STOP never waits behind another write (`node_srv_frame.c`).
+
+| Write | Bytes | Node does |
+| --- | --- | --- |
+| SRV_KA (0x13), flags 0 | 2 | a KEEPALIVE: LINKED from STANDALONE; the heartbeat edges while the IOmcu answers and the link is accepted |
+| SRV_KA, `RCNODE_KA_STOP` (0x01) | 2 | a KEEPALIVE that latches STOP: no edge, the all-off writes |
+| SRV_STOP (0x14) | 1 | STOP, latched |
+| SRV_ARM (0x15) | 3 | opens the ARM card with the 16-bit value; only the card's 2s hold on the node arms ([The ARM card](#the-arm-card)) |
+| SRV_SAFE (0x16) | 1 | ARM 0 written at once, no latch; closes the ARM card |
+| LANG (0x06) | 2 | the screen's language, through the node task |
+
+The node takes no other write: ATT error 0x13.
+
+Every 100ms the node sends its state on STREAM as `RCNODE_T_SRV`, 26 bytes,
+beside STATUS every 1000ms:
+
+| Field | Content |
+| --- | --- |
+| panel | `STANDALONE` 0, `LINKED` 1, `PANEL LOST` 2, `STOP` 3 |
+| arm | `SAFE` 0, `ARM WAIT` 1, `ARM WRITE` 2, `ARMED` 3, `ARM ASK` 4: SAFE with the ARM card open |
+| flags | the heartbeat edges; IDENTITY taken; the IOmcu lost; the screen's RAIL ON under way; the last KEEPALIVE carried STOP; RAIL reads 1; the link accepted |
+| board, minor | IDENTITY's board (3 or 4) and protocol minor; 0 before IDENTITY |
+| faults | STATUS FAULTS |
+| tripped, fitted, port_on | POWER TRIPPED, FITTED and PORT_ON, bit k port k |
+| rail_mv, vin_mv | board 4: POWER RAIL_V_MV and VIN_MV; board 3: SUPPLY V_MV and VIN_MV, the PD mini that feeds the rail; 0 unread |
+| events | since the last frame: STOP taken, KEEPALIVE lost, link lost, IOmcu lost, ARM failed, ARMED, the ARM card closed without its hold |
+
+The IOmcu's fields read 0 until IDENTITY is taken. A frame the queue drops
+drops its events with it; the state fields of the next frame stand for
+them. The ATT MTU (maximum transmission unit) has to be 29 or more; the
+node asks for 247.
+
+### The ARM card
+
+![The ARM card 1.2s into its hold, the rail on](img/node-srv-ask.png)
+
+An ARM over Bluetooth LE arms nothing by itself (`node_srv_ask.c`). It
+opens the ARM card over the whole screen under the band: `ARM REQUEST`,
+the writing central's address, what it arms (`ARMS EVERY OUTPUT` for
+`LINK_ARM_ALL`, 0x0001), `HOLD 2s: ARM` with the hold's bar, and the
+seconds left. A 2s hold anywhere on the card hands the ARM to the policy;
+the policy's checks follow as before.
+
+| Event while the card shows | Result |
+| --- | --- |
+| a hold of 2s | the card closes; the ARM goes to the policy, which accepts the link when it takes it |
+| a press that ends before 2s | the card closes |
+| 10s without the hold | the card closes |
+| the link ends, or no KEEPALIVE for 300ms | the card closes |
+| STOP, or a KEEPALIVE with the STOP flag | the card closes; the STOP latches as always |
+| SAFE from the panel | the card closes |
+| another ARM | the same roles from the same central: its 10s start again, a hold in progress stands; other roles or another central: a new card, a hold in progress confirms nothing |
+| the press on `RAIL OFF` (while the rail is on) | RAIL 0 at once; the card stays |
+
+A hold confirms only the card it started on: a card that closed and opened
+again during the press arms nothing. The frame reads `ARM ASK` while the
+card shows, and a close without the hold sends the ARM card event.
+
+A link is accepted once an ARM held on the card is taken on it, or while
+the console's `srv ka on` stands. Until then its KEEPALIVEs make the
+node LINKED, but the heartbeat stays low and the screen refuses every ON.
+A disconnect ends the acceptance. [SECURITY.md](../SECURITY.md) states what
+an unknown central in range can and cannot do.
+
 ## The pages it reads
 
 The rows from PASS on in the table of

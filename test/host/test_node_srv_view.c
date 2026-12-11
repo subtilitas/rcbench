@@ -43,6 +43,7 @@ static void board3(node_srv_view_t *v, unsigned n)
     v->linked = true;
     v->board = 3u;
     v->pol.panel = NODE_SRV_LINKED;
+    v->pol.accepted = true;
     v->identity[LINK_ID_HARDWARE] = 3u;
     v->identity[LINK_ID_PROTOCOL_MINOR] = 41u;
     v->power[LINK_PW_PORT_ON] = LINK_PW_PORT_ALL;
@@ -689,6 +690,60 @@ static void check_fit(const nss_model_t *m, const nss_trace_t *t)
     CHECK_EQ(nss_render(&d, &c, m, t), 0);
 }
 
+TEST_CASE(the_arm_card_fits_in_both_languages_and_covers_the_screen)
+{
+    static node_srv_view_t v;
+    nss_trace_t t;
+    nss_trace_init(&t);
+    static const uint16_t k_roles[] = { LINK_ARM_ALL, LINK_ARM_THROTTLE,
+                                        LINK_ARM_SURFACE, LINK_ARM_ROLES };
+    const gfx_rect_t card = gfx_rect_make(NSS_GX, NSS_GY, NSS_GW, NSS_H - NSS_GY - NSS_FOOT);
+    for (int lang = 0; lang <= 1; ++lang) {
+        for (unsigned r = 0u; r < 4u; ++r) {
+            for (int rail = 0; rail <= 1; ++rail) {
+                board3(&v, 6u);
+                v.ask.open = true;
+                v.ask.seq = 3u;
+                v.ask.roles = k_roles[r];
+                memset(v.ask.addr, 0xA5, sizeof v.ask.addr);
+                v.ask_left_s = 10u;
+                v.power[LINK_PW_RAIL] = (uint16_t)rail;
+                nss_model_t m = { .view = 2 };
+                nss_build(&m, &v, &t, (uint8_t)lang);
+                CHECK(m.ask);
+                CHECK_EQ(m.ask_seq, 3u);
+                CHECK_EQ(m.rail_asked, rail != 0);
+                gfx_canvas_t c;
+                nss_view_t d;
+                gfx_canvas_init(&c, s_fb, NSS_W, NSS_H, 0);
+                nss_view_init(&d);
+                s_inks = 0;
+                gfx_text_watch(watch);
+                CHECK(nss_render(&d, &c, &m, &t) > 0);
+                gfx_text_watch(NULL);
+                CHECK(s_inks >= 5);
+                for (int i = 0; i < s_inks; ++i) {
+                    CHECK(inside(s_ink[i], gfx_rect_make(0, 0, NSS_W, NSS_BAND_H))
+                          || inside(s_ink[i], card));
+                    for (int j = 0; j < i; ++j) {
+                        gfx_rect_t o;
+                        CHECK(!gfx_rect_intersect(s_ink[i], s_ink[j], &o));
+                    }
+                }
+                /* The countdown redraws the card, and only that. */
+                CHECK_EQ(nss_render(&d, &c, &m, &t), 0);
+                m.ask_left_s = 9u;
+                CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
+            }
+        }
+    }
+    /* The card closed: the screen as it was, the channel view kept. */
+    v.ask.open = false;
+    nss_model_t m = { .view = -1 };
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK(!m.ask);
+}
+
 TEST_CASE(every_string_fits_for_0_to_9_active_in_both_languages)
 {
     node_srv_view_t v;
@@ -977,6 +1032,10 @@ TEST_CASE(board_3s_rail_shows_its_pd_mini_and_trip_words)
     CHECK(!m.rail_asked);
     v.pw_sup_mine = false;
     /* Without a panel the ON buttons are grey; the node refuses them. */
+    v.pol.accepted = false;   /* a central's KEEPALIVE without a held ARM */
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    CHECK(!m.on_ok);
+    v.pol.accepted = true;
     v.pol.panel = NODE_SRV_STANDALONE;
     nss_build(&m, &v, &t, RCNODE_LANG_EN);
     CHECK(!m.on_ok);
@@ -1035,6 +1094,7 @@ int main(void)
     RUN(the_channel_view_falls_back_when_its_output_goes_off);
     RUN(a_trace_takes_each_window_once_and_peaks_reset);
     RUN(every_string_fits_for_0_to_9_active_in_both_languages);
+    RUN(the_arm_card_fits_in_both_languages_and_covers_the_screen);
     RUN(a_throttle_tile_without_port_power_fits_for_every_protocol);
     RUN(windows_the_poll_skipped_are_counted_and_held);
     RUN(the_rail_strip_buttons_and_notes_fit_in_both_languages);

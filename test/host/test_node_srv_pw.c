@@ -520,7 +520,7 @@ TEST_CASE(a_rail_off_during_the_pd_minis_write_ends_the_on)
 }
 
 /**
- * @brief A policy with a panel linked, the IOmcu of board 3 taken and the
+ * @brief A policy with a panel linked and accepted, the IOmcu of board 3 taken and the
  *        all-off writes answered, attached to the fake as the link's.
  * @param p Receives it.
  */
@@ -528,6 +528,7 @@ static void with_policy(node_srv_pol_t *p)
 {
     node_srv_pol_init(p, 0u);
     node_srv_pol_ble(p, 0u, true);
+    node_srv_pol_accept(p);
     node_srv_pol_keepalive(p, 0u, false);
     node_srv_pol_answer(p, 0u);
     CHECK(node_srv_pol_identity(p, 4u, 41u, 3u));
