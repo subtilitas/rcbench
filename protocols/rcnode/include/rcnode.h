@@ -829,6 +829,7 @@ typedef struct {
 #define RCNODE_SPY_OFF_OWED     4u  /**< the all-off writes or an OFF not yet answered */
 #define RCNODE_SPY_NO_SUPPLY    5u  /**< board 3: SUPPLY not enabled or the PD mini silent */
 #define RCNODE_SPY_SUPPLY_UNSET 6u  /**< board 3: SUPPLY's SET_MV or SET_MA is 0 */
+#define RCNODE_SPY_ON_BUSY      7u  /**< another ON on its way: this one is not sent */
 /** @} */
 
 /** @brief RCNODE_T_SRV_PW's state without board 4's STATE register. */
@@ -869,7 +870,7 @@ typedef struct {
  * RCNODE_SPS_NONE, until the IOmcu's IDENTITY is taken.  ka_gap_ms is the
  * longest time between two KEEPALIVEs the node took in the last full
  * second, 0 without two, 65535 at most.  The decoder refuses a result,
- * a why or a state past its last value.
+ * a why or a state past its last value (a why past 7).
  */
 typedef struct {
     rcnode_hdr_t hdr;       /**< seq: the STREAM's */

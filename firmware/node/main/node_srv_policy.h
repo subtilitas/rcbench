@@ -119,6 +119,7 @@ typedef enum {
     NODE_SRV_PW_OFF_OWED,    /**< the all-off writes have not all been answered */
     NODE_SRV_PW_NO_SUPPLY,   /**< board 3: the SUPPLY page not enabled or the PD mini silent */
     NODE_SRV_PW_SUPPLY_UNSET, /**< board 3: SUPPLY's SET_MV or SET_MA is 0 */
+    NODE_SRV_PW_ON_BUSY,     /**< another ON is on its way (nsp_post_on()) */
 } node_srv_pw_why_t;
 
 /** @brief Events for the panel (SRV_EVENT), collected until taken. @{ */

@@ -437,7 +437,11 @@ static void pump(void)
         case EV_PW_ON_BLE: {
             /* A central's ON (SRV_POWER, after the 2s hold on its own
              * screen) is judged as the screen's. */
-            const node_srv_pw_why_t why = node_srv_pol_power_on(&s_pol, now);
+            node_srv_pw_why_t why = node_srv_pol_power_on(&s_pol, now);
+            if (ev.kind == EV_PW_ON_BLE) {
+                /* The console's source accepts every link: no card. */
+                why = node_srv_ble_on_why(why, atomic_load(&s_console_ka));
+            }
             ESP_LOGI(NODE_TAG, "srv: %s ON 0x%04X %s (%d)",
                      ev.kind == EV_PW_ON ? "screen" : "central", (unsigned)ev.value,
                      why == NODE_SRV_PW_OK ? "taken" : "refused", (int)why);

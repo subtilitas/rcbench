@@ -15,7 +15,7 @@
  * | RCNODE_OP_SRV_ARM | node_srv_post_arm(value, the central's address): the ARM card on the node's screen, armed only by its 2s hold (node_srv_ask.h) |
  * | RCNODE_OP_SRV_SAFE | node_srv_post_safe() |
  * | RCNODE_OP_SRV_PWREP | RCNODE_T_SRV_PW on this link from now on |
- * | RCNODE_OP_SRV_POWER | node_srv_post_power(): an ON judged as the screen's ON, an OFF owed at once |
+ * | RCNODE_OP_SRV_POWER | node_srv_post_power_ble(): an ON judged as the screen's ON, an OFF owed at once |
  *
  * The GATT callback hands them over at once, beside the node task's
  * queue: a STOP never waits behind another operation.
@@ -42,7 +42,7 @@ typedef struct {
     void (*arm)(uint16_t roles, const uint8_t addr[6]); /**< node_srv_post_arm() */
     void (*safe)(void);           /**< node_srv_post_safe() */
     void (*pwrep)(void);          /**< RCNODE_T_SRV_PW on this link from now on */
-    void (*power)(bool on, uint16_t what); /**< node_srv_post_power() */
+    void (*power)(bool on, uint16_t what); /**< node_srv_post_power_ble() */
 } node_srv_sink_t;
 
 /** @brief The longest time between two KEEPALIVEs in the last full second
@@ -77,6 +77,17 @@ void node_srv_ka_gap_step(node_srv_ka_gap_t *g, uint32_t now);
  * @param g The tracker; NULL does nothing.
  */
 void node_srv_ka_gap_reset(node_srv_ka_gap_t *g);
+
+/**
+ * @brief The gate of a central's ON (SRV_POWER) on top of the screen's:
+ *        while the console's keep-alive source stands, the policy takes
+ *        any link as accepted, so a central's ON is refused (NO PANEL):
+ *        only an ARM held on the node's card accepts a central.
+ * @param why        node_srv_pol_power_on()'s answer.
+ * @param console_ka The console's `srv ka on` stands.
+ * @return why, or NODE_SRV_PW_NO_PANEL in its place.
+ */
+node_srv_pw_why_t node_srv_ble_on_why(node_srv_pw_why_t why, bool console_ka);
 
 /**
  * @brief The view as RCNODE_T_SRV_PW carries it.

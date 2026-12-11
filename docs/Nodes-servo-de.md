@@ -173,8 +173,10 @@ Bildschirms ein; die Alles-aus-Schreibvorgänge eines STOP oder eines
 Verlusts schalten ihn aus, gleich wer ihn eingeschaltet hat. Liest RAIL 0,
 während der PD mini, den der Bildschirm eingeschaltet hat, ein ist und
 kein SCHIENE EIN läuft (eine Auslösung, ein Löschen durch den IOmcu),
-schreibt der Knoten von sich aus SUPPLY OUTPUT 0. Ein zweites Halten,
-während ein SCHIENE EIN läuft, tut nichts.
+schreibt der Knoten von sich aus SUPPLY OUTPUT 0. Ein EIN, während ein
+anderes EIN läuft, das des Bildschirms oder eines Centrals, wird nicht
+gesendet: es endet abgelehnt, `ABGELEHNT: EIN LÄUFT`, und das erste läuft
+weiter.
 
 Jedes EIN geht einmal hinaus und wird nicht wiederholt. Ein EIN lehnt der
 Knoten ab, solange das Panel nicht VERBUNDEN ist (STANDALONE, PANEL WEG,
@@ -201,6 +203,7 @@ die Ablehnung zeigt. Eine Ablehnung ersetzt 3s lang den Titel im Band:
 | Alles-aus-Schreibvorgänge oder das AUS des Bildschirms ausstehend | `ABGELEHNT: AUSGÄNGE GEHEN AUS` |
 | Board 3: SUPPLY nicht aktiv oder der PD mini schweigt | `ABGELEHNT: KEIN PD MINI` |
 | Board 3: SET_MV oder SET_MA 0 | `ABGELEHNT: PD MINI NICHT GESETZT` |
+| ein anderes EIN läuft | `ABGELEHNT: EIN LÄUFT` |
 | Board 3: SUPPLY NOT_ARMED bei laufendem Heartbeat | `ABGELEHNT: PD MINI NICHT GESPEICHERT` |
 | Board 3: SUPPLY BAD_VALUE (ein Programmierport hält ihn, die Seite aus) | `ABGELEHNT: PD MINI LEHNT EIN AB` |
 | Board 3: die Wartezeit lief ab | `ABGELEHNT: PD MINI NICHT BEI <V>` |
@@ -318,7 +321,9 @@ den letzten 300ms, mit gehaltenem STOP, ohne IOmcu oder solange die
 Aus-Schreibvorgänge ausstehen. Das Ende des EIN eines Centrals zeigt das
 Band des Knotens wie das des Bildschirms (`REFUSED: NO PANEL` und die
 anderen). SRV_POWER schaltet nicht scharf: auf Board 4 braucht RAIL 1
-den Heartbeat, der nur auf einer angenommenen Verbindung läuft.
+den Heartbeat, der nur auf einer angenommenen Verbindung läuft. Solange
+`srv ka on` der Konsole steht, das jede Verbindung annimmt, wird das EIN
+eines Centrals abgelehnt (`ABGELEHNT: KEIN PANEL`).
 
 Nach SRV_PWREP sendet der Knoten `RCNODE_T_SRV_PW`, 24 Bytes, neben jedem
 Frame, alle 100ms, bis die Verbindung endet. Das seq von STREAM zählt
@@ -327,7 +332,7 @@ beide Pakete.
 | Feld | Inhalt |
 | --- | --- |
 | seq_end | zählt die beendeten EIN und die abgelehnten AUS, die des Bildschirms und eines Centrals gleich; läuft bei 256 über |
-| result, why, nack, what | das letzte davon: TAKEN 0, REFUSED 1 (why), NACK 2 (der NACK-Code des IOmcu), NO ANSWER 3, TIMEOUT 4, SUPPLY OFF 5, PORTS OFF 6, ALL OFF 7; why NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4, NO PD MINI 5, PD MINI NOT SET 6; what 0x8000 die Schiene oder das Bit eines Ports, plus 0x4000, wenn der PD-mini-Schritt von Board 3 es beendete |
+| result, why, nack, what | das letzte davon: TAKEN 0, REFUSED 1 (why), NACK 2 (der NACK-Code des IOmcu), NO ANSWER 3, TIMEOUT 4, SUPPLY OFF 5, PORTS OFF 6, ALL OFF 7; why NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4, NO PD MINI 5, PD MINI NOT SET 6, ON UNDER WAY 7; what 0x8000 die Schiene oder das Bit eines Ports, plus 0x4000, wenn der PD-mini-Schritt von Board 3 es beendete |
 | want, bec | POWER PORT_WANT und BEC, Bit k Port k |
 | set_mv | Board 4 ab Protokoll 4.44: POWER RAIL_MV; Board 3: SUPPLY SET_MV; 0 ungelesen |
 | state, reason, check | Board 4 ab Protokoll 4.44: POWER STATE (0 bis 10), REASON und CHECK; Board 3 und Board 4 vor 4.44 (ohne Register 6 bis 12): state 0xFF, reason und check 0 |

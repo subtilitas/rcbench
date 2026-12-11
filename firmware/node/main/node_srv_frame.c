@@ -45,7 +45,8 @@ _Static_assert((int)NODE_SRV_PW_OK == (int)RCNODE_SPY_OK
                && (int)NODE_SRV_PW_NO_IOMCU == (int)RCNODE_SPY_NO_IOMCU
                && (int)NODE_SRV_PW_OFF_OWED == (int)RCNODE_SPY_OFF_OWED
                && (int)NODE_SRV_PW_NO_SUPPLY == (int)RCNODE_SPY_NO_SUPPLY
-               && (int)NODE_SRV_PW_SUPPLY_UNSET == (int)RCNODE_SPY_SUPPLY_UNSET,
+               && (int)NODE_SRV_PW_SUPPLY_UNSET == (int)RCNODE_SPY_SUPPLY_UNSET
+               && (int)NODE_SRV_PW_ON_BUSY == (int)RCNODE_SPY_ON_BUSY,
                "the rail packet's why is the policy's");
 _Static_assert(LINK_PW_STATE_FAULT == RCNODE_SPS_MAX,
                "the rail packet's last state is board 4's FAULT");
@@ -224,4 +225,9 @@ void node_srv_frame_fill_pw(const node_srv_view_t *v, uint16_t ka_gap,
     } else if (v->board == NODE_SRV_IOMCU_BOARD) {
         out->set_mv = v->supply[LINK_SP_SET_MV];
     }
+}
+
+node_srv_pw_why_t node_srv_ble_on_why(node_srv_pw_why_t why, bool console_ka)
+{
+    return (why == NODE_SRV_PW_OK && console_ka) ? NODE_SRV_PW_NO_PANEL : why;
 }
