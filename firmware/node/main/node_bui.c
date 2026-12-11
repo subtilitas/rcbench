@@ -126,7 +126,7 @@ static void btns_show(nb_t *s, uint32_t now)
     s->btn_until = now + NB_BTN_MS;
 }
 
-bool nb_touch(nb_t *s, bool down, uint32_t now_ms)
+bool nb_touch(nb_t *s, bool down, bool covered, uint32_t now_ms)
 {
     if (s == NULL) {
         return false;
@@ -134,7 +134,7 @@ bool nb_touch(nb_t *s, bool down, uint32_t now_ms)
     const bool edge = down && !s->t_down;
     const bool lift = !down && s->t_down;   /* the touch's last moment */
     s->t_down = down;
-    if (s->scr != NB_HOME || s->role != RCNODE_ROLE_ANGLE) {
+    if (covered || s->scr != NB_HOME || s->role != RCNODE_ROLE_ANGLE) {
         s->holding = false;
         s->eat = false;
         if (down || lift) {

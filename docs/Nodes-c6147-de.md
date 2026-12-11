@@ -353,7 +353,9 @@ drückt nichts, auch wo bei seinem Ende eine Taste steht. Die Tasten bleiben
 5s (`NB_BTN_MS`) nach der letzten Berührung stehen, und jede Berührung
 startet die 5s neu; danach verschwinden sie wieder. Eine Berührung auf
 einem anderen Bildschirm zählt ebenso: zurück aus SETUP stehen die Tasten
-5s. Der runde 1.85 zeigt sie auf einen Tipp
+5s. Ein Popup der Selbsthaltung oder der Update-Bildschirm über der
+Startseite nimmt seine Berührungen selbst: dort läuft kein Halten, und
+sein erster Tipp erreicht AUS oder AN LASSEN. Der runde 1.85 zeigt sie auf einen Tipp
 ([Die ANGLE-Startseite](Nodes-round-de.md#die-angle-startseite)).
 
 | Bildschirm | Zeigt |

@@ -343,7 +343,9 @@ ZERO and SETUP are hidden on the ANGLE home, upright and turned. A hold of
 where a button stands when it ends. The buttons stay 5s (`NB_BTN_MS`)
 after the last touch, and each touch restarts the 5s; then they hide
 again. A touch on another screen counts as well: back from SETUP the
-buttons stand 5s. The round 1.85 shows them on a tap
+buttons stand 5s. A power popup or the update screen over the home takes
+its own touches: no hold runs there, and its first tap reaches OFF or
+KEEP ON. The round 1.85 shows them on a tap
 ([The ANGLE home](Nodes-round.md#the-angle-home)).
 
 | Screen | Shows |

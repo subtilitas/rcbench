@@ -616,8 +616,11 @@ static void input_step(uint32_t now, bool linked)
     nui_touch_step(&s_touch, &s_shown, down, x, y, now, &ev);
     node_ws185_touch(down, 0);   /* activity */
     /* The ANGLE home's hidden ZERO and SETUP: the touch that shows them,
-     * or a hold, presses nothing. */
-    if (nb_touch(&s_nrf, down, now)) {
+     * or a hold, presses nothing.  A power popup or the update's screen
+     * over the home takes its touches itself (show()). */
+    dial_face_view_t uv;
+    const bool covered = node_board_power_msg() || update_of(&uv);
+    if (nb_touch(&s_nrf, down, covered, now)) {
         ev.tap = 0u;
     }
     if (node_board_power_msg()) {
