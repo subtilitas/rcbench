@@ -8,6 +8,12 @@ history is in git.
 
 ### Added
 
+- Calibration plates for the angle nodes,
+  `hardware/mechanical/models/casing/lcd185_cal_plate` and
+  `c6lcd147_cal_plate` (STEP and STL, renders in `renders/casing/`): 6
+  recesses hold the node with its case and clip in the 6 positions of
+  CALIBRATE, in the steps' order, each engraved with the step's number
+  and the name the screen shows. Printed in PETG without support.
 - MOTOR & ESC > BALANCE (WUCHTEN) guides a balance step by step. A step
   line over the pane names the one next action from the node's reading
   and the runs: bind a node, step 1 (blades, rotor, the motor at one

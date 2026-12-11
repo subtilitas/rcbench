@@ -169,6 +169,11 @@ upright, so these names hold in every ORIENTATION. The console's
 `ang cal face 3` reads `right edge up (+Y down)`, `ang cal face 2`
 `left edge up (+Y up)`.
 
+The calibration plate `c6lcd147_cal_plate`
+(`hardware/mechanical/models/casing/`) holds the node, case and clip, in
+the 6 positions in this board's order, RIGHT EDGE UP before LEFT EDGE
+UP, each recess engraved with its step's number and name.
+
 A step's stillness is the 1.85's
 ([CALIBRATE](Nodes-round.md#calibrate)): the means of its 40ms blocks lie
 within 8mg on every axis, a gap over 100ms begins it again, and for 1s
