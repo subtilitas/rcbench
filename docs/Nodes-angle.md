@@ -101,7 +101,10 @@ While the node warms up:
   and the node logs it;
 - the panel's ZERO is locked with `NODE WARMING UP`, on SETUP > WIRELESS >
   ANGLE NODE and on LIVE's ZERO row with ANGLE SOURCE NODE; a ZERO write
-  owed from before waits for a frame without the flag;
+  owed from before waits for a frame of the current link without the
+  flag, and goes again when the node's frames newly carry
+  `RCNODE_ANF_ZERO_REFUSED` (0x0080): the node took that write and refused
+  it after its acknowledgement;
 - runs on ANGLE SOURCE NODE are not refused: the READY row ANGLE reads
   `NODE WARMING UP` in amber, the band the whole text. Warming up is not
   an error, so no output switches off.

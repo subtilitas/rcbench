@@ -40,9 +40,15 @@
  * - Warm-up: while the last fresh frame carries RCNODE_ANF_WARMING the
  *   node's die temperature still moves more than 0.2°C/min after its
  *   power-up.  ZERO is refused then (the caller shows why, the panel's
- *   zero stays as it was), and a ZERO write owed from before waits until
- *   a frame without the flag comes; CONFIG, NAME, ROLE and LENGTH writes
- *   go meanwhile.  Frames and angles flow as ever: a
+ *   zero stays as it was).  An owed ZERO write goes only after a frame
+ *   has come on the current link, and only while the newest such frame
+ *   carries no RCNODE_ANF_WARMING: the frame kept from a link before
+ *   never releases it, because the node may have restarted and warm up
+ *   again.  CONFIG, NAME, ROLE and LENGTH writes go while it waits.
+ *   A frame that newly carries RCNODE_ANF_ZERO_REFUSED (clear in the
+ *   frame before on this link, or the link's first frame) owes the ZERO
+ *   again while the panel's zero is set: the node took the write and
+ *   refused it after its acknowledgement.  Frames and angles flow as ever: a
  *   run on ANGLE SOURCE NODE is not refused.
  * - LENGTH (RCNODE_OP_LENGTH): the panel's RUDDER LENGTH, 10 to 500mm, goes
  *   to the node once on each link after INFO and again on each change, so
@@ -204,6 +210,10 @@ typedef struct {
     int16_t      zero_x;     /**< its angle about X, 0.01° */
     int16_t      zero_y;     /**< its angle about Y, 0.01° */
     bool         zero_due;   /**< RCNODE_OP_ZERO is owed to the node */
+    bool         link_frame; /**< a frame came on this link: its flags
+                                  are the node's warm-up now */
+    bool         zref_was;   /**< the last frame on this link carried
+                                  RCNODE_ANF_ZERO_REFUSED */
     uint8_t      zero_tries; /**< writes of this ZERO that timed out */
     bool         zero_none;  /**< the node refused ZERO on this link */
     uint32_t     zero_refused; /**< ZEROs refused, counted */

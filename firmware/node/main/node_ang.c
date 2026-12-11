@@ -186,6 +186,8 @@ static nang_warm_t s_warm;      /**< the warm-up after power-up */
 static nrc_t       s_rcal;      /**< the remote CALIBRATE */
 static bool        s_rep_on;    /**< RCNODE_T_ANG_SET goes on this link */
 static bool        s_rep_due;   /**< one is owed now */
+static bool        s_zref;      /**< the panel's last ZERO on this link
+                                     was refused: RCNODE_ANF_ZERO_REFUSED */
 static acc_cal_t   s_cal;       /**< the calibration in force */
 static uint8_t     s_axis = HINGE_AXIS_X; /**< NODE AXIS */
 static nang_cal_t  s_gather;    /**< the calibration's faces */
@@ -339,6 +341,7 @@ static void frame(uint32_t count)
     const acc_cal_t cal = s_cal;
     const bool zeroed = s_zero.set;
     const bool warming = nang_warm_blocks(&s_warm);
+    const bool zref = s_zref;
     int8_t warm = 0;
     (void)nang_warm_rate(&s_warm, &warm);
     taskEXIT_CRITICAL(&s_mux);
@@ -350,7 +353,7 @@ static void frame(uint32_t count)
     const nang_frame_in_t in = {
         .seq = node_ble_stream_seq(), .t_us = t_us, .n = (uint8_t)n,
         .clip = clip, .cal = cal.valid, .zeroed = zeroed, .temp_c = s_temp,
-        .warming = warming, .warm = warm,
+        .warming = warming, .warm = warm, .zero_refused = zref,
     };
     rcnode_ang_t a;
     uint8_t b[RCNODE_ANG_LEN];
@@ -606,6 +609,7 @@ static void ang_control(const rcnode_ctl_t *c)
     taskENTER_CRITICAL(&s_mux);
     const nang_zero_res_t r = nang_zero_panel(&s_zero, fresh(),
                                               nang_warm_blocks(&s_warm));
+    s_zref = r != NANG_ZERO_TAKEN;   /* the frames tell the panel */
     taskEXIT_CRITICAL(&s_mux);
     ESP_LOGI(TAG, "ZERO from the panel: %s",
              r == NANG_ZERO_TAKEN ? "the screen reads 0.0"
@@ -841,6 +845,7 @@ void node_ang_link_end(void)
     nrc_cancel(&s_rcal, &s_gather);   /* a remote session ends with it */
     s_rep_on = false;
     s_rep_due = false;
+    s_zref = false;
     taskEXIT_CRITICAL(&s_mux);
 }
 

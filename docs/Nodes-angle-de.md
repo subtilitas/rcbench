@@ -107,8 +107,10 @@ Während sich der Knoten aufwärmt:
   ebenso ab und protokolliert es;
 - ist ZERO am Panel mit `KNOTEN WÄRMT AUF` gesperrt, unter SETUP >
   WIRELESS > WINKELKNOTEN und in der ZERO-Zeile von LIVE mit ANGLE SOURCE
-  NODE; ein vorher geschuldetes ZERO-Schreiben wartet auf einen Frame ohne
-  das Flag;
+  NODE; ein vorher geschuldetes ZERO-Schreiben wartet auf einen Frame der
+  aktuellen Verbindung ohne das Flag und geht erneut, wenn die Frames des
+  Knotens neu `RCNODE_ANF_ZERO_REFUSED` (0x0080) tragen: der Knoten nahm
+  dieses Schreiben an und lehnte es nach der Bestätigung ab;
 - werden Läufe mit ANGLE SOURCE NODE nicht abgelehnt: die READY-Zeile
   ANGLE zeigt `KNOTEN WÄRMT AUF` in Bernstein, das Band den ganzen Text.
   Aufwärmen ist kein Fehler, also schaltet kein Ausgang ab.

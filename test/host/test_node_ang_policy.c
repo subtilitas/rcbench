@@ -61,7 +61,7 @@ TEST_CASE(the_panels_zero_is_taken_linked_or_not)
 TEST_CASE(a_frame_always_says_no_yaw_and_flags_what_holds)
 {
     const hinge_t h = about_x(30.0f);
-    nang_frame_in_t in = { 7u, 123456u, 5u, false, false, false, 31.6f, false, 0 };
+    nang_frame_in_t in = { 7u, 123456u, 5u, false, false, false, 31.6f, false, 0, false };
     rcnode_ang_t a;
     CHECK(nang_frame(&h, &in, &a));
     CHECK_EQ(a.hdr.type, RCNODE_T_ANG);
@@ -89,7 +89,7 @@ TEST_CASE(a_steep_axis_is_flagged)
                          cosf(70.0f * 3.14159265f / 180.0f) };
     hinge_t h;
     hinge_from_g(g, &h);
-    nang_frame_in_t in = { 0u, 0u, 5u, false, true, false, 20.0f, false, 0 };
+    nang_frame_in_t in = { 0u, 0u, 5u, false, true, false, 20.0f, false, 0, false };
     rcnode_ang_t a;
     CHECK(nang_frame(&h, &in, &a));
     CHECK((a.flags & RCNODE_ANF_STEEP_X) != 0u);
@@ -104,7 +104,7 @@ TEST_CASE(a_steep_axis_is_flagged)
 TEST_CASE(a_frame_refuses_what_the_packet_cannot_carry)
 {
     hinge_t h = about_x(10.0f);
-    nang_frame_in_t in = { 0u, 0u, 0u, false, true, false, 20.0f, false, 0 };
+    nang_frame_in_t in = { 0u, 0u, 0u, false, true, false, 20.0f, false, 0, false };
     rcnode_ang_t a;
     CHECK(!nang_frame(&h, &in, &a));         /* no sample */
     in.n = RCNODE_ANG_N_MAX + 1u;
@@ -948,6 +948,11 @@ TEST_CASE(a_warming_frame_carries_the_flag_and_the_rate)
     CHECK(nang_frame(&h, &in, &a));
     CHECK((a.flags & RCNODE_ANF_WARMING) != 0u);
     CHECK_EQ(a.warm, -4);
+    CHECK_EQ(a.flags & RCNODE_ANF_ZERO_REFUSED, 0u);
+    in.zero_refused = true;
+    CHECK(nang_frame(&h, &in, &a));
+    CHECK((a.flags & RCNODE_ANF_ZERO_REFUSED) != 0u);
+    in.zero_refused = false;
     in.warming = false;
     in.warm = 0;
     CHECK(nang_frame(&h, &in, &a));
