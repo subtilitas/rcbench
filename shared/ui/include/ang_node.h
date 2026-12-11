@@ -41,7 +41,8 @@
  *   node's die temperature still moves more than 0.2°C/min after its
  *   power-up.  ZERO is refused then (the caller shows why, the panel's
  *   zero stays as it was), and a ZERO write owed from before waits until
- *   a frame without the flag comes.  Frames and angles flow as ever: a
+ *   a frame without the flag comes; CONFIG, NAME, ROLE and LENGTH writes
+ *   go meanwhile.  Frames and angles flow as ever: a
  *   run on ANGLE SOURCE NODE is not refused.
  * - LENGTH (RCNODE_OP_LENGTH): the panel's RUDDER LENGTH, 10 to 500mm, goes
  *   to the node once on each link after INFO and again on each change, so
