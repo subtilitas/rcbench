@@ -274,6 +274,7 @@ rcbench_suite(la_console)
 rcbench_suite(dialknob_golden)
 rcbench_suite(ncore_policy)
 rcbench_suite(ncore_latch)
+rcbench_suite(ncore_led)
 rcbench_suite(ncore_store)
 rcbench_suite(ncore_role)
 # The node images' role table (firmware/node/main/node_roles.c).

@@ -27,7 +27,8 @@ else()
     if(CONFIG_RCNODE_BOARD_C6_ZERO)
         # The battery is part of the balance role's ADC stream (node_bal.c);
         # an ADXL345 found at start takes the role over (node_b345.c).
-        list(APPEND SRCS node_bal.c node_b345.c)
+        # The board's WS2812 shows the link (node_led.c).
+        list(APPEND SRCS node_bal.c node_b345.c node_led.c)
     endif()
 endif()
 if(CONFIG_RCNODE_BOARD_WS185 OR CONFIG_RCNODE_BOARD_C6147)

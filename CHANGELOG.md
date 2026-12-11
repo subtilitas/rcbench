@@ -8,6 +8,14 @@ history is in git.
 
 ### Added
 
+- The power node and the balance node on the Waveshare ESP32-C6-Zero show
+  the link on the board's WS2812 (GPIO8), each channel at 8 of 255: blue
+  100ms every 2,000ms while the node advertises with no central, green for
+  1,000ms once a central connects, then off; white 100ms every 500ms while
+  a firmware update waits for the BOOT key. Before a sleep, an off or a
+  restart the LED goes dark and GPIO8 is held low through deep sleep. The
+  other node boards have no status LED a GPIO drives.
+
 - The angle node judges its warm-up after power-up from the QMI8658's die
   temperature, read once a second: WARMING while the least-squares rate
   over the last 120s is above 0.2°C/min, rising or falling, for 10min at

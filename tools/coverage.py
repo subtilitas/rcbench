@@ -620,6 +620,7 @@ TRACKED = [
     "shared/dial/nui_draw.c",
     "shared/dial/nui_build.c",
     "shared/ncore/ncore_latch.c",
+    "shared/ncore/ncore_led.c",
     "shared/ncore/ncore_policy.c",
     "shared/ncore/ncore_role.c",
     "shared/ncore/ncore_store.c",

@@ -33,6 +33,7 @@ the project's notice.
 | the packets, the UUIDs (universally unique identifiers), the control writes, the advertising, the 20ms windows | `protocols/rcnode`, no pin driver |
 | start-up, the once-a-second step, sleep and wake | `firmware/node/main/node_main.c` |
 | the battery and sleep decisions, under the host suite | `firmware/node/main/node_policy.c` |
+| the C6-Zero's status LED: the rules under the host suite, the WS2812 on the RMT | `shared/ncore/ncore_led.c`, `firmware/node/main/node_led.c` |
 | the GATT (generic attribute profile) server and the advertising on NimBLE | `firmware/node/main/node_ble.c` on the node core's peripheral, `firmware/nodecore/ble/nc_ble.c` |
 | the power role: the INA228, the windows, the accumulators | `firmware/node/main/node_pwr.c` |
 | the power role's search of the INA228's address and its shunt setting, under the host suite | `firmware/node/main/node_pwr_sens.c` |
@@ -906,10 +907,9 @@ node checks the kind again at BEGIN and the head again before it writes.
    1,572,864 bytes (0x180000) and the version. A power node refuses a
    balance image and the reverse. Nothing is erased yet.
 3. The node waits 30s for its BOOT key (GPIO9; IO0 on the display node)
-   held 1s. The C6 node shows
-   nothing; the WS2812 is not driven, and the central tells the user to
-   press BOOT. No hold in 30s refuses. A key already down when the window
-   opens counts only after it is released.
+   held 1s; the C6-Zero's LED blinks white ([status LED](Nodes-led.md)).
+   The central tells the user to press BOOT. No hold in 30s refuses. A key
+   already down when the window opens counts only after it is released.
 4. Held: the node takes the image's first 296 bytes and checks that they
    name its chip (ESP32-C6, or ESP32-S3 on the display node) and its own
    role (`DEVOTA_ROLE`, after
@@ -1163,7 +1163,7 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
 - A lost conversion loses the open balance report; a full driver pool loses
   it and at least 80ms of samples (`errors`, `resets` in STATUS).
 - The balance node holds its ADXL on 3V3 while it sleeps: 350µA.
-- The WS2812 is not driven. Its current at idle is not measured.
+- The C6-Zero's WS2812 idle current, awake and asleep, is not measured ([status LED](Nodes-led.md)).
 - The update's rate over Bluetooth LE and a rollback are not measured.
 - A node checks an image's kind, chip and segments, not its origin: a
   central in range can offer any image of the node's role, older ones
