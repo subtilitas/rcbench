@@ -15,7 +15,12 @@
  * - The panel's liveness is the node's heartbeat.  A KEEPALIVE
  *   (RCNODE_OP_SRV_KA) goes every SRV_KA_MS (50ms) while a linked node's
  *   INFO stands and the panel is alive: the control task's last pass is
- *   younger than SRV_ALIVE_MS (100ms) (srv_node_panel()).  A panel that
+ *   younger than SRV_ALIVE_MS (100ms) (srv_node_panel()).  A write
+ *   completes in one or more connection intervals: when it takes 50ms or
+ *   more a KEEPALIVE is due again at every completion, so an ARM or LANG
+ *   owed goes first while the last KEEPALIVE is younger than
+ *   SRV_KA_SLACK_MS (150ms) and carried the STOP flag the panel now
+ *   wants.  A panel that
  *   stops passing, restarts or loses the link sends none, and the node
  *   latches PANEL LOST 300ms after the last one (NODE_SRV_KA_MS).
  * - While the panel stands stopped (a STOP latched, touch dead) each
@@ -73,6 +78,11 @@ extern "C" {
                                 the panel is not alive, no KEEPALIVE */
 #define SRV_STALE_MS 500u  /**< a frame older than this is stale: 5 of
                                 RCNODE_SRV_MS */
+#define SRV_KA_SLACK_MS 150u /**< an ARM or LANG owed goes before a
+                                KEEPALIVE that is due while the last one
+                                is younger than this: half the node's
+                                300ms, so a write of up to 150ms each way
+                                keeps both moving */
 /** @} */
 
 /** @brief The ARM value the panel sends: LINK_ARM_ALL, every role. */
@@ -185,6 +195,7 @@ typedef struct {
     uint8_t      wr_op;      /**< the write in flight, 0 none */
     bool         ka_any;     /**< a KEEPALIVE went on this link */
     uint32_t     t_ka;       /**< when the last one went */
+    bool         ka_stop_last; /**< the last one carried RCNODE_KA_STOP */
     uint32_t     kas;        /**< KEEPALIVEs handed to the central */
     uint32_t     ka_stops;   /**< of them with RCNODE_KA_STOP */
     uint32_t     stops;      /**< SRV_STOP writes handed to the central */

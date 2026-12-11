@@ -33,7 +33,7 @@
 /** @brief The bound node's address. */
 #define AR_ADDR "A0:B1:C2:7F:3A:10 R"
 /** @brief CONTROL writes kept. */
-#define AR_WRITES 32u
+#define AR_WRITES 128u
 
 /* The rig: the controller, the clock and what the node names and took. */
 typedef struct {
@@ -52,6 +52,10 @@ typedef struct {
     unsigned     nw;
     rcnode_ctl_t w[AR_WRITES];
     uint32_t     w_ms[AR_WRITES];
+    uint32_t     wr_delay;      /* a write's completion this many ms on, 0 at once */
+    bool         wr_held;       /* a write waits for its completion */
+    bleu_act_t   wr_act;        /* it */
+    uint32_t     wr_due;        /* when it completes */
 } rig_t;
 
 static bleu_evt_t ev(uint8_t kind, uint16_t token)
@@ -81,9 +85,16 @@ static void chr(rig_t *g, uint16_t token, uint16_t id, uint16_t val,
     feed(g, &e);
 }
 
-/* A write of the controller, answered as the node would. */
+/* A write of the controller, answered as the node would: at once, or
+ * wr_delay ms later (step() completes it). */
 static void write(rig_t *g, const bleu_act_t *a)
 {
+    if (g->wr_delay > 0u && !g->wr_held) {
+        g->wr_held = true;
+        g->wr_act = *a;
+        g->wr_due = g->now + g->wr_delay;
+        return;
+    }
     bleu_evt_t e = ev(BLEU_EV_WRITE_DONE, a->token);
     if (g->refuse_lang && a->len >= 1u && a->data[0] == RCNODE_OP_LANG) {
         e.status = 0x113u;          /* built before LANG: refused */
@@ -179,6 +190,13 @@ static void act(rig_t *g, const bleu_act_t *a)
 static void step(rig_t *g)
 {
     bleu_act_t a;
+    if (g->wr_held && (int32_t)(g->now - g->wr_due) >= 0) {
+        g->wr_held = false;
+        const uint32_t d = g->wr_delay;
+        g->wr_delay = 0u;           /* answered now, as a node would */
+        write(g, &g->wr_act);
+        g->wr_delay = d;
+    }
     srv_node_panel(&g->c, g->alive, g->stopped, g->stop_seq);
     for (int i = 0; i < 64 && srv_node_step(&g->c, g->now, g->armed, &a);
          ++i) {
@@ -670,6 +688,77 @@ TEST_CASE(no_write_while_off_or_unbound)
     CHECK_EQ(srv_node_link(&g.c, g.now), SRV_LINK_OFF);
 }
 
+/* Writes that complete @p delay ms after they go: ARM and LANG still go
+ * within the node's 300ms, and no two KEEPALIVEs reach the node more than
+ * 300ms apart. */
+static void slow_link(uint32_t delay)
+{
+    static rig_t g;
+    rig_up(&g);
+    run(&g, 200u);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+    g.wr_delay = delay;
+    run(&g, 300u);
+    clear_writes(&g);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+    CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_OK);
+    g.lang = 1u;
+    config(&g, true, AR_ADDR);
+    const uint32_t t0 = g.now;
+    for (unsigned k = 0u; k < 20u; ++k) {
+        run(&g, 100u);
+        frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+    }
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 1u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_LANG, 0u), 1u);
+    uint32_t last_ka = t0;
+    uint32_t arm_at = 0u;
+    uint32_t lang_at = 0u;
+    for (unsigned i = 0u; i < g.nw; ++i) {
+        if (g.w[i].op == RCNODE_OP_SRV_KA) {
+            CHECK((uint32_t)(g.w_ms[i] - last_ka) < 300u);
+            last_ka = g.w_ms[i];
+        } else if (g.w[i].op == RCNODE_OP_SRV_ARM) {
+            arm_at = g.w_ms[i];
+        } else if (g.w[i].op == RCNODE_OP_LANG) {
+            lang_at = g.w_ms[i];
+        }
+    }
+    CHECK(arm_at != 0u && (uint32_t)(arm_at - t0) < 300u);
+    CHECK(lang_at != 0u && (uint32_t)(lang_at - t0) < 300u + delay);
+    CHECK((uint32_t)(g.now - last_ka) < 300u);
+}
+
+TEST_CASE(arm_and_lang_go_on_a_link_that_answers_in_60ms)
+{
+    slow_link(60u);
+}
+
+TEST_CASE(arm_and_lang_go_on_a_link_that_answers_in_100ms)
+{
+    slow_link(100u);
+}
+
+TEST_CASE(a_stop_flag_change_goes_before_an_arm_or_lang_owed)
+{
+    static rig_t g;
+    rig_up(&g);
+    run(&g, 200u);
+    g.wr_delay = 60u;
+    run(&g, 200u);
+    g.lang = 1u;
+    config(&g, true, AR_ADDR);
+    g.stopped = true;
+    clear_writes(&g);
+    run(&g, 200u);
+    /* The write in flight at the change completes first; the next is the
+     * KEEPALIVE with STOP, before the LANG owed. */
+    CHECK(g.nw >= 3u);
+    CHECK_EQ(g.w[1].op, RCNODE_OP_SRV_KA);
+    CHECK_EQ(g.w[1].ka, RCNODE_KA_STOP);
+    CHECK(g.w[0].op != RCNODE_OP_LANG);
+}
+
 int main(void)
 {
     RUN(null_arguments_do_nothing);
@@ -680,6 +769,9 @@ int main(void)
     RUN(a_stop_waits_only_for_the_write_in_flight);
     RUN(a_stop_that_fails_is_owed_again);
     RUN(arm_needs_a_current_frame_a_live_panel_and_no_stop);
+    RUN(arm_and_lang_go_on_a_link_that_answers_in_60ms);
+    RUN(arm_and_lang_go_on_a_link_that_answers_in_100ms);
+    RUN(a_stop_flag_change_goes_before_an_arm_or_lang_owed);
     RUN(a_stop_drops_an_arm_owed);
     RUN(safe_is_owed_on_the_press);
     RUN(a_live_node_lost_is_one_error);

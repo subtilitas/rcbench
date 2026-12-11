@@ -365,21 +365,30 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
         }
         return false;
     }
-    const bool ka_due = !c->ka_any
-                        || (uint32_t)(now_ms - c->t_ka) >= SRV_KA_MS;
-    if (c->alive && ka_due) {
+    const bool arm_ready = c->arm_due && c->alive && !c->stopped && fresh(c, now_ms);
+    const bool lang_ready = !c->lang_none
+                            && (!c->lang_sent || c->lang_was != c->cfg.lang);
+    const uint32_t ka_age = (uint32_t)(now_ms - c->t_ka);
+    /* A slow link answers each write in 50ms or more, so a KEEPALIVE is
+     * due at every completion; an ARM or LANG owed goes between them
+     * while the last one is young and said what the panel now says. */
+    const bool ka_young = c->ka_any && ka_age < SRV_KA_SLACK_MS
+                          && c->ka_stop_last == c->stopped;
+    const bool ka_due = !c->ka_any || ka_age >= SRV_KA_MS;
+    if (c->alive && ka_due && !((arm_ready || lang_ready) && ka_young)) {
         w.op = RCNODE_OP_SRV_KA;
         w.ka = c->stopped ? RCNODE_KA_STOP : 0u;
         if (send(c, &w, now_ms)) {
             c->ka_any = true;
             c->t_ka = now_ms;
+            c->ka_stop_last = c->stopped;
             ++c->kas;
             c->ka_stops += c->stopped ? 1u : 0u;
             return true;
         }
         return false;
     }
-    if (c->arm_due && c->alive && !c->stopped && fresh(c, now_ms)) {
+    if (arm_ready) {
         w.op = RCNODE_OP_SRV_ARM;
         w.arm = SRV_ARM_ALL;
         if (send(c, &w, now_ms)) {
@@ -389,7 +398,7 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
         }
         return false;
     }
-    if (!c->lang_none && (!c->lang_sent || c->lang_was != c->cfg.lang)) {
+    if (lang_ready) {
         w.op = RCNODE_OP_LANG;
         w.lang = c->cfg.lang;
         if (send(c, &w, now_ms)) {
