@@ -68,6 +68,7 @@ bounding box, x by y by z.
 | `knob_clamp.step`, `knob_clamp.stl` | rotary knob, clamp sleeve: sleeve 21.6 / 20, 8.0 long, from the upper bearing to the carrier; 0.4cm3 | 21.6 x 21.6 x 8.0 |
 | `knob_rotor.step`, `knob_rotor.stl` | rotary knob, rotor: hub 38 / 27 with a shoulder of 24 between the bearings' outer rings and 22 magnet pockets; a web over the sensor; a skirt 64 / 60 up to the bezel; 25.0cm3 | 64.0 x 64.0 x 37.0 |
 | `knob_spacer.step`, `knob_spacer.stl` | rotary knob, spacer sleeve: sleeve 21.6 / 20, 6.0 long, between the bearings' inner rings; 0.3cm3 | 21.6 x 21.6 x 6.0 |
+| `kst_x10_holder.step`, `kst_x10_holder.stl` | servo holder for the bench's intake run: a tray the bench stands in (lip 1.6 under the case, wall 2.4, 4.0 high, 0.4 clear) and a tower in front of the connector wall that holds one KST X10 upright by a detent cone in each ear's hole, a window over its label and a slot for its lead to J2; 39.3cm3; prints underside down in PETG, no support | 204.1 x 129.2 x 43.9 |
 | `lcd185_cal_plate.step`, `lcd185_cal_plate.stl` | calibration plate of the angle node in the case `lcd185_case` with its clip: 6 recesses, one for each step of CALIBRATE, each engraved with its number and the step's name, floors parallel to the underside, a finger notch at each end; 431cm3 as a solid; prints underside down in PETG, no support | 172.8 x 180.2 x 20.0 |
 | `lcd185_case.step`, `lcd185_case.stl` | case of the Waveshare ESP32-S3-Touch-LCD-1.85 with the cell 102540, one piece: glass seat flush with the rim, 3 columns for M2 screws into the board's inserts, cell rails and stops, wire channel, 3 flexures for PWR, BOOT and RST with the letters P, B, R, USB-C window 12.8 x 7.0, 2 bores for the LEDs' light pipes, boss for an M3 insert, 2 pyramid holes, the inertial sensor's axes engraved on the bottom; 11.2cm3; prints bottom down | 59.6 x 59.5 x 21.3 |
 | `lcd185_clip.step`, `lcd185_clip.stl` | clip for the case on control surfaces 2 to 6mm thick: upper plate with 2 pyramids 4 x 4 x 1.6mm and an M3 countersink, loop 8.4mm inside, tongue with lead-in; strip 2.4mm, 30mm wide; 7.9cm3; prints on its side | 59.6 x 30.0 x 14.8 |
@@ -90,6 +91,8 @@ bounding box, x by y by z.
 | `flap_drive_assembly.step` | KST X10 flap drive with wing: the two files above and the servo in its place; 55 solids, 4.0MB | 230.0 x 88.0 x 56.4 |
 | `flap_drive_wing.step` | wing section for the flap drive: wing shell, flap shell, cover of the servo's opening, spar web, rear web, the flap's nose wall, fairing over the rod's slot; 7 solids | 230.0 x 88.0 x 56.4 |
 | `flycolor_flydragon_lite_40a.step` | Flycolor FlyDragon Lite 40A ESC | 263.0 x 26.9 x 15.5 |
+| `gm861s.step` | Grow GM861S bar code reader module, the panel's QR scanner on P3: white housing 20.9 across, black window, board with a 6-pin socket of 1.0 pitch, chip, passives, 3 screws; 99 solids | 20.9 x 20.9 x 10.0 |
+| `gm861s_lead.step` | the GM861S's lead to the panel's P3: 6-position plug of 1.0 pitch, 4 wires of 28 AWG 300 long (GND, RXD to IO4, TXD to IO5, VCC to 3V3), 12-position plug of 2.0 pitch; 72 solids | 27.9 x 307.8 x 5.8 |
 | `hitec_d485hw.step` | Hitec D485HW servo: case of 3 shells, 2 ears, boss, shaft, horn HD-X25 with 16 holes, type plate, print "D485HW" on the plate and on 2 sides, lead bushing, 3 wires, plug; 37 solids, 0.6MB | 126.4 x 36.0 x 46.4 |
 | `knob_as5600.step` | rotary knob, AS5600 encoder module: the AS5600 module where it stands | 3.1 x 22.5 x 22.5 |
 | `knob_magnets.step` | rotary knob, magnet ring: the 22 magnets where they sit, N red and S blue | 38.0 x 37.7 x 1.5 |
@@ -101,6 +104,7 @@ bounding box, x by y by z.
 | `m5dial_nut.step` | M5Stack Dial, ring nut: ring nut, 50.82mm across, 5.0mm, 20 notches, 0.6MB | 51.1 x 51.1 x 5.2 |
 | `motor_simulator.step` | motor simulator: 3 resistors in a triangle | 51.1 x 20.0 x 62.7 |
 | `pd_buck_weact_pdmini_case.step` | the PD Power Mini's case under the board: black ribbed back plate, clear end plate with windows and its print "- - + +", "5V/0.3A", clear plate at the USB-C end; 33 solids | 61.0 x 40.0 x 3.2 |
+| `servo_extension_jr_1000.step` | servo extension lead from the bench's J1 (PROG PORT) or J2 to a servo in the model: JR female plug, 3 wires of 22 AWG 1000 long laid in an S, JR male plug; 73 solids | 167.6 x 405.4 x 2.5 |
 | `servo_standard.step` | standard-size servo: case of 3 shells, 2 ears, boss, shaft hub, horn with 13 holes, print on 2 sides; 34 solids, 0.7MB | 54.9 x 21.0 x 44.1 |
 | `supvan_t50m_pro.step` | Supvan KATASYMBOL T50M Pro label printer: lid and base with the joint, sloping top, ribbed grip, orange lid lever, USB-C socket, label slit, control panel with power and print buttons and the LED bar, 4 feet, end slot; 87 solids | 88.8 x 120.8 x 56.0 |
 | `tmotor_at2814.step` | T-Motor AT2814 brushless motor | 135.2 x 35.2 x 54.5 |
