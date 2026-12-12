@@ -213,7 +213,9 @@ typedef struct {
     rcnode_srv_t frame;      /**< the last frame taken */
     uint32_t     frame_ms;   /**< when it came */
     uint32_t     frames;     /**< frames taken, counted */
-    uint32_t     lost;       /**< frames missing by their seq */
+    uint32_t     lost;       /**< STREAM packets missing by their seq */
+    bool         have_seq;   /**< seq holds a STREAM packet's of this link */
+    uint8_t      seq;        /**< the last STREAM packet's seq */
     uint32_t     bad;        /**< stream packets that are no frame */
     uint8_t      events;     /**< RCNODE_SEV_* since the link came up */
     bool         fw_known;   /**< a STATUS came on this link */

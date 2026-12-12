@@ -32,6 +32,8 @@ history is in git.
   offset and the notification's number), and keeps the model the
   SERVO NODE screens read (`shared/ui/srv_win.c`): freshness, gaps by the
   packet number, packets a second, the round trip and per-channel peaks.
+  Its lost count follows STREAM's seq across frames, SRV_PW, windows and
+  PASS counts.
   A stream 300ms old while the node is ARMED is one error, REMOTE SERVO
   NODE LOST WHILE ARMED: SAFE and every output off. An ARM owed is
   dropped when the stream goes stale before it is sent. A change of the

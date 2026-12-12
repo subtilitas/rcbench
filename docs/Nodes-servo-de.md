@@ -364,6 +364,11 @@ die Zähler der Eingänge auf STREAM, bis die Verbindung endet
 (`node_srv_win.c`). Es füllt sie aus den Seiten, die die Abfrage liest:
 PASS und SENSE_WIN_A/B alle 50ms, PASS_STAT alle 500ms, POWER alle 10ms
 auf Board 4 ab Protokoll 4.44 ([Die gelesenen Seiten](#die-gelesenen-seiten)).
+Das seq von STREAM zählt diese Pakete wie die Frames: eine Nummer über
+`RCNODE_T_SRV`, `RCNODE_T_SRV_PW`, `RCNODE_T_SRV_WIN` und
+`RCNODE_T_SRV_PASS`, vergeben nur für ein Paket, das hinausgeht. Das
+Panel zählt eine Lücke darin als verlorenes Paket; STATUS hat sein
+eigenes seq.
 
 | Paket | Bytes | Alle | ATT-MTU |
 | --- | ---: | --- | ---: |
