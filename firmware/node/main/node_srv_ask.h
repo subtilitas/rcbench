@@ -19,6 +19,10 @@
  * | STOP, or a KEEPALIVE with the STOP flag | NSA_END_STOP: the caller's nsa_close() for a STOP taken, nsa_step() for the flag |
  * | SAFE from the panel | NSA_END_SAFE |
  *
+ * RCNODE_OP_SRV_ACCEPT opens the same card as an ACCEPT card: its 2s hold
+ * accepts the link and ends a latch (node_srv_pol_accept_card()) and arms
+ * nothing; every close above applies to it alike.
+ *
  * Each card has its number (seq); a hold confirms only the card it
  * started on, so a hold across a closed and a reopened card arms nothing.
  *
@@ -52,6 +56,7 @@ typedef enum {
 /** @brief The card. */
 typedef struct {
     bool     open;     /**< the card shows */
+    bool     accept;   /**< an ACCEPT card (RCNODE_OP_SRV_ACCEPT): its hold accepts the link and arms nothing */
     uint8_t  seq;      /**< counts the cards opened */
     uint16_t roles;    /**< the ARM value asked for */
     uint8_t  addr[6];  /**< the asking central's address, least significant byte first */
@@ -76,6 +81,17 @@ void nsa_request(nsa_t *a, uint16_t roles, const uint8_t addr[6],
                  uint32_t now_ms);
 
 /**
+ * @brief An ACCEPT from a central (RCNODE_OP_SRV_ACCEPT): opens the ACCEPT
+ *        card, or renews an open ACCEPT card of the same central.  An ARM
+ *        card open before is replaced by a new card (a new seq), and the
+ *        reverse.
+ * @param a      The card.
+ * @param addr   The central's address; NULL gives zeros.
+ * @param now_ms The clock.
+ */
+void nsa_request_accept(nsa_t *a, const uint8_t addr[6], uint32_t now_ms);
+
+/**
  * @brief Close an open card.  A closed card stays closed.
  * @param a   The card.
  * @param why NSA_END_RELEASED, NSA_END_STOP, NSA_END_SAFE or NSA_END_LINK.
@@ -96,7 +112,8 @@ nsa_end_t nsa_step(nsa_t *a, const node_srv_pol_t *p, uint32_t now_ms);
 
 /**
  * @brief The 2s hold on card seq: closes it and hands its roles to
- *        node_srv_pol_arm().
+ *        node_srv_pol_arm(), or for an ACCEPT card calls
+ *        node_srv_pol_accept_card().
  * @param a      The card.
  * @param p      The policy.
  * @param seq    The card the hold started on.

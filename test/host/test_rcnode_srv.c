@@ -459,7 +459,7 @@ TEST_CASE(a_window_packet_has_its_bytes_and_comes_back)
 TEST_CASE(the_window_packet_is_124_bytes_and_refuses_what_it_cannot_hold)
 {
     CHECK_EQ(rcnode_len(RCNODE_T_SRV_WIN), 124u);
-    CHECK_EQ(RCNODE_PKT_LONG, RCNODE_SRV_WIN_LEN);
+    CHECK(RCNODE_SRV_WIN_LEN <= RCNODE_PKT_LONG);
     CHECK(rcnode_fits_mtu(127u, RCNODE_SRV_WIN_LEN));
     CHECK(!rcnode_fits_mtu(126u, RCNODE_SRV_WIN_LEN));
     uint8_t b[RCNODE_SRV_WIN_LEN];
@@ -624,7 +624,15 @@ TEST_CASE(the_channel_writes_are_the_servo_roles_alone)
         CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_BALANCE, op));
         CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_ANGLE, op));
     }
-    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_SERVO, (uint8_t)(RCNODE_OP_SRV_CMD + 1u)));
+    /* 0x1F is the tunnel and 0x23 ACCEPT; 0x20 to 0x22 are kept free. */
+    CHECK(rcnode_ctl_for_role(RCNODE_ROLE_SERVO, RCNODE_OP_SRV_TUN));
+    CHECK(rcnode_ctl_for_role(RCNODE_ROLE_SERVO, RCNODE_OP_SRV_ACCEPT));
+    for (uint8_t op = 0x20u; op <= 0x22u; ++op) {
+        CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_SERVO, op));
+    }
+    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_SERVO, 0x24u));
+    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_POWER, RCNODE_OP_SRV_TUN));
+    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_ANGLE, RCNODE_OP_SRV_ACCEPT));
     /* After #1152's two: 0x17 and 0x18 stay its own. */
     CHECK_EQ(RCNODE_OP_SRV_WINREP, 0x19u);
     CHECK_EQ(RCNODE_OP_SRV_CMD, 0x1Eu);
