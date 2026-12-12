@@ -306,6 +306,8 @@ SOURCES = [
     "shared/ui/srvn_draw.c",
     "shared/ui/srvn_tabs.c",
     "shared/ui/wireless_srv.c",
+    "shared/ui/srv_pair.c",
+    "shared/safety/bench_pair.c",
     "shared/ui/motor_balance.c",
     "shared/ui/mbal_guide.c",
     # The label printer: SETUP > WIRELESS > PRINTER, and the requests and
@@ -482,6 +484,7 @@ INCLUDES = [
     "shared/files/include",
     "shared/clock/include",
     "shared/mstime/include",
+    "shared/safety/include",
     "shared/settings/include",
     "shared/servo/include",
     "shared/esc/include",

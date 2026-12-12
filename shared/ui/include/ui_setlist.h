@@ -131,6 +131,10 @@ typedef struct ui_setlist_custom {
     /** @brief Its value changes on its own, a live reading: a host with
      *         parts repaints the value alone when it reads differently. */
     bool live;
+    /** @brief A stop (SAFE, OFF): tap() acts on the DOWN of any contact
+     *         on the row, whatever other press is held, and never on the
+     *         release. */
+    bool stop;
 } ui_setlist_custom_t;
 
 /**
