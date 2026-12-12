@@ -12,6 +12,7 @@
  * - servos_port_button_offers_the_carriers_ports_and_their_refusals
  * - no_pulse_without_the_prog_5v
  * - the_edges_take_no_buffer_and_ask_nothing_unread
+ * - a_node_target_goes_back_to_outputs_and_each_port_on_the_carrier
  *
  * A chosen port that is not ready stays the destination: prog_link takes no
  * command for the servo outputs in its place.  The lock under an ARM asked
@@ -541,6 +542,39 @@ TEST_CASE(the_edges_take_no_buffer_and_ask_nothing_unread)
     done();
 }
 
+/* From a stored servo node target (NODE S1 to S9, 5 to 13) the carrier's
+ * choice writes the setting again: OUTPUTS is 0 and PROG PORT n is n, both
+ * through prog_choice_pick() and through the PORT list's entries, though
+ * prog_choice_port() reads every node target as 0. */
+TEST_CASE(a_node_target_goes_back_to_outputs_and_each_port_on_the_carrier)
+{
+    for (uint8_t want = 0u; want <= LINK_PG_PORTS_MAX; ++want) {
+        carrier(LINK_MINOR_CARRIER_PWM);
+        settings_set(SET_SERVO_TARGET, 7.0f);           /* NODE S3 */
+        CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 7);
+        CHECK_EQ(prog_choice_port(), 0u);
+        (void)settings_save();
+        CHECK(prog_choice_pick(want));
+        CHECK_EQ(settings_get_int(SET_SERVO_TARGET), (int)want);
+        CHECK(settings_save_asked());
+        done();
+    }
+    for (int entry = 0; entry <= (int)LINK_PG_PORTS_MAX; ++entry) {
+        carrier(LINK_MINOR_CARRIER_PWM);
+        settings_set(SET_SERVO_TARGET, 13.0f);          /* NODE S9 */
+        const ui_screen_t *sv = servo_fn_screen(SERVO_FN_LIVE);
+        sv->reset();
+        servo_screen_show_fn(SERVO_FN_LIVE);
+        sv_tap(sv, SV_PORT_X, SV_PORT_Y);
+        CHECK_EQ(servo_screen_port_choices(), 1 + (int)LINK_PG_PORTS_MAX);
+        const gfx_rect_t r = servo_screen_port_choice_rect(entry);
+        sv_tap(sv, r.x + r.w / 2, r.y + r.h / 2);
+        CHECK_EQ(settings_get_int(SET_SERVO_TARGET), entry);
+        CHECK_EQ(servo_screen_port_choices(), -1);
+        done();
+    }
+}
+
 int main(void)
 {
     RUN(each_of_the_four_ports_is_chosen_and_kept_over_a_restart);
@@ -551,5 +585,6 @@ int main(void)
     RUN(servos_port_button_offers_the_carriers_ports_and_their_refusals);
     RUN(no_pulse_without_the_prog_5v);
     RUN(the_edges_take_no_buffer_and_ask_nothing_unread);
+    RUN(a_node_target_goes_back_to_outputs_and_each_port_on_the_carrier);
     return test_summary("prog_choice");
 }

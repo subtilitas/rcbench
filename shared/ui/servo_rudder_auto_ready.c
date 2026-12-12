@@ -43,6 +43,7 @@
 #include "sensors_rows.h"
 #include "servo_angle_pick.h"
 #include "servo_limrun.h"
+#include "servo_node_target.h"
 #include "settings.h"
 #include "supply_screen.h"
 #include "ui_setlist.h"
@@ -357,6 +358,14 @@ static void checks_now(const char *why[CK_COUNT], rauto_row_t row[CK_COUNT])
 
 const char *rauto_hold_blocked(rauto_row_t *row)
 {
+    /* A node target: refused, never a local output instead. */
+    const char *node = servo_node_target_arm_refusal();
+    if (node != NULL) {
+        if (row != NULL) {
+            *row = RAR_PORT;
+        }
+        return node;
+    }
     for (int k = 0; k < CK_COUNT; ++k) {
         const char *why = check(k);
         if (why != NULL && !rauto_seq_fixes(why)) {

@@ -2789,6 +2789,18 @@ folders, walk 40ms`) und jede Nummernvergabe in einem Servo-Ordner mit
 ihrer Zeit in us. Nicht gemessen: der Durchlauf von 1.000 ID-Ordnern und
 die Anlegezeit in einem Ordner mit 999 Läufen einer Art.
 
+## Ports des Servomoduls als Ziel
+
+Die Liste PORT von SERVO nennt die Ports des Servomoduls `MODUL S1` bis
+`MODUL S9`, solange SERVOMODUL in SETUP > WIRELESS eingeschaltet ist.
+Eine Wahl braucht ein verbundenes Modul, dessen IOmcu Platine 4 ist; die
+Ports eines Moduls mit Platine 3 werden hier nicht angeboten. Die
+SERVO-Funktionsbildschirme treiben nur lokale Ports: bei einem Modulziel
+wird ARM mit dem Grund abgelehnt, und das Ziel bleibt der Modulport, nie
+die lokalen Ausgänge. Die Kanäle des Moduls werden auf dem Bildschirm
+SERVOMODUL getrieben. [Bildschirme](Screens-de.md#servo) beschreibt die
+Liste, die Ablehnungen und die Portnamen.
+
 ## Voraussetzungen
 
 Die Strommessung an der Servoschiene. Die Endlagensuche liest den
