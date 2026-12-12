@@ -32,6 +32,9 @@
  * closes) and while it is sent (NODE_SRV_X_POWER, sent once, given up by
  * an OFF).  POWER and SUPPLY are read again after each write.
  *
+ * The panel's operations (node_srv_post_*()) reach the pump through
+ * node_srv_evq.c's queue and flags.
+ *
  * The central's channel stream and operations are node_srv_chan.c's: the
  * pump hands it the link's state (node_srv_chan_pump()), and the task gives
  * it a turn after the screen's switch (node_srv_chan_work()); its writes go
@@ -56,6 +59,7 @@
 #include "node_srv_poll.h"
 #include "node_srv_pw.h"
 #include "node_srv_chan.h"
+#include "node_srv_evq.h"
 #include "node_srv_tunq.h"
 #include "node_srv_subq.h"
 #include "node_srv_stallq.h"
@@ -68,7 +72,6 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
-#include "freertos/queue.h"
 #include "freertos/task.h"
 
 #include "heartbeat.h"
@@ -83,8 +86,6 @@
 #define SRV_UART UART_NUM_0
 /** @brief The UART driver's receive buffer, bytes: 10ms at 1Mbaud. */
 #define SRV_RX_BYTES 1024
-/** @brief The panel's operations waiting for the pump. */
-#define SRV_EVQ_LEN 16u
 /** @brief The console's keep-alive period, ms: the panel's. */
 #define SRV_CONSOLE_KA_MS 50u
 /** @brief The `srv` task's stack, bytes. */
@@ -92,20 +93,6 @@
 /** @brief The `srv` task's priority: above `ble_tx` (6) and the console. */
 #define SRV_PRIO  10u
 
-/** @brief An operation from the panel. */
-typedef struct {
-    uint8_t  kind;    /**< EV_* */
-    uint16_t value;   /**< the KEEPALIVE's STOP flag, the ARM's roles or the card's seq */
-    uint32_t ms;      /**< when it was posted */
-    uint8_t  addr[6]; /**< EV_ARM, EV_ACCEPT: the central's address */
-} srv_ev_t;
-
-/** @brief srv_ev_t's kinds. */
-enum { EV_KA = 1, EV_ARM, EV_SAFE, EV_PW_ON, EV_ASK_HOLD,
-       EV_ASK_RELEASE, EV_PW_ON_BLE, EV_ACCEPT };
-
-static QueueHandle_t   s_evq;                       /**< srv_ev_t */
-static atomic_bool     s_stop_req;                  /**< a STOP waits for the pump */
 static atomic_bool     s_console_ka;                /**< the console's keep-alive source */
 static portMUX_TYPE    s_view_mux = portMUX_INITIALIZER_UNLOCKED; /**< guards s_view */
 static node_srv_view_t s_view;                      /**< the published view */
@@ -132,14 +119,12 @@ static node_srv_pause_t s_pause;     /**< F8's heartbeat pause */
 static bool            s_power_fast; /**< POWER read every NODE_SRV_POWER_FAST_MS: board 4 */
 static nsp_t           s_pw;         /**< the screen's switch (node_srv_pw.h) */
 static uint8_t         s_pw_seq;     /**< s_pw's end.seq last put into the view */
-static atomic_uint     s_pw_off_req; /**< the screen's OFFs posted: NODE_SRV_PW_RAIL, port bits */
 static bool            s_noretry;    /**< the exchange is sent once: an ON */
 static bool            s_until_on;   /**< s_until holds for the exchange */
 static bool          (*s_xlive)(void); /**< a tunnel exchange's batch stands; NULL none */
 static uint32_t        s_until;      /**< no retry after this ms: a CMD's deadline */
 static uint8_t         s_frame_ev;   /**< NODE_SRV_EV_* since the last RCNODE_T_SRV */
 static uint32_t        s_frame_ms;   /**< when the last RCNODE_T_SRV went */
-static atomic_bool     s_pw_rep;     /**< RCNODE_OP_SRV_PWREP on this link: RCNODE_T_SRV_PW goes too */
 static node_srv_ka_gap_t s_ka_gap;   /**< the KEEPALIVE gaps, for RCNODE_T_SRV_PW */
 /** @brief The pause before IDENTITY is asked again after a refusal, ms. */
 #define SRV_IDENT_RETRY_MS 500u
@@ -148,107 +133,6 @@ static node_srv_ka_gap_t s_ka_gap;   /**< the KEEPALIVE gaps, for RCNODE_T_SRV_P
 static uint32_t now_ms(void)
 {
     return (uint32_t)(node_us() / 1000u);
-}
-
-/**
- * @brief Queue an operation for the pump.
- * @param kind  EV_*.
- * @param value Its value.
- * @param addr  EV_ARM, EV_ACCEPT: the central's address; NULL gives zeros.
- */
-static void post_addr(uint8_t kind, uint16_t value, const uint8_t addr[6])
-{
-    if (s_evq == NULL) {
-        return;
-    }
-    srv_ev_t ev;
-    memset(&ev, 0, sizeof ev);
-    ev.kind = kind;
-    ev.value = value;
-    ev.ms = now_ms();
-    if (addr != NULL) {
-        memcpy(ev.addr, addr, sizeof ev.addr);
-    }
-    if (xQueueSend(s_evq, &ev, 0) != pdTRUE) {
-        ESP_LOGW(NODE_TAG, "srv: operation %u dropped, queue full", (unsigned)kind);
-    }
-}
-
-/**
- * @brief Post an operation without an address.
- * @param kind  EV_*.
- * @param value Its value.
- */
-static void post(uint8_t kind, uint16_t value)
-{
-    post_addr(kind, value, NULL);
-}
-
-void node_srv_post_keepalive(bool stop)
-{
-    if (stop) {
-        atomic_store(&s_stop_req, true);
-    }
-    post(EV_KA, stop ? 1u : 0u);
-}
-
-void node_srv_post_stop(void)
-{
-    atomic_store(&s_stop_req, true);
-}
-
-void node_srv_post_arm(uint16_t roles, const uint8_t addr[6])
-{
-    post_addr(EV_ARM, roles, addr);
-}
-
-void node_srv_post_accept(const uint8_t addr[6])
-{
-    post_addr(EV_ACCEPT, 0u, addr);
-}
-
-void node_srv_post_ask_hold(uint8_t seq)
-{
-    post(EV_ASK_HOLD, seq);
-}
-
-void node_srv_post_ask_release(uint8_t seq)
-{
-    post(EV_ASK_RELEASE, seq);
-}
-
-void node_srv_post_safe(void)
-{
-    post(EV_SAFE, 0u);
-}
-
-void node_srv_post_pwrep(void)
-{
-    atomic_store(&s_pw_rep, true);
-}
-
-void node_srv_post_power_ble(bool on, uint16_t what)
-{
-    const uint16_t w = (uint16_t)(what & (NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
-    if (w != 0u && on) {
-        post(EV_PW_ON_BLE, w);
-        return;
-    }
-    node_srv_post_power(on, what);
-}
-
-void node_srv_post_power(bool on, uint16_t what)
-{
-    const uint16_t w = (uint16_t)(what & (NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
-    if (w == 0u) {
-        return;
-    }
-    if (on) {
-        post(EV_PW_ON, w);
-    } else {
-        /* As the STOP: no queue that could be full in between. */
-        (void)atomic_fetch_or(&s_pw_off_req, (unsigned)w);
-    }
 }
 
 /**
@@ -338,7 +222,7 @@ static void frame_step(uint32_t now)
          * is gone: the panel reads the state, the events only name it. */
         s_frame_ev = 0u;
     }
-    if (!atomic_load(&s_pw_rep)) {
+    if (!node_srv_evq_pwrep()) {
         return;
     }
     rcnode_srv_pw_t r;
@@ -377,18 +261,18 @@ static void pump(void)
 {
     uint32_t now = now_ms();
     uint8_t ask_end = 0u;
-    const bool stop = atomic_exchange(&s_stop_req, false);
+    const bool stop = node_srv_evq_stop_take();
     if (stop) {
         node_srv_pol_stop(&s_pol, now);
         ask_end |= ask_closed(nsa_close(&s_ask, NSA_END_STOP), "STOP");
     }
     /* An OFF on the press: owed at once, every read gives way. */
-    const unsigned off = atomic_exchange(&s_pw_off_req, 0u);
+    const unsigned off = node_srv_evq_off_take();
     if (off != 0u) {
         nsp_post_off(&s_pw, (uint16_t)off);
     }
     srv_ev_t ev;
-    while (xQueueReceive(s_evq, &ev, 0) == pdTRUE) {
+    while (node_srv_evq_take(&ev)) {
         switch (ev.kind) {
         case EV_KA:
             node_srv_pol_keepalive(&s_pol, ev.ms, ev.value != 0u);
@@ -459,7 +343,7 @@ static void pump(void)
     node_srv_pol_ble(&s_pol, now, ble_up || console_ka);
     if (!ble_up) {
         /* Both belong to one link: the next central asks again. */
-        atomic_store(&s_pw_rep, false);
+        node_srv_evq_pwrep_end();
         node_srv_ka_gap_reset(&s_ka_gap);
         /* The console's source keeps the policy's link up: the card's
          * acceptance of the central ends with the central's link. */
@@ -1261,7 +1145,7 @@ void node_srv_link_start(void)
     heartbeat_gen_init(&s_beat);
     node_srv_pause_init(&s_pause);
     node_srv_chan_init();
-    s_evq = xQueueCreate(SRV_EVQ_LEN, sizeof(srv_ev_t));
+    const bool evq = node_srv_evq_init();
     const uart_config_t cfg = {
         .baud_rate = (int)LINK_UART_BAUD,
         .data_bits = UART_DATA_8_BITS,
@@ -1282,7 +1166,7 @@ void node_srv_link_start(void)
         /* What the line carried before the driver ran is no answer. */
         e = uart_flush_input(SRV_UART);
     }
-    if (e != ESP_OK || s_evq == NULL) {
+    if (e != ESP_OK || !evq) {
         /* No link: no heartbeat either, so the Core2350B stays SAFE. */
         ESP_LOGE(NODE_TAG, "srv: UART0 not started (%s): no link, no heartbeat",
                  esp_err_to_name(e));
