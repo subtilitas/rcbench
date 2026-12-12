@@ -2671,8 +2671,11 @@ hardware.
 The footer's line names what the node drives: `S1-S6 LIVE: 5 PASS, 1
 BENCH` in red while the node is ARMED, `RAIL ON 6.02V, PORTS S1-S6` in amber
 while it is SAFE with the rail on, `NODE: NO OUTPUT LIVE` otherwise. A
-channel is live when the node is ARMED, its port has power (a port without a
-switch follows the rail) and its source is not OFF.
+channel is live when the node is ARMED, its source is not OFF, and its port
+has power (a port without a switch follows the rail) or its own supply (a
+BEC). The IOmcu drives the pulse by source and ARM alone, so without a
+current rail packet, where a BEC is not known, every channel with a source
+counts as live.
 
 The tabs GRAPH, TEST, BUS and LOG of the screen set are not on this screen.
 The tab row holds only working tabs, at the widths of the full row of 7, so
@@ -2764,22 +2767,23 @@ hold each port's source, current, voltage and its button.
 | `HOLD 2s: SET 5.30V` | 2s hold | SRV_SETMV with the hold flag |
 | `HOLD 2s: ON` on a tile | 2s hold | that port on |
 | `PORT OFF` on a tile | press | that port off |
-| ALL PORTS OFF | press | every port the IOmcu wants or drives off; the rail stays |
+| ALL PORTS OFF | press | all 9 ports off, every port ON queued or owed dropped; the rail stays |
 | `HOLD 2s: ACTIVE PORTS ON` | 2s hold | every active port with a switch, without a BEC, that is off |
 
 ![POWER, a raise waiting for its hold](img/snode-raise.png)
 
 A port without a switch reads NO SWITCH, one with its own source BEC; a tap
 on either names the reason. Each port goes in a write of its own: ALL PORTS
-OFF with 9 ports on is 9 writes of 1 to 2 connection intervals each.
+OFF is 9 writes of 1 to 2 connection intervals each.
 
 ### Refusals and the rail's trip
 
 The OFFs the screen hands the panel go before every other request and are
 never dropped: SAFE, the rail's OFF, the ports' OFFs and SOURCE OFF are
 each kept as one flag or one mask of channels, and each drops the queued
-ONs it undoes. The channel view's traces start again when the node goes or
-another node is bound.
+ONs it undoes. The channel view's traces start again whenever no current
+window stands: the link ends, another node is bound, or the stream stalls
+for 300ms.
 
 The node judges every request again. A refusal comes back in the window
 packet (set point, source, reset) or the rail packet (rail and port ON) and

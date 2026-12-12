@@ -154,7 +154,8 @@ int srvn_screen_list(void);
 
 /**
  * @brief The windows the channel view's traces hold, 0 to 200; 0 again
- *        when the node goes.  @return It.
+ *        whenever no current window stands (the link's end, another
+ *        node, a stalled stream).  @return It.
  */
 int srvn_screen_trace_count(void);
 

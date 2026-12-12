@@ -475,13 +475,11 @@ static void act_off(srvn_part_t p, int k)
     case SRVN_P_ARM:
         ask(SRVN_REQ_SAFE, 0u, 0u);
         break;
-    case SRVN_P_ALL_OFF: {
-        const uint16_t want = sn.view.pw_fresh ? sn.view.pw.want
-                                                : (uint16_t)RCNODE_SPT_PORTS;
-        const uint16_t m = (uint16_t)((want | sn.view.f.port_on) & RCNODE_SPT_PORTS);
-        ask(SRVN_REQ_PORT, 0u, m != 0u ? m : (uint16_t)RCNODE_SPT_PORTS);
+    case SRVN_P_ALL_OFF:
+        /* All nine, whatever the frames show: the OFF also ends every port
+         * ON still queued here or owed in the controller. */
+        ask(SRVN_REQ_PORT, 0u, (uint16_t)RCNODE_SPT_PORTS);
         break;
-    }
     case SRVN_P_PORT:
     case SRVN_P_CH_PORT:
         ask(SRVN_REQ_PORT, 0u, (uint16_t)(1u << port_of(p, k)));
@@ -813,10 +811,15 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
     }
     next.win_age_ms = 0u;    /* moves every call; freshness is win_fresh */
     if (!srvn_up(&next)) {
-        /* No node, or another: the traces start again with its windows. */
         sn.seq_known = false;
-        sn.have_num = false;
         sn.mv_raise = false;
+    }
+    if (!srvn_win(&next) || next.w.wins < sn.view.w.wins) {
+        /* No current window: the link ended, the node went, another was
+         * bound, or the stream stalled; or the stream's count fell, a new
+         * stream between two views.  The traces start again with the next
+         * window, so no line joins two links or hides a gap. */
+        sn.have_num = false;
         sn.t_n = 0;
         sn.t_head = 0;
     }

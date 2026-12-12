@@ -2837,8 +2837,10 @@ Die Zeile der Fußzeile nennt, was das Modul gerade treibt:
 `S1-S6 AKTIV: 5 PASS, 1 BENCH` in Rot, solange das Modul ARMED ist,
 `SCHIENE EIN 6.02V, PORTS S1-S6` in Gelb bei SAFE mit Schiene ein, sonst
 `MODUL: KEIN AUSGANG AKTIV`. Ein Kanal ist aktiv, wenn das Modul ARMED
-ist, sein Port Strom hat (ein Port ohne Schalter folgt der Schiene) und
-seine Quelle nicht OFF ist.
+ist, seine Quelle nicht OFF ist und sein Port Strom hat (ein Port ohne
+Schalter folgt der Schiene) oder eine eigene Versorgung (BEC). Der IOmcu
+treibt den Puls nur nach Quelle und ARM; ohne aktuelles Schienenpaket, in
+dem ein BEC nicht bekannt ist, zählt jeder Kanal mit Quelle als aktiv.
 
 Die Tabs GRAPH, TEST, BUS und LOG des Bildschirmsatzes sind nicht auf
 diesem Bildschirm. Die Tab-Reihe hält nur Tabs, die arbeiten, in den
@@ -2934,14 +2936,14 @@ je Port Quelle, Strom, Spannung und seinen Knopf.
 | `2s HALTEN: 5.30V` | 2s Halten | SRV_SETMV mit dem Halte-Flag |
 | `2s HALT: EIN` auf einer Kachel | 2s Halten | dieser Port ein |
 | `PORT AUS` auf einer Kachel | Drücken | dieser Port aus |
-| ALLE PORTS AUS | Drücken | jeder Port, den der IOmcu will oder treibt, aus; die Schiene bleibt |
+| ALLE PORTS AUS | Drücken | alle 9 Ports aus, jedes wartende oder offene Port-EIN verworfen; die Schiene bleibt |
 | `2s HALTEN: AKTIVE PORTS EIN` | 2s Halten | jeder aktive Port mit Schalter, ohne BEC, der aus ist |
 
 ![POWER, ein Erhöhen wartet auf sein Halten](img/de/snode-raise.png)
 
 Ein Port ohne Schalter zeigt KEIN SCHALT, einer mit eigener Versorgung BEC;
 ein Tippen nennt den Grund. Jeder Port geht in einem eigenen Write: ALLE
-PORTS AUS mit 9 Ports ein sind 9 Writes zu je 1 bis 2
+PORTS AUS sind 9 Writes zu je 1 bis 2
 Verbindungsintervallen.
 
 ### Ablehnungen und die Auslösung der Schiene
@@ -2950,8 +2952,9 @@ Die AUS, die der Bildschirm ans Panel gibt, gehen vor jeder anderen
 Anfrage und gehen nie verloren: SAFE, das AUS der Schiene, die AUS der
 Ports und SOURCE OFF sind je ein Merker oder eine Maske der Kanäle, und
 jedes verwirft die wartenden EIN, die es aufhebt. Die Spuren der
-Kanalansicht beginnen neu, wenn das Modul geht oder ein anderes gebunden
-wird.
+Kanalansicht beginnen neu, sobald kein aktuelles Fenster vorliegt: die
+Verbindung endet, ein anderes Modul wird gebunden oder der Strom stockt
+300ms.
 
 Das Modul prüft jede Anfrage erneut. Eine Ablehnung kommt im Fensterpaket
 (Sollwert, Quelle, Reset) oder im Schienenpaket (EIN von Schiene und Port)

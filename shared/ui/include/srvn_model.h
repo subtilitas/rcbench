@@ -135,8 +135,10 @@ uint8_t srvn_src(const srv_view_t *v, unsigned k);
 uint16_t srvn_powered(const srv_view_t *v);
 
 /**
- * @brief The channels that drive a pulse now: ARMED, powered, and a
- *        source other than OFF (or not known).
+ * @brief The channels that drive a pulse now: ARMED, a source other than
+ *        OFF (or not known), and the port powered or fed by its own BEC
+ *        (every port while the rail packet is not current: a BEC is then
+ *        not known).
  * @param v The view; NULL reads 0.
  * @return Bit k channel k.
  */

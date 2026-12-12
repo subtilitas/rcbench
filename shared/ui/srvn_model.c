@@ -98,7 +98,11 @@ uint16_t srvn_live(const srv_view_t *v)
     if (!srvn_armed(v)) {
         return 0u;
     }
-    const uint16_t on = srvn_powered(v);
+    /* The IOmcu drives a channel's pulse by its source and ARM, not by the
+     * rail or the port's switch: a port fed by its own BEC is live too, and
+     * without the rail packet a BEC is not known, so every port counts. */
+    const uint16_t ext = v->pw_fresh ? v->pw.bec : (uint16_t)RCNODE_SPT_PORTS;
+    const uint16_t on = (uint16_t)(srvn_powered(v) | ext);
     uint16_t live = 0u;
     for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
         if ((on & (1u << k)) != 0u && srvn_src(v, k) != RCNODE_SSRC_OFF) {

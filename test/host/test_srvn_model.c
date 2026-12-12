@@ -101,6 +101,28 @@ TEST_CASE(live_needs_armed_power_and_a_source)
     CHECK(srvn_asking(&v));
 }
 
+TEST_CASE(a_bec_port_and_an_unknown_bec_count_as_live)
+{
+    srv_view_t v;
+    linked(&v);
+    v.f.arm = RCNODE_SRV_ARMED;
+    v.w.win.src = 1u | (1u << 2);   /* S1, S2 PASS-THROUGH; rail and ports off */
+    CHECK_EQ(srvn_live(&v), 0u);
+    v.pw.bec = 0x0002u;             /* S2 fed by its own BEC */
+    CHECK_EQ(srvn_live(&v), 0x0002u);
+    char b[64];
+    gfx_color_t ink = 0;
+    ui_text_set_language(UI_LANG_EN);
+    CHECK_STR_EQ(srvn_live_text(&v, b, sizeof(b), &ink), "S2 LIVE: 1 PASS, 0 BENCH");
+    /* Without the rail packet a BEC is not known: every channel with a
+     * source counts. */
+    v.pw_fresh = false;
+    CHECK_EQ(srvn_live(&v), 0x0003u);
+    /* Without the window the source is not known either: all nine. */
+    v.win_fresh = false;
+    CHECK_EQ(srvn_live(&v), 0x01FFu);
+}
+
 TEST_CASE(the_gates_name_their_first_reason)
 {
     srv_view_t v;
@@ -274,6 +296,7 @@ int main(void)
     RUN(figures_show_only_while_the_window_is_fresh);
     RUN(the_rail_state_follows_state_then_the_frame);
     RUN(live_needs_armed_power_and_a_source);
+    RUN(a_bec_port_and_an_unknown_bec_count_as_live);
     RUN(the_gates_name_their_first_reason);
     RUN(active_ports_skip_bec_no_switch_and_those_on);
     RUN(refusals_read_in_both_languages);

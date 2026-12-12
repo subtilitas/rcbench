@@ -422,6 +422,44 @@ TEST_CASE(offs_are_never_dropped_and_undo_the_ons_queued)
     CHECK_EQ(next().kind, SRVN_REQ_NONE);
 }
 
+TEST_CASE(all_ports_off_ends_every_port_on_queued_and_owed)
+{
+    srv_view_t v;
+    node(&v, true);   /* S1 on */
+    open(&v);
+    tap_part(SRVN_P_TAB, SRVN_TAB_POWER);
+    hold(SRVN_P_PORT, 1, UI_HOLD_S + 0.1f, 1, true);   /* S2's ON queued */
+    int x = 0, y = 0;
+    center(SRVN_P_ALL_OFF, 0, &x, &y);
+    touch(x, y, TOUCH_EVENT_DOWN, 1);
+    srvn_req_t r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_PORT);
+    CHECK_EQ(r.on, 0u);
+    CHECK_EQ(r.a, RCNODE_SPT_PORTS);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);   /* S2's ON is gone */
+    /* An ON already handed to the controller: the OFF of all nine ends it
+     * there too, and RAIL OFF ends a rail ON owed. */
+    srv_node_t c;
+    srv_node_init(&c);
+    c.en = true;
+    c.linked = true;
+    c.info_ok = true;
+    const srvn_req_t on = { SRVN_REQ_PORT, 1u, 0x0002u };
+    CHECK(srvn_req_apply(&c, &on, 0u));
+    CHECK_EQ(c.port_on_due, 0x0002u);
+    CHECK(srvn_req_apply(&c, &r, 0u));
+    CHECK_EQ(c.port_on_due, 0u);
+    CHECK_EQ(c.port_off_due, RCNODE_SPT_PORTS);
+    const srvn_req_t ron = { SRVN_REQ_RAIL, 1u, 0u };
+    const srvn_req_t roff = { SRVN_REQ_RAIL, 0u, 0u };
+    CHECK(srvn_req_apply(&c, &ron, 0u));
+    CHECK(srvn_req_apply(&c, &on, 0u));
+    CHECK(srvn_req_apply(&c, &roff, 0u));
+    CHECK(!c.rail_on_due);
+    CHECK_EQ(c.port_on_due, 0u);
+    CHECK(c.rail_off_due);
+}
+
 TEST_CASE(leaving_after_an_arm_not_yet_answered_sends_safe)
 {
     srv_view_t v;
@@ -452,14 +490,30 @@ TEST_CASE(the_traces_start_again_when_the_node_goes)
     }
     const srv_view_t *seen = srvn_screen_view();
     CHECK(seen->w.win.num == 5u);
+    CHECK_EQ(srvn_screen_trace_count(), 6);   /* open()'s window and 5 */
     srv_view_t gone = v;
     gone.link = (uint8_t)SRV_LINK_CONNECTING;
     srvn_screen_set_view(&gone, 2000u);
+    CHECK_EQ(srvn_screen_trace_count(), 0);
     /* Another node's first window: a trace of one sample. */
     v.w.win.num = 900u;
     srvn_screen_set_view(&v, 2100u);
     tap_part(SRVN_P_ROW, 0);
     CHECK_EQ(srvn_screen_trace_count(), 1);
+    /* The same node again, its stream new between two views (its count
+     * fell): the trace starts again. */
+    v.w.wins = 50u;
+    v.w.win.num = 901u;
+    srvn_screen_set_view(&v, 2200u);
+    CHECK_EQ(srvn_screen_trace_count(), 2);
+    v.w.wins = 1u;
+    v.w.win.num = 3u;
+    srvn_screen_set_view(&v, 2300u);
+    CHECK_EQ(srvn_screen_trace_count(), 1);
+    /* A stalled stream on a standing link: the trace starts again too. */
+    v.win_fresh = false;
+    srvn_screen_set_view(&v, 2700u);
+    CHECK_EQ(srvn_screen_trace_count(), 0);
 }
 
 /** @brief Every part of the view shown now, for the layout's cases. */
@@ -557,6 +611,7 @@ int main(void)
     RUN(a_refusal_shows_as_a_notice_and_a_trip_as_an_alert);
     RUN(the_queue_keeps_an_off_when_full);
     RUN(offs_are_never_dropped_and_undo_the_ons_queued);
+    RUN(all_ports_off_ends_every_port_on_queued_and_owed);
     RUN(leaving_after_an_arm_not_yet_answered_sends_safe);
     RUN(the_traces_start_again_when_the_node_goes);
     RUN(every_part_lies_in_the_body_and_the_buttons_are_a_finger_tall);
