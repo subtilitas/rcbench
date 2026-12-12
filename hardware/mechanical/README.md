@@ -48,10 +48,10 @@ bounding box, x by y by z.
 
 | Files | Content | Box, mm |
 | --- | --- | --- |
-| `balance_node_case.step`, `balance_node_case.stl` | base of the ADXL345 balance node's box, black PETG: ESP32-C6-Zero and CD42 module on 8 posts over the 300mAh cell, USB-C opening up, CD42 button hole, lead entry 4.6mm; 4.6cm3 | 49.3 x 49.6 x 8.7 |
+| `balance_node_case.step`, `balance_node_case.stl` | base of the ADXL345 balance node's box, black PETG: ESP32-C6-Zero and CD42 module on 8 posts over the 300mAh cell, USB-C opening, CD42 button hole, lead entry 5.7mm; lies loose on the Extra's battery tray; 4.6cm3 | 49.3 x 49.6 x 8.7 |
 | `balance_node_lid.step`, `balance_node_lid.stl` | lid of the node box: USB-C notch, holes over BOOT, RESET and the RGB LED, window over the 4 charge LEDs, "BALANCE NODE" engraved; 3.0cm3 | 49.3 x 49.6 x 2.0 |
-| `balance_sensor_case.step`, `balance_sensor_case.stl` | base of the ADXL345 balance node's sensor case: the GY-291 on 4 posts, 2 pegs through its holes, lead entry 4.6mm; taped flat on the firewall; 1.3cm3 | 33.4 x 18.8 x 6.8 |
-| `balance_sensor_lid.step`, `balance_sensor_lid.stl` | lid of the sensor case, lip 0.8mm deep, X and an arrow engraved; 0.7cm3 | 33.4 x 18.8 x 1.8 |
+| `balance_sensor_case.step`, `balance_sensor_case.stl` | base of the ADXL345 balance node's sensor case: the GY-291 on 4 posts, 2 pegs through its holes, lead entry 5.7mm, 2 screw wings at diagonal corners for 2 screws ST2.2 x 6.5 into the firewall | 50.4 x 18.8 x 7.6 |
+| `balance_sensor_lid.step`, `balance_sensor_lid.stl` | lid of the sensor case, lip 0.8mm deep, press fit, X and an arrow engraved | 36.4 x 18.8 x 1.8 |
 | `c6lcd147_cal_plate.step`, `c6lcd147_cal_plate.stl` | calibration plate of the angle node in the case `c6lcd147_case` with its clip: 6 recesses, one for each step of CALIBRATE, each engraved with its number and the step's name (RIGHT EDGE UP before LEFT EDGE UP, as this board's screen reads), floors parallel to the underside, a finger notch at each end; 309cm3 as a solid; prints underside down in PETG, no support | 153.6 x 145.3 x 20.0 |
 | `c6lcd147_case.step`, `c6lcd147_case.stl` | case of the Waveshare ESP32-C6-Touch-LCD-1.47 with the cell 601040, one piece: rim flush with the frame, 4 columns for M2 screws into the board's standoffs, cell space 10.6 x 42.0 x 6.5mm between them with rails, 2 flexures for BOOT and RST with the letters B, R, USB-C window 12.8 x 7.0, slots and bores for 2 L-shaped light pipes, boss for an M3 insert, 2 pyramid holes, the inertial sensor's axes engraved on the bottom; 7.2cm3; prints bottom down | 30.1 x 50.0 x 18.3 |
 | `c6lcd147_clip.step`, `c6lcd147_clip.stl` | clip for the case on control surfaces 2 to 6mm thick: upper plate with 2 pyramids 4 x 4 x 1.6mm and an ear with an M3 countersink, loop 8.4mm inside, tongue with lead-in; strip 2.4mm, 13mm wide; 3.3cm3; prints on its side | 19.9 x 50.0 x 14.8 |
@@ -86,7 +86,7 @@ bounding box, x by y by z.
 | Files | Content | Box, mm |
 | --- | --- | --- |
 | `acrylic_disc_49_5.step` | clear acrylic disc, 49.5mm across, 2mm thick | 49.5 x 49.5 x 2.0 |
-| `balance_node_extra_2m.step` | the ADXL345 balance node in `extra_2m.step` (same frame), taped to the firewall's back face: sensor case and lid, GY-291, node box and lid, ESP32-C6-Zero, CD42 board, 300mAh cell, a 7-core lead soldered at both ends, 4 wires, solder, 4 tape strips; 700 solids, 31.6MB | 10.2 x 96.5 x 69.7 |
+| `balance_node_extra_2m.step` | the ADXL345 balance node in `extra_2m.step` (same frame): sensor case and lid with the GY-291 screwed to the firewall's back face (2 screws ST2.2 x 6.5), node box and lid loose on the battery tray with ESP32-C6-Zero, CD42 board and 300mAh cell, a Cat 5e lead of 4 twisted pairs (8 wires, T568B colours) soldered at both ends, 5 power wires including VBUS to the CD42's VIN, solder; 742 solids, 34.3MB | 149.1 x 111.2 x 84.4 |
 | `bearing_6704_2rs.step` | ball bearing 6704-2RS, 20 x 27 x 4mm | 27.0 x 27.0 x 4.0 |
 | `esc_motor_set.step` | the ESC (electronic speed controller) motor bench: ESC, motor and motor simulator | 398.2 x 35.2 x 54.5 |
 | `estop_m16_assembly.step` | M16 emergency stop button with nut and shim: all three on a 1.6mm panel | 24.9 x 24.9 x 50.1 |

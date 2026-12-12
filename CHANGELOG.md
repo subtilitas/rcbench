@@ -34,15 +34,17 @@ history is in git.
   `hardware/mechanical/renders/`.
 - `hardware/mechanical/models/`: the ADXL345 balance node
   ([Nodes-adxl345](docs/Nodes-adxl345.md)) in the Extra 2m model for
-  propeller balancing, held by cloth tape on the firewall's back face.
-  Printed parts, STEP and STL: `casing/balance_sensor_case` and
-  `balance_sensor_lid` (the GY-291 breakout, between the 4 motor
-  standoffs, X across the shaft), `casing/balance_node_case` and
-  `balance_node_lid` (black: ESP32-C6-Zero, CD42 module and a 300mAh
-  cell, USB-C up). A 7-core lead joins them, soldered at both ends; the
-  longest core is under 100mm pad to pad. `parts/balance_node_extra_2m.step`
-  places all of it in the frame of `extra_2m.step`. Boards and cells:
-  `pcb/gy291_adxl345` (generic), `parts/lipo_602030_300mah`.
+  propeller balancing. Printed parts, STEP and STL:
+  `casing/balance_sensor_case` and `balance_sensor_lid` (the GY-291
+  breakout, screwed to the firewall's back face between the 4 motor
+  standoffs with 2 screws ST2.2 x 6.5, X across the shaft),
+  `casing/balance_node_case` and `balance_node_lid` (black: ESP32-C6-Zero,
+  CD42 module and a 300mAh cell, loose on the battery tray). A Cat 5e
+  lead of 4 twisted pairs joins them, soldered at both ends; a wire from
+  the C6's USB VBUS to the CD42's VIN charges the cell over USB.
+  `parts/balance_node_extra_2m.step` places all of it in the frame of
+  `extra_2m.step`. Boards and cells: `pcb/gy291_adxl345` (generic),
+  `parts/lipo_602030_300mah`.
 - `hardware/mechanical/models/parts/propeller_21x10e.step`: the Extra 2m
   model's 21 x 10in propeller in detail, the blade from APC's published
   geometry (mean of its 20x10E and 22x10E scaled to 21in), in the frame
