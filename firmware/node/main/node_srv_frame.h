@@ -16,6 +16,8 @@
  * | RCNODE_OP_SRV_SAFE | node_srv_post_safe() |
  * | RCNODE_OP_SRV_PWREP | RCNODE_T_SRV_PW on this link from now on |
  * | RCNODE_OP_SRV_POWER | node_srv_post_power_ble(): an ON judged as the screen's ON, an OFF owed at once |
+ * | RCNODE_OP_SRV_KAT | node_srv_post_keepalive() as SRV_KA, then node_srv_post_chan() with its clock |
+ * | RCNODE_OP_SRV_WINREP, _SETMV, _SOURCE, _PEAKS, _CMD | node_srv_post_chan(): judged and done by `srv` (node_srv_win.h) |
  *
  * The GATT callback hands them over at once, beside the node task's
  * queue: a STOP never waits behind another operation.
@@ -43,6 +45,7 @@ typedef struct {
     void (*safe)(void);           /**< node_srv_post_safe() */
     void (*pwrep)(void);          /**< RCNODE_T_SRV_PW on this link from now on */
     void (*power)(bool on, uint16_t what); /**< node_srv_post_power_ble() */
+    void (*chan)(const rcnode_ctl_t *c); /**< node_srv_post_chan(): the channel operations and KAT's clock */
 } node_srv_sink_t;
 
 /** @brief The longest time between two KEEPALIVEs in the last full second
@@ -106,9 +109,10 @@ void node_srv_frame_fill_pw(const node_srv_view_t *v, uint16_t ka_gap,
  * @param addr The writing central's address, for the ARM card; NULL gives
  *             zeros.
  * @param sink Where it goes; NULL takes nothing.
- * @return true for the six servo operations, posted (SRV_PWREP and
- *         SRV_POWER only to a sink that has them); false for every other
- *         one, which goes the node task's way (LANG).
+ * @return true for the twelve servo operations, posted (SRV_PWREP and
+ *         SRV_POWER only to a sink that has power and pwrep, KAT and the
+ *         channel operations only to one that has chan); false for every
+ *         other one, which goes the node task's way (LANG).
  */
 bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
                             const node_srv_sink_t *sink);

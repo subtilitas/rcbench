@@ -36,8 +36,14 @@ server on its own Bluetooth stack. The caller moves the bytes.
   protocol) MTU (maximum transmission unit) of 23, except the balance
   report: 24 bytes, which needs an MTU of 27 or more, the servo frame: 26
   bytes, which needs 29 or more, and CONFIG: 30 bytes, 32 with LENGTH
-  (`RCNODE_PKT_MAX`), which needs 33 or 35 or more. The node and the panel ask
-  for an MTU of 247.
+  (`RCNODE_PKT_MAX`), which needs 33 or 35 or more. The servo role's
+  channel packets are longer: `RCNODE_T_SRV_PASS` 62 bytes (MTU 65) and
+  `RCNODE_T_SRV_WIN` 124 bytes (`RCNODE_PKT_LONG`, MTU 127). The node and
+  the panel ask for an MTU of 247. The panel's host cuts a notification
+  into events of 40 bytes, each with its offset and the notification's
+  number; every packet of `RCNODE_PKT_MAX` or less is one event, the two
+  longer ones are joined again from one notification's events
+  (`shared/ui/srv_win.h`).
 - The service and characteristic UUIDs (universally unique identifiers)
   share the base `72636265-6E63-6800-XXXX-000000000000`. The first 7 bytes
   spell "rcbench" in ASCII.
@@ -47,7 +53,7 @@ server on its own Bluetooth stack. The caller moves the bytes.
 | 0100 | the node service | | |
 | 0101 | STREAM | NOTIFY | power: windows, accumulators, run extremes; balance: reports; angle: frames; servo: the servo frame; every role: `RCNODE_T_STATUS` |
 | 0102 | STATUS | READ, NOTIFY | `RCNODE_T_STATUS`, notified every 1000ms |
-| 0103 | CONTROL | WRITE, WRITE WITHOUT RESPONSE | 1 to 17 bytes (`RCNODE_CTL_MAX`), below |
+| 0103 | CONTROL | WRITE, WRITE WITHOUT RESPONSE | 1 to 19 bytes (`RCNODE_CTL_MAX`), below |
 | 0104 | INFO | READ | `RCNODE_T_INFO` |
 
 ### Packets
@@ -64,6 +70,8 @@ server on its own Bluetooth stack. The caller moves the bytes.
 | 0x40 | `RCNODE_T_ANG` | STREAM | 20 bytes | every 20ms |
 | 0x50 | `RCNODE_T_SRV` | STREAM | 26 bytes | every 100ms |
 | 0x51 | `RCNODE_T_SRV_PW` | STREAM | 24 bytes | every 100ms after SRV_PWREP on the link |
+| 0x52 | `RCNODE_T_SRV_WIN` | STREAM | 124 bytes | every 50ms or 100ms after SRV_WINREP on the link |
+| 0x53 | `RCNODE_T_SRV_PASS` | STREAM | 62 bytes | every 500ms after SRV_WINREP, while the IOmcu serves PASS_STAT |
 
 The byte tables of each packet are in `include/rcnode.h`, beside its
 struct.
@@ -257,6 +265,22 @@ types only.
   encoder and the decoder refuse a result past 7, a why past 7 and a
   state past 10 but 0xFF.
 
+- **Servo channel stream.** `RCNODE_T_SRV_WIN` (0x52), 124 bytes, every
+  50ms (SRV_WINREP 1) or 100ms (2) once the central wrote SRV_WINREP on the
+  link: the packet's number on the link (`num`, a missing number is a lost
+  packet), the IOmcu's sense window, the active channels, the arm state,
+  flags (a window closed, the same window again, PASS served, PASS FLAGS,
+  the IOmcu taken), the echo of the last SRV_KAT's clock and its age at
+  the node, PASS LOST and GLITCH, the channels with current and voltage
+  samples, 2 bits of PASS SOURCE a channel, the last channel write's end
+  (`op_seq`, `op`, `RCNODE_SOR_*`, `RCNODE_SOY_*` or the IOmcu's NACK
+  code), then 9 channels of 10 bytes: mean and highest mA (signed), mean
+  mV, OUT µs and IN µs. `RCNODE_T_SRV_PASS` (0x53), 62 bytes, every
+  500ms: PASS_STAT GLITCHES, then 9 inputs of PERIOD µs, MISSED and
+  FRAMES. The encoder and the decoder refuse a state past 4, a mask bit
+  past channel 8, a source past BENCH (2) and a result past 3. The rules
+  for the channel writes are `firmware/node/main/node_srv_win.h`.
+
 ### Control
 
 | Byte 0 | Operation | Bytes | Value | Roles |
@@ -285,6 +309,12 @@ types only.
 | 0x16 | SRV_SAFE | 1 | | servo |
 | 0x17 | SRV_PWREP | 1 | | servo |
 | 0x18 | SRV_POWER | 4 | byte 1: 1 ON or 0 OFF; bytes 2 and 3, 16 bits: `RCNODE_SPT_RAIL` (0x8000) or exactly one bit of `RCNODE_SPT_PORTS` (0x01FF, bit k port k); every other value refused | servo |
+| 0x19 | SRV_WINREP | 2 | the stream's period in steps of 50ms: 0 stops, 1 or 2 | servo |
+| 0x1A | SRV_KAT | 4 | byte 1: `RCNODE_KA_*` as SRV_KA; bytes 2 and 3: the central's clock, ms, low 16 bits | servo |
+| 0x1B | SRV_SETMV | 4 | byte 1: `RCNODE_SMV_HOLD` (0x01) or 0; bytes 2 and 3: 800 to 8400mV | servo |
+| 0x1C | SRV_SOURCE | 4 | byte 1: OFF 0, PASS-THROUGH 1, BENCH 2; bytes 2 and 3: the channels, 0x0001 to 0x01FF | servo |
+| 0x1D | SRV_PEAKS | 2 | `RCNODE_SPK_PEAKS` (0x01), `RCNODE_SPK_COUNTS` (0x02) or both | servo |
+| 0x1E | SRV_CMD | 19 | 9 x 16 bits, S1 first: 0 to 1000, or 0xFFFF for none | servo |
 
 The angle role takes RUN, OFF, CONFIG, NAME, ROLE, ZERO, LENGTH, AXIS,
 ARC, OWNLEN and CAL; it
@@ -307,7 +337,7 @@ its own LENGTH is set, and 0 once after its LENGTH was cleared. A node
 built before LENGTH refuses it by its operation (ATT error 0x13).
 
 The servo role takes LANG, SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE,
-SRV_PWREP and SRV_POWER. SRV_KA
+SRV_PWREP, SRV_POWER and SRV_WINREP to SRV_CMD. SRV_KA
 is the panel's keep-alive: the node edges its
 heartbeat wire while one without `RCNODE_KA_STOP` is younger than 300ms,
 the link stands and the link is accepted. A SRV_KA with `RCNODE_KA_STOP`,
@@ -324,7 +354,14 @@ starts the rail packet on the link. The node's policy is
 `firmware/node/main/node_srv_policy.h`. A node built before these refuses
 them by their operation (ATT error 0x13), and a central built before them
 never links a servo node; a node built before SRV_PWREP and SRV_POWER
-refuses both the same way.
+refuses both the same way, and one built before SRV_WINREP refuses
+SRV_WINREP to SRV_CMD so. SRV_KAT is SRV_KA with the central's clock,
+which `RCNODE_T_SRV_WIN` echoes; a central sends it only after the node
+took SRV_WINREP. SRV_SETMV, SRV_SOURCE, SRV_PEAKS and SRV_CMD are judged
+by the node: a lower set point, SOURCE OFF and the node's own peaks are
+taken on any link; everything else needs SRV_POWER's ON rule, a raise of
+the running rail the hold flag, a SOURCE other than OFF a SAFE bench, and
+a CMD a BENCH channel and an age under 150ms (`RCNODE_CMD_STALE_MS`).
 
 **Remote CALIBRATE.** AXIS, ARC, OWNLEN and CAL let a central do what the
 node's screen and console do. A value out of range is refused by the

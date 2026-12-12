@@ -47,10 +47,18 @@ DEVOTA_ROLE(NODE_IMAGE_KIND);
 /** @brief The advertising interval, ms. */
 #define ADV_ITVL_MS 100u
 
+/** @brief The longest STREAM packet the role sends: the servo role's
+ *         RCNODE_T_SRV_WIN; RCNODE_PKT_MAX for the others. */
+#if CONFIG_RCNODE_ROLE_SERVO
+#define TX_ITEM_MAX RCNODE_PKT_LONG
+#else
+#define TX_ITEM_MAX RCNODE_PKT_MAX
+#endif
+
 /** @brief One queued STREAM packet. */
 typedef struct {
     uint8_t n;                   /**< its length */
-    uint8_t b[RCNODE_PKT_MAX];   /**< its bytes */
+    uint8_t b[TX_ITEM_MAX];      /**< its bytes */
 } tx_item_t;
 
 static ble_uuid128_t s_uuid_svc;      /**< the node service */
@@ -364,7 +372,7 @@ void node_ble_start(uint8_t role)
 
 void node_ble_stream(const uint8_t *b, size_t n)
 {
-    if (s_txq == NULL || n > RCNODE_PKT_MAX || !atomic_load(&s_stream_sub)) {
+    if (s_txq == NULL || n > TX_ITEM_MAX || !atomic_load(&s_stream_sub)) {
         return;
     }
     tx_item_t it;

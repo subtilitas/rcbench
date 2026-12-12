@@ -259,6 +259,8 @@ rcbench_suite(rcnode_srv)
 rcbench_suite(ang_node)
 # The servo node on the panel: its controller on the rcnode central.
 rcbench_suite(srv_node)
+rcbench_suite(srv_win)
+rcbench_suite(srv_node_win)
 rcbench_suite(wireless_srv)
 rcbench_suite(wireless_ang)
 # ANGLE SOURCE NODE: the node's IMU model, its handout to the servo runs.
@@ -488,6 +490,16 @@ target_sources(test_node_srv_ask PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
 target_include_directories(test_node_srv_ask PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The servo node's channel stream and the central's channel operations
+# (node_srv_win.c, with the bindings and the poll's rules).
+rcbench_suite(node_srv_win)
+target_sources(test_node_srv_win PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_win.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c")
+target_include_directories(test_node_srv_win PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/outputs/include")
 # The servo node's screen: the bindings, the model, traces, layout and
 # texts, the drawing (node_srv_bind.c, node_srv_view.c, node_srv_draw.c),
 # and its touch (node_srv_touch.c).

@@ -84,6 +84,7 @@ typedef struct {
     uint32_t absent_rows;                   /**< bit r: row r's page answered BAD_PAGE since
                                                  the last IDENTITY taken; never data */
     uint16_t id_gen;                        /**< counts the IDENTITYs taken: node_srv_view_forget() */
+    uint16_t pass_gen;                      /**< counts the PASS reads taken as data, wrapping */
     uint32_t exchanges;                     /**< requests answered, wrapping */
     uint32_t unanswered;                    /**< requests that ended unanswered */
     uint32_t nacks;                         /**< answers that were refusals */
@@ -176,6 +177,23 @@ void node_srv_post_power_ble(bool on, uint16_t what);
 /** @brief RCNODE_OP_SRV_PWREP: RCNODE_T_SRV_PW on STREAM beside every
  *         RCNODE_T_SRV until the link ends. */
 void node_srv_post_pwrep(void);
+
+/**
+ * @brief A channel operation of the central, or a KAT's clock:
+ *        RCNODE_OP_SRV_WINREP, _KAT, _SETMV, _SOURCE, _PEAKS or _CMD.  The
+ *        `srv` task judges and does them (node_srv_win.h); a SETMV, SOURCE
+ *        or PEAKS waits in a queue of NSW_FIFO, a CMD replaces the one
+ *        before it.
+ * @param c The decoded write; another op does nothing.
+ */
+void node_srv_post_chan(const rcnode_ctl_t *c);
+
+/**
+ * @brief Whether a central's PEAKS asked to reset the screen's peaks since
+ *        the last call: the display task's question.
+ * @return true once per request.
+ */
+bool node_srv_link_take_peaks(void);
 
 /**
  * @brief A THROTTLE.
