@@ -58,6 +58,17 @@ static void lose(srv_node_t *c)
 }
 
 /**
+ * @brief Every ARM and ACCEPT owed goes, the pair's and other callers'.
+ * @param c The controller.
+ */
+static void drop_cards(srv_node_t *c)
+{
+    c->arm_due = false;
+    c->accept_due = false;
+    c->pair_due = SRV_PAIR_NONE;
+}
+
+/**
  * @brief What a new link starts with, and a link's end: INFO unread, no
  *        frame, nothing in flight, LANG owed again.  A STOP owed stays
  *        owed: it goes first on the next link.  An ARM owed goes: it
@@ -81,8 +92,7 @@ static void link_reset(rnode_ctl_t *r, bool up)
     c->fw_known = false;
     c->wr_op = 0u;
     c->ka_any = false;
-    c->arm_due = false;
-    c->accept_due = false;
+    drop_cards(c);
     c->safe_due = false;
     c->lang_sent = false;
     c->lang_none = false;
@@ -127,8 +137,7 @@ static void forget(rnode_ctl_t *r)
     srv_node_t *c = of(r);
     lose(c);
     c->have_frame = false;
-    c->arm_due = false;
-    c->accept_due = false;
+    drop_cards(c);
 }
 
 /**
@@ -198,15 +207,13 @@ void srv_node_panel(srv_node_t *c, bool alive, bool stopped,
     c->stopped = stopped;
     if (c->seq_known && stop_seq != c->stop_seq) {
         c->stop_due = true;
-        c->arm_due = false;     /* a stop wins over an ARM owed */
-        c->accept_due = false;
+        drop_cards(c);          /* a stop wins over an ARM owed */
     }
     c->stop_seq = stop_seq;
     c->seq_known = true;
     if (stopped || c->stop_due) {
         /* A stop drops every ON owed; the OFFs stay owed. */
-        c->arm_due = false;
-        c->accept_due = false;
+        drop_cards(c);
         c->rail_on_due = false;
         c->port_on_due = 0u;
         c->mv_due = false;
@@ -596,14 +603,20 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
     if (off_due(c, now_ms)) {
         return true;
     }
-    if (c->arm_due && c->win_st == SRV_WINS_ON && !srv_win_fresh(&c->wm, now_ms)) {
+    if ((c->arm_due || c->pair_due == SRV_PAIR_ARM) && c->win_st == SRV_WINS_ON
+        && !srv_win_fresh(&c->wm, now_ms)) {
         /* The stream went stale while the ARM waited: it goes no more. */
         c->arm_due = false;
+        c->pair_due = c->pair_due == SRV_PAIR_ARM ? SRV_PAIR_NONE : c->pair_due;
         ++c->arm_refused;
         c->arm_why = SRV_ARM_NO_NODE;
     }
-    const bool arm_ready = (c->arm_due || c->accept_due) && c->alive
-                           && !c->stopped && fresh(c, now_ms);
+    const bool arm_ready = (c->arm_due || c->accept_due
+                            || c->pair_due != SRV_PAIR_NONE)
+                           && c->alive && !c->stopped && fresh(c, now_ms);
+    /* One card a write: the pair's first, the latest ask in each. */
+    const bool accept = c->pair_due == SRV_PAIR_ACCEPT
+                        || (c->pair_due == SRV_PAIR_NONE && c->accept_due);
     const bool lang_ready = !c->lang_none
                             && (!c->lang_sent || c->lang_was != c->cfg.lang);
     const bool chan = c->alive && chan_ready(c, now_ms);
@@ -631,7 +644,7 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
         }
         return false;
     }
-    if (arm_ready && !c->arm_due) {
+    if (arm_ready && accept) {
         /* SRV_ACCEPT: one byte, sent as the op (link protocol 4.47). */
         static const uint8_t k_accept[1] = { RCNODE_OP_SRV_ACCEPT };
         if (!bleu_can_send(&c->b) || !bleu_send(&c->b, k_accept, 1u, now_ms)) {
@@ -640,15 +653,25 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
         c->wr_op = RCNODE_OP_SRV_ACCEPT;
         c->wr_what = 0u;
         c->wr_src = 0u;
-        c->accept_due = false;
+        if (c->pair_due == SRV_PAIR_ACCEPT) {
+            c->pair_due = SRV_PAIR_NONE;
+        } else {
+            c->accept_due = false;
+        }
         ++c->accepts;
         return true;
     }
     if (arm_ready) {
+        const bool own = c->pair_due == SRV_PAIR_ARM;
+        const uint16_t roles = own ? c->pair_roles : c->arm_roles;
         w.op = RCNODE_OP_SRV_ARM;
-        w.arm = c->arm_roles != 0u ? c->arm_roles : (uint16_t)SRV_ARM_ALL;
+        w.arm = roles != 0u ? roles : (uint16_t)SRV_ARM_ALL;
         if (send(c, &w, now_ms)) {
-            c->arm_due = false;
+            if (own) {
+                c->pair_due = SRV_PAIR_NONE;
+            } else {
+                c->arm_due = false;
+            }
             ++c->arms;
             return true;
         }
@@ -738,6 +761,7 @@ srv_arm_t srv_node_arm_roles(srv_node_t *c, uint16_t roles, uint32_t now_ms)
     const srv_arm_t why = arm_check(c, now_ms);
     if (why == SRV_ARM_OK) {
         c->arm_due = true;
+        c->accept_due = false;   /* the later card replaces the earlier */
         c->arm_roles = roles;
         ++c->arm_asks;
     }
@@ -752,7 +776,23 @@ srv_arm_t srv_node_accept(srv_node_t *c, uint32_t now_ms)
     const srv_arm_t why = arm_check(c, now_ms);
     if (why == SRV_ARM_OK) {
         c->accept_due = true;
+        c->arm_due = false;      /* the later card replaces the earlier */
         ++c->accept_asks;
+    }
+    return why;
+}
+
+srv_arm_t srv_node_pair_card(srv_node_t *c, srv_pair_due_t card,
+                             uint16_t roles, uint32_t now_ms)
+{
+    if (c == NULL || card == SRV_PAIR_NONE
+        || (card == SRV_PAIR_ARM && roles == 0u)) {
+        return SRV_ARM_NO_NODE;
+    }
+    const srv_arm_t why = arm_check(c, now_ms);
+    if (why == SRV_ARM_OK) {
+        c->pair_due = card;
+        c->pair_roles = roles;
     }
     return why;
 }
@@ -773,8 +813,9 @@ bool srv_node_safe(srv_node_t *c)
         return false;
     }
     ++c->safe_asks;
-    c->arm_due = false;
-    c->accept_due = false;   /* SAFE closes the card on the node */
+    drop_cards(c);           /* SAFE closes the card on the node */
+    c->rail_on_due = false;  /* and drops every ON owed */
+    c->port_on_due = 0u;
     if (!rnode_on(&c->core) || !c->linked || !c->info_ok) {
         return false;
     }

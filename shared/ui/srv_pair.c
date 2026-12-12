@@ -136,12 +136,21 @@ static void power(srv_node_t *c, uint16_t mask, bool on)
     }
 }
 
-void srv_pair_own(srv_node_t *c, srv_pair_seen_t *seen, const pair_act_t *act,
-                  uint32_t now_ms)
+void srv_pair_own(srv_node_t *c, srv_pair_seen_t *seen, const pair_act_t *in,
+                  bool safe_asked, uint32_t now_ms)
 {
-    if (c == NULL || seen == NULL || act == NULL) {
+    if (c == NULL || seen == NULL || in == NULL) {
         return;
     }
+    pair_act_t keep = *in;
+    if (safe_asked) {
+        /* A SAFE asked since the batch was made drops its ARM, ACCEPT and
+         * ON (bench_pair_merge()'s rule); the pair hears of it next. */
+        const pair_act_t safe = { .srv_safe = true };
+        bench_pair_merge(&keep, &safe);
+        keep.srv_safe = in->srv_safe;
+    }
+    const pair_act_t *act = &keep;
     if (act->srv_safe) {
         (void)srv_node_safe(c);
     }
@@ -149,10 +158,10 @@ void srv_pair_own(srv_node_t *c, srv_pair_seen_t *seen, const pair_act_t *act,
         power(c, act->pw_off, false);
     }
     if (act->srv_arm) {
-        (void)srv_node_arm_roles(c, act->arm_roles, now_ms);
+        (void)srv_node_pair_card(c, SRV_PAIR_ARM, act->arm_roles, now_ms);
     }
     if (act->srv_accept) {
-        (void)srv_node_accept(c, now_ms);
+        (void)srv_node_pair_card(c, SRV_PAIR_ACCEPT, 0u, now_ms);
     }
     if (act->power_on) {
         power(c, act->pw_on, true);

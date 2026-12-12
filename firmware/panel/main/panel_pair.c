@@ -33,7 +33,9 @@ static const char *TAG = "pair";
 _Static_assert(UI_NODE_NONE == PAIR_CHIP_NONE
                && UI_NODE_CONFIRM == PAIR_CHIP_CONFIRM
                && UI_NODE_ARMED == PAIR_CHIP_NODE
-               && UI_NODE_LOST == PAIR_CHIP_LOST,
+               && UI_NODE_LOST == PAIR_CHIP_LOST
+               && UI_NODE_RAIL == PAIR_CHIP_RAIL
+               && UI_NODE_PORT == PAIR_CHIP_PORT,
                "the band's node values are the pair's chips");
 
 static portMUX_TYPE  s_mux = portMUX_INITIALIZER_UNLOCKED; /**< guards the hand-overs */
@@ -75,7 +77,7 @@ void panel_pair_blec(srv_node_t *c, uint32_t now)
     act = s_todo;
     memset(&s_todo, 0, sizeof(s_todo));
     taskEXIT_CRITICAL(&s_mux);
-    srv_pair_own(c, &s_seen, &act, now);
+    srv_pair_own(c, &s_seen, &act, asks.safe, now);
     pair_node_t n;
     srv_pair_node(c, now, &n);
     taskENTER_CRITICAL(&s_mux);

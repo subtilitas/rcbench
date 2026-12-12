@@ -67,15 +67,18 @@ void srv_pair_take(srv_node_t *c, srv_pair_seen_t *seen,
 
 /**
  * @brief The pair's own writes to the controller, counted as its own:
- *        SRV_SAFE, SRV_ARM with its roles, SRV_ACCEPT, the power OFFs
- *        then ONs (rail and ports, PAIR_PW_RAIL and port bits).
- * @param c      The controller; NULL does nothing.
- * @param seen   The counts accounted for, updated.
- * @param act    The pair's actions; only the node's are taken.
- * @param now_ms The clock.
+ *        SRV_SAFE, the power OFFs, SRV_ARM with its roles or SRV_ACCEPT
+ *        (srv_node_pair_card(), apart from other callers' asks), the ONs
+ *        (rail and ports, PAIR_PW_RAIL and port bits).
+ * @param c          The controller; NULL does nothing.
+ * @param seen       The counts accounted for, updated.
+ * @param act        The pair's actions; only the node's are taken.
+ * @param safe_asked Another caller asked SAFE since the batch was made:
+ *                   its ARM, ACCEPT and ON are dropped.
+ * @param now_ms     The clock.
  */
 void srv_pair_own(srv_node_t *c, srv_pair_seen_t *seen, const pair_act_t *act,
-                  uint32_t now_ms);
+                  bool safe_asked, uint32_t now_ms);
 
 /**
  * @brief The band's line for a refused ARM or ACCEPT, or an ended wait.

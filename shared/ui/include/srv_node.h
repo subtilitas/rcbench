@@ -110,6 +110,13 @@ extern "C" {
 #define SRV_CMD_MS     50u  /**< a CMD goes at most every this many ms */
 /** @} */
 
+/** @brief The card the bench's one state owes the node (srv_node_pair_card()). */
+typedef enum {
+    SRV_PAIR_NONE = 0, /**< none */
+    SRV_PAIR_ARM,      /**< SRV_ARM with pair_roles */
+    SRV_PAIR_ACCEPT,   /**< SRV_ACCEPT */
+} srv_pair_due_t;
+
 /** @brief Where RCNODE_OP_SRV_WINREP stands on this link. */
 typedef enum {
     SRV_WINS_OWED = 0, /**< not sent yet */
@@ -287,6 +294,9 @@ typedef struct {
     uint8_t      ev_new;     /**< RCNODE_SEV_* of the frames since
                                   srv_node_take_events() */
     uint32_t     on_acks;    /**< SRV_POWER ON writes the node answered */
+    srv_pair_due_t pair_due; /**< the bench's own card owed, apart from
+                                  other callers' arm_due and accept_due */
+    uint16_t     pair_roles; /**< its ARM value */
 } srv_node_t;
 
 /** @brief Clear: OFF, nothing bound.  @param c NULL does nothing. */
@@ -412,6 +422,21 @@ srv_arm_t srv_node_arm_roles(srv_node_t *c, uint16_t roles, uint32_t now_ms);
 srv_arm_t srv_node_accept(srv_node_t *c, uint32_t now_ms);
 
 /**
+ * @brief The bench's one state's own card (bench_pair.h): SRV_ARM with
+ *        @p roles or SRV_ACCEPT, owed apart from other callers' asks, so
+ *        srv_pair_take() dropping theirs leaves it.  The later card
+ *        replaces an earlier one owed; a stop or a SAFE drops it.  It goes
+ *        before another caller's.
+ * @param c      The controller.
+ * @param card   SRV_PAIR_ARM or SRV_PAIR_ACCEPT.
+ * @param roles  The ARM value for SRV_PAIR_ARM, not 0.
+ * @param now_ms The clock.
+ * @return As srv_node_arm(); SRV_ARM_NO_NODE for a bad argument.
+ */
+srv_arm_t srv_node_pair_card(srv_node_t *c, srv_pair_due_t card,
+                             uint16_t roles, uint32_t now_ms);
+
+/**
  * @brief The RCNODE_SEV_* of the frames since the last call: each event
  *        once, also when two frames came between two calls.
  * @param c The controller; NULL reads 0.
@@ -420,7 +445,8 @@ srv_arm_t srv_node_accept(srv_node_t *c, uint32_t now_ms);
 uint8_t srv_node_take_events(srv_node_t *c);
 
 /**
- * @brief SAFE, on the press: owed to a linked node, an ARM owed dropped.
+ * @brief SAFE, on the press: owed to a linked node; every ARM, ACCEPT and
+ *        ON owed dropped.
  * @param c The controller.
  * @return false without a node whose INFO stands, or for NULL; the ARM
  *         owed goes all the same.

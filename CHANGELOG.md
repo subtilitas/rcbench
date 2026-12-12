@@ -23,7 +23,9 @@ history is in git.
   6000mV, and must read RUN under 3000ms after the acknowledged ON; a
   measuring run's channel packets may come late (150ms, 250ms at 10 a
   second) once in 10000ms. The panel sends SRV_ACCEPT (0x23) for the
-  node's accept card. SAFE NODE acts on its press for every contact.
+  node's accept card. SAFE NODE acts on its press for every contact and
+  ends an ARM hold of another contact. A SAFE bench with the node's rail
+  or a port on reads `NODE RAIL ON` or `NODE PORT ON`.
 - The servo node streams every channel to a central and takes the panel's
   channel writes. After SRV_WINREP (0x19) it sends `RCNODE_T_SRV_WIN`
   (0x52, 124 bytes) every 50ms, or 100ms with 2 steps: per channel S1 to

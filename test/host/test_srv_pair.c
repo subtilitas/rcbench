@@ -56,7 +56,7 @@ TEST_CASE(another_caller_s_arm_goes_to_the_pair_and_not_to_the_node)
     memset(&act, 0, sizeof act);
     act.srv_arm = true;
     act.arm_roles = LINK_ARM_SURFACE;
-    srv_pair_own(&g.c, &seen, &act, g.now);
+    srv_pair_own(&g.c, &seen, &act, false, g.now);
     srv_pair_take(&g.c, &seen, &asks);
     CHECK(!asks.arm);
     for (int i = 0; i < 6; ++i) {
@@ -75,6 +75,89 @@ TEST_CASE(another_caller_s_arm_goes_to_the_pair_and_not_to_the_node)
     CHECK(asks.safe && !asks.arm);
     run(&g, 100u);
     CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SAFE, 0u), 1u);
+}
+
+TEST_CASE(the_pair_s_card_survives_another_caller_s_ask)
+{
+    static rig_t g;
+    up(&g);
+    srv_pair_seen_t seen;
+    memset(&seen, 0, sizeof seen);
+    srv_pair_asks_t asks;
+    srv_pair_take(&g.c, &seen, &asks);
+    clear_writes(&g);
+    g.wr_delay = 30u;   /* a write in flight: the card waits behind it */
+    run(&g, 1u);
+    pair_act_t act;
+    memset(&act, 0, sizeof act);
+    act.srv_arm = true;
+    act.arm_roles = LINK_ARM_THROTTLE;
+    srv_pair_own(&g.c, &seen, &act, false, g.now);
+    CHECK_EQ(g.c.pair_due, SRV_PAIR_ARM);
+    /* A user's ARM, then ACCEPT, dropped by the take: the pair's stays. */
+    (void)srv_node_arm(&g.c, g.now);
+    (void)srv_node_accept(&g.c, g.now);
+    CHECK(g.c.accept_due && !g.c.arm_due);   /* the later replaces */
+    srv_pair_take(&g.c, &seen, &asks);
+    CHECK(asks.arm && asks.accept);
+    CHECK(!g.c.arm_due && !g.c.accept_due);
+    CHECK_EQ(g.c.pair_due, SRV_PAIR_ARM);
+    g.wr_delay = 0u;
+    for (int i = 0; i < 6; ++i) {
+        run(&g, 50u);
+        frame(&g, RCNODE_SRV_ARM_ASK, RCNODE_SF_ACCEPTED, 0u);
+    }
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 1u);
+    for (unsigned i = 0; i < g.nw; ++i) {
+        if (g.w[i].op == RCNODE_OP_SRV_ARM) {
+            CHECK_EQ(g.w[i].arm, LINK_ARM_THROTTLE);
+        }
+    }
+    /* The pair's ACCEPT replaces its ARM owed: never both. */
+    CHECK_EQ(srv_node_pair_card(&g.c, SRV_PAIR_ARM, LINK_ARM_ALL, g.now),
+             SRV_ARM_OK);
+    CHECK_EQ(srv_node_pair_card(&g.c, SRV_PAIR_ACCEPT, 0u, g.now),
+             SRV_ARM_OK);
+    CHECK_EQ(g.c.pair_due, SRV_PAIR_ACCEPT);
+    CHECK_EQ(srv_node_pair_card(&g.c, SRV_PAIR_ARM, 0u, g.now),
+             SRV_ARM_NO_NODE);
+    CHECK_EQ(srv_node_pair_card(&g.c, SRV_PAIR_NONE, 0u, g.now),
+             SRV_ARM_NO_NODE);
+}
+
+TEST_CASE(a_safe_asked_in_the_same_poll_drops_the_batch_s_arm_and_on)
+{
+    static rig_t g;
+    up(&g);
+    srv_pair_seen_t seen;
+    memset(&seen, 0, sizeof seen);
+    srv_pair_asks_t asks;
+    srv_pair_take(&g.c, &seen, &asks);
+    clear_writes(&g);
+    /* SAFE NODE in this poll, and the pair's batch with an ARM and an ON
+     * made before it. */
+    (void)srv_node_safe(&g.c);
+    srv_pair_take(&g.c, &seen, &asks);
+    CHECK(asks.safe);
+    pair_act_t act;
+    memset(&act, 0, sizeof act);
+    act.srv_arm = true;
+    act.arm_roles = LINK_ARM_ALL;
+    act.power_on = true;
+    act.pw_on = PAIR_PW_RAIL | 0x0001u;
+    srv_pair_own(&g.c, &seen, &act, asks.safe, g.now);
+    CHECK_EQ(g.c.pair_due, SRV_PAIR_NONE);
+    CHECK(!g.c.rail_on_due);
+    CHECK_EQ(g.c.port_on_due, 0u);
+    run(&g, 300u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 0u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SAFE, 0u), 1u);
+    /* SAFE drops the ONs owed. */
+    CHECK(srv_node_rail(&g.c, true));
+    CHECK(srv_node_port(&g.c, 2u, true));
+    (void)srv_node_safe(&g.c);
+    CHECK(!g.c.rail_on_due);
+    CHECK_EQ(g.c.port_on_due, 0u);
 }
 
 TEST_CASE(accept_goes_once_and_a_stop_or_safe_drops_it)
@@ -207,6 +290,54 @@ static void touch(ui_setlist_t *sl, touch_event_type_t t, uint8_t id,
     ui_setlist_event(sl, &e);
 }
 
+/* A hold row whose 2s hold is counted. */
+static int s_held;
+static void arm_held(void) { ++s_held; }
+static const ui_setlist_custom_t k_hold = {
+    .label = TX_SNODE_ROW_ARM, .help = TX_COUNT, .held = arm_held,
+    .hold_hint = TX_HOLD_HINT_ARM,
+};
+static int hold_count(void) { return 2; }
+static ui_setlist_row_t hold_row(int i)
+{
+    ui_setlist_row_t r;
+    memset(&r, 0, sizeof r);
+    r.kind = UI_SL_CUSTOM;
+    r.custom = i == 0 ? &k_hold : &k_stop;
+    return r;
+}
+static const ui_setlist_host_t k_hold_host = {
+    .count = hold_count, .row = hold_row,
+};
+
+TEST_CASE(safe_node_ends_an_arm_hold_of_another_contact)
+{
+    ui_theme_set(UI_THEME_DARK);
+    static ui_setlist_t sl;
+    ui_setlist_init(&sl, &k_hold_host);
+    ui_setlist_open(&sl);
+    const gfx_rect_t arm = ui_setlist_row_part(&sl, 0, UI_SL_PART_HOLD);
+    const gfx_rect_t stop = ui_setlist_row_rect(&sl, 1);
+    s_held = 0;
+    s_safe = 0;
+    /* Without SAFE the hold reaches ARM. */
+    touch(&sl, TOUCH_EVENT_DOWN, 0u, arm);
+    for (int i = 0; i < 30; ++i) {
+        ui_setlist_tick(&sl, 0.1f);
+    }
+    CHECK_EQ(s_held, 1);
+    touch(&sl, TOUCH_EVENT_UP, 0u, arm);
+    /* SAFE by a second contact during the hold: no ARM after it. */
+    touch(&sl, TOUCH_EVENT_DOWN, 0u, arm);
+    ui_setlist_tick(&sl, 1.0f);
+    touch(&sl, TOUCH_EVENT_DOWN, 1u, stop);
+    CHECK_EQ(s_safe, 1);
+    for (int i = 0; i < 30; ++i) {
+        ui_setlist_tick(&sl, 0.1f);
+    }
+    CHECK_EQ(s_held, 1);
+}
+
 TEST_CASE(safe_node_acts_on_the_press_of_a_second_and_third_contact)
 {
     CHECK(wireless_srv_safe_row.stop);
@@ -251,11 +382,11 @@ TEST_CASE(the_arm_chip_names_the_node_and_its_row_clears_the_home_tag)
 {
     ui_theme_set(UI_THEME_DARK);
     const uint8_t nodes[] = { UI_NODE_NONE, UI_NODE_CONFIRM, UI_NODE_ARMED,
-                              UI_NODE_LOST };
+                              UI_NODE_LOST, UI_NODE_RAIL, UI_NODE_PORT };
     const uint32_t runs[] = { 0u, 3600u, 99u * 3600u + 59u * 60u + 59u };
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
         ui_text_set_language((ui_lang_t)lang);
-        for (size_t nd = 0; nd < 4u; ++nd) {
+        for (size_t nd = 0; nd < 6u; ++nd) {
             for (int armed = 0; armed < 2; ++armed) {
                 for (int up = 0; up < 2; ++up) {
                     for (size_t k = 0; k < 3u; ++k) {
@@ -285,6 +416,10 @@ TEST_CASE(the_arm_chip_names_the_node_and_its_row_clears_the_home_tag)
     CHECK(ui_band_safe_drives(&st));
     CHECK(ui_band_chip_colors(&st, UI_BAND_CHIP_ARMED, &fill, &ink));
     CHECK_EQ(fill, ui_theme_color(UI_C_WARN));
+    st.node = UI_NODE_RAIL;
+    CHECK(ui_band_safe_drives(&st));
+    st.node = UI_NODE_PORT;
+    CHECK(ui_band_safe_drives(&st));
     st.node = UI_NODE_ARMED;
     CHECK(!ui_band_safe_drives(&st));
     CHECK(ui_band_chip_colors(&st, UI_BAND_CHIP_ARMED, &fill, &ink));
@@ -310,5 +445,8 @@ int main(void)
     RUN(the_local_link_lost_while_armed_owes_the_node_its_stop);
     RUN(the_band_s_texts_name_every_refusal_and_error);
     RUN(safe_node_acts_on_the_press_of_a_second_and_third_contact);
+    RUN(safe_node_ends_an_arm_hold_of_another_contact);
+    RUN(the_pair_s_card_survives_another_caller_s_ask);
+    RUN(a_safe_asked_in_the_same_poll_drops_the_batch_s_arm_and_on);
     return test_summary("srv_pair");
 }
