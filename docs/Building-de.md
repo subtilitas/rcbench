@@ -241,6 +241,21 @@ geht so an P3:
 | 6 | VCC 3,3V | 3V3, höchstens 70mA |
 
 - Kabel: höchstens 30cm. Beide Seiten arbeiten mit 3,3V; kein Pegelwandler.
+- P3 Pin 2 führt zwei GND-Drähte: Der des Scanners und der des Not-Aus sind
+  in einen Kontakt des 12-poligen Steckers gecrimpt. Ob ein Kontakt des
+  Stecksystems zwei Drähte mit 0,8mm Isolierung hält, ist nicht am Datenblatt
+  des Herstellers geprüft.
+- Das Kabel verlässt das geschlossene Gehäuse durch eine Gummitülle in einem
+  Schlitz 10,0mm x 6,0mm in der Anschlusswand, zwischen der USB-C-Öffnung und
+  J1 (`hardware/mechanical/models/casing/rcbench_case_body.step`,
+  `parts/grommet_slot_10x6.step`). Von P3 an der Not-Aus-Wand läuft das Kabel
+  quer durch das Gehäuse dorthin, damit seine 30cm bis zum Ständer des
+  Scanners reichen.
+- Auf dem Tisch steht das Modul in einem gedruckten Ständer
+  (`hardware/mechanical/models/casing/gm861s_stand.step`) vor dem
+  Servohalter: sein Fenster 70mm vom QR-Code des Etiketts, seine Achse 12°
+  nach oben geneigt. Das Handbuch des Herstellers nennt einen Leseabstand von
+  5cm bis 30cm.
 - IO34 und IO36 von P3 sind Strapping-Pins und bleiben frei. IO2 und IO3
   sind das andere freie Paar. Header H8 ist UART0, die Konsole, und bleibt
   frei.

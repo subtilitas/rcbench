@@ -235,6 +235,19 @@ P3 as follows:
 | 6 | VCC 3.3V | 3V3, 70mA at most |
 
 - Cable: 30cm at most. Both sides run at 3.3V; no level shifter.
+- P3 pin 2 carries two GND wires: the scanner's and the e-stop's are crimped
+  into one contact of the 12-position plug. Whether one contact of the plug's
+  system grips two wires of 0.8mm insulation is not checked against the
+  maker's sheet.
+- The lead leaves the closed case through a rubber grommet in a slot
+  10.0mm x 6.0mm in the connector wall, between the USB-C opening and J1
+  (`hardware/mechanical/models/casing/rcbench_case_body.step`,
+  `parts/grommet_slot_10x6.step`). From P3 at the e-stop wall the lead
+  crosses the case to it, so that its 30cm reach the scanner's stand.
+- On the table the module stands in a printed stand
+  (`hardware/mechanical/models/casing/gm861s_stand.step`) in front of the
+  servo holder: its window 70mm from the label's QR code, its axis tilted
+  12° up. The maker's manual gives a reading distance of 5cm to 30cm.
 - IO34 and IO36 of P3 are strapping pins and stay unused. IO2 and IO3 are
   the other free pair. Header H8 is UART0, the console's, and stays free.
 - With SETUP, SENSORS, Scanner OFF, UART1 is not installed and IO4 and IO5

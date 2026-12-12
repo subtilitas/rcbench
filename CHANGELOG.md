@@ -188,6 +188,12 @@ history is in git.
   `parts/servo_extension_jr_1000.step`, a 1000 JR extension lead from J1
   (PROG PORT) or J2 to a servo in the model. Renders in
   `hardware/mechanical/renders/`.
+- `hardware/mechanical/models/casing/gm861s_stand.step` and `.stl`: a
+  printed stand (black PETG) that holds the GM861S scanner on the table in
+  front of the servo holder, its window 70mm from the label's QR code on an
+  axis tilted 12° up, with 2 hooks for the lead;
+  `parts/grommet_slot_10x6.step`, a generic rubber grommet for the scanner
+  lead's slot in the bench case. Renders in `hardware/mechanical/renders/`.
 - `hardware/mechanical/models/`: the ADXL345 balance node
   ([Nodes-adxl345](docs/Nodes-adxl345.md)) in the Extra 2m model for
   propeller balancing. Printed parts, STEP and STL:
@@ -312,6 +318,16 @@ history is in git.
 
 ### Changed
 
+- `hardware/mechanical/models/casing/rcbench_case_body.step` and `.stl`: a
+  slot 10.0mm x 6.0mm through the connector wall (x 14.0mm, z 16.0mm of the
+  bench's frame) takes the scanner lead's grommet; 121.92cm3 instead of
+  122.08cm3. `docs/Building.md` "QR scanner wiring", with the German twin,
+  names the slot, the stand and the two GND wires crimped into P3 pin 2.
+- `hardware/mechanical/models/parts/gm861s_lead.step`: the e-stop's GND wire
+  shares the scanner's GND contact in position 2 of the P3 plug; 78 solids
+  instead of 72.
+- `hardware/mechanical/models/casing/kst_x10_holder.step`: black PETG, as
+  the bench case, instead of grey.
 - The balance nodes (analogue and ADXL345) take a USB-C charge wire: the
   ESP32-C6-Zero's USB VBUS, on the USB side of its B5819WS diode, to the
   CD42's VIN, so a USB-C cable on the board charges the cell. CD42 OUT stays
