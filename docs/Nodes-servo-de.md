@@ -511,7 +511,7 @@ SRV_THR, wenn sein Task `srv` es nimmt:
 | --- | --- |
 | seq gleich dem zuletzt geprüften auf dieser Verbindung | eine Wiederholung: nicht genommen, nicht genannt |
 | das Modul nicht ARMED, oder ARMED ohne das Gas in seinen Rollen | abgelehnt, NOT ARMED 11 |
-| die Belegung nicht gelesen (IDENTITY, CHAN_CFG, CHAN_CFG_HI und PROG), oder die genannten Ausgänge sind nicht genau die Gasausgänge | abgelehnt, NOT THROTTLE 12 |
+| die Belegung nicht gelesen (IDENTITY, dann OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI und PROG), oder die genannten Ausgänge sind nicht genau die Gasausgänge | abgelehnt, NOT THROTTLE 12 |
 | ein Wert ungleich 0, solange die Null des Ablaufs gehalten ist | nicht geschrieben, THR AGED 13 |
 | sonst | genommen; geschrieben mit dem nächsten Write von CONTROL, alle 50ms |
 
