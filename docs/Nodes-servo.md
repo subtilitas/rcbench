@@ -508,7 +508,7 @@ A verdict that differs from the last SRV_THR's is named once in
 stream would name nothing else. A taken SRV_THR after refusals is named
 as TAKEN.
 
-The age: CONTROL carries a THROTTLE younger than 150ms. At 150ms the node
+The age: CONTROL carries a THROTTLE younger than 150ms, counted from its arrival; an arrival up to 100ms after the clock it is compared with counts as age 0. At 150ms the node
 writes 0 and latches the zero, also when the next SRV_THR arrives in that
 same pass (the age is judged at its arrival before it is): later SRV_THRs other than 0 are not
 written, `RCNODE_T_SRV`'s flag 0x0100 is set, and the node stays ARMED

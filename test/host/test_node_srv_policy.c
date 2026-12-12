@@ -357,6 +357,58 @@ TEST_CASE(the_throttle_age_holds_across_the_wrap)
     throttle_at_149_and_150(0xFFFFFFFFu - 100u - 149u);
 }
 
+/**
+ * @brief A THROTTLE stamped 1ms after the clock the step reads (posted
+ *        after the pump read it) is fresh, at 100ms and across the wrap.
+ */
+static void throttle_ahead_of_the_step(uint32_t t0)
+{
+    node_srv_pol_t p;
+    const uint32_t a = armed_at(&p, t0, LINK_ARM_ALL);
+    node_srv_pol_thr_age(&p, a + 1u);
+    node_srv_pol_throttle(&p, a + 1u, 5000u);
+    node_srv_pol_answer(&p, a);
+    node_srv_out_t o = step(&p, a);
+    CHECK(!p.thr_aged);
+    CHECK_EQ(o.throttle, 5000u);
+    /* Its age counts from its own stamp: kept at 149ms, 0 at 150ms. */
+    node_srv_pol_keepalive(&p, a + 100u, false);
+    node_srv_pol_answer(&p, a + 150u);
+    CHECK_EQ(step(&p, a + 150u).throttle, 5000u);
+    node_srv_pol_answer(&p, a + 151u);
+    CHECK_EQ(step(&p, a + 151u).throttle, 0u);
+    CHECK(p.thr_aged);
+}
+
+TEST_CASE(a_throttle_stamped_after_the_steps_clock_is_not_aged)
+{
+    throttle_ahead_of_the_step(0u);
+    throttle_ahead_of_the_step(T_WRAP);
+    throttle_ahead_of_the_step(0xFFFFFFFFu - HEARTBEAT_SETTLE_MS);
+}
+
+TEST_CASE(a_keepalive_stamped_after_the_callers_clock_is_fresh)
+{
+    node_srv_pol_t p;
+    linked_at(&p, 1000u);
+    node_srv_pol_answer(&p, 1200u);
+    node_srv_pol_keepalive(&p, 1205u, false);
+    /* ARM, the screen's ON and the step at 1200: the KEEPALIVE of 1205
+     * is no 2^32ms old one. */
+    CHECK(node_srv_pol_power_on(&p, 1200u) != NODE_SRV_PW_NO_PANEL);
+    CHECK(step(&p, 1200u).beat);
+    CHECK_EQ(p.panel, NODE_SRV_LINKED);
+    CHECK_EQ(node_srv_pol_arm(&p, 1200u, LINK_ARM_ALL), NODE_SRV_ARM_OK);
+    /* 100ms ahead is still fresh; 101ms ahead is taken as the clock says:
+     * aged, the safe side. */
+    linked_at(&p, 1000u);
+    node_srv_pol_answer(&p, 1200u);
+    node_srv_pol_keepalive(&p, 1300u, false);
+    CHECK_EQ(node_srv_pol_accept_card(&p, 1200u), NODE_SRV_ARM_OK);
+    node_srv_pol_keepalive(&p, 1301u, false);
+    CHECK_EQ(node_srv_pol_accept_card(&p, 1200u), NODE_SRV_ARM_NO_PANEL);
+}
+
 TEST_CASE(a_throttle_while_safe_is_not_kept)
 {
     node_srv_pol_t p;
@@ -978,5 +1030,7 @@ int main(void)
     RUN(a_throttle_sent_and_unanswered_counts_as_in_force);
     RUN(nothing_is_owed_while_nothing_non_zero_can_be_in_force);
     RUN(a_refused_screen_off_disarms_and_owes_the_all_off_writes);
+    RUN(a_throttle_stamped_after_the_steps_clock_is_not_aged);
+    RUN(a_keepalive_stamped_after_the_callers_clock_is_fresh);
     return test_summary("node_srv_policy");
 }

@@ -536,7 +536,7 @@ op-Felder von `RCNODE_T_SRV_WIN` einmal (op 0x20): bei 20 Writes je
 Sekunde nennte der Strom sonst nichts anderes. Ein genommenes SRV_THR nach
 Ablehnungen heißt TAKEN.
 
-Das Alter: CONTROL trägt einen THROTTLE, der jünger als 150ms ist. Bei
+Das Alter: CONTROL trägt einen THROTTLE, der jünger als 150ms ist, gezählt ab seiner Ankunft; eine Ankunft bis 100ms nach der Uhr, mit der sie verglichen wird, zählt als Alter 0. Bei
 150ms schreibt das Modul 0 und hält die Null, auch wenn das nächste
 SRV_THR im selben Durchlauf ankommt (das Alter wird bei seiner Ankunft vor
 ihm geprüft): spätere SRV_THR ungleich 0
