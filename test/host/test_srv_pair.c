@@ -52,11 +52,11 @@ TEST_CASE(another_caller_s_arm_goes_to_the_pair_and_not_to_the_node)
     }
     CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 0u);
     /* The pair's own ARM: one write, the run's roles. */
-    pair_act_t act;
-    memset(&act, 0, sizeof act);
-    act.srv_arm = true;
-    act.arm_roles = LINK_ARM_SURFACE;
-    srv_pair_own(&g.c, &seen, &act, false, g.now);
+    pair_act_t pa;
+    memset(&pa, 0, sizeof pa);
+    pa.srv_arm = true;
+    pa.arm_roles = LINK_ARM_SURFACE;
+    srv_pair_own(&g.c, &seen, &pa, false, g.now);
     srv_pair_take(&g.c, &seen, &asks);
     CHECK(!asks.arm);
     for (int i = 0; i < 6; ++i) {
@@ -88,11 +88,11 @@ TEST_CASE(the_pair_s_card_survives_another_caller_s_ask)
     clear_writes(&g);
     g.wr_delay = 30u;   /* a write in flight: the card waits behind it */
     run(&g, 1u);
-    pair_act_t act;
-    memset(&act, 0, sizeof act);
-    act.srv_arm = true;
-    act.arm_roles = LINK_ARM_THROTTLE;
-    srv_pair_own(&g.c, &seen, &act, false, g.now);
+    pair_act_t pa;
+    memset(&pa, 0, sizeof pa);
+    pa.srv_arm = true;
+    pa.arm_roles = LINK_ARM_THROTTLE;
+    srv_pair_own(&g.c, &seen, &pa, false, g.now);
     CHECK_EQ(g.c.pair_due, SRV_PAIR_ARM);
     /* A user's ARM, then ACCEPT, dropped by the take: the pair's stays. */
     (void)srv_node_arm(&g.c, g.now);
@@ -139,13 +139,13 @@ TEST_CASE(a_safe_asked_in_the_same_poll_drops_the_batch_s_arm_and_on)
     (void)srv_node_safe(&g.c);
     srv_pair_take(&g.c, &seen, &asks);
     CHECK(asks.safe);
-    pair_act_t act;
-    memset(&act, 0, sizeof act);
-    act.srv_arm = true;
-    act.arm_roles = LINK_ARM_ALL;
-    act.power_on = true;
-    act.pw_on = PAIR_PW_RAIL | 0x0001u;
-    srv_pair_own(&g.c, &seen, &act, asks.safe, g.now);
+    pair_act_t pa;
+    memset(&pa, 0, sizeof pa);
+    pa.srv_arm = true;
+    pa.arm_roles = LINK_ARM_ALL;
+    pa.power_on = true;
+    pa.pw_on = PAIR_PW_RAIL | 0x0001u;
+    srv_pair_own(&g.c, &seen, &pa, asks.safe, g.now);
     CHECK_EQ(g.c.pair_due, SRV_PAIR_NONE);
     CHECK(!g.c.rail_on_due);
     CHECK_EQ(g.c.port_on_due, 0u);
@@ -388,15 +388,15 @@ TEST_CASE(the_arm_chip_names_the_node_and_its_row_clears_the_home_tag)
         ui_text_set_language((ui_lang_t)lang);
         for (size_t nd = 0; nd < 6u; ++nd) {
             for (int armed = 0; armed < 2; ++armed) {
-                for (int up = 0; up < 2; ++up) {
+                for (int lu = 0; lu < 2; ++lu) {
                     for (size_t k = 0; k < 3u; ++k) {
                         ui_bench_status_t st;
                         memset(&st, 0, sizeof st);
-                        st.link_up = up != 0;
-                        st.mode = ui_band_mode(up != 0);
+                        st.link_up = lu != 0;
+                        st.mode = ui_band_mode(lu != 0);
                         st.armed = armed != 0;
                         st.armed_roles = armed ? UI_ARMED_MOTOR : 0u;
-                        st.faults = up ? 0x7Fu : 0u;
+                        st.faults = lu ? 0x7Fu : 0u;
                         st.run_seconds = runs[k];
                         st.node = nodes[nd];
                         st.stop_latched = nodes[nd] == UI_NODE_LOST;
