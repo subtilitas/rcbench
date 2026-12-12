@@ -1119,8 +1119,9 @@ static void keypad_event(ui_setlist_t *sl, const touch_event_t *evt)
 }
 
 /**
- * @brief A DOWN on a stop row (ui_setlist_custom_t's stop): its tap() now,
- *        for any contact, whatever press the list holds.
+ * @brief A DOWN on a stop row (ui_setlist_custom_t's stop): the press the
+ *        list holds and its hold dropped, then its tap() now, for any
+ *        contact.
  * @param sl The list.  @param x The DOWN's x.  @param y Its y.
  * @return true when a stop row took it.
  */
@@ -1138,6 +1139,9 @@ static bool stop_down(ui_setlist_t *sl, int x, int y)
         || r.custom->tap == NULL) {
         return false;
     }
+    /* The press held goes with its hold: an ARM held by another contact
+     * needs a fresh gesture after the stop. */
+    sl_drop_press(sl);
     r.custom->tap();
     invalidate(sl);
     return true;
