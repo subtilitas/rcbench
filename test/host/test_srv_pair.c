@@ -436,8 +436,83 @@ TEST_CASE(the_arm_chip_names_the_node_and_its_row_clears_the_home_tag)
     CHECK_EQ(b.w - a.w, 7 * 10);
 }
 
+TEST_CASE(the_pair_s_own_writes_go_in_their_order_and_the_frame_maps_whole)
+{
+    static rig_t g;
+    up(&g);
+    srv_pair_seen_t seen;
+    memset(&seen, 0, sizeof seen);
+    srv_pair_asks_t asks;
+    srv_pair_take(&g.c, &seen, &asks);
+    /* ON of the rail and S1 and S9, then OFF of S9 with a SAFE and an
+     * ACCEPT: the SAFE, the OFF, the ACCEPT, the rail and S1 ON owed. */
+    pair_act_t pa;
+    memset(&pa, 0, sizeof pa);
+    pa.power_on = true;
+    pa.pw_on = PAIR_PW_RAIL | 0x0001u | 0x0100u;
+    srv_pair_own(&g.c, &seen, &pa, false, g.now);
+    CHECK(g.c.rail_on_due);
+    CHECK_EQ(g.c.port_on_due, (uint16_t)0x0101u);
+    memset(&pa, 0, sizeof pa);
+    pa.power_off = true;
+    pa.pw_off = PAIR_PW_RAIL | 0x0100u;
+    pa.srv_accept = true;
+    srv_pair_own(&g.c, &seen, &pa, false, g.now);
+    CHECK(g.c.rail_off_due);
+    CHECK_EQ(g.c.port_off_due & 0x0100u, 0x0100u);
+    CHECK_EQ(g.c.pair_due, SRV_PAIR_ACCEPT);
+    memset(&pa, 0, sizeof pa);
+    pa.srv_safe = true;
+    srv_pair_own(&g.c, &seen, &pa, false, g.now);
+    CHECK_EQ(g.c.pair_due, SRV_PAIR_NONE);
+    srv_pair_take(&g.c, &seen, &asks);
+    CHECK(!asks.safe);               /* the pair's own SAFE */
+    srv_pair_own(NULL, &seen, &pa, false, g.now);
+    srv_pair_own(&g.c, NULL, &pa, false, g.now);
+    srv_pair_own(&g.c, &seen, NULL, false, g.now);
+    srv_pair_take(NULL, &seen, &asks);
+    CHECK(!asks.arm && !asks.safe && !asks.accept);
+    srv_pair_take(&g.c, NULL, &asks);
+    srv_pair_take(&g.c, &seen, NULL);
+    srv_pair_node(&g.c, g.now, NULL);
+
+    /* Every arm and panel value of the frame. */
+    pair_node_t n;
+    const struct { uint8_t arm; uint8_t want; } arms[] = {
+        { RCNODE_SRV_SAFE, PAIR_NARM_SAFE },
+        { RCNODE_SRV_ARM_ASK, PAIR_NARM_ASK },
+        { RCNODE_SRV_ARM_WAIT, PAIR_NARM_SWITCHING },
+        { RCNODE_SRV_ARM_WRITE, PAIR_NARM_SWITCHING },
+        { RCNODE_SRV_ARMED, PAIR_NARM_ARMED },
+    };
+    for (size_t i = 0; i < sizeof arms / sizeof arms[0]; ++i) {
+        frame(&g, arms[i].arm, RCNODE_SF_ACCEPTED, 0u);
+        srv_pair_node(&g.c, g.now, &n);
+        CHECK_EQ(n.arm, arms[i].want);
+    }
+    const struct { uint8_t panel; uint8_t want; } panels[] = {
+        { RCNODE_SRV_STANDALONE, PAIR_NPANEL_NONE },
+        { RCNODE_SRV_LINKED, PAIR_NPANEL_LINKED },
+        { RCNODE_SRV_LOST, PAIR_NPANEL_LOST },
+        { RCNODE_SRV_STOPPED, PAIR_NPANEL_STOPPED },
+    };
+    for (size_t i = 0; i < sizeof panels / sizeof panels[0]; ++i) {
+        frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_ACCEPTED, 0u);
+        g.c.frame.panel = panels[i].panel;
+        srv_pair_node(&g.c, g.now, &n);
+        CHECK_EQ(n.panel, panels[i].want);
+    }
+    /* The IOmcu lost, the accept card, the STOP flag. */
+    frame(&g, RCNODE_SRV_SAFE,
+          RCNODE_SF_IOMCU_LOST | RCNODE_SF_ACCEPT_ASK | RCNODE_SF_KA_STOP,
+          0u);
+    srv_pair_node(&g.c, g.now, &n);
+    CHECK(!n.iomcu && n.accept_ask && n.ka_stop && !n.accepted);
+}
+
 int main(void)
 {
+    RUN(the_pair_s_own_writes_go_in_their_order_and_the_frame_maps_whole);
     RUN(the_arm_chip_names_the_node_and_its_row_clears_the_home_tag);
     RUN(another_caller_s_arm_goes_to_the_pair_and_not_to_the_node);
     RUN(accept_goes_once_and_a_stop_or_safe_drops_it);
