@@ -400,7 +400,7 @@ ein Wort mit einer Beschriftung der Oberfläche teilen.
 
 ## Eine Sprache hinzufügen
 
-Eine Sprache ist eine weitere Spalte in jedem Eintrag der Tabelle: 5.043
+Eine Sprache ist eine weitere Spalte in jedem Eintrag der Tabelle: 5.044
 Einträge mit ID und 120 Optionen, 10 davon mit leerem Englisch.
 
 1. Ergänze die Spalte in jedem Eintrag von `shared/text/include/ui_text.def`

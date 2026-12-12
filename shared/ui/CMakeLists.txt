@@ -230,6 +230,8 @@ set(SRCS
     ang_node.c
     srv_node.c
     srv_win.c
+    srv_tun.c
+    rio.c
     nb_core.c
     node_balance.c
     wireless_bal.c

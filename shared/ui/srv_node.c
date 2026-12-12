@@ -71,6 +71,7 @@ static void link_reset(rnode_ctl_t *r, bool up)
     if (!up) {
         lose(c);
     }
+    srv_tun_link(c->tun, up);
     c->info_read = false;
     c->info_ok = false;
     c->info_role = 0u;
@@ -161,6 +162,13 @@ void srv_node_init(srv_node_t *c)
     c->win_steps = 1u;
 }
 
+void srv_node_tun(srv_node_t *c, srv_tun_t *t)
+{
+    if (c != NULL) {
+        c->tun = t;
+    }
+}
+
 void srv_node_config(srv_node_t *c, const srv_cfg_t *cfg, uint32_t now_ms)
 {
     if (c == NULL || cfg == NULL) {
@@ -200,6 +208,7 @@ void srv_node_panel(srv_node_t *c, bool alive, bool stopped,
     }
     c->stop_seq = stop_seq;
     c->seq_known = true;
+    srv_tun_panel(c->tun, stopped || c->stop_due);
     if (stopped || c->stop_due) {
         /* A stop drops every ON owed; the OFFs stay owed. */
         c->arm_due = false;
@@ -279,6 +288,9 @@ static void take_stream(srv_node_t *c, const uint8_t *data, size_t len,
     if (!srv_asm_feed(&c->as, data, len, off, note, &pkt, &n)) {
         return;
     }
+    if (srv_tun_feed(c->tun, pkt, n, now_ms)) {
+        return;
+    }
     rcnode_pkt_t p;
     if (rcnode_decode(pkt, n, &p) != RCNODE_OK) {
         ++c->bad;
@@ -329,9 +341,10 @@ void srv_node_event(srv_node_t *c, const bleu_evt_t *e, uint32_t now_ms)
  *        CMD is not.  A refused LANG gets no more on
  *        this link; a refused WINREP is a node without the stream, a
  *        timed-out one goes again.
- * @param c The controller.
+ * @param c      The controller.
+ * @param now_ms The clock.
  */
-static void follow_write(srv_node_t *c)
+static void follow_write(srv_node_t *c, uint32_t now_ms)
 {
     if (c->wr_op == 0u || c->b.wr == BLEU_WR_BUSY) {
         return;
@@ -376,6 +389,9 @@ static void follow_write(srv_node_t *c)
             c->lang_none = true;
         }
     }
+    if (c->wr_op == RCNODE_OP_SRV_TUN) {
+        srv_tun_written(c->tun, c->b.wr == BLEU_WR_OK, c->b.wr_status, now_ms);
+    }
     c->wr_op = 0u;
 }
 
@@ -394,6 +410,26 @@ static bool send(srv_node_t *c, const rcnode_ctl_t *w, uint32_t now_ms)
     c->wr_op = w->op;
     c->wr_what = 0u;
     c->wr_src = 0u;
+    return true;
+}
+
+/**
+ * @brief The tunnel's write in a KEEPALIVE's place, with its flags and
+ *        clock, while the stream runs (the node takes it as SRV_KAT).
+ * @param c      The controller.
+ * @param w      The KEEPALIVE that would go.
+ * @param now_ms The clock.
+ * @return true when a SRV_TUN went to the central.
+ */
+static bool tun_send(srv_node_t *c, const rcnode_ctl_t *w, uint32_t now_ms)
+{
+    const uint16_t len = c->win_st == SRV_WINS_ON
+                             ? srv_tun_build(c->tun, w->ka, w->ka_ms, c->b.mtu) : 0u;
+    if (len == 0u || !bleu_send_ext(&c->b, len, now_ms)) {
+        return false;
+    }
+    srv_tun_sent(c->tun, now_ms);
+    c->wr_op = RCNODE_OP_SRV_TUN;
     return true;
 }
 
@@ -613,7 +649,7 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
         w.op = c->win_st == SRV_WINS_ON ? RCNODE_OP_SRV_KAT : RCNODE_OP_SRV_KA;
         w.ka = c->stopped ? RCNODE_KA_STOP : 0u;
         w.ka_ms = clock != 0u ? clock : 1u;
-        if (send(c, &w, now_ms)) {
+        if (tun_send(c, &w, now_ms) || send(c, &w, now_ms)) {
             c->ka_any = true;
             c->t_ka = now_ms;
             c->ka_stop_last = c->stopped;
@@ -658,7 +694,8 @@ bool srv_node_step(srv_node_t *c, uint32_t now_ms, bool armed,
         (void)srv_node_unbind(c, now_ms);
     }
     rnode_follow(&c->core, now_ms);
-    follow_write(c);
+    follow_write(c, now_ms);
+    srv_tun_tick(c->tun, now_ms);
     if (c->live && c->have_frame
         && (uint32_t)(now_ms - c->frame_ms) >= SRV_STALE_MS) {
         lose(c);

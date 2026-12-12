@@ -311,6 +311,8 @@ TRACKED = [
     "shared/ui/wireless_ang.c",
     "shared/ui/srv_node.c",
     "shared/ui/srv_win.c",
+    "shared/ui/srv_tun.c",
+    "shared/ui/rio.c",
     "shared/ui/wireless_srv.c",
     "shared/ui/wireless_printer.c",
     "shared/ui/motor_balance.c",

@@ -450,7 +450,7 @@ static __attribute__((noinline)) void srv_faults_follow(void)
         log_event_here(LOG_EVT_ERROR, LOG_SITE_NODE);
     }
     error_act(r.act, LOG_SITE_NODE);
-    control_alert(TR(ALERT_SRV_LOST));
+    control_alert(panel_srv_alert());
 }
 
 /** @brief The operator's limits as the render side last stored them. */

@@ -474,6 +474,10 @@ ASSERTED = {
         "shared/ui/srv_win.c": (
             "SRV_WIN_SLICE == BLEU_EVT_DATA",
         ),
+        # A SRV_TUN is one long write.
+        "shared/ui/srv_tun.c": (
+            "RCNODE_TUN_MAX <= BLEU_WRITE_EXT_MAX",
+        ),
         # The printer's central: its owner in a token, a command in one
         # long write, an address in the view's printer field.
         "shared/ui/print_ctl.c": (
@@ -661,6 +665,12 @@ ASSERTED = {
         "shared/ui/srv_win.c": (
             "RCNODE_PKT_MAX <= SRV_WIN_SLICE",
             "RCNODE_PKT_LONG <= 255u",
+        ),
+        # A SRV_TUN is one long write, and the panel waits for a tunnel
+        # answer as long as the node waits for one frame's.
+        "shared/ui/srv_tun.c": (
+            "RCNODE_TUN_MAX <= BLEU_WRITE_EXT_MAX",
+            "SRV_TUN_ANSWER_MS == RCNODE_TUN_ANSWER_MS",
         ),
         # The servo node's channel stream and writes: its channels are the
         # node's outputs and PASS's, its sources PASS SOURCE's, SETMV's

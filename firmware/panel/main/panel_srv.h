@@ -21,6 +21,7 @@
 #include <stdint.h>
 
 #include "bleuart.h"
+#include "rcnode_tun.h"
 #include "settings.h"
 
 /**
@@ -84,7 +85,48 @@ void panel_srv_frame(bool armed);
 void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq);
 
 /**
- * @brief Control task: a servo node lost with an output live, counted.
+ * @brief Control task: a servo node lost with an output live, and a page
+ *        tunnel session cut (panel_rio_errors()), counted.
  * @return The count; each new one is an error.
  */
 uint32_t panel_srv_errors(void);
+
+/**
+ * @brief `blec` task: the bytes of the node's long write, a SRV_TUN of the
+ *        page tunnel (srv_tun.h).
+ * @param a The BLEU_ACT_WRITE_EXT; a->h2 bytes are asked for.
+ * @return The bytes, or NULL when the tunnel holds no write of that length.
+ */
+const uint8_t *panel_srv_blec_ext(const bleu_act_t *a);
+
+/**
+ * @brief `rio` task: carry @p n frames to the node's IOmcu through the page
+ *        tunnel and wait for the job's end.  The `blec` task sends it as
+ *        SRV_TUN writes in the KEEPALIVE's place (srv_tun.h's rules); this
+ *        call blocks the calling task only.  One caller at a time.
+ * @param f   The frames, 1 to SRV_TUN_JOB_MAX.
+ * @param n   Their count.
+ * @param ans Receives the answers.
+ * @param got Receives their count.
+ * @return srv_tun_status_t; SRV_TUN_NOT_SENT before panel_srv_start(),
+ *         for a bad @p n, or while an earlier job is still in hand.
+ */
+uint8_t panel_srv_tun_run(const rcnode_tun_frame_t *f, uint16_t n,
+                          rcnode_tun_frame_t *ans, uint16_t *got);
+
+/**
+ * @brief Any task: whether the tunnel stands (a node linked with INFO
+ *        accepted, the stream running, SRV_TUN not refused) and the link's
+ *        generation, one more for each time it came to stand.
+ * @param gen Receives the generation; NULL is ignored.
+ * @return true while it stands.
+ */
+bool panel_srv_tun_up(uint32_t *gen);
+
+/**
+ * @brief Control task: the alert for the newest of panel_srv_errors()'s
+ *        errors: a page tunnel session cut (panel_rio_errors()) or a servo
+ *        node lost with an output on.
+ * @return The text in the language showing.
+ */
+const char *panel_srv_alert(void);

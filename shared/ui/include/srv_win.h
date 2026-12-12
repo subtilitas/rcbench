@@ -11,7 +11,9 @@
  * RCNODE_T_SRV_WIN's 124 bytes come as 40, 40, 40 and 4, RCNODE_T_SRV_PASS's
  * 62 as 40 and 22, each with its offset in the notification (the event's
  * h2) and the notification's number (h3).  srv_asm_feed() starts a packet
- * at offset 0 by the length its type names, and takes a slice after it
+ * at offset 0 by the length its type names (RCNODE_T_SRV_TANS's by its
+ * answers in byte 7: 9 + 13n, up to 243 bytes in 7 slices; srv_tun.h), and
+ * takes a slice after it
  * only from the same notification, at the offset joined so far, of
  * min(40, what is left) bytes.  Any other slice drops the part joined so
  * far (counted in broken); a slice past offset 0 never starts a packet.  So
@@ -65,7 +67,7 @@ extern "C" {
 typedef struct {
     uint8_t  buf[RCNODE_PKT_LONG]; /**< the packet so far */
     uint8_t  have;                 /**< bytes in buf; 0 none pending */
-    uint8_t  want;                 /**< its length by its type */
+    uint8_t  want;                 /**< its length by its type, a SRV_TANS's by its answers */
     uint16_t note;                 /**< its notification's number */
     uint32_t joined;               /**< long packets joined */
     uint32_t broken;               /**< parts dropped: a slice missing */

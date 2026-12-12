@@ -561,6 +561,7 @@ vorher sendet das Panel keinen Write und nimmt keinen Frame.
 | SRV_POWER AUS, SRV_SOURCE OFF | ein Tippen der SERVO-NODE-Bildschirme: die Schiene, ein Port, die Quelle eines Kanals | nach SAFE, vor dem KEEPALIVE; erneut fällig, wenn der Write ohne Antwort abläuft, nicht wenn das Modul ihn ablehnt |
 | SRV_WINREP | einmal je Verbindung nach INFO, mit 1 Schritt (20 Pakete je Sekunde) oder 2 (10) | nach ARM |
 | SRV_KAT statt SRV_KA | ab dem WINREP, das das Servomodul annahm | alle 50ms, wie SRV_KA |
+| SRV_TUN statt SRV_KAT | ein Auftrag des Seitentunnels wartet ([Der Seitentunnel des Panels](#der-seitentunnel-des-panels)) | im Platz des KEEPALIVE, mit dessen Flags und Uhr |
 | SRV_POWER EIN, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_CMD | die SERVO-NODE-Bildschirme: ein EIN nach ihrem 2s-Halten, ein CMD höchstens alle 50ms und nie älter als 150ms | nach WINREP, in dieser Reihenfolge, jeder einmal; ein Stopp des Panels verwirft die offenen |
 | LANG | einmal je Verbindung nach INFO und bei jedem Wechsel der Sprache des Panels | zuletzt |
 
@@ -621,6 +622,56 @@ während der Strom veraltet, wird verworfen.
 Der Control-Task gibt dem Client bei jedem Durchlauf seinen Zustand
 (`srv_faults_follow()` in `panel_supply.c`): die Zeit des Durchlaufs, das
 STOP-Halten oder eine tote Berührung, und die gezählten Stopps und Fehler.
+
+### Der Seitentunnel des Panels
+
+Das Panel liest und schreibt die Seiten des IOmcu im Servomodul durch
+[den Seitentunnel](#der-seitentunnel) mit dem Link-Code seines eigenen
+IOmcu, auf einem eigenen Task, `rio` (`shared/ui/rio.c`,
+`firmware/panel/main/panel_rio.c`). Der Control-Task und sein Durchlauf
+von 5ms nehmen nicht teil: ein Austausch über Funk dauert 30 bis 100ms.
+Der Task `blec` sendet die Writes (`shared/ui/srv_tun.c`):
+
+| Regel | Wert |
+| --- | --- |
+| Aufträge | einer zur Zeit, 1 bis 144 Link-Frames, gesendet als SRV_TUN-Writes zu 18 Frames (ab einer ATT-MTU von 246; bei kleinerer MTU (MTU - 12) / 13); der nächste Write wartet auf die Antwort des vorigen |
+| wann ein Write geht | nur im Platz des KEEPALIVE: der Control-Task lief in den letzten 100ms, der Strom läuft, ein KEEPALIVE ist fällig; Flags und Uhr werden bei diesem Senden eingetragen |
+| Antwort | `RCNODE_T_SRV_TANS` mit dem Tag des Writes (1 bis 255, nie 0); eine mit anderem Tag ist verspätet und wird verworfen; zusammengesetzt aus 40-Byte-Ereignissen, 243 Bytes in 7 |
+| keine Antwort | 1000ms nach dem bestätigten Write: TIMEOUT; 999ms ist rechtzeitig |
+| ein Write, den kein KEEPALIVE nimmt | 1000ms, nachdem er fällig wurde: NOT SENT, wenn nichts vom Auftrag ging, sonst TIMEOUT |
+| BUSY 4 | derselbe Write beim nächsten KEEPALIVE noch einmal, solange sein erstes BUSY jünger als 1000ms ist; dann BUSY |
+| DONE mit weniger Antworten als Frames | die letzte Antwort ist ein NACK: der Auftrag endet DONE |
+| REFUSED, NO ANSWER, DROPPED, CLOSED | der Auftrag endet mit den Antworten davor; nichts wird erneut gesendet, ein Write mit DROPPED also nie wiederholt (er kann angekommen sein) |
+| ein STOP des Panels (gehalten, Berührung tot, ein offener STOP) | ein noch nicht gesendeter Write geht nicht: NOT SENT, oder DROPPED, wenn ein Teil des Auftrags ging; ein Auftrag während des Stopps endet NOT SENT; ein laufender Write wartet auf die Antwort des Moduls |
+| Ende der Verbindung | LINK END, wenn ein Write des Auftrags ging, sonst NOT SENT |
+| das Modul lehnt die Op SRV_TUN ab | NONE; auf dieser Verbindung geht kein SRV_TUN mehr |
+
+`rio` hält einen `link_host_t` über einen Batch-Port (`link_batch_port()`,
+`shared/link/link_port.c`): ein Write oder Read von bis zu 32 Registern
+ist ein Auftrag von bis zu 8 Frames zu 4 Registern. Ein Read über mehr als
+4 Register sind dann mehrere Reads, die das Modul nacheinander ausführt,
+kein einziger Stand der Seite. Jeder Austausch hat einen Modus:
+
+| Modus | Genutzt von | TIMEOUT, NO ANSWER, LINK END, BUSY | DROPPED, CLOSED, REFUSED, NOT SENT |
+| --- | --- | --- | --- |
+| Sitzung | eine Programmiersitzung, ein Bind-Write, ein Power-Write | ein Fehler des Panels: `SERVOMODUL-SITZUNG ABGEBROCHEN: KEINE ANTWORT IN 1000ms. AUF SAFE, ALLE AUSGÄNGE AUS`, der STOP des Panels gehalten, beide IOmcus SAFE und alle Ausgänge aus (`error_sites_remote()`); der IOmcu im Modul beendet einen laufenden Schreibvorgang nach seiner eigenen Regel | kein Fehler |
+| Abbild | die Reads des Abbilds | kein Fehler; das Abbild veraltet | kein Fehler |
+
+Das Abbild: alle 1000ms, solange der Tunnel steht und keine Sitzung ihn
+hält, eine Seite je Schritt, sodass eine Anfrage höchstens eine Seite
+wartet: IDENTITY (7 Register); CATALOGUE einmal je Verbindung und erneut,
+wenn sich IDENTITY ändert; OUTPUTS und CHAN_CFG, ab Protokoll 4.41 auch
+OUTPUTS_HI und CHAN_CFG_HI; PROG. Eine Seite, die der IOmcu ablehnt,
+fehlt; jeder andere Fehler beendet den Durchlauf und behält das Gelesene.
+Ein Abbild, dessen letzter vollständiger Durchlauf 2500ms oder älter ist,
+ist veraltet. Reads brauchen eine Verbindung, die das Modul mit einem
+Halten auf seiner Karte angenommen hat: bis dahin endet jeder Durchlauf
+CLOSED. Anfragen von bis zu 4 Reads oder Writes warten höchstens zu
+viert, Sitzungen vor Reads des Abbilds; ihr Ergebnis geht an einen
+Callback auf `rio`.
+
+Nicht gemessen: die Zeit eines Auftrags über Funk und ob die
+ausgehandelte MTU 18 Frames trägt.
 
 KNOTEN SCHARF schaltet allein nichts scharf: der Knoten öffnet seine
 ARM-Karte ([Die ARM-Karte](#die-arm-karte)), und die Seite liest
