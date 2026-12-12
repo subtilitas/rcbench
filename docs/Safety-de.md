@@ -882,9 +882,9 @@ Bluetooth LE (NODE). Beide teilen einen Zustand des Prüfstands
 | Regel | Was das Panel tut |
 | --- | --- |
 | Jedes ARM des Moduls | läuft über das Paar, egal wer es anfordert (ARM NODE in SETUP > WIRELESS, die Seite SERVO NODE): ein SRV_ARM pro 2s Halten, keins solange die Karte des Moduls wartet, keins solange das Modul für die Rollen des Laufs ARMED ist |
-| Bereitschaft für ARM | Rahmen des Moduls jünger als 500ms, Kanalpaket jünger als 300ms, sein IOmcu erkannt und antwortend, Platine 3 oder 4 (Platine 4 für einen Lauf einer Prüfstandsseite), kein STOP am Panel, Sollwert der Schiene des Laufs höchstens 6000mV. Eine Ablehnung schreibt an keinen IOmcu |
+| Bereitschaft für ARM | Rahmen des Moduls jünger als 500ms, Kanalpaket jünger als 300ms, sein IOmcu erkannt und antwortend, Platine 3 oder 4 (Platine 4 für einen Lauf einer Prüfstandsseite), kein STOP am Panel. Ein Lauf, der Schiene oder Port des Moduls einschaltet, braucht zudem den vom Modul gemeldeten Sollwert: gelesen, höchstens 6000mV und gleich dem des Laufs. Eine Ablehnung schreibt an keinen IOmcu |
 | Reihenfolge | erst das Modul, dann der lokale Prüfstand. Das lokale ARM beginnt erst, wenn der Rahmen des Moduls ARMED meldet |
-| Die Karte des Moduls | 11000ms nach dem SRV_ARM aufgegeben (das Modul schließt sie nach 10000ms). ASK END, ARM FAILED, ein Rahmen älter als 500ms, ein Kanalpaket 300ms alt, das Ende der Verbindung, ein STOP, eine tote Berührung oder DISARM beenden das Warten; jedes Ende sendet SRV_SAFE |
+| Die Karte des Moduls | 11000ms nach dem SRV_ARM aufgegeben (das Modul schließt sie nach 10000ms). Die Frist wird geprüft, bevor ein ARMED-Rahmen gilt. ASK END, ARM FAILED, ein STOP oder PANEL LOST am Modul, ein Rahmen älter als 500ms, ein Kanalpaket 300ms alt, das Ende der Verbindung, ein STOP, eine tote Berührung oder DISARM beenden das Warten; jedes Ende sendet SRV_SAFE |
 | Modul ARMED, dann ein lokaler Lauf | das lokale ARM wie immer; das Modul bleibt ARMED |
 | Lokal ARMED, dann ein Lauf, der das Modul braucht | abgelehnt, nichts geschrieben: `ERST DISARM: DAS SERVOMODUL WIRD VOR DEM PRÜFSTAND ARMED` |
 | Ein Lauf mit anderen Rollen des Moduls | das Modul auf SAFE, dann erneut seine Karte mit der Vereinigung der Rollen |
@@ -915,8 +915,9 @@ kein ARM des Moduls hält, ist SRV_SAFE und ein Fehler; Rahmen binnen
 1000ms nach dem eigenen SAFE oder Stopp des Panels sind das Modul beim
 Nachziehen und kein Fehler. Der Arm-Chip des Bands liest das Modul aus
 dessen eigenem Rahmen: `ARMED MOTOR + MODUL`, `ARMED MODUL`,
-`AM MODUL HALTEN` (gelb) und `MODUL WEG` beim eingerasteten STOP eines
-Fehlers des Moduls ([Das Statusband](Screens-de.md#das-statusband)).
+`AM MODUL HALTEN` (gelb), `MODUL SCHIENE EIN` und `MODUL PORT EIN` (gelb,
+der Prüfstand SAFE mit eingeschalteter Leistung am Modul) und `MODUL WEG`
+beim eingerasteten STOP eines Fehlers des Moduls ([Das Statusband](Screens-de.md#das-statusband)).
 
 Ein messender Lauf darf ein Fenster der Kanalpakete verlieren: Eine Lücke
 von 2 Perioden plus 50ms (150ms bei Paketen alle 50ms, 250ms bei 100ms)
@@ -925,9 +926,10 @@ wird einmal in 10000ms hingenommen und gezählt; eine zweite binnen
 Fehler (die Regel des Modul-Controllers oben). Kein Lauf dieses Release
 misst auf Kanälen des Moduls.
 
-Aktuelle Einschränkungen: STATE FAULT der Platine 4 zählt nur, wo das
-Schienenpaket gelesen wird; dieser Build liest keins, die Regel ist auf
-dem Host getestet und ungenutzt. Keine Seite dieses Release startet einen
+Aktuelle Einschränkungen: STATE FAULT der Platine 4 und der Sollwert des
+Moduls kommen aus dem Schienenpaket, das dieser Build nicht liest: STATE
+FAULT ist ungenutzt, und jeder Lauf, der per ARM Schiene oder Port des
+Moduls einschalten würde, wird abgelehnt. Keine Seite dieses Release startet einen
 Lauf auf Ports des Moduls; die Reihenfolge Modul-dann-lokal, die Leistung
 des Laufs und die RUN-Frist sind nur auf dem Host getestet
 (`test_bench_pair`, `test_srv_pair`). Die Panel-Seite von SRV_ACCEPT

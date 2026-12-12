@@ -210,7 +210,12 @@ pair_why_t bench_pair_ready(const pair_need_t *need, const pair_local_t *local,
     if (local->stopped) {
         return PAIR_STOPPED;
     }
-    if (need->rail_mv > PAIR_RAIL_MAX_MV) {
+    /* The rail's set point is the node's, as it reports it: unread, over
+     * PAIR_RAIL_MAX_MV or other than the run's, no power by ARM. */
+    if ((need->rail_mv != 0u || need->ports != 0u)
+        && (node->set_mv == 0u || node->set_mv > PAIR_RAIL_MAX_MV
+            || need->rail_mv > PAIR_RAIL_MAX_MV
+            || (need->rail_mv != 0u && need->rail_mv != node->set_mv))) {
         return PAIR_RAIL_MV;
     }
     return PAIR_OK;
@@ -282,6 +287,7 @@ pair_why_t bench_pair_arm(bench_pair_t *p, const pair_need_t *need,
     p->gave_up = false;
     p->settle = false;
     p->seen_safe = false;
+    p->card_linked = false;
     act->srv_arm = true;
     act->arm_roles = roles;
     ++p->arms;
@@ -382,7 +388,7 @@ static void judge_frame(bench_pair_t *p, const pair_local_t *local,
                         pair_act_t *act)
 {
     const bool hold = held(p->st);
-    const bool involved = hold || p->last_live;
+    const bool involved = hold || p->last_live || node_live(node);
     const uint8_t ev = node->events;
     const bool was_linked = p->last_panel == PAIR_NPANEL_LINKED;
     const bool stop = (ev & PAIR_EV_STOP) != 0u
@@ -440,14 +446,26 @@ static void step_card(bench_pair_t *p, const pair_local_t *local,
         && (node->arm == PAIR_NARM_SAFE || node->arm == PAIR_NARM_ASK)) {
         p->seen_safe = true;
     }
+    const bool latched = node->panel == PAIR_NPANEL_STOPPED
+                         || node->panel == PAIR_NPANEL_LOST;
     if (local->armed || local->arming) {
         act->srv_safe = true;
         (void)refuse(p, PAIR_LOCAL_FIRST, act);
         to_idle(p, now_ms);
+    } else if ((uint32_t)(now_ms - p->t) >= PAIR_CARD_MS) {
+        /* The deadline first: an ARMED read at or past it is the node
+         * arming late, not the card taken. */
+        act->srv_safe = true;
+        (void)refuse(p, PAIR_CARD_TIMEOUT, act);
+        to_idle(p, now_ms);
+        p->settle = false;
+        p->gave_up = true;
     } else if (node->up && p->seen_safe && node->arm == PAIR_NARM_ARMED) {
         node_armed(p, local, node, now_ms, act);
-    } else if (newf && (node->events & (PAIR_EV_ASK_END | PAIR_EV_ARM_FAILED))
-                           != 0u) {
+    } else if (newf
+               && ((node->events & (PAIR_EV_ASK_END | PAIR_EV_ARM_FAILED
+                                    | PAIR_EV_STOP | PAIR_EV_KA_LOST)) != 0u
+                   || (p->seen_safe && p->card_linked && latched))) {
         act->srv_safe = true;
         (void)refuse(p, PAIR_CARD_END, act);
         to_idle(p, now_ms);
@@ -456,13 +474,10 @@ static void step_card(bench_pair_t *p, const pair_local_t *local,
         act->srv_safe = true;
         (void)refuse(p, PAIR_CARD_LOST, act);
         to_idle(p, now_ms);
-    } else if ((uint32_t)(now_ms - p->t) >= PAIR_CARD_MS) {
-        act->srv_safe = true;
-        (void)refuse(p, PAIR_CARD_TIMEOUT, act);
-        to_idle(p, now_ms);
-        /* An ARMED frame after this is the node arming late: an error. */
-        p->settle = false;
-        p->gave_up = true;
+    }
+    if (p->st == PAIR_CARD && newf && node->up
+        && node->panel == PAIR_NPANEL_LINKED) {
+        p->card_linked = true;
     }
 }
 
@@ -576,12 +591,22 @@ void bench_pair_step(bench_pair_t *p, const pair_local_t *local,
         to_idle(p, now_ms);
         p->stop_ms = now_ms;
     }
+    /* The stop reset: a fault after it is a new one. */
+    if (p->was_stopped && !local->stopped) {
+        p->episode = false;
+    }
+    p->was_stopped = local->stopped;
     if (p->lost && !local->stopped && !stop_new
         && (uint32_t)(now_ms - p->settle_ms) >= PAIR_SAFE_SETTLE_MS) {
         p->lost = false;
     }
     const bool newf = node->frames != p->frames;
     p->frames = node->frames;
+    if (held(p->st) && !node->up) {
+        /* The node controller counts the loss (srv_node_errors()). */
+        p->pw_mask = 0u;
+        to_idle(p, now_ms);
+    }
     if (newf && node->up) {
         judge_frame(p, local, node, now_ms, act);
     }
@@ -665,6 +690,13 @@ pair_chip_t bench_pair_chip(const bench_pair_t *p, const pair_local_t *local,
     if (p->st == PAIR_CARD || p->st == PAIR_ACCEPT
         || (node->up && (node->arm == PAIR_NARM_ASK || node->accept_ask))) {
         return PAIR_CHIP_CONFIRM;
+    }
+    /* SAFE with power on: the node's rail or a port stays visible. */
+    if (node->up && node->rail) {
+        return PAIR_CHIP_RAIL;
+    }
+    if (node->up && (node->port_on & PAIR_PW_PORTS) != 0u) {
+        return PAIR_CHIP_PORT;
     }
     return PAIR_CHIP_NONE;
 }

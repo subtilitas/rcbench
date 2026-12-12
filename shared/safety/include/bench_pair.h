@@ -26,8 +26,10 @@
  *   ready: the node up (a frame within PAIR_SRV_STALE_MS), its channel
  *   stream running with a packet within PAIR_WIN_STALE_MS, its IOmcu taken
  *   and present, its board 3 or 4 (board 4 for a run of a merged screen),
- *   no panel STOP, the run's rail set point PAIR_RAIL_MAX_MV or less.  A
- *   refusal writes nothing.
+ *   no panel STOP.  A run that switches the node's rail or a port on
+ *   needs the set point the node reports (pair_node_t's set_mv) read,
+ *   PAIR_RAIL_MAX_MV or less, and equal to the run's.  A refusal writes
+ *   nothing.
  * - The node arms first.  One SRV_ARM a hold; none while its card waits,
  *   none when the node is held ARMED for the roles the run needs.  The
  *   local arm follows the node's ARMED; the run's rail and ports follow
@@ -39,7 +41,8 @@
  * - Every switch to SAFE takes both (bench_pair_disarm()): SRV_SAFE, the
  *   local DISARM and an OFF of the power the ARM switched on, in one call.
  * - The card is given up PAIR_CARD_MS (11000ms) after the SRV_ARM: the node
- *   closes it at 10000ms.  ASK END, ARM FAILED, the node going stale or a
+ *   closes it at 10000ms, checked before an ARMED is taken.  ASK END,
+ *   ARM FAILED, a STOP or PANEL LOST on the node, the node going stale or a
  *   panel stop during the wait end it too; every end writes SRV_SAFE.
  * - The rail must read RUN with the run's ports on within PAIR_RUN_MS
  *   (3000ms) of the acknowledged POWER ON write: 3000ms or more is an
@@ -145,6 +148,8 @@ typedef struct {
     uint8_t  pw_state;    /**< board 4's STATE; PAIR_PW_STATE_NONE unread */
     uint8_t  events;      /**< PAIR_EV_* since the last pass */
     uint32_t pw_acks;     /**< POWER ON writes the node acknowledged, counted */
+    uint16_t set_mv;      /**< the rail's set point as the node reports it,
+                               mV; 0 unread */
 } pair_node_t;
 
 /** @brief The local bench. */
@@ -219,6 +224,8 @@ typedef enum {
     PAIR_CHIP_CONFIRM,  /**< CONFIRM ON NODE: a card waits */
     PAIR_CHIP_NODE,     /**< + NODE, or ARMED NODE: the node drives */
     PAIR_CHIP_LOST,     /**< NODE LOST: the latched STOP is a node's error */
+    PAIR_CHIP_RAIL,     /**< NODE RAIL ON: SAFE, the node's rail on */
+    PAIR_CHIP_PORT,     /**< NODE PORT ON: SAFE, a node port on, the rail off */
 } pair_chip_t;
 
 /** @brief What the caller does, this pass, in this order. */
@@ -258,6 +265,8 @@ typedef struct {
     uint32_t     settle_ms; /**< since when */
     bool         gave_up;   /**< the last card was given up, no settle */
     bool         seen_safe; /**< the card's wait saw the node SAFE or asking */
+    bool         card_linked; /**< the card's wait saw the node LINKED */
+    bool         was_stopped; /**< the local bench stood stopped last pass */
     uint32_t     frames;    /**< the node's count last seen */
     uint8_t      last_panel; /**< the last frame's panel field */
     uint8_t      last_arm;  /**< its arm field */

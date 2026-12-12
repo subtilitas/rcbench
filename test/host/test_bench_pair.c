@@ -42,6 +42,7 @@ static void setup(uint32_t t0)
     N.accepted = true;
     N.board = 4u;
     N.pw_state = PAIR_PW_STATE_NONE;
+    N.set_mv = 6000u;
     bench_pair_step(&p, &L, &N, T0, &A);
 }
 
@@ -525,7 +526,7 @@ static void to_power(void)
 {
     setup(1000u);
     const pair_need_t run = { .node_roles = LINK_ARM_SURFACE, .board4 = true,
-                              .rail_mv = 5000u, .ports = 0x0004u };
+                              .rail_mv = 6000u, .ports = 0x0004u };
     CHECK_EQ(bench_pair_arm(&p, &run, &L, &N, T0, &A), PAIR_OK);
     frame(PAIR_NARM_ASK, 100u);
     frame(PAIR_NARM_ARMED, 2500u);
@@ -805,8 +806,126 @@ TEST_CASE(null_arguments_do_nothing)
     bench_pair_lost(NULL, 0u);
 }
 
+TEST_CASE(an_armed_read_at_the_card_s_deadline_is_late_not_taken)
+{
+    setup(1000u);
+    CHECK_EQ(bench_pair_arm(&p, &k_node, &L, &N, T0, &A), PAIR_OK);
+    frame(PAIR_NARM_ASK, 100u);
+    step(10999u);
+    CHECK_EQ(bench_pair_state(&p), PAIR_CARD);
+    /* The pass that first sees ARMED comes at 11000ms: given up. */
+    frame(PAIR_NARM_ARMED, 11000u);
+    CHECK(A.srv_safe && A.refused);
+    CHECK_EQ(p.why, PAIR_CARD_TIMEOUT);
+    CHECK(bench_pair_state(&p) != PAIR_ARMED);
+    frame(PAIR_NARM_ARMED, 11100u);
+    CHECK_EQ(p.err, PAIR_ERR_UNASKED);
+}
+
+TEST_CASE(the_arm_s_power_judges_the_node_s_own_set_point)
+{
+    const pair_need_t ports = { .node_roles = LINK_ARM_SURFACE,
+                                .board4 = true, .ports = 0x0001u };
+    const pair_need_t rail = { .node_roles = LINK_ARM_SURFACE,
+                               .board4 = true, .rail_mv = 5000u };
+    setup(1000u);
+    N.set_mv = 6000u;
+    CHECK_EQ(bench_pair_ready(&ports, &L, &N), PAIR_OK);
+    N.set_mv = 6001u;
+    CHECK_EQ(bench_pair_arm(&p, &ports, &L, &N, T0, &A), PAIR_RAIL_MV);
+    CHECK(no_writes(&A));
+    N.set_mv = 0u;   /* unread */
+    CHECK_EQ(bench_pair_ready(&ports, &L, &N), PAIR_RAIL_MV);
+    N.set_mv = 6000u;  /* not the run's 5000mV */
+    CHECK_EQ(bench_pair_ready(&rail, &L, &N), PAIR_RAIL_MV);
+    N.set_mv = 5000u;
+    CHECK_EQ(bench_pair_ready(&rail, &L, &N), PAIR_OK);
+    /* A run that switches no power does not read it. */
+    N.set_mv = 0u;
+    CHECK_EQ(bench_pair_ready(&k_node, &L, &N), PAIR_OK);
+}
+
+TEST_CASE(a_fault_after_the_stop_s_reset_is_a_new_error)
+{
+    setup(1000u);
+    arm_node(0u);
+    N.events = PAIR_EV_IOMCU_LOST;
+    frame(PAIR_NARM_ARMED, 3000u);
+    N.events = 0u;
+    CHECK_EQ(bench_pair_errors(&p), 1u);
+    L.stops = 1u;
+    L.stopped = true;
+    frame(PAIR_NARM_ARMED, 3100u);   /* the node still ARMED: settling */
+    L.stopped = false;               /* the reset */
+    step(3200u);
+    /* The node still drives after the reset: a second, distinct error. */
+    frame(PAIR_NARM_ARMED, 4300u);
+    CHECK_EQ(bench_pair_errors(&p), 2u);
+    CHECK_EQ(p.err, PAIR_ERR_UNASKED);
+}
+
+TEST_CASE(the_current_frame_s_live_output_makes_the_node_involved)
+{
+    setup(1000u);
+    N.rail = true;
+    N.events = PAIR_EV_IOMCU_LOST;
+    frame(PAIR_NARM_SAFE, 100u);
+    CHECK_EQ(bench_pair_errors(&p), 1u);
+    CHECK_EQ(p.err, PAIR_ERR_IOMCU);
+}
+
+TEST_CASE(a_stop_or_panel_lost_on_the_node_ends_the_card)
+{
+    setup(1000u);
+    CHECK_EQ(bench_pair_arm(&p, &k_node, &L, &N, T0, &A), PAIR_OK);
+    frame(PAIR_NARM_ASK, 100u);
+    N.events = PAIR_EV_STOP;
+    N.panel = PAIR_NPANEL_STOPPED;
+    frame(PAIR_NARM_SAFE, 200u);
+    N.events = 0u;
+    CHECK(A.srv_safe && A.refused);
+    CHECK_EQ(p.why, PAIR_CARD_END);
+    /* PANEL LOST by its field alone, the event's frame lost. */
+    setup(1000u);
+    CHECK_EQ(bench_pair_arm(&p, &k_node, &L, &N, T0, &A), PAIR_OK);
+    frame(PAIR_NARM_ASK, 100u);
+    N.panel = PAIR_NPANEL_LOST;
+    frame(PAIR_NARM_SAFE, 200u);
+    CHECK_EQ(bench_pair_state(&p), PAIR_IDLE);
+    CHECK_EQ(p.why, PAIR_CARD_END);
+}
+
+TEST_CASE(a_held_node_that_goes_down_ends_the_hold)
+{
+    setup(1000u);
+    arm_node(0u);
+    N.up = false;
+    step(3000u);
+    CHECK_EQ(bench_pair_state(&p), PAIR_IDLE);
+    CHECK_EQ(bench_pair_errors(&p), 0u);   /* srv_node_errors() counts it */
+}
+
+TEST_CASE(the_chip_shows_the_node_s_power_on_a_safe_bench)
+{
+    setup(1000u);
+    N.rail = true;
+    CHECK_EQ(bench_pair_chip(&p, &L, &N), PAIR_CHIP_RAIL);
+    N.rail = false;
+    N.port_on = 0x0100u;
+    CHECK_EQ(bench_pair_chip(&p, &L, &N), PAIR_CHIP_PORT);
+    N.arm = PAIR_NARM_ARMED;
+    CHECK_EQ(bench_pair_chip(&p, &L, &N), PAIR_CHIP_NODE);
+}
+
 int main(void)
 {
+    RUN(an_armed_read_at_the_card_s_deadline_is_late_not_taken);
+    RUN(the_arm_s_power_judges_the_node_s_own_set_point);
+    RUN(a_fault_after_the_stop_s_reset_is_a_new_error);
+    RUN(the_current_frame_s_live_output_makes_the_node_involved);
+    RUN(a_stop_or_panel_lost_on_the_node_ends_the_card);
+    RUN(a_held_node_that_goes_down_ends_the_hold);
+    RUN(the_chip_shows_the_node_s_power_on_a_safe_bench);
     RUN(one_srv_arm_a_hold_and_none_while_the_card_waits);
     RUN(the_card_taken_at_9999ms_and_given_up_at_11000ms);
     RUN(the_card_s_wait_across_the_clock_s_wrap);
