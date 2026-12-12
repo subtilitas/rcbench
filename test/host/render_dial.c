@@ -10,7 +10,8 @@
  *     render_dial <out.ppm> k518-boot <en|de>
  *     render_dial <out.ppm> k518-<name> <en|de>
  *
- * packets is for tools/video, which shows the Dial beside the panel: the
+ * packets is for the storyboard videos, which show the Dial beside the
+ * panel (private Videos repository): the
  * file holds the panel's packets, one a line in hex, as the panel's
  * renderer writes them (render_screen.c, RCBENCH_VIDEO_DIAL); the face is
  * what a linked Dial shows after them.  k518-boot is the Guition

@@ -145,7 +145,14 @@ node_srv_arm_why_t node_srv_pol_arm(node_srv_pol_t *p, uint32_t now_ms,
         return NODE_SRV_ARM_NO_IOMCU;
     }
     if (p->arm == NODE_SRV_ARMED) {
-        return roles == p->roles ? NODE_SRV_ARM_OK : NODE_SRV_ARM_BUSY;
+        if (roles != p->roles) {
+            return NODE_SRV_ARM_BUSY;
+        }
+        /* A central that holds the card over a running ARM (kept by the
+         * console's keepalive after the last central left) takes it on. */
+        p->accepted = true;
+        p->card = true;
+        return NODE_SRV_ARM_OK;
     }
     if (p->arm != NODE_SRV_SAFE) {
         return NODE_SRV_ARM_BUSY;

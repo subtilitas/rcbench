@@ -1208,7 +1208,7 @@ MIN_SHAPE = 8
 # network and shut by the gate, and the reminder's hold shut.  The same
 # shape as SCREENS, with no committed file.
 FIT_ONLY = {
-    # tools/video's views of the SERVO hub, RUDDER and its ANGLE SOURCE
+    # The videos' views of the SERVO hub, RUDDER and its ANGLE SOURCE
     # list with the tester on the rbmod carrier's PROG PORT 1.
     "servo-hub-rbmod-port": (None, "servo", "dark"),
     "servo-rudder-rbmod": (None, "servo", "dark"),
