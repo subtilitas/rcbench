@@ -98,8 +98,14 @@ typedef struct {
     ui_hold_t   hold;        /**< the one hold of the screen */
     uint16_t    mv;          /**< the keys' set point, mV; 0 unread */
     bool        mv_raise;    /**< mv waits for the raise's hold */
-    srvn_req_t  q[SN_QUEUE]; /**< the requests, oldest first */
+    srvn_req_t  q[SN_QUEUE]; /**< the requests but the OFFs, oldest first */
     int         qn;          /**< their count */
+    bool        off_safe;    /**< SAFE owed to the panel */
+    bool        off_rail;    /**< the rail's OFF owed */
+    uint16_t    off_ports;   /**< port OFFs owed, bit k port k */
+    uint16_t    off_src;     /**< SOURCE OFF owed, bit k channel k */
+    bool        arm_asked;   /**< an ARM went out since the screen was entered
+                                  and no SAFE after it */
     bool        seq_known;   /**< op_seq and seq_end hold this link's */
     uint8_t     op_seq;      /**< the window packet's op_seq last seen */
     uint8_t     seq_end;     /**< the rail packet's seq_end last seen */

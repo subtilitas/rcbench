@@ -380,6 +380,88 @@ TEST_CASE(the_queue_keeps_an_off_when_full)
     CHECK(off);
 }
 
+TEST_CASE(offs_are_never_dropped_and_undo_the_ons_queued)
+{
+    srv_view_t v;
+    node(&v, true);
+    open(&v);
+    tap_part(SRVN_P_TAB, SRVN_TAB_POWER);
+    /* 30 OFF presses of S1 while the view still shows it on, then RAIL
+     * OFF and DISARM's SAFE: all three kinds come out, once each. */
+    int x = 0, y = 0;
+    center(SRVN_P_PORT, 0, &x, &y);
+    for (int i = 0; i < 30; ++i) {
+        touch(x, y, TOUCH_EVENT_DOWN, 1);
+        touch(x, y, TOUCH_EVENT_UP, 1);
+    }
+    center(SRVN_P_RAIL, 0, &x, &y);
+    touch(x, y, TOUCH_EVENT_DOWN, 2);
+    touch(x, y, TOUCH_EVENT_UP, 2);
+    ui_router_goto(SCREEN_SERVO);   /* leaving: no SAFE, nothing armed */
+    srvn_req_t r;
+    unsigned port = 0u, rail = 0u, n = 0u;
+    while (srvn_screen_take(&r)) {
+        ++n;
+        port += r.kind == SRVN_REQ_PORT && r.on == 0u && r.a == 0x0001u ? 1u : 0u;
+        rail += r.kind == SRVN_REQ_RAIL && r.on == 0u ? 1u : 0u;
+    }
+    CHECK_EQ(port, 1u);
+    CHECK_EQ(rail, 1u);
+    CHECK_EQ(n, 2u);
+    /* A RAIL ON queued before a RAIL OFF does not go after it. */
+    node(&v, false);
+    open(&v);
+    hold(SRVN_P_RAIL, 0, UI_HOLD_S + 0.1f, 1, true);
+    node(&v, true);
+    srvn_screen_set_view(&v, 1100u);
+    center(SRVN_P_RAIL, 0, &x, &y);
+    touch(x, y, TOUCH_EVENT_DOWN, 1);
+    r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_RAIL);
+    CHECK_EQ(r.on, 0u);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
+}
+
+TEST_CASE(leaving_after_an_arm_not_yet_answered_sends_safe)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    hold(SRVN_P_ARM, 0, UI_HOLD_S + 0.1f, 1, true);
+    /* The view still says SAFE; the ARM still waits in the queue. */
+    ui_router_goto(SCREEN_SERVO);
+    CHECK_EQ(next().kind, SRVN_REQ_SAFE);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);   /* the ARM queued is dropped */
+    /* An ARM already taken by the panel: SAFE follows on leave. */
+    node(&v, false);
+    open(&v);
+    hold(SRVN_P_ARM, 0, UI_HOLD_S + 0.1f, 1, true);
+    CHECK_EQ(next().kind, SRVN_REQ_ARM);
+    ui_router_goto(SCREEN_SERVO);
+    CHECK_EQ(next().kind, SRVN_REQ_SAFE);
+}
+
+TEST_CASE(the_traces_start_again_when_the_node_goes)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    for (unsigned i = 1; i <= 5u; ++i) {
+        v.w.win.num = (uint16_t)i;
+        srvn_screen_set_view(&v, 1000u + i);
+    }
+    const srv_view_t *seen = srvn_screen_view();
+    CHECK(seen->w.win.num == 5u);
+    srv_view_t gone = v;
+    gone.link = (uint8_t)SRV_LINK_CONNECTING;
+    srvn_screen_set_view(&gone, 2000u);
+    /* Another node's first window: a trace of one sample. */
+    v.w.win.num = 900u;
+    srvn_screen_set_view(&v, 2100u);
+    tap_part(SRVN_P_ROW, 0);
+    CHECK_EQ(srvn_screen_trace_count(), 1);
+}
+
 /** @brief Every part of the view shown now, for the layout's cases. */
 static const struct { srvn_part_t p; int n; } k_parts[] = {
     { SRVN_P_TAB, SRVN_TABS }, { SRVN_P_RAIL, 1 }, { SRVN_P_ARM, 1 },
@@ -474,6 +556,9 @@ int main(void)
     RUN(a_source_while_armed_is_refused_with_its_reason);
     RUN(a_refusal_shows_as_a_notice_and_a_trip_as_an_alert);
     RUN(the_queue_keeps_an_off_when_full);
+    RUN(offs_are_never_dropped_and_undo_the_ons_queued);
+    RUN(leaving_after_an_arm_not_yet_answered_sends_safe);
+    RUN(the_traces_start_again_when_the_node_goes);
     RUN(every_part_lies_in_the_body_and_the_buttons_are_a_finger_tall);
     RUN(no_two_parts_of_a_view_overlap);
     return test_summary("srvn_screen");

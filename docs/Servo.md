@@ -2689,8 +2689,8 @@ CHANNELS, PASS and POWER keep their places when more tabs come.
 
 Every control that switches power on is a 2s hold; every OFF acts on the
 press, also as a second or third finger while another press is held.
-Leaving SERVO NODE switches the node to SAFE when it is ARMED or its card
-waits; the rail and the ports stay as they are, and the hub's tile names
+Leaving SERVO NODE switches the node to SAFE when it is ARMED, its card
+waits, or an ARM went out from the screen that the node has not answered; the rail and the ports stay as they are, and the hub's tile names
 them (`RAIL ON`, `PORTS ON`).
 
 The node takes an ON only after an ARM held on its own screen on this link.
@@ -2774,6 +2774,12 @@ on either names the reason. Each port goes in a write of its own: ALL PORTS
 OFF with 9 ports on is 9 writes of 1 to 2 connection intervals each.
 
 ### Refusals and the rail's trip
+
+The OFFs the screen hands the panel go before every other request and are
+never dropped: SAFE, the rail's OFF, the ports' OFFs and SOURCE OFF are
+each kept as one flag or one mask of channels, and each drops the queued
+ONs it undoes. The channel view's traces start again when the node goes or
+another node is bound.
 
 The node judges every request again. A refusal comes back in the window
 packet (set point, source, reset) or the rail packet (rail and port ON) and

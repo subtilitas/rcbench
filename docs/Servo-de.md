@@ -2857,7 +2857,8 @@ behalten, wenn weitere Tabs kommen.
 Jedes Bedienelement, das Strom einschaltet, ist ein 2s-Halten; jedes AUS
 wirkt beim Drücken, auch als zweiter oder dritter Finger, während ein
 anderer Druck gehalten wird. Das Verlassen von SERVO NODE schaltet das
-Modul auf SAFE, wenn es ARMED ist oder seine Karte wartet; Schiene und
+Modul auf SAFE, wenn es ARMED ist, seine Karte wartet oder ein ARM von
+diesem Bildschirm ausging, das das Modul noch nicht beantwortet hat; Schiene und
 Ports bleiben, wie sie sind, und die Kachel des Hubs nennt sie.
 
 Das Modul nimmt ein EIN erst nach einem ARM, das auf dieser Verbindung an
@@ -2944,6 +2945,13 @@ PORTS AUS mit 9 Ports ein sind 9 Writes zu je 1 bis 2
 Verbindungsintervallen.
 
 ### Ablehnungen und die Auslösung der Schiene
+
+Die AUS, die der Bildschirm ans Panel gibt, gehen vor jeder anderen
+Anfrage und gehen nie verloren: SAFE, das AUS der Schiene, die AUS der
+Ports und SOURCE OFF sind je ein Merker oder eine Maske der Kanäle, und
+jedes verwirft die wartenden EIN, die es aufhebt. Die Spuren der
+Kanalansicht beginnen neu, wenn das Modul geht oder ein anderes gebunden
+wird.
 
 Das Modul prüft jede Anfrage erneut. Eine Ablehnung kommt im Fensterpaket
 (Sollwert, Quelle, Reset) oder im Schienenpaket (EIN von Schiene und Port)

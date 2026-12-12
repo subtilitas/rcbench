@@ -51,6 +51,8 @@ int srvn_screen_list(void) { return sn.list; }
 
 uint16_t srvn_screen_mv(void) { return sn.mv; }
 
+int srvn_screen_trace_count(void) { return sn.t_n; }
+
 bool srvn_screen_open(void)
 {
     return ui_router_current() == SCREEN_SERVO_NODE;
@@ -328,37 +330,93 @@ bool sn_pressed(srvn_part_t p, int k)
 /* --------------------------------------------------------- the requests */
 
 /**
- * @brief Queue a request for the panel.
+ * @brief Whether a queued ON is undone by an OFF: the same target's ON, an
+ *        ARM for SAFE, a source other than OFF of its channels.
+ * @param q The queued request.  @param off The OFF.
+ * @return true when the OFF cancels it.
+ */
+static bool undone(const srvn_req_t *q, const srvn_req_t *off)
+{
+    switch (off->kind) {
+    case SRVN_REQ_SAFE:   return q->kind == SRVN_REQ_ARM;
+    case SRVN_REQ_RAIL:   return (q->kind == SRVN_REQ_RAIL && q->on != 0u)
+                                 || (q->kind == SRVN_REQ_PORT && q->on != 0u);
+    case SRVN_REQ_PORT:   return q->kind == SRVN_REQ_PORT && q->on != 0u
+                                 && (q->a & off->a) != 0u;
+    case SRVN_REQ_SOURCE: return q->kind == SRVN_REQ_SOURCE && (q->a & off->a) != 0u;
+    default:              return false;
+    }
+}
+
+/**
+ * @brief Queue a request for the panel.  An OFF is kept apart as a flag or
+ *        a mask, so it always fits and goes before every other request,
+ *        and it drops the queued ONs it undoes; a port ON of several ports
+ *        keeps the ports the OFF leaves.  Another request that finds the
+ *        queue full is dropped.
  * @param kind srvn_req_kind_t.  @param on Its on.  @param a Its a.
  */
 static void ask(srvn_req_kind_t kind, uint8_t on, uint16_t a)
 {
     const srvn_req_t r = { (uint8_t)kind, on, a };
-    if (sn.qn < SN_QUEUE) {
-        sn.q[sn.qn++] = r;
-        return;
-    }
     if (!srvn_req_is_off(&r)) {
+        if (kind == SRVN_REQ_ARM) {
+            sn.arm_asked = true;
+        }
+        if (sn.qn < SN_QUEUE) {
+            sn.q[sn.qn++] = r;
+        }
         return;
     }
-    for (int i = sn.qn - 1; i >= 0; --i) {
-        if (!srvn_req_is_off(&sn.q[i])) {
-            sn.q[i] = r;
-            return;
+    int n = 0;
+    for (int i = 0; i < sn.qn; ++i) {
+        srvn_req_t q = sn.q[i];
+        if (kind == SRVN_REQ_PORT && q.kind == SRVN_REQ_PORT && q.on != 0u) {
+            q.a = (uint16_t)(q.a & ~a);   /* the ports the OFF leaves */
+            if (q.a != 0u) {
+                sn.q[n++] = q;
+            }
+        } else if (!undone(&q, &r)) {
+            sn.q[n++] = q;
         }
+    }
+    sn.qn = n;
+    switch (kind) {
+    case SRVN_REQ_SAFE:   sn.off_safe = true; sn.arm_asked = false; break;
+    case SRVN_REQ_RAIL:   sn.off_rail = true; break;
+    case SRVN_REQ_PORT:   sn.off_ports |= a; break;
+    default:              sn.off_src |= a; break;
     }
 }
 
 bool srvn_screen_take(srvn_req_t *out)
 {
-    if (sn.qn == 0) {
+    srvn_req_t r = { 0u, 0u, 0u };
+    if (sn.off_safe) {
+        r.kind = SRVN_REQ_SAFE;
+        sn.off_safe = false;
+    } else if (sn.off_rail) {
+        r.kind = SRVN_REQ_RAIL;
+        sn.off_rail = false;
+    } else if (sn.off_ports != 0u) {
+        r.kind = SRVN_REQ_PORT;
+        r.a = sn.off_ports;
+        sn.off_ports = 0u;
+    } else if (sn.off_src != 0u) {
+        r.kind = SRVN_REQ_SOURCE;
+        r.on = RCNODE_SSRC_OFF;
+        r.a = sn.off_src;
+        sn.off_src = 0u;
+    } else if (sn.qn > 0) {
+        r = sn.q[0];
+        memmove(&sn.q[0], &sn.q[1], (size_t)(sn.qn - 1) * sizeof(sn.q[0]));
+        --sn.qn;
+    } else {
         return false;
     }
     if (out != NULL) {
-        *out = sn.q[0];
+        *out = r;
     }
-    memmove(&sn.q[0], &sn.q[1], (size_t)(sn.qn - 1) * sizeof(sn.q[0]));
-    --sn.qn;
     return true;
 }
 
@@ -755,9 +813,12 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
     }
     next.win_age_ms = 0u;    /* moves every call; freshness is win_fresh */
     if (!srvn_up(&next)) {
+        /* No node, or another: the traces start again with its windows. */
         sn.seq_known = false;
         sn.have_num = false;
         sn.mv_raise = false;
+        sn.t_n = 0;
+        sn.t_head = 0;
     }
     news(&next);
     if (srvn_win(&next) && (!sn.have_num || next.w.win.num != sn.last_num)) {
@@ -794,11 +855,13 @@ static void enter(void)
     ui_hold_reset(&sn.hold);
     sn.list = -1;
     sn.mv_raise = false;
+    sn.arm_asked = false;
     srvn_screen_invalidate();
 }
 
-/** @brief Left: the node to SAFE when it is ARMED or asks; the rail and
- *         the ports stay as they are. */
+/** @brief Left: the node to SAFE when it is ARMED, asks, or an ARM went
+ *         out from this screen without a SAFE after it; the rail and the
+ *         ports stay as they are. */
 static void leave(void)
 {
     if (sn.press_hold) {
@@ -808,7 +871,9 @@ static void leave(void)
     ui_hold_reset(&sn.hold);
     sn.list = -1;
     sn.mv_raise = false;
-    if (srvn_armed(&sn.view) || srvn_asking(&sn.view)) {
+    /* An ARM handed out may not show in the view yet: SAFE follows it, and
+     * one still queued is dropped (ask()). */
+    if (srvn_armed(&sn.view) || srvn_asking(&sn.view) || sn.arm_asked) {
         ask(SRVN_REQ_SAFE, 0u, 0u);
     }
 }

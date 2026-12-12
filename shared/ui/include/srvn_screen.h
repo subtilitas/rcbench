@@ -111,9 +111,12 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms);
 const srv_view_t *srvn_screen_view(void);
 
 /**
- * @brief The next request for the controller, oldest first.  The queue
- *        holds 16; a request that finds it full is dropped, except an OFF
- *        (srvn_req_is_off()), which takes the place of the newest ON.
+ * @brief The next request for the controller.  The OFFs
+ *        (srvn_req_is_off()) come first, SAFE, the rail, the ports in one
+ *        mask, SOURCE OFF in one mask: each is a flag or a mask, so none is
+ *        ever dropped, and each drops the queued ONs it undoes (an ARM for
+ *        SAFE).  The other requests follow, oldest first, from a queue of
+ *        16; one that finds it full is dropped.
  * @param out Receives it; NULL drops it.
  * @return false with none queued.
  */
@@ -148,6 +151,12 @@ int srvn_screen_channel(void);
  * @return It.
  */
 int srvn_screen_list(void);
+
+/**
+ * @brief The windows the channel view's traces hold, 0 to 200; 0 again
+ *        when the node goes.  @return It.
+ */
+int srvn_screen_trace_count(void);
 
 /**
  * @brief The set point the POWER tab's keys hold, mV; 0 before one is
