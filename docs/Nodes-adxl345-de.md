@@ -14,7 +14,7 @@ wird ohne Index: 3 RUNS für einen Zweiblattpropeller ([Auswuchten](Balance-de.m
 | Teil | Zweck |
 | --- | --- |
 | Waveshare ESP32-C6-Zero | wie beim Leistungsmodul |
-| Modul GERUI CD42, eine 1S-LiPo-Zelle, 2 × 200kΩ und 1 × 100nF | wie beim Leistungsmodul: Versorgung und Akku-Spannungsteiler an GPIO3; der USB-C-Ladedraht von USB-VBUS zu CD42 VIN wie beim Auswuchtmodul ([Laden über USB-C](Nodes-de.md#laden-über-usb-c)) |
+| Modul GERUI CD42, eine 1S-LiPo-Zelle, 2 × 200kΩ und 1 × 100nF | wie beim Leistungsmodul: Versorgung und Akku-Spannungsteiler an GPIO3; der USB-C-Ladedraht von USB-VBUS zu CD42 VIN wie beim Auswuchtmodul ([Das Auswuchtmodul](Nodes-de.md#das-auswuchtmodul)) |
 | Breakout ADXL345 (Analog Devices), GY-291 oder ähnlich, mit CS und SDO am Steckverbinder | die Vibration; X wird genutzt |
 
 | ESP32-C6-Zero | GY-291 | ADXL345 |
