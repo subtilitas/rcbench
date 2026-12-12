@@ -173,8 +173,10 @@ Bildschirms ein; die Alles-aus-Schreibvorgänge eines STOP oder eines
 Verlusts schalten ihn aus, gleich wer ihn eingeschaltet hat. Liest RAIL 0,
 während der PD mini, den der Bildschirm eingeschaltet hat, ein ist und
 kein SCHIENE EIN läuft (eine Auslösung, ein Löschen durch den IOmcu),
-schreibt das Modul von sich aus SUPPLY OUTPUT 0. Ein zweites Halten,
-während ein SCHIENE EIN läuft, tut nichts.
+schreibt das Modul von sich aus SUPPLY OUTPUT 0. Ein EIN, während ein
+anderes EIN läuft, das des Bildschirms oder eines Centrals, wird nicht
+gesendet: es endet abgelehnt, `ABGELEHNT: EIN LÄUFT`, und das erste läuft
+weiter.
 
 Jedes EIN geht einmal hinaus und wird nicht wiederholt. Ein EIN lehnt das
 Modul ab, solange das Panel nicht VERBUNDEN ist (STANDALONE, PANEL WEG,
@@ -201,6 +203,7 @@ die Ablehnung zeigt. Eine Ablehnung ersetzt 3s lang den Titel im Band:
 | Alles-aus-Schreibvorgänge oder das AUS des Bildschirms ausstehend | `ABGELEHNT: AUSGÄNGE GEHEN AUS` |
 | Board 3: SUPPLY nicht aktiv oder der PD mini schweigt | `ABGELEHNT: KEIN PD MINI` |
 | Board 3: SET_MV oder SET_MA 0 | `ABGELEHNT: PD MINI NICHT GESETZT` |
+| ein anderes EIN läuft | `ABGELEHNT: EIN LÄUFT` |
 | Board 3: SUPPLY NOT_ARMED bei laufendem Heartbeat | `ABGELEHNT: PD MINI NICHT GESPEICHERT` |
 | Board 3: SUPPLY BAD_VALUE (ein Programmierport hält ihn, die Seite aus) | `ABGELEHNT: PD MINI LEHNT EIN AB` |
 | Board 3: die Wartezeit lief ab | `ABGELEHNT: PD MINI NICHT BEI <V>` |
@@ -266,11 +269,13 @@ Bildschirm zeigt.
 ## Die Verbindung zum Panel
 
 Das Panel erreicht das Servomodul über den Moduldienst von
-`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Vier
+`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Sechs
 Steuer-Writes gehören der Servorolle; der GATT-Callback (Generic Attribute
 Profile) gibt sie sofort an den Task `srv`, neben der Warteschlange des
 Modul-Tasks, damit ein STOP nie hinter einem anderen Write wartet
-(`node_srv_frame.c`).
+(`node_srv_frame.c`). Das Panel schreibt die ersten vier; SRV_PWREP und
+SRV_POWER sind für einen Central, der die Schiene selbst schaltet, etwa
+die Android-App ([Schaltvorgänge eines Centrals](#schaltvorgänge-eines-centrals)).
 
 | Write | Bytes | Das Modul tut |
 | --- | --- | --- |
@@ -279,6 +284,8 @@ Modul-Tasks, damit ein STOP nie hinter einem anderen Write wartet
 | SRV_STOP (0x14) | 1 | STOP, gehalten |
 | SRV_ARM (0x15) | 3 | öffnet die ARM-Karte mit dem 16-Bit-Wert; nur ihr 2s-Halten am Modul schaltet scharf ([Die ARM-Karte](#die-arm-karte)) |
 | SRV_SAFE (0x16) | 1 | ARM 0 sofort geschrieben, kein Halten; schließt die ARM-Karte |
+| SRV_PWREP (0x17) | 1 | `RCNODE_T_SRV_PW` auf STREAM neben jedem Frame, bis die Verbindung endet |
+| SRV_POWER (0x18) | 4 | Byte 1: 1 EIN, 0 AUS; Bytes 2 und 3: 0x8000 die Schiene oder das Bit eines Ports (0x0001 S1 bis 0x0100 S9). Ein AUS wie das AUS des Bildschirms; ein EIN nach den Regeln des EIN am Bildschirm |
 | LANG (0x06) | 2 | die Sprache des Bildschirms, über den Modul-Task |
 
 Einen anderen Write nimmt das Modul nicht an: ATT-Fehler 0x13.
@@ -301,6 +308,43 @@ Die Felder des IOmcu lesen 0, bis IDENTITY angenommen ist. Ein Frame, den
 die Warteschlange verwirft, verwirft seine Ereignisse mit; die
 Zustandsfelder des nächsten Frames stehen für sie. Die ATT-MTU (Maximum
 Transmission Unit) muss 29 oder mehr sein; das Modul fragt 247 an.
+
+### Schaltvorgänge eines Centrals
+
+SRV_POWER schaltet die Schiene und die Ports wie die Tasten des
+Bildschirms ([Die Schiene](#die-schiene)): ein AUS beim Write, sofort
+fällig und wiederholt, bis der IOmcu es beantwortet; ein EIN einmal, nach
+den Regeln des Bildschirms. Ein Central sendet ein EIN erst nach 2s
+Halten auf seinem eigenen Bildschirm; das Modul lehnt es ab auf einer
+Verbindung ohne ein auf der ARM-Karte gehaltenes ARM, ohne KEEPALIVE in
+den letzten 300ms, mit gehaltenem STOP, ohne IOmcu oder solange die
+Aus-Schreibvorgänge ausstehen. Das Ende des EIN eines Centrals zeigt das
+Band des Moduls wie das des Bildschirms (`REFUSED: NO PANEL` und die
+anderen). SRV_POWER schaltet nicht scharf: auf Board 4 braucht RAIL 1
+den Heartbeat, der nur auf einer angenommenen Verbindung läuft. Das EIN
+eines Centrals braucht ein auf der ARM-Karte gehaltenes ARM auf der
+Verbindung dieses Centrals. `srv ka on` der Konsole nimmt die Verbindung
+für den Heartbeat und den Bildschirm an, nie für das EIN eines Centrals,
+solange es steht und danach; die Annahme durch die Karte endet mit der
+Verbindung des Centrals (`ABGELEHNT: KEIN PANEL`).
+
+Nach SRV_PWREP sendet das Modul `RCNODE_T_SRV_PW`, 24 Bytes, neben jedem
+Frame, alle 100ms, bis die Verbindung endet. Das seq von STREAM zählt
+beide Pakete.
+
+| Feld | Inhalt |
+| --- | --- |
+| seq_end | zählt die beendeten EIN und die abgelehnten AUS, die des Bildschirms und eines Centrals gleich; läuft bei 256 über |
+| result, why, nack, what | das letzte davon: TAKEN 0, REFUSED 1 (why), NACK 2 (der NACK-Code des IOmcu), NO ANSWER 3, TIMEOUT 4, SUPPLY OFF 5, PORTS OFF 6, ALL OFF 7; why NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4, NO PD MINI 5, PD MINI NOT SET 6, ON UNDER WAY 7; what 0x8000 die Schiene oder das Bit eines Ports, plus 0x4000, wenn der PD-mini-Schritt von Board 3 es beendete |
+| want, bec | POWER PORT_WANT und BEC, Bit k Port k |
+| set_mv | Board 4 ab Protokoll 4.44: POWER RAIL_MV; Board 3: SUPPLY SET_MV; 0 ungelesen |
+| state, reason, check | Board 4 ab Protokoll 4.44: POWER STATE (0 bis 10), REASON und CHECK; Board 3 und Board 4 vor 4.44 (ohne Register 6 bis 12): state 0xFF, reason und check 0 |
+| ka_gap_ms | die längste Zeit zwischen zwei KEEPALIVEs in der letzten vollen Sekunde, 0 ohne zwei, höchstens 65535 |
+
+Die Felder des IOmcu lesen 0 und state 0xFF, bis IDENTITY angenommen ist.
+Das Paket sagt nicht, wer das beendete EIN verlangt hat: ein Central
+erkennt sein eigenes Ende an `what` und daran, dass seq_end nach seinem
+Write weiterzählt. Die ATT-MTU muss 27 oder mehr sein.
 
 ### Die ARM-Karte
 
@@ -398,6 +442,25 @@ Heartbeat des Moduls also erst nach dem Halten von MODUL SCHARF und dem
 Halten am Modul wieder; MODUL SICHER lässt es danach verbunden, mit
 Heartbeat und SAFE. ARM ASK ist SAFE: ein Modul, das verloren geht,
 während seine Karte wartet, ist kein Fehler des Panels.
+
+## Ein Central zur Zeit
+
+Das Modul hält eine Bluetooth-LE-Verbindung: das Peripheral des
+Node-Kerns hält eine Verbindung, und das Modul wirbt nicht, solange sie
+steht. Ein Panel und ein Telefon sind nie zugleich verbunden. Wer zuerst
+verbindet, hält das Modul; der Verbindungsaufbau des anderen bleibt
+unbeantwortet, bis diese Verbindung endet. Das Modul hält PANEL LOST,
+wenn eine Verbindung endet, also beginnt der nächste Central an einem
+SAFE-Modul mit allen Ausgängen aus, und erst ein auf der ARM-Karte des
+Moduls gehaltenes ARM beendet das Halten. Für jeden Central gelten
+dieselben Regeln: sein KEEPALIVE, sein STOP, sein ARM über die Karte,
+seine EIN nach der Karte.
+
+Aktuelle Einschränkung: ein zweiter Central kann das Modul nicht
+beobachten oder stoppen, solange der erste verbunden ist. Sein STOP
+erreicht das Modul nur über seine eigene Verbindung. Der Bildschirm des
+Moduls behält `RAIL OFF` und `PORT OFF`, die beim Druck wirken, welcher
+Central auch verbunden ist.
 
 ## Die gelesenen Seiten
 

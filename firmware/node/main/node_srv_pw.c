@@ -76,7 +76,10 @@ void nsp_post_on(nsp_t *s, uint16_t what, node_srv_pw_why_t why)
         return;
     }
     if (why == NODE_SRV_PW_OK && nsp_busy(s)) {
-        return;     /* one ON at a time: the one on its way goes on */
+        /* One ON at a time: the one on its way goes on, this one ends
+         * refused, so whoever asked for it reads its end. */
+        end(s, NODE_SRV_PWR_REFUSED, NODE_SRV_PW_ON_BUSY, 0u, what);
+        return;
     }
     if (why != NODE_SRV_PW_OK || (s->off_what & what) != 0u) {
         /* Refused, or an OFF of it is still on its way. */

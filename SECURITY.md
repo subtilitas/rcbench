@@ -316,6 +316,9 @@ all-off writes go out. Such a central can:
 - write SRV_SAFE: ARM 0;
 - write SRV_ARM: the node's ARM card opens for 10s with that central's
   address and what it arms;
+- write SRV_POWER OFF: the rail or a port off, as the screen's OFF;
+- write SRV_PWREP: read the rail packet (POWER's PORT_WANT, BEC, set
+  point, board 4's STATE, REASON and CHECK);
 - write LANG: the screen's language;
 - hold the connection, so the panel cannot link: the outputs stay off.
 
@@ -324,8 +327,8 @@ port on by itself. An ARM arms only after a 2s hold on the node's own
 screen ([The ARM card](docs/Nodes-servo.md#the-arm-card)), and only the
 card the press started on. A taken ARM accepts that link until it ends.
 From then the central's KEEPALIVE every 300ms or less keeps the heartbeat
-up, the ARM's roles stay in force, and the screen's ONs are taken, as for
-the panel. THROTTLE has no write over Bluetooth LE. The person at the node
+up, the ARM's roles stay in force, and the screen's ONs and the central's
+SRV_POWER ONs are taken, as for the panel. THROTTLE has no write over Bluetooth LE. The person at the node
 decides this from the card's address: the card does not tell the panel's
 address from another one. The planned remedy is pairing with bonding (LE
 Secure Connections), a planned slice that is not built.

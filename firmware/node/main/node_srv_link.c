@@ -90,7 +90,7 @@ typedef struct {
 
 /** @brief srv_ev_t's kinds. */
 enum { EV_KA = 1, EV_ARM, EV_SAFE, EV_THROTTLE, EV_PW_ON, EV_ASK_HOLD,
-       EV_ASK_RELEASE };
+       EV_ASK_RELEASE, EV_PW_ON_BLE };
 
 static QueueHandle_t   s_evq;                       /**< srv_ev_t */
 static atomic_bool     s_stop_req;                  /**< a STOP waits for the pump */
@@ -124,6 +124,8 @@ static atomic_uint     s_pw_off_req; /**< the screen's OFFs posted: NODE_SRV_PW_
 static bool            s_noretry;    /**< the exchange is sent once: an ON */
 static uint8_t         s_frame_ev;   /**< NODE_SRV_EV_* since the last RCNODE_T_SRV */
 static uint32_t        s_frame_ms;   /**< when the last RCNODE_T_SRV went */
+static atomic_bool     s_pw_rep;     /**< RCNODE_OP_SRV_PWREP on this link: RCNODE_T_SRV_PW goes too */
+static node_srv_ka_gap_t s_ka_gap;   /**< the KEEPALIVE gaps, for RCNODE_T_SRV_PW */
 /** @brief The pause before IDENTITY is asked again after a refusal, ms. */
 #define SRV_IDENT_RETRY_MS 500u
 
@@ -203,6 +205,21 @@ void node_srv_post_safe(void)
 void node_srv_post_throttle(uint16_t value)
 {
     post(EV_THROTTLE, value);
+}
+
+void node_srv_post_pwrep(void)
+{
+    atomic_store(&s_pw_rep, true);
+}
+
+void node_srv_post_power_ble(bool on, uint16_t what)
+{
+    const uint16_t w = (uint16_t)(what & (NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
+    if (w != 0u && on) {
+        post(EV_PW_ON_BLE, w);
+        return;
+    }
+    node_srv_post_power(on, what);
 }
 
 void node_srv_post_power(bool on, uint16_t what)
@@ -330,6 +347,18 @@ static void frame_step(uint32_t now)
          * is gone: the panel reads the state, the events only name it. */
         s_frame_ev = 0u;
     }
+    if (!atomic_load(&s_pw_rep)) {
+        return;
+    }
+    rcnode_srv_pw_t r;
+    memset(&r, 0, sizeof r);
+    r.hdr.seq = node_ble_stream_seq();
+    r.hdr.t_node = (uint32_t)node_us();
+    node_srv_frame_fill_pw(&s_view, s_ka_gap.shown, &r);
+    uint8_t rb[RCNODE_SRV_PW_LEN];
+    if (rcnode_enc_srv_pw(&r, rb, sizeof rb) == sizeof rb) {
+        node_ble_stream(rb, sizeof rb);
+    }
 }
 
 /**
@@ -371,6 +400,7 @@ static void pump(void)
         switch (ev.kind) {
         case EV_KA:
             node_srv_pol_keepalive(&s_pol, ev.ms, ev.value != 0u);
+            node_srv_ka_gap_take(&s_ka_gap, ev.ms);
             break;
         case EV_ARM:
             /* Arms nothing: the card waits for the 2s hold on the glass. */
@@ -403,9 +433,18 @@ static void pump(void)
         case EV_THROTTLE:
             node_srv_pol_throttle(&s_pol, ev.ms, ev.value);
             break;
-        case EV_PW_ON: {
-            const node_srv_pw_why_t why = node_srv_pol_power_on(&s_pol, now);
-            ESP_LOGI(NODE_TAG, "srv: screen ON 0x%04X %s (%d)", (unsigned)ev.value,
+        case EV_PW_ON:
+        case EV_PW_ON_BLE: {
+            /* A central's ON (SRV_POWER, after the 2s hold on its own
+             * screen) is judged as the screen's. */
+            node_srv_pw_why_t why = node_srv_pol_power_on(&s_pol, now);
+            if (ev.kind == EV_PW_ON_BLE) {
+                /* Only the card accepts a central: the console's source
+                 * never does, while it stands or after. */
+                why = node_srv_ble_on_why(why, s_pol.card);
+            }
+            ESP_LOGI(NODE_TAG, "srv: %s ON 0x%04X %s (%d)",
+                     ev.kind == EV_PW_ON ? "screen" : "central", (unsigned)ev.value,
                      why == NODE_SRV_PW_OK ? "taken" : "refused", (int)why);
             nsp_post_on(&s_pw, ev.value, why);
             break;
@@ -422,7 +461,17 @@ static void pump(void)
         s_ka_ms = now;
         node_srv_pol_keepalive(&s_pol, now, false);
     }
-    node_srv_pol_ble(&s_pol, now, node_ble_linked() || console_ka);
+    const bool ble_up = node_ble_linked();
+    node_srv_pol_ble(&s_pol, now, ble_up || console_ka);
+    if (!ble_up) {
+        /* Both belong to one link: the next central asks again. */
+        atomic_store(&s_pw_rep, false);
+        node_srv_ka_gap_reset(&s_ka_gap);
+        /* The console's source keeps the policy's link up: the card's
+         * acceptance of the central ends with the central's link. */
+        node_srv_pol_card_lost(&s_pol);
+    }
+    node_srv_ka_gap_step(&s_ka_gap, now);
     if (console_ka) {
         /* Typed on the node's own USB port: a person at the node. */
         node_srv_pol_accept(&s_pol);

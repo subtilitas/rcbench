@@ -90,6 +90,7 @@ typedef enum {
     NSR_N_SUP_OFF,       /**< PD MINI WENT OFF: during the wait */
     NSR_N_PORTS_OFF,     /**< S<k> OFF REFUSED: PORTS OFF: PORT_WANT 0 in its place */
     NSR_N_ALL_OFF,       /**< OFF REFUSED: ALL OFF: the all-off writes in its place */
+    NSR_N_ON_BUSY,       /**< ON UNDER WAY: another ON on its way */
     NSR_N_COUNT,         /**< the count */
 } nsr_note_t;
 

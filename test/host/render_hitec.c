@@ -477,7 +477,7 @@ static bool files_view(const char *v)
 {
     hitec_image_t img;
 
-    /* Seven states for tools/video only, one run with a card in: -pad
+    /* Seven states for the videos only, one run with a card in: -pad
      * SPEED's keypad after the first edit, -typed5 with 5 on it, -typed
      * with 50, -edited with both edits on MOTION,
      * -towrite with them on SERVO, -holding 1s into the hold of WRITE 2
@@ -730,7 +730,7 @@ static bool move_view(const char *v)
     if (strcmp(v, "-move-blocked") == 0) {
         g_drv.d_block_lo = 6000u;
     }
-    /* Three states for tools/video only: -move-off, -move-found then a
+    /* Three states for the videos only: -move-off, -move-found then a
      * tap on ON and the loop's end, and the write of the end point. */
     const bool m_write = strcmp(v, "-move-towrite") == 0
                          || strcmp(v, "-move-written") == 0;
@@ -847,7 +847,7 @@ static void hitec_view_steps(const char *view)
              (int)(hand ? n - (sizeof(k_hand) - 1u) : n), view);
     /* A view with -rbmod is its view on the rbmod carrier: the ports' own
      * fixed 5V in the PD mini's place, on or off, with no reading at the
-     * HITEC page.  tools/video draws its storyboards from these. */
+     * HITEC page.  The videos draw from these. */
     static const char k_rbmod[] = "-rbmod";
     const size_t m = strlen(vb);
     const bool carrier = m >= sizeof(k_rbmod) - 1u
@@ -909,7 +909,7 @@ static void hitec_view_steps(const char *view)
     }
     if (strcmp(v, "-portlist") == 0) {
         /* The READY card's PORT (its first row) before CONNECT: the list
-         * of the programming ports, for tools/video only. */
+         * of the programming ports, for the videos only. */
         htap_at(SV_RDY_X, UI_BAND_H + SV_RDY_ROW_Y(0));
         return;
     }

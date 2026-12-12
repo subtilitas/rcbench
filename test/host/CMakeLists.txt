@@ -354,13 +354,6 @@ rcbench_suite(node_bui_redraw)
 target_sources(test_node_bui_redraw PRIVATE ${NODE_BUI_SRCS})
 target_include_directories(test_node_bui_redraw PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
-# A video's frames of a RUDDER AUTO run, on the rig of the run's suites.
-# Not a test: tools/video's generator of auto-rudder runs it.
-add_executable(video_rauto video_rauto.c)
-target_link_libraries(video_rauto PRIVATE ${UNDER_TEST} rcbench_mstime)
-target_include_directories(video_rauto PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
-target_compile_options(video_rauto PRIVATE ${STRICT})
 # The label printer's labels as PNG images in reading orientation
 # (render_label.c), each compared with its fixture: the layout per roll,
 # the code and the text.  test/tools/test_label_qr.py decodes the codes.
@@ -472,7 +465,8 @@ target_include_directories(test_node_pwr_sens PRIVATE
 # The servo node's safety decisions and its poll of the Core2350B
 # (firmware/node/main/node_srv_policy.c, node_srv_poll.c).
 target_sources(test_node_srv_policy PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c")
 target_sources(test_node_srv_poll PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c")
 foreach(suite node_srv_policy node_srv_poll)
