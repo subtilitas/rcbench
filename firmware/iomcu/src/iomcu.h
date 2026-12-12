@@ -24,7 +24,7 @@
  *                of board 3 (iomcu_link.h)
  * iomcu_rsn.c    the remote servo node only (IOMCU_BOARD=rsn): the chip's
  *                stepping, the POWER page and the rail and port switches
- * iomcu_pass.c   the remote servo node only: PASS, PASS_STAT, the
+ * iomcu_pass.c   boards 3 and 4 only: PASS, PASS_STAT, the
  *                pass-through's capture and its pads
  *
  * The helpers at the end are `static inline`, so the main loop and each
@@ -62,6 +62,7 @@
 #include "outputs.h"
 #include "pass_stats.h"
 #include "outputs_hw.h"
+#include "iomcu_rsn9_hw.h"
 #include "pdmini.h"
 #include "prog_port.h"
 #include "safety_gate.h"
@@ -1338,8 +1339,9 @@ void rsn_off(void);
 uint16_t rsn_pass(uint32_t now);
 /**
  * @brief A port whose output became a throttle switched off now, not one
- *        pass later (rail_bind_hold(): power_hold() over power_throttle()),
- *        and the switches driven: call right after every taken write that
+ *        pass later (power_hold() over power_throttle(), without an ESC
+ *        wire or YGE target the session holds: prog_rail_throttle()), and
+ *        the switches driven: call right after every taken write that
  *        can make an output a throttle (OUTPUTS, BIND, CHAN_CFG, PROG, PASS
  *        SOURCE).  Nothing on boards 1 and 2.
  */
@@ -1352,17 +1354,20 @@ void rsn_throttle_hold(void);
  */
 void rsn_prog_pin(uint8_t pin);
 /**
- * @brief A programming session's supply on the node: the PD mini through
- *        its output's switch (prog_rail_view()).
+ * @brief A programming session's supply on the node: on board 3 the PD
+ *        mini through its output's switch (prog_rail_view()), on board 4
+ *        the rail controller's converter through it (rsn9_prog_view()).
  *
  * @param out  Takes it.
- * @return     true on the node; false on the other boards, where the
+ * @return     true on boards 3 and 4; false on the other boards, where the
  *             caller reads its own supply.
  */
 bool rsn_prog_view(supply_port_view_t *out);
 /**
- * @brief A programming session's request on the node (prog_rail_set()):
- *        its output's switch and the PD mini.
+ * @brief A programming session's request on the node: its output's switch
+ *        and the PD mini on board 3 (prog_rail_set()), the converter's set
+ *        point and RAIL on board 4 (rsn9_prog_set(); the current limit is
+ *        not applied there).
  *
  * @param on  true for ON.
  * @param mv  The voltage for ON, mV.
@@ -1433,8 +1438,22 @@ uint8_t power_page_wr(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
 
 /* iomcu_pass.c */
 /**
- * @brief MIRROR and CAPTURE started in PIO0 on an A4 chip of board 3, and
- *        the PASS and PASS_STAT pages at BENCH: before any slot binds.
+ * @brief The pass-through is in this image: boards 3 and 4, except the
+ *        rsn9 console image.  Its 64KiB capture ring and the console do not
+ *        fit the RP2354B's 520KB of SRAM together (the image runs from
+ *        SRAM, copy_to_ram); that image serves no PASS or PASS_STAT page.
+ */
+#if (defined(IOMCU_BOARD_RSN) && IOMCU_BOARD_RSN)                        \
+    || (defined(IOMCU_BOARD_RSN9) && IOMCU_BOARD_RSN9                     \
+        && !(defined(IOMCU_CONSOLE) && IOMCU_CONSOLE))
+#define IOMCU_PASS 1
+#else
+#define IOMCU_PASS 0
+#endif
+/**
+ * @brief MIRROR and CAPTURE started in PIO0 on an A4 chip of board 3 or
+ *        4, and the PASS and PASS_STAT pages at BENCH in the board's
+ *        channel order: before any slot binds.
  *
  * @param now_ms  The first window's start.
  */
@@ -1532,6 +1551,9 @@ static inline void status_gate(iomcu_state_t *s)
     faults |= loop_watch_fault(&s_loop_watch);
     /* The node's chip stepping and its POWER trips (iomcu_rsn.c). */
     faults |= rsn_faults();
+#if IOMCU_BOARD_RSN9
+    faults |= rsn9_faults();   /* the rsn9 carrier's stepping */
+#endif
     s->status[LINK_ST_FAULTS] = faults;
 }
 
@@ -1561,7 +1583,7 @@ static inline uint16_t bound_slots(void)
  */
 static inline bool heartbeat_edge(void)
 {
-    const bool level = gpio_get(IOMCU_HEARTBEAT_PIN);
+    const bool level = gpio_get(IOMCU_BEAT_PIN);
     if (level == s_beat_level) {
         return false;
     }
@@ -1684,7 +1706,8 @@ static inline bool ports_writing(void)
  *        supply, the SUPPLY page on any other.  The other one is told no
  *        port holds it: on the rbmod carrier the PD mini feeds the servo
  *        rails and no programming port.  An ESC or YGE session holds the
- *        SUPPLY page on every board, and PROG_SUPPLY where it is fitted.
+ *        SUPPLY page on every board, and PROG_SUPPLY where it is fitted;
+ *        its write holds the SUPPLY page's OFF back as a port's does.
  */
 static inline void ports_tell_supply(void)
 {
@@ -1693,8 +1716,11 @@ static inline void ports_tell_supply(void)
     const bool writing = ports_writing();
     const bool esc = esc_port_supply_hold(&s_esc) || yge_port_supply_hold(&s_yge);
     supply_page_hold(&s_supply, (!own && hold) || esc);
+    /* An ESC wire or YGE write holds the panel's OFF as a port's does. */
     supply_page_port_writes(&s_supply,
-                            (!own && writing) || esc_port_writing(&s_esc));
+                            supply_page_session_writes(!own && writing,
+                                                       esc_port_writing(&s_esc),
+                                                       yge_port_writing(&s_yge)));
     /* Under an ESC session its ON is refused, on the rule of a port's hold. */
     prog_supply_hold(&s_psup, (own && hold) || esc);
     prog_supply_port_writes(&s_psup, own && writing);
@@ -1747,6 +1773,9 @@ static inline void sense_build(sense_cmd_t *cmd)
      * probe; none on a board without them (board_fix_crit()). */
     board_fix_crit(outbind_roles(IOMCU_BOARD_ID), cmd->limit_ma,
                    cmd->parts.i3221.crit_ma);
+    /* And the ones another master sets up (board 4's rail controller):
+     * read at their shunt and bus registers only, never written. */
+    cmd->parts.i3221.ro = board_fix_ina_ro(outbind_roles(IOMCU_BOARD_ID));
     cmd->run_gen  = s_run_gen;
     cmd->edge_set = s_edge_set && s_edge_gen == s_sense.cap_gen;
     cmd->edge_us  = s_edge_us;

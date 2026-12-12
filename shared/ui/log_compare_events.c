@@ -10,7 +10,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "log_name.h"
 #include "log_preset.h"
+#include "log_select.h"
 #include "ui_text.h"
 
 #include "log_compare_int.h"
@@ -18,17 +20,34 @@
 /* ------------------------------------------------------- the choice list */
 
 /**
- * @brief Whether entry @p e of the folder may go in slot @p f: a file of
- *        the reference's kind by its name, not the reference, in no other
- *        slot.
+ * @brief Whether @p name is a CSV file that no name of the bench's own
+ *        runs describes (not PREFIXnnn, not a report): a run log renamed
+ *        by the operator.  Its kind is known only by its header, which
+ *        load() reads.
+ * @param name  The file's name.
+ * @return true when the viewer opens it and it is not named as a run.
+ */
+static bool renamed_csv(const char *name)
+{
+    return log_select_lists(name) && log_name_parse(name, NULL, NULL) < 0;
+}
+
+/**
+ * @brief Whether entry @p e of the folder may go in slot @p f: a file whose
+ *        name belongs to the reference's kind, or a renamed CSV whose
+ *        header load() checks; not a file named as another kind, not the
+ *        reference, in no other slot.
  * @param e  The entry.
  * @param f  The slot.
  * @return true when it is listed.
  */
 static bool listed(const log_viewer_file_t *e, int f)
 {
-    if (e->is_dir || !log_preset_name_fits(e->name, lc_family(s.preset))
-        || strcmp(e->name, s.name) == 0) {
+    if (e->is_dir || strcmp(e->name, s.name) == 0) {
+        return false;
+    }
+    if (!log_preset_name_fits(e->name, lc_family(s.preset))
+        && !(lc_family(s.preset) != LOG_PRESET_NONE && renamed_csv(e->name))) {
         return false;
     }
     for (int g = 1; g < LC_FILES; ++g) {

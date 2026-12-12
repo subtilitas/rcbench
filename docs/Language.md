@@ -117,7 +117,8 @@ One German word per English concept, on every screen and in the report.
 | reset (a latched STOP) | lösen: `2s HALTEN ZUM LÖSEN` fills the 19 cells of the STOP button |
 | NOT READ | NICHT AUSGELESEN |
 | SCAN AGAIN | AKTUALISIEREN |
-| node scan | Knotensuche |
+| node (power, balance, angle, servo, display node) | Modul (das): Leistungsmodul, Auswuchtmodul, Winkelmodul, Servomodul, Anzeigemodul |
+| node scan | Modulsuche |
 | press, hold (the Dial's screen button: `PRESS: OPEN`, `HOLD: BACK`) | DRÜCKEN, HALTEN (`DRÜCKEN: ÖFFNEN`, `HALTEN: ZURÜCK`) |
 | refused | abgelehnt |
 | screen (a page of the interface) | Seite |
@@ -327,7 +328,7 @@ lines is left with conflict markers.
 python3 tools/render_ui.py --fit
 ```
 
-builds the renderer with `GFX_TEXT_TRACE`, draws all 887 views in English and
+builds the renderer with `GFX_TEXT_TRACE`, draws all 905 views in English and
 in German, and fails when a string in either language
 
 - is wider than the box `gfx_text_in()` was given,
@@ -380,8 +381,8 @@ pages, supply commands and board markings that share a word with a label.
 
 ## Adding a language
 
-A language is one more column in every entry of the table: 4,865 entries
-with an ID and 120 options, 10 of them with an empty English.
+A language is one more column in every entry of the table: 5,049 entries
+with an ID and 129 options, 10 of them with an empty English.
 
 1. Add the column to every entry of `shared/text/include/ui_text.def`, and
    the parameter to every macro that reads a column: 8 empty defaults at the

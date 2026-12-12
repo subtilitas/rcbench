@@ -5,7 +5,9 @@
  * CAN (Controller Area Network) transport of boards 1 and 2 (iomcu_link.h).
  *
  * UART0 runs at LINK_UART_BAUD (1,000,000 baud), 8N1, TX on GPIO 0 and RX
- * on GPIO 1, no flow control.  At clk_peri 150MHz the divisor is
+ * on GPIO 1, no flow control.  On board 4 (rsn9) TX is GPIO 2 and RX GPIO
+ * 3, UART0's aux function (F11), which UART_FUNCSEL_NUM() picks for a GPIO
+ * with bit 1 set.  At clk_peri 150MHz the divisor is
  * 150MHz / 16 / 1Mbaud = 9.375 = 9 + 24/64, exact.  Frames are
  * shared/link/link_uart.h's: COBS (consistent overhead byte stuffing) with a
  * CRC-16 (cyclic redundancy check), 9 to 17 bytes, one link_can_frame_t
@@ -83,8 +85,10 @@ void uart_link_start(void)
     uart_set_format(IOMCU_UART, 8, 1, UART_PARITY_NONE);
     uart_set_hw_flow(IOMCU_UART, false, false);
     uart_set_fifo_enabled(IOMCU_UART, true);
-    gpio_set_function(IOMCU_UART_PIN_TX, GPIO_FUNC_UART);
-    gpio_set_function(IOMCU_UART_PIN_RX, GPIO_FUNC_UART);
+    gpio_set_function(IOMCU_UART_PIN_TX,
+                      UART_FUNCSEL_NUM(IOMCU_UART, IOMCU_UART_PIN_TX));
+    gpio_set_function(IOMCU_UART_PIN_RX,
+                      UART_FUNCSEL_NUM(IOMCU_UART, IOMCU_UART_PIN_RX));
     /* An open or unpowered line reads idle, not as a stream of 0x00. */
     gpio_pull_up(IOMCU_UART_PIN_RX);
 

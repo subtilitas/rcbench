@@ -141,7 +141,8 @@ def build_dir(tmp_path, kind):
 
     Args:
         tmp_path: pytest's folder.
-        kind: the DEVOTA kind the image carries.
+        kind: the DEVOTA kind the image carries, None for an image with
+            no role record.
 
     Returns:
         The directory.
@@ -154,8 +155,9 @@ def build_dir(tmp_path, kind):
     app[23] = 1
     struct.pack_into("<I", app, 32, 0xABCD5432)
     app[80:92] = b"rcbench-node"
-    struct.pack_into("<IBB", app, fx.c6_image.ROLE_OFFSET,
-                     fx.c6_image.ROLE_MAGIC, kind, 1)
+    if kind is not None:
+        struct.pack_into("<IBB", app, fx.c6_image.ROLE_OFFSET,
+                         fx.c6_image.ROLE_MAGIC, kind, fx.c6_image.ROLE_PROTO)
     (b / "x.bin").write_bytes(bytes(app))
     (b / "x.elf").write_bytes(image())
     (b / "partition_table" / "partition-table.bin").write_bytes(
@@ -192,3 +194,52 @@ def test_a_missing_build_is_a_usage_error(tmp_path):
     """A folder without a build and a bad argument exit 2."""
     assert fx.main(["show", str(tmp_path)]) == 2
     assert fx.main(["--check", "no-equals-sign"]) == 2
+
+
+def test_an_image_without_the_record_has_no_kind(tmp_path):
+    """No record reads as None, not as kind 0 (the servo node's kind)."""
+    assert fx.facts(build_dir(tmp_path, None))["kind"] is None
+    assert fx.facts(build_dir(tmp_path, 0))["kind"] == 0
+
+
+def test_a_record_of_another_protocol_is_no_record(tmp_path):
+    """A record whose protocol byte is not BLEOTA_PROTO gives no kind."""
+    b = build_dir(tmp_path, 4)
+    app = bytearray((b / "x.bin").read_bytes())
+    app[fx.c6_image.ROLE_OFFSET + 5] = fx.c6_image.ROLE_PROTO + 1
+    (b / "x.bin").write_bytes(bytes(app))
+    assert fx.facts(b)["kind"] is None
+
+
+def test_check_fails_on_a_missing_record_even_against_kind_0(
+        tmp_path, monkeypatch, capsys):
+    """The servo node's baseline kind 0 does not pass an image without one."""
+    monkeypatch.setattr(fx, "BASELINE", tmp_path / "facts.json")
+    with_record = build_dir(tmp_path, 0)
+    without = build_dir(tmp_path, None)
+    assert fx.main(["--update", f"node-srv={with_record}"]) == 0
+    assert fx.main(["--check", f"node-srv={with_record}"]) == 0
+    assert fx.main(["--check", f"node-srv={without}"]) == 1
+    out = capsys.readouterr().out
+    assert "node-srv: no role record at byte 288" in out
+
+
+def test_check_fails_on_a_missing_record_in_the_baseline_too(
+        tmp_path, monkeypatch, capsys):
+    """A baseline that holds no kind does not excuse an image without one."""
+    p = tmp_path / "facts.json"
+    monkeypatch.setattr(fx, "BASELINE", p)
+    without = build_dir(tmp_path, None)
+    p.write_text(json.dumps({"node-srv": fx.facts(without)}))
+    assert fx.main(["--check", f"node-srv={without}"]) == 1
+    assert "no role record" in capsys.readouterr().out
+
+
+def test_update_refuses_an_image_without_the_record(
+        tmp_path, monkeypatch, capsys):
+    """--update does not write an image without a role record."""
+    p = tmp_path / "facts.json"
+    monkeypatch.setattr(fx, "BASELINE", p)
+    assert fx.main(["--update", f"node-srv={build_dir(tmp_path, None)}"]) == 2
+    assert not p.exists()
+    assert "no role record" in capsys.readouterr().err

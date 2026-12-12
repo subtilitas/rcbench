@@ -69,7 +69,7 @@ TEST_CASE(the_entry_shows_its_rows_under_on)
     CHECK(rows[0].custom == NULL);
     CHECK(!settings_get_bool(SET_ANODE_EN));
     settings_set(SET_ANODE_EN, 1.0f);
-    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, rows, WL_ENTRY_ROWS_MAX), 16);
+    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, rows, WL_ENTRY_ROWS_MAX), 17);
     CHECK(rows[1].custom == &wireless_ang_scan_row);
     CHECK(rows[2].custom == &wireless_ang_bind_row);
     CHECK(rows[3].custom == &wireless_ang_name_row);
@@ -78,17 +78,19 @@ TEST_CASE(the_entry_shows_its_rows_under_on)
     CHECK(rows[6].custom == &wireless_ang_y_row);
     CHECK(rows[7].custom == &wireless_ang_bat_row);
     CHECK(rows[8].custom == &wireless_ang_cal_row);
-    CHECK(rows[9].custom == &wireless_ang_zero_row);
-    CHECK(rows[10].custom == &wireless_ang_unzero_row);
+    CHECK(rows[9].custom == &wireless_ang_warm_row);
+    CHECK(rows[10].custom == &wireless_ang_zero_row);
+    CHECK(rows[11].custom == &wireless_ang_unzero_row);
     /* ANGLE SOURCE NODE's settings under the live rows. */
-    CHECK(rows[11].custom == NULL && rows[11].id == SET_NOD_AXIS);
-    CHECK(rows[12].custom == NULL && rows[12].id == SET_NOD_SIGN);
-    CHECK(rows[13].custom == NULL && rows[13].id == SET_NOD_FILTER);
-    CHECK(rows[14].custom == NULL && rows[14].id == SET_NOD_SETTLE);
-    CHECK(rows[15].custom == NULL && rows[15].id == SET_NOD_PREC);
+    CHECK(rows[12].custom == NULL && rows[12].id == SET_NOD_AXIS);
+    CHECK(rows[13].custom == NULL && rows[13].id == SET_NOD_SIGN);
+    CHECK(rows[14].custom == NULL && rows[14].id == SET_NOD_FILTER);
+    CHECK(rows[15].custom == NULL && rows[15].id == SET_NOD_SETTLE);
+    CHECK(rows[16].custom == NULL && rows[16].id == SET_NOD_PREC);
     CHECK(wireless_ang_x_row.live && wireless_ang_y_row.live);
-    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, NULL, 0), 16);
-    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, rows, 2), 16);
+    CHECK(wireless_ang_warm_row.live);
+    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, NULL, 0), 17);
+    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, rows, 2), 17);
     CHECK_EQ(wireless_pane_entry_of(SET_ANODE_EN), WL_ENTRY_ANG);
     char name[32];
     CHECK_STR_EQ(wireless_pane_name(WL_ENTRY_ANG, name, sizeof name),
@@ -104,7 +106,7 @@ TEST_CASE(the_entry_shows_its_rows_under_on)
     open_wireless(SET_ANODE_EN);
     CHECK_EQ(settings_screen_category(), SET_CAT_WIRELESS);
     CHECK_EQ(wireless_pane_selected(), WL_ENTRY_ANG);
-    CHECK_EQ(settings_screen_rows(SET_CAT_WIRELESS), 16);
+    CHECK_EQ(settings_screen_rows(SET_CAT_WIRELESS), 17);
 }
 
 TEST_CASE(a_scan_while_armed_is_refused_with_a_band_text)
@@ -249,6 +251,47 @@ TEST_CASE(zero_wants_an_angle_and_clear_zero_a_zero)
     CHECK(wireless_pane_take_ang(&c));
     CHECK_EQ(c.kind, ANG_CMD_UNZERO);
     CHECK(!wireless_pane_take_ang(&c));
+    wireless_pane_set_ang(NULL);
+}
+
+TEST_CASE(a_warming_node_shows_its_rate_and_locks_zero)
+{
+    fresh_hub();
+    ang_cmd_t c;
+    while (wireless_pane_take_ang(&c)) { }
+    char val[48];
+    ang_view_t v = linked();
+    v.fresh = false;
+    wireless_pane_set_ang(&v);
+    value(&wireless_ang_warm_row, val, sizeof val);
+    CHECK_STR_EQ(val, "--");
+    CHECK(!wireless_ang_warming());
+    v.fresh = true;
+    v.flags |= RCNODE_ANF_WARMING;
+    wireless_pane_set_ang(&v);
+    CHECK(wireless_ang_warming());
+    value(&wireless_ang_warm_row, val, sizeof val);
+    CHECK_STR_EQ(val, TR(ANODE_WARM_WAIT));
+    v.warm = 4;
+    wireless_pane_set_ang(&v);
+    value(&wireless_ang_warm_row, val, sizeof val);
+    CHECK_STR_EQ(val, "WAIT +0.4°C/min");
+    v.warm = -12;
+    wireless_pane_set_ang(&v);
+    value(&wireless_ang_warm_row, val, sizeof val);
+    CHECK_STR_EQ(val, "WAIT -1.2°C/min");
+    CHECK_STR_EQ(wireless_ang_zero_row.locked(), TR(ANODE_LOCK_WARMING));
+    CHECK(!wireless_ang_zero());
+    CHECK(!wireless_pane_take_ang(&c));
+    v.flags &= (uint16_t)~RCNODE_ANF_WARMING;
+    v.warm = 1;
+    wireless_pane_set_ang(&v);
+    value(&wireless_ang_warm_row, val, sizeof val);
+    CHECK_STR_EQ(val, TR(ANODE_WARM_DONE));
+    CHECK(wireless_ang_zero_row.locked() == NULL);
+    CHECK(wireless_ang_zero());
+    CHECK(wireless_pane_take_ang(&c));
+    CHECK_EQ(c.kind, ANG_CMD_ZERO);
     wireless_pane_set_ang(NULL);
 }
 
@@ -434,6 +477,7 @@ int main(void)
     RUN(the_angle_rows_read_the_angle_and_q_or_steep);
     RUN(calibration_and_battery_read_the_node);
     RUN(zero_wants_an_angle_and_clear_zero_a_zero);
+    RUN(a_warming_node_shows_its_rate_and_locks_zero);
     RUN(every_state_word_fits_25_cells_in_its_colour);
     RUN(a_refusal_shows_on_the_band_and_reset_keeps_the_bind);
     RUN(a_zero_the_node_refuses_shows_on_the_band);

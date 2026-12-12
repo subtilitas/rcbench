@@ -16,13 +16,13 @@ instead of one per revolution.
 
 ![The rotor and where the mass goes](img/balance.png)
 
-Set the blade count (2 to 6) and the rotor type. The screen converts the
+Set the blade count (2 to 12) and the rotor type. The screen converts the
 measured angle into a blade reference ("between blades two and three") in
 addition to the angle.
 
 Press `-` or `+` to change the blade count immediately. A tap on the count opens the
 keypad over both cards, 1008 x 428px with keys of 242 x 72px, its foot
-4px above the alert band. OK takes 2 to 6; any other count keeps the
+4px above the alert band. OK takes 2 to 12; any other count keeps the
 keypad open and names the range in the warning colour. CANCEL, OK with
 nothing typed, the home tag and a tab close it and change nothing.
 
@@ -39,6 +39,14 @@ For a ducted fan the correction is given as an angle on the hub, because a
 blade tip inside a duct is not accessible:
 
 ![A five-blade fan](img/balance-edf.png)
+
+From 7 blades on the blades are drawn narrower (16px at the root, 10px
+at the tip instead of 24px and 16px), so 12 stay apart at mid-span:
+
+![An 11-blade fan](img/balance-edf11.png)
+
+The blade count and the rotor type are not saved: the panel starts with
+2 blades and a propeller after each power-up.
 
 ## Sensor placement on a test rig
 
@@ -113,18 +121,22 @@ ARMED is no error, and its keys work while ARMED.
    list. A tap on a node and BIND bind it and keep it over a restart.
    Node battery shows the cell
    from the STATUS packets the node sends beside its reports.
-2. Set the blade count and the rotor type on BALANCE. The panel writes the
-   blade count to the node (BLADES).
+2. Set the blade count and the rotor type on BALANCE or on MOTOR & ESC >
+   BALANCE; both screens show one count and one rotor. The panel writes
+   the blade count to the node (BLADES, 1 to 12 on the node).
 3. Set Trial mass (0.01g to 20.00g, 0.50g by default) to the mass you tape
    on for the trial runs. A trial mass changed after the runs solves them
    again with the new mass and writes a new CSV row.
-4. On MOTOR & ESC > BALANCE choose 2 RUNS (needs the index mark) or 4 RUNS.
-   Run the motor at one throttle. Press BASELINE: the panel averages the
+4. On MOTOR & ESC > BALANCE the step line names the next action and the
+   key to press is green
+   ([Screens](Screens.md#balance-the-balance-nodes-runs)). Choose 2 RUNS
+   (needs the index mark) or 4 RUNS. Run the motor at one throttle. Press BASELINE: the panel averages the
    next 8 reports, 2s. Stop, tape the trial mass in line with blade 1, run
    at the same throttle and press TRIAL 0°. With 4 RUNS, move the mass to
    120° and 240° from blade 1, against the direction of rotation, for the
    last two runs.
-5. The pane shows `ADD 0.35g  WHERE between 1 and 2` and writes a row to
+5. The step line shows `DONE: REMOVE THE TRIAL, ADD 0.35g BETWEEN 1 AND 2`
+   and the panel writes a row to
    `BENCH/BALANCE/BALANCE.CSV`. The line under it says what became of the
    row: `Row waiting for the card`, `Row written: BENCH/BALANCE/BALANCE.CSV`
    or `Row NOT written: no card or write failed`; `WEAK 12% effect: row

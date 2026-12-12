@@ -11,6 +11,7 @@ set(SRCS
     scan_flow.c
     scanner_pane.c
     scanner_code.c
+    iomcu_screen.c
     about_screen.c
     about_draw.c
     about_gen.c
@@ -31,6 +32,8 @@ set(SRCS
     shot_hold.c
     stop_hold.c
     ui_pinlist.c
+    port_ref.c
+    servo_node_target.c
     ui_board.c
     ui_router.c
     ui_router_alert.c
@@ -227,13 +230,17 @@ set(SRCS
     ui_focus_screens.c
     bal_ctl.c
     ang_node.c
+    srv_node.c
+    srv_win.c
     nb_core.c
     node_balance.c
     wireless_bal.c
     wireless_ang.c
+    wireless_srv.c
     wireless_printer.c
     wireless_printer_drv.c
     motor_balance.c
+    mbal_guide.c
     files_draw.c
     files_events.c
     files_text.c

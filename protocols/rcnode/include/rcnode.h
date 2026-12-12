@@ -60,6 +60,12 @@ extern "C" {
 #define RCNODE_T_INFO       0x31u  /**< INFO, both roles */
 #define RCNODE_T_CONFIG     0x32u  /**< STREAM, both roles: the node's own settings, after RCNODE_OP_CONFIG */
 #define RCNODE_T_ANG        0x40u  /**< STREAM, angle: one 20ms frame */
+#define RCNODE_T_SRV        0x50u  /**< STREAM, servo: the node's state, every 100ms */
+#define RCNODE_T_ANG_SET    0x41u  /**< STREAM, angle: its settings and the remote CALIBRATE's state, after RCNODE_OP_AXIS, _ARC, _OWNLEN or _CAL */
+#define RCNODE_T_SRV_PW     0x51u  /**< STREAM, servo: the rail's page and the last ON's end, every 100ms after RCNODE_OP_SRV_PWREP */
+#define RCNODE_T_SRV_WIN    0x52u  /**< STREAM, servo: every channel's last 50ms window, every 50ms (or 100ms) after RCNODE_OP_SRV_WINREP */
+#define RCNODE_T_SRV_PASS   0x53u  /**< STREAM, servo: every input's frame counts, every 500ms after RCNODE_OP_SRV_WINREP */
+#define RCNODE_T_SRV_TANS   0x54u  /**< STREAM, servo: the answers to one RCNODE_OP_SRV_TUN, 9 + 13n bytes (rcnode_tun.h) */
 /** @} */
 
 /** @brief Packet lengths in bytes, header included. @{ */
@@ -73,7 +79,13 @@ extern "C" {
 #define RCNODE_CONFIG_LEN    30u  /**< RCNODE_T_CONFIG: needs an ATT MTU of 33 or more */
 #define RCNODE_CONFIG_LEN2   32u  /**< RCNODE_T_CONFIG with LENGTH in bytes 30-31, after RCNODE_OP_LENGTH: an ATT MTU of 35 or more */
 #define RCNODE_ANG_LEN       20u  /**< RCNODE_T_ANG */
-#define RCNODE_PKT_MAX       32u   /**< the longest packet: RCNODE_CONFIG_LEN2 */
+#define RCNODE_SRV_LEN       26u  /**< RCNODE_T_SRV: needs an ATT MTU of 29 or more */
+#define RCNODE_ANG_SET_LEN   32u  /**< RCNODE_T_ANG_SET: an ATT MTU of 35 or more */
+#define RCNODE_SRV_PW_LEN    24u  /**< RCNODE_T_SRV_PW: an ATT MTU of 27 or more */
+#define RCNODE_SRV_WIN_LEN  124u  /**< RCNODE_T_SRV_WIN: an ATT MTU of 127 or more */
+#define RCNODE_SRV_PASS_LEN  62u  /**< RCNODE_T_SRV_PASS: an ATT MTU of 65 or more */
+#define RCNODE_PKT_MAX       32u   /**< the longest packet but the servo role's long ones: RCNODE_CONFIG_LEN2; every packet up to it comes in one event of a central that cuts notifications at 40 bytes */
+#define RCNODE_PKT_LONG     243u   /**< the longest packet of all: RCNODE_T_SRV_TANS with 18 answers (RCNODE_TANS_MAX in rcnode_tun.h), an ATT MTU of 246 or more */
 /** @} */
 
 /** @brief Timing the node keeps. @{ */
@@ -82,6 +94,10 @@ extern "C" {
 #define RCNODE_BAL_MS         250u  /**< RCNODE_T_BAL_REPORT */
 #define RCNODE_STATUS_MS     1000u  /**< RCNODE_T_STATUS notified */
 #define RCNODE_ANG_MS          20u  /**< RCNODE_T_ANG */
+#define RCNODE_SRV_MS         100u  /**< RCNODE_T_SRV */
+#define RCNODE_SRV_WIN_MS      50u  /**< RCNODE_T_SRV_WIN at 1 step of RCNODE_OP_SRV_WINREP */
+#define RCNODE_SRV_PASS_MS    500u  /**< RCNODE_T_SRV_PASS */
+#define RCNODE_ANG_SET_MS     200u  /**< RCNODE_T_ANG_SET while a face is gathered */
 /** @} */
 
 /** @brief Units. @{ */
@@ -395,7 +411,92 @@ typedef struct {
 #define RCNODE_OP_RANGE  0x0Bu  /**< 2 bytes: op, RCNODE_RANGE_*; power only: the INA228's range choice */
 #define RCNODE_OP_ROLE   0x0Cu  /**< 2 bytes: op, RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE or RCNODE_ROLE_ANGLE: the node's role, kept; the node restarts in it (power, balance and angle nodes) */
 #define RCNODE_OP_ZERO   0x0Du  /**< 1 byte: the node's screen reads 0 at the angle of the write; angle only; the angles on the link stay as measured */
+#define RCNODE_OP_AXIS   0x0Fu  /**< 2 bytes: op, RCNODE_AXIS_X or RCNODE_AXIS_Y; angle only: NODE AXIS, kept */
+#define RCNODE_OP_ARC    0x10u  /**< 2 bytes: op, ARC SCALE in ° (10, 20, 30, 45, 60 or 90, rcnode_arc_ok()); angle only, kept */
+#define RCNODE_OP_OWNLEN 0x11u  /**< 3 bytes: op, the node's own LENGTH in mm (16 bits), 0 or RCNODE_LEN_MIN_MM to RCNODE_LEN_MAX_MM; angle only, kept */
+#define RCNODE_OP_CAL    0x12u  /**< 3 bytes: op, RCNODE_CAL_*, the face (0 to 5) for RCNODE_CAL_FACE, else 0; angle only: the remote CALIBRATE */
+#define RCNODE_OP_SRV_KA   0x13u  /**< 2 bytes: op, RCNODE_KA_* flags; servo only: the panel's keep-alive */
+#define RCNODE_OP_SRV_STOP 0x14u  /**< 1 byte: STOP; servo only: latched, every output off */
+#define RCNODE_OP_SRV_ARM  0x15u  /**< 3 bytes: op, the IOmcu's ARM value (16 bits, not 0); servo only: a request the node's own 2s hold confirms */
+#define RCNODE_OP_SRV_SAFE 0x16u  /**< 1 byte: SAFE (ARM 0); servo only */
+#define RCNODE_OP_SRV_PWREP 0x17u /**< 1 byte: RCNODE_T_SRV_PW on STREAM every 100ms on this link from now on; servo only */
+#define RCNODE_OP_SRV_POWER 0x18u /**< 4 bytes: op, 1 ON or 0 OFF, the target (16 bits, RCNODE_SPT_RAIL or one port's bit); servo only: an ON is judged as the node's own screen's ON */
+#define RCNODE_OP_SRV_WINREP 0x19u /**< 2 bytes: op, the period in steps of RCNODE_SRV_WIN_MS (0 stops, 1 or 2); servo only: RCNODE_T_SRV_WIN and RCNODE_T_SRV_PASS on this link */
+#define RCNODE_OP_SRV_KAT   0x1Au /**< 4 bytes: op, RCNODE_KA_* flags, the central's ms clock (16 bits); servo only: RCNODE_OP_SRV_KA whose clock RCNODE_T_SRV_WIN echoes */
+#define RCNODE_OP_SRV_SETMV 0x1Bu /**< 4 bytes: op, RCNODE_SMV_* flags, the rail's set point in mV (16 bits, RCNODE_SMV_MIN to RCNODE_SMV_MAX); servo only */
+#define RCNODE_OP_SRV_SOURCE 0x1Cu /**< 4 bytes: op, RCNODE_SSRC_*, the channels (16 bits, bit k channel k, within RCNODE_SPT_PORTS, not 0); servo only */
+#define RCNODE_OP_SRV_PEAKS 0x1Du /**< 2 bytes: op, RCNODE_SPK_* (not 0); servo only: the node's peaks, the IOmcu's PASS_STAT counts */
+#define RCNODE_OP_SRV_CMD   0x1Eu /**< 19 bytes: op, 9 commands (16 bits each, 0 to RCNODE_CMD_MAX or RCNODE_CMD_NONE); servo only: BENCH channels' commands */
+#define RCNODE_OP_SRV_TUN   0x1Fu /**< 6 + 13n bytes, n 1 to 18: op, RCNODE_KA_* flags, the central's ms clock (16 bits), tag, n, n link frames; servo only: the page tunnel, also a KEEPALIVE (rcnode_tun.h); not an rcnode_ctl_t */
+#define RCNODE_OP_SRV_ACCEPT 0x23u /**< 1 byte: servo only: the node's ACCEPT card; its 2s hold accepts the link and ends a latch, and arms nothing (0x20 to 0x22 are kept for SRV_THR, SRV_SUB and SRV_STALL) */
 #define RCNODE_OP_LENGTH 0x0Eu  /**< 3 bytes: op, the panel's LENGTH in mm (16 bits), 0 or RCNODE_LEN_MIN_MM to RCNODE_LEN_MAX_MM; angle only: the node shows the trailing edge's travel with it while linked, 0 gives it its own LENGTH back, and RCNODE_T_CONFIG carries LENGTH on this link from then on */
+/** @} */
+
+/** @brief RCNODE_OP_SRV_KA's flags; every other bit is refused. @{ */
+#define RCNODE_KA_STOP 0x01u  /**< the panel stands stopped: the node latches STOP */
+#define RCNODE_KA_ALL  0x01u  /**< the defined bits */
+/** @} */
+
+/** @brief The servo node's channels, S1 to S9. */
+#define RCNODE_SRV_CH 9u
+
+/** @brief RCNODE_OP_SRV_WINREP's longest period, steps of RCNODE_SRV_WIN_MS. */
+#define RCNODE_WIN_STEPS_MAX 2u
+
+/** @brief RCNODE_OP_SRV_SETMV: the flags and the range. @{ */
+#define RCNODE_SMV_HOLD 0x01u   /**< the central's 2s hold came first: a raise while the rail is on is taken */
+#define RCNODE_SMV_ALL  0x01u   /**< the defined bits */
+#define RCNODE_SMV_MIN   800u   /**< the lowest set point, mV (board 4's RAIL_MV) */
+#define RCNODE_SMV_MAX  8400u   /**< the highest, mV */
+/** @} */
+
+/** @brief RCNODE_OP_SRV_SOURCE's values and RCNODE_T_SRV_WIN's src: the
+ *         IOmcu's PASS SOURCE. @{ */
+#define RCNODE_SSRC_OFF   0u  /**< the output driven low */
+#define RCNODE_SSRC_PASS  1u  /**< PASS-THROUGH: the receiver's pulse */
+#define RCNODE_SSRC_BENCH 2u  /**< BENCH: the bank's output */
+/** @} */
+
+/** @brief RCNODE_OP_SRV_PEAKS's bits. @{ */
+#define RCNODE_SPK_PEAKS  0x01u  /**< the node's peaks (its own screen's) */
+#define RCNODE_SPK_COUNTS 0x02u  /**< the IOmcu's PASS_STAT: MISSED, FRAMES, GLITCHES */
+#define RCNODE_SPK_ALL    0x03u  /**< the defined bits */
+/** @} */
+
+/** @brief RCNODE_OP_SRV_CMD's values. @{ */
+#define RCNODE_CMD_MAX  1000u    /**< the highest command: the channel's whole travel */
+#define RCNODE_CMD_NONE 0xFFFFu  /**< no command for the channel: it is not written */
+/** @} */
+
+/** @brief RCNODE_OP_SRV_POWER's target and RCNODE_T_SRV_PW's what. @{ */
+#define RCNODE_SPT_RAIL  0x8000u  /**< the servo rail: RAIL on POWER */
+#define RCNODE_SPT_PORTS 0x01FFu  /**< bit k: port k (S<k+1>), 0 to 8 */
+/** @} */
+
+/** @brief RCNODE_OP_AXIS's values: the hinge along the board's X or Y.
+ *  @{ */
+#define RCNODE_AXIS_X 0u  /**< X */
+#define RCNODE_AXIS_Y 1u  /**< Y */
+/** @} */
+
+/** @brief RCNODE_OP_CAL's commands, byte 1. @{ */
+#define RCNODE_CAL_STATUS 0u  /**< RCNODE_T_ANG_SET now; changes nothing */
+#define RCNODE_CAL_START  1u  /**< a new session: every face forgotten */
+#define RCNODE_CAL_FACE   2u  /**< gather face byte 2 (RCNODE_FACE_*) */
+#define RCNODE_CAL_SOLVE  3u  /**< solve the 6 faces; kept in NVS when accepted */
+#define RCNODE_CAL_CANCEL 4u  /**< end the session; the calibration before stays */
+/** @} */
+
+/** @brief The calibration's faces, RCNODE_CAL_FACE's byte 2 and the order
+ *         of RCNODE_T_ANG_SET's dg: the node frame's axis that points up.
+ *  @{ */
+#define RCNODE_FACE_XP 0u  /**< +X up: USB-C down */
+#define RCNODE_FACE_XN 1u  /**< -X up: USB-C up */
+#define RCNODE_FACE_YP 2u  /**< +Y up */
+#define RCNODE_FACE_YN 3u  /**< -Y up */
+#define RCNODE_FACE_ZP 4u  /**< +Z up: screen down */
+#define RCNODE_FACE_ZN 5u  /**< -Z up: screen up */
+#define RCNODE_FACES   6u  /**< the count */
 /** @} */
 
 /** @brief RCNODE_OP_LANG's values: the panel's language. @{ */
@@ -445,8 +546,8 @@ typedef struct {
 #define RCNODE_LEN_MAX_MM 500u  /**< the longest surface taken */
 /** @} */
 
-/** @brief The longest control write, bytes: RCNODE_OP_NAME. */
-#define RCNODE_CTL_MAX 17u
+/** @brief The longest control write, bytes: RCNODE_OP_SRV_CMD. */
+#define RCNODE_CTL_MAX 19u
 
 /** @brief A control write. */
 typedef struct {
@@ -460,7 +561,23 @@ typedef struct {
     uint8_t  i228;    /**< RCNODE_OP_I228: RCNODE_I228_AUTO or RCNODE_I228_MIN to RCNODE_I228_MAX */
     uint8_t  range;   /**< RCNODE_OP_RANGE: RCNODE_RANGE_* */
     uint8_t  role;    /**< RCNODE_OP_ROLE: RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE or RCNODE_ROLE_ANGLE */
-    uint16_t len_mm;  /**< RCNODE_OP_LENGTH: LENGTH, mm (rcnode_len_ok()) */
+    uint8_t  ka;      /**< RCNODE_OP_SRV_KA: RCNODE_KA_* */
+    uint16_t arm;     /**< RCNODE_OP_SRV_ARM: the ARM value, not 0 */
+    uint8_t  pw_on;   /**< RCNODE_OP_SRV_POWER: 1 ON, 0 OFF */
+    uint16_t pw_what; /**< RCNODE_OP_SRV_POWER: RCNODE_SPT_RAIL, or exactly one bit of RCNODE_SPT_PORTS */
+    uint8_t  win;     /**< RCNODE_OP_SRV_WINREP: 0 to RCNODE_WIN_STEPS_MAX */
+    uint16_t ka_ms;   /**< RCNODE_OP_SRV_KAT: the central's clock, ms, low 16 bits; its flags are ka */
+    uint8_t  mv_flags; /**< RCNODE_OP_SRV_SETMV: RCNODE_SMV_* */
+    uint16_t mv;      /**< RCNODE_OP_SRV_SETMV: RCNODE_SMV_MIN to RCNODE_SMV_MAX */
+    uint8_t  src;     /**< RCNODE_OP_SRV_SOURCE: RCNODE_SSRC_* */
+    uint16_t src_mask; /**< RCNODE_OP_SRV_SOURCE: bit k channel k, within RCNODE_SPT_PORTS, not 0 */
+    uint8_t  peaks;   /**< RCNODE_OP_SRV_PEAKS: RCNODE_SPK_*, not 0 */
+    uint16_t cmd[RCNODE_SRV_CH]; /**< RCNODE_OP_SRV_CMD: 0 to RCNODE_CMD_MAX, or RCNODE_CMD_NONE */
+    uint16_t len_mm;  /**< RCNODE_OP_LENGTH and RCNODE_OP_OWNLEN: LENGTH, mm (rcnode_len_ok()) */
+    uint8_t  axis;    /**< RCNODE_OP_AXIS: RCNODE_AXIS_* */
+    uint8_t  arc_deg; /**< RCNODE_OP_ARC: ARC SCALE, ° (rcnode_arc_ok()) */
+    uint8_t  cal_cmd; /**< RCNODE_OP_CAL: RCNODE_CAL_* */
+    uint8_t  cal_face;/**< RCNODE_OP_CAL with RCNODE_CAL_FACE: RCNODE_FACE_*; else 0 */
 } rcnode_ctl_t;
 
 /** @brief RCNODE_T_CONFIG flags. @{ */
@@ -528,7 +645,95 @@ typedef struct {
 #define RCNODE_ANF_STEEP_Y 0x0008u  /**< qy under 0.50g: the angle about Y is refused */
 #define RCNODE_ANF_CLIP    0x0010u  /**< a sample of the frame at the accelerometer's full scale */
 #define RCNODE_ANF_ZEROED  0x0020u  /**< the node's screen shows the angle against its own zero */
+#define RCNODE_ANF_ZERO_REFUSED 0x0080u  /**< the node refused the last RCNODE_OP_ZERO after it took the write (warming up, or no frame); clear once it takes one and at each new link */
+#define RCNODE_ANF_WARMING 0x0040u  /**< the node warms up: the die temperature moves more than 0.2°C/min, or it has no temperature yet; ZERO waits */
 /** @} */
+
+/** @brief RCNODE_T_ANG_SET's session state, byte 10. @{ */
+#define RCNODE_ACS_IDLE    0u  /**< no remote session */
+#define RCNODE_ACS_READY   1u  /**< a session, no face under way */
+#define RCNODE_ACS_GATHER  2u  /**< a face is gathered: held_ms and spread_mg run */
+#define RCNODE_ACS_TAKEN   3u  /**< the face named in byte 11 is taken */
+#define RCNODE_ACS_SOLVED  4u  /**< the solve was accepted and is in force */
+#define RCNODE_ACS_REFUSED 5u  /**< the solve was refused: result and bad say why */
+/** @} */
+
+/** @brief RCNODE_T_ANG_SET's why, byte 13: the face's last begin-again or
+ *         the last refused command. @{ */
+#define RCNODE_ACW_NONE        0u  /**< none */
+#define RCNODE_ACW_MOVED       1u  /**< the face began again: its 40ms means spread 8mg or more (why_mg) */
+#define RCNODE_ACW_NO_SAMPLES  2u  /**< the face began again: no sample for 100ms */
+#define RCNODE_ACW_WARMING     3u  /**< refused or begun again: the node warms up (RCNODE_ANF_WARMING) */
+#define RCNODE_ACW_BUSY        4u  /**< START refused: the node's screen or console runs CALIBRATE */
+#define RCNODE_ACW_NO_SESSION  5u  /**< FACE or SOLVE refused: no session (START first) */
+#define RCNODE_ACW_NO_SENSOR   6u  /**< FACE refused: the accelerometer is not online */
+/** @} */
+
+/** @brief RCNODE_T_ANG_SET's flags, byte 22. @{ */
+#define RCNODE_ASF_SAVED   0x01u  /**< the last accepted solve is kept in NVS */
+#define RCNODE_ASF_CAL     0x02u  /**< a calibration is in force */
+#define RCNODE_ASF_SESSION 0x04u  /**< a remote session runs: the node's screen shows REMOTE CALIBRATION */
+#define RCNODE_ASF_WARMING 0x08u  /**< the node warms up */
+/** @} */
+
+/** @brief RCNODE_T_ANG_SET's dg byte without a value. */
+#define RCNODE_DG_NONE (-128)
+
+/**
+ * @brief The angle node's settings and the remote CALIBRATE's state,
+ *        RCNODE_T_ANG_SET, 32 bytes, on STREAM.
+ *
+ * | Byte  | Field     |
+ * |-------|-----------|
+ * | 0-5   | header    |
+ * | 6     | axis      |
+ * | 7     | arc_deg   |
+ * | 8-9   | len_mm    |
+ * | 10    | state     |
+ * | 11    | face      |
+ * | 12    | have      |
+ * | 13    | why       |
+ * | 14-15 | held_ms   |
+ * | 16-17 | spread_mg |
+ * | 18-19 | why_mg    |
+ * | 20    | result    |
+ * | 21    | bad       |
+ * | 22    | flags     |
+ * | 23    | 0         |
+ * | 24-29 | dg[6]     |
+ * | 30-31 | 0         |
+ *
+ * A node sends it only after a central wrote RCNODE_OP_AXIS, _ARC, _OWNLEN
+ * or _CAL on the link: at once, after each change of a field but held_ms
+ * and spread_mg, and every RCNODE_ANG_SET_MS while a face is gathered.
+ * t_node is the packet's time, µs.  face is the face under way or the
+ * last one begun (RCNODE_FACE_*), 0xFF none; have holds bit k for face k
+ * taken.  held_ms is how long the face under way has held still, 0 to
+ * 2000; spread_mg the spread of its 40ms means so far; why_mg the spread
+ * that began it again (RCNODE_ACW_MOVED).  result is the solve's
+ * acc_cal_err_t (0 accepted), bad the face or the axis at fault, 0xFF
+ * none.  dg[k] is face k's |g| less 1000mg, int8, held to -127 to 127:
+ * as taken (uncalibrated) during the session, calibrated after an
+ * accepted solve; RCNODE_DG_NONE for a face not taken.  The decoder
+ * ignores bytes 23 and 30-31.
+ */
+typedef struct {
+    rcnode_hdr_t hdr;        /**< seq: the STREAM's */
+    uint8_t      axis;       /**< NODE AXIS, RCNODE_AXIS_* */
+    uint8_t      arc_deg;    /**< ARC SCALE, ° */
+    uint16_t     len_mm;     /**< the node's own LENGTH, mm, 0 none */
+    uint8_t      state;      /**< RCNODE_ACS_* */
+    uint8_t      face;       /**< RCNODE_FACE_*, 0xFF none */
+    uint8_t      have;       /**< bit k: face k taken */
+    uint8_t      why;        /**< RCNODE_ACW_* */
+    uint16_t     held_ms;    /**< the face under way held still, ms */
+    uint16_t     spread_mg;  /**< its 40ms means' spread so far, mg */
+    uint16_t     why_mg;     /**< the spread that began it again, mg */
+    uint8_t      result;     /**< the solve's acc_cal_err_t, 0 accepted */
+    uint8_t      bad;        /**< the face or axis at fault, 0xFF none */
+    uint8_t      flags;      /**< RCNODE_ASF_* */
+    int8_t       dg[RCNODE_FACES]; /**< each face's |g| - 1000mg */
+} rcnode_ang_set_t;
 
 /** @brief Limits of RCNODE_T_ANG's fields. @{ */
 #define RCNODE_ANG_CDEG_MIN (-18000)  /**< -180.00° */
@@ -550,7 +755,8 @@ typedef struct {
  * | 14-15 | flags  |
  * | 16    | n      |
  * | 17    | temp   |
- * | 18-19 | 0      |
+ * | 18    | warm   |
+ * | 19    | 0      |
  *
  * t_node is the time of the frame's last sample.  The angles are the
  * calibrated angles of gravity about the board's X and Y axes (atan2 of
@@ -558,9 +764,11 @@ typedef struct {
  * positive a right-hand turn about the axis.  A screen zero
  * (RCNODE_OP_ZERO) does not change them.  qx and qy are gravity in the
  * plane each angle is read in, 0.0001g steps: 1g with the axis level,
- * less as it tilts.  The encoder and the decoder refuse an angle outside
+ * less as it tilts.  warm is the die temperature's rate of change,
+ * 0.1°C/min steps, signed, 0 while the node has no rate (a node built
+ * before it sends 0).  The encoder and the decoder refuse an angle outside
  * -18000 to 17999 and a sample count of 0 or over RCNODE_ANG_N_MAX; the
- * decoder ignores bytes 18-19.
+ * decoder ignores byte 19.
  */
 typedef struct {
     rcnode_hdr_t hdr;    /**< seq: the STREAM's */
@@ -571,7 +779,309 @@ typedef struct {
     uint16_t     flags;  /**< RCNODE_ANF_* */
     uint8_t      n;      /**< samples in the frame, 1 to RCNODE_ANG_N_MAX */
     int8_t       temp;   /**< the accelerometer's die temperature, °C */
+    int8_t       warm;   /**< its rate, 0.1°C/min; 0 none */
 } rcnode_ang_t;
+
+/* --------------------------------------------------------------- servo */
+
+/** @brief RCNODE_T_SRV's panel field: the node's view of the panel. @{ */
+#define RCNODE_SRV_STANDALONE 0u  /**< no KEEPALIVE since the start */
+#define RCNODE_SRV_LINKED     1u  /**< a panel's KEEPALIVE, no latch */
+#define RCNODE_SRV_LOST       2u  /**< latched: KEEPALIVE older than 300ms, or the link ended */
+#define RCNODE_SRV_STOPPED    3u  /**< latched: STOP */
+/** @} */
+
+/** @brief RCNODE_T_SRV's arm field: the switch to ARMED. @{ */
+#define RCNODE_SRV_SAFE      0u  /**< ARM 0 */
+#define RCNODE_SRV_ARM_WAIT  1u  /**< an ARM taken; the heartbeat not yet trusted */
+#define RCNODE_SRV_ARM_WRITE 2u  /**< CLEAR and the arming frame on their way */
+#define RCNODE_SRV_ARMED     3u  /**< the IOmcu took the arming frame */
+#define RCNODE_SRV_ARM_ASK   4u  /**< SAFE; an ARM waits for the 2s hold on the node's screen */
+/** @} */
+
+/** @brief RCNODE_T_SRV flags. @{ */
+#define RCNODE_SF_BEAT       0x0001u  /**< the heartbeat wire edges */
+#define RCNODE_SF_IOMCU      0x0002u  /**< the IOmcu's IDENTITY taken: board 3 or 4, protocol 4.41 or later */
+#define RCNODE_SF_IOMCU_LOST 0x0004u  /**< no answer from the IOmcu for 1000ms */
+#define RCNODE_SF_RAIL_BUSY  0x0008u  /**< the node's screen switches the rail on */
+#define RCNODE_SF_KA_STOP    0x0010u  /**< the last KEEPALIVE carried RCNODE_KA_STOP */
+#define RCNODE_SF_RAIL       0x0020u  /**< POWER's RAIL reads 1 */
+#define RCNODE_SF_ACCEPTED   0x0040u  /**< this link took an ARM or an ACCEPT held on the node, or the console's source stands */
+#define RCNODE_SF_ACCEPT_ASK 0x0080u  /**< the ACCEPT card waits for its 2s hold on the node's screen; arm reads SAFE */
+/** @} */
+
+/** @brief RCNODE_T_SRV events, each collected until the frame that carries
+ *         it. @{ */
+#define RCNODE_SEV_STOP       0x01u  /**< a STOP taken */
+#define RCNODE_SEV_KA_LOST    0x02u  /**< KEEPALIVE older than 300ms */
+#define RCNODE_SEV_BLE_LOST   0x04u  /**< the BLE link ended */
+#define RCNODE_SEV_IOMCU_LOST 0x08u  /**< no answer from the IOmcu for 1000ms */
+#define RCNODE_SEV_ARM_FAILED 0x10u  /**< a switch to ARMED given up or refused */
+#define RCNODE_SEV_ARMED      0x20u  /**< the IOmcu took the arming frame */
+#define RCNODE_SEV_ASK_END    0x40u  /**< an ARM's card on the node closed without the hold */
+/** @} */
+
+/**
+ * @brief The servo node's state, RCNODE_T_SRV, 26 bytes, on STREAM every
+ *        RCNODE_SRV_MS (100ms).
+ *
+ * | Byte  | Field   |
+ * |-------|---------|
+ * | 0-5   | header  |
+ * | 6     | panel   |
+ * | 7     | arm     |
+ * | 8-9   | flags   |
+ * | 10    | board   |
+ * | 11    | minor   |
+ * | 12-13 | faults  |
+ * | 14-15 | tripped |
+ * | 16-17 | fitted  |
+ * | 18-19 | port_on |
+ * | 20-21 | rail_mv |
+ * | 22-23 | vin_mv  |
+ * | 24    | events  |
+ * | 25    | 0       |
+ *
+ * The IOmcu's pages as the node last read them: board and minor from
+ * IDENTITY (0 before one is taken), faults from STATUS, RAIL, TRIPPED,
+ * FITTED and PORT_ON from POWER.  rail_mv and vin_mv: board 4's POWER
+ * RAIL_V_MV and VIN_MV; board 3's SUPPLY V_MV and VIN_MV, the PD mini
+ * that feeds its rail; 0 unread.  The decoder refuses a panel or an arm
+ * past its last value and ignores byte 25.
+ */
+typedef struct {
+    rcnode_hdr_t hdr;     /**< seq: the STREAM's */
+    uint8_t      panel;   /**< RCNODE_SRV_STANDALONE to RCNODE_SRV_STOPPED */
+    uint8_t      arm;     /**< RCNODE_SRV_SAFE to RCNODE_SRV_ARM_ASK */
+    uint16_t     flags;   /**< RCNODE_SF_* */
+    uint8_t      board;   /**< the IOmcu's board: 3 or 4; 0 none */
+    uint8_t      minor;   /**< its link protocol minor (major 4) */
+    uint16_t     faults;  /**< its STATUS FAULTS */
+    uint16_t     tripped; /**< POWER TRIPPED: what cut the rail */
+    uint16_t     fitted;  /**< POWER FITTED: bit k, a switch on port k */
+    uint16_t     port_on; /**< POWER PORT_ON: bit k, port k on */
+    uint16_t     rail_mv; /**< the rail, mV; 0 unread */
+    uint16_t     vin_mv;  /**< the input, mV; 0 unread */
+    uint8_t      events;  /**< RCNODE_SEV_* since the last frame */
+} rcnode_srv_t;
+
+/** @brief RCNODE_T_SRV_PW's result: how the last ON ended, or how a
+ *         refused OFF went on. @{ */
+#define RCNODE_SPW_TAKEN      0u  /**< acknowledged by the IOmcu */
+#define RCNODE_SPW_REFUSED    1u  /**< refused by the node: why says why */
+#define RCNODE_SPW_NACK       2u  /**< refused by the IOmcu: nack is its NACK code */
+#define RCNODE_SPW_NO_ANSWER  3u  /**< unanswered, or given up on its way */
+#define RCNODE_SPW_TIMEOUT    4u  /**< board 3: the PD mini not at its voltage within 2500ms */
+#define RCNODE_SPW_SUPPLY_OFF 5u  /**< board 3: the PD mini went off while the ON waited */
+#define RCNODE_SPW_PORTS_OFF  6u  /**< a port's OFF refused: PORT_WANT 0, every port off */
+#define RCNODE_SPW_ALL_OFF    7u  /**< an OFF refused with no safer write after it: the all-off writes */
+/** @} */
+
+/** @brief RCNODE_T_SRV_PW's why: the node's reason to refuse an ON. @{ */
+#define RCNODE_SPY_OK           0u  /**< not refused */
+#define RCNODE_SPY_NO_PANEL     1u  /**< no linked central: STANDALONE, PANEL LOST, a link without a held ARM, no KEEPALIVE for 300ms */
+#define RCNODE_SPY_STOP         2u  /**< a STOP latched, or the last KEEPALIVE carried the STOP flag */
+#define RCNODE_SPY_NO_IOMCU     3u  /**< the IOmcu lost or not taken */
+#define RCNODE_SPY_OFF_OWED     4u  /**< the all-off writes or an OFF not yet answered */
+#define RCNODE_SPY_NO_SUPPLY    5u  /**< board 3: SUPPLY not enabled or the PD mini silent */
+#define RCNODE_SPY_SUPPLY_UNSET 6u  /**< board 3: SUPPLY's SET_MV or SET_MA is 0 */
+#define RCNODE_SPY_ON_BUSY      7u  /**< another ON on its way: this one is not sent */
+/** @} */
+
+/** @brief RCNODE_T_SRV_PW's state without board 4's STATE register. */
+#define RCNODE_SPS_NONE 0xFFu
+/** @brief RCNODE_T_SRV_PW's last STATE value: board 4's FAULT (10). */
+#define RCNODE_SPS_MAX  10u
+
+/**
+ * @brief The servo node's rail page and its last ON's end, RCNODE_T_SRV_PW,
+ *        24 bytes, on STREAM every RCNODE_SRV_MS (100ms) on a link whose
+ *        central wrote RCNODE_OP_SRV_PWREP.
+ *
+ * | Byte  | Field     |
+ * |-------|-----------|
+ * | 0-5   | header    |
+ * | 6     | seq_end   |
+ * | 7     | result    |
+ * | 8     | why       |
+ * | 9     | nack      |
+ * | 10-11 | what      |
+ * | 12-13 | want      |
+ * | 14-15 | bec       |
+ * | 16-17 | set_mv    |
+ * | 18    | state     |
+ * | 19    | reason    |
+ * | 20-21 | check     |
+ * | 22-23 | ka_gap_ms |
+ *
+ * seq_end counts the ONs that ended, the node's screen's and a central's
+ * alike, and the OFFs refused; result, why, nack and what describe the
+ * last of them (all 0 before the first).  what is RCNODE_SPT_RAIL or a
+ * port's bit, with 0x4000 added when board 3's PD mini step ended it.
+ * want and bec are POWER's PORT_WANT and BEC.  set_mv is board 4's
+ * RAIL_MV, board 3's SUPPLY SET_MV.  state, reason and check are board 4's
+ * STATE, REASON and CHECK; on board 3, and on board 4 before protocol
+ * 4.44 (no registers 6 to 12), state is RCNODE_SPS_NONE and reason and
+ * check are 0, and board 4's set_mv is 0 (unread).  Every IOmcu field is 0, and state
+ * RCNODE_SPS_NONE, until the IOmcu's IDENTITY is taken.  ka_gap_ms is the
+ * longest time between two KEEPALIVEs the node took in the last full
+ * second, 0 without two, 65535 at most.  The decoder refuses a result,
+ * a why or a state past its last value (a why past 7).
+ */
+typedef struct {
+    rcnode_hdr_t hdr;       /**< seq: the STREAM's */
+    uint8_t      seq_end;   /**< counts the ends, wraps at 256 */
+    uint8_t      result;    /**< RCNODE_SPW_* of the last */
+    uint8_t      why;       /**< RCNODE_SPY_* of the last */
+    uint8_t      nack;      /**< the IOmcu's NACK code with RCNODE_SPW_NACK, else 0 */
+    uint16_t     what;      /**< its target */
+    uint16_t     want;      /**< POWER PORT_WANT */
+    uint16_t     bec;       /**< POWER BEC */
+    uint16_t     set_mv;    /**< the rail's set point, mV; 0 unread */
+    uint8_t      state;     /**< board 4's STATE, 0 to RCNODE_SPS_MAX; RCNODE_SPS_NONE */
+    uint8_t      reason;    /**< board 4's REASON */
+    uint16_t     check;     /**< board 4's CHECK */
+    uint16_t     ka_gap_ms; /**< the longest KEEPALIVE gap in the last second, ms */
+} rcnode_srv_pw_t;
+
+/** @brief RCNODE_T_SRV_WIN flags. @{ */
+#define RCNODE_SWF_SENSE      0x01u  /**< a sense window has closed: swin, the currents and voltages hold it */
+#define RCNODE_SWF_REPEAT     0x02u  /**< swin did not move since the last RCNODE_T_SRV_WIN: the same window again */
+#define RCNODE_SWF_PASS       0x04u  /**< the IOmcu serves PASS: in_us, out_us, src, lost and glitch are its; else out_us is the commanded pulse while ARMED */
+#define RCNODE_SWF_LAPPED     0x08u  /**< PASS FLAGS: the capture's ring lapped in its window */
+#define RCNODE_SWF_SESSION    0x10u  /**< PASS FLAGS: a programming session floods the capture */
+#define RCNODE_SWF_STALL      0x20u  /**< PASS FLAGS: the capture's FIFO dropped a state */
+#define RCNODE_SWF_NO_CAPTURE 0x40u  /**< PASS FLAGS: the capture does not run */
+#define RCNODE_SWF_IOMCU      0x80u  /**< the IOmcu's IDENTITY taken and not lost; without it every IOmcu field is 0 */
+/** @} */
+
+/** @brief RCNODE_T_SRV_WIN's op_res: how the last operation of the panel
+ *         (SETMV, SOURCE, PEAKS, CMD) ended. @{ */
+#define RCNODE_SOR_TAKEN     0u  /**< done: acknowledged by the IOmcu, or the node's own */
+#define RCNODE_SOR_REFUSED   1u  /**< refused by the node: op_why is RCNODE_SOY_* */
+#define RCNODE_SOR_NACK      2u  /**< refused by the IOmcu: op_why is its NACK code */
+#define RCNODE_SOR_NO_ANSWER 3u  /**< unanswered, or given up for the all-off writes */
+/** @} */
+
+/** @brief RCNODE_T_SRV_WIN's op_why with RCNODE_SOR_REFUSED; 1 to 4 are
+ *         RCNODE_SPY_*'s. @{ */
+#define RCNODE_SOY_OK        0u   /**< not refused */
+#define RCNODE_SOY_NO_PANEL  1u   /**< the link not accepted (no ARM held on the node), or no KEEPALIVE for 300ms */
+#define RCNODE_SOY_STOP      2u   /**< a STOP latched or flagged */
+#define RCNODE_SOY_NO_IOMCU  3u   /**< the IOmcu lost or not taken */
+#define RCNODE_SOY_OFF_OWED  4u   /**< the all-off writes not yet answered */
+#define RCNODE_SOY_ARMED     5u   /**< a SOURCE other than OFF while ARMED: the IOmcu takes SOURCE while SAFE only */
+#define RCNODE_SOY_HOLD      6u   /**< a raise of the set point while the rail is on, without RCNODE_SMV_HOLD */
+#define RCNODE_SOY_NO_RAIL   7u   /**< no set point to write: not board 4 at protocol 4.44 or later */
+#define RCNODE_SOY_NO_PASS   8u   /**< no PASS page, or it is not read yet */
+#define RCNODE_SOY_NO_BENCH  9u   /**< CMD: no channel of it is SOURCE BENCH with a PWM slot bound */
+#define RCNODE_SOY_STALE     10u  /**< CMD: older than RCNODE_CMD_STALE_MS when its turn came: not written */
+/** @} */
+
+/** @brief A CMD older than this when the node's turn comes is not written, ms. */
+#define RCNODE_CMD_STALE_MS 150u
+
+/** @brief One channel of RCNODE_T_SRV_WIN, 10 bytes. */
+typedef struct {
+    int16_t  mean_ma; /**< the window's mean current, mA; 0 without current samples */
+    int16_t  max_ma;  /**< its highest current, mA; 0 without */
+    uint16_t mean_mv; /**< its mean port voltage, mV; 0 without voltage samples */
+    uint16_t out_us;  /**< the last pulse out, µs; 0 none, lost or DShot */
+    uint16_t in_us;   /**< the last pulse in, µs; 0 none or lost */
+} rcnode_srv_ch_t;
+
+/**
+ * @brief Every channel's last window, RCNODE_T_SRV_WIN, 124 bytes, on
+ *        STREAM every RCNODE_SRV_WIN_MS times RCNODE_OP_SRV_WINREP's steps
+ *        on a link whose central wrote it.
+ *
+ * | Byte    | Field     |
+ * |---------|-----------|
+ * | 0-5     | header    |
+ * | 6-7     | num       |
+ * | 8-9     | swin      |
+ * | 10-11   | active    |
+ * | 12      | state     |
+ * | 13      | flags     |
+ * | 14-15   | ka_ms     |
+ * | 16-17   | ka_age_ms |
+ * | 18-19   | lost      |
+ * | 20-21   | glitch    |
+ * | 22-23   | have_i    |
+ * | 24-25   | have_v    |
+ * | 26-29   | src       |
+ * | 30      | op_seq    |
+ * | 31      | op        |
+ * | 32      | op_res    |
+ * | 33      | op_why    |
+ * | 34-123  | ch[0..8], 10 bytes each: mean_ma, max_ma, mean_mv, out_us, in_us |
+ *
+ * num counts the packets the node sent on this link, modulo 65536: a
+ * number missing at the central is a packet the radio lost.  swin is the
+ * IOmcu's sense window (SENSE_WIN_A WINDOW).  active: bit k, channel k is
+ * active by the IOmcu's rule (PASS-THROUGH, a bound OUTPUTS slot, or a
+ * programming port with a function).  state is RCNODE_T_SRV's arm field.
+ * ka_ms echoes the clock of the last RCNODE_OP_SRV_KAT the node took, and
+ * ka_age_ms is the time from its arrival to this packet, 65535 at most;
+ * both 0 before the first.  The central's round trip is its clock less
+ * ka_ms, and the radio's share of it that less ka_age_ms.  lost and
+ * glitch are PASS LOST and GLITCH.  have_i and have_v: bit k, channel k's
+ * window holds current samples, voltage samples.  src: 2 bits a channel,
+ * channel k at bits 2k and 2k+1, RCNODE_SSRC_*; 0 without PASS.  op_seq
+ * counts the operations that ended (SETMV, SOURCE, PEAKS, CMD), wrapping
+ * at 256; op, op_res and op_why describe the last (all 0 before the
+ * first).  The encoder and the decoder refuse a state past
+ * RCNODE_SRV_ARM_ASK, a mask bit past channel 8, a src value past
+ * RCNODE_SSRC_BENCH or a bit past channel 8's, and an op_res past
+ * RCNODE_SOR_NO_ANSWER.
+ */
+typedef struct {
+    rcnode_hdr_t    hdr;        /**< seq: the STREAM's */
+    uint16_t        num;        /**< the packet's number on this link */
+    uint16_t        swin;       /**< the IOmcu's sense window */
+    uint16_t        active;     /**< bit k: channel k active */
+    uint8_t         state;      /**< RCNODE_SRV_SAFE to RCNODE_SRV_ARM_ASK */
+    uint8_t         flags;      /**< RCNODE_SWF_* */
+    uint16_t        ka_ms;      /**< the last RCNODE_OP_SRV_KAT's clock */
+    uint16_t        ka_age_ms;  /**< ms from its arrival to this packet */
+    uint16_t        lost;       /**< bit k: input k lost */
+    uint16_t        glitch;     /**< bit k: a glitch on input k in PASS's window */
+    uint16_t        have_i;     /**< bit k: current samples */
+    uint16_t        have_v;     /**< bit k: voltage samples */
+    uint32_t        src;        /**< RCNODE_SSRC_* of channel k at bits 2k */
+    uint8_t         op_seq;     /**< operations ended, wrapping */
+    uint8_t         op;         /**< the last one's RCNODE_OP_SRV_* */
+    uint8_t         op_res;     /**< RCNODE_SOR_* */
+    uint8_t         op_why;     /**< RCNODE_SOY_*, or the IOmcu's NACK code */
+    rcnode_srv_ch_t ch[RCNODE_SRV_CH]; /**< S1 first */
+} rcnode_srv_win_t;
+
+/** @brief One input of RCNODE_T_SRV_PASS, 6 bytes. */
+typedef struct {
+    uint16_t period_us; /**< the frame period, µs; 0 not known */
+    uint16_t missed;    /**< frames missed since PASS_STAT's RESET, 65535 at most */
+    uint16_t frames;    /**< pulses taken since it, modulo 65536 */
+} rcnode_srv_in_t;
+
+/**
+ * @brief Every input's counts, RCNODE_T_SRV_PASS, 62 bytes, on STREAM every
+ *        RCNODE_SRV_PASS_MS (500ms) on a link whose central wrote
+ *        RCNODE_OP_SRV_WINREP, while the IOmcu serves PASS_STAT.
+ *
+ * | Byte   | Field    |
+ * |--------|----------|
+ * | 0-5    | header   |
+ * | 6-7    | glitches |
+ * | 8-61   | in[0..8], 6 bytes each: period_us, missed, frames |
+ *
+ * The IOmcu's PASS_STAT as the node last read it.  glitches counts the
+ * highs not taken on all inputs since the last RESET, 65535 at most.
+ */
+typedef struct {
+    rcnode_hdr_t    hdr;       /**< seq: the STREAM's */
+    uint16_t        glitches;  /**< PASS_STAT GLITCHES */
+    rcnode_srv_in_t in[RCNODE_SRV_CH]; /**< IN1 first */
+} rcnode_srv_pass_t;
 
 /** @brief What rcnode_shunt_sync() tells the central to do. */
 typedef enum {
@@ -593,6 +1103,11 @@ typedef struct {
         rcnode_info_t       info;    /**< RCNODE_T_INFO */
         rcnode_config_t     config;  /**< RCNODE_T_CONFIG */
         rcnode_ang_t        ang;     /**< RCNODE_T_ANG */
+        rcnode_srv_t        srv;     /**< RCNODE_T_SRV */
+        rcnode_srv_pw_t     srv_pw;  /**< RCNODE_T_SRV_PW */
+        rcnode_srv_win_t    srv_win; /**< RCNODE_T_SRV_WIN */
+        rcnode_srv_pass_t   srv_pass; /**< RCNODE_T_SRV_PASS */
+        rcnode_ang_set_t    ang_set; /**< RCNODE_T_ANG_SET */
     } u;  /**< the decoded packet, its own hdr included */
 } rcnode_pkt_t;
 
@@ -719,7 +1234,16 @@ size_t rcnode_enc_ctl(const rcnode_ctl_t *c, uint8_t *out, size_t cap);
  * count, an rpm or a shunt out of range, a language other than
  * RCNODE_LANG_EN and RCNODE_LANG_DE, a name rcnode_uname_ok() refuses, an
  * INA228 address rcnode_i228_ok() refuses, a range choice
- * rcnode_range_ok() refuses, or a LENGTH rcnode_len_ok() refuses.
+ * rcnode_range_ok() refuses, a LENGTH rcnode_len_ok() refuses, a
+ * KEEPALIVE flag outside RCNODE_KA_ALL, an ARM value of 0, or a
+ * SRV_POWER whose ON byte is not 0 or 1 or whose target is not
+ * RCNODE_SPT_RAIL or exactly one bit of RCNODE_SPT_PORTS, a SRV_WINREP
+ * past RCNODE_WIN_STEPS_MAX, a SRV_KAT flag outside RCNODE_KA_ALL, a
+ * SRV_SETMV flag outside RCNODE_SMV_ALL or a set point outside
+ * RCNODE_SMV_MIN to RCNODE_SMV_MAX, a SRV_SOURCE past RCNODE_SSRC_BENCH or
+ * with a mask of 0 or past channel 8, a SRV_PEAKS of 0 or outside
+ * RCNODE_SPK_ALL, or a SRV_CMD command over RCNODE_CMD_MAX but
+ * RCNODE_CMD_NONE.
  */
 rcnode_err_t rcnode_dec_ctl(const uint8_t *b, size_t n, rcnode_ctl_t *out);
 
@@ -730,8 +1254,10 @@ rcnode_err_t rcnode_dec_ctl(const uint8_t *b, size_t n, rcnode_ctl_t *out);
  * @param op RCNODE_OP_*.
  * @return true for RUN, SLEEP, OFF, CONFIG, NAME and ROLE on the power
  * and balance roles, LANG, SHUNT, I228 and RANGE on the power role, BLADES
- * and RPM on the balance role, and RUN, OFF, CONFIG, NAME, ROLE, ZERO and
- * LENGTH on the angle role.
+ * and RPM on the balance role, RUN, OFF, CONFIG, NAME, ROLE, ZERO and
+ * LENGTH on the angle role, and LANG, SRV_KA, SRV_STOP, SRV_ARM,
+ * SRV_SAFE, SRV_PWREP, SRV_POWER, SRV_WINREP, SRV_KAT, SRV_SETMV,
+ * SRV_SOURCE, SRV_PEAKS and SRV_CMD on the servo role.
  */
 bool rcnode_ctl_for_role(uint8_t role, uint8_t op);
 
@@ -824,6 +1350,28 @@ uint8_t rcnode_adcrange_for(uint8_t choice, uint32_t shunt_uohm);
 size_t rcnode_enc_ang(const rcnode_ang_t *p, uint8_t *out, size_t cap);
 
 /**
+ * @brief Encode RCNODE_T_ANG_SET.
+ *
+ * @param p The packet; hdr.type is ignored.
+ * @param out The destination.
+ * @param cap Its size.
+ * @return RCNODE_ANG_SET_LEN, or 0 for a NULL argument, a short buffer,
+ *         an axis other than RCNODE_AXIS_*, an ARC SCALE rcnode_arc_ok()
+ *         refuses, a LENGTH rcnode_len_ok() refuses, a state past
+ *         RCNODE_ACS_REFUSED, a face past 5 but 0xFF, or held_ms over 2000.
+ */
+size_t rcnode_enc_ang_set(const rcnode_ang_set_t *p, uint8_t *out,
+                          size_t cap);
+
+/**
+ * @brief Whether an ARC SCALE is one of the node's choices.
+ *
+ * @param deg The scale, °.
+ * @return true for 10, 20, 30, 45, 60 and 90.
+ */
+bool rcnode_arc_ok(uint8_t deg);
+
+/**
  * @brief An angle field in degrees.
  *
  * @param cdeg The field, 0.01° steps.
@@ -838,6 +1386,58 @@ float rcnode_ang_deg(int16_t cdeg);
  * @return steps / 10000.
  */
 float rcnode_ang_g(uint16_t steps);
+
+/**
+ * @brief Encode RCNODE_T_SRV.
+ *
+ * @param p The frame; hdr.type is ignored.
+ * @param out The destination.
+ * @param cap Its size.
+ * @return RCNODE_SRV_LEN, or 0 for a NULL argument, a short buffer, or a
+ *         panel or arm field past its last value.
+ */
+size_t rcnode_enc_srv(const rcnode_srv_t *p, uint8_t *out, size_t cap);
+
+/**
+ * @brief Encode RCNODE_T_SRV_PW.
+ *
+ * @param p The packet; hdr.type is ignored.
+ * @param out The destination.
+ * @param cap Its size.
+ * @return RCNODE_SRV_PW_LEN, or 0 for a NULL argument, a short buffer, or a
+ *         result, why or state past its last value.
+ */
+size_t rcnode_enc_srv_pw(const rcnode_srv_pw_t *p, uint8_t *out, size_t cap);
+
+/**
+ * @brief Encode RCNODE_T_SRV_WIN.
+ *
+ * @param p The packet; hdr.type is ignored.
+ * @param out The destination.
+ * @param cap Its size.
+ * @return RCNODE_SRV_WIN_LEN, or 0 for a NULL argument, a short buffer, or
+ *         a field the layout's text refuses.
+ */
+size_t rcnode_enc_srv_win(const rcnode_srv_win_t *p, uint8_t *out, size_t cap);
+
+/**
+ * @brief Encode RCNODE_T_SRV_PASS.
+ *
+ * @param p The packet; hdr.type is ignored.
+ * @param out The destination.
+ * @param cap Its size.
+ * @return RCNODE_SRV_PASS_LEN, or 0 for a NULL argument or a short buffer.
+ */
+size_t rcnode_enc_srv_pass(const rcnode_srv_pass_t *p, uint8_t *out, size_t cap);
+
+/**
+ * @brief Channel @p k's source in RCNODE_T_SRV_WIN's src.
+ *
+ * @param src The field.
+ * @param k   The channel, 0 to 8.
+ * @return RCNODE_SSRC_*; RCNODE_SSRC_OFF past channel 8.
+ */
+uint8_t rcnode_srv_src(uint32_t src, unsigned k);
 
 /**
  * @brief The update kind of the image a node runs, from RCNODE_T_CONFIG's
@@ -1142,8 +1742,8 @@ size_t rcnode_rsp_build_named(uint8_t role, const uint8_t addr[6],
                               const char *uname, uint8_t *out, size_t cap);
 
 /**
- * @brief The role a node's name names: "rcbench-pwr-", "rcbench-bal-" or
- * "rcbench-ang-" at its start.
+ * @brief The role a node's name names: "rcbench-pwr-", "rcbench-bal-",
+ * "rcbench-srv-" or "rcbench-ang-" at its start.
  *
  * @param name The name, NUL-terminated; NULL names none.
  * @return RCNODE_ROLE_*, 0 for another name.
@@ -1152,9 +1752,9 @@ uint8_t rcnode_name_role(const char *name);
 
 /**
  * @brief The role a report's advertising or scan response names: the
- * manufacturer data first, else a name "rcbench-pwr-", "rcbench-bal-" or
- * "rcbench-ang-", else the service UUID with no role (0 returned with true).
- * The servo node's role, 3, names no role here: its report matches with 0.
+ * manufacturer data first, else a name "rcbench-pwr-", "rcbench-bal-",
+ * "rcbench-srv-" or "rcbench-ang-", else the service UUID with no role (0
+ * returned with true).
  *
  * @param ad The AD (advertising data) bytes.
  * @param len Their count.
@@ -1171,10 +1771,9 @@ bool rcnode_adv_match(const uint8_t *ad, size_t len, uint8_t *role);
  *
  * @param ad The AD (advertising data) bytes.
  * @param len Their count.
- * @return RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE or RCNODE_ROLE_ANGLE; 0
- * for the servo node's role, without the rcnode
- * manufacturer data, for a structure whose length runs past the end, or
- * for NULL.
+ * @return RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE, RCNODE_ROLE_SERVO or
+ * RCNODE_ROLE_ANGLE; 0 without the rcnode manufacturer data, for a
+ * structure whose length runs past the end, or for NULL.
  */
 uint8_t rcnode_adv_maker_role(const uint8_t *ad, size_t len);
 

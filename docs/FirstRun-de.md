@@ -115,6 +115,8 @@ nicht liest ([unten](#die-sd-karte-von-0210-und-älter)).
 | --- | --- | --- |
 | `rcbench-iomcu-vX.Y.Z.zip` | `rcbench-iomcu-install.uf2`, `rcbench-iomcu.uf2`, `rcbench-iomcu-pt.uf2`, `rcbench-iomcu.bin`, `rcbench-iomcu.elf` | das USB-Laden des IOmcu: `rcbench-iomcu-install.uf2` |
 | `rcbench-iomcu-rbmod-vX.Y.Z.zip` | dieselben fünf Dateien, benannt `rcbench-iomcu-rbmod-*` | den IOmcu auf dem rbmod-Carrier ([Link: Boards mit verlöteten Pins](Link-de.md#boards-mit-verlöteten-pins)): `rcbench-iomcu-rbmod-install.uf2` |
+| `rcbench-iomcu-rsn9-vX.Y.Z.zip` | dieselben fünf Dateien, benannt `rcbench-iomcu-rsn9-*`, für 2MB Flash | den RP2354B auf dem rsn9-Carrier ([Link: Der rsn9-Carrier](Link-de.md#der-rsn9-carrier)): `rcbench-iomcu-rsn9-install.uf2` über die USB-C-Buchse J301 des Carriers; BOOTSEL ist SW202, RUN ist SW201 |
+| `rcbench-iomcu-rsn9-console-vX.Y.Z.zip` | dieselben fünf Dateien, benannt `rcbench-iomcu-rsn9-console-*` | das Konsolen-Image des rsn9-Carriers ([Die Prüfstandskonsole](BenchConsole-de.md#die-inbetriebnahme-des-rsn9-carriers)): jede Link-Page über den USB-Port, ohne Bestätigung ([Sicherheit](Safety-de.md#das-rsn9-konsolen-image)) |
 | `rcbench-panel-p4-vX.Y.Z.zip` | `flash_args`, `bootloader/bootloader.bin`, `partition_table/partition-table.bin`, `ota_data_initial.bin`, `rcbench-panel.bin`, `rcbench-panel-merged.bin`, `rcbench-panel.elf`, `NOTICE`, `LICENSE` | den USB-Flash des Panels |
 | `rcbench-panel-p4-vX.Y.Z.bin` | die Anwendung des Panels allein, mit den zwei IOmcu-Images, die es über CAN anbietet | ein Update über WLAN; nicht für USB |
 | `SHA256SUMS` | die SHA-256 (Secure Hash Algorithm) der vier Dateien oben | die Prüfung in Schritt 1 |
@@ -194,7 +196,7 @@ ins Menü in der Simulation ([Den Link in Betrieb nehmen](Bringup-de.md#der-bus-
 
 Ein IOmcu mit 0.19.0 oder neuer hat die Partitionstabelle von seinem
 USB-Laden und bekommt das Image, das das Panel trägt, über CAN. Das
-Link-Protokoll des Panels ist 4.42, und ein IOmcu mit 0.19.0 oder neuer
+Link-Protokoll des Panels ist 4.46, und ein IOmcu mit 0.19.0 oder neuer
 spricht 4.22 oder neuer: die Hauptversion, 4, ist gleich, also verbinden
 sich beide Platinen vor und nach dem Update.
 
@@ -1129,7 +1131,7 @@ gewählt, nicht gemessen.
 | Panel bootet, aber keine `boardart`-Partition | Nur die App über eine alte Tabelle geflasht. Merge-bin bei Offset 0. |
 | Output geht nach 500ms in die Mitte | Kein Fehler: in diesen Kanal hat nichts geschrieben, also ist er in seine Ruhelage gegangen: Mitte beim Servo, null beim Motor. Die Impulse laufen weiter, solange der Prüfstand ARMED ist |
 | Impulse hören ganz auf | Nicht der Timeout. Etwas hat den Pin freigegeben, auf SAFE geschaltet oder den Prüfstand gestoppt |
-| `sense flags` ohne 0x0100, ein Bauteil freigegeben | Der I2C-Block hat auf diesen Pins nicht geöffnet. Sie müssen SDA und SCL eines Blocks sein: die GPIO-Nummer von SDA mod 4 ist 0 oder 2, SCL die nächste |
+| `sense flags` ohne 0x0100, ein Bauteil freigegeben | Der I2C-Block hat auf diesen Pins nicht geöffnet. Sie müssen SDA und SCL eines Blocks sein: die GPIO-Nummer von SDA mod 4 ist 0 oder 2, die von SCL 1 oder 3 auf demselben Block ((GPIO / 2) mod 2) |
 | `sense flags` 0x0200, das bleibt | SDA oder SCL low gehalten: ein unversorgtes Modul klemmt den Bus, ein Pull-up fehlt, oder ein Kurzschluss |
 | `sense present 0x0000` bei offenem Bus | Nichts antwortet: Pull-ups fehlen, Module unversorgt, oder SDA und SCL vertauscht |
 

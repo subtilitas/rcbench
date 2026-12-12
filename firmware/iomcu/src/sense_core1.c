@@ -18,6 +18,9 @@
 
 #include "sense_i2c.h"
 #include "tone_core1.h"
+#if SENSE_I2C_SHARED
+#include "rsn9_pins.h"
+#endif
 #if SENSE_TRACE
 #include "sense_trace_hw.h"
 #endif
@@ -124,6 +127,12 @@ static void core1_main(void)
     /* First: the flash store may not stop this core before it can be
      * parked in RAM. */
     (void)flash_safe_execute_core_init();
+#if SENSE_I2C_SHARED
+    /* Board 4: I2C0 open for good, the rail controller's bus as well as
+     * SENSE's (sense_i2c.h).  A block that does not open leaves core 0's
+     * transactions answered SENSE_I2C_OUT_NO_BUS. */
+    (void)sense_i2c_pin((uint8_t)RSN9_PIN_I2C0_SDA, (uint8_t)RSN9_PIN_I2C0_SCL);
+#endif
 
     const sense_svc_io_t io = {
         .sched = { .i2c     = { sense_i2c_read, sense_i2c_write, NULL },
@@ -145,6 +154,9 @@ static void core1_main(void)
          * rather than running the missed ones back to back. */
         while ((int64_t)(time_us_64() - next) < 0) {
             tight_loop_contents();
+#if SENSE_I2C_SHARED
+            sense_i2c_serve();      /* core 0's transaction, between ticks */
+#endif
         }
         const uint64_t now = time_us_64();
         next = (now - next >= SENSE_TICK_US) ? now + SENSE_TICK_US
@@ -178,6 +190,9 @@ static void core1_main(void)
 bool sense_core1_start(const sense_cmd_t *first)
 {
     s_lock = spin_lock_instance((uint)spin_lock_claim_unused(true));
+#if SENSE_I2C_SHARED
+    sense_i2c_share_init();
+#endif
     s_order = *first;
     multicore_launch_core1_with_stack(core1_main, s_stack, sizeof(s_stack));
     const uint64_t until = time_us_64() + SENSE_CORE1_START_MS * 1000u;

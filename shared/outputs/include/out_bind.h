@@ -66,6 +66,9 @@ typedef enum {
     /** @brief The remote servo node: a Waveshare Core2350B (RP2350B) on its
      *         carrier, soldered pins (out_board_rsn.c). */
     OUTBIND_BOARD_RSN = 3,
+    /** @brief The rsn9 carrier: an RP2354B soldered on the remote servo
+     *         node's carrier, soldered pins (out_board_rsn9.c). */
+    OUTBIND_BOARD_RSN9 = 4,
 } outbind_board_id_t;
 
 /** @brief The most pins any board in this build brings out: the remote
@@ -199,6 +202,11 @@ typedef struct {
     /** @brief The SENSE_LIMIT each channel starts at when a kept record
      *         holds none on any of the board's channels, mA; 0: none. */
     uint16_t limit_ma;
+    /** @brief Another master on the bus owns the parts' set-up (the rsn9
+     *         carrier's rail controller): SENSE reads their shunt and bus
+     *         registers only and writes nothing to them
+     *         (board_fix_ina_ro()). */
+    bool     ro;
 } outbind_ina_t;
 
 /**

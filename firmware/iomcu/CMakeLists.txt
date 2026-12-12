@@ -11,6 +11,13 @@ cmake_minimum_required(VERSION 3.13)
 # Area Network), I2C (Inter-Integrated Circuit), the encoder, the load gates
 # and the safety line come to 27 to 32 GPIO (general-purpose input/output),
 # and a Pico 2 brings out 26.
+# The rsn9 carrier's RP2354B has a board header of its own
+# (boards/rcbench_rsn9.h: 2MB flash in the package, no PSRAM), chosen here
+# because the SDK reads PICO_BOARD before IOMCU_BOARD's branch below.
+if(NOT DEFINED PICO_BOARD AND IOMCU_BOARD STREQUAL "rsn9")
+    set(PICO_BOARD_HEADER_DIRS "${CMAKE_CURRENT_LIST_DIR}/boards")
+    set(PICO_BOARD rcbench_rsn9)
+endif()
 if(NOT DEFINED PICO_BOARD)
     set(PICO_BOARD pimoroni_pico_plus2_rp2350)
 endif()
@@ -56,7 +63,8 @@ add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/openyge" openyge)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/pdmini"  pdmini)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/phase_tap" phase_tap)
 # The remote servo node's pass-through: the decoder and the ring reader,
-# and on board 3 the PIO programs and their driver (src/iomcu_pass.c).
+# and on boards 3 and 4 the PIO programs and their driver
+# (src/iomcu_pass.c).
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/passthru" passthru)
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/kst"     kst)
 # The Hitec wire's core and pin driver, which the HITEC page runs
@@ -95,13 +103,18 @@ add_executable(rcbench-iomcu
     # The remote servo node's stepping check, POWER page and switches; on
     # the other boards its functions do nothing.
     src/iomcu_rsn.c
-    # Its pass-through: the PASS and PASS_STAT pages and the capture.
+    # The pass-through of boards 3 and 4: the PASS and PASS_STAT pages and
+    # the capture.
     src/iomcu_pass.c
     src/iomcu_report.c
     src/xl2515.c
     src/out_pwm.c
     src/outputs_hw.c
     src/iomcu_rsn_pio.c
+    # The rsn9 carrier's pads, ADC sampler and rail pins, and its POWER
+    # page and rail controller; on the other boards both are empty.
+    src/iomcu_rsn9_hw.c
+    src/iomcu_rsn9.c
     src/port_park.c
     src/out_store.c
     src/update_hw.c
@@ -122,32 +135,55 @@ target_include_directories(rcbench-iomcu PRIVATE include src)
 # the module's image is rcbench-iomcu.*, a carrier's rcbench-iomcu-<board>.*,
 # so no two share a file name.  The rsn image runs on the default
 # PICO_BOARD: pimoroni_pico_plus2_rp2350 is an RP2350B with 16MB flash and
-# its PSRAM's chip select on GPIO 47, as the Core2350B1 is.
-set(IOMCU_BOARD "rp2350_can" CACHE STRING "Board the image is for: rp2350_can, rbmod or rsn")
-set_property(CACHE IOMCU_BOARD PROPERTY STRINGS rp2350_can rbmod rsn)
+# its PSRAM's chip select on GPIO 47, as the Core2350B1 is.  rsn9 is the
+# rsn9 carrier's RP2354B (shared/outputs/out_board_rsn9.c), on its own
+# board header and partitions-rsn9.json for the 2MB in the package.
+set(IOMCU_BOARD "rp2350_can" CACHE STRING "Board the image is for: rp2350_can, rbmod, rsn or rsn9")
+set_property(CACHE IOMCU_BOARD PROPERTY STRINGS rp2350_can rbmod rsn rsn9)
+set(iomcu_pt_file "${CMAKE_CURRENT_LIST_DIR}/partitions.json")
 if(IOMCU_BOARD STREQUAL "rp2350_can")
     set(iomcu_out rcbench-iomcu)
     target_compile_definitions(rcbench-iomcu PRIVATE IOMCU_BOARD_RBMOD=0
-                                                     IOMCU_BOARD_RSN=0)
+                                                     IOMCU_BOARD_RSN=0
+                                                     IOMCU_BOARD_RSN9=0)
 elseif(IOMCU_BOARD STREQUAL "rbmod")
     set(iomcu_out rcbench-iomcu-rbmod)
     target_compile_definitions(rcbench-iomcu PRIVATE IOMCU_BOARD_RBMOD=1
-                                                     IOMCU_BOARD_RSN=0)
+                                                     IOMCU_BOARD_RSN=0
+                                                     IOMCU_BOARD_RSN9=0)
 elseif(IOMCU_BOARD STREQUAL "rsn")
     set(iomcu_out rcbench-iomcu-rsn)
     target_compile_definitions(rcbench-iomcu PRIVATE IOMCU_BOARD_RBMOD=0
-                                                     IOMCU_BOARD_RSN=1)
+                                                     IOMCU_BOARD_RSN=1
+                                                     IOMCU_BOARD_RSN9=0)
+elseif(IOMCU_BOARD STREQUAL "rsn9")
+    set(iomcu_out rcbench-iomcu-rsn9)
+    set(iomcu_pt_file "${CMAKE_CURRENT_LIST_DIR}/partitions-rsn9.json")
+    target_compile_definitions(rcbench-iomcu PRIVATE IOMCU_BOARD_RBMOD=0
+                                                     IOMCU_BOARD_RSN=0
+                                                     IOMCU_BOARD_RSN9=1
+                                                     IOMCU_FLASH_BYTES=0x200000u
+                                                     SENSE_I2C_SHARED=1)
+    # The rail controller (shared/rsn9) and the TPS55285's register codec
+    # it writes through, in this image only.
+    add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/tps55285" tps55285)
+    add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../shared/rsn9" rsn9)
+    target_compile_options(rcbench_rsn9 PRIVATE -Wall -Wextra -Werror -Wshadow)
+    target_link_libraries(rcbench-iomcu hardware_adc rcbench_rsn9)
 else()
-    message(FATAL_ERROR "IOMCU_BOARD=${IOMCU_BOARD}: rp2350_can, rbmod or rsn")
+    message(FATAL_ERROR "IOMCU_BOARD=${IOMCU_BOARD}: rp2350_can, rbmod, rsn or rsn9")
 endif()
 set_target_properties(rcbench-iomcu PROPERTIES OUTPUT_NAME ${iomcu_out})
 
-# Board 3's pass-through on the chip: MIRROR and CAPTURE in PIO0 and the
-# 64KiB ring of their two DMA channels, in the rsn image only.  The
+# The pass-through of boards 3 and 4 on the chip: MIRROR and CAPTURE in
+# PIO0 and the 64KiB ring of their two DMA channels, in the rsn and rsn9
+# images only; the rsn9 console image leaves it out, as its RAM does not
+# hold the ring beside the console (IOMCU_PASS, src/iomcu.h).  The
 # programs as pioasm assembles them must be the ones the host suite runs
 # (test/host/test_pass_pio.c, fixtures/pass_mirror_words.txt and
 # fixtures/pass_capture_words.txt).
-if(IOMCU_BOARD STREQUAL "rsn")
+if(IOMCU_BOARD STREQUAL "rsn"
+   OR (IOMCU_BOARD STREQUAL "rsn9" AND NOT IOMCU_CONSOLE))
     target_link_libraries(rcbench-iomcu rcbench_passthru_rp2350)
     foreach(prog pass_mirror pass_capture)
         add_custom_command(TARGET rcbench-iomcu PRE_LINK
@@ -162,13 +198,14 @@ if(IOMCU_BOARD STREQUAL "rsn")
 endif()
 
 # The link's transport (src/iomcu_link.h): CAN (Controller Area Network)
-# through the XL2515 on boards 1 and 2, UART0 at 1Mbaud on board 3 (rsn).
+# through the XL2515 on boards 1 and 2, UART0 at 1Mbaud on boards 3 (rsn)
+# and 4 (rsn9).
 # Empty takes the board's; `can` or `uart` names one, as for a bring-up of
 # the UART transport on the module wired by hand.
 set(IOMCU_LINK "" CACHE STRING "Link transport: empty for the board's, can or uart")
 set_property(CACHE IOMCU_LINK PROPERTY STRINGS "" can uart)
 if(IOMCU_LINK STREQUAL "")
-    if(IOMCU_BOARD STREQUAL "rsn")
+    if(IOMCU_BOARD STREQUAL "rsn" OR IOMCU_BOARD STREQUAL "rsn9")
         set(iomcu_link uart)
     else()
         set(iomcu_link can)
@@ -234,7 +271,9 @@ endif()
 # A bench build that reads command lines on the USB console and reads and
 # writes link pages through the page handlers the link uses
 # (shared/outputs/page_console.h, docs/BenchConsole.md).  Off in every
-# image that is released: with it off the image holds no console code.
+# image that is released, except the rsn9 console image, which a release
+# carries as an asset of its own: with it off the image holds no console
+# code.
 # The trace build reads the same console, so the two are not built
 # together.
 option(IOMCU_CONSOLE "Read and write link pages from the USB console" OFF)
@@ -244,9 +283,17 @@ if(IOMCU_CONSOLE AND SENSE_TRACE)
 endif()
 if(IOMCU_CONSOLE)
     target_sources(rcbench-iomcu PRIVATE src/console_hw.c src/ewline_console.c
-                                         src/oyline_console.c)
+                                         src/oyline_console.c src/rsn9_console.c)
     target_link_libraries(rcbench-iomcu pico_rand)
     target_compile_definitions(rcbench-iomcu PRIVATE IOMCU_CONSOLE=1)
+    # The rsn9 console image is released beside the rsn9 image (its own
+    # asset, docs/BenchConsole.md), so its files carry a name of their own:
+    # rcbench-iomcu-rsn9-console.*.  Every other console image keeps its
+    # board's name and is not released.
+    if(IOMCU_BOARD STREQUAL "rsn9")
+        set(iomcu_out rcbench-iomcu-rsn9-console)
+        set_target_properties(rcbench-iomcu PROPERTIES OUTPUT_NAME ${iomcu_out})
+    endif()
 else()
     target_compile_definitions(rcbench-iomcu PRIVATE IOMCU_CONSOLE=0)
 endif()
@@ -392,13 +439,15 @@ target_compile_definitions(rcbench-iomcu PRIVATE
 # 0x0.  Two equal slots A and B for the image, the output store's own data
 # partition after them, and the last 8KiB of the 4MB part left unused: the
 # RP2350-E10 workaround block of an A2 chip's UF2 can erase the last sector.
+# The rsn9 image takes partitions-rsn9.json, the same layout in 2MB: slots
+# of 1012KiB.
 # The offsets reach the code as compile definitions, so out_store.c and the
 # update pages cannot disagree with the table.
-file(READ "${CMAKE_CURRENT_LIST_DIR}/partitions.json" iomcu_pt_json)
+file(READ "${iomcu_pt_file}" iomcu_pt_json)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-             "${CMAKE_CURRENT_LIST_DIR}/partitions.json")
+             "${iomcu_pt_file}")
 set_property(TARGET rcbench-iomcu APPEND PROPERTY LINK_DEPENDS
-             "${CMAKE_CURRENT_LIST_DIR}/partitions.json")
+             "${iomcu_pt_file}")
 function(iomcu_pt_bytes index field out)
     string(JSON v GET "${iomcu_pt_json}" partitions ${index} ${field})
     string(REGEX REPLACE "[kK]$" "" kib "${v}")
@@ -445,7 +494,8 @@ pico_hash_binary(rcbench-iomcu)
 pico_add_extra_outputs(rcbench-iomcu)
 
 # The image has to fit one slot of the module fitted, not the flash the
-# board file names (sixteen megabytes): 2036KiB = 2084864 bytes.
+# board file names (sixteen megabytes): 2036KiB = 2084864 bytes, 1012KiB =
+# 1036288 bytes on rsn9.
 add_custom_command(TARGET rcbench-iomcu POST_BUILD
     COMMAND ${CMAKE_COMMAND}
             -DIMAGE=$<TARGET_FILE_DIR:rcbench-iomcu>/${iomcu_out}.bin
@@ -459,7 +509,7 @@ add_custom_command(TARGET rcbench-iomcu POST_BUILD
 # that has the table already.
 add_custom_command(TARGET rcbench-iomcu POST_BUILD
     COMMAND picotool partition create --quiet
-            "${CMAKE_CURRENT_LIST_DIR}/partitions.json"
+            "${iomcu_pt_file}"
             "$<TARGET_FILE_DIR:rcbench-iomcu>/${iomcu_out}-pt.uf2"
     COMMAND picotool uf2 combine --quiet
             "$<TARGET_FILE_DIR:rcbench-iomcu>/${iomcu_out}-pt.uf2"
@@ -471,6 +521,6 @@ add_custom_command(TARGET rcbench-iomcu POST_BUILD
     VERBATIM)
 
 # The logic analyser image, rcbench-iomcu-la, on boards 1 and 2.
-if(NOT IOMCU_BOARD STREQUAL "rsn")
+if(NOT IOMCU_BOARD STREQUAL "rsn" AND NOT IOMCU_BOARD STREQUAL "rsn9")
     include("${CMAKE_CURRENT_LIST_DIR}/cmake/la_image.cmake")
 endif()

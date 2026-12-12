@@ -72,6 +72,10 @@
  * that OFF whatever the rest of it is answered.  A lost heartbeat, the
  * link failsafe and a trip are not held (power_off(), prog_rail_off()).
  *
+ * Board 4 keeps this state and every rule that reads only the POWER page,
+ * with the rail controller's converter in the PD mini's place
+ * (shared/rsn9/include/rsn9_prog.h).
+ *
  * Pure logic, host-tested in test_prog_rail, test_prog_rail_kst and
  * test_prog_rail_hitec.
  *
@@ -123,6 +127,8 @@ typedef enum {
     PROG_RAIL_THROTTLE,      /**< the port's output is a throttle          */
     PROG_RAIL_BEC,           /**< the BEC check found a port at 0.5V       */
     PROG_RAIL_OTHERS,        /**< no switches and another channel active   */
+    PROG_RAIL_CONTROLLER,    /**< board 4 only: the rail controller cannot
+                                  start (rsn9_prog.h)                      */
 } prog_rail_refusal_t;
 
 /** @brief What a session is judged against, besides the pages. */
@@ -279,6 +285,62 @@ bool prog_rail_set(prog_rail_t *r, power_page_t *pg, supply_page_t *sp,
                    const prog_rail_ctx_t *ctx, uint32_t now);
 
 /**
+ * @brief Whether a POWER write is one of PORT_SET or PORT_CLR (4.45).
+ *
+ * @param off  First register.
+ * @param n    Registers.
+ * @param in   The values.
+ * @param bits Receives the bits.
+ * @param set  Receives true for PORT_SET.
+ * @return     -1 for another write; 0 for PORT_SET or PORT_CLR alone;
+ *             LINK_NACK_BAD_RANGE for a write that reaches register 13 or
+ *             14 with others, LINK_NACK_BAD_VALUE for a bit past port 9.
+ */
+int prog_rail_bits(uint8_t off, uint8_t n, const uint16_t *in, uint16_t *bits,
+                   bool *set);
+
+/**
+ * @brief PORT_WANT as the page reads it: the panel's bits and, with the
+ *        switches, the session's claimed bit.
+ *
+ * @param r  The state.
+ * @param pg The POWER page.
+ * @return   The bits.
+ */
+uint16_t prog_rail_shown(const prog_rail_t *r, const power_page_t *pg);
+
+/**
+ * @brief PORT_CLR: the bits cleared, always taken.  Clearing the session's
+ *        claimed bit is the panel's OFF of its output, as a PORT_WANT
+ *        write without it; a port held on for a write stays on.
+ *
+ * @param r    The state.
+ * @param pg   The POWER page.
+ * @param bits The bits.
+ * @param now  The clock, ms: an OFF held for a write counts from here.
+ */
+void prog_rail_clear(prog_rail_t *r, power_page_t *pg, uint16_t bits,
+                     uint32_t now);
+
+/**
+ * @brief Board 3's POWER write: PORT_SET as prog_rail_write() of PORT_WANT
+ *        as shown with the bits added, PORT_CLR as prog_rail_clear(),
+ *        anything else as prog_rail_write().
+ *
+ * @param r    The state.
+ * @param pg   The POWER page.
+ * @param off  First register.
+ * @param n    Registers.
+ * @param in   The values.
+ * @param ctx  What the write is judged against.
+ * @param now  The clock, ms.
+ * @return     0 or a LINK_NACK_* code.
+ */
+uint8_t prog_rail_page_write(prog_rail_t *r, power_page_t *pg, uint8_t off,
+                             uint8_t n, const uint16_t *in,
+                             const prog_rail_ctx_t *ctx, uint32_t now);
+
+/**
  * @brief The panel's POWER write with the session's rules (power_write()).
  *
  * @param r    The state.
@@ -319,6 +381,37 @@ uint8_t prog_rail_write(prog_rail_t *r, power_page_t *pg, uint8_t off,
 void prog_rail_tell(prog_rail_t *r, power_page_t *pg, supply_page_t *sp,
                     bool held, bool writing, const prog_rail_ctx_t *ctx,
                     uint32_t now);
+
+/**
+ * @brief The throttle outputs the session's rules, the POWER page's writes
+ *        and the per-pass hold judge (prog_rail_ctx_t, power_hold()):
+ *        every one, except the output an ESC wire or YGE session holds as
+ *        its target.  The session holds the target's generator, so no
+ *        throttle pulse reaches it while it is held.
+ *
+ * @param throttle  power_throttle(): bit k for a throttle output k.
+ * @param k         The session's output, or PROG_RAIL_NO_PORT.
+ * @param esc_held  An ESC wire or YGE session holds output @p k
+ *                  (esc_port_supply_hold(), yge_port_supply_hold()).
+ * @return          @p throttle without bit k while held.
+ */
+uint16_t prog_rail_throttle(uint16_t throttle, int k, bool esc_held);
+
+/**
+ * @brief The output an ESC wire or YGE session holds as its target, taken
+ *        from that session alone: the YGE port's pin while YGE_PROG holds
+ *        it, else the ESC wire target's pin (esc_port_target_pins()).  No
+ *        pin a KST or Hitec page asked for counts, so a refused CONNECT on
+ *        another output never moves it.
+ *
+ * @param r        The board's roles.
+ * @param yge_pin  The pin of the port YGE_PROG holds, or PROG_PORT_NO_PIN.
+ * @param esc_pins esc_port_target_pins(): the ESC wire target's bit, or 0.
+ * @return         The output 0 to 8, or PROG_RAIL_NO_PORT for none or a NULL
+ *                 @p r.
+ */
+int prog_rail_target(const outbind_roles_t *r, uint8_t yge_pin,
+                     uint64_t esc_pins);
 
 /**
  * @brief A lost heartbeat, the link failsafe or a trip: the

@@ -782,8 +782,9 @@ with 8px clearance at each side:
 SIMULATED marks a tile when the bench does not report the screen's data
 source: either the IOmcu lacks the capability or the sensor is disabled
 under SETUP > SENSORS. For MOTOR & ESC the power node counts as the pack's
-sensor as well (SETUP > WIRELESS, [Nodes](Nodes.md#the-panel)). The
-screen still opens and uses its model.
+sensor as well (SETUP > WIRELESS, [Nodes](Nodes.md#the-panel)). For
+BALANCE the balance node counts as the vibration sensor. The screen still
+opens and uses its model.
 
 The mark describes the screen as a whole, not each displayed value.
 RECEIVER and BATTERY carry the mark and show no values. SERVO can appear
@@ -796,7 +797,8 @@ source of its readings.
 | MOTOR & ESC | the IOmcu drives ESCs, and either holds an INA228 set-up enabled on SETUP, SENSORS or the power node is the pack's source: Power node ON, INA228 source NODE and a node bound |
 | SERVO | the IOmcu drives servo PWM outputs |
 | SUPPLY | the PD mini is enabled in SUPPLY's PD mini settings whatever the IOmcu reports; otherwise the panel runs its own model of a supply |
-| RECEIVER, BATTERY, BALANCE | never in this release: no IOmcu reports these capabilities |
+| BALANCE | the IOmcu reports vibration sensing, or Balance node is ON and a node is bound (SETUP > WIRELESS, [Balance](Balance.md)), whether its link is up or dropped: the tile carries the mark exactly when the BALANCE screen shows SIMULATED |
+| RECEIVER, BATTERY | never in this release: no IOmcu reports these capabilities |
 
 The capability bits come from the IOmcu at bring-up. With no IOmcu
 answering, MOTOR & ESC and SERVO carry the mark too.
@@ -888,8 +890,8 @@ A keypad or a keyboard whose area reaches further paints its whole area
 and stops its keys there, so an alert covers no key. On SERVO the keypads'
 keys are then 145 x 88px and the keyboards' 55 x 72px; on SUPPLY the
 keypad's are 145 x 76px; on the ESC STICK search keyboard 59 x 57px; on
-MOTOR & ESC's OPTIONS the keypad's are 145 x 89px; on BALANCE the blade
-count's keypad's are 242 x 72px.
+MOTOR & ESC's OPTIONS the keypad's are 145 x 89px; on BALANCE and on
+MOTOR & ESC > BALANCE the blade count's keypad's are 242 x 72px.
 
 ## The footer and the settings list
 
@@ -1513,44 +1515,93 @@ whole run. LOGS groups `out`, `port` and `supply` columns under INA3221.
 ![BALANCE with both runs of the two-run method taken](img/motor-balance.png)
 
 BALANCE takes the runs of a balance with the balance node
-([Balancing](Balance.md#measuring-with-the-balance-node)). The pane under
-the tabs is 600 x 150px:
+([Balancing](Balance.md#measuring-with-the-balance-node)) and names the one
+action that comes next. The pane under the tabs is 600 x 150px, top down:
 
-- The live line: the node's 1x magnitude, angle, rpm and quality word, and
-  the trial mass at the right (Trial mass, SETUP > WIRELESS). With
-  Balance node OFF or no node bound it reads `NO BALANCE NODE: BIND ONE IN
-  WIRELESS`; a report older than 1000ms, or a bound node whose link is
-  down, reads `--`.
-- A TAKE key a finger tall for each run: BASELINE and TRIAL 0° with 2 RUNS,
-  BASELINE, TRIAL 0°, TRIAL 120° and TRIAL 240° with 4 RUNS, BARE, STRIP ON
-  A and STRIP ON B with 3 RUNS. A press takes
-  the next 8 reports, 2s, while the other keys wait. Under each key its
-  run: `TAKING n/8`, the mean (`0.42g 265°` with two runs, the magnitude
-  with four), or why it failed: `NO REPORT` (1000ms without one),
-  `SENSOR FAULT`, `CLIPPED`, `RPM RANGE`, `INDEX FAULT`, `MODE CHANGED`
-  (a report the node marks unusable, [Balancing](Balance.md#measuring-with-the-balance-node)),
-  `RPM NEEDED` (no rpm written and two peaks are each other's harmonic),
+- The step line, 20px: the next action in 10 x 20, or in 8 x 16 when the
+  line is wider than 600px. Green for the next step, amber for what stops
+  the balance, cyan for its end. The key it names is drawn green.
+- The live line, 16px in 8 x 16: the node's 1x magnitude, angle, rpm and
+  quality word, and the trial mass at the right (Trial mass, SETUP >
+  WIRELESS). A report older than 1000ms, or a bound node whose link is
+  down, reads `--`. Once every run is taken the line under the correction
+  stands there instead.
+- A TAKE key a finger tall for each run, with the run's state inside under
+  its label: BASELINE and TRIAL 0° with 2 RUNS, BASELINE, TRIAL 0°,
+  TRIAL 120° and TRIAL 240° with 4 RUNS, BARE, STRIP ON A and STRIP ON B
+  with 3 RUNS. A press takes the next 8 reports, 2s, while the other keys
+  wait. The state: `TAKING n/8`, the mean (`0.42g 265°` with two runs, the
+  magnitude with four), or why it failed: `NO REPORT` (1000ms without
+  one), `SENSOR FAULT`, `CLIPPED`, `RPM RANGE`, `INDEX FAULT`,
+  `MODE CHANGED` (a report the node marks unusable,
+  [Balancing](Balance.md#measuring-with-the-balance-node)), `RPM NEEDED`
+  (no rpm written and two peaks are each other's harmonic),
   `NO REVOLUTION`, `NO INDEX` (two runs need the index), `RPM MOVED`
   (more than 5% from the run's first report) or, under a trial,
   `NOT BASELINE RPM` (its mean rpm more than 5% from the baseline's).
-- 2 RUNS, 3 RUNS (BLADES 2 only,
+  While Balance node is OFF or no node is bound, BALANCE NODE takes this
+  row, 600 x 48px: on a SAFE bench it opens SETUP > WIRELESS on the
+  BALANCE NODE entry, and the home tag there returns to MOTOR & ESC.
+  ARMED it is drawn grey, opens nothing and the band reads
+  `SWITCH TO SAFE FIRST: BALANCE NODE OPENS SETUP ONLY ON A SAFE BENCH`.
+- The lower row, keys 48px tall in 8 x 16: 2 RUNS, 3 RUNS (BLADES 2 only,
   [Balancing](Balance.md#three-runs-without-an-index)), 4 RUNS and CLEAR,
-  in the 8 x 16 face. A method change clears the runs, and so do
-  BLADES, PROPELLER or EDF, Balance node OFF or ON, another node bound and
-  a node restart ([Balancing](Balance.md#measuring-with-the-balance-node)).
-- Once every run is taken: `ADD 0.35g  WHERE between 1 and 2` (on an EDF,
-  `hub, 265°`), solved again when the trial mass changes, and under it
-  what became of the CSV row (`Row waiting for the card`,
-  `Row written: BENCH/BALANCE/BALANCE.CSV`,
-  `Row NOT written: no card or write failed`), or the solver's word:
-  `WEAK` with the trial's effect in % and the row's fate
-  (`WEAK 12% effect: row written`), `NO EFFECT`, `INCONSISTENT`,
-  `NO RESULT`. With 3 RUNS: `ADD 1.23g ON BLADE B (2.5x)` and under it
-  `+/-0.12x; 45mg across blades stays`, or `BELOW TARGET`,
-  `STRIP TOO LIGHT`, `RUNS DISAGREE`.
+  60px each; `-` (48px), the blade count (`2 BLADES`, 88px) and `+`
+  (48px); PROPELLER (84px) and EDF (50px). The blade count and the rotor
+  are BALANCE's: a change on either screen shows on the other. `-` and `+`
+  step 2 to 12 on the press. A tap on the count opens its keypad, the one
+  BALANCE uses (1008 x 428px from body y 64, keys 242 x 72px), on a SAFE
+  bench; ARMED the band reads
+  `SWITCH TO SAFE TO TYPE THE BLADE COUNT; - AND + WORK WHILE ARMED`. The
+  keypad covers DISARM, so a switch to ARMED while it is open closes it;
+  CANCEL and the home tag close it with nothing changed.
 
-The keys act on the press and drive no output, so they work while ARMED.
-TAKE without a fresh report takes nothing and the band reads
+A method change clears the runs, and so do BLADES, PROPELLER or EDF,
+Balance node OFF or ON, another node bound and a node restart
+([Balancing](Balance.md#measuring-with-the-balance-node)). A change of
+BLADES or the rotor, on this pane or on BALANCE, that empties runs
+taken says so on the band:
+`BLADES CHANGED: THE RUNS ARE CLEARED` or
+`PROPELLER OR EDF CHANGED: THE RUNS ARE CLEARED`.
+
+The step line, first that holds, with the trial mass at 0.50g:
+
+| State | Step line | Green key |
+| --- | --- | --- |
+| every run taken, a correction | `DONE: REMOVE THE TRIAL, ADD 0.35g BETWEEN 2 AND 1` (on an EDF `... ADD 0.35g ON THE HUB AT 265°`); 3 RUNS: `DONE: REMOVE THE STRIP, ADD 1.23g ON BLADE B (2.5x)` | none |
+| every run taken, 3 RUNS at or under 0.03g | `DONE: BELOW TARGET, NOTHING TO ADD` | none |
+| every run taken, no correction | `NO EFFECT: HEAVIER TRIAL MASS, CLEAR AND START AGAIN`, `RUNS FIT NO ROTOR: CLEAR AND TAKE THEM AGAIN`, `STRIP TOO LIGHT: HEAVIER STRIP, CLEAR AND START AGAIN`, `RUNS DISAGREE: CLEAR AND TAKE THEM AGAIN`, `NO RESULT: CLEAR AND TAKE THE RUNS AGAIN` | CLEAR |
+| Balance node OFF or no node bound | `NO BALANCE NODE: PRESS BALANCE NODE, SWITCH IT ON, SCAN, BIND` | BALANCE NODE |
+| a run averaging | `HOLD THE THROTTLE STEADY: TAKING TRIAL 0° 3/8` | none |
+| bound, no fresh report | `NO REPORT FROM THE NODE: CHECK ITS CELL, KEEP IT IN REACH` | none |
+| the next run failed | its reason and its key again, e.g. `NOT BASELINE RPM: THROTTLE AS FOR BASELINE, PRESS TRIAL 0° AGAIN`; `NO INDEX: AIM THE INDEX SENSOR AT THE MARK OR PICK 4 RUNS` | that run's key; 4 RUNS for `NO INDEX` |
+| 2 RUNS on reports without the index | `NO INDEX IN THE REPORTS: 2 RUNS NEED THE MARK, PICK 4 RUNS` | 4 RUNS |
+| nothing taken, no revolution counted | `1 SET BLADES AND PROPELLER OR EDF, RUN THE MOTOR AT ONE THROTTLE` | none |
+| the baseline (step 2) | `2 HOLD THE THROTTLE STEADY, PRESS BASELINE` (`BARE` with 3 RUNS) | BASELINE |
+| the trial at 0° (step 3) | `3 STOP, TAPE 0.50g ON BLADE 1, SAME THROTTLE, PRESS TRIAL 0°`; EDF: `... ON THE HUB AT BLADE 1 ...`; 3 RUNS: `3 STOP, STRIP ON EITHER BLADE (= A), SAME THROTTLE, PRESS STRIP ON A` | TRIAL 0° |
+| the trials at 120° and 240° (steps 4 and 5) | `4 STOP, MASS TO 120° FROM BLADE 1, SAME THROTTLE, PRESS TRIAL 120°`; EDF: `4 STOP, HUB MASS TO 120° ...`; 3 RUNS: `4 STOP, SAME STRIP TO BLADE B, SAME THROTTLE, PRESS STRIP ON B` | that trial |
+
+Runs an unbind kept keep their correction on the step line. The other
+abort reasons read `NO REPORT: KEEP THE NODE IN REACH`,
+`NO REVOLUTION: RUN THE MOTOR`, `RPM MOVED: HOLD THE THROTTLE STEADY`,
+`SENSOR FAULT: CHECK THE SENSOR'S WIRES`,
+`CLIPPED: VIBRATION TOO HIGH, LESS THROTTLE`,
+`RPM RANGE: CHECK THE ESC'S RPM`,
+`INDEX FAULT: CHECK THE MARK AND ITS SENSOR`,
+`RPM NEEDED: GIVE THE RPM FROM THE ESC` and `MODE CHANGED: WAIT 2s`,
+each followed by `, PRESS <key> AGAIN`.
+
+| No node | Step 1 |
+| --- | --- |
+| ![BALANCE without a node](img/motor-balance-nonode.png) | ![Step 1, the rotor still](img/motor-balance-step1.png) |
+| **Baseline taken** | **A trial refused** |
+| ![Step 3 after the baseline](img/motor-balance-ref.png) | ![NOT BASELINE RPM on TRIAL 0°](img/motor-balance-abort.png) |
+| **Four runs on an 11-blade EDF** | **The blade count's keypad** |
+| ![Step 4 on an EDF](img/motor-balance-edf.png) | ![The keypad over the body](img/motor-balance-keypad.png) |
+
+The keys act on the press and drive no output, so they work while ARMED;
+BALANCE NODE and the count's keypad need SAFE. TAKE without a fresh report
+takes nothing and the band reads
 `NO FRESH REPORT FROM THE BALANCE NODE: NOTHING TAKEN`.
 
 ### RENAME LOG
@@ -3159,6 +3210,39 @@ beside pages, keypads and the programmer, so the button keeps naming the
 pin while they cover the left card. The footer's port line repeats it on
 every SERVO screen.
 
+![PORT's list with the servo node's ports](img/servo-port-node.png)
+
+While SERVO NODE is ON in SETUP > WIRELESS, the list adds the servo
+node's ports `NODE S1` to `NODE S9` (German `MODUL S1` to `MODUL S9`) as
+3 x 3 keys of 93 x 48px right of the local entries, which then take the
+left half of the list. A pick takes a node port only from a node whose
+last frame is younger than 500ms and whose IOmcu is board 4 (the rsn9
+carrier). It sets SERVO TESTER to NODE S1 to NODE S9, values 5 to 13 of
+the setting. Any other node port key is grey, its name in the warning
+colour, and a tap names the reason in the alert band:
+`NODE S3: NO SERVO NODE LINKED` or
+`NODE S3: ONLY ON A SERVO NODE WITH BOARD 4, THIS ONE IS BOARD 3`. A
+board 3 node keeps the SERVO NODE screen and SETUP > WIRELESS.
+
+A node target stays the target whatever the node does. The PORT button
+and the footer read `NODE S3` in the warning colour, and ARM is refused
+with the reason in the alert band and on the READY card; with the node
+linked on board 4 the reason is
+`NODE S3: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE`. No SERVO
+function screen drives a node port in this build. A node target never
+falls back to the local outputs. A panel without node ports reads a
+stored NODE S1 to NODE S9 as OUTPUTS.
+
+Port names. A local port reads `GPIO 4` or `PROG PORT 1`. A node port
+reads `NODE S3` (German `MODUL S3`, 8 characters at most) on the PORT
+button, in the footer, in the list and in the alert band, and
+`SERVO NODE S3 GPIO 18` (German `SERVOMODUL S3 GPIO 18`, 21 characters
+at most) where its full name shows, with the GPIO from the node board's
+catalogue. `NODE` never starts a local pin's name. A line of both lists
+the local pins first, then the node ports, then `+N` for those that do
+not fit its 25 characters: `SERVO PWM GPIO 2 NODE S3`,
+`SERVO PWM GPIO 2 +2`.
+
 SERVO TESTER selects OUTPUTS or PORT 1, PORT 2, PORT 3 or PORT 4. With OUTPUTS,
 the PORT button names the GPIOs assigned to SERVO PWM in the active binding:
 `SERVO PWM GPIO 4` or `SERVO PWM GPIO 2 GPIO 4`. It fills the 25-character
@@ -4148,9 +4232,13 @@ of 720px with rows of 56px, 7 at a time, scrolled by a drag:
 - the files of the page whose name names the reference's kind (LIMITnnn,
   RUDDRnnn, ATESTnnn, SERVOnnn or BENCHnnn, MOTORnnn or ESCnnn, SUPPLnnn
   or BENCHnnn; a BENCHnnn of firmware 0.21.0 and older is a SERVO or a
-  SUPPLY run, which its header tells apart when it loads),
-  newest first, each with its date; the reference and a file in another
-  row are not listed;
+  SUPPLY run, which its header tells apart when it loads) and the CSV
+  files whose name no kind knows (a run log renamed on a computer or in
+  FILES, such as `MYTEST.CSV`; its header decides at load, and a file of
+  another kind is refused),
+  newest first, each with its date; the numbered files stand before the
+  renamed ones, which follow in name order; a file named as another kind,
+  the reference and a file in another row are not listed;
 - OLDER FILES, when a page follows.
 
 The page is the file list's: 48 entries of the folder, reports and other
@@ -4281,7 +4369,7 @@ description on the first data row, empty on every other row. It holds
 `key=value` pairs joined by `&`, in the order of the table:
 
 ```text
-dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.0-rc3
+dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.0-rc5
 ```
 
 | Key | Value | Files |
@@ -4773,7 +4861,7 @@ Below the name are the entry's kind and state:
 
 | State | Meaning |
 |---|---|
-| FIXED | a folder used by the bench: the two log folders, `BENCH/ESC/CONF`, `BENCH/KST/CONF`, `BENCH/HITEC/CONF`, `BENCH/ESCW/CONF`, `BENCH/BALANCE`, `BENCH/SETUP` and their parent folders, including `BENCH` and `USER`. RENAME and MOVE are unavailable because they would move its contents away from the expected path. NEW can create these folders; DELETE can remove an empty one. Each writer recreates its folder before writing, and readers treat a missing folder as they would on a new card |
+| FIXED | a folder used by the bench: the two log folders, `BENCH/ESC/CONF`, `BENCH/KST/CONF`, `BENCH/HITEC/CONF`, `BENCH/ESCW/CONF`, `BENCH/BALANCE`, `BENCH/SETUP`, `BENCH/LA` and their parent folders, including `BENCH` and `USER`. RENAME and MOVE are unavailable because they would move its contents away from the expected path. NEW can create these folders; DELETE can remove an empty one. Each writer recreates its folder before writing, and readers treat a missing folder as they would on a new card |
 | FIXED | `Servos` and each servo's folder in it, named by the servo's id (`Servos/KST_X10-0000A`, any case). RENAME, MOVE and DELETE are unavailable, DELETE also on an empty folder: the folder's name is the id on the servo's label, and the highest id folder is the count of ids handed out. A folder in `Servos` that is no id (`Servos/notes`) and every file in a servo's folder are not FIXED |
 | LOCKED | the programmers' records, `BENCH/KST/CONF/KST.TXT`, `BENCH/HITEC/CONF/HITEC.TXT` and `BENCH/ESCW/CONF/ESCW.TXT`, plus their `KST.NEW`, `HITEC.NEW` and `ESCW.NEW` files while being written. Only INFO is available |
 | WRITING | a file open in the logger. Only INFO is available |
@@ -6135,16 +6223,17 @@ over its name in the 12 x 24px face, and a line in the 10 x 20px face.
   The pack, motor and throttle-output settings are on
   MOTOR & ESC > OPTIONS
   ([MOTOR & ESC settings](#motor--esc-settings)).
-- Three screens of their own: OUTPUTS ([Outputs](#outputs)), WI-FI
-  ([Wi-Fi](#wi-fi)) and UPDATES ([Updates](#updates)). The band of each
+- Four screens of their own: OUTPUTS ([Outputs](#outputs)), WI-FI
+  ([Wi-Fi](#wi-fi)), UPDATES ([Updates](#updates)) and IOMCU
+  ([IOMCU](#iomcu)). The band of each
   names it as its tile does, and the band of this page reads SETUP. The
   tiles read row by row PANEL, SENSORS, OUTPUTS; SD CARD, WI-FI,
-  WIRELESS; UPDATES. The Bluetooth IMU has no tile: it is WIRELESS'
+  WIRELESS; UPDATES, IOMCU. The Bluetooth IMU has no tile: it is WIRELESS'
   first entry ([The Bluetooth IMU](#the-bluetooth-imu)). [Files](#files) is a
   tab of the [LOGS](#logs) tile.
 - LAYOUT ([Layout](#layout)) as the last tile on a board with soldered pins,
-  the [rbmod carrier](Carrier.md). 2 slots are free on any other board and 1
-  on that one. The page holds 9, and the build fails at a tenth entry.
+  the [rbmod carrier](Carrier.md). 1 slot is free on any other board and
+  none on that one. The page holds 9, and the build fails at a tenth entry.
 - SAVE, bottom right, is the same button the lists show
   ([Keeping the values](#keeping-the-values)). A change left unsaved in any
   category shows here too:
@@ -6175,7 +6264,7 @@ The home tag climbs one level at a time:
 | --- | --- |
 | a category's list | the tiles; the list keeps its position |
 | the tiles | the menu; with a value unsaved, the warning first ([Leaving with values unsaved](#leaving-with-values-unsaved)) |
-| OUTPUTS, WI-FI, UPDATES, IMU | the tiles; OUTPUTS opened from TARGET on MOTOR & ESC or SERVO goes back there, WI-FI opened from the button of LOGS or UPDATES likewise. A list or a keyboard open on one of them closes first ([Outputs](#outputs), [Wi-Fi](#wi-fi)) |
+| OUTPUTS, WI-FI, UPDATES, IOMCU, IMU | the tiles; OUTPUTS opened from TARGET on MOTOR & ESC or SERVO goes back there, WI-FI opened from the button of LOGS or UPDATES likewise. A list or a keyboard open on one of them closes first ([Outputs](#outputs), [Wi-Fi](#wi-fi)) |
 
 The menu's SETUP tile always opens the tile page. Leaving SETUP from either
 the tiles or a list does not save changes.
@@ -6681,7 +6770,10 @@ is marked on both rows and said on the band: `INA228 shunt x maximum is over
 163.84mV: on 1000uΩ up to 163.8A. Check SENSORS.`.
 
 SDA and SCL are one I2C block's pair: SDA's GPIO number mod 4 is 0 or 2, and
-SCL is the GPIO after it. Sensor SDA takes only the pins of such a pair that
+SCL's is 1 or 3 on the same block ((GPIO / 2) mod 2). On the RP2350-CAN, whose
+pins SETUP picks, Sensor SCL is the GPIO after Sensor SDA, one such pair. A
+board with soldered pins holds its own pair, and the rows show it without
+keys: board 4 holds SDA GPIO 4 and SCL GPIO 1. Sensor SDA takes only the pins of such a pair that
 the RP2350-CAN brings out and does not reserve: GPIO 2 is left out because GPIO 3
 is the heartbeat, GPIO 8 to GPIO 12 are the CAN controller's, and GPIO 22, GPIO 24 and
 GPIO 28 because the module does not bring out GPIO 23, GPIO 25 and GPIO 29. The rule is
@@ -7191,8 +7283,8 @@ WIRELESS holds the panel's Bluetooth LE devices in a split view of
 SENSORS' kind: 6 entries on the left, IMU, DIAL, BALANCE NODE, PRINTER,
 ANGLE NODE and POWER NODE, each with its name and its state, and the
 selected entry's rows on the right. The first IMU ON, Dial ON, Power node
-ON, Balance node ON or Angle node ON starts Bluetooth LE until the panel
-restarts.
+ON, Balance node ON, Angle node ON or Servo node ON starts Bluetooth LE
+until the panel restarts.
 
 | Entry | State while on | Rows |
 | --- | --- | --- |
@@ -7200,7 +7292,8 @@ restarts.
 | DIAL | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO DIAL BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A DIAL`, `CONNECTED, NO EVENT`, `OTHER PROTOCOL n`, `CONNECTED`, `DEGRADED`, `DIAL LOST` | 1 while off; 5 while on |
 | BALANCE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `CONNECTED, NO REPORT`, `REPORTING` | 1 while off; 5 while on |
 | PRINTER | `NOT BOUND`, the bound printer's name while idle, `SCANNING`, `LINK UP`, a request's phase or its result ([WIRELESS: the label printer](#wireless-the-label-printer)) | 8 |
-| ANGLE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO ANGLE NODE`, `CONNECTED, NO ANGLE`, `SENDING ANGLES` ([WIRELESS: the angle node](#wireless-the-angle-node)) | 1 while off; 16 while on |
+| ANGLE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO ANGLE NODE`, `CONNECTED, NO ANGLE`, `SENDING ANGLES` ([WIRELESS: the angle node](#wireless-the-angle-node)) | 1 while off; 17 while on |
+| SERVO NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO SERVO NODE`, `CONNECTED, NO STATE`, `ARMED`, `RAIL ON`, `PORTS ON`, `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` ([WIRELESS: the servo node](#wireless-the-servo-node)) | 1 while off; 12 while on |
 | POWER NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `NOT A POWER NODE`, `CONNECTED, NO READING`, `OTHER PROTOCOL n`, `INA228 SET-UP REFUSED`, `NO INA228 ON THE NODE`, `CONNECTED`, `NO READING FOR 300ms`, `NODE LOST` ([WIRELESS: the power node](#wireless-the-power-node)) | 2 while off: Power node and INA228 SOURCE; 5 while on |
 
 ![WIRELESS on the DIAL entry](img/setup-wireless-dial.png)
@@ -7316,7 +7409,8 @@ the servo runs read them with ANGLE SOURCE NODE
 | Angle X, Angle Y | `+12.34° q 0.98g`, `q 0.42g STEEP`, `--` | | the angle about the axis from the panel's zero in 0.01° steps, and q, the gravity in the plane the angle is read in: 1.00g with the axis level; `STEEP` with q under 0.50g, where the node reads no angle about that axis; `--` without a frame in the last 300ms |
 | Node battery | `3.87V`, `3.40V LOW` (under 3.50V), `NO READING`, `--` | | the node's cell from the STATUS it sends on STREAM beside its frames; `--` before the first on a link |
 | Calibration | `CALIBRATED`, `NOT CALIBRATED`, `--` | | the node's 6-position calibration, done on its own screen; `NOT CALIBRATED` leaves an offset of up to 100mg and a scale error of up to 6% |
-| Zero | | | a tap takes the current angles as 0° and writes ZERO to the node, whose screen reads 0.00° from that write on; locked with `NO ANGLE FROM THE NODE YET` without a frame in the last 300ms. The zero is the panel's, never saved. A write the link's drop cut goes on the next link, one that times out goes again, 3 writes in all. A node built before ZERO refuses it (ATT error 0x13): the panel's zero stays, the band reads `ZERO NEEDS NEWER NODE FIRMWARE: THE ZERO IS THE PANEL'S ONLY`, the row reads `PANEL ONLY`, and no ZERO is written to that node again until its next link |
+| Warm-up | `WAIT +0.4°C/min`, `WAIT`, `DONE`, `--` | | the node's warm-up after power-up ([The warm-up](Nodes-angle.md#the-warm-up)): `WAIT` and the die temperature's rate while the node flags `RCNODE_ANF_WARMING`, `WAIT` alone before it has a rate, `DONE` after; `--` without a frame in the last 300ms |
+| Zero | | | a tap takes the current angles as 0° and writes ZERO to the node, whose screen reads 0.00° from that write on; locked with `NO ANGLE FROM THE NODE YET` without a frame in the last 300ms, and with `NODE WARMING UP` while the node warms up. The zero is the panel's, never saved. A write the link's drop cut goes on the next link, one that times out goes again, 3 writes in all. A node built before ZERO refuses it (ATT error 0x13): the panel's zero stays, the band reads `ZERO NEEDS NEWER NODE FIRMWARE: THE ZERO IS THE PANEL'S ONLY`, the row reads `PANEL ONLY`, and no ZERO is written to that node again until its next link |
 | Clear zero | | | a tap forgets the panel's zero and a ZERO write still owed; the node's screen keeps its own. Locked with `NO ZERO SET` while none is set |
 | Node axis | X, Y | X | the axis ANGLE SOURCE NODE reads: the hinge along the node's X or Y axis; the node has no Z |
 | Node sign | +, - | + | `-` reverses the sign the runs read |
@@ -7341,18 +7435,66 @@ refuses it (ATT error 0x13) and gets no more on that link. A node whose
 PWR key is held 10s asks to be forgotten (`RCNODE_ST_UNBIND` in its
 STATUS): the panel unbinds it as Bound node's own unbind does, Bound node
 reads `NONE`, and the cleared bind is saved
-([The round node's faces](Nodes-round.md#the-power-messages)).
+([The round node's screens](Nodes-round.md#the-power-popups)).
 
-The panel's Bluetooth host and the C6 radio hold 6 links
-(`CONFIG_BT_NIMBLE_MAX_CONNECTIONS=6`, `CONFIG_BT_LE_MAX_CONNECTIONS=6`):
-the IMU, the Dial, the power, balance and angle nodes, and 1 spare for the
-label printer or a device update. A C6 radio image built for 5 links
-refuses the sixth connect (HCI 0x09): a print request then ends at once
-with `NO FREE RADIO CONNECTION`, and a node's connect is tried again on its
+The panel's Bluetooth host and the C6 radio hold 8 links
+(`CONFIG_BT_NIMBLE_MAX_CONNECTIONS=8`, `CONFIG_BT_LE_MAX_CONNECTIONS=8`),
+one for each client: the IMU, the Dial, the power, balance, angle and
+servo nodes, the label printer and a device update. A C6 radio image built
+for fewer links (5 or 6, from earlier releases) refuses the connect past
+its count (HCI 0x09): a print request then ends at once with
+`NO FREE RADIO CONNECTION`, and a node's connect is tried again on its
 backoff. The panel does not update its C6 on its own, and the C6 reports
-esp_hosted's version alike for 5 and 6 links, so UPDATES' step 3 does not
-ask for it: HOLD 2s TO REINSTALL THE C6 RADIO on SINGLE UPDATES installs the
-6-link image.
+esp_hosted's version alike for 5, 6 and 8 links, so UPDATES' step 3 does
+not ask for it: HOLD 2s TO REINSTALL THE C6 RADIO on SINGLE UPDATES
+installs the 8-link image.
+
+### WIRELESS: the servo node
+
+![WIRELESS on the SERVO NODE entry: board 4, ARMED, the rail on](img/setup-wireless-srv.png)
+
+The SERVO NODE entry connects the servo node, the remote servo node's
+ES3C28P beside its IOmcu ([The servo node](Nodes.md#the-servo-node)). The
+panel's keep-alive over this link is what lets the node's heartbeat wire
+edge: without a linked panel the node's IOmcu refuses ARM, RAIL 1 and
+every port ON ([The panel and the servo node](Nodes-servo.md#the-panel-and-the-servo-node)).
+
+| Row | Values | Default | What it does |
+| --- | --- | --- | --- |
+| Servo node | ON, OFF | OFF | the link to the bound node; OFF ends it, and the node latches PANEL LOST 300ms after the last KEEPALIVE |
+| Scan for node | `SCAN`, `SCANNING`, `FOUND n`, `NONE FOUND`, `STOPPED BY ARM` | | a tap opens SEARCH ([WIRELESS: SEARCH](#wireless-search)) and scans 10s for nodes that advertise the servo role (role 3); refused while the bench is ARMED or the node shows an output live |
+| Bound node | the bound node's name, else its address, else `NONE` | `NONE` | a tap opens SEARCH on the last scan's list, without a scan |
+| Node link | `LINKED, HB ON`, `LINKED, ARM FIRST`, `STANDALONE, HB OFF`, `PANEL LOST, HB OFF`, `STOP, HB OFF`, `--` | | the node's view of the panel and whether its heartbeat wire edges; `LINKED, ARM FIRST`: the node takes the link only with an ARM held on its screen |
+| IOmcu board | `4 RSN9 4.47`, `3 CORE2350B 4.45`, `NONE`, `IOMCU LOST`, `--` | | the IOmcu behind the node: board 4 (the rsn9 carrier) or 3 (the Core2350B), and its link protocol; `NONE` before its IDENTITY, `IOMCU LOST` after 1000ms without an answer |
+| Node state | `SAFE`, `CONFIRM ON NODE`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | the switch to ARMED as the node runs it; `CONFIRM ON NODE` while the node's ARM card waits for its 2s hold |
+| Rail | `OFF`, `RAIL STARTING`, `ON 6.02V`, `TRIPPED 0x1000` | | the servo rail as POWER reads it, with the rail voltage (board 4 RAIL_V_MV, board 3 the PD mini's output); TRIPPED with POWER's TRIPPED register |
+| Input | `14.95V`, `--` | | the voltage that feeds the rail: board 4 VIN, board 3 the PD mini's input |
+| Ports on | `S1 S3`, `NONE` | | the ports POWER reads on, S1 to S9 |
+| Faults | `NONE`, `0x0004` | | the IOmcu's STATUS FAULTS |
+| Arm node | `HOLD 2s: ARM`, `CONFIRM ON NODE` | | a 2s hold writes ARM to the node, which opens its ARM card ([The ARM card](Nodes-servo.md#the-arm-card)); a 2s hold on the node's screen within 10s arms its IOmcu under the node's rules and ends a STOP or PANEL LOST latch with it. The band reads `CONFIRM ON THE SERVO NODE: HOLD 2s ON ITS SCREEN WITHIN 10s`, and `ARM NOT CONFIRMED ON THE SERVO NODE: IT STAYS SAFE` when the card closes without its hold; locked with `NO STATE FROM THE NODE YET` without a frame in the last 500ms and with `STOP LATCHED ON THE PANEL` while the panel's STOP stands |
+| Safe node | | | a tap writes SAFE: ARM 0 at once, no latch |
+
+Every live row reads `--` without a frame in the last 500ms. The entry's
+word on the left list names what is live first: `ARMED` (or `ARM WAIT`,
+`ARM WRITE`) in red, then `CONFIRM ON THE SERVO NODE`, `RAIL ON` and
+`PORTS ON` in amber, then the
+node's view of the panel: `LINKED` in green, `STANDALONE`, `PANEL LOST`
+and `STOP` in amber. The node's own words stay English, as on its
+screen.
+
+![The same node SAFE, dragged to ARM NODE and SAFE NODE](img/setup-wireless-srv-arm.png)
+
+An ARM refused on the panel says why on the band: `NO SERVO NODE ARM WHILE
+A STOP IS LATCHED: RESET THE STOP FIRST`, or `NO SERVO NODE ARM: NO
+CURRENT STATE FROM THE NODE`. A node lost while it showed an output live
+(ARMED or a switch to it, the rail on or starting, a port on) is an error
+of the panel: SAFE, every output off, and the band reads `SERVO NODE LOST
+WITH AN OUTPUT ON: SWITCHED TO SAFE, ALL OUTPUTS OFF`; the run's log
+names it at the site `NODE`. RESET SERVO NODE sets Servo node back to
+OFF; the bound node stays. A node whose INFO names another role or
+protocol reads `ROLE r, PROTOCOL p`, one that names the servo role on
+another board than the ES3C28P (board 2) reads `BOARD b: NO SERVO NODE`,
+and neither gets a KEEPALIVE.
 
 ### WIRELESS: the label printer
 
@@ -7442,7 +7584,7 @@ puts its text on the band:
 | `NO PRINTER FILE` | `prn_drv` names an id no printer file loads; no link is made |
 | `FILE ERROR` | the printer file's job broke an engine rule: a value too large for its encoding, a range outside its frame, or the 120s job limit |
 | `PRINTER NOT FOUND` | no link 10s after the request: the printer is off or out of range |
-| `NO FREE RADIO CONNECTION` | the C6 radio refused the connect with HCI 0x09 or 0x07: every link it holds is taken, as with a C6 image built for 5 links while 5 devices are linked; ends at once, without the 10s wait |
+| `NO FREE RADIO CONNECTION` | the C6 radio refused the connect with HCI 0x09 or 0x07: every link it holds is taken, as with a C6 image built for 6 links while 6 devices are linked; ends at once, without the 10s wait |
 | `BLUETOOTH NOT READY` | Bluetooth LE did not come up |
 | `NOT A LABEL PRINTER` | the bound device lacks the printer's service |
 | `PRINTER MTU TOO SMALL` | the link's MTU is under the printer file's `mtu_min`: 131 bytes on the T50M Pro |
@@ -7591,7 +7733,7 @@ in force unchanged, and the line right of the title says why:
 | more than 2 folders | `A/B/C` (`A/B` is taken) | `At most 2 folder levels` |
 | a character other than A-Z, 0-9, `_` and `-` | `MY LOGS` | `A-Z, 0-9, _ and - only` |
 | a device name of Windows: CON, PRN, AUX, NUL, COM1 to COM9, LPT1 to LPT9 | `AUX/LOGS` | `Reserved name` |
-| a folder of the bench's own files: `BENCH/ESC`, `BENCH/KST`, `BENCH/HITEC`, `BENCH/ESCW`, `BENCH/BALANCE`, `BENCH/SETUP` | `BENCH/KST` (`BENCH/KSTX` is taken) | `Reserved for the bench's files` |
+| a folder of the bench's own files: `BENCH/ESC`, `BENCH/KST`, `BENCH/HITEC`, `BENCH/ESCW`, `BENCH/BALANCE`, `BENCH/SETUP`, `BENCH/LA` | `BENCH/KST` (`BENCH/KSTX` is taken) | `Reserved for the bench's files` |
 
 Every folder name accepted by the panel is a FAT (File Allocation Table)
 8.3 short name, identical on every computer. The longest folder is 17 characters,
@@ -8037,6 +8179,42 @@ band's LINK), the screen offers RECONNECT:
 - An acknowledgement while the link is silent ends the screen for that
   outage. The screen opens again only after the link has answered and then
   stopped for 4s once more.
+
+## IOMCU
+
+The SETUP tile IOMCU switches the IOmcu between its normal image and its
+logic analyser image, and starts, stops and saves a capture under the
+logic analyser image ([The panel](LogicAnalyser.md#the-panel)). The left
+column, 560px wide, holds the heading, the image the IOmcu runs, what the
+logic analyser does, and under the logic analyser image the capture's
+state, count, trigger and end and the save's line. The right column,
+408px wide from x 600, holds the controls.
+
+![IOMCU on the normal image](img/iomcu.png)
+
+On the normal image the right column holds one control,
+`HOLD 2s: INSTALL LOGIC ANALYSER`. Under it, a refusal names its reason
+in 2 rows of the 10 x 20px face: an update that runs, the bench ARMED, or
+no logic analyser image carried for the board. The hold starts the IOmcu
+update with the logic analyser image of the board the IOmcu reports. An
+IOmcu that runs the logic analyser image is checked against that image:
+no update offer to the normal image appears.
+
+![IOMCU on the logic analyser image, a capture saved](img/iomcu-la.png)
+
+On the logic analyser image the right column holds, top to bottom: the
+pin with `-` and `+`, the EDGE and RAW 1MHz tabs, ARM and STOP side by
+side, SAVE TO CARD, and `HOLD 2s: BACK TO NORMAL IMAGE` at the bottom.
+
+- ARM is a tap. STOP acts on the press, as every stop does.
+- SAVE TO CARD is refused while a save runs.
+- While the logic analyser image answers, MOTOR & ESC, SERVO and its
+  function screens, OUTPUTS, SUPPLY, ANALYSER, BATTERY and BALANCE stay
+  shut: a tap on their tile shows
+  `IOmcu runs the logic analyser image. IOMCU on SETUP switches it back.`
+  in the alert band. One of them that is open when the image comes up goes to
+  IOMCU. The band's mode chip reads `LA`.
+- The home tag leads back to the tiles.
 
 ## IOmcu update
 
@@ -8712,9 +8890,9 @@ the file and the place:
 
 | Card line | Where the hold takes it |
 | --- | --- |
-| `The hold downloads rcbench-dial-0.24.0-rc3.bin from GitHub first.` | GitHub: the default with a home network kept. |
-| `The hold reads BENCH/UPDATES/rcbench-dial-0.24.0-rc3.bin from the SD card.` | The SD card, folder `BENCH/UPDATES`: after a failed download, and always without a home network. The control reads `HOLD 2s TO UPDATE FROM THE SD CARD`. A failed card read sends the next hold to GitHub again. |
-| `rcbench-dial-0.24.0-rc3.bin is downloaded and checked.` | The memory: an earlier hold fetched it. It stays in PSRAM (pseudo-static random-access memory) until the panel restarts. |
+| `The hold downloads rcbench-dial-0.24.0-rc5.bin from GitHub first.` | GitHub: the default with a home network kept. |
+| `The hold reads BENCH/UPDATES/rcbench-dial-0.24.0-rc5.bin from the SD card.` | The SD card, folder `BENCH/UPDATES`: after a failed download, and always without a home network. The control reads `HOLD 2s TO UPDATE FROM THE SD CARD`. A failed card read sends the next hold to GitHub again. |
+| `rcbench-dial-0.24.0-rc5.bin is downloaded and checked.` | The memory: an earlier hold fetched it. It stays in PSRAM (pseudo-static random-access memory) until the panel restarts. |
 
 The download takes the panel's own download path ([The download](#the-download)):
 the home network, `SHA256SUMS` of the release, then the file, each through
@@ -8737,8 +8915,8 @@ the file, and a card read takes `<file>.sig` beside the file in
 bytes, or one that does not verify under the release key, does not match.
 While the build warns (`RCBENCH_SIGN_ENFORCE` 0, every build up to the
 stable release that enforces it) such an image is kept and sent: the band
-says `rcbench-dial-0.24.0-rc3.bin is not signed by the rcbench release key.`,
-and the step's card reads `rcbench-dial-0.24.0-rc3.bin: not signed by the
+says `rcbench-dial-0.24.0-rc5.bin is not signed by the rcbench release key.`,
+and the step's card reads `rcbench-dial-0.24.0-rc5.bin: not signed by the
 rcbench release key. The image comes with no signature.`, or `The
 signature does not match.`, in the warning colour. A build that
 enforces it refuses the image with `V07`.
@@ -8772,14 +8950,14 @@ the retry from the next place:
 | Line | Codes |
 | --- | --- |
 | `Download failed (D10): No connection to GitHub.` | `D` and the download's result, worded as the panel's own download ([The download](#the-download)): `D04` no home network kept, `D05` the gate, `D06` ended from outside (ARMED, the supply, a log run, STOP, WI-FI, CANCEL UPDATE), `D07` the join failed, `D08` the radio did not come up, `D09` the 180s ran out, `D10` no connection, `D11` an HTTP status refused, `D12` an answer out of form, `D13` `SHA256SUMS` missing or without the file's line, `D14` the SHA-256 differs from `SHA256SUMS`, `D16` no memory |
-| `SD card failed (S02): BENCH/UPDATES/rcbench-dial-0.24.0-rc3.bin is not on the SD card.` | `S01` no card, `S02` no such file, `S03` the read failed, `S04` empty or over the step's most bytes, `S05` no memory, `S06` the card's `SHA256SUMS` out of form or naming the file twice |
-| `Check failed (V05): The file is version 0.23.18; this release has 0.24.0-rc3.` | `V01` empty or over the most bytes, `V02` the SHA-256 differs from the card's `SHA256SUMS`, `V03` no application of the device's chip and project, or its own SHA-256 differs, `V04` another device's role, `V05` another version, `V07` no valid release signature in a build that enforces it |
+| `SD card failed (S02): BENCH/UPDATES/rcbench-dial-0.24.0-rc5.bin is not on the SD card.` | `S01` no card, `S02` no such file, `S03` the read failed, `S04` empty or over the step's most bytes, `S05` no memory, `S06` the card's `SHA256SUMS` out of form or naming the file twice |
+| `Check failed (V05): The file is version 0.23.18; this release has 0.24.0-rc5.` | `V01` empty or over the most bytes, `V02` the SHA-256 differs from the card's `SHA256SUMS`, `V03` no application of the device's chip and project, or its own SHA-256 differs, `V04` another device's role, `V05` another version, `V07` no valid release signature in a build that enforces it |
 
 The console names each step:
 
-    I (…) devimg: rcbench-dial-0.24.0-rc3.bin: download of v0.24.0-rc3's file, job 3
-    I (…) devimg: rcbench-dial-0.24.0-rc3.bin: 850816 bytes, SHA-256 as SHA256SUMS; checking
-    I (…) devimg: rcbench-dial-0.24.0-rc3.bin: 0.24.0-rc3 850816 bytes, SHA-256 1a2b3c4d, from GitHub
+    I (…) devimg: rcbench-dial-0.24.0-rc5.bin: download of v0.24.0-rc5's file, job 3
+    I (…) devimg: rcbench-dial-0.24.0-rc5.bin: 850816 bytes, SHA-256 as SHA256SUMS; checking
+    I (…) devimg: rcbench-dial-0.24.0-rc5.bin: 0.24.0-rc5 850816 bytes, SHA-256 1a2b3c4d, from GitHub
     W (…) devimg: image 1: Download failed (D10): No connection to GitHub.
 
 Current limitations:
@@ -8971,7 +9149,7 @@ gap is no loss error. The transfer time is not measured.
 ### The sensor nodes
 
 The POWER NODE FIRMWARE and BALANCE NODE FIRMWARE rows show a node's
-firmware: `Node: 0.23.18. Release: 0.24.0-rc3.`, the version the node's
+firmware: `Node: 0.23.18. Release: 0.24.0-rc5.`, the version the node's
 STATUS packet named on the current link, or `not connected`, and the
 version of the release the panel runs. The two roles'
 images differ: the power node's row sends the power image, the balance
@@ -8993,10 +9171,10 @@ board of the image it sends:
 
 | Image | Heading | Line | Step | Band |
 | --- | --- | --- | --- | --- |
-| `rcbench-node-pwr-<version>.bin` | `POWER NODE FIRMWARE` | `Node: 0.23.18. Release: 0.24.0-rc3.` | `POWER NODE` | `Power node` |
-| `rcbench-node-display-<version>.bin` | `DISPLAY NODE FIRMWARE` | `Display node: 0.23.18. Release: 0.24.0-rc3.` | `DISPLAY NODE` | `Display node` |
-| `rcbench-node-ws185-<version>.bin` | `1.85 NODE FIRMWARE` | `1.85 node: 0.23.18. Release: 0.24.0-rc3.` | `1.85 NODE` | `1.85 node` |
-| `rcbench-node-c6147-<version>.bin` | `C6-1.47 NODE FIRMWARE` | `C6-1.47 node: 0.23.18. Release: 0.24.0-rc3.` | `C6-1.47 NODE` | `C6-1.47 node` |
+| `rcbench-node-pwr-<version>.bin` | `POWER NODE FIRMWARE` | `Node: 0.23.18. Release: 0.24.0-rc5.` | `POWER NODE` | `Power node` |
+| `rcbench-node-display-<version>.bin` | `DISPLAY NODE FIRMWARE` | `Display node: 0.23.18. Release: 0.24.0-rc5.` | `DISPLAY NODE` | `Display node` |
+| `rcbench-node-ws185-<version>.bin` | `1.85 NODE FIRMWARE` | `1.85 node: 0.23.18. Release: 0.24.0-rc5.` | `1.85 NODE` | `1.85 node` |
+| `rcbench-node-c6147-<version>.bin` | `C6-1.47 NODE FIRMWARE` | `C6-1.47 node: 0.23.18. Release: 0.24.0-rc5.` | `C6-1.47 NODE` | `C6-1.47 node` |
 
 The panel's console names the same boards. The hold, its labels and the
 BOOT ask (IO0 on the display node) are the power node's. Before the first byte the panel holds the image to
@@ -9037,7 +9215,7 @@ back. Once the update ends the node's client connects again from SETUP's
 values, and the row's version comes from the first STATUS packet on the
 new link.
 
-The alert band's lines name the node: `Power node updated to 0.24.0-rc3.
+The alert band's lines name the node: `Power node updated to 0.24.0-rc5.
 It connects again by itself.`, `Balance node update stopped: <reason>.
 Previous firmware is running.`, `Power node did not report after its
 update. Check its version on UPDATES.` The reasons are the Dial's;

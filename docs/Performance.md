@@ -67,7 +67,7 @@ overview-focus               1,062     133 KiB
 servo                        2,410     301 KiB
 servo-grip                     589      74 KiB
 servo-current                1,980     248 KiB
-servo-rudder                 4,101     513 KiB
+servo-rudder                 4,615     577 KiB
 servo-test                       0       0 KiB
 servo-kst                        0       0 KiB
 servo-hitec                      0       0 KiB
@@ -87,7 +87,7 @@ settings-sim                 3,374     422 KiB
 battery-sim                  3,300     412 KiB
 analyser-chrome             53,472    6684 KiB
 logs-chrome                 28,260    3532 KiB
-settings-chrome             33,608    4201 KiB
+settings-chrome             35,958    4495 KiB
 settings-list-chrome        37,319    4665 KiB
 battery-chrome              54,643    6830 KiB
 balance-chrome              57,992    7249 KiB
@@ -256,7 +256,7 @@ increased drawing work in the model; it does not detect a missed display deadlin
 | `servo` | 2,900 | a growing arm and grip drawing |
 | `servo-grip` | 1,000 | a breath that repaints more than its box |
 | `servo-current` | 4,000 | a changed digit of the current that repaints the whole card |
-| `servo-rudder` | 4,600 | a new angle on RUDDER that repaints more than the readout, the state lines and the flap's two boxes |
+| `servo-rudder` | 4,800 | a new angle on RUDDER that repaints more than the readout, the state lines and the flap's two boxes |
 | `servo-test` | 1,000 | a moving arm or a new reading that repaints the TEST page |
 | `servo-kst`, `servo-hitec`, `wifi-idle`, `imu`, `imu-hold`, `balance-node` | 1,000 | a PD mini reading the state line does not show that repaints the session, an idle second inside the minute shown that repaints WI-FI, a reading or the hold's fill that repaints SETUP > WIRELESS > IMU whole, or a balance node's report that repaints BALANCE whole |
 | `motor-stick` | 2,000 | a growing steady frame of ESC STICK, 1,713 fills in the table above |
@@ -412,12 +412,12 @@ its stack less 1024 bytes.
 
 | Task | Entry | Stack (bytes) | Deepest chain (bytes) | Spare below the margin (bytes) |
 | --- | --- | ---: | ---: | ---: |
-| `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 5,584 | 1,568 |
+| `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 5,632 | 1,520 |
 | `control` | `control_task` | 6,144 | 3,664 | 1,440 |
 | `runlog` | `log_task` | 6,656 | 4,144 | 1,472 |
 | `knob` | `knob_task`, the rotary knob's reader | 3,072 | 1,168 | 864 |
 | `scan` | `scan_task`, the QR scanner's UART1 and its GM861 sequence (`panel_scan.c`) | 3,072 | 1,296 | 736 |
-| `blec` | `blec_task`, every Bluetooth LE client's link through the hub: the IMU's, the Dial's and both sensor nodes' SETUP values, the host stack's events and the actions to NimBLE (`panel_blec.c`, the IMU's side in `panel_imu.c`, the Dial's in `panel_dial.c`, the power node's in `panel_pnode.c`, the balance node's in `panel_bal.c`, the angle node's in `panel_ang.c`, the wireless devices' update in `panel_devupd.c`, the label printer's link, the printer engine's job (`prn_job`), layout and encoding in `panel_print.c`, 1,664 bytes deep, and its long write through `panel_ble_write_long()`) | 4,096 | 1,840 | 1,216 |
+| `blec` | `blec_task`, every Bluetooth LE client's link through the hub: the IMU's, the Dial's and both sensor nodes' SETUP values, the host stack's events and the actions to NimBLE (`panel_blec.c`, the IMU's side in `panel_imu.c`, the Dial's in `panel_dial.c`, the power node's in `panel_pnode.c`, the balance node's in `panel_bal.c`, the angle node's in `panel_ang.c`, the servo node's in `panel_srv.c`, the wireless devices' update in `panel_devupd.c`, the label printer's link, the printer engine's job (`prn_job`), layout and encoding in `panel_print.c`, 1,664 bytes deep, and its long write through `panel_ble_write_long()`) | 4,096 | 1,840 | 1,216 |
 | `blestart` | `ble_start_task`, the C6's link, its controller requests, the host's start and the wait for its sync, then gone (`panel_ble.c`) | 4,096 | 1,200 | 1,856 |
 | `nimble_host` | `ble_host_task`, NimBLE's host: HCI (host controller interface) to and from the C6, the scan's reports, the connection's and GATT's answers (`panel_ble.c`) | 4,096 | 1,936 | 1,120 |
 | `touch` | `touch_task`, the GT911 reader (`components/gt911`) | 4,096 | 1,392 | 1,664 |
@@ -429,6 +429,7 @@ its stack less 1024 bytes.
 | `devimg` | `devimg_task`, a device image's read from the SD card, its checks and its release signature, then gone (`panel_devimg.c`) | 8,192 | 3,936 | 3,216 |
 | `prnfetch` | `prnfetch_task`, the printer files bundle's checks and its card writes, then gone (`panel_prnfetch.c`) | 8,192 | 2,656 | 4,496 |
 | `shot` | `shot_task`, one screenshot job, then gone (`panel_shot.c`) | 7,168 | 2,432 | 3,696 |
+| `lasave` | `la_save_task`, one logic analyser capture to the card, then gone (`panel_la.c`) | 8,192 | 4,640 | 2,512 |
 
 The page's HTTP (hypertext transfer protocol) server runs on a task of
 8,192 bytes, and the TCP/IP (transmission control protocol, internet
@@ -464,7 +465,7 @@ console](BenchConsole.md)) has one task more.
 
 | Task of the console build | Entry | Stack (bytes) | Deepest chain (bytes) | Spare below the margin (bytes) |
 | --- | --- | ---: | ---: | ---: |
-| `console` | `console_task`, the serial ports to the IOmcu's console, `ble scan`, `scan` with the QR scanner's zones and `scan <text>` to the scan flow (`panel_console.c`) | 4,096 | 1,632 | 1,424 |
+| `console` | `console_task`, the serial ports to the IOmcu's console, `ble scan`, `scan` with the QR scanner's zones and `scan <text>` to the scan flow, `la get` to the control task (`panel_console.c`) | 4,096 | 1,616 | 1,440 |
 
 `runlog`'s deepest chain mounts the SD card: the listing of the servo
 files the card serves (`hitec_card_run()`, `list()`, `servo_store_preset()`,
@@ -577,6 +578,7 @@ tool does not follow.
 | `devimg` | 8,192 | not measured |
 | `prnfetch` | 8,192 | not measured |
 | `shot` | 7,168 | not measured |
+| `lasave` | 8,192 | not measured |
 
 The tasks of ESP-IDF and esp_hosted are not in the table: their names and
 figures come from the console of a sample, and none is recorded.
@@ -748,17 +750,19 @@ I (…) ble: host started; internal RAM <n>B free before, <n>B after; PSRAM <n>B
 Its internal RAM: the `nimble_host` stack of 4,096 bytes for good, the
 `blestart` stack of 4,096 bytes until the start has ended, and in .bss the
 event queue of 64 x 64 = 4,096 bytes, the 8 kept DISCONNECTs of 512 bytes
-and the clients' hub (`bleu_hub_t`) of 1,216 bytes. esp_hosted takes a
+and the clients' hub (`bleu_hub_t`) of 1,240 bytes. esp_hosted takes a
 buffer per HCI packet; those are not counted. NimBLE's pools and buffers
 are in PSRAM (`CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL`); they grow with
-`CONFIG_BT_NIMBLE_MAX_CONNECTIONS`, 6, by an amount not measured; the
-message (MSYS) and ACL buffers for 6 links are not measured. The pool of
-GATT client procedures holds 12 of 60 bytes, 720 bytes against 240 bytes
+`CONFIG_BT_NIMBLE_MAX_CONNECTIONS`, 8, by an amount not measured; the
+message (MSYS) and ACL buffers for 8 links are not measured. The static
+internal RAM (DIRAM) of the build is 339,608 bytes used and 315,752 left,
+the same at 6 and at 8 links. The pool of
+GATT client procedures holds 16 of 60 bytes, 960 bytes against 240 bytes
 at NimBLE's default of 4 (`CONFIG_BT_NIMBLE_GATT_MAX_PROCS`). On one
 panel (station, 2026-11-05, console build, 1 connection) the start took
 5,152 bytes of internal RAM, 264,307 free before and 259,155 after, and
 25,176 bytes of PSRAM; with the access point up after it, 251,103 bytes of
-internal RAM were free. With 6 connections these are not measured.
+internal RAM were free. With 8 connections these are not measured.
 
 The Bluetooth LE part of the image, from the linker map (`esp_idf_size`),
 ESP-IDF v6.1, built without the IOmcu images. Both builds hold the host,
@@ -785,8 +789,8 @@ image carries neither these devices' images nor the C6's: an update
 downloads its device's file into PSRAM ([Screens: Device images](Screens.md#device-images)).
 At 0.23.16 the four files are 850,816 (Dial), 646,336 (power node),
 642,768 (balance node) and 1,283,616 (C6) bytes. The release build of
-the panel at 0.24.0-rc3 with both IOmcu images is 4,814,944 bytes,
-3,311,520 (40.7%) under the slot of 8,126,464.
+the panel at 0.24.0-rc5 with both IOmcu images is 4,990,688 bytes,
+3,135,776 (38.6%) under the slot of 8,126,464.
 The event queue's 4,096 bytes, the kept DISCONNECTs and the hub are in the
 DIRAM figure, outside `libbt.a`. The hub and 5 connections add 3,704 bytes
 of DIRAM and 3,570 bytes of `libbleuart.a` to the default build of one

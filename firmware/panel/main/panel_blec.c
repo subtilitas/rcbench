@@ -26,6 +26,7 @@
 #include "panel_imu.h"
 #include "panel_pnode.h"
 #include "panel_print.h"
+#include "panel_srv.h"
 
 /** @brief The console lines' tag. */
 static const char *TAG = "blec";
@@ -41,7 +42,7 @@ static const char *TAG = "blec";
 _Static_assert(pdMS_TO_TICKS(BLEC_POLL_MS) >= 1,
                "the poll blocks for a tick at least: the task never spins");
 
-_Static_assert(PANEL_BLEC_ANG < BLEU_HUB_CLIENTS,
+_Static_assert(PANEL_BLEC_SRV < BLEU_HUB_CLIENTS,
                "every owner is a client of the hub");
 
 /** @brief The hub, the task's own. */
@@ -86,6 +87,8 @@ static void client_event(uint8_t owner, const bleu_evt_t *e, uint32_t now)
         panel_print_blec_event(e, now);
     } else if (owner == PANEL_BLEC_ANG) {
         panel_ang_blec_event(e, now);
+    } else if (owner == PANEL_BLEC_SRV) {
+        panel_srv_blec_event(e, now);
     }
 }
 
@@ -118,6 +121,9 @@ static bool client_step(uint8_t owner, uint32_t now, bleu_act_t *out)
     }
     if (owner == PANEL_BLEC_ANG) {
         return panel_ang_blec_step(now, out);
+    }
+    if (owner == PANEL_BLEC_SRV) {
+        return panel_srv_blec_step(now, out);
     }
     return false;
 }
@@ -181,6 +187,7 @@ static void blec_task(void *arg)
         panel_devupd_blec_poll(now);
         panel_print_blec_poll(now);
         panel_ang_blec_poll(now);
+        panel_srv_blec_poll(now);
         bleu_evt_t e;
         for (unsigned i = 0; i < BLEC_EVTS_MAX && panel_ble_get(&e); ++i) {
             bleu_hub_event(&s_hub, &e, now);
@@ -204,6 +211,7 @@ static void blec_task(void *arg)
         panel_devupd_blec_publish(now);
         panel_print_blec_publish(now);
         panel_ang_blec_publish(now);
+        panel_srv_blec_publish(now);
     }
 }
 
@@ -221,6 +229,7 @@ void panel_blec_start(void)
     (void)bleu_hub_add(&s_hub, PANEL_BLEC_UPD);
     (void)bleu_hub_add(&s_hub, PANEL_BLEC_PRINT);
     (void)bleu_hub_add(&s_hub, PANEL_BLEC_ANG);
+    (void)bleu_hub_add(&s_hub, PANEL_BLEC_SRV);
     /*
      * Core 0 beside the renderer, at the knob's priority 2: polls of 5ms,
      * nothing with a deadline.  Stack 4096 bytes: the clients and the hub

@@ -13,7 +13,8 @@
  * | Event | Result |
  * | --- | --- |
  * | no panel since the start (STANDALONE) | no heartbeat, ARM 0, every ARM refused |
- * | KEEPALIVE without the STOP flag, the IOmcu answering | heartbeat edges |
+ * | KEEPALIVE without the STOP flag, the IOmcu answering, the link accepted | heartbeat edges |
+ * | KEEPALIVE on a link not accepted | LINKED, no heartbeat, every screen ON refused |
  * | no KEEPALIVE for NODE_SRV_KA_MS (300ms) | latched PANEL LOST: no heartbeat, ARM 0, the all-off writes |
  * | BLE disconnect | the same at once |
  * | STOP op or a KEEPALIVE with the STOP flag | the same at once, latched as STOP |
@@ -25,8 +26,14 @@
  * PORT_WANT 0 on POWER, and OUTPUT 0 on SUPPLY.  They are owed from the
  * start, so the first exchanges after every link-up are these.
  *
- * A latch (PANEL LOST or STOP) ends only with an ARM the node takes: the
- * panel's 2s ARM hold.  While it stands the heartbeat stays withheld.
+ * A link is accepted once an ARM is taken on it (node_srv_pol_arm(), after
+ * the 2s hold on the node's ARM card, node_srv_ask.h), once the ACCEPT
+ * card's 2s hold is taken on it (node_srv_pol_accept_card()), or by the
+ * console's source (node_srv_pol_accept()); a disconnect ends the
+ * acceptance.  The heartbeat and the screen's ON need an accepted link: a
+ * central that only sends KEEPALIVEs raises neither.  A latch (PANEL LOST
+ * or STOP) ends only with an ARM or an ACCEPT the node takes.  While it
+ * stands the heartbeat stays withheld.
  *
  * The switch to ARMED follows the panel's (docs/Safety.md, "The first switch
  * to ARMED after a stop"): the heartbeat resumes, the IOmcu needs
@@ -34,6 +41,13 @@
  * node waits that long and then until STATUS shows no heartbeat fault; it
  * then writes CLEAR (0x5AFE) and the frame that arms.  A line not trusted
  * NODE_SRV_ARM_WAIT_MS (300ms) after the ARM gives the switch up.
+ *
+ * The node's screen switches the servo rail and the port switches
+ * (node_srv_view.h): an ON (RAIL 1, a new PORT_WANT bit) only after its
+ * 2s hold and only while node_srv_pol_power_on() takes it, which asks what
+ * the heartbeat asks: a linked panel without a latch or the STOP flag, the
+ * IOmcu taken, the all-off writes answered.  An OFF from the screen is
+ * owed at once (node_srv_pol_pw_off()) and every read gives way to it.
  *
  * Every time is a 32-bit ms clock; every comparison holds across its wrap.
  *
@@ -60,6 +74,9 @@ extern "C" {
 /** @brief The IOmcu board the node takes: 3, the remote servo node's
  *         Core2350B (OUTBIND_BOARD_RSN in shared/outputs/out_bind.h). */
 #define NODE_SRV_IOMCU_BOARD 3u
+/** @brief The other IOmcu board the node takes: 4, the rsn9 carrier's
+ *         RP2354B (OUTBIND_BOARD_RSN9). */
+#define NODE_SRV_IOMCU_BOARD_RSN9 4u
 /** @brief The lowest protocol the node takes: 4.41, the first with board
  *         3's pages. @{ */
 #define NODE_SRV_PROTO_MAJOR 4u   /**< the major, exactly */
@@ -94,6 +111,18 @@ typedef enum {
     NODE_SRV_ARM_BUSY,     /**< a switch to ARMED waits, or other roles are armed */
 } node_srv_arm_why_t;
 
+/** @brief Why the screen's ON is refused; NODE_SRV_PW_OK takes it. */
+typedef enum {
+    NODE_SRV_PW_OK = 0,      /**< taken */
+    NODE_SRV_PW_NO_PANEL,    /**< STANDALONE, PANEL LOST, no BLE link, a link not accepted or no KEEPALIVE within NODE_SRV_KA_MS */
+    NODE_SRV_PW_STOP,        /**< a STOP latched, or the last KEEPALIVE carries the STOP flag */
+    NODE_SRV_PW_NO_IOMCU,    /**< the IOmcu lost or not taken */
+    NODE_SRV_PW_OFF_OWED,    /**< the all-off writes have not all been answered */
+    NODE_SRV_PW_NO_SUPPLY,   /**< board 3: the SUPPLY page not enabled or the PD mini silent */
+    NODE_SRV_PW_SUPPLY_UNSET, /**< board 3: SUPPLY's SET_MV or SET_MA is 0 */
+    NODE_SRV_PW_ON_BUSY,     /**< another ON is on its way (nsp_post_on()) */
+} node_srv_pw_why_t;
+
 /** @brief Events for the panel (SRV_EVENT), collected until taken. @{ */
 #define NODE_SRV_EV_STOP        0x01u /**< a STOP taken */
 #define NODE_SRV_EV_KA_LOST     0x02u /**< KEEPALIVE older than NODE_SRV_KA_MS */
@@ -109,6 +138,9 @@ typedef struct {
     node_srv_arm_t   arm;     /**< the switch to ARMED */
     uint16_t roles;           /**< the ARM value asked for or in force */
     bool     ble;             /**< a BLE central is connected */
+    bool     accepted;        /**< this link took an ARM (the node's 2s hold), or the console's source stands */
+    bool     card;            /**< the BLE link took an ARM held on the node's card; never the console's
+                                   source: a central's ON needs it (node_srv_ble_on_why()) */
     bool     ka_seen;         /**< a KEEPALIVE since the last latch or start */
     bool     ka_stop;         /**< the last KEEPALIVE carried the STOP flag */
     uint32_t ka_ms;           /**< when the last KEEPALIVE came */
@@ -128,6 +160,7 @@ typedef struct {
     uint16_t force_arm;       /**< the ARM the Core2350B may hold: the last one acknowledged, or a higher one sent since */
     uint16_t force_thr;       /**< the THROTTLE it may hold, as force_arm */
     uint8_t  events;          /**< NODE_SRV_EV_*, not yet taken */
+    bool     pw_off;          /**< an OFF from the screen is owed */
 } node_srv_pol_t;
 
 /** @brief What the caller does after node_srv_pol_step(). */
@@ -162,6 +195,20 @@ void node_srv_pol_init(node_srv_pol_t *p, uint32_t now_ms);
 void node_srv_pol_keepalive(node_srv_pol_t *p, uint32_t now_ms, bool stop);
 
 /**
+ * @brief Accept the link without an ARM: the console's `srv ka on`, typed
+ *        on the node's USB port.  Ends with the next disconnect.
+ * @param p The state.
+ */
+void node_srv_pol_accept(node_srv_pol_t *p);
+
+/**
+ * @brief The BLE link itself ended (the console's source may still stand
+ *        in for it): the card's acceptance of that link ends.
+ * @param p The policy.
+ */
+void node_srv_pol_card_lost(node_srv_pol_t *p);
+
+/**
  * @brief STOP: SAFE, the all-off writes, no heartbeat, latched until an ARM
  *        is taken.  Taken in every state, STANDALONE included.
  * @param p      The state.
@@ -186,8 +233,11 @@ void node_srv_pol_ble(node_srv_pol_t *p, uint32_t now_ms, bool up);
 void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value);
 
 /**
- * @brief The panel's ARM: checks the preconditions and, when they hold,
- *        ends a latch and starts the switch to ARMED.
+ * @brief An ARM confirmed by the 2s hold on the node's ARM card
+ *        (node_srv_ask_confirm()): checks the preconditions and, when they
+ *        hold, accepts the link, ends a latch and starts the switch to
+ *        ARMED.  Over an ARM already in force with the same roles it
+ *        accepts the link and records the card, and the ARM runs on.
  * @param p      The state.
  * @param now_ms The clock.
  * @param roles  The ARM value: LINK_ARM_ALL or LINK_ARM_THROTTLE and
@@ -196,6 +246,19 @@ void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value);
  */
 node_srv_arm_why_t node_srv_pol_arm(node_srv_pol_t *p, uint32_t now_ms,
                                     uint16_t roles);
+
+/**
+ * @brief The ACCEPT card's 2s hold on the node's screen
+ *        (node_srv_ask_confirm() for an ACCEPT card): checks what an ARM
+ *        checks but the roles and the switch to ARMED, then accepts the
+ *        link (accepted and card) and ends a latch.  Arms nothing: ARM
+ *        and the throttle stay as they are.
+ * @param p      The state.
+ * @param now_ms The clock.
+ * @return NODE_SRV_ARM_OK, or why it is refused: NO_PANEL, STOP (the STOP
+ *         flag on the last KEEPALIVE), NO_IOMCU, OFF_OWED.
+ */
+node_srv_arm_why_t node_srv_pol_accept_card(node_srv_pol_t *p, uint32_t now_ms);
 
 /**
  * @brief The panel's SAFE (DISARM): ARM 0 written at once.  No latch.
@@ -273,12 +336,23 @@ void node_srv_pol_arm_done(node_srv_pol_t *p, uint32_t now_ms, bool taken);
  */
 void node_srv_pol_refused(node_srv_pol_t *p);
 
+/**
+ * @brief The IOmcu refused an OFF of the screen that has no safer write
+ *        after it (RAIL 0, PORT_WANT 0, SUPPLY OUTPUT 0): SAFE and the
+ *        all-off writes, which take a refusal as an answer.
+ * @param p The state.
+ */
+void node_srv_pol_off_refused(node_srv_pol_t *p);
+
 /** @brief What an exchange with the IOmcu writes, for node_srv_pol_keep(). */
 typedef enum {
     NODE_SRV_X_READ = 0, /**< a read: writes nothing */
     NODE_SRV_X_OFF,      /**< one of the all-off writes */
     NODE_SRV_X_ARMING,   /**< CLEAR or the arming frame */
     NODE_SRV_X_CONTROL,  /**< CONTROL's ARM and THROTTLE at the poll */
+    NODE_SRV_X_POWER,    /**< the screen's ON: RAIL 1, a new PORT_WANT bit, SUPPLY OUTPUT 1 */
+    NODE_SRV_X_PW_OFF,   /**< the screen's OFF: RAIL 0, PORT_WANT, SUPPLY OUTPUT 0 */
+    NODE_SRV_X_PW_READ,  /**< a read of the screen's switch outside an ON: as NODE_SRV_X_PW_OFF */
 } node_srv_x_t;
 
 /**
@@ -295,14 +369,18 @@ typedef enum {
  * | CLEAR or the arming frame | the switch to ARMED is no longer at its writes (SAFE, STOP, a loss, the 300ms) |
  * | CONTROL with a non-zero ARM | the policy's ARM differs from that value |
  * | CONTROL with a non-zero THROTTLE | the policy's THROTTLE is 0 |
- * | a read | CONTROL is owed now (node_srv_out_t's ctl_now) |
+ * | the screen's ON | a latch, the STOP flag, the IOmcu lost or not taken, an OFF from the screen owed |
+ * | the screen's OFF and its reads | the all-off writes are owed, or CONTROL is owed now: they go first, and the all-off writes include RAIL 0, PORT_WANT 0 and SUPPLY OUTPUT 0 |
+ * | a read | CONTROL is owed now (node_srv_out_t's ctl_now), or an OFF from the screen |
  *
  * CONTROL is owed now while the policy wants ARM 0 or THROTTLE 0 and the
  * Core2350B may hold a non-zero one: derived at every step from force_arm
  * and force_thr, so a SAFE, a STOP, a loss and a throttle's 150ms each make
- * it owed without a flag of their own.  The node writes RAIL, PORT_WANT and
- * SUPPLY OUTPUT only as 0, in the all-off writes, which every other
- * exchange gives way to.
+ * it owed without a flag of their own.  The all-off writes, which every
+ * other exchange gives way to, write SUPPLY OUTPUT 0, RAIL 0 and
+ * PORT_WANT 0; the screen writes them as its OFF (NODE_SRV_X_PW_OFF) and
+ * SUPPLY OUTPUT 1, RAIL 1 and new PORT_WANT bits as its ON
+ * (NODE_SRV_X_POWER).
  *
  * @param p    The state.
  * @param out  The last node_srv_pol_step().
@@ -321,6 +399,28 @@ bool node_srv_pol_keep(const node_srv_pol_t *p, const node_srv_out_t *out,
  * @param out    Receives what to do.
  */
 void node_srv_pol_step(node_srv_pol_t *p, uint32_t now_ms, node_srv_out_t *out);
+
+/**
+ * @brief Whether the screen's ON may be sent now: RAIL 1 or a new
+ *        PORT_WANT bit, after its 2s hold.
+ * @param p      The state.
+ * @param now_ms The clock.
+ * @return NODE_SRV_PW_OK, or why not.
+ */
+node_srv_pw_why_t node_srv_pol_power_on(const node_srv_pol_t *p, uint32_t now_ms);
+
+/**
+ * @brief An OFF from the screen (RAIL 0, PORT_WANT bits cleared) is owed:
+ *        every read is given up for it until node_srv_pol_pw_off_done().
+ * @param p The state.
+ */
+void node_srv_pol_pw_off(node_srv_pol_t *p);
+
+/**
+ * @brief The screen's OFF was answered.
+ * @param p The state.
+ */
+void node_srv_pol_pw_off_done(node_srv_pol_t *p);
 
 /**
  * @brief Take the events collected since the last call.

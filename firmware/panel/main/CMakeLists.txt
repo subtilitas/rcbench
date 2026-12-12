@@ -18,11 +18,11 @@ idf_component_register(
          "panel_render.c" "panel_art.c" "panel_update.c" "selftest.c"
          "knob_task.c" "kst_files.c" "hitec_record.c" "hitec_files.c" "panel_boot.c" "panel_settings.c"
          "panel_control.c" "panel_frame.c" "panel_files.c" "panel_shot.c" "panel_trial.c"
-         "panel_imu.c" "panel_dial.c" "panel_bal.c" "panel_ang.c" "panel_pnode.c" "panel_rnode.c" "panel_ble.c" "panel_blec.c" "panel_c6.c" "panel_devupd.c" "panel_devimg.c" "panel_prnfetch.c" "panel_updrun.c" "panel_sbk.c" "panel_scan.c" "panel_servo.c" "panel_print.c" "panel_prnfiles.c"
+         "panel_imu.c" "panel_dial.c" "panel_bal.c" "panel_ang.c" "panel_srv.c" "panel_pnode.c" "panel_rnode.c" "panel_ble.c" "panel_blec.c" "panel_c6.c" "panel_devupd.c" "panel_devimg.c" "panel_prnfetch.c" "panel_updrun.c" "panel_sbk.c" "panel_scan.c" "panel_servo.c" "panel_print.c" "panel_prnfiles.c" "panel_la.c" "panel_cu_images.c"
          ${rcbench_perf_src} ${rcbench_console_src}
     REQUIRES board display gt911 storage link can can_twai bench outputs safety servo ui gfx touch artwork esc
              settings settings_nvs art_flash esp_psram files
-             fwupdate webaccess fw_ota wifi_access c6_link clock witmotion bleuart dialknob
+             fwupdate webaccess la_sr fw_ota wifi_access c6_link clock witmotion bleuart dialknob
              bleota devupd prnfiles scanner bt espressif__esp_hosted
              esp_driver_gpio esp_driver_i2c esp_driver_tsens esp_driver_uart esp_timer
     LDFRAGMENTS "psram_bss.lf"
@@ -75,6 +75,25 @@ if(RCBENCH_IOMCU_RBMOD_BIN)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE
                                RCBENCH_IOMCU_RBMOD_IMAGE=1)
 endif()
+# And the logic analyser images of both boards (rcbench-iomcu-la,
+# rcbench-iomcu-rbmod-la), which SETUP > IOMCU installs in place of the
+# normal image and takes back out (main/panel_update.c):
+#   idf.py -D RCBENCH_IOMCU_LA_BIN=<path>/rcbench-iomcu-la.bin
+#          -D RCBENCH_IOMCU_RBMOD_LA_BIN=<path>/rcbench-iomcu-rbmod-la.bin build
+foreach(la_img IOMCU_LA IOMCU_RBMOD_LA)
+    if(RCBENCH_${la_img}_BIN)
+        string(TOLOWER "rcbench_${la_img}_bin" la_sym)
+        get_filename_component(la_path "${RCBENCH_${la_img}_BIN}" ABSOLUTE
+                               BASE_DIR "${CMAKE_SOURCE_DIR}")
+        if(NOT EXISTS "${la_path}")
+            message(FATAL_ERROR "RCBENCH_${la_img}_BIN: ${la_path} not found")
+        endif()
+        target_add_binary_data(${COMPONENT_LIB} "${la_path}" BINARY
+                               RENAME_TO ${la_sym})
+        target_compile_definitions(${COMPONENT_LIB} PRIVATE
+                                   RCBENCH_${la_img}_IMAGE=1)
+    endif()
+endforeach()
 # The C6 radio's and the wireless devices' images are not carried: an
 # update on SETUP > UPDATES fetches its device's image of the release the
 # panel runs from GitHub, or reads it from the SD card's BENCH/UPDATES

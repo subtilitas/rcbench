@@ -86,7 +86,7 @@ Jede Datei enthält einen Lauf und liegt im Ordner seiner Art. Der Name kennzeic
 | Stammverzeichnis | `BENCHnnn.CSV`, `ESCnnn.CSV`, `SERVOnnn.CSV` | Läufe von Firmware 0.21.0 und älter; im Stammverzeichnis ist `SERVOnnn` ein Servotest |
 | Stammverzeichnis | `SERVOnnn.TXT` allein | ein Endlagenlauf von Firmware 0.21.0 und älter |
 
-Die letzte Spalte jeder CSV des Prüfstands, `info`, beschreibt den Lauf in der ersten Datenzeile: `dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.0-rc3`. `dut` ist der Name des Prüflings und `note` die Notiz zum Lauf aus den [SERVO-Listen](servo-settings.md), je bis 23 Zeichen; `date` ist das lokale Datum mit Uhrzeit des Panels beim Start und fehlt, solange die Uhr nicht gestellt ist; `fw` ist die Firmware. AUTOMATISCHER TEST, LIMIT RUN und RUDER AUTO fügen `servo`, `meter` und `angle` an; MOTOR- und SUPPLY-Dateien tragen kein `dut`. In einem Wert wird jedes `&`, `=`, `;` und `"` als `_` geschrieben. LOGS von Firmware 0.23.17 liest jede solche Datei außer einer SERVO-Datei mit drei INA3221-Gruppen, die 26 Spalten hat.
+Die letzte Spalte jeder CSV des Prüfstands, `info`, beschreibt den Lauf in der ersten Datenzeile: `dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.0-rc5`. `dut` ist der Name des Prüflings und `note` die Notiz zum Lauf aus den [SERVO-Listen](servo-settings.md), je bis 23 Zeichen; `date` ist das lokale Datum mit Uhrzeit des Panels beim Start und fehlt, solange die Uhr nicht gestellt ist; `fw` ist die Firmware. AUTOMATISCHER TEST, LIMIT RUN und RUDER AUTO fügen `servo`, `meter` und `angle` an; MOTOR- und SUPPLY-Dateien tragen kein `dut`. In einem Wert wird jedes `&`, `=`, `;` und `"` als `_` geschrieben. LOGS von Firmware 0.23.17 liest jede solche Datei außer einer SERVO-Datei mit drei INA3221-Gruppen, die 26 Spalten hat.
 
 Der Name richtet sich nach der Seite, deren ARM den Prüfstand aktiviert hat. Das gilt auch bei IOmcu-Versionen vor 0.18.0, die bei jedem Schalten auf ARMED die Gasausgänge mit aktivieren.
 
@@ -267,7 +267,7 @@ MEHR > VERGLEICH auf der Grafik eines Laufs legt bis zu 3 weitere Läufe derselb
 ![Das Feld VERGLEICH mit der offenen Liste einer Zeile](view:logs-compare-pick)
 
 - Das Feld hat 4 Zeilen: Nummer und Linie der Datei, Name und Datum, der Name des Servos (DUT NAME) und die Notiz des Laufs (RUN NOTE). Zeile 1 ist die offene Datei.
-- Tippe auf Zeile 2, 3 oder 4 für eine Liste der Dateien dieser Art im Ordner, neueste zuerst, und KEINE. NEUERE DATEIEN und ÄLTERE DATEIEN blättern durch die Seiten des Ordners von 48 Einträgen. Ziehe die Liste, um sie zu verschieben.
+- Tippe auf Zeile 2, 3 oder 4 für eine Liste der Dateien dieser Art im Ordner, neueste zuerst, und KEINE. Am Computer oder in FILES umbenannte Dateien, etwa `MYTEST.CSV`, folgen den nummerierten; eine umbenannte Datei einer anderen Art wird beim Laden abgelehnt. NEUERE DATEIEN und ÄLTERE DATEIEN blättern durch die Seiten des Ordners von 48 Einträgen. Ziehe die Liste, um sie zu verschieben.
 - Eine Datei einer anderen Art, eine Datei mit einer Spalte in anderen Einheiten (mA gegen A), eine XY-Datei mit mehr als 2.048 Zeilen und eine Datei, die nicht in den Speicher passt, werden abgelehnt; das Feld nennt den Grund, und die anderen Dateien bleiben.
 - `ANDERS ALS 1:` nennt, was eine Datei nicht mit Datei 1 teilt: ein anderes MESSGERÄT, eine andere WINKELQUELLE, eine SOLLSPANNUNG mehr als 100mV daneben. Eine Datei ohne Zelle `info`, von Firmware 0.23.17 und älter, nennt nichts.
 - FERTIG schließt das Feld.

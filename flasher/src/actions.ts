@@ -16,7 +16,7 @@ import type { PlanVerdict } from './partitions.ts';
 import { Picoboot } from './picoboot.ts';
 import { releaseFor, visitRelease } from './release.ts';
 import { RELEASE_KEY_PEM } from './release_key.ts';
-import { StepError, planBin, planUf2, runPlan } from './rp2350.ts';
+import { FLASH_MAX, StepError, planBin, planUf2, runPlan } from './rp2350.ts';
 import { sigShown, verifySignature } from './signature.ts';
 import { board, errText, fmtBytes, log, st, tr, ui } from './state.ts';
 import type { AdvApi, Img, Note } from './state.ts';
@@ -290,7 +290,8 @@ export function failNote(e: unknown): Note {
     : step === 'bootsel' ? 'try_bootsel'
       : step === 'verify' ? 'try_verify'
         : step === 'reset' || step === 'reboot' ? 'try_reset'
-          : step === 'exclusive' || step === 'partition' ? 'try_rom' : 'try_transfer';
+          : step === 'flash' ? 'try_board'
+            : step === 'exclusive' || step === 'partition' ? 'try_rom' : 'try_transfer';
   const cause = e instanceof StepError ? e.cause : e;
   return { kind: 'bad', text: tr('failed', { step: stepName, x: errText(cause) }), hint: tr(hintKey) };
 }
@@ -438,18 +439,21 @@ export async function write(): Promise<void> {
       }
     } else {
       let plan;
+      // The board's flash bounds every write and erase: on the rsn9's 2MB
+      // part an address past the end wraps to the flash start.
+      const flashBytes = board()?.flash?.bytes ?? FLASH_MAX;
       if (img.format === 'uf2') {
         const uf2 = parseUf2(img.bytes);
         let target = null;
         if (uf2.family !== FAMILY.ABSOLUTE) {
           try { target = await conn.pb.targetPartition(uf2.family); } catch (e) { throw new StepError('partition', e); }
         }
-        try { plan = planUf2(uf2, target, img.erase); } catch (e) { throw new StepError('partition', e); }
+        try { plan = planUf2(uf2, target, img.erase, flashBytes); } catch (e) { throw new StepError('partition', e); }
       } else {
-        plan = planBin(img.bytes);
+        plan = planBin(img.bytes, flashBytes);
       }
       try {
-        await runPlan(conn.pb, plan, (p) => show(p.step, p.done, p.total));
+        await runPlan(conn.pb, plan, (p) => show(p.step, p.done, p.total), { flashBytes, log });
       } catch (e) {
         if (!(e instanceof StepError && e.step === 'reboot')) throw e;
         log(errText(e));

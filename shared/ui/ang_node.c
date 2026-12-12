@@ -49,6 +49,8 @@ static void link_reset(rnode_ctl_t *r, bool up)
     ang_node_t *c = of(r);
     c->zero_due = c->zero_due || (c->zeroed && c->wr_op == RCNODE_OP_ZERO);
     c->zero_none = false;   /* the node may come back on new firmware */
+    c->link_frame = false;  /* the node may have restarted: warm again */
+    c->zref_was = false;
     c->info_read = false;
     c->info_ok = false;
     c->info_role = 0u;
@@ -258,6 +260,15 @@ static void take_stream(ang_node_t *c, const uint8_t *data, size_t len,
     c->frame = p.u.ang;
     c->frame_ms = now_ms;
     c->have_frame = true;
+    c->link_frame = true;
+    /* A ZERO the node refused after it acknowledged the write: owed
+     * again, once per refusal. */
+    const bool zref = (p.u.ang.flags & RCNODE_ANF_ZERO_REFUSED) != 0u;
+    if (zref && !c->zref_was && c->zeroed && !c->zero_none) {
+        c->zero_due = true;
+        c->zero_tries = 0u;
+    }
+    c->zref_was = zref;
     ++c->frames;
     feed_model(c, now_ms);
 }
@@ -318,14 +329,39 @@ static bool paced(const ang_node_t *c, uint32_t now_ms)
 }
 
 /**
- * @brief The ZERO owed, when the link takes a write.
+ * @brief Whether the node may warm up: no frame came on this link yet, or
+ *        the newest one carries RCNODE_ANF_WARMING.  It refuses ZERO
+ *        then.
+ * @param c The controller.
+ * @return true while it may.
+ */
+static bool node_warming(const ang_node_t *c)
+{
+    return !c->link_frame || (c->frame.flags & RCNODE_ANF_WARMING) != 0u;
+}
+
+/**
+ * @brief Whether an owed ZERO goes first: the other writes wait behind
+ *        it.  A ZERO the warm-up holds back stays owed and lets them go.
+ * @param c The controller.
+ * @return true while a ZERO is owed and the node is not warming up.
+ */
+static bool zero_first(const ang_node_t *c)
+{
+    return c->zero_due && !node_warming(c);
+}
+
+/**
+ * @brief The ZERO owed, when the link takes a write and the node is not
+ *        warming up.
  * @param c      The controller.
  * @param now_ms The clock.
  * @return true when it was handed to the central.
  */
 static bool write_due(ang_node_t *c, uint32_t now_ms)
 {
-    if (!c->zero_due || !c->info_ok || c->wr_op != 0u
+    /* A node warming up refuses ZERO: the write waits for its warm-up. */
+    if (!c->zero_due || !c->info_ok || c->wr_op != 0u || node_warming(c)
         || !bleu_can_send(&c->b) || !paced(c, now_ms)) {
         return false;
     }
@@ -357,7 +393,7 @@ static bool length_due(ang_node_t *c, uint32_t now_ms)
                       && !(mm == RCNODE_LEN_NONE
                            && c->len_sent == ANG_LEN_UNSENT);
     if (!owed || c->len_none || !c->info_ok || c->wr_op != 0u
-        || c->zero_due || !bleu_can_send(&c->b) || !paced(c, now_ms)) {
+        || zero_first(c) || !bleu_can_send(&c->b) || !paced(c, now_ms)) {
         return false;
     }
     rcnode_ctl_t w;
@@ -398,7 +434,7 @@ bool ang_node_step(ang_node_t *c, uint32_t now_ms, bool armed,
     }
     /* The node's own settings after the ZERO, ANG_CTL_MS from it. */
     if (ncl_send(&c->nc, &c->b,
-                 c->info_ok && c->wr_op == 0u && !c->zero_due
+                 c->info_ok && c->wr_op == 0u && !zero_first(c)
                      && paced(c, now_ms),
                  armed, now_ms)) {
         c->wr_any = true;
@@ -427,7 +463,8 @@ static bool fresh(const ang_node_t *c, uint32_t now_ms)
 
 bool ang_node_zero(ang_node_t *c, uint32_t now_ms)
 {
-    if (c == NULL || !fresh(c, now_ms)) {
+    if (c == NULL || !fresh(c, now_ms)
+        || node_warming(c)) {
         return false;
     }
     c->zeroed = true;
@@ -524,6 +561,7 @@ void ang_node_view(const ang_node_t *c, uint32_t now_ms, ang_view_t *out)
         out->qx = c->frame.qx;
         out->qy = c->frame.qy;
         out->flags = c->frame.flags;
+        out->warm = c->frame.warm;
     }
 }
 

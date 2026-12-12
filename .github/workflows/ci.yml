@@ -365,11 +365,12 @@ jobs:
       - name: The committed display node screens match the current render
         run: python3 tools/render_node.py --check
 
-      # The round node's faces are built by the code the node runs
-      # (firmware/node/main/node_rface.c) from the fixed states of
-      # test/host/render_rnode.c and drawn by shared/dial; every string's
-      # fit inside radius 150 is test_node_rface's.
-      - name: The committed round node faces match the current render
+      # The touch nodes' screens are built by the code the nodes run
+      # (firmware/node/main/node_bui*.c) from the fixed states of
+      # test/host/bui_scenes.h and drawn by shared/dial/nui_draw.c, on the
+      # 1.85's round glass and the C6-1.47's frames; every text's fit is
+      # test_node_bui's.
+      - name: The committed round node screens match the current render
         run: python3 tools/render_rnode.py --check
 
       # A string longer than its field is cut or runs into its neighbour;
@@ -414,15 +415,19 @@ jobs:
       # the CURRENT row's value, the line and the plot beside the grip, each
       # clipped; 4,000 catches a changed digit that repaints the card.
       # A new angle on RUDDER repaints the readout, the state lines and the
-      # side view's flap in the boxes of its old and new place; 4,600
-      # catches one that repaints the side view or the card whole.
+      # side view's flap in the boxes of its old and new place; 4,800
+      # catches one that repaints the side view or the card whole.  The
+      # mode's fills move by some 350 with where the linker puts data the
+      # frame does not touch: a build of the same frame with the same
+      # instructions and the same reads and writes gave 4,251 and 4,602,
+      # every difference a D1 write miss of gfx_fill_rect.
       # TEST shows neither the arm nor the angle; 1,000 catches a moving
       # arm or a new reading that repaints the page.
       - name: The servo card is drawn, and its grip is only breathed on
         run: python3 tools/frame_cost.py servo --max-lines 2900
              && python3 tools/frame_cost.py servo-grip --max-lines 1000
              && python3 tools/frame_cost.py servo-current --max-lines 4000
-             && python3 tools/frame_cost.py servo-rudder --max-lines 4600
+             && python3 tools/frame_cost.py servo-rudder --max-lines 4800
              && python3 tools/frame_cost.py servo-test --max-lines 1000
 
       # A reading costs at most 700 fills; 1,000 catches a whole page (16,000+).
@@ -534,12 +539,13 @@ jobs:
       # render_screen.c, render_files.c, render_hitec.c, render_esc_wire.c,
       # render_yge.c, render_help.c, render_shot.c, render_rudder.c,
       # render_imu.c, render_scanner.c, render_about.c, render_printer.c,
-      # render_dial.c, render_node.c, render_rnode.c, render_upd_wiz.c,
-      # render_outputs.c, render_servo_label.c and bench_frame.c are built
-      # by tools/render_ui.py, tools/render_dial.py, tools/render_node.py,
-      # tools/render_rnode.py and tools/frame_cost.py, not by CMake, so they
-      # have no compile command here; the four render tools build the first
-      # eighteen with -Werror, cppcheck reads all nineteen.
+      # render_dial.c, render_node.c, render_bnode.c, render_upd_wiz.c,
+      # render_outputs.c, render_servo_label.c, render_iomcu.c and
+      # bench_frame.c are built by tools/render_ui.py, tools/render_dial.py,
+      # tools/render_node.py, tools/render_rnode.py and tools/frame_cost.py,
+      # not by CMake, so they have no compile command here; the four render
+      # tools build the first nineteen with -Werror, cppcheck reads all
+      # twenty.
       # Configuration and the reason for each disabled check are in
       # .clang-tidy and test/host/.clang-tidy.  Every file runs on every
       # run; no result is kept between runs.
@@ -563,10 +569,11 @@ jobs:
                         -e 'test/host/render_printer.c' \
                         -e 'test/host/render_dial.c' \
                         -e 'test/host/render_node.c' \
-                        -e 'test/host/render_rnode.c' \
+                        -e 'test/host/render_bnode.c' \
                         -e 'test/host/render_upd_wiz.c' \
                         -e 'test/host/render_outputs.c' \
                         -e 'test/host/render_servo_label.c' \
+                        -e 'test/host/render_iomcu.c' \
                         -e 'test/host/bench_frame.c' \
               | xargs -P "$(nproc)" -n 4 clang-tidy -p test/host/build --quiet
 
@@ -771,16 +778,15 @@ jobs:
       # The runner image carries git, cmake and a C compiler, which the
       # end-to-end cases of the mutation tool build a three-file project
       # with.  test_gen_cats.py draws the cats with the Pillow the
-      # checked-in tables were made with.  numpy is what the cases of
-      # test_make_video.py import, OpenCV what test_label_qr.py reads its
-      # codes back with; pyserial is what test_ygesim.py's loop:// case
-      # opens.
+      # checked-in tables were made with.  OpenCV is what test_label_qr.py
+      # reads its codes back with; pyserial is what test_ygesim.py's
+      # loop:// case opens.
       # A case whose tool or module is missing fails here and skips on a
       # developer's machine (conftest.py, skip_or_fail and import_or_fail).
       - name: Install pytest and the modules the cases import
         run: >-
           python3 -m pip install --quiet pytest==9.1.1 markdown-it-py==3.0.0
-          pillow==12.3.0 numpy==2.5.3
+          pillow==12.3.0
           opencv-python-headless==5.0.0.93 pyserial==3.5
 
       # test_check_protocols.py holds the check's reading of a .pio file
@@ -941,12 +947,12 @@ jobs:
 
       # Inside firmware/panel, the directory the build runs in, so the
       # container sees it under the same relative path: each artifact in a
-      # folder of its name (iomcu, iomcu-console, iomcu-rbmod, c6, dial,
-      # node).
+      # folder of its name (iomcu, iomcu-console, iomcu-rbmod, iomcu-la, c6,
+      # dial, node).
       - name: Fetch the IOmcu, C6, Dial and node images
         uses: actions/download-artifact@v7
         with:
-          pattern: '{iomcu,iomcu-console,iomcu-rbmod,c6,dial,node}'
+          pattern: '{iomcu,iomcu-console,iomcu-rbmod,iomcu-la,c6,dial,node}'
           path: firmware/panel
 
       # Each device image a panel downloads for an update is its role's
@@ -997,6 +1003,8 @@ jobs:
           command: >-
             idf.py -D RCBENCH_IOMCU_BIN=iomcu/rcbench-iomcu.bin
             -D RCBENCH_IOMCU_RBMOD_BIN=iomcu-rbmod/rcbench-iomcu-rbmod.bin
+            -D RCBENCH_IOMCU_LA_BIN=iomcu-la/build/rcbench-iomcu-la.bin
+            -D RCBENCH_IOMCU_RBMOD_LA_BIN=iomcu-la/build-rbmod/rcbench-iomcu-rbmod-la.bin
             build
             && idf.py merge-bin -o rcbench-panel-merged.bin
 
@@ -1039,11 +1047,12 @@ jobs:
 
       # The symbols target_add_binary_data() names the embedded images by.
       # Only the IOmcu images are embedded (the module's and the rbmod
-      # carrier's); the C6, Dial and node images are release assets the
-      # panel downloads for an update, so none of their symbols may appear.
-      - name: Both IOmcu images are carried, no device image is
+      # carrier's, each normal and logic analyser); the C6, Dial and node
+      # images are release assets the panel downloads for an update, so
+      # none of their symbols may appear.
+      - name: The four IOmcu images are carried, no device image is
         run: |
-          for s in iomcu iomcu_rbmod; do
+          for s in iomcu iomcu_rbmod iomcu_la iomcu_rbmod_la; do
             grep -aq "_binary_rcbench_${s}_bin_start" \
               firmware/panel/build/rcbench-panel.elf
           done
@@ -1115,7 +1124,9 @@ jobs:
           target: esp32p4
           path: 'firmware/panel'
           command: idf.py -B build-console -D RCBENCH_PANEL_CONSOLE=ON
-                   -D RCBENCH_IOMCU_BIN=iomcu-console/rcbench-iomcu.bin build
+                   -D RCBENCH_IOMCU_BIN=iomcu-console/rcbench-iomcu.bin
+                   -D RCBENCH_IOMCU_LA_BIN=iomcu-console/rcbench-iomcu-la.bin
+                   build
 
       - name: Every task's stack holds its deepest call chain in the console build
         run: python3 tools/stack_check.py firmware/panel/build-console --check-doc
@@ -1311,6 +1322,59 @@ jobs:
                     firmware/iomcu/build-rsn/rcbench-iomcu-rsn-install.uf2
           python3 tools/stack_check.py --iomcu firmware/iomcu/build-rsn
 
+      # The rsn9 carrier's image (IOMCU_BOARD=rsn9): an RP2354B on its own
+      # board header with 2MB flash (partitions-rsn9.json), the link on
+      # UART0 at GPIO 2 and 3, the VIN and RAIL sampler and the rail
+      # controller.  RAIL_EN goes high only on an A4 chip with the loop
+      # watchdog running (F10), at a request of the POWER page.  Its stacks
+      # are checked as the others are, and the sampler's handler, the USB
+      # status line (rsn9_kv.h) and the pass-through's capture are in it.
+      - name: The rsn9 carrier's image
+        env:
+          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+        run: |
+          cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9 -G Ninja \
+            -DIOMCU_BOARD=rsn9
+          cmake --build firmware/iomcu/build-rsn9 -j"$(nproc)"
+          sha256sum firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.uf2 \
+                    firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-install.uf2
+          arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
+            | grep -q ' adc_isr$'
+          arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
+            | grep -q ' rsn9_kv_format$'
+          arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
+            | grep -q ' pass_cap_start$'
+          python3 tools/stack_check.py --iomcu firmware/iomcu/build-rsn9
+
+      # The rsn9 carrier's bring-up console (docs/BenchConsole.md, "The rsn9
+      # carrier's bring-up"), released as rcbench-iomcu-rsn9-console-<tag>.zip
+      # beside the rsn9 image.  It must hold its words; the rsn9 release
+      # image must hold no console word.  That the rsn9 images enable the
+      # loop watchdog (rule F10: RAIL_EN goes high only with it running) is
+      # a _Static_assert in main.c, so the build above fails without it.
+      # Its stacks are checked as the others are.
+      - name: The rsn9 console image
+        env:
+          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+        run: |
+          cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9-console -G Ninja \
+            -DIOMCU_BOARD=rsn9 -DIOMCU_CONSOLE=ON
+          cmake --build firmware/iomcu/build-rsn9-console -j"$(nproc)"
+          sha256sum firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.uf2 \
+                    firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console-install.uf2
+          arm-none-eabi-nm \
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.elf \
+            | grep -q ' rsn9_console_line$'
+          # The check below passes on a missing file, so the file is
+          # required first.
+          test -f firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf
+          if arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
+              | grep -E 'rsn9_console|page_console'; then
+            echo "::error::the rsn9 image holds console code"
+            exit 1
+          fi
+          python3 tools/stack_check.py --iomcu firmware/iomcu/build-rsn9-console
+
       # The logic analyser image (docs/LogicAnalyser.md#the-la-image): the
       # builds of boards 1 and 2 make rcbench-iomcu-la beside the normal
       # image.  Core 0's stack is checked in each; the normal images must
@@ -1321,13 +1385,15 @@ jobs:
                      firmware/iomcu/build-console/rcbench-iomcu-la.elf \
                      firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.elf; do
             arm-none-eabi-nm "$elf" | grep -q la_run_pass
+            arm-none-eabi-nm "$elf" | grep -q la_page_ctl_write
             python3 tools/stack_check.py --iomcu "$elf"
           done
           for elf in firmware/iomcu/build/rcbench-iomcu.elf \
                      firmware/iomcu/build-console/rcbench-iomcu.elf \
                      firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.elf \
-                     firmware/iomcu/build-rsn/rcbench-iomcu-rsn.elf; do
-            if arm-none-eabi-nm "$elf" | grep -E ' (la_run_|la_cap_|la_hw_)'; then
+                     firmware/iomcu/build-rsn/rcbench-iomcu-rsn.elf \
+                     firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf; do
+            if arm-none-eabi-nm "$elf" | grep -E ' (la_run_|la_cap_|la_hw_|la_page_|lap_)'; then
               echo "::error::$elf holds logic analyser code"
               exit 1
             fi
@@ -1349,7 +1415,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: iomcu-console
-          path: firmware/iomcu/build-console/rcbench-iomcu.bin
+          path: |
+            firmware/iomcu/build-console/rcbench-iomcu.bin
+            firmware/iomcu/build-console/rcbench-iomcu-la.bin
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
@@ -1384,6 +1452,17 @@ jobs:
             firmware/iomcu/build-rsn/rcbench-iomcu-rsn-pt.uf2
             firmware/iomcu/build-rsn/rcbench-iomcu-rsn.bin
             firmware/iomcu/build-rsn/rcbench-iomcu-rsn.elf
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: iomcu-rsn9
+          path: |
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.uf2
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-install.uf2
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-pt.uf2
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.bin
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf
           if-no-files-found: error
 
   # The rpbb converter firmware for its RP2354B (rpbb.yml).

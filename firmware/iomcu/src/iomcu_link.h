@@ -13,6 +13,7 @@
  * | --- | --- | --- |
  * | CAN, XL2515 on spi1 | rp2350_can (board 1), rbmod (board 2) | iomcu_can.c |
  * | UART0, 1Mbaud 8N1, TX GPIO 0, RX GPIO 1, RX by DMA | rsn (board 3) | iomcu_uart.c |
+ * | UART0, 1Mbaud 8N1, TX GPIO 2, RX GPIO 3 (UART aux), RX by DMA | rsn9 (board 4) | iomcu_uart.c |
  *
  * CMake's IOMCU_LINK chooses it: empty takes the board's, `can` or `uart`
  * names one.  It sets IOMCU_LINK_UART to 0 or 1.  Both sources are built
@@ -88,10 +89,17 @@ void uart_link_wire_errors(uint16_t *crc_errors, uint16_t *resyncs);
  */
 void uart_link_snap(report_snap_t *s);
 
+#if defined(IOMCU_BOARD_RSN9) && IOMCU_BOARD_RSN9
+/** @brief UART0's transmit pin to the display, GPIO 2 (UART aux). */
+#define IOMCU_UART_PIN_TX 2
+/** @brief UART0's receive pin from the display, GPIO 3 (UART aux). */
+#define IOMCU_UART_PIN_RX 3
+#else
 /** @brief UART0's transmit pin to the node, GPIO 0. */
 #define IOMCU_UART_PIN_TX 0
 /** @brief UART0's receive pin from the node, GPIO 1. */
 #define IOMCU_UART_PIN_RX 1
+#endif
 
 #if defined(IOMCU_LINK_UART) && IOMCU_LINK_UART
 /** @brief The transport's pins, never handed to an output. */

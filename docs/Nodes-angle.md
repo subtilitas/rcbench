@@ -3,7 +3,7 @@
 <sub>**English** · [Deutsch](Nodes-angle-de.md)</sub>
 
 The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85
-([The round node's faces](Nodes-round.md)) or a Waveshare
+([The round node's screens](Nodes-round.md)) or a Waveshare
 ESP32-C6-Touch-LCD-1.47 ([The C6-1.47 node](Nodes-c6147.md)) in the ANGLE
 role (role 4), clamped flat to a control surface. Its QMI8658
 accelerometer measures gravity in the surface's frame; the node sends the
@@ -18,11 +18,14 @@ alike and applies only NODE SIGN.
 | Item | Value |
 | --- | --- |
 | frames | every 20ms, 50Hz; stale 300ms after the last |
+| the node's own screen | the angle and the travel redrawn with every frame, 50Hz; NO SENSOR 100ms after the last frame; the hinge's band (OK, STEEP, TOO STEEP at 0.87g and 0.50g) changes 0.01g past its threshold, so a q that wanders across one keeps its band and its lines |
 | angle | about X and about Y, -180.00 to 179.99°, 0.01° steps |
 | q | 1.00g with the axis level; under 0.50g the node flags the axis STEEP and reads no angle about it |
-| calibration | 6 positions on the node's own screen; without it the offset is up to 100mg and the scale up to 6% off |
+| calibration | 6 positions on the node's own screen, each held still 2s: the means of its 40ms blocks within 8mg per axis ([CALIBRATE](Nodes-round.md#calibrate)); without it the offset is up to 100mg and the scale up to 6% off |
+| samples | the QMI8658's FIFO, whole 6-byte samples only: the count register is in words of 2 bytes; a count that is not whole samples resets the FIFO; `ang raw` on the node's console prints the next 20 batches ([The bench console](BenchConsole.md#the-angle-nodes-raw-samples-ang-raw)) |
 | noise | 0.034° rms at q 1.00g, 0.069° at 0.50g (arithmetic from the datasheet, not measured) |
 | a surface moving | the angle is wrong while it moves (r x α and r x ω² add to g) and right once it stops; the size is not measured |
+| warm-up | the angle drifts while the board warms after power-up: 0.5° in the first 3min on the owner's node (about 9mg of offset); ZERO waits until the die temperature moves 0.2°C/min or less, at most 10min ([The warm-up](#the-warm-up)) |
 
 SETUP > WIRELESS > ANGLE NODE binds it, shows its angles, its cell and its
 calibration, and takes its ZERO ([Screens](Screens.md#wireless-the-angle-node)).
@@ -42,3 +45,71 @@ fusion filter, so NODE SETTLING TIME defaults to 0.5s against the IMU's
 300ms without a frame and with `NODE dropped out twice in 10s` on a second
 gap within 10s; both are errors that switch every output off. The node's
 link is not authenticated (`SECURITY.md`).
+
+## Settings and CALIBRATE from a central
+
+A central, the Android app first, sets NODE AXIS, ARC SCALE and the
+node's own LENGTH and runs the 6-face CALIBRATE over the link. It uses
+the operations AXIS (0x0F), ARC (0x10), OWNLEN (0x11) and CAL (0x12),
+and the report `RCNODE_T_ANG_SET` (0x41, 32 bytes) on STREAM. The byte
+layouts and the session's steps are in
+[protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md).
+
+| Item | Value |
+| --- | --- |
+| settings | kept in NVS as the node's SETUP keeps them; the node's screen shows them at once |
+| a face | the screen's rule: 2s held still, the 40ms means within 8mg per axis; begun again on a move, on 100ms without samples, and while the node warms up |
+| one at a time | the node's screen, its console and the central gather alone; START is refused while another gathers, and the screen's CALIBRATE and `ang cal` are refused during a session |
+| the node's screen | `REMOTE CALIBRATION` in its state lines during a session |
+| the report | at once after each of these writes, on each change, every 200ms while a face is gathered |
+| the link's end | cancels the session; the calibration in force stays |
+
+The panel does not use these operations yet.
+
+## The warm-up
+
+The node takes its angle from the accelerometer alone, and the
+accelerometer's offset moves while the board warms after power-up. The
+node reads the QMI8658's die temperature once a second (256 LSB/°C,
+QMI8658A Table 21) and judges the warm-up from it
+(`nang_warm_add()` in `firmware/node/main/node_ang_policy.c`):
+
+| Item | Value |
+| --- | --- |
+| rate | the least-squares slope of the readings of the last 120s, 1 reading a second |
+| CALIBRATE | a face is not taken while the node warms up: it begins again, on the screen (`WARMING UP` under the bar) and from a central (why 3) |
+| WARMING | from power-up until a full 120s window since the first reading, with 60 readings or more in it, reads 0.2°C/min or less, rising or falling |
+| STABLE | 0.2°C/min or less; WARMING again only above 0.3°C/min |
+| no temperature | UNKNOWN: treated as WARMING |
+| cap | WARMING or UNKNOWN blocks ZERO for 10min (600s) at most at a stretch; then the node takes ZERO again, and STABLE follows once the rate falls to 0.2°C/min |
+| on the link | `RCNODE_ANF_WARMING` (0x0040) in the frame's flags while WARMING or UNKNOWN, the rate in byte 18 in 0.1°C/min steps |
+
+At 120s one step of 0.25°C in the window reads 0.19°C/min at most, under
+the threshold: a coarse temperature reading alone does not hold WARMING
+(a 60s window would read 0.375°C/min). Quantisation noise of 0.07°C rms
+reads 0.011°C/min rms. The slope is the rate at the window's middle, 60s
+back; while the warm-up slows, it reads high, and STABLE comes late rather
+than early. A node that starts already warm waits the first 120s all the
+same. The drift's size against the rate on other boards is not measured.
+
+While the node warms up:
+
+- its screen shows `WARMING UP +0.4°C/min` in amber
+  ([The ANGLE home](Nodes-round.md#the-angle-home));
+- its own ZERO (the face, the console's `ang zero`) is refused with
+  `ZERO AFTER WARM-UP`; the panel's `RCNODE_OP_ZERO` is refused as well,
+  and the node logs it;
+- the panel's ZERO is locked with `NODE WARMING UP`, on SETUP > WIRELESS >
+  ANGLE NODE and on LIVE's ZERO row with ANGLE SOURCE NODE; a ZERO write
+  owed from before waits for a frame of the current link without the
+  flag, and goes again when the node's frames newly carry
+  `RCNODE_ANF_ZERO_REFUSED` (0x0080): the node took that write and refused
+  it after its acknowledgement;
+- runs on ANGLE SOURCE NODE are not refused: the READY row ANGLE reads
+  `NODE WARMING UP` in amber, the band the whole text. Warming up is not
+  an error, so no output switches off.
+
+The console's `ang` line names the state (`unknown`, `WARMING`, `stable`,
+`capped`) and the rate: `warm-up WARMING 0.4C/min`. A panel built before
+the warm-up ignores the flag and byte 18; a node built before it sends
+neither, and the panel reads it as warm.

@@ -25,6 +25,7 @@ rcbench/
     artwork/              the panel's cache of board drawings
     bench/                bench_state · telemetry simulator · log writer · rotary knob decode
     outputs/              channels · driver table · the ARMED state, slew and staleness
+    rsn9/                 the rsn9 carrier's servo rail: the board's interface (rsn9_rail.h), TPS55285, HUSB238 and INA3221 drivers and the start, test and stop machine
     safety/               heartbeat generator (panel) and monitor (IOmcu) · IOmcu reset cause · IOmcu loop watchdog
     servo/                limit and synchronisation searches · servo model
     can/                  bit timing for both controllers · MCP2515 registers · echo self-test · transmit queue
@@ -115,10 +116,10 @@ in a pico-sdk build only. Includes are flat: `#include "gfx.h"`.
 | `artwork` · `esc` · `webaccess` · `clock` | yes | | yes |
 | `ppm` · `i2c_txq` | | yes | yes |
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | yes | yes | yes |
-| `escwire` · `openyge` | yes | yes | yes |
-| `witmotion` | yes | | yes |
-| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` · `la_sr` | | | yes |
-| `la` | | yes | yes |
+| `escwire` · `openyge` · `la` | yes | yes | yes |
+| `witmotion` · `la_sr` | yes | | yes |
+| `hc05` · `dial` · `ledstrip` · `mcp4728` | | | yes |
+| `tps55285` · `rsn9` | | yes | yes |
 | `ncore` | | | yes |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |
 
@@ -408,7 +409,7 @@ python3 tools/c6_image.py device node-bal firmware/node/build-bal/rcbench-node.b
 python3 tools/c6_image.py device node-display firmware/node/build-display/rcbench-node.bin
 python3 tools/c6_image.py device node-ws185 firmware/node/build-ws185/rcbench-node.bin
 python3 tools/c6_image.py device node-c6147 firmware/node/build-c6147/rcbench-node.bin
-v=0.24.0-rc3   # the tree's version, shared/link/include/rcbench_version.h
+v=0.24.0-rc5   # the tree's version, shared/link/include/rcbench_version.h
 cp firmware/dial/build/rcbench-dial.bin /media/sdcard/BENCH/UPDATES/rcbench-dial-$v.bin
 cp firmware/node/build-pwr/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-pwr-$v.bin
 cp firmware/node/build-bal/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-bal-$v.bin
@@ -465,6 +466,10 @@ cmake --build firmware/iomcu/build
 cmake -S firmware/iomcu -B firmware/iomcu/build-rbmod -DIOMCU_BOARD=rbmod
 cmake --build firmware/iomcu/build-rbmod
 
+# IOmcu for the rsn9 carrier (RP2354B, 2MB flash): files rcbench-iomcu-rsn9.*
+cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9 -DIOMCU_BOARD=rsn9
+cmake --build firmware/iomcu/build-rsn9
+
 # IOmcu, debug build that prints INA3221 CH1's 1ms samples
 cmake -S firmware/iomcu -B firmware/iomcu/build-trace -DSENSE_TRACE=ON
 cmake --build firmware/iomcu/build-trace
@@ -503,6 +508,21 @@ carrier's files are named `rcbench-iomcu-rbmod-install.uf2`,
 IOmcu the image for its reported board. It offers no update if it carries no
 image for that board.
 
+`IOMCU_BOARD=rsn9` builds board 4, the rsn9 carrier's RP2354B
+([Link: The rsn9 carrier](Link.md#the-rsn9-carrier)). It takes its own
+board header, `firmware/iomcu/boards/rcbench_rsn9.h` (2MB flash in the
+package, no PSRAM), and `firmware/iomcu/partitions-rsn9.json`: slots A and B
+of 1012KiB each and the 8KiB store, inside the 2MB. Its files are named
+`rcbench-iomcu-rsn9-install.uf2`, `rcbench-iomcu-rsn9.uf2`,
+`rcbench-iomcu-rsn9-pt.uf2`, `rcbench-iomcu-rsn9.bin` and
+`rcbench-iomcu-rsn9.elf`. No logic analyser image is built for it. A
+release carries the five files as `rcbench-iomcu-rsn9-vX.Y.Z.zip`, signed
+like the others, and the web flasher writes its install image
+([flasher/README.md](../flasher/README.md)). With `-DIOMCU_CONSOLE=ON` the
+files are named `rcbench-iomcu-rsn9-console.*`, and a release carries them
+as `rcbench-iomcu-rsn9-console-vX.Y.Z.zip`
+([The bench console](BenchConsole.md#the-rsn9-carriers-bring-up)).
+
 `PICO_BOARD` defaults to `pimoroni_pico_plus2_rp2350`. The module used for
 bring-up is a Waveshare RP2350-CAN (RP2350A, 4MB flash), which has no board
 file in the SDK (software development kit); the default builds and runs on it.
@@ -512,10 +532,10 @@ pin budget is 27 to 32 GPIO (general-purpose input/output).
 `tools/c6_image.py device ROLE IMAGE` checks a wireless device's image
 before a release publishes it: an ESP-IDF application of the role's chip
 (the Dial's ESP32-S3 for `dial`, ESP32-C6 for `node-pwr`, `node-bal` and
-`node-c6147`, ESP32-S3 for `node-display` and `node-ws185`) and project
+`node-c6147`, ESP32-S3 for `node-display`, `node-srv` and `node-ws185`) and project
 (`rcbench-dial`, `rcbench-node`), no larger than its slot (3,145,728 or
 1,572,864 bytes), with its appended SHA-256 right and the version of the
-tree and the role's update kind. It tells the node roles apart by the
+tree and the role's update kind, read from the role record at byte 288 (`node-srv`: kind 0, and a missing record fails). It tells the node roles apart by the
 balance node's console text and fails on a swapped pair. The panel image carries none of them: a device
 step's hold downloads the file of the release the panel runs, or reads it
 from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
@@ -567,7 +587,7 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 | `tools/ci_gate.py` | waits for the CI run on a commit and fails unless one passed; the first step of `docs.yml` and `release.yml` |
 | `tools/release_kind.py` | reads a release tag and prints its kind, `testing` for a release candidate (`-rcN`) or an odd minor number and `stable` for an even one, with the `prerelease` and `latest` flags `release.yml` publishes by; with the tags of the full releases on GitHub after it, `latest` is `false` for a stable tag older than one of them; exits 1 on a tag out of form ([Releases](#releases)) |
 | `tools/doc_check.py`, `Doxyfile` | runs Doxygen 1.18.0 with the `Doxyfile` over the C of `shared/`, `protocols/`, `firmware/panel/`, `firmware/iomcu/`, `firmware/dial/`, `firmware/node/`, `firmware/devota/`, `firmware/nodecore/` and `testbench/touch-injector/core/`, without the generated tables, and compares its warnings, as file, message and the text of the line they name, without the line number, with `tools/doc_check_baseline.txt`; adds a warning for a C file without a `@file` block or without its `@brief`; `--check` fails on a warning not in the baseline and on a baseline line the tree does not produce, and with `--base REF` on any warning in a C file added since the merge base with `REF`, on a changed line or its comment block, for a missing `@file` block in a changed file, and on a comment block without `@brief` that the change adds or edits; a renamed file counts as new; `--update` rewrites the baseline. The HTML in `build/doxygen/html/` is the [C API (application programming interface) reference](https://subtilitas.github.io/rcbench/api/) |
-| `tools/flash_manifest.py` | picks the releases the web flasher offers (the 6 newest and the newest stable one) and writes its `fw/` folder from their downloaded assets: per release a `manifest.json` with board, chip, file, size, SHA-256 and offset of each image, the images, and an index; holds every asset to `SHA256SUMS` and every ESP-IDF image to its chip ([flasher/README.md](../flasher/README.md)) |
+| `tools/flash_manifest.py` | picks the releases the web flasher offers (the 6 newest and the newest stable one) and writes its `fw/` folder from their downloaded assets: per release a `manifest.json` with board, chip, file, size, SHA-256 and offset of each image, the images, and an index; holds every asset to `SHA256SUMS` and every ESP-IDF image to its chip, and every RP2350 install image and its board's partition table to the board's flash (4MB, 2MB on the rsn9 carrier) ([flasher/README.md](../flasher/README.md)) |
 | `tools/pages_changes.py` | decides whether a run of `pages.yml` is a full one, with the configurator's tests and browser tests, or builds the configurator page, the help and the API reference only: full when a changed path is under `configurator/`, `flasher/`, `viewer/`, `help/` or `docs/img/`, or is `pages.yml`, `rcbench_version.h`, `ui_screen.h`, `tools/help_site.py`, `tools/render_ui.py`, `tools/flash_manifest.py` or its test; a push counts its changes from the newest successful push run of `pages.yml` on `main`, and is full when there is none |
 | `test/tools/` | pytest cases for the tools above and for the file manager's mock server: `python3 -m pytest test/tools` |
 | `test/host/wa_page_dump.c`, `test/host/wa_mock_server.py`, `test/web/` | the browser test of the Wi-Fi page's file manager, below |
@@ -636,9 +656,9 @@ update and recovery, failures and the Bluetooth LE service.
 
 | Workflow | Trigger | Jobs |
 | --- | --- | --- |
-| `ci.yml` | push to `main`, tag `v*`, the label `ci` added to a pull request, once its reviews are clean (a push to a pull request starts no run; any other label starts a run that builds nothing and fails the required checks within 2min, and the head then needs `ci` taken off and added again), manual (`gh workflow run ci.yml --ref <branch>`, whose checks a pull request does not take) | host suite; the same suite under AddressSanitizer and UBSan (UndefinedBehaviorSanitizer); coverage floors and the Codecov upload in a job of its own that no required check needs, which fails when the upload fails; the checks that hold generated files to their sources (fonts, board drawings, cat tables, KiCad library, mechanical models, ESC profile tables, file manager strings); the file-size, docs, mutation-run figure, Wi-Fi secret, units, writing-rule, web help, `SECURITY.md` parser, wiki-link, screenshot and string-fit checks; the translated-format check; the check of the code the IOmcu builds for busy waits, sleeps, blocking calls and blocking prints (`tools/check_loop_waits.py`); the frame-cost job; the protocol module check; clang-tidy 22.1.8 and cppcheck 2.17.1 over `shared/`, the cores under `protocols/` and `test/host/`, cppcheck's warning, performance and portability classes over `firmware/` and the pin drivers under `protocols/`, and ruff; the tools' pytest cases; the Doxygen comment check of `tools/doc_check.py`, which in a pull request also fails on any warning in a C file the pull request adds or on a line it changes; on a pull request the mutation check of the changed lines, which reports and does not fail on a survivor; the C6 radio's image from esp_hosted's `slave/` folder on ESP-IDF v6.1 for the ESP32-C6 (`c6.yml`, [The C6 image](C6.md#the-c6-image)); panel build on ESP-IDF v6.1 for the ESP32-P4 with the check of the generated sdkconfig against `sdkconfig.defaults` (`tools/check_sdkconfig.py`), the check of the image against its update slot, the check of the Dial's and both node roles' images (`tools/c6_image.py device`, from the `dial` and `node` jobs), an image that carries the IOmcu images and holds the touch injector's symbols, the console's frame lines (`tools/check_perf_log.py`) and exFAT, and a second build with `RCBENCH_TOUCH_INJECTOR=OFF` and `RCBENCH_PERF_LOG=OFF` that fails when it holds an injector symbol or a frame line; IOmcu build on pico-sdk 2.3.0 with the pin map check and the stack check of its two cores, once more with `-DSENSE_TRACE=ON`, with the same stack check, failing when the default image holds a trace symbol, and once more with `-DIOMCU_CONSOLE=ON`, with the same stack check, failing when the default image holds a console symbol; the touch injector build on pico-sdk 2.3.0 for `waveshare_rp2350_zero`, not uploaded; the file manager's browser test (`Web file manager browser test`: the `wa_page_dump` target, then `test/web` on Node.js 24 and Chromium, traces and screenshots kept for 14 days on a failure only); firmware artifacts including a merged panel image for offset 0 |
+| `ci.yml` | push to `main`, tag `v*`, the label `ci` added to a pull request, once its reviews are clean (a push to a pull request starts no run; any other label starts a run that builds nothing and fails the required checks within 2min, and the head then needs `ci` taken off and added again), manual (`gh workflow run ci.yml --ref <branch>`, whose checks a pull request does not take) | host suite; the same suite under AddressSanitizer and UBSan (UndefinedBehaviorSanitizer); coverage floors and the Codecov upload in a job of its own that no required check needs, which fails when the upload fails; the checks that hold generated files to their sources (fonts, board drawings, cat tables, KiCad library, mechanical models, ESC profile tables, file manager strings); the file-size, docs, mutation-run figure, Wi-Fi secret, units, writing-rule, web help, `SECURITY.md` parser, wiki-link, screenshot and string-fit checks; the translated-format check; the check of the code the IOmcu builds for busy waits, sleeps, blocking calls and blocking prints (`tools/check_loop_waits.py`); the frame-cost job; the protocol module check; clang-tidy 22.1.8 and cppcheck 2.17.1 over `shared/`, the cores under `protocols/` and `test/host/`, cppcheck's warning, performance and portability classes over `firmware/` and the pin drivers under `protocols/`, and ruff; the tools' pytest cases; the Doxygen comment check of `tools/doc_check.py`, which in a pull request also fails on any warning in a C file the pull request adds or on a line it changes; on a pull request the mutation check of the changed lines, which reports and does not fail on a survivor; the C6 radio's image from esp_hosted's `slave/` folder on ESP-IDF v6.1 for the ESP32-C6 (`c6.yml`, [The C6 image](C6.md#the-c6-image)); panel build on ESP-IDF v6.1 for the ESP32-P4 with the check of the generated sdkconfig against `sdkconfig.defaults` (`tools/check_sdkconfig.py`), the check of the image against its update slot, the check of the Dial's and every node image (`tools/c6_image.py device`, from the `dial` and `node` jobs), an image that carries the IOmcu images and holds the touch injector's symbols, the console's frame lines (`tools/check_perf_log.py`) and exFAT, and a second build with `RCBENCH_TOUCH_INJECTOR=OFF` and `RCBENCH_PERF_LOG=OFF` that fails when it holds an injector symbol or a frame line; IOmcu build on pico-sdk 2.3.0 with the pin map check and the stack check of its two cores, once more with `-DSENSE_TRACE=ON`, with the same stack check, failing when the default image holds a trace symbol, and once more with `-DIOMCU_CONSOLE=ON`, with the same stack check, failing when the default image holds a console symbol; the touch injector build on pico-sdk 2.3.0 for `waveshare_rp2350_zero`, not uploaded; the file manager's browser test (`Web file manager browser test`: the `wa_page_dump` target, then `test/web` on Node.js 24 and Chromium, traces and screenshots kept for 14 days on a failure only); firmware artifacts including a merged panel image for offset 0 |
 | `docs.yml` | push to `main` touching `docs/`, manual | waits for the CI run on the same commit and, when it passed, mirrors `docs/` to the GitHub wiki |
-| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (8103 mutants in 104 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 699 mutants of `shared/safety` run every week and about 1,869 of the 7404 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
+| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (8698 mutants in 113 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 707 mutants of `shared/safety` run every week and about 1,861 of the 7991 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
 | `c6.yml` | called by `ci.yml` and `release.yml` | the C6 radio's image and its checks (`tools/c6_image.py`); artifact `c6` |
 | `release.yml` | tag `v*`, manual for a tag | waits for the CI run on the tagged commit and, when it passed, builds both images and the C6 radio's (`c6.yml`), the panel's carrying the IOmcu images, with `-D RCBENCH_PERF_LOG=OFF` and a check that it holds no frame line, packages them with checksums and creates a release, a pre-release for a release candidate or an odd minor number ([Releases](#releases)), then starts `pages.yml` on `main` so the web flasher offers the release; beside that, without holding the release back, runs the configurator data check (`configurator/core/tools/check-annotate.sh --warn-only`) and shows each warning, such as a release tag newer than the configurator data, as an annotation and in the run summary |
 | `pages.yml` | the label `ci` added to a pull request, and a push to `main`, touching `configurator/`, `flasher/`, `viewer/`, `help/`, `docs/img/`, the help generator, `tools/flash_manifest.py`, the `Doxyfile` or `tools/install_doxygen.sh` (a push to a pull request starts no run); a push to `main` touching the C sources as well; a manual run on `main`, which `release.yml` starts after a release | type check, tests, data check, size budget and browser tests of the configurator; type check, tests, licence file check, size budget and browser tests of the web flasher; the table check, type check, tests, size budget and browser tests of the log viewer; the firmware images of the 6 newest releases and the newest stable one for the flasher (`tools/flash_manifest.py`); the web help build of `tools/help_site.py`; the C API reference built by Doxygen 1.18.0; on a push to `main` or a manual run on `main` it publishes the built page to GitHub Pages, with the web help under `help/`, the API reference under `api/`, the flasher under `flash/` and the log viewer under `logs/`. A run that changes only the C sources, the `Doxyfile` or `tools/install_doxygen.sh` builds the configurator page without its checks and runs no browser test |

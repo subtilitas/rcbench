@@ -16,12 +16,15 @@
 
 #include "heartbeat.h"
 #include "link_pages.h"
+#include "node_srv_frame.h"
 #include "node_srv_policy.h"
 #include "out_bind.h"
 
 /** @brief The board the node takes is board 3's number in out_bind.h. */
 _Static_assert(NODE_SRV_IOMCU_BOARD == (unsigned)OUTBIND_BOARD_RSN,
                "the node takes board 3");
+_Static_assert(NODE_SRV_IOMCU_BOARD_RSN9 == (unsigned)OUTBIND_BOARD_RSN9,
+               "and board 4");
 
 /** @brief A start that wraps the clock 1000ms in. */
 #define T_WRAP (0xFFFFFFFFu - 999u)
@@ -41,6 +44,7 @@ static void linked_at(node_srv_pol_t *p, uint32_t t0)
     node_srv_pol_step(p, t0, &o);
     node_srv_pol_off_done(p, o.off_gen);
     node_srv_pol_ble(p, t0, true);
+    node_srv_pol_accept(p);
     node_srv_pol_keepalive(p, t0, false);
     (void)node_srv_pol_events(p);
 }
@@ -150,9 +154,47 @@ TEST_CASE(the_beat_starts_on_a_keepalive_with_the_iomcu_answering)
     CHECK(!step(&p, 3u).beat);           /* board 1 */
     CHECK(!node_srv_pol_identity(&p, 5u, 41u, 3u));
     CHECK(!step(&p, 4u).beat);           /* major 5 */
+    CHECK(!node_srv_pol_identity(&p, 4u, 41u, 5u));
+    CHECK(!step(&p, 4u).beat);           /* board 5 */
+    CHECK(node_srv_pol_identity(&p, 4u, 41u, 4u));   /* the rsn9 carrier */
     CHECK(node_srv_pol_identity(&p, 4u, 42u, 3u));
-    CHECK(step(&p, 5u).beat);
+    CHECK(!step(&p, 5u).beat);           /* the link not accepted */
     CHECK_EQ(p.panel, NODE_SRV_LINKED);
+    node_srv_pol_accept(&p);
+    CHECK(step(&p, 5u).beat);
+}
+
+TEST_CASE(a_keepalive_alone_raises_no_beat_and_no_screen_on)
+{
+    node_srv_pol_t p;
+    node_srv_out_t o;
+    node_srv_pol_init(&p, 0u);
+    node_srv_pol_answer(&p, 0u);
+    CHECK(node_srv_pol_identity(&p, 4u, 41u, 3u));
+    node_srv_pol_step(&p, 0u, &o);
+    node_srv_pol_off_done(&p, o.off_gen);
+    node_srv_pol_ble(&p, 0u, true);
+    for (uint32_t t = 0u; t <= 2000u; t += 50u) {
+        node_srv_pol_keepalive(&p, t, false);
+        node_srv_pol_answer(&p, t);
+        CHECK(!step(&p, t).beat);
+        CHECK_EQ(node_srv_pol_power_on(&p, t), NODE_SRV_PW_NO_PANEL);
+    }
+    CHECK_EQ(p.panel, NODE_SRV_LINKED);
+    /* An ARM taken accepts the link: the beat runs, SAFE keeps it. */
+    CHECK_EQ(node_srv_pol_arm(&p, 2000u, LINK_ARM_ALL), NODE_SRV_ARM_OK);
+    CHECK(step(&p, 2000u).beat);
+    node_srv_pol_safe(&p);
+    CHECK(step(&p, 2001u).beat);
+    CHECK_EQ(node_srv_pol_power_on(&p, 2001u), NODE_SRV_PW_OK);
+    /* A disconnect ends the acceptance: the next central's KEEPALIVEs
+     * raise nothing, the latch aside. */
+    node_srv_pol_ble(&p, 2010u, false);
+    node_srv_pol_ble(&p, 2020u, true);
+    node_srv_pol_keepalive(&p, 2020u, false);
+    node_srv_pol_answer(&p, 2020u);
+    CHECK(!p.accepted);
+    CHECK(!step(&p, 2020u).beat);
 }
 
 /** @brief T_ka at 299 and 300ms from @p t0. */
@@ -814,12 +856,89 @@ TEST_CASE(nothing_is_owed_while_nothing_non_zero_can_be_in_force)
     CHECK(node_srv_pol_keep(&p, &o, NODE_SRV_X_READ, 0u, 0u));
 }
 
+TEST_CASE(a_refused_screen_off_disarms_and_owes_the_all_off_writes)
+{
+    node_srv_pol_t p;
+    node_srv_out_t o;
+    const uint32_t t = armed_at(&p, 1000u, 0x0001u);
+    const uint8_t gen = p.off_gen;
+    node_srv_pol_off_refused(&p);
+    CHECK_EQ(p.arm, NODE_SRV_SAFE);
+    CHECK(p.off_owed);
+    CHECK_EQ(p.off_gen, (uint8_t)(gen + 1u));
+    node_srv_pol_step(&p, t, &o);
+    CHECK(o.off);
+    CHECK_EQ(o.arm, 0u);
+    /* A refusal is the all-off writes' answer: done with this generation. */
+    node_srv_pol_off_done(&p, o.off_gen);
+    node_srv_pol_step(&p, t, &o);
+    CHECK(!o.off);
+}
+
+TEST_CASE(console_acceptance_never_grants_a_central_s_on)
+{
+    /* `srv ka on` with a BLE central linked, then off: the policy keeps
+     * the link accepted, the card never held: a central's ON refused. */
+    node_srv_pol_t p;
+    linked_at(&p, 1000u);               /* console source accepts */
+    CHECK(p.accepted);
+    CHECK(!p.card);
+    node_srv_pol_keepalive(&p, 1010u, false);
+    CHECK_EQ(node_srv_pol_power_on(&p, 1020u), NODE_SRV_PW_OK);   /* the screen's */
+    CHECK_EQ(node_srv_ble_on_why(node_srv_pol_power_on(&p, 1020u), p.card),
+             NODE_SRV_PW_NO_PANEL);
+    /* The ARM held on the card accepts the central. */
+    CHECK_EQ(node_srv_pol_arm(&p, 1030u, LINK_ARM_ALL), NODE_SRV_ARM_OK);
+    CHECK(p.card);
+    node_srv_pol_keepalive(&p, 1040u, false);
+    CHECK_EQ(node_srv_ble_on_why(node_srv_pol_power_on(&p, 1050u), p.card),
+             NODE_SRV_PW_OK);
+    /* The central's link drops while the console's source holds the
+     * policy's link up: refused again. */
+    node_srv_pol_card_lost(&p);
+    CHECK_EQ(node_srv_ble_on_why(node_srv_pol_power_on(&p, 1060u), p.card),
+             NODE_SRV_PW_NO_PANEL);
+    /* A link down without the source ends both. */
+    CHECK(node_srv_pol_arm(&p, 1070u, LINK_ARM_ALL) != NODE_SRV_ARM_ROLES);
+    node_srv_pol_ble(&p, 1080u, false);
+    CHECK(!p.card);
+    CHECK(!p.accepted);
+}
+
+TEST_CASE(a_card_held_over_a_running_arm_grants_the_next_central_s_on)
+{
+    /* `srv ka on` keeps the policy linked and armed while the first
+     * central leaves; the next central's hold for the same roles takes
+     * the already-armed path and still records the card. */
+    node_srv_pol_t p;
+    const uint32_t t = armed_at(&p, 1000u, LINK_ARM_ALL);
+    CHECK(p.card);
+    node_srv_pol_card_lost(&p);
+    CHECK(!p.card);
+    CHECK_EQ(p.arm, NODE_SRV_ARMED);
+    node_srv_pol_keepalive(&p, t + 10u, false);
+    CHECK_EQ(node_srv_ble_on_why(node_srv_pol_power_on(&p, t + 20u), p.card),
+             NODE_SRV_PW_NO_PANEL);
+    /* Other roles stay busy and record nothing. */
+    CHECK_EQ(node_srv_pol_arm(&p, t + 30u, LINK_ARM_THROTTLE), NODE_SRV_ARM_BUSY);
+    CHECK(!p.card);
+    CHECK_EQ(node_srv_pol_arm(&p, t + 40u, LINK_ARM_ALL), NODE_SRV_ARM_OK);
+    CHECK(p.card);
+    CHECK_EQ(p.arm, NODE_SRV_ARMED);
+    node_srv_pol_keepalive(&p, t + 50u, false);
+    CHECK_EQ(node_srv_ble_on_why(node_srv_pol_power_on(&p, t + 60u), p.card),
+             NODE_SRV_PW_OK);
+}
+
 int main(void)
 {
+    RUN(a_card_held_over_a_running_arm_grants_the_next_central_s_on);
+    RUN(console_acceptance_never_grants_a_central_s_on);
     RUN(standalone_drives_nothing_for_a_minute);
     RUN(the_all_off_writes_are_owed_from_the_start);
     RUN(a_stop_in_standalone_latches_and_owes_the_all_off_writes);
     RUN(the_beat_starts_on_a_keepalive_with_the_iomcu_answering);
+    RUN(a_keepalive_alone_raises_no_beat_and_no_screen_on);
     RUN(the_keepalive_ages_out_at_300ms_and_not_at_299ms);
     RUN(the_keepalive_age_holds_across_the_wrap);
     RUN(a_keepalive_lost_while_armed_disarms_and_latches);
@@ -852,5 +971,6 @@ int main(void)
     RUN(a_throttle_expiring_during_each_read_gives_it_up_at_150ms_not_149ms);
     RUN(a_throttle_sent_and_unanswered_counts_as_in_force);
     RUN(nothing_is_owed_while_nothing_non_zero_can_be_in_force);
+    RUN(a_refused_screen_off_disarms_and_owes_the_all_off_writes);
     return test_summary("node_srv_policy");
 }

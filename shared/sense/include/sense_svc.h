@@ -38,7 +38,9 @@
  *            address that gave no answer keeps its last one.
  *            An online part's address counts as answering without being
  *            asked: a read at it would clear the flags its last register
- *            pointer holds.  16 addresses at 400kHz are about 0.8ms of
+ *            pointer holds.  A read-only part's address (another master's
+ *            INA3221, sense_i3221_cfg_t.ro) is never asked, for the same
+ *            reason: its PRESENT bit is its online state.  16 addresses at 400kHz are about 0.8ms of
  *            bus time, in the tick they run in.
  *   Encoder  with the AS5600 enabled, the bus is opened and the schedule
  *            reads the part at 0x36 on the ticks that read no rotation item

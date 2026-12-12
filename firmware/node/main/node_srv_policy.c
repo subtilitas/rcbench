@@ -80,6 +80,16 @@ void node_srv_pol_stop(node_srv_pol_t *p, uint32_t now_ms)
     latch(p, NODE_SRV_STOPPED, NODE_SRV_EV_STOP);
 }
 
+void node_srv_pol_accept(node_srv_pol_t *p)
+{
+    p->accepted = true;     /* the link, never the card: p->card stays */
+}
+
+void node_srv_pol_card_lost(node_srv_pol_t *p)
+{
+    p->card = false;
+}
+
 void node_srv_pol_keepalive(node_srv_pol_t *p, uint32_t now_ms, bool stop)
 {
     p->ka_seen = true;
@@ -99,8 +109,11 @@ void node_srv_pol_ble(node_srv_pol_t *p, uint32_t now_ms, bool up)
         latch(p, NODE_SRV_PANEL_LOST, NODE_SRV_EV_BLE_LOST);
     }
     if (!up) {
-        /* A KEEPALIVE from before the disconnect proves nothing after it. */
+        /* A KEEPALIVE from before the disconnect proves nothing after it,
+         * and the next central is a stranger until its ARM is held. */
         p->ka_seen = false;
+        p->accepted = false;
+        p->card = false;
     }
     p->ble = up;
 }
@@ -132,7 +145,14 @@ node_srv_arm_why_t node_srv_pol_arm(node_srv_pol_t *p, uint32_t now_ms,
         return NODE_SRV_ARM_NO_IOMCU;
     }
     if (p->arm == NODE_SRV_ARMED) {
-        return roles == p->roles ? NODE_SRV_ARM_OK : NODE_SRV_ARM_BUSY;
+        if (roles != p->roles) {
+            return NODE_SRV_ARM_BUSY;
+        }
+        /* A central that holds the card over a running ARM (kept by the
+         * console's keepalive after the last central left) takes it on. */
+        p->accepted = true;
+        p->card = true;
+        return NODE_SRV_ARM_OK;
     }
     if (p->arm != NODE_SRV_SAFE) {
         return NODE_SRV_ARM_BUSY;
@@ -141,11 +161,34 @@ node_srv_arm_why_t node_srv_pol_arm(node_srv_pol_t *p, uint32_t now_ms,
         return NODE_SRV_ARM_OFF_OWED;
     }
     p->panel = NODE_SRV_LINKED;
+    p->accepted = true;
+    p->card = true;         /* only the card's hold calls this */
     p->arm = NODE_SRV_ARM_WAIT;
     p->arm_ms = now_ms;
     p->roles = roles;
     p->thr_seen = false;
     p->thr = 0u;
+    return NODE_SRV_ARM_OK;
+}
+
+node_srv_arm_why_t node_srv_pol_accept_card(node_srv_pol_t *p, uint32_t now_ms)
+{
+    if (!p->ble || !p->ka_seen || mstime_elapsed(now_ms, p->ka_ms, NODE_SRV_KA_MS)) {
+        return NODE_SRV_ARM_NO_PANEL;
+    }
+    if (p->ka_stop) {
+        return NODE_SRV_ARM_STOP;
+    }
+    if (!p->answered || p->iomcu_lost || !p->identity_ok
+        || mstime_elapsed(now_ms, p->answer_ms, NODE_SRV_IOMCU_MS)) {
+        return NODE_SRV_ARM_NO_IOMCU;
+    }
+    if (p->off_owed) {
+        return NODE_SRV_ARM_OFF_OWED;
+    }
+    p->panel = NODE_SRV_LINKED;
+    p->accepted = true;
+    p->card = true;         /* only the card's hold calls this */
     return NODE_SRV_ARM_OK;
 }
 
@@ -167,7 +210,8 @@ bool node_srv_pol_identity(node_srv_pol_t *p, uint16_t major, uint16_t minor,
 {
     p->identity_ok = major == NODE_SRV_PROTO_MAJOR
                      && minor >= NODE_SRV_PROTO_MINOR
-                     && hardware == NODE_SRV_IOMCU_BOARD;
+                     && (hardware == NODE_SRV_IOMCU_BOARD
+                         || hardware == NODE_SRV_IOMCU_BOARD_RSN9);
     if (!p->identity_ok && p->arm != NODE_SRV_SAFE) {
         disarm(p);
         owe_off(p);
@@ -236,6 +280,12 @@ void node_srv_pol_refused(node_srv_pol_t *p)
     }
 }
 
+void node_srv_pol_off_refused(node_srv_pol_t *p)
+{
+    disarm(p);
+    owe_off(p);
+}
+
 void node_srv_pol_step(node_srv_pol_t *p, uint32_t now_ms, node_srv_out_t *out)
 {
     memset(out, 0, sizeof *out);
@@ -259,8 +309,8 @@ void node_srv_pol_step(node_srv_pol_t *p, uint32_t now_ms, node_srv_out_t *out)
         disarm(p);
         p->events |= NODE_SRV_EV_ARM_FAILED;
     }
-    out->beat = p->panel == NODE_SRV_LINKED && p->ble && p->ka_seen
-                && !p->ka_stop && p->answered && !p->iomcu_lost
+    out->beat = p->panel == NODE_SRV_LINKED && p->ble && p->accepted
+                && p->ka_seen && !p->ka_stop && p->answered && !p->iomcu_lost
                 && p->identity_ok;
     if (!out->beat && p->arm != NODE_SRV_SAFE) {
         /* Every path that ends the beat disarms on its own; this holds the
@@ -285,6 +335,48 @@ void node_srv_pol_step(node_srv_pol_t *p, uint32_t now_ms, node_srv_out_t *out)
     out->status_fast = p->faults != 0u || p->arm == NODE_SRV_ARM_WAIT;
 }
 
+/**
+ * @brief The screen's ON gate without the KEEPALIVE's age, which
+ *        node_srv_pol_step() turns into the PANEL LOST latch.
+ * @param p The state.
+ * @return NODE_SRV_PW_OK, or why not.
+ */
+static node_srv_pw_why_t pw_gate(const node_srv_pol_t *p)
+{
+    if (p->panel == NODE_SRV_STOPPED || p->ka_stop) {
+        return NODE_SRV_PW_STOP;
+    }
+    if (p->panel != NODE_SRV_LINKED || !p->ble || !p->accepted || !p->ka_seen) {
+        return NODE_SRV_PW_NO_PANEL;
+    }
+    if (!p->answered || p->iomcu_lost || !p->identity_ok) {
+        return NODE_SRV_PW_NO_IOMCU;
+    }
+    return p->off_owed ? NODE_SRV_PW_OFF_OWED : NODE_SRV_PW_OK;
+}
+
+node_srv_pw_why_t node_srv_pol_power_on(const node_srv_pol_t *p, uint32_t now_ms)
+{
+    const node_srv_pw_why_t why = pw_gate(p);
+    if (why == NODE_SRV_PW_OK && mstime_elapsed(now_ms, p->ka_ms, NODE_SRV_KA_MS)) {
+        return NODE_SRV_PW_NO_PANEL;
+    }
+    if (why == NODE_SRV_PW_OK && mstime_elapsed(now_ms, p->answer_ms, NODE_SRV_IOMCU_MS)) {
+        return NODE_SRV_PW_NO_IOMCU;
+    }
+    return why;
+}
+
+void node_srv_pol_pw_off(node_srv_pol_t *p)
+{
+    p->pw_off = true;
+}
+
+void node_srv_pol_pw_off_done(node_srv_pol_t *p)
+{
+    p->pw_off = false;
+}
+
 bool node_srv_pol_keep(const node_srv_pol_t *p, const node_srv_out_t *out,
                        node_srv_x_t kind, uint16_t arm, uint16_t throttle)
 {
@@ -297,6 +389,14 @@ bool node_srv_pol_keep(const node_srv_pol_t *p, const node_srv_out_t *out,
     if (kind == NODE_SRV_X_ARMING) {
         return p->arm == NODE_SRV_ARM_WRITE;
     }
+    if (kind == NODE_SRV_X_POWER) {
+        /* An OFF from the screen pressed while an ON is on its way ends it:
+         * the OFF goes next. */
+        return pw_gate(p) == NODE_SRV_PW_OK && !p->pw_off;
+    }
+    if (kind == NODE_SRV_X_PW_OFF || kind == NODE_SRV_X_PW_READ) {
+        return !out->ctl_now;
+    }
     if (kind == NODE_SRV_X_CONTROL) {
         /* A write that asks for more than the policy wants now ends: a
          * non-zero ARM other than the one wanted, a non-zero THROTTLE once
@@ -304,9 +404,9 @@ bool node_srv_pol_keep(const node_srv_pol_t *p, const node_srv_out_t *out,
         return (arm == 0u || arm == out->arm)
                && (throttle == 0u || out->throttle != 0u);
     }
-    /* A read waits for nothing the bench needs: CONTROL owed now goes
-     * first. */
-    return !out->ctl_now;
+    /* A read waits for nothing the bench needs: CONTROL owed now and the
+     * screen's OFF go first. */
+    return !out->ctl_now && !p->pw_off;
 }
 
 uint8_t node_srv_pol_events(node_srv_pol_t *p)

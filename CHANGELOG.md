@@ -8,17 +8,728 @@ history is in git.
 
 ### Added
 
+- `hardware/mechanical/models/parts/kst_a20_4515.step`: the KST A20-4515
+  servo measured in KST's STEP file, with its print, 8 screws, 3 wires and
+  plug (98 solids, 122.3 x 20.0 x 46.0mm), and its render
+  `renders/parts/kst_a20_4515.png`.
+- The servo node runs a central's link frames on its IOmcu: the page
+  tunnel. SRV_TUN (0x1F, 6 + 13n bytes, up to 18 frames, 240 bytes) is
+  answered on STREAM by `RCNODE_T_SRV_TANS` (0x54, 9 + 13n bytes, 243 at
+  most, ATT MTU 246) with one answer frame per frame run and a status:
+  DONE, REFUSED, NO ANSWER (1000ms), DROPPED, BUSY or CLOSED. The node
+  runs one frame per turn of its task, stops at the first NACK, refusal or
+  missing answer, drops the batch at a STOP, the all-off writes or the
+  link's end, and holds one batch. Writes pass only to an allowed list of
+  pages (OUTPUTS, CHAN_CFG, the BIND pages, KST, PROG, HITEC, SENSE_LIMIT,
+  ESC_WIRE, ESC_DATA, YGE_PROG, YGE_DATA, CONTROL MOTOR_POLES) and under
+  SRV_POWER's ON rule; reads need a link that took a hold on the node's
+  card. An SRV_TUN counts as a KEEPALIVE with its STOP flag; a batch
+  that carries the flag never runs, and every STOP ends the batch in
+  flight. CONTROL's 50ms write and a due STATUS read (50ms while an ARM waits)
+  go before the next frame.
+  `RCNODE_PKT_LONG` is 243 bytes.
+- The servo node's ACCEPT card: SRV_ACCEPT (0x23) opens it as `ACCEPT
+  THIS PANEL`, `ARMS NOTHING`, `HOLD 2s: ACCEPT` (German `PANEL
+  ANNEHMEN`). Its 2s hold accepts the link and ends a STOP or PANEL LOST
+  latch without arming; the frame sets flag 0x0080 while it waits.
+- SERVO's PORT list names the servo node's ports `NODE S1` to `NODE S9`
+  (German `MODUL S1` to `MODUL S9`) while SERVO NODE is ON, as 3 x 3 keys
+  right of the local entries. A pick needs a linked node on board 4 and
+  sets SERVO TESTER to values 5 to 13; otherwise the key is grey and a tap
+  names the reason. A node target reads `NODE S3` in the warning colour
+  and refuses ARM with the reason; it never falls back to the local
+  outputs. Node ports have a compact name (`NODE S3`, 8 characters at
+  most) and a full one with the node board's GPIO (`SERVO NODE S3 GPIO
+  18`, 21 characters at most).
+- The servo node streams every channel to a central and takes the panel's
+  channel writes. After SRV_WINREP (0x19) it sends `RCNODE_T_SRV_WIN`
+  (0x52, 124 bytes) every 50ms, or 100ms with 2 steps: per channel S1 to
+  S9 the window's mean and highest mA, mean mV, OUT µs and IN µs, with the
+  packet's number on the link, the IOmcu's sense window, the active mask,
+  the arm state, flags, PASS LOST and GLITCH, the sources and the last
+  channel write's end; and `RCNODE_T_SRV_PASS` (0x53, 62 bytes) every
+  500ms: per input PERIOD µs, MISSED and FRAMES. SRV_KAT (0x1A) is the
+  KEEPALIVE with the central's clock, which the window packet echoes with
+  its age for the round trip. SRV_SETMV (0x1B, 800 to 8400mV), SRV_SOURCE
+  (0x1C), SRV_PEAKS (0x1D) and SRV_CMD (0x1E, 9 commands 0 to 1000) are
+  judged on the node: a lower set point, SOURCE OFF and the node's own
+  peaks are taken on any link; a raise needs SRV_POWER's ON rule and, with
+  the rail on, the central's hold flag; a SOURCE other than OFF needs a
+  SAFE bench; a CMD reaches BENCH channels only, once CHAN_CFG and
+  CHAN_CFG_HI are read, and no frame of it, first or later, nor a
+  retry, goes after 150ms. After a SOURCE
+  that is not taken whole the next SOURCE waits for a new PASS read. `RCNODE_CTL_MAX` is 19 bytes.
+- The panel's servo node client asks for the stream once a link, sends
+  SRV_KAT to a node that took it and SRV_KA to one built before, joins the
+  window packet from the host's 40-byte events (each carries its
+  offset and the notification's number), and keeps the model the
+  SERVO NODE screens read (`shared/ui/srv_win.c`): freshness, gaps by the
+  packet number, packets a second, the round trip and per-channel peaks.
+  Its lost count follows STREAM's seq across frames, SRV_PW, windows and
+  PASS counts.
+  A stream 300ms old while the node is ARMED is one error, REMOTE SERVO
+  NODE LOST WHILE ARMED: SAFE and every output off. An ARM owed is
+  dropped when the stream goes stale before it is sent. A change of the
+  stream's rate that times out goes again. Rail, port, set point,
+  source, peak and command writes are owed for the screens; every OFF goes
+  before the KEEPALIVE and again after a timed-out write, and a stop of
+  the panel drops every ON still owed. The 20 packets a
+  second over the radio (plan measurement M1) and the round trip (M2) are
+  not measured on hardware.
+
+- The servo node takes two control writes for a central that switches the
+  rail itself, such as the Android app: SRV_PWREP (0x17, 1 byte) starts
+  `RCNODE_T_SRV_PW` (0x51, 24 bytes) on STREAM beside each 100ms frame
+  until the link ends, and SRV_POWER (0x18, 4 bytes: 1 ON or 0 OFF, then
+  0x8000 the rail or one port's bit) switches the rail or a port as the
+  node's screen does. An OFF acts on the write; an ON is judged by the
+  screen's rules and is refused on a link without an ARM held on the
+  node's ARM card. The rail packet carries the last ON's end (result, the
+  node's reason, the IOmcu's NACK code, the target), POWER's PORT_WANT and
+  BEC, the set point, board 4's STATE, REASON and CHECK, and the longest
+  KEEPALIVE gap of the last full second in ms. An ON that arrives while
+  another ON is under way, the screen's or a central's, ends refused with
+  why 7, ON UNDER WAY (the screen's band `REFUSED: ON UNDER WAY`), so the
+  asker reads its end. A central's ON needs an ARM held on the node's card on
+  its own link; the console's `srv ka on` never stands in for it, while it
+  stands or after, and the card's acceptance ends with the central's link.
+
+- The rsn9 carrier (board 4) passes the receiver inputs IN1 to IN9 through
+  to the servo outputs S1 to S9, as board 3 does: link protocol 4.46
+  serves PASS (0x41) and PASS_STAT (0x42) on board 4 with board 3's
+  rules, SOURCE OFF, PASS-THROUGH or BENCH per channel, a PASS-THROUGH
+  output MIRROR's only while ARMED for its channel's role and driven low
+  on SAFE, a STOP, the failsafe, a lost heartbeat and every error. Board
+  4's S1 is GPIO 20 and IN1 GPIO 21: each channel sits on the capture pair
+  of its own output (`pass_page_outs()`), and a board table that is no
+  permutation of the 9 pairs leaves PASS-THROUGH refused. PIO0 holds
+  MIRROR and CAPTURE (6 words, 2 state machines), the fixed DMA channels
+  are 3 as on board 3, and `tools/pio_budget.py` holds board 4 to board
+  3's output and session table. The rsn9 console image has no
+  pass-through: with the 64KiB capture ring it overflows SRAM by 28,048
+  bytes.
+- The servo node reads PASS and PASS_STAT from a board 4 at 4.46 or later:
+  its `S<k> PT` tiles, RX LOST, and the measured pulse in, pulse out,
+  frame rate and missed frames, as on board 3. A board 4 before 4.46 keeps
+  the commanded pulse from CHANNELS, and so does a board 4 whose PASS or
+  PASS_STAT answers BAD_PAGE (the rsn9 console image), remembered until
+  the next IDENTITY. The servo node takes only a DATA answer into its
+  screen: a BAD_PAGE marks the page missing and never reads as zero
+  figures, and any other refusal of a read is asked again at the row's
+  period.
+- The power node and the balance node on the Waveshare ESP32-C6-Zero show
+  the link on the board's WS2812 (GPIO8), each channel at 8 of 255: blue
+  100ms every 2,000ms while the node advertises with no central, green for
+  1,000ms once a central connects, then off; white 100ms every 500ms while
+  a firmware update waits for the BOOT key. Before a sleep, an off or a
+  restart the LED goes dark and GPIO8 is held low through deep sleep. The
+  other node boards have no status LED a GPIO drives.
+
+- `protocols/rcnode`: the servo node's control writes SRV_KA (0x13, 2
+  bytes, flag `RCNODE_KA_STOP`), SRV_STOP (0x14), SRV_ARM (0x15, 3 bytes,
+  the ARM value) and SRV_SAFE (0x16), and its state frame `RCNODE_T_SRV`
+  (0x50, 26 bytes, every 100ms on STREAM): the node's view of the panel,
+  the switch to ARMED, the heartbeat, the IOmcu's board, protocol minor
+  and faults, POWER's RAIL, TRIPPED, FITTED and PORT_ON, the rail and
+  input voltages and the events since the last frame. The servo role
+  takes these four and LANG. `rcnode_adv_match()`,
+  `rcnode_adv_maker_role()` and `rcnode_name_role()` give role 3 for a
+  servo node. RCNODE_PROTO stays 1: a node built before refuses the
+  writes by their operation (ATT error 0x13).
+- Servo node: the four writes go from the GATT callback to the `srv`
+  task at once, so a STOP latches without waiting behind the node task's
+  queue. The node sends `RCNODE_T_SRV` every 100ms (`node_srv_frame.c`,
+  host suite `test_node_srv_frame`).
+- Servo node: an SRV_ARM arms nothing by itself. It opens the ARM card on
+  the node's screen with the central's address and what it arms; a 2s
+  hold on the card arms, a press that ends before, 10s, the link's end,
+  STOP and SAFE close it (`node_srv_ask.c`, host suite
+  `test_node_srv_ask`). The frame's arm field reads 4 (`ARM ASK`) while
+  the card waits, flag 0x0040 marks an accepted link, event 0x40 a card
+  closed without its hold. A link is accepted once an ARM held on the
+  card is taken on it, or by the console's `srv ka on`; on a link not
+  accepted the KEEPALIVE raises no heartbeat and the screen refuses every
+  ON. Image `node-srv-ask` in English and German; SECURITY.md states what
+  a central in range can and cannot do.
+- Panel: SETUP > WIRELESS > SERVO NODE binds and links the servo node
+  (`shared/ui/srv_node.c`, `wireless_srv.c`, `panel_srv.c`; settings
+  `snd_en`, `snd_ble`, `snd_name`). The panel sends a KEEPALIVE every
+  50ms while its control task passed within 100ms, with the STOP flag
+  while its STOP is latched or touch is dead; a SRV_STOP for each new stop
+  and each error goes before every other write. Without a KEEPALIVE the
+  node latches PANEL LOST after 300ms. The entry shows the node's link
+  and heartbeat, its IOmcu (board 3 or 4, protocol), SAFE or ARMED, the
+  rail and its voltage, the input, the ports on and the faults; ARM NODE
+  is a 2s hold that writes `LINK_ARM_ALL` and opens the node's ARM card,
+  SAFE NODE a tap. While the card waits the page reads `CONFIRM ON NODE`
+  and the band asks for the 2s hold on the node's screen; a card closed
+  without it shows on the band. The left list's word shows ARMED,
+  CONFIRM ON THE SERVO NODE, RAIL ON and PORTS ON first. A servo node lost with an output on is an error
+  of the panel: SAFE and every output off. The Bluetooth LE hub holds 8
+  clients (`BLEU_HUB_CLIENTS`, 1,240 bytes); the servo node is owner 7.
+  The panel's NimBLE host and the C6 radio image hold 8 links
+  (`CONFIG_BT_NIMBLE_MAX_CONNECTIONS=8`, `CONFIG_BT_LE_MAX_CONNECTIONS=8`,
+  `CONFIG_BT_NIMBLE_GATT_MAX_PROCS=16`), one for each client of the hub;
+  the static internal RAM of both builds is the same as at 6 (panel
+  315,752 bytes left, C6 250,173 bytes left); the C6's controller takes
+  about 1kB more of its heap per link at its start. A C6 image from an
+  earlier release keeps 5 or 6 until HOLD 2s TO REINSTALL THE C6 RADIO.
+  Images `setup-wireless-srv` and `setup-wireless-srv-arm` in English and
+  German.
+- The angle node judges its warm-up after power-up from the QMI8658's die
+  temperature, read once a second: WARMING while the least-squares rate
+  over the last 120s is above 0.2°C/min, rising or falling, for 10min at
+  most at a stretch. Its screen shows `WARMING UP +0.4°C/min` in amber;
+  its own ZERO and the panel's `RCNODE_OP_ZERO` are refused with
+  `ZERO AFTER WARM-UP`. The frame carries `RCNODE_ANF_WARMING` (0x0040)
+  and the rate in byte 18 (0.1°C/min), an additive change of protocol 1.
+  The panel's SETUP > WIRELESS > ANGLE NODE shows a WARM-UP row, locks
+  ZERO with `NODE WARMING UP`, and a ZERO write owed from before waits for
+  a frame of the current link without the flag; a ZERO the node refused
+  after acknowledging the write shows as `RCNODE_ANF_ZERO_REFUSED`
+  (0x0080) and is owed again;
+  runs on ANGLE SOURCE NODE show `NODE WARMING UP` in amber on the READY
+  row ANGLE and are not refused. The console's `ang` line names the state
+  and the rate.
+
+- A central sets the angle node's NODE AXIS, ARC SCALE and own LENGTH and
+  runs its 6-face CALIBRATE over the link: operations AXIS (0x0F), ARC
+  (0x10), OWNLEN (0x11) and CAL (0x12: STATUS, START, FACE, SOLVE,
+  CANCEL), with the 32-byte report `RCNODE_T_ANG_SET` (0x41) on STREAM.
+  The node's screen shows `REMOTE CALIBRATION` during a session. An
+  additive change of protocol 1.
+
+### Changed
+
+- The ADXL345 balance node runs its SPI bus at 2MHz, not 5MHz, the lowest
+  clock the data sheet gives for the 3,200Hz rate. The sensor lead may be up
+  to 50cm of twisted-pair Ethernet cable (Cat 5e), with SCLK and SDO each
+  twisted with a ground; before, 10cm or shorter.
+- German UI, docs, web help, web flasher and privacy notice say Modul for
+  node: Leistungsmodul, Auswuchtmodul, Winkelmodul, Servomodul,
+  Anzeigemodul, MODUL SUCHEN, Modulakku, the WIRELESS tile
+  `IMU, DIAL, MODULE, DRUCKER`. The German wiki anchors follow the
+  headings (`#das-winkelmodul-als-winkelquelle`,
+  `#wireless-das-leistungsmodul`). English text keeps node.
+- The German pronunciation page `sprechtext/` moved to the private Videos
+  repository, which publishes it at
+  <https://subtilitas.github.io/Videos/sprechtext/>. The Pages site of
+  rcbench no longer has a `sprechtext/` folder.
+
+- Video tools moved to the private videos repository: `tools/make_video.py`,
+  `tools/video/`, `tools/video_audio.py`, `video_board.py`, `video_cad.py`,
+  `video_check.py`, `video_scope.py`, `video_tap.py`, `video_voice.py`,
+  `make_thumb.py`, `intro_check.py`, `gen_intros.py`, their tests and
+  `test/host/video_rauto.c`. The host renderers keep their
+  `RCBENCH_VIDEO_*` inputs, which those tools use. The tool tests install
+  no numpy.
+- The angle node's home hides ZERO and SETUP. On the round 1.85 a tap
+  anywhere shows them; on the C6-1.47 a 5s hold does, with a bar of its
+  progress, and a release before 5s cancels it. The touch that shows them
+  presses nothing. They hide 5s after the last touch.
+- CALIBRATE takes no face while the angle node warms up: the face begins
+  again and the step screen shows `WARMING UP` and the rate.
+
+### Fixed
+
+- The servo node's application image carries its role record (kind 0) at
+  byte 288, as the display node's carries kind 4. The linker script places
+  `.rodata_custom_desc` without KEEP, and the servo image takes no update
+  over Bluetooth LE, so no live code read `devota_role` and
+  `--gc-sections` dropped the record. `firmware/devota` now links with
+  `-u devota_role`: every image of the component keeps its record, and an
+  image without `DEVOTA_ROLE()` fails to link. `tools/image_facts.py`
+  reads a missing record as no kind and fails `--check` on it, `--update`
+  refuses it, and `node-ws185` and `node-c6147` join its baseline;
+  `tools/c6_image.py device` knows `node-srv`, and `node.yml` runs it on
+  all six node images. A servo node image of v0.24.0-rc5 or earlier has
+  no record and reads as the display node in the web flasher and the
+  Android app.
+
+## 0.24.0-rc5 - 2026-12-11
+
+0.24.0-rc5 is the fifth release candidate of 0.24.0. A release
+candidate is a testing release whatever its minor number: GitHub
+publishes it as a pre-release and does not mark it as latest, and
+RELEASES: STABLE never offers it. It runs on the ESP32-P4 panel, as
+0.24.0-rc4 does; an ESP32-S3 panel stays on the 0.22 line and is not
+offered it.
+
+Since 0.24.0-rc4, CALIBRATE on the round node and the C6-1.47 node takes
+a face from a node lying still: the QMI8658's FIFO is read in whole
+samples and stillness is judged on the means of 40ms blocks. MOTOR & ESC
+> BALANCE (WUCHTEN) guides a balance step by step, and the blade count
+takes 2 to 12. The rsn9 carrier's IOmcu image prints a status line on
+its USB port every 500ms. Releases carry the rsn9 carrier's IOmcu image
+and its console image as assets, and the web flasher lists both, with a
+check of each RP2350 board's flash size before it erases.
+
+The panel image with both IOmcu images and both logic analyser images is
+4,990,688 bytes, 3,135,776 bytes (38.6%) under its slot of 8,126,464.
+The link protocol stays 4.45, the C6 radio's esp_hosted stays 2.13.0.
+The assets are `rcbench-panel-p4-v0.24.0-rc5.zip`,
+`rcbench-panel-p4-v0.24.0-rc5.bin`, `rcbench-iomcu-v0.24.0-rc5.zip`,
+`rcbench-iomcu-rbmod-v0.24.0-rc5.zip` (each IOmcu archive also holds the
+board's logic analyser image), `rcbench-iomcu-rsn9-v0.24.0-rc5.zip`,
+`rcbench-iomcu-rsn9-console-v0.24.0-rc5.zip`, `rcbench-c6-2.13.0.bin`,
+`rcbench-c6-merged-2.13.0.bin`, `rcbench-node-pwr-0.24.0-rc5.bin`,
+`rcbench-node-pwr-merged-0.24.0-rc5.bin`,
+`rcbench-node-bal-0.24.0-rc5.bin`, `rcbench-node-bal-merged-0.24.0-rc5.bin`,
+`rcbench-node-display-0.24.0-rc5.bin`,
+`rcbench-node-display-merged-0.24.0-rc5.bin`,
+`rcbench-node-c6147-0.24.0-rc5.bin`,
+`rcbench-node-c6147-merged-0.24.0-rc5.bin`,
+`rcbench-node-ws185-0.24.0-rc5.bin`,
+`rcbench-node-ws185-merged-0.24.0-rc5.bin`,
+`rcbench-node-srv-merged-0.24.0-rc5.bin`, `rcbench-dial-0.24.0-rc5.bin`,
+`rcbench-dial-merged-0.24.0-rc5.bin`, `rcbench-dial-k518-0.24.0-rc5.bin`,
+`rcbench-dial-k518-merged-0.24.0-rc5.bin`, a `.sig` beside each of these
+18 `.bin` files, the printer files' bundle
+`rcbench-printers-v0.24.0-rc5.txt` with its `.sig`, and `SHA256SUMS`,
+which lists the ZIP archives, the `.bin` files and the bundle and no
+signature. Each ZIP archive holds the `.sig` of every image in it. After
+the publish, `release.yml` starts `pages.yml` on `main`, which copies the
+merged images and their signatures to the web flasher.
+
+The two rsn9 archives are new assets, as 0.24.0-rc4 shipped neither.
+`rcbench-iomcu-rsn9-v0.24.0-rc5.zip` holds the carrier's IOmcu image,
+which the web flasher lists in Install the IOmcu as "IOmcu on the rsn9
+carrier (RP2354B, 2MB)". `rcbench-iomcu-rsn9-console-v0.24.0-rc5.zip`
+holds the console image: any host on the carrier's USB port writes every
+link page through it, and the web flasher offers it in Advanced only.
+A panel's update installs neither.
+
+A bench on 0.23.18 or older set to RELEASES: TESTING is not offered
+0.24.0-rc5. Its check refuses the whole release list while a tag of the
+form `-rcN` is among the 5 newest releases and shows `Unexpected response
+from GitHub.` and `The version text has an invalid format.`. Load
+0.24.0-rc5 on such a bench once by hand: `rcbench-panel-p4-v0.24.0-rc5.bin`
+and its `.sig` uploaded on the Wi-Fi page, or the
+[web flasher](flasher/README.md) over USB. A bench on 0.24.0-rc1 to
+0.24.0-rc4 set to TESTING is offered 0.24.0-rc5. With RELEASES: STABLE
+the check reads `releases/latest`, which names 0.22.1, and offers nothing.
+At link-up the panel offers to update the IOmcu over CAN (Controller
+Area Network) when the IOmcu runs a different build.
+
+The IOmcu, the nodes and the Dial report MAJOR.MINOR.PATCH without the
+rc: a Dial or node on 0.24.0-rc1 to 0.24.0-rc4 reports 0.24.0, the
+version of this release's images, and UPDATES marks its step current.
+HOLD 2s TO REINSTALL on SINGLE UPDATES sends this release's image.
+UPDATES has no row for a node in the ANGLE role: a 1.85 or C6-1.47 node
+takes this release's image, with the calibration fix, after NODE ROLE
+switches it to POWER, from the POWER NODE row's HOLD 2s TO REINSTALL, or
+from the [web flasher](flasher/README.md). A C6-1.47 node on 0.24.0-rc2
+or older then refuses its saved calibration (record version 1, in the
+chip's axes) and shows `NOT CALIBRATED` until CALIBRATE runs again; a
+C6-1.47 on 0.24.0-rc3 or later and the 1.85 keep theirs. A node that
+keeps its role, a pack on the power node's XT60 or a firmware update
+running, refuses ROLE on its console only: the panel's entries stay as
+they are and the band shows no refusal. The C6 image of this release
+holds 6 links under the same esp_hosted 2.13.0 as 0.24.0-rc2's; a C6 on
+the 5-link image of 0.24.0-rc1 gets it with HOLD 2s TO REINSTALL THE C6
+RADIO. To set up a new bench, load both boards over USB as [First run,
+§1](docs/FirstRun.md#1-flash-both-boards) describes, or with the
+[web flasher](flasher/README.md).
+
+The servo node takes no update from a panel; the release carries its
+merged image only, for the web flasher. The IOmcu image of board 3
+(`rcbench-iomcu-rsn`) is no release asset: it is built from the tree as
+[Building](docs/Building.md) describes. Load the servo node and its
+board 3 or 4 IOmcu from the same tree or release together: the node
+switches a port with `PORT_SET` and `PORT_CLR` on an IOmcu of 4.45 or
+later. Against an older IOmcu it reads `PORT_WANT` and writes it back,
+and whatever changes `PORT_WANT` between the read's answer and the
+write's arrival is written over: a bit the IOmcu cleared is set again,
+and on board 4 a programming session's bit is taken as a new bit if the
+session ends in that window. The window is one exchange long; its length
+on the ES3C28P is not measured ([The rail](docs/Nodes-servo.md#the-rail)).
+
+Board 4, the rsn9 carrier, needs its bring-up before use: the console
+image's steps in [The rsn9 carrier's
+bring-up](docs/BenchConsole.md#the-rsn9-carriers-bring-up), from the
+measured ADC_AVDD to the start-up tests F7, F8, F9a, F9b and the port
+check. Not measured on hardware: the ADC_AVDD, taken as 3.31V, so the
+8.0V cutoff falls between 7.64V and 8.27V of VIN until `rsn9 adc avdd`
+sets the measured value (until the next restart); whether the INA3221
+compares a negative Critical limit as a signed value (SBOS576C does not
+state it; F9b reads `skipped` with no port over 2mA); the TPS55285's
+time from enable to its first acknowledge and every threshold and time of
+the rail controller; and a session's time from its ON to its output on
+(616ms for a first start and 128ms for a later one, on the model). A
+programming session on board 4 applies no current limit of its own:
+IOUT_LIMIT and the port's 4.0A critical limit stand.
+
+The web flasher's flash size check tells nothing on a part with no
+FLASH_DEVINFO in OTP (one-time programmable memory) and a blank or
+uniform first 512 bytes: on a blank RP2354B the plan of a 4MB board runs,
+and its erase of slot B wraps over the 2MB flash. Whether an RP2354B
+comes with FLASH_DEVINFO in OTP is not known. The Android app's USB FLASH
+makes no flash size check and has no row for the rsn9 images yet.
+
+The entries below cover the pull requests merged since v0.24.0-rc4:
+#1134, #1135, #1136 and #1138. #1138 carries the commits of #1137, which
+was closed.
+
+### Added
+
+- Calibration plates for the angle nodes,
+  `hardware/mechanical/models/casing/lcd185_cal_plate` and
+  `c6lcd147_cal_plate` (STEP and STL, renders in `renders/casing/`): 6
+  recesses hold the node with its case and clip in the 6 positions of
+  CALIBRATE, in the steps' order, each engraved with the step's number
+  and the name the screen shows. Printed in PETG without support.
+- Releases carry the rsn9 carrier's console image as
+  `rcbench-iomcu-rsn9-console-vX.Y.Z.zip`, signed like the others; its
+  build's files are named `rcbench-iomcu-rsn9-console.*`. The web flasher
+  offers it in Advanced only. Any host on the carrier's USB port writes
+  every link page through it, under the page's rules and with the loop
+  watchdog running; its CONSOLE page (0xE0) also takes lines over its link
+  to the display. docs/Safety.md describes both. CI checks that the console
+  image holds its words and the rsn9 release image no console word; a
+  `_Static_assert` in main.c fails an rsn9 build that would leave the loop
+  watchdog off.
+- Releases carry the rsn9 carrier's IOmcu image as
+  `rcbench-iomcu-rsn9-vX.Y.Z.zip`, signed like the others. The web flasher
+  lists it in Install the IOmcu as "IOmcu on the rsn9 carrier (RP2354B,
+  2MB)"; its install erases slot B of the 2MB table, 1020KiB to 2032KiB.
+- `tools/flash_manifest.py` takes each RP2350 board's partition table and
+  flash size (4MB, 2MB on the rsn9 carrier) and fails on an install image
+  that writes past the flash, a table with a partition past it, or an rsn9
+  image without its table. The web flasher refuses a write, an erase or a
+  partition table past the chosen board's flash before it sends a command.
+  Before the first erase it reads the flash on the cable: FLASH_DEVINFO
+  from OTP, else whether the flash's first 512 bytes repeat at 2MB. It
+  stops a 4MB board's plan on a 2MB part and the rsn9 image on a part with
+  more than 2MB when it sees them; a blank flash with no FLASH_DEVINFO in
+  OTP tells nothing (docs/Safety.md). On a 2MB part an address past the end
+  wraps to the flash start.
+- The rsn9 IOmcu image prints a status line on its USB port every 500ms
+  while a USB host has the port open: `rsn9 kv v=1 state=... reason=...`
+  with 21 key=value pairs (controller state and failures, VIN, RAIL,
+  RAIL_EN, the ports' POWER bits, heartbeat, CRIT_N, TPS_INT_N), at most
+  196 characters (198 bytes with CR LF). The line is written only when the USB transmit buffer has
+  room for it and is dropped otherwise; the image still reads nothing from
+  USB. The console image prints the same line on `rsn9 status kv`.
+- `hardware/mechanical/models/casing/rcbench_case_body.step` and `.stl`:
+  the bench enclosure's body without the XT60 connector and its 2
+  contacts, one solid of 122.08cm3, 171.3 x 109.2 x 36.8mm, from Onshape's
+  export `rcbench_case.step`, which stays as delivered. The STEP is plain
+  AP214 and opens in Fusion 360 and other CAD; the STL is binary,
+  403830 triangles, 20.2MB, meshed with a chordal deviation of 0.005mm and
+  an angular deflection of 0.1rad. Its render is
+  `renders/casing/rcbench_case_body.png`
+  ([Mechanical parts](hardware/mechanical/README.md)).
+- MOTOR & ESC > BALANCE (WUCHTEN) guides a balance step by step. A step
+  line over the pane names the one next action from the node's reading
+  and the runs: bind a node, step 1 (blades, rotor, the motor at one
+  throttle), the baseline, each trial with where the mass goes (on the
+  hub for an EDF), and at the end
+  `DONE: REMOVE THE TRIAL, ADD 0.35g BETWEEN 2 AND 1`. A failed run turns it into its reason and the key to
+  press again (`NOT BASELINE RPM: THROTTLE AS FOR BASELINE, PRESS TRIAL
+  0° AGAIN`); 2 RUNS on reports without the index points at 4 RUNS. The
+  key it names is drawn green.
+- The blade count (`-`, the count, `+`) and PROPELLER and EDF on MOTOR &
+  ESC > BALANCE, the same state as the BALANCE tile. A tap on the count
+  opens BALANCE's keypad on a SAFE bench. A change with a run taken clears
+  the runs, as on BALANCE, and the band says so.
+- BALANCE NODE on MOTOR & ESC > BALANCE while no node is on and bound: it
+  opens SETUP > WIRELESS on the balance node's entry on a SAFE bench, and
+  the home tag returns to MOTOR & ESC.
+- The blade count takes 2 to 12 on BALANCE and MOTOR & ESC > BALANCE
+  (2 to 6 before), the balance node's BLADES range 1 to 12. From 7 blades
+  on the rotor drawing draws narrower blades. 3 RUNS still needs 2 blades.
+
+### Fixed
+
+- The overview's BALANCE tile carries SIMULATED exactly when the BALANCE
+  screen does: Balance node OFF or no node bound. With the node ON and
+  bound the mark is off, also while its link is down, and the tile is drawn
+  again when the node comes or goes. Before, the tile asked only for the
+  IOmcu's vibration capability and showed SIMULATED beside live readings.
+
+- The web flasher keeps a local file it was given while the board check
+  after CONNECT on an RP2350 board redraws Check: the file input stays the
+  same element across the redraw. Before, a file picked in the dialog
+  during that redraw went to an input no longer on the page and was
+  ignored.
+
+- CALIBRATE on the round node and the C6-1.47 node takes a face from a
+  node lying still. A step judged stillness on every raw sample against
+  5mg; the QMI8658's raw samples at 250Hz spread about 5mg in 2s at the
+  datasheet's noise with the 9.1Hz filter on and more on a noisier part,
+  so the step began again before it reached 2s. A step now compares the
+  means of its 40ms blocks against 8mg per axis (`NANG_STILL_G`), the
+  last block included at the take; the BWT901CL's 5mg stays. A still face
+  is taken 2.0s after its first sample; hand tremor of 20mg at 4 to 12Hz
+  and a knock in the last 40ms still begin it again. For 1s after a begin-again the step shows
+  `MOVED 11mg` (`BEWEGT`) or `NO SAMPLES` (`KEINE MESSWERTE`) in amber.
+  The console's `ang cal face N` prints the 40ms means' spread.
+- The angle role reads the QMI8658's FIFO in whole 6-byte samples. The
+  node took FIFO_SMPL_CNT as bytes; the QMI8658A datasheet (Rev A,
+  Section 8.4) counts words of 2 bytes. Each read took half the FIFO and
+  left 3 bytes of a sample behind, so the next read paired one axis's high
+  byte with the next one's low byte. A still node then showed `MOVED`
+  spreads of 500mg to 1000mg in CALIBRATE, and the angles took the same
+  samples. The read now takes the count first, reads 2 x count bytes in
+  whole samples, and resets the FIFO (CTRL9 04h) on a count that is not
+  whole samples. A batch feeds CALIBRATE only with every sample's |g| at
+  0.5g to 1.5g and one dominant axis, the axis held or a new one 3 batches
+  in a row agree on; the console line counts the others
+  (`cal drops`) and the FIFO resets. `ang raw` prints the next 20 batches:
+  the count registers, the bytes read and each sample in mg. The read
+  no longer falls back to CTRL9 0Dh, which configures the pedometer on
+  the QMI8658A: after 5 reads without CmdDone it takes the registers. A
+  CmdDone still set from a late command is acknowledged before the next
+  command.
+
+## 0.24.0-rc4 - 2026-12-09
+
+0.24.0-rc4 is the fourth release candidate of 0.24.0. A release
+candidate is a testing release whatever its minor number: GitHub
+publishes it as a pre-release and does not mark it as latest, and
+RELEASES: STABLE never offers it. It runs on the ESP32-P4 panel, as
+0.24.0-rc3 does; an ESP32-S3 panel stays on the 0.22 line and is not
+offered it.
+
+SETUP > IOMCU installs the bench logic analyser image on boards 1 and 2,
+arms a capture and saves it to the card as a sigrok session file. Board
+4, the rsn9 carrier, joins as an IOmcu with its servo rail controller,
+SENSE on I2C0 and programming sessions on its rail. The servo node's
+screen shows the active outputs and switches the servo rail and each
+port's power, with `PORT_SET` and `PORT_CLR` of link protocol 4.45. The
+round node and the C6-1.47 node show the panel's menu style, and their
+ANGLE home redraws the angle readings with every angle frame, 50 times a
+second. The C6-1.47 node turns to landscape by ORIENTATION. LOGS compares
+renamed run logs and opens a CSV file of a folder made in FILES. A YGE
+write holds the session's supply as the other programming sessions do.
+
+The panel image with both IOmcu images and both logic analyser images is
+4,982,640 bytes, 3,143,824 bytes (38.7%) under its slot of 8,126,464.
+The link protocol is 4.45 (0.24.0-rc3: 4.42), the C6 radio's esp_hosted
+stays 2.13.0. The assets are `rcbench-panel-p4-v0.24.0-rc4.zip`,
+`rcbench-panel-p4-v0.24.0-rc4.bin`, `rcbench-iomcu-v0.24.0-rc4.zip`,
+`rcbench-iomcu-rbmod-v0.24.0-rc4.zip` (each IOmcu archive also holds the
+board's logic analyser image), `rcbench-c6-2.13.0.bin`,
+`rcbench-c6-merged-2.13.0.bin`, `rcbench-node-pwr-0.24.0-rc4.bin`,
+`rcbench-node-pwr-merged-0.24.0-rc4.bin`,
+`rcbench-node-bal-0.24.0-rc4.bin`, `rcbench-node-bal-merged-0.24.0-rc4.bin`,
+`rcbench-node-display-0.24.0-rc4.bin`,
+`rcbench-node-display-merged-0.24.0-rc4.bin`,
+`rcbench-node-c6147-0.24.0-rc4.bin`,
+`rcbench-node-c6147-merged-0.24.0-rc4.bin`,
+`rcbench-node-ws185-0.24.0-rc4.bin`,
+`rcbench-node-ws185-merged-0.24.0-rc4.bin`,
+`rcbench-node-srv-merged-0.24.0-rc4.bin`, `rcbench-dial-0.24.0-rc4.bin`,
+`rcbench-dial-merged-0.24.0-rc4.bin`, `rcbench-dial-k518-0.24.0-rc4.bin`,
+`rcbench-dial-k518-merged-0.24.0-rc4.bin`, a `.sig` beside each of these
+18 `.bin` files, the printer files' bundle
+`rcbench-printers-v0.24.0-rc4.txt` with its `.sig`, and `SHA256SUMS`,
+which lists the ZIP archives, the `.bin` files and the bundle and no
+signature. After the publish, `release.yml` starts `pages.yml` on `main`,
+which copies the merged images and their signatures to the web flasher.
+
+A bench on 0.23.18 or older set to RELEASES: TESTING is not offered
+0.24.0-rc4. Its check refuses the whole release list while a tag of the
+form `-rcN` is among the 5 newest releases and shows `Unexpected response
+from GitHub.` and `The version text has an invalid format.`. Load
+0.24.0-rc4 on such a bench once by hand: `rcbench-panel-p4-v0.24.0-rc4.bin`
+and its `.sig` uploaded on the Wi-Fi page, or the
+[web flasher](flasher/README.md) over USB. A bench on 0.24.0-rc1 to
+0.24.0-rc3 set to TESTING is offered 0.24.0-rc4. With RELEASES: STABLE
+the check reads `releases/latest`, which names 0.22.1, and offers nothing.
+At link-up the panel offers to update the IOmcu over CAN (Controller
+Area Network) when the IOmcu runs a different build.
+
+The IOmcu, the nodes and the Dial report MAJOR.MINOR.PATCH without the
+rc: a Dial or node on 0.24.0-rc1 to 0.24.0-rc3 reports 0.24.0, the
+version of this release's images, and UPDATES marks its step current.
+HOLD 2s TO REINSTALL on SINGLE UPDATES sends this release's image.
+UPDATES has no row for a node in the ANGLE role: a 1.85 or C6-1.47 node
+takes this release's image, with the menu style and the 50Hz angle
+readings, after NODE ROLE switches it to POWER, from the POWER NODE row's
+HOLD 2s TO REINSTALL, or from the [web flasher](flasher/README.md). A
+C6-1.47 node on 0.24.0-rc2 or older then refuses its saved calibration
+(record version 1, in the chip's axes) and shows `NOT CALIBRATED` until
+CALIBRATE runs again; a C6-1.47 on 0.24.0-rc3 and the 1.85 keep theirs.
+A node that keeps its role, a pack on the power node's XT60 or a
+firmware update running, refuses ROLE on its console only: the panel's
+entries stay as they are and the band shows no refusal. The C6 image of
+this release holds 6 links under the same esp_hosted 2.13.0 as
+0.24.0-rc2's; a C6 on the 5-link image of 0.24.0-rc1 gets it with HOLD
+2s TO REINSTALL THE C6 RADIO. To set up a new bench, load both boards
+over USB as [First run, §1](docs/FirstRun.md#1-flash-both-boards)
+describes, or with the [web flasher](flasher/README.md).
+
+The 1.85 node's screens change for its users: taps on targets of 56px or
+more replace the touch zones, detents and holds, and ZERO is a tap. The
+C6-1.47 node's screens change the same way, with targets of 70px or more
+in place of the side thirds' detents and PRESS and HOLD; SETUP and
+CALIBRATE draw upright in landscape, NAME has no DEL (a character at its
+end becomes a SPACE, which OK drops), and CALIBRATE's BACK ends CALIBRATE rather
+than stepping back.
+
+The servo node takes no update from a panel; the release carries its
+merged image only, for the web flasher. The IOmcu images of board 3
+(`rcbench-iomcu-rsn`) and board 4 (`rcbench-iomcu-rsn9`) are no release
+assets: they are built from the tree as
+[Building](docs/Building.md) describes. Load the servo node and its
+board 3 or 4 IOmcu from the same tree together: the node switches a port
+with `PORT_SET` and `PORT_CLR` on an IOmcu of 4.45 or later. Against an
+older IOmcu it reads `PORT_WANT` and writes it back, and whatever changes
+`PORT_WANT` between the read's answer and the write's arrival is written
+over: a bit the IOmcu cleared is set again, and on board 4 a programming
+session's bit is taken as a new bit if the session ends in that window.
+The window is one exchange long; its length on the ES3C28P is not
+measured ([The rail](docs/Nodes-servo.md#the-rail)).
+
+Board 4, the rsn9 carrier, needs its bring-up before use: the console
+image's steps in [The rsn9 carrier's
+bring-up](docs/BenchConsole.md#the-rsn9-carriers-bring-up), from the
+measured ADC_AVDD to the start-up tests F7, F8, F9a, F9b and the port
+check. Not measured on hardware: the ADC_AVDD, taken as 3.31V, so the
+8.0V cutoff falls between 7.64V and 8.27V of VIN until `rsn9 adc avdd`
+sets the measured value (until the next restart); whether the INA3221
+compares a negative Critical limit as a signed value (SBOS576C does not
+state it; F9b reads `skipped` with no port over 2mA); the TPS55285's
+time from enable to its first acknowledge and every threshold and time of
+the rail controller; and a session's time from its ON to its output on
+(616ms for a first start and 128ms for a later one, on the model). A
+programming session on board 4 applies no current limit of its own:
+IOUT_LIMIT and the port's 4.0A critical limit stand.
+
+The entries below cover the 23 pull requests merged since v0.24.0-rc3:
+#1109 to #1117 and #1119 to #1132.
+
+### Added
+
+- Link protocol 4.45: POWER (0x43) on boards 3 and 4 takes the
+  write-only `PORT_SET` (13) and `PORT_CLR` (14). `PORT_SET` adds port
+  bits, judged as new `PORT_WANT` bits and taken or refused as a whole;
+  `PORT_CLR` clears them and is always taken, a session's claimed bit
+  cleared as the panel's OFF. The servo node's screen switches a port with
+  them on an IOmcu of 4.45 or later and reads and writes `PORT_WANT` on an
+  older one ([The POWER page](docs/Link.md#the-power-page)). It writes
+  POWER only by the IDENTITY in force: after a lost IOmcu, and after a
+  BAD_RANGE to `PORT_SET` or `PORT_CLR`, it reads IDENTITY again first;
+  a port OFF refused with BAD_RANGE goes out as `PORT_WANT` 0.
+- The servo node's screen on the ES3C28P (boards 3 and 4): the band with
+  `REMOTE SERVO`, the link and SAFE, `ARMED` in red or `FAILSAFE`; each
+  active output's current over 10s; a tile per active output with pulse
+  out, voltage or `PWR OFF`, current and peak, 1 to 3 tiles in one row of
+  62px and 4 to 9 in rows of 3 at 40px; a throttle's tile with its
+  protocol, THROTTLE and speed (`S3 D600`, `42%`, `12340rpm`);
+  `NO ACTIVE OUTPUT` in amber. A tap on a tile opens the channel view
+  (`S2 GP18`, pulse in and out, frame rate, missed frames, current, peak,
+  voltage, port power), a tap on its band returns, a 2s hold resets the
+  peaks. English, German after a linked panel's LANG. The node reads PASS
+  and PASS_STAT from board 3, CHANNELS from board 4, OUTPUTS, CHAN_CFG and
+  PROG every 1000ms and BENCH while a throttle is bound; an output is
+  active as the IOmcu rules it for the rail, and nothing is drawn after an
+  IDENTITY until every page is read again
+  ([The servo node's screen](docs/Nodes-servo.md)).
+- The servo node's screen switches the servo rail and each port's power
+  through POWER: `HOLD 2s: RAIL ON` and `HOLD 2s: PORT ON` write RAIL 1 or
+  a new PORT_WANT bit after a completed 2s hold, sent once, only with a
+  linked panel, no STOP, the IOmcu taken and the all-off writes answered.
+  On board 3 RAIL ON first switches the PD mini on at the SUPPLY page's
+  stored set points and waits up to 2500ms for its voltage; a failed RAIL
+  ON switches it off again. `RAIL OFF` and `PORT OFF` act on the press,
+  before every read; the screen's RAIL OFF switches off the PD mini only
+  when the screen switched it on. The rail strip shows
+  `RAIL OFF`, `RAIL STARTING`, `RAIL ON 5.02V` or `RAIL FAULT` with board
+  4's REASON by name and port (`PORT NOT FOUND S9`) or board 3's TRIPPED
+  words, and VIN. A refusal shows its reason in the band for 3s
+  (`REFUSED: NO HEARTBEAT`). Only an acknowledged OFF is done: a refused
+  port OFF writes PORT_WANT 0, every port off (`S3 OFF REFUSED: PORTS
+  OFF`), and a refused PORT_WANT 0, RAIL 0 or SUPPLY OUTPUT 0 switches the
+  node to SAFE and owes the all-off writes (`OFF REFUSED: ALL OFF`). While
+  the pages wait after an IDENTITY or the IOmcu is lost, the RAIL button
+  offers no ON: `RAIL OFF` while POWER reads RAIL 1 or is unread, else
+  `RAIL`, which does nothing. The REASON names and TRIPPED words live in
+  `shared/link/link_pw_names.c`, shared with the rsn9 console
+  ([The rail](docs/Nodes-servo.md#the-rail)).
+- Board 4, the rsn9 carrier (RP2354B, 2MB flash), as `IOMCU_BOARD=rsn9`:
+  the image `rcbench-iomcu-rsn9` with slots of 1,012KiB, the link on UART0
+  (TX GPIO 2, RX GPIO 3) at 1Mbaud, the heartbeat on GPIO 37, and S1 to S9
+  and IN1 to IN9 in the catalogue, the pad being the printed channel. The
+  VIN and RAIL sampler converts one pair every 100µs and takes RAIL_EN low
+  on VIN under 8.0V or RAIL over 9.0V; RAIL_EN goes low before every flash
+  window and goes high only on an A4 chip with the watchdog running. The
+  servo node takes an IOmcu of board 3 or 4. No logic analyser image is
+  built for it ([The rsn9 carrier](docs/Link.md#the-rsn9-carrier)).
+- `shared/rsn9`, the rsn9 carrier's servo rail controller: the TPS55285
+  at 0x75 (every write read back, REF at most 063Fh, 8.40V, in one I2C
+  write), the HUSB238 at 0x08 and three INA3221s at 0x40 to 0x42 (4.0A
+  critical limit a port). IOUT_LIMIT is 6.35A from a pack and
+  (contract − 3.9W) × 0.90 / 8.40V from a USB-C source. A start runs the
+  gate tests F7, F8, F9a and F9b at 5.0V with every port off; RUN reads
+  the converter's registers 00h to 06h back every 100ms and stops on VIN
+  under 8.0V, RAIL over 9.0V, a mismatch, CRIT_N low, a lost heartbeat or
+  SCP, OVP or TSD. After a dropped RAIL_EN the controller holds every port
+  off and tries a new enable every 100ms. `test_rsn9_parts` and
+  `test_rsn9_rail` run it against a model of the board with the
+  single-part faults of the safety chain.
+- Link protocol 4.44: board 4, the rsn9 carrier, serves POWER (0x43) with
+  13 registers and drives its servo rail through the rail controller of
+  `shared/rsn9`: `RAIL_MV` (800 to 8400mV), the controller's `STATE` and
+  `REASON`, VIN, RAIL, the F8 heartbeat pause request `HB_PAUSE` and the
+  start-up tests' `CHECK`. The first rail start runs F7, F8, F9a, F9b and a
+  port-switch check at 5.0V; a controller failure trips POWER (`TRIPPED`
+  bit 12) and makes the bench SAFE. The servo node reads the 13 registers
+  from a board 4 every 10ms, pauses IO21 on the request (500ms at most)
+  and drives IO21 and IO14 at PAD_DRIVER 3. The rsn9 console image enables the
+  watchdog and carries `rsn9 status`, `scan`, `adc`, `rail`, `port` and
+  `test` ([The rsn9 carrier's bring-up](docs/BenchConsole.md#the-rsn9-carriers-bring-up)).
+- Board 4, the rsn9 carrier, runs SENSE on I2C0 (SDA GPIO 4, SCL GPIO 1):
+  the SENSE pages show the 9 port currents from the three INA3221s and the
+  J826 module's INA228, as on board 3. The rail controller's transactions
+  on I2C0 go through core 1's I2C queue ahead of SENSE's, waited for at
+  most 2,500us. SENSE reads the INA3221s' shunt and bus registers only and
+  writes nothing to them; their set-up is the rail controller's
+  ([Parts another master sets up](docs/LinkSensors.md#parts-another-master-sets-up)).
+- KST, Hitec, ESC wire and YGE sessions on board 4: the output's supply is
+  the rail controller's converter through the output's port switch, at
+  `RAIL_MV` (800 to 8400mV). An ON from `RAIL` 0 starts the rail with its
+  start-up tests before any port, and is refused while the controller
+  cannot start, with its reason in `REASON`. The controller reads each
+  idle port's switched side every 50ms: a port at 500mV or more (a BEC)
+  and a port the port check found no switch on (`PORT NOT FOUND`, 24) are
+  refused for CONNECT, OPEN and an ON. The session's current limit is not
+  applied; IOUT_LIMIT and the port's 4.0A critical limit stand
+  ([POWER on board 4](docs/Link.md#power-on-board-4)).
+- The I2C pin pair rule takes any SDA and SCL of one I2C block, (GPIO / 2)
+  mod 2, an even SDA and an odd SCL, GPIO 0 to 47: the SENSE page, the
+  I2C queue driver and the TPS55285 target driver. GPIO 16 and 17 stays
+  the default.
+- `hardware/mechanical/models/parts/extra_2m.step`: an aerobatic model
+  aircraft of the Extra 300 type, 2000mm span and 1981mm long, with its
+  control surfaces on their hinge lines, 5 servos, arms, horns, pushrods
+  and pull-pull cables, a 12S electric drive and the landing gear; 315
+  solids. Renders `renders/parts/extra_2m.png` and 9 views
+  `extra_2m_{top,side,front,iso,inside,aileron,elevator,rudder,deflected}.png`.
 - The C6-1.47 node's ANGLE SETUP offers ORIENTATION: PORTRAIT (the
   default), USB-C LEFT or USB-C RIGHT. Landscape turns the screen to
   320 x 172 through the JD9853's MADCTL (0x60, 0xA0), the window's
-  34-column offset moved to the rows, and turns the touch's points and
-  zones with it. The ANGLE face lays out in columns with its ring as a bar
-  along the top edge; CALIBRATE, SETUP, the update and the power messages
-  lay out landscape as well. CALIBRATE names the long edges TOP EDGE UP
-  and BOTTOM EDGE UP while turned. The value is kept in NVS ("node",
+  34-column offset moved to the rows, and turns the touch's points with
+  it. The boot screen, the ANGLE home and the popups turn; SETUP and
+  CALIBRATE draw upright. The value is kept in NVS ("node",
   "turn"); a stored value out of range reads as PORTRAIT. The POWER role
   and the 1.85 stay in portrait. The landscape faces are in
   `docs/img/c6land-*.png` ([Orientation](docs/Nodes-c6147.md#orientation)).
+- SETUP > IOMCU, an eighth tile: a 2s hold installs the logic analyser
+  image for the board the IOmcu reports, through the IOmcu update, and a
+  2s hold puts the normal image back. The panel carries
+  `rcbench-iomcu-la` and `rcbench-iomcu-rbmod-la`, 65,404B each; the
+  panel image is 4,982,640B, 3,143,824B under its 8,126,464B slot. Under
+  the logic analyser image the poll reads LA_CTL in place of the bench
+  page, MOTOR & ESC, SERVO, OUTPUTS, SUPPLY and the instruments stay shut
+  with a notice, and the band's mode chip reads `LA`. IOMCU arms one pin
+  in edge mode or raw mode at 1MHz (a tap), stops on the press, and SAVE
+  TO CARD fetches the capture into PSRAM, 15ms a control pass, resuming
+  after a lost link, and writes `BENCH/LA/LAnnn.SR` and a `LAnnn.TXT`
+  sidecar from the task `lasave` with the ROM's deflate. The console
+  build's `la get` does the same
+  ([The panel](docs/LogicAnalyser.md#the-panel)).
 - `shared/la_sr` writes a logic analyser (LA) capture as a sigrok session
   file (`.sr`, srzip version 2): `version`, `metadata` with the sample
   rate and 1 to 8 named probes, and the samples at 1 byte each in
@@ -26,8 +737,7 @@ history is in git.
   stored. Input is 1 byte a sample, 4 bits a sample, or edges with their
   tick stamps expanded at a tick divisor. A capture holds at most 64MiB
   of samples; `la_sr_edge_divisor()` picks the smallest divisor of the
-  tick rate that fits it and keeps every edge on a sample of its own. No
-  screen writes the file yet.
+  tick rate that fits it and keeps every edge on a sample of its own.
 - The bench logic analyser's core, `protocols/la/`, in the host suite: the
   check of a capture request against the pin tables of the three IOmcu
   boards (1 to 4 pins, a span of at most 8 pins, raw dividers 6 to
@@ -54,7 +764,7 @@ history is in git.
   and no output, programming port, supply, sensor bus or phase tap. Its
   capture buffer is 408KiB: 83,558 edge events, or 835,584 raw samples of
   1 to 4 pins (384KiB in the console build). IDENTITY reports
-  `LINK_CAP_LA_IMAGE` (bit 10) alone. The image's `.bin` is 62,356B. The
+  `LINK_CAP_LA_IMAGE` (bit 10) alone. The image's `.bin` is 65,404B. The
   normal images hold no LA code
   ([The LA image](docs/LogicAnalyser.md#the-la-image)).
 - The LA's driver (`protocols/la/rp2350/la_cap.c`) loads its PIO
@@ -69,9 +779,88 @@ history is in git.
   ([Console commands](docs/LogicAnalyser.md#console-commands)).
   `test_la_console` runs the session and the words against a model of the
   pins, the bank and the engine.
+- Link protocol 4.43: the pages LA_CTL (0x46) and LA_DATA (0x47) of the
+  bench logic analyser, served by the LA image only; the normal images
+  refuse both with BAD_PAGE. LA_CTL reports the
+  capture in 22 registers (state, format, span, mask, rate, count,
+  trigger, length, CRC-32, 62-byte blocks, number) and takes ARM, STOP and
+  CLEAR as a numbered command; ARM carries the request in 16 staged
+  registers with a CRC and is refused while an ARM is asked on CONTROL or
+  an update holds the IOmcu. An ARM ends a capture and keeps its data. LA_DATA serves the capture 62
+  bytes a block. The panel's fetch (`la_xfer.c`) asks a lost block again
+  up to 4 times, carries on from the last good block, and checks the
+  whole against the CRC-32. In the LA image the pages run on the
+  session of `la_hw.c` (`la_page_run.c`), and a capture reads DONE once
+  its CRC-32 is known
+  ([The logic analyser pages](docs/Link.md#the-logic-analyser-pages)).
+- The Android app's privacy policy, `privacy/index.html`, in English and
+  German, published by `pages.yml` at `/rcbench/privacy/`.
+  `tools/check_privacy_page.py` refuses a script, a stylesheet, an image,
+  a form, an event handler and any link other than the page's anchors,
+  the contact address and the GitHub privacy statement.
+
+### Changed
+
+- The round node (Waveshare ESP32-S3-Touch-LCD-1.85) shows the panel's
+  menu style: a band with the tag and the link and battery, reading cards
+  on the POWER and ANGLE homes, MAX/MIN with RESET PEAKS, a SETUP hub of
+  4 tiles per role, lists with the value at the right, popup lists, the
+  panel's keypad and a 3-page keyboard, CALIBRATE's step screens with BACK
+  and NEXT, UNSAVED CHANGES, and the power latch's messages as popups with
+  OFF and KEEP ON. Every target is 56px (7.3mm) or more, every text and
+  target inside radius 174. Taps act on the target under the finger; the
+  touch zones, detents and holds are gone from the 1.85. ZERO is a tap.
+  The power latch takes a tapped OFF or KEEP ON (`ncore_latch_in_t`'s
+  `pick`). The screens are in `firmware/node/main/node_bui*.c` and the
+  parts in `shared/dial/nui*.c`; the images in `docs/img/rnode-*.png`.
+- The C6-1.47 node (Waveshare ESP32-C6-Touch-LCD-1.47) shows the same
+  screens on its 172 x 320 frame: every target 70px (7.2mm) or more, the
+  band's name across the glass and BACK as the strip's first button,
+  `-` and `+` with hold-repeat for SHUNT and LENGTH, `<` `>` `-` `+` for
+  NAME. ORIENTATION turns the boot screen, the ANGLE home and the popups
+  to 320 x 172; SETUP and CALIBRATE draw upright. The touch zones, the
+  rectangle's faces (`dkr_draw.c`, `dkr_land.c`, `dial_rtouch.c`) and the
+  round faces' scenes and state (`node_rmeter.c`, most of `node_rface.c`
+  and `node_aface.c`) are gone. The images in `docs/img/c6node-*.png`
+  and `docs/img/c6land-*.png`.
+- The touch nodes' screens send only the boxes that changed
+  (`nui_dirty()`, `nui_draw_rect()`), and the ANGLE home redraws its
+  readings with every angle frame, 50 times a second: at most 97,352 bytes
+  (4.9ms on the 1.85's QSPI bus at 40MHz), 53,584 bytes upright and
+  50,832 bytes turned (10.7ms and 10.2ms on the C6-1.47's SPI bus at
+  40MHz) per 20ms tick. A pressed look and new readings in the same tick
+  go in two ticks, the press first (`nui_dirty_tick()`). A new screen, or
+  one whose items came or went, is drawn and sent whole.
+- The ANGLE home's hinge band changes only 0.01g past its threshold: OK
+  goes under 0.86g and comes back at 0.88g, TOO STEEP comes under 0.49g
+  and goes at 0.51g. A q that wanders across 0.87g or 0.50g keeps the
+  band, its lines and the partial redraw.
 
 ### Fixed
 
+- A YGE write holds the panel's OFF of the session's supply as a KST,
+  Hitec or ESC wire write does: on boards 1 and 2 (MAIN BENCH) and on
+  board 3 the SUPPLY page's OUTPUT 0 waits for the write's end, 10000ms
+  at most, and on board 3 so do POWER's `RAIL` 0 and the cleared
+  `PORT_WANT` bit of the session's output. The ESC keeps its supply
+  through the write.
+- On board 3 (remote servo node) an ESC wire or YGE ENTER with switched
+  power on a throttle output reaches `READY`: the output the session holds
+  as its target is no throttle to the rail's rules, the POWER page's
+  writes and the per-pass throttle hold while it is held. Every other
+  throttle output keeps the interlock. The target is the session's own
+  pin, also in STOPPING and `NOT_BACK`: on boards 3 and 4 a pin another
+  page asks for meanwhile, such as a refused KST ENTER's, does not become
+  the session's output.
+- On board 3 the panel's POWER write that would switch on a port whose
+  `BEC` bit is set (a new `PORT_WANT` bit with `RAIL` 1, or `RAIL` 1 with
+  the bit kept; without the switches `RAIL` 1 with any `BEC` bit) is
+  refused with BAD_VALUE.
+- MORE > COMPARE in LOGS lists a run log renamed on a computer or in FILES
+  (`MYTEST.CSV`) in the choice list of every kind. Two renamed files, or a
+  renamed one and an original, compare; a renamed file of another kind is
+  listed and refused by its header with `holds another kind of run`. A file
+  named as another kind stays unlisted.
 - OPEN in FILES on a CSV file in a folder made with NEW, such as
   `Meine Logs` or `USER/LOGS/Sommer`, opens it in LOGS, read from that
   folder on the USER tab: a run file the bench wrote in the plot, any other
@@ -2189,7 +2978,7 @@ to #908, #910 to #927, #930, #931, #933 and #934.
   path checks that one storyboard. The storyboard `minircbench-build`
   and the 12 stills `mini-*.png` are in the MiniRcBench repository under
   `docs/video/`
-  ([Videos from storyboards](tools/video/README.md#commands)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md#commands)).
 - The panel image carries the IOmcu images only: 4,088,176 bytes in the
   release configuration; carrying the 0.23.16 C6, Dial and node images
   made it 3,413,248 bytes larger. The C6 radio's,
@@ -2400,7 +3189,7 @@ The entries below cover the 11 pull requests merged since v0.23.15: #893 to
   carrier and the RP2350-CAN come from their STEP models, the releases
   page and the ESP Web Tool from captures of the pages, and the copy onto
   the drive RP2350 runs on a drawn Windows desktop
-  ([Videos from storyboards](tools/video/README.md)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Storyboard `auto-rudder`: RUDDER AUTO setting a rudder's end points in 4
   steps, narrated, 300.77s. One 3D scene holds a wing slice with its flap,
   the IMU on double-sided gel tape, the M5Stack Dial in its base and the
@@ -3029,7 +3818,7 @@ The entries below cover the 7 pull requests merged since v0.23.13: #847,
   narrates a storyboard with the Kokoro text-to-speech model on the
   machine. `tools/video_cad.py` converts the case's STEP assembly into
   the model the opening of `features` shows
-  ([Videos from storyboards](tools/video/README.md)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Storyboard `rbmod-rework`: the rework of a rev 1 rbmod carrier in 4
   steps and 83s. A `board` scene draws a circuit board flat, with a net
   lit up, a track cut, a wire and a part soldered across two pads;
@@ -3037,19 +3826,19 @@ The entries below cover the 7 pull requests merged since v0.23.13: #847,
   draws, each module with the parts, prints and pin names of its spec
   under `hardware/kicad/modules/`. `--keep` keeps the captured parts per
   scene, so that a changed scene is captured alone; a kept part of
-  1024 bytes or less is captured again ([Videos from storyboards](tools/video/README.md)).
+  1024 bytes or less is captured again ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Music bed `beethoven-moonlight`: bars 1 to 4 of Ludwig van
   Beethoven's Sonata Op. 27 No. 2, first movement, as a loop of 17.76s:
   the triplets plucked over the bass octaves, then the chord of bar 5.
   The notes are read from the first edition (Vienna: Cappi, 1802). No
   storyboard uses it
-  ([Videos from storyboards](tools/video/README.md)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Music bed `bach-cello`: the Prelude of J. S. Bach's Suite No. 1 for
   cello solo, BWV 1007, 41 bars at 4s a bar, plucked over each bar's
   lowest note. The notes are those of the Mutopia Project's edition
   Mutopia-2018/01/19-517, which its typesetter placed in the public
   domain. `phase-tap` uses it
-  ([Videos from storyboards](tools/video/README.md)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Storyboard `phase-tap`: ESC STICK programming counted from the phase
   tap in 7 steps, narrated. `tools/video_tap.py` models the motor lead of
   a beeping ESC from the FlyDragon Lite 40A's measured beeps, simulates
@@ -3057,7 +3846,7 @@ The entries below cover the 7 pull requests merged since v0.23.13: #847,
   hold-off and the detector of `protocols/phase_tap/tone.c` on the
   simulated edges. A plot's time axis reads in s from 2s of width, and a
   circuit draws a zener diode
-  ([Videos from storyboards](tools/video/README.md#the-simulated-phase-tap)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md#the-simulated-phase-tap)).
 - Storyboard `hitec-precharge`: reading an open-drain answer on an
   RP2350 pin without a pull-up resistor, the Hitec D series PRECHARGE
   receive, in 6 steps, narrated, 348.67s, with no product named: a device that only pulls low, the 2.2kΩ
@@ -3069,7 +3858,7 @@ The entries below cover the 7 pull requests merged since v0.23.13: #847,
   writes the figure; its pad driver (50Ω), line capacitance (72pF), input
   threshold (1.1V) and servo output (37Ω) are fitted to the measured
   window of 40 to 213ns and to the captured pulse width of 280ns at 1.4V
-  ([Videos from storyboards](tools/video/README.md#the-simulated-signal-wire)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md#the-simulated-signal-wire)).
 - Storyboard `minircbench-build`: building a MiniRcBench in 10 steps,
   narrated, 505.57s. A `case` scene with the model `mini` draws the bench
   from its assembly, seats its components, shows stills on its display
@@ -3077,19 +3866,19 @@ The entries below cover the 7 pull requests merged since v0.23.13: #847,
   assembly with one node a component. A wire of a `board` scene can be
   `thin`, a `fit` of the kind `link` is a 0402 chip resistor taken off
   the board; the inset `latch` shows a contact leaving a 1.0mm plug
-  ([Videos from storyboards](tools/video/README.md)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Storyboard `dial`: bringing the M5Stack Dial into use in 7 steps and
   295.69s, narrated. A `case` scene with the model `dial` draws the
   Dial from its STEP model, shows its faces on the display and turns its
   knob; `tools/video_cad.py --solids` converts a STEP part with one mesh
   a solid. A storyboard's `dial_base` puts the Dial into its printed
   hand-held base; its parts, the ring nut, the cell, a foam pad and the
-  4 screws stand apart (`parts`) and the whole rolls over (`flip`) ([Videos from storyboards](tools/video/README.md)).
+  4 screws stand apart (`parts`) and the whole rolls over (`flip`) ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Storyboard `rbmod-build`: building a rev 1 rbmod carrier and wiring
   the panel in 13 steps and 347.32s, narrated. A `board` scene mounts parts, shows solder
   joints and a cross-section card, and takes narration cues. Music bed
   `vivaldi-spring`; a storyboard's `music_gain` sets a bed's level
-  ([Videos from storyboards](tools/video/README.md)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - `imu_feed_angles()` in `shared/bench/imu.c`: one frame of another
   sensor's roll, pitch and yaw, in degrees, at a time in ms, through the
   same filter, still time, rate and stale time as a WitMotion angle frame

@@ -2,18 +2,18 @@
 
 <sub>[English](Nodes-core.md) · **Deutsch**</sub>
 
-Der Node-Kern ist der Code, den die Firmware der Sensorknoten
+Der Node-Kern ist der Code, den die Firmware das Sensormodul
 (`firmware/node`) und die Firmware des Dial (`firmware/dial`) teilen: die
 Board-Tabellen, die Display-Treiber, die Touch-Anbindung, Zelle und Latch,
 den Einstellungsspeicher, die Basis der USB-Konsole, die
 Bluetooth-LE-Peripherie (Low Energy, BLE) und die Rollenregeln. Ein Board
-fügt ihm einen Header und einen Treiber hinzu; ein Knoten oder das Dial
+fügt ihm einen Header und einen Treiber hinzu; ein Modul oder das Dial
 fügt sein Protokoll und seine Gesichter hinzu. Diese Seite enthält, was der
-Kern umfasst, welches Board was nutzt und wie ein Knoten seine Rolle
-wählt. Die Seiten der Knoten selbst sind [Die Sensorknoten](Nodes-de.md),
-[Die eigenen Einstellungen der Knoten](Nodes-setup-de.md),
-[Die Gesichter des runden Knotens](Nodes-round-de.md),
-[Der C6-1.47-Knoten](Nodes-c6147-de.md) und
+Kern umfasst, welches Board was nutzt und wie ein Modul seine Rolle
+wählt. Die Seiten der Module selbst sind [Die Sensormodule](Nodes-de.md),
+[Die eigenen Einstellungen der Module](Nodes-setup-de.md),
+[Die Bildschirme des runden Moduls](Nodes-round-de.md),
+[Das C6-1.47-Modul](Nodes-c6147-de.md) und
 [Das M5Stack Dial](Dial-de.md).
 
 Waveshare, LCDWIKI, M5Stack und Guition sind Namen ihrer Inhaber. rcbench
@@ -54,8 +54,8 @@ bilden sie auf die Namen des Projekts ab.
 
 | Board | Header | INFO-Byte oder Hardware-Wert | Chip | Display | Touch | Zellenmessung | Strom-Latch | Images (Update-Art) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Waveshare ESP32-C6-Zero | `nc_board_c6zero.h` | Board 1 | ESP32-C6 | keins | keiner | GPIO3, ADC1 (Analog-Digital-Wandler, Einheit 1) Kanal 3, Teiler 2 (200kΩ über 200kΩ) | keiner: der Knoten schläft im Leerlauf | `rcbench-node-pwr` (2), `rcbench-node-bal` (3) |
-| LCDWIKI ES3C28P | `nc_board_es3c28p.h` | Board 2 | ESP32-S3 | ILI9341V, 320 × 240, SPI (Serial Peripheral Interface) | FT6336G an 0x38 | IO9, Teiler 2 | keiner: immer an | `rcbench-node-display` (4); der Servoknoten (0, nur USB) |
+| Waveshare ESP32-C6-Zero | `nc_board_c6zero.h` | Board 1 | ESP32-C6 | keins | keiner | GPIO3, ADC1 (Analog-Digital-Wandler, Einheit 1) Kanal 3, Teiler 2 (200kΩ über 200kΩ) | keiner: das Modul schläft im Leerlauf | `rcbench-node-pwr` (2), `rcbench-node-bal` (3) |
+| LCDWIKI ES3C28P | `nc_board_es3c28p.h` | Board 2 | ESP32-S3 | ILI9341V, 320 × 240, SPI (Serial Peripheral Interface) | FT6336G an 0x38 | IO9, Teiler 2 | keiner: immer an | `rcbench-node-display` (4); das Servomodul (0, nur USB) |
 | Waveshare ESP32-S3-Touch-LCD-1.85 | `nc_board_ws185.h` | Board 3 | ESP32-S3, 16MB Flash | ST77916, 360 × 360, QSPI (Quad SPI) | CST816 an 0x15 | IO8, ADC1 Kanal 7, Teiler 3 | IO7 | `rcbench-node-ws185` (6) |
 | Waveshare ESP32-C6-Touch-LCD-1.47 | `nc_board_c6147.h` | Board 4 | ESP32-C6, 8MB Flash | JD9853, 172 × 320, SPI | AXS5106L an 0x63 | IO0, ADC1 Kanal 0, Teiler 3 | keiner: die Taste an GPIO9 | `rcbench-node-c6147` (7) |
 | M5Stack Dial v1.1 | `nc_board_m5dial.h` | Hardware 1 | ESP32-S3 | GC9A01, 240 × 240, SPI | FT3267 an 0x38 | keine | GPIO46 | `rcbench-dial` (1) |
@@ -64,7 +64,7 @@ bilden sie auf die Namen des Projekts ab.
 Der Teiler ist die Zahl, mit der die Millivolt am Pin zu denen der Zelle
 multipliziert werden. Die Pins, die übrigen Bausteine an den Bussen jedes
 Boards und die Quellen jedes Werts stehen im Board-Header und auf der Seite
-des Knotens. Jedes INFO-Board-Byte und jede Update-Art ist eine Konstante
+des Moduls. Jedes INFO-Board-Byte und jede Update-Art ist eine Konstante
 aus `protocols/rcnode/include/rcnode.h` (`RCNODE_BOARD_*`),
 `protocols/bleota/include/bleota.h` (`BLEOTA_KIND_*`) und
 `protocols/dialknob/include/dialknob.h` (`DK_HW_*`). `test_nc_board_c6147`
@@ -80,6 +80,7 @@ hält den Header des C6-1.47 an dessen Schaltplan fest.
 | Speicher und Konsole | `store/nc_nvs.c`, `store/nc_console.c` | `shared/ncore/ncore_store.c` | `test_ncore_store`, `test_node_store` |
 | Bluetooth LE | `ble/nc_ble.c` | keine | `test_rcnode_golden`, `test_dialknob_golden` halten die Bytes fest, die er als Advertising sendet |
 | Rolle | keine | `shared/ncore/ncore_role.c` | `test_ncore_role` |
+| Status-LED | keine; die WS2812 des C6-Zero steuert `firmware/node/main/node_led.c` | `shared/ncore/ncore_led.c` | `test_ncore_led` |
 
 ### Display
 
@@ -95,7 +96,7 @@ der die Zeit überschritt, wird höchstens 200ms (`NC_LCD_LATE_MS`) gewartet,
 bevor der Puffer wieder beschrieben wird. Beim ILI9341V und beim JD9853
 warten die Fensterbefehle vor einem Streifen, bis der Streifen davor
 abgegangen ist. Die Einrichtungstabelle des ST77916 ist ein Parameter
-(`nc_lcd_cfg_t`); der 1.85-Knoten und der K518 übergeben ihre eigene. Die
+(`nc_lcd_cfg_t`); das 1.85-Modul und der K518 übergeben ihre eigene. Die
 Treiber für GC9A01 (`esp_lcd_gc9a01` 2.0.4) und ST77916 (`esp_lcd_st77916`
 2.0.2) kommen aus der Espressif-Komponenten-Registry
 (`firmware/nodecore/idf_component.yml`); ein Image bindet nur den seines
@@ -126,9 +127,9 @@ nimmt:
 | --- | --- |
 | eine Zellenmessung darunter ist keine Zelle: nichts schaltet ab | 1,00V (`NCORE_BAT_NONE_MV`) |
 | eine Zelle darunter ist schwach | 3,50V (`NCORE_BAT_LOW_MV`) |
-| eine Zelle darunter bei 3 Messungen in Folge schaltet den Knoten ab | 3,30V (`NCORE_BAT_OFF_MV`, `NCORE_OFF_READS`) |
+| eine Zelle darunter bei 3 Messungen in Folge schaltet das Modul ab | 3,30V (`NCORE_BAT_OFF_MV`, `NCORE_OFF_READS`) |
 | dieselbe Schwelle, solange ein Firmware-Update läuft | 3,00V (`NCORE_UPD_OFF_MV`) |
-| die C6-Knoten schlafen ohne Verbindung, Pack, Konsolen-Halt oder Update nach | 120.000ms (`NCORE_IDLE_MS_C6`) |
+| die C6-Module schlafen ohne Verbindung, Pack, Konsolen-Halt oder Update nach | 120.000ms (`NCORE_IDLE_MS_C6`) |
 
 Mit Latch und anliegendem USB kann das Board sich nicht selbst abschalten:
 Das Lösen des Latch lässt es aus USB weiterlaufen (`ncore_off_effect()`).
@@ -141,7 +142,7 @@ gehalten: die Warnung; ab 5.000ms losgelassen: die Wahl OFF oder KEEP ON;
 automatische Abschaltung nach 10min (`NCORE_AUTO_OFF_MIN_DEFAULT`) ohne
 Verbindung, Touch, Taste oder Konsolen-Halt und die Meldung BATTERY EMPTY
 der Abschaltung für 2.000ms vor dem Lösen. Seine Gesichter sind
-[Die Gesichter des runden Knotens](Nodes-round-de.md#die-meldungen-der-selbsthaltung).
+[Die Bildschirme des runden Moduls](Nodes-round-de.md#die-popups-der-selbsthaltung).
 
 ### Speicher und Konsole
 
@@ -181,7 +182,7 @@ von rcnode sind `firmware/node/main/node_ble.c`; die des Dial sind
 
 ## Rollen
 
-Ein Knoten-Image fährt eine oder mehrere Rollen und startet in einer. Die
+Ein Modul-Image fährt eine oder mehrere Rollen und startet in einer. Die
 Regeln sind `shared/ncore/ncore_role.c`; die Tabelle der Images ist
 `firmware/node/main/node_roles.c`; die gespeicherte Rolle und der Wechsel
 sind `firmware/node/main/node_role.c`.
@@ -191,12 +192,12 @@ sind `firmware/node/main/node_role.c`.
 | `rcbench-node-pwr` | C6-Zero (1) | 2 | POWER | POWER, BALANCE |
 | `rcbench-node-bal` | C6-Zero (1) | 3 | BALANCE | POWER, BALANCE |
 | `rcbench-node-display` | ES3C28P (2) | 4 | POWER | POWER |
-| Servoknoten | ES3C28P (2) | 0 | SERVO | SERVO |
+| Servomodul | ES3C28P (2) | 0 | SERVO | SERVO |
 | `rcbench-node-ws185` | 1.85 (3) | 6 | POWER | POWER, ANGLE |
 | `rcbench-node-c6147` | C6-1.47 (4) | 7 | ANGLE | ANGLE, POWER |
 
 Die Rollennummern sind die von rcnode: POWER 1, BALANCE 2, SERVO 3, ANGLE 4
-(`RCNODE_ROLE_*`); der Kern nimmt 1 bis 7. Der Servoknoten ist ein eigenes
+(`RCNODE_ROLE_*`); der Kern nimmt 1 bis 7. Das Servomodul ist ein eigenes
 Image: Seine Firmware treibt die Pins RUN und Heartbeat des Core2350B, für
 die nur die Servo-Verdrahtung des ES3C28P ausgelegt ist.
 
@@ -206,24 +207,24 @@ die nur die Servo-Verdrahtung des ES3C28P ausgelegt ist.
   Timer-Aufwachen behält die Rolle, die vor dem Schlafen lief, im
   RTC-Speicher.
 - Wechsel: der ROLE-Schreibzugriff des Panels (`RCNODE_OP_ROLE`, 0x0C), das
-  eigene SETUP der runden Knoten und das `role <Wort>` der Konsole rufen alle
+  eigene SETUP der runden Module und das `role <Wort>` der Konsole rufen alle
   `node_role_set()`. `ncore_role_change()` entscheidet aus dem Image, der
   laufenden Rolle, der gewünschten und den Halten:
 
 | Ergebnis | Wann | Was geschieht; was `role <Wort>` ausgibt |
 | --- | --- | --- |
 | refused | das Image fährt die Rolle nicht | nichts; `refused: not in this image` |
-| same | der Knoten fährt sie schon | nichts; `role <Wort> already` |
+| same | das Modul fährt sie schon | nichts; `role <Wort> already` |
 | updating | eine Firmware-Übertragung oder -Installation läuft | nichts; `refused: a firmware update runs` |
-| busy | die laufende Rolle hält den Knoten: ein Pack am XT60 des Leistungsknotens | nichts; `refused: busy` |
-| take | keines der obigen | die Rolle wird in den NVS geschrieben (`node`, `role`), und der Knoten startet 200ms später in ihr neu (`ROLE_RESTART_MS`) |
+| busy | die laufende Rolle hält das Modul: ein Pack am XT60 des Leistungsmoduls | nichts; `refused: busy` |
+| take | keines der obigen | die Rolle wird in den NVS geschrieben (`node`, `role`), und das Modul startet 200ms später in ihr neu (`ROLE_RESTART_MS`) |
 
 - Eine Ablehnung erreicht nur die Konsole. Das Panel sieht die Rolle in INFO
   unverändert.
 - Das `role` der Konsole gibt die laufende Rolle und die Rollen des Images
   aus; `role pwr`, `role bal`, `role srv` und `role ang` ändern sie
   ([Die Konsole](Nodes-de.md#die-konsole)).
-- Die Seite des Panels ist die Zeile KNOTENROLLE in SETUP > WIRELESS
+- Die Seite des Panels ist die Zeile MODULROLLE in SETUP > WIRELESS
   ([Die Rolle](Nodes-setup-de.md#die-rolle)); sie listet die Rollen eines
   Boards aus `devimg_node_roles()` in `shared/devupd/devimg_roles.c`, und
   `test_devimg_board` hält diese Tabelle auf `node_roles.c`.
@@ -234,13 +235,13 @@ die nur die Servo-Verdrahtung des ES3C28P ausgelegt ist.
 
 | Was | Wo |
 | --- | --- |
-| die Hälfte in reinem C | `test_ncore_policy`, `test_ncore_latch`, `test_ncore_store`, `test_ncore_role` (es baut auch `node_roles.c`) |
+| die Hälfte in reinem C | `test_ncore_policy`, `test_ncore_latch`, `test_ncore_led`, `test_ncore_store`, `test_ncore_role` (es baut auch `node_roles.c`) |
 | die Wire-Bytes jedes rcnode-Pakets, INFO und Advertising je Rolle und Board | `test_rcnode_golden` |
 | die Wire-Bytes jedes Dial-Pakets, seiner INFO und Advertising | `test_dialknob_golden` |
-| die Fakten jedes Images: Projekt, Chip, Update-Art, Partitionen, Konsolenbefehle, NVS-Schlüssel, UUIDs, Namensmuster | `tools/image_facts.py` gegen `tools/image_facts.json`; die Baseline hält `node-pwr`, `node-bal`, `node-display`, `node-srv`, `dial`, `dial-hooks` und `dial-k518` und hat keinen Eintrag für die Images des 1.85- und des C6-1.47-Knotens |
-| die sdkconfig jedes Knoten-Builds | `tools/check_sdkconfig.py`, in `node.yml` |
+| die Fakten jedes Images: Projekt, Chip, Update-Art, Partitionen, Konsolenbefehle, NVS-Schlüssel, UUIDs, Namensmuster | `tools/image_facts.py` gegen `tools/image_facts.json`; die Baseline hält `node-pwr`, `node-bal`, `node-display`, `node-srv`, `dial`, `dial-hooks` und `dial-k518` und hat keinen Eintrag für die Images des 1.85- und des C6-1.47-Moduls |
+| die sdkconfig jedes Modul-Builds | `tools/check_sdkconfig.py`, in `node.yml` |
 
-Die Golden-Tests schlagen bei der Änderung jedes Bytes fehl, das ein Knoten
+Die Golden-Tests schlagen bei der Änderung jedes Bytes fehl, das ein Modul
 oder Panel eines früheren Releases liest. Eine gewollte Änderung des
 Protokolls hebt `RCNODE_PROTO` an oder ist additiv
 ([protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md)).
@@ -253,7 +254,7 @@ gewollten Änderung der Fakten eines Images neu ([Bauen](Building-de.md#werkzeug
    Boards anlegen und sein `#elif` in `nc_board.h` ergänzen.
 2. Die Kconfig-Wahl des Boards (`firmware/node/main/Kconfig.projbuild` oder
    die des Dial) und eine Datei `sdkconfig.<name>` ergänzen.
-3. Für einen Knoten: das `RCNODE_BOARD_*` des Boards und seine Update-Art in
+3. Für ein Modul: das `RCNODE_BOARD_*` des Boards und seine Update-Art in
    `rcnode.h` und `bleota.h` ergänzen, eine Zeile in `k_images` in
    `node_roles.c` und dieselben Rollen in `devimg_node_roles()`;
    `test_devimg_board` schlägt fehl, bis beide übereinstimmen.

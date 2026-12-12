@@ -131,10 +131,8 @@ typedef enum {
     DIAL_FACE_UPDATE,      /**< a firmware update over Bluetooth LE */
     DIAL_FACE_OFF_WARN,    /**< the screen button held 5,000ms: blinks */
     DIAL_FACE_OFF_ASK,     /**< then released: OFF or KEEP ON */
-    DIAL_FACE_ANGLE,       /**< a node's ANGLE face (node_aface.c): its
-                                body blocks as OTHER's; the C6-1.47's
-                                landscape frame lays them out in columns
-                                (dkr_face.h) */
+    DIAL_FACE_ANGLE,       /**< an ANGLE face: its body blocks as
+                                OTHER's */
 } dial_face_id_t;
 
 /** @brief Kinds of body block. @{ */

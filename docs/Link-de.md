@@ -79,6 +79,7 @@ ist nicht gemessen.
 | CONTROL: ARM, THROTTLE, MOTOR_POLES, CLEAR | ja | aus der Kopie beantwortet: ARM schaltet einmal auf ARMED, CLEAR hebt das Failsafe einmal auf |
 | ein Schreiben, das stoppt: ARM 0, SUPPLY OFF, PROG_SUPPLY OFF | ja | wie jedes Schreiben. Der Stopp am Panel wartet nicht darauf: der Heartbeat endet im Durchlauf des STOP, worauf der Link auch wartet |
 | ein Schritt eines Programmierports: KST, HITEC, ESC_WIRE, ESC_DATA, YGE_PROG, YGE_DATA | ja | aus der Kopie beantwortet; Servo oder ESC (Electronic Speed Controller) bekommt den Schritt einmal |
+| der Befehl von LA_CTL und die Blocknummer von LA_DATA | ja | aus der Kopie beantwortet; ein Befehl, der mit derselben SEQ erneut kommt, wird bestätigt und nicht noch einmal ausgeführt |
 | UPDATE_CTL und UPDATE_DATA bei der Prüfung nach einem Link-up: HASH_RUNNING, BUY, ABORT | ja | aus der Kopie beantwortet |
 | das Update selbst, BEGIN bis FINISH | nein | das Update baut zuerst den Link ab und läuft ohne Nummern; ein erneut gesendeter COMMIT schadet nicht ([Die Übertragung](#die-übertragung)) |
 | ACTIVATE | nein | der IOmcu startet 20ms nach seiner Antwort neu, und eine Wiederholung könnte das neue Image als eigener Befehl erreichen |
@@ -127,7 +128,7 @@ Link unten ist, einmal pro Sekunde: aus dem Zustand Bus off ruft es
 Controller im Zustand Recovering zählt, und startet ihn aus dem Zustand
 Stopped wieder. Auf einem Bus, der die Erholung zulässt, dauert dies bis zu drei Polls,
 also rund 3s. Ohne Erholung und Neustart bleibt ein Controller in Bus off
-getrennt; die Rückkehr des anderen Knotens startet ihn nicht neu.
+getrennt; die Rückkehr des anderen Moduls startet ihn nicht neu.
 
 Der Report, der bei liegendem Link alle 5s ausgegeben wird, trägt die Zähler:
 
@@ -151,7 +152,7 @@ gestartet — das ist eine andere Diagnose als ein Bus ohne Fehler.
 
 Das Protokoll verwendet Pages mit bis zu 32 Registern zu je sechzehn Bit.
 Gelesen und geschrieben wird in Registerfenstern. Der IOmcu sendet nur als Antwort auf eine Anfrage.
-Protokollversion 4.42. Die Major-Version ist Register 0 der Page 0. Die Major
+Protokollversion 4.46. Die Major-Version ist Register 0 der Page 0. Die Major
 ändert sich, wenn ein Register seine Bedeutung wechselt oder eine Page
 umnummeriert wird; die Minor, wenn eine Page oder ein Register am Ende
 hinzukommt, was ein älteres Panel ignorieren kann.
@@ -289,7 +290,21 @@ BAD_RANGE ab; das Panel sendet sie nur an einen IOmcu ab 4.41
 programmieren YGE_PROG (0x44) und YGE_DATA (0x45) einen YGE-ESC über sein
 Telemetriekabel an einem Programmierport, und der IOmcu meldet
 `LINK_CAP_YGE`; ein älterer IOmcu lehnt beide mit BAD_PAGE ab
-([Programmierung für YGE-ESCs](LinkYge-de.md)).
+([Programmierung für YGE-ESCs](LinkYge-de.md)). Ab 4.43 liefert das
+Logic-Analyser-Image, das `LINK_CAP_LA_IMAGE` meldet, LA_CTL (0x46) und
+LA_DATA (0x47): Sie steuern den Logic Analyser (LA) des Prüfstands und
+tragen seinen Capture. Die normalen Images und ein älterer IOmcu lehnen
+beide mit BAD_PAGE ab
+([Die Pages des Logic Analysers](#die-pages-des-logic-analysers)). Ab 4.44
+liefert Board 4 POWER (0x43) mit den Registern 6 bis 12, Sollwert und
+Bericht seines Schienen-Controllers; das Servomodul liest sie von einem
+Board 4 ab 4.44 ([POWER auf Board 4](#power-auf-board-4)). Ab 4.45
+nehmen Board 3 und 4 die nur schreibbaren Register `PORT_SET` (13) und
+`PORT_CLR` (14) von POWER, die Bits von PORT_WANT in einem Schritt setzen
+und löschen; das Servomodul nutzt sie bei einem IOmcu ab 4.45
+([Die Page POWER](#die-page-power)). Ab 4.46 liefert Board 4 PASS (0x41)
+und PASS_STAT (0x42) wie Board 3; das Servomodul liest sie von einem
+Board 4 ab 4.46 ([Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat)).
 Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt
 keine Page, die es nicht kennt.
 
@@ -1246,7 +1261,7 @@ den eine Page als anderweitig gehalten ablehnt, eines je Angebot alle 5s.
 
 | Page | Name | Zugriff | Register |
 | ---: | --- | --- | --- |
-| 0x00 | IDENTITY | lesen | Protokoll major, Protokoll minor, Firmware major, minor, patch, Board (1 das von Hand verdrahtete RP2350-CAN, 2 der rbmod-Carrier, 3 der entfernte Servoknoten; [Boards mit verlöteten Pins](#boards-mit-verlöteten-pins)), Capabilities-Bitmap (Bit 10, `LINK_CAP_LA_IMAGE`, allein: das Logic-Analyser-Image, [Das LA-Image](LogicAnalyser-de.md#das-la-image)). Seit 4.41 hat die Page 9 Register: Register 7 die Revision des Chips (SYSINFO CHIP_ID Bits 31 bis 28: 2 bei einem RP2350 A2, 3 bei A3 und A4) und Register 8 die Version seines Boot-ROMs (2 bei A2, 3 bei A3, 4 bei A4), beide 0 auf Board 1 und 2. Das Panel liest Register 0 bis 6 von jedem IOmcu |
+| 0x00 | IDENTITY | lesen | Protokoll major, Protokoll minor, Firmware major, minor, patch, Board (1 das von Hand verdrahtete RP2350-CAN, 2 der rbmod-Carrier, 3 das entfernte Servomodul; [Boards mit verlöteten Pins](#boards-mit-verlöteten-pins)), Capabilities-Bitmap (Bit 10, `LINK_CAP_LA_IMAGE`, allein: das Logic-Analyser-Image, [Das LA-Image](LogicAnalyser-de.md#das-la-image)). Seit 4.41 hat die Page 9 Register: Register 7 die Revision des Chips (SYSINFO CHIP_ID Bits 31 bis 28: 2 bei einem RP2350 A2, 3 bei A3 und A4) und Register 8 die Version seines Boot-ROMs (2 bei A2, 3 bei A3, 4 bei A4), beide 0 auf Board 1 und 2. Das Panel liest Register 0 bis 6 von jedem IOmcu |
 | 0x01 | STATUS | lesen | 10 Register (seit 4.21; davor 8): Zustand (0 idle, 1 armed, 2 failsafe), Fault-Bitmap, Uptime in ms (zwei Register), angenommene Anfragen (zwei Register), Empfangsfehlerzähler des XL2515, Sendefehlerzähler des XL2515, seit dem Einschalten abgelehnte CAN-Frames (zwei Register, niederwertige Hälfte zuerst; [Abgelehnte Frames](#abgelehnte-frames)) |
 | 0x10 | CONTROL | lesen, schreiben | ARM (0 schaltet auf SAFE; 1 schaltet jeden Ausgang auf ARMED; ab 4.18 schaltet 0x0002 die Throttle-Kanäle, 0x0004 die Surfaces und die SERVO-PWM-Programmierports, 0x0006 beide auf ARMED; ein DShot-Programmierport ist ein Throttle (seit 4.28); jeder andere Wert wird mit BAD_VALUE abgewiesen, [Ein Arm für eine Rolle](#ein-arm-für-eine-rolle)), THROTTLE (0..10000, Hundertstel Prozent, und kommandiert jeden Kanal, den CHAN_CFG als Throttle führt, und seit 4.28 jeden DShot-Programmierport), MOTOR_POLES, CLEAR (0x5AFE schreiben, um das Failsafe zu verlassen). Register 0 bis 2 sind der Frame, der auf ARMED schaltet |
 | 0x11 | LIMITS | | deklariert, nicht bedient |
@@ -1263,7 +1278,7 @@ den eine Page als anderweitig gehalten ablehnt, eines je Angebot alle 5s.
 | 0x28 | PADS | lesen | die Pads, die keine Pins sind, je ein Register: die Pad-Nummer in 6 Bit, was es ist in 2 (0 kein Pad und die Liste endet, 1 Masse, 2 eine Versorgung, 3 keines von beiden) und die Spannung in 8 Bit zu Zehntelvolt. Null Volt bei einer Versorgung heißt, sie ist keine feste Spannung — das ist nicht dasselbe wie die 0V einer Masse. 32 Slots, in Pad-Reihenfolge |
 | 0x29 | SERVO | lesen, schreiben | Register 0: die Frame Rate in Hz des PWM-Ziels, das `TARGET` von PROG nennt, 40 bis 560, oder 0 für seine eigene Rate. Mit den Standard-Servoports als Ziel: jeder PWM-Ausgang, dessen erster Kanal die Rolle surface hat, 0 für die eigene Rate jedes Slots aus OUTPUTS; mit BAD_VALUE abgewiesen, und nichts ändert sich, wenn ein PWM-Slice damit zwei Raten hätte, und solange sie nicht 0 ist, ebenso ein Schreiben auf CHAN_CFG oder OUTPUTS, das das täte (seit 4.1). Mit einem Programmierport als Ziel: nur der Pin dieses Ports, 0 für 50Hz (seit 4.19, [Die Frame Rate des Ziels](#die-frame-rate-des-ziels)). Ebenso abgewiesen, wenn ein PWM-Ausgang oder ein pulsender Programmierport damit einen Endpunkt hätte, der länger als sein Frame ist (seit 4.16, [Ein Puls nicht länger als sein Frame](#ein-puls-nicht-länger-als-sein-frame)). Eine Änderung von `TARGET` setzt Register 0 auf 0 (seit 4.19). Register 1 bis 4, ein Frame: ein Sweep der Surfaces, Kurve (0 gestoppt, 1 Rechteck, 2 Sinus, 3 Dreieck), Geschwindigkeit in Tausendstel Zyklen je Sekunde (50 bis 5000), Amplitude in Befehlseinheiten zu jeder Seite der Mitte (0 bis 500), Haltezeit an jedem Ende in ms (0 bis 5000); ein Sweep startet oder ändert sich nur, wenn alle vier zusammen geschrieben werden, sonst mit BAD_VALUE abgewiesen, und bei einem Prüfstand in SAFE oder nur für Throttle in ARMED mit NOT_ARMED (seit 4.18); 0 in Register 1 allein hält ihn an, und 4 allein hält jede Surface dort, wo ihr Ausgang gerade ist, unter denselben Regeln für das Schalten auf SAFE und 500ms. Ein Sweep, der beim Beginn des Haltens läuft, behält seine Phase (seit 4.6): wie weit er in der Kurve war, und damit seinen Punkt, sein Verweilen und die erreichten Enden; einer, der seine Bewegungen gemacht hat, wird in der Mitte gehalten, auf der er endete. Ein Schreiben wird an der Page gemessen, wie der nächste Durchlauf des IOmcu sie in diesem Moment hinterließe: ein Sweep nach seiner letzten Bewegung, 500ms ohne Schreiben oder Schalten auf SAFE ist beendet, auch wenn das Schreiben vor dem Durchlauf bedient wird, der ihn beendet. 5 allein (RESUME, seit 4.6) setzt diesen Sweep ab der behaltenen Phase fort; die Surfaces werden sofort wieder entlang der Kurve angesteuert und fahren mit ihrer eigenen Rate von dort hin, wo sie gehalten wurden. RESUME wird mit BAD_VALUE abgewiesen, wenn keine Phase behalten ist (beim Beginn des Haltens lief kein Sweep, oder das Halten endete durch ein Schreiben von 0, eine darübergeschriebene Kurve, ein Schalten auf SAFE, 500ms ohne Schreiben oder einen Neustart), und wenn Register 2 bis 5 etwas anderes lesen, als der angehaltene Sweep fährt; mit NOT_ARMED bei einem Prüfstand in SAFE oder nur für Throttle in ARMED. Ein IOmcu mit 4.5 weist 5 mit BAD_VALUE ab. Register 5: wie viele Enden ein danach gestarteter Sweep erreicht, bevor er anhält, 0 für kein Ende. Register 6, nur lesen: die Enden, die der Sweep erreicht hat. Ein Sweep hält bei einem Schreiben von 0, beim Schalten auf SAFE und wenn er 500ms nicht geschrieben wurde an und lässt jede Surface dort, wo ihr Ausgang gerade ist; Wiederholen hält seine Kurve am Laufen, und ein Sweep, der seine Bewegungen gemacht hat, startet durch Wiederholen nicht neu (seit 4.2). Nichts wird gespeichert: Nach einem Neustart des IOmcu steht überall 0 |
 | 0x2A | SUPPLY | lesen, schreiben | ein WeAct PD Power Mini V1 Buck an einem PIO-UART (PIO: Programmable Input/Output) auf zwei Pins des IOmcu (seit 4.3). Register 0 bis 3, ein Frame: Freigabe, der GPIO, der sendet (zum DM des Moduls), und der, der empfängt (sein DP), und die UART-Baudrate-Einstellung des Moduls, 0 bis 6 für 9600, 19200, 38400, 57600, 115200, 230400 und 460800 Baud, oder 7 (seit 4.4), um sie zu finden: der UART versucht nach jedem WHO_AM_I ohne gültige Antwort die nächste Rate, beginnend bei 19200, bis ein Modul einmal geantwortet hat; mit BAD_VALUE abgewiesen bei einem Pin, der reserviert, an einen Ausgang gebunden oder der andere Pin ist, und bei jeder Änderung, solange der Ausgang an verlangt ist oder an sein kann (Bit 6 der Flags). Seit 4.5 wird eine Änderung, nachdem ein Modul geantwortet hat, quittiert und zurückgehalten: Register 0 bis 3 lesen die geltende Verdrahtung, und Flag-Bit 8 ist gesetzt, bis eine nach der Änderung gesendete Zustandslesung des Moduls antwortet, höchstens etwa 1,2s; zeigt sie den Ausgang aus, wird die Änderung übernommen, zeigt sie ihn an oder schlägt sie fehl, wird sie abgewiesen, und Bit 9 ist gesetzt bis zum nächsten Schreiben von Register 0 bis 3. Eine solche Änderung kommt allein, ohne Register 4 bis 6, und ein ON wird mit BAD_VALUE abgewiesen, solange eine zurückgehalten wird. Ein Host älter als 4.5, der die Verdrahtung währenddessen noch einmal schreibt, wird quittiert, und das Zurückhalten geht weiter. Die Pins gehören keinem Ausgang, solange sie gehalten werden. Register 4 bis 6, ein Frame: Ausgang (1 an) und die Sollwerte in mV und mA, bis 20000mV und 3000mA; ein ON wird ohne lebenden Heartbeat mit NOT_ARMED abgewiesen, ebenso solange eine eben geschriebene Verdrahtung noch nicht im Flash ist (gespeichert wird 400ms nach dem letzten Schreiben), und der Ausgang geht aus, wenn der Heartbeat ausbleibt. Register 7 bis 16, nur lesen: Flags (Bit 0 online, Bit 1 Ausgang an, Bits 3..2 Modus 0 normal, 1 Konstantstrom, 2 Überstrom, Bit 4 ein Ausgang, der nicht schalten wollte, Bit 5 Sollwerte, die nicht übernommen wurden, Bit 6 ein Ausgang, der an ist oder an sein kann (an gelesen, ein ON noch nicht bestätigt oder ein OFF, das einem Modul geschuldet ist, das aufgehört hat zu antworten), Bit 7 ein Ausgang, den das Modul selbst abgeschaltet hat, während ON verlangt war; aus gehalten, bis OUTPUT mit 0 geschrieben wird; seit 4.5 Bit 8 eine Verdrahtungsänderung, die auf eine Zustandslesung wartet, und Bit 9 eine, die diese Lesung abgewiesen hat, Bit 10 ein Ausgang, abgeschaltet, weil der Eingang des Moduls bei 2 Lesungen hintereinander unter dem Sollwert plus 500mV lag; aus gehalten, bis OUTPUT mit 0 geschrieben wird, seit 4.13 Bit 11 ein Programmierport hält die Register 4 bis 6: ein Schreiben, das kein OFF ist, wird mit BAD_VALUE abgewiesen (seit 4.15 jede Änderung eines Sollwerts; davor ein ON und ein Heben der Spannung), siehe [Der Programmierport für Servos von KST und Chaservo](LinkKST-de.md); seit 4.31 wartet ein OFF, das geschrieben wird, während Bit 11 gesetzt ist, auf das Schreiben des Ports in den Speicher des Servos, höchstens 10.000ms nach dem OFF, und das eigene ON des Ports wird danach abgewiesen, bis Bit 11 erlischt, siehe [Sicherheit, Die Versorgung eines Programmierports](Safety-de.md#die-versorgung-eines-programmierports)), mV und mA am Ausgang, die zurückgelesenen Sollwerte, Zustand und mV des Eingangs, genommene Messungen und fehlgeschlagene Transaktionen modulo 65536, und (seit 4.4) die Rate in Gebrauch, 0 bis 6, oder 7, solange AUTO keine gefunden hat. Register 17 (seit 4.4), allein als 1 geschrieben, bei verlangtem Ausgang aus und eingeschaltetem Netzteil, startet das Modul neu (SYSTEM_RESET), sobald es geantwortet hat und sein Ausgang aus gelesen wird; es liest 0. Die Verdrahtung wird im Flash des IOmcu gehalten und beim Start mit abgeschaltetem Ausgang gefahren, damit ein Modul, das an blieb, nach einem Neustart abgeschaltet wird; der Befehl wird nicht gespeichert |
-| 0x2B | SENSE | lesen, schreiben | zwei I2C-Strommonitore (I2C: Inter-Integrated Circuit) an einem Bus auf zwei Pins des IOmcu, ein TI INA228 im Leistungspfad des ESC und ein TI INA3221 an der Servoversorgung (seit 4.7). Register 0 bis 3, ein Frame: Freigabe (Bit 0 INA228, Bit 1 INA3221, Bit 2 der Ausgangsencoder AS5600 seit 4.9), der SDA-GPIO, der SCL-GPIO und der Takt, 400kHz und kein anderer Wert: bei 100kHz dauert ein Lesezugriff 480 bis 750µs, und der 1-ms-Zeitplan des IOmcu passt nicht. Der Zeitplan liest INA3221 CH1 mit 1000Hz, CH2 und CH3 abwechselnd mit je 500Hz, die Busspannung jedes Kanals alle 24ms (41,7Hz), Strom und Spannung des INA228 mit je 500Hz, seine Chip-Temperatur, Mask/Enable des INA3221 und das zurückgelesene Konfigurationsregister jedes Bauteils (seit 4.11) mit je 25Hz und DIAG_ALRT, ENERGY und CHARGE des INA228 mit 50Hz. Beide Module tragen Pull-ups an SDA und SCL, und die liegen parallel: der DAOKAI-INA3221 hat 10kΩ nach VS (3,3V); Wert und Schiene der Pull-ups des MATEK-INA228 sind unbekannt. Der Gesamtwert muss über etwa 1kΩ bleiben: ein I2C-Ausgang zieht 3mA bei 0,4V, und (3,3V − 0,4V) / 3mA sind 967Ω. Unter 10kΩ verkürzt er die Anstiegszeit: die Grenze von 300ns bei 400kHz erlaubt mit 10kΩ allein 35pF Buskapazität, mit weniger mehr. Die GPIO-Nummer von SDA ist modulo 4 gleich 0 oder 2, und SCL ist der GPIO danach, das Paar eines I2C-Blocks (standardmäßig GPIO 16 und GPIO 17). Register 4 bis 7, ein Frame: die Adresse des INA228, 0x40 bis 0x4F (Standard 0x45, die des MATEK I2C-INA-BM ab Werk; seine Lötbrücken geben 0x44 oder 0x41); sein Shunt in µΩ, 50 bis 20000 (Standard 200); der Strom, auf den sein Bereich eingestellt ist, in 0,1A, 10 bis 3000 (1,0 bis 300,0A, das Auslegungsmaximum des Prüfstands; Standard 2048). Das Maximum wählt nur ADCRANGE: 1, solange die Shuntspannung dabei höchstens 40,96mV beträgt, 0 bis 163,84mV, und darüber wird das Schreiben abgewiesen. CURRENT_LSB ist der Schritt des Shunt-ADC geteilt durch den Shunt (78,125 nV oder 312,5 nV durch R), damit begrenzen CURRENT und die Shuntspannung gemeinsam, und SHUNT_CAL ist in beiden Bereichen 4096. Ein Shunt, dessen Vollausschlag im gewählten Bereich 2000A übersteigt, wird ebenfalls abgewiesen; unter 81,92µΩ gilt also nur ADCRANGE 1. Die Regel ist die des Treibers, `ina228_calibrate()`; Register 7 reserviert. Register 8 bis 11, ein Frame: die Adresse des INA3221, 0x40 bis 0x43 (Standard 0x40); sein Shunt in 0,1mΩ, 50 bis 10000 (5mΩ bis 1Ω, Standard 1000, die 0,1Ω, die bis 1,638A messen); die gelesenen Kanäle, Bits 0..2 für CH1 bis CH3, mindestens einer, solange er freigegeben ist (Standard CH1); Register 11 reserviert. Die reservierten Register lesen 0 und nehmen nur 0. Mit BAD_VALUE abgewiesen: ein Wert außerhalb seines Bereichs, SDA und SCL nicht das Paar eines Blocks, was auch immer ENABLE hält, bei freigegebenem Bauteil ein Pin, der reserviert, an einen Ausgang gebunden oder von SUPPLY gehalten ist, beide Bauteile auf einer Adresse, solange beide freigegeben sind, und jede Änderung bei einem Prüfstand in ARMED; ein Schreiben der geltenden Konfiguration wird angenommen. Ein Frame, der kein Paar ist, wird angenommen: ENABLE 0 mit SDA oder SCL 0, so schreibt ein Panel nicht gesetzte Pins. Die Pins gehören keinem Ausgang, solange eines der Bauteile freigegeben ist, und ein Schreiben auf OUTPUTS, das einen davon bindet, wird abgewiesen. Register 12 bis 25, nur lesen: Flags (Bit 0 INA228 online, Bit 1 seine letzte Identitätslesung war die eines INA228, Bit 2 an seiner Adresse antwortet etwas anderes, Bit 3 ein Strom lag im letzten 50-ms-Fenster oder seit dem Schalten des Laufs auf ARMED am Ende seines Bereichs, Strom und Leistung in BENCH oder ihre Spitzen sind dann Grenzen und keine Werte; Bits 4 bis 6 dieselben drei für den INA3221; Bit 8 der Bus ist auf seinen Pins offen, Bit 9 SDA oder SCL wird low gehalten und wird freigetaktet; Leitungen, die im Ruhezustand low sind und innerhalb von 50µs an den eigenen Pad-Pull-ups von 32 bis 86kΩ steigen, hält nichts (Pins ohne angeschlossenes Bauteil und ohne Pull-up), sie lassen Bit 9 frei, und die Bauteile antworten nicht), die Adressen, die beim letzten Scan geantwortet haben (Bit n für 0x40 + n), DEVICE_ID des INA228 und Die-ID des INA3221 wie gelesen, fehlgeschlagene Transaktionen modulo 65536, die Chiptemperatur des INA228 in 0,1°C (vorzeichenbehaftet) und DIAG_ALRT, seine Ladung in 0,01mAh (vorzeichenbehaftet, 32 Bit, Register 19 und 20, niederwertiges zuerst) und Energie in 0,01Wh (32 Bit, Register 21 und 22, niederwertiges zuerst) seit dem Schalten des Laufs auf ARMED, die Telemetriespannung (10mV) und der Telemetriestrom (10mA) des ESC selbst und ihre Gültigkeitsbits (Bit 0 Spannung, Bit 1 Strom). Register 26 bis 30, nur lesen, seit 4.9: Flags, RAW ANGLE, MAGNITUDE, Zähler und Ruhezeit in ms des Ausgangsencoders (siehe unten). Register 31, nur lesen, seit 4.11: `RESETS`, die zurückgesetzt gefundenen Strommonitore, der INA228 im Low-Byte und der INA3221 im High-Byte, je modulo 256 ([Der Fenster-Ring](#der-fenster-ring)); ein IOmcu mit 4.10 oder älter liest 0. Register 0 bis 11 werden im Flash des IOmcu gehalten |
+| 0x2B | SENSE | lesen, schreiben | zwei I2C-Strommonitore (I2C: Inter-Integrated Circuit) an einem Bus auf zwei Pins des IOmcu, ein TI INA228 im Leistungspfad des ESC und ein TI INA3221 an der Servoversorgung (seit 4.7). Register 0 bis 3, ein Frame: Freigabe (Bit 0 INA228, Bit 1 INA3221, Bit 2 der Ausgangsencoder AS5600 seit 4.9), der SDA-GPIO, der SCL-GPIO und der Takt, 400kHz und kein anderer Wert: bei 100kHz dauert ein Lesezugriff 480 bis 750µs, und der 1-ms-Zeitplan des IOmcu passt nicht. Der Zeitplan liest INA3221 CH1 mit 1000Hz, CH2 und CH3 abwechselnd mit je 500Hz, die Busspannung jedes Kanals alle 24ms (41,7Hz), Strom und Spannung des INA228 mit je 500Hz, seine Chip-Temperatur, Mask/Enable des INA3221 und das zurückgelesene Konfigurationsregister jedes Bauteils (seit 4.11) mit je 25Hz und DIAG_ALRT, ENERGY und CHARGE des INA228 mit 50Hz. Beide Module tragen Pull-ups an SDA und SCL, und die liegen parallel: der DAOKAI-INA3221 hat 10kΩ nach VS (3,3V); Wert und Schiene der Pull-ups des MATEK-INA228 sind unbekannt. Der Gesamtwert muss über etwa 1kΩ bleiben: ein I2C-Ausgang zieht 3mA bei 0,4V, und (3,3V − 0,4V) / 3mA sind 967Ω. Unter 10kΩ verkürzt er die Anstiegszeit: die Grenze von 300ns bei 400kHz erlaubt mit 10kΩ allein 35pF Buskapazität, mit weniger mehr. SDA und SCL sind das Paar eines I2C-Blocks (`link_sn_pins_pair()`): die GPIO-Nummer von SDA ist modulo 4 gleich 0 oder 2 (SDA von I2C0 oder I2C1 in der GPIO-Funktionstabelle des RP2350), die von SCL modulo 4 gleich 1 oder 3 auf demselben Block ((GPIO / 2) modulo 2), beide GPIO 0 bis 47. Standard sind GPIO 16 und GPIO 17; der Sensorbus von Board 4 ist GPIO 4 und GPIO 1. Register 4 bis 7, ein Frame: die Adresse des INA228, 0x40 bis 0x4F (Standard 0x45, die des MATEK I2C-INA-BM ab Werk; seine Lötbrücken geben 0x44 oder 0x41); sein Shunt in µΩ, 50 bis 20000 (Standard 200); der Strom, auf den sein Bereich eingestellt ist, in 0,1A, 10 bis 3000 (1,0 bis 300,0A, das Auslegungsmaximum des Prüfstands; Standard 2048). Das Maximum wählt nur ADCRANGE: 1, solange die Shuntspannung dabei höchstens 40,96mV beträgt, 0 bis 163,84mV, und darüber wird das Schreiben abgewiesen. CURRENT_LSB ist der Schritt des Shunt-ADC geteilt durch den Shunt (78,125 nV oder 312,5 nV durch R), damit begrenzen CURRENT und die Shuntspannung gemeinsam, und SHUNT_CAL ist in beiden Bereichen 4096. Ein Shunt, dessen Vollausschlag im gewählten Bereich 2000A übersteigt, wird ebenfalls abgewiesen; unter 81,92µΩ gilt also nur ADCRANGE 1. Die Regel ist die des Treibers, `ina228_calibrate()`; Register 7 reserviert. Register 8 bis 11, ein Frame: die Adresse des INA3221, 0x40 bis 0x43 (Standard 0x40); sein Shunt in 0,1mΩ, 50 bis 10000 (5mΩ bis 1Ω, Standard 1000, die 0,1Ω, die bis 1,638A messen); die gelesenen Kanäle, Bits 0..2 für CH1 bis CH3, mindestens einer, solange er freigegeben ist (Standard CH1); Register 11 reserviert. Die reservierten Register lesen 0 und nehmen nur 0. Mit BAD_VALUE abgewiesen: ein Wert außerhalb seines Bereichs, SDA und SCL nicht das Paar eines Blocks, was auch immer ENABLE hält, bei freigegebenem Bauteil ein Pin, der reserviert, an einen Ausgang gebunden oder von SUPPLY gehalten ist, beide Bauteile auf einer Adresse, solange beide freigegeben sind, und jede Änderung bei einem Prüfstand in ARMED; ein Schreiben der geltenden Konfiguration wird angenommen. Ein Frame, der kein Paar ist, wird angenommen: ENABLE 0 mit SDA oder SCL 0, so schreibt ein Panel nicht gesetzte Pins. Die Pins gehören keinem Ausgang, solange eines der Bauteile freigegeben ist, und ein Schreiben auf OUTPUTS, das einen davon bindet, wird abgewiesen. Register 12 bis 25, nur lesen: Flags (Bit 0 INA228 online, Bit 1 seine letzte Identitätslesung war die eines INA228, Bit 2 an seiner Adresse antwortet etwas anderes, Bit 3 ein Strom lag im letzten 50-ms-Fenster oder seit dem Schalten des Laufs auf ARMED am Ende seines Bereichs, Strom und Leistung in BENCH oder ihre Spitzen sind dann Grenzen und keine Werte; Bits 4 bis 6 dieselben drei für den INA3221; Bit 8 der Bus ist auf seinen Pins offen, Bit 9 SDA oder SCL wird low gehalten und wird freigetaktet; Leitungen, die im Ruhezustand low sind und innerhalb von 50µs an den eigenen Pad-Pull-ups von 32 bis 86kΩ steigen, hält nichts (Pins ohne angeschlossenes Bauteil und ohne Pull-up), sie lassen Bit 9 frei, und die Bauteile antworten nicht), die Adressen, die beim letzten Scan geantwortet haben (Bit n für 0x40 + n), DEVICE_ID des INA228 und Die-ID des INA3221 wie gelesen, fehlgeschlagene Transaktionen modulo 65536, die Chiptemperatur des INA228 in 0,1°C (vorzeichenbehaftet) und DIAG_ALRT, seine Ladung in 0,01mAh (vorzeichenbehaftet, 32 Bit, Register 19 und 20, niederwertiges zuerst) und Energie in 0,01Wh (32 Bit, Register 21 und 22, niederwertiges zuerst) seit dem Schalten des Laufs auf ARMED, die Telemetriespannung (10mV) und der Telemetriestrom (10mA) des ESC selbst und ihre Gültigkeitsbits (Bit 0 Spannung, Bit 1 Strom). Register 26 bis 30, nur lesen, seit 4.9: Flags, RAW ANGLE, MAGNITUDE, Zähler und Ruhezeit in ms des Ausgangsencoders (siehe unten). Register 31, nur lesen, seit 4.11: `RESETS`, die zurückgesetzt gefundenen Strommonitore, der INA228 im Low-Byte und der INA3221 im High-Byte, je modulo 256 ([Der Fenster-Ring](#der-fenster-ring)); ein IOmcu mit 4.10 oder älter liest 0. Register 0 bis 11 werden im Flash des IOmcu gehalten |
 | 0x2C | SERVO_SENSE | lesen, schreiben | die Kanäle des INA3221 und eine Bewegung, gemessen auf dem Takt des IOmcu (seit 4.7). Register 0 bis 11, nur lesen, vier je Kanal ab CH1: mittlerer Strom (mA, vorzeichenbehaftet), höchster Strom (mA, vorzeichenbehaftet), mittlere Busspannung (mV) und niedrigste Busspannung (mV) über das letzte 50-ms-Fenster, die Spannung auf der Lastseite des Shunts. Register 12, nur lesen: die Fensternummer modulo 65536; ein Lesen beendet kein Fenster. Register 13, nur lesen: Bits 0..2 das Fenster eines Kanals enthält Messungen, Bits 4..6 eine davon lag am Ende des Bereichs (163,8mV über dem Shunt), womit mittlerer und höchster Strom dieses Kanals Untergrenzen sind, Bit 7 dasselbe für die Messung der Bewegung. Register 14 bis 17, ein Frame: eine Messung, Bit 7 gesetzt, der INA3221-Kanal in Bits 0..1, nur CH1 (2 und 3 werden abgewiesen; das Feld bleibt für einen Kanal, der später schnell genug gelesen wird), und in Bits 8..10 der Ausgangskanal (0 bis 7), dessen nächstes geändertes Kommando die Zeitmessung startet, oder mit gesetztem Bit 11 (seit 4.13) der Programmierport in diesen Bits ([Die Programmierports](#die-programmierports)); der Haltestrom, bei dem die Bewegung endet, in mA, vorzeichenbehaftet, -32768 bis 32767 (seit 4.11; davor 0 bis 32767, ein größerer Wert abgewiesen); die Schwelle für Bewegung und das Band für Ankunft, je 1 bis 32767mA. Ein ARM der Messung ist der ganze Frame und startet eine laufende Messung neu. 0 in Register 14 bricht die Messung ab, Zustand 0 idle, und wird nie abgewiesen; der Prüfstand und seine Ausgänge bleiben, wie sie sind; am Anfang des Frames geschrieben, werden die anderen drei nicht gespeichert. Mit BAD_VALUE abgewiesen: jedes andere Schreiben, das nicht der ganze Frame ist, andere Bits in Register 14, ein Wert außerhalb seines Bereichs, ein anderer Kanal als CH1 oder einer, den SENSE nicht liest, und ein Ausgangskanal, der keine Surface an einem PWM-Slot ist, den der IOmcu gebunden hat (ein Pin, dessen Compare-Register ein anderer Pin hält, ist es nicht); mit NOT_ARMED bei einem Prüfstand in SAFE oder nur für Throttle in ARMED (seit 4.18). Ein Prüfstand, der aufhört, die Surfaces zu treiben, beendet eine nicht fertige Messung. Register 18 bis 24, nur lesen: der Zustand (0 idle, 1 armed, 2 wartet auf Bewegung, 3 bewegt sich, 4 angekommen, 5 an einem Endanschlag eingeschwungen, 6 zu spät: Bewegung und keine Ankunft innerhalb von 3000ms plus der Verzögerung des Strommessers, 7 unerkannt: keine Bewegung in dieser Zeit, 8 verloren: der INA3221 hat aufgehört zu antworten, oder binnen 3000ms nach dem ARM der Messung kam keine PWM-Flanke), fertige Messungen modulo 65536, die Zeit vom PWM-Frame mit dem neuen Puls bis zur Bewegung und bis zur Ankunft in 0,1ms, aufgelöst auf das Abtastintervall von CH1, 1ms, höchster und mittlerer gefilterter Strom der Bewegung (mA, vorzeichenbehaftet) und die Zahl der Messungen darin. Nichts wird gespeichert: Nach einem Neustart des IOmcu steht überall 0 |
 | 0x2D | TONE | lesen, schreiben | die Beeps eines ESC, gehört an einer Motorphase über einen Vorwiderstand und eine Z-Dioden-Klemme an einem GPIO des IOmcu, gestempelt von einer PIO-State-Machine mit 26,7ns (seit 4.8). Register 0 bis 3, ein Frame: Freigabe (Bit 0), der GPIO (Standard 22, Pad 29), der tiefste gehörte Ton in Hz (50 bis 2000, Standard 400) und der höchste (über dem tiefsten, bis 6900, Standard 6500). Register 4 bis 7, ein Frame: die Tonhöhenänderung in Prozent, die ohne Stille einen neuen Beep beginnt (0 trennt nur an Stille, höchstens 50, Standard 8), die Stille, die einen Beep beendet, in ms (1 bis 100 und mindestens die Periode des tiefsten Tons, Standard 3), die Tonperioden, die einen Beep ausmachen (1 bis 64, Standard 3), und Register 7 reserviert. Das reservierte Register liest 0 und nimmt nur 0. Mit BAD_VALUE abgewiesen: ein Wert außerhalb seines Bereichs, eine Kombination, die der Detektor ablehnt (eine Stille, die kürzer ist als die Periode des tiefsten Tons), und, solange der Tap freigegeben ist, ein GPIO hinter der Bank (63), von der Platine reserviert oder ein ADC-Pin (ADC: Analog-Digital-Wandler): GPIO 26 bis GPIO 29 des RP2350A und GPIO 40 bis GPIO 47 des RP2354B, die nicht fehlertolerant sind, sowie jeder GPIO an einem IOmcu, dessen Core 1 beim Booten nicht gestartet ist (bis zu einem Neustart läuft keine Erfassung). Mit BUSY abgewiesen (seit 4.17; davor BAD_VALUE), solange der Tap freigegeben ist: ein GPIO, der an einen Ausgang gebunden oder von SENSE, SUPPLY oder einem Programmierport gehalten ist, und eine Erfassung, die der IOmcu vorerst nicht starten kann (Core 1 in einem Durchlauf, oder keine PIO-State-Machine und kein DMA-Kanal übrig neben den Ausgängen und der Versorgung) ([Ein belegter Pin am Phasenabgriff](#ein-belegter-pin-am-phasenabgriff)). Der GPIO gehört keinem Ausgang, solange der Tap freigegeben ist, und ein Schreiben auf OUTPUTS, SENSE oder SUPPLY, das ihn nimmt, wird abgewiesen. Eine Änderung wird in ARMED wie in SAFE angenommen: der Tap ist ein Eingang und treibt nichts. Register 8 bis 12, nur lesen: Flags (Bit 0 die Erfassung läuft, Bit 1 der Tap ist freigegeben und sein Pin konnte nicht genommen werden, Bit 2 der Erfassungsring oder die FIFO der State Machine ist seit Beginn der Erfassung übergelaufen, Bit 3 eine Folge von Bursts läuft, Bit 4 das letzte Fenster enthielt einen Ton), die Fensternummer modulo 65536 (Fenster zu 8ms), der Ton des letzten Fensters in 0,1Hz (0 für keinen) und die Tonperioden darin, und die Nummer des neuesten Beeps. Der IOmcu hält die letzten 64 Beeps und nummeriert sie von 1 bis 65535, dann wieder ab 1; die neueste Nummer ist vor dem ersten Beep 0. Register 13, EVT_SEL, ist das einzige beschreibbare Register nach Register 7 und wird nicht gespeichert: die Nummer des Beeps, den die Register 14 bis 21 zeigen. Ein Lesen verbraucht keinen Beep, eine auf dem Link verlorene Antwort verliert also nichts. Register 14 bis 21, nur lesen: noch einmal EVT_SEL, solange dieser Beep unter den 64 ist, sonst 0, wobei Register 15 bis 21 0 lesen; der erste Anstieg des Beeps in ms seit Beginn der Erfassung (32 Bit, Register 15 und 16, niederwertiges zuerst); seine Länge bis zur letzten Flanke in 0,1ms; seine mittlere Tonhöhe in 0,1Hz; seine Bursts; der Träger, mit dem er zerhackt war, in 100-Hz-Schritten (0 nicht zerhackt); Flags (Bit 0 er begann bei einer Tonhöhenänderung ohne Stille davor, Bit 1 er endete bei einer). Register 22 und 23, nur lesen: verlorene Beeps und Lows unter 500ns, die der Detektor ignoriert hat, je modulo 65536. Der 8-µs-Hold-off der Erfassung entfernt jedes Low unter 8µs, bevor der Detektor es sieht; Register 23 liest deshalb am Tap 0. Die Erfassung beginnt, wenn der Tap freigegeben wird oder sein Pin wechselt, und leert dann die 64. Register 0 bis 6 werden im Flash des IOmcu gehalten, und der Tap startet beim Booten. Solange der Tap gesperrt ist, ist der Pin ein Eingang mit eingeschaltetem Pull-down (32 bis 86kΩ), und der bleibt an, solange der Tap läuft. Auf dem Stepping A2 des RP2350 hält der interne Pull-down einen offenen Pin nicht auf Low (Erratum RP2350-E9, etwa 2,2V); der externe Pull-down von 8,2kΩ des Abgriffs nach GND hält ihn |
 | 0x2E | BIND_CFG | lesen, schreiben | eine vorbereitete CHAN_CFG-Page, die nicht gilt (ab 4.10): die Register und die Wertregeln von CHAN_CFG. [Eine Bindung als Ganzes](#eine-bindung-als-ganzes) beschreibt die drei Pages |
@@ -1285,11 +1300,13 @@ den eine Page als anderweitig gehalten ablehnt, eines je Angebot alle 5s.
 | 0x3E | OUTPUTS_HI | lesen, schreiben | die Slots 9 bis 16, wie OUTPUTS (seit 4.41): vier Register je Slot. Beide Pages werden als eine Bank beurteilt: ein Pin oder ein Kanal, den zwei Slots nennen, wird abgelehnt, gleich auf welcher Page sie stehen |
 | 0x3F | BIND_CFG_HI | lesen, schreiben | eine CHAN_CFG_HI-Page, vorbereitet und nicht in Kraft (seit 4.41), wie BIND_CFG |
 | 0x40 | BIND_OUT_HI | lesen, schreiben | eine OUTPUTS_HI-Page, vorbereitet und nicht in Kraft (seit 4.41), wie BIND_OUT |
-| 0x41 | PASS | lesen, schreiben | die Durchleitung des entfernten Servoknotens und ihre Pulsmessung (seit 4.41, nur Board 3; Board 1 und 2 lehnen sie mit BAD_PAGE ab): Register 0 bis 8 `SOURCE` von Kanal k (0 OFF, 1 PASS-THROUGH, 2 BENCH), 9 bis 17 `IN_US`, der letzte Puls an Eingang k in µs, 18 bis 26 `OUT_US`, der letzte Puls an Ausgang k wie gemessen, 27 `LOST` (Bit k: Eingang k verloren), 28 `WINDOW`, 29 `FLAGS`, 30 `GLITCH` (Bit k: ein Glitch an Eingang k). Register 0 bis 8 nehmen Schreiben; die übrigen lehnen es mit READ_ONLY ab. [Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat) nennt die Regeln |
-| 0x42 | PASS_STAT | lesen, schreiben | die Zähler der Messung (seit 4.41, nur Board 3): Register 0 bis 8 `PERIOD`, die Rahmenperiode von Eingang k in µs, 9 bis 17 `MISSED`, 18 bis 26 `FRAMES`, 27 RESET, 28 `GLITCHES`. Register 27 nimmt Schreiben; die übrigen lehnen es mit READ_ONLY ab |
-| 0x43 | POWER | lesen, schreiben | der Hauptschalter der Servoschiene und die 9 Portschalter des entfernten Servoknotens (seit 4.41, nur Board 3; Board 1 und 2 lehnen sie mit BAD_PAGE ab): Register 0 RAIL (0 oder 1), 1 FITTED (Bit k ein Schalter an Port k; 0 ohne die Schalter), 2 PORT_ON (Bit k Port k an, wie getrieben), 3 PORT_WANT (Bit k das Panel verlangt Port k), 4 TRIPPED (Bits 0 bis 8 das Critical-Alert-Flag von Kanal k, Bit 9 CRIT_N low, Bit 10 ein Schalter in thermischer Abschaltung, Bit 11 ein Auslösen von SENSE_LIMIT), 5 BEC (Bit k Port k las bei der letzten BEC-Prüfung 500mV oder mehr). Register 0 und 3 nehmen Schreiben; die übrigen lehnen es mit READ_ONLY ab. [Die Page POWER](#die-page-power) nennt die Regeln |
+| 0x41 | PASS | lesen, schreiben | die Durchleitung des entfernten Servomoduls und ihre Pulsmessung (Board 3 seit 4.41, Board 4 seit 4.46; Board 1 und 2, Board 4 vor 4.46 und das rsn9-Konsolen-Image lehnen sie mit BAD_PAGE ab): Register 0 bis 8 `SOURCE` von Kanal k (0 OFF, 1 PASS-THROUGH, 2 BENCH), 9 bis 17 `IN_US`, der letzte Puls an Eingang k in µs, 18 bis 26 `OUT_US`, der letzte Puls an Ausgang k wie gemessen, 27 `LOST` (Bit k: Eingang k verloren), 28 `WINDOW`, 29 `FLAGS`, 30 `GLITCH` (Bit k: ein Glitch an Eingang k). Register 0 bis 8 nehmen Schreiben; die übrigen lehnen es mit READ_ONLY ab. [Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat) nennt die Regeln |
+| 0x42 | PASS_STAT | lesen, schreiben | die Zähler der Messung (Board 3 seit 4.41, Board 4 seit 4.46): Register 0 bis 8 `PERIOD`, die Rahmenperiode von Eingang k in µs, 9 bis 17 `MISSED`, 18 bis 26 `FRAMES`, 27 RESET, 28 `GLITCHES`. Register 27 nimmt Schreiben; die übrigen lehnen es mit READ_ONLY ab |
+| 0x43 | POWER | lesen, schreiben | der Hauptschalter der Servoschiene und die 9 Portschalter des entfernten Servomoduls (seit 4.41, Board 3 und 4; Board 1 und 2 lehnen sie mit BAD_PAGE ab): Register 0 RAIL (0 oder 1), 1 FITTED (Bit k ein Schalter an Port k; 0 ohne die Schalter), 2 PORT_ON (Bit k Port k an, wie getrieben), 3 PORT_WANT (Bit k das Panel verlangt Port k), 4 TRIPPED (Bits 0 bis 8 das Critical-Alert-Flag von Kanal k, Bit 9 CRIT_N low, Bit 10 ein Schalter in thermischer Abschaltung, Bit 11 ein Auslösen von SENSE_LIMIT), 5 BEC (Bit k Port k las bei der letzten BEC-Prüfung 500mV oder mehr). Register 0 und 3 nehmen Schreiben; die übrigen lehnen es mit READ_ONLY ab. Board 4 ab 4.44: 6 `RAIL_MV`, 7 `STATE`, 8 `REASON`, 9 `VIN_MV`, 10 `RAIL_V_MV`, 11 `HB_PAUSE`, 12 CHECK; Register 6 nimmt Schreiben ([POWER auf Board 4](#power-auf-board-4)). Board 3 und 4 ab 4.45: 13 `PORT_SET` und 14 `PORT_CLR`, nur schreiben, lesen sich 0; Board 3 liest 0 bei 6 bis 12 und lehnt Schreiben dort mit BAD_RANGE ab. [Die Page POWER](#die-page-power) nennt die Regeln |
 | 0x44 | `YGE_PROG` | lesen, schreiben | Programmierung für YGE-ESCs über das Telemetriekabel des ESC an einem Programmierport (seit 4.42): Zustand, Leitung, Ergebnis, die Identität der gelesenen Kopie, Operationen ([Programmierung für YGE-ESCs](LinkYge-de.md)) |
 | 0x45 | `YGE_DATA` | lesen, schreiben | 32 Werte der gelesenen Kopie, des Entwurfs oder der zuletzt empfangenen Tabelle, der Block, den `YGE_PROG` nennt (seit 4.42) |
+| 0x46 | `LA_CTL` | lesen, schreiben | der Logic Analyser des Prüfstands (seit 4.43): 22 Register mit Zustand, SEQ und Ablehnung des letzten Befehls, Format, Span, Maske, Rate, Anzahl, Trigger, Länge, CRC-32, Blöcke, Nummer und Flags des Captures; ein Befehl in den Registern 0 bis 3 und eine Anfrage, bereitgelegt in 4 bis 19 ([Die Pages des Logic Analysers](#die-pages-des-logic-analysers)) |
+| 0x47 | `LA_DATA` | lesen, schreiben | der gehaltene Capture, 62 Byte je Block: Register 0 der Block, geschrieben, um ihn zu nennen, Register 1 bis 31 seine Bytes (seit 4.43) |
 | 0xE0 | `CONSOLE` | lesen, schreiben | nur in Debug-Konsolen-Builds (`IOMCU_CONSOLE`); kein veröffentlichtes Image hat sie: [Die Prüfstandskonsole](BenchConsole-de.md#über-den-link-ohne-usb-am-iomcu) |
 | 0xF0 | UPDATE_CTL | lesen, schreiben | das Firmware-Update des IOmcu selbst (seit 4.22; über Majors eingefroren): 32 Register. Version, Zustand, Fehler, Slot, Sektoren je Slot, nächster Block, Größe des Images, dann das Kommando in Register 8 mit bis zu 3 Argumenten und ein SHA-256-Digest in Register 16 bis 31. Ein Schreiben, das kein Kommando ist, wird mit READ_ONLY abgelehnt. [Firmware-Update über den Link](#firmware-update-über-den-link) hat die Regeln. Nichts wird behalten |
 | 0xF1 | UPDATE_DATA | lesen, schreiben | die 64 Byte des aktuellen Blocks, in jedem Register das niederwertige Byte zuerst (seit 4.22; über Majors eingefroren): 32 Register. FINISH nimmt den erwarteten SHA-256 aus Register 0 bis 15. Nichts wird behalten |
@@ -1693,6 +1710,124 @@ Board-ID mit anderem Hash und eine Platine, die der Build des Panels nicht
 kennt. `test/tools/test_gen_board_drawing.py` hält den Generator an dieselben
 Regeln.
 
+### Die Pages des Logic Analysers
+
+Ab 4.43 liefert das LA-Image (`rcbench-iomcu-la`, die Capabilities von
+IDENTITY allein `LINK_CAP_LA_IMAGE`) LA_CTL (0x46) und LA_DATA (0x47). Sie
+starten einen Capture des Logic Analysers (LA) des Prüfstands, melden ihn
+und tragen ihn zum Panel
+([Der Logic Analyser des Prüfstands](LogicAnalyser-de.md#das-la-image)).
+Die normalen Images haben keinen LA-Code und lehnen beide Pages mit
+BAD_PAGE ab, wie jede Page, die sie nicht liefern. Die Pages halten keinen
+Capture. Das tut eine Capture-Quelle, hinter der Schnittstelle `la_src_t`
+in `shared/outputs/include/la_page.h`; im LA-Image ist das die Session von
+`firmware/iomcu/src/la_hw.c` (`shared/outputs/la_page_run.c`). Pages ohne
+Quelle lesen IDLE, löschen Bit 0 von `FLAGS` und lehnen ARM mit
+`NO_SOURCE` ab. Die Regeln im Code stehen in `shared/outputs/la_page.c`;
+die Seite des Panels ist `shared/outputs/la_xfer.c`.
+
+LA_CTL, lesen. Ein 32-Bit-Wert belegt zwei Register, das niederwertige
+Wort zuerst.
+
+| Register | Name | Bedeutung |
+| --- | --- | --- |
+| 0 | `STATE` | 0 IDLE nichts gehalten oder laufend, 1 WAIT läuft und wartet auf den Trigger, 2 RUN der Trigger hat ausgelöst, 3 DONE ein Capture hat geendet und ist gehalten |
+| 1 | `SEQ` | die SEQ des letzten angenommenen Befehls |
+| 2 | `REF` | warum der letzte Befehl nichts gestartet hat: 0 er hat gestartet oder hatte nichts zu tun, 1 `ARMED`, 2 `UPDATE`, 3 `NO_SOURCE`, 4 RUNNING, 5 `STAGED`, 6 RANGE, 7 `CONFIG`, 8 `NO_ROOM` |
+| 3 | `CFG` | Low-Byte die Ablehnung des letzten ARM durch die Konfigurationsprüfung (`la_err_t`), High-Byte der GPIO, den sie nennt, 0xFF keiner |
+| 4 | END | warum der gehaltene Capture geendet hat: 1 der Puffer ist voll, 2 STOP, 3 die Bank hat auf ARMED geschaltet, 4 der Timeout, 5 ein Pin wurde treibend gefunden |
+| 5 | `FORMAT` | das Layout, das LA_DATA liefert: 1 edge (5 Byte je Ereignis), 2 breites edge (8 Byte), 3 raw mit 4 Bit je Sample, 4 raw mit 1 Byte |
+| 6 | `SPAN` | Low-Byte der GPIO von Zustandsbit 0, High-Byte die Breite des Spans |
+| 7, 8 | `MASK` | die Bits der gewählten Pins in einem Zustand |
+| 9, 10 | `RATE` | im Modus raw die Samplerate, im Modus edge der Takt der Stempel, Hz |
+| 11, 12 | `COUNT` | gehaltene Ereignisse oder Samples |
+| 13, 14 | `TRIG` | das Ereignis oder Sample des Triggers; 0xFFFFFFFF keines |
+| 15, 16 | `BYTES` | die Länge des Captures, Byte |
+| 17, 18 | `CRC` | CRC-32 über die Bytes, wie ZIP sie nimmt (`link_crc32()`) |
+| 19 | `BLOCKS` | Blöcke zu 62 Byte |
+| 20 | `GEN` | die Nummer des Captures: 1 mehr für jeden gestarteten Capture, modulo 65536 |
+| 21 | `FLAGS` | Bit 0 eine Capture-Quelle, Bit 1 der Capture hat einen Zustand verloren, Bit 2 ein gewählter Pin ist einer, den der Prüfstand hält |
+
+`FORMAT`, `SPAN`, `MASK` und `RATE` beschreiben den Capture ab seinem
+Start. END, `COUNT`, `BYTES`, `CRC` und `BLOCKS` lesen 0, bis er
+gehalten ist. Die Layouts sind die von `protocols/la/include/la_fmt.h`,
+mit Ereignis oder Sample 0 bei Byte 0 und einer Kapazität von `COUNT`.
+
+LA_CTL, schreiben. Die Register 0 bis 3 sind ein Frame, ein Befehl: die
+Operation (1 ARM, 2 STOP, 3 CLEAR), ihre SEQ, für ARM `link_kst_crc()` der
+Register 4 bis 19, und 0. Ein Fenster, das im Frame beginnt oder einen Teil
+davon hält, wird mit BAD_RANGE abgelehnt. Die Register 4 bis 19 legen die
+Anfrage eines ARM bereit:
+
+| Register | Bereitgelegt |
+| --- | --- |
+| 4, 5 | die GPIOs der Pins 0 bis 3, je ein Byte, Pin 0 im Low-Byte von Register 4; 0xFF keiner, und kein Pin nach einem 0xFF |
+| 6 | Low-Byte der Modus (0 edge, 1 raw), High-Byte der Pull (0 keiner, 1 hoch, 2 runter) |
+| 7, 8 | die gewünschte Samplerate im Modus raw, Hz |
+| 9 | Low-Byte der Trigger (0 keiner, 1 erste Flanke, 2 Pegel, 3 UART-Muster), High-Byte sein GPIO |
+| 10 | Low-Byte der Pegel, High-Byte der Anteil vor dem Trigger, Prozent |
+| 11, 12 | der Timeout, ms |
+| 13, 14 | die Baudrate des UART-Triggers |
+| 15 | Bytes des Musters, 0 bis 8 |
+| 16 bis 19 | das Muster, 2 Byte je Register, das erste im Low-Byte |
+
+Ein Befehl, dessen SEQ `SEQ` + 1 modulo 65536 ist, wird angenommen.
+Dieselbe SEQ mit derselben Operation ist eine Wiederholung: bestätigt und
+nicht noch einmal ausgeführt, also schärft eine verlorene Bestätigung nie
+zweimal. Jede andere SEQ, eine unbekannte Operation oder ein Register 3
+ungleich 0 wird mit BAD_VALUE abgelehnt. Ein angenommener Befehl, der
+nichts startet, wird bestätigt, und `REF` sagt, warum.
+
+| Befehl | Regel |
+| --- | --- |
+| ARM | abgelehnt, solange die Bank ARMED ist oder ARM angefragt ist (`ARMED`; im LA-Image ein ARM ungleich null, seit dem letzten Durchlauf auf CONTROL geschrieben), solange eine Firmware-Update-Session oder ein Image auf Probe den IOmcu hält (`UPDATE`), ohne Quelle, solange ein Capture läuft (RUNNING), wenn Register 2 nicht die CRC der bereitgelegten Register ist (`STAGED`), bei bereitgelegten Registern, die keine Anfrage sein können (RANGE), wenn die Konfigurationsprüfung ihn ablehnt (`CONFIG`, `CFG` nennt die Ablehnung) und wenn kein PIO-Block, keine State Machine oder kein DMA-Kanal frei ist (`NO_ROOM`). Angenommen, verwirft er den gehaltenen Capture und nennt Block 0 |
+| STOP | beendet einen Capture, der wartet oder läuft; die Daten bleiben, und END liest 2. Läuft nichts, tut er nichts |
+| CLEAR | verwirft den gehaltenen Capture; abgelehnt, solange einer läuft (RUNNING) |
+
+Ein ARM beendet einen Capture, der wartet oder läuft, im Durchlauf, der
+es annimmt, und die Daten bleiben: END liest 3. Im LA-Image lehnt CONTROL
+jedes ARM ungleich null mit NOT_ARMED ab, und dieses ARM beendet den
+Capture trotzdem. Der LA treibt keinen Pin, also lässt der Failsafe des
+Links einen Capture weiterlaufen. Ein beendeter Capture liest RUN, bis
+seine CRC-32 die Daten abdeckt (die Session rechnet sie in Stücken von 512
+Byte je Durchlauf), dann DONE.
+
+LA_DATA. Ein Schreiben von Register 0 nennt den Block; die Register 1 bis
+31 lehnen Schreiben mit READ_ONLY ab. Die Blocknummer wird mit BUSY
+abgelehnt, solange kein Capture gehalten ist, und mit BAD_VALUE ab
+`BLOCKS`. Ein Lesen liefert die Blocknummer und ihre 62 Bytes, das
+Low-Byte eines Registers zuerst; die Bytes nach dem Capture lesen 0.
+Solange kein Capture gehalten ist, liest Register 0 0xFFFF und der Rest 0.
+Der längste Capture, den die Pages tragen, hat 65.535 Blöcke, 4.063.170
+Byte; ein längerer liest `BLOCKS` 0 und wird nicht geliefert.
+
+Das Panel holt einen Capture wie die Zeichnung der Platine: Es nennt einen
+Block, liest die Page in einem READ und einem READ_HELD und legt den Block
+nur ab, wenn Register 0 der genannte Block ist. Eine unbeantwortete
+Transaktion oder ein Block mit einer anderen Nummer wird erneut angefragt,
+bis zu 4-mal in Folge; danach hält der Abruf an und macht beim letzten
+guten Block weiter, wenn der Link zurück ist. Am Ende liest das Panel
+LA_CTL erneut und lehnt einen Capture ab, dessen `GEN`, `BYTES` oder `CRC`
+sich geändert hat. Ein Capture, der nicht zu seiner CRC passt, wird noch
+einmal ab Block 0 geholt und dann abgelehnt. Ein Block braucht 3 Austausche;
+die Rate des Abrufs am Prüfstand ist nicht gemessen.
+
+| Panel | IOmcu | Verhalten |
+| --- | --- | --- |
+| 4.43 oder neuer | 4.43 oder neuer | wie oben |
+| 4.43 | 4.43, normales Image | der IOmcu lehnt beide Pages mit BAD_PAGE ab; das Panel sendet sie nur an einen IOmcu, der `LINK_CAP_LA_IMAGE` meldet |
+| 4.43 | 4.42 oder älter | der IOmcu lehnt beide Pages mit BAD_PAGE ab |
+| 4.42 oder älter | 4.43, LA-Image | das Panel liest und schreibt die Pages nie; es sieht einen IOmcu ohne Ausgang |
+
+`test_la_page` hält die Pages an diese Regeln, gegen eine Quelle im
+Speicher, und `test_la_page_run` gegen die Session des LA
+(`protocols/la/la_run.c`) auf einem Modell der Pins und der Engine. `test_la_xfer` holt einen Capture von 17 Blöcken durch den
+eigenen Code des Links (`link_host`, `link_port`, die CAN-Frames,
+`link_dev`), mit der Anfrage oder der Antwort jedes Austauschs der Reihe
+nach verloren, mit zufällig verlorenen Frames, mit einem Link, der verloren
+bleibt, mit einem unterwegs geänderten Block, mit einer CRC, die nicht passt,
+und mit einem Capture, der während des Abrufs ersetzt oder verworfen wird.
+
 ### Boards mit verlöteten Pins
 
 Register 5 von IDENTITY nennt das Board, für das ein IOmcu-Image gebaut ist.
@@ -1703,7 +1838,8 @@ fest im Image.
 |---|---|---|---|
 | 1 | RP2350-CAN-Modul, von Hand verdrahtet | `rcbench-iomcu.*` | am Panel gewählt |
 | 2 | rbmod-Carrier: dasselbe Modul auf einer Trägerplatine | `rcbench-iomcu-rbmod.*` | verlötet; jede Rolle auf einem Pin |
-| 3 | entfernter Servoknoten: ein Waveshare Core2350B (RP2350B) auf seiner Trägerplatine | `rcbench-iomcu-rsn.*` | verlötet; jede Rolle auf einem Pin ([Der entfernte Servoknoten](#der-entfernte-servoknoten)) |
+| 3 | entferntes Servomodul: ein Waveshare Core2350B (RP2350B) auf seiner Trägerplatine | `rcbench-iomcu-rsn.*` | verlötet; jede Rolle auf einem Pin ([Das entfernte Servomodul](#das-entfernte-servomodul)) |
+| 4 | rsn9-Carrier: ein RP2354B, verlötet auf der Trägerplatine des entfernten Servomoduls | `rcbench-iomcu-rsn9.*` | verlötet; jede Rolle auf einem Pin ([Der rsn9-Carrier](#der-rsn9-carrier)) |
 
 Die Pins und Stecker des rbmod-Carriers stehen in [Der rbmod-Carrier](Carrier-de.md)
 (`shared/outputs/out_board_rbmod.c`).
@@ -1767,10 +1903,10 @@ Datensatz des Moduls auf den Pins des Carriers, die Map des INA3221 geprüft
 und gespeichert und das je Board gewählte
 Image.
 
-### Der entfernte Servoknoten
+### Das entfernte Servomodul
 
 Board 3 ist der Waveshare Core2350B (RP2350B, 16MB Flash) des entfernten
-Servoknotens, Image `rcbench-iomcu-rsn.*` (CMake `IOMCU_BOARD=rsn`, auf dem
+Servomoduls, Image `rcbench-iomcu-rsn.*` (CMake `IOMCU_BOARD=rsn`, auf dem
 voreingestellten `PICO_BOARD` `pimoroni_pico_plus2_rp2350`: ein RP2350B mit
 16MB Flash und dem Chip Select des PSRAM (pseudostatisches RAM) auf
 GPIO 47). Ein Image dient Trägerplatinen mit und ohne die Portschalter. Das
@@ -1826,7 +1962,7 @@ Auf Board 3 hält der IOmcu jede Rolle auf ihrem Pin (`shared/outputs/out_board_
 
 #### Das Stepping des Chips
 
-Die Ausgänge des Knotens haben keinen externen Pull-down: nur ein Pad des
+Die Ausgänge des Moduls haben keinen externen Pull-down: nur ein Pad des
 RP2350 A4 hält sich mit seinem eigenen Pull-down low (Erratum E9 behoben).
 Beim Start, bevor ein Ausgang wiederhergestellt wird, liest der IOmcu von
 Board 3 `rp2350_chip_version()` und `rp2350_rom_version()` in die Register 7
@@ -1867,17 +2003,42 @@ Alert hält.
   abgelehnt; ohne die Schalter wird RAIL 1 mit BAD_VALUE abgelehnt,
   solange irgendein Port ein Throttle ist. RAIL über 1 und ein Bit hinter
   Port 9 werden mit BAD_VALUE abgelehnt.
+- Ein Schreiben, das einen Port einschalten würde, dessen Bit in BEC
+  gesetzt ist, wird mit BAD_VALUE abgelehnt: ein neues Bit in PORT_WANT
+  mit RAIL 1 oder RAIL 1 mit gehaltenem Bit; ohne die Schalter RAIL 1,
+  solange irgendein Bit in BEC gesetzt ist. Ein Port, der schon an ist,
+  bleibt an. Dieser Port hat eine eigene Quelle, das BEC eines ESC oder
+  einen Akku.
 - RAIL 0 und ein gelöschtes Bit in PORT_WANT werden immer genommen. Ein
   Schreiben, das mit RAIL 0 beginnt, schaltet die Schiene aus, bevor
   irgendetwas anderes geprüft wird: wegen eines anderen Registers
   abgelehnt, meldet es die Ablehnung mit ausgeschalteter Schiene und
   unverändertem PORT_WANT. RAIL 0 behält PORT_WANT. Ein genommenes RAIL 1
   löscht TRIPPED.
+- `PORT_SET` und `PORT_CLR` (4.45, Board 3 und 4) ändern PORT_WANT Bit für
+  Bit, sodass ein Schreiber es nicht vorher liest. Jedes wird allein
+  geschrieben, ein Register, sonst wird das Schreiben mit BAD_RANGE
+  abgelehnt; ein Bit jenseits von Port 9 mit BAD_VALUE. Beide lesen sich 0.
+  `PORT_SET` wird genommen wie ein Schreiben von PORT_WANT, wie es sich
+  liest (das beanspruchte Bit einer Sitzung eingeschlossen), mit seinen
+  Bits hinzugefügt: jedes neue Bit trifft die Regeln oben und die von
+  [Programmieren an der gemeinsamen Schiene](#programmieren-an-der-gemeinsamen-schiene)
+  und [POWER auf Board 4](#power-auf-board-4), und die Ablehnung eines
+  Bits lehnt das ganze Schreiben mit demselben Code ab. `PORT_CLR` wird
+  immer genommen: die Bits werden gelöscht, das gelöschte beanspruchte Bit
+  einer Sitzung ist das AUS des Panels für diesen Ausgang, und ein Port,
+  der für das Schreiben einer Sitzung an gehalten wird, bleibt bis zu
+  dessen Ende an, wie bei jedem AUS. Ein `PORT_SET` mit Bits zählt für das
+  Chip-Gate als treibendes Schreiben; `PORT_CLR` nie. RAIL 0 schaltet
+  weiter jeden Port aus.
 - Ein Port, der an ist, wenn sein Ausgang ein Throttle wird, geht in dem
   Schreiben aus, das ihn dazu macht (OUTPUTS, BIND, CHAN_CFG, PROG oder PASS),
   bevor der nächste Durchlauf der Hauptschleife einen Frame ausgibt: mit den
   Schaltern wird sein Bit in PORT_WANT gelöscht, ohne sie geht RAIL auf 0
-  und PORT_WANT bleibt. TRIPPED wird nicht gesetzt.
+  und PORT_WANT bleibt. TRIPPED wird nicht gesetzt. Der Ausgang, den eine
+  Sitzung von ESC wire oder YGE als ihr Ziel hält, ist kein Throttle,
+  solange sie ihn hält
+  ([Programmieren an der gemeinsamen Schiene](#programmieren-an-der-gemeinsamen-schiene)).
 - Mit den Portschaltern (SW_FITTED beim Start low, FITTED 0x1FF) ist
   PORT_ON gleich PORT_WANT, solange RAIL 1 ist. Ohne sie (FITTED 0)
   ist jedes Bit von PORT_ON gleich RAIL, PORT_WANT wird gehalten und
@@ -1903,6 +2064,158 @@ Alert hält.
   geschlossene SENSE-Fenster das Bit von Port k in BEC bei 500mV oder mehr
   und löscht es darunter. Ein Port ohne Messung behält sein Bit; mit der
   Schiene oder einem Port an behält BEC die letzte Prüfung.
+
+#### POWER auf Board 4
+
+Auf Board 4, dem rsn9-Carrier, treibt die Page einen Schienen-Controller
+statt der Pins (`firmware/iomcu/src/iomcu_rsn9.c`,
+`shared/rsn9/rsn9_rail.h`): RAIL verlangt von ihm die Schiene bei
+`RAIL_MV`, jedes Bit von `PORT_ON` diesen Port. Die Regeln der Register 0
+bis 5 oben gelten, mit diesen Unterschieden:
+
+- RAIL 1 braucht vorher keine Antwort der INA3221: der Controller
+  schreibt die Critical-Grenzen (4,0A je Port) bei jedem Start und scheitert
+  ohne sie mit INA SETUP. RAIL 1 wird mit BAD_VALUE abgewiesen ohne
+  Portschalter (SW_FITTED high, oder die Port-Prüfung fand keinen),
+  solange ein fehlgeschlagener Starttest den Controller hält, und während
+  ein Testlauf der Prüfstandskonsole läuft (TEST RUNNING), und solange ein
+  Fehler steht, den noch kein RAIL 0 gelöscht hat (der eines
+  fehlgeschlagenen Konsolentests); `REASON` sagt dann warum.
+- Ein Schreiben, das mit RAIL 0 beginnt, schaltet die Schiene zuerst ab,
+  auch wenn ein späteres Register das Schreiben abweist (READ_ONLY für die
+  Register 7 bis 12, BAD_VALUE für `RAIL_MV`). Dieses Abschalten erreicht
+  den Controller auch, wenn RAIL schon 0 liest: mit einem verlorenen
+  Heartbeat, dem Failsafe des Links und einem STOP beendet es einen
+  Testlauf der Prüfstandskonsole mit abgeschalteter Schiene und löscht
+  einen Fehler, der nicht hält.
+- `FITTED` ist 0x1FF mit SW_FITTED low und 0 mit SW_FITTED high, bis die
+  Port-Prüfung gelaufen ist, danach die Ports, die sie fand. `PORT_ON` sind
+  die Ports, die der Controller treibt: ein Port geht in RUN an, mit RAIL
+  ab 2,7V.
+- Die eigenen Fehler des Controllers lösen die Page mit Bit 12 von
+  TRIPPED aus (`LINK_PW_TRIP_RAIL`), ein Critical-Alarm dazu mit Bit 9 und
+  dem Bit des Ports: RAIL 0, der Prüfstand SAFE mit gesetztem Arm-Latch.
+- Die Einrichtung der INA3221 gehört dem Controller. SENSE liest nur ihre
+  Shunt- und Busregister, und die Transaktionen des Rail-Controllers auf
+  I2C0 gehen durch die Warteschlange von Kern 1 vor denen von SENSE
+  ([Bauteile, die ein anderer Master einrichtet](LinkSensors-de.md#bauteile-die-ein-anderer-master-einrichtet)).
+- `BEC` ist die BEC-Prüfung des Controllers, keine SENSE-Fenster: alle
+  50ms außerhalb eines Starts und seiner Tests wird jeder Port, dessen
+  PORT_EN seit 20ms low ist, an seiner geschalteten Seite gelesen (die
+  Busspannung des INA3221, 8mV je Schritt). Ab 500mV wird sein Bit
+  gesetzt, ein niedrigerer Messwert löscht es, ein stummer Baustein lässt
+  es; ein eingeschalteter Port behält sein letztes Bit. Der Controller
+  schaltet einen Port nur mit gelöschtem Bit und einem Messwert ein, der
+  genommen wurde, seit sein PORT_EN zuletzt low ging, was auch verlangt
+  wird; jeder Port wartet also nach einem OFF 20ms bis 70ms, bevor er
+  wieder angehen kann. Ein Start, seine Tests und die Port-Prüfung löschen
+  den Messwert jedes Ports, also wartet auch das erste Einschalten in RUN
+  auf einen. Ein Port, dessen Lesung fehlschlägt, wird nicht
+  eingeschaltet. In RUN wird jeder INA3221 mindestens einmal je Runde
+  gelesen, an seinem ersten Kanal, wenn keiner seiner Ports fällig ist,
+  also wird auch ein Baustein mit allen Ports an geprüft. Ein INA3221,
+  der 10 Leserunden hintereinander (500ms) fehlschlägt, gezählt ab dem
+  Eintritt der Schiene in RUN, stoppt die Schiene mit `REASON`
+  `INA LOST` (26): jeder Port aus und RAIL 0, ein Auslösen wie jeder
+  andere Fehler in RUN. Ein Schreiben, das ein Bit in PORT_WANT hinzufügt,
+  dessen Bit in `BEC` gesetzt ist, oder RAIL 1 mit dem Bit, wird mit
+  BAD_VALUE abgewiesen. Ein Schreiben vor dem ersten Messwert nach einem
+  OFF wird nicht abgewiesen; der Port bleibt aus, wenn dieser Messwert
+  500mV oder mehr ist. CONNECT, OPEN von ESC wire und das ON einer Sitzung
+  werden wie auf Board 3 abgewiesen, mit einer Ausnahme. Nach dem eigenen
+  OFF einer Sitzung für den Ausgang, den sie hält (sein Schalter offen
+  gesehen), wartet das nächste ON der Sitzung für diesen Ausgang, statt
+  abgewiesen zu werden: der Ausgang wird erst eingeschaltet, wenn ein seit
+  diesem OFF genommener Messwert unter 500mV liegt. Das ON läuft dann ab
+  diesem Messwert durch das übliche Warten. Ohne einen solchen Messwert
+  binnen 3000ms nach dem OFF wird das ON abgewiesen, `REASON` liest
+  `PORT STILL LIVE` (25), und der Ausgang bleibt aus. `BEC` zeigt das Bit
+  immer, wie gelesen.
+  Ein Ziel, dessen Eingangskapazität seinen Port nach dem OFF der Sitzung
+  länger als 3000ms auf 500mV oder mehr hält, beendet den Power-Cycle der
+  Sitzung so: KST und Hitec melden die Versorgung nicht rechtzeitig an,
+  ESC wire und YGE beenden ENTER mit dem Ergebnis SUPPLY. Das ON jeder
+  Sitzung kommt nach ihrer eigenen Mindestzeit aus (KST 1000ms, Hitec die
+  bereitgestellte OFF-Zeit, ESC wire und YGE 250ms plus 50ms), und jede
+  Sitzung gibt ihrer Versorgung 3000ms ab ihrem ON, um an gelesen zu
+  werden. Eine Hitec-OFF-Zeit unter 100ms mit einer Ladung, die fast
+  3000ms zum Fallen braucht, kann den Zyklus mit nicht rechtzeitig
+  angegangener Versorgung beenden. Eine Quelle an einem Port beim ersten
+  Start nach dem Start des IOmcu lässt die Port-Prüfung mit `PORT SHORT`
+  scheitern.
+- Hat die Port-Prüfung Schalter gefunden, sind `FITTED` und die eigene
+  Maske der Page die gefundenen Ports. Ein Schreiben, das ein Bit in
+  PORT_WANT für einen anderen Port hinzufügt, wird mit BAD_VALUE
+  abgewiesen, ebenso CONNECT, OPEN von ESC wire und das ON einer Sitzung
+  an ihm. `REASON` liest `PORT NOT FOUND` (24) nach einem abgewiesenen
+  OPEN oder ON. Ein abgewiesenes CONNECT zeigt sich auf der Page KST oder
+  Hitec und lässt `REASON`, wie es ist. Das beanspruchte Bit einer Sitzung
+  in PORT_WANT wird nicht als neues Bit des Panels beurteilt. Ein
+  Warten einer Sitzung, das abgewiesen endet, lässt den Grund des
+  Controllers oder der Port-Prüfung in `REASON`.
+- Die Versorgung einer Programmiersitzung ist die Schiene über den
+  Schalter ihres Ausgangs
+  ([Programmieren an der Schiene von Board 4](#programmieren-an-der-schiene-von-board-4)):
+  solange eine Sitzung ihren Ausgang hält, wird ein Schreiben von
+  `RAIL_MV`, das den Sollwert ändert, mit BUSY abgewiesen, und Bit k von
+  PORT_WANT liest gesetzt wie auf Board 3.
+
+| Register | Name | Bedeutung |
+| --- | --- | --- |
+| 6 | `RAIL_MV` | der Sollwert, 800 bis 8400mV, 5000 beim Start; ein anderer Wert wird mit BAD_VALUE abgewiesen. Bei laufender Schiene geht der Wandler sofort auf ihn |
+| 7 | `STATE` | 0 OFF, 1 ACK, 2 RAMP, 3 F7, 4 F8, 5 F9A, 6 F9B, 7 PORTS, 8 RUN, 9 HOLD, 10 FAULT |
+| 8 | `REASON` | der letzte Fehler (`rsn9_reason_t`, `rsn9_reason_name()`), gehalten bis zum nächsten angenommenen RAIL 1 |
+| 9 | `VIN_MV` | VIN, mV |
+| 10 | `RAIL_V_MV` | RAIL, wie gemessen, mV |
+| 11 | `HB_PAUSE` | die Heartbeat-Pause von F8: Bits 15 bis 12 zählen die Anfragen, Bits 11 bis 0 die Pause, ms (300) |
+| 12 | CHECK | Bits 8 bis 0 die Ports, deren Schalter die Port-Prüfung fand; Bit 9 die Prüfung ist gelaufen; Bit 10 die gefundenen Ports weichen von SW_FITTED ab; Bit 11 jeder Starttest bestanden seit dem Start des IOmcu |
+
+Der erste Start nach dem Start des IOmcu führt bei 5,0V und vor jedem Port
+F7 Schritt 1, F8, F9a, F9b und die Port-Prüfung aus; jeder spätere Start
+nur F7 Schritt 1. Ein fehlgeschlagener Gate-Test oder eine
+fehlgeschlagene Port-Prüfung hält den Controller bis zum Neustart des
+IOmcu.
+
+Die Port-Prüfung liest die Busspannung des INA3221 jedes Ports, die
+geschaltete Seite des Ports. Mit allen PORT_EN low liest jeder Port unter
+0,5V; ein Port ab 0,5V ist ein Schalter, der bei EN low leitet
+(`PORT SHORT`). Dann ein Port nach dem anderen: EN high, 4ms später ist
+ein Messwert über 80% von RAIL ein Schalter, darunter ein fehlender oder
+offener; EN low, 4ms später ist unter 0,5V oder unter 90% des Messwerts
+bei EN high (noch fallend) aus, sonst `PORT SHORT`. Nur die gefundenen
+Ports werden eingeschaltet, was SW_FITTED auch sagt.
+
+F8 braucht das Display: der Controller verlangt über `HB_PAUSE` eine
+Pause von 300ms, und das Servomodul liest POWER von einem Board 4 alle
+10ms, hält HEARTBEAT für die Pause low, höchstens 500ms, einmal je neuem Zählerstand, und treibt
+ihn danach wieder. Die Schiene muss in 251ms nach der Anfrage unter 1,0V
+sein: die 211ms des Monoflops, 20ms Abfall und 20ms für den Link. Solange
+der Controller in F8 ist, löscht ein verlorener Heartbeat RAIL nicht;
+der Controller scheitert mit NO HEARTBEAT, wenn er nicht in 800ms
+zurückkommt. Die Ausgänge der Bank gehen beim Verlust aus wie auf jedem
+Board, ein armierter Prüfstand geht also beim ersten Start der Schiene
+nach einem Neustart auf SAFE.
+
+Während der Controller startet, testet oder wiederholt, öffnet sich kein
+Flash-Fenster: ein Fenster nimmt RAIL_EN auf low, und ein Test läse das
+als seine eigene Sperre. Ein Fenster bei laufender Schiene nimmt RAIL_EN
+auf low (oben); der Controller schaltet alle Ports aus, hält (`STATE` 9)
+und startet alle 100ms neu, mit F7 Schritt 1 vor jedem Port.
+
+| Servomodul | IOmcu | POWER |
+| --- | --- | --- |
+| 4.44 | Board 4, 4.44 | 13 Register alle 10ms; F8 läuft |
+| 4.44 | Board 4, 4.43 oder älter | 6 Register; das Image des IOmcu hält RAIL_EN low |
+| 4.43 oder älter | Board 4, 4.44 | 6 Register alle 100ms; die Pausen-Anfrage wird nicht gelesen, F8 scheitert also beim ersten Start mit F8 HEARTBEAT und hält den Controller bis zum Neustart des IOmcu |
+| 4.45 | Board 3 oder 4, 4.45 | der Bildschirm schaltet einen Port mit `PORT_SET` und `PORT_CLR` |
+| 4.45 | Board 3 oder 4, 4.44 oder älter | der Bildschirm liest PORT_WANT und schreibt es mit geändertem Bit des Ports zurück |
+
+`test/host/test_rsn9_rail.c` hält den Controller und die Port-Prüfung an
+einem Modell des Boards an diese Regeln, `test/host/test_rsn9_rail_test.c`
+die Testläufe der Konsole, `test/host/test_rsn9_power.c` die
+Register, das Auslösen und die Abweisungen, und
+`test/host/test_node_srv_poll.c` die Pause und die Abfrage des
+Servomoduls.
 
 #### Throttle-Ausgänge auf Board 3
 
@@ -1987,7 +2300,7 @@ Eingang eines einfachen Pads, der aus ist, solange sein Block es treibt.
 
 #### Programmieren an der gemeinsamen Schiene
 
-Auf Board 3 läuft eine Sitzung von KST, Hitec oder ESC wire an jedem der 9
+Auf Board 3 läuft eine Sitzung von KST, Hitec, ESC wire oder YGE an jedem der 9
 Ausgänge. Die Versorgung ihres Servos ist der PD mini über den Schalter
 des Ausgangs (`shared/outputs/prog_rail.c`). Der Ausgang der Sitzung ist
 der, dessen Pin ihr Programmierport hält, oder der Pin der Leitung von ESC
@@ -2022,7 +2335,7 @@ die Spannung der Schiene für jeden Port.
   in PASS `SOURCE` OFF, außer einem Kanal auf BENCH, dessen Pin ein Slot
   hält. Ein Kanal kommt nur mit einem neuen Schreiben von PASS zurück auf
   PASS-THROUGH.
-- Eine Programmiersitzung zur Zeit auf dem Knoten: solange eine Sitzung
+- Eine Programmiersitzung zur Zeit auf dem Modul: solange eine Sitzung
   von KST, Hitec oder ESC wire einen Port hält, wird CONNECT an jedem
   anderen Port abgelehnt (KST BUSY, Hitec HELD, ESC wire HELD). Jedes
   CONNECT wird an den Kanälen geprüft, wie sie bei seinem eigenen Frame
@@ -2036,8 +2349,8 @@ die Spannung der Schiene für jeden Port.
   ist. Ihr ON wird abgelehnt (KST-Ergebnis 32, Hitec-Ergebnis 3), solange
   TRIPPED steht (bis RAIL 1 des Panels es löscht), ohne lebenden
   Heartbeat, auf einem abgelehnten Chip, bevor die Critical-Grenzen
-  gehalten werden, an einem Throttle-Ausgang, mit einem gefundenen BEC,
-  ohne die Schalter, während ein anderer Kanal aktiv ist, und nach dem OFF
+  gehalten werden, an einem Throttle-Ausgang (unten für ein Ziel von ESC
+  wire oder YGE), mit einem gefundenen BEC, ohne die Schalter, während ein anderer Kanal aktiv ist, und nach dem OFF
   des Panels (RAIL 0, PORT_WANT ohne das Bit der Sitzung oder OUTPUT 0 der
   Page SUPPLY) oder einem abgelaufenen ON, bis die Sitzung loslässt. Ein
   Auslösen beendet außerdem den Halt der Sitzung an der Schiene: kein
@@ -2093,9 +2406,10 @@ die Spannung der Schiene für jeden Port.
   aus. Es steht als OFF für die Sitzung, wie der Rest des Schreibens auch
   beantwortet wird, auch in der eigenen Aus-Zeit der Sitzung, und beendet
   ein wartendes ON: das ON der Sitzung wird abgelehnt, und sie endet mit
-  dem Ergebnis 32. Solange die Sitzung in den Speicher des Servos schreibt (ein KST
+  dem Ergebnis 32. Solange die Sitzung in den Speicher ihres Geräts schreibt (ein KST
   WRITE, RESTORE oder RELEASE, ein Hitec-Schreiben und seine 150ms
-  danach, wie für die Page SUPPLY), bleibt der Ausgang der Sitzung an und
+  danach, ein Schreiben von ESC wire, ein Schreiben von YGE vom ersten
+  Frame bis zum Ende seines Lesens danach, wie für die Page SUPPLY), bleibt der Ausgang der Sitzung an und
   PORT_ON zeigt ihn, bis das Schreiben endet, höchstens 10000ms nach dem
   OFF. Ab diesem OFF wird das eigene ON der Sitzung abgelehnt, bis sie
   loslässt.
@@ -2105,20 +2419,125 @@ die Spannung der Schiene für jeden Port.
   hält die Frames, die vor dem Schnitt geschrieben waren. Eine KST-Sitzung
   endet abgebrochen in PWM, und das nächste CONNECT liest das Servo vor
   allem anderen.
+- Ein Zielausgang von ESC wire oder YGE, den die Sitzung hält, ist für die
+  Regeln der Sitzung, die POWER-Schreiben des Panels und das Halten der
+  Throttles in jedem Durchlauf kein Throttle: die Sitzung hält seinen
+  Generator, kein Throttle-Puls erreicht ihn. Sein Ziel ist durch seine
+  Bindung ein Throttle (ESC wire nimmt nur einen THROTTLE-Slot), ohne
+  diese Ausnahme endete also jedes geschaltete ENTER mit dem Ergebnis
+  SUPPLY. Ab dem Durchlauf, in dem die Sitzung loslässt, ist der
+  Ausgang wieder ein Throttle. Jeder andere Throttle-Ausgang behält die
+  Regeln. Das Ziel ist das der Sitzung selbst: der Pin des Ziels von ESC
+  wire ab OPEN, bis die Page wieder frei ist (STOPPING und `NOT_BACK`
+  eingeschlossen, solange die Leitung keinen Pin hält), oder der Pin des
+  Ports, den YGE_PROG hält. Ein Pin, den eine andere Page derweil
+  erfragt, etwa der eines abgelehnten KST-ENTER, verschiebt weder die
+  Ausnahme noch den Ausgang der Sitzung. Board 4 findet den Ausgang der
+  Sitzung auf dieselbe Weise.
 
 `test/host/test_prog_rail.c` hält die Regeln; `test_prog_rail_kst.c` und
 `test_prog_rail_hitec.c` lassen eine KST- und eine Hitec-Sitzung mit und
-ohne die Schalter darauf laufen; `test_prog_rail_off.c` stellt jedes OFF
+ohne die Schalter darauf laufen, `test_prog_rail_esc.c` und
+`test_prog_rail_yge.c` eine Sitzung von ESC wire und von YGE an einem
+Throttle-Ausgang; `test_prog_rail_off.c` stellt jedes OFF
 gegen ein wartendes ON; `test_rail_bind.c` stellt jedes aktivierende
 Schreiben vor, während und nach einer Sitzung, und ein Binden als Throttle
 gegen einen versorgten Port.
 
+#### Programmieren an der Schiene von Board 4
+
+Auf Board 4 ist die Versorgung einer Sitzung von KST, Hitec, ESC wire oder
+YGE der Wandler des Schienen-Controllers über den Schalter des Ausgangs
+(`shared/rsn9/rsn9_prog.c`, `firmware/iomcu/src/iomcu_rsn9.c`). Der
+Ausgang der Sitzung wird wie auf Board 3 bestimmt. Jede Regel von
+[Programmieren an der gemeinsamen Schiene](#programmieren-an-der-gemeinsamen-schiene)
+gilt, mit dem Wandler an der Stelle des PD mini:
+
+| Board 3 | Board 4 |
+| --- | --- |
+| der Sollwert des PD mini | `RAIL_MV`, der Sollwert des Wandlers; die Spannung der Sitzung wird auf 800mV .. 8400mV begrenzt, und der Controller begrenzt REF auf 063Fh (F13) |
+| der PD mini an, RAIL 1 | RAIL 1: der Controller läuft |
+| der Schalter von Port k | Bit k von PORT_WANT, das die Port-Freigabe des Controllers treibt |
+| frische Messwerte am Ausgang des PD mini (`SAMPLES`) | die RAIL-Messwerte des Controllers, einer je Schritt von 1ms |
+| ein Messwert im Band: der PD mini online, an gelesen, sein Sollwert verlangt und zurückgelesen | der Controller in RUN, sein Sollwert verlangt und in REF geschrieben (zurückgelesen, F13), RAIL von 300mV unter bis 150mV über der Spannung |
+| der PD mini nach einem Warten, das ihn bewegt hat, aus | RAIL 0 |
+| die Stromgrenze der Sitzung | nicht angewandt: IOUT_LIMIT des Wandlers und die Critical-Grenze des INA3221 des Ports (4,0A) gelten; die Sicht der Sitzung meldet 4000mA |
+| die Eingangsspannung des PD mini (die Regel von 1,0V Abstand) | nicht gemeldet: der Buck-Boost-Wandler braucht keinen Abstand |
+
+- Ein ON der Sitzung aus RAIL 0 setzt RAIL 1 mit jedem anderen Port aus:
+  der Controller führt seinen Start aus, beim ersten Start nach dem Start
+  des IOmcu mit jedem Starttest (F7 Schritt 1, F8, F9a, F9b, die
+  Port-Prüfung), und der Ausgang geht erst an, wenn RAIL die Spannung
+  100ms lang in RUN liest. Am Board-Modell von `test/host/rsn9_fake.h`
+  sind das 616ms ab dem ON bei einem ersten Start und 128ms bei einem
+  späteren; auf der Hardware nicht gemessen. Das Warten endet bei 2500ms
+  abgewiesen, wie auf Board 3, unter den eigenen Versorgungs-Timeouts der
+  Sitzungen von 3000ms.
+- Das ON wird auch abgewiesen, solange der Controller nicht starten kann:
+  keine Portschalter, ein fehlgeschlagener Starttest, der ihn hält, ein
+  Testlauf der Prüfstandskonsole, ein Fehler, den noch kein RAIL 0
+  gelöscht hat. `REASON` hält dann den Grund des Controllers, wie bei
+  einem abgewiesenen RAIL 1. Die Versorgung der Sitzung liest schon vor
+  dem Verlangen gesperrt, ESC wire und YGE weisen ENTER also mit
+  `SUPPLY_OFF` ab.
+- OUTPUT 0 der Page SUPPLY, die die Sitzung hält, ist das OFF des Panels
+  für den Ausgang der Sitzung: es wartet auf ein laufendes Schreiben wie
+  PORT_WANT ohne Bit k, und das ON der Sitzung bleibt abgewiesen, bis sie
+  loslässt.
+- In F8 pausiert der Controller den Heartbeat selbst: ein wartendes ON
+  wird mit dem Heartbeat als lebend beurteilt, wie die Page. Endet F8 ohne
+  ihn, gehen die Page und die Sitzung aus.
+- In F8 eines Starts, den das eigene ON der haltenden Sitzung begonnen
+  hat, wird die Page der Sitzung (KST, Hitec, ESC wire, YGE) mit dem
+  Heartbeat als lebend und ohne die Stopp-Flanke des Heartbeats
+  geschrittet, ENTER überdauert also die Pause von 300ms. Der Failsafe
+  des Links stoppt sie sofort, wie immer. Ein STOP oder ein Heartbeat,
+  der in diesem F8 ausbleibt, ist auf dem IOmcu nicht von der Pause zu
+  unterscheiden und erreicht die Sitzung, wenn F8 endet: höchstens 800ms
+  nach Beginn der Pause (die 300ms Pause und bis zu 500ms, bis der
+  Heartbeat zurückkommt), sonst scheitert der Controller mit NO HEARTBEAT
+  und die Page geht aus. Die Schiene ist in diesem ganzen F8 unter 1,0V
+  (das Gate sperrt sie), in diesem Fenster ist also nichts versorgt. Ein
+  Heartbeat, der außerhalb dieses F8 ausbleibt, stoppt die Sitzung
+  sofort.
+- Das RAIL 0 des Panels während eines Schreibens der Sitzung erreicht den
+  Controller, wenn das Halten für das Schreiben endet (höchstens 10000ms
+  nach dem OFF): Wandler und Ausgang der Sitzung bleiben bis dahin an,
+  jeder andere Port geht sofort aus.
+- Ein Fehler, während die Schiene der Sitzung läuft, löst die Page aus wie
+  jeder Fehler des Controllers: jeder Port aus, der Prüfstand SAFE, und
+  kein ON dieser Sitzung, bis sie loslässt und das RAIL 1 des Panels
+  TRIPPED löscht. Der Write-Hold schiebt ihn nicht auf: `INA LOST`
+  während eines Schreibens beendet das Schreiben, denn ein stummer
+  INA3221 hat den Überstrom-Stopp seines Ports verloren. Das Servo
+  braucht das Schreiben unter Umständen noch einmal.
+
+`test/host/test_rsn9_prog.c` hält diese Regeln am Controller und am
+Board-Modell; `test_rsn9_prog_esc.c` und `test_rsn9_prog_yge.c` lassen
+eine Sitzung von ESC wire und von YGE darauf laufen.
+
 #### Die Pages PASS und PASS_STAT
 
-PASS (0x41) setzt die Quelle des Ausgangs jedes der 9 Kanäle des Knotens
+PASS (0x41) setzt die Quelle des Ausgangs jedes der 9 Kanäle des Moduls
 und meldet die Pulse, die die Messung sieht; PASS_STAT (0x42) hält die
 Zähler (`shared/outputs/pass_page.c`, der Decoder in `protocols/passthru`).
-Der Eingang von Kanal k ist GPIO 17 + 2k, sein Ausgang GPIO 16 + 2k.
+Board 3 liefert sie ab 4.41, Board 4 ab 4.46. Kanal k ist der
+Servoausgang S(k + 1) mit seinem Empfängereingang IN(k + 1). Die Pins der
+Messung kommen in 9 Paaren, ein Ausgang auf GPIO 16 + 2j und sein Eingang
+auf GPIO 17 + 2j; jedes Board legt jeden Kanal auf ein Paar, in seiner
+eigenen Reihenfolge:
+
+| Board | S1 bis S9, Ausgangs-GPIO | IN1 bis IN9, Eingangs-GPIO |
+| --- | --- | --- |
+| 3, der Core2350B | 16, 18, 20, 22, 24, 26, 28, 30, 32 | 17, 19, 21, 23, 25, 27, 29, 31, 33 |
+| 4, der rsn9-Carrier | 20, 16, 18, 24, 22, 26, 28, 30, 32 | 21, 17, 19, 25, 23, 27, 29, 31, 33 |
+
+Auf Board 4 erreichen die Empfängereingänge den RP2354B über die Puffer
+des Carriers. Die Reihenfolge ist die OUTBIND-Tabelle des Boards (`out[]`
+in `shared/outputs/out_board_rsn.c` und `out_board_rsn9.c`); eine
+Tabelle, deren Pins keine Permutation der 9 Paare sind, lässt
+PASS-THROUGH abgelehnt und setzt `FLAGS` Bit 3 (`pass_page_outs()`). Jede
+Regel unten gilt auf beiden Boards gleich.
 
 Zwei PIO-Programme (programmable input/output) laufen ab dem Start in
 PIO0, bevor ein Ausgangsslot bindet. MIRROR kopiert jeden Eingang in jedem
@@ -2207,10 +2626,182 @@ PASS_STAT: `MISSED` sättigt bei 65535, `FRAMES` zählt modulo 65536, und
 Zähler des Decoders sofort als neue Null; 0 wird genommen und tut nichts;
 über 1 wird mit BAD_VALUE abgelehnt. `PERIOD` ist kein Zähler und bleibt.
 
-`test/host/test_pass_page.c` hält die Pages, `test/host/test_pass_decode.c`
-den Decoder, `test/host/test_pass_ring.c` den Ring und sein Überrunden und
+`test/host/test_pass_page.c` hält die Pages,
+`test/host/test_pass_page_rsn9.c` die Kanalreihenfolge von Board 4, seine
+Messwerte und Pads, `test/host/test_pass_decode.c` den Decoder, `test/host/test_pass_ring.c` den Ring und sein Überrunden und
 `test/host/test_pass_pio.c` beide PIO-Programme in einem Modell der State
 Machine, durchgehend bis in den Decoder.
+
+### Der rsn9-Carrier
+
+Board 4 ist der rsn9-Carrier: ein RP2354B (der RP2350B-Die mit 2MB
+W25Q16JV-Flash im QFN-80-Gehäuse, kein PSRAM), verlötet auf der
+Trägerplatine des entfernten Servomoduls, Image `rcbench-iomcu-rsn9.*`
+(CMake `IOMCU_BOARD=rsn9`, Board-Header
+`firmware/iomcu/boards/rcbench_rsn9.h`, Partitionstabelle
+`firmware/iomcu/partitions-rsn9.json`). Die Pins stehen in
+`shared/outputs/include/rsn9_pins.h`, der Katalog in
+`shared/outputs/out_board_rsn9.c`; die Quelle sind die
+rsn9-Integrationsnotizen, Abschnitt 10.1, Regeln F1 bis F13.
+
+| Signal | GPIO | Im Katalog |
+|---|---|---|
+| S1 bis S9, die Servoausgänge | 20, 16, 18, 24, 22, 26, 28, 30, 32 (PWM-Slices 2, 0, 1, 4, 3, 5, 6, 7, 8, Kanal A) | frei, Pad 1 bis 9 |
+| IN1 bis IN9, die Empfängereingänge | ein GPIO über jedem Ausgang | reserviert, Pad 1 bis 9 |
+| I2C0 SCL, SDA: INA3221 0x40 bis 0x42, HUSB238 0x08, J826 | 1, 4 | frei, Pad 2 und 3 (Pins von J826) |
+| UART0 TX, RX zum ES3C28P (UART-Aux-Funktion) | 2, 3 | nicht gelistet |
+| PORT_EN1 bis PORT_EN9 | 5, 7, 8, 9, 10, 11, 12, 13, 14 | nicht gelistet |
+| CRIT_N | 6 | nicht gelistet |
+| LED_STATUS, aktiv high | 15 | nicht gelistet |
+| I2C1 SDA, SCL: TPS55285 0x75 | 34, 39 | nicht gelistet |
+| RAIL_EN | 35 | nicht gelistet |
+| TPS_INT_N | 36 | nicht gelistet |
+| HB_MCU, HEARTBEAT über 22kΩ | 37 | nicht gelistet |
+| VIN_SENSE (ADC-Eingang 2), RAIL_SENSE (ADC-Eingang 6) | 42, 46 | nicht gelistet |
+| SW_FITTED, low mit bestückten Port-Schaltern | 47 | nicht gelistet |
+| nicht verbunden | 0, 38, 40, 41, 43, 44, 45 | nicht gelistet |
+
+- CATALOGUE listet die 18 Servoausgänge und Empfängereingänge und den
+  Sensorbus, 20 Pins. Das Pad eines Kanals ist die Kanalnummer, die neben
+  beiden Steckerleisten gedruckt ist; S3 und IN3 sind also beide Pad 3.
+  SCL und SDA tragen ihre Pinnummern an J826, 2 und 3. Jeder nicht
+  gelistete Pin ist reserviert. SHAPE, ARTWORK und PADS lesen 0.
+- OUTPUTS und BIND_OUT: ein Slot mit Treiber sitzt auf S1 bis S9. PROG:
+  der PIN eines Ports ist einer von S1 bis S9 oder `LINK_PG_PIN_NONE`.
+- SENSE liegt auf I2C0, SDA GPIO 4 und SCL GPIO 1, ein Paar eines
+  I2C-Blocks; ein SENSE-Schreiben anderer Pins wird mit BAD_VALUE
+  abgelehnt. SENSE_MAP hält die drei INA3221 an 0x40 bis 0x42 bestückt,
+  Kanal c beobachtet S(c + 1), 20-mΩ-Shunts, nur lesend: SENSE liest ihre
+  Shunt- und Busregister und schreibt nichts an sie. Der INA228 des
+  J826-Moduls gehört SENSE
+  ([Bauteile, die ein anderer Master einrichtet](LinkSensors-de.md#bauteile-die-ein-anderer-master-einrichtet)).
+- SUPPLY und TONE halten keinen Pin (`OUTBIND_NO_GPIO`): der HUSB238 und
+  der TPS55285 gehören zur Schiene. Das Schreiben eines Pins wird mit
+  BAD_VALUE abgelehnt.
+- Die PIO-Blöcke laufen auf GPIO-Basis 16 wie auf Board 3, und ein Ausgang
+  auf PIO kommt in PIO1 oder PIO2 (`shared/outputs/rsn_pio.h`). PIO0 hält
+  nur MIRROR und CAPTURE, 6 seiner 32 Worte und 2 seiner 4 State
+  Machines: kein PD-mini-UART. Seine 2 freien State Machines nehmen
+  nichts auf, da jedes Binden eines Ausgangs oder einer Leitung sie zuerst
+  belegt. Die festen DMA-Kanäle sind die 3 von Board 3 (CAPTURE 2, der
+  Empfang des UART-Links 1); der VIN- und RAIL-Sampler liest den
+  ADC-FIFO aus seinem Interrupt und belegt keinen. Ausgänge, Sitzungen
+  und die PPM-Grenze aus
+  [Throttle-Ausgänge auf Board 3](#throttle-ausgänge-auf-board-3) gelten
+  unverändert; `tools/pio_budget.py --board 4` prüft sie.
+- PASS und PASS_STAT (4.46): die Durchleitung von Board 3 auf den Paaren
+  aus [Die Pages PASS und PASS_STAT](#die-pages-pass-und-pass_stat), ihr
+  Ring von 64KiB im SRAM. Das Image läuft aus dem SRAM: vom Ende seiner
+  Daten bis zu den Stacks der Kerne bleiben 16.380 Byte für den Heap frei
+  (Board 3: 16.948). Das rsn9-Konsolen-Image lässt die Durchleitung weg:
+  mit dem Code der Konsole überläuft der Ring den SRAM um 28.048 Byte,
+  und dieses Image lehnt PASS und PASS_STAT mit BAD_PAGE ab.
+- Der Link läuft auf UART0 mit 1Mbaud, TX GPIO 2 und RX GPIO 3, über die
+  UART-Aux-Funktion. Der Heartbeat ist GPIO 37.
+- Das Stepping des Chips wird wie auf Board 3 beurteilt: vor A4 wird nichts
+  getrieben, und STATUS trägt das Fehlerbit.
+
+Das Image setzt die Pads in der ersten Anweisung von `main()`
+(`firmware/iomcu/src/iomcu_rsn9_hw.c`):
+
+| Regel | Pads |
+|---|---|
+| F2 | GPIO 42 und 46 analog: keine Pulls, Eingangspuffer aus |
+| F3 | Pull-down von CRIT_N an. Pull-down von GPIO 37 an, solange UART0 still ist (noch kein Frame, oder 200ms keiner), aus, solange der Link läuft |
+| F4 | keine Pulls auf GPIO 1, 4, 34, 39 und 36 |
+| F5 | 12mA auf GPIO 1, 4, 34 und 39 |
+| F12 | 12mA auf S1 bis S9 |
+| sonst | RAIL_EN und PORT_EN1 bis 9 Ausgänge, low; SW_FITTED ein Eingang mit Pull-up; die nicht verbundenen Pins Eingänge mit Pull-down |
+
+Der VIN- und RAIL-Sampler (F1). Der ADC wandelt VIN_SENSE und RAIL_SENSE
+im Round Robin mit 20.000 Wandlungen pro Sekunde, ein Paar alle 100µs.
+Sein FIFO-Interrupt liest jedes Paar, mit höchster Priorität auf Core 0.
+VIN = Wert × 3,31V / 4096 × 37,7 / 4,7 und RAIL = Wert × 3,31V / 4096 ×
+133 / 33. Ein VIN unter 8,0V (Wert unter 1235) oder ein RAIL über 9,0V
+(Wert über 2763, F13) bei laufender Schiene nimmt RAIL_EN im Interrupt auf
+low und hält den Schnitt, bis die Freigabe der Schiene auf low gesetzt
+wird. Von der Wandlung bis RAIL_EN low: höchstens 200µs plus der Eintritt
+in den Interrupt. Vor jedem Flash-Fenster, das Interrupts bis zu 42ms
+sperrt, geht RAIL_EN bei laufender Schiene auf low.
+
+Die Freigabe der Schiene nimmt RAIL_EN nur auf high mit einem A4-Chip,
+laufendem Sampler, aktivem Watchdog (F10), keinem gehaltenen Schnitt, VIN
+ab 8,0V und RAIL bis 9,0V, und meldet, ob sie es tat. Der
+Schienen-Controller läuft über POWER ([POWER auf Board 4](#power-auf-board-4)).
+Der Build mit Prüfstandskonsole dieses Boards aktiviert den Watchdog wie
+das freigegebene Image.
+
+Aktuelle Einschränkungen:
+
+- Die Werte nehmen ADC_AVDD als 3,31V, den typischen Wert von 3,16V bis
+  3,42V. Mit ADC_AVDD an diesen Enden liegt die 8,0V-Schwelle zwischen
+  7,64V und 8,27V VIN; die 1%-Widerstände des Teilers kommen mit ±1,5%
+  dazu. Nicht an der Hardware gemessen. `rsn9 adc avdd` der
+  Prüfstandskonsole setzt das gemessene ADC_AVDD bis zum nächsten Neustart
+  ([Die Inbetriebnahme des rsn9-Carriers](BenchConsole-de.md#die-inbetriebnahme-des-rsn9-carriers)).
+
+`test/host/test_board_fix_rsn9.c` hält den Eintrag des Boards, den
+Katalog, die Slices, die Tabelle der Port-Freigaben, die Pins der Pages,
+die Werte der Schwellen und die Regel des Heartbeat-Pull-downs.
+
+#### Die USB-Statuszeile
+
+Das rsn9-Image schreibt eine Statuszeile aus key=value-Paaren auf seinen
+USB-Port (`shared/rsn9/rsn9_kv.h`, `firmware/iomcu/src/iomcu_report.c`),
+für ein Programm wie die Android-App:
+
+- alle 500ms, solange ein USB-Host den Port offen hat
+  (`stdio_usb_connected()`), und sofort, wenn er ihn öffnet;
+- nur, wenn der USB-Sendepuffer (2048 Byte) im selben Durchlauf Platz für
+  die ganze Zeile hat. Eine Zeile ohne Platz entfällt; das Schreiben wartet nie auf
+  einen Host, der nicht liest;
+- nur Ausgabe: das Image liest nichts von USB.
+
+Das Konsolen-Image schreibt dieselbe Zeile auf `rsn9 status kv`
+([Die Inbetriebnahme des rsn9-Carriers](BenchConsole-de.md#die-inbetriebnahme-des-rsn9-carriers)).
+
+```text
+rsn9 kv v=1 state=RUN reason=0 kept=0 latch=0 ask=1 set_mv=5000 vin_mv=12000 rail_mv=4990 en=1 cut=0 on=1 want=1 fit=1FF bec=0 trip=0 hb=1 crit=1 tint=1 swf=1 chk=1 rst=0
+```
+
+Die Keys kommen in dieser Reihenfolge, ein Leerzeichen zwischen den
+Paaren. Werte sind dezimal; `cut`, `on`, `want`, `fit`, `bec` und `trip`
+sind hexadezimal ohne Präfix. Die längste Zeile hat 196 Zeichen, 198 Byte
+mit dem CR LF, mit dem der USB-Port sie beendet (197 mit dem LF der
+Konsole).
+
+| Key | Wert |
+|---|---|
+| `v` | die Version der Zeile, 1 |
+| `state` | der Zustand des Controllers: OFF, ACK, RAMP, F7, F8, F9A, F9B, PORTS, RUN, HOLD, FAULT |
+| `reason` | der letzte Fehler des Controllers, nummeriert wie POWER `REASON` (0 keiner, 1 bis 26) |
+| `kept` | der Fehler, den `REASON` bis zum nächsten angenommenen RAIL 1 hält |
+| `latch` | 1: ein Starttest ist fehlgeschlagen; gehalten bis zum Neustart des IOmcu |
+| `ask` | 1: die POWER-Page fordert die Schiene an |
+| `set_mv` | der Sollwert, mV |
+| `vin_mv` | VIN, mV |
+| `rail_mv` | RAIL gemessen, mV |
+| `en` | Pegel von RAIL_EN, 1 high |
+| `cut` | die gehaltenen Schnitte des Samplers |
+| `on` | POWER `PORT_ON`: Bit k ist Port k+1 |
+| `want` | POWER `PORT_WANT` |
+| `fit` | POWER `FITTED` |
+| `bec` | POWER `BEC` |
+| `trip` | POWER TRIPPED |
+| `hb` | 1: der Heartbeat des Displays läuft |
+| `crit` | Pegel von CRIT_N, 1 high (kein kritischer Alarm) |
+| `tint` | Pegel von TPS_INT_N, 1 high (kein Wandlerfehler) |
+| `swf` | 1: SW_FITTED liest die Port-Schalter bestückt |
+| `chk` | 1: die Port-Prüfung ist zu Ende gelaufen |
+| `rst` | Starts aus HOLD seit dem Start des IOmcu |
+
+Ein Leser nimmt nur ganze Zeilen, mit LF beendet: `rsn9_kv_parse()` liest
+bis zum ersten CR, LF oder 0, lehnt eine andere Version, einen fehlenden
+oder verschobenen Key und einen Wert außerhalb des Bereichs ab und übergeht
+Paare nach `rst`, gleich wie lang. Eine Zeile, die
+innerhalb der Ziffern von `rst` abgeschnitten ist, wird nicht als
+abgeschnitten erkannt. `test/host/test_rsn9_kv.c` hält den Hin- und
+Rückweg der Zeile, ihre Länge und den 500ms-Takt.
 
 ### Abgelehnte Frames
 
@@ -2496,9 +3087,9 @@ Sprungbreite von mindestens 2, nicht die Werte der Zeile.
 
 ### Der UART-Transport
 
-Board 3, der Core2350B des Remote-Servo-Knotens, führt den Link statt über
+Board 3, der Core2350B des Remote-Servo-Moduls, führt den Link statt über
 CAN über einen UART (Universal Asynchronous Receiver-Transmitter) zum
-ES3C28P des Knotens. Die Frames, die Pages, die Austauschnummern, die
+ES3C28P des Moduls. Die Frames, die Pages, die Austauschnummern, die
 Wiederholung nach 50ms, der Timeout nach 1000ms und der Failsafe nach 200ms
 Stille sind die oben beschriebenen; nur die Leitung ist eine andere.
 `firmware/iomcu/src/iomcu_link.h` enthält die eine Schnittstelle, die beide
@@ -2513,7 +3104,7 @@ den Boards 1 und 2, den UART auf Board 3. `IOMCU_LINK` in CMake (`can` oder
 | Abbildung | ein UART-Frame trägt einen CAN-Frame, wie `link_can_encode()` ihn baut; `link_can_decode_counted()` liest ihn |
 | Empfang | ein DMA-Kanal (Direct Memory Access) kopiert jedes Byte in einen 1-KiB-Ring im SRAM und startet sich alle 268.434.432 Byte selbst neu; er läuft durch ein 42-ms-Flash-Fenster, das der 32-Byte-FIFO (First In, First Out) des UART allein 320us lang hielte (`shared/link/link_uart_dev.c`) |
 | Senden | eine Antwort ganz in 512 Byte eingereiht, drei Antworten zu 8 Frames, und zweimal je Durchlauf in den 32-Byte-FIFO geschoben; kein Aufruf wartet auf die Leitung |
-| Start | der Decoder des IOmcu beginnt wie nach einem 0x00, und der IOmcu sendet ein 0x00, damit der Decoder des Knotens an einer Frame-Grenze beginnt |
+| Start | der Decoder des IOmcu beginnt wie nach einem 0x00, und der IOmcu sendet ein 0x00, damit der Decoder des Moduls an einer Frame-Grenze beginnt |
 
 Ein Frame mit falscher CRC, einem DLC über 8, einem COBS-Fehler, einer
 Länge, die nicht zum DLC passt, einem Identifier über 29 Bit, mehr als 16
@@ -2526,8 +3117,8 @@ holt ihn nach.
 Ein Leser, der mehr als 960 Byte hinter dem DMA-Kanal liegt, hat Bytes
 verloren: er zählt eine Runde, behält die letzten 960 Byte und verwirft sie
 bis zum nächsten 0x00. Eine Runde wird wie ein Empfangsüberlauf bei CAN
-gezählt, nicht als abgelehnter Frame. Mit einer Anfrage zur Zeit sendet der
-Knoten in jedem 42-ms-Fenster höchstens 34 Byte, also überrundet nur
+gezählt, nicht als abgelehnter Frame. Mit einer Anfrage zur Zeit sendet das
+Modul in jedem 42-ms-Fenster höchstens 34 Byte, also überrundet nur
 Rauschen den Ring.
 
 STATUS Register 6 und 7 tragen die eigenen Zähler des UART, jeweils modulo
@@ -2537,7 +3128,7 @@ COBS-Fehler, eine Runde). Bei CAN tragen sie die Empfangs- und
 Sendefehlerzähler des Controllers.
 
 `test_link_uart` prüft das Framing. `test_link_uart_loopback` lässt den
-Link-Host des Knotens gegen Ring, Warteschlange und Dispatcher des IOmcu
+Link-Host des Moduls gegen Ring, Warteschlange und Dispatcher des IOmcu
 über einen modellierten UART in Schritten von 10us laufen: den Zähler des
 DMA-Kanals über sein Nachladen und über 2^32, die Runde bei 960 und 961
 Byte, eine Warteschlange, die eine Antwort ganz oder gar nicht nimmt, die

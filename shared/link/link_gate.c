@@ -68,8 +68,10 @@ uint8_t link_gate_drive(uint8_t page, uint8_t off, uint8_t n,
         refuse = sets(off, n, in, LINK_SP_OUTPUT);
         break;
     case LINK_PAGE_POWER:
+        /* PORT_SET's bits switch ports on; PORT_CLR never does. */
         refuse = sets(off, n, in, LINK_PW_RAIL)
-                 || sets(off, n, in, LINK_PW_PORT_WANT);
+                 || sets(off, n, in, LINK_PW_PORT_WANT)
+                 || sets(off, n, in, LINK_PW_PORT_SET);
         break;
     case LINK_PAGE_PASS:
         /* OFF drives the pad low and PASS-THROUGH gives it to MIRROR:

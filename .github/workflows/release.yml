@@ -163,8 +163,9 @@ jobs:
         run: python3 gate/tools/ci_gate.py --repo "$REPO" --sha "$SHA"
 
   # Carries the IOmcu images the iomcu job built from the same commit, the
-  # module's and the rbmod carrier's, and offers each IOmcu the image of
-  # the board it reports when it runs another build.  The C6 radio's, the
+  # module's and the rbmod carrier's, each normal and logic analyser, and
+  # offers each IOmcu the normal image of the board it reports when it runs
+  # another build; SETUP > IOMCU installs the logic analyser image.  The C6 radio's, the
   # Dial's and the nodes' images are not carried: they are this release's
   # assets, which SETUP > UPDATES downloads when an update asks for one
   # (firmware/panel/main/panel_devimg.c).
@@ -216,6 +217,8 @@ jobs:
           command: >-
             idf.py -D RCBENCH_IOMCU_BIN=iomcu-image/rcbench-iomcu.bin
             -D RCBENCH_IOMCU_RBMOD_BIN=iomcu-rbmod/rcbench-iomcu-rbmod.bin
+            -D RCBENCH_IOMCU_LA_BIN=iomcu-image/rcbench-iomcu-la.bin
+            -D RCBENCH_IOMCU_RBMOD_LA_BIN=iomcu-rbmod/rcbench-iomcu-rbmod-la.bin
             -D RCBENCH_PERF_LOG=OFF build
             && idf.py merge-bin -o rcbench-panel-merged.bin
 
@@ -346,6 +349,39 @@ jobs:
             -DIOMCU_BOARD=rbmod
           cmake --build firmware/iomcu/build-rbmod -j"$(nproc)"
 
+      # The rsn9 carrier's image: board 4, an RP2354B with 2MB flash in the
+      # package (partitions-rsn9.json).  No logic analyser image is built
+      # for it.  Its archive is the web flasher's iomcu-rsn9 row.
+      - name: Build the rsn9 carrier's image
+        env:
+          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+        run: |
+          cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9 -G Ninja \
+            -DIOMCU_BOARD=rsn9
+          cmake --build firmware/iomcu/build-rsn9 -j"$(nproc)"
+
+      # The rsn9 carrier's console image, an asset of its own
+      # (docs/BenchConsole.md, "The rsn9 carrier's bring-up"): every link
+      # page from the USB port, with the page's rules and the watchdog.
+      # CI checks it holds its words; main.c's _Static_assert holds that
+      # it enables the loop watchdog.
+      - name: Build the rsn9 carrier's console image
+        env:
+          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+        run: |
+          cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9-console -G Ninja \
+            -DIOMCU_BOARD=rsn9 -DIOMCU_CONSOLE=ON
+          cmake --build firmware/iomcu/build-rsn9-console -j"$(nproc)"
+          arm-none-eabi-nm \
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.elf \
+            | grep -q ' rsn9_console_line$'
+          test -f firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf
+          if arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
+              | grep -E 'rsn9_console|page_console'; then
+            echo "::error::the rsn9 image holds console code"
+            exit 1
+          fi
+
       - uses: actions/upload-artifact@v7
         with:
           name: iomcu
@@ -355,6 +391,9 @@ jobs:
             firmware/iomcu/build/rcbench-iomcu-pt.uf2
             firmware/iomcu/build/rcbench-iomcu.bin
             firmware/iomcu/build/rcbench-iomcu.elf
+            firmware/iomcu/build/rcbench-iomcu-la.uf2
+            firmware/iomcu/build/rcbench-iomcu-la.bin
+            firmware/iomcu/build/rcbench-iomcu-la.elf
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
@@ -366,6 +405,31 @@ jobs:
             firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-pt.uf2
             firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.bin
             firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.elf
+            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.uf2
+            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.bin
+            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.elf
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: iomcu-rsn9
+          path: |
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.uf2
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-install.uf2
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-pt.uf2
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.bin
+            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: iomcu-rsn9-console
+          path: |
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.uf2
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console-install.uf2
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console-pt.uf2
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.bin
+            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.elf
           if-no-files-found: error
 
   # The configurator anchors its data to one release tag, and a tag alone
@@ -504,6 +568,14 @@ jobs:
           # its name.
           (cd artifacts/iomcu-rbmod \
              && zip -r "../../dist/rcbench-iomcu-rbmod-$TAG.zip" .)
+          # The rsn9 carrier's IOmcu image, likewise: 2MB flash and its own
+          # partition table.
+          (cd artifacts/iomcu-rsn9 \
+             && zip -r "../../dist/rcbench-iomcu-rsn9-$TAG.zip" .)
+          # The rsn9 console image: any USB host writes every link page
+          # through it (docs/Safety.md, "The rsn9 console image").
+          (cd artifacts/iomcu-rsn9-console \
+             && zip -r "../../dist/rcbench-iomcu-rsn9-console-$TAG.zip" .)
           # And the panel's application on its own: the file the panel's
           # Wi-Fi page takes for an update (WI-FI).
           # The panel archive carries the licence and the notice of the

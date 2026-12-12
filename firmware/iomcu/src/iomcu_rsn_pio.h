@@ -1,7 +1,8 @@
 /**
  * @file
- * @brief Where a PIO program goes on the remote servo node (board 3): the
- *        placement of shared/outputs/rsn_pio.h on the SDK's claim calls.
+ * @brief Where a PIO program goes on the remote servo node (board 3) and
+ *        the rsn9 carrier (board 4): the placement of
+ *        shared/outputs/rsn_pio.h on the SDK's claim calls.
  *
  * Each driver bind that claims a PIO state machine sits between
  * place_begin() and place_end(): an output (DShot, bidirectional DShot,
@@ -22,7 +23,7 @@
 
 /**
  * @brief Every PIO block's GPIO base at 16, before any program is loaded;
- *        nothing placed.  Board 3 only.
+ *        nothing placed.  Boards 3 and 4 only.
  */
 void place_boot(void);
 

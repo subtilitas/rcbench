@@ -201,7 +201,7 @@ wenn einer der beiden ausfällt.
 | Die Render-Schleife des Panels 1000ms still | kein Puls binnen weiterer 150ms | abgebrochen | aus | die Control-Task des Panels (`frame_watch.h`), dann der IOmcu |
 | STOP | kein Puls binnen 150ms | abgebrochen | aus | das Panel, dann der IOmcu |
 | Messgerät oder Netzteil eines Laufs fällt aus (`0.2s kein INA3221-Fenster` und die anderen Fehler in [Servo, Was einen Lauf beendet](Servo-de.md#was-einen-lauf-beendet)) | SAFE | keine offen: ein Lauf ist ARMED | aus | der SERVO-Bildschirm |
-| Der Ausgangsencoder AS5600 eines Laufs, ab dem Start in Gebrauch, antwortet länger als 300ms nicht, oder erneut weniger als 10s nach dem Beginn des letzten Ausfalls (`AS5600 antwortet nicht`, `AS5600 2x in 10s ausgefallen`); mit WINKELQUELLE IMU dieselben Lücken der Messwerte der IMU (`IMU antwortet nicht`, `IMU 2x in 10s ausgefallen`), mit WINKELQUELLE NODE die des Winkelknotens (`NODE antwortet nicht`, `NODE 2x in 10s ausgefallen`); eine kürzere, seltenere Lücke beendet den Lauf nicht ([Servo, Der Ausgangsencoder](Servo-de.md#der-ausgangsencoder)) | SAFE | keine offen: eine Sitzung ist schon SAFE | aus | der SERVO-Bildschirm |
+| Der Ausgangsencoder AS5600 eines Laufs, ab dem Start in Gebrauch, antwortet länger als 300ms nicht, oder erneut weniger als 10s nach dem Beginn des letzten Ausfalls (`AS5600 antwortet nicht`, `AS5600 2x in 10s ausgefallen`); mit WINKELQUELLE IMU dieselben Lücken der Messwerte der IMU (`IMU antwortet nicht`, `IMU 2x in 10s ausgefallen`), mit WINKELQUELLE NODE die des Winkelmoduls (`NODE antwortet nicht`, `NODE 2x in 10s ausgefallen`); eine kürzere, seltenere Lücke beendet den Lauf nicht ([Servo, Der Ausgangsencoder](Servo-de.md#der-ausgangsencoder)) | SAFE | keine offen: eine Sitzung ist schon SAFE | aus | der SERVO-Bildschirm |
 | Eine Sitzung, die der Link oder der Heartbeat abbricht | wie in den Zeilen oben | Transaktion abgebrochen | aus, nach einem Frame auf der Leitung, höchstens 12ms | der IOmcu |
 | Ein Schreiben auf die Karte scheitert während eines Laufs, oder das letzte Festschreiben oder Schließen des Lauf-Logs oder der CSV-Datei (comma-separated values) des automatischen Tests danach, einmal je Lauf | SAFE | die Versorgung des Ports aus, nach einem laufenden Schreiben ([unten](#die-versorgung-eines-programmierports)) | aus; die eines Ports nach seinem Schreiben, höchstens 10000ms | das Panel (`card_faults_follow()`), der IOmcu für das Schreiben |
 | Die Abschaltschwelle des Panels für das Netzteil (ÜBERSTROM oder ÜBERSPANNUNG auf SUPPLY) | SAFE | die Versorgung des Ports aus, nach einem laufenden Schreiben | aus; die eines Ports nach seinem Schreiben, höchstens 10000ms | das Panel, der IOmcu für das Schreiben |
@@ -212,7 +212,7 @@ wenn einer der beiden ausfällt.
 | Der eigene Schutz des PD mini, sein absinkender Eingang, keine Antwort, kein Messwert, ein abgewiesenes oder losgelassenes ON, ein Ausgang oder Sollwert, der nicht übernommen wird, ein ON über verlorene Touch-Ereignisse hinweg | SAFE | die Versorgung des Ports aus, nach einem laufenden Schreiben | aus, wo er sich schalten lässt: der Schutz des Moduls und ein absinkender Eingang sofort, auch während eines Schreibens; der Rest nach dem Schreiben eines Ports, höchstens 10000ms | der Treiber des IOmcu für den Ausgang, das Panel für SAFE |
 | Ein KST- oder Hitec-Vorgang endet in einer Störung des Servos oder der Leitung (`kst_link_outcome_fault()`, `hitec_prog_ses_fault()`), oder die ESC_WIRE-Page meldet `FAULT` oder erreicht `NOT_BACK` (`esc_link_faults()`) | schon SAFE: eine Sitzung läuft auf einem Prüfstand in SAFE | die Versorgung des Ports aus; der Vorgang ist zu Ende | aus | das Panel (`prog_faults_follow()`) |
 | Das M5Stack Dial geht bei ARMED oder wartendem Arm verloren: 1000ms ohne EVENT nach seinem ersten, oder der Disconnect ([Das M5Stack Dial](Dial-de.md#der-link)); jeder Verlust ein Fehler | SAFE | keine offen: eine Sitzung läuft auf einem Prüfstand in SAFE | aus | der Control-Task des Panels (`dial_faults_follow()`), aus dem Zähler, den der Bluetooth-Task führt |
-| Die Messwerte des Leistungsknotens gehen in einem Lauf, der BENCH liest, dem von MOTOR & ESC oder ESC STICK, bei ARMED oder wartendem Arm mit INA228-QUELLE NODE verloren: mehr als 300ms kein Messwert, oder eine zweite Lücke weniger als 10s nach dem Beginn der letzten, die Regel der Messsensoren; ein SERVO- oder OUTPUTS-Lauf liest keinen INA228 und endet nicht am Knoten; ein solcher ARM wird abgelehnt, solange der Knoten AUS ist oder in den letzten 100ms keinen Messwert sendete ([Die Sensorknoten](Nodes-de.md#das-panel)); die Messwerte speisen keine Schutzfunktion | SAFE | keine offen: eine Sitzung läuft auf einem Prüfstand in SAFE | aus | der Control-Task des Panels (`pnode_faults_follow()`), aus dem Zähler, den der Bluetooth-Task führt |
+| Die Messwerte des Leistungsmoduls gehen in einem Lauf, der BENCH liest, dem von MOTOR & ESC oder ESC STICK, bei ARMED oder wartendem Arm mit INA228-QUELLE NODE verloren: mehr als 300ms kein Messwert, oder eine zweite Lücke weniger als 10s nach dem Beginn der letzten, die Regel der Messsensoren; ein SERVO- oder OUTPUTS-Lauf liest keinen INA228 und endet nicht am Modul; ein solcher ARM wird abgelehnt, solange das Modul AUS ist oder in den letzten 100ms keinen Messwert sendete ([Die Sensormodule](Nodes-de.md#das-panel)); die Messwerte speisen keine Schutzfunktion | SAFE | keine offen: eine Sitzung läuft auf einem Prüfstand in SAFE | aus | der Control-Task des Panels (`pnode_faults_follow()`), aus dem Zähler, den der Bluetooth-Task führt |
 
 SAFE heißt: das Panel fordert DISARM an. Solange die Anforderung steht, hält
 es den Heartbeat zurück, sodass der IOmcu binnen 150ms sicher abschaltet,
@@ -326,6 +326,13 @@ ein Schreiben in den Speicher des Servos läuft (`supply_page.h`):
   classic-Versuch, der wiederholt werden kann. Die Prüfstandskonsole
   markiert einen Schritt mit `more`
   ([Die Prüfstandskonsole](BenchConsole-de.md)).
+- Ein Schreiben von ESC wire und ein Schreiben von YGE halten das OFF
+  genauso zurück. Ein YGE-Schreiben läuft vom ersten Frame bis zum Ende
+  seines Lesens danach (`yge_port_writing()`); ein STOP, ABORT oder ein
+  Fehler bricht es trotzdem sofort ab
+  ([Was jedes Ereignis tut](LinkYge-de.md#was-jedes-ereignis-tut)).
+  Die Versorgung einer Sitzung von ESC wire oder YGE ist auf jeder Platine
+  der PD mini, nie PROG_SUPPLY.
 - Ein verlorener Heartbeat oder ein stiller Link wird nicht zurückgehalten:
   sofort aus, nach einem Frame auf der Leitung, höchstens 12ms.
 
@@ -358,9 +365,9 @@ abwies. Keine Störung: eine Ablehnung, ein Plan, der nichts sendet, ABORT
 und ein Schritt, den ein Stopp oder eine verlorene Verbindung abbricht; die
 beenden die Sitzung selbst.
 
-#### Die gemeinsame Schiene des Remote-Servo-Knotens
+#### Die gemeinsame Schiene des Remote-Servo-Moduls
 
-Auf dem Remote-Servo-Knoten (Board 3) läuft das Servo der Sitzung am PD
+Auf dem Remote-Servo-Modul (Board 3) läuft das Servo der Sitzung am PD
 mini über den Schalter seines Ausgangs, und das OFF des Panels für diesen
 Ausgang (RAIL 0 von POWER oder sein gelöschtes Bit in PORT_WANT) wartet
 auf ein Schreiben wie das OFF des PD mini: jeder andere Port geht sofort
@@ -379,8 +386,30 @@ Spannung der Sitzung liest, höchstens 150mV darüber, und jedes stehende
 OFF (RAIL 0, das gelöschte Bit in PORT_WANT, das OFF der Page SUPPLY, ein
 Auslösen, ein ausgebliebener Heartbeat) beendet dieses Warten. CONNECT
 wird abgelehnt, solange die
-BEC-Prüfung 500mV oder mehr an irgendeinem Port findet
+BEC-Prüfung 500mV oder mehr an irgendeinem Port findet, und ein
+POWER-Schreiben des Panels, das einen Port mit gesetztem Bit in BEC
+einschalten würde, wird mit BAD_VALUE abgelehnt. Der Ausgang, den eine
+Sitzung von ESC wire oder YGE als ihr Ziel hält, ist für diese Regeln kein
+Throttle, solange sie ihn hält; jeder andere Throttle-Ausgang behält die
+Sperre
 ([Link, Programmieren an der gemeinsamen Schiene](Link-de.md#programmieren-an-der-gemeinsamen-schiene)).
+
+Auf dem rsn9-Carrier (Board 4) läuft das Servo der Sitzung am Wandler des
+Schienen-Controllers über den Schalter seines Ausgangs, nach denselben
+Regeln, mit dem Sollwert des Wandlers als Spannung der Sitzung. Ein ON der
+Sitzung aus RAIL 0 startet die Schiene mit den Starttests des Controllers
+vor jedem Port und wird abgewiesen, solange der Controller nicht starten
+kann (keine Portschalter, ein fehlgeschlagener Starttest, ein Testlauf der
+Konsole), mit dem Grund in `REASON` von POWER. Das OFF der Page SUPPLY,
+das die Sitzung hält, ist das OFF des Panels für den Ausgang der Sitzung.
+Kein Port wird ohne einen Messwert unter 500mV eingeschaltet, der genommen
+wurde, seit sein Schalter zuletzt öffnete. Nach dem eigenen OFF der
+Sitzung wartet ihr nächstes ON auf diesen Messwert, höchstens 3000ms, und
+wird dann mit `REASON` PORT STILL LIVE abgewiesen. Ein INA3221, der in
+RUN 500ms lang nicht antwortet, stoppt die Schiene mit `REASON` INA LOST,
+auch während eines Schreibens: der Überstrom-Stopp des Bausteins fehlt,
+und das Servo braucht das Schreiben unter Umständen noch einmal
+([Link, Programmieren an der Schiene von Board 4](Link-de.md#programmieren-an-der-schiene-von-board-4)).
 
 #### Die 5V der Programmierports auf dem Carrier
 
@@ -524,9 +553,14 @@ Frames ab. Das Fenster von 150ms liegt innerhalb des Link-Failsafes von
 200ms des IOmcu. Die Reserve gegenüber der Task-Periode fängt verspätete
 Durchläufe ab.
 
-Das Monoflop ist auf keiner Platine. Auf dem Bring-up-Prüfstand erreichen die
+Das Monoflop sitzt auf den Trägerplatinen des entfernten Servomoduls, Board 3
+(rsn) und Board 4 (rsn9): dort schaltet es die Servoschiene zusammen mit
+RAIL_EN und CRIT_N frei. Das RP2350-CAN-Modul und der rbmod-Carrier haben
+keins. Auf dem Bring-up-Prüfstand erreichen die
 Flanken über eine direkte Leitung vom Heartbeat-Pin des Panels den GPIO 3 des IOmcu, weshalb
 dieser Prüfstand auf ARMED schalten kann.
+Auf dem rsn9-Carrier erreicht der Heartbeat des Displays am IOmcu GPIO 37
+über 22kΩ ([Link: Der rsn9-Carrier](Link-de.md#der-rsn9-carrier)).
 
 Das Monoflop wird von den Flanken des Panels nachgetriggert und nimmt die
 Ausgänge weg, wenn diese ausbleiben. Was es gegenüber der direkten Leitung
@@ -835,6 +869,77 @@ dauert also bis zum ersten Poll danach, und nur dann weiter, wenn dieser
 Poll erneut abgelehnt wird. Auf dem Host getestet in `test_endpoints_link`
 und `test_arming`. Die Control-Task des Panels, die den Zustand liest und
 den Hinweis zeigt, ist nicht in der Coverage-Zahl.
+
+## Das rsn9-Konsolen-Image
+
+Ein Release trägt das Konsolen-Image des rsn9-Carriers als eigenes Asset,
+`rcbench-iomcu-rsn9-console-vX.Y.Z.zip`
+([Die Prüfstandskonsole](BenchConsole-de.md#die-inbetriebnahme-des-rsn9-carriers)).
+Es fügt dem Prüfstand zwei Wege zum Schreiben hinzu:
+
+- Jeder Host am USB-Port des Carriers (J301) schreibt jede Link-Page,
+  CONTROL und ARM eingeschlossen, und schaltet die Servoschiene mit
+  `rsn9 rail <V>` und `rsn9 port <k> on`;
+- das Display, der Master am Link des Carriers, sendet dieselben Zeilen
+  über die CONSOLE-Page (0xE0), wie bei jedem Konsolen-Image. Die
+  Servomodul-Firmware sendet keine.
+
+Der Carrier fragt nicht nach: Ein Terminal auf einem PC sendet eine Zeile
+so, wie sie getippt ist.
+
+Jede Regel der Page gilt für beide, wie für die eigenen Page-Schreibzugriffe
+des Displays:
+
+- der lebende Heartbeat des Displays: ohne ihn werden RAIL 1 und jedes
+  Port-ON abgelehnt, und ein verlorener Heartbeat schaltet die Schiene ab;
+- ein Chip des Steppings A4;
+- SW_FITTED oder die Schalter, die die Port-Prüfung fand;
+- die BEC-Prüfung: Ein Port mit 500mV oder mehr auf seiner geschalteten
+  Seite wird nicht eingeschaltet;
+- die Stoppwege: STOP, der Link-Failsafe und das Arm-Latch;
+- der Schleifen-Watchdog (Regel F10): Die Freigabe der Schiene in
+  `firmware/iomcu/src/iomcu_rsn9_hw.c` liest WATCHDOG_CTRL_ENABLE und nimmt
+  RAIL_EN nur bei gesetztem Bit auf high.
+
+Das rsn9-Release-Image, `rcbench-iomcu-rsn9-vX.Y.Z.zip`, liest nichts von
+USB: Es schreibt nur seinen Bericht und seine Statuszeile
+([Link: Die USB-Statuszeile](Link-de.md#die-usb-statuszeile)). CI schlägt
+fehl, wenn das Release-Image ein Konsolenwort enthält oder dem
+Konsolen-Image seine Befehle fehlen. Ein `_Static_assert` in
+`firmware/iomcu/src/main.c` lässt einen rsn9-Build, das Konsolen-Image
+eingeschlossen, scheitern, der `loop_watch_init()` das „Watchdog aus“ der
+Prüfstandskonsole übergäbe (`LOOP_WATCH_CONSOLE_OFF()`,
+`test/host/test_loop_watch.c`).
+
+Aktuelle Einschränkungen:
+
+- Ein Programm am USB-Port, eine Remote-Debug-Sitzung eingeschlossen,
+  sendet eine Schaltzeile ohne Bestätigung durch den Carrier. Lade das
+  Konsolen-Image nur auf einen Carrier, dessen Servos frei von allem sind,
+  was sie treffen könnten.
+
+## Der Web-Flasher und der Flash des IOmcu
+
+Der RP2354B des rsn9-Carriers hat 2MB Flash, die übrigen IOmcu-Boards 4MB.
+Auf einem 2MB-Teil beginnt eine Adresse über 2MB wieder am Anfang des
+Flashs. Die Installation eines 4MB-Boards (sie löscht Slot B, 2044KiB bis
+4080KiB) würde dort die Partitionstabelle und Slot A löschen und dann das
+Image eines anderen Boards mit dessen Pinbelegung schreiben. Der Web-Flasher
+hält jedes Schreiben und Löschen im Flash des gewählten Boards, lehnt eine
+lokale Datei ab, deren Partitionstabelle darüber hinausreicht, und liest vor
+dem ersten Löschen den Flash am Kabel: FLASH_DEVINFO aus dem OTP
+(einmal programmierbarer Speicher), sonst ob
+sich die ersten 512 Byte bei 2MB wiederholen
+([flasher/README.md](../flasher/README.md)). Passt es nicht, endet das
+Schreiben, ohne dass etwas gelöscht ist.
+
+Aktuelle Einschränkungen:
+
+- Auf einem Teil ohne FLASH_DEVINFO im OTP und mit leerem oder
+  gleichförmigem Anfang kann der Flasher 2MB nicht von 4MB unterscheiden
+  und schreibt das Image des gewählten Boards. Ob ein RP2354B mit
+  FLASH_DEVINFO im OTP ausgeliefert wird, ist nicht bekannt.
+- USB FLASH der Android-App macht diese Prüfung nicht.
 
 ## Verhaltensweisen, die Absicht sind
 
@@ -1208,7 +1313,7 @@ den Hinweis zeigt, ist nicht in der Coverage-Zahl.
   wie bei einem Prüfstand in SAFE. Ein IOmcu älter als Protokoll
   4.18 nimmt jedes ARM ungleich 0 als ganze Bank; an ihm treibt also jeder
   gebundene Pin.
-- Die Durchleitung des entfernten Servoknotens folgt derselben Regel je
+- Die Durchleitung des entfernten Servomoduls folgt derselben Regel je
   Kanal: ein Kanal auf PASS-THROUGH leitet den Puls des Empfängers nur
   durch, solange das ARM die Rolle seines Kanals nennt (CHAN_CFG). Mit ARM
   0x0004 bleibt das Pad eines Throttle-Kanals low, ein Empfänger treibt

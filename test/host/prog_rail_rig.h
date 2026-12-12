@@ -6,7 +6,15 @@
  * session's supply view and request go through prog_rail_view() and
  * prog_rail_set(), the panel's POWER writes through prog_rail_write().
  *
- * For test_prog_rail.c, test_prog_rail_kst.c and test_prog_rail_hitec.c.
+ * The throttle outputs power_throttle() names are g_throttle, whether an
+ * ESC wire or YGE session holds its target g_esc_held, and that target as
+ * the firmware reads it from the session itself g_yge_pin (the pin of the
+ * port YGE_PROG holds) and g_esc_pins (esc_port_target_pins()): rig_ctx()
+ * puts them into g_rctx as iomcu_rsn.c's rail_ctx() does
+ * (prog_rail_target(), prog_rail_throttle()).
+ *
+ * For test_prog_rail.c, test_prog_rail_kst.c, test_prog_rail_hitec.c,
+ * test_prog_rail_esc.c and test_prog_rail_yge.c.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -16,10 +24,13 @@
 
 #include "link_msg.h"
 #include "link_pages.h"
+#include "out_bind.h"
 #include "outputs.h"
 #include "pdmini.h"
 #include "power_page.h"
+#include "prog_port.h"
 #include "prog_rail.h"
+#include "rsn_pins.h"
 #include "supply_page.h"
 
 /** The rail's voltage the panel set, mV, and its current limit, mA. */
@@ -38,8 +49,42 @@ static uint32_t        g_rnow;      /* the rail's clock, ms */
 static bool            g_pd_by_hand;
 /* The module's output reading taken every pass, unless a case stalls it. */
 static bool            g_pd_no_samples;
+/* The throttle outputs power_throttle() names, and whether an ESC wire or
+ * YGE session holds the session's output. */
+static uint16_t        g_throttle;
+static bool            g_esc_held;
+static uint8_t         g_yge_pin = PROG_PORT_NO_PIN;
+static uint64_t        g_esc_pins;
+/* The output of the pin a programming page last asked for (s_asked_k):
+ * every kst_hw_pin() call sets it, a refused CONNECT's too. */
+static int             g_asked_k = PROG_RAIL_NO_PORT;
 
 /* ------------------------------------------------------------- the pages */
+
+/* iomcu_rsn.c's throttles(): the throttle outputs the session's rules, the
+ * page's writes and the per-pass hold judge, without the ESC wire or YGE
+ * session's own target. */
+static inline uint16_t rig_throttles(void)
+{
+    const int k = prog_rail_target(outbind_roles((uint16_t)OUTBIND_BOARD_RSN),
+                                   g_yge_pin, g_esc_pins);
+    return prog_rail_throttle(g_throttle, k, g_esc_held);
+}
+
+/* iomcu_rsn.c's session_port() for an ESC wire or YGE session: its own
+ * target while it holds one, else the pin last asked for. */
+static inline int rig_session_port(void)
+{
+    const int t = prog_rail_target(outbind_roles((uint16_t)OUTBIND_BOARD_RSN),
+                                   g_yge_pin, g_esc_pins);
+    return (t != PROG_RAIL_NO_PORT) ? t : g_asked_k;
+}
+
+/* iomcu_rsn.c's rail_ctx(): the throttles into the context. */
+static inline void rig_ctx(void)
+{
+    g_rctx.power.throttle = rig_throttles();
+}
 
 static inline uint16_t pw_reg(unsigned i)
 {
@@ -141,6 +186,11 @@ static inline void rig_start(bool switches, int k, bool pd_on)
 
     g_pd_by_hand = false;
     g_pd_no_samples = false;
+    g_throttle = 0u;
+    g_esc_held = false;
+    g_yge_pin = PROG_PORT_NO_PIN;
+    g_esc_pins = 0u;
+    g_asked_k = k;
     power_init(&g_pw, switches, true);
     prog_rail_init(&g_rail);
     prog_rail_port(&g_rail, k);

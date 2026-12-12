@@ -19,6 +19,8 @@ set(iomcu_la_out ${iomcu_out}-la)
 add_executable(rcbench-iomcu-la
     src/la_main.c
     src/la_hw.c
+    # LA_CTL and LA_DATA over the session of la_hw.c.
+    src/iomcu_la.c
     src/iomcu_can.c
     src/iomcu_uart.c
     src/xl2515.c

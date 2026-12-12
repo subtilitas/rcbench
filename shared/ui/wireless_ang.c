@@ -39,9 +39,15 @@ const ang_view_t *wireless_ang_view(void)
     return &s_ang;
 }
 
+bool wireless_ang_warming(void)
+{
+    return s_ang.fresh && (s_ang.flags & RCNODE_ANF_WARMING) != 0u;
+}
+
 bool wireless_ang_zero(void)
 {
-    return s_ang.fresh && wln_push(&s_f, ANG_CMD_ZERO, 0u);
+    return s_ang.fresh && !wireless_ang_warming()
+           && wln_push(&s_f, ANG_CMD_ZERO, 0u);
 }
 
 bool wireless_ang_scan(void)
@@ -283,13 +289,47 @@ const ui_setlist_custom_t wireless_ang_cal_row = {
     .value_text = cal_value,
 };
 
+/**
+ * @brief WARM-UP's value: WAIT and the rate while the node warms up
+ *        (RCNODE_ANF_WARMING), DONE once it has, "--" without a current
+ *        frame.
+ * @param out The text. @param n Its size.
+ */
+static void warm_value(char *out, size_t n)
+{
+    if (!s_ang.fresh) {
+        snprintf(out, n, "--");
+    } else if (!wireless_ang_warming()) {
+        snprintf(out, n, "%s", TR(ANODE_WARM_DONE));
+    } else if (s_ang.warm == 0) {
+        snprintf(out, n, "%s", TR(ANODE_WARM_WAIT));
+    } else {
+        const int a = s_ang.warm < 0 ? -(int)s_ang.warm : (int)s_ang.warm;
+        char v[12];
+        snprintf(v, sizeof(v), "%s%d.%d", s_ang.warm < 0 ? "-" : "+", a / 10,
+                 a % 10);
+        snprintf(out, n, TR(ANODE_WARM_RATE), v);
+    }
+}
+
+const ui_setlist_custom_t wireless_ang_warm_row = {
+    .label = TX_ANODE_ROW_WARM,
+    .help = TX_ANODE_ROW_WARM_HELP,
+    .value_text = warm_value,
+    .live = true,
+};
+
 /* ------------------------------------------------------ ZERO, CLEAR ZERO */
 
-/** @brief ZERO takes no tap without a current angle.
+/** @brief ZERO takes no tap without a current angle, nor while the node
+ *         warms up.
  *  @return Why, NULL while it takes one. */
 static const char *zero_locked(void)
 {
-    return s_ang.fresh ? NULL : TR(ANODE_LOCK_NO_ANGLE);
+    if (!s_ang.fresh) {
+        return TR(ANODE_LOCK_NO_ANGLE);
+    }
+    return wireless_ang_warming() ? TR(ANODE_LOCK_WARMING) : NULL;
 }
 
 /** @brief ZERO's value: PANEL ONLY while the linked node refused ZERO,
@@ -346,7 +386,8 @@ int wireless_ang_rows(wl_row_t *out, int max)
     static const ui_setlist_custom_t *const k_rows[] = {
         &wireless_ang_scan_row, &wireless_ang_bind_row,
         &wireless_ang_name_row, &wireless_ang_role_row, &wireless_ang_x_row, &wireless_ang_y_row,
-        &wireless_ang_bat_row, &wireless_ang_cal_row, &wireless_ang_zero_row,
+        &wireless_ang_bat_row, &wireless_ang_cal_row, &wireless_ang_warm_row,
+        &wireless_ang_zero_row,
         &wireless_ang_unzero_row,
     };
     int n = 0;
@@ -472,18 +513,20 @@ static bool same_frame(const ang_view_t *a, const ang_view_t *b)
         && a->bat_mv == b->bat_mv && a->bat_flags == b->bat_flags
         && a->fresh == b->fresh && a->zeroed == b->zeroed
         && a->zero_none == b->zero_none && a->zero_refused == b->zero_refused
-        && (a->flags & RCNODE_ANF_UNCAL) == (b->flags & RCNODE_ANF_UNCAL);
+        && (a->flags & RCNODE_ANF_UNCAL) == (b->flags & RCNODE_ANF_UNCAL)
+        && (a->flags & RCNODE_ANF_WARMING) == (b->flags & RCNODE_ANF_WARMING);
 }
 
 /**
  * @brief Whether the live values read the same.
  * @param a One.  @param b The other.
- * @return true when the angles, their q and the flags are equal.
+ * @return true when the angles, their q, the flags and the temperature's
+ *         rate are equal.
  */
 static bool same_live(const ang_view_t *a, const ang_view_t *b)
 {
     return a->ang_x == b->ang_x && a->ang_y == b->ang_y && a->qx == b->qx
-        && a->qy == b->qy && a->flags == b->flags;
+        && a->qy == b->qy && a->flags == b->flags && a->warm == b->warm;
 }
 
 void wireless_pane_set_ang(const ang_view_t *v)

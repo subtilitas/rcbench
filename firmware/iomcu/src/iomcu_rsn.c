@@ -31,7 +31,10 @@
  * an OUTPUTS slot or a programming port with a function is bound to its
  * output's pin, or its PASS SOURCE is PASS-THROUGH.  Without the port
  * switches no write activates another channel while a session is open
- * (rsn_lock(), rail_bind.h).
+ * (rsn_lock(), rail_bind.h).  An ESC wire or YGE target the session holds
+ * is no throttle to the session's rules, the page's writes or the
+ * per-pass hold (prog_rail_throttle()); every other throttle output is.  A
+ * write of any of the four sessions holds the panel's OFF of its output.
  *
  * On the other boards (IOMCU_BOARD_RSN 0) each function does nothing: no
  * pin is touched, no fault is set and nothing is refused.
@@ -173,14 +176,40 @@ static uint16_t rail_mv(void)
 }
 
 /**
+ * @brief The pin of the programming port YGE_PROG holds.
+ *
+ * @return The GPIO, or PROG_PORT_NO_PIN with none held.
+ */
+static uint8_t yge_pin(void)
+{
+    const uint8_t q = (uint8_t)(yge_port_quiet_mask(&s_yge)
+                                & ((1u << IOMCU_PROG_PORTS) - 1u));
+    for (uint8_t i = 0u; i < IOMCU_PROG_PORTS; ++i) {
+        if ((q & (1u << i)) != 0u) {
+            return prog_port_pin(&s_prog, i);
+        }
+    }
+    return (uint8_t)PROG_PORT_NO_PIN;
+}
+
+/**
  * @brief The ports whose output is a throttle: an OUTPUTS slot's or a
- *        programming port's (power_throttle()).
+ *        programming port's (power_throttle()), without the target an ESC
+ *        wire or YGE session holds while it holds it (prog_rail_throttle()).
+ *        The target is the session's own (prog_rail_target()), never a pin
+ *        another page asked for.
  *
  * @return Bit k for port k.
  */
 static uint16_t throttles(void)
 {
-    return power_throttle(&s_outputs, &s_prog, outbind_roles(IOMCU_BOARD_ID));
+    const bool esc_held = esc_port_supply_hold(&s_esc)
+                          || yge_port_supply_hold(&s_yge);
+    const int k = prog_rail_target(outbind_roles(IOMCU_BOARD_ID), yge_pin(),
+                                   esc_port_target_pins(&s_esc));
+    return prog_rail_throttle(power_throttle(&s_outputs, &s_prog,
+                                             outbind_roles(IOMCU_BOARD_ID)),
+                              k, esc_held);
 }
 
 uint16_t rsn_pass(uint32_t now)
@@ -277,8 +306,9 @@ static void rail_ctx(prog_rail_ctx_t *c)
 
 /**
  * @brief The session's output: its programming port's pin while KST,
- *        HITEC or YGE_PROG holds one, the ESC wire line's pin while it has one, else
- *        the pin last asked for.
+ *        HITEC or YGE_PROG holds one, the ESC wire target's pin while the
+ *        ESC_WIRE page is held (STOPPING and NOT_BACK included), else the
+ *        pin last asked for.
  *
  * @return The output, or PROG_RAIL_NO_PORT.
  */
@@ -295,19 +325,15 @@ static int session_port(void)
                                              : PROG_RAIL_NO_PORT;
         }
     }
-    const uint64_t esc = esc_port_pins(&s_esc);
-    for (unsigned pin = 0u; pin < 64u; ++pin) {
-        if ((esc & ((uint64_t)1u << pin)) != 0u) {
-            return out_of(pin);
-        }
-    }
-    return s_asked_k;
+    const int t = prog_rail_target(outbind_roles(IOMCU_BOARD_ID),
+                                   (uint8_t)PROG_PORT_NO_PIN,
+                                   esc_port_target_pins(&s_esc));
+    return (t != PROG_RAIL_NO_PORT) ? t : s_asked_k;
 }
 
 void rsn_throttle_hold(void)
 {
-    (void)rail_bind_hold(&s_power, &s_outputs, &s_prog,
-                         outbind_roles(IOMCU_BOARD_ID));
+    (void)power_hold(&s_power, throttles());
     drive();
 }
 
@@ -346,7 +372,9 @@ void rsn_prog_tell(void)
 {
     const bool held = ports_hold_supply() || esc_port_supply_hold(&s_esc)
                       || yge_port_supply_hold(&s_yge);
-    const bool writing = ports_writing() || esc_port_writing(&s_esc);
+    const bool writing = supply_page_session_writes(ports_writing(),
+                                                    esc_port_writing(&s_esc),
+                                                    yge_port_writing(&s_yge));
     prog_rail_port(&s_rail, session_port());
     /* A pending ON is judged against the rules as they stand now. */
     prog_rail_ctx_t c;
@@ -426,13 +454,14 @@ uint8_t power_page_wr(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
     (void)ctx;
     prog_rail_ctx_t c;
     rail_ctx(&c);
-    const uint8_t nack = prog_rail_write(&s_rail, &s_power, off, n, in, &c,
-                                         s_now_ms);
+    /* PORT_SET and PORT_CLR (4.45) as well as RAIL and PORT_WANT. */
+    const uint8_t nack = prog_rail_page_write(&s_rail, &s_power, off, n, in, &c,
+                                              s_now_ms);
     drive();
     return nack;
 }
 
-#else /* the other boards: no node parts */
+#elif !IOMCU_BOARD_RSN9 /* boards 1 and 2: no node parts; board 4 is iomcu_rsn9.c's */
 
 void rsn_pins_off(void) {}
 

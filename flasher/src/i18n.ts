@@ -21,12 +21,12 @@ const S = {
   task_panel: ['Install or update the panel', 'Panel installieren oder aktualisieren'],
   task_iomcu: ['Install the IOmcu', 'IOmcu installieren'],
   task_wireless: ['Set up a wireless device', 'Funkgerät einrichten'],
-  tsub_wireless: ['M5Stack Dial, display node, power node, balance node', 'M5Stack Dial, Anzeigeknoten, Leistungsknoten, Auswuchtknoten'],
+  tsub_wireless: ['M5Stack Dial, display node, power node, balance node', 'M5Stack Dial, Anzeigemodul, Leistungsmodul, Auswuchtmodul'],
   task_c6: ['Repair the panel\'s C6 radio', 'C6-Funk des Panels reparieren'],
   tsub_c6: ['over header H4 and a USB-to-UART adapter', 'über Stiftleiste H4 und einen USB-UART-Adapter'],
   tasksNote: [
     'A running bench updates the IOmcu, the C6 radio, the Dial and the nodes from the panel. This page is for a first install and for a board that does not start.',
-    'Ein laufender Prüfstand aktualisiert IOmcu, C6-Funk, Dial und Knoten vom Panel aus. Diese Seite ist für eine Erstinstallation und für ein Board, das nicht startet.',
+    'Ein laufender Prüfstand aktualisiert IOmcu, C6-Funk, Dial und Module vom Panel aus. Diese Seite ist für eine Erstinstallation und für ein Board, das nicht startet.',
   ],
   task_file: ['Write a local firmware file', 'Lokale Firmware-Datei schreiben'],
   tsub_file: ['any of the 9 boards, a .bin or .uf2 file from this computer', 'eines der 9 Boards, eine .bin- oder .uf2-Datei von diesem Computer'],
@@ -58,6 +58,14 @@ const S = {
     'Die Zeichnung nennt die Signale von H4; die Reihenfolge der Pins steht im Bestückungsdruck des Boards. Die gestrichelte Linie verbindet IO9 mit GND.',
   ],
   cn_panel: ['Use either USB-C port on the panel board.', 'Verwende eine der beiden USB-C-Buchsen am Panel-Board.'],
+  'cn_iomcu-rsn9-console': [
+    'Use the USB-C socket J301 on the carrier; its 5V feeds the carrier\'s logic, and the servo rail stays off under 8.0V VIN. A carrier without rcbench firmware: hold BOOTSEL (SW202), press and release RUN (SW201), release BOOTSEL.',
+    'Verwende die USB-C-Buchse J301 am Träger; ihre 5V versorgen die Logik des Trägers, und die Servoschiene bleibt unter 8,0V VIN aus. Ein Träger ohne rcbench-Firmware: Halte BOOTSEL (SW202), drücke und lass RUN (SW201) los, lass BOOTSEL los.',
+  ],
+  'cn_iomcu-rsn9': [
+    'Use the USB-C socket J301 on the carrier; its 5V feeds the carrier\'s logic, and the servo rail stays off under 8.0V VIN. A carrier without rcbench firmware: hold BOOTSEL (SW202), press and release RUN (SW201), release BOOTSEL.',
+    'Verwende die USB-C-Buchse J301 am Träger; ihre 5V versorgen die Logik des Trägers, und die Servoschiene bleibt unter 8,0V VIN aus. Ein Träger ohne rcbench-Firmware: Halte BOOTSEL (SW202), drücke und lass RUN (SW201) los, lass BOOTSEL los.',
+  ],
   cn_dial: [
     'A Dial without rcbench firmware: hold the Stamp button (GPIO0) while you plug in the cable.',
     'Ein Dial ohne rcbench-Firmware: Halte die Stamp-Taste (GPIO0), während du das Kabel einsteckst.',
@@ -106,6 +114,14 @@ const S = {
     'Next: power the panel and the IOmcu as the configurator\'s wiring shows. SETUP > OUTPUTS on the panel shows the grid of the rbmod carrier.',
     'Weiter: Versorge Panel und IOmcu, wie die Verdrahtung im Konfigurator zeigt. SETUP > OUTPUTS auf dem Panel zeigt das Raster des rbmod-Trägers.',
   ],
+  'nx_iomcu-rsn9-console': [
+    'Next: open the carrier\'s USB serial port in a terminal; rsn9 status prints the rail controller\'s state. Any program on that port writes every link page, ARM included, under the page\'s rules: keep the servos clear of anything they could hit.',
+    'Weiter: Öffne den USB-Serial-Port des Trägers in einem Terminal; rsn9 status zeigt den Zustand des Schienen-Controllers. Jedes Programm an diesem Port schreibt jede Link-Page, ARM eingeschlossen, unter den Regeln der Page: Halte die Servos frei von allem, was sie treffen könnten.',
+  ],
+  'nx_iomcu-rsn9': [
+    'Next: plug in the servo node\'s display (ES3C28P with the servo node firmware). Its rail strip shows the rail\'s state and VIN.',
+    'Weiter: Stecke das Display des Servomoduls an (ES3C28P mit der Servomodul-Firmware). Seine Schienenleiste zeigt den Zustand der Schiene und VIN.',
+  ],
   nx_dial: [
     'Next: the Dial shows NOT BOUND and its name, DIAL- and 4 hex digits. Bind it on the panel: SETUP > WIRELESS > DIAL.',
     'Weiter: Das Dial zeigt NOT BOUND und seinen Namen, DIAL- und 4 Hex-Ziffern. Binde es am Panel: SETUP > WIRELESS > DIAL.',
@@ -124,27 +140,27 @@ const S = {
   ],
   'nx_node-srv': [
     'Next: the servo node advertises as rcbench-srv-XXXX, 4 hex digits. It carries the servo role: UART0 to the Core2350B and no power-node screen.',
-    'Weiter: Der Servoknoten wirbt als rcbench-srv-XXXX, 4 Hex-Ziffern. Er trägt die Servo-Rolle: UART0 zum Core2350B und keinen Leistungsknoten-Bildschirm.',
+    'Weiter: Das Servomodul wirbt als rcbench-srv-XXXX, 4 Hex-Ziffern. Es trägt die Servo-Rolle: UART0 zum Core2350B und keinen Leistungsmodul-Bildschirm.',
   ],
   'nx_node-ws185': [
     'Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > ANGLE NODE (angle role) or POWER NODE (power role).',
-    'Weiter: Ein schon gebundener Knoten bleibt gebunden: Das Panel bindet ihn über seine Adresse. Ein nie gebundener Knoten: Binde ihn am Panel: SETUP > WIRELESS > ANGLE NODE (Rolle ANGLE) oder POWER NODE (Rolle POWER).',
+    'Weiter: Ein schon gebundenes Modul bleibt gebunden: Das Panel bindet es über seine Adresse. Ein nie gebundenes Modul: Binde es am Panel: SETUP > WIRELESS > ANGLE NODE (Rolle ANGLE) oder POWER NODE (Rolle POWER).',
   ],
   'nx_node-display': [
     'Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > POWER NODE.',
-    'Weiter: Ein schon gebundener Knoten bleibt gebunden: Das Panel bindet ihn über seine Adresse. Ein nie gebundener Knoten: Binde ihn am Panel: SETUP > WIRELESS > POWER NODE.',
+    'Weiter: Ein schon gebundenes Modul bleibt gebunden: Das Panel bindet es über seine Adresse. Ein nie gebundenes Modul: Binde es am Panel: SETUP > WIRELESS > POWER NODE.',
   ],
   'nx_node-pwr': [
     'Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > POWER NODE.',
-    'Weiter: Ein schon gebundener Knoten bleibt gebunden: Das Panel bindet ihn über seine Adresse. Ein nie gebundener Knoten: Binde ihn am Panel: SETUP > WIRELESS > POWER NODE.',
+    'Weiter: Ein schon gebundenes Modul bleibt gebunden: Das Panel bindet es über seine Adresse. Ein nie gebundenes Modul: Binde es am Panel: SETUP > WIRELESS > POWER NODE.',
   ],
   'nx_node-bal': [
     'Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > BALANCE NODE.',
-    'Weiter: Ein schon gebundener Knoten bleibt gebunden: Das Panel bindet ihn über seine Adresse. Ein nie gebundener Knoten: Binde ihn am Panel: SETUP > WIRELESS > BALANCE NODE.',
+    'Weiter: Ein schon gebundenes Modul bleibt gebunden: Das Panel bindet es über seine Adresse. Ein nie gebundenes Modul: Binde es am Panel: SETUP > WIRELESS > BALANCE NODE.',
   ],
   'nx_node-c6147': [
     'Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > ANGLE NODE (angle role) or POWER NODE (power role).',
-    'Weiter: Ein schon gebundener Knoten bleibt gebunden: Das Panel bindet ihn über seine Adresse. Ein nie gebundener Knoten: Binde ihn am Panel: SETUP > WIRELESS > ANGLE NODE (Rolle ANGLE) oder POWER NODE (Rolle POWER).',
+    'Weiter: Ein schon gebundenes Modul bleibt gebunden: Das Panel bindet es über seine Adresse. Ein nie gebundenes Modul: Binde es am Panel: SETUP > WIRELESS > ANGLE NODE (Rolle ANGLE) oder POWER NODE (Rolle POWER).',
   ],
   nx_c6: [
     'Next: switch the panel off, take IO9 off GND, switch the panel on and start Wi-Fi once. The console shows the C6\'s esp_hosted firmware version.',
@@ -165,15 +181,17 @@ const S = {
   b_panel: ['Panel: Waveshare ESP32-P4 7-inch board', 'Panel: Waveshare-ESP32-P4-Board, 7 Zoll'],
   b_iomcu: ['IOmcu on the Waveshare RP2350-CAN', 'IOmcu auf dem Waveshare RP2350-CAN'],
   'b_iomcu-rbmod': ['IOmcu on the rbmod carrier', 'IOmcu auf dem rbmod-Träger'],
-  b_core2350b: ['Remote servo node: Waveshare Core2350B (RP2350B)', 'Servo-Fernknoten: Waveshare Core2350B (RP2350B)'],
-  'b_node-display': ['Display node: ES3C28P', 'Anzeigeknoten: ES3C28P'],
-  'b_node-srv': ['Servo node: ES3C28P', 'Servoknoten: ES3C28P'],
-  'b_node-ws185': ['Round node: Waveshare ESP32-S3-Touch-LCD-1.85', 'Rundknoten: Waveshare ESP32-S3-Touch-LCD-1.85'],
-  'b_node-c6147': ['C6-1.47 node: Waveshare ESP32-C6-Touch-LCD-1.47', 'C6-1.47-Knoten: Waveshare ESP32-C6-Touch-LCD-1.47'],
+  'b_iomcu-rsn9': ['IOmcu on the rsn9 carrier (RP2354B, 2MB)', 'IOmcu auf dem rsn9-Träger (RP2354B, 2MB)'],
+  'b_iomcu-rsn9-console': ['rsn9 carrier, console image: link pages from USB', 'rsn9-Träger, Konsolen-Image: Link-Pages über USB'],
+  b_core2350b: ['Remote servo node: Waveshare Core2350B (RP2350B)', 'Servo-Fernmodul: Waveshare Core2350B (RP2350B)'],
+  'b_node-display': ['Display node: ES3C28P', 'Anzeigemodul: ES3C28P'],
+  'b_node-srv': ['Servo node: ES3C28P', 'Servomodul: ES3C28P'],
+  'b_node-ws185': ['Round node: Waveshare ESP32-S3-Touch-LCD-1.85', 'Rundmodul: Waveshare ESP32-S3-Touch-LCD-1.85'],
+  'b_node-c6147': ['C6-1.47 node: Waveshare ESP32-C6-Touch-LCD-1.47', 'C6-1.47-Modul: Waveshare ESP32-C6-Touch-LCD-1.47'],
   b_dial: ['M5Stack Dial', 'M5Stack Dial'],
   'b_dial-k518': ['Dial on the Guition JC3636K518C (K518)', 'Dial auf dem Guition JC3636K518C (K518)'],
-  'b_node-pwr': ['Power node', 'Leistungsknoten'],
-  'b_node-bal': ['Balance node', 'Auswuchtknoten'],
+  'b_node-pwr': ['Power node', 'Leistungsmodul'],
+  'b_node-bal': ['Balance node', 'Auswuchtmodul'],
   b_c6: ['C6 radio of the panel, over header H4 and a USB-to-UART adapter', 'C6-Funk des Panels, über Stiftleiste H4 und einen USB-UART-Adapter'],
   unsupported: ['needs {api}, which this browser lacks', 'braucht {api}, das diesem Browser fehlt'],
   noReleases: ['The list of releases is not available ({x}).', 'Die Liste der Releases ist nicht verfügbar ({x}).'],
@@ -296,6 +314,7 @@ const S = {
   ],
   step_connect: ['Connect', 'Verbinden'],
   step_exclusive: ['Exclusive access', 'Exklusiver Zugriff'],
+  step_flash: ['Flash size', 'Flash-Größe'],
   step_partition: ['Partition', 'Partition'],
   step_erase: ['Erase', 'Löschen'],
   step_write: ['Write', 'Schreiben'],
@@ -330,6 +349,10 @@ const S = {
   try_reset: [
     'The image is written and verified. Press RESET on the board, or unplug it and plug it in.',
     'Das Image ist geschrieben und geprüft. Drücke RESET am Board oder zieh es ab und steck es wieder ein.',
+  ],
+  try_board: [
+    'Try: choose the board that is on the cable. Nothing was erased or written.',
+    'Versuche: Wähle das Board, das am Kabel hängt. Nichts wurde gelöscht oder geschrieben.',
   ],
   try_rom: [
     'Try: unplug the board, enter BOOTSEL again and connect.',

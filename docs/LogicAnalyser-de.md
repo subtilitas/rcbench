@@ -21,7 +21,8 @@ Der Capture läuft in einem eigenen IOmcu-Image, dem LA-Image
 ([Das LA-Image](#das-la-image)). Die normalen IOmcu-Images enthalten
 keinen LA-Code. Der Konsolen-Build des LA-Images (`IOMCU_CONSOLE`)
 startet einen Capture mit `la arm` ([Konsolenbefehle](#konsolenbefehle)).
-Noch startet kein Screen und keine Link-Page einen.
+Das Panel installiert das LA-Image, startet einen Capture und speichert
+ihn auf der Karte unter SETUP > IOMCU ([Das Panel](#das-panel)).
 
 ## Das LA-Image
 
@@ -33,9 +34,9 @@ ein Capture ihn als Eingang nimmt. Sein RAM geht an den Capture-Puffer:
 
 | Board | Image | `.bin` | Puffer | RAM frei (ohne Heap) |
 |---|---|---|---|---|
-| 1, RP2350-CAN-Modul | `rcbench-iomcu-la` | 62.356B | 408KiB (417.792B) | 11.292B |
-| 2, rbmod-Carrier | `rcbench-iomcu-rbmod-la` | 62.356B | 408KiB (417.792B) | 11.292B |
-| 1, Konsolen-Build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 82.420B | 384KiB (393.216B) | 11.592B |
+| 1, RP2350-CAN-Modul | `rcbench-iomcu-la` | 65.404B | 408KiB (417.792B) | 11.216B |
+| 2, rbmod-Carrier | `rcbench-iomcu-rbmod-la` | 65.404B | 408KiB (417.792B) | 11.216B |
+| 1, Konsolen-Build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 85.476B | 384KiB (393.216B) | 11.516B |
 | 3, Remote Servo Node | keines | | | |
 
 Die Größen gelten für ARM GNU Toolchain 14.2 mit pico-sdk 2.3.0. Der
@@ -45,8 +46,9 @@ Flash-Layout und derselben Version. Board 3 hat kein LA-Image: Der
 Pass-through-Capture seines normalen Images hält die Pins, die ein LA dort
 beobachten würde.
 
-Auf dem Link beantwortet das LA-Image IDENTITY, STATUS, CONTROL und die
-beiden Update-Pages, im Konsolen-Build auch CONSOLE:
+Auf dem Link beantwortet das LA-Image IDENTITY, STATUS, CONTROL, die
+beiden Update-Pages, LA_CTL und LA_DATA ([Die Link-Pages](#die-link-pages)),
+im Konsolen-Build auch CONSOLE:
 
 - IDENTITY: Die Capabilities-Bitmap ist `LINK_CAP_LA_IMAGE` (Bit 10)
   allein. Das Board-Register nennt das Board wie im normalen Image, so
@@ -61,12 +63,11 @@ beiden Update-Pages, im Konsolen-Build auch CONSOLE:
 Das Panel installiert das LA-Image über die Update-Pages des IOmcu wie
 jedes IOmcu-Image
 ([Firmware-Update über den Link](Link-de.md#firmware-update-über-den-link)),
-und kehrt auf demselben Weg zum normalen Image zurück. Der Teil des
-Panels ist geplant und nicht gebaut: SETUP > IOMCU bekommt die Zeile
-LOGIC ANALYSER, ein Halten von 2s installiert das LA-Image, ein Halten von
-2s kehrt zurück, und solange das LA-Image läuft, bietet das Panel keinen
-Ausgangs-Screen an. Das Panel soll beide LA-Images, je 62.356B, so
-einbetten wie die normalen. Das Release enthält das LA-Image noch nicht.
+und kehrt auf demselben Weg zum normalen Image zurück. Es bettet beide
+LA-Images, je 65.404B, so ein wie die normalen, und das Release baut sie
+in das Panel-Image ein. SETUP > IOMCU enthält die 2s-Holds, die wechseln,
+und solange das LA-Image läuft, bietet das Panel keinen Ausgangs-Screen
+an ([Das Panel](#das-panel)).
 
 ## Die Anfrage und ihre Prüfung
 
@@ -250,6 +251,36 @@ Kanäle. `tools/pio_budget.py` prüft jeden Modus darauf: In seinem Modell
 landet das Programm in PIO2 (9 oder 8 von 32 Worten, 1 State Machine)
 mit 1 oder 2 der 16 DMA-Kanäle.
 
+## Die Link-Pages
+
+Ab Link-Protokoll 4.43 liefert das LA-Image zwei Pages für den LA
+([Die Pages des Logic Analysers](Link-de.md#die-pages-des-logic-analysers)).
+Die normalen Images haben sie nicht und lehnen beide mit BAD_PAGE ab.
+
+| Page | Tut |
+|---|---|
+| LA_CTL (0x46) | Zustand, Format, Span, Rate, Anzahl, Trigger, Länge, CRC-32 und Nummer des Captures; ARM, STOP und CLEAR als nummerierter Befehl, ARM mit der daneben bereitgelegten Anfrage |
+| LA_DATA (0x47) | der gehaltene Capture, 62B je Block: ein Capture von 408KiB sind 6.739 Blöcke |
+
+- ARM wird abgelehnt, solange ARM von CONTROL ungleich null ist, und
+  während einer Update-Session oder eines Trial-Images.
+- Ein ARM ungleich null auf CONTROL beendet einen Capture sofort. Die
+  Daten bis dahin bleiben, und der Endgrund liest ARMED.
+- STOP beendet einen Capture und behält seine Daten. CLEAR verwirft sie.
+  Die Daten bleiben im RAM des IOmcu bis zum nächsten ARM, einem CLEAR oder
+  einem Neustart.
+- Das Panel holt einen Capture Block für Block und prüft ihn gegen seine
+  CRC-32 (`shared/outputs/la_xfer.c`). Eine verlorene Transaktion wird
+  erneut angefragt; ein verlorener Link macht beim letzten guten Block
+  weiter.
+
+Die Pages sprechen mit dem Capture über `la_src_t`
+(`shared/outputs/include/la_page.h`): sein Zustand, ein Lesen seiner
+Bytes ab einem Offset, und arm, stop und clear. Im LA-Image verbindet
+`firmware/iomcu/src/iomcu_la.c` sie mit der Session, die `la_hw.c`
+ausführt. Die Rate des Uploads ist nicht gemessen; die Schätzung ist 15,5
+bis 45kB/s, 9,3 bis 27s für 408KiB.
+
 ## Der Capture auf dem IOmcu
 
 `firmware/iomcu/src/la_hw.c` führt die Session von
@@ -378,7 +409,9 @@ err la: no PIO block free
 
 `shared/la_sr` schreibt einen Capture als sigrok-Session-Datei (`.sr`,
 srzip Version 2). PulseView öffnet sie, und sigrok-cli liest sie mit `-i`.
-Kein Code des Panels ruft den Schreiber auf.
+Das Panel schreibt sie über `shared/la_sr/la_sr_cap.c`, das das Layout
+edge oder raw eines Captures in die Samples der Datei umsetzt
+([Das Panel](#das-panel)).
 
 | Eintrag | Inhalt |
 |---|---|
@@ -411,3 +444,75 @@ sigrok-cli -i LA001.SR -P uart:rx=GP13:baudrate=19200 -A uart=rx-data
 
 Code: `shared/la_sr/include/la_sr.h`. Tests: `test/host/test_la_sr.c`,
 `test/host/check_la_sr.py`.
+
+## Das Panel
+
+Das Panel enthält die LA-Images beider Boards, `rcbench-iomcu-la` und
+`rcbench-iomcu-rbmod-la`, je 65.404B, neben den normalen. SETUP > IOMCU
+wechselt über das IOmcu-Update zwischen ihnen und startet, stoppt und
+speichert einen Capture
+([IOMCU](https://github.com/subtilitas/rcbench/blob/main/help/content/de/setup.md#iomcu)).
+
+![IOMCU mit dem LA-Image, ein Capture gespeichert](img/de/iomcu-la.png)
+
+Solange das LA-Image antwortet (`LINK_CAP_LA_IMAGE` in IDENTITY):
+
+- liest die Abfrage alle 50ms LA_CTL statt der Bench-Page;
+- fragt die Flanke des Verbindungsaufbaus keine Ausgangs-, Sensor-,
+  Versorgungs- und Programmer-Pages ab;
+- bleiben MOTOR & ESC, SERVO, OUTPUTS, SUPPLY und die Instrumente zu, und
+  der Modus-Chip im Band zeigt `LA`.
+
+ARM auf IOMCU startet einen Pin im Modus edge oder raw mit 1MHz, mit den
+übrigen Vorgaben von `la arm`. Jede andere Einstellung braucht die Konsole
+des LA-Images.
+
+### Einen Capture speichern
+
+AUF KARTE SPEICHERN, oder `la get` auf der Konsole eines Panels mit
+`RCBENCH_PANEL_CONSOLE`, speichert den gehaltenen Capture:
+
+1. Der Control-Task holt ihn ins PSRAM (pseudo-static RAM), 15ms je
+   Durchlauf (`shared/la_sr/la_get.c`). Fällt die Verbindung, wartet der
+   Abruf; er setzt am letzten guten Block fort. Ein Warten über 15.000ms
+   oder ein 9. Verlust beendet ihn. ARM beendet ihn.
+2. Der Task `lasave` schreibt `BENCH/LA/LAnnn.SR` und `BENCH/LA/LAnnn.TXT`
+   (`shared/la_sr/la_save.c`), komprimiert mit `tdefl` aus dem miniz des
+   ROM. nnn ist die höchste Nummer im Ordner plus 1, 001 bis 999. Jede
+   Datei wird als `.NEW` geschrieben und umbenannt; scheitert die
+   Begleitdatei, wird ihre `.SR` gelöscht.
+3. Die Probes heißen `GP<gpio>`. Der Modus edge schreibt mit der
+   Stempelrate oder einem Teiler davon ([Die Capture-Datei](#die-capture-datei)).
+   Eine Änderung nur nicht gewählter Pins entfällt; Änderungen auf einem
+   Stempel werden zusammengefasst, der spätere Pegel gilt.
+
+| Ablehnung auf dem Screen | Ursache |
+|---|---|
+| `KEINE KARTE` | keine Karte eingebunden |
+| `KEIN CAPTURE GEHALTEN` | LA_CTL meldet keinen gehaltenen Capture |
+| `KARTE ODER BENCH/LA VOLL` | die Karte ist voll, oder LA999 existiert |
+| `VERBINDUNG BLIEB WEG` | das Warten oder der 9. Verlust oben |
+| `CAPTURE GEÄNDERT ODER CRC FALSCH` | der Capture änderte sich während des Abrufs, oder seine CRC-32 weicht ab |
+| `KEIN SPEICHER AUF DEM PANEL` | PSRAM für den Capture, seine Flanken oder die 160KiB des Komprimierers |
+| `DURCH ARM BEENDET` | ARM während des Abrufs |
+
+Die Begleitdatei bleibt englisch; Beispiel und Zeilen:
+[The panel](LogicAnalyser.md#the-panel). Der Modus raw schreibt
+`sample rate` und `samples` und keine Zeile `changes`.
+
+Der Konsolen-Build meldet Fortschritt und Ende des Abrufs:
+
+```
+la get: 1586 blocks
+la get: 200/1586
+la saved BENCH/LA/LA007.SR bytes=412233 samples=2840113 rate=1000000Hz crc=ok
+la get: refused, the card is missing
+```
+
+Die Zeiten von Abruf und Speichern auf einem Panel und das
+Kompressionsverhältnis sind nicht gemessen.
+
+Code: `firmware/panel/main/panel_la.c`, `shared/la_sr/include/la_get.h`,
+`shared/la_sr/include/la_save.h`, `shared/la_sr/include/la_sr_cap.h`.
+Tests: `test/host/test_la_fetch.c`, `test/host/test_la_fmt_sr.c`,
+`test/host/test_iomcu_screen.c`.

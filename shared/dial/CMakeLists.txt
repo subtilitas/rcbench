@@ -8,13 +8,13 @@
 # host as well.  dk518_boot.c and dk518_draw.c are the Guition
 # JC3636K518C's boot face and reading faces, drawn at its own 360 x 360;
 # dk518_render_scene() draws a scene a node builds with the scene-only
-# builders of dial_scene.c.  dial_rtouch.c turns touch zones into the
-# encoder's detents and the screen button's PRESS and HOLD.  dkr_draw.c
-# draws the same scenes on the Waveshare ESP32-C6-Touch-LCD-1.47's 172 x 320
-# portrait display, its rings along the rounded outline, and dkr_land.c
-# the same scenes on its 320 x 172 landscape frame.
+# builders of dial_scene.c.  nui_frame.c, nui_draw.c and nui_build.c are
+# the touch nodes' bench-style screens: the band, buttons, lists, popup
+# lists, keys and cards on the Waveshare ESP32-S3-Touch-LCD-1.85's round
+# 360 x 360 glass and the Waveshare ESP32-C6-Touch-LCD-1.47's 172 x 320
+# and turned 320 x 172 frames, and the finger's gesture on them.
 set(SRCS dial_scene.c dial_draw.c dial_text.c dial_rings.c dial_button.c
-         dk518_boot.c dk518_draw.c dial_rtouch.c dkr_draw.c dkr_land.c)
+         dk518_boot.c dk518_draw.c nui_frame.c nui_draw.c nui_build.c)
 
 if(ESP_PLATFORM)
     # The Dial builds the theme alone of shared/ui: ui_theme.c needs gfx.h

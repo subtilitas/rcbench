@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The PASS and PASS_STAT pages of board 3.
+ * @brief The PASS and PASS_STAT pages of boards 3 and 4.
  *
  * See pass_page.h.
  *
@@ -11,7 +11,6 @@
 #include <string.h>
 
 #include "link_msg.h"
-#include "rsn_pins.h"
 
 _Static_assert(LINK_PA_CHANNELS == PASS_CHANNELS,
                "the pages and the decoder have 9 channels");
@@ -47,8 +46,8 @@ static uint16_t width(const pass_pin_t *p)
 static uint32_t glitch_sum(const pass_dec_t *d)
 {
     uint32_t s = 0u;
-    for (unsigned k = 0; k < PASS_CHANNELS; ++k) {
-        s += d->pin[PASS_IN_BIT(k)].glitches;
+    for (unsigned j = 0; j < PASS_CHANNELS; ++j) {
+        s += d->pin[PASS_IN_BIT(j)].glitches;
     }
     return s;
 }
@@ -62,7 +61,7 @@ static uint32_t glitch_sum(const pass_dec_t *d)
 static void stat_publish(pass_page_t *p, const pass_dec_t *d)
 {
     for (unsigned k = 0; k < PASS_CHANNELS; ++k) {
-        const pass_pin_t *in = &d->pin[PASS_IN_BIT(k)];
+        const pass_pin_t *in = &d->pin[PASS_IN_BIT(p->pair[k])];
         p->stat[LINK_PT_PERIOD(k)] = sat16(in->period_us);
         p->stat[LINK_PT_MISSED(k)] = sat16(in->missed - p->base_missed[k]);
         p->stat[LINK_PT_FRAMES(k)] =
@@ -78,10 +77,41 @@ void pass_page_init(pass_page_t *p, bool capture, uint32_t now_ms)
     for (unsigned k = 0; k < LINK_PA_CHANNELS; ++k) {
         p->source[k] = (uint16_t)LINK_PA_SRC_BENCH;
         p->pass[LINK_PA_SOURCE(k)] = (uint16_t)LINK_PA_SRC_BENCH;
+        p->pair[k] = (uint8_t)k;
     }
     p->capture = capture;
     p->win_start_ms = now_ms;
     p->pass[LINK_PA_FLAGS] = capture ? 0u : LINK_PA_F_NO_CAPTURE;
+}
+
+bool pass_page_outs(pass_page_t *p, const uint8_t out[LINK_PA_CHANNELS])
+{
+    uint8_t  pair[LINK_PA_CHANNELS];
+    uint16_t seen = 0u;
+    for (unsigned k = 0; k < LINK_PA_CHANNELS; ++k) {
+        pair[k] = pass_pair_of_pin(out[k]);
+        if (pair[k] == PASS_NO_PAIR || (seen & (1u << pair[k])) != 0u) {
+            /* A board table that is no permutation of the pairs: no
+             * channel may reach MIRROR. */
+            p->capture = false;
+            p->pass[LINK_PA_FLAGS] |= LINK_PA_F_NO_CAPTURE;
+            return false;
+        }
+        seen |= (uint16_t)(1u << pair[k]);
+    }
+    memcpy(p->pair, pair, sizeof(pair));
+    return true;
+}
+
+uint8_t pass_page_pair(const pass_page_t *p, unsigned k)
+{
+    return (k < LINK_PA_CHANNELS) ? p->pair[k] : (uint8_t)PASS_NO_PAIR;
+}
+
+uint8_t pass_page_out_pin(const pass_page_t *p, unsigned k)
+{
+    return (k < LINK_PA_CHANNELS)
+               ? (uint8_t)(PASS_PIN0 + 2u * p->pair[k]) : (uint8_t)0xFFu;
 }
 
 /**
@@ -178,8 +208,8 @@ uint8_t pass_stat_write(pass_page_t *p, uint8_t off, uint8_t n,
     }
     if (in[0] == 1u) {
         for (unsigned k = 0; k < PASS_CHANNELS; ++k) {
-            p->base_missed[k] = d->pin[PASS_IN_BIT(k)].missed;
-            p->base_frames[k] = d->pin[PASS_IN_BIT(k)].frames;
+            p->base_missed[k] = d->pin[PASS_IN_BIT(p->pair[k])].missed;
+            p->base_frames[k] = d->pin[PASS_IN_BIT(p->pair[k])].frames;
         }
         p->base_glitches = glitch_sum(d);
         stat_publish(p, d);
@@ -213,8 +243,8 @@ bool pass_page_tick(pass_page_t *p, const pass_dec_t *d, uint32_t now_ms)
     uint16_t lost = 0u;
     uint16_t glitch = 0u;
     for (unsigned k = 0; k < PASS_CHANNELS; ++k) {
-        const pass_pin_t *in  = &d->pin[(size_t)PASS_IN_BIT(k)];
-        const pass_pin_t *out = &d->pin[(size_t)PASS_OUT_BIT(k)];
+        const pass_pin_t *in  = &d->pin[(size_t)PASS_IN_BIT(p->pair[k])];
+        const pass_pin_t *out = &d->pin[(size_t)PASS_OUT_BIT(p->pair[k])];
         p->pass[LINK_PA_IN_US(k)]  = width(in);
         p->pass[LINK_PA_OUT_US(k)] = width(out);
         if (in->lost) {
@@ -304,8 +334,8 @@ bool pass_page_session(const kst_port_t *kst, const hitec_port_t *hitec,
            || esc_port_supply_hold(esc) || esc_port_pins(esc) != 0u;
 }
 
-uint16_t pass_page_busy(const outputs_t *o, const prog_port_t *pp,
-                        uint64_t other)
+uint16_t pass_page_busy(const pass_page_t *p, const outputs_t *o,
+                        const prog_port_t *pp, uint64_t other)
 {
     uint64_t taken = other | prog_port_pins(pp);
     if (o != NULL) {
@@ -318,7 +348,7 @@ uint16_t pass_page_busy(const outputs_t *o, const prog_port_t *pp,
     }
     uint16_t m = 0u;
     for (unsigned k = 0; k < LINK_PA_CHANNELS; ++k) {
-        if ((taken & ((uint64_t)1u << RSN_PIN_OUT(k))) != 0u) {
+        if ((taken & ((uint64_t)1u << pass_page_out_pin(p, k))) != 0u) {
             m |= (uint16_t)(1u << k);
         }
     }

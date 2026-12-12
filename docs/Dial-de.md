@@ -138,7 +138,7 @@ das Panel wendet sie an ([Das Panel](#das-panel)):
   ARM zurück, das unterwegs ist.
 - Kein BLE-Scan im Zustand ARMED: Die Funkzeit eines Scans würde dem Link
   fehlen, der den Knopf trägt. Die Regel gilt für den Scan des Dial, der
-  Knoten und der IMU. Ein Scan, der beim Schalten auf ARMED läuft, wird
+  Module und der IMU. Ein Scan, der beim Schalten auf ARMED läuft, wird
   beendet.
 - Navigation nur bei SAFE: Ein SELECT ist ein Tippen von einem Frame, es
   vollendet also kein 2s-Halten, und bei ARMED bewegt das Dial keinen Fokus
@@ -165,7 +165,7 @@ SHA-256-Summen in `SHA256SUMS`.
 
    ```bash
    python -m esptool --chip esp32s3 -p /dev/ttyACM0 -b 460800 \
-     write-flash 0x0 rcbench-dial-merged-0.24.0-rc3.bin
+     write-flash 0x0 rcbench-dial-merged-0.24.0-rc5.bin
    ```
 
    esptool 5 schreibt den Befehl `write-flash`, esptool 4 `write_flash`.
@@ -280,7 +280,7 @@ und sind die Schritte davor erledigt, trägt seine Karte dasselbe Halten
 ([Bildschirme, Die Schritte](Screens-de.md#die-schritte)).
 
 1. Das Dial ist gebunden und verbunden, der Prüfstand ist SAFE. Die Zeile
-   zeigt `Dial: 0.23.18. Release: 0.24.0-rc3.` und `2s HALTEN ZUM DIAL-UPDATE`.
+   zeigt `Dial: 0.23.18. Release: 0.24.0-rc5.` und `2s HALTEN ZUM DIAL-UPDATE`.
 2. Das Halten von 2s beendet den Knopf-Link des Dial. Das Panel verbindet
    sich mit dem Update-Dienst des Dial und sendet BEGIN: Art DIAL, Größe,
    Version und den SHA-256 des Images.
@@ -288,7 +288,7 @@ und sind die Schritte davor erledigt, trägt seine Karte dasselbe Halten
    und die Version. Dann zeigt es 30s lang `UPDATE`, `v0.23.18 AUF
    v0.24.0`, `DRÜCKEN: ANNEHMEN`, die verbleibenden Sekunden und
    `HALTEN: ABLEHNEN`. Vor der Antwort wird nichts gelöscht. Die
-   Versionen sind MAJOR.MINOR.PATCH: BLE OTA trägt kein rc, 0.24.0-rc3
+   Versionen sind MAJOR.MINOR.PATCH: BLE OTA trägt kein rc, 0.24.0-rc5
    lautet also `v0.24.0`.
    - Ein Druck der Bildschirmtaste, innerhalb von 1s losgelassen, nimmt an.
    - Ein Halten von 1s lehnt ab.
@@ -354,7 +354,7 @@ SETUP > WIRELESS > DIAL enthält die Zeilen des Dial
 0.5%, 1%, 2% oder 5% Gas (ab Werk 1%) und 0.5°, 1°, 2° oder 5° Hornwinkel (ab
 Werk 1°). Das erste Dial EIN startet Bluetooth LE auf dem ESP32-C6 des
 Boards, wie das erste IMU EIN; es läuft bis zum Neustart des Panels. Das
-Dial, die IMU und die Knoten sind Clients der Bluetooth-LE-Central des
+Dial, die IMU und die Module sind Clients der Bluetooth-LE-Central des
 Panels, mit einem Connect oder Scan zur Zeit zwischen ihnen.
 
 ### Suchen und Binden
@@ -399,7 +399,7 @@ ist sofort verloren, und bei ARMED ist dieser Verlust ein Fehler: SAFE,
 jeder Ausgang aus.
 
 Der Connect nach dem Binden startet sofort, wenn die Central frei ist. Eine
-IMU oder ein Knoten, EIN und an ein Gerät außer Reichweite gebunden, hält
+IMU oder ein Modul, EIN und an ein Gerät außer Reichweite gebunden, hält
 den einen Connect 5.000ms pro Versuch. Der Connect nach dem Binden nimmt
 den nächsten Zug des Hubs
 ([bleuart: der Hub](../protocols/bleuart/README.md#the-hub)): Ein

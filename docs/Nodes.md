@@ -33,6 +33,7 @@ the project's notice.
 | the packets, the UUIDs (universally unique identifiers), the control writes, the advertising, the 20ms windows | `protocols/rcnode`, no pin driver |
 | start-up, the once-a-second step, sleep and wake | `firmware/node/main/node_main.c` |
 | the battery and sleep decisions, under the host suite | `firmware/node/main/node_policy.c` |
+| the C6-Zero's status LED: the rules under the host suite, the WS2812 on the RMT | `shared/ncore/ncore_led.c`, `firmware/node/main/node_led.c` |
 | the GATT (generic attribute profile) server and the advertising on NimBLE | `firmware/node/main/node_ble.c` on the node core's peripheral, `firmware/nodecore/ble/nc_ble.c` |
 | the power role: the INA228, the windows, the accumulators | `firmware/node/main/node_pwr.c` |
 | the power role's search of the INA228's address and its shunt setting, under the host suite | `firmware/node/main/node_pwr_sens.c` |
@@ -49,7 +50,7 @@ the project's notice.
 | the panel's side of the node's own settings, under the host suite | `shared/ui/node_cfg_link.c` |
 | the display node's display and touch | `firmware/nodecore/lcd/nc_lcd.c` and `ili9341.c` (through `firmware/node/main/node_lcd.c`), `firmware/node/main/node_disp.c` |
 | the code the nodes and the Dial share: boards, display, touch, cell and latch, store, BLE base, role rules | [The node core](Nodes-core.md): `firmware/nodecore`, `shared/ncore` |
-| the round node's and the C6-1.47 node's faces, SETUP and angle role | [The round node's faces](Nodes-round.md), [The C6-1.47 node](Nodes-c6147.md) |
+| the round node's and the C6-1.47 node's faces, SETUP and angle role | [The round node's screens](Nodes-round.md), [The C6-1.47 node](Nodes-c6147.md) |
 | the console | `firmware/node/main/node_console.c` |
 | the servo role: the UART link to the Core2350B, the pump, the console's `srv` | `firmware/node/main/node_srv_link.c`, `firmware/node/main/node_srv.c` |
 | the servo node's safety decisions and its poll, under the host suite | `firmware/node/main/node_srv_policy.c`, `firmware/node/main/node_srv_poll.c` |
@@ -584,7 +585,8 @@ with role byte 3. The board is always on: no sleep, no timer wake.
 
 The pin orders come from the ES3C28P schematic; on a delivered board they
 are not known. IO21 and IO14 are driven low from the role's start. The
-servo role runs no power-node screen.
+servo role runs its own screen
+([The servo node's screen](#the-servo-nodes-screen)), not the power node's.
 
 ### The link to the Core2350B
 
@@ -599,12 +601,25 @@ first frame is taken, and noise ends as one refused frame at its 0x00.
 
 | Exchange | Every |
 | --- | --- |
-| IDENTITY: board 3, protocol 4.41 or later | after each link-up; another board or an older protocol is refused |
+| IDENTITY: board 3 or 4, protocol 4.41 or later | after each link-up; another board or an older protocol is refused |
 | write CONTROL: ARM and THROTTLE | 50ms |
 | read STATUS, 10 registers | 500ms; 50ms while a fault bit is set or an ARM waits |
 | read POWER, 6 registers | 100ms |
 | read SUPPLY, 18 registers | 100ms |
 | read SENSE_WIN_A and SENSE_WIN_B, 32 registers each | 50ms |
+| read PASS, 31 registers | 50ms, board 3, board 4 from 4.46 |
+| read CHANNELS and CHANNELS_HI, 8 registers each | 50ms, board 4 before 4.46 |
+| read BENCH, 13 registers | 50ms while an output is bound as a throttle |
+| read PASS_STAT, 29 registers | 500ms, board 3, board 4 from 4.46 |
+| read OUTPUTS, OUTPUTS_HI, CHAN_CFG and CHAN_CFG_HI, 32 registers each | 1000ms |
+| read PROG, 28 registers | 1000ms |
+| write POWER: RAIL or PORT_WANT, and on board 3 SUPPLY OUTPUT, from the screen | an ON after a 2s hold, sent once; an OFF on the press, before every read and repeated until answered; POWER and SUPPLY read again after each |
+
+### The servo node's screen
+
+The ES3C28P's screen ([The servo node's screen](Nodes-servo.md)) shows
+the IOmcu's outputs and switches the rail and the ports through POWER: an
+ON after a 2s hold under the conditions an ARM needs, an OFF on the press.
 
 ### Safety on the servo node
 
@@ -623,7 +638,7 @@ answer is given up then, so ARM 0 after a SAFE and THROTTLE 0 after the
 | Event | Servo node does |
 | --- | --- |
 | no KEEPALIVE since the start (STANDALONE) | no heartbeat edge; ARM 0; every ARM refused |
-| a KEEPALIVE without the STOP flag, the Core2350B answering as board 3 | an edge on IO21 every 20ms |
+| a KEEPALIVE without the STOP flag on an accepted link, the Core2350B answering as board 3 | an edge on IO21 every 20ms |
 | no KEEPALIVE for 300ms | PANEL LOST: edges stop, the all-off writes; latched until an ARM is taken |
 | a Bluetooth LE disconnect | the same at once |
 | STOP, or a KEEPALIVE with the STOP flag | the same at once, latched as STOP |
@@ -632,13 +647,17 @@ answer is given up then, so ARM 0 after a SAFE and THROTTLE 0 after the
 | no answer for 3000ms | IO14 high for 10ms, once each silence: the Core2350B restarts with its arm latch set |
 | the Core2350B refuses CONTROL's ARM while ARMED | SAFE, the all-off writes |
 
-An ARM is taken with a Bluetooth LE link, a KEEPALIVE in the last 300ms
+An ARM, after the 2s hold on the node's ARM card
+([The ARM card](Nodes-servo.md#the-arm-card)), is taken with a link, a KEEPALIVE in the last 300ms
 without the STOP flag, the Core2350B answering as board 3, and the all-off
 writes answered. The switch to ARMED follows the panel's
 ([The first switch to ARMED after a stop](Safety.md#the-first-switch-to-armed-after-a-stop)):
 the edges resume, the node waits 100ms, then reads STATUS every 50ms until
 the heartbeat fault reads clear, and writes CLEAR (0x5AFE) and then ARM.
 A line not trusted 300ms after the ARM gives the switch up: SAFE.
+
+Its link to the panel: [The panel's link](Nodes-servo.md#the-panels-link),
+[The panel and the servo node](Nodes-servo.md#the-panel-and-the-servo-node).
 
 
 The node advertises as `rcbench-pwr-XXXX` or `rcbench-bal-XXXX`, the last two bytes of its address
@@ -651,9 +670,9 @@ its own.
 
 | Characteristic | Properties | Content |
 | --- | --- | --- |
-| STREAM | NOTIFY | power: windows every 20ms, accumulators and run extremes every 500ms; balance: a report every 250ms; both: the STATUS packet every 1000ms |
+| STREAM | NOTIFY | power: windows every 20ms, accumulators and run extremes every 500ms; balance: a report every 250ms; angle: a frame every 20ms; servo: its state every 100ms, and the rail packet beside it after SRV_PWREP; every role: the STATUS packet every 1000ms |
 | STATUS | READ, NOTIFY | battery, flags, firmware version, counters, every 1000ms |
-| CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN with a tag of 1 to 255, SLEEP, OFF; LANG (0 English, 1 German) and SHUNT (50 to 10,000µΩ) on the power node; BLADES (1 to 12) and RPM on the balance node |
+| CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN with a tag of 1 to 255, SLEEP, OFF; LANG (0 English, 1 German) and SHUNT (50 to 10,000µΩ) on the power node; BLADES (1 to 12) and RPM on the balance node; SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE, SRV_PWREP, SRV_POWER and LANG on the servo node |
 | INFO | READ | protocol, role, board, address; the INA228's address found (0 none), ADCRANGE and shunt (0 on the balance node) |
 
 A write the role does not take, or of another length, is refused with ATT
@@ -680,7 +699,7 @@ role or the servo role.
 
 | Node | Chip | Release files | Page |
 | --- | --- | --- | --- |
-| round node (ESP32-S3-Touch-LCD-1.85) | ESP32-S3, 16MB flash | `rcbench-node-ws185-merged-<version>.bin` for USB, `rcbench-node-ws185-<version>.bin` for the update over Bluetooth LE | [The round node's faces](Nodes-round.md) |
+| round node (ESP32-S3-Touch-LCD-1.85) | ESP32-S3, 16MB flash | `rcbench-node-ws185-merged-<version>.bin` for USB, `rcbench-node-ws185-<version>.bin` for the update over Bluetooth LE | [The round node's screens](Nodes-round.md) |
 | C6-1.47 node | ESP32-C6, 8MB flash | `rcbench-node-c6147-merged-<version>.bin`, `rcbench-node-c6147-<version>.bin` | [The C6-1.47 node](Nodes-c6147.md) |
 
 Each file has a `.sig` file. POWER NODE's row of UPDATES picks the
@@ -892,10 +911,9 @@ node checks the kind again at BEGIN and the head again before it writes.
    1,572,864 bytes (0x180000) and the version. A power node refuses a
    balance image and the reverse. Nothing is erased yet.
 3. The node waits 30s for its BOOT key (GPIO9; IO0 on the display node)
-   held 1s. The C6 node shows
-   nothing; the WS2812 is not driven, and the central tells the user to
-   press BOOT. No hold in 30s refuses. A key already down when the window
-   opens counts only after it is released.
+   held 1s; the C6-Zero's LED blinks white ([status LED](Nodes-led.md)).
+   The central tells the user to press BOOT. No hold in 30s refuses. A key
+   already down when the window opens counts only after it is released.
 4. Held: the node takes the image's first 296 bytes and checks that they
    name its chip (ESP32-C6, or ESP32-S3 on the display node) and its own
    role (`DEVOTA_ROLE`, after
@@ -953,7 +971,7 @@ balance node's 680,512 bytes, 43.3%, with the ADXL345 path.
 
 ## Building and flashing
 
-The build chooses the image (`main/Kconfig.projbuild`): its update kind and the role it starts in without a stored one (`main/node_role.c`, `main/node_roles.c`, the node core's `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (kind 2, default power) and `rcbench-node-bal` (kind 3, default balance) on the C6-Zero offer both roles, `rcbench-node-display` (kind 4) power only, `rcbench-node-ws185` (kind 6, default power) and `rcbench-node-c6147` (kind 7, default angle) power and angle, the servo node (kind 0, USB only) servo only: it drives the Core2350B's RUN and heartbeat pins, which only its board is wired for.
+The build chooses the image (`main/Kconfig.projbuild`): its update kind and the role it starts in without a stored one (`main/node_role.c`, `main/node_roles.c`, the node core's `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (kind 2, default power) and `rcbench-node-bal` (kind 3, default balance) on the C6-Zero offer both roles, `rcbench-node-display` (kind 4) power only, `rcbench-node-ws185` (kind 6, default power) and `rcbench-node-c6147` (kind 7, default angle) power and angle, the servo node (kind 0, USB only) servo only: it drives the Core2350B's RUN and heartbeat pins, which only its board is wired for. Every image carries the role record (`DEVOTA_ROLE`, magic 0x52626372, kind, protocol 1) at byte 288 of the application image, the servo node's with kind 0; readers such as the web flasher and the Android app tell the servo node's image from the display node's (kind 4) by it. A servo node image of v0.24.0-rc5 or earlier has no record and reads as a display node image.
 The role is kept in NVS (namespace "node", key "role"); the console's `role pwr` or `role bal` or the panel's CONTROL write ROLE (0x0C, [protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md)) from NODE ROLE in SETUP > WIRELESS ([The role](Nodes-setup.md#the-role)) sets it, and the node restarts in it 200ms later.
 A role the image does not offer is refused, and so is a change while the running role holds the node busy (a pack on the power node's XT60) or a firmware update runs. Without a stored role the default starts. [The node core](Nodes-core.md#roles) holds the table of images and the rules.
 A C6 node keeps taking the image of its update kind whatever role it runs; CONFIG names the kind (bits 4-7), and the panel's UPDATES sends the image of that kind from either node row (`devimg_node_image()` in `shared/devupd/devimg.c`).
@@ -1123,11 +1141,8 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
   node's SETUP at its next link
   ([Nodes-setup](Nodes-setup.md#current-limitations)).
 
-- The servo node has no panel packets and no control ops of its own yet in
-  `protocols/rcnode`: its KEEPALIVE, STOP, ARM, SAFE and THROTTLE come
-  from the console (`srv ka`, `srv stop`) only, and the panel lists no
-  servo node. It has no screen of its own and does not update the
-  Core2350B's image.
+- The servo node takes no THROTTLE over Bluetooth LE and does not update
+  the Core2350B.
 
 - The panel connects to the power node and to the balance node (SETUP >
   WIRELESS, [Balancing](Balance.md#measuring-with-the-balance-node)).
@@ -1149,7 +1164,7 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
 - A lost conversion loses the open balance report; a full driver pool loses
   it and at least 80ms of samples (`errors`, `resets` in STATUS).
 - The balance node holds its ADXL on 3V3 while it sleeps: 350µA.
-- The WS2812 is not driven. Its current at idle is not measured.
+- The C6-Zero's WS2812 idle current, awake and asleep, is not measured ([status LED](Nodes-led.md)).
 - The update's rate over Bluetooth LE and a rollback are not measured.
 - A node checks an image's kind, chip and segments, not its origin: a
   central in range can offer any image of the node's role, older ones

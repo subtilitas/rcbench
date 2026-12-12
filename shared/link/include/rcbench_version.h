@@ -36,7 +36,7 @@
  * release candidate is tagged vMAJOR.MINOR.PATCH-rcN, is always a GitHub
  * pre-release and sorts below its final release.
  */
-#define RCBENCH_VERSION_RC 3
+#define RCBENCH_VERSION_RC 5
 
 /** @brief The inner step of RCBENCH_STRINGIFY(): turns the token @p x into a string. */
 #define RCBENCH_STRINGIFY_(x) #x
@@ -51,7 +51,7 @@
 #define RCBENCH_VERSION_RC_SUFFIX ""
 #endif
 
-/** @brief "0.24.0-rc3", for anything that prints it rather than sends it. */
+/** @brief "0.24.0-rc5", for anything that prints it rather than sends it. */
 #define RCBENCH_VERSION_STRING              \
     RCBENCH_STRINGIFY(RCBENCH_VERSION_MAJOR) "." \
     RCBENCH_STRINGIFY(RCBENCH_VERSION_MINOR) "." \

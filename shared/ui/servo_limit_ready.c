@@ -40,6 +40,7 @@
 #include "sensors_rows.h"
 #include "servo_angle_pick.h"
 #include "servo_limrun.h"
+#include "servo_node_target.h"
 #include "settings.h"
 #include "supply_screen.h"
 #include "ui_setlist.h"
@@ -298,6 +299,14 @@ bool lim_seq_fixes(const char *why)
 
 const char *lim_hold_blocked(limrun_row_t *row)
 {
+    /* A node target: refused, never a local output instead. */
+    const char *node = servo_node_target_arm_refusal();
+    if (node != NULL) {
+        if (row != NULL) {
+            *row = LRR_PORT;
+        }
+        return node;
+    }
     for (int k = 0; k < LK_COUNT; ++k) {
         const char *why = check(k);
         if (why != NULL && !lim_seq_fixes(why)) {

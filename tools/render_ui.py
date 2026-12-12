@@ -80,6 +80,8 @@ SOURCES = [
     "test/host/render_imu.c",
     # The QR scanner: SETUP > SENSORS > SCANNER handed a view, SETUP CODE.
     "test/host/render_scanner.c",
+    # IOMCU: the panel's view of the IOmcu handed in.
+    "test/host/render_iomcu.c",
     # ABOUT: the IOmcu's version named, the column scrolled.
     "test/host/render_about.c",
     # The label printer: SETUP > WIRELESS > PRINTER handed a view, SEARCH.
@@ -183,6 +185,16 @@ SCREENS = {
     # The BALANCE pane with a balance node linked, both runs of the
     # two-run method taken and the correction solved.
     "motor-balance": ("motor-balance.png", "motor", "dark"),
+    # Its step line: no node bound on a SAFE bench; a node, the rotor
+    # still (step 1); the baseline taken, stopped for the trial mass
+    # (step 3); the trial refused for its rpm; four runs on an 11-blade
+    # EDF (step 4); the blade count's keypad on a SAFE bench.
+    "motor-balance-nonode": ("motor-balance-nonode.png", "motor", "dark"),
+    "motor-balance-step1": ("motor-balance-step1.png", "motor", "dark"),
+    "motor-balance-ref": ("motor-balance-ref.png", "motor", "dark"),
+    "motor-balance-abort": ("motor-balance-abort.png", "motor", "dark"),
+    "motor-balance-edf": ("motor-balance-edf.png", "motor", "dark"),
+    "motor-balance-keypad": ("motor-balance-keypad.png", "motor", "dark"),
     # An IOmcu that has refused link frames: the count after the
     # error count in the header strip, with the link up.
     "motor-refused": ("motor-refused.png", "motor", "dark"),
@@ -198,6 +210,9 @@ SCREENS = {
     # The PORT button's list over the left card: OUTPUTS and PROG PORT 1
     # to 4.
     "servo-port": ("servo-port.png", "servo",      "dark"),
+    # The same list with SERVO NODE ON and a board 4 node linked: NODE S1
+    # to S9 as 3 x 3 keys right of the local entries.
+    "servo-port-node": ("servo-port-node.png", "servo", "dark"),
     # The same bench ARMED: DISARM, the dial live.
     "servo-armed": ("servo-armed.png", "servo", "dark"),
     # The INA3221 as the servo rail's meter: its name over the plot and
@@ -813,6 +828,10 @@ SCREENS = {
                                  "scan-code", "dark"),
     # ABOUT from PANEL's About rcbench: its top, scrolled 8 rows to the
     # licences and the trademark notice, and its end.
+    # IOMCU: the normal image with the install's hold, and the logic
+    # analyser image with a capture held and saved.
+    "iomcu": ("iomcu.png", "iomcu", "dark"),
+    "iomcu-la": ("iomcu-la.png", "iomcu", "dark"),
     "setup-about": ("setup-about.png", "about", "dark"),
     "setup-about-licences": ("setup-about-licences.png", "about", "dark"),
     "setup-about-end": ("setup-about-end.png", "about", "dark"),
@@ -919,6 +938,8 @@ SCREENS = {
     "balance-rig": ("balance-rig.png", "balance", "dark"),
     "balance-aircraft": ("balance-aircraft.png", "balance", "dark"),
     "balance-edf": ("balance-edf.png", "balance", "dark"),
+    # An 11-blade ducted fan, the count's two-digit numbers round the duct.
+    "balance-edf11": ("balance-edf11.png", "balance", "dark"),
     # A balance node linked: its readings, and ADD and WHERE from the runs
     # taken on MOTOR & ESC.
     "balance-node": ("balance-node.png", "balance", "dark"),
@@ -1086,6 +1107,13 @@ SCREENS = {
     "setup-wireless-ang": ("setup-wireless-ang.png", "setup", "dark"),
     "setup-wireless-ang-zero": ("setup-wireless-ang-zero.png", "setup",
                                 "dark"),
+    # SETUP > WIRELESS on the SERVO NODE entry: the node linked on board 4
+    # at protocol 4.47, ARMED, the heartbeat on, the rail on at 6.02V from
+    # 14.95V, S1 and S3 on; and the node SAFE, the list dragged to its end,
+    # ARM NODE and SAFE NODE in view.
+    "setup-wireless-srv": ("setup-wireless-srv.png", "setup", "dark"),
+    "setup-wireless-srv-arm": ("setup-wireless-srv-arm.png", "setup",
+                               "dark"),
     # SEARCH, opened by BOUND NODE of the power node: two nodes found, the
     # first bound; the second tapped, its bind question open; and opened
     # by SCAN FOR DIAL, the scan 7s from its end.
@@ -1183,7 +1211,7 @@ MIN_SHAPE = 8
 # network and shut by the gate, and the reminder's hold shut.  The same
 # shape as SCREENS, with no committed file.
 FIT_ONLY = {
-    # tools/video's views of the SERVO hub, RUDDER and its ANGLE SOURCE
+    # The videos' views of the SERVO hub, RUDDER and its ANGLE SOURCE
     # list with the tester on the rbmod carrier's PROG PORT 1.
     "servo-hub-rbmod-port": (None, "servo", "dark"),
     "servo-rudder-rbmod": (None, "servo", "dark"),
@@ -1213,6 +1241,7 @@ FIT_ONLY = {
     "help-setup-wireless-pnode": (None, "setup", "dark"),
     "help-setup-wireless-bal": (None, "setup", "dark"),
     "help-setup-wireless-ang": (None, "setup", "dark"),
+    "help-setup-wireless-srv": (None, "setup", "dark"),
     "help-setup-wireless-printer": (None, "setup", "dark"),
     "help-setup-wireless-search": (None, "setup", "dark"),
     "help-setup-wireless-search-2": (None, "setup", "dark"),
@@ -1339,6 +1368,15 @@ FIT_ONLY = {
     # The mode chip of a build with RCBENCH_TOUCH_INJECTOR, an injector
     # attached.
     "band-inject":      (None, "overview", "dark"),
+    # The mode chip of the IOmcu on its logic analyser image.
+    "band-la":          (None, "overview", "dark"),
+    # IOMCU's other states: a raw capture waiting while a save fetches,
+    # recording while the fetch waits, no capture while the files are
+    # written, and a save that found no card.
+    "iomcu-la-wait":    (None, "iomcu", "dark"),
+    "iomcu-la-run":     (None, "iomcu", "dark"),
+    "iomcu-la-idle":    (None, "iomcu", "dark"),
+    "iomcu-la-failed":  (None, "iomcu", "dark"),
     "band-armed-servo": (None, "overview", "dark"),
     "band-armed-all":   (None, "overview", "dark"),
     "band-armed-sim":   (None, "overview", "sim"),

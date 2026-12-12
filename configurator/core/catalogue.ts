@@ -764,16 +764,16 @@ const BREAKOUT_LABELS: Record<number, string> = {
 };
 
 const PAD_ROWS: Array<[number, string, number | null, number]> = [
-  [1, 'GP0', 0, 44], [2, 'GP1', 1, 45], [3, 'GND', null, 94], [4, 'GP2', 2, 46],
-  [5, 'GP3', 3, 47], [6, 'GP4', 4, 48], [7, 'GP5', 5, 49], [8, 'GND', null, 95],
-  [9, 'GP6', 6, 50], [10, 'GP7', 7, 51], [11, 'GP8', 8, 52], [12, 'GP9', 9, 53],
-  [13, 'GND', null, 96], [14, 'GP10', 10, 54], [15, 'GP11', 11, 55], [16, 'GP12', 12, 56],
-  [17, 'GP13', 13, 57], [18, 'GND', null, 97], [19, 'GP14', 14, 58], [20, 'GP15', 15, 59],
-  [21, 'GP16', 16, 60], [22, 'GP17', 17, 61], [23, 'GND', null, 98], [24, 'GP18', 18, 62],
-  [25, 'GP19', 19, 63], [26, 'GP20', 20, 64], [27, 'GP21', 21, 65], [28, 'GND', null, 99],
-  [29, 'GP22', 22, 66], [30, 'RUN', null, 100], [31, 'GP26', 26, 67], [32, 'GP27', 27, 68],
-  [33, 'GND', null, 101], [34, 'GP28', 28, 69], [35, 'VREF', null, 102], [36, '3V3', null, 103],
-  [37, '3V3_EN', null, 104], [38, 'GND', null, 105], [39, 'VSYS', null, 106], [40, 'VBUS', null, 107],
+  [1, 'GP0', 0, 45], [2, 'GP1', 1, 46], [3, 'GND', null, 95], [4, 'GP2', 2, 47],
+  [5, 'GP3', 3, 48], [6, 'GP4', 4, 49], [7, 'GP5', 5, 50], [8, 'GND', null, 96],
+  [9, 'GP6', 6, 51], [10, 'GP7', 7, 52], [11, 'GP8', 8, 53], [12, 'GP9', 9, 54],
+  [13, 'GND', null, 97], [14, 'GP10', 10, 55], [15, 'GP11', 11, 56], [16, 'GP12', 12, 57],
+  [17, 'GP13', 13, 58], [18, 'GND', null, 98], [19, 'GP14', 14, 59], [20, 'GP15', 15, 60],
+  [21, 'GP16', 16, 61], [22, 'GP17', 17, 62], [23, 'GND', null, 99], [24, 'GP18', 18, 63],
+  [25, 'GP19', 19, 64], [26, 'GP20', 20, 65], [27, 'GP21', 21, 66], [28, 'GND', null, 100],
+  [29, 'GP22', 22, 67], [30, 'RUN', null, 101], [31, 'GP26', 26, 68], [32, 'GP27', 27, 69],
+  [33, 'GND', null, 102], [34, 'GP28', 28, 70], [35, 'VREF', null, 103], [36, '3V3', null, 104],
+  [37, '3V3_EN', null, 105], [38, 'GND', null, 106], [39, 'VSYS', null, 107], [40, 'VBUS', null, 108],
 ];
 
 const pads: Pad[] = PAD_ROWS.map(([n, print, gpio, line]): Pad => {
@@ -1063,14 +1063,14 @@ const wires: Wire[] = [
     signal: SDA,
     note: t('One bus for all sensors, 400kHz. No output on GPIO 16 or GPIO 17.', 'Ein Bus für alle Sensoren, 400kHz. Kein Ausgang auf GPIO 16 oder GPIO 17.'),
     when: { has: 'ina3221' }, stage: 3, route: { kind: 'R', lane: 7 }, pin: 'default',
-    src: repo('docs/FirstRun.md', 601, '| SDA | GPIO 16 (pad 21) |'),
+    src: repo('docs/FirstRun.md', 603, '| SDA | GPIO 16 (pad 21) |'),
   },
   {
     n: 27, kind: 'wire', a: 'pad.22', b: 'ina3221.SCL', net: 'scl', cls: 'scl',
     signal: SCL,
     note: null,
     when: { has: 'ina3221' }, stage: 3, route: { kind: 'R', lane: 8 }, pin: 'default',
-    src: repo('docs/FirstRun.md', 602, '| SCL | GPIO 17 (pad 22) |'),
+    src: repo('docs/FirstRun.md', 604, '| SCL | GPIO 17 (pad 22) |'),
   },
   {
     n: 28, kind: 'wire', a: 'pdmini.OP', b: 'ina3221.C1A', net: 'pd_out', cls: 'power',
@@ -1425,7 +1425,7 @@ const functions: Fn[] = [
     id: 'profiles', group: 'bench',
     name: t('Browse and search the ESC profiles: 74 families, 462 models', 'ESC-Profile durchsuchen: 74 Familien, 462 Modelle'),
     // No statement of a run of the list on a panel.
-    needs: [], src: repo('STATUS.md', 1922, '74 families, 462 models, from 155 manuals'),
+    needs: [], src: repo('STATUS.md', 2074, '74 families, 462 models, from 155 manuals'),
   },
   {
     id: 'wifi', group: 'bench',
@@ -1491,12 +1491,12 @@ const functions: Fn[] = [
     // "ESC STICK beeps" names the source and with it the parts.
     needs: ['pdmini'], needsBy: { option: 'stickBeep', parts: { tap: ['sim', 'tap'], ina3221: ['ina3221'] } },
     drives: 'esc', forces: { escPower: 'pd' },
-    src: repo('STATUS.md', 1932, 'PROGRAM runs 26 of the 74 profiles'),
+    src: repo('STATUS.md', 2084, 'PROGRAM runs 26 of the 74 profiles'),
   },
   {
     id: 'tap', group: 'esc',
     name: t('Detect ESC beeps with the phase tap', 'ESC-Pieptöne mit dem Phasenabgriff erfassen'),
-    needs: ['sim', 'tap'], drives: 'esc', src: repo('STATUS.md', 1807, 'Phase tap (ESC tones)'),
+    needs: ['sim', 'tap'], drives: 'esc', src: repo('STATUS.md', 1853, 'Phase tap (ESC tones)'),
   },
   {
     id: 'supply', group: 'bench',
@@ -1596,7 +1596,7 @@ const checks: Check[] = [
       'Both boards run the same release. With different protocol versions the panel shows "Protocol versions do not match. ARMED is blocked."',
       'Beide Platinen laufen mit demselben Release. Bei verschiedenen Protokollversionen zeigt das Panel „Protokollversionen passen nicht zusammen. ARMED ist gesperrt.“',
     ),
-    when: null, src: repo('docs/Link.md', 147, 'Protocol versions do not match. ARMED is blocked.'),
+    when: null, src: repo('docs/Link.md', 148, 'Protocol versions do not match. ARMED is blocked.'),
   },
   {
     id: 'servo-pin', kind: 'note',
@@ -1628,7 +1628,7 @@ const checks: Check[] = [
   {
     id: 'ina3221-pullups', kind: 'unknown',
     text: t('Pull-ups with the INA3221 on the bus: the sources disagree. The build guide lists none, because the INA3221 board carries 10kΩ pull-ups. docs/FirstRun.md lists 2.2kΩ from SDA and from SCL to 3V3 (pad 36) as well. The drawing follows the build guide. No measurement of the bus at 400kHz is stated.', 'Pull-ups mit dem INA3221 am Bus: Die Quellen widersprechen sich. Die Bauanleitung nennt keine, weil die INA3221-Platine 10-kΩ-Pull-ups trägt. docs/FirstRun.md nennt zusätzlich je 2,2kΩ von SDA und SCL nach 3V3 (Pad 36). Die Zeichnung folgt der Bauanleitung. Eine Messung des Busses bei 400kHz ist nicht angegeben.'),
-    when: { has: 'ina3221' }, src: repo('docs/FirstRun.md', 603, '| Pull-ups | 2.2kΩ from SDA and from SCL | 3V3 (pad 36) |'),
+    when: { has: 'ina3221' }, src: repo('docs/FirstRun.md', 605, '| Pull-ups | 2.2kΩ from SDA and from SCL | 3V3 (pad 36) |'),
   },
   {
     id: 'matek-pullup', kind: 'measure',
@@ -1950,7 +1950,7 @@ const notInRelease: Catalogue['notInRelease'] = [
 // ---------------------------------------------------------------------------
 
 const pinDefaults: PinDefault[] = [
-  { signal: 'heartbeat', gpio: 3, pad: 5, choice: 'fixed', role: 'input', allowed: [3], src: repo(IOMCU_PINS, 73, '#define IOMCU_HEARTBEAT_PIN 3') },
+  { signal: 'heartbeat', gpio: 3, pad: 5, choice: 'fixed', role: 'input', allowed: [3], src: repo(IOMCU_PINS, 82, '#define IOMCU_HEARTBEAT_PIN 3') },
   {
     signal: 'sda', gpio: 16, pad: 21, choice: 'default', role: 'bus',
     // settings_sense_sda_valid(): −1 and the SDA pins whose pair is free.

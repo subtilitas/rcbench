@@ -292,7 +292,8 @@ static bool is_node_text(const char *why)
 {
     return why != NULL
            && (why == TR(RA_NODE_UNLINKED) || why == TR(RA_NODE_STEEP)
-               || why == TR(RA_NODE_UNCAL) || why == TR(RA_NODE_BAT));
+               || why == TR(RA_NODE_UNCAL) || why == TR(RA_NODE_BAT)
+               || why == TR(RA_NODE_WARM));
 }
 
 /* 5 nodes found, the bound one the fifth: it is listed first, lit, and a
@@ -410,6 +411,15 @@ TEST_CASE(rudder_auto_refuses_an_unlinked_steep_or_uncalibrated_node)
     CHECK_EQ(r.st, (uint8_t)RDY_BAD);
     CHECK_STR_EQ(r.value, "NODE NOT CALIBRATED");
     CHECK(rauto_hold_blocked(NULL) == TR(RA_NODE_UNCAL));
+
+    /* Warming up is amber: the run goes, ZERO waits. */
+    g_n.flags = RCNODE_ANF_NO_YAW | RCNODE_ANF_WARMING;
+    node_now();
+    CHECK(rauto_ready_row(RAR_ANGLE, &r));
+    CHECK_EQ(r.st, (uint8_t)RDY_WARN);
+    CHECK_STR_EQ(r.value, "NODE WARMING UP");
+    CHECK(r.why == TR(RA_NODE_WARM));
+    CHECK(!is_node_text(rauto_hold_blocked(NULL)));
 
     g_n.flags = RCNODE_ANF_NO_YAW;
     g_n.bat_flags = RCNODE_ST_BAT_LOW;
@@ -541,7 +551,8 @@ TEST_CASE(the_node_tags_fit_20_cells)
 {
     static const ui_text_id_t k_full[] = { TX_RA_NODE_UNLINKED,
                                            TX_RA_NODE_STEEP,
-                                           TX_RA_NODE_UNCAL, TX_RA_NODE_BAT };
+                                           TX_RA_NODE_UNCAL, TX_RA_NODE_BAT,
+                                           TX_RA_NODE_WARM };
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
         ui_text_set_language((ui_lang_t)lang);
         for (size_t i = 0; i < sizeof k_full / sizeof k_full[0]; ++i) {

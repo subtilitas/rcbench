@@ -1085,6 +1085,14 @@ uint64_t esc_port_pins(const esc_port_t *p)
     return p != NULL && p->has_pin ? (uint64_t)1u << p->pin : 0u;
 }
 
+uint64_t esc_port_target_pins(const esc_port_t *p)
+{
+    return p != NULL && p->state != (uint8_t)LINK_ESC_FREE
+                   && p->pin <= OUT_MAX_PIN
+               ? (uint64_t)1u << p->pin
+               : 0u;
+}
+
 bool esc_port_supply_hold(const esc_port_t *p)
 {
     return p != NULL && p->state != (uint8_t)LINK_ESC_FREE;

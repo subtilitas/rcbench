@@ -84,7 +84,7 @@ void nc_lcd_size(int *w, int *h);
  *        queued before it.  The next flush must send a whole frame drawn
  *        for the new size.
  * @param turn 0 portrait, 1 USB-C at the left, 2 USB-C at the right
- *             (dkr_face.h's DKR_TURN_*); another is refused
+ *             (nui.h's NUI_TURN_*); another is refused
  * @return true when the display took the command
  */
 bool nc_lcd_turn(unsigned turn);

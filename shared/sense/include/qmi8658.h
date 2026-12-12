@@ -27,18 +27,26 @@
  * 64 or 128 samples per sensor) and FIFO_rd_mode (bit 7).  FIFO_STATUS
  * holds full, watermark, overflow and not-empty in bits 7-4, and the two
  * high bits of the sample count in bits 1-0; FIFO_SMPL_CNT holds the low 8.
- * Table 35 gives the count in bytes.  A read (Section 8.1, Section 5.9.5
- * CTRL_CMD_REQ_FIFO): CTRL9 = 05h, wait for STATUSINT bit 7 (CmdDone),
- * read FIFO_DATA until the FIFO is empty, then write FIFO_CTRL with
- * FIFO_rd_mode 0.  Section 8.1 names the command 0Dh; Table 33 and Section
- * 5.9.5 give 05h, and this code takes 05h.  With the accelerometer alone
- * enabled one sample is 6 bytes: AX_L AX_H AY_L AY_H AZ_L AZ_H (Section
- * 8.1).
+ * The count is in words of 2 bytes: the QMI8658A datasheet Rev A
+ * (files.waveshare.com/upload/5/5f/QMI8658A_Datasheet_Rev_A.pdf, Section
+ * 8.4) gives bytes = 2 x count, and the FIFO's 1536 bytes need the factor
+ * in a 10-bit count.  Table 35 of the C sheet says bytes; a read of that
+ * many bytes takes half the FIFO and leaves a part sample behind, so the
+ * next read starts 3 bytes into a sample.  A read (Rev A Section 8.8):
+ * FIFO_SMPL_CNT and FIFO_STATUS first, CTRL9 = 05h (CTRL_CMD_REQ_FIFO),
+ * wait for STATUSINT bit 7 (CmdDone), CTRL9 = 00h (the acknowledgement),
+ * read FIFO_DATA for the counted bytes, then write FIFO_CTRL with
+ * FIFO_rd_mode 0.  CTRL9 = 04h (CTRL_CMD_RST_FIFO, Section 5.10.6.2)
+ * empties the FIFO.  Section 8.1 of the C sheet names the command 0Dh;
+ * Table 33 and Section 5.9.5 give 05h, and this code takes 05h: on the
+ * QMI8658A 0Dh is CTRL_CMD_CONFIGURE_PEDOMETER (Rev A Table 28).  With the
+ * accelerometer alone enabled one sample is 6 bytes: AX_L AX_H AY_L AY_H
+ * AZ_L AZ_H (Section 8.1).
  *
  * Temperature (Section 3.8, Table 21): 16 bits, 256 LSB/°C.
  *
  * This code writes nothing by itself: qmi8658_setup_acc() lists the writes
- * and the caller sends them.  It has not run on hardware.
+ * and the caller sends them.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -167,8 +175,18 @@ typedef struct {
     bool     wtm;        /**< the watermark is hit */
     bool     overflow;   /**< a sample was lost to a full FIFO */
     bool     not_empty;  /**< the FIFO holds data */
-    uint16_t bytes;      /**< the sample count, 0 to 1023 bytes */
+    uint16_t words;      /**< the 10-bit count, words of 2 bytes */
+    uint16_t bytes;      /**< the content, 2 x words: 0 to 2046 bytes */
 } qmi8658_fifo_status_t;
+
+/** @brief The guard's verdict on one batch of samples. */
+typedef enum {
+    QMI8658_BATCH_OK = 0,  /**< whole accelerometer samples, it seems */
+    QMI8658_BATCH_EMPTY,   /**< no samples */
+    QMI8658_BATCH_MAG,     /**< a sample's |g| outside 0.5g to 1.5g */
+    QMI8658_BATCH_AXIS,    /**< the dominant axis differs in the batch,
+                                or from the axis held and not yet settled */
+} qmi8658_batch_t;
 
 /** @brief One accelerometer sample as the part gives it, in LSB. */
 typedef struct {
@@ -276,9 +294,69 @@ size_t qmi8658_power_down(qmi8658_wr_t *out, size_t max);
  * @brief FIFO_STATUS and FIFO_SMPL_CNT decoded (Table 35).
  *
  * @param status FIFO_STATUS.  @param cnt_lsb FIFO_SMPL_CNT.
- * @return The flags and the count in bytes.
+ * @return The flags, the count in words and the content in bytes
+ *         (2 x words, Rev A Section 8.4).
  */
 qmi8658_fifo_status_t qmi8658_fifo_status(uint8_t status, uint8_t cnt_lsb);
+
+/**
+ * @brief The bytes to read from FIFO_DATA: whole 6-byte samples only, so
+ * what stays in the FIFO starts on a sample.
+ *
+ * @param bytes The content, qmi8658_fifo_status_t.bytes.
+ * @param room  The buffer, bytes.
+ * @return The whole samples of min(@p bytes, @p room) in bytes; 0 when
+ *         @p bytes is not a multiple of 6 (the framing is in doubt: the
+ *         caller resets the FIFO and drops the batch).
+ */
+size_t qmi8658_fifo_read_len(uint16_t bytes, size_t room);
+
+/**
+ * @brief The axis that carries most of a sample, with its sign.
+ *
+ * @param s The sample.
+ * @return +1/-1 for X, +2/-2 for Y, +3/-3 for Z (ties go to the lower
+ *         axis); 0 when @p s is NULL.
+ */
+int8_t qmi8658_dominant(const qmi8658_raw3_t *s);
+
+/** @brief Batches in a row on a new dominant axis before it holds. */
+#define QMI8658_AXIS_SETTLE 3u
+
+/** @brief The dominant axis qmi8658_batch_check() holds. */
+typedef struct {
+    int8_t  axis;   /**< the axis held, qmi8658_dominant(); 0 for none */
+    int8_t  cand;   /**< a new axis batches agree on; 0 for none */
+    uint8_t agree;  /**< batches in a row on @c cand */
+} qmi8658_axis_t;
+
+/**
+ * @brief No axis held.
+ *
+ * @param t The state; NULL does nothing.
+ */
+void qmi8658_axis_init(qmi8658_axis_t *t);
+
+/**
+ * @brief The guard on one batch before it feeds a calibration.  It fails
+ * a batch with a sample's |g| outside 0.5g to 1.5g, a batch whose samples
+ * differ in their dominant axis (qmi8658_dominant()), and a batch on
+ * another dominant axis than the one held until QMI8658_AXIS_SETTLE
+ * batches in a row agree on the new one (the node turned to another
+ * face).  On a still part this catches a read 1 or 3 bytes into a sample
+ * (a high byte paired with the next axis's low byte: |g| leaves the band)
+ * and the first 2 batches read 2 or 4 bytes in (the axes turned); a
+ * turned read that lasts passes from its third batch on, as a real turn
+ * does.
+ *
+ * @param s  The samples.
+ * @param n  Their number.
+ * @param fs Their full scale.
+ * @param t  The axis held, updated; NULL checks the batch alone.
+ * @return The verdict.
+ */
+qmi8658_batch_t qmi8658_batch_check(const qmi8658_raw3_t *s, size_t n,
+                                    qmi8658_afs_t fs, qmi8658_axis_t *t);
 
 /**
  * @brief Whole accelerometer-only samples in a FIFO read (Section 8.1):

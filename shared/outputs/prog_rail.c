@@ -12,6 +12,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "board_fix.h"
 #include "link_msg.h"
 
 /**
@@ -381,6 +382,70 @@ uint8_t prog_rail_write(prog_rail_t *r, power_page_t *pg, uint8_t off,
     return nack;
 }
 
+int prog_rail_bits(uint8_t off, uint8_t n, const uint16_t *in, uint16_t *bits,
+                   bool *set)
+{
+    if ((unsigned)off + n <= (unsigned)LINK_PW_PORT_SET) {
+        return -1;
+    }
+    if (n != 1u || in == NULL
+        || (off != (uint8_t)LINK_PW_PORT_SET && off != (uint8_t)LINK_PW_PORT_CLR)) {
+        return (int)LINK_NACK_BAD_RANGE;
+    }
+    if ((in[0] & (uint16_t)~LINK_PW_PORT_ALL) != 0u) {
+        return (int)LINK_NACK_BAD_VALUE;
+    }
+    *bits = in[0];
+    *set = off == (uint8_t)LINK_PW_PORT_SET;
+    return 0;
+}
+
+uint16_t prog_rail_shown(const prog_rail_t *r, const power_page_t *pg)
+{
+    return (uint16_t)(pg->want | (pg->fitted != 0u ? prog_rail_claim(r) : 0u));
+}
+
+void prog_rail_clear(prog_rail_t *r, power_page_t *pg, uint16_t bits,
+                     uint32_t now)
+{
+    if (r == NULL || pg == NULL) {
+        return;
+    }
+    const uint16_t own = r->held ? bit_of(r->port) : 0u;
+    if ((bits & own) != 0u && pg->fitted != 0u) {
+        r->pending = false;     /* the panel's OFF of output k */
+        r->sticky  = true;
+    }
+    power_clear(pg, bits);
+    if (pg->held_on != 0u && !r->kept) {
+        r->kept    = true;
+        r->kept_t0 = now;
+    }
+}
+
+uint8_t prog_rail_page_write(prog_rail_t *r, power_page_t *pg, uint8_t off,
+                             uint8_t n, const uint16_t *in,
+                             const prog_rail_ctx_t *ctx, uint32_t now)
+{
+    uint16_t bits = 0u;
+    bool set = false;
+    const int b = prog_rail_bits(off, n, in, &bits, &set);
+    if (b < 0) {
+        return prog_rail_write(r, pg, off, n, in, ctx, now);
+    }
+    if (b > 0) {
+        return (uint8_t)b;
+    }
+    if (!set) {
+        prog_rail_clear(r, pg, bits, now);
+        return 0u;
+    }
+    /* One PORT_WANT write of the page as it reads, the bits added: judged
+     * by every rule a new bit meets, taken or refused as a whole. */
+    const uint16_t want = (uint16_t)(prog_rail_shown(r, pg) | bits);
+    return prog_rail_write(r, pg, (uint8_t)LINK_PW_PORT_WANT, 1u, &want, ctx, now);
+}
+
 void prog_rail_tell(prog_rail_t *r, power_page_t *pg, supply_page_t *sp,
                     bool held, bool writing, const prog_rail_ctx_t *ctx,
                     uint32_t now)
@@ -413,6 +478,41 @@ void prog_rail_tell(prog_rail_t *r, power_page_t *pg, supply_page_t *sp,
     if (pg->held_on == 0u) {
         r->kept = false;
     }
+}
+
+uint16_t prog_rail_throttle(uint16_t throttle, int k, bool esc_held)
+{
+    return esc_held ? (uint16_t)(throttle & (uint16_t)~bit_of(k)) : throttle;
+}
+
+/**
+ * @brief The output a pin is.
+ *
+ * @param r   The board's roles.
+ * @param pin The GPIO.
+ * @return    0 to 8, or PROG_RAIL_NO_PORT.
+ */
+static int out_of(const outbind_roles_t *r, unsigned pin)
+{
+    const int k = board_fix_out_index(r, pin);
+    return (bit_of(k) != 0u) ? k : PROG_RAIL_NO_PORT;
+}
+
+int prog_rail_target(const outbind_roles_t *r, uint8_t yge_pin,
+                     uint64_t esc_pins)
+{
+    if (r == NULL) {
+        return PROG_RAIL_NO_PORT;
+    }
+    if (yge_pin != PROG_PORT_NO_PIN) {
+        return out_of(r, yge_pin);
+    }
+    for (unsigned pin = 0u; pin < 64u; ++pin) {
+        if ((esc_pins & ((uint64_t)1u << pin)) != 0u) {
+            return out_of(r, pin);
+        }
+    }
+    return PROG_RAIL_NO_PORT;
 }
 
 void prog_rail_off(prog_rail_t *r)

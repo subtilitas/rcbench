@@ -11,6 +11,7 @@
 #include "error_sites.h"
 
 #include <stddef.h>
+#include <string.h>
 
 #include "link_pages.h"
 
@@ -86,6 +87,21 @@ error_act_t error_sites_follow(error_watch_t *watch, uint32_t count,
                                      port_holds(b),
                                      error_port_defers(b->supply_page,
                                                        b->far_minor)));
+}
+
+error_remote_t error_sites_remote(error_watch_t *watch, uint32_t count,
+                                  const error_bench_t *b)
+{
+    error_remote_t r;
+    memset(&r, 0, sizeof r);
+    if (watch == NULL || b == NULL || watch->seen == count) {
+        return r;
+    }
+    r.act = error_sites_follow(watch, count, b);
+    r.stop = true;
+    error_step_t steps[ERROR_STEPS_MAX];
+    r.log = error_act_steps(&r.act, steps) == 0u;
+    return r;
 }
 
 error_act_t error_sites_cut(const error_bench_t *b)

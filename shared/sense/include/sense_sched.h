@@ -289,6 +289,12 @@ typedef struct {
     /** @brief Each channel's critical alert limit, mA, written at every
      *         probe of its part (ina3221_set_crit()); 0: none. */
     uint16_t crit_ma[SENSE_CHANNELS];
+    /** @brief Bit a: the part at 0x40 + a is read only -- another master
+     *         owns its set-up (ina3221_read_only(), sense_bus_read_only()):
+     *         nothing is written to it, its critical limits are not
+     *         written whatever crit_ma holds, and only its shunt and bus
+     *         registers are read. */
+    uint8_t  ro;
 } sense_i3221_cfg_t;
 
 /** @brief What is fitted and how; a part not enabled is never addressed. */

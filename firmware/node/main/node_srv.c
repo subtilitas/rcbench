@@ -4,8 +4,9 @@
  *        node_role_t, its part of the console line and the console's `srv`
  *        command.
  *
- * The role starts the safety pins (node_srv_hb.c) and the link to the
- * Core2350B (node_srv_link.c).  The board is always on: no sleep, no timer
+ * The role starts the safety pins (node_srv_hb.c), the link to the
+ * Core2350B (node_srv_link.c) and the screen (node_srv_disp.c).  Of the
+ * panel's control ops it takes LANG, the screen's language.  The board is always on: no sleep, no timer
  * wake.  Its STATUS sets RCNODE_ST_SENSOR while the IOmcu of board 3
  * answers.
  *
@@ -21,6 +22,7 @@
  */
 #include "node.h"
 #include "node_srv.h"
+#include "node_srv_frame.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -57,12 +59,45 @@ static void srv_start(void)
 {
     node_srv_hb_init();
     node_srv_link_start();
+    node_srv_disp_start();
 }
 
-/** @brief No control op of the power or balance roles is the servo's.
- *  @param c The write. */
+/** @brief Where the panel's servo operations go. */
+static const node_srv_sink_t k_sink = {
+    .keepalive = node_srv_post_keepalive,
+    .stop = node_srv_post_stop,
+    .arm = node_srv_post_arm,
+    .safe = node_srv_post_safe,
+    .pwrep = node_srv_post_pwrep,
+    .power = node_srv_post_power_ble,
+    .chan = node_srv_post_chan,
+    .accept = node_srv_post_accept,
+    .tun = node_srv_post_tun,
+};
+
+bool node_srv_ble_control(const rcnode_ctl_t *c, const uint8_t addr[6])
+{
+    return node_srv_frame_control(c, addr, &k_sink);
+}
+
+rcnode_err_t node_srv_ble_tunnel(const uint8_t *b, size_t n)
+{
+    rcnode_tun_t t;
+    const rcnode_err_t e = rcnode_dec_tun(b, n, &t);
+    if (e == RCNODE_OK) {
+        (void)node_srv_frame_tunnel(&t, &k_sink);
+    }
+    return e;
+}
+
+/** @brief LANG for the screen; no other control op of the power or balance
+ *  roles is the servo's.  @param c The write. */
 static void srv_control(const rcnode_ctl_t *c)
 {
+    if (c->op == RCNODE_OP_LANG) {
+        node_srv_disp_lang(c->lang);
+        return;
+    }
     ESP_LOGW(NODE_TAG, "srv: control op 0x%02X is not the servo role's",
              (unsigned)c->op);
 }
@@ -70,8 +105,8 @@ static void srv_control(const rcnode_ctl_t *c)
 /** @brief The role's status fields.  @param s The status. */
 static void srv_status(rcnode_status_t *s)
 {
-    node_srv_view_t v;
-    node_srv_link_view(&v);
+    node_srv_sum_t v;
+    node_srv_link_sum(&v);
     if (v.linked) {
         s->flags |= RCNODE_ST_SENSOR;
     }
@@ -92,14 +127,14 @@ static void srv_info(rcnode_info_t *i)
  */
 static void srv_line(char *buf, size_t n)
 {
-    node_srv_view_t v;
-    node_srv_link_view(&v);
+    node_srv_sum_t v;
+    node_srv_link_sum(&v);
     snprintf(buf, n, "iomcu %s, panel %s, %s, beat %s, faults 0x%04X, "
              "answered %lu, unanswered %lu, refused %lu",
-             v.pol.iomcu_lost ? "LOST" : v.linked ? "up" : "none",
-             panel_word(v.pol.panel), arm_word(v.pol.arm),
+             v.iomcu_lost ? "LOST" : v.linked ? "up" : "none",
+             panel_word(v.panel), arm_word(v.arm),
              v.beat ? "on" : "off",
-             (unsigned)v.status[LINK_ST_FAULTS], (unsigned long)v.exchanges,
+             (unsigned)v.faults, (unsigned long)v.exchanges,
              (unsigned long)v.unanswered, (unsigned long)v.refused);
 }
 
@@ -157,16 +192,14 @@ static int cmd_srv(int argc, char **argv)
         printf("srv | srv ka on | srv ka off | srv stop\n");
         return 1;
     }
-    node_srv_view_t v;
-    node_srv_link_view(&v);
+    node_srv_sum_t v;
+    node_srv_link_sum(&v);
     char line[200];
     srv_line(line, sizeof line);
     printf("%s\n", line);
     printf("identity %u.%u board %u, console ka %s, nacks %lu, preempted %lu, "
            "run pulses %lu, edges %lu\n",
-           (unsigned)v.identity[LINK_ID_PROTOCOL_MAJOR],
-           (unsigned)v.identity[LINK_ID_PROTOCOL_MINOR],
-           (unsigned)v.identity[LINK_ID_HARDWARE],
+           (unsigned)v.id_major, (unsigned)v.id_minor, (unsigned)v.id_board,
            node_srv_link_console_ka_on() ? "on" : "off", (unsigned long)v.nacks,
            (unsigned long)v.preempted, (unsigned long)v.run_pulses,
            (unsigned long)v.beats);
@@ -174,8 +207,8 @@ static int cmd_srv(int argc, char **argv)
            "supply flags 0x%04X %umV %umA\n",
            (unsigned)v.power[LINK_PW_RAIL], (unsigned)v.power[LINK_PW_FITTED],
            (unsigned)v.power[LINK_PW_PORT_ON], (unsigned)v.power[LINK_PW_PORT_WANT],
-           (unsigned)v.power[LINK_PW_TRIPPED], (unsigned)v.supply[LINK_SP_FLAGS],
-           (unsigned)v.supply[LINK_SP_V_MV], (unsigned)v.supply[LINK_SP_I_MA]);
+           (unsigned)v.power[LINK_PW_TRIPPED], (unsigned)v.sp_flags,
+           (unsigned)v.sp_mv, (unsigned)v.sp_ma);
     return 0;
 }
 
@@ -187,4 +220,25 @@ void node_srv_console_register(void)
         .func = cmd_srv,
     };
     (void)esp_console_cmd_register(&cmd);
+}
+
+/* The policy's events as console lines (node_srv.h). */
+void node_srv_log_events(uint8_t ev)
+{
+    static const struct {
+        uint8_t     bit;
+        const char *text;
+    } k_ev[] = {
+        { NODE_SRV_EV_STOP, "STOP taken: all outputs off" },
+        { NODE_SRV_EV_KA_LOST, "PANEL LOST: no KEEPALIVE for 300ms, all outputs off" },
+        { NODE_SRV_EV_BLE_LOST, "PANEL LOST: Bluetooth LE disconnected, all outputs off" },
+        { NODE_SRV_EV_IOMCU_LOST, "IOMCU LOST: no answer for 1000ms" },
+        { NODE_SRV_EV_ARM_FAILED, "ARM failed: SAFE" },
+        { NODE_SRV_EV_ARMED, "ARMED" },
+    };
+    for (size_t k = 0; k < sizeof k_ev / sizeof k_ev[0]; ++k) {
+        if ((ev & k_ev[k].bit) != 0u) {
+            ESP_LOGW(NODE_TAG, "srv: %s", k_ev[k].text);
+        }
+    }
 }

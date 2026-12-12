@@ -280,6 +280,13 @@ void node_board_lcd_give(void);
  */
 void node_ws185_touch(bool down, int32_t turns);
 
+/**
+ * @brief OFF or KEEP ON tapped on the switch-off's popup: the latch's next
+ *        step answers the choice with it (node_ws185_pwr.c).
+ * @param off OFF; false: KEEP ON
+ */
+void node_ws185_pick(bool off);
+
 /** @brief Whether the round GUI draws the screen now (node_rdisp.c): from
  *         its first frame on, every face and the power messages;
  *         node_ws185.c's face draws before that.
@@ -330,7 +337,8 @@ void node_ble_start(uint8_t role);
  *        a buffer drops it and counts it in node_ble_dropped().
  *
  * @param b The packet.
- * @param n Its length, RCNODE_PKT_MAX or less.
+ * @param n Its length, RCNODE_PKT_MAX or less; RCNODE_PKT_LONG or less on
+ *          the servo role.
  */
 void node_ble_stream(const uint8_t *b, size_t n);
 
@@ -355,6 +363,9 @@ void node_ble_status(rcnode_status_t *s);
 
 /** @brief Whether a central is connected.  @return true when one is. */
 bool node_ble_linked(void);
+
+/** @brief Whether the node advertises now.  @return true while it does. */
+bool node_ble_advertising(void);
 
 /** @brief Whether STREAM notifications are on.  @return true when they are. */
 bool node_ble_subscribed(void);
@@ -475,6 +486,14 @@ void node_pwr_scan(nscan_t *out);
  */
 void node_control_post(const rcnode_ctl_t *c);
 
+/**
+ * @brief The link ended, from the host task: the link's generation counts
+ *        on.  The `node` task runs the link's end behind every write the
+ *        link queued and before the first write of the next link
+ *        (node_linkgen_end_due()).
+ */
+void node_link_end_post(void);
+
 /* ------------------------------------------------------------ battery */
 
 /** @brief Set up the ADC (analogue-to-digital converter) on the divider's
@@ -515,6 +534,19 @@ void node_console_start(void);
 
 /** @brief The node's µs clock, 64 bits.  @return µs since the start. */
 uint64_t node_us(void);
+
+#if NODE_BOARD_LED
+/* ------------------------------------------------------ the status LED */
+
+/** @brief Start `led`: the board's status LED shows the link and an
+ *         update's BOOT key window (node_led.c, ncore_led.h). */
+void node_led_start(void);
+
+/** @brief The LED dark, `led` ended and its data line held low through
+ *         deep sleep; before a sleep, an off or a restart.  At most about
+ *         120ms. */
+void node_led_off(void);
+#endif
 
 #if NODE_BOARD_DISPLAY
 /* ---------------------------------------------------------- the display */

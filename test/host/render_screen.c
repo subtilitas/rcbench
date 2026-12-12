@@ -57,6 +57,7 @@
 #include "render_hitec.h"
 #include "sense_link.h"
 #include "settings.h"
+#include "wireless_srv.h"
 #include "sense_limit_link.h"
 #include "sensors_pane.h"
 #include "sensors_rows.h"
@@ -66,6 +67,7 @@
 #include "hitec_panel.h"
 #include "hitec_rx_link.h"
 #include "balance_screen.h"
+#include "motor_balance.h"
 #include "node_balance.h"
 #include "battery_screen.h"
 #include "analyser_screen.h"
@@ -82,6 +84,7 @@
 #include "telemetry_sim.h"
 #include "splash_screen.h"
 #include "render_versions.h"
+#include "render_iomcu.h"
 #include "outputs_screen.h"
 #include "picker_screen.h"
 #include "port_view.h"
@@ -1424,8 +1427,8 @@ static void hub_view(const char *view)
  *
  * A view with a state before -rbmod, servo-kst-read-rbmod, is that state
  * on the rbmod carrier with an IOmcu of protocol 4.36: the PORT row names
- * PROGP01 and the session switches PROG 5V.  tools/video draws its
- * storyboards from these; no page shows them.  Four states exist for them
+ * PROGP01 and the session switches PROG 5V.  The storyboard videos
+ * draw from these; no page shows them.  Four states exist for them
  * only: -idle before CONNECT, -portlist with the READY card's PORT list
  * open, -typed with the type set as 20k_sel suggests, and -edited with
  * three values changed and the write switch off.
@@ -2599,6 +2602,7 @@ static ui_screen_id_t id_of(const char *name)
         { "set-load",   SCREEN_SET_LOAD },
         { "scan-code",  SCREEN_SCAN_CODE },
         { "about",      SCREEN_ABOUT },
+        { "iomcu",      SCREEN_IOMCU },
     };
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
         if (strcmp(name, k[i].name) == 0) {
@@ -3262,7 +3266,7 @@ static void pose_update(const char *view)
 }
 
 /*
- * A latched STOP on the screen the storyboard names, for tools/video only;
+ * A latched STOP on the screen the storyboard names, for the videos only;
  * no page shows these.  stop-latched: STOPPED over HOLD 2s TO RESET in its
  * frame, the chip STOP.  stop-refused: the alert an ARM or an ON gets
  * meanwhile.  stop-short: a hold let go after 0.5s and its hint.
@@ -3363,6 +3367,12 @@ static void band_view(const char *view, ui_bench_status_t *st)
     } else if (strcmp(view, "band-bench") == 0
                || strcmp(view, "band-sim") == 0) {
         chip = UI_BAND_CHIP_MODE;
+    } else if (strcmp(view, "band-la") == 0) {
+        /* The IOmcu on its logic analyser image. */
+        st->mode = ui_band_mode_la();
+        st->capabilities = (uint16_t)LINK_CAP_LA_IMAGE;
+        ui_router_set_status(st);
+        chip = UI_BAND_CHIP_MODE;
     } else if (strcmp(view, "band-inject") == 0) {
         /* A build with RCBENCH_TOUCH_INJECTOR and an injector attached. */
         st->mode = ui_band_mode_inject();
@@ -3429,12 +3439,12 @@ static bench_state_t s_live_bench;
 /** @brief motor-live's run clock, s. */
 static uint16_t s_live_run_s;
 /** @brief servo-live: servo-armed with the horn driven as
- *         RCBENCH_VIDEO_SERVO gives it, for tools/video. */
+ *         RCBENCH_VIDEO_SERVO gives it, for the videos. */
 static bool s_servo_live;
 
 /**
  * @brief MOTOR & ESC at one moment of a run whose throttle is given, for
- *        tools/video: the panel's frame beside a Dial that shows the same
+ *        the videos: the panel's frame beside a Dial that shows the same
  *        numbers.
  *
  * RCBENCH_VIDEO_RUN holds `1:` or `0:`, ARMED or SAFE, and the throttle in
@@ -3536,7 +3546,7 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
          * bench is armed, and arming clears it.  Posed the other way round
          * the trace would be empty. */
         motor_screen_set_armed(true);
-        /* A stop- view (tools/video) is motor-plot 6s after a STOP: the
+        /* A stop- view (videos) is motor-plot 6s after a STOP: the
          * throttle at 0, the motor run down, the bench SAFE. */
         const bool stopped = strncmp(view, "stop-", 5) == 0;
         for (int i = 0; i < (stopped ? 900 : 780); ++i) {
@@ -3551,7 +3561,7 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
             else                         { th = 64.0f; }
             telemetry_sim_step(&tsim, th, 0.05f, &bench);
             /* motor-plot is motor-table before the tap on TABLE: the
-             * plot of a run with an IOmcu answering, for tools/video. */
+             * plot of a run with an IOmcu answering, for the videos. */
             if (strcmp(view, "motor-table") == 0
                 || strcmp(view, "motor-plot") == 0 || stopped
                 || strcmp(view, "motor-refused") == 0) {
@@ -3580,6 +3590,8 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
          * views are of a SAFE bench after a run, but the one ARMED. */
         if (strcmp(view, "motor-held") == 0
             || strcmp(view, "motor-logname") == 0
+            || strcmp(view, "motor-balance-keypad") == 0
+            || strcmp(view, "motor-balance-nonode") == 0
             || strncmp(view, "motor-settings", 14) == 0 || stopped) {
             motor_screen_set_armed(false);
         }
@@ -4390,6 +4402,85 @@ static void pose_node_balance(void)
 }
 
 /**
+ * @brief A balance node's report into the panel's instance, @p n times.
+ * @param r The report; its sequence and clock advance.
+ * @param n How many.
+ */
+static void bal_feed(rcnode_bal_report_t *r, unsigned n)
+{
+    for (unsigned k = 0; k < n; ++k) {
+        ++r->hdr.seq;
+        r->hdr.t_node += 250000u;
+        node_balance_feed(true, r, 10u);
+    }
+}
+
+/**
+ * @brief MOTOR & ESC > BALANCE's steps, each view one state of the step
+ *        line: no node on a SAFE bench, BALANCE NODE green; a node bound,
+ *        the motor still (step 1); the
+ *        baseline taken, the motor stopped for the trial mass (step 3);
+ *        the trial refused for its rpm; four runs on an 11-blade EDF with
+ *        two taken (step 4); the blade count's keypad over the body on a
+ *        SAFE bench.  "motor-balance" itself is every run taken.
+ * @param view The golden's name.
+ */
+static void pose_motor_balance(const char *view)
+{
+    if (strcmp(view, "motor-balance") == 0) {
+        pose_node_balance();
+        return;
+    }
+    node_balance_reset();
+    if (strcmp(view, "motor-balance-nonode") == 0) {
+        return;
+    }
+    rcnode_bal_report_t r;
+    memset(&r, 0, sizeof r);
+    r.hdr.type = RCNODE_T_BAL_REPORT;
+    r.flags = RCNODE_BF_DC_OK;                  /* the rotor still */
+    if (strcmp(view, "motor-balance-step1") == 0
+        || strcmp(view, "motor-balance-keypad") == 0) {
+        bal_feed(&r, 1u);
+        return;
+    }
+    const bool edf = strcmp(view, "motor-balance-edf") == 0;
+    if (edf) {
+        (void)balance_screen_set_blades(11);
+        (void)balance_screen_set_rotor(ROTOR_EDF);
+        nb_set_method(node_balance_session(), NB_FOUR_RUNS);
+    }
+    r.flags = RCNODE_BF_VALID | RCNODE_BF_INDEX_SEEN | RCNODE_BF_INDEX_STEADY
+              | RCNODE_BF_DC_OK | RCNODE_BF_BLADE_OK | RCNODE_BF_QUALITY;
+    r.quality = 94u;
+    r.revs = 33u;
+    r.rpm = 8000u;
+    r.mag_1x = 420u;
+    r.phase_1x = 2650u;
+    const int runs = edf ? 2 : 1;
+    for (int run = 0; run < runs; ++run) {
+        bal_feed(&r, 1u);
+        (void)nb_take(node_balance_session(), (uint8_t)run, true);
+        bal_feed(&r, NB_CAP_REPORTS);
+        r.mag_1x = 300u;
+        r.phase_1x = 1960u;
+    }
+    if (strcmp(view, "motor-balance-abort") == 0) {
+        /* The trial at 8600rpm, 7.5% over the baseline's. */
+        r.rpm = 8600u;
+        bal_feed(&r, 1u);
+        (void)nb_take(node_balance_session(), 1u, true);
+        bal_feed(&r, NB_CAP_REPORTS);
+        return;
+    }
+    /* Stopped to move the mass: no revolution counted. */
+    r.flags = RCNODE_BF_DC_OK;
+    r.rpm = 0u;
+    r.mag_1x = 0u;
+    bal_feed(&r, 1u);
+}
+
+/**
  * @brief BALANCE and the ANALYSER: the cells and the received frames.
  * @param id   The screen of the shot.
  * @param view The golden's name.
@@ -4415,6 +4506,13 @@ static void pose_analyser_views(ui_screen_id_t id, const char *view)
              * are not reachable. */
             tap(BL_EDF_X, UI_BAND_H + BL_ROTOR_Y);
             for (int i = 0; i < 3; ++i) {
+                tap(BL_UP_X, UI_BAND_H + BL_BLADES_Y);
+            }
+        } else if (strcmp(view, "balance-edf11") == 0) {
+            /* An 11-blade ducted fan: two-digit blade numbers round the
+             * duct. */
+            tap(BL_EDF_X, UI_BAND_H + BL_ROTOR_Y);
+            for (int i = 0; i < 9; ++i) {
                 tap(BL_UP_X, UI_BAND_H + BL_BLADES_Y);
             }
         }
@@ -5154,6 +5252,16 @@ static void pose_servo_views(ui_screen_id_t id, const char *view)
             if (strcmp(view, "servo-port-rbmod") == 0) {
                 prog_choice_set_far_minor(LINK_MINOR_CARRIER_PWM);
             }
+            /* With SERVO NODE ON and a board 4 node linked: NODE S1 to
+             * S9 beside the local entries. */
+            if (strcmp(view, "servo-port-node") == 0) {
+                static srv_view_t nv;
+                memset(&nv, 0, sizeof(nv));
+                nv.fresh = true;
+                nv.f.board = (uint8_t)OUTBIND_BOARD_RSN9;
+                settings_set(SET_SNODE_EN, 1.0f);
+                wireless_pane_set_srv(&nv);
+            }
             tap(SV_PORT_X, UI_BAND_H + SV_PORT_Y);
         } else if (strcmp(view, "servo-run") == 0
                    || strcmp(view, "servo-result") == 0
@@ -5190,9 +5298,16 @@ static void pose_shown_views(const char *view)
     if (strcmp(view, "motor-table") == 0) {
         tap(18 + 150, UI_BAND_H + 82 + 20);             /* TABLE */
     }
-    if (strcmp(view, "motor-balance") == 0) {
-        pose_node_balance();
+    if (strncmp(view, "motor-balance", 13) == 0) {
+        pose_motor_balance(view);
         tap(MO_BAL_TAB_X, UI_BAND_H + MO_PANE_Y);       /* BALANCE */
+        if (strcmp(view, "motor-balance-keypad") == 0) {
+            /* The blade count tapped on a SAFE bench, 3 typed. */
+            const gfx_rect_t a = { MO_BAL_X, MO_BAL_Y, MO_BAL_W, MO_BAL_H };
+            const gfx_rect_t k = mbal_key_rect(MBAL_KEY_BL_VAL, a);
+            tap(k.x + k.w / 2, UI_BAND_H + k.y + k.h / 2);
+            kp_type(mbal_keypad(), "3");
+        }
     }
     /* MOTOR & ESC's SETTINGS list: the footer's SETTINGS; the keypad of
      * Capacity, the second setting; scrolled to its end with a change not
@@ -5424,7 +5539,7 @@ static void video_model(dial_model_t *m, bool armed)
 }
 
 /**
- * @brief For tools/video: the Dial's gestures on the screen as posed.
+ * @brief For the videos: the Dial's gestures on the screen as posed.
  *
  * RCBENCH_VIDEO_KNOB holds detents turned on MOTOR & ESC or SERVO LIVE
  * while ARMED, through the knob's path.  RCBENCH_VIDEO_NAV holds gestures
@@ -5481,7 +5596,7 @@ static void video_gestures(gfx_canvas_t *c, ui_screen_id_t id, bool armed)
 }
 
 /**
- * @brief For tools/video: write the packets the panel would send a Dial
+ * @brief For the videos: write the packets the panel would send a Dial
  *        that has just connected, one a line in hex, into the file
  *        RCBENCH_VIDEO_DIAL names.  tools/render_dial.py's renderer draws
  *        the Dial's face from them.
@@ -5860,6 +5975,8 @@ int main(int argc, char **argv)
                     && (strcmp(view, "motor-live") != 0 || s_live_armed)
                     && strcmp(view, "motor-held") != 0
                     && strcmp(view, "motor-logname") != 0
+                    && strcmp(view, "motor-balance-keypad") != 0
+                    && strcmp(view, "motor-balance-nonode") != 0
                     && strcmp(view, "motor-graph") != 0
                     && strcmp(view, "motor-idle") != 0
                     && strcmp(view, "motor-port") != 0
@@ -5884,6 +6001,7 @@ int main(int argc, char **argv)
     /* MOVE SERVO on the HITEC page drives while SAFE, and the SAFE chip
      * says so, as on the panel (panel_frame.c). */
     st.prog_moving = hitec_prog_move_on(hitec_panel_model());
+    render_iomcu_status(view, &st);
     ui_router_set_status(&st);
     if (id == SCREEN_COPROC_UPDATE) {
         /* The progress as UPDATES' IOmcu step starts it: an IOmcu on
@@ -5921,6 +6039,7 @@ int main(int argc, char **argv)
     render_imu_pose(view);
     render_scanner_pose(view);
     render_about_pose(view);
+    render_iomcu_pose(view);
     render_printer_pose(view);
     render_sbk_pose(view);
     /* Last: the guide opens over the screen as the poses left it. */

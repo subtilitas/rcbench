@@ -23,23 +23,69 @@
 #include <stdint.h>
 
 #include "link_pages.h"
+#include "node_srv_ask.h"
 #include "node_srv_policy.h"
+#include "rcnode.h"
+#include "rcnode_tun.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
+/** @brief node_srv_post_power()'s target: the rail; else bit k is port k. */
+#define NODE_SRV_PW_RAIL 0x8000u
+/** @brief In pw_what and the OFFs owed: board 3's PD mini (SUPPLY OUTPUT),
+ *         switched by the node for a RAIL ON. */
+#define NODE_SRV_PW_SUPPLY 0x4000u
+
+/** @brief How the screen's last ON ended, or how a refused OFF went on. */
+typedef enum {
+    NODE_SRV_PWR_TAKEN = 0,  /**< acknowledged */
+    NODE_SRV_PWR_REFUSED,    /**< refused by the node (pw_why) */
+    NODE_SRV_PWR_NACK,       /**< refused by the IOmcu (pw_nack) */
+    NODE_SRV_PWR_NO_ANSWER,  /**< unanswered, or given up on its way */
+    NODE_SRV_PWR_TIMEOUT,    /**< board 3: the PD mini not at its voltage in NSP_WAIT_MS */
+    NODE_SRV_PWR_SUPPLY_OFF, /**< board 3: the PD mini went off while the ON waited */
+    NODE_SRV_PWR_PORTS_OFF,  /**< a port's OFF refused (pw_nack): PORT_WANT 0, every port off */
+    NODE_SRV_PWR_ALL_OFF,    /**< an OFF refused with no safer write after it: the all-off writes */
+} node_srv_pwr_t;
+
 /** @brief The node's view of the IOmcu: the pages as last read. */
 typedef struct {
     node_srv_pol_t pol;                     /**< the policy's state */
+    nsa_t    ask;                           /**< the ARM card (node_srv_ask.h) */
+    uint8_t  ask_left_s;                    /**< its seconds left, 0 when closed */
     bool     beat;                          /**< the heartbeat edges */
     bool     linked;                        /**< IDENTITY taken since the last loss */
     uint16_t identity[LINK_ID_ALL];         /**< IDENTITY */
     uint16_t status[LINK_ST_COUNT];         /**< STATUS */
-    uint16_t power[LINK_PW_COUNT];          /**< POWER */
+    uint16_t power[LINK_PW_COUNT_RSN9];     /**< POWER; registers 6 to 12 from board 4 */
     uint16_t supply[LINK_SP_COUNT];         /**< SUPPLY */
     uint16_t win_a[LINK_MAX_REGS];          /**< SENSE_WIN_A */
     uint16_t win_b[LINK_MAX_REGS];          /**< SENSE_WIN_B */
+    uint16_t pass[LINK_PA_COUNT];           /**< PASS: node_srv_view_pass() */
+    uint16_t pass_stat[LINK_PT_COUNT];      /**< PASS_STAT: node_srv_view_pass() */
+    uint16_t channels[LINK_CH_ALL];         /**< CHANNELS and CHANNELS_HI: board 4 without PASS */
+    uint16_t bench[LINK_BN_COUNT];          /**< BENCH while a throttle is bound */
+    uint16_t outputs[LINK_OS_ALL];          /**< OUTPUTS and OUTPUTS_HI */
+    uint16_t chan_cfg[LINK_CC_ALL];         /**< CHAN_CFG and CHAN_CFG_HI */
+    uint16_t prog[LINK_PG_REGS];            /**< PROG: the programming ports' pins and functions */
+    uint16_t board;                         /**< IDENTITY's board, 0 before it */
+    uint16_t throttle;                      /**< THROTTLE as CONTROL last wrote it */
+    uint8_t  pw_seq;                        /**< counts the screen's ONs that ended */
+    uint8_t  pw_result;                     /**< node_srv_pwr_t of the last */
+    uint8_t  pw_why;                        /**< its node_srv_pw_why_t */
+    uint8_t  pw_nack;                       /**< its LINK_NACK_* */
+    bool     pw_rail_busy;                  /**< a RAIL ON under way (nsp_rail_busy()) */
+    bool     pw_sup_mine;                   /**< board 3: the node switched the PD mini on */
+    uint16_t pw_what;                       /**< its target: NODE_SRV_PW_RAIL or a port's bit;
+                                                 with NODE_SRV_PW_SUPPLY when the PD mini's step ended it */
+    uint32_t read_rows;                     /**< bit r: poll row r read since the last IDENTITY taken */
+    uint32_t need_rows;                     /**< the rows the screen waits for after it */
+    uint32_t absent_rows;                   /**< bit r: row r's page answered BAD_PAGE since
+                                                 the last IDENTITY taken; never data */
+    uint16_t id_gen;                        /**< counts the IDENTITYs taken: node_srv_view_forget() */
+    uint16_t pass_gen;                      /**< counts the PASS reads taken as data, wrapping */
     uint32_t exchanges;                     /**< requests answered, wrapping */
     uint32_t unanswered;                    /**< requests that ended unanswered */
     uint32_t nacks;                         /**< answers that were refusals */
@@ -49,7 +95,39 @@ typedef struct {
     uint32_t beats;                         /**< heartbeat edges sent */
 } node_srv_view_t;
 
+/** @brief What the console's line and the role's STATUS take of the view:
+ *         a few words instead of a copy of it on a small stack. */
+typedef struct {
+    node_srv_panel_t panel;      /**< the panel as the band shows it */
+    node_srv_arm_t   arm;        /**< the switch to ARMED */
+    bool     iomcu_lost;         /**< no answer for NODE_SRV_IOMCU_MS */
+    bool     linked;             /**< IDENTITY taken */
+    bool     beat;               /**< the heartbeat edges */
+    uint16_t faults;             /**< STATUS FAULTS */
+    uint16_t id_major;           /**< IDENTITY's protocol major */
+    uint16_t id_minor;           /**< its minor */
+    uint16_t id_board;           /**< its board */
+    uint16_t power[6];           /**< POWER registers 0 to 5 */
+    uint16_t sp_flags;           /**< SUPPLY FLAGS */
+    uint16_t sp_mv;              /**< SUPPLY V_MV */
+    uint16_t sp_ma;              /**< SUPPLY I_MA */
+    uint32_t exchanges;          /**< as the view's */
+    uint32_t unanswered;         /**< as the view's */
+    uint32_t nacks;              /**< as the view's */
+    uint32_t refused;            /**< as the view's */
+    uint32_t preempted;          /**< as the view's */
+    uint32_t run_pulses;         /**< as the view's */
+    uint32_t beats;              /**< as the view's */
+} node_srv_sum_t;
+
 /* ------------------------------------------------------------ the panel */
+
+/**
+ * @brief The `srv` task: a console line for each event the policy
+ *        collected (STOP, PANEL LOST, IOMCU LOST, ARM failed, ARMED).
+ * @param ev NODE_SRV_EV_* bits.
+ */
+void node_srv_log_events(uint8_t ev);
 
 /**
  * @brief A KEEPALIVE.
@@ -61,13 +139,84 @@ void node_srv_post_keepalive(bool stop);
 void node_srv_post_stop(void);
 
 /**
- * @brief An ARM, after the panel's 2s hold.
+ * @brief An ARM from a central: opens the ARM card on the screen; only its
+ *        2s hold (node_srv_post_ask_hold()) hands it to the policy.
  * @param roles LINK_ARM_ALL, or LINK_ARM_THROTTLE and LINK_ARM_SURFACE.
+ * @param addr  The central's address, least significant byte first.
  */
-void node_srv_post_arm(uint16_t roles);
+void node_srv_post_arm(uint16_t roles, const uint8_t addr[6]);
+
+/**
+ * @brief The 2s hold on the ARM card numbered seq.
+ * @param seq nsa_t's seq as the screen drew it.
+ */
+void node_srv_post_ask_hold(uint8_t seq);
+
+/**
+ * @brief A press on the ARM card numbered seq ended before its 2s.
+ * @param seq nsa_t's seq as the screen drew it.
+ */
+void node_srv_post_ask_release(uint8_t seq);
+
+/**
+ * @brief An ACCEPT (RCNODE_OP_SRV_ACCEPT): the ACCEPT card, whose 2s hold
+ *        accepts the link and ends a latch without arming.
+ * @param addr The writing central's address; NULL gives zeros.
+ */
+void node_srv_post_accept(const uint8_t addr[6]);
+
+/**
+ * @brief A tunnel batch (RCNODE_OP_SRV_TUN) from the GATT callback: into
+ *        the mailbox of one, or answered BUSY at once when it is full
+ *        (node_srv_tunq.c).
+ * @param t The batch, decoded.
+ */
+void node_srv_post_tun(const rcnode_tun_t *t);
 
 /** @brief SAFE (DISARM). */
 void node_srv_post_safe(void);
+
+/**
+ * @brief The screen's switch.  An ON is posted only after its 2s hold and
+ *        is judged by node_srv_pol_power_on() before it is sent; its end
+ *        shows in the view (pw_seq).  An OFF is owed at once and repeated
+ *        until the IOmcu answers it.
+ * @param on   ON: RAIL 1 or the port's PORT_WANT bit set; else OFF.
+ * @param what NODE_SRV_PW_RAIL, or bit k for port k (0 to 8).
+ */
+void node_srv_post_power(bool on, uint16_t what);
+
+/**
+ * @brief A central's switch (RCNODE_OP_SRV_POWER), sent after the 2s hold
+ *        on the central's own screen: an ON is judged by
+ *        node_srv_pol_power_on() as the screen's ON, its end shows in the
+ *        view (pw_seq) and on the node's band as the screen's; an OFF is
+ *        node_srv_post_power()'s OFF.
+ * @param on   ON or OFF.
+ * @param what NODE_SRV_PW_RAIL, or bit k for port k (0 to 8).
+ */
+void node_srv_post_power_ble(bool on, uint16_t what);
+
+/** @brief RCNODE_OP_SRV_PWREP: RCNODE_T_SRV_PW on STREAM beside every
+ *         RCNODE_T_SRV until the link ends. */
+void node_srv_post_pwrep(void);
+
+/**
+ * @brief A channel operation of the central, or a KAT's clock:
+ *        RCNODE_OP_SRV_WINREP, _KAT, _SETMV, _SOURCE, _PEAKS or _CMD.  The
+ *        `srv` task judges and does them (node_srv_win.h); a SETMV, SOURCE
+ *        or PEAKS waits in a queue of NSW_FIFO, a CMD replaces the one
+ *        before it.
+ * @param c The decoded write; another op does nothing.
+ */
+void node_srv_post_chan(const rcnode_ctl_t *c);
+
+/**
+ * @brief Whether a central's PEAKS asked to reset the screen's peaks since
+ *        the last call: the display task's question.
+ * @return true once per request.
+ */
+bool node_srv_link_take_peaks(void);
 
 /**
  * @brief A THROTTLE.
@@ -85,6 +234,12 @@ void node_srv_link_start(void);
  * @param out Receives it.
  */
 void node_srv_link_view(node_srv_view_t *out);
+
+/**
+ * @brief The view's summary.
+ * @param out Receives it.
+ */
+void node_srv_link_sum(node_srv_sum_t *out);
 
 /**
  * @brief The console's keep-alive source: while on, `srv` takes a KEEPALIVE
@@ -111,8 +266,40 @@ void node_srv_hb_set(bool level);
 /** @brief Hold RUN low for NODE_SRV_RUN_PULSE_MS: IO14 high, then low. */
 void node_srv_hb_run_pulse(void);
 
+/**
+ * @brief A control write of the panel, from the GATT callback: KEEPALIVE,
+ *        STOP, ARM and SAFE posted to `srv` at once.
+ * @param c    The decoded write.
+ * @param addr The writing central's address, for the ARM card; NULL gives
+ *             zeros.
+ * @return true when it was one of those four; false leaves it to the
+ *         node task (LANG).
+ */
+bool node_srv_ble_control(const rcnode_ctl_t *c, const uint8_t addr[6]);
+
+/**
+ * @brief A tunnel write (RCNODE_OP_SRV_TUN) from the GATT callback:
+ *        decoded, then node_srv_frame_tunnel().
+ * @param b The bytes.
+ * @param n Their count.
+ * @return rcnode_dec_tun()'s answer; RCNODE_OK when posted.
+ */
+rcnode_err_t node_srv_ble_tunnel(const uint8_t *b, size_t n);
+
 /** @brief Register the console's `srv` command. */
 void node_srv_console_register(void);
+
+/* ----------------------------------------------------------- the screen */
+
+/** @brief Start the `sdisp` task: the display, the touch and the frames
+ *         of the servo screen (node_srv_disp.c). */
+void node_srv_disp_start(void);
+
+/**
+ * @brief The panel's LANG: the screen's language while a panel is linked.
+ * @param lang RCNODE_LANG_*; another value is English.
+ */
+void node_srv_disp_lang(uint8_t lang);
 
 #ifdef __cplusplus
 }

@@ -1,0 +1,491 @@
+/*
+ * The servo node's controller on the panel (srv_node.h): the servo role's
+ * handler on the rcnode central, over a scripted host stack and node.
+ *
+ * The failures this is about: a KEEPALIVE sent while the panel is not
+ * alive, or without STOP while it stands stopped (the node's heartbeat
+ * would edge under a stopped panel); a STOP that waits behind a KEEPALIVE,
+ * an ARM or a SAFE, or that is lost with a failed write; an ARM sent while
+ * stopped, without a node or after a STOP; a live node's loss not taken as
+ * an error, or taken twice; frames of another role, protocol or board
+ * taken; a stale frame shown as current; LANG sent again to a node that
+ * refused it.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "srv_rig.h"
+
+TEST_CASE(null_arguments_do_nothing)
+{
+    srv_view_t v;
+    bleu_act_t a;
+    srv_node_init(NULL);
+    srv_node_config(NULL, NULL, 0u);
+    srv_node_radio(NULL, IMU_RADIO_READY, 0u);
+    srv_node_panel(NULL, true, false, 0u);
+    srv_node_event(NULL, NULL, 0u);
+    CHECK_EQ(srv_node_scan(NULL, false, 0u), SRV_SCAN_NOT_READY);
+    CHECK(!srv_node_bind(NULL, 0u, 0u));
+    CHECK(!srv_node_unbind(NULL, 0u));
+    CHECK(!srv_node_step(NULL, 0u, false, &a));
+    CHECK_EQ(srv_node_arm(NULL, 0u), SRV_ARM_NO_NODE);
+    CHECK(!srv_node_safe(NULL));
+    CHECK_EQ(srv_node_errors(NULL), 0u);
+    CHECK(!srv_node_frame_live(NULL));
+    CHECK_EQ(srv_node_link(NULL, 0u), SRV_LINK_OFF);
+    memset(&v, 0x5A, sizeof v);
+    srv_node_view(NULL, 0u, &v);
+    CHECK_EQ(v.link, SRV_LINK_OFF);
+    CHECK(!v.fresh);
+    srv_node_view(NULL, 0u, NULL);
+}
+
+TEST_CASE(a_keepalive_goes_every_50ms_while_the_panel_is_alive)
+{
+    static rig_t g;
+    rig_up(&g);
+    CHECK_EQ(srv_node_link(&g.c, g.now), SRV_LINK_QUIET);
+    clear_writes(&g);
+    run(&g, 1000u);
+    const unsigned n = writes_of(&g, RCNODE_OP_SRV_KA, 0u);
+    CHECK(n >= 19u && n <= 21u);
+    for (unsigned i = 1u; i < g.nw; ++i) {
+        if (g.w[i].op == RCNODE_OP_SRV_KA) {
+            CHECK_EQ(g.w[i].ka, 0u);
+        }
+    }
+    /* No two KEEPALIVEs closer than 50ms, none further apart than 51ms. */
+    uint32_t last = 0u;
+    for (unsigned i = 0u; i < g.nw; ++i) {
+        if (g.w[i].op != RCNODE_OP_SRV_KA) {
+            continue;
+        }
+        if (last != 0u) {
+            CHECK(g.w_ms[i] - last >= SRV_KA_MS);
+            CHECK(g.w_ms[i] - last <= SRV_KA_MS + 1u);
+        }
+        last = g.w_ms[i];
+    }
+}
+
+TEST_CASE(a_panel_that_is_not_alive_sends_no_keepalive)
+{
+    static rig_t g;
+    rig_up(&g);
+    g.alive = false;
+    run(&g, 1u);
+    clear_writes(&g);
+    run(&g, 1000u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_KA, 0u), 0u);
+    srv_view_t v;
+    srv_node_view(&g.c, g.now, &v);
+    CHECK(!v.ka_flowing);
+    CHECK(!v.alive);
+    g.alive = true;
+    run(&g, 100u);
+    CHECK(writes_of(&g, RCNODE_OP_SRV_KA, 0u) >= 2u);
+}
+
+TEST_CASE(a_stopped_panel_sends_keepalives_with_stop)
+{
+    static rig_t g;
+    rig_up(&g);
+    g.stopped = true;
+    run(&g, 1u);
+    clear_writes(&g);
+    run(&g, 500u);
+    CHECK(writes_of(&g, RCNODE_OP_SRV_KA, 0u) >= 9u);
+    for (unsigned i = 0u; i < g.nw; ++i) {
+        if (g.w[i].op == RCNODE_OP_SRV_KA) {
+            CHECK_EQ(g.w[i].ka, RCNODE_KA_STOP);
+        }
+    }
+    CHECK(g.c.ka_stops >= 9u);
+}
+
+TEST_CASE(a_new_stop_writes_stop_first)
+{
+    static rig_t g;
+    rig_up(&g);
+    run(&g, 200u);
+    clear_writes(&g);
+    const uint32_t stops = g.c.stops;
+    /* The first look took the count: no STOP for the value it found. */
+    CHECK_EQ(stops, 0u);
+    ++g.stop_seq;
+    run(&g, 1u);
+    CHECK(g.nw >= 1u);
+    CHECK_EQ(g.w[0].op, RCNODE_OP_SRV_STOP);
+    run(&g, 200u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_STOP, 0u), 1u);
+}
+
+TEST_CASE(a_stop_waits_only_for_the_write_in_flight)
+{
+    static rig_t g;
+    rig_up(&g);
+    run(&g, 100u);
+    /* A KEEPALIVE in flight, unanswered: hold its answer by stepping the
+     * controller alone. */
+    bleu_act_t a;
+    g.now += SRV_KA_MS;
+    srv_node_panel(&g.c, true, false, 0u);
+    CHECK(srv_node_step(&g.c, g.now, false, &a));
+    CHECK_EQ(a.data[0], RCNODE_OP_SRV_KA);
+    srv_node_panel(&g.c, true, false, 1u);
+    bleu_act_t b;
+    CHECK(!srv_node_step(&g.c, g.now, false, &b));
+    clear_writes(&g);
+    g.stop_seq = 1u;
+    act(&g, &a);        /* the KEEPALIVE answered */
+    step(&g);
+    CHECK(g.nw >= 1u);
+    CHECK_EQ(g.w[0].op, RCNODE_OP_SRV_KA);
+    CHECK(g.nw >= 2u);
+    CHECK_EQ(g.w[1].op, RCNODE_OP_SRV_STOP);
+}
+
+TEST_CASE(a_stop_that_fails_is_owed_again)
+{
+    static rig_t g;
+    rig_up(&g);
+    run(&g, 100u);
+    g.fail_writes = 1u;
+    g.fail_st = BLEU_STATUS_TIMEOUT;
+    clear_writes(&g);
+    ++g.stop_seq;
+    run(&g, 1u);
+    CHECK_EQ(g.c.wr_failed, 1u);
+    /* The failed STOP went again, first: the node took that one. */
+    CHECK_EQ(g.c.stops, 2u);
+    CHECK(g.nw >= 1u);
+    CHECK_EQ(g.w[0].op, RCNODE_OP_SRV_STOP);
+}
+
+TEST_CASE(arm_needs_a_current_frame_a_live_panel_and_no_stop)
+{
+    static rig_t g;
+    rig_up(&g);
+    CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_NO_NODE);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+    g.stopped = true;
+    run(&g, 1u);
+    CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_STOPPED);
+    g.stopped = false;
+    g.alive = false;
+    run(&g, 1u);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+    CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_DEAD);
+    CHECK_EQ(g.c.arm_refused, 3u);
+    g.alive = true;
+    run(&g, 1u);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+    clear_writes(&g);
+    CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_OK);
+    run(&g, 60u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 1u);
+    for (unsigned i = 0u; i < g.nw; ++i) {
+        if (g.w[i].op == RCNODE_OP_SRV_ARM) {
+            /* LINK_ARM_ALL, the one value the node's policy takes for
+             * every role; 0xFFFF would be refused as ROLES. */
+            CHECK_EQ(g.w[i].arm, 0x0001u);
+        }
+    }
+    /* A frame 500ms old is no node to arm. */
+    run(&g, SRV_STALE_MS);
+    CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_NO_NODE);
+}
+
+TEST_CASE(a_stop_drops_an_arm_owed)
+{
+    static rig_t g;
+    rig_up(&g);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+    /* Hold the answers: a KEEPALIVE in flight keeps the ARM owed. */
+    bleu_act_t a;
+    g.now += SRV_KA_MS;
+    srv_node_panel(&g.c, true, false, 0u);
+    CHECK(srv_node_step(&g.c, g.now, false, &a));
+    CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_OK);
+    g.stop_seq = 1u;
+    srv_node_panel(&g.c, true, false, 1u);
+    clear_writes(&g);
+    act(&g, &a);
+    run(&g, 100u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 0u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_STOP, 0u), 1u);
+    /* An ARM asked while the STOP is owed is refused. */
+    g.stop_seq = 2u;
+    srv_node_panel(&g.c, true, false, 2u);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+    CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_STOPPED);
+}
+
+TEST_CASE(safe_is_owed_on_the_press)
+{
+    static rig_t g;
+    rig_init(&g);
+    CHECK(!srv_node_safe(&g.c));       /* no link yet */
+    run(&g, 50u);
+    clear_writes(&g);
+    CHECK(srv_node_safe(&g.c));
+    run(&g, 1u);
+    CHECK(g.nw >= 1u);
+    CHECK_EQ(g.w[0].op, RCNODE_OP_SRV_SAFE);
+    CHECK_EQ(g.c.safes, 1u);
+}
+
+TEST_CASE(a_live_node_lost_is_one_error)
+{
+    static rig_t g;
+    rig_up(&g);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+    run(&g, SRV_STALE_MS + 10u);
+    CHECK_EQ(srv_node_errors(&g.c), 0u);   /* nothing live: no error */
+    frame(&g, RCNODE_SRV_ARMED, RCNODE_SF_BEAT, 0u);
+    CHECK(g.c.live);
+    run(&g, SRV_STALE_MS - 1u);
+    CHECK_EQ(srv_node_errors(&g.c), 0u);
+    run(&g, 2u);
+    CHECK_EQ(srv_node_errors(&g.c), 1u);
+    run(&g, 1000u);
+    CHECK_EQ(srv_node_errors(&g.c), 1u);
+    /* A port on, then the link ends. */
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0x0004u);
+    bleu_evt_t d = ev(BLEU_EV_DISCONNECT, g.tok_conn);
+    d.status = 0x208u;
+    feed(&g, &d);
+    run(&g, 1u);
+    CHECK_EQ(srv_node_errors(&g.c), 2u);
+    /* The rail on, then the node unbound. */
+    run(&g, 3000u);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_RAIL, 0u);
+    CHECK(srv_node_unbind(&g.c, g.now));
+    CHECK_EQ(srv_node_errors(&g.c), 3u);
+}
+
+TEST_CASE(frame_live_names_each_live_output)
+{
+    rcnode_srv_t f;
+    memset(&f, 0, sizeof f);
+    CHECK(!srv_node_frame_live(&f));
+    f.flags = RCNODE_SF_BEAT | RCNODE_SF_IOMCU;
+    CHECK(!srv_node_frame_live(&f));
+    f.arm = RCNODE_SRV_ARM_WAIT;
+    CHECK(srv_node_frame_live(&f));
+    f.arm = RCNODE_SRV_SAFE;
+    f.flags = RCNODE_SF_RAIL;
+    CHECK(srv_node_frame_live(&f));
+    f.flags = RCNODE_SF_RAIL_BUSY;
+    CHECK(srv_node_frame_live(&f));
+    f.flags = 0u;
+    f.port_on = 0x0100u;
+    CHECK(srv_node_frame_live(&f));
+}
+
+TEST_CASE(info_of_another_role_or_board_takes_no_frame_and_no_write)
+{
+    static rig_t g;
+    rig_init(&g);
+    g.board = RCNODE_BOARD_C6_ZERO;
+    run(&g, 50u);
+    CHECK_EQ(srv_node_link(&g.c, g.now), SRV_LINK_BOARD);
+    clear_writes(&g);
+    frame(&g, RCNODE_SRV_SAFE, 0u, 0u);
+    run(&g, 200u);
+    CHECK_EQ(g.nw, 0u);
+    CHECK(!g.c.have_frame);
+    CHECK(g.c.unread >= 1u);
+
+    rig_init(&g);
+    g.role = RCNODE_ROLE_ANGLE;
+    run(&g, 50u);
+    CHECK_EQ(srv_node_link(&g.c, g.now), SRV_LINK_WRONG);
+    rig_init(&g);
+    g.proto = (uint8_t)(RCNODE_PROTO + 1u);
+    run(&g, 50u);
+    CHECK_EQ(srv_node_link(&g.c, g.now), SRV_LINK_WRONG);
+}
+
+TEST_CASE(frames_and_status_make_the_view)
+{
+    static rig_t g;
+    rig_up(&g);
+    frame(&g, RCNODE_SRV_ARMED, RCNODE_SF_BEAT | RCNODE_SF_RAIL, 0x0003u);
+    status(&g, 0u, RCNODE_ST_SENSOR);
+    run(&g, 1u);
+    srv_view_t v;
+    srv_node_view(&g.c, g.now, &v);
+    CHECK_EQ(v.link, SRV_LINK_UP);
+    CHECK(v.fresh);
+    CHECK(v.live);
+    CHECK_EQ(v.f.arm, RCNODE_SRV_ARMED);
+    CHECK_EQ(v.f.port_on, 0x0003u);
+    CHECK_EQ(v.f.rail_mv, 6000u);
+    CHECK(v.fw_known);
+    CHECK_EQ(v.fw[1], 24u);
+    CHECK(v.ka_flowing);
+    run(&g, SRV_STALE_MS);
+    srv_node_view(&g.c, g.now, &v);
+    CHECK_EQ(v.link, SRV_LINK_QUIET);
+    CHECK(!v.fresh);
+    CHECK_EQ(v.f.arm, 0u);
+    /* A packet of another type counts as bad. */
+    bleu_evt_t e = ev(BLEU_EV_NOTIFY, 0u);
+    e.h1 = AR_STREAM_VAL;
+    rcnode_ang_t a;
+    memset(&a, 0, sizeof a);
+    a.n = 1u;
+    e.len = (uint8_t)rcnode_enc_ang(&a, e.data, sizeof e.data);
+    feed(&g, &e);
+    CHECK_EQ(g.c.bad, 1u);
+    /* A lost frame counts by its seq. */
+    frame(&g, RCNODE_SRV_SAFE, 0u, 0u);
+    ++g.seq;
+    frame(&g, RCNODE_SRV_SAFE, 0u, 0u);
+    CHECK_EQ(g.c.lost, 1u);
+}
+
+TEST_CASE(lang_goes_once_a_link_and_on_a_change)
+{
+    static rig_t g;
+    rig_up(&g);
+    run(&g, 200u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_LANG, 0u), 1u);
+    g.lang = RCNODE_LANG_DE;
+    config(&g, true, AR_ADDR);
+    run(&g, 200u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_LANG, 0u), 2u);
+    rig_init(&g);
+    g.refuse_lang = true;
+    run(&g, 500u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_LANG, 0u), 0u);
+    CHECK(g.c.lang_none);
+    CHECK(writes_of(&g, RCNODE_OP_SRV_KA, 0u) >= 8u);
+}
+
+TEST_CASE(a_scan_lists_servo_nodes_and_is_refused_while_armed)
+{
+    static rig_t g;
+    rig_init(&g);
+    CHECK_EQ(srv_node_scan(&g.c, true, g.now), SRV_SCAN_ARMED);
+    CHECK_EQ(srv_node_unbind(&g.c, g.now), true);
+    run(&g, 10u);
+    CHECK_EQ(srv_node_scan(&g.c, false, g.now), SRV_SCAN_STARTED);
+    step(&g);
+    adv(&g, 0x10u, -50, RCNODE_ROLE_SERVO);
+    adv(&g, 0x11u, -40, RCNODE_ROLE_ANGLE);
+    srv_view_t v;
+    srv_node_view(&g.c, g.now, &v);
+    CHECK_EQ(v.found_n, 1u);
+    CHECK_EQ(v.hidden, 1u);
+    CHECK(srv_node_bind(&g.c, 0u, g.now) || v.link == SRV_LINK_SCANNING);
+}
+
+TEST_CASE(no_write_while_off_or_unbound)
+{
+    static rig_t g;
+    rig_up(&g);
+    config(&g, false, AR_ADDR);
+    clear_writes(&g);
+    ++g.stop_seq;
+    run(&g, 500u);
+    CHECK_EQ(g.nw, 0u);
+    CHECK_EQ(srv_node_link(&g.c, g.now), SRV_LINK_OFF);
+}
+
+/* Writes that complete @p delay ms after they go: ARM and LANG still go
+ * within the node's 300ms, and no two KEEPALIVEs reach the node more than
+ * 300ms apart. */
+static void slow_link(uint32_t delay)
+{
+    static rig_t g;
+    rig_up(&g);
+    run(&g, 200u);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+    g.wr_delay = delay;
+    run(&g, 300u);
+    clear_writes(&g);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+    CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_OK);
+    g.lang = 1u;
+    config(&g, true, AR_ADDR);
+    const uint32_t t0 = g.now;
+    for (unsigned k = 0u; k < 20u; ++k) {
+        run(&g, 100u);
+        frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+    }
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 1u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_LANG, 0u), 1u);
+    uint32_t last_ka = t0;
+    uint32_t arm_at = 0u;
+    uint32_t lang_at = 0u;
+    for (unsigned i = 0u; i < g.nw; ++i) {
+        if (g.w[i].op == RCNODE_OP_SRV_KA) {
+            CHECK((uint32_t)(g.w_ms[i] - last_ka) < 300u);
+            last_ka = g.w_ms[i];
+        } else if (g.w[i].op == RCNODE_OP_SRV_ARM) {
+            arm_at = g.w_ms[i];
+        } else if (g.w[i].op == RCNODE_OP_LANG) {
+            lang_at = g.w_ms[i];
+        }
+    }
+    CHECK(arm_at != 0u && (uint32_t)(arm_at - t0) < 300u);
+    CHECK(lang_at != 0u && (uint32_t)(lang_at - t0) < 300u + delay);
+    CHECK((uint32_t)(g.now - last_ka) < 300u);
+}
+
+TEST_CASE(arm_and_lang_go_on_a_link_that_answers_in_60ms)
+{
+    slow_link(60u);
+}
+
+TEST_CASE(arm_and_lang_go_on_a_link_that_answers_in_100ms)
+{
+    slow_link(100u);
+}
+
+TEST_CASE(a_stop_flag_change_goes_before_an_arm_or_lang_owed)
+{
+    static rig_t g;
+    rig_up(&g);
+    run(&g, 200u);
+    g.wr_delay = 60u;
+    run(&g, 200u);
+    g.lang = 1u;
+    config(&g, true, AR_ADDR);
+    g.stopped = true;
+    clear_writes(&g);
+    run(&g, 200u);
+    /* The write in flight at the change completes first; the next is the
+     * KEEPALIVE with STOP, before the LANG owed. */
+    CHECK(g.nw >= 3u);
+    CHECK_EQ(g.w[1].op, RCNODE_OP_SRV_KA);
+    CHECK_EQ(g.w[1].ka, RCNODE_KA_STOP);
+    CHECK(g.w[0].op != RCNODE_OP_LANG);
+}
+
+int main(void)
+{
+    RUN(null_arguments_do_nothing);
+    RUN(a_keepalive_goes_every_50ms_while_the_panel_is_alive);
+    RUN(a_panel_that_is_not_alive_sends_no_keepalive);
+    RUN(a_stopped_panel_sends_keepalives_with_stop);
+    RUN(a_new_stop_writes_stop_first);
+    RUN(a_stop_waits_only_for_the_write_in_flight);
+    RUN(a_stop_that_fails_is_owed_again);
+    RUN(arm_needs_a_current_frame_a_live_panel_and_no_stop);
+    RUN(arm_and_lang_go_on_a_link_that_answers_in_60ms);
+    RUN(arm_and_lang_go_on_a_link_that_answers_in_100ms);
+    RUN(a_stop_flag_change_goes_before_an_arm_or_lang_owed);
+    RUN(a_stop_drops_an_arm_owed);
+    RUN(safe_is_owed_on_the_press);
+    RUN(a_live_node_lost_is_one_error);
+    RUN(frame_live_names_each_live_output);
+    RUN(info_of_another_role_or_board_takes_no_frame_and_no_write);
+    RUN(frames_and_status_make_the_view);
+    RUN(lang_goes_once_a_link_and_on_a_change);
+    RUN(a_scan_lists_servo_nodes_and_is_refused_while_armed);
+    RUN(no_write_while_off_or_unbound);
+    return test_summary("srv_node");
+}

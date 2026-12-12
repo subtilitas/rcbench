@@ -109,6 +109,8 @@ not read ([below](#the-sd-card-of-0210-and-older)).
 | --- | --- | --- |
 | `rcbench-iomcu-vX.Y.Z.zip` | `rcbench-iomcu-install.uf2`, `rcbench-iomcu.uf2`, `rcbench-iomcu-pt.uf2`, `rcbench-iomcu.bin`, `rcbench-iomcu.elf` | the IOmcu's USB load: `rcbench-iomcu-install.uf2` |
 | `rcbench-iomcu-rbmod-vX.Y.Z.zip` | the same five files, named `rcbench-iomcu-rbmod-*` | the IOmcu on the rbmod carrier ([Link: Boards with soldered pins](Link.md#boards-with-soldered-pins)): `rcbench-iomcu-rbmod-install.uf2` |
+| `rcbench-iomcu-rsn9-vX.Y.Z.zip` | the same five files, named `rcbench-iomcu-rsn9-*`, for 2MB flash | the RP2354B on the rsn9 carrier ([Link: The rsn9 carrier](Link.md#the-rsn9-carrier)): `rcbench-iomcu-rsn9-install.uf2` over the carrier's USB-C socket J301; BOOTSEL is SW202, RUN is SW201 |
+| `rcbench-iomcu-rsn9-console-vX.Y.Z.zip` | the same five files, named `rcbench-iomcu-rsn9-console-*` | the rsn9 carrier's console image ([The bench console](BenchConsole.md#the-rsn9-carriers-bring-up)): every link page from the USB port, with no confirmation ([Safety](Safety.md#the-rsn9-console-image)) |
 | `rcbench-panel-p4-vX.Y.Z.zip` | `flash_args`, `bootloader/bootloader.bin`, `partition_table/partition-table.bin`, `ota_data_initial.bin`, `rcbench-panel.bin`, `rcbench-panel-merged.bin`, `rcbench-panel.elf`, `NOTICE`, `LICENSE` | the panel's USB flash |
 | `rcbench-panel-p4-vX.Y.Z.bin` | the panel's application alone, with the two IOmcu images it offers over CAN | an update over Wi-Fi; not for USB |
 | `SHA256SUMS` | the SHA-256 (Secure Hash Algorithm) of the four files above | the check in step 1 |
@@ -183,7 +185,7 @@ simulation ([Bringing up the link](Bringup.md#the-bus-fault-screen)).
 
 An IOmcu on 0.19.0 or later carries the partition table from its USB load
 and takes the image the panel carries over CAN. The panel's link protocol
-is 4.42, and an IOmcu of 0.19.0 or later speaks 4.22 or later: the major,
+is 4.46, and an IOmcu of 0.19.0 or later speaks 4.22 or later: the major,
 4, is the same, so the two boards link before and after the update.
 
 1. Power both boards with the link wired. At link-up the panel compares
@@ -1044,7 +1046,7 @@ capture's filter length (`SENSE_CAP_FILTER_N`, 4) and arrival band
 | Panel boots but no `boardart` partition | Flashed app-only over an old table. Merge-bin at offset 0. |
 | Output goes to mid-travel after 500ms | Not a fault: nothing wrote to that channel, so it went to its rest: mid-travel for a servo, zero for a motor. The pulses continue while the bench is ARMED |
 | Pulses stop altogether | Not the timeout. Something released the pin, switched the bench to SAFE, or stopped the bench |
-| `sense flags` without 0x0100, a part enabled | The I2C block did not open on those pins. They must be one block's SDA and SCL: SDA's GPIO number mod 4 is 0 or 2, SCL the next |
+| `sense flags` without 0x0100, a part enabled | The I2C block did not open on those pins. They must be one block's SDA and SCL: SDA's GPIO number mod 4 is 0 or 2, SCL's 1 or 3 on the same block ((GPIO / 2) mod 2) |
 | `sense flags` 0x0200 that stays | SDA or SCL held low: an unpowered module clamping the bus, a missing pull-up, or a short |
 | `sense present 0x0000` with the bus open | Nothing answers: pull-ups missing, modules unpowered, or SDA and SCL swapped |
 

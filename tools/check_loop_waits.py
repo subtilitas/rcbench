@@ -90,6 +90,11 @@ ALLOWED = (
      "rcbench-iomcu: no CAN", "the boot line, before the main loop"),
     ("firmware/iomcu/src/iomcu_rsn.c", "rsn_boot", "print",
      "rcbench-iomcu: RP2350 revision", "the boot line, before the main loop"),
+    ("firmware/iomcu/src/iomcu_rsn9_hw.c", "rsn9_boot", "print",
+     "rcbench-iomcu: rsn9, RP2350", "the boot line, before the main loop"),
+    ("firmware/iomcu/src/iomcu_rsn9_hw.c", "adc_restart", "wait", None,
+     "the ADC's stop after a filled FIFO, in its interrupt: the conversion "
+     "under way ends, 96 cycles of 48MHz, 2us"),
     ("firmware/iomcu/src/iomcu_can.c", "can_drain", "clock", None,
      "the firmware update's restart only, with arming held: at most 7 "
      "batches of CAN_TXQ_STUCK_US (35,000us)"),
@@ -141,6 +146,21 @@ ALLOWED = (
      "spin_lock_blocking", _LOCK),
     ("firmware/iomcu/src/sense_core1.c", "sense_core1_snapshot", "block",
      "spin_lock_blocking", _LOCK),
+    ("firmware/iomcu/src/sense_i2c.c", "out_end", "block",
+     "spin_lock_blocking", _CORE1),
+    ("firmware/iomcu/src/sense_i2c.c", "sense_i2c_serve", "block",
+     "spin_lock_blocking", _CORE1),
+    ("firmware/iomcu/src/sense_i2c.c", "sense_i2c_close", "clock", None,
+     _CORE1),
+    ("firmware/iomcu/src/sense_i2c.c", "sense_i2c_outside", "block",
+     "spin_lock_blocking", _LOCK),
+    ("firmware/iomcu/src/sense_i2c.c", "sense_i2c_outside", "wait", None,
+     "board 4 only: the rail controller's I2C0 transaction through core "
+     "1's queue, SENSE_I2C_OUT_WAIT_US (2,500us) at most, 330us in the "
+     "common case; on I2C1 the controller waits in the SDK's calls up to "
+     "1,050us a transaction (iomcu_rsn9_hw.c)"),
+    ("firmware/iomcu/src/sense_i2c.c", "sense_i2c_outside", "clock", None,
+     "as its wait above"),
     ("firmware/iomcu/src/tone_core1.c", "tone_core1_order", "block",
      "spin_lock_blocking", _LOCK),
     ("firmware/iomcu/src/tone_core1.c", "tone_core1_quiesce", "block",

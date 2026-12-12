@@ -228,6 +228,17 @@ uint16_t esc_port_may_bind(const esc_port_t *p, uint16_t mask);
 uint64_t esc_port_pins(const esc_port_t *p);
 
 /**
+ * @brief The session's target pin as a mask, from OPEN until the page is free
+ *        again: also in STOPPING before the take and in NOT_BACK after the line
+ *        let it go, when esc_port_pins() reads 0.  The output a programming
+ *        supply on board 3 or 4 switches for the session (iomcu_rsn.c,
+ *        iomcu_rsn9.c).
+ * @param p the port, may be NULL
+ * @return its bit while the page is held; 0 when free or NULL
+ */
+uint64_t esc_port_target_pins(const esc_port_t *p);
+
+/**
  * @brief Whether the port holds the SUPPLY page: every state but free.
  * @param p the port, may be NULL
  * @return true while held

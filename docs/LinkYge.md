@@ -90,8 +90,14 @@ miss of 3 requests ends it with `SILENT`: an error.
 | IOmcu restart | the chip's reset state | off at boot | free; the port binds as the PROG page has it |
 | The supply off, silent, or read off after it read on, in `RUN` or `READY` | parked at once | off | held, `FAULT`, result `SUPPLY` |
 
-A stop cuts a write at once; the panel's OFF on the SUPPLY page is not held
-back for a write either, and is an error for the session. A write cut after
+A stop cuts a write at once. The panel's OFF of the session's supply waits
+for a write that runs, from its first frame to the end of its read after
+(`yge_port_writing()`), as for a KST or Hitec write: the SUPPLY page's
+OUTPUT 0, and on boards 3 and 4 POWER's `RAIL` 0 or the port's
+`PORT_WANT` bit cleared. The supply stays on until the write ends,
+10000ms after the OFF at most
+([A programming port's supply](Safety.md#a-programming-ports-supply)),
+and the OFF is then an error for the session. A write cut after
 its first frame leaves the ESC's table not known: `LINK_YP_F_CUT_WRITE`.
 Whether one parameter's write is stored whole when the power goes in it is
 not known (OpenYGE.md U5). In `BY HAND` mode the bench cannot cut the ESC's

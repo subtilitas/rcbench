@@ -33,8 +33,10 @@
 #include "outputs_screen.h"
 #include "overview_screen.h"
 #include "panel.h"
+#include "panel_la.h"
 #include "balance_screen.h"
 #include "panel_ang.h"
+#include "panel_srv.h"
 #include "panel_bal.h"
 #include "panel_devimg.h"
 #include "panel_devupd.h"
@@ -681,9 +683,13 @@ void panel_frame_loop(void)
              * SIMULATION watermark still covers a simulated bench. */
             .mode        = touch_injector_attached()
                                ? ui_band_mode_inject()
+                           : (link_up && panel_la_image())
+                               ? ui_band_mode_la()
                                : ui_band_mode(link_up),
 #else
-            .mode        = ui_band_mode(link_up),
+            .mode        = (link_up && panel_la_image())
+                               ? ui_band_mode_la()
+                               : ui_band_mode(link_up),
 #endif
             /* Not over an update: the link is down for it, and the
              * simulator that runs while it is down drives nothing shown. */
@@ -699,6 +705,8 @@ void panel_frame_loop(void)
          * the port's queue), then the line that waits (the scanner's or
          * `scan <text>`), then the active servo on the band's chip. */
         panel_scan_frame(now_ms());
+        /* SETUP > IOMCU's view and its command. */
+        panel_la_frame(link_up);
         (void)scan_flow_pull(panel_scan_has_line, panel_scan_take_line);
         scan_flow_tick(now_ms(), &status);
         scan_flow_status(&status);
@@ -735,6 +743,8 @@ void panel_frame_loop(void)
                             rpm_ok ? (uint32_t)(bench.rpm + 0.5f) : 0u);
             /* The angle node: its view and commands. */
             panel_ang_frame(armed || arm_wanted_now);
+            /* The servo node: its view and commands. */
+            panel_srv_frame(armed || arm_wanted_now);
         }
 
         if (splash_screen_done() && ui_router_current() == SCREEN_SPLASH) {

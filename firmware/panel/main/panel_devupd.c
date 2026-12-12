@@ -547,8 +547,8 @@ void panel_devupd_blec_poll(uint32_t now)
         dev = 0u;
     }
     if (take == DEVUPD_TAKE_START && panel_print_busy()) {
-        /* The label printer's job holds the spare link: refused, as the
-         * printer refuses a job while an update runs. */
+        /* A label print runs: refused, as the printer refuses a job while
+         * an update runs. */
         s_cur = dev;
         s_cur_img = t[dev].img;
         ESP_LOGW(TAG, "%s update refused: a label print runs", cur_word());

@@ -83,8 +83,8 @@
 extern "C" {
 #endif
 
-/** @brief Clients a hub holds: owners 0 to 6. */
-#define BLEU_HUB_CLIENTS 7u
+/** @brief Clients a hub holds: owners 0 to 7. */
+#define BLEU_HUB_CLIENTS 8u
 /** @brief Events and actions each of the hub's two out queues holds. */
 #define BLEU_HUB_OUT     8u
 /** @brief A client that waits for a turn leaves the queue this many ms

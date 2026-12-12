@@ -1,0 +1,657 @@
+# The servo node's screen
+
+<sub>**English** · [Deutsch](Nodes-servo-de.md)</sub>
+
+The servo node's ES3C28P ([The servo node](Nodes.md#the-servo-node)) shows
+the outputs of the IOmcu it polls on its 320x240 touch screen: board 3,
+the Core2350B, or board 4, the rsn9 carrier's RP2354B. The screen reads
+the pages of [The link to the Core2350B](Nodes.md#the-link-to-the-core2350b)
+and writes one register page only: POWER, to switch the servo rail and
+each port's power ([The rail](#the-rail)). A central's channel writes add
+POWER RAIL_MV, PASS SOURCE, PASS_STAT RESET and CHANNELS
+([The channel stream](#the-channel-stream)). The code is
+`firmware/node/main/node_srv_view.c` (model, layout, texts),
+`node_srv_draw.c` (drawing), `node_srv_rail.c` (the rail's state, reasons
+and refusals), `node_srv_touch.c` (touch) and `node_srv_disp.c` (the
+`sdisp` task); all but the last run in the host suite and in
+`tools/render_node.py`, which draws the pictures on this page.
+
+## The overview
+
+![The servo node with 3 active outputs](img/node-srv-3.png)
+
+| Part | Box | Content |
+| --- | --- | --- |
+| band | y 0 to 22 | `REMOTE SERVO`; the link dot and `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` or `IOMCU LOST` from x 180; the state pill at x 256, 60x14: `SAFE`, `ARMED` in red, `FAILSAFE` in amber |
+| graph | x 4, 312 wide, from y 26 to 4px above the tiles | each active output's current over 10s, one colour per output, below y 34; the scale's top 1A, 2A, 3A, 5A, 10A, 20A or 30A, the first at or above the largest sample |
+| rail strip | the graph's top, y 28 to 52 | the RAIL button at x 6, 104x24; from x 116 the rail's state and its voltage, below it the reason or VIN; right the active outputs' current together ([The rail](#the-rail)) |
+| tiles, 1 to 3 active | one row 62px high, 312px, 154px and 155px, or 102px wide | `S<k> PT` (PASS-THROUGH) or `S<k> BN` (BENCH), the voltage, pulse out, the current, `PK` and the peak |
+| tiles, 4 to 9 active | 3 a row, 40px high, 102px wide, 3px gaps | label, voltage, pulse out, current |
+
+The graph is 144px high with 0 to 3 active outputs, 123px with 4 to 6 and
+80px with 7 to 9. The tiles end 4px above the screen's foot.
+
+![One active output: one tile of 312px](img/node-srv-1.png)
+
+An output is active by the IOmcu's own rule for the rail: its SOURCE on
+PASS is PASS-THROUGH (board 3, and board 4 from protocol 4.46), a slot of OUTPUTS or OUTPUTS_HI is
+bound to its pin, or a programming port of PROG with a function other
+than NONE holds its pin (`S3 PG`, a programming session or the port's
+pulse; a port refused in FLAGS holds none). SOURCE BENCH, every channel's at the IOmcu's start, is not active
+by itself. An inactive output has no tile and no trace; the tiles close
+up.
+
+The trace is the sense window's mean current, 200 samples. The node reads
+WIN_A and WIN_B 50ms after its last read of them, so a 50ms window of the
+IOmcu can pass unread: the trace holds the next sample for
+it, its maximum is not in the peak, and the channel view counts these
+windows beside PEAK (`PEAK (3 SKIPPED)`) until the next reset. The peak is
+the highest window maximum read since the last reset. After a new IDENTITY the
+trace and the peaks start again empty.
+
+![6 active outputs, ARMED, S6's port without power](img/node-srv-6.png)
+
+A port whose PORT_ON bit is clear shows `PWR OFF` in amber in place of its
+voltage, `OFF` where the label leaves no room for it (`S3 BD1200` on a
+102px tile). A PASS-THROUGH output whose receiver input is lost shows
+`RX LOST` in place of its pulse. A throttle (a DShot or bidirectional
+DShot slot, or, once CHAN_CFG has been read, a slot whose first channel's
+ROLE is the throttle) has no
+trace: its label carries the protocol (`S3 D600`, `BD300`, `D1200`, `PPM`,
+`PWM`),
+the pulse's place the THROTTLE in force (`42%`) and the current's place
+the speed from BENCH (`12340rpm`, `--rpm` without one).
+
+![9 active outputs, ARMED, S3 a DShot600 throttle, S2's receiver lost](img/node-srv-9.png)
+
+With no active output the tile area reads `NO ACTIVE OUTPUT` in amber.
+Before the IOmcu is taken, and after each IDENTITY taken until every page
+the screen reads has been read again, it reads `WAITING FOR THE IOMCU`;
+the pages read before that IDENTITY are cleared. While the IOmcu is lost
+it reads `IOMCU LOST: NO READINGS`, whatever the pages last held.
+
+![No active output](img/node-srv-none.png)
+
+## The channel view
+
+![The channel view of S2](img/node-srv-chan.png)
+
+A tap on a tile opens the channel view of that output: its name and GPIO
+(`S2 GP18`), its source (`PASS-THROUGH` in cyan, `BENCH`,
+`PROGRAMMING PORT` or the throttle's protocol in amber), and in two columns pulse in and pulse out, the input's
+frame rate and the frames missed since PASS_STAT's last reset, current
+and peak, voltage and port power. A throttle shows THROTTLE in place of
+pulse out and SPEED in place of current. Board 3, and board 4 from
+protocol 4.46, measure both pulses; board 4 before 4.46 shows the pulse
+its PWM slot is commanded to while ARMED (CHAN_CFG's MIN_US plus the
+command's share of MAX_US - MIN_US) and `--` for pulse in, frame rate and
+missed frames. An output that goes inactive
+while its view is open returns the screen to the overview.
+
+## Touch
+
+| Touch | Does |
+| --- | --- |
+| a tap on a tile | opens its channel view |
+| a tap on the channel view's band | back to the overview |
+| a hold of 2s outside the buttons | resets every output's peak, once, while still held; from 300ms the band reads `RESET PEAKS` over a filling bar |
+| a press on `RAIL OFF` or `PORT OFF` | switches the rail or the port off on the press |
+| a hold of 2s on `HOLD 2s: RAIL ON` or `HOLD 2s: PORT ON` | switches it on when the hold fires; the button's bar fills from 300ms |
+
+![A hold of 1.2s: the bar at 60%](img/node-srv-hold.png)
+
+The FT6336G is read every 20ms on the board's I2C bus (IO16 SDA, IO15
+SCL, 400kHz). A press starts on the first read that sees a finger and
+ends 60ms after the last one that did; a press that ends before the hold
+is a tap. The hold fires on the first read 2000ms or more into the press,
+while the finger is down, once. A button's touch zone reaches 4px past
+its edges, not into the band. The controller reports one point: a second
+finger on the glass is not seen, and the first finger's press goes on.
+
+## The rail
+
+![Board 4, ARMED, the rail on at 5.02V](img/node-srv-rail-on.png)
+
+The rail strip shows the servo rail as the POWER page reports it:
+
+| State | Board 3 | Board 4 (protocol 4.44 and later) | Colour |
+| --- | --- | --- | --- |
+| `RAIL OFF` | RAIL 0, TRIPPED 0 | STATE 0 (OFF) | grey |
+| `RAIL STARTING` | the screen's RAIL ON under way (the PD mini's step and wait) | STATE 1 to 7 or 9 (the start's steps, HOLD) | amber |
+| `RAIL ON <V>` | RAIL 1, the PD mini's output voltage | STATE 8 (RUN), RAIL_V | green |
+| `RAIL FAULT` | a TRIPPED bit set | STATE 10 (FAULT) | red |
+
+Below the state the strip writes why: on board 4 REASON by name
+(`PORT NOT FOUND`, `PORT STILL LIVE`, `INA LOST` and the 23 others), with
+the port where the page names it: `CRIT S3` from the CF bit in TRIPPED,
+`PORT NOT FOUND S9` from PORT_WANT against the port check's found bits.
+On board 3 the TRIPPED words: `OVERCURRENT S<k>`, `CRIT ALERT`,
+`SWITCH THERMAL`, `SENSE LIMIT`, `RAIL STOPPED`, joined by commas. RAIL 1
+with the PD mini's output off writes `PD MINI OFF`. Without a reason the line is VIN (board 3 the
+PD mini's input, board 4 VIN_MV). The names come from
+`shared/link/link_pw_names.c`, the table the rsn9 firmware's console uses
+too.
+
+![Board 4, the rail stopped: PORT NOT FOUND S9](img/node-srv-rail-fault.png)
+
+The RAIL button reads `RAIL OFF` while RAIL is 1, while the screen's RAIL
+ON is under way, and on board 3 while the PD mini the screen switched on
+is on; otherwise `HOLD 2s: RAIL ON`. While the pages wait after an
+IDENTITY or the IOmcu is lost, the button offers no ON: it reads
+`RAIL OFF` while POWER reads RAIL 1, a RAIL ON is under way, or POWER is
+not yet read, and otherwise `RAIL`, which does nothing. The channel view repeats the RAIL button at x 6, y 204,
+150x32, and beside it at x 164 the port's button: `HOLD 2s: PORT ON`,
+`PORT OFF`, or `NO PORT SWITCH` (no FITTED bit, board 3 or a board 4
+without the switch), which does nothing. An ON acts after a completed 2s
+hold, never on the press; an OFF acts on the press. A hold does what its
+press started on: a press on `RAIL OFF` or `PORT OFF` is no ON when the
+button changes under the finger, and a press on the graph stays a peaks
+reset. A change of the link (STANDALONE, PANEL LOST, STOP, the IOmcu lost
+or a new IDENTITY) ends the press running: its hold does not fire.
+
+![Board 4's channel view of S2, its port off, 1.2s into its hold](img/node-srv-port.png)
+
+| Button | Board 4 | Board 3 |
+| --- | --- | --- |
+| RAIL ON | RAIL 1 | 1: SUPPLY read; OUTPUT 1 with the page's SET_MV and SET_MA in one frame, refused on the node when the page is not enabled, the PD mini silent, or a set point is 0; skipped when the PD mini is on already. 2: wait until SUPPLY reads ON within -300mV and +150mV of SET_MV on 2 samples at least 100ms apart, 2500ms at most. 3: RAIL 1 |
+| RAIL OFF | RAIL 0 | RAIL 0, then SUPPLY OUTPUT 0 when the screen switched the PD mini on |
+| PORT ON | IOmcu 4.45 or later: `PORT_SET` with the port's bit; older: PORT_WANT read, then written with the bit added | the same |
+| PORT OFF | 4.45 or later: `PORT_CLR` with the port's bit, repeated until answered; older: PORT_WANT read, then written without the bit, both again at the next pass when either goes unanswered; refused: PORT_WANT 0, every port off | the same |
+
+On board 3 a RAIL ON that fails after the PD mini step (refused,
+unanswered, the wait run out, a STOP, a loss, a RAIL OFF) switches the PD
+mini off again when the screen switched it on, and an unanswered RAIL 1
+is followed by RAIL 0. A PD mini the panel switched on stays on for the
+screen's RAIL OFF; the all-off writes of a STOP or a loss switch it off
+whatever switched it on. When RAIL reads 0 while the PD mini the screen
+switched on is on and no RAIL ON is under way (a trip, a clear by the
+IOmcu), the node writes SUPPLY OUTPUT 0 by itself. An ON while another ON
+is under way, the screen's or a central's, is not sent: it ends refused,
+`REFUSED: ON UNDER WAY`, and the first goes on.
+
+Every ON write goes out once and is not repeated. An ON is refused on the
+node while the panel is not LINKED (STANDALONE, PANEL LOST, no KEEPALIVE
+for 300ms), a STOP is latched, the IOmcu is lost or taken as another
+board, or the all-off writes are owed; the ON buttons are grey without a
+linked panel. An ON waiting to go out, or waiting for the PD mini, is
+dropped at the next pump (1ms) once one of these holds, and an OFF
+pressed while an ON is on its way gives the ON up. The IOmcu refuses RAIL
+1, a new PORT_WANT bit and SUPPLY OUTPUT 1 without the panel's heartbeat
+(NOT_ARMED), SUPPLY OUTPUT 1 also while the SUPPLY wiring waits for flash
+(NOT_ARMED), RAIL 1 on board 3 before the critical limits are set (BUSY),
+RAIL 1 with a throttle or a BEC on an active port, on board 4 with REASON
+set (BAD_VALUE), and a port's bit on a throttle or a BEC (BAD_VALUE).
+After a refused POWER write the node reads POWER again before the screen
+shows the refusal. A refusal replaces the band's title for 3s:
+
+| Refusal | Band |
+| --- | --- |
+| no linked panel | `REFUSED: NO PANEL` |
+| STOP latched | `REFUSED: STOP LATCHED` |
+| IOmcu lost or another board | `REFUSED: NO IOMCU` |
+| all-off writes or the screen's OFF owed | `REFUSED: OUTPUTS GOING OFF` |
+| board 3: SUPPLY not enabled or the PD mini silent | `REFUSED: NO PD MINI` |
+| board 3: SET_MV or SET_MA 0 | `REFUSED: PD MINI NOT SET` |
+| another ON under way | `REFUSED: ON UNDER WAY` |
+| board 3: SUPPLY NOT_ARMED with the heartbeat running | `REFUSED: PD MINI NOT SAVED` |
+| board 3: SUPPLY BAD_VALUE (a programming port holds it, the page off) | `REFUSED: PD MINI REFUSED ON` |
+| board 3: the wait ran out | `REFUSED: PD MINI NOT AT <V>` |
+| board 3: the PD mini switched off during the wait | `REFUSED: PD MINI WENT OFF` |
+| NOT_ARMED | `REFUSED: NO HEARTBEAT` |
+| BUSY, board 3 RAIL | `REFUSED: LIMITS NOT SET` |
+| BUSY, otherwise | `REFUSED: IOMCU BUSY` |
+| BAD_VALUE, board 4 RAIL with REASON set | `REFUSED: ` and REASON's name |
+| BAD_VALUE, RAIL without a REASON | `REFUSED: THROTTLE OR BEC ON A PORT` |
+| BAD_VALUE, a port | `REFUSED: THROTTLE OR BEC ON S<k>` |
+| BAD_PAGE or another NACK | `REFUSED: NOT ON THIS BOARD` |
+| no answer | `REFUSED: NO ANSWER` |
+| a port's OFF refused, PORT_WANT 0 written in its place | `S<k> OFF REFUSED: PORTS OFF` |
+| PORT_WANT 0, RAIL 0 or SUPPLY OUTPUT 0 refused: the all-off writes | `OFF REFUSED: ALL OFF` |
+
+![A RAIL ON refused: no heartbeat](img/node-srv-refused.png)
+
+On an IOmcu of 4.45 or later the IOmcu adds and clears the port's bit
+itself (`PORT_SET`, `PORT_CLR`): nothing is read first, and a bit another
+writer changed is never written over. On an older IOmcu the node reads
+PORT_WANT directly before each write, never using the screen's copy,
+which can be 100ms old, and every PORT_WANT write goes out once, without
+the link's retry. Current limitation with an IOmcu older than 4.45:
+whatever changes PORT_WANT on the IOmcu between that read's answer and
+the write's arrival is written over. A bit the IOmcu cleared in that time
+is set again, and on board 4 a programming session's port bit, which
+PORT_WANT reads set while the session holds the port, is written back and
+taken as a new bit if the session ends in that time. The window is one
+exchange long; its length on the ES3C28P is not measured. A bit written
+back in an OFF's write can make the IOmcu refuse that write as a new bit;
+the OFF is then not lost, but switches every port off (PORT_WANT 0).
+
+The node writes POWER only by the IDENTITY in force. After a lost IOmcu
+it reads IDENTITY again before any POWER write. An IOmcu that restarts
+into an image older than 4.45 within the 1000ms the node calls a loss
+answers `PORT_SET` or `PORT_CLR` with BAD_RANGE: the node stops using
+both, reads IDENTITY again before its next POWER write, and a port OFF
+refused this way goes out as PORT_WANT 0, every port off. The BAD_RANGE
+counts as a loss for the screen: a RAIL ON under way is dropped, a PD
+mini the screen switched on stays the screen's and is switched off
+(SUPPLY OUTPUT 0) after the new IDENTITY, and the PD mini's wait judges
+no SUPPLY that is not read since.
+
+An OFF goes before every read, is repeated until the IOmcu acknowledges
+it, and gives way between its writes to the all-off writes and CONTROL,
+which switch off RAIL, PORT_WANT and SUPPLY themselves. A refused port
+OFF is followed at once by PORT_WANT 0, every port off. A refused
+PORT_WANT 0, RAIL 0 or SUPPLY OUTPUT 0 has no safer write after it: the
+node switches to SAFE and owes the all-off writes, which take a refusal
+as an answer. Otherwise an OFF does not stop the bench and does not
+change SAFE or ARMED. A STOP, a lost
+panel and a lost IOmcu switch the rail off through the node's all-off
+writes ([The servo node](Nodes.md#the-servo-node)), whatever the screen
+shows.
+
+## The panel's link
+
+The panel reaches the servo node through the node service of
+`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Fourteen control
+writes are the servo role's; the GATT (generic attribute profile) callback
+hands them to the `srv` task at once, beside the node task's queue, so a
+STOP never waits behind another write (`node_srv_frame.c`). The panel
+writes the first four; SRV_PWREP and SRV_POWER are for a central that
+switches the rail itself, such as the Android app
+([A central's rail switches](#a-centrals-rail-switches)); the panel sends
+SRV_POWER for its SERVO NODE screens too. SRV_WINREP to SRV_CMD are the
+channel stream and its writes ([The channel stream](#the-channel-stream)).
+SRV_TUN carries link frames to the IOmcu ([The page tunnel](#the-page-tunnel)),
+and SRV_ACCEPT asks for the ACCEPT card ([The ARM card](#the-arm-card)).
+
+| Write | Bytes | Node does |
+| --- | --- | --- |
+| SRV_KA (0x13), flags 0 | 2 | a KEEPALIVE: LINKED from STANDALONE; the heartbeat edges while the IOmcu answers and the link is accepted |
+| SRV_KA, `RCNODE_KA_STOP` (0x01) | 2 | a KEEPALIVE that latches STOP: no edge, the all-off writes |
+| SRV_STOP (0x14) | 1 | STOP, latched |
+| SRV_ARM (0x15) | 3 | opens the ARM card with the 16-bit value; only the card's 2s hold on the node arms ([The ARM card](#the-arm-card)) |
+| SRV_SAFE (0x16) | 1 | ARM 0 written at once, no latch; closes the ARM card |
+| SRV_PWREP (0x17) | 1 | `RCNODE_T_SRV_PW` on STREAM beside every frame until the link ends |
+| SRV_POWER (0x18) | 4 | byte 1: 1 ON, 0 OFF; bytes 2 and 3: 0x8000 the rail or one port's bit (0x0001 S1 to 0x0100 S9). An OFF as the screen's OFF; an ON judged as the screen's ON |
+| SRV_WINREP (0x19) | 2 | byte 1: the stream's period in steps of 50ms, 1 or 2; 0 stops it |
+| SRV_KAT (0x1A) | 4 | SRV_KA with the central's clock: byte 1 the flags, bytes 2 and 3 the clock in ms, low 16 bits |
+| SRV_SETMV (0x1B) | 4 | byte 1: 0x01 the central's 2s hold came first; bytes 2 and 3: the rail's set point, 800 to 8400mV |
+| SRV_SOURCE (0x1C) | 4 | byte 1: OFF 0, PASS-THROUGH 1, BENCH 2; bytes 2 and 3: the channels, bit k S<k+1>, 0x0001 to 0x01FF |
+| SRV_PEAKS (0x1D) | 2 | byte 1: 0x01 the node's peaks, 0x02 the IOmcu's PASS_STAT counts |
+| SRV_CMD (0x1E) | 19 | 9 commands of 16 bits, S1 first: 0 to 1000 of the channel's travel, 0xFFFF none |
+| SRV_TUN (0x1F) | 6 + 13n, 240 at most | the page tunnel: up to 18 link frames to the IOmcu, a KEEPALIVE as SRV_KAT with the same flags and clock |
+| SRV_ACCEPT (0x23) | 1 | opens the ACCEPT card; only its 2s hold on the node accepts the link and ends a latch; it arms nothing |
+| LANG (0x06) | 2 | the screen's language, through the node task |
+
+The node takes no other write: ATT error 0x13.
+
+Every 100ms the node sends its state on STREAM as `RCNODE_T_SRV`, 26 bytes,
+beside STATUS every 1000ms:
+
+| Field | Content |
+| --- | --- |
+| panel | `STANDALONE` 0, `LINKED` 1, `PANEL LOST` 2, `STOP` 3 |
+| arm | `SAFE` 0, `ARM WAIT` 1, `ARM WRITE` 2, `ARMED` 3, `ARM ASK` 4: SAFE with the ARM card open |
+| flags | the heartbeat edges; IDENTITY taken; the IOmcu lost; the screen's RAIL ON under way; the last KEEPALIVE carried STOP; RAIL reads 1; the link accepted; 0x0080 the ACCEPT card waits for its hold |
+| board, minor | IDENTITY's board (3 or 4) and protocol minor; 0 before IDENTITY |
+| faults | STATUS FAULTS |
+| tripped, fitted, port_on | POWER TRIPPED, FITTED and PORT_ON, bit k port k |
+| rail_mv, vin_mv | board 4: POWER RAIL_V_MV and VIN_MV; board 3: SUPPLY V_MV and VIN_MV, the PD mini that feeds the rail; 0 unread |
+| events | since the last frame: STOP taken, KEEPALIVE lost, link lost, IOmcu lost, ARM failed, ARMED, the ARM card closed without its hold |
+
+The IOmcu's fields read 0 until IDENTITY is taken. A frame the queue drops
+drops its events with it; the state fields of the next frame stand for
+them. The ATT MTU (maximum transmission unit) has to be 29 or more; the
+node asks for 247.
+
+### A central's rail switches
+
+SRV_POWER switches the rail and the ports as the screen's buttons do
+([The rail](#the-rail)): an OFF on the write, owed at once and repeated
+until the IOmcu answers it; an ON once, judged by the screen's rules. A
+central sends an ON only after a 2s hold on its own screen; the node
+refuses it on a link without an ARM held on the node's card, without a
+KEEPALIVE in the last 300ms, with a STOP latched, without the IOmcu, or
+while the all-off writes are owed. The end of a central's ON shows on the
+node's band as the screen's does (`REFUSED: NO PANEL` and the others).
+SRV_POWER arms nothing: on board 4 RAIL 1 needs the heartbeat, which runs
+only on an accepted link. A central's ON needs an ARM held on the node's
+card on that central's own link. The console's `srv ka on` accepts the
+link for the heartbeat and the screen, never for a central's ON, while it
+stands and after it ends; the card's acceptance ends with the central's
+link (`REFUSED: NO PANEL`).
+
+After SRV_PWREP the node sends `RCNODE_T_SRV_PW`, 24 bytes, beside each
+frame, every 100ms, until the link ends. The STREAM's seq counts both
+packets.
+
+| Field | Content |
+| --- | --- |
+| seq_end | counts the ONs that ended and the OFFs refused, the screen's and a central's alike; wraps at 256 |
+| result, why, nack, what | the last of them: TAKEN 0, REFUSED 1 (why), NACK 2 (the IOmcu's NACK code), NO ANSWER 3, TIMEOUT 4, SUPPLY OFF 5, PORTS OFF 6, ALL OFF 7; why NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4, NO PD MINI 5, PD MINI NOT SET 6, ON UNDER WAY 7; what 0x8000 the rail or a port's bit, 0x4000 added when board 3's PD mini step ended it |
+| want, bec | POWER PORT_WANT and BEC, bit k port k |
+| set_mv | board 4 from protocol 4.44: POWER RAIL_MV; board 3: SUPPLY SET_MV; 0 unread |
+| state, reason, check | board 4 from protocol 4.44: POWER STATE (0 to 10), REASON and CHECK; board 3 and board 4 before 4.44 (no registers 6 to 12): state 0xFF, reason and check 0 |
+| ka_gap_ms | the longest time between two KEEPALIVEs in the last full second, 0 without two, 65535 at most |
+
+The IOmcu's fields read 0, and state 0xFF, until IDENTITY is taken. The
+packet does not say who asked for the ON that ended: a central tells its
+own end by `what` and by seq_end moving on after its write. The ATT MTU
+has to be 27 or more.
+
+### The channel stream
+
+After SRV_WINREP the node sends every channel's last window and the
+inputs' counts on STREAM until the link ends (`node_srv_win.c`). It fills
+them from the pages the poll reads: PASS and SENSE_WIN_A/B every 50ms,
+PASS_STAT every 500ms, POWER every 10ms on board 4 from protocol 4.44
+([The pages it reads](#the-pages-it-reads)). STREAM's seq counts these
+packets as it counts the frames: one number across `RCNODE_T_SRV`,
+`RCNODE_T_SRV_PW`, `RCNODE_T_SRV_WIN` and `RCNODE_T_SRV_PASS`, taken only
+for a packet that goes out. The panel counts a gap in it as a lost
+packet; STATUS has its own seq.
+
+| Packet | Bytes | Every | ATT MTU |
+| --- | ---: | --- | ---: |
+| `RCNODE_T_SRV_WIN` (0x52) | 124 | 50ms (WINREP 1) or 100ms (WINREP 2) | 127 or more |
+| `RCNODE_T_SRV_PASS` (0x53) | 62 | 500ms, while the IOmcu serves PASS_STAT | 65 or more |
+
+`RCNODE_T_SRV_WIN`:
+
+| Bytes | Field | Content |
+| --- | --- | --- |
+| 0-5 | header | type 0x52, the STREAM's seq, the node's µs clock |
+| 6-7 | num | the packet's number on this link, from 0, modulo 65536: a number missing at the central is a packet the radio lost |
+| 8-9 | swin | the IOmcu's sense window, SENSE_WIN_A WINDOW |
+| 10-11 | active | bit k: S<k+1> active (PASS-THROUGH, a bound OUTPUTS slot, or a programming port with a function) |
+| 12 | state | `RCNODE_T_SRV`'s arm field, 0 to 4 |
+| 13 | flags | 0x01 a sense window closed; 0x02 swin as in the last packet; 0x04 the IOmcu serves PASS; 0x08 LAPPED, 0x10 SESSION, 0x20 STALL, 0x40 NO CAPTURE (PASS FLAGS); 0x80 IDENTITY taken and the IOmcu not lost |
+| 14-15 | ka_ms | the clock of the last SRV_KAT, 0 before one |
+| 16-17 | ka_age_ms | ms from that SRV_KAT's arrival to this packet, 65535 at most |
+| 18-19, 20-21 | lost, glitch | PASS LOST and GLITCH, bit k input k |
+| 22-23, 24-25 | have_i, have_v | bit k: the window holds current samples, voltage samples |
+| 26-29 | src | 2 bits a channel, S1 at bits 0-1: OFF 0, PASS-THROUGH 1, BENCH 2; 0 without PASS |
+| 30 | op_seq | the channel writes that ended (SETMV, SOURCE, PEAKS, a refused or failed CMD), wrapping at 256 |
+| 31-33 | op, op_res, op_why | the last of them: its op; TAKEN 0, REFUSED 1, NACK 2, NO ANSWER 3; with REFUSED the reason below, with NACK the IOmcu's NACK code |
+| 34-123 | 9 channels, 10 bytes each, S1 first | mean mA (signed), highest mA (signed), mean mV, OUT µs, IN µs of the window; 0 without samples, a pulse 0 for none or lost |
+
+Board 4 before protocol 4.46 has no PASS: flags bit 0x04 is clear, src,
+lost, glitch and IN read 0, and OUT is the pulse the channel's slot is
+commanded to while ARMED. Every IOmcu field reads 0 until IDENTITY is
+taken and while the IOmcu is lost.
+
+`RCNODE_T_SRV_PASS`: header, PASS_STAT GLITCHES (16 bits), then 9 inputs
+of 6 bytes, IN1 first: PERIOD µs, MISSED (65535 at most), FRAMES (modulo
+65536).
+
+The channel writes, and who may make them. The gate is SRV_POWER's ON
+rule: an ARM held on the node's card on this Bluetooth LE link (the
+console's `srv ka on` never counts), a KEEPALIVE within 300ms without
+STOP, the IOmcu answering, no all-off write owed. Every OFF goes
+without it.
+
+| Write | Taken | Refused (op_why) | IOmcu write |
+| --- | --- | --- | --- |
+| SRV_SETMV, lower or equal | always | NO IOMCU 3; NO RAIL 7: not board 4 at protocol 4.44 or later, or POWER not read yet | POWER RAIL_MV |
+| SRV_SETMV, higher, rail off | the gate | the gate's reason 1 to 4 | POWER RAIL_MV |
+| SRV_SETMV, higher, RAIL 1 or the node's RAIL ON under way | the gate and byte 1's hold flag | HOLD 6 | POWER RAIL_MV |
+| SRV_SOURCE OFF | always | NO IOMCU 3; NO PASS 8: no PASS page or PASS not read yet | PASS SOURCE 0 to 8, the other channels as read |
+| SRV_SOURCE PASS-THROUGH or BENCH | the gate, SAFE | the gate's reason; ARMED 5: the node or the IOmcu ARMED | as SOURCE OFF |
+| SRV_PEAKS 0x01 | always | | none: the node's screen resets its peaks |
+| SRV_PEAKS 0x02 | the gate, PASS | the gate's reason; NO PASS 8 | PASS_STAT RESET 1 |
+| SRV_CMD | the gate; CHAN_CFG and CHAN_CFG_HI read; a CMD younger than 150ms when its turn comes | the gate's reason; NO BENCH 9: no channel of it is SOURCE BENCH with a non-throttle slot bound; STALE 10 | CHANNELS or CHANNELS_HI, the slot's first channel, one link frame for up to 4 neighbouring registers |
+
+The gate's reasons: NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4. The IOmcu
+takes SOURCE while SAFE only: a SOURCE OFF while ARMED reaches it and is
+refused there (op_res NACK, BUSY). On an IOmcu without PASS (board 4
+before 4.46) every bound non-throttle channel takes CMD. The node queues
+up to 8 SETMV, SOURCE and PEAKS writes and ends a ninth at once as NO
+ANSWER; a CMD replaces the one before it and goes to the IOmcu at most
+every 20ms. A CMD taken whole is not counted in op_seq. The IOmcu takes
+SOURCE's 9 registers in more than one link frame: a SOURCE that ends with
+a NACK or no answer may stand in part, so the next SOURCE waits until PASS
+was read again and builds on what the IOmcu holds. A CMD's age is judged
+again before each of its link frames, and a frame is not sent again after
+150ms: a CMD that turns 150ms old part way sends no further frame, keeps
+the frames already taken and ends REFUSED, STALE 10. A CMD that is not
+written leaves the IOmcu's last command in force. The writes give way to
+CONTROL, the screen's OFF and the all-off writes as the poll's reads do.
+
+Rates, computed from the packet sizes: 124 bytes x 20/s = 2,480B/s,
+`RCNODE_T_SRV_PASS` 124B/s, `RCNODE_T_SRV` 260B/s, STATUS 20B/s; with
+SRV_KAT (4 bytes x 20/s) from the panel. Whether the radio carries 20
+packets of 124 bytes a second (measurement M1 of the plan) and the round
+trip of SRV_KAT's clock (M2) are not measured on hardware. WINREP 2 halves
+the stream to 10 packets a second.
+
+### The page tunnel
+
+SRV_TUN lets a central read and write the IOmcu's pages through the node
+(`node_srv_tun.c`, `node_srv_tunq.c`). One write carries up to 18 link
+frames; the node answers on STREAM with `RCNODE_T_SRV_TANS`, 9 + 13n
+bytes, one answer frame per frame run. The layout is in
+[rcnode](../protocols/rcnode/README.md#the-page-tunnel). An SRV_TUN is
+also a KEEPALIVE: its flags and its clock count as an SRV_KAT's, the STOP
+flag included, and the KEEPALIVE is taken before the batch.
+
+The node holds one batch. It runs the frames in order, one exchange of
+its own on the UART per turn of the `srv` task, after the channel writes
+and before the poll's next read; CONTROL, the screen's OFF and the
+all-off writes go between two frames, and CONTROL's write every 50ms
+comes before the next frame when it is due, so a batch never delays
+ARM and THROTTLE. So does the STATUS read when due: every 500ms, every
+50ms while an ARM waits for a fault-free STATUS, which it needs inside its
+300ms. Each frame is judged when its turn
+comes:
+
+| Frame | Ends the batch as |
+| --- | --- |
+| not one READ of 1 to 4 registers or one WRITE of 1 to 4 (READ_HELD, an answer op, a broken identifier) | REFUSED 1, at its index |
+| a WRITE outside the allowed list below | REFUSED 1 |
+| a WRITE while SRV_POWER's ON rule shuts the gate | CLOSED 5 |
+| a READ on a link that took no hold on the node's card (ARM or ACCEPT) | CLOSED 5 |
+| a NACK from the IOmcu | DONE 0, the NACK the last answer |
+| no answer, or an answer 1000ms or more after the frame's start | NO ANSWER 2 |
+| the exchange gives way to CONTROL, the screen's OFF or the all-off writes | DROPPED 3 |
+| every frame answered | DONE 0 |
+
+| Event | Result |
+| --- | --- |
+| a STOP (a second STOP on a stopped link included), the all-off writes owed, the link's end | the batch in flight and one waiting end as DROPPED 3, with the frames answered before; the exchange of the frame in flight is given up before it is sent or repeated, so no write of the batch reaches the IOmcu after its DROPPED |
+| an SRV_TUN with the STOP flag | its STOP latches; the batch ends DROPPED 3, n 0, and none of its frames runs |
+| an SRV_TUN while a batch waits or runs | BUSY 4, n 0; the first batch runs on |
+
+The node runs each frame with its own exchange numbers and answers with
+the central's. The allowed list for writes, whole pages: OUTPUTS,
+OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI, BIND_CFG, BIND_OUT, BIND, BIND_CFG_HI,
+BIND_OUT_HI, KST, PROG, HITEC, SENSE_LIMIT, ESC_WIRE, ESC_DATA, YGE_PROG,
+YGE_DATA; on CONTROL only MOTOR_POLES (register 2). Every other page is
+closed to writes: CONTROL's ARM, THROTTLE and CLEAR, PASS, POWER, SUPPLY,
+CHANNELS, SERVO, PROG_SUPPLY, FAILSAFE, LIMITS, the update pages, and a
+page added later until it joins the list. The node judges those through
+its own writes (SRV_ARM, SRV_SAFE, SRV_POWER, SRV_SETMV, SRV_SOURCE,
+SRV_CMD). Reads pass the list.
+
+Throughput, computed and not measured: one SRV_TUN of 18 frames takes 1 to
+2 connection intervals (30 to 100ms at the panel's 30 to 50ms) and about
+3ms on the UART. An answer of 18 frames needs an ATT MTU of 246; at a
+smaller MTU a central sends (MTU - 12) / 13 frames.
+
+### The ARM card
+
+![The ARM card 1.2s into its hold, the rail on](img/node-srv-ask.png)
+
+An ARM over Bluetooth LE arms nothing by itself (`node_srv_ask.c`). It
+opens the ARM card over the whole screen under the band: `ARM REQUEST`,
+the writing central's address, what it arms (`ARMS EVERY OUTPUT` for
+`LINK_ARM_ALL`, 0x0001), `HOLD 2s: ARM` with the hold's bar, and the
+seconds left. A 2s hold anywhere on the card hands the ARM to the policy;
+the policy's checks follow as before.
+
+| Event while the card shows | Result |
+| --- | --- |
+| a hold of 2s | the card closes; the ARM goes to the policy, which accepts the link when it takes it |
+| a press that ends before 2s | the card closes |
+| 10s without the hold | the card closes |
+| the link ends, or no KEEPALIVE for 300ms | the card closes |
+| STOP, or a KEEPALIVE with the STOP flag | the card closes; the STOP latches as always |
+| SAFE from the panel | the card closes |
+| another ARM | the same roles from the same central: its 10s start again, a hold in progress stands; other roles or another central: a new card, a hold in progress confirms nothing |
+| the press on `RAIL OFF` (while the rail is on) | RAIL 0 at once; the card stays |
+
+A hold confirms only the card it started on: a card that closed and opened
+again during the press arms nothing. The frame reads `ARM ASK` while the
+card shows, and a close without the hold sends the ARM card event.
+
+SRV_ACCEPT opens the same card as the ACCEPT card: `ACCEPT THIS PANEL`,
+the central's address, `ARMS NOTHING` and `HOLD 2s: ACCEPT`. Its closes
+are the ARM card's. Its 2s hold accepts the link and ends a STOP or PANEL
+LOST latch; it is refused while the last KEEPALIVE carries STOP, while
+the all-off writes are owed, without the IOmcu, or without a KEEPALIVE in
+the last 300ms. It writes no ARM: the node stays SAFE and the heartbeat
+edges. An ARM request replaces an open ACCEPT card with a new card and the
+reverse, so a hold begun on one confirms nothing on the other. While the
+ACCEPT card waits the frame's arm field reads SAFE and flag 0x0080 is
+set.
+
+A link is accepted once an ARM or an ACCEPT held on the card is taken on
+it, or while the console's `srv ka on` stands. Until then its KEEPALIVEs make the
+node LINKED, but the heartbeat stays low and the screen refuses every ON.
+A disconnect ends the acceptance. [SECURITY.md](../SECURITY.md) states what
+an unknown central in range can and cannot do.
+
+## The panel and the servo node
+
+The panel's client (`shared/ui/srv_node.c`, `firmware/panel/main/panel_srv.c`)
+runs in the `blec` task as owner 7 of the Bluetooth LE hub, every 5ms. SETUP
+> WIRELESS > SERVO NODE binds and shows the node
+([WIRELESS: the servo node](Screens.md#wireless-the-servo-node)). INFO has
+to name protocol 1, the servo role (3) and the ES3C28P (board 2); before
+that the panel sends no write and takes no frame.
+
+| What | When | Timing |
+| --- | --- | --- |
+| SRV_KA, flags 0 | the control task passed within the last 100ms and no STOP is latched | every 50ms |
+| SRV_KA with `RCNODE_KA_STOP` | the control task passed within 100ms and the panel's STOP is latched or touch is dead | every 50ms |
+| no SRV_KA | the control task has not passed for 100ms, the panel restarts, Servo node OFF, the link down | the node latches PANEL LOST 300ms after the last KEEPALIVE |
+| SRV_STOP | each new stop of the panel (`arming_stop_count()`) and each error it acts on | the first write to go; it waits only for a write in flight, and goes again when that write fails |
+| SRV_ARM, value `LINK_ARM_ALL` (0x0001) | ARM NODE's 2s hold, with a frame of the last 500ms, the control task passing and no STOP latched or owed; it opens the node's ARM card | after STOP, SAFE and the KEEPALIVE due |
+| SRV_SAFE | SAFE NODE's tap | after a STOP owed, before the KEEPALIVE |
+| SRV_POWER OFF, SRV_SOURCE OFF | a tap of the SERVO NODE screens: the rail, a port, a channel's source | after SAFE, before the KEEPALIVE; owed again when the write times out, not when the node refuses it |
+| SRV_WINREP | once a link after INFO, with 1 step (20 packets a second) or 2 (10), and on each change of the rate; one that times out goes again, one the node refuses does not | after ARM |
+| SRV_KAT in place of SRV_KA | from the WINREP the node took on | every 50ms, as SRV_KA |
+| SRV_POWER ON, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_CMD | the SERVO NODE screens: an ON after their 2s hold, a CMD at most every 50ms and never older than 150ms | after WINREP, in this order, each once; a stop of the panel drops those owed |
+| LANG | once a link after INFO, and on each change of the panel's language | last |
+
+Each write goes with response, one at a time. At the panel's connection
+interval of 30 to 50ms a write takes one to two intervals, so a STOP
+reaches the node within about 100ms of the press behind a KEEPALIVE in
+flight; this is not measured on hardware. A write that takes 50ms or more
+makes a KEEPALIVE due again at each completion; an ARM or LANG owed then
+goes first while the last KEEPALIVE is younger than 150ms and carried the
+STOP flag the panel wants, so with writes of 60 or 100ms both go
+within 300ms and KEEPALIVEs reach the node less than 300ms apart. Whatever stops the writes, the
+node's own 300ms limit on the KEEPALIVE's age ends the heartbeat and
+writes the all-off writes ([Safety on the servo node](Nodes.md#safety-on-the-servo-node)).
+A node that showed an output live (ARMED or a switch to it, RAIL 1 or the
+screen's RAIL ON under way, a port on) and whose link ends or whose frames
+stop for 500ms is an error of the panel: SAFE and every output off, as
+every error. It latches the panel's STOP as well, whatever the local bench
+drives (`error_sites_remote()`): a SRV_STOP goes, and every KEEPALIVE
+carries the STOP flag until the STOP is reset, so a node whose frames
+stopped while its writes still arrive switches its outputs off.
+
+A node built before the stream refuses SRV_WINREP by its op (ATT error
+0x13): it gets SRV_KA and takes no channel write. A node that
+took it streams from the write; the panel joins each `RCNODE_T_SRV_WIN`
+from the 40-byte events its host cuts a notification into (40, 40, 40 and
+4 bytes) and keeps the model the SERVO NODE screens read
+(`shared/ui/srv_win.c`):
+
+| Value | Rule |
+| --- | --- |
+| fresh | the last `RCNODE_T_SRV_WIN` younger than 300ms, T_ka; before the first the age counts from the WINREP |
+| gaps | a num step of 2 to 200 counts the packets between; the same num again counts as a repeat; a larger step (the node started the stream again) counts as a restart, no gap |
+| per_s | packets in the last full second |
+| round trip | the panel's clock less ka_ms of each packet whose echo moved; less ka_age_ms, the radio's share |
+| peaks | per channel the highest window maximum since SRV_PEAKS 0x01 or the stream's start |
+
+Each event carries its offset in the notification and the notification's
+number (`panel_ble.c`). A slice continues a packet only from the same
+notification at the offset joined so far; any other drops that packet, and
+a slice past offset 0 never starts one: two notifications are never joined
+into one packet. While the node's frame reads ARMED
+or a switch to it, a stream whose last packet is 300ms old or more is an
+error of the panel, once until a packet comes again: REMOTE SERVO NODE
+LOST WHILE ARMED, SAFE and every output off, as the lost frames above. At
+10 packets a second the gap between packets is 100ms and counts as no
+loss. ARM NODE is refused while the stream runs and its last packet is not
+fresh, when it is asked for and again when the ARM would go: an ARM held
+behind another write while the stream goes stale is dropped.
+
+The control task hands the client its state every pass
+(`srv_faults_follow()` in `panel_supply.c`): the pass's time, the STOP
+latch or a dead touch, and the stops and errors counted.
+
+ARM NODE arms nothing by itself: the node opens its ARM card
+([The ARM card](#the-arm-card)), and the page reads `CONFIRM ON NODE`
+while the node's frame reads `ARM ASK`. The band reads
+`CONFIRM ON THE SERVO NODE: HOLD 2s ON ITS SCREEN WITHIN 10s` when the
+card opens and `ARM NOT CONFIRMED ON THE SERVO NODE: IT STAYS SAFE` when
+it closes without its hold. The node takes the panel's link only with an
+ARM or an ACCEPT held on its card: until then NODE LINK reads `LINKED, ARM
+FIRST` and the heartbeat stays low. The node's STOP and PANEL LOST latches
+end only with such a hold as well, so after any stop the node's heartbeat
+edges again only after a hold on the node; SAFE NODE then leaves it
+linked, beating and SAFE. The panel does not send SRV_ACCEPT yet. ARM ASK is SAFE: a node lost while its
+card waits is no error of the panel.
+
+## One central at a time
+
+The node keeps one Bluetooth LE link: the node core's peripheral holds one
+connection, and the node does not advertise while it stands. A panel and a
+phone are never linked at once. The one that connects first holds the
+node; the other's connect goes unanswered until that link ends. The node
+latches PANEL LOST when a link ends, so the next central starts on a SAFE
+node with every output off, and only an ARM or an ACCEPT held on the
+node's card ends the latch. Every central is judged by the same rules: its KEEPALIVE, its
+STOP, its ARM through the card, its ONs after the card.
+
+Current limitation: a second central cannot watch or stop the node while
+the first is linked. Its STOP reaches the node only on its own link. The
+node's screen keeps `RAIL OFF` and `PORT OFF`, which act on the press
+whatever central is linked.
+
+## The pages it reads
+
+The rows from PASS on in the table of
+[The link to the Core2350B](Nodes.md#the-link-to-the-core2350b) feed the
+screen: PASS and PASS_STAT on board 3 and on board 4 from 4.46, CHANNELS
+and CHANNELS_HI on board 4 before 4.46 (it has no PASS page there; with
+PASS the screen needs no commanded pulse), BENCH while an
+output is bound as a throttle, OUTPUTS and CHAN_CFG with their HI halves
+and PROG every 1000ms on both. With PASS they add about 220 link frames a
+second (PASS 160, BENCH 65 while a throttle is bound, PASS_STAT 16, OUTPUTS
+and CHAN_CFG 32, PROG 1): at 17 bytes a frame at most and 10 bits a byte, about 4% of
+the 1Mbaud line.
+
+Only a DATA answer goes into the screen. A read answered NACK BAD_PAGE
+is a page the IOmcu does not have: the row counts as read, its page
+reads 0 and is never shown as a figure, and the row stays missing until
+the next IDENTITY. PASS or PASS_STAT missing on a board 4 of 4.46, as
+the rsn9 console image answers, takes the screen to CHANNELS and
+CHANNELS_HI and the commanded pulse, as on a board 4 before 4.46. Any
+other answer to a read is not taken and the row is read again at its
+period.
+
+## Frames and language
+
+A frame is drawn every 100ms, and at once after a tap or a change of the
+hold's bar. The band, the graph and the tile area are each drawn only when
+what they show changed, and only what was drawn goes to the display. The
+frame of 153,600 bytes lives in the PSRAM; without PSRAM or without the
+display the node runs without a screen, and the link, the policy and the
+heartbeat do not wait on it.
+
+The texts are English unless a linked panel wrote LANG German; without a
+link they are English. `REMOTE SERVO`, `SAFE`, `ARMED`, `FAILSAFE`,
+`STANDALONE`, `STOP`, `PASS-THROUGH` and `BENCH` stay English.

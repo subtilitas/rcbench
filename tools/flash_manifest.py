@@ -20,6 +20,13 @@ Format) addresses:
                   RP2350, as rcbench-iomcu-install-<tag>.uf2
     iomcu-rbmod   rcbench-iomcu-rbmod-install.uf2 from
                   rcbench-iomcu-rbmod-<tag>.zip, RP2350
+    iomcu-rsn9    rcbench-iomcu-rsn9-install.uf2 from
+                  rcbench-iomcu-rsn9-<tag>.zip, RP2354B (RP2350 with 2MB
+                  flash in the package)
+    iomcu-rsn9-console
+                  rcbench-iomcu-rsn9-console-install.uf2 from
+                  rcbench-iomcu-rsn9-console-<tag>.zip, the rsn9 carrier's
+                  console image, on the same table
     node-display  rcbench-node-display-merged-<version>.bin, ESP32-S3
     node-srv      rcbench-node-srv-merged-<version>.bin, ESP32-S3
     node-ws185    rcbench-node-ws185-merged-<version>.bin, ESP32-S3
@@ -43,9 +50,13 @@ panel as rcbench-panel-<tag>.zip: no image of the page.  Every ESP-IDF
 chip ID of its header and must be a merged image, not an application
 alone.  Every asset is held
 to the release's SHA256SUMS.  An IOmcu entry names the image slots its
-install image does not write, from the release's
-firmware/iomcu/partitions.json: the page erases them, so the written
-image is the one the boot ROM starts.
+install image does not write, from its board's partition table of the
+release (RP2350_FLASH): the page erases them, so the written image is the
+one the boot ROM starts.  Each RP2350 board has a flash size: an image
+that writes a sector past it, or a table with a partition past it, fails
+the build, so no erase or write range of the page runs past the flash end.
+On a 2MB part the address wraps, and an erase past 2MB would reach the
+start of the flash.
 
     tools/flash_manifest.py select LIST [--keep N]
     tools/flash_manifest.py build --releases DIR --list LIST --out DIR
@@ -55,8 +66,9 @@ LIST is the answer of `gh release list --json
 tagName,isDraft,isPrerelease,publishedAt`.  `select` prints the tags to
 download, one a line: the newest N published releases by version, plus
 the newest stable release when it is older than those.  DIR/<tag>/ holds
-the downloaded assets of a selected tag and its partitions.json as
-iomcu-partitions.json.
+the downloaded assets of a selected tag, its firmware/iomcu/partitions.json
+as iomcu-partitions.json and its firmware/iomcu/partitions-rsn9.json as
+iomcu-rsn9-partitions.json.
 
 SPDX-License-Identifier: MIT
 """
@@ -100,6 +112,12 @@ IMAGES = (
     ("iomcu-rbmod", "rp2350", "rcbench-iomcu-rbmod-{tag}.zip",
      "rcbench-iomcu-rbmod-install.uf2",
      "rcbench-iomcu-rbmod-install-{tag}.uf2", False),
+    ("iomcu-rsn9", "rp2350", "rcbench-iomcu-rsn9-{tag}.zip",
+     "rcbench-iomcu-rsn9-install.uf2",
+     "rcbench-iomcu-rsn9-install-{tag}.uf2", False),
+    ("iomcu-rsn9-console", "rp2350", "rcbench-iomcu-rsn9-console-{tag}.zip",
+     "rcbench-iomcu-rsn9-console-install.uf2",
+     "rcbench-iomcu-rsn9-console-install-{tag}.uf2", False),
     ("node-display", "esp32s3", "rcbench-node-display-merged-[0-9]*.bin",
      None, None, False),
     ("node-srv", "esp32s3", "rcbench-node-srv-merged-[0-9]*.bin",
@@ -117,6 +135,20 @@ IMAGES = (
      None, None, False),
     ("c6", "esp32c6", "rcbench-c6-merged-[0-9]*.bin", None, None, False),
 )
+
+# Each RP2350 board: the file of its partition table in a release folder,
+# the size of its flash in bytes, and whether a release with the board's
+# image must have the table.  The module and the rbmod carrier share
+# firmware/iomcu/partitions.json on 4MB; releases before that table give
+# none, and their entry names no range to erase.  The rsn9 carrier's
+# RP2354B has 2MB in the package and firmware/iomcu/partitions-rsn9.json,
+# which every release with its image has: without it the build fails.
+RP2350_FLASH = {
+    "iomcu": ("iomcu-partitions.json", 4 * 1048576, False),
+    "iomcu-rbmod": ("iomcu-partitions.json", 4 * 1048576, False),
+    "iomcu-rsn9": ("iomcu-rsn9-partitions.json", 2 * 1048576, True),
+    "iomcu-rsn9-console": ("iomcu-rsn9-partitions.json", 2 * 1048576, True),
+}
 
 SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 
@@ -243,17 +275,50 @@ def size_bytes(value: int | str) -> int:
         m.group(2).lower()]
 
 
-def erase_ranges(table: dict, written: set[int]) -> list[dict]:
+def check_flash(table: dict | None, written: set[int], flash: int,
+                name: str) -> None:
+    """Hold an install image and its board's table to the board's flash.
+
+    Args:
+        table: The board's parsed partition table, or None without one.
+        written: The flash offsets of the sectors the image writes.
+        flash: The board's flash size in bytes.
+        name: The image's file name, for messages.
+
+    Raises:
+        BuildError: A written sector or a partition that ends past the
+            flash.  The table of another board (the 4MB table on the 2MB
+            rsn9) fails here.
+    """
+    past = sorted(s for s in written if s + SECTOR > flash)
+    if past:
+        raise BuildError(f"{name}: writes the sector at {past[0]:#x}, past "
+                         f"the {flash // 1024}K flash")
+    for p in (table or {}).get("partitions", []):
+        end = size_bytes(p["start"]) + size_bytes(p["size"])
+        if end > flash:
+            raise BuildError(f"{name}: partition {p.get('name')} ends at "
+                             f"{end // 1024}K, past the {flash // 1024}K "
+                             f"flash")
+
+
+def erase_ranges(table: dict, written: set[int],
+                 flash: int | None = None) -> list[dict]:
     """Name the image partitions an install image leaves as they are.
 
     Args:
-        table: The parsed firmware/iomcu/partitions.json of the release.
+        table: The parsed partition table of the image's board.
         written: The flash offsets of the sectors the install image writes.
+        flash: The board's flash size in bytes; None for no limit.
 
     Returns:
         One {"offset", "size"} per partition that accepts an image family
         (any family but "data") and holds none of the written sectors:
         slot B of the IOmcu's table.
+
+    Raises:
+        BuildError: A partition not aligned to 4096 bytes, or a range that
+            ends past `flash`.
     """
     out = []
     for p in table.get("partitions", []):
@@ -264,6 +329,9 @@ def erase_ranges(table: dict, written: set[int]) -> list[dict]:
         size = size_bytes(p["size"])
         if start % SECTOR or size % SECTOR:
             raise BuildError(f"partition {p.get('name')}: not 4096-aligned")
+        if flash is not None and start + size > flash:
+            raise BuildError(f"partition {p.get('name')}: ends past the "
+                             f"{flash // 1024}K flash")
         if any(start <= s < start + size for s in written):
             continue
         out.append({"offset": start, "size": size})
@@ -331,10 +399,6 @@ def build_release(folder: pathlib.Path, entry: dict,
     dest = out / tag
     dest.mkdir(parents=True, exist_ok=True)
     images = []
-    table = None
-    pt = folder / "iomcu-partitions.json"
-    if pt.exists():
-        table = json.loads(pt.read_text())
     for board, chip, pattern, member, rename, required in IMAGES:
         asset = find_asset(folder, pattern.format(tag=tag))
         if asset is None:
@@ -370,8 +434,16 @@ def build_release(folder: pathlib.Path, entry: dict,
                  "format": "uf2" if chip == "rp2350" else "bin"}
         if chip == "rp2350":
             written = uf2_sectors(data, name)
+            if board not in RP2350_FLASH:
+                raise BuildError(f"{name}: no flash size for {board}")
+            pt_name, flash, need_table = RP2350_FLASH[board]
+            pt = folder / pt_name
+            if need_table and not pt.exists():
+                raise BuildError(f"{tag}: {name} needs {pt_name}")
+            table = json.loads(pt.read_text()) if pt.exists() else None
+            check_flash(table, written, flash, name)
             if table is not None:
-                erase = erase_ranges(table, written)
+                erase = erase_ranges(table, written, flash)
                 if erase:
                     image["erase"] = erase
         else:

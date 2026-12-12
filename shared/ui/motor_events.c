@@ -116,10 +116,33 @@ bool mo_safe_at(int x, int y)
     if (ps != NULL) {
         return prog_ps_safe_at(ps, x, y);
     }
-    if (msp_shown() || mln_shown()) {
-        return false;           /* the list or the keyboard covers DISARM */
+    if (msp_shown() || mln_shown() || mbal_kp_shown()) {
+        return false;           /* the list or a keypad covers DISARM */
     }
     return mo_arm_stops() && gfx_rect_contains(s.arm_rect, x, y);
+}
+
+void mo_close_covers(void)
+{
+    if (mo_bench_safe()) {
+        return;
+    }
+    /* The list hides DISARM: a bench that leaves SAFE under it, by a report
+     * or an ask from elsewhere, closes it, and the screen with DISARM shows
+     * again.  RENAME LOG's keyboard and the blade count's keypad the same:
+     * each repaints the body whole as it closes. */
+    if (msp_shown()) {
+        msp_close();
+        motor_invalidate();
+        ++s.ctrl_rev;
+        ++s.arm_rev;
+    }
+    if (mln_shown()) {
+        mln_close();
+    }
+    if (mbal_kp_shown()) {
+        mbal_kp_close();
+    }
 }
 
 void mo_event(const touch_event_t *evt)
@@ -127,10 +150,18 @@ void mo_event(const touch_event_t *evt)
     if (evt == NULL) {
         return;
     }
+    /* An arm from elsewhere closes what covers DISARM before the press is
+     * routed, so a DOWN on DISARM in that frame is DISARM's. */
+    mo_close_covers();
     /* RENAME LOG's keyboard covers the body, ARM with it: every press is
      * the keyboard's. */
     if (mln_shown()) {
         (void)mln_event(evt);
+        return;
+    }
+    /* So does BALANCE's blade count keypad, opened only while SAFE. */
+    if (mbal_kp_shown()) {
+        mbal_kp_event(evt);
         return;
     }
     /* A session on PROGRAM covers the body, the strip row and the rail with
@@ -196,8 +227,14 @@ void mo_event(const touch_event_t *evt)
          * what was drawn there is void -- not merely the chrome's. */
         motor_invalidate();
     } else if (on_live && s.tabs.selected == MOTOR_PANE_BAL) {
-        /* TAKE, the method, CLEAR: a measurement, no output moves. */
-        (void)mbal_event(evt, mo_bal_area());
+        /* TAKE, the method, CLEAR, the blades, the rotor: a measurement,
+         * no output moves.  The count's keypad covers DISARM: SAFE only. */
+        const ui_screen_id_t was = ui_router_current();
+        (void)mbal_event(evt, mo_bal_area(), mo_endpoints_free());
+        /* BALANCE NODE opened SETUP: nothing below is this screen's. */
+        if (ui_router_current() != was) {
+            return;
+        }
     }
     /* Refused while the value is not live: the track takes no press, so a
      * bench armed under a finger resting on it moves nothing until the next
@@ -407,15 +444,7 @@ void mo_tick(float dt_s)
         ++s.ctrl_rev;
     }
     msp_tick(dt_s, mo_endpoints_free());
-    /* The list hides DISARM: a bench that leaves SAFE under it, by a report
-     * or an ask from elsewhere, closes it, and the screen with DISARM shows
-     * again. */
-    if (msp_shown() && !mo_bench_safe()) {
-        msp_close();
-        motor_invalidate();
-        ++s.ctrl_rev;
-        ++s.arm_rev;
-    }
+    mo_close_covers();
     mln_tick();
     mpp_armed(!mo_bench_safe());
     mpp_tick(dt_s);

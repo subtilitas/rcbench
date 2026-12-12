@@ -12,9 +12,38 @@
  * The ESP32-S3 ROM's boot messages at 115,200 baud on the same TX pin reach
  * the Core2350B as bad frames, which its framing drops and counts.
  *
+ * Board 4 (the rsn9 carrier) has a rail controller that asks the display,
+ * through POWER's HB_PAUSE, to pause the heartbeat for its test F8 (rsn9
+ * integration notes 10.1, 10.2).  POWER is read every
+ * NODE_SRV_POWER_FAST_MS from such a board, and the pump holds IO21 low for the pause asked, 500ms at most, once per new
+ * request (node_srv_pause_take()).
+ *
+ * The screen's pages (PASS, PASS_STAT, CHANNELS, BENCH, OUTPUTS, CHAN_CFG
+ * and their HI halves) are read into the view as node_srv_poll.h's table
+ * says; the rows a board does not serve, and BENCH without a throttle
+ * bound, stay switched off (apply_rows()).
+ *
+ * The screen's switch (node_srv_post_power()) is node_srv_pw.c's
+ * sequence over this task's link: an OFF is carried to the pump in an
+ * atomic, owed from there, written as NODE_SRV_X_PW_OFF and repeated until
+ * answered, giving way to the all-off writes and CONTROL; every read
+ * gives way to it.  An ON is judged by node_srv_pol_power_on() when the
+ * pump takes it, at every pump while it waits (dropped when the gate
+ * closes) and while it is sent (NODE_SRV_X_POWER, sent once, given up by
+ * an OFF).  POWER and SUPPLY are read again after each write.
+ *
+ * The central's channel stream and operations are node_srv_chan.c's: the
+ * pump hands it the link's state (node_srv_chan_pump()), and the task gives
+ * it a turn after the screen's switch (node_srv_chan_work()); its writes go
+ * through node_srv_link_write() and give way as the poll's reads do.
+ *
  * Order of work in each pass of the task: the pump; the all-off writes
- * while owed; IDENTITY after a link-up; CLEAR and the arming frame when
- * due; then the poll's next row.  An exchange in flight when the all-off
+ * while owed; CONTROL when owed now; the screen's OFF while owed;
+ * IDENTITY after a link-up; CLEAR and the arming frame when due; the
+ * screen's ON; the PD mini's wait when it writes; the central's channel
+ * operations; its CMD; one frame of a tunnel batch (node_srv_tunq.h);
+ * then the poll's next row.  CONTROL's row, when due, goes before the
+ * channel operations and the tunnel frame.  An exchange in flight when the all-off
  * writes become owed is given up at the next pump, so they follow a STOP
  * within one pump (1ms) and one exchange's wire time.
  *
@@ -22,7 +51,12 @@
  */
 #include "node.h"
 #include "node_srv.h"
+#include "node_srv_bind.h"
+#include "node_srv_frame.h"
 #include "node_srv_poll.h"
+#include "node_srv_pw.h"
+#include "node_srv_chan.h"
+#include "node_srv_tunq.h"
 
 #include <stdatomic.h>
 #include <string.h>
@@ -57,13 +91,15 @@
 
 /** @brief An operation from the panel. */
 typedef struct {
-    uint8_t  kind;  /**< EV_* */
-    uint16_t value; /**< the KEEPALIVE's STOP flag, the ARM's roles or the THROTTLE */
-    uint32_t ms;    /**< when it was posted */
+    uint8_t  kind;    /**< EV_* */
+    uint16_t value;   /**< the KEEPALIVE's STOP flag, the ARM's roles, the THROTTLE or the card's seq */
+    uint32_t ms;      /**< when it was posted */
+    uint8_t  addr[6]; /**< EV_ARM, EV_ACCEPT: the central's address */
 } srv_ev_t;
 
 /** @brief srv_ev_t's kinds. */
-enum { EV_KA = 1, EV_ARM, EV_SAFE, EV_THROTTLE };
+enum { EV_KA = 1, EV_ARM, EV_SAFE, EV_THROTTLE, EV_PW_ON, EV_ASK_HOLD,
+       EV_ASK_RELEASE, EV_PW_ON_BLE, EV_ACCEPT };
 
 static QueueHandle_t   s_evq;                       /**< srv_ev_t */
 static atomic_bool     s_stop_req;                  /**< a STOP waits for the pump */
@@ -73,6 +109,7 @@ static node_srv_view_t s_view;                      /**< the published view */
 
 /* The `srv` task's alone. */
 static node_srv_pol_t  s_pol;        /**< the policy */
+static nsa_t           s_ask;        /**< the ARM card */
 static node_srv_out_t  s_out;        /**< its last step */
 static node_srv_poll_t s_poll;       /**< the schedule */
 static link_host_t     s_host;       /**< the link host */
@@ -86,6 +123,21 @@ static uint32_t        s_ka_ms;      /**< the console source's last KEEPALIVE */
 static uint32_t        s_refused;    /**< frames the framing or the decode dropped */
 static uint32_t        s_ident_ms;   /**< when IDENTITY was refused */
 static bool            s_ident_wait; /**< IDENTITY waits SRV_IDENT_RETRY_MS from s_ident_ms */
+static uint16_t        s_board;      /**< IDENTITY's board */
+static uint16_t        s_minor;      /**< IDENTITY's protocol minor */
+static node_srv_pause_t s_pause;     /**< F8's heartbeat pause */
+static bool            s_power_fast; /**< POWER read every NODE_SRV_POWER_FAST_MS: board 4 */
+static nsp_t           s_pw;         /**< the screen's switch (node_srv_pw.h) */
+static uint8_t         s_pw_seq;     /**< s_pw's end.seq last put into the view */
+static atomic_uint     s_pw_off_req; /**< the screen's OFFs posted: NODE_SRV_PW_RAIL, port bits */
+static bool            s_noretry;    /**< the exchange is sent once: an ON */
+static bool            s_until_on;   /**< s_until holds for the exchange */
+static bool          (*s_xlive)(void); /**< a tunnel exchange's batch stands; NULL none */
+static uint32_t        s_until;      /**< no retry after this ms: a CMD's deadline */
+static uint8_t         s_frame_ev;   /**< NODE_SRV_EV_* since the last RCNODE_T_SRV */
+static uint32_t        s_frame_ms;   /**< when the last RCNODE_T_SRV went */
+static atomic_bool     s_pw_rep;     /**< RCNODE_OP_SRV_PWREP on this link: RCNODE_T_SRV_PW goes too */
+static node_srv_ka_gap_t s_ka_gap;   /**< the KEEPALIVE gaps, for RCNODE_T_SRV_PW */
 /** @brief The pause before IDENTITY is asked again after a refusal, ms. */
 #define SRV_IDENT_RETRY_MS 500u
 
@@ -99,16 +151,34 @@ static uint32_t now_ms(void)
  * @brief Queue an operation for the pump.
  * @param kind  EV_*.
  * @param value Its value.
+ * @param addr  EV_ARM, EV_ACCEPT: the central's address; NULL gives zeros.
  */
-static void post(uint8_t kind, uint16_t value)
+static void post_addr(uint8_t kind, uint16_t value, const uint8_t addr[6])
 {
     if (s_evq == NULL) {
         return;
     }
-    const srv_ev_t ev = { kind, value, now_ms() };
+    srv_ev_t ev;
+    memset(&ev, 0, sizeof ev);
+    ev.kind = kind;
+    ev.value = value;
+    ev.ms = now_ms();
+    if (addr != NULL) {
+        memcpy(ev.addr, addr, sizeof ev.addr);
+    }
     if (xQueueSend(s_evq, &ev, 0) != pdTRUE) {
         ESP_LOGW(NODE_TAG, "srv: operation %u dropped, queue full", (unsigned)kind);
     }
+}
+
+/**
+ * @brief Post an operation without an address.
+ * @param kind  EV_*.
+ * @param value Its value.
+ */
+static void post(uint8_t kind, uint16_t value)
+{
+    post_addr(kind, value, NULL);
 }
 
 void node_srv_post_keepalive(bool stop)
@@ -124,9 +194,24 @@ void node_srv_post_stop(void)
     atomic_store(&s_stop_req, true);
 }
 
-void node_srv_post_arm(uint16_t roles)
+void node_srv_post_arm(uint16_t roles, const uint8_t addr[6])
 {
-    post(EV_ARM, roles);
+    post_addr(EV_ARM, roles, addr);
+}
+
+void node_srv_post_accept(const uint8_t addr[6])
+{
+    post_addr(EV_ACCEPT, 0u, addr);
+}
+
+void node_srv_post_ask_hold(uint8_t seq)
+{
+    post(EV_ASK_HOLD, seq);
+}
+
+void node_srv_post_ask_release(uint8_t seq)
+{
+    post(EV_ASK_RELEASE, seq);
 }
 
 void node_srv_post_safe(void)
@@ -137,6 +222,55 @@ void node_srv_post_safe(void)
 void node_srv_post_throttle(uint16_t value)
 {
     post(EV_THROTTLE, value);
+}
+
+void node_srv_post_pwrep(void)
+{
+    atomic_store(&s_pw_rep, true);
+}
+
+void node_srv_post_power_ble(bool on, uint16_t what)
+{
+    const uint16_t w = (uint16_t)(what & (NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
+    if (w != 0u && on) {
+        post(EV_PW_ON_BLE, w);
+        return;
+    }
+    node_srv_post_power(on, what);
+}
+
+void node_srv_post_power(bool on, uint16_t what)
+{
+    const uint16_t w = (uint16_t)(what & (NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
+    if (w == 0u) {
+        return;
+    }
+    if (on) {
+        post(EV_PW_ON, w);
+    } else {
+        /* As the STOP: no queue that could be full in between. */
+        (void)atomic_fetch_or(&s_pw_off_req, (unsigned)w);
+    }
+}
+
+/**
+ * @brief Put the switch's state into the view: a new end for the screen,
+ *        a RAIL ON under way and the PD mini's owner.
+ */
+static void pw_sync(void)
+{
+    taskENTER_CRITICAL(&s_view_mux);
+    s_view.pw_rail_busy = nsp_rail_busy(&s_pw);
+    s_view.pw_sup_mine = s_pw.sup_mine;
+    if (s_pw.end.seq != s_pw_seq) {
+        s_pw_seq = s_pw.end.seq;
+        s_view.pw_result = s_pw.end.result;
+        s_view.pw_why = s_pw.end.why;
+        s_view.pw_nack = s_pw.end.nack;
+        s_view.pw_what = s_pw.end.what;
+        ++s_view.pw_seq;
+    }
+    taskEXIT_CRITICAL(&s_view_mux);
 }
 
 void node_srv_link_console_ka(bool on)
@@ -156,28 +290,84 @@ void node_srv_link_view(node_srv_view_t *out)
     taskEXIT_CRITICAL(&s_view_mux);
 }
 
-/**
- * @brief Log the events the policy collected.
- * @param ev NODE_SRV_EV_* bits.
- */
-static void log_events(uint8_t ev)
+void node_srv_link_sum(node_srv_sum_t *out)
 {
-    static const struct {
-        uint8_t     bit;
-        const char *text;
-    } k_ev[] = {
-        { NODE_SRV_EV_STOP, "STOP taken: all outputs off" },
-        { NODE_SRV_EV_KA_LOST, "PANEL LOST: no KEEPALIVE for 300ms, all outputs off" },
-        { NODE_SRV_EV_BLE_LOST, "PANEL LOST: Bluetooth LE disconnected, all outputs off" },
-        { NODE_SRV_EV_IOMCU_LOST, "IOMCU LOST: no answer for 1000ms" },
-        { NODE_SRV_EV_ARM_FAILED, "ARM failed: SAFE" },
-        { NODE_SRV_EV_ARMED, "ARMED" },
-    };
-    for (size_t k = 0; k < sizeof k_ev / sizeof k_ev[0]; ++k) {
-        if ((ev & k_ev[k].bit) != 0u) {
-            ESP_LOGW(NODE_TAG, "srv: %s", k_ev[k].text);
-        }
+    taskENTER_CRITICAL(&s_view_mux);
+    out->panel = s_view.pol.panel;
+    out->arm = s_view.pol.arm;
+    out->iomcu_lost = s_view.pol.iomcu_lost;
+    out->linked = s_view.linked;
+    out->beat = s_view.beat;
+    out->faults = s_view.status[LINK_ST_FAULTS];
+    out->id_major = s_view.identity[LINK_ID_PROTOCOL_MAJOR];
+    out->id_minor = s_view.identity[LINK_ID_PROTOCOL_MINOR];
+    out->id_board = s_view.identity[LINK_ID_HARDWARE];
+    memcpy(out->power, s_view.power, sizeof out->power);
+    out->sp_flags = s_view.supply[LINK_SP_FLAGS];
+    out->sp_mv = s_view.supply[LINK_SP_V_MV];
+    out->sp_ma = s_view.supply[LINK_SP_I_MA];
+    out->exchanges = s_view.exchanges;
+    out->unanswered = s_view.unanswered;
+    out->nacks = s_view.nacks;
+    out->refused = s_view.refused;
+    out->preempted = s_view.preempted;
+    out->run_pulses = s_view.run_pulses;
+    out->beats = s_view.beats;
+    taskEXIT_CRITICAL(&s_view_mux);
+}
+
+/**
+ * @brief The node's state to the panel: one RCNODE_T_SRV on STREAM every
+ *        RCNODE_SRV_MS (100ms), with the events collected since the last.
+ *        Only this task writes s_view, so it reads it without the lock.
+ * @param now The clock.
+ */
+static void frame_step(uint32_t now)
+{
+    if (!mstime_elapsed(now, s_frame_ms, RCNODE_SRV_MS)) {
+        return;
     }
+    s_frame_ms = now;
+    rcnode_srv_t f;
+    memset(&f, 0, sizeof f);
+    f.hdr.seq = node_ble_stream_seq();
+    f.hdr.t_node = (uint32_t)node_us();
+    node_srv_frame_fill(&s_view, s_frame_ev, &f);
+    uint8_t b[RCNODE_SRV_LEN];
+    if (rcnode_enc_srv(&f, b, sizeof b) == sizeof b) {
+        node_ble_stream(b, sizeof b);
+        /* An event dropped with the frame (no subscriber, a full queue)
+         * is gone: the panel reads the state, the events only name it. */
+        s_frame_ev = 0u;
+    }
+    if (!atomic_load(&s_pw_rep)) {
+        return;
+    }
+    rcnode_srv_pw_t r;
+    memset(&r, 0, sizeof r);
+    r.hdr.seq = node_ble_stream_seq();
+    r.hdr.t_node = (uint32_t)node_us();
+    node_srv_frame_fill_pw(&s_view, s_ka_gap.shown, &r);
+    uint8_t rb[RCNODE_SRV_PW_LEN];
+    if (rcnode_enc_srv_pw(&r, rb, sizeof rb) == sizeof rb) {
+        node_ble_stream(rb, sizeof rb);
+    }
+}
+
+/**
+ * @brief Log an ARM card that closed without its hold.
+ * @param closed The card closed.
+ * @param why    The reason, for the log.
+ * @return RCNODE_SEV_ASK_END when it closed, else 0.
+ */
+static uint8_t ask_closed(bool closed, const char *why)
+{
+    if (!closed) {
+        return 0u;
+    }
+    ESP_LOGI(NODE_TAG, "srv: card %u closed without the hold: %s",
+             (unsigned)s_ask.seq, why);
+    return RCNODE_SEV_ASK_END;
 }
 
 /**
@@ -188,27 +378,76 @@ static void log_events(uint8_t ev)
 static void pump(void)
 {
     uint32_t now = now_ms();
-    if (atomic_exchange(&s_stop_req, false)) {
+    uint8_t ask_end = 0u;
+    const bool stop = atomic_exchange(&s_stop_req, false);
+    if (stop) {
         node_srv_pol_stop(&s_pol, now);
+        ask_end |= ask_closed(nsa_close(&s_ask, NSA_END_STOP), "STOP");
+    }
+    /* An OFF on the press: owed at once, every read gives way. */
+    const unsigned off = atomic_exchange(&s_pw_off_req, 0u);
+    if (off != 0u) {
+        nsp_post_off(&s_pw, (uint16_t)off);
     }
     srv_ev_t ev;
     while (xQueueReceive(s_evq, &ev, 0) == pdTRUE) {
         switch (ev.kind) {
         case EV_KA:
             node_srv_pol_keepalive(&s_pol, ev.ms, ev.value != 0u);
+            node_srv_ka_gap_take(&s_ka_gap, ev.ms);
             break;
-        case EV_ARM: {
-            const node_srv_arm_why_t why = node_srv_pol_arm(&s_pol, now, ev.value);
-            ESP_LOGI(NODE_TAG, "srv: ARM 0x%04X %s (%d)", (unsigned)ev.value,
+        case EV_ARM:
+            /* Arms nothing: the card waits for the 2s hold on the glass. */
+            nsa_request(&s_ask, ev.value, ev.addr, now);
+            ESP_LOGI(NODE_TAG, "srv: ARM 0x%04X from %02X:%02X:%02X:%02X:%02X:%02X:"
+                     " card %u waits for the hold", (unsigned)ev.value,
+                     ev.addr[5], ev.addr[4], ev.addr[3], ev.addr[2], ev.addr[1],
+                     ev.addr[0], (unsigned)s_ask.seq);
+            break;
+        case EV_ACCEPT:
+            /* Accepts nothing: the card waits for the 2s hold on the glass. */
+            nsa_request_accept(&s_ask, ev.addr, now);
+            ESP_LOGI(NODE_TAG, "srv: ACCEPT: card %u waits for the hold", (unsigned)s_ask.seq);
+            break;
+        case EV_ASK_HOLD: {
+            const node_srv_arm_why_t why =
+                node_srv_ask_confirm(&s_ask, &s_pol, (uint8_t)ev.value, now);
+            ESP_LOGI(NODE_TAG, "srv: card %u held: ARM 0x%04X %s (%d)",
+                     (unsigned)ev.value, (unsigned)s_ask.roles,
                      why == NODE_SRV_ARM_OK ? "taken" : "refused", (int)why);
+            if (why != NODE_SRV_ARM_OK) {
+                ask_end |= RCNODE_SEV_ASK_END | RCNODE_SEV_ARM_FAILED;
+            }
             break;
         }
+        case EV_ASK_RELEASE:
+            if (s_ask.seq == (uint8_t)ev.value) {
+                ask_end |= ask_closed(nsa_close(&s_ask, NSA_END_RELEASED), "released");
+            }
+            break;
         case EV_SAFE:
             node_srv_pol_safe(&s_pol);
+            ask_end |= ask_closed(nsa_close(&s_ask, NSA_END_SAFE), "SAFE");
             break;
         case EV_THROTTLE:
             node_srv_pol_throttle(&s_pol, ev.ms, ev.value);
             break;
+        case EV_PW_ON:
+        case EV_PW_ON_BLE: {
+            /* A central's ON (SRV_POWER, after the 2s hold on its own
+             * screen) is judged as the screen's. */
+            node_srv_pw_why_t why = node_srv_pol_power_on(&s_pol, now);
+            if (ev.kind == EV_PW_ON_BLE) {
+                /* Only the card accepts a central: the console's source
+                 * never does, while it stands or after. */
+                why = node_srv_ble_on_why(why, s_pol.card);
+            }
+            ESP_LOGI(NODE_TAG, "srv: %s ON 0x%04X %s (%d)",
+                     ev.kind == EV_PW_ON ? "screen" : "central", (unsigned)ev.value,
+                     why == NODE_SRV_PW_OK ? "taken" : "refused", (int)why);
+            nsp_post_on(&s_pw, ev.value, why);
+            break;
+        }
         default:
             break;
         }
@@ -221,13 +460,41 @@ static void pump(void)
         s_ka_ms = now;
         node_srv_pol_keepalive(&s_pol, now, false);
     }
-    node_srv_pol_ble(&s_pol, now, node_ble_linked() || console_ka);
+    const bool ble_up = node_ble_linked();
+    node_srv_pol_ble(&s_pol, now, ble_up || console_ka);
+    if (!ble_up) {
+        /* Both belong to one link: the next central asks again. */
+        atomic_store(&s_pw_rep, false);
+        node_srv_ka_gap_reset(&s_ka_gap);
+        /* The console's source keeps the policy's link up: the card's
+         * acceptance of the central ends with the central's link. */
+        node_srv_pol_card_lost(&s_pol);
+    }
+    node_srv_chan_pump(ble_up, now);
+    node_srv_ka_gap_step(&s_ka_gap, now);
+    if (console_ka) {
+        /* Typed on the node's own USB port: a person at the node. */
+        node_srv_pol_accept(&s_pol);
+    }
     const bool was_lost = s_pol.iomcu_lost;
     node_srv_pol_step(&s_pol, now, &s_out);
+    {
+        const nsa_end_t e = nsa_step(&s_ask, &s_pol, now);
+        ask_end |= ask_closed(e != NSA_END_NONE,
+                              e == NSA_END_TIMEOUT ? "10s" :
+                              e == NSA_END_STOP ? "STOP flag" : "link");
+    }
+    /* An ON waiting, or waiting for the PD mini, ends with the gate; the
+     * OFFs owed hold the reads back. */
+    nsp_pump(&s_pw, &s_pol, now);
+    pw_sync();
+    node_srv_tunq_pump(ble_up, s_out.off || s_pol.off_owed, stop);
     if (s_pol.iomcu_lost && !was_lost) {
-        /* A returning IOmcu is asked for its IDENTITY first. */
+        /* A returning IOmcu is asked for its IDENTITY first, before any
+         * POWER write too: it may run another image. */
         s_host.numbered = false;
         s_host.held_reads = false;
+        nsp_forget(&s_pw);
     }
     uint32_t pulses = 0u;
     if (s_out.run_pulse) {
@@ -235,22 +502,29 @@ static void pump(void)
         node_srv_hb_run_pulse();
         pulses = 1u;
     }
-    const bool level = heartbeat_gen_step(&s_beat, now, s_out.beat);
+    /* F8: the heartbeat paused on board 4's request, low throughout. */
+    const bool level = heartbeat_gen_step(&s_beat, now,
+                                          s_out.beat && !node_srv_pause_on(&s_pause, now));
     uint32_t beats = 0u;
     if (level != s_level) {
         s_level = level;
         node_srv_hb_set(level);
         beats = 1u;
     }
-    log_events(node_srv_pol_events(&s_pol));
+    const uint8_t taken = node_srv_pol_events(&s_pol);
+    node_srv_log_events(taken);
+    s_frame_ev |= taken | ask_end;
     taskENTER_CRITICAL(&s_view_mux);
     s_view.pol = s_pol;
+    s_view.ask = s_ask;
+    s_view.ask_left_s = (uint8_t)nsa_left_s(&s_ask, now);
     s_view.beat = s_out.beat;
     s_view.linked = s_pol.identity_ok;
     s_view.run_pulses += pulses;
     s_view.beats += beats;
     s_view.refused = s_refused;
     taskEXIT_CRITICAL(&s_view_mux);
+    frame_step(now);
 }
 
 /**
@@ -303,7 +577,8 @@ static bool xchg(void *ctx, link_host_t *h, const link_msg_t *req,
 {
     (void)ctx;
     pump();
-    if (!node_srv_pol_keep(&s_pol, &s_out, s_xkind, s_xarm, s_xthr)) {
+    if (!node_srv_pol_keep(&s_pol, &s_out, s_xkind, s_xarm, s_xthr)
+        || (s_xlive != NULL && !s_xlive())) {
         link_host_abandon(h);
         count(&s_view.preempted);
         return false;
@@ -348,12 +623,19 @@ static bool xchg(void *ctx, link_host_t *h, const link_msg_t *req,
             return true;
         }
         pump();
-        if (!node_srv_pol_keep(&s_pol, &s_out, s_xkind, s_xarm, s_xthr)) {
+        if (!node_srv_pol_keep(&s_pol, &s_out, s_xkind, s_xarm, s_xthr)
+            || (s_xlive != NULL && !s_xlive())) {
+            /* A tunnel batch dropped by the pump takes its exchange with
+             * it: no repeat goes after its DROPPED. */
             link_host_abandon(h);
             count(&s_view.preempted);
             return false;
         }
         link_msg_t again;
+        if (s_noretry || (s_until_on && (int32_t)(now_ms() - s_until) > 0)) {
+            /* An ON goes out once; a CMD not after its deadline. */
+            link_host_retry_cancel(h);
+        }
         if (link_host_retry(h, now_ms(), &again)) {
             (void)send_msg(&again);
         }
@@ -430,11 +712,144 @@ static void do_off(void)
                                     k_writes[k].count, k_zero, &all);
         if (k == 0u && ack) {
             node_srv_pol_ctl_done(&s_pol, 0u, 0u);
+            taskENTER_CRITICAL(&s_view_mux);
+            s_view.throttle = 0u;
+            taskEXIT_CRITICAL(&s_view_mux);
         }
     }
     s_xkind = NODE_SRV_X_READ;
     if (all) {
         node_srv_pol_off_done(&s_pol, gen);
+        /* RAIL 0, PORT_WANT 0 and SUPPLY OUTPUT 0 went out: the screen's
+         * OFFs with them. */
+        nsp_all_off_done(&s_pw);
+        nsp_pump(&s_pw, &s_pol, now_ms());
+        pw_sync();
+        taskENTER_CRITICAL(&s_view_mux);
+        s_view.power[LINK_PW_RAIL] = 0u;
+        s_view.power[LINK_PW_PORT_WANT] = 0u;
+        taskEXIT_CRITICAL(&s_view_mux);
+    }
+}
+
+/**
+ * @brief nsp_ops_t's write, as the sequence names its kind and whether it
+ *        goes out once.
+ * @param ctx Not used.  @param page The page.  @param off The register.
+ * @param n The count.  @param regs The values.
+ * @param kind For node_srv_pol_keep().  @param once No retry.
+ * @param nack Receives the NACK's reason, 0 for an ACK.
+ * @return true when answered.
+ */
+static bool pw_write(void *ctx, uint8_t page, uint8_t off, uint8_t n,
+                     const uint16_t *regs, node_srv_x_t kind, bool once, uint8_t *nack)
+{
+    (void)ctx;
+    link_msg_t reply;
+    *nack = 0u;
+    s_xkind = kind;
+    s_noretry = once;
+    const bool a = link_write_acked(&s_host, &k_port, page, off, n, regs, &reply);
+    s_noretry = false;
+    s_xkind = NODE_SRV_X_READ;
+    if (a && reply.op == LINK_OP_NACK) {
+        *nack = (uint8_t)(reply.regs[0] != 0u ? reply.regs[0] : 0xFFu);
+    }
+    return a;
+}
+
+/**
+ * @brief nsp_ops_t's read.
+ * @param ctx Not used.  @param page The page.  @param n The count.
+ * @param out Receives the registers.  @param kind For node_srv_pol_keep().
+ * @return true with DATA.
+ */
+static bool pw_read(void *ctx, uint8_t page, uint8_t n, uint16_t *out, node_srv_x_t kind)
+{
+    (void)ctx;
+    link_msg_t reply;
+    s_xkind = kind;
+    const bool a = link_read_split(&s_host, &k_port, page, 0u, n, &reply);
+    s_xkind = NODE_SRV_X_READ;
+    if (!a || reply.op != LINK_OP_DATA || reply.count < n) {
+        return false;
+    }
+    memcpy(out, reply.regs, (size_t)n * sizeof(uint16_t));
+    return true;
+}
+
+/** @brief nsp_ops_t's gate.  @param ctx Not used.  @return The gate. */
+static node_srv_pw_why_t pw_gate_now(void *ctx)
+{
+    (void)ctx;
+    return node_srv_pol_power_on(&s_pol, now_ms());
+}
+
+/** @brief nsp_ops_t's yield.  @param ctx Not used.  @return true to stop. */
+static bool pw_yield(void *ctx)
+{
+    (void)ctx;
+    pump();
+    return s_out.off || s_out.ctl_now || s_pol.off_owed;
+}
+
+/** @brief The exchanges of the screen's switch. */
+static const nsp_ops_t k_pw_ops = { NULL, pw_write, pw_read, pw_gate_now, pw_yield };
+
+/**
+ * @brief Run one part of the screen's switch on copies of POWER and SUPPLY,
+ *        then put them into the view.
+ * @param part 0: the OFFs owed; 1: the ON waiting; 2: the PD mini's wait.
+ * @return true when it wrote.
+ */
+static bool pw_run(int part)
+{
+    uint16_t power[LINK_PW_COUNT_RSN9];
+    uint16_t supply[LINK_SP_COUNT];
+    taskENTER_CRITICAL(&s_view_mux);
+    memcpy(power, s_view.power, sizeof power);
+    memcpy(supply, s_view.supply, sizeof supply);
+    taskEXIT_CRITICAL(&s_view_mux);
+    bool wrote = true;
+    if (part == 0) {
+        (void)nsp_do_off(&s_pw, &k_pw_ops, power);
+    } else if (part == 1) {
+        nsp_do_on(&s_pw, &k_pw_ops, power, supply, now_ms());
+    } else {
+        wrote = nsp_wait_step(&s_pw, &k_pw_ops, power, supply, now_ms());
+    }
+    if (wrote) {
+        taskENTER_CRITICAL(&s_view_mux);
+        memcpy(s_view.power, power, sizeof power);
+        memcpy(s_view.supply, supply, sizeof supply);
+        taskEXIT_CRITICAL(&s_view_mux);
+        node_srv_poll_now(&s_poll, NODE_SRV_ROW_POWER);
+        node_srv_poll_now(&s_poll, NODE_SRV_ROW_SUPPLY);
+    }
+    nsp_pump(&s_pw, &s_pol, now_ms());
+    pw_sync();
+    return wrote;
+}
+
+/**
+ * @brief Switch the conditional rows of the poll for the board and the
+ *        bindings in the view: PASS and PASS_STAT on board 3 and on board
+ *        4 from 4.46, CHANNELS on board 4 before it, BENCH while an output
+ *        is bound as a throttle.
+ */
+static void apply_rows(void)
+{
+    nsb_out_t outs[NSB_OUTS];
+    taskENTER_CRITICAL(&s_view_mux);
+    nsb_outputs(s_board, s_view.outputs, s_view.chan_cfg,
+                nsb_cfg_read(s_view.read_rows), outs);
+    taskEXIT_CRITICAL(&s_view_mux);
+    const uint32_t want = node_srv_poll_wanted(s_board, s_minor, s_view.absent_rows,
+                                               nsb_throttles(outs) != 0u);
+    for (unsigned k = 0; k < (unsigned)NODE_SRV_ROWS; ++k) {
+        if ((NODE_SRV_ROWS_COND & (1u << k)) != 0u) {
+            node_srv_poll_set(&s_poll, (node_srv_row_t)k, (want & (1u << k)) != 0u);
+        }
     }
 }
 
@@ -442,15 +857,22 @@ static void do_off(void)
 static void do_identity(void)
 {
     link_msg_t reply;
-    if (!link_read_window(&s_host, &k_port, LINK_PAGE_IDENTITY, 0u,
-                          (uint8_t)LINK_ID_COUNT, &reply)
-        || reply.op != LINK_OP_DATA) {
+    /* With the screen's OFF owed, as its read: a poll read gives way to it. */
+    s_xkind = s_pol.pw_off ? NODE_SRV_X_PW_READ : NODE_SRV_X_READ;
+    const bool got = link_read_window(&s_host, &k_port, LINK_PAGE_IDENTITY, 0u,
+                                      (uint8_t)LINK_ID_COUNT, &reply);
+    s_xkind = NODE_SRV_X_READ;
+    if (!got || reply.op != LINK_OP_DATA) {
         return;
     }
     const uint16_t minor = reply.regs[LINK_ID_PROTOCOL_MINOR];
     const bool ok = node_srv_pol_identity(&s_pol, reply.regs[LINK_ID_PROTOCOL_MAJOR],
                                           minor, reply.regs[LINK_ID_HARDWARE]);
     s_host.held_reads = minor >= LINK_MINOR_READ_HELD;
+    s_board = reply.regs[LINK_ID_HARDWARE];
+    s_minor = minor;
+    s_power_fast = node_srv_power_count(s_board, s_minor) == LINK_PW_COUNT_RSN9;
+    nsp_board(&s_pw, s_board, node_srv_power_count(s_board, s_minor), s_minor);
     s_host.numbered = minor >= LINK_MINOR_REPEAT;
     ESP_LOGI(NODE_TAG, "srv: IOmcu protocol %u.%u, firmware %u.%u.%u, board %u: %s",
              (unsigned)reply.regs[LINK_ID_PROTOCOL_MAJOR], (unsigned)minor,
@@ -459,9 +881,16 @@ static void do_identity(void)
              (unsigned)reply.regs[LINK_ID_FIRMWARE_PATCH],
              (unsigned)reply.regs[LINK_ID_HARDWARE],
              ok ? "taken" : "refused: board 3 at protocol 4.41 or later only");
+    /* A new IDENTITY: what was read before it is not drawn, and every row
+     * is read again before the screen shows the board. */
+    const uint32_t need = ok ? node_srv_screen_rows(s_board, s_minor, 0u) : 0u;
     taskENTER_CRITICAL(&s_view_mux);
     memcpy(s_view.identity, reply.regs, (size_t)LINK_ID_COUNT * sizeof(uint16_t));
+    node_srv_view_forget(&s_view, need);
+    s_view.board = ok ? s_board : 0u;
     taskEXIT_CRITICAL(&s_view_mux);
+    node_srv_poll_restart(&s_poll);
+    apply_rows();
     if (!ok) {
         /* Asked again after a pause, not in a tight loop; the task pumps
          * on through it. */
@@ -509,6 +938,9 @@ static void do_control(void)
     s_xthr = 0u;
     if (ack) {
         node_srv_pol_ctl_done(&s_pol, regs[0], regs[1]);
+        taskENTER_CRITICAL(&s_view_mux);
+        s_view.throttle = regs[1];
+        taskEXIT_CRITICAL(&s_view_mux);
     } else if (answered && regs[0] != 0u) {
         node_srv_pol_refused(&s_pol);
     }
@@ -521,9 +953,29 @@ static void do_control(void)
 static void do_read(node_srv_row_t row)
 {
     const node_srv_row_def_t *d = &node_srv_rows[row];
+    const uint8_t count = (row == NODE_SRV_ROW_POWER)
+                              ? node_srv_power_count(s_board, s_minor) : d->count;
     link_msg_t reply;
-    if (!link_read_split(&s_host, &k_port, d->page, 0u, d->count, &reply)
-        || reply.op != LINK_OP_DATA) {
+    if (!link_read_split(&s_host, &k_port, d->page, 0u, count, &reply)) {
+        return;
+    }
+    const node_srv_read_t verdict =
+        node_srv_read_verdict(reply.op, reply.regs[0], reply.count);
+    if (verdict == NODE_SRV_READ_AGAIN) {
+        /* Not data and not a missing page: asked again at its period. */
+        return;
+    }
+    if (verdict == NODE_SRV_READ_ABSENT) {
+        /* The board has no such page: it stays 0 in the view, is never
+         * data, and counts as read so the screen does not wait for it.
+         * PASS or PASS_STAT absent (the rsn9 console image) switches the
+         * poll and the screen to CHANNELS for this link. */
+        taskENTER_CRITICAL(&s_view_mux);
+        s_view.absent_rows |= 1u << (unsigned)row;
+        s_view.read_rows |= 1u << (unsigned)row;
+        s_view.need_rows = node_srv_screen_rows(s_board, s_minor, s_view.absent_rows);
+        taskEXIT_CRITICAL(&s_view_mux);
+        apply_rows();
         return;
     }
     uint16_t *dst = NULL;
@@ -536,7 +988,10 @@ static void do_read(node_srv_row_t row)
         break;
     case NODE_SRV_ROW_POWER:
         dst = s_view.power;
-        cap = LINK_PW_COUNT;
+        cap = LINK_PW_COUNT_RSN9;
+        if (reply.count > LINK_PW_HB_PAUSE) {
+            node_srv_pause_take(&s_pause, reply.regs[LINK_PW_HB_PAUSE], now_ms());
+        }
         break;
     case NODE_SRV_ROW_SUPPLY:
         dst = s_view.supply;
@@ -550,13 +1005,135 @@ static void do_read(node_srv_row_t row)
         dst = s_view.win_b;
         cap = LINK_MAX_REGS;
         break;
+    case NODE_SRV_ROW_PASS:
+        dst = s_view.pass;
+        cap = LINK_PA_COUNT;
+        break;
+    case NODE_SRV_ROW_PASS_STAT:
+        dst = s_view.pass_stat;
+        cap = LINK_PT_COUNT;
+        break;
+    case NODE_SRV_ROW_CHANNELS:
+    case NODE_SRV_ROW_CHANNELS_HI:
+        dst = &s_view.channels[row == NODE_SRV_ROW_CHANNELS ? 0u : LINK_CH_COUNT];
+        cap = LINK_CH_COUNT;
+        break;
+    case NODE_SRV_ROW_BENCH:
+        dst = s_view.bench;
+        cap = LINK_BN_COUNT;
+        break;
+    case NODE_SRV_ROW_OUTPUTS:
+    case NODE_SRV_ROW_OUTPUTS_HI:
+        dst = &s_view.outputs[row == NODE_SRV_ROW_OUTPUTS ? 0u : LINK_OS_COUNT];
+        cap = LINK_OS_COUNT;
+        break;
+    case NODE_SRV_ROW_CHAN_CFG:
+    case NODE_SRV_ROW_CHAN_CFG_HI:
+        dst = &s_view.chan_cfg[row == NODE_SRV_ROW_CHAN_CFG ? 0u : LINK_CC_COUNT];
+        cap = LINK_CC_COUNT;
+        break;
+    case NODE_SRV_ROW_PROG:
+        dst = s_view.prog;
+        cap = LINK_PG_REGS;
+        break;
     default:
         return;
     }
     const size_t n = reply.count < cap ? reply.count : cap;
     taskENTER_CRITICAL(&s_view_mux);
     memcpy(dst, reply.regs, n * sizeof(uint16_t));
+    s_view.read_rows |= 1u << (unsigned)row;
+    if (row == NODE_SRV_ROW_PASS) {
+        ++s_view.pass_gen;
+    }
     taskEXIT_CRITICAL(&s_view_mux);
+    if (row == NODE_SRV_ROW_SUPPLY) {
+        nsp_supply_taken(&s_pw);    /* the PD mini's wait may judge it */
+    }
+    if (row >= NODE_SRV_ROW_OUTPUTS) {
+        apply_rows();   /* a throttle bound or unbound: BENCH */
+    }
+}
+
+uint8_t node_srv_link_write(uint8_t page, uint8_t off, uint8_t n,
+                            const uint16_t *regs, uint8_t *why)
+{
+    link_msg_t reply;
+    s_xkind = NODE_SRV_X_READ;
+    if (!link_write_acked(&s_host, &k_port, page, off, n, regs, &reply)) {
+        return RCNODE_SOR_NO_ANSWER;
+    }
+    if (reply.op == LINK_OP_NACK) {
+        *why = (uint8_t)(reply.regs[0] != 0u ? reply.regs[0] : 0xFFu);
+        return RCNODE_SOR_NACK;
+    }
+    return RCNODE_SOR_TAKEN;
+}
+
+uint8_t node_srv_link_write_until(uint8_t page, uint8_t off, uint8_t n,
+                                  const uint16_t *regs, uint8_t *why, uint32_t until_ms)
+{
+    s_until = until_ms;
+    s_until_on = true;
+    const uint8_t res = node_srv_link_write(page, off, n, regs, why);
+    s_until_on = false;
+    return res;
+}
+
+ntun_x_t node_srv_link_xchg(const link_msg_t *req, link_msg_t *reply,
+                            bool (*live)(void))
+{
+    const uint32_t given = s_view.preempted;
+    s_xkind = NODE_SRV_X_READ;
+    s_xlive = live;
+    const bool a = req->op == LINK_OP_WRITE
+        ? link_write_acked(&s_host, &k_port, req->page, req->offset, req->count,
+                           req->regs, reply)
+        : link_read_window(&s_host, &k_port, req->page, req->offset, req->count, reply);
+    s_xlive = NULL;
+    if (a) {
+        return NTUN_X_ANSWERED;
+    }
+    return s_view.preempted != given ? NTUN_X_GAVE_WAY : NTUN_X_NO_ANSWER;
+}
+
+const node_srv_view_t *node_srv_link_own(void)
+{
+    return &s_view;
+}
+
+void node_srv_link_took(uint8_t page, uint8_t off, uint8_t n, const uint16_t *regs)
+{
+    uint16_t *dst = NULL;
+    size_t cap = 0u;
+    if (page == LINK_PAGE_POWER) {
+        dst = s_view.power;
+        cap = LINK_PW_COUNT_RSN9;
+    } else if (page == LINK_PAGE_PASS) {
+        dst = s_view.pass;
+        cap = LINK_PA_COUNT;
+    } else if (page == LINK_PAGE_CHANNELS || page == LINK_PAGE_CHANNELS_HI) {
+        dst = &s_view.channels[page == LINK_PAGE_CHANNELS ? 0u : LINK_CH_COUNT];
+        cap = LINK_CH_COUNT;
+    }
+    if (dst == NULL || (size_t)off + n > cap) {
+        return;
+    }
+    taskENTER_CRITICAL(&s_view_mux);
+    memcpy(&dst[off], regs, (size_t)n * sizeof regs[0]);
+    taskEXIT_CRITICAL(&s_view_mux);
+}
+
+void node_srv_link_poll_now(node_srv_row_t row)
+{
+    node_srv_poll_now(&s_poll, row);
+}
+
+node_srv_pw_why_t node_srv_link_gate(uint32_t now)
+{
+    /* A central's ON rule: the card of its own link, never the console's
+     * source. */
+    return node_srv_ble_on_why(node_srv_pol_power_on(&s_pol, now), s_pol.card);
 }
 
 /**
@@ -579,7 +1156,13 @@ static void srv_task(void *arg)
             do_control();
             continue;
         }
-        if (!s_pol.identity_ok) {
+        if (s_pol.pw_off && s_pw.known) {
+            (void)pw_run(0);
+            continue;
+        }
+        if (!s_pol.identity_ok || !s_pw.known) {
+            /* IDENTITY after a link-up, and before the next POWER write
+             * once PORT_SET or PORT_CLR met BAD_RANGE. */
             if (!s_ident_wait
                 || mstime_elapsed(now_ms(), s_ident_ms, SRV_IDENT_RETRY_MS)) {
                 s_ident_wait = false;
@@ -593,7 +1176,41 @@ static void srv_task(void *arg)
             do_arm();
             continue;
         }
+        if (s_pw.on_what != 0u) {
+            (void)pw_run(1);
+            continue;
+        }
+        if (s_pw.waiting && pw_run(2)) {
+            continue;
+        }
+        const node_srv_row_t urgent =
+            node_srv_poll_urgent(&s_poll, now_ms(), s_out.status_fast);
+        if (urgent != NODE_SRV_ROW_NONE) {
+            /* CONTROL's 50ms and STATUS's period (50ms while an ARM waits)
+             * before a channel write or a tunnel frame. */
+            node_srv_poll_taken(&s_poll, urgent, now_ms());
+            if (urgent == NODE_SRV_ROW_CONTROL) {
+                do_control();
+            } else {
+                do_read(urgent);
+            }
+            continue;
+        }
+        if (node_srv_chan_work(now_ms()) || node_srv_tunq_work()) {
+            continue;
+        }
+        if ((s_view.read_rows & (1u << NODE_SRV_ROW_POWER)) != 0u
+            && nsp_watch(&s_pw, s_view.power[LINK_PW_RAIL] != 0u)) {
+            ESP_LOGW(NODE_TAG, "srv: RAIL reads 0: the PD mini the screen switched on goes off");
+            nsp_pump(&s_pw, &s_pol, now_ms());
+            continue;
+        }
         const uint32_t now = now_ms();
+        if (s_power_fast
+            && mstime_elapsed(now, s_poll.last_ms[NODE_SRV_ROW_POWER],
+                              NODE_SRV_POWER_FAST_MS)) {
+            node_srv_poll_now(&s_poll, NODE_SRV_ROW_POWER);
+        }
         const node_srv_row_t row = node_srv_poll_next(&s_poll, now, s_out.status_fast);
         if (row == NODE_SRV_ROW_NONE) {
             vTaskDelay(1);
@@ -612,10 +1229,14 @@ void node_srv_link_start(void)
 {
     const uint32_t now = now_ms();
     node_srv_pol_init(&s_pol, now);
+    nsa_init(&s_ask);
     node_srv_poll_init(&s_poll);
+    nsp_init(&s_pw);
     link_host_init(&s_host, now);
     node_srv_rx_start(&s_rx);
     heartbeat_gen_init(&s_beat);
+    node_srv_pause_init(&s_pause);
+    node_srv_chan_init();
     s_evq = xQueueCreate(SRV_EVQ_LEN, sizeof(srv_ev_t));
     const uart_config_t cfg = {
         .baud_rate = (int)LINK_UART_BAUD,

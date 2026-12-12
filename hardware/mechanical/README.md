@@ -47,6 +47,7 @@ bounding box, x by y by z.
 
 | Files | Content | Box, mm |
 | --- | --- | --- |
+| `c6lcd147_cal_plate.step`, `c6lcd147_cal_plate.stl` | calibration plate of the angle node in the case `c6lcd147_case` with its clip: 6 recesses, one for each step of CALIBRATE, each engraved with its number and the step's name (RIGHT EDGE UP before LEFT EDGE UP, as this board's screen reads), floors parallel to the underside, a finger notch at each end; 309cm3 as a solid; prints underside down in PETG, no support | 153.6 x 145.3 x 20.0 |
 | `c6lcd147_case.step`, `c6lcd147_case.stl` | case of the Waveshare ESP32-C6-Touch-LCD-1.47 with the cell 601040, one piece: rim flush with the frame, 4 columns for M2 screws into the board's standoffs, cell space 10.6 x 42.0 x 6.5mm between them with rails, 2 flexures for BOOT and RST with the letters B, R, USB-C window 12.8 x 7.0, slots and bores for 2 L-shaped light pipes, boss for an M3 insert, 2 pyramid holes, the inertial sensor's axes engraved on the bottom; 7.2cm3; prints bottom down | 30.1 x 50.0 x 18.3 |
 | `c6lcd147_clip.step`, `c6lcd147_clip.stl` | clip for the case on control surfaces 2 to 6mm thick: upper plate with 2 pyramids 4 x 4 x 1.6mm and an ear with an M3 countersink, loop 8.4mm inside, tongue with lead-in; strip 2.4mm, 13mm wide; 3.3cm3; prints on its side | 19.9 x 50.0 x 14.8 |
 | `c6lcd147_light_pipe.step`, `c6lcd147_light_pipe.stl` | light pipe for the LED CHG or PWR of the case `c6lcd147_case`: L-shaped rod 1.0 x 1.0mm with a 45 degree face at the bend; print 2 in clear PETG, lying on a side face | 4.8 x 1.0 x 5.7 |
@@ -67,10 +68,12 @@ bounding box, x by y by z.
 | `knob_clamp.step`, `knob_clamp.stl` | rotary knob, clamp sleeve: sleeve 21.6 / 20, 8.0 long, from the upper bearing to the carrier; 0.4cm3 | 21.6 x 21.6 x 8.0 |
 | `knob_rotor.step`, `knob_rotor.stl` | rotary knob, rotor: hub 38 / 27 with a shoulder of 24 between the bearings' outer rings and 22 magnet pockets; a web over the sensor; a skirt 64 / 60 up to the bezel; 25.0cm3 | 64.0 x 64.0 x 37.0 |
 | `knob_spacer.step`, `knob_spacer.stl` | rotary knob, spacer sleeve: sleeve 21.6 / 20, 6.0 long, between the bearings' inner rings; 0.3cm3 | 21.6 x 21.6 x 6.0 |
+| `lcd185_cal_plate.step`, `lcd185_cal_plate.stl` | calibration plate of the angle node in the case `lcd185_case` with its clip: 6 recesses, one for each step of CALIBRATE, each engraved with its number and the step's name, floors parallel to the underside, a finger notch at each end; 431cm3 as a solid; prints underside down in PETG, no support | 172.8 x 180.2 x 20.0 |
 | `lcd185_case.step`, `lcd185_case.stl` | case of the Waveshare ESP32-S3-Touch-LCD-1.85 with the cell 102540, one piece: glass seat flush with the rim, 3 columns for M2 screws into the board's inserts, cell rails and stops, wire channel, 3 flexures for PWR, BOOT and RST with the letters P, B, R, USB-C window 12.8 x 7.0, 2 bores for the LEDs' light pipes, boss for an M3 insert, 2 pyramid holes, the inertial sensor's axes engraved on the bottom; 11.2cm3; prints bottom down | 59.6 x 59.5 x 21.3 |
 | `lcd185_clip.step`, `lcd185_clip.stl` | clip for the case on control surfaces 2 to 6mm thick: upper plate with 2 pyramids 4 x 4 x 1.6mm and an M3 countersink, loop 8.4mm inside, tongue with lead-in; strip 2.4mm, 30mm wide; 7.9cm3; prints on its side | 59.6 x 30.0 x 14.8 |
 | `lcd185_light_pipe.step`, `lcd185_light_pipe.stl` | light pipe for the LED CHG or PWR of the case `lcd185_case`: shank 1.8mm, collar 2.6 x 0.6mm; print 2 in clear PETG, standing on the collar | 2.6 x 2.6 x 1.7 |
 | `rcbench_case.step` | bench enclosure, the owner's Onshape export: assembly `rcbench_case` of 4 solids in 2 levels, 989610 bytes; each solid is valid by OpenCASCADE's check | 172.0 x 109.8 x 37.0 |
+| `rcbench_case_body.step`, `rcbench_case_body.stl` | bench enclosure body without the XT60 connector and its 2 contacts, from `rcbench_case.step`: one valid solid of 122.08cm3 in the export's frame. The STEP is plain AP214 with no assembly levels and the export's grey (sRGB 165, 165, 165), 2137835 bytes, and opens in Fusion 360 and other CAD. The STL is binary for printing, 403830 triangles, 20.2MB, meshed with a chordal deviation of 0.005mm and an angular deflection of 0.1rad (absolute) | 171.3 x 109.2 x 36.8 |
 
 ## Parts and assemblies (`models/parts/`)
 
@@ -83,12 +86,14 @@ bounding box, x by y by z.
 | `estop_m16_button.step` | M16 emergency stop button: button without nut and shim | 24.9 x 24.9 x 50.1 |
 | `estop_m16_nut.step` | M16 emergency stop button, nut: hex nut, 19.0mm across flats, 3.0mm | 19.0 x 21.9 x 3.0 |
 | `estop_m16_shim.step` | M16 emergency stop button, shim: square anti-rotation shim, 20.4mm side, bore 16.2mm, 0.8mm, tab 1.4mm tall | 20.4 x 20.4 x 2.2 |
+| `extra_2m.step` | aerobatic model aircraft of the Extra 300 type, 2000mm span, 1981mm long, at neutral: airframe with hinged ailerons, split elevators and rudder, horn balances, 5 standard servos with arms, 4 titanium pushrods and 2 rudder cables with ball links, horns, 12S motor, ESC and 2 packs, gear, wheel pants, tail wheel; no maker's marks; 315 solids, 24.0MB | 1981.0 x 2000.0 x 754.5 |
 | `flap_drive_assembly.step` | KST X10 flap drive with wing: the two files above and the servo in its place; 55 solids, 4.0MB | 230.0 x 88.0 x 56.4 |
 | `flap_drive_wing.step` | wing section for the flap drive: wing shell, flap shell, cover of the servo's opening, spar web, rear web, the flap's nose wall, fairing over the rod's slot; 7 solids | 230.0 x 88.0 x 56.4 |
 | `flycolor_flydragon_lite_40a.step` | Flycolor FlyDragon Lite 40A ESC | 263.0 x 26.9 x 15.5 |
 | `hitec_d485hw.step` | Hitec D485HW servo: case of 3 shells, 2 ears, boss, shaft, horn HD-X25 with 16 holes, type plate, print "D485HW" on the plate and on 2 sides, lead bushing, 3 wires, plug; 37 solids, 0.6MB | 126.4 x 36.0 x 46.4 |
 | `knob_as5600.step` | rotary knob, AS5600 encoder module: the AS5600 module where it stands | 3.1 x 22.5 x 22.5 |
 | `knob_magnets.step` | rotary knob, magnet ring: the 22 magnets where they sit, N red and S blue | 38.0 x 37.7 x 1.5 |
+| `kst_a20_4515.step` | KST A20-4515 servo: case of 3 shells, ears with 4 open holes, chamfered top with 4 screw pockets, 2 raised steps, spline with 25 teeth, 8 screws, print "KST", "Brushless Motor" and "A20- 4515", 3 wires 60mm long, plug; measured in the maker's STEP file; 98 solids, 1.3MB | 122.3 x 20.0 x 46.0 |
 | `kst_x10.step` | KST X10 servo: the servo: case with red band, 2 ears, tab, shaft, print, 3 wires 15mm long; 25 solids | 51.0 x 45.2 x 10.0 |
 | `lipo_102540_1000mah.step` | lithium polymer cell 1000mAh: cell, print 102540 3.7V 1000mAh: pouch, head under black tape, print, 2 wires, plug; 28 solids | 89.4 x 41.1 x 10.0 |
 | `lipo_601040_200mah.step` | lithium polymer cell 200mAh: RmtcBal cell 601040, print - YK 601040 / + 3.7V 200mAh: pouch, head under yellow tape, print, 2 wires, plug; from the type number and the seller's photo, not measured; 25 solids | 74.4 x 40.6 x 6.0 |

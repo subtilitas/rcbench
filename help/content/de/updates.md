@@ -6,7 +6,7 @@ order: 64
 
 # Updates
 
-UPDATES führt in sechs Schritten durch die Firmware-Updates: PANEL, IOMCU, C6-FUNK, DIAL, LEISTUNGSKNOTEN und AUSWUCHTKNOTEN. Nur der aktuelle Schritt hat ein Bedienelement. NACH UPDATES SUCHEN fragt GitHub nach neuerer Panel-Firmware. Öffne UPDATES über [Setup](setup.md). Die [Erinnerung beim Start](upd_remind.md) führt dieselbe Suche einmal je Panelstart aus. Das ESP32-S3-Panel ist auf die Linie 0.22 begrenzt; ESP32-P4 unterstützt neuere Linien. Siehe [Die Release-Linie](#die-release-linie).
+UPDATES führt in sechs Schritten durch die Firmware-Updates: PANEL, IOMCU, C6-FUNK, DIAL, LEISTUNGSMODUL und AUSWUCHTMODUL. Nur der aktuelle Schritt hat ein Bedienelement. NACH UPDATES SUCHEN fragt GitHub nach neuerer Panel-Firmware. Öffne UPDATES über [Setup](setup.md). Die [Erinnerung beim Start](upd_remind.md) führt dieselbe Suche einmal je Panelstart aus. Das ESP32-S3-Panel ist auf die Linie 0.22 begrenzt; ESP32-P4 unterstützt neuere Linien. Siehe [Die Release-Linie](#die-release-linie).
 
 ![UPDATES: die letzte Karte](view:updates)
 
@@ -33,8 +33,8 @@ Updates und Neuinstallationen außerhalb der Reihe stehen auf der Seite EINZELNE
 | 2 IOMCU | der IOmcu einen anderen Build als den auf diesem Panel ausführt | 2s HALTEN ZUM IOMCU-UPDATE, siehe [Der IOmcu](#der-iomcu) |
 | 3 C6-FUNK | der C6 eine andere Version als die enthaltene meldet; nach diesem Schritt startet das Panel neu | 2s HALTEN ZUM C6-FUNK-UPDATE, siehe [Der C6-Funk](#der-c6-funk) |
 | 4 DIAL | das verbundene Dial eine andere Version ausführt | 2s HALTEN ZUM DIAL-UPDATE, siehe [Das Dial](#das-dial) |
-| 5 LEISTUNGSKNOTEN | der verbundene Leistungsknoten eine andere Version ausführt | 2s HALTEN ZUM LEISTUNGSKNOTEN-UPDATE, siehe [Die Sensorknoten](#die-sensorknoten) |
-| 6 AUSWUCHTKNOTEN | der verbundene Auswuchtknoten eine andere Version ausführt | 2s HALTEN ZUM AUSWUCHTKNOTEN-UPDATE |
+| 5 LEISTUNGSMODUL | das verbundene Leistungsmodul eine andere Version ausführt | 2s HALTEN ZUM LEISTUNGSMODUL-UPDATE, siehe [Die Sensormodule](#die-sensormodule) |
+| 6 AUSWUCHTMODUL | das verbundene Auswuchtmodul eine andere Version ausführt | 2s HALTEN ZUM AUSWUCHTMODUL-UPDATE |
 
 Das Panel-Image bringt die IOmcu-Images mit; die Images des C6-Funks und der Geräte sind Dateien des Release, die das Halten ihres Schritts holt (siehe [Geräte-Images](#geräte-images)). Ein neueres Panel-Release bringt neuere, darum kommt PANEL zuerst. Ein neueres Release, das gefunden wird, während ein späterer Schritt aktuell ist, macht PANEL wieder aktuell. Eine Suche, die nichts Neueres fand oder fehlschlug, sperrt nie, ebenso wenig ein fehlgeschlagener oder gestoppter Download oder eine fehlgeschlagene Installation: NACH UPDATES SUCHEN ist der Weg zurück. Nach einer fehlgeschlagenen Installation zeigt die Karte `Installation fehlgeschlagen. Die Panel-Firmware ist unverändert.` und `NACH UPDATES SUCHEN bietet das Release erneut an.` Eine Suche nimmt einem laufenden Update nie die Karte: Die Aufforderung eines Geräts zum Annehmen und UPDATE ABBRECHEN bleiben.
 
@@ -181,7 +181,7 @@ EINZELNE UPDATES startet ein Update oder eine Neuinstallation zur Zeit: des IOmc
 | 2s HALTEN ZUM IOMCU-UPDATE | Startet das [IOmcu-Update](coproc_update.md) aus dem mitgelieferten Image, auch nach Ablehnung des Angebots, siehe [Der IOmcu](#der-iomcu). |
 | 2s HALTEN ZUM C6-FUNK-UPDATE | Holt das Image des C6-Funks aus dem Release und sendet es an den ESP32-C6 des Boards, siehe [Der C6-Funk](#der-c6-funk). |
 | 2s HALTEN: C6-FUNK NEU INSTALLIEREN | Dasselbe, solange der C6 die Version des Release meldet. |
-| FIRMWARE DER FUNKGERÄTE | Öffnet die Seite mit den Firmware-Zeilen des Dial und der Sensorknoten, siehe [Funkgeräte](#funkgeräte); während ein Update läuft, zeigt sie die Beschriftung dieser Zeile. |
+| FIRMWARE DER FUNKGERÄTE | Öffnet die Seite mit den Firmware-Zeilen des Dial und der Sensormodule, siehe [Funkgeräte](#funkgeräte); während ein Update läuft, zeigt sie die Beschriftung dieser Zeile. |
 | ZURÜCK | Rechts in der Fußleiste; schließt die Seite. |
 
 Ein Finger zur Zeit: Ein zweiter Finger auf einem anderen Bedienelement startet nichts. Das Home-Tag schließt zuerst die Seite der Funkgeräte, dann EINZELNE UPDATES, dann verlässt es UPDATES. Das Verlassen von UPDATES schließt die Seite, und ein laufendes Halten startet nichts. Eine Suche, die startet, während die Seite offen ist, schließt nichts.
@@ -243,10 +243,10 @@ Der Eintrag FUNKGERÄTE auf EINZELNE UPDATES zählt die Geräte, die eine Versio
 |---|---|
 | 2s HALTEN ZUM DIAL-UPDATE | Holt das Image des M5Stack Dial aus dem Release und sendet es über Bluetooth LE an das verbundene Dial, siehe [Das Dial](#das-dial). |
 | 2s HALTEN: DIAL-FIRMWARE NEU INSTALLIEREN | Dasselbe, solange das Dial die Version des Release meldet. |
-| 2s HALTEN ZUM LEISTUNGSKNOTEN-UPDATE | Sendet das Image des Leistungsknotens an den gebundenen Leistungsknoten, siehe [Die Sensorknoten](#die-sensorknoten). |
-| 2s HALTEN: LEISTUNGSKNOTEN NEU INSTALLIEREN | Dasselbe, solange der Knoten die Version des Release meldet. |
-| 2s HALTEN ZUM AUSWUCHTKNOTEN-UPDATE | Sendet das Image des Auswuchtknotens an den gebundenen Auswuchtknoten. |
-| 2s HALTEN: AUSWUCHTKNOTEN NEU INSTALLIEREN | Dasselbe, solange der Knoten die Version des Release meldet. |
+| 2s HALTEN ZUM LEISTUNGSMODUL-UPDATE | Sendet das Image des Leistungsmoduls an das gebundene Leistungsmodul, siehe [Die Sensormodule](#die-sensormodule). |
+| 2s HALTEN: LEISTUNGSMODUL NEU INSTALLIEREN | Dasselbe, solange das Modul die Version des Release meldet. |
+| 2s HALTEN ZUM AUSWUCHTMODUL-UPDATE | Sendet das Image des Auswuchtmoduls an das gebundene Auswuchtmodul. |
+| 2s HALTEN: AUSWUCHTMODUL NEU INSTALLIEREN | Dasselbe, solange das Modul die Version des Release meldet. |
 | 2s HALTEN: UPDATE VON DER SD-KARTE | Auf jeder Zeile oben, nach einem fehlgeschlagenen Download oder ohne Heimnetz: liest das Image von der SD-Karte, siehe [Geräte-Images](#geräte-images). |
 | UPDATE ABBRECHEN | In der Mitte der Fußleiste, solange ein Update läuft, ein einfaches Tippen: Beendet das Update vor seinem letzten Byte, und das Gerät behält seine Firmware; danach installiert das Gerät, und die Taste ist grau. |
 | ZURÜCK | Schließt die Seite: EINZELNE UPDATES erscheint wieder. |
@@ -266,43 +266,43 @@ Jedes andere Ende lautet `Dial-Update abgebrochen: <Grund>. Vorherige Firmware l
 
 Das Image trägt keine Signatur: Das Dial nimmt jedes Dial-Image an, das ein Gerät in der Nähe sendet, sobald seine Bildschirmtaste gedrückt wird. Das Image eines anderen Geräts lehnt es ab, bevor es etwas schreibt. Ein neues Image, das vor seiner ersten Verbindung neu startet, geht zum Image davor zurück; ein Dial, das zuletzt vor dieser Firmware über USB geflasht wurde, hat diesen Rollback erst nach einem USB-Flash.
 
-## Die Sensorknoten
+## Die Sensormodule
 
-![Der Leistungsknoten fragt nach seiner BOOT-Taste](view:updates-node)
+![Das Leistungsmodul fragt nach seiner BOOT-Taste](view:updates-node)
 
-Die Zeilen LEISTUNGSKNOTEN-FIRMWARE und AUSWUCHTKNOTEN-FIRMWARE zeigen die Version des Knotens, aus seinem STATUS-Paket auf der laufenden Verbindung, und die Version des Release, das das Panel ausführt: `Knoten: 0.23.18. Release: 0.24.0-rc3.` Das Halten braucht den Prüfstand in SAFE, den Knoten gebunden und verbunden mit gelesener Version und kein anderes laufendes Update.
+Die Zeilen LEISTUNGSMODUL-FIRMWARE und AUSWUCHTMODUL-FIRMWARE zeigen die Version des Moduls, aus seinem STATUS-Paket auf der laufenden Verbindung, und die Version des Release, das das Panel ausführt: `Modul: 0.23.18. Release: 0.24.0-rc5.` Das Halten braucht den Prüfstand in SAFE, das Modul gebunden und verbunden mit gelesener Version und kein anderes laufendes Update.
 
-1. Das Halten beendet den eigenen Link des Knotens; WIRELESS zeigt den Knoten AUS, bis das Update endet. Die Taste zeigt `LEISTUNGSKNOTEN-UPDATE: VERBINDET`.
-2. Der Knoten wartet 30s auf seine BOOT-Taste, 1s gehalten; die Taste zeigt `BOOT AM KNOTEN 1s HALTEN: 27s` und das Band `Halte innerhalb von 30s die BOOT-Taste am Knoten 1s, um das Update anzunehmen.` Kein Halten lehnt ab. Vor dem Halten wird nichts gelöscht.
-3. Der Knoten schreibt das Image; die Taste zeigt `LEISTUNGSKNOTEN-UPDATE 37%`.
-4. Der Knoten prüft das Image, installiert es und startet neu. Der Alarm lautet `Leistungsknoten auf 0.24.0-rc3 aktualisiert. Verbindet sich von selbst neu.` Der Link des Knotens verbindet sich wieder aus den Werten von SETUP, und die Zeile liest die neue Version aus dem ersten STATUS-Paket des Knotens.
+1. Das Halten beendet den eigenen Link des Moduls; WIRELESS zeigt das Modul AUS, bis das Update endet. Die Taste zeigt `LEISTUNGSMODUL-UPDATE: VERBINDET`.
+2. Das Modul wartet 30s auf seine BOOT-Taste, 1s gehalten; die Taste zeigt `BOOT AM MODUL 1s HALTEN: 27s` und das Band `Halte innerhalb von 30s die BOOT-Taste am Modul 1s, um das Update anzunehmen.` Kein Halten lehnt ab. Vor dem Halten wird nichts gelöscht.
+3. Das Modul schreibt das Image; die Taste zeigt `LEISTUNGSMODUL-UPDATE 37%`.
+4. Das Modul prüft das Image, installiert es und startet neu. Der Alarm lautet `Leistungsmodul auf 0.24.0-rc5 aktualisiert. Verbindet sich von selbst neu.` Der Link des Moduls verbindet sich wieder aus den Werten von SETUP, und die Zeile liest die neue Version aus dem ersten STATUS-Paket des Moduls.
 
-Die Zeile des Leistungsknotens sendet das Image des Boards, das der Knoten in seinem INFO nennt: `rcbench-node-pwr-<Version>.bin` an einen ESP32-C6-Zero, `rcbench-node-display-<Version>.bin` an den Anzeigeknoten ES3C28P, `rcbench-node-ws185-<Version>.bin` an den runden Knoten auf dem Waveshare ESP32-S3-Touch-LCD-1.85 und `rcbench-node-c6147-<Version>.bin` an den C6-1.47-Knoten. Für den Anzeigeknoten zeigt die Zeile ANZEIGEKNOTEN-FIRMWARE und `Anzeigeknoten: 0.23.18. Release: 0.24.0-rc3.`, der Schritt ANZEIGEKNOTEN; seine BOOT-Taste ist IO0. Ein Image, das nicht zum Board des Knotens passt, endet vor dem ersten Byte mit `Anzeigeknoten-Update abgebrochen: Image für eine andere Platine. Vorherige Firmware läuft.` Für den runden Knoten zeigt die Zeile 1.85-KNOTEN-FIRMWARE und `1.85-Knoten: 0.23.18. Release: 0.24.0-rc3.`, der Schritt 1.85-KNOTEN; für den C6-1.47-Knoten C6-1.47-KNOTEN-FIRMWARE und `C6-1.47: 0.23.18. Release: 0.24.0-rc3.`, der Schritt C6-1.47-KNOTEN. Ein Board, für das das Release kein Image hat, zeigt KEINE FIRMWARE.
+Die Zeile des Leistungsmoduls sendet das Image des Boards, das das Modul in seinem INFO nennt: `rcbench-node-pwr-<Version>.bin` an einen ESP32-C6-Zero, `rcbench-node-display-<Version>.bin` an das Anzeigemodul ES3C28P, `rcbench-node-ws185-<Version>.bin` an das runde Modul auf dem Waveshare ESP32-S3-Touch-LCD-1.85 und `rcbench-node-c6147-<Version>.bin` an das C6-1.47-Modul. Für das Anzeigemodul zeigt die Zeile ANZEIGEMODUL-FIRMWARE und `Anzeigemodul: 0.23.18. Release: 0.24.0-rc5.`, der Schritt ANZEIGEMODUL; seine BOOT-Taste ist IO0. Ein Image, das nicht zum Board des Moduls passt, endet vor dem ersten Byte mit `Anzeigemodul-Update abgebrochen: Image für eine andere Platine. Vorherige Firmware läuft.` Für das runde Modul zeigt die Zeile 1.85-MODUL-FIRMWARE und `1.85-Modul: 0.23.18. Release: 0.24.0-rc5.`, der Schritt 1.85-MODUL; für das C6-1.47-Modul C6-1.47-MODUL-FIRMWARE und `C6-1.47: 0.23.18. Release: 0.24.0-rc5.`, der Schritt C6-1.47-MODUL. Ein Board, für das das Release kein Image hat, zeigt KEINE FIRMWARE.
 
-Die Messwerte eines Leistungsknotens und die Messungen eines Auswuchtknotens ruhen vom Halten an, bis der Knoten zurück ist. Diese Lücke ist kein Verlust: Das Band zeigt kein `LEISTUNGSKNOTEN VERLOREN`. Jedes andere Ende lautet `Auswuchtknoten-Update abgebrochen: <Grund>. Vorherige Firmware läuft.` mit den Gründen des Dial, und der Knoten behält die Firmware, mit der er lief. Ein Knoten lehnt das Image der anderen Rolle ab, bevor er etwas schreibt. Wie beim Update des Dial werden AUSGANG EIN des Netzteils, PROG 5V EIN und der Start einer Programmierung abgelehnt, zum Beispiel mit `Programmierung nicht gestartet: Das Leistungsknoten-Update läuft.`
+Die Messwerte eines Leistungsmoduls und die Messungen eines Auswuchtmoduls ruhen vom Halten an, bis das Modul zurück ist. Diese Lücke ist kein Verlust: Das Band zeigt kein `LEISTUNGSMODUL VERLOREN`. Jedes andere Ende lautet `Auswuchtmodul-Update abgebrochen: <Grund>. Vorherige Firmware läuft.` mit den Gründen des Dial, und das Modul behält die Firmware, mit der es lief. Ein Modul lehnt das Image der anderen Rolle ab, bevor es etwas schreibt. Wie beim Update des Dial werden AUSGANG EIN des Netzteils, PROG 5V EIN und der Start einer Programmierung abgelehnt, zum Beispiel mit `Programmierung nicht gestartet: Das Leistungsmodul-Update läuft.`
 
 ## Geräte-Images
 
-Das Panel-Image bringt nur die IOmcu-Images mit. Die Images des C6-Funks, des Dial und der Knoten sind Dateien des Release, das das Panel ausführt: `rcbench-c6-2.13.0.bin` (die esp_hosted-Version des C6), `rcbench-dial-<Version>.bin`, `rcbench-node-pwr-<Version>.bin`, `rcbench-node-bal-<Version>.bin`, `rcbench-node-display-<Version>.bin`, `rcbench-node-ws185-<Version>.bin` und `rcbench-node-c6147-<Version>.bin`. Das Halten eines Schritts nimmt sein Image von einer von drei Stellen, und die Karte nennt die Datei:
+Das Panel-Image bringt nur die IOmcu-Images mit. Die Images des C6-Funks, des Dial und der Module sind Dateien des Release, das das Panel ausführt: `rcbench-c6-2.13.0.bin` (die esp_hosted-Version des C6), `rcbench-dial-<Version>.bin`, `rcbench-node-pwr-<Version>.bin`, `rcbench-node-bal-<Version>.bin`, `rcbench-node-display-<Version>.bin`, `rcbench-node-ws185-<Version>.bin` und `rcbench-node-c6147-<Version>.bin`. Das Halten eines Schritts nimmt sein Image von einer von drei Stellen, und die Karte nennt die Datei:
 
 | Zeile der Karte | Woher das Halten es nimmt |
 |---|---|
-| `Das Halten lädt zuerst rcbench-dial-0.24.0-rc3.bin von GitHub.` | GitHub, mit gespeichertem Heimnetz: `SHA256SUMS` und die Datei über HTTPS, die Länge der Datei an den Slot des Geräts gebunden und ihr SHA-256 an ihre Zeile in `SHA256SUMS` |
-| `Das Halten liest BENCH/UPDATES/rcbench-dial-0.24.0-rc3.bin von der SD-Karte.` | `BENCH/UPDATES` der SD-Karte, nach einem fehlgeschlagenen Download oder ohne Heimnetz; das Bedienelement zeigt 2s HALTEN: UPDATE VON DER SD-KARTE. Eine `SHA256SUMS` neben der Datei wird geprüft, wenn sie sie nennt |
-| `rcbench-dial-0.24.0-rc3.bin ist geladen und geprüft.` | der Speicher, bis das Panel neu startet |
+| `Das Halten lädt zuerst rcbench-dial-0.24.0-rc5.bin von GitHub.` | GitHub, mit gespeichertem Heimnetz: `SHA256SUMS` und die Datei über HTTPS, die Länge der Datei an den Slot des Geräts gebunden und ihr SHA-256 an ihre Zeile in `SHA256SUMS` |
+| `Das Halten liest BENCH/UPDATES/rcbench-dial-0.24.0-rc5.bin von der SD-Karte.` | `BENCH/UPDATES` der SD-Karte, nach einem fehlgeschlagenen Download oder ohne Heimnetz; das Bedienelement zeigt 2s HALTEN: UPDATE VON DER SD-KARTE. Eine `SHA256SUMS` neben der Datei wird geprüft, wenn sie sie nennt |
+| `rcbench-dial-0.24.0-rc5.bin ist geladen und geprüft.` | der Speicher, bis das Panel neu startet |
 
-Das Bedienelement zeigt `DOWNLOAD 43%`, `DATEI WIRD GEPRÜFT` oder `SD-KARTE WIRD GELESEN`. Das Image besteht die Prüfungen der Sender: Chip und Projekt des Geräts, sein eigener SHA-256, die Rolle bei Dial und Knoten, die Version des Release. Danach startet das Update von selbst, sobald der Funk aus ist, innerhalb von 20s. ARMED, das Netzteil, ein Log-Lauf, STOP, WI-FI und UPDATE ABBRECHEN beenden einen Download; solange ARMED gilt, startet keiner. UPDATE ABBRECHEN verwirft auch das Update, das das Halten angefordert hat; ein Image, das noch besteht, bleibt für das nächste Halten. Kein Ausgang ändert sich dabei.
+Das Bedienelement zeigt `DOWNLOAD 43%`, `DATEI WIRD GEPRÜFT` oder `SD-KARTE WIRD GELESEN`. Das Image besteht die Prüfungen der Sender: Chip und Projekt des Geräts, sein eigener SHA-256, die Rolle bei Dial und Modul, die Version des Release. Danach startet das Update von selbst, sobald der Funk aus ist, innerhalb von 20s. ARMED, das Netzteil, ein Log-Lauf, STOP, WI-FI und UPDATE ABBRECHEN beenden einen Download; solange ARMED gilt, startet keiner. UPDATE ABBRECHEN verwirft auch das Update, das das Halten angefordert hat; ein Image, das noch besteht, bleibt für das nächste Halten. Kein Ausgang ändert sich dabei.
 
 ![Der Schritt des Dial nach einem fehlgeschlagenen Download](view:updates-step-dial-card)
 
-Ein fehlgeschlagener Versuch steht mit einem Code auf der Karte: `Download fehlgeschlagen (D10): Keine Verbindung zu GitHub.`, `SD-Karte fehlgeschlagen (S02): BENCH/UPDATES/rcbench-dial-0.24.0-rc3.bin fehlt auf der SD-Karte.`, `Prüfung fehlgeschlagen (V05): Die Datei hat Version 0.23.18, dieses Release 0.24.0-rc3.` Das nächste Halten nimmt die nächste Stelle: die Karte nach einem Download, GitHub nach der Karte. Die Codes stehen in der [Bildschirm-Referenz](https://github.com/subtilitas/rcbench/wiki/Screens-de#geräte-images).
+Ein fehlgeschlagener Versuch steht mit einem Code auf der Karte: `Download fehlgeschlagen (D10): Keine Verbindung zu GitHub.`, `SD-Karte fehlgeschlagen (S02): BENCH/UPDATES/rcbench-dial-0.24.0-rc5.bin fehlt auf der SD-Karte.`, `Prüfung fehlgeschlagen (V05): Die Datei hat Version 0.23.18, dieses Release 0.24.0-rc5.` Das nächste Halten nimmt die nächste Stelle: die Karte nach einem Download, GitHub nach der Karte. Die Codes stehen in der [Bildschirm-Referenz](https://github.com/subtilitas/rcbench/wiki/Screens-de#geräte-images).
 
 ## Aktuelle Einschränkungen
 
 - Die Dauer von Suche und Download in einem echten Netz wurde nicht gemessen.
 - Die Dauer des C6-Funk-Updates ist nicht gemessen, und ob der ausgelieferte C6 es über SDIO annimmt, ist nicht bekannt.
 - Die Dauer des Dial-Updates ist nicht gemessen.
-- Die Dauer eines Knoten-Updates ist nicht gemessen.
+- Die Dauer eines Modul-Updates ist nicht gemessen.
 - Ein nicht antwortender erster DNS-Server (Domain Name System) verzögert nach dem Verbinden jede Namensauflösung um etwa 7s innerhalb der Suchfrist von 30s. lwIP fragt diesen Server 4-mal für insgesamt bis zu 7s ab, bevor es den nächsten versucht.
 - Unter TESTING erlaubt GitHub ohne Konto 60 API-Anfragen pro Stunde und öffentlicher Adresse, gemeinsam für alle Geräte dahinter. Das Panel wiederholt keine Anfrage.
 - TESTING liest die 5 nach Datum neuesten Releases. Ältere Veröffentlichungen werden unabhängig von ihrer Versionsnummer nicht erfasst.

@@ -86,7 +86,7 @@ One file is one run, in the folder of its kind. Its name says what started it:
 | root | `BENCHnnn.CSV`, `ESCnnn.CSV`, `SERVOnnn.CSV` | runs of firmware 0.21.0 and older; in the root, `SERVOnnn` is a servo test |
 | root | `SERVOnnn.TXT` alone | a limit run of firmware 0.21.0 and older |
 
-The last column of each CSV the bench writes, `info`, describes the run on the first data row: `dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.0-rc3`. `dut` is DUT name and `note` the Run note from the [SERVO lists](servo-settings.md), each up to 23 characters; `date` is the panel's local date and time at the start, left out while the clock is unset; `fw` is the firmware. AUTOMATIC TEST, LIMIT RUN and RUDDER AUTO add `servo`, `meter` and `angle`; MOTOR and SUPPLY files carry no `dut`. Inside a value each `&`, `=`, `;` and `"` is written `_`. Firmware 0.23.17's LOGS reads every such file but a SERVO file with three INA3221 groups, which has 26 columns.
+The last column of each CSV the bench writes, `info`, describes the run on the first data row: `dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.0-rc5`. `dut` is DUT name and `note` the Run note from the [SERVO lists](servo-settings.md), each up to 23 characters; `date` is the panel's local date and time at the start, left out while the clock is unset; `fw` is the firmware. AUTOMATIC TEST, LIMIT RUN and RUDDER AUTO add `servo`, `meter` and `angle`; MOTOR and SUPPLY files carry no `dut`. Inside a value each `&`, `=`, `;` and `"` is written `_`. Firmware 0.23.17's LOGS reads every such file but a SERVO file with three INA3221 groups, which has 26 columns.
 
 The name follows the screen whose ARM armed the bench, also on an IOmcu older than 0.18.0, which arms the throttle outputs with every switch to ARMED.
 
@@ -267,7 +267,7 @@ MORE > COMPARE on a run's graph lays up to 3 more runs of the same kind from the
 ![The COMPARE panel with a row's list open](view:logs-compare-pick)
 
 - The panel has 4 rows: the file's number and line, its name and date, the servo's name (DUT NAME) and the run's note (RUN NOTE). Row 1 is the open file.
-- Tap row 2, 3 or 4 for a list of the folder's files of this kind, newest first, and NONE. NEWER FILES and OLDER FILES turn the folder's pages of 48 entries. Drag the list to scroll it.
+- Tap row 2, 3 or 4 for a list of the folder's files of this kind, newest first, and NONE. Files renamed on a computer or in FILES, such as `MYTEST.CSV`, follow the numbered ones; a renamed file of another kind is refused when it loads. NEWER FILES and OLDER FILES turn the folder's pages of 48 entries. Drag the list to scroll it.
 - A file of another kind, a file with a column in other units (mA against A), an XY file of more than 2,048 rows and a file the memory does not hold are refused; the panel says why, and the other files stay.
 - `UNLIKE 1:` names what a file does not share with file 1: another METER, another ANGLE SOURCE, a SET VOLTAGE more than 100mV apart. A file without an `info` cell, from firmware 0.23.17 and older, names none.
 - DONE closes the panel.

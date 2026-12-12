@@ -56,6 +56,7 @@ static ui_text_id_t tile_text(const hub_tile_t *t)
     case SCREEN_OUTPUTS: return TX_HG_SET_OUTPUTS;
     case SCREEN_WIFI:    return TX_HG_SET_WIFI;
     case SCREEN_UPDATES: return TX_HG_SET_UPDATES;
+    case SCREEN_IOMCU:   return TX_HG_SET_IOMCU;
     case SCREEN_LAYOUT:  return TX_HG_SET_LAYOUT;
     default:             return TX_COUNT;
     }
@@ -140,6 +141,7 @@ static ui_text_id_t entry_text(int pane, int e)
     case WL_ENTRY_BAL:   return TX_HG_SET_ENTRY_BAL;
     case WL_ENTRY_PRINTER: return TX_HG_SET_ENTRY_PRINTER;
     case WL_ENTRY_ANG:   return TX_HG_SET_ENTRY_ANG;
+    case WL_ENTRY_SRV:   return TX_HG_SET_ENTRY_SRV;
     default:             return TX_HG_SET_ENTRY_IMU;
     }
 }

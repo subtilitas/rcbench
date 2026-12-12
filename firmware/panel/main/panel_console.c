@@ -17,7 +17,9 @@
  * frame task runs it.  A line that starts with the word `print` stays too:
  * `print`, `print test`, `print id ID`, `print query`, `print stop`,
  * `print bind ADDRESS` and `print unbind` go to the frame task
- * (panel_print.h).
+ * (panel_print.h).  The line `la get` stays too: it fetches the logic
+ * analyser's capture and saves it to BENCH/LA (panel_la.h); every other
+ * `la` line goes to the IOmcu.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -36,6 +38,7 @@
 #include "console_relay.h"
 #include "panel.h"
 #include "panel_ble.h"
+#include "panel_la.h"
 #include "panel_print.h"
 #include "panel_scan.h"
 #include "panel_servo.h"
@@ -284,6 +287,9 @@ static void console_key(int ch)
         if (!s_long && (strcmp(s_typing, "ble") == 0
                         || strncmp(s_typing, "ble ", 4u) == 0)) {
             ble_command(s_typing);
+            s_typed = 0u;
+        } else if (!s_long && strcmp(s_typing, "la get") == 0) {
+            panel_la_console_get();          /* the control task runs it */
             s_typed = 0u;
         } else if (!s_long && strcmp(s_typing, "scan") == 0) {
             scan_dump();

@@ -10,7 +10,7 @@ role rules. A board adds a header and a driver to it; a node or the Dial
 adds its protocol and its faces. This page holds what the core contains,
 which board uses what, and how a node picks its role. The nodes' own pages
 are [The sensor nodes](Nodes.md), [The nodes' own settings](Nodes-setup.md),
-[The round node's faces](Nodes-round.md), [The C6-1.47 node](Nodes-c6147.md)
+[The round node's screens](Nodes-round.md), [The C6-1.47 node](Nodes-c6147.md)
 and [The M5Stack Dial](Dial.md).
 
 Waveshare, LCDWIKI, M5Stack and Guition are names of their owners.
@@ -74,6 +74,7 @@ holds the C6-1.47's header to its schematic.
 | store and console | `store/nc_nvs.c`, `store/nc_console.c` | `shared/ncore/ncore_store.c` | `test_ncore_store`, `test_node_store` |
 | Bluetooth LE | `ble/nc_ble.c` | none | `test_rcnode_golden`, `test_dialknob_golden` hold the bytes it advertises |
 | role | none | `shared/ncore/ncore_role.c` | `test_ncore_role` |
+| status LED | none; the C6-Zero's WS2812 is driven by `firmware/node/main/node_led.c` | `shared/ncore/ncore_led.c` | `test_ncore_led` |
 
 ### Display
 
@@ -128,7 +129,7 @@ from 5,000ms: the choice OFF or KEEP ON; held 10,000ms: unbind), the
 dimming to 30% (`NCORE_LATCH_DIM_PCT`) after 30s (`NCORE_DIM_S_DEFAULT`),
 the auto off after 10min (`NCORE_AUTO_OFF_MIN_DEFAULT`) without link, touch,
 key or console hold, and the cutoff's BATTERY EMPTY message for 2,000ms
-before the release. Its faces are [The round node's faces](Nodes-round.md#the-power-messages).
+before the release. Its popups are [The round node's screens](Nodes-round.md#the-power-popups).
 
 ### Store and console
 
@@ -215,7 +216,7 @@ ES3C28P's servo wiring has.
 
 | What | Where |
 | --- | --- |
-| the pure C half | `test_ncore_policy`, `test_ncore_latch`, `test_ncore_store`, `test_ncore_role` (it also builds `node_roles.c`) |
+| the pure C half | `test_ncore_policy`, `test_ncore_latch`, `test_ncore_led`, `test_ncore_store`, `test_ncore_role` (it also builds `node_roles.c`) |
 | the wire bytes of every rcnode packet, INFO and advertising per role and board | `test_rcnode_golden` |
 | the wire bytes of every Dial packet, its INFO and advertising | `test_dialknob_golden` |
 | the facts of each image: project, chip, update kind, partitions, console commands, NVS keys, UUIDs, name pattern | `tools/image_facts.py` against `tools/image_facts.json`; the baseline holds `node-pwr`, `node-bal`, `node-display`, `node-srv`, `dial`, `dial-hooks` and `dial-k518`, and has no entry for the 1.85 and the C6-1.47 node images |

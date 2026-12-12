@@ -508,13 +508,15 @@ la_arm_t la_run_arm(la_run_t *r, const la_req_t *q, char *why, size_t n)
         }
         return LA_ARM_CFG;
     }
-    /* The old data goes. */
+    /* The old data goes; the count of captures stays. */
+    const uint16_t gen = r->gen;
     const la_board_t b = r->own;
     const la_ops_t *ops = r->ops;
     void *ctx = r->ctx;
     uint8_t *buf = r->buf;
     const uint32_t buf_bytes = r->buf_bytes;
     la_run_init(r, &b, ops, ctx, buf, buf_bytes);
+    r->gen = gen;
     r->req = *q;
     r->plan = p;
     r->taken = pins_to_take(r);
@@ -540,11 +542,14 @@ la_arm_t la_run_arm(la_run_t *r, const la_req_t *q, char *why, size_t n)
     if (st != LA_START_OK) {
         give_back(r);
         la_run_init(r, &b, ops, ctx, buf, buf_bytes);
+        r->gen = gen;
         say_why(why, n, start_words(st));
         return LA_ARM_ENGINE;
     }
     r->ring = ring;
     r->state = LA_RUNNING;
+    /* Counted where the capture starts, whoever looks or does not. */
+    r->gen = gen == 0xFFFFu ? 1u : (uint16_t)(gen + 1u);
     r->cpu_trig = p.ring
                   || (q->mode == LA_MODE_EDGE && q->trig.kind == LA_TRIG_EDGE);
     if (r->cpu_trig) {
@@ -570,7 +575,9 @@ bool la_run_clear(la_run_t *r)
         return false;
     }
     const la_board_t b = r->own;
+    const uint16_t gen = r->gen;
     la_run_init(r, &b, r->ops, r->ctx, r->buf, r->buf_bytes);
+    r->gen = gen;
     return true;
 }
 
@@ -677,6 +684,7 @@ void la_run_status(const la_run_t *r, la_status_t *s)
     s->state = r->state;
     s->end = r->end;
     s->offs = r->offs;
+    s->gen = r->gen;
     if (r->state == LA_IDLE) {
         return;
     }

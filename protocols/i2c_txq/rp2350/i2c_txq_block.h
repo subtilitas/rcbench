@@ -11,8 +11,12 @@
  * memory access) channel and no PIO (programmable input/output) state
  * machine is used.
  *
- * Pins.  SDA is an even GPIO (general-purpose input/output) and SCL the
- * next one, below NUM_BANK0_GPIOS.  The pads' pull-ups and pull-downs are
+ * Pins.  SDA and SCL are one block's pair (i2c_txq_block_pair()), below
+ * NUM_BANK0_GPIOS: SDA an even GPIO (general-purpose input/output), SCL an
+ * odd one, and (SDA / 2) mod 2 equal to (SCL / 2) mod 2 -- the RP2350's
+ * GPIO function table gives every GPIO n the I2C function of block
+ * (n / 2) mod 2, SDA for an even n, SCL for an odd one.  GPIO 16 and 17,
+ * and GPIO 4 and 1, are pairs on I2C0.  The pads' pull-ups and pull-downs are
  * off while the bus is open: the bus needs external pull-ups (3.54kOhm at
  * most for 300ns of rise on 100pF at 400kHz, NXP UM10204).  The pull-ups
  * go on only for the queue's probe of a line low before a start.  The
@@ -65,10 +69,34 @@ extern "C" {
 typedef enum {
     I2C_TXQ_BLOCK_OK = 0,       /**< no error                                */
     I2C_TXQ_BLOCK_ERR_ARG,      /**< no bus object, or a bus clock of 0      */
-    I2C_TXQ_BLOCK_ERR_PINS,     /**< not an even SDA with SCL the next pin,
-                                     or a pin the chip does not have         */
+    I2C_TXQ_BLOCK_ERR_PINS,     /**< not one block's pair
+                                     (i2c_txq_block_pair()), or a pin the
+                                     chip does not have                      */
     I2C_TXQ_BLOCK_ERR_BUSY,     /**< the block or its interrupt is taken     */
 } i2c_txq_block_err_t;
+
+/**
+ * @brief The block of SDA @p sda and SCL @p scl: whether the two GPIOs are
+ *        one I2C block's pair on the RP2350.
+ *
+ * SDA's GPIO number even, SCL's odd, both below @p gpios, and both of the
+ * same block, (n / 2) mod 2.  The chip's limit is the caller's:
+ * NUM_BANK0_GPIOS, 30 on the RP2350A and 48 on the RP2350B.
+ *
+ * @param sda    SDA's GPIO number.
+ * @param scl    SCL's GPIO number.
+ * @param gpios  The chip's GPIO count.
+ * @return 0 for I2C0, 1 for I2C1, -1 when the two are no pair.
+ */
+static inline int i2c_txq_block_pair(unsigned sda, unsigned scl,
+                                     unsigned gpios)
+{
+    if (sda >= gpios || scl >= gpios || (sda & 1u) != 0u || (scl & 1u) != 1u
+        || ((sda >> 1) & 1u) != ((scl >> 1) & 1u)) {
+        return -1;
+    }
+    return (int)((sda >> 1) & 1u);
+}
 
 /**
  * @brief One bus.
@@ -109,7 +137,8 @@ void i2c_txq_block_init(i2c_txq_block_t *b);
  *
  * @param b    Bus object.
  * @param sda  SDA's GPIO number: even.
- * @param scl  SCL's GPIO number: @p sda + 1.
+ * @param scl  SCL's GPIO number: odd, on @p sda's block
+ *             (i2c_txq_block_pair()).
  * @param cfg  The queue's set-up; NULL for i2c_txq_cfg_default().  Its bus
  *             clock is set on the block, and the queue keeps the clock the
  *             block's divider gives.

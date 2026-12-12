@@ -1,0 +1,76 @@
+/**
+ * @file
+ * @brief The servo node's ports S1 to S9 as SERVO's target: when the
+ *        target lists show them, when a pick takes one and when ARM is
+ *        refused on one.
+ *
+ * The lists show NODE S1 to S9 while SERVO NODE is ON in SETUP > WIRELESS
+ * (SET_SNODE_EN).  A pick takes one only with a current frame from the
+ * node (SRV_STALE_MS, 500ms) whose IOmcu is board 4 (the rsn9 carrier,
+ * OUTBIND_BOARD_RSN9); a board 3 node keeps SERVO NODE and WIRELESS and
+ * its ports are not offered here.  Every pick is refused under SERVO's
+ * TARGET lock (ARMED, ARM asked, a run, a programmer holding a port).
+ *
+ * A stored node target never falls back to a local output: with the node
+ * absent, OFF or not on board 4 it stays NODE S<k>, the port line shows it
+ * in the warning colour and ARM is refused with the reason.  ARM is also
+ * refused on every SERVO function screen that drives local ports only;
+ * in this build that is all of them.
+ *
+ * State: none of its own; it reads SET_SERVO_TARGET, SET_SNODE_EN and the
+ * node's view (wireless_srv_view()).  The UI task's alone.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief Whether the target lists show NODE S1 to S9: SERVO NODE ON.
+ * @return true then
+ */
+bool servo_node_target_listed(void);
+
+/**
+ * @brief Why node port S @p k is not offered for a pick, as a line for
+ *        the alert band: `NODE S3: NO SERVO NODE LINKED`, or not on
+ *        board 4.
+ * @param k   1 to 9.
+ * @param buf Receives the line; "" when offered.
+ * @param n   Its size.
+ * @return true when refused
+ */
+bool servo_node_target_refusal(unsigned k, char *buf, size_t n);
+
+/**
+ * @brief The node port SET_SERVO_TARGET holds.
+ * @return 1 to 9; 0 for a local target
+ */
+unsigned servo_node_target(void);
+
+/**
+ * @brief Picks node port S @p k as SERVO's target, with a save asked.
+ * @param k      1 to 9.
+ * @param locked SERVO's TARGET lock (prog_choice_locked()).
+ * @return true when the setting holds it now; false when refused
+ *         (servo_node_target_refusal(), @p locked, a programmer holding
+ *         the setting) or @p k is out of range
+ */
+bool servo_node_target_pick(unsigned k, bool locked);
+
+/**
+ * @brief Why ARM is refused on the stored target: the pick's reasons, or
+ *        `NODE S3: THIS SCREEN DRIVES LOCAL PORTS ONLY`.
+ * @return The line, valid until the next call; NULL for a local target
+ */
+const char *servo_node_target_arm_refusal(void);
+
+#ifdef __cplusplus
+}
+#endif

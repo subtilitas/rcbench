@@ -141,8 +141,10 @@ jobs:
             --sdkconfig firmware/node/build-c6147/sdkconfig
 
       # The facts a node in the field depends on, read from each build:
-      # project, chip, update kind, partition table, console commands, NVS
-      # namespaces and keys, UUIDs and the name pattern
+      # project, chip, the role record and its update kind (every image
+      # carries the record, the servo node's with kind 0), partition
+      # table, console commands, NVS namespaces and keys, UUIDs and the
+      # name pattern
       # (tools/image_facts.py, baseline tools/image_facts.json).
       - name: Each image keeps its facts
         run: >-
@@ -151,6 +153,8 @@ jobs:
           node-bal=firmware/node/build-bal
           node-display=firmware/node/build-display
           node-srv=firmware/node/build-srv
+          node-ws185=firmware/node/build-ws185
+          node-c6147=firmware/node/build-c6147
 
       - name: Name the images for their version
         run: |
@@ -205,14 +209,14 @@ jobs:
               exit 1
             fi
           done
-          # The display node's and the 1.85 node's images name the ESP32-S3 and
-          # their own update kinds: no node takes another's image.
-          python3 tools/c6_image.py device node-display \
-            "node-dist/rcbench-node-display-$ver.bin"
-          python3 tools/c6_image.py device node-ws185 \
-            "node-dist/rcbench-node-ws185-$ver.bin"
-          python3 tools/c6_image.py device node-c6147 \
-            "node-dist/rcbench-node-c6147-$ver.bin"
+          # Every node image names its chip, project, version and its own
+          # update kind in the role record after the application
+          # descriptor, the servo node's kind 0 included: no node takes
+          # another's image, and a reader tells the images apart by it.
+          for role in pwr bal display srv ws185 c6147; do
+            python3 tools/c6_image.py device "node-$role" \
+              "node-dist/rcbench-node-$role-$ver.bin"
+          done
           ls -l node-dist
           sha256sum node-dist/*.bin
 

@@ -32,6 +32,8 @@
 
 #include "iomcu_link.h"
 #include "iomcu_pins.h"
+#include "iomcu_rsn9.h"
+#include "iomcu_rsn9_hw.h"
 #include "bench_state.h"
 #include "board_fix.h"
 #include "dshot.h"
@@ -110,6 +112,13 @@ uint32_t        s_refused;
 uint32_t        s_now_ms;
 pass_stats_t    s_pass;
 loop_watch_t    s_loop_watch;
+
+#if IOMCU_BOARD_RSN9
+/* Rule F10: the rsn9 images, the released console image included, run the
+ * loop watchdog; without it iomcu_rsn9_hw.c never takes RAIL_EN high. */
+_Static_assert(!LOOP_WATCH_CONSOLE_OFF(IOMCU_CONSOLE != 0, IOMCU_BOARD_RSN9 != 0),
+               "the rsn9 images enable the loop watchdog");
+#endif
 
 /* The figures loop_watch.h sums into the longest time between two feeds
  * are the firmware's. */
@@ -194,11 +203,22 @@ static const link_page_t k_pages[] = {
     { LINK_PAGE_YGE_PROG,  LINK_YP_COUNT,  yge_read,       yge_write },
     { LINK_PAGE_YGE_DATA,  LINK_YD_COUNT,  yge_data_read,  yge_data_write },
 #if IOMCU_BOARD_RSN
-    /* The servo rail's master and port switches (iomcu_rsn.c). */
-    { LINK_PAGE_POWER,     LINK_PW_COUNT,  power_page_rd,  power_page_wr },
+    /* The servo rail's master and port switches (iomcu_rsn.c): registers
+     * 0 to 5, 6 to 12 reading 0, and PORT_SET and PORT_CLR. */
+    { LINK_PAGE_POWER,     LINK_PW_COUNT_BITS, power_page_rd, power_page_wr },
     /* The pass-through and its capture (iomcu_pass.c). */
     { LINK_PAGE_PASS,      LINK_PA_COUNT,  thru_read,      thru_write },
     { LINK_PAGE_PASS_STAT, LINK_PT_COUNT,  thru_stat_read, thru_stat_write },
+#elif IOMCU_BOARD_RSN9
+    /* The rsn9 carrier's rail controller behind the same page, with its
+     * registers 6 to 12, PORT_SET and PORT_CLR (iomcu_rsn9.c). */
+    { LINK_PAGE_POWER, LINK_PW_COUNT_BITS, power_page_rd, power_page_wr },
+#if IOMCU_PASS
+    /* The pass-through and its capture, as on board 3 (iomcu_pass.c); not
+     * in the console image. */
+    { LINK_PAGE_PASS,      LINK_PA_COUNT,  thru_read,      thru_write },
+    { LINK_PAGE_PASS_STAT, LINK_PT_COUNT,  thru_stat_read, thru_stat_write },
+#endif
 #endif
     { LINK_PAGE_UPDATE_CTL,  LINK_UPD_COUNT,      update_hw_ctl_read,
       update_hw_ctl_write },
@@ -357,7 +377,12 @@ static bool flash_busy(void)
                            s_supply.regs[LINK_SP_OUTPUT] != 0u
                                || s_psup.drive,
                            s_pd_open && pdmini_may_be_on(&s_pd),
-                           ports_quiet() != 0u);
+                           ports_quiet() != 0u)
+#if IOMCU_BOARD_RSN9
+           /* A window drops RAIL_EN: none inside a start or a gate test. */
+           || rsn9_ctl_busy()
+#endif
+        ;
 }
 
 /**
@@ -415,6 +440,27 @@ static void loop_watch_feed_window(void)
     }
 }
 
+#if IOMCU_BOARD_RSN9
+/** @brief A chip before A4 binds no output (iomcu_rsn9_hw.c). */
+#define board_chip_refused() rsn9_chip_refused()
+#else
+/** @brief A chip before A4 binds no output (iomcu_rsn.c). */
+#define board_chip_refused() rsn_chip_refused()
+#endif
+
+#if IOMCU_BOARD_RSN9
+/**
+ * @brief Before a flash window on the rsn9 carrier: RAIL_EN low while the
+ *        rail is on, since no interrupt runs in the window
+ *        (rsn9_window()), then the watchdog's feed.
+ */
+static void rsn9_feed_window(void)
+{
+    rsn9_window();
+    loop_watch_feed_window();
+}
+#endif
+
 /**
  * @brief Before the update's restart: the queued frames out (the
  *        transport's drain, can_drain() on CAN), and the watchdog's mark taken back, so the start
@@ -439,6 +485,10 @@ int main(void)
     /* The remote servo node's rail and port switches off, first of all
      * (iomcu_rsn.c); nothing on the other boards. */
     rsn_pins_off();
+#if IOMCU_BOARD_RSN9
+    /* The rsn9 carrier's pads by its rules, RAIL_EN and PORT_EN low. */
+    rsn9_pins_off();
+#endif
     /*
      * The programming ports' 5V off before anything else, on a board that
      * switches it (the rbmod carrier's GP21).  The PROG_SUPPLY page drives
@@ -449,9 +499,17 @@ int main(void)
     stdio_init_all();
     /* Why this start happened, before anything else runs; a restart by
      * the loop's watchdog goes to STATUS as LINK_FAULT_WATCHDOG.  The bench
-     * console build never enables that watchdog. */
-    loop_watch_init(&s_loop_watch, IOMCU_CONSOLE != 0, reset_start());
+     * console build never enables that watchdog, except on the rsn9
+     * carrier, whose RAIL_EN goes high only with it running (F10). */
+    loop_watch_init(&s_loop_watch,
+                    LOOP_WATCH_CONSOLE_OFF(IOMCU_CONSOLE != 0,
+                                           IOMCU_BOARD_RSN9 != 0),
+                    reset_start());
+#if IOMCU_BOARD_RSN9
+    out_store_before_window(rsn9_feed_window);
+#else
     out_store_before_window(loop_watch_feed_window);
+#endif
 
     s_state.identity[LINK_ID_PROTOCOL_MAJOR] = LINK_PROTOCOL_MAJOR;
     s_state.identity[LINK_ID_PROTOCOL_MINOR] = LINK_PROTOCOL_MINOR;
@@ -484,6 +542,11 @@ int main(void)
      * set once the set-up is restored below (capabilities_update()).
      */
     s_state.identity[LINK_ID_CAPABILITIES] = IOMCU_CAPABILITIES;
+#if IOMCU_BOARD_RSN9
+    /* The rsn9 carrier's stepping, I2C blocks and VIN and RAIL sampler,
+     * before its rail controller starts in rsn_boot(). */
+    rsn9_boot(s_state.identity);
+#endif
     /* The remote servo node reads its chip's stepping here, before any
      * output is restored: on a chip before A4 nothing is bound below. */
     rsn_boot(&s_state);
@@ -530,7 +593,7 @@ int main(void)
     }
     const bool have_ifaces = have_saved || roles != NULL;
     /* A refused chip binds no output: every pad stays in its reset state. */
-    if (have_saved && !rsn_chip_refused()) {
+    if (have_saved && !board_chip_refused()) {
         memcpy(s_state.slots, saved.slots, sizeof(saved.slots));
         memcpy(&s_state.slots[LINK_OS_COUNT], saved.slots_hi,
                sizeof(saved.slots_hi));
@@ -736,6 +799,9 @@ int main(void)
     link_dev_init(&s_dev, k_pages, count_of(k_pages), &s_state, now0);
     /* On a refused chip whatever could drive a pin is refused. */
     rsn_link(&s_dev);
+#if IOMCU_BOARD_RSN9
+    rsn9_link(&s_dev);
+#endif
 #if IOMCU_CONSOLE
     /* The bench console on the same pages, through link_dev_apply(): it
      * does not feed the link's silence watchdog. */
@@ -904,6 +970,10 @@ int main(void)
             link_dev_latch_arm(&s_dev);
             outputs_off();
         }
+#if IOMCU_BOARD_RSN9
+        /* The LED, and the heartbeat pin's pull-down by the link (F3). */
+        rsn9_pass(now, s_last_rx_ms);
+#endif
         const safety_gate_t gate =
             safety_gate_step(&s_beat, heartbeat_edge(), &s_dev,
                              s_state.control, now);
@@ -944,8 +1014,19 @@ int main(void)
          * Then the programming ports that render a pulse, from this pass
          * on: none that is out of PWM.
          */
+#if IOMCU_BOARD_RSN9
+        /* Board 4: the F8 pause of a rail start the holding session's ON
+         * began is no loss of the heartbeat to that session; the link
+         * failsafe and a disarm still stop it (iomcu_rsn9.c). */
+        bool port_safe = false;
+        bool port_stop = false;
+        rsn9_ctl_port_gate(safety_gate_supply_ok(&s_beat, &s_dev),
+                           s_dev.failsafe, gate.off,
+                           s_kst_armed && !arm_now, &port_safe, &port_stop);
+#else
         const bool port_safe = safety_gate_supply_ok(&s_beat, &s_dev);
         const bool port_stop = gate.off || (s_kst_armed && !arm_now);
+#endif
         kst_port_step(&s_kst, port_safe, port_stop, now);
         /* The HITEC port the same way: a stop cuts its transaction and
          * keeps the port with the pin released. */
@@ -1004,7 +1085,9 @@ int main(void)
                                || hitec_port_frame_out(&s_hitec, now);
         const bool supply_ok = safety_gate_supply_ok(&s_beat, &s_dev);
         supply_pass(now, !own_supply && frame_out,
-                    (!own_supply && ports_writing()) || esc_port_writing(&s_esc),
+                    supply_page_session_writes(!own_supply && ports_writing(),
+                                               esc_port_writing(&s_esc),
+                                               yge_port_writing(&s_yge)),
                     supply_ok);
         psup_pass(now, own_supply && frame_out,
                   own_supply && ports_writing(), supply_ok);

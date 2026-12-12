@@ -251,7 +251,7 @@ TEST_CASE(a_refusal_names_the_update_that_runs)
     CHECK(upd_refusal_line(line, sizeof(line), FW_UPD_PNODE,
                            FW_C6_ASK_SUPPLY_ON));
     CHECK_STR_EQ(line, "Netzteilausgang nicht eingeschaltet: Das "
-                       "Leistungsknoten-Update läuft.");
+                       "Leistungsmodul-Update läuft.");
     ui_text_set_language(UI_LANG_EN);
     /* Every update, every ask it refuses: a line that names the update. */
     static const struct {

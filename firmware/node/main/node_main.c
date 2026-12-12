@@ -67,6 +67,14 @@ RTC_DATA_ATTR static uint8_t s_low_reads;
 
 static QueueHandle_t s_ctlq;           /**< rcnode_ctl_t */
 static atomic_bool   s_stay;           /**< the console's hold */
+static atomic_uint   s_link_gen;       /**< the host's link generation:
+                                            one on at each link's end */
+
+/** @brief A queued CONTROL write and the link it came on. */
+typedef struct {
+    rcnode_ctl_t c;    /**< the write */
+    uint32_t     gen;  /**< its link's generation */
+} ctl_item_t;
 static atomic_int    s_ask = NODE_RUN; /**< the console's sleep or off */
 static portMUX_TYPE  s_last_mux = portMUX_INITIALIZER_UNLOCKED;  /**< guards s_last */
 static rcnode_status_t s_last;         /**< the status as last published */
@@ -115,8 +123,25 @@ void node_last_status(rcnode_status_t *s)
 void node_control_post(const rcnode_ctl_t *c)
 {
     if (s_ctlq != NULL) {
-        (void)xQueueSend(s_ctlq, c, 0);
+        const ctl_item_t it = { .c = *c,
+                                .gen = (uint32_t)atomic_load(&s_link_gen) };
+        (void)xQueueSend(s_ctlq, &it, 0);
     }
+}
+
+void node_link_end_post(void)
+{
+    (void)atomic_fetch_add(&s_link_gen, 1u);
+}
+
+/** @brief The link's end in the `node` task: the link's CONFIG requests,
+ *         the panel's LENGTH and the angle role's link state end. */
+static void link_end(void)
+{
+    node_set_link_end();
+#if NODE_HAS_ANG
+    node_ang_link_end();
+#endif
 }
 
 /**
@@ -136,9 +161,10 @@ static void deep_sleep(bool timer)
 }
 
 /**
- * @brief Leave: the display node's LED strip dark, the link ends, the
- *        sensor to its lowest current, then deep sleep.  Does not return,
- *        except on the touch-face boards, whose off is node_ws185_off().
+ * @brief Leave: the display node's LED strip and the C6-Zero's LED dark,
+ *        the link ends, the sensor to its lowest current, then deep
+ *        sleep.  Does not return, except on the touch-face boards, whose
+ *        off is node_ws185_off().
  *
  * @param act NODE_SLEEP or NODE_OFF.
  * @param low_reads The policy's low battery readings in a row, kept for the
@@ -160,6 +186,9 @@ static void go_down(node_act_t act, uint8_t low_reads)
                      : "sleep: the RESET key starts the node");
 #if NODE_BOARD_DISPLAY
     node_strip_off();   /* a lit strip keeps its frame while its 5V stays */
+#endif
+#if NODE_BOARD_LED
+    node_led_off();     /* the WS2812 keeps its colour while powered */
 #endif
     node_ble_stop();
     vTaskDelay(pdMS_TO_TICKS(STOP_MS));
@@ -262,13 +291,22 @@ static void node_loop(void)
 {
     node_policy_t pol;
     node_policy_init(&pol, (uint32_t)(node_us() / 1000u), s_low_reads);
+    node_linkgen_t lg;
+    node_linkgen_init(&lg, (uint32_t)atomic_load(&s_link_gen));
     TickType_t next = xTaskGetTickCount() + pdMS_TO_TICKS(STEP_MS);
     for (;;) {
         const TickType_t now = xTaskGetTickCount();
         const TickType_t wait = (TickType_t)(next - now) > pdMS_TO_TICKS(STEP_MS)
                                 ? 0 : (TickType_t)(next - now);
-        rcnode_ctl_t c;
-        if (xQueueReceive(s_ctlq, &c, wait) == pdTRUE) {
+        ctl_item_t it;
+        memset(&it, 0, sizeof it);
+        const bool have = xQueueReceive(s_ctlq, &it, wait) == pdTRUE;
+        if (node_linkgen_end_due(&lg, have, it.gen,
+                                 (uint32_t)atomic_load(&s_link_gen))) {
+            link_end();   /* before a newer link's write, or idle */
+        }
+        if (have) {
+            const rcnode_ctl_t c = it.c;
             const bool down = c.op == RCNODE_OP_SLEEP || c.op == RCNODE_OP_OFF;
             if (down && devota_active()) {
                 /* A firmware update's transfer or install runs. */
@@ -374,7 +412,7 @@ void app_main(void)
     ESP_LOGI(NODE_TAG, "rcbench node %s, role %s, %lu timer wakes before this start",
              RCBENCH_VERSION_STRING, node_role->word, (unsigned long)s_wakes);
     s_wakes = 0u;
-    s_ctlq = xQueueCreate(CTL_QUEUE_LEN, sizeof(rcnode_ctl_t));
+    s_ctlq = xQueueCreate(CTL_QUEUE_LEN, sizeof(ctl_item_t));
     node_set_start(node_role->role == RCNODE_ROLE_POWER);
 #if NODE_BOARD_TFACE
     node_board_start();  /* the expander's bus is free before the role's */
@@ -385,6 +423,9 @@ void app_main(void)
     node_strip_start();
 #endif
     node_ble_start(node_role->role);
+#if NODE_BOARD_LED
+    node_led_start();
+#endif
     node_console_start();
     node_loop();
 }

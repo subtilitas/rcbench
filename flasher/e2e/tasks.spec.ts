@@ -59,7 +59,7 @@ test('panel: Connect, Check with the kept NVS, WRITE, verify, Done; the NVS byte
 });
 
 const DIAL_KEPT = ['keeps its settings and its binding to the panel', 'behält seine Einstellungen und seine Bindung an das Panel'] as const;
-const NODE_NEXT = ['a node bound before stays bound', 'Ein schon gebundener Knoten bleibt gebunden'] as const;
+const NODE_NEXT = ['a node bound before stays bound', 'Ein schon gebundenes Modul bleibt gebunden'] as const;
 const WIRELESS = [
   ['dial', 9, 'SETUP > WIRELESS > DIAL', DIAL_KEPT],
   ['node-pwr', 13, 'SETUP > WIRELESS > POWER NODE', NODE_NEXT],
@@ -132,7 +132,8 @@ test('IOmcu: the release of the visit, 1200 baud into BOOTSEL, PICOBOOT erase, w
   expect(fake.before).toBe(0x5a);
   expect(fake.after).toBe(0x5a);
   expect(fake.touched).toBe(1);
-  expect(fake.cmds).toEqual([0x01, 0x06, 0x03, 0x05, 0x84, 0x0a]);
+  // GET_INFO and a read of the flash's start before the first erase: the size of the flash on the cable.
+  expect(fake.cmds).toEqual([0x01, 0x06, 0x8b, 0x84, 0x03, 0x05, 0x0a]);
 });
 
 test('C6 radio: Prepare, the adapter behind a USB-to-UART bridge (1A86:55D3) at 460800 baud, Done with the next step', async ({ page }) => {

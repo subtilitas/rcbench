@@ -298,6 +298,12 @@ decides whether a write to the servo's memory runs, from its own state
   panel's programmer marks every step of a write but the last (`hitec_ses_step_t.more`): a plan step before the
   last, and a classic try that may be tried again. The bench console marks
   a step with `more` ([The bench console](BenchConsole.md)).
+- An ESC wire write and a YGE write hold the OFF in the same way. A YGE
+  write runs from its first frame to the end of its read after
+  (`yge_port_writing()`); a STOP, ABORT or an error still cuts it at
+  once ([What each event does](LinkYge.md#what-each-event-does)). The
+  supply of an ESC wire or YGE session is the PD mini on every board, never
+  PROG_SUPPLY.
 - The heartbeat lost or the link silent is not held: off at once, after a
   frame on the wire, 12ms at most.
 
@@ -344,8 +350,28 @@ port off. The session's output is switched on only once the PD mini reads
 the session's voltage, 150mV over it at most, and every OFF that stands
 (`RAIL` 0, the `PORT_WANT` bit cleared, the SUPPLY page's OFF, a trip, a
 lost heartbeat) ends that wait. CONNECT is refused while
-the BEC check finds 500mV or more on any port
+the BEC check finds 500mV or more on any port, and the panel's POWER write
+that would switch on a port whose `BEC` bit is set is refused with
+BAD_VALUE. The output an ESC wire or YGE session holds as its target is
+no throttle to these rules while the session holds it; every other
+throttle output keeps the interlock
 ([Link, Programming on the common rail](Link.md#programming-on-the-common-rail)).
+
+On the rsn9 carrier (board 4) the session's servo runs from the rail
+controller's converter through its output's switch, under the same rules
+with the converter's set point as the session's voltage. A session's ON
+from `RAIL` 0 starts the rail with the controller's start-up tests before
+any port, and is refused while the controller cannot start (no port
+switches, a failed start-up test, a console test run), with the reason
+in POWER's `REASON`. The SUPPLY page's OFF the session holds is the
+panel's OFF of the session's output. No port is switched on without a
+reading under 500mV taken since its switch last opened. After the
+session's own OFF, its next ON waits for that reading, 3000ms at most,
+and is then refused with `REASON` PORT STILL LIVE. An INA3221 that stops
+answering for 500ms in RUN stops the rail with `REASON` INA LOST, also
+during a write: the part's overcurrent stop is gone, and the servo may
+need the write repeated
+([Link, Programming on board 4's rail](Link.md#programming-on-board-4s-rail)).
 
 #### The carrier's programming-port 5V
 
@@ -482,8 +508,12 @@ not depend on what a frame costs. The 150ms window is within the
 IOmcu's 200ms link failsafe. Its margin over the task period accommodates
 late task passes.
 
-The monostable is on no board. On the bring-up bench the edges reach the
+The monostable is on the carriers of the remote servo node, board 3 (rsn)
+and board 4 (rsn9): there it gates the servo rail with RAIL_EN and CRIT_N.
+The RP2350-CAN module and the rbmod carrier carry none. On the bring-up bench the edges reach the
 IOmcu's GPIO 3 by a direct wire from the panel's heartbeat pin, which is what lets that bench switch to ARMED.
+On the rsn9 carrier the display's heartbeat reaches the IOmcu's GPIO 37
+through 22kΩ ([Link: The rsn9 carrier](Link.md#the-rsn9-carrier)).
 
 The monostable is retriggered by the panel's edges and removes the outputs
 when they stop. What it adds over the direct wire is that it does this without
@@ -766,6 +796,72 @@ SAFE until an answer, so a refusal from before the link-up lasts until the first
 poll after it, and then only if that poll is refused again. Host-tested in
 `test_endpoints_link` and `test_arming`. The panel's control task, which
 reads the state and shows the alert, is not in the coverage figure.
+
+## The rsn9 console image
+
+A release carries the rsn9 carrier's console image as an asset of its own,
+`rcbench-iomcu-rsn9-console-vX.Y.Z.zip`
+([The bench console](BenchConsole.md#the-rsn9-carriers-bring-up)). It adds
+two ways to write the bench:
+
+- any host on the carrier's USB port (J301) writes every link page,
+  CONTROL and ARM included, and switches the servo rail with
+  `rsn9 rail <V>` and `rsn9 port <k> on`;
+- the display, the master on the carrier's link, sends the same lines
+  through the CONSOLE page (0xE0), as on every console image. The servo
+  node firmware sends none.
+
+The carrier asks no confirmation: a terminal on a PC sends a line as typed.
+
+Every page rule stays in force for both, as for the display's own page
+writes:
+
+- the display's live heartbeat: without it RAIL 1 and every port ON are
+  refused, and a lost heartbeat switches the rail off;
+- a chip of the A4 stepping;
+- SW_FITTED or the switches the port check found;
+- the BEC check: a port with 500mV or more on its switched side is not
+  switched on;
+- the stop paths: STOP, the link failsafe and the arm latch;
+- the loop watchdog (rule F10): the rail enable in
+  `firmware/iomcu/src/iomcu_rsn9_hw.c` reads WATCHDOG_CTRL_ENABLE and takes
+  RAIL_EN high only with it set.
+
+The rsn9 release image, `rcbench-iomcu-rsn9-vX.Y.Z.zip`, reads nothing from
+USB: it only prints its report and its status line
+([Link: The USB status line](Link.md#the-usb-status-line)). CI fails when
+the release image holds a console word or the console image lacks its
+words. A `_Static_assert` in `firmware/iomcu/src/main.c` fails an rsn9
+build, the console image included, that would pass the bench console's
+"watchdog off" to `loop_watch_init()`
+(`LOOP_WATCH_CONSOLE_OFF()`, `test/host/test_loop_watch.c`).
+
+Current limitations:
+
+- A program on the USB port, a remote debug session included, sends a
+  switching line with no confirmation by the carrier. Load the console
+  image only on a carrier whose servos are clear of anything they could
+  hit.
+
+## The web flasher and the IOmcu's flash
+
+The rsn9 carrier's RP2354B has 2MB of flash; the other IOmcu boards have
+4MB. On a 2MB part an address past 2MB wraps to the flash start, so a 4MB
+board's install (it erases slot B, 2044KiB to 4080KiB) would erase the
+partition table and slot A and then write another board's image with its
+pin map. The web flasher holds every write and erase to the chosen board's
+flash, refuses a local file whose partition table reaches past it, and
+before the first erase reads the flash on the cable: FLASH_DEVINFO from
+OTP (one-time programmable memory), else whether the first 512 bytes repeat at 2MB
+([flasher/README.md](../flasher/README.md)). A mismatch stops the write
+with nothing erased.
+
+Current limitations:
+
+- On a part with no FLASH_DEVINFO in OTP and a blank or uniform start, the
+  flasher cannot tell 2MB from 4MB and writes the chosen board's image.
+  Whether an RP2354B comes with FLASH_DEVINFO in OTP is not known.
+- The Android app's USB FLASH does not make this check.
 
 ## Deliberate behaviours
 

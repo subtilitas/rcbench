@@ -20,6 +20,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#include "arming.h"
 #include "can_twai.h"
 #include "coproc_update_screen.h"
 #include "display.h"
@@ -34,7 +35,9 @@
 #include "link_port.h"
 #include "link_update_host.h"
 #include "out_bind.h"
+#include "outputs.h"
 #include "panel.h"
+#include "panel_cu_images.h"
 #include "panel_devimg.h"
 #include "panel_devupd.h"
 #include "rcbench_version.h"
@@ -85,84 +88,12 @@ static ui_screen_id_t s_update_back = SCREEN_SETUP;
 
 /* -------------------------------------------- the IOmcu's update */
 
-/*
- * The IOmcu images this panel carries: the release's own, one per board,
- * embedded by the build options RCBENCH_IOMCU_BIN (the RP2350-CAN wired by
- * hand) and RCBENCH_IOMCU_RBMOD_BIN (the rbmod carrier), main/CMakeLists.txt.
- * Each IOmcu is offered the image of the board it reports and no other.  A
- * build without them carries none and offers no update.
- *
- * Each image is two linker symbols, its start and its end (CU_SPAN()).
- */
-#ifdef RCBENCH_IOMCU_IMAGE
-/** @brief First byte of the module's IOmcu image. */
-extern const uint8_t _binary_rcbench_iomcu_bin_start[];
-/** @brief One past the last byte of the module's IOmcu image. */
-extern const uint8_t _binary_rcbench_iomcu_bin_end[];
-#endif
-#ifdef RCBENCH_IOMCU_RBMOD_IMAGE
-/** @brief First byte of the rbmod carrier's IOmcu image. */
-extern const uint8_t _binary_rcbench_iomcu_rbmod_bin_start[];
-/** @brief One past the last byte of the rbmod carrier's IOmcu image. */
-extern const uint8_t _binary_rcbench_iomcu_rbmod_bin_end[];
-#endif
-
-/** @brief The length of an image between its two linker symbols @p s and
- *         @p e.  cppcheck takes them for two arrays and their difference
- *         for a subtraction across objects; to the linker they are one
- *         object.  The suppression covers this macro and nothing else. */
-// cppcheck-suppress-macro subtractPointers
-#define CU_SPAN(s, e) ((uint32_t)((e) - (s)))
+/* The IOmcu images this panel carries: panel_cu_images.h. */
 
 /** @brief Control task: the image the IOmcu that answered last is offered;
  *         its length is 0 while that IOmcu reports a board this panel
  *         carries no image for. */
 static fw_coproc_image_t s_cu_img;
-
-/**
- * @brief The images this build carries, one entry per board.
- *
- * Built when it is asked for, because an image's length is the difference
- * of two linker symbols and no constant initialiser.
- *
- * @param tab  Receives 2 entries: the module's, then the carrier's; an
- *             image not carried has a NULL image and length 0.
- * @return     The entries written, 2.
- */
-static size_t cu_images(fw_coproc_image_t tab[2])
-{
-    memset(tab, 0, 2u * sizeof(tab[0]));
-    tab[0].board = (uint16_t)OUTBIND_BOARD_PICO_HEADER;
-    tab[1].board = (uint16_t)OUTBIND_BOARD_RBMOD;
-#ifdef RCBENCH_IOMCU_IMAGE
-    tab[0].image = _binary_rcbench_iomcu_bin_start;
-    tab[0].len = CU_SPAN(_binary_rcbench_iomcu_bin_start,
-                         _binary_rcbench_iomcu_bin_end);
-#endif
-#ifdef RCBENCH_IOMCU_RBMOD_IMAGE
-    tab[1].image = _binary_rcbench_iomcu_rbmod_bin_start;
-    tab[1].len = CU_SPAN(_binary_rcbench_iomcu_rbmod_bin_start,
-                         _binary_rcbench_iomcu_rbmod_bin_end);
-#endif
-    return 2u;
-}
-
-/**
- * @brief Whether this build carries an IOmcu image at all.
- *
- * @return true when at least one board's image is carried.
- */
-static bool cu_any_image(void)
-{
-    fw_coproc_image_t tab[2];
-    const size_t n = cu_images(tab);
-    for (size_t i = 0; i < n; ++i) {
-        if (tab[i].len != 0u) {
-            return true;
-        }
-    }
-    return false;
-}
 
 /**
  * @brief Steps run back to back in one pass of the control task while an
@@ -209,6 +140,35 @@ static atomic_uint s_cu_starts;
 static atomic_uint s_cu_declined_gen;
 /** @brief Control task: the offer_gen of the offer published last. */
 static uint32_t    s_cu_offer_gen;
+
+/*
+ * The switch between the normal image and the logic analyser image
+ * (SETUP > IOMCU): the render side counts each hold in s_cu_switch_asks and
+ * names the image in s_cu_switch_la; the control task takes the newest
+ * hold once nothing else holds the update and sends that image of the
+ * board the IOmcu reported.
+ */
+/** @brief Render side -> control task: holds given on SETUP > IOMCU. */
+static atomic_uint s_cu_switch_asks;
+/** @brief Render side -> control task: the newest hold asks for the logic
+ *         analyser image (true) or the normal one. */
+static atomic_bool s_cu_switch_la;
+/** @brief Control task: the holds taken. */
+static uint32_t    s_cu_switch_taken;
+/** @brief Control task: the update under way is a switch, 1 to the logic
+ *         analyser image, 2 back to the normal one; 0 none. */
+static uint8_t     s_cu_switch_to;
+/** @brief Control task: the board the IOmcu reported at its last link-up. */
+static uint16_t    s_cu_board;
+/** @brief Control task: the IOmcu that answered last runs the logic
+ *         analyser image (LINK_CAP_LA_IMAGE). */
+static bool        s_cu_la_running;
+
+void panel_cu_switch(bool la)
+{
+    atomic_store(&s_cu_switch_la, la);
+    atomic_fetch_add(&s_cu_switch_asks, 1u);
+}
 
 /** @brief Control task: every change of s_cu_state, and with it s_cu_busy. */
 static void cu_enter(cu_state_t st)
@@ -333,7 +293,13 @@ static void cu_publish_progress(bool active)
  */
 void cu_link_up(const link_msg_t *reply)
 {
-    if (!cu_any_image() || reply == NULL || s_cu_state == CU_UPDATING) {
+    if (reply == NULL || s_cu_state == CU_UPDATING) {
+        return;
+    }
+    s_cu_board = reply->regs[LINK_ID_HARDWARE];
+    s_cu_la_running = (reply->regs[LINK_ID_CAPABILITIES]
+                       & (uint16_t)LINK_CAP_LA_IMAGE) != 0u;
+    if (!panel_cu_any_image()) {
         return;
     }
     s_cu_running = (cu_version_t){ reply->regs[LINK_ID_FIRMWARE_MAJOR],
@@ -345,10 +311,21 @@ void cu_link_up(const link_msg_t *reply)
      * panel carries no image for: another board's image would put its pin
      * map on this one. */
     fw_coproc_image_t tab[2];
-    const size_t n = cu_images(tab);
+    /* The logic analyser image is checked against the one this panel
+     * carries for the board: it is the image the operator chose, and it
+     * goes back to the normal one only from SETUP > IOMCU. */
+    const size_t n = panel_cu_images(tab, s_cu_la_running);
     const fw_coproc_image_t *img =
         fw_coproc_image(tab, n, reply->regs[LINK_ID_HARDWARE]);
     memset(&s_cu_img, 0, sizeof(s_cu_img));
+    if (img == NULL && s_cu_la_running) {
+        ESP_LOGW(TAG, "IOmcu runs the logic analyser image; this panel "
+                      "carries none for board %u to check it against",
+                 (unsigned)reply->regs[LINK_ID_HARDWARE]);
+        cu_enter(CU_IDLE);
+        cu_publish_check(CU_CHECK_NONE);
+        return;
+    }
     if (img == NULL) {
         ESP_LOGW(TAG, "IOmcu board %u: this panel carries no image for it",
                  (unsigned)reply->regs[LINK_ID_HARDWARE]);
@@ -458,7 +435,12 @@ static void cu_checked(void)
  */
 static __attribute__((noinline)) void cu_ended(void)
 {
-    if (s_cu.result == LINK_UPH_UPDATED) {
+    if (s_cu.result == LINK_UPH_UPDATED && s_cu_switch_to != 0u) {
+        ESP_LOGI(TAG, "IOmcu switched to its %s image",
+                 s_cu_switch_to == 1u ? "logic analyser" : "normal");
+        control_alert(s_cu_switch_to == 1u ? TR(ALERT_LA_ON)
+                                           : TR(ALERT_LA_OFF));
+    } else if (s_cu.result == LINK_UPH_UPDATED) {
         ESP_LOGI(TAG, "IOmcu updated to %s", RCBENCH_VERSION_STRING);
         char line[ALERT_MAX];
         snprintf(line, sizeof(line), TR(ALERT_CU_DONE),
@@ -472,6 +454,7 @@ static __attribute__((noinline)) void cu_ended(void)
                  (unsigned)s_cu.block, (unsigned)s_cu.blocks);
         cu_alert_failed();
     }
+    s_cu_switch_to = 0u;
     cu_enter(CU_IDLE);
     /* The link-up after the update checks the build again; an IOmcu of
      * another protocol major gives no link-up, and its next answer to the
@@ -488,6 +471,59 @@ static __attribute__((noinline)) void cu_ended(void)
     cu_publish_progress(false);
 }
 
+/**
+ * @brief A hold of SETUP > IOMCU taken: the image it names, for the board
+ *        the IOmcu reported, sent as an update.  Refused with an alert
+ *        while the link is down, the bench is ARMED or an arm waits, the
+ *        image is not carried, or the radio is on or the panel installs.
+ *
+ * @param link_up The link is up.
+ * @return true when the update started.
+ */
+static bool cu_switch_start(bool link_up)
+{
+    const bool la = atomic_load(&s_cu_switch_la);
+    if (!link_up) {
+        control_alert(TR(ALERT_LA_NO_LINK));
+        return false;
+    }
+    if (arming_link_needed(&s_arm, outputs_armed(&s_out))) {
+        control_alert(TR(ALERT_LA_ARMED));
+        return false;
+    }
+    fw_coproc_image_t tab[2];
+    const size_t n = panel_cu_images(tab, la);
+    const fw_coproc_image_t *img = fw_coproc_image(tab, n, s_cu_board);
+    if (img == NULL) {
+        control_alert(TR(ALERT_LA_NO_IMAGE));
+        return false;
+    }
+    atomic_store(&s_cu_busy, true);
+    if (s_wifi_ok) {
+        wifi_access_end_linger();
+    }
+    if (!cu_may_start()) {
+        atomic_store(&s_cu_busy, false);
+        control_alert(TR(ALERT_LA_BUSY));
+        return false;
+    }
+    ESP_LOGI(TAG, "IOmcu switch to its %s image: board %u, %lu bytes",
+             la ? "logic analyser" : "normal", (unsigned)img->board,
+             (unsigned long)img->len);
+    s_cu_img = *img;
+    s_cu_switch_to = la ? 1u : 2u;
+    link_uph_update(&s_cu, s_cu_img.image, s_cu_img.len, now_ms());
+    cu_enter(CU_UPDATING);
+    snap_lock();
+    s_snap.cu.fail[0] = '\0';
+    snap_unlock();
+    s_cu_took_down = false;
+    s_cu_missed = false;
+    cu_publish_progress(true);
+    cu_publish_check(CU_CHECK_UPDATING);
+    return true;
+}
+
 /*
  * One pass of the update, before the poll.  Returns true while the update
  * holds the link, and the poll is then not run.
@@ -501,6 +537,16 @@ static __attribute__((noinline)) void cu_ended(void)
 bool cu_service(bool *link_up, bench_state_t *bench,
                 uint32_t *last_poll, uint32_t *last_status)
 {
+    /* A hold of SETUP > IOMCU, taken while nothing else holds the update:
+     * the newest of them counts. */
+    if (atomic_load(&s_cu_switch_asks) != s_cu_switch_taken
+        && (s_cu_state == CU_IDLE || s_cu_state == CU_OFFERED
+            || s_cu_state == CU_DECLINED)) {
+        s_cu_switch_taken = atomic_load(&s_cu_switch_asks);
+        /* Started, the state is CU_UPDATING and the switch below runs it
+         * from this pass on. */
+        (void)cu_switch_start(*link_up);
+    }
     switch (s_cu_state) {
     case CU_CHECKING:
         if (link_uph_step(&s_cu, &s_host, &k_port) == LINK_UPH_DONE) {
@@ -1335,7 +1381,7 @@ void cu_render_service(bool unsafe, bool link_up, const cu_snap_t *cs,
         .starts_taken = cs->starts_taken,
         .running      = cs->running,
         .carried      = cu_carried(),
-        .have_image   = cu_any_image(),
+        .have_image   = panel_cu_any_image(),
         .reachable    = link_up || cs->mismatch,
         .check        = (cu_check_t)cs->check,
         .radio_up     = s_wifi_ok && !wifi_access_down(),

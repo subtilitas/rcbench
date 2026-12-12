@@ -16,7 +16,7 @@ rcbench/
   test/web/               Playwright-Test des Dateimanagers der Wi-Fi-Seite
   shared/                 reines C: kein ESP-IDF, kein pico-sdk, keine FreeRTOS-Typen
     gfx/                  Rasterizer, acht Fonts und kantengeglättete Ring-Tabellen
-    touch/                Koordinaten- und Event-Mapping; die Register-Decoder der Touch-Controller der Knoten (FT5x06, CST816)
+    touch/                Koordinaten- und Event-Mapping; die Register-Decoder der Touch-Controller der Module (FT5x06, CST816)
     ui/                   Theme · Widgets · Icons · Router · Bildschirme
     settings/             typisiertes Schema und Werte
     logfile/              Zahlen- und CSV-Parsing
@@ -25,6 +25,7 @@ rcbench/
     artwork/              Cache des Panels für Platinenzeichnungen
     bench/                bench_state · Telemetriesimulator · Log-Writer · Drehknopf-Decoder
     outputs/              Kanäle · Treibertabelle · Arming, Slew und Staleness
+    rsn9/                 die Servoschiene des rsn9-Carriers: die Schnittstelle des Boards (rsn9_rail.h), Treiber für TPS55285, HUSB238 und INA3221 und die Zustandsmaschine für Start, Test und Stopp
     safety/               Heartbeat-Generator (Panel) und -Monitor (IOmcu) · Reset-Ursache des IOmcu · Schleifen-Watchdog des IOmcu
     servo/                Endlagen- und Abgleichsuche · Servomodell
     can/                  Bit Timing für beide Controller · MCP2515-Register · Echo-Selbsttest · Sendewarteschlange
@@ -41,7 +42,7 @@ rcbench/
     vibe/                 Messung der Unwucht: Index-Komparator · Demodulator für 1x, 2x und Blattfrequenz · Löser für zwei und vier Läufe
     ledstrip/             LED-Streifen: Farbverlauf · Helligkeit · Modi POWER und TEMPERATURE · Strombegrenzung 0,80A
     dial/                 die Faces des M5Stack Dial: Listen, Werte, Messwerte und Ringe, Link und Binden; das Start-Face des Guition JC3636K518C; auf dem Host gerendert
-    ncore/                die reine C-Hälfte des Node-Kerns, gemeinsam für die Sensorknoten und das Dial (firmware/nodecore ist die ESP-IDF-Hälfte); eine Listendatei je Subsystem; power.cmake: die Regeln für Akku, Schlaf und Abschalten und für Taste, Dimmen und Abschaltung des Latch-Boards (ncore_policy.c, ncore_latch.c); store.cmake: die Einstellungs-Records (ncore_store.c); role.cmake: die Rollenregeln (ncore_role.c)
+    ncore/                die reine C-Hälfte des Node-Kerns, gemeinsam für die Sensormodule und das Dial (firmware/nodecore ist die ESP-IDF-Hälfte); eine Listendatei je Subsystem; power.cmake: die Regeln für Akku, Schlaf und Abschalten und für Taste, Dimmen und Abschaltung des Latch-Boards (ncore_policy.c, ncore_latch.c); store.cmake: die Einstellungs-Records (ncore_store.c); role.cmake: die Rollenregeln (ncore_role.c)
     scanner/              QR-Scanner: Framer für Zeilen und Antworten · GM861-Befehlsframes, CRC, gewünschte Zonen und Startablauf · der Port zwischen ihnen und dem UART-Task des Panels
   protocols/              ein Modul je externem Interface: ein Kern in reinem C, sein RP2350-Pin-Treiber in rp2350/, eine README.md
     dshot/                DShot-Frames · GCR-Dekodierung · eRPM · PIO-Treiber, einfach und bidirektional
@@ -60,7 +61,7 @@ rcbench/
     i2c_txq/              I2C-Transaktionswarteschlange: früheste Deadline, Timeouts, Leitungsprüfung, Bus-Clear · rp2350: i2c_txq_block auf einem I2C-Block, kein PIO-Programm
     witmotion/            WitMotion-IMU-Frames: Parser, Decoder, Befehlsencoder; kein Pin-Treiber
     dialknob/             Knopfprotokoll des M5Stack Dial: Pakete in beide Richtungen, Drehungs-Tracker, Link-Zustand, Face-Modell; kein Pin-Treiber
-    rcnode/               BLE-Pakete, Steuer-Writes, Advertising und 20ms-Fenster der Sensorknoten; kein Pin-Treiber
+    rcnode/               BLE-Pakete, Steuer-Writes, Advertising und 20ms-Fenster der Sensormodule; kein Pin-Treiber
     bleota/               Firmware-Update über BLE: Dienst, Steuer-Writes, Notifications, Chunks, die Geräteseite; kein Pin-Treiber
     prnengine/            Etikettendrucker aus Beschreibungsdateien: Leser der Druckerdatei, Templates, Bildstrom, Job-Maschine, die eingebauten Dateien; kein Pin-Treiber; Panel und Host-Suite
     tps55285/             Register des Buck-Boost-Wandlers TPS55285: Felder, Reset-Werte, Schreibmasken, Skalierung jedes Codes · Target-Registermodell: Bus-Ereignisse hinein, Registerabbild und Änderungsflags heraus · I2C-Adapter für die Ereignisse eines I2C-Target-Blocks; Pin-Treiber auf den beiden I2C-Blöcken des RP2350 (rpbb-Firmware); Host-Suite
@@ -70,9 +71,9 @@ rcbench/
     panel/                ESP-IDF-Projekt (ESP32-P4)
     iomcu/                pico-sdk-Projekt (RP2350)
     dial/                 ESP-IDF-Projekt (ESP32-S3): das M5Stack Dial und mit sdkconfig.k518 der Guition JC3636K518C ([Das M5Stack Dial](Dial-de.md))
-    node/                 ESP-IDF-Projekt (ESP32-C6): die Sensorknoten ([Die Sensorknoten](Nodes-de.md))
-    devota/               ESP-IDF-Komponente: die Geräteseite des Updates auf dem Dial und den Knoten
-    nodecore/             ESP-IDF-Komponente: der Node-Kern, den die Sensorknoten und das Dial teilen ([Der Node-Kern](Nodes-core-de.md)); include/nc_board_*.h hält Pins und Fakten jedes Boards; eine Listendatei je Subsystem: lcd, touch, power, store, ble, role (ohne Quelle)
+    node/                 ESP-IDF-Projekt (ESP32-C6): die Sensormodule ([Die Sensormodule](Nodes-de.md))
+    devota/               ESP-IDF-Komponente: die Geräteseite des Updates auf dem Dial und den Modulen
+    nodecore/             ESP-IDF-Komponente: der Node-Kern, den die Sensormodule und das Dial teilen ([Der Node-Kern](Nodes-core-de.md)); include/nc_board_*.h hält Pins und Fakten jedes Boards; eine Listendatei je Subsystem: lcd, touch, power, store, ble, role (ohne Quelle)
     rpbb/                 pico-sdk-Projekt (RP2354B): die Firmware des rpbb-Wandlers, zwei Wandler, die als zwei TPS55285 antworten; core/ ist ihr Regelkern mit der Integration (Registerabbildung, Aufsicht auf Core 0, Tick auf Core 1), host-getestet; src/ die Hardwareschicht (PWM, ADC, ADS131M08, Limit-DAC, Core-1-Tick, Watchdog); include/rpbb_pins.h ihre GPIO-Belegung
   test/host/              die Host-Suite, eine Binary je Modul oder Bildschirm
   hardware/               Platinen-Designprotokoll; keine Platine existiert
@@ -115,10 +116,10 @@ als INTERFACE-Bibliothek `rcbench_<modul>_rp2350`. Includes sind flach:
 | `artwork` · `esc` · `webaccess` · `clock` | ja | | ja |
 | `ppm` · `i2c_txq` | | ja | ja |
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | ja | ja | ja |
-| `escwire` · `openyge` | ja | ja | ja |
-| `witmotion` | ja | | ja |
-| `hc05` · `dial` · `ledstrip` · `tps55285` · `mcp4728` · `la_sr` | | | ja |
-| `la` | | ja | ja |
+| `escwire` · `openyge` · `la` | ja | ja | ja |
+| `witmotion` · `la_sr` | ja | | ja |
+| `hc05` · `dial` · `ledstrip` · `mcp4728` | | | ja |
+| `tps55285` · `rsn9` | | ja | ja |
 | `ncore` | | | ja |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | ja | | ja |
 
@@ -416,8 +417,8 @@ idf.py -C firmware/panel -D RCBENCH_IOMCU_BIN=$PWD/firmware/iomcu/build/rcbench-
     -D RCBENCH_IOMCU_RBMOD_BIN=$PWD/firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.bin build
 
 # die Images der Funkgeräte, die ein Panel über Bluetooth LE sendet, das
-# des Dial und die der fünf Knoten-Builds (Leistung, Auswuchten,
-# Anzeige, runder Knoten 1.85, C6-1.47), geprüft und so benannt wie im Release, für BENCH/UPDATES
+# des Dial und die der fünf Modul-Builds (Leistung, Auswuchten,
+# Anzeige, rundes Modul 1.85, C6-1.47), geprüft und so benannt wie im Release, für BENCH/UPDATES
 # der SD-Karte (Bildschirme: Geräte-Images)
 python3 tools/c6_image.py device dial firmware/dial/build/rcbench-dial.bin
 python3 tools/c6_image.py device node-pwr firmware/node/build-pwr/rcbench-node.bin
@@ -425,7 +426,7 @@ python3 tools/c6_image.py device node-bal firmware/node/build-bal/rcbench-node.b
 python3 tools/c6_image.py device node-display firmware/node/build-display/rcbench-node.bin
 python3 tools/c6_image.py device node-ws185 firmware/node/build-ws185/rcbench-node.bin
 python3 tools/c6_image.py device node-c6147 firmware/node/build-c6147/rcbench-node.bin
-v=0.24.0-rc3   # die Version des Baums, shared/link/include/rcbench_version.h
+v=0.24.0-rc5   # die Version des Baums, shared/link/include/rcbench_version.h
 cp firmware/dial/build/rcbench-dial.bin /media/sdcard/BENCH/UPDATES/rcbench-dial-$v.bin
 cp firmware/node/build-pwr/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-pwr-$v.bin
 cp firmware/node/build-bal/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-bal-$v.bin
@@ -433,7 +434,7 @@ cp firmware/node/build-display/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbe
 cp firmware/node/build-ws185/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-ws185-$v.bin
 cp firmware/node/build-c6147/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-c6147-$v.bin
 
-# die Knoten-Images, je ein Build-Ordner (Die Sensorknoten, Bauen und
+# die Modul-Images, je ein Build-Ordner (Die Sensormodule, Bauen und
 # Flashen); Board und Image kommen aus den sdkconfig-Dateien in
 # SDKCONFIG_DEFAULTS, der Chip aus IDF_TARGET (ESP32-C6, wo keiner gesetzt ist)
 cd firmware/node
@@ -482,6 +483,10 @@ cmake --build firmware/iomcu/build
 cmake -S firmware/iomcu -B firmware/iomcu/build-rbmod -DIOMCU_BOARD=rbmod
 cmake --build firmware/iomcu/build-rbmod
 
+# IOmcu für den rsn9-Carrier (RP2354B, 2MB Flash): Dateien rcbench-iomcu-rsn9.*
+cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9 -DIOMCU_BOARD=rsn9
+cmake --build firmware/iomcu/build-rsn9
+
 # IOmcu, Debug-Build, der die 1-ms-Samples von INA3221 CH1 ausgibt
 cmake -S firmware/iomcu -B firmware/iomcu/build-trace -DSENSE_TRACE=ON
 cmake --build firmware/iomcu/build-trace
@@ -521,6 +526,21 @@ heißen `rcbench-iomcu-rbmod-install.uf2`, `rcbench-iomcu-rbmod.uf2`,
 die `.bin` des Carriers. Das Panel bietet jedem IOmcu das Image für das von ihm gemeldete Board
 an. Enthält das Panel kein Image für dieses Board, bietet es kein Update an.
 
+`IOMCU_BOARD=rsn9` baut Board 4, den RP2354B des rsn9-Carriers
+([Link: Der rsn9-Carrier](Link-de.md#der-rsn9-carrier)). Er nimmt einen
+eigenen Board-Header, `firmware/iomcu/boards/rcbench_rsn9.h` (2MB Flash im
+Gehäuse, kein PSRAM), und `firmware/iomcu/partitions-rsn9.json`: die Slots
+A und B mit je 1012KiB und den 8KiB-Speicher, innerhalb der 2MB. Seine
+Dateien heißen `rcbench-iomcu-rsn9-install.uf2`, `rcbench-iomcu-rsn9.uf2`,
+`rcbench-iomcu-rsn9-pt.uf2`, `rcbench-iomcu-rsn9.bin` und
+`rcbench-iomcu-rsn9.elf`. Für ihn wird kein Logikanalysator-Image gebaut.
+Ein Release trägt die fünf Dateien als `rcbench-iomcu-rsn9-vX.Y.Z.zip`,
+signiert wie die anderen, und der Web-Flasher schreibt sein
+Installations-Image ([flasher/README.md](../flasher/README.md)). Mit
+`-DIOMCU_CONSOLE=ON` heißen die Dateien `rcbench-iomcu-rsn9-console.*`, und
+ein Release trägt sie als `rcbench-iomcu-rsn9-console-vX.Y.Z.zip`
+([Die Prüfstandskonsole](BenchConsole-de.md#die-inbetriebnahme-des-rsn9-carriers)).
+
 `PICO_BOARD` steht standardmäßig auf `pimoroni_pico_plus2_rp2350`. Das für die
 Inbetriebnahme verwendete Modul ist ein Waveshare RP2350-CAN (RP2350A, 4MB
 Flash), für das das SDK (Software Development Kit) keine Board-Datei hat; der
@@ -531,11 +551,11 @@ bis 32 GPIO (General-Purpose Input/Output).
 `tools/c6_image.py device ROLLE IMAGE` prüft das Image eines Funkgeräts,
 bevor ein Release es veröffentlicht: eine ESP-IDF-Anwendung für den Chip der Rolle
 (der ESP32-S3 des Dial für `dial`, ESP32-C6 für `node-pwr`, `node-bal` und
-`node-c6147`, ESP32-S3 für `node-display` und `node-ws185`) und das
+`node-c6147`, ESP32-S3 für `node-display`, `node-srv` und `node-ws185`) und das
 Projekt (`rcbench-dial`, `rcbench-node`), nicht größer als ihr Slot
 (3.145.728 oder 1.572.864 Bytes), mit stimmendem angehängtem SHA-256 und der
-Version des Baums und die Update-Art der Rolle. Die Knotenrollen unterscheidet es am Konsolentext des
-Auswuchtknotens und schlägt bei einem vertauschten Paar fehl. Das
+Version des Baums und die Update-Art der Rolle, gelesen aus dem Rolleneintrag bei Byte 288 (`node-srv`: Art 0; fehlt der Eintrag, schlägt die Prüfung fehl). Die Modulrollen unterscheidet es am Konsolentext des
+Auswuchtmoduls und schlägt bei einem vertauschten Paar fehl. Das
 Panel-Image bringt keines davon mit: Das Halten eines Geräteschritts lädt
 die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 `BENCH/UPDATES` der SD-Karte, und prüft sie vor dem Senden erneut
@@ -566,7 +586,7 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 | `tools/stack_check.py` | liest die tiefste Aufrufkette jeder Panel-Task aus der gebauten ELF-Datei (Executable and Linkable Format) und schlägt fehl, wenn eine ihren Stack abzüglich 1024 Bytes überschreitet; dekodiert den RISC-V-Code des ESP32-P4 mit `tools/stack_riscv.py` und hält bei einer ELF-Datei einer anderen Maschine an; CI führt es nach beiden Panel-Builds aus; nimmt das Build-Verzeichnis, Standard `firmware/panel/build`; `-v` gibt jede tiefste Kette und jeden Aufruf aus, dem es nicht folgen kann; `--check-doc` hält die Task-Tabelle in [Performance](Performance-de.md#stacks) am Build; `--iomcu` liest stattdessen das IOmcu-Image und schlägt fehl, wenn die tiefste Kette eines Kerns, ein Interrupt und 256 Bytes seinen Stack überschreiten; mit `--check-doc` hält es die Zeile von Kern 0 der IOmcu-Tabelle, die Zahl der von `main` aus erreichbaren Aufrufe über ein Register in beiden Performance-Seiten und den Satz zu Kern 0 in `STATUS.md`; der ELF-Leser und der Aufrufgraph stehen in `tools/stack_elf.py`, die IOmcu-Hälfte in `tools/stack_iomcu.py` |
 | `tools/check_panel_console.py` | liest eine ELF-Datei des Panels auf die Symbole des Konsolen-Relays und seine Link-Zeile: `off ELF` schlägt fehl, wenn das Image eines davon enthält, `on ELF`, wenn ihm eines fehlt. CI und der Release-Workflow halten jeden veröffentlichten Build an `off` |
 | `tools/check_perf_log.py` | liest eine ELF-Datei des Panels auf den Text der Start-up-Messung, den Text des Stack-Scans und das Symbol `scan_stacks`: `off ELF` schlägt fehl, wenn das Image eines davon enthält, `on ELF`, wenn ihm eines fehlt; `ci.yml` führt beides auf seinen zwei Panel-Builds aus und `release.yml` führt `off` auf dem Release-Image aus, so dass ein Release-Build, der `-D RCBENCH_PERF_LOG=OFF` weglässt, fehlschlägt |
-| `tools/image_facts.py` | liest aus jedem Node- und Dial-Build die Fakten, von denen ein Gerät im Feld abhängt: Projekt, Chip, Update-Kind, Partitionstabelle, Befehle der USB-Konsole und welche NVS-Namensräume und -Schlüssel (Non-Volatile Storage), UUIDs (Universally Unique Identifiers) und Namensmuster das Image enthält; `--check NAME=BUILD ...` schlägt bei einem Fakt fehl, der von `tools/image_facts.json` abweicht, `--update NAME=BUILD ...` schreibt die Baseline nach einer gewollten Änderung; node.yml und dial.yml prüfen jeden Build; die Baseline hält `node-pwr`, `node-bal`, `node-display`, `node-srv`, `dial`, `dial-hooks` und `dial-k518` und hat keinen Eintrag für die Images des 1.85- und des C6-1.47-Knotens ([Der Node-Kern](Nodes-core-de.md#tests-und-baselines)) |
+| `tools/image_facts.py` | liest aus jedem Node- und Dial-Build die Fakten, von denen ein Gerät im Feld abhängt: Projekt, Chip, Update-Kind, Partitionstabelle, Befehle der USB-Konsole und welche NVS-Namensräume und -Schlüssel (Non-Volatile Storage), UUIDs (Universally Unique Identifiers) und Namensmuster das Image enthält; `--check NAME=BUILD ...` schlägt bei einem Fakt fehl, der von `tools/image_facts.json` abweicht, `--update NAME=BUILD ...` schreibt die Baseline nach einer gewollten Änderung; node.yml und dial.yml prüfen jeden Build; die Baseline hält `node-pwr`, `node-bal`, `node-display`, `node-srv`, `dial`, `dial-hooks` und `dial-k518` und hat keinen Eintrag für die Images des 1.85- und des C6-1.47-Moduls ([Der Node-Kern](Nodes-core-de.md#tests-und-baselines)) |
 | `tools/image_slot.py` | liest die Partitionstabelle eines Panel-Builds und schlägt fehl, wenn das Image größer ist als der kleinere der zwei OTA-Anwendungsslots (Over-the-Air), wenn die Tabelle weniger als zwei solche Slots hat oder wenn sie sich in der Größe unterscheiden; gibt den verbleibenden Platz aus; nimmt das Build-Verzeichnis, Standard `firmware/panel/build` |
 | `tools/psram_bss.py` | liest die Linker-Map eines Panel-Builds und schlägt fehl, wenn eine Zeile in den Einträgen eines Mappings in `firmware/panel/main/psram_bss.lf` nicht `<object> (rcbench_extram_bss)` lautet, wenn ein Objekt, das das Fragment in den PSRAM (Pseudo-Static Random-Access Memory) legt, kein .bss in `.ext_ram.bss` hat oder .bss im internen RAM behält; gibt die verschobenen Bytes aus; `--list N` listet außerdem jedes Objekt mit mehr als N Bytes .bss im internen RAM; nimmt das Build-Verzeichnis, Standard `firmware/panel/build` |
 | `tools/check_sizes.py` | zählt die Code-Zeilen jeder Datei, die git verfolgt (eine Code-Zeile ist weder leer noch nur Kommentar: Kommentare und Doxygen-Blöcke in C, C++, Headern, TypeScript und JavaScript sowie `#`-Kommentare und Docstrings in Python zählen nicht; andere Dateiarten zählen ihre nicht leeren Zeilen), und hält die Dateien über 1 000 Code-Zeilen an `tools/check_sizes.txt`, das für jede den Grund nennt, warum sie ganz bleibt, und für einige eine Code-Zeilenzahl mit Toleranz; `--check` schlägt fehl bei einer Datei über 1 000 Code-Zeilen, die die Liste nicht nennt, einer gelisteten Datei mit 1 000 Code-Zeilen oder weniger, einer Zahl außerhalb ihrer Toleranz und einem Ausschluss, der nichts trifft; eine Datei, deren Kopf das `tools/gen_*.py` nennt, das sie erzeugt, steht nicht in der Liste, wenn CI diesen Generator mit `--check` ausführt |
@@ -662,9 +682,9 @@ Dienst.
 
 | Workflow | Auslöser | Jobs |
 | --- | --- | --- |
-| `ci.yml` | Push auf `main`, Tag `v*`, das Label `ci` an einem Pull Request, sobald seine Reviews sauber sind (ein Push auf einen Pull Request startet keinen Lauf; jedes andere Label startet einen Lauf, der nichts baut und die Pflicht-Checks binnen 2min fehlschlagen lässt, danach braucht der Head `ci` abgenommen und neu gesetzt), manuell (`gh workflow run ci.yml --ref <branch>`, dessen Checks ein Pull Request nicht übernimmt) | Host-Suite; dieselbe Suite unter AddressSanitizer und UBSan (UndefinedBehaviorSanitizer); Coverage-Untergrenzen; der Codecov-Upload in einem eigenen Job, den keine vorgeschriebene Prüfung braucht und der fehlschlägt, wenn der Upload fehlschlägt; die Prüfungen, die erzeugte Dateien an ihre Quellen binden (Fonts, Platinenzeichnungen, Katzentabellen, KiCad-Bibliothek, mechanische Modelle, ESC-Profiltabellen, Dateimanager-Texte); die Prüfungen von Dateigröße, Docs, Zahlen des Mutationslaufs, Wi-Fi-Geheimnissen, Einheiten, Schreibregeln, Webhilfe, `SECURITY.md`-Parsern, Wiki-Links, Screenshots und Textbreite; die Prüfung der übersetzten Formate; die Prüfung des Codes, den der IOmcu baut, auf Warteschleifen, Sleeps, blockierende Aufrufe und blockierende Ausgaben (`tools/check_loop_waits.py`); der Frame-Kosten-Job; die Prüfung der Protokollmodule; clang-tidy 22.1.8 und cppcheck 2.17.1 über `shared/`, die Kerne unter `protocols/` und `test/host/`, die Klassen warning, performance und portability von cppcheck über `firmware/` und die Pin-Treiber unter `protocols/`, und ruff; die pytest-Fälle der Werkzeuge; die Prüfung der Doxygen-Kommentare mit `tools/doc_check.py`, die bei einem Pull Request auch bei jeder Warnung in einer C-Datei fehlschlägt, die er hinzufügt, oder auf einer Zeile, die er ändert; bei einem Pull Request die Mutationsprüfung der geänderten Zeilen, die meldet und bei einem Überlebenden nicht fehlschlägt; das Image des C6-Funks aus dem Ordner `slave/` von esp_hosted mit ESP-IDF v6.1 für den ESP32-C6 (`c6.yml`, [Das C6-Image](C6-de.md#das-c6-image)); Panel-Build mit ESP-IDF v6.1 für den ESP32-P4 mit der Prüfung der erzeugten sdkconfig gegen `sdkconfig.defaults` (`tools/check_sdkconfig.py`), der Prüfung des Images gegen seinen Update-Slot, der Prüfung der Images des Dial und beider Knotenrollen (`tools/c6_image.py device`, aus den Jobs `dial` und `node`), einem Image, das die IOmcu-Images trägt und die Symbole des Touch-Injectors, die Frame-Zeilen der Konsole (`tools/check_perf_log.py`) und exFAT enthält, und einem zweiten Build mit `RCBENCH_TOUCH_INJECTOR=OFF` und `RCBENCH_PERF_LOG=OFF`, der fehlschlägt, wenn er ein Injector-Symbol oder eine Frame-Zeile enthält; IOmcu-Build mit pico-sdk 2.3.0 mit der Prüfung der Pinbelegung und der Stacks seiner zwei Kerne, ein zweiter mit `-DSENSE_TRACE=ON` und derselben Stack-Prüfung, der fehlschlägt, wenn das Standard-Image ein Trace-Symbol enthält, und ein dritter mit `-DIOMCU_CONSOLE=ON` und derselben Stack-Prüfung, der fehlschlägt, wenn das Standard-Image ein Symbol der Konsole enthält; der Build des Touch-Injectors mit pico-sdk 2.3.0 für `waveshare_rp2350_zero`, nicht hochgeladen; der Browser-Test des Dateimanagers (`Web file manager browser test`: das Target `wa_page_dump`, dann `test/web` mit Node.js 24 und Chromium, Traces und Screenshots 14 Tage lang nur bei einem Fehlschlag aufbewahrt); Firmware-Artefakte einschließlich eines zusammengeführten Panel-Images für Offset 0 |
+| `ci.yml` | Push auf `main`, Tag `v*`, das Label `ci` an einem Pull Request, sobald seine Reviews sauber sind (ein Push auf einen Pull Request startet keinen Lauf; jedes andere Label startet einen Lauf, der nichts baut und die Pflicht-Checks binnen 2min fehlschlagen lässt, danach braucht der Head `ci` abgenommen und neu gesetzt), manuell (`gh workflow run ci.yml --ref <branch>`, dessen Checks ein Pull Request nicht übernimmt) | Host-Suite; dieselbe Suite unter AddressSanitizer und UBSan (UndefinedBehaviorSanitizer); Coverage-Untergrenzen; der Codecov-Upload in einem eigenen Job, den keine vorgeschriebene Prüfung braucht und der fehlschlägt, wenn der Upload fehlschlägt; die Prüfungen, die erzeugte Dateien an ihre Quellen binden (Fonts, Platinenzeichnungen, Katzentabellen, KiCad-Bibliothek, mechanische Modelle, ESC-Profiltabellen, Dateimanager-Texte); die Prüfungen von Dateigröße, Docs, Zahlen des Mutationslaufs, Wi-Fi-Geheimnissen, Einheiten, Schreibregeln, Webhilfe, `SECURITY.md`-Parsern, Wiki-Links, Screenshots und Textbreite; die Prüfung der übersetzten Formate; die Prüfung des Codes, den der IOmcu baut, auf Warteschleifen, Sleeps, blockierende Aufrufe und blockierende Ausgaben (`tools/check_loop_waits.py`); der Frame-Kosten-Job; die Prüfung der Protokollmodule; clang-tidy 22.1.8 und cppcheck 2.17.1 über `shared/`, die Kerne unter `protocols/` und `test/host/`, die Klassen warning, performance und portability von cppcheck über `firmware/` und die Pin-Treiber unter `protocols/`, und ruff; die pytest-Fälle der Werkzeuge; die Prüfung der Doxygen-Kommentare mit `tools/doc_check.py`, die bei einem Pull Request auch bei jeder Warnung in einer C-Datei fehlschlägt, die er hinzufügt, oder auf einer Zeile, die er ändert; bei einem Pull Request die Mutationsprüfung der geänderten Zeilen, die meldet und bei einem Überlebenden nicht fehlschlägt; das Image des C6-Funks aus dem Ordner `slave/` von esp_hosted mit ESP-IDF v6.1 für den ESP32-C6 (`c6.yml`, [Das C6-Image](C6-de.md#das-c6-image)); Panel-Build mit ESP-IDF v6.1 für den ESP32-P4 mit der Prüfung der erzeugten sdkconfig gegen `sdkconfig.defaults` (`tools/check_sdkconfig.py`), der Prüfung des Images gegen seinen Update-Slot, der Prüfung der Images des Dial und jedes Modul-Images (`tools/c6_image.py device`, aus den Jobs `dial` und `node`), einem Image, das die IOmcu-Images trägt und die Symbole des Touch-Injectors, die Frame-Zeilen der Konsole (`tools/check_perf_log.py`) und exFAT enthält, und einem zweiten Build mit `RCBENCH_TOUCH_INJECTOR=OFF` und `RCBENCH_PERF_LOG=OFF`, der fehlschlägt, wenn er ein Injector-Symbol oder eine Frame-Zeile enthält; IOmcu-Build mit pico-sdk 2.3.0 mit der Prüfung der Pinbelegung und der Stacks seiner zwei Kerne, ein zweiter mit `-DSENSE_TRACE=ON` und derselben Stack-Prüfung, der fehlschlägt, wenn das Standard-Image ein Trace-Symbol enthält, und ein dritter mit `-DIOMCU_CONSOLE=ON` und derselben Stack-Prüfung, der fehlschlägt, wenn das Standard-Image ein Symbol der Konsole enthält; der Build des Touch-Injectors mit pico-sdk 2.3.0 für `waveshare_rp2350_zero`, nicht hochgeladen; der Browser-Test des Dateimanagers (`Web file manager browser test`: das Target `wa_page_dump`, dann `test/web` mit Node.js 24 und Chromium, Traces und Screenshots 14 Tage lang nur bei einem Fehlschlag aufbewahrt); Firmware-Artefakte einschließlich eines zusammengeführten Panel-Images für Offset 0 |
 | `docs.yml` | Push auf `main`, der `docs/` berührt, manuell | wartet auf den CI-Lauf desselben Commits und spiegelt, wenn er bestanden hat, `docs/` ins GitHub-Wiki |
-| `mutation.yml` | sonntags 03:17 UTC, manuell | die Mutanten der Zeilen von `shared/safety` und `shared/outputs` (8103 Mutanten in 104 Dateien) in 6 parallelen Shards, ohne Obergrenze der Mutantenzahl; `shared/safety` steht vorn in der Liste, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` und `prog5v_lost.c` an ihrem Anfang, und Shard i nimmt jede 6. Mutante ab Platz i; nach 18000s startet in einem Shard keine mehr, das sind etwa 428 Mutanten zu je 42s, also laufen die 699 Mutanten von `shared/safety` jede Woche und etwa 1.869 der 7404 von `shared/outputs`; ein Shard, der Mutanten übrig lässt, meldet das in einer Warnung am Lauf und in seiner Zusammenfassung, mit der Zahl je Datei; schlägt bei einer überlebenden oder übrig gebliebenen Mutante nicht fehl; das Ergebnis sind die Artifacts `mutation-full-0` bis `mutation-full-5` und die Job-Zusammenfassungen |
+| `mutation.yml` | sonntags 03:17 UTC, manuell | die Mutanten der Zeilen von `shared/safety` und `shared/outputs` (8698 Mutanten in 113 Dateien) in 6 parallelen Shards, ohne Obergrenze der Mutantenzahl; `shared/safety` steht vorn in der Liste, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` und `prog5v_lost.c` an ihrem Anfang, und Shard i nimmt jede 6. Mutante ab Platz i; nach 18000s startet in einem Shard keine mehr, das sind etwa 428 Mutanten zu je 42s, also laufen die 707 Mutanten von `shared/safety` jede Woche und etwa 1.861 der 7991 von `shared/outputs`; ein Shard, der Mutanten übrig lässt, meldet das in einer Warnung am Lauf und in seiner Zusammenfassung, mit der Zahl je Datei; schlägt bei einer überlebenden oder übrig gebliebenen Mutante nicht fehl; das Ergebnis sind die Artifacts `mutation-full-0` bis `mutation-full-5` und die Job-Zusammenfassungen |
 | `c6.yml` | von `ci.yml` und `release.yml` aufgerufen | das Image des C6-Funks und seine Prüfungen (`tools/c6_image.py`); Artefakt `c6` |
 | `release.yml` | Tag `v*`, manuell für einen Tag | wartet auf den CI-Lauf des getaggten Commits und baut, wenn er bestanden hat, beide Images und das des C6-Funks (`c6.yml`), das des Panels mit den IOmcu-Images und mit `-D RCBENCH_PERF_LOG=OFF` und einer Prüfung, dass es keine Frame-Zeile enthält, packt sie mit Prüfsummen und erstellt ein Release, ein Pre-Release bei einem Release Candidate oder ungerader Minor-Nummer ([Releases](#releases)), und startet dann `pages.yml` auf `main`, damit der Web-Flasher das Release anbietet; daneben, ohne das Release aufzuhalten, läuft die Prüfung der Konfigurator-Daten (`configurator/core/tools/check-annotate.sh --warn-only`) und zeigt jede Warnung, etwa einen Release-Tag neuer als die Daten des Konfigurators, als Annotation und in der Zusammenfassung des Laufs |
 | `pages.yml` | das Label `ci` an einem Pull Request und ein Push auf `main`, die `configurator/`, `flasher/`, `viewer/`, `help/`, `docs/img/`, den Hilfe-Generator, `tools/flash_manifest.py`, das `Doxyfile` oder `tools/install_doxygen.sh` berühren (ein Push auf einen Pull Request startet keinen Lauf); ein Push auf `main` auch, wenn er die C-Quellen berührt; ein manueller Lauf auf `main`, den `release.yml` nach einem Release startet | Typprüfung, Tests, Datenprüfung, Größenbudget und Browser-Tests des Configurators; Typprüfung, Tests, Prüfung der Lizenzdatei, Größenbudget und Browser-Tests des Web-Flashers; Tabellenprüfung, Typprüfung, Tests, Größenbudget und Browser-Tests des Log-Viewers; die Firmware-Images der 6 neuesten Releases und des neuesten Stable-Release für den Flasher (`tools/flash_manifest.py`); der Bau der Webhilfe mit `tools/help_site.py`; die C-API-Referenz, gebaut von Doxygen 1.18.0; bei einem Push auf `main` oder einem manuellen Lauf auf `main` veröffentlicht es die gebaute Seite auf GitHub Pages, mit der Webhilfe unter `help/`, der API-Referenz unter `api/`, dem Flasher unter `flash/` und dem Log-Viewer unter `logs/`. Ein Lauf, der nur die C-Quellen, das `Doxyfile` oder `tools/install_doxygen.sh` ändert, baut die Seite des Configurators ohne ihre Prüfungen und startet keinen Browser-Test |
@@ -780,7 +800,7 @@ Release und über dem Patch-Release davor: 0.23.18 < 0.24.0-rc1 <
 `shared/link/include/rcbench_version.h` hält N, 0 für ein finales Release;
 die Images tragen `MAJOR.MINOR.PATCH-rcN` als Versionstext und im
 Dateinamen (`rcbench-panel-p4-v0.24.0-rc1.bin`,
-`rcbench-dial-0.24.0-rc1.bin`). Die IDENTITY-Page des IOmcu, der Bluetooth-LE-Status der Knoten
+`rcbench-dial-0.24.0-rc1.bin`). Die IDENTITY-Page des IOmcu, der Bluetooth-LE-Status der Module
 und des Dial und BLE OTA (Over-the-Air-Update) tragen nur
 MAJOR.MINOR.PATCH: ein Gerät auf 0.24.0-rc1 meldet 0.24.0.
 
@@ -819,5 +839,5 @@ C6-Image, das ein Panel des Release für sein C6-Update lädt, und
 Header H4; ihre Namen tragen die Version von esp_hosted, und SHA256SUMS führt
 beide. `rcbench-dial-<Version>.bin` und `rcbench-node-<Rolle>-<Version>.bin` des Releases
 sind die Images, die ein Panel des Release für die Updates des Dial und der
-Knoten lädt; SHA256SUMS hält den SHA-256, gegen den jeder Download geprüft
+Module lädt; SHA256SUMS hält den SHA-256, gegen den jeder Download geprüft
 wird ([Bildschirme: Geräte-Images](Screens-de.md#geräte-images)).

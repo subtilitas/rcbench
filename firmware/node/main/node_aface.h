@@ -1,44 +1,19 @@
 /**
  * @file node_aface.h
- * @brief The round node's ANGLE faces and its power faces without
- *        hardware: the angle with the trailing edge's travel, the hinge's
- *        state, ZERO and its hold, the 6-step CALIBRATE and its result,
- *        the ANGLE SETUP's values, and the cell and switch-off faces of
- *        either role, as scenes of the round GUI (shared/dial,
- *        dial_scene_t) that dk518_render_scene() draws at 360 x 360.
- *        Pure C, under the host suite (test_node_rface); node_rface.c
- *        holds the faces' state and calls these builders.
- *
- * The ANGLE face (PLAN B.9), DIAL_FACE_ANGLE.  DEFLECTION over the angle the node's screen
- * shows (against its own zero when one is set), one decimal and signed,
- * "+12.4", "-23.0", "0.0".  Under it TRAILING EDGE and the travel
- * LENGTH x sin(angle) in mm, "+12.9mm", as the panel's RUDDER readout
- * (servo_rudder_mm()); without a LENGTH the line SET LENGTH FOR mm.  The
- * ring 0 runs from 12 o'clock, clockwise for a positive angle and
- * anticlockwise for a negative one, half a turn at ARC SCALE and no
- * further.  The hinge's quality q of the node's axis: HINGE OK from
- * 0.87g, HINGE STEEP and q in amber from 0.50g, HINGE TOO STEEP and q in
- * red under 0.50g with the number dimmed and the ring red.  NOT
- * CALIBRATED in amber while no calibration is applied.  The second hint
- * is LENGTH and its mm while a panel is linked, HOLD: ZERO without one.
- *
- * ZERO.  The middle held 1,000ms on the ANGLE face zeroes the node's
- * screen; a hold's progress shows as a second ring inside the first that
- * fills over the 1,000ms (naf_hold_ring(), every hold on the round node),
- * from NAF_HOLD_SHOW_MS on.  ZERO SET in OK green, THIS SCREEN ONLY and NOT
- * SAVED stand NAF_MSG_MS (2s) after it; while a panel is linked the hold
- * is refused with ZERO ON THE PANEL in amber (PLAN B.4).
+ * @brief The angle role's settings, readings and CALIBRATE's steps for the
+ *        touch-face boards' screens (node_bui.h), without hardware: NODE
+ *        AXIS, LENGTH and its steps, ARC SCALE, AUTO OFF and DIM AFTER, the
+ *        trailing edge's travel LENGTH x sin(angle), the 6 faces of
+ *        CALIBRATE and their names, turned with the screen, and the rows'
+ *        names and values.  Pure C, under the host suite (test_node_bui,
+ *        test_node_bui_nav).
  *
  * CALIBRATE.  The 6 faces in the order SCREEN UP, SCREEN DOWN, USB-C UP,
  * USB-C DOWN, LEFT EDGE UP, RIGHT EDGE UP (naf_cal_face()); RIGHT EDGE UP
  * before LEFT EDGE UP where the board's screen reads with USB-C at the top
  * (naf_cal_edges()); TOP EDGE UP and BOTTOM EDGE UP for the two where the
  * screen is turned to landscape (naf_cal_turn()).  Each step takes the
- * same pose of the board in every turn.  Each is held
- * still for 2s: a ring that fills over the 2s, the spread so far, 6 rim
- * ticks with the step's in the accent.  A face taken shows its mean's |g|
- * and the next face; a PRESS goes on.  The result: |g| of each face
- * calibrated, ACCEPTED and SAVED, or REFUSED and CALIBRATE AGAIN.
+ * same pose of the board in every turn.
  *
  * Texts: the UI_DIAL_TEXT entries DIAL_N_* of shared/text's table, English
  * or German (RCNODE_LANG_*).
@@ -61,7 +36,6 @@ extern "C" {
 
 /** @brief Times, ms. @{ */
 #define NAF_MSG_MS       2000u /**< ZERO SET, ZERO ON THE PANEL stand */
-#define NAF_HOLD_SHOW_MS 200u  /**< a hold's ring shows from this on */
 #define NAF_CAL_MS       2000u /**< a CALIBRATE face held still */
 /** @} */
 
@@ -105,7 +79,16 @@ typedef enum {
     NAF_ZERO_TAKEN = 0, /**< the screen zero is set */
     NAF_ZERO_LINKED,    /**< refused: the panel holds the zero */
     NAF_ZERO_NO_FRAME,  /**< refused: no fresh frame */
+    NAF_ZERO_WARMING,   /**< refused: the node warms up */
 } naf_zero_t;
+
+/** @brief Why CALIBRATE's face began again, shown 1s. */
+typedef enum {
+    NAF_WHY_NONE = 0,  /**< no begin-again to show */
+    NAF_WHY_MOVED,     /**< the node moved: cal_why_mg names how far */
+    NAF_WHY_GAP,       /**< no samples for 100ms */
+    NAF_WHY_WARMING,   /**< the node warms up: no face is taken */
+} naf_why_t;
 
 /** @brief The ANGLE role's readings for the faces. */
 typedef struct {
@@ -115,24 +98,23 @@ typedef struct {
     float    q;             /**< the node axis's quality, g */
     bool     cal;           /**< a calibration is applied */
     bool     zeroed;        /**< the screen zero is set */
+    bool     warming;       /**< the warm-up refuses ZERO: WARMING UP */
+    bool     remote_cal;    /**< a central runs CALIBRATE
+                                 (RCNODE_OP_CAL) */
+    bool     warm_rated;    /**< warm holds */
+    int8_t   warm;          /**< the temperature's rate, 0.1°C/min */
     uint16_t len_mm;        /**< LENGTH in force, mm: the linked panel's
                                  once it sent one, else the node's own; 0
                                  none */
     uint16_t cal_ms;        /**< CALIBRATE: the face held still so far */
-    uint16_t cal_spread_mg; /**< CALIBRATE: its spread so far, mg */
+    uint16_t cal_spread_mg; /**< CALIBRATE: its 40ms means' spread so
+                                 far, mg */
+    uint8_t  cal_why;       /**< CALIBRATE: naf_why_t of the last
+                                 begin-again, for 1s */
+    uint16_t cal_why_mg;    /**< CALIBRATE: the spread that began it
+                                 again, mg */
     uint16_t cal_mg;        /**< CALIBRATE: the face taken, its |g|, mg */
 } naf_live_t;
-
-/** @brief The face's own state that node_rface.c keeps. */
-typedef struct {
-    uint8_t  axis;      /**< NODE AXIS in force */
-    uint8_t  arc_deg;   /**< ARC SCALE in force */
-    bool     linked;    /**< a panel is linked */
-    uint32_t hold_ms;   /**< the middle held so far, 0 none */
-    bool     msg;       /**< a ZERO's message stands */
-    uint8_t  zero;      /**< naf_zero_t of the last ZERO */
-    uint16_t batt_mv;   /**< the cell, mV */
-} naf_face_t;
 
 /** @brief CALIBRATE's progress. */
 typedef struct {
@@ -218,58 +200,6 @@ dial_text_id_t naf_cal_name(unsigned step);
 int32_t naf_edge_mm10(float deg, uint16_t len_mm);
 
 /**
- * @brief The ring of the angle: |angle| / ARC SCALE of half a turn from 12
- *        o'clock, clockwise for a positive angle, no longer than half a
- *        turn.
- * @param s       the scene; ring 0 is set
- * @param deg     the angle, °
- * @param arc_deg ARC SCALE, °
- * @param color   ui_color_id_t
- */
-void naf_angle_ring(dial_scene_t *s, float deg, uint8_t arc_deg,
-                    uint8_t color);
-
-/**
- * @brief A hold's progress: the first ring after the face's own rings,
- *        hold_ms of 1,000ms, in TEXT.  Nothing under NAF_HOLD_SHOW_MS or
- *        with every ring in use.
- * @param s       the scene
- * @param hold_ms the middle held so far, ms
- */
-void naf_hold_ring(dial_scene_t *s, uint32_t hold_ms);
-
-/**
- * @brief The ANGLE face's body, rings and hints; the caller sets the
- *        title and the furniture.
- * @param s    the scene
- * @param lang RCNODE_LANG_*
- * @param f    the face's state
- * @param a    the readings
- */
-void naf_angle(dial_scene_t *s, uint8_t lang, const naf_face_t *f,
-               const naf_live_t *a);
-
-/**
- * @brief A CALIBRATE face: a step under way or taken, or the result.
- * @param s    the scene; the caller's furniture stays, the pill goes
- * @param lang RCNODE_LANG_*
- * @param c    the progress
- * @param a    the readings: the face's still time, spread and |g|
- */
-void naf_cal(dial_scene_t *s, uint8_t lang, const naf_cal_t *c,
-             const naf_live_t *a);
-
-/**
- * @brief LENGTH's value face: 0 to 500mm, the step at the value, the value
- *        before.
- * @param s    the scene
- * @param lang RCNODE_LANG_*
- * @param mm   the value on the face
- * @param was  the value on entry
- */
-void naf_len_face(dial_scene_t *s, uint8_t lang, uint16_t mm, uint16_t was);
-
-/**
  * @brief The words of the ANGLE SETUP rows and values (NODE AXIS, LENGTH,
  *        ARC SCALE, AUTO OFF, DIM AFTER, ORIENTATION, CALIBRATE).
  * @{ */
@@ -301,21 +231,6 @@ const char *naf_row_cal(uint8_t lang);
  * @param n    its size
  */
 void naf_value(uint8_t lang, char kind, unsigned v, char *buf, size_t n);
-
-/**
- * @brief A power message of the latch as its face: the switch-off's warning
- *        (blinking, DIAL_OFF_WARN) and choice (DIAL_OFF_ASK), BATTERY EMPTY,
- *        SWITCHING OFF, and ON USB.  The caller's furniture stays; the pill
- *        goes.
- * @param s       the scene
- * @param lang    RCNODE_LANG_*
- * @param o       the latch's output; o->msg is not NCORE_LM_NONE
- * @param title   the node's title, "ANGLE-3A10"
- * @param batt_mv the cell, mV
- * @param now_ms  the clock: the warning's blink, 500ms red and 500ms dark
- */
-void naf_power(dial_scene_t *s, uint8_t lang, const ncore_latch_out_t *o,
-               const char *title, uint16_t batt_mv, uint32_t now_ms);
 
 #ifdef __cplusplus
 }

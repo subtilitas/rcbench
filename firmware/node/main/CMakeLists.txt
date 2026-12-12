@@ -15,15 +15,23 @@ set(REQS rcnode vibe ina228 adxl345 devota gfx bt nvs_flash esp_adc esp_timer co
 # images the balance role beside it, chosen at the start (node_role.c).
 if(CONFIG_RCNODE_ROLE_SERVO)
     # The remote servo node's ES3C28P: the link to its Core2350B, the
-    # policy, the poll and the safety pins (node_srv.h).
+    # policy, the poll and the safety pins (node_srv.h), and its screen:
+    # the bindings, the model and layout, the drawing, the touch and the
+    # display task (node_srv_view.h); the central's channel stream and its
+    # writes (node_srv_win.h, node_srv_chan.h); the page tunnel
+    # (node_srv_tun.h, node_srv_tunq.h).
     list(APPEND SRCS node_srv.c node_srv_link.c node_srv_hb.c
-                     node_srv_policy.c node_srv_poll.c)
+                     node_srv_policy.c node_srv_poll.c node_srv_bind.c
+                     node_srv_view.c node_srv_draw.c node_srv_touch.c node_srv_rail.c node_srv_pw.c
+                     node_srv_disp.c node_srv_frame.c node_srv_ask.c node_srv_win.c
+                     node_srv_chan.c node_srv_tun.c node_srv_tunq.c)
 else()
     list(APPEND SRCS node_pwr.c node_pwr_sens.c)
     if(CONFIG_RCNODE_BOARD_C6_ZERO)
         # The battery is part of the balance role's ADC stream (node_bal.c);
         # an ADXL345 found at start takes the role over (node_b345.c).
-        list(APPEND SRCS node_bal.c node_b345.c)
+        # The board's WS2812 shows the link (node_led.c).
+        list(APPEND SRCS node_bal.c node_b345.c node_led.c)
     endif()
 endif()
 if(CONFIG_RCNODE_BOARD_WS185 OR CONFIG_RCNODE_BOARD_C6147)
@@ -35,14 +43,17 @@ if(CONFIG_RCNODE_BOARD_WS185 OR CONFIG_RCNODE_BOARD_C6147)
     else()
         list(APPEND SRCS node_c6147.c)
     endif()
-    list(APPEND SRCS node_ws185_pwr.c node_ang.c node_ang_policy.c)
-    # Its round faces (METER and EXTREMES in node_rmeter.c, the ANGLE and
-    # power faces in node_aface.c) and touch zones, the values' model and
-    # the run's totals, the TMP1075s and the LED strip, as the display
-    # node's.
-    list(APPEND SRCS node_rface.c node_rmeter.c node_aface.c node_rdisp.c
-                     node_setup.c node_vmodel.c node_graph.c node_temp.c
-                     node_light.c node_strip.c node_strip_rmt.c)
+    list(APPEND SRCS node_ws185_pwr.c node_ang.c node_ang_bus.c
+        node_ang_policy.c node_ang_rcal.c)
+    # The screens in the bench's menu style (node_bui.h) with the rows,
+    # readings and angle settings they share (node_rface.c, node_aface.c),
+    # the values' model and the run's totals, the TMP1075s and the LED
+    # strip, as the display node's.
+    list(APPEND SRCS node_bui.c node_bui_set.c node_bui_page.c
+                     node_bui_ang.c node_bui_keys.c node_rface.c
+                     node_aface.c node_rdisp.c node_setup.c node_vmodel.c
+                     node_graph.c node_temp.c node_light.c node_strip.c
+                     node_strip_rmt.c)
 endif()
 if(CONFIG_RCNODE_BOARD_ES3C28P AND NOT CONFIG_RCNODE_ROLE_SERVO)
     # The display node: the screens' models (values and graph) and their
@@ -56,6 +67,10 @@ endif()
 idf_component_register(SRCS ${SRCS}
                        INCLUDE_DIRS "."
                        PRIV_REQUIRES ${REQS})
+# The servo outputs' GPIOs of boards 3 and 4 (rsn_pins.h, rsn9_pins.h):
+# headers alone, nothing of shared/outputs is compiled here.
+target_include_directories(${COMPONENT_LIB} PRIVATE
+                           "${CMAKE_CURRENT_LIST_DIR}/../../../shared/outputs/include")
 # Stricter than ESP-IDF's default.  -Wconversion on every file but
 # node_ble.c: NimBLE's os_mbuf.h trips it in an inline function each file
 # that includes it compiles.

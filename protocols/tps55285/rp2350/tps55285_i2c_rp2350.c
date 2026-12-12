@@ -104,13 +104,14 @@ tps55285_i2c_err_t tps55285_i2c_rp2350_open(unsigned sda, unsigned scl,
                                             uint8_t addr,
                                             tps55285_target_t *model)
 {
-    if ((sda & 1u) != 0u || scl != sda + 1u || scl >= NUM_BANK0_GPIOS)
+    const int pair = tps55285_i2c_rp2350_pair(sda, scl);
+    if (pair < 0 || sda >= NUM_BANK0_GPIOS || scl >= NUM_BANK0_GPIOS)
         return TPS55285_I2C_E_PINS;
     if (addr > 0x7Fu || (addr & 0x78u) == 0u || (addr & 0x78u) == 0x78u)
         return TPS55285_I2C_E_ADDR;
     if (model == NULL)
         return TPS55285_I2C_E_MODEL;
-    const unsigned block = (sda >> 1) & 1u;
+    const unsigned block = (unsigned)pair;
     unit_t *u = &s_unit[block];
     if (u->open)
         return TPS55285_I2C_E_BUSY;

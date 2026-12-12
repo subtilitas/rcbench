@@ -31,7 +31,8 @@ test('the first screen lists 4 tasks in order, the C6 radio repair last; the Cor
   expect(ids).toEqual(['panel', 'iomcu', 'wireless', 'c6']);
   await expect(page.locator('#tiles')).toContainText(label(page, 'Repair', 'reparieren'));
   await page.locator('[data-task="iomcu"]').click();
-  await expect(page.locator('[data-board]')).toHaveCount(2);
+  await expect(page.locator('[data-board]')).toHaveCount(3);
+  await expect(page.locator('[data-board="iomcu-rsn9"]')).toHaveCount(1);
   await expect(page.locator('[data-board="core2350b"]')).toHaveCount(0);
 });
 

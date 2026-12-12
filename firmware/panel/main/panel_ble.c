@@ -436,13 +436,17 @@ static void put_params(uint16_t conn, bleu_evt_t *e)
 
 /**
  * @brief A notification, flattened and cut into events of BLEU_EVT_DATA
- *        bytes, in order.
+ *        bytes, in order; each carries its offset (h2) and the
+ *        notification's number (h3), so a joiner tells one notification's
+ *        slices from the next one's.
  * @param ev    NimBLE's notification event.
  * @param token The connection's connect token.
  */
 static void notify_events(const struct ble_gap_event *ev, uint16_t token)
 {
     static uint8_t flat[BLE_NOTIFY_MAX];  /* the host task's own */
+    static uint16_t s_note;               /* the notifications, counted */
+    ++s_note;
     uint16_t len = 0u;
     if (ble_hs_mbuf_to_flat(ev->notify_rx.om, flat, sizeof(flat), &len)
         != 0) {
@@ -455,6 +459,8 @@ static void notify_events(const struct ble_gap_event *ev, uint16_t token)
         e.token = token;
         e.conn = ev->notify_rx.conn_handle;
         e.h1 = ev->notify_rx.attr_handle;
+        e.h2 = at;          /* the slice's offset in the notification */
+        e.h3 = s_note;      /* which notification it belongs to */
         e.len = (uint8_t)((len - at) < BLEU_EVT_DATA ? (len - at)
                                                      : BLEU_EVT_DATA);
         memcpy(e.data, &flat[at], e.len);
@@ -486,8 +492,8 @@ static void log_desc(const char *what, const struct ble_gap_conn_desc *d)
 /**
  * @brief Name a connect the C6's controller refused for want of a link:
  *        HCI 0x09 (connection limit exceeded) or 0x07 (memory capacity
- *        exceeded).  A C6 image built without CONFIG_BT_LE_MAX_CONNECTIONS=6
- *        holds 5 or 3 links, the esp_hosted default, and reports the same
+ *        exceeded).  A C6 image built without CONFIG_BT_LE_MAX_CONNECTIONS=8
+ *        holds 6, 5 or 3 links, the esp_hosted default, and reports the same
  *        esp_hosted version as the panel's image: the C6 RADIO row offers
  *        the reinstall then.
  * @param status NimBLE's status of the connect.

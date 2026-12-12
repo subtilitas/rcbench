@@ -16,6 +16,7 @@
 #include "link_pages.h"
 #include "out_board_rbmod.h"
 #include "out_board_rsn.h"
+#include "out_board_rsn9.h"
 #include "out_pwm_map.h"
 #include "outputs_pages.h"
 
@@ -125,6 +126,9 @@ static const outbind_board_t k_boards[] = {
     /* Pads on 4 edges: no two-row shape and no pad list (out_board_rsn.c). */
     { OUTBIND_BOARD_RSN, "RSN", outbind_rsn_pins, OUTBIND_RSN_PIN_COUNT, true,
       NULL, NULL, 0u, &outbind_rsn_roles },
+    /* An RP2354B on the carrier: no header shape either (out_board_rsn9.c). */
+    { OUTBIND_BOARD_RSN9, "RSN9", outbind_rsn9_pins, OUTBIND_RSN9_PIN_COUNT,
+      true, NULL, NULL, 0u, &outbind_rsn9_roles },
 };
 
 _Static_assert(OUTBIND_RBMOD_PIN_COUNT <= OUTBIND_PINS,
@@ -132,6 +136,9 @@ _Static_assert(OUTBIND_RBMOD_PIN_COUNT <= OUTBIND_PINS,
 _Static_assert(OUTBIND_RSN_PIN_COUNT <= OUTBIND_PINS
                    && OUTBIND_RSN_PIN_COUNT <= LINK_CAT_PINS,
                "the node's catalogue fits OUTBIND_PINS and the page");
+_Static_assert(OUTBIND_RSN9_PIN_COUNT <= OUTBIND_PINS
+                   && OUTBIND_RSN9_PIN_COUNT <= LINK_CAT_PINS,
+               "the rsn9 catalogue fits OUTBIND_PINS and the page");
 
 /**
  * @brief One board learned over the link, for an IOmcu this build ships no

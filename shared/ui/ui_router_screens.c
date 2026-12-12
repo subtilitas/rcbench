@@ -19,6 +19,7 @@
 #include "busfault_screen.h"
 #include "coproc_update_screen.h"
 #include "files_screen.h"
+#include "iomcu_screen.h"
 #include "layout_screen.h"
 #include "log_viewer_screen.h"
 #include "motor_screen.h"
@@ -44,7 +45,8 @@
  * from the supply row of LIMIT RUN's and RUDDER AUTO's READY cards; SETUP
  * from the ANGLE SOURCE list's AS5600 entry on RUDDER, RUDDER AUTO, TEST
  * and LIMIT RUN, from the red METER row of LIMIT RUN's and RUDDER AUTO's
- * READY cards and from IMU's IMU SETTINGS; SETUP's SD
+ * READY cards, from IMU's IMU SETTINGS and from MOTOR & ESC > BALANCE's
+ * BALANCE NODE; SETUP's SD
  * CARD list from the footer's SETTINGS on LOGS and FILES; WI-FI from
  * UPDATES' button and LOGS' WI-FI button; SEARCH from the scan and bound
  * rows of SETUP > WIRELESS; LOAD SETTINGS from SETUP > SD CARD's row of that
@@ -75,6 +77,7 @@ static const struct {
     { SCREEN_SETUP,   SCREEN_SERVO_RAUTO },
     { SCREEN_SETUP,   SCREEN_SERVO_TEST },
     { SCREEN_SETUP,   SCREEN_SERVO_LIMRUN },
+    { SCREEN_SETUP,   SCREEN_MOTOR },
     { SCREEN_WIFI,    SCREEN_UPDATES },
     { SCREEN_WIFI,    SCREEN_LOGS },
     { SCREEN_SETUP,   SCREEN_LOGS },
@@ -134,6 +137,7 @@ const ui_screen_t *ui_router_screen(ui_screen_id_t id)
     case SCREEN_SET_LOAD:     return sbk_screen();
     case SCREEN_SCAN_CODE:    return scanner_code_screen();
     case SCREEN_ABOUT:        return about_screen();
+    case SCREEN_IOMCU:        return iomcu_screen();
     default:              return overview_screen();
     }
 }
@@ -147,6 +151,7 @@ void ui_router_screens_invalidate(void)
     settings_screen_invalidate();
     sbk_screen_invalidate();
     scanner_code_invalidate();
+    iomcu_screen_invalidate();
     about_screen_invalidate();
     analyser_invalidate();
     balance_invalidate();

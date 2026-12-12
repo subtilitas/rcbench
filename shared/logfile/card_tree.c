@@ -41,7 +41,7 @@ card_dir_t card_make_dirs(const char *dir, card_make_fn make, void *ctx)
 /**
  * @brief The deepest folder of each area the bench keeps its own files in
  *        (card_bench_dir()): the programmers' CONF folders, the balance
- *        node's folder and the settings' folder.
+ *        node's folder, the settings' folder and the logic analyser's.
  *
  * A log folder in an area (BENCH/KST, BENCH/BALANCE) or below is refused.
  */
@@ -54,6 +54,7 @@ static const char *const k_bench_own[] = {
     CARD_PRINTER_CONF,
     CARD_BALANCE,
     CARD_SETUP,
+    CARD_LA,
 };
 
 const char *card_bench_dir(size_t i)

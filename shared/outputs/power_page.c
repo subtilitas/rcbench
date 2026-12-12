@@ -198,6 +198,15 @@ uint8_t power_write(power_page_t *p, uint8_t off, uint8_t n,
         || (rail_on && (powered & ctx->throttle) != 0u)) {
         return (uint8_t)LINK_NACK_BAD_VALUE;
     }
+    /* No port the BEC check found a source on is switched on: a new bit
+     * with the rail on, or RAIL 1 with the bit kept.  A port on already
+     * stays as it is. */
+    const uint16_t lit = (rail != 1u) ? 0u
+                         : (p->fitted != 0u) ? (uint16_t)(want & p->fitted)
+                                             : (uint16_t)LINK_PW_PORT_ALL;
+    if ((lit & (uint16_t)~power_port_on(p) & p->bec) != 0u) {
+        return (uint8_t)LINK_NACK_BAD_VALUE;
+    }
     if ((rail_on || new_bit) && (!ctx->beat_alive || !p->chip_ok)) {
         return (uint8_t)LINK_NACK_NOT_ARMED;
     }
@@ -209,6 +218,13 @@ uint8_t power_write(power_page_t *p, uint8_t off, uint8_t n,
     }
     take(p, rail == 1u, want);
     return 0u;
+}
+
+void power_clear(power_page_t *p, uint16_t bits)
+{
+    if (p != NULL) {
+        take(p, p->rail, (uint16_t)(p->want & (uint16_t)~bits));
+    }
 }
 
 void power_read(const power_page_t *p, uint8_t off, uint8_t n,

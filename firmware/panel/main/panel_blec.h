@@ -23,6 +23,7 @@
  * | 4 | a wireless device's update | panel_devupd.c |
  * | 5 | the label printer | a stub in panel_blec.c: no machine, no action |
  * | 6 | the angle node | panel_ang.c |
+ * | 7 | the servo node | panel_srv.c |
  *
  * A BLEU_ACT_WRITE_EXT (bleu_send_ext()) or BLEU_ACT_WRITE_NR_EXT
  * (bleu_send_ext_nr()) carries no bytes: the task asks the action's owner
@@ -46,8 +47,10 @@
 #define PANEL_BLEC_UPD 4u
 /** @brief The label printer. */
 #define PANEL_BLEC_PRINT 5u
-/** @brief The angle node's owner (ang_node.h, ANG_BLE_OWNER): the last. */
+/** @brief The angle node's owner (ang_node.h, ANG_BLE_OWNER). */
 #define PANEL_BLEC_ANG 6u
+/** @brief The servo node's owner (srv_node.h, SRV_BLE_OWNER): the last. */
+#define PANEL_BLEC_SRV 7u
 
 /**
  * @brief Start the task, once, after every client's start function.  Later

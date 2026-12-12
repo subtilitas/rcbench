@@ -31,9 +31,12 @@
  *   | not linked | red | amber | amber |
  *   | the hinge of NODE AXIS too steep (RCNODE_ANF_STEEP_X or _Y) | red | red | amber |
  *   | not calibrated (RCNODE_ANF_UNCAL) | red | amber | amber |
+ *   | warming up (RCNODE_ANF_WARMING) | amber | amber | amber |
  *   | its cell low (RCNODE_ST_BAT_LOW) | amber | amber | amber |
  *
- * Red refuses ARM + START; amber refuses nothing.  RUDDER has no ARM +
+ * Red refuses ARM + START; amber refuses nothing.  A warming node is no
+ * error: its angle drifts up to about 0.5° in the first 3min, so the run
+ * goes, the row says why its angle may move, and ZERO waits.  RUDDER has no ARM +
  * START: it drives without an angle, so its row is amber at most.  Each
  * text is longer than a row's 20 cells: the row shows its tag (ready_tag(),
  * `HINGE TOO STEEP`), the alert band the whole text.
@@ -320,6 +323,9 @@ rdy_state_t angle_node_state(bool hard, const char **why)
          * it (owner decision Q5). */
         w = TR(RA_NODE_UNCAL);
         st = hard ? RDY_BAD : RDY_WARN;
+    } else if (v->fresh && (v->flags & RCNODE_ANF_WARMING) != 0u) {
+        w = TR(RA_NODE_WARM);
+        st = RDY_WARN;
     } else if (v->bat_known && (v->bat_flags & RCNODE_ST_BAT_LOW) != 0u) {
         w = TR(RA_NODE_BAT);
         st = RDY_WARN;

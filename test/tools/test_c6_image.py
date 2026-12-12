@@ -113,15 +113,15 @@ def test_the_sdkconfig_names_what_it_lacks():
     assert c6.sdkconfig_missing(sdk) == [
         "CONFIG_BT_LE_HCI_INTERFACE_USE_RAM=y"]
     assert len(c6.sdkconfig_missing("")) == len(c6.NEEDED)
-    three = GOOD_SDK.replace("CONFIG_BT_LE_MAX_CONNECTIONS=6",
+    three = GOOD_SDK.replace("CONFIG_BT_LE_MAX_CONNECTIONS=8",
                              "CONFIG_BT_LE_MAX_CONNECTIONS=3")
-    assert c6.sdkconfig_missing(three) == ["CONFIG_BT_LE_MAX_CONNECTIONS=6"]
+    assert c6.sdkconfig_missing(three) == ["CONFIG_BT_LE_MAX_CONNECTIONS=8"]
 
 
 def test_the_committed_settings_are_held_by_needed():
     """Every line of firmware/c6/sdkconfig.rcbench is a NEEDED setting."""
     have = c6.settings_of(c6.RCBENCH.read_text())
-    assert have == {"CONFIG_BT_LE_MAX_CONNECTIONS": "6"}
+    assert have == {"CONFIG_BT_LE_MAX_CONNECTIONS": "8"}
     for k, v in have.items():
         assert c6.NEEDED[k] == v
     block = c6.rcbench_defaults(c6.RCBENCH.read_text())
@@ -212,7 +212,7 @@ def tree(tmp_path, monkeypatch):
     (comp / "slave" / c6.TARGET_DEFAULTS).write_text(
         "CONFIG_BT_ENABLED=y\n")
     rcbench = tmp_path / "sdkconfig.rcbench"
-    rcbench.write_text("# the panel's\nCONFIG_BT_LE_MAX_CONNECTIONS=6\n")
+    rcbench.write_text("# the panel's\nCONFIG_BT_LE_MAX_CONNECTIONS=8\n")
     monkeypatch.setattr(c6, "RCBENCH", rcbench)
     pin = tmp_path / "idf_component.yml"
     pin.write_text(PIN_YML)
@@ -231,7 +231,7 @@ def test_prepare_and_check_name_the_images(tree):
     assert (proj / "CMakeLists.txt").is_file()
     defaults = c6.settings_of((proj / c6.TARGET_DEFAULTS).read_text())
     assert defaults == {"CONFIG_BT_ENABLED": "y",
-                        "CONFIG_BT_LE_MAX_CONNECTIONS": "6"}
+                        "CONFIG_BT_LE_MAX_CONNECTIONS": "8"}
     assert (comp / "slave" / c6.TARGET_DEFAULTS).read_text() == \
         "CONFIG_BT_ENABLED=y\n"
     (proj / "sdkconfig").write_text(GOOD_SDK)
@@ -263,7 +263,7 @@ def test_prepare_writes_the_settings_without_target_defaults(tree):
     (comp / "slave" / c6.TARGET_DEFAULTS).unlink()
     c6.prepare(comp, proj)
     assert c6.settings_of((proj / c6.TARGET_DEFAULTS).read_text()) == {
-        "CONFIG_BT_LE_MAX_CONNECTIONS": "6"}
+        "CONFIG_BT_LE_MAX_CONNECTIONS": "8"}
 
 
 def test_prepare_refuses_a_setting_needed_does_not_hold(tree):
@@ -458,3 +458,23 @@ def test_a_wrong_call_prints_the_usage():
     """A wrong call prints the usage."""
     assert c6.main([]) == 2
     assert c6.main(["build", "x"]) == 2
+
+
+def test_the_servo_node_image_needs_its_record_of_kind_0():
+    """The servo node's record names kind 0; no record is refused."""
+    srv = image(chip=c6.CHIP_ESP32S3, version="0.23.12",
+                project="rcbench-node", kind=0)
+    assert "node-srv 0.23.12" in c6.check_device(
+        "node-srv", srv, "0.23.12", 4096)
+    # The record the servo build lost: nothing after the descriptor.
+    bare = image(chip=c6.CHIP_ESP32S3, version="0.23.12",
+                 project="rcbench-node")
+    with pytest.raises(c6.C6Error, match="no role"):
+        c6.check_device("node-srv", bare, "0.23.12", 4096)
+    # The display node's image is not the servo node's, nor the reverse.
+    disp = image(chip=c6.CHIP_ESP32S3, version="0.23.12",
+                 project="rcbench-node", kind=4)
+    with pytest.raises(c6.C6Error, match="role is kind 4"):
+        c6.check_device("node-srv", disp, "0.23.12", 4096)
+    with pytest.raises(c6.C6Error, match="role is kind 0"):
+        c6.check_device("node-display", srv, "0.23.12", 4096)

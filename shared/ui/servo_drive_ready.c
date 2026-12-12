@@ -92,6 +92,7 @@
 #include "prog_registry.h"
 #include "servo_angle_pick.h"
 #include "servo_limrun.h"
+#include "servo_node_target.h"
 #include "settings.h"
 #include "supply_screen.h"
 #include "ui_plot.h"
@@ -443,7 +444,9 @@ static void arm_row(rdy_row_t *r)
     }
     if (svs_arm_locked()) {
         r->st = (uint8_t)RDY_BAD;
-        ready_set_why(r, prog_holds() ? prog_reg_hold_alert()
+        const char *node = servo_node_target_arm_refusal();
+        ready_set_why(r, node != NULL ? node
+                         : prog_holds() ? prog_reg_hold_alert()
                          : servo_limrun_running(&s.lim)
                              ? ui_servo_str(SERVO_STR_START_LIMIT_RUNS)
                              : ui_servo_str(SERVO_STR_START_AUTO_RUNS));
@@ -519,7 +522,12 @@ static bool live_zero_take(void)
         return imu_view_zero();
     }
     if (enc_src() == SERVO_ANGLE_NODE) {
-        /* The node's ZERO: the panel's, and RCNODE_OP_ZERO to the node. */
+        /* The node's ZERO: the panel's, and RCNODE_OP_ZERO to the node.
+         * Refused while the node warms up, and the band says why. */
+        if (wireless_ang_warming()) {
+            ui_router_set_alert(TR(ANODE_LOCK_WARMING));
+            return false;
+        }
         return wireless_ang_zero();
     }
     if (!drive_enc_center_take()) {
@@ -590,6 +598,14 @@ bool drive_ready_row(int i, rdy_row_t *r)
 
 const char *drive_hold_blocked(int *row)
 {
+    /* A node target: refused, never a local output instead. */
+    const char *node = servo_node_target_arm_refusal();
+    if (node != NULL) {
+        if (row != NULL) {
+            *row = (int)DRR_ARM;
+        }
+        return node;
+    }
     const int n = drive_ready_count();
     for (int i = 0; i < n; ++i) {
         rdy_row_t r;
