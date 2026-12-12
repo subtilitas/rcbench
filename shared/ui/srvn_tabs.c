@@ -282,12 +282,12 @@ static void pass_flags(gfx_canvas_t *c, bool counts)
     const srv_view_t *v = &sn.view;
     char t[64];
     if (counts) {
-        snprintf(t, sizeof(t), TR(SVN_GLITCHES), (unsigned)v->w.pass.glitches);
+        snprintf(t, sizeof(t), TR(SVN_GLITCHES), (unsigned)v->w.pst.glitches);
     } else {
         snprintf(t, sizeof(t), "%s", TR(SVN_GLITCHES_NONE));
     }
     cell(c, C_CH_X, 280, SN_BTN_Y, 22, t, UI_FONT_LABEL,
-         counts && v->w.pass.glitches != 0u ? UI_WARN : UI_TEXT_DIM, GFX_ALIGN_LEFT);
+         counts && v->w.pst.glitches != 0u ? UI_WARN : UI_TEXT_DIM, GFX_ALIGN_LEFT);
     const uint8_t fl = srvn_win(v) ? v->w.win.flags : 0u;
     const char *what = !srvn_win(v) ? k_none
                        : (fl & RCNODE_SWF_PASS) == 0u       ? TR(SVN_CAP_NO_PASS)
@@ -346,7 +346,7 @@ void sn_draw_pass(gfx_canvas_t *c)
              in != 0u && out != 0u && out != in ? UI_WARN : UI_TEXT_DIM, GFX_ALIGN_RIGHT);
         pulse_bar(c, P_BAR_X, P_BAR_W, y, h, in, out,
                   src == RCNODE_SSRC_BENCH ? UI_WARN : UI_ACCENT);
-        const rcnode_srv_in_t *pi = &v->w.pass.in[k];
+        const rcnode_srv_in_t *pi = &v->w.pst.in[k];
         cell(c, P_RATE_X, P_RATE_W, y, h,
              counts ? rate_text(pi->period_us, t, sizeof(t)) : k_none, UI_FONT_LABEL,
              UI_TEXT, GFX_ALIGN_RIGHT);
@@ -655,7 +655,7 @@ void sn_draw_channel(gfx_canvas_t *c)
                                                 : k_none, UI_VOLT);
     figure(c, x1, y0 + 116, TR(SVN_L_CRIT), "4.00A", UI_TEXT_DIM);
     const bool counts = srvn_pass(v, sn.view_ms);
-    const rcnode_srv_in_t *pi = &v->w.pass.in[k];
+    const rcnode_srv_in_t *pi = &v->w.pst.in[k];
     if (counts) {
         snprintf(t, sizeof(t), TR(SVN_CV_COUNTS), rate_text(pi->period_us, u, sizeof(u)),
                  (unsigned)pi->missed, (unsigned)pi->frames);

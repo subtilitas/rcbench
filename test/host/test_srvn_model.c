@@ -52,8 +52,8 @@ TEST_CASE(figures_show_only_while_the_window_is_fresh)
     CHECK(!srvn_up(&v));
     CHECK(!srvn_win(&v));
     linked(&v);
-    v.w.have_pass = true;
-    v.w.pass_ms = 1000u;
+    v.w.have_pst = true;
+    v.w.pst_ms = 1000u;
     CHECK(srvn_pass(&v, 1000u + SRVN_PASS_STALE_MS - 1u));
     CHECK(!srvn_pass(&v, 1000u + SRVN_PASS_STALE_MS));
     CHECK(!srvn_win(NULL));

@@ -29,8 +29,8 @@ bool srvn_win(const srv_view_t *v)
 
 bool srvn_pass(const srv_view_t *v, uint32_t now_ms)
 {
-    return srvn_win(v) && v->w.have_pass
-           && (uint32_t)(now_ms - v->w.pass_ms) < SRVN_PASS_STALE_MS;
+    return srvn_win(v) && v->w.have_pst
+           && (uint32_t)(now_ms - v->w.pst_ms) < SRVN_PASS_STALE_MS;
 }
 
 bool srvn_armed(const srv_view_t *v)
