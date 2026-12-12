@@ -157,7 +157,31 @@ history is in git.
   asker reads its end. A central's ON needs an ARM held on the node's card on
   its own link; the console's `srv ka on` never stands in for it, while it
   stands or after, and the card's acceptance ends with the central's link.
-
+- Models for the aerobatic model's films, in `hardware/mechanical/models/`:
+  `casing/kst_x10_holder.step` and `.stl`, a tray the bench stands in with
+  a tower that holds a KST X10 for the intake run (printed, PETG);
+  `parts/gm861s.step`, the GM861S QR scanner module, and
+  `parts/gm861s_lead.step`, its 300 lead to the panel's P3;
+  `parts/servo_extension_jr_1000.step`, a 1000 JR extension lead from J1
+  (PROG PORT) or J2 to a servo in the model. Renders in
+  `hardware/mechanical/renders/`.
+- `hardware/mechanical/models/`: the ADXL345 balance node
+  ([Nodes-adxl345](docs/Nodes-adxl345.md)) in the Extra 2m model for
+  propeller balancing. Printed parts, STEP and STL:
+  `casing/balance_sensor_case` and `balance_sensor_lid` (the GY-291
+  breakout, screwed to the firewall's back face between the 4 motor
+  standoffs with 2 screws ST2.2 x 6.5, X across the shaft),
+  `casing/balance_node_case` and `balance_node_lid` (black: ESP32-C6-Zero,
+  CD42 module and a 300mAh cell, loose on the battery tray). A Cat 5e
+  lead of 4 twisted pairs joins them, soldered at both ends; a wire from
+  the C6's USB VBUS to the CD42's VIN charges the cell over USB.
+  `parts/balance_node_extra_2m.step` places all of it in the frame of
+  `extra_2m.step`. Boards and cells: `pcb/gy291_adxl345` (generic),
+  `parts/lipo_602030_300mah`.
+- `hardware/mechanical/models/parts/propeller_21x10e.step`: the Extra 2m
+  model's 21 x 10in propeller in detail, the blade from APC's published
+  geometry (mean of its 20x10E and 22x10E scaled to 21in), in the frame
+  of `extra_2m.step`.
 - The rsn9 carrier (board 4) passes the receiver inputs IN1 to IN9 through
   to the servo outputs S1 to S9, as board 3 does: link protocol 4.46
   serves PASS (0x41) and PASS_STAT (0x42) on board 4 with board 3's
@@ -265,6 +289,17 @@ history is in git.
 
 ### Changed
 
+- `hardware/mechanical/models/parts/extra_2m.step`: the 5 servos are the
+  KST A20-4515 (`parts/kst_a20_4515.step` without its lead) in mounts,
+  tray and blocks cut to its case; 633 solids instead of 343, 56.3MB;
+  6098g, CG 155.9 behind the wing root's leading edge. Renders
+  `renders/parts/extra_2m_*.png` redrawn.
+- `hardware/mechanical/models/parts/extra_2m.step`: the propeller is the
+  detailed `propeller_21x10e`, its hub seated on the spinner backplate
+  (hub middle at x -466.35 instead of -484), on the prop adapter's shaft
+  with an M10 nut and washer; the spinner's blade openings move with
+  it; 343 solids instead of 341. `parts/propeller_21x10e.step` moves
+  with the hub. Renders `renders/parts/extra_2m_*.png` redrawn.
 - CI gives the host suite coverage job 30min, not 20min, and the cppcheck
   job 45min, not 30min. On 2026-12-12 coverage ran 15min to over 20min and
   cppcheck 7min to over 30min on GitHub's runners.
@@ -290,6 +325,12 @@ history is in git.
   `test/host/video_rauto.c`. The host renderers keep their
   `RCBENCH_VIDEO_*` inputs, which those tools use. The tool tests install
   no numpy.
+- `hardware/mechanical/models/parts/extra_2m.step`: the canopy is a
+  removable hatch (frame cut from the top skin, plywood doubler, 2 steel
+  dowels at the front, a spring latch at the rear, rails, a dowel socket
+  and a latch keeper) and the cowl is held by 3 M3 button head screws
+  with washers in T-nuts on a plywood ring on the firewall; 341 solids
+  instead of 315. Renders `renders/parts/extra_2m_*.png` redrawn.
 - The angle node's home hides ZERO and SETUP. On the round 1.85 a tap
   anywhere shows them; on the C6-1.47 a 5s hold does, with a bar of its
   progress, and a release before 5s cancels it. The touch that shows them
