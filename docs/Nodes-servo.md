@@ -340,7 +340,11 @@ After SRV_WINREP the node sends every channel's last window and the
 inputs' counts on STREAM until the link ends (`node_srv_win.c`). It fills
 them from the pages the poll reads: PASS and SENSE_WIN_A/B every 50ms,
 PASS_STAT every 500ms, POWER every 10ms on board 4 from protocol 4.44
-([The pages it reads](#the-pages-it-reads)).
+([The pages it reads](#the-pages-it-reads)). STREAM's seq counts these
+packets as it counts the frames: one number across `RCNODE_T_SRV`,
+`RCNODE_T_SRV_PW`, `RCNODE_T_SRV_WIN` and `RCNODE_T_SRV_PASS`, taken only
+for a packet that goes out. The panel counts a gap in it as a lost
+packet; STATUS has its own seq.
 
 | Packet | Bytes | Every | ATT MTU |
 | --- | ---: | --- | ---: |

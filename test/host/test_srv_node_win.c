@@ -240,6 +240,38 @@ TEST_CASE(a_refused_rate_change_goes_no_more)
     CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_WINREP, 0u), 0u);
 }
 
+/* One SRV_PASS from the node, on the STREAM seq. */
+static void send_pass(rig_t *g)
+{
+    rcnode_srv_pass_t p;
+    memset(&p, 0, sizeof p);
+    p.hdr.seq = g->seq++;
+    uint8_t b[RCNODE_SRV_PASS_LEN];
+    CHECK_EQ(rcnode_enc_srv_pass(&p, b, sizeof b), sizeof b);
+    notify_cut(g, b, sizeof b);
+}
+
+TEST_CASE(frames_windows_and_pass_share_one_seq_and_lose_nothing)
+{
+    /* Codex #1156: SRV_WIN and SRV_PASS take the STREAM seq too, so each
+     * counted as a lost frame. */
+    static rig_t g;
+    up_streaming(&g, 50u, 1u);
+    for (unsigned s = 0; s < 3u; ++s) {
+        run_framed(&g, 1000u, RCNODE_SRV_SAFE);
+        send_pass(&g);
+        status(&g, 4000u, 0u);         /* STATUS counts its own seq */
+    }
+    CHECK(g.c.wm.wins >= 50u);
+    CHECK(g.c.frames >= 30u);
+    CHECK_EQ(g.c.lost, 0u);
+    CHECK_EQ(g.c.bad, 0u);
+    /* One packet missing, a window between frames: one lost. */
+    ++g.seq;
+    run_framed(&g, 300u, RCNODE_SRV_SAFE);
+    CHECK_EQ(g.c.lost, 1u);
+}
+
 TEST_CASE(offs_go_before_the_keepalive_and_are_owed_again)
 {
     static rig_t g;
@@ -438,6 +470,7 @@ int main(void)
     RUN(an_arm_owed_goes_at_299ms_of_stream_age_and_not_at_300);
     RUN(a_timed_out_rate_change_goes_again);
     RUN(a_refused_rate_change_goes_no_more);
+    RUN(frames_windows_and_pass_share_one_seq_and_lose_nothing);
     RUN(offs_go_before_the_keepalive_and_are_owed_again);
     RUN(ons_and_channel_writes_go_once_in_their_order);
     RUN(a_stop_drops_the_ons_owed_and_keeps_the_offs);

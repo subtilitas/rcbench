@@ -132,11 +132,14 @@ static void win_step(uint32_t now)
         s_pass_ms = now;
         rcnode_srv_pass_t p;
         memset(&p, 0, sizeof p);
-        p.hdr.seq = node_ble_stream_seq();
         p.hdr.t_node = (uint32_t)node_us();
         uint8_t b[RCNODE_SRV_PASS_LEN];
-        if (nsw_fill_pass(v, &p) && rcnode_enc_srv_pass(&p, b, sizeof b) == sizeof b) {
-            node_ble_stream(b, sizeof b);
+        if (nsw_fill_pass(v, &p)) {
+            /* A seq only for a packet that goes: one not sent is no loss. */
+            p.hdr.seq = node_ble_stream_seq();
+            if (rcnode_enc_srv_pass(&p, b, sizeof b) == sizeof b) {
+                node_ble_stream(b, sizeof b);
+            }
         }
     }
 }
