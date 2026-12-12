@@ -91,7 +91,7 @@ TEST_CASE(live_needs_armed_power_and_a_source)
     v.pw.state = LINK_PW_STATE_RUN;
     v.f.port_on = 0x0003u;
     v.f.fitted = 0x01FBu;   /* S3 has no switch: it follows the rail */
-    v.w.win.src = (1u << 0) | (2u << 2) | (0u << 4);
+    v.w.win.src = (1u << 0) | (2u << 2);   /* S3 OFF: 0 */
     CHECK_EQ(srvn_powered(&v), 0x0007u);
     CHECK_EQ(srvn_live(&v), 0u);   /* SAFE */
     v.f.arm = RCNODE_SRV_ARMED;
