@@ -240,6 +240,11 @@ history is in git.
 
 ### Changed
 
+- `hardware/mechanical/models/parts/extra_2m.step`: the 5 servos are the
+  KST A20-4515 (`parts/kst_a20_4515.step` without its lead) in mounts,
+  tray and blocks cut to its case; 633 solids instead of 343, 56.3MB;
+  6098g, CG 155.9 behind the wing root's leading edge. Renders
+  `renders/parts/extra_2m_*.png` redrawn.
 - `hardware/mechanical/models/parts/extra_2m.step`: the propeller is the
   detailed `propeller_21x10e`, its hub seated on the spinner backplate
   (hub middle at x -466.35 instead of -484), on the prop adapter's shaft
