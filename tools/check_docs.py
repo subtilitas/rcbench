@@ -431,6 +431,9 @@ UI_DIR = REPO / "shared" / "ui"
 # language, values of an ESC profile's fields, the register names of a
 # link page, and the words of the IOmcu's console.
 ENGLISH_QUOTES = {
+    # The servo node's own screen, whose buttons the page names in English.
+    ("Nodes-servo-de.md", "RAIL OFF"),
+    ("Nodes-servo-de.md", "PORT OFF"),
     ("Link-de.md", "TARGET"),
     ("LinkKST-de.md", "TARGET"),
     ("DShot-de.md", "TARGET"),

@@ -94,6 +94,21 @@ history is in git.
   the panel drops every ON still owed. The 20 packets a
   second over the radio (plan measurement M1) and the round trip (M2) are
   not measured on hardware.
+- SERVO NODE, the ninth tile of the SERVO hub: the servo node's 9
+  channels, its rail and its 9 port switches over Bluetooth LE, in the
+  tabs CHANNELS, PASS and POWER, with a rail strip and the node's live
+  outputs in the footer. A row opens its channel view with the last 10s
+  of current and pulse. RAIL ON, a port's ON, ACTIVE PORTS ON, a raise of
+  the set point while the rail is on (0.80V to 8.40V) and ARM are 2s
+  holds; RAIL OFF, PORT OFF, ALL PORTS OFF and DISARM act on the press,
+  also as a second finger; a source changes with a tap while the node is
+  SAFE. A figure older than 300ms reads `--`. The node's refusals show as
+  notices. The stream runs at 20 packets a second while the screen is on
+  top and at 10 otherwise; the panel asks for the rail packet
+  (SRV_PWREP) the first time the screen is open on a link. A rail trip on
+  the node's frames sends SAFE, the rail's OFF and an OFF for every port
+  wanted or on, and shows an alert on any screen. Leaving the screen
+  switches the node to SAFE.
 
 - The servo node takes two control writes for a central that switches the
   rail itself, such as the Android app: SRV_PWREP (0x17, 1 byte) starts
