@@ -312,6 +312,16 @@ history is in git.
 
 ### Changed
 
+- `hardware/mechanical/models/parts/extra_2m.step`: the ESC's 3 motor
+  leads run straight forward from its front end through a printed TPU
+  (thermoplastic polyurethane) grommet in a hole of 30 in the firewall
+  below the thrust line (y 0, z -57), bend on R20 to 3 pairs of 6.5mm
+  bullets and to the motor's leads, which leave the stator's rear face
+  through a hole of 39 in the cross mount; 10 AWG (American wire gauge)
+  wire, 5.0 across. 652 solids instead of 633, 56.5MB; 6127g, CG 153.6
+  behind the wing root's leading edge instead of 155.9. New render
+  `renders/parts/extra_2m_wires.png`; the others redrawn where the wires
+  show.
 - The balance nodes (analogue and ADXL345) take a USB-C charge wire: the
   ESP32-C6-Zero's USB VBUS, on the USB side of its B5819WS diode, to the
   CD42's VIN, so a USB-C cable on the board charges the cell. CD42 OUT stays
