@@ -71,11 +71,23 @@ static const node_srv_sink_t k_sink = {
     .pwrep = node_srv_post_pwrep,
     .power = node_srv_post_power_ble,
     .chan = node_srv_post_chan,
+    .accept = node_srv_post_accept,
+    .tun = node_srv_post_tun,
 };
 
 bool node_srv_ble_control(const rcnode_ctl_t *c, const uint8_t addr[6])
 {
     return node_srv_frame_control(c, addr, &k_sink);
+}
+
+rcnode_err_t node_srv_ble_tunnel(const uint8_t *b, size_t n)
+{
+    rcnode_tun_t t;
+    const rcnode_err_t e = rcnode_dec_tun(b, n, &t);
+    if (e == RCNODE_OK) {
+        (void)node_srv_frame_tunnel(&t, &k_sink);
+    }
+    return e;
 }
 
 /** @brief LANG for the screen; no other control op of the power or balance
@@ -208,4 +220,25 @@ void node_srv_console_register(void)
         .func = cmd_srv,
     };
     (void)esp_console_cmd_register(&cmd);
+}
+
+/* The policy's events as console lines (node_srv.h). */
+void node_srv_log_events(uint8_t ev)
+{
+    static const struct {
+        uint8_t     bit;
+        const char *text;
+    } k_ev[] = {
+        { NODE_SRV_EV_STOP, "STOP taken: all outputs off" },
+        { NODE_SRV_EV_KA_LOST, "PANEL LOST: no KEEPALIVE for 300ms, all outputs off" },
+        { NODE_SRV_EV_BLE_LOST, "PANEL LOST: Bluetooth LE disconnected, all outputs off" },
+        { NODE_SRV_EV_IOMCU_LOST, "IOMCU LOST: no answer for 1000ms" },
+        { NODE_SRV_EV_ARM_FAILED, "ARM failed: SAFE" },
+        { NODE_SRV_EV_ARMED, "ARMED" },
+    };
+    for (size_t k = 0; k < sizeof k_ev / sizeof k_ev[0]; ++k) {
+        if ((ev & k_ev[k].bit) != 0u) {
+            ESP_LOGW(NODE_TAG, "srv: %s", k_ev[k].text);
+        }
+    }
 }

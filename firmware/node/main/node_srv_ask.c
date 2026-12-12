@@ -16,25 +16,47 @@ void nsa_init(nsa_t *a)
     memset(a, 0, sizeof *a);
 }
 
-void nsa_request(nsa_t *a, uint16_t roles, const uint8_t addr[6],
-                 uint32_t now_ms)
+/**
+ * @brief Open a card, or renew an open one of the same kind, roles and
+ *        central.
+ * @param a      The card.
+ * @param accept An ACCEPT card.
+ * @param roles  The ARM value; 0 for ACCEPT.
+ * @param addr   The central's address; NULL gives zeros.
+ * @param now_ms The clock.
+ */
+static void request(nsa_t *a, bool accept, uint16_t roles, const uint8_t addr[6],
+                    uint32_t now_ms)
 {
     uint8_t who[6] = {0};
     if (addr != NULL) {
         memcpy(who, addr, sizeof who);
     }
-    /* A request for other roles or from another central is a new card:
-     * a hold begun on the old one never confirms it. */
-    const bool same = a->open && a->roles == roles
+    /* A request of the other kind, for other roles or from another
+     * central is a new card: a hold begun on the old one never confirms
+     * it. */
+    const bool same = a->open && a->accept == accept && a->roles == roles
                       && memcmp(a->addr, who, sizeof who) == 0;
     if (!same) {
         a->open = true;
         a->seq = (uint8_t)(a->seq + 1u);
         a->last = NSA_END_NONE;
     }
+    a->accept = accept;
     a->roles = roles;
     memcpy(a->addr, who, sizeof a->addr);
     a->t_open = now_ms;
+}
+
+void nsa_request(nsa_t *a, uint16_t roles, const uint8_t addr[6],
+                 uint32_t now_ms)
+{
+    request(a, false, roles, addr, now_ms);
+}
+
+void nsa_request_accept(nsa_t *a, const uint8_t addr[6], uint32_t now_ms)
+{
+    request(a, true, 0u, addr, now_ms);
 }
 
 bool nsa_close(nsa_t *a, nsa_end_t why)
@@ -81,7 +103,8 @@ node_srv_arm_why_t node_srv_ask_confirm(nsa_t *a, node_srv_pol_t *p,
         return p->ka_stop ? NODE_SRV_ARM_STOP : NODE_SRV_ARM_NO_PANEL;
     }
     (void)nsa_close(a, NSA_END_HELD);
-    return node_srv_pol_arm(p, now_ms, a->roles);
+    return a->accept ? node_srv_pol_accept_card(p, now_ms)
+                     : node_srv_pol_arm(p, now_ms, a->roles);
 }
 
 unsigned nsa_left_s(const nsa_t *a, uint32_t now_ms)

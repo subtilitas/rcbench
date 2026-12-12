@@ -669,6 +669,7 @@ static uint32_t ask_sum(const nss_model_t *m)
     h = fnv(h, &m->lang, 1u);
     h = fnv(h, &m->ask_seq, 1u);
     h = fnv(h, &m->ask_roles, sizeof m->ask_roles);
+    h = fnv(h, &m->ask_accept, sizeof m->ask_accept);
     h = fnv(h, m->ask_addr, sizeof m->ask_addr);
     h = fnv(h, &m->ask_left_s, 1u);
     h = fnv(h, &m->rail_asked, sizeof m->rail_asked);
@@ -685,7 +686,8 @@ static void draw_ask(gfx_canvas_t *c, const nss_model_t *m)
     const gfx_rect_t r = gfx_rect_make(NSS_GX, NSS_GY, NSS_GW, NSS_H - NSS_GY - NSS_FOOT);
     gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, 6, C_CARD);
     gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, 6, C_RED);
-    const char *title = nss_text(NSS_T_ASK_TITLE, L);
+    const bool acc = m->ask_accept;
+    const char *title = nss_text(acc ? NSS_T_ACC_TITLE : NSS_T_ASK_TITLE, L);
     gfx_text_in(c, gfx_rect_make(r.x, r.y + 8, r.w, 20), title, &gfx_font_8x16, C_RED, 1,
                 GFX_ALIGN_CENTER);
     char from[40];
@@ -694,7 +696,7 @@ static void draw_ask(gfx_canvas_t *c, const nss_model_t *m)
                    nss_text(NSS_T_ASK_FROM, L), a[5], a[4], a[3], a[2], a[1], a[0]);
     gfx_text_in(c, gfx_rect_make(r.x, r.y + 36, r.w, 14), from, &gfx_font_6x12, C_DIM, 1,
                 GFX_ALIGN_CENTER);
-    const char *what = nss_text(ask_what(m->ask_roles), L);
+    const char *what = nss_text(acc ? NSS_T_ACC_WHAT : ask_what(m->ask_roles), L);
     const gfx_font_t *f = fit(what, r.w - 12, &gfx_font_8x16, &gfx_font_6x12, &gfx_font_6x12);
     gfx_text_in(c, gfx_rect_make(r.x + 6, r.y + 58, r.w - 12, 20), what, f, C_TEXT, 1,
                 GFX_ALIGN_CENTER);
@@ -702,7 +704,8 @@ static void draw_ask(gfx_canvas_t *c, const nss_model_t *m)
     const uint16_t pm = m->hold_on == NSS_HOLD_ASK ? m->hold_pm : 0u;
     gfx_fill_round_rect(c, b.x, b.y, b.w, b.h, 6, C_BG);
     gfx_draw_round_rect(c, b.x, b.y, b.w, b.h, 6, C_AMBER);
-    gfx_text_in(c, gfx_rect_make(b.x, b.y, b.w, b.h - 6), nss_text(NSS_T_ASK_HOLD, L),
+    gfx_text_in(c, gfx_rect_make(b.x, b.y, b.w, b.h - 6),
+                nss_text(acc ? NSS_T_ACC_HOLD : NSS_T_ASK_HOLD, L),
                 &gfx_font_8x16, C_AMBER, 1, GFX_ALIGN_CENTER);
     if (pm > 0u) {
         gfx_fill_rect(c, b.x + 3, b.y + b.h - 7, (int)((uint32_t)(b.w - 6) * pm / 1000u), 4,

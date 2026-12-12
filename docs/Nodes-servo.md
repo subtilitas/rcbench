@@ -251,7 +251,7 @@ shows.
 ## The panel's link
 
 The panel reaches the servo node through the node service of
-`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Twelve control
+`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Fourteen control
 writes are the servo role's; the GATT (generic attribute profile) callback
 hands them to the `srv` task at once, beside the node task's queue, so a
 STOP never waits behind another write (`node_srv_frame.c`). The panel
@@ -260,6 +260,8 @@ switches the rail itself, such as the Android app
 ([A central's rail switches](#a-centrals-rail-switches)); the panel sends
 SRV_POWER for its SERVO NODE screens too. SRV_WINREP to SRV_CMD are the
 channel stream and its writes ([The channel stream](#the-channel-stream)).
+SRV_TUN carries link frames to the IOmcu ([The page tunnel](#the-page-tunnel)),
+and SRV_ACCEPT asks for the ACCEPT card ([The ARM card](#the-arm-card)).
 
 | Write | Bytes | Node does |
 | --- | --- | --- |
@@ -276,6 +278,8 @@ channel stream and its writes ([The channel stream](#the-channel-stream)).
 | SRV_SOURCE (0x1C) | 4 | byte 1: OFF 0, PASS-THROUGH 1, BENCH 2; bytes 2 and 3: the channels, bit k S<k+1>, 0x0001 to 0x01FF |
 | SRV_PEAKS (0x1D) | 2 | byte 1: 0x01 the node's peaks, 0x02 the IOmcu's PASS_STAT counts |
 | SRV_CMD (0x1E) | 19 | 9 commands of 16 bits, S1 first: 0 to 1000 of the channel's travel, 0xFFFF none |
+| SRV_TUN (0x1F) | 6 + 13n, 240 at most | the page tunnel: up to 18 link frames to the IOmcu, a KEEPALIVE as SRV_KAT with the same flags and clock |
+| SRV_ACCEPT (0x23) | 1 | opens the ACCEPT card; only its 2s hold on the node accepts the link and ends a latch; it arms nothing |
 | LANG (0x06) | 2 | the screen's language, through the node task |
 
 The node takes no other write: ATT error 0x13.
@@ -287,7 +291,7 @@ beside STATUS every 1000ms:
 | --- | --- |
 | panel | `STANDALONE` 0, `LINKED` 1, `PANEL LOST` 2, `STOP` 3 |
 | arm | `SAFE` 0, `ARM WAIT` 1, `ARM WRITE` 2, `ARMED` 3, `ARM ASK` 4: SAFE with the ARM card open |
-| flags | the heartbeat edges; IDENTITY taken; the IOmcu lost; the screen's RAIL ON under way; the last KEEPALIVE carried STOP; RAIL reads 1; the link accepted |
+| flags | the heartbeat edges; IDENTITY taken; the IOmcu lost; the screen's RAIL ON under way; the last KEEPALIVE carried STOP; RAIL reads 1; the link accepted; 0x0080 the ACCEPT card waits for its hold |
 | board, minor | IDENTITY's board (3 or 4) and protocol minor; 0 before IDENTITY |
 | faults | STATUS FAULTS |
 | tripped, fitted, port_on | POWER TRIPPED, FITTED and PORT_ON, bit k port k |
@@ -419,6 +423,59 @@ packets of 124 bytes a second (measurement M1 of the plan) and the round
 trip of SRV_KAT's clock (M2) are not measured on hardware. WINREP 2 halves
 the stream to 10 packets a second.
 
+### The page tunnel
+
+SRV_TUN lets a central read and write the IOmcu's pages through the node
+(`node_srv_tun.c`, `node_srv_tunq.c`). One write carries up to 18 link
+frames; the node answers on STREAM with `RCNODE_T_SRV_TANS`, 9 + 13n
+bytes, one answer frame per frame run. The layout is in
+[rcnode](../protocols/rcnode/README.md#the-page-tunnel). An SRV_TUN is
+also a KEEPALIVE: its flags and its clock count as an SRV_KAT's, the STOP
+flag included, and the KEEPALIVE is taken before the batch.
+
+The node holds one batch. It runs the frames in order, one exchange of
+its own on the UART per turn of the `srv` task, after the channel writes
+and before the poll's next read; CONTROL, the screen's OFF and the
+all-off writes go between two frames, and CONTROL's write every 50ms
+comes before the next frame when it is due, so a batch never delays
+ARM and THROTTLE. So does the STATUS read when due: every 500ms, every
+50ms while an ARM waits for a fault-free STATUS, which it needs inside its
+300ms. Each frame is judged when its turn
+comes:
+
+| Frame | Ends the batch as |
+| --- | --- |
+| not one READ of 1 to 4 registers or one WRITE of 1 to 4 (READ_HELD, an answer op, a broken identifier) | REFUSED 1, at its index |
+| a WRITE outside the allowed list below | REFUSED 1 |
+| a WRITE while SRV_POWER's ON rule shuts the gate | CLOSED 5 |
+| a READ on a link that took no hold on the node's card (ARM or ACCEPT) | CLOSED 5 |
+| a NACK from the IOmcu | DONE 0, the NACK the last answer |
+| no answer, or an answer 1000ms or more after the frame's start | NO ANSWER 2 |
+| the exchange gives way to CONTROL, the screen's OFF or the all-off writes | DROPPED 3 |
+| every frame answered | DONE 0 |
+
+| Event | Result |
+| --- | --- |
+| a STOP (a second STOP on a stopped link included), the all-off writes owed, the link's end | the batch in flight and one waiting end as DROPPED 3, with the frames answered before; the exchange of the frame in flight is given up before it is sent or repeated, so no write of the batch reaches the IOmcu after its DROPPED |
+| an SRV_TUN with the STOP flag | its STOP latches; the batch ends DROPPED 3, n 0, and none of its frames runs |
+| an SRV_TUN while a batch waits or runs | BUSY 4, n 0; the first batch runs on |
+
+The node runs each frame with its own exchange numbers and answers with
+the central's. The allowed list for writes, whole pages: OUTPUTS,
+OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI, BIND_CFG, BIND_OUT, BIND, BIND_CFG_HI,
+BIND_OUT_HI, KST, PROG, HITEC, SENSE_LIMIT, ESC_WIRE, ESC_DATA, YGE_PROG,
+YGE_DATA; on CONTROL only MOTOR_POLES (register 2). Every other page is
+closed to writes: CONTROL's ARM, THROTTLE and CLEAR, PASS, POWER, SUPPLY,
+CHANNELS, SERVO, PROG_SUPPLY, FAILSAFE, LIMITS, the update pages, and a
+page added later until it joins the list. The node judges those through
+its own writes (SRV_ARM, SRV_SAFE, SRV_POWER, SRV_SETMV, SRV_SOURCE,
+SRV_CMD). Reads pass the list.
+
+Throughput, computed and not measured: one SRV_TUN of 18 frames takes 1 to
+2 connection intervals (30 to 100ms at the panel's 30 to 50ms) and about
+3ms on the UART. An answer of 18 frames needs an ATT MTU of 246; at a
+smaller MTU a central sends (MTU - 12) / 13 frames.
+
 ### The ARM card
 
 ![The ARM card 1.2s into its hold, the rail on](img/node-srv-ask.png)
@@ -445,8 +502,19 @@ A hold confirms only the card it started on: a card that closed and opened
 again during the press arms nothing. The frame reads `ARM ASK` while the
 card shows, and a close without the hold sends the ARM card event.
 
-A link is accepted once an ARM held on the card is taken on it, or while
-the console's `srv ka on` stands. Until then its KEEPALIVEs make the
+SRV_ACCEPT opens the same card as the ACCEPT card: `ACCEPT THIS PANEL`,
+the central's address, `ARMS NOTHING` and `HOLD 2s: ACCEPT`. Its closes
+are the ARM card's. Its 2s hold accepts the link and ends a STOP or PANEL
+LOST latch; it is refused while the last KEEPALIVE carries STOP, while
+the all-off writes are owed, without the IOmcu, or without a KEEPALIVE in
+the last 300ms. It writes no ARM: the node stays SAFE and the heartbeat
+edges. An ARM request replaces an open ACCEPT card with a new card and the
+reverse, so a hold begun on one confirms nothing on the other. While the
+ACCEPT card waits the frame's arm field reads SAFE and flag 0x0080 is
+set.
+
+A link is accepted once an ARM or an ACCEPT held on the card is taken on
+it, or while the console's `srv ka on` stands. Until then its KEEPALIVEs make the
 node LINKED, but the heartbeat stays low and the screen refuses every ON.
 A disconnect ends the acceptance. [SECURITY.md](../SECURITY.md) states what
 an unknown central in range can and cannot do.
@@ -530,11 +598,11 @@ while the node's frame reads `ARM ASK`. The band reads
 `CONFIRM ON THE SERVO NODE: HOLD 2s ON ITS SCREEN WITHIN 10s` when the
 card opens and `ARM NOT CONFIRMED ON THE SERVO NODE: IT STAYS SAFE` when
 it closes without its hold. The node takes the panel's link only with an
-ARM held on its card: until then NODE LINK reads `LINKED, ARM FIRST` and
-the heartbeat stays low. The node's STOP and PANEL LOST latches end only
-with such an ARM as well, so after any stop the node's heartbeat edges
-again only after ARM NODE's hold and the hold on the node; SAFE NODE then
-leaves it linked, beating and SAFE. ARM ASK is SAFE: a node lost while its
+ARM or an ACCEPT held on its card: until then NODE LINK reads `LINKED, ARM
+FIRST` and the heartbeat stays low. The node's STOP and PANEL LOST latches
+end only with such a hold as well, so after any stop the node's heartbeat
+edges again only after a hold on the node; SAFE NODE then leaves it
+linked, beating and SAFE. The panel does not send SRV_ACCEPT yet. ARM ASK is SAFE: a node lost while its
 card waits is no error of the panel.
 
 ## One central at a time
@@ -544,8 +612,8 @@ connection, and the node does not advertise while it stands. A panel and a
 phone are never linked at once. The one that connects first holds the
 node; the other's connect goes unanswered until that link ends. The node
 latches PANEL LOST when a link ends, so the next central starts on a SAFE
-node with every output off, and only an ARM held on the node's card ends
-the latch. Every central is judged by the same rules: its KEEPALIVE, its
+node with every output off, and only an ARM or an ACCEPT held on the
+node's card ends the latch. Every central is judged by the same rules: its KEEPALIVE, its
 STOP, its ARM through the card, its ONs after the card.
 
 Current limitation: a second central cannot watch or stop the node while
