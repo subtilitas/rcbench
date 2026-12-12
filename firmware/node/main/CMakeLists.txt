@@ -18,12 +18,13 @@ if(CONFIG_RCNODE_ROLE_SERVO)
     # policy, the poll and the safety pins (node_srv.h), and its screen:
     # the bindings, the model and layout, the drawing, the touch and the
     # display task (node_srv_view.h); the central's channel stream and its
-    # writes (node_srv_win.h, node_srv_chan.h).
+    # writes (node_srv_win.h, node_srv_chan.h); the page tunnel
+    # (node_srv_tun.h, node_srv_tunq.h).
     list(APPEND SRCS node_srv.c node_srv_link.c node_srv_hb.c
                      node_srv_policy.c node_srv_poll.c node_srv_bind.c
                      node_srv_view.c node_srv_draw.c node_srv_touch.c node_srv_rail.c node_srv_pw.c
                      node_srv_disp.c node_srv_frame.c node_srv_ask.c node_srv_win.c
-                     node_srv_chan.c)
+                     node_srv_chan.c node_srv_tun.c node_srv_tunq.c)
 else()
     list(APPEND SRCS node_pwr.c node_pwr_sens.c)
     if(CONFIG_RCNODE_BOARD_C6_ZERO)

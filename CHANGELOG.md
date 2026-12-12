@@ -26,6 +26,26 @@ history is in git.
   node's accept card. SAFE NODE acts on its press for every contact and
   ends an ARM hold of another contact. A SAFE bench with the node's rail
   or a port on reads `NODE RAIL ON` or `NODE PORT ON`.
+- The servo node runs a central's link frames on its IOmcu: the page
+  tunnel. SRV_TUN (0x1F, 6 + 13n bytes, up to 18 frames, 240 bytes) is
+  answered on STREAM by `RCNODE_T_SRV_TANS` (0x54, 9 + 13n bytes, 243 at
+  most, ATT MTU 246) with one answer frame per frame run and a status:
+  DONE, REFUSED, NO ANSWER (1000ms), DROPPED, BUSY or CLOSED. The node
+  runs one frame per turn of its task, stops at the first NACK, refusal or
+  missing answer, drops the batch at a STOP, the all-off writes or the
+  link's end, and holds one batch. Writes pass only to an allowed list of
+  pages (OUTPUTS, CHAN_CFG, the BIND pages, KST, PROG, HITEC, SENSE_LIMIT,
+  ESC_WIRE, ESC_DATA, YGE_PROG, YGE_DATA, CONTROL MOTOR_POLES) and under
+  SRV_POWER's ON rule; reads need a link that took a hold on the node's
+  card. An SRV_TUN counts as a KEEPALIVE with its STOP flag; a batch
+  that carries the flag never runs, and every STOP ends the batch in
+  flight. CONTROL's 50ms write and a due STATUS read (50ms while an ARM waits)
+  go before the next frame.
+  `RCNODE_PKT_LONG` is 243 bytes.
+- The servo node's ACCEPT card: SRV_ACCEPT (0x23) opens it as `ACCEPT
+  THIS PANEL`, `ARMS NOTHING`, `HOLD 2s: ACCEPT` (German `PANEL
+  ANNEHMEN`). Its 2s hold accepts the link and ends a STOP or PANEL LOST
+  latch without arming; the frame sets flag 0x0080 while it waits.
 - SERVO's PORT list names the servo node's ports `NODE S1` to `NODE S9`
   (German `MODUL S1` to `MODUL S9`) while SERVO NODE is ON, as 3 x 3 keys
   right of the local entries. A pick needs a linked node on board 4 and
