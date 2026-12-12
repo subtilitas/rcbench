@@ -104,6 +104,7 @@ static uint8_t rio_carry(void *ctx, const link_can_frame_t *req, uint8_t n,
  * @brief The batch port's clock.
  * @param ctx The context.  @return The tunnel's clock, 0 without one.
  */
+// cppcheck-suppress constParameterCallback
 static uint32_t rio_now(void *ctx)
 {
     const rio_t *r = (const rio_t *)ctx;
@@ -348,12 +349,12 @@ static void snap_step(rio_t *r, uint32_t now_ms)
         break;
     case STEP_OUT_HI:
         st = snap_read(r, LINK_PAGE_OUTPUTS_HI, LINK_OS_COUNT,
-                       &s->out[LINK_OS_COUNT]);
+                       &s->out[(size_t)LINK_OS_COUNT]);
         s->have_out = s->have_out && st == SRV_TUN_DONE;
         break;
     case STEP_CFG_HI:
         st = snap_read(r, LINK_PAGE_CHAN_CFG_HI, LINK_CC_COUNT,
-                       &s->cfg[LINK_CC_COUNT]);
+                       &s->cfg[(size_t)LINK_CC_COUNT]);
         s->have_cfg = s->have_cfg && st == SRV_TUN_DONE;
         break;
     case STEP_PROG:

@@ -318,6 +318,7 @@ SOURCES = [
     "protocols/rcnode/rcnode_cfg.c",
     "protocols/rcnode/rcnode_ang.c",
     "protocols/rcnode/rcnode_srv.c",
+    "protocols/rcnode/rcnode_tun.c",
     "shared/vibe/vibe_solve.c",
     "shared/vibe/vibe_three.c",
     "shared/scanner/scanner_codes.c",
@@ -463,6 +464,9 @@ SOURCES = [
     "shared/can/can_selftest.c",
     "shared/link/link_can.c",
     "shared/link/link_control.c",
+    # The servo node's page tunnel (rio.c): the batch port and its host.
+    "shared/link/link_host.c",
+    "shared/link/link_port.c",
 ]
 
 INCLUDES = [
