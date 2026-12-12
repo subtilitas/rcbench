@@ -3471,7 +3471,7 @@ SERVO-Bildschirm.
 
 ![Die Liste von PORT mit den Ports des Servomoduls](img/de/servo-port-node.png)
 
-Ist SERVO NODE in SETUP > WIRELESS eingeschaltet, ergänzt die Liste die
+Ist SERVOMODUL in SETUP > WIRELESS eingeschaltet, ergänzt die Liste die
 Ports des Servomoduls `MODUL S1` bis `MODUL S9` als 3 x 3 Tasten von
 93 x 48px rechts der lokalen Einträge, die dann die linke Hälfte der
 Liste einnehmen. Eine Wahl nimmt einen Modulport nur von einem Modul an,
@@ -3481,14 +3481,14 @@ die Werte 5 bis 13 der Einstellung. Jede andere Modulport-Taste ist grau,
 ihr Name in der Warnfarbe, und ein Tippen nennt den Grund im Alarmband:
 `MODUL S3: KEIN SERVOMODUL VERBUNDEN` oder
 `MODUL S3: NUR AM SERVOMODUL MIT PLATINE 4, DIESES HAT PLATINE 3`. Ein
-Modul mit Platine 3 behält den Bildschirm SERVO NODE und SETUP >
+Modul mit Platine 3 behält den Bildschirm SERVOMODUL und SETUP >
 WIRELESS.
 
 Ein Modulziel bleibt das Ziel, was das Modul auch tut. Die Taste PORT und
 die Fußleiste zeigen `MODUL S3` in der Warnfarbe, und ARM wird mit dem
 Grund im Alarmband und auf der READY-Karte abgelehnt; bei verbundenem
 Modul mit Platine 4 lautet er
-`MODUL S3: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVO NODE`.
+`MODUL S3: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVOMODUL`.
 Kein SERVO-Funktionsbildschirm treibt in diesem Build einen Modulport.
 Ein Modulziel fällt nie auf die lokalen Ausgänge zurück. Ein Panel ohne
 Modulports liest ein gespeichertes MODUL S1 bis MODUL S9 als OUTPUTS.
