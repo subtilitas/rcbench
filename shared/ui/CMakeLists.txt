@@ -232,6 +232,11 @@ set(SRCS
     ang_node.c
     srv_node.c
     srv_win.c
+    srvn_req.c
+    srvn_model.c
+    srvn_screen.c
+    srvn_draw.c
+    srvn_tabs.c
     nb_core.c
     node_balance.c
     wireless_bal.c

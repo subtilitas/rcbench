@@ -12,7 +12,7 @@ SERVO drives a servo, measures its current on the servo rail, runs an automatic 
 
 ![The SERVO hub](view:servo-hub)
 
-The hub holds eight tiles, each opening a screen of its own:
+The hub holds nine tiles, each opening a screen of its own:
 
 | Tile | Screen |
 |---|---|
@@ -23,6 +23,7 @@ The hub holds eight tiles, each opening a screen of its own:
 | RUDDER | the control surface's deflection in ° and mm, LENGTH, the buttons 1000us, CENTER and 2000us, ZERO and RESET MAX ([Rudder deflection](servo-rudder.md)) |
 | RUDDER AUTO | AUTO's box, which programs KST, Chaservo or Hitec end points to the deflection entered |
 | KST, HITEC | the programmer for that make, over the left card ([Servo programmer](servo-programmer.md)) |
+| SERVO NODE | the servo node's 9 channels, its rail and its ports over Bluetooth LE (low energy) ([SERVO NODE](#servo-node)) |
 
 KST and HITEC are grey while the IOmcu lacks their capability or another session holds the port; a tap names the reason. The hub's footer shows SERVO with the port line and OPTIONS, which opens the servo profile every function uses ([Servo settings](servo-settings.md)). The hub drives nothing: the bench is SAFE there.
 
@@ -337,11 +338,29 @@ The state lines keep the result until the next run: the verdict, the reason or t
 
 The run writes `LIMITnnn.CSV` and its report `LIMITnnn.TXT` in `USER/LOGS` regardless of REPORT, unless User logs is OFF. The CSV holds one row a position the searches judged, at most 600: the search (1 first, 2 after a write, 3 the last check), the side, the pulse in us, the current in A, the rail voltage in V, the angle, BASE, FREE or BOUND, the free current, the threshold and, on the bound row, the endpoint. A run that judged no position writes the report alone. GRAPH beside the report's name on the card opens `LIMITnnn.CSV` in the graph on [Logs](logs.md); the home tag there returns here. The report records the searched output, both searches' end points, servo pulse limits and any pulse write, and LEFT ANGLE and RIGHT ANGLE before and after. It also includes travel fractions, overset and final values, values written, write and session counts, meter, AS5600 angle at each last free position when fitted, and verdict or reason. Wi-Fi and updates wait until the report file is closed.
 
+## SERVO NODE
+
+![SERVO NODE: CHANNELS](view:snode)
+
+SERVO NODE opens from the ninth tile; its line names the bound node and its link. The tile is grey with `NO SERVO NODE BOUND` while Servo node is OFF in SETUP's WIRELESS or no node is bound. The screen has three tabs: CHANNELS, PASS and POWER. The rail strip under them holds the RAIL button and the rail's state, set point, VIN, total current, ports on and the stream's packets a second with its gaps. The footer names the node's live outputs and holds ARM or DISARM.
+
+- A figure older than 300ms reads `--`.
+- RAIL ON, a port's ON, ACTIVE PORTS ON, a raise of the set point while the rail is on, and ARM are 2s holds. ARM opens the node's card: hold 2s on the node within 10s.
+- RAIL OFF, PORT OFF, ALL PORTS OFF and DISARM act on the press, also as a second finger.
+- A source changes with a tap while the node is SAFE; the list holds OFF, PASS-THROUGH, BENCH and ALL 9: PASS-THROUGH.
+- A tap on a CHANNELS row opens its channel view with the last 10s of current and pulse.
+
+![PASS](view:snode-pass)
+![POWER](view:snode-power)
+
+A refusal of the node shows as a notice. A rail trip sends SAFE and every OFF and shows an alert on any screen. Leaving SERVO NODE switches the node to SAFE; the rail and the ports stay as they are. [Servo procedures](https://github.com/subtilitas/rcbench/blob/main/docs/Servo.md#servo-node-the-servo-nodes-channels) has the details.
+
 ## Current limitations
 
 - On the panel's supply model the test's currents are the model's load, not the servo's.
 - The unit of LEFT ANGLE and RIGHT ANGLE is not known. The limit run takes the travel as linear in the pulse; that is not measured.
 - Until the screen sends a position, the pins run at the rate the IOmcu holds, 50Hz after a restart.
+- The rows of SERVO NODE's CHANNELS (33px) and PASS (27px) are under the 48px of the other controls.
 
 ## Related pages
 

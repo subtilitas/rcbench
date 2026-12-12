@@ -82,6 +82,8 @@ SOURCES = [
     "test/host/render_scanner.c",
     # IOMCU: the panel's view of the IOmcu handed in.
     "test/host/render_iomcu.c",
+    # SERVO NODE: the node's view handed in, a tab or a level tapped.
+    "test/host/render_srvn.c",
     # ABOUT: the IOmcu's version named, the column scrolled.
     "test/host/render_about.c",
     # The label printer: SETUP > WIRELESS > PRINTER handed a view, SEARCH.
@@ -832,6 +834,18 @@ SCREENS = {
     # analyser image with a capture held and saved.
     "iomcu": ("iomcu.png", "iomcu", "dark"),
     "iomcu-la": ("iomcu-la.png", "iomcu", "dark"),
+    # SERVO NODE (render_srvn.c): CHANNELS ARMED, CHANNELS SAFE with S6's
+    # source list, PASS, POWER, POWER with a raise waiting for its hold,
+    # S2's channel view, the rail tripped on S4; the hub with the node
+    # bound.
+    "snode": ("snode.png", "servo-node", "dark"),
+    "snode-source": ("snode-source.png", "servo-node", "dark"),
+    "snode-pass": ("snode-pass.png", "servo-node", "dark"),
+    "snode-power": ("snode-power.png", "servo-node", "dark"),
+    "snode-raise": ("snode-raise.png", "servo-node", "dark"),
+    "snode-channel": ("snode-channel.png", "servo-node", "dark"),
+    "snode-fault": ("snode-fault.png", "servo-node", "dark"),
+    "servo-hub-node": ("servo-hub-node.png", "servo", "dark"),
     "setup-about": ("setup-about.png", "about", "dark"),
     "setup-about-licences": ("setup-about-licences.png", "about", "dark"),
     "setup-about-end": ("setup-about-end.png", "about", "dark"),
@@ -1647,7 +1661,8 @@ FIT_ONLY.update({f"outputs-cat-{i}": (None, "outputs", "dark")
 # text editor's question or its see-through keyboard over the screen: the
 # list, the bubble, the band, the box or the keys cover the labels under it
 # by design, so a fill drawn over a string is not a finding there.
-OVERLAY_VIEWS = {"outputs-protocol", "outputs-port-dshot", "outputs-take",
+OVERLAY_VIEWS = {"snode-source",
+                 "outputs-protocol", "outputs-port-dshot", "outputs-take",
                  "outputs-take-last", "outputs-grid-take",
                  "outputs-rbmod-take",
                  "overview-alert", "hold-hint-arm", "hold-hint-output",

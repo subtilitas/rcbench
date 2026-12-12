@@ -12,7 +12,7 @@ SERVO steuert ein Servo, misst seinen Strom an der Servoschiene, testet es bei m
 
 ![Der SERVO-Hub](view:servo-hub)
 
-Der Hub enthält acht Kacheln. Jede öffnet eine eigene Seite:
+Der Hub enthält neun Kacheln. Jede öffnet eine eigene Seite:
 
 | Kachel | Seite |
 |---|---|
@@ -23,6 +23,7 @@ Der Hub enthält acht Kacheln. Jede öffnet eine eigene Seite:
 | RUDER | Ausschlag in ° und mm, LÄNGE, 1000us, ZENTRIEREN, 2000us, NULLPUNKT und MAX LÖSCHEN ([Ruderausschlag](servo-rudder.md)) |
 | RUDER AUTO | das Feld AUTO; es programmiert KST-, Chaservo- oder Hitec-Endpunkte auf den vorgegebenen Ausschlag |
 | KST, HITEC | die Programmierung dieses Herstellers über der linken Karte ([Servoprogrammierung](servo-programmer.md)) |
+| SERVO NODE | die 9 Kanäle, die Schiene und die Ports des Servomoduls über Bluetooth LE (Low Energy) ([SERVO NODE](#servo-node)) |
 
 KST und HITEC sind grau, solange dem IOmcu die Fähigkeit fehlt oder eine andere Sitzung den Port hält. Ein Tipp nennt den Grund. Die Fußleiste des Hubs zeigt SERVO mit der Portzeile und OPTIONEN. OPTIONEN öffnet das Servoprofil, das jede Funktion nutzt ([Servo-Optionen](servo-settings.md)). Der Hub steuert nichts an: Der Prüfstand ist dort SAFE.
 
@@ -337,11 +338,29 @@ Die Zustandszeilen behalten das Ergebnis bis zum nächsten Lauf: Urteil, Grund o
 
 Der Lauf schreibt unabhängig von BERICHT `LIMITnnn.CSV` und den Bericht `LIMITnnn.TXT` in `USER/LOGS`, außer bei Testaufzeichnungen AUS. Die CSV hält eine Zeile je Stellung, die die Suchen bewertet haben, höchstens 600: die Suche (1 die erste, 2 nach einem Schreiben, 3 die letzte Prüfung), die Seite, den Puls in us, den Strom in A, die Schienenspannung in V, den Winkel, BASE, FREE oder BOUND, den freien Strom, die Schwelle und in der blockierten Zeile den Endpunkt. Ein Lauf, der keine Stellung bewertet hat, schreibt nur den Bericht. GRAFIK neben dem Namen des Berichts auf der Karte öffnet `LIMITnnn.CSV` als Grafik unter [Logs](logs.md); das Home-Feld dort führt hierher zurück. Der Bericht enthält Suchausgang, Endpunkte beider Suchen, Servopulse und mögliche Pulsänderungen sowie LEFT ANGLE und RIGHT ANGLE vorher und nachher. Hinzu kommen Weganteile, Vorhalt und Endwert, geschriebene Werte, Anzahl der Schreibvorgänge und Sitzungen, Messgerät, bei vorhandenem AS5600 die Winkel jeder letzten freien Position sowie Ergebnis oder Abbruchgrund. WLAN und Updates warten, bis die Berichtdatei geschlossen ist.
 
+## SERVO NODE
+
+![SERVO NODE: KANÄLE](view:snode)
+
+SERVO NODE öffnet von der neunten Kachel; ihre Zeile nennt das gebundene Modul und seine Verbindung. Die Kachel ist grau mit `KEIN SERVOMODUL GEBUNDEN`, solange Servomodul unter WIRELESS in SETUP AUS ist oder kein Modul gebunden ist. Der Bildschirm hat drei Tabs: KANÄLE, PASS und POWER. Der Schienenstreifen darunter hält den Knopf der Schiene und ihren Zustand, den Sollwert, VIN, den Gesamtstrom, die eingeschalteten Ports und die Pakete je Sekunde des Stroms mit seinen Lücken. Die Fußzeile nennt die aktiven Ausgänge des Moduls und hält ARM oder DISARM.
+
+- Ein Wert, der älter als 300ms ist, zeigt `--`.
+- SCHIENE EIN, das EIN eines Ports, AKTIVE PORTS EIN, das Erhöhen des Sollwerts bei eingeschalteter Schiene und ARM sind 2s-Halten. ARM öffnet die Karte des Moduls: halte dort binnen 10s 2s.
+- SCHIENE AUS, PORT AUS, ALLE PORTS AUS und DISARM wirken beim Drücken, auch als zweiter Finger.
+- Eine Quelle wechselt mit einem Tippen, solange das Modul SAFE ist; die Liste hält OFF, PASS-THROUGH, BENCH und ALLE 9: PASS-THROUGH.
+- Ein Tippen auf eine Zeile von KANÄLE öffnet ihre Kanalansicht mit den letzten 10s von Strom und Puls.
+
+![PASS](view:snode-pass)
+![POWER](view:snode-power)
+
+Eine Ablehnung des Moduls erscheint als Hinweis. Eine Auslösung der Schiene sendet SAFE und jedes AUS und zeigt einen Alarm auf jedem Bildschirm. Das Verlassen von SERVO NODE schaltet das Modul auf SAFE; Schiene und Ports bleiben, wie sie sind. Die Einzelheiten stehen in den [Servo-Abläufen](https://github.com/subtilitas/rcbench/blob/main/docs/Servo-de.md#servo-node-die-kanäle-des-servomoduls).
+
 ## Aktuelle Einschränkungen
 
 - Beim Netzteilmodell entsprechen Testströme der Modelllast, nicht dem angeschlossenen Servo.
 - Die Einheit von LEFT ANGLE und RIGHT ANGLE ist unbekannt. Der Endlagenlauf nimmt einen linearen Zusammenhang zwischen Puls und Weg an; dieser wurde nicht gemessen.
 - Bis zum ersten Positionsbefehl laufen die Pins mit der im IOmcu aktiven Rate, nach einem Neustart mit 50Hz.
+- Die Zeilen von KANÄLE (33px) und PASS (27px) auf SERVO NODE sind niedriger als die 48px der anderen Bedienelemente.
 
 ## Verwandte Seiten
 
