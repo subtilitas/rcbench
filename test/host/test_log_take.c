@@ -235,7 +235,7 @@ TEST_CASE(the_first_run_makes_each_level_and_takes_001)
     CHECK_EQ(g.created_number, 1);
     CHECK_EQ(g.mkdirs, 2u);
     CHECK_EQ(g.walks, 1u);
-    CHECK_EQ(g.probes, (unsigned)LOG_NAME_FORMS);   /* 10 probes */
+    CHECK_EQ(g.probes, (unsigned)LOG_NAME_FORMS);   /* 14 probes */
     CHECK_EQ(g.creates, 1u);
 
     /* The test's folder beside it, its own levels and its own 001. */
@@ -596,7 +596,7 @@ TEST_CASE(a_folder_change_mid_run_numbers_the_next_run_in_the_new_folder)
     CHECK_EQ(take(CARD_AUTO_LOGS, LOG_PREFIX_SERVO, false, NULL), 2);
     CHECK_EQ(take(CARD_USER_LOGS, LOG_PREFIX_ATEST, false, NULL), 1);
     /* Run 2 is open in BENCH/LOGS when the folder becomes RUNS. */
-    const log_marks_t open = { CARD_AUTO_LOGS, 2u, CARD_USER_LOGS, 0u, 0u };
+    const log_marks_t open = { CARD_AUTO_LOGS, 2u, CARD_USER_LOGS, 0u, 0u, "", 0u };
     CHECK(log_marks_busy(&open, CARD_AUTO_LOGS, "SERVO002.CSV"));
     CHECK(!log_marks_busy(&open, "RUNS", "SERVO002.CSV"));
     /* The next take of the run's kind follows the folder: a change. */

@@ -3,10 +3,11 @@
  * @brief What each kind of file the bench writes shows first in LOGS' plot:
  *        the presets, and which one a file takes.
  *
- * Eight presets cover the run files: LIMIT (a LIMIT RUN's LIMITnnn.CSV),
+ * Nine presets cover the run files: LIMIT (a LIMIT RUN's LIMITnnn.CSV),
  * RUDDR's two pictures SEARCH and STEPS (RUDDER AUTO's RUDDRnnn.CSV),
  * ATEST (the AUTOMATIC TEST), SERVO, MOTOR and SUPPL (the runs logged while
- * ARMED or while the SUPPLY output is on), and a SERVO run over its pulse.
+ * ARMED or while the SUPPLY output is on), a SERVO run over its pulse, and
+ * RSRV (the servo node's 9 channels, SERVO NODE > LOG).
  * A preset names the x column,
  * the plot kind (a time plot or an XY plot over the x column), the series
  * shown first, and the column that splits a file into traces.
@@ -23,6 +24,7 @@
  * | SUPPL | `set`, `limit`, `mode` | SUPPLnnn |
  * | MOTOR | `rpm` and `throttle` | MOTORnnn, ESCnnn |
  * | SERVO | `pulse`, `angle`, `source` | SERVOnnn, BENCHnnn |
+ * | RSRV | `window`, `s1 source`, `s1 out` | RSRVnnn |
  *
  * A bench file of firmware 0.21.0 and older carries neither `throttle` nor
  * `pulse` (`rpm`, `esc`, `motor` and `window` among its columns): its name
@@ -59,6 +61,8 @@ typedef enum {
     LOG_PRESET_SUPPL,         /**< SUPPLnnn.CSV, the SUPPLY output on     */
     LOG_PRESET_SERVO_PULSE,   /**< SERVOnnn.CSV over its pulse: MORE >
                                    X AXIS: PULSE                          */
+    LOG_PRESET_RSRV,          /**< RSRVnnn.CSV, the servo node's 9
+                                   channels: S1 to S4's current           */
     LOG_PRESET_COUNT
 } log_preset_id_t;
 

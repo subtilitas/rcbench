@@ -176,7 +176,7 @@ The same table is on the [Licences page](https://github.com/subtilitas/rcbench/b
 
 | Setting | Range | Default | What it does |
 |---|---|---|---|
-| Auto logs | ON, OFF | ON | a log of each ARMED and supply run in Auto log folder: `SERVOnnn.CSV`, `MOTORnnn.CSV`, `SUPPLnnn.CSV` |
+| Auto logs | ON, OFF | ON | a log of each ARMED and supply run in Auto log folder: `SERVOnnn.CSV`, `MOTORnnn.CSV`, `SUPPLnnn.CSV`; the servo node's `RSRVnnn.CSV` for each ARMED time of the node |
 | User logs | ON, OFF | ON | the AUTOMATIC TEST's `ATESTnnn.CSV` and report, the LIMIT RUN's `LIMITnnn.CSV` and report and RUDDER AUTO's `RUDDRnnn.CSV` and report in User log folder |
 | Browser writes | OPEN, ACCESS CODE, HOLD, OFF | OPEN | what WI-FI's browser page needs to change the card: [Wi-Fi](wifi.md#browser-writes) |
 | Auto log folder | a folder | `BENCH/LOGS` | where Auto logs writes |

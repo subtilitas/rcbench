@@ -148,6 +148,7 @@ void publish_throttle_ramp(void)
 #include "panel_ang.h"
 #include "panel_rio.h"
 #include "panel_srv.h"
+#include "panel_srvlog.h"
 #include "panel_bal.h"
 #include "panel_devupd.h"
 #include "panel_dial.h"
@@ -1092,6 +1093,7 @@ void app_main(void)
     panel_print_start();
     panel_ang_start();
     panel_srv_start();
+    panel_srvlog_start();
     /* The servo node's IOmcu through the page tunnel, on its own task. */
     panel_rio_start();
     panel_blec_start();

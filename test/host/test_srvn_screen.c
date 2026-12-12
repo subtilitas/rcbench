@@ -13,6 +13,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "nav_rig.h"
+#include "srvn_push.h"
 
 #include "link_pages_power.h"
 #include "servo_screen.h"
@@ -738,26 +739,43 @@ TEST_CASE(the_traces_place_samples_by_age_at_either_stream_rate)
     srv_view_t v;
     node(&v, false);
     open(&v);
-    /* 20s in the background at 10 windows a second, then 2s at 20. */
+    /* 20s in the background at 10 windows a second, then 2s at 20: each
+     * window stands by its number, 50ms a bucket, so the 200 buckets hold
+     * 10s at either rate. */
     uint32_t t = 1000u;
     uint16_t num = 1u;
+    v.win_steps = 2u;
     for (int i = 0; i < 200; ++i) {
-        v.w.win.num = num++;
-        srvn_screen_set_view(&v, t += 100u);
+        srvn_push_num(&v, num++, t += 100u);
+        srvn_screen_set_view(&v, t);
     }
+    v.win_steps = 1u;
     for (int i = 0; i < 40; ++i) {
-        v.w.win.num = num++;
-        srvn_screen_set_view(&v, t += 50u);
+        srvn_push_num(&v, num++, t += 50u);
+        srvn_screen_set_view(&v, t);
     }
-    const int w = 401;   /* 25ms a pixel */
-    const int n = srvn_screen_trace_count();
-    CHECK_EQ(n, 200);
-    CHECK_EQ(srvn_screen_trace_x(n - 1, w), w - 1);     /* the newest: now */
-    CHECK_EQ(srvn_screen_trace_x(n - 41, w), w - 1 - 80);   /* 2.0s old */
-    CHECK_EQ(srvn_screen_trace_x(n - 121, w), 0);       /* 10.0s old */
-    CHECK_EQ(srvn_screen_trace_x(n - 122, w), -1);      /* past 10s */
-    CHECK_EQ(srvn_screen_trace_x(0, w), -1);
-    CHECK_EQ(srvn_screen_trace_x(n, w), -1);
+    const srvn_graph_t *g = srvn_screen_graph();
+    CHECK_EQ(srvn_screen_trace_count(), 40 + 80);   /* windows in 10s */
+    bool join = false;
+    /* The newest 40 buckets: one window each, joined. */
+    for (int i = SRVN_GRAPH_N - 40; i < SRVN_GRAPH_N; ++i) {
+        CHECK(srvn_graph_held(g, SRVN_SPAN_10S, i));
+    }
+    /* Before them 8s at 10 a second: every other bucket holds a window. */
+    int held = 0;
+    for (int i = 0; i < SRVN_GRAPH_N - 40; ++i) {
+        held += srvn_graph_held(g, SRVN_SPAN_10S, i) ? 1 : 0;
+    }
+    CHECK_EQ(held, 80);
+    (void)srvn_graph_at(g, SRVN_SPAN_10S, 0u, SRVN_Q_CURRENT, SRVN_GRAPH_N - 1, &join);
+    CHECK(join);
+    /* A lost window breaks the line. */
+    num = (uint16_t)(num + 1u);
+    srvn_push_num(&v, num++, t += 100u);
+    srvn_screen_set_view(&v, t);
+    (void)srvn_graph_at(g, SRVN_SPAN_10S, 0u, SRVN_Q_CURRENT, SRVN_GRAPH_N - 1, &join);
+    CHECK(!join);
+    CHECK(!srvn_graph_held(g, SRVN_SPAN_10S, SRVN_GRAPH_N - 2));
 }
 
 TEST_CASE(the_traces_start_again_when_the_node_goes)
@@ -766,29 +784,32 @@ TEST_CASE(the_traces_start_again_when_the_node_goes)
     node(&v, false);
     open(&v);
     for (unsigned i = 1; i <= 5u; ++i) {
-        v.w.win.num = (uint16_t)i;
-        srvn_screen_set_view(&v, 1000u + i);
+        srvn_push_num(&v, (uint16_t)i, 1000u + i * 50u);
+        srvn_screen_set_view(&v, 1000u + i * 50u);
     }
     const srv_view_t *seen = srvn_screen_view();
     CHECK(seen->w.win.num == 5u);
-    CHECK_EQ(srvn_screen_trace_count(), 6);   /* open()'s window and 5 */
+    CHECK_EQ(srvn_screen_trace_count(), 5);
     srv_view_t gone = v;
     gone.link = (uint8_t)SRV_LINK_CONNECTING;
     srvn_screen_set_view(&gone, 2000u);
     CHECK_EQ(srvn_screen_trace_count(), 0);
-    /* Another node's first window: a trace of one sample. */
-    v.w.win.num = 900u;
+    /* Another node's stream (srv_win_expect()) and its first window: a
+     * trace of one sample. */
+    v.w.wins = 0u;
+    v.w.since_ms = 2050u;
+    srvn_push_num(&v, 900u, 2100u);
     srvn_screen_set_view(&v, 2100u);
     tap_part(SRVN_P_ROW, 0);
     CHECK_EQ(srvn_screen_trace_count(), 1);
+    srvn_push_num(&v, 901u, 2150u);
+    srvn_push_num(&v, 902u, 2200u);
+    srvn_screen_set_view(&v, 2200u);
+    CHECK_EQ(srvn_screen_trace_count(), 3);
     /* The same node again, its stream new between two views (its count
      * fell): the trace starts again. */
-    v.w.wins = 50u;
-    v.w.win.num = 901u;
-    srvn_screen_set_view(&v, 2200u);
-    CHECK_EQ(srvn_screen_trace_count(), 2);
-    v.w.wins = 1u;
-    v.w.win.num = 3u;
+    v.w.wins = 0u;
+    srvn_push_num(&v, 3u, 2300u);
     srvn_screen_set_view(&v, 2300u);
     CHECK_EQ(srvn_screen_trace_count(), 1);
     /* A stalled stream on a standing link: the trace starts again too. */

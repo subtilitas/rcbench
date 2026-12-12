@@ -2460,7 +2460,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 870 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 873 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`, `test_gfx_rrect`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2591,7 +2591,7 @@ The host suite is 870 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
 `test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_srv_view`, `test_node_srv_touch`, `test_node_srv_power`, `test_node_srv_pw`, `test_node_srv_frame`, `test_node_srv_ask`, `test_node_srv_win`, `test_node_srv_tun`, `test_link_pw_names`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_axs5106`, `test_nc_board_c6147`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_rcnode_srv`, `test_rcnode_tun`, `test_tca9554`, `test_ncore_latch`, `test_ncore_led`, `test_node_ang_policy`, `test_node_ang_rcal`, `test_ang_node`, `test_srv_node`, `test_srv_node_win`, `test_srv_node_pw`, `test_srv_win`, `test_srv_tun`, `test_srv_node_tun`, `test_rio`, `test_link_port_batch`, `test_srvn_model`, `test_srvn_screen`, `test_srvn_draw`, `test_wireless_ang`, `test_wireless_srv`, `test_bench_pair`, `test_srv_pair`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_aface`, `test_nui`, `test_node_bui`, `test_node_bui_nav`, `test_node_bui_redraw`,
+`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_srv_view`, `test_node_srv_touch`, `test_node_srv_power`, `test_node_srv_pw`, `test_node_srv_frame`, `test_node_srv_ask`, `test_node_srv_win`, `test_node_srv_tun`, `test_link_pw_names`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_axs5106`, `test_nc_board_c6147`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_rcnode_srv`, `test_rcnode_tun`, `test_tca9554`, `test_ncore_latch`, `test_ncore_led`, `test_node_ang_policy`, `test_node_ang_rcal`, `test_ang_node`, `test_srv_node`, `test_srv_node_win`, `test_srv_node_pw`, `test_srv_win`, `test_srv_tun`, `test_srv_node_tun`, `test_rio`, `test_link_port_batch`, `test_srvn_model`, `test_srvn_screen`, `test_srvn_graph`, `test_srv_log`, `test_srvn_glog`, `test_srvn_draw`, `test_wireless_ang`, `test_wireless_srv`, `test_bench_pair`, `test_srv_pair`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_aface`, `test_nui`, `test_node_bui`, `test_node_bui_nav`, `test_node_bui_redraw`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_narrow`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
@@ -3141,7 +3141,7 @@ a core file under `protocols/` that is in neither of its two lists, is not compi
 no counters. CI runs `--check` on a push to `main` or a tag and on a manual run; on a pull
 request it runs `--report-drift`, which reports drift as a warning and a job summary with
 the files and the old and new totals, passes, and fails on the floors and the same files. `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1566 committed screenshots to the current render, 783 in English and the same 783 in German, and `render_ui.py --fit` fails on a string that
+1576 committed screenshots to the current render, 788 in English and the same 788 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.
@@ -3308,7 +3308,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/log_viewer_load.c` | 259 | 238 | 91.9% |
 | `shared/ui/log_viewer_draw.c` | 486 | 472 | 97.1% |
 | `shared/ui/log_viewer_events.c` | 525 | 515 | 98.1% |
-| `shared/ui/log_graph.c` | 282 | 273 | 96.8% |
+| `shared/ui/log_graph.c` | 283 | 273 | 96.5% |
 | `shared/ui/log_graph_xy.c` | 91 | 88 | 96.7% |
 | `shared/ui/log_graph_time.c` | 245 | 235 | 95.9% |
 | `shared/ui/log_graph_draw.c` | 490 | 467 | 95.3% |
@@ -3407,15 +3407,19 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/wireless_bal.c` | 148 | 136 | 91.9% |
 | `shared/ui/ang_node.c` | 309 | 305 | 98.7% |
 | `shared/ui/wireless_ang.c` | 232 | 210 | 90.5% |
-| `shared/ui/srv_node.c` | 638 | 605 | 94.8% |
-| `shared/ui/srv_win.c` | 111 | 108 | 97.3% |
+| `shared/ui/srv_node.c` | 639 | 606 | 94.8% |
+| `shared/ui/srv_win.c` | 125 | 122 | 97.6% |
+| `shared/ui/srv_log.c` | 147 | 145 | 98.6% |
 | `shared/ui/srv_tun.c` | 168 | 164 | 97.6% |
 | `shared/ui/rio.c` | 231 | 225 | 97.4% |
 | `shared/ui/srvn_req.c` | 30 | 30 | 100.0% |
-| `shared/ui/srvn_model.c` | 275 | 243 | 88.4% |
-| `shared/ui/srvn_screen.c` | 624 | 569 | 91.2% |
-| `shared/ui/srvn_draw.c` | 131 | 128 | 97.7% |
-| `shared/ui/srvn_tabs.c` | 400 | 397 | 99.2% |
+| `shared/ui/srvn_model.c` | 277 | 245 | 88.5% |
+| `shared/ui/srvn_screen.c` | 649 | 596 | 91.8% |
+| `shared/ui/srvn_draw.c` | 141 | 138 | 97.9% |
+| `shared/ui/srvn_tabs.c` | 446 | 441 | 98.9% |
+| `shared/ui/srvn_graph.c` | 101 | 101 | 100.0% |
+| `shared/ui/srvn_graph_tab.c` | 160 | 153 | 95.6% |
+| `shared/ui/srvn_log_tab.c` | 143 | 135 | 94.4% |
 | `shared/ui/wireless_srv.c` | 243 | 214 | 88.1% |
 | `shared/ui/srv_pair.c` | 128 | 128 | 100.0% |
 | `shared/ui/wireless_printer.c` | 275 | 265 | 96.4% |
@@ -3444,7 +3448,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/logfile/log_name.c` | 171 | 171 | 100.0% |
 | `shared/logfile/log_info.c` | 117 | 116 | 99.2% |
 | `shared/logfile/log_event.c` | 84 | 84 | 100.0% |
-| `shared/logfile/log_take.c` | 104 | 103 | 99.0% |
+| `shared/logfile/log_take.c` | 107 | 104 | 97.2% |
 | `shared/logfile/card_tree.c` | 81 | 81 | 100.0% |
 | `shared/logfile/servo_id.c` | 144 | 144 | 100.0% |
 | `shared/logfile/servo_name.c` | 65 | 65 | 100.0% |
@@ -3457,7 +3461,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/files/text_hl.c` | 340 | 340 | 100.0% |
 | `shared/files/fm_name.c` | 138 | 138 | 100.0% |
 | `shared/files/fm_select.c` | 76 | 76 | 100.0% |
-| `shared/files/fm_rules.c` | 204 | 203 | 99.5% |
+| `shared/files/fm_rules.c` | 205 | 204 | 99.5% |
 | `shared/files/fm_tree.c` | 229 | 225 | 98.2% |
 | `shared/files/fm_ops.c` | 511 | 505 | 98.8% |
 | `shared/files/fm_logname.c` | 26 | 24 | 92.3% |
@@ -3805,7 +3809,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **138092** | **134740** | **97.6%** |
+| **total** | **138746** | **135374** | **97.6%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->

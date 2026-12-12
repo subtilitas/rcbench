@@ -275,6 +275,9 @@ rcbench_suite(srvn_screen)
 # Its drawing, every tab and state, on the node render_srvn.c poses.
 rcbench_suite(srvn_draw)
 target_sources(test_srvn_draw PRIVATE render_srvn.c)
+rcbench_suite(srvn_graph)
+rcbench_suite(srv_log)
+rcbench_suite(srvn_glog)
 rcbench_suite(wireless_srv)
 # One bench state across the local IOmcu and the servo node: the pair,
 # and the node controller as the pair sees it.
