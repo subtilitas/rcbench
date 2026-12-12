@@ -36,12 +36,22 @@ history is in git.
   SRV_POWER's ON rule; reads need a link that took a hold on the node's
   card. An SRV_TUN counts as a KEEPALIVE with its STOP flag; a batch
   that carries the flag never runs, and every STOP ends the batch in
-  flight. CONTROL's 50ms write goes before the next frame when due.
+  flight. CONTROL's 50ms write and a due STATUS read (50ms while an ARM waits)
+  go before the next frame.
   `RCNODE_PKT_LONG` is 243 bytes.
 - The servo node's ACCEPT card: SRV_ACCEPT (0x23) opens it as `ACCEPT
   THIS PANEL`, `ARMS NOTHING`, `HOLD 2s: ACCEPT` (German `PANEL
   ANNEHMEN`). Its 2s hold accepts the link and ends a STOP or PANEL LOST
   latch without arming; the frame sets flag 0x0080 while it waits.
+- SERVO's PORT list names the servo node's ports `NODE S1` to `NODE S9`
+  (German `MODUL S1` to `MODUL S9`) while SERVO NODE is ON, as 3 x 3 keys
+  right of the local entries. A pick needs a linked node on board 4 and
+  sets SERVO TESTER to values 5 to 13; otherwise the key is grey and a tap
+  names the reason. A node target reads `NODE S3` in the warning colour
+  and refuses ARM with the reason; it never falls back to the local
+  outputs. Node ports have a compact name (`NODE S3`, 8 characters at
+  most) and a full one with the node board's GPIO (`SERVO NODE S3 GPIO
+  18`, 21 characters at most).
 - The servo node streams every channel to a central and takes the panel's
   channel writes. After SRV_WINREP (0x19) it sends `RCNODE_T_SRV_WIN`
   (0x52, 124 bytes) every 50ms, or 100ms with 2 steps: per channel S1 to
@@ -57,7 +67,8 @@ history is in git.
   peaks are taken on any link; a raise needs SRV_POWER's ON rule and, with
   the rail on, the central's hold flag; a SOURCE other than OFF needs a
   SAFE bench; a CMD reaches BENCH channels only, once CHAN_CFG and
-  CHAN_CFG_HI are read, and is not written after 150ms. After a SOURCE
+  CHAN_CFG_HI are read, and no frame of it, first or later, nor a
+  retry, goes after 150ms. After a SOURCE
   that is not taken whole the next SOURCE waits for a new PASS read. `RCNODE_CTL_MAX` is 19 bytes.
 - The panel's servo node client asks for the stream once a link, sends
   SRV_KAT to a node that took it and SRV_KA to one built before, joins the
@@ -65,9 +76,12 @@ history is in git.
   offset and the notification's number), and keeps the model the
   SERVO NODE screens read (`shared/ui/srv_win.c`): freshness, gaps by the
   packet number, packets a second, the round trip and per-channel peaks.
+  Its lost count follows STREAM's seq across frames, SRV_PW, windows and
+  PASS counts.
   A stream 300ms old while the node is ARMED is one error, REMOTE SERVO
   NODE LOST WHILE ARMED: SAFE and every output off. An ARM owed is
-  dropped when the stream goes stale before it is sent. Rail, port, set point,
+  dropped when the stream goes stale before it is sent. A change of the
+  stream's rate that times out goes again. Rail, port, set point,
   source, peak and command writes are owed for the screens; every OFF goes
   before the KEEPALIVE and again after a timed-out write, and a stop of
   the panel drops every ON still owed. The 20 packets a
@@ -198,6 +212,24 @@ history is in git.
 
 ### Changed
 
+- German UI, docs, web help, web flasher and privacy notice say Modul for
+  node: Leistungsmodul, Auswuchtmodul, Winkelmodul, Servomodul,
+  Anzeigemodul, MODUL SUCHEN, Modulakku, the WIRELESS tile
+  `IMU, DIAL, MODULE, DRUCKER`. The German wiki anchors follow the
+  headings (`#das-winkelmodul-als-winkelquelle`,
+  `#wireless-das-leistungsmodul`). English text keeps node.
+- The German pronunciation page `sprechtext/` moved to the private Videos
+  repository, which publishes it at
+  <https://subtilitas.github.io/Videos/sprechtext/>. The Pages site of
+  rcbench no longer has a `sprechtext/` folder.
+
+- Video tools moved to the private videos repository: `tools/make_video.py`,
+  `tools/video/`, `tools/video_audio.py`, `video_board.py`, `video_cad.py`,
+  `video_check.py`, `video_scope.py`, `video_tap.py`, `video_voice.py`,
+  `make_thumb.py`, `intro_check.py`, `gen_intros.py`, their tests and
+  `test/host/video_rauto.c`. The host renderers keep their
+  `RCBENCH_VIDEO_*` inputs, which those tools use. The tool tests install
+  no numpy.
 - The angle node's home hides ZERO and SETUP. On the round 1.85 a tap
   anywhere shows them; on the C6-1.47 a 5s hold does, with a bar of its
   progress, and a release before 5s cancels it. The touch that shows them
@@ -2953,7 +2985,7 @@ to #908, #910 to #927, #930, #931, #933 and #934.
   path checks that one storyboard. The storyboard `minircbench-build`
   and the 12 stills `mini-*.png` are in the MiniRcBench repository under
   `docs/video/`
-  ([Videos from storyboards](tools/video/README.md#commands)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md#commands)).
 - The panel image carries the IOmcu images only: 4,088,176 bytes in the
   release configuration; carrying the 0.23.16 C6, Dial and node images
   made it 3,413,248 bytes larger. The C6 radio's,
@@ -3164,7 +3196,7 @@ The entries below cover the 11 pull requests merged since v0.23.15: #893 to
   carrier and the RP2350-CAN come from their STEP models, the releases
   page and the ESP Web Tool from captures of the pages, and the copy onto
   the drive RP2350 runs on a drawn Windows desktop
-  ([Videos from storyboards](tools/video/README.md)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Storyboard `auto-rudder`: RUDDER AUTO setting a rudder's end points in 4
   steps, narrated, 300.77s. One 3D scene holds a wing slice with its flap,
   the IMU on double-sided gel tape, the M5Stack Dial in its base and the
@@ -3793,7 +3825,7 @@ The entries below cover the 7 pull requests merged since v0.23.13: #847,
   narrates a storyboard with the Kokoro text-to-speech model on the
   machine. `tools/video_cad.py` converts the case's STEP assembly into
   the model the opening of `features` shows
-  ([Videos from storyboards](tools/video/README.md)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Storyboard `rbmod-rework`: the rework of a rev 1 rbmod carrier in 4
   steps and 83s. A `board` scene draws a circuit board flat, with a net
   lit up, a track cut, a wire and a part soldered across two pads;
@@ -3801,19 +3833,19 @@ The entries below cover the 7 pull requests merged since v0.23.13: #847,
   draws, each module with the parts, prints and pin names of its spec
   under `hardware/kicad/modules/`. `--keep` keeps the captured parts per
   scene, so that a changed scene is captured alone; a kept part of
-  1024 bytes or less is captured again ([Videos from storyboards](tools/video/README.md)).
+  1024 bytes or less is captured again ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Music bed `beethoven-moonlight`: bars 1 to 4 of Ludwig van
   Beethoven's Sonata Op. 27 No. 2, first movement, as a loop of 17.76s:
   the triplets plucked over the bass octaves, then the chord of bar 5.
   The notes are read from the first edition (Vienna: Cappi, 1802). No
   storyboard uses it
-  ([Videos from storyboards](tools/video/README.md)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Music bed `bach-cello`: the Prelude of J. S. Bach's Suite No. 1 for
   cello solo, BWV 1007, 41 bars at 4s a bar, plucked over each bar's
   lowest note. The notes are those of the Mutopia Project's edition
   Mutopia-2018/01/19-517, which its typesetter placed in the public
   domain. `phase-tap` uses it
-  ([Videos from storyboards](tools/video/README.md)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Storyboard `phase-tap`: ESC STICK programming counted from the phase
   tap in 7 steps, narrated. `tools/video_tap.py` models the motor lead of
   a beeping ESC from the FlyDragon Lite 40A's measured beeps, simulates
@@ -3821,7 +3853,7 @@ The entries below cover the 7 pull requests merged since v0.23.13: #847,
   hold-off and the detector of `protocols/phase_tap/tone.c` on the
   simulated edges. A plot's time axis reads in s from 2s of width, and a
   circuit draws a zener diode
-  ([Videos from storyboards](tools/video/README.md#the-simulated-phase-tap)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md#the-simulated-phase-tap)).
 - Storyboard `hitec-precharge`: reading an open-drain answer on an
   RP2350 pin without a pull-up resistor, the Hitec D series PRECHARGE
   receive, in 6 steps, narrated, 348.67s, with no product named: a device that only pulls low, the 2.2kΩ
@@ -3833,7 +3865,7 @@ The entries below cover the 7 pull requests merged since v0.23.13: #847,
   writes the figure; its pad driver (50Ω), line capacitance (72pF), input
   threshold (1.1V) and servo output (37Ω) are fitted to the measured
   window of 40 to 213ns and to the captured pulse width of 280ns at 1.4V
-  ([Videos from storyboards](tools/video/README.md#the-simulated-signal-wire)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md#the-simulated-signal-wire)).
 - Storyboard `minircbench-build`: building a MiniRcBench in 10 steps,
   narrated, 505.57s. A `case` scene with the model `mini` draws the bench
   from its assembly, seats its components, shows stills on its display
@@ -3841,19 +3873,19 @@ The entries below cover the 7 pull requests merged since v0.23.13: #847,
   assembly with one node a component. A wire of a `board` scene can be
   `thin`, a `fit` of the kind `link` is a 0402 chip resistor taken off
   the board; the inset `latch` shows a contact leaving a 1.0mm plug
-  ([Videos from storyboards](tools/video/README.md)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Storyboard `dial`: bringing the M5Stack Dial into use in 7 steps and
   295.69s, narrated. A `case` scene with the model `dial` draws the
   Dial from its STEP model, shows its faces on the display and turns its
   knob; `tools/video_cad.py --solids` converts a STEP part with one mesh
   a solid. A storyboard's `dial_base` puts the Dial into its printed
   hand-held base; its parts, the ring nut, the cell, a foam pad and the
-  4 screws stand apart (`parts`) and the whole rolls over (`flip`) ([Videos from storyboards](tools/video/README.md)).
+  4 screws stand apart (`parts`) and the whole rolls over (`flip`) ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Storyboard `rbmod-build`: building a rev 1 rbmod carrier and wiring
   the panel in 13 steps and 347.32s, narrated. A `board` scene mounts parts, shows solder
   joints and a cross-section card, and takes narration cues. Music bed
   `vivaldi-spring`; a storyboard's `music_gain` sets a bed's level
-  ([Videos from storyboards](tools/video/README.md)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - `imu_feed_angles()` in `shared/bench/imu.c`: one frame of another
   sensor's roll, pitch and yaw, in degrees, at a time in ms, through the
   same filter, still time, rate and stale time as a WitMotion angle frame

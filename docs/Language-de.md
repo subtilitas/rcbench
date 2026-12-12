@@ -119,7 +119,8 @@ Ein deutsches Wort je englischem Begriff, auf jeder Seite und im Bericht.
 | reset (ein eingerasteter STOP) | lösen: `2s HALTEN ZUM LÖSEN` füllt die 19 Zellen der STOP-Taste |
 | NOT READ | NICHT AUSGELESEN |
 | SCAN AGAIN | AKTUALISIEREN |
-| node scan | Knotensuche |
+| node (power, balance, angle, servo, display node) | Modul (das): Leistungsmodul, Auswuchtmodul, Winkelmodul, Servomodul, Anzeigemodul |
+| node scan | Modulsuche |
 | press, hold (die Bildschirmtaste des Dial) | DRÜCKEN, HALTEN (`DRÜCKEN: ÖFFNEN`, `HALTEN: ZURÜCK`) |
 | refused | abgelehnt |
 | screen (eine Seite der Oberfläche) | Seite |
@@ -341,7 +342,7 @@ Konfliktmarkierungen stehen.
 python3 tools/render_ui.py --fit
 ```
 
-baut den Renderer mit `GFX_TEXT_TRACE`, zeichnet alle 904 Ansichten auf
+baut den Renderer mit `GFX_TEXT_TRACE`, zeichnet alle 905 Ansichten auf
 Englisch und auf Deutsch und schlägt fehl, wenn ein Text in einer der beiden
 Sprachen
 
@@ -400,8 +401,8 @@ ein Wort mit einer Beschriftung der Oberfläche teilen.
 
 ## Eine Sprache hinzufügen
 
-Eine Sprache ist eine weitere Spalte in jedem Eintrag der Tabelle: 5.044
-Einträge mit ID und 120 Optionen, 10 davon mit leerem Englisch.
+Eine Sprache ist eine weitere Spalte in jedem Eintrag der Tabelle: 5.050
+Einträge mit ID und 129 Optionen, 10 davon mit leerem Englisch.
 
 1. Ergänze die Spalte in jedem Eintrag von `shared/text/include/ui_text.def`
    und den Parameter in jedem Makro, das eine Spalte liest: 8

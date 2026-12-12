@@ -139,7 +139,7 @@ est. ms and est. fps: not measured
 | `wifi-idle` | WI-FI mit laufendem WLAN-Hotspot, die Leerlaufzeit in jedem Frame 1s kürzer: die Seite zeigt sie in ganzen Minuten, also wird nichts neu gezeichnet |
 | `imu` | SETUP > WIRELESS > IMU mit einem Winkelframe in jedem Frame, X 0.1° vom vorigen entfernt: die Wertfelder von Winkel X und Frames neu gezeichnet, jedes auf sich selbst beschnitten |
 | `imu-hold` | SETUP > WIRELESS > IMU bis KALIBRIEREN gescrollt, ein Finger auf dessen 2s HALTEN: KALIBRIEREN: der Knopf neu gezeichnet, auf sich selbst beschnitten |
-| `balance-node` | BALANCE mit verbundenem Auswuchtknoten und einem Bericht in jedem Frame, dessen Betrag, Winkel, Drehzahl und Qualität vom vorigen abweichen: die vier Werte VIBRATION, WINKEL, DREHZAHL und SIGNAL in ihren Boxen neu gezeichnet |
+| `balance-node` | BALANCE mit verbundenem Auswuchtmodul und einem Bericht in jedem Frame, dessen Betrag, Winkel, Drehzahl und Qualität vom vorigen abweichen: die vier Werte VIBRATION, WINKEL, DREHZAHL und SIGNAL in ihren Boxen neu gezeichnet |
 | `<screen>-sim` | derselbe Bildschirm mit dem SIMULATION-Watermark |
 | `<screen>-chrome` | derselbe Bildschirm, auf jedem Frame invalidiert |
 | `clear` | ein Löschen des ganzen Bildschirms |
@@ -275,7 +275,7 @@ im Modell. Sie erkennt nicht, ob ein Frame den nächsten Anzeigezeitpunkt verpas
 | `servo-current` | 4 000 | eine geänderte Ziffer des Stroms, die die ganze Karte neu zeichnet |
 | `servo-rudder` | 4 800 | ein neuer Winkel auf RUDER, der mehr als die Anzeige, die Zustandszeilen und die beiden Boxen des Ruders neu zeichnet |
 | `servo-test` | 1 000 | einen bewegten Arm oder einen neuen Messwert, der die TEST-Seite neu zeichnet |
-| `servo-kst`, `servo-hitec`, `wifi-idle`, `imu`, `imu-hold`, `balance-node` | 1 000 | einen Messwert des PD mini, den die Zustandszeile nicht zeigt und der die Sitzung neu zeichnet, eine Sekunde Leerlauf innerhalb der gezeigten Minute, die WI-FI neu zeichnet, einen Messwert oder die Füllung des Holds, die SETUP > WIRELESS > IMU ganz neu zeichnen, oder einen Bericht des Auswuchtknotens, der BALANCE ganz neu zeichnet |
+| `servo-kst`, `servo-hitec`, `wifi-idle`, `imu`, `imu-hold`, `balance-node` | 1 000 | einen Messwert des PD mini, den die Zustandszeile nicht zeigt und der die Sitzung neu zeichnet, eine Sekunde Leerlauf innerhalb der gezeigten Minute, die WI-FI neu zeichnet, einen Messwert oder die Füllung des Holds, die SETUP > WIRELESS > IMU ganz neu zeichnen, oder einen Bericht des Auswuchtmoduls, der BALANCE ganz neu zeichnet |
 | `motor-stick` | 2 000 | ein Wachsen des ruhigen Frames von ESC STICK, 1 713 Fills in der Tabelle oben |
 | die drei `-sim`-Modi | 3 600 | ein Watermark, das über die volle Canvas hinauswächst |
 | die elf `-chrome`-Modi | 72 000 | ein wachsendes vollständiges Neuzeichnen |
@@ -444,7 +444,7 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 | `runlog` | `log_task` | 6 656 | 4 144 | 1 472 |
 | `knob` | `knob_task`, der Leser des Drehknopfs | 3 072 | 1 168 | 864 |
 | `scan` | `scan_task`, UART1 des QR-Scanners und sein GM861-Ablauf (`panel_scan.c`) | 3 072 | 1 296 | 736 |
-| `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und beider Sensorknoten aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsknotens in `panel_pnode.c`, die des Auswuchtknotens in `panel_bal.c`, die des Winkelknotens in `panel_ang.c`, die des Servoknotens in `panel_srv.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1 664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4 096 | 1 840 | 1 216 |
+| `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und beider Sensormodule aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsmoduls in `panel_pnode.c`, die des Auswuchtmoduls in `panel_bal.c`, die des Winkelmoduls in `panel_ang.c`, die des Servomoduls in `panel_srv.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1 664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4 096 | 1 840 | 1 216 |
 | `rio` | `rio_task`, der IOmcu des Servomoduls durch den Seitentunnel: sein Abbild und die Anfragen der anderen Tasks (`panel_rio.c`, `shared/ui/rio.c`); die Tiefe zählt die Aufrufe des Link-Codes über den Port als den Austausch des Control-Tasks, den der Batch-Port von `rio` nicht erreicht | 5 120 | 3 200 | 880 |
 | `blestart` | `ble_start_task`, die Verbindung zum C6, seine Controller-Anfragen, der Start des Hosts und das Warten auf seinen Sync, dann weg (`panel_ble.c`) | 4 096 | 1 200 | 1 856 |
 | `nimble_host` | `ble_host_task`, der Host von NimBLE: HCI (Host Controller Interface) zum C6 und zurück, die Berichte des Scans, die Antworten der Verbindung und von GATT (`panel_ble.c`) | 4 096 | 1 936 | 1 120 |
@@ -625,14 +625,14 @@ zeigt Speicherbedarf, den das Werkzeug nicht verfolgt.
 Die Tasks von ESP-IDF und esp_hosted stehen nicht in der Tabelle: ihre Namen
 und Zahlen kommen aus der Konsole eines Musters, und keine ist aufgezeichnet.
 
-### Das Dial und die Sensorknoten
+### Das Dial und die Sensormodule
 
-Das M5Stack Dial und beide Knotenrollen führen die Geräteseite des
+Das M5Stack Dial und beide Modulrollen führen die Geräteseite des
 Firmware-Updates im Task `ota` aus (`firmware/devota`): 8 192 Bytes Stack aus
 dem Heap beim Start, der Größe der OTA-Beispiele von ESP-IDF, Priorität 3, ein Schritt alle 10ms. `esp_ota_end()`
 liest das geschriebene Image zurück und prüft es auf diesem Stack. Seine
 Tiefe ist nicht gemessen: Kein Werkzeug liest dafür das Xtensa-Image des
-Dial oder das Image des Knotens, und keine High-Water-Mark ist aufgezeichnet.
+Dial oder das Image des Moduls, und keine High-Water-Mark ist aufgezeichnet.
 
 ### Der IOmcu
 
@@ -792,7 +792,7 @@ Freier PSRAM beim Start: nicht gemessen.
 Auch Bluetooth LE (Low Energy) läuft auf dem C6; der P4 betreibt seinen Host,
 NimBLE ([Der Funk über den ESP32-C6, Bluetooth LE über den
 ESP32-C6](C6-de.md#bluetooth-le-über-den-esp32-c6)). Der Host startet
-mit `panel_ble_start()`, das die Seiten der IMU, des Dials und des Leistungsknotens im Task `blec` beim ersten IMU EIN, Dial EIN oder Leistungsknoten EIN und `ble scan`
+mit `panel_ble_start()`, das die Seiten der IMU, des Dials und des Leistungsmoduls im Task `blec` beim ersten IMU EIN, Dial EIN oder Leistungsmodul EIN und `ble scan`
 des Konsolen-Builds aufrufen, und bleibt bis zum Neustart des Panels. Der Start protokolliert den freien
 Speicher davor und danach:
 
@@ -832,7 +832,7 @@ Die Zeile der Konsole ist ohne den Client des Dials gemessen (`panel_dial.c`,
 `dial_ctl.c`, `dial_stream.c`, `dial_panel.c` und `protocols/dialknob`); mit
 ihm nicht gemessen. Der Client des Dials fügt dem Standard-Build 4 376 Bytes
 DIRAM hinzu, davon 4 368 Bytes .bss, und 23 536 Bytes Image. Der Client
-des Leistungsknotens, nur seine Objekte (`panel_pnode.c`, `pnode_ctl.c`,
+des Leistungsmoduls, nur seine Objekte (`panel_pnode.c`, `pnode_ctl.c`,
 `pnode_meter.c`, `wireless_pnode.c` und `protocols/rcnode`), fügt 3 869
 Bytes DIRAM hinzu, davon 3 861 Bytes .bss, und 11 748 Bytes Image
 (`esp_idf_size --files`); seine Texte und seine Aufrufe in anderen Dateien
@@ -844,8 +844,8 @@ Bytes Code; `upd_dev.c` 566 Bytes .bss und 3 926 Bytes Code;
 Panel-Image bringt weder die Images dieser Geräte noch das des C6 mit: Ein
 Update lädt die Datei seines Geräts in den PSRAM
 ([Bildschirme: Geräte-Images](Screens-de.md#geräte-images)). Bei 0.23.16
-haben die vier Dateien 850 816 (Dial), 646 336 (Leistungsknoten), 642 768
-(Auswuchtknoten) und 1 283 616 (C6) Bytes. Der Release-Build des Panels
+haben die vier Dateien 850 816 (Dial), 646 336 (Leistungsmodul), 642 768
+(Auswuchtmodul) und 1 283 616 (C6) Bytes. Der Release-Build des Panels
 bei 0.24.0-rc5 mit beiden IOmcu-Images hat 4 990 688 Bytes, 3 135 776
 (38,6%) unter dem Slot von 8 126 464.
 Die 4 096 Bytes der Ereignis-Warteschlange, die aufgehobenen DISCONNECTs

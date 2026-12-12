@@ -215,11 +215,11 @@ Port als belegt meldet. Die Dauer eines Updates ist nicht gemessen.
 
 Die anderen Updates lehnen dieselben drei Einschaltungen und Starts ab,
 solange sie laufen: das Update des IOmcu und das Update des Dial, des
-Leistungsknotens oder des Auswuchtknotens vom Halten bis zu seinem Ende. Der
+Leistungsmoduls oder des Auswuchtmoduls vom Halten bis zu seinem Ende. Der
 Alarm nennt das laufende Update, zum Beispiel `Netzteilausgang nicht
 eingeschaltet: Das Dial-Update läuft.`, `PROG-Ports 5V nicht eingeschaltet:
 Das IOmcu-Update läuft.` oder `Programmierung nicht gestartet: Das
-Leistungsknoten-Update läuft.`. ARM während des Updates eines Geräts lautet
+Leistungsmodul-Update läuft.`. ARM während des Updates eines Geräts lautet
 `ARMED gesperrt: Ein Update eines Funkgeräts läuft.`.
 
 Konsolenzeilen, Tag `rcbench`:

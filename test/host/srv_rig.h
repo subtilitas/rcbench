@@ -230,11 +230,12 @@ static inline void notify_cut(rig_t *g, const uint8_t *b, size_t n)
     }
 }
 
-/* One SRV_WIN from the node: the next num, the last KAT's clock. */
+/* One SRV_WIN from the node: the next seq and num, the last KAT's clock. */
 static inline void send_win(rig_t *g)
 {
     rcnode_srv_win_t w;
     memset(&w, 0, sizeof w);
+    w.hdr.seq = g->seq++;           /* the node's one STREAM seq */
     w.num = g->win_num++;
     w.state = g->win_state;
     w.flags = RCNODE_SWF_IOMCU | RCNODE_SWF_SENSE;

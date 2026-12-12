@@ -725,8 +725,8 @@ ASSERTED = {
             "((NODE_SRV_EV_STOP | NODE_SRV_EV_KA_LOST | NODE_SRV_EV_BLE_LOST"
             " | NODE_SRV_EV_IOMCU_LOST | NODE_SRV_EV_ARM_FAILED"
             " | NODE_SRV_EV_ARMED) & RCNODE_SEV_ASK_END) == 0",
-            # The rail packet's target, result, why and last state are the
-            # node's switch's and policy's (node_srv_pw.h, node_srv_policy.h).
+            # The rail packet: SRV_POWER's targets, the switch's ends and
+            # the policy's reasons, and board 4's last STATE.
             "NODE_SRV_PW_RAIL == RCNODE_SPT_RAIL"
             " && LINK_PW_PORT_ALL == RCNODE_SPT_PORTS",
             "(int)NODE_SRV_PWR_TAKEN == (int)RCNODE_SPW_TAKEN"

@@ -123,6 +123,13 @@ typedef struct {
 /* ------------------------------------------------------------ the panel */
 
 /**
+ * @brief The `srv` task: a console line for each event the policy
+ *        collected (STOP, PANEL LOST, IOMCU LOST, ARM failed, ARMED).
+ * @param ev NODE_SRV_EV_* bits.
+ */
+void node_srv_log_events(uint8_t ev);
+
+/**
  * @brief A KEEPALIVE.
  * @param stop Its STOP flag.
  */

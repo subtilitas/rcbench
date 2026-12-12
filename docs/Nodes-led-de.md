@@ -1,13 +1,13 @@
-# Die Status-LED des C6-Zero-Knotens
+# Die Status-LED des C6-Zero-Moduls
 
 <sub>[English](Nodes-led.md) · **Deutsch**</sub>
 
-Der Leistungsknoten und der Auswuchtknoten auf dem Waveshare
+Das Leistungsmodul und das Auswuchtmodul auf dem Waveshare
 ESP32-C6-Zero zeigen die Verbindung an der RGB-LED WS2812 des Boards
-(GPIO8). Der Knoten kann ein gebundenes Panel nicht von keinem
-unterscheiden: Das Panel hält die Bindung, und der Knoten sendet
+(GPIO8). Das Modul kann ein gebundenes Panel nicht von keinem
+unterscheiden: Das Panel hält die Bindung, und das Modul sendet
 Advertising, bis sich ein Central verbindet. Die LED zeigt also die
-Verbindung, nicht die Bindung. Ein gebundener Knoten, dessen Panel aus
+Verbindung, nicht die Bindung. Ein gebundenes Modul, dessen Panel aus
 ist, blinkt blau wie ein neuer.
 
 | Vorrang | Bedingung | LED |
@@ -25,7 +25,7 @@ ist, blinkt blau wie ein neuer.
   seiner 1.000ms lässt den Rest stehen; ein späteres lässt die LED aus.
 - Jeder leuchtende Kanal läuft mit 8 von 255, einem Tastverhältnis der
   PWM (Pulsweitenmodulation) von 3,1%.
-- Es gibt kein Rot. STOP gibt es auf einem Messknoten nicht, und STATUS
+- Es gibt kein Rot. STOP gibt es auf einem Messmodul nicht, und STATUS
   trägt die schwache Zelle (unter 3,5V) zum Panel, solange es verbunden
   ist. Ein rotes Blinken statt des blauen würde die Suche verdecken; ein
   zweites Blinken daneben wären zwei Muster auf einer LED.
@@ -46,15 +46,15 @@ Die LED und der RMT-Treiber machen die Images des C6-Zero 12.000 Bytes
 größer (713.024 auf 725.024 Bytes, gebaut mit ESP-IDF v6.1) und belegen
 2.128 Bytes statischen RAM.
 
-Vor einem Schlaf, einem Aus oder einem Neustart sendet der Knoten einen
+Vor einem Schlaf, einem Aus oder einem Neustart sendet das Modul einen
 Frame mit allem aus, löscht den RMT-Kanal und hält GPIO8 ohne Pull über
-den Deep Sleep auf Low. Der Dateneingang sieht dann ein stetiges Low. Der
-Knoten nutzt keinen Light Sleep (`CONFIG_PM_ENABLE` ist aus). Ein Panic,
+den Deep Sleep auf Low. Der Dateneingang sieht dann ein stetiges Low. Das
+Modul nutzt keinen Light Sleep (`CONFIG_PM_ENABLE` ist aus). Ein Panic,
 ein Watchdog-Reset oder ein Brownout führt keinen Handler aus: Die LED
 behält ihre letzte Farbe bis zum ersten Frame des nächsten Starts.
 
 Das Board versorgt die WS2812 ohne einen Schalter, den ein GPIO steuert.
-Ihr eigener Strom mit allen Kanälen auf 0 fließt, ob der Knoten wach ist,
+Ihr eigener Strom mit allen Kanälen auf 0 fließt, ob das Modul wach ist,
 schläft oder aus ist, und ist nicht gemessen.
 
 Die Firmware sendet die Bytes in der Reihenfolge Grün, Rot, Blau, der
@@ -63,7 +63,7 @@ Grün, Blau nimmt, zeigt Rot, wo die Tabelle Grün sagt; `NC_LED_GRB` 0
 sendet diese Reihenfolge. Blau und Weiß sind in beiden Reihenfolgen
 gleich.
 
-Die anderen Knotenboards steuern keine Status-LED. Die Pintabellen des
-ES3C28P (Anzeigeknoten, Servoknoten) und des Waveshare 1.85 nennen keine;
+Die anderen Modulboards steuern keine Status-LED. Die Pintabellen des
+ES3C28P (Anzeigemodul, Servomodul) und des Waveshare 1.85 nennen keine;
 die zwei roten LEDs des Waveshare C6-1.47 hängen an seiner Versorgung und
 seinem Lader, an keinem GPIO.

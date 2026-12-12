@@ -41,6 +41,7 @@
 #include "kst_panel.h"
 #include "outputs.h"
 #include "servo_limrun.h"
+#include "servo_node_target.h"
 #include "servo_sweep.h"
 #include "supply_screen.h"
 #include "ui_keypad.h"
@@ -242,6 +243,15 @@ void post(servo_cmd_kind_t kind, uint16_t us)
     if (s.pending.kind == SERVO_CMD_ARM && kind != SERVO_CMD_DISARM
         && kind != SERVO_CMD_ARM) {
         return;
+    }
+    /* No ARM on a node target this screen does not drive: the local
+     * outputs never stand in for it (servo_node_target.h). */
+    if (kind == SERVO_CMD_ARM) {
+        const char *node = servo_node_target_arm_refusal();
+        if (node != NULL) {
+            ui_router_set_alert(node);
+            return;
+        }
     }
     /* Any other command takes the horn from the drag's filter. */
     svs_drag_on_post(kind, us);

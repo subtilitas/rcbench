@@ -236,7 +236,8 @@ void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value);
  * @brief An ARM confirmed by the 2s hold on the node's ARM card
  *        (node_srv_ask_confirm()): checks the preconditions and, when they
  *        hold, accepts the link, ends a latch and starts the switch to
- *        ARMED.
+ *        ARMED.  Over an ARM already in force with the same roles it
+ *        accepts the link and records the card, and the ARM runs on.
  * @param p      The state.
  * @param now_ms The clock.
  * @param roles  The ARM value: LINK_ARM_ALL or LINK_ARM_THROTTLE and

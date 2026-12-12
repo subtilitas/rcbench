@@ -2286,7 +2286,7 @@ UI_TEXT(HG_SET_ENTRY_DIAL, 0,
     "Das M5Stack Dial, ein Drehknopf über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
 UI_TEXT(HG_SET_ENTRY_PNODE, 0,
     "The power node, an INA228 on the ESC's XT60 over Bluetooth LE. A tap shows its rows on the right.",
-    "Der Leistungsknoten, ein INA228 am XT60 des ESC über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
+    "Das Leistungsmodul, ein INA228 am XT60 des ESC über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
 UI_TEXT(HG_SET_OUTPUTS, 0,
     "Binds the IOmcu's pins to protocols and sets each programming port's pin and function.",
     "Ordnet die Pins des IOmcu Protokollen zu und stellt Pin und Funktion jedes Programmierports ein.")
@@ -2331,13 +2331,13 @@ UI_TEXT(HG_SET_ENTRY, 0,
     "Ein Sensor. Seine Zeile sagt, wie der IOmcu ihn gerade liest. Tippen zeigt rechts seine Zeilen.")
 UI_TEXT(HG_SET_ENTRY_BAL, 0,
     "The balance node, a vibration and index sensor over Bluetooth LE. A tap shows its rows on the right.",
-    "Der Auswuchtknoten, Vibrations- und Indexsensor über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
+    "Das Auswuchtmodul, Vibrations- und Indexsensor über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
 UI_TEXT(HG_SET_ENTRY_ANG, 0,
     "The angle node, a control surface's angle from its accelerometer over Bluetooth LE. A tap shows its rows on the right.",
-    "Der Winkelknoten, Ruderwinkel aus seinem Beschleunigungssensor über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
+    "Das Winkelmodul, Ruderwinkel aus seinem Beschleunigungssensor über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
 UI_TEXT(HG_SET_ENTRY_SRV, 0,
     "The servo node, the remote servo node's display board beside its IOmcu, over Bluetooth LE. A tap shows its rows on the right.",
-    "Der Servoknoten, die Anzeigeplatine des abgesetzten Servoknotens neben seinem IOmcu, über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
+    "Das Servomodul, die Anzeigeplatine des abgesetzten Servomoduls neben seinem IOmcu, über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
 UI_TEXT(HG_SET_ENTRY_PRINTER, 0,
     "The label printer, a Supvan T50M Pro over Bluetooth LE. A tap shows its rows on the right.",
     "Der Etikettendrucker, ein Supvan T50M Pro über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
@@ -2767,7 +2767,7 @@ UI_TEXT(HG_MO_TABS, 0,
     "LIVE treibt den Motor, PROGRAMMIEREN stellt einen ESC ein. Rechte Spalte, ARM und OPTIONEN bleiben.")
 UI_TEXT(HG_MO_PLOT, 0,
     "Volts, amps, watts and RPM of 30s. TABLE: the ESC's report. BALANCE: the balance node's runs.",
-    "Volt, Ampere, Watt, Drehzahl über 30s. TABELLE: Meldung des ESC. WUCHTEN: Läufe des Auswuchtknotens.")
+    "Volt, Ampere, Watt, Drehzahl über 30s. TABELLE: Meldung des ESC. WUCHTEN: Läufe des Auswuchtmoduls.")
 UI_TEXT(HG_MO_THROTTLE, 0,
     "Moves while ARMED only and starts at zero after each ARM. Drag the bar; -1 and +1 step one point.",
     "Wirkt nur bei ARMED und beginnt nach jedem ARM bei null. Ziehe den Balken; -1 und +1 stufen um einen Punkt.")
@@ -7029,7 +7029,7 @@ UI_TEXT(SVL_ANGLE_SOURCE, 0,
     "WINKELQUELLE")
 UI_TEXT(SVL_ANGLE_HELP, 0,
     "A tap lists the AS5600, the IMUs and nodes found",
-    "Ein Tippen listet AS5600, gefundene IMUs und Knoten")
+    "Ein Tippen listet AS5600, gefundene IMUs und Module")
 UI_TEXT(SVL_OUTPUT_HELP, 0,
     "The SERVO profile; a tap opens it on PULSE MIN",
     "Das SERVO-Profil; Tippen öffnet es bei PULS MIN")
@@ -7064,10 +7064,10 @@ UI_TEXT(SV_ANG_SCAN_FAIL, 27,
  * empty result. */
 UI_TEXT(SV_ANG_NODE_SEARCH, 27,
     "SEARCH FOR NODE",
-    "KNOTEN SUCHEN")
+    "MODUL SUCHEN")
 UI_TEXT(SV_ANG_NODE_NONE, 27,
     "NO NODE FOUND",
-    "KEIN KNOTEN GEFUNDEN")
+    "KEIN MODUL GEFUNDEN")
 /* TEST's and LIMIT RUN's READY row ANGLE without a reading, the source's
  * name first (20 cells of a state). */
 UI_TEXT(SV_ANG_RUN_OFF, 20,
@@ -7518,16 +7518,16 @@ UI_TEXT(UPD_RUNS_DIAL, 30,
     "Das Dial-Update")
 UI_TEXT(UPD_RUNS_PNODE, 30,
     "the power node update",
-    "Das Leistungsknoten-Update")
+    "Das Leistungsmodul-Update")
 UI_TEXT(UPD_RUNS_BAL, 30,
     "the balance node update",
-    "Das Auswuchtknoten-Update")
+    "Das Auswuchtmodul-Update")
 UI_TEXT(ALERT_ARM_DEVUPD, 94,
     "Cannot switch to ARMED: a wireless device update is running.",
     "ARMED gesperrt: Ein Update eines Funkgeräts läuft.")
 UI_TEXT(ALERT_ARM_PNODE, 94,
     "Cannot switch to ARMED: no power node readings. Set INA228 source WIRED or connect the node.",
-    "ARMED gesperrt: Leistungsknoten sendet nicht. INA228-Quelle WIRED oder Knoten verbinden.")
+    "ARMED gesperrt: Leistungsmodul sendet nicht. INA228-Quelle WIRED oder Modul verbinden.")
 UI_TEXT(ALERT_ARM_NO_PIN, 94,
     "Cannot switch to ARMED: no motor pin. Tap TARGET to choose one.",
     "ARMED gesperrt: kein Motor-Pin. Tippe auf ZIEL und wähle einen.")
@@ -7772,25 +7772,25 @@ UI_TEXT(ALERT_DIAL_ASK, 94,
     "Drücke innerhalb von 30s die Taste am Dial, um das Update anzunehmen.")
 UI_TEXT(ALERT_NODE_ASK, 94,
     "Hold the node's BOOT key 1s within 30s to accept the update.",
-    "Halte innerhalb von 30s die BOOT-Taste am Knoten 1s, um das Update anzunehmen.")
+    "Halte innerhalb von 30s die BOOT-Taste am Modul 1s, um das Update anzunehmen.")
 UI_TEXT(DEV_NAME_DIAL, 36,
     "Dial",
     "Dial")
 UI_TEXT(DEV_NAME_PNODE, 36,
     "Power node",
-    "Leistungsknoten")
+    "Leistungsmodul")
 UI_TEXT(DEV_NAME_DNODE, 36,
     "Display node",
-    "Anzeigeknoten")
+    "Anzeigemodul")
 UI_TEXT(DEV_NAME_WS185, 36,
     "1.85 node",
-    "1.85-Knoten")
+    "1.85-Modul")
 UI_TEXT(DEV_NAME_C6147, 36,
     "C6-1.47 node",
-    "C6-1.47-Knoten")
+    "C6-1.47-Modul")
 UI_TEXT(DEV_NAME_BAL, 36,
     "Balance node",
-    "Auswuchtknoten")
+    "Auswuchtmodul")
 UI_TEXT(DEV_FAIL_LINK, 36,
     "no connection",
     "keine Verbindung")
@@ -7955,16 +7955,16 @@ UI_TEXT(HOLD_HINT_DIAL_REINSTALL, 94,
     "Halte 2s, um die Dial-Firmware dieses Release neu zu installieren.")
 UI_TEXT(HOLD_HINT_PNODE_UPDATE, 94,
     "Hold 2s to update the power node. Its readings stop until it connects again.",
-    "Halte 2s, um den Leistungsknoten zu aktualisieren. Messwerte ruhen bis zur neuen Verbindung.")
+    "Halte 2s, um das Leistungsmodul zu aktualisieren. Messwerte ruhen bis zur neuen Verbindung.")
 UI_TEXT(HOLD_HINT_PNODE_REINSTALL, 94,
     "Hold 2s to reinstall the power node firmware of this panel's release.",
-    "Halte 2s, um die Leistungsknoten-Firmware dieses Release neu zu installieren.")
+    "Halte 2s, um die Leistungsmodul-Firmware dieses Release neu zu installieren.")
 UI_TEXT(HOLD_HINT_BAL_UPDATE, 94,
     "Hold 2s to update the balance node. Its reports stop until it connects again.",
-    "Halte 2s, um den Auswuchtknoten zu aktualisieren. Messungen ruhen bis zur neuen Verbindung.")
+    "Halte 2s, um das Auswuchtmodul zu aktualisieren. Messungen ruhen bis zur neuen Verbindung.")
 UI_TEXT(HOLD_HINT_BAL_REINSTALL, 94,
     "Hold 2s to reinstall the balance node firmware of this panel's release.",
-    "Halte 2s, um die Auswuchtknoten-Firmware dieses Release neu zu installieren.")
+    "Halte 2s, um die Auswuchtmodul-Firmware dieses Release neu zu installieren.")
 UI_TEXT(HOLD_HINT_UNBIND, 94,
     "Hold 2s to clear all pin assignments.",
     "Halte 2s, um alle Pin-Zuordnungen zu löschen.")
@@ -8656,10 +8656,10 @@ UI_TEXT(HG_UPD_DEVS, 0,
     "Wie viele Geräte eine Version meldeten und wie viele eine andere haben. Die Taste öffnet ihre Zeilen.")
 UI_TEXT(HG_UPD_PNODE, 0,
     "The power node's version and the release's. The hold sends it; BOOT held 1s accepts.",
-    "Version des Knotens und die des Release. Das Halten sendet sie; BOOT 1s gehalten nimmt an.")
+    "Version des Moduls und die des Release. Das Halten sendet sie; BOOT 1s gehalten nimmt an.")
 UI_TEXT(HG_UPD_BAL, 0,
     "The balance node's version and the release's. The hold sends it; BOOT held 1s accepts.",
-    "Version des Knotens und die des Release. Das Halten sendet sie; BOOT 1s gehalten nimmt an.")
+    "Version des Moduls und die des Release. Das Halten sendet sie; BOOT 1s gehalten nimmt an.")
 UI_TEXT(HG_UPD_PRN, 0,
     "The release's label printer files and the last fetch. The hold writes them to the SD card.",
     "Die Druckerdateien des Release und das letzte Laden. Das Halten schreibt sie auf die SD-Karte.")
@@ -10535,58 +10535,58 @@ UI_TEXT(UPD_DIAL_PROGRESS, 0,
     "DIAL-UPDATE %u%%")
 UI_TEXT(UPD_NODE_LINE, 0,
     "Node: %s. Release: %s.",
-    "Knoten: %s. Release: %s.")
+    "Modul: %s. Release: %s.")
 UI_TEXT(UPD_DNODE_LINE, 0,
     "Display node: %s. Release: %s.",
-    "Anzeigeknoten: %s. Release: %s.")
+    "Anzeigemodul: %s. Release: %s.")
 UI_TEXT(UPD_WS185_LINE, 0,
     "1.85 node: %s. Release: %s.",
-    "1.85-Knoten: %s. Release: %s.")
+    "1.85-Modul: %s. Release: %s.")
 UI_TEXT(UPD_C6147_LINE, 0,
     "C6-1.47 node: %s. Release: %s.",
     "C6-1.47: %s. Release: %s.")
 UI_TEXT(UPD_NODE_PRESS, 0,
     "HOLD BOOT 1s ON THE NODE: %us",
-    "BOOT AM KNOTEN 1s HALTEN: %us")
+    "BOOT AM MODUL 1s HALTEN: %us")
 UI_TEXT(UPD_PNODE_HEAD, 0,
     "POWER NODE FIRMWARE",
-    "LEISTUNGSKNOTEN-FIRMWARE")
+    "LEISTUNGSMODUL-FIRMWARE")
 UI_TEXT(UPD_DNODE_HEAD, 0,
     "DISPLAY NODE FIRMWARE",
-    "ANZEIGEKNOTEN-FIRMWARE")
+    "ANZEIGEMODUL-FIRMWARE")
 UI_TEXT(UPD_WS185_HEAD, 0,
     "1.85 NODE FIRMWARE",
-    "1.85-KNOTEN-FIRMWARE")
+    "1.85-MODUL-FIRMWARE")
 UI_TEXT(UPD_C6147_HEAD, 0,
     "C6-1.47 NODE FIRMWARE",
-    "C6-1.47-KNOTEN-FIRMWARE")
+    "C6-1.47-MODUL-FIRMWARE")
 UI_TEXT(UPD_PNODE_HOLD, 0,
     "HOLD 2s TO UPDATE THE POWER NODE",
-    "2s HALTEN ZUM LEISTUNGSKNOTEN-UPDATE")
+    "2s HALTEN ZUM LEISTUNGSMODUL-UPDATE")
 UI_TEXT(UPD_PNODE_REINSTALL, 0,
     "HOLD 2s TO REINSTALL THE POWER NODE",
-    "2s HALTEN: LEISTUNGSKNOTEN NEU INSTALLIEREN")
+    "2s HALTEN: LEISTUNGSMODUL NEU INSTALLIEREN")
 UI_TEXT(UPD_PNODE_CONNECTING, 0,
     "POWER NODE UPDATE: CONNECTING",
-    "LEISTUNGSKNOTEN-UPDATE: VERBINDET")
+    "LEISTUNGSMODUL-UPDATE: VERBINDET")
 UI_TEXT(UPD_PNODE_PROGRESS, 0,
     "POWER NODE UPDATE %u%%",
-    "LEISTUNGSKNOTEN-UPDATE %u%%")
+    "LEISTUNGSMODUL-UPDATE %u%%")
 UI_TEXT(UPD_BAL_HEAD, 0,
     "BALANCE NODE FIRMWARE",
-    "AUSWUCHTKNOTEN-FIRMWARE")
+    "AUSWUCHTMODUL-FIRMWARE")
 UI_TEXT(UPD_BAL_HOLD, 0,
     "HOLD 2s TO UPDATE THE BALANCE NODE",
-    "2s HALTEN ZUM AUSWUCHTKNOTEN-UPDATE")
+    "2s HALTEN ZUM AUSWUCHTMODUL-UPDATE")
 UI_TEXT(UPD_BAL_REINSTALL, 0,
     "HOLD 2s TO REINSTALL THE BALANCE NODE",
-    "2s HALTEN: AUSWUCHTKNOTEN NEU INSTALLIEREN")
+    "2s HALTEN: AUSWUCHTMODUL NEU INSTALLIEREN")
 UI_TEXT(UPD_BAL_CONNECTING, 0,
     "BALANCE NODE UPDATE: CONNECTING",
-    "AUSWUCHTKNOTEN-UPDATE: VERBINDET")
+    "AUSWUCHTMODUL-UPDATE: VERBINDET")
 UI_TEXT(UPD_BAL_PROGRESS, 0,
     "BALANCE NODE UPDATE %u%%",
-    "AUSWUCHTKNOTEN-UPDATE %u%%")
+    "AUSWUCHTMODUL-UPDATE %u%%")
 /* UPDATES' OPTIONS row Single updates and the page it opens
  * (upd_settings.c, upd_single.c): the heading in the card's place. */
 UI_TEXT(UPD_SINGLE_ROW, 0,
@@ -10619,7 +10619,7 @@ UI_TEXT(UPD_DEVS_BACK, 0,
     "ZURÜCK")
 UI_TEXT(UPD_DEVS_NOTE, 0,
     "A device writes nothing until the update is accepted on the device itself within 30s: a press of the Dial's screen button, or a node's BOOT key held 1s. ARMED is refused while an update runs.",
-    "Ein Gerät schreibt nichts, bevor das Update am Gerät selbst innerhalb von 30s angenommen ist: ein Druck auf die Taste am Dial oder BOOT am Knoten 1s gehalten. ARMED ist gesperrt, solange ein Update läuft.")
+    "Ein Gerät schreibt nichts, bevor das Update am Gerät selbst innerhalb von 30s angenommen ist: ein Druck auf die Taste am Dial oder BOOT am Modul 1s gehalten. ARMED ist gesperrt, solange ein Update läuft.")
 /* The PRINTER FILES row under the device rows (upd_prn.c): the release's
  * signed bundle of label printer files, written to the SD card
  * (shared/prnfiles, firmware/panel/main/panel_prnfetch.c). */
@@ -10752,19 +10752,19 @@ UI_TEXT(UPD_WIZ_N_DIAL, 0,
     "DIAL")
 UI_TEXT(UPD_WIZ_N_PNODE, 0,
     "POWER NODE",
-    "LEISTUNGSKNOTEN")
+    "LEISTUNGSMODUL")
 UI_TEXT(UPD_WIZ_N_DNODE, 0,
     "DISPLAY NODE",
-    "ANZEIGEKNOTEN")
+    "ANZEIGEMODUL")
 UI_TEXT(UPD_WIZ_N_WS185, 0,
     "1.85 NODE",
-    "1.85-KNOTEN")
+    "1.85-MODUL")
 UI_TEXT(UPD_WIZ_N_C6147, 0,
     "C6-1.47 NODE",
-    "C6-1.47-KNOTEN")
+    "C6-1.47-MODUL")
 UI_TEXT(UPD_WIZ_N_BAL, 0,
     "BALANCE NODE",
-    "AUSWUCHTKNOTEN")
+    "AUSWUCHTMODUL")
 UI_TEXT(UPD_WIZ_T_NOT_CHECKED, 0,
     "NOT CHECKED",
     "NICHT GESUCHT")
@@ -10924,13 +10924,13 @@ UI_TEXT(UPD_WIZ_DO_DIAL, 0,
     "Das Dial schreibt nichts, bevor seine Taste innerhalb von 30s gedrückt wird.")
 UI_TEXT(UPD_WIZ_DO_NODE, 0,
     "The node writes nothing until its BOOT key is held 1s within 30s.",
-    "Der Knoten schreibt nichts, bevor BOOT innerhalb von 30s 1s gehalten wird.")
+    "Das Modul schreibt nichts, bevor BOOT innerhalb von 30s 1s gehalten wird.")
 UI_TEXT(UPD_WIZ_ASK_DIAL, 0,
     "Press the Dial's screen button to accept. A 1s hold on it refuses.",
     "Drücke die Taste am Dial zum Annehmen. 1s Halten lehnt ab.")
 UI_TEXT(UPD_WIZ_ASK_NODE, 0,
     "Hold the node's BOOT key 1s to accept.",
-    "Halte BOOT am Knoten 1s zum Annehmen.")
+    "Halte BOOT am Modul 1s zum Annehmen.")
 UI_TEXT(UPD_WIZ_WAIT_IOMCU, 0,
     "Waiting for the IOmcu to answer.",
     "Wartet auf die Antwort des IOmcu.")
@@ -10939,7 +10939,7 @@ UI_TEXT(UPD_WIZ_WAIT_DIAL, 0,
     "Schalte das Dial ein und halte es in Reichweite.")
 UI_TEXT(UPD_WIZ_WAIT_NODE, 0,
     "Switch the node on and keep it within range.",
-    "Schalte den Knoten ein und halte ihn in Reichweite.")
+    "Schalte das Modul ein und halte es in Reichweite.")
 UI_TEXT(UPD_WIZ_SKIP, 0,
     "SKIP THIS STEP",
     "SCHRITT ÜBERSPRINGEN")
@@ -12185,16 +12185,50 @@ UI_OPTION("TIME", "ZEIT")
 UI_OPTION("MOVES", "BEWEGUNGEN")
 UI_OPTIONS_END(servo_len_by)
 
-/* What the SERVO tester drives: the standard servo outputs, or
- * programming port n as PORT n.  A value stored as PROG PORT (1) before
- * there were four reads as PORT 1. */
+/* What the SERVO tester drives: the standard servo outputs, programming
+ * port n as PORT n, or the servo node's port Sk as NODE Sk (5 to 13,
+ * port_ref.h).  A value stored as PROG PORT (1) before there were four
+ * reads as PORT 1. */
 UI_OPTIONS(servo_target)
 UI_OPTION("OUTPUTS", "OUTPUTS")
 UI_OPTION("PORT 1", "PORT 1")
 UI_OPTION("PORT 2", "PORT 2")
 UI_OPTION("PORT 3", "PORT 3")
 UI_OPTION("PORT 4", "PORT 4")
+UI_OPTION("NODE S1", "MODUL S1")
+UI_OPTION("NODE S2", "MODUL S2")
+UI_OPTION("NODE S3", "MODUL S3")
+UI_OPTION("NODE S4", "MODUL S4")
+UI_OPTION("NODE S5", "MODUL S5")
+UI_OPTION("NODE S6", "MODUL S6")
+UI_OPTION("NODE S7", "MODUL S7")
+UI_OPTION("NODE S8", "MODUL S8")
+UI_OPTION("NODE S9", "MODUL S9")
 UI_OPTIONS_END(servo_target)
+
+/* Port references (port_ref.h, servo_node_target.h): a servo node port's
+ * compact name (8 cells formatted, 9 as the template: the port list's
+ * keys, the footer, the PORT button), its full name with the node board's
+ * GPIO (21 cells formatted, 22 as the template: a READY card's value), and the lines that refuse a pick or ARM on one, in the
+ * alert band (94 cells). */
+UI_TEXT(PREF_NODE, 9,
+    "NODE S%u",
+    "MODUL S%u")
+UI_TEXT(PREF_NODE_FULL, 22,
+    "SERVO NODE S%u GPIO %u",
+    "SERVOMODUL S%u GPIO %u")
+UI_TEXT(PREF_NODE_FULL_NOPIN, 22,
+    "SERVO NODE S%u",
+    "SERVOMODUL S%u")
+UI_TEXT(PREF_NO_NODE, 94,
+    "%s: NO SERVO NODE LINKED",
+    "%s: KEIN SERVOMODUL VERBUNDEN")
+UI_TEXT(PREF_NOT_BOARD, 94,
+    "%s: ONLY ON A SERVO NODE WITH BOARD 4, THIS ONE IS BOARD %u",
+    "%s: NUR AM SERVOMODUL MIT PLATINE 4, DIESES HAT PLATINE %u")
+UI_TEXT(PREF_NOT_HERE, 94,
+    "%s: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE",
+    "%s: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVOMODUL")
 
 /* The series of the programmer for servos by Hitec, in hitec_family_t's
  * order. */
@@ -13650,7 +13684,7 @@ UI_SERVO_TEXT(SERVO_STR_R_UNM_POSITION_NODE,
     "Position: the angle node measures the "
     "control surface. Travel time from current "
     "is shown beside travel time from angle.",
-    "Position: Der Winkelknoten misst die "
+    "Position: Das Winkelmodul misst die "
     "Ruderfläche. Die Stellzeiten aus Strom "
     "und Winkel stehen nebeneinander.")
 UI_SERVO_TEXT(SERVO_STR_R_NODE_GAPS,
@@ -13985,19 +14019,19 @@ UI_TEXT(RA_IMU_YAW, 48,
  * node not calibrated, its cell low. */
 UI_TEXT(RA_NODE_UNLINKED, 48,
     "NODE NOT LINKED: SWITCH IT ON AND BIND IT",
-    "KNOTEN GETRENNT: SCHALTE IHN EIN UND BINDE IHN")
+    "MODUL GETRENNT: SCHALTE ES EIN UND BINDE ES")
 UI_TEXT(RA_NODE_STEEP, 48,
     "LAY THE MODEL SO THE HINGE IS LEVEL",
     "LEGE DAS MODELL MIT DEM SCHARNIER WAAGERECHT")
 UI_TEXT(RA_NODE_UNCAL, 48,
     "NODE NOT CALIBRATED: CALIBRATE IT ON ITS SCREEN",
-    "KNOTEN UNKALIBRIERT: KALIBRIERE IHN AM KNOTEN")
+    "MODUL UNKALIBRIERT: KALIBRIERE ES AM MODUL")
 UI_TEXT(RA_NODE_BAT, 48,
     "NODE BATTERY LOW: CHARGE ITS CELL",
-    "KNOTENAKKU NIEDRIG: LADE SEINE ZELLE")
+    "MODULAKKU NIEDRIG: LADE SEINE ZELLE")
 UI_TEXT(RA_NODE_WARM, 48,
     "NODE WARMING UP: ITS ANGLE STILL DRIFTS",
-    "KNOTEN WÄRMT AUF: SEIN WINKEL DRIFTET NOCH")
+    "MODUL WÄRMT AUF: SEIN WINKEL DRIFTET NOCH")
 UI_TEXT(SV_YAW_TITLE, 58,
     "TURN THE IMU 90° SO THE HINGE IS X OR Y",
     "DREHE DIE IMU UM 90°, SCHARNIER AUF X ODER Y")
@@ -14256,19 +14290,19 @@ UI_TEXT(RDY_TAG_YAW, 20,
     "GIEREN GESPERRT")
 UI_TEXT(RDY_TAG_NODE_UNLINKED, 20,
     "NODE NOT LINKED",
-    "KNOTEN GETRENNT")
+    "MODUL GETRENNT")
 UI_TEXT(RDY_TAG_HINGE, 20,
     "HINGE TOO STEEP",
     "SCHARNIER ZU STEIL")
 UI_TEXT(RDY_TAG_NODE_UNCAL, 20,
     "NODE NOT CALIBRATED",
-    "KNOTEN UNKALIBRIERT")
+    "MODUL UNKALIBRIERT")
 UI_TEXT(RDY_TAG_NODE_BAT, 20,
     "NODE BATTERY LOW",
-    "KNOTENAKKU NIEDRIG")
+    "MODULAKKU NIEDRIG")
 UI_TEXT(RDY_TAG_NODE_WARM, 20,
     "NODE WARMING UP",
-    "KNOTEN WÄRMT AUF")
+    "MODUL WÄRMT AUF")
 UI_TEXT(RDY_TAG_NO_READING, 20,
     "NO READING",
     "KEIN MESSWERT")
@@ -14698,7 +14732,7 @@ UI_TEXT(IMU_SCAN_OFF, 94,
  * its state words (25 cells of 8 x 16), the scan's and the bind's rows. */
 UI_TEXT(SET_HUB_WIRELESS, 0,
     "IMU, DIAL, NODES, PRINTER",
-    "IMU, DIAL, KNOTEN, DRUCKER")
+    "IMU, DIAL, MODULE, DRUCKER")
 UI_SETTING_LABEL(SET_DIAL_EN,
     "Dial",
     "Dial")
@@ -14845,13 +14879,13 @@ UI_TEXT(WLS_UNBIND_NONE, 94,
 /* A node's bind refused while a scan runs. */
 UI_TEXT(NODE_BIND_SCANNING, 94,
     "A SCAN IS RUNNING: PICK THE NODE WHEN IT ENDS",
-    "SUCHE LÄUFT: DEN KNOTEN NACH DEM ENDE WÄHLEN")
+    "SUCHE LÄUFT: DAS MODUL NACH DEM ENDE WÄHLEN")
 /* A node's bind the controller refused with no scan running: the list
  * changed under the pick.  SCAN FOR NODE tapped, or a scan the controller
  * refused, while a scan runs: it ends BLEU_SCAN_MS after its start. */
 UI_TEXT(NODE_BIND_GONE, 94,
     "NODE NOT BOUND: THE LIST CHANGED, PICK IT AGAIN",
-    "KNOTEN NICHT GEBUNDEN: LISTE GEÄNDERT, ERNEUT WÄHLEN")
+    "MODUL NICHT GEBUNDEN: LISTE GEÄNDERT, ERNEUT WÄHLEN")
 UI_TEXT(NODE_SCAN_RUNNING, 94,
     "A SCAN IS RUNNING: IT ENDS WITHIN 10s",
     "SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s")
@@ -14874,10 +14908,10 @@ UI_TEXT(ALERT_DIAL_LOST, 94,
  * rows.  The scan's and the bind's values are the Dial's words. */
 UI_SETTING_LABEL(SET_PNODE_EN,
     "Power node",
-    "Leistungsknoten")
+    "Leistungsmodul")
 UI_SETTING_HELP(SET_PNODE_EN,
     "INA228 power node over Bluetooth LE",
-    "INA228-Leistungsknoten über Bluetooth LE")
+    "INA228-Leistungsmodul über Bluetooth LE")
 UI_SETTING_LABEL(SET_I228_SRC,
     "INA228 source",
     "INA228-Quelle")
@@ -14890,19 +14924,19 @@ UI_OPTION("NODE", NULL)
 UI_OPTIONS_END(i228_src)
 UI_SETTING_LABEL(SET_PNODE_UOHM,
     "Node shunt",
-    "Knoten-Shunt")
+    "Modul-Shunt")
 UI_SETTING_HELP(SET_PNODE_UOHM,
     "The node's INA228 shunt; Matek: 200uΩ",
-    "Shunt des INA228 am Knoten; Matek: 200uΩ")
+    "Shunt des INA228 am Modul; Matek: 200uΩ")
 UI_TEXT(PNODE_ENTRY, 16,
     "POWER NODE",
-    "LEISTUNGSKNOTEN")
+    "LEISTUNGSMODUL")
 UI_TEXT(PNODE_ST_NONE, 25,
     "NO NODE BOUND",
-    "KEIN KNOTEN GEBUNDEN")
+    "KEIN MODUL GEBUNDEN")
 UI_TEXT(PNODE_ST_NOT_NODE, 25,
     "NOT A POWER NODE",
-    "KEIN LEISTUNGSKNOTEN")
+    "KEIN LEISTUNGSMODUL")
 UI_TEXT(PNODE_ST_WAITING, 25,
     "CONNECTED, NO READING",
     "VERBUNDEN, KEIN MESSWERT")
@@ -14911,31 +14945,31 @@ UI_TEXT(PNODE_ST_SETUP, 25,
     "INA228-SETUP ABGELEHNT")
 UI_TEXT(PNODE_ST_NO_SENSOR, 25,
     "NO INA228 ON THE NODE",
-    "KEIN INA228 AM KNOTEN")
+    "KEIN INA228 AM MODUL")
 UI_TEXT(PNODE_ST_STALE, 25,
     "NO READING FOR 300ms",
     "300ms KEIN MESSWERT")
 UI_TEXT(PNODE_ST_LOST, 25,
     "NODE LOST",
-    "KNOTEN VERLOREN")
+    "MODUL VERLOREN")
 UI_TEXT(PNODE_ROW_SCAN, 43,
     "Scan for node",
-    "Knoten suchen")
+    "Modul suchen")
 UI_TEXT(PNODE_ROW_SCAN_HELP, 43,
     "Opens SEARCH, scans 10s for power nodes",
-    "Öffnet SEARCH, sucht 10s nach Knoten")
+    "Öffnet SEARCH, sucht 10s nach Modulen")
 UI_TEXT(PNODE_ROW_BIND, 43,
     "Bound node",
-    "Gebundener Knoten")
+    "Gebundenes Modul")
 UI_TEXT(PNODE_ROW_BIND_HELP, 43,
     "Opens SEARCH on the last scan's nodes",
-    "Öffnet SEARCH mit den Knoten der Suche")
+    "Öffnet SEARCH mit den Modulen der Suche")
 UI_TEXT(PNODE_ROW_BAT, 43,
     "Node battery",
-    "Knotenakku")
+    "Modulakku")
 UI_TEXT(PNODE_ROW_BAT_HELP, 43,
     "The cell voltage the node reports every 1s",
-    "Zellspannung, die der Knoten jede 1s meldet")
+    "Zellspannung, die das Modul jede 1s meldet")
 UI_TEXT(PNODE_BAT_V, 18,
     "%u.%02uV",
     "%u.%02uV")
@@ -14956,7 +14990,7 @@ UI_TEXT(PNODE_BAT_UNKNOWN, 18,
  * as its INFO names them. */
 UI_TEXT(PNODE_ROW_I228, 43,
     "Node INA228",
-    "INA228 am Knoten")
+    "INA228 am Modul")
 UI_TEXT(PNODE_ROW_I228_HELP, 43,
     "Found at 0x40 to 0x4F; shunt; full scale",
     "Adresse 0x40 bis 0x4F; Shunt; Vollausschlag")
@@ -14972,10 +15006,10 @@ UI_TEXT(PNODE_I228_NONE, 18,
  * node built before them, and one the node refused. */
 UI_TEXT(PNODE_ROW_NAME, 43,
     "Node name",
-    "Knotenname")
+    "Modulname")
 UI_TEXT(PNODE_ROW_NAME_HELP, 43,
     "Kept on the node, 16 characters at most",
-    "Im Knoten gespeichert, höchstens 16 Zeichen")
+    "Im Modul gespeichert, höchstens 16 Zeichen")
 UI_TEXT(PNODE_ROW_ADDR, 43,
     "INA228 address",
     "INA228-Adresse")
@@ -14989,7 +15023,7 @@ UI_TEXT(PNODE_ADDR_AUTO, 18,
  * English in both languages. */
 UI_TEXT(PNODE_ROW_RANGE, 43,
     "Node range",
-    "Messbereich am Knoten")
+    "Messbereich am Modul")
 UI_TEXT(PNODE_ROW_RANGE_HELP, 43,
     "AUTO, FINE 40.96mV or COARSE 163.84mV",
     "AUTO, FINE 40.96mV oder COARSE 163.84mV")
@@ -15001,25 +15035,25 @@ UI_TEXT(PNODE_RANGE_COARSE, 18,
     "COARSE")
 UI_TEXT(PNODE_RANGE_NONE, 94,
     "THE NODE KEEPS NO RANGE CHOICE: UPDATE ITS FIRMWARE",
-    "KNOTEN HAT KEINE BEREICHSWAHL: FIRMWARE AKTUALISIEREN")
+    "MODUL HAT KEINE BEREICHSWAHL: FIRMWARE AKTUALISIEREN")
 UI_TEXT(PNODE_CFG_OLD, 18,
     "OLD FIRMWARE",
     "ALTE FIRMWARE")
 UI_TEXT(PNODE_CFG_ARMED, 94,
     "NO NODE SETTING CHANGE WHILE ARMED: SWITCH TO SAFE FIRST",
-    "KEINE KNOTENEINSTELLUNG BEI ARMED: ERST AUF SAFE SCHALTEN")
+    "KEINE MODULEINSTELLUNG BEI ARMED: ERST AUF SAFE SCHALTEN")
 UI_TEXT(PNODE_CFG_UNLINKED, 94,
     "NODE NOT LINKED: ITS SETTINGS CHANGE ONLY OVER THE LINK",
-    "KNOTEN NICHT VERBUNDEN: EINSTELLUNGEN NUR ÜBER DIE VERBINDUNG")
+    "MODUL NICHT VERBUNDEN: EINSTELLUNGEN NUR ÜBER DIE VERBINDUNG")
 UI_TEXT(PNODE_CFG_NONE, 94,
     "THE NODE TAKES NO NAME OR ADDRESS: UPDATE ITS FIRMWARE",
-    "KNOTEN NIMMT KEINEN NAMEN UND KEINE ADRESSE: FIRMWARE AKTUALISIEREN")
+    "MODUL NIMMT KEINEN NAMEN UND KEINE ADRESSE: FIRMWARE AKTUALISIEREN")
 UI_TEXT(BNODE_CFG_NONE, 94,
     "THE NODE TAKES NO NAME: UPDATE ITS FIRMWARE",
-    "KNOTEN NIMMT KEINEN NAMEN: FIRMWARE AKTUALISIEREN")
+    "MODUL NIMMT KEINEN NAMEN: FIRMWARE AKTUALISIEREN")
 UI_TEXT(PNODE_CFG_REFUSED, 94,
     "THE NODE REFUSED THE SETTING",
-    "DER KNOTEN HAT DIE EINSTELLUNG ABGELEHNT")
+    "DAS MODUL HAT DIE EINSTELLUNG ABGELEHNT")
 UI_TEXT(PNODE_CFG_DROPPED, 94,
     "THE LINK DROPPED: THE NODE SETTING WAS NOT WRITTEN, SET IT AGAIN",
     "VERBINDUNG GETRENNT: EINSTELLUNG NICHT GESCHRIEBEN, NEU SETZEN")
@@ -15030,46 +15064,46 @@ UI_TEXT(PNODE_CFG_DROPPED, 94,
  * BNODE_ENTRY, ANODE_ENTRY). */
 UI_TEXT(NODE_ROW_ROLE, 43,
     "Node role",
-    "Knotenrolle")
+    "Modulrolle")
 UI_TEXT(NODE_ROW_ROLE_HELP, 43,
     "The node restarts in the role picked",
-    "Der Knoten startet in der Rolle neu")
+    "Das Modul startet in der Rolle neu")
 UI_TEXT(NODE_ROLE_ONE, 94,
     "THIS NODE'S FIRMWARE RUNS ONE ROLE ONLY",
-    "DIE FIRMWARE DIESES KNOTENS KENNT NUR EINE ROLLE")
+    "DIE FIRMWARE DIESES MODULS KENNT NUR EINE ROLLE")
 UI_TEXT(NODE_ROLE_TAKEN, 94,
     "%s HAS ANOTHER NODE BOUND: UNBIND IT THERE FIRST",
-    "%s HAT EINEN ANDEREN KNOTEN: ERST DORT BINDUNG LÖSEN")
+    "%s HAT EIN ANDERES MODUL: ERST DORT BINDUNG LÖSEN")
 UI_TEXT(NODE_ROLE_SENT, 94,
     "THE NODE RESTARTS AS %s AND MOVES THERE",
-    "DER KNOTEN STARTET ALS %s NEU UND WECHSELT DORTHIN")
+    "DAS MODUL STARTET ALS %s NEU UND WECHSELT DORTHIN")
 UI_TEXT(NODE_ROLE_MOVED, 94,
     "THE NODE IS NOW UNDER %s",
-    "DER KNOTEN STEHT JETZT UNTER %s")
+    "DAS MODUL STEHT JETZT UNTER %s")
 /* The band's texts: the scan refused while ARMED, the link's notices, and
  * the error of the node's readings lost while ARMED with INA228 SOURCE
  * NODE. */
 UI_TEXT(PNODE_SCAN_ARMED, 94,
     "NO NODE SCAN WHILE ARMED: SWITCH TO SAFE FIRST",
-    "KEINE KNOTENSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN")
+    "KEINE MODULSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN")
 UI_TEXT(PNODE_SCAN_OFF, 94,
     "BLUETOOTH IS NOT READY: NO NODE SCAN",
-    "BLUETOOTH NICHT BEREIT: KEINE KNOTENSUCHE")
+    "BLUETOOTH NICHT BEREIT: KEINE MODULSUCHE")
 UI_TEXT(PNODE_STALE, 94,
     "POWER NODE: NO READING FOR 300ms",
-    "LEISTUNGSKNOTEN: 300ms KEIN MESSWERT")
+    "LEISTUNGSMODUL: 300ms KEIN MESSWERT")
 UI_TEXT(PNODE_SHUNT_REFUSED, 94,
     "POWER NODE TAKES NO SHUNT: UPDATE ITS FIRMWARE",
-    "LEISTUNGSKNOTEN NIMMT KEINEN SHUNT: FIRMWARE AKTUALISIEREN")
+    "LEISTUNGSMODUL NIMMT KEINEN SHUNT: FIRMWARE AKTUALISIEREN")
 UI_TEXT(PNODE_LOST_SAFE, 94,
     "POWER NODE LOST",
-    "LEISTUNGSKNOTEN VERLOREN")
+    "LEISTUNGSMODUL VERLOREN")
 UI_TEXT(ALERT_SRV_LOST, 94,
     "SERVO NODE LOST WITH AN OUTPUT ON: SWITCHED TO SAFE, ALL OUTPUTS OFF",
-    "SERVOKNOTEN MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE AUS")
+    "SERVOMODUL MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE AUS")
 UI_TEXT(ALERT_PNODE_LOST, 94,
     "POWER NODE READINGS LOST WHILE ARMED: SWITCHED TO SAFE, ALL OUTPUTS OFF",
-    "MESSWERTE DES LEISTUNGSKNOTENS BEI ARMED VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+    "MESSWERTE DES LEISTUNGSMODULS BEI ARMED VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
 /* --- the servo node's page tunnel (panel_srv.c, panel_rio.c): a session's
  * exchange with the node's IOmcu unanswered for 1000ms ------------------- */
 UI_TEXT(ALERT_SRV_TUN_CUT, 94,
@@ -15081,7 +15115,7 @@ UI_TEXT(ALERT_SRV_TUN_CUT, 94,
  * cells of 8 x 16), the scan's, the bind's and the battery's rows. */
 UI_SETTING_LABEL(SET_BNODE_EN,
     "Balance node",
-    "Auswuchtknoten")
+    "Auswuchtmodul")
 UI_SETTING_HELP(SET_BNODE_EN,
     "Vibration and index sensor, Bluetooth LE",
     "Vibrations-/Indexsensor über Bluetooth LE")
@@ -15271,13 +15305,13 @@ UI_OPTION("CONTINUOUS", NULL)
 UI_OPTIONS_END(scan_mode)
 UI_TEXT(BNODE_ENTRY, 16,
     "BALANCE NODE",
-    "AUSWUCHTKNOTEN")
+    "AUSWUCHTMODUL")
 UI_TEXT(BNODE_ST_NONE, 25,
     "NO NODE BOUND",
-    "KEIN KNOTEN GEBUNDEN")
+    "KEIN MODUL GEBUNDEN")
 UI_TEXT(BNODE_ST_NOT_NODE, 25,
     "BOUND: NOT A NODE",
-    "GEBUNDEN: KEIN KNOTEN")
+    "GEBUNDEN: KEIN MODUL")
 UI_TEXT(BNODE_ST_WAITING, 25,
     "CONNECTED, READING INFO",
     "VERBUNDEN, LIEST INFO")
@@ -15292,22 +15326,22 @@ UI_TEXT(BNODE_ST_UP, 25,
     "BERICHTET")
 UI_TEXT(BNODE_ROW_SCAN, 43,
     "Scan for node",
-    "Knoten suchen")
+    "Modul suchen")
 UI_TEXT(BNODE_ROW_SCAN_HELP, 43,
     "Opens SEARCH, scans 10s for balance nodes",
-    "Öffnet SEARCH, sucht 10s nach Knoten")
+    "Öffnet SEARCH, sucht 10s nach Modulen")
 UI_TEXT(BNODE_ROW_BIND, 43,
     "Bound node",
-    "Gebundener Knoten")
+    "Gebundenes Modul")
 UI_TEXT(BNODE_ROW_BIND_HELP, 43,
     "Opens SEARCH on the last scan's nodes",
-    "Öffnet SEARCH mit den Knoten der Suche")
+    "Öffnet SEARCH mit den Modulen der Suche")
 UI_TEXT(BNODE_ROW_BAT, 43,
     "Node battery",
-    "Knotenakku")
+    "Modulakku")
 UI_TEXT(BNODE_ROW_BAT_HELP, 43,
     "The node's cell, read every 5s while linked",
-    "Die Zelle des Knotens, alle 5s gelesen")
+    "Die Zelle des Moduls, alle 5s gelesen")
 UI_TEXT(BNODE_BAT_V, 18,
     "%u.%02uV",
     "%u.%02uV")
@@ -15320,17 +15354,17 @@ UI_TEXT(BNODE_BAT_NONE, 18,
 /* The band's texts: the scan refused while ARMED or without Bluetooth. */
 UI_TEXT(BNODE_SCAN_ARMED, 94,
     "NO NODE SCAN WHILE ARMED: SWITCH TO SAFE FIRST",
-    "KEINE KNOTENSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN")
+    "KEINE MODULSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN")
 UI_TEXT(BNODE_SCAN_OFF, 94,
     "BLUETOOTH IS NOT READY: NO NODE SCAN",
-    "BLUETOOTH NICHT BEREIT: KEINE KNOTENSUCHE")
+    "BLUETOOTH NICHT BEREIT: KEINE MODULSUCHE")
 /* --- the angle node (ang_node.c, wireless_ang.c, panel_ang.c) ---------- */
 /* SETUP > WIRELESS: the ANGLE NODE entry's setting, its state words (25
  * cells of 8 x 16), its rows and their help lines, and ZERO's lock.  The
  * words every node entry shares are BNODE_'s and IMU_'s. */
 UI_SETTING_LABEL(SET_ANODE_EN,
     "Angle node",
-    "Winkelknoten")
+    "Winkelmodul")
 UI_SETTING_HELP(SET_ANODE_EN,
     "Control surface angle sensor, Bluetooth LE",
     "Ruderwinkelsensor über Bluetooth LE")
@@ -15339,31 +15373,31 @@ UI_SETTING_HELP(SET_ANODE_EN,
  * settle rule on it. */
 UI_SETTING_LABEL(SET_NOD_AXIS,
     "Node axis",
-    "Knoten-Achse")
+    "Modul-Achse")
 UI_SETTING_HELP(SET_NOD_AXIS,
     "Runs' angle: the hinge along X or Y",
     "Winkel der Läufe: Scharnier längs X oder Y")
 UI_SETTING_LABEL(SET_NOD_SIGN,
     "Node sign",
-    "Knoten-Vorzeichen")
+    "Modul-Vorzeichen")
 UI_SETTING_HELP(SET_NOD_SIGN,
     "- reverses the angle sign used by runs",
     "- kehrt das Winkelvorzeichen für Läufe um")
 UI_SETTING_LABEL(SET_NOD_FILTER,
     "Node filter",
-    "Knoten-Filter")
+    "Modul-Filter")
 UI_SETTING_HELP(SET_NOD_FILTER,
     "Angle low-pass, frames to 63%; 1 is off",
     "Winkel-Tiefpass, Frames bis 63%; 1 ist aus")
 UI_SETTING_LABEL(SET_NOD_SETTLE,
     "Node settling time",
-    "Knoten-Einschwingzeit")
+    "Modul-Einschwingzeit")
 UI_SETTING_HELP(SET_NOD_SETTLE,
     "RUDDER AUTO measures once still this long",
     "RUDER AUTO misst nach so langer Ruhe")
 UI_SETTING_LABEL(SET_NOD_PREC,
     "Node precision",
-    "Knoten-Genauigkeit")
+    "Modul-Genauigkeit")
 UI_SETTING_HELP(SET_NOD_PREC,
     "RUDDER AUTO: the angle's span in that time",
     "RUDER AUTO: Winkelspanne in dieser Zeit")
@@ -15374,7 +15408,7 @@ UI_OPTION("Y", NULL)
 UI_OPTIONS_END(nod_axis)
 UI_TEXT(ANODE_ENTRY, 16,
     "ANGLE NODE",
-    "WINKELKNOTEN")
+    "WINKELMODUL")
 UI_TEXT(ANODE_ST_BOARD, 25,
     "BOARD %u: NO ANGLE NODE",
     "PLATINE %u: KEIN WINKEL")
@@ -15386,7 +15420,7 @@ UI_TEXT(ANODE_ST_UP, 25,
     "SENDET WINKEL")
 UI_TEXT(ANODE_ROW_SCAN_HELP, 43,
     "Opens SEARCH, scans 10s for angle nodes",
-    "Öffnet SEARCH, sucht 10s nach Winkelknoten")
+    "Öffnet SEARCH, sucht 10s nach Winkelmodulen")
 UI_TEXT(ANODE_ROW_ANGLE_HELP, 43,
     "From the zero; q: gravity in its plane",
     "Ab dem Nullpunkt; q: Schwerkraft der Ebene")
@@ -15395,13 +15429,13 @@ UI_TEXT(ANODE_STEEP, 18,
     "q %u.%02ug STEIL")
 UI_TEXT(ANODE_ROW_BAT_HELP, 43,
     "The node's cell as its STATUS reports it",
-    "Die Zelle des Knotens laut STATUS")
+    "Die Zelle des Moduls laut STATUS")
 UI_TEXT(ANODE_ROW_CAL, 31,
     "Calibration",
     "Kalibrierung")
 UI_TEXT(ANODE_ROW_CAL_HELP, 43,
     "6 positions, on the node's own screen",
-    "6 Lagen, am Bildschirm des Knotens")
+    "6 Lagen, am Bildschirm des Moduls")
 UI_TEXT(ANODE_CAL_YES, 18,
     "CALIBRATED",
     "KALIBRIERT")
@@ -15425,19 +15459,19 @@ UI_TEXT(ANODE_WARM_DONE, 18,
     "FERTIG")
 UI_TEXT(ANODE_ROW_ZERO_HELP, 43,
     "The current angles as 0°, node's screen too",
-    "Aktuelle Winkel als 0°, auch am Knoten")
+    "Aktuelle Winkel als 0°, auch am Modul")
 UI_TEXT(ANODE_ROW_UNZERO_HELP, 43,
     "The node's 0° again; its screen keeps zero",
-    "Wieder das 0° des Knotens; er behält seins")
+    "Wieder das 0° des Moduls; es behält seins")
 UI_TEXT(ANODE_ZERO_OLD, 94,
     "ZERO NEEDS NEWER NODE FIRMWARE: THE ZERO IS THE PANEL'S ONLY",
-    "NULLPUNKT BRAUCHT NEUERE KNOTEN-FIRMWARE: NULLPUNKT NUR AM PANEL")
+    "NULLPUNKT BRAUCHT NEUERE MODUL-FIRMWARE: NULLPUNKT NUR AM PANEL")
 UI_TEXT(ANODE_ZERO_PANEL, 18,
     "PANEL ONLY",
     "NUR PANEL")
 UI_TEXT(ANODE_LOCK_NO_ANGLE, 43,
     "NO ANGLE FROM THE NODE YET",
-    "NOCH KEIN WINKEL VOM KNOTEN")
+    "NOCH KEIN WINKEL VOM MODUL")
 /* --- the servo node (srv_node.c, wireless_srv.c, panel_srv.c) ---------- */
 /* SETUP > WIRELESS: the SERVO NODE entry's setting, its state words (25
  * cells of 8 x 16), its rows, their help lines and locks, and the band's
@@ -15445,13 +15479,13 @@ UI_TEXT(ANODE_LOCK_NO_ANGLE, 43,
  * LOST, STOP, SAFE, ARMED) stay English, as on its screen. */
 UI_SETTING_LABEL(SET_SNODE_EN,
     "Servo node",
-    "Servoknoten")
+    "Servomodul")
 UI_SETTING_HELP(SET_SNODE_EN,
     "Remote servo node: heartbeat, rail, ports",
-    "Abgesetzter Servoknoten: Heartbeat, Schiene")
+    "Abgesetztes Servomodul: Heartbeat, Schiene")
 UI_TEXT(SNODE_ENTRY, 16,
     "SERVO NODE",
-    "SERVOKNOTEN")
+    "SERVOMODUL")
 UI_TEXT(SNODE_ST_BOARD, 25,
     "BOARD %u: NO SERVO NODE",
     "PLATINE %u: KEIN SERVO")
@@ -15466,13 +15500,13 @@ UI_TEXT(SNODE_ST_PORTS_ON, 25,
     "PORTS EIN")
 UI_TEXT(SNODE_ROW_SCAN_HELP, 43,
     "Opens SEARCH, scans 10s for servo nodes",
-    "Öffnet SEARCH, sucht 10s nach Servoknoten")
+    "Öffnet SEARCH, sucht 10s nach Servomodulen")
 UI_TEXT(SNODE_ROW_LINK, 31,
     "Node link",
-    "Knotenverbindung")
+    "Modulverbindung")
 UI_TEXT(SNODE_ROW_LINK_HELP, 43,
     "The node's view of the panel, its heartbeat",
-    "Sicht des Knotens aufs Panel, Heartbeat")
+    "Sicht des Moduls aufs Panel, Heartbeat")
 UI_TEXT(SNODE_LINK_FMT, 18,
     "%s, %s",
     "%s, %s")
@@ -15499,7 +15533,7 @@ UI_TEXT(SNODE_IOMCU_NONE, 18,
     "KEINER")
 UI_TEXT(SNODE_ROW_STATE, 31,
     "Node state",
-    "Knotenzustand")
+    "Modulzustand")
 UI_TEXT(SNODE_ROW_STATE_HELP, 43,
     "SAFE or ARMED, as the IOmcu took it",
     "SAFE oder ARMED, wie der IOmcu es annahm")
@@ -15541,7 +15575,7 @@ UI_TEXT(SNODE_ROW_FAULTS_HELP, 43,
     "STATUS FAULTS des IOmcu")
 UI_TEXT(SNODE_ROW_ARM, 31,
     "Arm node",
-    "Knoten scharf")
+    "Modul scharf")
 UI_TEXT(SNODE_ROW_ARM_HELP, 43,
     "Hold 2s: ARMED; ends a STOP or PANEL LOST",
     "2s halten: ARMED; beendet STOP, PANEL LOST")
@@ -15550,40 +15584,40 @@ UI_TEXT(SNODE_ARM_HOLD, 0,
     "2s HALTEN: ARM")
 UI_TEXT(SNODE_ROW_SAFE, 31,
     "Safe node",
-    "Knoten sicher")
+    "Modul sicher")
 UI_TEXT(SNODE_ROW_SAFE_HELP, 43,
     "Tap: the node to SAFE, ARM 0",
-    "Tippen: Knoten auf SAFE, ARM 0")
+    "Tippen: Modul auf SAFE, ARM 0")
 UI_TEXT(SNODE_LOCK_NO_STATE, 43,
     "NO STATE FROM THE NODE YET",
-    "NOCH KEIN ZUSTAND VOM KNOTEN")
+    "NOCH KEIN ZUSTAND VOM MODUL")
 UI_TEXT(SNODE_LOCK_STOPPED, 43,
     "STOP LATCHED ON THE PANEL",
     "STOPP AM PANEL GEHALTEN")
 UI_TEXT(SNODE_ASK, 25,
     "CONFIRM ON THE SERVO NODE",
-    "AM SERVOKNOTEN BESTÄTIGEN")
+    "AM SERVOMODUL BESTÄTIGEN")
 UI_TEXT(SNODE_ASK_ROW, 18,
     "CONFIRM ON NODE",
-    "AM KNOTEN HALTEN")
+    "AM MODUL HALTEN")
 UI_TEXT(SNODE_LINK_FIRST, 18,
     "LINKED, ARM FIRST",
     "LINKED, ERST ARM")
 UI_TEXT(SNODE_ASK_ALERT, 94,
     "CONFIRM ON THE SERVO NODE: HOLD 2s ON ITS SCREEN WITHIN 10s",
-    "AM SERVOKNOTEN BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s")
+    "AM SERVOMODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s")
 UI_TEXT(SNODE_ASK_ENDED, 94,
     "ARM NOT CONFIRMED ON THE SERVO NODE: IT STAYS SAFE",
-    "ARM AM SERVOKNOTEN NICHT BESTÄTIGT: ER BLEIBT SAFE")
+    "ARM AM SERVOMODUL NICHT BESTÄTIGT: ES BLEIBT SAFE")
 UI_TEXT(SNODE_ARM_STOPPED, 94,
     "NO SERVO NODE ARM WHILE A STOP IS LATCHED: RESET THE STOP FIRST",
-    "KEIN ARM DES SERVOKNOTENS BEI GEHALTENEM STOPP: ERST DEN STOPP LÖSEN")
+    "KEIN ARM DES SERVOMODULS BEI GEHALTENEM STOPP: ERST DEN STOPP LÖSEN")
 UI_TEXT(SNODE_ARM_NO_NODE, 94,
     "NO SERVO NODE ARM: NO CURRENT STATE FROM THE NODE",
-    "KEIN ARM DES SERVOKNOTENS: KEIN AKTUELLER ZUSTAND VOM KNOTEN")
+    "KEIN ARM DES SERVOMODULS: KEIN AKTUELLER ZUSTAND VOM MODUL")
 UI_TEXT(ANODE_LOCK_WARMING, 43,
     "NODE WARMING UP",
-    "KNOTEN WÄRMT AUF")
+    "MODUL WÄRMT AUF")
 /* SETUP > WIRELESS > PRINTER (wireless_printer.c): the entry, its rows
  * and their help lines, the printer's state and a request's phase, the
  * roll, the locks of its rows and of PRINT, and the band's refusals. */
@@ -15848,7 +15882,7 @@ UI_TEXT(MB_SLOT_STRIP_B, 14,
     "STREIFEN B")
 UI_TEXT(MB_NO_NODE, 75,
     "NO BALANCE NODE: PRESS BALANCE NODE, SWITCH IT ON, SCAN, BIND",
-    "KEIN AUSWUCHTKNOTEN: AUSWUCHTKNOTEN DRÜCKEN, EINSCHALTEN, SUCHEN, BINDEN")
+    "KEIN AUSWUCHTMODUL: AUSWUCHTMODUL DRÜCKEN, EINSCHALTEN, SUCHEN, BINDEN")
 UI_TEXT(MB_TRIAL, 0,
     "TRIAL %u.%02ug",
     "TEST %u.%02ug")
@@ -15935,7 +15969,7 @@ UI_TEXT(MB_ROW_WAIT, 17,
     "wartet")
 UI_TEXT(MB_NO_DATA, 94,
     "NO FRESH REPORT FROM THE BALANCE NODE: NOTHING TAKEN",
-    "KEIN FRISCHER BERICHT VOM AUSWUCHTKNOTEN: NICHTS GEMESSEN")
+    "KEIN FRISCHER BERICHT VOM AUSWUCHTMODUL: NICHTS GEMESSEN")
 UI_TEXT(MB_BLADES, 10,
     "%d BLADES",
     "%d BLÄTTER")
@@ -15947,7 +15981,7 @@ UI_TEXT(MB_CLEARED_ROTOR, 94,
     "PROPELLER ODER EDF GEÄNDERT: DIE LÄUFE SIND GELÖSCHT")
 UI_TEXT(MB_BIND_ARMED, 94,
     "SWITCH TO SAFE FIRST: BALANCE NODE OPENS SETUP ONLY ON A SAFE BENCH",
-    "ERST AUF SAFE SCHALTEN: AUSWUCHTKNOTEN ÖFFNET SETUP NUR BEI SAFE")
+    "ERST AUF SAFE SCHALTEN: AUSWUCHTMODUL ÖFFNET SETUP NUR BEI SAFE")
 UI_TEXT(MB_KP_ARMED, 94,
     "SWITCH TO SAFE TO TYPE THE BLADE COUNT; - AND + WORK WHILE ARMED",
     "FÜR DIE EINGABE DER BLÄTTER AUF SAFE SCHALTEN; - UND + GEHEN BEI ARMED")
@@ -15955,7 +15989,7 @@ UI_TEXT(MB_KP_ARMED, 94,
  * comes next, 600px wide, in 10 x 20 when it fits, else in 8 x 16. */
 UI_TEXT(MBG_NO_REPORT, 75,
     "NO REPORT FROM THE NODE: CHECK ITS CELL, KEEP IT IN REACH",
-    "KEIN BERICHT VOM KNOTEN: ZELLE PRÜFEN, IN REICHWEITE HALTEN")
+    "KEIN BERICHT VOM MODUL: ZELLE PRÜFEN, IN REICHWEITE HALTEN")
 UI_TEXT(MBG_SETUP, 75,
     "1 SET BLADES AND PROPELLER OR EDF, RUN THE MOTOR AT ONE THROTTLE",
     "1 BLÄTTER UND PROPELLER ODER EDF WÄHLEN, MOTOR MIT FESTEM GAS STARTEN")
@@ -15988,7 +16022,7 @@ UI_TEXT(MBG_TAKING, 75,
     "GAS RUHIG HALTEN: %s MISST %u/%u")
 UI_TEXT(MBG_RE_STALE, 75,
     "NO REPORT: KEEP THE NODE IN REACH, PRESS %s AGAIN",
-    "KEIN BERICHT: KNOTEN IN REICHWEITE HALTEN, %s NOCHMAL DRÜCKEN")
+    "KEIN BERICHT: MODUL IN REICHWEITE HALTEN, %s NOCHMAL DRÜCKEN")
 UI_TEXT(MBG_RE_NO_REV, 75,
     "NO REVOLUTION: RUN THE MOTOR, PRESS %s AGAIN",
     "KEINE UMDREHUNG: MOTOR LAUFEN LASSEN, %s NOCHMAL DRÜCKEN")
@@ -16450,7 +16484,7 @@ UI_DIAL_TEXT(DIAL_N_CAL_AGAIN,
     "NEU KALIBRIEREN")
 UI_DIAL_TEXT(DIAL_N_ROW_AXIS,
     "NODE AXIS",
-    "KNOTENACHSE")
+    "MODULACHSE")
 UI_DIAL_TEXT(DIAL_N_ROW_LENGTH,
     "LENGTH",
     "LÄNGE")
@@ -16592,7 +16626,7 @@ UI_DIAL_TEXT(DIAL_N_WAIT_REFUSED,
     "ODER WARTEN: ABGELEHNT")
 UI_DIAL_TEXT(DIAL_N_KEEP_NODE_ON,
     "KEEP THE NODE ON",
-    "KNOTEN AN LASSEN")
+    "MODUL AN LASSEN")
 UI_DIAL_TEXT(DIAL_N_KEY_SELECTS,
     "THE KEY TAKES THE FRAMED ONE",
     "DIE TASTE NIMMT DAS UMRAHMTE")
