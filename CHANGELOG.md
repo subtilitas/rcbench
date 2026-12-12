@@ -8,6 +8,10 @@ history is in git.
 
 ### Added
 
+- `hardware/mechanical/models/parts/kst_a20_4515.step`: the KST A20-4515
+  servo measured in KST's STEP file, with its print, 8 screws, 3 wires and
+  plug (98 solids, 122.3 x 20.0 x 46.0mm), and its render
+  `renders/parts/kst_a20_4515.png`.
 - The servo node takes two control writes for a central that switches the
   rail itself, such as the Android app: SRV_PWREP (0x17, 1 byte) starts
   `RCNODE_T_SRV_PW` (0x51, 24 bytes) on STREAM beside each 100ms frame
