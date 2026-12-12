@@ -1,0 +1,66 @@
+/**
+ * @file
+ * @brief The SERVO NODE screen's requests to the controller (srvn_req.h).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#include "srvn_req.h"
+
+#include <stddef.h>
+
+bool srvn_req_is_off(const srvn_req_t *r)
+{
+    if (r == NULL) {
+        return false;
+    }
+    switch (r->kind) {
+    case SRVN_REQ_RAIL:
+    case SRVN_REQ_PORT:
+        return r->on == 0u;
+    case SRVN_REQ_SOURCE:
+        return r->on == RCNODE_SSRC_OFF;
+    case SRVN_REQ_SAFE:
+        return true;
+    default:
+        return false;
+    }
+}
+
+/**
+ * @brief Every port of a mask on or off.
+ * @param c The controller.  @param mask The ports.  @param on ON or OFF.
+ * @return true when each was taken.
+ */
+static bool ports(srv_node_t *c, uint16_t mask, bool on)
+{
+    bool ok = mask != 0u;
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        if ((mask & (1u << k)) != 0u) {
+            ok = srv_node_port(c, k, on) && ok;
+        }
+    }
+    return ok;
+}
+
+bool srvn_req_apply(srv_node_t *c, const srvn_req_t *r, uint32_t now_ms)
+{
+    if (c == NULL || r == NULL) {
+        return false;
+    }
+    switch (r->kind) {
+    case SRVN_REQ_RAIL:   return srv_node_rail(c, r->on != 0u);
+    case SRVN_REQ_PORT:   return ports(c, r->a, r->on != 0u);
+    case SRVN_REQ_SETMV:  return srv_node_setmv(c, r->a, r->on != 0u);
+    case SRVN_REQ_SOURCE: return srv_node_source(c, r->a, r->on);
+    case SRVN_REQ_PEAKS:  return srv_node_peaks(c, r->on);
+    case SRVN_REQ_ARM:    return srv_node_arm(c, now_ms) == SRV_ARM_OK;
+    case SRVN_REQ_SAFE:   return srv_node_safe(c);
+    default:              return false;
+    }
+}
+
+uint8_t srvn_req_win_steps(bool open)
+{
+    return open ? 1u : 2u;
+}

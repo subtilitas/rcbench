@@ -2627,6 +2627,179 @@ walk 40ms`) and each take in a servo's folder with its time in us. Not
 measured: the walk of 1,000 id folders and the create time in a folder of
 999 runs of one kind.
 
+## SERVO NODE: the servo node's channels
+
+SERVO NODE shows the 9 channels, the rail and the 9 port switches of the
+servo node ([Servo node](Nodes-servo.md)) over Bluetooth LE (low energy).
+It opens from the ninth tile of the SERVO hub. The tile's line names the
+bound node and its word from SETUP > WIRELESS (`rcbench-srv-5B20 RAIL ON`). The tile is grey with
+`NO SERVO NODE BOUND` while Servo node is OFF in SETUP > WIRELESS or no node
+is bound; a tap then names the reason. The home tag returns to the hub.
+
+![The SERVO hub with the servo node bound](img/servo-hub-node.png)
+
+The screen shows the node's figures as the node sends them:
+
+| Packet | Rate | Holds |
+| --- | --- | --- |
+| `RCNODE_T_SRV_WIN` | every 50ms while SERVO NODE is on top, every 100ms otherwise | per channel: pulse in and out, window mean and highest current, mean port voltage; the sources; the last channel write's end |
+| `RCNODE_T_SRV_PASS` | every 500ms | per input: period, missed frames, frames; glitches of all inputs |
+| `RCNODE_T_SRV_PW` | every 100ms from the first time SERVO NODE is on top, until the link ends | the set point, board 4's STATE, REASON and CHECK, PORT_WANT, BEC, the last ON's end |
+| `RCNODE_T_SRV` | every 100ms | the node's state, the rail, VIN, PORT_ON, FITTED, TRIPPED |
+
+A channel's figure older than 300ms reads `--`; the pass counts read `--`
+after 1500ms. The rail strip names the packets a second and the gaps the
+panel counted on this link (`20/s GAPS 3`).
+
+The stream's rate: 20 packets a second while the screen is on top, 10
+otherwise. The stream runs on every link to a node that takes it, because
+its loss while the node is ARMED is an error of the panel. At 10 a second
+it uses half the radio while no screen reads it, and the 300ms limit still
+spans 2 lost packets. The throughput at 20 a second is not measured on
+hardware.
+
+### The frame
+
+![SERVO NODE: CHANNELS, the node ARMED](img/snode.png)
+
+| Part | Content |
+| --- | --- |
+| tabs | CHANNELS, PASS, POWER, 144px each |
+| rail strip | the RAIL button; the rail's state; SET, the set point; TOTAL, the channels' window means added; PORTS n/9; VIN; the stream's rate and gaps |
+| footer | the tab's name; the node's live outputs; ARM or DISARM |
+
+The footer's line names what the node drives: `S1-S6 LIVE: 5 PASS, 1
+BENCH` in red while the node is ARMED, `RAIL ON 6.02V, PORTS S1-S6` in amber
+while it is SAFE with the rail on, `NODE: NO OUTPUT LIVE` otherwise. A
+channel is live when the node is ARMED, its port has power (a port without a
+switch follows the rail) and its source is not OFF.
+
+The tabs GRAPH, TEST, BUS and LOG of the screen set are not on this screen.
+The tab row holds only working tabs, at the widths of the full row of 7, so
+CHANNELS, PASS and POWER keep their places when more tabs come.
+
+| Control | Gesture | Does |
+| --- | --- | --- |
+| a tab | tap | opens it |
+| `HOLD 2s: RAIL ON` | 2s hold | the rail on (SRV_POWER) |
+| `RAIL OFF` | press | the rail off; every port goes off with it |
+| `HOLD 2s: ARM NODE` | 2s hold | SRV_ARM: the node opens its ARM card; ARMED follows a 2s hold on the node within 10s |
+| `HOLD 2s ON THE NODE` | press | SAFE: the card waits on the node; the press ends it |
+| `DISARM` | press | SRV_SAFE |
+
+Every control that switches power on is a 2s hold; every OFF acts on the
+press, also as a second or third finger while another press is held.
+Leaving SERVO NODE switches the node to SAFE when it is ARMED or its card
+waits; the rail and the ports stay as they are, and the hub's tile names
+them (`RAIL ON`, `PORTS ON`).
+
+The node takes an ON only after an ARM held on its own screen on this link.
+Until then RAIL ON, a port's ON, ACTIVE PORTS ON and a raise of the set
+point are grey, and a tap says
+`ARM THE NODE FIRST: HOLD 2s ON ARM NODE, THEN 2s ON THE NODE`. With the
+panel's STOP latched they read `STOP LATCHED ON THE PANEL`; without a frame
+of the last 500ms `NO STATE FROM THE NODE YET`.
+
+### CHANNELS
+
+| Column | Content |
+| --- | --- |
+| CH | S1 to S9 |
+| SOURCE | PASS-THROUGH in cyan, BENCH in amber, OFF in grey |
+| PORT | ON, PWR OFF, NO SWITCH, BEC, CRIT 4.0A after a critical trip |
+| IN, OUT | the last pulse in and out, in microseconds; RX LOST when the input is lost |
+| bar | 800us to 2200us: in as an outline above, out filled below |
+| CURRENT | the window's mean, with a bar to 4.00A and the peak's mark |
+| PEAK | the highest window maximum since RESET PEAKS or the stream's start |
+| VOLT | the port's mean voltage in the window |
+
+A tap on a row opens its channel view. A tap on a source tag opens the
+source list while the node is SAFE: OFF, PASS-THROUGH, BENCH, and ALL 9:
+PASS-THROUGH. A source change is a tap: the node drives no output before
+ARM. While the node is ARMED a tap says `SOURCE: CHANGE WHILE SAFE`.
+
+![CHANNELS, SAFE, S6's source list](img/snode-source.png)
+
+### The channel view
+
+![S2's channel view](img/snode-channel.png)
+
+Pulse in and out, current, peak, voltage, the critical limit, the input's
+rate, missed frames and frames; on the right the last 200 windows of
+current and of pulse in and out (10s at 20 a second). `< S1` and `S3 >` go
+to the neighbour channel, RESET PEAKS resets every channel's peak (SRV_PEAKS
+0x01), BACK TO CHANNELS and the home tag return. The port's button is
+PORT OFF on the press while the port is on, HOLD 2s: PORT ON else.
+
+### PASS
+
+![PASS, the node ARMED](img/snode-pass.png)
+
+Receiver in against servo out for all 9: IN, OUT, DIFF (out less in, amber
+when not 0), both pulses on one bar, FRAME RATE from the input's period, MISSED
+and FRAMES since RESET COUNTS. A BENCH channel shows OUT alone, an OFF
+channel IN alone. Under the rows: the glitches of all inputs and the
+capture's state (`WINDOW 50ms, CAPTURE RUNS`, or a programmer flooding the
+capture, a stall, a lapped ring, no capture).
+
+| Control | Gesture | Does |
+| --- | --- | --- |
+| a source tag | tap, SAFE only | the source list |
+| ALL PASS-THROUGH, ALL BENCH | tap, SAFE only | one SRV_SOURCE for all 9 |
+| RESET COUNTS | tap | SRV_PEAKS 0x02: the IOmcu's MISSED, FRAMES and GLITCHES |
+
+### POWER
+
+![POWER, SAFE, the rail on](img/snode-power.png)
+
+The rail's card: RAIL as measured, VIN, TOTAL, the set point
+(0.80V to 8.40V) with -0.1 and +0.1, and STATE, PORT CHECK, the critical
+limit (4.00A a port, fixed on the rsn9) and the ports with a BEC. 9 tiles
+hold each port's source, current, voltage and its button.
+
+| Control | Gesture | Does |
+| --- | --- | --- |
+| -0.1 | tap, repeats while held | the set point 0.10V lower, written at once |
+| +0.1 | tap, repeats while held | with the rail off: written at once; with the rail on: the tag turns into `HOLD 2s: SET 5.30V` |
+| `HOLD 2s: SET 5.30V` | 2s hold | SRV_SETMV with the hold flag |
+| `HOLD 2s: ON` on a tile | 2s hold | that port on |
+| `PORT OFF` on a tile | press | that port off |
+| ALL PORTS OFF | press | every port the IOmcu wants or drives off; the rail stays |
+| `HOLD 2s: ACTIVE PORTS ON` | 2s hold | every active port with a switch, without a BEC, that is off |
+
+![POWER, a raise waiting for its hold](img/snode-raise.png)
+
+A port without a switch reads NO SWITCH, one with its own source BEC; a tap
+on either names the reason. Each port goes in a write of its own: ALL PORTS
+OFF with 9 ports on is 9 writes of 1 to 2 connection intervals each.
+
+### Refusals and the rail's trip
+
+The node judges every request again. A refusal comes back in the window
+packet (set point, source, reset) or the rail packet (rail and port ON) and
+shows as a notice while SERVO NODE is on top, such as
+`SERVO NODE REFUSED SET POINT: A RAISE WHILE ON NEEDS THE 2s HOLD`.
+
+![The rail tripped on S4](img/snode-fault.png)
+
+A frame whose TRIPPED changes from 0 on this link is a rail trip: the panel
+sends SAFE, the rail's OFF and an OFF for every port the IOmcu wants or
+drives, and drops every ON owed. The alert reads
+`SERVO NODE RAIL TRIPPED: CRIT S4. RAIL OFF, ALL PORTS OFF, SAFE`
+on any screen. The rail strip reads RAIL FAULT with the reason, and the
+port's row CRIT 4.0A. A trip that stands when the link comes up is shown
+and sends nothing.
+
+### Limits of SERVO NODE
+
+- The rows of CHANNELS are 33px tall and those of PASS 27px, under the
+  48px (7.2mm) of the other controls: 9 rows fit the body only so.
+- The rotary knob does not move on SERVO NODE.
+- The 4.00A critical limit is the only fast stop of the node's channels;
+  the panel's copy of a window is 50ms to 300ms old.
+- The rail packet is asked for once a link; it then comes every 100ms
+  until the link ends, also after SERVO NODE is left.
+
 ## Prerequisites
 
 Current sensing on the servo rail. The limit search reads the INA3221

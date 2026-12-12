@@ -95,6 +95,10 @@ typedef enum {
      * image, the switch to the logic analyser image and back, and the
      * logic analyser's capture while that image runs. */
     SCREEN_IOMCU,
+    /* SERVO NODE, from the ninth tile of the SERVO hub (srvn_screen.h): the
+     * servo node's 9 channels, its rail and its ports; its home tag returns
+     * to the hub. */
+    SCREEN_SERVO_NODE,
     SCREEN_COUNT
 } ui_screen_id_t;
 

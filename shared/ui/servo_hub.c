@@ -5,7 +5,9 @@
  *
  * Eight tiles of 328 x 130px at x 10, 348 and 686, y 70, 210 and 350 on
  * the panel, in the order of use: LIVE, SWEEP, TEST, then LIMIT RUN,
- * RUDDER, RUDDER AUTO, then KST and HITEC; the ninth slot stays free.  A
+ * RUDDER, RUDDER AUTO, then KST and HITEC; the ninth is SERVO NODE
+ * (srvn_screen.h), with the bound node's name and its link word as its
+ * line, grey with NO SERVO NODE BOUND while SETUP has none.  A
  * tile shows its function's name and a line of at most 31 cells of 10 x 20.
  * KST's and HITEC's tile is grey while the IOmcu does not report the
  * capability their port needs, or while the other programmer holds the
@@ -30,6 +32,9 @@
 #include "hitec_panel.h"
 #include "kst_panel.h"
 #include "prog_registry.h"
+#include "settings.h"
+#include "srvn_screen.h"
+#include "wireless_srv.h"
 #include "ui_footer.h"
 #include "ui_help.h"
 #include "ui_icons.h"
@@ -74,7 +79,7 @@ static void (*const k_icon[HUB_TILES])(gfx_canvas_t *, int, int, int,
 
 gfx_rect_t servo_hub_tile_rect(int i)
 {
-    if (i < 0 || i >= HUB_TILES) {
+    if (i < 0 || i > SERVO_HUB_NODE_TILE) {
         return (gfx_rect_t){ 0, 0, 0, 0 };
     }
     return (gfx_rect_t){ (int16_t)(HUB_M + (i % 3) * (HUB_TW + HUB_M)),
@@ -190,6 +195,70 @@ static void draw_tile(gfx_canvas_t *c, int i)
     c->clip = saved;
 }
 
+const char *servo_hub_node_line(char *buf, size_t n, bool *grey,
+                                gfx_color_t *ink)
+{
+    gfx_color_t col = ui_theme_color(UI_C_TEXT_DIM);
+    const char *name = settings_text(SET_TEXT_SNODE_NAME);
+    const bool none = !settings_get_bool(SET_SNODE_EN)
+                      || settings_text(SET_TEXT_SNODE_ADDR)[0] == '\0';
+    if (grey != NULL) {
+        *grey = none;
+    }
+    if (buf == NULL || n == 0u) {
+        return "";
+    }
+    if (none) {
+        snprintf(buf, n, "%s", ui_tr(TX_SVN_TILE_NONE));
+        col = ui_theme_color(UI_C_WARN);
+    } else {
+        char word[32];
+        (void)wireless_pane_srv_word(srvn_screen_view(), word, sizeof(word), &col);
+        snprintf(buf, n, ui_tr(TX_SVN_TILE_LINE), name[0] != '\0' ? name : "", word);
+    }
+    if (ink != NULL) {
+        *ink = col;
+    }
+    return buf;
+}
+
+/**
+ * @brief SERVO NODE's tile: the hub's look, grey with NO SERVO NODE BOUND
+ *        while none is bound or SETUP has it OFF.
+ * @param c the canvas
+ */
+static void draw_node_tile(gfx_canvas_t *c)
+{
+    const gfx_rect_t r = servo_hub_tile_rect(SERVO_HUB_NODE_TILE);
+    char line[64];
+    bool grey = true;
+    gfx_color_t ink;
+    (void)servo_hub_node_line(line, sizeof(line), &grey, &ink);
+    const bool down = s.fp_pressed == FP_TILE && s.fp_tile == SERVO_HUB_NODE_TILE;
+    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD,
+                        grey ? ui_button_off_fill()
+                        : down ? ui_theme_color(UI_C_PANEL_HI)
+                               : ui_theme_color(UI_C_PANEL));
+    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD,
+                        ui_theme_color(UI_C_EDGE));
+    ui_icon_chart(c, r.x + r.w / 2, r.y + HUB_ICON_DY + HUB_ICON / 2, HUB_ICON,
+                  grey ? ui_theme_color(UI_C_TEXT_FAINT)
+                       : ui_theme_color(UI_C_ACCENT));
+    const gfx_rect_t inner = { (int16_t)(r.x + 8), r.y, (int16_t)(r.w - 16),
+                               r.h };
+    const gfx_rect_t saved = gfx_clip_get(c);
+    gfx_clip_intersect(c, inner);
+    gfx_text_in(c, (gfx_rect_t){ inner.x, (int16_t)(r.y + HUB_NAME_DY),
+                                 inner.w, 24 },
+                "SERVO NODE", &gfx_font_12x24,
+                grey ? ui_theme_color(UI_C_TEXT_FAINT)
+                     : ui_theme_color(UI_C_TEXT), 1, GFX_ALIGN_CENTER);
+    gfx_text_in(c, (gfx_rect_t){ inner.x, (int16_t)(r.y + HUB_LINE_DY),
+                                 inner.w, 20 },
+                line, SV_FONT_LABEL, ink, 1, GFX_ALIGN_CENTER);
+    c->clip = saved;
+}
+
 /**
  * @brief What the hub shows, as one number: a change repaints it.
  * @return the signature
@@ -205,6 +274,12 @@ static uint32_t hub_sig(void)
     sig = sig * 31u + (prog_reg_servo_holds() ? 1u : 0u);
     sig = sig * 31u + (s.pins_known ? 1u : 0u);
     sig = sig * 31u + foot_sig();
+    char node[64];
+    bool grey = true;
+    (void)servo_hub_node_line(node, sizeof(node), &grey, NULL);
+    for (const char *p = node; *p != '\0'; ++p) {
+        sig = sig * 31u + (uint8_t)*p;
+    }
     /* TEST's line: its steps, HV SERVO and BROWN-OUT. */
     float v[SERVO_TEST_STEPS_MAX];
     const uint8_t k = test_steps(v);
@@ -246,6 +321,7 @@ void hub_render(gfx_canvas_t *c, int buf)
             for (int i = 0; i < HUB_TILES; ++i) {
                 draw_tile(c, i);
             }
+            draw_node_tile(c);
             draw_footer(c);
         }
     }
@@ -267,7 +343,7 @@ void hub_render(gfx_canvas_t *c, int buf)
  */
 static int tile_at(int x, int y)
 {
-    for (int i = 0; i < HUB_TILES; ++i) {
+    for (int i = 0; i <= SERVO_HUB_NODE_TILE; ++i) {
         if (gfx_rect_contains(servo_hub_tile_rect(i), x, y)) {
             return i;
         }
@@ -283,6 +359,16 @@ static int tile_at(int x, int y)
 static void tile_open(int i)
 {
     char why[64];
+    if (i == SERVO_HUB_NODE_TILE) {
+        bool grey = true;
+        (void)servo_hub_node_line(why, sizeof(why), &grey, NULL);
+        if (grey) {
+            ui_action_refused(ui_tr(TX_SVN_NO_NODE));
+        } else {
+            ui_router_goto(SCREEN_SERVO_NODE);
+        }
+        return;
+    }
     if (servo_hub_tile_refused(i, why, sizeof(why))) {
         ui_action_refused(why);
         return;
@@ -363,6 +449,8 @@ bool servo_hub_focus(ui_focus_list_t *out)
         (void)ui_focus_add(out, servo_hub_tile_rect(i),
                            svs_fn_name((servo_fn_t)(i + 1)));
     }
+    (void)ui_focus_add(out, servo_hub_tile_rect(SERVO_HUB_NODE_TILE),
+                       "SERVO NODE");
     (void)ui_focus_add(out, ui_footer_rect(UI_FOOTER_SETTINGS),
                        TR(FOOT_SETTINGS));
     return true;

@@ -278,7 +278,8 @@ static void trip(srv_node_t *c, const rcnode_srv_t *f)
     c->cmd_due = false;
     c->rail_off_due = true;
     const uint16_t want = c->have_pw ? c->pw.want : (uint16_t)RCNODE_SPT_PORTS;
-    c->port_off_due |= (uint16_t)((want | f->port_on) & RCNODE_SPT_PORTS);
+    c->port_off_due |= (uint16_t)((want | f->port_on | c->frame.port_on)
+                                  & RCNODE_SPT_PORTS);
 }
 
 /**

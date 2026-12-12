@@ -1,0 +1,286 @@
+/**
+ * @file test_srvn_model.c
+ * @brief What SERVO NODE reads from the node's view (srvn_model.h): the
+ *        freshness of the figures, the rail's state, the powered and live
+ *        channels, the gates and their texts, the node's refusals in words
+ *        in both languages, the fault's words, the footer's line and the
+ *        stream's rate for the screen's state.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "greatest.h"
+
+#include <string.h>
+
+#include "link_pages_power.h"
+#include "link_pw_names.h"
+#include "srvn_model.h"
+#include "srvn_req.h"
+#include "ui_text.h"
+#include "ui_theme.h"
+
+/** @brief A linked node, SAFE, accepted, the stream and the rail packet
+ *         fresh, the rail off.  @param v Receives it. */
+static void linked(srv_view_t *v)
+{
+    memset(v, 0, sizeof(*v));
+    v->link = (uint8_t)SRV_LINK_UP;
+    v->fresh = true;
+    v->win_fresh = true;
+    v->win_st = (uint8_t)SRV_WINS_ON;
+    v->pw_fresh = true;
+    v->pw_st = (uint8_t)SRV_WINS_ON;
+    v->w.have_win = true;
+    v->f.arm = RCNODE_SRV_SAFE;
+    v->f.flags = RCNODE_SF_ACCEPTED | RCNODE_SF_IOMCU;
+    v->f.fitted = 0x01FFu;
+    v->pw.state = LINK_PW_STATE_OFF;
+    v->pw.set_mv = 5000u;
+    v->w.win.flags = RCNODE_SWF_PASS;
+}
+
+TEST_CASE(figures_show_only_while_the_window_is_fresh)
+{
+    srv_view_t v;
+    linked(&v);
+    CHECK(srvn_win(&v));
+    v.win_fresh = false;   /* older than 300ms */
+    CHECK(!srvn_win(&v));
+    CHECK_EQ(srvn_src(&v, 0), 0xFFu);
+    linked(&v);
+    v.fresh = false;       /* the frame older than 500ms */
+    CHECK(!srvn_up(&v));
+    CHECK(!srvn_win(&v));
+    linked(&v);
+    v.w.have_pass = true;
+    v.w.pass_ms = 1000u;
+    CHECK(srvn_pass(&v, 1000u + SRVN_PASS_STALE_MS - 1u));
+    CHECK(!srvn_pass(&v, 1000u + SRVN_PASS_STALE_MS));
+    CHECK(!srvn_win(NULL));
+}
+
+TEST_CASE(the_rail_state_follows_state_then_the_frame)
+{
+    srv_view_t v;
+    linked(&v);
+    CHECK_EQ(srvn_rail(&v), SRVN_RAIL_OFF);
+    v.pw.state = LINK_PW_STATE_RUN;
+    CHECK_EQ(srvn_rail(&v), SRVN_RAIL_ON);
+    v.pw.state = 2u;   /* RAMP */
+    CHECK_EQ(srvn_rail(&v), SRVN_RAIL_STARTING);
+    v.pw.state = LINK_PW_STATE_FAULT;
+    CHECK_EQ(srvn_rail(&v), SRVN_RAIL_FAULT);
+    v.pw.state = LINK_PW_STATE_OFF;
+    v.f.tripped = LINK_PW_TRIP_CF(3);
+    CHECK_EQ(srvn_rail(&v), SRVN_RAIL_FAULT);
+    /* Without board 4's STATE: the frame's flags. */
+    linked(&v);
+    v.pw.state = RCNODE_SPS_NONE;
+    v.f.flags |= RCNODE_SF_RAIL_BUSY;
+    CHECK_EQ(srvn_rail(&v), SRVN_RAIL_STARTING);
+    v.f.flags |= RCNODE_SF_RAIL;
+    CHECK_EQ(srvn_rail(&v), SRVN_RAIL_ON);
+    v.pw_fresh = false;
+    CHECK_EQ(srvn_set_mv(&v), 0u);
+}
+
+TEST_CASE(live_needs_armed_power_and_a_source)
+{
+    srv_view_t v;
+    linked(&v);
+    v.pw.state = LINK_PW_STATE_RUN;
+    v.f.port_on = 0x0003u;
+    v.f.fitted = 0x01FBu;   /* S3 has no switch: it follows the rail */
+    v.w.win.src = (1u << 0) | (2u << 2) | (0u << 4);
+    CHECK_EQ(srvn_powered(&v), 0x0007u);
+    CHECK_EQ(srvn_live(&v), 0u);   /* SAFE */
+    v.f.arm = RCNODE_SRV_ARMED;
+    CHECK_EQ(srvn_live(&v), 0x0003u);   /* S3 is OFF */
+    v.f.arm = RCNODE_SRV_ARM_ASK;
+    CHECK_EQ(srvn_live(&v), 0u);
+    CHECK(srvn_asking(&v));
+}
+
+TEST_CASE(the_gates_name_their_first_reason)
+{
+    srv_view_t v;
+    memset(&v, 0, sizeof(v));
+    CHECK_EQ(srvn_on_why(&v), SRVN_WHY_NO_NODE);
+    v.link = (uint8_t)SRV_LINK_QUIET;
+    CHECK_EQ(srvn_on_why(&v), SRVN_WHY_NO_STATE);
+    linked(&v);
+    CHECK_EQ(srvn_on_why(&v), SRVN_WHY_OK);
+    v.stopped = true;
+    CHECK_EQ(srvn_on_why(&v), SRVN_WHY_STOPPED);
+    CHECK_EQ(srvn_arm_why(&v), SRVN_WHY_STOPPED);
+    linked(&v);
+    v.f.flags = 0u;
+    CHECK_EQ(srvn_on_why(&v), SRVN_WHY_ARM_FIRST);
+    CHECK_EQ(srvn_arm_why(&v), SRVN_WHY_OK);
+    linked(&v);
+    v.f.fitted = 0x01FEu;
+    CHECK_EQ(srvn_port_why(&v, 0), SRVN_WHY_NO_SWITCH);
+    v.pw.bec = 0x0002u;
+    CHECK_EQ(srvn_port_why(&v, 1), SRVN_WHY_BEC);
+    CHECK_EQ(srvn_port_why(&v, 2), SRVN_WHY_OK);
+    CHECK_EQ(srvn_src_why(&v), SRVN_WHY_OK);
+    v.f.arm = RCNODE_SRV_ARMED;
+    CHECK_EQ(srvn_src_why(&v), SRVN_WHY_ARMED);
+    linked(&v);
+    v.win_st = (uint8_t)SRV_WINS_NONE;
+    CHECK_EQ(srvn_src_why(&v), SRVN_WHY_NO_STREAM);
+}
+
+TEST_CASE(active_ports_skip_bec_no_switch_and_those_on)
+{
+    srv_view_t v;
+    linked(&v);
+    v.w.win.active = 0x00FFu;
+    v.f.fitted = 0x01FDu;
+    v.pw.bec = 0x0004u;
+    v.f.port_on = 0x0008u;
+    CHECK_EQ(srvn_active_off(&v), 0x00F1u);
+}
+
+TEST_CASE(refusals_read_in_both_languages)
+{
+    rcnode_srv_win_t w;
+    memset(&w, 0, sizeof(w));
+    char b[128];
+    CHECK_EQ(srvn_op_text(&w, b, sizeof(b)), 0u);   /* taken */
+    w.op = RCNODE_OP_SRV_SOURCE;
+    w.op_res = RCNODE_SOR_REFUSED;
+    w.op_why = RCNODE_SOY_ARMED;
+    ui_text_set_language(UI_LANG_EN);
+    CHECK(srvn_op_text(&w, b, sizeof(b)) > 0u);
+    CHECK_STR_EQ(b, "SERVO NODE REFUSED SOURCE: SOURCE: CHANGE WHILE SAFE");
+    w.op = RCNODE_OP_SRV_CMD;
+    w.op_why = RCNODE_SOY_NO_BENCH;
+    (void)srvn_op_text(&w, b, sizeof(b));
+    CHECK_STR_EQ(b, "SERVO NODE REFUSED COMMAND: NO BENCH CHANNEL WITH A SERVO SLOT");
+    ui_text_set_language(UI_LANG_DE);
+    (void)srvn_op_text(&w, b, sizeof(b));
+    CHECK_STR_EQ(b, "SERVOMODUL LEHNT BEFEHL AB: KEIN BENCH-KANAL MIT SERVO-SLOT");
+    w.op = RCNODE_OP_SRV_SETMV;
+    w.op_res = RCNODE_SOR_NACK;
+    w.op_why = 7u;
+    (void)srvn_op_text(&w, b, sizeof(b));
+    CHECK_STR_EQ(b, "SERVOMODUL LEHNT SOLLWERT AB: IOMCU NACK 7");
+    ui_text_set_language(UI_LANG_EN);
+    rcnode_srv_pw_t p;
+    memset(&p, 0, sizeof(p));
+    CHECK_EQ(srvn_pw_text(&p, b, sizeof(b)), 0u);
+    p.result = RCNODE_SPW_REFUSED;
+    p.why = RCNODE_SPY_NO_PANEL;
+    p.what = 0x0008u;
+    (void)srvn_pw_text(&p, b, sizeof(b));
+    CHECK_STR_EQ(b, "SERVO NODE REFUSED S4 ON: NO ARM HELD ON THE NODE");
+    p.what = RCNODE_SPT_RAIL;
+    p.result = RCNODE_SPW_NO_ANSWER;
+    (void)srvn_pw_text(&p, b, sizeof(b));
+    CHECK_STR_EQ(b, "SERVO NODE REFUSED RAIL ON: NO ANSWER FROM THE IOMCU");
+    p.result = RCNODE_SPW_PORTS_OFF;
+    p.what = 0x0001u;
+    (void)srvn_pw_text(&p, b, sizeof(b));
+    CHECK_STR_EQ(b, "SERVO NODE: S1 ON OFF REFUSED, ALL PORTS SWITCHED OFF");
+}
+
+TEST_CASE(the_fault_names_the_reason_and_its_port)
+{
+    srv_view_t v;
+    linked(&v);
+    char b[48];
+    v.pw.state = LINK_PW_STATE_FAULT;
+    v.pw.reason = LINK_PW_REASON_CRIT;
+    v.f.tripped = (uint16_t)(LINK_PW_TRIP_CF(3) | LINK_PW_TRIP_CRIT_N);
+    CHECK(srvn_fault_text(&v, b, sizeof(b)) > 0u);
+    CHECK(strstr(b, " S4") != NULL);
+    /* Without the rail packet: TRIPPED's words. */
+    v.pw_fresh = false;
+    CHECK(srvn_fault_text(&v, b, sizeof(b)) > 0u);
+    CHECK(strstr(b, "S4") != NULL);
+}
+
+TEST_CASE(ranges_and_figures)
+{
+    char b[48];
+    CHECK_STR_EQ(srvn_ranges(0x0177u, b, sizeof(b)), "S1-S3,S5-S7,S9");
+    CHECK_STR_EQ(srvn_ranges(0u, b, sizeof(b)), "");
+    CHECK_STR_EQ(srvn_ranges(0x0155u, b, sizeof(b)), "S1,S3,S5,S7,S9");
+    CHECK_STR_EQ(srvn_fmt_v(6024u, b, sizeof(b)), "6.02V");
+    CHECK_STR_EQ(srvn_fmt_a(-8, b, sizeof(b)), "-0.01A");
+    CHECK_STR_EQ(srvn_fmt_a(-4, b, sizeof(b)), "0.00A");
+    CHECK_STR_EQ(srvn_fmt_a(1975, b, sizeof(b)), "1.98A");
+    CHECK_STR_EQ(srvn_state_name(LINK_PW_STATE_RUN), "RUN");
+    CHECK_STR_EQ(srvn_state_name(RCNODE_SPS_NONE), "--");
+}
+
+TEST_CASE(the_footer_line_names_live_then_the_rail_then_none)
+{
+    srv_view_t v;
+    linked(&v);
+    ui_text_set_language(UI_LANG_EN);
+    char b[64];
+    gfx_color_t ink = 0;
+    CHECK_STR_EQ(srvn_live_text(&v, b, sizeof(b), &ink), "NODE: NO OUTPUT LIVE");
+    v.pw.state = LINK_PW_STATE_RUN;
+    v.f.rail_mv = 6020u;
+    v.f.port_on = 0x0007u;
+    CHECK_STR_EQ(srvn_live_text(&v, b, sizeof(b), &ink), "RAIL ON 6.02V, PORTS S1-S3");
+    CHECK(ink == ui_theme_color(UI_C_WARN));
+    v.f.arm = RCNODE_SRV_ARMED;
+    v.w.win.src = 1u | (1u << 2) | (2u << 4);
+    CHECK_STR_EQ(srvn_live_text(&v, b, sizeof(b), &ink), "S1-S3 LIVE: 2 PASS, 1 BENCH");
+    CHECK(ink == ui_theme_color(UI_C_DANGER));
+}
+
+TEST_CASE(the_stream_runs_at_20_a_second_while_open)
+{
+    CHECK_EQ(srvn_req_win_steps(true), 1u);
+    CHECK_EQ(srvn_req_win_steps(false), 2u);
+    srvn_req_t r = { SRVN_REQ_RAIL, 0u, 0u };
+    CHECK(srvn_req_is_off(&r));
+    r.on = 1u;
+    CHECK(!srvn_req_is_off(&r));
+    r.kind = SRVN_REQ_SOURCE;
+    r.on = RCNODE_SSRC_OFF;
+    CHECK(srvn_req_is_off(&r));
+    r.kind = SRVN_REQ_SAFE;
+    CHECK(srvn_req_is_off(&r));
+    r.kind = SRVN_REQ_SETMV;
+    CHECK(!srvn_req_is_off(&r));
+    CHECK(!srvn_req_apply(NULL, &r, 0u));
+}
+
+TEST_CASE(every_gate_has_words_in_both_languages)
+{
+    srv_view_t v;
+    linked(&v);
+    char b[128];
+    for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
+        ui_text_set_language((ui_lang_t)lang);
+        for (int w = (int)SRVN_WHY_NO_NODE; w <= (int)SRVN_WHY_NONE_ACTIVE; ++w) {
+            CHECK(srvn_why_text((srvn_why_t)w, 2u, &v, b, sizeof(b))[0] != '\0');
+        }
+        CHECK_STR_EQ(srvn_why_text(SRVN_WHY_OK, 0u, &v, b, sizeof(b)), "");
+    }
+    ui_text_set_language(UI_LANG_EN);
+    (void)srvn_why_text(SRVN_WHY_NO_SWITCH, 2u, &v, b, sizeof(b));
+    CHECK_STR_EQ(b, "S3 HAS NO PORT SWITCH: IT FOLLOWS THE RAIL");
+}
+
+int main(void)
+{
+    RUN(figures_show_only_while_the_window_is_fresh);
+    RUN(the_rail_state_follows_state_then_the_frame);
+    RUN(live_needs_armed_power_and_a_source);
+    RUN(the_gates_name_their_first_reason);
+    RUN(active_ports_skip_bec_no_switch_and_those_on);
+    RUN(refusals_read_in_both_languages);
+    RUN(the_fault_names_the_reason_and_its_port);
+    RUN(ranges_and_figures);
+    RUN(the_footer_line_names_live_then_the_rail_then_none);
+    RUN(the_stream_runs_at_20_a_second_while_open);
+    RUN(every_gate_has_words_in_both_languages);
+    return test_summary("srvn_model");
+}

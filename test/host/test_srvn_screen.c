@@ -1,0 +1,480 @@
+/**
+ * @file test_srvn_screen.c
+ * @brief SERVO NODE (srvn_screen.h) through the router: the hub's ninth
+ *        tile opens it, grey without a node; the tabs; every ON a 2s hold
+ *        that sends nothing on an early release or without its gate; every
+ *        OFF on the press, also as a second finger over a held hold; a
+ *        lower set point at once, a raise while the rail is on after its
+ *        hold; the source list while SAFE only; the node's refusals and a
+ *        trip in the alert band; leaving sends SAFE; the stream's rate;
+ *        the layout: every part inside the body over the footer, the
+ *        buttons a finger tall, and no two parts of one view overlapping.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "nav_rig.h"
+
+#include "link_pages_power.h"
+#include "servo_screen.h"
+#include "srvn_screen.h"
+#include "ui_footer.h"
+#include "ui_text.h"
+
+/** @brief A frame at 60 frames a second. */
+#define DT (1.0f / 60.0f)
+
+/** @brief The node's view: linked, the stream fresh, SAFE, accepted.
+ *  @param v Receives it.  @param rail The rail on. */
+static void node(srv_view_t *v, bool rail)
+{
+    memset(v, 0, sizeof(*v));
+    v->link = (uint8_t)SRV_LINK_UP;
+    v->fresh = true;
+    v->win_fresh = true;
+    v->win_st = (uint8_t)SRV_WINS_ON;
+    v->pw_fresh = true;
+    v->pw_st = (uint8_t)SRV_WINS_ON;
+    v->w.have_win = true;
+    v->f.arm = RCNODE_SRV_SAFE;
+    v->f.flags = RCNODE_SF_ACCEPTED | RCNODE_SF_IOMCU | (rail ? RCNODE_SF_RAIL : 0u);
+    v->f.fitted = 0x01FFu;
+    v->f.port_on = rail ? 0x0001u : 0u;
+    v->pw.state = rail ? LINK_PW_STATE_RUN : LINK_PW_STATE_OFF;
+    v->pw.set_mv = 5000u;
+    v->w.win.flags = RCNODE_SWF_PASS;
+    v->w.win.active = 0x0007u;
+}
+
+/** @brief Drop every request queued. */
+static void drain(void)
+{
+    while (srvn_screen_take(NULL)) {
+    }
+}
+
+/** @brief SERVO NODE on top from the hub's tile, with view @p v. */
+static void open(const srv_view_t *v)
+{
+    settings_set_store(NULL);
+    settings_init();
+    fresh();
+    to_overview();
+    settings_set(SET_SNODE_EN, 1.0f);
+    settings_set_text(SET_TEXT_SNODE_ADDR, "D4:F9:8D:12:5B:20 P");
+    settings_set_text(SET_TEXT_SNODE_NAME, "rcbench-srv-5B20");
+    srvn_screen_set_view(v, 1000u);
+    ui_router_goto(SCREEN_SERVO);
+    const gfx_rect_t r = servo_hub_tile_rect(SERVO_HUB_NODE_TILE);
+    tap(r.x + r.w / 2, UI_BAND_H + r.y + r.h / 2);
+    ui_router_tick(DT);
+    ui_router_set_alert(NULL);
+    drain();
+}
+
+/** @brief The center of a part, panel coordinates. */
+static void center(srvn_part_t p, int k, int *x, int *y)
+{
+    const gfx_rect_t r = srvn_part_rect(p, k);
+    *x = r.x + r.w / 2;
+    *y = UI_BAND_H + r.y + r.h / 2;
+}
+
+/** @brief A tap on a part. */
+static void tap_part(srvn_part_t p, int k)
+{
+    int x = 0, y = 0;
+    center(p, k, &x, &y);
+    tap(x, y);
+    ui_router_tick(DT);
+}
+
+/** @brief Press a part with contact @p id for @p s seconds; release when
+ *         @p up. */
+static void hold(srvn_part_t p, int k, float s, uint8_t id, bool up)
+{
+    int x = 0, y = 0;
+    center(p, k, &x, &y);
+    touch(x, y, TOUCH_EVENT_DOWN, id);
+    for (int i = 0; i < (int)(s * 60.0f + 0.5f); ++i) {
+        ui_router_tick(DT);
+    }
+    if (up) {
+        touch(x, y, TOUCH_EVENT_UP, id);
+        ui_router_tick(DT);
+    }
+}
+
+/** @brief The next request, kind NONE for none. */
+static srvn_req_t next(void)
+{
+    srvn_req_t r = { 0u, 0u, 0u };
+    (void)srvn_screen_take(&r);
+    return r;
+}
+
+TEST_CASE(the_ninth_tile_opens_servo_node_and_home_returns)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    CHECK_EQ(ui_router_current(), SCREEN_SERVO_NODE);
+    CHECK(srvn_screen_open());
+    CHECK_EQ(srvn_screen_tab(), SRVN_TAB_CHANNELS);
+    CHECK_STR_EQ(ui_router_title(SCREEN_SERVO_NODE), "SERVO NODE");
+    CHECK_EQ(ui_router_parent(SCREEN_SERVO_NODE), SCREEN_SERVO);
+    char line[64];
+    bool grey = true;
+    (void)servo_hub_node_line(line, sizeof(line), &grey, NULL);
+    CHECK(!grey);
+    CHECK(strstr(line, "rcbench-srv-5B20") != NULL);
+}
+
+TEST_CASE(the_tile_is_grey_without_a_node_and_says_why)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    ui_router_goto(SCREEN_SERVO);
+    settings_set_text(SET_TEXT_SNODE_ADDR, "");
+    const gfx_rect_t r = servo_hub_tile_rect(SERVO_HUB_NODE_TILE);
+    tap(r.x + r.w / 2, UI_BAND_H + r.y + r.h / 2);
+    ui_router_tick(DT);
+    CHECK_EQ(ui_router_current(), SCREEN_SERVO);
+    CHECK(ui_router_alert() != NULL);
+    if (ui_router_alert() != NULL) {
+        CHECK_STR_EQ(ui_router_alert(), TR(SVN_NO_NODE));
+    }
+}
+
+TEST_CASE(tabs_switch_and_a_row_opens_its_channel)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    tap_part(SRVN_P_TAB, SRVN_TAB_PASS);
+    CHECK_EQ(srvn_screen_tab(), SRVN_TAB_PASS);
+    tap_part(SRVN_P_TAB, SRVN_TAB_POWER);
+    CHECK_EQ(srvn_screen_tab(), SRVN_TAB_POWER);
+    tap_part(SRVN_P_TAB, SRVN_TAB_CHANNELS);
+    tap_part(SRVN_P_ROW, 4);
+    CHECK_EQ(srvn_screen_channel(), 4);
+    tap_part(SRVN_P_CH_NEXT, 0);
+    CHECK_EQ(srvn_screen_channel(), 5);
+    tap_part(SRVN_P_CH_PREV, 0);
+    tap_part(SRVN_P_CH_PREV, 0);
+    CHECK_EQ(srvn_screen_channel(), 3);
+    tap_part(SRVN_P_CH_BACK, 0);
+    CHECK_EQ(srvn_screen_channel(), -1);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
+}
+
+TEST_CASE(rail_on_is_a_2s_hold_and_an_early_release_sends_nothing)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    hold(SRVN_P_RAIL, 0, 1.5f, 1, true);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
+    hold(SRVN_P_RAIL, 0, UI_HOLD_S + 0.1f, 1, true);
+    const srvn_req_t r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_RAIL);
+    CHECK_EQ(r.on, 1u);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
+}
+
+TEST_CASE(an_on_without_the_nodes_arm_takes_no_hold_and_says_why)
+{
+    srv_view_t v;
+    node(&v, false);
+    v.f.flags = RCNODE_SF_IOMCU;   /* no ARM held on the node */
+    open(&v);
+    hold(SRVN_P_RAIL, 0, UI_HOLD_S + 0.5f, 1, true);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
+    CHECK(ui_router_alert() != NULL);
+    if (ui_router_alert() != NULL) {
+        CHECK_STR_EQ(ui_router_alert(), TR(SVN_ARM_FIRST));
+    }
+}
+
+TEST_CASE(offs_act_on_the_press_also_as_a_second_finger)
+{
+    srv_view_t v;
+    node(&v, true);
+    open(&v);
+    tap_part(SRVN_P_TAB, SRVN_TAB_POWER);
+    /* A finger holds port S2's ON; a second presses RAIL OFF. */
+    hold(SRVN_P_PORT, 1, 0.5f, 1, false);
+    int x = 0, y = 0;
+    center(SRVN_P_RAIL, 0, &x, &y);
+    touch(x, y, TOUCH_EVENT_DOWN, 2);
+    srvn_req_t r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_RAIL);
+    CHECK_EQ(r.on, 0u);
+    /* A third presses S1's PORT OFF and ALL PORTS OFF. */
+    center(SRVN_P_PORT, 0, &x, &y);
+    touch(x, y, TOUCH_EVENT_DOWN, 3);
+    r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_PORT);
+    CHECK_EQ(r.on, 0u);
+    CHECK_EQ(r.a, 0x0001u);
+    center(SRVN_P_ALL_OFF, 0, &x, &y);
+    touch(x, y, TOUCH_EVENT_DOWN, 4);
+    r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_PORT);
+    CHECK_EQ(r.on, 0u);
+    CHECK(r.a != 0u);
+    CHECK(srvn_screen_tab() == SRVN_TAB_POWER);
+}
+
+TEST_CASE(disarm_acts_on_the_press_and_leave_sends_safe)
+{
+    srv_view_t v;
+    node(&v, false);
+    v.f.arm = RCNODE_SRV_ARMED;
+    open(&v);
+    int x = 0, y = 0;
+    center(SRVN_P_ARM, 0, &x, &y);
+    touch(x, y, TOUCH_EVENT_DOWN, 1);
+    CHECK_EQ(next().kind, SRVN_REQ_SAFE);
+    touch(x, y, TOUCH_EVENT_UP, 1);
+    ui_router_goto(SCREEN_SERVO);
+    CHECK_EQ(next().kind, SRVN_REQ_SAFE);
+    CHECK(!srvn_screen_open());
+}
+
+TEST_CASE(arm_is_a_2s_hold)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    hold(SRVN_P_ARM, 0, UI_HOLD_S + 0.1f, 1, true);
+    CHECK_EQ(next().kind, SRVN_REQ_ARM);
+}
+
+TEST_CASE(a_lower_set_point_goes_at_once_a_raise_while_on_after_its_hold)
+{
+    srv_view_t v;
+    node(&v, true);
+    open(&v);
+    tap_part(SRVN_P_TAB, SRVN_TAB_POWER);
+    CHECK_EQ(srvn_screen_mv(), 5000u);
+    tap_part(SRVN_P_MV_DOWN, 0);
+    srvn_req_t r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_SETMV);
+    CHECK_EQ(r.a, 4900u);
+    CHECK_EQ(r.on, 0u);
+    tap_part(SRVN_P_MV_UP, 0);
+    tap_part(SRVN_P_MV_UP, 0);   /* 5100: over the 5000 set */
+    r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_NONE);
+    CHECK_EQ(srvn_screen_mv(), 5100u);
+    hold(SRVN_P_MV_SET, 0, 1.0f, 1, true);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
+    hold(SRVN_P_MV_SET, 0, UI_HOLD_S + 0.1f, 1, true);
+    r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_SETMV);
+    CHECK_EQ(r.a, 5100u);
+    CHECK_EQ(r.on, 1u);
+}
+
+TEST_CASE(a_raise_with_the_rail_off_goes_at_once)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    tap_part(SRVN_P_TAB, SRVN_TAB_POWER);
+    tap_part(SRVN_P_MV_UP, 0);
+    const srvn_req_t r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_SETMV);
+    CHECK_EQ(r.a, 5100u);
+}
+
+TEST_CASE(the_source_list_opens_while_safe_and_its_rows_are_taps)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    tap_part(SRVN_P_SRC, 5);
+    CHECK_EQ(srvn_screen_list(), 5);
+    tap_part(SRVN_P_LIST, RCNODE_SSRC_BENCH);
+    srvn_req_t r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_SOURCE);
+    CHECK_EQ(r.on, RCNODE_SSRC_BENCH);
+    CHECK_EQ(r.a, 0x0020u);
+    CHECK_EQ(srvn_screen_list(), -1);
+    tap_part(SRVN_P_SRC, 0);
+    tap_part(SRVN_P_LIST, SRVN_LIST_ROWS - 1);
+    r = next();
+    CHECK_EQ(r.on, RCNODE_SSRC_PASS);
+    CHECK_EQ(r.a, RCNODE_SPT_PORTS);
+    /* A press off the list closes it and does nothing else. */
+    tap_part(SRVN_P_SRC, 2);
+    tap(1000, UI_BAND_H + 420);
+    CHECK_EQ(srvn_screen_list(), -1);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
+}
+
+TEST_CASE(a_source_while_armed_is_refused_with_its_reason)
+{
+    srv_view_t v;
+    node(&v, false);
+    v.f.arm = RCNODE_SRV_ARMED;
+    open(&v);
+    tap_part(SRVN_P_SRC, 1);
+    CHECK_EQ(srvn_screen_list(), -1);
+    CHECK(ui_router_alert() != NULL);
+    if (ui_router_alert() != NULL) {
+        CHECK_STR_EQ(ui_router_alert(), TR(SVN_SAFE_ONLY));
+    }
+    tap_part(SRVN_P_TAB, SRVN_TAB_PASS);
+    tap_part(SRVN_P_ALL_PASS, 0);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
+    tap_part(SRVN_P_RESET_COUNTS, 0);
+    const srvn_req_t r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_PEAKS);
+    CHECK_EQ(r.on, RCNODE_SPK_COUNTS);
+}
+
+TEST_CASE(a_refusal_shows_as_a_notice_and_a_trip_as_an_alert)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    v.w.win.op_seq = 1u;
+    v.w.win.op = RCNODE_OP_SRV_SETMV;
+    v.w.win.op_res = RCNODE_SOR_REFUSED;
+    v.w.win.op_why = RCNODE_SOY_HOLD;
+    srvn_screen_set_view(&v, 1100u);
+    CHECK(ui_router_alert() != NULL);
+    CHECK(ui_router_alert_is_notice());
+    ui_router_set_alert(NULL);
+    v.f.tripped = (uint16_t)(LINK_PW_TRIP_CF(3) | LINK_PW_TRIP_CRIT_N);
+    v.trips = 1u;
+    srvn_screen_set_view(&v, 1200u);
+    CHECK(ui_router_alert() != NULL);
+    CHECK(!ui_router_alert_is_notice());
+    if (ui_router_alert() != NULL) {
+        CHECK(strstr(ui_router_alert(), "S4") != NULL);
+    }
+}
+
+TEST_CASE(the_queue_keeps_an_off_when_full)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    tap_part(SRVN_P_TAB, SRVN_TAB_PASS);
+    for (int i = 0; i < 20; ++i) {
+        tap_part(SRVN_P_RESET_COUNTS, 0);
+    }
+    tap_part(SRVN_P_TAB, SRVN_TAB_POWER);
+    int x = 0, y = 0;
+    center(SRVN_P_ALL_OFF, 0, &x, &y);
+    touch(x, y, TOUCH_EVENT_DOWN, 1);
+    touch(x, y, TOUCH_EVENT_UP, 1);
+    bool off = false;
+    srvn_req_t r;
+    while (srvn_screen_take(&r)) {
+        off = off || (r.kind == SRVN_REQ_PORT && r.on == 0u);
+    }
+    CHECK(off);
+}
+
+/** @brief Every part of the view shown now, for the layout's cases. */
+static const struct { srvn_part_t p; int n; } k_parts[] = {
+    { SRVN_P_TAB, SRVN_TABS }, { SRVN_P_RAIL, 1 }, { SRVN_P_ARM, 1 },
+    { SRVN_P_SRC, 9 }, { SRVN_P_ALL_PASS, 1 }, { SRVN_P_ALL_BENCH, 1 },
+    { SRVN_P_RESET_COUNTS, 1 }, { SRVN_P_MV_DOWN, 1 }, { SRVN_P_MV_UP, 1 },
+    { SRVN_P_MV_SET, 1 }, { SRVN_P_PORT, 9 }, { SRVN_P_ALL_OFF, 1 },
+    { SRVN_P_ACTIVE_ON, 1 }, { SRVN_P_CH_PREV, 1 }, { SRVN_P_CH_NEXT, 1 },
+    { SRVN_P_CH_PEAKS, 1 }, { SRVN_P_CH_BACK, 1 }, { SRVN_P_CH_PORT, 1 },
+    { SRVN_P_CH_SRC, 1 }, { SRVN_P_ROW, 9 }, { SRVN_P_LIST, SRVN_LIST_ROWS },
+};
+
+TEST_CASE(every_part_lies_in_the_body_and_the_buttons_are_a_finger_tall)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    for (size_t i = 0; i < sizeof(k_parts) / sizeof(k_parts[0]); ++i) {
+        for (int k = 0; k < k_parts[i].n; ++k) {
+            const gfx_rect_t r = srvn_part_rect(k_parts[i].p, k);
+            CHECK(r.w > 0 && r.h > 0);
+            CHECK(r.x >= 0 && r.x + r.w <= UI_PANEL_W);
+            const bool foot = k_parts[i].p == SRVN_P_ARM;
+            CHECK(foot || r.y + r.h <= UI_FOOTER_FLOOR);
+            const srvn_part_t p = k_parts[i].p;
+            const bool row = p == SRVN_P_ROW || p == SRVN_P_SRC || p == SRVN_P_TAB
+                             || p == SRVN_P_CH_SRC;
+            if (!row && r.h < UI_TAP_MIN) {
+                T_FAIL("part %d/%d is %dpx tall", (int)p, k, r.h);
+            }
+        }
+    }
+    CHECK(srvn_part_rect(SRVN_P_ROW, 9).w == 0);
+}
+
+TEST_CASE(no_two_parts_of_a_view_overlap)
+{
+    /* The parts of each view: the frame and one tab's or level's own. */
+    static const srvn_part_t k_view[4][8] = {
+        { SRVN_P_ROW, SRVN_P_NONE },
+        { SRVN_P_SRC, SRVN_P_ALL_PASS, SRVN_P_ALL_BENCH, SRVN_P_RESET_COUNTS,
+          SRVN_P_NONE },
+        { SRVN_P_MV_DOWN, SRVN_P_MV_UP, SRVN_P_MV_SET, SRVN_P_PORT, SRVN_P_ALL_OFF,
+          SRVN_P_ACTIVE_ON, SRVN_P_NONE },
+        { SRVN_P_CH_PREV, SRVN_P_CH_NEXT, SRVN_P_CH_PEAKS, SRVN_P_CH_BACK,
+          SRVN_P_CH_PORT, SRVN_P_CH_SRC, SRVN_P_NONE },
+    };
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    for (int t = 0; t < 4; ++t) {
+        if (t < 3) {
+            tap_part(SRVN_P_TAB, t);
+        }
+        gfx_rect_t rs[40];
+        int n = 0;
+        rs[n++] = srvn_part_rect(SRVN_P_RAIL, 0);
+        rs[n++] = srvn_part_rect(SRVN_P_ARM, 0);
+        for (int k = 0; k < SRVN_TABS; ++k) {
+            rs[n++] = srvn_part_rect(SRVN_P_TAB, k);
+        }
+        for (int i = 0; k_view[t][i] != SRVN_P_NONE; ++i) {
+            const srvn_part_t p = k_view[t][i];
+            const int cnt = (p == SRVN_P_ROW || p == SRVN_P_PORT) ? 9 : 1;
+            for (int k = 0; k < cnt; ++k) {
+                rs[n++] = srvn_part_rect(p, k);
+            }
+        }
+        for (int a = 0; a < n; ++a) {
+            for (int b = a + 1; b < n; ++b) {
+                gfx_rect_t o;
+                if (gfx_rect_intersect(rs[a], rs[b], &o) && o.w > 0 && o.h > 0) {
+                    T_FAIL("view %d: parts %d and %d overlap", t, a, b);
+                }
+            }
+        }
+    }
+}
+
+int main(void)
+{
+    RUN(the_ninth_tile_opens_servo_node_and_home_returns);
+    RUN(the_tile_is_grey_without_a_node_and_says_why);
+    RUN(tabs_switch_and_a_row_opens_its_channel);
+    RUN(rail_on_is_a_2s_hold_and_an_early_release_sends_nothing);
+    RUN(an_on_without_the_nodes_arm_takes_no_hold_and_says_why);
+    RUN(offs_act_on_the_press_also_as_a_second_finger);
+    RUN(disarm_acts_on_the_press_and_leave_sends_safe);
+    RUN(arm_is_a_2s_hold);
+    RUN(a_lower_set_point_goes_at_once_a_raise_while_on_after_its_hold);
+    RUN(a_raise_with_the_rail_off_goes_at_once);
+    RUN(the_source_list_opens_while_safe_and_its_rows_are_taps);
+    RUN(a_source_while_armed_is_refused_with_its_reason);
+    RUN(a_refusal_shows_as_a_notice_and_a_trip_as_an_alert);
+    RUN(the_queue_keeps_an_off_when_full);
+    RUN(every_part_lies_in_the_body_and_the_buttons_are_a_finger_tall);
+    RUN(no_two_parts_of_a_view_overlap);
+    return test_summary("srvn_screen");
+}

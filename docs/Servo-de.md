@@ -2789,6 +2789,189 @@ folders, walk 40ms`) und jede Nummernvergabe in einem Servo-Ordner mit
 ihrer Zeit in us. Nicht gemessen: der Durchlauf von 1.000 ID-Ordnern und
 die Anlegezeit in einem Ordner mit 999 Läufen einer Art.
 
+## SERVO NODE: die Kanäle des Servomoduls
+
+SERVO NODE zeigt die 9 Kanäle, die Schiene und die 9 Portschalter des
+Servomoduls ([Servomodul](Nodes-servo-de.md)) über Bluetooth LE (Low
+Energy). Der Bildschirm öffnet von der neunten Kachel des SERVO-Hubs. Die
+Zeile der Kachel nennt das gebundene Modul und seine Verbindung
+(`rcbench-srv-5B20 RAIL ON`, das Wort aus SETUP > WIRELESS). Die Kachel ist grau mit
+`KEIN SERVOMODUL GEBUNDEN`, solange Servomodul in SETUP > WIRELESS AUS ist
+oder kein Modul gebunden ist; ein Tippen nennt dann den Grund. Das Home-Tag
+führt zurück zum Hub.
+
+![Der SERVO-Hub mit gebundenem Servomodul](img/de/servo-hub-node.png)
+
+Der Bildschirm zeigt die Werte so, wie das Modul sie sendet:
+
+| Paket | Takt | Inhalt |
+| --- | --- | --- |
+| `RCNODE_T_SRV_WIN` | alle 50ms, solange SERVO NODE oben ist, sonst alle 100ms | je Kanal: Puls ein und aus, Mittel und Höchstwert des Stroms im Fenster, mittlere Portspannung; die Quellen; das Ende des letzten Kanal-Writes |
+| `RCNODE_T_SRV_PASS` | alle 500ms | je Eingang: Periode, fehlende Frames, Frames; Glitches aller Eingänge |
+| `RCNODE_T_SRV_PW` | alle 100ms ab dem ersten Öffnen von SERVO NODE bis zum Ende der Verbindung | der Sollwert, STATE, REASON und CHECK von Board 4, PORT_WANT, BEC, das Ende des letzten EIN |
+| `RCNODE_T_SRV` | alle 100ms | der Zustand des Moduls, die Schiene, VIN, PORT_ON, FITTED, TRIPPED |
+
+Ein Kanalwert, der älter als 300ms ist, zeigt `--`; die PASS-Zähler zeigen
+`--` nach 1500ms. Der Schienenstreifen nennt die Pakete je Sekunde und die
+Lücken, die das Panel auf dieser Verbindung zählte (`20/s LÜCKEN 3`).
+
+Der Takt des Stroms: 20 Pakete je Sekunde, solange der Bildschirm oben
+ist, sonst 10. Der Strom läuft auf jeder Verbindung zu einem Modul, das ihn
+annimmt, denn sein Ausfall bei einem Modul in ARMED ist ein Fehler des
+Panels. Bei 10 je Sekunde braucht er die halbe Funkzeit, solange kein
+Bildschirm ihn liest, und die Grenze von 300ms überbrückt weiter 2
+verlorene Pakete. Der Durchsatz bei 20 je Sekunde ist auf Hardware nicht
+gemessen.
+
+### Der Rahmen
+
+![SERVO NODE: KANÄLE, das Modul ARMED](img/de/snode.png)
+
+| Teil | Inhalt |
+| --- | --- |
+| Tabs | KANÄLE, PASS, POWER, je 144px |
+| Schienenstreifen | der Knopf der Schiene; der Zustand der Schiene; SOLL, der Sollwert; GESAMT, die Fenstermittel der Kanäle zusammen; PORTS n/9; VIN; Takt und Lücken des Stroms |
+| Fußzeile | der Name des Tabs; die aktiven Ausgänge des Moduls; ARM oder DISARM |
+
+Die Zeile der Fußzeile nennt, was das Modul gerade treibt:
+`S1-S6 AKTIV: 5 PASS, 1 BENCH` in Rot, solange das Modul ARMED ist,
+`SCHIENE EIN 6.02V, PORTS S1-S6` in Gelb bei SAFE mit Schiene ein, sonst
+`MODUL: KEIN AUSGANG AKTIV`. Ein Kanal ist aktiv, wenn das Modul ARMED
+ist, sein Port Strom hat (ein Port ohne Schalter folgt der Schiene) und
+seine Quelle nicht OFF ist.
+
+Die Tabs GRAPH, TEST, BUS und LOG des Bildschirmsatzes sind nicht auf
+diesem Bildschirm. Die Tab-Reihe hält nur Tabs, die arbeiten, in den
+Breiten der vollen Reihe von 7, damit KANÄLE, PASS und POWER ihren Platz
+behalten, wenn weitere Tabs kommen.
+
+| Bedienelement | Geste | Wirkung |
+| --- | --- | --- |
+| ein Tab | Tippen | öffnet ihn |
+| `2s: SCHIENE EIN` | 2s Halten | die Schiene ein (SRV_POWER) |
+| `SCHIENE AUS` | Drücken | die Schiene aus; jeder Port geht mit ihr aus |
+| `2s HALTEN: ARM MODUL` | 2s Halten | SRV_ARM: das Modul öffnet seine ARM-Karte; ARMED folgt auf 2s Halten am Modul binnen 10s |
+| `2s AM MODUL HALTEN` | Drücken | SAFE: die Karte wartet am Modul; das Drücken beendet sie |
+| `DISARM` | Drücken | SRV_SAFE |
+
+Jedes Bedienelement, das Strom einschaltet, ist ein 2s-Halten; jedes AUS
+wirkt beim Drücken, auch als zweiter oder dritter Finger, während ein
+anderer Druck gehalten wird. Das Verlassen von SERVO NODE schaltet das
+Modul auf SAFE, wenn es ARMED ist oder seine Karte wartet; Schiene und
+Ports bleiben, wie sie sind, und die Kachel des Hubs nennt sie.
+
+Das Modul nimmt ein EIN erst nach einem ARM, das auf dieser Verbindung an
+seinem eigenen Bildschirm gehalten wurde. Bis dahin sind SCHIENE EIN, das
+EIN eines Ports, AKTIVE PORTS EIN und das Erhöhen des Sollwerts grau, und
+ein Tippen zeigt
+`ERST DAS MODUL ARMEN: 2s AUF ARM MODUL, DANN 2s AM MODUL`. Mit gehaltenem
+STOP des Panels zeigen sie `STOPP AM PANEL GEHALTEN`, ohne Frame der
+letzten 500ms `NOCH KEIN ZUSTAND VOM KNOTEN`.
+
+### KANÄLE
+
+| Spalte | Inhalt |
+| --- | --- |
+| CH | S1 bis S9 |
+| SOURCE | PASS-THROUGH in Cyan, BENCH in Gelb, OFF in Grau |
+| PORT | EIN, AUS, KEIN SCHALT, BEC, CRIT 4.0A nach einer kritischen Auslösung |
+| EIN, AUS | der letzte Puls ein und aus, in Mikrosekunden; KEIN RX bei verlorenem Eingang |
+| Balken | 800us bis 2200us: ein als Umriss oben, aus gefüllt unten |
+| STROM | das Mittel im Fenster, mit Balken bis 4.00A und der Marke der Spitze |
+| SPITZE | der höchste Fenster-Höchstwert seit SPITZEN NULLEN oder dem Start des Stroms |
+| VOLT | die mittlere Spannung des Ports im Fenster |
+
+Ein Tippen auf eine Zeile öffnet ihre Kanalansicht. Ein Tippen auf eine
+Quelle öffnet bei SAFE die Liste: OFF, PASS-THROUGH, BENCH und ALLE 9:
+PASS-THROUGH. Eine Quelle wechselt mit einem Tippen: das Modul treibt vor
+ARM keinen Ausgang. Bei ARMED zeigt ein Tippen
+`SOURCE: NUR BEI SAFE ÄNDERN`.
+
+![KANÄLE, SAFE, die Quellenliste von S6](img/de/snode-source.png)
+
+### Die Kanalansicht
+
+![Die Kanalansicht von S2](img/de/snode-channel.png)
+
+Puls ein und aus, Strom, Spitze, Spannung, die kritische Grenze, die
+Pulsrate des Eingangs, fehlende Frames und Frames; rechts die letzten 200
+Fenster von Strom und Puls (10s bei 20 je Sekunde). `< S1` und `S3 >`
+wechseln zum Nachbarkanal, SPITZEN NULLEN setzt die Spitzen aller Kanäle
+zurück (SRV_PEAKS 0x01), ZURÜCK ZU KANÄLEN und das Home-Tag führen zurück.
+Der Knopf des Ports ist PORT AUS beim Drücken, solange der Port ein ist,
+sonst 2s HALTEN: PORT EIN.
+
+### PASS
+
+![PASS, das Modul ARMED](img/de/snode-pass.png)
+
+Empfänger ein gegen Servo aus für alle 9: EIN, AUS, DIFF (aus weniger ein,
+gelb, wenn nicht 0), beide Pulse auf einem Balken, PULSRATE aus der Periode
+des Eingangs, MISSED und FRAMES seit ZÄHLER NULLEN. Ein BENCH-Kanal zeigt
+nur AUS, ein OFF-Kanal nur EIN. Unter den Zeilen: die Glitches aller
+Eingänge und der Zustand der Erfassung.
+
+| Bedienelement | Geste | Wirkung |
+| --- | --- | --- |
+| eine Quelle | Tippen, nur bei SAFE | die Quellenliste |
+| ALLE PASS-THROUGH, ALLE BENCH | Tippen, nur bei SAFE | ein SRV_SOURCE für alle 9 |
+| ZÄHLER NULLEN | Tippen | SRV_PEAKS 0x02: MISSED, FRAMES und GLITCHES des IOmcu |
+
+### POWER
+
+![POWER, SAFE, die Schiene ein](img/de/snode-power.png)
+
+Die Karte der Schiene: RAIL gemessen, VIN, GESAMT, der Sollwert (0.80V bis
+8.40V) mit -0.1 und +0.1, und STATE, PORTPRÜFUNG, die kritische Grenze
+(4.00A je Port, auf dem rsn9 fest) und die Ports mit BEC. 9 Kacheln zeigen
+je Port Quelle, Strom, Spannung und seinen Knopf.
+
+| Bedienelement | Geste | Wirkung |
+| --- | --- | --- |
+| -0.1 | Tippen, wiederholt beim Halten | der Sollwert 0.10V tiefer, sofort geschrieben |
+| +0.1 | Tippen, wiederholt beim Halten | Schiene aus: sofort geschrieben; Schiene ein: das Feld wird `2s HALTEN: 5.30V` |
+| `2s HALTEN: 5.30V` | 2s Halten | SRV_SETMV mit dem Halte-Flag |
+| `2s HALT: EIN` auf einer Kachel | 2s Halten | dieser Port ein |
+| `PORT AUS` auf einer Kachel | Drücken | dieser Port aus |
+| ALLE PORTS AUS | Drücken | jeder Port, den der IOmcu will oder treibt, aus; die Schiene bleibt |
+| `2s HALTEN: AKTIVE PORTS EIN` | 2s Halten | jeder aktive Port mit Schalter, ohne BEC, der aus ist |
+
+![POWER, ein Erhöhen wartet auf sein Halten](img/de/snode-raise.png)
+
+Ein Port ohne Schalter zeigt KEIN SCHALT, einer mit eigener Versorgung BEC;
+ein Tippen nennt den Grund. Jeder Port geht in einem eigenen Write: ALLE
+PORTS AUS mit 9 Ports ein sind 9 Writes zu je 1 bis 2
+Verbindungsintervallen.
+
+### Ablehnungen und die Auslösung der Schiene
+
+Das Modul prüft jede Anfrage erneut. Eine Ablehnung kommt im Fensterpaket
+(Sollwert, Quelle, Reset) oder im Schienenpaket (EIN von Schiene und Port)
+zurück und erscheint als Hinweis, solange SERVO NODE oben ist, etwa
+`SERVOMODUL LEHNT SOLLWERT AB: ERHÖHEN BEI EIN BRAUCHT 2s HALTEN`.
+
+![Die Schiene hat an S4 ausgelöst](img/de/snode-fault.png)
+
+Ein Frame, dessen TRIPPED auf dieser Verbindung von 0 wechselt, ist eine
+Auslösung der Schiene: das Panel sendet SAFE, das AUS der Schiene und ein
+AUS für jeden Port, den der IOmcu will oder treibt, und verwirft jedes
+offene EIN. Der Alarm lautet
+`SCHIENE DES SERVOMODULS AUSGELÖST: CRIT S4. SCHIENE AUS, ALLE PORTS AUS, SAFE`
+auf jedem Bildschirm. Der Schienenstreifen zeigt SCHIENENFEHLER mit dem
+Grund, die Zeile des Ports CRIT 4.0A. Eine Auslösung, die beim Aufbau der
+Verbindung schon besteht, wird gezeigt und sendet nichts.
+
+### Grenzen von SERVO NODE
+
+- Die Zeilen von KANÄLE sind 33px hoch, die von PASS 27px, unter den 48px
+  (7.2mm) der anderen Bedienelemente: nur so passen 9 Zeilen.
+- Der Drehknopf wirkt auf SERVO NODE nicht.
+- Die kritische Grenze von 4.00A ist der einzige schnelle Stopp der Kanäle
+  des Moduls; die Kopie eines Fensters im Panel ist 50ms bis 300ms alt.
+- Das Schienenpaket wird einmal je Verbindung angefordert; es kommt dann
+  alle 100ms bis zum Ende der Verbindung, auch nach dem Verlassen von
+  SERVO NODE.
+
 ## Voraussetzungen
 
 Die Strommessung an der Servoschiene. Die Endlagensuche liest den
