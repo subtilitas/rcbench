@@ -13,7 +13,7 @@ layout.
 
 | Part | Files | Depends on |
 |---|---|---|
-| Core | `rcnode.c`, `rcnode_win.c`, `rcnode_adv.c`, `rcnode_cfg.c`, `rcnode_ang.c`, `rcnode_srv.c`, `rcnode_int.h`, `include/rcnode.h` | C11 standard headers |
+| Core | `rcnode.c`, `rcnode_win.c`, `rcnode_adv.c`, `rcnode_cfg.c`, `rcnode_ang.c`, `rcnode_srv.c`, `rcnode_tun.c`, `rcnode_sub.c`, `rcnode_int.h`, `include/rcnode.h`, `include/rcnode_tun.h`, `include/rcnode_sub.h` | C11 standard headers |
 | RP2350 pin driver | none | |
 
 The module has no pin driver. A node is a GATT (generic attribute profile)
@@ -40,13 +40,16 @@ server on its own Bluetooth stack. The caller moves the bytes.
   channel packets are longer: `RCNODE_T_SRV_PASS` 62 bytes (MTU 65),
   `RCNODE_T_SRV_WIN` 124 bytes (MTU 127) and the tunnel's answer
   `RCNODE_T_SRV_TANS`, 9 + 13n bytes, 243 at most (`RCNODE_PKT_LONG`, MTU
-  246). `RCNODE_T_SRV_TANS` is the one packet whose length is not fixed by
-  its type: byte 7 gives n, and `rcnode_len()` returns 0 for it. The node and
+  246) and the subscribed page `RCNODE_T_SRV_PAGE`, 14 + 2n bytes, 78 at
+  most (MTU 81). These two are the packets whose length is not fixed by
+  their type: byte 7 of `RCNODE_T_SRV_TANS` and byte 10 of
+  `RCNODE_T_SRV_PAGE` give n, and `rcnode_len()` returns 0 for both. The node and
   the panel ask for an MTU of 247. The panel's host cuts a notification
   into events of 40 bytes, each with its offset and the notification's
-  number; every packet of `RCNODE_PKT_MAX` or less is one event, the two
-  longer ones are joined again from one notification's events
-  (`shared/ui/srv_win.h`).
+  number; every packet of `RCNODE_PKT_MAX` or less is one event, a longer
+  one is joined again from one notification's events
+  (`shared/ui/srv_win.h`). The panel's joiner does not know
+  `RCNODE_T_SRV_PAGE` yet: the panel sends no SRV_SUB.
 - The service and characteristic UUIDs (universally unique identifiers)
   share the base `72636265-6E63-6800-XXXX-000000000000`. The first 7 bytes
   spell "rcbench" in ASCII.
@@ -75,6 +78,8 @@ server on its own Bluetooth stack. The caller moves the bytes.
 | 0x51 | `RCNODE_T_SRV_PW` | STREAM | 24 bytes | every 100ms after SRV_PWREP on the link |
 | 0x52 | `RCNODE_T_SRV_WIN` | STREAM | 124 bytes | every 50ms or 100ms after SRV_WINREP on the link |
 | 0x53 | `RCNODE_T_SRV_PASS` | STREAM | 62 bytes | every 500ms after SRV_WINREP, while the IOmcu serves PASS_STAT |
+| 0x54 | `RCNODE_T_SRV_TANS` | STREAM | 9 + 13n bytes, 243 at most | once per SRV_TUN |
+| 0x55 | `RCNODE_T_SRV_PAGE` | STREAM | 14 + 2n bytes, 78 at most | once a period of each SRV_SUB slot |
 
 The byte tables of each packet are in `include/rcnode.h`, beside its
 struct.
@@ -244,7 +249,8 @@ types only.
   IOmcu's IDENTITY taken, `_IOMCU_LOST` no answer for 1000ms, `_RAIL_BUSY`
   the node's screen switches the rail on, `_KA_STOP` the last KEEPALIVE
   carried STOP, `_RAIL` POWER's RAIL reads 1, `_ACCEPTED` the link took
-  an ARM held on the node), the IOmcu's board (3 or 4,
+  an ARM held on the node, `_ACCEPT_ASK` (0x0080) the ACCEPT card waits,
+  `_THR_AGED` (0x0100) a THROTTLE aged out and its zero is latched), the IOmcu's board (3 or 4,
   0 before IDENTITY) and protocol minor, its STATUS FAULTS, POWER's
   TRIPPED, FITTED and PORT_ON (bit k port k), the rail and the input in mV
   (board 4: POWER RAIL_V_MV and VIN_MV; board 3: SUPPLY V_MV and VIN_MV,
@@ -319,6 +325,8 @@ types only.
 | 0x1D | SRV_PEAKS | 2 | `RCNODE_SPK_PEAKS` (0x01), `RCNODE_SPK_COUNTS` (0x02) or both | servo |
 | 0x1E | SRV_CMD | 19 | 9 x 16 bits, S1 first: 0 to 1000, or 0xFFFF for none | servo |
 | 0x1F | SRV_TUN | 6 + 13n, 240 at most | the page tunnel ([The page tunnel](#the-page-tunnel)); not an `rcnode_ctl_t`: `rcnode_dec_tun()` | servo |
+| 0x20 | SRV_THR | 6 | byte 1: seq; bytes 2 and 3: THROTTLE 0 to 10000 (`RCNODE_THR_MAX`); bytes 4 and 5: the outputs it drives, within 0x01FF, not 0 ([Throttle and page subscriptions](#throttle-and-page-subscriptions)) | servo |
+| 0x21 | SRV_SUB | 6 | byte 1: slot 0 to 3; byte 2: page; byte 3: offset; byte 4: count 1 to 32, offset + count 32 at most (`LINK_MAX_REGS`); byte 5: period in steps of 50ms, 1 to 20, 0 ends the slot (then bytes 2 to 4 are not judged) | servo |
 | 0x23 | SRV_ACCEPT | 1 | | servo |
 
 The angle role takes RUN, OFF, CONFIG, NAME, ROLE, ZERO, LENGTH, AXIS,
@@ -342,8 +350,8 @@ its own LENGTH is set, and 0 once after its LENGTH was cleared. A node
 built before LENGTH refuses it by its operation (ATT error 0x13).
 
 The servo role takes LANG, SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE,
-SRV_PWREP, SRV_POWER, SRV_WINREP to SRV_CMD, SRV_TUN and SRV_ACCEPT.
-0x20 to 0x22 are kept for the servo role's next operations. SRV_KA
+SRV_PWREP, SRV_POWER, SRV_WINREP to SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB and
+SRV_ACCEPT. 0x22 is kept for the servo role's next operation. SRV_KA
 is the panel's keep-alive: the node edges its
 heartbeat wire while one without `RCNODE_KA_STOP` is younger than 300ms,
 the link stands and the link is accepted. A SRV_KA with `RCNODE_KA_STOP`,
@@ -488,6 +496,43 @@ needs an ATT MTU of 246; `rcnode_tun_n_for_mtu()` gives the most frames
 for a smaller MTU, (MTU - 12) / 13. The node's side, which frames it lets
 through and when, is [docs/Nodes-servo.md](../../docs/Nodes-servo.md#the-page-tunnel).
 
+#### Throttle and page subscriptions
+
+SRV_THR carries a central's THROTTLE to the servo node's IOmcu
+(`rcnode_sub.h`). Its mask names the outputs the central means to drive;
+the node takes it only when they are exactly the outputs its IOmcu drives
+as throttles, since the IOmcu writes one THROTTLE to every one of them. A
+seq equal to the last one taken is a repeat. The node writes a THROTTLE
+younger than 150ms (`RCNODE_THR_AGE_MS`) and 0 from that age on; the
+zero is latched, with `RCNODE_SF_THR_AGED` (0x0100) set in the servo
+frame, until a THROTTLE of 0 is taken, the next ARM is taken or the link
+ends.
+
+SRV_SUB asks the node to read a range of an IOmcu page once a period and
+push it as `RCNODE_T_SRV_PAGE` on STREAM:
+
+| Bytes | `RCNODE_T_SRV_PAGE` |
+| --- | --- |
+| 0-5 | header, type 0x55 |
+| 6 | slot, 0 to 3 |
+| 7 | status: DATA 0, ENDED 1 (a SUB of period 0), REFUSED 2 (why is `RCNODE_SOY_*`; the slot does not run), NACK 3 (why is the IOmcu's NACK code; the slot ended) |
+| 8 | page |
+| 9 | offset |
+| 10 | n, the registers that follow: 1 to 32 with DATA, else 0 |
+| 11 | why |
+| 12-13 | age_ms: from the read's answer to the packet, 65535 at most |
+| 14- | n registers, 16 bits each |
+
+A read that is not answered leaves the last registers standing: the next
+push repeats them with a larger age_ms. Nothing is pushed before the first
+answer. `rcnode_page_stale_ms()` gives the age at which a central takes a
+page as stale: 2 periods and 100ms. The encoder and the decoder refuse a
+slot past 3, a status past 3, n over 32, registers with a status other
+than DATA and DATA without them. A central that joins notifications cut
+into 40-byte events takes the length from byte 10 (`rcnode_page_len()`).
+The node's side is
+[docs/Nodes-servo.md](../../docs/Nodes-servo.md#page-subscriptions).
+
 ### Advertising
 
 - Legacy advertising, 29 bytes: flags 0x06, the service UUID in a complete
@@ -597,6 +642,15 @@ rcnode_err_t rcnode_dec_tans(const uint8_t *b, size_t len, rcnode_tans_t *out);
 size_t       rcnode_tans_len(uint8_t n);
 uint8_t      rcnode_tun_n_for_mtu(uint16_t mtu);
 uint8_t      rcnode_tun_tag_next(uint8_t tag);
+```
+
+`rcnode_sub.h`:
+
+```c
+size_t       rcnode_page_len(uint8_t n);
+size_t       rcnode_enc_page(const rcnode_page_t *p, uint8_t *out, size_t cap);
+rcnode_err_t rcnode_dec_page(const uint8_t *b, size_t len, rcnode_page_t *out);
+uint32_t     rcnode_page_stale_ms(uint8_t period);
 ```
 
 ## Use in another project

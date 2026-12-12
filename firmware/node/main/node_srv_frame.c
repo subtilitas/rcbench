@@ -100,6 +100,18 @@ bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
         }
         sink->accept(addr != NULL ? addr : k_none);
         return true;
+    case RCNODE_OP_SRV_THR:
+        if (sink->thr == NULL) {
+            return false;
+        }
+        sink->thr(c);
+        return true;
+    case RCNODE_OP_SRV_SUB:
+        if (sink->sub == NULL) {
+            return false;
+        }
+        sink->sub(c);
+        return true;
     case RCNODE_OP_SRV_WINREP:
     case RCNODE_OP_SRV_SETMV:
     case RCNODE_OP_SRV_SOURCE:
@@ -174,6 +186,7 @@ void node_srv_frame_fill(const node_srv_view_t *v, uint8_t events,
     f |= v->pol.ka_stop ? RCNODE_SF_KA_STOP : 0u;
     f |= v->ask.open && v->ask.accept ? RCNODE_SF_ACCEPT_ASK : 0u;
     f |= v->pol.accepted ? RCNODE_SF_ACCEPTED : 0u;
+    f |= v->pol.thr_aged ? RCNODE_SF_THR_AGED : 0u;
     const bool id = v->linked;
     f |= (id && v->power[LINK_PW_RAIL] != 0u) ? RCNODE_SF_RAIL : 0u;
     out->flags = f;

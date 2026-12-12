@@ -211,12 +211,6 @@ void node_srv_post_chan(const rcnode_ctl_t *c);
  */
 bool node_srv_link_take_peaks(void);
 
-/**
- * @brief A THROTTLE.
- * @param value 0 to 10000.
- */
-void node_srv_post_throttle(uint16_t value);
-
 /* ------------------------------------------------------------- the link */
 
 /** @brief Start the UART and the `srv` task. */

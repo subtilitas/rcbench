@@ -251,7 +251,7 @@ shows.
 ## The panel's link
 
 The panel reaches the servo node through the node service of
-`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Fourteen control
+`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Sixteen control
 writes are the servo role's; the GATT (generic attribute profile) callback
 hands them to the `srv` task at once, beside the node task's queue, so a
 STOP never waits behind another write (`node_srv_frame.c`). The panel
@@ -261,7 +261,9 @@ switches the rail itself, such as the Android app
 SRV_POWER for its SERVO NODE screens too. SRV_WINREP to SRV_CMD are the
 channel stream and its writes ([The channel stream](#the-channel-stream)).
 SRV_TUN carries link frames to the IOmcu ([The page tunnel](#the-page-tunnel)),
-and SRV_ACCEPT asks for the ACCEPT card ([The ARM card](#the-arm-card)).
+SRV_THR a throttle ([A central's throttle](#a-centrals-throttle)), SRV_SUB a
+page subscription ([Page subscriptions](#page-subscriptions)), and SRV_ACCEPT
+asks for the ACCEPT card ([The ARM card](#the-arm-card)).
 
 | Write | Bytes | Node does |
 | --- | --- | --- |
@@ -279,6 +281,8 @@ and SRV_ACCEPT asks for the ACCEPT card ([The ARM card](#the-arm-card)).
 | SRV_PEAKS (0x1D) | 2 | byte 1: 0x01 the node's peaks, 0x02 the IOmcu's PASS_STAT counts |
 | SRV_CMD (0x1E) | 19 | 9 commands of 16 bits, S1 first: 0 to 1000 of the channel's travel, 0xFFFF none |
 | SRV_TUN (0x1F) | 6 + 13n, 240 at most | the page tunnel: up to 18 link frames to the IOmcu, a KEEPALIVE as SRV_KAT with the same flags and clock |
+| SRV_THR (0x20) | 6 | byte 1: seq; bytes 2 and 3: THROTTLE 0 to 10000; bytes 4 and 5: the throttle outputs it drives, bit k S<k+1>. CONTROL THROTTLE while younger than 150ms |
+| SRV_SUB (0x21) | 6 | byte 1: slot 0 to 3; byte 2: page; byte 3: offset; byte 4: count 1 to 32, offset + count 32 at most; byte 5: period in steps of 50ms, 1 to 20, 0 ends the slot |
 | SRV_ACCEPT (0x23) | 1 | opens the ACCEPT card; only its 2s hold on the node accepts the link and ends a latch; it arms nothing |
 | LANG (0x06) | 2 | the screen's language, through the node task |
 
@@ -291,7 +295,7 @@ beside STATUS every 1000ms:
 | --- | --- |
 | panel | `STANDALONE` 0, `LINKED` 1, `PANEL LOST` 2, `STOP` 3 |
 | arm | `SAFE` 0, `ARM WAIT` 1, `ARM WRITE` 2, `ARMED` 3, `ARM ASK` 4: SAFE with the ARM card open |
-| flags | the heartbeat edges; IDENTITY taken; the IOmcu lost; the screen's RAIL ON under way; the last KEEPALIVE carried STOP; RAIL reads 1; the link accepted; 0x0080 the ACCEPT card waits for its hold |
+| flags | the heartbeat edges; IDENTITY taken; the IOmcu lost; the screen's RAIL ON under way; the last KEEPALIVE carried STOP; RAIL reads 1; the link accepted; 0x0080 the ACCEPT card waits for its hold; 0x0100 a THROTTLE aged out and its zero is latched ([A central's throttle](#a-centrals-throttle)) |
 | board, minor | IDENTITY's board (3 or 4) and protocol minor; 0 before IDENTITY |
 | faults | STATUS FAULTS |
 | tripped, fitted, port_on | POWER TRIPPED, FITTED and PORT_ON, bit k port k |
@@ -366,7 +370,7 @@ PASS_STAT every 500ms, POWER every 10ms on board 4 from protocol 4.44
 | 18-19, 20-21 | lost, glitch | PASS LOST and GLITCH, bit k input k |
 | 22-23, 24-25 | have_i, have_v | bit k: the window holds current samples, voltage samples |
 | 26-29 | src | 2 bits a channel, S1 at bits 0-1: OFF 0, PASS-THROUGH 1, BENCH 2; 0 without PASS |
-| 30 | op_seq | the channel writes that ended (SETMV, SOURCE, PEAKS, a refused or failed CMD), wrapping at 256 |
+| 30 | op_seq | the channel writes that ended (SETMV, SOURCE, PEAKS, a refused or failed CMD, a change of SRV_THR's verdict), wrapping at 256 |
 | 31-33 | op, op_res, op_why | the last of them: its op; TAKEN 0, REFUSED 1, NACK 2, NO ANSWER 3; with REFUSED the reason below, with NACK the IOmcu's NACK code |
 | 34-123 | 9 channels, 10 bytes each, S1 first | mean mA (signed), highest mA (signed), mean mV, OUT µs, IN µs of the window; 0 without samples, a pulse 0 for none or lost |
 
@@ -466,6 +470,77 @@ Throughput, computed and not measured: one SRV_TUN of 18 frames takes 1 to
 2 connection intervals (30 to 100ms at the panel's 30 to 50ms) and about
 3ms on the UART. An answer of 18 frames needs an ATT MTU of 246; at a
 smaller MTU a central sends (MTU - 12) / 13 frames.
+
+### A central's throttle
+
+SRV_THR sets CONTROL THROTTLE on the node's IOmcu (`node_srv_thr.c`). A
+central sends one every 50ms while a throttle on the node runs. The IOmcu
+writes one THROTTLE to every output whose slot is a throttle (DShot, or a
+PWM slot whose CHAN_CFG ROLE is the throttle) and to every DShot
+programming port, so the write names the
+outputs the central means, and the node takes it only when they are
+exactly those. The node judges each SRV_THR when its `srv` task takes it:
+
+| SRV_THR | Result (op_why) |
+| --- | --- |
+| seq equal to the last one judged on this link | a repeat: not taken, not named |
+| the node not ARMED, or ARMED without the throttle among its roles | refused, NOT ARMED 11 |
+| the bindings not read (IDENTITY, then OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI and PROG), or the outputs named are not exactly the throttle outputs | refused, NOT THROTTLE 12 |
+| a value other than 0 while the age-out's zero is latched | not written, THR AGED 13 |
+| otherwise | taken; written with CONTROL's next write, every 50ms |
+
+A verdict that differs from the last SRV_THR's is named once in
+`RCNODE_T_SRV_WIN`'s op fields (op 0x20): at 20 writes a second the
+stream would name nothing else. A taken SRV_THR after refusals is named
+as TAKEN.
+
+The age: CONTROL carries a THROTTLE younger than 150ms. At 150ms the node
+writes 0 and latches the zero, also when the next SRV_THR arrives in that
+same pass (the age is judged at its arrival before it is): later SRV_THRs other than 0 are not
+written, `RCNODE_T_SRV`'s flag 0x0100 is set, and the node stays ARMED
+until the KEEPALIVE's 300ms. A SRV_THR of 0 ends the latch, and the next
+value is written again; the next ARM taken and the link's end end it too,
+a SAFE does not. A central that drives a throttle takes the flag as an
+error and ends its run. Without the latch a radio gap of 150 to 299ms cuts the motor and the next
+SRV_THR restores the old throttle in one step. A STOP, the all-off writes,
+a SAFE and the PANEL LOST latch write THROTTLE 0 at once. The panel sends
+no SRV_THR and no SRV_SUB yet: the node takes them from any central that
+holds the card.
+
+SRV_CMD never writes a throttle output: the IOmcu's CHANNELS write would
+reach it (its bank channel carries the throttle role), so the node leaves
+out every channel whose slot is a throttle and every output a DShot
+programming port drives, whatever its SOURCE
+([The channel stream](#the-channel-stream)). A throttle goes through
+SRV_THR only.
+
+### Page subscriptions
+
+SRV_SUB asks the node to read a range of an IOmcu page at a period and
+push it on STREAM as `RCNODE_T_SRV_PAGE` (`node_srv_sub.c`,
+`node_srv_subq.c`): BENCH and SENSE for a motor run without a read over the
+radio each time. The node holds 4 slots. The layout is in
+[rcnode](../protocols/rcnode/README.md#throttle-and-page-subscriptions).
+
+| Event | Result |
+| --- | --- |
+| an SRV_SUB with period 1 to 20 on a link that took a hold on the node's card (ARM or ACCEPT) | the slot runs: the first read at once, then one read a period |
+| the same on a link without such a hold | REFUSED 2, why NO PANEL 1; the slot does not run |
+| an SRV_SUB with period 0 | the slot ends: ENDED 1 |
+| a read answered | DATA 0 with the registers, age_ms 0 |
+| a read the IOmcu refuses (BAD_PAGE, BAD_RANGE) | NACK 3 with its code; the slot ends |
+| a read unanswered or given way | the last registers again, age_ms from their answer; nothing before the first answer |
+| the link's end | every slot ends |
+
+An SRV_SUB for a running slot replaces it. The reads go one a turn of the
+`srv` task, after the page tunnel's frame, the slot most overdue first,
+and give way to CONTROL, the screen's OFF and the all-off writes as the
+poll's reads do. A central takes a page as stale at 2 periods and 100ms
+(`rcnode_page_stale_ms()`): 200ms at period 1, 2100ms at period 20.
+
+Load, computed and not measured: BENCH (13 registers) and SENSE (14) at
+50ms add 40 reads a second on the UART, about 70 link frames a second
+beside the poll's ([The pages it reads](#the-pages-it-reads)).
 
 ### The ARM card
 

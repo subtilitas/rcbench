@@ -335,9 +335,15 @@ static void throttle_at_149_and_150(uint32_t t0)
     /* The bench stays ARMED until T_ka. */
     CHECK_EQ(o.arm, LINK_ARM_THROTTLE);
     CHECK(o.beat);
-    /* A fresh THROTTLE is written again. */
+    CHECK(p.thr_aged);
+    /* The zero is latched: a fresh THROTTLE other than 0 is not taken;
+     * one of 0 ends the latch, and the next is written. */
     node_srv_pol_throttle(&p, t + 160u, 10001u);
-    CHECK_EQ(step(&p, t + 160u).throttle, LINK_THROTTLE_MAX);
+    CHECK_EQ(step(&p, t + 160u).throttle, 0u);
+    node_srv_pol_throttle(&p, t + 170u, 0u);
+    CHECK(!p.thr_aged);
+    node_srv_pol_throttle(&p, t + 180u, 10001u);
+    CHECK_EQ(step(&p, t + 180u).throttle, LINK_THROTTLE_MAX);
 }
 
 TEST_CASE(a_throttle_older_than_150ms_is_written_as_0_not_at_149ms)

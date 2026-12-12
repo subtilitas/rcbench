@@ -316,6 +316,7 @@ SOURCES = [
     "protocols/rcnode/rcnode_cfg.c",
     "protocols/rcnode/rcnode_ang.c",
     "protocols/rcnode/rcnode_srv.c",
+    "protocols/rcnode/rcnode_sub.c",
     "shared/vibe/vibe_solve.c",
     "shared/vibe/vibe_three.c",
     "shared/scanner/scanner_codes.c",
