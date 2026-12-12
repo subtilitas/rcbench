@@ -17,6 +17,7 @@
 #include "link_pages_power.h"
 #include "servo_screen.h"
 #include "srvn_screen.h"
+#include "srvn_model.h"
 #include "ui_footer.h"
 #include "ui_text.h"
 
@@ -275,6 +276,70 @@ TEST_CASE(a_lower_set_point_goes_at_once_a_raise_while_on_after_its_hold)
     CHECK_EQ(r.kind, SRVN_REQ_SETMV);
     CHECK_EQ(r.a, 5100u);
     CHECK_EQ(r.on, 1u);
+}
+
+TEST_CASE(set_point_steps_stand_until_the_node_reads_them_back)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    tap_part(SRVN_P_TAB, SRVN_TAB_POWER);
+    /* Three steps, a frame with the old 5000 after each. */
+    uint32_t t = 1000u;
+    for (int i = 0; i < 3; ++i) {
+        tap_part(SRVN_P_MV_DOWN, 0);
+        t += 17u;
+        srvn_screen_set_view(&v, t);
+    }
+    CHECK_EQ(srvn_screen_mv(), 4700u);
+    for (uint16_t want = 4900u; want >= 4700u; want = (uint16_t)(want - 100u)) {
+        const srvn_req_t r = next();
+        CHECK_EQ(r.kind, SRVN_REQ_SETMV);
+        CHECK_EQ(r.a, want);
+    }
+    /* The first read-back is not the last value: 4700 stands. */
+    v.pw.set_mv = 4900u;
+    srvn_screen_set_view(&v, t += 17u);
+    CHECK_EQ(srvn_screen_mv(), 4700u);
+    tap_part(SRVN_P_MV_DOWN, 0);       /* steps on from 4700, not 4900 */
+    CHECK_EQ(srvn_screen_mv(), 4600u);
+    CHECK_EQ(next().a, 4600u);
+    v.pw.set_mv = 4600u;               /* the read-back */
+    srvn_screen_set_view(&v, t += 17u);
+    CHECK_EQ(srvn_screen_mv(), 4600u);
+    v.pw.set_mv = 5000u;               /* written elsewhere: the keys follow */
+    srvn_screen_set_view(&v, t += 17u);
+    CHECK_EQ(srvn_screen_mv(), 5000u);
+    /* Never read back: the node's value again after SRVN_MV_PEND_MS. */
+    tap_part(SRVN_P_MV_UP, 0);
+    srvn_screen_set_view(&v, t + SRVN_MV_PEND_MS - 1u);
+    CHECK_EQ(srvn_screen_mv(), 5100u);
+    srvn_screen_set_view(&v, t += SRVN_MV_PEND_MS);
+    CHECK_EQ(srvn_screen_mv(), 5000u);
+    /* Refused: the node's value at once. */
+    tap_part(SRVN_P_MV_UP, 0);
+    v.w.win.op_seq = (uint8_t)(v.w.win.op_seq + 1u);
+    v.w.win.op = RCNODE_OP_SRV_SETMV;
+    v.w.win.op_res = RCNODE_SOR_REFUSED;
+    srvn_screen_set_view(&v, t += 17u);
+    CHECK_EQ(srvn_screen_mv(), 5000u);
+    /* An OFF, and a stop, drop it too; the keys never pass the range. */
+    tap_part(SRVN_P_MV_DOWN, 0);
+    tap_part(SRVN_P_ALL_OFF, 0);
+    srvn_screen_set_view(&v, t += 17u);
+    CHECK_EQ(srvn_screen_mv(), 5000u);
+    tap_part(SRVN_P_MV_DOWN, 0);
+    v.stopped = true;
+    srvn_screen_set_view(&v, t += 17u);
+    CHECK_EQ(srvn_screen_mv(), 5000u);
+    v.stopped = false;
+    srvn_screen_set_view(&v, t += 17u);
+    for (int i = 0; i < 40; ++i) {
+        tap_part(SRVN_P_MV_UP, 0);
+        srvn_screen_set_view(&v, t += 17u);
+    }
+    CHECK_EQ(srvn_screen_mv(), RCNODE_SMV_MAX);
+    drain();
 }
 
 TEST_CASE(a_raise_with_the_rail_off_goes_at_once)
@@ -692,6 +757,7 @@ int main(void)
     RUN(disarm_acts_on_the_press_and_leave_sends_safe);
     RUN(arm_is_a_2s_hold);
     RUN(a_lower_set_point_goes_at_once_a_raise_while_on_after_its_hold);
+    RUN(set_point_steps_stand_until_the_node_reads_them_back);
     RUN(a_raise_with_the_rail_off_goes_at_once);
     RUN(the_source_list_opens_while_safe_and_its_rows_are_taps);
     RUN(a_source_while_armed_is_refused_with_its_reason);

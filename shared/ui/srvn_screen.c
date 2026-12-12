@@ -391,6 +391,7 @@ static void ask(srvn_req_kind_t kind, uint8_t on, uint16_t a)
     if (sn.press_hold) {
         cancel_hold();
     }
+    sn.mv_pend = false;   /* the keys show the node's set point again */
     switch (kind) {
     case SRVN_REQ_SAFE:   sn.off_safe = true; sn.arm_asked = false; break;
     case SRVN_REQ_RAIL:   sn.off_rail = true; break;
@@ -440,6 +441,15 @@ static void set_source(uint16_t mask, uint8_t src)
     sn.list = -1;
 }
 
+/** @brief A set point write is out: mv stands until the node reads it
+ *         back (srvn_screen_set_view()). */
+static void mv_ask(void)
+{
+    ask(SRVN_REQ_SETMV, 0u, sn.mv);
+    sn.mv_pend = true;
+    sn.mv_pend_ms = sn.view_ms;
+}
+
 /**
  * @brief The set point a step down or up.  A lower value, and any value
  *        while the rail is off, is written at once; a raise while the rail
@@ -468,7 +478,9 @@ static void mv_step(bool up)
     }
     sn.mv_raise = false;
     if (sn.mv != set) {
-        ask(SRVN_REQ_SETMV, 0u, sn.mv);
+        mv_ask();
+    } else {
+        sn.mv_pend = false;   /* back at the node's value */
     }
 }
 
@@ -522,6 +534,8 @@ static void act_hold(srvn_part_t p, int k)
     case SRVN_P_MV_SET:
         ask(SRVN_REQ_SETMV, 1u, sn.mv);
         sn.mv_raise = false;
+        sn.mv_pend = true;
+        sn.mv_pend_ms = sn.view_ms;
         break;
     default:
         break;
@@ -822,6 +836,30 @@ static void news(const srv_view_t *v)
     sn.seq_known = sn.seq_known || v->pw_fresh || v->pw_st == (uint8_t)SRV_WINS_NONE;
 }
 
+/**
+ * @brief Whether a written set point still stands over the node's: until
+ *        the node reads it back, refuses a SETMV, the link or the node's
+ *        power report goes, the panel stands stopped, or SRVN_MV_PEND_MS
+ *        pass.  Runs before news() takes the op count.
+ * @param next   The view coming in.
+ * @param now_ms The clock.
+ */
+static void mv_settle(const srv_view_t *next, uint32_t now_ms)
+{
+    if (!sn.mv_pend) {
+        return;
+    }
+    const uint16_t set = srvn_set_mv(next);
+    const bool refused = sn.seq_known && srvn_win(next)
+                         && next->w.win.op_seq != sn.op_seq
+                         && next->w.win.op == RCNODE_OP_SRV_SETMV
+                         && next->w.win.op_res != RCNODE_SOR_TAKEN;
+    if (set == sn.mv || set == 0u || refused || next->stopped
+        || (uint32_t)(now_ms - sn.mv_pend_ms) >= SRVN_MV_PEND_MS) {
+        sn.mv_pend = false;
+    }
+}
+
 void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
 {
     /* Static: the frame task's stack holds no copy of the view. */
@@ -835,6 +873,7 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
     if (!srvn_up(&next)) {
         sn.seq_known = false;
         sn.mv_raise = false;
+        sn.mv_pend = false;
     }
     if (!srvn_win(&next) || next.w.wins < sn.view.w.wins) {
         /* No current window: the link ended, the node went, another was
@@ -845,13 +884,14 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
         sn.t_n = 0;
         sn.t_head = 0;
     }
+    mv_settle(&next, now_ms);
     news(&next);
     if (srvn_win(&next) && (!sn.have_num || next.w.win.num != sn.last_num)) {
         trace(&next.w.win);
         sn.last_num = next.w.win.num;
         sn.have_num = true;
     }
-    if (!sn.mv_raise) {
+    if (!sn.mv_raise && !sn.mv_pend) {
         sn.mv = srvn_set_mv(&next);
     }
     sn.view_ms = now_ms;
@@ -880,6 +920,7 @@ static void enter(void)
     ui_hold_reset(&sn.hold);
     sn.list = -1;
     sn.mv_raise = false;
+    sn.mv_pend = false;
     sn.arm_asked = false;
     srvn_screen_invalidate();
 }
