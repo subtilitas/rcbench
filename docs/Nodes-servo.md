@@ -55,8 +55,8 @@ A port whose PORT_ON bit is clear shows `PWR OFF` in amber in place of its
 voltage, `OFF` where the label leaves no room for it (`S3 BD1200` on a
 102px tile). A PASS-THROUGH output whose receiver input is lost shows
 `RX LOST` in place of its pulse. A throttle (a DShot or bidirectional
-DShot slot, or, once CHAN_CFG has been read, a slot whose first channel's
-ROLE is the throttle) has no
+DShot slot, or, once CHAN_CFG has been read, a slot with any channel of
+its range whose ROLE is the throttle) has no
 trace: its label carries the protocol (`S3 D600`, `BD300`, `D1200`, `PPM`,
 `PWM`),
 the pulse's place the THROTTLE in force (`42%`) and the current's place
@@ -485,7 +485,8 @@ smaller MTU a central sends (MTU - 12) / 13 frames.
 SRV_THR sets CONTROL THROTTLE on the node's IOmcu (`node_srv_thr.c`). A
 central sends one every 50ms while a throttle on the node runs. The IOmcu
 writes one THROTTLE to every output whose slot is a throttle (DShot, or a
-PWM slot whose CHAN_CFG ROLE is the throttle) and to every DShot
+PWM or PPM slot with any channel of its range whose CHAN_CFG ROLE is the
+throttle: a PPM slot renders its whole range) and to every DShot
 programming port, so the write names the
 outputs the central means, and the node takes it only when they are
 exactly those. A tunnel WRITE to a binding page marks the five binding

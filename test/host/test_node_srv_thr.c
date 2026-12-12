@@ -540,6 +540,41 @@ TEST_CASE(a_tunnel_write_to_a_binding_page_refuses_throttle_until_read_again)
     CHECK_EQ(v.read_rows, 0u);
 }
 
+TEST_CASE(a_ppm_slot_with_a_throttle_past_its_first_channel_is_a_throttle)
+{
+    node_srv_pol_t p;
+    node_srv_view_t v;
+    nthr_t t;
+    view(&v);
+    nthr_init(&t);
+    /* Every channel a surface first (CHAN_CFG's 0 is the throttle). */
+    for (unsigned c = 0; c < LINK_OUT_CHANNELS_ALL; ++c) {
+        v.chan_cfg[c * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_SURFACE;
+    }
+    /* PPM on S3, channels 0 to 7, channel 1 the throttle. */
+    bind(&v, 0u, 2u, LINK_DRIVER_PPM, 0u, LINK_CC_ROLE_SURFACE);
+    v.outputs[LINK_OS_RANGE] = LINK_OS_RANGE_OF(0u, 8u);
+    v.chan_cfg[1u * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_THROTTLE;
+    /* PWM on S5, channel 8 the throttle. */
+    bind(&v, 1u, 4u, LINK_DRIVER_PWM, 8u, LINK_CC_ROLE_THROTTLE);
+    CHECK_EQ(nthr_bound(&v, NULL), (uint16_t)(S3 | S5));
+    const uint32_t a = armed_at(&p, 0u, LINK_ARM_ALL);
+    nthr_verdict_t r = feed(&t, &p, &v, a, 1u, 3000u, S5);
+    CHECK(!r.take);
+    CHECK_EQ(r.why, RCNODE_SOY_NOT_THROTTLE);
+    CHECK(feed(&t, &p, &v, a, 2u, 3000u, S3 | S5).take);
+    /* SRV_CMD leaves the PPM output out as well. */
+    CHECK_EQ(nsw_cmd_channels(&v, NULL) & S3, 0u);
+    /* The throttle past the range: S3 is no throttle. */
+    v.outputs[LINK_OS_RANGE] = LINK_OS_RANGE_OF(2u, 6u);
+    CHECK_EQ(nthr_bound(&v, NULL), S5);
+    /* Channel 7, the range's last: a throttle again. */
+    v.outputs[LINK_OS_RANGE] = LINK_OS_RANGE_OF(0u, 8u);
+    v.chan_cfg[1u * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_SURFACE;
+    v.chan_cfg[7u * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_THROTTLE;
+    CHECK_EQ(nthr_bound(&v, NULL), (uint16_t)(S3 | S5));
+}
+
 TEST_CASE(seq_wraps_255_to_0_and_a_repeat_keeps_nothing_alive)
 {
     node_srv_pol_t p;
@@ -671,6 +706,7 @@ int main(void)
     RUN(a_throttle_for_channels_that_are_not_exactly_the_throttles_is_refused);
     RUN(an_arm_kept_across_a_disconnect_is_not_the_next_centrals);
     RUN(a_tunnel_write_to_a_binding_page_refuses_throttle_until_read_again);
+    RUN(a_ppm_slot_with_a_throttle_past_its_first_channel_is_a_throttle);
     RUN(seq_wraps_255_to_0_and_a_repeat_keeps_nothing_alive);
     RUN(a_stop_sets_0_at_once_and_the_keepalive_ends_armed_at_300ms);
     RUN(a_channel_command_never_writes_a_throttle_whatever_its_source);

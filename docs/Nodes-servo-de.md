@@ -60,7 +60,7 @@ Ein Port, dessen PORT_ON-Bit gelöscht ist, zeigt statt seiner Spannung
 lässt (`S3 BD1200` auf einer Kachel von 102px). Ein PASS-THROUGH-Ausgang, dessen Empfängereingang
 verloren ist, zeigt statt seines Pulses `RX WEG`. Ein Gas (ein DShot- oder
 bidirektionaler DShot-Slot oder, sobald CHAN_CFG gelesen ist, ein Slot,
-dessen erster Kanal die ROLE Gas hat) hat keine Kurve: seine Beschriftung trägt das Protokoll
+in dessen Bereich irgendein Kanal die ROLE Gas hat) hat keine Kurve: seine Beschriftung trägt das Protokoll
 (`S3 D600`, `BD300`, `D1200`, `PPM`, `PWM`), der Platz des Pulses das geltende
 THROTTLE (`42%`) und der Platz des Stroms die Drehzahl aus BENCH
 (`12340rpm`, `--rpm` ohne eine).
@@ -513,8 +513,9 @@ Frames.
 SRV_THR setzt CONTROL THROTTLE am IOmcu des Moduls (`node_srv_thr.c`).
 Ein Central sendet eines alle 50ms, solange ein Gasausgang am Modul läuft.
 Der IOmcu schreibt einen THROTTLE an jeden Ausgang, dessen Slot ein
-Gasausgang ist (DShot, oder ein PWM-Slot, dessen CHAN_CFG ROLE das Gas
-ist) und an jeden DShot-Programmierport; der Write nennt darum die Ausgänge, die der Central meint, und das
+Gasausgang ist (DShot, oder ein PWM- oder PPM-Slot, in dessen Bereich
+irgendein Kanal die CHAN_CFG ROLE Gas hat: ein PPM-Slot gibt seinen ganzen
+Bereich aus) und an jeden DShot-Programmierport; der Write nennt darum die Ausgänge, die der Central meint, und das
 Modul nimmt ihn nur, wenn es genau diese sind. Ein Tunnel-WRITE auf eine
 Seite der Belegung markiert die fünf Zeilen der Belegung als veraltet,
 bevor sein Frame hinausgeht, und fordert sie sofort an; das nächste Lesen

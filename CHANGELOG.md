@@ -14,7 +14,8 @@ history is in git.
   whose own link took a hold on the node's card (an ARM kept across a
   disconnect by `srv ka on` is refused, NO PANEL 1), and only when the
   outputs named are exactly the ones its IOmcu drives as throttles
-  (throttle slots and DShot programming ports), read again after every
+  (throttle slots, a slot counting when any channel of its range has the
+  throttle role, and DShot programming ports), read again after every
   tunnel WRITE to a binding page; a
   repeated seq is not taken. A THROTTLE 150ms old is written as 0 and the
   zero is latched: later values other than 0 are not written until a
