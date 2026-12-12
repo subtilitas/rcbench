@@ -418,13 +418,14 @@ its stack less 1024 bytes.
 | `knob` | `knob_task`, the rotary knob's reader | 3,072 | 1,168 | 864 |
 | `scan` | `scan_task`, the QR scanner's UART1 and its GM861 sequence (`panel_scan.c`) | 3,072 | 1,296 | 736 |
 | `blec` | `blec_task`, every Bluetooth LE client's link through the hub: the IMU's, the Dial's and both sensor nodes' SETUP values, the host stack's events and the actions to NimBLE (`panel_blec.c`, the IMU's side in `panel_imu.c`, the Dial's in `panel_dial.c`, the power node's in `panel_pnode.c`, the balance node's in `panel_bal.c`, the angle node's in `panel_ang.c`, the servo node's in `panel_srv.c`, the wireless devices' update in `panel_devupd.c`, the label printer's link, the printer engine's job (`prn_job`), layout and encoding in `panel_print.c`, 1,664 bytes deep, and its long write through `panel_ble_write_long()`) | 4,096 | 1,840 | 1,216 |
+| `rio` | `rio_task`, the servo node's IOmcu through the page tunnel: its snapshot and the requests of the other tasks (`panel_rio.c`, `shared/ui/rio.c`); the depth counts the link code's calls through the port as the control task's exchange, which `rio`'s batch port does not reach | 5,120 | 3,200 | 880 |
 | `blestart` | `ble_start_task`, the C6's link, its controller requests, the host's start and the wait for its sync, then gone (`panel_ble.c`) | 4,096 | 1,200 | 1,856 |
 | `nimble_host` | `ble_host_task`, NimBLE's host: HCI (host controller interface) to and from the C6, the scan's reports, the connection's and GATT's answers (`panel_ble.c`) | 4,096 | 1,936 | 1,120 |
 | `touch` | `touch_task`, the GT911 reader (`components/gt911`) | 4,096 | 1,392 | 1,664 |
 | `wifi_ctl` | `worker`, which starts and stops the radio and the page's server (`components/wifi_access`) | 6,912 | 2,912 | 2,960 |
 | `mdns` | `mdns_task`, the mDNS (multicast domain name system) responder while the panel is joined to a home network | 4,096 | 1,440 | 1,616 |
 | `wifi_get` | `fetch_task`, one release check or download from GitHub, the panel's image or a device's (`components/wifi_access`) | 8,192 | 1,904 | 5,248 |
-| `cardjob` | `files_task`, FILES' card operations (`panel_files.c`) | 6,656 | 2,064 | 3,552 |
+| `cardjob` | `files_task`, FILES' card operations (`panel_files.c`) | 6,656 | 2,080 | 3,536 |
 | `c6upd` | `c6_task`, the C6 radio's update, one step at a time (`panel_c6.c`) | 4,096 | 1,248 | 1,808 |
 | `devimg` | `devimg_task`, a device image's read from the SD card, its checks and its release signature, then gone (`panel_devimg.c`) | 8,192 | 3,936 | 3,216 |
 | `prnfetch` | `prnfetch_task`, the printer files bundle's checks and its card writes, then gone (`panel_prnfetch.c`) | 8,192 | 2,656 | 4,496 |
@@ -511,7 +512,7 @@ the tool cannot see, and each depth above is a lower bound for that reason:
   (`PORT_CALLS`, `FLASH_CALLS`, `BOOT_CALLS`, `SERVO_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
-  420 such
+  424 such
   calls are reachable from `main_task`, most of them in ESP-IDF's storage
   and display drivers;
 - jumps through a register: a switch table, which stays inside its

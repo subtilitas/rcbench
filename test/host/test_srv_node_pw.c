@@ -244,12 +244,34 @@ TEST_CASE(the_offs_are_the_requests_that_switch_off)
     CHECK_EQ(srvn_req_win_steps(false), 2u);
 }
 
+TEST_CASE(a_trip_drops_every_card_owed)
+{
+    static rig_t g;
+    rig_up(&g);
+    frame_trip(&g, 0u, 0u);
+    run(&g, 20u);
+    g.c.arm_due = true;
+    g.c.accept_due = true;
+    g.c.pair_due = SRV_PAIR_ARM;
+    g.c.pair_roles = 1u;
+    frame_trip(&g, 0x0001u, 0u);
+    CHECK(!g.c.arm_due);
+    CHECK(!g.c.accept_due);
+    CHECK_EQ(g.c.pair_due, SRV_PAIR_NONE);
+    clear_writes(&g);
+    run(&g, 800u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 0u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ACCEPT, 0u), 0u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SAFE, 0u), 1u);
+}
+
 int main(void)
 {
     RUN(pwrep_goes_once_a_link_only_while_wanted);
     RUN(the_rail_packet_is_in_the_view_while_fresh);
     RUN(a_node_that_refuses_pwrep_gets_no_more_on_that_link);
     RUN(a_trip_owes_safe_and_every_off_and_drops_the_ons);
+    RUN(a_trip_drops_every_card_owed);
     RUN(the_first_frame_of_a_link_with_a_trip_owes_nothing);
     RUN(a_trip_with_the_rail_packet_switches_off_the_wanted_ports);
     RUN(each_request_is_the_controllers_own_call);

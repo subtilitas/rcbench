@@ -3,7 +3,7 @@
 // writes it, `--check` fails when it differs from the C tables.
 // Strings are byte strings: one character a byte of the C literal.
 
-export const LOG_MAX_COLUMNS = 32;
+export const LOG_MAX_COLUMNS = 64;
 export const LOG_MAX_SERIES = 4;
 export const LOG_NAME_MAX = 28;
 export const LOG_SAMPLE_MAX = 16;
@@ -21,9 +21,9 @@ export const LG_GAP_MEDIANS = 3.0;
 
 export const DELIMITERS: readonly string[] = [';', ',', '\u0009', '|'];
 /** The run names' prefixes, in log_prefix_t order. */
-export const PREFIXES: readonly string[] = ['ATEST', 'LIMIT', 'SERVO', 'MOTOR', 'SUPPL', 'RUDDR', 'BENCH', 'ESC'];
+export const PREFIXES: readonly string[] = ['ATEST', 'LIMIT', 'SERVO', 'MOTOR', 'SUPPL', 'RUDDR', 'RSRV', 'BENCH', 'ESC'];
 
-export type PresetId = 'NONE' | 'LIMIT' | 'RUDDR_SEARCH' | 'RUDDR_STEPS' | 'ATEST' | 'SERVO' | 'MOTOR' | 'SUPPL' | 'SERVO_PULSE';
+export type PresetId = 'NONE' | 'LIMIT' | 'RUDDR_SEARCH' | 'RUDDR_STEPS' | 'ATEST' | 'SERVO' | 'MOTOR' | 'SUPPL' | 'SERVO_PULSE' | 'RSRV';
 export type PlotKind = 'TIME' | 'XY';
 export interface Preset { readonly id: PresetId; readonly plot: PlotKind; readonly x: string; readonly series: readonly string[]; readonly split: string | null }
 /** The presets, in log_preset_id_t order. */
@@ -36,6 +36,7 @@ export const PRESETS: readonly Preset[] = [
   { id: 'MOTOR', plot: 'TIME', x: 'time', series: ['throttle', 'rpm', 'current', 'voltage'], split: null },
   { id: 'SUPPL', plot: 'TIME', x: 'time', series: ['set', 'voltage', 'limit', 'current'], split: null },
   { id: 'SERVO_PULSE', plot: 'XY', x: 'pulse', series: ['current', 'angle', 'voltage'], split: null },
+  { id: 'RSRV', plot: 'TIME', x: 'time', series: ['s1 current', 's2 current', 's3 current', 's4 current'], split: null },
 ];
 /** The header signatures, in the order they are tried. */
 export const SIGS: readonly { readonly id: PresetId; readonly cols: readonly string[] }[] = [
@@ -45,11 +46,12 @@ export const SIGS: readonly { readonly id: PresetId; readonly cols: readonly str
   { id: 'SUPPL', cols: ['set', 'limit', 'mode'] },
   { id: 'MOTOR', cols: ['rpm', 'throttle'] },
   { id: 'SERVO', cols: ['pulse', 'angle', 'source'] },
+  { id: 'RSRV', cols: ['window', 's1 source', 's1 out'] },
 ];
 /** A bench file of firmware 0.21.0 and older. */
 export const OLD_BENCH: readonly string[] = ['rpm', 'esc', 'motor', 'window'];
 /** The preset of a run name's prefix, in PREFIXES order. */
-export const BY_PREFIX: readonly PresetId[] = ['ATEST', 'LIMIT', 'SERVO', 'MOTOR', 'SUPPL', 'RUDDR_SEARCH', 'SERVO', 'MOTOR'];
+export const BY_PREFIX: readonly PresetId[] = ['ATEST', 'LIMIT', 'SERVO', 'MOTOR', 'SUPPL', 'RUDDR_SEARCH', 'RSRV', 'SERVO', 'MOTOR'];
 
 export const TIME_NAMES: readonly string[] = ['time', 'timestamp', 'zeit', 'zeitstempel', 't', 'elapsed', 'clock', 'sekunden', 'seconds', 'millis', 'micros'];
 export const COUNTER_NAMES: readonly string[] = ['step', 'steps', 'schritt', 'row', 'zeile', 'index', 'idx', 'n', 'nr', 'no', '#', 'sample', 'count'];
@@ -138,6 +140,7 @@ export const KIND_TEXT: Readonly<Record<string, readonly [string, string]>> = {
   SERVO: ['SERVO RUN', 'SERVO-LAUF'],
   MOTOR: ['MOTOR RUN', 'MOTOR-LAUF'],
   SUPPL: ['SUPPLY RUN', 'NETZTEIL-LAUF'],
+  RSRV: ['SERVO NODE LOG', 'SERVOMODUL-LOG'],
 };
 
 /** The XY graph's marker words and tabs, [English, German] (ui_text.def). */

@@ -15,7 +15,7 @@
 #include "log_fields.h"
 #include "log_name.h"
 
-/** @brief The eight presets, in log_preset_id_t order from LOG_PRESET_LIMIT. */
+/** @brief The nine presets, in log_preset_id_t order from LOG_PRESET_LIMIT. */
 static const log_preset_t k_presets[LOG_PRESET_COUNT - 1] = {
     { LOG_PRESET_LIMIT, LOG_PLOT_XY, "pulse",
       { "current", "angle", NULL, NULL }, "search" },
@@ -33,6 +33,8 @@ static const log_preset_t k_presets[LOG_PRESET_COUNT - 1] = {
       { "set", "voltage", "limit", "current" }, NULL },
     { LOG_PRESET_SERVO_PULSE, LOG_PLOT_XY, "pulse",
       { "current", "angle", "voltage", NULL }, NULL },
+    { LOG_PRESET_RSRV, LOG_PLOT_TIME, "time",
+      { "s1 current", "s2 current", "s3 current", "s4 current" }, NULL },
 };
 
 /** @brief The most columns a header signature names. */
@@ -56,6 +58,7 @@ static const preset_sig_t k_sigs[] = {
     { LOG_PRESET_SUPPL, { "set", "limit", "mode", NULL } },
     { LOG_PRESET_MOTOR, { "rpm", "throttle", NULL, NULL } },
     { LOG_PRESET_SERVO, { "pulse", "angle", "source", NULL } },
+    { LOG_PRESET_RSRV, { "window", "s1 source", "s1 out", NULL } },
 };
 
 /** @brief The columns of a bench file of firmware 0.21.0 and older that
@@ -118,6 +121,7 @@ log_preset_id_t log_preset_by_name(const char *name)
         [LOG_PREFIX_MOTOR] = LOG_PRESET_MOTOR,
         [LOG_PREFIX_SUPPL] = LOG_PRESET_SUPPL,
         [LOG_PREFIX_RUDDR] = LOG_PRESET_RUDDR_SEARCH,
+        [LOG_PREFIX_RSRV]  = LOG_PRESET_RSRV,
         [LOG_PREFIX_BENCH] = LOG_PRESET_SERVO,
         [LOG_PREFIX_ESC]   = LOG_PRESET_MOTOR,
     };

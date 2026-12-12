@@ -870,6 +870,72 @@ Poll erneut abgelehnt wird. Auf dem Host getestet in `test_endpoints_link`
 und `test_arming`. Die Control-Task des Panels, die den Zustand liest und
 den Hinweis zeigt, ist nicht in der Coverage-Zahl.
 
+## Zwei IOmcus: Prüfstand und Servomodul
+
+Mit verbundenem Servomodul (SETUP > WIRELESS > SERVOMODUL) steuert das
+Panel zwei IOmcus: den eigenen über CAN (LOCAL) und den des Moduls über
+Bluetooth LE (NODE). Beide teilen einen Zustand des Prüfstands
+(`shared/safety/bench_pair.c`, einmal pro Durchlauf des Control-Tasks von
+`firmware/panel/main/panel_pair.c` ausgeführt). Das lokale ARM ist das von
+`arming.c`; ohne verbundenes Modul läuft es allein.
+
+| Regel | Was das Panel tut |
+| --- | --- |
+| Jedes ARM des Moduls | läuft über das Paar, egal wer es anfordert (MODUL SCHARF in SETUP > WIRELESS, die Seite SERVOMODUL): ein SRV_ARM pro 2s Halten, keins solange die Karte des Moduls wartet, keins solange das Modul für die Rollen des Laufs ARMED ist |
+| Bereitschaft für ARM | Rahmen des Moduls jünger als 500ms, Kanalpaket jünger als 300ms, sein IOmcu erkannt und antwortend, Platine 3 oder 4 (Platine 4 für einen Lauf einer Prüfstandsseite), kein STOP am Panel. Ein Lauf, der Schiene oder Port des Moduls einschaltet, braucht zudem den vom Modul gemeldeten Sollwert: gelesen, höchstens 6000mV und gleich dem des Laufs. Eine Ablehnung schreibt an keinen IOmcu |
+| Reihenfolge | erst das Modul, dann der lokale Prüfstand. Das lokale ARM beginnt erst, wenn der Rahmen des Moduls ARMED meldet |
+| Die Karte des Moduls | 11000ms nach dem SRV_ARM aufgegeben (das Modul schließt sie nach 10000ms). Die Frist wird geprüft, bevor ein ARMED-Rahmen gilt. ASK END, ARM FAILED, ein STOP oder PANEL LOST am Modul, ein Rahmen älter als 500ms, ein Kanalpaket 300ms alt, das Ende der Verbindung, ein STOP, eine tote Berührung oder DISARM beenden das Warten; jedes Ende sendet SRV_SAFE |
+| Modul ARMED, dann ein lokaler Lauf | das lokale ARM wie immer; das Modul bleibt ARMED |
+| Lokal ARMED, dann ein Lauf, der das Modul braucht | abgelehnt, nichts geschrieben: `ERST DISARM: DAS SERVOMODUL WIRD VOR DEM PRÜFSTAND ARMED` |
+| Ein Lauf mit anderen Rollen des Moduls | das Modul auf SAFE, dann erneut seine Karte mit der Vereinigung der Rollen |
+| DISARM, Ende eines Laufs, Verlassen mit Wechsel auf SAFE | SRV_SAFE und das lokale DISARM im selben Durchlauf des Control-Tasks, dazu AUS für Schiene und Ports, die das ARM eingeschaltet hat. Ein SAFE an das Modul (MODUL SICHER, die Seite SERVOMODUL) schaltet auch den lokalen Prüfstand auf SAFE |
+| STOP, jeder Fehler auf einer der Seiten | der STOP des Panels rastet ein: zuerst SRV_STOP, das STOP-Flag in jedem KEEPALIVE, alle lokalen Ausgänge aus |
+| Schiene und Ports des Laufs | erst eingeschaltet, wenn beide IOmcus ARMED melden, durch das 2s Halten des ARM selbst: nur die Ports des Laufs, nie ein Sollwert über 6000mV. Die Schiene muss unter 3000ms nach der vom Modul bestätigten POWER-EIN-Schreibung RUN mit eingeschalteten Ports melden; 3000ms oder mehr, oder ein EIN ohne Bestätigung binnen 1000ms, ist ein Fehler |
+
+Ein nur mit MODUL SCHARF eingeschaltetes Modul bleibt ARMED, solange der
+lokale Prüfstand SAFE ist und eine Seite verlassen wird: Das Verlassen
+von SETUP > WIRELESS sendet nichts. Die Seite SERVOMODUL sendet beim
+Verlassen SAFE, wenn das Modul ARMED ist oder seine Karte offen ist, und
+dieses SAFE schaltet beide auf SAFE. Ein lokaler Wechsel auf SAFE nimmt
+das Modul nur mit, solange der lokale Prüfstand ARMED ist oder ARM
+erwartet, solange die Folge eines ARM läuft oder solange das Modul für
+einen Lauf gehalten wird, der auch den lokalen Prüfstand eingeschaltet hat.
+
+Solange das Modul beteiligt ist (vom Paar ARMED gehalten, oder sein
+letzter Rahmen zeigte einen aktiven Ausgang), ist jedes davon ein Fehler,
+einmal bis das Modul wieder ruht: ein STOP am Modul, PANEL LOST oder ein
+KEEPALIVE älter als 300ms am Modul, sein IOmcu stumm, ARM FAILED, das
+Modul verlässt ARMED ohne SAFE des Panels, ein neues TRIPPED-Bit, ein
+neues FAULTS-Bit bei ARMED, Schiene oder Port des Laufs aus. Ein STOP am
+Modul bei ARMED lokalem Prüfstand ist ebenfalls ein Fehler. Ein vom Panel
+ausgelöster STOP ist keiner: Das Panel stand gestoppt, das letzte
+KEEPALIVE trug das STOP-Flag, oder ein Stopp des Panels kam in den letzten
+1000ms. Ein Rahmen mit ARMED oder dem Wechsel dorthin, während das Paar
+kein ARM des Moduls hält, ist SRV_SAFE und ein Fehler; Rahmen binnen
+1000ms nach dem eigenen SAFE oder Stopp des Panels sind das Modul beim
+Nachziehen und kein Fehler. Der Arm-Chip des Bands liest das Modul aus
+dessen eigenem Rahmen: `ARMED MOTOR + MODUL`, `ARMED MODUL`,
+`AM MODUL HALTEN` (gelb), `MODUL SCHIENE EIN` und `MODUL PORT EIN` (gelb,
+der Prüfstand SAFE mit eingeschalteter Leistung am Modul) und `MODUL WEG`
+beim eingerasteten STOP eines Fehlers des Moduls ([Das Statusband](Screens-de.md#das-statusband)).
+
+Ein messender Lauf darf ein Fenster der Kanalpakete verlieren: Eine Lücke
+von 2 Perioden plus 50ms (150ms bei Paketen alle 50ms, 250ms bei 100ms)
+wird einmal in 10000ms hingenommen und gezählt; eine zweite binnen
+10000ms ist ein Fehler. Ein Paket 300ms alt bei ARMED Modul ist sofort ein
+Fehler (die Regel des Modul-Controllers oben). Kein Lauf dieses Release
+misst auf Kanälen des Moduls.
+
+Aktuelle Einschränkungen: STATE FAULT der Platine 4 und der Sollwert des
+Moduls kommen aus dem Schienenpaket, das dieser Build nicht liest: STATE
+FAULT ist ungenutzt, und jeder Lauf, der per ARM Schiene oder Port des
+Moduls einschalten würde, wird abgelehnt. Keine Seite dieses Release startet einen
+Lauf auf Ports des Moduls; die Reihenfolge Modul-dann-lokal, die Leistung
+des Laufs und die RUN-Frist sind nur auf dem Host getestet
+(`test_bench_pair`, `test_srv_pair`). Die Panel-Seite von SRV_ACCEPT
+(0x23) ist gebaut und auf dem Host getestet; noch keine Seite fordert es
+an. Nicht an Hardware gemessen.
+
 ## Das rsn9-Konsolen-Image
 
 Ein Release trägt das Konsolen-Image des rsn9-Carriers als eigenes Asset,

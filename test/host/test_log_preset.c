@@ -487,9 +487,9 @@ TEST_CASE(every_preset_has_a_picture_and_none_has_none)
         xy += (p->plot == LOG_PLOT_XY) ? 1 : 0;
     }
     /* LIMIT, RUDDR's two pictures and SERVO PULSE place their rows over
-     * the pulse or the step; the four run files over time. */
+     * the pulse or the step; the five run files over time. */
     CHECK_EQ(xy, 4);
-    CHECK_EQ(LOG_PRESET_COUNT - 1, 8);
+    CHECK_EQ(LOG_PRESET_COUNT - 1, 9);
 }
 
 TEST_CASE(log_fields_find_folds_case_and_skips_what_it_must)

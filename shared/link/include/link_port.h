@@ -26,6 +26,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "link_can.h"
 #include "link_host.h"
 #include "link_msg.h"
 
@@ -130,6 +131,67 @@ bool link_read_split(link_host_t *h, const link_port_t *port, uint8_t page,
  */
 bool link_read_window(link_host_t *h, const link_port_t *port, uint8_t page,
                       uint8_t offset, uint8_t count, link_msg_t *reply);
+
+/**
+ * @brief A transport that carries all frames of one request at once: the
+ *        servo node's page tunnel (shared/ui/rio.h), where one exchange
+ *        costs 30 to 100ms of radio and the far end runs the frames on its
+ *        own link, one after the other.
+ *
+ * A port set up by link_batch_port() carries every request in one call of
+ * `carry`.  link_batch_exchange() cuts the request into frames of at most
+ * LINK_CAN_REGS_PER_FRAME (4) registers, a read as well, each with the
+ * request's exchange number.  The far end runs them in order and stops at
+ * its first refusal, so the answers are a prefix of the frames: `carry`
+ * returns how many came, each at its frame's index in its @p reply array.
+ * The answers go through link_host_accept() as the frames of a CAN
+ * (Controller Area Network) answer do, so a write's result is the whole
+ * window's ACK or the NACK of the first frame refused, as
+ * link_write_acked() gives one frame at a time.
+ *
+ * On such a port link_write_acked() sends the whole window as one request
+ * and link_read_split() reads it in one: one call of `carry` each.  A read
+ * wider than 4 registers is several reads the far end runs back to back,
+ * not one state of the page.  `between` is not called.
+ */
+typedef struct {
+    uint8_t  (*carry)(void *ctx, const link_can_frame_t *req, uint8_t n,
+                      link_can_frame_t *reply);  /**< carries n frames, 1 to LINK_CAN_MAX_FRAMES; returns the answers, 0 to n */
+    uint32_t (*now_ms)(void *ctx);  /**< the millisecond clock */
+    void      *ctx;  /**< passed to both */
+} link_batch_t;
+
+/**
+ * @brief The exchange of a port set up by link_batch_port(): @p req as
+ *        frames of at most 4 registers in one call of the transport's
+ *        `carry`, the answers through link_host_accept().
+ *
+ * A refusal of a later frame of a read refuses the read, at the read's
+ * offset.
+ *
+ * @param ctx The link_batch_t.
+ * @param h The host state, with @p req outstanding.
+ * @param req The request, built by link_host_read() or link_host_write().
+ * @param reply Receives the whole answer or the refusal.
+ * @return true when answered; false when the answers ran out first, which
+ *         abandons the request on @p h.
+ */
+bool link_batch_exchange(void *ctx, link_host_t *h, const link_msg_t *req,
+                         link_msg_t *reply);
+
+/**
+ * @brief The clock of a port set up by link_batch_port().
+ * @param ctx The link_batch_t.
+ * @return Its `now_ms`, 0 without one.
+ */
+uint32_t link_batch_now(void *ctx);
+
+/**
+ * @brief Set up @p port to carry each request through @p b.
+ * @param port The port; NULL does nothing.
+ * @param b The transport, kept by pointer.
+ */
+void link_batch_port(link_port_t *port, link_batch_t *b);
 
 #ifdef __cplusplus
 }

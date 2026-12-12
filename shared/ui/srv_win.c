@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "bleuart.h"
+#include "rcnode_tun.h"
 
 _Static_assert(SRV_WIN_SLICE == BLEU_EVT_DATA, "a slice is one event");
 _Static_assert(RCNODE_PKT_MAX <= SRV_WIN_SLICE, "a short packet is one slice");
@@ -58,7 +59,10 @@ bool srv_asm_feed(srv_asm_t *a, const uint8_t *data, size_t len,
     if (off != 0u) {
         return false;   /* the rest of a notification whose start is gone */
     }
-    const size_t want = rcnode_len(data[0]);
+    /* RCNODE_T_SRV_TANS names its length by its answers, byte 7. */
+    const size_t want = data[0] == RCNODE_T_SRV_TANS
+                            ? (len > 7u ? rcnode_tans_len(data[7]) : 0u)
+                            : rcnode_len(data[0]);
     if (want > SRV_WIN_SLICE && want <= sizeof(a->buf) && len == SRV_WIN_SLICE) {
         memcpy(a->buf, data, len);
         a->have = (uint8_t)len;
@@ -142,6 +146,8 @@ static void take_win(srv_win_t *m, const rcnode_srv_win_t *w, uint32_t now_ms)
     }
     m->win = *w;
     m->win_ms = now_ms;
+    m->ring[m->wins % SRV_WIN_RING].win = *w;
+    m->ring[m->wins % SRV_WIN_RING].ms = now_ms;
     m->have_win = true;
     ++m->wins;
     if ((uint32_t)(now_ms - m->sec_ms) >= 1000u) {
@@ -183,6 +189,25 @@ bool srv_win_fresh(const srv_win_t *m, uint32_t now_ms)
 {
     return m != NULL && m->have_win
            && (uint32_t)(now_ms - m->win_ms) < SRV_WIN_STALE_MS;
+}
+
+const srv_win_rec_t *srv_win_next(const srv_win_t *m, srv_win_cursor_t *c)
+{
+    if (m == NULL || c == NULL) {
+        return NULL;
+    }
+    if (c->since_ms != m->since_ms || c->seen > m->wins) {
+        c->since_ms = m->since_ms;   /* another stream: from its start */
+        c->seen = 0u;
+    }
+    if (m->wins - c->seen > SRV_WIN_RING) {
+        c->missed += m->wins - c->seen - SRV_WIN_RING;
+        c->seen = m->wins - SRV_WIN_RING;
+    }
+    if (c->seen == m->wins) {
+        return NULL;
+    }
+    return &m->ring[c->seen++ % SRV_WIN_RING];
 }
 
 void srv_win_reset_peaks(srv_win_t *m)

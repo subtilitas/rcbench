@@ -155,7 +155,8 @@ TEST_CASE(every_screenshot_view_draws_and_paints_the_panel)
 {
     static const char *const k_views[] = {
         "snode", "snode-source", "snode-pass", "snode-power", "snode-raise",
-        "snode-channel", "snode-fault",
+        "snode-channel", "snode-fault", "snode-graph", "snode-graph-pulse",
+        "snode-graph-volt", "snode-log", "snode-log-ended",
     };
     uint64_t sums[sizeof(k_views) / sizeof(k_views[0])];
     for (size_t i = 0; i < sizeof(k_views) / sizeof(k_views[0]); ++i) {

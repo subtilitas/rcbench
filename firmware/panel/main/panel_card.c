@@ -246,6 +246,13 @@ atomic_uint s_log_open_run;
 atomic_uint s_test_open_run;
 
 /*
+ * The servo node's RSRVnnn.CSV while the logger writes it, as a run
+ * number, or 0 (panel_srvlog.c): held back from the viewer for the reason
+ * s_log_open_run is, in the folder log_open_marks() names.
+ */
+atomic_uint s_srv_open_run;
+
+/*
  * A test's report, ATESTnnn.TXT or LIMITnnn.TXT, from its open to its
  * close, as a run number, or 0: the automatic test's after its CSV, and the
  * limit run's, which has no CSV.  An open report is an open run

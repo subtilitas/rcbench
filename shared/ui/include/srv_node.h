@@ -78,9 +78,16 @@
  * - A rail trip: a frame whose TRIPPED is not 0 after one of this link
  *   whose TRIPPED was 0 owes SAFE, the rail's OFF and an OFF for every
  *   port the IOmcu wants or drives (RCNODE_T_SRV_PW's want, all 9 without
- *   it), and drops every ON owed: the node's rail is down, so its outputs
+ *   it), and drops every ON owed and every card owed (ARM, ACCEPT, the
+ *   bench pair's): the node's rail is down, so its outputs
  *   end SAFE and off, and a later RAIL ON brings no port back
  *   (srv_node_view()'s trips counts them).
+ *
+ * - The page tunnel (srv_node_tun(), srv_tun.h): with the stream running,
+ *   a SRV_TUN of the tunnel's job goes in place of a KEEPALIVE that is due,
+ *   with that KEEPALIVE's flags and clock, and counts in kas; never while
+ *   the panel is not alive.  RCNODE_T_SRV_TANS, the write's end, the link
+ *   and the panel's stop go to the tunnel.
  *
  * Every function of one controller is called from one task.  Times are
  * unsigned differences of a free-running 32-bit ms clock.
@@ -98,6 +105,7 @@
 #include "link_pages.h"
 #include "rcnode.h"
 #include "rnode_ctl.h"
+#include "srv_tun.h"
 #include "srv_win.h"
 
 #ifdef __cplusplus
@@ -122,6 +130,13 @@ extern "C" {
 #define SRV_CMD_MS     50u  /**< a CMD goes at most every this many ms */
 /** @} */
 
+/** @brief The card the bench's one state owes the node (srv_node_pair_card()). */
+typedef enum {
+    SRV_PAIR_NONE = 0, /**< none */
+    SRV_PAIR_ARM,      /**< SRV_ARM with pair_roles */
+    SRV_PAIR_ACCEPT,   /**< SRV_ACCEPT */
+} srv_pair_due_t;
+
 /** @brief Where RCNODE_OP_SRV_WINREP stands on this link. */
 typedef enum {
     SRV_WINS_OWED = 0, /**< not sent yet */
@@ -130,8 +145,19 @@ typedef enum {
     SRV_WINS_NONE,     /**< refused: a node built before it */
 } srv_wins_t;
 
-/** @brief The ARM value the panel sends: LINK_ARM_ALL, every role. */
+/** @brief The ARM value srv_node_arm() sends: LINK_ARM_ALL, every role. */
 #define SRV_ARM_ALL LINK_ARM_ALL
+
+#ifndef RCNODE_OP_SRV_ACCEPT
+/** @brief SRV_ACCEPT, 1 byte: the node's accept card; its 2s hold accepts
+ *         the link and ends a latch, and arms nothing (link protocol 4.47,
+ *         protocols/rcnode). */
+#define RCNODE_OP_SRV_ACCEPT 0x23u
+#endif
+#ifndef RCNODE_SF_ACCEPT_ASK
+/** @brief RCNODE_T_SRV flag: the accept card waits for its hold. */
+#define RCNODE_SF_ACCEPT_ASK 0x0080u
+#endif
 
 /** @brief What SETUP sets: SET_SNODE_EN, the bound node and the language. */
 typedef struct {
@@ -212,6 +238,8 @@ typedef struct {
     uint8_t  fw[3];        /**< the node's firmware from STATUS */
     bool     fw_known;     /**< a STATUS came on this link */
     uint8_t  win_st;       /**< srv_wins_t */
+    uint8_t  win_steps;    /**< the stream's period in RCNODE_SRV_WIN_MS:
+                                1 (20 packets a second) or 2 (10) */
     bool     win_fresh;    /**< srv_win_fresh(): the fields of w are current */
     uint32_t win_age_ms;   /**< srv_win_age(), UINT32_MAX none */
     srv_win_t w;           /**< the channel stream's model */
@@ -284,6 +312,20 @@ typedef struct {
     uint16_t     wr_what;    /**< SRV_POWER's target, SOURCE's mask, WINREP's steps, in flight */
     uint8_t      wr_src;     /**< SOURCE's source in flight */
     uint32_t     chan_writes; /**< channel writes handed to the central */
+    srv_tun_t   *tun;        /**< the page tunnel, NULL none (srv_node_tun()) */
+    uint16_t     arm_roles;  /**< the ARM value of the ARM owed */
+    uint32_t     arm_asks;   /**< srv_node_arm() and srv_node_arm_roles()
+                                  calls taken, counted */
+    uint32_t     safe_asks;  /**< srv_node_safe() calls, counted */
+    uint32_t     accept_asks; /**< srv_node_accept() calls taken, counted */
+    bool         accept_due; /**< RCNODE_OP_SRV_ACCEPT is owed */
+    uint32_t     accepts;    /**< SRV_ACCEPT writes handed to the central */
+    uint8_t      ev_new;     /**< RCNODE_SEV_* of the frames since
+                                  srv_node_take_events() */
+    uint32_t     on_acks;    /**< SRV_POWER ON writes the node answered */
+    srv_pair_due_t pair_due; /**< the bench's own card owed, apart from
+                                  other callers' arm_due and accept_due */
+    uint16_t     pair_roles; /**< its ARM value */
     bool         pw_want;    /**< the screen asks for RCNODE_T_SRV_PW */
     srv_wins_t   pw_st;      /**< RCNODE_OP_SRV_PWREP on this link */
     bool         have_pw;    /**< pw holds a packet of this link */
@@ -294,6 +336,15 @@ typedef struct {
 
 /** @brief Clear: OFF, nothing bound.  @param c NULL does nothing. */
 void srv_node_init(srv_node_t *c);
+
+/**
+ * @brief The page tunnel the write scheduler serves: a job's SRV_TUN goes
+ *        in a KEEPALIVE's place, stamped then, with the stream running;
+ *        SRV_TANS, the write's end, the link and the panel's stop reach it.
+ * @param c The controller; NULL does nothing.
+ * @param t The tunnel (srv_tun.h), NULL none; kept by pointer.
+ */
+void srv_node_tun(srv_node_t *c, srv_tun_t *t);
 
 /**
  * @brief Take SETUP's values (rnode_config()).  OFF stops a scan and ends
@@ -395,7 +446,51 @@ bool srv_node_step(srv_node_t *c, uint32_t now_ms, bool armed,
 srv_arm_t srv_node_arm(srv_node_t *c, uint32_t now_ms);
 
 /**
- * @brief SAFE, on the press: owed to a linked node, an ARM owed dropped.
+ * @brief ARM for @p roles, as srv_node_arm(): the bench's one state
+ *        (bench_pair.h) sends the run's roles.
+ * @param c      The controller.
+ * @param roles  The ARM value: LINK_ARM_ALL or LINK_ARM_ROLES bits, not 0.
+ * @param now_ms The clock.
+ * @return As srv_node_arm(); SRV_ARM_NO_NODE for a roles value of 0.
+ */
+srv_arm_t srv_node_arm_roles(srv_node_t *c, uint16_t roles, uint32_t now_ms);
+
+/**
+ * @brief ACCEPT (RCNODE_OP_SRV_ACCEPT), once: the node's accept card,
+ *        whose 2s hold accepts this link and ends the node's latch without
+ *        arming.  Owed as an ARM is, and dropped by a stop or a SAFE.
+ * @param c      The controller.
+ * @param now_ms The clock.
+ * @return As srv_node_arm().
+ */
+srv_arm_t srv_node_accept(srv_node_t *c, uint32_t now_ms);
+
+/**
+ * @brief The bench's one state's own card (bench_pair.h): SRV_ARM with
+ *        @p roles or SRV_ACCEPT, owed apart from other callers' asks, so
+ *        srv_pair_take() dropping theirs leaves it.  The later card
+ *        replaces an earlier one owed; a stop or a SAFE drops it.  It goes
+ *        before another caller's.
+ * @param c      The controller.
+ * @param card   SRV_PAIR_ARM or SRV_PAIR_ACCEPT.
+ * @param roles  The ARM value for SRV_PAIR_ARM, not 0.
+ * @param now_ms The clock.
+ * @return As srv_node_arm(); SRV_ARM_NO_NODE for a bad argument.
+ */
+srv_arm_t srv_node_pair_card(srv_node_t *c, srv_pair_due_t card,
+                             uint16_t roles, uint32_t now_ms);
+
+/**
+ * @brief The RCNODE_SEV_* of the frames since the last call: each event
+ *        once, also when two frames came between two calls.
+ * @param c The controller; NULL reads 0.
+ * @return The events.
+ */
+uint8_t srv_node_take_events(srv_node_t *c);
+
+/**
+ * @brief SAFE, on the press: owed to a linked node; every ARM, ACCEPT and
+ *        ON owed dropped.
  * @param c The controller.
  * @return false without a node whose INFO stands, or for NULL; the ARM
  *         owed goes all the same.

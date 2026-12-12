@@ -670,6 +670,7 @@ static bool run_open_now(void)
            || atomic_load(&s_log_open_run) != 0u
            || atomic_load(&s_test_open_run) != 0u
            || atomic_load(&s_test_open_txt) != 0u
+           || atomic_load(&s_srv_open_run) != 0u
            || atomic_load(&s_servo_testing)
            || atomic_load(&s_test_opens_sent)
                   != atomic_load(&s_test_opens_done);

@@ -62,6 +62,9 @@ static const uint8_t *client_ext(uint8_t owner, const bleu_act_t *a)
     if (owner == PANEL_BLEC_PRINT) {
         return panel_print_blec_ext(a);
     }
+    if (owner == PANEL_BLEC_SRV) {
+        return panel_srv_blec_ext(a);
+    }
     return NULL;
 }
 

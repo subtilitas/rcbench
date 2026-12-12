@@ -129,9 +129,9 @@ typedef struct {
 bool fm_op_writes(fm_op_t op);
 
 /**
- * @brief Whether a log file is open: any of the logger's three marks.
+ * @brief Whether a log file is open: any of the logger's four marks.
  * @param marks  the open files; NULL is none
- * @return true while a run, a test's CSV or a report is open
+ * @return true while a run, a test's CSV, a report or the servo node's log is open
  */
 bool fm_logging(const log_marks_t *marks);
 

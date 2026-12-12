@@ -300,12 +300,20 @@ SOURCES = [
     "shared/ui/wireless_ang.c",
     "shared/ui/srv_node.c",
     "shared/ui/srv_win.c",
+    "shared/ui/srv_tun.c",
+    "shared/ui/rio.c",
     "shared/ui/srvn_req.c",
     "shared/ui/srvn_model.c",
     "shared/ui/srvn_screen.c",
     "shared/ui/srvn_draw.c",
     "shared/ui/srvn_tabs.c",
+    "shared/ui/srvn_graph.c",
+    "shared/ui/srvn_graph_tab.c",
+    "shared/ui/srvn_log_tab.c",
+    "shared/ui/srv_log.c",
     "shared/ui/wireless_srv.c",
+    "shared/ui/srv_pair.c",
+    "shared/safety/bench_pair.c",
     "shared/ui/motor_balance.c",
     "shared/ui/mbal_guide.c",
     # The label printer: SETUP > WIRELESS > PRINTER, and the requests and
@@ -322,6 +330,7 @@ SOURCES = [
     "protocols/rcnode/rcnode_cfg.c",
     "protocols/rcnode/rcnode_ang.c",
     "protocols/rcnode/rcnode_srv.c",
+    "protocols/rcnode/rcnode_tun.c",
     "shared/vibe/vibe_solve.c",
     "shared/vibe/vibe_three.c",
     "shared/scanner/scanner_codes.c",
@@ -467,6 +476,9 @@ SOURCES = [
     "shared/can/can_selftest.c",
     "shared/link/link_can.c",
     "shared/link/link_control.c",
+    # The servo node's page tunnel (rio.c): the batch port and its host.
+    "shared/link/link_host.c",
+    "shared/link/link_port.c",
 ]
 
 INCLUDES = [
@@ -482,6 +494,7 @@ INCLUDES = [
     "shared/files/include",
     "shared/clock/include",
     "shared/mstime/include",
+    "shared/safety/include",
     "shared/settings/include",
     "shared/servo/include",
     "shared/esc/include",
