@@ -201,6 +201,10 @@ history is in git.
 
 ### Changed
 
+- The ADXL345 balance node runs its SPI bus at 2MHz, not 5MHz, the lowest
+  clock the data sheet gives for the 3,200Hz rate. The sensor lead may be up
+  to 50cm of twisted-pair Ethernet cable (Cat 5e), with SCLK and SDO each
+  twisted with a ground; before, 10cm or shorter.
 - German UI, docs, web help, web flasher and privacy notice say Modul for
   node: Leistungsmodul, Auswuchtmodul, Winkelmodul, Servomodul,
   Anzeigemodul, MODUL SUCHEN, Modulakku, the WIRELESS tile

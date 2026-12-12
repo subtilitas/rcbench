@@ -28,8 +28,19 @@ the 1x magnitude, no phase. The balance runs without an index:
 | GPIO14 | INT1 | the FIFO's (first-in, first-out buffer) watermark |
 | not connected | INT2 | |
 
-The leads are 10cm or shorter: the bus runs at 5MHz, the ADXL345's
-highest at 100pF (data sheet Rev. G, Table 9). None of these pins is
+The bus runs at 2MHz, the lowest SPI clock the data sheet (Rev. G) gives
+for the 3,200Hz rate; the part allows up to 5MHz at 100pF (Table 9). The
+lead is up to 50cm of twisted-pair Ethernet cable (Cat 5e or better, about
+50pF a metre), the pairs:
+
+| Pair | Wires |
+| --- | --- |
+| 1 | SCL (SCLK) and GND |
+| 2 | SDO and GND |
+| 3 | SDA (SDI) and CS |
+| 4 | INT1 and VCC |
+
+Each clock and data-out wire is twisted with a ground. None of these pins is
 used by the analogue node, so the probe drives nothing of its wiring;
 GPIO22, GPIO18, GPIO19 and GPIO21 go back to inputs when nothing answers.
 A GY-291 carries a regulator from VCC to the part; on 3V3 the part's supply
@@ -101,7 +112,7 @@ I (5123) node: bal 4 rep/s, adxl 3200/s, odr 3199.981Hz, 8420rpm, peak 4810, 1x 
   the 600 to 38,400rpm range, in windows 10rpm to 40rpm wide. Example:
   6 blades at 25,945rpm, the 1x at 432.4Hz, the blade-pass folded to
   605.5Hz.
-- The ADXL345 node's rate, noise, interrupt latency and the 5MHz bus on
-  a GY-291 are not measured; the figures above are the data sheet's and
+- The ADXL345 node's rate, noise, interrupt latency and the 2MHz bus over
+  a 50cm lead to a GY-291 are not measured; the figures above are the data sheet's and
   the host tests'. The ADXL345's group delay is not in the data sheet; a
   constant delay does not affect 3 RUNS or 4 RUNS, which use magnitudes.
