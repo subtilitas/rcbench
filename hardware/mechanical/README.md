@@ -19,6 +19,7 @@ bounding box, x by y by z.
 
 | Files | Content | Box, mm |
 | --- | --- | --- |
+| `adxl335_breakout.step` | generic ADXL335 accelerometer breakout, the balance node's vibration sensor: chip (LFCSP 4 x 4, 16 pads), regulator (SOT-23-5), 5 capacitors, 5-pin header VCC X Y Z GND, 2 holes of 2.2mm, X and Y arrows; 89 solids, 0.8MB | 15.0 x 21.0 x 11.6 |
 | `boost_5v_en.step` | boost board: 4 plated corner holes, enable pad, chip (SOIC-8), inductor, 2 diodes (SMA), 3 capacitors, 3 resistors, print, underside's white field; 69 solids, 0.6MB | 13.7 x 21.7 x 4.6 |
 | `charger_boost_2s4s.step` | 2S to 4S USB-C boost charger, variant 4S 1A: USB-C socket, inductor, diode, 2 SOP-8 chips, shunt R100, capacitors, 2 LEDs, BAT and GND slotted pads, 2 holes of 3.1mm, print of both sides with the 2S/3S/4S and 1A/2A/4A jumpers; 225 solids | 17.9 x 38.2 x 5.2 |
 | `core2350b.step` | Waveshare Core2350B (RP2350B on a 25.4mm square board) | 25.4 x 25.4 x 5.4 |
@@ -41,12 +42,18 @@ bounding box, x by y by z.
 | `rbmod_v2_smd.step` | rbmod carrier board, version 2, bare with its surface-mounted parts: the board with 129 holes, the copper of its 2 outer layers (280 pads, 50 areas of tracks and vias) and its 17 surface-mounted parts: 9 resistors 1206, 3 resistors 0402, 2 capacitors 0603, 1 capacitor 1210, 1 SMB diode, 1 SMC diode; 382 solids, 10.1MB | 80.0 x 89.0 x 4.1 |
 | `rp2350_can.step` | Waveshare RP2350-CAN, blue: 40 edge pads, USB-C socket, 2 buttons, RP2350A, XL2515, SIT65HVD230, flash, buck converter, 2 crystals, slide switch, 3-way screw terminal, 52 chip parts, 3 wire openings, pad names on the underside; 632 solids, 7.3MB | 21.0 x 52.6 x 11.9 |
 | `usbc_pd_trigger.step` | USB-C PD trigger board, purple: USB-C socket, 3-way switch, 10-lead chip, regulator, 2 capacitors 1206, 9 chip parts, LED, the voltage table on the underside; 158 solids, 1.9MB | 31.1 x 20.0 x 4.9 |
+| `tcrt5000_module.step` | generic TCRT5000 reflective sensor module, the balance node's index sensor: TCRT5000 under the board (Vishay's drawing), LM393 (SOIC-8), trimmer, 2 LEDs, 6 chip parts, 4-pin right-angle header VCC GND D0 A0, hole of 3.2mm; 104 solids, 1.2MB | 39.6 x 14.0 x 13.1 |
 | `usbc_plug_breakout.step` | USB-C plug on a green breakout board: steel shell with the black insulator, black collar with steel bands, 24 tails on 12 pads each side, 4 wire pads (G, D+, D-, one unlabelled), R1 (0603); 76 solids | 15.3 x 8.4 x 2.8 |
 
 ## Cases and printed parts (`models/casing/`)
 
 | Files | Content | Box, mm |
 | --- | --- | --- |
+| `balance_index_bracket.step`, `balance_index_bracket.stl` | bracket of the balance node's TCRT5000 module on the Extra 2m model: a bar clamped on the 2 lower motor standoffs and an arm under the motor mount ring that holds the module 2.5mm under the motor bell; 7.9cm3; prints on its rear face in PETG, the arm upright | 36.0 x 62.0 x 28.2 |
+| `balance_node_cap.step`, `balance_node_cap.stl` | clamp cap on a motor standoff for the balance node's mount and bracket, 2 nylon M3 screws; 4 needed; 1.4cm3 | 12.0 x 18.0 x 8.7 |
+| `balance_node_case.step`, `balance_node_case.stl` | base of the balance node's case: cell, ESP32-C6-Zero and CD42 module side by side, USB-C opening, button hole, 2 lead notches, 2 screw posts | 61.8 x 35.6 x 10.0 |
+| `balance_node_lid.step`, `balance_node_lid.stl` | lid of the balance node's case: holes over BOOT, RESET and the RGB LED, window over the 4 charge LEDs, "BALANCE NODE" engraved; 3.5cm3 | 61.8 x 35.6 x 2.3 |
+| `balance_node_mount.step`, `balance_node_mount.stl` | the balance node's plate on the Extra 2m model's firewall: 2 clamp halves on the lower motor standoffs, bosses for the ADXL335 breakout, pockets for 4 nylon nuts, the case on its lower part; 21.8cm3 | 12.0 x 68.0 x 88.5 |
 | `c6lcd147_cal_plate.step`, `c6lcd147_cal_plate.stl` | calibration plate of the angle node in the case `c6lcd147_case` with its clip: 6 recesses, one for each step of CALIBRATE, each engraved with its number and the step's name (RIGHT EDGE UP before LEFT EDGE UP, as this board's screen reads), floors parallel to the underside, a finger notch at each end; 309cm3 as a solid; prints underside down in PETG, no support | 153.6 x 145.3 x 20.0 |
 | `c6lcd147_case.step`, `c6lcd147_case.stl` | case of the Waveshare ESP32-C6-Touch-LCD-1.47 with the cell 601040, one piece: rim flush with the frame, 4 columns for M2 screws into the board's standoffs, cell space 10.6 x 42.0 x 6.5mm between them with rails, 2 flexures for BOOT and RST with the letters B, R, USB-C window 12.8 x 7.0, slots and bores for 2 L-shaped light pipes, boss for an M3 insert, 2 pyramid holes, the inertial sensor's axes engraved on the bottom; 7.2cm3; prints bottom down | 30.1 x 50.0 x 18.3 |
 | `c6lcd147_clip.step`, `c6lcd147_clip.stl` | clip for the case on control surfaces 2 to 6mm thick: upper plate with 2 pyramids 4 x 4 x 1.6mm and an ear with an M3 countersink, loop 8.4mm inside, tongue with lead-in; strip 2.4mm, 13mm wide; 3.3cm3; prints on its side | 19.9 x 50.0 x 14.8 |
@@ -68,6 +75,7 @@ bounding box, x by y by z.
 | `knob_clamp.step`, `knob_clamp.stl` | rotary knob, clamp sleeve: sleeve 21.6 / 20, 8.0 long, from the upper bearing to the carrier; 0.4cm3 | 21.6 x 21.6 x 8.0 |
 | `knob_rotor.step`, `knob_rotor.stl` | rotary knob, rotor: hub 38 / 27 with a shoulder of 24 between the bearings' outer rings and 22 magnet pockets; a web over the sensor; a skirt 64 / 60 up to the bezel; 25.0cm3 | 64.0 x 64.0 x 37.0 |
 | `knob_spacer.step`, `knob_spacer.stl` | rotary knob, spacer sleeve: sleeve 21.6 / 20, 6.0 long, between the bearings' inner rings; 0.3cm3 | 21.6 x 21.6 x 6.0 |
+| `kst_x10_holder.step`, `kst_x10_holder.stl` | servo holder for the bench's intake run: a tray the bench stands in (lip 1.6 under the case, wall 2.4, 4.0 high, 0.4 clear) and a tower in front of the connector wall that holds one KST X10 upright by a detent cone in each ear's hole, a window over its label and a slot for its lead to J2; 39.3cm3; prints underside down in PETG, no support | 204.1 x 129.2 x 43.9 |
 | `lcd185_cal_plate.step`, `lcd185_cal_plate.stl` | calibration plate of the angle node in the case `lcd185_case` with its clip: 6 recesses, one for each step of CALIBRATE, each engraved with its number and the step's name, floors parallel to the underside, a finger notch at each end; 431cm3 as a solid; prints underside down in PETG, no support | 172.8 x 180.2 x 20.0 |
 | `lcd185_case.step`, `lcd185_case.stl` | case of the Waveshare ESP32-S3-Touch-LCD-1.85 with the cell 102540, one piece: glass seat flush with the rim, 3 columns for M2 screws into the board's inserts, cell rails and stops, wire channel, 3 flexures for PWR, BOOT and RST with the letters P, B, R, USB-C window 12.8 x 7.0, 2 bores for the LEDs' light pipes, boss for an M3 insert, 2 pyramid holes, the inertial sensor's axes engraved on the bottom; 11.2cm3; prints bottom down | 59.6 x 59.5 x 21.3 |
 | `lcd185_clip.step`, `lcd185_clip.stl` | clip for the case on control surfaces 2 to 6mm thick: upper plate with 2 pyramids 4 x 4 x 1.6mm and an M3 countersink, loop 8.4mm inside, tongue with lead-in; strip 2.4mm, 30mm wide; 7.9cm3; prints on its side | 59.6 x 30.0 x 14.8 |
@@ -80,16 +88,19 @@ bounding box, x by y by z.
 | Files | Content | Box, mm |
 | --- | --- | --- |
 | `acrylic_disc_49_5.step` | clear acrylic disc, 49.5mm across, 2mm thick | 49.5 x 49.5 x 2.0 |
+| `balance_node_extra_2m.step` | the balance node fitted to `extra_2m.step` (same frame): mount, case, lid, bracket, 4 caps, ADXL335 breakout, TCRT5000 module, ESP32-C6-Zero, CD42 board, 380mAh cell, 13 nylon screws and 13 nylon nuts; 648 solids, 28.4MB | 79.0 x 68.6 x 88.5 |
 | `bearing_6704_2rs.step` | ball bearing 6704-2RS, 20 x 27 x 4mm | 27.0 x 27.0 x 4.0 |
 | `esc_motor_set.step` | the ESC (electronic speed controller) motor bench: ESC, motor and motor simulator | 398.2 x 35.2 x 54.5 |
 | `estop_m16_assembly.step` | M16 emergency stop button with nut and shim: all three on a 1.6mm panel | 24.9 x 24.9 x 50.1 |
 | `estop_m16_button.step` | M16 emergency stop button: button without nut and shim | 24.9 x 24.9 x 50.1 |
 | `estop_m16_nut.step` | M16 emergency stop button, nut: hex nut, 19.0mm across flats, 3.0mm | 19.0 x 21.9 x 3.0 |
 | `estop_m16_shim.step` | M16 emergency stop button, shim: square anti-rotation shim, 20.4mm side, bore 16.2mm, 0.8mm, tab 1.4mm tall | 20.4 x 20.4 x 2.2 |
-| `extra_2m.step` | aerobatic model aircraft of the Extra 300 type, 2000mm span, 1981mm long, at neutral: airframe with hinged ailerons, split elevators and rudder, horn balances, 5 standard servos with arms, 4 titanium pushrods and 2 rudder cables with ball links, horns, 12S motor, ESC and 2 packs, gear, wheel pants, tail wheel; no maker's marks; 315 solids, 24.0MB | 1981.0 x 2000.0 x 754.5 |
+| `extra_2m.step` | aerobatic model aircraft of the Extra 300 type, 2000mm span, 1981mm long, at neutral: airframe with hinged ailerons, split elevators and rudder, horn balances, a removable canopy hatch (dowels at the front, spring latch at the rear) and a cowl on 3 M3 screws, 5 standard servos with arms, 4 titanium pushrods and 2 rudder cables with ball links, horns, 12S motor, ESC and 2 packs, the propeller of `propeller_21x10e.step` seated on the spinner backplate with an M10 nut and washer on the prop adapter's shaft, gear, wheel pants, tail wheel; no maker's marks; 343 solids, 44.8MB | 1981.0 x 2000.0 x 754.5 |
 | `flap_drive_assembly.step` | KST X10 flap drive with wing: the two files above and the servo in its place; 55 solids, 4.0MB | 230.0 x 88.0 x 56.4 |
 | `flap_drive_wing.step` | wing section for the flap drive: wing shell, flap shell, cover of the servo's opening, spar web, rear web, the flap's nose wall, fairing over the rod's slot; 7 solids | 230.0 x 88.0 x 56.4 |
 | `flycolor_flydragon_lite_40a.step` | Flycolor FlyDragon Lite 40A ESC | 263.0 x 26.9 x 15.5 |
+| `gm861s.step` | Grow GM861S bar code reader module, the panel's QR scanner on P3: white housing 20.9 across, black window, board with a 6-pin socket of 1.0 pitch, chip, passives, 3 screws; 99 solids | 20.9 x 20.9 x 10.0 |
+| `gm861s_lead.step` | the GM861S's lead to the panel's P3: 6-position plug of 1.0 pitch, 4 wires of 28 AWG 300 long (GND, RXD to IO4, TXD to IO5, VCC to 3V3), 12-position plug of 2.0 pitch; 72 solids | 27.9 x 307.8 x 5.8 |
 | `hitec_d485hw.step` | Hitec D485HW servo: case of 3 shells, 2 ears, boss, shaft, horn HD-X25 with 16 holes, type plate, print "D485HW" on the plate and on 2 sides, lead bushing, 3 wires, plug; 37 solids, 0.6MB | 126.4 x 36.0 x 46.4 |
 | `knob_as5600.step` | rotary knob, AS5600 encoder module: the AS5600 module where it stands | 3.1 x 22.5 x 22.5 |
 | `knob_magnets.step` | rotary knob, magnet ring: the 22 magnets where they sit, N red and S blue | 38.0 x 37.7 x 1.5 |
@@ -101,6 +112,8 @@ bounding box, x by y by z.
 | `m5dial_nut.step` | M5Stack Dial, ring nut: ring nut, 50.82mm across, 5.0mm, 20 notches, 0.6MB | 51.1 x 51.1 x 5.2 |
 | `motor_simulator.step` | motor simulator: 3 resistors in a triangle | 51.1 x 20.0 x 62.7 |
 | `pd_buck_weact_pdmini_case.step` | the PD Power Mini's case under the board: black ribbed back plate, clear end plate with windows and its print "- - + +", "5V/0.3A", clear plate at the USB-C end; 33 solids | 61.0 x 40.0 x 3.2 |
+| `propeller_21x10e.step` | the Extra 2m model's propeller in detail, 21 x 10in, 2 blades from APC's published geometry (mean of its 20x10E and 22x10E), hub 33.4 x 13.1, bore 10; one solid, 13.0MB; same frame as `extra_2m.step` | 24.8 x 46.9 x 528.1 |
+| `servo_extension_jr_1000.step` | servo extension lead from the bench's J1 (PROG PORT) or J2 to a servo in the model: JR female plug, 3 wires of 22 AWG 1000 long laid in an S, JR male plug; 73 solids | 167.6 x 405.4 x 2.5 |
 | `servo_standard.step` | standard-size servo: case of 3 shells, 2 ears, boss, shaft hub, horn with 13 holes, print on 2 sides; 34 solids, 0.7MB | 54.9 x 21.0 x 44.1 |
 | `supvan_t50m_pro.step` | Supvan KATASYMBOL T50M Pro label printer: lid and base with the joint, sloping top, ribbed grip, orange lid lever, USB-C socket, label slit, control panel with power and print buttons and the LED bar, 4 feet, end slot; 87 solids | 88.8 x 120.8 x 56.0 |
 | `tmotor_at2814.step` | T-Motor AT2814 brushless motor | 135.2 x 35.2 x 54.5 |
