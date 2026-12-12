@@ -6,7 +6,7 @@
 # (firmware/node) encodes, the panel decodes, and the host suite holds both
 # to one layout.
 set(SRCS rcnode.c rcnode_win.c rcnode_adv.c rcnode_cfg.c rcnode_ang.c
-         rcnode_srv.c)
+         rcnode_srv.c rcnode_tun.c)
 
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include)

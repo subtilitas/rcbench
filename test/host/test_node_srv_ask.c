@@ -289,6 +289,110 @@ TEST_CASE(a_refused_arm_after_the_hold_leaves_the_node_safe)
     CHECK_EQ(memcmp(a.addr, zero, 6), 0);
 }
 
+TEST_CASE(an_accept_hold_accepts_the_link_and_arms_nothing)
+{
+    node_srv_pol_t p;
+    nsa_t a;
+    linked_at(&p, &a, 0u);
+    nsa_request_accept(&a, k_addr, 0u);
+    CHECK(a.open);
+    CHECK(a.accept);
+    CHECK_EQ(run(&p, &a, 0u, 2000u), NSA_END_NONE);
+    CHECK_EQ(node_srv_ask_confirm(&a, &p, a.seq, 2000u), NODE_SRV_ARM_OK);
+    CHECK(!a.open);
+    CHECK(p.accepted);
+    CHECK(p.card);
+    CHECK_EQ(p.arm, NODE_SRV_SAFE);
+    /* The heartbeat edges; CONTROL never carries an ARM. */
+    for (uint32_t t = 2000u; t <= 4000u; t += 50u) {
+        node_srv_out_t o;
+        node_srv_pol_keepalive(&p, t, false);
+        node_srv_pol_answer(&p, t);
+        node_srv_pol_step(&p, t, &o);
+        CHECK(o.beat);
+        CHECK(!o.arm_write);
+        CHECK_EQ(o.arm, 0u);
+        CHECK_EQ(p.arm, NODE_SRV_SAFE);
+    }
+    CHECK_EQ(node_srv_pol_power_on(&p, 4000u), NODE_SRV_PW_OK);
+}
+
+TEST_CASE(an_accept_hold_ends_a_latch_once_the_off_writes_are_answered)
+{
+    node_srv_pol_t p;
+    nsa_t a;
+    linked_at(&p, &a, 0u);
+    node_srv_pol_stop(&p, 10u);
+    node_srv_out_t o;
+    node_srv_pol_step(&p, 10u, &o);
+    /* The all-off writes owed: refused, the latch stands. */
+    nsa_request_accept(&a, k_addr, 20u);
+    CHECK_EQ(node_srv_ask_confirm(&a, &p, a.seq, 20u), NODE_SRV_ARM_OFF_OWED);
+    CHECK_EQ(p.panel, NODE_SRV_STOPPED);
+    CHECK(!p.card);
+    node_srv_pol_off_done(&p, o.off_gen);
+    nsa_request_accept(&a, k_addr, 30u);
+    CHECK_EQ(run(&p, &a, 30u, 2030u), NSA_END_NONE);
+    CHECK_EQ(node_srv_ask_confirm(&a, &p, a.seq, 2030u), NODE_SRV_ARM_OK);
+    CHECK_EQ(p.panel, NODE_SRV_LINKED);
+    CHECK_EQ(p.arm, NODE_SRV_SAFE);
+}
+
+TEST_CASE(an_accept_is_refused_with_the_stop_flag_or_without_the_iomcu)
+{
+    node_srv_pol_t p;
+    nsa_t a;
+    linked_at(&p, &a, 0u);
+    nsa_request_accept(&a, k_addr, 0u);
+    node_srv_pol_keepalive(&p, 100u, true);
+    CHECK_EQ(node_srv_ask_confirm(&a, &p, a.seq, 100u), NODE_SRV_ARM_STOP);
+    CHECK(!p.card);
+    CHECK_EQ(node_srv_pol_accept_card(&p, 100u), NODE_SRV_ARM_STOP);
+    /* The IOmcu lost. */
+    linked_at(&p, &a, 0u);
+    node_srv_pol_keepalive(&p, 1000u, false);
+    CHECK_EQ(node_srv_pol_accept_card(&p, 1000u), NODE_SRV_ARM_NO_IOMCU);
+    CHECK(!p.accepted);
+    /* No KEEPALIVE for 300ms. */
+    linked_at(&p, &a, 0u);
+    CHECK_EQ(node_srv_pol_accept_card(&p, 300u), NODE_SRV_ARM_NO_PANEL);
+    CHECK_EQ(node_srv_pol_accept_card(&p, 299u), NODE_SRV_ARM_OK);
+}
+
+TEST_CASE(an_accept_card_closes_at_10s_and_never_confirms_an_arm)
+{
+    node_srv_pol_t p;
+    nsa_t a;
+    linked_at(&p, &a, 0u);
+    nsa_request_accept(&a, k_addr, 0u);
+    CHECK_EQ(run(&p, &a, 0u, 9950u), NSA_END_NONE);
+    CHECK_EQ(run(&p, &a, 10000u, 10000u), NSA_END_TIMEOUT);
+    /* An ARM card replaces an ACCEPT card: a hold begun on the ACCEPT
+     * card confirms nothing. */
+    nsa_request_accept(&a, k_addr, 10000u);
+    const uint8_t acc = a.seq;
+    nsa_request(&a, LINK_ARM_ALL, k_addr, 10100u);
+    CHECK(a.seq != acc);
+    CHECK(!a.accept);
+    CHECK_EQ(node_srv_ask_confirm(&a, &p, acc, 10200u), NODE_SRV_ARM_NO_PANEL);
+    CHECK_EQ(p.arm, NODE_SRV_SAFE);
+    CHECK(!p.accepted);
+    /* And the reverse: an ACCEPT replaces an ARM card. */
+    const uint8_t arm = a.seq;
+    nsa_request_accept(&a, k_addr, 10300u);
+    CHECK(a.seq != arm);
+    CHECK_EQ(node_srv_ask_confirm(&a, &p, arm, 10400u), NODE_SRV_ARM_NO_PANEL);
+    CHECK(!p.accepted);
+    /* A second ACCEPT from the same central renews the card. */
+    const uint8_t again = a.seq;
+    nsa_request_accept(&a, k_addr, 10500u);
+    CHECK_EQ(a.seq, again);
+    CHECK_EQ(run(&p, &a, 10550u, 10600u), NSA_END_NONE);
+    CHECK_EQ(node_srv_ask_confirm(&a, &p, again, 10600u), NODE_SRV_ARM_OK);
+    CHECK_EQ(p.arm, NODE_SRV_SAFE);
+    CHECK(p.card);
+}
+
 int main(void)
 {
     RUN(an_arm_without_the_hold_arms_nothing);
@@ -302,5 +406,9 @@ int main(void)
     RUN(a_hold_confirms_only_the_card_it_started_on);
     RUN(a_changed_request_needs_a_new_hold);
     RUN(a_refused_arm_after_the_hold_leaves_the_node_safe);
+    RUN(an_accept_hold_accepts_the_link_and_arms_nothing);
+    RUN(an_accept_hold_ends_a_latch_once_the_off_writes_are_answered);
+    RUN(an_accept_is_refused_with_the_stop_flag_or_without_the_iomcu);
+    RUN(an_accept_card_closes_at_10s_and_never_confirms_an_arm);
     return test_summary("node_srv_ask");
 }

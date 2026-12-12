@@ -179,7 +179,8 @@ TEST_CASE(an_older_node_refuses_each_new_write_by_its_length_or_op)
     CHECK(RCNODE_OP_I228 > RCNODE_OP_SHUNT);
     CHECK(RCNODE_OP_RANGE > RCNODE_OP_I228);
     CHECK(1u + RCNODE_UNAME_MAX > 3u);
-    CHECK_EQ(RCNODE_CTL_MAX, 17u);
+    /* The servo role's CMD (19 bytes) is the longest write since. */
+    CHECK_EQ(RCNODE_CTL_MAX, 19u);
 }
 
 TEST_CASE(the_scan_response_carries_the_own_name_or_the_default)

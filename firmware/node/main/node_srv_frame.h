@@ -16,6 +16,10 @@
  * | RCNODE_OP_SRV_SAFE | node_srv_post_safe() |
  * | RCNODE_OP_SRV_PWREP | RCNODE_T_SRV_PW on this link from now on |
  * | RCNODE_OP_SRV_POWER | node_srv_post_power_ble(): an ON judged as the screen's ON, an OFF owed at once |
+ * | RCNODE_OP_SRV_KAT | node_srv_post_keepalive() as SRV_KA, then node_srv_post_chan() with its clock |
+ * | RCNODE_OP_SRV_WINREP, _SETMV, _SOURCE, _PEAKS, _CMD | node_srv_post_chan(): judged and done by `srv` (node_srv_win.h) |
+ * | RCNODE_OP_SRV_ACCEPT | node_srv_post_accept(the central's address): the ACCEPT card, which arms nothing |
+ * | RCNODE_OP_SRV_TUN (node_srv_frame_tunnel()) | its clock as SRV_KAT's, node_srv_post_keepalive() with its STOP flag, then node_srv_post_tun() |
  *
  * The GATT callback hands them over at once, beside the node task's
  * queue: a STOP never waits behind another operation.
@@ -29,6 +33,7 @@
 
 #include "node_srv.h"
 #include "rcnode.h"
+#include "rcnode_tun.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -43,7 +48,29 @@ typedef struct {
     void (*safe)(void);           /**< node_srv_post_safe() */
     void (*pwrep)(void);          /**< RCNODE_T_SRV_PW on this link from now on */
     void (*power)(bool on, uint16_t what); /**< node_srv_post_power_ble() */
+    void (*chan)(const rcnode_ctl_t *c); /**< node_srv_post_chan(): the channel operations and KAT's clock */
+    void (*accept)(const uint8_t addr[6]); /**< node_srv_post_accept(): the ACCEPT card */
+    void (*tun)(const rcnode_tun_t *t);    /**< node_srv_post_tun(): a tunnel batch */
 } node_srv_sink_t;
+
+/**
+ * @brief Whether a control write carries the writing central's address to
+ *        its post: SRV_ARM and SRV_ACCEPT, whose cards show it.
+ * @param op RCNODE_OP_*.
+ * @return true for those two.
+ */
+bool node_srv_frame_wants_addr(uint8_t op);
+
+/**
+ * @brief A tunnel batch (RCNODE_OP_SRV_TUN) from the GATT callback: its
+ *        clock to chan as an SRV_KAT's, its KEEPALIVE with the STOP flag,
+ *        then the batch to tun.  The KEEPALIVE goes first, so a STOP flag
+ *        latches before the batch is taken and the batch ends DROPPED.
+ * @param t    The batch, decoded.
+ * @param sink The posts; chan and tun may be NULL.
+ * @return false for a NULL argument or a sink without tun.
+ */
+bool node_srv_frame_tunnel(const rcnode_tun_t *t, const node_srv_sink_t *sink);
 
 /** @brief The longest time between two KEEPALIVEs in the last full second
  *         (RCNODE_T_SRV_PW's ka_gap_ms). */
@@ -106,9 +133,10 @@ void node_srv_frame_fill_pw(const node_srv_view_t *v, uint16_t ka_gap,
  * @param addr The writing central's address, for the ARM card; NULL gives
  *             zeros.
  * @param sink Where it goes; NULL takes nothing.
- * @return true for the six servo operations, posted (SRV_PWREP and
- *         SRV_POWER only to a sink that has them); false for every other
- *         one, which goes the node task's way (LANG).
+ * @return true for the twelve servo operations, posted (SRV_PWREP and
+ *         SRV_POWER only to a sink that has power and pwrep, KAT and the
+ *         channel operations only to one that has chan); false for every
+ *         other one, which goes the node task's way (LANG).
  */
 bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
                             const node_srv_sink_t *sink);

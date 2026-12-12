@@ -8,6 +8,90 @@ history is in git.
 
 ### Added
 
+- `hardware/mechanical/models/parts/kst_a20_4515.step`: the KST A20-4515
+  servo measured in KST's STEP file, with its print, 8 screws, 3 wires and
+  plug (98 solids, 122.3 x 20.0 x 46.0mm), and its render
+  `renders/parts/kst_a20_4515.png`.
+- The servo node runs a central's link frames on its IOmcu: the page
+  tunnel. SRV_TUN (0x1F, 6 + 13n bytes, up to 18 frames, 240 bytes) is
+  answered on STREAM by `RCNODE_T_SRV_TANS` (0x54, 9 + 13n bytes, 243 at
+  most, ATT MTU 246) with one answer frame per frame run and a status:
+  DONE, REFUSED, NO ANSWER (1000ms), DROPPED, BUSY or CLOSED. The node
+  runs one frame per turn of its task, stops at the first NACK, refusal or
+  missing answer, drops the batch at a STOP, the all-off writes or the
+  link's end, and holds one batch. Writes pass only to an allowed list of
+  pages (OUTPUTS, CHAN_CFG, the BIND pages, KST, PROG, HITEC, SENSE_LIMIT,
+  ESC_WIRE, ESC_DATA, YGE_PROG, YGE_DATA, CONTROL MOTOR_POLES) and under
+  SRV_POWER's ON rule; reads need a link that took a hold on the node's
+  card. An SRV_TUN counts as a KEEPALIVE with its STOP flag; a batch
+  that carries the flag never runs, and every STOP ends the batch in
+  flight. CONTROL's 50ms write and a due STATUS read (50ms while an ARM waits)
+  go before the next frame.
+  `RCNODE_PKT_LONG` is 243 bytes.
+- The servo node's ACCEPT card: SRV_ACCEPT (0x23) opens it as `ACCEPT
+  THIS PANEL`, `ARMS NOTHING`, `HOLD 2s: ACCEPT` (German `PANEL
+  ANNEHMEN`). Its 2s hold accepts the link and ends a STOP or PANEL LOST
+  latch without arming; the frame sets flag 0x0080 while it waits.
+- SERVO's PORT list names the servo node's ports `NODE S1` to `NODE S9`
+  (German `MODUL S1` to `MODUL S9`) while SERVO NODE is ON, as 3 x 3 keys
+  right of the local entries. A pick needs a linked node on board 4 and
+  sets SERVO TESTER to values 5 to 13; otherwise the key is grey and a tap
+  names the reason. A node target reads `NODE S3` in the warning colour
+  and refuses ARM with the reason; it never falls back to the local
+  outputs. Node ports have a compact name (`NODE S3`, 8 characters at
+  most) and a full one with the node board's GPIO (`SERVO NODE S3 GPIO
+  18`, 21 characters at most).
+- The servo node streams every channel to a central and takes the panel's
+  channel writes. After SRV_WINREP (0x19) it sends `RCNODE_T_SRV_WIN`
+  (0x52, 124 bytes) every 50ms, or 100ms with 2 steps: per channel S1 to
+  S9 the window's mean and highest mA, mean mV, OUT µs and IN µs, with the
+  packet's number on the link, the IOmcu's sense window, the active mask,
+  the arm state, flags, PASS LOST and GLITCH, the sources and the last
+  channel write's end; and `RCNODE_T_SRV_PASS` (0x53, 62 bytes) every
+  500ms: per input PERIOD µs, MISSED and FRAMES. SRV_KAT (0x1A) is the
+  KEEPALIVE with the central's clock, which the window packet echoes with
+  its age for the round trip. SRV_SETMV (0x1B, 800 to 8400mV), SRV_SOURCE
+  (0x1C), SRV_PEAKS (0x1D) and SRV_CMD (0x1E, 9 commands 0 to 1000) are
+  judged on the node: a lower set point, SOURCE OFF and the node's own
+  peaks are taken on any link; a raise needs SRV_POWER's ON rule and, with
+  the rail on, the central's hold flag; a SOURCE other than OFF needs a
+  SAFE bench; a CMD reaches BENCH channels only, once CHAN_CFG and
+  CHAN_CFG_HI are read, and no frame of it, first or later, nor a
+  retry, goes after 150ms. After a SOURCE
+  that is not taken whole the next SOURCE waits for a new PASS read. `RCNODE_CTL_MAX` is 19 bytes.
+- The panel's servo node client asks for the stream once a link, sends
+  SRV_KAT to a node that took it and SRV_KA to one built before, joins the
+  window packet from the host's 40-byte events (each carries its
+  offset and the notification's number), and keeps the model the
+  SERVO NODE screens read (`shared/ui/srv_win.c`): freshness, gaps by the
+  packet number, packets a second, the round trip and per-channel peaks.
+  Its lost count follows STREAM's seq across frames, SRV_PW, windows and
+  PASS counts.
+  A stream 300ms old while the node is ARMED is one error, REMOTE SERVO
+  NODE LOST WHILE ARMED: SAFE and every output off. An ARM owed is
+  dropped when the stream goes stale before it is sent. A change of the
+  stream's rate that times out goes again. Rail, port, set point,
+  source, peak and command writes are owed for the screens; every OFF goes
+  before the KEEPALIVE and again after a timed-out write, and a stop of
+  the panel drops every ON still owed. The 20 packets a
+  second over the radio (plan measurement M1) and the round trip (M2) are
+  not measured on hardware.
+- SERVO NODE, the ninth tile of the SERVO hub: the servo node's 9
+  channels, its rail and its 9 port switches over Bluetooth LE, in the
+  tabs CHANNELS, PASS and POWER, with a rail strip and the node's live
+  outputs in the footer. A row opens its channel view with the last 10s
+  of current and pulse. RAIL ON, a port's ON, ACTIVE PORTS ON, a raise of
+  the set point while the rail is on (0.80V to 8.40V) and ARM are 2s
+  holds; RAIL OFF, PORT OFF, ALL PORTS OFF and DISARM act on the press,
+  also as a second finger; a source changes with a tap while the node is
+  SAFE. A figure older than 300ms reads `--`. The node's refusals show as
+  notices. The stream runs at 20 packets a second while the screen is on
+  top and at 10 otherwise; the panel asks for the rail packet
+  (SRV_PWREP) the first time the screen is open on a link. A rail trip on
+  the node's frames sends SAFE, the rail's OFF and an OFF for every port
+  wanted or on, and shows an alert on any screen. Leaving the screen
+  switches the node to SAFE.
+
 - The servo node takes two control writes for a central that switches the
   rail itself, such as the Android app: SRV_PWREP (0x17, 1 byte) starts
   `RCNODE_T_SRV_PW` (0x51, 24 bytes) on STREAM beside each 100ms frame
@@ -162,6 +246,10 @@ history is in git.
   with an M10 nut and washer; the spinner's blade openings move with
   it; 343 solids instead of 341. `parts/propeller_21x10e.step` moves
   with the hub. Renders `renders/parts/extra_2m_*.png` redrawn.
+- The ADXL345 balance node runs its SPI bus at 2MHz, not 5MHz, the lowest
+  clock the data sheet gives for the 3,200Hz rate. The sensor lead may be up
+  to 50cm of twisted-pair Ethernet cable (Cat 5e), with SCLK and SDO each
+  twisted with a ground; before, 10cm or shorter.
 - German UI, docs, web help, web flasher and privacy notice say Modul for
   node: Leistungsmodul, Auswuchtmodul, Winkelmodul, Servomodul,
   Anzeigemodul, MODUL SUCHEN, Modulakku, the WIRELESS tile

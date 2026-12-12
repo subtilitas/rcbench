@@ -696,7 +696,7 @@ Client des Panels
 
 Das Modul sendet sein Advertising als `rcbench-pwr-XXXX` oder `rcbench-bal-XXXX`, die letzten zwei
 Bytes seiner Adresse in Hex, alle 100ms, solange keine Verbindung steht.
-Das Advertising trägt die UUID des Moduldienstes und die Herstellerdaten
+Das Advertising trägt die UUID des BLE-Service der Module und die Herstellerdaten
 mit der Rolle, die Scan Response den Namen. Eine Central zur Zeit, kein Pairing, kein Bonding. Das
 Modul fragt eine ATT-MTU (Attribute Protocol, Maximum Transmission Unit)
 von 247 an und keine eigenen Verbindungsparameter.
@@ -765,7 +765,7 @@ Panels. Das Auswuchtmodul ist der vierte Client, Owner 3
 
 - **Suchen und binden.** MODUL SUCHEN öffnet SEARCH
   ([Bildschirme](Screens-de.md#wireless-search)) und sucht 10s lang nach
-  den Geräten, deren Advertising den Moduldienst und in den
+  den Geräten, deren Advertising den BLE-Service der Module und in den
   Herstellerdaten die Rolle Leistung nennt (`rcnode_adv_match()`, der Name
   nur, wo keine Herstellerdaten kamen). Ein Auswuchtmodul wird nicht
   gelistet, mit oder ohne Namen. GEBUNDENES MODUL öffnet SEARCH mit der

@@ -316,19 +316,34 @@ all-off writes go out. Such a central can:
 - write SRV_SAFE: ARM 0;
 - write SRV_ARM: the node's ARM card opens for 10s with that central's
   address and what it arms;
+- write SRV_ACCEPT: the node's ACCEPT card opens for 10s with that
+  central's address;
+- write SRV_TUN: a KEEPALIVE as SRV_KA, a STOP with its STOP flag; the
+  batch ends at its first frame, REFUSED or CLOSED: a read needs a link
+  that took a hold on the node's card, a write the gate of SRV_POWER's ON;
 - write SRV_POWER OFF: the rail or a port off, as the screen's OFF;
 - write SRV_PWREP: read the rail packet (POWER's PORT_WANT, BEC, set
   point, board 4's STATE, REASON and CHECK);
 - write LANG: the screen's language;
 - hold the connection, so the panel cannot link: the outputs stay off.
 
-It cannot arm, raise the heartbeat, end a latch or switch the rail or a
-port on by itself. An ARM arms only after a 2s hold on the node's own
-screen ([The ARM card](docs/Nodes-servo.md#the-arm-card)), and only the
-card the press started on. A taken ARM accepts that link until it ends.
+It cannot arm, raise the heartbeat, end a latch, switch the rail or a
+port on, or read or write an IOmcu page through the tunnel by itself. An
+ARM arms only after a 2s hold on the node's own screen
+([The ARM card](docs/Nodes-servo.md#the-arm-card)), and only the card the
+press started on; an ACCEPT accepts the link only after the same hold on
+its card and arms nothing. A taken ARM or ACCEPT accepts that link until it ends.
 From then the central's KEEPALIVE every 300ms or less keeps the heartbeat
 up, the ARM's roles stay in force, and the screen's ONs and the central's
-SRV_POWER ONs are taken, as for the panel. THROTTLE has no write over Bluetooth LE. The person at the node
+SRV_POWER ONs are taken, as for the panel. Through the page tunnel
+(SRV_TUN, [The page tunnel](docs/Nodes-servo.md#the-page-tunnel)) such a
+central reads every IOmcu page and writes the pages of the allowed list
+under the gate of SRV_POWER's ON: OUTPUTS, CHAN_CFG and their HI pages,
+the BIND pages, KST, PROG, HITEC, SENSE_LIMIT, ESC_WIRE, ESC_DATA,
+YGE_PROG, YGE_DATA and CONTROL's MOTOR_POLES. It can so rebind outputs,
+run a programmer session on a node port and change current limits. It
+cannot write ARM, THROTTLE, CLEAR, PASS SOURCE, POWER, SUPPLY, CHANNELS,
+SERVO or the update pages through the tunnel. THROTTLE has no write over Bluetooth LE. The person at the node
 decides this from the card's address: the card does not tell the panel's
 address from another one. The planned remedy is pairing with bonding (LE
 Secure Connections), a planned slice that is not built.

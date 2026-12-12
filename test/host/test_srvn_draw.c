@@ -1,0 +1,298 @@
+/**
+ * @file test_srvn_draw.c
+ * @brief SERVO NODE's drawing (srvn_draw.c, srvn_tabs.c) through the
+ *        router onto the host framebuffer: every tab and the channel view
+ *        of each channel, in the states the node reports (ARMED, SAFE, an
+ *        ARM asked, the rail off, starting, at its set point and tripped),
+ *        with values stale, without a window, without a link, with the
+ *        source list open and with a hold running.  Each picture differs
+ *        from the one before its change and paints the panel.  The
+ *        node is render_srvn.c's rsn9; its views are posed as the
+ *        screenshots are.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "nav_rig.h"
+
+#include "link_pages_power.h"
+#include "link_pw_names.h"
+#include "render_srvn.h"
+#include "srvn_screen.h"
+
+/** @brief A frame at 60 frames a second. */
+#define DT (1.0f / 60.0f)
+/** @brief render_srvn.c's clock, ms. */
+#define NOW 600000u
+
+/** @brief The canvas drawn by the router: a sum of its pixels. */
+static uint64_t draw(void)
+{
+    ui_router_tick(DT);
+    srvn_screen_invalidate();
+    ui_router_render(&cv, 0);
+    uint64_t sum = 0u;
+    for (size_t i = 0; i < (size_t)W * H; ++i) {
+        sum = sum * 31u + fb[i];
+    }
+    return sum;
+}
+
+/** @brief SERVO NODE on top with render_srvn.c's view @p name posed. */
+static void pose(const char *name)
+{
+    fresh();
+    to_overview();
+    settings_set_store(NULL);
+    settings_init();
+    ui_router_goto(SCREEN_SERVO_NODE);
+    render_srvn_pose(name);
+    ui_router_goto(SCREEN_SERVO_NODE);
+}
+
+/** @brief A tap of contact 1 at the center of a part. */
+static void tap_part(srvn_part_t p, int k)
+{
+    const gfx_rect_t r = srvn_part_rect(p, k);
+    tap(r.x + r.w / 2, UI_BAND_H + r.y + r.h / 2);
+    ui_router_tick(DT);
+}
+
+/** @brief The view as posed, to change and set again. */
+static srv_view_t posed(void)
+{
+    srv_view_t v;
+    memcpy(&v, srvn_screen_view(), sizeof(v));
+    return v;
+}
+
+/** @brief Set @p v and draw: the sum differs from @p before. */
+static uint64_t changed(const srv_view_t *v, uint64_t before)
+{
+    srvn_screen_set_view(v, NOW);
+    const uint64_t sum = draw();
+    CHECK(sum != before);
+    return sum;
+}
+
+/** @brief The states of the node one tab is drawn in, each against the
+ *         posed one. */
+static void states(srvn_tab_t tab)
+{
+    pose("snode");
+    tap_part(SRVN_P_TAB, (int)tab);
+    const uint64_t base = draw();
+    srv_view_t v = posed();   /* SAFE, an ARM asked on the node's screen */
+    v.f.arm = RCNODE_SRV_ARM_ASK;
+    v.w.win.state = RCNODE_SRV_ARM_ASK;
+    (void)changed(&v, base);
+
+    v = posed();   /* the rail off: no current, no port power */
+    v.f.flags &= (uint16_t)~RCNODE_SF_RAIL;
+    v.f.port_on = 0u;
+    v.f.rail_mv = 0u;
+    v.pw.state = LINK_PW_STATE_OFF;
+    v.pw.want = 0u;
+    v.w.win.have_i = 0u;
+    (void)changed(&v, base);
+
+    v = posed();   /* the rail starting */
+    v.pw.state = 3u;
+    (void)changed(&v, base);
+
+    v = posed();   /* a trip: the rail stopped with a reason */
+    v.f.tripped = (uint16_t)(LINK_PW_TRIP_CF(3) | LINK_PW_TRIP_CRIT_N | LINK_PW_TRIP_RAIL);
+    v.pw.state = LINK_PW_STATE_FAULT;
+    v.pw.reason = LINK_PW_REASON_CRIT;
+    v.trips = 1u;
+    (void)changed(&v, base);
+    ui_router_set_alert(NULL);
+
+    v = posed();   /* the rail packet stale: no set point, no state */
+    v.pw_fresh = false;
+    memset(&v.pw, 0, sizeof(v.pw));
+    (void)changed(&v, base);
+
+    v = posed();   /* the window stale: every value "--" */
+    v.win_fresh = false;
+    v.w.have_pst = false;
+    (void)changed(&v, base);
+
+    v = posed();   /* no frame: the node's state unknown */
+    v.fresh = false;
+    memset(&v.f, 0, sizeof(v.f));
+    (void)changed(&v, base);
+
+    v = posed();   /* a node built before the stream */
+    v.win_st = (uint8_t)SRV_WINS_NONE;
+    v.win_fresh = false;
+    v.w.have_win = false;
+    (void)changed(&v, base);
+
+    v = posed();   /* the panel stopped */
+    v.stopped = true;
+    (void)changed(&v, base);
+
+    v = posed();   /* the link gone */
+    memset(&v, 0, sizeof(v));
+    v.link = (uint8_t)SRV_LINK_CONNECTING;
+    (void)changed(&v, base);
+}
+
+/** @brief A frame drawn over a cleared canvas paints more than a few
+ *         pixels: the screen drew, not only the band. */
+static void check_painted(void)
+{
+    memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
+    (void)draw();
+    unsigned black = 0u;
+    for (size_t i = 0; i < (size_t)W * H; ++i) {
+        black += fb[i] == 0u ? 1u : 0u;
+    }
+    CHECK(black < (unsigned)(W * H / 100));
+}
+
+TEST_CASE(every_screenshot_view_draws_and_paints_the_panel)
+{
+    static const char *const k_views[] = {
+        "snode", "snode-source", "snode-pass", "snode-power", "snode-raise",
+        "snode-channel", "snode-fault",
+    };
+    uint64_t sums[sizeof(k_views) / sizeof(k_views[0])];
+    for (size_t i = 0; i < sizeof(k_views) / sizeof(k_views[0]); ++i) {
+        pose(k_views[i]);
+        CHECK_EQ(ui_router_current(), SCREEN_SERVO_NODE);
+        check_painted();
+        sums[i] = draw();
+        for (size_t j = 0; j < i; ++j) {
+            CHECK(sums[i] != sums[j]);
+        }
+    }
+}
+
+TEST_CASE(channels_draws_every_node_state)
+{
+    states(SRVN_TAB_CHANNELS);
+}
+
+TEST_CASE(pass_draws_every_node_state)
+{
+    states(SRVN_TAB_PASS);
+}
+
+TEST_CASE(power_draws_every_node_state)
+{
+    states(SRVN_TAB_POWER);
+}
+
+TEST_CASE(the_channel_view_draws_each_channel_and_state)
+{
+    pose("snode");
+    uint64_t last = 0u;
+    for (int k = 0; k < 9; ++k) {
+        tap_part(SRVN_P_TAB, SRVN_TAB_CHANNELS);
+        tap_part(SRVN_P_ROW, k);
+        CHECK_EQ(srvn_screen_channel(), k);
+        const uint64_t sum = draw();
+        CHECK(sum != last);
+        last = sum;
+    }
+    tap_part(SRVN_P_TAB, SRVN_TAB_CHANNELS);
+    tap_part(SRVN_P_ROW, 1);
+    const uint64_t base = draw();
+    srv_view_t v = posed();
+    v.f.arm = RCNODE_SRV_SAFE;
+    v.w.win.state = RCNODE_SRV_SAFE;
+    for (unsigned k = 0; k < 9u; ++k) {
+        v.w.win.ch[k].out_us = 0u;
+    }
+    (void)changed(&v, base);
+    v = posed();
+    v.win_fresh = false;
+    (void)changed(&v, base);
+    v = posed();
+    v.w.win.ch[1].mean_ma = 7900;   /* past the plot's top */
+    v.w.peak_ma[1] = 7900;
+    (void)changed(&v, base);
+    /* Through the channels by its own keys, both ways around. */
+    tap_part(SRVN_P_CH_NEXT, 0);
+    CHECK_EQ(srvn_screen_channel(), 2);
+    tap_part(SRVN_P_CH_PREV, 0);
+    tap_part(SRVN_P_CH_PREV, 0);
+    CHECK_EQ(srvn_screen_channel(), 0);
+    (void)draw();
+    tap_part(SRVN_P_CH_BACK, 0);
+    CHECK_EQ(srvn_screen_channel(), -1);
+}
+
+TEST_CASE(the_source_list_draws_for_each_channel)
+{
+    pose("snode-source");
+    uint64_t last = draw();
+    for (int k = 0; k < 9; ++k) {
+        tap_part(SRVN_P_SRC, k);
+        if (srvn_screen_list() < 0) {
+            tap_part(SRVN_P_SRC, k);
+        }
+        CHECK_EQ(srvn_screen_list(), k);
+        const uint64_t sum = draw();
+        CHECK(sum != last);
+        last = sum;
+    }
+}
+
+TEST_CASE(a_running_hold_draws_its_progress)
+{
+    pose("snode-power");
+    const uint64_t base = draw();
+    const gfx_rect_t r = srvn_part_rect(SRVN_P_ACTIVE_ON, 0);
+    const int x = r.x + r.w / 2, y = UI_BAND_H + r.y + r.h / 2;
+    touch(x, y, TOUCH_EVENT_DOWN, 1);
+    for (int i = 0; i < 60; ++i) {
+        ui_router_tick(DT);
+    }
+    const uint64_t held = draw();
+    CHECK(held != base);
+    touch(x, y, TOUCH_EVENT_UP, 1);
+    (void)draw();
+    /* The rail strip's button and a port's, the rail off. */
+    pose("snode-source");
+    const gfx_rect_t rr = srvn_part_rect(SRVN_P_RAIL, 0);
+    touch(rr.x + rr.w / 2, UI_BAND_H + rr.y + rr.h / 2, TOUCH_EVENT_DOWN, 1);
+    for (int i = 0; i < 30; ++i) {
+        ui_router_tick(DT);
+    }
+    (void)draw();
+    touch(rr.x + rr.w / 2, UI_BAND_H + rr.y + rr.h / 2, TOUCH_EVENT_UP, 1);
+    (void)draw();
+}
+
+TEST_CASE(the_light_theme_draws_every_tab)
+{
+    pose("snode");
+    const uint64_t dark = draw();
+    ui_theme_set(UI_THEME_LIGHT);
+    uint64_t last = dark;
+    for (int t = 0; t < (int)SRVN_TABS; ++t) {
+        tap_part(SRVN_P_TAB, t);
+        const uint64_t sum = draw();
+        CHECK(sum != last);
+        last = sum;
+    }
+    tap_part(SRVN_P_TAB, SRVN_TAB_CHANNELS);
+    tap_part(SRVN_P_ROW, 3);
+    CHECK(draw() != last);
+    ui_theme_set(UI_THEME_DARK);
+}
+
+int main(void)
+{
+    RUN(every_screenshot_view_draws_and_paints_the_panel);
+    RUN(channels_draws_every_node_state);
+    RUN(pass_draws_every_node_state);
+    RUN(power_draws_every_node_state);
+    RUN(the_channel_view_draws_each_channel_and_state);
+    RUN(the_source_list_draws_for_each_channel);
+    RUN(a_running_hold_draws_its_progress);
+    RUN(the_light_theme_draws_every_tab);
+    return test_summary("srvn_draw");
+}

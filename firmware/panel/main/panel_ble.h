@@ -30,7 +30,7 @@
  * refuses is answered at once with its status.  The events go through a
  * FreeRTOS queue of PANEL_BLE_QUEUE_LEN elements of 64 bytes (bleu_evt_t);
  * a notification longer than BLEU_EVT_DATA bytes comes as several, in
- * order.  A notification or an advertising report takes a slot only while
+ * order, each with its offset (h2) and the notification's number (h3).  A notification or an advertising report takes a slot only while
  * more than BLEU_EVQ_RESERVE (8) are free, so the events a link's state
  * hangs on find room (bleu_evt_admit()).  A full queue drops the event and
  * counts it (panel_ble_dropped()); a dropped notification breaks a frame,

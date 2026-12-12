@@ -58,7 +58,10 @@
  * under the band with `ARM REQUEST`, the central's address, what it arms,
  * `HOLD 2s: ARM` with the hold's bar, and the seconds left.  A 2s hold
  * anywhere on it arms; a press that ends before closes it; nothing under
- * it takes a touch while it shows.
+ * it takes a touch while it shows.  An ACCEPT from a central
+ * (RCNODE_OP_SRV_ACCEPT) shows the same card as `ACCEPT THIS PANEL`,
+ * `ARMS NOTHING` and `HOLD 2s: ACCEPT`: its hold accepts the link and ends
+ * a latch.
  *
  * Texts are English unless a linked panel wrote LANG German.  SAFE,
  * ARMED, FAILSAFE, STANDALONE, PASS-THROUGH and BENCH stay English.
@@ -225,6 +228,7 @@ typedef struct {
     bool       ask;        /**< the ARM card covers the screen under the band */
     uint8_t    ask_seq;    /**< its number, for the hold's post */
     uint16_t   ask_roles;  /**< the ARM value it asks for */
+    bool       ask_accept; /**< an ACCEPT card: accepts the link, arms nothing */
     uint8_t    ask_addr[6]; /**< the asking central, least significant byte first */
     uint8_t    ask_left_s; /**< its seconds left */
 } nss_model_t;
@@ -453,6 +457,9 @@ typedef enum {
     NSS_T_ASK_BOTH,     /**< ARMS MOTOR AND SERVO OUTPUTS */
     NSS_T_ASK_HOLD,     /**< HOLD 2s: ARM */
     NSS_T_ASK_CANCEL,   /**< LET GO: CANCEL */
+    NSS_T_ACC_TITLE,    /**< ACCEPT THIS PANEL: the ACCEPT card's title */
+    NSS_T_ACC_WHAT,     /**< ARMS NOTHING */
+    NSS_T_ACC_HOLD,     /**< HOLD 2s: ACCEPT */
     NSS_T_COUNT,        /**< the count */
 } nss_text_t;
 

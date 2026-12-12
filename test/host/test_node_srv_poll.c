@@ -418,6 +418,83 @@ TEST_CASE(a_pause_ends_across_the_clock_wrap)
     CHECK(!node_srv_pause_on(&p, 0x0000002Cu));
 }
 
+TEST_CASE(control_is_due_at_50ms_whatever_the_other_rows_do)
+{
+    node_srv_poll_t p;
+    node_srv_poll_init(&p);
+    const uint32_t t0 = 0xFFFFFFE0u;   /* the wrap inside the span */
+    CHECK(node_srv_poll_due(&p, NODE_SRV_ROW_CONTROL, t0, false));
+    node_srv_poll_taken(&p, NODE_SRV_ROW_CONTROL, t0);
+    CHECK(!node_srv_poll_due(&p, NODE_SRV_ROW_CONTROL, t0 + 49u, false));
+    CHECK(node_srv_poll_due(&p, NODE_SRV_ROW_CONTROL, t0 + 50u, false));
+    /* A row switched off is never due; NONE never. */
+    node_srv_poll_set(&p, NODE_SRV_ROW_CONTROL, false);
+    CHECK(!node_srv_poll_due(&p, NODE_SRV_ROW_CONTROL, t0 + 500u, false));
+    CHECK(!node_srv_poll_due(&p, NODE_SRV_ROW_NONE, t0, false));
+    /* The same answer as the schedule's next row for CONTROL. */
+    node_srv_poll_set(&p, NODE_SRV_ROW_CONTROL, true);
+    CHECK_EQ(node_srv_poll_next(&p, t0 + 50u, false), NODE_SRV_ROW_CONTROL);
+}
+
+TEST_CASE(control_then_status_go_before_a_tunnel_frame)
+{
+    node_srv_poll_t p;
+    node_srv_poll_init(&p);
+    const uint32_t t0 = 0xFFFFFFE0u;   /* the wrap inside the span */
+    /* Both due: CONTROL first, then STATUS, then nothing. */
+    CHECK_EQ(node_srv_poll_urgent(&p, t0, true), NODE_SRV_ROW_CONTROL);
+    node_srv_poll_taken(&p, NODE_SRV_ROW_CONTROL, t0);
+    CHECK_EQ(node_srv_poll_urgent(&p, t0, true), NODE_SRV_ROW_STATUS);
+    node_srv_poll_taken(&p, NODE_SRV_ROW_STATUS, t0);
+    CHECK_EQ(node_srv_poll_urgent(&p, t0, true), NODE_SRV_ROW_NONE);
+    /* While an ARM waits (fast): STATUS at 50ms, not at 49. */
+    node_srv_poll_taken(&p, NODE_SRV_ROW_CONTROL, t0 + 49u);
+    CHECK_EQ(node_srv_poll_urgent(&p, t0 + 49u, true), NODE_SRV_ROW_NONE);
+    CHECK_EQ(node_srv_poll_urgent(&p, t0 + 50u, true), NODE_SRV_ROW_STATUS);
+    /* Otherwise at its 500ms. */
+    CHECK_EQ(node_srv_poll_urgent(&p, t0 + 98u, false), NODE_SRV_ROW_NONE);
+    node_srv_poll_taken(&p, NODE_SRV_ROW_CONTROL, t0 + 499u);
+    CHECK_EQ(node_srv_poll_urgent(&p, t0 + 499u, false), NODE_SRV_ROW_NONE);
+    CHECK_EQ(node_srv_poll_urgent(&p, t0 + 500u, false), NODE_SRV_ROW_STATUS);
+    /* Switched off: never. */
+    node_srv_poll_set(&p, NODE_SRV_ROW_STATUS, false);
+    CHECK_EQ(node_srv_poll_urgent(&p, t0 + 500u, false), NODE_SRV_ROW_NONE);
+}
+
+/* An 18-frame batch of 20ms exchanges while an ARM waits: the task's order
+ * (urgent row, else a frame) reads STATUS at least every 70ms, so a
+ * fault-free STATUS comes well inside the 300ms the ARM has. */
+TEST_CASE(a_batch_lets_status_through_while_an_arm_waits)
+{
+    node_srv_poll_t p;
+    node_srv_poll_init(&p);
+    uint32_t now = 1000u;
+    node_srv_poll_taken(&p, NODE_SRV_ROW_CONTROL, now);
+    node_srv_poll_taken(&p, NODE_SRV_ROW_STATUS, now);
+    uint32_t last_status = now;
+    uint32_t worst = 0u;
+    unsigned frames = 0u;
+    unsigned statuses = 0u;
+    while (frames < 18u) {
+        const node_srv_row_t r = node_srv_poll_urgent(&p, now, true);
+        if (r != NODE_SRV_ROW_NONE) {
+            node_srv_poll_taken(&p, r, now);
+            if (r == NODE_SRV_ROW_STATUS) {
+                worst = now - last_status > worst ? now - last_status : worst;
+                last_status = now;
+                ++statuses;
+            }
+            now += 1u;   /* one exchange */
+            continue;
+        }
+        ++frames;
+        now += 20u;
+    }
+    CHECK(statuses >= 5u);           /* 18 x 20ms = 360ms: one each 70ms */
+    CHECK(worst <= 70u);
+    CHECK(now - 1000u < 450u);
+}
+
 int main(void)
 {
     RUN(the_table_reads_whole_pages_at_their_periods);
@@ -438,5 +515,8 @@ int main(void)
     RUN(a_new_pause_request_pauses_once_for_its_time);
     RUN(a_pause_is_capped_at_500ms_and_zero_is_none);
     RUN(a_pause_ends_across_the_clock_wrap);
+    RUN(control_is_due_at_50ms_whatever_the_other_rows_do);
+    RUN(control_then_status_go_before_a_tunnel_frame);
+    RUN(a_batch_lets_status_through_while_an_arm_waits);
     return test_summary("node_srv_poll");
 }

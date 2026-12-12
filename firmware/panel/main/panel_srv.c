@@ -9,7 +9,10 @@
  * (panel_srv_blec_step()), then the view is published
  * (panel_srv_blec_publish()).  The first SERVO NODE ON starts Bluetooth
  * (panel_ble_start()), as the other clients' do.  The node's screen takes
- * the panel's language (LANG).
+ * the panel's language (LANG).  SERVO NODE (srvn_screen.h) takes the view
+ * each frame and hands its requests through the same queue; while it is
+ * on top the stream runs at 20 packets a second and the rail packet is
+ * asked for, else at 10 (srvn_req.h).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -28,6 +31,7 @@
 #include "panel_blec.h"
 #include "panel_rnode.h"
 #include "srv_node.h"
+#include "srvn_screen.h"
 #include "ui_text.h"
 #include "wireless_node.h"
 #include "wireless_srv.h"
@@ -36,18 +40,27 @@
 static const char *TAG = "srv";
 
 /** @brief Values and commands the queue holds. */
-#define SRV_Q_LEN 8
+#define SRV_Q_LEN 24
 /** @brief The console's counters line while linked, every this many ms. */
 #define SRV_LOG_MS 5000u
 
 _Static_assert(PANEL_BLEC_SRV == SRV_BLE_OWNER,
                "the node's machine hands out the owner the hub added");
 
-/** @brief What the frame task posts: SETUP's values or a command. */
+/** @brief What a message carries. */
+typedef enum {
+    SRV_MSG_CFG = 0, /**< SETUP's values */
+    SRV_MSG_CMD,     /**< a command of SETUP */
+    SRV_MSG_REQ,     /**< a request of SERVO NODE */
+} srv_msg_kind_t;
+
+/** @brief What the frame task posts: SETUP's values, a command or a
+ *         request. */
 typedef struct {
-    bool      is_cfg; /**< cfg holds SETUP's values, else cmd */
-    srv_cfg_t cfg;    /**< SETUP's values */
-    srv_cmd_t cmd;    /**< SETUP's command */
+    uint8_t    kind; /**< srv_msg_kind_t */
+    srv_cfg_t  cfg;  /**< SETUP's values */
+    srv_cmd_t  cmd;  /**< SETUP's command */
+    srvn_req_t req;  /**< SERVO NODE's request */
 } srv_msg_t;
 
 /** @brief What the `blec` task publishes for the frame task. */
@@ -70,6 +83,7 @@ static atomic_uint   s_stop_seq; /**< stops and errors, counted */
 static atomic_uint   s_pass_ms;  /**< the control task's last pass */
 static atomic_bool   s_passed;   /**< a pass came since the start */
 static atomic_uint   s_errors;   /**< the controller's errors, published */
+static atomic_bool   s_open;     /**< SERVO NODE is on top */
 
 /**
  * @brief SETUP's values as the controller takes them.
@@ -94,7 +108,7 @@ static void post_cfg(void)
     if (s_q == NULL) {
         return;
     }
-    srv_msg_t m = { .is_cfg = true };
+    srv_msg_t m = { .kind = SRV_MSG_CFG };
     cfg_from_settings(&m.cfg);
     if (xQueueSend(s_q, &m, 0) != pdTRUE) {
         ESP_LOGW(TAG, "queue full: settings not handed over");
@@ -143,16 +157,30 @@ void panel_srv_blec_poll(uint32_t now)
     }
     srv_msg_t m;
     while (xQueueReceive(s_q, &m, 0) == pdTRUE) {
-        if (m.is_cfg) {
+        if (m.kind == SRV_MSG_CFG) {
             if (m.cfg.en && panel_ble_state() == PANEL_BLE_OFF) {
                 ESP_LOGI(TAG, "servo node ON: starting Bluetooth LE");
                 panel_ble_start();
             }
             srv_node_config(&s_ctl, &m.cfg, now);
+        } else if (m.kind == SRV_MSG_REQ) {
+            /* SERVO NODE's requests reach the node here, in the blec task,
+             * and only here: the frame task only moves them from the
+             * screen's queue into s_q.  Every ARM, ACCEPT and SAFE of the
+             * screen is thereby a call in this task that runs before the
+             * bench's pair state takes its asks later in the same poll;
+             * a call from the frame task would pass the pair state by. */
+            if (!srvn_req_apply(&s_ctl, &m.req, now)) {
+                ESP_LOGW(TAG, "SERVO NODE request %u not taken",
+                         (unsigned)m.req.kind);
+            }
         } else {
             run_command(&m.cmd, now);
         }
     }
+    const bool open = atomic_load(&s_open);
+    srv_node_win_rate(&s_ctl, srvn_req_win_steps(open));
+    srv_node_pw_want(&s_ctl, open);
     /* Alive: a pass of the control task within SRV_ALIVE_MS.  The clock
      * is read after the pass's time, so the age is never below 0. */
     const uint32_t pass = (uint32_t)atomic_load(&s_pass_ms);
@@ -267,11 +295,13 @@ void panel_srv_frame(bool armed)
     s_seen = s_pub;
     taskEXIT_CRITICAL(&s_mux);
     wireless_pane_set_srv(&s_seen.v);
+    srvn_screen_set_view(&s_seen.v, now_ms());
+    atomic_store(&s_open, srvn_screen_open());
     /* A bind that ended is kept in SETUP, with a save asked, so the node
      * is the bound one after a restart. */
     panel_rnode_keep(&s_seen.v.rv, s_seen.bind_seq, &s_kept_seq, armed,
                      SET_TEXT_SNODE_ADDR, SET_TEXT_SNODE_NAME);
-    srv_msg_t m = { .is_cfg = false };
+    srv_msg_t m = { .kind = SRV_MSG_CMD };
     while (wireless_pane_take_srv(&m.cmd)) {
         if (!panel_rnode_pass(&m.cmd, armed, s_seen.v.link,
                               TX_BNODE_SCAN_ARMED, TX_BNODE_SCAN_OFF)) {
@@ -280,6 +310,13 @@ void panel_srv_frame(bool armed)
         if (xQueueSend(s_q, &m, 0) != pdTRUE) {
             ESP_LOGW(TAG, "queue full: command %d dropped", (int)m.cmd.kind);
         }
+    }
+    /* A request waits in the screen's queue while this one is full: an
+     * OFF is never dropped here.  This task only moves requests; the
+     * blec task applies them (panel_srv_blec_poll()). */
+    m.kind = SRV_MSG_REQ;
+    while (uxQueueSpacesAvailable(s_q) > 0u && srvn_screen_take(&m.req)) {
+        (void)xQueueSend(s_q, &m, 0);
     }
 }
 

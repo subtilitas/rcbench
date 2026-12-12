@@ -28,8 +28,19 @@ wird ohne Index: 3 RUNS für einen Zweiblattpropeller ([Auswuchten](Balance-de.m
 | GPIO14 | INT1 | die Watermark des FIFO (First-in-first-out-Puffer) |
 | nicht verbunden | INT2 | |
 
-Die Leitungen sind 10cm lang oder kürzer: Der Bus läuft mit 5MHz, dem
-Höchstwert des ADXL345 bei 100pF (Datenblatt Rev. G, Tabelle 9). Keiner
+Der Bus läuft mit 2MHz, dem kleinsten SPI-Takt, den das Datenblatt
+(Rev. G) für die Rate 3.200Hz nennt; der Baustein erlaubt bis 5MHz bei
+100pF (Tabelle 9). Die Leitung ist bis 50cm Twisted-Pair-Ethernetkabel
+(Cat 5e oder besser, etwa 50pF je Meter), die Paare:
+
+| Paar | Adern |
+| --- | --- |
+| 1 | SCL (SCLK) und GND |
+| 2 | SDO und GND |
+| 3 | SDA (SDI) und CS |
+| 4 | INT1 und VCC |
+
+Jede Takt- und Datenausgangsader ist mit einer Masse verdrillt. Keiner
 dieser Pins wird vom analogen Modul benutzt, die Abfrage treibt also
 nichts von dessen Verdrahtung; GPIO22, GPIO18, GPIO19 und GPIO21 werden
 wieder Eingänge, wenn nichts antwortet. Ein GY-291 trägt einen Regler von
@@ -107,7 +118,7 @@ I (5123) node: bal 4 rep/s, adxl 3200/s, odr 3199.981Hz, 8420rpm, peak 4810, 1x 
   38.400rpm zu, in Fenstern von 10rpm bis 40rpm Breite. Beispiel: 6 Blätter
   bei 25.945rpm, die 1x bei 432,4Hz, die Blattfrequenz gefaltet auf
   605,5Hz.
-- Rate, Rauschen, Interrupt-Latenz und der 5MHz-Bus an einem GY-291 sind
+- Rate, Rauschen, Interrupt-Latenz und der 2MHz-Bus über eine 50cm-Leitung zu einem GY-291 sind
   am ADXL345-Modul nicht gemessen; die Werte oben stammen aus dem
   Datenblatt und den Host-Tests. Die Gruppenlaufzeit des ADXL345 steht
   nicht im Datenblatt; eine konstante Laufzeit wirkt nicht auf 3 RUNS oder

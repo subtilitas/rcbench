@@ -36,8 +36,17 @@ server on its own Bluetooth stack. The caller moves the bytes.
   protocol) MTU (maximum transmission unit) of 23, except the balance
   report: 24 bytes, which needs an MTU of 27 or more, the servo frame: 26
   bytes, which needs 29 or more, and CONFIG: 30 bytes, 32 with LENGTH
-  (`RCNODE_PKT_MAX`), which needs 33 or 35 or more. The node and the panel ask
-  for an MTU of 247.
+  (`RCNODE_PKT_MAX`), which needs 33 or 35 or more. The servo role's
+  channel packets are longer: `RCNODE_T_SRV_PASS` 62 bytes (MTU 65),
+  `RCNODE_T_SRV_WIN` 124 bytes (MTU 127) and the tunnel's answer
+  `RCNODE_T_SRV_TANS`, 9 + 13n bytes, 243 at most (`RCNODE_PKT_LONG`, MTU
+  246). `RCNODE_T_SRV_TANS` is the one packet whose length is not fixed by
+  its type: byte 7 gives n, and `rcnode_len()` returns 0 for it. The node and
+  the panel ask for an MTU of 247. The panel's host cuts a notification
+  into events of 40 bytes, each with its offset and the notification's
+  number; every packet of `RCNODE_PKT_MAX` or less is one event, the two
+  longer ones are joined again from one notification's events
+  (`shared/ui/srv_win.h`).
 - The service and characteristic UUIDs (universally unique identifiers)
   share the base `72636265-6E63-6800-XXXX-000000000000`. The first 7 bytes
   spell "rcbench" in ASCII.
@@ -47,7 +56,7 @@ server on its own Bluetooth stack. The caller moves the bytes.
 | 0100 | the node service | | |
 | 0101 | STREAM | NOTIFY | power: windows, accumulators, run extremes; balance: reports; angle: frames; servo: the servo frame; every role: `RCNODE_T_STATUS` |
 | 0102 | STATUS | READ, NOTIFY | `RCNODE_T_STATUS`, notified every 1000ms |
-| 0103 | CONTROL | WRITE, WRITE WITHOUT RESPONSE | 1 to 17 bytes (`RCNODE_CTL_MAX`), below |
+| 0103 | CONTROL | WRITE, WRITE WITHOUT RESPONSE | 1 to 19 bytes (`RCNODE_CTL_MAX`), below |
 | 0104 | INFO | READ | `RCNODE_T_INFO` |
 
 ### Packets
@@ -64,6 +73,8 @@ server on its own Bluetooth stack. The caller moves the bytes.
 | 0x40 | `RCNODE_T_ANG` | STREAM | 20 bytes | every 20ms |
 | 0x50 | `RCNODE_T_SRV` | STREAM | 26 bytes | every 100ms |
 | 0x51 | `RCNODE_T_SRV_PW` | STREAM | 24 bytes | every 100ms after SRV_PWREP on the link |
+| 0x52 | `RCNODE_T_SRV_WIN` | STREAM | 124 bytes | every 50ms or 100ms after SRV_WINREP on the link |
+| 0x53 | `RCNODE_T_SRV_PASS` | STREAM | 62 bytes | every 500ms after SRV_WINREP, while the IOmcu serves PASS_STAT |
 
 The byte tables of each packet are in `include/rcnode.h`, beside its
 struct.
@@ -257,6 +268,22 @@ types only.
   encoder and the decoder refuse a result past 7, a why past 7 and a
   state past 10 but 0xFF.
 
+- **Servo channel stream.** `RCNODE_T_SRV_WIN` (0x52), 124 bytes, every
+  50ms (SRV_WINREP 1) or 100ms (2) once the central wrote SRV_WINREP on the
+  link: the packet's number on the link (`num`, a missing number is a lost
+  packet), the IOmcu's sense window, the active channels, the arm state,
+  flags (a window closed, the same window again, PASS served, PASS FLAGS,
+  the IOmcu taken), the echo of the last SRV_KAT's clock and its age at
+  the node, PASS LOST and GLITCH, the channels with current and voltage
+  samples, 2 bits of PASS SOURCE a channel, the last channel write's end
+  (`op_seq`, `op`, `RCNODE_SOR_*`, `RCNODE_SOY_*` or the IOmcu's NACK
+  code), then 9 channels of 10 bytes: mean and highest mA (signed), mean
+  mV, OUT µs and IN µs. `RCNODE_T_SRV_PASS` (0x53), 62 bytes, every
+  500ms: PASS_STAT GLITCHES, then 9 inputs of PERIOD µs, MISSED and
+  FRAMES. The encoder and the decoder refuse a state past 4, a mask bit
+  past channel 8, a source past BENCH (2) and a result past 3. The rules
+  for the channel writes are `firmware/node/main/node_srv_win.h`.
+
 ### Control
 
 | Byte 0 | Operation | Bytes | Value | Roles |
@@ -285,6 +312,14 @@ types only.
 | 0x16 | SRV_SAFE | 1 | | servo |
 | 0x17 | SRV_PWREP | 1 | | servo |
 | 0x18 | SRV_POWER | 4 | byte 1: 1 ON or 0 OFF; bytes 2 and 3, 16 bits: `RCNODE_SPT_RAIL` (0x8000) or exactly one bit of `RCNODE_SPT_PORTS` (0x01FF, bit k port k); every other value refused | servo |
+| 0x19 | SRV_WINREP | 2 | the stream's period in steps of 50ms: 0 stops, 1 or 2 | servo |
+| 0x1A | SRV_KAT | 4 | byte 1: `RCNODE_KA_*` as SRV_KA; bytes 2 and 3: the central's clock, ms, low 16 bits | servo |
+| 0x1B | SRV_SETMV | 4 | byte 1: `RCNODE_SMV_HOLD` (0x01) or 0; bytes 2 and 3: 800 to 8400mV | servo |
+| 0x1C | SRV_SOURCE | 4 | byte 1: OFF 0, PASS-THROUGH 1, BENCH 2; bytes 2 and 3: the channels, 0x0001 to 0x01FF | servo |
+| 0x1D | SRV_PEAKS | 2 | `RCNODE_SPK_PEAKS` (0x01), `RCNODE_SPK_COUNTS` (0x02) or both | servo |
+| 0x1E | SRV_CMD | 19 | 9 x 16 bits, S1 first: 0 to 1000, or 0xFFFF for none | servo |
+| 0x1F | SRV_TUN | 6 + 13n, 240 at most | the page tunnel ([The page tunnel](#the-page-tunnel)); not an `rcnode_ctl_t`: `rcnode_dec_tun()` | servo |
+| 0x23 | SRV_ACCEPT | 1 | | servo |
 
 The angle role takes RUN, OFF, CONFIG, NAME, ROLE, ZERO, LENGTH, AXIS,
 ARC, OWNLEN and CAL; it
@@ -307,12 +342,18 @@ its own LENGTH is set, and 0 once after its LENGTH was cleared. A node
 built before LENGTH refuses it by its operation (ATT error 0x13).
 
 The servo role takes LANG, SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE,
-SRV_PWREP and SRV_POWER. SRV_KA
+SRV_PWREP, SRV_POWER, SRV_WINREP to SRV_CMD, SRV_TUN and SRV_ACCEPT.
+0x20 to 0x22 are kept for the servo role's next operations. SRV_KA
 is the panel's keep-alive: the node edges its
 heartbeat wire while one without `RCNODE_KA_STOP` is younger than 300ms,
 the link stands and the link is accepted. A SRV_KA with `RCNODE_KA_STOP`,
 a SRV_STOP, a KEEPALIVE 300ms old and the link's end each latch the node:
-no edge, every output off, until an ARM the node takes. SRV_ARM arms
+no edge, every output off, until an ARM or an ACCEPT the node takes.
+SRV_ACCEPT opens the node's card as an ACCEPT card: its 2s hold on the
+node's screen accepts the link and ends a latch once the all-off writes
+are answered and the STOP flag is clear, and arms nothing. The frame's arm
+field reads SAFE meanwhile and `RCNODE_SF_ACCEPT_ASK` (0x0080) is set.
+SRV_ARM arms
 nothing by itself: it opens the node's ARM card, and only a 2s hold on the
 node's screen hands it to the policy, which then accepts the link
 (`firmware/node/main/node_srv_ask.h`). The frame's arm field reads 4,
@@ -324,7 +365,14 @@ starts the rail packet on the link. The node's policy is
 `firmware/node/main/node_srv_policy.h`. A node built before these refuses
 them by their operation (ATT error 0x13), and a central built before them
 never links a servo node; a node built before SRV_PWREP and SRV_POWER
-refuses both the same way.
+refuses both the same way, and one built before SRV_WINREP refuses
+SRV_WINREP to SRV_CMD so. SRV_KAT is SRV_KA with the central's clock,
+which `RCNODE_T_SRV_WIN` echoes; a central sends it only after the node
+took SRV_WINREP. SRV_SETMV, SRV_SOURCE, SRV_PEAKS and SRV_CMD are judged
+by the node: a lower set point, SOURCE OFF and the node's own peaks are
+taken on any link; everything else needs SRV_POWER's ON rule, a raise of
+the running rail the hold flag, a SOURCE other than OFF a SAFE bench, and
+a CMD a BENCH channel and an age under 150ms (`RCNODE_CMD_STALE_MS`).
 
 **Remote CALIBRATE.** AXIS, ARC, OWNLEN and CAL let a central do what the
 node's screen and console do. A value out of range is refused by the
@@ -403,6 +451,42 @@ ADOPT (the node's shunt into the panel's setting) or ACK (SHUNT with the
 node's value, so the node marks it agreed). A change made only on one end
 goes to the other; with changes on both ends the younger wins, a change of
 unknown age is the oldest, and equal ages or two unknown go to the node.
+
+#### The page tunnel
+
+SRV_TUN carries up to 18 link frames (`shared/link/include/link_can.h`)
+from a central to the servo node's IOmcu; `RCNODE_T_SRV_TANS` on STREAM
+answers it (`rcnode_tun.h`). An SRV_TUN also counts as an SRV_KAT: its
+flags and clock are a KEEPALIVE's.
+
+| Bytes | SRV_TUN | `RCNODE_T_SRV_TANS` |
+| --- | --- | --- |
+| 0 | op 0x1F | header, type 0x54 |
+| 1 | `RCNODE_KA_*` flags | |
+| 2-3 | the central's clock, ms, low 16 bits | |
+| 4 | tag, 1 to 255 (`rcnode_tun_tag_next()`) | |
+| 5 | n, 1 to 18 | |
+| 6 | frames from here, 13 bytes each | tag |
+| 7 | | n answered, 0 to 18 |
+| 8 | | status |
+| 9- | | n answers, 13 bytes each |
+
+A frame: the 29-bit identifier in 4 bytes, the DLC (data length code) 0 to
+8 in 1 byte, then 8 data bytes, those past the DLC 0. The decoder refuses
+n 0 or over 18, tag 0, a flag outside `RCNODE_KA_ALL`, an identifier over
+29 bits and a DLC over 8 by their range, and a length other than 6 + 13n
+by its length.
+
+Status: DONE 0 (every frame answered, or the last answer is a NACK),
+REFUSED 1 (frame n is not a one-frame READ or WRITE, or a write the node
+does not let through), NO ANSWER 2 (frame n unanswered within 1000ms,
+`RCNODE_TUN_ANSWER_MS`), DROPPED 3 (a STOP, the all-off writes, CONTROL or
+the screen's OFF came first, or the link ended), BUSY 4 (another batch was
+in flight; n 0), CLOSED 5 (frame n is a write and the gate is shut, or a
+read on a link not accepted). The answer of 18 frames is 243 bytes and
+needs an ATT MTU of 246; `rcnode_tun_n_for_mtu()` gives the most frames
+for a smaller MTU, (MTU - 12) / 13. The node's side, which frames it lets
+through and when, is [docs/Nodes-servo.md](../../docs/Nodes-servo.md#the-page-tunnel).
 
 ### Advertising
 
@@ -501,6 +585,18 @@ size_t       rcnode_rsp_build_named(uint8_t role, const uint8_t addr[6], const c
 bool         rcnode_adv_match(const uint8_t *ad, size_t len, uint8_t *role);
 uint8_t      rcnode_adv_maker_role(const uint8_t *ad, size_t len);
 uint8_t      rcnode_name_role(const char *name);
+```
+
+`rcnode_tun.h`:
+
+```c
+size_t       rcnode_enc_tun(const rcnode_tun_t *t, uint8_t *out, size_t cap);
+rcnode_err_t rcnode_dec_tun(const uint8_t *b, size_t len, rcnode_tun_t *out);
+size_t       rcnode_enc_tans(const rcnode_tans_t *a, uint8_t *out, size_t cap);
+rcnode_err_t rcnode_dec_tans(const uint8_t *b, size_t len, rcnode_tans_t *out);
+size_t       rcnode_tans_len(uint8_t n);
+uint8_t      rcnode_tun_n_for_mtu(uint16_t mtu);
+uint8_t      rcnode_tun_tag_next(uint8_t tag);
 ```
 
 ## Use in another project

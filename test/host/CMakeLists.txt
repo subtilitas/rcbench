@@ -254,11 +254,21 @@ endforeach()
 rcbench_suite(rcnode_golden)
 rcbench_suite(rcnode_ang)
 rcbench_suite(rcnode_srv)
+rcbench_suite(rcnode_tun)
 # The angle node on the panel: its controller on the rcnode central and
 # its SETUP > WIRELESS entry.
 rcbench_suite(ang_node)
 # The servo node on the panel: its controller on the rcnode central.
 rcbench_suite(srv_node)
+rcbench_suite(srv_win)
+rcbench_suite(srv_node_win)
+rcbench_suite(srv_node_pw)
+# SERVO NODE: its model, its screen and its layout (srvn_*.c).
+rcbench_suite(srvn_model)
+rcbench_suite(srvn_screen)
+# Its drawing, every tab and state, on the node render_srvn.c poses.
+rcbench_suite(srvn_draw)
+target_sources(test_srvn_draw PRIVATE render_srvn.c)
 rcbench_suite(wireless_srv)
 rcbench_suite(wireless_ang)
 # ANGLE SOURCE NODE: the node's IMU model, its handout to the servo runs.
@@ -487,6 +497,25 @@ target_sources(test_node_srv_ask PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ask.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
 target_include_directories(test_node_srv_ask PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The servo node's channel stream and the central's channel operations
+# (node_srv_win.c, with the bindings and the poll's rules).
+rcbench_suite(node_srv_win)
+target_sources(test_node_srv_win PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_win.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c")
+target_include_directories(test_node_srv_win PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/outputs/include")
+# The servo node's page tunnel: its judgement and run (node_srv_tun.c),
+# with the dispatch of SRV_TUN (node_srv_frame.c) and the policy.
+rcbench_suite(node_srv_tun)
+target_sources(test_node_srv_tun PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
+target_include_directories(test_node_srv_tun PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # The servo node's screen: the bindings, the model, traces, layout and
 # texts, the drawing (node_srv_bind.c, node_srv_view.c, node_srv_draw.c),
@@ -1118,3 +1147,7 @@ add_test(NAME la_sr_check
          COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/check_la_sr.py"
                  "${CMAKE_CURRENT_BINARY_DIR}/la_sr")
 set_tests_properties(la_sr_check PROPERTIES FIXTURES_REQUIRED la_sr_archives)
+# Port references: which IOmcu a port is on and its names (port_ref.h),
+# and the servo node's ports in SERVO's PORT list (servo_node_target.h).
+rcbench_suite(port_ref)
+rcbench_suite(servo_node_target)

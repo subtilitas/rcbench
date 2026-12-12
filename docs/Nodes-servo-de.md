@@ -8,7 +8,9 @@ zeigt die Ausgänge des IOmcu, den er abfragt, auf seinem
 rsn9-Trägers. Der Bildschirm liest die Seiten aus
 [Die Verbindung zum Core2350B](Nodes-de.md#die-verbindung-zum-core2350b)
 und schreibt nur eine Registerseite: POWER, um die Servoschiene und die
-Versorgung jedes Ports zu schalten ([Die Schiene](#die-schiene)). Der Code
+Versorgung jedes Ports zu schalten ([Die Schiene](#die-schiene)). Die
+Kanal-Writes eines Centrals kommen hinzu: POWER RAIL_MV, PASS SOURCE,
+PASS_STAT RESET und CHANNELS ([Der Kanalstrom](#der-kanalstrom)). Der Code
 ist `firmware/node/main/node_srv_view.c` (Modell, Aufteilung, Texte),
 `node_srv_draw.c` (Zeichnen), `node_srv_rail.c` (Zustand, Gründe und
 Ablehnungen der Schiene), `node_srv_touch.c` (Berührung) und
@@ -268,14 +270,19 @@ Bildschirm zeigt.
 
 ## Die Verbindung zum Panel
 
-Das Panel erreicht das Servomodul über den Moduldienst von
-`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Sechs
+Das Panel erreicht das Servomodul über den BLE-Service der Module aus
+`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Vierzehn
 Steuer-Writes gehören der Servorolle; der GATT-Callback (Generic Attribute
 Profile) gibt sie sofort an den Task `srv`, neben der Warteschlange des
 Modul-Tasks, damit ein STOP nie hinter einem anderen Write wartet
 (`node_srv_frame.c`). Das Panel schreibt die ersten vier; SRV_PWREP und
 SRV_POWER sind für einen Central, der die Schiene selbst schaltet, etwa
-die Android-App ([Schaltvorgänge eines Centrals](#schaltvorgänge-eines-centrals)).
+die Android-App ([Schaltvorgänge eines Centrals](#schaltvorgänge-eines-centrals));
+das Panel sendet SRV_POWER auch für seine SERVO-NODE-Bildschirme.
+SRV_WINREP bis SRV_CMD sind der Kanalstrom und seine Writes
+([Der Kanalstrom](#der-kanalstrom)). SRV_TUN trägt Link-Frames zum IOmcu
+([Der Seitentunnel](#der-seitentunnel)), SRV_ACCEPT fragt die
+ANNEHMEN-Karte an ([Die ARM-Karte](#die-arm-karte)).
 
 | Write | Bytes | Das Modul tut |
 | --- | --- | --- |
@@ -286,6 +293,14 @@ die Android-App ([Schaltvorgänge eines Centrals](#schaltvorgänge-eines-central
 | SRV_SAFE (0x16) | 1 | ARM 0 sofort geschrieben, kein Halten; schließt die ARM-Karte |
 | SRV_PWREP (0x17) | 1 | `RCNODE_T_SRV_PW` auf STREAM neben jedem Frame, bis die Verbindung endet |
 | SRV_POWER (0x18) | 4 | Byte 1: 1 EIN, 0 AUS; Bytes 2 und 3: 0x8000 die Schiene oder das Bit eines Ports (0x0001 S1 bis 0x0100 S9). Ein AUS wie das AUS des Bildschirms; ein EIN nach den Regeln des EIN am Bildschirm |
+| SRV_WINREP (0x19) | 2 | Byte 1: die Periode des Stroms in Schritten von 50ms, 1 oder 2; 0 beendet ihn |
+| SRV_KAT (0x1A) | 4 | SRV_KA mit der Uhr des Centrals: Byte 1 die Flags, Bytes 2 und 3 die Uhr in ms, untere 16 Bit |
+| SRV_SETMV (0x1B) | 4 | Byte 1: 0x01 das 2s-Halten des Centrals ging voraus; Bytes 2 und 3: der Sollwert der Schiene, 800 bis 8400mV |
+| SRV_SOURCE (0x1C) | 4 | Byte 1: OFF 0, PASS-THROUGH 1, BENCH 2; Bytes 2 und 3: die Kanäle, Bit k S<k+1>, 0x0001 bis 0x01FF |
+| SRV_PEAKS (0x1D) | 2 | Byte 1: 0x01 die Spitzen des Moduls, 0x02 die PASS_STAT-Zähler des IOmcu |
+| SRV_CMD (0x1E) | 19 | 9 Kommandos zu 16 Bit, S1 zuerst: 0 bis 1000 des Wegs des Kanals, 0xFFFF keins |
+| SRV_TUN (0x1F) | 6 + 13n, höchstens 240 | der Seitentunnel: bis zu 18 Link-Frames zum IOmcu, ein KEEPALIVE wie SRV_KAT mit denselben Flags und derselben Uhr |
+| SRV_ACCEPT (0x23) | 1 | öffnet die ANNEHMEN-Karte; nur ihr 2s-Halten am Modul nimmt die Verbindung an und beendet ein Halten (Latch); es schaltet nichts scharf |
 | LANG (0x06) | 2 | die Sprache des Bildschirms, über den Modul-Task |
 
 Einen anderen Write nimmt das Modul nicht an: ATT-Fehler 0x13.
@@ -297,7 +312,7 @@ Alle 100ms sendet das Modul seinen Zustand auf STREAM als
 | --- | --- |
 | panel | `STANDALONE` 0, `LINKED` 1, `PANEL LOST` 2, `STOP` 3 |
 | arm | `SAFE` 0, `ARM WAIT` 1, `ARM WRITE` 2, `ARMED` 3, `ARM ASK` 4: SAFE mit offener ARM-Karte |
-| flags | der Heartbeat läuft; IDENTITY angenommen; der IOmcu verloren; das RAIL ON des Bildschirms läuft; das letzte KEEPALIVE trug STOP; RAIL liest 1; die Verbindung angenommen |
+| flags | der Heartbeat läuft; IDENTITY angenommen; der IOmcu verloren; das RAIL ON des Bildschirms läuft; das letzte KEEPALIVE trug STOP; RAIL liest 1; die Verbindung angenommen; 0x0080 die ANNEHMEN-Karte wartet auf ihr Halten |
 | board, minor | Board (3 oder 4) und Protokoll-Minor aus IDENTITY; 0 vor IDENTITY |
 | faults | STATUS FAULTS |
 | tripped, fitted, port_on | POWER TRIPPED, FITTED und PORT_ON, Bit k Port k |
@@ -346,6 +361,149 @@ Das Paket sagt nicht, wer das beendete EIN verlangt hat: ein Central
 erkennt sein eigenes Ende an `what` und daran, dass seq_end nach seinem
 Write weiterzählt. Die ATT-MTU muss 27 oder mehr sein.
 
+### Der Kanalstrom
+
+Nach SRV_WINREP sendet das Servomodul das letzte Fenster jedes Kanals und
+die Zähler der Eingänge auf STREAM, bis die Verbindung endet
+(`node_srv_win.c`). Es füllt sie aus den Seiten, die die Abfrage liest:
+PASS und SENSE_WIN_A/B alle 50ms, PASS_STAT alle 500ms, POWER alle 10ms
+auf Board 4 ab Protokoll 4.44 ([Die gelesenen Seiten](#die-gelesenen-seiten)).
+Das seq von STREAM zählt diese Pakete wie die Frames: eine Nummer über
+`RCNODE_T_SRV`, `RCNODE_T_SRV_PW`, `RCNODE_T_SRV_WIN` und
+`RCNODE_T_SRV_PASS`, vergeben nur für ein Paket, das hinausgeht. Das
+Panel zählt eine Lücke darin als verlorenes Paket; STATUS hat sein
+eigenes seq.
+
+| Paket | Bytes | Alle | ATT-MTU |
+| --- | ---: | --- | ---: |
+| `RCNODE_T_SRV_WIN` (0x52) | 124 | 50ms (WINREP 1) oder 100ms (WINREP 2) | 127 oder mehr |
+| `RCNODE_T_SRV_PASS` (0x53) | 62 | 500ms, solange der IOmcu PASS_STAT hat | 65 oder mehr |
+
+`RCNODE_T_SRV_WIN`:
+
+| Bytes | Feld | Inhalt |
+| --- | --- | --- |
+| 0-5 | Header | Typ 0x52, das seq von STREAM, die µs-Uhr des Moduls |
+| 6-7 | num | die Nummer des Pakets auf dieser Verbindung, ab 0, modulo 65536: eine beim Central fehlende Nummer ist ein auf Funk verlorenes Paket |
+| 8-9 | swin | das Messfenster des IOmcu, SENSE_WIN_A WINDOW |
+| 10-11 | active | Bit k: S<k+1> aktiv (PASS-THROUGH, ein gebundener OUTPUTS-Slot oder ein Programmierport mit Funktion) |
+| 12 | state | das arm-Feld von `RCNODE_T_SRV`, 0 bis 4 |
+| 13 | flags | 0x01 ein Messfenster geschlossen; 0x02 swin wie im letzten Paket; 0x04 der IOmcu hat PASS; 0x08 LAPPED, 0x10 SESSION, 0x20 STALL, 0x40 NO CAPTURE (PASS FLAGS); 0x80 IDENTITY angenommen und der IOmcu nicht verloren |
+| 14-15 | ka_ms | die Uhr des letzten SRV_KAT, 0 vor einem |
+| 16-17 | ka_age_ms | ms von der Ankunft dieses SRV_KAT bis zu diesem Paket, höchstens 65535 |
+| 18-19, 20-21 | lost, glitch | PASS LOST und GLITCH, Bit k Eingang k |
+| 22-23, 24-25 | have_i, have_v | Bit k: das Fenster hat Strom-, Spannungswerte |
+| 26-29 | src | 2 Bit je Kanal, S1 in Bit 0-1: OFF 0, PASS-THROUGH 1, BENCH 2; 0 ohne PASS |
+| 30 | op_seq | die beendeten Kanal-Writes (SETMV, SOURCE, PEAKS, ein abgelehntes oder gescheitertes CMD), läuft bei 256 über |
+| 31-33 | op, op_res, op_why | der letzte davon: seine Op; TAKEN 0, REFUSED 1, NACK 2, NO ANSWER 3; bei REFUSED der Grund unten, bei NACK der NACK-Code des IOmcu |
+| 34-123 | 9 Kanäle zu 10 Bytes, S1 zuerst | mittlere mA (mit Vorzeichen), höchste mA (mit Vorzeichen), mittlere mV, OUT µs, IN µs des Fensters; 0 ohne Werte, ein Puls 0 für keinen oder verloren |
+
+Board 4 vor Protokoll 4.46 hat kein PASS: Flag 0x04 ist aus, src, lost,
+glitch und IN lesen 0, und OUT ist der Puls, auf den der Slot des Kanals
+im Zustand ARMED kommandiert ist. Jedes Feld des IOmcu liest 0, bis
+IDENTITY angenommen ist und solange der IOmcu verloren ist.
+
+`RCNODE_T_SRV_PASS`: Header, PASS_STAT GLITCHES (16 Bit), dann 9 Eingänge
+zu 6 Bytes, IN1 zuerst: PERIOD µs, MISSED (höchstens 65535), FRAMES
+(modulo 65536).
+
+Die Kanal-Writes und wer sie machen darf. Das Tor ist die EIN-Regel von
+SRV_POWER: ein auf der ARM-Karte des Moduls gehaltenes ARM auf dieser
+Bluetooth-LE-Verbindung (`srv ka on` der Konsole zählt nie), ein KEEPALIVE
+binnen 300ms ohne STOP, der IOmcu antwortet, kein Aus-Schreibvorgang
+offen. Jedes AUS geht ohne das Tor.
+
+| Write | Angenommen | Abgelehnt (op_why) | Write an den IOmcu |
+| --- | --- | --- | --- |
+| SRV_SETMV, niedriger oder gleich | immer | NO IOMCU 3; NO RAIL 7: nicht Board 4 ab Protokoll 4.44, oder POWER noch nicht gelesen | POWER RAIL_MV |
+| SRV_SETMV, höher, Schiene aus | das Tor | der Grund des Tors, 1 bis 4 | POWER RAIL_MV |
+| SRV_SETMV, höher, RAIL 1 oder das RAIL ON des Moduls läuft | das Tor und das Halte-Flag in Byte 1 | HOLD 6 | POWER RAIL_MV |
+| SRV_SOURCE OFF | immer | NO IOMCU 3; NO PASS 8: keine PASS-Seite oder PASS noch nicht gelesen | PASS SOURCE 0 bis 8, die übrigen Kanäle wie gelesen |
+| SRV_SOURCE PASS-THROUGH oder BENCH | das Tor, SAFE | der Grund des Tors; ARMED 5: Modul oder IOmcu ARMED | wie SOURCE OFF |
+| SRV_PEAKS 0x01 | immer | | keiner: der Bildschirm des Moduls setzt seine Spitzen zurück |
+| SRV_PEAKS 0x02 | das Tor, PASS | der Grund des Tors; NO PASS 8 | PASS_STAT RESET 1 |
+| SRV_CMD | das Tor; CHAN_CFG und CHAN_CFG_HI gelesen; ein CMD jünger als 150ms, wenn es an der Reihe ist | der Grund des Tors; NO BENCH 9: kein Kanal davon ist SOURCE BENCH mit einem gebundenen Slot, der kein Gas ist; STALE 10 | CHANNELS oder CHANNELS_HI, der erste Kanal des Slots, ein Link-Frame für bis zu 4 benachbarte Register |
+
+Die Gründe des Tors: NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4. Der IOmcu
+nimmt SOURCE nur im Zustand SAFE: ein SOURCE OFF im Zustand ARMED erreicht
+ihn und wird dort abgelehnt (op_res NACK, BUSY). Auf einem IOmcu ohne PASS
+(Board 4 vor 4.46) nimmt jeder gebundene Kanal, der kein Gas ist, CMD. Das
+Modul reiht bis zu 8 SETMV-, SOURCE- und PEAKS-Writes ein und beendet
+einen neunten sofort als NO ANSWER; ein CMD ersetzt das vorige und geht
+höchstens alle 20ms an den IOmcu. Ein ganz angenommenes CMD zählt nicht in
+op_seq. Der IOmcu nimmt die 9 Register von SOURCE in mehr als einem
+Link-Frame: ein SOURCE, das mit NACK oder ohne Antwort endet, kann zum Teil
+stehen, also wartet das nächste SOURCE, bis PASS wieder gelesen ist, und
+baut auf dem auf, was der IOmcu hält. Das Alter eines CMD wird vor jedem
+seiner Link-Frames neu geprüft, und nach 150ms geht kein Frame erneut: ein
+CMD, das unterwegs 150ms alt wird, sendet keinen weiteren Frame, behält die
+schon angenommenen und endet als REFUSED, STALE 10. Ein nicht
+geschriebenes CMD lässt das letzte Kommando des IOmcu stehen. Die Writes weichen CONTROL, dem AUS des Bildschirms und den
+Aus-Schreibvorgängen wie die Lesevorgänge der Abfrage.
+
+Raten, aus den Paketgrößen berechnet: 124 Bytes x 20/s = 2.480B/s,
+`RCNODE_T_SRV_PASS` 124B/s, `RCNODE_T_SRV` 260B/s, STATUS 20B/s; vom
+Panel SRV_KAT (4 Bytes x 20/s). Ob der Funk 20 Pakete zu 124 Bytes je
+Sekunde trägt (Messung M1 des Plans) und die Umlaufzeit der Uhr von
+SRV_KAT (M2) sind auf Hardware nicht gemessen. WINREP 2 halbiert den Strom
+auf 10 Pakete je Sekunde.
+
+### Der Seitentunnel
+
+Mit SRV_TUN liest und schreibt ein Central die Seiten des IOmcu durch das
+Modul (`node_srv_tun.c`, `node_srv_tunq.c`). Ein Write trägt bis zu 18
+Link-Frames; das Modul antwortet auf STREAM mit `RCNODE_T_SRV_TANS`, 9 +
+13n Bytes, ein Antwort-Frame je gelaufenem Frame. Das Format steht in
+[rcnode](../protocols/rcnode/README.md#the-page-tunnel). Ein SRV_TUN ist
+auch ein KEEPALIVE: seine Flags und seine Uhr zählen wie die eines
+SRV_KAT, das STOP-Flag eingeschlossen, und das KEEPALIVE wird vor dem
+Stapel genommen.
+
+Das Modul hält einen Stapel. Es führt die Frames der Reihe nach aus, je
+Runde des Tasks `srv` einen eigenen Austausch auf dem UART, nach den
+Kanal-Writes und vor dem nächsten Lesevorgang der Abfrage; CONTROL, das
+AUS des Bildschirms und die Aus-Schreibvorgänge laufen zwischen zwei
+Frames, und der Write von CONTROL alle 50ms kommt vor dem nächsten Frame,
+wenn er fällig ist; ein Stapel verzögert ARM und THROTTLE also nie. Ebenso
+der fällige Lesevorgang von STATUS: alle 500ms, alle 50ms, solange ein ARM
+auf ein fehlerfreies STATUS wartet, das es binnen seiner 300ms braucht.
+Jeder Frame wird geprüft, wenn er an der Reihe ist:
+
+| Frame | Beendet den Stapel als |
+| --- | --- |
+| nicht ein READ von 1 bis 4 Registern oder ein WRITE von 1 bis 4 (READ_HELD, ein Antwort-Op, ein kaputter Identifier) | REFUSED 1, an seinem Index |
+| ein WRITE außerhalb der erlaubten Liste unten | REFUSED 1 |
+| ein WRITE, während die EIN-Regel von SRV_POWER das Tor schließt | CLOSED 5 |
+| ein READ auf einer Verbindung ohne Halten auf der Karte des Moduls (ARM oder ACCEPT) | CLOSED 5 |
+| ein NACK des IOmcu | DONE 0, das NACK die letzte Antwort |
+| keine Antwort, oder eine Antwort 1000ms oder mehr nach dem Start des Frames | NO ANSWER 2 |
+| der Austausch weicht CONTROL, dem AUS des Bildschirms oder den Aus-Schreibvorgängen | DROPPED 3 |
+| jeder Frame beantwortet | DONE 0 |
+
+| Ereignis | Ergebnis |
+| --- | --- |
+| ein STOP (auch ein zweiter STOP auf einer gestoppten Verbindung), offene Aus-Schreibvorgänge, das Ende der Verbindung | der laufende und ein wartender Stapel enden als DROPPED 3, mit den zuvor beantworteten Frames; der Austausch des laufenden Frames wird vor dem Senden oder Wiederholen aufgegeben, kein Write des Stapels erreicht den IOmcu nach seinem DROPPED |
+| ein SRV_TUN mit STOP-Flag | sein STOP hält; der Stapel endet als DROPPED 3, n 0, und keiner seiner Frames läuft |
+| ein SRV_TUN, während ein Stapel wartet oder läuft | BUSY 4, n 0; der erste Stapel läuft weiter |
+
+Das Modul führt jeden Frame mit eigenen Austauschnummern aus und antwortet
+mit denen des Centrals. Die erlaubte Liste für Writes, ganze Seiten:
+OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI, BIND_CFG, BIND_OUT, BIND,
+BIND_CFG_HI, BIND_OUT_HI, KST, PROG, HITEC, SENSE_LIMIT, ESC_WIRE,
+ESC_DATA, YGE_PROG, YGE_DATA; auf CONTROL nur MOTOR_POLES (Register 2).
+Jede andere Seite ist für Writes zu: ARM, THROTTLE und CLEAR auf CONTROL,
+PASS, POWER, SUPPLY, CHANNELS, SERVO, PROG_SUPPLY, FAILSAFE, LIMITS, die
+Update-Seiten und eine später hinzugefügte Seite, bis sie in die Liste
+kommt. Diese prüft das Modul über seine eigenen Writes (SRV_ARM,
+SRV_SAFE, SRV_POWER, SRV_SETMV, SRV_SOURCE, SRV_CMD). Lesevorgänge gehen
+an der Liste vorbei.
+
+Durchsatz, berechnet und nicht gemessen: ein SRV_TUN mit 18 Frames dauert
+1 bis 2 Verbindungsintervalle (30 bis 100ms bei den 30 bis 50ms des
+Panels) und etwa 3ms auf dem UART. Eine Antwort mit 18 Frames braucht eine
+ATT MTU von 246; bei einer kleineren MTU sendet ein Central (MTU - 12) / 13
+Frames.
+
 ### Die ARM-Karte
 
 ![Die ARM-Karte, 1,2s gehalten, die Schiene ein](img/de/node-srv-ask.png)
@@ -374,9 +532,21 @@ während des Drucks schloss und neu öffnete, schaltet nichts scharf. Der
 Frame liest `ARM ASK`, solange die Karte steht, und ein Schließen ohne
 Halten sendet das Ereignis der ARM-Karte.
 
+SRV_ACCEPT öffnet dieselbe Karte als ANNEHMEN-Karte: `PANEL ANNEHMEN`,
+die Adresse des Centrals, `SCHALTET NICHTS SCHARF` und `2s HALTEN:
+ANNEHMEN`. Sie schließt wie die ARM-Karte. Ihr 2s-Halten nimmt die
+Verbindung an und beendet das Halten STOP oder PANEL LOST; es wird
+abgelehnt, solange das letzte KEEPALIVE STOP trägt, solange
+Aus-Schreibvorgänge offen sind, ohne IOmcu oder ohne KEEPALIVE in den
+letzten 300ms. Es schreibt kein ARM: das Modul bleibt SAFE, und der
+Heartbeat läuft. Eine ARM-Anfrage ersetzt eine offene ANNEHMEN-Karte
+durch eine neue Karte und umgekehrt, also bestätigt ein auf der einen
+begonnenes Halten nichts auf der anderen. Solange die ANNEHMEN-Karte
+wartet, liest das arm-Feld des Frames SAFE, und Flag 0x0080 ist gesetzt.
+
 Eine Verbindung ist angenommen, sobald auf ihr ein auf der Karte
-gehaltenes ARM angenommen ist, oder solange `srv ka on` an der Konsole
-steht. Bis dahin machen ihre KEEPALIVEs das Modul LINKED, aber der
+gehaltenes ARM oder ACCEPT angenommen ist, oder solange `srv ka on` an der
+Konsole steht. Bis dahin machen ihre KEEPALIVEs das Modul LINKED, aber der
 Heartbeat bleibt aus und der Bildschirm lehnt jedes EIN ab. Eine Trennung
 beendet das Annehmen. [SECURITY.md](../SECURITY.md) nennt, was ein
 unbekanntes Central in Reichweite kann und was nicht.
@@ -399,6 +569,12 @@ vorher sendet das Panel keinen Write und nimmt keinen Frame.
 | SRV_STOP | jeder neue Stopp des Panels (`arming_stop_count()`) und jeder Fehler, auf den es reagiert | der erste Write; er wartet nur auf einen laufenden Write und geht erneut, wenn dieser scheitert |
 | SRV_ARM, Wert `LINK_ARM_ALL` (0x0001) | 2s Halten von MODUL SCHARF, mit einem Frame der letzten 500ms, laufendem Control-Task und keinem gehaltenen oder offenen STOP; öffnet die ARM-Karte des Moduls | nach STOP, SAFE und dem fälligen KEEPALIVE |
 | SRV_SAFE | Tippen auf MODUL SICHER | nach einem offenen STOP, vor dem KEEPALIVE |
+| SRV_POWER AUS, SRV_SOURCE OFF | ein Tippen der SERVO-NODE-Bildschirme: die Schiene, ein Port, die Quelle eines Kanals | nach SAFE, vor dem KEEPALIVE; erneut fällig, wenn der Write ohne Antwort abläuft, nicht wenn das Modul ihn ablehnt |
+| SRV_WINREP | einmal je Verbindung nach INFO, mit 1 Schritt (20 Pakete je Sekunde), solange SERVO NODE oben ist, sonst 2 (10), und bei jeder Änderung der Rate; einer ohne Antwort geht erneut, einer, den das Modul ablehnt, nicht | nach ARM |
+| SRV_PWREP | einmal je Verbindung, beim ersten Öffnen von SERVO NODE; das Schienenpaket kommt dann alle 100ms bis zum Ende der Verbindung | nach WINREP |
+| SRV_KAT statt SRV_KA | ab dem WINREP, das das Servomodul annahm | alle 50ms, wie SRV_KA |
+| SRV_POWER EIN, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_CMD | die SERVO-NODE-Bildschirme: ein EIN nach ihrem 2s-Halten, ein CMD höchstens alle 50ms und nie älter als 150ms | nach WINREP, in dieser Reihenfolge, jeder einmal; ein Stopp des Panels verwirft die offenen |
+| SRV_SAFE, SRV_POWER AUS der Schiene und jedes gewünschten oder eingeschalteten Ports | ein Frame, dessen TRIPPED auf dieser Verbindung von 0 wechselt (die Schiene hat ausgelöst) | wie SAFE und die AUS oben; offene EIN entfallen |
 | LANG | einmal je Verbindung nach INFO und bei jedem Wechsel der Sprache des Panels | zuletzt |
 
 Jeder Write geht mit Antwort, einer nach dem anderen. Beim
@@ -424,6 +600,37 @@ das STOP-Flag, bis der STOP gelöst ist; ein Modul, dessen Frames
 ausbleiben, während seine Writes noch ankommen, schaltet so seine
 Ausgänge aus.
 
+Ein Servomodul, das vor dem Strom gebaut ist, lehnt SRV_WINREP an seiner
+Op ab (ATT-Fehler 0x13): es bekommt SRV_KA und nimmt keinen
+Kanal-Write. Ein Modul, das es annahm, streamt ab dem Write; das Panel
+setzt jedes `RCNODE_T_SRV_WIN` aus den 40-Byte-Ereignissen zusammen, in
+die sein Host eine Notification schneidet (40, 40, 40 und 4 Bytes), und
+hält das Modell, das die SERVO-NODE-Bildschirme lesen
+(`shared/ui/srv_win.c`):
+
+| Wert | Regel |
+| --- | --- |
+| frisch | das letzte `RCNODE_T_SRV_WIN` jünger als 300ms, T_ka; vor dem ersten zählt das Alter ab dem WINREP |
+| Lücken | ein num-Schritt von 2 bis 200 zählt die Pakete dazwischen; dieselbe num noch einmal zählt als Wiederholung; ein größerer Schritt (das Modul startete den Strom neu) als Neustart, keine Lücke |
+| per_s | Pakete in der letzten vollen Sekunde |
+| Umlaufzeit | die Uhr des Panels minus ka_ms jedes Pakets, dessen Echo weiterging; minus ka_age_ms der Anteil des Funks |
+| Spitzen | je Kanal das höchste Fenstermaximum seit SRV_PEAKS 0x01 oder dem Start des Stroms |
+
+Jedes Ereignis trägt seinen Versatz in der Notification und deren Nummer
+(`panel_ble.c`). Ein Teil setzt ein Paket nur aus derselben Notification
+an dem Versatz fort, an dem das Paket steht; jeder andere verwirft das Paket, und ein
+Teil nach Versatz 0 beginnt nie eines: zwei Notifications werden nie zu
+einem Paket zusammengesetzt.
+Solange der Frame des Moduls ARMED oder das Schalten dorthin liest, ist
+ein Strom, dessen letztes Paket 300ms oder älter ist, ein Fehler des
+Panels, einmal bis wieder ein Paket kommt: REMOTE SERVO NODE LOST WHILE
+ARMED, SAFE und alle Ausgänge aus, wie bei den ausbleibenden Frames oben.
+Bei 10 Paketen je Sekunde liegen 100ms zwischen den Paketen, das zählt
+nicht als Verlust. MODUL SCHARF wird abgelehnt, solange der Strom läuft
+und sein letztes Paket nicht frisch ist, beim Anfordern und noch einmal,
+wenn das ARM gehen würde: ein ARM, das hinter einem anderen Write wartet,
+während der Strom veraltet, wird verworfen.
+
 Der Control-Task gibt dem Client bei jedem Durchlauf seinen Zustand
 (`srv_faults_follow()` in `panel_supply.c`): die Zeit des Durchlaufs, das
 STOP-Halten oder eine tote Berührung, und die gezählten Stopps und Fehler.
@@ -435,13 +642,13 @@ Band liest `AM SERVOMODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN,
 BINNEN 10s`, wenn die Karte öffnet, und `ARM AM SERVOMODUL NICHT
 BESTÄTIGT: ES BLEIBT SAFE`, wenn sie ohne Halten schließt. Das Modul
 nimmt die Verbindung des Panels erst mit einem auf seiner Karte
-gehaltenen ARM an: bis dahin liest MODULVERBINDUNG `LINKED, ERST ARM`,
-und der Heartbeat bleibt aus. Auch das Halten STOP und PANEL LOST des
-Moduls endet nur mit einem solchen ARM; nach jedem Stopp läuft der
-Heartbeat des Moduls also erst nach dem Halten von MODUL SCHARF und dem
-Halten am Modul wieder; MODUL SICHER lässt es danach verbunden, mit
-Heartbeat und SAFE. ARM ASK ist SAFE: ein Modul, das verloren geht,
-während seine Karte wartet, ist kein Fehler des Panels.
+gehaltenen ARM oder ACCEPT an: bis dahin liest MODULVERBINDUNG `LINKED,
+ERST ARM`, und der Heartbeat bleibt aus. Auch das Halten STOP und PANEL
+LOST des Moduls endet nur mit einem solchen Halten; nach jedem Stopp
+läuft der Heartbeat des Moduls also erst nach einem Halten am Modul
+wieder; MODUL SICHER lässt es danach verbunden, mit Heartbeat und SAFE.
+Das Panel sendet SRV_ACCEPT noch nicht. ARM ASK ist SAFE: ein Modul, das
+verloren geht, während seine Karte wartet, ist kein Fehler des Panels.
 
 ## Ein Central zur Zeit
 
@@ -451,8 +658,8 @@ steht. Ein Panel und ein Telefon sind nie zugleich verbunden. Wer zuerst
 verbindet, hält das Modul; der Verbindungsaufbau des anderen bleibt
 unbeantwortet, bis diese Verbindung endet. Das Modul hält PANEL LOST,
 wenn eine Verbindung endet, also beginnt der nächste Central an einem
-SAFE-Modul mit allen Ausgängen aus, und erst ein auf der ARM-Karte des
-Moduls gehaltenes ARM beendet das Halten. Für jeden Central gelten
+SAFE-Modul mit allen Ausgängen aus, und erst ein auf der Karte des
+Moduls gehaltenes ARM oder ACCEPT beendet das Halten. Für jeden Central gelten
 dieselben Regeln: sein KEEPALIVE, sein STOP, sein ARM über die Karte,
 seine EIN nach der Karte.
 

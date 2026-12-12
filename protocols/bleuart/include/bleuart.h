@@ -355,7 +355,10 @@ typedef enum {
     BLEU_EV_WRITE_DONE,  /**< a SUBSCRIBE or a write ended: status */
     BLEU_EV_READ,        /**< a READ ended: status, data = the value */
     BLEU_EV_NOTIFY,      /**< a notification: conn, h1 value handle, data;
-                              a longer one comes as several, in order */
+                              a longer one comes as several, in order,
+                              each with h2 its offset in the notification
+                              and h3 the notification's number (counts
+                              the notifications, wrapping) */
 } bleu_ev_kind_t;
 
 /** @brief One event: 64 bytes, the element of the caller's queue.  status

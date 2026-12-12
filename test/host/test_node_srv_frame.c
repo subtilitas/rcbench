@@ -33,10 +33,14 @@ static struct {
     int      pw_on;    /**< SRV_POWER ONs */
     int      pw_off;   /**< SRV_POWER OFFs */
     uint16_t pw_what;  /**< the last SRV_POWER's target */
+    int      chan;     /**< channel operations and KATs */
+    uint8_t  chan_op;  /**< the last one's op */
+    int      ka_first; /**< KEEPALIVEs that came before the KAT's clock */
 } s_rec;
 
 static void rec_ka(bool stop)
 {
+    s_rec.ka_first += s_rec.chan == 0 ? 1 : 0;
     ++s_rec.ka;
     s_rec.ka_stop += stop ? 1 : 0;
 }
@@ -56,14 +60,20 @@ static void rec_power(bool on, uint16_t what)
     s_rec.pw_what = what;
 }
 
+static void rec_chan(const rcnode_ctl_t *c)
+{
+    ++s_rec.chan;
+    s_rec.chan_op = c->op;
+}
+
 /** A central's address. */
 static const uint8_t k_addr[6] = { 1, 2, 3, 4, 5, 6 };
 
 static const node_srv_sink_t k_rec = { rec_ka, rec_stop, rec_arm, rec_safe,
-                                       rec_pwrep, rec_power };
+                                       rec_pwrep, rec_power, rec_chan, NULL, NULL };
 /** A sink of the four panel posts only. */
 static const node_srv_sink_t k_rec4 = { rec_ka, rec_stop, rec_arm, rec_safe,
-                                        NULL, NULL };
+                                        NULL, NULL, NULL, NULL, NULL };
 
 /** A write of @p op with its value. */
 static rcnode_ctl_t ctl(uint8_t op, uint8_t ka, uint16_t arm)
@@ -236,6 +246,57 @@ TEST_CASE(an_open_card_reads_arm_ask_and_acceptance_is_a_flag)
     node_srv_frame_fill(&v, 0u, &f);
     CHECK_EQ(f.arm, RCNODE_SRV_ARM_WAIT);
     CHECK(f.flags & RCNODE_SF_ACCEPTED);
+}
+
+/** The ACCEPT posts. */
+static int     s_acc;
+static uint8_t s_acc_addr[6];
+static void rec_accept(const uint8_t addr[6])
+{
+    ++s_acc;
+    memcpy(s_acc_addr, addr, sizeof s_acc_addr);
+}
+
+TEST_CASE(accept_posts_its_card_and_the_open_card_reads_safe_with_a_flag)
+{
+    node_srv_sink_t k = k_rec;
+    k.accept = rec_accept;
+    rcnode_ctl_t c = ctl(RCNODE_OP_SRV_ACCEPT, 0u, 0u);
+    s_acc = 0;
+    CHECK(node_srv_frame_control(&c, k_addr, &k));
+    CHECK_EQ(s_acc, 1);
+    CHECK_EQ(memcmp(s_acc_addr, k_addr, 6), 0);
+    memset(&s_rec, 0, sizeof s_rec);
+    CHECK(node_srv_frame_control(&c, NULL, &k));
+    CHECK_EQ(s_acc, 2);
+    CHECK_EQ(s_rec.arm, 0);
+    /* A sink without it takes no ACCEPT. */
+    CHECK(!node_srv_frame_control(&c, k_addr, &k_rec));
+    node_srv_view_t v;
+    view(&v, 4u);
+    v.pol.arm = NODE_SRV_SAFE;
+    v.ask.open = true;
+    v.ask.accept = true;
+    rcnode_srv_t f;
+    memset(&f, 0, sizeof f);
+    node_srv_frame_fill(&v, 0u, &f);
+    CHECK_EQ(f.arm, RCNODE_SRV_SAFE);
+    CHECK(f.flags & RCNODE_SF_ACCEPT_ASK);
+    v.ask.accept = false;
+    node_srv_frame_fill(&v, 0u, &f);
+    CHECK_EQ(f.arm, RCNODE_SRV_ARM_ASK);
+    CHECK_EQ(f.flags & RCNODE_SF_ACCEPT_ASK, 0u);
+}
+
+TEST_CASE(arm_and_accept_carry_the_centrals_address_and_nothing_else_does)
+{
+    CHECK(node_srv_frame_wants_addr(RCNODE_OP_SRV_ARM));
+    CHECK(node_srv_frame_wants_addr(RCNODE_OP_SRV_ACCEPT));
+    for (unsigned op = 0u; op < 256u; ++op) {
+        if (op != RCNODE_OP_SRV_ARM && op != RCNODE_OP_SRV_ACCEPT) {
+            CHECK(!node_srv_frame_wants_addr((uint8_t)op));
+        }
+    }
 }
 
 TEST_CASE(srv_power_posts_on_and_off_with_its_target_and_pwrep_its_flag)
@@ -414,6 +475,35 @@ TEST_CASE(board_4_before_4_44_has_no_controller_registers)
     CHECK_EQ(r.check, 0x0BFFu);
 }
 
+TEST_CASE(kat_posts_its_clock_before_its_keepalive_and_channel_ops_post_once)
+{
+    memset(&s_rec, 0, sizeof s_rec);
+    rcnode_ctl_t c = ctl(RCNODE_OP_SRV_KAT, RCNODE_KA_STOP, 0u);
+    c.ka_ms = 0x1234u;
+    CHECK(node_srv_frame_control(&c, k_addr, &k_rec));
+    CHECK_EQ(s_rec.chan, 1);
+    CHECK_EQ(s_rec.ka, 1);
+    CHECK_EQ(s_rec.ka_stop, 1);
+    CHECK_EQ(s_rec.ka_first, 0);   /* the echo is in place before the KEEPALIVE */
+    static const uint8_t k_ops[5] = { RCNODE_OP_SRV_WINREP, RCNODE_OP_SRV_SETMV,
+                                      RCNODE_OP_SRV_SOURCE, RCNODE_OP_SRV_PEAKS,
+                                      RCNODE_OP_SRV_CMD };
+    for (unsigned i = 0; i < 5u; ++i) {
+        const rcnode_ctl_t o = ctl(k_ops[i], 0u, 0u);
+        CHECK(node_srv_frame_control(&o, k_addr, &k_rec));
+        CHECK_EQ(s_rec.chan_op, k_ops[i]);
+    }
+    CHECK_EQ(s_rec.chan, 6);
+    CHECK_EQ(s_rec.ka, 1);
+    /* A sink without them takes none: the node task's way, refused there. */
+    CHECK(!node_srv_frame_control(&c, k_addr, &k_rec4));
+    for (unsigned i = 0; i < 5u; ++i) {
+        const rcnode_ctl_t o = ctl(k_ops[i], 0u, 0u);
+        CHECK(!node_srv_frame_control(&o, k_addr, &k_rec4));
+    }
+    CHECK_EQ(s_rec.ka, 1);
+}
+
 TEST_CASE(a_central_s_on_needs_the_card)
 {
     CHECK_EQ(node_srv_ble_on_why(NODE_SRV_PW_OK, false), NODE_SRV_PW_NO_PANEL);
@@ -424,6 +514,7 @@ TEST_CASE(a_central_s_on_needs_the_card)
 
 int main(void)
 {
+    RUN(kat_posts_its_clock_before_its_keepalive_and_channel_ops_post_once);
     RUN(a_central_s_on_needs_the_card);
     RUN(board_4_before_4_44_has_no_controller_registers);
     RUN(srv_power_posts_on_and_off_with_its_target_and_pwrep_its_flag);
@@ -434,6 +525,8 @@ int main(void)
     RUN(each_servo_write_goes_to_its_post);
     RUN(lang_and_null_are_not_servo_writes);
     RUN(an_open_card_reads_arm_ask_and_acceptance_is_a_flag);
+    RUN(accept_posts_its_card_and_the_open_card_reads_safe_with_a_flag);
+    RUN(arm_and_accept_carry_the_centrals_address_and_nothing_else_does);
     RUN(board_4_reads_its_rail_from_power_and_board_3_from_supply);
     RUN(nothing_of_the_iomcu_before_its_identity);
     RUN(every_policy_state_encodes);

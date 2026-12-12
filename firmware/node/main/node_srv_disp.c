@@ -286,6 +286,10 @@ static void sdisp_task(void *arg)
         const nss_ev_t ev = nss_touch_step(&s_touch, down, x, y, now);
         node_srv_link_view(&s_v);
         (void)nss_trace_take(&s_trace, &s_v);
+        if (node_srv_link_take_peaks()) {
+            ESP_LOGI(TAG, "central: every peak reset");
+            nss_trace_reset_peaks(&s_trace);
+        }
         const uint32_t key = nss_link_key(&s_v);
         const uint16_t ask_key = (uint16_t)((s_v.ask.open ? 0x100u : 0u) | s_v.ask.seq);
         if (key != s_link_key || ask_key != s_ask_key) {

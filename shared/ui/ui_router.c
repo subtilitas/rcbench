@@ -255,7 +255,7 @@ ui_screen_id_t ui_router_parent(ui_screen_id_t id)
     if (s.opener != SCREEN_COUNT && ui_router_opens(s.opener, id)) {
         return s.opener;
     }
-    if (servo_fn_of_screen(id) != SERVO_FN_HUB) {
+    if (servo_fn_of_screen(id) != SERVO_FN_HUB || id == SCREEN_SERVO_NODE) {
         return SCREEN_SERVO;
     }
     return settings_screen_opens(id) ? SCREEN_SETUP : SCREEN_OVERVIEW;

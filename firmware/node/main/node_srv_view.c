@@ -71,6 +71,9 @@ static const char *const k_text[NSS_T_COUNT][2] = {
     [NSS_T_ASK_BOTH]    = { "ARMS MOTOR AND SERVO OUTPUTS", "MOTOR- UND SERVOAUSGÄNGE SCHARF" },
     [NSS_T_ASK_HOLD]    = { "HOLD 2s: ARM", "2s HALTEN: ARM" },
     [NSS_T_ASK_CANCEL]  = { "LET GO: CANCEL", "LOSLASSEN: ABBRUCH" },
+    [NSS_T_ACC_TITLE]   = { "ACCEPT THIS PANEL", "PANEL ANNEHMEN" },
+    [NSS_T_ACC_WHAT]    = { "ARMS NOTHING", "SCHALTET NICHTS SCHARF" },
+    [NSS_T_ACC_HOLD]    = { "HOLD 2s: ACCEPT", "2s HALTEN: ANNEHMEN" },
 };
 
 const char *nss_text(int id, uint8_t lang)
@@ -316,6 +319,7 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     m->ask = v->ask.open;
     m->ask_seq = v->ask.seq;
     m->ask_roles = v->ask.roles;
+    m->ask_accept = v->ask.accept;
     memcpy(m->ask_addr, v->ask.addr, sizeof m->ask_addr);
     m->ask_left_s = v->ask_left_s;
     m->data = v->pol.iomcu_lost ? NSS_DATA_LOST

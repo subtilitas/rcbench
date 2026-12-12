@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "rcnode.h"
@@ -47,6 +49,58 @@ rcnode_err_t rcnode_srv_body(const uint8_t *b, rcnode_srv_t *s);
  *         its last value.
  */
 rcnode_err_t rcnode_srv_pw_body(const uint8_t *b, rcnode_srv_pw_t *s);
+
+/**
+ * @brief Decode the body of an RCNODE_T_SRV_WIN whose type and length are
+ *        checked.
+ *
+ * @param b The RCNODE_SRV_WIN_LEN bytes.
+ * @param s Receives the packet, its header included.
+ * @return RCNODE_OK, or RCNODE_ERR_RANGE for a field the encoder refuses.
+ */
+rcnode_err_t rcnode_srv_win_body(const uint8_t *b, rcnode_srv_win_t *s);
+
+/**
+ * @brief Decode the body of an RCNODE_T_SRV_PASS whose type and length are
+ *        checked; every value is taken.
+ *
+ * @param b The RCNODE_SRV_PASS_LEN bytes.
+ * @param s Receives the packet, its header included.
+ */
+void rcnode_srv_pass_body(const uint8_t *b, rcnode_srv_pass_t *s);
+
+/**
+ * @brief The length of the servo role's operations from
+ *        RCNODE_OP_SRV_WINREP to RCNODE_OP_SRV_CMD.
+ *
+ * @param op RCNODE_OP_*.
+ * @return The bytes, op included; 0 for every other op.
+ */
+size_t rcnode_srv_ctl_len(uint8_t op);
+
+/**
+ * @brief Whether one of those operations is in range.
+ *
+ * @param c The write.
+ * @return true when it is, and for every other op.
+ */
+bool rcnode_srv_ctl_ok(const rcnode_ctl_t *c);
+
+/**
+ * @brief Write one of those operations' bytes after the op byte.
+ *
+ * @param c   The write; another op writes nothing.
+ * @param out The destination, rcnode_srv_ctl_len() bytes.
+ */
+void rcnode_srv_ctl_put(const rcnode_ctl_t *c, uint8_t *out);
+
+/**
+ * @brief Read one of those operations' bytes after the op byte.
+ *
+ * @param b The rcnode_srv_ctl_len() bytes; another op reads nothing.
+ * @param c Receives the fields; c->op is set.
+ */
+void rcnode_srv_ctl_get(const uint8_t *b, rcnode_ctl_t *c);
 
 /**
  * @brief Decode the body of an RCNODE_T_ANG_SET whose type and length are

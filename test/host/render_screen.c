@@ -57,6 +57,7 @@
 #include "render_hitec.h"
 #include "sense_link.h"
 #include "settings.h"
+#include "wireless_srv.h"
 #include "sense_limit_link.h"
 #include "sensors_pane.h"
 #include "sensors_rows.h"
@@ -84,6 +85,7 @@
 #include "splash_screen.h"
 #include "render_versions.h"
 #include "render_iomcu.h"
+#include "render_srvn.h"
 #include "outputs_screen.h"
 #include "picker_screen.h"
 #include "port_view.h"
@@ -2602,6 +2604,7 @@ static ui_screen_id_t id_of(const char *name)
         { "scan-code",  SCREEN_SCAN_CODE },
         { "about",      SCREEN_ABOUT },
         { "iomcu",      SCREEN_IOMCU },
+        { "servo-node", SCREEN_SERVO_NODE },
     };
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
         if (strcmp(name, k[i].name) == 0) {
@@ -5251,6 +5254,16 @@ static void pose_servo_views(ui_screen_id_t id, const char *view)
             if (strcmp(view, "servo-port-rbmod") == 0) {
                 prog_choice_set_far_minor(LINK_MINOR_CARRIER_PWM);
             }
+            /* With SERVO NODE ON and a board 4 node linked: NODE S1 to
+             * S9 beside the local entries. */
+            if (strcmp(view, "servo-port-node") == 0) {
+                static srv_view_t nv;
+                memset(&nv, 0, sizeof(nv));
+                nv.fresh = true;
+                nv.f.board = (uint8_t)OUTBIND_BOARD_RSN9;
+                settings_set(SET_SNODE_EN, 1.0f);
+                wireless_pane_set_srv(&nv);
+            }
             tap(SV_PORT_X, UI_BAND_H + SV_PORT_Y);
         } else if (strcmp(view, "servo-run") == 0
                    || strcmp(view, "servo-result") == 0
@@ -6029,6 +6042,7 @@ int main(int argc, char **argv)
     render_scanner_pose(view);
     render_about_pose(view);
     render_iomcu_pose(view);
+    render_srvn_pose(view);
     render_printer_pose(view);
     render_sbk_pose(view);
     /* Last: the guide opens over the screen as the poses left it. */
