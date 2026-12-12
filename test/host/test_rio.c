@@ -348,6 +348,27 @@ TEST_CASE(requests_run_in_order_to_a_nack_and_sessions_go_first)
     bad = write_req(2u, 1u);
     CHECK(!rio_submit(&g_r, &bad));
     CHECK(!rio_submit(NULL, &bad));
+    /* rio_req_ok() at the edges, the check a panel submission makes. */
+    CHECK(!rio_req_ok(&bad));                 /* mode 2 */
+    CHECK(!rio_req_ok(NULL));
+    rio_req_t edge = write_req(RIO_SESSION, 1u);
+    CHECK(rio_req_ok(&edge));
+    edge.op[0].offset = 23u;                  /* 23 + 9 = 32: the last */
+    CHECK(rio_req_ok(&edge));
+    edge.op[0].offset = 24u;
+    CHECK(!rio_req_ok(&edge));
+    edge = write_req(RIO_SESSION, 1u);
+    edge.op[0].count = 0u;
+    CHECK(!rio_req_ok(&edge));
+    edge.op[0].count = LINK_MAX_REGS;
+    CHECK(rio_req_ok(&edge));
+    edge.n = 2u;                              /* the second op empty */
+    CHECK(!rio_req_ok(&edge));
+    edge.n = RIO_OPS_MAX;
+    for (unsigned i = 0u; i < RIO_OPS_MAX; ++i) {
+        edge.op[i] = edge.op[0];
+    }
+    CHECK(rio_req_ok(&edge));
 }
 
 TEST_CASE(the_link_end_fails_what_waits_and_clears_the_snapshot)

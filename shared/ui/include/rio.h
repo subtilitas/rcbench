@@ -185,6 +185,15 @@ void rio_init(rio_t *r, const rio_tunnel_t *tun);
 void rio_link(rio_t *r, bool up, uint32_t gen);
 
 /**
+ * @brief Whether a request is well formed: n 1 to RIO_OPS_MAX, a mode of
+ *        rio_mode_t, each op's window 1 to LINK_MAX_REGS registers within a
+ *        page.
+ * @param req The request; NULL is not.
+ * @return true when rio_submit() takes it on a queue with room.
+ */
+bool rio_req_ok(const rio_req_t *req);
+
+/**
  * @brief Queue a request; a RIO_SESSION one before every RIO_SNAPSHOT one.
  * @param r   The context.
  * @param req The request: n 1 to RIO_OPS_MAX, each op's window within a

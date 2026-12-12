@@ -190,16 +190,24 @@ static bool op_ok(const rio_op_t *o)
            && (unsigned)o->offset + o->count <= LINK_MAX_REGS;
 }
 
-bool rio_submit(rio_t *r, const rio_req_t *req)
+bool rio_req_ok(const rio_req_t *req)
 {
-    if (r == NULL || req == NULL || req->n == 0u || req->n > RIO_OPS_MAX
-        || req->mode > RIO_SESSION || r->qn >= RIO_Q_MAX) {
+    if (req == NULL || req->n == 0u || req->n > RIO_OPS_MAX
+        || req->mode > RIO_SESSION) {
         return false;
     }
     for (uint8_t i = 0u; i < req->n; ++i) {
         if (!op_ok(&req->op[i])) {
             return false;
         }
+    }
+    return true;
+}
+
+bool rio_submit(rio_t *r, const rio_req_t *req)
+{
+    if (r == NULL || !rio_req_ok(req) || r->qn >= RIO_Q_MAX) {
+        return false;
     }
     /* A session's request goes behind the sessions waiting, before every
      * snapshot one. */

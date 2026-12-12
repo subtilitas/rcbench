@@ -86,8 +86,13 @@ static void rio_task(void *arg)
         rio_link(&s_rio, up, gen);
         static rio_req_t req;   /* off the task's stack */
         while (s_rio.qn < RIO_Q_MAX && xQueueReceive(s_q, &req, 0) == pdTRUE) {
-            if (!rio_submit(&s_rio, &req)) {
-                ESP_LOGW(TAG, "request refused");
+            if (!rio_submit(&s_rio, &req) && req.done != NULL) {
+                /* Not reached: panel_rio_submit() checked it.  The caller
+                 * still gets its end. */
+                rio_res_t res;
+                memset(&res, 0, sizeof(res));
+                res.status = SRV_TUN_NOT_SENT;
+                req.done(req.ctx, &req, &res);
             }
         }
         if (!up) {
@@ -137,7 +142,7 @@ void panel_rio_start(void)
 
 bool panel_rio_submit(const rio_req_t *req)
 {
-    if (s_q == NULL || req == NULL || req->n == 0u || req->n > RIO_OPS_MAX) {
+    if (s_q == NULL || !rio_req_ok(req)) {
         return false;
     }
     return xQueueSend(s_q, req, 0) == pdTRUE;

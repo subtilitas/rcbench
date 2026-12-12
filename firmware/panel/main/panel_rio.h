@@ -53,8 +53,10 @@ void panel_rio_start(void);
 
 /**
  * @brief Any task: queue a request, copied.  Its callback runs on `rio`.
- * @param req The request (rio_submit()'s rules).
- * @return false before the start, for a bad request, or while 4 wait.
+ * @param req The request: rio_req_ok() is checked here, so a request taken
+ *            always reaches its callback.
+ * @return false before the start, for a request rio_req_ok() refuses, or
+ *         while 4 wait.
  */
 bool panel_rio_submit(const rio_req_t *req);
 

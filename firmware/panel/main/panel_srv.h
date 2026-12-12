@@ -109,7 +109,9 @@ const uint8_t *panel_srv_blec_ext(const bleu_act_t *a);
  * @param ans Receives the answers.
  * @param got Receives their count.
  * @return srv_tun_status_t; SRV_TUN_NOT_SENT before panel_srv_start(),
- *         for a bad @p n, or while an earlier job is still in hand.
+ *         for a bad @p n, when the link's MTU fits no frame, or while an
+ *         earlier job is still in hand; SRV_TUN_TIMEOUT when the job has
+ *         not ended srv_tun_job_ms_max() + 1000ms after it was posted.
  */
 uint8_t panel_srv_tun_run(const rcnode_tun_frame_t *f, uint16_t n,
                           rcnode_tun_frame_t *ans, uint16_t *got);

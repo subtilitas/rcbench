@@ -20,18 +20,20 @@
  *   task passed within SRV_ALIVE_MS (100ms), the stream runs.  Its
  *   RCNODE_KA_* flags and clock are stamped at that send
  *   (srv_tun_build()), so a batch queued before a STOP never carries a
- *   flag older than the write.
+ *   flag older than the write.  A write the panel's own stack does not send
+ *   goes again; only an ATT error of the node ends the tunnel on the link.
  * - A tag 1 to 255 (rcnode_tun_tag_next()) names each write; an answer
  *   whose tag is not the write's in hand is late and dropped (counted).
  * - No answer within SRV_TUN_ANSWER_MS (1000ms) from the acknowledged
- *   write ends the job as SRV_TUN_TIMEOUT.  999ms is in time.  A write the
+ *   write ends the job as SRV_TUN_TIMEOUT.  999ms is in time; an answer
+ *   at 1000ms is TIMEOUT even when it comes before the next tick.  A write the
  *   host stack does not acknowledge ends it the same way after its own
  *   BLEU_WRITE_MS (1000ms); a write the node refuses (built before the
  *   tunnel) ends it as SRV_TUN_NONE and no SRV_TUN goes again on that link.
  * - BUSY (the node still runs an earlier batch) runs nothing: the same
  *   write goes again at the next KEEPALIVE while the first BUSY of it is
- *   younger than SRV_TUN_BUSY_MS (1000ms); then the job ends as
- *   SRV_TUN_BUSY.
+ *   younger than SRV_TUN_BUSY_MS (1000ms); at 1000ms the job ends as
+ *   SRV_TUN_BUSY, a retry not yet sent included.
  * - DONE with fewer answers than frames is a NACK (negative acknowledge),
  *   the node's last answer: the job ends DONE there.  REFUSED, NO ANSWER,
  *   DROPPED and CLOSED end it with the answers before.  Nothing is sent
@@ -70,6 +72,10 @@ extern "C" {
                                      acknowledged write: SRV_TUN_TIMEOUT */
 #define SRV_TUN_BUSY_MS   1000u /**< BUSY is sent again while its first is
                                      younger than this */
+#define SRV_TUN_ATT_BASE 0x100u /**< a write's status above this and below
+                                     SRV_TUN_ATT_END is the node's ATT
+                                     (attribute protocol) error */
+#define SRV_TUN_ATT_END  0x200u /**< the end of the ATT errors */
 /** @} */
 
 /** @brief How a job ended: the node's RCNODE_TUN_* status, then the
@@ -118,6 +124,7 @@ typedef struct {
     uint8_t  state;         /**< srv_tun_state_t */
     uint16_t chunk;         /**< frames of the write in hand */
     bool     went;          /**< a write of the job went */
+    bool     went_before;   /**< went before the write in flight */
     uint8_t  tag;           /**< the write's tag; the last one when idle */
     uint32_t acked_ms;      /**< when the write was acknowledged */
     uint32_t due_ms;        /**< when the write in hand became due */
@@ -132,6 +139,8 @@ typedef struct {
     uint32_t late;          /**< SRV_TANS of no write in hand, dropped */
     uint32_t bad;           /**< SRV_TANS that did not decode or fit */
     uint32_t busies;        /**< BUSY answers sent again */
+    uint32_t resends;       /**< writes the panel's stack did not send,
+                                 sent again */
     uint32_t ends[SRV_TUN_STATUS_COUNT]; /**< jobs ended, by status */
 } srv_tun_t;
 
@@ -165,10 +174,12 @@ bool srv_tun_due(const srv_tun_t *t);
  * @param ka    RCNODE_KA_* as the KEEPALIVE would carry them now.
  * @param ka_ms The panel's clock, low 16 bits, as the KEEPALIVE's.
  * @param mtu   The link's ATT MTU, 0 unknown (23).
+ * @param now_ms The clock: srv_tun_tick()'s limits are checked first, so
+ *               no write goes after its deadline.
  * @return The write's length, 0 when none is due.
  */
 uint16_t srv_tun_build(srv_tun_t *t, uint8_t ka, uint16_t ka_ms,
-                       uint16_t mtu);
+                       uint16_t mtu, uint32_t now_ms);
 
 /**
  * @brief The write srv_tun_build() made went to the central.
@@ -182,8 +193,11 @@ void srv_tun_sent(srv_tun_t *t, uint32_t now_ms);
  * @param t      The tunnel; NULL, or no write in flight, does nothing.
  * @param ok     Acknowledged.
  * @param status The status of a failure: BLEU_STATUS_TIMEOUT ends the job
- *               SRV_TUN_TIMEOUT, BLEU_STATUS_LOST SRV_TUN_LINK_END, any
- *               other (the node refused the op) SRV_TUN_NONE.
+ *               SRV_TUN_TIMEOUT, BLEU_STATUS_LOST SRV_TUN_LINK_END, an
+ *               ATT error of the node (above SRV_TUN_ATT_BASE, below
+ *               SRV_TUN_ATT_END) SRV_TUN_NONE; any other (the panel's own
+ *               stack did not send it) makes the write due again, within
+ *               the 1000ms it has been due.
  * @param now_ms The clock: the answer's 1000ms run from here.
  */
 void srv_tun_written(srv_tun_t *t, bool ok, uint16_t status,
@@ -232,6 +246,17 @@ void srv_tun_link(srv_tun_t *t, bool up);
  * @return The job with got and status set, or NULL.
  */
 srv_tun_job_t *srv_tun_take(srv_tun_t *t);
+
+/**
+ * @brief The longest a job of @p n frames can take before srv_tun.h's
+ *        limits end it: per write 1000ms due, 1000ms to the
+ *        acknowledgement, 1000ms to the answer, 1000ms of BUSY and one
+ *        more write of 3000ms.
+ * @param n   The frames.
+ * @param mtu The ATT MTU, 0 unknown (23).
+ * @return ms; 0 when not one frame fits the MTU.
+ */
+uint32_t srv_tun_job_ms_max(uint16_t n, uint16_t mtu);
 
 /**
  * @brief Whether SRV_TUN may go on this link: the node did not refuse it.

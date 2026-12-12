@@ -424,7 +424,8 @@ static bool send(srv_node_t *c, const rcnode_ctl_t *w, uint32_t now_ms)
 static bool tun_send(srv_node_t *c, const rcnode_ctl_t *w, uint32_t now_ms)
 {
     const uint16_t len = c->win_st == SRV_WINS_ON
-                             ? srv_tun_build(c->tun, w->ka, w->ka_ms, c->b.mtu) : 0u;
+                             ? srv_tun_build(c->tun, w->ka, w->ka_ms, c->b.mtu,
+                                           now_ms) : 0u;
     if (len == 0u || !bleu_send_ext(&c->b, len, now_ms)) {
         return false;
     }

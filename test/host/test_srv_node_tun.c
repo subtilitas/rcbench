@@ -192,7 +192,7 @@ TEST_CASE(the_stop_flag_is_stamped_and_a_queued_batch_stays_back)
     srv_tun_init(&g_tun);
     job(1u);
     CHECK(srv_tun_put(&g_tun, &g_job, g.now));
-    const uint16_t len = srv_tun_build(&g_tun, RCNODE_KA_STOP, 7u, 247u);
+    const uint16_t len = srv_tun_build(&g_tun, RCNODE_KA_STOP, 7u, 247u, g.now);
     CHECK_EQ(rcnode_dec_tun(g_tun.wire, len, &w), RCNODE_OK);
     CHECK_EQ(w.ka, RCNODE_KA_STOP);
 }

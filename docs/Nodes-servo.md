@@ -598,14 +598,15 @@ the writes (`shared/ui/srv_tun.c`):
 | jobs | one at a time, 1 to 144 link frames, sent as SRV_TUN writes of 18 frames (an ATT MTU of 246 or more; at a smaller MTU (MTU - 12) / 13); the next write waits for the answer before it |
 | when a write goes | only in the KEEPALIVE's slot: the control task passed within 100ms, the stream runs, a KEEPALIVE is due; the flags and the clock are stamped at that send |
 | answer | `RCNODE_T_SRV_TANS` with the write's tag (1 to 255, never 0); one with another tag is late and dropped; joined from 40-byte events, 243 bytes in 7 |
-| no answer | 1000ms after the acknowledged write: TIMEOUT; 999ms is in time |
+| no answer | 1000ms after the acknowledged write: TIMEOUT; 999ms is in time, an answer at 1000ms is TIMEOUT too |
 | a write that no KEEPALIVE takes | 1000ms after it became due: NOT SENT when nothing of the job went, else TIMEOUT |
-| BUSY 4 | the same write again at the next KEEPALIVE while its first BUSY is younger than 1000ms; then BUSY |
+| BUSY 4 | the same write again at the next KEEPALIVE while its first BUSY is younger than 1000ms; at 1000ms BUSY, and no retry goes after it |
 | DONE with fewer answers than frames | the last answer is a NACK: the job ends DONE |
 | REFUSED, NO ANSWER, DROPPED, CLOSED | the job ends with the answers before; nothing is sent again, so a write that was DROPPED is never repeated (it may have landed) |
 | a STOP of the panel (latched, touch dead, a STOP owed) | a write not yet sent is not sent: NOT SENT, or DROPPED when part of the job went; a job asked for while stopped ends NOT SENT; a write in flight waits for the node's answer |
 | the link's end | LINK END when a write of the job went, else NOT SENT |
-| the node refuses the SRV_TUN op | NONE; no SRV_TUN goes again on that link |
+| the node refuses the SRV_TUN op (an ATT error, 0x101 to 0x1FF) | NONE; no SRV_TUN goes again on that link |
+| the panel's own Bluetooth stack does not send a write (no buffer, busy) | the write goes again at the next KEEPALIVE, within the 1000ms it has been due |
 
 `rio` holds a `link_host_t` over a batch port (`link_batch_port()`,
 `shared/link/link_port.c`): a write or read of up to 32 registers is one
@@ -627,7 +628,11 @@ pass and keeps what it read. A snapshot whose last complete pass is 2500ms
 old or more is stale. Reads need a link the node accepted by a hold on
 its card: before that every pass ends CLOSED. Requests of up to 4 reads
 or writes wait 4 at most, sessions before snapshot reads; their result
-goes to a callback on `rio`.
+goes to a callback on `rio`. A request whose mode or register windows are
+out of range is refused when it is asked for, so every request taken
+reaches its callback. `rio` waits for a job as long as these limits can
+take at the link's MTU, 7000ms a write (`srv_tun_job_ms_max()`), and
+1000ms more; a job no write of which fits the MTU is not sent.
 
 Not measured: the time a job takes over the radio, and whether the
 negotiated MTU carries 18 frames.
