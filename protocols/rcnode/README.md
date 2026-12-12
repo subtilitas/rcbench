@@ -254,13 +254,13 @@ types only.
   MTU of 27 or more; the node sends it beside each servo frame once the
   central wrote SRV_PWREP on the link: the count of ON ends and refused
   OFFs (`seq_end`), the last one's result (`RCNODE_SPW_*`, 0 to 7), the
-  node's reason to refuse (`RCNODE_SPY_*`, 0 to 6), the IOmcu's NACK code
+  node's reason to refuse (`RCNODE_SPY_*`, 0 to 7), the IOmcu's NACK code
   and the target, POWER's PORT_WANT and BEC, the rail's set point in mV
   (board 4 RAIL_MV from protocol 4.44, board 3 SUPPLY SET_MV, 0 unread),
   board 4's STATE (0 to 10; 0xFF `RCNODE_SPS_NONE` on board 3, on board 4
   before 4.44 and before IDENTITY), REASON and
   CHECK, and the longest KEEPALIVE gap of the last full second in ms. The
-  encoder and the decoder refuse a result past 7, a why past 6 and a
+  encoder and the decoder refuse a result past 7, a why past 7 and a
   state past 10 but 0xFF.
 
 - **Servo channel stream.** `RCNODE_T_SRV_WIN` (0x52), 124 bytes, every

@@ -15,7 +15,7 @@
  * | RCNODE_OP_SRV_ARM | node_srv_post_arm(value, the central's address): the ARM card on the node's screen, armed only by its 2s hold (node_srv_ask.h) |
  * | RCNODE_OP_SRV_SAFE | node_srv_post_safe() |
  * | RCNODE_OP_SRV_PWREP | RCNODE_T_SRV_PW on this link from now on |
- * | RCNODE_OP_SRV_POWER | node_srv_post_power(): an ON judged as the screen's ON, an OFF owed at once |
+ * | RCNODE_OP_SRV_POWER | node_srv_post_power_ble(): an ON judged as the screen's ON, an OFF owed at once |
  * | RCNODE_OP_SRV_KAT | node_srv_post_keepalive() as SRV_KA, then node_srv_post_chan() with its clock |
  * | RCNODE_OP_SRV_WINREP, _SETMV, _SOURCE, _PEAKS, _CMD | node_srv_post_chan(): judged and done by `srv` (node_srv_win.h) |
  *
@@ -44,7 +44,7 @@ typedef struct {
     void (*arm)(uint16_t roles, const uint8_t addr[6]); /**< node_srv_post_arm() */
     void (*safe)(void);           /**< node_srv_post_safe() */
     void (*pwrep)(void);          /**< RCNODE_T_SRV_PW on this link from now on */
-    void (*power)(bool on, uint16_t what); /**< node_srv_post_power() */
+    void (*power)(bool on, uint16_t what); /**< node_srv_post_power_ble() */
     void (*chan)(const rcnode_ctl_t *c); /**< node_srv_post_chan(): the channel operations and KAT's clock */
 } node_srv_sink_t;
 
@@ -80,6 +80,18 @@ void node_srv_ka_gap_step(node_srv_ka_gap_t *g, uint32_t now);
  * @param g The tracker; NULL does nothing.
  */
 void node_srv_ka_gap_reset(node_srv_ka_gap_t *g);
+
+/**
+ * @brief The gate of a central's ON (SRV_POWER) on top of the screen's:
+ *        only an ARM held on the node's card for this BLE link accepts a
+ *        central (node_srv_pol_t's card).  The console's `srv ka on`
+ *        accepts the link for the heartbeat and the screen, never for a
+ *        central's ON, while it stands and after it ends.
+ * @param why  node_srv_pol_power_on()'s answer.
+ * @param card The BLE link took an ARM held on the card.
+ * @return why, or NODE_SRV_PW_NO_PANEL in its place.
+ */
+node_srv_pw_why_t node_srv_ble_on_why(node_srv_pw_why_t why, bool card);
 
 /**
  * @brief The view as RCNODE_T_SRV_PW carries it.

@@ -100,6 +100,7 @@ int nsr_note(const node_srv_view_t *v)
         case NODE_SRV_PW_OFF_OWED:      return NSR_N_OFF_OWED;
         case NODE_SRV_PW_NO_SUPPLY:     return NSR_N_NO_SUPPLY;
         case NODE_SRV_PW_SUPPLY_UNSET:  return NSR_N_SUP_UNSET;
+        case NODE_SRV_PW_ON_BUSY:       return NSR_N_ON_BUSY;
         default:                        return NSR_N_NO_PANEL;
         }
     case NODE_SRV_PWR_NACK: {
@@ -160,6 +161,7 @@ static const char *const k_note[NSR_N_COUNT][2] = {
     [NSR_N_SUP_OFF]      = { "PD MINI WENT OFF", "PD MINI GING AUS" },
     [NSR_N_PORTS_OFF]    = { "OFF REFUSED: PORTS OFF", "AUS ABGELEHNT: PORTS AUS" },
     [NSR_N_ALL_OFF]      = { "OFF REFUSED: ALL OFF", "AUS ABGELEHNT: ALLES AUS" },
+    [NSR_N_ON_BUSY]      = { "ON UNDER WAY", "EIN LÄUFT" },
 };
 
 size_t nsr_note_text(const node_srv_view_t *v, uint8_t lang, char *buf, size_t n)

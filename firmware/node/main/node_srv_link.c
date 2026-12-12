@@ -443,7 +443,12 @@ static void pump(void)
         case EV_PW_ON_BLE: {
             /* A central's ON (SRV_POWER, after the 2s hold on its own
              * screen) is judged as the screen's. */
-            const node_srv_pw_why_t why = node_srv_pol_power_on(&s_pol, now);
+            node_srv_pw_why_t why = node_srv_pol_power_on(&s_pol, now);
+            if (ev.kind == EV_PW_ON_BLE) {
+                /* Only the card accepts a central: the console's source
+                 * never does, while it stands or after. */
+                why = node_srv_ble_on_why(why, s_pol.card);
+            }
             ESP_LOGI(NODE_TAG, "srv: %s ON 0x%04X %s (%d)",
                      ev.kind == EV_PW_ON ? "screen" : "central", (unsigned)ev.value,
                      why == NODE_SRV_PW_OK ? "taken" : "refused", (int)why);
@@ -468,6 +473,9 @@ static void pump(void)
         /* Both belong to one link: the next central asks again. */
         atomic_store(&s_pw_rep, false);
         node_srv_ka_gap_reset(&s_ka_gap);
+        /* The console's source keeps the policy's link up: the card's
+         * acceptance of the central ends with the central's link. */
+        node_srv_pol_card_lost(&s_pol);
     }
     node_srv_chan_pump(ble_up, now);
     node_srv_ka_gap_step(&s_ka_gap, now);
@@ -1094,7 +1102,9 @@ void node_srv_link_poll_now(node_srv_row_t row)
 
 node_srv_pw_why_t node_srv_link_gate(uint32_t now)
 {
-    return node_srv_pol_power_on(&s_pol, now);
+    /* A central's ON rule: the card of its own link, never the console's
+     * source. */
+    return node_srv_ble_on_why(node_srv_pol_power_on(&s_pol, now), s_pol.card);
 }
 
 /**

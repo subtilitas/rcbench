@@ -67,7 +67,9 @@ void node_srv_link_took(uint8_t page, uint8_t off, uint8_t n, const uint16_t *re
 void node_srv_link_poll_now(node_srv_row_t row);
 
 /**
- * @brief The gate for anything but an OFF: node_srv_pol_power_on().
+ * @brief The gate for anything but an OFF: a central's ON rule,
+ *        node_srv_pol_power_on() and an ARM held on the card of this BLE
+ *        link (node_srv_ble_on_why()).
  * @param now The clock, ms.
  * @return NODE_SRV_PW_OK, or why not.
  */

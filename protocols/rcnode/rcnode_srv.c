@@ -100,7 +100,7 @@ rcnode_err_t rcnode_srv_body(const uint8_t *b, rcnode_srv_t *s)
  */
 static bool srv_pw_ok(const rcnode_srv_pw_t *s)
 {
-    return s->result <= RCNODE_SPW_ALL_OFF && s->why <= RCNODE_SPY_SUPPLY_UNSET
+    return s->result <= RCNODE_SPW_ALL_OFF && s->why <= RCNODE_SPY_ON_BUSY
            && (s->state <= RCNODE_SPS_MAX || s->state == RCNODE_SPS_NONE);
 }
 

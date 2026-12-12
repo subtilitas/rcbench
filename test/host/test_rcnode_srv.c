@@ -322,7 +322,9 @@ TEST_CASE(the_rail_packet_is_24_bytes_and_refuses_states_past_fault)
     r.result = RCNODE_SPW_ALL_OFF + 1u;
     CHECK_EQ(rcnode_enc_srv_pw(&r, b, sizeof b), 0u);
     r = rail();
-    r.why = RCNODE_SPY_SUPPLY_UNSET + 1u;
+    r.why = RCNODE_SPY_ON_BUSY;
+    CHECK_EQ(rcnode_enc_srv_pw(&r, b, sizeof b), RCNODE_SRV_PW_LEN);
+    r.why = RCNODE_SPY_ON_BUSY + 1u;
     CHECK_EQ(rcnode_enc_srv_pw(&r, b, sizeof b), 0u);
     r = rail();
     CHECK_EQ(rcnode_enc_srv_pw(&r, b, sizeof b), RCNODE_SRV_PW_LEN);
@@ -337,6 +339,8 @@ TEST_CASE(the_rail_packet_is_24_bytes_and_refuses_states_past_fault)
     CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_ERR_RANGE);
     b[7] = 7u;
     b[8] = 7u;
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);   /* ON_BUSY */
+    b[8] = 8u;
     CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_ERR_RANGE);
     CHECK_EQ(rcnode_decode(b, sizeof b - 1u, &p), RCNODE_ERR_LEN);
 }

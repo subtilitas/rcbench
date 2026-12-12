@@ -28,10 +28,10 @@
  * | PEAKS, the IOmcu's counts | the gate, PASS | the gate's reason, NO_PASS |
  * | CMD | the gate, a channel with SOURCE BENCH (or no PASS page) and a non-throttle slot bound, younger than 150ms | the gate's reason, NO_BENCH, STALE |
  *
- * The gate is the one node_srv_policy.h applies to the screen's ON and to
- * SRV_POWER's: a linked central whose ARM was held on the node's screen,
- * a KEEPALIVE within 300ms without STOP, the IOmcu answering, no all-off
- * write owed.  Every OFF (SRV_POWER OFF, SOURCE OFF, a lower set point) is
+ * The gate is SRV_POWER's ON rule (node_srv_ble_on_why()): a central
+ * whose ARM was held on the node's card on this BLE link (the console's
+ * keep-alive source never counts), a KEEPALIVE within 300ms without STOP,
+ * the IOmcu answering, no all-off write owed.  Every OFF (SRV_POWER OFF, SOURCE OFF, a lower set point) is
  * taken without it.
  *
  * SPDX-License-Identifier: MIT

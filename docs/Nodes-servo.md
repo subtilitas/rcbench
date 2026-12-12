@@ -165,8 +165,9 @@ is followed by RAIL 0. A PD mini the panel switched on stays on for the
 screen's RAIL OFF; the all-off writes of a STOP or a loss switch it off
 whatever switched it on. When RAIL reads 0 while the PD mini the screen
 switched on is on and no RAIL ON is under way (a trip, a clear by the
-IOmcu), the node writes SUPPLY OUTPUT 0 by itself. A second hold while a
-RAIL ON is under way does nothing.
+IOmcu), the node writes SUPPLY OUTPUT 0 by itself. An ON while another ON
+is under way, the screen's or a central's, is not sent: it ends refused,
+`REFUSED: ON UNDER WAY`, and the first goes on.
 
 Every ON write goes out once and is not repeated. An ON is refused on the
 node while the panel is not LINKED (STANDALONE, PANEL LOST, no KEEPALIVE
@@ -191,6 +192,7 @@ shows the refusal. A refusal replaces the band's title for 3s:
 | all-off writes or the screen's OFF owed | `REFUSED: OUTPUTS GOING OFF` |
 | board 3: SUPPLY not enabled or the PD mini silent | `REFUSED: NO PD MINI` |
 | board 3: SET_MV or SET_MA 0 | `REFUSED: PD MINI NOT SET` |
+| another ON under way | `REFUSED: ON UNDER WAY` |
 | board 3: SUPPLY NOT_ARMED with the heartbeat running | `REFUSED: PD MINI NOT SAVED` |
 | board 3: SUPPLY BAD_VALUE (a programming port holds it, the page off) | `REFUSED: PD MINI REFUSED ON` |
 | board 3: the wait ran out | `REFUSED: PD MINI NOT AT <V>` |
@@ -308,7 +310,11 @@ KEEPALIVE in the last 300ms, with a STOP latched, without the IOmcu, or
 while the all-off writes are owed. The end of a central's ON shows on the
 node's band as the screen's does (`REFUSED: NO PANEL` and the others).
 SRV_POWER arms nothing: on board 4 RAIL 1 needs the heartbeat, which runs
-only on an accepted link.
+only on an accepted link. A central's ON needs an ARM held on the node's
+card on that central's own link. The console's `srv ka on` accepts the
+link for the heartbeat and the screen, never for a central's ON, while it
+stands and after it ends; the card's acceptance ends with the central's
+link (`REFUSED: NO PANEL`).
 
 After SRV_PWREP the node sends `RCNODE_T_SRV_PW`, 24 bytes, beside each
 frame, every 100ms, until the link ends. The STREAM's seq counts both
@@ -317,7 +323,7 @@ packets.
 | Field | Content |
 | --- | --- |
 | seq_end | counts the ONs that ended and the OFFs refused, the screen's and a central's alike; wraps at 256 |
-| result, why, nack, what | the last of them: TAKEN 0, REFUSED 1 (why), NACK 2 (the IOmcu's NACK code), NO ANSWER 3, TIMEOUT 4, SUPPLY OFF 5, PORTS OFF 6, ALL OFF 7; why NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4, NO PD MINI 5, PD MINI NOT SET 6; what 0x8000 the rail or a port's bit, 0x4000 added when board 3's PD mini step ended it |
+| result, why, nack, what | the last of them: TAKEN 0, REFUSED 1 (why), NACK 2 (the IOmcu's NACK code), NO ANSWER 3, TIMEOUT 4, SUPPLY OFF 5, PORTS OFF 6, ALL OFF 7; why NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4, NO PD MINI 5, PD MINI NOT SET 6, ON UNDER WAY 7; what 0x8000 the rail or a port's bit, 0x4000 added when board 3's PD mini step ended it |
 | want, bec | POWER PORT_WANT and BEC, bit k port k |
 | set_mv | board 4 from protocol 4.44: POWER RAIL_MV; board 3: SUPPLY SET_MV; 0 unread |
 | state, reason, check | board 4 from protocol 4.44: POWER STATE (0 to 10), REASON and CHECK; board 3 and board 4 before 4.44 (no registers 6 to 12): state 0xFF, reason and check 0 |
@@ -370,8 +376,9 @@ of 6 bytes, IN1 first: PERIOD µs, MISSED (65535 at most), FRAMES (modulo
 65536).
 
 The channel writes, and who may make them. The gate is SRV_POWER's ON
-rule: a link with an ARM held on the node's card, a KEEPALIVE within 300ms
-without STOP, the IOmcu answering, no all-off write owed. Every OFF goes
+rule: an ARM held on the node's card on this Bluetooth LE link (the
+console's `srv ka on` never counts), a KEEPALIVE within 300ms without
+STOP, the IOmcu answering, no all-off write owed. Every OFF goes
 without it.
 
 | Write | Taken | Refused (op_why) | IOmcu write |

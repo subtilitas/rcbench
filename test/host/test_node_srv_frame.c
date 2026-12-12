@@ -453,9 +453,18 @@ TEST_CASE(kat_posts_its_clock_before_its_keepalive_and_channel_ops_post_once)
     CHECK_EQ(s_rec.ka, 1);
 }
 
+TEST_CASE(a_central_s_on_needs_the_card)
+{
+    CHECK_EQ(node_srv_ble_on_why(NODE_SRV_PW_OK, false), NODE_SRV_PW_NO_PANEL);
+    CHECK_EQ(node_srv_ble_on_why(NODE_SRV_PW_OK, true), NODE_SRV_PW_OK);
+    CHECK_EQ(node_srv_ble_on_why(NODE_SRV_PW_STOP, true), NODE_SRV_PW_STOP);
+    CHECK_EQ(node_srv_ble_on_why(NODE_SRV_PW_OFF_OWED, false), NODE_SRV_PW_OFF_OWED);
+}
+
 int main(void)
 {
     RUN(kat_posts_its_clock_before_its_keepalive_and_channel_ops_post_once);
+    RUN(a_central_s_on_needs_the_card);
     RUN(board_4_before_4_44_has_no_controller_registers);
     RUN(srv_power_posts_on_and_off_with_its_target_and_pwrep_its_flag);
     RUN(a_sink_without_the_rail_posts_takes_neither_rail_write);

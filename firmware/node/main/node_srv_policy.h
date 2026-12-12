@@ -119,6 +119,7 @@ typedef enum {
     NODE_SRV_PW_OFF_OWED,    /**< the all-off writes have not all been answered */
     NODE_SRV_PW_NO_SUPPLY,   /**< board 3: the SUPPLY page not enabled or the PD mini silent */
     NODE_SRV_PW_SUPPLY_UNSET, /**< board 3: SUPPLY's SET_MV or SET_MA is 0 */
+    NODE_SRV_PW_ON_BUSY,     /**< another ON is on its way (nsp_post_on()) */
 } node_srv_pw_why_t;
 
 /** @brief Events for the panel (SRV_EVENT), collected until taken. @{ */
@@ -137,6 +138,8 @@ typedef struct {
     uint16_t roles;           /**< the ARM value asked for or in force */
     bool     ble;             /**< a BLE central is connected */
     bool     accepted;        /**< this link took an ARM (the node's 2s hold), or the console's source stands */
+    bool     card;            /**< the BLE link took an ARM held on the node's card; never the console's
+                                   source: a central's ON needs it (node_srv_ble_on_why()) */
     bool     ka_seen;         /**< a KEEPALIVE since the last latch or start */
     bool     ka_stop;         /**< the last KEEPALIVE carried the STOP flag */
     uint32_t ka_ms;           /**< when the last KEEPALIVE came */
@@ -196,6 +199,13 @@ void node_srv_pol_keepalive(node_srv_pol_t *p, uint32_t now_ms, bool stop);
  * @param p The state.
  */
 void node_srv_pol_accept(node_srv_pol_t *p);
+
+/**
+ * @brief The BLE link itself ended (the console's source may still stand
+ *        in for it): the card's acceptance of that link ends.
+ * @param p The policy.
+ */
+void node_srv_pol_card_lost(node_srv_pol_t *p);
 
 /**
  * @brief STOP: SAFE, the all-off writes, no heartbeat, latched until an ARM
