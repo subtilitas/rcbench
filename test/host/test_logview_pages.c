@@ -292,7 +292,7 @@ TEST_CASE(pages_of_mixed_writers_run_newest_first_across_the_names)
     memset(&q, 0, sizeof(q));
     q.dir = LOG_PAGE_FROM;
     CHECK_EQ(pg_walk(set, LOG_VIEWER_MAX_FILES, &q), LOG_VIEWER_MAX_FILES);
-    CHECK_STR_EQ(set[0].name, "ATEST999.CSV");       /* 999 % 9 == 0 */
+    CHECK_STR_EQ(set[0].name, "ATEST999.CSV");       /* 999 mod 9 is 0 */
     CHECK_STR_EQ(set[1].name, "ESC998.CSV");
     CHECK_STR_EQ(set[2].name, "BENCH997.CSV");
     CHECK_STR_EQ(set[3].name, "RSRV996.CSV");
