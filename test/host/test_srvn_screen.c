@@ -264,7 +264,10 @@ TEST_CASE(a_lower_set_point_goes_at_once_a_raise_while_on_after_its_hold)
     CHECK_EQ(r.kind, SRVN_REQ_SETMV);
     CHECK_EQ(r.a, 4900u);
     CHECK_EQ(r.on, 0u);
-    tap_part(SRVN_P_MV_UP, 0);
+    tap_part(SRVN_P_MV_UP, 0);   /* 5000 again over the 4900 out */
+    r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_SETMV);
+    CHECK_EQ(r.a, 5000u);
     tap_part(SRVN_P_MV_UP, 0);   /* 5100: over the 5000 set */
     r = next();
     CHECK_EQ(r.kind, SRVN_REQ_NONE);
@@ -292,11 +295,10 @@ TEST_CASE(set_point_steps_stand_until_the_node_reads_them_back)
         srvn_screen_set_view(&v, t);
     }
     CHECK_EQ(srvn_screen_mv(), 4700u);
-    for (uint16_t want = 4900u; want >= 4700u; want = (uint16_t)(want - 100u)) {
-        const srvn_req_t r = next();
-        CHECK_EQ(r.kind, SRVN_REQ_SETMV);
-        CHECK_EQ(r.a, want);
-    }
+    const srvn_req_t r = next();       /* the last of the three queued */
+    CHECK_EQ(r.kind, SRVN_REQ_SETMV);
+    CHECK_EQ(r.a, 4700u);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
     /* The first read-back is not the last value: 4700 stands. */
     v.pw.set_mv = 4900u;
     srvn_screen_set_view(&v, t += 17u);
@@ -340,6 +342,36 @@ TEST_CASE(set_point_steps_stand_until_the_node_reads_them_back)
     }
     CHECK_EQ(srvn_screen_mv(), RCNODE_SMV_MAX);
     drain();
+}
+
+TEST_CASE(a_step_back_to_the_read_back_supersedes_the_write_out)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    tap_part(SRVN_P_TAB, SRVN_TAB_POWER);
+    /* UP then DOWN before a read-back: the queued 5100 goes, 5000 is
+     * written last. */
+    tap_part(SRVN_P_MV_UP, 0);
+    srvn_screen_set_view(&v, 1017u);
+    tap_part(SRVN_P_MV_DOWN, 0);
+    CHECK_EQ(srvn_screen_mv(), 5000u);
+    srvn_req_t r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_SETMV);
+    CHECK_EQ(r.a, 5000u);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
+    /* The 5100 already handed out: 5000 still follows it. */
+    tap_part(SRVN_P_MV_UP, 0);
+    CHECK_EQ(next().a, 5100u);
+    srvn_screen_set_view(&v, 1034u);
+    tap_part(SRVN_P_MV_DOWN, 0);
+    r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_SETMV);
+    CHECK_EQ(r.a, 5000u);
+    /* Read back, nothing out: a step there and back writes both. */
+    srvn_screen_set_view(&v, 1051u);
+    CHECK_EQ(srvn_screen_mv(), 5000u);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
 }
 
 TEST_CASE(a_raise_with_the_rail_off_goes_at_once)
@@ -758,6 +790,7 @@ int main(void)
     RUN(arm_is_a_2s_hold);
     RUN(a_lower_set_point_goes_at_once_a_raise_while_on_after_its_hold);
     RUN(set_point_steps_stand_until_the_node_reads_them_back);
+    RUN(a_step_back_to_the_read_back_supersedes_the_write_out);
     RUN(a_raise_with_the_rail_off_goes_at_once);
     RUN(the_source_list_opens_while_safe_and_its_rows_are_taps);
     RUN(a_source_while_armed_is_refused_with_its_reason);

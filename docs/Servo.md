@@ -2773,7 +2773,9 @@ hold each port's source, current, voltage and its button.
 | `HOLD 2s: ACTIVE PORTS ON` | 2s hold | every active port with a switch, without a BEC, that is off |
 
 A written set point stays on the keys until the node reads it back, so
-quick steps add up. The keys show the node's value again after 1500ms
+quick steps add up. A queued set point gives way to a later one, and a
+step back to the read-back value is written too, so the node ends at the
+value on the keys. The keys show the node's value again after 1500ms
 without the read-back, on a refused SRV_SETMV, on any OFF or SAFE, on a STOP,
 and when the link ends. Steps stay within 0.80V to 8.40V.
 

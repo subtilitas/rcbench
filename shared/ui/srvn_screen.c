@@ -350,10 +350,22 @@ static bool undone(const srvn_req_t *q, const srvn_req_t *off)
     }
 }
 
+/** @brief Every queued request of @p kind dropped. @param kind The kind. */
+static void drop_kind(srvn_req_kind_t kind)
+{
+    int n = 0;
+    for (int i = 0; i < sn.qn; ++i) {
+        if (sn.q[i].kind != (uint8_t)kind) {
+            sn.q[n++] = sn.q[i];
+        }
+    }
+    sn.qn = n;
+}
+
 /**
  * @brief Queue a request for the panel.  An OFF is kept apart as a flag or
  *        a mask, so it always fits and goes before every other request,
- *        and it drops the queued ONs it undoes; a port ON of several ports
+ *        and it drops the queued ONs it undoes; a set point replaces a queued one; a port ON of several ports
  *        keeps the ports the OFF leaves.  Another request that finds the
  *        queue full is dropped.
  * @param kind srvn_req_kind_t.  @param on Its on.  @param a Its a.
@@ -364,6 +376,9 @@ static void ask(srvn_req_kind_t kind, uint8_t on, uint16_t a)
     if (!srvn_req_is_off(&r)) {
         if (kind == SRVN_REQ_ARM) {
             sn.arm_asked = true;
+        }
+        if (kind == SRVN_REQ_SETMV) {
+            drop_kind(SRVN_REQ_SETMV);   /* the last set point wins */
         }
         if (sn.qn < SN_QUEUE) {
             sn.q[sn.qn++] = r;
@@ -477,10 +492,10 @@ static void mv_step(bool up)
         return;
     }
     sn.mv_raise = false;
-    if (sn.mv != set) {
+    /* Back at the read-back with a write still out: the node's value is
+     * written again, so the node ends at the keys' value. */
+    if (sn.mv != set || sn.mv_pend) {
         mv_ask();
-    } else {
-        sn.mv_pend = false;   /* back at the node's value */
     }
 }
 

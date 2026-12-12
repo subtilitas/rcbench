@@ -2941,7 +2941,10 @@ je Port Quelle, Strom, Spannung und seinen Knopf.
 | `2s HALTEN: AKTIVE PORTS EIN` | 2s Halten | jeder aktive Port mit Schalter, ohne BEC, der aus ist |
 
 Ein geschriebener Sollwert bleibt auf den Tasten, bis das Modul ihn
-zurückliest; schnelle Schritte zählen so zusammen. Die Tasten zeigen
+zurückliest; schnelle Schritte zählen so zusammen. Ein wartender Sollwert
+weicht einem späteren, und ein Schritt zurück auf den zurückgelesenen Wert
+wird ebenfalls geschrieben, so endet das Modul beim Wert auf den Tasten.
+Die Tasten zeigen
 wieder den Wert des Moduls nach 1500ms ohne Rücklesen, bei einem
 abgelehnten SRV_SETMV, bei jedem AUS oder SAFE, bei einem STOP und am
 Ende der Verbindung. Die Schritte bleiben zwischen 0.80V und 8.40V.
