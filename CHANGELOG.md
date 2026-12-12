@@ -23,7 +23,8 @@ history is in git.
   peaks are taken on any link; a raise needs SRV_POWER's ON rule and, with
   the rail on, the central's hold flag; a SOURCE other than OFF needs a
   SAFE bench; a CMD reaches BENCH channels only, once CHAN_CFG and
-  CHAN_CFG_HI are read, and is not written after 150ms. After a SOURCE
+  CHAN_CFG_HI are read, and no frame of it, first or later, nor a
+  retry, goes after 150ms. After a SOURCE
   that is not taken whole the next SOURCE waits for a new PASS read. `RCNODE_CTL_MAX` is 19 bytes.
 - The panel's servo node client asks for the stream once a link, sends
   SRV_KAT to a node that took it and SRV_KA to one built before, joins the

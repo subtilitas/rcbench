@@ -239,10 +239,38 @@ static void do_chan(const nsw_op_t *o, uint32_t now)
     nsw_end(&s_win, o->op, res, why);
 }
 
+/** @brief nsw_cmd_send()'s clock.  @param ctx Not used.  @return ms. */
+static uint32_t cmd_now(void *ctx)
+{
+    (void)ctx;
+    return now_ms();
+}
+
 /**
- * @brief The last CMD: judged, then each run of neighbouring registers on
- *        CHANNELS and CHANNELS_HI in one write.  A CMD taken whole is not
- *        counted as an end; a refused or failed one is.
+ * @brief nsw_cmd_send()'s request: written and kept, no retry past the
+ *        CMD's deadline.
+ * @param ctx The CMD's arrival, a uint32_t.
+ * @param page The page.  @param off The first register.
+ * @param n The count.  @param regs The values.
+ * @param why Receives the NACK's code.
+ * @return RCNODE_SOR_*.
+ */
+static uint8_t cmd_write(void *ctx, uint8_t page, uint8_t off, uint8_t n,
+                         const uint16_t *regs, uint8_t *why)
+{
+    const uint32_t at = *(const uint32_t *)ctx;
+    const uint8_t res = node_srv_link_write_until(page, off, n, regs, why,
+                                                  at + RCNODE_CMD_STALE_MS);
+    if (res == RCNODE_SOR_TAKEN) {
+        node_srv_link_took(page, off, n, regs);
+    }
+    return res;
+}
+
+/**
+ * @brief The last CMD: judged, then written by nsw_cmd_send(), which
+ *        judges its age again before each request.  A CMD taken whole is
+ *        not counted as an end; a refused, stale or failed one is.
  * @param now The clock.
  */
 static void do_cmd(uint32_t now)
@@ -250,7 +278,7 @@ static void do_cmd(uint32_t now)
     uint16_t cmd[RCNODE_SRV_CH];
     taskENTER_CRITICAL(&s_cmd_mux);
     memcpy(cmd, s_cmd, sizeof cmd);
-    const uint32_t at = s_cmd_at;
+    uint32_t at = s_cmd_at;
     s_cmd_done = s_cmd_seq;
     taskEXIT_CRITICAL(&s_cmd_mux);
     s_cmd_ms = now;
@@ -263,30 +291,7 @@ static void do_cmd(uint32_t now)
     }
     nsw_cmd_at_t to[RCNODE_SRV_CH];
     (void)nsw_cmd_channels(v, to);
-    static const uint8_t k_pages[2] = { LINK_PAGE_CHANNELS, LINK_PAGE_CHANNELS_HI };
-    uint8_t res = RCNODE_SOR_TAKEN;
-    for (unsigned p = 0; p < 2u && res == RCNODE_SOR_TAKEN; ++p) {
-        uint16_t regs[LINK_CH_COUNT];
-        uint8_t have = 0u;
-        for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
-            if ((mask & (1u << k)) != 0u && to[k].page == k_pages[p]) {
-                regs[to[k].reg] = cmd[k];
-                have |= (uint8_t)(1u << to[k].reg);
-            }
-        }
-        for (unsigned r = 0; r < LINK_CH_COUNT && res == RCNODE_SOR_TAKEN;) {
-            if ((have & (1u << r)) == 0u) {
-                ++r;
-                continue;
-            }
-            unsigned e = r;
-            while (e + 1u < LINK_CH_COUNT && (have & (1u << (e + 1u))) != 0u) {
-                ++e;
-            }
-            res = write_keep(k_pages[p], (uint8_t)r, (uint8_t)(e - r + 1u), &regs[r], &why);
-            r = e + 1u;
-        }
-    }
+    const uint8_t res = nsw_cmd_send(to, mask, cmd, at, cmd_write, cmd_now, &at, &why);
     if (res != RCNODE_SOR_TAKEN) {
         nsw_end(&s_win, RCNODE_OP_SRV_CMD, res, why);
     }

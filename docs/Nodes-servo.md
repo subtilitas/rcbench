@@ -390,7 +390,7 @@ without it.
 | SRV_SOURCE PASS-THROUGH or BENCH | the gate, SAFE | the gate's reason; ARMED 5: the node or the IOmcu ARMED | as SOURCE OFF |
 | SRV_PEAKS 0x01 | always | | none: the node's screen resets its peaks |
 | SRV_PEAKS 0x02 | the gate, PASS | the gate's reason; NO PASS 8 | PASS_STAT RESET 1 |
-| SRV_CMD | the gate; CHAN_CFG and CHAN_CFG_HI read; a CMD younger than 150ms when its turn comes | the gate's reason; NO BENCH 9: no channel of it is SOURCE BENCH with a non-throttle slot bound; STALE 10 | CHANNELS or CHANNELS_HI, the slot's first channel, one write a run of neighbouring registers |
+| SRV_CMD | the gate; CHAN_CFG and CHAN_CFG_HI read; a CMD younger than 150ms when its turn comes | the gate's reason; NO BENCH 9: no channel of it is SOURCE BENCH with a non-throttle slot bound; STALE 10 | CHANNELS or CHANNELS_HI, the slot's first channel, one link frame for up to 4 neighbouring registers |
 
 The gate's reasons: NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4. The IOmcu
 takes SOURCE while SAFE only: a SOURCE OFF while ARMED reaches it and is
@@ -401,7 +401,10 @@ ANSWER; a CMD replaces the one before it and goes to the IOmcu at most
 every 20ms. A CMD taken whole is not counted in op_seq. The IOmcu takes
 SOURCE's 9 registers in more than one link frame: a SOURCE that ends with
 a NACK or no answer may stand in part, so the next SOURCE waits until PASS
-was read again and builds on what the IOmcu holds. A CMD that is not
+was read again and builds on what the IOmcu holds. A CMD's age is judged
+again before each of its link frames, and a frame is not sent again after
+150ms: a CMD that turns 150ms old part way sends no further frame, keeps
+the frames already taken and ends REFUSED, STALE 10. A CMD that is not
 written leaves the IOmcu's last command in force. The writes give way to
 CONTROL, the screen's OFF and the all-off writes as the poll's reads do.
 

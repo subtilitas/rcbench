@@ -413,7 +413,7 @@ offen. Jedes AUS geht ohne das Tor.
 | SRV_SOURCE PASS-THROUGH oder BENCH | das Tor, SAFE | der Grund des Tors; ARMED 5: Modul oder IOmcu ARMED | wie SOURCE OFF |
 | SRV_PEAKS 0x01 | immer | | keiner: der Bildschirm des Moduls setzt seine Spitzen zurück |
 | SRV_PEAKS 0x02 | das Tor, PASS | der Grund des Tors; NO PASS 8 | PASS_STAT RESET 1 |
-| SRV_CMD | das Tor; CHAN_CFG und CHAN_CFG_HI gelesen; ein CMD jünger als 150ms, wenn es an der Reihe ist | der Grund des Tors; NO BENCH 9: kein Kanal davon ist SOURCE BENCH mit einem gebundenen Slot, der kein Gas ist; STALE 10 | CHANNELS oder CHANNELS_HI, der erste Kanal des Slots, ein Write je Folge benachbarter Register |
+| SRV_CMD | das Tor; CHAN_CFG und CHAN_CFG_HI gelesen; ein CMD jünger als 150ms, wenn es an der Reihe ist | der Grund des Tors; NO BENCH 9: kein Kanal davon ist SOURCE BENCH mit einem gebundenen Slot, der kein Gas ist; STALE 10 | CHANNELS oder CHANNELS_HI, der erste Kanal des Slots, ein Link-Frame für bis zu 4 benachbarte Register |
 
 Die Gründe des Tors: NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4. Der IOmcu
 nimmt SOURCE nur im Zustand SAFE: ein SOURCE OFF im Zustand ARMED erreicht
@@ -425,8 +425,11 @@ höchstens alle 20ms an den IOmcu. Ein ganz angenommenes CMD zählt nicht in
 op_seq. Der IOmcu nimmt die 9 Register von SOURCE in mehr als einem
 Link-Frame: ein SOURCE, das mit NACK oder ohne Antwort endet, kann zum Teil
 stehen, also wartet das nächste SOURCE, bis PASS wieder gelesen ist, und
-baut auf dem auf, was der IOmcu hält. Ein nicht geschriebenes CMD lässt das letzte Kommando des IOmcu
-stehen. Die Writes weichen CONTROL, dem AUS des Bildschirms und den
+baut auf dem auf, was der IOmcu hält. Das Alter eines CMD wird vor jedem
+seiner Link-Frames neu geprüft, und nach 150ms geht kein Frame erneut: ein
+CMD, das unterwegs 150ms alt wird, sendet keinen weiteren Frame, behält die
+schon angenommenen und endet als REFUSED, STALE 10. Ein nicht
+geschriebenes CMD lässt das letzte Kommando des IOmcu stehen. Die Writes weichen CONTROL, dem AUS des Bildschirms und den
 Aus-Schreibvorgängen wie die Lesevorgänge der Abfrage.
 
 Raten, aus den Paketgrößen berechnet: 124 Bytes x 20/s = 2.480B/s,
