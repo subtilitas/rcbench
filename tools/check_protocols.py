@@ -688,6 +688,27 @@ ASSERTED = {
             "((NODE_SRV_EV_STOP | NODE_SRV_EV_KA_LOST | NODE_SRV_EV_BLE_LOST"
             " | NODE_SRV_EV_IOMCU_LOST | NODE_SRV_EV_ARM_FAILED"
             " | NODE_SRV_EV_ARMED) & RCNODE_SEV_ASK_END) == 0",
+            # The rail packet: SRV_POWER's targets, the switch's ends and
+            # the policy's reasons, and board 4's last STATE.
+            "NODE_SRV_PW_RAIL == RCNODE_SPT_RAIL"
+            " && LINK_PW_PORT_ALL == RCNODE_SPT_PORTS",
+            "(int)NODE_SRV_PWR_TAKEN == (int)RCNODE_SPW_TAKEN"
+            " && (int)NODE_SRV_PWR_REFUSED == (int)RCNODE_SPW_REFUSED"
+            " && (int)NODE_SRV_PWR_NACK == (int)RCNODE_SPW_NACK"
+            " && (int)NODE_SRV_PWR_NO_ANSWER == (int)RCNODE_SPW_NO_ANSWER"
+            " && (int)NODE_SRV_PWR_TIMEOUT == (int)RCNODE_SPW_TIMEOUT"
+            " && (int)NODE_SRV_PWR_SUPPLY_OFF == (int)RCNODE_SPW_SUPPLY_OFF"
+            " && (int)NODE_SRV_PWR_PORTS_OFF == (int)RCNODE_SPW_PORTS_OFF"
+            " && (int)NODE_SRV_PWR_ALL_OFF == (int)RCNODE_SPW_ALL_OFF",
+            "(int)NODE_SRV_PW_OK == (int)RCNODE_SPY_OK"
+            " && (int)NODE_SRV_PW_NO_PANEL == (int)RCNODE_SPY_NO_PANEL"
+            " && (int)NODE_SRV_PW_STOP == (int)RCNODE_SPY_STOP"
+            " && (int)NODE_SRV_PW_NO_IOMCU == (int)RCNODE_SPY_NO_IOMCU"
+            " && (int)NODE_SRV_PW_OFF_OWED == (int)RCNODE_SPY_OFF_OWED"
+            " && (int)NODE_SRV_PW_NO_SUPPLY == (int)RCNODE_SPY_NO_SUPPLY"
+            " && (int)NODE_SRV_PW_SUPPLY_UNSET == (int)RCNODE_SPY_SUPPLY_UNSET"
+            " && (int)NODE_SRV_PW_ON_BUSY == (int)RCNODE_SPY_ON_BUSY",
+            "LINK_PW_STATE_FAULT == RCNODE_SPS_MAX",
         ),
         # The balance report's flags are shared/vibe's, bit for bit.
         "firmware/node/main/node_bal.c": (
