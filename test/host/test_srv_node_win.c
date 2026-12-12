@@ -137,6 +137,30 @@ TEST_CASE(a_stall_while_safe_is_no_error_and_refuses_arm)
     CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_OK);
 }
 
+TEST_CASE(an_arm_owed_goes_no_more_once_the_stream_is_stale)
+{
+    /* Codex #1156: ARM asked with a fresh stream, held behind a slow write
+     * until the stream was 300ms old. */
+    static rig_t g;
+    up_streaming(&g, 50u, 1u);
+    run_framed(&g, 200u, RCNODE_SRV_SAFE);
+    g.stream_hold = true;
+    run_framed(&g, 230u - (g.now - g.stream_last), RCNODE_SRV_SAFE);
+    g.wr_delay = 100u;
+    for (unsigned t = 0; t < 60u && !g.wr_held; ++t) {
+        run_framed(&g, 1u, RCNODE_SRV_SAFE);
+    }
+    CHECK(g.wr_held);
+    CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_OK);   /* fresh when asked */
+    clear_writes(&g);
+    const uint32_t refused = g.c.arm_refused;
+    run_framed(&g, 300u, RCNODE_SRV_SAFE);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 0u);
+    CHECK_EQ(g.c.arm_refused, refused + 1u);
+    CHECK_EQ(g.c.arm_why, SRV_ARM_NO_NODE);
+    CHECK(!g.c.arm_due);
+}
+
 TEST_CASE(offs_go_before_the_keepalive_and_are_owed_again)
 {
     static rig_t g;
@@ -331,6 +355,7 @@ int main(void)
     RUN(an_older_node_keeps_ka_and_takes_no_channel_write);
     RUN(a_stall_while_armed_is_one_error_and_ten_a_second_is_none);
     RUN(a_stall_while_safe_is_no_error_and_refuses_arm);
+    RUN(an_arm_owed_goes_no_more_once_the_stream_is_stale);
     RUN(offs_go_before_the_keepalive_and_are_owed_again);
     RUN(ons_and_channel_writes_go_once_in_their_order);
     RUN(a_stop_drops_the_ons_owed_and_keeps_the_offs);

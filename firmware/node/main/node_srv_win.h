@@ -26,7 +26,7 @@
  * | SOURCE PASS-THROUGH or BENCH | the gate, SAFE | the gate's reason, ARMED |
  * | PEAKS, the node's peaks | always | |
  * | PEAKS, the IOmcu's counts | the gate, PASS | the gate's reason, NO_PASS |
- * | CMD | the gate, a channel with SOURCE BENCH (or no PASS page) and a non-throttle slot bound, younger than 150ms | the gate's reason, NO_BENCH, STALE |
+ * | CMD | the gate, CHAN_CFG and CHAN_CFG_HI read, a channel with SOURCE BENCH (or no PASS page) and a non-throttle slot bound, younger than 150ms | the gate's reason, NO_BENCH, STALE |
  *
  * The gate is SRV_POWER's ON rule (node_srv_ble_on_why()): a central
  * whose ARM was held on the node's card on this BLE link (the console's
@@ -73,6 +73,8 @@ typedef struct {
     uint8_t  op_why;    /**< its RCNODE_SOY_* or NACK code */
     nsw_op_t fifo[NSW_FIFO]; /**< waiting, oldest first */
     uint8_t  n;         /**< in fifo */
+    bool     src_wait;  /**< a SOURCE ended untaken: the next waits for PASS */
+    uint16_t src_gen;   /**< the view's pass_gen when it ended */
 } nsw_t;
 
 /**
@@ -122,6 +124,27 @@ bool nsw_push(nsw_t *w, uint8_t op, uint8_t a, uint16_t b);
  * @return false with none waiting, or a NULL argument.
  */
 bool nsw_pop(nsw_t *w, nsw_op_t *out);
+
+/**
+ * @brief A SOURCE write ended without its ACK (a NACK or no answer).  The
+ *        IOmcu takes the 9 registers in more than one link frame, so some
+ *        of them may have been taken: the view's SOURCE is not known
+ *        until PASS is read again, and the next SOURCE waits for that
+ *        read (nsw_waits()).
+ * @param w   The state; NULL does nothing.
+ * @param gen The view's pass_gen now.
+ */
+void nsw_source_failed(nsw_t *w, uint16_t gen);
+
+/**
+ * @brief Whether the oldest operation waits: a SOURCE after an untaken one,
+ *        until PASS was read again (the view's pass_gen moved), while the
+ *        IOmcu is taken and serves PASS.  The wait ends with that read.
+ * @param w The state.
+ * @param v The view.
+ * @return true while it waits; false for NULL.
+ */
+bool nsw_waits(nsw_t *w, const node_srv_view_t *v);
 
 /**
  * @brief An operation ended: op_seq moves on and the packet names it.
@@ -218,7 +241,8 @@ typedef struct {
 /**
  * @brief The channels a CMD may drive: SOURCE BENCH (every channel on an
  *        IOmcu without PASS) with a slot bound whose driver is not a
- *        throttle; and where each one's command goes.
+ *        throttle; and where each one's command goes.  None until CHAN_CFG
+ *        and CHAN_CFG_HI are read: before, a PWM slot's ROLE is unknown.
  * @param v  The view.
  * @param at Receives RCNODE_SRV_CH entries; NULL is allowed.
  * @return Bit k for channel k.

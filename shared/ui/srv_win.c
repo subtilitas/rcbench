@@ -31,7 +31,7 @@ void srv_asm_drop(srv_asm_t *a)
 }
 
 bool srv_asm_feed(srv_asm_t *a, const uint8_t *data, size_t len,
-                  const uint8_t **out, size_t *n)
+                  uint16_t off, uint16_t note, const uint8_t **out, size_t *n)
 {
     if (a == NULL || data == NULL || out == NULL || n == NULL || len == 0u) {
         return false;
@@ -39,7 +39,7 @@ bool srv_asm_feed(srv_asm_t *a, const uint8_t *data, size_t len,
     if (a->have != 0u) {
         const size_t left = (size_t)a->want - a->have;
         const size_t next = left < SRV_WIN_SLICE ? left : SRV_WIN_SLICE;
-        if (len == next) {
+        if (note == a->note && off == a->have && len == next) {
             memcpy(a->buf + a->have, data, len);
             a->have = (uint8_t)(a->have + len);
             if (a->have < a->want) {
@@ -51,15 +51,19 @@ bool srv_asm_feed(srv_asm_t *a, const uint8_t *data, size_t len,
             ++a->joined;
             return true;
         }
-        /* A slice missing: the part goes, this slice starts again. */
+        /* A slice missing: the part goes. */
         ++a->broken;
         a->have = 0u;
+    }
+    if (off != 0u) {
+        return false;   /* the rest of a notification whose start is gone */
     }
     const size_t want = rcnode_len(data[0]);
     if (want > SRV_WIN_SLICE && want <= sizeof(a->buf) && len == SRV_WIN_SLICE) {
         memcpy(a->buf, data, len);
         a->have = (uint8_t)len;
         a->want = (uint8_t)want;
+        a->note = note;
         return false;
     }
     /* One slice: a short packet, or bytes the decoder judges. */

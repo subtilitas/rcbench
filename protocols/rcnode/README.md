@@ -40,8 +40,10 @@ server on its own Bluetooth stack. The caller moves the bytes.
   channel packets are longer: `RCNODE_T_SRV_PASS` 62 bytes (MTU 65) and
   `RCNODE_T_SRV_WIN` 124 bytes (`RCNODE_PKT_LONG`, MTU 127). The node and
   the panel ask for an MTU of 247. The panel's host cuts a notification
-  into events of 40 bytes; every packet of `RCNODE_PKT_MAX` or less is one
-  event, the two longer ones are joined again (`shared/ui/srv_win.h`).
+  into events of 40 bytes, each with its offset and the notification's
+  number; every packet of `RCNODE_PKT_MAX` or less is one event, the two
+  longer ones are joined again from one notification's events
+  (`shared/ui/srv_win.h`).
 - The service and characteristic UUIDs (universally unique identifiers)
   share the base `72636265-6E63-6800-XXXX-000000000000`. The first 7 bytes
   spell "rcbench" in ASCII.

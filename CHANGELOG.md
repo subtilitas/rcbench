@@ -22,15 +22,18 @@ history is in git.
   judged on the node: a lower set point, SOURCE OFF and the node's own
   peaks are taken on any link; a raise needs SRV_POWER's ON rule and, with
   the rail on, the central's hold flag; a SOURCE other than OFF needs a
-  SAFE bench; a CMD reaches BENCH channels only and is not written after
-  150ms. `RCNODE_CTL_MAX` is 19 bytes.
+  SAFE bench; a CMD reaches BENCH channels only, once CHAN_CFG and
+  CHAN_CFG_HI are read, and is not written after 150ms. After a SOURCE
+  that is not taken whole the next SOURCE waits for a new PASS read. `RCNODE_CTL_MAX` is 19 bytes.
 - The panel's servo node client asks for the stream once a link, sends
   SRV_KAT to a node that took it and SRV_KA to one built before, joins the
-  window packet from the host's 40-byte events, and keeps the model the
+  window packet from the host's 40-byte events (each carries its
+  offset and the notification's number), and keeps the model the
   SERVO NODE screens read (`shared/ui/srv_win.c`): freshness, gaps by the
   packet number, packets a second, the round trip and per-channel peaks.
   A stream 300ms old while the node is ARMED is one error, REMOTE SERVO
-  NODE LOST WHILE ARMED: SAFE and every output off. Rail, port, set point,
+  NODE LOST WHILE ARMED: SAFE and every output off. An ARM owed is
+  dropped when the stream goes stale before it is sent. Rail, port, set point,
   source, peak and command writes are owed for the screens; every OFF goes
   before the KEEPALIVE and again after a timed-out write, and a stop of
   the panel drops every ON still owed. The 20 packets a

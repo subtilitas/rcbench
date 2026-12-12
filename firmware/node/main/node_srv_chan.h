@@ -7,7 +7,8 @@
  * node_srv_chan.c sends RCNODE_T_SRV_WIN every 50ms or 100ms and
  * RCNODE_T_SRV_PASS every 500ms after RCNODE_OP_SRV_WINREP, from the pump.
  * A SETMV, SOURCE or PEAKS waits in a queue of NSW_FIFO and is judged when
- * the task gives it a turn; a CMD replaces the one before it and goes at
+ * the task gives it a turn; after a SOURCE that was not taken whole the
+ * next SOURCE waits until PASS was read again (nsw_waits()); a CMD replaces the one before it and goes at
  * most every NODE_SRV_CMD_MIN_MS.  Its writes go through
  * node_srv_link_write() and give way to CONTROL, the screen's OFF and the
  * all-off writes as the poll's reads do.  Every function but

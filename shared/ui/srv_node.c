@@ -263,10 +263,12 @@ bool srv_node_frame_live(const rcnode_srv_t *f)
  * @param c      The controller.
  * @param data   The bytes.
  * @param len    Their count.
+ * @param off    The slice's offset in its notification (the event's h2).
+ * @param note   The notification's number (the event's h3).
  * @param now_ms The arrival.
  */
 static void take_stream(srv_node_t *c, const uint8_t *data, size_t len,
-                        uint32_t now_ms)
+                        uint16_t off, uint16_t note, uint32_t now_ms)
 {
     if (!c->info_ok) {
         ++c->unread;
@@ -274,7 +276,7 @@ static void take_stream(srv_node_t *c, const uint8_t *data, size_t len,
     }
     const uint8_t *pkt = NULL;
     size_t n = 0u;
-    if (!srv_asm_feed(&c->as, data, len, &pkt, &n)) {
+    if (!srv_asm_feed(&c->as, data, len, off, note, &pkt, &n)) {
         return;
     }
     rcnode_pkt_t p;
@@ -314,7 +316,7 @@ static void take_stream(srv_node_t *c, const uint8_t *data, size_t len,
 void srv_node_event(srv_node_t *c, const bleu_evt_t *e, uint32_t now_ms)
 {
     if (c != NULL && rnode_event(&c->core, e, now_ms)) {
-        take_stream(c, e->data, e->len, now_ms);
+        take_stream(c, e->data, e->len, e->h2, e->h3, now_ms);
     }
 }
 
@@ -586,6 +588,12 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
     }
     if (off_due(c, now_ms)) {
         return true;
+    }
+    if (c->arm_due && c->win_st == SRV_WINS_ON && !srv_win_fresh(&c->wm, now_ms)) {
+        /* The stream went stale while the ARM waited: it goes no more. */
+        c->arm_due = false;
+        ++c->arm_refused;
+        c->arm_why = SRV_ARM_NO_NODE;
     }
     const bool arm_ready = c->arm_due && c->alive && !c->stopped && fresh(c, now_ms);
     const bool lang_ready = !c->lang_none

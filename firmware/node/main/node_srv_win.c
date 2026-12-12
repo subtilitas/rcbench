@@ -91,6 +91,28 @@ bool nsw_push(nsw_t *w, uint8_t op, uint8_t a, uint16_t b)
     return true;
 }
 
+void nsw_source_failed(nsw_t *w, uint16_t gen)
+{
+    if (w != NULL) {
+        w->src_wait = true;
+        w->src_gen = gen;
+    }
+}
+
+bool nsw_waits(nsw_t *w, const node_srv_view_t *v)
+{
+    if (w == NULL || v == NULL || !w->src_wait) {
+        return false;
+    }
+    if (v->pass_gen != w->src_gen || !v->linked || v->pol.iomcu_lost
+        || !node_srv_view_pass(v)) {
+        /* Read again, or nothing to wait for: the judge says the rest. */
+        w->src_wait = false;
+        return false;
+    }
+    return w->n != 0u && w->fifo[0].op == RCNODE_OP_SRV_SOURCE;
+}
+
 bool nsw_pop(nsw_t *w, nsw_op_t *out)
 {
     if (w == NULL || out == NULL || w->n == 0u) {
@@ -344,11 +366,13 @@ uint16_t nsw_cmd_channels(const node_srv_view_t *v, nsw_cmd_at_t *at)
     if (at != NULL) {
         memset(at, 0, RCNODE_SRV_CH * sizeof at[0]);
     }
-    if (v == NULL || !iomcu(v)) {
+    /* Without CHAN_CFG and CHAN_CFG_HI read a PWM slot's ROLE is not
+     * known: it may be a throttle, so no channel takes a command. */
+    if (v == NULL || !iomcu(v) || !nsb_cfg_read(v->read_rows)) {
         return 0u;
     }
     nsb_out_t outs[NSB_OUTS];
-    nsb_outputs(v->board, v->outputs, v->chan_cfg, nsb_cfg_read(v->read_rows), outs);
+    nsb_outputs(v->board, v->outputs, v->chan_cfg, true, outs);
     const bool has_pass = node_srv_view_pass(v);
     if (has_pass && !pass_read(v)) {
         return 0u;

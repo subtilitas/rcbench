@@ -3,8 +3,8 @@
  * slices of a long notification joined, and the model the SERVO NODE
  * screens read.
  *
- * The failures this is about: two packets joined into one when a slice is
- * dropped, a short packet held back as the start of a long one, a gap not
+ * The failures this is about: two packets joined into one when slices are
+ * dropped (also when the lengths of the slices left would fit), a short packet held back as the start of a long one, a gap not
  * counted or counted at the 10 packets a second fallback, a node's restart
  * taken as thousands of lost packets, a stream that never starts counted
  * as fresh, a round trip taken from a repeated echo, and a peak taken from
@@ -30,15 +30,31 @@ static void win_bytes(uint16_t num, uint8_t *b)
     (void)rcnode_enc_srv_win(&w, b, RCNODE_SRV_WIN_LEN);
 }
 
+/** The notifications cut, as the panel's host counts them. */
+static uint16_t s_note;
+
+/** Feed slice @p i (0 first) of notification @p note, @p n bytes long. */
+static bool feed_one(srv_asm_t *a, const uint8_t *b, size_t n, unsigned i,
+                     uint16_t note, rcnode_pkt_t *p)
+{
+    const size_t at = (size_t)i * SRV_WIN_SLICE;
+    const size_t len = n - at < SRV_WIN_SLICE ? n - at : SRV_WIN_SLICE;
+    const uint8_t *out = NULL;
+    size_t on = 0u;
+    return srv_asm_feed(a, b + at, len, (uint16_t)at, note, &out, &on)
+           && rcnode_decode(out, on, p) == RCNODE_OK;
+}
+
 /** Feed @p n bytes as the panel's host cuts them; the packets joined. */
 static int feed_cut(srv_asm_t *a, const uint8_t *b, size_t n, rcnode_pkt_t *last)
 {
     int got = 0;
+    ++s_note;
     for (size_t at = 0; at < n; at += SRV_WIN_SLICE) {
         const size_t len = n - at < SRV_WIN_SLICE ? n - at : SRV_WIN_SLICE;
         const uint8_t *out = NULL;
         size_t on = 0u;
-        if (srv_asm_feed(a, b + at, len, &out, &on)
+        if (srv_asm_feed(a, b + at, len, (uint16_t)at, s_note, &out, &on)
             && rcnode_decode(out, on, last) == RCNODE_OK) {
             ++got;
         }
@@ -95,15 +111,9 @@ TEST_CASE(a_dropped_slice_costs_its_packet_and_joins_nothing_wrong)
         rcnode_pkt_t p;
         memset(&p, 0, sizeof p);
         /* Packet 1 with slice drop missing, then packet 2 whole. */
+        ++s_note;
         for (unsigned i = 0; i < 4u; ++i) {
-            if (i == drop) {
-                continue;
-            }
-            const size_t len = i < 3u ? SRV_WIN_SLICE : 4u;
-            const uint8_t *out = NULL;
-            size_t on = 0u;
-            if (srv_asm_feed(&a, b1 + 40u * i, len, &out, &on)
-                && rcnode_decode(out, on, &p) == RCNODE_OK) {
+            if (i != drop && feed_one(&a, b1, sizeof b1, i, s_note, &p)) {
                 ++got;
             }
         }
@@ -122,13 +132,44 @@ TEST_CASE(a_link_end_drops_the_part)
     win_bytes(5u, b);
     const uint8_t *out = NULL;
     size_t on = 0u;
-    CHECK(!srv_asm_feed(&a, b, SRV_WIN_SLICE, &out, &on));
+    CHECK(!srv_asm_feed(&a, b, SRV_WIN_SLICE, 0u, 1u, &out, &on));
     srv_asm_drop(&a);
     rcnode_pkt_t p;
     CHECK_EQ(feed_cut(&a, b, sizeof b, &p), 1);
     CHECK_EQ(a.broken, 0u);
-    CHECK(!srv_asm_feed(&a, b, 0u, &out, &on));
-    CHECK(!srv_asm_feed(NULL, b, 1u, &out, &on));
+    CHECK(!srv_asm_feed(&a, b, 0u, 0u, 1u, &out, &on));
+    CHECK(!srv_asm_feed(NULL, b, 1u, 0u, 1u, &out, &on));
+}
+
+TEST_CASE(slices_of_two_notifications_are_never_joined)
+{
+    /* Codex #1156: A's first slice kept, A's rest and B's first slice
+     * dropped, then B's 40, 40 and 4: the lengths would fit A. */
+    uint8_t ba[RCNODE_SRV_WIN_LEN];
+    uint8_t bb[RCNODE_SRV_WIN_LEN];
+    win_bytes(1u, ba);
+    win_bytes(2u, bb);
+    srv_asm_t a;
+    srv_asm_init(&a);
+    rcnode_pkt_t p;
+    int got = 0;
+    got += feed_one(&a, ba, sizeof ba, 0u, 10u, &p) ? 1 : 0;
+    for (unsigned i = 1; i < 4u; ++i) {
+        got += feed_one(&a, bb, sizeof bb, i, 11u, &p) ? 1 : 0;
+    }
+    CHECK_EQ(got, 0);
+    CHECK_EQ(a.joined, 0u);
+    CHECK_EQ(a.broken, 1u);
+    /* The same, with the numbers alike but B's offsets past where A
+     * stopped: B's second slice is at 40, A waits for 40 from note 10. */
+    srv_asm_init(&a);
+    got += feed_one(&a, ba, sizeof ba, 0u, 20u, &p) ? 1 : 0;
+    got += feed_one(&a, ba, sizeof ba, 2u, 20u, &p) ? 1 : 0;   /* A's 2nd dropped */
+    got += feed_one(&a, ba, sizeof ba, 3u, 20u, &p) ? 1 : 0;
+    CHECK_EQ(got, 0);
+    /* The next whole notification still comes through. */
+    CHECK_EQ(feed_cut(&a, bb, sizeof bb, &p), 1);
+    CHECK_EQ(p.u.srv_win.num, 2u);
 }
 
 /** Take window @p num at @p now, with the echo @p ka and age @p age. */
@@ -260,6 +301,7 @@ int main(void)
     RUN(a_short_packet_passes_as_one_slice_between_long_ones);
     RUN(a_dropped_slice_costs_its_packet_and_joins_nothing_wrong);
     RUN(a_link_end_drops_the_part);
+    RUN(slices_of_two_notifications_are_never_joined);
     RUN(gaps_count_missing_numbers_at_either_rate);
     RUN(a_repeat_and_a_restart_are_no_gaps);
     RUN(age_counts_from_the_start_until_the_first_packet);

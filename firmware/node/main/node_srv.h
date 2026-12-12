@@ -84,6 +84,7 @@ typedef struct {
     uint32_t absent_rows;                   /**< bit r: row r's page answered BAD_PAGE since
                                                  the last IDENTITY taken; never data */
     uint16_t id_gen;                        /**< counts the IDENTITYs taken: node_srv_view_forget() */
+    uint16_t pass_gen;                      /**< counts the PASS reads taken as data, wrapping */
     uint32_t exchanges;                     /**< requests answered, wrapping */
     uint32_t unanswered;                    /**< requests that ended unanswered */
     uint32_t nacks;                         /**< answers that were refusals */

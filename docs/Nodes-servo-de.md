@@ -413,7 +413,7 @@ offen. Jedes AUS geht ohne das Tor.
 | SRV_SOURCE PASS-THROUGH oder BENCH | das Tor, SAFE | der Grund des Tors; ARMED 5: Modul oder IOmcu ARMED | wie SOURCE OFF |
 | SRV_PEAKS 0x01 | immer | | keiner: der Bildschirm des Moduls setzt seine Spitzen zurück |
 | SRV_PEAKS 0x02 | das Tor, PASS | der Grund des Tors; NO PASS 8 | PASS_STAT RESET 1 |
-| SRV_CMD | das Tor; ein CMD jünger als 150ms, wenn es an der Reihe ist | der Grund des Tors; NO BENCH 9: kein Kanal davon ist SOURCE BENCH mit einem gebundenen Slot, der kein Gas ist; STALE 10 | CHANNELS oder CHANNELS_HI, der erste Kanal des Slots, ein Write je Folge benachbarter Register |
+| SRV_CMD | das Tor; CHAN_CFG und CHAN_CFG_HI gelesen; ein CMD jünger als 150ms, wenn es an der Reihe ist | der Grund des Tors; NO BENCH 9: kein Kanal davon ist SOURCE BENCH mit einem gebundenen Slot, der kein Gas ist; STALE 10 | CHANNELS oder CHANNELS_HI, der erste Kanal des Slots, ein Write je Folge benachbarter Register |
 
 Die Gründe des Tors: NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4. Der IOmcu
 nimmt SOURCE nur im Zustand SAFE: ein SOURCE OFF im Zustand ARMED erreicht
@@ -422,7 +422,10 @@ ihn und wird dort abgelehnt (op_res NACK, BUSY). Auf einem IOmcu ohne PASS
 Modul reiht bis zu 8 SETMV-, SOURCE- und PEAKS-Writes ein und beendet
 einen neunten sofort als NO ANSWER; ein CMD ersetzt das vorige und geht
 höchstens alle 20ms an den IOmcu. Ein ganz angenommenes CMD zählt nicht in
-op_seq. Ein nicht geschriebenes CMD lässt das letzte Kommando des IOmcu
+op_seq. Der IOmcu nimmt die 9 Register von SOURCE in mehr als einem
+Link-Frame: ein SOURCE, das mit NACK oder ohne Antwort endet, kann zum Teil
+stehen, also wartet das nächste SOURCE, bis PASS wieder gelesen ist, und
+baut auf dem auf, was der IOmcu hält. Ein nicht geschriebenes CMD lässt das letzte Kommando des IOmcu
 stehen. Die Writes weichen CONTROL, dem AUS des Bildschirms und den
 Aus-Schreibvorgängen wie die Lesevorgänge der Abfrage.
 
@@ -531,15 +534,20 @@ hält das Modell, das die SERVO-NODE-Bildschirme lesen
 | Umlaufzeit | die Uhr des Panels minus ka_ms jedes Pakets, dessen Echo weiterging; minus ka_age_ms der Anteil des Funks |
 | Spitzen | je Kanal das höchste Fenstermaximum seit SRV_PEAKS 0x01 oder dem Start des Stroms |
 
-Ein Ereignis, das nicht zum Paket passt, das es fortsetzen würde,
-verwirft dieses Paket: zwei Pakete werden nie zu einem zusammengesetzt.
+Jedes Ereignis trägt seinen Versatz in der Notification und deren Nummer
+(`panel_ble.c`). Ein Teil setzt ein Paket nur aus derselben Notification
+an dem Versatz fort, an dem das Paket steht; jeder andere verwirft das Paket, und ein
+Teil nach Versatz 0 beginnt nie eines: zwei Notifications werden nie zu
+einem Paket zusammengesetzt.
 Solange der Frame des Moduls ARMED oder das Schalten dorthin liest, ist
 ein Strom, dessen letztes Paket 300ms oder älter ist, ein Fehler des
 Panels, einmal bis wieder ein Paket kommt: REMOTE SERVO NODE LOST WHILE
 ARMED, SAFE und alle Ausgänge aus, wie bei den ausbleibenden Frames oben.
 Bei 10 Paketen je Sekunde liegen 100ms zwischen den Paketen, das zählt
 nicht als Verlust. KNOTEN SCHARF wird abgelehnt, solange der Strom läuft
-und sein letztes Paket nicht frisch ist.
+und sein letztes Paket nicht frisch ist, beim Anfordern und noch einmal,
+wenn das ARM gehen würde: ein ARM, das hinter einem anderen Write wartet,
+während der Strom veraltet, wird verworfen.
 
 Der Control-Task gibt dem Client bei jedem Durchlauf seinen Zustand
 (`srv_faults_follow()` in `panel_supply.c`): die Zeit des Durchlaufs, das
