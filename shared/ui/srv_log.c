@@ -26,12 +26,14 @@ static void begin(srv_log_t *m, srv_log_by_t by)
 {
     const uint32_t id = m->id + 1u != 0u ? m->id + 1u : 1u;
     const bool held = m->held, was = m->was_armed;
+    const uint32_t told = m->told;
     srv_log_init(m);
     m->id = id;
     m->on = true;
     m->by = by;
     m->held = held;
     m->was_armed = was;
+    m->told = told;
 }
 
 /**
@@ -87,8 +89,8 @@ void srv_log_stop(srv_log_t *m)
     if (m == NULL || !m->on) {
         return;
     }
-    if (m->by == SRV_LOG_BY_ARM) {
-        m->held = true;
+    if (m->by == SRV_LOG_BY_ARM || m->was_armed) {
+        m->held = true;   /* this ARMED time takes no auto log after it */
     }
     end(m);
 }
@@ -107,6 +109,7 @@ bool srv_log_take(srv_log_t *m, const srv_win_rec_t *r, const srv_log_io_t *io)
             m->gaps += (uint32_t)(step - 1u);
         }
     }
+    srv_log_tell(m, io);    /* the level before the log's first row */
     if (!m->have_t0) {
         m->have_t0 = true;
         m->t0_ms = r->ms;
@@ -136,6 +139,18 @@ void srv_log_card(srv_log_t *m, const srv_log_card_t *c)
     m->card = *c;
     if (m->on && c->st >= (uint8_t)SRV_LOG_CARD_NO_CARD) {
         srv_log_stop(m);   /* no file, or a short one: this log ends */
+    }
+}
+
+void srv_log_tell(srv_log_t *m, const srv_log_io_t *io)
+{
+    if (m == NULL || io == NULL || io->level == NULL) {
+        return;
+    }
+    const uint32_t lv = srv_log_level(m);
+    if (lv != m->told) {
+        m->told = lv;
+        io->level(io->ctx, lv);
     }
 }
 

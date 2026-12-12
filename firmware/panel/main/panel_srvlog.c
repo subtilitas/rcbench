@@ -69,8 +69,16 @@ static void publish(void)
     taskEXIT_CRITICAL(&s_mux);
 }
 
+/** @brief srv_log_io_t's level: stored before the log's first row is
+ *         posted, so the logger never closes a file its rows still open. */
+static void level(void *ctx, uint32_t id)
+{
+    (void)ctx;
+    atomic_store(&s_level, id);
+}
+
 /** @brief The rows' sink the screen posts to. */
-static const srv_log_io_t k_io = { post, NULL };
+static const srv_log_io_t k_io = { post, level, NULL };
 
 void panel_srvlog_start(void)
 {
@@ -80,11 +88,6 @@ void panel_srvlog_start(void)
         return;
     }
     srvn_screen_set_log_io(&k_io, card, NULL);
-}
-
-void panel_srvlog_frame(void)
-{
-    atomic_store(&s_level, srv_log_level(srvn_screen_log()));
 }
 
 /** @brief Commit the rows written: fsync() writes the FAT length. */

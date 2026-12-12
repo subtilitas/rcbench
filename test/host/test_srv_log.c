@@ -47,7 +47,7 @@ static bool post(void *ctx, const srv_log_req_t *r)
     return true;
 }
 
-static const srv_log_io_t k_io = { post, NULL };
+static const srv_log_io_t k_io = { post, NULL, NULL };
 
 /** @brief A fresh log and file. */
 static void fresh(srv_log_t *m)
@@ -366,8 +366,111 @@ TEST_CASE(logs_reads_an_rsrv_file_and_plots_s1_to_s4_current_over_time)
     CHECK_STR_EQ(name, "RSRV007.CSV");
 }
 
+/** @brief What the logger saw, in order: 'L' a level, 'R' a row. */
+static char g_seen[64];
+static size_t g_seen_n;      /**< entries in g_seen */
+static uint32_t g_level;     /**< the last level handed over */
+
+/** @brief The level hook: kept and noted. */
+static void level(void *ctx, uint32_t id)
+{
+    (void)ctx;
+    g_level = id;
+    if (g_seen_n < sizeof(g_seen)) {
+        g_seen[g_seen_n++] = 'L';
+    }
+}
+
+/** @brief The row hook: refused unless the level is the row's log. */
+static bool post_checked(void *ctx, const srv_log_req_t *r)
+{
+    (void)ctx;
+    CHECK_EQ(g_level, r->id);
+    if (g_seen_n < sizeof(g_seen)) {
+        g_seen[g_seen_n++] = 'R';
+    }
+    return true;
+}
+
+TEST_CASE(the_level_reaches_the_logger_before_the_first_row_of_its_log)
+{
+    static const srv_log_io_t io = { post_checked, level, NULL };
+    srv_log_t m;
+    fresh(&m);
+    g_seen_n = 0u;
+    g_level = 0u;
+    srv_log_in_t i = in(true, true, true, true);
+    srv_log_step(&m, &i);
+    srv_win_rec_t r = rec(1u, 0u, RCNODE_SRV_ARMED);
+    CHECK(srv_log_take(&m, &r, &io));
+    r = rec(2u, 50u, RCNODE_SRV_ARMED);
+    CHECK(srv_log_take(&m, &r, &io));
+    CHECK_EQ(g_seen_n, 3u);
+    CHECK(memcmp(g_seen, "LRR", 3u) == 0);
+    /* The end: told once, then a new log's level before its row. */
+    i.armed = false;
+    srv_log_step(&m, &i);
+    srv_log_tell(&m, &io);
+    srv_log_tell(&m, &io);
+    CHECK_EQ(g_level, 0u);
+    i.armed = true;
+    srv_log_step(&m, &i);
+    r = rec(3u, 100u, RCNODE_SRV_ARMED);
+    CHECK(srv_log_take(&m, &r, &io));
+    CHECK_EQ(g_level, 2u);
+    CHECK_EQ(g_seen_n, 6u);
+    CHECK(memcmp(g_seen, "LRRLLR", 6u) == 0);
+    srv_log_tell(NULL, &io);
+    srv_log_tell(&m, NULL);
+}
+
+TEST_CASE(stop_log_on_a_manual_log_holds_its_armed_time_too)
+{
+    srv_log_t m;
+    fresh(&m);
+    srv_log_in_t i = in(true, false, true, true);
+    CHECK_EQ(srv_log_start(&m, &i), SRV_LOG_OK);
+    i.armed = true;
+    srv_log_step(&m, &i);
+    CHECK_EQ(m.by, SRV_LOG_BY_USER);
+    srv_log_stop(&m);
+    srv_log_step(&m, &i);
+    CHECK(!m.on);              /* no auto log in this ARMED time */
+    i.armed = false;
+    srv_log_step(&m, &i);
+    i.armed = true;
+    srv_log_step(&m, &i);
+    CHECK(m.on);
+    CHECK_EQ(m.by, SRV_LOG_BY_ARM);
+    /* A manual log's card fault in an ARMED time: the same. */
+    srv_log_stop(&m);
+    i.armed = false;
+    srv_log_step(&m, &i);
+    CHECK_EQ(srv_log_start(&m, &i), SRV_LOG_OK);
+    i.armed = true;
+    srv_log_step(&m, &i);
+    srv_log_card_t c;
+    memset(&c, 0, sizeof(c));
+    c.id = m.id;
+    c.st = SRV_LOG_CARD_NO_CARD;
+    srv_log_card(&m, &c);
+    CHECK(!m.on);
+    srv_log_step(&m, &i);
+    CHECK(!m.on);
+    /* A manual log stopped while SAFE holds nothing. */
+    i.armed = false;
+    srv_log_step(&m, &i);
+    CHECK_EQ(srv_log_start(&m, &i), SRV_LOG_OK);
+    srv_log_stop(&m);
+    i.armed = true;
+    srv_log_step(&m, &i);
+    CHECK(m.on);
+}
+
 int main(void)
 {
+    RUN(the_level_reaches_the_logger_before_the_first_row_of_its_log);
+    RUN(stop_log_on_a_manual_log_holds_its_armed_time_too);
     RUN(an_auto_log_runs_from_arm_to_safe);
     RUN(auto_logs_off_writes_no_auto_log);
     RUN(stop_log_holds_the_armed_time_without_a_log);

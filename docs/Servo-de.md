@@ -2996,8 +2996,11 @@ keine Katze gezeichnet.
 | manuell | LOG STARTEN, SAFE oder ARMED, bei Testaufzeichnungen EIN | LOG STOPPEN, das Modul fort | Ordner Testaufzeichnungen, vorgegeben `USER/LOGS` |
 
 Es läuft ein Log zugleich: ein ARM während eines manuellen Logs startet
-kein Auto-Log. Nach LOG STOPPEN oder einem Kartenfehler bleibt die
-ARMED-Zeit ohne Log; die nächste ARMED-Zeit startet eines. Bei
+kein Auto-Log. Nach LOG STOPPEN oder einem Kartenfehler in einer ARMED-Zeit,
+eines Auto-Logs oder eines manuellen, bleibt diese ARMED-Zeit ohne Log; die
+nächste ARMED-Zeit startet eines. ARMED und SAFE stammen aus dem Zustand
+jedes Fensterpakets, so sind die ARMED-Fenster, die zusammen mit dem ersten
+SAFE-Fenster am Panel ankommen, alle Zeilen des Logs. Bei
 Testaufzeichnungen AUS sagt LOG STARTEN
 `TESTAUFZEICHNUNGEN AUS unter SD CARD: LOG STARTEN schreibt nichts.`
 

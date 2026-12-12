@@ -210,7 +210,7 @@ void render_srvn_pose(const char *view)
     const bool armed = strcmp(view, "snode") == 0 || strcmp(view, "snode-pass") == 0
                        || strcmp(view, "snode-channel") == 0 || graph
                        || strcmp(view, "snode-log") == 0;
-    static const srv_log_io_t k_io = { post, NULL };
+    static const srv_log_io_t k_io = { post, NULL, NULL };
     memset(&s_word, 0, sizeof(s_word));
     srvn_screen_set_log_io(&k_io, word, NULL);
     const bool rail = strcmp(view, "snode-source") != 0

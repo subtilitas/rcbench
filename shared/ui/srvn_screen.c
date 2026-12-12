@@ -79,7 +79,7 @@ void srvn_screen_set_log_io(const srv_log_io_t *io,
                             void (*card)(void *ctx, srv_log_card_t *out),
                             void *ctx)
 {
-    sn.log_io = io != NULL ? *io : (srv_log_io_t){ NULL, NULL };
+    sn.log_io = io != NULL ? *io : (srv_log_io_t){ NULL, NULL, NULL };
     sn.log_card = card;
     sn.log_ctx = ctx;
 }
@@ -278,9 +278,13 @@ static int port_of(srvn_part_t p, int k)
  */
 static srv_log_in_t log_in(const srv_view_t *v)
 {
+    /* ARMED as the windows say it while they come: the log's rows and its
+     * ends follow one clock. */
+    const uint8_t st = v->w.win.state;
     const srv_log_in_t in = {
         .up = srvn_up(v) && v->win_st == (uint8_t)SRV_WINS_ON,
-        .armed = srvn_armed(v),
+        .armed = srvn_win(v) ? (st != RCNODE_SRV_SAFE && st != RCNODE_SRV_ARM_ASK)
+                             : srvn_armed(v),
         .auto_on = settings_get_bool(SET_LOG_AUTO),
         .user_on = settings_get_bool(SET_LOG_USER),
     };
@@ -900,10 +904,15 @@ static void cancel(void)
 static void drain(const srv_view_t *v)
 {
     const srv_win_rec_t *r;
+    srv_log_in_t in = log_in(v);
     while ((r = srv_win_next(&v->w, &sn.cur)) != NULL) {
         if (!srvn_graph_take(&sn.graph, &r->win, v->win_steps)) {
             continue;   /* the same window again */
         }
+        /* Each window against its own state: the ARMED windows in front
+         * of a SAFE one are rows of the log that SAFE ends. */
+        in.armed = r->win.state != RCNODE_SRV_SAFE && r->win.state != RCNODE_SRV_ARM_ASK;
+        srv_log_step(&sn.log, &in);
         (void)srv_log_take(&sn.log, r, &sn.log_io);
         if (sn.rows_n == SN_LOG_ROWS) {
             memmove(&sn.rows[0], &sn.rows[1], (SN_LOG_ROWS - 1) * sizeof(sn.rows[0]));
@@ -914,10 +923,9 @@ static void drain(const srv_view_t *v)
 }
 
 /**
- * @brief The node's log: the logger's word, then its step.
- * @param v The new view.
+ * @brief The logger's word on the node's log.
  */
-static void follow_log(const srv_view_t *v)
+static void log_word(void)
 {
     if (sn.log_card != NULL) {
         srv_log_card_t c;
@@ -930,8 +938,6 @@ static void follow_log(const srv_view_t *v)
             sn.last = c;
         }
     }
-    const srv_log_in_t in = log_in(v);
-    srv_log_step(&sn.log, &in);
 }
 
 /**
@@ -993,11 +999,16 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
         srvn_graph_reset(&sn.graph);
         sn.rows_n = 0;
     }
-    /* The log first: the window that shows ARMED is the log's first row. */
-    follow_log(&next);
+    /* The log: the logger's word, the new windows each with its state,
+     * then the view's step (the node gone, AUTO LOGS off), then its level
+     * for the logger. */
+    log_word();
     if (srvn_win(&next)) {
         drain(&next);
     }
+    const srv_log_in_t in = log_in(&next);
+    srv_log_step(&sn.log, &in);
+    srv_log_tell(&sn.log, &sn.log_io);
     news(&next);
     if (!sn.mv_raise) {
         sn.mv = srvn_set_mv(&next);

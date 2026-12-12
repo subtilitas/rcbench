@@ -12,8 +12,11 @@
  *   AUTO LOG FOLDER (BENCH/LOGS by default), as a SERVO or MOTOR run is.
  *   It ends when the node leaves ARMED, when AUTO LOGS goes off, at STOP
  *   LOG, and when the node goes (no linked node with a current frame).
- *   After STOP LOG or a card fault the ARMED time stays without a log; the
- *   next ARMED time starts one.
+ *   After STOP LOG or a card fault during an ARMED time, of an auto log or
+ *   a manual one, that ARMED time stays without a log; the next ARMED time
+ *   starts one.  ARMED is the state each window packet carries, so the
+ *   windows of an ARMED time that arrive in one frame with the first SAFE
+ *   window are all logged before the log ends.
  * - Manual: START LOG on SERVO NODE > LOG, in SAFE too, in USER LOG FOLDER
  *   (USER/LOGS by default), refused while USER LOGS is off.  It ends at
  *   STOP LOG and when the node goes.  An ARM while it runs starts no auto
@@ -87,7 +90,12 @@ typedef struct {
 typedef struct {
     /** @brief Queue one row; false when it was not taken (counted). */
     bool (*post)(void *ctx, const srv_log_req_t *r);
-    void *ctx;  /**< passed to post */
+    /** @brief The log's level (srv_log_level()) changed to @p id: called
+     *         before the first row of a new log is posted, so the logger
+     *         never sees a row of a log whose level it does not hold yet;
+     *         NULL none. */
+    void (*level)(void *ctx, uint32_t id);
+    void *ctx;  /**< passed to post and level */
 } srv_log_io_t;
 
 /** @brief The logger's word on a log's file. */
@@ -135,6 +143,7 @@ typedef struct {
     srv_log_by_t   by;       /**< what started it */
     bool           held;     /**< this ARMED time takes no auto log */
     bool           was_armed; /**< the last step saw the node ARMED */
+    uint32_t       told;     /**< the level last handed to io.level */
     bool           have_t0;  /**< t0_ms holds the first row's arrival */
     uint32_t       t0_ms;    /**< it */
     uint32_t       rows;     /**< rows handed to the logger */
@@ -169,8 +178,8 @@ void srv_log_step(srv_log_t *m, const srv_log_in_t *in);
 srv_log_why_t srv_log_start(srv_log_t *m, const srv_log_in_t *in);
 
 /**
- * @brief STOP LOG: the running log ends; an auto log's ARMED time stays
- *        without one.
+ * @brief STOP LOG: the running log ends; an ARMED time it ends in, of an
+ *        auto log or a manual one, stays without another.
  * @param m The log; NULL does nothing.
  */
 void srv_log_stop(srv_log_t *m);
@@ -190,6 +199,13 @@ bool srv_log_take(srv_log_t *m, const srv_win_rec_t *r, const srv_log_io_t *io);
  * @param m The log.  @param c The word.
  */
 void srv_log_card(srv_log_t *m, const srv_log_card_t *c);
+
+/**
+ * @brief Hand the level to io.level when it changed since the last call.
+ * @param m The log.  @param io Where it goes; NULL or a NULL level does
+ *          nothing.
+ */
+void srv_log_tell(srv_log_t *m, const srv_log_io_t *io);
 
 /**
  * @brief The level the logger follows: the running log's id, 0 for none.

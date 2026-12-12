@@ -27,13 +27,25 @@ static int g_posts;
 static srv_log_req_t g_last;
 static srv_log_card_t g_card;
 
-/** @brief The logger's queue. */
+static uint32_t g_level;   /**< the level the logger holds */
+static int g_levels;       /**< levels handed over */
+
+/** @brief The logger's queue: a row only of the level it holds. */
 static bool post(void *ctx, const srv_log_req_t *r)
 {
     (void)ctx;
+    CHECK_EQ(g_level, r->id);
     ++g_posts;
     g_last = *r;
     return true;
+}
+
+/** @brief The logger's level. */
+static void level(void *ctx, uint32_t id)
+{
+    (void)ctx;
+    g_level = id;
+    ++g_levels;
 }
 
 /** @brief The logger's word. */
@@ -43,7 +55,7 @@ static void card(void *ctx, srv_log_card_t *out)
     *out = g_card;
 }
 
-static const srv_log_io_t k_io = { post, NULL };
+static const srv_log_io_t k_io = { post, level, NULL };
 
 /** @brief The node's view: linked, the stream fresh, SAFE. */
 static void node(srv_view_t *v)
@@ -87,6 +99,8 @@ static void open(const srv_view_t *v)
     settings_set_text(SET_TEXT_SNODE_NAME, "rcbench-srv-5B20");
     srvn_screen_set_log_io(&k_io, card, NULL);
     g_posts = 0;
+    g_levels = 0;
+    g_level = 0u;
     memset(&g_card, 0, sizeof(g_card));
     srvn_screen_set_view(v, 1000u);
     ui_router_goto(SCREEN_SERVO_NODE);
@@ -213,6 +227,7 @@ TEST_CASE(arm_starts_the_auto_log_and_safe_ends_it)
     CHECK(!srvn_screen_log()->on);
     CHECK_EQ(g_posts, 0);
     v.f.arm = RCNODE_SRV_ARMED;
+    v.w.win.state = RCNODE_SRV_ARMED;
     stream(&v, 4u, 10u, 0u);
     CHECK(srvn_screen_log()->on);
     CHECK_EQ(srvn_screen_log()->by, SRV_LOG_BY_ARM);
@@ -220,12 +235,14 @@ TEST_CASE(arm_starts_the_auto_log_and_safe_ends_it)
     CHECK_EQ(g_last.user, 0u);
     CHECK_EQ(g_last.win.num, 10u);
     v.f.arm = RCNODE_SRV_SAFE;
+    v.w.win.state = RCNODE_SRV_SAFE;
     stream(&v, 11u, 12u, 0u);
     CHECK(!srvn_screen_log()->on);
     CHECK_EQ(g_posts, 7);
     /* AUTO LOGS off: an ARMED time without a log. */
     settings_set(SET_LOG_AUTO, 0.0f);
     v.f.arm = RCNODE_SRV_ARMED;
+    v.w.win.state = RCNODE_SRV_ARMED;
     stream(&v, 13u, 14u, 0u);
     CHECK(!srvn_screen_log()->on);
 }
@@ -321,6 +338,32 @@ TEST_CASE(the_card_refusing_the_file_ends_the_log_and_graph_waits_for_a_file)
     CHECK_STR_EQ(ui_router_alert(), want);
 }
 
+TEST_CASE(armed_windows_in_front_of_a_safe_one_are_all_logged)
+{
+    srv_view_t v;
+    node(&v);
+    v.f.arm = RCNODE_SRV_ARMED;
+    v.w.win.state = RCNODE_SRV_ARMED;
+    open(&v);
+    stream(&v, 1u, 2u, 0u);
+    CHECK(srvn_screen_log()->on);
+    CHECK_EQ(g_posts, 2);
+    /* 5 windows between two views: 3 ARMED, then SAFE; the view SAFE. */
+    for (unsigned n = 3; n <= 7u; ++n) {
+        v.w.win.state = n <= 5u ? RCNODE_SRV_ARMED : RCNODE_SRV_SAFE;
+        srvn_push_num(&v, (uint16_t)n, 1000u + n * 50u);
+    }
+    v.f.arm = RCNODE_SRV_SAFE;
+    srvn_screen_set_view(&v, 1400u);
+    CHECK(!srvn_screen_log()->on);
+    CHECK_EQ(g_posts, 5);
+    CHECK_EQ(g_last.win.num, 5u);
+    CHECK_EQ(srvn_screen_log()->gaps, 0u);
+    /* The level went to the logger before the first row and back to 0. */
+    CHECK_EQ(g_level, 0u);
+    CHECK_EQ(g_levels, 2);
+}
+
 /** @brief Every GRAPH and LOG part with its count. */
 static const struct { srvn_part_t p; int n; int tab; } k_parts[] = {
     { SRVN_P_SPAN, 2, SRVN_TAB_GRAPH }, { SRVN_P_QTY, 3, SRVN_TAB_GRAPH },
@@ -374,6 +417,7 @@ int main(void)
     RUN(arm_starts_the_auto_log_and_safe_ends_it);
     RUN(start_log_writes_to_the_user_folder_and_stop_log_acts_on_the_press);
     RUN(the_card_refusing_the_file_ends_the_log_and_graph_waits_for_a_file);
+    RUN(armed_windows_in_front_of_a_safe_one_are_all_logged);
     RUN(graph_and_log_parts_lie_in_the_body_a_finger_tall_and_apart);
     return test_summary("srvn_glog");
 }

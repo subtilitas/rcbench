@@ -6,7 +6,8 @@
  *
  * The frame task posts one row per window packet into a queue of
  * SRVLOG_Q_LEN (40, 2s at 20 rows a second) and stores the log's level
- * (srv_log_level()) every frame.  The logger opens a file at the first row
+ * (srv_log_level()) whenever it changes, a new log's before its first row
+ * is posted (srv_log_io_t.level).  The logger opens a file at the first row
  * of a new log id, in AUTO LOG FOLDER or USER LOG FOLDER under the folder's
  * next number (log_take_srv()), writes the header and the rows, commits
  * every 20 rows and after 1000ms without a row, and closes the file once
@@ -29,10 +30,6 @@
 
 /** @brief Set up the queue and hand the screen its sink; at start-up. */
 void panel_srvlog_start(void);
-
-/** @brief Frame task, every frame after the screen took the node's view:
- *         the log's level for the logger. */
-void panel_srvlog_frame(void);
 
 /** @brief Logger task, every pass: the rows waiting, the commits, the
  *         close. */

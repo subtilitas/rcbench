@@ -2826,8 +2826,10 @@ second, or 10 while the stream runs at 10. No cat is drawn on LOG.
 | manual | START LOG, SAFE or ARMED, with User logs ON | STOP LOG, the node gone | User log folder, `USER/LOGS` by default |
 
 One log runs at a time: an ARM while a manual log runs starts no auto log.
-After STOP LOG or a card fault the ARMED time stays without a log; the next
-ARMED time starts one. With User logs OFF, START LOG says
+After STOP LOG or a card fault in an ARMED time, of an auto or a manual log,
+that ARMED time stays without a log; the next ARMED time starts one. ARMED
+and SAFE are read from each window packet's state, so the ARMED windows that
+reach the panel together with the first SAFE one are all rows of the log. With User logs OFF, START LOG says
 `USER LOGS OFF on SD CARD: START LOG writes nothing.`
 
 The left card names the file and its folder, what started it, its time,
