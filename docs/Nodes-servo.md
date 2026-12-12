@@ -282,7 +282,7 @@ asks for the ACCEPT card ([The ARM card](#the-arm-card)).
 | SRV_CMD (0x1E) | 19 | 9 commands of 16 bits, S1 first: 0 to 1000 of the channel's travel, 0xFFFF none |
 | SRV_TUN (0x1F) | 6 + 13n, 240 at most | the page tunnel: up to 18 link frames to the IOmcu, a KEEPALIVE as SRV_KAT with the same flags and clock |
 | SRV_THR (0x20) | 6 | byte 1: seq; bytes 2 and 3: THROTTLE 0 to 10000; bytes 4 and 5: the throttle outputs it drives, bit k S<k+1>. CONTROL THROTTLE while younger than 150ms |
-| SRV_SUB (0x21) | 6 | byte 1: slot 0 to 3; byte 2: page; byte 3: offset; byte 4: count 1 to 32; byte 5: period in steps of 50ms, 1 to 20, 0 ends the slot |
+| SRV_SUB (0x21) | 6 | byte 1: slot 0 to 3; byte 2: page; byte 3: offset; byte 4: count 1 to 32, offset + count 32 at most; byte 5: period in steps of 50ms, 1 to 20, 0 ends the slot |
 | SRV_ACCEPT (0x23) | 1 | opens the ACCEPT card; only its 2s hold on the node accepts the link and ends a latch; it arms nothing |
 | LANG (0x06) | 2 | the screen's language, through the node task |
 
@@ -476,7 +476,8 @@ smaller MTU a central sends (MTU - 12) / 13 frames.
 SRV_THR sets CONTROL THROTTLE on the node's IOmcu (`node_srv_thr.c`). A
 central sends one every 50ms while a throttle on the node runs. The IOmcu
 writes one THROTTLE to every output whose slot is a throttle (DShot, or a
-PWM slot whose CHAN_CFG ROLE is the throttle), so the write names the
+PWM slot whose CHAN_CFG ROLE is the throttle) and to every DShot
+programming port, so the write names the
 outputs the central means, and the node takes it only when they are
 exactly those. The node judges each SRV_THR when its `srv` task takes it:
 
@@ -484,7 +485,7 @@ exactly those. The node judges each SRV_THR when its `srv` task takes it:
 | --- | --- |
 | seq equal to the last one judged on this link | a repeat: not taken, not named |
 | the node not ARMED, or ARMED without the throttle among its roles | refused, NOT ARMED 11 |
-| the bindings not read (IDENTITY, CHAN_CFG and CHAN_CFG_HI), or the outputs named are not exactly the throttle outputs | refused, NOT THROTTLE 12 |
+| the bindings not read (IDENTITY, CHAN_CFG, CHAN_CFG_HI and PROG), or the outputs named are not exactly the throttle outputs | refused, NOT THROTTLE 12 |
 | a value other than 0 while the age-out's zero is latched | not written, THR AGED 13 |
 | otherwise | taken; written with CONTROL's next write, every 50ms |
 
@@ -494,7 +495,8 @@ stream would name nothing else. A taken SRV_THR after refusals is named
 as TAKEN.
 
 The age: CONTROL carries a THROTTLE younger than 150ms. At 150ms the node
-writes 0 and latches the zero: later SRV_THRs other than 0 are not
+writes 0 and latches the zero, also when the next SRV_THR arrives in that
+same pass (the age is judged at its arrival before it is): later SRV_THRs other than 0 are not
 written, `RCNODE_T_SRV`'s flag 0x0100 is set, and the node stays ARMED
 until the KEEPALIVE's 300ms. A SRV_THR of 0 ends the latch, and the next
 value is written again; the next ARM taken and the link's end end it too,
@@ -507,7 +509,8 @@ holds the card.
 
 SRV_CMD never writes a throttle output: the IOmcu's CHANNELS write would
 reach it (its bank channel carries the throttle role), so the node leaves
-out every channel whose slot is a throttle, whatever its SOURCE
+out every channel whose slot is a throttle and every output a DShot
+programming port drives, whatever its SOURCE
 ([The channel stream](#the-channel-stream)). A throttle goes through
 SRV_THR only.
 

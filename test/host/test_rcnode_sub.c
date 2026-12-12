@@ -142,15 +142,20 @@ TEST_CASE(count_1_and_32_are_taken_and_0_and_33_refused)
     CHECK_EQ(rcnode_dec_ctl(many, sizeof many, &d), RCNODE_ERR_RANGE);
 }
 
-TEST_CASE(a_range_ends_at_register_255_at_most)
+TEST_CASE(a_range_ends_at_register_31_at_most)
 {
-    rcnode_ctl_t c = sub(2u, 0x30u, 224u, 32u, 1u);    /* 224 to 255 */
+    rcnode_ctl_t c = sub(2u, 0x30u, 0u, 32u, 1u);      /* 0 to 31 */
+    CHECK(round_trips(&c));
+    c = sub(2u, 0x30u, 31u, 1u, 1u);
     CHECK(round_trips(&c));
     uint8_t b[RCNODE_CTL_MAX];
-    c = sub(2u, 0x30u, 225u, 32u, 1u);                 /* to 256 */
+    c = sub(2u, 0x30u, 1u, 32u, 1u);                   /* to 32 */
     CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 0u);
-    c = sub(2u, 0x30u, 255u, 1u, 1u);
-    CHECK(round_trips(&c));
+    c = sub(2u, 0x30u, 32u, 1u, 1u);
+    CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 0u);
+    const uint8_t raw[6] = { RCNODE_OP_SRV_SUB, 2u, 0x30u, 32u, 1u, 1u };
+    rcnode_ctl_t d;
+    CHECK_EQ(rcnode_dec_ctl(raw, sizeof raw, &d), RCNODE_ERR_RANGE);
 }
 
 TEST_CASE(period_1_and_20_are_taken_0_ends_and_21_is_refused)
@@ -286,7 +291,7 @@ int main(void)
     RUN(a_throttle_of_5_or_7_bytes_is_refused_for_its_length);
     RUN(slot_0_and_3_are_taken_and_4_refused);
     RUN(count_1_and_32_are_taken_and_0_and_33_refused);
-    RUN(a_range_ends_at_register_255_at_most);
+    RUN(a_range_ends_at_register_31_at_most);
     RUN(period_1_and_20_are_taken_0_ends_and_21_is_refused);
     RUN(a_page_of_1_and_of_32_registers_round_trips_and_32_is_78_bytes);
     RUN(registers_go_with_data_only);

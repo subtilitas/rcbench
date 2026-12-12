@@ -326,7 +326,7 @@ types only.
 | 0x1E | SRV_CMD | 19 | 9 x 16 bits, S1 first: 0 to 1000, or 0xFFFF for none | servo |
 | 0x1F | SRV_TUN | 6 + 13n, 240 at most | the page tunnel ([The page tunnel](#the-page-tunnel)); not an `rcnode_ctl_t`: `rcnode_dec_tun()` | servo |
 | 0x20 | SRV_THR | 6 | byte 1: seq; bytes 2 and 3: THROTTLE 0 to 10000 (`RCNODE_THR_MAX`); bytes 4 and 5: the outputs it drives, within 0x01FF, not 0 ([Throttle and page subscriptions](#throttle-and-page-subscriptions)) | servo |
-| 0x21 | SRV_SUB | 6 | byte 1: slot 0 to 3; byte 2: page; byte 3: offset; byte 4: count 1 to 32, offset + count 256 at most; byte 5: period in steps of 50ms, 1 to 20, 0 ends the slot (then bytes 2 to 4 are not judged) | servo |
+| 0x21 | SRV_SUB | 6 | byte 1: slot 0 to 3; byte 2: page; byte 3: offset; byte 4: count 1 to 32, offset + count 32 at most (`LINK_MAX_REGS`); byte 5: period in steps of 50ms, 1 to 20, 0 ends the slot (then bytes 2 to 4 are not judged) | servo |
 | 0x23 | SRV_ACCEPT | 1 | | servo |
 
 The angle role takes RUN, OFF, CONFIG, NAME, ROLE, ZERO, LENGTH, AXIS,

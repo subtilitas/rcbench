@@ -277,6 +277,79 @@ TEST_CASE(the_flag_stays_through_a_safe_and_ends_at_the_next_arm_and_the_link_en
     CHECK(!p.thr_aged);
 }
 
+/** @brief A new value arriving in the pass the old one ages out in, at
+ *         @p arrive ms after it: judged after the age, as the glue does. */
+static void value_at_the_age_out(uint32_t arrive)
+{
+    node_srv_pol_t p;
+    node_srv_view_t v;
+    nthr_t t;
+    view_s3(&v);
+    nthr_init(&t);
+    const uint32_t a = armed_at(&p, 0u, LINK_ARM_THROTTLE);
+    CHECK(feed(&t, &p, &v, a, 1u, 8000u, S3).take);
+    node_srv_pol_answer(&p, a + 149u);
+    node_srv_pol_keepalive(&p, a + 149u, false);
+    CHECK_EQ(step(&p, a + 149u).throttle, 8000u);    /* the last step */
+    node_srv_pol_thr_age(&p, a + arrive);            /* the glue, first */
+    const nthr_verdict_t r = feed(&t, &p, &v, a + arrive, 2u, 8000u, S3);
+    const node_srv_out_t o = step(&p, a + arrive);
+    if (arrive >= 150u) {
+        CHECK(!r.take);
+        CHECK_EQ(r.why, RCNODE_SOY_THR_AGED);
+        CHECK(p.thr_aged);
+        CHECK_EQ(o.throttle, 0u);
+    } else {
+        CHECK(r.take);
+        CHECK(!p.thr_aged);
+        CHECK_EQ(o.throttle, 8000u);
+    }
+}
+
+TEST_CASE(a_value_arriving_at_149ms_is_taken_and_at_150ms_meets_the_latch)
+{
+    value_at_the_age_out(149u);
+    value_at_the_age_out(150u);
+    value_at_the_age_out(151u);
+}
+
+TEST_CASE(a_dshot_programming_port_is_a_throttle_output)
+{
+    node_srv_pol_t p;
+    node_srv_view_t v;
+    nthr_t t;
+    view_s3(&v);
+    nthr_init(&t);
+    /* PROG port 0 on S5's pin, DSHOT600. */
+    v.prog[LINK_PG_COUNT] = 1u;
+    v.prog[LINK_PG_REG(0u, LINK_PG_PIN)] = nsb_pin(v.board, 4u);
+    v.prog[LINK_PG_FUNC(0u)] = LINK_PG_FN_DSHOT600;
+    CHECK_EQ(nthr_bound(&v, NULL), (uint16_t)(S3 | S5));
+    const uint32_t a = armed_at(&p, 0u, LINK_ARM_THROTTLE);
+    CHECK_EQ(feed(&t, &p, &v, a, 1u, 3000u, S3).why, RCNODE_SOY_NOT_THROTTLE);
+    CHECK(feed(&t, &p, &v, a, 2u, 3000u, S3 | S5).take);
+    /* A servo pulse on the port is no throttle; a refused port drives nothing. */
+    v.prog[LINK_PG_FUNC(0u)] = LINK_PG_FN_SERVO_PWM;
+    CHECK_EQ(nthr_bound(&v, NULL), S3);
+    v.prog[LINK_PG_FUNC(0u)] = LINK_PG_FN_DSHOT150;
+    v.prog[LINK_PG_FLAGS] = LINK_PG_F_REFUSED(0u);
+    CHECK_EQ(nthr_bound(&v, NULL), S3);
+    /* PROG not read: not known. */
+    v.prog[LINK_PG_FLAGS] = 0u;
+    v.read_rows &= ~(1u << NODE_SRV_ROW_PROG);
+    bool known = true;
+    CHECK_EQ(nthr_bound(&v, &known), 0u);
+    CHECK(!known);
+    /* The channel commands leave the port's output out too. */
+    view(&v);
+    bind(&v, 1u, 4u, LINK_DRIVER_PWM, 1u, LINK_CC_ROLE_SURFACE);   /* S5 surface */
+    CHECK_EQ(nsw_cmd_channels(&v, NULL), S5);
+    v.prog[LINK_PG_COUNT] = 1u;
+    v.prog[LINK_PG_REG(0u, LINK_PG_PIN)] = nsb_pin(v.board, 4u);
+    v.prog[LINK_PG_FUNC(0u)] = LINK_PG_FN_DSHOT300;
+    CHECK_EQ(nsw_cmd_channels(&v, NULL), 0u);
+}
+
 /* ------------------------------------------------------- the judgement */
 
 TEST_CASE(a_throttle_while_safe_or_armed_for_surfaces_only_is_refused)
@@ -473,6 +546,8 @@ int main(void)
     RUN(a_gap_of_150_to_299ms_never_restores_the_old_throttle_in_one_step);
     RUN(the_flag_rises_once_shows_in_the_frame_and_ends_with_a_throttle_of_0);
     RUN(the_flag_stays_through_a_safe_and_ends_at_the_next_arm_and_the_link_end);
+    RUN(a_value_arriving_at_149ms_is_taken_and_at_150ms_meets_the_latch);
+    RUN(a_dshot_programming_port_is_a_throttle_output);
     RUN(a_throttle_while_safe_or_armed_for_surfaces_only_is_refused);
     RUN(a_throttle_for_channels_that_are_not_exactly_the_throttles_is_refused);
     RUN(seq_wraps_255_to_0_and_a_repeat_keeps_nothing_alive);

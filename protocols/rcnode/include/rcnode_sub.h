@@ -32,7 +32,7 @@
  * | 1    | slot, 0 to RCNODE_SUB_SLOTS - 1 (3) |
  * | 2    | page |
  * | 3    | offset |
- * | 4    | count, 1 to RCNODE_SUB_COUNT_MAX (32); offset + count 256 at most |
+ * | 4    | count, 1 to RCNODE_SUB_COUNT_MAX (32); offset + count 32 at most: an IOmcu page has 32 registers at most (LINK_MAX_REGS) |
  * | 5    | period, steps of RCNODE_SUB_STEP_MS (50ms), 1 to RCNODE_SUB_PERIOD_MAX (20); 0 ends the slot |
  *
  * With period 0, page, offset and count are not read.  A SUB for a slot

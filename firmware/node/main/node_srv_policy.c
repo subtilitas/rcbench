@@ -119,6 +119,16 @@ void node_srv_pol_ble(node_srv_pol_t *p, uint32_t now_ms, bool up)
     p->ble = up;
 }
 
+void node_srv_pol_thr_age(node_srv_pol_t *p, uint32_t now_ms)
+{
+    /* The zero holds until a THROTTLE of 0 arrives, so a radio gap under
+     * T_ka never restores the old value in one step. */
+    if (p->arm == NODE_SRV_ARMED && p->thr_seen && !p->thr_aged
+        && mstime_elapsed(now_ms, p->thr_ms, NODE_SRV_THR_MS)) {
+        p->thr_aged = true;
+    }
+}
+
 void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value)
 {
     if (p->arm != NODE_SRV_ARMED || (p->thr_aged && value != 0u)) {
@@ -319,15 +329,9 @@ void node_srv_pol_step(node_srv_pol_t *p, uint32_t now_ms, node_srv_out_t *out)
     out->arm_write = p->arm == NODE_SRV_ARM_WRITE;
     if (p->arm == NODE_SRV_ARMED) {
         out->arm = p->roles;
+        node_srv_pol_thr_age(p, now_ms);
         if (p->thr_seen && !p->thr_aged) {
-            if (!mstime_elapsed(now_ms, p->thr_ms, NODE_SRV_THR_MS)) {
-                out->throttle = p->thr;
-            } else {
-                /* The zero holds until a THROTTLE of 0 arrives, so a
-                 * radio gap under T_ka never restores the old value in one
-                 * step. */
-                p->thr_aged = true;
-            }
+            out->throttle = p->thr;
         }
     }
     /* Derived, not flagged: whatever path stopped the bench or the motor,

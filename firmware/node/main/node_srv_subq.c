@@ -94,6 +94,8 @@ static void take_thr(node_srv_pol_t *p)
     if (!have) {
         return;
     }
+    /* The last value's age first, at the new one's arrival. */
+    node_srv_pol_thr_age(p, at);
     const nthr_verdict_t r = nthr_judge(&s_thr, p, node_srv_link_own(), &c);
     if (r.take) {
         node_srv_pol_throttle(p, at, c.thr);

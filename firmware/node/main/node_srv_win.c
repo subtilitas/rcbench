@@ -377,8 +377,13 @@ uint16_t nsw_cmd_channels(const node_srv_view_t *v, nsw_cmd_at_t *at)
     if (has_pass && !pass_read(v)) {
         return 0u;
     }
+    /* A DShot programming port is a throttle too: never commanded. */
+    const uint16_t motors = nsb_prog_throttles(v->board, v->prog);
     uint16_t m = 0u;
     for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        if ((motors & (1u << k)) != 0u) {
+            continue;
+        }
         const bool bench = !has_pass
                            || v->pass[LINK_PA_SOURCE(k)] == (uint16_t)LINK_PA_SRC_BENCH;
         if (!bench || outs[k].driver == (uint8_t)LINK_DRIVER_NONE || outs[k].throttle
