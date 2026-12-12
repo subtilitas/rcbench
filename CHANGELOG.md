@@ -33,7 +33,8 @@ history is in git.
   packet number, packets a second, the round trip and per-channel peaks.
   A stream 300ms old while the node is ARMED is one error, REMOTE SERVO
   NODE LOST WHILE ARMED: SAFE and every output off. An ARM owed is
-  dropped when the stream goes stale before it is sent. Rail, port, set point,
+  dropped when the stream goes stale before it is sent. A change of the
+  stream's rate that times out goes again. Rail, port, set point,
   source, peak and command writes are owed for the screens; every OFF goes
   before the KEEPALIVE and again after a timed-out write, and a stop of
   the panel drops every ON still owed. The 20 packets a
