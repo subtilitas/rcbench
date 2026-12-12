@@ -115,6 +115,11 @@ bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
     }
 }
 
+bool node_srv_frame_wants_addr(uint8_t op)
+{
+    return op == RCNODE_OP_SRV_ARM || op == RCNODE_OP_SRV_ACCEPT;
+}
+
 bool node_srv_frame_tunnel(const rcnode_tun_t *t, const node_srv_sink_t *sink)
 {
     if (t == NULL || sink == NULL || sink->tun == NULL) {

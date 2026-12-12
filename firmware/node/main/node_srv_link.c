@@ -42,7 +42,8 @@
  * IDENTITY after a link-up; CLEAR and the arming frame when due; the
  * screen's ON; the PD mini's wait when it writes; the central's channel
  * operations; its CMD; one frame of a tunnel batch (node_srv_tunq.h);
- * then the poll's next row.  An exchange in flight when the all-off
+ * then the poll's next row.  CONTROL's row, when due, goes before the
+ * channel operations and the tunnel frame.  An exchange in flight when the all-off
  * writes become owed is given up at the next pump, so they follow a STOP
  * within one pump (1ms) and one exchange's wire time.
  *
@@ -399,7 +400,8 @@ static void pump(void)
 {
     uint32_t now = now_ms();
     uint8_t ask_end = 0u;
-    if (atomic_exchange(&s_stop_req, false)) {
+    const bool stop = atomic_exchange(&s_stop_req, false);
+    if (stop) {
         node_srv_pol_stop(&s_pol, now);
         ask_end |= ask_closed(nsa_close(&s_ask, NSA_END_STOP), "STOP");
     }
@@ -507,7 +509,7 @@ static void pump(void)
      * OFFs owed hold the reads back. */
     nsp_pump(&s_pw, &s_pol, now);
     pw_sync();
-    node_srv_tunq_pump(ble_up, s_out.off || s_pol.off_owed);
+    node_srv_tunq_pump(ble_up, s_out.off || s_pol.off_owed, stop);
     if (s_pol.iomcu_lost && !was_lost) {
         /* A returning IOmcu is asked for its IDENTITY first, before any
          * POWER write too: it may run another image. */
@@ -1182,6 +1184,13 @@ static void srv_task(void *arg)
             continue;
         }
         if (s_pw.waiting && pw_run(2)) {
+            continue;
+        }
+        if (node_srv_poll_due(&s_poll, NODE_SRV_ROW_CONTROL, now_ms(),
+                              s_out.status_fast)) {
+            /* CONTROL's 50ms before a channel write or a tunnel frame. */
+            node_srv_poll_taken(&s_poll, NODE_SRV_ROW_CONTROL, now_ms());
+            do_control();
             continue;
         }
         if (node_srv_chan_work(now_ms()) || node_srv_tunq_work()) {

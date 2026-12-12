@@ -19,7 +19,9 @@ history is in git.
   pages (OUTPUTS, CHAN_CFG, the BIND pages, KST, PROG, HITEC, SENSE_LIMIT,
   ESC_WIRE, ESC_DATA, YGE_PROG, YGE_DATA, CONTROL MOTOR_POLES) and under
   SRV_POWER's ON rule; reads need a link that took a hold on the node's
-  card. An SRV_TUN counts as a KEEPALIVE with its STOP flag.
+  card. An SRV_TUN counts as a KEEPALIVE with its STOP flag; a batch
+  that carries the flag never runs, and every STOP ends the batch in
+  flight. CONTROL's 50ms write goes before the next frame when due.
   `RCNODE_PKT_LONG` is 243 bytes.
 - The servo node's ACCEPT card: SRV_ACCEPT (0x23) opens it as `ACCEPT
   THIS PANEL`, `ARMS NOTHING`, `HOLD 2s: ACCEPT` (German `PANEL

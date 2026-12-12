@@ -418,6 +418,24 @@ TEST_CASE(a_pause_ends_across_the_clock_wrap)
     CHECK(!node_srv_pause_on(&p, 0x0000002Cu));
 }
 
+TEST_CASE(control_is_due_at_50ms_whatever_the_other_rows_do)
+{
+    node_srv_poll_t p;
+    node_srv_poll_init(&p);
+    const uint32_t t0 = 0xFFFFFFE0u;   /* the wrap inside the span */
+    CHECK(node_srv_poll_due(&p, NODE_SRV_ROW_CONTROL, t0, false));
+    node_srv_poll_taken(&p, NODE_SRV_ROW_CONTROL, t0);
+    CHECK(!node_srv_poll_due(&p, NODE_SRV_ROW_CONTROL, t0 + 49u, false));
+    CHECK(node_srv_poll_due(&p, NODE_SRV_ROW_CONTROL, t0 + 50u, false));
+    /* A row switched off is never due; NONE never. */
+    node_srv_poll_set(&p, NODE_SRV_ROW_CONTROL, false);
+    CHECK(!node_srv_poll_due(&p, NODE_SRV_ROW_CONTROL, t0 + 500u, false));
+    CHECK(!node_srv_poll_due(&p, NODE_SRV_ROW_NONE, t0, false));
+    /* The same answer as the schedule's next row for CONTROL. */
+    node_srv_poll_set(&p, NODE_SRV_ROW_CONTROL, true);
+    CHECK_EQ(node_srv_poll_next(&p, t0 + 50u, false), NODE_SRV_ROW_CONTROL);
+}
+
 int main(void)
 {
     RUN(the_table_reads_whole_pages_at_their_periods);
@@ -438,5 +456,6 @@ int main(void)
     RUN(a_new_pause_request_pauses_once_for_its_time);
     RUN(a_pause_is_capped_at_500ms_and_zero_is_none);
     RUN(a_pause_ends_across_the_clock_wrap);
+    RUN(control_is_due_at_50ms_whatever_the_other_rows_do);
     return test_summary("node_srv_poll");
 }

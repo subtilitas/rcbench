@@ -455,7 +455,8 @@ Das Modul hält einen Stapel. Es führt die Frames der Reihe nach aus, je
 Runde des Tasks `srv` einen eigenen Austausch auf dem UART, nach den
 Kanal-Writes und vor dem nächsten Lesevorgang der Abfrage; CONTROL, das
 AUS des Bildschirms und die Aus-Schreibvorgänge laufen zwischen zwei
-Frames. Jeder Frame wird geprüft, wenn er an der Reihe ist:
+Frames, und der Write von CONTROL alle 50ms kommt vor dem nächsten Frame,
+wenn er fällig ist; ein Stapel verzögert ARM und THROTTLE also nie. Jeder Frame wird geprüft, wenn er an der Reihe ist:
 
 | Frame | Beendet den Stapel als |
 | --- | --- |
@@ -470,7 +471,8 @@ Frames. Jeder Frame wird geprüft, wenn er an der Reihe ist:
 
 | Ereignis | Ergebnis |
 | --- | --- |
-| ein STOP, offene Aus-Schreibvorgänge, das Ende der Verbindung | der laufende und ein wartender Stapel enden als DROPPED 3, mit den zuvor beantworteten Frames |
+| ein STOP (auch ein zweiter STOP auf einer gestoppten Verbindung), offene Aus-Schreibvorgänge, das Ende der Verbindung | der laufende und ein wartender Stapel enden als DROPPED 3, mit den zuvor beantworteten Frames |
+| ein SRV_TUN mit STOP-Flag | sein STOP hält; der Stapel endet als DROPPED 3, n 0, und keiner seiner Frames läuft |
 | ein SRV_TUN, während ein Stapel wartet oder läuft | BUSY 4, n 0; der erste Stapel läuft weiter |
 
 Das Modul führt jeden Frame mit eigenen Austauschnummern aus und antwortet

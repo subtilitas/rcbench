@@ -288,6 +288,17 @@ TEST_CASE(accept_posts_its_card_and_the_open_card_reads_safe_with_a_flag)
     CHECK_EQ(f.flags & RCNODE_SF_ACCEPT_ASK, 0u);
 }
 
+TEST_CASE(arm_and_accept_carry_the_centrals_address_and_nothing_else_does)
+{
+    CHECK(node_srv_frame_wants_addr(RCNODE_OP_SRV_ARM));
+    CHECK(node_srv_frame_wants_addr(RCNODE_OP_SRV_ACCEPT));
+    for (unsigned op = 0u; op < 256u; ++op) {
+        if (op != RCNODE_OP_SRV_ARM && op != RCNODE_OP_SRV_ACCEPT) {
+            CHECK(!node_srv_frame_wants_addr((uint8_t)op));
+        }
+    }
+}
+
 TEST_CASE(srv_power_posts_on_and_off_with_its_target_and_pwrep_its_flag)
 {
     memset(&s_rec, 0, sizeof s_rec);
@@ -515,6 +526,7 @@ int main(void)
     RUN(lang_and_null_are_not_servo_writes);
     RUN(an_open_card_reads_arm_ask_and_acceptance_is_a_flag);
     RUN(accept_posts_its_card_and_the_open_card_reads_safe_with_a_flag);
+    RUN(arm_and_accept_carry_the_centrals_address_and_nothing_else_does);
     RUN(board_4_reads_its_rail_from_power_and_board_3_from_supply);
     RUN(nothing_of_the_iomcu_before_its_identity);
     RUN(every_policy_state_encodes);

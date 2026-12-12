@@ -152,6 +152,16 @@ node_srv_row_t node_srv_poll_next(const node_srv_poll_t *p, uint32_t now_ms,
     return NODE_SRV_ROW_NONE;
 }
 
+bool node_srv_poll_due(const node_srv_poll_t *p, node_srv_row_t row,
+                       uint32_t now_ms, bool fast)
+{
+    if (row < 0 || row >= NODE_SRV_ROWS || p->off[row]) {
+        return false;
+    }
+    return !p->taken[row]
+           || mstime_elapsed(now_ms, p->last_ms[row], period_of(row, fast));
+}
+
 void node_srv_poll_taken(node_srv_poll_t *p, node_srv_row_t row,
                          uint32_t now_ms)
 {

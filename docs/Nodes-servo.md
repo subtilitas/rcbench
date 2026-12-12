@@ -429,7 +429,9 @@ flag included, and the KEEPALIVE is taken before the batch.
 The node holds one batch. It runs the frames in order, one exchange of
 its own on the UART per turn of the `srv` task, after the channel writes
 and before the poll's next read; CONTROL, the screen's OFF and the
-all-off writes go between two frames. Each frame is judged when its turn
+all-off writes go between two frames, and CONTROL's write every 50ms
+comes before the next frame when it is due, so a batch never delays
+ARM and THROTTLE. Each frame is judged when its turn
 comes:
 
 | Frame | Ends the batch as |
@@ -445,7 +447,8 @@ comes:
 
 | Event | Result |
 | --- | --- |
-| a STOP, the all-off writes owed, the link's end | the batch in flight and one waiting end as DROPPED 3, with the frames answered before |
+| a STOP (a second STOP on a stopped link included), the all-off writes owed, the link's end | the batch in flight and one waiting end as DROPPED 3, with the frames answered before |
+| an SRV_TUN with the STOP flag | its STOP latches; the batch ends DROPPED 3, n 0, and none of its frames runs |
 | an SRV_TUN while a batch waits or runs | BUSY 4, n 0; the first batch runs on |
 
 The node runs each frame with its own exchange numbers and answers with

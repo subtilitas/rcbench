@@ -54,6 +54,14 @@ typedef struct {
 } node_srv_sink_t;
 
 /**
+ * @brief Whether a control write carries the writing central's address to
+ *        its post: SRV_ARM and SRV_ACCEPT, whose cards show it.
+ * @param op RCNODE_OP_*.
+ * @return true for those two.
+ */
+bool node_srv_frame_wants_addr(uint8_t op);
+
+/**
  * @brief A tunnel batch (RCNODE_OP_SRV_TUN) from the GATT callback: its
  *        clock to chan as an SRV_KAT's, its KEEPALIVE with the STOP flag,
  *        then the batch to tun.  The KEEPALIVE goes first, so a STOP flag

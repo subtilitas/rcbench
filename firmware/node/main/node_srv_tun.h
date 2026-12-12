@@ -22,8 +22,9 @@
  * as its last answer; an exchange that gives way to CONTROL, the screen's
  * OFF or the all-off writes ends it as DROPPED; no answer, or an answer
  * RCNODE_TUN_ANSWER_MS (1000ms) or more after the frame's start, ends it
- * as NO ANSWER.  ntun_drop() ends a batch at once as DROPPED (a STOP, the
- * all-off writes owed, the link's end).  ntun_work() runs one frame per
+ * as NO ANSWER.  ntun_pump() and ntun_drop() end a batch at once as
+ * DROPPED (a STOP, the all-off writes owed, the link's end); a batch that
+ * carries the STOP flag never runs.  ntun_work() runs one frame per
  * call, so the task's other work (CONTROL, the screen's OFF, the all-off
  * writes) goes between two frames of a batch.
  *
@@ -106,6 +107,28 @@ void ntun_busy(ntun_t *t, uint8_t tag, rcnode_tans_t *end);
  * @return true when a batch ended.
  */
 bool ntun_drop(ntun_t *t, rcnode_tans_t *end);
+
+/**
+ * @brief The pump's turn: a STOP, the link's state and the batch the GATT
+ *        callback posted.
+ *
+ * | Case | Result |
+ * | --- | --- |
+ * | the link down, the all-off writes owed, or a STOP taken in this pump (a second STOP on a STOPPED link included) | the batch in flight ends DROPPED; a posted batch ends DROPPED, n 0 |
+ * | a posted batch with the STOP flag | DROPPED, n 0: its STOP latches, nothing of it runs |
+ * | a posted batch while one is in flight | BUSY, n 0 |
+ * | a posted batch otherwise | taken |
+ *
+ * @param t    The tunnel.
+ * @param live The link stands and no all-off write is owed.
+ * @param stop A STOP was taken since the last pump: SRV_STOP, a
+ *             KEEPALIVE's STOP flag, the screen's STOP.
+ * @param in   The posted batch, or NULL.
+ * @param end  Receives the answers to send, in order.
+ * @return The answers in end: 0 to 2.
+ */
+unsigned ntun_pump(ntun_t *t, bool live, bool stop, const rcnode_tun_t *in,
+                   rcnode_tans_t end[2]);
 
 /**
  * @brief Run the batch's next frame.

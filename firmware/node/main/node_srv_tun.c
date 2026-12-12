@@ -130,6 +130,27 @@ bool ntun_drop(ntun_t *t, rcnode_tans_t *end)
     return true;
 }
 
+unsigned ntun_pump(ntun_t *t, bool live, bool stop, const rcnode_tun_t *in,
+                   rcnode_tans_t end[2])
+{
+    unsigned n = 0u;
+    if ((!live || stop) && ntun_drop(t, &end[n])) {
+        ++n;
+    }
+    if (in == NULL) {
+        return n;
+    }
+    if (!live || stop || (in->ka & RCNODE_KA_STOP) != 0u) {
+        fill(in->tag, 0u, NULL, RCNODE_TUN_DROPPED, &end[n]);
+        ++t->ends[RCNODE_TUN_DROPPED];
+        return n + 1u;
+    }
+    if (!ntun_take(t, in, &end[n])) {
+        ++n;
+    }
+    return n;
+}
+
 /**
  * @brief Judge a frame: a one-frame READ or WRITE, the allowed list, the
  *        gates.

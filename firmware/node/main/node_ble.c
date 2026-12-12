@@ -35,6 +35,7 @@
 #include "nc_ble.h"
 #if CONFIG_RCNODE_ROLE_SERVO
 #include "node_srv.h"
+#include "node_srv_frame.h"
 #endif
 
 /** @brief The image's update kind, which an update over Bluetooth LE
@@ -160,10 +161,10 @@ static int chr_access(uint16_t conn, uint16_t attr,
         }
 #if CONFIG_RCNODE_ROLE_SERVO
         /* The panel's KEEPALIVE, STOP, ARM and SAFE to `srv` at once:
-         * none waits behind the node task's queue.  An ARM carries the
-         * central's address to the node's ARM card. */
+         * none waits behind the node task's queue.  An ARM and an ACCEPT
+         * carry the central's address to the node's card. */
         struct ble_gap_conn_desc desc;
-        const bool known = c.op == RCNODE_OP_SRV_ARM
+        const bool known = node_srv_frame_wants_addr(c.op)
                            && ble_gap_conn_find(conn, &desc) == 0;
         if (node_srv_ble_control(&c, known ? desc.peer_id_addr.val : NULL)) {
             return 0;

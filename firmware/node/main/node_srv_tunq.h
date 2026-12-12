@@ -39,9 +39,10 @@ ntun_x_t node_srv_link_xchg(const link_msg_t *req, link_msg_t *reply);
  * @brief From the pump: the GATT callback's batch taken, or the batch in
  *        flight and the one waiting dropped.
  * @param ble_up The link stands.
- * @param off    A STOP or the all-off writes are owed.
+ * @param off    The all-off writes are owed.
+ * @param stop   A STOP was taken in this pump (ntun_pump()).
  */
-void node_srv_tunq_pump(bool ble_up, bool off);
+void node_srv_tunq_pump(bool ble_up, bool off, bool stop);
 
 /**
  * @brief The task's turn: the next frame of the batch in flight.

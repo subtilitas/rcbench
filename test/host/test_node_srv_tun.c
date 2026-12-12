@@ -474,6 +474,77 @@ TEST_CASE(a_second_batch_while_one_runs_is_busy)
     CHECK_EQ(t.ends[RCNODE_TUN_BUSY], 1u);
 }
 
+TEST_CASE(a_second_stop_on_a_stopped_link_drops_the_batch)
+{
+    ntun_t t;
+    rcnode_tans_t ends[2];
+    fake_reset(&t);
+    /* STOPPED, the all-off writes done: the link is live, reads run. */
+    rcnode_tun_t b = reads(6u);
+    CHECK_EQ(ntun_pump(&t, true, false, &b, ends), 0u);
+    CHECK(t.busy);
+    CHECK_EQ(ntun_work(&t, &k_ops, &ends[0]), NTUN_STEP);
+    CHECK_EQ(ntun_work(&t, &k_ops, &ends[0]), NTUN_STEP);
+    /* Another STOP: no new all-off write is owed, the batch ends. */
+    CHECK_EQ(ntun_pump(&t, true, true, NULL, ends), 1u);
+    CHECK_EQ(ends[0].status, RCNODE_TUN_DROPPED);
+    CHECK_EQ(ends[0].n, 2u);
+    CHECK(!t.busy);
+    /* A STOP with a batch posted in the same pump: both answered. */
+    CHECK_EQ(ntun_pump(&t, true, false, &b, ends), 0u);
+    rcnode_tun_t c = reads(1u);
+    c.tag = 44u;
+    CHECK_EQ(ntun_pump(&t, true, true, &c, ends), 2u);
+    CHECK_EQ(ends[0].tag, 42u);
+    CHECK_EQ(ends[0].status, RCNODE_TUN_DROPPED);
+    CHECK_EQ(ends[1].tag, 44u);
+    CHECK_EQ(ends[1].status, RCNODE_TUN_DROPPED);
+    CHECK_EQ(ends[1].n, 0u);
+    /* After the STOP, an ordinary read batch runs again. */
+    CHECK_EQ(ntun_pump(&t, true, false, &b, ends), 0u);
+    CHECK_EQ(run(&t, &ends[0]), NTUN_END);
+    CHECK_EQ(ends[0].status, RCNODE_TUN_DONE);
+}
+
+TEST_CASE(a_batch_with_the_stop_flag_never_runs)
+{
+    ntun_t t;
+    rcnode_tans_t ends[2];
+    fake_reset(&t);
+    rcnode_tun_t b = reads(3u);
+    b.ka = RCNODE_KA_STOP;
+    /* Even when its STOP reached the pump before the batch did. */
+    CHECK_EQ(ntun_pump(&t, true, false, &b, ends), 1u);
+    CHECK_EQ(ends[0].status, RCNODE_TUN_DROPPED);
+    CHECK_EQ(ends[0].n, 0u);
+    CHECK(!t.busy);
+    CHECK_EQ(run(&t, &ends[0]), NTUN_IDLE);
+    CHECK_EQ(s_f.calls, 0u);
+}
+
+TEST_CASE(the_pump_drops_at_the_links_end_and_answers_busy)
+{
+    ntun_t t;
+    rcnode_tans_t ends[2];
+    fake_reset(&t);
+    rcnode_tun_t b = reads(4u);
+    CHECK_EQ(ntun_pump(&t, true, false, &b, ends), 0u);
+    rcnode_tun_t c = reads(1u);
+    c.tag = 45u;
+    CHECK_EQ(ntun_pump(&t, true, false, &c, ends), 1u);
+    CHECK_EQ(ends[0].status, RCNODE_TUN_BUSY);
+    CHECK_EQ(ends[0].tag, 45u);
+    CHECK(t.busy);
+    CHECK_EQ(ntun_pump(&t, true, false, NULL, ends), 0u);
+    /* The link's end, or the all-off writes owed: not live. */
+    CHECK_EQ(ntun_pump(&t, false, false, &c, ends), 2u);
+    CHECK_EQ(ends[0].tag, 42u);
+    CHECK_EQ(ends[0].status, RCNODE_TUN_DROPPED);
+    CHECK_EQ(ends[1].tag, 45u);
+    CHECK_EQ(ends[1].status, RCNODE_TUN_DROPPED);
+    CHECK_EQ(ntun_pump(&t, false, false, NULL, ends), 0u);
+}
+
 /** @brief The recorder's policy: the sink feeds it. */
 static node_srv_pol_t s_pol;
 static uint32_t       s_now;
@@ -583,6 +654,9 @@ int main(void)
     RUN(an_answer_at_999ms_is_taken_and_at_1000ms_is_not);
     RUN(a_stop_the_all_off_writes_or_the_links_end_drop_the_batch);
     RUN(a_second_batch_while_one_runs_is_busy);
+    RUN(a_second_stop_on_a_stopped_link_drops_the_batch);
+    RUN(a_batch_with_the_stop_flag_never_runs);
+    RUN(the_pump_drops_at_the_links_end_and_answers_busy);
     RUN(a_tunnel_write_keeps_the_link_as_srv_ka_does_at_299_and_300ms);
     RUN(the_stop_flag_in_a_tunnel_write_latches_stop_before_the_batch);
     return test_summary("node_srv_tun");

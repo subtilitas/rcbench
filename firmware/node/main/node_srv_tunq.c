@@ -72,7 +72,7 @@ void node_srv_post_tun(const rcnode_tun_t *t)
     }
 }
 
-void node_srv_tunq_pump(bool ble_up, bool off)
+void node_srv_tunq_pump(bool ble_up, bool off, bool stop)
 {
     bool have = false;
     taskENTER_CRITICAL(&s_mux);
@@ -82,20 +82,10 @@ void node_srv_tunq_pump(bool ble_up, bool off)
         have = true;
     }
     taskEXIT_CRITICAL(&s_mux);
-    if (!ble_up || off) {
-        if (ntun_drop(&s_tun, &s_end)) {
-            send_end(&s_end);
-        }
-        if (have) {
-            /* It came after the stop or the link's end: it does not run. */
-            (void)ntun_take(&s_tun, &s_in, &s_end);
-            (void)ntun_drop(&s_tun, &s_end);
-            send_end(&s_end);
-        }
-        return;
-    }
-    if (have && !ntun_take(&s_tun, &s_in, &s_end)) {
-        send_end(&s_end);
+    static rcnode_tans_t ends[2];
+    const unsigned n = ntun_pump(&s_tun, ble_up && !off, stop, have ? &s_in : NULL, ends);
+    for (unsigned k = 0; k < n; ++k) {
+        send_end(&ends[k]);
     }
 }
 

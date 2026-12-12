@@ -191,6 +191,19 @@ node_srv_row_t node_srv_poll_next(const node_srv_poll_t *p, uint32_t now_ms,
                                   bool fast);
 
 /**
+ * @brief Whether one row is due: switched on, and never taken or its
+ *        period passed.  The task asks it for CONTROL before a tunnel
+ *        frame or a channel write, so neither delays CONTROL's 50ms.
+ * @param p      The schedule.
+ * @param row    The row; NODE_SRV_ROW_NONE is never due.
+ * @param now_ms The clock.
+ * @param fast   A row with a fast period runs at it.
+ * @return true when due.
+ */
+bool node_srv_poll_due(const node_srv_poll_t *p, node_srv_row_t row,
+                       uint32_t now_ms, bool fast);
+
+/**
  * @brief A row was taken.
  * @param p      The schedule.
  * @param row    The row; NODE_SRV_ROW_NONE does nothing.
