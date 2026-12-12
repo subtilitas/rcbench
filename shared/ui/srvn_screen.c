@@ -16,6 +16,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "log_viewer_screen.h"
+#include "settings.h"
 #include "ui_footer.h"
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
 #include "ui_text.h"
@@ -36,6 +38,13 @@ _Static_assert(SN_STRIP_H >= UI_TAP_MIN && SN_BTN_H >= UI_TAP_MIN,
                "the RAIL button and the buttons are a finger tall");
 _Static_assert(SN_LIST_Y + SN_LIST_HEAD + SRVN_LIST_ROWS * SN_LIST_RP <= SN_FLOOR,
                "the source list ends over the footer");
+_Static_assert(SN_BODY_Y + 3 * SN_GT_H + 2 * SN_GT_GAP <= SN_BTN_Y,
+               "GRAPH's tiles end over its buttons");
+_Static_assert(SN_X0 + 3 * SN_GT_W + 2 * SN_GT_GAP <= SN_X1,
+               "three tiles fit across GRAPH");
+_Static_assert(SN_X0 + SN_LOG_W < SN_LOG_RX, "LOG's two cards stand apart");
+_Static_assert(SN_TAB_X + SRVN_TABS * SN_TAB_W + (SRVN_TABS - 1) * SN_TAB_GAP <= SN_X1,
+               "the tabs fit the row");
 
 srvn_t sn;
 
@@ -51,29 +60,29 @@ int srvn_screen_list(void) { return sn.list; }
 
 uint16_t srvn_screen_mv(void) { return sn.mv; }
 
-int srvn_screen_trace_count(void) { return sn.t_n; }
-
-int sn_trace_x(int i, int x0, int w)
+int srvn_screen_trace_count(void)
 {
-    const int j = (sn.t_head - sn.t_n + i + SN_PLOT_N) % SN_PLOT_N;
-    const uint32_t age = (uint32_t)(sn.view_ms - sn.t_ms[j]);
-    if (i < 0 || i >= sn.t_n || age > SN_PLOT_MS) {
-        return -1;
-    }
-    return x0 + (w - 1) - (int)((uint64_t)age * (uint32_t)(w - 1) / SN_PLOT_MS);
+    return srvn_graph_count(&sn.graph, SRVN_SPAN_10S);
 }
 
-bool sn_trace_joined(int i)
-{
-    if (i <= 0 || i >= sn.t_n) {
-        return false;
-    }
-    const int j = (sn.t_head - sn.t_n + i + SN_PLOT_N) % SN_PLOT_N;
-    const int p = (j - 1 + SN_PLOT_N) % SN_PLOT_N;
-    return (uint32_t)(sn.t_ms[j] - sn.t_ms[p]) <= SN_GAP_MS;
-}
+const srv_log_t *srvn_screen_log(void) { return &sn.log; }
 
-int srvn_screen_trace_x(int i, int w) { return sn_trace_x(i, 0, w); }
+const srvn_graph_t *srvn_screen_graph(void) { return &sn.graph; }
+
+srvn_span_t srvn_screen_span(void) { return sn.span; }
+
+srvn_gq_t srvn_screen_gq(void) { return sn.gq; }
+
+bool srvn_screen_shared(void) { return sn.shared; }
+
+void srvn_screen_set_log_io(const srv_log_io_t *io,
+                            void (*card)(void *ctx, srv_log_card_t *out),
+                            void *ctx)
+{
+    sn.log_io = io != NULL ? *io : (srv_log_io_t){ NULL, NULL, NULL };
+    sn.log_card = card;
+    sn.log_ctx = ctx;
+}
 
 bool srvn_screen_open(void)
 {
@@ -81,91 +90,6 @@ bool srvn_screen_open(void)
 }
 
 /* ------------------------------------------------------------ the parts */
-
-/**
- * @brief Port tile @p k's box on POWER.
- * @param k The port, 0 to 8.  @return The tile.
- */
-static gfx_rect_t tile_rect(int k)
-{
-    return gfx_rect_make(SN_TILE_X + (k % 3) * (SN_TILE_W + SN_TILE_GX),
-                         SN_BODY_Y + (k / 3) * (SN_TILE_H + SN_TILE_GY),
-                         SN_TILE_W, SN_TILE_H);
-}
-
-gfx_rect_t srvn_part_rect(srvn_part_t p, int k)
-{
-    const int third = (SN_X1 - 300 - 2 * 4) / 3;   /* PASS's buttons */
-    switch (p) {
-    case SRVN_P_TAB:
-        return (k >= 0 && k < (int)SRVN_TABS)
-            ? gfx_rect_make(SN_TAB_X + k * (SN_TAB_W + SN_TAB_GAP), SN_TAB_Y,
-                            SN_TAB_W, SN_TAB_H)
-            : gfx_rect_make(0, 0, 0, 0);
-    case SRVN_P_RAIL:
-        return gfx_rect_make(SN_X0, SN_STRIP_Y, SN_RAIL_W, SN_STRIP_H);
-    case SRVN_P_ARM:
-        return ui_footer_rect(UI_FOOTER_HOLD);
-    case SRVN_P_ROW:
-        return (k >= 0 && k < (int)RCNODE_SRV_CH)
-            ? gfx_rect_make(SN_X0, SN_ROW_Y + k * SN_ROW_P, SN_X1 - SN_X0, SN_ROW_H)
-            : gfx_rect_make(0, 0, 0, 0);
-    case SRVN_P_SRC:
-        if (k < 0 || k >= (int)RCNODE_SRV_CH) {
-            return gfx_rect_make(0, 0, 0, 0);
-        }
-        return sn.tab == SRVN_TAB_PASS
-            ? gfx_rect_make(SN_SRC_X, SN_ROW_Y + k * SN_PROW_P, SN_SRC_W, SN_PROW_H)
-            : gfx_rect_make(SN_SRC_X, SN_ROW_Y + k * SN_ROW_P + 3, SN_SRC_W,
-                            SN_ROW_H - 6);
-    case SRVN_P_LIST:
-        return (k >= 0 && k < SRVN_LIST_ROWS)
-            ? gfx_rect_make(SN_LIST_X + 8, SN_LIST_Y + SN_LIST_HEAD + k * SN_LIST_RP,
-                            SN_LIST_W - 16, SN_LIST_RP - 6)
-            : gfx_rect_make(0, 0, 0, 0);
-    case SRVN_P_ALL_PASS:
-        return gfx_rect_make(300, SN_BTN_Y, third, SN_BTN_H);
-    case SRVN_P_ALL_BENCH:
-        return gfx_rect_make(300 + third + 4, SN_BTN_Y, third, SN_BTN_H);
-    case SRVN_P_RESET_COUNTS:
-        return gfx_rect_make(300 + 2 * (third + 4), SN_BTN_Y,
-                             SN_X1 - 300 - 2 * (third + 4), SN_BTN_H);
-    case SRVN_P_MV_DOWN:
-        return gfx_rect_make(SN_X0 + 12, SN_KEYS_Y, SN_KEY_W, SN_BTN_H);
-    case SRVN_P_MV_UP:
-        return gfx_rect_make(SN_X0 + 16 + SN_KEY_W, SN_KEYS_Y, SN_KEY_W, SN_BTN_H);
-    case SRVN_P_MV_SET:
-        return gfx_rect_make(SN_X0 + 20 + 2 * SN_KEY_W, SN_KEYS_Y,
-                             SN_CARD_W - 32 - 2 * SN_KEY_W, SN_BTN_H);
-    case SRVN_P_PORT: {
-        if (k < 0 || k >= (int)RCNODE_SRV_CH) {
-            return gfx_rect_make(0, 0, 0, 0);
-        }
-        const gfx_rect_t t = tile_rect(k);
-        return gfx_rect_make(t.x + 92, t.y + 34, t.w - 98, SN_BTN_H);
-    }
-    case SRVN_P_ALL_OFF:
-        return gfx_rect_make(SN_TILE_X, SN_BTN_Y, 300, SN_BTN_H);
-    case SRVN_P_ACTIVE_ON:
-        return gfx_rect_make(SN_TILE_X + 304, SN_BTN_Y, SN_X1 - SN_TILE_X - 304,
-                             SN_BTN_H);
-    case SRVN_P_CH_PREV:
-        return gfx_rect_make(SN_X0 + 8, SN_CV_BY, 150, SN_BTN_H);
-    case SRVN_P_CH_NEXT:
-        return gfx_rect_make(SN_X0 + 162, SN_CV_BY, 150, SN_BTN_H);
-    case SRVN_P_CH_PEAKS:
-        return gfx_rect_make(SN_X0 + 316, SN_CV_BY, SN_CV_W - 324, SN_BTN_H);
-    case SRVN_P_CH_BACK:
-        return gfx_rect_make(SN_CV_RX + 8, SN_CV_BY, 240, SN_BTN_H);
-    case SRVN_P_CH_PORT:
-        return gfx_rect_make(SN_CV_RX + 252, SN_CV_BY, SN_X1 - SN_CV_RX - 260,
-                             SN_BTN_H);
-    case SRVN_P_CH_SRC:
-        return gfx_rect_make(SN_X0 + 64, SN_BODY_Y + 8, SN_SRC_W + 40, 40);
-    default:
-        return gfx_rect_make(0, 0, 0, 0);
-    }
-}
 
 /**
  * @brief Whether a part is on the glass now: the tab's own, the frame's,
@@ -192,6 +116,10 @@ static bool shown(srvn_part_t p)
     case SRVN_TAB_POWER:
         return p == SRVN_P_MV_DOWN || p == SRVN_P_MV_UP || p == SRVN_P_MV_SET
                || p == SRVN_P_PORT || p == SRVN_P_ALL_OFF || p == SRVN_P_ACTIVE_ON;
+    case SRVN_TAB_GRAPH:
+        return p >= SRVN_P_SPAN && p <= SRVN_P_TILE;
+    case SRVN_TAB_LOG:
+        return p >= SRVN_P_LOG_RUN && p <= SRVN_P_LOG_NEXT;
     default:
         return false;
     }
@@ -210,6 +138,8 @@ static srvn_part_t part_at(int x, int y, int *k)
         SRVN_P_MV_DOWN, SRVN_P_MV_UP, SRVN_P_MV_SET, SRVN_P_PORT,
         SRVN_P_ALL_OFF, SRVN_P_ACTIVE_ON, SRVN_P_CH_PREV, SRVN_P_CH_NEXT,
         SRVN_P_CH_PEAKS, SRVN_P_CH_BACK, SRVN_P_CH_PORT, SRVN_P_CH_SRC,
+        SRVN_P_SPAN, SRVN_P_QTY, SRVN_P_SCALE, SRVN_P_G_PEAKS, SRVN_P_TILE,
+        SRVN_P_LOG_RUN, SRVN_P_LOG_GRAPH, SRVN_P_LOG_PREV, SRVN_P_LOG_NEXT,
     };
     for (size_t i = 0; i < sizeof(k_order) / sizeof(k_order[0]); ++i) {
         const srvn_part_t p = k_order[i];
@@ -218,8 +148,10 @@ static srvn_part_t part_at(int x, int y, int *k)
         }
         const int n = (p == SRVN_P_TAB) ? (int)SRVN_TABS
                       : (p == SRVN_P_LIST) ? SRVN_LIST_ROWS
-                      : (p == SRVN_P_ROW || p == SRVN_P_SRC || p == SRVN_P_PORT)
-                          ? (int)RCNODE_SRV_CH : 1;
+                      : (p == SRVN_P_ROW || p == SRVN_P_SRC || p == SRVN_P_PORT
+                         || p == SRVN_P_TILE) ? (int)RCNODE_SRV_CH
+                      : p == SRVN_P_SPAN ? (int)SRVN_SPANS
+                      : p == SRVN_P_QTY  ? (int)SRVN_GQS : 1;
         for (int j = 0; j < n; ++j) {
             if (gfx_rect_contains(srvn_part_rect(p, j), x, y)) {
                 *k = j;
@@ -255,8 +187,62 @@ static int port_of(srvn_part_t p, int k)
     return p == SRVN_P_CH_PORT ? sn.chan : -1;
 }
 
+/**
+ * @brief What the node's log follows now.
+ * @param v The view.  @return It.
+ */
+static srv_log_in_t log_in(const srv_view_t *v)
+{
+    /* ARMED as the windows say it while they come: the log's rows and its
+     * ends follow one clock. */
+    const uint8_t st = v->w.win.state;
+    const srv_log_in_t in = {
+        .up = srvn_up(v) && v->win_st == (uint8_t)SRV_WINS_ON,
+        .armed = srvn_win(v) ? (st != RCNODE_SRV_SAFE && st != RCNODE_SRV_ARM_ASK)
+                             : srvn_armed(v),
+        .auto_on = settings_get_bool(SET_LOG_AUTO),
+        .user_on = settings_get_bool(SET_LOG_USER),
+    };
+    return in;
+}
+
+/**
+ * @brief Why START LOG is refused now.
+ * @return SRVN_WHY_OK when it is taken.
+ */
+static srvn_why_t log_why(void)
+{
+    const srv_view_t *v = &sn.view;
+    if (!srvn_up(v)) {
+        return srvn_src_why(v) != SRVN_WHY_OK ? srvn_src_why(v) : SRVN_WHY_NO_NODE;
+    }
+    if (v->win_st != (uint8_t)SRV_WINS_ON) {
+        return SRVN_WHY_NO_STREAM;
+    }
+    return settings_get_bool(SET_LOG_USER) ? SRVN_WHY_OK : SRVN_WHY_USER_LOGS;
+}
+
+/** @brief GRAPH on LOG: the last log with a file, open in LOGS. */
+static void open_last(void)
+{
+    log_viewer_tab_t tab = LOG_TAB_BENCH;
+    (void)log_viewer_tab_of(sn.last.dir, &tab);
+    if (log_viewer_show_in(tab, sn.last.dir, sn.last.name, sn.last.mount)
+        != LOG_SHOW_OPEN) {
+        char t[96];
+        snprintf(t, sizeof(t), TR(MO_LOG_MISSING), sn.last.name);
+        ui_action_refused(t);
+        return;
+    }
+    ui_router_goto(SCREEN_LOGS);
+    log_viewer_back_leaves();
+}
+
 bool sn_is_off(srvn_part_t p, int k)
 {
+    if (p == SRVN_P_LOG_RUN) {
+        return sn.log.on;   /* STOP LOG on the press, with or without a node */
+    }
     if (!srvn_up(&sn.view)) {
         return false;
     }
@@ -317,7 +303,12 @@ srvn_why_t sn_why(srvn_part_t p, int k)
     case SRVN_P_ALL_PASS:
     case SRVN_P_ALL_BENCH:
         return srvn_src_why(v);
+    case SRVN_P_LOG_RUN:
+        return log_why();
+    case SRVN_P_LOG_GRAPH:
+        return sn.last.name[0] != '\0' ? SRVN_WHY_OK : SRVN_WHY_NO_LOG;
     case SRVN_P_RESET_COUNTS:
+    case SRVN_P_G_PEAKS:
     case SRVN_P_CH_PEAKS: {
         const srvn_why_t why = srvn_src_why(v);
         return why == SRVN_WHY_ARMED ? SRVN_WHY_OK : why;
@@ -533,6 +524,9 @@ static void act_off(srvn_part_t p, int k)
     case SRVN_P_ARM:
         ask(SRVN_REQ_SAFE, 0u, 0u);
         break;
+    case SRVN_P_LOG_RUN:
+        srv_log_stop(&sn.log);
+        break;
     case SRVN_P_ALL_OFF:
         /* All nine, whatever the frames show: the OFF also ends every port
          * ON still queued here or owed in the controller. */
@@ -588,7 +582,8 @@ static void act_tap(srvn_part_t p, int k)
     case SRVN_P_TAB:
         if (k >= 0 && k < (int)SRVN_TABS) {
             static const srvn_tab_t tabs[SRVN_TABS] = {
-                SRVN_TAB_CHANNELS, SRVN_TAB_PASS, SRVN_TAB_POWER
+                SRVN_TAB_CHANNELS, SRVN_TAB_PASS, SRVN_TAB_POWER, SRVN_TAB_GRAPH,
+                SRVN_TAB_LOG
             };
             sn.tab = tabs[k];
             sn.chan = -1;
@@ -620,7 +615,34 @@ static void act_tap(srvn_part_t p, int k)
         ask(SRVN_REQ_PEAKS, RCNODE_SPK_COUNTS, 0u);
         break;
     case SRVN_P_CH_PEAKS:
+    case SRVN_P_G_PEAKS:
         ask(SRVN_REQ_PEAKS, RCNODE_SPK_PEAKS, 0u);
+        break;
+    case SRVN_P_SPAN:
+        sn.span = (srvn_span_t)k;
+        break;
+    case SRVN_P_QTY:
+        sn.gq = (srvn_gq_t)k;
+        break;
+    case SRVN_P_SCALE:
+        sn.shared = !sn.shared;
+        break;
+    case SRVN_P_TILE:
+        sn.chan = k;
+        break;
+    case SRVN_P_LOG_RUN: {
+        const srv_log_in_t in = log_in(&sn.view);
+        (void)srv_log_start(&sn.log, &in);
+        break;
+    }
+    case SRVN_P_LOG_GRAPH:
+        open_last();
+        break;
+    case SRVN_P_LOG_PREV:
+        sn.log_k = (sn.log_k + (int)RCNODE_SRV_CH - 1) % (int)RCNODE_SRV_CH;
+        break;
+    case SRVN_P_LOG_NEXT:
+        sn.log_k = (sn.log_k + 1) % (int)RCNODE_SRV_CH;
         break;
     case SRVN_P_CH_PREV:
         sn.chan = (sn.chan + (int)RCNODE_SRV_CH - 1) % (int)RCNODE_SRV_CH;
@@ -749,7 +771,10 @@ static void on_rest(const touch_event_t *evt)
         return;
     }
     const bool gated = p != SRVN_P_TAB && p != SRVN_P_ROW && p != SRVN_P_CH_PREV
-                       && p != SRVN_P_CH_NEXT && p != SRVN_P_CH_BACK;
+                       && p != SRVN_P_CH_NEXT && p != SRVN_P_CH_BACK
+                       && p != SRVN_P_SPAN && p != SRVN_P_QTY && p != SRVN_P_SCALE
+                       && p != SRVN_P_TILE && p != SRVN_P_LOG_PREV
+                       && p != SRVN_P_LOG_NEXT;
     const srvn_why_t why = gated ? sn_why(p, k) : SRVN_WHY_OK;
     if (why != SRVN_WHY_OK) {
         char text[96];
@@ -821,23 +846,46 @@ static void cancel(void)
 /* ------------------------------------------------------------- the view */
 
 /**
- * @brief A new window packet into the traces.
- * @param w The packet.  @param now_ms Its view time, ms.
+ * @brief The packets the view's ring holds that are new: into the traces,
+ *        the log and LOG's last rows.
+ * @param v The new view.
  */
-static void trace(const rcnode_srv_win_t *w, uint32_t now_ms)
+static void drain(const srv_view_t *v)
 {
-    sn.t_ms[sn.t_head] = now_ms;
-    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
-        const rcnode_srv_ch_t *ch = &w->ch[k];
-        sn.t_ma[k][sn.t_head] = (w->have_i & (1u << k)) != 0u ? ch->mean_ma
-                                                              : SN_NO_SAMPLE;
-        sn.t_in[k][sn.t_head] = ch->in_us != 0u ? (int16_t)ch->in_us : SN_NO_SAMPLE;
-        sn.t_out[k][sn.t_head] = ch->out_us != 0u ? (int16_t)ch->out_us
-                                                  : SN_NO_SAMPLE;
+    const srv_win_rec_t *r;
+    srv_log_in_t in = log_in(v);
+    while ((r = srv_win_next(&v->w, &sn.cur)) != NULL) {
+        if (!srvn_graph_take(&sn.graph, &r->win, v->win_steps)) {
+            continue;   /* the same window again */
+        }
+        /* Each window against its own state: the ARMED windows in front
+         * of a SAFE one are rows of the log that SAFE ends. */
+        in.armed = r->win.state != RCNODE_SRV_SAFE && r->win.state != RCNODE_SRV_ARM_ASK;
+        srv_log_step(&sn.log, &in);
+        (void)srv_log_take(&sn.log, r, &sn.log_io);
+        if (sn.rows_n == SN_LOG_ROWS) {
+            memmove(&sn.rows[0], &sn.rows[1], (SN_LOG_ROWS - 1) * sizeof(sn.rows[0]));
+            --sn.rows_n;
+        }
+        sn.rows[sn.rows_n++] = *r;
     }
-    sn.t_head = (sn.t_head + 1) % SN_PLOT_N;
-    if (sn.t_n < SN_PLOT_N) {
-        ++sn.t_n;
+}
+
+/**
+ * @brief The logger's word on the node's log.
+ */
+static void log_word(void)
+{
+    if (sn.log_card != NULL) {
+        srv_log_card_t c;
+        memset(&c, 0, sizeof(c));
+        sn.log_card(sn.log_ctx, &c);
+        srv_log_card(&sn.log, &c);
+        if (c.id != 0u && c.name[0] != '\0'
+            && (c.st == (uint8_t)SRV_LOG_CARD_CLOSED
+                || c.st == (uint8_t)SRV_LOG_CARD_FAILED)) {
+            sn.last = c;
+        }
     }
 }
 
@@ -959,17 +1007,21 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
          * bound, or the stream stalled; or the stream's count fell, a new
          * stream between two views.  The traces start again with the next
          * window, so no line joins two links or hides a gap. */
-        sn.have_num = false;
-        sn.t_n = 0;
-        sn.t_head = 0;
+        srvn_graph_reset(&sn.graph);
+        sn.rows_n = 0;
     }
+    /* The log: the logger's word, the new windows each with its state,
+     * then the view's step (the node gone, AUTO LOGS off), then its level
+     * for the logger. */
+    log_word();
+    if (srvn_win(&next)) {
+        drain(&next);
+    }
+    const srv_log_in_t in = log_in(&next);
+    srv_log_step(&sn.log, &in);
+    srv_log_tell(&sn.log, &sn.log_io);
     mv_settle(&next, now_ms);
     news(&next);
-    if (srvn_win(&next) && (!sn.have_num || next.w.win.num != sn.last_num)) {
-        trace(&next.w.win, now_ms);
-        sn.last_num = next.w.win.num;
-        sn.have_num = true;
-    }
     if (!sn.mv_raise && !sn.mv_pend) {
         sn.mv = srvn_set_mv(&next);
     }
@@ -988,7 +1040,14 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
 /** @brief The screen's state at start. */
 static void reset(void)
 {
+    /* The log's sink is the panel's, set once at the start. */
+    const srv_log_io_t io = sn.log_io;
+    void (*card)(void *ctx, srv_log_card_t *out) = sn.log_card;
+    void *ctx = sn.log_ctx;
     memset(&sn, 0, sizeof(sn));
+    sn.log_io = io;
+    sn.log_card = card;
+    sn.log_ctx = ctx;
     sn.chan = -1;
     sn.list = -1;
     ui_hold_reset(&sn.hold);
@@ -1074,6 +1133,10 @@ static void render(gfx_canvas_t *c, int buffer_index)
         sn_draw_pass(c);
     } else if (sn.tab == SRVN_TAB_POWER) {
         sn_draw_power(c);
+    } else if (sn.tab == SRVN_TAB_GRAPH) {
+        sn_draw_graph(c);
+    } else if (sn.tab == SRVN_TAB_LOG) {
+        sn_draw_log(c);
     } else {
         sn_draw_channels(c);
     }
