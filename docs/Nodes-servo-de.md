@@ -270,7 +270,7 @@ Bildschirm zeigt.
 
 ## Die Verbindung zum Panel
 
-Das Panel erreicht das Servomodul über den BLE-Service von
+Das Panel erreicht das Servomodul über den BLE-Service der Module aus
 `protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Vierzehn
 Steuer-Writes gehören der Servorolle; der GATT-Callback (Generic Attribute
 Profile) gibt sie sofort an den Task `srv`, neben der Warteschlange des
