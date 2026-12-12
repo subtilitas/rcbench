@@ -348,6 +348,11 @@ TEST_CASE(a_dshot_programming_port_is_a_throttle_output)
     v.prog[LINK_PG_REG(0u, LINK_PG_PIN)] = nsb_pin(v.board, 4u);
     v.prog[LINK_PG_FUNC(0u)] = LINK_PG_FN_DSHOT300;
     CHECK_EQ(nsw_cmd_channels(&v, NULL), 0u);
+    /* PROG unread: no channel takes a command. */
+    v.prog[LINK_PG_COUNT] = 0u;
+    CHECK_EQ(nsw_cmd_channels(&v, NULL), S5);
+    v.read_rows &= ~(1u << NODE_SRV_ROW_PROG);
+    CHECK_EQ(nsw_cmd_channels(&v, NULL), 0u);
 }
 
 /* ------------------------------------------------------- the judgement */
@@ -414,6 +419,25 @@ TEST_CASE(a_throttle_for_channels_that_are_not_exactly_the_throttles_is_refused)
     CHECK(!known);
     r = feed(&t, &p, &v, a, 5u, 3000u, S3 | S5);
     CHECK_EQ(r.why, RCNODE_SOY_NOT_THROTTLE);
+    /* Each page the mask is read from, unread alone: not known. */
+    static const unsigned rows[5] = { NODE_SRV_ROW_OUTPUTS, NODE_SRV_ROW_OUTPUTS_HI,
+                                      NODE_SRV_ROW_CHAN_CFG, NODE_SRV_ROW_CHAN_CFG_HI,
+                                      NODE_SRV_ROW_PROG };
+    for (unsigned i = 0; i < 5u; ++i) {
+        view_s3(&v);
+        bind(&v, 2u, 4u, LINK_DRIVER_PWM, 2u, LINK_CC_ROLE_THROTTLE);
+        CHECK_EQ(nthr_bound(&v, &known), (uint16_t)(S3 | S5));
+        CHECK(known);
+        v.read_rows &= ~(1u << rows[i]);
+        CHECK_EQ(nthr_bound(&v, &known), 0u);
+        CHECK(!known);
+        r = feed(&t, &p, &v, a, (uint8_t)(10u + i), 3000u, S3 | S5);
+        CHECK_EQ(r.why, RCNODE_SOY_NOT_THROTTLE);
+        /* Not refreshed: the last value taken goes to 0 at its 150ms. */
+        node_srv_pol_answer(&p, a + 150u);
+        node_srv_pol_keepalive(&p, a + 150u, false);
+        CHECK_EQ(step(&p, a + 150u).throttle, 0u);
+    }
     /* No IDENTITY: not known. */
     view_s3(&v);
     v.linked = false;

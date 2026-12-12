@@ -10,7 +10,7 @@
  * | --- | --- |
  * | seq equals the last one judged on this link | a repeat: neither taken nor reported |
  * | the node is not ARMED, or its roles lack LINK_ARM_THROTTLE (LINK_ARM_ALL has it) | RCNODE_SOY_NOT_ARMED |
- * | the bindings not read (IDENTITY, CHAN_CFG, CHAN_CFG_HI and PROG), or mask is not exactly the outputs the IOmcu drives as throttles (throttle slots and DShot programming ports) | RCNODE_SOY_NOT_THROTTLE |
+ * | the bindings not read (IDENTITY, then OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI and PROG), or mask is not exactly the outputs the IOmcu drives as throttles (throttle slots and DShot programming ports) | RCNODE_SOY_NOT_THROTTLE |
  * | the throttle aged out (node_srv_pol_t's thr_aged) and the value is not 0 | RCNODE_SOY_THR_AGED |
  * | otherwise | taken: node_srv_pol_throttle() |
  *
@@ -63,7 +63,8 @@ void nthr_init(nthr_t *t);
  * @brief The outputs the node's IOmcu drives as throttles.
  * @param v     The view.
  * @param known Receives whether the bindings are read: IDENTITY taken,
- *              CHAN_CFG, CHAN_CFG_HI and PROG read.
+ *              then OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI and PROG
+ *              each read (or found absent) since.
  * @return Bit k for output k (S<k+1>): throttle slots and DShot
  *         programming ports; 0 while not known.
  */

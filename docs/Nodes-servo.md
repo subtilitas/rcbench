@@ -487,7 +487,7 @@ exactly those. The node judges each SRV_THR when its `srv` task takes it:
 | --- | --- |
 | seq equal to the last one judged on this link | a repeat: not taken, not named |
 | the node not ARMED, or ARMED without the throttle among its roles | refused, NOT ARMED 11 |
-| the bindings not read (IDENTITY, CHAN_CFG, CHAN_CFG_HI and PROG), or the outputs named are not exactly the throttle outputs | refused, NOT THROTTLE 12 |
+| the bindings not read (IDENTITY, then OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI and PROG), or the outputs named are not exactly the throttle outputs | refused, NOT THROTTLE 12 |
 | a value other than 0 while the age-out's zero is latched | not written, THR AGED 13 |
 | otherwise | taken; written with CONTROL's next write, every 50ms |
 

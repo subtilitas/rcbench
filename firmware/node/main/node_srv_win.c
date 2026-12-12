@@ -368,7 +368,8 @@ uint16_t nsw_cmd_channels(const node_srv_view_t *v, nsw_cmd_at_t *at)
     }
     /* Without CHAN_CFG and CHAN_CFG_HI read a PWM slot's ROLE is not
      * known: it may be a throttle, so no channel takes a command. */
-    if (v == NULL || !iomcu(v) || !nsb_cfg_read(v->read_rows)) {
+    if (v == NULL || !iomcu(v) || !nsb_cfg_read(v->read_rows)
+        || (v->read_rows & (1u << NODE_SRV_ROW_PROG)) == 0u) {
         return 0u;
     }
     nsb_out_t outs[NSB_OUTS];

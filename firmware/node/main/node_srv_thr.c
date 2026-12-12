@@ -19,10 +19,16 @@ void nthr_init(nthr_t *t)
     t->last_why = RCNODE_SOY_OK;
 }
 
+/** @brief The rows the throttle outputs are read from: each read (or
+ *         found absent) since the last IDENTITY. */
+#define NTHR_ROWS ((1u << NODE_SRV_ROW_OUTPUTS) | (1u << NODE_SRV_ROW_OUTPUTS_HI) \
+                   | (1u << NODE_SRV_ROW_CHAN_CFG) | (1u << NODE_SRV_ROW_CHAN_CFG_HI) \
+                   | (1u << NODE_SRV_ROW_PROG))
+
 uint16_t nthr_bound(const node_srv_view_t *v, bool *known)
 {
-    const bool k = v->linked && v->board != 0u && nsb_cfg_read(v->read_rows)
-                   && (v->read_rows & (1u << NODE_SRV_ROW_PROG)) != 0u;
+    const bool k = v->linked && v->board != 0u
+                   && (v->read_rows & NTHR_ROWS) == NTHR_ROWS;
     if (known != NULL) {
         *known = k;
     }
