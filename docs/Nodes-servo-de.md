@@ -304,7 +304,7 @@ SRV_WINREP bis SRV_CMD sind der Kanalstrom und seine Writes
 | SRV_CMD (0x1E) | 19 | 9 Kommandos zu 16 Bit, S1 zuerst: 0 bis 1000 des Wegs des Kanals, 0xFFFF keins |
 | SRV_TUN (0x1F) | 6 + 13n, höchstens 240 | der Seitentunnel: bis zu 18 Link-Frames zum IOmcu, ein KEEPALIVE wie SRV_KAT mit denselben Flags und derselben Uhr |
 | SRV_THR (0x20) | 6 | Byte 1: seq; Bytes 2 und 3: THROTTLE 0 bis 10000; Bytes 4 und 5: die Gasausgänge, die es treibt, Bit k S<k+1>. CONTROL THROTTLE, solange jünger als 150ms |
-| SRV_SUB (0x21) | 6 | Byte 1: Slot 0 bis 3; Byte 2: Seite; Byte 3: Offset; Byte 4: Anzahl 1 bis 32; Byte 5: Periode in Schritten von 50ms, 1 bis 20, 0 beendet den Slot |
+| SRV_SUB (0x21) | 6 | Byte 1: Slot 0 bis 3; Byte 2: Seite; Byte 3: Offset; Byte 4: Anzahl 1 bis 32, Offset + Anzahl höchstens 32; Byte 5: Periode in Schritten von 50ms, 1 bis 20, 0 beendet den Slot |
 | SRV_STALL (0x22) | 7 | Bytes 1 und 2: die Kanäle, Bit k S<k+1>, 0 beendet die Regel; Bytes 3 und 4: die Schwelle, 1 bis 32767mA; Byte 5: Fenster in Folge, 1 bis 20 |
 | SRV_ACCEPT (0x23) | 1 | öffnet die ANNEHMEN-Karte; nur ihr 2s-Halten am Modul nimmt die Verbindung an und beendet ein Halten (Latch); es schaltet nichts scharf |
 | LANG (0x06) | 2 | die Sprache des Bildschirms, über den Knoten-Task |
@@ -505,7 +505,7 @@ SRV_THR setzt CONTROL THROTTLE am IOmcu des Moduls (`node_srv_thr.c`).
 Ein Central sendet eines alle 50ms, solange ein Gasausgang am Modul läuft.
 Der IOmcu schreibt einen THROTTLE an jeden Ausgang, dessen Slot ein
 Gasausgang ist (DShot, oder ein PWM-Slot, dessen CHAN_CFG ROLE das Gas
-ist); der Write nennt darum die Ausgänge, die der Central meint, und das
+ist) und an jeden DShot-Programmierport; der Write nennt darum die Ausgänge, die der Central meint, und das
 Modul nimmt ihn nur, wenn es genau diese sind. Das Modul prüft jedes
 SRV_THR, wenn sein Task `srv` es nimmt:
 
@@ -513,7 +513,7 @@ SRV_THR, wenn sein Task `srv` es nimmt:
 | --- | --- |
 | seq gleich dem zuletzt geprüften auf dieser Verbindung | eine Wiederholung: nicht genommen, nicht genannt |
 | das Modul nicht ARMED, oder ARMED ohne das Gas in seinen Rollen | abgelehnt, NOT ARMED 11 |
-| die Belegung nicht gelesen (IDENTITY, CHAN_CFG und CHAN_CFG_HI), oder die genannten Ausgänge sind nicht genau die Gasausgänge | abgelehnt, NOT THROTTLE 12 |
+| die Belegung nicht gelesen (IDENTITY, CHAN_CFG, CHAN_CFG_HI und PROG), oder die genannten Ausgänge sind nicht genau die Gasausgänge | abgelehnt, NOT THROTTLE 12 |
 | ein Wert ungleich 0, solange die Null des Ablaufs gehalten ist | nicht geschrieben, THR AGED 13 |
 | sonst | genommen; geschrieben mit dem nächsten Write von CONTROL, alle 50ms |
 
@@ -523,7 +523,9 @@ Sekunde nennte der Strom sonst nichts anderes. Ein genommenes SRV_THR nach
 Ablehnungen heißt TAKEN.
 
 Das Alter: CONTROL trägt einen THROTTLE, der jünger als 150ms ist. Bei
-150ms schreibt das Modul 0 und hält die Null: spätere SRV_THR ungleich 0
+150ms schreibt das Modul 0 und hält die Null, auch wenn das nächste
+SRV_THR im selben Durchlauf ankommt (das Alter wird bei seiner Ankunft vor
+ihm geprüft): spätere SRV_THR ungleich 0
 werden nicht geschrieben, das Flag 0x0100 von `RCNODE_T_SRV` ist gesetzt,
 und das Modul bleibt ARMED bis zu den 300ms des KEEPALIVE. Ein SRV_THR
 von 0 beendet das Halten, und der nächste Wert wird wieder geschrieben;
@@ -538,7 +540,8 @@ Karte hält.
 
 SRV_CMD schreibt nie einen Gasausgang: der CHANNELS-Write des IOmcu
 erreichte ihn (sein Bankkanal trägt die Gasrolle), also lässt das Modul
-jeden Kanal aus, dessen Slot ein Gasausgang ist, gleich welche SOURCE
+jeden Kanal aus, dessen Slot ein Gasausgang ist, und jeden Ausgang eines
+DShot-Programmierports, gleich welche SOURCE
 ([Der Kanalstrom](#der-kanalstrom)). Gas geht nur über SRV_THR.
 
 ### Seitenabos

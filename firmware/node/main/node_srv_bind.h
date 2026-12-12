@@ -78,6 +78,16 @@ void nsb_outputs(uint16_t board, const uint16_t *outputs,
 uint16_t nsb_prog_outputs(uint16_t board, const uint16_t *prog);
 
 /**
+ * @brief The outputs a DShot programming port drives: the IOmcu gives a
+ *        DShot port's channel the throttle role, so CONTROL THROTTLE
+ *        reaches it (prog_port.c).
+ * @param board IDENTITY's board.
+ * @param prog  The PROG page as read.
+ * @return Bit k for output k.
+ */
+uint16_t nsb_prog_throttles(uint16_t board, const uint16_t *prog);
+
+/**
  * @brief The throttles among the outputs.
  * @param out NSB_OUTS entries.
  * @return Bit k for output k.

@@ -583,7 +583,7 @@ typedef struct {
     uint8_t  sub_slot; /**< RCNODE_OP_SRV_SUB: 0 to RCNODE_SUB_SLOTS - 1 */
     uint8_t  sub_page; /**< RCNODE_OP_SRV_SUB: the IOmcu's page */
     uint8_t  sub_off;  /**< RCNODE_OP_SRV_SUB: the first register */
-    uint8_t  sub_count; /**< RCNODE_OP_SRV_SUB: 1 to RCNODE_SUB_COUNT_MAX; offset + count 256 at most */
+    uint8_t  sub_count; /**< RCNODE_OP_SRV_SUB: 1 to RCNODE_SUB_COUNT_MAX; offset + count RCNODE_SUB_COUNT_MAX at most */
     uint8_t  sub_period; /**< RCNODE_OP_SRV_SUB: steps of RCNODE_SUB_STEP_MS, 1 to RCNODE_SUB_PERIOD_MAX; 0 ends the slot */
     uint16_t stall_mask; /**< RCNODE_OP_SRV_STALL: bit k channel k, within RCNODE_SPT_PORTS; 0 ends the rule */
     uint16_t stall_ma;   /**< RCNODE_OP_SRV_STALL: the threshold, mA, 1 to RCNODE_STALL_MA_MAX */

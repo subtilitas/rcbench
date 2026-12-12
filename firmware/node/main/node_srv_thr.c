@@ -11,6 +11,7 @@
 
 #include "link_pages.h"
 #include "node_srv_bind.h"
+#include "node_srv_poll.h"
 
 void nthr_init(nthr_t *t)
 {
@@ -20,7 +21,8 @@ void nthr_init(nthr_t *t)
 
 uint16_t nthr_bound(const node_srv_view_t *v, bool *known)
 {
-    const bool k = v->linked && v->board != 0u && nsb_cfg_read(v->read_rows);
+    const bool k = v->linked && v->board != 0u && nsb_cfg_read(v->read_rows)
+                   && (v->read_rows & (1u << NODE_SRV_ROW_PROG)) != 0u;
     if (known != NULL) {
         *known = k;
     }
@@ -29,7 +31,7 @@ uint16_t nthr_bound(const node_srv_view_t *v, bool *known)
     }
     nsb_out_t outs[NSB_OUTS];
     nsb_outputs(v->board, v->outputs, v->chan_cfg, true, outs);
-    return nsb_throttles(outs);
+    return (uint16_t)(nsb_throttles(outs) | nsb_prog_throttles(v->board, v->prog));
 }
 
 /**

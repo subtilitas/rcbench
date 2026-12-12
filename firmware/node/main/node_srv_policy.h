@@ -237,6 +237,17 @@ void node_srv_pol_stall(node_srv_pol_t *p);
 void node_srv_pol_ble(node_srv_pol_t *p, uint32_t now_ms, bool up);
 
 /**
+ * @brief The throttle's age at @p now_ms: a THROTTLE NODE_SRV_THR_MS old
+ *        while ARMED latches thr_aged.  node_srv_pol_step() calls it; the
+ *        caller calls it with a new THROTTLE's arrival before judging it,
+ *        so a value that arrives at the age-out cannot take the old one's
+ *        place unlatched.
+ * @param p      The state.
+ * @param now_ms The clock.
+ */
+void node_srv_pol_thr_age(node_srv_pol_t *p, uint32_t now_ms);
+
+/**
  * @brief A THROTTLE from the panel, taken only while ARMED.  After an
  *        age-out (thr_aged) only a THROTTLE of 0 is taken, and it ends the
  *        latch.

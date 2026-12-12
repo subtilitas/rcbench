@@ -65,7 +65,7 @@ bool rcnode_sub_ctl_ok(const rcnode_ctl_t *c)
         }
         return c->sub_period == 0u
                || (c->sub_count >= 1u && c->sub_count <= RCNODE_SUB_COUNT_MAX
-                   && (unsigned)c->sub_off + c->sub_count <= 256u);
+                   && (unsigned)c->sub_off + c->sub_count <= RCNODE_SUB_COUNT_MAX);
     }
     return true;
 }
