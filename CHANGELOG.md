@@ -8,6 +8,14 @@ history is in git.
 
 ### Added
 
+- Models for the aerobatic model's films, in `hardware/mechanical/models/`:
+  `casing/kst_x10_holder.step` and `.stl`, a tray the bench stands in with
+  a tower that holds a KST X10 for the intake run (printed, PETG);
+  `parts/gm861s.step`, the GM861S QR scanner module, and
+  `parts/gm861s_lead.step`, its 300 lead to the panel's P3;
+  `parts/servo_extension_jr_1000.step`, a 1000 JR extension lead from J1
+  (PROG PORT) or J2 to a servo in the model. Renders in
+  `hardware/mechanical/renders/`.
 - The rsn9 carrier (board 4) passes the receiver inputs IN1 to IN9 through
   to the servo outputs S1 to S9, as board 3 does: link protocol 4.46
   serves PASS (0x41) and PASS_STAT (0x42) on board 4 with board 3's
