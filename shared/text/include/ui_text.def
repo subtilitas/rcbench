@@ -317,6 +317,104 @@ UI_TEXT(BH_F_FLASH, 0,
     "If a bit appears that this release never sets, install firmware from the same release on both boards.",
     "Erscheint ein Bit, das dieses Release nie setzt, installiere auf beiden Platinen Firmware aus demselben Release.")
 
+/* ------------------------------------- one bench state with the servo node
+ * The arm chip's words for the servo node and their help bubbles
+ * (ui_band.c), and the band's lines for the pair's refusals and errors
+ * (bench_pair.h, srv_pair.c). */
+UI_TEXT(BAND_PLUS_NODE, 0,
+    "%s + NODE",
+    "%s + MODUL")
+UI_TEXT(BAND_ARMED_NODE, 0,
+    "ARMED NODE",
+    "ARMED MODUL")
+UI_TEXT(BAND_CONFIRM_NODE, 0,
+    "CONFIRM ON NODE",
+    "AM MODUL HALTEN")
+UI_TEXT(BAND_NODE_LOST, 0,
+    "NODE LOST",
+    "MODUL WEG")
+UI_TEXT(BAND_NODE_RAIL, 0,
+    "NODE RAIL ON",
+    "MODUL SCHIENE EIN")
+UI_TEXT(BAND_NODE_PORT, 0,
+    "NODE PORT ON",
+    "MODUL PORT EIN")
+UI_TEXT(BH_NODE_POWER, 0,
+    "The bench is SAFE, and the servo node's rail or a port of it is on. The SERVO NODE screen's POWER tab switches it off.",
+    "Der Prüfstand ist SAFE, und die Schiene oder ein Port des Servomoduls ist eingeschaltet. Der POWER-Tab der Seite SERVOMODUL schaltet aus.")
+UI_TEXT(BH_NODE_ARMED, 0,
+    "The servo node is ARMED: its pass-through and its bound outputs send pulses. Its own screen shows which.",
+    "Das Servomodul ist ARMED: sein Pass-Through und seine zugeordneten Ausgänge geben Pulse aus. Sein Bildschirm zeigt welche.")
+UI_TEXT(BH_NODE_SAFE, 0,
+    "DISARM, STOP or any error switches the bench and the servo node to SAFE together.",
+    "DISARM, STOP oder jeder Fehler schaltet Prüfstand und Servomodul gemeinsam auf SAFE.")
+UI_TEXT(BH_NODE_CONFIRM, 0,
+    "The servo node waits for a 2s hold on its own screen within 10s. DISARM or STOP closes its card.",
+    "Das Servomodul wartet binnen 10s auf 2s Halten an seinem eigenen Bildschirm. DISARM oder STOP schließt seine Karte.")
+UI_TEXT(BH_NODE_LOST, 0,
+    "The servo node was lost with an output on, or reported a stop or a fault. The bench and the node are SAFE, every output off.",
+    "Das Servomodul ging mit eingeschaltetem Ausgang verloren oder meldete einen Stopp oder Fehler. Prüfstand und Modul sind SAFE, alle Ausgänge aus.")
+UI_TEXT(PAIR_BUSY, 94,
+    "A CONFIRM ON THE SERVO NODE IS OPEN: FINISH IT OR DISARM",
+    "EINE BESTÄTIGUNG AM SERVOMODUL IST OFFEN: ABSCHLIESSEN ODER DISARM")
+UI_TEXT(PAIR_NO_STREAM, 94,
+    "NO SERVO NODE ARM: NO CHANNEL STREAM FROM THE NODE",
+    "KEIN ARM DES SERVOMODULS: KEIN KANALSTROM VOM MODUL")
+UI_TEXT(PAIR_NO_IOMCU, 94,
+    "NO SERVO NODE ARM: THE NODE'S IOMCU DOES NOT ANSWER",
+    "KEIN ARM DES SERVOMODULS: SEIN IOMCU ANTWORTET NICHT")
+UI_TEXT(PAIR_BOARD, 94,
+    "NO SERVO NODE ARM: ITS BOARD DOES NOT TAKE THIS RUN",
+    "KEIN ARM DES SERVOMODULS: SEINE PLATINE NIMMT DIESEN LAUF NICHT")
+UI_TEXT(PAIR_LOCAL_FIRST, 94,
+    "DISARM FIRST: THE SERVO NODE ARMS BEFORE THE BENCH",
+    "ERST DISARM: DAS SERVOMODUL WIRD VOR DEM PRÜFSTAND ARMED")
+UI_TEXT(PAIR_RAIL_MV, 94,
+    "NO ARM: THE NODE RAIL'S SET POINT IS OVER 6.00V, SWITCH IT ON IN POWER",
+    "KEIN ARM: SOLLWERT DER MODULSCHIENE ÜBER 6.00V, IN POWER EINSCHALTEN")
+UI_TEXT(PAIR_NONE, 94,
+    "NO ARM: THE RUN NAMES NO OUTPUT",
+    "KEIN ARM: DER LAUF NENNT KEINEN AUSGANG")
+UI_TEXT(PAIR_CARD_LOST, 94,
+    "SERVO NODE LOST DURING ITS CONFIRM: IT STAYS SAFE",
+    "SERVOMODUL WÄHREND SEINER BESTÄTIGUNG VERLOREN: ES BLEIBT SAFE")
+UI_TEXT(PAIR_LOCAL_REFUSED, 94,
+    "THE BENCH REFUSED ITS ARM: THE SERVO NODE SWITCHED TO SAFE",
+    "DER PRÜFSTAND LEHNTE SEIN ARM AB: DAS SERVOMODUL IST AUF SAFE")
+UI_TEXT(PAIR_ERR_STOP, 94,
+    "STOP ON THE SERVO NODE: SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "STOPP AM SERVOMODUL: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+UI_TEXT(PAIR_ERR_LOST, 94,
+    "THE SERVO NODE LOST THE PANEL: SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "DAS SERVOMODUL VERLOR DAS PANEL: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+UI_TEXT(PAIR_ERR_IOMCU, 94,
+    "THE SERVO NODE'S IOMCU STOPPED ANSWERING: SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "DER IOMCU DES SERVOMODULS ANTWORTET NICHT: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+UI_TEXT(PAIR_ERR_ARM_FAILED, 94,
+    "THE SERVO NODE'S ARM FAILED: SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "ARM DES SERVOMODULS FEHLGESCHLAGEN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+UI_TEXT(PAIR_ERR_LEFT, 94,
+    "THE SERVO NODE LEFT ARMED ON ITS OWN: SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "DAS SERVOMODUL VERLIESS ARMED VON SELBST: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+UI_TEXT(PAIR_ERR_UNASKED, 94,
+    "THE SERVO NODE ARMED WITHOUT THE BENCH'S ARM: SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "SERVOMODUL OHNE ARM DES PRÜFSTANDS ARMED: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+UI_TEXT(PAIR_ERR_TRIP, 94,
+    "THE SERVO NODE'S RAIL TRIPPED: SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "DIE SCHIENE DES SERVOMODULS HAT AUSGELÖST: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+UI_TEXT(PAIR_ERR_FAULT, 94,
+    "THE SERVO NODE'S IOMCU REPORTS A FAULT: SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "DER IOMCU DES SERVOMODULS MELDET EINEN FEHLER: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+UI_TEXT(PAIR_ERR_POWER_OFF, 94,
+    "THE RUN'S NODE RAIL OR PORT WENT OFF: SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "MODULSCHIENE ODER -PORT DES LAUFS GING AUS: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+UI_TEXT(PAIR_ERR_RUN_LATE, 94,
+    "THE NODE RAIL WAS NOT AT RUN WITHIN 3s: SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "MODULSCHIENE BINNEN 3s NICHT AUF RUN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+UI_TEXT(PAIR_ERR_WIN_LATE, 94,
+    "THE NODE'S CHANNELS CAME LATE TWICE IN 10s: SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "KANÄLE DES MODULS ZWEIMAL IN 10s ZU SPÄT: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+
 /* ------------------------------------------------------- keypads */
 UI_TEXT(KEYPAD_RANGE, 0,
     "%.*f to %.*f%s%s",
@@ -3368,6 +3466,9 @@ UI_TEXT(LOG_KIND_MOTOR, 0,
 UI_TEXT(LOG_KIND_SUPPL, 0,
     "SUPPLY RUN",
     "NETZTEIL-LAUF")
+UI_TEXT(LOG_KIND_RSRV, 24,
+    "SERVO NODE LOG",
+    "SERVOMODUL-LOG")
 /* The graph of a time file (log_graph_draw.c): the summary with the run's
  * duration and rate, the strips' labels, the hatch's words and the tags of
  * a cell above its range and of a clipped meter window. */
@@ -15104,6 +15205,11 @@ UI_TEXT(ALERT_SRV_LOST, 94,
 UI_TEXT(ALERT_PNODE_LOST, 94,
     "POWER NODE READINGS LOST WHILE ARMED: SWITCHED TO SAFE, ALL OUTPUTS OFF",
     "MESSWERTE DES LEISTUNGSMODULS BEI ARMED VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+/* --- the servo node's page tunnel (panel_srv.c, panel_rio.c): a session's
+ * exchange with the node's IOmcu unanswered for 1000ms ------------------- */
+UI_TEXT(ALERT_SRV_TUN_CUT, 94,
+    "SERVO NODE SESSION CUT: NO ANSWER IN 1000ms. SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "SERVOMODUL-SITZUNG ABGEBROCHEN: KEINE ANTWORT IN 1000ms. AUF SAFE, ALLE AUSGÄNGE AUS")
 /* --- the balance node (bal_ctl.c, wireless_bal.c, node_balance.c,
  * motor_balance.c, balance_screen.c, panel_bal.c) ------------------------ */
 /* SETUP > WIRELESS: the BALANCE NODE entry's settings, its state words (25
@@ -15953,6 +16059,133 @@ UI_TEXT(SVN_HINT_MV, 94,
 UI_TEXT(SVN_TILE_NONE, 31,
     "NO SERVO NODE BOUND",
     "KEIN SERVOMODUL GEBUNDEN")
+/* SERVO NODE's GRAPH and LOG tabs (srvn_graph_tab.c, srvn_log_tab.c). */
+UI_TEXT(SVN_TAB_GRAPH, 14,
+    "GRAPH",
+    "GRAPH")
+UI_TEXT(SVN_TAB_LOG, 14,
+    "LOG",
+    "LOG")
+UI_TEXT(SVN_G_10S, 0,
+    "10s",
+    "10s")
+UI_TEXT(SVN_G_60S, 0,
+    "60s",
+    "60s")
+UI_TEXT(SVN_G_PULSE, 0,
+    "PULSE",
+    "PULS")
+UI_TEXT(SVN_G_OWN, 0,
+    "SCALE: OWN",
+    "SKALA: EIGENE")
+UI_TEXT(SVN_G_SHARED, 0,
+    "SCALE: SHARED",
+    "SKALA: GEMEINSAM")
+UI_TEXT(SVN_G_NOW_PEAK, 0,
+    "%s  PK %s",
+    "%s  SP %s")
+UI_TEXT(SVN_G_IN_OUT, 0,
+    "IN %s  OUT %sus",
+    "EIN %s  AUS %sus")
+UI_TEXT(SVN_LOG_RUNNING, 0,
+    "LOG RUNNING",
+    "LOG LÄUFT")
+UI_TEXT(SVN_LOG_ENDED, 0,
+    "LOG ENDED",
+    "LOG BEENDET")
+UI_TEXT(SVN_LOG_IDLE, 30,
+    "NO LOG RUNNING",
+    "KEIN LOG LÄUFT")
+UI_TEXT(SVN_LOG_WAIT, 12,
+    "LOG",
+    "LOG")
+UI_TEXT(SVN_LOG_BY_ARM, 0,
+    "STARTED BY ARM",
+    "GESTARTET DURCH ARM")
+UI_TEXT(SVN_LOG_BY_USER, 0,
+    "STARTED BY START LOG",
+    "GESTARTET DURCH LOG STARTEN")
+UI_TEXT(SVN_LOG_TIME, 0,
+    "TIME",
+    "ZEIT")
+UI_TEXT(SVN_LOG_ROWS, 0,
+    "ROWS",
+    "ZEILEN")
+UI_TEXT(SVN_LOG_GAPS, 0,
+    "GAPS",
+    "LÜCKEN")
+UI_TEXT(SVN_LOG_RATE, 0,
+    "RATE",
+    "RATE")
+UI_TEXT(SVN_LOG_RATE_V, 0,
+    "%u ROWS/s",
+    "%u ZEILEN/s")
+UI_TEXT(SVN_LOG_AUTO, 0,
+    "AUTO LOGS",
+    "AUTO-AUFZ.")
+UI_TEXT(SVN_LOG_AUTO_ON, 0,
+    "ON: EACH ARMED TIME",
+    "EIN: JEDE ARMED-ZEIT")
+UI_TEXT(SVN_LOG_USER, 0,
+    "USER LOGS",
+    "TESTAUFZ.")
+UI_TEXT(SVN_LOG_USER_ON, 0,
+    "ON: START LOG",
+    "EIN: LOG STARTEN")
+UI_TEXT(SVN_LOG_SET_OFF, 36,
+    "OFF ON SD CARD",
+    "AUS UNTER SD CARD")
+UI_TEXT(SVN_LOG_FILE, 0,
+    "FILE",
+    "DATEI")
+UI_TEXT(SVN_LOG_START, 0,
+    "START LOG",
+    "LOG STARTEN")
+UI_TEXT(SVN_LOG_STOP, 0,
+    "STOP LOG",
+    "LOG STOPPEN")
+UI_TEXT(SVN_LOG_LAST, 0,
+    "LAST ROWS: S%u",
+    "LETZTE ZEILEN: S%u")
+UI_TEXT(SVN_LOG_C_WIN, 0,
+    "WINDOW #",
+    "FENSTER #")
+UI_TEXT(SVN_LOG_C_IN, 0,
+    "IN us",
+    "EIN us")
+UI_TEXT(SVN_LOG_C_OUT, 0,
+    "OUT us",
+    "AUS us")
+UI_TEXT(SVN_LOG_C_CUR, 0,
+    "CUR A",
+    "STROM A")
+UI_TEXT(SVN_LOG_C_MAX, 0,
+    "MAX A",
+    "MAX A")
+UI_TEXT(SVN_LOG_C_VOLT, 0,
+    "PORT V",
+    "PORT V")
+UI_TEXT(SVN_LOG_ROW_HELP, 0,
+    "RSRVnnn.CSV: a row a window, 20/s or 10/s. A window number missing is a gap. Opens in LOGS.",
+    "RSRVnnn.CSV: eine Zeile je Fenster, 20/s oder 10/s. Eine fehlende Fensternummer ist eine Lücke. Öffnet in LOGS.")
+UI_TEXT(SVN_LOG_NO_CARD, 30,
+    "NO FILE: NO CARD",
+    "KEINE DATEI: KEINE KARTE")
+UI_TEXT(SVN_LOG_FULL, 30,
+    "NO FILE: CARD FULL",
+    "KEINE DATEI: KARTE VOLL")
+UI_TEXT(SVN_LOG_NO_FILE, 30,
+    "NO FILE: CARD REFUSED",
+    "KEINE DATEI: KARTE ABGELEHNT")
+UI_TEXT(SVN_LOG_SHORT, 30,
+    "%s SHORT: WRITE FAILED",
+    "%s KURZ: SCHREIBFEHLER")
+UI_TEXT(SVN_LOG_USER_OFF, 94,
+    "USER LOGS OFF on SD CARD: START LOG writes nothing.",
+    "TESTAUFZEICHNUNGEN AUS unter SD CARD: LOG STARTEN schreibt nichts.")
+UI_TEXT(SVN_LOG_NONE_YET, 94,
+    "No servo node log written since the start.",
+    "Seit dem Start kein Servomodul-Log geschrieben.")
 UI_TEXT(ANODE_LOCK_WARMING, 43,
     "NODE WARMING UP",
     "MODUL WÄRMT AUF")

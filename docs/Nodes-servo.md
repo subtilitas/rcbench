@@ -534,12 +534,14 @@ that the panel sends no write and takes no frame.
 | SRV_KA with `RCNODE_KA_STOP` | the control task passed within 100ms and the panel's STOP is latched or touch is dead | every 50ms |
 | no SRV_KA | the control task has not passed for 100ms, the panel restarts, Servo node OFF, the link down | the node latches PANEL LOST 300ms after the last KEEPALIVE |
 | SRV_STOP | each new stop of the panel (`arming_stop_count()`) and each error it acts on | the first write to go; it waits only for a write in flight, and goes again when that write fails |
-| SRV_ARM, value `LINK_ARM_ALL` (0x0001) | ARM NODE's 2s hold, with a frame of the last 500ms, the control task passing and no STOP latched or owed; it opens the node's ARM card | after STOP, SAFE and the KEEPALIVE due |
-| SRV_SAFE | SAFE NODE's tap | after a STOP owed, before the KEEPALIVE |
+| SRV_ARM, value `LINK_ARM_ALL` (0x0001) for ARM NODE, a run's roles otherwise | the bench's one state took the ARM ([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)): ARM NODE's 2s hold, with a frame of the last 500ms, the control task passing and no STOP latched or owed; it opens the node's ARM card | after STOP, SAFE and the KEEPALIVE due |
+| SRV_ACCEPT (0x23, 1 byte) | the bench's one state asks the node's accept card; dropped by a stop and by SAFE | as SRV_ARM |
+| SRV_SAFE | SAFE NODE's press, any contact; every switch of the bench to SAFE that takes the node | after a STOP owed, before the KEEPALIVE |
 | SRV_POWER OFF, SRV_SOURCE OFF | a tap of the SERVO NODE screens: the rail, a port, a channel's source | after SAFE, before the KEEPALIVE; owed again when the write times out, not when the node refuses it |
 | SRV_WINREP | once a link after INFO, with 1 step (20 packets a second) while SERVO NODE is on top, else 2 (10), and on each change of the rate; one that times out goes again, one the node refuses does not | after ARM |
 | SRV_PWREP | once a link, the first time SERVO NODE is on top; the rail packet then comes every 100ms until the link ends | after WINREP |
 | SRV_KAT in place of SRV_KA | from the WINREP the node took on | every 50ms, as SRV_KA |
+| SRV_TUN in place of SRV_KAT | a page tunnel job waits ([The panel's page tunnel](#the-panels-page-tunnel)) | in the KEEPALIVE's slot, with its flags and clock |
 | SRV_POWER ON, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_CMD | the SERVO NODE screens: an ON after their 2s hold, a CMD at most every 50ms and never older than 150ms | after WINREP, in this order, each once; a stop of the panel drops those owed |
 | SRV_SAFE, SRV_POWER OFF of the rail and of each port wanted or on | a frame whose TRIPPED changes from 0 on this link (a rail trip) | as SAFE and the OFFs above; the ONs owed are dropped |
 | LANG | once a link after INFO, and on each change of the panel's language | last |
@@ -594,6 +596,59 @@ The control task hands the client its state every pass
 (`srv_faults_follow()` in `panel_supply.c`): the pass's time, the STOP
 latch or a dead touch, and the stops and errors counted.
 
+### The panel's page tunnel
+
+The panel reads and writes the node IOmcu's pages through
+[the page tunnel](#the-page-tunnel) with the link code it uses for its own
+IOmcu, on a task of its own, `rio` (`shared/ui/rio.c`,
+`firmware/panel/main/panel_rio.c`). The control task and its 5ms pass do
+not take part: a radio exchange takes 30 to 100ms. The `blec` task sends
+the writes (`shared/ui/srv_tun.c`):
+
+| Rule | Value |
+| --- | --- |
+| jobs | one at a time, 1 to 144 link frames, sent as SRV_TUN writes of 18 frames (an ATT MTU of 246 or more; at a smaller MTU (MTU - 12) / 13); the next write waits for the answer before it |
+| when a write goes | only in the KEEPALIVE's slot: the control task passed within 100ms, the stream runs, a KEEPALIVE is due; the flags and the clock are stamped at that send |
+| answer | `RCNODE_T_SRV_TANS` with the write's tag (1 to 255, never 0); one with another tag is late and dropped; joined from 40-byte events, 243 bytes in 7 |
+| no answer | 1000ms after the acknowledged write: TIMEOUT; 999ms is in time, an answer at 1000ms is TIMEOUT too |
+| a write that no KEEPALIVE takes | 1000ms after it became due: NOT SENT when nothing of the job went, else TIMEOUT |
+| BUSY 4 | the same write again at the next KEEPALIVE while its first BUSY is younger than 1000ms; at 1000ms BUSY, and no retry goes after it |
+| DONE with fewer answers than frames | the last answer is a NACK: the job ends DONE |
+| REFUSED, NO ANSWER, DROPPED, CLOSED | the job ends with the answers before; nothing is sent again, so a write that was DROPPED is never repeated (it may have landed) |
+| a STOP of the panel (latched, touch dead, a STOP owed) | a write not yet sent is not sent: NOT SENT, or DROPPED when part of the job went; a job asked for while stopped ends NOT SENT; a write in flight waits for the node's answer |
+| the link's end | LINK END when a write of the job went, else NOT SENT |
+| the node refuses the SRV_TUN op (an ATT error, 0x101 to 0x1FF) | NONE; no SRV_TUN goes again on that link |
+| the panel's own Bluetooth stack does not send a write (no buffer, busy) | the write goes again at the next KEEPALIVE, within the 1000ms it has been due |
+
+`rio` holds a `link_host_t` over a batch port (`link_batch_port()`,
+`shared/link/link_port.c`): a write or read of up to 32 registers is one
+job of up to 8 frames of 4 registers. A read wider than 4 registers is
+then several reads the node runs back to back, not one state of the page.
+Each exchange has a mode:
+
+| Mode | Used by | TIMEOUT, NO ANSWER, LINK END, BUSY | DROPPED, CLOSED, REFUSED, NOT SENT |
+| --- | --- | --- | --- |
+| session | a programmer session, a bind write, a power write | an error of the panel: `SERVO NODE SESSION CUT: NO ANSWER IN 1000ms. SWITCHED TO SAFE, ALL OUTPUTS OFF`, the panel's STOP latched, both IOmcus SAFE and every output off (`error_sites_remote()`); the node's IOmcu ends a running write by its own rule | no error |
+| snapshot | the snapshot reads | no error; the snapshot goes stale | no error |
+
+The snapshot: every 1000ms while the tunnel stands and no session holds
+it, one page a step so a request waits for one page at most: IDENTITY
+(7 registers); CATALOGUE once a link and again when IDENTITY changes;
+OUTPUTS and CHAN_CFG, from protocol 4.41 OUTPUTS_HI and CHAN_CFG_HI too;
+PROG. A page the IOmcu refuses is left out; any other failure ends the
+pass and keeps what it read. A snapshot whose last complete pass is 2500ms
+old or more is stale. Reads need a link the node accepted by a hold on
+its card: before that every pass ends CLOSED. Requests of up to 4 reads
+or writes wait 4 at most, sessions before snapshot reads; their result
+goes to a callback on `rio`. A request whose mode or register windows are
+out of range is refused when it is asked for, so every request taken
+reaches its callback. `rio` waits for a job as long as these limits can
+take at the link's MTU, 7000ms a write (`srv_tun_job_ms_max()`), and
+1000ms more; a job no write of which fits the MTU is not sent.
+
+Not measured: the time a job takes over the radio, and whether the
+negotiated MTU carries 18 frames.
+
 ARM NODE arms nothing by itself: the node opens its ARM card
 ([The ARM card](#the-arm-card)), and the page reads `CONFIRM ON NODE`
 while the node's frame reads `ARM ASK`. The band reads
@@ -606,6 +661,24 @@ end only with such a hold as well, so after any stop the node's heartbeat
 edges again only after a hold on the node; SAFE NODE then leaves it
 linked, beating and SAFE. The panel does not send SRV_ACCEPT yet. ARM ASK is SAFE: a node lost while its
 card waits is no error of the panel.
+
+### The bench's one state
+
+Every ARM of the node goes through the bench's one state
+([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)).
+An ARM asked of the client directly, by ARM NODE or the SERVO NODE
+screen, is dropped before it goes and handed to it; it sends SRV_ARM once,
+or refuses with a line on the band. ARM NODE is refused while the local
+bench is ARMED: `DISARM FIRST: THE SERVO NODE ARMS BEFORE THE BENCH`. A
+SAFE asked of the client goes as asked and switches the local bench to
+SAFE too. SAFE NODE acts on its press, for a second or third contact as
+well. A node ARMED by ARM NODE stays ARMED when SETUP > WIRELESS is left;
+a local run started then adds the local bench, and the band reads
+`ARMED MOTOR + NODE`. The node's STOP, PANEL LOST, IOmcu loss, a trip or a
+fault while it drives, and a node ARMED without the panel's ARM, are
+errors of the panel. The panel's side of SRV_ACCEPT (0x23, the node's
+accept card: its 2s hold accepts the link and ends the node's latch
+without arming) is built; no screen asks it in this release.
 
 ## One central at a time
 

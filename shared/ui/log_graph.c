@@ -354,6 +354,7 @@ static const char *kind_text(void)
                             return TR(LOG_KIND_SERVO);
     case LOG_PRESET_MOTOR:  return TR(LOG_KIND_MOTOR);
     case LOG_PRESET_SUPPL:  return TR(LOG_KIND_SUPPL);
+    case LOG_PRESET_RSRV:   return TR(LOG_KIND_RSRV);
     default:                return TR(LOG_KIND_RUDDR);
     }
 }

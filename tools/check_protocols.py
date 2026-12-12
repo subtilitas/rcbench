@@ -474,6 +474,10 @@ ASSERTED = {
         "shared/ui/srv_win.c": (
             "SRV_WIN_SLICE == BLEU_EVT_DATA",
         ),
+        # A SRV_TUN is one long write.
+        "shared/ui/srv_tun.c": (
+            "RCNODE_TUN_MAX <= BLEU_WRITE_EXT_MAX",
+        ),
         # The printer's central: its owner in a token, a command in one
         # long write, an address in the view's printer field.
         "shared/ui/print_ctl.c": (
@@ -661,6 +665,24 @@ ASSERTED = {
         "shared/ui/srv_win.c": (
             "RCNODE_PKT_MAX <= SRV_WIN_SLICE",
             "RCNODE_PKT_LONG <= 255u",
+        ),
+        # A SRV_TUN is one long write, and the panel waits for a tunnel
+        # answer as long as the node waits for one frame's.
+        "shared/ui/srv_tun.c": (
+            "RCNODE_TUN_MAX <= BLEU_WRITE_EXT_MAX",
+            "SRV_TUN_ANSWER_MS == RCNODE_TUN_ANSWER_MS",
+        ),
+        # The bench's one state reads the servo node's frame events and
+        # ports as they are.
+        "shared/ui/srv_pair.c": (
+            "PAIR_EV_STOP == RCNODE_SEV_STOP"
+            " && PAIR_EV_KA_LOST == RCNODE_SEV_KA_LOST"
+            " && PAIR_EV_BLE_LOST == RCNODE_SEV_BLE_LOST"
+            " && PAIR_EV_IOMCU_LOST == RCNODE_SEV_IOMCU_LOST"
+            " && PAIR_EV_ARM_FAILED == RCNODE_SEV_ARM_FAILED"
+            " && PAIR_EV_ARMED == RCNODE_SEV_ARMED"
+            " && PAIR_EV_ASK_END == RCNODE_SEV_ASK_END",
+            "PAIR_PW_PORTS == RCNODE_SPT_PORTS",
         ),
         # The servo node's channel stream and writes: its channels are the
         # node's outputs and PASS's, its sources PASS SOURCE's, SETMV's

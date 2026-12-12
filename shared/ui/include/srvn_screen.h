@@ -8,14 +8,24 @@
  *
  * | Part | Box | Content |
  * | --- | --- | --- |
- * | tabs | y 4-44 | CHANNELS, PASS, POWER, 144px each from x 12 |
+ * | tabs | y 4-44 | CHANNELS, PASS, POWER, GRAPH, LOG, 144px each from x 12 |
  * | rail strip | y 50-92 | the RAIL button; the rail's state, set point, VIN, total current, ports on, the stream's rate and gaps |
  * | body | y 96-436 | the tab |
  * | footer | y 444-492 | the tab's name and the node's live outputs; ARM or DISARM; nothing right |
  *
- * The tabs GRAPH, TEST, BUS and LOG of the screen set are not on this
- * build: the tab row holds only tabs that work, at the 144px of the full
- * row, so the three keep their places when more come.
+ * The tabs TEST and BUS of the screen set are not on this build: the tab
+ * row holds only tabs that work, at the 144px of the full row.
+ *
+ * GRAPH (srvn_graph.h): a tile a channel, 3 x 3, each one trace of the
+ * last 10s or 60s of its current, pulse (in white, out in cyan) or port
+ * voltage, with its value now and, for current, its peak since RESET
+ * PEAKS.  A window the radio lost breaks the trace.  SCALE: OWN gives each
+ * tile the top its own trace needs (1A, 2A, 3A, 5A or 10A; the voltage's
+ * range), SHARED one for all 9.  A tap on a tile opens its channel view.
+ *
+ * LOG (srv_log.h): the servo node's RSRVnnn.CSV: its file, folder, what
+ * started it, time, rows and gaps, the last 8 rows of one channel, START
+ * LOG and STOP LOG, and GRAPH, which opens the last log in LOGS.
  *
  * Every control that switches the node's power on is a 2s hold: RAIL ON,
  * a port's ON, ACTIVE PORTS ON, a raise of the set point while the rail
@@ -38,7 +48,9 @@
 #include <stdint.h>
 
 #include "gfx.h"
+#include "srv_log.h"
 #include "srv_node.h"
+#include "srvn_graph.h"
 #include "srvn_req.h"
 #include "ui_screen.h"
 
@@ -51,6 +63,8 @@ typedef enum {
     SRVN_TAB_CHANNELS = 0, /**< one row a channel */
     SRVN_TAB_PASS,         /**< receiver in against servo out */
     SRVN_TAB_POWER,        /**< the rail and the 9 port switches */
+    SRVN_TAB_GRAPH,        /**< the 9 traces */
+    SRVN_TAB_LOG,          /**< RSRVnnn.CSV */
     SRVN_TABS
 } srvn_tab_t;
 
@@ -78,6 +92,15 @@ typedef enum {
     SRVN_P_CH_BACK,      /**< channel view: BACK TO CHANNELS */
     SRVN_P_CH_PORT,      /**< channel view: its port's OFF or hold ON */
     SRVN_P_CH_SRC,       /**< channel view: its source tag */
+    SRVN_P_SPAN,         /**< k: GRAPH: 10s, 60s */
+    SRVN_P_QTY,          /**< k: GRAPH: CURRENT, PULSE, VOLTAGE */
+    SRVN_P_SCALE,        /**< GRAPH: SCALE: OWN or SHARED */
+    SRVN_P_G_PEAKS,      /**< GRAPH: RESET PEAKS */
+    SRVN_P_TILE,         /**< k: GRAPH: a channel's tile, opens its view */
+    SRVN_P_LOG_RUN,      /**< LOG: START LOG or STOP LOG */
+    SRVN_P_LOG_GRAPH,    /**< LOG: GRAPH, the last log in LOGS */
+    SRVN_P_LOG_PREV,     /**< LOG: the rows' channel before */
+    SRVN_P_LOG_NEXT,     /**< LOG: the rows' channel after */
     SRVN_P_COUNT
 } srvn_part_t;
 
@@ -153,21 +176,52 @@ int srvn_screen_channel(void);
 int srvn_screen_list(void);
 
 /**
- * @brief The windows the channel view's traces hold, 0 to 200; 0 again
- *        whenever no current window stands (the link's end, another
- *        node, a stalled stream).  @return It.
+ * @brief The 50ms buckets the channel view's 10s traces hold, 0 to 200
+ *        (srvn_graph_count()); 0 again whenever no current window stands
+ *        (the link's end, another node, a stalled stream) or the stream's
+ *        count falls.  @return It.
  */
 int srvn_screen_trace_count(void);
 
+/** @brief GRAPH's quantities. */
+typedef enum {
+    SRVN_GQ_CURRENT = 0, /**< the mean current */
+    SRVN_GQ_PULSE,       /**< pulse in and out */
+    SRVN_GQ_VOLT,        /**< the port's mean voltage */
+    SRVN_GQS
+} srvn_gq_t;
+
 /**
- * @brief Where sample @p i of the traces (0 the oldest kept) stands in a
- *        plot @p w pixels wide: by its age at the last view, the right
- *        edge now and the left edge 10s ago, whatever the stream's rate.
- * @param i The sample.  @param w The plot's width, pixels.
- * @return Its x from the plot's left edge; -1 for a sample not kept or
- *         older than 10s.
+ * @brief Where the servo node's log rows go and where the logger's word
+ *        comes from: the panel's logger (panel_srvlog.c), a host test's
+ *        memory.  Without one no row goes and no word comes.
+ * @param io   The rows' sink; NULL none.
+ * @param card Fills the logger's last word; NULL none.
+ * @param ctx  Passed to @p card.
  */
-int srvn_screen_trace_x(int i, int w);
+void srvn_screen_set_log_io(const srv_log_io_t *io,
+                            void (*card)(void *ctx, srv_log_card_t *out),
+                            void *ctx);
+
+/**
+ * @brief The servo node's log (srv_log.h), for the logger's level and the
+ *        tests.  @return It; never NULL.
+ */
+const srv_log_t *srvn_screen_log(void);
+
+/**
+ * @brief The traces (srvn_graph.h).  @return They; never NULL.
+ */
+const srvn_graph_t *srvn_screen_graph(void);
+
+/** @brief GRAPH's span.  @return It. */
+srvn_span_t srvn_screen_span(void);
+
+/** @brief GRAPH's quantity.  @return It. */
+srvn_gq_t srvn_screen_gq(void);
+
+/** @brief GRAPH's scale is one for all 9.  @return true for SHARED. */
+bool srvn_screen_shared(void);
 
 /**
  * @brief The set point the POWER tab's keys hold, mV; 0 before one is

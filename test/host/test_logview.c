@@ -609,12 +609,12 @@ TEST_CASE(a_cut_last_row_is_left_out_and_said)
 /*
  * A file the reader refuses opens on the import view with no analysis and
  * the reader's verdict as the message, in each language: a header cut off
- * before its line feed, a header with no row under it, and a header of 25
+ * before its line feed, a header with no row under it, and a header of 65
  * columns, one more than LOG_MAX_COLUMNS.
  */
 TEST_CASE(a_file_the_reader_refuses_says_why)
 {
-    char wide[256];
+    char wide[512];
     size_t at = 0;
     for (int i = 0; i <= LOG_MAX_COLUMNS; ++i) {
         at += (size_t)snprintf(wide + at, sizeof(wide) - at, "%sc%d",

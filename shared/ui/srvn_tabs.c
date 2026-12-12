@@ -1,7 +1,7 @@
 /**
  * @file
- * @brief SERVO NODE's tabs: CHANNELS, PASS, POWER and the channel view
- *        (srvn_int.h).
+ * @brief SERVO NODE's tabs: CHANNELS, PASS, POWER and the channel view,
+ *        and every part's box on the glass (srvn_part_rect(), srvn_int.h).
  *
  * CHANNELS, a row a channel, 35px apart: the channel, its source tag, its
  * port (ON, PWR OFF, NO SWITCH, BEC, CRIT 4.0A after a trip), pulse in and
@@ -13,7 +13,7 @@
  * missed frames and frames since RESET COUNTS; under them the glitches of
  * all inputs and the capture's flags.  POWER: the rail's card left, 9 port
  * tiles right.  The channel view: one channel's figures left, its last 10s
- * of current and pulse right.
+ * of current and pulse right (srvn_graph_tab.c draws the traces).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -24,6 +24,7 @@
 #include <string.h>
 
 #include "link_pages_power.h"
+#include "ui_footer.h"
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
 #include "ui_text.h"
 #include "ui_theme.h"
@@ -554,36 +555,6 @@ static void figure(gfx_canvas_t *c, int x, int y, const char *name, const char *
     }
 }
 
-/**
- * @brief A trace of the last windows.
- * @param c The canvas.  @param r Its box.  @param t The samples' ring.
- * @param lo Its bottom value.  @param hi Its top value.  @param ink Its colour.
- */
-static void trace(gfx_canvas_t *c, gfx_rect_t r, const int16_t *t, int lo, int hi,
-                  gfx_color_t ink)
-{
-    int px = -1, py = 0;
-    for (int i = 0; i < sn.t_n; ++i) {
-        const int j = (sn.t_head - sn.t_n + i + SN_PLOT_N) % SN_PLOT_N;
-        /* Placed by age, so 10s stay 10s at either stream rate. */
-        const int x = sn_trace_x(i, r.x, r.w);
-        if (t[j] == SN_NO_SAMPLE || x < 0) {
-            px = -1;
-            continue;
-        }
-        if (!sn_trace_joined(i)) {
-            px = -1;
-        }
-        const int s = t[j] < lo ? lo : t[j] > hi ? hi : t[j];
-        const int y = r.y + r.h - 1 - (s - lo) * (r.h - 1) / (hi - lo);
-        if (px >= 0) {
-            gfx_line(c, px, py, x, y, ink);
-        }
-        px = x;
-        py = y;
-    }
-}
-
 /** @brief The channel view's right card: the last 10s.
  *  @param c The canvas.  @param k The channel. */
 static void traces(gfx_canvas_t *c, unsigned k)
@@ -593,12 +564,10 @@ static void traces(gfx_canvas_t *c, unsigned k)
                         UI_R_CARD, UI_PANEL);
     cell(c, x, 200, SN_BODY_Y + 4, 20, TR(SVN_CV_LAST), UI_FONT_LABEL, UI_ACCENT,
          GFX_ALIGN_LEFT);
-    int top = 1000;
-    for (int i = 0; i < SN_PLOT_N; ++i) {
-        while (sn.t_ma[k][i] != SN_NO_SAMPLE && sn.t_ma[k][i] > top && top < 8000) {
-            top += 1000;
-        }
-    }
+    int lo = 0, hi = 0;
+    const int top = srvn_graph_top_ma(
+        srvn_graph_range(&sn.graph, SRVN_SPAN_10S, (uint16_t)(1u << k),
+                         SRVN_Q_CURRENT, &lo, &hi) ? hi : 0);
     const gfx_rect_t ri = gfx_rect_make(x, SN_BODY_Y + 50, w, 100);
     const gfx_rect_t rp = gfx_rect_make(x, SN_BODY_Y + 176, w, 96);
     char t[24];
@@ -614,9 +583,9 @@ static void traces(gfx_canvas_t *c, unsigned k)
     gfx_fill_rect(c, ri.x, ri.y, ri.w, ri.h, UI_PANEL_SUNK);
     gfx_fill_rect(c, rp.x, rp.y, rp.w, rp.h, UI_PANEL_SUNK);
     gfx_hline(c, rp.x, rp.y + rp.h / 2, rp.w, UI_GRID);
-    trace(c, ri, sn.t_ma[k], 0, top, UI_CURR);
-    trace(c, rp, sn.t_in[k], US_LO, US_HI, UI_TEXT);
-    trace(c, rp, sn.t_out[k], US_LO, US_HI, UI_ACCENT);
+    sn_draw_trace(c, ri, SRVN_SPAN_10S, k, SRVN_Q_CURRENT, 0, top, UI_CURR);
+    sn_draw_trace(c, rp, SRVN_SPAN_10S, k, SRVN_Q_IN, US_LO, US_HI, UI_TEXT);
+    sn_draw_trace(c, rp, SRVN_SPAN_10S, k, SRVN_Q_OUT, US_LO, US_HI, UI_ACCENT);
     tap_button(c, SRVN_P_CH_BACK, TR(SVN_CV_BACK));
     if (sn_is_off(SRVN_P_CH_PORT, 0)) {
         ui_button_font(c, srvn_part_rect(SRVN_P_CH_PORT, 0), TR(SVN_PORT_OFF_BTN),
@@ -674,4 +643,89 @@ void sn_draw_channel(gfx_canvas_t *c)
     tap_button(c, SRVN_P_CH_NEXT, t);
     tap_button(c, SRVN_P_CH_PEAKS, TR(SVN_RESET_PEAKS));
     traces(c, k);
+}
+
+/**
+ * @brief Port tile @p k's box on POWER.
+ * @param k The port, 0 to 8.  @return The tile.
+ */
+static gfx_rect_t tile_rect(int k)
+{
+    return gfx_rect_make(SN_TILE_X + (k % 3) * (SN_TILE_W + SN_TILE_GX),
+                         SN_BODY_Y + (k / 3) * (SN_TILE_H + SN_TILE_GY),
+                         SN_TILE_W, SN_TILE_H);
+}
+
+gfx_rect_t srvn_part_rect(srvn_part_t p, int k)
+{
+    const int third = (SN_X1 - 300 - 2 * 4) / 3;   /* PASS's buttons */
+    switch (p) {
+    case SRVN_P_TAB:
+        return (k >= 0 && k < (int)SRVN_TABS)
+            ? gfx_rect_make(SN_TAB_X + k * (SN_TAB_W + SN_TAB_GAP), SN_TAB_Y,
+                            SN_TAB_W, SN_TAB_H)
+            : gfx_rect_make(0, 0, 0, 0);
+    case SRVN_P_RAIL:
+        return gfx_rect_make(SN_X0, SN_STRIP_Y, SN_RAIL_W, SN_STRIP_H);
+    case SRVN_P_ARM:
+        return ui_footer_rect(UI_FOOTER_HOLD);
+    case SRVN_P_ROW:
+        return (k >= 0 && k < (int)RCNODE_SRV_CH)
+            ? gfx_rect_make(SN_X0, SN_ROW_Y + k * SN_ROW_P, SN_X1 - SN_X0, SN_ROW_H)
+            : gfx_rect_make(0, 0, 0, 0);
+    case SRVN_P_SRC:
+        if (k < 0 || k >= (int)RCNODE_SRV_CH) {
+            return gfx_rect_make(0, 0, 0, 0);
+        }
+        return sn.tab == SRVN_TAB_PASS
+            ? gfx_rect_make(SN_SRC_X, SN_ROW_Y + k * SN_PROW_P, SN_SRC_W, SN_PROW_H)
+            : gfx_rect_make(SN_SRC_X, SN_ROW_Y + k * SN_ROW_P + 3, SN_SRC_W,
+                            SN_ROW_H - 6);
+    case SRVN_P_LIST:
+        return (k >= 0 && k < SRVN_LIST_ROWS)
+            ? gfx_rect_make(SN_LIST_X + 8, SN_LIST_Y + SN_LIST_HEAD + k * SN_LIST_RP,
+                            SN_LIST_W - 16, SN_LIST_RP - 6)
+            : gfx_rect_make(0, 0, 0, 0);
+    case SRVN_P_ALL_PASS:
+        return gfx_rect_make(300, SN_BTN_Y, third, SN_BTN_H);
+    case SRVN_P_ALL_BENCH:
+        return gfx_rect_make(300 + third + 4, SN_BTN_Y, third, SN_BTN_H);
+    case SRVN_P_RESET_COUNTS:
+        return gfx_rect_make(300 + 2 * (third + 4), SN_BTN_Y,
+                             SN_X1 - 300 - 2 * (third + 4), SN_BTN_H);
+    case SRVN_P_MV_DOWN:
+        return gfx_rect_make(SN_X0 + 12, SN_KEYS_Y, SN_KEY_W, SN_BTN_H);
+    case SRVN_P_MV_UP:
+        return gfx_rect_make(SN_X0 + 16 + SN_KEY_W, SN_KEYS_Y, SN_KEY_W, SN_BTN_H);
+    case SRVN_P_MV_SET:
+        return gfx_rect_make(SN_X0 + 20 + 2 * SN_KEY_W, SN_KEYS_Y,
+                             SN_CARD_W - 32 - 2 * SN_KEY_W, SN_BTN_H);
+    case SRVN_P_PORT: {
+        if (k < 0 || k >= (int)RCNODE_SRV_CH) {
+            return gfx_rect_make(0, 0, 0, 0);
+        }
+        const gfx_rect_t t = tile_rect(k);
+        return gfx_rect_make(t.x + 92, t.y + 34, t.w - 98, SN_BTN_H);
+    }
+    case SRVN_P_ALL_OFF:
+        return gfx_rect_make(SN_TILE_X, SN_BTN_Y, 300, SN_BTN_H);
+    case SRVN_P_ACTIVE_ON:
+        return gfx_rect_make(SN_TILE_X + 304, SN_BTN_Y, SN_X1 - SN_TILE_X - 304,
+                             SN_BTN_H);
+    case SRVN_P_CH_PREV:
+        return gfx_rect_make(SN_X0 + 8, SN_CV_BY, 150, SN_BTN_H);
+    case SRVN_P_CH_NEXT:
+        return gfx_rect_make(SN_X0 + 162, SN_CV_BY, 150, SN_BTN_H);
+    case SRVN_P_CH_PEAKS:
+        return gfx_rect_make(SN_X0 + 316, SN_CV_BY, SN_CV_W - 324, SN_BTN_H);
+    case SRVN_P_CH_BACK:
+        return gfx_rect_make(SN_CV_RX + 8, SN_CV_BY, 240, SN_BTN_H);
+    case SRVN_P_CH_PORT:
+        return gfx_rect_make(SN_CV_RX + 252, SN_CV_BY, SN_X1 - SN_CV_RX - 260,
+                             SN_BTN_H);
+    case SRVN_P_CH_SRC:
+        return gfx_rect_make(SN_X0 + 64, SN_BODY_Y + 8, SN_SRC_W + 40, 40);
+    default:
+        return sn_gl_rect(p, k);
+    }
 }

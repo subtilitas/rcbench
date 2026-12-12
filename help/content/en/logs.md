@@ -80,13 +80,15 @@ One file is one run, in the folder of its kind. Its name says what started it:
 | `BENCH/LOGS` | `SERVOnnn.CSV` | one switch to ARMED from SERVO |
 | `BENCH/LOGS` | `MOTORnnn.CSV` | one switch to ARMED from MOTOR & ESC's ARM or a stick run on its PROGRAM |
 | `BENCH/LOGS` | `SUPPLnnn.CSV` | one switch-on of the SUPPLY output while the bench is SAFE |
+| `BENCH/LOGS` | `RSRVnnn.CSV` | one ARMED time of the servo node, a row a window packet ([SERVO NODE](servo.md#servo-node)) |
 | `USER/LOGS` | `ATESTnnn.CSV` | one AUTOMATIC TEST; its report is `ATESTnnn.TXT` |
 | `USER/LOGS` | `LIMITnnn.CSV` | one LIMIT RUN, a row a judged position; its report is `LIMITnnn.TXT`, alone for a run that judged no position or one of firmware 0.23.17 and older |
 | `USER/LOGS` | `RUDDRnnn.CSV` | one AUTO end points run on RUDDER, a row a measure; its report is `RUDDRnnn.TXT` |
+| `USER/LOGS` | `RSRVnnn.CSV` | one manual log of SERVO NODE, START LOG to STOP LOG |
 | root | `BENCHnnn.CSV`, `ESCnnn.CSV`, `SERVOnnn.CSV` | runs of firmware 0.21.0 and older; in the root, `SERVOnnn` is a servo test |
 | root | `SERVOnnn.TXT` alone | a limit run of firmware 0.21.0 and older |
 
-The last column of each CSV the bench writes, `info`, describes the run on the first data row: `dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.0-rc5`. `dut` is DUT name and `note` the Run note from the [SERVO lists](servo-settings.md), each up to 23 characters; `date` is the panel's local date and time at the start, left out while the clock is unset; `fw` is the firmware. AUTOMATIC TEST, LIMIT RUN and RUDDER AUTO add `servo`, `meter` and `angle`; MOTOR and SUPPLY files carry no `dut`. Inside a value each `&`, `=`, `;` and `"` is written `_`. Firmware 0.23.17's LOGS reads every such file but a SERVO file with three INA3221 groups, which has 26 columns.
+The last column of each CSV the bench writes but `RSRVnnn.CSV`, `info`, describes the run on the first data row: `dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.0-rc5`. `dut` is DUT name and `note` the Run note from the [SERVO lists](servo-settings.md), each up to 23 characters; `date` is the panel's local date and time at the start, left out while the clock is unset; `fw` is the firmware. AUTOMATIC TEST, LIMIT RUN and RUDDER AUTO add `servo`, `meter` and `angle`; MOTOR and SUPPLY files carry no `dut`. Inside a value each `&`, `=`, `;` and `"` is written `_`. Firmware 0.23.17's LOGS reads every such file but a SERVO file with three INA3221 groups, which has 26 columns.
 
 The name follows the screen whose ARM armed the bench, also on an IOmcu older than 0.18.0, which arms the throttle outputs with every switch to ARMED.
 
@@ -144,6 +146,7 @@ OPEN reads the file's header. A run file the bench wrote opens in the plot at on
 | SUPPLY run | `SUPPLnnn.CSV` | `set`, `voltage`, `limit`, `current` |
 | MOTOR run | `MOTORnnn.CSV`, `ESCnnn.CSV` | `throttle`, `rpm`, `current`, `voltage` |
 | SERVO run | `SERVOnnn.CSV`, `BENCHnnn.CSV` | `pulse`, `angle`, `current`, `voltage` |
+| SERVO NODE log | `RSRVnnn.CSV` | `s1 current`, `s2 current`, `s3 current`, `s4 current` |
 
 An AUTOMATIC TEST, SUPPLY, MOTOR or SERVO run that lacks a column takes the first numeric column whose name ends in that name: a run with empty `current` and `voltage` cells plots INA3221 channel 1's `ch1 current` and `ch1 voltage`. Any other column the file lacks is left out. A LIMIT RUN or RUDDER AUTO file opens in [the graph](#the-graph-of-a-limit-run-or-rudder-auto) over its pulse, the other kinds in [the graph over their time](#a-run-over-its-time). Other CSV files open in the import view. A file with a run name but without recognised run columns also opens there.
 

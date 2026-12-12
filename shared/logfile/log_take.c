@@ -223,6 +223,10 @@ bool log_marks_busy(const log_marks_t *marks, const char *dir,
                && ((run_here && v == marks->run)
                    || (test_here && (v == marks->test || v == marks->txt)));
     }
+    if (marks->srv != 0u && same_dir(marks->srv_dir, dir)
+        && log_name_busy(name, marks->srv, 0u, 0u)) {
+        return true;    /* the servo node's log, a series of its folder */
+    }
     return log_name_busy(name, run_here ? marks->run : 0u,
                          test_here ? marks->test : 0u,
                          test_here ? marks->txt : 0u);

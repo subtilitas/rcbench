@@ -2,14 +2,16 @@
  * @file
  * @brief SERVO NODE's state, layout and the functions its files share:
  *        srvn_screen.c (state, touches, the screen's table), srvn_draw.c
- *        (the frame, the footer and the source list) and srvn_tabs.c
- *        (CHANNELS, PASS, POWER and the channel view).
+ *        (the frame, the footer and the source list), srvn_tabs.c
+ *        (CHANNELS, PASS, POWER and the channel view), srvn_graph_tab.c
+ *        (GRAPH and the traces) and srvn_log_tab.c (LOG).
  *
  * SPDX-License-Identifier: MIT
  */
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
@@ -65,9 +67,18 @@
 #define SN_CV_W    496  /**< its left card's width, px */
 #define SN_CV_RX   512  /**< its right card's left edge, px */
 #define SN_CV_BY   380  /**< its buttons' top, px */
-#define SN_PLOT_N  200  /**< windows a trace keeps: 10s at 20 a second */
-#define SN_PLOT_MS 10000u /**< a trace's span, ms: older samples are not drawn */
-#define SN_GAP_MS  250u   /**< samples further apart are not joined, ms */
+/** @} */
+
+/** @brief GRAPH. @{ */
+#define SN_GT_W    332  /**< a tile's width, px */
+#define SN_GT_H    90   /**< its height, px */
+#define SN_GT_GAP  6    /**< between two tiles, px */
+/** @} */
+
+/** @brief LOG. @{ */
+#define SN_LOG_W   500  /**< the file's card's width, px */
+#define SN_LOG_RX  516  /**< the rows' card's left edge, px */
+#define SN_LOG_ROWS 8   /**< rows the rows' card shows */
 /** @} */
 
 /** @brief The source list. @{ */
@@ -80,9 +91,6 @@
 
 /** @brief The requests the screen keeps until the panel takes them. */
 #define SN_QUEUE 16
-
-/** @brief A trace sample of no window. */
-#define SN_NO_SAMPLE INT16_MIN
 
 /** @brief The screen's state, the frame task's. */
 typedef struct {
@@ -114,14 +122,21 @@ typedef struct {
     uint8_t     op_seq;      /**< the window packet's op_seq last seen */
     uint8_t     seq_end;     /**< the rail packet's seq_end last seen */
     uint32_t    trips;       /**< the trips last seen */
-    uint16_t    last_num;    /**< the window packet last traced */
-    bool        have_num;    /**< last_num holds one */
-    int16_t     t_ma[RCNODE_SRV_CH][SN_PLOT_N];  /**< current traces, mA */
-    int16_t     t_in[RCNODE_SRV_CH][SN_PLOT_N];  /**< pulse in, µs */
-    int16_t     t_out[RCNODE_SRV_CH][SN_PLOT_N]; /**< pulse out, µs */
-    uint32_t    t_ms[SN_PLOT_N];  /**< each sample's view time, ms */
-    int         t_head;      /**< the next sample's index */
-    int         t_n;         /**< samples kept */
+    srv_win_cursor_t cur;    /**< the packets taken from the view's ring */
+    srvn_graph_t graph;      /**< the traces */
+    srvn_span_t span;        /**< GRAPH's span */
+    srvn_gq_t   gq;          /**< GRAPH's quantity */
+    bool        shared;      /**< GRAPH's scale: one for all 9 */
+    srv_log_t   log;         /**< RSRVnnn.CSV */
+    srv_log_io_t log_io;     /**< where its rows go */
+    void      (*log_card)(void *ctx, srv_log_card_t *out); /**< the
+                                  logger's word; NULL none */
+    void       *log_ctx;     /**< log_card's */
+    srv_log_card_t last;     /**< the logger's word on the last log that
+                                  has a file: GRAPH opens it */
+    srv_win_rec_t rows[SN_LOG_ROWS]; /**< the last packets, for LOG */
+    int         rows_n;      /**< packets in rows, the newest last */
+    int         log_k;       /**< the channel LOG's rows show */
     unsigned    drawn_mask;  /**< the buffers that hold the frame */
 } srvn_t;
 
@@ -147,22 +162,6 @@ bool sn_is_hold(srvn_part_t p, int k);
  * @return SRVN_WHY_OK when it takes one.
  */
 srvn_why_t sn_why(srvn_part_t p, int k);
-
-/**
- * @brief A trace sample's x in a plot, by its age (srvn_screen_trace_x()).
- * @param i The sample, 0 the oldest kept.  @param x0 The plot's left edge.
- * @param w Its width, pixels.
- * @return The x; -1 for a sample not kept or older than SN_PLOT_MS.
- */
-int sn_trace_x(int i, int x0, int w);
-
-/**
- * @brief Whether sample @p i is joined to the one before it: at most
- *        SN_GAP_MS apart.
- * @param i The sample, 0 the oldest kept.
- * @return False for the oldest and across a gap.
- */
-bool sn_trace_joined(int i);
 
 /**
  * @brief Whether the press is on part @p p at @p k.
@@ -194,6 +193,37 @@ void sn_draw_power(gfx_canvas_t *c);
 
 /** @brief The channel view.  @param c The canvas. */
 void sn_draw_channel(gfx_canvas_t *c);
+
+/** @brief GRAPH.  @param c The canvas. */
+void sn_draw_graph(gfx_canvas_t *c);
+
+/** @brief LOG.  @param c The canvas. */
+void sn_draw_log(gfx_canvas_t *c);
+
+/**
+ * @brief A trace of one bucket span into a box: a line between joined
+ *        buckets with values, a point for one alone, nothing over a gap.
+ * @param c The canvas.  @param r The box.  @param s The span.
+ * @param k The channel.  @param q The quantity.
+ * @param lo The box's bottom value.  @param hi Its top value.
+ * @param ink The trace's colour.
+ */
+void sn_draw_trace(gfx_canvas_t *c, gfx_rect_t r, srvn_span_t s, unsigned k,
+                   srvn_q_t q, int lo, int hi, gfx_color_t ink);
+
+/**
+ * @brief Where a GRAPH or LOG part is, in body coordinates.
+ * @param p The part.  @param k Its index.
+ * @return Its box; an empty one for a part of neither tab.
+ */
+gfx_rect_t sn_gl_rect(srvn_part_t p, int k);
+
+/**
+ * @brief The line the LOG tab's state says, and its colour.
+ * @param buf Receives it.  @param n Its size.  @param ink Receives the colour.
+ * @return buf.
+ */
+const char *sn_log_state(char *buf, size_t n, gfx_color_t *ink);
 
 /**
  * @brief A text left in a box, vertically centered.

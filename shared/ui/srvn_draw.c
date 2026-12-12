@@ -80,6 +80,7 @@ static void draw_tabs(gfx_canvas_t *c)
 {
     static const ui_text_id_t k_ids[SRVN_TABS] = {
         TX_SVN_TAB_CHANNELS, TX_SVN_TAB_PASS, TX_SVN_TAB_POWER,
+        TX_SVN_TAB_GRAPH, TX_SVN_TAB_LOG,
     };
     ui_tabs_t t;
     ui_tabs_init_text(&t, k_ids, (int)SRVN_TABS,
@@ -174,6 +175,19 @@ static void draw_strip(gfx_canvas_t *c)
             field(c, &x, TR(SVN_NO_STREAM_SHORT), UI_WARN);
         }
     }
+    /* The running log, right: on every tab, as a run's file is. */
+    if (sn.log.on) {
+        char t[40];
+        gfx_color_t lk;
+        (void)sn_log_state(t, sizeof(t), &lk);
+        const int w = gfx_text_width(UI_FONT_LABEL, t, 1);
+        const int lx = SN_X1 - 12 - w;
+        if (lx - 18 > x) {
+            gfx_fill_circle(c, lx - 10, SN_STRIP_Y + SN_STRIP_H / 2, 6, UI_DANGER);
+            sn_text(c, gfx_rect_make(lx, SN_STRIP_Y, w + 2, SN_STRIP_H), t,
+                    UI_FONT_LABEL, UI_TEXT, GFX_ALIGN_LEFT);
+        }
+    }
 }
 
 /** @brief The footer: the name with the live line, ARM or DISARM.
@@ -188,6 +202,8 @@ static void draw_footer(gfx_canvas_t *c)
         snprintf(name, sizeof(name), "%s",
                  sn.tab == SRVN_TAB_PASS    ? TR(SVN_NAME_PASS)
                  : sn.tab == SRVN_TAB_POWER ? TR(SVN_TAB_POWER)
+                 : sn.tab == SRVN_TAB_GRAPH ? TR(SVN_TAB_GRAPH)
+                 : sn.tab == SRVN_TAB_LOG   ? TR(SVN_TAB_LOG)
                                             : TR(SVN_TAB_CHANNELS));
     }
     gfx_color_t ink = UI_TEXT_DIM;

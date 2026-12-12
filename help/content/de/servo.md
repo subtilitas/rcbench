@@ -342,7 +342,7 @@ Der Lauf schreibt unabhängig von BERICHT `LIMITnnn.CSV` und den Bericht `LIMITn
 
 ![SERVO NODE: KANÄLE](view:snode)
 
-SERVO NODE öffnet von der neunten Kachel; ihre Zeile nennt das gebundene Modul und seine Verbindung. Die Kachel ist grau mit `KEIN SERVOMODUL GEBUNDEN`, solange Servomodul unter WIRELESS in SETUP AUS ist oder kein Modul gebunden ist. Der Bildschirm hat drei Tabs: KANÄLE, PASS und POWER. Der Schienenstreifen darunter hält den Knopf der Schiene und ihren Zustand, den Sollwert, VIN, den Gesamtstrom, die eingeschalteten Ports und die Pakete je Sekunde des Stroms mit seinen Lücken. Die Fußzeile nennt die aktiven Ausgänge des Moduls und hält ARM oder DISARM.
+SERVO NODE öffnet von der neunten Kachel; ihre Zeile nennt das gebundene Modul und seine Verbindung. Die Kachel ist grau mit `KEIN SERVOMODUL GEBUNDEN`, solange Servomodul unter WIRELESS in SETUP AUS ist oder kein Modul gebunden ist. Der Bildschirm hat fünf Tabs: KANÄLE, PASS, POWER, GRAPH und LOG. Der Schienenstreifen darunter hält den Knopf der Schiene und ihren Zustand, den Sollwert, VIN, den Gesamtstrom, die eingeschalteten Ports und die Pakete je Sekunde des Stroms mit seinen Lücken. Die Fußzeile nennt die aktiven Ausgänge des Moduls und hält ARM oder DISARM.
 
 - Ein Wert, der älter als 300ms ist, zeigt `--`.
 - SCHIENE EIN, das EIN eines Ports, AKTIVE PORTS EIN, das Erhöhen des Sollwerts bei eingeschalteter Schiene und ARM sind 2s-Halten. ARM öffnet die Karte des Moduls: halte dort binnen 10s 2s.
@@ -353,6 +353,14 @@ SERVO NODE öffnet von der neunten Kachel; ihre Zeile nennt das gebundene Modul 
 ![PASS](view:snode-pass)
 ![POWER](view:snode-power)
 
+GRAPH zeichnet in 9 Kacheln je eine Kurve je Kanal: Strom, Puls (ein in Weiß, aus in Cyan) oder Portspannung über 10s oder 60s, jede Kachel auf eigener Skala oder alle auf einer (SKALA). Ein Fenster, das der Funk verlor, unterbricht die Kurve; darüber wird nichts gezogen. SPITZEN NULLEN setzt jede Spitze zurück, ein Tippen auf eine Kachel öffnet ihre Kanalansicht.
+
+![GRAPH](view:snode-graph)
+
+LOG schreibt `RSRVnnn.CSV`, eine Zeile je Fenster, 20 oder 10 je Sekunde: Zeit, Fensternummer, Zustand und je Kanal Quelle, Puls aus und ein, mittlerer und höchster Strom und Portspannung. Solange das Modul ARMED ist und Auto-Aufzeichnungen EIN, läuft ein Auto-Log im Ordner Auto-Aufzeichnungen; LOG STARTEN schreibt ein manuelles Log in den Ordner Testaufzeichnungen, SAFE oder ARMED, bis LOG STOPPEN. LÜCKEN zählt die fehlenden Fensternummern. GRAPH öffnet das letzte Log in LOGS.
+
+![LOG](view:snode-log)
+
 Eine Ablehnung des Moduls erscheint als Hinweis. Eine Auslösung der Schiene sendet SAFE und jedes AUS und zeigt einen Alarm auf jedem Bildschirm. Das Verlassen von SERVO NODE schaltet das Modul auf SAFE; Schiene und Ports bleiben, wie sie sind. Die Einzelheiten stehen in den [Servo-Abläufen](https://github.com/subtilitas/rcbench/blob/main/docs/Servo-de.md#servo-node-die-kanäle-des-servomoduls).
 
 ## Aktuelle Einschränkungen
@@ -361,6 +369,8 @@ Eine Ablehnung des Moduls erscheint als Hinweis. Eine Auslösung der Schiene sen
 - Die Einheit von LEFT ANGLE und RIGHT ANGLE ist unbekannt. Der Endlagenlauf nimmt einen linearen Zusammenhang zwischen Puls und Weg an; dieser wurde nicht gemessen.
 - Bis zum ersten Positionsbefehl laufen die Pins mit der im IOmcu aktiven Rate, nach einem Neustart mit 50Hz.
 - Die Zeilen von KANÄLE (33px) und PASS (27px) auf SERVO NODE sind niedriger als die 48px der anderen Bedienelemente.
+- SERVO NODE setzt keinen SENSE_LIMIT-Alarm; die kritische Grenze von 4.00A ist fest.
+- Die 20 Zeilen je Sekunde des Logs von SERVO NODE sind nicht an Hardware gemessen.
 
 ## Verwandte Seiten
 

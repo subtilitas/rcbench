@@ -66,6 +66,8 @@ typedef enum {
     SRVN_WHY_NO_SET,     /**< the set point is not read yet */
     SRVN_WHY_RANGE,      /**< the set point is at its end */
     SRVN_WHY_NONE_ACTIVE, /**< no active port to switch on */
+    SRVN_WHY_USER_LOGS,  /**< START LOG while USER LOGS is off */
+    SRVN_WHY_NO_LOG,     /**< GRAPH with no log written */
 } srvn_why_t;
 
 /**
