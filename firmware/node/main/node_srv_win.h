@@ -261,6 +261,42 @@ uint16_t nsw_cmd_channels(const node_srv_view_t *v, nsw_cmd_at_t *at);
 uint8_t nsw_judge_cmd(const node_srv_view_t *v, node_srv_pw_why_t gate,
                       const uint16_t *cmd, uint32_t age_ms, uint16_t *mask);
 
+/**
+ * @brief One request of a CMD: up to LINK_CAN_REGS_PER_FRAME (4)
+ *        neighbouring registers of one page, one link frame.
+ * @param ctx  nsw_cmd_send()'s @p ctx.
+ * @param page LINK_PAGE_CHANNELS or LINK_PAGE_CHANNELS_HI.
+ * @param off  The first register.  @param n The count, 1 to 4.
+ * @param regs The values.
+ * @param why  Receives the NACK's code.
+ * @return RCNODE_SOR_*.
+ */
+typedef uint8_t (*nsw_cmd_write_t)(void *ctx, uint8_t page, uint8_t off, uint8_t n,
+                                   const uint16_t *regs, uint8_t *why);
+
+/**
+ * @brief Write a judged CMD: each run of neighbouring registers on
+ *        CHANNELS, then CHANNELS_HI, in requests of at most
+ *        LINK_CAN_REGS_PER_FRAME (4) registers.  Before each request the
+ *        CMD's age is judged again: one older than RCNODE_CMD_STALE_MS
+ *        (150ms) sends nothing more and ends RCNODE_SOR_REFUSED with
+ *        RCNODE_SOY_STALE.  The requests sent before stay applied.
+ * @param to    nsw_cmd_channels()'s places.
+ * @param mask  nsw_judge_cmd()'s channels.
+ * @param cmd   The commands, RCNODE_SRV_CH of them.
+ * @param at    When the CMD came, on @p now's clock.
+ * @param write One request.
+ * @param now   The clock, read before each request.
+ * @param ctx   Passed to @p write and @p now.
+ * @param why   Receives RCNODE_SOY_STALE or the NACK's code.
+ * @return RCNODE_SOR_TAKEN when every request was taken, else the first
+ *         request's result that was not, or RCNODE_SOR_REFUSED for a CMD
+ *         gone stale.
+ */
+uint8_t nsw_cmd_send(const nsw_cmd_at_t *to, uint16_t mask, const uint16_t *cmd,
+                     uint32_t at, nsw_cmd_write_t write, uint32_t (*now)(void *ctx),
+                     void *ctx, uint8_t *why);
+
 #ifdef __cplusplus
 }
 #endif

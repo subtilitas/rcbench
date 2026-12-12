@@ -343,9 +343,12 @@ OPTION_RE = re.compile(r'^UI_OPTION\("([^"]+)",', re.M)
 # NODE) are the names of the parts themselves, which prose names together
 # wherever it compares the AS5600 with the IMU, its gaps, its counts or its
 # resolution; the pages that list ANGLE SOURCE's choices name all three.
+# SERVO TESTER (servo_target) lists NODE S1 to NODE S9 only while SERVO
+# NODE is ON: prose on the local choice names OUTPUTS and PORT 1 to 4, and
+# the node's nine are named as a range where the list shows them.
 NOT_MENUS = {"ina228_addr", "old_addr", "old_ch", "watch", "kb_see",
              "web_writes", "imu_axis", "imu_sign", "imu_rate", "pdmini_baud",
-             "dial_thr", "dial_srv", "angle_source"}
+             "dial_thr", "dial_srv", "angle_source", "servo_target"}
 
 
 def option_lists() -> dict[str, list[str]]:
@@ -428,6 +431,9 @@ UI_DIR = REPO / "shared" / "ui"
 # language, values of an ESC profile's fields, the register names of a
 # link page, and the words of the IOmcu's console.
 ENGLISH_QUOTES = {
+    # The servo node's own screen, whose buttons the page names in English.
+    ("Nodes-servo-de.md", "RAIL OFF"),
+    ("Nodes-servo-de.md", "PORT OFF"),
     ("Link-de.md", "TARGET"),
     ("LinkKST-de.md", "TARGET"),
     ("DShot-de.md", "TARGET"),

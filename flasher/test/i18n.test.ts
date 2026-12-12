@@ -65,7 +65,7 @@ test('the C6-1.47 hint names its socket, its BOOT key (GPIO9) and its RST key; D
   assert.match(strings('nx_node-ws185')[0], /stays bound.*never bound: bind it.*ANGLE NODE.*POWER NODE/s);
   assert.match(strings('nx_node-ws185')[1], /bleibt gebunden.*ANGLE NODE.*POWER NODE/s);
   assert.equal(t('en', 'b_node-c6147'), 'C6-1.47 node: Waveshare ESP32-C6-Touch-LCD-1.47');
-  assert.equal(t('de', 'b_node-c6147'), 'C6-1.47-Knoten: Waveshare ESP32-C6-Touch-LCD-1.47');
+  assert.equal(t('de', 'b_node-c6147'), 'C6-1.47-Modul: Waveshare ESP32-C6-Touch-LCD-1.47');
 });
 
 test('the start language follows the browser', () => {
@@ -106,8 +106,8 @@ test('Done: the Dial names its kept binding after a write that kept the NVS, and
   assert.equal(nextKey('core2350b', true), null);
 });
 
-test('German device names follow the panel: Auswuchtknoten, Leistungsknoten, C6-Funk', () => {
-  for (const key of ALL_KEYS) assert.doesNotMatch(strings(key)[1], /Balance-Knoten|Funkchip/, key);
-  assert.equal(t('de', 'b_node-bal'), 'Auswuchtknoten');
-  assert.equal(t('de', 'b_node-pwr'), 'Leistungsknoten');
+test('German device names follow the panel: Auswuchtmodul, Leistungsmodul, C6-Funk', () => {
+  for (const key of ALL_KEYS) assert.doesNotMatch(strings(key)[1], /Balance-Modul|Funkchip/, key);
+  assert.equal(t('de', 'b_node-bal'), 'Auswuchtmodul');
+  assert.equal(t('de', 'b_node-pwr'), 'Leistungsmodul');
 });

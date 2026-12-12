@@ -109,6 +109,22 @@ void servo_screen_show_fn(servo_fn_t fn);
  *         AUTO, KST, HITEC, each a function after SERVO_FN_HUB. */
 #define SERVO_HUB_TILES 8
 
+/** @brief The ninth tile: SERVO NODE (srvn_screen.h), after the functions'
+ *         tiles; servo_hub_tile_rect() of it is the ninth slot. */
+#define SERVO_HUB_NODE_TILE SERVO_HUB_TILES
+
+/**
+ * @brief SERVO NODE's tile line: the bound node's name and its word
+ *        (wireless_pane_srv_word()), or NO SERVO NODE BOUND.
+ * @param buf  Takes the line.  @param n Its size.
+ * @param grey Takes whether the tile is grey: SERVO NODE OFF in SETUP or
+ *             no node bound; a tap on it then names SETUP > WIRELESS.
+ * @param ink  Takes the line's colour; may be NULL.
+ * @return buf.
+ */
+const char *servo_hub_node_line(char *buf, size_t n, bool *grey,
+                                gfx_color_t *ink);
+
 /**
  * @brief Hub tile @p i's rectangle in the body, SETUP's geometry: 328 x
  *        130px at x 10, 348 and 686, y 10, 150 and 290.

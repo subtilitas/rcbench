@@ -93,6 +93,7 @@ bounding box, x by y by z.
 | `hitec_d485hw.step` | Hitec D485HW servo: case of 3 shells, 2 ears, boss, shaft, horn HD-X25 with 16 holes, type plate, print "D485HW" on the plate and on 2 sides, lead bushing, 3 wires, plug; 37 solids, 0.6MB | 126.4 x 36.0 x 46.4 |
 | `knob_as5600.step` | rotary knob, AS5600 encoder module: the AS5600 module where it stands | 3.1 x 22.5 x 22.5 |
 | `knob_magnets.step` | rotary knob, magnet ring: the 22 magnets where they sit, N red and S blue | 38.0 x 37.7 x 1.5 |
+| `kst_a20_4515.step` | KST A20-4515 servo: case of 3 shells, ears with 4 open holes, chamfered top with 4 screw pockets, 2 raised steps, spline with 25 teeth, 8 screws, print "KST", "Brushless Motor" and "A20- 4515", 3 wires 60mm long, plug; measured in the maker's STEP file; 98 solids, 1.3MB | 122.3 x 20.0 x 46.0 |
 | `kst_x10.step` | KST X10 servo: the servo: case with red band, 2 ears, tab, shaft, print, 3 wires 15mm long; 25 solids | 51.0 x 45.2 x 10.0 |
 | `lipo_102540_1000mah.step` | lithium polymer cell 1000mAh: cell, print 102540 3.7V 1000mAh: pouch, head under black tape, print, 2 wires, plug; 28 solids | 89.4 x 41.1 x 10.0 |
 | `lipo_601040_200mah.step` | lithium polymer cell 200mAh: RmtcBal cell 601040, print - YK 601040 / + 3.7V 200mAh: pouch, head under yellow tape, print, 2 wires, plug; from the type number and the seller's photo, not measured; 25 solids | 74.4 x 40.6 x 6.0 |

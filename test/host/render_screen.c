@@ -57,6 +57,7 @@
 #include "render_hitec.h"
 #include "sense_link.h"
 #include "settings.h"
+#include "wireless_srv.h"
 #include "sense_limit_link.h"
 #include "sensors_pane.h"
 #include "sensors_rows.h"
@@ -84,6 +85,7 @@
 #include "splash_screen.h"
 #include "render_versions.h"
 #include "render_iomcu.h"
+#include "render_srvn.h"
 #include "outputs_screen.h"
 #include "picker_screen.h"
 #include "port_view.h"
@@ -1426,8 +1428,8 @@ static void hub_view(const char *view)
  *
  * A view with a state before -rbmod, servo-kst-read-rbmod, is that state
  * on the rbmod carrier with an IOmcu of protocol 4.36: the PORT row names
- * PROGP01 and the session switches PROG 5V.  tools/video draws its
- * storyboards from these; no page shows them.  Four states exist for them
+ * PROGP01 and the session switches PROG 5V.  The storyboard videos
+ * draw from these; no page shows them.  Four states exist for them
  * only: -idle before CONNECT, -portlist with the READY card's PORT list
  * open, -typed with the type set as 20k_sel suggests, and -edited with
  * three values changed and the write switch off.
@@ -2602,6 +2604,7 @@ static ui_screen_id_t id_of(const char *name)
         { "scan-code",  SCREEN_SCAN_CODE },
         { "about",      SCREEN_ABOUT },
         { "iomcu",      SCREEN_IOMCU },
+        { "servo-node", SCREEN_SERVO_NODE },
     };
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
         if (strcmp(name, k[i].name) == 0) {
@@ -3265,7 +3268,7 @@ static void pose_update(const char *view)
 }
 
 /*
- * A latched STOP on the screen the storyboard names, for tools/video only;
+ * A latched STOP on the screen the storyboard names, for the videos only;
  * no page shows these.  stop-latched: STOPPED over HOLD 2s TO RESET in its
  * frame, the chip STOP.  stop-refused: the alert an ARM or an ON gets
  * meanwhile.  stop-short: a hold let go after 0.5s and its hint.
@@ -3403,6 +3406,18 @@ static void band_view(const char *view, ui_bench_status_t *st)
         ui_router_set_status(st);
         scan_flow_status(st);
         chip = UI_BAND_CHIP_SERVO;
+    } else if (strncmp(view, "band-node", 9) == 0) {
+        /* The servo node's words on the arm chip: ARMED MOTOR + NODE,
+         * ARMED NODE alone, CONFIRM ON NODE, NODE LOST; and the box. */
+        chip = UI_BAND_CHIP_ARMED;
+        st->armed = strcmp(view, "band-node") == 0;
+        st->armed_roles = st->armed ? UI_ARMED_MOTOR : 0u;
+        st->node = strcmp(view, "band-node-confirm") == 0 ? UI_NODE_CONFIRM
+                   : strcmp(view, "band-node-lost") == 0  ? UI_NODE_LOST
+                   : strcmp(view, "band-node-rail") == 0  ? UI_NODE_RAIL
+                   : strcmp(view, "band-node-port") == 0  ? UI_NODE_PORT
+                                                          : UI_NODE_ARMED;
+        st->stop_latched = st->node == UI_NODE_LOST;
     } else if (strcmp(view, "band-stop") == 0) {
         /* A latched STOP: STOPPED - HOLD 2s TO RESET in its frame, the
          * chip reading STOP, and its box. */
@@ -3438,12 +3453,12 @@ static bench_state_t s_live_bench;
 /** @brief motor-live's run clock, s. */
 static uint16_t s_live_run_s;
 /** @brief servo-live: servo-armed with the horn driven as
- *         RCBENCH_VIDEO_SERVO gives it, for tools/video. */
+ *         RCBENCH_VIDEO_SERVO gives it, for the videos. */
 static bool s_servo_live;
 
 /**
  * @brief MOTOR & ESC at one moment of a run whose throttle is given, for
- *        tools/video: the panel's frame beside a Dial that shows the same
+ *        the videos: the panel's frame beside a Dial that shows the same
  *        numbers.
  *
  * RCBENCH_VIDEO_RUN holds `1:` or `0:`, ARMED or SAFE, and the throttle in
@@ -3545,7 +3560,7 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
          * bench is armed, and arming clears it.  Posed the other way round
          * the trace would be empty. */
         motor_screen_set_armed(true);
-        /* A stop- view (tools/video) is motor-plot 6s after a STOP: the
+        /* A stop- view (videos) is motor-plot 6s after a STOP: the
          * throttle at 0, the motor run down, the bench SAFE. */
         const bool stopped = strncmp(view, "stop-", 5) == 0;
         for (int i = 0; i < (stopped ? 900 : 780); ++i) {
@@ -3560,7 +3575,7 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
             else                         { th = 64.0f; }
             telemetry_sim_step(&tsim, th, 0.05f, &bench);
             /* motor-plot is motor-table before the tap on TABLE: the
-             * plot of a run with an IOmcu answering, for tools/video. */
+             * plot of a run with an IOmcu answering, for the videos. */
             if (strcmp(view, "motor-table") == 0
                 || strcmp(view, "motor-plot") == 0 || stopped
                 || strcmp(view, "motor-refused") == 0) {
@@ -5251,6 +5266,16 @@ static void pose_servo_views(ui_screen_id_t id, const char *view)
             if (strcmp(view, "servo-port-rbmod") == 0) {
                 prog_choice_set_far_minor(LINK_MINOR_CARRIER_PWM);
             }
+            /* With SERVO NODE ON and a board 4 node linked: NODE S1 to
+             * S9 beside the local entries. */
+            if (strcmp(view, "servo-port-node") == 0) {
+                static srv_view_t nv;
+                memset(&nv, 0, sizeof(nv));
+                nv.fresh = true;
+                nv.f.board = (uint8_t)OUTBIND_BOARD_RSN9;
+                settings_set(SET_SNODE_EN, 1.0f);
+                wireless_pane_set_srv(&nv);
+            }
             tap(SV_PORT_X, UI_BAND_H + SV_PORT_Y);
         } else if (strcmp(view, "servo-run") == 0
                    || strcmp(view, "servo-result") == 0
@@ -5528,7 +5553,7 @@ static void video_model(dial_model_t *m, bool armed)
 }
 
 /**
- * @brief For tools/video: the Dial's gestures on the screen as posed.
+ * @brief For the videos: the Dial's gestures on the screen as posed.
  *
  * RCBENCH_VIDEO_KNOB holds detents turned on MOTOR & ESC or SERVO LIVE
  * while ARMED, through the knob's path.  RCBENCH_VIDEO_NAV holds gestures
@@ -5585,7 +5610,7 @@ static void video_gestures(gfx_canvas_t *c, ui_screen_id_t id, bool armed)
 }
 
 /**
- * @brief For tools/video: write the packets the panel would send a Dial
+ * @brief For the videos: write the packets the panel would send a Dial
  *        that has just connected, one a line in hex, into the file
  *        RCBENCH_VIDEO_DIAL names.  tools/render_dial.py's renderer draws
  *        the Dial's face from them.
@@ -6029,6 +6054,7 @@ int main(int argc, char **argv)
     render_scanner_pose(view);
     render_about_pose(view);
     render_iomcu_pose(view);
+    render_srvn_pose(view);
     render_printer_pose(view);
     render_sbk_pose(view);
     /* Last: the guide opens over the screen as the poses left it. */

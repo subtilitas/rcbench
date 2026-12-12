@@ -672,6 +672,18 @@ ASSERTED = {
             "RCNODE_TUN_MAX <= BLEU_WRITE_EXT_MAX",
             "SRV_TUN_ANSWER_MS == RCNODE_TUN_ANSWER_MS",
         ),
+        # The bench's one state reads the servo node's frame events and
+        # ports as they are.
+        "shared/ui/srv_pair.c": (
+            "PAIR_EV_STOP == RCNODE_SEV_STOP"
+            " && PAIR_EV_KA_LOST == RCNODE_SEV_KA_LOST"
+            " && PAIR_EV_BLE_LOST == RCNODE_SEV_BLE_LOST"
+            " && PAIR_EV_IOMCU_LOST == RCNODE_SEV_IOMCU_LOST"
+            " && PAIR_EV_ARM_FAILED == RCNODE_SEV_ARM_FAILED"
+            " && PAIR_EV_ARMED == RCNODE_SEV_ARMED"
+            " && PAIR_EV_ASK_END == RCNODE_SEV_ASK_END",
+            "PAIR_PW_PORTS == RCNODE_SPT_PORTS",
+        ),
         # The servo node's channel stream and writes: its channels are the
         # node's outputs and PASS's, its sources PASS SOURCE's, SETMV's
         # range RAIL_MV's, and the write reasons 1 to 4 the gate's.
@@ -725,8 +737,8 @@ ASSERTED = {
             "((NODE_SRV_EV_STOP | NODE_SRV_EV_KA_LOST | NODE_SRV_EV_BLE_LOST"
             " | NODE_SRV_EV_IOMCU_LOST | NODE_SRV_EV_ARM_FAILED"
             " | NODE_SRV_EV_ARMED) & RCNODE_SEV_ASK_END) == 0",
-            # The rail packet's target, result, why and last state are the
-            # node's switch's and policy's (node_srv_pw.h, node_srv_policy.h).
+            # The rail packet: SRV_POWER's targets, the switch's ends and
+            # the policy's reasons, and board 4's last STATE.
             "NODE_SRV_PW_RAIL == RCNODE_SPT_RAIL"
             " && LINK_PW_PORT_ALL == RCNODE_SPT_PORTS",
             "(int)NODE_SRV_PWR_TAKEN == (int)RCNODE_SPW_TAKEN"

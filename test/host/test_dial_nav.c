@@ -347,7 +347,7 @@ TEST_CASE(the_servo_hub_moves_and_opens_a_tile)
 {
     on(SCREEN_SERVO);
     CHECK(ui_focus_shown());
-    CHECK_EQ(ui_focus_count(), SERVO_HUB_TILES + 1);
+    CHECK_EQ(ui_focus_count(), SERVO_HUB_TILES + 2);
     CHECK(ui_focus_turn(-1));
     CHECK_STR_EQ(ui_focus_label(ui_focus_index()), TR(FOOT_SETTINGS));
     CHECK(ui_focus_turn(1));

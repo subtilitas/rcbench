@@ -59,9 +59,9 @@ Ein Tippen auf die Zeile WINKEL von BEREIT, mit Messwert oder ohne, öffnet bei 
 | `KEINE IMU GEFUNDEN` | die letzte Suche fand keine; das Tippen nennt die üblichen Ursachen im Band |
 | `KEINE ANDERE IMU GEFUNDEN` | die letzte Suche fand keine, während der gebundene Sensor verbunden ist: ein verbundener Sensor sendet keine Advertisements, seine Zeile darüber bleibt die einzige |
 | `IMU SUCHEN` | schaltet die IMU ein, falls aus, und sucht 10s, sobald Bluetooth LE läuft; die Liste bleibt offen und zeigt `SUCHE: 10s`, danach die gefundenen Sensoren |
-| ein Winkelknoten, `rcbench-ang-3A10 -52dBm`, bei WINKELKNOTEN EIN unter [Wireless](setup-wireless.md) | bindet ihn und setzt WINKELQUELLE NODE; während eine Knotensuche läuft, nimmt nur der gebundene Knoten eine Wahl an |
-| `KEIN KNOTEN GEFUNDEN` | die letzte Knotensuche fand keinen |
-| `KNOTEN SUCHEN` | sucht 10s nach Winkelknoten; die Liste bleibt offen |
+| ein Winkelmodul, `rcbench-ang-3A10 -52dBm`, bei WINKELMODUL EIN unter [Wireless](setup-wireless.md) | bindet es und setzt WINKELQUELLE NODE; während eine Modulsuche läuft, nimmt nur das gebundene Modul eine Wahl an |
+| `KEIN MODUL GEFUNDEN` | die letzte Modulsuche fand keinen |
+| `MODUL SUCHEN` | sucht 10s nach Winkelmodul; die Liste bleibt offen |
 
 Die gültige Quelle steht in der Akzentfarbe. Bei eingeschalteter IMU ohne gebundenen Sensor startet das Öffnen der Liste von selbst eine Suche.
 
@@ -129,7 +129,7 @@ Die zweite Zeile nennt das Ergebnis; nach BESTANDEN zeigt sie jeden Endpunkt vor
 
 Mit der IMU als WINKELQUELLE auf Achse Z (Gieren) zeigt die Zeile WINKEL `IMU-GIEREN GESPERRT: SCHARNIER AUF X ODER Y` in Rot, und das Halten wird verweigert, in 6-AXIS und in 9-AXIS: das Gieren driftet in 6-AXIS etwa 2,4° in 100s und blieb in 9-AXIS am Prüfstand 38° daneben stehen, mehr als TOLERANZ. Rollen und Nicken halten sich an der Schwerkraft. Drehe den Sensor um 90°, sodass das Scharnier seine Achse X oder Y ist. Ein Tippen auf die Zeile bietet `IMU-ACHSE X NEHMEN (ROLLEN)` und `IMU-ACHSE Y NEHMEN (NICKEN)`; eine Wahl setzt und speichert sie. Eine andere Achse oder ein anderer Algorithmus benötigt einen neuen NULLPUNKT.
 
-Mit WINKELQUELLE NODE zeigt die Zeile WINKEL den Zustand des [Winkelknotens](setup-wireless.md). `KNOTEN GETRENNT`, `SCHARNIER ZU STEIL` (`LEGE DAS MODELL MIT DEM SCHARNIER WAAGERECHT`: unter 0,50g Schwerkraft auf der Knoten-Achse) und `KNOTEN UNKALIBRIERT` sind hier rot und verweigern das Halten. `KNOTENAKKU NIEDRIG` ist gelb. Auf TEST und LIMIT RUN ist nur `SCHARNIER ZU STEIL` rot; auf RUDER ist jeder Zustand gelb.
+Mit WINKELQUELLE NODE zeigt die Zeile WINKEL den Zustand des [Winkelmoduls](setup-wireless.md). `MODUL GETRENNT`, `SCHARNIER ZU STEIL` (`LEGE DAS MODELL MIT DEM SCHARNIER WAAGERECHT`: unter 0,50g Schwerkraft auf der Modul-Achse) und `MODUL UNKALIBRIERT` sind hier rot und verweigern das Halten. `MODULAKKU NIEDRIG` ist gelb. Auf TEST und LIMIT RUN ist nur `SCHARNIER ZU STEIL` rot; auf RUDER ist jeder Zustand gelb.
 
 ![Die OPTIONEN von RUDER AUTO](view:servo-rudder-auto-settings)
 

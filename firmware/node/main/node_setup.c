@@ -64,11 +64,11 @@ static const int8_t k_kp_grid[12] = { 1, 2, 3, -1, 4, 5, 6, -2, 7, 8, 9, 0 };
 
 /** @brief The texts, English then German, in ns_text_t order. */
 static const char *const k_text[NS_TX_COUNT][2] = {
-    { "POWER NODE",         "LEISTUNGSKNOTEN" },
+    { "POWER NODE",         "LEISTUNGSMODUL" },
     { "FIRMWARE %u.%u.%u",  "FIRMWARE %u.%u.%u" },
     { "JuWi made",          "JuWi made" },
     { "SETUP",              "SETUP" },
-    { "NODE SETUP",         "KNOTEN-SETUP" },
+    { "NODE SETUP",         "MODUL-SETUP" },
     { "NAME",               "NAME" },
     { "I2C SCAN",           "I2C-SCAN" },
     { "INA228 ADDRESS",     "INA228-ADRESSE" },

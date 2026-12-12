@@ -72,7 +72,8 @@ TEST_CASE(the_tiles_take_setups_grid_in_the_order_of_use)
         CHECK(r.y + r.h <= UI_FOOTER_Y);
         CHECK(gfx_rect_contains(r, SV_HUB_TILE_X(i), SV_HUB_TILE_Y(i)));
     }
-    CHECK_EQ(servo_hub_tile_rect(SERVO_HUB_TILES).w, 0);
+    CHECK_EQ(servo_hub_tile_rect(SERVO_HUB_NODE_TILE).w, 328);
+    CHECK_EQ(servo_hub_tile_rect(SERVO_HUB_NODE_TILE + 1).w, 0);
     char b[48];
     CHECK_STR_EQ(servo_hub_tile_line(SERVO_HUB_TILES, b, sizeof(b)), "");
     CHECK_EQ(servo_hub_tile_rect(-1).w, 0);

@@ -44,7 +44,7 @@ test('another device: a display node on the cable while the Dial is chosen; the 
   await walk(page, 'wireless', 'dial');
   await connectEsp(page);
   await expectVerdict(page, 'other', label(page, 'rcbench-node 0.23.15: the firmware of another device: Display node',
-    'rcbench-node 0.23.15: die Firmware eines anderen Geräts: Anzeigeknoten'));
+    'rcbench-node 0.23.15: die Firmware eines anderen Geräts: Anzeigemodul'));
   await expect(page.locator('#installed-note.warn')).toContainText(label(page, 'WRITE stays possible', 'SCHREIBEN bleibt möglich'));
   await writeAndWait(page);
 });
@@ -53,7 +53,7 @@ test('another device: a C6 node without role record on the C6 radio\'s adapter n
   await setup(page, { esp: { chipId: 13, usb: [0x1a86, 0x55d3], installed: installed(13, 'rcbench-node', '0.23.12') } });
   await walk(page, 'c6');
   await connectEsp(page);
-  await expectVerdict(page, 'other', label(page, 'Power node or Balance node', 'Leistungsknoten oder Auswuchtknoten'));
+  await expectVerdict(page, 'other', label(page, 'Power node or Balance node', 'Leistungsmodul oder Auswuchtmodul'));
 });
 
 test('cannot tell: a power node without role record could be either node', async ({ page }) => {
@@ -105,7 +105,7 @@ test('Advanced: the same warning, WRITE enabled', async ({ page }) => {
   await walk(page, 'wireless', 'dial');
   await connectEsp(page);
   await expect(page.locator('#source')).toBeVisible();
-  await expectVerdict(page, 'other', label(page, 'Display node', 'Anzeigeknoten'));
+  await expectVerdict(page, 'other', label(page, 'Display node', 'Anzeigemodul'));
   await expect(page.locator('#installed-note.warn')).toBeVisible();
 });
 

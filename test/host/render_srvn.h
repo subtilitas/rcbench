@@ -1,0 +1,26 @@
+/**
+ * @file render_srvn.h
+ * @brief SERVO NODE's views for tools/render_ui.py (render_srvn.c).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#ifndef RCBENCH_RENDER_SRVN_H
+#define RCBENCH_RENDER_SRVN_H
+
+#include <stdbool.h>
+
+/**
+ * @brief Whether @p view is one of this file's.
+ * @param view The view's name.
+ * @return true for snode, snode-* and servo-hub-node.
+ */
+bool render_srvn_view(const char *view);
+
+/**
+ * @brief Pose @p view: the node's view handed to SERVO NODE, its tab and
+ *        level tapped.
+ * @param view The view's name; another file's does nothing.
+ */
+void render_srvn_pose(const char *view);
+
+#endif

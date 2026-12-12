@@ -31,6 +31,7 @@
 #include "outputs_screen.h"
 #include "panel.h"
 #include "panel_devupd.h"
+#include "panel_pair.h"
 #include "panel_pnode.h"
 #include "prog_link.h"
 #include "sense_link.h"
@@ -293,6 +294,9 @@ static const char *arm_refused_alert(void)
  */
 void service_arming(bool link_up)
 {
+    /* The servo node's half of the bench's state first: a SAFE it asks of
+     * the local bench is served by service_disarm() below. */
+    panel_pair_service();
     /*
      * STOP latches rather than clearing on the next frame: a stop that lasts
      * one frame is one the IOmcu may never see, and its monostable holds
@@ -632,6 +636,7 @@ static bool write_output_binding(const outbind_t *bind)
  */
 bool disarm_here(bool link_up)
 {
+    panel_pair_local_disarm();   /* the servo node SAFE in this pass */
     arming_request_disarm(&s_arm);
     outputs_arm(&s_out, false, now_ms());
     throttle_to_zero();
