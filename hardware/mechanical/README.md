@@ -49,7 +49,7 @@ bounding box, x by y by z.
 
 | Files | Content | Box, mm |
 | --- | --- | --- |
-| `balance_index_bracket.step`, `balance_index_bracket.stl` | bracket of the balance node's TCRT5000 module on the Extra 2m model: a bar clamped on the 2 lower motor standoffs and an arm under the motor mount ring that holds the module 2.5mm under the motor bell; 7.9cm3; prints on its side in PETG | 36.0 x 62.0 x 28.2 |
+| `balance_index_bracket.step`, `balance_index_bracket.stl` | bracket of the balance node's TCRT5000 module on the Extra 2m model: a bar clamped on the 2 lower motor standoffs and an arm under the motor mount ring that holds the module 2.5mm under the motor bell; 7.9cm3; prints on its rear face in PETG, the arm upright | 36.0 x 62.0 x 28.2 |
 | `balance_node_cap.step`, `balance_node_cap.stl` | clamp cap on a motor standoff for the balance node's mount and bracket, 2 nylon M3 screws; 4 needed; 1.4cm3 | 12.0 x 18.0 x 8.7 |
 | `balance_node_case.step`, `balance_node_case.stl` | base of the balance node's case: cell, ESP32-C6-Zero and CD42 module side by side, USB-C opening, button hole, 2 lead notches, 2 screw posts | 61.8 x 35.6 x 10.0 |
 | `balance_node_lid.step`, `balance_node_lid.stl` | lid of the balance node's case: holes over BOOT, RESET and the RGB LED, window over the 4 charge LEDs, "BALANCE NODE" engraved; 3.5cm3 | 61.8 x 35.6 x 2.3 |
@@ -87,7 +87,7 @@ bounding box, x by y by z.
 | Files | Content | Box, mm |
 | --- | --- | --- |
 | `acrylic_disc_49_5.step` | clear acrylic disc, 49.5mm across, 2mm thick | 49.5 x 49.5 x 2.0 |
-| `balance_node_extra_2m.step` | the balance node fitted to `extra_2m.step` (same frame): mount, case, lid, bracket, 4 caps, ADXL335 breakout, TCRT5000 module, ESP32-C6-Zero, CD42 board, 380mAh cell, 13 nylon screws and 13 nylon nuts; 648 solids, 29.2MB | 79.0 x 68.6 x 88.5 |
+| `balance_node_extra_2m.step` | the balance node fitted to `extra_2m.step` (same frame): mount, case, lid, bracket, 4 caps, ADXL335 breakout, TCRT5000 module, ESP32-C6-Zero, CD42 board, 380mAh cell, 13 nylon screws and 13 nylon nuts; 648 solids, 28.4MB | 79.0 x 68.6 x 88.5 |
 | `bearing_6704_2rs.step` | ball bearing 6704-2RS, 20 x 27 x 4mm | 27.0 x 27.0 x 4.0 |
 | `esc_motor_set.step` | the ESC (electronic speed controller) motor bench: ESC, motor and motor simulator | 398.2 x 35.2 x 54.5 |
 | `estop_m16_assembly.step` | M16 emergency stop button with nut and shim: all three on a 1.6mm panel | 24.9 x 24.9 x 50.1 |
