@@ -36,9 +36,9 @@ extern "C" {
 
 /** @brief The node's side: one read and the clock. */
 typedef struct {
-    /** One read of @p n registers from @p off; RCNODE_SOR_TAKEN with
-     *  regs filled, RCNODE_SOR_NACK with *nack, or RCNODE_SOR_NO_ANSWER
-     *  (unanswered or given way). */
+    /** @brief One read of n registers from off: RCNODE_SOR_TAKEN with
+     *         regs filled, RCNODE_SOR_NACK with *nack, or
+     *         RCNODE_SOR_NO_ANSWER (unanswered or given way). */
     uint8_t  (*read)(void *ctx, uint8_t page, uint8_t off, uint8_t n,
                      uint16_t *regs, uint8_t *nack);
     uint32_t (*now_ms)(void *ctx); /**< the ms clock */

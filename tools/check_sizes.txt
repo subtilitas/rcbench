@@ -69,7 +69,7 @@ docs/Nodes-de.md | none | one page, as docs/Nodes.md: the German text runs longe
 
 # Tests: one suite per module, with no cut that lands both halves under
 # 1,000 (F14).
-test/host/CMakeLists.txt | 1063 +-50 | the host build's one list of modules, libraries under test and suites; a module or suite adds a line
+test/host/CMakeLists.txt | 1133 +-50 | the host build's one list of modules, libraries under test and suites; a module or suite adds a line
 test/host/test_kst_port.c | none | F14: every measured cut leaves a half over 1,000
 test/host/test_kst_session.c | none | F14: the plan cut leaves 1,723 and 1,262
 test/host/test_kst_link.c | none | F14: the plan cut leaves 1,433

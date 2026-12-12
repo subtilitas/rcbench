@@ -131,7 +131,9 @@ void node_srv_subq_pump(node_srv_pol_t *p, bool ble_up, bool accepted, uint32_t 
                  "until a THROTTLE of 0");
     }
     s_aged = p->thr_aged;
-    rcnode_ctl_t subs[RCNODE_SUB_SLOTS];
+    /* Off the stack: the pump runs inside the task's exchanges. */
+    static rcnode_ctl_t subs[RCNODE_SUB_SLOTS];
+    static rcnode_page_t pk;
     uint8_t full = 0u;
     taskENTER_CRITICAL(&s_mux);
     full = s_sub_full;
@@ -139,7 +141,6 @@ void node_srv_subq_pump(node_srv_pol_t *p, bool ble_up, bool accepted, uint32_t 
     memcpy(subs, s_sub_box, sizeof subs);
     taskEXIT_CRITICAL(&s_mux);
     for (unsigned k = 0; k < RCNODE_SUB_SLOTS; ++k) {
-        rcnode_page_t pk;
         if ((full & (1u << k)) != 0u && nsub_take(&s_sub, &subs[k], accepted, now, &pk)) {
             push(&pk);
         }
