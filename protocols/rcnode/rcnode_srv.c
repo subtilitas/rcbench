@@ -238,7 +238,7 @@ size_t rcnode_enc_srv_win(const rcnode_srv_win_t *p, uint8_t *out, size_t cap)
     out[32] = p->op_res;
     out[33] = p->op_why;
     for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
-        uint8_t *c = out + 34u + 10u * k;
+        uint8_t *c = out + 34u + (size_t)10u * k;
         put16(c, (uint16_t)p->ch[k].mean_ma);
         put16(c + 2, (uint16_t)p->ch[k].max_ma);
         put16(c + 4, p->ch[k].mean_mv);
@@ -268,7 +268,7 @@ rcnode_err_t rcnode_srv_win_body(const uint8_t *b, rcnode_srv_win_t *s)
     s->op_res = b[32];
     s->op_why = b[33];
     for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
-        const uint8_t *c = b + 34u + 10u * k;
+        const uint8_t *c = b + 34u + (size_t)10u * k;
         s->ch[k].mean_ma = (int16_t)get16(c);
         s->ch[k].max_ma = (int16_t)get16(c + 2);
         s->ch[k].mean_mv = get16(c + 4);
@@ -286,7 +286,7 @@ size_t rcnode_enc_srv_pass(const rcnode_srv_pass_t *p, uint8_t *out, size_t cap)
     put_hdr(out, RCNODE_T_SRV_PASS, &p->hdr);
     put16(out + 6, p->glitches);
     for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
-        uint8_t *c = out + 8u + 6u * k;
+        uint8_t *c = out + 8u + (size_t)6u * k;
         put16(c, p->in[k].period_us);
         put16(c + 2, p->in[k].missed);
         put16(c + 4, p->in[k].frames);
@@ -299,7 +299,7 @@ void rcnode_srv_pass_body(const uint8_t *b, rcnode_srv_pass_t *s)
     get_hdr(b, &s->hdr);
     s->glitches = get16(b + 6);
     for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
-        const uint8_t *c = b + 8u + 6u * k;
+        const uint8_t *c = b + 8u + (size_t)6u * k;
         s->in[k].period_us = get16(c);
         s->in[k].missed = get16(c + 2);
         s->in[k].frames = get16(c + 4);
@@ -371,7 +371,7 @@ void rcnode_srv_ctl_put(const rcnode_ctl_t *c, uint8_t *out)
         break;
     case RCNODE_OP_SRV_CMD:
         for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
-            put16(out + 1u + 2u * k, c->cmd[k]);
+            put16(out + 1u + (size_t)2u * k, c->cmd[k]);
         }
         break;
     default:
@@ -402,7 +402,7 @@ void rcnode_srv_ctl_get(const uint8_t *b, rcnode_ctl_t *c)
         break;
     case RCNODE_OP_SRV_CMD:
         for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
-            c->cmd[k] = get16(b + 1u + 2u * k);
+            c->cmd[k] = get16(b + 1u + (size_t)2u * k);
         }
         break;
     default:
