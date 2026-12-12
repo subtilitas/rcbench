@@ -9,7 +9,8 @@
  * reason (an OFF must never wait on the link); a set point written to an
  * IOmcu without RAIL_MV (board 3, board 4 before 4.44); a SOURCE other than
  * OFF sent while ARMED; a command written to a throttle, to a channel on
- * PASS-THROUGH, or after 150ms; a SOURCE write that changes channels it
+ * PASS-THROUGH, after 150ms, or before CHAN_CFG names the slot's role; a
+ * SOURCE built on the view after an earlier one stood in part; a SOURCE write that changes channels it
  * was not asked for; IOmcu figures sent before IDENTITY or while lost; and
  * a repeated sense window not flagged.
  *
@@ -185,6 +186,62 @@ TEST_CASE(a_cmd_drives_bench_channels_with_a_servo_slot_only)
     CHECK_EQ(nsw_cmd_channels(&v, NULL), 0x000Du);
 }
 
+TEST_CASE(a_cmd_waits_for_both_chan_cfg_pages)
+{
+    /* Codex #1156: a PWM slot whose ROLE is the throttle, CHAN_CFG_HI not
+     * read: without the role every PWM slot would pass as a servo. */
+    node_srv_view_t v;
+    view(&v);
+    bind(&v, 0u, 0u, LINK_DRIVER_PWM, 0u);
+    v.chan_cfg[LINK_CC_ROLE] = LINK_CC_ROLE_THROTTLE;
+    uint16_t cmd[RCNODE_SRV_CH];
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        cmd[k] = 500u;
+    }
+    uint16_t m = 0u;
+    v.read_rows &= ~(1u << NODE_SRV_ROW_CHAN_CFG_HI);
+    CHECK_EQ(nsw_cmd_channels(&v, NULL), 0u);
+    CHECK_EQ(nsw_judge_cmd(&v, NODE_SRV_PW_OK, cmd, 0u, &m), RCNODE_SOY_NO_BENCH);
+    v.read_rows |= 1u << NODE_SRV_ROW_CHAN_CFG_HI;
+    v.read_rows &= ~(1u << NODE_SRV_ROW_CHAN_CFG);
+    CHECK_EQ(nsw_cmd_channels(&v, NULL), 0u);
+    v.read_rows |= 1u << NODE_SRV_ROW_CHAN_CFG;
+    CHECK_EQ(nsw_cmd_channels(&v, NULL), 0u);          /* a throttle */
+    v.chan_cfg[LINK_CC_ROLE] = LINK_CC_ROLE_SURFACE;
+    CHECK_EQ(nsw_cmd_channels(&v, NULL), 0x0001u);
+}
+
+TEST_CASE(a_source_after_an_untaken_one_waits_for_pass)
+{
+    /* Codex #1156: an untaken SOURCE may stand in part on the IOmcu; the
+     * next one must not build its other channels from the stale view. */
+    node_srv_view_t v;
+    view(&v);
+    v.pass_gen = 7u;
+    nsw_t w;
+    nsw_init(&w);
+    CHECK(nsw_push(&w, RCNODE_OP_SRV_SOURCE, RCNODE_SSRC_OFF, 0x0100u));
+    CHECK(!nsw_waits(&w, &v));
+    nsw_source_failed(&w, v.pass_gen);
+    CHECK(nsw_waits(&w, &v));
+    CHECK(nsw_waits(&w, &v));                 /* no read yet */
+    ++v.pass_gen;                             /* PASS read */
+    CHECK(!nsw_waits(&w, &v));
+    CHECK(!w.src_wait);
+    /* Another kind of operation never waits; nor without an IOmcu. */
+    nsw_source_failed(&w, v.pass_gen);
+    nsw_op_t o;
+    CHECK(nsw_pop(&w, &o));
+    CHECK(nsw_push(&w, RCNODE_OP_SRV_PEAKS, RCNODE_SPK_PEAKS, 0u));
+    CHECK(!nsw_waits(&w, &v));
+    CHECK(nsw_push(&w, RCNODE_OP_SRV_SOURCE, RCNODE_SSRC_PASS, 1u));
+    CHECK(nsw_pop(&w, &o));                   /* the PEAKS */
+    CHECK(nsw_waits(&w, &v));
+    v.pol.iomcu_lost = true;
+    CHECK(!nsw_waits(&w, &v));
+    CHECK(!nsw_waits(NULL, &v));
+}
+
 TEST_CASE(the_window_packet_holds_the_view)
 {
     node_srv_view_t v;
@@ -336,6 +393,8 @@ int main(void)
     RUN(a_source_write_changes_only_its_channels);
     RUN(counts_want_the_gate_and_pass);
     RUN(a_cmd_drives_bench_channels_with_a_servo_slot_only);
+    RUN(a_cmd_waits_for_both_chan_cfg_pages);
+    RUN(a_source_after_an_untaken_one_waits_for_pass);
     RUN(the_window_packet_holds_the_view);
     RUN(nothing_of_the_iomcu_before_identity_or_while_lost);
     RUN(board_4_before_4_46_sends_the_commanded_pulse_while_armed);

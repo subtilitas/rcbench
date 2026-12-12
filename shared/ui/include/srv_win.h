@@ -9,12 +9,15 @@
  * Slices.  The panel's Bluetooth LE host cuts a notification into events
  * of BLEU_EVT_DATA (40) bytes, in order (firmware/panel/main/panel_ble.h):
  * RCNODE_T_SRV_WIN's 124 bytes come as 40, 40, 40 and 4, RCNODE_T_SRV_PASS's
- * 62 as 40 and 22.  srv_asm_feed() joins them by the length the first
- * slice's type names: each slice after it must be min(40, what is left).
- * A slice that does not fit drops the part joined so far (counted in
- * broken) and is taken as a new first slice, so a slice the panel's queue
- * dropped costs that packet and never joins two packets into one.  A packet
- * of RCNODE_PKT_MAX or less is one slice and passes as it is.
+ * 62 as 40 and 22, each with its offset in the notification (the event's
+ * h2) and the notification's number (h3).  srv_asm_feed() starts a packet
+ * at offset 0 by the length its type names, and takes a slice after it
+ * only from the same notification, at the offset joined so far, of
+ * min(40, what is left) bytes.  Any other slice drops the part joined so
+ * far (counted in broken); a slice past offset 0 never starts a packet.  So
+ * a slice the panel's queue dropped costs that packet, and slices of two
+ * notifications are never joined into one.  A packet of RCNODE_PKT_MAX or
+ * less is one slice at offset 0 and passes as it is.
  *
  * The model:
  *
@@ -63,6 +66,7 @@ typedef struct {
     uint8_t  buf[RCNODE_PKT_LONG]; /**< the packet so far */
     uint8_t  have;                 /**< bytes in buf; 0 none pending */
     uint8_t  want;                 /**< its length by its type */
+    uint16_t note;                 /**< its notification's number */
     uint32_t joined;               /**< long packets joined */
     uint32_t broken;               /**< parts dropped: a slice missing */
 } srv_asm_t;
@@ -84,15 +88,17 @@ void srv_asm_drop(srv_asm_t *a);
  * @param a    The joiner.
  * @param data The slice.
  * @param len  Its bytes, 1 to SRV_WIN_SLICE.
+ * @param off  Its offset in the notification (the event's h2).
+ * @param note The notification's number (the event's h3).
  * @param out  Receives the packet when one is whole: the slice itself, or
  *             a.buf.
  * @param n    Receives its length.
  * @return true when @p out holds a packet to decode; false while a long
- *         one waits for its next slice, and for a NULL argument or an
- *         empty slice.
+ *         one waits for its next slice, for a slice that belongs to no
+ *         packet joined here, and for a NULL argument or an empty slice.
  */
 bool srv_asm_feed(srv_asm_t *a, const uint8_t *data, size_t len,
-                  const uint8_t **out, size_t *n);
+                  uint16_t off, uint16_t note, const uint8_t **out, size_t *n);
 
 /** @brief The stream's model. */
 typedef struct {

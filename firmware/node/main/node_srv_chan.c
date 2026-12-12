@@ -211,6 +211,11 @@ static void do_chan(const nsw_op_t *o, uint32_t now)
             nsw_source_regs(v, o->a, o->b, regs);
             /* The page takes the 9 SOURCE registers whole or not at all. */
             res = write_keep(LINK_PAGE_PASS, LINK_PA_SOURCE0, RCNODE_SRV_CH, regs, &why);
+            if (res != RCNODE_SOR_TAKEN) {
+                /* Part of it may stand on the IOmcu: SOURCE as read is
+                 * stale until PASS is read again. */
+                nsw_source_failed(&s_win, v->pass_gen);
+            }
             node_srv_link_poll_now(NODE_SRV_ROW_PASS);
         }
     } else if (o->op == RCNODE_OP_SRV_PEAKS) {
@@ -290,7 +295,7 @@ static void do_cmd(uint32_t now)
 bool node_srv_chan_work(uint32_t now)
 {
     nsw_op_t o;
-    if (nsw_pop(&s_win, &o)) {
+    if (!nsw_waits(&s_win, node_srv_link_own()) && nsw_pop(&s_win, &o)) {
         do_chan(&o, now);
         return true;
     }

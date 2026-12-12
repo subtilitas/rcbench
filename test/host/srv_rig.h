@@ -49,6 +49,7 @@ typedef struct {
     uint16_t     win_num;       /* the next one's num */
     uint16_t     kat;           /* the last KAT's clock the node took */
     uint8_t      win_state;     /* the state SRV_WIN names */
+    uint16_t     note;          /* notifications cut, as the panel's host counts them */
     bool         alive, stopped;
     uint32_t     stop_seq;
     uint8_t      lang;
@@ -217,9 +218,12 @@ static inline void step(rig_t *g)
 /* One notification cut as the panel's host cuts it: 40 bytes an event. */
 static inline void notify_cut(rig_t *g, const uint8_t *b, size_t n)
 {
+    ++g->note;
     for (size_t at = 0; at < n; at += BLEU_EVT_DATA) {
         bleu_evt_t e = ev(BLEU_EV_NOTIFY, 0u);
         e.h1 = AR_STREAM_VAL;
+        e.h2 = (uint16_t)at;
+        e.h3 = g->note;
         e.len = (uint8_t)(n - at < BLEU_EVT_DATA ? n - at : BLEU_EVT_DATA);
         memcpy(e.data, b + at, e.len);
         feed(g, &e);

@@ -1044,6 +1044,9 @@ static void do_read(node_srv_row_t row)
     taskENTER_CRITICAL(&s_view_mux);
     memcpy(dst, reply.regs, n * sizeof(uint16_t));
     s_view.read_rows |= 1u << (unsigned)row;
+    if (row == NODE_SRV_ROW_PASS) {
+        ++s_view.pass_gen;
+    }
     taskEXIT_CRITICAL(&s_view_mux);
     if (row == NODE_SRV_ROW_SUPPLY) {
         nsp_supply_taken(&s_pw);    /* the PD mini's wait may judge it */

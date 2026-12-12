@@ -57,7 +57,9 @@
  *   whose last RCNODE_T_SRV_WIN is older than SRV_WIN_STALE_MS (300ms)
  *   counts one error (REMOTE SERVO NODE LOST WHILE ARMED): once, until a
  *   packet comes again.  ARM is refused while the stream runs and its last
- *   packet is not fresh.
+ *   packet is not fresh, when it is asked for and again when it would go:
+ *   an ARM owed whose stream went stale is dropped and counted in
+ *   arm_refused (SRV_ARM_NO_NODE).
  * - The channel writes for the SERVO NODE screens: rail and port
  *   (RCNODE_OP_SRV_POWER), set point, sources, peaks and the BENCH
  *   commands.  Every OFF (rail, port, SOURCE OFF) goes before the

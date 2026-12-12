@@ -390,7 +390,7 @@ without it.
 | SRV_SOURCE PASS-THROUGH or BENCH | the gate, SAFE | the gate's reason; ARMED 5: the node or the IOmcu ARMED | as SOURCE OFF |
 | SRV_PEAKS 0x01 | always | | none: the node's screen resets its peaks |
 | SRV_PEAKS 0x02 | the gate, PASS | the gate's reason; NO PASS 8 | PASS_STAT RESET 1 |
-| SRV_CMD | the gate; a CMD younger than 150ms when its turn comes | the gate's reason; NO BENCH 9: no channel of it is SOURCE BENCH with a non-throttle slot bound; STALE 10 | CHANNELS or CHANNELS_HI, the slot's first channel, one write a run of neighbouring registers |
+| SRV_CMD | the gate; CHAN_CFG and CHAN_CFG_HI read; a CMD younger than 150ms when its turn comes | the gate's reason; NO BENCH 9: no channel of it is SOURCE BENCH with a non-throttle slot bound; STALE 10 | CHANNELS or CHANNELS_HI, the slot's first channel, one write a run of neighbouring registers |
 
 The gate's reasons: NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4. The IOmcu
 takes SOURCE while SAFE only: a SOURCE OFF while ARMED reaches it and is
@@ -398,7 +398,10 @@ refused there (op_res NACK, BUSY). On an IOmcu without PASS (board 4
 before 4.46) every bound non-throttle channel takes CMD. The node queues
 up to 8 SETMV, SOURCE and PEAKS writes and ends a ninth at once as NO
 ANSWER; a CMD replaces the one before it and goes to the IOmcu at most
-every 20ms. A CMD taken whole is not counted in op_seq. A CMD that is not
+every 20ms. A CMD taken whole is not counted in op_seq. The IOmcu takes
+SOURCE's 9 registers in more than one link frame: a SOURCE that ends with
+a NACK or no answer may stand in part, so the next SOURCE waits until PASS
+was read again and builds on what the IOmcu holds. A CMD that is not
 written leaves the IOmcu's last command in force. The writes give way to
 CONTROL, the screen's OFF and the all-off writes as the poll's reads do.
 
@@ -497,14 +500,18 @@ from the 40-byte events its host cuts a notification into (40, 40, 40 and
 | round trip | the panel's clock less ka_ms of each packet whose echo moved; less ka_age_ms, the radio's share |
 | peaks | per channel the highest window maximum since SRV_PEAKS 0x01 or the stream's start |
 
-A slice that does not fit the packet it would continue drops that packet:
-two packets are never joined into one. While the node's frame reads ARMED
+Each event carries its offset in the notification and the notification's
+number (`panel_ble.c`). A slice continues a packet only from the same
+notification at the offset joined so far; any other drops that packet, and
+a slice past offset 0 never starts one: two notifications are never joined
+into one packet. While the node's frame reads ARMED
 or a switch to it, a stream whose last packet is 300ms old or more is an
 error of the panel, once until a packet comes again: REMOTE SERVO NODE
 LOST WHILE ARMED, SAFE and every output off, as the lost frames above. At
 10 packets a second the gap between packets is 100ms and counts as no
 loss. ARM NODE is refused while the stream runs and its last packet is not
-fresh.
+fresh, when it is asked for and again when the ARM would go: an ARM held
+behind another write while the stream goes stale is dropped.
 
 The control task hands the client its state every pass
 (`srv_faults_follow()` in `panel_supply.c`): the pass's time, the STOP
