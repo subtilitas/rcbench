@@ -520,7 +520,8 @@ static size_t ctl_len(uint8_t op)
     case RCNODE_OP_ZERO:
     case RCNODE_OP_SRV_STOP:
     case RCNODE_OP_SRV_SAFE:
-    case RCNODE_OP_SRV_PWREP: return 1u;
+    case RCNODE_OP_SRV_PWREP:
+    case RCNODE_OP_SRV_ACCEPT: return 1u;
     case RCNODE_OP_AXIS:
     case RCNODE_OP_ARC:    return 2u;
     case RCNODE_OP_OWNLEN:
@@ -727,7 +728,8 @@ bool rcnode_ctl_for_role(uint8_t role, uint8_t op)
         return op == RCNODE_OP_LANG || op == RCNODE_OP_SRV_KA
                || op == RCNODE_OP_SRV_STOP || op == RCNODE_OP_SRV_ARM
                || op == RCNODE_OP_SRV_SAFE || op == RCNODE_OP_SRV_PWREP
-               || op == RCNODE_OP_SRV_POWER
+               || op == RCNODE_OP_SRV_POWER || op == RCNODE_OP_SRV_TUN
+               || op == RCNODE_OP_SRV_ACCEPT
                || (op >= RCNODE_OP_SRV_WINREP && op <= RCNODE_OP_SRV_CMD);
     }
     if (role == RCNODE_ROLE_ANGLE) {

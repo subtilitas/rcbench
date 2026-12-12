@@ -26,6 +26,7 @@
 #include "node_srv_ask.h"
 #include "node_srv_policy.h"
 #include "rcnode.h"
+#include "rcnode_tun.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -122,6 +123,13 @@ typedef struct {
 /* ------------------------------------------------------------ the panel */
 
 /**
+ * @brief The `srv` task: a console line for each event the policy
+ *        collected (STOP, PANEL LOST, IOMCU LOST, ARM failed, ARMED).
+ * @param ev NODE_SRV_EV_* bits.
+ */
+void node_srv_log_events(uint8_t ev);
+
+/**
  * @brief A KEEPALIVE.
  * @param stop Its STOP flag.
  */
@@ -149,6 +157,21 @@ void node_srv_post_ask_hold(uint8_t seq);
  * @param seq nsa_t's seq as the screen drew it.
  */
 void node_srv_post_ask_release(uint8_t seq);
+
+/**
+ * @brief An ACCEPT (RCNODE_OP_SRV_ACCEPT): the ACCEPT card, whose 2s hold
+ *        accepts the link and ends a latch without arming.
+ * @param addr The writing central's address; NULL gives zeros.
+ */
+void node_srv_post_accept(const uint8_t addr[6]);
+
+/**
+ * @brief A tunnel batch (RCNODE_OP_SRV_TUN) from the GATT callback: into
+ *        the mailbox of one, or answered BUSY at once when it is full
+ *        (node_srv_tunq.c).
+ * @param t The batch, decoded.
+ */
+void node_srv_post_tun(const rcnode_tun_t *t);
 
 /** @brief SAFE (DISARM). */
 void node_srv_post_safe(void);
@@ -253,6 +276,15 @@ void node_srv_hb_run_pulse(void);
  *         node task (LANG).
  */
 bool node_srv_ble_control(const rcnode_ctl_t *c, const uint8_t addr[6]);
+
+/**
+ * @brief A tunnel write (RCNODE_OP_SRV_TUN) from the GATT callback:
+ *        decoded, then node_srv_frame_tunnel().
+ * @param b The bytes.
+ * @param n Their count.
+ * @return rcnode_dec_tun()'s answer; RCNODE_OK when posted.
+ */
+rcnode_err_t node_srv_ble_tunnel(const uint8_t *b, size_t n);
 
 /** @brief Register the console's `srv` command. */
 void node_srv_console_register(void);

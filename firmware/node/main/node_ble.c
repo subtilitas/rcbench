@@ -35,6 +35,7 @@
 #include "nc_ble.h"
 #if CONFIG_RCNODE_ROLE_SERVO
 #include "node_srv.h"
+#include "node_srv_frame.h"
 #endif
 
 /** @brief The image's update kind, which an update over Bluetooth LE
@@ -48,11 +49,19 @@ DEVOTA_ROLE(NODE_IMAGE_KIND);
 #define ADV_ITVL_MS 100u
 
 /** @brief The longest STREAM packet the role sends: the servo role's
- *         RCNODE_T_SRV_WIN; RCNODE_PKT_MAX for the others. */
+ *         RCNODE_T_SRV_TANS (RCNODE_PKT_LONG); RCNODE_PKT_MAX for the others. */
 #if CONFIG_RCNODE_ROLE_SERVO
 #define TX_ITEM_MAX RCNODE_PKT_LONG
 #else
 #define TX_ITEM_MAX RCNODE_PKT_MAX
+#endif
+
+/** @brief The longest CONTROL write the role takes: the servo role's
+ *         RCNODE_OP_SRV_TUN; RCNODE_CTL_MAX for the others. */
+#if CONFIG_RCNODE_ROLE_SERVO
+#define CTL_RX_MAX RCNODE_TUN_MAX
+#else
+#define CTL_RX_MAX RCNODE_CTL_MAX
 #endif
 
 /** @brief One queued STREAM packet. */
@@ -127,12 +136,21 @@ static int chr_access(uint16_t conn, uint16_t attr,
                ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
     }
     if (id == RCNODE_ID_CONTROL && ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
-        uint8_t b[RCNODE_CTL_MAX];
+        uint8_t b[CTL_RX_MAX];
         uint16_t n = 0u;
         if (OS_MBUF_PKTLEN(ctxt->om) > sizeof b
             || ble_hs_mbuf_to_flat(ctxt->om, b, sizeof b, &n) != 0) {
             return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
         }
+#if CONFIG_RCNODE_ROLE_SERVO
+        if (n > 0u && b[0] == RCNODE_OP_SRV_TUN) {
+            /* The page tunnel: its own layout, up to 240 bytes. */
+            const rcnode_err_t te = node_srv_ble_tunnel(b, n);
+            return te == RCNODE_OK ? 0
+                   : te == RCNODE_ERR_LEN ? BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN
+                                          : BLE_ATT_ERR_VALUE_NOT_ALLOWED;
+        }
+#endif
         rcnode_ctl_t c;
         const rcnode_err_t e = rcnode_dec_ctl(b, n, &c);
         if (e == RCNODE_ERR_LEN) {
@@ -143,10 +161,10 @@ static int chr_access(uint16_t conn, uint16_t attr,
         }
 #if CONFIG_RCNODE_ROLE_SERVO
         /* The panel's KEEPALIVE, STOP, ARM and SAFE to `srv` at once:
-         * none waits behind the node task's queue.  An ARM carries the
-         * central's address to the node's ARM card. */
+         * none waits behind the node task's queue.  An ARM and an ACCEPT
+         * carry the central's address to the node's card. */
         struct ble_gap_conn_desc desc;
-        const bool known = c.op == RCNODE_OP_SRV_ARM
+        const bool known = node_srv_frame_wants_addr(c.op)
                            && ble_gap_conn_find(conn, &desc) == 0;
         if (node_srv_ble_control(&c, known ? desc.peer_id_addr.val : NULL)) {
             return 0;

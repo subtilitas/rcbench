@@ -254,6 +254,7 @@ endforeach()
 rcbench_suite(rcnode_golden)
 rcbench_suite(rcnode_ang)
 rcbench_suite(rcnode_srv)
+rcbench_suite(rcnode_tun)
 # The angle node on the panel: its controller on the rcnode central and
 # its SETUP > WIRELESS entry.
 rcbench_suite(ang_node)
@@ -507,6 +508,15 @@ target_sources(test_node_srv_win PRIVATE
 target_include_directories(test_node_srv_win PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/outputs/include")
+# The servo node's page tunnel: its judgement and run (node_srv_tun.c),
+# with the dispatch of SRV_TUN (node_srv_frame.c) and the policy.
+rcbench_suite(node_srv_tun)
+target_sources(test_node_srv_tun PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
+target_include_directories(test_node_srv_tun PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # The servo node's screen: the bindings, the model, traces, layout and
 # texts, the drawing (node_srv_bind.c, node_srv_view.c, node_srv_draw.c),
 # and its touch (node_srv_touch.c).
