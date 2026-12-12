@@ -2870,7 +2870,7 @@ EIN eines Ports, AKTIVE PORTS EIN und das Erhöhen des Sollwerts grau, und
 ein Tippen zeigt
 `ERST DAS MODUL ARMEN: 2s AUF ARM MODUL, DANN 2s AM MODUL`. Mit gehaltenem
 STOP des Panels zeigen sie `STOPP AM PANEL GEHALTEN`, ohne Frame der
-letzten 500ms `NOCH KEIN ZUSTAND VOM KNOTEN`.
+letzten 500ms `NOCH KEIN ZUSTAND VOM MODUL`.
 
 ### KANÄLE
 
