@@ -18,6 +18,7 @@
  * | no KEEPALIVE for NODE_SRV_KA_MS (300ms) | latched PANEL LOST: no heartbeat, ARM 0, the all-off writes |
  * | BLE disconnect | the same at once |
  * | STOP op or a KEEPALIVE with the STOP flag | the same at once, latched as STOP |
+ * | a stall stop (node_srv_stall.h) | the same, latched as STOP, the all-off writes owed anew, NODE_SRV_EV_STALL |
  * | no THROTTLE for NODE_SRV_THR_MS (150ms) while armed | THROTTLE 0 written and latched (thr_aged): a later THROTTLE is written only after one of 0; ARMED stays |
  * | no answer from the IOmcu for NODE_SRV_IOMCU_MS (1000ms) | IOMCU LOST: SAFE, no heartbeat, the all-off writes owed |
  * | no answer for NODE_SRV_RUN_MS (3000ms) | one 10ms pulse of RUN low, once per silence |
@@ -130,6 +131,7 @@ typedef enum {
 #define NODE_SRV_EV_IOMCU_LOST  0x08u /**< no answer for NODE_SRV_IOMCU_MS */
 #define NODE_SRV_EV_ARM_FAILED  0x10u /**< a switch to ARMED given up or refused */
 #define NODE_SRV_EV_ARMED       0x20u /**< the IOmcu took the arming frame */
+#define NODE_SRV_EV_STALL       0x80u /**< a stall stop taken (node_srv_pol_stall()) */
 /** @} */
 
 /** @brief The policy's state.  The caller writes no field. */
@@ -218,6 +220,13 @@ void node_srv_pol_card_lost(node_srv_pol_t *p);
  * @param now_ms The clock.
  */
 void node_srv_pol_stop(node_srv_pol_t *p, uint32_t now_ms);
+
+/**
+ * @brief A stall stop (node_srv_stall.h): STOP latched, SAFE, the all-off
+ *        writes owed anew whatever the state, and NODE_SRV_EV_STALL.
+ * @param p The state.
+ */
+void node_srv_pol_stall(node_srv_pol_t *p);
 
 /**
  * @brief The BLE link: a disconnect is a panel loss at once.

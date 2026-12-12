@@ -545,6 +545,15 @@ target_sources(test_node_srv_sub PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_sub.c")
 target_include_directories(test_node_srv_sub PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The servo node's stall stop: its rule over the sense windows
+# (node_srv_stall.c), the policy's stop and the frame's event.
+rcbench_suite(node_srv_stall)
+target_sources(test_node_srv_stall PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_stall.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c")
+target_include_directories(test_node_srv_stall PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # The servo node's screen: the bindings, the model, traces, layout and
 # texts, the drawing (node_srv_bind.c, node_srv_view.c, node_srv_draw.c),
 # and its touch (node_srv_touch.c).

@@ -271,7 +271,7 @@ Bildschirm zeigt.
 ## Die Verbindung zum Panel
 
 Das Panel erreicht den Servoknoten über den Knotendienst von
-`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Sechzehn
+`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Siebzehn
 Steuer-Writes gehören der Servorolle; der GATT-Callback (Generic Attribute
 Profile) gibt sie sofort an den Task `srv`, neben der Warteschlange des
 Knoten-Tasks, damit ein STOP nie hinter einem anderen Write wartet
@@ -283,7 +283,8 @@ SRV_WINREP bis SRV_CMD sind der Kanalstrom und seine Writes
 ([Der Kanalstrom](#der-kanalstrom)). SRV_TUN trägt Link-Frames zum IOmcu
 ([Der Seitentunnel](#der-seitentunnel)), SRV_THR einen Gaswert
 ([Gas eines Centrals](#gas-eines-centrals)), SRV_SUB ein Seitenabo
-([Seitenabos](#seitenabos)), SRV_ACCEPT fragt die ANNEHMEN-Karte an
+([Seitenabos](#seitenabos)), SRV_STALL die Regel des Blockierstopps
+([Der Blockierstopp](#der-blockierstopp)), SRV_ACCEPT fragt die ANNEHMEN-Karte an
 ([Die ARM-Karte](#die-arm-karte)).
 
 | Write | Bytes | Der Knoten tut |
@@ -304,6 +305,7 @@ SRV_WINREP bis SRV_CMD sind der Kanalstrom und seine Writes
 | SRV_TUN (0x1F) | 6 + 13n, höchstens 240 | der Seitentunnel: bis zu 18 Link-Frames zum IOmcu, ein KEEPALIVE wie SRV_KAT mit denselben Flags und derselben Uhr |
 | SRV_THR (0x20) | 6 | Byte 1: seq; Bytes 2 und 3: THROTTLE 0 bis 10000; Bytes 4 und 5: die Gasausgänge, die es treibt, Bit k S<k+1>. CONTROL THROTTLE, solange jünger als 150ms |
 | SRV_SUB (0x21) | 6 | Byte 1: Slot 0 bis 3; Byte 2: Seite; Byte 3: Offset; Byte 4: Anzahl 1 bis 32; Byte 5: Periode in Schritten von 50ms, 1 bis 20, 0 beendet den Slot |
+| SRV_STALL (0x22) | 7 | Bytes 1 und 2: die Kanäle, Bit k S<k+1>, 0 beendet die Regel; Bytes 3 und 4: die Schwelle, 1 bis 32767mA; Byte 5: Fenster in Folge, 1 bis 20 |
 | SRV_ACCEPT (0x23) | 1 | öffnet die ANNEHMEN-Karte; nur ihr 2s-Halten am Modul nimmt die Verbindung an und beendet ein Halten (Latch); es schaltet nichts scharf |
 | LANG (0x06) | 2 | die Sprache des Bildschirms, über den Knoten-Task |
 
@@ -321,7 +323,7 @@ Alle 100ms sendet der Knoten seinen Zustand auf STREAM als
 | faults | STATUS FAULTS |
 | tripped, fitted, port_on | POWER TRIPPED, FITTED und PORT_ON, Bit k Port k |
 | rail_mv, vin_mv | Board 4: POWER RAIL_V_MV und VIN_MV; Board 3: SUPPLY V_MV und VIN_MV, der PD mini, der die Schiene speist; 0 ungelesen |
-| events | seit dem letzten Frame: STOP angenommen, KEEPALIVE verloren, Verbindung verloren, IOmcu verloren, ARM gescheitert, ARMED, die ARM-Karte ohne Halten geschlossen |
+| events | seit dem letzten Frame: STOP angenommen, KEEPALIVE verloren, Verbindung verloren, IOmcu verloren, ARM gescheitert, ARMED, die ARM-Karte ohne Halten geschlossen, 0x80 ein Blockierstopp |
 
 Die Felder des IOmcu lesen 0, bis IDENTITY angenommen ist. Ein Frame, den
 die Warteschlange verwirft, verwirft seine Ereignisse mit; die
@@ -570,6 +572,28 @@ Last, berechnet und nicht gemessen: BENCH (13 Register) und SENSE (14)
 bei 50ms fügen 40 Lesevorgänge je Sekunde auf dem UART hinzu, etwa 70
 Link-Frames je Sekunde neben denen der Abfrage
 ([Die gelesenen Seiten](#die-gelesenen-seiten)).
+
+### Der Blockierstopp
+
+SRV_STALL setzt eine Regel, die das Modul dort prüft, wo die Messfenster
+ankommen, alle 50ms (`node_srv_stall.c`, `node_srv_stallq.c`): kein
+Fenster geht vor der Prüfung über Funk.
+
+| Ereignis | Ergebnis |
+| --- | --- |
+| ein SRV_STALL mit Kanälen auf einer Verbindung mit einem Halten auf der Karte des Moduls (ARM oder ACCEPT) | die Regel steht, jeder Zähler bei 0; op-Felder TAKEN, why 0 |
+| dasselbe auf einer Verbindung ohne solches Halten | abgelehnt, NO PANEL 1; keine Regel |
+| ein SRV_STALL mit Kanälen 0 | die Regel endet, auch auf einer Verbindung ohne das Halten |
+| ein neues Messfenster: ein Kanal der Regel mit Strommessungen und einem Mittel auf oder über der Schwelle | sein Zähler steigt um 1 |
+| ein neues Messfenster: unter der Schwelle oder ohne Strommessungen | sein Zähler beginnt wieder bei 0 |
+| ein Zähler erreicht die verlangten Fenster | ein Blockierstopp: STOP gehalten, jeder Ausgang aus (die Aus-Schreibvorgänge, auf einer schon gestoppten Verbindung erneut fällig), Ereignis 0x80, op-Felder op 0x22, TAKEN, why der Kanal 1 (S1) bis 9 (S9); die Regel endet |
+| Fenster, die die Abfrage zwischen zwei gelesenen nicht las | zählen nicht und brechen keinen Zähler |
+| eine neue IDENTITY | jeder Zähler bei 0 |
+| das Ende der Verbindung | die Regel endet |
+
+1 Fenster zu 50ms ist der kürzeste Blockierstopp, 20 Fenster (1000ms) der
+längste. Der STOP hält wie jeder STOP: das nächste ARM oder ACCEPT
+braucht die Karte des Moduls. Das Panel sendet noch kein SRV_STALL.
 
 ### Die ARM-Karte
 

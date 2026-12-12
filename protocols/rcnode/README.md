@@ -257,7 +257,7 @@ types only.
   the PD mini that feeds its rail; 0 unread), the events since the last
   frame (`RCNODE_SEV_*`: STOP taken, KEEPALIVE lost, link lost, IOmcu
   lost, ARM failed, ARMED, `_ASK_END` the ARM card closed without its
-  hold) and 1 byte 0. The encoder and the decoder refuse a panel field
+  hold, `_STALL` a stall stop taken) and 1 byte 0. The encoder and the decoder refuse a panel field
   past 3 and an arm field past 4; the decoder
   ignores byte 25.
 
@@ -327,6 +327,7 @@ types only.
 | 0x1F | SRV_TUN | 6 + 13n, 240 at most | the page tunnel ([The page tunnel](#the-page-tunnel)); not an `rcnode_ctl_t`: `rcnode_dec_tun()` | servo |
 | 0x20 | SRV_THR | 6 | byte 1: seq; bytes 2 and 3: THROTTLE 0 to 10000 (`RCNODE_THR_MAX`); bytes 4 and 5: the outputs it drives, within 0x01FF, not 0 ([Throttle and page subscriptions](#throttle-and-page-subscriptions)) | servo |
 | 0x21 | SRV_SUB | 6 | byte 1: slot 0 to 3; byte 2: page; byte 3: offset; byte 4: count 1 to 32, offset + count 256 at most; byte 5: period in steps of 50ms, 1 to 20, 0 ends the slot (then bytes 2 to 4 are not judged) | servo |
+| 0x22 | SRV_STALL | 7 | bytes 1 and 2: the channels, within 0x01FF, 0 ends the rule (then bytes 3 to 5 are not judged); bytes 3 and 4: the threshold, 1 to 32767mA (`RCNODE_STALL_MA_MAX`); byte 5: windows in a row, 1 to 20 (`RCNODE_STALL_WINS_MAX`) | servo |
 | 0x23 | SRV_ACCEPT | 1 | | servo |
 
 The angle role takes RUN, OFF, CONFIG, NAME, ROLE, ZERO, LENGTH, AXIS,
@@ -350,8 +351,12 @@ its own LENGTH is set, and 0 once after its LENGTH was cleared. A node
 built before LENGTH refuses it by its operation (ATT error 0x13).
 
 The servo role takes LANG, SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE,
-SRV_PWREP, SRV_POWER, SRV_WINREP to SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB and
-SRV_ACCEPT. 0x22 is kept for the servo role's next operation. SRV_KA
+SRV_PWREP, SRV_POWER, SRV_WINREP to SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB,
+SRV_STALL and SRV_ACCEPT. SRV_STALL sets the node's stall stop: a channel
+of the rule whose sense window's mean current is at the threshold or above
+for that many windows in a row latches STOP, every output goes off and the
+servo frame carries `RCNODE_SEV_STALL` (0x80), the channel in
+`RCNODE_T_SRV_WIN`'s op fields (op 0x22, why 1 to 9). SRV_KA
 is the panel's keep-alive: the node edges its
 heartbeat wire while one without `RCNODE_KA_STOP` is younger than 300ms,
 the link stands and the link is accepted. A SRV_KA with `RCNODE_KA_STOP`,

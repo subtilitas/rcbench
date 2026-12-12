@@ -21,6 +21,7 @@
  * | RCNODE_OP_SRV_ACCEPT | node_srv_post_accept(the central's address): the ACCEPT card, which arms nothing |
  * | RCNODE_OP_SRV_THR | node_srv_post_thr(): judged at the pump (node_srv_thr.h) |
  * | RCNODE_OP_SRV_SUB | node_srv_post_sub(): a slot of the page subscriptions (node_srv_sub.h) |
+ * | RCNODE_OP_SRV_STALL | node_srv_post_stall(): the stall stop's rule (node_srv_stall.h) |
  * | RCNODE_OP_SRV_TUN (node_srv_frame_tunnel()) | its clock as SRV_KAT's, node_srv_post_keepalive() with its STOP flag, then node_srv_post_tun() |
  *
  * The GATT callback hands them over at once, beside the node task's
@@ -55,6 +56,7 @@ typedef struct {
     void (*tun)(const rcnode_tun_t *t);    /**< node_srv_post_tun(): a tunnel batch */
     void (*thr)(const rcnode_ctl_t *c);    /**< node_srv_post_thr(): a THROTTLE */
     void (*sub)(const rcnode_ctl_t *c);    /**< node_srv_post_sub(): a page subscription */
+    void (*stall)(const rcnode_ctl_t *c);  /**< node_srv_post_stall(): the stall stop's rule */
 } node_srv_sink_t;
 
 /**
@@ -139,8 +141,8 @@ void node_srv_frame_fill_pw(const node_srv_view_t *v, uint16_t ka_gap,
  * @param sink Where it goes; NULL takes nothing.
  * @return true for the servo operations, posted (SRV_PWREP and SRV_POWER
  *         only to a sink that has power and pwrep, KAT and the channel
- *         operations only to one that has chan, SRV_THR and SRV_SUB only to
- *         one that has thr and sub); false for every other one, which goes
+ *         operations only to one that has chan, SRV_THR, SRV_SUB and SRV_STALL
+ *         only to one that has thr, sub and stall); false for every other one, which goes
  *         the node task's way (LANG).
  */
 bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],

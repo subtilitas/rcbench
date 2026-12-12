@@ -8,6 +8,14 @@ history is in git.
 
 ### Added
 
+- The servo node stops on a stall: SRV_STALL (0x22, 7 bytes: channels,
+  threshold 1 to 32767mA, 1 to 20 windows in a row; channels 0 end the
+  rule) on a link that took a hold on the node's card. A channel whose
+  50ms sense window holds current samples with a mean at the threshold or
+  above for that many windows in a row latches STOP and switches every
+  output off; the servo frame carries event 0x80 and the channel stream's
+  op fields name the channel. A window without current samples starts the
+  count again; the rule ends with its stop and with the link.
 - The servo node takes a central's throttle: SRV_THR (0x20, 6 bytes: seq,
   THROTTLE 0 to 10000, the throttle outputs it drives). The node takes it
   only while ARMED with the throttle among its roles and only when the
