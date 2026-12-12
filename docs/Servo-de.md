@@ -2858,7 +2858,8 @@ behalten, wenn weitere Tabs kommen.
 
 Jedes Bedienelement, das Strom einschaltet, ist ein 2s-Halten; jedes AUS
 wirkt beim Drücken, auch als zweiter oder dritter Finger, während ein
-anderer Druck gehalten wird. Das Verlassen von SERVO NODE schaltet das
+anderer Druck gehalten wird. Ein AUS und der STOP des Panels beenden ein
+laufendes EIN-Halten: es endet ohne Wirkung. Das Verlassen von SERVO NODE schaltet das
 Modul auf SAFE, wenn es ARMED ist, seine Karte wartet oder ein ARM von
 diesem Bildschirm ausging, das das Modul noch nicht beantwortet hat; Schiene und
 Ports bleiben, wie sie sind, und die Kachel des Hubs nennt sie.
@@ -2951,7 +2952,8 @@ Verbindungsintervallen.
 Die AUS, die der Bildschirm ans Panel gibt, gehen vor jeder anderen
 Anfrage und gehen nie verloren: SAFE, das AUS der Schiene, die AUS der
 Ports und SOURCE OFF sind je ein Merker oder eine Maske der Kanäle, und
-jedes verwirft die wartenden EIN, die es aufhebt. Die Spuren der
+jedes verwirft die wartenden EIN, die es aufhebt; ein SOURCE OFF nimmt
+nur seine Kanäle aus einem wartenden Quellwechsel. Die Spuren der
 Kanalansicht beginnen neu, sobald kein aktuelles Fenster vorliegt: die
 Verbindung endet, ein anderes Modul wird gebunden oder der Strom stockt
 300ms.

@@ -164,6 +164,12 @@ void panel_srv_blec_poll(uint32_t now)
             }
             srv_node_config(&s_ctl, &m.cfg, now);
         } else if (m.kind == SRV_MSG_REQ) {
+            /* SERVO NODE's requests reach the node here, in the blec task,
+             * and only here: the frame task only moves them from the
+             * screen's queue into s_q.  Every ARM, ACCEPT and SAFE of the
+             * screen is thereby a call in this task that runs before the
+             * bench's pair state takes its asks later in the same poll;
+             * a call from the frame task would pass the pair state by. */
             if (!srvn_req_apply(&s_ctl, &m.req, now)) {
                 ESP_LOGW(TAG, "SERVO NODE request %u not taken",
                          (unsigned)m.req.kind);
@@ -306,7 +312,8 @@ void panel_srv_frame(bool armed)
         }
     }
     /* A request waits in the screen's queue while this one is full: an
-     * OFF is never dropped here. */
+     * OFF is never dropped here.  This task only moves requests; the
+     * blec task applies them (panel_srv_blec_poll()). */
     m.kind = SRV_MSG_REQ;
     while (uxQueueSpacesAvailable(s_q) > 0u && srvn_screen_take(&m.req)) {
         (void)xQueueSend(s_q, &m, 0);

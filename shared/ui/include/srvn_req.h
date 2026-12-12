@@ -60,6 +60,10 @@ bool srvn_req_is_off(const srvn_req_t *r);
 
 /**
  * @brief Hand a request to the controller.
+ *
+ * Runs in the task that owns the controller (the panel's blec task), never
+ * in the frame task: the bench's pair state relies on every ARM and SAFE
+ * of the node being a call there.
  * @param c      The controller.
  * @param r      The request.
  * @param now_ms The clock.

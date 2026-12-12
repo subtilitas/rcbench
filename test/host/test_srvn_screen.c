@@ -460,6 +460,93 @@ TEST_CASE(all_ports_off_ends_every_port_on_queued_and_owed)
     CHECK(c.rail_off_due);
 }
 
+/** @brief Frames of 1/60s for @p s seconds. */
+static void frames(float s)
+{
+    for (int i = 0; i < (int)(s * 60.0f + 0.5f); ++i) {
+        ui_router_tick(DT);
+    }
+}
+
+TEST_CASE(an_off_by_another_finger_ends_every_running_on_hold)
+{
+    srv_view_t v;
+    node(&v, true);   /* S1 on, the rail on */
+    open(&v);
+    tap_part(SRVN_P_TAB, SRVN_TAB_POWER);
+    /* Finger 1 holds S2's ON; finger 2 presses ALL PORTS OFF; finger 1
+     * stays down past 2s, then lifts. */
+    int x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+    center(SRVN_P_PORT, 1, &x1, &y1);
+    touch(x1, y1, TOUCH_EVENT_DOWN, 1);
+    frames(0.5f);
+    center(SRVN_P_ALL_OFF, 0, &x2, &y2);
+    touch(x2, y2, TOUCH_EVENT_DOWN, 2);
+    touch(x2, y2, TOUCH_EVENT_UP, 2);
+    frames(UI_HOLD_S + 0.5f);
+    touch(x1, y1, TOUCH_EVENT_UP, 1);
+    ui_router_tick(DT);
+    srvn_req_t r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_PORT);
+    CHECK_EQ(r.on, 0u);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);   /* no ON after the OFF */
+    /* The same for a raise's hold and RAIL OFF. */
+    tap_part(SRVN_P_MV_UP, 0);
+    center(SRVN_P_MV_SET, 0, &x1, &y1);
+    touch(x1, y1, TOUCH_EVENT_DOWN, 1);
+    frames(1.0f);
+    center(SRVN_P_RAIL, 0, &x2, &y2);
+    touch(x2, y2, TOUCH_EVENT_DOWN, 2);
+    touch(x2, y2, TOUCH_EVENT_UP, 2);
+    frames(UI_HOLD_S);
+    touch(x1, y1, TOUCH_EVENT_UP, 1);
+    ui_router_tick(DT);
+    r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_RAIL);
+    CHECK_EQ(r.on, 0u);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
+}
+
+TEST_CASE(a_stop_latched_during_a_hold_ends_it)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    int x = 0, y = 0;
+    center(SRVN_P_RAIL, 0, &x, &y);
+    touch(x, y, TOUCH_EVENT_DOWN, 1);
+    frames(1.0f);
+    ui_bench_status_t st = *ui_router_status();
+    st.stop_latched = true;
+    ui_router_set_status(&st);
+    frames(UI_HOLD_S);
+    touch(x, y, TOUCH_EVENT_UP, 1);
+    ui_router_tick(DT);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
+    st.stop_latched = false;
+    ui_router_set_status(&st);
+}
+
+TEST_CASE(a_channels_source_off_keeps_the_rest_of_all_pass_through)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    tap_part(SRVN_P_TAB, SRVN_TAB_PASS);
+    tap_part(SRVN_P_ALL_PASS, 0);
+    tap_part(SRVN_P_SRC, 0);
+    tap_part(SRVN_P_LIST, RCNODE_SSRC_OFF);
+    srvn_req_t r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_SOURCE);
+    CHECK_EQ(r.on, RCNODE_SSRC_OFF);
+    CHECK_EQ(r.a, 0x0001u);
+    r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_SOURCE);
+    CHECK_EQ(r.on, RCNODE_SSRC_PASS);
+    CHECK_EQ(r.a, 0x01FEu);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
+}
+
 TEST_CASE(leaving_after_an_arm_not_yet_answered_sends_safe)
 {
     srv_view_t v;
@@ -612,6 +699,9 @@ int main(void)
     RUN(the_queue_keeps_an_off_when_full);
     RUN(offs_are_never_dropped_and_undo_the_ons_queued);
     RUN(all_ports_off_ends_every_port_on_queued_and_owed);
+    RUN(an_off_by_another_finger_ends_every_running_on_hold);
+    RUN(a_stop_latched_during_a_hold_ends_it);
+    RUN(a_channels_source_off_keeps_the_rest_of_all_pass_through);
     RUN(leaving_after_an_arm_not_yet_answered_sends_safe);
     RUN(the_traces_start_again_when_the_node_goes);
     RUN(every_part_lies_in_the_body_and_the_buttons_are_a_finger_tall);

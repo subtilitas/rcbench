@@ -329,6 +329,8 @@ bool sn_pressed(srvn_part_t p, int k)
 
 /* --------------------------------------------------------- the requests */
 
+static void cancel_hold(void);
+
 /**
  * @brief Whether a queued ON is undone by an OFF: the same target's ON, an
  *        ARM for SAFE, a source other than OFF of its channels.
@@ -371,8 +373,11 @@ static void ask(srvn_req_kind_t kind, uint8_t on, uint16_t a)
     int n = 0;
     for (int i = 0; i < sn.qn; ++i) {
         srvn_req_t q = sn.q[i];
-        if (kind == SRVN_REQ_PORT && q.kind == SRVN_REQ_PORT && q.on != 0u) {
-            q.a = (uint16_t)(q.a & ~a);   /* the ports the OFF leaves */
+        const bool part = (kind == SRVN_REQ_PORT && q.kind == SRVN_REQ_PORT
+                           && q.on != 0u)
+                          || (kind == SRVN_REQ_SOURCE && q.kind == SRVN_REQ_SOURCE);
+        if (part) {
+            q.a = (uint16_t)(q.a & ~a);   /* the channels the OFF leaves */
             if (q.a != 0u) {
                 sn.q[n++] = q;
             }
@@ -381,6 +386,11 @@ static void ask(srvn_req_kind_t kind, uint8_t on, uint16_t a)
         }
     }
     sn.qn = n;
+    /* Every OFF ends a running ON hold, whatever finger holds it: its 2s
+     * could not then switch on again what the OFF switched off. */
+    if (sn.press_hold) {
+        cancel_hold();
+    }
     switch (kind) {
     case SRVN_REQ_SAFE:   sn.off_safe = true; sn.arm_asked = false; break;
     case SRVN_REQ_RAIL:   sn.off_rail = true; break;
@@ -581,6 +591,15 @@ static void drop_press(void)
     sn.key_held_s = 0.0f;
 }
 
+/** @brief A running ON hold ends and fires no more: its press goes; the
+ *         finger's later release does nothing. */
+static void cancel_hold(void)
+{
+    (void)ui_hold_left(&sn.hold);
+    drop_press();
+    srvn_screen_invalidate();
+}
+
 /**
  * @brief A hold's hint for a release before 2s.
  * @param p The part.  @return The text's id.
@@ -718,7 +737,10 @@ static void tick(float dt_s)
     if (!sn.press_hold) {
         return;
     }
-    if (!sn_is_hold(sn.press, sn.press_k) || sn_why(sn.press, sn.press_k) != SRVN_WHY_OK) {
+    /* The panel's STOP, latched this frame, ends a running hold before the
+     * view of the node says so. */
+    if (!sn_is_hold(sn.press, sn.press_k) || sn_why(sn.press, sn.press_k) != SRVN_WHY_OK
+        || ui_router_status()->stop_latched) {
         if (ui_hold_left(&sn.hold)) {
             drop_press();
         }
