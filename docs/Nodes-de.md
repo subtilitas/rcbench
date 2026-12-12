@@ -296,6 +296,7 @@ oder einem Flugzeug sitzen, steht in [Auswuchten](Balance-de.md).
 | Von | Nach | Hinweis |
 | --- | --- | --- |
 | Zelle, CD42, Teiler nach GPIO3 | wie beim Leistungsmodul | der Akku: GPIO3 ist ADC1 Kanal 3 |
+| ESP32-C6-Zero USB-VBUS, die USB-Seite der B5819WS | CD42 VIN | ein USB-C-Kabel an der Platine lädt die Zelle (dieses Modul hat keinen XT60); die B5819WS hält CD42 OUT vom Kabel fern; CD42 OUT bleibt am 5V-Pin; der Ladestrom ist nicht gemessen |
 | ESP32-C6-Zero 3V3 | ADXL VCC | die Versorgung des Beschleunigungssensors, der LDO des Boards |
 | ESP32-C6-Zero GND | ADXL GND | |
 | ESP32-C6-Zero GPIO0 | ADXL X oder Y | ADC1 Kanal 0: die Achse in der Ebene der Halterung, quer zur Welle |

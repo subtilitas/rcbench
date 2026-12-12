@@ -284,6 +284,7 @@ go on a rig or an aircraft is in [Balancing](Balance.md).
 | From | To | Note |
 | --- | --- | --- |
 | cell, CD42, divider to GPIO3 | as the power node | the battery: GPIO3 is ADC1 channel 3 |
+| ESP32-C6-Zero USB VBUS, the USB side of the B5819WS | CD42 VIN | a USB-C cable on the board charges the cell (no XT60 on this node); the B5819WS keeps CD42 OUT off the cable; CD42 OUT stays on the 5V pin; the charge current is not measured |
 | ESP32-C6-Zero 3V3 | ADXL VCC | the accelerometer's supply, the board's LDO |
 | ESP32-C6-Zero GND | ADXL GND | |
 | ESP32-C6-Zero GPIO0 | ADXL X or Y | ADC1 channel 0: the axis in the mount's plane, across the shaft |
