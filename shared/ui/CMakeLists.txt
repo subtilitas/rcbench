@@ -235,6 +235,10 @@ set(SRCS
     srvn_screen.c
     srvn_draw.c
     srvn_tabs.c
+    srvn_graph.c
+    srvn_graph_tab.c
+    srvn_log_tab.c
+    srv_log.c
     nb_core.c
     node_balance.c
     wireless_bal.c

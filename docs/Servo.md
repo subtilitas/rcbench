@@ -2664,8 +2664,8 @@ hardware.
 
 | Part | Content |
 | --- | --- |
-| tabs | CHANNELS, PASS, POWER, 144px each |
-| rail strip | the RAIL button; the rail's state; SET, the set point; TOTAL, the channels' window means added; PORTS n/9; VIN; the stream's rate and gaps |
+| tabs | CHANNELS, PASS, POWER, GRAPH, LOG, 144px each |
+| rail strip | the RAIL button; the rail's state; SET, the set point; TOTAL, the channels' window means added; PORTS n/9; VIN; the stream's rate and gaps; at the right end, while a log runs, its name and time (`RSRV007 00:42`) |
 | footer | the tab's name; the node's live outputs; ARM or DISARM |
 
 The footer's line names what the node drives: `S1-S6 LIVE: 5 PASS, 1
@@ -2677,9 +2677,8 @@ BEC). The IOmcu drives the pulse by source and ARM alone, so without a
 current rail packet, where a BEC is not known, every channel with a source
 counts as live.
 
-The tabs GRAPH, TEST, BUS and LOG of the screen set are not on this screen.
-The tab row holds only working tabs, at the widths of the full row of 7, so
-CHANNELS, PASS and POWER keep their places when more tabs come.
+The tabs TEST and BUS of the screen set are not on this screen. The tab row
+holds only working tabs, 144px each.
 
 | Control | Gesture | Does |
 | --- | --- | --- |
@@ -2730,8 +2729,8 @@ ARM. While the node is ARMED a tap says `SOURCE: CHANGE WHILE SAFE`.
 ![S2's channel view](img/snode-channel.png)
 
 Pulse in and out, current, peak, voltage, the critical limit, the input's
-rate, missed frames and frames; on the right the last 200 windows of
-current and of pulse in and out (10s at 20 a second). `< S1` and `S3 >` go
+rate, missed frames and frames; on the right the last 10s of current and of
+pulse in and out, drawn as GRAPH draws them. `< S1` and `S3 >` go
 to the neighbour channel, RESET PEAKS resets every channel's peak (SRV_PEAKS
 0x01), BACK TO CHANNELS and the home tag return. The port's button is
 PORT OFF on the press while the port is on, HOLD 2s: PORT ON else.
@@ -2778,6 +2777,91 @@ A port without a switch reads NO SWITCH, one with its own source BEC; a tap
 on either names the reason. Each port goes in a write of its own: ALL PORTS
 OFF is 9 writes of 1 to 2 connection intervals each.
 
+### GRAPH
+
+![GRAPH, the node ARMED, current over 10s](img/snode-graph.png)
+
+9 tiles of 332x90px, S1 top left, one trace each. A tile names the
+channel's source, its present value and, for current, its peak as RESET PEAKS
+last left it (`0.48A  PK 1.92A`). One colour a quantity: 9 colours on one plot
+cannot be told apart.
+
+| Control | Gesture | Does |
+| --- | --- | --- |
+| 10s, 60s | tap | the span: 200 buckets of 50ms, or 200 of 300ms |
+| CURRENT, PULSE, VOLTAGE | tap | the quantity: the window's mean current; pulse in (white) and out (cyan) from 800us to 2200us; the port's mean voltage |
+| `SCALE: OWN`, `SCALE: SHARED` | tap | each tile its own top, or one for all 9: 1A, 2A, 3A, 5A or 10A for current; for voltage the range rounded out to 0.5V, at least 1V |
+| RESET PEAKS | tap | every channel's peak (SRV_PEAKS 0x01) |
+| a tile | tap | the channel's view |
+
+The time axis is the stream's own: each packet moves it by its window
+number's step times the stream's period (50ms at 20 packets a second, 100ms
+at 10), not by its arrival, so the radio's timing moves no sample. A bucket
+holds the mean of its packets' values; a channel without current or
+voltage samples in a window, and a pulse of 0, add nothing. A window
+number missing (a packet the radio lost) breaks the trace there: the line
+is not drawn across the missing time. At 10 packets a second every other
+50ms bucket of the 10s span stays empty and the line crosses it. A tile
+whose port has no power and no value reads `PWR OFF`; RX LOST marks a lost
+input on PULSE.
+
+![GRAPH, pulse over 60s](img/snode-graph-pulse.png)
+
+![GRAPH, port voltage on one scale](img/snode-graph-volt.png)
+
+The traces start again whenever no current window stands (the link ends,
+another node is bound, the stream stalls for 300ms) or the stream's count
+falls.
+
+### LOG
+
+![LOG, an auto log running](img/snode-log.png)
+
+The servo node's log is `RSRVnnn.CSV`, one row a window packet: 20 rows a
+second, or 10 while the stream runs at 10. No cat is drawn on LOG.
+
+| Log | Starts | Ends | Folder |
+| --- | --- | --- | --- |
+| auto | the node ARMED with Auto logs ON (SETUP > SD CARD) | the node SAFE, Auto logs OFF, STOP LOG, the node gone | Auto log folder, `BENCH/LOGS` by default |
+| manual | START LOG, SAFE or ARMED, with User logs ON | STOP LOG, the node gone | User log folder, `USER/LOGS` by default |
+
+One log runs at a time: an ARM while a manual log runs starts no auto log.
+After STOP LOG or a card fault the ARMED time stays without a log; the next
+ARMED time starts one. With User logs OFF, START LOG says
+`USER LOGS OFF on SD CARD: START LOG writes nothing.`
+
+The left card names the file and its folder, what started it, its time,
+its rows and its gaps, the stream's rate, Auto logs and User logs as SETUP
+sets them, and the file's state. STOP LOG acts on the press, also as a
+second finger. GRAPH opens the last log closed in LOGS. The right card
+lists the last 8 windows of one channel (`< S1`, `S3 >` pick it): window
+number, pulse in and out, mean and highest current, port voltage.
+
+![LOG, a manual log ended](img/snode-log-ended.png)
+
+The columns, separated by `;`:
+
+| Column | Content |
+| --- | --- |
+| `time (ms)` | the packet's arrival on the panel, from the log's first row |
+| `window` | the node's packet number, modulo 65536 |
+| `state` | SAFE, ARMING, ARMED, CONFIRM |
+| `s<k> source` | OFF, PASS, BENCH; empty while the IOmcu serves no PASS |
+| `s<k> out (us)`, `s<k> in (us)` | the last pulse out and in; empty for none |
+| `s<k> current (mA)`, `s<k> max (mA)` | the window's mean and highest current; empty without samples |
+| `s<k> voltage (mV)` | the port's mean voltage; empty without samples |
+
+3 columns and 6 for each of S1 to S9 make 57. A packet the radio lost has
+no row: its window number is missing, and GAPS counts it. A row is about
+0.25kB, 5kB/s at 20 rows a second (estimated from the columns, not
+measured on a card). LOGS opens the file over `time (ms)` with S1 to S4's
+current; COLUMNS picks others.
+
+The card is handled as for a run's file: no card, a full folder or card,
+or a folder the card refuses writes no file, said in the band, and the log
+ends (`NO FILE: CARD FULL`); a write or a close that fails is a card fault
+of the panel, an error that switches every output SAFE and off.
+
 ### Refusals and the rail's trip
 
 The OFFs the screen hands the panel go before every other request and are
@@ -2812,6 +2896,13 @@ and sends nothing.
   the panel's copy of a window is 50ms to 300ms old.
 - The rail packet is asked for once a link; it then comes every 100ms
   until the link ends, also after SERVO NODE is left.
+- SENSE_LIMIT, the adjustable alert of each channel, is not set from SERVO
+  NODE: the node takes no SENSE_LIMIT write. The 4.00A critical limit is
+  fixed.
+- A log row's time is the packet's arrival on the panel; the radio's
+  timing moves it by up to one connection interval (not measured).
+- The 20 rows a second the log takes are not measured on hardware (plan
+  measurement M1).
 
 ## Prerequisites
 

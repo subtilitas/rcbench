@@ -123,7 +123,8 @@ bool fm_op_writes(fm_op_t op)
 bool fm_logging(const log_marks_t *marks)
 {
     return marks != NULL
-           && (marks->run != 0u || marks->test != 0u || marks->txt != 0u);
+           && (marks->run != 0u || marks->test != 0u || marks->txt != 0u
+               || marks->srv != 0u);
 }
 
 fm_err_t fm_gate(fm_op_t op, const fm_bench_t *bench)

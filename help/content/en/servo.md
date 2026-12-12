@@ -342,7 +342,7 @@ The run writes `LIMITnnn.CSV` and its report `LIMITnnn.TXT` in `USER/LOGS` regar
 
 ![SERVO NODE: CHANNELS](view:snode)
 
-SERVO NODE opens from the ninth tile; its line names the bound node and its link. The tile is grey with `NO SERVO NODE BOUND` while Servo node is OFF in SETUP's WIRELESS or no node is bound. The screen has three tabs: CHANNELS, PASS and POWER. The rail strip under them holds the RAIL button and the rail's state, set point, VIN, total current, ports on and the stream's packets a second with its gaps. The footer names the node's live outputs and holds ARM or DISARM.
+SERVO NODE opens from the ninth tile; its line names the bound node and its link. The tile is grey with `NO SERVO NODE BOUND` while Servo node is OFF in SETUP's WIRELESS or no node is bound. The screen has five tabs: CHANNELS, PASS, POWER, GRAPH and LOG. The rail strip under them holds the RAIL button and the rail's state, set point, VIN, total current, ports on and the stream's packets a second with its gaps. The footer names the node's live outputs and holds ARM or DISARM.
 
 - A figure older than 300ms reads `--`.
 - RAIL ON, a port's ON, ACTIVE PORTS ON, a raise of the set point while the rail is on, and ARM are 2s holds. ARM opens the node's card: hold 2s on the node within 10s.
@@ -353,6 +353,14 @@ SERVO NODE opens from the ninth tile; its line names the bound node and its link
 ![PASS](view:snode-pass)
 ![POWER](view:snode-power)
 
+GRAPH draws one trace a channel in 9 tiles: current, pulse (in white, out in cyan) or port voltage over 10s or 60s, each tile on its own scale or all on one (SCALE). A window the radio lost breaks the trace; nothing is drawn across it. RESET PEAKS resets every peak, a tap on a tile opens its channel view.
+
+![GRAPH](view:snode-graph)
+
+LOG writes `RSRVnnn.CSV`, one row a window, 20 or 10 a second: time, window number, state, and for each channel its source, pulse out and in, mean and highest current and port voltage. While the node is ARMED and Auto logs is ON an auto log runs in Auto log folder; START LOG writes a manual log to User log folder, SAFE or ARMED, until STOP LOG. GAPS counts the window numbers missing. GRAPH opens the last log in LOGS.
+
+![LOG](view:snode-log)
+
 A refusal of the node shows as a notice. A rail trip sends SAFE and every OFF and shows an alert on any screen. Leaving SERVO NODE switches the node to SAFE; the rail and the ports stay as they are. [Servo procedures](https://github.com/subtilitas/rcbench/blob/main/docs/Servo.md#servo-node-the-servo-nodes-channels) has the details.
 
 ## Current limitations
@@ -361,6 +369,8 @@ A refusal of the node shows as a notice. A rail trip sends SAFE and every OFF an
 - The unit of LEFT ANGLE and RIGHT ANGLE is not known. The limit run takes the travel as linear in the pulse; that is not measured.
 - Until the screen sends a position, the pins run at the rate the IOmcu holds, 50Hz after a restart.
 - The rows of SERVO NODE's CHANNELS (33px) and PASS (27px) are under the 48px of the other controls.
+- SERVO NODE sets no SENSE_LIMIT alert; the 4.00A critical limit is fixed.
+- The 20 rows a second of SERVO NODE's log are not measured on hardware.
 
 ## Related pages
 

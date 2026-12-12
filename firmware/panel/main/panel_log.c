@@ -35,6 +35,7 @@
 #include "panel.h"
 #include "panel_sbk.h"
 #include "panel_servo.h"
+#include "panel_srvlog.h"
 #include "panel_bal.h"
 #include "panel_trial.h"
 #include "panel_prnfiles.h"
@@ -146,6 +147,9 @@ static servo_series_t s_servo_series;
  */
 /** @brief Guards s_dir_want, s_dir_open and the open markers' folders. */
 static portMUX_TYPE s_dir_mux = portMUX_INITIALIZER_UNLOCKED;
+/** @brief The folder of the servo node's open log (log_take_srv()).  Under
+ *         s_dir_mux. */
+static char s_srv_dir[CARD_DIR_MAX];
 /**
  * @brief The folder each kind's next file goes to, as the setting names it.
  */
@@ -344,6 +348,8 @@ void log_open_marks(log_marks_t *marks, char *run_dir, char *test_dir)
     marks->run  = atomic_load(&s_log_open_run);
     marks->test = atomic_load(&s_test_open_run);
     marks->txt  = atomic_load(&s_test_open_txt);
+    marks->srv  = atomic_load(&s_srv_open_run);
+    memcpy(marks->srv_dir, s_srv_dir, CARD_DIR_MAX);
     taskEXIT_CRITICAL(&s_dir_mux);
     marks->run_dir  = run_dir;
     marks->test_dir = test_dir;
@@ -584,6 +590,40 @@ static void take_alert(log_take_t r, const char *dir, const char *other)
     } else {
         control_alert(other);
     }
+}
+
+log_take_t log_take_srv(bool user, FILE **fp, int *number, char *dir,
+                        unsigned *mount)
+{
+    const log_folder_t kind = user ? LOG_FOLDER_USER : LOG_FOLDER_AUTO;
+    taskENTER_CRITICAL(&s_dir_mux);
+    memcpy(dir, s_dir_want[kind], CARD_DIR_MAX);
+    memcpy(s_srv_dir, dir, CARD_DIR_MAX);
+    taskEXIT_CRITICAL(&s_dir_mux);
+    /* The folder's numbering as the kind's own files take it: one series
+     * a folder, across every prefix. */
+    if (log_series_follow(&s_series, s_dir_took[kind], dir)) {
+        ESP_LOGI(TAG, "log folder %d: %s", (int)kind, dir);
+    }
+    const log_take_t r = take(dir, NULL, LOG_PREFIX_RSRV, false, fp,
+                              &s_srv_open_run,
+                              user ? LOG_TAB_USER : LOG_TAB_BENCH, number);
+    *mount = s_series_mount;
+    if (r != LOG_TAKE_OK) {
+        *fp = NULL;
+        ESP_LOGW(TAG, "no servo node log (take %d)", (int)r);
+        take_alert(r, dir,
+                   (r == LOG_TAKE_NO_CARD)
+                       ? ui_card_text(storage_card_state(), UI_CARD_AT_RUN)
+                   : (r == LOG_TAKE_UNREADABLE) ? TR(ALERT_CARD_UNREADABLE)
+                                                : TR(ALERT_CARD_FULL));
+    }
+    return r;
+}
+
+void log_srv_closed(void)
+{
+    atomic_store(&s_srv_open_run, 0u);
 }
 
 /** @brief The writer of the open run's file (log_writer.h). */
@@ -1388,6 +1428,8 @@ void log_task(void *arg)
         panel_servo_card_serve();
         /* And a balance solution's CSV row, when one waits. */
         panel_bal_card_serve();
+        /* And the servo node's log rows, as many as wait. */
+        panel_srvlog_card_serve();
         /* And RENAME LOG's request, when one waits: refused while any log
          * file is open, so a rename never meets a file this task writes. */
         log_rename_serve();

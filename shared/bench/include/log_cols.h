@@ -35,8 +35,8 @@ extern "C" {
 /**
  * @brief The groups a file carries: a MOTOR file's 17 other columns and 3
  *        groups of 3 make 26, and a SERVO file's 18 and 9 make 27.  The
- *        reader takes 32 (LOG_MAX_COLUMNS); firmware 0.23.18 takes 26 and
- *        0.23.17 25.
+ *        reader takes 64 (LOG_MAX_COLUMNS); firmware 0.24.0 takes 32,
+ *        0.23.18 26 and 0.23.17 25.
  */
 #define LOG_COLS_GROUPS  3u
 /** @brief "supply 0x43 ch3" and its terminator. */

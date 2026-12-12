@@ -3368,6 +3368,9 @@ UI_TEXT(LOG_KIND_MOTOR, 0,
 UI_TEXT(LOG_KIND_SUPPL, 0,
     "SUPPLY RUN",
     "NETZTEIL-LAUF")
+UI_TEXT(LOG_KIND_RSRV, 24,
+    "SERVO NODE LOG",
+    "SERVOMODUL-LOG")
 /* The graph of a time file (log_graph_draw.c): the summary with the run's
  * duration and rate, the strips' labels, the hatch's words and the tags of
  * a cell above its range and of a clipped meter window. */
@@ -15922,6 +15925,133 @@ UI_TEXT(SVN_TILE_LINE, 31,
 UI_TEXT(SVN_TILE_NONE, 31,
     "NO SERVO NODE BOUND",
     "KEIN SERVOMODUL GEBUNDEN")
+/* SERVO NODE's GRAPH and LOG tabs (srvn_graph_tab.c, srvn_log_tab.c). */
+UI_TEXT(SVN_TAB_GRAPH, 14,
+    "GRAPH",
+    "GRAPH")
+UI_TEXT(SVN_TAB_LOG, 14,
+    "LOG",
+    "LOG")
+UI_TEXT(SVN_G_10S, 0,
+    "10s",
+    "10s")
+UI_TEXT(SVN_G_60S, 0,
+    "60s",
+    "60s")
+UI_TEXT(SVN_G_PULSE, 0,
+    "PULSE",
+    "PULS")
+UI_TEXT(SVN_G_OWN, 0,
+    "SCALE: OWN",
+    "SKALA: EIGENE")
+UI_TEXT(SVN_G_SHARED, 0,
+    "SCALE: SHARED",
+    "SKALA: GEMEINSAM")
+UI_TEXT(SVN_G_NOW_PEAK, 0,
+    "%s  PK %s",
+    "%s  SP %s")
+UI_TEXT(SVN_G_IN_OUT, 0,
+    "IN %s  OUT %sus",
+    "EIN %s  AUS %sus")
+UI_TEXT(SVN_LOG_RUNNING, 0,
+    "LOG RUNNING",
+    "LOG LÄUFT")
+UI_TEXT(SVN_LOG_ENDED, 0,
+    "LOG ENDED",
+    "LOG BEENDET")
+UI_TEXT(SVN_LOG_IDLE, 30,
+    "NO LOG RUNNING",
+    "KEIN LOG LÄUFT")
+UI_TEXT(SVN_LOG_WAIT, 12,
+    "LOG",
+    "LOG")
+UI_TEXT(SVN_LOG_BY_ARM, 0,
+    "STARTED BY ARM",
+    "GESTARTET DURCH ARM")
+UI_TEXT(SVN_LOG_BY_USER, 0,
+    "STARTED BY START LOG",
+    "GESTARTET DURCH LOG STARTEN")
+UI_TEXT(SVN_LOG_TIME, 0,
+    "TIME",
+    "ZEIT")
+UI_TEXT(SVN_LOG_ROWS, 0,
+    "ROWS",
+    "ZEILEN")
+UI_TEXT(SVN_LOG_GAPS, 0,
+    "GAPS",
+    "LÜCKEN")
+UI_TEXT(SVN_LOG_RATE, 0,
+    "RATE",
+    "RATE")
+UI_TEXT(SVN_LOG_RATE_V, 0,
+    "%u ROWS/s",
+    "%u ZEILEN/s")
+UI_TEXT(SVN_LOG_AUTO, 0,
+    "AUTO LOGS",
+    "AUTO-AUFZ.")
+UI_TEXT(SVN_LOG_AUTO_ON, 0,
+    "ON: EACH ARMED TIME",
+    "EIN: JEDE ARMED-ZEIT")
+UI_TEXT(SVN_LOG_USER, 0,
+    "USER LOGS",
+    "TESTAUFZ.")
+UI_TEXT(SVN_LOG_USER_ON, 0,
+    "ON: START LOG",
+    "EIN: LOG STARTEN")
+UI_TEXT(SVN_LOG_SET_OFF, 36,
+    "OFF ON SD CARD",
+    "AUS UNTER SD CARD")
+UI_TEXT(SVN_LOG_FILE, 0,
+    "FILE",
+    "DATEI")
+UI_TEXT(SVN_LOG_START, 0,
+    "START LOG",
+    "LOG STARTEN")
+UI_TEXT(SVN_LOG_STOP, 0,
+    "STOP LOG",
+    "LOG STOPPEN")
+UI_TEXT(SVN_LOG_LAST, 0,
+    "LAST ROWS: S%u",
+    "LETZTE ZEILEN: S%u")
+UI_TEXT(SVN_LOG_C_WIN, 0,
+    "WINDOW #",
+    "FENSTER #")
+UI_TEXT(SVN_LOG_C_IN, 0,
+    "IN us",
+    "EIN us")
+UI_TEXT(SVN_LOG_C_OUT, 0,
+    "OUT us",
+    "AUS us")
+UI_TEXT(SVN_LOG_C_CUR, 0,
+    "CUR A",
+    "STROM A")
+UI_TEXT(SVN_LOG_C_MAX, 0,
+    "MAX A",
+    "MAX A")
+UI_TEXT(SVN_LOG_C_VOLT, 0,
+    "PORT V",
+    "PORT V")
+UI_TEXT(SVN_LOG_ROW_HELP, 0,
+    "RSRVnnn.CSV: a row a window, 20/s or 10/s. A window number missing is a gap. Opens in LOGS.",
+    "RSRVnnn.CSV: eine Zeile je Fenster, 20/s oder 10/s. Eine fehlende Fensternummer ist eine Lücke. Öffnet in LOGS.")
+UI_TEXT(SVN_LOG_NO_CARD, 30,
+    "NO FILE: NO CARD",
+    "KEINE DATEI: KEINE KARTE")
+UI_TEXT(SVN_LOG_FULL, 30,
+    "NO FILE: CARD FULL",
+    "KEINE DATEI: KARTE VOLL")
+UI_TEXT(SVN_LOG_NO_FILE, 30,
+    "NO FILE: CARD REFUSED",
+    "KEINE DATEI: KARTE ABGELEHNT")
+UI_TEXT(SVN_LOG_SHORT, 30,
+    "%s SHORT: WRITE FAILED",
+    "%s KURZ: SCHREIBFEHLER")
+UI_TEXT(SVN_LOG_USER_OFF, 94,
+    "USER LOGS OFF on SD CARD: START LOG writes nothing.",
+    "TESTAUFZEICHNUNGEN AUS unter SD CARD: LOG STARTEN schreibt nichts.")
+UI_TEXT(SVN_LOG_NONE_YET, 94,
+    "No servo node log written since the start.",
+    "Seit dem Start kein Servomodul-Log geschrieben.")
 UI_TEXT(ANODE_LOCK_WARMING, 43,
     "NODE WARMING UP",
     "KNOTEN WÄRMT AUF")

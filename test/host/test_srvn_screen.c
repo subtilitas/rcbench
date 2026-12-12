@@ -13,6 +13,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "nav_rig.h"
+#include "srvn_push.h"
 
 #include "link_pages_power.h"
 #include "servo_screen.h"
@@ -572,29 +573,32 @@ TEST_CASE(the_traces_start_again_when_the_node_goes)
     node(&v, false);
     open(&v);
     for (unsigned i = 1; i <= 5u; ++i) {
-        v.w.win.num = (uint16_t)i;
-        srvn_screen_set_view(&v, 1000u + i);
+        srvn_push_num(&v, (uint16_t)i, 1000u + i * 50u);
+        srvn_screen_set_view(&v, 1000u + i * 50u);
     }
     const srv_view_t *seen = srvn_screen_view();
     CHECK(seen->w.win.num == 5u);
-    CHECK_EQ(srvn_screen_trace_count(), 6);   /* open()'s window and 5 */
+    CHECK_EQ(srvn_screen_trace_count(), 5);
     srv_view_t gone = v;
     gone.link = (uint8_t)SRV_LINK_CONNECTING;
     srvn_screen_set_view(&gone, 2000u);
     CHECK_EQ(srvn_screen_trace_count(), 0);
-    /* Another node's first window: a trace of one sample. */
-    v.w.win.num = 900u;
+    /* Another node's stream (srv_win_expect()) and its first window: a
+     * trace of one sample. */
+    v.w.wins = 0u;
+    v.w.since_ms = 2050u;
+    srvn_push_num(&v, 900u, 2100u);
     srvn_screen_set_view(&v, 2100u);
     tap_part(SRVN_P_ROW, 0);
     CHECK_EQ(srvn_screen_trace_count(), 1);
+    srvn_push_num(&v, 901u, 2150u);
+    srvn_push_num(&v, 902u, 2200u);
+    srvn_screen_set_view(&v, 2200u);
+    CHECK_EQ(srvn_screen_trace_count(), 3);
     /* The same node again, its stream new between two views (its count
      * fell): the trace starts again. */
-    v.w.wins = 50u;
-    v.w.win.num = 901u;
-    srvn_screen_set_view(&v, 2200u);
-    CHECK_EQ(srvn_screen_trace_count(), 2);
-    v.w.wins = 1u;
-    v.w.win.num = 3u;
+    v.w.wins = 0u;
+    srvn_push_num(&v, 3u, 2300u);
     srvn_screen_set_view(&v, 2300u);
     CHECK_EQ(srvn_screen_trace_count(), 1);
     /* A stalled stream on a standing link: the trace starts again too. */

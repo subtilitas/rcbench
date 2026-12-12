@@ -33,14 +33,16 @@ extern "C" {
 /**
  * @brief Ceilings.
  *
- * 32 columns: the fullest file the bench writes is 27, a SERVO run's with
- * three INA3221 groups, its `event` and its `info` column (log_writer.h,
- * log_event.h, log_info.h), and 5 more leave room for a later column; the
+ * 64 columns: the fullest file the bench writes is 57, a servo node's
+ * RSRVnnn.CSV (time, window, state and 6 columns for each of 9 channels,
+ * srv_log.h); a bench run's file has 27 at most, a SERVO run's with three
+ * INA3221 groups, its `event` and its `info` column (log_writer.h,
+ * log_event.h, log_info.h).  7 more leave room for a later column; the
  * import view scrolls its list.  A wider file is refused, and reporting the
- * limit beats a silent truncation.  Firmware 0.23.18 takes 26, 0.23.17 and
- * older 25 (log_csv_opts_t.max_columns reads as they do).
+ * limit beats a silent truncation.  Firmware 0.24.0 takes 32, 0.23.18 26,
+ * 0.23.17 and older 25 (log_csv_opts_t.max_columns reads as they do).
  */
-#define LOG_MAX_COLUMNS 32
+#define LOG_MAX_COLUMNS 64
 /** @brief Most series the build materialises. */
 #define LOG_MAX_SERIES  4
 /** @brief Room for a column name, bytes, with its terminator. */

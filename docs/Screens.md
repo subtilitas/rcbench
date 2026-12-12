@@ -1487,8 +1487,8 @@ window;port 1 current (A);port 1 max (A);port 1 voltage (V);out 3 current (A);ou
   `out 3 0x41 ch2 current (A)`.
 - At most 3 groups, 26 columns in a MOTOR file and 27 in a SERVO file,
   `event` and `info` included: the fourth watching channel and later are
-  in no file. LOGS reads at most 32 columns, firmware 0.23.18 26 and
-  0.23.17 and older 25.
+  in no file. LOGS reads at most 64 columns, firmware 0.24.0 32,
+  0.23.18 26 and 0.23.17 and older 25.
 - A file with fewer groups ends `source` earlier: 14 + 3 x groups + 3
   columns, and 1 more in a SERVO file. With no channel watching anything the file has no channel
   column.
@@ -3933,6 +3933,7 @@ out, and nothing takes its place:
 | SUPPLY run | `set`, `limit`, `mode` | `SUPPLnnn` | `set`, `voltage`, `limit`, `current` |
 | MOTOR run | `rpm` and `throttle` | `MOTORnnn`, `ESCnnn` | `throttle`, `rpm`, `current`, `voltage` |
 | SERVO run | `pulse`, `angle`, `source` | `SERVOnnn`, `BENCHnnn` | `pulse`, `angle`, `current`, `voltage` |
+| SERVO NODE log | `window`, `s1 source`, `s1 out` | `RSRVnnn` | `s1 current`, `s2 current`, `s3 current`, `s4 current` |
 
 A LIMIT RUN and a RUDDER AUTO file open in the graph: their rows placed
 over the pulse (RUDDER AUTO's STEPS: over the step), not over the row
@@ -4327,11 +4328,15 @@ folder and User log folder under [Setup](#setup) > SD CARD:
 | `BENCH/LOGS` | `SERVOnnn.CSV` | one switch to ARMED from SERVO |
 | `BENCH/LOGS` | `MOTORnnn.CSV` | one switch to ARMED from MOTOR & ESC's ARM or a stick run on its PROGRAM |
 | `BENCH/LOGS` | `SUPPLnnn.CSV` | one switch-on of the SUPPLY output while the bench is SAFE |
+| `BENCH/LOGS` | `RSRVnnn.CSV` | one ARMED time of the servo node, a row a window packet, 57 columns ([format](Servo.md#log)) |
 | `USER/LOGS` | `ATESTnnn.CSV` | one AUTOMATIC TEST; its report is `ATESTnnn.TXT` |
 | `USER/LOGS` | `LIMITnnn.CSV` | one LIMIT RUN, a row a judged position ([format](Servo.md#installed-mechanical-limit)); its report is `LIMITnnn.TXT`, alone for a run that judged no position or one of firmware 0.23.17 and older |
 | `USER/LOGS` | `RUDDRnnn.CSV` | one AUTO end points run on RUDDER, a row a measure, 13 columns, `info` the last (9 from firmware 0.23.17 and older); its report is `RUDDRnnn.TXT` |
+| `USER/LOGS` | `RSRVnnn.CSV` | one manual log of SERVO NODE's LOG, START LOG to STOP LOG |
 
-Each of these six kinds ends in a text column `info`: the run's own
+`RSRVnnn.CSV` has no `info` column; firmware 0.24.0 and older do not read
+it (57 columns, they take 32 or fewer). Each of the six other kinds ends in
+a text column `info`: the run's own
 description on the first data row, empty on every other row. It holds
 `key=value` pairs joined by `&`, in the order of the table:
 
@@ -4765,7 +4770,7 @@ column over the run's time, each lane on its own scale, with a cursor,
 zoom down to 8 rows and the gaps where rows are missing; any column can be
 switched on, and a table lists each column's value at the cursor and its
 minimum, maximum and mean in view. It reads up to 1,000,000 rows of up to
-32 columns. A LIMIT RUN and a RUDDER AUTO file are drawn over their pulse
+64 columns. A LIMIT RUN and a RUDDER AUTO file are drawn over their pulse
 (RUDDER AUTO's STEPS over the step) with the panel's traces and markers,
 and a SERVO run can be drawn against its pulse (X AXIS). Up to 4 files of
 one kind compare as on the panel: a colour, a line pattern and a number a
@@ -7664,7 +7669,7 @@ it meets a lost link:
 
 | Setting | Range | Default | Writes |
 | --- | --- | --- | --- |
-| Auto logs | OFF, ON | ON | `SERVOnnn.CSV`, `MOTORnnn.CSV` and `SUPPLnnn.CSV` in Auto log folder: a log of each ARMED and supply run |
+| Auto logs | OFF, ON | ON | `SERVOnnn.CSV`, `MOTORnnn.CSV` and `SUPPLnnn.CSV` in Auto log folder: a log of each ARMED and supply run; `RSRVnnn.CSV` for each ARMED time of the servo node |
 | User logs | OFF, ON | ON | `ATESTnnn.CSV` with its `ATESTnnn.TXT`, `LIMITnnn.CSV` with its `LIMITnnn.TXT`, and `RUDDRnnn.CSV` with its `RUDDRnnn.TXT`, in User log folder: the AUTOMATIC TEST, the LIMIT RUN and RUDDER AUTO, each as the setting stands at the run's start |
 | Browser writes | OPEN, ACCESS CODE, HOLD, OFF | OPEN | nothing itself: what a browser needs to change the card through WI-FI's page ([Browser writes](#browser-writes)) |
 | Auto log folder | a folder, see below | `BENCH/LOGS` | where Auto logs writes |

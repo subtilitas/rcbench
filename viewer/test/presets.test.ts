@@ -47,9 +47,10 @@ test('a preset column the file lacks is left out; a time series takes its channe
   assert.equal(presetMatch(servo, 'SERVO001.CSV'), 'SERVO');
 });
 
-test('the generated presets carry the panel\'s seven kinds and their words', () => {
-  assert.deepEqual(PRESETS.map((p) => p.id), ['LIMIT', 'RUDDR_SEARCH', 'RUDDR_STEPS', 'ATEST', 'SERVO', 'MOTOR', 'SUPPL', 'SERVO_PULSE']);
-  assert.equal(Object.keys(KIND_TEXT).length, 6);
+test('the generated presets carry the panel\'s eight kinds and their words', () => {
+  assert.deepEqual(PRESETS.map((p) => p.id), ['LIMIT', 'RUDDR_SEARCH', 'RUDDR_STEPS', 'ATEST', 'SERVO', 'MOTOR', 'SUPPL', 'SERVO_PULSE', 'RSRV']);
+  assert.equal(Object.keys(KIND_TEXT).length, 7);
+  assert.equal(kindText('en', 'RSRV'), 'SERVO NODE LOG');
   assert.equal(kindText('en', 'RUDDR_STEPS'), 'RUDDER AUTO');
   assert.equal(kindText('de', 'SUPPL'), 'NETZTEIL-LAUF');
   assert.equal(kindText('en', 'NONE'), 'CSV FILE');

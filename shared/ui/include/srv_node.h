@@ -212,6 +212,8 @@ typedef struct {
     uint8_t  fw[3];        /**< the node's firmware from STATUS */
     bool     fw_known;     /**< a STATUS came on this link */
     uint8_t  win_st;       /**< srv_wins_t */
+    uint8_t  win_steps;    /**< the stream's period in RCNODE_SRV_WIN_MS:
+                                1 (20 packets a second) or 2 (10) */
     bool     win_fresh;    /**< srv_win_fresh(): the fields of w are current */
     uint32_t win_age_ms;   /**< srv_win_age(), UINT32_MAX none */
     srv_win_t w;           /**< the channel stream's model */

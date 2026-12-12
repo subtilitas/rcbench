@@ -35,7 +35,7 @@ def test_the_presets_follow_the_c_table():
             "'angle'], split: 'search' }") in text
     assert ("{ id: 'SUPPL', plot: 'TIME', x: 'time', series: ['set', "
             "'voltage', 'limit', 'current'], split: null }") in text
-    assert "export const LOG_MAX_COLUMNS = 32;" in text
+    assert "export const LOG_MAX_COLUMNS = 64;" in text
 
 
 def test_a_c_escape_becomes_its_bytes():

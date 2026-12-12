@@ -8,10 +8,12 @@
  *   BENCH/LOGS, the automatic logs (AUTO LOGS on SETUP > SD CARD):
  *     SERVOnnn.CSV  an ARMED run armed on the SERVO screen;
  *     MOTORnnn.CSV  an ARMED run armed on MOTOR & ESC, ESC STICK included;
- *     SUPPLnnn.CSV  a switch-on of the SUPPLY output while SAFE.
+ *     SUPPLnnn.CSV  a switch-on of the SUPPLY output while SAFE;
+ *     RSRVnnn.CSV   an ARMED time of the servo node (SERVO NODE > LOG).
  *   USER/LOGS, the tests a user starts (USER LOGS on SETUP > SD CARD):
  *     ATESTnnn.CSV  the AUTOMATIC TEST, with its report ATESTnnn.TXT;
- *     LIMITnnn.TXT  a LIMIT RUN's report, alone.
+ *     LIMITnnn.TXT  a LIMIT RUN's report, alone;
+ *     RSRVnnn.CSV   a log started with START LOG on SERVO NODE > LOG.
  *
  * Which screen armed the bench is read off the roles the arm asked for
  * (log_name_armed_prefix()): MOTOR & ESC and ESC STICK ask for the
@@ -119,22 +121,23 @@ typedef enum {
     LOG_PREFIX_MOTOR,       /**< "MOTOR": ARMED on MOTOR & ESC or ESC STICK */
     LOG_PREFIX_SUPPL,       /**< "SUPPL": the SUPPLY output on while SAFE  */
     LOG_PREFIX_RUDDR,       /**< "RUDDR": RUDDER's AUTO end points        */
+    LOG_PREFIX_RSRV,        /**< "RSRV": the servo node's 9 channels      */
     LOG_PREFIX_BENCH,       /**< "BENCH": firmware 0.21.0 and older          */
     LOG_PREFIX_ESC,         /**< "ESC": firmware 0.21.0 and older            */
     LOG_PREFIX_COUNT
 } log_prefix_t;
 
 /**
- * @brief How many prefixes this firmware writes: ATEST to RUDDR.
+ * @brief How many prefixes this firmware writes: ATEST to RSRV.
  */
 #define LOG_PREFIX_WRITTEN ((int)LOG_PREFIX_BENCH)
 
 /**
  * @brief Every name a number written now can be carried by: each written prefix
- *        with ".CSV" and with ".TXT", 12 names.
+ *        with ".CSV" and with ".TXT", 14 names.
  *
  * A number is taken while any of them is in the folder; the numbering walk
- * reads all 8 prefixes.
+ * reads all 9 prefixes.
  */
 #define LOG_NAME_FORMS (LOG_PREFIX_WRITTEN * 2)
 
@@ -187,7 +190,7 @@ void log_run_name(char *out, size_t out_size, int number);
 
 /**
  * @brief The run number in @p name, or -1 when the name is not a run log under
- *        any of the 8 prefixes.
+ *        any of the 9 prefixes.
  *
  * Case is ignored, so a card taken to a computer and written back in lower
  * case still lists in run order.  The name has to be one of the prefixes,
@@ -228,7 +231,7 @@ int log_report_number(const char *name);
 
 /**
  * @brief The number @p name takes from its folder's series: a run log's or a
- *        report's, under any of the 8 prefixes, or -1 for a name that takes
+ *        report's, under any of the 9 prefixes, or -1 for a name that takes
  *        none.
  *
  * What the numbering walk reads.

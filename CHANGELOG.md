@@ -54,6 +54,22 @@ history is in git.
   the node's frames sends SAFE, the rail's OFF and an OFF for every port
   wanted or on, and shows an alert on any screen. Leaving the screen
   switches the node to SAFE.
+- SERVO NODE's GRAPH tab: 9 tiles, one trace a channel of current, pulse
+  in and out, or port voltage over 10s (200 buckets of 50ms) or 60s (200
+  of 300ms), each tile on its own scale (1A, 2A, 3A, 5A or 10A) or one for
+  all 9, with the present value and the peak; RESET PEAKS; a tile opens its
+  channel view. Time follows the window numbers, so a window the radio
+  lost breaks the trace and is not drawn across. The panel keeps the last
+  8 window packets, so a slow frame loses none.
+- SERVO NODE's LOG tab and `RSRVnnn.CSV`: one row a window packet, 57
+  columns (`time (ms)`, `window`, `state`, and per channel source, OUT µs,
+  IN µs, mean mA, max mA, mean mV). An auto log runs while the node is
+  ARMED and Auto logs is ON, in Auto log folder; START LOG writes a manual
+  log to User log folder until STOP LOG, which acts on the press. GAPS
+  counts the window numbers missing. No card, a full card and a failed
+  write are handled as for a run's file. GRAPH opens the last log in LOGS,
+  which matches the file to its own preset (S1 to S4's current over time).
+  LOGS reads files of up to 64 columns (32 before).
 
 - The servo node takes two control writes for a central that switches the
   rail itself, such as the Android app: SRV_PWREP (0x17, 1 byte) starts

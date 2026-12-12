@@ -13,7 +13,7 @@
  * missed frames and frames since RESET COUNTS; under them the glitches of
  * all inputs and the capture's flags.  POWER: the rail's card left, 9 port
  * tiles right.  The channel view: one channel's figures left, its last 10s
- * of current and pulse right.
+ * of current and pulse right (srvn_graph_tab.c draws the traces).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -554,32 +554,6 @@ static void figure(gfx_canvas_t *c, int x, int y, const char *name, const char *
     }
 }
 
-/**
- * @brief A trace of the last windows.
- * @param c The canvas.  @param r Its box.  @param t The samples' ring.
- * @param lo Its bottom value.  @param hi Its top value.  @param ink Its colour.
- */
-static void trace(gfx_canvas_t *c, gfx_rect_t r, const int16_t *t, int lo, int hi,
-                  gfx_color_t ink)
-{
-    int px = -1, py = 0;
-    for (int i = 0; i < sn.t_n; ++i) {
-        const int j = (sn.t_head - sn.t_n + i + SN_PLOT_N) % SN_PLOT_N;
-        if (t[j] == SN_NO_SAMPLE) {
-            px = -1;
-            continue;
-        }
-        const int s = t[j] < lo ? lo : t[j] > hi ? hi : t[j];
-        const int x = r.x + (SN_PLOT_N - sn.t_n + i) * (r.w - 1) / (SN_PLOT_N - 1);
-        const int y = r.y + r.h - 1 - (s - lo) * (r.h - 1) / (hi - lo);
-        if (px >= 0) {
-            gfx_line(c, px, py, x, y, ink);
-        }
-        px = x;
-        py = y;
-    }
-}
-
 /** @brief The channel view's right card: the last 10s.
  *  @param c The canvas.  @param k The channel. */
 static void traces(gfx_canvas_t *c, unsigned k)
@@ -589,12 +563,10 @@ static void traces(gfx_canvas_t *c, unsigned k)
                         UI_R_CARD, UI_PANEL);
     cell(c, x, 200, SN_BODY_Y + 4, 20, TR(SVN_CV_LAST), UI_FONT_LABEL, UI_ACCENT,
          GFX_ALIGN_LEFT);
-    int top = 1000;
-    for (int i = 0; i < SN_PLOT_N; ++i) {
-        while (sn.t_ma[k][i] != SN_NO_SAMPLE && sn.t_ma[k][i] > top && top < 8000) {
-            top += 1000;
-        }
-    }
+    int lo = 0, hi = 0;
+    const int top = srvn_graph_top_ma(
+        srvn_graph_range(&sn.graph, SRVN_SPAN_10S, (uint16_t)(1u << k),
+                         SRVN_Q_CURRENT, &lo, &hi) ? hi : 0);
     const gfx_rect_t ri = gfx_rect_make(x, SN_BODY_Y + 50, w, 100);
     const gfx_rect_t rp = gfx_rect_make(x, SN_BODY_Y + 176, w, 96);
     char t[24];
@@ -610,9 +582,9 @@ static void traces(gfx_canvas_t *c, unsigned k)
     gfx_fill_rect(c, ri.x, ri.y, ri.w, ri.h, UI_PANEL_SUNK);
     gfx_fill_rect(c, rp.x, rp.y, rp.w, rp.h, UI_PANEL_SUNK);
     gfx_hline(c, rp.x, rp.y + rp.h / 2, rp.w, UI_GRID);
-    trace(c, ri, sn.t_ma[k], 0, top, UI_CURR);
-    trace(c, rp, sn.t_in[k], US_LO, US_HI, UI_TEXT);
-    trace(c, rp, sn.t_out[k], US_LO, US_HI, UI_ACCENT);
+    sn_draw_trace(c, ri, SRVN_SPAN_10S, k, SRVN_Q_CURRENT, 0, top, UI_CURR);
+    sn_draw_trace(c, rp, SRVN_SPAN_10S, k, SRVN_Q_IN, US_LO, US_HI, UI_TEXT);
+    sn_draw_trace(c, rp, SRVN_SPAN_10S, k, SRVN_Q_OUT, US_LO, US_HI, UI_ACCENT);
     tap_button(c, SRVN_P_CH_BACK, TR(SVN_CV_BACK));
     if (sn_is_off(SRVN_P_CH_PORT, 0)) {
         ui_button_font(c, srvn_part_rect(SRVN_P_CH_PORT, 0), TR(SVN_PORT_OFF_BTN),

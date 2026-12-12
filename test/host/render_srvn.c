@@ -17,6 +17,12 @@
  * - snode-channel: S2's channel view with 10s of its traces.
  * - snode-fault: CHANNELS after a critical trip on S4: the rail and the
  *   ports off, SAFE, the alert.
+ * - snode-graph: GRAPH, ARMED, current over 10s; window 4150 lost.
+ * - snode-graph-pulse: GRAPH, pulse in and out over 60s.
+ * - snode-graph-volt: GRAPH, port voltage on one scale for all 9.
+ * - snode-log: LOG, an auto log RSRV007.CSV running in BENCH/LOGS.
+ * - snode-log-ended: LOG, SAFE, a manual log RSRV008.CSV closed in
+ *   USER/LOGS.
  * - servo-hub-node: the SERVO hub with the node bound and linked.
  *
  * SPDX-License-Identifier: MIT
@@ -24,11 +30,13 @@
 #include "render_srvn.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "link_pages_power.h"
 #include "link_pw_names.h"
 #include "settings.h"
+#include "srvn_push.h"
 #include "srvn_screen.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
@@ -55,6 +63,27 @@ static void tap_part(srvn_part_t p, int k)
     ui_router_event(&e);
 }
 
+/** @brief The window the radio loses in a view; UINT32_MAX none. */
+static uint32_t s_lost = UINT32_MAX;
+
+/** @brief The logger's word the LOG views show. */
+static srv_log_card_t s_word;
+
+/** @brief The rows' sink: taken and forgotten. */
+static bool post(void *ctx, const srv_log_req_t *r)
+{
+    (void)ctx;
+    (void)r;
+    return true;
+}
+
+/** @brief The logger's word. */
+static void word(void *ctx, srv_log_card_t *out)
+{
+    (void)ctx;
+    *out = s_word;
+}
+
 /** @brief The clock the views are taken at, ms. */
 #define NOW 600000u
 
@@ -67,7 +96,16 @@ static void tap_part(srvn_part_t p, int k)
  */
 static void node(srv_view_t *v, unsigned i, bool armed, bool rail)
 {
+    /* The stream goes on from the view before: its ring and count. */
+    static srv_win_t keep;
+    if (i == 0u) {
+        memset(&keep, 0, sizeof(keep));
+    } else {
+        keep = v->w;
+    }
     memset(v, 0, sizeof(*v));
+    memcpy(v->w.ring, keep.ring, sizeof(keep.ring));
+    v->w.wins = keep.wins;
     v->link = (uint8_t)SRV_LINK_UP;
     v->fresh = true;
     v->alive = true;
@@ -93,11 +131,11 @@ static void node(srv_view_t *v, unsigned i, bool armed, bool rail)
     p->want = rail ? 0x003Fu : 0u;
     p->bec = 0x0080u;
     srv_win_t *w = &v->w;
-    w->have_win = true;
     w->per_s = 20u;
     w->gaps = 3u;
-    w->wins = 4000u + i;
-    rcnode_srv_win_t *x = &w->win;
+    rcnode_srv_win_t xw;
+    memset(&xw, 0, sizeof(xw));
+    rcnode_srv_win_t *x = &xw;
     x->num = (uint16_t)(4000u + i);
     x->state = f->arm;
     x->flags = RCNODE_SWF_SENSE | RCNODE_SWF_PASS | RCNODE_SWF_IOMCU;
@@ -139,6 +177,12 @@ static void node(srv_view_t *v, unsigned i, bool armed, bool rail)
         }
         w->peak_ma[k] = rail ? k_pk[k] : 0;
     }
+    if (i != s_lost) {
+        srvn_push(v, x, NOW - 10000u + i * 50u);
+    } else {
+        v->w.win = *x;   /* the window the radio lost: in no ring */
+        v->w.have_win = true;
+    }
     w->have_pass = true;
     w->pass_ms = NOW;
     w->pass.glitches = 3u;
@@ -162,13 +206,40 @@ void render_srvn_pose(const char *view)
     settings_set(SET_SNODE_EN, 1.0f);
     settings_set_text(SET_TEXT_SNODE_ADDR, "D4:F9:8D:12:5B:20 P");
     settings_set_text(SET_TEXT_SNODE_NAME, "rcbench-srv-5B20");
+    const bool graph = strncmp(view, "snode-graph", 11) == 0;
     const bool armed = strcmp(view, "snode") == 0 || strcmp(view, "snode-pass") == 0
-                       || strcmp(view, "snode-channel") == 0;
+                       || strcmp(view, "snode-channel") == 0 || graph
+                       || strcmp(view, "snode-log") == 0;
+    static const srv_log_io_t k_io = { post, NULL };
+    memset(&s_word, 0, sizeof(s_word));
+    srvn_screen_set_log_io(&k_io, word, NULL);
     const bool rail = strcmp(view, "snode-source") != 0
                       && strcmp(view, "snode-fault") != 0;
+    const bool ended = strcmp(view, "snode-log-ended") == 0;
+    const unsigned views = graph ? 1200u : ended ? 300u : 200u;
+    s_lost = graph ? 1150u : UINT32_MAX;
     srv_view_t v;
-    for (unsigned i = 0; i < 200u; ++i) {
+    for (unsigned i = 0; i < views; ++i) {
         node(&v, i, armed, rail);
+        if (ended && i == 40u) {
+            tap_part(SRVN_P_TAB, SRVN_TAB_LOG);
+            tap_part(SRVN_P_LOG_RUN, 0);    /* START LOG */
+            s_word.id = srvn_screen_log()->id;
+            s_word.st = SRV_LOG_CARD_OPEN;
+            snprintf(s_word.name, sizeof(s_word.name), "RSRV008.CSV");
+            snprintf(s_word.dir, sizeof(s_word.dir), "USER/LOGS");
+        }
+        if (ended && i == 280u) {
+            tap_part(SRVN_P_LOG_RUN, 0);    /* STOP LOG */
+            s_word.st = SRV_LOG_CARD_CLOSED;
+            s_word.rows = 240u;
+        }
+        if (i == 1u && !ended) {
+            s_word.id = 1u;
+            s_word.st = SRV_LOG_CARD_OPEN;
+            snprintf(s_word.name, sizeof(s_word.name), "RSRV007.CSV");
+            snprintf(s_word.dir, sizeof(s_word.dir), "BENCH/LOGS");
+        }
         srvn_screen_set_view(&v, NOW);
     }
     if (strcmp(view, "snode-fault") == 0) {
@@ -192,5 +263,17 @@ void render_srvn_pose(const char *view)
         tap_part(SRVN_P_SRC, 5);
     } else if (strcmp(view, "snode-channel") == 0) {
         tap_part(SRVN_P_ROW, 1);
+    } else if (graph) {
+        tap_part(SRVN_P_TAB, SRVN_TAB_GRAPH);
+        if (strcmp(view, "snode-graph-pulse") == 0) {
+            tap_part(SRVN_P_SPAN, 1);
+            tap_part(SRVN_P_QTY, 1);
+        } else if (strcmp(view, "snode-graph-volt") == 0) {
+            tap_part(SRVN_P_QTY, 2);
+            tap_part(SRVN_P_SCALE, 0);
+        }
+    } else if (strcmp(view, "snode-log") == 0) {
+        tap_part(SRVN_P_TAB, SRVN_TAB_LOG);
+        tap_part(SRVN_P_LOG_NEXT, 0);
     }
 }

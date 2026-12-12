@@ -926,6 +926,7 @@ void srv_node_view(const srv_node_t *c, uint32_t now_ms, srv_view_t *out)
     out->fw_known = c->fw_known && c->linked;
     memcpy(out->fw, c->fw, sizeof(out->fw));
     out->win_st = (uint8_t)c->win_st;
+    out->win_steps = c->win_sent == 2u ? 2u : 1u;
     out->win_fresh = srv_win_fresh(&c->wm, now_ms);
     out->win_age_ms = srv_win_age(&c->wm, now_ms);
     out->w = c->wm;

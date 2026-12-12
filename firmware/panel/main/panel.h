@@ -678,6 +678,9 @@ extern atomic_uint s_log_open_run;
 extern atomic_uint s_test_open_run;
 /** @brief The run of a test's report open, in USER LOG FOLDER; 0 for none. */
 extern atomic_uint s_test_open_txt;
+/** @brief The run of the servo node's log open (panel_srvlog.c); 0 for
+ *         none. */
+extern atomic_uint s_srv_open_run;
 /* The files the logger has created since the start, and the LOGS tab of
  * the last one (log_viewer_tab_t): stored by the logger, the tab first. */
 /** @brief Files the logger has created since the start. */
@@ -1031,6 +1034,22 @@ extern atomic_uint s_test_ends_done;  /**< ENDs the logger has taken. */
  * @param out takes it
  */
 void log_test_files(log_test_files_t *out);
+/**
+ * @brief The logger task: the servo node's RSRVnnn.CSV opened into @p fp
+ *        in USER LOG FOLDER (@p user) or AUTO LOG FOLDER under the folder's
+ *        next number, s_srv_open_run set to it; a take that writes no file
+ *        is said in the band as a run's is.
+ * @param user    The manual log's folder, else the auto log's.
+ * @param fp      Receives the file.
+ * @param number  Receives its number.
+ * @param dir     Receives its folder (CARD_DIR_MAX).
+ * @param mount   Receives the mount it is on.
+ * @return LOG_TAKE_OK, or why there is no file.
+ */
+log_take_t log_take_srv(bool user, FILE **fp, int *number, char *dir,
+                        unsigned *mount);
+/** @brief The logger task: the servo node's log is closed: its mark goes. */
+void log_srv_closed(void);
 /**
  * @brief Whether the last run's report reached the card whole; set at its
  *        END.

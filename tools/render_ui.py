@@ -842,6 +842,13 @@ SCREENS = {
     "snode-raise": ("snode-raise.png", "servo-node", "dark"),
     "snode-channel": ("snode-channel.png", "servo-node", "dark"),
     "snode-fault": ("snode-fault.png", "servo-node", "dark"),
+    # GRAPH: current over 10s with a lost window, pulse over 60s, voltage
+    # on a shared scale; LOG: an auto log running, a manual log ended.
+    "snode-graph": ("snode-graph.png", "servo-node", "dark"),
+    "snode-graph-pulse": ("snode-graph-pulse.png", "servo-node", "dark"),
+    "snode-graph-volt": ("snode-graph-volt.png", "servo-node", "dark"),
+    "snode-log": ("snode-log.png", "servo-node", "dark"),
+    "snode-log-ended": ("snode-log-ended.png", "servo-node", "dark"),
     "servo-hub-node": ("servo-hub-node.png", "servo", "dark"),
     "setup-about": ("setup-about.png", "about", "dark"),
     "setup-about-licences": ("setup-about-licences.png", "about", "dark"),

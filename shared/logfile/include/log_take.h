@@ -6,7 +6,7 @@
  * The logger writes each run under a number from its folder's series
  * (log_name.h): one above the highest number the folder holds, under any
  * prefix, read by one directory walk the first time the folder is written
- * and remembered after that.  Before a number is taken its 12 names
+ * and remembered after that.  Before a number is taken its 14 names
  * (LOG_NAME_FORMS) are probed, so a file written since the walk is stepped
  * over and not overwritten.
  *
@@ -202,8 +202,8 @@ log_take_t log_take(log_series_set_t *set, const log_take_io_t *io,
 
 /**
  * @brief The files the logger has open, each with the folder it is in: the
- *        automatic log's run in @p run_dir, and a test's CSV and report in @p
- *        test_dir.
+ *        automatic log's run in @p run_dir, a test's CSV and report in @p
+ *        test_dir, and the servo node's RSRVnnn.CSV in @p srv_dir.
  *
  * A number of 0 is no file open.  In a servo's folder (servo_name.h) a
  * mark is servo_run_mark(): 1,000 to 4,999, so that folder's run 000 is
@@ -215,6 +215,8 @@ typedef struct {
     const char *test_dir;  /**< folder of the test's files                 */
     unsigned    test;      /**< the test's run number, 0 when none is open */
     unsigned    txt;       /**< report number, 0 when none is open         */
+    char        srv_dir[CARD_DIR_MAX]; /**< folder of the servo node's log */
+    unsigned    srv;       /**< its run number, 0 when none is open        */
 } log_marks_t;
 
 /**

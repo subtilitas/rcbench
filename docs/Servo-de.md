@@ -2829,8 +2829,8 @@ gemessen.
 
 | Teil | Inhalt |
 | --- | --- |
-| Tabs | KANÄLE, PASS, POWER, je 144px |
-| Schienenstreifen | der Knopf der Schiene; der Zustand der Schiene; SOLL, der Sollwert; GESAMT, die Fenstermittel der Kanäle zusammen; PORTS n/9; VIN; Takt und Lücken des Stroms |
+| Tabs | KANÄLE, PASS, POWER, GRAPH, LOG, je 144px |
+| Schienenstreifen | der Knopf der Schiene; der Zustand der Schiene; SOLL, der Sollwert; GESAMT, die Fenstermittel der Kanäle zusammen; PORTS n/9; VIN; Takt und Lücken des Stroms; rechts, solange ein Log läuft, sein Name und seine Zeit (`RSRV007 00:42`) |
 | Fußzeile | der Name des Tabs; die aktiven Ausgänge des Moduls; ARM oder DISARM |
 
 Die Zeile der Fußzeile nennt, was das Modul gerade treibt:
@@ -2842,10 +2842,8 @@ Schalter folgt der Schiene) oder eine eigene Versorgung (BEC). Der IOmcu
 treibt den Puls nur nach Quelle und ARM; ohne aktuelles Schienenpaket, in
 dem ein BEC nicht bekannt ist, zählt jeder Kanal mit Quelle als aktiv.
 
-Die Tabs GRAPH, TEST, BUS und LOG des Bildschirmsatzes sind nicht auf
-diesem Bildschirm. Die Tab-Reihe hält nur Tabs, die arbeiten, in den
-Breiten der vollen Reihe von 7, damit KANÄLE, PASS und POWER ihren Platz
-behalten, wenn weitere Tabs kommen.
+Die Tabs TEST und BUS des Bildschirmsatzes sind nicht auf diesem
+Bildschirm. Die Tab-Reihe hält nur Tabs, die arbeiten, je 144px.
 
 | Bedienelement | Geste | Wirkung |
 | --- | --- | --- |
@@ -2898,8 +2896,8 @@ ARM keinen Ausgang. Bei ARMED zeigt ein Tippen
 ![Die Kanalansicht von S2](img/de/snode-channel.png)
 
 Puls ein und aus, Strom, Spitze, Spannung, die kritische Grenze, die
-Pulsrate des Eingangs, fehlende Frames und Frames; rechts die letzten 200
-Fenster von Strom und Puls (10s bei 20 je Sekunde). `< S1` und `S3 >`
+Pulsrate des Eingangs, fehlende Frames und Frames; rechts die letzten 10s
+von Strom und Puls, gezeichnet wie auf GRAPH. `< S1` und `S3 >`
 wechseln zum Nachbarkanal, SPITZEN NULLEN setzt die Spitzen aller Kanäle
 zurück (SRV_PEAKS 0x01), ZURÜCK ZU KANÄLEN und das Home-Tag führen zurück.
 Der Knopf des Ports ist PORT AUS beim Drücken, solange der Port ein ist,
@@ -2947,6 +2945,97 @@ ein Tippen nennt den Grund. Jeder Port geht in einem eigenen Write: ALLE
 PORTS AUS sind 9 Writes zu je 1 bis 2
 Verbindungsintervallen.
 
+### GRAPH
+
+![GRAPH, das Modul ARMED, Strom über 10s](img/de/snode-graph.png)
+
+9 Kacheln von 332x90px, S1 oben links, je eine Kurve. Eine Kachel nennt
+die Quelle des Kanals, seinen aktuellen Wert und beim Strom seine Spitze, die
+SPITZEN NULLEN zurücksetzt (`0.48A  SP 1.92A`). Eine Farbe je Größe: 9 Farben in einem
+Diagramm sind nicht zu unterscheiden.
+
+| Bedienelement | Geste | Wirkung |
+| --- | --- | --- |
+| 10s, 60s | Tippen | die Spanne: 200 Fächer von 50ms oder 200 von 300ms |
+| STROM, PULS, SPANNUNG | Tippen | die Größe: der mittlere Strom des Fensters; Puls ein (weiß) und aus (cyan) von 800us bis 2200us; die mittlere Spannung des Ports |
+| `SKALA: EIGENE`, `SKALA: GEMEINSAM` | Tippen | jede Kachel ihr eigenes Oben, oder eines für alle 9: 1A, 2A, 3A, 5A oder 10A beim Strom; bei der Spannung der Bereich, auf 0.5V gerundet, mindestens 1V |
+| SPITZEN NULLEN | Tippen | die Spitzen aller Kanäle (SRV_PEAKS 0x01) |
+| eine Kachel | Tippen | die Kanalansicht |
+
+Die Zeitachse ist die des Stroms: jedes Paket rückt sie um den Schritt
+seiner Fensternummer mal der Periode des Stroms weiter (50ms bei 20 Paketen
+je Sekunde, 100ms bei 10), nicht um seine Ankunft; das Timing des Funks
+verschiebt keinen Wert. Ein Fach hält das Mittel der Werte seiner Pakete;
+ein Kanal ohne Strom- oder Spannungswerte im Fenster und ein Puls von 0
+tragen nichts bei. Eine fehlende Fensternummer (ein Paket, das der Funk
+verlor) unterbricht die Kurve dort: über die fehlende Zeit wird keine Linie
+gezogen. Bei 10 Paketen je Sekunde bleibt jedes zweite 50ms-Fach der
+10s-Spanne leer, und die Linie läuft darüber. Eine Kachel, deren Port
+keinen Strom und keinen Wert hat, zeigt `AUS`; RX LOST markiert bei PULS
+einen verlorenen Eingang.
+
+![GRAPH, Puls über 60s](img/de/snode-graph-pulse.png)
+
+![GRAPH, Portspannung auf einer Skala](img/de/snode-graph-volt.png)
+
+Die Kurven beginnen neu, sobald kein aktuelles Fenster steht (die
+Verbindung endet, ein anderes Modul wird gebunden, der Strom stockt 300ms)
+oder die Zahl der Pakete fällt.
+
+### LOG
+
+![LOG, ein Auto-Log läuft](img/de/snode-log.png)
+
+Das Log des Servomoduls ist `RSRVnnn.CSV`, eine Zeile je Fensterpaket: 20
+Zeilen je Sekunde, oder 10, solange der Strom mit 10 läuft. Auf LOG ist
+keine Katze gezeichnet.
+
+| Log | Beginnt | Endet | Ordner |
+| --- | --- | --- | --- |
+| auto | das Modul ARMED bei Auto-Aufzeichnungen EIN (SETUP > SD CARD) | das Modul SAFE, Auto-Aufzeichnungen AUS, LOG STOPPEN, das Modul fort | Ordner Auto-Aufzeichnungen, vorgegeben `BENCH/LOGS` |
+| manuell | LOG STARTEN, SAFE oder ARMED, bei Testaufzeichnungen EIN | LOG STOPPEN, das Modul fort | Ordner Testaufzeichnungen, vorgegeben `USER/LOGS` |
+
+Es läuft ein Log zugleich: ein ARM während eines manuellen Logs startet
+kein Auto-Log. Nach LOG STOPPEN oder einem Kartenfehler bleibt die
+ARMED-Zeit ohne Log; die nächste ARMED-Zeit startet eines. Bei
+Testaufzeichnungen AUS sagt LOG STARTEN
+`TESTAUFZEICHNUNGEN AUS unter SD CARD: LOG STARTEN schreibt nichts.`
+
+Die linke Karte nennt die Datei und ihren Ordner, was sie startete, ihre
+Zeit, ihre Zeilen und ihre Lücken, den Takt des Stroms,
+Auto-Aufzeichnungen und Testaufzeichnungen wie SETUP sie setzt, und den Zustand der Datei. LOG STOPPEN wirkt beim
+Drücken, auch als zweiter Finger. GRAPH öffnet das zuletzt geschlossene
+Log in LOGS. Die rechte Karte listet die letzten 8 Fenster eines Kanals
+(`< S1`, `S3 >` wählen ihn): Fensternummer, Puls ein und aus, mittlerer und
+höchster Strom, Portspannung.
+
+![LOG, ein manuelles Log beendet](img/de/snode-log-ended.png)
+
+Die Spalten, getrennt durch `;`:
+
+| Spalte | Inhalt |
+| --- | --- |
+| `time (ms)` | die Ankunft des Pakets am Panel, ab der ersten Zeile des Logs |
+| `window` | die Paketnummer des Moduls, modulo 65536 |
+| `state` | SAFE, ARMING, ARMED, CONFIRM |
+| `s<k> source` | OFF, PASS, BENCH; leer, solange der IOmcu kein PASS bedient |
+| `s<k> out (us)`, `s<k> in (us)` | der letzte Puls aus und ein; leer ohne |
+| `s<k> current (mA)`, `s<k> max (mA)` | der mittlere und höchste Strom des Fensters; leer ohne Werte |
+| `s<k> voltage (mV)` | die mittlere Spannung des Ports; leer ohne Werte |
+
+3 Spalten und je 6 für S1 bis S9 ergeben 57. Ein Paket, das der Funk
+verlor, hat keine Zeile: seine Fensternummer fehlt, und LÜCKEN zählt es.
+Eine Zeile hat etwa 0.25kB, 5kB/s bei 20 Zeilen je Sekunde (aus den Spalten
+geschätzt, nicht an einer Karte gemessen). LOGS öffnet die Datei über
+`time (ms)` mit dem Strom von S1 bis S4; COLUMNS wählt andere.
+
+Die Karte wird wie bei der Datei eines Laufs behandelt: keine Karte, ein
+voller Ordner oder eine volle Karte, oder ein Ordner, den die Karte
+ablehnt, schreiben keine Datei, das Band sagt es, und das Log endet
+(`KEINE DATEI: KARTE VOLL`); ein fehlgeschlagenes Schreiben oder Schließen
+ist ein Kartenfehler des Panels, ein Fehler, der jeden Ausgang SAFE und aus
+schaltet.
+
 ### Ablehnungen und die Auslösung der Schiene
 
 Die AUS, die der Bildschirm ans Panel gibt, gehen vor jeder anderen
@@ -2984,6 +3073,14 @@ Verbindung schon besteht, wird gezeigt und sendet nichts.
 - Das Schienenpaket wird einmal je Verbindung angefordert; es kommt dann
   alle 100ms bis zum Ende der Verbindung, auch nach dem Verlassen von
   SERVO NODE.
+- SENSE_LIMIT, der einstellbare Alarm je Kanal, wird nicht auf SERVO NODE
+  gesetzt: das Modul nimmt kein Schreiben von SENSE_LIMIT. Die kritische
+  Grenze von 4.00A ist fest.
+- Die Zeit einer Logzeile ist die Ankunft des Pakets am Panel; das Timing
+  des Funks verschiebt sie um bis zu ein Verbindungsintervall (nicht
+  gemessen).
+- Die 20 Zeilen je Sekunde des Logs sind nicht an Hardware gemessen
+  (Messung M1 des Plans).
 
 ## Voraussetzungen
 

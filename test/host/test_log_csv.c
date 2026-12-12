@@ -386,7 +386,7 @@ TEST_CASE(the_error_paths_name_themselves)
     CHECK_EQ(analyse_text("", NULL, &a), LOG_ERR_NO_HEADER);
     CHECK_EQ(analyse_text("t,v\n", NULL, &a), LOG_ERR_NO_ROWS);
 
-    /* 26 columns is more than the screen can plot, so the excess is reported
+    /* 68 columns is more than the reader takes, so the excess is reported
      * rather than dropped. */
     static char wide[1024];
     size_t n = 0;

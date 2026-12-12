@@ -1610,8 +1610,8 @@ window;port 1 current (A);port 1 max (A);port 1 voltage (V);out 3 current (A);ou
   `out 3 0x41 ch2 current (A)`.
 - Höchstens 3 Gruppen, 26 Spalten in einer MOTOR-Datei und 27 in einer
   SERVO-Datei, `event` und `info` mitgezählt: der vierte überwachende Kanal
-  und alle weiteren stehen in keiner Datei. LOGS liest höchstens 32
-  Spalten, Firmware 0.23.18 26 und 0.23.17 und älter 25.
+  und alle weiteren stehen in keiner Datei. LOGS liest höchstens 64
+  Spalten, Firmware 0.24.0 32, 0.23.18 26 und 0.23.17 und älter 25.
 - Eine Datei mit weniger Gruppen endet früher mit `source`: 14 + 3 x
   Gruppen + 3 Spalten, in einer SERVO-Datei 1 mehr. Ohne überwachenden Kanal hat die
   Datei keine Kanalspalten.
@@ -4254,6 +4254,7 @@ Jede andere fehlende Spalte entfällt, und keine andere rückt nach:
 | SUPPLY-Lauf | `set`, `limit`, `mode` | `SUPPLnnn` | `set`, `voltage`, `limit`, `current` |
 | MOTOR-Lauf | `rpm` und `throttle` | `MOTORnnn`, `ESCnnn` | `throttle`, `rpm`, `current`, `voltage` |
 | SERVO-Lauf | `pulse`, `angle`, `source` | `SERVOnnn`, `BENCHnnn` | `pulse`, `angle`, `current`, `voltage` |
+| Log von SERVO NODE | `window`, `s1 source`, `s1 out` | `RSRVnnn` | `s1 current`, `s2 current`, `s3 current`, `s4 current` |
 
 Eine LIMIT-RUN- und eine RUDDER-AUTO-Datei öffnen in der Grafik: ihre
 Zeilen über dem Puls (bei RUDDER AUTO auf SCHRITTE über dem Schritt), nicht
@@ -4695,11 +4696,15 @@ Ordner Auto-Aufzeichnungen und Ordner Testaufzeichnungen:
 | `BENCH/LOGS` | `SERVOnnn.CSV` | ein Schalten auf ARMED von SERVO |
 | `BENCH/LOGS` | `MOTORnnn.CSV` | ein Schalten auf ARMED von ARM auf MOTOR & ESC oder einem Stick-Lauf auf dessen PROGRAMMIEREN |
 | `BENCH/LOGS` | `SUPPLnnn.CSV` | ein Einschalten des SUPPLY-Ausgangs, solange der Prüfstand SAFE ist |
+| `BENCH/LOGS` | `RSRVnnn.CSV` | eine ARMED-Zeit des Servomoduls, eine Zeile je Fensterpaket, 57 Spalten ([Format](Servo-de.md#log)) |
 | `USER/LOGS` | `ATESTnnn.CSV` | ein AUTOMATISCHER TEST; sein Bericht ist `ATESTnnn.TXT` |
 | `USER/LOGS` | `LIMITnnn.CSV` | ein Lauf von LIMIT RUN, eine Zeile je bewerteter Stellung ([Format](Servo-de.md#eingebaute-mechanische-endlage)); sein Bericht ist `LIMITnnn.TXT`, allein bei einem Lauf, der keine Stellung bewertet hat, oder einem von Firmware 0.23.17 und älter |
 | `USER/LOGS` | `RUDDRnnn.CSV` | ein Lauf von RUDER AUTO, eine Zeile je Messung, 13 Spalten, `info` die letzte (9 von Firmware 0.23.17 und älter); sein Bericht ist `RUDDRnnn.TXT` |
+| `USER/LOGS` | `RSRVnnn.CSV` | ein manuelles Log von LOG auf SERVO NODE, LOG STARTEN bis LOG STOPPEN |
 
-Jede dieser sechs Arten endet mit einer Textspalte `info`: der eigenen
+`RSRVnnn.CSV` hat keine Spalte `info`; Firmware 0.24.0 und älter liest sie
+nicht (57 Spalten, sie nimmt 32 oder weniger). Jede der sechs anderen Arten
+endet mit einer Textspalte `info`: der eigenen
 Beschreibung des Laufs in der ersten Datenzeile, in jeder weiteren Zeile
 leer. Sie hält Paare `key=value`, verbunden mit `&`, in der Reihenfolge der
 Tabelle:
@@ -5174,7 +5179,7 @@ je Spalte über der Zeit des Laufs, jede Spur mit eigener Skala, mit Cursor,
 Zoom bis auf 8 Zeilen und den Lücken, wo Zeilen fehlen; jede Spalte lässt
 sich einschalten, und eine Tabelle nennt den Wert jeder Spalte am Cursor
 und ihr Minimum, Maximum und Mittel im Bild. Er liest bis zu 1.000.000
-Zeilen mit bis zu 32 Spalten. Eine LIMIT-RUN- und eine RUDDER-AUTO-Datei
+Zeilen mit bis zu 64 Spalten. Eine LIMIT-RUN- und eine RUDDER-AUTO-Datei
 werden über ihrem Puls gezeichnet (STEPS von RUDDER AUTO über dem Schritt),
 mit den Spuren und Markern des Panels, und ein SERVO-Lauf lässt sich über
 seinem Puls zeigen (X-ACHSE). Bis zu 4 Dateien einer Art werden verglichen
@@ -8305,7 +8310,7 @@ wie eine verlorene Verbindung:
 
 | Einstellung | Bereich | Vorgabe | Schreibt |
 | --- | --- | --- | --- |
-| Auto-Aufzeichnungen | AUS, EIN | EIN | `SERVOnnn.CSV`, `MOTORnnn.CSV` und `SUPPLnnn.CSV` in Ordner Auto-Aufzeichnungen: eine Aufzeichnung je ARMED- und Netzteil-Lauf |
+| Auto-Aufzeichnungen | AUS, EIN | EIN | `SERVOnnn.CSV`, `MOTORnnn.CSV` und `SUPPLnnn.CSV` in Ordner Auto-Aufzeichnungen: eine Aufzeichnung je ARMED- und Netzteil-Lauf; `RSRVnnn.CSV` je ARMED-Zeit des Servomoduls |
 | Testaufzeichnungen | AUS, EIN | EIN | `ATESTnnn.CSV` mit seiner `ATESTnnn.TXT`, `LIMITnnn.CSV` mit seiner `LIMITnnn.TXT` und `RUDDRnnn.CSV` mit seiner `RUDDRnnn.TXT` in Ordner Testaufzeichnungen: den AUTOMATISCHEN TEST, LIMIT RUN und RUDER AUTO, jeweils wie die Einstellung beim Start des Laufs steht |
 | Schreiben per Browser | OFFEN, ZUGANGSCODE, HALTEN, AUS | OFFEN | selbst nichts: was ein Browser braucht, um die Karte über die Seite von WI-FI zu ändern ([Schreiben per Browser](#schreiben-per-browser)) |
 | Ordner Auto-Aufzeichnungen | ein Ordner, siehe unten | `BENCH/LOGS` | wohin Auto-Aufzeichnungen schreibt |

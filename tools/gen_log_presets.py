@@ -430,7 +430,8 @@ def kinds() -> list[str]:
     out = ["/** A run's kind in words, [English, German] (ui_text.def). */",
            "export const KIND_TEXT: Readonly<Record<string, readonly "
            "[string, string]>> = {"]
-    for kind in ("LIMIT", "RUDDR", "ATEST", "SERVO", "MOTOR", "SUPPL"):
+    for kind in ("LIMIT", "RUDDR", "ATEST", "SERVO", "MOTOR", "SUPPL",
+                 "RSRV"):
         if kind not in found:
             raise TableError(f"no LOG_KIND_{kind} in ui_text.def")
         en, de = found[kind]

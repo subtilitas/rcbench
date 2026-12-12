@@ -38,6 +38,10 @@
  *   measurement M2).
  * - Peaks: per channel the highest window maximum (max_ma, with current
  *   samples) since srv_win_reset_peaks() or the stream's start.
+ * - Ring: the last SRV_WIN_RING (8) RCNODE_T_SRV_WIN with their arrival,
+ *   so a reader that runs slower than the stream (the panel's frame task
+ *   reads a copy of the model every frame) takes every packet: 400ms at 20
+ *   packets a second.  srv_win_next() hands them out in order, once each.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -59,7 +63,21 @@ extern "C" {
 #define SRV_WIN_JUMP_MAX 200u  /**< a num step up to this counts its gap;
                                     10s at 20 packets a second */
 #define SRV_WIN_SLICE    40u   /**< the panel's event: BLEU_EVT_DATA */
+#define SRV_WIN_RING     8u    /**< RCNODE_T_SRV_WIN kept for srv_win_next() */
 /** @} */
+
+/** @brief One RCNODE_T_SRV_WIN of the ring with its arrival. */
+typedef struct {
+    rcnode_srv_win_t win;   /**< the packet */
+    uint32_t         ms;    /**< its arrival, the panel's clock */
+} srv_win_rec_t;
+
+/** @brief A reader's place in the ring (srv_win_next()). */
+typedef struct {
+    uint32_t since_ms;  /**< the stream it read: srv_win_t.since_ms */
+    uint32_t seen;      /**< packets of that stream handed out or passed */
+    uint32_t missed;    /**< packets the ring dropped before it read them */
+} srv_win_cursor_t;
 
 /** @brief The joiner of a long notification's slices. */
 typedef struct {
@@ -123,6 +141,8 @@ typedef struct {
     uint16_t          air_ms;    /**< rtt_ms less the node's ka_age_ms */
     uint16_t          echo;      /**< the last ka_ms taken */
     int32_t           peak_ma[RCNODE_SRV_CH]; /**< highest max_ma since the reset */
+    srv_win_rec_t     ring[SRV_WIN_RING]; /**< packet n (from 1) at
+                                               (n - 1) % SRV_WIN_RING */
 } srv_win_t;
 
 /**
@@ -173,6 +193,18 @@ uint32_t srv_win_age(const srv_win_t *m, uint32_t now_ms);
  * @return true when it is.
  */
 bool srv_win_fresh(const srv_win_t *m, uint32_t now_ms);
+
+/**
+ * @brief The next RCNODE_T_SRV_WIN a reader has not had, oldest first.  A
+ *        stream other than the cursor's (srv_win_expect() since) starts the
+ *        cursor again at its first packet; packets the ring no longer holds
+ *        are passed and counted in missed.
+ * @param m The model, or a copy of it.
+ * @param c The reader's cursor; zeros before its first call.
+ * @return The packet with its arrival, NULL when none is new (and for a
+ *         NULL argument).
+ */
+const srv_win_rec_t *srv_win_next(const srv_win_t *m, srv_win_cursor_t *c);
 
 /**
  * @brief Reset every channel's peak.

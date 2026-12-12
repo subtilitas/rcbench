@@ -498,7 +498,7 @@ TEST_CASE(the_fullest_servo_file_has_27_columns_and_reads_back)
     CHECK_EQ(cells_of(head), 27);
     CHECK(strstr(head, ";source;event;info") != NULL);
     REQUIRE(analyse(0) == LOG_OK);
-    CHECK_EQ(LOG_MAX_COLUMNS, 32);
+    CHECK_EQ(LOG_MAX_COLUMNS, 64);
     CHECK_EQ(g_an.n_columns, 27);
     CHECK_EQ(g_an.ragged_rows, 0);
     CHECK_EQ(g_an.row_count, 11);

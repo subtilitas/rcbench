@@ -445,10 +445,10 @@ TEST_CASE(a_servo_runs_marks_hold_its_csv_and_report_from_run_000)
     CHECK(log_marks_busy(&t, DIR, "servo run_012.csv"));
     CHECK(!log_marks_busy(&t, DIR, "servo run_011.csv"));
     /* None open: run 000 is free. */
-    const log_marks_t none = { DIR, 0u, DIR, 0u, 0u };
+    const log_marks_t none = { DIR, 0u, DIR, 0u, 0u, "", 0u };
     CHECK(!log_marks_busy(&none, DIR, "servo run_000.csv"));
     /* A log folder's marks read as on main. */
-    const log_marks_t old = { CARD_AUTO_LOGS, 5u, CARD_USER_LOGS, 7u, 0u };
+    const log_marks_t old = { CARD_AUTO_LOGS, 5u, CARD_USER_LOGS, 7u, 0u, "", 0u };
     CHECK(log_marks_busy(&old, CARD_AUTO_LOGS, "SERVO005.CSV"));
     CHECK(log_marks_busy(&old, CARD_USER_LOGS, "ATEST007.CSV"));
 }

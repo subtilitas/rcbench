@@ -30,6 +30,7 @@
 #include "panel_ble.h"
 #include "panel_blec.h"
 #include "panel_rnode.h"
+#include "panel_srvlog.h"
 #include "srv_node.h"
 #include "srvn_screen.h"
 #include "ui_text.h"
@@ -296,6 +297,7 @@ void panel_srv_frame(bool armed)
     taskEXIT_CRITICAL(&s_mux);
     wireless_pane_set_srv(&s_seen.v);
     srvn_screen_set_view(&s_seen.v, now_ms());
+    panel_srvlog_frame();
     atomic_store(&s_open, srvn_screen_open());
     /* A bind that ended is kept in SETUP, with a save asked, so the node
      * is the bound one after a restart. */

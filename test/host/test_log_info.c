@@ -481,9 +481,9 @@ TEST_CASE(the_cell_is_taken_until_the_first_row_and_kept_one_cell)
     log_writer_set_info(NULL, "x");
 }
 
-/* The column ceiling: 32 by default, 26 as firmware 0.23.18 reads, 25 as
- * 0.23.17 reads, and a caller's 0 or a figure past the build's is the
- * build's. */
+/* The column ceiling: 64 by default, 32 as firmware 0.24.0 reads, 26 as
+ * 0.23.18 reads, 25 as 0.23.17 reads, and a caller's 0 or a figure past
+ * the build's is the build's. */
 TEST_CASE(the_column_ceiling_is_the_callers_up_to_the_builds)
 {
     static char text[2048];
@@ -501,13 +501,15 @@ TEST_CASE(the_column_ceiling_is_the_callers_up_to_the_builds)
         CHECK_EQ(info_analyse(text, 0, &a),
                  cols <= LOG_MAX_COLUMNS ? LOG_OK : LOG_ERR_TOO_MANY_COLUMNS);
         CHECK_EQ(info_analyse(text, 99, &a),
+                 cols <= LOG_MAX_COLUMNS ? LOG_OK : LOG_ERR_TOO_MANY_COLUMNS);
+        CHECK_EQ(info_analyse(text, 32, &a),
                  cols <= 32 ? LOG_OK : LOG_ERR_TOO_MANY_COLUMNS);
         CHECK_EQ(info_analyse(text, 25, &a),
                  cols <= 25 ? LOG_OK : LOG_ERR_TOO_MANY_COLUMNS);
         CHECK_EQ(info_analyse(text, 26, &a),
                  cols <= 26 ? LOG_OK : LOG_ERR_TOO_MANY_COLUMNS);
     }
-    CHECK_EQ(LOG_MAX_COLUMNS, 32);
+    CHECK_EQ(LOG_MAX_COLUMNS, 64);
     log_csv_opts_t opts;
     log_csv_opts_default(&opts);
     CHECK_EQ(opts.max_columns, LOG_MAX_COLUMNS);
