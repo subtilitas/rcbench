@@ -917,8 +917,36 @@ TEST_CASE(the_chip_shows_the_node_s_power_on_a_safe_bench)
     CHECK_EQ(bench_pair_chip(&p, &L, &N), PAIR_CHIP_NODE);
 }
 
+TEST_CASE(the_safe_frame_the_arm_was_judged_on_opens_the_card)
+{
+    /* The SAFE frame taken by the pass before the ARM; the next look sees
+     * ARMED after a hidden ASK: the card was confirmed. */
+    setup(1000u);
+    frame(PAIR_NARM_SAFE, 0u);
+    CHECK_EQ(bench_pair_arm(&p, &k_node, &L, &N, T0 + 5u, &A), PAIR_OK);
+    frame(PAIR_NARM_ARMED, 3000u);
+    CHECK_EQ(bench_pair_state(&p), PAIR_ARMED);
+    CHECK(!A.srv_safe && !A.refused && !A.error);
+    /* A role change from a held ARM: the ARMED frame of the old roles is
+     * no evidence; the card waits for a SAFE first, and gives up at its
+     * deadline. */
+    const pair_need_t surf = { .node_roles = LINK_ARM_SURFACE };
+    const pair_need_t thr = { .node_roles = LINK_ARM_THROTTLE };
+    setup(1000u);
+    CHECK_EQ(bench_pair_arm(&p, &surf, &L, &N, T0, &A), PAIR_OK);
+    frame(PAIR_NARM_ARMED, 2000u);
+    CHECK_EQ(bench_pair_state(&p), PAIR_ARMED);
+    CHECK_EQ(bench_pair_arm(&p, &thr, &L, &N, T0 + 2005u, &A), PAIR_OK);
+    frame(PAIR_NARM_ARMED, 2100u);
+    CHECK_EQ(bench_pair_state(&p), PAIR_CARD);
+    frame(PAIR_NARM_ARMED, 2005u + PAIR_CARD_MS);
+    CHECK(A.srv_safe && A.refused);
+    CHECK_EQ(p.why, PAIR_CARD_TIMEOUT);
+}
+
 int main(void)
 {
+    RUN(the_safe_frame_the_arm_was_judged_on_opens_the_card);
     RUN(an_armed_read_at_the_card_s_deadline_is_late_not_taken);
     RUN(the_arm_s_power_judges_the_node_s_own_set_point);
     RUN(a_fault_after_the_stop_s_reset_is_a_new_error);

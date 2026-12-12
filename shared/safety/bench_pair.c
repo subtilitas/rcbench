@@ -281,12 +281,18 @@ pair_why_t bench_pair_arm(bench_pair_t *p, const pair_need_t *need,
             p->pw_mask = 0u;
         }
     }
+    /* The frame the ARM was judged on counts as the card's SAFE: it is
+     * within PAIR_SRV_STALE_MS (bench_pair_ready()), and a confirmation
+     * can end before the next look at the node.  Not when the node was
+     * held ARMED: then a SAFE after the SRV_SAFE must come first. */
+    const bool safe_now = node->up && (node->arm == PAIR_NARM_SAFE
+                                       || node->arm == PAIR_NARM_ASK);
+    p->seen_safe = p->st != PAIR_ARMED && safe_now;
     p->need = *need;
     p->need.node_roles = roles;
     p->roles = roles;
     p->gave_up = false;
     p->settle = false;
-    p->seen_safe = false;
     p->card_linked = false;
     act->srv_arm = true;
     act->arm_roles = roles;
