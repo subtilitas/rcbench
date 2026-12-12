@@ -2859,7 +2859,11 @@ behalten, wenn weitere Tabs kommen.
 Jedes Bedienelement, das Strom einschaltet, ist ein 2s-Halten; jedes AUS
 wirkt beim Drücken, auch als zweiter oder dritter Finger, während ein
 anderer Druck gehalten wird. Ein AUS und der STOP des Panels beenden ein
-laufendes EIN-Halten: es endet ohne Wirkung. Das Verlassen von SERVO NODE schaltet das
+laufendes EIN-Halten: es endet ohne Wirkung. Ein Auslösen der Schiene
+beendet es ebenso und verwirft jede noch wartende Anforderung, die etwas
+einschaltet: SCHIENE EIN, das EIN eines Ports, ARM, einen Quellwechsel und
+ein Erhöhen des Sollwerts. Nach dem Auslösen schaltet nichts ohne neues
+Halten ein. Das Verlassen von SERVO NODE schaltet das
 Modul auf SAFE, wenn es ARMED ist, seine Karte wartet oder ein ARM von
 diesem Bildschirm ausging, das das Modul noch nicht beantwortet hat; Schiene und
 Ports bleiben, wie sie sind, und die Kachel des Hubs nennt sie.

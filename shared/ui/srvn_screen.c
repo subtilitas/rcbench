@@ -842,6 +842,35 @@ static void trace(const rcnode_srv_win_t *w, uint32_t now_ms)
 }
 
 /**
+ * @brief A rail trip, as an error: nothing switches on after it without a
+ *        new hold.  The running ON hold ends, a raise waiting for its hold
+ *        ends, and every queued request that switches something on goes:
+ *        RAIL and PORT ON, ARM, a SOURCE to PASS-THROUGH or BENCH, a raise
+ *        of the set point.  The OFFs, a lower set point and RESET PEAKS stay.
+ */
+static void trip_drops(void)
+{
+    if (sn.press_hold) {
+        cancel_hold();
+    }
+    sn.mv_raise = false;
+    int n = 0;
+    for (int i = 0; i < sn.qn; ++i) {
+        const srvn_req_t q = sn.q[i];
+        const bool on = q.kind == (uint8_t)SRVN_REQ_RAIL
+                        || q.kind == (uint8_t)SRVN_REQ_PORT
+                        || q.kind == (uint8_t)SRVN_REQ_ARM
+                        || q.kind == (uint8_t)SRVN_REQ_SOURCE
+                        || (q.kind == (uint8_t)SRVN_REQ_SETMV && q.on != 0u);
+        if (!on) {
+            sn.q[n++] = q;
+        }
+    }
+    sn.qn = n;
+    sn.arm_asked = false;
+}
+
+/**
  * @brief The node's refusals and a trip since the last view, in the alert
  *        band: a refusal as a notice while the screen is on top, a trip as
  *        an alert on any screen.
@@ -858,6 +887,7 @@ static void news(const srv_view_t *v)
         snprintf(text, sizeof(text), TR(SVN_TRIP), why);
         ui_router_set_alert(text);
         sn.trips = v->trips;
+        trip_drops();
     }
     if (!srvn_win(v)) {
         return;

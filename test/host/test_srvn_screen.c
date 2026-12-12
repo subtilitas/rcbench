@@ -642,6 +642,38 @@ TEST_CASE(an_off_by_another_finger_ends_every_running_on_hold)
     CHECK_EQ(next().kind, SRVN_REQ_NONE);
 }
 
+TEST_CASE(a_rail_trip_ends_the_running_hold_and_drops_the_queued_ons)
+{
+    srv_view_t v;
+    node(&v, true);
+    open(&v);
+    tap_part(SRVN_P_TAB, SRVN_TAB_POWER);
+    /* S3's ON taken and queued; a raise waiting for its hold. */
+    hold(SRVN_P_PORT, 2, UI_HOLD_S + 0.1f, 1, true);
+    tap_part(SRVN_P_MV_UP, 0);
+    /* S2's ON held; the rail trips at 1.5s; the contact stays past 2s. */
+    int x = 0, y = 0;
+    center(SRVN_P_PORT, 1, &x, &y);
+    touch(x, y, TOUCH_EVENT_DOWN, 1);
+    frames(1.5f);
+    v.trips = 1u;
+    v.f.tripped = (uint16_t)(LINK_PW_TRIP_CF(3) | LINK_PW_TRIP_RAIL);
+    srvn_screen_set_view(&v, 1100u);
+    frames(1.0f);
+    touch(x, y, TOUCH_EVENT_UP, 1);
+    ui_router_tick(DT);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);   /* no ON, queued or new */
+    ui_router_set_alert(NULL);
+    hold(SRVN_P_MV_SET, 0, UI_HOLD_S + 0.1f, 1, true);   /* no raise waits */
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
+    /* A new hold after the trip is taken again. */
+    hold(SRVN_P_PORT, 1, UI_HOLD_S + 0.1f, 1, true);
+    const srvn_req_t r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_PORT);
+    CHECK_EQ(r.on, 1u);
+    CHECK_EQ(r.a, 0x0002u);
+}
+
 TEST_CASE(a_stop_latched_during_a_hold_ends_it)
 {
     srv_view_t v;
@@ -865,6 +897,7 @@ int main(void)
     RUN(offs_are_never_dropped_and_undo_the_ons_queued);
     RUN(all_ports_off_ends_every_port_on_queued_and_owed);
     RUN(an_off_by_another_finger_ends_every_running_on_hold);
+    RUN(a_rail_trip_ends_the_running_hold_and_drops_the_queued_ons);
     RUN(a_stop_latched_during_a_hold_ends_it);
     RUN(a_channels_source_off_keeps_the_rest_of_all_pass_through);
     RUN(leaving_after_an_arm_not_yet_answered_sends_safe);

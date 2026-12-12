@@ -2693,7 +2693,10 @@ CHANNELS, PASS and POWER keep their places when more tabs come.
 Every control that switches power on is a 2s hold; every OFF acts on the
 press, also as a second or third finger while another press is held. An
 OFF, and the panel's STOP, end a running ON hold: it does not complete
-after them.
+after them. A rail trip ends it too, and drops every request still queued
+that switches something on: RAIL ON, a port's ON, ARM, a source change and
+a raise of the set point. Nothing switches on after a trip without a new
+hold.
 Leaving SERVO NODE switches the node to SAFE when it is ARMED, its card
 waits, or an ARM went out from the screen that the node has not answered; the rail and the ports stay as they are, and the hub's tile names
 them (`RAIL ON`, `PORTS ON`).
