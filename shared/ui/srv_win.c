@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "bleuart.h"
+#include "rcnode_tun.h"
 
 _Static_assert(SRV_WIN_SLICE == BLEU_EVT_DATA, "a slice is one event");
 _Static_assert(RCNODE_PKT_MAX <= SRV_WIN_SLICE, "a short packet is one slice");
@@ -58,7 +59,10 @@ bool srv_asm_feed(srv_asm_t *a, const uint8_t *data, size_t len,
     if (off != 0u) {
         return false;   /* the rest of a notification whose start is gone */
     }
-    const size_t want = rcnode_len(data[0]);
+    /* RCNODE_T_SRV_TANS names its length by its answers, byte 7. */
+    const size_t want = data[0] == RCNODE_T_SRV_TANS
+                            ? (len > 7u ? rcnode_tans_len(data[7]) : 0u)
+                            : rcnode_len(data[0]);
     if (want > SRV_WIN_SLICE && want <= sizeof(a->buf) && len == SRV_WIN_SLICE) {
         memcpy(a->buf, data, len);
         a->have = (uint8_t)len;

@@ -25,6 +25,11 @@ The arm chip identifies the outputs enabled by switching to ARMED:
 | ARMED MOTOR | the throttle outputs, from MOTOR & ESC's ARM or a stick run on its PROGRAM; no surface and no programming port |
 | ARMED SERVO | the surfaces and a pulsing PROG PORT, from SERVO; no throttle output |
 | ARMED | every bound output, on an IOmcu older than protocol 4.18 |
+| ARMED MOTOR + NODE | the local outputs as above, and the servo node's: its frame reads ARMED or a switch to it |
+| ARMED NODE | the servo node's outputs alone: ARM NODE, the local bench SAFE |
+| CONFIRM ON NODE (amber) | none yet: the servo node's card waits for its 2s hold |
+| NODE LOST | in place of STOP, when the latched STOP is an error of the servo node |
+| NODE RAIL ON, NODE PORT ON (amber) | the bench SAFE and the servo node's rail, or a port of it alone, on |
 
 STOP works on every screen. It switches to SAFE and latches, as an emergency
 stop button does: STOP then reads `STOPPED` over `HOLD 2s TO RESET` in a

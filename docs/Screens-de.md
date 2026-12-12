@@ -27,6 +27,11 @@ Der Arm-Chip nennt die Ausgänge, die beim Wechsel auf ARMED aktiv werden:
 | ARMED MOTOR | die Gas-Ausgänge, durch ARM auf MOTOR & ESC oder einen Stick-Lauf unter PROGRAMMIEREN; kein Ruder und kein Programmierport |
 | ARMED SERVO | die Ruder und ein pulsender PROG-PORT, aktiviert auf SERVO; kein Gas-Ausgang |
 | ARMED | alle zugeordneten Ausgänge, bei einem IOmcu älter als Protokoll 4.18 |
+| ARMED MOTOR + MODUL | die lokalen Ausgänge wie oben und die des Servomoduls: sein Rahmen meldet ARMED oder den Wechsel dorthin |
+| ARMED MODUL | nur die Ausgänge des Servomoduls: MODUL SCHARF, der lokale Prüfstand SAFE |
+| AM MODUL HALTEN (gelb) | noch keine: die Karte des Servomoduls wartet auf ihr 2s Halten |
+| MODUL WEG | statt STOP, wenn der eingerastete STOP ein Fehler des Servomoduls ist |
+| MODUL SCHIENE EIN, MODUL PORT EIN (gelb) | der Prüfstand SAFE und Schiene oder nur ein Port des Servomoduls eingeschaltet |
 
 STOP wirkt auf jeder Seite. Ein Druck schaltet den Prüfstand auf SAFE und
 rastet wie ein Not-Aus-Taster ein. STOP zeigt dann `GESTOPPT` über

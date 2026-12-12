@@ -8,6 +8,39 @@ history is in git.
 
 ### Added
 
+- The panel reads and writes the servo node's IOmcu through the page
+  tunnel, on a task of its own (`rio`), never on the control task. The
+  `blec` task sends one job of up to 144 link frames at a time as SRV_TUN
+  writes of 18 frames, each in a KEEPALIVE's slot with that KEEPALIVE's
+  flags and clock, and only while the control task passes and the stream
+  runs. No answer 1000ms after the acknowledged write is a TIMEOUT; BUSY
+  goes again for up to 1000ms; DROPPED, REFUSED, CLOSED and NO ANSWER
+  are never sent again; a STOP keeps a write not yet sent back. In a
+  session (a programmer, a bind or a power write) a TIMEOUT, NO ANSWER,
+  link end or lasting BUSY is an error: `SERVO NODE SESSION CUT: NO ANSWER
+  IN 1000ms. SWITCHED TO SAFE, ALL OUTPUTS OFF`, both IOmcus SAFE. The
+  snapshot of the node's IOmcu (IDENTITY, CATALOGUE, OUTPUTS, CHAN_CFG and
+  their _HI pages, PROG) is read every 1000ms; its timeouts are no error,
+  it goes stale at 2500ms. The link code runs over it unchanged through a
+  batch port (`link_batch_port()`): one job per call.
+- One bench state across the panel's IOmcu and the servo node's
+  (`shared/safety/bench_pair.c`, `firmware/panel/main/panel_pair.c`).
+  Every ARM of the node goes through it, whoever asks: one SRV_ARM a 2s
+  hold, the node first, the local arm after the node's ARMED, a node
+  ARMED while the local bench is ARMED refused (`DISARM FIRST`), a local
+  run added to a node ARMED alone. The node's card is given up at 11000ms.
+  Every switch to SAFE takes both in one control-task pass. A STOP, PANEL
+  LOST, IOmcu loss, ARM FAILED, trip or fault on the node while it drives,
+  and a node ARMED without the panel's ARM, are errors of the panel: STOP
+  latched, every output off. The arm chip reads `ARMED MOTOR + NODE`,
+  `ARMED NODE`, `CONFIRM ON NODE` and `NODE LOST` from the node's frame.
+  A run's rail and ports go on after both IOmcus are ARMED, never over
+  6000mV, and must read RUN under 3000ms after the acknowledged ON; a
+  measuring run's channel packets may come late (150ms, 250ms at 10 a
+  second) once in 10000ms. The panel sends SRV_ACCEPT (0x23) for the
+  node's accept card. SAFE NODE acts on its press for every contact and
+  ends an ARM hold of another contact. A SAFE bench with the node's rail
+  or a port on reads `NODE RAIL ON` or `NODE PORT ON`.
 - `hardware/mechanical/models/parts/kst_a20_4515.step`: the KST A20-4515
   servo measured in KST's STEP file, with its print, 8 screws, 3 wires and
   plug (98 solids, 122.3 x 20.0 x 46.0mm), and its render
@@ -251,6 +284,9 @@ history is in git.
   with an M10 nut and washer; the spinner's blade openings move with
   it; 343 solids instead of 341. `parts/propeller_21x10e.step` moves
   with the hub. Renders `renders/parts/extra_2m_*.png` redrawn.
+- CI gives the host suite coverage job 30min, not 20min, and the cppcheck
+  job 45min, not 30min. On 2026-12-12 coverage ran 15min to over 20min and
+  cppcheck 7min to over 30min on GitHub's runners.
 - The ADXL345 balance node runs its SPI bus at 2MHz, not 5MHz, the lowest
   clock the data sheet gives for the 3,200Hz rate. The sensor lead may be up
   to 50cm of twisted-pair Ethernet cable (Cat 5e), with SCLK and SDO each

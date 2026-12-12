@@ -146,6 +146,7 @@ void publish_throttle_ramp(void)
 #include "fw_trial.h"
 #include "panel_blec.h"
 #include "panel_ang.h"
+#include "panel_rio.h"
 #include "panel_srv.h"
 #include "panel_bal.h"
 #include "panel_devupd.h"
@@ -1091,6 +1092,8 @@ void app_main(void)
     panel_print_start();
     panel_ang_start();
     panel_srv_start();
+    /* The servo node's IOmcu through the page tunnel, on its own task. */
+    panel_rio_start();
     panel_blec_start();
     /* The QR scanner's task: UART1 on IO4 and IO5 while SETUP's Scanner
      * row is ON. */

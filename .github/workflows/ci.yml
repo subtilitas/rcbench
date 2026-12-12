@@ -118,7 +118,7 @@ jobs:
     name: Host suite coverage
     if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
 
@@ -624,7 +624,7 @@ jobs:
   cppcheck:
     name: cppcheck
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       # cppcheck is built from the official source archive of this tag;
       # tools/install_cppcheck.sh stops when the SHA-256 differs.

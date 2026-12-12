@@ -3140,6 +3140,32 @@ je Richtung, eine Antwort nach 48ms und nach 50ms, verlorene Antworten,
 Rauschen, das den Ring während des Stillstands überrundet, mit und ohne
 0x00 am Ende, und den Überlauf der 32-Bit-Millisekunden.
 
+### Der Seitentunnel des Servomoduls
+
+Das Panel erreicht den IOmcu des Remote-Servomoduls ohne eigene Leitung:
+das Modul führt die Link-Frames des Panels auf seinem UART aus und
+beantwortet sie über Bluetooth LE ([Der Seitentunnel](Nodes-servo-de.md#der-seitentunnel),
+[Der Seitentunnel des Panels](Nodes-servo-de.md#der-seitentunnel-des-panels)).
+Die Frames sind die CAN-Frames oben, je 13 Bytes (Identifier 4, DLC 1,
+Daten 8), bis zu 18 in einem SRV_TUN-Write.
+
+| | CAN (der lokale IOmcu) | Der Seitentunnel (der IOmcu des Moduls) |
+| --- | --- | --- |
+| Aufrufer | der Control-Task, alle 5ms | der Task `rio` des Panels; der Control-Task wartet nie auf ihn |
+| Port | `exchange`: eine Anfrage, ihre Antwort-Frames, wie sie ankommen | `link_batch_port()`: alle Frames eines Aufrufs in einem Auftrag (`link_batch_exchange()`) |
+| Ein Write von 32 Registern | 8 Anfragen zu 4, jede bestätigt vor der nächsten (`link_write_acked()`) | 1 Auftrag zu 8 Frames; das Modul führt sie einzeln aus und hört beim ersten NACK auf |
+| Ein Read von 32 Registern | eine Anfrage zu 16 und ein `READ_HELD` zu 16, ein Stand der Seite (`link_read_split()`) | 8 Reads zu 4 in einem Auftrag, im Modul nacheinander: kein einziger Stand der Seite |
+| Austauschnummern, Wiederholung nach 50ms | ab 4.37 | die eigenen des Moduls auf seinem UART; die Frames des Panels tragen die Nummer des Hosts zurück und werden vom Panel nie wiederholt |
+| Keine Antwort | 1000ms, die Anfrage aufgegeben | 1000ms ab dem bestätigten Write: TIMEOUT |
+| Write-Filter | keiner | die Liste des Moduls; ARM, THROTTLE und CLEAR von CONTROL, POWER, SUPPLY, PASS, SERVO, CHANNELS und jede Seite außerhalb der Liste sind REFUSED |
+
+Die Antworten gehen durch `link_host_accept()` wie die Antwort-Frames auf
+CAN, also gibt derselbe Link-Code (`bind_link.c`, `kst_link.c` und die
+anderen) über beide Transporte dasselbe ACK, DATA oder NACK zurück.
+`test_link_port_batch` prüft das für Writes und Reads von 1 bis 32
+Registern, ein NACK an einem mittleren Frame, eine Ablehnung an einem
+späteren Frame eines Reads und Antworten, die ausgehen.
+
 ### Budget
 
 Ein Poll der Bench-Page ist ein Anfrage-Frame und vier Daten-Frames (13
