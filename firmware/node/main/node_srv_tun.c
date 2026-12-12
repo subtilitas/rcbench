@@ -121,6 +121,11 @@ bool ntun_take(ntun_t *t, const rcnode_tun_t *b, rcnode_tans_t *end)
     return true;
 }
 
+bool ntun_live(const ntun_t *t, uint8_t gen)
+{
+    return t != NULL && t->busy && t->gen == gen;
+}
+
 bool ntun_drop(ntun_t *t, rcnode_tans_t *end)
 {
     if (!t->busy) {

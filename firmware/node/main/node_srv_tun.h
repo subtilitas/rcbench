@@ -131,6 +131,16 @@ unsigned ntun_pump(ntun_t *t, bool live, bool stop, const rcnode_tun_t *in,
                    rcnode_tans_t end[2]);
 
 /**
+ * @brief Whether the batch an exchange belongs to still stands: the
+ *        exchange of a dropped batch is given up, before its send and while
+ *        it waits, so it never writes the IOmcu after its DROPPED.
+ * @param t   The tunnel; NULL is not.
+ * @param gen The tunnel's gen when the exchange started.
+ * @return true while that batch is in flight.
+ */
+bool ntun_live(const ntun_t *t, uint8_t gen);
+
+/**
  * @brief Run the batch's next frame.
  * @param t   The tunnel.
  * @param ops The node's side.

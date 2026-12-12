@@ -132,6 +132,7 @@ static uint8_t         s_pw_seq;     /**< s_pw's end.seq last put into the view 
 static atomic_uint     s_pw_off_req; /**< the screen's OFFs posted: NODE_SRV_PW_RAIL, port bits */
 static bool            s_noretry;    /**< the exchange is sent once: an ON */
 static bool            s_until_on;   /**< s_until holds for the exchange */
+static bool          (*s_xlive)(void); /**< a tunnel exchange's batch stands; NULL none */
 static uint32_t        s_until;      /**< no retry after this ms: a CMD's deadline */
 static uint8_t         s_frame_ev;   /**< NODE_SRV_EV_* since the last RCNODE_T_SRV */
 static uint32_t        s_frame_ms;   /**< when the last RCNODE_T_SRV went */
@@ -313,30 +314,6 @@ void node_srv_link_sum(node_srv_sum_t *out)
     out->run_pulses = s_view.run_pulses;
     out->beats = s_view.beats;
     taskEXIT_CRITICAL(&s_view_mux);
-}
-
-/**
- * @brief Log the events the policy collected.
- * @param ev NODE_SRV_EV_* bits.
- */
-static void log_events(uint8_t ev)
-{
-    static const struct {
-        uint8_t     bit;
-        const char *text;
-    } k_ev[] = {
-        { NODE_SRV_EV_STOP, "STOP taken: all outputs off" },
-        { NODE_SRV_EV_KA_LOST, "PANEL LOST: no KEEPALIVE for 300ms, all outputs off" },
-        { NODE_SRV_EV_BLE_LOST, "PANEL LOST: Bluetooth LE disconnected, all outputs off" },
-        { NODE_SRV_EV_IOMCU_LOST, "IOMCU LOST: no answer for 1000ms" },
-        { NODE_SRV_EV_ARM_FAILED, "ARM failed: SAFE" },
-        { NODE_SRV_EV_ARMED, "ARMED" },
-    };
-    for (size_t k = 0; k < sizeof k_ev / sizeof k_ev[0]; ++k) {
-        if ((ev & k_ev[k].bit) != 0u) {
-            ESP_LOGW(NODE_TAG, "srv: %s", k_ev[k].text);
-        }
-    }
 }
 
 /**
@@ -535,7 +512,7 @@ static void pump(void)
         beats = 1u;
     }
     const uint8_t taken = node_srv_pol_events(&s_pol);
-    log_events(taken);
+    node_srv_log_events(taken);
     s_frame_ev |= taken | ask_end;
     taskENTER_CRITICAL(&s_view_mux);
     s_view.pol = s_pol;
@@ -600,7 +577,8 @@ static bool xchg(void *ctx, link_host_t *h, const link_msg_t *req,
 {
     (void)ctx;
     pump();
-    if (!node_srv_pol_keep(&s_pol, &s_out, s_xkind, s_xarm, s_xthr)) {
+    if (!node_srv_pol_keep(&s_pol, &s_out, s_xkind, s_xarm, s_xthr)
+        || (s_xlive != NULL && !s_xlive())) {
         link_host_abandon(h);
         count(&s_view.preempted);
         return false;
@@ -645,7 +623,10 @@ static bool xchg(void *ctx, link_host_t *h, const link_msg_t *req,
             return true;
         }
         pump();
-        if (!node_srv_pol_keep(&s_pol, &s_out, s_xkind, s_xarm, s_xthr)) {
+        if (!node_srv_pol_keep(&s_pol, &s_out, s_xkind, s_xarm, s_xthr)
+            || (s_xlive != NULL && !s_xlive())) {
+            /* A tunnel batch dropped by the pump takes its exchange with
+             * it: no repeat goes after its DROPPED. */
             link_host_abandon(h);
             count(&s_view.preempted);
             return false;
@@ -1099,14 +1080,17 @@ uint8_t node_srv_link_write_until(uint8_t page, uint8_t off, uint8_t n,
     return res;
 }
 
-ntun_x_t node_srv_link_xchg(const link_msg_t *req, link_msg_t *reply)
+ntun_x_t node_srv_link_xchg(const link_msg_t *req, link_msg_t *reply,
+                            bool (*live)(void))
 {
     const uint32_t given = s_view.preempted;
     s_xkind = NODE_SRV_X_READ;
+    s_xlive = live;
     const bool a = req->op == LINK_OP_WRITE
         ? link_write_acked(&s_host, &k_port, req->page, req->offset, req->count,
                            req->regs, reply)
         : link_read_window(&s_host, &k_port, req->page, req->offset, req->count, reply);
+    s_xlive = NULL;
     if (a) {
         return NTUN_X_ANSWERED;
     }

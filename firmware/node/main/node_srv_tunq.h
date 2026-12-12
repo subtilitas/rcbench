@@ -25,13 +25,19 @@ extern "C" {
  * @brief One tunnelled request as the node's own exchange: a WRITE through
  *        link_write_acked(), a READ through link_read_window(), given way
  *        as a poll read is.
+ *        The exchange asks @p live after each pump, before it sends and
+ *        while it waits: a batch dropped meanwhile (a STOP, the link's end,
+ *        the all-off writes) gives the exchange up, unsent or unrepeated.
  * @param req   The request: one frame's READ or WRITE.
  * @param reply Receives the answer.
+ * @param live  Whether the exchange's batch still stands (ntun_live());
+ *              NULL always.
  * @return NTUN_X_ANSWERED, NTUN_X_NO_ANSWER, or NTUN_X_GAVE_WAY when the
  *         exchange gave way to CONTROL, the screen's OFF or the all-off
- *         writes.
+ *         writes, or its batch was dropped.
  */
-ntun_x_t node_srv_link_xchg(const link_msg_t *req, link_msg_t *reply);
+ntun_x_t node_srv_link_xchg(const link_msg_t *req, link_msg_t *reply,
+                            bool (*live)(void));
 
 /* ----------------------------------------------------- node_srv_tunq.c */
 

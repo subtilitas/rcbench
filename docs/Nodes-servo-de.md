@@ -482,7 +482,7 @@ Jeder Frame wird geprüft, wenn er an der Reihe ist:
 
 | Ereignis | Ergebnis |
 | --- | --- |
-| ein STOP (auch ein zweiter STOP auf einer gestoppten Verbindung), offene Aus-Schreibvorgänge, das Ende der Verbindung | der laufende und ein wartender Stapel enden als DROPPED 3, mit den zuvor beantworteten Frames |
+| ein STOP (auch ein zweiter STOP auf einer gestoppten Verbindung), offene Aus-Schreibvorgänge, das Ende der Verbindung | der laufende und ein wartender Stapel enden als DROPPED 3, mit den zuvor beantworteten Frames; der Austausch des laufenden Frames wird vor dem Senden oder Wiederholen aufgegeben, kein Write des Stapels erreicht den IOmcu nach seinem DROPPED |
 | ein SRV_TUN mit STOP-Flag | sein STOP hält; der Stapel endet als DROPPED 3, n 0, und keiner seiner Frames läuft |
 | ein SRV_TUN, während ein Stapel wartet oder läuft | BUSY 4, n 0; der erste Stapel läuft weiter |
 

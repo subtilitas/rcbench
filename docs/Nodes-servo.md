@@ -456,7 +456,7 @@ comes:
 
 | Event | Result |
 | --- | --- |
-| a STOP (a second STOP on a stopped link included), the all-off writes owed, the link's end | the batch in flight and one waiting end as DROPPED 3, with the frames answered before |
+| a STOP (a second STOP on a stopped link included), the all-off writes owed, the link's end | the batch in flight and one waiting end as DROPPED 3, with the frames answered before; the exchange of the frame in flight is given up before it is sent or repeated, so no write of the batch reaches the IOmcu after its DROPPED |
 | an SRV_TUN with the STOP flag | its STOP latches; the batch ends DROPPED 3, n 0, and none of its frames runs |
 | an SRV_TUN while a batch waits or runs | BUSY 4, n 0; the first batch runs on |
 

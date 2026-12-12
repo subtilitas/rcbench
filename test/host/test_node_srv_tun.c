@@ -31,6 +31,9 @@ typedef enum {
     DO_SILENT,     /**< no answer */
     DO_GIVE_WAY,   /**< given up for CONTROL or the screen's OFF */
     DO_DROP,       /**< the pump drops the batch during the exchange */
+    DO_DROP_LIVE,  /**< the pump drops it at the link's end, and the
+                        exchange asks ntun_live() as node_srv_link_xchg()
+                        does before it sends */
 } fake_do_t;
 
 /** @brief The fake node: the clock, the gates and a script per exchange. */
@@ -44,14 +47,28 @@ static struct {
     link_msg_t req[32];      /**< the requests as the node sent them */
     ntun_t    *tun;          /**< for DO_DROP */
     rcnode_tans_t dropped;   /**< DO_DROP's answer */
+    unsigned   applied;      /**< writes that reached the fake IOmcu */
+    unsigned   drop_ends;    /**< answers the pump gave at DO_DROP_LIVE */
 } s_f;
 
 static ntun_x_t fake_xchg(void *ctx, const link_msg_t *req, link_msg_t *reply)
 {
     (void)ctx;
     const unsigned k = s_f.calls++;
+    const uint8_t gen = s_f.tun->gen;   /* as ops_xchg() keeps it */
     s_f.req[k] = *req;
     s_f.now += s_f.took[k];
+    if (s_f.script[k] == DO_DROP_LIVE) {
+        rcnode_tans_t ends[2];
+        s_f.drop_ends += ntun_pump(s_f.tun, false, false, NULL, ends);
+        s_f.dropped = ends[0];
+    }
+    if (!ntun_live(s_f.tun, gen)) {
+        return NTUN_X_GAVE_WAY;          /* given up: nothing sent */
+    }
+    if (req->op == LINK_OP_WRITE) {
+        ++s_f.applied;
+    }
     switch (s_f.script[k]) {
     case DO_SILENT:
         return NTUN_X_NO_ANSWER;
@@ -474,6 +491,68 @@ TEST_CASE(a_second_batch_while_one_runs_is_busy)
     CHECK_EQ(t.ends[RCNODE_TUN_BUSY], 1u);
 }
 
+/* A batch of writes dropped at the link's end during its third exchange:
+ * that exchange is given up before it sends, so no write lands after the
+ * DROPPED; the answer goes once, and nothing of it runs again. */
+static rcnode_tun_t writes(uint8_t n)
+{
+    rcnode_tun_t b;
+    memset(&b, 0, sizeof b);
+    b.tag = 43u;
+    b.n = n;
+    for (unsigned k = 0; k < n; ++k) {
+        b.f[k] = frame(LINK_OP_WRITE, LINK_PAGE_OUTPUTS, (uint8_t)(4u * k), 4u, 0u);
+    }
+    return b;
+}
+
+TEST_CASE(a_dropped_batch_writes_nothing_after_its_drop)
+{
+    ntun_t t;
+    rcnode_tans_t end;
+    fake_reset(&t);
+    CHECK(!ntun_live(NULL, 0u));
+    CHECK(!ntun_live(&t, t.gen));          /* idle */
+    rcnode_tun_t b = writes(6u);
+    s_f.script[2] = DO_DROP_LIVE;
+    CHECK(ntun_take(&t, &b, &end));
+    const uint8_t gen = t.gen;
+    CHECK(ntun_live(&t, gen));
+    CHECK(!ntun_live(&t, (uint8_t)(gen + 1u)));
+    CHECK_EQ(run(&t, &end), NTUN_IDLE);
+    CHECK_EQ(s_f.applied, 2u);             /* frames 0 and 1, not 2 */
+    CHECK_EQ(s_f.calls, 3u);
+    CHECK_EQ(s_f.drop_ends, 1u);
+    CHECK_EQ(s_f.dropped.status, RCNODE_TUN_DROPPED);
+    CHECK_EQ(s_f.dropped.n, 2u);
+    CHECK(!ntun_live(&t, gen));
+    CHECK_EQ(t.ends[RCNODE_TUN_DROPPED], 1u);
+    CHECK_EQ(t.ends[RCNODE_TUN_NO_ANSWER], 0u);
+    CHECK_EQ(ntun_work(&t, &k_ops, &end), NTUN_IDLE);
+    /* At the first frame: nothing written at all. */
+    fake_reset(&t);
+    s_f.script[0] = DO_DROP_LIVE;
+    CHECK(ntun_take(&t, &b, &end));
+    CHECK_EQ(run(&t, &end), NTUN_IDLE);
+    CHECK_EQ(s_f.applied, 0u);
+    CHECK_EQ(s_f.dropped.n, 0u);
+    /* gen wraps: the exchange of the batch before the wrap still ends. */
+    fake_reset(&t);
+    t.gen = 0xFEu;
+    s_f.script[1] = DO_DROP_LIVE;
+    CHECK(ntun_take(&t, &b, &end));
+    CHECK_EQ(t.gen, 0xFFu);
+    CHECK_EQ(run(&t, &end), NTUN_IDLE);
+    CHECK_EQ(t.gen, 0x00u);
+    CHECK_EQ(s_f.applied, 1u);
+    /* A new batch after the drop runs whole. */
+    fake_reset(&t);
+    CHECK(ntun_take(&t, &b, &end));
+    CHECK_EQ(run(&t, &end), NTUN_END);
+    CHECK_EQ(end.status, RCNODE_TUN_DONE);
+    CHECK_EQ(s_f.applied, 6u);
+}
+
 TEST_CASE(a_second_stop_on_a_stopped_link_drops_the_batch)
 {
     ntun_t t;
@@ -654,6 +733,7 @@ int main(void)
     RUN(an_answer_at_999ms_is_taken_and_at_1000ms_is_not);
     RUN(a_stop_the_all_off_writes_or_the_links_end_drop_the_batch);
     RUN(a_second_batch_while_one_runs_is_busy);
+    RUN(a_dropped_batch_writes_nothing_after_its_drop);
     RUN(a_second_stop_on_a_stopped_link_drops_the_batch);
     RUN(a_batch_with_the_stop_flag_never_runs);
     RUN(the_pump_drops_at_the_links_end_and_answers_busy);
