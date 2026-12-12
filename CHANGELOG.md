@@ -154,6 +154,12 @@ history is in git.
 
 ### Changed
 
+- `hardware/mechanical/models/parts/extra_2m.step`: the propeller is the
+  detailed `propeller_21x10e`, its hub seated on the spinner backplate
+  (hub middle at x -466.35 instead of -484), on the prop adapter's shaft
+  with an M10 nut and washer; the spinner's blade openings move with
+  it; 343 solids instead of 341. `parts/propeller_21x10e.step` moves
+  with the hub. Renders `renders/parts/extra_2m_*.png` redrawn.
 - The German pronunciation page `sprechtext/` moved to the private Videos
   repository, which publishes it at
   <https://subtilitas.github.io/Videos/sprechtext/>. The Pages site of
