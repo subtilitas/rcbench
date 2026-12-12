@@ -13,6 +13,7 @@
  */
 #include "node.h"
 #include "node_srv_chan.h"
+#include "node_srv_subq.h"
 #include "node_srv_win.h"
 
 #include <stdatomic.h>
@@ -49,6 +50,11 @@ void node_srv_chan_init(void)
 {
     nsw_init(&s_win);
     s_q = xQueueCreate(NSW_FIFO, sizeof(nsw_op_t));
+}
+
+void node_srv_chan_end(uint8_t op, uint8_t res, uint8_t why)
+{
+    nsw_end(&s_win, op, res, why);
 }
 
 void node_srv_post_chan(const rcnode_ctl_t *c)

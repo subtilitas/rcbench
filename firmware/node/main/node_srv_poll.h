@@ -260,6 +260,14 @@ uint32_t node_srv_screen_rows(uint16_t hardware, uint16_t minor, uint32_t absent
  */
 void node_srv_view_forget(node_srv_view_t *v, uint32_t need);
 
+/**
+ * @brief Row @p row read (or found absent): its bit set in read_rows and
+ *        cleared in stale_rows.
+ * @param v   The view.
+ * @param row The row; NODE_SRV_ROW_NONE does nothing.
+ */
+void node_srv_view_took_row(node_srv_view_t *v, node_srv_row_t row);
+
 /** @brief POWER's period on board 4 from protocol 4.44, ms: F8's pause
  *         request reaches the display within it and one exchange, inside
  *         the 20ms F8 allows the link. */

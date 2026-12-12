@@ -71,6 +71,7 @@ SOURCES = [
     "protocols/rcnode/rcnode_cfg.c",
     "protocols/rcnode/rcnode_ang.c",
     "protocols/rcnode/rcnode_srv.c",
+    "protocols/rcnode/rcnode_sub.c",
     "shared/sense/ina228.c",
     "shared/sense/sense_bus.c",
     "shared/sense/tmp1075.c",
