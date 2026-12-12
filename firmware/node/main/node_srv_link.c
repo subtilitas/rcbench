@@ -1214,7 +1214,10 @@ static void srv_task(void *arg)
             }
             continue;
         }
-        if (node_srv_chan_work(now_ms()) || node_srv_tunq_work() || node_srv_subq_work()) {
+        /* After a subscription read a due regular row (any but
+         * NODE_SRV_ROW_NONE, -1) takes the next turn: nsub_give_way(). */
+        if (node_srv_chan_work(now_ms()) || node_srv_tunq_work()
+            || node_srv_subq_work(node_srv_poll_next(&s_poll, now_ms(), s_out.status_fast) >= 0)) {
             continue;
         }
         if ((s_view.read_rows & (1u << NODE_SRV_ROW_POWER)) != 0u

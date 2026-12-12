@@ -581,7 +581,10 @@ Ein SRV_SUB für einen laufenden Slot ersetzt ihn. Die Lesevorgänge gehen
 einer je Runde des Tasks `srv`, nach dem Frame des Seitentunnels, der am
 längsten überfällige Slot zuerst, und weichen CONTROL, dem AUS des
 Bildschirms und den Aus-Schreibvorgängen wie die Lesevorgänge der
-Abfrage. Ein Central nimmt eine Seite nach 2 Perioden und 100ms als
+Abfrage. Nach einem Lesevorgang nimmt eine fällige Zeile der regulären
+Abfrage die nächste Runde: ein Slot, dessen Lesevorgang nach 1000ms
+abläuft, ist sofort wieder fällig und hielte sonst POWER, die Telemetrie
+und die Zeilen der Belegung zurück. Ein Central nimmt eine Seite nach 2 Perioden und 100ms als
 veraltet (`rcnode_page_stale_ms()`): 200ms bei Periode 1, 2100ms bei
 Periode 20.
 

@@ -549,7 +549,10 @@ radio each time. The node holds 4 slots. The layout is in
 An SRV_SUB for a running slot replaces it. The reads go one a turn of the
 `srv` task, after the page tunnel's frame, the slot most overdue first,
 and give way to CONTROL, the screen's OFF and the all-off writes as the
-poll's reads do. A central takes a page as stale at 2 periods and 100ms
+poll's reads do. After a read, a row of the regular poll that is due
+takes the next turn: a slot whose read times out at 1000ms is due again
+at once and would otherwise hold POWER, the telemetry and the binding
+rows back. A central takes a page as stale at 2 periods and 100ms
 (`rcnode_page_stale_ms()`): 200ms at period 1, 2100ms at period 20.
 
 Load, computed and not measured: BENCH (13 registers) and SENSE (14) at

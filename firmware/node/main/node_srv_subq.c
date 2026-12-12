@@ -169,9 +169,9 @@ static uint32_t ops_now(void *ctx)
 /** @brief The subscriptions' side of the node. */
 static const nsub_ops_t k_ops = { ops_read, ops_now, NULL };
 
-bool node_srv_subq_work(void)
+bool node_srv_subq_work(bool poll_due)
 {
-    if (!s_started) {
+    if (!s_started || nsub_give_way(&s_sub, poll_due)) {
         return false;
     }
     rcnode_page_t pk;

@@ -17,7 +17,11 @@
  * | the link's end | every slot ends; nothing is pushed |
  *
  * nsub_work() reads one slot per call, the one most overdue, so the
- * task's other work goes between two reads.  Every time is a 32-bit ms
+ * task's other work goes between two reads.  After a read the next turn
+ * goes to the regular poll when one of its rows is due (nsub_give_way()):
+ * a slot whose read times out (1000ms, over its period) is due again at
+ * once and would otherwise hold POWER, the telemetry and the binding rows
+ * back for as long as it times out.  Every time is a 32-bit ms
  * clock; every comparison holds across its wrap.
  *
  * SPDX-License-Identifier: MIT
@@ -67,6 +71,7 @@ typedef struct {
     uint32_t    reads;   /**< reads answered with DATA, modulo 2^32 */
     uint32_t    missed;  /**< reads unanswered or given way */
     uint32_t    nacks;   /**< reads refused */
+    bool        yield;   /**< a read ran since the regular poll's last turn */
 } nsub_t;
 
 /** @brief What nsub_work() did. */
@@ -107,6 +112,15 @@ bool nsub_take(nsub_t *s, const rcnode_ctl_t *c, bool accepted, uint32_t now,
  * @return 0 to 3; -1 when none is due.
  */
 int nsub_next(const nsub_t *s, uint32_t now);
+
+/**
+ * @brief Whether this turn goes to the regular poll instead: after a read,
+ *        once, when a regular row is due.
+ * @param s        The subscriptions.
+ * @param poll_due A row of the regular poll is due (node_srv_poll_next()).
+ * @return true to skip nsub_work() this turn.
+ */
+bool nsub_give_way(nsub_t *s, bool poll_due);
 
 /**
  * @brief Read the slot most overdue and say what to push.

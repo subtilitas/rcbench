@@ -73,10 +73,12 @@ void node_srv_post_sub(const rcnode_ctl_t *c);
 void node_srv_subq_pump(node_srv_pol_t *p, bool ble_up, bool accepted, uint32_t now);
 
 /**
- * @brief The task's turn: the read of the slot most overdue, pushed.
+ * @brief The task's turn: the read of the slot most overdue, pushed; after
+ *        a read, the turn goes to a due regular row first (nsub_give_way()).
+ * @param poll_due A row of the regular poll is due.
  * @return true when a read ran.
  */
-bool node_srv_subq_work(void);
+bool node_srv_subq_work(bool poll_due);
 
 #ifdef __cplusplus
 }
