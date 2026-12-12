@@ -57,6 +57,7 @@
 #include "render_hitec.h"
 #include "sense_link.h"
 #include "settings.h"
+#include "wireless_srv.h"
 #include "sense_limit_link.h"
 #include "sensors_pane.h"
 #include "sensors_rows.h"
@@ -5262,6 +5263,16 @@ static void pose_servo_views(ui_screen_id_t id, const char *view)
              * the servo output bound on PWM04. */
             if (strcmp(view, "servo-port-rbmod") == 0) {
                 prog_choice_set_far_minor(LINK_MINOR_CARRIER_PWM);
+            }
+            /* With SERVO NODE ON and a board 4 node linked: NODE S1 to
+             * S9 beside the local entries. */
+            if (strcmp(view, "servo-port-node") == 0) {
+                static srv_view_t nv;
+                memset(&nv, 0, sizeof(nv));
+                nv.fresh = true;
+                nv.f.board = (uint8_t)OUTBIND_BOARD_RSN9;
+                settings_set(SET_SNODE_EN, 1.0f);
+                wireless_pane_set_srv(&nv);
             }
             tap(SV_PORT_X, UI_BAND_H + SV_PORT_Y);
         } else if (strcmp(view, "servo-run") == 0

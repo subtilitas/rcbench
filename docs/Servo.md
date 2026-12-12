@@ -2627,6 +2627,17 @@ walk 40ms`) and each take in a servo's folder with its time in us. Not
 measured: the walk of 1,000 id folders and the create time in a folder of
 999 runs of one kind.
 
+## Servo node ports as the target
+
+SERVO's PORT list names the servo node's ports `NODE S1` to `NODE S9`
+while SERVO NODE is ON in SETUP > WIRELESS. A pick needs a linked node
+whose IOmcu is board 4; a board 3 node's ports are not offered here. The
+SERVO function screens drive local ports only: on a node target ARM is
+refused with the reason, and the target stays the node port, never the
+local outputs. The node's channels are driven on the SERVO NODE screen.
+[Screens](Screens.md#servo) has the list, the refusals and the port
+names.
+
 ## Prerequisites
 
 Current sensing on the servo rail. The limit search reads the INA3221

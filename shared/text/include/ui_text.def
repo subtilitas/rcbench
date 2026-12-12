@@ -12283,16 +12283,50 @@ UI_OPTION("TIME", "ZEIT")
 UI_OPTION("MOVES", "BEWEGUNGEN")
 UI_OPTIONS_END(servo_len_by)
 
-/* What the SERVO tester drives: the standard servo outputs, or
- * programming port n as PORT n.  A value stored as PROG PORT (1) before
- * there were four reads as PORT 1. */
+/* What the SERVO tester drives: the standard servo outputs, programming
+ * port n as PORT n, or the servo node's port Sk as NODE Sk (5 to 13,
+ * port_ref.h).  A value stored as PROG PORT (1) before there were four
+ * reads as PORT 1. */
 UI_OPTIONS(servo_target)
 UI_OPTION("OUTPUTS", "OUTPUTS")
 UI_OPTION("PORT 1", "PORT 1")
 UI_OPTION("PORT 2", "PORT 2")
 UI_OPTION("PORT 3", "PORT 3")
 UI_OPTION("PORT 4", "PORT 4")
+UI_OPTION("NODE S1", "MODUL S1")
+UI_OPTION("NODE S2", "MODUL S2")
+UI_OPTION("NODE S3", "MODUL S3")
+UI_OPTION("NODE S4", "MODUL S4")
+UI_OPTION("NODE S5", "MODUL S5")
+UI_OPTION("NODE S6", "MODUL S6")
+UI_OPTION("NODE S7", "MODUL S7")
+UI_OPTION("NODE S8", "MODUL S8")
+UI_OPTION("NODE S9", "MODUL S9")
 UI_OPTIONS_END(servo_target)
+
+/* Port references (port_ref.h, servo_node_target.h): a servo node port's
+ * compact name (8 cells formatted, 9 as the template: the port list's
+ * keys, the footer, the PORT button), its full name with the node board's
+ * GPIO (21 cells formatted, 22 as the template: a READY card's value), and the lines that refuse a pick or ARM on one, in the
+ * alert band (94 cells). */
+UI_TEXT(PREF_NODE, 9,
+    "NODE S%u",
+    "MODUL S%u")
+UI_TEXT(PREF_NODE_FULL, 22,
+    "SERVO NODE S%u GPIO %u",
+    "SERVOMODUL S%u GPIO %u")
+UI_TEXT(PREF_NODE_FULL_NOPIN, 22,
+    "SERVO NODE S%u",
+    "SERVOMODUL S%u")
+UI_TEXT(PREF_NO_NODE, 94,
+    "%s: NO SERVO NODE LINKED",
+    "%s: KEIN SERVOMODUL VERBUNDEN")
+UI_TEXT(PREF_NOT_BOARD, 94,
+    "%s: ONLY ON A SERVO NODE WITH BOARD 4, THIS ONE IS BOARD %u",
+    "%s: NUR AM SERVOMODUL MIT PLATINE 4, DIESES HAT PLATINE %u")
+UI_TEXT(PREF_NOT_HERE, 94,
+    "%s: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE",
+    "%s: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVOMODUL")
 
 /* The series of the programmer for servos by Hitec, in hitec_family_t's
  * order. */

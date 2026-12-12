@@ -301,7 +301,13 @@ enum { KT_NONE = 0, KT_MIN, KT_CENTER, KT_MAX, KT_TRAVEL, KT_RATE,
  * points). */
 enum { ASK_SET = 0, ASK_ON, ASK_TEST, ASK_RESTORE };
 
-#define CHOICE_MAX 10  /**< how many choices the list holds at most */
+#define CHOICE_MAX 10  /**< how many choices a list holds at most */
+/** @brief The PORT list's most: OUTPUTS, PROG PORT 1 to 4 and the servo
+ *         node's S1 to S9 (servo_node_target.h). */
+#define CHOICE_SLOTS 14
+/** @brief The PORT list's local entries, one column on the left while the
+ *         node's ports show; its S1 to S9 a 3 x 3 grid on the right. */
+#define CHOICE_LOCAL 5
 
 /** @brief What a command means as a pulse and an angle: the profile's pulses, trim,
  * reverse and travel, as they were when a command was sent. */
@@ -590,8 +596,8 @@ typedef struct {
         int   target;  /**< what the list chooses, CH_* */
         setting_id_t id;  /**< the setting the list chooses with CH_ENUM */
         char  title[48];  /**< the list's title */
-        char  labels[CHOICE_MAX][64]; /**< each choice's text */
-        int   values[CHOICE_MAX];  /**< the value of each choice */
+        char  labels[CHOICE_SLOTS][64]; /**< each choice's text */
+        int   values[CHOICE_SLOTS];  /**< the value of each choice */
         int   count;  /**< how many choices the list holds */
         int   pressed;  /**< the choice pressed, -1 for none */
         /** @brief Bit k: choice k is refused, its label the reason. */
@@ -1014,7 +1020,9 @@ gfx_rect_t value_rect(int i);
  */
 gfx_rect_t trim_rect(int i, bool up);
 /**
- * @brief The list's choice @p i: two columns of CHOICE_MAX / 2.
+ * @brief The list's choice @p i: two columns of CHOICE_MAX / 2; the PORT
+ *        list with the node's ports, CHOICE_LOCAL on the left and the
+ *        node's 3 x 3 on the right.
  * @param i the choice
  * @return its button
  */
@@ -2248,12 +2256,17 @@ bool foot_down(const touch_event_t *evt);
  *  @return whether it was theirs */
 bool foot_rest(const touch_event_t *evt);
 /** @brief The PORT button's choice list: OUTPUTS and PROG PORT 1 to 4,
- *         a refused port naming why; the TARGET lock names itself in the
- *         alert band. */
+ *         a refused port naming why, and the servo node's S1 to S9 while
+ *         SERVO NODE is ON; the TARGET lock names itself in the alert
+ *         band. */
 void port_list_open(void);
 /** @brief Choice @p value of the PORT list taken: 0 OUTPUTS, 1 to 4 a
- *         port. @param value the choice */
+ *         port, 5 to 13 node port S1 to S9. @param value the choice */
 void port_list_pick(int value);
+/** @brief A tap on a refused entry of the PORT list: its line in the
+ *         alert band, a node port's reason for a node port.
+ *  @param value the entry's value @param label its label */
+void port_list_refused(int value, const char *label);
 
 /* --- servo_hub.c: the hub's tiles ---------------------------------------- */
 

@@ -210,6 +210,9 @@ SCREENS = {
     # The PORT button's list over the left card: OUTPUTS and PROG PORT 1
     # to 4.
     "servo-port": ("servo-port.png", "servo",      "dark"),
+    # The same list with SERVO NODE ON and a board 4 node linked: NODE S1
+    # to S9 as 3 x 3 keys right of the local entries.
+    "servo-port-node": ("servo-port-node.png", "servo", "dark"),
     # The same bench ARMED: DISARM, the dial live.
     "servo-armed": ("servo-armed.png", "servo", "dark"),
     # The INA3221 as the servo rail's meter: its name over the plot and
