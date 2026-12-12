@@ -119,7 +119,8 @@ Ein deutsches Wort je englischem Begriff, auf jeder Seite und im Bericht.
 | reset (ein eingerasteter STOP) | lösen: `2s HALTEN ZUM LÖSEN` füllt die 19 Zellen der STOP-Taste |
 | NOT READ | NICHT AUSGELESEN |
 | SCAN AGAIN | AKTUALISIEREN |
-| node scan | Knotensuche |
+| node (power, balance, angle, servo, display node) | Modul (das): Leistungsmodul, Auswuchtmodul, Winkelmodul, Servomodul, Anzeigemodul |
+| node scan | Modulsuche |
 | press, hold (die Bildschirmtaste des Dial) | DRÜCKEN, HALTEN (`DRÜCKEN: ÖFFNEN`, `HALTEN: ZURÜCK`) |
 | refused | abgelehnt |
 | screen (eine Seite der Oberfläche) | Seite |

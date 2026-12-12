@@ -1,14 +1,14 @@
-# Der Bildschirm des Anzeigeknotens und die eigenen Einstellungen der Knoten
+# Der Bildschirm des Anzeigemoduls und die eigenen Einstellungen der Module
 
 <sub>[English](Nodes-setup.md) · **Deutsch**</sub>
 
-Diese Seite beschreibt die Bildschirme des Anzeigeknotens: das Messbild (den
+Diese Seite beschreibt die Bildschirme des Anzeigemoduls: das Messbild (den
 Wertebildschirm oder den Graphbildschirm), den Startbildschirm und das
-eigene SETUP des Knotens. Sie beschreibt auch
-die Einstellungen, die jeder Knoten selbst hält (NAME, INA228-ADRESSE,
+eigene SETUP des Moduls. Sie beschreibt auch
+die Einstellungen, die jedes Modul selbst hält (NAME, INA228-ADRESSE,
 SHUNT), wie das Panel sie über die Verbindung schreibt und wie Panel und
-Knoten den Shunt gleich halten. Teile, Verdrahtung und Pakete des Knotens
-stehen in [Die Sensorknoten](Nodes-de.md).
+Modul den Shunt gleich halten. Teile, Verdrahtung und Pakete des Moduls
+stehen in [Die Sensormodule](Nodes-de.md).
 
 | Teil | Wo |
 | --- | --- |
@@ -20,7 +20,7 @@ stehen in [Die Sensorknoten](Nodes-de.md).
 | Startbildschirm und SETUP: Bildschirme, Tippen, Zeiten, Änderungen, in der Host-Suite | `firmware/node/main/node_setup.c` |
 | ihr Zeichnen, in der Host-Suite | `firmware/node/main/node_setup_view.c` |
 | der I2C-SCAN (Inter-Integrated Circuit), in der Host-Suite | `firmware/node/main/node_scan.c` |
-| die eigenen Einstellungen des Knotens und ihre Regeln, in der Host-Suite | `firmware/node/main/node_store.c` |
+| die eigenen Einstellungen des Moduls und ihre Regeln, in der Host-Suite | `firmware/node/main/node_store.c` |
 | die Einstellungen im NVS (nichtflüchtiger Speicher), die Schreibzugriffe, CONFIG auf STREAM | `firmware/node/main/node_set.c` |
 | der Anzeige-Task: Bildschirme, Touch, die Buszugriffe des Scans | `firmware/node/main/node_disp.c`, `firmware/node/main/node_pwr.c` |
 | die Seite des Panels: CONFIG, NAME und INA228-ADRESSE, in der Host-Suite | `shared/ui/node_cfg_link.c` |
@@ -30,14 +30,14 @@ stehen in [Die Sensorknoten](Nodes-de.md).
 
 ![Der Startbildschirm](img/de/node-splash.png)
 
-Nach dem Einschalten zeigt der Anzeigeknoten 10s lang den Startbildschirm
+Nach dem Einschalten zeigt das Anzeigemodul 10s lang den Startbildschirm
 (`NS_SPLASH_MS`, 10.000ms): den Produktnamen `rcbench`, die Rolle
-`LEISTUNGSKNOTEN`, den eigenen Namen des Knotens, wenn er einen hat, die
+`LEISTUNGSMODUL`, den eigenen Namen des Moduls, wenn es einen hat, die
 Firmware (`FIRMWARE 0.24.0-rc5`) und `JuWi made`. Ein Balken unten wird über
-die 10s kürzer. Nach den 10s zeigt der Knoten das Messbild.
+die 10s kürzer. Nach den 10s zeigt das Modul das Messbild.
 
 Der Startbildschirm trägt eine SETUP-Taste von 200 × 52px. Ein Tippen
-darauf öffnet das SETUP des Knotens. SETUP gibt es nur, bevor sich ein
+darauf öffnet das SETUP des Moduls. SETUP gibt es nur, bevor sich ein
 Panel verbindet:
 
 | Ereignis in den 10s | Ergebnis |
@@ -51,7 +51,7 @@ Startbildschirm und SETUP zeigen Englisch, oder Deutsch, wenn das zuletzt
 verbundene Panel LANG Deutsch schrieb (im NVS gehalten). `JuWi made` lautet
 in beiden gleich.
 
-## SETUP am Knoten
+## SETUP am Modul
 
 ![Die Zeilen des SETUP](img/de/node-setup-list.png)
 
@@ -75,14 +75,14 @@ das Bauteil neu ein; eine neue Adresseinstellung beendet die Bindung und
 startet die Suche damit; eine neue Bereichswahl stellt das Bauteil auf
 ihren ADCRANGE neu ein; ein neuer Name geht in die Werbung (Advertising).
 Höchst- und Tiefstwerte beginnen neu. Ein geänderter Shunt startet die Uhr
-der eigenen Änderung des Knotens, die das Panel beim Verbinden liest
+der eigenen Änderung des Moduls, die das Panel beim Verbinden liest
 (unten).
 
 **Ende ohne Bedienung.** 60s ohne Tippen im SETUP (`NS_IDLE_MS`,
 60.000ms) wirken wie ZURÜCK: Die Änderungen verfallen, das Messbild kommt.
 
-**Werbung.** Solange SETUP offen ist, wirbt der Knoten nicht. Kein Panel
-verbindet sich, und ein Prüfstand sieht den Knoten nicht. ZURÜCK,
+**Werbung.** Solange SETUP offen ist, wirbt das Modul nicht. Kein Panel
+verbindet sich, und ein Prüfstand sieht das Modul nicht. ZURÜCK,
 SPEICHERN und das Ende ohne Bedienung starten die Werbung wieder.
 
 ### NAME
@@ -92,7 +92,7 @@ SPEICHERN und das Ende ohne Bedienung starten die Werbung wieder.
 Die Tastatur schreibt A bis Z, 0 bis 9, `-`, `_`, `.` und LEER, höchstens
 16 Zeichen; DEL nimmt das letzte, CLR alle. Die Zahl rechts im Feld zeigt
 `11/16`. OK entfernt Leerzeichen an beiden Enden. Ein leerer Name ist kein
-Name: Der Knoten heißt dann `rcbench-pwr-XXXX`, nach seiner Adresse.
+Name: Das Modul heißt dann `rcbench-pwr-XXXX`, nach seiner Adresse.
 ABBRUCH behält den alten Namen.
 
 ### I2C-SCAN
@@ -105,7 +105,7 @@ antwortenden Adresse von 0x40 bis 0x4F sendet er Daten: einen
 Schreibzugriff von 1 Byte, den Registerzeiger 3Eh (MANUFACTURER_ID), dann
 einen wiederholten START und ein Lesen von 2 Byte; von einem Bauteil mit
 5449h dasselbe mit 3Fh (DEVICE_ID). Ein INA228 antwortet mit Die 228h
-(`ina228_identity_ok()`, die Suche des Leistungsknotens, die es ebenso
+(`ina228_identity_ok()`, die Suche des Leistungsmoduls, die es ebenso
 macht). An einer antwortenden Adresse von 0x40 bis 0x5F ohne INA228 liest
 er ebenso DIEID (0Fh): Ein TMP1075 antwortet mit 7500h. Der Zeiger wählt
 das zu lesende Register; kein Register wird je beschrieben. Jede Antwort
@@ -125,8 +125,8 @@ gemessen.
 
 ![Die Auswahl der INA228-ADRESSE](img/de/node-setup-addr.png)
 
-AUTO sucht 0x40 bis 0x4F ab und nimmt den ersten INA228, wie der
-Leistungsknoten ab Werk ([Der INA228](Nodes-de.md#der-ina228)). Eine feste
+AUTO sucht 0x40 bis 0x4F ab und nimmt den ersten INA228, wie das
+Leistungsmodul ab Werk ([Der INA228](Nodes-de.md#der-ina228)). Eine feste
 Adresse fragt nur diese eine, mit derselben Prüfung, und findet kein
 Bauteil an einer anderen. Die Auswahl bietet AUTO, jeden INA228 des
 letzten Scans und die aktive feste Adresse, wenn der Scan sie nicht fand.
@@ -138,7 +138,7 @@ ZURÜCK behält die Einstellung.
 ![Das Ziffernfeld für SHUNT](img/de/node-setup-shunt.png)
 
 Das Ziffernfeld nimmt bis zu 5 Ziffern. OK nimmt 50 bis 10.000µΩ, den
-Bereich von KNOTEN-SHUNT am Panel; ein anderer Wert wird abgelehnt, und
+Bereich von MODUL-SHUNT am Panel; ein anderer Wert wird abgelehnt, und
 `50-10000uΩ` wird orange. ABBRUCH behält den alten Shunt.
 
 ### ANZEIGE, LICHT und INA228-MESSBEREICH
@@ -146,9 +146,9 @@ Bereich von KNOTEN-SHUNT am Panel; ein anderer Wert wird abgelehnt, und
 ![Seite 2 des SETUP](img/de/node-setup-page2.png)
 
 Seite 2 hält drei Zeilen. ANZEIGE und LICHT sind eigene Einstellungen des
-Anzeigeknotens (Entscheidungen D7, D14): Kein Panel liest oder schreibt
+Anzeigemoduls (Entscheidungen D7, D14): Kein Panel liest oder schreibt
 sie, und sie liegen im NVS unter `screen` und `light` im Namensraum
-`node`. INA228-MESSBEREICH ist MESSBEREICH AM KNOTEN des Panels
+`node`. INA228-MESSBEREICH ist MESSBEREICH AM MODUL des Panels
 ([Der INA228-Bereich](#der-ina228-bereich)): derselbe Wert unter dem
 Schlüssel `range`, den auch ein RANGE-Schreiben des Panels ändert. Ein
 gespeicherter Wert außerhalb des Bereichs liest sich als Vorgabe.
@@ -171,7 +171,7 @@ LICHT wählt, was der LED-Streifen an IO44 zeigt: [Der LED-Streifen](#der-led-st
 
 ## Das Messbild
 
-![Der Anzeigeknoten, verbunden mit einem Panel auf Deutsch](img/de/node-values.png)
+![Das Anzeigemodul, verbunden mit einem Panel auf Deutsch](img/de/node-values.png)
 
 Der Bildschirm ist 320 × 240 groß, im Querformat. Das Band oben nennt die
 Verbindung: ohne Verbindung `STANDALONE`, `VERBUNDEN`, sobald ein Central
@@ -233,7 +233,7 @@ folgen sie seiner Sprache: Das Panel schreibt LANG nach CONTROL, nach INFO
 bei jeder Verbindung und bei jedem Wechsel seiner Sprache
 ([protocols/rcnode](../protocols/rcnode/README.md)). Auf Deutsch zeigt der
 Bildschirm `VERBUNDEN`, `KEIN SENSOR` und `ALLE ZURÜCKSETZEN`. Ohne
-Verbindung sind die Texte des Messbilds wieder englisch. Der Knoten behält
+Verbindung sind die Texte des Messbilds wieder englisch. Das Modul behält
 das letzte LANG für Startbildschirm und SETUP.
 
 ## Der Graphbildschirm
@@ -247,7 +247,7 @@ einem 10S-Akku ab (`test/host/f5b_replay.c`): 195,7A 0,402s nach dem Gas,
 
 | Teil | Feld (x, y, w, h) | Zeigt |
 | --- | --- | --- |
-| obere Leiste | 0, 0, 320, 20 | den NAME des Knotens, sonst `RPN`; den LICHT-Chip ([Der LED-Streifen](#der-led-streifen)); die Laufuhr `mm:ss.s`; das Verbindungszeichen, ein gefüllter grüner Punkt bei verbundenem Panel, ein Ring ohne; die Zellen des Akkus, `10S`, nach dem ersten Lauf |
+| obere Leiste | 0, 0, 320, 20 | den NAME des Moduls, sonst `RPN`; den LICHT-Chip ([Der LED-Streifen](#der-led-streifen)); die Laufuhr `mm:ss.s`; das Verbindungszeichen, ein gefüllter grüner Punkt bei verbundenem Panel, ein Ring ohne; die Zellen des Akkus, `10S`, nach dem ersten Lauf |
 | Wertekarten | 4, 26, 116, 152 | Spannung, Strom und Leistung: die Mittel der Fenster der letzten 100ms |
 | Graph | 126, 26, 190, 152 | Strom gefüllt und als Linie (gelb), Leistung (pink), Spannung (blau), Gitterlinien, der PEAK |
 | Temperaturkacheln | 4, 184, 312, 28 | IN+, IN-, OUT+, OUT-, SHUNT, FET, BAND, BUCK: der Messwert jedes TMP1075 in ganzen Grad (`24C`) auf seiner Farbe; `--` ohne einen |
@@ -316,7 +316,7 @@ wird nicht gelesen. Die Kacheln nehmen diese Adressen:
 | rot (255, 45, 85) | 70C und darüber |
 
 Zwischen zwei Stufen ist die Farbe linear. Die INA228-Suche des
-Leistungsknotens fragt auch 0x48 bis 0x4F; sie nimmt nur MANUFACTURER_ID
+Leistungsmoduls fragt auch 0x48 bis 0x4F; sie nimmt nur MANUFACTURER_ID
 5449h mit Die 228h, bindet also nie einen TMP1075 und beschreibt keinen.
 
 **Touch.** 2s Halten an beliebiger Stelle setzt den Lauf zurück: PEAK, Uhr,
@@ -335,7 +335,7 @@ Graphfeld; Karten, Uhr und Summen nur, wenn sich ihr Text ändert.
 
 ![Der Graphbildschirm mit LICHT LEISTUNG 1,0s in einem F5B-Lauf](img/de/node-graph-light.png)
 
-J403 von rpn trägt 28 WS2812B-LEDs mit 160 LED/m. Der Anzeigeknoten
+J403 von rpn trägt 28 WS2812B-LEDs mit 160 LED/m. Das Anzeigemodul
 treibt ihren DIN von IO44 (RXD0 an der Buchse P2, über R38 100Ω): Reihenfolge
 G, R, B, 800kHz. LICHT im SETUP wählt, was der Streifen zeigt; der Chip in
 der oberen Leiste zeigt es an.
@@ -352,7 +352,7 @@ TI-Datenblatt; keiner ist gemessen.
 
 | LICHT | Streifen | Chip |
 | --- | --- | --- |
-| `AUS` | ein Bild ganz aus, dann gibt der Knoten IO44 frei: der RMT-Kanal (Remote Control Transceiver) gelöscht, IO44 ein Eingang mit seinem Pull-down | `LICHT:AUS` (englisch `LIGHT:OFF`), grau (92, 102, 114), weiße Schrift |
+| `AUS` | ein Bild ganz aus, dann gibt das Modul IO44 frei: der RMT-Kanal (Remote Control Transceiver) gelöscht, IO44 ein Eingang mit seinem Pull-down | `LICHT:AUS` (englisch `LIGHT:OFF`), grau (92, 102, 114), weiße Schrift |
 | `LEISTUNG` | die Leistung des neuesten 20ms-Fensters über der höchsten Fensterleistung des Laufs; Anteil 0 unter einem Höchstwert von 100W, vor dem ersten Lauf und bei Leistung bis 0W | `LICHT:PWR` (englisch `LIGHT:PWR`) |
 | `TEMPERATUR` | der heißeste TMP1075 mit Messwert, 24C bis 70C (Entscheidung D8); ganz aus ohne Messwert | `LICHT:TEMP` (englisch `LIGHT:TEMP`) |
 
@@ -416,15 +416,15 @@ Ein Bild sind 672 Bits, 840µs, dazu 300µs Reset: 1,14ms, 2,9% der 40ms.
 **Start.** Nach dem Einschalten und nach jedem Reset sendet `strip` ein
 Bild ganz aus, bei jedem Wert von LICHT: Die WS2812B behalten ihre letzten
 Farben, solange ihre 5V bleiben, ein Reset nur
-des ESP32-S3 auf dem ES3C28P ließe sie also leuchten. Bei LICHT `AUS` gibt der Knoten IO44 nach diesem Bild frei. Der Kanal
+des ESP32-S3 auf dem ES3C28P ließe sie also leuchten. Bei LICHT `AUS` gibt das Modul IO44 nach diesem Bild frei. Der Kanal
 geht erst, wenn ein Bild ganz aus hinausging: Ein fehlgeschlagenes, auch
-das beim Start, sendet der Knoten alle 40ms neu, solange LICHT auf `AUS`
+das beim Start, sendet das Modul alle 40ms neu, solange LICHT auf `AUS`
 steht, ohne Grenze. Bis dahin zeigt `strip` `IO44 driven`, `fails` zählt
 25 je Sekunde hoch, und `frame` und `cap` gelten dem letzten Bild, das
 hinausging.
 Eine Änderung im SETUP wirkt ab der nächsten Erneuerung nach SAVE.
 
-**Abschalten.** Bevor der Knoten schläft, sich ausschaltet oder neu
+**Abschalten.** Bevor das Modul schläft, sich ausschaltet oder neu
 startet, wird der Streifen dunkel: CONTROL OFF und SLEEP von einem
 verbundenen Panel oder einer anderen Gegenstelle, `off` und `sleep` an der
 Konsole und jeder Neustart (der Neustart nach dem Firmware-Update und
@@ -432,7 +432,7 @@ jedes andere `esp_restart()`, über den Shutdown-Handler von ESP-IDF)
 senden zuerst ein Bild ganz aus und warten, bis es hinausging, bis zu 3
 Versuche von höchstens 10ms. Dann hält der RMT-Kanal an, und IO44 ist ein
 Eingang mit seinem Pull-down, damit DIN nicht offen hängt. Scheitern alle
-3 Versuche, meldet der Knoten das im Log und schläft, schaltet aus oder
+3 Versuche, meldet das Modul das im Log und schläft, schaltet aus oder
 startet trotzdem neu; der Streifen behält dann womöglich sein letztes
 Bild, höchstens 0,80A, bis seine 5V weg sind. Ein Panic, ein Reset durch
 den Watchdog und ein Brownout führen keinen Handler aus: Der Streifen
@@ -479,101 +479,101 @@ nicht gemessen. An rpn mit dem Streifen an J403:
 
 ## Die Einstellungen über die Verbindung
 
-Jeder Knoten hält seinen NAME selbst; der Leistungsknoten auch INA228-
-ADRESSE und SHUNT. Ein Knoten ohne Bildschirm (der Leistungsknoten auf dem
-C6-Zero und der Auswuchtknoten) bekommt sie vom Panel: SETUP > WIRELESS,
-LEISTUNGSKNOTEN oder AUSWUCHTKNOTEN
-([Bildschirme](Screens-de.md#wireless-der-leistungsknoten)).
+Jedes Modul hält seinen NAME selbst; das Leistungsmodul auch INA228-
+ADRESSE und SHUNT. Ein Modul ohne Bildschirm (das Leistungsmodul auf dem
+C6-Zero und das Auswuchtmodul) bekommt sie vom Panel: SETUP > WIRELESS,
+LEISTUNGSMODUL oder AUSWUCHTMODUL
+([Bildschirme](Screens-de.md#wireless-das-leistungsmodul)).
 
-![WIRELESS beim Eintrag LEISTUNGSKNOTEN](img/de/setup-wireless-pnode.png)
+![WIRELESS beim Eintrag LEISTUNGSMODUL](img/de/setup-wireless-pnode.png)
 
 | Zeile am Panel | Eintrag | Werte | Druck |
 | --- | --- | --- | --- |
-| Knotenname | LEISTUNGSKNOTEN, AUSWUCHTKNOTEN | der Name des Knotens; ohne Namen `rcbench-pwr-XXXX`; `NICHT VERBUNDEN`; `ALTE FIRMWARE` | öffnet die Namenstastatur mit dem Namen; OK schreibt NAME, ein leerer Name löscht ihn |
-| Knotenrolle | LEISTUNGSKNOTEN, AUSWUCHTKNOTEN, WINKELKNOTEN | die Rolle aus INFO, als Name ihres Eintrags; `NICHT VERBUNDEN`; `ALTE FIRMWARE` | listet die Rollen des Images; eine Wahl schreibt ROLE ([Die Rolle](#die-rolle)) |
-| INA228-Adresse | LEISTUNGSKNOTEN | `AUTO`, `0x40` bis `0x4F`, `NICHT VERBUNDEN`, `ALTE FIRMWARE` | `<` und `>` schalten AUTO, 0x40 ... 0x4F, AUTO; jeder Schritt schreibt I228, vom zuletzt erbetenen Wert aus, bis CONFIG des Knotens antwortet: Zwei schnelle Schritte gehen zwei Adressen weiter |
-| Knoten-Shunt | LEISTUNGSKNOTEN | 50 bis 10.000uΩ | die Einstellung des Panels; der Abgleich unten |
+| Modulname | LEISTUNGSMODUL, AUSWUCHTMODUL | der Name des Moduls; ohne Namen `rcbench-pwr-XXXX`; `NICHT VERBUNDEN`; `ALTE FIRMWARE` | öffnet die Namenstastatur mit dem Namen; OK schreibt NAME, ein leerer Name löscht ihn |
+| Modulrolle | LEISTUNGSMODUL, AUSWUCHTMODUL, WINKELMODUL | die Rolle aus INFO, als Name ihres Eintrags; `NICHT VERBUNDEN`; `ALTE FIRMWARE` | listet die Rollen des Images; eine Wahl schreibt ROLE ([Die Rolle](#die-rolle)) |
+| INA228-Adresse | LEISTUNGSMODUL | `AUTO`, `0x40` bis `0x4F`, `NICHT VERBUNDEN`, `ALTE FIRMWARE` | `<` und `>` schalten AUTO, 0x40 ... 0x4F, AUTO; jeder Schritt schreibt I228, vom zuletzt erbetenen Wert aus, bis CONFIG des Moduls antwortet: Zwei schnelle Schritte gehen zwei Adressen weiter |
+| Modul-Shunt | LEISTUNGSMODUL | 50 bis 10.000uΩ | die Einstellung des Panels; der Abgleich unten |
 
 ![Die Namenstastatur am Panel](img/de/setup-wireless-pnode-name.png)
 
-Keine Knoteneinstellung ändert sich, solange der Prüfstand ARMED ist oder
+Keine Moduleinstellung ändert sich, solange der Prüfstand ARMED ist oder
 ein Wechsel zu ARMED wartet: Die Zeilen zeigen `Nur bei SAFE einstellbar`,
-ein Druck zeigt `KEINE KNOTENEINSTELLUNG BEI ARMED: ERST AUF SAFE
+ein Druck zeigt `KEINE MODULEINSTELLUNG BEI ARMED: ERST AUF SAFE
 SCHALTEN`, und ein bei SAFE erbetener Schreibzugriff wartet auf SAFE. Ein
-nicht verbundener Knoten zeigt `KNOTEN NICHT VERBUNDEN: EINSTELLUNGEN NUR
-ÜBER DIE VERBINDUNG`; ein Knoten aus der Zeit vor diesen Einstellungen
-zeigt `KNOTEN NIMMT KEINEN NAMEN UND KEINE ADRESSE: FIRMWARE
-AKTUALISIEREN` (`KNOTEN NIMMT KEINEN NAMEN: FIRMWARE AKTUALISIEREN` beim
-Auswuchtknoten). Dieselben Texte zeigen sich, wenn die Zeile die Anfrage
+nicht verbundenes Modul zeigt `MODUL NICHT VERBUNDEN: EINSTELLUNGEN NUR
+ÜBER DIE VERBINDUNG`; ein Modul aus der Zeit vor diesen Einstellungen
+zeigt `MODUL NIMMT KEINEN NAMEN UND KEINE ADRESSE: FIRMWARE
+AKTUALISIEREN` (`MODUL NIMMT KEINEN NAMEN: FIRMWARE AKTUALISIEREN` beim
+Auswuchtmodul). Dieselben Texte zeigen sich, wenn die Zeile die Anfrage
 durchlässt, die Steuerung sie aber ablehnt, etwa weil die Verbindung
-dazwischen abriss. Ein Schreibzugriff, den der Knoten ablehnt, zeigt `DER
-KNOTEN HAT DIE EINSTELLUNG ABGELEHNT`. Ein NAME oder eine INA228-ADRESSE,
+dazwischen abriss. Ein Schreibzugriff, den das Modul ablehnt, zeigt `DAS
+MODUL HAT DIE EINSTELLUNG ABGELEHNT`. Ein NAME oder eine INA228-ADRESSE,
 die beim Abriss der Verbindung wartet oder unterwegs ist, geht auf der
 nächsten Verbindung nicht erneut: Das Band zeigt `VERBINDUNG GETRENNT:
 EINSTELLUNG NICHT GESCHRIEBEN, NEU SETZEN`.
 
-GEBUNDENER KNOTEN zeigt den Namen des Knotens. Das Panel hält ihn bei
+GEBUNDENES MODUL zeigt den Namen des Moduls. Das Panel hält ihn bei
 SAFE im SETUP (`SET_TEXT_PNODE_NAME`, `SET_TEXT_BNODE_NAME`), so zeigt er
-sich auch, solange der Knoten fehlt. Ein Knoten mit Namen wirbt mit ihm als
-vollständigem Namen, so listet WIRELESS SEARCH ihn mit Namen (`XT90
+sich auch, solange das Modul fehlt. Ein Modul mit Namen wirbt mit ihm als
+vollständigem Namen, so listet WIRELESS SEARCH es mit Namen (`XT90
 MAIN`), auch auf einem Panel aus der Zeit vor dem Namen.
 
 ### Die Rolle
 
-Ein Knoten, dessen Image zwei Rollen fährt, wechselt sie über KNOTENROLLE
+Ein Modul, dessen Image zwei Rollen fährt, wechselt sie über MODULROLLE
 in seinem Eintrag. Die Liste hält die Rollen seines Images, nach dem Board
 aus INFO und der Image-Art aus CONFIG (`devimg_node_roles()` in
-`shared/devupd/devimg_roles.c`; die eigene Tabelle des Knotens ist
+`shared/devupd/devimg_roles.c`; die eigene Tabelle des Moduls ist
 `firmware/node/main/node_roles.c`, und `test_devimg_board` hält beide auf
 dieselben Rollen):
 
 | Board (INFO) | Image-Art (CONFIG) | Gelistete Rollen |
 | --- | --- | --- |
-| C6-Zero (1) | 2 `rcbench-node-pwr`, 3 `rcbench-node-bal` | LEISTUNGSKNOTEN, AUSWUCHTKNOTEN |
-| ES3C28P (2) | 4 `rcbench-node-display` | nur LEISTUNGSKNOTEN: keine Liste |
-| 1.85 (3) | 6 `rcbench-node-ws185` | LEISTUNGSKNOTEN, WINKELKNOTEN |
-| C6-1.47 (4) | 7 `rcbench-node-c6147` | LEISTUNGSKNOTEN, WINKELKNOTEN |
+| C6-Zero (1) | 2 `rcbench-node-pwr`, 3 `rcbench-node-bal` | LEISTUNGSMODUL, AUSWUCHTMODUL |
+| ES3C28P (2) | 4 `rcbench-node-display` | nur LEISTUNGSMODUL: keine Liste |
+| 1.85 (3) | 6 `rcbench-node-ws185` | LEISTUNGSMODUL, WINKELMODUL |
+| C6-1.47 (4) | 7 `rcbench-node-c6147` | LEISTUNGSMODUL, WINKELMODUL |
 
-- Tippen ohne Liste nennt den Grund auf dem Band: `KNOTEN NICHT
+- Tippen ohne Liste nennt den Grund auf dem Band: `MODUL NICHT
   VERBUNDEN: EINSTELLUNGEN NUR ÜBER DIE VERBINDUNG`, `ALTE FIRMWARE` für
-  einen Knoten, dessen CONFIG keine Image-Art nennt, `DIE FIRMWARE DIESES
-  KNOTENS KENNT NUR EINE ROLLE`. Bei ARMED ist die Zeile gesperrt, wie die
-  übrigen Knoteneinstellungen.
+  ein Modul, dessen CONFIG keine Image-Art nennt, `DIE FIRMWARE DIESES
+  MODULS KENNT NUR EINE ROLLE`. Bei ARMED ist die Zeile gesperrt, wie die
+  übrigen Moduleinstellungen.
 - Die Wahl einer anderen Rolle schreibt ROLE (0x0C) bei SAFE. Das Band
-  zeigt `DER KNOTEN STARTET ALS AUSWUCHTKNOTEN NEU UND WECHSELT DORTHIN`.
-  Der Knoten hält die Rolle im NVS und startet etwa 200ms nach dem
+  zeigt `DAS MODUL STARTET ALS AUSWUCHTMODUL NEU UND WECHSELT DORTHIN`.
+  Das Modul hält die Rolle im NVS und startet etwa 200ms nach dem
   Schreiben in ihr neu.
-- Abgelehnt wird die Wahl, solange der Eintrag der neuen Rolle einen
-  anderen Knoten gebunden hat: `AUSWUCHTKNOTEN HAT EINEN ANDEREN KNOTEN:
+- Abgelehnt wird die Wahl, solange der Eintrag der neuen Rolle ein
+  anderes Modul gebunden hat: `AUSWUCHTMODUL HAT EIN ANDERES MODUL:
   ERST DORT BINDUNG LÖSEN`.
-- Sobald INFO des Knotens auf derselben Adresse die neue Rolle nennt,
-  zieht das Panel den Knoten um: Der Eintrag der neuen Rolle übernimmt
+- Sobald INFO des Moduls auf derselben Adresse die neue Rolle nennt,
+  zieht das Panel das Modul um: Der Eintrag der neuen Rolle übernimmt
   seine Adresse und seinen eigenen Namen und schaltet EIN, der alte Eintrag
-  löst die Bindung, beides wird gespeichert, und das Band zeigt `DER
-  KNOTEN STEHT JETZT UNTER AUSWUCHTKNOTEN`. Bei ARMED und solange ein
+  löst die Bindung, beides wird gespeichert, und das Band zeigt `DAS
+  MODUL STEHT JETZT UNTER AUSWUCHTMODUL`. Bei ARMED und solange ein
   Wechsel zu ARMED wartet, wartet der Umzug.
-- Ein Knoten behält seine Rolle, solange ein Akku am XT60 des
-  Leistungsknotens hängt oder ein Firmware-Update läuft. Das sagt er nur an
+- Ein Modul behält seine Rolle, solange ein Akku am XT60 des
+  Leistungsmoduls hängt oder ein Firmware-Update läuft. Das sagt es nur an
   seiner Konsole: Die Einträge am Panel bleiben, wie sie sind, und das Band
   zeigt keine Ablehnung.
 - Das Update-Image folgt der Image-Art, nicht der Rolle
   ([Bauen und Flashen](Nodes-de.md#bauen-und-flashen)). UPDATES hat keine
-  Zeile für einen Knoten in der Winkelrolle: Auf LEISTUNG umgestellt,
+  Zeile für ein Modul in der Winkelrolle: Auf LEISTUNG umgestellt,
   nehmen der 1.85 und der C6-1.47 ihr Image über die Zeile des
-  Leistungsknotens, die für sie 1.85-KNOTEN-FIRMWARE und
-  C6-1.47-KNOTEN-FIRMWARE zeigt.
+  Leistungsmoduls, die für sie 1.85-MODUL-FIRMWARE und
+  C6-1.47-MODUL-FIRMWARE zeigt.
 
 ### Die Pakete
 
 | Schreibzugriff oder Paket | Bytes | Wirkung |
 | --- | --- | --- |
-| CONFIG (0x08) | 1 | der Knoten sendet RCNODE_T_CONFIG auf STREAM sofort und nach jeder Änderung auf dieser Verbindung |
+| CONFIG (0x08) | 1 | das Modul sendet RCNODE_T_CONFIG auf STREAM sofort und nach jeder Änderung auf dieser Verbindung |
 | NAME (0x09) | 17: Op, 16 Bytes mit NUL aufgefüllt | der Name; "" löscht ihn |
 | I228 (0x0A) | 2: Op, 0 AUTO oder 0x40 bis 0x4F | die INA228-ADRESSE; nur Leistungsrolle |
-| RANGE (0x0B) | 2: Op, 0 AUTO, 1 FINE, 2 COARSE | MESSBEREICH AM KNOTEN; nur Leistungsrolle |
-| ROLE (0x0C) | 2: Op, 1 POWER, 2 BALANCE, 4 ANGLE | KNOTENROLLE; der Knoten startet in der Rolle neu |
+| RANGE (0x0B) | 2: Op, 0 AUTO, 1 FINE, 2 COARSE | MESSBEREICH AM MODUL; nur Leistungsrolle |
+| ROLE (0x0C) | 2: Op, 1 POWER, 2 BALANCE, 4 ANGLE | MODULROLLE; das Modul startet in der Rolle neu |
 | SHUNT (0x07) | 3 | der Shunt, und der Wert, auf den sich beide Enden einigen |
-| RCNODE_T_CONFIG (0x32) | 30 | Flags (Bit 1: der Knoten hält MESSBEREICH AM KNOTEN, Bits 2-3 seine Wahl), Adresseinstellung, Shunt, vereinbarter Shunt, Alter der eigenen Änderung in s, der Name |
+| RCNODE_T_CONFIG (0x32) | 30 | Flags (Bit 1: das Modul hält MESSBEREICH AM MODUL, Bits 2-3 seine Wahl), Adresseinstellung, Shunt, vereinbarter Shunt, Alter der eigenen Änderung in s, der Name |
 
 Die Aufbauten stehen in [protocols/rcnode](../protocols/rcnode/README.md).
 Ein gespeicherter Name oder eine Adresse außerhalb des Bereichs gilt als
@@ -581,72 +581,72 @@ Vorgabe: kein Name, AUTO.
 
 ## Der Shunt im Gleichschritt
 
-KNOTEN-SHUNT am Panel und das eigene SETUP des Knotens setzen beide den
-Shunt. Die letzte Änderung gewinnt. Der Knoten hält zwei Werte: den
+MODUL-SHUNT am Panel und das eigene SETUP des Moduls setzen beide den
+Shunt. Die letzte Änderung gewinnt. Das Modul hält zwei Werte: den
 aktiven Shunt und den Shunt, auf den sich beide Enden zuletzt einigten
 (`shunt_agreed`), den Wert des letzten SHUNT-Schreibzugriffs. Eine
-Änderung im SETUP des Knotens setzt den Shunt und behält den vereinbarten
+Änderung im SETUP des Moduls setzt den Shunt und behält den vereinbarten
 Wert; ein SHUNT-Schreibzugriff setzt beide. CONFIG trägt beide und die Zeit
-seit der eigenen Änderung des Knotens in s (`shunt_age_s`), oder keine,
-wenn der Knoten seit seinem Start keine machte.
+seit der eigenen Änderung des Moduls in s (`shunt_age_s`), oder keine,
+wenn das Modul seit seinem Start keine machte.
 
 Nach INFO auf jeder Verbindung schreibt das Panel CONFIG und hält jeden
 SHUNT-Schreibzugriff zurück, bis CONFIG kommt. Dann entscheidet
 `rcnode_shunt_sync()` mit der Einstellung des Panels, Shunt und
-vereinbartem Wert des Knotens, dem Alter am Knoten und der Zeit seit der
+vereinbartem Wert des Moduls, dem Alter am Modul und der Zeit seit der
 Änderung der Panel-Einstellung:
 
-| Einstellung des Panels gegen vereinbart | Shunt des Knotens gegen vereinbart | Ergebnis |
+| Einstellung des Panels gegen vereinbart | Shunt des Moduls gegen vereinbart | Ergebnis |
 | --- | --- | --- |
 | gleich | gleich | nichts |
 | geändert | gleich | das Panel schreibt SHUNT mit seiner Einstellung |
-| gleich | geändert | das Panel übernimmt den Shunt des Knotens in KNOTEN-SHUNT und schreibt SHUNT damit, so vermerkt der Knoten ihn als vereinbart |
-| auf den Wert des Knotens geändert | geändert | das Panel schreibt SHUNT damit, so vermerkt der Knoten ihn als vereinbart |
-| geändert | auf einen anderen Wert geändert | die jüngere Änderung gewinnt; eine Änderung unbekannten Alters ist älter als jede bekannte; gleiches Alter, oder zweimal unbekannt, geht an den Knoten |
+| gleich | geändert | das Panel übernimmt den Shunt des Moduls in MODUL-SHUNT und schreibt SHUNT damit, so vermerkt das Modul ihn als vereinbart |
+| auf den Wert des Moduls geändert | geändert | das Panel schreibt SHUNT damit, so vermerkt das Modul ihn als vereinbart |
+| geändert | auf einen anderen Wert geändert | die jüngere Änderung gewinnt; eine Änderung unbekannten Alters ist älter als jede bekannte; gleiches Alter, oder zweimal unbekannt, geht an das Modul |
 
-Das Alter am Panel ist ab der ersten Änderung von KNOTEN-SHUNT nach dem
+Das Alter am Panel ist ab der ersten Änderung von MODUL-SHUNT nach dem
 Start des Panels bekannt; eine Änderung von vor dem Start gilt als
-unbekannt. Das Alter am Knoten endet bei 65.534s (18,2h), und das am Panel
+unbekannt. Das Alter am Modul endet bei 65.534s (18,2h), und das am Panel
 zählt nicht weiter: Zwei ältere Änderungen sind gleich alt, und der Wert
-des Knotens bleibt. Das Alter am Knoten ist von seiner eigenen Änderung bis zu
+des Moduls bleibt. Das Alter am Modul ist von seiner eigenen Änderung bis zu
 seinem nächsten Neustart bekannt. So gewinnt eine Änderung im SETUP des
-Knotens kurz vor einer Verbindung gegen einen Panel-Wert aus einer früheren
-Sitzung, und ein KNOTEN-SHUNT, der nach der Änderung am Knoten geändert
+Moduls kurz vor einer Verbindung gegen einen Panel-Wert aus einer früheren
+Sitzung, und ein MODUL-SHUNT, der nach der Änderung am Modul geändert
 wurde, gewinnt gegen sie.
 
 Nichts davon läuft, solange der Prüfstand ARMED ist oder ein Wechsel zu
-ARMED wartet; es läuft beim nächsten SAFE. Die Übernahme in KNOTEN-SHUNT
+ARMED wartet; es läuft beim nächsten SAFE. Die Übernahme in MODUL-SHUNT
 fordert ein Speichern an. Das Messbild eines Laufs liest den
 Shunt aus INFO: Das erneute Lesen von INFO nach jedem SHUNT wartet, solange
 der Prüfstand ARMED ist oder der Lauf des Messbilds läuft.
 
 **Ein CONFIG, das nicht kommt.** Das Panel fragt CONFIG ein zweites Mal,
 wenn innerhalb von 2000ms (`NCL_WAIT_MS`) nach der Antwort auf die erste
-Frage keines kommt. Ohne CONFIG 2000ms nach der zweiten gilt der Knoten
-als einer aus der Zeit vor CONFIG (unten), und das Panel schreibt SHUNT
+Frage keines kommt. Ohne CONFIG 2000ms nach der zweiten gilt das Modul
+als eines aus der Zeit vor CONFIG (unten), und das Panel schreibt SHUNT
 nach der Regel von INFO. Ein CONFIG, das danach kommt, wird nach der
 Tabelle oben neu entschieden, auch wenn der Wert des Panels der schon
-geschriebene ist: Eine Änderung am Knoten darin kommt zurück in
-KNOTEN-SHUNT und wird zum Knoten geschrieben. Ein Knoten auf einer
+geschriebene ist: Eine Änderung am Modul darin kommt zurück in
+MODUL-SHUNT und wird zum Modul geschrieben. Ein Modul auf einer
 Verbindung mit einer MTU (maximale Übertragungseinheit) unter 33 kann die
 30 Bytes von CONFIG gar nicht senden; bei ihm überschreibt die Regel von
-INFO eine Änderung am Knoten.
+INFO eine Änderung am Modul.
 
-**Ältere Enden.** Ein Knoten aus der Zeit vor CONFIG lehnt es mit
+**Ältere Enden.** Ein Modul aus der Zeit vor CONFIG lehnt es mit
 ATT-Fehler 0x13 ab; das Panel schreibt dann SHUNT, wann immer INFO einen
 anderen Shunt nennt. Ein Panel aus der
-Zeit vor CONFIG schreibt es nie, also sendet der Knoten ihm nie
+Zeit vor CONFIG schreibt es nie, also sendet das Modul ihm nie
 RCNODE_T_CONFIG; INFO behält seine 20 Bytes. Ein solches Panel schreibt
 SHUNT, wann immer INFO einen anderen Shunt nennt: Es überschreibt eine
-Änderung am Knoten.
+Änderung am Modul.
 
 ## Der INA228-Bereich
 
-MESSBEREICH AM KNOTEN im Eintrag LEISTUNGSKNOTEN des Panels wählt den
-ADCRANGE des INA228. Der Knoten behält ihn (NVS-Namespace `node`,
+MESSBEREICH AM MODUL im Eintrag LEISTUNGSMODUL des Panels wählt den
+ADCRANGE des INA228. Das Modul behält ihn (NVS-Namespace `node`,
 Schlüssel `range`) über Neustarts; ein gespeicherter Wert außer 0, 1 und 2
-gilt als AUTO. Das Panel zeigt die Wahl des Knotens aus CONFIG und
-schreibt RANGE bei jedem Schritt bei SAFE. Das SETUP des Knotens zeigt sie
+gilt als AUTO. Das Panel zeigt die Wahl des Moduls aus CONFIG und
+schreibt RANGE bei jedem Schritt bei SAFE. Das SETUP des Moduls zeigt sie
 als INA228-MESSBEREICH auf Seite 2; SPEICHERN dort speichert sie unter
 demselben Schlüssel, und das nächste CONFIG bringt sie zum Panel.
 
@@ -674,26 +674,26 @@ Bei 125µΩ in AUTO lesen 499A, 500A und 501A unbegrenzt auf einen Schritt
 von 2,5mA genau (`test_node_pwr_sens`); in FINE begrenzen sie bei
 327,68A. Ein Wechsel des ADCRANGE stellt das Bauteil neu ein und löscht
 CHARGE und ENERGY. INFO nennt den geltenden ADCRANGE (20 Bytes,
-Protokoll 1); die Fenster tragen µA, die der Knoten skaliert hat; das
+Protokoll 1); die Fenster tragen µA, die das Modul skaliert hat; das
 Panel liest INFO neu, wenn CONFIG eine andere Wahl nennt, und rechnet
-CHARGE, ENERGY und die Grenze damit. INA228 am Knoten zeigt den geltenden
+CHARGE, ENERGY und die Grenze damit. INA228 am Modul zeigt den geltenden
 Vollausschlag: `0x40, 125uΩ 1310A`.
 
-| Knoten | Panel | Was das Panel zeigt |
+| Modul | Panel | Was das Panel zeigt |
 | --- | --- | --- |
-| mit MESSBEREICH AM KNOTEN | älterer Stand | Strom, Ladung und Energie richtig im Bereich aus INFO; keine Zeile MESSBEREICH AM KNOTEN; der Knoten behält seine Wahl |
-| vor MESSBEREICH AM KNOTEN, mit CONFIG | mit MESSBEREICH AM KNOTEN | MESSBEREICH AM KNOTEN zeigt `ALTE FIRMWARE`; ein Schritt zeigt `KNOTEN HAT KEINE BEREICHSWAHL: FIRMWARE AKTUALISIEREN` und sendet nichts; INA228 am Knoten zeigt den Bereich des Knotens |
-| vor dieser Bereichsregel (immer ADCRANGE 1) | mit MESSBEREICH AM KNOTEN | wie oben; 327,68A bei 125µΩ, darüber der Vollausschlag als begrenzt |
+| mit MESSBEREICH AM MODUL | älterer Stand | Strom, Ladung und Energie richtig im Bereich aus INFO; keine Zeile MESSBEREICH AM MODUL; das Modul behält seine Wahl |
+| vor MESSBEREICH AM MODUL, mit CONFIG | mit MESSBEREICH AM MODUL | MESSBEREICH AM MODUL zeigt `ALTE FIRMWARE`; ein Schritt zeigt `MODUL HAT KEINE BEREICHSWAHL: FIRMWARE AKTUALISIEREN` und sendet nichts; INA228 am Modul zeigt den Bereich des Moduls |
+| vor dieser Bereichsregel (immer ADCRANGE 1) | mit MESSBEREICH AM MODUL | wie oben; 327,68A bei 125µΩ, darüber der Vollausschlag als begrenzt |
 
 ## Sicherheit
 
-- Der Knoten hat keinen Teil am STOP des Prüfstands: STOP des Panels und
+- Das Modul hat keinen Teil am STOP des Prüfstands: STOP des Panels und
   des IOmcu wirken auf ihre eigenen Ausgänge, und nichts im
-  Startbildschirm oder SETUP des Knotens erreicht sie.
-- SETUP öffnet sich nur, bevor sich ein Panel verbindet, und der Knoten
-  wirbt nicht, solange SETUP offen ist: Kein Prüfstand liest einen Knoten,
+  Startbildschirm oder SETUP des Moduls erreicht sie.
+- SETUP öffnet sich nur, bevor sich ein Panel verbindet, und das Modul
+  wirbt nicht, solange SETUP offen ist: Kein Prüfstand liest ein Modul,
   dessen Einstellungen gerade geändert werden.
-- Das Panel schreibt bei ARMED keine Knoteneinstellung und übernimmt
+- Das Panel schreibt bei ARMED keine Moduleinstellung und übernimmt
   keine.
 - Der I2C-SCAN beschreibt kein Register: Seine einzigen Datenbytes sind
   die 1-Byte-Registerzeiger 3Eh und 3Fh an antwortenden Adressen von 0x40
@@ -714,7 +714,7 @@ Vollausschlag: `0x40, 125uΩ 1310A`.
   Shutdown-Handler aus. Dasselbe gilt, wenn alle 3 Versuche vor Schlaf,
   Aus oder Neustart scheitern.
 - Der Stack von `strip` (3.072B) ist an keinem Board gemessen: Die eigenen
-  Aufrufe des Knotens brauchen höchstens 368B (`-fstack-usage`), die
+  Aufrufe des Moduls brauchen höchstens 368B (`-fstack-usage`), die
   RMT-Einrichtung und die Log-Aufrufe von ESP-IDF sind nicht gezählt.
   `strip` gibt den freien Stack aus.
 - Die Reihenfolge der Kacheln folgt dem Mock-up, nicht dem Schaltplan von
@@ -727,18 +727,18 @@ Vollausschlag: `0x40, 125uΩ 1310A`.
   und der Stack des `disp`-Tasks mit dem Zeichnen des Graphs.
 
 - Ein Panel aus der Zeit vor CONFIG überschreibt einen im SETUP des
-  Knotens geänderten Shunt bei seiner nächsten Verbindung.
+  Moduls geänderten Shunt bei seiner nächsten Verbindung.
 - Die INA228-ADRESSE am Panel schreibt bei jedem Schritt: Von AUTO bis
-  0x4F sind es 16 Schreibzugriffe, und der Knoten sucht bei jedem neu.
-- Zwei Panels, die sich abwechselnd mit demselben Knoten verbinden,
+  0x4F sind es 16 Schreibzugriffe, und das Modul sucht bei jedem neu.
+- Zwei Panels, die sich abwechselnd mit demselben Modul verbinden,
   tauschen den Shunt hin und her: Der vereinbarte Wert ist der des
-  Knotens, einer für alle Panels. Schrieb Panel A 500 und hält Panel B
+  Moduls, einer für alle Panels. Schrieb Panel A 500 und hält Panel B
   300 aus einer eigenen früheren Änderung, sieht B bei seiner Verbindung
-  die eigene Einstellung als geändert und die des Knotens nicht und
+  die eigene Einstellung als geändert und die des Moduls nicht und
   schreibt 300; die nächste Verbindung von A macht dasselbe mit 500.
 - Eine Verbindung mit einer MTU unter 33 trägt kein CONFIG: Das Panel
   fällt nach den zwei Fragen, 4000ms, auf die Regel von INFO zurück und
-  überschreibt eine Änderung am Knoten.
+  überschreibt eine Änderung am Modul.
 - Startbildschirm, SETUP und Scan auf dem ES3C28P sind an einem
   gelieferten Board nicht gemessen: die Drehung des Touch, die Zeit des
   Scans auf dem Bus und seine Wirkung auf den Abtaster.

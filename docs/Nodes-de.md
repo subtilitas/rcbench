@@ -1,33 +1,33 @@
-# Die Sensorknoten
+# Die Sensormodule
 
 <sub>[English](Nodes.md) · **Deutsch**</sub>
 
-Ein Sensorknoten ist ein ESP32-C6-Board an einer eigenen LiPo-Zelle, das
-fertige Messwerte über Bluetooth LE (Low Energy, BLE) sendet. Er hat kein
-Kabel zum Prüfstand. Der Leistungsknoten liest ein INA228-Board im
+Ein Sensormodul ist ein ESP32-C6-Board an einer eigenen LiPo-Zelle, das
+fertige Messwerte über Bluetooth LE (Low Energy, BLE) sendet. Es hat kein
+Kabel zum Prüfstand. Das Leistungsmodul liest ein INA228-Board im
 Leistungspfad des ESC (Electronic Speed Controller, Motorregler): das
-MATEK I2C-INA-BM oder ein anderes auf 0x40 bis 0x4F ([Der INA228](#der-ina228)). Der Auswuchtknoten liest eine Achse eines
+MATEK I2C-INA-BM oder ein anderes auf 0x40 bis 0x4F ([Der INA228](#der-ina228)). Das Auswuchtmodul liest eine Achse eines
 Beschleunigungssensors und einen Indexsensor und sendet alle 250ms einen
-Auswuchtbericht. Der Anzeigeknoten ist der Leistungsknoten auf einem
+Auswuchtbericht. Das Anzeigemodul ist das Leistungsmodul auf einem
 2,8"-Touch-Display-Board mit ESP32-S3, versorgt aus dem Pack, das seine
 Messwerte auch auf dem eigenen Bildschirm zeigt
-([Der Anzeigeknoten](#der-anzeigeknoten)). Der runde Knoten und der
-C6-1.47-Knoten sind das Knoten-Image auf zwei Touch-Display-Boards von
-Waveshare: Jeder läuft in der Rolle POWER oder in der Rolle ANGLE
-([Der runde Knoten](#der-runde-knoten)). Der Winkelknoten sendet die
-Winkel eines Ruders ([Der Winkelknoten am Panel](Nodes-angle-de.md)).
+([Das Anzeigemodul](#das-anzeigemodul)). Das runde Modul und das
+C6-1.47-Modul sind das Modul-Image auf zwei Touch-Display-Boards von
+Waveshare: Jedes läuft in der Rolle POWER oder in der Rolle ANGLE
+([Das runde Modul](#das-runde-modul)). Das Winkelmodul sendet die
+Winkel eines Ruders ([Das Winkelmodul am Panel](Nodes-angle-de.md)).
 
-Der Leistungsknoten dient der Messung, nicht als Schutzfunktion. Keine
-Grenze und keine Abschaltung des Prüfstands liest ihn, so wie keine den
+Das Leistungsmodul dient der Messung, nicht als Schutzfunktion. Keine
+Grenze und keine Abschaltung des Prüfstands liest es, so wie keine den
 verkabelten INA228 liest. Mit INA228-QUELLE NODE endet ein Lauf an den
-Aussetzern des Knotens wie an denen jedes Messsensors
+Aussetzern des Moduls wie an denen jedes Messsensors
 ([Das Panel](#das-panel)).
 
 Waveshare, MATEK, GERUI, Texas Instruments, Analog Devices und Vishay sind
 Namen ihrer Inhaber, und
 Bluetooth ist eine Marke ihres Inhabers. rcbench ist unabhängig: nicht mit
 ihnen verbunden, nicht von ihnen unterstützt oder gesponsert. Die Namen
-sagen, aus welchen Teilen der Knoten gebaut ist.
+sagen, aus welchen Teilen das Modul gebaut ist.
 [Rechtliche Hinweise und Haftungsausschluss](../README-de.md#rechtliche-hinweise-und-haftungsausschluss)
 enthält den Hinweis des Projekts.
 
@@ -43,39 +43,39 @@ enthält den Hinweis des Projekts.
 | der INA228-Treiber, derselbe wie im IOmcu | `shared/sense/ina228.c`, `shared/sense/sense_bus.c` |
 | die Rolle Auswuchten: der ADC-Datenstrom, der Index, der Bericht, der Akku | `firmware/node/main/node_bal.c` |
 | die ADC-Frames, die Skala, der Index und der Demodulator, in der Host-Suite getestet | `shared/vibe` |
-| die Akkumessung des Leistungsknotens | `firmware/node/main/node_bat.c` |
-| Pins, INFO-Board-Byte und Update-Art jedes Boards | `firmware/nodecore/include/nc_board_*.h`, von `firmware/node/main/node_board.h` auf die Namen des Knotens abgebildet |
-| der Bildschirm des Anzeigeknotens: Werte, Höchst- und Tiefstwert, Touch, Formate, Zeichnen, in der Host-Suite getestet | `firmware/node/main/node_view.c` |
-| das Graph-Modell des Anzeigeknotens: Fenster, Spalten, Achsen, PEAK, Laufuhr, Wh und Ah, in der Host-Suite getestet | `firmware/node/main/node_graph.c` |
-| die 8 TMP1075-Temperatursensoren des Anzeigeknotens und ihr Codec, in der Host-Suite getestet | `firmware/node/main/node_temp.c`, `shared/sense/tmp1075.c` |
-| Startbildschirm und SETUP des Anzeigeknotens, der I2C-SCAN, in der Host-Suite getestet | `firmware/node/main/node_setup.c`, `firmware/node/main/node_setup_view.c`, `firmware/node/main/node_scan.c` |
-| die eigenen Einstellungen des Knotens (NAME, INA228-ADRESSE, SHUNT) und RCNODE_T_CONFIG, die Regeln in der Host-Suite getestet | `firmware/node/main/node_store.c`, `firmware/node/main/node_set.c` |
-| die Seite des Panels für die eigenen Einstellungen des Knotens, in der Host-Suite getestet | `shared/ui/node_cfg_link.c` |
-| Display und Touch des Anzeigeknotens | `firmware/nodecore/lcd/nc_lcd.c` und `ili9341.c` (über `firmware/node/main/node_lcd.c`), `firmware/node/main/node_disp.c` |
-| der Code, den die Knoten und das Dial teilen: Boards, Display, Touch, Zelle und Latch, Speicher, BLE-Basis, Rollenregeln | [Der Node-Kern](Nodes-core-de.md): `firmware/nodecore`, `shared/ncore` |
-| Gesichter, SETUP und Winkelrolle des runden Knotens und des C6-1.47-Knotens | [Die Bildschirme des runden Knotens](Nodes-round-de.md), [Der C6-1.47-Knoten](Nodes-c6147-de.md) |
+| die Akkumessung des Leistungsmoduls | `firmware/node/main/node_bat.c` |
+| Pins, INFO-Board-Byte und Update-Art jedes Boards | `firmware/nodecore/include/nc_board_*.h`, von `firmware/node/main/node_board.h` auf die Namen des Moduls abgebildet |
+| der Bildschirm des Anzeigemoduls: Werte, Höchst- und Tiefstwert, Touch, Formate, Zeichnen, in der Host-Suite getestet | `firmware/node/main/node_view.c` |
+| das Graph-Modell des Anzeigemoduls: Fenster, Spalten, Achsen, PEAK, Laufuhr, Wh und Ah, in der Host-Suite getestet | `firmware/node/main/node_graph.c` |
+| die 8 TMP1075-Temperatursensoren des Anzeigemoduls und ihr Codec, in der Host-Suite getestet | `firmware/node/main/node_temp.c`, `shared/sense/tmp1075.c` |
+| Startbildschirm und SETUP des Anzeigemoduls, der I2C-SCAN, in der Host-Suite getestet | `firmware/node/main/node_setup.c`, `firmware/node/main/node_setup_view.c`, `firmware/node/main/node_scan.c` |
+| die eigenen Einstellungen des Moduls (NAME, INA228-ADRESSE, SHUNT) und RCNODE_T_CONFIG, die Regeln in der Host-Suite getestet | `firmware/node/main/node_store.c`, `firmware/node/main/node_set.c` |
+| die Seite des Panels für die eigenen Einstellungen des Moduls, in der Host-Suite getestet | `shared/ui/node_cfg_link.c` |
+| Display und Touch des Anzeigemoduls | `firmware/nodecore/lcd/nc_lcd.c` und `ili9341.c` (über `firmware/node/main/node_lcd.c`), `firmware/node/main/node_disp.c` |
+| der Code, den die Module und das Dial teilen: Boards, Display, Touch, Zelle und Latch, Speicher, BLE-Basis, Rollenregeln | [Der Node-Kern](Nodes-core-de.md): `firmware/nodecore`, `shared/ncore` |
+| Gesichter, SETUP und Winkelrolle des runden Moduls und des C6-1.47-Moduls | [Die Bildschirme des runden Moduls](Nodes-round-de.md), [Das C6-1.47-Modul](Nodes-c6147-de.md) |
 | die Konsole | `firmware/node/main/node_console.c` |
 | die Servo-Rolle: die UART-Verbindung zum Core2350B, die Pumpe, `srv` auf der Konsole | `firmware/node/main/node_srv_link.c`, `firmware/node/main/node_srv.c` |
-| die Sicherheitsentscheidungen und die Abfrage des Servoknotens, unter der Host-Testsuite | `firmware/node/main/node_srv_policy.c`, `firmware/node/main/node_srv_poll.c` |
-| die Heartbeat- und RUN-Pins des Servoknotens | `firmware/node/main/node_srv_hb.c` |
-| die Central des Panels für den Leistungsknoten: Suche, Bindung, Prüfung von INFO, der RUN-Marker, der SHUNT-Write, in der Host-Suite getestet | `shared/ui/pnode_ctl.c` |
+| die Sicherheitsentscheidungen und die Abfrage des Servomoduls, unter der Host-Testsuite | `firmware/node/main/node_srv_policy.c`, `firmware/node/main/node_srv_poll.c` |
+| die Heartbeat- und RUN-Pins des Servomoduls | `firmware/node/main/node_srv_hb.c` |
+| die Central des Panels für das Leistungsmodul: Suche, Bindung, Prüfung von INFO, der RUN-Marker, der SHUNT-Write, in der Host-Suite getestet | `shared/ui/pnode_ctl.c` |
 | Messwerte, Summen, Spitzen und Aussetzerregel des Panels, in der Host-Suite getestet | `shared/ui/pnode_meter.c` |
-| der Eintrag LEISTUNGSKNOTEN unter SETUP > WIRELESS | `shared/ui/wireless_pnode.c` |
+| der Eintrag LEISTUNGSMODUL unter SETUP > WIRELESS | `shared/ui/wireless_pnode.c` |
 | der Client der `blec`-Task des Panels und die Anbindung an die Control-Task | `firmware/panel/main/panel_pnode.c` |
 
-## Die Teile des Leistungsknotens
+## Die Teile des Leistungsmoduls
 
 | Teil | Zweck |
 | --- | --- |
 | Waveshare ESP32-C6-Zero | ESP32-C6FH4 mit 4MB Flash im Gehäuse, USB-C (USB Serial/JTAG), LDO (Low-Dropout-Regler) vom 5V-Pin auf 3,3V: ME6217C33M5G laut Schaltplan von Waveshare, ME6217C33M6G laut Angebot des Händlers; welches Teil auf den gelieferten Boards sitzt, ist nicht bestätigt, RGB-LED WS2812 an GPIO8, Taste BOOT an GPIO9, Taste RESET |
 | Lade- und Boost-Modul GERUI CD42 | lädt die Zelle über VIN (4,5V bis 5V) und erzeugt aus ihr 5V an OUT |
-| eine 1S-LiPo-Zelle | an BAT des Moduls |
-| ein INA228-Board | das MATEK I2C-INA-BM: INA228, Shunt 200µΩ, Adresse 0x45, XT60 ein und aus; oder ein anderes INA228-Board: Adresse 0x40 bis 0x4F, sein Shunt als KNOTEN-SHUNT eingestellt, 50 bis 10.000µΩ |
+| eine 1S-LiPo-Zelle | an BAT des CD42 |
+| ein INA228-Board | das MATEK I2C-INA-BM: INA228, Shunt 200µΩ, Adresse 0x45, XT60 ein und aus; oder ein anderes INA228-Board: Adresse 0x40 bis 0x4F, sein Shunt als MODUL-SHUNT eingestellt, 50 bis 10.000µΩ |
 | 2 × 200kΩ, 1 × 100nF | der Akku-Spannungsteiler |
 | 2 × 2,2kΩ | I2C-Pull-ups (Inter-Integrated Circuit) auf 3,3V |
 
 USB-VBUS des Boards erreicht seinen 5V-Pin über eine Schottky-Diode
-B5819WS (Schaltplan des Boards). Mit OUT des Moduls am 5V-Pin fließt nichts
+B5819WS (Schaltplan des Boards). Mit OUT des CD42 am 5V-Pin fließt nichts
 zurück in ein USB-Kabel.
 
 ## Verdrahtung
@@ -91,13 +91,13 @@ zurück in ein USB-Kabel.
 | ESP32-C6-Zero GPIO19 | MATEK SDA | 2,2kΩ von SDA nach 3V3 |
 | ESP32-C6-Zero GPIO18 | MATEK SCL | 2,2kΩ von SCL nach 3V3 |
 | ESP32-C6-Zero 5V | MATEK 5V | die Versorgung des INA228 |
-| ESP32-C6-Zero GND | MATEK G | die einzige Masse des Knotens |
+| ESP32-C6-Zero GND | MATEK G | die einzige Masse des Moduls |
 
 Die Leitung zum MATEK ist 10cm lang oder kürzer. Der Bus läuft mit 400kHz.
 Die Firmware schaltet die Pull-ups der Pads ab; der Bus läuft auf den
-2,2kΩ-Pull-ups und denen des Moduls.
+2,2kΩ-Pull-ups und denen des MATEK.
 
-Der Teiler zieht bei 4,2V 10,5µA aus der Zelle, auch während der Knoten
+Der Teiler zieht bei 4,2V 10,5µA aus der Zelle, auch während das Modul
 schläft oder aus ist.
 
 **Vor dem ersten Anschließen.** An welcher Schiene die I2C-Pull-ups des
@@ -108,16 +108,16 @@ vertragen 3,3V.
 
 ### Die Masseregel
 
-GND des Knotens ist G des MATEK, und G ist der Minuspol des Akkupacks. Der
-Minuspol der Zelle ist ebenfalls GND des Knotens. Der Knoten hat kein
+GND des Moduls ist G des MATEK, und G ist der Minuspol des Akkupacks. Der
+Minuspol der Zelle ist ebenfalls GND des Moduls. Das Modul hat kein
 weiteres Kabel: Der gemessene Pfad ist vom Prüfstand getrennt.
 
-- Kein USB-Kabel am Knoten, solange ein Pack am XT60 steckt. Die Masse des
+- Kein USB-Kabel am Modul, solange ein Pack am XT60 steckt. Die Masse des
   Kabels ist dann der Minuspol des Packs, und ein Laptop oder das Panel am
   selben USB-Baum schließt eine Schleife über die Rückleitung des ESC.
-- Den Knoten mit abgezogenem XT60 laden oder an einer Powerbank, an der
+- Das Modul mit abgezogenem XT60 laden oder an einer Powerbank, an der
   sonst nichts hängt.
-- Das Gehäuse des Knotens isoliert das Board von der Shunt-Seite des Moduls.
+- Das Gehäuse des Moduls isoliert das Board von der Shunt-Seite des MATEK.
 
 ## Das CD42-Modul
 
@@ -131,32 +131,32 @@ eine Ladeanzeige aus 4 LEDs (25%, 50%, 75%, 100%).
 | OUT | 5V, aus der Zelle hochgesetzt |
 | KEY | eine Taste |
 
-Nicht bekannt, am ersten Modul zu messen:
+Nicht bekannt, am ersten CD42 zu messen:
 
-- die Abschaltschwelle bei geringer Last: der Laststrom, unter dem das Modul
+- die Abschaltschwelle bei geringer Last: der Laststrom, unter dem der CD42
   OUT abschaltet;
-- der Ruhestrom des Moduls an der Zelle;
+- der Ruhestrom des CD42 an der Zelle;
 - ob KEY oder eine Last den Boost startet.
 
-**Was die Schlafregel annimmt.** Das Modul hält OUT auf 5V, während der
-Knoten schläft. Die Last an OUT im Schlaf ist der ESP32-C6 im Deep Sleep
+**Was die Schlafregel annimmt.** Der CD42 hält OUT auf 5V, während das
+Modul schläft. Die Last an OUT im Schlaf ist der ESP32-C6 im Deep Sleep
 (7µA, Angabe des Chips), der LDO und die WS2812 des Boards im Ruhezustand
 (nicht gemessen), ein eigener Regler des MATEK, falls vorhanden (nicht
-bekannt), und der abgeschaltete INA228 (5µA). Schaltet das Modul OUT unter
-dieser Last ab, wird der Knoten beim ersten Schlafen dunkel: Der 10s-Timer
-läuft nie, die Taste RESET bewirkt nichts, und nur was den Boost des Moduls
+bekannt), und der abgeschaltete INA228 (5µA). Schaltet der CD42 OUT unter
+dieser Last ab, wird das Modul beim ersten Schlafen dunkel: Der 10s-Timer
+läuft nie, die Taste RESET bewirkt nichts, und nur was den Boost des CD42
 wieder startet (KEY oder ein Ladegerät an VIN, nicht bekannt, was davon),
-holt den Knoten zurück.
+holt das Modul zurück.
 
 **So wird es gemessen.**
 
-1. Ein Messgerät in Reihe in OUT: der Strom mit dem Knoten wach, beim
+1. Ein Messgerät in Reihe in OUT: der Strom mit dem Modul wach, beim
    Advertising und verbunden.
 2. Auf der Konsole `sleep`. Ein Messgerät an OUT für 2min: OUT bleibt bei
    5V oder fällt ab.
 3. Der LA2016 (Logikanalysator) an SCL: alle 10s ein Lesen der Busspannung
-   zeigt, dass der Knoten über seinen Timer aufwacht.
-4. Die Schwelle: OUT mit Widerständen belastet, der Knoten nicht an OUT. Der
+   zeigt, dass das Modul über seinen Timer aufwacht.
+4. Die Schwelle: OUT mit Widerständen belastet, das Modul nicht an OUT. Der
    kleinste Strom, der OUT 5min lang eingeschaltet hält.
 5. Der Ruhestrom: ein Messgerät in der Leitung der Zelle, OUT ohne Last.
 
@@ -167,11 +167,11 @@ auf die Messwerte.
 
 ## Schlafen und Aufwachen
 
-| Bedingung | Was der Knoten tut |
+| Bedingung | Was das Modul tut |
 | --- | --- |
-| 120s ohne Verbindung, ohne Pack am XT60 und ohne `stay on` | Deep Sleep mit einem 10s-Timer; der Auswuchtknoten ohne Timer |
+| 120s ohne Verbindung, ohne Pack am XT60 und ohne `stay on` | Deep Sleep mit einem 10s-Timer; das Auswuchtmodul ohne Timer |
 | SLEEP auf CONTROL geschrieben oder `sleep` auf der Konsole | dasselbe, sofort |
-| ein Timer-Wecken | der INA228 wandelt die Busspannung einmal (540µs), der Knoten liest sie und schaltet das Bauteil ab; 5,0V oder mehr startet den Knoten vollständig, weniger schläft weiter |
+| ein Timer-Wecken | der INA228 wandelt die Busspannung einmal (540µs), das Modul liest sie und schaltet das Bauteil ab; 5,0V oder mehr startet das Modul vollständig, weniger schläft weiter |
 | eine Zelle zwischen 1,0V und 3,3V, 3 Messungen in Folge, über Timer-Wecken hinweg gezählt | aus: Deep Sleep ohne Timer |
 | OFF auf CONTROL geschrieben oder `off` auf der Konsole | aus, sofort |
 | die Taste RESET, ein Aus- und Einschalten, ein Flashen | ein vollständiger Start |
@@ -185,37 +185,37 @@ fehlgeschlagene Akkumessung (der ADC oder seine Kalibrierung schlägt fehl)
 setzt in STATUS das Flag 0x0040 mit der Zellspannung 0, schreibt `bat
 error` auf die Konsole und zählt weder zur Abschaltung noch setzt sie die
 Zahl zurück. Vor dem
-Schlafen beendet der Knoten die Verbindung, wartet 200ms und schreibt
+Schlafen beendet das Modul die Verbindung, wartet 200ms und schreibt
 ADC_CONFIG des INA228 auf Shutdown.
 
 Die Taste BOOT ist GPIO9, und GPIO9 kann den ESP32-C6 nicht aus dem Deep
 Sleep wecken (nur GPIO0 bis GPIO7 können das). Die Taste RESET ist die
-Wecktaste. Der Auswuchtknoten hat keinen Sensor, der ihm das Aufwachen
-sagt: Er schläft bis zur Taste RESET.
+Wecktaste. Das Auswuchtmodul hat keinen Sensor, der ihm das Aufwachen
+sagt: Es schläft bis zur Taste RESET.
 
-Der Auswuchtknoten hat kein Pack. Er ist untätig ohne Verbindung und ohne
-`stay on`; ein drehender Rotor oder ein Indeximpuls hält ihn nicht wach,
+Das Auswuchtmodul hat kein Pack. Es ist untätig ohne Verbindung und ohne
+`stay on`; ein drehender Rotor oder ein Indeximpuls hält es nicht wach,
 weil ohne Verbindung niemand seine Berichte nimmt. Nach 120s Untätigkeit
-hält er den ADC-Datenstrom an, schaltet die Versorgung des Moduls TCRT5000
+hält es den ADC-Datenstrom an, schaltet die Versorgung des TCRT5000-Moduls
 (GPIO20) ab und schläft bis zur Taste RESET.
 
 Ein Timer-Wecken lädt das Image ohne erneute Prüfung
 (`CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP`). Wie lange ein
-Timer-Wecken dauert und welchen mittleren Strom der Knoten im Schlaf zieht,
+Timer-Wecken dauert und welchen mittleren Strom das Modul im Schlaf zieht,
 ist nicht gemessen. Die Schätzung des Plans ist 100µA: alle 10s 30ms wach
 bei 30mA, dazu der Strom im Schlaf.
 
 ## Der INA228
 
-Der Knoten schreibt die Einstellung des Prüfstands (`INA228_ADC_BENCH`):
+Das Modul schreibt die Einstellung des Prüfstands (`INA228_ADC_BENCH`):
 Bus- und Shuntspannung je 540µs, Temperatur 50µs, Mittelung 1, ein
-Ergebnis alle 1130µs. Der ADCRANGE folgt MESSBEREICH AM KNOTEN und dem
+Ergebnis alle 1130µs. Der ADCRANGE folgt MESSBEREICH AM MODUL und dem
 Shunt ([Der INA228-Bereich](Nodes-setup-de.md#der-ina228-bereich)). Der
 Treiber ist derselbe wie im IOmcu.
 
 **Die Adresse.** Der INA228 liegt auf einer von 0x40 bis 0x4F: das MATEK
 auf 0x45, die meisten anderen Boards auf 0x40. Beim Start und bei jeder
-neuen Prüfung liest der Knoten MANUFACTURER_ID (3Eh) und DEVICE_ID (3Fh)
+neuen Prüfung liest das Modul MANUFACTURER_ID (3Eh) und DEVICE_ID (3Fh)
 ab 0x40 aufwärts, eine Adresse je Takt von 1130µs, und nimmt die erste mit
 5449h und Die 228h; ein anderes Bauteil wird nie beschrieben, FT6336G
 (0x38) und ES8311 (0x18) nie gefragt. Die NACKs der Suche zählen nicht in
@@ -224,20 +224,20 @@ beginnt 1000ms später neu, wie nach einem zurückgesetzten Bauteil. INFO
 nennt die gefundene Adresse, 0 für keine. INA228-ADRESSE (ab Werk AUTO,
 oder fest 0x40 bis 0x4F, NVS-Namespace `node`, Schlüssel `i228`) begrenzt
 die Suche mit derselben Prüfung auf eine Adresse; das SETUP des
-Anzeigeknotens und der Eintrag LEISTUNGSKNOTEN des Panels setzen sie
+Anzeigemoduls und der Eintrag LEISTUNGSMODUL des Panels setzen sie
 ([Nodes-setup](Nodes-setup-de.md#die-einstellungen-über-die-verbindung)).
 
-**Der Shunt.** KNOTEN-SHUNT am Panel, 50 bis 10.000µΩ, Vorgabe 200µΩ, geht
-als SHUNT zum Knoten. Er hält ihn im NVS (Namespace `pwr`, Schlüssel
+**Der Shunt.** MODUL-SHUNT am Panel, 50 bis 10.000µΩ, Vorgabe 200µΩ, geht
+als SHUNT zum Modul. Es hält ihn im NVS (Namespace `pwr`, Schlüssel
 `shunt_uohm`), nennt ihn sofort in INFO und stellt das Bauteil im nächsten
-Takt damit ein. Das SETUP des Anzeigeknotens setzt ihn auch; die letzte
+Takt damit ein. Das SETUP des Anzeigemoduls setzt ihn auch; die letzte
 Änderung gewinnt ([Der Shunt im Gleichschritt](Nodes-setup-de.md#der-shunt-im-gleichschritt)). SHUNT_CAL ist 4096 für jeden Shunt. Eine Änderung
 löscht CHARGE und ENERGY und zählt in `epoch`.
 
-**Der Bereich.** MESSBEREICH AM KNOTEN, ab Werk AUTO, wählt ADCRANGE 1
+**Der Bereich.** MESSBEREICH AM MODUL, ab Werk AUTO, wählt ADCRANGE 1
 (±40,96mV) oder 0 (±163,84mV): AUTO nimmt 0, wo 1 keine 500A erreicht, ab
 82µΩ; FINE und COARSE legen ihn fest. Regeln, Vollausschläge und wie
-ältere Knoten und Panels ihn lesen: [Nodes-setup](Nodes-setup-de.md#der-ina228-bereich).
+ältere Module und Panels ihn lesen: [Nodes-setup](Nodes-setup-de.md#der-ina228-bereich).
 
 | Alle | Gelesen | Wohin |
 | --- | --- | --- |
@@ -247,10 +247,10 @@ löscht CHARGE und ENERGY und zählt in `epoch`.
 | 500ms | DIAG_ALRT, dann CHARGE und ENERGY (roh, 40 Bit; das Lesen löscht ihre Überlauf-Flags), DIETEMP | ein Akkumulatorpaket und die Extremwerte seit dem letzten RUN-Write |
 
 Ein Fenster hält 17 oder 18 Samples. Ein Stromsample an einem Ende des
-20-Bit-Bereichs ist ein Clip: gezählt und markiert, nie ein Wert. Der
-Knoten löscht die Akkumulatoren nie. Das Bauteil löscht sie bei seinem
+20-Bit-Bereichs ist ein Clip: gezählt und markiert, nie ein Wert. Das
+Modul löscht die Akkumulatoren nie. Das Bauteil löscht sie bei seinem
 eigenen Reset und bei jeder Einstellung, und epoch im Akkumulatorpaket
-zählt die Einstellungen. Nach CHARGE und ENERGY liest der Knoten
+zählt die Einstellungen. Nach CHARGE und ENERGY liest das Modul
 ADC_CONFIG noch einmal zurück. Stimmt es nicht, hat sich das Bauteil vor
 oder zwischen den Lesevorgängen zurückgesetzt: Beide Werte werden
 verworfen, ihre Flags im Paket sind gelöscht, und das Bauteil wird neu
@@ -271,22 +271,22 @@ Panel übernommen hat, verloren:
 Die Fensterpakete tragen Strom und Spannung durch eine solche Lücke; das
 Panel kann die Lücke aus ihnen zählen.
 
-## Der Auswuchtknoten
+## Das Auswuchtmodul
 
-Der Auswuchtknoten tastet eine Achse eines Beschleunigungssensors und einen
+Das Auswuchtmodul tastet eine Achse eines Beschleunigungssensors und einen
 Indexsensor in einem ADC-Datenstrom (Analog-Digital-Wandler) ab,
-demoduliert die Vibration auf dem Knoten gegen den Index (shared/vibe) und
+demoduliert die Vibration auf dem Modul gegen den Index (shared/vibe) und
 sendet alle 250ms einen Auswuchtbericht. Seine Sensoren und seine Zelle
-gehören ihm allein: Er berührt kein Pack, und die Masseregel des
-Leistungsknotens gilt für ihn nicht. Wo die Sensoren an einem Prüfstand
+gehören ihm allein: Es berührt kein Pack, und die Masseregel des
+Leistungsmoduls gilt für das Auswuchtmodul nicht. Wo die Sensoren an einem Prüfstand
 oder einem Flugzeug sitzen, steht in [Auswuchten](Balance-de.md).
 
 ### Teile
 
 | Teil | Zweck |
 | --- | --- |
-| Waveshare ESP32-C6-Zero | wie beim Leistungsknoten |
-| Modul GERUI CD42, eine 1S-LiPo-Zelle, 2 × 200kΩ und 1 × 100nF | wie beim Leistungsknoten: Versorgung und Akku-Spannungsteiler |
+| Waveshare ESP32-C6-Zero | wie beim Leistungsmodul |
+| Modul GERUI CD42, eine 1S-LiPo-Zelle, 2 × 200kΩ und 1 × 100nF | wie beim Leistungsmodul: Versorgung und Akku-Spannungsteiler |
 | Breakout ADXL335 oder ADXL337 (Analog Devices), 3 Achsen, ±3g | die Vibration; eine Achse wird genutzt |
 | 2 × 4,7nF Keramikkondensator, 0603 oder die Bauform des Breakouts | ersetzen die Filterkondensatoren von X und Y |
 | Modul TCRT5000 mit Komparator LM393 (TCRT5000 von Vishay) | der Index: ein Impuls je Umdrehung von einem Strich auf der Motorglocke |
@@ -295,12 +295,12 @@ oder einem Flugzeug sitzen, steht in [Auswuchten](Balance-de.md).
 
 | Von | Nach | Hinweis |
 | --- | --- | --- |
-| Zelle, CD42, Teiler nach GPIO3 | wie beim Leistungsknoten | der Akku: GPIO3 ist ADC1 Kanal 3 |
+| Zelle, CD42, Teiler nach GPIO3 | wie beim Leistungsmodul | der Akku: GPIO3 ist ADC1 Kanal 3 |
 | ESP32-C6-Zero 3V3 | ADXL VCC | die Versorgung des Beschleunigungssensors, der LDO des Boards |
 | ESP32-C6-Zero GND | ADXL GND | |
 | ESP32-C6-Zero GPIO0 | ADXL X oder Y | ADC1 Kanal 0: die Achse in der Ebene der Halterung, quer zur Welle |
 | ADXL Z | nicht verbunden | |
-| ESP32-C6-Zero GPIO20 | Modul TCRT5000 VCC | 3,3V, solange der Knoten läuft, aus vor dem Schlafen |
+| ESP32-C6-Zero GPIO20 | Modul TCRT5000 VCC | 3,3V, solange das Modul läuft, aus vor dem Schlafen |
 | ESP32-C6-Zero GND | Modul TCRT5000 GND | |
 | ESP32-C6-Zero GPIO1 | Modul TCRT5000 D0 | ADC1 Kanal 1: der Ausgang des Komparators |
 | Modul TCRT5000 A0 | nicht verbunden | |
@@ -317,20 +317,20 @@ langsamen Takt am internen RC-Oszillator (`CONFIG_RTC_CLK_SRC_INT_RC`).
 GPIO20 liegt an der Stiftleiste des Boards und ist weder ein ADC-Kanal noch
 ein Strapping-Pin.
 
-**Die Versorgung des Moduls aus GPIO20.** Die Infrarot-LED des TCRT5000 ist
-die größte Sensorlast des Knotens. Ein Pin mit Treiberstärke 3 liefert bis
-zu 40mA bei 2,64V oder mehr (Datenblatt v1.6, Tabelle 5-4). Der Knoten
+**Die Versorgung des TCRT5000 aus GPIO20.** Die Infrarot-LED des TCRT5000 ist
+die größte Sensorlast des Moduls. Ein Pin mit Treiberstärke 3 liefert bis
+zu 40mA bei 2,64V oder mehr (Datenblatt v1.6, Tabelle 5-4). Das Modul
 setzt GPIO20 beim Start auf high und vor dem Schlafen auf low und hält ihn
-im Deep Sleep dort (`gpio_hold_en()`), also ist die LED dunkel, solange der
-Knoten schläft. Der Strom des Moduls hängt von
-seinem LED-Widerstand ab und ist nicht gemessen. Das Modul darf nicht an
+im Deep Sleep dort (`gpio_hold_en()`), also ist die LED dunkel, solange das
+Modul schläft. Der Strom des TCRT5000 hängt von
+seinem LED-Widerstand ab und ist nicht gemessen. Der TCRT5000 darf nicht an
 5V laufen: D0 erreicht dann 5V, und die Pins des ESP32-C6 vertragen 3,3V.
 
 **Der Beschleunigungssensor an 3V3.** Der Ausgang des ADXL ist
 ratiometrisch: Empfindlichkeit und Nullpunkt folgen seiner Versorgung. 3V3
-des Boards ist die sauberste Versorgung am Knoten. Ein Breakout mit eigenem
+des Boards ist die sauberste Versorgung am Modul. Ein Breakout mit eigenem
 Regler (das GY-61 trägt einen) legt den ADXL an den Ausgang dieses Reglers,
-der nicht gemessen ist. Der ADXL zieht 350µA, auch während der Knoten
+der nicht gemessen ist. Der ADXL zieht 350µA, auch während das Modul
 schläft.
 
 ### Die Filterkondensatoren des Beschleunigungssensors
@@ -354,25 +354,25 @@ Stiftleiste und dem anderen an GND.
 
 Mit 4,7nF verzögert das Filter das Signal um etwa 150µs und lässt 98,8%
 von 167Hz durch, 9° später. Beides ist bei einer Drehzahl konstant und
-hebt sich in der Zwei- und der Vier-Lauf-Methode auf. Der Knoten gleicht es
-nicht aus: Die Amplitude, die er bei 167Hz meldet, ist 1,2% zu niedrig,
+hebt sich in der Zwei- und der Vier-Lauf-Methode auf. Das Modul gleicht es
+nicht aus: Die Amplitude, die es bei 167Hz meldet, ist 1,2% zu niedrig,
 seine Phase 9° zu spät.
 
 ### Das Modul TCRT5000
 
-Der Komparator des Moduls vergleicht den Fototransistor mit der Schwelle,
+Der Komparator des TCRT5000-Moduls vergleicht den Fototransistor mit der Schwelle,
 die sein Potentiometer setzt. Seine LED an D0 leuchtet bei einem Pegel von
 D0. Das Potentiometer bei von Hand gedrehtem Rotor einstellen: D0 wechselt,
 wenn der Strich am Sensor vorbeiläuft, und nur dort.
 
-Der Knoten liest D0 in seinem ADC-Datenstrom mit Schwellen von 1100mV und
-2200mV. Er nimmt als Markierung den Pegel, auf dem D0 kürzer steht,
+Das Modul liest D0 in seinem ADC-Datenstrom mit Schwellen von 1100mV und
+2200mV. Es nimmt als Markierung den Pegel, auf dem D0 kürzer steht,
 gewogen über je 250ms, also funktionieren ein dunkler Strich auf heller
 Glocke und ein heller Strich auf dunkler Glocke. Die Indexflanke ist der
 Anfang des Strichs: die Kante, die zuerst am Sensor vorbeiläuft.
 
 Das Datenblatt des TCRT5000 nennt 2,5mm als Abstand des höchsten Signals.
-Der Kontrast des Strichs auf einer Motorglocke und die Flanke des Moduls
+Der Kontrast des Strichs auf einer Motorglocke und die Flanke des TCRT5000
 sind nicht gemessen.
 
 ### Anordnung
@@ -385,9 +385,9 @@ sind nicht gemessen.
   in der Ebene der Halterung und quer zur Welle.
 - Das Breakout wird mit seiner Masse isoliert vom Metall des Prüfstands
   befestigt (Nylonschrauben oder eine isolierende Unterlage), damit die
-  Masse des Knotens keinen Weg zum Prüfstand hat.
+  Masse des Moduls keinen Weg zum Prüfstand hat.
 
-### Was der Knoten misst
+### Was das Modul misst
 
 | Stufe | Wert |
 | --- | --- |
@@ -402,12 +402,12 @@ sind nicht gemessen.
 Der Akku ist der dritte Kanal des Datenstroms: Ein Einzelwandeln an ADC1
 schlägt fehl, solange der Continuous-Modus die Einheit hält. STATUS nimmt
 den Mittelwert der Akku-Samples einer Sekunde. Solange der Datenstrom nicht
-läuft (er startete nicht oder ließ sich nicht wieder starten), liest der
-Knoten den Akku mit Einzelwandlungen, 16 Samples gemittelt, wie der
-Leistungsknoten.
+läuft (er startete nicht oder ließ sich nicht wieder starten), liest das
+Modul den Akku mit Einzelwandlungen, 16 Samples gemittelt, wie das
+Leistungsmodul.
 
 `t_node` eines Berichts ist die Zeit, zu der das letzte Vibrationssample
-seines Fensters gewandelt wurde. Der Knoten datiert es vom neuesten Frame,
+seines Fensters gewandelt wurde. Das Modul datiert es vom neuesten Frame,
 den der Treiber fertiggestellt hat, also macht ein Rückstau von Frames im
 Puffer des Treibers es nicht später.
 
@@ -420,9 +420,9 @@ Versatz, weil der Probelauf ihn ebenso misst.
 
 **Steuerung.** BLADES setzt die Blattzahl für die Blattfrequenz (2 bis zum
 ersten Write). RPM mit einem Wert von 1 bis 60000 schaltet in den Modus
-ohne Index: Der Knoten demoduliert bei dieser Drehzahl, die Phase liest 0,
+ohne Index: Das Modul demoduliert bei dieser Drehzahl, die Phase liest 0,
 und der Bericht trägt `RCNODE_BF_NO_INDEX`. RPM 0 kehrt zum Index zurück.
-RUN wird angenommen und ändert am Auswuchtknoten nichts.
+RUN wird angenommen und ändert am Auswuchtmodul nichts.
 
 **STATUS.** Der Sensorzustand ist `RCNODE_SENSOR_UNPROBED` (1) vor dem
 ersten Bericht, `RCNODE_SENSOR_ONLINE` (5), solange der Gleichanteil des
@@ -434,33 +434,33 @@ auslösen; jedes verliert den offenen Bericht:
 
 - eine Wandlung außerhalb der Reihenfolge des Musters: Der Demodulator
   startet dort neu;
-- ein voller Puffer des Treibers. Der Knoten ist mehr als 8 Frames (80ms)
+- ein voller Puffer des Treibers. Das Modul ist mehr als 8 Frames (80ms)
   zurückgefallen, und der Treiber hat die Frames verworfen, die er hielt.
   Verlorene Frames sind ganze Durchläufe des Musters, also zeigt die
-  Reihenfolge sie nicht. Der Knoten zählt die Überläufe des Treibers,
+  Reihenfolge sie nicht. Das Modul zählt die Überläufe des Treibers,
   verwirft einen Lesevorgang, vor oder während dem einer kam, hält den
   Datenstrom an, leert den Puffer und startet Datenstrom und Demodulator
   neu. Die Samples bis zum Neustart gehen verloren, etwa 80ms oder mehr.
 
-**Kalibrierung.** Nichts am Knoten ist gegen eine bekannte Vibration
+**Kalibrierung.** Nichts am Modul ist gegen eine bekannte Vibration
 kalibriert. Der Fehler des ADC nach der Kalibrierung ist ±40mV bei 12dB
 (Datenblatt v1.6, Tabelle 5-6), seine effektiven Bits bei 10kHz sind nicht
 gemessen, und die Empfindlichkeit des ADXL ist ±10% und folgt seiner
 Versorgung. Der absolute Wert in g trägt diese Fehler; die Korrekturen der Zwei- und der Vier-Lauf-Methode nutzen Verhältnisse und tragen sie nicht.
 Ein Shaker oder eine bekannte Unwucht am Prüfstand des Besitzers misst die Skala.
 
-### Der ADXL345-Knoten
+### Das ADXL345-Modul
 
-Ein Auswuchtknoten mit ADXL345 und ohne Index läuft mit demselben Image: [Der ADXL345-Auswuchtknoten](Nodes-adxl345-de.md).
+Ein Auswuchtmodul mit ADXL345 und ohne Index läuft mit demselben Image: [Das ADXL345-Auswuchtmodul](Nodes-adxl345-de.md).
 
-## Der Anzeigeknoten
+## Das Anzeigemodul
 
-Der Anzeigeknoten ist der Leistungsknoten auf dem LCDWIKI ES3C28P, einem
-2,8"-Display-Board mit ESP32-S3, das Hosyond verkauft. Er liest den INA228
-wie der Leistungsknoten und zeigt Spannung, Strom und Leistung mit ihrem
+Das Anzeigemodul ist das Leistungsmodul auf dem LCDWIKI ES3C28P, einem
+2,8"-Display-Board mit ESP32-S3, das Hosyond verkauft. Es liest den INA228
+wie das Leistungsmodul und zeigt Spannung, Strom und Leistung mit ihrem
 Höchst- und Tiefstwert auf dem eigenen Bildschirm. Der Bildschirm läuft
-mit und ohne Panel. Ist das Panel verbunden, bedient der Knoten es wie der
-Leistungsknoten auf dem ESP32-C6: derselbe Dienst, dieselben Pakete mit
+mit und ohne Panel. Ist das Panel verbunden, bedient das Modul es wie das
+Leistungsmodul auf dem ESP32-C6: derselbe Dienst, dieselben Pakete mit
 denselben Raten, dieselbe INA228-Einstellung in INFO. Das Board-Byte in
 INFO ist 2.
 
@@ -475,7 +475,7 @@ darauf nicht.
 | Teil | Zweck |
 | --- | --- |
 | LCDWIKI ES3C28P | ESP32-S3R8: 8MB Octal-PSRAM im Gehäuse, 16MB QSPI-Flash; 2,8" IPS 240 × 320, ILI9341V über 4-Draht-SPI; kapazitiver Touch FT6336G an I2C-Adresse 0x38; Audio-Codec ES8311 an 0x18, nicht benutzt; USB-C (USB Serial/JTAG des Chips); 1,25mm-Buchsen für I2C, UART, 4 GPIO, eine 3,7V-Zelle und einen Lautsprecher; BOOT-Taste an IO0; RESET-Taste |
-| ein INA228-Board | das MATEK I2C-INA-BM: INA228, 200µΩ-Shunt, Adresse 0x45, XT60 ein und aus; oder ein anderes INA228-Board: Adresse 0x40 bis 0x4F, sein Shunt als KNOTEN-SHUNT eingestellt, 50 bis 10.000µΩ |
+| ein INA228-Board | das MATEK I2C-INA-BM: INA228, 200µΩ-Shunt, Adresse 0x45, XT60 ein und aus; oder ein anderes INA228-Board: Adresse 0x40 bis 0x4F, sein Shunt als MODUL-SHUNT eingestellt, 50 bis 10.000µΩ |
 | ein 5V-Abwärtswandler | aus dem Pack an seinem Stecker gespeist, vor dem Shunt; sein Strom wird nicht gemessen |
 
 ### Pins
@@ -502,7 +502,7 @@ Pinfolge der I2C-Buchse stammt aus dem Text des Schaltplans und ist an
 einem gelieferten Board nicht bestätigt: Pin 1 VCC3V3, Pin 2 GND, Pin 3
 IIC_SCL, Pin 4 IIC_SDA.
 
-### Verdrahtung des Anzeigeknotens
+### Verdrahtung des Anzeigemoduls
 
 | Von | Nach | Hinweis |
 | --- | --- | --- |
@@ -515,52 +515,52 @@ IIC_SCL, Pin 4 IIC_SDA.
 
 **Vor dem ersten Anschließen.** Zwischen Pin 1 und Pin 2 der I2C-Buchse
 3,3V messen: Das bestätigt die Pinfolge oben. Die Pull-up-Schiene des
-MATEK wie beim Leistungsknoten prüfen ([Verdrahtung](#verdrahtung)): SDA
+MATEK wie beim Leistungsmodul prüfen ([Verdrahtung](#verdrahtung)): SDA
 und SCL zeigen gegen G 3,3V oder weniger, mit dem MATEK allein an 5V.
 
-[Die Masseregel](#die-masseregel) gilt: GND des Knotens ist der Minuspol
+[Die Masseregel](#die-masseregel) gilt: GND des Moduls ist der Minuspol
 des Packs, also kein USB-Kabel zu einem Computer, solange ein Pack am XT60
 steckt. Die UART-Buchse führt ebenfalls 5V (über Q5, Schaltplan); ihre
 Pinfolge ist nicht bestätigt, darum gehen die 5V in die USB-C-Buchse. Eine
-Zelle an der Akkubuchse braucht es nicht; der Knoten überwacht sie nicht,
+Zelle an der Akkubuchse braucht es nicht; das Modul überwacht sie nicht,
 und STATUS meldet, was IO9 liest.
 
-### Der Bildschirm und das SETUP des Knotens
+### Der Bildschirm und das SETUP des Moduls
 
 ![Der Startbildschirm](img/de/node-splash.png)
 
 Der Bildschirm zeigt nach dem Einschalten 10s lang einen Startbildschirm
 mit einer SETUP-Taste, die es gibt, bis sich ein Panel verbindet, dann das
 Messbild: Spannung, Strom und Leistung, jede mit Höchst- und Tiefstwert.
-Das eigene SETUP des Knotens setzt NAME, INA228-ADRESSE (AUTO oder fest)
+Das eigene SETUP des Moduls setzt NAME, INA228-ADRESSE (AUTO oder fest)
 und SHUNT und hat einen I2C-SCAN, der kein Register beschreibt.
 Bildschirme, LED-Streifen (IO44, 0,80A), Touch, Sprache und wie der Shunt
-mit KNOTEN-SHUNT am Panel gleich bleibt, stehen in
-[Der Bildschirm des Anzeigeknotens und die eigenen Einstellungen der Knoten](Nodes-setup-de.md).
+mit MODUL-SHUNT am Panel gleich bleibt, stehen in
+[Der Bildschirm des Anzeigemoduls und die eigenen Einstellungen der Module](Nodes-setup-de.md).
 
 ### Versorgung und Schlaf
 
-Der Anzeigeknoten schläft nie und schaltet sich nicht wegen seiner Zelle
-ab: Seine 5V kommen aus dem Pack. Er lehnt SLEEP von CONTROL und von der
-Konsole ab (`SLEEP refused: the display node stays on`); OFF schaltet ihn
+Das Anzeigemodul schläft nie und schaltet sich nicht wegen seiner Zelle
+ab: Seine 5V kommen aus dem Pack. Es lehnt SLEEP von CONTROL und von der
+Konsole ab (`SLEEP refused: the display node stays on`); OFF schaltet es
 bis RESET oder bis zum Aus- und Einschalten ab. Das Panel sendet keins von
 beiden.
 
 ### Update und Flashen
 
-Das erste Image des Anzeigeknotens kommt über USB, mit abgezogenem Pack am XT60:
+Das erste Image des Anzeigemoduls kommt über USB, mit abgezogenem Pack am XT60:
 
 ```sh
 esptool.py --chip esp32s3 write_flash 0x0 rcbench-node-display-merged-<version>.bin
 ```
 
-Der Anzeigeknoten nimmt Updates über Bluetooth LE vom Panel an: Art 4
+Das Anzeigemodul nimmt Updates über Bluetooth LE vom Panel an: Art 4
 (`BLEOTA_KIND_NODE_POWER_S3`), die Chip-ID des ESP32-S3 im Kopf des Images,
-BOOT (IO0) 1s halten zum Bestätigen. Er lehnt ein Image des
-C6-Leistungsknotens ab, und der C6-Leistungsknoten lehnt seines ab, bei
+BOOT (IO0) 1s halten zum Bestätigen. Es lehnt ein Image des
+C6-Leistungsmoduls ab, und das C6-Leistungsmodul lehnt seines ab, bei
 BEGIN und noch einmal am Kopf. Sein Update-Image ist
 `rcbench-node-display-<Version>.bin`; das Panel sendet es von der Zeile des
-Leistungsknotens, die dafür ANZEIGEKNOTEN-FIRMWARE zeigt
+Leistungsmoduls, die dafür ANZEIGEMODUL-FIRMWARE zeigt
 ([Update über Bluetooth LE](#update-über-bluetooth-le)).
 
 ### rpn: Kennzahlen des Boards
@@ -572,7 +572,7 @@ Werte und Prüfungen am Board; noch kein rpn ist gemessen.
 | Kennzahl | Wert | Quelle |
 | --- | --- | --- |
 | NODE SHUNT | 125µΩ | 4 × 500µΩ parallel |
-| Vollausschlag, MESSBEREICH AM KNOTEN AUTO (ADCRANGE 0) | 163,84mV / 125µΩ = 1.310,72A; FINE (ADCRANGE 1) schneidet bei 327,68A ab | INA228 Tabelle 7-9, [Der INA228-Bereich](Nodes-setup-de.md#der-ina228-bereich) |
+| Vollausschlag, MESSBEREICH AM MODUL AUTO (ADCRANGE 0) | 163,84mV / 125µΩ = 1.310,72A; FINE (ADCRANGE 1) schneidet bei 327,68A ab | INA228 Tabelle 7-9, [Der INA228-Bereich](Nodes-setup-de.md#der-ina228-bereich) |
 | Schritt von CURRENT, CHARGE, ENERGY bei AUTO | 2,5mA (312,5nV / 125µΩ), 2,5mC, 128mJ; bei FINE 625µA, 625µC, 32mJ | `ina228.h`, INA228 Gleichungen 6 und 7 |
 | Anzeige-Image | 775.200 Byte, 49,3% des Update-Slots von 1.572.864B | ESP-IDF-v6.1-Build dieses Stands |
 | RAM des Graphbildschirms | 9.225 Byte im internen RAM: das Graph-Modell und die Kopie von `disp`, das Modell des Bildschirms, sein Gedächtnis, die Kacheln | Symbolgrößen des Images |
@@ -588,9 +588,9 @@ Werte und Prüfungen am Board; noch kein rpn ist gemessen.
 | B5 Orte der TMP1075 | jede Adresse 0x48 bis 0x4F gegen ihren Ort auf dem Board (Entscheidung D9); der INA228 mit den TMP1075 am Bus gefunden; Lesungen durch den ISO1640 | nicht gemessen; die Reihenfolge der Kacheln folgt dem Mock-up |
 | B6 Versorgung | IO44 beim Einschalten und Reset; die isolierten 5V mit Anzeige, Hintergrundlicht und Bluetooth LE an, die eigene Aufnahme der Anzeige gegen 200mA (Entscheidung D11) | nicht gemessen |
 
-## Der Servoknoten
+## Das Servomodul
 
-Der Servoknoten ist der ES3C28P des Remote-Servoknotens: das Board neben
+Das Servomodul ist der ES3C28P des Remote-Servomoduls: das Board neben
 einem Waveshare Core2350B, auf dem die IOmcu-Firmware als Board 3 läuft
 (`IOMCU_BOARD=rsn`). Die Servo-Rolle fragt den Core2350B über einen UART
 (Universal Asynchronous Receiver-Transmitter) ab und trägt die
@@ -598,7 +598,7 @@ Lebendigkeit des Panels über eine Heartbeat-Leitung zu ihm. Sie meldet
 sich als `rcbench-srv-XXXX` mit dem Rollen-Byte 3. Das Board ist immer an:
 kein Schlaf, kein Weckzeitgeber.
 
-### Pins des Servoknotens
+### Pins des Servomoduls
 
 | Signal | ES3C28P-Pin | Core2350B |
 | --- | --- | --- |
@@ -610,8 +610,8 @@ kein Schlaf, kein Weckzeitgeber.
 Die Pin-Reihenfolgen stammen aus dem Schaltplan des ES3C28P; an einem
 gelieferten Board sind sie nicht bekannt. IO21 und IO14 liegen ab dem
 Start der Rolle auf low. Die Servo-Rolle zeigt ihren eigenen Bildschirm
-([Der Bildschirm des Servoknotens](#der-bildschirm-des-servoknotens)),
-nicht den des Leistungsknotens.
+([Der Bildschirm des Servomoduls](#der-bildschirm-des-servomoduls)),
+nicht den des Leistungsmoduls.
 
 ### Die Verbindung zum Core2350B
 
@@ -642,14 +642,14 @@ abgelehnter Frame an ihrem 0x00.
 | PROG lesen, 28 Register | 1000ms |
 | POWER schreiben: RAIL oder PORT_WANT, auf Board 3 auch SUPPLY OUTPUT, vom Bildschirm | ein EIN nach 2s Halten, einmal gesendet; ein AUS beim Druck, vor jedem Lesen und wiederholt bis zur Antwort; danach POWER und SUPPLY neu gelesen |
 
-### Der Bildschirm des Servoknotens
+### Der Bildschirm des Servomoduls
 
-Der Bildschirm des ES3C28P ([Der Bildschirm des Servoknotens](Nodes-servo-de.md))
+Der Bildschirm des ES3C28P ([Der Bildschirm des Servomoduls](Nodes-servo-de.md))
 zeigt die Ausgänge des IOmcu und schaltet die Schiene und die Ports über
 POWER: ein EIN nach 2s Halten unter den Bedingungen, die ein ARM braucht,
 ein AUS beim Druck.
 
-### Sicherheit am Servoknoten
+### Sicherheit am Servomodul
 
 Die Aus-Schreibvorgänge sind ARM 0 und THROTTLE 0 auf CONTROL, RAIL 0 und
 PORT_WANT 0 auf POWER und OUTPUT 0 auf SUPPLY. Sie sind ab dem Start
@@ -658,14 +658,14 @@ wird für sie aufgegeben, so folgen sie innerhalb der Leitungszeit eines
 Austauschs. CLEAR und der Frame, der auf ARMED schaltet, werden ebenso
 aufgegeben, vor dem Senden oder während sie warten, sobald ein SAFE, ein
 STOP oder ein Verlust angenommen ist, und ebenso ein CONTROL-Schreiben,
-dessen ARM vom geltenden abweicht. CONTROL ist sofort fällig, solange der
-Knoten ARM 0 oder THROTTLE 0 will und der Core2350B einen Wert ungleich 0
+dessen ARM vom geltenden abweicht. CONTROL ist sofort fällig, solange das
+Modul ARM 0 oder THROTTLE 0 will und der Core2350B einen Wert ungleich 0
 halten kann, den zuletzt bestätigten oder einen höheren, seither
 gesendeten. Ein Lesen, das auf seine Antwort wartet, wird dann aufgegeben,
 so gehen ARM 0 nach einem SAFE und THROTTLE 0 nach den 150ms mit der
 nächsten Pumpe hinaus.
 
-| Ereignis | Der Servoknoten |
+| Ereignis | Das Servomodul |
 | --- | --- |
 | kein KEEPALIVE seit dem Start (STANDALONE) | keine Heartbeat-Flanke; ARM 0; jedes ARM abgelehnt |
 | ein KEEPALIVE ohne STOP-Flag auf einer angenommenen Verbindung, der Core2350B antwortet als Board 3 | alle 20ms eine Flanke auf IO21 |
@@ -677,36 +677,36 @@ nächsten Pumpe hinaus.
 | 3000ms keine Antwort | IO14 für 10ms high, einmal je Stille: der Core2350B startet neu, mit gesetztem Arm-Latch |
 | der Core2350B lehnt das ARM von CONTROL im Zustand ARMED ab | SAFE, die Aus-Schreibvorgänge |
 
-Ein ARM wird nach dem 2s-Halten auf der ARM-Karte des Knotens
+Ein ARM wird nach dem 2s-Halten auf der ARM-Karte des Moduls
 ([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)) angenommen mit einer Verbindung, einem KEEPALIVE
 in den letzten 300ms ohne STOP-Flag, einem Core2350B, der als Board 3
 antwortet, und beantworteten Aus-Schreibvorgängen. Das Schalten auf ARMED
 folgt dem des Panels
 ([Das erste Schalten auf ARMED nach einem Stopp](Safety-de.md#das-erste-schalten-auf-armed-nach-einem-stopp)):
-die Flanken setzen wieder ein, der Knoten wartet 100ms, liest dann alle
+die Flanken setzen wieder ein, das Modul wartet 100ms, liest dann alle
 50ms STATUS, bis der Heartbeat-Fehler gelöscht ist, und schreibt CLEAR
 (0x5AFE) und danach ARM. Eine Leitung, der 300ms nach dem ARM noch nicht
 vertraut wird, beendet das Schalten: SAFE.
 
-Die Writes des Panels und den Zustands-Frame des Knotens beschreibt
+Die Writes des Panels und den Zustands-Frame des Moduls beschreibt
 [Die Verbindung zum Panel](Nodes-servo-de.md#die-verbindung-zum-panel), den
 Client des Panels
-[Das Panel und der Servoknoten](Nodes-servo-de.md#das-panel-und-der-servoknoten).
+[Das Panel und das Servomodul](Nodes-servo-de.md#das-panel-und-das-servomodul).
 
 
-Der Knoten sendet sein Advertising als `rcbench-pwr-XXXX` oder `rcbench-bal-XXXX`, die letzten zwei
+Das Modul sendet sein Advertising als `rcbench-pwr-XXXX` oder `rcbench-bal-XXXX`, die letzten zwei
 Bytes seiner Adresse in Hex, alle 100ms, solange keine Verbindung steht.
-Das Advertising trägt die UUID des Knotendienstes und die Herstellerdaten
-mit der Rolle, die Scan Response den Namen. Eine Central zur Zeit, kein Pairing, kein Bonding. Der
-Knoten fragt eine ATT-MTU (Attribute Protocol, Maximum Transmission Unit)
+Das Advertising trägt die UUID des Moduldienstes und die Herstellerdaten
+mit der Rolle, die Scan Response den Namen. Eine Central zur Zeit, kein Pairing, kein Bonding. Das
+Modul fragt eine ATT-MTU (Attribute Protocol, Maximum Transmission Unit)
 von 247 an und keine eigenen Verbindungsparameter.
 
 | Characteristic | Eigenschaften | Inhalt |
 | --- | --- | --- |
 | STREAM | NOTIFY | Leistung: Fenster alle 20ms, Akkumulatoren und Extremwerte alle 500ms; Auswuchten: ein Bericht alle 250ms; Winkel: ein Frame alle 20ms; Servo: sein Zustand alle 100ms, nach SRV_PWREP das Schienenpaket daneben; jede Rolle: das STATUS-Paket alle 1000ms |
 | STATUS | READ, NOTIFY | Akku, Flags, Firmwareversion, Zähler, alle 1000ms |
-| CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN mit einem Tag von 1 bis 255, SLEEP, OFF; LANG (0 Englisch, 1 Deutsch) und SHUNT (50 bis 10.000µΩ) am Leistungsknoten; BLADES (1 bis 12) und RPM am Auswuchtknoten; SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE, SRV_PWREP, SRV_POWER und LANG am Servoknoten |
-| INFO | READ | Protokoll, Rolle, Board, Adresse; die gefundene Adresse des INA228 (0 keine), ADCRANGE und Shunt (0 am Auswuchtknoten) |
+| CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN mit einem Tag von 1 bis 255, SLEEP, OFF; LANG (0 Englisch, 1 Deutsch) und SHUNT (50 bis 10.000µΩ) am Leistungsmodul; BLADES (1 bis 12) und RPM am Auswuchtmodul; SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE, SRV_PWREP, SRV_POWER und LANG am Servomodul |
+| INFO | READ | Protokoll, Rolle, Board, Adresse; die gefundene Adresse des INA228 (0 keine), ADCRANGE und Shunt (0 am Auswuchtmodul) |
 
 Ein Write, den die Rolle nicht annimmt oder der eine andere Länge hat,
 wird mit dem ATT-Fehler 0x13 oder 0x0D abgelehnt.
@@ -715,86 +715,86 @@ STREAM-Pakete warten in einer Warteschlange für 32 Pakete auf den Sender.
 Eine volle Warteschlange, ein Stack ohne Puffer oder ein Paket, das länger
 ist als die MTU der Verbindung weniger 3 Bytes, verwirft das Paket und
 zählt es in `dropped` von STATUS. Der Stack würde eine längere
-Notification ohne Fehler kürzen; die Pakete des Leistungsknotens haben 20
+Notification ohne Fehler kürzen; die Pakete des Leistungsmoduls haben 20
 Bytes und passen in die kleinste MTU von 23, der Auswuchtbericht hat 24
 Bytes und braucht 27.
 
-## Der runde Knoten
+## Das runde Modul
 
-Der runde Knoten ist das Knoten-Image auf dem Waveshare
+Das runde Modul ist das Modul-Image auf dem Waveshare
 ESP32-S3-Touch-LCD-1.85 (rundes Display von 360 × 360 Pixeln, eine
 LiPo-Zelle hinter einer Selbsthaltung): Das Board-Byte in INFO ist 3
-(`RCNODE_BOARD_WS185`), die Update-Art 6 (`BLEOTA_KIND_NODE_WS185`). Der
-C6-1.47-Knoten ist dasselbe Image auf dem Waveshare
+(`RCNODE_BOARD_WS185`), die Update-Art 6 (`BLEOTA_KIND_NODE_WS185`). Das
+C6-1.47-Modul ist dasselbe Image auf dem Waveshare
 ESP32-C6-Touch-LCD-1.47: Board-Byte 4 (`RCNODE_BOARD_C6147`), Update-Art 7
 (`BLEOTA_KIND_NODE_C6147`). Beide laufen in der Rolle POWER oder in der
-Rolle ANGLE, gewählt im eigenen SETUP des Knotens oder mit `role pwr` und
-`role ang` der Konsole. Keiner trägt die Auswucht- oder die Servo-Rolle.
+Rolle ANGLE, gewählt im eigenen SETUP des Moduls oder mit `role pwr` und
+`role ang` der Konsole. Keines trägt die Auswucht- oder die Servo-Rolle.
 
-| Knoten | Chip | Release-Dateien | Seite |
+| Modul | Chip | Release-Dateien | Seite |
 | --- | --- | --- | --- |
-| runder Knoten (ESP32-S3-Touch-LCD-1.85) | ESP32-S3, 16MB Flash | `rcbench-node-ws185-merged-<version>.bin` für USB, `rcbench-node-ws185-<version>.bin` für das Update über Bluetooth LE | [Die Bildschirme des runden Knotens](Nodes-round-de.md) |
-| C6-1.47-Knoten | ESP32-C6, 8MB Flash | `rcbench-node-c6147-merged-<version>.bin`, `rcbench-node-c6147-<version>.bin` | [Der C6-1.47-Knoten](Nodes-c6147-de.md) |
+| rundes Modul (ESP32-S3-Touch-LCD-1.85) | ESP32-S3, 16MB Flash | `rcbench-node-ws185-merged-<version>.bin` für USB, `rcbench-node-ws185-<version>.bin` für das Update über Bluetooth LE | [Die Bildschirme des runden Moduls](Nodes-round-de.md) |
+| C6-1.47-Modul | ESP32-C6, 8MB Flash | `rcbench-node-c6147-merged-<version>.bin`, `rcbench-node-c6147-<version>.bin` | [Das C6-1.47-Modul](Nodes-c6147-de.md) |
 
-Jede Datei hat eine `.sig`-Datei. Die Zeile LEISTUNGSKNOTEN von UPDATES
+Jede Datei hat eine `.sig`-Datei. Die Zeile LEISTUNGSMODULE von UPDATES
 wählt das Image nach dem Board, das INFO nennt ([Update über Bluetooth
 LE](#update-über-bluetooth-le)). SETUP > WIRELESS > ANGLE NODE hat keinen
 Update-Bedienpunkt.
 
 ## Der Node-Kern
 
-Die Knoten und das Dial laufen auf einem Kern: `firmware/nodecore` hält die
+Die Module und das Dial laufen auf einem Kern: `firmware/nodecore` hält die
 Board-Header, die Display-Treiber, die Touch-Anbindung, die Zellenmessung,
 den Einstellungsspeicher, die Basis der Konsole und die BLE-Peripherie, und
 `shared/ncore` die Regeln für Strom, Speicher und Rollen in der
 Host-Testsuite. Sechs Boards nutzen ihn. Das Image fährt eine oder mehrere
 Rollen und startet in der gespeicherten, sonst in seiner Vorgabe; `role` an
-der Konsole und die Zeile KNOTENROLLE des Panels ändern sie.
+der Konsole und die Zeile MODULROLLE des Panels ändern sie.
 [Der Node-Kern](Nodes-core-de.md) listet die Boards, die Untersysteme, die
 Rollentabelle und die Tests.
 
 ## Das Panel
 
-Das Panel verbindet sich mit einem Leistungsknoten als drittem Client
+Das Panel verbindet sich mit einem Leistungsmodul als drittem Client
 seines Bluetooth-LE-Hubs, neben der IMU und dem Dial (Owner 2 des Hubs von
-`protocols/bleuart`). SETUP > WIRELESS > LEISTUNGSKNOTEN enthält seine
-Zeilen ([Bildschirme](Screens-de.md#wireless-der-leistungsknoten)). Das
-erste Leistungsknoten EIN startet Bluetooth LE bis zum Neustart des
-Panels. Der Auswuchtknoten ist der vierte Client, Owner 3
-([Auswuchten](Balance-de.md#messen-mit-dem-auswuchtknoten)).
+`protocols/bleuart`). SETUP > WIRELESS > LEISTUNGSMODUL enthält seine
+Zeilen ([Bildschirme](Screens-de.md#wireless-das-leistungsmodul)). Das
+erste Leistungsmodul EIN startet Bluetooth LE bis zum Neustart des
+Panels. Das Auswuchtmodul ist der vierte Client, Owner 3
+([Auswuchten](Balance-de.md#messen-mit-dem-auswuchtmodul)).
 
-- **Suchen und binden.** KNOTEN SUCHEN öffnet SEARCH
+- **Suchen und binden.** MODUL SUCHEN öffnet SEARCH
   ([Bildschirme](Screens-de.md#wireless-search)) und sucht 10s lang nach
-  den Geräten, deren Advertising den Knotendienst und in den
+  den Geräten, deren Advertising den Moduldienst und in den
   Herstellerdaten die Rolle Leistung nennt (`rcnode_adv_match()`, der Name
-  nur, wo keine Herstellerdaten kamen). Ein Auswuchtknoten wird nicht
-  gelistet, mit oder ohne Namen. GEBUNDENER KNOTEN öffnet SEARCH mit der
+  nur, wo keine Herstellerdaten kamen). Ein Auswuchtmodul wird nicht
+  gelistet, mit oder ohne Namen. GEBUNDENES MODUL öffnet SEARCH mit der
   Liste der letzten Suche, ohne Suche. SEARCH zeigt die verbleibenden
-  Sekunden der Suche, dann bis zu 8 Knoten mit ihrem RSSI, den gebundenen
-  hervorgehoben, oder warum es keinen listet. Tippen auf einen Knoten
-  fragt `LEISTUNGSKNOTEN BINDEN?`; BINDEN bindet ihn über seine Adresse,
+  Sekunden der Suche, dann bis zu 8 Module mit ihrem RSSI, das gebundene
+  hervorgehoben, oder warum es keines listet. Tippen auf ein Modul
+  fragt `LEISTUNGSMODUL BINDEN?`; BINDEN bindet es über seine Adresse,
   in SETUP gehalten (`pnode_ble`, `pnode_name`), und sein erster Connect
   nimmt den nächsten Zug des Hubs nach einem laufenden Versuch. SEARCH
-  bleibt offen und hebt den Knoten hervor, sobald er gebunden ist. Ein
-  gebundener Knoten wird nach
+  bleibt offen und hebt das Modul hervor, sobald es gebunden ist. Ein
+  gebundenes Modul wird nach
   jedem Abbruch ohne Suche wieder verbunden, 1000ms nach dem Abbruch und
   nach einem gescheiterten Verbindungsaufbau im Backoff des Hubs. Hält
   der Connect eines anderen Clients den Hub, wartet der Connect des
-  Knotens in der Warteschlange des Hubs und folgt nach höchstens einem
+  Moduls in der Warteschlange des Hubs und folgt nach höchstens einem
   Versuch jedes anderen Clients, je 5000ms. Eine Suche bei ARMED wird
   abgelehnt, und eine laufende Suche endet beim
   Schalten auf ARMED.
-- **Ablehnungen.** Tippen auf KNOTEN SUCHEN oder AKTUALISIEREN während
+- **Ablehnungen.** Tippen auf MODUL SUCHEN oder AKTUALISIEREN während
   einer Suche zeigt `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s` und
   startet keine. BINDEN während einer Suche, oder nachdem sich die Liste
   unter der Frage änderte, bindet nichts und zeigt die Texte unten. Der
   Frame gibt einen Befehl an den `blec`-Task weiter, und der Controller
   kann ihn dort noch ablehnen; die Ansicht zählt jede Ablehnung, und das
   Band nennt sie. Eine Bindung, abgelehnt, weil zuerst eine Suche startete,
-  zeigt `SUCHE LÄUFT: DEN KNOTEN NACH DEM ENDE WÄHLEN`, eine, abgelehnt,
+  zeigt `SUCHE LÄUFT: DAS MODUL NACH DEM ENDE WÄHLEN`, eine, abgelehnt,
   weil sich die Liste änderte,
-  `KNOTEN NICHT GEBUNDEN: LISTE GEÄNDERT, ERNEUT WÄHLEN`, und die Konsole
-  schreibt `node: bind of n refused` (`bal:` beim Auswuchtknoten). Eine
+  `MODUL NICHT GEBUNDEN: LISTE GEÄNDERT, ERNEUT WÄHLEN`, und die Konsole
+  schreibt `node: bind of n refused` (`bal:` beim Auswuchtmodul). Eine
   Suche, abgelehnt, während ein ARM wartet, zeigt den ARMED-Text, eine,
   abgelehnt, während eine andere läuft,
   `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`, und die Konsole schreibt
@@ -805,8 +805,8 @@ Panels. Der Auswuchtknoten ist der vierte Client, Owner 3
   Controller. Ein Post, der vor diesem Schreiben gelesen wurde, etwa eine
   Änderung der INA228-QUELLE im Frame dazwischen, trägt die Adresse vor der
   Bindung; er trägt die Zahl der Bindungen, die SETUP gehalten hatte, und
-  der Controller behält bei einer Zahl hinter seiner eigenen den
-  gebundenen Knoten und nimmt die übrigen Werte. Der Auswuchtknoten macht
+  der Controller behält bei einer Zahl hinter seiner eigenen das
+  gebundene Modul und nimmt die übrigen Werte. Das Auswuchtmodul macht
   es ebenso.
 - **Bindung lösen.** BINDUNG LÖSEN auf SEARCH, ein Halten von 2s
   ([Bildschirme](Screens-de.md#wireless-search)), schickt UNBIND an den
@@ -815,69 +815,69 @@ Panels. Der Auswuchtknoten ist der vierte Client, Owner 3
   Connect ab, löscht die gebundene Adresse und den Namen und zählt die
   Änderung wie eine Bindung, so schreibt der Frame die leere Adresse und
   den leeren Namen in SETUP und fordert Speichern an. Kein Connect folgt.
-  Das Ende der Verbindung ist kein LOST. UPDATES liest für den Knoten
-  keine Platine bis zum nächsten INFO eines gebundenen Knotens. Die Konsole schreibt
-  `node: unbound <Adresse>` (`bal:` beim Auswuchtknoten) und
+  Das Ende der Verbindung ist kein LOST. UPDATES liest für das Modul
+  keine Platine bis zum nächsten INFO eines gebundenen Moduls. Die Konsole schreibt
+  `node: unbound <Adresse>` (`bal:` beim Auswuchtmodul) und
   `unbind refused: no node bound`, wenn nichts gebunden war. ARMED lehnt
-  es nicht ab: Ein Lauf, der auf den Leistungsknoten zählt, bekommt danach
+  es nicht ab: Ein Lauf, der auf das Leistungsmodul zählt, bekommt danach
   keinen Messwert und endet als Fehler, sobald der Ausfall 300ms
   übersteigt, wie bei einer verlorenen Verbindung. Die Messwerte des
-  Auswuchtknotens veralten.
+  Auswuchtmoduls veralten.
 - **Die Verbindung.** Das Panel abonniert STREAM und liest INFO einmal nach
-  jedem Abonnieren. Ein Knoten, dessen INFO ein anderes Protokoll als 1,
+  jedem Abonnieren. Ein Modul, dessen INFO ein anderes Protokoll als 1,
   eine andere Rolle als Leistung oder eine INA228-Einstellung nennt, die
   `ina228_calibrate()` für diesen Shunt beim Vollausschlag dieses Bereichs
   nicht ergibt, sendet nichts, was das Panel nimmt. Die Central abonniert
-  eine Characteristic, deshalb sendet der Knoten sein STATUS-Paket auch auf
+  eine Characteristic, deshalb sendet das Modul sein STATUS-Paket auch auf
   STREAM; die Akkuzeile liest es.
 - **Der Shunt.** Nach INFO auf jeder Verbindung und jeder Änderung von
-  KNOTEN-SHUNT schreibt das Panel SHUNT, wenn INFO einen anderen nennt,
+  MODUL-SHUNT schreibt das Panel SHUNT, wenn INFO einen anderen nennt,
   nach einem ausstehenden RUN-Write, nie bei ARMED, und liest INFO bei
   SAFE neu; ein Timeout liest INFO und schreibt erneut. ATT-Fehler 0x13
-  gibt `LEISTUNGSKNOTEN NIMMT KEINEN SHUNT: FIRMWARE AKTUALISIEREN`. Ein
-  Knoten, der CONFIG nimmt, bekommt den Write erst nach seinem CONFIG, und
+  gibt `LEISTUNGSMODUL NIMMT KEINEN SHUNT: FIRMWARE AKTUALISIEREN`. Ein
+  Modul, das CONFIG nimmt, bekommt den Write erst nach seinem CONFIG, und
   die letzte Änderung beider Enden gewinnt
   ([Der Shunt im Gleichschritt](Nodes-setup-de.md#der-shunt-im-gleichschritt)).
-- **Die eigenen Einstellungen des Knotens.** Nach INFO schreibt das Panel
-  CONFIG; KNOTENNAME und INA228-ADRESSE schreiben NAME und I228 bei SAFE
+- **Die eigenen Einstellungen des Moduls.** Nach INFO schreibt das Panel
+  CONFIG; MODULNAME und INA228-ADRESSE schreiben NAME und I228 bei SAFE
   ([Nodes-setup](Nodes-setup-de.md#die-einstellungen-über-die-verbindung)).
 - **Der RUN-Marker.** Bei jedem Schalten auf ARMED schreibt das Panel RUN
   mit dem Tag des Laufs, 1 bis 255, auf CONTROL. Eine Verbindung, die dann
   nicht steht, bekommt den Write, wenn sie innerhalb des Laufs wiederkommt.
-  Eine Verbindung, die innerhalb des Laufs zu einem Knoten wiederkommt,
-  dessen erstes RUN-Paket ein anderes Tag trägt, ein neu gestarteter
-  Knoten, bekommt den Write noch einmal.
+  Eine Verbindung, die innerhalb des Laufs zu einem Modul wiederkommt,
+  dessen erstes RUN-Paket ein anderes Tag trägt, ein neu gestartetes
+  Modul, bekommt den Write noch einmal.
 
 INA228-QUELLE (WIRED, NODE; Vorgabe WIRED) legt fest, wessen INA228 MOTOR &
 ESC speist. Sie ändert sich nur bei SAFE: bei ARMED hat ihre Zeile keine
 Tasten, ein Druck darauf zeigt `Nur bei SAFE einstellbar` auf dem Band, und
 `settings_set()` und Zurücksetzen lassen sie stehen
-(`settings_safe_only()`), ebenso KNOTEN-SHUNT. Mit NODE nach jedem Lesen
+(`settings_safe_only()`), ebenso MODUL-SHUNT. Mit NODE nach jedem Lesen
 der BENCH-Page des IOmcu:
 
-| Wert | Vom Knoten |
+| Wert | Vom Modul |
 | --- | --- |
 | Spannung, Strom, Leistung | der Mittelwert der Fenster mit INA228 online seit dem letzten Lesen, alle 50ms; die Werte des letzten Fensters, wenn keines kam; keiner, sobald das letzte älter als 300ms ist |
 | ein begrenzter Strom | ein Fenster, dessen Stromsamples alle an einem Ende lagen, liest dieses Ende, den Vollausschlag bei ADCRANGE und Shunt aus INFO (819,2A beim MATEK in ADCRANGE 0), als begrenzt markiert; ein Fenster mit einigen begrenzten Samples liest den Mittelwert der übrigen, als begrenzt markiert |
-| niedrigste Spannung, höchster Strom, höchste Leistung | seit dem Schalten auf ARMED: die Extremwerte der Fenster und die RUN-Extremwerte des Knotens unter dem Tag des Laufs, die auch Fenster enthalten, die der Funk verloren hat |
+| niedrigste Spannung, höchster Strom, höchste Leistung | seit dem Schalten auf ARMED: die Extremwerte der Fenster und die RUN-Extremwerte des Moduls unter dem Tag des Laufs, die auch Fenster enthalten, die der Funk verloren hat |
 | Ladung, Energie | Differenzen der 40-Bit-Akkumulatoren mit CHARGE_OK und ENERGY_OK, ab dem letzten Paket vor dem Schalten auf ARMED, bis zu 500ms davor; ein Wechsel der Epoche oder ein Fallen von ENERGY addiert die neuen Zählwerte ab 0 (`rcnode_acc_restarted()`); die Schritte werden mit `ina228_charge_uc()` und `ina228_energy_mj()` zu µC und mJ |
 | die Telemetrie des ESC | Spannung und Strom der BENCH-Page selbst, die die des ESC sind, solange der INA228 des IOmcu nicht die Quelle ist, werden zu den Werten des ESC |
 
 Ein Lauf ohne Akkumulatorpaket in den 500ms vor dem Schalten auf ARMED hat
-keine Summen vom Knoten: das Panel zählt Ladung und Energie aus den
+keine Summen vom Modul: das Panel zählt Ladung und Energie aus den
 Messwerten. Summen, die älter als 1500ms sind, verlieren ihre Markierung,
 und das Panel zählt aus den Messwerten, solange sie fehlen.
 
 **Das Schalten auf ARMED.** Mit NODE wird ein ARM von MOTOR & ESC oder ESC
-STICK, deren Läufe BENCH lesen, abgelehnt, solange Leistungsknoten AUS ist
+STICK, deren Läufe BENCH lesen, abgelehnt, solange Leistungsmodul AUS ist
 oder in den letzten 100ms kein Messwert kam. Das Band zeigt `ARMED
-gesperrt: Leistungsknoten sendet nicht. INA228-Quelle WIRED oder Knoten
+gesperrt: Leistungsmodul sendet nicht. INA228-Quelle WIRED oder Modul
 verbinden.` Die Ablehnung steht bei den anderen Arm-Ablehnungen des Panels
 (`drain_commands()`), jeder Weg, der das Gas auf ARMED schaltet, trifft auf
-sie. Die ARMs von SERVO und OUTPUTS lesen keinen INA228 und werden für den
-Knoten nicht abgelehnt.
+sie. Die ARMs von SERVO und OUTPUTS lesen keinen INA228 und werden für das
+Modul nicht abgelehnt.
 
-**Aussetzer.** Ein Lauf zählt auf den Knoten, wenn er BENCH liest, MOTOR &
+**Aussetzer.** Ein Lauf zählt auf das Modul, wenn er BENCH liest, MOTOR &
 ESC oder ESC STICK, mit NODE. Ein SERVO- oder OUTPUTS-Lauf zählt keinen. In
 einem solchen Lauf öffnet ein Messwert, der mehr als 100ms ausbleibt, einen
 Aussetzer, datiert ab dem letzten Messwert, nicht vor dem Beginn des
@@ -886,12 +886,12 @@ Messsensors (`servo_gap.h`): ein Aussetzer bis 300ms wird überbrückt,
 einmal in 10s; ein längerer oder ein zweiter, der innerhalb von 10s nach
 dem Beginn des ersten beginnt, ist ein Fehler: SAFE und alle Ausgänge aus,
 mit
-`MESSWERTE DES LEISTUNGSKNOTENS BEI ARMED VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`
-im Band. Bei WIRED beendet die Verbindung des Knotens nichts.
+`MESSWERTE DES LEISTUNGSMODULS BEI ARMED VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`
+im Band. Bei WIRED beendet die Verbindung des Moduls nichts.
 
 Die Zeiten der Aussetzer sind die Verarbeitungszeiten der Task `blec`: ein
 Fenster zählt, wenn die Task seine Notification nimmt, alle 5ms, nicht wenn
-der Knoten es geschlossen hat. Die Verzögerung vom Fenster des Knotens bis
+das Modul es geschlossen hat. Die Verzögerung vom Fenster des Moduls bis
 zur Task ist nicht gemessen.
 
 Die Konsole des Panels gibt die Wechsel der Verbindung aus und, solange sie
@@ -902,106 +902,106 @@ I (52120) node: 50 windows in 1000ms, 2214 readings, 55 packets, lost 0 bad 0 un
 ```
 
 Das Log des Prüfstands nennt die Quelle: `source` zeigt `node` in einer
-Zeile, deren INA228-Werte die des Knotens sind, und `ina voltage` und
+Zeile, deren INA228-Werte die des Moduls sind, und `ina voltage` und
 `ina current` enthalten sie
 ([Bildschirme](Screens-de.md#tabelle-und-was-der-esc-meldet)).
 
-Die Kachel MOTOR & ESC im Menü zählt den Knoten als Sensor des Akkus,
-solange Leistungsknoten EIN ist, INA228-Quelle NODE und ein Knoten
+Die Kachel MOTOR & ESC im Menü zählt das Modul als Sensor des Akkus,
+solange Leistungsmodul EIN ist, INA228-Quelle NODE und ein Modul
 gebunden ist, verbunden oder nicht: Sie trägt dann keine Marke SIMULIERT,
 auch bei ausgeschaltetem INA228 des IOmcu
 ([Bildschirme](Screens-de.md#marken-im-menü)).
 
 ## Update über Bluetooth LE
 
-Ein Knoten nimmt ein neues Anwendungs-Image über BLE von einem Central an,
+Ein Modul nimmt ein neues Anwendungs-Image über BLE von einem Central an,
 über den Update-Dienst von `protocols/bleota`
 ([README](https://github.com/subtilitas/rcbench/blob/main/protocols/bleota/README.md)).
-Das Panel-Image bringt die Images der Knoten nicht mit: Das Halten einer
+Das Panel-Image bringt die Images der Module nicht mit: Das Halten einer
 Zeile lädt die Datei seiner Rolle aus dem Release, das das Panel ausführt,
 `rcbench-node-pwr-<Version>.bin`, `rcbench-node-bal-<Version>.bin` oder,
-für den Anzeigeknoten, den runden Knoten und den C6-1.47-Knoten
+für das Anzeigemodul, das runde Modul und das C6-1.47-Modul
 `rcbench-node-display-<Version>.bin`, `rcbench-node-ws185-<Version>.bin`
 oder `rcbench-node-c6147-<Version>.bin`, oder liest sie
 aus `BENCH/UPDATES` der SD-Karte, prüft sie
 ([Bildschirme: Geräte-Images](Screens-de.md#geräte-images)) und sendet sie
 von der Seite der Funkgeräte auf UPDATES:
-LEISTUNGSKNOTEN-FIRMWARE und AUSWUCHTKNOTEN-FIRMWARE
-([Bildschirme: Die Sensorknoten](Screens-de.md#die-sensorknoten)). Das
-Halten von 2s auf der Zeile beendet den eigenen Link des Knotens
+LEISTUNGSMODUL-FIRMWARE und AUSWUCHTMODUL-FIRMWARE
+([Bildschirme: Die Sensormodule](Screens-de.md#die-sensormodule)). Das
+Halten von 2s auf der Zeile beendet den eigenen Link des Moduls
 (`pnode_ctl_hold()`, `bal_ctl_hold()`); dieses Ende und die Rückkehr des
 Links zählen als kein Verlust, das Band zeigt also kein
-`LEISTUNGSKNOTEN VERLOREN`. Nach dem Update verbindet sich der Client des
-Knotens wieder aus den Werten von SETUP, und die Zeile liest die Version
-des Knotens aus seinem ersten STATUS-Paket auf der neuen Verbindung. Ein
-Auswuchtknoten, der installiert hat, gilt für die Auswucht-Läufe als
-Neustart: Die Uhr in INFO erkennt ihn, und die Läufe leeren sich
-([Auswuchten](Balance-de.md#messen-mit-dem-auswuchtknoten)); ein Update
+`LEISTUNGSMODUL VERLOREN`. Nach dem Update verbindet sich der Client des
+Moduls wieder aus den Werten von SETUP, und die Zeile liest die Version
+des Moduls aus seinem ersten STATUS-Paket auf der neuen Verbindung. Ein
+Auswuchtmodul, das installiert hat, gilt für die Auswucht-Läufe als
+Neustart: Die Uhr in INFO erkennt es, und die Läufe leeren sich
+([Auswuchten](Balance-de.md#messen-mit-dem-auswuchtmodul)); ein Update
 ohne Installation behält sie.
 
-Die Zeile des Leistungsknotens wählt ihr Image nach dem Board, das INFO
-des Knotens nennt (`devimg_pnode_image()`, Feld `board` von INFO,
+Die Zeile des Leistungsmoduls wählt ihr Image nach dem Board, das INFO
+des Moduls nennt (`devimg_pnode_image()`, Feld `board` von INFO,
 `RCNODE_BOARD_*`):
 
 | INFO `board` | Image | Art | Chip im Kopf | Überschrift der Zeile |
 | --- | --- | --- | --- | --- |
-| 1, ESP32-C6-Zero | `rcbench-node-pwr-<Version>.bin` | 2 | ESP32-C6, 0x000D | LEISTUNGSKNOTEN-FIRMWARE |
-| 2, ES3C28P | `rcbench-node-display-<Version>.bin` | 4 | ESP32-S3, 0x0009 | ANZEIGEKNOTEN-FIRMWARE |
-| 3, runder Knoten 1.85 | `rcbench-node-ws185-<Version>.bin` | 6 | ESP32-S3, 0x0009 | 1.85-KNOTEN-FIRMWARE |
-| 4, C6-1.47-Knoten | `rcbench-node-c6147-<Version>.bin` | 7 | ESP32-C6, 0x000D | C6-1.47-KNOTEN-FIRMWARE |
-| noch keins gelesen | `rcbench-node-pwr-<Version>.bin` | 2 | ESP32-C6, 0x000D | LEISTUNGSKNOTEN-FIRMWARE |
-| jedes andere | keins: `KEINE FIRMWARE`, ein Tippen zeigt `Dieses Release enthält keine Firmware für dieses Gerät.` | | | LEISTUNGSKNOTEN-FIRMWARE |
+| 1, ESP32-C6-Zero | `rcbench-node-pwr-<Version>.bin` | 2 | ESP32-C6, 0x000D | LEISTUNGSMODUL-FIRMWARE |
+| 2, ES3C28P | `rcbench-node-display-<Version>.bin` | 4 | ESP32-S3, 0x0009 | ANZEIGEMODUL-FIRMWARE |
+| 3, rundes Modul 1.85 | `rcbench-node-ws185-<Version>.bin` | 6 | ESP32-S3, 0x0009 | 1.85-MODUL-FIRMWARE |
+| 4, C6-1.47-Modul | `rcbench-node-c6147-<Version>.bin` | 7 | ESP32-C6, 0x000D | C6-1.47-MODUL-FIRMWARE |
+| noch keins gelesen | `rcbench-node-pwr-<Version>.bin` | 2 | ESP32-C6, 0x000D | LEISTUNGSMODUL-FIRMWARE |
+| jedes andere | keins: `KEINE FIRMWARE`, ein Tippen zeigt `Dieses Release enthält keine Firmware für dieses Gerät.` | | | LEISTUNGSMODUL-FIRMWARE |
 
 Das Panel behält das Board der gebundenen Adresse über das Ende eines
 Links, das eigene Halten des Links durch das Update und ein Wiederverbinden
 mit noch ungelesenem INFO hinweg, und über ein Binden der schon gebundenen
 Adresse: Nichts davon ändert die Wahl oder verwirft ein Update, das dem
 Image geschuldet ist. Ein neues INFO setzt das Board; eine andere Adresse
-(das Binden eines anderen Knotens, ein Lösen, die Adresse aus SETUP)
-löscht es bis zum INFO dieses Knotens. Bevor das erste Byte
+(das Binden eines anderen Moduls, ein Lösen, die Adresse aus SETUP)
+löscht es bis zum INFO dieses Moduls. Bevor das erste Byte
 hinausgeht, hält `devimg_fits()` das Image gegen das Board, das INFO auf
-dem Link nannte, der die Version des Knotens meldete: Das Board nimmt
+dem Link nannte, der die Version des Moduls meldete: Das Board nimmt
 dieses Image, und der Kopf nennt Chip und Art des Boards. Passt es nicht,
-endet das Update, bevor der Link des Knotens berührt wird, mit
-`<Name>-Update abgebrochen: Image für eine andere Platine.` im Band. Der
-Knoten prüft die Art noch einmal bei BEGIN und den Kopf noch einmal vor
+endet das Update, bevor der Link des Moduls berührt wird, mit
+`<Name>-Update abgebrochen: Image für eine andere Platine.` im Band. Das
+Modul prüft die Art noch einmal bei BEGIN und den Kopf noch einmal vor
 dem Schreiben.
 
-1. Das Central verbindet sich und sendet BEGIN: die Art (Leistungsknoten
-   oder Auswuchtknoten), die Größe, die Version und den SHA-256 des Images.
-2. Der Knoten prüft die Art gegen seine Rolle, die Größe gegen seinen Slot
-   von 1.572.864 Bytes (0x180000) und die Version. Ein Leistungsknoten lehnt
+1. Das Central verbindet sich und sendet BEGIN: die Art (Leistungsmodul
+   oder Auswuchtmodul), die Größe, die Version und den SHA-256 des Images.
+2. Das Modul prüft die Art gegen seine Rolle, die Größe gegen seinen Slot
+   von 1.572.864 Bytes (0x180000) und die Version. Ein Leistungsmodul lehnt
    ein Auswucht-Image ab und umgekehrt. Noch wird nichts gelöscht.
-3. Der Knoten wartet 30s auf seine BOOT-Taste (GPIO9; IO0 am
-   Anzeigeknoten), 1s gehalten; die LED des C6-Zero blinkt dabei weiß
+3. Das Modul wartet 30s auf seine BOOT-Taste (GPIO9; IO0 am
+   Anzeigemodul), 1s gehalten; die LED des C6-Zero blinkt dabei weiß
    ([Status-LED](Nodes-led-de.md)). Das Central sagt dem Benutzer, BOOT zu
    drücken. Kein Halten in 30s lehnt ab. Eine
    Taste, die beim Öffnen des Fensters schon gedrückt ist, zählt erst nach
    dem Loslassen.
-4. Gehalten: Der Knoten nimmt die ersten 296 Bytes des Images und prüft,
-   dass sie seinen Chip (ESP32-C6, am Anzeigeknoten ESP32-S3) und die
-   eigene Rolle des Knotens nennen
+4. Gehalten: Das Modul nimmt die ersten 296 Bytes des Images und prüft,
+   dass sie seinen Chip (ESP32-C6, am Anzeigemodul ESP32-S3) und die
+   eigene Rolle des Moduls nennen
    (`DEVOTA_ROLE`, hinter dem Anwendungsdeskriptor von ESP-IDF). Ein Image
    der anderen Rolle oder eines anderen Geräts wird abgelehnt, bevor etwas
-   geschrieben ist. Dann löscht und schreibt der Knoten den Slot, aus dem
-   er nicht läuft.
-5. END: Der Knoten vergleicht den SHA-256 jedes geschriebenen Bytes mit dem
+   geschrieben ist. Dann löscht und schreibt das Modul den Slot, aus dem
+   es nicht läuft.
+5. END: Das Modul vergleicht den SHA-256 jedes geschriebenen Bytes mit dem
    aus BEGIN, lässt ESP-IDF das Image prüfen, setzt den Boot-Slot und
    startet 500ms später neu.
 
 Eine Ablehnung, ein verlorener Link, 10s ohne Schreiben oder ein
-abweichender SHA-256 beenden die Übertragung: Der Knoten schließt den Slot
+abweichender SHA-256 beenden die Übertragung: Das Modul schließt den Slot
 und läuft mit seinem Image weiter. Eine neue Übertragung beginnt bei Byte
 0. Die Ausnahme ist die Installation nach END: Der Boot-Slot kann schon
-gesetzt sein, wenn der Link abbricht oder ein ABORT kommt. Der Knoten
+gesetzt sein, wenn der Link abbricht oder ein ABORT kommt. Das Modul
 beendet die Installation dann und startet in das neue Image, wenn es die
 Prüfung von ESP-IDF bestanden hat.
 
-Solange eine Übertragung oder eine Installation läuft, schläft der Knoten
+Solange eine Übertragung oder eine Installation läuft, schläft das Modul
 nicht, lehnt SLEEP und OFF von CONTROL und der Konsole ab und schaltet sich
 nur bei einer Zelle unter 3,0V (`NODE_UPD_OFF_MV`) ab, 3 Messungen in Folge,
-statt unter 3,3V. Eine so leere Zelle beendet das Update mit dem Knoten; das
-Image, mit dem er lief, bleibt.
+statt unter 3,3V. Eine so leere Zelle beendet das Update mit dem Modul; das
+Image, mit dem es lief, bleibt.
 
 Das neue Image startet auf Probe (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`)
 und markiert sich bei seiner ersten Verbindung als gültig, die es nur mit
@@ -1013,15 +1013,15 @@ laufendem BLE-Stack annimmt.
 | ein Timer-Aufwachen aus dem Tiefschlaf | dasselbe Image, weiter auf Probe: Das Aufwachen lädt das Image, das der Start davor gewählt hat, und liest den Probezustand nicht (`CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP`) |
 | die RESET-Taste, ein Aus- und Einschalten, ein Panic, vor einer Verbindung | das Image davor |
 
-Ein Leistungsknoten, der vor seiner ersten Verbindung schläft, bleibt also
+Ein Leistungsmodul, das vor seiner ersten Verbindung schläft, bleibt also
 über seine Aufwachvorgänge alle 10s auf Probe, und ein voller Start geht
-dann zum alten Image zurück. Der Auswuchtknoten schläft ohne Timer und
+dann zum alten Image zurück. Das Auswuchtmodul schläft ohne Timer und
 wacht nur mit RESET auf, einem vollen Start.
 
-Probe und Rollback gehören dem Bootloader: Ein Knoten, der über USB mit
+Probe und Rollback gehören dem Bootloader: Ein Modul, das über USB mit
 einem Image vor dieser Update-Firmware geflasht wurde, hat einen Bootloader
-ohne beides. Er nimmt Updates über Funk an, aber ohne Probe und ohne
-Rollback, bis er einmal über USB mit einem Release geflasht wird, das das
+ohne beides. Es nimmt Updates über Funk an, aber ohne Probe und ohne
+Rollback, bis es einmal über USB mit einem Release geflasht wird, das das
 Update trägt.
 
 Sicherheit: kein Pairing, keine Verschlüsselung und keine Signatur. Die
@@ -1033,13 +1033,13 @@ Die Geräteseite läuft im Task `ota`, Priorität 3, alle 10ms, mit einem
 Stack von 8.192 Bytes aus dem Heap beim Start, der Größe der OTA-Beispiele
 von ESP-IDF; seine Tiefe ist nicht gemessen. Ihr statischer RAM sind
 3.623 Bytes: der Ring des Fensters von 2.048 Bytes, ein Schreibpuffer von
-1.024 Bytes und der Zustand. Das Image des Leistungsknotens hat 646.240
-Bytes, 41,1% eines Slots; das des Auswuchtknotens 680.512 Bytes, 43,3%, mit dem Pfad des ADXL345.
+1.024 Bytes und der Zustand. Das Image des Leistungsmoduls hat 646.240
+Bytes, 41,1% eines Slots; das des Auswuchtmoduls 680.512 Bytes, 43,3%, mit dem Pfad des ADXL345.
 
 ## Bauen und Flashen
 
-Der Build wählt das Image (`main/Kconfig.projbuild`): seine Update-Art und die Rolle, in der es ohne gespeicherte Rolle startet (`main/node_role.c`, `main/node_roles.c`, im Node-Kern `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (Art 2, Standard Power) und `rcbench-node-bal` (Art 3, Standard Balance) auf dem C6-Zero bieten beide Rollen an, `rcbench-node-display` (Art 4) nur Power, `rcbench-node-ws185` (Art 6, Standard Power) und `rcbench-node-c6147` (Art 7, Standard Angle) Power und Angle, der Servoknoten (Art 0, nur USB) nur Servo: Er treibt die Pins RUN und Heartbeat des Core2350B, für die nur sein Board verdrahtet ist. Jedes Image trägt den Rolleneintrag (`DEVOTA_ROLE`, Magic 0x52626372, Art, Protokoll 1) bei Byte 288 des Anwendungsimages, das des Servoknotens mit Art 0; Leser wie der Web-Flasher und die Android-App unterscheiden das Image des Servoknotens daran von dem des Anzeigeknotens (Art 4). Ein Servoknoten-Image von v0.24.0-rc5 oder früher hat keinen Eintrag und gilt als Image des Anzeigeknotens.
-Die Rolle liegt im NVS (Namensraum "node", Schlüssel "role"); `role pwr` oder `role bal` an der Konsole oder das CONTROL-Schreiben ROLE des Panels (0x0C, [protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md)) aus KNOTENROLLE in SETUP > WIRELESS ([Die Rolle](Nodes-setup-de.md#die-rolle)) setzt sie, und der Knoten startet 200ms später in ihr neu. Abgelehnt wird eine Rolle, die das Image nicht anbietet, und ein Wechsel, solange die laufende Rolle den Knoten belegt (ein Akku am XT60 des Power-Knotens) oder ein Firmware-Update läuft. Ohne gespeicherte Rolle startet die Standardrolle. [Der Node-Kern](Nodes-core-de.md#rollen) hält die Tabelle der Images und die Regeln. Ein C6-Knoten nimmt weiter das Image seiner Update-Art, welche Rolle er auch fährt; CONFIG nennt die Art (Bits 4-7), und UPDATES am Panel sendet aus beiden Knotenzeilen das Image dieser Art (`devimg_node_image()` in `shared/devupd/devimg.c`).
+Der Build wählt das Image (`main/Kconfig.projbuild`): seine Update-Art und die Rolle, in der es ohne gespeicherte Rolle startet (`main/node_role.c`, `main/node_roles.c`, im Node-Kern `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (Art 2, Standard Power) und `rcbench-node-bal` (Art 3, Standard Balance) auf dem C6-Zero bieten beide Rollen an, `rcbench-node-display` (Art 4) nur Power, `rcbench-node-ws185` (Art 6, Standard Power) und `rcbench-node-c6147` (Art 7, Standard Angle) Power und Angle, das Servomodul (Art 0, nur USB) nur Servo: Es treibt die Pins RUN und Heartbeat des Core2350B, für die nur sein Board verdrahtet ist. Jedes Image trägt den Rolleneintrag (`DEVOTA_ROLE`, Magic 0x52626372, Art, Protokoll 1) bei Byte 288 des Anwendungsimages, das des Servomoduls mit Art 0; Leser wie der Web-Flasher und die Android-App unterscheiden das Image des Servomoduls daran von dem des Anzeigemoduls (Art 4). Ein Servomodul-Image von v0.24.0-rc5 oder früher hat keinen Eintrag und gilt als Image des Anzeigemoduls.
+Die Rolle liegt im NVS (Namensraum "node", Schlüssel "role"); `role pwr` oder `role bal` an der Konsole oder das CONTROL-Schreiben ROLE des Panels (0x0C, [protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md)) aus MODULROLLE in SETUP > WIRELESS ([Die Rolle](Nodes-setup-de.md#die-rolle)) setzt sie, und das Modul startet 200ms später in ihr neu. Abgelehnt wird eine Rolle, die das Image nicht anbietet, und ein Wechsel, solange die laufende Rolle das Modul belegt (ein Akku am XT60 des Power-Moduls) oder ein Firmware-Update läuft. Ohne gespeicherte Rolle startet die Standardrolle. [Der Node-Kern](Nodes-core-de.md#rollen) hält die Tabelle der Images und die Regeln. Ein C6-Modul nimmt weiter das Image seiner Update-Art, welche Rolle es auch fährt; CONFIG nennt die Art (Bits 4-7), und UPDATES am Panel sendet aus beiden Modulzeilen das Image dieser Art (`devimg_node_image()` in `shared/devupd/devimg.c`).
 
 ```sh
 . ~/esp/esp-idf-v6.1/export.sh
@@ -1048,7 +1048,7 @@ idf.py -B build-pwr -D SDKCONFIG=build-pwr/sdkconfig build
 idf.py -B build-pwr merge-bin -o rcbench-node-pwr-merged.bin
 ```
 
-Der Auswuchtknoten:
+Das Auswuchtmodul:
 
 ```sh
 idf.py -B build-bal -D SDKCONFIG=build-bal/sdkconfig \
@@ -1063,17 +1063,17 @@ Bluetooth LE sendet, und `rcbench-node-<build>-merged-<version>.bin` für
 CI-Job (Continuous Integration) "Node image" baut alle drei.
 
 Zum Flashen zuerst das Pack vom XT60 abziehen (die Masseregel), dann USB-C
-des Knotens anschließen:
+des Moduls anschließen:
 
 ```sh
 python -m esptool --chip esp32c6 -p /dev/ttyACM0 -b 460800 \
   write-flash 0x0 rcbench-node-pwr-merged-<version>.bin
 ```
 
-Der Auswuchtknoten nimmt `rcbench-node-bal-merged-<version>.bin` auf
+Das Auswuchtmodul nimmt `rcbench-node-bal-merged-<version>.bin` auf
 dieselbe Weise.
 
-Der Anzeigeknoten (ESP32-S3, [Der Anzeigeknoten](#der-anzeigeknoten)):
+Das Anzeigemodul (ESP32-S3, [Das Anzeigemodul](#das-anzeigemodul)):
 
 ```sh
 idf.py -B build-display -D SDKCONFIG=build-display/sdkconfig \
@@ -1088,7 +1088,7 @@ Ein Release enthält dafür `rcbench-node-display-merged-<version>.bin` für
 USB und `rcbench-node-display-<version>.bin` für das Update über
 Bluetooth LE.
 
-Der Servoknoten ([Der Servoknoten](#der-servoknoten)) auf demselben Board:
+Das Servomodul ([Das Servomodul](#das-servomodul)) auf demselben Board:
 
 ```sh
 idf.py -B build-srv -D SDKCONFIG=build-srv/sdkconfig \
@@ -1099,9 +1099,9 @@ esptool.py --chip esp32s3 write_flash 0x0 \
   build-srv/rcbench-node-srv-merged.bin
 ```
 
-Der CI-Job "Node image" baut ihn als `rcbench-node-srv-merged-<version>.bin`. Ein Release enthält ihn mit `.sig`-Datei, der [Web-Flasher](../flasher/README.md) führt ihn als Servoknoten. Er nimmt kein Update über Bluetooth LE.
+Der CI-Job "Node image" baut sein Image als `rcbench-node-srv-merged-<version>.bin`. Ein Release enthält es mit `.sig`-Datei, der [Web-Flasher](../flasher/README.md) führt es als Servomodul. Das Servomodul nimmt kein Update über Bluetooth LE.
 
-Der runde Knoten (ESP32-S3-Touch-LCD-1.85, [Der runde Knoten](#der-runde-knoten)):
+Das runde Modul (ESP32-S3-Touch-LCD-1.85, [Das runde Modul](#das-runde-modul)):
 
 ```sh
 idf.py -B build-ws185 -D SDKCONFIG=build-ws185/sdkconfig \
@@ -1112,16 +1112,16 @@ esptool.py --chip esp32s3 write_flash 0x0 \
   build-ws185/rcbench-node-ws185-merged.bin
 ```
 
-Der C6-1.47-Knoten wird genauso mit `-B build-c6147` und
+Das C6-1.47-Modul wird genauso mit `-B build-c6147` und
 `sdkconfig.defaults;sdkconfig.c6147` gebaut
-([Der C6-1.47-Knoten](Nodes-c6147-de.md)). Ein Release enthält von jedem
-Knoten das gemergte Image für USB und das Anwendungs-Image für das Update
+([Das C6-1.47-Modul](Nodes-c6147-de.md)). Ein Release enthält von jedem
+Modul das gemergte Image für USB und das Anwendungs-Image für das Update
 über Bluetooth LE, jeweils mit `.sig`-Datei; der
 [Web-Flasher](../flasher/README.md) listet beide gemergten Images. Der
 CI-Job "Node image" prüft jedes Anwendungs-Image gegen seine Rolle
 (`tools/c6_image.py device node-ws185` und `node-c6147`).
 
-Ein schlafender Knoten antwortet nicht über USB. RESET drücken, um ihn zu
+Ein schlafendes Modul antwortet nicht über USB. RESET drücken, um es zu
 starten, oder BOOT halten und RESET drücken für den Download-Modus des ROM.
 
 ## Die Konsole
@@ -1144,7 +1144,7 @@ I (5123) node: pwr 50 win/s, n 18, 22.18V 14.300A, part online at 0x45, 200uOhm 
 | `bat` | die Zelle; unter 1.00V ohne Zelle; `error`, wenn die Messung fehlschlug |
 | `errors`, `resets`, `dropped` | die Zähler von STATUS |
 
-Die Zeile des Auswuchtknotens:
+Die Zeile des Auswuchtmoduls:
 
 ```text
 I (5123) node: bal 4 rep/s, adc 10040/s, 8420rpm 0.3%, 1x 412mg 265.00deg q91%, 2x 38mg, blade 120mg (3), rms 530mg, revs 35, dc 1652mV, flags 0x01c7, mark high; link up -58dBm, sub 1, bat 3.92V, errors 0, resets 0, dropped 0
@@ -1160,25 +1160,25 @@ I (5123) node: bal 4 rep/s, adc 10040/s, 8420rpm 0.3%, 1x 412mg 265.00deg q91%, 
 | `revs` | Umdrehungen im letzten Bericht |
 | `dc` | der Gleichanteil der Achse: 1650mV bei ruhendem ADXL an 3,3V |
 | `flags` | die Flags des Berichts, `VIBE_F_*` (shared/vibe) |
-| `mark` | `high` oder `low`: der Pegel von D0, den der Knoten als Strich nimmt |
+| `mark` | `high` oder `low`: der Pegel von D0, den das Modul als Strich nimmt |
 | `nominal scale` | erscheint, wenn der Chip keine ADC-Kalibrierung hat und die Nennkurve einspringt |
 
-Beim Start schreibt der Knoten die Rate, die Werte für 1g und den Bereich
+Beim Start schreibt das Modul die Rate, die Werte für 1g und den Bereich
 des Gleichanteils:
 `bal: ADC 10040Hz a channel, 1g = 409 counts, DC 1241 to 2855, calibrated`.
 
 | Befehl | Wirkung |
 | --- | --- |
 | `status` | Name, Firmware, Rolle und der letzte Status vollständig |
-| `stay on`, `stay off` | hält den Knoten wach oder lässt ihn wieder schlafen; bis zu einem Neustart |
-| `sleep` | Deep Sleep in der nächsten Sekunde, am Leistungsknoten mit der 10s-Prüfung |
+| `stay on`, `stay off` | hält das Modul wach oder lässt es wieder schlafen; bis zu einem Neustart |
+| `sleep` | Deep Sleep in der nächsten Sekunde, am Leistungsmodul mit der 10s-Prüfung |
 | `off` | aus, in der nächsten Sekunde |
-| `role`, `role pwr`, `role bal` | die Rolle, die der Knoten fährt, und die, die sein Image anbietet; mit einem Wort behält er diese Rolle und startet in ihr neu (Bauen und Flashen) |
+| `role`, `role pwr`, `role bal` | die Rolle, die das Modul fährt, und die, die sein Image anbietet; mit einem Wort behält es diese Rolle und startet in ihr neu (Bauen und Flashen) |
 
 Der Start schreibt `rcbench node <version>, role pwr, <n> timer wakes before
 this start`.
 
-Die Zeile des Servoknotens:
+Die Zeile des Servomoduls:
 
 ```text
 I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answered 1520, unanswered 0, refused 0; link up -58dBm, sub 0, bat 0.00V, errors 0, resets 0, dropped 0
@@ -1202,54 +1202,54 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
 ## Aktuelle Einschränkungen
 
 - Ein Panel aus der Zeit vor CONFIG überschreibt einen im SETUP des
-  Anzeigeknotens geänderten Shunt bei seiner nächsten Verbindung
+  Anzeigemoduls geänderten Shunt bei seiner nächsten Verbindung
   ([Nodes-setup](Nodes-setup-de.md#aktuelle-einschränkungen)).
 
-- Der Servoknoten nimmt kein THROTTLE über Bluetooth LE an und
+- Das Servomodul nimmt kein THROTTLE über Bluetooth LE an und
   aktualisiert den Core2350B nicht.
 
-- Das Panel verbindet sich mit dem Leistungsknoten und mit dem
-  Auswuchtknoten (SETUP > WIRELESS,
-  [Auswuchten](Balance-de.md#messen-mit-dem-auswuchtknoten)).
-- Das Panel zeigt keine Signalstärke eines verbundenen Knotens. STATUS
+- Das Panel verbindet sich mit dem Leistungsmodul und mit dem
+  Auswuchtmodul (SETUP > WIRELESS,
+  [Auswuchten](Balance-de.md#messen-mit-dem-auswuchtmodul)).
+- Das Panel zeigt keine Signalstärke eines verbundenen Moduls. STATUS
   trägt keine; die Trefferliste zeigt die dBm der Suche.
-- Die Messwerte des Knotens erreichen MOTOR & ESC nur, solange die
+- Die Messwerte des Moduls erreichen MOTOR & ESC nur, solange die
   IOmcu-Verbindung steht: bei getrennter Verbindung läuft das Modell des
   Panels.
-- Die Latenz von einem Fenster des Knotens bis zum Lesen im Panel ist nicht
+- Die Latenz von einem Fenster des Moduls bis zum Lesen im Panel ist nicht
   gemessen.
 - Die Pins, das Aufwachen, die Ströme und das Verhalten des CD42 sind nicht
   gemessen.
 - Die Abschaltschwelle des CD42 bei geringer Last ist nicht bekannt (oben).
-- Rate, Skala, Rauschen und Indexzeit des Auswuchtknotens sind nicht
+- Rate, Skala, Rauschen und Indexzeit des Auswuchtmoduls sind nicht
   gemessen: Die Werte oben sind die der Datenblätter und von ESP-IDF. Die
   Station kann den Index mit einem Impuls des Pi an GPIO1 und dem LA2016
   prüfen; ein Signal am Vibrationseingang braucht einen Generator, den die
   Station nicht hat.
-- Der Auswuchtknoten gleicht das Filter des ADXL nicht aus: Bei 167Hz ist
+- Das Auswuchtmodul gleicht das Filter des ADXL nicht aus: Bei 167Hz ist
   seine Amplitude 1,2% zu niedrig und seine Phase 9° zu spät (oben).
 - Eine verlorene Wandlung verliert den offenen Auswuchtbericht; ein voller
   Puffer des Treibers verliert ihn und mindestens 80ms an Samples
   (`errors`, `resets` in STATUS).
-- Der Auswuchtknoten versorgt seinen ADXL im Schlaf weiter aus 3V3: 350µA.
+- Das Auswuchtmodul versorgt seinen ADXL im Schlaf weiter aus 3V3: 350µA.
 - Der Ruhestrom der WS2812 des C6-Zero, wach und im Schlaf, ist nicht
   gemessen ([Status-LED](Nodes-led-de.md)).
 - Die Rate des Updates über Bluetooth LE und ein Rollback sind nicht
   gemessen.
-- Ein Knoten prüft Art, Chip und Segmente eines Images, nicht seine
-  Herkunft: Ein Central in Reichweite kann jedes Image der Rolle des Knotens
+- Ein Modul prüft Art, Chip und Segmente eines Images, nicht seine
+  Herkunft: Ein Central in Reichweite kann jedes Image der Rolle des Moduls
   anbieten, auch ältere, und ein Halten von BOOT für 1s installiert es.
 - Fenster ohne Sample zwischen zwei Fenstern werden nicht gesendet: Ein
   stehender Sampler zeigt sich als Sprung in `t_node` ohne Sprung in `seq`.
 - Releases vor dem, das `rcbench-node-display-<Version>.bin`
   veröffentlicht, haben dafür keine Zeile in `SHA256SUMS`: Ein Panel mit
-  einem solchen Release kann das Image des Anzeigeknotens nicht laden, und
+  einem solchen Release kann das Image des Anzeigemoduls nicht laden, und
   das Halten endet mit `Kein Prüfsummeneintrag für diese Firmware.`
-- Ein Anzeigeknoten, der seit dem Start des Panels oder seit seinem Binden
+- Ein Anzeigemodul, das seit dem Start des Panels oder seit seinem Binden
   nicht verbunden war, zeigt bis zu seinem ersten INFO
-  LEISTUNGSKNOTEN-FIRMWARE und den Dateinamen des C6-Knotens; das Halten
+  LEISTUNGSMODUL-FIRMWARE und den Dateinamen des C6-Moduls; das Halten
   bleibt bis dahin grau.
-- Die Einstellung des ILI9341V im Anzeigeknoten ist die des Herstellers,
+- Die Einstellung des ILI9341V im Anzeigemodul ist die des Herstellers,
   nicht gemessen; der SPI-Takt von 20MHz,
   die Ausrichtung des Touch, die Pinfolge der I2C-Buchse und der zur
   Laufzeit für Bluetooth LE freie interne RAM sind nicht gemessen. Ein
