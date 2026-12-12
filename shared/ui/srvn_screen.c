@@ -667,7 +667,8 @@ static void act_tap(srvn_part_t p, int k)
     case SRVN_P_TAB:
         if (k >= 0 && k < (int)SRVN_TABS) {
             static const srvn_tab_t tabs[SRVN_TABS] = {
-                SRVN_TAB_CHANNELS, SRVN_TAB_PASS, SRVN_TAB_POWER
+                SRVN_TAB_CHANNELS, SRVN_TAB_PASS, SRVN_TAB_POWER, SRVN_TAB_GRAPH,
+                SRVN_TAB_LOG
             };
             sn.tab = tabs[k];
             sn.chan = -1;
