@@ -214,7 +214,7 @@ const char *servo_hub_node_line(char *buf, size_t n, bool *grey,
     } else {
         char word[32];
         (void)wireless_pane_srv_word(srvn_screen_view(), word, sizeof(word), &col);
-        snprintf(buf, n, ui_tr(TX_SVN_TILE_LINE), name[0] != '\0' ? name : "", word);
+        snprintf(buf, n, "%s %s", name[0] != '\0' ? name : "", word);
     }
     if (ink != NULL) {
         *ink = col;

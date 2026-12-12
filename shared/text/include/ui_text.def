@@ -15916,9 +15916,6 @@ UI_TEXT(SVN_HINT_ACTIVE, 94,
 UI_TEXT(SVN_HINT_MV, 94,
     "Hold 2s to raise the set point while the rail is on.",
     "Halte 2s, um den Sollwert bei eingeschalteter Schiene zu erhöhen.")
-UI_TEXT(SVN_TILE_LINE, 31,
-    "%s %s",
-    "%s %s")
 UI_TEXT(SVN_TILE_NONE, 31,
     "NO SERVO NODE BOUND",
     "KEIN SERVOMODUL GEBUNDEN")
