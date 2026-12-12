@@ -448,10 +448,22 @@ static bool undone(const srvn_req_t *q, const srvn_req_t *off)
     }
 }
 
+/** @brief Every queued request of @p kind dropped. @param kind The kind. */
+static void drop_kind(srvn_req_kind_t kind)
+{
+    int n = 0;
+    for (int i = 0; i < sn.qn; ++i) {
+        if (sn.q[i].kind != (uint8_t)kind) {
+            sn.q[n++] = sn.q[i];
+        }
+    }
+    sn.qn = n;
+}
+
 /**
  * @brief Queue a request for the panel.  An OFF is kept apart as a flag or
  *        a mask, so it always fits and goes before every other request,
- *        and it drops the queued ONs it undoes; a port ON of several ports
+ *        and it drops the queued ONs it undoes; a set point replaces a queued one; a port ON of several ports
  *        keeps the ports the OFF leaves.  Another request that finds the
  *        queue full is dropped.
  * @param kind srvn_req_kind_t.  @param on Its on.  @param a Its a.
@@ -462,6 +474,9 @@ static void ask(srvn_req_kind_t kind, uint8_t on, uint16_t a)
     if (!srvn_req_is_off(&r)) {
         if (kind == SRVN_REQ_ARM) {
             sn.arm_asked = true;
+        }
+        if (kind == SRVN_REQ_SETMV) {
+            drop_kind(SRVN_REQ_SETMV);   /* the last set point wins */
         }
         if (sn.qn < SN_QUEUE) {
             sn.q[sn.qn++] = r;
@@ -489,7 +504,6 @@ static void ask(srvn_req_kind_t kind, uint8_t on, uint16_t a)
     if (sn.press_hold) {
         cancel_hold();
     }
-    sn.mv_pend = false;   /* the keys show the node's set point again */
     switch (kind) {
     case SRVN_REQ_SAFE:   sn.off_safe = true; sn.arm_asked = false; break;
     case SRVN_REQ_RAIL:   sn.off_rail = true; break;
@@ -575,10 +589,10 @@ static void mv_step(bool up)
         return;
     }
     sn.mv_raise = false;
-    if (sn.mv != set) {
+    /* Back at the read-back with a write still out: the node's value is
+     * written again, so the node ends at the keys' value. */
+    if (sn.mv != set || sn.mv_pend) {
         mv_ask();
-    } else {
-        sn.mv_pend = false;   /* back at the node's value */
     }
 }
 
@@ -995,7 +1009,10 @@ static void news(const srv_view_t *v)
  * @brief Whether a written set point still stands over the node's: until
  *        the node reads it back, refuses a SETMV, the link or the node's
  *        power report goes, the panel stands stopped, or SRVN_MV_PEND_MS
- *        pass.  Runs before news() takes the op count.
+ *        pass.  An OFF leaves it standing.  Ended any way but the
+ *        read-back, it takes a set point still queued here with it, so the
+ *        keys never show one value while another goes out.  Runs before
+ *        news() takes the op count.
  * @param next   The view coming in.
  * @param now_ms The clock.
  */
@@ -1009,9 +1026,12 @@ static void mv_settle(const srv_view_t *next, uint32_t now_ms)
                          && next->w.win.op_seq != sn.op_seq
                          && next->w.win.op == RCNODE_OP_SRV_SETMV
                          && next->w.win.op_res != RCNODE_SOR_TAKEN;
-    if (set == sn.mv || set == 0u || refused || next->stopped
-        || (uint32_t)(now_ms - sn.mv_pend_ms) >= SRVN_MV_PEND_MS) {
+    if (set == sn.mv) {
         sn.mv_pend = false;
+    } else if (set == 0u || refused || next->stopped
+               || (uint32_t)(now_ms - sn.mv_pend_ms) >= SRVN_MV_PEND_MS) {
+        sn.mv_pend = false;
+        drop_kind(SRVN_REQ_SETMV);
     }
 }
 
@@ -1029,6 +1049,7 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
         sn.seq_known = false;
         sn.mv_raise = false;
         sn.mv_pend = false;
+        drop_kind(SRVN_REQ_SETMV);
     }
     if (!srvn_win(&next) || next.w.wins < sn.view.w.wins) {
         /* No current window: the link ended, the node went, another was

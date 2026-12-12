@@ -90,6 +90,7 @@ static void link_reset(rnode_ctl_t *r, bool up)
     c->info_proto = 0u;
     c->info_board = 0u;
     c->have_frame = false;
+    c->have_seq = false;
     c->events = 0u;
     c->fw_known = false;
     c->wr_op = 0u;
@@ -141,6 +142,7 @@ static void forget(rnode_ctl_t *r)
     srv_node_t *c = of(r);
     lose(c);
     c->have_frame = false;
+    c->have_seq = false;
     c->arm_due = false;
 }
 
@@ -297,7 +299,9 @@ static void trip(srv_node_t *c, const rcnode_srv_t *f)
 
 /**
  * @brief One STREAM notification: a frame or a STATUS taken once INFO was
- *        accepted.
+ *        accepted.  Every STREAM packet but STATUS counts in lost by its
+ *        seq, which the node numbers across SRV, SRV_PW, SRV_WIN and
+ *        SRV_PASS.
  * @param c      The controller.
  * @param data   The bytes.
  * @param len    Their count.
@@ -321,6 +325,16 @@ static void take_stream(srv_node_t *c, const uint8_t *data, size_t len,
     if (rcnode_decode(pkt, n, &p) != RCNODE_OK) {
         ++c->bad;
         return;
+    }
+    if (p.hdr.type == RCNODE_T_SRV || p.hdr.type == RCNODE_T_SRV_PW
+        || p.hdr.type == RCNODE_T_SRV_WIN || p.hdr.type == RCNODE_T_SRV_PASS) {
+        /* These share the node's STREAM seq; STATUS counts its own, and
+         * a packet of another role is no packet of this node's. */
+        if (c->have_seq) {
+            c->lost += rcnode_seq_lost(c->seq, p.hdr.seq);
+        }
+        c->seq = p.hdr.seq;
+        c->have_seq = true;
     }
     if ((c->win_st == SRV_WINS_SENT || c->win_st == SRV_WINS_ON)
         && srv_win_take(&c->wm, &p, now_ms)) {
@@ -346,11 +360,8 @@ static void take_stream(srv_node_t *c, const uint8_t *data, size_t len,
         ++c->bad;
         return;
     }
-    if (c->have_frame) {
-        c->lost += rcnode_seq_lost(c->frame.hdr.seq, p.u.srv.hdr.seq);
-        if (c->frame.tripped == 0u && p.u.srv.tripped != 0u) {
-            trip(c, &p.u.srv);
-        }
+    if (c->have_frame && c->frame.tripped == 0u && p.u.srv.tripped != 0u) {
+        trip(c, &p.u.srv);
     }
     c->frame = p.u.srv;
     c->frame_ms = now_ms;

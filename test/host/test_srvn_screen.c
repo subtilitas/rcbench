@@ -265,7 +265,10 @@ TEST_CASE(a_lower_set_point_goes_at_once_a_raise_while_on_after_its_hold)
     CHECK_EQ(r.kind, SRVN_REQ_SETMV);
     CHECK_EQ(r.a, 4900u);
     CHECK_EQ(r.on, 0u);
-    tap_part(SRVN_P_MV_UP, 0);
+    tap_part(SRVN_P_MV_UP, 0);   /* 5000 again over the 4900 out */
+    r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_SETMV);
+    CHECK_EQ(r.a, 5000u);
     tap_part(SRVN_P_MV_UP, 0);   /* 5100: over the 5000 set */
     r = next();
     CHECK_EQ(r.kind, SRVN_REQ_NONE);
@@ -293,11 +296,10 @@ TEST_CASE(set_point_steps_stand_until_the_node_reads_them_back)
         srvn_screen_set_view(&v, t);
     }
     CHECK_EQ(srvn_screen_mv(), 4700u);
-    for (uint16_t want = 4900u; want >= 4700u; want = (uint16_t)(want - 100u)) {
-        const srvn_req_t r = next();
-        CHECK_EQ(r.kind, SRVN_REQ_SETMV);
-        CHECK_EQ(r.a, want);
-    }
+    const srvn_req_t r = next();       /* the last of the three queued */
+    CHECK_EQ(r.kind, SRVN_REQ_SETMV);
+    CHECK_EQ(r.a, 4700u);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
     /* The first read-back is not the last value: 4700 stands. */
     v.pw.set_mv = 4900u;
     srvn_screen_set_view(&v, t += 17u);
@@ -324,15 +326,28 @@ TEST_CASE(set_point_steps_stand_until_the_node_reads_them_back)
     v.w.win.op_res = RCNODE_SOR_REFUSED;
     srvn_screen_set_view(&v, t += 17u);
     CHECK_EQ(srvn_screen_mv(), 5000u);
-    /* An OFF, and a stop, drop it too; the keys never pass the range. */
+    /* An OFF keeps it: the keys and the write out stay one value. */
+    drain();
     tap_part(SRVN_P_MV_DOWN, 0);
     tap_part(SRVN_P_ALL_OFF, 0);
     srvn_screen_set_view(&v, t += 17u);
+    CHECK_EQ(srvn_screen_mv(), 4900u);
+    srvn_req_t q = next();
+    CHECK_EQ(q.kind, SRVN_REQ_PORT);
+    q = next();
+    CHECK_EQ(q.kind, SRVN_REQ_SETMV);
+    CHECK_EQ(q.a, 4900u);
+    v.pw.set_mv = 4900u;
+    srvn_screen_set_view(&v, t += 17u);
+    v.pw.set_mv = 5000u;
+    srvn_screen_set_view(&v, t += 17u);
     CHECK_EQ(srvn_screen_mv(), 5000u);
+    /* A stop ends it and takes the write still queued with it. */
     tap_part(SRVN_P_MV_DOWN, 0);
     v.stopped = true;
     srvn_screen_set_view(&v, t += 17u);
     CHECK_EQ(srvn_screen_mv(), 5000u);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
     v.stopped = false;
     srvn_screen_set_view(&v, t += 17u);
     for (int i = 0; i < 40; ++i) {
@@ -341,6 +356,36 @@ TEST_CASE(set_point_steps_stand_until_the_node_reads_them_back)
     }
     CHECK_EQ(srvn_screen_mv(), RCNODE_SMV_MAX);
     drain();
+}
+
+TEST_CASE(a_step_back_to_the_read_back_supersedes_the_write_out)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    tap_part(SRVN_P_TAB, SRVN_TAB_POWER);
+    /* UP then DOWN before a read-back: the queued 5100 goes, 5000 is
+     * written last. */
+    tap_part(SRVN_P_MV_UP, 0);
+    srvn_screen_set_view(&v, 1017u);
+    tap_part(SRVN_P_MV_DOWN, 0);
+    CHECK_EQ(srvn_screen_mv(), 5000u);
+    srvn_req_t r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_SETMV);
+    CHECK_EQ(r.a, 5000u);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
+    /* The 5100 already handed out: 5000 still follows it. */
+    tap_part(SRVN_P_MV_UP, 0);
+    CHECK_EQ(next().a, 5100u);
+    srvn_screen_set_view(&v, 1034u);
+    tap_part(SRVN_P_MV_DOWN, 0);
+    r = next();
+    CHECK_EQ(r.kind, SRVN_REQ_SETMV);
+    CHECK_EQ(r.a, 5000u);
+    /* Read back, nothing out: a step there and back writes both. */
+    srvn_screen_set_view(&v, 1051u);
+    CHECK_EQ(srvn_screen_mv(), 5000u);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
 }
 
 TEST_CASE(a_raise_with_the_rail_off_goes_at_once)
@@ -632,6 +677,50 @@ TEST_CASE(leaving_after_an_arm_not_yet_answered_sends_safe)
     CHECK_EQ(next().kind, SRVN_REQ_SAFE);
 }
 
+TEST_CASE(the_traces_place_samples_by_age_at_either_stream_rate)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    /* 20s in the background at 10 windows a second, then 2s at 20: each
+     * window stands by its number, 50ms a bucket, so the 200 buckets hold
+     * 10s at either rate. */
+    uint32_t t = 1000u;
+    uint16_t num = 1u;
+    v.win_steps = 2u;
+    for (int i = 0; i < 200; ++i) {
+        srvn_push_num(&v, num++, t += 100u);
+        srvn_screen_set_view(&v, t);
+    }
+    v.win_steps = 1u;
+    for (int i = 0; i < 40; ++i) {
+        srvn_push_num(&v, num++, t += 50u);
+        srvn_screen_set_view(&v, t);
+    }
+    const srvn_graph_t *g = srvn_screen_graph();
+    CHECK_EQ(srvn_screen_trace_count(), 40 + 80);   /* windows in 10s */
+    bool join = false;
+    /* The newest 40 buckets: one window each, joined. */
+    for (int i = SRVN_GRAPH_N - 40; i < SRVN_GRAPH_N; ++i) {
+        CHECK(srvn_graph_held(g, SRVN_SPAN_10S, i));
+    }
+    /* Before them 8s at 10 a second: every other bucket holds a window. */
+    int held = 0;
+    for (int i = 0; i < SRVN_GRAPH_N - 40; ++i) {
+        held += srvn_graph_held(g, SRVN_SPAN_10S, i) ? 1 : 0;
+    }
+    CHECK_EQ(held, 80);
+    (void)srvn_graph_at(g, SRVN_SPAN_10S, 0u, SRVN_Q_CURRENT, SRVN_GRAPH_N - 1, &join);
+    CHECK(join);
+    /* A lost window breaks the line. */
+    num = (uint16_t)(num + 1u);
+    srvn_push_num(&v, num++, t += 100u);
+    srvn_screen_set_view(&v, t);
+    (void)srvn_graph_at(g, SRVN_SPAN_10S, 0u, SRVN_Q_CURRENT, SRVN_GRAPH_N - 1, &join);
+    CHECK(!join);
+    CHECK(!srvn_graph_held(g, SRVN_SPAN_10S, SRVN_GRAPH_N - 2));
+}
+
 TEST_CASE(the_traces_start_again_when_the_node_goes)
 {
     srv_view_t v;
@@ -762,6 +851,7 @@ int main(void)
     RUN(arm_is_a_2s_hold);
     RUN(a_lower_set_point_goes_at_once_a_raise_while_on_after_its_hold);
     RUN(set_point_steps_stand_until_the_node_reads_them_back);
+    RUN(a_step_back_to_the_read_back_supersedes_the_write_out);
     RUN(a_raise_with_the_rail_off_goes_at_once);
     RUN(the_source_list_opens_while_safe_and_its_rows_are_taps);
     RUN(a_source_while_armed_is_refused_with_its_reason);
@@ -773,6 +863,7 @@ int main(void)
     RUN(a_stop_latched_during_a_hold_ends_it);
     RUN(a_channels_source_off_keeps_the_rest_of_all_pass_through);
     RUN(leaving_after_an_arm_not_yet_answered_sends_safe);
+    RUN(the_traces_place_samples_by_age_at_either_stream_rate);
     RUN(the_traces_start_again_when_the_node_goes);
     RUN(every_part_lies_in_the_body_and_the_buttons_are_a_finger_tall);
     RUN(no_two_parts_of_a_view_overlap);
