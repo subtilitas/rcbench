@@ -8,6 +8,22 @@ history is in git.
 
 ### Added
 
+- `hardware/mechanical/models/`: the balance node fitted to the Extra 2m
+  model for propeller balancing. Printed parts, STEP and STL:
+  `casing/balance_node_mount` (plate on the firewall, clamped on the 2
+  lower motor standoffs, carries the ADXL335 breakout and the case),
+  `balance_node_cap` (clamp cap, 4 needed), `balance_node_case` and
+  `balance_node_lid` (ESP32-C6-Zero, CD42 module and 380mAh cell),
+  `balance_index_bracket` (holds the TCRT5000 module 2.5mm under the
+  motor bell). Every screw and nut is nylon; nothing is drilled into the
+  aircraft. `parts/balance_node_extra_2m.step` places all of it in the
+  frame of `extra_2m.step`, 648 solids. Boards: `pcb/adxl335_breakout`
+  and `pcb/tcrt5000_module`, generic.
+- `hardware/mechanical/models/parts/propeller_21x10e.step`: the Extra 2m
+  model's 21 x 10in propeller in detail, the blade from APC's published
+  geometry (mean of its 20x10E and 22x10E scaled to 21in), in the frame
+  of `extra_2m.step`.
+
 - The rsn9 carrier (board 4) passes the receiver inputs IN1 to IN9 through
   to the servo outputs S1 to S9, as board 3 does: link protocol 4.46
   serves PASS (0x41) and PASS_STAT (0x42) on board 4 with board 3's
