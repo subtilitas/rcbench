@@ -12,7 +12,8 @@ history is in git.
   the window is centered on the display board's screw holes and the glass
   sits about 0.5mm off center; cut off the board's switch, put the
   ribbon-cable side into the rim's recess first, then press in the rest;
-  the owner's print settings.
+  the owner's print settings for the case front (Bambu Lab A1 mini, PETG,
+  0.08mm layers, 3 walls, 15% gyroid, supports from 15°, 5mm brim).
 - The servo node stops on a stall: SRV_STALL (0x22, 6 bytes: channels,
   threshold 1 to 32767mA, 1 to 20 windows in a row; channels 0 end the
   rule) on a link that took a hold on the node's card. A channel whose

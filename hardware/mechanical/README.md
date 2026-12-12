@@ -93,8 +93,21 @@ display snugly, without play.
 2. Put the side with the ribbon cables into the recess in the rim first.
 3. Press the display in past the switch's place, then press in the rest.
 
-Printed by the owner base down, with a raft and classic supports, at
-0.08mm layers on the fine profile; sanded and painted for a smooth finish.
+The owner's print of the case front, from his Bambu Studio 2.8 project
+(profile "0.08mm High Quality @BBL A1M", base down; sanded and painted for
+a smooth finish):
+
+| Setting | Value |
+| --- | --- |
+| Printer, plate | Bambu Lab A1 mini, 0.4mm nozzle; Textured PEI Plate |
+| Filament | PETG |
+| Layers | 0.08mm, first layer 0.2mm; line width 0.42mm |
+| Walls | 3, classic generator, inner wall before outer wall, seam aligned |
+| Top and bottom | 9 top layers (0.8mm or more), 7 bottom layers, monotonic |
+| Infill | 15%, gyroid |
+| Support | normal (auto), from 15°, everywhere; Z gap 0.08mm top and bottom, XY gap 0.35mm; 2 interface layers top and bottom at 0.5mm spacing, base spacing 2.5mm |
+| Adhesion | brim, outer only, 5mm; no raft |
+| Compensation | elephant foot, XY contour and XY hole 0; no ironing |
 
 ## Parts and assemblies (`models/parts/`)
 
