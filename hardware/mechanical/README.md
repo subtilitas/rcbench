@@ -19,7 +19,6 @@ bounding box, x by y by z.
 
 | Files | Content | Box, mm |
 | --- | --- | --- |
-| `adxl335_breakout.step` | generic ADXL335 accelerometer breakout, the balance node's vibration sensor: chip (LFCSP 4 x 4, 16 pads), regulator (SOT-23-5), 5 capacitors, 5-pin header VCC X Y Z GND, 2 holes of 2.2mm, X and Y arrows; 89 solids, 0.8MB | 15.0 x 21.0 x 11.6 |
 | `boost_5v_en.step` | boost board: 4 plated corner holes, enable pad, chip (SOIC-8), inductor, 2 diodes (SMA), 3 capacitors, 3 resistors, print, underside's white field; 69 solids, 0.6MB | 13.7 x 21.7 x 4.6 |
 | `charger_boost_2s4s.step` | 2S to 4S USB-C boost charger, variant 4S 1A: USB-C socket, inductor, diode, 2 SOP-8 chips, shunt R100, capacitors, 2 LEDs, BAT and GND slotted pads, 2 holes of 3.1mm, print of both sides with the 2S/3S/4S and 1A/2A/4A jumpers; 225 solids | 17.9 x 38.2 x 5.2 |
 | `core2350b.step` | Waveshare Core2350B (RP2350B on a 25.4mm square board) | 25.4 x 25.4 x 5.4 |
@@ -29,6 +28,7 @@ bounding box, x by y by z.
 | `esp32_c6_lcd_147.step` | Waveshare ESP32-C6-Touch-LCD-1.47: 1.47" display in a black frame, ESP32-C6FH8, microSD slot, USB Type-C, BOOT and RESET, 4 brass M2 standoffs, 2 rows of 11 pin holes, the print of the back; measured from Waveshare's STEP file; 832 solids, 11.6MB | 24.6 x 44.7 x 10.6 |
 | `esp32_c6_zero.step` | Waveshare ESP32-C6-Zero: 18 edge pads with holes and half holes, 7 underside pads, USB Type-C socket, chip (QFN, 40 leads), antenna, 2 buttons, LED, regulator, diode, crystal, 21 chip parts, print; 263 solids, 2.6MB | 18.0 x 24.7 x 4.9 |
 | `esp32_s3_lcd_185.step` | Waveshare ESP32-S3-Touch-LCD-1.85: round 1.85" display, ESP32-S3, sockets; measured from Waveshare's STEP file | 55.0 x 55.0 x 9.7 |
+| `gy291_adxl345.step` | generic GY-291 ADXL345 accelerometer breakout, the ADXL345 balance node's vibration sensor: ADXL345 (LGA 3 x 5, 14 terminals), regulator (SOT-23, 662K), 3 capacitors, 3 resistors, 8 plated holes GND VCC CS INT1 INT2 SDO SDA SCL, 2 plated holes of 3.0mm, X and Y arrows; sizes from sellers' listings, header not fitted; 119 solids, 1.4MB | 20.4 x 15.8 x 2.7 |
 | `ina219_cjmcu219.step` | INA219 board, print CJMCU: 12 plated holes, shunt R100 (2512), INA219 (SOT-23-8), 5 chip parts (0805), 4 bridge pads, print of both sides; 225 solids, 3.5MB | 24.2 x 21.9 x 2.7 |
 | `ina228_node_layout.step` | remote INA228 sensor node layout: INA228 module, buck converter, display board; 1139 solids, 10.3MB | 86.4 x 50.0 x 23.7 |
 | `ina228_xt90.step` | INA228 module with 2 XT90 connectors: board with 59 holes, XT90PW-M, XT90PW-F, solder on the bars of both sides and round the tails, shunt, INA228, 13 chip parts, 4-pin header, bare pads, print; 225 solids, 1.7MB | 83.4 x 48.6 x 12.6 |
@@ -42,18 +42,16 @@ bounding box, x by y by z.
 | `rbmod_v2_smd.step` | rbmod carrier board, version 2, bare with its surface-mounted parts: the board with 129 holes, the copper of its 2 outer layers (280 pads, 50 areas of tracks and vias) and its 17 surface-mounted parts: 9 resistors 1206, 3 resistors 0402, 2 capacitors 0603, 1 capacitor 1210, 1 SMB diode, 1 SMC diode; 382 solids, 10.1MB | 80.0 x 89.0 x 4.1 |
 | `rp2350_can.step` | Waveshare RP2350-CAN, blue: 40 edge pads, USB-C socket, 2 buttons, RP2350A, XL2515, SIT65HVD230, flash, buck converter, 2 crystals, slide switch, 3-way screw terminal, 52 chip parts, 3 wire openings, pad names on the underside; 632 solids, 7.3MB | 21.0 x 52.6 x 11.9 |
 | `usbc_pd_trigger.step` | USB-C PD trigger board, purple: USB-C socket, 3-way switch, 10-lead chip, regulator, 2 capacitors 1206, 9 chip parts, LED, the voltage table on the underside; 158 solids, 1.9MB | 31.1 x 20.0 x 4.9 |
-| `tcrt5000_module.step` | generic TCRT5000 reflective sensor module, the balance node's index sensor: TCRT5000 under the board (Vishay's drawing), LM393 (SOIC-8), trimmer, 2 LEDs, 6 chip parts, 4-pin right-angle header VCC GND D0 A0, hole of 3.2mm; 104 solids, 1.2MB | 39.6 x 14.0 x 13.1 |
 | `usbc_plug_breakout.step` | USB-C plug on a green breakout board: steel shell with the black insulator, black collar with steel bands, 24 tails on 12 pads each side, 4 wire pads (G, D+, D-, one unlabelled), R1 (0603); 76 solids | 15.3 x 8.4 x 2.8 |
 
 ## Cases and printed parts (`models/casing/`)
 
 | Files | Content | Box, mm |
 | --- | --- | --- |
-| `balance_index_bracket.step`, `balance_index_bracket.stl` | bracket of the balance node's TCRT5000 module on the Extra 2m model: a bar clamped on the 2 lower motor standoffs and an arm under the motor mount ring that holds the module 2.5mm under the motor bell; 7.9cm3; prints on its rear face in PETG, the arm upright | 36.0 x 62.0 x 28.2 |
-| `balance_node_cap.step`, `balance_node_cap.stl` | clamp cap on a motor standoff for the balance node's mount and bracket, 2 nylon M3 screws; 4 needed; 1.4cm3 | 12.0 x 18.0 x 8.7 |
-| `balance_node_case.step`, `balance_node_case.stl` | base of the balance node's case: cell, ESP32-C6-Zero and CD42 module side by side, USB-C opening, button hole, 2 lead notches, 2 screw posts | 61.8 x 35.6 x 10.0 |
-| `balance_node_lid.step`, `balance_node_lid.stl` | lid of the balance node's case: holes over BOOT, RESET and the RGB LED, window over the 4 charge LEDs, "BALANCE NODE" engraved; 3.5cm3 | 61.8 x 35.6 x 2.3 |
-| `balance_node_mount.step`, `balance_node_mount.stl` | the balance node's plate on the Extra 2m model's firewall: 2 clamp halves on the lower motor standoffs, bosses for the ADXL335 breakout, pockets for 4 nylon nuts, the case on its lower part; 21.8cm3 | 12.0 x 68.0 x 88.5 |
+| `balance_node_case.step`, `balance_node_case.stl` | base of the ADXL345 balance node's box, black PETG: ESP32-C6-Zero and CD42 module on 8 posts over the 300mAh cell, USB-C opening up, CD42 button hole, lead entry 4.6mm; 4.6cm3 | 49.3 x 49.6 x 8.7 |
+| `balance_node_lid.step`, `balance_node_lid.stl` | lid of the node box: USB-C notch, holes over BOOT, RESET and the RGB LED, window over the 4 charge LEDs, "BALANCE NODE" engraved; 3.0cm3 | 49.3 x 49.6 x 2.0 |
+| `balance_sensor_case.step`, `balance_sensor_case.stl` | base of the ADXL345 balance node's sensor case: the GY-291 on 4 posts, 2 pegs through its holes, lead entry 4.6mm; taped flat on the firewall; 1.3cm3 | 33.4 x 18.8 x 6.8 |
+| `balance_sensor_lid.step`, `balance_sensor_lid.stl` | lid of the sensor case, lip 0.8mm deep, X and an arrow engraved; 0.7cm3 | 33.4 x 18.8 x 1.8 |
 | `c6lcd147_cal_plate.step`, `c6lcd147_cal_plate.stl` | calibration plate of the angle node in the case `c6lcd147_case` with its clip: 6 recesses, one for each step of CALIBRATE, each engraved with its number and the step's name (RIGHT EDGE UP before LEFT EDGE UP, as this board's screen reads), floors parallel to the underside, a finger notch at each end; 309cm3 as a solid; prints underside down in PETG, no support | 153.6 x 145.3 x 20.0 |
 | `c6lcd147_case.step`, `c6lcd147_case.stl` | case of the Waveshare ESP32-C6-Touch-LCD-1.47 with the cell 601040, one piece: rim flush with the frame, 4 columns for M2 screws into the board's standoffs, cell space 10.6 x 42.0 x 6.5mm between them with rails, 2 flexures for BOOT and RST with the letters B, R, USB-C window 12.8 x 7.0, slots and bores for 2 L-shaped light pipes, boss for an M3 insert, 2 pyramid holes, the inertial sensor's axes engraved on the bottom; 7.2cm3; prints bottom down | 30.1 x 50.0 x 18.3 |
 | `c6lcd147_clip.step`, `c6lcd147_clip.stl` | clip for the case on control surfaces 2 to 6mm thick: upper plate with 2 pyramids 4 x 4 x 1.6mm and an ear with an M3 countersink, loop 8.4mm inside, tongue with lead-in; strip 2.4mm, 13mm wide; 3.3cm3; prints on its side | 19.9 x 50.0 x 14.8 |
@@ -88,7 +86,7 @@ bounding box, x by y by z.
 | Files | Content | Box, mm |
 | --- | --- | --- |
 | `acrylic_disc_49_5.step` | clear acrylic disc, 49.5mm across, 2mm thick | 49.5 x 49.5 x 2.0 |
-| `balance_node_extra_2m.step` | the balance node fitted to `extra_2m.step` (same frame): mount, case, lid, bracket, 4 caps, ADXL335 breakout, TCRT5000 module, ESP32-C6-Zero, CD42 board, 380mAh cell, 13 nylon screws and 13 nylon nuts; 648 solids, 28.4MB | 79.0 x 68.6 x 88.5 |
+| `balance_node_extra_2m.step` | the ADXL345 balance node in `extra_2m.step` (same frame), taped to the firewall's back face: sensor case and lid, GY-291, node box and lid, ESP32-C6-Zero, CD42 board, 300mAh cell, a 7-core lead soldered at both ends, 4 wires, solder, 4 tape strips; 700 solids, 31.6MB | 10.2 x 96.5 x 69.7 |
 | `bearing_6704_2rs.step` | ball bearing 6704-2RS, 20 x 27 x 4mm | 27.0 x 27.0 x 4.0 |
 | `esc_motor_set.step` | the ESC (electronic speed controller) motor bench: ESC, motor and motor simulator | 398.2 x 35.2 x 54.5 |
 | `estop_m16_assembly.step` | M16 emergency stop button with nut and shim: all three on a 1.6mm panel | 24.9 x 24.9 x 50.1 |
@@ -107,6 +105,7 @@ bounding box, x by y by z.
 | `kst_x10.step` | KST X10 servo: the servo: case with red band, 2 ears, tab, shaft, print, 3 wires 15mm long; 25 solids | 51.0 x 45.2 x 10.0 |
 | `lipo_102540_1000mah.step` | lithium polymer cell 1000mAh: cell, print 102540 3.7V 1000mAh: pouch, head under black tape, print, 2 wires, plug; 28 solids | 89.4 x 41.1 x 10.0 |
 | `lipo_601040_200mah.step` | lithium polymer cell 200mAh: RmtcBal cell 601040, print - YK 601040 / + 3.7V 200mAh: pouch, head under yellow tape, print, 2 wires, plug; from the type number and the seller's photo, not measured; 25 solids | 74.4 x 40.6 x 6.0 |
+| `lipo_602030_300mah.step` | lithium polymer cell 300mAh, the ADXL345 balance node's cell: print 602030 3.7V 300mAh: pouch with folded side seams, head under amber tape, print, 2 wires, plug; sizes from the type number, not measured; 26 solids, 0.4MB | 84.4 x 30.6 x 6.0 |
 | `lipo_702030_380mah.step` | lithium polymer cell 380mAh: cell, print 702030 3.7V 380mAh 1.406Wh: pouch with folded side seams, head under amber tape, print, 2 wires, plug; 40 solids | 84.4 x 31.6 x 7.0 |
 | `m5dial.step` | M5Stack Dial: dial without the nut, 37 solids, 4.4MB | 50.1 x 50.1 x 32.7 |
 | `m5dial_nut.step` | M5Stack Dial, ring nut: ring nut, 50.82mm across, 5.0mm, 20 notches, 0.6MB | 51.1 x 51.1 x 5.2 |

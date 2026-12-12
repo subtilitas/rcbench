@@ -32,17 +32,17 @@ history is in git.
   `parts/servo_extension_jr_1000.step`, a 1000 JR extension lead from J1
   (PROG PORT) or J2 to a servo in the model. Renders in
   `hardware/mechanical/renders/`.
-- `hardware/mechanical/models/`: the balance node fitted to the Extra 2m
-  model for propeller balancing. Printed parts, STEP and STL:
-  `casing/balance_node_mount` (plate on the firewall, clamped on the 2
-  lower motor standoffs, carries the ADXL335 breakout and the case),
-  `balance_node_cap` (clamp cap, 4 needed), `balance_node_case` and
-  `balance_node_lid` (ESP32-C6-Zero, CD42 module and 380mAh cell),
-  `balance_index_bracket` (holds the TCRT5000 module 2.5mm under the
-  motor bell). Every screw and nut is nylon; nothing is drilled into the
-  aircraft. `parts/balance_node_extra_2m.step` places all of it in the
-  frame of `extra_2m.step`, 648 solids. Boards: `pcb/adxl335_breakout`
-  and `pcb/tcrt5000_module`, generic.
+- `hardware/mechanical/models/`: the ADXL345 balance node
+  ([Nodes-adxl345](docs/Nodes-adxl345.md)) in the Extra 2m model for
+  propeller balancing, held by cloth tape on the firewall's back face.
+  Printed parts, STEP and STL: `casing/balance_sensor_case` and
+  `balance_sensor_lid` (the GY-291 breakout, between the 4 motor
+  standoffs, X across the shaft), `casing/balance_node_case` and
+  `balance_node_lid` (black: ESP32-C6-Zero, CD42 module and a 300mAh
+  cell, USB-C up). A 7-core lead joins them, soldered at both ends; the
+  longest core is under 100mm pad to pad. `parts/balance_node_extra_2m.step`
+  places all of it in the frame of `extra_2m.step`. Boards and cells:
+  `pcb/gy291_adxl345` (generic), `parts/lipo_602030_300mah`.
 - `hardware/mechanical/models/parts/propeller_21x10e.step`: the Extra 2m
   model's 21 x 10in propeller in detail, the blade from APC's published
   geometry (mean of its 20x10E and 22x10E scaled to 21in), in the frame
