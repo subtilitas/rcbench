@@ -8,6 +8,23 @@ history is in git.
 
 ### Added
 
+- The servo node takes two control writes for a central that switches the
+  rail itself, such as the Android app: SRV_PWREP (0x17, 1 byte) starts
+  `RCNODE_T_SRV_PW` (0x51, 24 bytes) on STREAM beside each 100ms frame
+  until the link ends, and SRV_POWER (0x18, 4 bytes: 1 ON or 0 OFF, then
+  0x8000 the rail or one port's bit) switches the rail or a port as the
+  node's screen does. An OFF acts on the write; an ON is judged by the
+  screen's rules and is refused on a link without an ARM held on the
+  node's ARM card. The rail packet carries the last ON's end (result, the
+  node's reason, the IOmcu's NACK code, the target), POWER's PORT_WANT and
+  BEC, the set point, board 4's STATE, REASON and CHECK, and the longest
+  KEEPALIVE gap of the last full second in ms. An ON that arrives while
+  another ON is under way, the screen's or a central's, ends refused with
+  why 7, ON UNDER WAY (the screen's band `REFUSED: ON UNDER WAY`), so the
+  asker reads its end. A central's ON needs an ARM held on the node's card on
+  its own link; the console's `srv ka on` never stands in for it, while it
+  stands or after, and the card's acceptance ends with the central's link.
+
 - The rsn9 carrier (board 4) passes the receiver inputs IN1 to IN9 through
   to the servo outputs S1 to S9, as board 3 does: link protocol 4.46
   serves PASS (0x41) and PASS_STAT (0x42) on board 4 with board 3's

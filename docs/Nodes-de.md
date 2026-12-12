@@ -703,9 +703,9 @@ von 247 an und keine eigenen Verbindungsparameter.
 
 | Characteristic | Eigenschaften | Inhalt |
 | --- | --- | --- |
-| STREAM | NOTIFY | Leistung: Fenster alle 20ms, Akkumulatoren und Extremwerte alle 500ms; Auswuchten: ein Bericht alle 250ms; Winkel: ein Frame alle 20ms; Servo: sein Zustand alle 100ms; jede Rolle: das STATUS-Paket alle 1000ms |
+| STREAM | NOTIFY | Leistung: Fenster alle 20ms, Akkumulatoren und Extremwerte alle 500ms; Auswuchten: ein Bericht alle 250ms; Winkel: ein Frame alle 20ms; Servo: sein Zustand alle 100ms, nach SRV_PWREP das Schienenpaket daneben; jede Rolle: das STATUS-Paket alle 1000ms |
 | STATUS | READ, NOTIFY | Akku, Flags, Firmwareversion, Zähler, alle 1000ms |
-| CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN mit einem Tag von 1 bis 255, SLEEP, OFF; LANG (0 Englisch, 1 Deutsch) und SHUNT (50 bis 10.000µΩ) am Leistungsknoten; BLADES (1 bis 12) und RPM am Auswuchtknoten; SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE und LANG am Servoknoten |
+| CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN mit einem Tag von 1 bis 255, SLEEP, OFF; LANG (0 Englisch, 1 Deutsch) und SHUNT (50 bis 10.000µΩ) am Leistungsknoten; BLADES (1 bis 12) und RPM am Auswuchtknoten; SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE, SRV_PWREP, SRV_POWER und LANG am Servoknoten |
 | INFO | READ | Protokoll, Rolle, Board, Adresse; die gefundene Adresse des INA228 (0 keine), ADCRANGE und Shunt (0 am Auswuchtknoten) |
 
 Ein Write, den die Rolle nicht annimmt oder der eine andere Länge hat,

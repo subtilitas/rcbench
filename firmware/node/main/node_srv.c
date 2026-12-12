@@ -68,6 +68,8 @@ static const node_srv_sink_t k_sink = {
     .stop = node_srv_post_stop,
     .arm = node_srv_post_arm,
     .safe = node_srv_post_safe,
+    .pwrep = node_srv_post_pwrep,
+    .power = node_srv_post_power_ble,
 };
 
 bool node_srv_ble_control(const rcnode_ctl_t *c, const uint8_t addr[6])

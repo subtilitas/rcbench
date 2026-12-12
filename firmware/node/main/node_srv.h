@@ -163,6 +163,21 @@ void node_srv_post_safe(void);
 void node_srv_post_power(bool on, uint16_t what);
 
 /**
+ * @brief A central's switch (RCNODE_OP_SRV_POWER), sent after the 2s hold
+ *        on the central's own screen: an ON is judged by
+ *        node_srv_pol_power_on() as the screen's ON, its end shows in the
+ *        view (pw_seq) and on the node's band as the screen's; an OFF is
+ *        node_srv_post_power()'s OFF.
+ * @param on   ON or OFF.
+ * @param what NODE_SRV_PW_RAIL, or bit k for port k (0 to 8).
+ */
+void node_srv_post_power_ble(bool on, uint16_t what);
+
+/** @brief RCNODE_OP_SRV_PWREP: RCNODE_T_SRV_PW on STREAM beside every
+ *         RCNODE_T_SRV until the link ends. */
+void node_srv_post_pwrep(void);
+
+/**
  * @brief A THROTTLE.
  * @param value 0 to 10000.
  */

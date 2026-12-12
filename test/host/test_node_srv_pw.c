@@ -969,7 +969,9 @@ TEST_CASE(one_on_at_a_time_and_none_against_its_own_off)
     const uint8_t seq = s.end.seq;
     nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
     CHECK_EQ(s.on_what, 1u << 1);
-    CHECK_EQ(s.end.seq, seq);
+    /* The second ends refused at once; the first goes on. */
+    CHECK_EQ(s.end.seq, (uint8_t)(seq + 1u));
+    CHECK_EQ(s.end.why, NODE_SRV_PW_ON_BUSY);
     nsp_post_off(&s, 1u << 1);
     CHECK_EQ(s.on_what, 0u);
     nsp_post_on(&s, 1u << 1, NODE_SRV_PW_OK);
@@ -979,8 +981,26 @@ TEST_CASE(one_on_at_a_time_and_none_against_its_own_off)
     nsp_post_off(&s, 0u);
 }
 
+TEST_CASE(a_second_on_while_one_is_on_its_way_ends_refused_on_busy)
+{
+    nsp_t s;
+    board3(&s);
+    nsp_post_on(&s, NODE_SRV_PW_RAIL, NODE_SRV_PW_OK);
+    CHECK(nsp_busy(&s));
+    const uint8_t seq = s.end.seq;
+    /* A central's port ON while the RAIL ON waits: not sent, not lost. */
+    nsp_post_on(&s, 1u << 2, NODE_SRV_PW_OK);
+    CHECK_EQ(s.end.seq, (uint8_t)(seq + 1u));
+    CHECK_EQ(s.end.result, NODE_SRV_PWR_REFUSED);
+    CHECK_EQ(s.end.why, NODE_SRV_PW_ON_BUSY);
+    CHECK_EQ(s.end.what, 1u << 2);
+    CHECK_EQ(s.on_what, NODE_SRV_PW_RAIL);  /* the first ON goes on */
+    CHECK(nsp_busy(&s));
+}
+
 int main(void)
 {
+    RUN(a_second_on_while_one_is_on_its_way_ends_refused_on_busy);
     RUN(board_3_rail_on_switches_the_pd_mini_waits_then_rail_1);
     RUN(a_pd_mini_the_panel_switched_on_stays_on_for_the_screens_off);
     RUN(the_pd_mini_refused_unset_or_absent_ends_the_on);

@@ -465,7 +465,8 @@ target_include_directories(test_node_pwr_sens PRIVATE
 # The servo node's safety decisions and its poll of the Core2350B
 # (firmware/node/main/node_srv_policy.c, node_srv_poll.c).
 target_sources(test_node_srv_policy PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c")
 target_sources(test_node_srv_poll PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c")
 foreach(suite node_srv_policy node_srv_poll)
