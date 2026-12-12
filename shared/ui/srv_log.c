@@ -24,7 +24,8 @@ void srv_log_init(srv_log_t *m)
  */
 static void begin(srv_log_t *m, srv_log_by_t by)
 {
-    const uint32_t id = m->id + 1u != 0u ? m->id + 1u : 1u;
+    /* Ids count from 1 and wrap past 0, which means no log. */
+    const uint32_t id = (m->id % UINT32_MAX) + 1u;
     const bool held = m->held, was = m->was_armed;
     const uint32_t told = m->told;
     srv_log_init(m);

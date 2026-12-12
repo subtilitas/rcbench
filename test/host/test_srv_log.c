@@ -467,8 +467,22 @@ TEST_CASE(stop_log_on_a_manual_log_holds_its_armed_time_too)
     CHECK(m.on);
 }
 
+TEST_CASE(the_log_id_skips_0_when_it_wraps)
+{
+    srv_log_t m;
+    fresh(&m);
+    const srv_log_in_t i = in(true, false, true, true);
+    m.id = UINT32_MAX - 1u;
+    CHECK_EQ(srv_log_start(&m, &i), SRV_LOG_OK);
+    CHECK_EQ(m.id, UINT32_MAX);
+    srv_log_stop(&m);
+    CHECK_EQ(srv_log_start(&m, &i), SRV_LOG_OK);
+    CHECK_EQ(m.id, 1u);
+}
+
 int main(void)
 {
+    RUN(the_log_id_skips_0_when_it_wraps);
     RUN(the_level_reaches_the_logger_before_the_first_row_of_its_log);
     RUN(stop_log_on_a_manual_log_holds_its_armed_time_too);
     RUN(an_auto_log_runs_from_arm_to_safe);
