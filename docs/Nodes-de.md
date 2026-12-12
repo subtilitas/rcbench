@@ -296,6 +296,7 @@ oder einem Flugzeug sitzen, steht in [Auswuchten](Balance-de.md).
 | Von | Nach | Hinweis |
 | --- | --- | --- |
 | Zelle, CD42, Teiler nach GPIO3 | wie beim Leistungsmodul | der Akku: GPIO3 ist ADC1 Kanal 3 |
+| ESP32-C6-Zero USB-VBUS, die USB-Seite der B5819WS | CD42 VIN | ein USB-C-Kabel an der Platine lädt die Zelle; CD42 OUT bleibt am 5V-Pin |
 | ESP32-C6-Zero 3V3 | ADXL VCC | die Versorgung des Beschleunigungssensors, der LDO des Boards |
 | ESP32-C6-Zero GND | ADXL GND | |
 | ESP32-C6-Zero GPIO0 | ADXL X oder Y | ADC1 Kanal 0: die Achse in der Ebene der Halterung, quer zur Welle |
@@ -332,6 +333,16 @@ des Boards ist die sauberste Versorgung am Modul. Ein Breakout mit eigenem
 Regler (das GY-61 trägt einen) legt den ADXL an den Ausgang dieses Reglers,
 der nicht gemessen ist. Der ADXL zieht 350µA, auch während das Modul
 schläft.
+
+### Laden über USB-C
+
+Das Auswuchtmodul hat keinen XT60, ein USB-C-Kabel am
+ESP32-C6-Zero darf also seine Zelle laden: Der Draht vom USB-VBUS der Platine
+zum VIN des CD42 greift auf der USB-Seite der B5819WS ab, vor der Diode. Die
+Diode hält den OUT des CD42 vom Kabel fern. Der CD42 verlangt 4,5V bis 5V an
+VIN; welchen Ladestrom ein USB-Anschluss zulässt (500mA an einem
+Computer-Port, mehr an einem Ladegerät) und welchen Strom das Modul an
+diesem Eingang zieht, ist nicht gemessen.
 
 ### Die Filterkondensatoren des Beschleunigungssensors
 

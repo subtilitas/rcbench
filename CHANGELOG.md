@@ -289,6 +289,11 @@ history is in git.
 
 ### Changed
 
+- The balance nodes (analogue and ADXL345) take a USB-C charge wire: the
+  ESP32-C6-Zero's USB VBUS, on the USB side of its B5819WS diode, to the
+  CD42's VIN, so a USB-C cable on the board charges the cell. CD42 OUT stays
+  on the 5V pin. `docs/Nodes.md` and `docs/Nodes-adxl345.md`, with the German
+  twins.
 - `hardware/mechanical/models/parts/extra_2m.step`: the 5 servos are the
   KST A20-4515 (`parts/kst_a20_4515.step` without its lead) in mounts,
   tray and blocks cut to its case; 633 solids instead of 343, 56.3MB;

@@ -14,7 +14,7 @@ the 1x magnitude, no phase. The balance runs without an index:
 | Part | Use |
 | --- | --- |
 | Waveshare ESP32-C6-Zero | as the power node |
-| GERUI CD42 module, a 1S LiPo cell, 2 × 200kΩ and 1 × 100nF | as the power node: power and the battery divider on GPIO3 |
+| GERUI CD42 module, a 1S LiPo cell, 2 × 200kΩ and 1 × 100nF | as the power node: power and the battery divider on GPIO3; the USB-C charge wire from USB VBUS to CD42 VIN as the balance node ([Charging over USB-C](Nodes.md#charging-over-usb-c)) |
 | ADXL345 breakout (Analog Devices), GY-291 or similar, with CS and SDO on its header | the vibration; X is used |
 
 | ESP32-C6-Zero | GY-291 | ADXL345 |

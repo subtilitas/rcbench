@@ -284,6 +284,7 @@ go on a rig or an aircraft is in [Balancing](Balance.md).
 | From | To | Note |
 | --- | --- | --- |
 | cell, CD42, divider to GPIO3 | as the power node | the battery: GPIO3 is ADC1 channel 3 |
+| ESP32-C6-Zero USB VBUS, the USB side of the B5819WS | CD42 VIN | a USB-C cable on the board charges the cell; CD42 OUT stays on the 5V pin |
 | ESP32-C6-Zero 3V3 | ADXL VCC | the accelerometer's supply, the board's LDO |
 | ESP32-C6-Zero GND | ADXL GND | |
 | ESP32-C6-Zero GPIO0 | ADXL X or Y | ADC1 channel 0: the axis in the mount's plane, across the shaft |
@@ -318,6 +319,16 @@ sensitivity and its zero-g level follow its supply. The board's 3V3 is the
 cleanest supply on the node. A breakout with its own regulator (the GY-61
 carries one) puts the ADXL on that regulator's output, which is not
 measured. The ADXL draws 350µA, also while the node sleeps.
+
+### Charging over USB-C
+
+The balance node carries no XT60, so a USB-C cable
+on the ESP32-C6-Zero may charge its cell: the wire from the board's USB VBUS
+to the CD42's VIN takes it from the USB side of the B5819WS, ahead of the
+diode. The diode keeps the CD42's OUT from feeding back into the cable. The
+CD42 asks 4.5V to 5V at VIN; the charge current a USB port allows (500mA on
+a computer port, more on a charger) and the module's current at that input
+are not measured.
 
 ### The accelerometer's filter capacitors
 
