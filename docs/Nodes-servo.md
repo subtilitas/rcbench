@@ -541,6 +541,7 @@ that the panel sends no write and takes no frame.
 | SRV_WINREP | once a link after INFO, with 1 step (20 packets a second) while SERVO NODE is on top, else 2 (10), and on each change of the rate; one that times out goes again, one the node refuses does not | after ARM |
 | SRV_PWREP | once a link, the first time SERVO NODE is on top; the rail packet then comes every 100ms until the link ends | after WINREP |
 | SRV_KAT in place of SRV_KA | from the WINREP the node took on | every 50ms, as SRV_KA |
+| SRV_TUN in place of SRV_KAT | a page tunnel job waits ([The panel's page tunnel](#the-panels-page-tunnel)) | in the KEEPALIVE's slot, with its flags and clock |
 | SRV_POWER ON, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_CMD | the SERVO NODE screens: an ON after their 2s hold, a CMD at most every 50ms and never older than 150ms | after WINREP, in this order, each once; a stop of the panel drops those owed |
 | SRV_SAFE, SRV_POWER OFF of the rail and of each port wanted or on | a frame whose TRIPPED changes from 0 on this link (a rail trip) | as SAFE and the OFFs above; the ONs owed are dropped |
 | LANG | once a link after INFO, and on each change of the panel's language | last |
@@ -594,6 +595,59 @@ behind another write while the stream goes stale is dropped.
 The control task hands the client its state every pass
 (`srv_faults_follow()` in `panel_supply.c`): the pass's time, the STOP
 latch or a dead touch, and the stops and errors counted.
+
+### The panel's page tunnel
+
+The panel reads and writes the node IOmcu's pages through
+[the page tunnel](#the-page-tunnel) with the link code it uses for its own
+IOmcu, on a task of its own, `rio` (`shared/ui/rio.c`,
+`firmware/panel/main/panel_rio.c`). The control task and its 5ms pass do
+not take part: a radio exchange takes 30 to 100ms. The `blec` task sends
+the writes (`shared/ui/srv_tun.c`):
+
+| Rule | Value |
+| --- | --- |
+| jobs | one at a time, 1 to 144 link frames, sent as SRV_TUN writes of 18 frames (an ATT MTU of 246 or more; at a smaller MTU (MTU - 12) / 13); the next write waits for the answer before it |
+| when a write goes | only in the KEEPALIVE's slot: the control task passed within 100ms, the stream runs, a KEEPALIVE is due; the flags and the clock are stamped at that send |
+| answer | `RCNODE_T_SRV_TANS` with the write's tag (1 to 255, never 0); one with another tag is late and dropped; joined from 40-byte events, 243 bytes in 7 |
+| no answer | 1000ms after the acknowledged write: TIMEOUT; 999ms is in time, an answer at 1000ms is TIMEOUT too |
+| a write that no KEEPALIVE takes | 1000ms after it became due: NOT SENT when nothing of the job went, else TIMEOUT |
+| BUSY 4 | the same write again at the next KEEPALIVE while its first BUSY is younger than 1000ms; at 1000ms BUSY, and no retry goes after it |
+| DONE with fewer answers than frames | the last answer is a NACK: the job ends DONE |
+| REFUSED, NO ANSWER, DROPPED, CLOSED | the job ends with the answers before; nothing is sent again, so a write that was DROPPED is never repeated (it may have landed) |
+| a STOP of the panel (latched, touch dead, a STOP owed) | a write not yet sent is not sent: NOT SENT, or DROPPED when part of the job went; a job asked for while stopped ends NOT SENT; a write in flight waits for the node's answer |
+| the link's end | LINK END when a write of the job went, else NOT SENT |
+| the node refuses the SRV_TUN op (an ATT error, 0x101 to 0x1FF) | NONE; no SRV_TUN goes again on that link |
+| the panel's own Bluetooth stack does not send a write (no buffer, busy) | the write goes again at the next KEEPALIVE, within the 1000ms it has been due |
+
+`rio` holds a `link_host_t` over a batch port (`link_batch_port()`,
+`shared/link/link_port.c`): a write or read of up to 32 registers is one
+job of up to 8 frames of 4 registers. A read wider than 4 registers is
+then several reads the node runs back to back, not one state of the page.
+Each exchange has a mode:
+
+| Mode | Used by | TIMEOUT, NO ANSWER, LINK END, BUSY | DROPPED, CLOSED, REFUSED, NOT SENT |
+| --- | --- | --- | --- |
+| session | a programmer session, a bind write, a power write | an error of the panel: `SERVO NODE SESSION CUT: NO ANSWER IN 1000ms. SWITCHED TO SAFE, ALL OUTPUTS OFF`, the panel's STOP latched, both IOmcus SAFE and every output off (`error_sites_remote()`); the node's IOmcu ends a running write by its own rule | no error |
+| snapshot | the snapshot reads | no error; the snapshot goes stale | no error |
+
+The snapshot: every 1000ms while the tunnel stands and no session holds
+it, one page a step so a request waits for one page at most: IDENTITY
+(7 registers); CATALOGUE once a link and again when IDENTITY changes;
+OUTPUTS and CHAN_CFG, from protocol 4.41 OUTPUTS_HI and CHAN_CFG_HI too;
+PROG. A page the IOmcu refuses is left out; any other failure ends the
+pass and keeps what it read. A snapshot whose last complete pass is 2500ms
+old or more is stale. Reads need a link the node accepted by a hold on
+its card: before that every pass ends CLOSED. Requests of up to 4 reads
+or writes wait 4 at most, sessions before snapshot reads; their result
+goes to a callback on `rio`. A request whose mode or register windows are
+out of range is refused when it is asked for, so every request taken
+reaches its callback. `rio` waits for a job as long as these limits can
+take at the link's MTU, 7000ms a write (`srv_tun_job_ms_max()`), and
+1000ms more; a job no write of which fits the MTU is not sent.
+
+Not measured: the time a job takes over the radio, and whether the
+negotiated MTU carries 18 frames.
 
 ARM NODE arms nothing by itself: the node opens its ARM card
 ([The ARM card](#the-arm-card)), and the page reads `CONFIRM ON NODE`

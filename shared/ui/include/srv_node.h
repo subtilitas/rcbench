@@ -83,6 +83,12 @@
  *   end SAFE and off, and a later RAIL ON brings no port back
  *   (srv_node_view()'s trips counts them).
  *
+ * - The page tunnel (srv_node_tun(), srv_tun.h): with the stream running,
+ *   a SRV_TUN of the tunnel's job goes in place of a KEEPALIVE that is due,
+ *   with that KEEPALIVE's flags and clock, and counts in kas; never while
+ *   the panel is not alive.  RCNODE_T_SRV_TANS, the write's end, the link
+ *   and the panel's stop go to the tunnel.
+ *
  * Every function of one controller is called from one task.  Times are
  * unsigned differences of a free-running 32-bit ms clock.
  *
@@ -99,6 +105,7 @@
 #include "link_pages.h"
 #include "rcnode.h"
 #include "rnode_ctl.h"
+#include "srv_tun.h"
 #include "srv_win.h"
 
 #ifdef __cplusplus
@@ -305,6 +312,7 @@ typedef struct {
     uint16_t     wr_what;    /**< SRV_POWER's target, SOURCE's mask, WINREP's steps, in flight */
     uint8_t      wr_src;     /**< SOURCE's source in flight */
     uint32_t     chan_writes; /**< channel writes handed to the central */
+    srv_tun_t   *tun;        /**< the page tunnel, NULL none (srv_node_tun()) */
     uint16_t     arm_roles;  /**< the ARM value of the ARM owed */
     uint32_t     arm_asks;   /**< srv_node_arm() and srv_node_arm_roles()
                                   calls taken, counted */
@@ -328,6 +336,15 @@ typedef struct {
 
 /** @brief Clear: OFF, nothing bound.  @param c NULL does nothing. */
 void srv_node_init(srv_node_t *c);
+
+/**
+ * @brief The page tunnel the write scheduler serves: a job's SRV_TUN goes
+ *        in a KEEPALIVE's place, stamped then, with the stream running;
+ *        SRV_TANS, the write's end, the link and the panel's stop reach it.
+ * @param c The controller; NULL does nothing.
+ * @param t The tunnel (srv_tun.h), NULL none; kept by pointer.
+ */
+void srv_node_tun(srv_node_t *c, srv_tun_t *t);
 
 /**
  * @brief Take SETUP's values (rnode_config()).  OFF stops a scan and ends

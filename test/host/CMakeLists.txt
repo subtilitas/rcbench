@@ -262,6 +262,12 @@ rcbench_suite(ang_node)
 rcbench_suite(srv_node)
 rcbench_suite(srv_win)
 rcbench_suite(srv_node_win)
+# The panel's end of the page tunnel, the tunnel in the write scheduler,
+# the remote IOmcu context and the batch port under it.
+rcbench_suite(srv_tun)
+rcbench_suite(srv_node_tun)
+rcbench_suite(rio)
+rcbench_suite(link_port_batch)
 rcbench_suite(srv_node_pw)
 # SERVO NODE: its model, its screen and its layout (srvn_*.c).
 rcbench_suite(srvn_model)

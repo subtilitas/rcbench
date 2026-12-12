@@ -15205,6 +15205,11 @@ UI_TEXT(ALERT_SRV_LOST, 94,
 UI_TEXT(ALERT_PNODE_LOST, 94,
     "POWER NODE READINGS LOST WHILE ARMED: SWITCHED TO SAFE, ALL OUTPUTS OFF",
     "MESSWERTE DES LEISTUNGSMODULS BEI ARMED VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+/* --- the servo node's page tunnel (panel_srv.c, panel_rio.c): a session's
+ * exchange with the node's IOmcu unanswered for 1000ms ------------------- */
+UI_TEXT(ALERT_SRV_TUN_CUT, 94,
+    "SERVO NODE SESSION CUT: NO ANSWER IN 1000ms. SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "SERVOMODUL-SITZUNG ABGEBROCHEN: KEINE ANTWORT IN 1000ms. AUF SAFE, ALLE AUSGÄNGE AUS")
 /* --- the balance node (bal_ctl.c, wireless_bal.c, node_balance.c,
  * motor_balance.c, balance_screen.c, panel_bal.c) ------------------------ */
 /* SETUP > WIRELESS: the BALANCE NODE entry's settings, its state words (25

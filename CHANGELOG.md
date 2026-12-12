@@ -8,6 +8,21 @@ history is in git.
 
 ### Added
 
+- The panel reads and writes the servo node's IOmcu through the page
+  tunnel, on a task of its own (`rio`), never on the control task. The
+  `blec` task sends one job of up to 144 link frames at a time as SRV_TUN
+  writes of 18 frames, each in a KEEPALIVE's slot with that KEEPALIVE's
+  flags and clock, and only while the control task passes and the stream
+  runs. No answer 1000ms after the acknowledged write is a TIMEOUT; BUSY
+  goes again for up to 1000ms; DROPPED, REFUSED, CLOSED and NO ANSWER
+  are never sent again; a STOP keeps a write not yet sent back. In a
+  session (a programmer, a bind or a power write) a TIMEOUT, NO ANSWER,
+  link end or lasting BUSY is an error: `SERVO NODE SESSION CUT: NO ANSWER
+  IN 1000ms. SWITCHED TO SAFE, ALL OUTPUTS OFF`, both IOmcus SAFE. The
+  snapshot of the node's IOmcu (IDENTITY, CATALOGUE, OUTPUTS, CHAN_CFG and
+  their _HI pages, PROG) is read every 1000ms; its timeouts are no error,
+  it goes stale at 2500ms. The link code runs over it unchanged through a
+  batch port (`link_batch_port()`): one job per call.
 - One bench state across the panel's IOmcu and the servo node's
   (`shared/safety/bench_pair.c`, `firmware/panel/main/panel_pair.c`).
   Every ARM of the node goes through it, whoever asks: one SRV_ARM a 2s
