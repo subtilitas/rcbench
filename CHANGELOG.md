@@ -23,6 +23,10 @@ history is in git.
   their _HI pages, PROG) is read every 1000ms; its timeouts are no error,
   it goes stale at 2500ms. The link code runs over it unchanged through a
   batch port (`link_batch_port()`): one job per call.
+- `hardware/mechanical/models/parts/kst_a20_4515.step`: the KST A20-4515
+  servo measured in KST's STEP file, with its print, 8 screws, 3 wires and
+  plug (98 solids, 122.3 x 20.0 x 46.0mm), and its render
+  `renders/parts/kst_a20_4515.png`.
 - The servo node runs a central's link frames on its IOmcu: the page
   tunnel. SRV_TUN (0x1F, 6 + 13n bytes, up to 18 frames, 240 bytes) is
   answered on STREAM by `RCNODE_T_SRV_TANS` (0x54, 9 + 13n bytes, 243 at
