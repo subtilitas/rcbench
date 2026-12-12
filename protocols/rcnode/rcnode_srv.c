@@ -317,7 +317,7 @@ size_t rcnode_srv_ctl_len(uint8_t op)
     case RCNODE_OP_SRV_SETMV:
     case RCNODE_OP_SRV_SOURCE: return 4u;
     case RCNODE_OP_SRV_CMD:    return 1u + 2u * RCNODE_SRV_CH;
-    default:                   return 0u;
+    default:                   return rcnode_sub_ctl_len(op);
     }
 }
 
@@ -344,7 +344,7 @@ bool rcnode_srv_ctl_ok(const rcnode_ctl_t *c)
         }
         return true;
     default:
-        return true;
+        return rcnode_sub_ctl_ok(c);
     }
 }
 
@@ -375,6 +375,7 @@ void rcnode_srv_ctl_put(const rcnode_ctl_t *c, uint8_t *out)
         }
         break;
     default:
+        rcnode_sub_ctl_put(c, out);
         break;
     }
 }
@@ -406,6 +407,7 @@ void rcnode_srv_ctl_get(const uint8_t *b, rcnode_ctl_t *c)
         }
         break;
     default:
+        rcnode_sub_ctl_get(b, c);
         break;
     }
 }

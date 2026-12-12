@@ -1,0 +1,75 @@
+/**
+ * @file node_srv_thr.c
+ * @brief The servo node's judgement of a central's THROTTLE
+ *        (node_srv_thr.h).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "node_srv_thr.h"
+
+#include <string.h>
+
+#include "link_pages.h"
+#include "node_srv_bind.h"
+
+void nthr_init(nthr_t *t)
+{
+    memset(t, 0, sizeof *t);
+    t->last_why = RCNODE_SOY_OK;
+}
+
+uint16_t nthr_bound(const node_srv_view_t *v, bool *known)
+{
+    const bool k = v->linked && v->board != 0u && nsb_cfg_read(v->read_rows);
+    if (known != NULL) {
+        *known = k;
+    }
+    if (!k) {
+        return 0u;
+    }
+    nsb_out_t outs[NSB_OUTS];
+    nsb_outputs(v->board, v->outputs, v->chan_cfg, true, outs);
+    return nsb_throttles(outs);
+}
+
+/**
+ * @brief Whether the policy is ARMED with the throttle among its roles.
+ * @param p The policy.
+ * @return true when it is.
+ */
+static bool armed_for_throttle(const node_srv_pol_t *p)
+{
+    return p->arm == NODE_SRV_ARMED
+           && (p->roles == (uint16_t)LINK_ARM_ALL
+               || (p->roles & (uint16_t)LINK_ARM_THROTTLE) != 0u);
+}
+
+nthr_verdict_t nthr_judge(nthr_t *t, const node_srv_pol_t *p,
+                          const node_srv_view_t *v, const rcnode_ctl_t *c)
+{
+    nthr_verdict_t r = { RCNODE_SOY_OK, false, false };
+    if (t->have_seq && c->thr_seq == t->seq) {
+        ++t->repeats;
+        return r;
+    }
+    t->have_seq = true;
+    t->seq = c->thr_seq;
+    bool known = false;
+    const uint16_t bound = nthr_bound(v, &known);
+    if (!armed_for_throttle(p)) {
+        r.why = RCNODE_SOY_NOT_ARMED;
+    } else if (!known || c->thr_mask != bound) {
+        r.why = RCNODE_SOY_NOT_THROTTLE;
+    } else if (p->thr_aged && c->thr != 0u) {
+        r.why = RCNODE_SOY_THR_AGED;
+    }
+    r.take = r.why == RCNODE_SOY_OK;
+    r.report = r.why != t->last_why;
+    t->last_why = r.why;
+    if (r.take) {
+        ++t->taken;
+    } else {
+        ++t->refused;
+    }
+    return r;
+}

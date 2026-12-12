@@ -114,15 +114,17 @@ void node_srv_pol_ble(node_srv_pol_t *p, uint32_t now_ms, bool up)
         p->ka_seen = false;
         p->accepted = false;
         p->card = false;
+        p->thr_aged = false;
     }
     p->ble = up;
 }
 
 void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value)
 {
-    if (p->arm != NODE_SRV_ARMED) {
+    if (p->arm != NODE_SRV_ARMED || (p->thr_aged && value != 0u)) {
         return;
     }
+    p->thr_aged = false;
     p->thr = value > LINK_THROTTLE_MAX ? (uint16_t)LINK_THROTTLE_MAX : value;
     p->thr_ms = now_ms;
     p->thr_seen = true;
@@ -161,6 +163,7 @@ node_srv_arm_why_t node_srv_pol_arm(node_srv_pol_t *p, uint32_t now_ms,
     p->roles = roles;
     p->thr_seen = false;
     p->thr = 0u;
+    p->thr_aged = false;
     return NODE_SRV_ARM_OK;
 }
 
@@ -316,8 +319,15 @@ void node_srv_pol_step(node_srv_pol_t *p, uint32_t now_ms, node_srv_out_t *out)
     out->arm_write = p->arm == NODE_SRV_ARM_WRITE;
     if (p->arm == NODE_SRV_ARMED) {
         out->arm = p->roles;
-        if (p->thr_seen && !mstime_elapsed(now_ms, p->thr_ms, NODE_SRV_THR_MS)) {
-            out->throttle = p->thr;
+        if (p->thr_seen && !p->thr_aged) {
+            if (!mstime_elapsed(now_ms, p->thr_ms, NODE_SRV_THR_MS)) {
+                out->throttle = p->thr;
+            } else {
+                /* The zero holds until a THROTTLE of 0 arrives, so a
+                 * radio gap under T_ka never restores the old value in one
+                 * step. */
+                p->thr_aged = true;
+            }
         }
     }
     /* Derived, not flagged: whatever path stopped the bench or the motor,

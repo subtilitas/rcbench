@@ -66,6 +66,7 @@ extern "C" {
 #define RCNODE_T_SRV_WIN    0x52u  /**< STREAM, servo: every channel's last 50ms window, every 50ms (or 100ms) after RCNODE_OP_SRV_WINREP */
 #define RCNODE_T_SRV_PASS   0x53u  /**< STREAM, servo: every input's frame counts, every 500ms after RCNODE_OP_SRV_WINREP */
 #define RCNODE_T_SRV_TANS   0x54u  /**< STREAM, servo: the answers to one RCNODE_OP_SRV_TUN, 9 + 13n bytes (rcnode_tun.h) */
+#define RCNODE_T_SRV_PAGE   0x55u  /**< STREAM, servo: one subscribed page's registers, 14 + 2n bytes, every period of its RCNODE_OP_SRV_SUB (rcnode_sub.h) */
 /** @} */
 
 /** @brief Packet lengths in bytes, header included. @{ */
@@ -428,7 +429,9 @@ typedef struct {
 #define RCNODE_OP_SRV_PEAKS 0x1Du /**< 2 bytes: op, RCNODE_SPK_* (not 0); servo only: the node's peaks, the IOmcu's PASS_STAT counts */
 #define RCNODE_OP_SRV_CMD   0x1Eu /**< 19 bytes: op, 9 commands (16 bits each, 0 to RCNODE_CMD_MAX or RCNODE_CMD_NONE); servo only: BENCH channels' commands */
 #define RCNODE_OP_SRV_TUN   0x1Fu /**< 6 + 13n bytes, n 1 to 18: op, RCNODE_KA_* flags, the central's ms clock (16 bits), tag, n, n link frames; servo only: the page tunnel, also a KEEPALIVE (rcnode_tun.h); not an rcnode_ctl_t */
-#define RCNODE_OP_SRV_ACCEPT 0x23u /**< 1 byte: servo only: the node's ACCEPT card; its 2s hold accepts the link and ends a latch, and arms nothing (0x20 to 0x22 are kept for SRV_THR, SRV_SUB and SRV_STALL) */
+#define RCNODE_OP_SRV_THR   0x20u /**< 6 bytes: op, seq, THROTTLE 0 to RCNODE_THR_MAX (16 bits), the channels it drives (16 bits, within RCNODE_SPT_PORTS, not 0); servo only: CONTROL THROTTLE, written while younger than 150ms (rcnode_sub.h) */
+#define RCNODE_OP_SRV_SUB   0x21u /**< 6 bytes: op, slot 0 to 3, page, offset, count 1 to 32, period in steps of 50ms (1 to 20; 0 ends the slot); servo only: RCNODE_T_SRV_PAGE on this link (rcnode_sub.h) */
+#define RCNODE_OP_SRV_ACCEPT 0x23u /**< 1 byte: servo only: the node's ACCEPT card; its 2s hold accepts the link and ends a latch, and arms nothing (0x22 is kept for SRV_STALL) */
 #define RCNODE_OP_LENGTH 0x0Eu  /**< 3 bytes: op, the panel's LENGTH in mm (16 bits), 0 or RCNODE_LEN_MIN_MM to RCNODE_LEN_MAX_MM; angle only: the node shows the trailing edge's travel with it while linked, 0 gives it its own LENGTH back, and RCNODE_T_CONFIG carries LENGTH on this link from then on */
 /** @} */
 
@@ -573,6 +576,14 @@ typedef struct {
     uint16_t src_mask; /**< RCNODE_OP_SRV_SOURCE: bit k channel k, within RCNODE_SPT_PORTS, not 0 */
     uint8_t  peaks;   /**< RCNODE_OP_SRV_PEAKS: RCNODE_SPK_*, not 0 */
     uint16_t cmd[RCNODE_SRV_CH]; /**< RCNODE_OP_SRV_CMD: 0 to RCNODE_CMD_MAX, or RCNODE_CMD_NONE */
+    uint8_t  thr_seq; /**< RCNODE_OP_SRV_THR: the central's count, wrapping */
+    uint16_t thr;     /**< RCNODE_OP_SRV_THR: 0 to RCNODE_THR_MAX */
+    uint16_t thr_mask; /**< RCNODE_OP_SRV_THR: bit k channel k, within RCNODE_SPT_PORTS, not 0 */
+    uint8_t  sub_slot; /**< RCNODE_OP_SRV_SUB: 0 to RCNODE_SUB_SLOTS - 1 */
+    uint8_t  sub_page; /**< RCNODE_OP_SRV_SUB: the IOmcu's page */
+    uint8_t  sub_off;  /**< RCNODE_OP_SRV_SUB: the first register */
+    uint8_t  sub_count; /**< RCNODE_OP_SRV_SUB: 1 to RCNODE_SUB_COUNT_MAX; offset + count 256 at most */
+    uint8_t  sub_period; /**< RCNODE_OP_SRV_SUB: steps of RCNODE_SUB_STEP_MS, 1 to RCNODE_SUB_PERIOD_MAX; 0 ends the slot */
     uint16_t len_mm;  /**< RCNODE_OP_LENGTH and RCNODE_OP_OWNLEN: LENGTH, mm (rcnode_len_ok()) */
     uint8_t  axis;    /**< RCNODE_OP_AXIS: RCNODE_AXIS_* */
     uint8_t  arc_deg; /**< RCNODE_OP_ARC: ARC SCALE, ° (rcnode_arc_ok()) */
@@ -808,6 +819,7 @@ typedef struct {
 #define RCNODE_SF_RAIL       0x0020u  /**< POWER's RAIL reads 1 */
 #define RCNODE_SF_ACCEPTED   0x0040u  /**< this link took an ARM or an ACCEPT held on the node, or the console's source stands */
 #define RCNODE_SF_ACCEPT_ASK 0x0080u  /**< the ACCEPT card waits for its 2s hold on the node's screen; arm reads SAFE */
+#define RCNODE_SF_THR_AGED   0x0100u  /**< a THROTTLE aged out at 150ms and was written as 0: later ones stay unwritten until one of 0 (rcnode_sub.h) */
 /** @} */
 
 /** @brief RCNODE_T_SRV events, each collected until the frame that carries
@@ -976,6 +988,9 @@ typedef struct {
 #define RCNODE_SOY_NO_PASS   8u   /**< no PASS page, or it is not read yet */
 #define RCNODE_SOY_NO_BENCH  9u   /**< CMD: no channel of it is SOURCE BENCH with a PWM slot bound */
 #define RCNODE_SOY_STALE     10u  /**< CMD: older than RCNODE_CMD_STALE_MS when its turn came: not written */
+#define RCNODE_SOY_NOT_ARMED 11u  /**< THR: the node is not ARMED with the throttle among its roles */
+#define RCNODE_SOY_NOT_THROTTLE 12u /**< THR: its channels are not exactly the outputs the node's IOmcu drives as throttles, or the bindings are not read yet */
+#define RCNODE_SOY_THR_AGED  13u  /**< THR: not 0 after an age-out (RCNODE_SF_THR_AGED): not written */
 /** @} */
 
 /** @brief A CMD older than this when the node's turn comes is not written, ms. */

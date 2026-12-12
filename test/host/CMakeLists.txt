@@ -255,6 +255,7 @@ rcbench_suite(rcnode_golden)
 rcbench_suite(rcnode_ang)
 rcbench_suite(rcnode_srv)
 rcbench_suite(rcnode_tun)
+rcbench_suite(rcnode_sub)
 # The angle node on the panel: its controller on the rcnode central and
 # its SETUP > WIRELESS entry.
 rcbench_suite(ang_node)
@@ -522,6 +523,27 @@ target_sources(test_node_srv_tun PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
 target_include_directories(test_node_srv_tun PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# A central's THROTTLE on the servo node: its judgement (node_srv_thr.c),
+# the policy's age and latch, the frame's flag and the dispatch, and the
+# channel commands' rule for throttles (node_srv_win.c).
+rcbench_suite(node_srv_thr)
+target_sources(test_node_srv_thr PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_thr.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_win.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c")
+target_include_directories(test_node_srv_thr PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/outputs/include")
+# The servo node's page subscriptions: the slots, their periods and pushes
+# (node_srv_sub.c).
+rcbench_suite(node_srv_sub)
+target_sources(test_node_srv_sub PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_sub.c")
+target_include_directories(test_node_srv_sub PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # The servo node's screen: the bindings, the model, traces, layout and
 # texts, the drawing (node_srv_bind.c, node_srv_view.c, node_srv_draw.c),
