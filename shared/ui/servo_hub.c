@@ -373,6 +373,9 @@ static void tile_open(int i)
         ui_action_refused(why);
         return;
     }
+    if (i < 0 || i + 1 >= (int)SERVO_FN_COUNT) {
+        return;   /* no function behind it */
+    }
     ui_router_goto(servo_fn_screen_id((servo_fn_t)(i + 1)));
 }
 

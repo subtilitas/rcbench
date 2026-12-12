@@ -586,8 +586,13 @@ static void act_tap(srvn_part_t p, int k)
 {
     switch (p) {
     case SRVN_P_TAB:
-        sn.tab = (srvn_tab_t)k;
-        sn.chan = -1;
+        if (k >= 0 && k < (int)SRVN_TABS) {
+            static const srvn_tab_t tabs[SRVN_TABS] = {
+                SRVN_TAB_CHANNELS, SRVN_TAB_PASS, SRVN_TAB_POWER
+            };
+            sn.tab = tabs[k];
+            sn.chan = -1;
+        }
         break;
     case SRVN_P_ROW:
         sn.chan = k;
@@ -939,6 +944,9 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
         sn.mv = srvn_set_mv(&next);
     }
     sn.view_ms = now_ms;
+    /* next is copied whole from the view, padding included: a padding
+     * byte costs a repaint at most. */
+    /* NOLINTNEXTLINE(bugprone-suspicious-memory-comparison) */
     if (memcmp(&next, &sn.view, sizeof(next)) != 0) {
         sn.view = next;
         srvn_screen_invalidate();
@@ -964,7 +972,8 @@ static void enter(void)
     ui_hold_reset(&sn.hold);
     sn.list = -1;
     sn.mv_raise = false;
-    sn.mv_pend = false;
+    /* mv_pend stands: a write out is followed to its read-back, open or
+     * not (srvn_screen_set_view() runs while the screen is closed too). */
     sn.arm_asked = false;
     srvn_screen_invalidate();
 }

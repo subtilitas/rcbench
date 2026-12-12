@@ -387,6 +387,31 @@ TEST_CASE(a_step_back_to_the_read_back_supersedes_the_write_out)
     CHECK_EQ(next().kind, SRVN_REQ_NONE);
 }
 
+TEST_CASE(a_set_point_out_is_followed_across_leaving_and_reopening)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    tap_part(SRVN_P_TAB, SRVN_TAB_POWER);
+    tap_part(SRVN_P_MV_DOWN, 0);
+    CHECK_EQ(next().a, 4900u);
+    ui_router_goto(SCREEN_SERVO);
+    srvn_screen_set_view(&v, 1017u);       /* the old 5000, screen closed */
+    const gfx_rect_t r = servo_hub_tile_rect(SERVO_HUB_NODE_TILE);
+    tap(r.x + r.w / 2, UI_BAND_H + r.y + r.h / 2);
+    ui_router_tick(DT);
+    CHECK(srvn_screen_open());
+    srvn_screen_set_view(&v, 1034u);
+    CHECK_EQ(srvn_screen_mv(), 4900u);
+    v.pw.set_mv = 4900u;                   /* the read-back */
+    srvn_screen_set_view(&v, 1051u);
+    CHECK_EQ(srvn_screen_mv(), 4900u);
+    v.pw.set_mv = 5000u;                   /* settled: the keys follow */
+    srvn_screen_set_view(&v, 1068u);
+    CHECK_EQ(srvn_screen_mv(), 5000u);
+    drain();
+}
+
 TEST_CASE(a_raise_with_the_rail_off_goes_at_once)
 {
     srv_view_t v;
@@ -831,6 +856,7 @@ int main(void)
     RUN(a_lower_set_point_goes_at_once_a_raise_while_on_after_its_hold);
     RUN(set_point_steps_stand_until_the_node_reads_them_back);
     RUN(a_step_back_to_the_read_back_supersedes_the_write_out);
+    RUN(a_set_point_out_is_followed_across_leaving_and_reopening);
     RUN(a_raise_with_the_rail_off_goes_at_once);
     RUN(the_source_list_opens_while_safe_and_its_rows_are_taps);
     RUN(a_source_while_armed_is_refused_with_its_reason);

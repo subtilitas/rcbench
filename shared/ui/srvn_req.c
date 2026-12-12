@@ -17,9 +17,8 @@ bool srvn_req_is_off(const srvn_req_t *r)
     switch (r->kind) {
     case SRVN_REQ_RAIL:
     case SRVN_REQ_PORT:
-        return r->on == 0u;
     case SRVN_REQ_SOURCE:
-        return r->on == RCNODE_SSRC_OFF;
+        return r->on == (r->kind == SRVN_REQ_SOURCE ? RCNODE_SSRC_OFF : 0u);
     case SRVN_REQ_SAFE:
         return true;
     default:
