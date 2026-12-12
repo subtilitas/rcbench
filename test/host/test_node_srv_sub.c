@@ -286,6 +286,31 @@ TEST_CASE(the_slot_most_overdue_goes_first)
     CHECK_EQ(nsub_next(&s, s_f.now), 1);
 }
 
+TEST_CASE(a_slot_that_times_out_gives_the_regular_poll_every_second_turn)
+{
+    nsub_t s;
+    fake(&s, 0u);
+    s_f.took = 1000u;                         /* each read times out */
+    s_f.next = DO_SILENT;
+    take(&s, 0u, 0x30u, 2u, 1u);
+    rcnode_page_t pk;
+    /* Nothing read yet: no turn is given away. */
+    CHECK(!nsub_give_way(&s, true));
+    for (unsigned turn = 0; turn < 5u; ++turn) {
+        CHECK_EQ(nsub_work(&s, &k_ops, &pk), NSUB_READ);
+        CHECK(nsub_next(&s, s_f.now) >= 0);   /* overdue again at once */
+        /* A regular row due: this turn is the poll's, once. */
+        CHECK(nsub_give_way(&s, true));
+        CHECK(!nsub_give_way(&s, true));
+    }
+    /* No regular row due: the slot keeps its turns. */
+    CHECK_EQ(nsub_work(&s, &k_ops, &pk), NSUB_READ);
+    CHECK(!nsub_give_way(&s, false));
+    CHECK_EQ(nsub_work(&s, &k_ops, &pk), NSUB_READ);
+    CHECK(nsub_give_way(&s, true));
+    CHECK_EQ(s.missed, 7u);
+}
+
 int main(void)
 {
     RUN(slot_0_and_slot_3_read_at_once_and_push_their_registers);
@@ -297,5 +322,6 @@ int main(void)
     RUN(subscriptions_end_with_the_link);
     RUN(a_sub_replaced_while_its_read_waits_pushes_nothing_of_the_old);
     RUN(the_slot_most_overdue_goes_first);
+    RUN(a_slot_that_times_out_gives_the_regular_poll_every_second_turn);
     return test_summary("node_srv_sub");
 }

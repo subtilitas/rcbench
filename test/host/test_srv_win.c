@@ -288,8 +288,8 @@ TEST_CASE(peaks_take_windows_with_current_and_reset)
     p.hdr.type = RCNODE_T_SRV_PASS;
     p.u.srv_pass.in[3].frames = 77u;
     CHECK(srv_win_take(&m, &p, 70u));
-    CHECK(m.have_pass);
-    CHECK_EQ(m.pass.in[3].frames, 77u);
+    CHECK(m.have_pst);
+    CHECK_EQ(m.pst.in[3].frames, 77u);
     p.hdr.type = RCNODE_T_SRV;
     CHECK(!srv_win_take(&m, &p, 70u));
     CHECK(!srv_win_take(NULL, &p, 70u));

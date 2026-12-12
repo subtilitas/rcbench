@@ -59,6 +59,7 @@
 #include "sensors_rows.h"
 #include "servo_angle_pick.h"
 #include "servo_limrun.h"
+#include "servo_node_target.h"
 #include "settings.h"
 #include "supply_screen.h"
 #include "ui_plot.h"
@@ -282,6 +283,14 @@ static bool seq_fixes(const char *why)
 
 const char *test_hold_blocked(test_row_t *row)
 {
+    /* A node target: refused, never a local output instead. */
+    const char *node = servo_node_target_arm_refusal();
+    if (node != NULL) {
+        if (row != NULL) {
+            *row = TRR_PORT;
+        }
+        return node;
+    }
     for (int k = 0; k < CK_COUNT; ++k) {
         const char *why = check(k);
         if (why != NULL && !seq_fixes(why)) {

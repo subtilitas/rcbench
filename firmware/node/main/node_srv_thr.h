@@ -10,7 +10,8 @@
  * | --- | --- |
  * | seq equals the last one judged on this link | a repeat: neither taken nor reported |
  * | the node is not ARMED, or its roles lack LINK_ARM_THROTTLE (LINK_ARM_ALL has it) | RCNODE_SOY_NOT_ARMED |
- * | the bindings not read (IDENTITY, then OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI and PROG), or mask is not exactly the outputs the IOmcu drives as throttles (throttle slots and DShot programming ports) | RCNODE_SOY_NOT_THROTTLE |
+ * | this central's link took no hold on the node's card (ARM or ACCEPT): an ARM kept across a disconnect by the console's `srv ka on` is not its own | RCNODE_SOY_NO_PANEL |
+ * | the bindings not read (IDENTITY, then OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI and PROG, each again after a tunnel WRITE to a binding page: nthr_wrote()), or mask is not exactly the outputs the IOmcu drives as throttles (throttle slots and DShot programming ports) | RCNODE_SOY_NOT_THROTTLE |
  * | the throttle aged out (node_srv_pol_t's thr_aged) and the value is not 0 | RCNODE_SOY_THR_AGED |
  * | otherwise | taken: node_srv_pol_throttle() |
  *
@@ -48,7 +49,7 @@ typedef struct {
 
 /** @brief One THROTTLE's verdict. */
 typedef struct {
-    uint8_t why;    /**< RCNODE_SOY_OK, _NOT_ARMED, _NOT_THROTTLE or _THR_AGED */
+    uint8_t why;    /**< RCNODE_SOY_OK, _NOT_ARMED, _NO_PANEL, _NOT_THROTTLE or _THR_AGED */
     bool    take;   /**< hand the value to node_srv_pol_throttle() */
     bool    report; /**< name the verdict in RCNODE_T_SRV_WIN's op fields */
 } nthr_verdict_t;
@@ -64,11 +65,26 @@ void nthr_init(nthr_t *t);
  * @param v     The view.
  * @param known Receives whether the bindings are read: IDENTITY taken,
  *              then OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI and PROG
- *              each read (or found absent) since.
+ *              each read (or found absent) since, and none of them in
+ *              stale_rows.
  * @return Bit k for output k (S<k+1>): throttle slots and DShot
  *         programming ports; 0 while not known.
  */
 uint16_t nthr_bound(const node_srv_view_t *v, bool *known);
+
+/**
+ * @brief The rows a tunnel WRITE to @p page may change: the IOmcu's
+ *        bindings.  The caller adds them to stale_rows before the write
+ *        and asks for them at once (node_srv_poll_now()); a row's next
+ *        read clears its bit.  Until then nthr_bound() is not known and
+ *        every THROTTLE is refused.
+ * @param page The page written.
+ * @return Bit r for poll row r: OUTPUTS, OUTPUTS_HI, CHAN_CFG,
+ *         CHAN_CFG_HI and PROG for a write to any of them or to
+ *         BIND_CFG, BIND_OUT, BIND, BIND_CFG_HI or BIND_OUT_HI (a COMMIT
+ *         rewrites OUTPUTS); 0 for every other page.
+ */
+uint32_t nthr_wrote(uint8_t page);
 
 /**
  * @brief Judge a THROTTLE.

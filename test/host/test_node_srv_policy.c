@@ -357,6 +357,58 @@ TEST_CASE(the_throttle_age_holds_across_the_wrap)
     throttle_at_149_and_150(0xFFFFFFFFu - 100u - 149u);
 }
 
+/**
+ * @brief A THROTTLE stamped 1ms after the clock the step reads (posted
+ *        after the pump read it) is fresh, at 100ms and across the wrap.
+ */
+static void throttle_ahead_of_the_step(uint32_t t0)
+{
+    node_srv_pol_t p;
+    const uint32_t a = armed_at(&p, t0, LINK_ARM_ALL);
+    node_srv_pol_thr_age(&p, a + 1u);
+    node_srv_pol_throttle(&p, a + 1u, 5000u);
+    node_srv_pol_answer(&p, a);
+    node_srv_out_t o = step(&p, a);
+    CHECK(!p.thr_aged);
+    CHECK_EQ(o.throttle, 5000u);
+    /* Its age counts from its own stamp: kept at 149ms, 0 at 150ms. */
+    node_srv_pol_keepalive(&p, a + 100u, false);
+    node_srv_pol_answer(&p, a + 150u);
+    CHECK_EQ(step(&p, a + 150u).throttle, 5000u);
+    node_srv_pol_answer(&p, a + 151u);
+    CHECK_EQ(step(&p, a + 151u).throttle, 0u);
+    CHECK(p.thr_aged);
+}
+
+TEST_CASE(a_throttle_stamped_after_the_steps_clock_is_not_aged)
+{
+    throttle_ahead_of_the_step(0u);
+    throttle_ahead_of_the_step(T_WRAP);
+    throttle_ahead_of_the_step(0xFFFFFFFFu - HEARTBEAT_SETTLE_MS);
+}
+
+TEST_CASE(a_keepalive_stamped_after_the_callers_clock_is_fresh)
+{
+    node_srv_pol_t p;
+    linked_at(&p, 1000u);
+    node_srv_pol_answer(&p, 1200u);
+    node_srv_pol_keepalive(&p, 1205u, false);
+    /* ARM, the screen's ON and the step at 1200: the KEEPALIVE of 1205
+     * is no 2^32ms old one. */
+    CHECK(node_srv_pol_power_on(&p, 1200u) != NODE_SRV_PW_NO_PANEL);
+    CHECK(step(&p, 1200u).beat);
+    CHECK_EQ(p.panel, NODE_SRV_LINKED);
+    CHECK_EQ(node_srv_pol_arm(&p, 1200u, LINK_ARM_ALL), NODE_SRV_ARM_OK);
+    /* 100ms ahead is still fresh; 101ms ahead is taken as the clock says:
+     * aged, the safe side. */
+    linked_at(&p, 1000u);
+    node_srv_pol_answer(&p, 1200u);
+    node_srv_pol_keepalive(&p, 1300u, false);
+    CHECK_EQ(node_srv_pol_accept_card(&p, 1200u), NODE_SRV_ARM_OK);
+    node_srv_pol_keepalive(&p, 1301u, false);
+    CHECK_EQ(node_srv_pol_accept_card(&p, 1200u), NODE_SRV_ARM_NO_PANEL);
+}
+
 TEST_CASE(a_throttle_while_safe_is_not_kept)
 {
     node_srv_pol_t p;
@@ -911,8 +963,34 @@ TEST_CASE(console_acceptance_never_grants_a_central_s_on)
     CHECK(!p.accepted);
 }
 
+TEST_CASE(a_card_held_over_a_running_arm_grants_the_next_central_s_on)
+{
+    /* `srv ka on` keeps the policy linked and armed while the first
+     * central leaves; the next central's hold for the same roles takes
+     * the already-armed path and still records the card. */
+    node_srv_pol_t p;
+    const uint32_t t = armed_at(&p, 1000u, LINK_ARM_ALL);
+    CHECK(p.card);
+    node_srv_pol_card_lost(&p);
+    CHECK(!p.card);
+    CHECK_EQ(p.arm, NODE_SRV_ARMED);
+    node_srv_pol_keepalive(&p, t + 10u, false);
+    CHECK_EQ(node_srv_ble_on_why(node_srv_pol_power_on(&p, t + 20u), p.card),
+             NODE_SRV_PW_NO_PANEL);
+    /* Other roles stay busy and record nothing. */
+    CHECK_EQ(node_srv_pol_arm(&p, t + 30u, LINK_ARM_THROTTLE), NODE_SRV_ARM_BUSY);
+    CHECK(!p.card);
+    CHECK_EQ(node_srv_pol_arm(&p, t + 40u, LINK_ARM_ALL), NODE_SRV_ARM_OK);
+    CHECK(p.card);
+    CHECK_EQ(p.arm, NODE_SRV_ARMED);
+    node_srv_pol_keepalive(&p, t + 50u, false);
+    CHECK_EQ(node_srv_ble_on_why(node_srv_pol_power_on(&p, t + 60u), p.card),
+             NODE_SRV_PW_OK);
+}
+
 int main(void)
 {
+    RUN(a_card_held_over_a_running_arm_grants_the_next_central_s_on);
     RUN(console_acceptance_never_grants_a_central_s_on);
     RUN(standalone_drives_nothing_for_a_minute);
     RUN(the_all_off_writes_are_owed_from_the_start);
@@ -952,5 +1030,7 @@ int main(void)
     RUN(a_throttle_sent_and_unanswered_counts_as_in_force);
     RUN(nothing_is_owed_while_nothing_non_zero_can_be_in_force);
     RUN(a_refused_screen_off_disarms_and_owes_the_all_off_writes);
+    RUN(a_throttle_stamped_after_the_steps_clock_is_not_aged);
+    RUN(a_keepalive_stamped_after_the_callers_clock_is_fresh);
     return test_summary("node_srv_policy");
 }

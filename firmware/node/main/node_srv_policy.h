@@ -51,6 +51,9 @@
  * owed at once (node_srv_pol_pw_off()) and every read gives way to it.
  *
  * Every time is a 32-bit ms clock; every comparison holds across its wrap.
+ * A stamp up to NODE_SRV_AHEAD_MS (100ms) after the clock it is compared
+ * with counts as age 0: a THROTTLE or a KEEPALIVE the BLE callback posts
+ * after the pump read its clock is fresh, never aged out at once.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -70,6 +73,7 @@ extern "C" {
 #define NODE_SRV_RUN_MS     3000u  /**< no answer this long: one RUN pulse */
 #define NODE_SRV_RUN_PULSE_MS 10u  /**< RUN held low this long */
 #define NODE_SRV_ARM_WAIT_MS 300u  /**< an ARM whose line is not trusted by then is given up */
+#define NODE_SRV_AHEAD_MS    100u  /**< a stamp up to this far after the clock it is compared with is age 0 */
 /** @} */
 
 /** @brief The IOmcu board the node takes: 3, the remote servo node's
@@ -261,7 +265,8 @@ void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value);
  * @brief An ARM confirmed by the 2s hold on the node's ARM card
  *        (node_srv_ask_confirm()): checks the preconditions and, when they
  *        hold, accepts the link, ends a latch and starts the switch to
- *        ARMED.
+ *        ARMED.  Over an ARM already in force with the same roles it
+ *        accepts the link and records the card, and the ARM runs on.
  * @param p      The state.
  * @param now_ms The clock.
  * @param roles  The ARM value: LINK_ARM_ALL or LINK_ARM_THROTTLE and

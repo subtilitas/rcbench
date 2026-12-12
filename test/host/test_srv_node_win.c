@@ -11,7 +11,8 @@
  * with a timed-out write; an OFF the node refuses sent again and again,
  * which would hold the KEEPALIVE back; an ON or a CMD sent twice, or after
  * a stop; a stale CMD sent; an earlier source tap that wins over a later
- * one.
+ * one; an ARM sent on a stream 300ms old; a stream-rate change that timed
+ * out taken as sent, or one the node refused sent again and again.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -159,6 +160,116 @@ TEST_CASE(an_arm_owed_goes_no_more_once_the_stream_is_stale)
     CHECK_EQ(g.c.arm_refused, refused + 1u);
     CHECK_EQ(g.c.arm_why, SRV_ARM_NO_NODE);
     CHECK(!g.c.arm_due);
+}
+
+/* ARM asked behind a 100ms write, which ends when the stream is @p age
+ * ms old; the stream stalled, the frames go on.  The ARM writes from it. */
+static unsigned arm_at_stream_age(rig_t *g, uint32_t age)
+{
+    up_streaming(g, 50u, 1u);
+    run_framed(g, 200u, RCNODE_SRV_SAFE);
+    g->stream_hold = true;
+    g->wr_delay = 100u;
+    for (unsigned t = 0; t < 60u && !g->wr_held; ++t) {
+        run_framed(g, 1u, RCNODE_SRV_SAFE);
+    }
+    CHECK(g->wr_held);
+    CHECK_EQ(srv_node_arm(&g->c, g->now), SRV_ARM_OK);
+    g->wr_delay = 0u;
+    g->wr_due = g->stream_last + age;    /* the write ends at this age */
+    CHECK(g->now - g->stream_last < age);
+    clear_writes(g);
+    run_framed(g, g->wr_due - g->now, RCNODE_SRV_SAFE);
+    return writes_of(g, RCNODE_OP_SRV_ARM, 0u);
+}
+
+TEST_CASE(an_arm_owed_goes_at_299ms_of_stream_age_and_not_at_300)
+{
+    static rig_t g;
+    CHECK_EQ(arm_at_stream_age(&g, 299u), 1u);
+    const unsigned at = first_of(&g, RCNODE_OP_SRV_ARM, 0u);
+    CHECK_EQ(g.w_ms[at] - g.stream_last, 299u);
+    CHECK(!g.c.arm_due);
+    static rig_t h;
+    CHECK_EQ(arm_at_stream_age(&h, 300u), 0u);
+    CHECK_EQ(h.c.arm_refused, 1u);
+    CHECK_EQ(h.c.arm_why, SRV_ARM_NO_NODE);
+    CHECK(!h.c.arm_due);
+    run_framed(&h, 200u, RCNODE_SRV_SAFE);
+    CHECK_EQ(writes_of(&h, RCNODE_OP_SRV_ARM, 0u), 0u);
+}
+
+TEST_CASE(a_timed_out_rate_change_goes_again)
+{
+    /* Codex #1156: a change 1 -> 2 that timed out was taken as sent. */
+    static rig_t g;
+    up_streaming(&g, 50u, 1u);
+    CHECK_EQ(g.c.win_sent, 1u);
+    clear_writes(&g);
+    const uint32_t failed = g.c.wr_failed;
+    g.fail_writes = 1u;
+    g.fail_st = BLEU_STATUS_TIMEOUT;
+    srv_node_win_rate(&g.c, 2u);
+    run(&g, 100u);
+    CHECK_EQ(g.fail_writes, 0u);
+    CHECK_EQ(g.c.wr_failed, failed + 1u);     /* the first one timed out */
+    CHECK_EQ(g.c.win_st, SRV_WINS_ON);
+    /* The rig records the answered writes only: this is the retry. */
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_WINREP, 0u), 1u);
+    const unsigned at = first_of(&g, RCNODE_OP_SRV_WINREP, 0u);
+    CHECK_EQ(g.w[at].win, 2u);
+    CHECK_EQ(g.c.win_sent, 2u);
+    run(&g, 200u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_WINREP, 0u), 1u);   /* once */
+}
+
+TEST_CASE(a_refused_rate_change_goes_no_more)
+{
+    static rig_t g;
+    up_streaming(&g, 50u, 1u);
+    clear_writes(&g);
+    const uint32_t failed = g.c.wr_failed;
+    g.fail_writes = 1u;
+    g.fail_st = 0x113u;
+    srv_node_win_rate(&g.c, 2u);
+    run(&g, 200u);
+    CHECK_EQ(g.fail_writes, 0u);
+    CHECK_EQ(g.c.win_st, SRV_WINS_ON);
+    CHECK_EQ(g.c.win_sent, 2u);
+    CHECK_EQ(g.c.wr_failed, failed + 1u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_WINREP, 0u), 0u);
+}
+
+/* One SRV_PASS from the node, on the STREAM seq. */
+static void send_pass(rig_t *g)
+{
+    rcnode_srv_pass_t p;
+    memset(&p, 0, sizeof p);
+    p.hdr.seq = g->seq++;
+    uint8_t b[RCNODE_SRV_PASS_LEN];
+    CHECK_EQ(rcnode_enc_srv_pass(&p, b, sizeof b), sizeof b);
+    notify_cut(g, b, sizeof b);
+}
+
+TEST_CASE(frames_windows_and_pass_share_one_seq_and_lose_nothing)
+{
+    /* Codex #1156: SRV_WIN and SRV_PASS take the STREAM seq too, so each
+     * counted as a lost frame. */
+    static rig_t g;
+    up_streaming(&g, 50u, 1u);
+    for (unsigned s = 0; s < 3u; ++s) {
+        run_framed(&g, 1000u, RCNODE_SRV_SAFE);
+        send_pass(&g);
+        status(&g, 4000u, 0u);         /* STATUS counts its own seq */
+    }
+    CHECK(g.c.wm.wins >= 50u);
+    CHECK(g.c.frames >= 30u);
+    CHECK_EQ(g.c.lost, 0u);
+    CHECK_EQ(g.c.bad, 0u);
+    /* One packet missing, a window between frames: one lost. */
+    ++g.seq;
+    run_framed(&g, 300u, RCNODE_SRV_SAFE);
+    CHECK_EQ(g.c.lost, 1u);
 }
 
 TEST_CASE(offs_go_before_the_keepalive_and_are_owed_again)
@@ -356,6 +467,10 @@ int main(void)
     RUN(a_stall_while_armed_is_one_error_and_ten_a_second_is_none);
     RUN(a_stall_while_safe_is_no_error_and_refuses_arm);
     RUN(an_arm_owed_goes_no_more_once_the_stream_is_stale);
+    RUN(an_arm_owed_goes_at_299ms_of_stream_age_and_not_at_300);
+    RUN(a_timed_out_rate_change_goes_again);
+    RUN(a_refused_rate_change_goes_no_more);
+    RUN(frames_windows_and_pass_share_one_seq_and_lose_nothing);
     RUN(offs_go_before_the_keepalive_and_are_owed_again);
     RUN(ons_and_channel_writes_go_once_in_their_order);
     RUN(a_stop_drops_the_ons_owed_and_keeps_the_offs);

@@ -150,6 +150,7 @@ bool link_read_split(link_host_t *h, const link_port_t *port, uint8_t page,
     return true;
 }
 
+// cppcheck-suppress constParameterCallback
 uint32_t link_batch_now(void *ctx)
 {
     const link_batch_t *b = (const link_batch_t *)ctx;

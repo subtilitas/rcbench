@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const MG90S = `${ROOT}test/host/fixtures/servo-mg90s.csv`;
 const MOTOR = `${ROOT}viewer/test/cases/MOTOR042_kv1200.CSV`;
-const WIDE = `${ROOT}viewer/test/cases/wide-33.csv`;
+const WIDE = `${ROOT}viewer/test/cases/wide-65.csv`;
 const SERVO27 = `${ROOT}viewer/test/cases/SERVO013.CSV`;
 
 const win = async (page: Page): Promise<[number, number]> => {
@@ -139,9 +139,9 @@ test('a SERVO run of 27 columns with its event column opens as on the panel', as
   await expect(page.locator('#table tbody tr').first()).toContainText('pulse');
 });
 
-test('a file with 33 columns is refused with the reason', async ({ page }, info) => {
+test('a file with 65 columns is refused with the reason', async ({ page }, info) => {
   await page.locator('#file').setInputFiles(WIDE);
-  await expect(page.locator('#error')).toContainText(info.project.name === 'phone' ? 'mehr als 32 Spalten' : 'more than 32 columns');
+  await expect(page.locator('#error')).toContainText(info.project.name === 'phone' ? 'mehr als 64 Spalten' : 'more than 64 columns');
   await expect(page.locator('#run')).toBeHidden();
 });
 

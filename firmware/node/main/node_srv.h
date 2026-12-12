@@ -81,6 +81,8 @@ typedef struct {
     uint16_t pw_what;                       /**< its target: NODE_SRV_PW_RAIL or a port's bit;
                                                  with NODE_SRV_PW_SUPPLY when the PD mini's step ended it */
     uint32_t read_rows;                     /**< bit r: poll row r read since the last IDENTITY taken */
+    uint32_t stale_rows;                    /**< bit r: row r's page may have changed since its last read
+                                                 (a tunnel WRITE, nthr_wrote()); cleared by its next read */
     uint32_t need_rows;                     /**< the rows the screen waits for after it */
     uint32_t absent_rows;                   /**< bit r: row r's page answered BAD_PAGE since
                                                  the last IDENTITY taken; never data */
@@ -121,6 +123,13 @@ typedef struct {
 } node_srv_sum_t;
 
 /* ------------------------------------------------------------ the panel */
+
+/**
+ * @brief The `srv` task: a console line for each event the policy
+ *        collected (STOP, PANEL LOST, IOMCU LOST, ARM failed, ARMED).
+ * @param ev NODE_SRV_EV_* bits.
+ */
+void node_srv_log_events(uint8_t ev);
 
 /**
  * @brief A KEEPALIVE.

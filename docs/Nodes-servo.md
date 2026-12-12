@@ -55,8 +55,8 @@ A port whose PORT_ON bit is clear shows `PWR OFF` in amber in place of its
 voltage, `OFF` where the label leaves no room for it (`S3 BD1200` on a
 102px tile). A PASS-THROUGH output whose receiver input is lost shows
 `RX LOST` in place of its pulse. A throttle (a DShot or bidirectional
-DShot slot, or, once CHAN_CFG has been read, a slot whose first channel's
-ROLE is the throttle) has no
+DShot slot, or, once CHAN_CFG has been read, a slot with any channel of
+its range whose ROLE is the throttle) has no
 trace: its label carries the protocol (`S3 D600`, `BD300`, `D1200`, `PPM`,
 `PWM`),
 the pulse's place the THROTTLE in force (`42%`) and the current's place
@@ -350,7 +350,11 @@ After SRV_WINREP the node sends every channel's last window and the
 inputs' counts on STREAM until the link ends (`node_srv_win.c`). It fills
 them from the pages the poll reads: PASS and SENSE_WIN_A/B every 50ms,
 PASS_STAT every 500ms, POWER every 10ms on board 4 from protocol 4.44
-([The pages it reads](#the-pages-it-reads)).
+([The pages it reads](#the-pages-it-reads)). STREAM's seq counts these
+packets as it counts the frames: one number across `RCNODE_T_SRV`,
+`RCNODE_T_SRV_PW`, `RCNODE_T_SRV_WIN` and `RCNODE_T_SRV_PASS`, taken only
+for a packet that goes out. The panel counts a gap in it as a lost
+packet; STATUS has its own seq.
 
 | Packet | Bytes | Every | ATT MTU |
 | --- | ---: | --- | ---: |
@@ -400,7 +404,7 @@ without it.
 | SRV_SOURCE PASS-THROUGH or BENCH | the gate, SAFE | the gate's reason; ARMED 5: the node or the IOmcu ARMED | as SOURCE OFF |
 | SRV_PEAKS 0x01 | always | | none: the node's screen resets its peaks |
 | SRV_PEAKS 0x02 | the gate, PASS | the gate's reason; NO PASS 8 | PASS_STAT RESET 1 |
-| SRV_CMD | the gate; CHAN_CFG and CHAN_CFG_HI read; a CMD younger than 150ms when its turn comes | the gate's reason; NO BENCH 9: no channel of it is SOURCE BENCH with a non-throttle slot bound; STALE 10 | CHANNELS or CHANNELS_HI, the slot's first channel, one write a run of neighbouring registers |
+| SRV_CMD | the gate; CHAN_CFG and CHAN_CFG_HI read; a CMD younger than 150ms when its turn comes | the gate's reason; NO BENCH 9: no channel of it is SOURCE BENCH with a non-throttle slot bound; STALE 10 | CHANNELS or CHANNELS_HI, the slot's first channel, one link frame for up to 4 neighbouring registers |
 
 The gate's reasons: NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4. The IOmcu
 takes SOURCE while SAFE only: a SOURCE OFF while ARMED reaches it and is
@@ -411,7 +415,10 @@ ANSWER; a CMD replaces the one before it and goes to the IOmcu at most
 every 20ms. A CMD taken whole is not counted in op_seq. The IOmcu takes
 SOURCE's 9 registers in more than one link frame: a SOURCE that ends with
 a NACK or no answer may stand in part, so the next SOURCE waits until PASS
-was read again and builds on what the IOmcu holds. A CMD that is not
+was read again and builds on what the IOmcu holds. A CMD's age is judged
+again before each of its link frames, and a frame is not sent again after
+150ms: a CMD that turns 150ms old part way sends no further frame, keeps
+the frames already taken and ends REFUSED, STALE 10. A CMD that is not
 written leaves the IOmcu's last command in force. The writes give way to
 CONTROL, the screen's OFF and the all-off writes as the poll's reads do.
 
@@ -437,7 +444,9 @@ its own on the UART per turn of the `srv` task, after the channel writes
 and before the poll's next read; CONTROL, the screen's OFF and the
 all-off writes go between two frames, and CONTROL's write every 50ms
 comes before the next frame when it is due, so a batch never delays
-ARM and THROTTLE. Each frame is judged when its turn
+ARM and THROTTLE. So does the STATUS read when due: every 500ms, every
+50ms while an ARM waits for a fault-free STATUS, which it needs inside its
+300ms. Each frame is judged when its turn
 comes:
 
 | Frame | Ends the batch as |
@@ -453,7 +462,7 @@ comes:
 
 | Event | Result |
 | --- | --- |
-| a STOP (a second STOP on a stopped link included), the all-off writes owed, the link's end | the batch in flight and one waiting end as DROPPED 3, with the frames answered before |
+| a STOP (a second STOP on a stopped link included), the all-off writes owed, the link's end | the batch in flight and one waiting end as DROPPED 3, with the frames answered before; the exchange of the frame in flight is given up before it is sent or repeated, so no write of the batch reaches the IOmcu after its DROPPED |
 | an SRV_TUN with the STOP flag | its STOP latches; the batch ends DROPPED 3, n 0, and none of its frames runs |
 | an SRV_TUN while a batch waits or runs | BUSY 4, n 0; the first batch runs on |
 
@@ -478,16 +487,21 @@ smaller MTU a central sends (MTU - 12) / 13 frames.
 SRV_THR sets CONTROL THROTTLE on the node's IOmcu (`node_srv_thr.c`). A
 central sends one every 50ms while a throttle on the node runs. The IOmcu
 writes one THROTTLE to every output whose slot is a throttle (DShot, or a
-PWM slot whose CHAN_CFG ROLE is the throttle) and to every DShot
+PWM or PPM slot with any channel of its range whose CHAN_CFG ROLE is the
+throttle: a PPM slot renders its whole range) and to every DShot
 programming port, so the write names the
 outputs the central means, and the node takes it only when they are
-exactly those. The node judges each SRV_THR when its `srv` task takes it:
+exactly those. A tunnel WRITE to a binding page marks the five binding
+rows stale before its frame goes out and asks for them at once; each row's
+next read clears its mark. The node judges each SRV_THR when its `srv`
+task takes it:
 
 | SRV_THR | Result (op_why) |
 | --- | --- |
 | seq equal to the last one judged on this link | a repeat: not taken, not named |
 | the node not ARMED, or ARMED without the throttle among its roles | refused, NOT ARMED 11 |
-| the bindings not read (IDENTITY, then OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI and PROG), or the outputs named are not exactly the throttle outputs | refused, NOT THROTTLE 12 |
+| this central's link took no hold on the node's card (ARM or ACCEPT): an ARM that the console's `srv ka on` kept across a disconnect is not the next central's | refused, NO PANEL 1 |
+| the bindings not read (IDENTITY, then OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI and PROG), or not read again after a tunnel WRITE to OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI, PROG or a BIND page, or the outputs named are not exactly the throttle outputs | refused, NOT THROTTLE 12 |
 | a value other than 0 while the age-out's zero is latched | not written, THR AGED 13 |
 | otherwise | taken; written with CONTROL's next write, every 50ms |
 
@@ -496,7 +510,7 @@ A verdict that differs from the last SRV_THR's is named once in
 stream would name nothing else. A taken SRV_THR after refusals is named
 as TAKEN.
 
-The age: CONTROL carries a THROTTLE younger than 150ms. At 150ms the node
+The age: CONTROL carries a THROTTLE younger than 150ms, counted from its arrival; an arrival up to 100ms after the clock it is compared with counts as age 0. At 150ms the node
 writes 0 and latches the zero, also when the next SRV_THR arrives in that
 same pass (the age is judged at its arrival before it is): later SRV_THRs other than 0 are not
 written, `RCNODE_T_SRV`'s flag 0x0100 is set, and the node stays ARMED
@@ -537,7 +551,10 @@ radio each time. The node holds 4 slots. The layout is in
 An SRV_SUB for a running slot replaces it. The reads go one a turn of the
 `srv` task, after the page tunnel's frame, the slot most overdue first,
 and give way to CONTROL, the screen's OFF and the all-off writes as the
-poll's reads do. A central takes a page as stale at 2 periods and 100ms
+poll's reads do. After a read, a row of the regular poll that is due
+takes the next turn: a slot whose read times out at 1000ms is due again
+at once and would otherwise hold POWER, the telemetry and the binding
+rows back. A central takes a page as stale at 2 periods and 100ms
 (`rcnode_page_stale_ms()`): 200ms at period 1, 2100ms at period 20.
 
 Load, computed and not measured: BENCH (13 registers) and SENSE (14) at
@@ -624,13 +641,16 @@ that the panel sends no write and takes no frame.
 | SRV_KA with `RCNODE_KA_STOP` | the control task passed within 100ms and the panel's STOP is latched or touch is dead | every 50ms |
 | no SRV_KA | the control task has not passed for 100ms, the panel restarts, Servo node OFF, the link down | the node latches PANEL LOST 300ms after the last KEEPALIVE |
 | SRV_STOP | each new stop of the panel (`arming_stop_count()`) and each error it acts on | the first write to go; it waits only for a write in flight, and goes again when that write fails |
-| SRV_ARM, value `LINK_ARM_ALL` (0x0001) | ARM NODE's 2s hold, with a frame of the last 500ms, the control task passing and no STOP latched or owed; it opens the node's ARM card | after STOP, SAFE and the KEEPALIVE due |
-| SRV_SAFE | SAFE NODE's tap | after a STOP owed, before the KEEPALIVE |
+| SRV_ARM, value `LINK_ARM_ALL` (0x0001) for ARM NODE, a run's roles otherwise | the bench's one state took the ARM ([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)): ARM NODE's 2s hold, with a frame of the last 500ms, the control task passing and no STOP latched or owed; it opens the node's ARM card | after STOP, SAFE and the KEEPALIVE due |
+| SRV_ACCEPT (0x23, 1 byte) | the bench's one state asks the node's accept card; dropped by a stop and by SAFE | as SRV_ARM |
+| SRV_SAFE | SAFE NODE's press, any contact; every switch of the bench to SAFE that takes the node | after a STOP owed, before the KEEPALIVE |
 | SRV_POWER OFF, SRV_SOURCE OFF | a tap of the SERVO NODE screens: the rail, a port, a channel's source | after SAFE, before the KEEPALIVE; owed again when the write times out, not when the node refuses it |
-| SRV_WINREP | once a link after INFO, with 1 step (20 packets a second) or 2 (10) | after ARM |
+| SRV_WINREP | once a link after INFO, with 1 step (20 packets a second) while SERVO NODE is on top, else 2 (10), and on each change of the rate; one that times out goes again, one the node refuses does not | after ARM |
+| SRV_PWREP | once a link, the first time SERVO NODE is on top; the rail packet then comes every 100ms until the link ends | after WINREP |
 | SRV_KAT in place of SRV_KA | from the WINREP the node took on | every 50ms, as SRV_KA |
 | SRV_TUN in place of SRV_KAT | a page tunnel job waits ([The panel's page tunnel](#the-panels-page-tunnel)) | in the KEEPALIVE's slot, with its flags and clock |
 | SRV_POWER ON, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_CMD | the SERVO NODE screens: an ON after their 2s hold, a CMD at most every 50ms and never older than 150ms | after WINREP, in this order, each once; a stop of the panel drops those owed |
+| SRV_SAFE, SRV_POWER OFF of the rail and of each port wanted or on | a frame whose TRIPPED changes from 0 on this link (a rail trip) | as SAFE and the OFFs above; the ONs owed are dropped |
 | LANG | once a link after INFO, and on each change of the panel's language | last |
 
 Each write goes with response, one at a time. At the panel's connection
@@ -748,6 +768,24 @@ end only with such a hold as well, so after any stop the node's heartbeat
 edges again only after a hold on the node; SAFE NODE then leaves it
 linked, beating and SAFE. The panel does not send SRV_ACCEPT yet. ARM ASK is SAFE: a node lost while its
 card waits is no error of the panel.
+
+### The bench's one state
+
+Every ARM of the node goes through the bench's one state
+([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)).
+An ARM asked of the client directly, by ARM NODE or the SERVO NODE
+screen, is dropped before it goes and handed to it; it sends SRV_ARM once,
+or refuses with a line on the band. ARM NODE is refused while the local
+bench is ARMED: `DISARM FIRST: THE SERVO NODE ARMS BEFORE THE BENCH`. A
+SAFE asked of the client goes as asked and switches the local bench to
+SAFE too. SAFE NODE acts on its press, for a second or third contact as
+well. A node ARMED by ARM NODE stays ARMED when SETUP > WIRELESS is left;
+a local run started then adds the local bench, and the band reads
+`ARMED MOTOR + NODE`. The node's STOP, PANEL LOST, IOmcu loss, a trip or a
+fault while it drives, and a node ARMED without the panel's ARM, are
+errors of the panel. The panel's side of SRV_ACCEPT (0x23, the node's
+accept card: its 2s hold accepts the link and ends the node's latch
+without arming) is built; no screen asks it in this release.
 
 ## One central at a time
 

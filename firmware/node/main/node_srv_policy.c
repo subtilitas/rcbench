@@ -13,6 +13,25 @@
 #include "mstime.h"
 
 /**
+ * @brief Whether @p ms have passed from @p then_ms to @p now_ms.  A stamp
+ *        up to NODE_SRV_AHEAD_MS after @p now_ms is age 0: a THROTTLE or a
+ *        KEEPALIVE posted after the caller read its clock is fresh, not
+ *        2^32ms old.  Otherwise mstime_elapsed(), wrap-safe.
+ * @param now_ms  The clock.
+ * @param then_ms The stamp.
+ * @param ms      The age asked about.
+ * @return true when the stamp is @p ms or more old.
+ */
+static bool aged(uint32_t now_ms, uint32_t then_ms, uint32_t ms)
+{
+    const uint32_t ahead = then_ms - now_ms;
+    if (ahead != 0u && ahead <= NODE_SRV_AHEAD_MS) {
+        return false;
+    }
+    return mstime_elapsed(now_ms, then_ms, ms);
+}
+
+/**
  * @brief Whether an ARM value is one the IOmcu takes: LINK_ARM_ALL, or a
  *        non-empty set of LINK_ARM_ROLES.
  * @param roles The value.
@@ -133,7 +152,7 @@ void node_srv_pol_thr_age(node_srv_pol_t *p, uint32_t now_ms)
     /* The zero holds until a THROTTLE of 0 arrives, so a radio gap under
      * T_ka never restores the old value in one step. */
     if (p->arm == NODE_SRV_ARMED && p->thr_seen && !p->thr_aged
-        && mstime_elapsed(now_ms, p->thr_ms, NODE_SRV_THR_MS)) {
+        && aged(now_ms, p->thr_ms, NODE_SRV_THR_MS)) {
         p->thr_aged = true;
     }
 }
@@ -155,18 +174,25 @@ node_srv_arm_why_t node_srv_pol_arm(node_srv_pol_t *p, uint32_t now_ms,
     if (!roles_valid(roles)) {
         return NODE_SRV_ARM_ROLES;
     }
-    if (!p->ble || !p->ka_seen || mstime_elapsed(now_ms, p->ka_ms, NODE_SRV_KA_MS)) {
+    if (!p->ble || !p->ka_seen || aged(now_ms, p->ka_ms, NODE_SRV_KA_MS)) {
         return NODE_SRV_ARM_NO_PANEL;
     }
     if (p->ka_stop) {
         return NODE_SRV_ARM_STOP;
     }
     if (!p->answered || p->iomcu_lost || !p->identity_ok
-        || mstime_elapsed(now_ms, p->answer_ms, NODE_SRV_IOMCU_MS)) {
+        || aged(now_ms, p->answer_ms, NODE_SRV_IOMCU_MS)) {
         return NODE_SRV_ARM_NO_IOMCU;
     }
     if (p->arm == NODE_SRV_ARMED) {
-        return roles == p->roles ? NODE_SRV_ARM_OK : NODE_SRV_ARM_BUSY;
+        if (roles != p->roles) {
+            return NODE_SRV_ARM_BUSY;
+        }
+        /* A central that holds the card over a running ARM (kept by the
+         * console's keepalive after the last central left) takes it on. */
+        p->accepted = true;
+        p->card = true;
+        return NODE_SRV_ARM_OK;
     }
     if (p->arm != NODE_SRV_SAFE) {
         return NODE_SRV_ARM_BUSY;
@@ -188,14 +214,14 @@ node_srv_arm_why_t node_srv_pol_arm(node_srv_pol_t *p, uint32_t now_ms,
 
 node_srv_arm_why_t node_srv_pol_accept_card(node_srv_pol_t *p, uint32_t now_ms)
 {
-    if (!p->ble || !p->ka_seen || mstime_elapsed(now_ms, p->ka_ms, NODE_SRV_KA_MS)) {
+    if (!p->ble || !p->ka_seen || aged(now_ms, p->ka_ms, NODE_SRV_KA_MS)) {
         return NODE_SRV_ARM_NO_PANEL;
     }
     if (p->ka_stop) {
         return NODE_SRV_ARM_STOP;
     }
     if (!p->answered || p->iomcu_lost || !p->identity_ok
-        || mstime_elapsed(now_ms, p->answer_ms, NODE_SRV_IOMCU_MS)) {
+        || aged(now_ms, p->answer_ms, NODE_SRV_IOMCU_MS)) {
         return NODE_SRV_ARM_NO_IOMCU;
     }
     if (p->off_owed) {
@@ -238,8 +264,8 @@ void node_srv_pol_status(node_srv_pol_t *p, uint32_t now_ms, uint16_t faults)
 {
     p->faults = faults;
     if (p->arm == NODE_SRV_ARM_WAIT
-        && mstime_elapsed(now_ms, p->arm_ms, HEARTBEAT_SETTLE_MS)
-        && !mstime_elapsed(now_ms, p->arm_ms, NODE_SRV_ARM_WAIT_MS)
+        && aged(now_ms, p->arm_ms, HEARTBEAT_SETTLE_MS)
+        && !aged(now_ms, p->arm_ms, NODE_SRV_ARM_WAIT_MS)
         && (faults & (uint16_t)LINK_FAULT_HEARTBEAT) == 0u) {
         p->arm = NODE_SRV_ARM_WRITE;
     }
@@ -305,22 +331,22 @@ void node_srv_pol_step(node_srv_pol_t *p, uint32_t now_ms, node_srv_out_t *out)
 {
     memset(out, 0, sizeof *out);
     if (p->panel == NODE_SRV_LINKED && p->ka_seen
-        && mstime_elapsed(now_ms, p->ka_ms, NODE_SRV_KA_MS)) {
+        && aged(now_ms, p->ka_ms, NODE_SRV_KA_MS)) {
         latch(p, NODE_SRV_PANEL_LOST, NODE_SRV_EV_KA_LOST);
     }
-    if (!p->iomcu_lost && mstime_elapsed(now_ms, p->answer_ms, NODE_SRV_IOMCU_MS)) {
+    if (!p->iomcu_lost && aged(now_ms, p->answer_ms, NODE_SRV_IOMCU_MS)) {
         p->iomcu_lost = true;
         p->identity_ok = false;
         p->events |= NODE_SRV_EV_IOMCU_LOST;
         disarm(p);
         owe_off(p);
     }
-    if (!p->run_done && mstime_elapsed(now_ms, p->answer_ms, NODE_SRV_RUN_MS)) {
+    if (!p->run_done && aged(now_ms, p->answer_ms, NODE_SRV_RUN_MS)) {
         p->run_done = true;
         out->run_pulse = true;
     }
     if (p->arm == NODE_SRV_ARM_WAIT
-        && mstime_elapsed(now_ms, p->arm_ms, NODE_SRV_ARM_WAIT_MS)) {
+        && aged(now_ms, p->arm_ms, NODE_SRV_ARM_WAIT_MS)) {
         disarm(p);
         p->events |= NODE_SRV_EV_ARM_FAILED;
     }
@@ -374,10 +400,10 @@ static node_srv_pw_why_t pw_gate(const node_srv_pol_t *p)
 node_srv_pw_why_t node_srv_pol_power_on(const node_srv_pol_t *p, uint32_t now_ms)
 {
     const node_srv_pw_why_t why = pw_gate(p);
-    if (why == NODE_SRV_PW_OK && mstime_elapsed(now_ms, p->ka_ms, NODE_SRV_KA_MS)) {
+    if (why == NODE_SRV_PW_OK && aged(now_ms, p->ka_ms, NODE_SRV_KA_MS)) {
         return NODE_SRV_PW_NO_PANEL;
     }
-    if (why == NODE_SRV_PW_OK && mstime_elapsed(now_ms, p->answer_ms, NODE_SRV_IOMCU_MS)) {
+    if (why == NODE_SRV_PW_OK && aged(now_ms, p->answer_ms, NODE_SRV_IOMCU_MS)) {
         return NODE_SRV_PW_NO_IOMCU;
     }
     return why;

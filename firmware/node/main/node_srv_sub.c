@@ -96,12 +96,22 @@ int nsub_next(const nsub_t *s, uint32_t now)
     return best;
 }
 
+bool nsub_give_way(nsub_t *s, bool poll_due)
+{
+    if (!s->yield || !poll_due) {
+        return false;
+    }
+    s->yield = false;
+    return true;
+}
+
 nsub_step_t nsub_work(nsub_t *s, const nsub_ops_t *ops, rcnode_page_t *out)
 {
     const int i = nsub_next(s, ops->now_ms(ops->ctx));
     if (i < 0) {
         return NSUB_IDLE;
     }
+    s->yield = true;
     nsub_slot_t *k = &s->s[i];
     const uint8_t gen = k->gen;
     k->first = false;

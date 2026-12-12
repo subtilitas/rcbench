@@ -21,7 +21,7 @@ The rules, each a name in the output and in tools/check_prose_allow.txt:
                   board (the ES3C28P) and the round display board
                   ESP32-S3-Touch-LCD-1.85 are ESP32-S3s, so the name
                   passes where "Dial", "JC3636K518", "ES3C28P",
-                  "display node", "Anzeigeknoten", "LCD-1.85" or
+                  "display node", "Anzeigemodul", "LCD-1.85" or
                   "lcd_185" stands on its line or in the 300 characters
                   before it.
 - stale-simulation  SIMULATION: the mark on a tile and a pill read
@@ -275,14 +275,14 @@ def skip_narrator_en(view: str, m: re.Match) -> bool:
 def skip_esp32s3_dial(view: str, m: re.Match) -> bool:
     """True for ESP32-S3 said of the Dial or a display board named here.
 
-    "Dial", "JC3636K518", "ES3C28P", "display node", "Anzeigeknoten",
+    "Dial", "JC3636K518", "ES3C28P", "display node", "Anzeigemodul",
     "LCD-1.85" or "lcd_185" stands on the line of the match or in the 300
     characters before it.
     """
     start = min(view.rfind("\n", 0, m.start()) + 1, max(0, m.start() - 300))
     end = view.find("\n", m.end())
     near = view[start:end if end >= 0 else len(view)]
-    return re.search(r"\b(?:Dial|ES3C28P|display node|Anzeigeknoten)\b"
+    return re.search(r"\b(?:Dial|ES3C28P|display node|Anzeigemodul)\b"
                      r"|JC3636K518|LCD-1\.85|lcd_185", near) is not None
 
 

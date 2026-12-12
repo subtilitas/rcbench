@@ -445,6 +445,136 @@ TEST_CASE(a_throttle_for_channels_that_are_not_exactly_the_throttles_is_refused)
     CHECK(!known);
 }
 
+TEST_CASE(an_arm_kept_across_a_disconnect_is_not_the_next_centrals)
+{
+    node_srv_pol_t p;
+    node_srv_view_t v;
+    nthr_t t;
+    view_s3(&v);
+    nthr_init(&t);
+    const uint32_t a = armed_at(&p, 0u, LINK_ARM_THROTTLE);
+    CHECK(feed(&t, &p, &v, a, 1u, 3000u, S3).take);
+    /* The central leaves; `srv ka on` keeps the policy's link and the ARM
+     * (the pump: node_srv_pol_ble() up, the card lost). */
+    node_srv_pol_ble(&p, a + 10u, true);
+    node_srv_pol_card_lost(&p);
+    node_srv_pol_accept(&p);
+    CHECK_EQ(p.arm, NODE_SRV_ARMED);
+    /* A new central, without a hold on the card: refused, whatever it sends. */
+    nthr_init(&t);
+    nthr_verdict_t r = feed(&t, &p, &v, a + 20u, 1u, 9000u, S3);
+    CHECK(!r.take);
+    CHECK_EQ(r.why, RCNODE_SOY_NO_PANEL);
+    CHECK(r.report);
+    r = feed(&t, &p, &v, a + 30u, 2u, 0u, S3);
+    CHECK_EQ(r.why, RCNODE_SOY_NO_PANEL);
+    /* Not linked at all: refused as well. */
+    p.card = true;
+    p.ble = false;
+    CHECK_EQ(feed(&t, &p, &v, a + 40u, 3u, 0u, S3).why, RCNODE_SOY_NO_PANEL);
+    p.ble = true;
+    p.card = false;
+    /* Its own hold on the ACCEPT card: taken. */
+    node_srv_pol_keepalive(&p, a + 50u, false);
+    node_srv_pol_answer(&p, a + 50u);
+    CHECK_EQ(node_srv_pol_accept_card(&p, a + 50u), NODE_SRV_ARM_OK);
+    r = feed(&t, &p, &v, a + 50u, 4u, 0u, S3);
+    CHECK(r.take);
+    CHECK(r.report);
+    CHECK(feed(&t, &p, &v, a + 60u, 5u, 2500u, S3).take);
+}
+
+TEST_CASE(a_tunnel_write_to_a_binding_page_refuses_throttle_until_read_again)
+{
+    node_srv_pol_t p;
+    node_srv_view_t v;
+    nthr_t t;
+    view_s3(&v);
+    nthr_init(&t);
+    const uint32_t a = armed_at(&p, 0u, LINK_ARM_THROTTLE);
+    CHECK(feed(&t, &p, &v, a, 1u, 3000u, S3).take);
+    /* Every binding page names the five rows; other pages none. */
+    const uint32_t rows = (1u << NODE_SRV_ROW_OUTPUTS) | (1u << NODE_SRV_ROW_OUTPUTS_HI)
+                          | (1u << NODE_SRV_ROW_CHAN_CFG) | (1u << NODE_SRV_ROW_CHAN_CFG_HI)
+                          | (1u << NODE_SRV_ROW_PROG);
+    static const uint8_t pages[10] = {
+        LINK_PAGE_OUTPUTS, LINK_PAGE_OUTPUTS_HI, LINK_PAGE_CHAN_CFG, LINK_PAGE_CHAN_CFG_HI,
+        LINK_PAGE_PROG, LINK_PAGE_BIND_CFG, LINK_PAGE_BIND_OUT, LINK_PAGE_BIND,
+        LINK_PAGE_BIND_CFG_HI, LINK_PAGE_BIND_OUT_HI };
+    for (unsigned i = 0; i < 10u; ++i) {
+        CHECK_EQ(nthr_wrote(pages[i]), rows);
+    }
+    CHECK_EQ(nthr_wrote(LINK_PAGE_CONTROL), 0u);
+    CHECK_EQ(nthr_wrote(LINK_PAGE_KST), 0u);
+    CHECK_EQ(nthr_wrote(LINK_PAGE_SENSE_LIMIT), 0u);
+    /* A write to CHAN_CFG that makes S5's PWM slot a throttle: the view
+     * still holds the old rows, S3 alone; refused until they are read. */
+    bind(&v, 2u, 4u, LINK_DRIVER_PWM, 2u, LINK_CC_ROLE_SURFACE);
+    CHECK_EQ(nthr_bound(&v, NULL), S3);
+    v.stale_rows |= nthr_wrote(LINK_PAGE_CHAN_CFG);
+    bool known = true;
+    CHECK_EQ(nthr_bound(&v, &known), 0u);
+    CHECK(!known);
+    nthr_verdict_t r = feed(&t, &p, &v, a + 10u, 2u, 3000u, S3);
+    CHECK(!r.take);
+    CHECK_EQ(r.why, RCNODE_SOY_NOT_THROTTLE);
+    /* Read again, one row at a time (node_srv_view_took_row()): known only
+     * with the last. */
+    v.chan_cfg[2u * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_THROTTLE;
+    static const unsigned order[5] = { NODE_SRV_ROW_OUTPUTS, NODE_SRV_ROW_OUTPUTS_HI,
+                                       NODE_SRV_ROW_CHAN_CFG, NODE_SRV_ROW_CHAN_CFG_HI,
+                                       NODE_SRV_ROW_PROG };
+    for (unsigned i = 0; i < 5u; ++i) {
+        CHECK_EQ(feed(&t, &p, &v, a + 20u, (uint8_t)(3u + i), 0u, S3 | S5).why,
+                 RCNODE_SOY_NOT_THROTTLE);
+        node_srv_view_took_row(&v, (node_srv_row_t)order[i]);
+    }
+    CHECK_EQ(nthr_bound(&v, &known), (uint16_t)(S3 | S5));
+    CHECK(known);
+    CHECK_EQ(feed(&t, &p, &v, a + 30u, 10u, 3000u, S3).why, RCNODE_SOY_NOT_THROTTLE);
+    CHECK(feed(&t, &p, &v, a + 40u, 11u, 0u, S3 | S5).take);
+    /* A new IDENTITY forgets the stale rows with the read ones. */
+    v.stale_rows = rows;
+    node_srv_view_forget(&v, 0u);
+    CHECK_EQ(v.stale_rows, 0u);
+    CHECK_EQ(v.read_rows, 0u);
+}
+
+TEST_CASE(a_ppm_slot_with_a_throttle_past_its_first_channel_is_a_throttle)
+{
+    node_srv_pol_t p;
+    node_srv_view_t v;
+    nthr_t t;
+    view(&v);
+    nthr_init(&t);
+    /* Every channel a surface first (CHAN_CFG's 0 is the throttle). */
+    for (unsigned c = 0; c < LINK_OUT_CHANNELS_ALL; ++c) {
+        v.chan_cfg[c * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_SURFACE;
+    }
+    /* PPM on S3, channels 0 to 7, channel 1 the throttle. */
+    bind(&v, 0u, 2u, LINK_DRIVER_PPM, 0u, LINK_CC_ROLE_SURFACE);
+    v.outputs[LINK_OS_RANGE] = LINK_OS_RANGE_OF(0u, 8u);
+    v.chan_cfg[1u * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_THROTTLE;
+    /* PWM on S5, channel 8 the throttle. */
+    bind(&v, 1u, 4u, LINK_DRIVER_PWM, 8u, LINK_CC_ROLE_THROTTLE);
+    CHECK_EQ(nthr_bound(&v, NULL), (uint16_t)(S3 | S5));
+    const uint32_t a = armed_at(&p, 0u, LINK_ARM_ALL);
+    nthr_verdict_t r = feed(&t, &p, &v, a, 1u, 3000u, S5);
+    CHECK(!r.take);
+    CHECK_EQ(r.why, RCNODE_SOY_NOT_THROTTLE);
+    CHECK(feed(&t, &p, &v, a, 2u, 3000u, S3 | S5).take);
+    /* SRV_CMD leaves the PPM output out as well. */
+    CHECK_EQ(nsw_cmd_channels(&v, NULL) & S3, 0u);
+    /* The throttle past the range: S3 is no throttle. */
+    v.outputs[LINK_OS_RANGE] = LINK_OS_RANGE_OF(2u, 6u);
+    CHECK_EQ(nthr_bound(&v, NULL), S5);
+    /* Channel 7, the range's last: a throttle again. */
+    v.outputs[LINK_OS_RANGE] = LINK_OS_RANGE_OF(0u, 8u);
+    v.chan_cfg[1u * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_SURFACE;
+    v.chan_cfg[7u * LINK_CC_STRIDE + LINK_CC_ROLE] = LINK_CC_ROLE_THROTTLE;
+    CHECK_EQ(nthr_bound(&v, NULL), (uint16_t)(S3 | S5));
+}
+
 TEST_CASE(seq_wraps_255_to_0_and_a_repeat_keeps_nothing_alive)
 {
     node_srv_pol_t p;
@@ -574,6 +704,9 @@ int main(void)
     RUN(a_dshot_programming_port_is_a_throttle_output);
     RUN(a_throttle_while_safe_or_armed_for_surfaces_only_is_refused);
     RUN(a_throttle_for_channels_that_are_not_exactly_the_throttles_is_refused);
+    RUN(an_arm_kept_across_a_disconnect_is_not_the_next_centrals);
+    RUN(a_tunnel_write_to_a_binding_page_refuses_throttle_until_read_again);
+    RUN(a_ppm_slot_with_a_throttle_past_its_first_channel_is_a_throttle);
     RUN(seq_wraps_255_to_0_and_a_repeat_keeps_nothing_alive);
     RUN(a_stop_sets_0_at_once_and_the_keepalive_ends_armed_at_300ms);
     RUN(a_channel_command_never_writes_a_throttle_whatever_its_source);

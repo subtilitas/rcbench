@@ -10,9 +10,11 @@
  * 20, 16, 18, 24, 22, 26, 28, 30, 32 (rsn9_pins.h).  A slot of OUTPUTS or
  * OUTPUTS_HI whose PIN is output k's GPIO drives output k.  A slot is a
  * throttle when its driver is DShot or bidirectional DShot, or, once
- * CHAN_CFG and CHAN_CFG_HI have been read, when its first channel's ROLE
- * is the throttle (CHAN_CFG reads 0, the throttle's ROLE, before it is
- * read).  A programming port of PROG whose PIN is output k's GPIO and
+ * CHAN_CFG and CHAN_CFG_HI have been read, when any channel of its RANGE
+ * (from its first, count of them; at least the first) has the throttle's
+ * ROLE: a PPM slot renders every channel of its range, and the IOmcu
+ * writes CONTROL THROTTLE to every channel with that ROLE (CHAN_CFG reads
+ * 0, the throttle's ROLE, before it is read).  A programming port of PROG whose PIN is output k's GPIO and
  * whose FUNC is not NONE drives output k too: the IOmcu's own rule for an
  * active port (active_ports() of iomcu_rsn.c, rsn9_glue_active()).
  *

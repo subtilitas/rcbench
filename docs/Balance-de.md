@@ -29,12 +29,12 @@ Eingabe, das Home-Feld und ein Reiter schließen es ohne Änderung.
 
 ![Das Tastenfeld der Blattzahl](img/de/balance-keypad.png)
 
-Ohne verbundenen Auswuchtknoten sind die Anzeigewerte (Vibration 0,42g,
+Ohne verbundenes Auswuchtmodul sind die Anzeigewerte (Vibration 0,42g,
 Winkel 265°, zuzufügende Masse 0,35g) feste Werte und keine Messung. Die
 Kennzeichnung SIMULIERT und der Text „Nicht gemessen.“ stehen darunter im
 selben Statusfeld wie im Menü. Nur der Reiter WUCHTEN trägt diese
-Kennzeichnung. Mit verbundenem Knoten zeigt der Reiter dessen Messwerte
-([Messen mit dem Auswuchtknoten](#messen-mit-dem-auswuchtknoten)).
+Kennzeichnung. Mit verbundenem Modul zeigt der Reiter dessen Messwerte
+([Messen mit dem Auswuchtmodul](#messen-mit-dem-auswuchtmodul)).
 
 Bei einem Impeller wird die Korrektur als Winkel auf der Nabe angegeben, weil
 eine Blattspitze im Kanal nicht erreichbar ist:
@@ -62,7 +62,7 @@ beginnt das Panel mit 2 Blättern und einem Propeller.
 - Die Marke ist ein Stiftstrich, kein Reflexband. Alles, was auf die Glocke
   geklebt wird, ist Masse auf dem Teil, das ausgewuchtet wird. Ein dunkler
   Strich auf heller Glocke und ein heller Strich (ein Lackstift) auf
-  dunkler Glocke funktionieren beide mit dem Auswuchtknoten.
+  dunkler Glocke funktionieren beide mit dem Auswuchtmodul.
 - Den Strich in Linie mit Blatt 1 ziehen. Der Bildschirm zählt Blätter und
   Winkel ab der Marke.
 - Winkel zählen ab der Marke in der Reihenfolge, in der die Punkte den
@@ -95,13 +95,13 @@ minute, Umdrehungen pro Minute) liegt die Grundfrequenz bei 167Hz, die eine
 IMU (Inertial Measurement Unit, Trägheitssensor), die fusionierte Lagedaten
 mit 100Hz liefert, nicht auflösen kann. Nimm einen analogen Sensor (Piezo oder
 analoger Beschleunigungssensor), den ein ADC (Analog-Digital-Wandler)
-abtastet. Der Auswuchtknoten trägt einen Beschleunigungssensor ADXL335 oder
+abtastet. Das Auswuchtmodul trägt einen Beschleunigungssensor ADXL335 oder
 ADXL337 und tastet ihn mit seinem eigenen ADC ab.
 
 Mit Indeximpuls halbiert sich die Zahl der Läufe, und nur die Schwankung der
 Sensorverzögerung zählt; ein konstanter Anteil kürzt sich heraus, weil der
 Probelauf die ganze Kette mitmisst. Ein analoger Sensor hat etwa 15µs
-Verzögerung, unter 1° bei 10 000rpm. Der ADXL des Auswuchtknotens mit seinen
+Verzögerung, unter 1° bei 10 000rpm. Der ADXL des Auswuchtmoduls mit seinen
 4,7nF-Filterkondensatoren hat etwa 150µs, 9° bei 10 000rpm, bei einer
 Drehzahl konstant. Eine fusionierte IMU hat etwa 5ms
 Verzögerung, weder konstant noch spezifiziert, das sind 300° bei 10 000rpm.
@@ -109,32 +109,32 @@ Verzögerung, weder konstant noch spezifiziert, das sind 300° bei 10 000rpm.
 ## Was die Messung braucht
 
 Die Messung benötigt einen Beschleunigungssensor und optional einen
-Indexsensor. Der Auswuchtknoten trägt beide ([Die Sensorknoten](Nodes-de.md),
-"Der Auswuchtknoten"): eine Achse eines ADXL335 oder ADXL337 und ein Modul
+Indexsensor. Das Auswuchtmodul trägt beide ([Die Sensormodule](Nodes-de.md),
+"Das Auswuchtmodul"): eine Achse eines ADXL335 oder ADXL337 und ein Modul
 TCRT5000 an einem ESP32-C6, an eigener Zelle, mit einem Bericht über
 Bluetooth LE alle 250ms. Ein Bericht enthält die Drehzahl, die Amplitude von
 1x in mg und ihre Phase ab dem Index, die Amplituden von 2x und der
-Blattfrequenz, den Effektivwert, eine Güte und Flags. Ohne Index nimmt der
-Knoten die Drehzahl über seine Characteristic CONTROL und meldet nur die
+Blattfrequenz, den Effektivwert, eine Güte und Flags. Ohne Index nimmt das
+Modul die Drehzahl über seine Characteristic CONTROL und meldet nur die
 Amplitude.
 
-## Messen mit dem Auswuchtknoten
+## Messen mit dem Auswuchtmodul
 
-Der Auswuchtknoten misst nur. Er steuert keinen Ausgang, sein Verlust bei
+Das Auswuchtmodul misst nur. Es steuert keinen Ausgang, sein Verlust bei
 ARMED ist kein Fehler, und seine Tasten gehen auch bei ARMED.
 
-1. SETUP > WIRELESS > AUSWUCHTKNOTEN: Auswuchtknoten EIN, dann Knoten
+1. SETUP > WIRELESS > AUSWUCHTMODUL: Auswuchtmodul EIN, dann Modul
    suchen (10s, nur bei SAFE: eine Suche bei ARMED wird abgelehnt, und das
-   Schalten auf ARMED beendet eine laufende). Knoten suchen öffnet SEARCH
+   Schalten auf ARMED beendet eine laufende). Modul suchen öffnet SEARCH
    ([Bildschirme](Screens-de.md#wireless-search)), das die gefundenen
-   Knoten, `rcbench-bal-XXXX`, am Ende der Suche listet; Gebundener Knoten
-   öffnet es mit der letzten Liste. Tippen auf einen Knoten und BINDEN
-   binden ihn und behalten ihn über einen Neustart. Knotenakku zeigt die
+   Module, `rcbench-bal-XXXX`, am Ende der Suche listet; Gebundenes Modul
+   öffnet es mit der letzten Liste. Tippen auf ein Modul und BINDEN
+   binden ihn und behalten ihn über einen Neustart. Modulakku zeigt die
    Zelle aus den
-   STATUS-Paketen, die der Knoten neben seinen Berichten sendet.
+   STATUS-Paketen, die das Modul neben seinen Berichten sendet.
 2. Blattzahl und Rotorart auf BALANCE oder auf MOTOR & ESC > WUCHTEN
    einstellen; beide Bildschirme zeigen dieselbe Zahl und denselben Rotor.
-   Das Panel schreibt die Blattzahl an den Knoten (BLADES, am Knoten 1 bis
+   Das Panel schreibt die Blattzahl an das Modul (BLADES, am Modul 1 bis
    12).
 3. Testmasse (0.01g bis 20.00g, Vorgabe 0.50g) auf die Masse setzen, die
    für die Testläufe aufgeklebt wird. Eine nach den Läufen geänderte
@@ -142,7 +142,7 @@ ARMED ist kein Fehler, und seine Tasten gehen auch bei ARMED.
    CSV-Zeile.
 4. Auf MOTOR & ESC > WUCHTEN nennt die Schrittzeile die nächste Handlung,
    und die zu drückende Taste ist grün
-   ([Bildschirme](Screens-de.md#wuchten-die-läufe-des-auswuchtknotens)).
+   ([Bildschirme](Screens-de.md#wuchten-die-läufe-des-auswuchtmoduls)).
    2 LÄUFE (braucht die Indexmarke) oder 4 LÄUFE wählen. Den Motor mit festem Gas laufen lassen. REFERENZ drücken: das
    Panel mittelt die nächsten 8 Berichte, 2s. Anhalten, die Testmasse auf
    Linie mit Blatt 1 aufkleben, mit gleichem Gas laufen lassen und TEST 0°
@@ -157,9 +157,9 @@ ARMED ist kein Fehler, und seine Tasten gehen auch bei ARMED.
    Ergebnis. BALANCE zeigt dasselbe HINZUFÜGEN und WO und markiert die
    Stelle am Rotor.
 
-![BALANCE mit verbundenem Auswuchtknoten](img/de/balance-node.png)
+![BALANCE mit verbundenem Auswuchtmodul](img/de/balance-node.png)
 
-Der Reiter WUCHTEN mit verbundenem Knoten:
+Der Reiter WUCHTEN mit verbundenem Modul:
 
 | Zeile | Zeigt |
 | --- | --- |
@@ -171,15 +171,15 @@ Der Reiter WUCHTEN mit verbundenem Knoten:
 
 Ein Bericht, der älter als 1000ms ist (4 Berichtsperioden), zeigt in jedem
 Messwert `--`, nie einen alten Wert. Eine abgerissene Verbindung bei
-Auswuchtknoten EIN und gebundenem Knoten zeigt dasselbe `--` und behält
+Auswuchtmodul EIN und gebundenem Modul zeigt dasselbe `--` und behält
 HINZUFÜGEN und WO der aufgenommenen Läufe, auf BALANCE und auf
 MOTOR & ESC > WUCHTEN. Das Modell und SIMULIERT erscheinen nur bei
-Auswuchtknoten AUS oder ohne gebundenen Knoten.
+Auswuchtmodul AUS oder ohne gebundenes Modul.
 
 Ein neuer Bericht zeichnet auf dem Reiter WUCHTEN die vier Werte der
-Messzeilen neu und sonst nichts; eine neue Korrektur oder ein Knoten, der
+Messzeilen neu und sonst nichts; eine neue Korrektur oder ein Modul, das
 kommt oder geht, zeichnet den Bildschirm neu. Die Reiter PRÜFGESTELL und
-FLUGMODELL übernehmen nichts vom Knoten.
+FLUGMODELL übernehmen nichts vom Modul.
 
 Das Gütewort ist das erste zutreffende, von oben nach unten:
 
@@ -189,7 +189,7 @@ Das Gütewort ist das erste zutreffende, von oben nach unten:
 | `ÜBERSTEUERT` | ein ADC-Wert am Ende seines Bereichs |
 | `DREHZAHLBEREICH` | No-Index-Modus: die geschriebene Drehzahl ergibt eine Umdrehung außerhalb des Bereichs |
 | `INDEX VERLOREN` | die längste Umdrehung verging ohne Indexflanke |
-| `DREHZAHL NÖTIG` | keine Drehzahl geschrieben, und zwei Spitzen sind die Harmonische der jeweils anderen (`RCNODE_BF_AMBIG`, [der ADXL345-Knoten](Nodes-adxl345-de.md#aktuelle-einschränkungen)): Drehzahl eintippen oder vom ESC nehmen |
+| `DREHZAHL NÖTIG` | keine Drehzahl geschrieben, und zwei Spitzen sind die Harmonische der jeweils anderen (`RCNODE_BF_AMBIG`, [das ADXL345-Modul](Nodes-adxl345-de.md#aktuelle-einschränkungen)): Drehzahl eintippen oder vom ESC nehmen |
 | `KEIN INDEX` | No-Index-Modus ohne gezählte Umdrehung |
 | `KEINE UMDREHUNG` | keine Umdrehung gezählt |
 | `EINSCHWINGEN` | weniger als 2 Umdrehungen hinter der Güte |
@@ -199,14 +199,14 @@ Das Gütewort ist das erste zutreffende, von oben nach unten:
 | `SCHLECHT n%` | unter 70% |
 
 **Ohne Index.** Nach 2 Berichten in Folge ohne Indexflanke schreibt das
-Panel höchstens alle 250ms die Drehzahl des Prüfstands an den Knoten (RPM),
+Panel höchstens alle 250ms die Drehzahl des Prüfstands an das Modul (RPM),
 aus der Telemetrie des ESC oder vom Phasenabgriff, und wieder 0 mit dem
 ersten Bericht mit Flanke. Ein simulierter Prüfstand liefert keine
 Drehzahl. Die Vier-Lauf-Methode braucht nur die Beträge und geht in diesem
 Modus; die Zwei-Lauf-Methode lehnt einen Bericht ohne Index ab.
 
 **Ein Lauf bricht sofort ab** bei 1000ms ohne Bericht, einem Bericht, den
-der Knoten als unbrauchbar kennzeichnet, einem Bericht ohne Index (zwei
+das Modul als unbrauchbar kennzeichnet, einem Bericht ohne Index (zwei
 Läufe) oder einer Drehzahl mehr als 5% neben dem ersten Bericht des Laufs.
 Die unbrauchbaren Berichte, in der Reihenfolge, in der das Wort gewählt
 wird:
@@ -230,21 +230,21 @@ sie fertig ist, und eine neu aufgenommene Referenz lässt jeden Testlauf
 abbrechen, der mehr als 5% von ihrer Drehzahl abweicht. Seine Taste zeigt den Grund;
 erneut drücken.
 
-**Die Läufe gehören zu einem Knoten und einem Rotor.** LÖSCHEN leert alle
+**Die Läufe gehören zu einem Modul und einem Rotor.** LÖSCHEN leert alle
 Läufe, und ebenso jede dieser Änderungen, mit HINZUFÜGEN und WO: die
 andere Methode (2 LÄUFE oder 4 LÄUFE), BLÄTTER, PROPELLER oder EDF,
-Auswuchtknoten AUS oder EIN, ein Knoten mit anderer Adresse gebunden und
-ein Neustart des Knotens. Einen Neustart des Knotens erkennt das Panel bei
-jedem Verbindungsaufbau: die Uhr des Knotens in INFO liegt mehr als 2s
+Auswuchtmodul AUS oder EIN, ein Modul mit anderer Adresse gebunden und
+ein Neustart des Moduls. Einen Neustart des Moduls erkennt das Panel bei
+jedem Verbindungsaufbau: die Uhr des Moduls in INFO liegt mehr als 2s
 neben dem Stand, den die Uhr des letzten Berichts und die seither
-vergangene Zeit des Panels ergeben. Ein Update des Knotens auf UPDATES,
-das installiert, startet ihn mit seinem neuen Image neu, und die
+vergangene Zeit des Panels ergeben. Ein Update des Moduls auf UPDATES,
+das installiert, startet es mit seinem neuen Image neu, und die
 Verbindung, die zurückkommt, erkennt diesen Neustart, seine Läufe leeren
 sich also; ein Update, das ohne Installation endet, startet nichts neu und
-behält sie, da das Halten des Updates Auswuchtknoten EIN lässt. Ein
+behält sie, da das Halten des Updates Auswuchtmodul EIN lässt. Ein
 Neustart des Panels beginnt ohne Läufe. Eine abgerissene Verbindung und ein erneutes Verbinden desselben
-Knotens behalten die Läufe, und ein Entbinden behält sie, bis ein anderer
-Knoten gebunden wird. Der Reiter BALANCE folgt keinem Motor- oder
+Moduls behalten die Läufe, und ein Entbinden behält sie, bis ein anderes
+Modul gebunden wird. Der Reiter BALANCE folgt keinem Motor- oder
 ESC-Profil, und ein Profilwechsel behält die Läufe.
 
 **Die CSV-Zeile.** `BENCH/BALANCE/BALANCE.CSV` erhält in einer neuen Datei
@@ -259,21 +259,21 @@ oder gezogene Karte abgeschnittene Zeile, erhält vor der nächsten Zeile
 ein Zeilenende, so beginnt die nächste Zeile eine eigene.
 
 **Die Verbindung.** Das Panel liest INFO, sobald die Verbindung steht, und
-übernimmt Berichte nur von einem Knoten, dessen INFO die Rolle Auswuchten
-und Protokoll 1 nennt. Eine Suche listet einen Knoten nach der Rolle in
+übernimmt Berichte nur von einem Modul, dessen INFO die Rolle Auswuchten
+und Protokoll 1 nennt. Eine Suche listet ein Modul nach der Rolle in
 seinen Herstellerdaten, nie nach dem Namen allein; der Name kommt aus dem
 Advertising oder der Scan Response. Die Zelle kommt aus den
-STATUS-Paketen, die der Knoten auf STREAM sendet; die Characteristic
+STATUS-Paketen, die das Modul auf STREAM sendet; die Characteristic
 STATUS bleibt für ein Telefon, das Panel liest sie nicht.
 CONTROL-Schreibzugriffe (BLADES, RPM) liegen mindestens 250ms auseinander,
 so bleibt auf demselben Funk Platz für ein Dial. Einrichtung,
-Blattumrechnung und beide Platzierungsanleitungen funktionieren ohne den
-Knoten.
+Blattumrechnung und beide Platzierungsanleitungen funktionieren ohne das
+Modul.
 
 ## Drei Läufe ohne Index
 
-Der ADXL345-Knoten ([Der ADXL345-Auswuchtknoten](Nodes-adxl345-de.md)) hat
-keinen Index: Er misst den Betrag von 1x, nicht seinen Winkel. Bei einem
+Das ADXL345-Modul ([Das ADXL345-Auswuchtmodul](Nodes-adxl345-de.md)) hat
+keinen Index: Es misst den Betrag von 1x, nicht seinen Winkel. Bei einem
 Zweiblattpropeller (BLADES 2) findet 3 LÄUFE das Blatt und die Masse allein
 aus Beträgen, mit einem Klebestreifen als Testmasse:
 
@@ -291,7 +291,7 @@ sie sind, und das Blatt, dessen Lauf leiser war. Die Zeile darunter zeigt
 den Standardfehler des Verhältnisses und den Teil der Unwucht quer zu den
 Blättern, `+/-0.12x; 45mg quer bleiben`: Eine Masse auf einem Blatt
 erreicht ihn nicht; eine Masse an der Nabe oder an der Vorder- oder
-Hinterkante eines Blatts erreicht ihn. Von einem Knoten ohne Skala
+Hinterkante eines Blatts erreicht ihn. Von einem Modul ohne Skala
 (Beträge in ADC-Zählwerten) steht der Teil quer in Zählwerten
 (`+/-0.12x; 45 Werte quer bleiben`), und es gibt kein Ziel; die Masse steht
 in jedem Fall in g.

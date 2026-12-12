@@ -17,7 +17,9 @@
  * SERVO PWM protocol, whose home tag comes back to the function screen
  * (ui_router.c's openers).  The choice is SET_SERVO_TARGET, as
  * OUTPUTS' SERVO TESTER rows set it: on the carrier through
- * prog_choice_pick().  Under the TARGET lock -- ARMED or asked to arm, a
+ * prog_choice_pick().  While SERVO NODE is ON the list adds the node's S1
+ * to S9 (servo_node_target.h), a 3 x 3 grid right of the local entries.
+ * Under the TARGET lock -- ARMED or asked to arm, a
  * sweep, a run, a programmer holding a port -- the button is grey and a
  * tap names the lock in the alert band.
  *
@@ -30,7 +32,9 @@
 #include "out_bind.h"
 #include "outputs_screen.h"
 #include "prog5v_box.h"
+#include "port_ref.h"
 #include "prog_choice.h"
+#include "servo_node_target.h"
 #include "settings.h"
 #include "ui_footer.h"
 #include "ui_screen.h"
@@ -55,6 +59,14 @@ const char *svs_fn_name(servo_fn_t fn)
 
 bool svs_port_line(char *out, size_t n)
 {
+    /* A node target names itself, in the warning colour while ARM is
+     * refused on it: never the local outputs the drive reports. */
+    const unsigned k = servo_node_target();
+    port_ref_t r;
+    if (k != 0u && port_ref_node(k, &r)) {
+        (void)port_ref_compact(&r, out, n);
+        return servo_node_target_arm_refusal() != NULL;
+    }
     return servo_target_line(out, n, s.drive_target, s.drive_pin, s.drive_pwm,
                              s.pins, s.pin_proto, s.pins_known);
 }
@@ -223,12 +235,49 @@ void port_list_open(void)
             s.ch.refused = (uint16_t)(s.ch.refused | (1u << (s.ch.count - 1)));
         }
     }
+    /* The node's S1 to S9 while SERVO NODE is ON, each by its compact
+     * name; one the node cannot take now is refused, its reason on a tap. */
+    for (unsigned k = 1u; servo_node_target_listed()
+                          && k <= PORT_REF_NODE_PORTS; ++k) {
+        port_ref_t r;
+        char label[16];
+        (void)port_ref_node(k, &r);
+        (void)port_ref_compact(&r, label, sizeof(label));
+        choice_add(label, port_ref_to_target(&r));
+        if (servo_node_target_refusal(k, NULL, 0u)) {
+            s.ch.refused = (uint16_t)(s.ch.refused | (1u << (s.ch.count - 1)));
+        }
+    }
     servo_invalidate();
     ++s.ctrl_rev;
 }
 
+void port_list_refused(int value, const char *label)
+{
+    char why[96];
+    const unsigned k = port_ref_target_node(value);
+    if (k != 0u && servo_node_target_refusal(k, why, sizeof(why))) {
+        ui_router_set_alert(why);
+        return;
+    }
+    ui_router_set_alert(label);
+}
+
 void port_list_pick(int value)
 {
+    const unsigned k = port_ref_target_node(value);
+    if (k != 0u) {
+        if (!svs_press_held()
+            && !servo_node_target_pick(k, prog_choice_locked())) {
+            char why[96];
+            ui_router_set_alert(servo_node_target_refusal(k, why, sizeof(why))
+                                    ? why
+                                    : TR(OUT_PORT_LOCKED));
+        }
+        ++s.fp_rev;
+        servo_invalidate();
+        return;
+    }
     if (value < 0 || value > (int)LINK_PG_PORTS_MAX || prog_choice_locked()
         || svs_press_held()) {
         return;

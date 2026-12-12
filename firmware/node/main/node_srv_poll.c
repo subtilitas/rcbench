@@ -91,9 +91,18 @@ void node_srv_view_forget(node_srv_view_t *v, uint32_t need)
     memset(v->chan_cfg, 0, sizeof v->chan_cfg);
     memset(v->prog, 0, sizeof v->prog);
     v->read_rows = 0u;
+    v->stale_rows = 0u;
     v->absent_rows = 0u;
     v->need_rows = need;
     ++v->id_gen;
+}
+
+void node_srv_view_took_row(node_srv_view_t *v, node_srv_row_t row)
+{
+    if (row >= 0 && row < NODE_SRV_ROWS) {
+        v->read_rows |= 1u << (unsigned)row;
+        v->stale_rows &= ~(1u << (unsigned)row);
+    }
 }
 
 bool node_srv_has_pass(uint16_t hardware, uint16_t minor, uint32_t absent)
@@ -160,6 +169,18 @@ bool node_srv_poll_due(const node_srv_poll_t *p, node_srv_row_t row,
     }
     return !p->taken[row]
            || mstime_elapsed(now_ms, p->last_ms[row], period_of(row, fast));
+}
+
+node_srv_row_t node_srv_poll_urgent(const node_srv_poll_t *p, uint32_t now_ms,
+                                    bool fast)
+{
+    if (node_srv_poll_due(p, NODE_SRV_ROW_CONTROL, now_ms, fast)) {
+        return NODE_SRV_ROW_CONTROL;
+    }
+    if (node_srv_poll_due(p, NODE_SRV_ROW_STATUS, now_ms, fast)) {
+        return NODE_SRV_ROW_STATUS;
+    }
+    return NODE_SRV_ROW_NONE;
 }
 
 void node_srv_poll_taken(node_srv_poll_t *p, node_srv_row_t row,

@@ -146,6 +146,8 @@ static void take_win(srv_win_t *m, const rcnode_srv_win_t *w, uint32_t now_ms)
     }
     m->win = *w;
     m->win_ms = now_ms;
+    m->ring[m->wins % SRV_WIN_RING].win = *w;
+    m->ring[m->wins % SRV_WIN_RING].ms = now_ms;
     m->have_win = true;
     ++m->wins;
     if ((uint32_t)(now_ms - m->sec_ms) >= 1000u) {
@@ -166,9 +168,9 @@ bool srv_win_take(srv_win_t *m, const rcnode_pkt_t *p, uint32_t now_ms)
         return true;
     }
     if (p->hdr.type == RCNODE_T_SRV_PASS) {
-        m->pass = p->u.srv_pass;
-        m->pass_ms = now_ms;
-        m->have_pass = true;
+        m->pst = p->u.srv_pass;
+        m->pst_ms = now_ms;
+        m->have_pst = true;
         return true;
     }
     return false;
@@ -187,6 +189,25 @@ bool srv_win_fresh(const srv_win_t *m, uint32_t now_ms)
 {
     return m != NULL && m->have_win
            && (uint32_t)(now_ms - m->win_ms) < SRV_WIN_STALE_MS;
+}
+
+const srv_win_rec_t *srv_win_next(const srv_win_t *m, srv_win_cursor_t *c)
+{
+    if (m == NULL || c == NULL) {
+        return NULL;
+    }
+    if (c->since_ms != m->since_ms || c->seen > m->wins) {
+        c->since_ms = m->since_ms;   /* another stream: from its start */
+        c->seen = 0u;
+    }
+    if (m->wins - c->seen > SRV_WIN_RING) {
+        c->missed += m->wins - c->seen - SRV_WIN_RING;
+        c->seen = m->wins - SRV_WIN_RING;
+    }
+    if (c->seen == m->wins) {
+        return NULL;
+    }
+    return &m->ring[c->seen++ % SRV_WIN_RING];
 }
 
 void srv_win_reset_peaks(srv_win_t *m)

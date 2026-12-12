@@ -18,14 +18,19 @@ history is in git.
   count again; the rule ends with its stop and with the link.
 - The servo node takes a central's throttle: SRV_THR (0x20, 6 bytes: seq,
   THROTTLE 0 to 10000, the throttle outputs it drives). The node takes it
-  only while ARMED with the throttle among its roles and only when the
+  only while ARMED with the throttle among its roles, only from a central
+  whose own link took a hold on the node's card (an ARM kept across a
+  disconnect by `srv ka on` is refused, NO PANEL 1), and only when the
   outputs named are exactly the ones its IOmcu drives as throttles
-  (throttle slots and DShot programming ports); a
+  (throttle slots, a slot counting when any channel of its range has the
+  throttle role, and DShot programming ports), read again after every
+  tunnel WRITE to a binding page; a
   repeated seq is not taken. A THROTTLE 150ms old is written as 0 and the
   zero is latched: later values other than 0 are not written until a
   THROTTLE of 0, the next ARM or the link's end, and the servo frame sets
   flag 0x0100 meanwhile. A verdict that changes is named once in the
-  channel stream's op fields (NOT ARMED 11, NOT THROTTLE 12, THR AGED 13).
+  channel stream's op fields (NO PANEL 1, NOT ARMED 11, NOT THROTTLE 12,
+  THR AGED 13).
 - The servo node reads IOmcu pages for a central at a period: SRV_SUB
   (0x21, 6 bytes: slot 0 to 3, page, offset, count 1 to 32 with offset +
   count 32 at most, period 1 to 20
@@ -49,6 +54,28 @@ history is in git.
   their _HI pages, PROG) is read every 1000ms; its timeouts are no error,
   it goes stale at 2500ms. The link code runs over it unchanged through a
   batch port (`link_batch_port()`): one job per call.
+- One bench state across the panel's IOmcu and the servo node's
+  (`shared/safety/bench_pair.c`, `firmware/panel/main/panel_pair.c`).
+  Every ARM of the node goes through it, whoever asks: one SRV_ARM a 2s
+  hold, the node first, the local arm after the node's ARMED, a node
+  ARMED while the local bench is ARMED refused (`DISARM FIRST`), a local
+  run added to a node ARMED alone. The node's card is given up at 11000ms.
+  Every switch to SAFE takes both in one control-task pass. A STOP, PANEL
+  LOST, IOmcu loss, ARM FAILED, trip or fault on the node while it drives,
+  and a node ARMED without the panel's ARM, are errors of the panel: STOP
+  latched, every output off. The arm chip reads `ARMED MOTOR + NODE`,
+  `ARMED NODE`, `CONFIRM ON NODE` and `NODE LOST` from the node's frame.
+  A run's rail and ports go on after both IOmcus are ARMED, never over
+  6000mV, and must read RUN under 3000ms after the acknowledged ON; a
+  measuring run's channel packets may come late (150ms, 250ms at 10 a
+  second) once in 10000ms. The panel sends SRV_ACCEPT (0x23) for the
+  node's accept card. SAFE NODE acts on its press for every contact and
+  ends an ARM hold of another contact. A SAFE bench with the node's rail
+  or a port on reads `NODE RAIL ON` or `NODE PORT ON`.
+- `hardware/mechanical/models/parts/kst_a20_4515.step`: the KST A20-4515
+  servo measured in KST's STEP file, with its print, 8 screws, 3 wires and
+  plug (98 solids, 122.3 x 20.0 x 46.0mm), and its render
+  `renders/parts/kst_a20_4515.png`.
 - The servo node runs a central's link frames on its IOmcu: the page
   tunnel. SRV_TUN (0x1F, 6 + 13n bytes, up to 18 frames, 240 bytes) is
   answered on STREAM by `RCNODE_T_SRV_TANS` (0x54, 9 + 13n bytes, 243 at
@@ -62,12 +89,22 @@ history is in git.
   SRV_POWER's ON rule; reads need a link that took a hold on the node's
   card. An SRV_TUN counts as a KEEPALIVE with its STOP flag; a batch
   that carries the flag never runs, and every STOP ends the batch in
-  flight. CONTROL's 50ms write goes before the next frame when due.
+  flight. CONTROL's 50ms write and a due STATUS read (50ms while an ARM waits)
+  go before the next frame.
   `RCNODE_PKT_LONG` is 243 bytes.
 - The servo node's ACCEPT card: SRV_ACCEPT (0x23) opens it as `ACCEPT
   THIS PANEL`, `ARMS NOTHING`, `HOLD 2s: ACCEPT` (German `PANEL
   ANNEHMEN`). Its 2s hold accepts the link and ends a STOP or PANEL LOST
   latch without arming; the frame sets flag 0x0080 while it waits.
+- SERVO's PORT list names the servo node's ports `NODE S1` to `NODE S9`
+  (German `MODUL S1` to `MODUL S9`) while SERVO NODE is ON, as 3 x 3 keys
+  right of the local entries. A pick needs a linked node on board 4 and
+  sets SERVO TESTER to values 5 to 13; otherwise the key is grey and a tap
+  names the reason. A node target reads `NODE S3` in the warning colour
+  and refuses ARM with the reason; it never falls back to the local
+  outputs. Node ports have a compact name (`NODE S3`, 8 characters at
+  most) and a full one with the node board's GPIO (`SERVO NODE S3 GPIO
+  18`, 21 characters at most).
 - The servo node streams every channel to a central and takes the panel's
   channel writes. After SRV_WINREP (0x19) it sends `RCNODE_T_SRV_WIN`
   (0x52, 124 bytes) every 50ms, or 100ms with 2 steps: per channel S1 to
@@ -83,7 +120,8 @@ history is in git.
   peaks are taken on any link; a raise needs SRV_POWER's ON rule and, with
   the rail on, the central's hold flag; a SOURCE other than OFF needs a
   SAFE bench; a CMD reaches BENCH channels only, once CHAN_CFG and
-  CHAN_CFG_HI are read, and is not written after 150ms. After a SOURCE
+  CHAN_CFG_HI are read, and no frame of it, first or later, nor a
+  retry, goes after 150ms. After a SOURCE
   that is not taken whole the next SOURCE waits for a new PASS read. `RCNODE_CTL_MAX` is 19 bytes.
 - The panel's servo node client asks for the stream once a link, sends
   SRV_KAT to a node that took it and SRV_KA to one built before, joins the
@@ -91,14 +129,48 @@ history is in git.
   offset and the notification's number), and keeps the model the
   SERVO NODE screens read (`shared/ui/srv_win.c`): freshness, gaps by the
   packet number, packets a second, the round trip and per-channel peaks.
+  Its lost count follows STREAM's seq across frames, SRV_PW, windows and
+  PASS counts.
   A stream 300ms old while the node is ARMED is one error, REMOTE SERVO
   NODE LOST WHILE ARMED: SAFE and every output off. An ARM owed is
-  dropped when the stream goes stale before it is sent. Rail, port, set point,
+  dropped when the stream goes stale before it is sent. A change of the
+  stream's rate that times out goes again. Rail, port, set point,
   source, peak and command writes are owed for the screens; every OFF goes
   before the KEEPALIVE and again after a timed-out write, and a stop of
   the panel drops every ON still owed. The 20 packets a
   second over the radio (plan measurement M1) and the round trip (M2) are
   not measured on hardware.
+- SERVO NODE, the ninth tile of the SERVO hub: the servo node's 9
+  channels, its rail and its 9 port switches over Bluetooth LE, in the
+  tabs CHANNELS, PASS and POWER, with a rail strip and the node's live
+  outputs in the footer. A row opens its channel view with the last 10s
+  of current and pulse. RAIL ON, a port's ON, ACTIVE PORTS ON, a raise of
+  the set point while the rail is on (0.80V to 8.40V) and ARM are 2s
+  holds; RAIL OFF, PORT OFF, ALL PORTS OFF and DISARM act on the press,
+  also as a second finger; a source changes with a tap while the node is
+  SAFE. A figure older than 300ms reads `--`. The node's refusals show as
+  notices. The stream runs at 20 packets a second while the screen is on
+  top and at 10 otherwise; the panel asks for the rail packet
+  (SRV_PWREP) the first time the screen is open on a link. A rail trip on
+  the node's frames sends SAFE, the rail's OFF and an OFF for every port
+  wanted or on, and shows an alert on any screen. Leaving the screen
+  switches the node to SAFE.
+- SERVO NODE's GRAPH tab: 9 tiles, one trace a channel of current, pulse
+  in and out, or port voltage over 10s (200 buckets of 50ms) or 60s (200
+  of 300ms), each tile on its own scale (1A, 2A, 3A, 5A or 10A) or one for
+  all 9, with the present value and the peak; RESET PEAKS; a tile opens its
+  channel view. Time follows the window numbers, so a window the radio
+  lost breaks the trace and is not drawn across. The panel keeps the last
+  8 window packets, so a slow frame loses none.
+- SERVO NODE's LOG tab and `RSRVnnn.CSV`: one row a window packet, 57
+  columns (`time (ms)`, `window`, `state`, and per channel source, OUT µs,
+  IN µs, mean mA, max mA, mean mV). An auto log runs while the node is
+  ARMED and Auto logs is ON, in Auto log folder; START LOG writes a manual
+  log to User log folder until STOP LOG, which acts on the press. GAPS
+  counts the window numbers missing. No card, a full card and a failed
+  write are handled as for a run's file. GRAPH opens the last log in LOGS,
+  which matches the file to its own preset (S1 to S4's current over time).
+  LOGS reads files of up to 64 columns (32 before).
 
 - The servo node takes two control writes for a central that switches the
   rail itself, such as the Android app: SRV_PWREP (0x17, 1 byte) starts
@@ -116,7 +188,31 @@ history is in git.
   asker reads its end. A central's ON needs an ARM held on the node's card on
   its own link; the console's `srv ka on` never stands in for it, while it
   stands or after, and the card's acceptance ends with the central's link.
-
+- Models for the aerobatic model's films, in `hardware/mechanical/models/`:
+  `casing/kst_x10_holder.step` and `.stl`, a tray the bench stands in with
+  a tower that holds a KST X10 for the intake run (printed, PETG);
+  `parts/gm861s.step`, the GM861S QR scanner module, and
+  `parts/gm861s_lead.step`, its 300 lead to the panel's P3;
+  `parts/servo_extension_jr_1000.step`, a 1000 JR extension lead from J1
+  (PROG PORT) or J2 to a servo in the model. Renders in
+  `hardware/mechanical/renders/`.
+- `hardware/mechanical/models/`: the ADXL345 balance node
+  ([Nodes-adxl345](docs/Nodes-adxl345.md)) in the Extra 2m model for
+  propeller balancing. Printed parts, STEP and STL:
+  `casing/balance_sensor_case` and `balance_sensor_lid` (the GY-291
+  breakout, screwed to the firewall's back face between the 4 motor
+  standoffs with 2 screws ST2.2 x 6.5, X across the shaft),
+  `casing/balance_node_case` and `balance_node_lid` (black: ESP32-C6-Zero,
+  CD42 module and a 300mAh cell, loose on the battery tray). A Cat 5e
+  lead of 4 twisted pairs joins them, soldered at both ends; a wire from
+  the C6's USB VBUS to the CD42's VIN charges the cell over USB.
+  `parts/balance_node_extra_2m.step` places all of it in the frame of
+  `extra_2m.step`. Boards and cells: `pcb/gy291_adxl345` (generic),
+  `parts/lipo_602030_300mah`.
+- `hardware/mechanical/models/parts/propeller_21x10e.step`: the Extra 2m
+  model's 21 x 10in propeller in detail, the blade from APC's published
+  geometry (mean of its 20x10E and 22x10E scaled to 21in), in the frame
+  of `extra_2m.step`.
 - The rsn9 carrier (board 4) passes the receiver inputs IN1 to IN9 through
   to the servo outputs S1 to S9, as board 3 does: link protocol 4.46
   serves PASS (0x41) and PASS_STAT (0x42) on board 4 with board 3's
@@ -224,6 +320,48 @@ history is in git.
 
 ### Changed
 
+- `hardware/mechanical/models/parts/extra_2m.step`: the 5 servos are the
+  KST A20-4515 (`parts/kst_a20_4515.step` without its lead) in mounts,
+  tray and blocks cut to its case; 633 solids instead of 343, 56.3MB;
+  6098g, CG 155.9 behind the wing root's leading edge. Renders
+  `renders/parts/extra_2m_*.png` redrawn.
+- `hardware/mechanical/models/parts/extra_2m.step`: the propeller is the
+  detailed `propeller_21x10e`, its hub seated on the spinner backplate
+  (hub middle at x -466.35 instead of -484), on the prop adapter's shaft
+  with an M10 nut and washer; the spinner's blade openings move with
+  it; 343 solids instead of 341. `parts/propeller_21x10e.step` moves
+  with the hub. Renders `renders/parts/extra_2m_*.png` redrawn.
+- CI gives the host suite coverage job 30min, not 20min, and the cppcheck
+  job 45min, not 30min. On 2026-12-12 coverage ran 15min to over 20min and
+  cppcheck 7min to over 30min on GitHub's runners.
+- The ADXL345 balance node runs its SPI bus at 2MHz, not 5MHz, the lowest
+  clock the data sheet gives for the 3,200Hz rate. The sensor lead may be up
+  to 50cm of twisted-pair Ethernet cable (Cat 5e), with SCLK and SDO each
+  twisted with a ground; before, 10cm or shorter.
+- German UI, docs, web help, web flasher and privacy notice say Modul for
+  node: Leistungsmodul, Auswuchtmodul, Winkelmodul, Servomodul,
+  Anzeigemodul, MODUL SUCHEN, Modulakku, the WIRELESS tile
+  `IMU, DIAL, MODULE, DRUCKER`. The German wiki anchors follow the
+  headings (`#das-winkelmodul-als-winkelquelle`,
+  `#wireless-das-leistungsmodul`). English text keeps node.
+- The German pronunciation page `sprechtext/` moved to the private Videos
+  repository, which publishes it at
+  <https://subtilitas.github.io/Videos/sprechtext/>. The Pages site of
+  rcbench no longer has a `sprechtext/` folder.
+
+- Video tools moved to the private videos repository: `tools/make_video.py`,
+  `tools/video/`, `tools/video_audio.py`, `video_board.py`, `video_cad.py`,
+  `video_check.py`, `video_scope.py`, `video_tap.py`, `video_voice.py`,
+  `make_thumb.py`, `intro_check.py`, `gen_intros.py`, their tests and
+  `test/host/video_rauto.c`. The host renderers keep their
+  `RCBENCH_VIDEO_*` inputs, which those tools use. The tool tests install
+  no numpy.
+- `hardware/mechanical/models/parts/extra_2m.step`: the canopy is a
+  removable hatch (frame cut from the top skin, plywood doubler, 2 steel
+  dowels at the front, a spring latch at the rear, rails, a dowel socket
+  and a latch keeper) and the cowl is held by 3 M3 button head screws
+  with washers in T-nuts on a plywood ring on the firewall; 341 solids
+  instead of 315. Renders `renders/parts/extra_2m_*.png` redrawn.
 - The angle node's home hides ZERO and SETUP. On the round 1.85 a tap
   anywhere shows them; on the C6-1.47 a 5s hold does, with a bar of its
   progress, and a release before 5s cancels it. The touch that shows them
@@ -2979,7 +3117,7 @@ to #908, #910 to #927, #930, #931, #933 and #934.
   path checks that one storyboard. The storyboard `minircbench-build`
   and the 12 stills `mini-*.png` are in the MiniRcBench repository under
   `docs/video/`
-  ([Videos from storyboards](tools/video/README.md#commands)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md#commands)).
 - The panel image carries the IOmcu images only: 4,088,176 bytes in the
   release configuration; carrying the 0.23.16 C6, Dial and node images
   made it 3,413,248 bytes larger. The C6 radio's,
@@ -3190,7 +3328,7 @@ The entries below cover the 11 pull requests merged since v0.23.15: #893 to
   carrier and the RP2350-CAN come from their STEP models, the releases
   page and the ESP Web Tool from captures of the pages, and the copy onto
   the drive RP2350 runs on a drawn Windows desktop
-  ([Videos from storyboards](tools/video/README.md)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Storyboard `auto-rudder`: RUDDER AUTO setting a rudder's end points in 4
   steps, narrated, 300.77s. One 3D scene holds a wing slice with its flap,
   the IMU on double-sided gel tape, the M5Stack Dial in its base and the
@@ -3819,7 +3957,7 @@ The entries below cover the 7 pull requests merged since v0.23.13: #847,
   narrates a storyboard with the Kokoro text-to-speech model on the
   machine. `tools/video_cad.py` converts the case's STEP assembly into
   the model the opening of `features` shows
-  ([Videos from storyboards](tools/video/README.md)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Storyboard `rbmod-rework`: the rework of a rev 1 rbmod carrier in 4
   steps and 83s. A `board` scene draws a circuit board flat, with a net
   lit up, a track cut, a wire and a part soldered across two pads;
@@ -3827,19 +3965,19 @@ The entries below cover the 7 pull requests merged since v0.23.13: #847,
   draws, each module with the parts, prints and pin names of its spec
   under `hardware/kicad/modules/`. `--keep` keeps the captured parts per
   scene, so that a changed scene is captured alone; a kept part of
-  1024 bytes or less is captured again ([Videos from storyboards](tools/video/README.md)).
+  1024 bytes or less is captured again ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Music bed `beethoven-moonlight`: bars 1 to 4 of Ludwig van
   Beethoven's Sonata Op. 27 No. 2, first movement, as a loop of 17.76s:
   the triplets plucked over the bass octaves, then the chord of bar 5.
   The notes are read from the first edition (Vienna: Cappi, 1802). No
   storyboard uses it
-  ([Videos from storyboards](tools/video/README.md)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Music bed `bach-cello`: the Prelude of J. S. Bach's Suite No. 1 for
   cello solo, BWV 1007, 41 bars at 4s a bar, plucked over each bar's
   lowest note. The notes are those of the Mutopia Project's edition
   Mutopia-2018/01/19-517, which its typesetter placed in the public
   domain. `phase-tap` uses it
-  ([Videos from storyboards](tools/video/README.md)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Storyboard `phase-tap`: ESC STICK programming counted from the phase
   tap in 7 steps, narrated. `tools/video_tap.py` models the motor lead of
   a beeping ESC from the FlyDragon Lite 40A's measured beeps, simulates
@@ -3847,7 +3985,7 @@ The entries below cover the 7 pull requests merged since v0.23.13: #847,
   hold-off and the detector of `protocols/phase_tap/tone.c` on the
   simulated edges. A plot's time axis reads in s from 2s of width, and a
   circuit draws a zener diode
-  ([Videos from storyboards](tools/video/README.md#the-simulated-phase-tap)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md#the-simulated-phase-tap)).
 - Storyboard `hitec-precharge`: reading an open-drain answer on an
   RP2350 pin without a pull-up resistor, the Hitec D series PRECHARGE
   receive, in 6 steps, narrated, 348.67s, with no product named: a device that only pulls low, the 2.2kΩ
@@ -3859,7 +3997,7 @@ The entries below cover the 7 pull requests merged since v0.23.13: #847,
   writes the figure; its pad driver (50Ω), line capacitance (72pF), input
   threshold (1.1V) and servo output (37Ω) are fitted to the measured
   window of 40 to 213ns and to the captured pulse width of 280ns at 1.4V
-  ([Videos from storyboards](tools/video/README.md#the-simulated-signal-wire)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md#the-simulated-signal-wire)).
 - Storyboard `minircbench-build`: building a MiniRcBench in 10 steps,
   narrated, 505.57s. A `case` scene with the model `mini` draws the bench
   from its assembly, seats its components, shows stills on its display
@@ -3867,19 +4005,19 @@ The entries below cover the 7 pull requests merged since v0.23.13: #847,
   assembly with one node a component. A wire of a `board` scene can be
   `thin`, a `fit` of the kind `link` is a 0402 chip resistor taken off
   the board; the inset `latch` shows a contact leaving a 1.0mm plug
-  ([Videos from storyboards](tools/video/README.md)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Storyboard `dial`: bringing the M5Stack Dial into use in 7 steps and
   295.69s, narrated. A `case` scene with the model `dial` draws the
   Dial from its STEP model, shows its faces on the display and turns its
   knob; `tools/video_cad.py --solids` converts a STEP part with one mesh
   a solid. A storyboard's `dial_base` puts the Dial into its printed
   hand-held base; its parts, the ring nut, the cell, a foam pad and the
-  4 screws stand apart (`parts`) and the whole rolls over (`flip`) ([Videos from storyboards](tools/video/README.md)).
+  4 screws stand apart (`parts`) and the whole rolls over (`flip`) ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - Storyboard `rbmod-build`: building a rev 1 rbmod carrier and wiring
   the panel in 13 steps and 347.32s, narrated. A `board` scene mounts parts, shows solder
   joints and a cross-section card, and takes narration cues. Music bed
   `vivaldi-spring`; a storyboard's `music_gain` sets a bed's level
-  ([Videos from storyboards](tools/video/README.md)).
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
 - `imu_feed_angles()` in `shared/bench/imu.c`: one frame of another
   sensor's roll, pitch and yaw, in degrees, at a time in ms, through the
   same filter, still time, rate and stale time as a WitMotion angle frame

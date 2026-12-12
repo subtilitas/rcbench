@@ -6,11 +6,11 @@ order: 62
 
 # Wireless
 
-WIRELESS auf [SETUP](setup.md) enthält die Bluetooth-LE-Geräte (Low Energy) des Panels: die IMU (Inertial Measurement Unit) WitMotion BWT901CL, das M5Stack Dial, einen Drehknopf ohne Kabel, den Leistungsknoten, einen INA228 am XT60 des ESC, den Auswuchtknoten, den Etikettendrucker, einen Supvan T50M Pro, den Winkelknoten und den Servoknoten. Alle erreichen das Panel über den ESP32-C6 des Boards. Das erste IMU EIN, Dial EIN, Leistungsknoten EIN, Auswuchtknoten EIN, Winkelknoten EIN oder Servoknoten EIN startet Bluetooth LE bis zum Neustart des Panels. Die Einstellungen gelten und werden gespeichert wie andere SETUP-Werte.
+WIRELESS auf [SETUP](setup.md) enthält die Bluetooth-LE-Geräte (Low Energy) des Panels: die IMU (Inertial Measurement Unit) WitMotion BWT901CL, das M5Stack Dial, einen Drehknopf ohne Kabel, das Leistungsmodul, einen INA228 am XT60 des ESC, das Auswuchtmodul, den Etikettendrucker, einen Supvan T50M Pro, das Winkelmodul und das Servomodul. Alle erreichen das Panel über den ESP32-C6 des Boards. Das erste IMU EIN, Dial EIN, Leistungsmodul EIN, Auswuchtmodul EIN, Winkelmodul EIN oder Servomodul EIN startet Bluetooth LE bis zum Neustart des Panels. Die Einstellungen gelten und werden gespeichert wie andere SETUP-Werte.
 
 ## Die linke Liste
 
-Die linke, 220px breite Liste hat 7 Einträge: IMU, DIAL, AUSWUCHTKNOTEN, DRUCKER, WINKELKNOTEN, SERVOKNOTEN und LEISTUNGSKNOTEN. Jeder zeigt seinen Namen und seinen Zustand. Tippe auf einen Eintrag, um seine Einstellungen im 754px breiten rechten Bereich zu sehen. Die Liste funktioniert wie unter [Sensoren](setup-sensors.md#die-linke-liste): ein ausgeschalteter Eintrag zeigt nur seine Einschaltzeile und den Zustand `AUS`, jeder Eintrag behält seine Scrollposition, und die Rücksetztaste nennt den Eintrag, `DIAL ZURÜCKSETZEN`.
+Die linke, 220px breite Liste hat 7 Einträge: IMU, DIAL, AUSWUCHTMODUL, DRUCKER, WINKELMODUL, SERVOMODUL und LEISTUNGSMODUL. Jeder zeigt seinen Namen und seinen Zustand. Tippe auf einen Eintrag, um seine Einstellungen im 754px breiten rechten Bereich zu sehen. Die Liste funktioniert wie unter [Sensoren](setup-sensors.md#die-linke-liste): ein ausgeschalteter Eintrag zeigt nur seine Einschaltzeile und den Zustand `AUS`, jeder Eintrag behält seine Scrollposition, und die Rücksetztaste nennt den Eintrag, `DIAL ZURÜCKSETZEN`.
 
 ## Die IMU
 
@@ -54,7 +54,7 @@ Die Einstellungen:
 | Einstellung | Bereich | Vorgabe | Was sie tut |
 |---|---|---|---|
 | IMU | EIN, AUS | AUS | Bluetooth LE, die Verbindung zum gebundenen Sensor und sein Messwert; das erste EIN startet Bluetooth LE bis zum Neustart des Panels |
-| Winkelquelle | AS5600, IMU, NODE | AS5600 | woher die Servoläufe ihren Winkel nehmen ([Servo-Optionen](servo-settings.md)); NODE ist der Winkelknoten unten; auch bei ausgeschalteter IMU gezeigt, damit die Quelle ohne Einschalten der IMU auf den AS5600 zurückgeht |
+| Winkelquelle | AS5600, IMU, NODE | AS5600 | woher die Servoläufe ihren Winkel nehmen ([Servo-Optionen](servo-settings.md)); NODE ist das Winkelmodul unten; auch bei ausgeschalteter IMU gezeigt, damit die Quelle ohne Einschalten der IMU auf den AS5600 zurückgeht |
 | IMU-Achse | X, Y, Z | X | der Winkel, den die Servoläufe und RUDER lesen; `Z: 1° MIT MAGNETOMETER` |
 | IMU-Vorzeichen | +, - | + | `-` dreht diesen Winkel um |
 | IMU-Rate | 10Hz, 20Hz, 50Hz, 100Hz, 200Hz | 50Hz | die Frames des Sensors je Sekunde; nur bei einer Änderung gesendet, sie gilt, nachdem der Sensor aus- und wieder eingeschaltet wurde; ab Werk läuft der Sensor mit 10Hz, und `VERBUNDEN` zeigt die Rate, mit der er läuft |
@@ -122,147 +122,147 @@ Auf den Prüfstandsbildschirmen:
 | `GESTÖRT` | 500ms kein EVENT |
 | `DIAL VERLOREN` | 1000ms kein EVENT, oder die Trennung |
 
-## Der Leistungsknoten
+## Das Leistungsmodul
 
-![WIRELESS auf dem LEISTUNGSKNOTEN-Eintrag, verbunden](view:setup-wireless-pnode)
+![WIRELESS auf dem LEISTUNGSMODUL-Eintrag, verbunden](view:setup-wireless-pnode)
 
-Der Leistungsknoten ist ein ESP32-C6 mit eigener Zelle, der ein INA228-Board in der Zuleitung des ESC (Electronic Speed Controller, Motorregler) liest und seine Messwerte über Bluetooth LE sendet. Der Knoten findet den INA228 auf jeder Adresse von 0x40 bis 0x4F. INA228-Quelle legt fest, wessen INA228 MOTOR & ESC zeigt: den des IOmcu, verkabelt, oder den des Knotens.
+Das Leistungsmodul ist ein ESP32-C6 mit eigener Zelle, der ein INA228-Board in der Zuleitung des ESC (Electronic Speed Controller, Motorregler) liest und seine Messwerte über Bluetooth LE sendet. Das Modul findet den INA228 auf jeder Adresse von 0x40 bis 0x4F. INA228-Quelle legt fest, wessen INA228 MOTOR & ESC zeigt: den des IOmcu, verkabelt, oder den des Moduls.
 
 | Einstellung | Bereich | Vorgabe | Wirkung |
 |---|---|---|---|
-| Leistungsknoten | EIN, AUS | AUS | Bluetooth LE und die Verbindung zum gebundenen Knoten; AUS beendet die Verbindung ohne Fehler |
-| INA228-Quelle | WIRED, NODE | WIRED | WIRED: der INA228 des IOmcu ([Sensoren](setup-sensors.md)); NODE: die Messwerte des Leistungsknotens. Auch bei ausgeschaltetem Knoten sichtbar, damit die Quelle auf WIRED zurück kann |
-| Knoten suchen | `SUCHEN` | | Tippen öffnet [SEARCH](#search) und sucht 10s lang nach den Leistungsknoten in Reichweite; das Schalten auf ARMED beendet die Suche, `DURCH ARM BEENDET`; bei ARMED abgelehnt, mit `KEINE KNOTENSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN` im Band |
-| Gebundener Knoten | `KEINS` oder der Name des Knotens | `KEINS` | Tippen öffnet [SEARCH](#search) mit der Liste der letzten Suche. Zurücksetzen behält den gebundenen Knoten |
-| Knotenname | der Name des Knotens, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | der im Knoten gespeicherte Name, bis 16 Zeichen A bis Z, 0 bis 9, Leerzeichen, `-`, `_`, `.`. Tippen öffnet die Tastatur; OK schreibt ihn zum Knoten, ein leerer Name löscht ihn. Gebundener Knoten und Search zeigen ihn. Nur bei SAFE und verbunden |
-| Knotenrolle | `LEISTUNGSKNOTEN`, `AUSWUCHTKNOTEN`, `WINKELKNOTEN`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der der Knoten läuft. Tippen listet die Rollen seiner Firmware: Leistung und Auswuchten auf dem C6-Zero, Leistung und Winkel auf dem 1.85 und dem C6-1.47. Eine Wahl startet den Knoten in dieser Rolle neu, und er wechselt in den Eintrag dieser Rolle. Nur bei SAFE und verbunden |
-| Knotenakku | `3.92V`, `SCHWACH 3.41V`, `KEINE ZELLE`, `LESEFEHLER`, `NICHT VERBUNDEN` | | die Zelle des Knotens aus seinem Status jede 1s; `SCHWACH` unter 3.5V |
-| INA228 am Knoten | `0x40, 500uΩ 327A`, `NICHT GEFUNDEN`, `NICHT VERBUNDEN` | | die Adresse, auf der der Knoten seinen INA228 gefunden hat, der Shunt, den der Knoten hält, und der Vollausschlag in A des INA228-Bereichs, in dem er an diesem Shunt misst (ein Strom darüber wird begrenzt), aus seiner INFO nach jedem Verbinden und jeder Shunt-Änderung |
-| INA228-Adresse | AUTO, 0x40 bis 0x4F | AUTO | AUTO: der Knoten sucht 0x40 bis 0x4F ab; eine feste Adresse: der Knoten fragt nur diese. Jeder Schritt mit `<` oder `>` schreibt sie zum Knoten. Nur bei SAFE und verbunden |
-| Knoten-Shunt | 50 bis 10000µΩ | 200µΩ | der Shunt des INA228-Boards am Knoten; der des MATEK I2C-INA-BM hat 200µΩ. Das Panel schreibt ihn nach jedem Verbinden und jeder Änderung zum Knoten, wenn der Knoten einen anderen hält; der Knoten behält ihn über Neustarts. Messbereich am Knoten wählt den Bereich des INA228 dazu; INA228 am Knoten zeigt den geltenden Vollausschlag. Jede Änderung löscht die Ladungs- und Energiesummen des Knotens. Das eigene SETUP des Anzeigeknotens setzt den Shunt auch; die letzte Änderung gewinnt, und eine Änderung am Knoten kommt bei der nächsten Verbindung in diese Einstellung. Ändert sich bei ARMED nicht. Ein Knoten, dessen Firmware keinen Shunt nimmt: `LEISTUNGSKNOTEN NIMMT KEINEN SHUNT: FIRMWARE AKTUALISIEREN` im Band |
-| Messbereich am Knoten | AUTO, FINE, COARSE, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | AUTO | der Bereich des INA228, im Knoten gespeichert. AUTO: ±40,96mV, solange das über dem Shunt 500A erreicht (50 bis 81µΩ), sonst ±163,84mV. FINE: ±40,96mV, 204,8A bei 200µΩ in Schritten von 0,39mA, 327,68A bei 125µΩ. COARSE: ±163,84mV ab 82µΩ, 819,2A bei 200µΩ, 1310,7A bei 125µΩ. Jeder Schritt mit `<` oder `>` schreibt ihn zum Knoten; ein Wechsel des Bereichs löscht die Ladungs- und Energiesummen des Knotens. Nur bei SAFE und verbunden. Ein Knoten, dessen Firmware keine Bereichswahl hält: `ALTE FIRMWARE`, und ein Schritt zeigt `KNOTEN HAT KEINE BEREICHSWAHL: FIRMWARE AKTUALISIEREN` |
+| Leistungsmodul | EIN, AUS | AUS | Bluetooth LE und die Verbindung zum gebundenen Modul; AUS beendet die Verbindung ohne Fehler |
+| INA228-Quelle | WIRED, NODE | WIRED | WIRED: der INA228 des IOmcu ([Sensoren](setup-sensors.md)); NODE: die Messwerte des Leistungsmoduls. Auch bei ausgeschaltetem Modul sichtbar, damit die Quelle auf WIRED zurück kann |
+| Modul suchen | `SUCHEN` | | Tippen öffnet [SEARCH](#search) und sucht 10s lang nach den Leistungsmodulen in Reichweite; das Schalten auf ARMED beendet die Suche, `DURCH ARM BEENDET`; bei ARMED abgelehnt, mit `KEINE MODULSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN` im Band |
+| Gebundenes Modul | `KEINS` oder der Name des Moduls | `KEINS` | Tippen öffnet [SEARCH](#search) mit der Liste der letzten Suche. Zurücksetzen behält das gebundene Modul |
+| Modulname | der Name des Moduls, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | der im Modul gespeicherte Name, bis 16 Zeichen A bis Z, 0 bis 9, Leerzeichen, `-`, `_`, `.`. Tippen öffnet die Tastatur; OK schreibt ihn zum Modul, ein leerer Name löscht ihn. Gebundenes Modul und Search zeigen ihn. Nur bei SAFE und verbunden |
+| Modulrolle | `LEISTUNGSMODUL`, `AUSWUCHTMODUL`, `WINKELMODUL`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der das Modul läuft. Tippen listet die Rollen seiner Firmware: Leistung und Auswuchten auf dem C6-Zero, Leistung und Winkel auf dem 1.85 und dem C6-1.47. Eine Wahl startet das Modul in dieser Rolle neu, und es wechselt in den Eintrag dieser Rolle. Nur bei SAFE und verbunden |
+| Modulakku | `3.92V`, `SCHWACH 3.41V`, `KEINE ZELLE`, `LESEFEHLER`, `NICHT VERBUNDEN` | | die Zelle des Moduls aus seinem Status jede 1s; `SCHWACH` unter 3.5V |
+| INA228 am Modul | `0x40, 500uΩ 327A`, `NICHT GEFUNDEN`, `NICHT VERBUNDEN` | | die Adresse, auf der das Modul seinen INA228 gefunden hat, der Shunt, den das Modul hält, und der Vollausschlag in A des INA228-Bereichs, in dem er an diesem Shunt misst (ein Strom darüber wird begrenzt), aus seiner INFO nach jedem Verbinden und jeder Shunt-Änderung |
+| INA228-Adresse | AUTO, 0x40 bis 0x4F | AUTO | AUTO: das Modul sucht 0x40 bis 0x4F ab; eine feste Adresse: das Modul fragt nur diese. Jeder Schritt mit `<` oder `>` schreibt sie zum Modul. Nur bei SAFE und verbunden |
+| Modul-Shunt | 50 bis 10000µΩ | 200µΩ | der Shunt des INA228-Boards am Modul; der des MATEK I2C-INA-BM hat 200µΩ. Das Panel schreibt ihn nach jedem Verbinden und jeder Änderung zum Modul, wenn das Modul einen anderen hält; das Modul behält ihn über Neustarts. Messbereich am Modul wählt den Bereich des INA228 dazu; INA228 am Modul zeigt den geltenden Vollausschlag. Jede Änderung löscht die Ladungs- und Energiesummen des Moduls. Das eigene SETUP des Anzeigemoduls setzt den Shunt auch; die letzte Änderung gewinnt, und eine Änderung am Modul kommt bei der nächsten Verbindung in diese Einstellung. Ändert sich bei ARMED nicht. Ein Modul, dessen Firmware keinen Shunt nimmt: `LEISTUNGSMODUL NIMMT KEINEN SHUNT: FIRMWARE AKTUALISIEREN` im Band |
+| Messbereich am Modul | AUTO, FINE, COARSE, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | AUTO | der Bereich des INA228, im Modul gespeichert. AUTO: ±40,96mV, solange das über dem Shunt 500A erreicht (50 bis 81µΩ), sonst ±163,84mV. FINE: ±40,96mV, 204,8A bei 200µΩ in Schritten von 0,39mA, 327,68A bei 125µΩ. COARSE: ±163,84mV ab 82µΩ, 819,2A bei 200µΩ, 1310,7A bei 125µΩ. Jeder Schritt mit `<` oder `>` schreibt ihn zum Modul; ein Wechsel des Bereichs löscht die Ladungs- und Energiesummen des Moduls. Nur bei SAFE und verbunden. Ein Modul, dessen Firmware keine Bereichswahl hält: `ALTE FIRMWARE`, und ein Schritt zeigt `MODUL HAT KEINE BEREICHSWAHL: FIRMWARE AKTUALISIEREN` |
 
-![WIRELESS auf dem LEISTUNGSKNOTEN-Eintrag, bis INA228 am Knoten, INA228-Adresse, Knoten-Shunt und Messbereich am Knoten gescrollt](view:setup-wireless-pnode-shunt)
+![WIRELESS auf dem LEISTUNGSMODUL-Eintrag, bis INA228 am Modul, INA228-Adresse, Modul-Shunt und Messbereich am Modul gescrollt](view:setup-wireless-pnode-shunt)
 
-![Knotenname getippt: die Namenstastatur](view:setup-wireless-pnode-name)
+![Modulname getippt: die Namenstastatur](view:setup-wireless-pnode-name)
 
 Mit INA228-Quelle auf NODE:
 
-- Spannung, Strom, Leistung, Spitzen, Ladung und Energie von MOTOR & ESC sind die des Knotens, solange die IOmcu-Verbindung steht. Die eigene Telemetrie des ESC bleibt daneben. Die Spalte `source` des Logs zeigt `node`.
+- Spannung, Strom, Leistung, Spitzen, Ladung und Energie von MOTOR & ESC sind die des Moduls, solange die IOmcu-Verbindung steht. Die eigene Telemetrie des ESC bleibt daneben. Die Spalte `source` des Logs zeigt `node`.
 - Ein Messwert, der älter als 300ms ist, gilt als keiner.
-- Mit Leistungsknoten EIN und einem gebundenen Knoten trägt die Kachel MOTOR & ESC im [Menü](overview.md#die-marke-simuliert) keine Marke SIMULIERT, auch bei ausgeschaltetem INA228 des IOmcu und ohne Verbindung zum Knoten.
-- Ein ARM von MOTOR & ESC oder ESC STICK wird abgelehnt, solange Leistungsknoten AUS ist oder in den letzten 100ms kein Messwert kam, mit `ARMED gesperrt: Leistungsknoten sendet nicht. INA228-Quelle WIRED oder Knoten verbinden.` im Band. SERVO und OUTPUTS schalten unabhängig vom Knoten auf ARMED.
-- In einem Lauf von MOTOR & ESC oder ESC STICK wird eine Lücke ohne Messwert bis 300ms überbrückt, einmal in 10s. Eine längere Lücke oder eine zweite innerhalb von 10s schaltet den Prüfstand auf SAFE mit allen Ausgängen aus, und das Band zeigt `MESSWERTE DES LEISTUNGSKNOTENS BEI ARMED VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`. Ein SERVO- oder OUTPUTS-Lauf endet nicht am Knoten.
-- INA228-Quelle, Knoten-Shunt, Knotenname, INA228-Adresse und Messbereich am Knoten ändern sich bei ARMED nicht: `KEINE KNOTENEINSTELLUNG BEI ARMED: ERST AUF SAFE SCHALTEN`. Ein Knoten, dessen Firmware keinen Namen kennt: `KNOTEN NIMMT KEINEN NAMEN UND KEINE ADRESSE: FIRMWARE AKTUALISIEREN`.
-- Die Messwerte des Knotens speisen keine Schutzfunktion: Stromgrenzen und Abschaltungen lesen ihre eigenen Sensoren.
+- Mit Leistungsmodul EIN und einem gebundenen Modul trägt die Kachel MOTOR & ESC im [Menü](overview.md#die-marke-simuliert) keine Marke SIMULIERT, auch bei ausgeschaltetem INA228 des IOmcu und ohne Verbindung zum Modul.
+- Ein ARM von MOTOR & ESC oder ESC STICK wird abgelehnt, solange Leistungsmodul AUS ist oder in den letzten 100ms kein Messwert kam, mit `ARMED gesperrt: Leistungsmodul sendet nicht. INA228-Quelle WIRED oder Modul verbinden.` im Band. SERVO und OUTPUTS schalten unabhängig vom Modul auf ARMED.
+- In einem Lauf von MOTOR & ESC oder ESC STICK wird eine Lücke ohne Messwert bis 300ms überbrückt, einmal in 10s. Eine längere Lücke oder eine zweite innerhalb von 10s schaltet den Prüfstand auf SAFE mit allen Ausgängen aus, und das Band zeigt `MESSWERTE DES LEISTUNGSMODULS BEI ARMED VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`. Ein SERVO- oder OUTPUTS-Lauf endet nicht am Modul.
+- INA228-Quelle, Modul-Shunt, Modulname, INA228-Adresse und Messbereich am Modul ändern sich bei ARMED nicht: `KEINE MODULEINSTELLUNG BEI ARMED: ERST AUF SAFE SCHALTEN`. Ein Modul, dessen Firmware keinen Namen kennt: `MODUL NIMMT KEINEN NAMEN UND KEINE ADRESSE: FIRMWARE AKTUALISIEREN`.
+- Die Messwerte des Moduls speisen keine Schutzfunktion: Stromgrenzen und Abschaltungen lesen ihre eigenen Sensoren.
 
 | Zustand | Wann |
 |---|---|
-| `AUS` | Leistungsknoten AUS |
+| `AUS` | Leistungsmodul AUS |
 | `BLUETOOTH STARTET` | Bluetooth LE startet |
 | `KEIN BLUETOOTH AM C6` | der Host hat keinen Sync mit dem C6; er versucht es weiter |
 | `C6 AUSGEFALLEN: NEUSTART` | die Verbindung zum C6 ist bis zum Neustart des Panels ausgefallen |
-| `KEIN KNOTEN GEBUNDEN` | Bluetooth läuft; kein Knoten ist gebunden |
+| `KEIN MODUL GEBUNDEN` | Bluetooth läuft; kein Modul ist gebunden |
 | `SUCHE LÄUFT` | eine Suche läuft |
-| `VERBINDE` | das Panel verbindet sich mit dem gebundenen Knoten und richtet seinen Dienst ein |
-| `KEIN LEISTUNGSKNOTEN` | das gebundene Gerät bietet keinen Knotendienst, oder es ist ein Auswuchtknoten |
+| `VERBINDE` | das Panel verbindet sich mit dem gebundenen Modul und richtet seinen Dienst ein |
+| `KEIN LEISTUNGSMODUL` | das gebundene Gerät bietet keinen BLE-Service für Module, oder es ist ein Auswuchtmodul |
 | `VERBUNDEN, KEIN MESSWERT` | die Verbindung steht; noch kein Messwert |
-| `ANDERES PROTOKOLL 2` | die Firmware des Knotens spricht eine andere Protokollversion; nichts, was er sendet, wird genommen |
-| `INA228-SETUP ABGELEHNT` | der Knoten nennt einen Shunt und Bereich, die das Panel nicht umrechnen kann; nichts, was er sendet, wird genommen |
-| `KEIN INA228 AM KNOTEN` | der Knoten sendet, aber sein INA228 ist nicht online |
+| `ANDERES PROTOKOLL 2` | die Firmware des Moduls spricht eine andere Protokollversion; nichts, was es sendet, wird genommen |
+| `INA228-SETUP ABGELEHNT` | das Modul nennt einen Shunt und Bereich, die das Panel nicht umrechnen kann; nichts, was es sendet, wird genommen |
+| `KEIN INA228 AM MODUL` | das Modul sendet, aber sein INA228 ist nicht online |
 | `VERBUNDEN` | ein Messwert in den letzten 300ms |
 | `300ms KEIN MESSWERT` | verbunden, 300ms kein Messwert |
-| `KNOTEN VERLOREN` | die Verbindung brach nach einem Messwert ab |
+| `MODUL VERLOREN` | die Verbindung brach nach einem Messwert ab |
 
-## Der Auswuchtknoten
+## Das Auswuchtmodul
 
-![WIRELESS auf dem AUSWUCHTKNOTEN-Eintrag, berichtet](view:setup-wireless-bal)
+![WIRELESS auf dem AUSWUCHTMODUL-Eintrag, berichtet](view:setup-wireless-bal)
 
-Der Auswuchtknoten misst Vibration und Index eines Rotors für [Balance](balance.md#der-auswuchtknoten). Er steuert nichts, daher ist sein Verlust kein Fehler.
+Das Auswuchtmodul misst Vibration und Index eines Rotors für [Balance](balance.md#das-auswuchtmodul). Es steuert nichts, daher ist sein Verlust kein Fehler.
 
 | Einstellung | Bereich | Vorgabe | Wirkung |
 |---|---|---|---|
-| Auswuchtknoten | EIN, AUS | AUS | Bluetooth LE und die Verbindung zum gebundenen Knoten; AUS beendet die Verbindung |
-| Knoten suchen | `SUCHEN` | | Tippen öffnet [SEARCH](#search) und sucht 10s lang nach den Auswuchtknoten in Reichweite, `rcbench-bal-XXXX`; das Schalten auf ARMED beendet die Suche; bei ARMED abgelehnt, mit `KEINE KNOTENSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN` im Band |
-| Gebundener Knoten | `KEINS` oder der Name des Knotens | `KEINS` | Tippen öffnet [SEARCH](#search) mit der Liste der letzten Suche. Zurücksetzen behält den gebundenen Knoten |
-| Knotenname | der Name des Knotens, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | der im Knoten gespeicherte Name, bis 16 Zeichen A bis Z, 0 bis 9, Leerzeichen, `-`, `_`, `.`. Tippen öffnet die Tastatur; OK schreibt ihn zum Knoten, ein leerer Name löscht ihn. Gebundener Knoten und Search zeigen ihn. Nur bei SAFE und verbunden |
-| Knotenrolle | `LEISTUNGSKNOTEN`, `AUSWUCHTKNOTEN`, `WINKELKNOTEN`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der der Knoten läuft. Tippen listet die Rollen seiner Firmware: Leistung und Auswuchten auf dem C6-Zero, Leistung und Winkel auf dem 1.85 und dem C6-1.47. Eine Wahl startet den Knoten in dieser Rolle neu, und er wechselt in den Eintrag dieser Rolle. Nur bei SAFE und verbunden |
-| Knotenakku | `3.91V`, `3.40V NIEDRIG`, `KEIN WERT`, `--` | | die Zelle des Knotens, aus dem STATUS, den der Knoten neben seinen Berichten sendet; NIEDRIG unter 3.50V |
+| Auswuchtmodul | EIN, AUS | AUS | Bluetooth LE und die Verbindung zum gebundenen Modul; AUS beendet die Verbindung |
+| Modul suchen | `SUCHEN` | | Tippen öffnet [SEARCH](#search) und sucht 10s lang nach den Auswuchtmodulen in Reichweite, `rcbench-bal-XXXX`; das Schalten auf ARMED beendet die Suche; bei ARMED abgelehnt, mit `KEINE MODULSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN` im Band |
+| Gebundenes Modul | `KEINS` oder der Name des Moduls | `KEINS` | Tippen öffnet [SEARCH](#search) mit der Liste der letzten Suche. Zurücksetzen behält das gebundene Modul |
+| Modulname | der Name des Moduls, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | der im Modul gespeicherte Name, bis 16 Zeichen A bis Z, 0 bis 9, Leerzeichen, `-`, `_`, `.`. Tippen öffnet die Tastatur; OK schreibt ihn zum Modul, ein leerer Name löscht ihn. Gebundenes Modul und Search zeigen ihn. Nur bei SAFE und verbunden |
+| Modulrolle | `LEISTUNGSMODUL`, `AUSWUCHTMODUL`, `WINKELMODUL`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der das Modul läuft. Tippen listet die Rollen seiner Firmware: Leistung und Auswuchten auf dem C6-Zero, Leistung und Winkel auf dem 1.85 und dem C6-1.47. Eine Wahl startet das Modul in dieser Rolle neu, und es wechselt in den Eintrag dieser Rolle. Nur bei SAFE und verbunden |
+| Modulakku | `3.91V`, `3.40V NIEDRIG`, `KEIN WERT`, `--` | | die Zelle des Moduls, aus dem STATUS, den das Modul neben seinen Berichten sendet; NIEDRIG unter 3.50V |
 | Testmasse | 0.01g bis 20.00g | 0.50g | die Masse, die für die Testläufe auf [MOTOR & ESC](motor.md#wuchten) aufgeklebt wird |
 
 | Zustand | Wann |
 |---|---|
-| `KEIN KNOTEN GEBUNDEN` | Bluetooth läuft; kein Knoten ist gebunden |
-| `GEBUNDEN: KEIN KNOTEN` | das gebundene Gerät bietet keinen Knotendienst |
+| `KEIN MODUL GEBUNDEN` | Bluetooth läuft; kein Modul ist gebunden |
+| `GEBUNDEN: KEIN MODUL` | das gebundene Gerät bietet keinen BLE-Service für Module |
 | `VERBUNDEN, LIEST INFO` | die Verbindung steht; INFO wird gelesen |
-| `ROLLE 1, PROTOKOLL 1` | der Knoten ist kein Auswuchtknoten oder spricht ein anderes Protokoll; nichts, was er sendet, wird übernommen |
+| `ROLLE 1, PROTOKOLL 1` | das Modul ist kein Auswuchtmodul oder spricht ein anderes Protokoll; nichts, was es sendet, wird übernommen |
 | `VERBUNDEN, KEIN BERICHT` | seit 1000ms kein Bericht |
 | `BERICHTET` | ein Bericht in den letzten 1000ms |
 
 `AUS`, `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `SUCHE LÄUFT` und `VERBINDE` lesen sich wie beim Dial.
 
-## Der Winkelknoten
+## Das Winkelmodul
 
-![WIRELESS auf dem WINKELKNOTEN-Eintrag, sendet Winkel](view:setup-wireless-ang)
+![WIRELESS auf dem WINKELMODUL-Eintrag, sendet Winkel](view:setup-wireless-ang)
 ![Dasselbe, bei Nullpunkt und Nullpunkt löschen](view:setup-wireless-ang-zero)
 
-Der Winkelknoten ist ein Waveshare ESP32-S3-Touch-LCD-1.85 oder ein Waveshare ESP32-C6-Touch-LCD-1.47 in seiner Rolle ANGLE, an ein Ruder geklemmt. Er sendet die Winkel des Ruders um seine X- und Y-Achse aus seinem Beschleunigungssensor alle 20ms. Dieser Eintrag zeigt sie; mit Winkelquelle NODE lesen die Servoläufe sie wie die der IMU. Er steuert nichts, sein Verlust allein ist also kein Fehler; ein Lauf, der ihn liest, endet nach einer Lücke über 300ms mit `NODE antwortet nicht` und bei einer zweiten Lücke innerhalb von 10s mit `NODE 2x in 10s ausgefallen`.
+Das Winkelmodul ist ein Waveshare ESP32-S3-Touch-LCD-1.85 oder ein Waveshare ESP32-C6-Touch-LCD-1.47 in seiner Rolle ANGLE, an ein Ruder geklemmt. Es sendet die Winkel des Ruders um seine X- und Y-Achse aus seinem Beschleunigungssensor alle 20ms. Dieser Eintrag zeigt sie; mit Winkelquelle NODE lesen die Servoläufe sie wie die der IMU. Es steuert nichts, sein Verlust allein ist also kein Fehler; ein Lauf, der es liest, endet nach einer Lücke über 300ms mit `NODE antwortet nicht` und bei einer zweiten Lücke innerhalb von 10s mit `NODE 2x in 10s ausgefallen`.
 
 | Einstellung | Bereich | Vorgabe | Wirkung |
 |---|---|---|---|
-| Winkelknoten | EIN, AUS | AUS | Bluetooth LE und die Verbindung zum gebundenen Knoten; AUS beendet die Verbindung |
-| Knoten suchen | `SUCHEN` | | Tippen öffnet [Search](#search) und sucht 10s nach Winkelknoten in Reichweite, `rcbench-ang-XXXX`; das Schalten auf ARMED beendet die Suche; bei ARMED abgelehnt, mit `KEINE KNOTENSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN` im Band |
-| Gebundener Knoten | `KEINS` oder der Name des Knotens | `KEINS` | Tippen öffnet [Search](#search) mit der Liste der letzten Suche. Zurücksetzen behält den gebundenen Knoten |
-| Knotenname | der Name des Knotens, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | der auf dem Knoten gespeicherte Name, wie beim Auswuchtknoten |
-| Knotenrolle | `LEISTUNGSKNOTEN`, `AUSWUCHTKNOTEN`, `WINKELKNOTEN`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der der Knoten läuft. Tippen listet die Rollen seiner Firmware: Leistung und Auswuchten auf dem C6-Zero, Leistung und Winkel auf dem 1.85 und dem C6-1.47. Eine Wahl startet den Knoten in dieser Rolle neu, und er wechselt in den Eintrag dieser Rolle. Nur bei SAFE und verbunden |
-| Winkel X, Winkel Y | `+12.34° q 0.98g`, `q 0.42g STEIL`, `--` | | der Winkel ab dem Nullpunkt, 0.01°, und q, die Schwerkraft in der Ebene, in der der Winkel gelesen wird, 1.00g bei waagerechter Achse. `STEIL`: q unter 0.50g, der Knoten liest um diese Achse keinen Winkel; lege das Modell so, dass das Scharnier waagerecht liegt. `--`: 300ms kein Frame |
-| Knotenakku | `3.87V`, `3.40V NIEDRIG`, `KEIN WERT`, `--` | | die Zelle des Knotens aus dem STATUS, den er neben seinen Frames sendet; NIEDRIG unter 3.50V |
-| Kalibrierung | `KALIBRIERT`, `NICHT KALIBRIERT`, `--` | | die Kalibrierung des Knotens in 6 Lagen, auf seinem eigenen Bildschirm; ohne sie liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben |
-| Nullpunkt | | | Tippen nimmt die aktuellen Winkel als 0° und setzt auch den Bildschirm des Knotens auf 0.00°. Gesperrt ohne Winkel, `NOCH KEIN WINKEL VOM KNOTEN`. Nicht gespeichert: Binden, Lösen und Winkelknoten AUS vergessen ihn. Ein Knoten, gebaut vor ZERO, lehnt es ab: der Nullpunkt bleibt am Panel, die Zeile zeigt `NUR PANEL` und das Band `NULLPUNKT BRAUCHT NEUERE KNOTEN-FIRMWARE: NULLPUNKT NUR AM PANEL` |
-| Nullpunkt löschen | | | Tippen gibt die Winkel wieder ab dem 0° des Knotens; der Bildschirm des Knotens behält seinen Nullpunkt. Gesperrt, solange keiner gesetzt ist, `KEIN NULLPUNKT GESETZT` |
-| Knoten-Achse | X, Y | X | die Achse, die Winkelquelle NODE liest: das Scharnier längs der X- oder Y-Achse des Knotens. Der Knoten hat kein Z |
-| Knoten-Vorzeichen | +, - | + | `-` kehrt das Vorzeichen um, das die Läufe lesen |
-| Knoten-Filter | 1 bis 50 | 1 | der Tiefpass des Panels auf den Winkeln des Knotens, Frames bis 63% eines Sprungs; 1 ist aus |
-| Knoten-Einschwingzeit | 0,5 bis 10,0s | 0,5s | RUDER AUTO misst, sobald der Winkel so lange innerhalb der Knoten-Genauigkeit lag |
-| Knoten-Genauigkeit | 0,05 bis 1,00° | 0,10° | die größte Spanne des Winkels über die Knoten-Einschwingzeit |
+| Winkelmodul | EIN, AUS | AUS | Bluetooth LE und die Verbindung zum gebundenen Modul; AUS beendet die Verbindung |
+| Modul suchen | `SUCHEN` | | Tippen öffnet [Search](#search) und sucht 10s nach Winkelmodulen in Reichweite, `rcbench-ang-XXXX`; das Schalten auf ARMED beendet die Suche; bei ARMED abgelehnt, mit `KEINE MODULSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN` im Band |
+| Gebundenes Modul | `KEINS` oder der Name des Moduls | `KEINS` | Tippen öffnet [Search](#search) mit der Liste der letzten Suche. Zurücksetzen behält das gebundene Modul |
+| Modulname | der Name des Moduls, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | der auf dem Modul gespeicherte Name, wie beim Auswuchtmodul |
+| Modulrolle | `LEISTUNGSMODUL`, `AUSWUCHTMODUL`, `WINKELMODUL`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der das Modul läuft. Tippen listet die Rollen seiner Firmware: Leistung und Auswuchten auf dem C6-Zero, Leistung und Winkel auf dem 1.85 und dem C6-1.47. Eine Wahl startet das Modul in dieser Rolle neu, und es wechselt in den Eintrag dieser Rolle. Nur bei SAFE und verbunden |
+| Winkel X, Winkel Y | `+12.34° q 0.98g`, `q 0.42g STEIL`, `--` | | der Winkel ab dem Nullpunkt, 0.01°, und q, die Schwerkraft in der Ebene, in der der Winkel gelesen wird, 1.00g bei waagerechter Achse. `STEIL`: q unter 0.50g, das Modul liest um diese Achse keinen Winkel; lege das Modell so, dass das Scharnier waagerecht liegt. `--`: 300ms kein Frame |
+| Modulakku | `3.87V`, `3.40V NIEDRIG`, `KEIN WERT`, `--` | | die Zelle des Moduls aus dem STATUS, den es neben seinen Frames sendet; NIEDRIG unter 3.50V |
+| Kalibrierung | `KALIBRIERT`, `NICHT KALIBRIERT`, `--` | | die Kalibrierung des Moduls in 6 Lagen, auf seinem eigenen Bildschirm; ohne sie liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben |
+| Nullpunkt | | | Tippen nimmt die aktuellen Winkel als 0° und setzt auch den Bildschirm des Moduls auf 0.00°. Gesperrt ohne Winkel, `NOCH KEIN WINKEL VOM MODUL`. Nicht gespeichert: Binden, Lösen und Winkelmodul AUS vergessen ihn. Ein Modul, gebaut vor ZERO, lehnt es ab: der Nullpunkt bleibt am Panel, die Zeile zeigt `NUR PANEL` und das Band `NULLPUNKT BRAUCHT NEUERE MODUL-FIRMWARE: NULLPUNKT NUR AM PANEL` |
+| Nullpunkt löschen | | | Tippen gibt die Winkel wieder ab dem 0° des Moduls; der Bildschirm des Moduls behält seinen Nullpunkt. Gesperrt, solange keiner gesetzt ist, `KEIN NULLPUNKT GESETZT` |
+| Modul-Achse | X, Y | X | die Achse, die Winkelquelle NODE liest: das Scharnier längs der X- oder Y-Achse des Moduls. Das Modul hat kein Z |
+| Modul-Vorzeichen | +, - | + | `-` kehrt das Vorzeichen um, das die Läufe lesen |
+| Modul-Filter | 1 bis 50 | 1 | der Tiefpass des Panels auf den Winkeln des Moduls, Frames bis 63% eines Sprungs; 1 ist aus |
+| Modul-Einschwingzeit | 0,5 bis 10,0s | 0,5s | RUDER AUTO misst, sobald der Winkel so lange innerhalb der Modul-Genauigkeit lag |
+| Modul-Genauigkeit | 0,05 bis 1,00° | 0,10° | die größte Spanne des Winkels über die Modul-Einschwingzeit |
 
 | Zustand | Wann |
 |---|---|
-| `KEIN KNOTEN GEBUNDEN` | Bluetooth läuft; kein Knoten gebunden |
-| `GEBUNDEN: KEIN KNOTEN` | das gebundene Gerät bietet keinen Knotendienst |
+| `KEIN MODUL GEBUNDEN` | Bluetooth läuft; kein Modul gebunden |
+| `GEBUNDEN: KEIN MODUL` | das gebundene Gerät bietet keinen BLE-Service für Module |
 | `VERBUNDEN, LIEST INFO` | die Verbindung steht; INFO wird gelesen |
-| `ROLLE 2, PROTOKOLL 1` | der Knoten ist kein Winkelknoten oder spricht ein anderes Protokoll; nichts davon wird übernommen |
-| `PLATINE 1: KEIN WINKEL` | der Knoten nennt die Rolle Winkel auf einer anderen Platine als der 1.85 und der C6-1.47; nichts davon wird übernommen |
+| `ROLLE 2, PROTOKOLL 1` | das Modul ist kein Winkelmodul oder spricht ein anderes Protokoll; nichts davon wird übernommen |
+| `PLATINE 1: KEIN WINKEL` | das Modul nennt die Rolle Winkel auf einer anderen Platine als der 1.85 und der C6-1.47; nichts davon wird übernommen |
 | `VERBUNDEN, KEIN WINKEL` | 300ms kein Winkel-Frame |
 | `SENDET WINKEL` | ein Winkel-Frame in den letzten 300ms |
 
-Das Panel hält 8 Bluetooth-LE-Verbindungen, eine je Gerät: IMU, Dial, die vier Knoten, den Etikettendrucker und ein Geräte-Update. Ein C6-Funk-Image aus einem früheren Release hält 5 oder 6 und lehnt den Verbindungsaufbau darüber hinaus ab: ein Druck endet dann sofort mit `KEINE FREIE FUNKVERBINDUNG`. Das Panel aktualisiert seinen C6 nicht selbst; 2s HALTEN: C6-FUNK NEU INSTALLIEREN auf [Einzelne Updates](updates.md#einzelne-updates) installiert das Image mit 8 Verbindungen.
+Das Panel hält 8 Bluetooth-LE-Verbindungen, eine je Gerät: IMU, Dial, die vier Module, den Etikettendrucker und ein Geräte-Update. Ein C6-Funk-Image aus einem früheren Release hält 5 oder 6 und lehnt den Verbindungsaufbau darüber hinaus ab: ein Druck endet dann sofort mit `KEINE FREIE FUNKVERBINDUNG`. Das Panel aktualisiert seinen C6 nicht selbst; 2s HALTEN: C6-FUNK NEU INSTALLIEREN auf [Einzelne Updates](updates.md#einzelne-updates) installiert das Image mit 8 Verbindungen.
 
 `AUS`, `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `SUCHE LÄUFT` und `VERBINDE` lesen sich wie beim Dial.
 
-## Der Servoknoten
+## Das Servomodul
 
-![WIRELESS beim Eintrag SERVOKNOTEN: Board 4, ARMED, die Schiene ein](view:setup-wireless-srv)
-![Derselbe Knoten bei SAFE, bei Knoten scharf und Knoten sicher](view:setup-wireless-srv-arm)
+![WIRELESS beim Eintrag SERVOMODUL: Board 4, ARMED, die Schiene ein](view:setup-wireless-srv)
+![Dasselbe Modul bei SAFE, bei Modul scharf und Modul sicher](view:setup-wireless-srv-arm)
 
-Der Servoknoten ist die Anzeigeplatine des abgesetzten Servoknotens, ein ES3C28P neben seinem IOmcu (Board 3, der Core2350B, oder Board 4, der rsn9-Träger). Das Panel sendet ihm alle 50ms ein Keep-alive, solange das Panel läuft und kein STOP gehalten ist; dieses Keep-alive ist die Heartbeat-Leitung des Knotens. Ohne es lehnt der IOmcu des Knotens ARM, die Schiene und jeden Port ab. Der Knoten beendet seinen Heartbeat 300ms nach dem letzten Keep-alive, und ein STOP am Panel erreicht ihn sofort: der Knoten hält STOP und schaltet alle Ausgänge aus.
+Das Servomodul ist die Anzeigeplatine des abgesetzten Servomoduls, ein ES3C28P neben seinem IOmcu (Board 3, der Core2350B, oder Board 4, der rsn9-Träger). Das Panel sendet ihm alle 50ms ein Keep-alive, solange das Panel läuft und kein STOP gehalten ist; dieses Keep-alive ist die Heartbeat-Leitung des Moduls. Ohne es lehnt der IOmcu des Moduls ARM, die Schiene und jeden Port ab. Das Modul beendet seinen Heartbeat 300ms nach dem letzten Keep-alive, und ein STOP am Panel erreicht es sofort: das Modul hält STOP und schaltet alle Ausgänge aus.
 
 | Einstellung | Bereich | Vorgabe | Wirkung |
 |---|---|---|---|
-| Servoknoten | EIN, AUS | AUS | Bluetooth LE und die Verbindung zum gebundenen Knoten; AUS beendet sie, und der Knoten hält PANEL LOST |
-| Knoten suchen | `SUCHEN` | | Tippen öffnet [Search](#search) und sucht 10s nach Servoknoten in Reichweite, `rcbench-srv-XXXX`; abgelehnt bei ARMED oder solange der Knoten einen Ausgang ein hat |
-| Gebundener Knoten | `KEINS` oder der Name des Knotens | `KEINS` | Tippen öffnet [Search](#search) mit der Liste der letzten Suche. RESET behält den gebundenen Knoten |
-| Knotenverbindung | `LINKED, HB EIN`, `LINKED, ERST ARM`, `PANEL LOST, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Knotens auf das Panel und ob seine Heartbeat-Leitung läuft; `LINKED, ERST ARM`: der Knoten nimmt die Verbindung erst mit einem auf seinem Bildschirm gehaltenen ARM an |
-| IOmcu-Board | `4 RSN9 4.47`, `3 CORE2350B 4.45`, `KEINER`, `IOMCU VERLOREN`, `--` | | das Board hinter dem Knoten und sein Link-Protokoll |
-| Knotenzustand | `SAFE`, `AM KNOTEN HALTEN`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | das Schalten des Knotens auf ARMED; `AM KNOTEN HALTEN`, solange die ARM-Karte des Knotens wartet |
+| Servomodul | EIN, AUS | AUS | Bluetooth LE und die Verbindung zum gebundenen Modul; AUS beendet sie, und das Modul hält PANEL LOST |
+| Modul suchen | `SUCHEN` | | Tippen öffnet [Search](#search) und sucht 10s nach Servomodulen in Reichweite, `rcbench-srv-XXXX`; abgelehnt bei ARMED oder solange das Modul einen Ausgang ein hat |
+| Gebundenes Modul | `KEINS` oder der Name des Moduls | `KEINS` | Tippen öffnet [Search](#search) mit der Liste der letzten Suche. RESET behält das gebundene Modul |
+| Modulverbindung | `LINKED, HB EIN`, `LINKED, ERST ARM`, `PANEL LOST, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Moduls auf das Panel und ob seine Heartbeat-Leitung läuft; `LINKED, ERST ARM`: das Modul nimmt die Verbindung erst mit einem auf seinem Bildschirm gehaltenen ARM an |
+| IOmcu-Board | `4 RSN9 4.47`, `3 CORE2350B 4.45`, `KEINER`, `IOMCU VERLOREN`, `--` | | das Board hinter dem Modul und sein Link-Protokoll |
+| Modulzustand | `SAFE`, `AM MODUL HALTEN`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | das Schalten des Moduls auf ARMED; `AM MODUL HALTEN`, solange die ARM-Karte des Moduls wartet |
 | Schiene | `AUS`, `SCHIENE STARTET`, `EIN 6.02V`, `AUSGELÖST 0x1000` | | die Servoschiene und ihre Spannung |
 | Eingang | `14.95V`, `--` | | die Spannung, die die Schiene speist |
 | Ports ein | `S1 S3`, `KEINE` | | die eingeschalteten Ports |
 | Fehler | `KEINE`, `0x0004` | | die Fehler des IOmcu |
-| Knoten scharf | | | 2s halten: der Knoten zeigt seine ARM-Karte; 2s Halten auf dem Bildschirm des Knotens binnen 10s schaltet seinen IOmcu scharf, das beendet STOP oder PANEL LOST am Knoten. Das Band liest `AM SERVOKNOTEN BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`. Gesperrt ohne Zustand vom Knoten und solange am Panel ein STOP gehalten ist |
-| Knoten sicher | | | Tippen: der Knoten auf SAFE |
+| Modul scharf | | | 2s halten: das Modul zeigt seine ARM-Karte; 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet seinen IOmcu scharf, das beendet STOP oder PANEL LOST am Modul. Das Band liest `AM SERVOMODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`. Gesperrt ohne Zustand vom Modul und solange am Panel ein STOP gehalten ist |
+| Modul sicher | | | Tippen: das Modul auf SAFE |
 
-`--`: 500ms kein Zustand vom Knoten. Das Wort des Eintrags nennt zuerst, was ein ist: `ARMED` in Rot, `AM SERVOKNOTEN BESTÄTIGEN`, `SCHIENE EIN` und `PORTS EIN` in Gelb, dann `LINKED`, `STANDALONE`, `PANEL LOST` oder `STOP`. Ein Knoten, der verloren geht, während ein Ausgang ein war, ist ein Fehler: der Prüfstand geht auf SAFE, alle Ausgänge aus, `SERVOKNOTEN MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE AUS`. Der Knoten nimmt die Verbindung des Panels erst mit einem auf seinem eigenen Bildschirm gehaltenen ARM an; nach einem STOP läuft der Heartbeat des Knotens erst nach dem Halten von Knoten scharf und dem Halten am Knoten wieder; Knoten sicher lässt ihn danach bei SAFE.
+`--`: 500ms kein Zustand vom Modul. Das Wort des Eintrags nennt zuerst, was ein ist: `ARMED` in Rot, `AM SERVOMODUL BESTÄTIGEN`, `SCHIENE EIN` und `PORTS EIN` in Gelb, dann `LINKED`, `STANDALONE`, `PANEL LOST` oder `STOP`. Ein Modul, das verloren geht, während ein Ausgang ein war, ist ein Fehler: der Prüfstand geht auf SAFE, alle Ausgänge aus, `SERVOMODUL MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE AUS`. Das Modul nimmt die Verbindung des Panels erst mit einem auf seinem eigenen Bildschirm gehaltenen ARM an; nach einem STOP läuft der Heartbeat des Moduls erst nach dem Halten von Modul scharf und dem Halten am Modul wieder; Modul sicher lässt es danach bei SAFE.
 
 ## Der Etikettendrucker
 
@@ -288,12 +288,12 @@ Drucker lesen und Testetikett sind ohne gebundenen Drucker, während einer Anfra
 
 ## Search
 
-![SEARCH beim Leistungsknoten, zwei Knoten gefunden](view:setup-wireless-search)
+![SEARCH beim Leistungsmodul, zwei Module gefunden](view:setup-wireless-search)
 ![SEARCH für den Drucker während einer Suche](view:printer-search)
 
 ![SEARCH bei der IMU, zwei Sensoren gefunden, vier andere Geräte ausgeblendet](view:setup-wireless-imu-search)
 
-SEARCH findet und bindet die IMU, das Dial, den Leistungsknoten, den Auswuchtknoten oder den Etikettendrucker. Sensor suchen, Dial suchen, Knoten suchen und Drucker suchen öffnen es und suchen 10s lang; Gebundener Sensor, Gebundenes Dial, Gebundener Knoten und Gebundener Drucker öffnen es mit der Liste der letzten Suche. Die Suche der IMU listet die Geräte, die den Dienst des WitMotion-Sensors anbieten; das Funkmodul des Sensors heißt `HC-06`. Bindung und BINDUNG LÖSEN des Druckers werden während eines Drucks oder Geräte-Updates abgelehnt. Eine abgelehnte Suche nennt den Grund im Band, und SEARCH öffnet mit der letzten Liste. Das Home-Feld führt zurück zu WIRELESS auf den Eintrag des Geräts.
+SEARCH findet und bindet die IMU, das Dial, das Leistungsmodul, das Auswuchtmodul oder den Etikettendrucker. Sensor suchen, Dial suchen, Modul suchen und Drucker suchen öffnen es und suchen 10s lang; Gebundener Sensor, Gebundenes Dial, Gebundenes Modul und Gebundener Drucker öffnen es mit der Liste der letzten Suche. Die Suche der IMU listet die Geräte, die den Dienst des WitMotion-Sensors anbieten; das Funkmodul des Sensors heißt `HC-06`. Bindung und BINDUNG LÖSEN des Druckers werden während eines Drucks oder Geräte-Updates abgelehnt. Eine abgelehnte Suche nennt den Grund im Band, und SEARCH öffnet mit der letzten Liste. Das Home-Feld führt zurück zu WIRELESS auf den Eintrag des Geräts.
 
 - Die Zeile über der Liste: `SUCHE LÄUFT: NOCH 7s`, `2 GEFUNDEN: ZUM BINDEN EINES ANTIPPEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` oder `NOCH KEINE SUCHE: AKTUALISIEREN ANTIPPEN`.
 - Die Liste: bis zu 8 Geräte, das stärkste zuerst, jedes mit Name oder Adresse und Signal in dBm. Das gebundene ist hervorgehoben. Die Liste leert sich beim Start einer Suche und füllt sich an ihrem Ende.
@@ -301,7 +301,7 @@ SEARCH findet und bindet die IMU, das Dial, den Leistungsknoten, den Auswuchtkno
 
 ![Die Bindungsfrage](view:setup-wireless-search-bind)
 
-Tippe auf ein Gerät, um es zu binden: Die Frage zeigt Name, Adresse und Signal und das Gerät, das es ersetzt. BINDEN bindet es; SETUP behält es und fordert Speichern an, und SEARCH bleibt und hebt es hervor, sobald es gebunden ist. ABBRECHEN oder das Home-Feld binden nichts. BINDEN bindet nichts, solange eine Suche läuft, `SUCHE LÄUFT: DEN KNOTEN NACH DEM ENDE WÄHLEN`, oder wenn eine neue Suche die Liste unter der Frage änderte, `KNOTEN NICHT GEBUNDEN: LISTE GEÄNDERT, ERNEUT WÄHLEN`; die Texte des Dials nennen das Dial, die der IMU den Sensor. BINDEN der IMU bindet nichts, während ihre Kalibrierung läuft oder Bluetooth LE startet, `JETZT KEINE BINDUNG: KALIBRIERUNG LÄUFT ODER BLUETOOTH STARTET`. Nach einem Binden verbindet sich das Panel sofort mit dem Sensor und nach einer verlorenen Verbindung nach 1s erneut.
+Tippe auf ein Gerät, um es zu binden: Die Frage zeigt Name, Adresse und Signal und das Gerät, das es ersetzt. BINDEN bindet es; SETUP behält es und fordert Speichern an, und SEARCH bleibt und hebt es hervor, sobald es gebunden ist. ABBRECHEN oder das Home-Feld binden nichts. BINDEN bindet nichts, solange eine Suche läuft, `SUCHE LÄUFT: DAS MODUL NACH DEM ENDE WÄHLEN`, oder wenn eine neue Suche die Liste unter der Frage änderte, `MODUL NICHT GEBUNDEN: LISTE GEÄNDERT, ERNEUT WÄHLEN`; die Texte des Dials nennen das Dial, die der IMU den Sensor. BINDEN der IMU bindet nichts, während ihre Kalibrierung läuft oder Bluetooth LE startet, `JETZT KEINE BINDUNG: KALIBRIERUNG LÄUFT ODER BLUETOOTH STARTET`. Nach einem Binden verbindet sich das Panel sofort mit dem Sensor und nach einer verlorenen Verbindung nach 1s erneut.
 
 ### Bindung lösen
 
@@ -310,8 +310,8 @@ Tippe auf ein Gerät, um es zu binden: Die Frage zeigt Name, Adresse und Signal 
 ARMED lehnt es nicht ab. Ein Lauf, der das Gerät nutzt, trifft es wie eine verlorene Verbindung:
 
 - Dial: sofort verloren; bei ARMED ist das ein Fehler, und jeder Ausgang geht aus.
-- Leistungsknoten: Ein Lauf, der seinen INA228 liest, bekommt keinen Messwert und endet nach 300ms als Fehler, jeder Ausgang aus.
-- Auswuchtknoten: Seine Messwerte veralten.
+- Leistungsmodul: Ein Lauf, der seinen INA228 liest, bekommt keinen Messwert und endet nach 300ms als Fehler, jeder Ausgang aus.
+- Auswuchtmodul: Seine Messwerte veralten.
 - IMU: Ein Lauf, der ihren Winkel liest, trifft eine Lücke über 300ms und endet mit `IMU antwortet nicht`.
 
 ## Verwandte Seiten
@@ -322,4 +322,4 @@ ARMED lehnt es nicht ab. Ein Lauf, der das Gerät nutzt, trifft es wie eine verl
 - [Motor und ESC](motor.md)
 - [Balance](balance.md)
 - [Servo](servo.md)
-- [Sensorknoten](https://github.com/subtilitas/rcbench/wiki/Nodes-de#das-panel)
+- [Sensormodul](https://github.com/subtilitas/rcbench/wiki/Nodes-de#das-panel)

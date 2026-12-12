@@ -6,7 +6,7 @@ order: 61
 
 # Sicherung der Einstellungen
 
-Das Panel hält seine Einstellungen im NVS (non-volatile storage) seines eigenen Flash. Ein vollständiges Flashen löscht sie und mit ihnen die Bindungen von Dial, Knoten und IMU. Die Sicherung legt Kopien auf die Karte, in `BENCH/SETUP`, als Textdateien, die ein Mensch liest und bearbeitet.
+Das Panel hält seine Einstellungen im NVS (non-volatile storage) seines eigenen Flash. Ein vollständiges Flashen löscht sie und mit ihnen die Bindungen von Dial, Modulen und IMU. Die Sicherung legt Kopien auf die Karte, in `BENCH/SETUP`, als Textdateien, die ein Mensch liest und bearbeitet.
 
 ## Einstellungen sichern und Einstellungen laden
 

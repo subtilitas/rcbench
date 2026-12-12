@@ -84,7 +84,7 @@ TEST_CASE(a_write_answered_at_999ms_is_taken_at_1000ms_times_out)
     srv_tun_tick(&g_t, g_now);
     CHECK(srv_tun_take(&g_t) == NULL);
     CHECK(answer(1u, 3u, RCNODE_TUN_DONE));
-    srv_tun_job_t *j = srv_tun_take(&g_t);
+    const srv_tun_job_t *j = srv_tun_take(&g_t);
     CHECK(j == &g_job);
     CHECK_EQ(g_job.status, SRV_TUN_DONE);
     CHECK_EQ(g_job.got, 3u);

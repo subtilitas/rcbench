@@ -48,7 +48,6 @@ FULL_PATHS = (
     "tools/flash_manifest.py",
     "test/tools/test_flash_manifest.py",
     "viewer/",
-    "sprechtext/",
     "privacy/",
 )
 

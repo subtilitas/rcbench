@@ -125,11 +125,13 @@ bool prog_choice_pick(uint8_t port)
         || prog_choice_locked() || prog_choice_refusal(port, NULL, 0u)) {
         return false;
     }
-    if (port != prog_choice_port()) {
+    /* Against the stored target, not prog_choice_port(): a node target
+     * (5 to 13) reads as port 0 there, and OUTPUTS from it must write. */
+    if (settings_get_int(SET_SERVO_TARGET) != (int)port) {
         settings_set(SET_SERVO_TARGET, (float)port);
         settings_request_save();
     }
-    return prog_choice_port() == port;
+    return settings_get_int(SET_SERVO_TARGET) == (int)port;
 }
 
 void prog_choice_entry(uint8_t port, char *buf, size_t cap)

@@ -15,6 +15,7 @@
 #include "node.h"
 #include "node_srv.h"
 #include "node_srv_chan.h"
+#include "node_srv_thr.h"
 #include "node_srv_tunq.h"
 
 #include <string.h>
@@ -89,12 +90,31 @@ void node_srv_tunq_pump(bool ble_up, bool off, bool stop)
     }
 }
 
+static uint8_t s_xgen; /**< the tunnel's gen at the exchange's start */
+
+/** @brief Whether the exchange's batch still stands.
+ *  @return ntun_live() of the gen it started with. */
+static bool ops_live(void)
+{
+    return ntun_live(&s_tun, s_xgen);
+}
+
 /** @brief ntun_ops_t's exchange.  @param ctx Not used.  @param req The
  *  request.  @param reply Receives the answer.  @return ntun_x_t. */
 static ntun_x_t ops_xchg(void *ctx, const link_msg_t *req, link_msg_t *reply)
 {
     (void)ctx;
-    return node_srv_link_xchg(req, reply);
+    s_xgen = s_tun.gen;
+    /* A WRITE to a binding page: the rows it may change, stale from here
+     * (node_srv_link_xchg()), are read again at once. */
+    const uint32_t stale = req->op == LINK_OP_WRITE ? nthr_wrote(req->page) : 0u;
+    const ntun_x_t x = node_srv_link_xchg(req, reply, ops_live);
+    for (unsigned r = 0; r < (unsigned)NODE_SRV_ROWS; ++r) {
+        if ((stale & (1u << r)) != 0u) {
+            node_srv_link_poll_now((node_srv_row_t)r);
+        }
+    }
+    return x;
 }
 
 /** @brief ntun_ops_t's clock.  @param ctx Not used.  @return ms. */

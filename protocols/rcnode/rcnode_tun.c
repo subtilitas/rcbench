@@ -67,7 +67,7 @@ static bool frame_ok(const rcnode_tun_frame_t *f)
  */
 static void put_frames(const rcnode_tun_frame_t *f, uint8_t n, uint8_t *out)
 {
-    for (unsigned k = 0; k < n; ++k) {
+    for (size_t k = 0; k < n; ++k) {
         uint8_t *o = out + RCNODE_TUN_FRAME_LEN * k;
         put32(o, f[k].id);
         o[4] = f[k].dlc;
@@ -87,7 +87,7 @@ static void put_frames(const rcnode_tun_frame_t *f, uint8_t n, uint8_t *out)
 static bool get_frames(const uint8_t *b, uint8_t n, rcnode_tun_frame_t *f)
 {
     bool ok = true;
-    for (unsigned k = 0; k < n; ++k) {
+    for (size_t k = 0; k < n; ++k) {
         const uint8_t *s = b + RCNODE_TUN_FRAME_LEN * k;
         f[k].id = get32(s);
         f[k].dlc = s[4];

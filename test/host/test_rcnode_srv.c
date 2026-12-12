@@ -537,6 +537,7 @@ TEST_CASE(the_channel_writes_have_their_lengths_and_ranges)
     rcnode_ctl_t d;
     size_t n = 0u;
     memset(&c, 0, sizeof c);
+    memset(&d, 0, sizeof d);
     c.op = RCNODE_OP_SRV_WINREP;
     c.win = 2u;
     CHECK_EQ(round_ctl(&c, &n, &d), RCNODE_OK);
