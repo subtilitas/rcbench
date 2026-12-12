@@ -249,6 +249,9 @@ history is in git.
 
 ### Changed
 
+- CI gives the host suite coverage job 30min, not 20min, and the cppcheck
+  job 45min, not 30min. On 2026-12-12 coverage ran 15min to over 20min and
+  cppcheck 7min to over 30min on GitHub's runners.
 - The ADXL345 balance node runs its SPI bus at 2MHz, not 5MHz, the lowest
   clock the data sheet gives for the 3,200Hz rate. The sensor lead may be up
   to 50cm of twisted-pair Ethernet cable (Cat 5e), with SCLK and SDO each
