@@ -213,7 +213,9 @@ typedef struct {
     rcnode_srv_t frame;      /**< the last frame taken */
     uint32_t     frame_ms;   /**< when it came */
     uint32_t     frames;     /**< frames taken, counted */
-    uint32_t     lost;       /**< frames missing by their seq */
+    uint32_t     lost;       /**< STREAM packets missing by their seq */
+    bool         have_seq;   /**< seq holds a STREAM packet's of this link */
+    uint8_t      seq;        /**< the last STREAM packet's seq */
     uint32_t     bad;        /**< stream packets that are no frame */
     uint8_t      events;     /**< RCNODE_SEV_* since the link came up */
     bool         fw_known;   /**< a STATUS came on this link */
@@ -248,7 +250,7 @@ typedef struct {
     srv_win_t    wm;         /**< the channel stream's model */
     srv_wins_t   win_st;     /**< WINREP on this link */
     uint8_t      win_steps;  /**< the steps WINREP asks for, 1 or 2 */
-    uint8_t      win_sent;   /**< the steps the last WINREP asked for */
+    uint8_t      win_sent;   /**< the steps of the last WINREP the node answered */
     bool         win_lost;   /**< the loss while ARMED counted, until a packet */
     bool         rail_off_due; /**< SRV_POWER OFF of the rail owed */
     uint16_t     port_off_due; /**< SRV_POWER OFF owed, bit k port k */
@@ -263,7 +265,7 @@ typedef struct {
     uint16_t     cmd[RCNODE_SRV_CH]; /**< it */
     uint32_t     cmd_at;     /**< when it was set */
     uint32_t     cmd_sent_ms; /**< when the last went */
-    uint16_t     wr_what;    /**< SRV_POWER's target, SOURCE's mask, in flight */
+    uint16_t     wr_what;    /**< SRV_POWER's target, SOURCE's mask, WINREP's steps, in flight */
     uint8_t      wr_src;     /**< SOURCE's source in flight */
     uint32_t     chan_writes; /**< channel writes handed to the central */
 } srv_node_t;
@@ -444,7 +446,8 @@ bool srv_node_cmd(srv_node_t *c, const uint16_t *cmd, uint32_t now_ms);
 
 /**
  * @brief The stream's rate: 1 step (20 packets a second) or 2 (10, the
- *        fallback of decision 1).  A running stream gets a new WINREP.
+ *        fallback of decision 1).  A running stream gets a new WINREP;
+ *        one that times out goes again.
  * @param c     The controller; NULL does nothing.
  * @param steps 1 or 2; another value is 1.
  */

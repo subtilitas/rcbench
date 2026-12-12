@@ -117,7 +117,8 @@ One German word per English concept, on every screen and in the report.
 | reset (a latched STOP) | lösen: `2s HALTEN ZUM LÖSEN` fills the 19 cells of the STOP button |
 | NOT READ | NICHT AUSGELESEN |
 | SCAN AGAIN | AKTUALISIEREN |
-| node scan | Knotensuche |
+| node (power, balance, angle, servo, display node) | Modul (das): Leistungsmodul, Auswuchtmodul, Winkelmodul, Servomodul, Anzeigemodul |
+| node scan | Modulsuche |
 | press, hold (the Dial's screen button: `PRESS: OPEN`, `HOLD: BACK`) | DRÜCKEN, HALTEN (`DRÜCKEN: ÖFFNEN`, `HALTEN: ZURÜCK`) |
 | refused | abgelehnt |
 | screen (a page of the interface) | Seite |

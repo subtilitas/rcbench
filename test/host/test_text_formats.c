@@ -55,7 +55,7 @@ static const format_args_t k_args[] = {
     /* The angle node's warm-up rate (wireless_ang.c): -12.7 to +12.7,
      * 0.1°C/min steps. */
     { TX_ANODE_WARM_RATE,     { "-12.7" } },
-    /* NODE ROLE (wireless_node.c): an entry's name, LEISTUNGSKNOTEN of 15
+    /* NODE ROLE (wireless_node.c): an entry's name, LEISTUNGSMODUL of 15
      * cells the widest, PNODE_ENTRY's field of 16. */
     { TX_NODE_ROLE_TAKEN,     { "WWWWWWWWWWWWWWWW" } },
     { TX_NODE_ROLE_SENT,      { "WWWWWWWWWWWWWWWW" } },
@@ -131,9 +131,9 @@ static const format_args_t k_args[] = {
     { TX_UPD_FETCH_VERSION,   { "65535.65535.65535", "65535.65535.65535" } },
     { TX_UPD_WIZ_FOR_PANEL,   { "65535.65535.65535" } },
     /* A refusal under an update: the longest UPD_RUNS_ name. */
-    { TX_ALERT_SUPPLY_UPD,  { "Das Leistungsknoten-Update" } },
-    { TX_ALERT_P5_UPD,      { "Das Leistungsknoten-Update" } },
-    { TX_ALERT_PROG_UPD,    { "Das Leistungsknoten-Update" } },
+    { TX_ALERT_SUPPLY_UPD,  { "Das Leistungsmodul-Update" } },
+    { TX_ALERT_P5_UPD,      { "Das Leistungsmodul-Update" } },
+    { TX_ALERT_PROG_UPD,    { "Das Leistungsmodul-Update" } },
     /* LOGS' footer messages: the name of a log the bench wrote. */
     { TX_LOG_CANNOT_OPEN,   { "ATEST001.CSV" } },
     { TX_LOG_IS_FOLDER,     { "ATEST001.CSV" } },

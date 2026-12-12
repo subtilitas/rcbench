@@ -1427,8 +1427,8 @@ static void hub_view(const char *view)
  *
  * A view with a state before -rbmod, servo-kst-read-rbmod, is that state
  * on the rbmod carrier with an IOmcu of protocol 4.36: the PORT row names
- * PROGP01 and the session switches PROG 5V.  tools/video draws its
- * storyboards from these; no page shows them.  Four states exist for them
+ * PROGP01 and the session switches PROG 5V.  The storyboard videos
+ * draw from these; no page shows them.  Four states exist for them
  * only: -idle before CONNECT, -portlist with the READY card's PORT list
  * open, -typed with the type set as 20k_sel suggests, and -edited with
  * three values changed and the write switch off.
@@ -3266,7 +3266,7 @@ static void pose_update(const char *view)
 }
 
 /*
- * A latched STOP on the screen the storyboard names, for tools/video only;
+ * A latched STOP on the screen the storyboard names, for the videos only;
  * no page shows these.  stop-latched: STOPPED over HOLD 2s TO RESET in its
  * frame, the chip STOP.  stop-refused: the alert an ARM or an ON gets
  * meanwhile.  stop-short: a hold let go after 0.5s and its hint.
@@ -3439,12 +3439,12 @@ static bench_state_t s_live_bench;
 /** @brief motor-live's run clock, s. */
 static uint16_t s_live_run_s;
 /** @brief servo-live: servo-armed with the horn driven as
- *         RCBENCH_VIDEO_SERVO gives it, for tools/video. */
+ *         RCBENCH_VIDEO_SERVO gives it, for the videos. */
 static bool s_servo_live;
 
 /**
  * @brief MOTOR & ESC at one moment of a run whose throttle is given, for
- *        tools/video: the panel's frame beside a Dial that shows the same
+ *        the videos: the panel's frame beside a Dial that shows the same
  *        numbers.
  *
  * RCBENCH_VIDEO_RUN holds `1:` or `0:`, ARMED or SAFE, and the throttle in
@@ -3546,7 +3546,7 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
          * bench is armed, and arming clears it.  Posed the other way round
          * the trace would be empty. */
         motor_screen_set_armed(true);
-        /* A stop- view (tools/video) is motor-plot 6s after a STOP: the
+        /* A stop- view (videos) is motor-plot 6s after a STOP: the
          * throttle at 0, the motor run down, the bench SAFE. */
         const bool stopped = strncmp(view, "stop-", 5) == 0;
         for (int i = 0; i < (stopped ? 900 : 780); ++i) {
@@ -3561,7 +3561,7 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
             else                         { th = 64.0f; }
             telemetry_sim_step(&tsim, th, 0.05f, &bench);
             /* motor-plot is motor-table before the tap on TABLE: the
-             * plot of a run with an IOmcu answering, for tools/video. */
+             * plot of a run with an IOmcu answering, for the videos. */
             if (strcmp(view, "motor-table") == 0
                 || strcmp(view, "motor-plot") == 0 || stopped
                 || strcmp(view, "motor-refused") == 0) {
@@ -5539,7 +5539,7 @@ static void video_model(dial_model_t *m, bool armed)
 }
 
 /**
- * @brief For tools/video: the Dial's gestures on the screen as posed.
+ * @brief For the videos: the Dial's gestures on the screen as posed.
  *
  * RCBENCH_VIDEO_KNOB holds detents turned on MOTOR & ESC or SERVO LIVE
  * while ARMED, through the knob's path.  RCBENCH_VIDEO_NAV holds gestures
@@ -5596,7 +5596,7 @@ static void video_gestures(gfx_canvas_t *c, ui_screen_id_t id, bool armed)
 }
 
 /**
- * @brief For tools/video: write the packets the panel would send a Dial
+ * @brief For the videos: write the packets the panel would send a Dial
  *        that has just connected, one a line in hex, into the file
  *        RCBENCH_VIDEO_DIAL names.  tools/render_dial.py's renderer draws
  *        the Dial's face from them.

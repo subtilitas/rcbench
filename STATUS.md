@@ -484,42 +484,13 @@ contact together with an injector contact.
 
 ### Videos from storyboards
 
-`tools/make_video.py` renders a storyboard, a JSON file under
-`tools/video/storyboards/`, into an MP4 video of 1920 x 1080 pixels at 30 frames per
-second: the case as a three.js model with labels, the panel's screens as the host renderer
-draws them with pointer bubbles and tap and hold marks or with an animated caption, marks and
-a spotlight, and a recap. `tools/video_audio.py` computes the sound track from the same
-storyboard: synthesizer pads and one quiet sound per event, no percussion, the loudest sample
-at -3dBFS (decibels relative to full scale); its balance has not been judged by ear. `--check` reads every
-storyboard and fails on a field the player would not draw; `test/tools/test_make_video.py`
-runs it. 11 storyboards and a thumbnail: `kst-rbmod`, programming a KST servo on the rbmod carrier, 8 steps,
-100.4s, and `features`, every screen of the bench in 8 chapters, where it opens from and what
-it does on the rbmod carrier, narrated, 755.92s, with Bach's Prelude in C major or Pachelbel's
-Canon in D major as its bed. `tools/video_voice.py` speaks a storyboard with Kokoro, a
-text-to-speech model that runs on the machine and whose files are not in the tree; a speech
-recogniser returned the lines with their words, and the voice has not been judged by ear.
-The
-renderer draws the KST views on the carrier (`servo-kst-STATE-rbmod`) and MOTOR & ESC's plot
-with an IOmcu answering (`motor-plot`) for them (`test/host/render_screen.c`). `features` draws the case from its CAD (computer-aided design) assembly, which
-`tools/video_cad.py` converts from a STEP file that is not in the tree; its colours are set
-by part name, and its components fly in and seat one after another, held in the air while a
-label names each. `rbmod-rework` shows the rework of a rev 1 rbmod carrier in 4 steps and 83s,
-without narration: the track cut between the pads of R1, the wire from GP15 to R1's outer pad,
-the 2.2kΩ pull-down on M7's EN and the 5.6V zener on M7's output. It draws the board flat
-(`tools/video/player/board.js`) from a file that `tools/video_board.py` converts from the
-rev 1 KiCad board, which is not in the tree. `rbmod-first-program` shows the first programming of a bench with the rbmod carrier in 6 chapters, narrated, 321.22s: the panel, the carrier and the RP2350-CAN from their STEP models (`tools/video/player/part3d.js`), captures of the releases page and of the ESP Web Tool (`tools/video/web/capture.js`) and the panel's update screens. `hitec-rbmod` shows the programming of a Hitec D series servo on the rbmod carrier in 8 steps, with MOVE SERVO and FIND STOP, which the firmware refuses on the carrier ([open items](#move-servo-on-the-rbmod-carrier)), and `stop` shows STOP as an emergency stop in 4 steps; both are written and not rendered. `auto-rudder` shows RUDDER AUTO setting a rudder's end points in 4 steps, narrated, 300.77s: a wing slice with its flap, the IMU on gel tape, the Dial and the cased bench in one 3D scene (`tools/video/player/rudder3d.js`), the display and the flap following one run of the host suites' rig (`test/host/video_rauto.c`). The storyboards of the MiniRcBench, the pocket bench of the repository of that name, are in that repository under `docs/video/` with their stills; a storyboard given by its path takes its stills from `stills/` beside it, and the tool keeps the bench's 3D drawing (`tools/video/player/mini3d.js`) and its flat wiring drawing (`tools/video/boards/minircbench-wiring.json`). `rbmod-build` shows the build of a rev 1 carrier
-in 13 steps and 347.32s on the same board, narrated, with Pachelbel's Canon as its bed: the parts take
-their places, the modules sit on the plastic of straight pin strips and are soldered on both
-sides, the large holes of M5 and M6 take a wire and solder, J6 takes no connector but 4 wires
-to a USB-C plug board for the PD mini, and a drawing of the panel's back
-(`tools/video/boards/p4-7b-back.json`) shows the 2 wires of header P3 that stay in its 12-pin plug, the CAN cable's H and L, and the
-supply and ground from J7 on the RS485 header's 5V and GND pins. `dial` shows the M5Stack Dial, in its printed hand-held base, coming
-into use in 7 steps and 295.69s, narrated, step 1 the assembly of the base with its cell: its STEP model with the faces of
-`tools/render_dial.py` on its display and its knob turning (`tools/video/player/dial3d.js`),
-and SETUP > WIRELESS > DIAL as the host renderer draws it. `hitec-precharge` explains reading an open-drain answer on an RP2350 pin without a pull-up, the technique of the Hitec D series PRECHARGE receive with no product named, in 6 steps, narrated, 348.67s: `scope` scenes (`tools/video/player/scope.js`) draw the signal wire's circuit and its voltage, which `tools/video_scope.py` simulates with ngspice from a model fitted to the measured sampling window and to a logic analyser capture, and 3 captures of a read of register 0x32 beside it ([the simulated signal wire](tools/video/README.md#the-simulated-signal-wire)). `phase-tap` explains ESC STICK programming counted from the phase tap in 7 steps, narrated: `tools/video_tap.py` simulates the tap on a modelled motor lead with ngspice and runs `protocols/phase_tap/tone.c` on the simulated edges; its carrier of 12kHz is a model value; its render is 354.27s. `kst-rbmod` draws a mockup of boxes whose size is estimated, and J2's row order
-there is not confirmed. A render is not run in CI.
-
-[Videos from storyboards](tools/video/README.md).
+The storyboard renderer, its storyboards and the other video tools are in
+the private Videos repository. They draw the panel's screens with this
+tree's host renderers (`tools/render_ui.py`, `tools/render_dial.py`,
+`test/host/render_screen.c`), which read the `RCBENCH_VIDEO_*`
+environment variables, and build their RUDDER AUTO frames against
+`test/host/` and `test/host/servo_rauto_kst_rig.h`. A render is not run
+in CI.
 
 ### Dim after
 
@@ -2411,7 +2382,6 @@ rcbench/
   .github/workflows/      ci · docs · pages · release
   docs/                   the wiki source, English and German
   tools/                  generators, checks and analysis scripts
-  tools/video/            the video player, the case model and the storyboards
   test/tools/             pytest cases for the tools
   test/host/              one suite over shared/ and protocols/;
                           fixtures/ holds the CSV corpus
@@ -3435,7 +3405,8 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/ui/wireless_bal.c` | 148 | 136 | 91.9% |
 | `shared/ui/ang_node.c` | 309 | 305 | 98.7% |
 | `shared/ui/wireless_ang.c` | 232 | 210 | 90.5% |
-| `shared/ui/srv_node.c` | 273 | 257 | 94.1% |
+| `shared/ui/srv_node.c` | 510 | 480 | 94.1% |
+| `shared/ui/srv_win.c` | 109 | 107 | 98.2% |
 | `shared/ui/wireless_srv.c` | 243 | 213 | 87.7% |
 | `shared/ui/wireless_printer.c` | 275 | 265 | 96.4% |
 | `shared/ui/motor_balance.c` | 350 | 344 | 98.3% |
@@ -3572,12 +3543,12 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `protocols/bleuart/bleuart_hub.c` | 319 | 317 | 99.4% |
 | `protocols/i2c_txq/i2c_txq.c` | 379 | 379 | 100.0% |
 | `protocols/witmotion/witmotion.c` | 118 | 118 | 100.0% |
-| `protocols/rcnode/rcnode.c` | 457 | 456 | 99.8% |
+| `protocols/rcnode/rcnode.c` | 480 | 479 | 99.8% |
 | `protocols/rcnode/rcnode_win.c` | 97 | 96 | 99.0% |
 | `protocols/rcnode/rcnode_adv.c` | 117 | 115 | 98.3% |
 | `protocols/rcnode/rcnode_cfg.c` | 63 | 63 | 100.0% |
 | `protocols/rcnode/rcnode_ang.c` | 102 | 102 | 100.0% |
-| `protocols/rcnode/rcnode_srv.c` | 47 | 47 | 100.0% |
+| `protocols/rcnode/rcnode_srv.c` | 273 | 273 | 100.0% |
 | `protocols/bleota/bleota.c` | 115 | 115 | 100.0% |
 | `protocols/bleota/bleota_dev.c` | 313 | 309 | 98.7% |
 | `protocols/dialknob/dialknob.c` | 551 | 541 | 98.2% |
@@ -3822,7 +3793,7 @@ and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and 
 | `shared/scanner/scan_line.c` | 113 | 113 | 100.0% |
 | `shared/scanner/gm861.c` | 319 | 319 | 100.0% |
 | `shared/scanner/scan_port.c` | 112 | 111 | 99.1% |
-| **total** | **134415** | **131238** | **97.6%** |
+| **total** | **135010** | **131817** | **97.6%** |
 
 _Generated by `tools/coverage.py`; CI fails on drift on `main` and warns on a pull request._
 <!-- coverage:end -->

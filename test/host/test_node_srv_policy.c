@@ -905,8 +905,34 @@ TEST_CASE(console_acceptance_never_grants_a_central_s_on)
     CHECK(!p.accepted);
 }
 
+TEST_CASE(a_card_held_over_a_running_arm_grants_the_next_central_s_on)
+{
+    /* `srv ka on` keeps the policy linked and armed while the first
+     * central leaves; the next central's hold for the same roles takes
+     * the already-armed path and still records the card. */
+    node_srv_pol_t p;
+    const uint32_t t = armed_at(&p, 1000u, LINK_ARM_ALL);
+    CHECK(p.card);
+    node_srv_pol_card_lost(&p);
+    CHECK(!p.card);
+    CHECK_EQ(p.arm, NODE_SRV_ARMED);
+    node_srv_pol_keepalive(&p, t + 10u, false);
+    CHECK_EQ(node_srv_ble_on_why(node_srv_pol_power_on(&p, t + 20u), p.card),
+             NODE_SRV_PW_NO_PANEL);
+    /* Other roles stay busy and record nothing. */
+    CHECK_EQ(node_srv_pol_arm(&p, t + 30u, LINK_ARM_THROTTLE), NODE_SRV_ARM_BUSY);
+    CHECK(!p.card);
+    CHECK_EQ(node_srv_pol_arm(&p, t + 40u, LINK_ARM_ALL), NODE_SRV_ARM_OK);
+    CHECK(p.card);
+    CHECK_EQ(p.arm, NODE_SRV_ARMED);
+    node_srv_pol_keepalive(&p, t + 50u, false);
+    CHECK_EQ(node_srv_ble_on_why(node_srv_pol_power_on(&p, t + 60u), p.card),
+             NODE_SRV_PW_OK);
+}
+
 int main(void)
 {
+    RUN(a_card_held_over_a_running_arm_grants_the_next_central_s_on);
     RUN(console_acceptance_never_grants_a_central_s_on);
     RUN(standalone_drives_nothing_for_a_minute);
     RUN(the_all_off_writes_are_owed_from_the_start);
