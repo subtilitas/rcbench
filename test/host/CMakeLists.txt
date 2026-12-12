@@ -262,6 +262,10 @@ rcbench_suite(srv_node)
 rcbench_suite(srv_win)
 rcbench_suite(srv_node_win)
 rcbench_suite(wireless_srv)
+# One bench state across the local IOmcu and the servo node: the pair,
+# and the node controller as the pair sees it.
+rcbench_suite(bench_pair)
+rcbench_suite(srv_pair)
 rcbench_suite(wireless_ang)
 # ANGLE SOURCE NODE: the node's IMU model, its handout to the servo runs.
 rcbench_suite(ang_source)

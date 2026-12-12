@@ -1,0 +1,205 @@
+/**
+ * @file
+ * @brief The servo node's controller seen by the bench's one state
+ *        (srv_pair.h).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "srv_pair.h"
+
+#include <stddef.h>
+#include <string.h>
+
+_Static_assert(PAIR_EV_STOP == RCNODE_SEV_STOP
+               && PAIR_EV_KA_LOST == RCNODE_SEV_KA_LOST
+               && PAIR_EV_BLE_LOST == RCNODE_SEV_BLE_LOST
+               && PAIR_EV_IOMCU_LOST == RCNODE_SEV_IOMCU_LOST
+               && PAIR_EV_ARM_FAILED == RCNODE_SEV_ARM_FAILED
+               && PAIR_EV_ARMED == RCNODE_SEV_ARMED
+               && PAIR_EV_ASK_END == RCNODE_SEV_ASK_END,
+               "the pair reads the frame's events as they are");
+_Static_assert(PAIR_PW_PORTS == RCNODE_SPT_PORTS,
+               "the pair's ports are the node's");
+
+/**
+ * @brief The frame's arm field as the pair reads it.
+ * @param arm RCNODE_SRV_*.  @return pair_narm_t.
+ */
+static uint8_t narm(uint8_t arm)
+{
+    switch (arm) {
+    case RCNODE_SRV_SAFE:      return PAIR_NARM_SAFE;
+    case RCNODE_SRV_ARM_ASK:   return PAIR_NARM_ASK;
+    case RCNODE_SRV_ARMED:     return PAIR_NARM_ARMED;
+    default:                   return PAIR_NARM_SWITCHING;
+    }
+}
+
+/**
+ * @brief The frame's panel field as the pair reads it.
+ * @param panel RCNODE_SRV_*.  @return pair_npanel_t.
+ */
+static uint8_t npanel(uint8_t panel)
+{
+    switch (panel) {
+    case RCNODE_SRV_LINKED:  return PAIR_NPANEL_LINKED;
+    case RCNODE_SRV_LOST:    return PAIR_NPANEL_LOST;
+    case RCNODE_SRV_STOPPED: return PAIR_NPANEL_STOPPED;
+    default:                 return PAIR_NPANEL_NONE;
+    }
+}
+
+void srv_pair_node(srv_node_t *c, uint32_t now_ms, pair_node_t *out)
+{
+    if (out == NULL) {
+        return;
+    }
+    memset(out, 0, sizeof(*out));
+    out->win_age_ms = UINT32_MAX;
+    out->pw_state = PAIR_PW_STATE_NONE;
+    if (c == NULL) {
+        return;
+    }
+    out->events = srv_node_take_events(c);
+    out->frames = c->frames;
+    out->pw_acks = c->on_acks;
+    out->up = srv_node_link(c, now_ms) == SRV_LINK_UP;
+    out->win_on = c->win_st == SRV_WINS_ON;
+    out->win_steps = c->win_sent == 2u ? 2u : 1u;
+    out->win_age_ms = srv_win_age(&c->wm, now_ms);
+    if (!out->up) {
+        return;
+    }
+    const rcnode_srv_t *f = &c->frame;
+    out->panel = npanel(f->panel);
+    out->arm = narm(f->arm);
+    out->iomcu = (f->flags & RCNODE_SF_IOMCU) != 0u
+                 && (f->flags & RCNODE_SF_IOMCU_LOST) == 0u;
+    out->accepted = (f->flags & RCNODE_SF_ACCEPTED) != 0u;
+    out->accept_ask = (f->flags & RCNODE_SF_ACCEPT_ASK) != 0u;
+    out->ka_stop = (f->flags & RCNODE_SF_KA_STOP) != 0u;
+    out->rail = (f->flags & RCNODE_SF_RAIL) != 0u;
+    out->board = f->board;
+    out->faults = f->faults;
+    out->tripped = f->tripped;
+    out->port_on = (uint16_t)(f->port_on & RCNODE_SPT_PORTS);
+}
+
+void srv_pair_take(srv_node_t *c, srv_pair_seen_t *seen, srv_pair_asks_t *out)
+{
+    if (out == NULL) {
+        return;
+    }
+    memset(out, 0, sizeof(*out));
+    if (c == NULL || seen == NULL) {
+        return;
+    }
+    if (!seen->init) {
+        seen->init = true;
+        seen->arm = c->arm_asks;
+        seen->safe = c->safe_asks;
+        seen->accept = c->accept_asks;
+        c->arm_due = false;
+        c->accept_due = false;
+        return;
+    }
+    if (c->arm_asks != seen->arm) {
+        seen->arm = c->arm_asks;
+        c->arm_due = false;      /* the pair sends it, or not */
+        out->arm = true;
+    }
+    if (c->accept_asks != seen->accept) {
+        seen->accept = c->accept_asks;
+        c->accept_due = false;
+        out->accept = true;
+    }
+    if (c->safe_asks != seen->safe) {
+        seen->safe = c->safe_asks;
+        out->safe = true;
+    }
+}
+
+/**
+ * @brief The power writes of @p mask, on or off.
+ * @param c The controller.  @param mask PAIR_PW_RAIL and port bits.
+ * @param on ON or OFF.
+ */
+static void power(srv_node_t *c, uint16_t mask, bool on)
+{
+    if ((mask & PAIR_PW_RAIL) != 0u) {
+        (void)srv_node_rail(c, on);
+    }
+    for (unsigned k = 0u; k < RCNODE_SRV_CH; ++k) {
+        if ((mask & (1u << k)) != 0u) {
+            (void)srv_node_port(c, k, on);
+        }
+    }
+}
+
+void srv_pair_own(srv_node_t *c, srv_pair_seen_t *seen, const pair_act_t *act,
+                  uint32_t now_ms)
+{
+    if (c == NULL || seen == NULL || act == NULL) {
+        return;
+    }
+    if (act->srv_safe) {
+        (void)srv_node_safe(c);
+    }
+    if (act->power_off) {
+        power(c, act->pw_off, false);
+    }
+    if (act->srv_arm) {
+        (void)srv_node_arm_roles(c, act->arm_roles, now_ms);
+    }
+    if (act->srv_accept) {
+        (void)srv_node_accept(c, now_ms);
+    }
+    if (act->power_on) {
+        power(c, act->pw_on, true);
+    }
+    seen->arm = c->arm_asks;
+    seen->safe = c->safe_asks;
+    seen->accept = c->accept_asks;
+}
+
+ui_text_id_t srv_pair_why_text(pair_why_t why)
+{
+    switch (why) {
+    case PAIR_BUSY:          return TX_PAIR_BUSY;
+    case PAIR_NO_NODE:       return TX_SNODE_ARM_NO_NODE;
+    case PAIR_NO_STREAM:     return TX_PAIR_NO_STREAM;
+    case PAIR_NO_IOMCU:      return TX_PAIR_NO_IOMCU;
+    case PAIR_BOARD:         return TX_PAIR_BOARD;
+    case PAIR_STOPPED:       return TX_SNODE_ARM_STOPPED;
+    case PAIR_LOCAL_FIRST:   return TX_PAIR_LOCAL_FIRST;
+    case PAIR_RAIL_MV:       return TX_PAIR_RAIL_MV;
+    case PAIR_NONE:          return TX_PAIR_NONE;
+    case PAIR_CARD_END:
+    case PAIR_CARD_TIMEOUT:  return TX_SNODE_ASK_ENDED;
+    case PAIR_CARD_LOST:     return TX_PAIR_CARD_LOST;
+    case PAIR_LOCAL_REFUSED: return TX_PAIR_LOCAL_REFUSED;
+    case PAIR_OK:
+    case PAIR_WAITING:
+    case PAIR_CARD_STOP:
+    default:                 return TX_COUNT;
+    }
+}
+
+ui_text_id_t srv_pair_err_text(pair_err_t err)
+{
+    switch (err) {
+    case PAIR_ERR_NODE_STOP:  return TX_PAIR_ERR_STOP;
+    case PAIR_ERR_NODE_LOST:  return TX_PAIR_ERR_LOST;
+    case PAIR_ERR_IOMCU:      return TX_PAIR_ERR_IOMCU;
+    case PAIR_ERR_ARM_FAILED: return TX_PAIR_ERR_ARM_FAILED;
+    case PAIR_ERR_LEFT:       return TX_PAIR_ERR_LEFT;
+    case PAIR_ERR_UNASKED:    return TX_PAIR_ERR_UNASKED;
+    case PAIR_ERR_TRIP:       return TX_PAIR_ERR_TRIP;
+    case PAIR_ERR_FAULT:      return TX_PAIR_ERR_FAULT;
+    case PAIR_ERR_POWER_OFF:  return TX_PAIR_ERR_POWER_OFF;
+    case PAIR_ERR_RUN_LATE:   return TX_PAIR_ERR_RUN_LATE;
+    case PAIR_ERR_WIN_LATE:   return TX_PAIR_ERR_WIN_LATE;
+    case PAIR_ERR_NONE:
+    default:                  return TX_ALERT_SRV_LOST;
+    }
+}

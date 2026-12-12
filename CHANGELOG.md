@@ -8,6 +8,22 @@ history is in git.
 
 ### Added
 
+- One bench state across the panel's IOmcu and the servo node's
+  (`shared/safety/bench_pair.c`, `firmware/panel/main/panel_pair.c`).
+  Every ARM of the node goes through it, whoever asks: one SRV_ARM a 2s
+  hold, the node first, the local arm after the node's ARMED, a node
+  ARMED while the local bench is ARMED refused (`DISARM FIRST`), a local
+  run added to a node ARMED alone. The node's card is given up at 11000ms.
+  Every switch to SAFE takes both in one control-task pass. A STOP, PANEL
+  LOST, IOmcu loss, ARM FAILED, trip or fault on the node while it drives,
+  and a node ARMED without the panel's ARM, are errors of the panel: STOP
+  latched, every output off. The arm chip reads `ARMED MOTOR + NODE`,
+  `ARMED NODE`, `CONFIRM ON NODE` and `NODE LOST` from the node's frame.
+  A run's rail and ports go on after both IOmcus are ARMED, never over
+  6000mV, and must read RUN under 3000ms after the acknowledged ON; a
+  measuring run's channel packets may come late (150ms, 250ms at 10 a
+  second) once in 10000ms. The panel sends SRV_ACCEPT (0x23) for the
+  node's accept card. SAFE NODE acts on its press for every contact.
 - The servo node streams every channel to a central and takes the panel's
   channel writes. After SRV_WINREP (0x19) it sends `RCNODE_T_SRV_WIN`
   (0x52, 124 bytes) every 50ms, or 100ms with 2 steps: per channel S1 to

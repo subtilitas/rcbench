@@ -372,6 +372,7 @@ const ui_setlist_custom_t wireless_srv_safe_row = {
     .label = TX_SNODE_ROW_SAFE,
     .help = TX_SNODE_ROW_SAFE_HELP,
     .tap = safe_tap,
+    .stop = true,
 };
 
 /* ------------------------------------------------- the entry on the pane */

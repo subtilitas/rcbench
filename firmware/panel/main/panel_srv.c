@@ -26,6 +26,7 @@
 #include "panel.h"
 #include "panel_ble.h"
 #include "panel_blec.h"
+#include "panel_pair.h"
 #include "panel_rnode.h"
 #include "srv_node.h"
 #include "ui_text.h"
@@ -161,6 +162,9 @@ void panel_srv_blec_poll(uint32_t now)
     srv_node_panel(&s_ctl, alive, atomic_load(&s_stopped),
                    (uint32_t)atomic_load(&s_stop_seq));
     srv_node_radio(&s_ctl, panel_rnode_radio(), now);
+    /* Every ARM, ACCEPT and SAFE of the node through the bench's one
+     * state, after the queue's and before the step's writes. */
+    panel_pair_blec(&s_ctl, now);
 }
 
 void panel_srv_blec_event(const bleu_evt_t *e, uint32_t now)

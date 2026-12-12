@@ -1118,6 +1118,31 @@ static void keypad_event(ui_setlist_t *sl, const touch_event_t *evt)
     }
 }
 
+/**
+ * @brief A DOWN on a stop row (ui_setlist_custom_t's stop): its tap() now,
+ *        for any contact, whatever press the list holds.
+ * @param sl The list.  @param x The DOWN's x.  @param y Its y.
+ * @return true when a stop row took it.
+ */
+static bool stop_down(ui_setlist_t *sl, int x, int y)
+{
+    if (sl->warn || sl->choice_row >= 0 || !sl->open) {
+        return false;
+    }
+    const int row = ui_setlist_row_at(sl, x, y);
+    if (row < 0) {
+        return false;
+    }
+    const ui_setlist_row_t r = sl_row(sl, row);
+    if (r.kind != UI_SL_CUSTOM || r.custom == NULL || !r.custom->stop
+        || r.custom->tap == NULL) {
+        return false;
+    }
+    r.custom->tap();
+    invalidate(sl);
+    return true;
+}
+
 void ui_setlist_event(ui_setlist_t *sl, const touch_event_t *evt)
 {
     if (sl == NULL || evt == NULL) {
@@ -1137,6 +1162,10 @@ void ui_setlist_event(ui_setlist_t *sl, const touch_event_t *evt)
     }
 
     if (evt->type == TOUCH_EVENT_DOWN) {
+        /* A stop acts on its press, before any guard of the press held. */
+        if (stop_down(sl, x, y)) {
+            return;
+        }
         /* A DOWN with the id of the press held says that contact has gone
          * and its release with it: the press is this one's. */
         if (sl->have_press && evt->point.id != sl->press_id) {

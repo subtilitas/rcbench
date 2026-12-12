@@ -1,0 +1,97 @@
+/**
+ * @file
+ * @brief The servo node's controller (srv_node.h) seen by the bench's one
+ *        state (bench_pair.h): its frame as a pair_node_t, the ARM, SAFE
+ *        and ACCEPT other callers asked of it, and the band's texts for
+ *        the pair's refusals and errors.
+ *
+ * Every ARM and ACCEPT of the node goes through the pair.  A caller that
+ * asks the controller directly (srv_node_arm(), srv_node_accept(): SETUP >
+ * WIRELESS, the SERVO NODE screen) has its write dropped here before it
+ * goes (srv_pair_take()) and handed to the pair as a request, which sends
+ * it or refuses it.  A SAFE asked directly goes to the node as asked and
+ * is handed to the pair too, which switches the local bench to SAFE with
+ * it.  The pair's own calls (srv_pair_own()) are counted apart.
+ *
+ * Pure C, called from the task that runs the controller.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "bench_pair.h"
+#include "srv_node.h"
+#include "ui_text.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** @brief The controller's ask counts the pair has accounted for. */
+typedef struct {
+    bool     init;    /**< the counts were taken once */
+    uint32_t arm;     /**< srv_node_t's arm_asks */
+    uint32_t safe;    /**< its safe_asks */
+    uint32_t accept;  /**< its accept_asks */
+} srv_pair_seen_t;
+
+/** @brief What other callers asked since the last srv_pair_take(). */
+typedef struct {
+    bool arm;     /**< an ARM: dropped, for the pair to judge */
+    bool safe;    /**< a SAFE: sent, and the local bench to SAFE with it */
+    bool accept;  /**< an ACCEPT: dropped, for the pair to judge */
+} srv_pair_asks_t;
+
+/**
+ * @brief The node as the pair reads it, with the events since the last
+ *        call taken from the controller (srv_node_take_events()).
+ * @param c      The controller; NULL gives a node that is not up.
+ * @param now_ms The clock.
+ * @param out    Receives it; NULL does nothing.
+ */
+void srv_pair_node(srv_node_t *c, uint32_t now_ms, pair_node_t *out);
+
+/**
+ * @brief The asks of other callers since the last call: an ARM or ACCEPT
+ *        owed is dropped from the controller; a SAFE stays owed.  The
+ *        first call takes the counts and reports nothing.
+ * @param c    The controller; NULL reports nothing.
+ * @param seen The counts accounted for, updated.
+ * @param out  Receives the asks.
+ */
+void srv_pair_take(srv_node_t *c, srv_pair_seen_t *seen,
+                   srv_pair_asks_t *out);
+
+/**
+ * @brief The pair's own writes to the controller, counted as its own:
+ *        SRV_SAFE, SRV_ARM with its roles, SRV_ACCEPT, the power OFFs
+ *        then ONs (rail and ports, PAIR_PW_RAIL and port bits).
+ * @param c      The controller; NULL does nothing.
+ * @param seen   The counts accounted for, updated.
+ * @param act    The pair's actions; only the node's are taken.
+ * @param now_ms The clock.
+ */
+void srv_pair_own(srv_node_t *c, srv_pair_seen_t *seen, const pair_act_t *act,
+                  uint32_t now_ms);
+
+/**
+ * @brief The band's line for a refused ARM or ACCEPT, or an ended wait.
+ * @param why The reason.
+ * @return Its text, or TX_COUNT for one that gets no line (PAIR_OK,
+ *         PAIR_WAITING, a panel stop or DISARM during the wait).
+ */
+ui_text_id_t srv_pair_why_text(pair_why_t why);
+
+/**
+ * @brief The band's line for an error of the pair.
+ * @param err The error.
+ * @return Its text; ALERT_SRV_LOST for PAIR_ERR_NONE.
+ */
+ui_text_id_t srv_pair_err_text(pair_err_t err);
+
+#ifdef __cplusplus
+}
+#endif

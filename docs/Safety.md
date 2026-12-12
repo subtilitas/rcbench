@@ -797,6 +797,65 @@ poll after it, and then only if that poll is refused again. Host-tested in
 `test_endpoints_link` and `test_arming`. The panel's control task, which
 reads the state and shows the alert, is not in the coverage figure.
 
+## Two IOmcus: the bench and the servo node
+
+With a servo node linked (SETUP > WIRELESS > SERVO NODE) the panel drives
+two IOmcus: its own over CAN (LOCAL) and the node's over Bluetooth LE
+(NODE). They share one bench state (`shared/safety/bench_pair.c`, run
+once a control-task pass by `firmware/panel/main/panel_pair.c`). The local
+arm is `arming.c`'s; with no node linked it runs alone.
+
+| Rule | What the panel does |
+| --- | --- |
+| Every ARM of the node | goes through the pair, whoever asks it (ARM NODE on SETUP > WIRELESS, the SERVO NODE screen): one SRV_ARM a 2s hold, none while the node's card waits, none while the node is ARMED for the roles the run needs |
+| ARM readiness | the node's frame within 500ms, its channel packet within 300ms, its IOmcu taken and answering, board 3 or 4 (board 4 for a run of a bench screen), no STOP on the panel, the run's rail set point 6000mV or less. A refusal writes nothing to either IOmcu |
+| Order | the node first, then the local bench. The local arm starts only after the node's frame reads ARMED |
+| The node's card | given up 11000ms after the SRV_ARM (the node closes it at 10000ms). ASK END, ARM FAILED, the node's frame older than 500ms, its channel packet 300ms old, the link's end, a STOP, a dead touch or DISARM end the wait; every end sends SRV_SAFE |
+| Node ARMED, then a local run | the local arm as always; the node stays ARMED |
+| Local ARMED, then a run that needs the node | refused, nothing written: `DISARM FIRST: THE SERVO NODE ARMS BEFORE THE BENCH` |
+| A run that needs other node roles | the node to SAFE, then its card again with the union of the roles |
+| DISARM, a run's end, a leave that switches to SAFE | SRV_SAFE and the local DISARM in the same control-task pass, and an OFF of the rail and ports the ARM switched on. A SAFE asked of the node (SAFE NODE, the SERVO NODE screen) switches the local bench to SAFE too |
+| STOP, any error on either side | the panel's STOP latches: SRV_STOP first, the STOP flag on every KEEPALIVE, every local output off |
+| The run's rail and ports | switched on after both IOmcus read ARMED, by the ARM's own 2s hold: only the run's ports, never a set point over 6000mV. The rail must read RUN with the ports on under 3000ms after the node acknowledged the POWER ON write; 3000ms or more, or an ON not acknowledged within 1000ms, is an error |
+
+A node ARMED with ARM NODE alone stays ARMED while the local bench is SAFE
+and a screen is left: leaving SETUP > WIRELESS sends nothing. The SERVO
+NODE screen sends SAFE when it is left with the node ARMED or its card
+open, and that SAFE switches both to SAFE. A local switch to SAFE takes
+the node only while the local bench is ARMED or arming, while an ARM's
+sequence runs, or while the node is held for a run that armed the local
+bench too.
+
+While the node is involved (held ARMED by the pair, or its last frame
+showed an output live), each of these is one error, once until the node
+is idle again: a STOP taken on the node, PANEL LOST or a KEEPALIVE older
+than 300ms on the node, its IOmcu silent, ARM FAILED, the node leaving
+ARMED without the panel's SAFE, a new TRIPPED bit, a new FAULTS bit while
+ARMED, the run's rail or port off. A STOP taken on the node while the
+local bench is ARMED is an error as well. A STOP the panel caused is none:
+the panel stood stopped, the node's last KEEPALIVE carried the STOP flag,
+or a stop of the panel came within the last 1000ms. A frame that reads
+ARMED, or a switch to it, while the pair holds no ARM of the node is
+SRV_SAFE and an error; frames within 1000ms of the panel's own SAFE or
+stop are the node catching up and no error. The band's arm chip reads the
+node from its own frame: `ARMED MOTOR + NODE`, `ARMED NODE`,
+`CONFIRM ON NODE` (amber) and `NODE LOST` on the latched STOP of a node's
+error ([The status band](Screens.md#the-status-band)).
+
+A measuring run may lose one channel packet window: a gap of 2 periods
+plus 50ms (150ms at 50ms packets, 250ms at 100ms) rides once in 10000ms
+and is counted; a second within 10000ms is an error. A packet 300ms old
+while the node is ARMED is an error at once (the node controller's rule
+above). No run of this release measures on node channels.
+
+Current limitations: board 4's STATE FAULT counts only where the rail
+packet is read; this build reads none, so the rule is host-tested and
+unused. No screen of this release starts a run on node ports, so the
+order node-then-local, the run's power and the RUN deadline are
+host-tested only (`test_bench_pair`, `test_srv_pair`). The panel's side of
+SRV_ACCEPT (0x23) is built and host-tested; no screen asks it yet. Not
+measured on hardware.
+
 ## The rsn9 console image
 
 A release carries the rsn9 carrier's console image as an asset of its own,

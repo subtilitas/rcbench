@@ -103,7 +103,19 @@ uint8_t ui_band_prog_port(uint8_t held)
 bool ui_band_safe_drives(const ui_bench_status_t *st)
 {
     return st != NULL && !st->armed && !st->stop_latched
-           && (st->prog_moving || st->prog_port != 0u);
+           && st->node != UI_NODE_ARMED
+           && (st->prog_moving || st->prog_port != 0u
+               || st->node == UI_NODE_CONFIRM);
+}
+
+/**
+ * @brief Whether the arm chip is the red badge: the bench ARMED, the servo
+ *        node ARMED, or a latched STOP.
+ * @param st The bench status.  @return true when it is.
+ */
+static bool armed_badge(const ui_bench_status_t *st)
+{
+    return st->armed || st->stop_latched || st->node == UI_NODE_ARMED;
 }
 
 ui_text_id_t ui_band_arm_refused(uint16_t faults, bool hw_stop)
@@ -127,10 +139,22 @@ static const char *chip_label(const ui_bench_status_t *st,
         return buf;
     case UI_BAND_CHIP_ARMED:
         if (st->stop_latched) {
-            return "STOP";
+            return st->node == UI_NODE_LOST ? TR(BAND_NODE_LOST) : "STOP";
+        }
+        if (st->armed && st->node == UI_NODE_ARMED) {
+            /* Both IOmcus drive: the local roles and the node. */
+            snprintf(buf, n, TR(BAND_PLUS_NODE),
+                     ui_band_armed_label(st->armed_roles));
+            return buf;
         }
         if (st->armed) {
             return ui_band_armed_label(st->armed_roles);
+        }
+        if (st->node == UI_NODE_ARMED) {
+            return TR(BAND_ARMED_NODE);
+        }
+        if (st->node == UI_NODE_CONFIRM) {
+            return TR(BAND_CONFIRM_NODE);
         }
         /* What a SAFE bench still drives: the servo MOVE SERVO moves, or
          * the programming port a programmer holds.  11 cells at most, as
@@ -301,18 +325,28 @@ static void chips_pass(const ui_bench_status_t *st, chips_t *l,
  * makes room for it: LINK still tells BENCH from SIM, and SIMULATION
  * still covers a simulated bench.  In the widest row of all, a clock of
  * 10 hours or more, ARMED SERVO, FEHLER and LINK in German, the servo chip
- * is left out.
+ * is left out.  A row whose arm chip names the servo node (`ARMED MOTOR +
+ * NODE`) and would start left of the home tag's 2px drops the mode chip
+ * too.
  * @param st The bench status.
  * @param l The layout, filled.
  */
 static void chips_layout(const ui_bench_status_t *st, chips_t *l)
 {
     chips_pass(st, l, false);
-    if (chip_shown(st, UI_BAND_CHIP_SERVO) && !l->on[UI_BAND_CHIP_SERVO]
+    /* A row the servo node's words widen past CHIP_MIN_X drops the mode
+     * chip as well. */
+    bool past = false;
+    for (int c = UI_BAND_CHIP_NONE + 1;
+         st->node != UI_NODE_NONE && c < UI_BAND_CHIP_COUNT; ++c) {
+        past = past || (l->on[c] && l->r[c].x < CHIP_MIN_X - CHIP_HIT);
+    }
+    if (((chip_shown(st, UI_BAND_CHIP_SERVO) && !l->on[UI_BAND_CHIP_SERVO])
+         || past)
         && l->on[UI_BAND_CHIP_MODE]) {
         chips_t without;
         chips_pass(st, &without, true);
-        if (without.on[UI_BAND_CHIP_SERVO]) {
+        if (past || without.on[UI_BAND_CHIP_SERVO]) {
             *l = without;
         }
     }
@@ -491,7 +525,7 @@ static bool fault_para(uint16_t faults, int i)
 static bool help_para(const ui_bench_status_t *st, ui_band_chip_t chip,
                       int i)
 {
-    ui_text_id_t ids[3];
+    ui_text_id_t ids[4];
     int n = 0;
     switch (chip) {
     case UI_BAND_CHIP_FAULT:
@@ -537,8 +571,21 @@ static bool help_para(const ui_bench_status_t *st, ui_band_chip_t chip,
         break;
     case UI_BAND_CHIP_ARMED:
         if (st->stop_latched) {
+            if (st->node == UI_NODE_LOST) {
+                ids[n++] = TX_BH_NODE_LOST;
+            }
             ids[n++] = TX_BH_STOP;
             ids[n++] = TX_BH_STOP_RESET;
+            break;
+        }
+        if (!st->armed && st->node == UI_NODE_ARMED) {
+            ids[n++] = TX_BH_NODE_ARMED;
+            ids[n++] = TX_BH_NODE_SAFE;
+            break;
+        }
+        if (!st->armed && st->node == UI_NODE_CONFIRM) {
+            ids[n++] = TX_BH_NODE_CONFIRM;
+            ids[n++] = TX_BH_SAFE;
             break;
         }
         if (!st->armed) {
@@ -556,6 +603,9 @@ static bool help_para(const ui_bench_status_t *st, ui_band_chip_t chip,
         default:             ids[n++] = TX_BH_ARMED_ALL;   break;
         }
         ids[n++] = TX_BH_ARMED_REST;
+        if (st->node == UI_NODE_ARMED) {
+            ids[n++] = TX_BH_NODE_ARMED;
+        }
         if (!st->link_up) {
             ids[n++] = TX_BH_ARMED_SIM;
         }
@@ -700,8 +750,7 @@ void ui_band_help_render(gfx_canvas_t *c, const ui_bench_status_t *st,
         accent = st->link_up ? ui_theme_color(UI_C_OK)
                              : ui_theme_color(UI_C_DANGER);
     } else if (chip == UI_BAND_CHIP_HWSTOP
-               || (chip == UI_BAND_CHIP_ARMED
-                   && (st->armed || st->stop_latched))) {
+               || (chip == UI_BAND_CHIP_ARMED && armed_badge(st))) {
         accent = ui_theme_color(UI_C_DANGER);
     }
     char buf[24];
@@ -737,7 +786,7 @@ static void chip_look(const ui_bench_status_t *st, ui_band_chip_t chip,
          * covers one: an arm on MOTOR leaves the servos without a
          * pulse, and one on SERVO the motor.  A latched stop reads STOP
          * on the same red badge. */
-        if (st->armed || st->stop_latched) {
+        if (armed_badge(st)) {
             *fill = ui_theme_color(UI_C_DANGER);
             *ink  = ui_theme_color(UI_C_TEXT_ON_LIGHT);
         } else if (ui_band_safe_drives(st)) {
