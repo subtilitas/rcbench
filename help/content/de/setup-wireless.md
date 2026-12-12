@@ -165,7 +165,7 @@ Mit INA228-Quelle auf NODE:
 | `KEIN MODUL GEBUNDEN` | Bluetooth läuft; kein Modul ist gebunden |
 | `SUCHE LÄUFT` | eine Suche läuft |
 | `VERBINDE` | das Panel verbindet sich mit dem gebundenen Modul und richtet seinen Dienst ein |
-| `KEIN LEISTUNGSMODUL` | das gebundene Gerät bietet keinen Moduldienst, oder es ist ein Auswuchtmodul |
+| `KEIN LEISTUNGSMODUL` | das gebundene Gerät bietet keinen BLE-Service für Module, oder es ist ein Auswuchtmodul |
 | `VERBUNDEN, KEIN MESSWERT` | die Verbindung steht; noch kein Messwert |
 | `ANDERES PROTOKOLL 2` | die Firmware des Moduls spricht eine andere Protokollversion; nichts, was es sendet, wird genommen |
 | `INA228-SETUP ABGELEHNT` | das Modul nennt einen Shunt und Bereich, die das Panel nicht umrechnen kann; nichts, was es sendet, wird genommen |
@@ -193,7 +193,7 @@ Das Auswuchtmodul misst Vibration und Index eines Rotors für [Balance](balance.
 | Zustand | Wann |
 |---|---|
 | `KEIN MODUL GEBUNDEN` | Bluetooth läuft; kein Modul ist gebunden |
-| `GEBUNDEN: KEIN MODUL` | das gebundene Gerät bietet keinen Moduldienst |
+| `GEBUNDEN: KEIN MODUL` | das gebundene Gerät bietet keinen BLE-Service für Module |
 | `VERBUNDEN, LIEST INFO` | die Verbindung steht; INFO wird gelesen |
 | `ROLLE 1, PROTOKOLL 1` | das Modul ist kein Auswuchtmodul oder spricht ein anderes Protokoll; nichts, was es sendet, wird übernommen |
 | `VERBUNDEN, KEIN BERICHT` | seit 1000ms kein Bericht |
@@ -229,7 +229,7 @@ Das Winkelmodul ist ein Waveshare ESP32-S3-Touch-LCD-1.85 oder ein Waveshare ESP
 | Zustand | Wann |
 |---|---|
 | `KEIN MODUL GEBUNDEN` | Bluetooth läuft; kein Modul gebunden |
-| `GEBUNDEN: KEIN MODUL` | das gebundene Gerät bietet keinen Moduldienst |
+| `GEBUNDEN: KEIN MODUL` | das gebundene Gerät bietet keinen BLE-Service für Module |
 | `VERBUNDEN, LIEST INFO` | die Verbindung steht; INFO wird gelesen |
 | `ROLLE 2, PROTOKOLL 1` | das Modul ist kein Winkelmodul oder spricht ein anderes Protokoll; nichts davon wird übernommen |
 | `PLATINE 1: KEIN WINKEL` | das Modul nennt die Rolle Winkel auf einer anderen Platine als der 1.85 und der C6-1.47; nichts davon wird übernommen |

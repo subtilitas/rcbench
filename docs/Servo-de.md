@@ -2857,7 +2857,11 @@ Bildschirm. Die Tab-Reihe hält nur Tabs, die arbeiten, je 144px.
 Jedes Bedienelement, das Strom einschaltet, ist ein 2s-Halten; jedes AUS
 wirkt beim Drücken, auch als zweiter oder dritter Finger, während ein
 anderer Druck gehalten wird. Ein AUS und der STOP des Panels beenden ein
-laufendes EIN-Halten: es endet ohne Wirkung. Das Verlassen von SERVO NODE schaltet das
+laufendes EIN-Halten: es endet ohne Wirkung. Ein Auslösen der Schiene
+beendet es ebenso und verwirft jede noch wartende Anforderung, die etwas
+einschaltet: SCHIENE EIN, das EIN eines Ports, ARM, einen Quellwechsel und
+ein Erhöhen des Sollwerts. Nach dem Auslösen schaltet nichts ohne neues
+Halten ein. Das Verlassen von SERVO NODE schaltet das
 Modul auf SAFE, wenn es ARMED ist, seine Karte wartet oder ein ARM von
 diesem Bildschirm ausging, das das Modul noch nicht beantwortet hat; Schiene und
 Ports bleiben, wie sie sind, und die Kachel des Hubs nennt sie.
@@ -3095,6 +3099,18 @@ Verbindung schon besteht, wird gezeigt und sendet nichts.
   gemessen).
 - Die 20 Zeilen je Sekunde des Logs sind nicht an Hardware gemessen
   (Messung M1 des Plans).
+
+## Ports des Servomoduls als Ziel
+
+Die Liste PORT von SERVO nennt die Ports des Servomoduls `MODUL S1` bis
+`MODUL S9`, solange SERVOMODUL in SETUP > WIRELESS eingeschaltet ist.
+Eine Wahl braucht ein verbundenes Modul, dessen IOmcu Platine 4 ist; die
+Ports eines Moduls mit Platine 3 werden hier nicht angeboten. Die
+SERVO-Funktionsbildschirme treiben nur lokale Ports: bei einem Modulziel
+wird ARM mit dem Grund abgelehnt, und das Ziel bleibt der Modulport, nie
+die lokalen Ausgänge. Die Kanäle des Moduls werden auf dem Bildschirm
+SERVOMODUL getrieben. [Bildschirme](Screens-de.md#servo) beschreibt die
+Liste, die Ablehnungen und die Portnamen.
 
 ## Voraussetzungen
 

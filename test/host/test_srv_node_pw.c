@@ -3,11 +3,14 @@
  * @brief The servo node's controller (srv_node.h): the rail packet asked
  *        for while SERVO NODE wants it, once a link, and a node that
  *        refuses it; a rail trip on the frames owes SAFE and every OFF and
- *        drops the ONs owed.
+ *        drops the ONs owed; SERVO NODE's requests (srvn_req.h) handed to
+ *        the controller as its own calls.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "srv_rig.h"
+
+#include "srvn_req.h"
 
 /** @brief An RCNODE_T_SRV_PW from the node with set point @p mv. */
 static void send_pw(rig_t *g, uint16_t mv, uint16_t want)
@@ -156,13 +159,122 @@ TEST_CASE(a_trip_with_the_rail_packet_switches_off_the_wanted_ports)
     CHECK_EQ(g.c.port_off_due, 0x0013u);
 }
 
+/**
+ * @brief A request through srvn_req_apply() against the same call on a
+ *        copy of the controller: the same answer and the same state.
+ */
+static void same_as_call(const rig_t *g, const srvn_req_t *r)
+{
+    static rig_t a, b;
+    a = *g;
+    b = *g;
+    const bool got = srvn_req_apply(&a.c, r, g->now);
+    bool want = false;
+    switch (r->kind) {
+    case SRVN_REQ_RAIL:   want = srv_node_rail(&b.c, r->on != 0u); break;
+    case SRVN_REQ_PORT:
+        want = r->a != 0u;
+        for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+            if ((r->a & (1u << k)) != 0u) {
+                want = srv_node_port(&b.c, k, r->on != 0u) && want;
+            }
+        }
+        break;
+    case SRVN_REQ_SETMV:  want = srv_node_setmv(&b.c, r->a, r->on != 0u); break;
+    case SRVN_REQ_SOURCE: want = srv_node_source(&b.c, r->a, r->on); break;
+    case SRVN_REQ_PEAKS:  want = srv_node_peaks(&b.c, r->on); break;
+    case SRVN_REQ_ARM:    want = srv_node_arm(&b.c, g->now) == SRV_ARM_OK; break;
+    case SRVN_REQ_SAFE:   want = srv_node_safe(&b.c); break;
+    default:              break;
+    }
+    CHECK_EQ(got, want);
+    CHECK(memcmp(&a.c, &b.c, sizeof(a.c)) == 0);
+}
+
+TEST_CASE(each_request_is_the_controllers_own_call)
+{
+    static rig_t g;
+    rig_up(&g);
+    srv_node_pw_want(&g.c, true);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_RAIL, 0x0001u);
+    run(&g, 200u);
+    send_win(&g);
+    run(&g, 100u);
+    static const srvn_req_t k_reqs[] = {
+        { SRVN_REQ_RAIL, 1u, 0u },   { SRVN_REQ_RAIL, 0u, 0u },
+        { SRVN_REQ_PORT, 1u, 0x0006u }, { SRVN_REQ_PORT, 0u, 0x01FFu },
+        { SRVN_REQ_PORT, 1u, 0u },   { SRVN_REQ_SETMV, 0u, 4900u },
+        { SRVN_REQ_SETMV, 1u, 5100u }, { SRVN_REQ_SETMV, 0u, 100u },
+        { SRVN_REQ_SOURCE, RCNODE_SSRC_PASS, 0x01FFu },
+        { SRVN_REQ_SOURCE, RCNODE_SSRC_OFF, 0x0001u },
+        { SRVN_REQ_PEAKS, 0x01u, 0u }, { SRVN_REQ_ARM, 0u, 0u },
+        { SRVN_REQ_SAFE, 0u, 0u },   { SRVN_REQ_NONE, 0u, 0u },
+        { 0x7Fu, 0u, 0u },
+    };
+    for (size_t i = 0; i < sizeof(k_reqs) / sizeof(k_reqs[0]); ++i) {
+        same_as_call(&g, &k_reqs[i]);
+    }
+    /* Taken for real on a streaming node: a port OFF of all nine. */
+    const srvn_req_t off = { SRVN_REQ_PORT, 0u, 0x01FFu };
+    CHECK(srvn_req_apply(&g.c, &off, g.now));
+    CHECK(!srvn_req_apply(NULL, &off, g.now));
+    CHECK(!srvn_req_apply(&g.c, NULL, g.now));
+}
+
+TEST_CASE(the_offs_are_the_requests_that_switch_off)
+{
+    const srvn_req_t k_off[] = {
+        { SRVN_REQ_RAIL, 0u, 0u }, { SRVN_REQ_PORT, 0u, 1u },
+        { SRVN_REQ_SOURCE, RCNODE_SSRC_OFF, 1u }, { SRVN_REQ_SAFE, 0u, 0u },
+    };
+    const srvn_req_t k_on[] = {
+        { SRVN_REQ_RAIL, 1u, 0u }, { SRVN_REQ_PORT, 1u, 1u },
+        { SRVN_REQ_SOURCE, RCNODE_SSRC_PASS, 1u }, { SRVN_REQ_SETMV, 0u, 4900u },
+        { SRVN_REQ_PEAKS, 1u, 0u }, { SRVN_REQ_ARM, 0u, 0u },
+        { SRVN_REQ_NONE, 0u, 0u },
+    };
+    for (size_t i = 0; i < sizeof(k_off) / sizeof(k_off[0]); ++i) {
+        CHECK(srvn_req_is_off(&k_off[i]));
+    }
+    for (size_t i = 0; i < sizeof(k_on) / sizeof(k_on[0]); ++i) {
+        CHECK(!srvn_req_is_off(&k_on[i]));
+    }
+    CHECK(!srvn_req_is_off(NULL));
+    CHECK_EQ(srvn_req_win_steps(true), 1u);
+    CHECK_EQ(srvn_req_win_steps(false), 2u);
+}
+
+TEST_CASE(a_trip_drops_every_card_owed)
+{
+    static rig_t g;
+    rig_up(&g);
+    frame_trip(&g, 0u, 0u);
+    run(&g, 20u);
+    g.c.arm_due = true;
+    g.c.accept_due = true;
+    g.c.pair_due = SRV_PAIR_ARM;
+    g.c.pair_roles = 1u;
+    frame_trip(&g, 0x0001u, 0u);
+    CHECK(!g.c.arm_due);
+    CHECK(!g.c.accept_due);
+    CHECK_EQ(g.c.pair_due, SRV_PAIR_NONE);
+    clear_writes(&g);
+    run(&g, 800u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 0u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ACCEPT, 0u), 0u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SAFE, 0u), 1u);
+}
+
 int main(void)
 {
     RUN(pwrep_goes_once_a_link_only_while_wanted);
     RUN(the_rail_packet_is_in_the_view_while_fresh);
     RUN(a_node_that_refuses_pwrep_gets_no_more_on_that_link);
     RUN(a_trip_owes_safe_and_every_off_and_drops_the_ons);
+    RUN(a_trip_drops_every_card_owed);
     RUN(the_first_frame_of_a_link_with_a_trip_owes_nothing);
     RUN(a_trip_with_the_rail_packet_switches_off_the_wanted_ports);
+    RUN(each_request_is_the_controllers_own_call);
+    RUN(the_offs_are_the_requests_that_switch_off);
     return test_summary("srv_node_pw");
 }

@@ -57,6 +57,7 @@
 #include "render_hitec.h"
 #include "sense_link.h"
 #include "settings.h"
+#include "wireless_srv.h"
 #include "sense_limit_link.h"
 #include "sensors_pane.h"
 #include "sensors_rows.h"
@@ -3405,6 +3406,18 @@ static void band_view(const char *view, ui_bench_status_t *st)
         ui_router_set_status(st);
         scan_flow_status(st);
         chip = UI_BAND_CHIP_SERVO;
+    } else if (strncmp(view, "band-node", 9) == 0) {
+        /* The servo node's words on the arm chip: ARMED MOTOR + NODE,
+         * ARMED NODE alone, CONFIRM ON NODE, NODE LOST; and the box. */
+        chip = UI_BAND_CHIP_ARMED;
+        st->armed = strcmp(view, "band-node") == 0;
+        st->armed_roles = st->armed ? UI_ARMED_MOTOR : 0u;
+        st->node = strcmp(view, "band-node-confirm") == 0 ? UI_NODE_CONFIRM
+                   : strcmp(view, "band-node-lost") == 0  ? UI_NODE_LOST
+                   : strcmp(view, "band-node-rail") == 0  ? UI_NODE_RAIL
+                   : strcmp(view, "band-node-port") == 0  ? UI_NODE_PORT
+                                                          : UI_NODE_ARMED;
+        st->stop_latched = st->node == UI_NODE_LOST;
     } else if (strcmp(view, "band-stop") == 0) {
         /* A latched STOP: STOPPED - HOLD 2s TO RESET in its frame, the
          * chip reading STOP, and its box. */
@@ -5252,6 +5265,16 @@ static void pose_servo_views(ui_screen_id_t id, const char *view)
              * the servo output bound on PWM04. */
             if (strcmp(view, "servo-port-rbmod") == 0) {
                 prog_choice_set_far_minor(LINK_MINOR_CARRIER_PWM);
+            }
+            /* With SERVO NODE ON and a board 4 node linked: NODE S1 to
+             * S9 beside the local entries. */
+            if (strcmp(view, "servo-port-node") == 0) {
+                static srv_view_t nv;
+                memset(&nv, 0, sizeof(nv));
+                nv.fresh = true;
+                nv.f.board = (uint8_t)OUTBIND_BOARD_RSN9;
+                settings_set(SET_SNODE_EN, 1.0f);
+                wireless_pane_set_srv(&nv);
             }
             tap(SV_PORT_X, UI_BAND_H + SV_PORT_Y);
         } else if (strcmp(view, "servo-run") == 0

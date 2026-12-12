@@ -662,6 +662,18 @@ ASSERTED = {
             "RCNODE_PKT_MAX <= SRV_WIN_SLICE",
             "RCNODE_PKT_LONG <= 255u",
         ),
+        # The bench's one state reads the servo node's frame events and
+        # ports as they are.
+        "shared/ui/srv_pair.c": (
+            "PAIR_EV_STOP == RCNODE_SEV_STOP"
+            " && PAIR_EV_KA_LOST == RCNODE_SEV_KA_LOST"
+            " && PAIR_EV_BLE_LOST == RCNODE_SEV_BLE_LOST"
+            " && PAIR_EV_IOMCU_LOST == RCNODE_SEV_IOMCU_LOST"
+            " && PAIR_EV_ARM_FAILED == RCNODE_SEV_ARM_FAILED"
+            " && PAIR_EV_ARMED == RCNODE_SEV_ARMED"
+            " && PAIR_EV_ASK_END == RCNODE_SEV_ASK_END",
+            "PAIR_PW_PORTS == RCNODE_SPT_PORTS",
+        ),
         # The servo node's channel stream and writes: its channels are the
         # node's outputs and PASS's, its sources PASS SOURCE's, SETMV's
         # range RAIL_MV's, and the write reasons 1 to 4 the gate's.

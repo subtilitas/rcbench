@@ -36,6 +36,7 @@
 #include "panel_la.h"
 #include "balance_screen.h"
 #include "panel_ang.h"
+#include "panel_pair.h"
 #include "panel_srv.h"
 #include "panel_bal.h"
 #include "panel_devimg.h"
@@ -698,6 +699,8 @@ void panel_frame_loop(void)
             .link_errors = link_errors,
             .link_refused = link_refused,
             .mcu_temp_c  = mcu_temp_c,
+            /* The servo node's word on the arm chip, from its frame. */
+            .node        = panel_pair_chip(),
         };
         /* The scanner's view to SETUP > SENSORS > SCANNER and its
          * commands to the scan task; the scanner's oldest line into the

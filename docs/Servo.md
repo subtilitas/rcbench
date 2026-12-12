@@ -2692,7 +2692,10 @@ holds only working tabs, 144px each.
 Every control that switches power on is a 2s hold; every OFF acts on the
 press, also as a second or third finger while another press is held. An
 OFF, and the panel's STOP, end a running ON hold: it does not complete
-after them.
+after them. A rail trip ends it too, and drops every request still queued
+that switches something on: RAIL ON, a port's ON, ARM, a source change and
+a raise of the set point. Nothing switches on after a trip without a new
+hold.
 Leaving SERVO NODE switches the node to SAFE when it is ARMED, its card
 waits, or an ARM went out from the screen that the node has not answered; the rail and the ports stay as they are, and the hub's tile names
 them (`RAIL ON`, `PORTS ON`).
@@ -2913,6 +2916,17 @@ and sends nothing.
   timing moves it by up to one connection interval (not measured).
 - The 20 rows a second the log takes are not measured on hardware (plan
   measurement M1).
+
+## Servo node ports as the target
+
+SERVO's PORT list names the servo node's ports `NODE S1` to `NODE S9`
+while SERVO NODE is ON in SETUP > WIRELESS. A pick needs a linked node
+whose IOmcu is board 4; a board 3 node's ports are not offered here. The
+SERVO function screens drive local ports only: on a node target ARM is
+refused with the reason, and the target stays the node port, never the
+local outputs. The node's channels are driven on the SERVO NODE screen.
+[Screens](Screens.md#servo) has the list, the refusals and the port
+names.
 
 ## Prerequisites
 

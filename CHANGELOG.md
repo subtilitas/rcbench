@@ -8,6 +8,57 @@ history is in git.
 
 ### Added
 
+- One bench state across the panel's IOmcu and the servo node's
+  (`shared/safety/bench_pair.c`, `firmware/panel/main/panel_pair.c`).
+  Every ARM of the node goes through it, whoever asks: one SRV_ARM a 2s
+  hold, the node first, the local arm after the node's ARMED, a node
+  ARMED while the local bench is ARMED refused (`DISARM FIRST`), a local
+  run added to a node ARMED alone. The node's card is given up at 11000ms.
+  Every switch to SAFE takes both in one control-task pass. A STOP, PANEL
+  LOST, IOmcu loss, ARM FAILED, trip or fault on the node while it drives,
+  and a node ARMED without the panel's ARM, are errors of the panel: STOP
+  latched, every output off. The arm chip reads `ARMED MOTOR + NODE`,
+  `ARMED NODE`, `CONFIRM ON NODE` and `NODE LOST` from the node's frame.
+  A run's rail and ports go on after both IOmcus are ARMED, never over
+  6000mV, and must read RUN under 3000ms after the acknowledged ON; a
+  measuring run's channel packets may come late (150ms, 250ms at 10 a
+  second) once in 10000ms. The panel sends SRV_ACCEPT (0x23) for the
+  node's accept card. SAFE NODE acts on its press for every contact and
+  ends an ARM hold of another contact. A SAFE bench with the node's rail
+  or a port on reads `NODE RAIL ON` or `NODE PORT ON`.
+- `hardware/mechanical/models/parts/kst_a20_4515.step`: the KST A20-4515
+  servo measured in KST's STEP file, with its print, 8 screws, 3 wires and
+  plug (98 solids, 122.3 x 20.0 x 46.0mm), and its render
+  `renders/parts/kst_a20_4515.png`.
+- The servo node runs a central's link frames on its IOmcu: the page
+  tunnel. SRV_TUN (0x1F, 6 + 13n bytes, up to 18 frames, 240 bytes) is
+  answered on STREAM by `RCNODE_T_SRV_TANS` (0x54, 9 + 13n bytes, 243 at
+  most, ATT MTU 246) with one answer frame per frame run and a status:
+  DONE, REFUSED, NO ANSWER (1000ms), DROPPED, BUSY or CLOSED. The node
+  runs one frame per turn of its task, stops at the first NACK, refusal or
+  missing answer, drops the batch at a STOP, the all-off writes or the
+  link's end, and holds one batch. Writes pass only to an allowed list of
+  pages (OUTPUTS, CHAN_CFG, the BIND pages, KST, PROG, HITEC, SENSE_LIMIT,
+  ESC_WIRE, ESC_DATA, YGE_PROG, YGE_DATA, CONTROL MOTOR_POLES) and under
+  SRV_POWER's ON rule; reads need a link that took a hold on the node's
+  card. An SRV_TUN counts as a KEEPALIVE with its STOP flag; a batch
+  that carries the flag never runs, and every STOP ends the batch in
+  flight. CONTROL's 50ms write and a due STATUS read (50ms while an ARM waits)
+  go before the next frame.
+  `RCNODE_PKT_LONG` is 243 bytes.
+- The servo node's ACCEPT card: SRV_ACCEPT (0x23) opens it as `ACCEPT
+  THIS PANEL`, `ARMS NOTHING`, `HOLD 2s: ACCEPT` (German `PANEL
+  ANNEHMEN`). Its 2s hold accepts the link and ends a STOP or PANEL LOST
+  latch without arming; the frame sets flag 0x0080 while it waits.
+- SERVO's PORT list names the servo node's ports `NODE S1` to `NODE S9`
+  (German `MODUL S1` to `MODUL S9`) while SERVO NODE is ON, as 3 x 3 keys
+  right of the local entries. A pick needs a linked node on board 4 and
+  sets SERVO TESTER to values 5 to 13; otherwise the key is grey and a tap
+  names the reason. A node target reads `NODE S3` in the warning colour
+  and refuses ARM with the reason; it never falls back to the local
+  outputs. Node ports have a compact name (`NODE S3`, 8 characters at
+  most) and a full one with the node board's GPIO (`SERVO NODE S3 GPIO
+  18`, 21 characters at most).
 - The servo node streams every channel to a central and takes the panel's
   channel writes. After SRV_WINREP (0x19) it sends `RCNODE_T_SRV_WIN`
   (0x52, 124 bytes) every 50ms, or 100ms with 2 steps: per channel S1 to
@@ -199,6 +250,13 @@ history is in git.
 
 ### Changed
 
+- CI gives the host suite coverage job 30min, not 20min, and the cppcheck
+  job 45min, not 30min. On 2026-12-12 coverage ran 15min to over 20min and
+  cppcheck 7min to over 30min on GitHub's runners.
+- The ADXL345 balance node runs its SPI bus at 2MHz, not 5MHz, the lowest
+  clock the data sheet gives for the 3,200Hz rate. The sensor lead may be up
+  to 50cm of twisted-pair Ethernet cable (Cat 5e), with SCLK and SDO each
+  twisted with a ground; before, 10cm or shorter.
 - German UI, docs, web help, web flasher and privacy notice say Modul for
   node: Leistungsmodul, Auswuchtmodul, Winkelmodul, Servomodul,
   Anzeigemodul, MODUL SUCHEN, Modulakku, the WIRELESS tile

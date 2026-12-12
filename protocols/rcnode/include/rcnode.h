@@ -65,6 +65,7 @@ extern "C" {
 #define RCNODE_T_SRV_PW     0x51u  /**< STREAM, servo: the rail's page and the last ON's end, every 100ms after RCNODE_OP_SRV_PWREP */
 #define RCNODE_T_SRV_WIN    0x52u  /**< STREAM, servo: every channel's last 50ms window, every 50ms (or 100ms) after RCNODE_OP_SRV_WINREP */
 #define RCNODE_T_SRV_PASS   0x53u  /**< STREAM, servo: every input's frame counts, every 500ms after RCNODE_OP_SRV_WINREP */
+#define RCNODE_T_SRV_TANS   0x54u  /**< STREAM, servo: the answers to one RCNODE_OP_SRV_TUN, 9 + 13n bytes (rcnode_tun.h) */
 /** @} */
 
 /** @brief Packet lengths in bytes, header included. @{ */
@@ -84,7 +85,7 @@ extern "C" {
 #define RCNODE_SRV_WIN_LEN  124u  /**< RCNODE_T_SRV_WIN: an ATT MTU of 127 or more */
 #define RCNODE_SRV_PASS_LEN  62u  /**< RCNODE_T_SRV_PASS: an ATT MTU of 65 or more */
 #define RCNODE_PKT_MAX       32u   /**< the longest packet but the servo role's long ones: RCNODE_CONFIG_LEN2; every packet up to it comes in one event of a central that cuts notifications at 40 bytes */
-#define RCNODE_PKT_LONG     124u   /**< the longest packet of all: RCNODE_SRV_WIN_LEN */
+#define RCNODE_PKT_LONG     243u   /**< the longest packet of all: RCNODE_T_SRV_TANS with 18 answers (RCNODE_TANS_MAX in rcnode_tun.h), an ATT MTU of 246 or more */
 /** @} */
 
 /** @brief Timing the node keeps. @{ */
@@ -426,6 +427,8 @@ typedef struct {
 #define RCNODE_OP_SRV_SOURCE 0x1Cu /**< 4 bytes: op, RCNODE_SSRC_*, the channels (16 bits, bit k channel k, within RCNODE_SPT_PORTS, not 0); servo only */
 #define RCNODE_OP_SRV_PEAKS 0x1Du /**< 2 bytes: op, RCNODE_SPK_* (not 0); servo only: the node's peaks, the IOmcu's PASS_STAT counts */
 #define RCNODE_OP_SRV_CMD   0x1Eu /**< 19 bytes: op, 9 commands (16 bits each, 0 to RCNODE_CMD_MAX or RCNODE_CMD_NONE); servo only: BENCH channels' commands */
+#define RCNODE_OP_SRV_TUN   0x1Fu /**< 6 + 13n bytes, n 1 to 18: op, RCNODE_KA_* flags, the central's ms clock (16 bits), tag, n, n link frames; servo only: the page tunnel, also a KEEPALIVE (rcnode_tun.h); not an rcnode_ctl_t */
+#define RCNODE_OP_SRV_ACCEPT 0x23u /**< 1 byte: servo only: the node's ACCEPT card; its 2s hold accepts the link and ends a latch, and arms nothing (0x20 to 0x22 are kept for SRV_THR, SRV_SUB and SRV_STALL) */
 #define RCNODE_OP_LENGTH 0x0Eu  /**< 3 bytes: op, the panel's LENGTH in mm (16 bits), 0 or RCNODE_LEN_MIN_MM to RCNODE_LEN_MAX_MM; angle only: the node shows the trailing edge's travel with it while linked, 0 gives it its own LENGTH back, and RCNODE_T_CONFIG carries LENGTH on this link from then on */
 /** @} */
 
@@ -803,7 +806,8 @@ typedef struct {
 #define RCNODE_SF_RAIL_BUSY  0x0008u  /**< the node's screen switches the rail on */
 #define RCNODE_SF_KA_STOP    0x0010u  /**< the last KEEPALIVE carried RCNODE_KA_STOP */
 #define RCNODE_SF_RAIL       0x0020u  /**< POWER's RAIL reads 1 */
-#define RCNODE_SF_ACCEPTED   0x0040u  /**< this link took an ARM held on the node, or the console's source stands */
+#define RCNODE_SF_ACCEPTED   0x0040u  /**< this link took an ARM or an ACCEPT held on the node, or the console's source stands */
+#define RCNODE_SF_ACCEPT_ASK 0x0080u  /**< the ACCEPT card waits for its 2s hold on the node's screen; arm reads SAFE */
 /** @} */
 
 /** @brief RCNODE_T_SRV events, each collected until the frame that carries
