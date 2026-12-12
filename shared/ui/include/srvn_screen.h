@@ -160,6 +160,16 @@ int srvn_screen_list(void);
 int srvn_screen_trace_count(void);
 
 /**
+ * @brief Where sample @p i of the traces (0 the oldest kept) stands in a
+ *        plot @p w pixels wide: by its age at the last view, the right
+ *        edge now and the left edge 10s ago, whatever the stream's rate.
+ * @param i The sample.  @param w The plot's width, pixels.
+ * @return Its x from the plot's left edge; -1 for a sample not kept or
+ *         older than 10s.
+ */
+int srvn_screen_trace_x(int i, int w);
+
+/**
  * @brief The set point the POWER tab's keys hold, mV; 0 before one is
  *        read.  @return It.
  */

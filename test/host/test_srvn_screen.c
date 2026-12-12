@@ -325,15 +325,28 @@ TEST_CASE(set_point_steps_stand_until_the_node_reads_them_back)
     v.w.win.op_res = RCNODE_SOR_REFUSED;
     srvn_screen_set_view(&v, t += 17u);
     CHECK_EQ(srvn_screen_mv(), 5000u);
-    /* An OFF, and a stop, drop it too; the keys never pass the range. */
+    /* An OFF keeps it: the keys and the write out stay one value. */
+    drain();
     tap_part(SRVN_P_MV_DOWN, 0);
     tap_part(SRVN_P_ALL_OFF, 0);
     srvn_screen_set_view(&v, t += 17u);
+    CHECK_EQ(srvn_screen_mv(), 4900u);
+    srvn_req_t q = next();
+    CHECK_EQ(q.kind, SRVN_REQ_PORT);
+    q = next();
+    CHECK_EQ(q.kind, SRVN_REQ_SETMV);
+    CHECK_EQ(q.a, 4900u);
+    v.pw.set_mv = 4900u;
+    srvn_screen_set_view(&v, t += 17u);
+    v.pw.set_mv = 5000u;
+    srvn_screen_set_view(&v, t += 17u);
     CHECK_EQ(srvn_screen_mv(), 5000u);
+    /* A stop ends it and takes the write still queued with it. */
     tap_part(SRVN_P_MV_DOWN, 0);
     v.stopped = true;
     srvn_screen_set_view(&v, t += 17u);
     CHECK_EQ(srvn_screen_mv(), 5000u);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
     v.stopped = false;
     srvn_screen_set_view(&v, t += 17u);
     for (int i = 0; i < 40; ++i) {
@@ -663,6 +676,33 @@ TEST_CASE(leaving_after_an_arm_not_yet_answered_sends_safe)
     CHECK_EQ(next().kind, SRVN_REQ_SAFE);
 }
 
+TEST_CASE(the_traces_place_samples_by_age_at_either_stream_rate)
+{
+    srv_view_t v;
+    node(&v, false);
+    open(&v);
+    /* 20s in the background at 10 windows a second, then 2s at 20. */
+    uint32_t t = 1000u;
+    uint16_t num = 1u;
+    for (int i = 0; i < 200; ++i) {
+        v.w.win.num = num++;
+        srvn_screen_set_view(&v, t += 100u);
+    }
+    for (int i = 0; i < 40; ++i) {
+        v.w.win.num = num++;
+        srvn_screen_set_view(&v, t += 50u);
+    }
+    const int w = 401;   /* 25ms a pixel */
+    const int n = srvn_screen_trace_count();
+    CHECK_EQ(n, 200);
+    CHECK_EQ(srvn_screen_trace_x(n - 1, w), w - 1);     /* the newest: now */
+    CHECK_EQ(srvn_screen_trace_x(n - 41, w), w - 1 - 80);   /* 2.0s old */
+    CHECK_EQ(srvn_screen_trace_x(n - 121, w), 0);       /* 10.0s old */
+    CHECK_EQ(srvn_screen_trace_x(n - 122, w), -1);      /* past 10s */
+    CHECK_EQ(srvn_screen_trace_x(0, w), -1);
+    CHECK_EQ(srvn_screen_trace_x(n, w), -1);
+}
+
 TEST_CASE(the_traces_start_again_when_the_node_goes)
 {
     srv_view_t v;
@@ -802,6 +842,7 @@ int main(void)
     RUN(a_stop_latched_during_a_hold_ends_it);
     RUN(a_channels_source_off_keeps_the_rest_of_all_pass_through);
     RUN(leaving_after_an_arm_not_yet_answered_sends_safe);
+    RUN(the_traces_place_samples_by_age_at_either_stream_rate);
     RUN(the_traces_start_again_when_the_node_goes);
     RUN(every_part_lies_in_the_body_and_the_buttons_are_a_finger_tall);
     RUN(no_two_parts_of_a_view_overlap);

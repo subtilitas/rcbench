@@ -2898,8 +2898,11 @@ ARM keinen Ausgang. Bei ARMED zeigt ein Tippen
 ![Die Kanalansicht von S2](img/de/snode-channel.png)
 
 Puls ein und aus, Strom, Spitze, Spannung, die kritische Grenze, die
-Pulsrate des Eingangs, fehlende Frames und Frames; rechts die letzten 200
-Fenster von Strom und Puls (10s bei 20 je Sekunde). `< S1` und `S3 >`
+Pulsrate des Eingangs, fehlende Frames und Frames; rechts Strom und Puls
+der letzten 10s. Jedes Fenster steht bei seiner Ankunftszeit, so bleibt die
+Spanne bei beiden Raten des Stroms 10s: 20 Fenster je Sekunde, solange
+SERVO NODE oben ist, sonst 10. Fenster mehr als 250ms auseinander werden
+nicht verbunden. `< S1` und `S3 >`
 wechseln zum Nachbarkanal, SPITZEN NULLEN setzt die Spitzen aller Kanäle
 zurück (SRV_PEAKS 0x01), ZURÜCK ZU KANÄLEN und das Home-Tag führen zurück.
 Der Knopf des Ports ist PORT AUS beim Drücken, solange der Port ein ist,
@@ -2946,8 +2949,10 @@ weicht einem späteren, und ein Schritt zurück auf den zurückgelesenen Wert
 wird ebenfalls geschrieben, so endet das Modul beim Wert auf den Tasten.
 Die Tasten zeigen
 wieder den Wert des Moduls nach 1500ms ohne Rücklesen, bei einem
-abgelehnten SRV_SETMV, bei jedem AUS oder SAFE, bei einem STOP und am
-Ende der Verbindung. Die Schritte bleiben zwischen 0.80V und 8.40V.
+abgelehnten SRV_SETMV, bei einem STOP und am Ende der Verbindung; ein noch
+im Panel wartender Sollwert entfällt dann. Ein AUS oder SAFE lässt den
+geschriebenen Wert auf den Tasten. Die Schritte bleiben zwischen 0.80V
+und 8.40V.
 
 ![POWER, ein Erhöhen wartet auf sein Halten](img/de/snode-raise.png)
 

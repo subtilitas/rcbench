@@ -66,6 +66,8 @@
 #define SN_CV_RX   512  /**< its right card's left edge, px */
 #define SN_CV_BY   380  /**< its buttons' top, px */
 #define SN_PLOT_N  200  /**< windows a trace keeps: 10s at 20 a second */
+#define SN_PLOT_MS 10000u /**< a trace's span, ms: older samples are not drawn */
+#define SN_GAP_MS  250u   /**< samples further apart are not joined, ms */
 /** @} */
 
 /** @brief The source list. @{ */
@@ -117,6 +119,7 @@ typedef struct {
     int16_t     t_ma[RCNODE_SRV_CH][SN_PLOT_N];  /**< current traces, mA */
     int16_t     t_in[RCNODE_SRV_CH][SN_PLOT_N];  /**< pulse in, µs */
     int16_t     t_out[RCNODE_SRV_CH][SN_PLOT_N]; /**< pulse out, µs */
+    uint32_t    t_ms[SN_PLOT_N];  /**< each sample's view time, ms */
     int         t_head;      /**< the next sample's index */
     int         t_n;         /**< samples kept */
     unsigned    drawn_mask;  /**< the buffers that hold the frame */
@@ -144,6 +147,22 @@ bool sn_is_hold(srvn_part_t p, int k);
  * @return SRVN_WHY_OK when it takes one.
  */
 srvn_why_t sn_why(srvn_part_t p, int k);
+
+/**
+ * @brief A trace sample's x in a plot, by its age (srvn_screen_trace_x()).
+ * @param i The sample, 0 the oldest kept.  @param x0 The plot's left edge.
+ * @param w Its width, pixels.
+ * @return The x; -1 for a sample not kept or older than SN_PLOT_MS.
+ */
+int sn_trace_x(int i, int x0, int w);
+
+/**
+ * @brief Whether sample @p i is joined to the one before it: at most
+ *        SN_GAP_MS apart.
+ * @param i The sample, 0 the oldest kept.
+ * @return False for the oldest and across a gap.
+ */
+bool sn_trace_joined(int i);
 
 /**
  * @brief Whether the press is on part @p p at @p k.

@@ -169,7 +169,7 @@ void render_srvn_pose(const char *view)
     srv_view_t v;
     for (unsigned i = 0; i < 200u; ++i) {
         node(&v, i, armed, rail);
-        srvn_screen_set_view(&v, NOW);
+        srvn_screen_set_view(&v, NOW - (199u - i) * 50u);   /* 20 a second */
     }
     if (strcmp(view, "snode-fault") == 0) {
         /* The trip: CRIT_N and S4's alert flag, the rail stopped. */

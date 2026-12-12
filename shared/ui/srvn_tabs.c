@@ -565,12 +565,16 @@ static void trace(gfx_canvas_t *c, gfx_rect_t r, const int16_t *t, int lo, int h
     int px = -1, py = 0;
     for (int i = 0; i < sn.t_n; ++i) {
         const int j = (sn.t_head - sn.t_n + i + SN_PLOT_N) % SN_PLOT_N;
-        if (t[j] == SN_NO_SAMPLE) {
+        /* Placed by age, so 10s stay 10s at either stream rate. */
+        const int x = sn_trace_x(i, r.x, r.w);
+        if (t[j] == SN_NO_SAMPLE || x < 0) {
             px = -1;
             continue;
         }
+        if (!sn_trace_joined(i)) {
+            px = -1;
+        }
         const int s = t[j] < lo ? lo : t[j] > hi ? hi : t[j];
-        const int x = r.x + (SN_PLOT_N - sn.t_n + i) * (r.w - 1) / (SN_PLOT_N - 1);
         const int y = r.y + r.h - 1 - (s - lo) * (r.h - 1) / (hi - lo);
         if (px >= 0) {
             gfx_line(c, px, py, x, y, ink);

@@ -53,6 +53,28 @@ uint16_t srvn_screen_mv(void) { return sn.mv; }
 
 int srvn_screen_trace_count(void) { return sn.t_n; }
 
+int sn_trace_x(int i, int x0, int w)
+{
+    const int j = (sn.t_head - sn.t_n + i + SN_PLOT_N) % SN_PLOT_N;
+    const uint32_t age = (uint32_t)(sn.view_ms - sn.t_ms[j]);
+    if (i < 0 || i >= sn.t_n || age > SN_PLOT_MS) {
+        return -1;
+    }
+    return x0 + (w - 1) - (int)((uint64_t)age * (uint32_t)(w - 1) / SN_PLOT_MS);
+}
+
+bool sn_trace_joined(int i)
+{
+    if (i <= 0 || i >= sn.t_n) {
+        return false;
+    }
+    const int j = (sn.t_head - sn.t_n + i + SN_PLOT_N) % SN_PLOT_N;
+    const int p = (j - 1 + SN_PLOT_N) % SN_PLOT_N;
+    return (uint32_t)(sn.t_ms[j] - sn.t_ms[p]) <= SN_GAP_MS;
+}
+
+int srvn_screen_trace_x(int i, int w) { return sn_trace_x(i, 0, w); }
+
 bool srvn_screen_open(void)
 {
     return ui_router_current() == SCREEN_SERVO_NODE;
@@ -406,7 +428,6 @@ static void ask(srvn_req_kind_t kind, uint8_t on, uint16_t a)
     if (sn.press_hold) {
         cancel_hold();
     }
-    sn.mv_pend = false;   /* the keys show the node's set point again */
     switch (kind) {
     case SRVN_REQ_SAFE:   sn.off_safe = true; sn.arm_asked = false; break;
     case SRVN_REQ_RAIL:   sn.off_rail = true; break;
@@ -796,10 +817,11 @@ static void cancel(void)
 
 /**
  * @brief A new window packet into the traces.
- * @param w The packet.
+ * @param w The packet.  @param now_ms Its view time, ms.
  */
-static void trace(const rcnode_srv_win_t *w)
+static void trace(const rcnode_srv_win_t *w, uint32_t now_ms)
 {
+    sn.t_ms[sn.t_head] = now_ms;
     for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
         const rcnode_srv_ch_t *ch = &w->ch[k];
         sn.t_ma[k][sn.t_head] = (w->have_i & (1u << k)) != 0u ? ch->mean_ma
@@ -855,7 +877,10 @@ static void news(const srv_view_t *v)
  * @brief Whether a written set point still stands over the node's: until
  *        the node reads it back, refuses a SETMV, the link or the node's
  *        power report goes, the panel stands stopped, or SRVN_MV_PEND_MS
- *        pass.  Runs before news() takes the op count.
+ *        pass.  An OFF leaves it standing.  Ended any way but the
+ *        read-back, it takes a set point still queued here with it, so the
+ *        keys never show one value while another goes out.  Runs before
+ *        news() takes the op count.
  * @param next   The view coming in.
  * @param now_ms The clock.
  */
@@ -869,9 +894,12 @@ static void mv_settle(const srv_view_t *next, uint32_t now_ms)
                          && next->w.win.op_seq != sn.op_seq
                          && next->w.win.op == RCNODE_OP_SRV_SETMV
                          && next->w.win.op_res != RCNODE_SOR_TAKEN;
-    if (set == sn.mv || set == 0u || refused || next->stopped
-        || (uint32_t)(now_ms - sn.mv_pend_ms) >= SRVN_MV_PEND_MS) {
+    if (set == sn.mv) {
         sn.mv_pend = false;
+    } else if (set == 0u || refused || next->stopped
+               || (uint32_t)(now_ms - sn.mv_pend_ms) >= SRVN_MV_PEND_MS) {
+        sn.mv_pend = false;
+        drop_kind(SRVN_REQ_SETMV);
     }
 }
 
@@ -889,6 +917,7 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
         sn.seq_known = false;
         sn.mv_raise = false;
         sn.mv_pend = false;
+        drop_kind(SRVN_REQ_SETMV);
     }
     if (!srvn_win(&next) || next.w.wins < sn.view.w.wins) {
         /* No current window: the link ended, the node went, another was
@@ -902,7 +931,7 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
     mv_settle(&next, now_ms);
     news(&next);
     if (srvn_win(&next) && (!sn.have_num || next.w.win.num != sn.last_num)) {
-        trace(&next.w.win);
+        trace(&next.w.win, now_ms);
         sn.last_num = next.w.win.num;
         sn.have_num = true;
     }

@@ -2730,8 +2730,10 @@ ARM. While the node is ARMED a tap says `SOURCE: CHANGE WHILE SAFE`.
 ![S2's channel view](img/snode-channel.png)
 
 Pulse in and out, current, peak, voltage, the critical limit, the input's
-rate, missed frames and frames; on the right the last 200 windows of
-current and of pulse in and out (10s at 20 a second). `< S1` and `S3 >` go
+rate, missed frames and frames; on the right current and pulse in and out
+of the last 10s. Each window stands at its arrival time, so the span is 10s
+at either stream rate: 20 windows a second while SERVO NODE is on top, 10
+else. Windows more than 250ms apart are not joined. `< S1` and `S3 >` go
 to the neighbour channel, RESET PEAKS resets every channel's peak (SRV_PEAKS
 0x01), BACK TO CHANNELS and the home tag return. The port's button is
 PORT OFF on the press while the port is on, HOLD 2s: PORT ON else.
@@ -2776,8 +2778,9 @@ A written set point stays on the keys until the node reads it back, so
 quick steps add up. A queued set point gives way to a later one, and a
 step back to the read-back value is written too, so the node ends at the
 value on the keys. The keys show the node's value again after 1500ms
-without the read-back, on a refused SRV_SETMV, on any OFF or SAFE, on a STOP,
-and when the link ends. Steps stay within 0.80V to 8.40V.
+without the read-back, on a refused SRV_SETMV, on a STOP, and when the link
+ends; a set point still queued on the panel is then dropped. An OFF or SAFE
+leaves the written value on the keys. Steps stay within 0.80V to 8.40V.
 
 ![POWER, a raise waiting for its hold](img/snode-raise.png)
 
