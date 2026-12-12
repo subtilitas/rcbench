@@ -71,6 +71,47 @@ uint16_t nsb_prog_outputs(uint16_t board, const uint16_t *prog)
     return m;
 }
 
+uint16_t nsb_prog_throttles(uint16_t board, const uint16_t *prog)
+{
+    uint16_t m = 0u;
+    unsigned ports = prog[LINK_PG_COUNT];
+    if (ports > LINK_PG_PORTS_MAX) {
+        ports = LINK_PG_PORTS_MAX;
+    }
+    for (unsigned q = 0; q < ports; ++q) {
+        const uint16_t pin = prog[LINK_PG_REG(q, LINK_PG_PIN)];
+        const int k = pin != LINK_PG_PIN_NONE ? out_of(board, pin) : -1;
+        const bool refused = (prog[LINK_PG_FLAGS] & LINK_PG_F_REFUSED(q)) != 0u;
+        if (k >= 0 && !refused && LINK_PG_FN_IS_DSHOT(prog[LINK_PG_FUNC(q)])) {
+            m |= (uint16_t)(1u << (unsigned)k);
+        }
+    }
+    return m;
+}
+
+/**
+ * @brief Whether a slot renders a channel whose ROLE is the throttle.
+ * @param chan_cfg CHAN_CFG and CHAN_CFG_HI.
+ * @param range    The slot's RANGE register.
+ * @return true when any channel from its first, count of them (at least
+ *         the first, none past LINK_OUT_CHANNELS_ALL), has the role.
+ */
+static bool range_has_throttle(const uint16_t *chan_cfg, uint16_t range)
+{
+    const unsigned first = LINK_OS_FIRST(range);
+    if (first >= LINK_OUT_CHANNELS_ALL) {
+        return chan_cfg[LINK_CC_ROLE] == LINK_CC_ROLE_THROTTLE;
+    }
+    unsigned n = LINK_OS_CHANNELS(range);
+    n = n == 0u ? 1u : n;
+    for (unsigned c = first; c < first + n && c < LINK_OUT_CHANNELS_ALL; ++c) {
+        if (chan_cfg[c * LINK_CC_STRIDE + LINK_CC_ROLE] == LINK_CC_ROLE_THROTTLE) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void nsb_outputs(uint16_t board, const uint16_t *outputs,
                  const uint16_t *chan_cfg, bool cfg_read, nsb_out_t *out)
 {
@@ -94,9 +135,10 @@ void nsb_outputs(uint16_t board, const uint16_t *outputs,
             out[k].driver = (uint8_t)drv;
             out[k].channel = (uint8_t)ch;
             out[k].rate = r[LINK_OS_RATE_HZ];
+            /* A PPM slot renders its whole range: a throttle anywhere in
+             * it makes the output a throttle (out_render.c, service_ppm()). */
             out[k].throttle = dshot
-                || (cfg_read
-                    && chan_cfg[ch * LINK_CC_STRIDE + LINK_CC_ROLE] == LINK_CC_ROLE_THROTTLE);
+                || (cfg_read && range_has_throttle(chan_cfg, r[LINK_OS_RANGE]));
             break;
         }
     }

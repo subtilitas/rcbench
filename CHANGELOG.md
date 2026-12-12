@@ -8,6 +8,29 @@ history is in git.
 
 ### Added
 
+- The servo node takes a central's throttle: SRV_THR (0x20, 6 bytes: seq,
+  THROTTLE 0 to 10000, the throttle outputs it drives). The node takes it
+  only while ARMED with the throttle among its roles, only from a central
+  whose own link took a hold on the node's card (an ARM kept across a
+  disconnect by `srv ka on` is refused, NO PANEL 1), and only when the
+  outputs named are exactly the ones its IOmcu drives as throttles
+  (throttle slots, a slot counting when any channel of its range has the
+  throttle role, and DShot programming ports), read again after every
+  tunnel WRITE to a binding page; a
+  repeated seq is not taken. A THROTTLE 150ms old is written as 0 and the
+  zero is latched: later values other than 0 are not written until a
+  THROTTLE of 0, the next ARM or the link's end, and the servo frame sets
+  flag 0x0100 meanwhile. A verdict that changes is named once in the
+  channel stream's op fields (NO PANEL 1, NOT ARMED 11, NOT THROTTLE 12,
+  THR AGED 13).
+- The servo node reads IOmcu pages for a central at a period: SRV_SUB
+  (0x21, 6 bytes: slot 0 to 3, page, offset, count 1 to 32 with offset +
+  count 32 at most, period 1 to 20
+  steps of 50ms, 0 ends the slot) on a link that took a hold on the node's
+  card. Each read goes out on STREAM as `RCNODE_T_SRV_PAGE` (0x55, 14 + 2n
+  bytes, 78 at most) with its status (DATA, ENDED, REFUSED, NACK) and the
+  age of its answer; an unanswered read repeats the last registers with a
+  larger age, a NACK ends the slot, the link's end ends every slot.
 - The panel reads and writes the servo node's IOmcu through the page
   tunnel, on a task of its own (`rio`), never on the control task. The
   `blec` task sends one job of up to 144 link frames at a time as SRV_TUN

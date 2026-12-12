@@ -23,6 +23,7 @@
 #include "node.h"
 #include "node_srv.h"
 #include "node_srv_frame.h"
+#include "node_srv_subq.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -73,6 +74,8 @@ static const node_srv_sink_t k_sink = {
     .chan = node_srv_post_chan,
     .accept = node_srv_post_accept,
     .tun = node_srv_post_tun,
+    .thr = node_srv_post_thr,
+    .sub = node_srv_post_sub,
 };
 
 bool node_srv_ble_control(const rcnode_ctl_t *c, const uint8_t addr[6])

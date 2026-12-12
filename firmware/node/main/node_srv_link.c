@@ -42,7 +42,7 @@
  * IDENTITY after a link-up; CLEAR and the arming frame when due; the
  * screen's ON; the PD mini's wait when it writes; the central's channel
  * operations; its CMD; one frame of a tunnel batch (node_srv_tunq.h);
- * then the poll's next row.  CONTROL's row, when due, goes before the
+ * one subscription's read (node_srv_subq.h); then the poll's next row.  CONTROL's row, when due, goes before the
  * channel operations and the tunnel frame.  An exchange in flight when the all-off
  * writes become owed is given up at the next pump, so they follow a STOP
  * within one pump (1ms) and one exchange's wire time.
@@ -57,6 +57,8 @@
 #include "node_srv_pw.h"
 #include "node_srv_chan.h"
 #include "node_srv_tunq.h"
+#include "node_srv_subq.h"
+#include "node_srv_thr.h"
 
 #include <stdatomic.h>
 #include <string.h>
@@ -92,13 +94,13 @@
 /** @brief An operation from the panel. */
 typedef struct {
     uint8_t  kind;    /**< EV_* */
-    uint16_t value;   /**< the KEEPALIVE's STOP flag, the ARM's roles, the THROTTLE or the card's seq */
+    uint16_t value;   /**< the KEEPALIVE's STOP flag, the ARM's roles or the card's seq */
     uint32_t ms;      /**< when it was posted */
     uint8_t  addr[6]; /**< EV_ARM, EV_ACCEPT: the central's address */
 } srv_ev_t;
 
 /** @brief srv_ev_t's kinds. */
-enum { EV_KA = 1, EV_ARM, EV_SAFE, EV_THROTTLE, EV_PW_ON, EV_ASK_HOLD,
+enum { EV_KA = 1, EV_ARM, EV_SAFE, EV_PW_ON, EV_ASK_HOLD,
        EV_ASK_RELEASE, EV_PW_ON_BLE, EV_ACCEPT };
 
 static QueueHandle_t   s_evq;                       /**< srv_ev_t */
@@ -217,11 +219,6 @@ void node_srv_post_ask_release(uint8_t seq)
 void node_srv_post_safe(void)
 {
     post(EV_SAFE, 0u);
-}
-
-void node_srv_post_throttle(uint16_t value)
-{
-    post(EV_THROTTLE, value);
 }
 
 void node_srv_post_pwrep(void)
@@ -429,9 +426,6 @@ static void pump(void)
             node_srv_pol_safe(&s_pol);
             ask_end |= ask_closed(nsa_close(&s_ask, NSA_END_SAFE), "SAFE");
             break;
-        case EV_THROTTLE:
-            node_srv_pol_throttle(&s_pol, ev.ms, ev.value);
-            break;
         case EV_PW_ON:
         case EV_PW_ON_BLE: {
             /* A central's ON (SRV_POWER, after the 2s hold on its own
@@ -471,6 +465,7 @@ static void pump(void)
         node_srv_pol_card_lost(&s_pol);
     }
     node_srv_chan_pump(ble_up, now);
+    node_srv_subq_pump(&s_pol, ble_up, s_pol.ble && s_pol.card, now);
     node_srv_ka_gap_step(&s_ka_gap, now);
     if (console_ka) {
         /* Typed on the node's own USB port: a person at the node. */
@@ -972,7 +967,7 @@ static void do_read(node_srv_row_t row)
          * poll and the screen to CHANNELS for this link. */
         taskENTER_CRITICAL(&s_view_mux);
         s_view.absent_rows |= 1u << (unsigned)row;
-        s_view.read_rows |= 1u << (unsigned)row;
+        node_srv_view_took_row(&s_view, row);
         s_view.need_rows = node_srv_screen_rows(s_board, s_minor, s_view.absent_rows);
         taskEXIT_CRITICAL(&s_view_mux);
         apply_rows();
@@ -1042,7 +1037,7 @@ static void do_read(node_srv_row_t row)
     const size_t n = reply.count < cap ? reply.count : cap;
     taskENTER_CRITICAL(&s_view_mux);
     memcpy(dst, reply.regs, n * sizeof(uint16_t));
-    s_view.read_rows |= 1u << (unsigned)row;
+    node_srv_view_took_row(&s_view, row);
     if (row == NODE_SRV_ROW_PASS) {
         ++s_view.pass_gen;
     }
@@ -1070,6 +1065,25 @@ uint8_t node_srv_link_write(uint8_t page, uint8_t off, uint8_t n,
     return RCNODE_SOR_TAKEN;
 }
 
+uint8_t node_srv_link_read(uint8_t page, uint8_t off, uint8_t n,
+                           uint16_t *regs, uint8_t *nack)
+{
+    link_msg_t reply;
+    s_xkind = NODE_SRV_X_READ;
+    if (!link_read_split(&s_host, &k_port, page, off, n, &reply)) {
+        return RCNODE_SOR_NO_ANSWER;
+    }
+    if (reply.op == LINK_OP_NACK) {
+        *nack = (uint8_t)(reply.regs[0] != 0u ? reply.regs[0] : 0xFFu);
+        return RCNODE_SOR_NACK;
+    }
+    if (reply.op != LINK_OP_DATA || reply.count < n) {
+        return RCNODE_SOR_NO_ANSWER;
+    }
+    memcpy(regs, reply.regs, (size_t)n * sizeof regs[0]);
+    return RCNODE_SOR_TAKEN;
+}
+
 uint8_t node_srv_link_write_until(uint8_t page, uint8_t off, uint8_t n,
                                   const uint16_t *regs, uint8_t *why, uint32_t until_ms)
 {
@@ -1084,6 +1098,10 @@ ntun_x_t node_srv_link_xchg(const link_msg_t *req, link_msg_t *reply,
                             bool (*live)(void))
 {
     const uint32_t given = s_view.preempted;
+    /* Before the frame goes out, so a THROTTLE judged by the pump inside
+     * this exchange finds the bindings stale (nthr_wrote()).  `srv` alone
+     * writes the word; the screen does not read it. */
+    s_view.stale_rows |= req->op == LINK_OP_WRITE ? nthr_wrote(req->page) : 0u;
     s_xkind = NODE_SRV_X_READ;
     s_xlive = live;
     const bool a = req->op == LINK_OP_WRITE
@@ -1196,7 +1214,10 @@ static void srv_task(void *arg)
             }
             continue;
         }
-        if (node_srv_chan_work(now_ms()) || node_srv_tunq_work()) {
+        /* After a subscription read a due regular row (any but
+         * NODE_SRV_ROW_NONE, -1) takes the next turn: nsub_give_way(). */
+        if (node_srv_chan_work(now_ms()) || node_srv_tunq_work()
+            || node_srv_subq_work(node_srv_poll_next(&s_poll, now_ms(), s_out.status_fast) >= 0)) {
             continue;
         }
         if ((s_view.read_rows & (1u << NODE_SRV_ROW_POWER)) != 0u

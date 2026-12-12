@@ -60,7 +60,7 @@ Ein Port, dessen PORT_ON-Bit gelöscht ist, zeigt statt seiner Spannung
 lässt (`S3 BD1200` auf einer Kachel von 102px). Ein PASS-THROUGH-Ausgang, dessen Empfängereingang
 verloren ist, zeigt statt seines Pulses `RX WEG`. Ein Gas (ein DShot- oder
 bidirektionaler DShot-Slot oder, sobald CHAN_CFG gelesen ist, ein Slot,
-dessen erster Kanal die ROLE Gas hat) hat keine Kurve: seine Beschriftung trägt das Protokoll
+in dessen Bereich irgendein Kanal die ROLE Gas hat) hat keine Kurve: seine Beschriftung trägt das Protokoll
 (`S3 D600`, `BD300`, `D1200`, `PPM`, `PWM`), der Platz des Pulses das geltende
 THROTTLE (`42%`) und der Platz des Stroms die Drehzahl aus BENCH
 (`12340rpm`, `--rpm` ohne eine).
@@ -271,7 +271,7 @@ Bildschirm zeigt.
 ## Die Verbindung zum Panel
 
 Das Panel erreicht das Servomodul über den BLE-Service der Module aus
-`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Vierzehn
+`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Sechzehn
 Steuer-Writes gehören der Servorolle; der GATT-Callback (Generic Attribute
 Profile) gibt sie sofort an den Task `srv`, neben der Warteschlange des
 Modul-Tasks, damit ein STOP nie hinter einem anderen Write wartet
@@ -281,8 +281,10 @@ die Android-App ([Schaltvorgänge eines Centrals](#schaltvorgänge-eines-central
 das Panel sendet SRV_POWER auch für seine SERVO-NODE-Bildschirme.
 SRV_WINREP bis SRV_CMD sind der Kanalstrom und seine Writes
 ([Der Kanalstrom](#der-kanalstrom)). SRV_TUN trägt Link-Frames zum IOmcu
-([Der Seitentunnel](#der-seitentunnel)), SRV_ACCEPT fragt die
-ANNEHMEN-Karte an ([Die ARM-Karte](#die-arm-karte)).
+([Der Seitentunnel](#der-seitentunnel)), SRV_THR einen Gaswert
+([Gas eines Centrals](#gas-eines-centrals)), SRV_SUB ein Seitenabo
+([Seitenabos](#seitenabos)), SRV_ACCEPT fragt die ANNEHMEN-Karte an
+([Die ARM-Karte](#die-arm-karte)).
 
 | Write | Bytes | Das Modul tut |
 | --- | --- | --- |
@@ -300,6 +302,8 @@ ANNEHMEN-Karte an ([Die ARM-Karte](#die-arm-karte)).
 | SRV_PEAKS (0x1D) | 2 | Byte 1: 0x01 die Spitzen des Moduls, 0x02 die PASS_STAT-Zähler des IOmcu |
 | SRV_CMD (0x1E) | 19 | 9 Kommandos zu 16 Bit, S1 zuerst: 0 bis 1000 des Wegs des Kanals, 0xFFFF keins |
 | SRV_TUN (0x1F) | 6 + 13n, höchstens 240 | der Seitentunnel: bis zu 18 Link-Frames zum IOmcu, ein KEEPALIVE wie SRV_KAT mit denselben Flags und derselben Uhr |
+| SRV_THR (0x20) | 6 | Byte 1: seq; Bytes 2 und 3: THROTTLE 0 bis 10000; Bytes 4 und 5: die Gasausgänge, die es treibt, Bit k S<k+1>. CONTROL THROTTLE, solange jünger als 150ms |
+| SRV_SUB (0x21) | 6 | Byte 1: Slot 0 bis 3; Byte 2: Seite; Byte 3: Offset; Byte 4: Anzahl 1 bis 32, Offset + Anzahl höchstens 32; Byte 5: Periode in Schritten von 50ms, 1 bis 20, 0 beendet den Slot |
 | SRV_ACCEPT (0x23) | 1 | öffnet die ANNEHMEN-Karte; nur ihr 2s-Halten am Modul nimmt die Verbindung an und beendet ein Halten (Latch); es schaltet nichts scharf |
 | LANG (0x06) | 2 | die Sprache des Bildschirms, über den Modul-Task |
 
@@ -312,7 +316,7 @@ Alle 100ms sendet das Modul seinen Zustand auf STREAM als
 | --- | --- |
 | panel | `STANDALONE` 0, `LINKED` 1, `PANEL LOST` 2, `STOP` 3 |
 | arm | `SAFE` 0, `ARM WAIT` 1, `ARM WRITE` 2, `ARMED` 3, `ARM ASK` 4: SAFE mit offener ARM-Karte |
-| flags | der Heartbeat läuft; IDENTITY angenommen; der IOmcu verloren; das RAIL ON des Bildschirms läuft; das letzte KEEPALIVE trug STOP; RAIL liest 1; die Verbindung angenommen; 0x0080 die ANNEHMEN-Karte wartet auf ihr Halten |
+| flags | der Heartbeat läuft; IDENTITY angenommen; der IOmcu verloren; das RAIL ON des Bildschirms läuft; das letzte KEEPALIVE trug STOP; RAIL liest 1; die Verbindung angenommen; 0x0080 die ANNEHMEN-Karte wartet auf ihr Halten; 0x0100 ein THROTTLE ist abgelaufen und seine Null gehalten ([Gas eines Centrals](#gas-eines-centrals)) |
 | board, minor | Board (3 oder 4) und Protokoll-Minor aus IDENTITY; 0 vor IDENTITY |
 | faults | STATUS FAULTS |
 | tripped, fitted, port_on | POWER TRIPPED, FITTED und PORT_ON, Bit k Port k |
@@ -394,7 +398,7 @@ eigenes seq.
 | 18-19, 20-21 | lost, glitch | PASS LOST und GLITCH, Bit k Eingang k |
 | 22-23, 24-25 | have_i, have_v | Bit k: das Fenster hat Strom-, Spannungswerte |
 | 26-29 | src | 2 Bit je Kanal, S1 in Bit 0-1: OFF 0, PASS-THROUGH 1, BENCH 2; 0 ohne PASS |
-| 30 | op_seq | die beendeten Kanal-Writes (SETMV, SOURCE, PEAKS, ein abgelehntes oder gescheitertes CMD), läuft bei 256 über |
+| 30 | op_seq | die beendeten Kanal-Writes (SETMV, SOURCE, PEAKS, ein abgelehntes oder gescheitertes CMD, ein Wechsel des Urteils über SRV_THR), läuft bei 256 über |
 | 31-33 | op, op_res, op_why | der letzte davon: seine Op; TAKEN 0, REFUSED 1, NACK 2, NO ANSWER 3; bei REFUSED der Grund unten, bei NACK der NACK-Code des IOmcu |
 | 34-123 | 9 Kanäle zu 10 Bytes, S1 zuerst | mittlere mA (mit Vorzeichen), höchste mA (mit Vorzeichen), mittlere mV, OUT µs, IN µs des Fensters; 0 ohne Werte, ein Puls 0 für keinen oder verloren |
 
@@ -503,6 +507,91 @@ Durchsatz, berechnet und nicht gemessen: ein SRV_TUN mit 18 Frames dauert
 Panels) und etwa 3ms auf dem UART. Eine Antwort mit 18 Frames braucht eine
 ATT MTU von 246; bei einer kleineren MTU sendet ein Central (MTU - 12) / 13
 Frames.
+
+### Gas eines Centrals
+
+SRV_THR setzt CONTROL THROTTLE am IOmcu des Moduls (`node_srv_thr.c`).
+Ein Central sendet eines alle 50ms, solange ein Gasausgang am Modul läuft.
+Der IOmcu schreibt einen THROTTLE an jeden Ausgang, dessen Slot ein
+Gasausgang ist (DShot, oder ein PWM- oder PPM-Slot, in dessen Bereich
+irgendein Kanal die CHAN_CFG ROLE Gas hat: ein PPM-Slot gibt seinen ganzen
+Bereich aus) und an jeden DShot-Programmierport; der Write nennt darum die Ausgänge, die der Central meint, und das
+Modul nimmt ihn nur, wenn es genau diese sind. Ein Tunnel-WRITE auf eine
+Seite der Belegung markiert die fünf Zeilen der Belegung als veraltet,
+bevor sein Frame hinausgeht, und fordert sie sofort an; das nächste Lesen
+einer Zeile löscht ihre Markierung. Das Modul prüft jedes SRV_THR, wenn
+sein Task `srv` es nimmt:
+
+| SRV_THR | Ergebnis (op_why) |
+| --- | --- |
+| seq gleich dem zuletzt geprüften auf dieser Verbindung | eine Wiederholung: nicht genommen, nicht genannt |
+| das Modul nicht ARMED, oder ARMED ohne das Gas in seinen Rollen | abgelehnt, NOT ARMED 11 |
+| die Verbindung dieses Centrals hat kein Halten auf der Karte des Moduls (ARM oder ACCEPT): ein ARM, das `srv ka on` der Konsole über eine Trennung hielt, gehört nicht dem nächsten Central | abgelehnt, NO PANEL 1 |
+| die Belegung nicht gelesen (IDENTITY, dann OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI und PROG), oder nach einem Tunnel-WRITE auf OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI, PROG oder eine BIND-Seite nicht neu gelesen, oder die genannten Ausgänge sind nicht genau die Gasausgänge | abgelehnt, NOT THROTTLE 12 |
+| ein Wert ungleich 0, solange die Null des Ablaufs gehalten ist | nicht geschrieben, THR AGED 13 |
+| sonst | genommen; geschrieben mit dem nächsten Write von CONTROL, alle 50ms |
+
+Ein Urteil, das sich vom letzten SRV_THR unterscheidet, nennen die
+op-Felder von `RCNODE_T_SRV_WIN` einmal (op 0x20): bei 20 Writes je
+Sekunde nennte der Strom sonst nichts anderes. Ein genommenes SRV_THR nach
+Ablehnungen heißt TAKEN.
+
+Das Alter: CONTROL trägt einen THROTTLE, der jünger als 150ms ist, gezählt ab seiner Ankunft; eine Ankunft bis 100ms nach der Uhr, mit der sie verglichen wird, zählt als Alter 0. Bei
+150ms schreibt das Modul 0 und hält die Null, auch wenn das nächste
+SRV_THR im selben Durchlauf ankommt (das Alter wird bei seiner Ankunft vor
+ihm geprüft): spätere SRV_THR ungleich 0
+werden nicht geschrieben, das Flag 0x0100 von `RCNODE_T_SRV` ist gesetzt,
+und das Modul bleibt ARMED bis zu den 300ms des KEEPALIVE. Ein SRV_THR
+von 0 beendet das Halten, und der nächste Wert wird wieder geschrieben;
+das nächste angenommene ARM und das Ende der Verbindung beenden es auch,
+ein SAFE nicht. Ein Central, der Gas gibt, nimmt das Flag als Fehler und
+beendet seinen Lauf. Ohne das Halten schneidet eine Funklücke von 150 bis
+299ms den Motor ab, und das nächste SRV_THR stellt das alte Gas in einem
+Schritt wieder her. Ein STOP, die Aus-Schreibvorgänge, ein SAFE und das
+Halten PANEL LOST schreiben THROTTLE 0 sofort. Das Panel sendet noch kein
+SRV_THR und kein SRV_SUB: das Modul nimmt sie von jedem Central, der die
+Karte hält.
+
+SRV_CMD schreibt nie einen Gasausgang: der CHANNELS-Write des IOmcu
+erreichte ihn (sein Bankkanal trägt die Gasrolle), also lässt das Modul
+jeden Kanal aus, dessen Slot ein Gasausgang ist, und jeden Ausgang eines
+DShot-Programmierports, gleich welche SOURCE
+([Der Kanalstrom](#der-kanalstrom)). Gas geht nur über SRV_THR.
+
+### Seitenabos
+
+Mit SRV_SUB liest das Modul einen Bereich einer Seite des IOmcu in einer
+Periode und sendet ihn auf STREAM als `RCNODE_T_SRV_PAGE`
+(`node_srv_sub.c`, `node_srv_subq.c`): BENCH und SENSE für einen
+Motorlauf, ohne jedes Mal über Funk zu lesen. Das Modul hat 4 Slots. Das
+Format steht in
+[rcnode](../protocols/rcnode/README.md#throttle-and-page-subscriptions).
+
+| Ereignis | Ergebnis |
+| --- | --- |
+| ein SRV_SUB mit Periode 1 bis 20 auf einer Verbindung mit einem Halten auf der Karte des Moduls (ARM oder ACCEPT) | der Slot läuft: der erste Lesevorgang sofort, dann einer je Periode |
+| dasselbe auf einer Verbindung ohne solches Halten | REFUSED 2, why NO PANEL 1; der Slot läuft nicht |
+| ein SRV_SUB mit Periode 0 | der Slot endet: ENDED 1 |
+| ein beantworteter Lesevorgang | DATA 0 mit den Registern, age_ms 0 |
+| ein Lesevorgang, den der IOmcu ablehnt (BAD_PAGE, BAD_RANGE) | NACK 3 mit seinem Code; der Slot endet |
+| ein Lesevorgang ohne Antwort oder zurückgestellt | die letzten Register erneut, age_ms ab ihrer Antwort; vor der ersten Antwort nichts |
+| das Ende der Verbindung | jeder Slot endet |
+
+Ein SRV_SUB für einen laufenden Slot ersetzt ihn. Die Lesevorgänge gehen
+einer je Runde des Tasks `srv`, nach dem Frame des Seitentunnels, der am
+längsten überfällige Slot zuerst, und weichen CONTROL, dem AUS des
+Bildschirms und den Aus-Schreibvorgängen wie die Lesevorgänge der
+Abfrage. Nach einem Lesevorgang nimmt eine fällige Zeile der regulären
+Abfrage die nächste Runde: ein Slot, dessen Lesevorgang nach 1000ms
+abläuft, ist sofort wieder fällig und hielte sonst POWER, die Telemetrie
+und die Zeilen der Belegung zurück. Ein Central nimmt eine Seite nach 2 Perioden und 100ms als
+veraltet (`rcnode_page_stale_ms()`): 200ms bei Periode 1, 2100ms bei
+Periode 20.
+
+Last, berechnet und nicht gemessen: BENCH (13 Register) und SENSE (14)
+bei 50ms fügen 40 Lesevorgänge je Sekunde auf dem UART hinzu, etwa 70
+Link-Frames je Sekunde neben denen der Abfrage
+([Die gelesenen Seiten](#die-gelesenen-seiten)).
 
 ### Die ARM-Karte
 

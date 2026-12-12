@@ -15,6 +15,7 @@
 #include "node.h"
 #include "node_srv.h"
 #include "node_srv_chan.h"
+#include "node_srv_thr.h"
 #include "node_srv_tunq.h"
 
 #include <string.h>
@@ -104,7 +105,16 @@ static ntun_x_t ops_xchg(void *ctx, const link_msg_t *req, link_msg_t *reply)
 {
     (void)ctx;
     s_xgen = s_tun.gen;
-    return node_srv_link_xchg(req, reply, ops_live);
+    /* A WRITE to a binding page: the rows it may change, stale from here
+     * (node_srv_link_xchg()), are read again at once. */
+    const uint32_t stale = req->op == LINK_OP_WRITE ? nthr_wrote(req->page) : 0u;
+    const ntun_x_t x = node_srv_link_xchg(req, reply, ops_live);
+    for (unsigned r = 0; r < (unsigned)NODE_SRV_ROWS; ++r) {
+        if ((stale & (1u << r)) != 0u) {
+            node_srv_link_poll_now((node_srv_row_t)r);
+        }
+    }
+    return x;
 }
 
 /** @brief ntun_ops_t's clock.  @param ctx Not used.  @return ms. */

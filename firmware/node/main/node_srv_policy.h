@@ -18,7 +18,7 @@
  * | no KEEPALIVE for NODE_SRV_KA_MS (300ms) | latched PANEL LOST: no heartbeat, ARM 0, the all-off writes |
  * | BLE disconnect | the same at once |
  * | STOP op or a KEEPALIVE with the STOP flag | the same at once, latched as STOP |
- * | no THROTTLE for NODE_SRV_THR_MS (150ms) while armed | THROTTLE 0 written; ARMED stays |
+ * | no THROTTLE for NODE_SRV_THR_MS (150ms) while armed | THROTTLE 0 written and latched (thr_aged): a later THROTTLE is written only after one of 0; ARMED stays |
  * | no answer from the IOmcu for NODE_SRV_IOMCU_MS (1000ms) | IOMCU LOST: SAFE, no heartbeat, the all-off writes owed |
  * | no answer for NODE_SRV_RUN_MS (3000ms) | one 10ms pulse of RUN low, once per silence |
  *
@@ -50,6 +50,9 @@
  * owed at once (node_srv_pol_pw_off()) and every read gives way to it.
  *
  * Every time is a 32-bit ms clock; every comparison holds across its wrap.
+ * A stamp up to NODE_SRV_AHEAD_MS (100ms) after the clock it is compared
+ * with counts as age 0: a THROTTLE or a KEEPALIVE the BLE callback posts
+ * after the pump read its clock is fresh, never aged out at once.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -69,6 +72,7 @@ extern "C" {
 #define NODE_SRV_RUN_MS     3000u  /**< no answer this long: one RUN pulse */
 #define NODE_SRV_RUN_PULSE_MS 10u  /**< RUN held low this long */
 #define NODE_SRV_ARM_WAIT_MS 300u  /**< an ARM whose line is not trusted by then is given up */
+#define NODE_SRV_AHEAD_MS    100u  /**< a stamp up to this far after the clock it is compared with is age 0 */
 /** @} */
 
 /** @brief The IOmcu board the node takes: 3, the remote servo node's
@@ -147,6 +151,9 @@ typedef struct {
     bool     thr_seen;        /**< a THROTTLE since the switch to ARMED */
     uint16_t thr;             /**< the last THROTTLE, 0 to 10000 */
     uint32_t thr_ms;          /**< when it came */
+    bool     thr_aged;        /**< a THROTTLE aged out at NODE_SRV_THR_MS: 0 is written, and a
+                                   THROTTLE other than 0 is not taken until one of 0 is; ends
+                                   with a THROTTLE of 0, the next ARM taken and the link's end */
     bool     answered;        /**< the IOmcu answered since the start */
     uint32_t answer_ms;       /**< the last answer, or the start */
     bool     iomcu_lost;      /**< no answer for NODE_SRV_IOMCU_MS */
@@ -225,7 +232,20 @@ void node_srv_pol_stop(node_srv_pol_t *p, uint32_t now_ms);
 void node_srv_pol_ble(node_srv_pol_t *p, uint32_t now_ms, bool up);
 
 /**
- * @brief A THROTTLE from the panel.
+ * @brief The throttle's age at @p now_ms: a THROTTLE NODE_SRV_THR_MS old
+ *        while ARMED latches thr_aged.  node_srv_pol_step() calls it; the
+ *        caller calls it with a new THROTTLE's arrival before judging it,
+ *        so a value that arrives at the age-out cannot take the old one's
+ *        place unlatched.
+ * @param p      The state.
+ * @param now_ms The clock.
+ */
+void node_srv_pol_thr_age(node_srv_pol_t *p, uint32_t now_ms);
+
+/**
+ * @brief A THROTTLE from the panel, taken only while ARMED.  After an
+ *        age-out (thr_aged) only a THROTTLE of 0 is taken, and it ends the
+ *        latch.
  * @param p      The state.
  * @param now_ms The clock.
  * @param value  0 to 10000; above is taken as 10000.

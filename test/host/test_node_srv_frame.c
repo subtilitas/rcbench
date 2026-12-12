@@ -70,10 +70,11 @@ static void rec_chan(const rcnode_ctl_t *c)
 static const uint8_t k_addr[6] = { 1, 2, 3, 4, 5, 6 };
 
 static const node_srv_sink_t k_rec = { rec_ka, rec_stop, rec_arm, rec_safe,
-                                       rec_pwrep, rec_power, rec_chan, NULL, NULL };
+                                       rec_pwrep, rec_power, rec_chan, NULL, NULL,
+                                       NULL, NULL };
 /** A sink of the four panel posts only. */
 static const node_srv_sink_t k_rec4 = { rec_ka, rec_stop, rec_arm, rec_safe,
-                                        NULL, NULL, NULL, NULL, NULL };
+                                        NULL, NULL, NULL, NULL, NULL, NULL, NULL };
 
 /** A write of @p op with its value. */
 static rcnode_ctl_t ctl(uint8_t op, uint8_t ka, uint16_t arm)
