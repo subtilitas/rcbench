@@ -63,7 +63,8 @@ uint32_t panel_pair_errors(void);
 /**
  * @brief Control task: the band's line for the error just counted: the
  *        pair's own when its count moved since the last call, else the
- *        node controller's (ALERT_SRV_LOST).
+ *        node controller's (panel_srv_alert(): a page tunnel session cut or
+ *        ALERT_SRV_LOST).
  * @return The line, in the language showing.
  */
 const char *panel_pair_alert(void);

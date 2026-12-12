@@ -232,6 +232,8 @@ set(SRCS
     ang_node.c
     srv_node.c
     srv_win.c
+    srv_tun.c
+    rio.c
     srvn_req.c
     srvn_model.c
     srvn_screen.c

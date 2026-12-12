@@ -14,6 +14,12 @@
  * on top the stream runs at 20 packets a second and the rail packet is
  * asked for, else at 10 (srvn_req.h).
  *
+ * The page tunnel (srv_tun.h) is `blec`'s too: the `rio` task
+ * (panel_rio.c) hands it one job at a time through s_job and waits on its
+ * task notification.  s_job_st passes the job's ownership: FREE (`rio`'s),
+ * POSTED (handed over), RUNNING (`blec`'s, in the tunnel), DONE (back to
+ * `rio`).
+ *
  * SPDX-License-Identifier: MIT
  */
 #include "panel_srv.h"
@@ -30,8 +36,10 @@
 #include "panel_ble.h"
 #include "panel_blec.h"
 #include "panel_pair.h"
+#include "panel_rio.h"
 #include "panel_rnode.h"
 #include "srv_node.h"
+#include "srv_tun.h"
 #include "srvn_screen.h"
 #include "ui_text.h"
 #include "wireless_node.h"
@@ -85,6 +93,18 @@ static atomic_uint   s_pass_ms;  /**< the control task's last pass */
 static atomic_bool   s_passed;   /**< a pass came since the start */
 static atomic_uint   s_errors;   /**< the controller's errors, published */
 static atomic_bool   s_open;     /**< SERVO NODE is on top */
+
+/** @brief Where s_job stands. */
+enum { JOB_FREE = 0, JOB_POSTED, JOB_RUNNING, JOB_DONE };
+
+static srv_tun_t     s_tun;      /**< the page tunnel, `blec`'s own */
+static srv_tun_job_t s_job;      /**< the one job, owned as s_job_st says */
+static atomic_int    s_job_st;   /**< JOB_* */
+static TaskHandle_t  s_waiter;   /**< the task waiting for s_job */
+static atomic_bool   s_tun_up;   /**< the tunnel stands, published */
+static atomic_uint   s_tun_gen;  /**< its generation, published */
+static atomic_uint   s_mtu;      /**< the link's ATT MTU, published */
+static uint32_t      s_rio_seen; /**< rio's errors the alert named */
 
 /**
  * @brief SETUP's values as the controller takes them.
@@ -193,6 +213,12 @@ void panel_srv_blec_poll(uint32_t now)
     /* Every ARM, ACCEPT and SAFE of the node through the bench's one
      * state, after the queue's and before the step's writes. */
     panel_pair_blec(&s_ctl, now);
+    /* A job `rio` posted goes into the tunnel after the panel's state,
+     * so a STOP latched now keeps it back. */
+    if (atomic_load(&s_job_st) == JOB_POSTED
+        && srv_tun_put(&s_tun, &s_job, now)) {
+        atomic_store(&s_job_st, JOB_RUNNING);
+    }
 }
 
 void panel_srv_blec_event(const bleu_evt_t *e, uint32_t now)
@@ -260,6 +286,19 @@ void panel_srv_blec_publish(uint32_t now)
     log_counters(now);
     s_pub_next.bind_seq = s_ctl.bind_seq;
     atomic_store(&s_errors, srv_node_errors(&s_ctl));
+    if (srv_tun_take(&s_tun) != NULL) {
+        atomic_store(&s_job_st, JOB_DONE);
+        if (s_waiter != NULL) {
+            xTaskNotifyGive(s_waiter);
+        }
+    }
+    const bool up = s_ctl.linked && s_ctl.info_ok
+                    && s_ctl.win_st == SRV_WINS_ON && srv_tun_usable(&s_tun);
+    if (up && !atomic_load(&s_tun_up)) {
+        atomic_fetch_add(&s_tun_gen, 1u);
+    }
+    atomic_store(&s_tun_up, up);
+    atomic_store(&s_mtu, s_ctl.b.mtu);
     taskENTER_CRITICAL(&s_mux);
     s_pub = s_pub_next;
     taskEXIT_CRITICAL(&s_mux);
@@ -268,6 +307,8 @@ void panel_srv_blec_publish(uint32_t now)
 void panel_srv_start(void)
 {
     srv_node_init(&s_ctl);
+    srv_tun_init(&s_tun);
+    srv_node_tun(&s_ctl, &s_tun);
     s_q = xQueueCreate(SRV_Q_LEN, sizeof(srv_msg_t));
     if (s_q == NULL) {
         ESP_LOGE(TAG, "queue not created; servo node off");
@@ -335,5 +376,74 @@ void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq)
 
 uint32_t panel_srv_errors(void)
 {
-    return (uint32_t)atomic_load(&s_errors);
+    return (uint32_t)atomic_load(&s_errors) + panel_rio_errors();
+}
+
+const char *panel_srv_alert(void)
+{
+    const uint32_t rio = panel_rio_errors();
+    if (rio != s_rio_seen) {
+        s_rio_seen = rio;
+        return TR(ALERT_SRV_TUN_CUT);
+    }
+    return TR(ALERT_SRV_LOST);
+}
+
+const uint8_t *panel_srv_blec_ext(const bleu_act_t *a)
+{
+    return (a != NULL && s_tun.wire_len != 0u && a->h2 == s_tun.wire_len)
+               ? s_tun.wire : NULL;
+}
+
+bool panel_srv_tun_up(uint32_t *gen)
+{
+    if (gen != NULL) {
+        *gen = (uint32_t)atomic_load(&s_tun_gen);
+    }
+    return atomic_load(&s_tun_up);
+}
+
+/** @brief What `rio` waits past srv_tun_job_ms_max() before it gives a job
+ *         up, ms: `blec`'s polls. */
+#define TUN_GUARD_SLACK_MS 1000u
+
+uint8_t panel_srv_tun_run(const rcnode_tun_frame_t *f, uint16_t n,
+                          rcnode_tun_frame_t *ans, uint16_t *got)
+{
+    *got = 0u;
+    if (s_q == NULL || f == NULL || ans == NULL || n == 0u
+        || n > SRV_TUN_JOB_MAX) {
+        return SRV_TUN_NOT_SENT;
+    }
+    /* As long as srv_tun.h's limits can take at the link's MTU; a job no
+     * write of which fits is not sent. */
+    const uint32_t most = srv_tun_job_ms_max(n, (uint16_t)atomic_load(&s_mtu));
+    if (most == 0u) {
+        return SRV_TUN_NOT_SENT;
+    }
+    const uint32_t guard = most + TUN_GUARD_SLACK_MS;
+    int st = JOB_DONE;
+    /* A job given up on that ended since: its slot is free again. */
+    (void)atomic_compare_exchange_strong(&s_job_st, &st, JOB_FREE);
+    if (atomic_load(&s_job_st) != JOB_FREE) {
+        return SRV_TUN_NOT_SENT;
+    }
+    memcpy(s_job.f, f, (size_t)n * sizeof(f[0]));
+    s_job.n = n;
+    s_waiter = xTaskGetCurrentTaskHandle();
+    (void)ulTaskNotifyTake(pdTRUE, 0);
+    atomic_store(&s_job_st, JOB_POSTED);
+    const uint32_t t0 = now_ms();
+    while (atomic_load(&s_job_st) != JOB_DONE) {
+        if (now_ms() - t0 >= guard) {
+            ESP_LOGE(TAG, "tunnel job not ended in %ums", (unsigned)guard);
+            return SRV_TUN_TIMEOUT;
+        }
+        (void)ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100));
+    }
+    *got = s_job.got;
+    memcpy(ans, s_job.ans, (size_t)s_job.got * sizeof(ans[0]));
+    const uint8_t status = s_job.status;
+    atomic_store(&s_job_st, JOB_FREE);
+    return status;
 }

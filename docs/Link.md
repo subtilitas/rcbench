@@ -2874,6 +2874,31 @@ a reader stalled for 42ms, 5ms of delay each way on top of it, an answer
 at 48ms and at 50ms, lost answers, noise that laps the ring during the
 stall with and without a 0x00 at its end, and the 32-bit ms wrap.
 
+### The servo node's page tunnel
+
+The panel reaches the remote servo node's IOmcu without a wire of its
+own: the node runs the panel's link frames on its UART and answers them
+over Bluetooth LE ([The page tunnel](Nodes-servo.md#the-page-tunnel),
+[The panel's page tunnel](Nodes-servo.md#the-panels-page-tunnel)). The
+frames are the CAN frames above, 13 bytes each (identifier 4, DLC 1,
+data 8), up to 18 in one SRV_TUN write.
+
+| | CAN (the local IOmcu) | The page tunnel (the node's IOmcu) |
+| --- | --- | --- |
+| Caller | the control task, every 5ms | the panel's task `rio`; the control task never waits for it |
+| Port | `exchange`: one request, its answer frames as they arrive | `link_batch_port()`: every frame of one call in one job (`link_batch_exchange()`) |
+| A write of 32 registers | 8 requests of 4, each acknowledged before the next (`link_write_acked()`) | 1 job of 8 frames; the node runs them one at a time and stops at the first NACK |
+| A read of 32 registers | one request of 16 and a `READ_HELD` of 16, one state of the page (`link_read_split()`) | 8 reads of 4 in one job, run back to back at the node: not one state of the page |
+| Exchange numbers, 50ms repeat | from 4.37 | the node's own on its UART; the panel's frames carry the host's number back and are never repeated by the panel |
+| No answer | 1000ms, the request abandoned | 1000ms from the acknowledged write: TIMEOUT |
+| Write filter | none | the node's allowed list; CONTROL's ARM, THROTTLE, CLEAR, POWER, SUPPLY, PASS, SERVO, CHANNELS and every page not on the list are REFUSED |
+
+The answers go through `link_host_accept()` as CAN's answer frames do, so
+the same link code (`bind_link.c`, `kst_link.c` and the others) returns the
+same ACK, DATA or NACK over either transport. `test_link_port_batch` holds
+that for writes and reads of 1 to 32 registers, a NACK at a middle frame,
+a refusal at a later frame of a read and answers that run out.
+
 ### Budget
 
 A bench-page poll is one request frame and four data frames (13 registers). At

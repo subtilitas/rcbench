@@ -24,6 +24,7 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "panel.h"
+#include "panel_srv.h"
 #include "srv_pair.h"
 #include "ui_text.h"
 
@@ -226,12 +227,14 @@ uint32_t panel_pair_errors(void)
 
 const char *panel_pair_alert(void)
 {
+    /* Asked every time, so the tunnel's count it keeps stays current. */
+    const char *node = panel_srv_alert();
     const uint32_t e = panel_pair_errors();
     if (e != s_err_told) {
         s_err_told = e;
         return ui_tr(srv_pair_err_text(s_pair.err));
     }
-    return TR(ALERT_SRV_LOST);
+    return node;
 }
 
 uint8_t panel_pair_chip(void)
